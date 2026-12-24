@@ -48,7 +48,9 @@ describe('Vorschau (cli-aufrufe/08)', () => {
       { name: 'HTTPS_PROXY', value: 'http://127.0.0.1:3128', secret: false, fixed: false },
       { name: 'API_KEY', value: '…', secret: true, fixed: false },
       { name: 'MINIMAP_AGENT_TOKEN', value: '…', secret: true, fixed: true },
-      { name: 'MINIMAP_AGENT_DOOR', value: '<agent-door>', secret: false, fixed: true }
+      { name: 'MINIMAP_AGENT_DOOR', value: '<agent-door>', secret: false, fixed: true },
+      // Nur ein weiteres Konto bekommt seinen Ordner (mehrere-konten/04).
+      { name: 'CLAUDE_CONFIG_DIR', value: '<config-dir>', secret: false, fixed: true }
     ])
     expect(JSON.stringify(preview)).not.toMatch(/geheim-geheim/)
     expect(preview.inherits).toContain('HTTPS_PROXY')

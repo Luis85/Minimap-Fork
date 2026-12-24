@@ -50,7 +50,7 @@ export interface ClaudeProcess {
   ): TerminalCommand
 }
 
-export interface ClaudeCli extends Pick<AgentSessions, 'startInBackground' | 'resumeInBackground'> {
+export interface ClaudeCli extends Pick<AgentSessions, 'startInBackground' | 'resumeInBackground' | 'noteStarted'> {
   /** `claude agents --json` ungelesen, für die Prüfung beim Start. */
   probeList(): Promise<ShellResult>
   /** `claude attach --help` ungelesen, für die Prüfung beim Start. */
@@ -62,6 +62,20 @@ export interface ClaudeCli extends Pick<AgentSessions, 'startInBackground' | 're
    * `onUnreadable` hört die Zahl der Einträge, die sich nicht lesen ließen.
    */
   listAgents(options?: SessionListingOptions): Promise<ListedAgent[]>
+  /**
+   * Ob das Konto vor einem Start dagegen spricht, der nicht über `startInBackground` läuft (mehrere-konten/04), etwa
+   * `claude attach`, das eine gestoppte Session weckt. Ein Fehler heißt: nicht starten.
+   */
+  checkStart?: AgentSessions['checkStart']
+  /** Konto und ID, unter denen die CLI eine Session kennt; die Route bereitet damit das Anhängen vor (mehrere-konten/04). */
+  attachPlace?: AgentSessions['attachPlace']
+  /** Das Konto einer gelisteten Session (mehrere-konten/03). */
+  accountOf?: AgentSessions['accountOf']
+  /**
+   * Ob das Konto im Projekt `root` an ist (mehrere-konten/18). Start und Fortsetzen fragen es selbst, damit kein Weg es
+   * vergisst; ohne Angabe gibt es keine Auswahl.
+   */
+  accountOn?(root: string, account: string, cwd?: string): boolean
   stop(attachId: AttachId): Promise<ShellResult>
   remove(attachId: AttachId): Promise<ShellResult>
 }

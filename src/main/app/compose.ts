@@ -28,6 +28,7 @@ import { messages } from '../../shared/i18n/current'
 import * as chats from './native-lifecycle'
 import { wireSessions } from './session-wiring'
 import { localToolsOf } from './offered'
+import { composeAccounts } from './account-parts'
 import { composeProviders, automaticTurns, composeStartupStatus, registeredChat } from './provider-registry'
 import { callSettings } from './call-settings'
 import type { StoredOverrides } from '../../shared/cli-calls/types'
@@ -96,7 +97,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Die Abweichungen je Weg (cli-aufrufe/08) ebenso; jeder Start fragt sie neu.
   const stored: StoredOverrides = (path) => callOverrides.of(path)
   // Der eine Startdienst für Menü, Terminal, Commit-Vorschlag und Kontingent (cli-aufrufe/45).
-  const claudeCalls = parts.claudeCalls(stored, located)
+  const plainCalls = parts.claudeCalls(stored, located)
   const environment = mcpEndpoint.environment
   const loggedParts = logged(log, environment, appFiles, () => settings, localTools, promptsLater, located, stored)
   const { dialog, shell: systemShell, clipboard } = loggedParts
@@ -135,13 +136,20 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
           ...endpointParts,
           serverMissing: () => log.warn('agent-api.session-server', { reason: 'agent-api-server-missing' })
         },
-        claudeCalls,
+        claudeCalls: plainCalls,
         programs,
         overrides: callOverrides
       },
       (id, root, owner) => runtimes.turn(id, root, owner)
     )
-  const { cli, data: claudeData, attach } = session
+  // Die Konten (mehrere-konten/02); Sessions und Fenster entstehen weiter unten, erst „Entfernen“ fragt sie.
+  const { localId } = agentProvider.sessions
+  const live = () => ({ registry, sessions, nativeSessions, terminals, localId, turnsOf: runtimes.turnsOf })
+  const accountParts = { ...parts, ...loggedParts, claudeCalls: plainCalls, log, providers, preferences, policy }
+  const { accounts, claudeCalls, unattendedAccount } = composeAccounts(accountParts, profile, live)
+  const { data: claudeData, attach, directTerminalFor } = session
+  // Jeder Start und jedes Fortsetzen von Claude geht über `cli` und fragt dort nach dem Konto im Projekt.
+  const cli = { ...session.cli, accountOn: policy.accountOn }
   // Die Bereiche der Verbindungen: Tabelle und Protokoll leben in diesem Objekt (architecture/84, 112);
   // jeder Bereich ist ein Kind der Liste und endet spätestens mit ihr (architecture/99).
   const scopes = createConnectionScopes(log.error, lifecycle)
@@ -281,7 +289,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     occupied: chats.nativeOccupancy(platform, () => sessions, terminals)
   })
   const { git } = own(gitService)
-  const costs = own(parts.costs({ costProfile: profile.costs, worktrees: git.worktrees, log }))
+  const { usageFolders } = providers
+  const costs = own(parts.costs({ costProfile: profile.costs, worktrees: git.worktrees, log, usageFolders }))
   // Ändern sich die Worktrees einer Umgebung, liest ihr Board neu und beobachtet deren Ticket-Ordner.
   own(git.worktrees.onViewsChanged((environmentPath) => board.watch.worktreesChanged(environmentPath)))
   // Sessions und ihre Aktionen; Terminals und Worktrees nehmen beide aus demselben Behälter.
@@ -295,7 +304,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       events,
       recentEnvironments: opener.recentEnvironments,
       pluginSessions: contributions.ownSessions,
-      nativeClaudeIds: () => nativeSessions.claudeIds(),
+      nativeClaudeIds: () => nativeSessions.claudeIds(agentProvider.sessions.localId),
       onFocus: (listener) => shell.on('browser-window-focus', listener),
       log
     },
@@ -303,13 +312,13 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     { files, dialog, scopeOf, sessionTools: capabilities, contributions, directTerminalOf: session.directTerminalOf }
   )
   own(sessions)
-  const chat = registeredChat(providers, nativeProvider.id, policy.allows)
+  const chat = { ...registeredChat(providers, nativeProvider.id, policy.allows), accountOn: policy.accountOn }
   const nativeSessions = own(
     chats.nativeRegistry(chat, profile.history, git.nativeFolders, parts, ownership, sessions, prompts)
   )
   // Der Start ohne Klick (always-on-agents/03) und die Wächter des Autopilots, einer je offenem Ordner (04).
   const mode = { locks, headless, local }
-  const { autopilot } = own(
+  const { autopilot, ticketClaims } = own(
     autopilotWiring(
       {
         automation: gitService.automation,
@@ -318,6 +327,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
         platform,
         cli,
         ...automaticTurns(providers, policy, ownership, own),
+        accountOf: unattendedAccount.of,
+        accountsChanged: accounts.onChanged,
         data: claudeData,
         files,
         terminals,
@@ -333,12 +344,11 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
         questionAsks: contributions,
         nativeFolders: git.nativeFolders,
         gitCli: parts.gitCli,
-        callOverrides,
-        prompts,
+        ...{ callOverrides, prompts, workflows: profile.workflows },
         ...mode,
         changed: tray.refresh
       },
-      { board, sessions, nativeSessions, worktrees: git.worktrees },
+      { board, sessions, nativeSessions, actions, worktrees: git.worktrees },
       parts.exposeUnattendedStart
     )
   )
@@ -349,7 +359,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     cli,
     log,
     providers,
-    broadcast,
+    ...{ broadcast, own, events: localEvents, sessions: agentProvider.sessions },
     locate: programs.locate,
     checked: runtimes.checked
   })
@@ -384,17 +394,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   let appMenu: AppCommands | undefined
 
   function handleRequests(): void {
-    const direct = {
-      platform,
-      claudeCalls,
-      callOverrides,
-      programs,
-      cli,
-      directTerminalFor: session.directTerminalFor,
-      claudeStatus,
-      providersStatus,
-      pty
-    }
+    const calls = { claudeCalls, callOverrides, programs, cli, directTerminalFor }
+    const direct = { ...calls, platform, claudeStatus, providersStatus, pty, unattendedAccount }
     const held = { terminals, nativeSessions, preview, providers, preferences, policy, ownership, gitFiles, git }
     const core = { files, watcher, board, leave, quit, registry, scopes, liveEvents, eventJournal, ownEvents, images }
     const app = {
@@ -419,6 +420,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       startReport,
       tray,
       autopilot,
+      ticketClaims,
       contributions,
       guests,
       trackActivity: runtimes.trackActivity,
@@ -428,7 +430,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     const wiring = { parts, profile, own, log, events, scopeOf, broadcast, sessions, actions, windows, hosted }
     const late = { previewTickets, workContexts, offers, capabilities, router, appMenu: () => appMenu }
     routeRequests(
-      { ...direct, ...held, ...core, ...app, ...running, data: claudeData, ollama: loggedParts.ollama },
+      { ...direct, ...held, ...core, ...app, ...running, data: claudeData, accounts, ollama: loggedParts.ollama },
       { ...wiring, ...late, traces: traces.ports, gitMain: gitService.main }
     )
   }

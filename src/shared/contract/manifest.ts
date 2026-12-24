@@ -28,8 +28,7 @@ const config: ConversionConfig = {
   // Der Baum wird vor dem rekursiven Schema geprüft. Für beide Richtungen beschreibt das letzte Schema seinen Aufbau.
   typeMode: 'output',
   // Eine eigene Prüfung lässt sich nicht beschreiben; der Typ davor gilt.
-  // Eine Marke (architecture/101) gibt es nur für den Übersetzer, im JSON ist sie der Typ davor.
-  // Ebenso `readonly`: Es ändert nur den Typ, nicht den Aufbau.
+  // Eine Marke (architecture/101) gibt es nur für den Übersetzer, im JSON ist sie der Typ davor; ebenso `readonly`.
   ignoreActions: ['brand', 'check', 'readonly', 'trim'],
   overrideSchema: ({ valibotSchema }) => {
     switch (valibotSchema.type) {

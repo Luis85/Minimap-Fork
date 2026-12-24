@@ -8,7 +8,9 @@ import { jsonCallFiles } from '@src/main/adapters/app-data/call-files'
 import { memoryAppData } from './app-data'
 import type { AgentCli, CallPrograms, CliCalls } from '@src/main/ports/agent-cli'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
-import type { PerCall, StoredOverrides } from '@src/shared/cli-calls/types'
+import type { TerminalCommand } from '@src/main/ports/agent-provider'
+import type { Refused } from '@src/shared/file-problem'
+import type { PerCall, StartRefusal, StoredOverrides } from '@src/shared/cli-calls/types'
 import type { TerminalCall } from '@src/shared/claude/claude-cli'
 import { composeCall } from '@src/shared/cli-calls/compose'
 import { claudePrograms } from './programs'
@@ -33,7 +35,7 @@ export async function terminalCommand(
   calls: Pick<CliCalls, 'prepare' | 'terminal'>,
   call: PerCall,
   cwd?: string
-): Promise<ReturnType<CliCalls['terminal']>> {
+): Promise<TerminalCommand | Refused<StartRefusal>> {
   const prepared = await calls.prepare('claude.terminal', call, cwd)
   return 'reason' in prepared ? prepared : calls.terminal(prepared)
 }
@@ -42,7 +44,7 @@ export async function terminalCommand(
 export const pipeOnly = (spawn: AgentCli['spawn']): AgentCli => ({ spawn })
 
 /** Der echte Startdienst über einem beliebigen Port, für Anbieter, die ihn selbst bauen (`launch`, cli-aufrufe/05). */
-export const launchCliCalls = (cli: AgentCli): CliCalls => createCliCalls(cli)
+export const launchCliCalls = (cli: AgentCli, stored?: StoredOverrides): CliCalls => createCliCalls(cli, stored)
 
 /**
  * Ein Start im Terminal, der die Argumente sieht, die der Startdienst aus dem Aufruf des Wegs `claude.terminal`

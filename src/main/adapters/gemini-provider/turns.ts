@@ -8,7 +8,7 @@ import { runPrint } from '../platform/claude-print-process'
 import * as v from 'valibot'
 import { turnInputSchema, type ProviderAuthStatus, type TurnFailureReason } from '../../../shared/agent-provider'
 import { antigravityTurnValues } from '../../../shared/cli-calls/antigravity'
-import { stopReasonOf, type CliCallReason } from '../../../shared/cli-calls/types'
+import { stopReasonOf, type StartRefusal } from '../../../shared/cli-calls/types'
 import type { Refused } from '../../../shared/file-problem'
 import type { AgentTurns } from '../../ports/agent-provider'
 import type { AgentCli, CliCalls } from '../../ports/agent-cli'
@@ -36,7 +36,7 @@ interface GeminiTurnsDeps {
   /** Der Startdienst über dem Port von `agy` (`agyAgentCli`). */
   calls: Pick<CliCalls, 'start' | 'programs'>
   /** Der Stand der Anmeldung oder der Grund, aus dem ihre Probe nicht lief (`access` in `cli.ts`). */
-  access: () => Promise<ProviderAuthStatus | Refused<CliCallReason>>
+  access: () => Promise<ProviderAuthStatus | Refused<StartRefusal>>
   now?: (() => number) | undefined
   /** Die Variablen des MCP-Endpunkts, bei jedem Turn neu gefragt (mcp-server/03). */
   environment?: (() => Readonly<Record<string, string>>) | undefined
@@ -67,7 +67,7 @@ export function agyAgentCli(platform: PlatformId, print: GeminiPrintRunner = agy
 }
 
 /** Warum der Stand der Anmeldung keinen Turn erlaubt; `unknown` klärt der Turn selbst. */
-function accessFailure(access: ProviderAuthStatus | Refused<CliCallReason>): TurnFailureReason | undefined {
+function accessFailure(access: ProviderAuthStatus | Refused<StartRefusal>): TurnFailureReason | undefined {
   if (typeof access !== 'string') return stopReasonOf(access.reason)
   if (access === 'unavailable') return 'not-installed'
   return access === 'signed-out' ? access : undefined

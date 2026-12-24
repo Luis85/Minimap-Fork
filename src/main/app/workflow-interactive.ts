@@ -15,15 +15,18 @@ import {
 import type { Terminals } from '../terminal'
 import { createInteractiveExecutor } from '../workflows'
 import { createPromptPort, type PromptUse } from './workflow-session-delivery'
+import { workflowAccounts } from './workflow-account'
 import type { WorkflowAgents } from './workflow-agents'
 import { nativePrompts } from './workflow-native-delivery'
 import type { NativeSessions } from '../sessions'
 import type { ProviderPolicy } from '../providers'
+import type { UnattendedAccount } from '../ports/unattended-account'
 
 interface Parts {
   claimWriter: NativeFolders['claimWriter']
   agents: WorkflowAgents
   allows: ProviderPolicy['allows']
+  accounts?: UnattendedAccount | undefined
   native: NativeSessions
   dialog: Pick<DialogHost, 'message'>
   start: NewSessionDependencies
@@ -41,7 +44,12 @@ function permits(allows: ProviderPolicy['allows'], root: string, cwd: string, us
   const { instanceId, kind } = target
   const native = kind === 'native' && { profile: readOnly ? ('read-only' as const) : ('approval' as const) }
   // Ohne Modell wählt der native Start eines aus dem erlaubten Angebot und prüft es vor dem Senden.
-  return allows(root, { instanceId, kind, autonomous: true, model, preview: !!native && !model, ...native }, cwd)
+  // Das Konto prüfen `workflowAccounts` und der Start selbst: `claude` heißt hier das Standardkonto des Ordners.
+  return allows(
+    root,
+    { instanceId, kind, existing: true, autonomous: true, model, preview: !!native && !model, ...native },
+    cwd
+  )
 }
 
 export function createWorkflowInteractive(parts: Parts) {
@@ -57,6 +65,7 @@ export function createWorkflowInteractive(parts: Parts) {
     terminals: parts.terminals,
     scopeOf: parts.scopeOf,
     project: (page) => parts.registry.environmentOf(page)?.path,
+    accounts: parts.accounts && workflowAccounts(parts.accounts, parts.resume.cli),
     start: ({ environment, page, signal, cwd, stillAllowed, takeWriter }, input) =>
       startNewSession(
         { ...parts.start, canLaunch: stillAllowed, ...(takeWriter && { reserveManual: takeWriter }) },

@@ -43,6 +43,7 @@ import type { OpenInboxJournal } from '../../../ports/inbox-journal'
 import type { Logger } from '../../../ports/logger'
 import type { WindowRegistry } from '../../../ports/window-registry'
 import type { ProviderPolicy, ProviderRegistry } from '../../../providers'
+import type { UnattendedAccount } from '../../../ports/unattended-account'
 import { wakeSessionTools, type Sessions, type SessionToolsRegister } from '../../../sessions'
 import type { Terminals } from '../../../terminal'
 import { routeInbox } from '../../routes/inbox'
@@ -85,6 +86,8 @@ interface InboxCore {
   log: Logger
   agentProvider: AgentProvider
   providers: ProviderRegistry
+  /** Das Standardkonto des Ordners, in dem die Turns laufen (mehrere-konten/08). */
+  unattendedAccount: UnattendedAccount
   platform: Pick<HostPlatform, 'id'>
   terminals: Pick<Terminals, 'isAttached' | 'withBackgroundLease' | 'stopSession' | 'closeTerminal' | 'isTyping'>
   /** Vor dem Fortsetzen einer gestoppten Session: die Werkzeugsätze auffrischen, etwa das Token des Studios (36). */
@@ -299,6 +302,7 @@ export const inboxMain = defineMainPlugin(inboxWithContract, {
     log: true,
     agentProvider: true,
     providers: true,
+    unattendedAccount: true,
     platform: { id: true },
     terminals: { isAttached: true, withBackgroundLease: true, stopSession: true, closeTerminal: true, isTyping: true },
     sessionTools: true,

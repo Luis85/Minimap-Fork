@@ -24,7 +24,7 @@ const run: AutopilotQuestionRun = {
   answer: { id: 'receipt', body: 'Antwort' }
 }
 
-function setup(automation?: (root: string, cwd: string) => boolean) {
+function setup(automation?: (root: string, cwd: string) => boolean, accountOn = () => true) {
   const inspect = vi
     .fn<AutopilotQuestionSessions['inspect']>()
     .mockResolvedValue({ state: 'stopped', attachId: stoppedId })
@@ -35,6 +35,7 @@ function setup(automation?: (root: string, cwd: string) => boolean) {
   })
   const sessionIdOfAttachId = vi.fn(async () => sessionId)
   const start = resumeQuestion({
+    accountOn,
     sessions: () => ({ sessionIdOfAttachId }),
     background: { stop, resume },
     automation,
@@ -50,6 +51,18 @@ describe('Antwort des Autopiloten an den angehaltenen Auftrag', () => {
     expect(app.resume).toHaveBeenCalledExactlyOnceWith(sessionId, stoppedId, run.cwd, 'Antwort', expect.any(Function))
     expect(app.sessionIdOfAttachId).toHaveBeenCalledWith(aid('next'))
     expect(app.stop).not.toHaveBeenCalled()
+  })
+  it('sendet nichts in ein Konto, das im Projekt aus ist, auch wenn es während der Prüfung ausgeht (mehrere-konten/19)', async () => {
+    const off = setup(undefined, () => false)
+    expect(await off.start(root, run, () => true)).toEqual({ reason: 'account-off' })
+    expect(off.resume).not.toHaveBeenCalled()
+    let on = true
+    const late = setup(undefined, () => on)
+    late.inspect.mockImplementation(async () => {
+      on = false
+      return { state: 'stopped', attachId: stoppedId }
+    })
+    expect(await late.start(root, run, () => true)).toEqual({ reason: 'not-sent' })
   })
   it('startet ohne Antwort, Zuordnung oder Erlaubnis keinen Auftrag', async () => {
     const app = setup(() => true)

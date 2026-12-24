@@ -16,6 +16,7 @@ import {
   type WorktreeRequest
 } from '../new-session'
 import { WORKTREE_UNAVAILABLE } from '../git/new-worktree'
+import { instanceId } from '../sessions/provider-target'
 import type { StartSessionResult } from '../session'
 import { event, message, none, nothing, request, schemaOf } from './define'
 import { terminalConnection } from './terminal'
@@ -60,6 +61,7 @@ const newSessionRequest = schemaOf<NewSessionRequest>()(
     name,
     prompt,
     worktree: v.optional(worktreeRequest),
+    account: v.optional(instanceId),
     studio: v.optional(v.literal(true)),
     workContexts: v.optional(v.literal(true)),
     extension: v.optional(extensionTarget)

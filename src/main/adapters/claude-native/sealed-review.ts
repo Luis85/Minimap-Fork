@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import * as v from 'valibot'
 import { nativeStart } from '../../../shared/sessions/native-provider'
 import type { NativeAgentProvider, NativeReply } from '../../ports/native-agent-provider'
-import { checkAccess } from './access'
+import { loginStop } from './access'
 import { readOutput } from './output'
 import { inspectClaude } from './protocol'
 import { claudeInput, printCall, startPrint } from './request'
@@ -83,8 +83,8 @@ export function sealedReview(
     const runtime = await inspectClaude(calls, available, signal, true)
     if (runtime.protocol === 'blocked') return { reason: runtime.reason ?? 'incompatible' }
     if (!input.allowed() || signal.aborted) return denied
-    const auth = await checkAccess(calls, available, signal)
-    if (auth.state !== 'ready') return { reason: auth.reason }
+    const stop = await loginStop(calls, { deadline: Date.now() + 10_000, signal })
+    if (stop) return { reason: stop }
     if (!input.allowed() || signal.aborted) return denied
     const folder = await mkdtemp(join(tmpdir(), 'minimap-review-'))
     try {

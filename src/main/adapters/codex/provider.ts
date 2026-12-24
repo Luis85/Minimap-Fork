@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import { quotaReports } from '../provider-quota'
+import { reachedLimit } from '../../../shared/accounts/limit'
 import { imageNameOf } from '../../../shared/sessions/native-context'
 import type { MailToolHandler, NativeAgentProvider, NativeReply } from '../../ports/native-agent-provider'
 import type { InteractionLaunch } from '../../ports/interaction-launch'
@@ -306,13 +307,19 @@ export function createCodex(backend: Backend, interactions?: InteractionLaunch):
     reports.clear()
     for (const entry of conversations.values()) void entry.close('closed')
   }
+  /** Codex nennt im Fehler keine Zeit; die gemeldeten Fenster kennen sie (mehrere-konten/10). */
+  const withLimit = (event: NativeEvent): NativeEvent => {
+    if (event.kind !== 'failed' || event.reason !== 'rate-limited') return event
+    const until = reachedLimit({ windows: reports.read() }, Date.now())?.limit.until
+    return until === undefined ? event : { ...event, until }
+  }
   async function open(input: NativeOpen | NativeResume, emit: Emit): Promise<NativeReply<NativeSnapshot>> {
     const key = input.sessionId
     if (conversations.has(key)) return { reason: 'busy' }
     const entry = conversation(
       backend,
       input,
-      emit,
+      (event) => emit(withLimit(event)),
       () => conversations.delete(key),
       reports.fromCodex,
       handler && invoke,

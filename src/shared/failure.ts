@@ -42,6 +42,16 @@ const FAILURE_KINDS = [
   'value-invalid',
   'program-incompatible',
   'path-unsupported',
+  /** Das Konto des Starts ist nicht mehr oder schon früher eingetragen (mehrere-konten/04): Es lief nichts. */
+  'account-missing',
+  'account-duplicate',
+  'account-unreachable',
+  /** Der Nutzer hat das Konto in diesem Projekt ausgeschaltet (mehrere-konten/18). */
+  'account-off',
+  /** Ein Start ohne Nutzer in einem abgemeldeten Konto (D14). */
+  'signed-out',
+  /** Der Turn endete am Limit des Kontos (mehrere-konten/10). */
+  'rate-limited',
   /**
    * Diese Art von Verbindung darf den Eintrag nicht rufen (architecture/113,
    * ADR 0024): Er nennt sie nicht in `clients`. Der Router weist ab, kein Handler läuft.

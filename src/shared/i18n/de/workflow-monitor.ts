@@ -38,6 +38,10 @@ export const workflowMonitor = {
     event: 'Ereignis',
     where: 'Filter',
     unwatchedPath: 'Ausgesetzt – Pfad außerhalb des Wächters',
+    ticketHeld: 'Aktiv – Lauf nicht gestartet, Ticket schon in Arbeit',
+    ticketRemote: 'Aktiv – Lauf nicht gestartet, Ticket auf anderem Rechner',
+    ticketHeadless: 'Aktiv – Lauf wartet kurz, Autopilot ohne Fenster könnte das Ticket gerade starten',
+    ticketUnknown: 'Aktiv – Lauf wartet, bis der Status der Sessions bekannt ist',
     schedule: 'Zeitplan',
     skip: 'Überspringen',
     latest: 'Einmal nachholen',
@@ -168,6 +172,16 @@ export const workflowMonitor = {
     rejected: 'Abgelehnt',
     interceptor: 'Prüfung ausgefallen',
     'checkout-busy': 'Ein anderer Auftrag belegt die Arbeitskopie. Wiederhole den Schritt, sobald der Ordner frei ist.',
+    'signed-out': 'Braucht dich: Claude Code ist abgemeldet. Melde dich an und wiederhole den Schritt.',
+    'rate-limited': 'Braucht dich: Das Standardkonto des Ordners ist am Limit. Wiederhole den Schritt danach.',
+    'account-missing':
+      'Braucht dich: Das Standardkonto des Ordners ist entfernt. Wähle ein anderes in den Einstellungen und wiederhole den Schritt.',
+    'account-duplicate':
+      'Braucht dich: Das Standardkonto des Ordners ist doppelt eingetragen. Wähle ein anderes in den Einstellungen und wiederhole den Schritt.',
+    'account-unreachable':
+      'Braucht dich: Der Ordner des Kontos ist nicht erreichbar. Mach ihn zugänglich und wiederhole den Schritt.',
+    'account-off':
+      'Braucht dich: Das Konto ist in diesem Projekt aus. Schalte es in den Einstellungen ein oder wähle ein anderes und wiederhole den Schritt.',
     profile: 'Das Agentenprofil ist nicht verfügbar.',
     target: 'Ziel oder Aktion ist nicht konfiguriert.',
     sensitive: 'Vertraulicher Inhalt wurde blockiert.',
@@ -187,6 +201,9 @@ export const workflowMonitor = {
     missing: 'Lauf nicht gefunden.',
     exists: 'Lauf existiert bereits.',
     corrupt: 'Das Laufjournal ist beschädigt.',
-    inputs: 'Bitte die Eingaben prüfen.'
+    inputs: 'Bitte die Eingaben prüfen.',
+    held: 'Das Ticket ist schon in Arbeit.',
+    'ticket-remote': 'Das Ticket ist auf einem anderen Rechner in Arbeit.',
+    'ticket-unknown': 'Ob schon jemand am Ticket arbeitet, ist noch nicht bekannt. Bitte gleich erneut versuchen.'
   }
 }

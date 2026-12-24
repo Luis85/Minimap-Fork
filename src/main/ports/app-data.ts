@@ -48,6 +48,8 @@ export const APP_FILES = {
   workflowTriggers: 'workflow-triggers.json',
   autopilot: 'autopilot.json',
   autopilotRuns: 'autopilot-runs.json',
+  /** Summen der Autopilot-Läufe je Umgebung und Woche (laufgrenzen/04). */
+  autopilotRunCounts: 'autopilot-run-counts.json',
   /** Die Autopilot-Läufe, die auf eine benannte Entscheidung warten (agent-driven-interactions/22, Q47). */
   autopilotDecisions: 'autopilot-decisions.json',
   /** Die Rückfragen des Autopiloten aus den Tickets (agent-inbox/13). */
@@ -93,7 +95,11 @@ export const APP_FILES = {
   /** Abweichungen der Prompttexte je Text und Sprache (cli-aufrufe/15, ADR 0046). */
   prompts: 'prompts.json',
   /** Gewählte Programme je Anbieter (cli-aufrufe/07), später die Abweichungen der Aufrufe (cli-aufrufe/08, ADR 0045). */
-  cliCalls: 'cli-calls.json'
+  cliCalls: 'cli-calls.json',
+  /** Die Konten der Anbieter: Name, Ordner und gehashte Kontokennung (mehrere-konten/02, ADR 0037). */
+  accounts: 'accounts.json',
+  /** Welche Session Minimap in welchem weiteren Konto startete (mehrere-konten/04). */
+  sessionAccounts: 'session-accounts.json'
 } as const
 
 // Verschiedene Koordinatoren dürfen die Freigaben anderer Inboxen auch beim gleichzeitigen Schreiben nicht ersetzen.

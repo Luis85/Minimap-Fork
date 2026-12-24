@@ -20,15 +20,14 @@ import { nativeEvents } from './native-events'
 import { nativeFirstMessage } from './native-first-message'
 import type { SessionEventSource } from './session-events'
 import { startAllowed, bounded, recoverActive, reattached, resumeThread, sameThread } from './native-recovery'
+import { heldEvents } from './native-held-events'
 import { nativeAnswers } from './native-answers'
 import { observeGitActions, type NativeObserver } from './native-observer'
+import { acceptChangedLogin, conversationAccess, type NativeAccess } from './native-access'
 import { nativeCompactions } from './native-compactions'
 
 type Conversation = NativeEntry['conversation']
 type Save = (later?: boolean, entry?: NativeEntry) => NativeReply<true>
-
-/** Ereignisse bis zur Bestätigung der Wiederanbindung, unabhängig vom Puffer für die Ansicht. */
-const recoveryBufferSize = 128
 
 export type NativeConversation = ReturnType<typeof createNativeConversation>
 export function createNativeConversation(
@@ -40,10 +39,11 @@ export function createNativeConversation(
   ownership: SessionOwnership,
   contextFiles?: ContextFiles,
   index?: NativeIndex,
-  allowed?: (root: string, cwd: string, options?: NativeDraft['options']) => boolean,
+  access?: NativeAccess,
   observe?: NativeObserver,
   sessions?: Pick<SessionEventSource, 'watchNative'>
 ) {
+  const { allowed, denied } = conversationAccess(entry, access)
   const events = nativeEvents(entry, sessions)
   const { subscribe, replay, refresh } = events
   const inspection = createReview(entry.cwd, contextFiles)
@@ -70,11 +70,13 @@ export function createNativeConversation(
     current,
     attached: () => attached,
     resume,
-    idle: () => !running() && !binding && !closing && !changes.modifying,
+    idle: () => idling(),
+    refusal: () => (allowed() ? undefined : denied()),
     save: () => save()
   })
+  /** Ein laufender Auftrag endet normal, auch wenn sein Konto inzwischen aus ist (mehrere-konten/19). */
   const approvalAllowed = (state: NativeSnapshot) =>
-    state.phase === 'active' && (!allowed || allowed(entry.environment, entry.cwd, state.config))
+    state.phase === 'active' && allowed({ model: state.config.model, profile: state.config.profile, existing: true })
   const answers = nativeAnswers({
     current,
     provider,
@@ -126,21 +128,13 @@ export function createNativeConversation(
   async function reconnect(before: Extract<NativeSnapshot, { phase: 'active' }>) {
     const version = ++generation
     refresh({ ...before, control: 'reconnecting', pending: [] })
-    // Der Anbieter kann schon vor dem Nachweis das Ende des Laufs melden.
-    const queued: NativeEvent[] = []
-    let confirmed = false
-    const restored = await recoverActive(provider, before, (event) => {
-      if (version !== generation) return
-      if (confirmed) receive(event, version)
-      else if (queued.length < recoveryBufferSize) queued.push(event)
-      else lost()
-    })
+    const events = heldEvents(version, () => generation, receive, lost)
+    const restored = await recoverActive(provider, before, events.emit)
     if (version !== generation || !attached) return
     if (!restored) return lost()
     answers.reset()
-    confirmed = true
     refresh(restored)
-    for (const event of queued.splice(0)) receive(event, version)
+    events.release()
     changed(entry.environment)
   }
 
@@ -198,7 +192,7 @@ export function createNativeConversation(
     inspection,
     current,
     attached: () => attached,
-    permitted: () => !allowed || allowed(entry.environment, entry.cwd),
+    permitted: () => allowed({ existing: true }),
     claim: () => claim(false),
     resume
   })
@@ -222,7 +216,7 @@ export function createNativeConversation(
   }
   async function resume(): Promise<NativeReply<Conversation>> {
     if (current().providerId !== provider.id) return { reason: 'unsupported' }
-    if (allowed && !allowed(entry.environment, entry.cwd)) return { reason: 'permission-required' }
+    if (!allowed()) return denied()
     if (binding || closing || changes.modifying) return { reason: 'busy' }
     binding = true
     try {
@@ -232,6 +226,8 @@ export function createNativeConversation(
       binding = false
     }
   }
+  const idling = () => !running() && !binding && !closing && !changes.modifying
+  const login = { provider, current, attached: () => attached, idling, allowed, denied, close, resume, refresh }
   async function bindThread(): Promise<NativeReply<Conversation>> {
     const checked = await claim(false)
     try {
@@ -269,7 +265,7 @@ export function createNativeConversation(
         const result = await resume()
         if ('reason' in result) return result
       }
-      if (allowed && !allowed(entry.environment, entry.cwd, draft.options)) return { reason: 'permission-required' }
+      if (!allowed(draft.options)) return denied()
       const result = await startAllowed(provider, current(), draft.options)
       if ('reason' in result) return result
       const checked = await claim(draft.options.profile !== 'read-only', attended)
@@ -304,9 +300,9 @@ export function createNativeConversation(
       return { reason: 'connection-lost' } as const
     }
     const permitted = !currentPermission || currentPermission()
-    if (!permitted || !acceptsPlan(entry, draft) || (allowed && !allowed(entry.environment, entry.cwd, options))) {
+    if (!permitted || !acceptsPlan(entry, draft) || !allowed(options)) {
       release()
-      return { reason: 'permission-required' } as const
+      return allowed(options) ? { reason: 'permission-required' } : denied()
     }
     expected = parse(runId, randomUUID())
     const sent = recordPrompt(history, draft)
@@ -399,10 +395,11 @@ export function createNativeConversation(
     ...reads,
     start,
     resume,
+    acceptLogin: () => acceptChangedLogin(login),
     answer: answers.answer,
     grants: answers.grants,
-    steer: (input: NativeSteer) =>
-      steerTurn(provider, current(), input, attached && !closing && approvalAllowed(current())),
+    steer: async (input: NativeSteer): Promise<NativeReply<true>> =>
+      allowed() ? steerTurn(provider, current(), input, attached && !closing && approvalAllowed(current())) : denied(),
     interrupt,
     compact: compactions.request,
     compactionDone: compactions.done,

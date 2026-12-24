@@ -56,6 +56,8 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       prompts: { onChanged: () => () => {}, filled: catalogueTexts('de') },
       // Die Abweichungen der CLI-Aufrufe melden Änderungen an alle Seiten (cli-aufrufe/08).
       callOverrides: { onChanged: () => () => {} },
+      // Die Konten melden Änderungen an alle Seiten (mehrere-konten/02).
+      accounts: { onChanged: () => ({ dispose() {} }) },
       policy: {},
       log: { error: () => {}, warn: () => {}, info: () => {} },
       sessions: {},

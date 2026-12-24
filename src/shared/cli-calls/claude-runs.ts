@@ -2,16 +2,18 @@
  * Die übrigen Aufrufwege von Claude Code im Katalog (cli-aufrufe/03, ADR 0045): der Agenten-Turn (`claude.turn`, ein
  * Weg für Autopilot, Inbox und Antwort nur lesend, Q6), `--bg` mit Fortsetzen (`claude.background`), die Antwort an
  * Hintergrund-Sessions (`claude.background-answer`), die Befehle für die PTY (`claude.terminal`), die Befehle der
- * Sessions (`claude.sessions`), die Proben (`claude.probe`), das Kontingent (`claude.quota`) und der Commit-Vorschlag
- * (`claude.commit-suggestion`). Argument für Argument aufgezeichnet (`fixtures/cli-aufrufe/`).
+ * Sessions (`claude.sessions`), das An- und Abmelden im Terminal (`claude.sign-in`), die Proben (`claude.probe`), das
+ * Kontingent (`claude.quota`) und der Commit-Vorschlag (`claude.commit-suggestion`). Argument für Argument
+ * aufgezeichnet (`fixtures/cli-aufrufe/`).
  */
+import type { LoginAction, LoginMethod } from '../accounts/login'
 import { managedInboxTools, type TurnInput } from '../agent-provider'
 import type { Refused } from '../file-problem'
 import { terminalArgument } from '../prompts/encode/terminal'
 import type { PromptReason } from '../prompts/reasons'
 import type { StartInput } from '../sessions/provider-io'
 import { REPORT_RESULT_TOOL } from '../studio/studio-tool'
-import { call, CLAUDE_PRINT_ENVIRONMENT, flag, policy, protocol, setting } from './claude'
+import { call, CLAUDE_PRINT_ENVIRONMENT, configFolder, flag, policy, protocol, setting } from './claude'
 import {
   CLAUDE_AUTOPILOT_MODES,
   CLAUDE_AUTOPILOT_PROFILES,
@@ -46,8 +48,15 @@ const platformEnvironment: CallEntry = {
   label: 'platform-environment',
   default: 'present'
 }
-/** Der MCP-Endpunkt (`withAgentEnvironment`, für die PTY `withEnvironment`); die Werte legt die Plattform darüber. */
-const endpoint = [variable('mcp-token', 'MINIMAP_MCP_TOKEN', true), variable('mcp-port', 'MINIMAP_MCP_PORT')]
+/**
+ * Der MCP-Endpunkt (`withAgentEnvironment`, für die PTY `withEnvironment`); die Werte legt die Plattform darüber. Dazu
+ * auf jedem Weg der Konfigurationsordner des Kontos (mehrere-konten/04).
+ */
+const endpoint = [
+  variable('mcp-token', 'MINIMAP_MCP_TOKEN', true),
+  variable('mcp-port', 'MINIMAP_MCP_PORT'),
+  configFolder
+]
 /** Die Variablen des Worktrees (`worktreeEnvironment`, worktree-management/07), je Aufruf. */
 const worktree = [
   variable('worktree', 'MINIMAP_WORKTREE'),
@@ -117,6 +126,21 @@ const text = (value: string) => ({ value })
 /** `claude auth status --json`: über die Proben (`claude.probe`) und, ohne Pipes, über `claude.sessions`. */
 export const CLAUDE_AUTH_STATUS: CallValues = { auth: { value: ['status'] }, json: present }
 
+/** `claude auth --help` und `claude auth login --help` (`claude.sessions`): welche Befehle es gibt (mehrere-konten/07). */
+export const CLAUDE_AUTH_HELP: CallValues = { auth: present, help: present }
+export const CLAUDE_LOGIN_HELP: CallValues = { auth: { value: ['login'] }, help: present }
+
+/** Der Befehl in der PTY (`claude.sign-in`). Ohne Zusatz meldet `claude auth login` mit dem Abo an. */
+export const claudeLoginCall = (action: LoginAction, method: LoginMethod): CallValues => ({
+  auth: { value: [action === 'sign-in' ? 'login' : 'logout'] },
+  ...(action === 'sign-in' && method === 'console' && { console: present })
+})
+const signInCalls: readonly PathCall[] = [
+  { call: 'login', values: claudeLoginCall('sign-in', 'subscription') },
+  { call: 'login-console', values: claudeLoginCall('sign-in', 'console') },
+  { call: 'logout', values: claudeLoginCall('sign-out', 'subscription') }
+]
+
 const probeCalls: readonly PathCall[] = [
   { call: 'version', values: { version: present } },
   { call: 'help', values: { help: present } },
@@ -128,6 +152,8 @@ const sessionCall = (call: string): PathCall => ({ call, values: { [call]: { val
 const sessionCalls: readonly PathCall[] = [
   { call: 'version', values: { version: present } },
   { call: 'auth', values: CLAUDE_AUTH_STATUS },
+  { call: 'auth-help', values: CLAUDE_AUTH_HELP },
+  { call: 'login-help', values: CLAUDE_LOGIN_HELP },
   { call: 'agents', values: { agents: present, json: present } },
   { call: 'agents-all', values: { agents: present, json: present, all: present } },
   { call: 'attach-help', values: { attach: present, help: present } },
@@ -234,6 +260,13 @@ export const CLAUDE_RUN_PATHS: readonly CallPath[] = [
     platformEnvironment,
     ...endpoint
   ]),
+  // An- und Abmelden in der PTY (mehrere-konten/07), nur auf Klick: ohne Endpunkt und Token, die Anmeldung braucht keine.
+  path('claude.sign-in', 'terminal', undefined, { knows: 'app', calls: signInCalls }, [
+    flag('auth', call('auth')),
+    flag('--console', call('console')),
+    platformEnvironment,
+    configFolder
+  ]),
   // Proben und Anmeldung; mit `safe-mode` verlangt die Probe `--safe-mode` auch in `--help` (Pflichtliste des Chats).
   path('claude.probe', 'run', undefined, { knows: 'app', calls: probeCalls }, [
     safeMode,
@@ -256,12 +289,14 @@ export const CLAUDE_RUN_PATHS: readonly CallPath[] = [
     flag('--verbose', protocol('verbose')),
     flag('--input-format', protocol('input-format', { value: 'stream-json' })),
     flag('--output-format', protocol('output-format', { value: 'stream-json' })),
-    allowlist
+    allowlist,
+    configFolder
   ]),
   // Mit der eigenen Konfiguration des Nutzers; der Diff geht als Prompt auf stdin.
   path('claude.commit-suggestion', 'run', 'stdin-text', ofSession, [
     flag('-p', { ...protocol('print'), help: '--print' }),
-    allowlist
+    allowlist,
+    configFolder
   ])
 ]
 

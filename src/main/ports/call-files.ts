@@ -8,8 +8,11 @@ type StoredRead =
 
 export interface StoredFile {
   read(): StoredRead
-  /** Lesen, Ändern und Schreiben ohne Unterbrechung; bei einer neueren Fassung läuft `change` nicht, wirft bei Fehlern. */
-  update(change: (current: unknown) => Record<string, unknown>): void
+  /**
+   * Lesen, Ändern und Schreiben ohne Unterbrechung; bei einer neueren Fassung läuft `change` nicht, wirft bei Fehlern.
+   * `undefined` aus `change` schreibt nichts.
+   */
+  update(change: (current: unknown) => Record<string, unknown> | undefined): void
 }
 
 export interface CallFiles {

@@ -8,45 +8,27 @@ import { onBeforeUnmount, onMounted } from 'vue'
 import { api } from '../app/api'
 import { directionOfButton, keyBelongsToTerminal } from '../frame/history-keys'
 import { terminalOf } from '../frame/main-view'
-import { pageResolves, type PageFacts } from '../frame/pages'
 import { refresh, resolveWith, type Resolve } from '../frame/layout-memory'
-import { useCostsStore } from '../stores/costs'
 import { useDragStore } from '../stores/drag'
-import { useReleasesStore } from '../stores/releases'
 import { useSessionsStore } from '../stores/sessions'
 import { useShellsStore } from '../stores/shells'
 import { isReadOnly, useTerminalsStore } from '../stores/terminals'
 import { useViewStore, type ViewChange } from '../stores/view'
 import { useViewHistoryStore } from '../stores/view-history'
-import { useWorkflowStateStore } from '../stores/workflow-state'
-import { useWorktreesStore } from '../stores/worktrees'
-import { useWorkContextsStore } from '../stores/work-contexts'
 import { restorableIn, tabStep } from '../frame/tab-history'
 import { contentsOf, viewKey, type ViewHistoryEntry, type View } from '../frame/view-history'
 import { useDomEvent } from './use-dom-event'
 import { useKeys, type KeyContext } from './use-keys'
+import { usePageExists } from './use-page-exists'
 
 export function useViewHistory(): void {
   const terminals = useTerminalsStore()
   const drag = useDragStore()
-  const board = useWorkflowStateStore()
   const sessions = useSessionsStore()
   const shells = useShellsStore()
   const shown = useViewStore()
   const history = useViewHistoryStore()
-  const worktrees = useWorktreesStore()
-  const workContexts = useWorkContextsStore()
-  const costs = useCostsStore()
-  const releases = useReleasesStore()
-
-  const featureExists = (id: string): boolean => board.features.some((one) => one.id === id)
-
-  /** Das Epic gibt es noch: eingetragen oder von einem Feature genannt (solange Konfiguration und Stand fehlen, gilt es). */
-  const epicExists = (id: string): boolean =>
-    !board.config ||
-    !board.snapshot ||
-    board.config.epics.some((one) => one.id === id) ||
-    board.features.some((one) => one.epic === id)
+  const pages = usePageExists()
 
   /**
    * Wie ein Inhalt heute aufgeht, wie beim Laden der gemerkten Anordnung
@@ -67,37 +49,13 @@ export function useViewHistory(): void {
     )
   }
 
-  /** Ein Ticket gibt es noch; solange der Stand fehlt, gilt es (wie beim Review). */
-  const ticketExists = (path: string): boolean =>
-    !board.snapshot || board.tickets.some((ticket) => ticket.path === path)
-
-  /** Eine Session hat noch Verbrauch im zuletzt gelesenen Stoff der Kosten; ohne ihn gilt sie (kosten/07). */
-  const sessionExists = (id: string): boolean =>
-    !costs.data || costs.data.sessions.some(({ sessionId }) => sessionId === id)
-
-  // Ein Arbeitsstand nur aus dem Projekt dieses Fensters (M15, D50).
-  const facts: PageFacts = {
-    featureExists,
-    epicExists,
-    ticketExists,
-    sessionExists,
-    releaseExists: releases.exists,
-    workContextExists: (id) => workContexts.exists(id)
-  }
-
-  /** Einen aufgeräumten Worktree gibt es nicht mehr; der Hauptordner bleibt (worktree-management/09). */
-  const worktreeExists = (shown: string | null): boolean =>
-    shown === null || worktrees.worktrees.some(({ path }) => path === shown)
-
   /** Ein Eintrag zählt nur, wenn es ihn noch gibt und er in den vorderen Tab zurückkommen kann (app-rahmen/96). */
   const resolves = (view: View): boolean => restorableIn(shown.tabs, view) && exists(view)
 
   function exists(view: View): boolean {
-    if (view.kind === 'review') return ticketExists(view.path)
-    if (view.kind === 'worktree') return worktreeExists(view.path)
-    if (view.kind !== 'open') return pageResolves(view, facts)
+    if (view.kind !== 'open') return pages.exists(view)
     // Das Board unter dem Vollbild ist eine Seite wie jede andere (`pages.ts`).
-    if (view.via && !pageResolves(view.via, facts)) return false
+    if (view.via && !pages.exists(view.via)) return false
     // Eine Anordnung, von der noch etwas bleibt; was es nicht mehr gibt, fällt beim Wiederherstellen weg.
     return !!refresh(view.layout, resolveToday())
   }

@@ -1,6 +1,7 @@
 /** Der englische Katalog. Fehlt ein Eintrag aus `de`, scheitert die Typprüfung. */
 import type { Messages } from '../de'
 import { providerSettings } from './provider-settings'
+import { accounts } from './accounts'
 import { documents } from './documents'
 import { autopilot } from './autopilot'
 import { dialogs } from './dialogs'
@@ -55,6 +56,7 @@ import { agentCli } from './agent-cli'
 import { agentMessages } from './agent-messages'
 import { costs } from './costs'
 import { tabs } from './tabs'
+import { whiteboard } from './whiteboard'
 import { costPrices } from './cost-prices'
 import { corePlugins } from '../../plugins'
 import { messagesOf } from '../../plugins/registry'
@@ -66,6 +68,7 @@ export const en: Messages = {
   nativeGit,
   nativeReferences,
   providerSettings,
+  accounts,
   agentMessages,
   nativePlan,
   nativeOptions,
@@ -124,6 +127,7 @@ export const en: Messages = {
   agentCli,
   costs,
   tabs,
+  whiteboard,
   costPrices,
   autopilot,
   ...workContextsEn,

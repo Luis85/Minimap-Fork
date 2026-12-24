@@ -8,6 +8,7 @@ import { createRunsStore } from '@src/main/adapters/app-data/runs-store'
 import { createAutopilot, type AutopilotDependencies } from '@src/main/autopilot/watcher'
 import type { AppData } from '@src/main/ports/app-data'
 import type { AskAutopilotQuestion } from '@src/main/ports/autopilot-questions'
+import type { FileReason } from '@src/main/ports/environment-files'
 import { windowConnectionId, type WindowConnection as Page } from '@src/main/ports/connection'
 import { DEFAULT_AUTOPILOT, type AutopilotConfig } from '@src/shared/autopilot/config'
 import type { TicketStartSettings } from '@src/main/autopilot/start-ticket'
@@ -17,10 +18,12 @@ import type { AskedQuestion, UnsentDecision } from '@src/shared/autopilot/run-wa
 import { absolutePath, type AbsolutePath, type ConnectionId } from '@src/shared/brands'
 import type { WorktreeView } from '@src/shared/git/worktrees'
 import type { PathPlatform } from '@src/shared/path-containment'
-import type { Session } from '@src/shared/session'
+import type { Session, StopSessionResult } from '@src/shared/session'
 import { defaultConfig } from '@src/shared/workflow/config'
 import type { Ticket } from '@src/shared/workflow/model'
 import { memoryAppData } from '@tests/fakes/app-data'
+import type { AccountNeed } from '@src/shared/autopilot/account-wait'
+import type { AccountLimits } from '@src/shared/accounts/limit'
 import { fakePage } from '@tests/fakes/connection'
 import { sid } from '@tests/fakes/session-id'
 import { feature, session, ticket as buildTicket } from '../../builders'
@@ -69,7 +72,7 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
   const board: { tickets: Ticket[]; doneInMain?: string[]; autopilot: boolean } = { tickets: [], autopilot: true }
   /** Was der Umzug der lokalen Auswahl markiert (Q109); `failing`: Features, deren `spec.md` sich nicht schreiben lässt. */
   const marking = { failing: [] as string[] }
-  const known = { worktrees: true, sessions: true }
+  const known = { worktrees: true, sessions: true, chats: true }
   /** Lesungen, die scheitern: das Board als nicht lesbar, die Sessions mit einem Wurf, `git worktree list` ohne Antwort. */
   const broken = { board: false, sessions: false, git: false }
   const log = { error: vi.fn() }
@@ -78,6 +81,8 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
   const hidden: WorktreeView[] = []
   const markAutomatic = vi.fn()
   const sessions: Session[] = []
+  /** Die nativen Chats der App; nur für einen Rechner ohne Claude (`ticketHeld`). */
+  const chats: Session[] = []
   /** Die Sessions mit offener Entscheidungsanmeldung (Q94). */
   const deciding: string[] = []
   /** Freigegebene Entscheidungen, die nicht hinausgingen (cli-aufrufe/53). */
@@ -108,6 +113,10 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
   const closers = new Map<ConnectionId, () => void>()
   const published: AutopilotView[] = []
   const wakes: Wake[] = []
+  /** Das Konto der Starts und was über sein Limit bekannt ist (mehrere-konten/10). */
+  const account: { instance: string } & AccountLimits = { instance: 'claude', reading: false }
+  /** Was das Konto vom Nutzer braucht (mehrere-konten/04, 08). */
+  const accountNeed = vi.fn(async (): Promise<AccountNeed | undefined> => undefined)
   let clock = 1_000
   /** Wie oft der Wächter gelesen hat: Nur eine Lesung fragt die Konfiguration des Workflows. */
   let reads = 0
@@ -115,8 +124,21 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
     (_environment: string, ticketPath: string, settings: TicketStartSettings) =>
       new Promise<UnattendedStartOutcome>((resolve) => pending.push({ ticket: ticketPath, settings, finish: resolve }))
   )
+  /** `claude stop` (laufgrenzen/05): beendet ab Werk die Session; `mockResolvedValueOnce` lässt es scheitern. */
+  const stop = vi.fn(async (sessionId: string): Promise<StopSessionResult> => {
+    const one = sessions.find(({ id }) => id === sessionId)
+    if (!one) return { ok: true, stopped: false }
+    Object.assign(one, { status: 'ended', location: 'nowhere' })
+    return { ok: true, stopped: true }
+  })
+  const noteLimit = vi.fn(async (): Promise<{ reason?: FileReason }> => ({}))
   const deps: AutopilotDependencies = {
     start,
+    stopSession: stop,
+    noteLimit,
+    claimTicket: () => ({ dispose: () => {} }),
+    limitOf: () => account,
+    accountNeed,
     store: createAutopilotStore(appData, { error: vi.fn() }, 'posix'),
     runs: createRunsStore(appData, { error: vi.fn() }, 'posix'),
     workflowConfigOf: async () => {
@@ -136,6 +158,7 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
       if (broken.sessions) throw new Error('Sessions nicht lesbar')
       return known.sessions ? sessions : undefined
     },
+    chatsOf: () => (known.chats ? chats : undefined),
     // Wie ein frisches `git worktree list`: der Worktree des Tickets, wenn die Welt ihn kennt.
     ticketWorktree: async (_environment, ticketPath) => {
       if (broken.git) return { reason: 'git-unavailable' }
@@ -184,6 +207,7 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
     board,
     marking,
     known,
+    chats,
     broken,
     log,
     worktrees,
@@ -197,8 +221,12 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
     askQuestion,
     pending,
     start,
+    stop,
+    noteLimit,
     published,
     wakes,
+    account,
+    accountNeed,
     configure: (config: Partial<AutopilotConfig>) => autopilot.saveConfig(ENV, { ...DEFAULT_AUTOPILOT, ...config }),
     open: (id = 1): Page => {
       const page = fakePage(id)
@@ -259,3 +287,26 @@ export async function settled(): Promise<void> {
 
 export const started = (start: ReturnType<typeof world>['start']): string[] =>
   start.mock.calls.map(([, ticket]) => ticket)
+
+export type World = ReturnType<typeof world>
+export const runsOf = (w: World) => createRunsStore(w.appData, { error: vi.fn() }, 'posix').runs(ENV)
+export const memoryOf = (w: World) => w.deps.store.memory(ENV)
+
+/** Ticket `01` ist geholt, sein Lauf *läuft* seit `1_000`. */
+export async function running(numbers: readonly string[] = ['01'], concurrency = 1): Promise<World> {
+  const w = world()
+  w.board.tickets = numbers.map((number) => ticket(number))
+  w.configure({ on: true, concurrency })
+  w.open()
+  await settled()
+  w.succeed('01')
+  await settled()
+  return w
+}
+
+/** Die Uhr rückt vor, und der Wächter liest neu. */
+export async function after(w: World, ms: number): Promise<void> {
+  w.tick(ms)
+  w.refresh()
+  await settled()
+}

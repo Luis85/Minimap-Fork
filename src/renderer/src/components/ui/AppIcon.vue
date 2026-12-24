@@ -75,7 +75,13 @@ const paths = {
   filter: 'M3.5 4.5h13l-5 6v4.5l-3 1.5v-6z',
   // Branch-Menü in der Git-Leiste (git-integration/11, I17, I19).
   down: 'm5 8 5 5 5-5',
-  trash: 'M4.5 6h11M8 6V4.5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1V6m-6 0 .7 9.5a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L14 6'
+  trash: 'M4.5 6h11M8 6V4.5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1V6m-6 0 .7 9.5a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L14 6',
+  // Whiteboard (app-whiteboards/02): der Umschalter in der Titelzeile und der Pfeil der Leiste.
+  drawOver: 'M8.5 15.5h-5v-11h13v3M10 15.5l.6-2.8 5-5 2.2 2.2-5 5z',
+  newWhiteboard: 'M3 4h14v9.5H3zM7.5 16.5h5M10 13.5v3M10 6.4v4.7M7.6 8.75h4.8',
+  drawArrow: 'M4.5 15.5 15 5M8 5h7v7',
+  laser:
+    'M10 8.4a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2ZM10 3v2.3M10 14.7V17M3 10h2.3M14.7 10H17M5 5l1.7 1.7M13.3 13.3 15 15M15 5l-1.7 1.7M6.7 13.3 5 15'
 }
 
 defineProps<{ name: keyof typeof paths }>()

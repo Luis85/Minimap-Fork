@@ -10,6 +10,7 @@ import type { TracePorts } from '../../diagnostics'
 import { reviewTreesOf } from '../../workflow'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
+import { createWhiteboardFiles } from '../../whiteboards'
 import { routeApp } from './app'
 import { routeWorkflowAssistant } from './workflow-assistant'
 import { assistantsOf } from './assistants'
@@ -45,6 +46,7 @@ import { routeClientTokens } from './client-tokens'
 import { routeSettings } from './settings'
 import { routeMcpEndpoint } from './mcp-endpoint'
 import { routeEnvironmentFile } from './environment-file'
+import { routeWhiteboards } from './whiteboards'
 import { routeMcpProject } from './mcp-project'
 import { routeSandbox } from './sandbox'
 import { routeSetup } from './setup'
@@ -132,7 +134,7 @@ export function routeAll(
     gitFiles,
     worktreeHolds,
     setupAllowed,
-    assistants: { ...assistants, providers: parts.providers, policy: parts.policy }
+    assistants: { ...assistants, providers: parts.providers, policy: parts.policy, accounts: parts.unattendedAccount }
   }
   // Der Katalog eigener Ereignisse der Erweiterungen: Senden und Nachlesen (erweiterungen/16).
   const extensionEvents = extensionEventsOf(parts, registry)
@@ -302,6 +304,7 @@ export function routeAll(
       routeAgentDoor(router, parts.agentDoor),
       routeMcpProject(router, { files, registry, port: () => parts.settings.get('mcpEndpointPort') }),
       routeEnvironmentFile(router, { environmentFile: parts.environmentFile, registry }),
+      routeWhiteboards(router, { whiteboards: createWhiteboardFiles({ files }), registry }),
       routeRecent(router, parts.recentItems, files, registry, log),
       routeReleases(router, parts),
       ...routeWorkContextAreas(router, parts),
@@ -309,7 +312,8 @@ export function routeAll(
       routeTerminal(router, {
         ...{ data, sessions: list, registry, terminals, scopes, log, pty },
         terminalAllowed: parts.policy?.attach,
-        claudeCalls: parts.claudeCalls
+        claudeCalls: parts.claudeCalls,
+        attachPlace: parts.cli.attachPlace
       }),
       routeShell(router, shellParts),
       routeSessions(router, {

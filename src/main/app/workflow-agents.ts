@@ -2,6 +2,7 @@
  * Der Anbieter eines Auftrags im Workflow (workflows/82): aus dem Register, nie aus einer Liste hier. Ein neu
  * registrierter Anbieter steht damit ohne Änderung an den Workflows zur Wahl.
  */
+import { isFurtherAccount } from '../../shared/accounts/instance'
 import type { AbsolutePath } from '../../shared/brands'
 import { models } from '../../shared/new-session'
 import { sameTarget } from '../../shared/provider-settings'
@@ -19,16 +20,20 @@ export function workflowAgents(parts: Parts) {
   const background = (target: ProviderTarget) =>
     target.kind === 'terminal' && parts.providers.resolve(target.instanceId)?.terminal?.strategy === 'background'
 
-  /** Ein direktes Terminal braucht einen Verlauf: Ohne ihn fände der Lauf seine Session nicht wieder. */
+  /**
+   * Ein direktes Terminal braucht einen Verlauf: Ohne ihn fände der Lauf seine Session nicht wieder. Die Kontoauswahl
+   * des Projekts zählt hier nicht: Der Schritt wartet mit `account-off`, statt einen anderen Anbieter zu nehmen (D20).
+   */
   function startable(environment: AbsolutePath, target: ProviderTarget) {
     if (target.kind === 'native') {
       const native = parts.providers.resolve(target.instanceId)?.native
-      return !!native && parts.nativeSessions.canProbe(environment, native.id)
+      return !!native && parts.nativeSessions.canProbe(environment, native.id, { existing: true })
     }
     return background(target) ? parts.claudeReady.ready() : !!parts.directTerminalFor?.(target.instanceId)
   }
+  /** Claude steht einmal da und meint das Standardkonto des Ordners: Eine Workflow-Datei nennt nie ein Konto (Q15). */
   const list = (environment: AbsolutePath) =>
-    parts.providers.targets().filter((target) => startable(environment, target))
+    parts.providers.targets().filter((target) => !isFurtherAccount(target.instanceId) && startable(environment, target))
 
   /** Ohne Angabe: der Anbieter, mit dem die Umgebung neue Sessions startet, sonst der erste, der starten kann. */
   function standard(environment: AbsolutePath, model: string | undefined) {

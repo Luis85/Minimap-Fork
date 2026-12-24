@@ -16,6 +16,14 @@ describe('Vertrag Sessions', () => {
     expect(accepts(terminal.attach.input, { sessionId: id, size: { cols: 80, rows: 24 } })).toBe(false)
     expect(accepts(sessions.history.input, id)).toBe(true)
   })
+  it('nennt an einer Session ihr weiteres Konto und an der Liste die nicht gelesenen (mehrere-konten/03)', () => {
+    const account = 'claude:8d5f3b8e-6a3c-4f43-9d0b-0f6f8f5a1c11'
+    const row = { id: '669c6743-0c0ffee0-0000-4000-8000-000000000001', providerId: 'claude', account, cwd: '/repo' }
+    const list = { revision: 1, sessions: [{ ...row, lastActivity: 1, archived: false }], unreadAccounts: [account] }
+    expect(v.parse(sessions.list.output, list)).toEqual(list)
+    expect(accepts(sessions.resume.input, row.id)).toBe(true)
+    expect(accepts(sessions.list.output, { ...list, unreadAccounts: [''] })).toBe(false)
+  })
   it('verlangt eine Session-ID', () => {
     expect(accepts(sessions.history.input, 'abc')).toBe(true)
     expect(accepts(sessions.history.input, '')).toBe(false)
