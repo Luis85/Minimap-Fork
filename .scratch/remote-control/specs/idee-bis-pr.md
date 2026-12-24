@@ -1,6 +1,6 @@
 # Von der Idee zum Backlog
 
-Stand 24.12.2026 · Richtung entschieden, Clickdummy noch nicht angenommen
+Stand 24.12.2026 · Clickdummy angenommen, Design-Review eingearbeitet, Tickets 16 bis 25
 
 ## Problem
 
@@ -16,6 +16,7 @@ Ein klarer Weg auf der Handyseite: Idee oder gewünschtes Ergebnis beschreiben, 
 - **A2** · muss · Der Agent klärt offene Entscheidungen Frage für Frage; daraus entsteht ein Draft-PR mit Plan und Tickets. · Quelle: Auftrag
 - **A3** · muss · Ein Autopilot auf einem anderen Rechner findet den übergebenen Draft-PR und arbeitet ihn ab. · Quelle: Auftrag
 - **A4** · muss · Das Backlog auf der Handyseite zeigt die Pull Requests von GitHub mit Fortschritt und aktualisiert sich selbst. · Quelle: Auftrag
+- **A5** · muss · Native Chats führen Befehle aus, auch vom Handy begonnene. · Quelle: Auftrag
 
 ## Entscheidungen
 
@@ -36,10 +37,19 @@ Vom Nutzer am 24.12.2026 angenommen („wir nehmen auch alle drei, passt so weit
 6. **Eine Frage nach der anderen:** mit Empfehlung, Antworten zum Antippen und Freitext. Der Entwurf daneben zeigt Ergebnis, nummerierte Entscheidungen, offene Fragen und Tickets.
 7. **Backlog nach Geschehen:** Braucht dich, Autopilot arbeitet, Wartet auf Autopilot, Zur Prüfung, In Arbeit. Ersetzt die Filter der Liste im Ausbau.
 8. **Fortschritt:** erledigte von allen Tickets, dazu Stufe und CI, aus GitHub gelesen. Der Abgleich läuft nur, solange die Liste offen ist.
-9. **Frage des Autopiloten:** Sie steht am Pull Request. „Frage klären“ beginnt auf diesem Rechner eine Session dazu; das Handy schreibt keinen Kommentar.
+9. **Frage des Autopiloten:** Sie steht am Pull Request. Die Antwort im Composer beginnt auf diesem Rechner eine Session dazu; das Handy schreibt keinen Kommentar.
 
 10. **Composer immer unten:** Auf der Startseite, im Gespräch, bei Fragen, in Chats und am Pull Request steht dasselbe Eingabefeld am unteren Rand. Freitext zu einer Frage gehört dorthin, nicht in die Karte.
 11. **Der Composer der App:** Handy und Rechner nutzen dieselbe Darstellung (Rahmen, Feld, Leiste, runder Sendeknopf, Zugriffs- und Modellwahl). Am Handy entfällt, was dort nicht geht: Dateien, Skills, Mail, Kontextanzeige.
+
+## Festgelegt im Design-Review
+
+Von Claude am 24.12.2026 aus den Befunden abgeleitet, am Clickdummy zu sehen; der Nutzer kann jeden Punkt ändern.
+
+- Die Empfehlung einer Frage ist benannt, aber nicht vorausgewählt. Auswahl und eigener Text gehen zusammen ab.
+- Ein Draft-PR darf offene Fragen haben, die Übergabe an den Autopiloten nicht.
+- Eine Idee bleibt unter „Im Gespräch“, bis sie übergeben ist; die Übergabe lässt sich zurücknehmen, bis ein Rechner anfängt.
+- Ideen, Anlegen und Übergeben brauchen das Recht „Sessions starten“.
 
 ## Befehle in nativen Chats
 

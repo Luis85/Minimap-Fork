@@ -1,0 +1,34 @@
+---
+stage: build
+---
+
+# 17: Der Composer der App an jedem unteren Rand der Handyseite
+
+**What to build:** Chat, neue Session, Frage und Terminal nutzen auf dem Handy denselben Composer wie die App, immer am unteren Rand.
+
+**Type:** task
+
+**Blocked by:** None
+
+**Status:** ready-for-agent
+
+Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 10, 11
+
+**Anforderungen:** A1, A2
+
+## Abnahmekriterien
+
+- [ ] Chat, neue Session, Frage ohne Auswahl und Terminal zeigen denselben Rahmen mit Feld, Leiste und rundem Sendeknopf; das Stylesheet ist das der App.
+  - Prüfung: standard · Komponententests der Handyseite · studio
+- [ ] Alle Knöpfe und Auswahlen darin sind mindestens 44 px hoch, und bei 320 px rollt nichts seitlich.
+  - Prüfung: standard · Messung bei 320 und 390 px · studio
+- [ ] Enter beginnt eine neue Zeile; während ein Auftrag unterwegs ist, bleibt der Text stehen und der Knopf gesperrt.
+  - Prüfung: standard · `PhoneComposer.test.ts` · studio
+- [ ] Ersetzt eine Anfrage das Eingabefeld, liegt der Fokus danach auf der Anfrage.
+  - Prüfung: standard · Komponententest · studio
+- [ ] Bei geringer Höhe (Querformat mit Tastatur) bleibt jeder Knopf am unteren Rand erreichbar.
+  - Prüfung: review · Bild bei 320 × 300 px · studio
+
+## Comments
+
+- Gebaut am 24.12.2026 in PR #372, Nachweise folgen mit dem CI-Lauf und der gebauten Seite.

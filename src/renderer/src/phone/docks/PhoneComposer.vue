@@ -106,7 +106,7 @@ onMounted(() => {
   justify-content: flex-end;
 }
 
-.actions :deep(svg) {
+:is(.place, .actions) :deep(svg) {
   width: 18px;
   height: 18px;
 }

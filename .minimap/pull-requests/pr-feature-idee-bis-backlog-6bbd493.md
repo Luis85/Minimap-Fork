@@ -79,7 +79,10 @@ flowchart LR
 
 ## Tickets
 
-- `.scratch/remote-control/issues/14-clickdummy-idee-bis-backlog.md` · Entwurf angenommen, Design-Review läuft
+- `.scratch/remote-control/issues/14-clickdummy-idee-bis-backlog.md` · Entwurf angenommen, Design-Review eingearbeitet
+- `.scratch/remote-control/issues/16-bash-in-nativen-chats.md` · gebaut
+- `.scratch/remote-control/issues/17-composer-am-unteren-rand.md` · gebaut
+- `.scratch/remote-control/issues/18-zurueck-und-neuladen.md` bis `25-frage-des-autopiloten.md` · geschnitten, noch nicht gebaut
 
 ## Von Hand prüfen
 
@@ -87,7 +90,8 @@ flowchart LR
 
 ## Offen
 
-- Tickets für den Weg „Idee bis Backlog“ werden nach dem Design-Review geschnitten
+- Der Weg „Idee bis Backlog“ ist entworfen und geschnitten, aber noch nicht gebaut (18 bis 25)
+- Folgeaufträge in der Warteschlange warten bei „Erst fragen“ auf „Senden“; ob sie selbst abgehen sollen, entscheidet der Nutzer
 
 ## Änderungen
 

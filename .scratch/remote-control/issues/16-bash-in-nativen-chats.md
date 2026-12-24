@@ -14,6 +14,8 @@ stage: build
 
 Plan: [Von der Idee zum Pull Request](../specs/idee-bis-pr.md) · Entscheidungen 12, 13, 14
 
+**Anforderungen:** A5
+
 ## Abnahmekriterien
 
 - [ ] Ein neuer nativer Chat beginnt mit „Erst fragen“, wo der Anbieter Befehle freigeben lässt, sonst mit „Mit Dateifreigabe“, sonst mit „Nur lesen“; „Nur lesen“ bleibt wählbar.
