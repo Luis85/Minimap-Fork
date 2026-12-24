@@ -51,9 +51,13 @@ export function accountSessions(
   store: AccountBindings,
   firstFolder: () => string = () => FIRST_ACCOUNT.id
 ): AgentSessions {
-  const ids = accountIds(store, (account) => (isFurtherAccount(account) ? accounts.folderOf(account) : firstFolder()))
   /** Die Konten, deren Sessions die letzte Liste nicht lesen konnte. */
   let unread: readonly string[] = []
+  const ids = accountIds(
+    store,
+    (account) => (isFurtherAccount(account) ? accounts.folderOf(account) : firstFolder()),
+    () => unread.length > 0
+  )
   /** Die erste Liste mit diesen Konten: Danach steht fest, wem jede ID gehört. */
   let listed: { key: string; done: Promise<unknown> } | undefined
 

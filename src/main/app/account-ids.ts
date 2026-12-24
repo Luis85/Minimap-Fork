@@ -5,6 +5,8 @@
  * bekommt die später gesehene einen eigenen Namen: acht Ziffern aus Ordner und ID, dann die ID. So unterscheiden Liste,
  * Reservierung, Terminals, Tickets und Kosten beide Sessions, ohne das Konto mitzuführen. Der Name steht mit seinem
  * Konto bei den Bindungen und bleibt, auch nach einem Neustart und wenn der Ordner erneut eingetragen wird.
+ * Solange ein Konto nicht lesbar ist (`unsettled`), gilt beides nur vorläufig und steht nirgends: Es könnte dieselbe ID
+ * haben, und mit der ersten vollständigen Liste entscheidet wieder deren Reihenfolge.
  * Die ersten acht Ziffern sind zugleich seine kurze ID für `claude attach`, wie bei Claude Code selbst.
  */
 import { sessionIdFrom, type SessionId } from '../../shared/brands'
@@ -37,11 +39,20 @@ export interface AccountIds {
   renamed(): boolean
 }
 
-/** `folderOf`: der Ordner eines eingetragenen Kontos; `undefined`, wenn es keines ist. */
-export function accountIds(store: AccountBindings, folderOf: (account: string) => string | undefined): AccountIds {
+/**
+ * @param folderOf - der Ordner eines eingetragenen Kontos; `undefined`, wenn es keines ist.
+ * @param unsettled - ob die Sessions eines Kontos gerade fehlen.
+ */
+export function accountIds(
+  store: AccountBindings,
+  folderOf: (account: string) => string | undefined,
+  unsettled: () => boolean = () => false
+): AccountIds {
   const bound = new Map(store.load())
   /** Was die Listen und Wächter nannten, volle und kurze IDs. */
   const seen = new Map<string, string>()
+  /** Volle IDs, die ein Konto bekam, während ein anderes fehlte. */
+  const provisional = new Set<string>()
   /** Die eigenen Namen nach ihren acht Ziffern, und welche IDs einen haben, voll und kurz. */
   const names = new Map<string, string>()
   const originals = new Set<string>()
@@ -59,10 +70,14 @@ export function accountIds(store: AccountBindings, folderOf: (account: string) =
     return name !== undefined && (id === name || id.length === SHORT) ? name : undefined
   }
 
+  /** Das Konto eines eigenen Namens, auch eines vorläufigen. */
+  const ownerOf = (name: string) => bound.get(name) ?? seen.get(name)
+
   // Ein Job trägt den Anfang der vollen ID als kurze ID; so zählt auch eine noch nie gelistete Session.
   const boundTo = (id: string) => bound.get(id) ?? bound.get(id.slice(0, SHORT))
   function accountOf(id: string): string | undefined {
-    const known = bound.get(nameOf(id) ?? id) ?? boundTo(id)
+    const name = nameOf(id)
+    const known = (name === undefined ? bound.get(id) : ownerOf(name)) ?? boundTo(id)
     if (known !== undefined && folderOf(known) !== undefined) return known
     const now = seen.get(id)
     // Auch ein entferntes Konto bleibt genannt: Die Session gehört deshalb nicht dem ersten.
@@ -80,35 +95,45 @@ export function accountIds(store: AccountBindings, folderOf: (account: string) =
     store.insert(id, account)
   }
 
+  /** Bindet einen eigenen Namen; fehlt gerade ein Konto, nur im Speicher. */
+  function keep(name: string, account: string): void {
+    if (unsettled() && !bound.has(name)) seen.set(name, account)
+    else bind(name, account)
+  }
+
   const ownName = (account: string, id: string) =>
     `${sha256OfText(`${folderOf(account) ?? account}\0${id}`).slice(0, SHORT)}-${id}`
   /** Der vergebene eigene Name der Session, sonst `undefined`. */
   function given(account: string, id: string): string | undefined {
     if (!originals.has(id)) return undefined
     const name = ownName(account, id)
-    if (!bound.has(name)) return undefined
-    // Ein erneut eingetragenes Konto hat eine neue Kennung, aber denselben Ordner.
-    bind(name, account)
+    if (ownerOf(name) === undefined) return undefined
+    // Ein erneut eingetragenes Konto kann eine neue Kennung haben, aber denselben Ordner.
+    keep(name, account)
     return name
   }
 
   function claim(account: string, id: SessionId): SessionId {
     const name = given(account, id)
     if (name !== undefined) return sessionIdFrom(name) ?? id
+    const open = unsettled()
     const holder = holderOf(id)
-    if (holder === undefined || holder === account) {
+    const free = holder === undefined || holder === account || (!open && provisional.has(id) && !boundTo(id))
+    if (free) {
       seen.set(id, account)
+      if (!open) provisional.delete(id)
+      else if (holder === undefined) provisional.add(id)
       return id
     }
     const made = sessionIdFrom(ownName(account, id)) ?? id
-    bind(made, account)
+    keep(made, account)
     note(made)
     return made
   }
 
   function localAttach(account: string, id: string): string {
     if (!originals.has(id)) return id
-    for (const [short, name] of names) if (originalOf(name).startsWith(id) && bound.get(name) === account) return short
+    for (const [short, name] of names) if (originalOf(name).startsWith(id) && ownerOf(name) === account) return short
     return id
   }
 
