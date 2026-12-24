@@ -49,7 +49,7 @@ nordlicht(({ openProject }) => {
         await field.fill('Zweite Frage')
         await byRole('combobox', 'Priorität').selectOption('Dringend')
         await field.press('Control+Enter')
-        const sent = conversation('Erste Frage').getByRole('article').filter({ hasText: 'Zweite Frage' }).last()
+        const sent = conversation('Erste Frage').getByRole('article').filter({ hasText: 'Zweite Frage' }).first()
         await expect(sent).toContainText('Dringend')
         await expect(byRole('combobox', 'Priorität')).toHaveValue('normal')
       })
