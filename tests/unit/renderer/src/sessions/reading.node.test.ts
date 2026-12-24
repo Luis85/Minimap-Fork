@@ -5,8 +5,8 @@ import {
   groupHistory,
   awayFromEnd,
   isAtEnd,
-  liveLine,
   mergeRendered,
+  readingPlace,
   toolLabel,
   toolSummary,
   topLineIndex
@@ -170,16 +170,17 @@ describe('toolLabel und toolSummary', () => {
   })
 })
 
-describe('liveLine (infrastructure/24)', () => {
-  it('nennt am Ende, was die Session tut; bei „braucht dich“, worauf sie wartet', () => {
-    expect(liveLine({ status: 'running' }, true, 'Antworte dort.')).toMatchObject({ status: 'running' })
-    const waiting = liveLine({ status: 'needs-you', waitingFor: 'Freigabe' }, true, 'Antworte dort.')
-    expect(waiting?.detail).toMatch(/^[A-ZÄÖÜ].*\. Antworte dort\.$/)
+describe('readingPlace', () => {
+  it('nennt den Ort einer Session, in die Minimap nicht schreibt', () => {
+    expect(readingPlace({ location: 'terminal', status: 'running', hostApp: undefined })).toBe('terminal')
+    expect(readingPlace({ location: 'terminal', status: 'free', hostApp: 'vscode' })).toBe('vscode')
+    expect(readingPlace({ location: 'background', status: 'free', hostApp: undefined })).toBe('background')
+    expect(readingPlace({ location: 'app', status: 'free', hostApp: undefined })).toBe('background')
   })
 
-  it('fehlt bei beendeten Sessions und ohne gezeigten Verlauf', () => {
-    expect(liveLine({ status: 'ended' }, true, '')).toBeUndefined()
-    expect(liveLine({ status: 'running' }, false, '')).toBeUndefined()
-    expect(liveLine(undefined, true, '')).toBeUndefined()
+  it('sagt „beendet“, wenn sie nirgends läuft, auch ohne bekannten Status; ohne Ort nichts', () => {
+    expect(readingPlace({ location: 'nowhere', status: undefined, hostApp: undefined })).toBe('ended')
+    expect(readingPlace({ location: undefined, status: 'ended', hostApp: undefined })).toBe('ended')
+    expect(readingPlace({ location: undefined, status: 'running', hostApp: undefined })).toBeUndefined()
   })
 })

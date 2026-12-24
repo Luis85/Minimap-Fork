@@ -3,12 +3,25 @@
  * von den dargestellten Nachrichten gilt. Reine Entscheidungen ohne Oberfläche.
  */
 import type { Language } from '../../../shared/i18n'
-import type { HistoryEntry, Session, SessionStatus } from '../../../shared/session'
-import { sessionStatusWord, statusHint, waitingWord } from './status'
+import { runsInBackground, type HistoryEntry, type HostApp, type Session } from '../../../shared/session'
 
 /** Übernehmen geht nur aus einem Terminal ohne Host-App: Dort lässt sich `/bg` tippen. */
 export const canTakeOver = (session: Pick<Session, 'location' | 'hostApp'> | undefined): boolean =>
   session?.location === 'terminal' && !session.hostApp
+
+/** Wo eine Session läuft, in die Minimap nicht schreibt, als Schlüssel im Katalog (`files.reading.place`). */
+type ReadingPlace = HostApp | 'terminal' | 'background' | 'ended'
+
+/** Der Ort unter dem Verlauf. `undefined`: Er ist noch unbekannt. */
+export function readingPlace({
+  location,
+  status,
+  hostApp
+}: Pick<Session, 'location' | 'status' | 'hostApp'>): ReadingPlace | undefined {
+  if (location === 'terminal') return hostApp ?? 'terminal'
+  if (runsInBackground(location)) return 'background'
+  return location === 'nowhere' || status === 'ended' ? 'ended' : undefined
+}
 
 type ScrollBox = { scrollHeight: number; scrollTop: number; clientHeight: number }
 
@@ -130,21 +143,4 @@ export function toolSummary(tools: readonly ToolTally[], shown = TOOL_NAMES_SHOW
     .slice(0, shown)
     .map(({ name, count }) => (count > 1 ? `${toolLabel(name)} ×${count}` : toolLabel(name)))
   return tools.length > shown ? `${parts.join(', ')} …` : parts.join(', ')
-}
-
-/**
- * Am Ende des Verlaufs, wo man liest: was die Session gerade tut. Bei *braucht dich* dazu,
- * worauf sie wartet, und dass die Antwort dort hingehört (`answerThere`). Beendete brauchen
- * das nicht, ein leerer oder gescheiterter Verlauf (`shown` falsch) auch nicht.
- */
-export function liveLine(
-  session: Pick<Session, 'status' | 'waitingFor' | 'limitUntil'> | undefined,
-  shown: boolean,
-  answerThere: string
-): { status: SessionStatus; word: string; detail: string | undefined } | undefined {
-  const status = session?.status
-  if (!status || status === 'ended' || !shown) return undefined
-  const waiting = waitingWord(session)
-  const detail = waiting ? `${waiting.charAt(0).toUpperCase()}${waiting.slice(1)}. ${answerThere}` : statusHint(status)
-  return { status, word: sessionStatusWord(status), detail }
 }

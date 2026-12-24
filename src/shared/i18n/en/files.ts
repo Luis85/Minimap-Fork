@@ -229,17 +229,14 @@ export const files: FilesMessages = {
   comparison,
   markdown,
   reading: {
+    readOnly: 'Read only',
     place: {
       terminal: 'In a terminal',
       desktop: 'In the Claude desktop app',
-      vscode: 'In VS Code'
+      vscode: 'In VS Code',
+      background: 'In the background',
+      ended: 'Ended'
     },
-    readOnly: 'You are reading along; you can only write there.',
-    howTakeOver: 'How to take over?',
-    takeOverBefore: 'Type',
-    takeOverAfter:
-      'in the terminal, or press ← there with an empty prompt. The session then appears here on its own, as the same session.',
-    copy: 'copy',
     copied: 'Copied. Paste it in the terminal.',
     answerThere: 'Answer where it is running.',
     toEnd: 'To the end',
