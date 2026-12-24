@@ -13,9 +13,20 @@ import { join } from 'node:path'
 import * as v from 'valibot'
 import type { PlatformId } from '../../ports/host-platform'
 import type { RemoteChat, RemoteControl } from '../../ports/remote-control'
-import { mobilePage, script } from './page'
+import { pageFiles, personalized, type PageFiles } from './page-files'
 
 type Icons = (size: number) => Buffer
+
+/** Der Ordner der gebauten Handyseite, relativ zum Bündel des Hauptprozesses (out/main), nicht zu dieser Datei. */
+const PAGE_ROOT = join(import.meta.dirname, '../phone')
+
+/**
+ * Die Handyseite lädt nur eigene Dateien: kein Skript und kein Stil in der Seite, kein eval, nichts aus dem Internet.
+ * `style-src` und `font-src` gelten den Stilen und Schriften des Bündels.
+ */
+const CONTENT_SECURITY_POLICY =
+  "default-src 'none'; manifest-src 'self'; worker-src 'self'; img-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+
 async function body(request: IncomingMessage) {
   const size = Number(request.headers['content-length'])
   if (!Number.isInteger(size) || size <= 0 || size > 32768) return
@@ -28,12 +39,11 @@ async function body(request: IncomingMessage) {
 function finishResponse(response: ServerResponse) {
   return (status: number, data: string | Buffer = '', kind = 'text/plain') => {
     response.writeHead(status, {
-      'Content-Type': kind + '; charset=utf-8',
+      'Content-Type': /^(image|font)\//.test(kind) ? kind : kind + '; charset=utf-8',
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'no-referrer',
-      'Content-Security-Policy':
-        "default-src 'none'; manifest-src 'self'; worker-src 'self'; img-src 'self'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+      'Content-Security-Policy': CONTENT_SECURITY_POLICY
     })
     response.end(data)
   }
@@ -48,7 +58,13 @@ interface RequestScope {
   allowed(): boolean
 }
 
-function assets(url: string, devices: Devices, finish: Finish, icons?: Icons) {
+/** Was der Server ohne Anmeldung liefert: die Seite selbst, ohne Daten aus Sessions. */
+interface Assets {
+  page: PageFiles
+  icons?: Icons | undefined
+}
+
+function assets(url: string, devices: Devices, finish: Finish, { page, icons }: Assets) {
   switch (url) {
     case '/manifest.webmanifest':
       return finish(200, manifest, 'application/manifest+json')
@@ -57,13 +73,12 @@ function assets(url: string, devices: Devices, finish: Finish, icons?: Icons) {
     case '/icon-192.png':
     case '/icon-512.png':
       return icons ? finish(200, icons(url === '/icon-192.png' ? 192 : 512), 'image/png') : finish(404)
-    case '/':
-      return finish(200, mobilePage(devices.scope), 'text/html')
-    case '/phone.js':
-      return finish(200, script, 'text/javascript')
-    default:
-      return false
   }
+  const file = page.get(url)
+  // Ohne gebaute Seite: nicht gefunden, statt nach einer Anmeldung zu fragen.
+  if (!file) return url === '/' ? finish(404) : false
+  finish(200, url === '/' ? personalized(file, processLanguage(), devices.scope) : file.data, file.kind)
+  return true
 }
 
 async function pair({ headers }: IncomingMessage, { chat, devices, token, finish }: RequestScope) {
@@ -130,14 +145,14 @@ async function respond(
   response: ServerResponse,
   chat: RemoteChat,
   devices: Devices,
-  icons?: Icons
+  files: Assets
 ) {
   const finish = finishResponse(response)
   const { headers, socket, method, url = '' } = request
   const host = socket.localAddress + ':' + socket.localPort
   if (!trusted(request, host) || !chat.current()) return finish(403)
   if (method === 'HEAD' && url === '/health') return finish(204)
-  if (method === 'GET' && assets(url, devices, finish, icons) !== false) return
+  if (method === 'GET' && assets(url, devices, finish, files) !== false) return
   const token = headers.authorization?.match(/^Bearer ([0-9a-f]{32,64})$/)?.[1] ?? ''
   const scope = { token, chat, devices, finish, allowed: () => chat.current() && devices.allows(token) }
   if (method === 'POST' && url === '/pair') return pair(request, scope)
@@ -153,7 +168,8 @@ export async function serveRemote(chat: RemoteChat, icons: Icons, platform: Plat
     if (!ips.length) return { reason: 'network' }
     const credentials = await identity(folder, ips)
     if (!credentials) return { reason: 'certificate' }
-    return await listen(chat, credentials, await pairing(folder, chat.id), 47831, icons, platform)
+    const files = { icons, page: await pageFiles(PAGE_ROOT) }
+    return await listen(chat, credentials, await pairing(folder, chat.id), files, 47831, platform)
   } catch {
     return { reason: 'certificate' }
   }
@@ -163,14 +179,14 @@ export function listen(
   chat: RemoteChat,
   { key, cert, address, custom = false }: { key: string; cert: string; address: string; custom?: boolean },
   devices: Awaited<ReturnType<typeof pairing>>,
+  files: Assets,
   port = 47831,
-  icons?: Icons,
   platform?: PlatformId
 ): ReturnType<RemoteControl> {
   const server = createServer(
     { key, cert, minVersion: 'TLSv1.2', requestTimeout: 10000, headersTimeout: 5000, handshakeTimeout: 5000 },
     (req, res) => {
-      void respond(req, res, chat, devices, icons).catch(() => res.destroy())
+      void respond(req, res, chat, devices, files).catch(() => res.destroy())
     }
   )
   server.maxConnections = 64

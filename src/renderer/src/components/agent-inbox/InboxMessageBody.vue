@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import type { InboxMessage } from '../../../../shared/agent-inbox/model'
 import { currentLanguage, useMessages } from '../../composables/use-i18n'
-import { handoffSections, renderMessageMarkdown } from '../../preview/markdown'
+import { handoffSections, renderMessageMarkdown } from '../../preview/markdown-message'
 import MarkdownView from '../preview/MarkdownView.vue'
 const props = defineProps<{ message: InboxMessage }>()
 const emit = defineEmits<{ follow: [event: MouseEvent] }>()
