@@ -4,11 +4,11 @@ Stand: 24. Dezember 2026, auf `origin/main` `72fe200df`, Windows 11, Node 24.20.
 
 ## Ergebnis
 
-1. **Der Kern ohne Fenster läuft unter reinem Node**, ohne eine Zeile im Quelltext zu ändern. Der unveränderte Build des Hauptprozesses, mit `node` gestartet, baut `composeHeadless` auf, meldet „bereit“, beobachtet Sessions, Worktrees und Board und baut sich geordnet ab (Exit 0, kein Fehler im Protokoll).
+1. **Der Kern ohne Fenster läuft unter reinem Node**, ohne eine Zeile im Quelltext zu ändern. Der unveränderte Build des Hauptprozesses, mit `node` gestartet, baut `composeHeadless` auf, meldet die Abos für Sessions, Worktrees, Board und Autopilot ohne Fehler an, meldet „bereit“ und baut sich geordnet ab (Exit 0, kein Fehler im Protokoll).
 2. **Von Electron braucht dieser Weg nur, was Node selbst hat:** Pfade, Version, Sprache, „bereit“, Beenden und die Antwort „es gibt keine Fenster“. Kein anderes Glied von `electron` wird berührt.
 3. **Auch die lokale Tür mit Tor läuft unter Node.** Mit dem einen Schalter aufgehoben, der sie ohne Fenster abschaltet, fragt die CLI `minimap` den Node-Kern über die Pipe; das Tor antwortet mit Hülle und Grund.
-4. **Ohne Fenster kommt heute kein Aufrufer durch das Tor.** `minimap view windows` endet mit `no-caller` (Exit 3). Tokens für fremde Clients vergibt nur eine Route des Fensters.
-5. **Was an Electron hängt, ist der Weg mit Fenster.** Dieselbe Zusammenstellung mit Fenster berührt `ipcMain` (621 Handler, 72 Zuhörer), `protocol`, `session`, `utilityProcess`, `Menu`, `Tray`, `crashReporter`, `BrowserWindow` und `dialog`.
+4. **Das Tor lehnt einen Aufruf ohne Token ab**, mit `no-caller` (Exit 3); das tut es auch mit Fenster. Kein Aufruf des Spikes wurde mit `ok: true` beantwortet. Aus dem Code, nicht aus dem Lauf: Client-Tokens stellt nur die Route des Fensters aus (`src/main/ipc/routes/client-tokens.ts`); ohne Fenster bleibt einem fremden Client also kein Weg zu einem Token. Sessions, die der Kern selbst startet, bekommen ihr Token weiter.
+5. **Was an Electron hängt, ist der Weg mit Fenster.** Dieselbe Zusammenstellung mit Fenster berührt bis zum ersten Fenster `ipcMain` (621 Handler, 72 Zuhörer), `protocol`, `session`, `utilityProcess`, `Menu`, `Tray`, `crashReporter`, `BrowserWindow` und `dialog`. Die Liste ist eine untere Grenze: Der Lauf endet dort; `safeStorage`, `clipboard` und `net` kamen nicht an die Reihe.
 6. **Electron ohne Anzeige ist nicht geprüft.** Der Schalter steht (`ozone-platform=headless` unter Linux, `prepareAutopilotProcess`); kein Test startet das Programm ohne Anzeige, und dieser Rechner ist Windows. Unter Node stellt sich die Frage nicht.
 
 ## Läufe
@@ -32,7 +32,7 @@ Jeder Lauf nutzt ein frisches Profil und einen frischen Git-Ordner im Temp-Verze
 
 | Lücke | Heute | Nötig |
 |---|---|---|
-| Hülle | `hostShell` ist `electronAppShell`; `host-parts.ts` importiert 25 Adapter aus `adapters/electron` fest | eine Hülle für Node hinter dem Port `AppShell`, und `hostParts` so geteilt, dass der Einstieg ohne Fenster die Electron-Adapter nicht lädt |
+| Hülle | `hostShell` ist `electronAppShell`; `host-parts.ts` importiert 19 Module aus `adapters/electron` fest (der Ordner hat 25 Dateien, die `electron` importieren) | eine Hülle für Node hinter dem Port `AppShell`, und `hostParts` so geteilt, dass der Einstieg ohne Fenster die Electron-Adapter nicht lädt |
 | Electron außerhalb der Adapter | fünf Dateien in `src/main/app` und `adapters/node-pty/win32/pty.ts` importieren `electron` | hinter Ports, und eine Regel, die es prüft |
 | Erweiterungs-Host | `utilityProcess` und `MessageChannelMain`; startet nur mit Fenster | ein Start über `child_process` für Node, oder Nutzer-Erweiterungen nur im Programm der App |
 | Geheimnisse | `safeStorage` | ein Adapter ohne Electron hinter dem Port für den Schlüsselbund |
@@ -43,7 +43,7 @@ Jeder Lauf nutzt ein frisches Profil und einen frischen Git-Ordner im Temp-Verze
 ## Empfehlung
 
 - **Jetzt:** Der Kern ohne Fenster bekommt Türen im Programm der App. Das ist der kleinste Schritt; die Tür läuft ohne Fenster, sobald ein Kern je Profil gilt.
-- **Der Node-Kern ist ein kleiner zweiter Schritt, keine Voraussetzung.** Er spart nach dieser einen Messung rund 270 MB und braucht weder Chromium noch eine Anzeige. Er kostet eine zweite Hülle, einen zweiten Start des Erweiterungs-Hosts und eine zweite Laufzeit in den Tests.
+- **Der Node-Kern ist ein kleiner zweiter Schritt, keine Voraussetzung.** Er spart nach dieser einen Messung höchstens rund 270 MB (die Summe zählt geteilte Seiten je Electron-Prozess mit) und braucht weder Chromium noch eine Anzeige. Er kostet eine zweite Hülle, einen zweiten Start des Erweiterungs-Hosts und eine zweite Laufzeit in den Tests.
 - **Den Weg offen halten:** der Lauf `kern` als Prüfung in der CI (rund 20 s), dazu die Regel „`electron` nur in `adapters/electron`“. Dann bleibt der Kern ohne Fenster frei von Electron, und der Node-Einstieg kostet später wenig.
 - **Vorher zu klären:** wer ohne Fenster einen Aufrufer zulässt (Ergebnis 4).
 
@@ -52,6 +52,7 @@ Jeder Lauf nutzt ein frisches Profil und einen frischen Git-Ordner im Temp-Verze
 - Ein Rechner, Windows; macOS und Linux sind nicht gelaufen.
 - Leeres Board, keine Session gestartet, kein Lauf des Autopiloten: Der Spike zeigt Aufbau, Beobachten und Abbau, nicht die Arbeit.
 - Zeiten und Speicher sind Einzelmessungen auf einem ausgelasteten Rechner.
+- Keine Operation wurde über die Tür mit `ok: true` beantwortet: Der Lauf zeigt, dass Tür und Tor antworten, nicht, dass eine Operation ohne Fenster arbeitet. Die drei Operationen des Katalogs handeln von Fenstern.
 - Der Lauf `tuer` ändert im Bau eine Zeile (`const door = headless ? undefined : {` wird `const door = {`); alle anderen Läufe nutzen den unveränderten Build.
 
 ## Wiederholen
