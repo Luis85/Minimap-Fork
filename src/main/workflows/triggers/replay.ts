@@ -6,7 +6,7 @@
 import type { EventId } from '../../../shared/brands'
 import type { CoreEvent } from '../../../shared/contract/events'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
-import { after, matchesEvent, occurrence, type Update } from './events'
+import { after, catchUp, matchesEvent, occurrence, type Update } from './events'
 import type { TriggerSources } from './sources'
 import type { Activation, createActivations } from './storage'
 
@@ -64,7 +64,7 @@ async function rest(row: Activation, since: Since, wanted: Keep, all: readonly W
  * Nachlesen beim Öffnen über den Cursor (`events.since`). Ohne Cursor springt er auf das neueste Ereignis, und es
  * startet nichts, weil diese Art keinen Zustand zum Vergleichen hat; ebenso, wenn das Journal nichts mehr hält.
  */
-export async function replay(row: Activation, source: TriggerSources, all: WorkflowRun[]): Promise<Update | undefined> {
+async function replay(row: Activation, source: TriggerSources, all: WorkflowRun[]): Promise<Update | undefined> {
   const latest = source.latest?.()
   const { trigger, environment } = row
   const wanted: Keep = (event) => matchesEvent(source, environment, trigger, row.cursor, event, all)
@@ -82,6 +82,10 @@ export async function replay(row: Activation, source: TriggerSources, all: Workf
   if (!cursor || (cursor === row.cursor && !events.length)) return undefined
   return { patch: { cursor }, events }
 }
+
+/** Was beim Öffnen aufzuholen ist: ein Ereignis aus dem Journal, bei jeder anderen Art der Vergleich mit dem Stempel. */
+export const caughtUp = (row: Activation, source: TriggerSources, all: WorkflowRun[]) =>
+  row.trigger.kind === 'event' ? replay(row, source, all) : catchUp(row, source, all)
 
 /** Höchstens so oft schreibt der Cursor ohne Treffer; das Journal hält Ereignisse Tage, nicht Stunden. */
 const HOUR = 60 * 60_000
