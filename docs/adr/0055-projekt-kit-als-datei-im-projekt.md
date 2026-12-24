@@ -1,6 +1,6 @@
 # Das Projekt-Kit: eine lesende, ausführbare Datei im Projekt
 
-24. Dezember 2026 · Vorgeschlagen, nach den Entscheidungen E68, E94 und E141 im Plan [Zielarchitektur](../../.scratch/architecture/specs/zielarchitektur.md). Erhebung: [Projekt-Kit](../../.scratch/architecture/research/einordnung/g-projekt-kit.md). Tickets: geteilte-domaene/10 und die folgenden.
+24. Dezember 2026 · Angenommen (E160), nach den Entscheidungen E68, E94 und E141 im Plan [Zielarchitektur](../../.scratch/architecture/specs/zielarchitektur.md). Erhebung: [Projekt-Kit](../../.scratch/architecture/research/einordnung/g-projekt-kit.md). Tickets: geteilte-domaene/10 und die folgenden.
 
 **Ausgangslage.** Ein Projekt, das Minimap verwaltet, liegt als Dateien im Repository: Tickets, Board-Konfiguration, Akten der Pull Requests, Workflows, Agentenprofile. Wer es klont und Minimap nicht installiert hat, kann diese Dateien lesen, aber nicht abfragen. Minimap schreibt bisher keinen Code in ein Projekt: [ADR 0028](0028-eigene-eintraege-in-projektdateien-von-agenten.md) erlaubt nur eigene Einträge in Projektdateien von Agenten, [ADR 0035](0035-eigene-skill-ordner-fuer-workflows.md) eigene Skill-Ordner „ohne Rechte und ohne Code“.
 
