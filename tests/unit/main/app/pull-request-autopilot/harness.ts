@@ -194,9 +194,10 @@ export async function setUp(options: Setup = {}) {
       sessionActivity: actors.sessionActivity
     })
   /** Wie das Journal: alles nach dem Cursor, auch über einen Neustart. */
-  async function since(cursor: EventId) {
+  async function since(cursor: EventId | undefined, keep = (_event: CoreEvent) => true) {
     const at = journal.findIndex(({ id }) => id === cursor)
-    return at < 0 ? ({ reason: 'expired' } as const) : { events: journal.slice(at + 1), more: false }
+    if (cursor && at < 0) return { reason: 'expired' } as const
+    return { events: journal.slice(at + 1).filter(keep), more: false }
   }
   const app = { monitor: open() }
   const woken: Promise<void>[] = []

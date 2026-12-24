@@ -21,6 +21,7 @@ import { deferredOf, queued, without, type Deferred } from './deferred'
 import { valuesBefore, valuesOf } from './event-inputs'
 import { opensPull } from './own-pull'
 import { createQueue } from './queue'
+import { createCursors, replay } from './replay'
 import { createSignals } from './signals'
 import type { TriggerSources } from './sources'
 import { createActivations, type Activation } from './storage'
@@ -31,7 +32,7 @@ import { startsAlone } from '../with-calls'
 import type { createFactsWait, FactSources } from './facts-wait'
 import { idleRuns } from './idle'
 import { resumeDecisions, type DecisionSource } from './decision-wait'
-import { baseline, catchUp as caughtUp, observe, scheduled, type Found, type Update } from './events'
+import { baseline, catchUp as compared, observe, scheduled, type Found, type Update } from './events'
 import { allOf, assigned, createVerifier, doubtOf, type Checks } from './verify'
 
 type Outcome = { ok: true } | Failure
@@ -71,6 +72,9 @@ export function createTriggers(parts: Parts) {
   const storage = createActivations(data, environment, parts.events)
   const verifier = createVerifier(parts, storage)
   const signals = createSignals()
+  const cursors = createCursors(storage)
+  const caughtUp = (row: Activation, all: WorkflowRun[]) =>
+    row.trigger.kind === 'event' ? replay(row, source, all) : compared(row, source, all)
 
   function status() {
     const state = storage.identify()
@@ -371,8 +375,7 @@ export function createTriggers(parts: Parts) {
       const rows = active(page)
       for (const row of rows ?? []) {
         if (behind.has(row.id)) continue
-        const found = (all: WorkflowRun[]) =>
-          cause === 'open' ? caughtUp(row, source, all) : observe(row, cause, source, all)
+        const found = (all: WorkflowRun[]) => (cause === 'open' ? caughtUp(row, all) : observe(row, cause, source, all))
         if ((await settle(row, page, found)) === 'late') behind.add(row.id)
       }
       if (!rows || behind.size) kept.push(cause)
@@ -384,6 +387,7 @@ export function createTriggers(parts: Parts) {
   async function wake(event: CoreEvent, page?: WindowConnection) {
     late.push(event)
     await settleLate(page)
+    if (!late.length) cursors.settled(event.id)
     await waits(page, { kind: 'event', event })
   }
 
@@ -429,6 +433,7 @@ export function createTriggers(parts: Parts) {
     if (parts.owns && !parts.owns(page)) return
     active(page)
     if (late.length) await settleLate(page)
+    if (!late.length) cursors.advance(source.now())
     for (const entry of storage.read()?.entries ?? []) {
       if (entry.trigger.kind !== 'schedule' || entry.status === 'paused') continue
       if (entry.status === 'active') await settle(entry, page, () => scheduled(entry, source))

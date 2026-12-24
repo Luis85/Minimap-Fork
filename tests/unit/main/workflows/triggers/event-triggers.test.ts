@@ -282,7 +282,7 @@ describe('Wartepunkt nach dem Öffnen', () => {
     const opened = context.fresh()
     await opened.open()
     expect(read).toHaveBeenCalledTimes(2)
-    expect(read).toHaveBeenLastCalledWith(foreign.id)
+    expect(read.mock.lastCall?.[0]).toBe(foreign.id)
     await vi.waitFor(() => expect(state()).toBe('completed'))
     const count = context.list()[0]?.run.checkpoints.length
     await opened.open()

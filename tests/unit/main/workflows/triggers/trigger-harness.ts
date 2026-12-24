@@ -105,7 +105,7 @@ export function harness(
       triggers: guarded('triggers', stored.triggers)
     }
   }
-  const sink = recordingEvents()
+  const sink = recordingEvents('test', () => source.now)
   const journal = memoryJournal()
   const record = () => {
     const last = sink.events.at(-1)
@@ -143,7 +143,7 @@ export function harness(
         },
         refreshTickets: source.refreshTickets,
         latest: () => sink.events.at(-1)?.id,
-        since: (cursor) => journal.since(cursor)
+        since: (cursor, keep) => journal.since(cursor, keep)
       }
     })
   const monitor = fresh()

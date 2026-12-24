@@ -15,9 +15,6 @@ import type { Activation } from './storage'
 import type { TriggerSources } from './sources'
 import { ancestry, commitLineage } from './cycles'
 
-/** So viele Seiten des Journals liest eine Aktivierung beim Öffnen höchstens; danach gilt sie als abgelaufen. */
-const REPLAY_PAGES = 20
-
 function finished(all: WorkflowRun[], workflowId: string) {
   return all.filter(
     (run) => !run.testNodeId && run.definition.id === workflowId && run.checkpoints.at(-1)?.state.status === 'completed'
@@ -113,7 +110,7 @@ function eventLineage(event: CoreEvent, all: WorkflowRun[], target: string): str
 }
 
 /** Ein Ereignis für eine Aktivierung `kind: 'event'`: ein Start je passendem Ereignis, außer im Kreis. */
-function occurrence(row: Activation, event: CoreEvent, all: WorkflowRun[]): Occurrence[] {
+export function occurrence(row: Activation, event: CoreEvent, all: WorkflowRun[]): Occurrence[] {
   const lineage = eventLineage(event, all, row.id)
   return lineage ? [{ key: event.id, lineage, signal: event }] : []
 }
@@ -168,45 +165,8 @@ export async function observe(
   return { patch: { ...update?.patch, ...cursor }, events: update?.events ?? [] }
 }
 
-/** Das Ergebnis des Nachlesens: nichts, wenn der Cursor stehen blieb und nichts weckte. */
-function advanced(row: Activation, cursor: EventId, events: Occurrence[]): Update | undefined {
-  return cursor === row.cursor && !events.length ? undefined : { patch: { cursor }, events }
-}
-
-/**
- * Nachlesen beim Öffnen für `kind: 'event'` über den Cursor (`events.since`), höchstens `REPLAY_PAGES` Seiten.
- * Abgelaufen oder ohne Cursor: Der Cursor springt auf das neueste Ereignis, und es startet nichts, weil diese Art
- * keinen Zustand zum Vergleichen hat.
- */
-async function replay(row: Activation, source: TriggerSources, all: WorkflowRun[]): Promise<Update | undefined> {
-  const latest = source.latest?.()
-  const restart = latest && latest !== row.cursor ? { patch: { cursor: latest }, events: [] } : undefined
-  const gap = () => {
-    if (row.trigger.kind === 'event' && row.trigger.event === 'ticket.created') source.refreshTickets?.()
-    return restart
-  }
-  if (!row.cursor || !source.since) return restart
-  const events: Occurrence[] = []
-  let cursor: EventId = row.cursor
-  // Überlappende Seiten dürfen denselben Auftrag nicht zweimal erzeugen.
-  function accept(event: CoreEvent) {
-    if (!after(event.id, cursor)) return
-    if (matchesEvent(source, row.environment, row.trigger, cursor, event, all))
-      events.push(...occurrence(row, event, all))
-    cursor = event.id
-  }
-  for (let page = 0; page < REPLAY_PAGES; page++) {
-    const result = await source.since(cursor)
-    if ('reason' in result) return gap()
-    for (const event of result.events) accept(event)
-    if (!result.more) return advanced(row, cursor, events)
-  }
-  return gap()
-}
-
-/** Einmal je Öffnen der Umgebung: Verpasstes nachlesen und den Zustand mit dem Stempel vergleichen. */
+/** Einmal je Öffnen der Umgebung: den Zustand mit dem Stempel vergleichen; `kind: 'event'` liest nach (`replay.ts`). */
 export async function catchUp(row: Activation, source: TriggerSources, all: WorkflowRun[]): Promise<Found> {
-  if (row.trigger.kind === 'event') return replay(row, source, all)
   const update = await compare(row, source, all)
   if (update === 'unreadable') return update
   const latest = source.latest?.()

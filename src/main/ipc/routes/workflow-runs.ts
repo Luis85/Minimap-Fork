@@ -20,7 +20,8 @@ import {
   type WorkflowExecutor,
   type WorkflowAuthority,
   type PrepareWorkspace,
-  type SessionActivity
+  type SessionActivity,
+  type TriggerSources
 } from '../../workflows'
 import type { AppRouter } from '../sender'
 import { environmentPathIn, windowStillIn } from './window'
@@ -30,7 +31,7 @@ import { planIndexes, matchesRepeat, type RepeatInput } from '../../../shared/wo
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import type { Ticket } from '../../../shared/workflow/model'
 import { columnOf, isReviewColumn } from '../../../shared/workflow/board'
-import { runningInJournal, type JournalPage } from '../../workflows'
+import { runningInJournal } from '../../workflows'
 import type { CoreEvent } from '../../../shared/contract/events'
 
 export interface RunActors {
@@ -78,7 +79,7 @@ interface Options {
 export interface TriggerFeed {
   accepts?(event: CoreEvent): boolean
   every(handler: (event: CoreEvent) => void): () => void
-  since(cursor: EventId): Promise<JournalPage>
+  since: NonNullable<TriggerSources['since']>
 }
 
 function validRequest(item: Ticket, input: RepeatInput) {
