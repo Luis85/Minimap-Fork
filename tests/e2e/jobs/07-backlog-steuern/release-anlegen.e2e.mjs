@@ -46,7 +46,7 @@ nordlicht(({ openProject }) => {
         await expect.poll(releaseText).toMatch(/version: "0\.1\.0"[\s\S]*name: "Anfang"[\s\S]*status: "planned"/)
       })
 
-      await test.step('Alpha im Backlog über das Menü einplanen; geschrieben ist noch nichts', async () => {
+      await test.step('Alpha im Backlog über das Menü ⋯ einplanen; geschrieben ist noch nichts', async () => {
         await byRole('button', 'Aktionen für Alpha', backlog()).click()
         await byRole('menuitem', 'Einplanen in 0.1.0').click()
         await expect(lane()).toContainText('ungespeichert')

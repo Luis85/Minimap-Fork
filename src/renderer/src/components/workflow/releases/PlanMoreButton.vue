@@ -4,6 +4,7 @@ import { useTemplateRef } from 'vue'
 import type { PlanMenuPlace } from '../../../composables/use-plan-menu'
 import { useMessages } from '../../../composables/use-i18n'
 import AppIcon from '../../ui/AppIcon.vue'
+import './plan-item.css'
 
 defineProps<{
   title: string
@@ -45,5 +46,3 @@ defineExpose({ openAt })
     <AppIcon name="more" />
   </button>
 </template>
-
-<style src="./plan-item.css"></style>
