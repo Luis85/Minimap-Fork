@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-claude-startgroesse-erforschen-0154f44"
 title: "Einstieg der Oberfläche verkleinern"
-stage: "refinement"
+stage: "in-development"
 claim:
   status: "claimed"
   since: "2026-12-24T20:56:22.989Z"
@@ -13,7 +13,7 @@ branch: "claude/startgroesse-erforschen-cf143f"
 base: "main"
 worktree: ".claude/worktrees/startgroesse-erforschen-cf143f"
 created_at: "2026-12-24T20:56:22.989Z"
-updated_at: "2026-12-24T21:14:59.471Z"
+updated_at: "2026-12-24T21:40:47.752Z"
 github:
   number: 373
   url: "https://github.com/MichaelKayos/Minimap/pull/373"
@@ -25,41 +25,41 @@ github:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:refinement"
+    - "stage:in-development"
   milestone: null
-  head_sha: "eb08398e7ae15d8961f351caec95389859273e13"
+  head_sha: "333f6147f6be975c9288fb38ba0d913f3c2fa330"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
   mergeable: "mergeable"
-  merge_state: "unstable"
+  merge_state: "clean"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 0
+    passing: 2
     failing: 0
-    pending: 1
-    skipped: 17
+    pending: 0
+    skipped: 29
     failing_names: []
-  additions: 633
+  additions: 675
   deletions: 0
   changed_files: 11
-  commits: 4
+  commits: 5
   comments: 0
   closing_issues: []
   created_at: "2026-12-24T21:14:56Z"
-  updated_at: "2026-12-24T21:14:58Z"
+  updated_at: "2026-12-24T21:40:46Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-24T21:14:59.471Z"
+  synced_at: "2026-12-24T21:40:47.752Z"
 ---
 
 # Einstieg der Oberfläche verkleinern
 
-`pr-claude-startgroesse-erforschen-0154f44` · [#373](https://github.com/MichaelKayos/Minimap/pull/373) · Stufe: refinement
+`pr-claude-startgroesse-erforschen-0154f44` · [#373](https://github.com/MichaelKayos/Minimap/pull/373) · Stufe: in-development
 
 ## Worum es geht
 
