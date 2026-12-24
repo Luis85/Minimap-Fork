@@ -12,7 +12,7 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 
 ## Abnahmekriterien
 
-- [ ] Der Clickdummy ist vom Nutzer angenommen.
+- [x] Der Clickdummy ist vom Nutzer angenommen.
   - Prüfung: review · Nutzer · manual
 - [ ] Der Stapel zeigt je Pull Request Reihenfolge, Stand als Wort und Fastlane.
   - Prüfung: standard · Unit-Test · manual
@@ -26,3 +26,5 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 ## Comments
 
 24.12.2026 · Aus dem Wunsch nach Fastlane, Stapel und mehreren Rechnern.
+
+24.12.2026 · Der Nutzer hat den [Clickdummy](../prototype/autopiloten/README.md) angenommen (Zustände `#stapel` und `#fastlane`). Die Entwürfe `StapelListe.vue` und die Zeile „angehalten“ ziehen nach `src/` um.
