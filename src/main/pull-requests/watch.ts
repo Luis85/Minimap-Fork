@@ -1,6 +1,6 @@
 /**
  * Das regelmäßige Lesen der Pull Requests (workflows/71, ADR 0050): je offener Umgebung, und nur solange dort etwas auf
- * `pull-requests.*` hört. Ein Lesen nach dem anderen; der Takt, „Jetzt lesen“ und die Synchronisierung von Hand gehen
+ * `pull-requests.*` hört. Ein Lesen nach dem anderen; der Takt, „GitHub abgleichen“ und die Synchronisierung von Hand gehen
  * durch denselben Vergleich. Scheitert ein Lesen, bleibt der gespeicherte Stand: Das nächste gelungene meldet alles, was
  * seither geschah. Hört nichts mehr zu, endet der Takt, und der Stand geht: Wer später wieder einschaltet, beginnt neu.
  */

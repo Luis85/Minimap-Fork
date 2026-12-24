@@ -98,18 +98,10 @@ function waitText(target: string, words: Messages['workflows']['monitor']['trigg
 
 /** Das Ziel in Worten. Im Plan bleibt es die Kennung: An ihr hängt die Freigabe. */
 function targetText({ right, target, name }: ShownRight, { workflows }: Messages): string {
-  switch (right) {
-    case 'workflow':
-      return name ?? target
-    case 'message':
-      return target === 'human:local' ? texts().you : bare(target)
-    case 'git':
-      return gitText(target, workflows.service)
-    case 'wait':
-      return waitText(target, workflows.monitor.triggers)
-    default:
-      return target
-  }
+  if (right === 'workflow') return name ?? target
+  if (right === 'message') return target === 'human:local' ? texts().you : bare(target)
+  if (right === 'git') return gitText(target, workflows.service)
+  return right === 'wait' ? waitText(target, workflows.monitor.triggers) : target
 }
 
 /** Eine Session: womit sie startet, dann je Fähigkeit eine Zeile. */
@@ -122,10 +114,10 @@ function promptLines({ target, level, provider }: ShownRight, { providerSettings
 }
 
 function linesOf(shown: ShownRight, t: Messages): string[] {
-  const { agent, does } = texts()
   const { right, target, level } = shown
   if (right === 'prompt') return promptLines(shown, t)
-  return [right === 'agent' ? `${agent[level]} · ${bare(target)}` : does[right](targetText(shown, t))]
+  if (right === 'agent') return [`${texts().session.new} · ${bare(target)}`, ...texts().prompt[level]]
+  return [texts().does[right](targetText(shown, t))]
 }
 
 export function rightTexts(rights: readonly ShownRight[], t: Messages): string[] {

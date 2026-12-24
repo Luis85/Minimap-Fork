@@ -9,6 +9,7 @@ import AppIcon from '../../ui/AppIcon.vue'
 // Wann Minimap GitHub zuletzt las, oder warum es scheiterte; nur, solange ein Autopilot auf Pull Requests hört.
 const store = useWorkflowAutopilotsStore()
 const now = useNow()
+const SERVICE = 'GitHub'
 const reading = ref(false)
 const l = computed(() => texts().github)
 const reason = computed(() => store.github?.reason && l.value.reasons[store.github.reason])
@@ -22,7 +23,7 @@ async function refresh() {
 <template>
   <template v-if="store.github">
     <span class="github"
-      >GitHub<span role="status">{{ reason && ` · ${reason}` }}</span>{{ read && ` · ${read}` }}</span
+      >{{ SERVICE }}<span role="status">{{ reason && ` · ${reason}` }}</span>{{ read && ` · ${read}` }}</span
     >
     <button
       type="button"

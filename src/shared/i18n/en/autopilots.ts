@@ -56,11 +56,6 @@ export const autopilots: AutopilotTexts = {
   rightsChanged: 'The rights have changed',
   loop: 'The workflow could trigger itself',
   failed: 'Not saved',
-  agent: {
-    'read-only': 'Read files and history',
-    workspace: 'Change files in the working folder',
-    full: 'Change files and run commands, without limits'
-  },
   session: { new: 'Start a session', existing: 'Continue an existing session' },
   prompt: {
     'read-only': ['Read files and history'],

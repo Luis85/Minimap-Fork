@@ -33,6 +33,13 @@ describe('Eine Session', () => {
     ])
   })
 
+  it('nennt für einen Agenten der Inbox dieselben Fähigkeiten', () => {
+    expect(lines(right('agent', 'agent:pruefer', { level: 'workspace' }))).toEqual([
+      'Session starten · pruefer',
+      ...lines(right('prompt', 'new', { level: 'workspace' })).slice(1)
+    ])
+  })
+
   it('steht bei zwei gleichen Schritten nur einmal da', () => {
     const one = right('prompt', 'new', { level: 'workspace' })
     expect(lines(one, one)).toHaveLength(5)

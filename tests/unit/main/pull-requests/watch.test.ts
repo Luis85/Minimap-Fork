@@ -1,4 +1,4 @@
-/** Das regelmäßige Lesen (workflows/71, ADR 0050): Takt, Ruhe ohne Zuhörer, Fehler ohne Verlust, „Jetzt lesen“. */
+/** Das regelmäßige Lesen (workflows/71, ADR 0050): Takt, Ruhe ohne Zuhörer, Fehler ohne Verlust, „GitHub abgleichen“. */
 import { describe, expect, it, vi } from 'vitest'
 import { jsonPullRequestWatch } from '@src/main/adapters/app-data/pull-request-watch'
 import type { KnownPulls, PullsReply } from '@src/main/ports/pull-request-watch'
@@ -62,7 +62,7 @@ function setUp(memory = memoryAppData()) {
 }
 
 describe('Regelmäßiges Lesen der Pull Requests', () => {
-  it('fragt GitHub nicht, solange nichts auf Pull Requests hört, auch nicht über „Jetzt lesen“', async () => {
+  it('fragt GitHub nicht, solange nichts auf Pull Requests hört, auch nicht über „GitHub abgleichen“', async () => {
     const { watch, world, read, timers, settled } = setUp()
     world.needed = false
     watch.open(root)

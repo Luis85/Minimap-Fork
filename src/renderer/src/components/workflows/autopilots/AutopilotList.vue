@@ -74,7 +74,7 @@ async function toggle(autopilot: Autopilot, on: boolean) {
       <AppIcon name="plus" />{{ l.own }}
     </button>
   </div>
-  <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+  <p v-if="problem" class="notice problem" role="alert">{{ problem }}</p>
   <div class="autopilots">
     <ul class="rows" :aria-label="l.title">
       <TicketAutopilotRow @problem="problem = $event" />
@@ -122,9 +122,7 @@ async function toggle(autopilot: Autopilot, on: boolean) {
   margin: 16px 0;
 }
 .problem {
-  margin: 0 0 10px;
   color: var(--red);
-  overflow-wrap: anywhere;
 }
 .autopilots {
   container-type: inline-size;

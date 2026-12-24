@@ -51,11 +51,9 @@ export interface AutopilotTexts {
   readonly rightsChanged: string
   readonly loop: string
   readonly failed: string
-  /** Was ein Agent der Inbox darf: Er hat keine Shell. */
-  readonly agent: Readonly<Record<'read-only' | 'workspace' | 'full', string>>
   readonly session: Readonly<Record<'new' | 'existing', string>>
   /**
-   * Was eine Session ohne Rückfrage tut, eine Zeile je Fähigkeit. Der Merge steht nicht als ausgeschlossen da: Minimap
+   * Was ein Agent ohne Rückfrage tut, eine Zeile je Fähigkeit. Der Merge steht nicht als ausgeschlossen da: Minimap
    * sperrt nur `gh pr merge` und das MCP-Werkzeug, nicht jeden Weg dorthin.
    */
   readonly prompt: Readonly<Record<'read-only' | 'workspace' | 'full', readonly string[]>>
@@ -125,11 +123,6 @@ export const autopilots: AutopilotTexts = {
   rightsChanged: 'Die Rechte haben sich geändert',
   loop: 'Der Workflow könnte sich selbst auslösen',
   failed: 'Nicht gespeichert',
-  agent: {
-    'read-only': 'Dateien und Verlauf lesen',
-    workspace: 'Dateien im Arbeitsordner ändern',
-    full: 'Dateien ändern und Befehle ausführen, ohne Grenze'
-  },
   session: { new: 'Session starten', existing: 'Vorhandene Session fortsetzen' },
   prompt: {
     'read-only': ['Dateien und Verlauf lesen'],
