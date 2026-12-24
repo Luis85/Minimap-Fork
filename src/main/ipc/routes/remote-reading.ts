@@ -7,11 +7,10 @@ import { setTimeout as delay } from 'node:timers/promises'
 import type { RemoteHistory, RemoteView } from '../../../shared/remote'
 import { Failed } from '../../../shared/failure'
 import { messages } from '../../../shared/i18n/current'
-import { handoverTask } from '../../../shared/prompts/handover'
-import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import type { HistoryEntry, Session } from '../../../shared/session'
 import { nativeStatus } from '../../../shared/sessions/native-session'
 import { historyInEnvironment, type NativeSessions } from '../../sessions'
+import { chatHistory } from './remote-chat-history'
 import { historyPage } from './remote-history'
 import type { RemoteSources } from './remote-control'
 import { stateOf, type remoteSessions, type RemoteTarget } from './remote-sessions'
@@ -24,24 +23,6 @@ type Item = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['val
  */
 const REST_FACTOR = 4
 const REST_MS = { least: 1_000, most: 3_000 }
-
-/** Aufträge, nachgereichte Nachrichten und Antworten eines nativen Chats. Ohne Werkzeuge, wie sein Chat auf dem Handy. */
-function nativeHistory({ entry }: Item, promptText: PromptTextOf): HistoryEntry[] {
-  const history: HistoryEntry[] = []
-  function say(role: 'user' | 'assistant', text: string): void {
-    const last = history.at(-1)
-    if (role === 'assistant' && last?.kind === 'message' && last.role === role) last.text += text
-    else history.push({ kind: 'message', role, text })
-  }
-  for (const { prompt, events } of entry.conversation.history) {
-    say('user', handoverTask(prompt, promptText))
-    for (const event of events) {
-      if (event.kind === 'text-delta') say('assistant', event.text)
-      if (event.kind === 'steered') say('user', event.text)
-    }
-  }
-  return history
-}
 
 export function remoteReading(
   sessions: NativeSessions,
@@ -116,7 +97,7 @@ export function remoteReading(
       closed: true,
       writable: false,
       turns: [],
-      history: historyPage(nativeHistory(item, promptText))
+      history: historyPage(chatHistory(item, promptText))
     }
   }
 
@@ -144,7 +125,7 @@ export function remoteReading(
   async function earlier(target: RemoteTarget, before: number): Promise<RemoteHistory | undefined> {
     if (target.session.kind === 'native') {
       const item = closedChat(target)
-      return item && historyPage(nativeHistory(item, promptText), before)
+      return item && historyPage(chatHistory(item, promptText), before)
     }
     const latest = await remote.latest(target)
     if (!latest) return

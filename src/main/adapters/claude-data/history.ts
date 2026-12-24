@@ -7,7 +7,7 @@ import type { HistoryEntry } from '../../../shared/session'
 import { asTyped, MARKERS, messageLine, textOf, type Json } from '../../../shared/claude-data/transcript-lines'
 import { isRecord } from '../../../shared/util/as-object'
 import { openQuestions } from './open-question'
-import { toolTarget } from './tool-target'
+import { toolTarget } from '../../../shared/sessions/tool-target'
 
 /** Namen der Werkzeuge, die einen Subagent starten. */
 const SUBAGENT_TOOLS = new Set(['Agent', 'Task'])
