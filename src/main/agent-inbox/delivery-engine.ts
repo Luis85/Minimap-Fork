@@ -33,10 +33,9 @@ import {
   withinTurnDeadline,
   type ActiveTurn,
   type DeliveryRuntime,
-  type RebuiltTurn,
-  type SettledRow,
-  type TurnOutcome
+  type SettledRow
 } from './delivery-turn'
+import type { RebuiltTurn, TurnOutcome } from './turn-outcome'
 
 const emptyInput = new DeliveryInput({ baseline: 0, revision: 0, threads: [], profiles: [], diagnostics: [] })
 export class DeliveryEngine {
@@ -419,7 +418,7 @@ export class DeliveryEngine {
   }
 
   private setAll(rows: readonly DeliveryRecord[], status: DeliveryRecord['status'], reason?: DeliveryReason) {
-    return this.settle(rows.map((row) => ({ row, status, reason })))
+    return this.settle(rows.map((row) => ({ row, status, ...(reason ? { reason } : {}) })))
   }
 
   /** Eine Zeile im Journal für alle: Nach einem Absturz gilt der neue Zustand für jede oder für keine. */
