@@ -11,6 +11,7 @@ import { createRunMonitor, type WorkflowExecutor } from '@src/main/workflows'
 import type { AtomicStore } from '@src/main/ports/atomic-store'
 import type { EventSink } from '@src/main/ports/event-sink'
 import type { WorkflowProfile } from '@src/main/ports/workflow-profile'
+import type { ClaimTicket } from '@src/main/ports/ticket-claims'
 import { absolutePath } from '@src/shared/brands'
 import type { LibraryProblem } from '@src/shared/contract/workflows'
 import { eventOwner, type CoreEvent, type CoreEventName } from '@src/shared/contract/events'
@@ -92,6 +93,10 @@ export function harness(
     /** Welche Ablagen gerade nicht lesbar sind. */
     unreadable: new Set<keyof WorkflowProfile>()
   }
+  /** Der Anschluss, der ein Ticket reserviert (workflows/28); ab Werk frei. */
+  const claims = {
+    claim: vi.fn(async (_ticket: string): ReturnType<ClaimTicket> => ({ dispose: vi.fn() }))
+  }
   function profile(): WorkflowProfile {
     const stored = jsonWorkflows(createAppData((name) => join(directory, name)))
     const guarded = <T>(name: keyof WorkflowProfile, store: AtomicStore<T>): AtomicStore<T> => ({
@@ -135,6 +140,7 @@ export function harness(
       events,
       authority: () => ({ allowed: true, level: 'full', connected: source.connected, fingerprint: source.fingerprint }),
       changed: vi.fn(),
+      claimTicket: (ticket) => claims.claim(ticket),
       triggers: {
         now: () => source.now,
         read: async () => {
@@ -169,5 +175,5 @@ export function harness(
     return event
   }
   const list = () => ok(monitor.list()).items
-  return { monitor, fresh, source, actor, document, plan, activate, list, sink, journal, happen, deliver }
+  return { monitor, fresh, claims, source, actor, document, plan, activate, list, sink, journal, happen, deliver }
 }

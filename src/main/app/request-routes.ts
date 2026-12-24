@@ -9,6 +9,7 @@ import { accountTurns } from '../providers'
 import type { ScopeOf } from '../page/connection-scope'
 import type { Broadcast } from '../page/publish'
 import type { AppCommands } from '../ports/menu-host'
+import type { TicketClaims } from '../ports/ticket-claims'
 import type { Sessions } from '../sessions'
 import type { AppWindows } from '../windows'
 import type { AppParts } from './app-parts'
@@ -19,6 +20,7 @@ import type { createLifecycle } from './lifecycle'
 import type { localToolsOf } from './offered'
 import { profileRoutes } from './route-resources'
 import type { schemeParts } from './scheme-parts'
+import { workflowTicketClaim } from './ticket-claims'
 import { wireReviews } from './wire-reviews'
 import { workContextParts, type workContextStorage } from './work-context-parts'
 import { withWorkflowActors } from './workflow-actors'
@@ -84,7 +86,7 @@ type DirectRoutes = Pick<
   | 'autopilot'
   | 'contributions'
   | 'guests'
->
+> & { ticketClaims: TicketClaims }
 
 /** Was die Routen aus dem Zusammenbau erst ableiten oder unter anderem Namen bekommen. */
 interface RouteWiring {
@@ -124,6 +126,7 @@ export function routeRequests(direct: DirectRoutes, wiring: RouteWiring): void {
     automaticReview: own(
       wireReviews({ board, boardConfig, reviewProfile, nativeSessions, files, registry, events, log, git, reviewer })
     ),
+    claimTicket: workflowTicketClaim(direct.ticketClaims, direct.autopilot, direct.claudeStatus),
     imageNetwork: parts.imageNetwork,
     gitCli: parts.gitCli,
     sessionIdOf: wiring.sessions.sessionIdOfAttachId,

@@ -2,6 +2,7 @@
  * Ein Autopilot auf Pull Requests vom Lesen der Erweiterung bis zur Session (workflows/74). Ersetzt sind GitHub, Git, die
  * CLI und die Uhr (`computer.ts`); Ereignisse, Ablage, Auslöser, Lauf, Worktree, Belegung und Start der Session sind echt.
  */
+import { freeTickets } from '@tests/fakes/ticket-claims'
 import { vi } from 'vitest'
 import { jsonPullRequests } from '@src/main/adapters/app-data/pull-request-profile'
 import { jsonSettings } from '@src/main/adapters/app-data/settings'
@@ -166,6 +167,7 @@ export async function setUp(options: Setup = {}) {
   const changed = vi.fn<(runId: string) => void>()
   const open = () =>
     createRunMonitor({
+      claimTicket: freeTickets,
       data: workflows,
       environment: root,
       library: {

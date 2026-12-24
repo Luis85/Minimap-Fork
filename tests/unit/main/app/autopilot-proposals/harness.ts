@@ -2,6 +2,7 @@
  * Die Vorschläge der Agenten (workflows/78) vom Tor bis zum Fenster: das echte Tor mit dem echten Dienst über Dateien
  * und App-Daten im Speicher, die Route eines Fensters und ein Laufmonitor derselben Umgebung.
  */
+import { freeTickets } from '@tests/fakes/ticket-claims'
 import { vi } from 'vitest'
 import { agentApiHandlers, createAccessRegister, createAgentApiGate } from '@src/main/agent-api'
 import { routeAutopilotProposals } from '@src/main/ipc/routes/autopilot-proposals'
@@ -117,6 +118,7 @@ export function proposalHarness({
   const sink = recordingEvents()
   const journal = memoryJournal()
   const monitor = createRunMonitor({
+    claimTicket: freeTickets,
     data: workflows,
     environment: HERE,
     library,

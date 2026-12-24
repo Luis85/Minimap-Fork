@@ -1,3 +1,4 @@
+import { freeTickets } from '@tests/fakes/ticket-claims'
 import { createActivityLedger } from '@src/shared/registration'
 import { jsonBoardConfig } from '@src/main/adapters/app-data/board-config'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
@@ -121,6 +122,7 @@ async function bind(
   const { call } = routeHarness<Page>((router) => {
     const data = createAppData((name) => join(folder, name))
     bound = routeWorkflowRuns(router, {
+      claimTicket: freeTickets,
       trackActivity: activity.start,
       boardConfig: jsonBoardConfig(data),
       registry,

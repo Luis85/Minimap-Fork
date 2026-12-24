@@ -9,6 +9,7 @@ import { createRunMonitor, createServiceExecutor, createWorkflowRuns, type Workf
 import { absolutePath } from '@src/shared/brands'
 import type { WorkflowDefinition, WorkflowNode } from '@src/shared/workflows/model'
 import { memoryFiles } from '@tests/fakes/memory-files'
+import { freeTickets } from '@tests/fakes/ticket-claims'
 import { fakeSetupShell } from '@tests/fakes/setup-shell'
 import { emptyListing } from '@tests/fakes/workflow-library'
 
@@ -83,6 +84,7 @@ function setup(timeout?: number) {
         }
       },
       authority: () => ({ allowed: true, level: 'full', connected: true }),
+      claimTicket: freeTickets,
       executors: [{ available: (node) => node.kind === 'human', execute: reply }, service],
       changed: vi.fn()
     })

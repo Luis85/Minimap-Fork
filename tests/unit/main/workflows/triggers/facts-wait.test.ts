@@ -2,6 +2,7 @@
  * Ein Promptschritt endet durch geprüfte Fakten (workflows/73): der ganze Weg im Laufmonitor mit dem echten Ausführer,
  * einem Fake für GitHub und einer gestellten Uhr. „Session“ ist ihr Stand in der Liste.
  */
+import { freeTickets } from '@tests/fakes/ticket-claims'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -77,6 +78,7 @@ function setup(completion: unknown = green) {
   const page = fakePage(1)
   const open = () =>
     createRunMonitor({
+      claimTicket: freeTickets,
       data: profile(),
       environment,
       library: {

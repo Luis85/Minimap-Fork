@@ -72,6 +72,13 @@ Beim Abgleich mit main kamen 17 weitere feste Dateien hinzu. Auch sie werden üb
 | `extension-tools.json` | [extension-profile](../../../src/main/adapters/app-data/extension-profile.ts) |
 | `extension-development.json` | [extension-profile](../../../src/main/adapters/app-data/extension-profile.ts) |
 
+Nachtrag vom 23. Dezember 2026, in den Zahlen oben nicht enthalten:
+
+| Datei | JSON-Adapter |
+| --- | --- |
+| `autopilot-decisions.json` | [decision-store](../../../src/main/adapters/app-data/decision-store.ts) |
+| `autopilot-run-counts.json` | [run-counts](../../../src/main/adapters/app-data/run-counts.ts) (laufgrenzen/04) |
+
 Das Kostenbuch je Umgebung gehört zum [Kostenport](../../../src/main/ports/cost-profile.ts). Nur [cost-book-file](../../../src/main/adapters/app-data/cost-book-file.ts) bildet aus dem plattformspezifischen Ordnerschlüssel den dynamischen Dateinamen. Die beiden Familien für Einstellungen und Daten je Erweiterung liegen im [Erweiterungsadapter](../../../src/main/adapters/app-data/extension-profile.ts). Die projektbezogenen Einstellungen der Erweiterung bleiben getrennt im Projekt.
 
 Arbeitsstände und Ereignisjournal haben eigene Ports. Die SQLite-Probe im Folgenden betrifft ausschließlich den nativen Session-Verlauf. Die vom fensterlosen Autopilot mit der Desktop-App gemeinsam verwendeten Bestände behalten ihre prozessübergreifende Sperre im JSON-Adapter.

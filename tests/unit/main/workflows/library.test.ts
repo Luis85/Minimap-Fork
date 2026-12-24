@@ -79,14 +79,15 @@ describe('Projektbibliothek', () => {
     const names = ['A.bpmn', 'B.bpmn', 'C.bpmn']
     const texts = names.map((name) => value(writeBpmn({ ...definition, id: name, name }, metadata)).text)
     const files = memoryFiles(Object.fromEntries(names.map((name, i) => ['.minimap/workflows/' + name, texts[i]!])))
-    const all = Promise.withResolvers<void>()
+    let release = () => {}
+    const all = new Promise<void>((resolve) => (release = resolve))
     let reading = 0
     const library = createWorkflowLibrary(
       {
         ...files,
         readText: async (...input) => {
-          if (++reading === names.length) all.resolve()
-          await all.promise
+          if (++reading === names.length) release()
+          await all
           return files.readText(...input)
         }
       },

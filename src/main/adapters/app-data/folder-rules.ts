@@ -122,6 +122,7 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   worktrees: trace(),
   autopilot: trace(),
   autopilotRuns: trace(),
+  autopilotRunCounts: trace(),
   autopilotDecisions: trace(),
   pullRequestWatch: trace(),
   autopilotQuestions: trace(),

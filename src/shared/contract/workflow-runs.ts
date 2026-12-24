@@ -53,7 +53,12 @@ const reason = v.picklist([
   // Der Anbieter eines Agentenschritts kann nicht unbeaufsichtigt starten (workflows/74).
   'unattended',
   // Beim Einschalten: Der Workflow löste sich selbst wieder aus, auch über andere.
-  'loop'
+  'loop',
+  // Wiederholen oder Neustart: Jemand hält das Ticket, hier oder auf einem anderen Rechner, oder ob es jemand hält,
+  // ist nicht bekannt (workflows/28).
+  'held',
+  'ticket-remote',
+  'ticket-unknown'
 ])
 /** `workflow` nennt den aufgerufenen Workflow, an dem ein Start scheitert (workflows/64). */
 const issue = v.object({ reason, workflow: v.optional(key) })
@@ -107,6 +112,13 @@ export const PAUSE_REASONS = [
   'provider'
 ] as const
 export const parallelRuns = v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(MOST_PARALLEL))
+/**
+ * Warum das letzte Ereignis keinen Lauf startete (workflows/28): `held`, der Autopilot oder ein anderer Lauf hält das
+ * Ticket, `remote`, ein anderer Rechner; das Ereignis ist verbraucht. `unknown`, das ist noch nicht bekannt, `headless`,
+ * ein Autopilot ohne Fenster könnte es gerade starten; der Start folgt, sobald es frei ist.
+ */
+const NOT_STARTED_REASONS = ['held', 'remote', 'unknown', 'headless'] as const
+export type NotStarted = (typeof NOT_STARTED_REASONS)[number]
 const activation = v.object({
   id: key,
   version: key,
@@ -116,6 +128,7 @@ const activation = v.object({
   parallel: parallelRuns,
   /** Wie viele Ereignisse oder Termine auf ihren Start warten (workflows/74). */
   queued: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
+  notStarted: v.optional(v.picklist(NOT_STARTED_REASONS)),
   next: v.number(),
   missed: v.number()
 })

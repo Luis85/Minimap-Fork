@@ -49,12 +49,18 @@ export function detailsOf(
   ].filter((line) => typeof line === 'string')
 }
 
-/** Der Zustand einer Aktivierung außerhalb der Autopiloten; ausgesetzt mit demselben Grund wie dort. */
+/**
+ * Der Zustand einer Aktivierung außerhalb der Autopiloten; ausgesetzt mit demselben Grund wie dort, aktiv mit dem, warum
+ * der letzte Lauf nicht startete (workflows/28).
+ */
 export function activationLine(
-  { status, reason }: Pick<NonNullable<Autopilot['activation']>, 'status' | 'reason'>,
+  { status, reason, notStarted }: Pick<NonNullable<Autopilot['activation']>, 'status' | 'reason' | 'notStarted'>,
   words: Workflows['monitor']['triggers']
 ): string {
-  return reason ? stateLine({ state: 'paused', reason }) : words[status]
+  if (reason) return stateLine({ state: 'paused', reason })
+  if (status !== 'active' || !notStarted) return words[status]
+  const { ticketHeld, ticketRemote, ticketUnknown, ticketHeadless } = words
+  return { held: ticketHeld, remote: ticketRemote, unknown: ticketUnknown, headless: ticketHeadless }[notStarted]
 }
 
 /** Wann Minimap GitHub zuletzt las: „gelesen vor 5 Min.“ */

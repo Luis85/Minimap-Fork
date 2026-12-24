@@ -109,3 +109,40 @@ it.each([
   expect(wrapper.get('[data-action=activate]').text()).toContain(word)
   wrapper.unmount()
 })
+
+it.each([
+  ['held', 'Ticket schon in Arbeit'],
+  ['remote', 'Lauf nicht gestartet, Ticket auf anderem Rechner'],
+  ['headless', 'Lauf wartet kurz, Autopilot ohne Fenster könnte das Ticket gerade starten'],
+  ['unknown', 'Lauf wartet, bis der Status der Sessions bekannt ist']
+] as const)('nennt am aktiven Auslöser, warum der letzte Lauf nicht startete: %s', async (notStarted, word) => {
+  const api = createFakeApi()
+  const entry = {
+    id: 'demo',
+    version: '1',
+    file: 'original',
+    status: 'active' as const,
+    parallel: 1,
+    queued: 0,
+    next: 0,
+    missed: 0
+  }
+  api.answer(workflowRuns.list, () => ({ items: [] }))
+  api.answer(workflowRuns.triggers, () => ({ actor: 'human:here', entries: [{ ...entry, notStarted }] }))
+  const trigger = { kind: 'ticket', path: '.scratch/f/issues/01-t.md' }
+  const definition: WorkflowDefinition = {
+    id: 'demo',
+    name: 'Demo',
+    version: '1',
+    nodes: [{ id: 's', x: 0, y: 0, width: 20, height: 20, kind: 'start', settings: { trigger } }],
+    flows: [],
+    lanes: []
+  }
+  const { wrapper } = mountWithApp(TriggerActivation, {
+    api,
+    props: { definition, file: 'original', disabled: false },
+    language: 'de'
+  })
+  await flushPromises()
+  expect(wrapper.get('[data-action=activate]').text()).toContain(word)
+})

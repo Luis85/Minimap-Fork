@@ -1,4 +1,4 @@
-import type { AbsolutePath, EventId } from '../../../shared/brands'
+import type { AbsolutePath } from '../../../shared/brands'
 import type { RunActivation, RunStart, CatchUp } from '../../../shared/contract/workflow-runs'
 import type { PullOrigin } from '../../../shared/workflows/pull-origin'
 import type { EffectPlan } from '../../../shared/workflows/effects'
@@ -23,15 +23,16 @@ import { opensPull } from './own-pull'
 import { createQueue } from './queue'
 import { caughtUp, createCursors } from './replay'
 import { createSignals } from './signals'
+import { createTicketStarts, type Claiming } from './ticket-start'
 import type { TriggerSources } from './sources'
 import { createActivations, type Activation } from './storage'
-import { resumeWaits } from './wait'
-import { resumeWindow, usable } from './window-wait'
+import { createWaits } from './waits'
+import { usable } from './window-wait'
 import { inputs } from '../monitor/inputs'
 import { startsAlone } from '../with-calls'
 import type { createFactsWait, FactSources } from './facts-wait'
 import { idleRuns } from './idle'
-import { resumeDecisions, type DecisionSource } from './decision-wait'
+import type { DecisionSource } from './decision-wait'
 import { baseline, observe, scheduled, type Found, type Update } from './events'
 import { allOf, assigned, createVerifier, doubtOf, type Checks } from './verify'
 
@@ -49,7 +50,7 @@ interface Ready {
 }
 /** So viele Anlässe merkt sich die Umgebung höchstens, während etwas nicht lesbar ist; bei mehr liest sie danach nach. */
 const MOST_LATE = 500
-interface Parts extends Checks, FactSources {
+interface Parts extends Checks, FactSources, Claiming {
   environment: AbsolutePath
   data: WorkflowProfile
   ready?: Promise<void> | undefined
@@ -72,6 +73,8 @@ export function createTriggers(parts: Parts) {
   const storage = createActivations(data, environment, parts.events)
   const verifier = createVerifier(parts, storage)
   const signals = createSignals()
+  const tickets = createTicketStarts(parts)
+  const waits = createWaits(parts)
   const cursors = createCursors(storage)
 
   function status() {
@@ -83,6 +86,7 @@ export function createTriggers(parts: Parts) {
       version,
       status,
       ...(reason ? { reason } : {}),
+      ...tickets.word(id),
       parallel: parallel ?? 1,
       queued: deferred?.length ?? 0,
       next,
@@ -141,6 +145,7 @@ export function createTriggers(parts: Parts) {
       nonce: crypto.randomUUID()
     }
     if (!storage.register(row, state.entries)) return { reason: 'conflict' }
+    tickets.forget(id)
     parts.changed('')
     return { ok: true }
   }
@@ -280,8 +285,27 @@ export function createTriggers(parts: Parts) {
     return !!signal && source.accepts?.(signal) === false
   }
 
-  /** Startet einen Lauf für ein wartendes Vorkommnis und streicht es davor; ein Grund heißt: hier aufhören. */
+  /**
+   * Startet einen Lauf für ein wartendes Vorkommnis und streicht es davor; ein Grund heißt: hier aufhören. Ein Ticket
+   * wird dazwischen reserviert, danach zählt nur, was dann noch gilt. Steht der Lauf im Journal, hält er das Ticket
+   * (`ticketInJournal`).
+   */
   async function startOne(row: Activation, page: WindowConnection | undefined, item: Deferred): Promise<Next> {
+    const ready = await prepare(row, page, item)
+    if (!('admit' in ready)) return ready
+    if (row.trigger.kind !== 'ticket') return launch(row, page, item, ready)
+    const claim = await tickets.reserve(row.id, row.trigger, item)
+    if (typeof claim === 'string') return refused(row, item, claim) ?? { row }
+    try {
+      const still = await prepare(row, page, item)
+      return 'admit' in still ? await launch(row, page, item, still) : still
+    } finally {
+      claim.dispose()
+    }
+  }
+
+  /** Prüft Fassung, Rechte, Eingaben und Zulassung: bereit zum Start, oder was sonst gilt. */
+  async function prepare(row: Activation, page: WindowConnection | undefined, item: Deferred): Promise<Ready | Next> {
     const before = verifier.known(row)
     const idle = await idleOf(row)
     const early = before && refused(row, item, admitted(row, item, before, idle, page))
@@ -293,14 +317,8 @@ export function createTriggers(parts: Parts) {
     const fields = inputs(definition, item.values)
     if (!fields) return pause(row, 'event-inputs')
     if (parts.secret(fields)) return pause(row, 'sensitive')
-    const stopped = refused(row, item, admitted(row, item, definition, idle, page))
-    if (stopped) return stopped
-    return launch(row, page, item, {
-      definition,
-      plan,
-      fields,
-      admit: () => admitted(row, item, definition, idle, page)
-    })
+    const admit = () => admitted(row, item, definition, idle, page)
+    return refused(row, item, admit()) ?? { definition, plan, fields, admit }
   }
 
   /** Das letzte Stück eines Starts: Eingreifer fragen, dann noch einmal zulassen, streichen und starten. */
@@ -321,6 +339,7 @@ export function createTriggers(parts: Parts) {
     // Ab hier ohne Unterbrechung, so startet nichts doppelt.
     const late = refused(row, item, revoked(row, item) ? 'drop' : admit())
     if (late) return late
+    tickets.forget(row.id)
     const struck = strike(row, item)
     if (!struck) return { reason: 'conflict' }
     const values = verdict?.values ?? fields
@@ -407,31 +426,6 @@ export function createTriggers(parts: Parts) {
     await waits(page, { kind: 'open' })
   }
 
-  let remaining = new Map<string, EventId>()
-  async function waits(page: WindowConnection | undefined, mode: Parameters<typeof resumeWaits>[5]) {
-    const all = runs.list()
-    if ('reason' in all) return
-    const next = mode.kind === 'event' ? remaining : new Map<string, EventId>()
-    const checks = {
-      ...source,
-      environment,
-      all: all.runs,
-      previous: remaining,
-      next,
-      owns: () => !parts.owns || parts.owns(page)
-    }
-    for (const run of all.runs) {
-      if (parts.owns && !parts.owns(page)) return
-      await resumeWaits(checks, run, runs, accept, page, mode)
-      // Benannte Entscheidungen und geprüfte Bedingungen fragt die Uhr, kein Ereignis.
-      if (mode.kind !== 'tick' || !checks.owns()) continue
-      await resumeDecisions(parts.decisions, environment, run, runs, accept, page, checks.owns)
-      resumeWindow(run, runs, accept, page)
-      await parts.resumeFacts(environment, run, runs, accept, page, checks.owns)
-    }
-    if (mode.kind !== 'event') remaining = next
-  }
-
   /** Zeitpläne, Zeitgeber und was noch auf seinen Start wartet; kein Zustand eines Auslösers wird abgefragt. */
   async function tick(page?: WindowConnection) {
     if (parts.owns && !parts.owns(page)) return
@@ -459,11 +453,15 @@ export function createTriggers(parts: Parts) {
     return settled === 'late' ? { reason: 'unavailable' } : settled
   }
   function deactivate(file: string): Outcome {
+    const row = storage.read()?.entries.find((entry) => entry.file === file)
     if (!storage.remove(file)) return { reason: 'unavailable' }
+    if (row) tickets.forget(row.id)
     parts.changed('')
     return { ok: true }
   }
   const serially = createQueue()
+  const listed = serially(drainAll)
+  let listing = false
   return {
     status,
     activate: serially(activate),
@@ -471,6 +469,15 @@ export function createTriggers(parts: Parts) {
     tick: serially(tick),
     catchUp: serially(catchUp),
     wake: serially(wake),
-    open: serially(open)
+    open: serially(open),
+    /**
+     * Die Sessions sind neu gelesen: Der Status, auf den eine Aktivierung mit einem Ticket wartet, kann jetzt bekannt
+     * sein. Die Liste kommt oft neu; ohne eine solche und während eines Durchgangs kostet sie nichts.
+     */
+    async listed(page?: WindowConnection) {
+      if (listing || !tickets.awaitsStatus()) return
+      listing = true
+      await listed(page).finally(() => (listing = false))
+    }
   }
 }

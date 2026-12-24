@@ -1,3 +1,4 @@
+import { freeTickets } from '@tests/fakes/ticket-claims'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { jsonBoardConfig } from '@src/main/adapters/app-data/board-config'
 import { it, expect, vi } from 'vitest'
@@ -64,6 +65,7 @@ function restarted(data: AppData, pages: Page[] = [fakePage(1)]) {
   let routes: ReturnType<typeof routeWorkflowRuns> | undefined
   routeHarness<Page>((router) => {
     routes = routeWorkflowRuns(router, {
+      claimTicket: freeTickets,
       registry,
       files: memoryFiles({}),
       workflows: jsonWorkflows(data),

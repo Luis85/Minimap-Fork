@@ -1,3 +1,4 @@
+import { freeTickets } from '@tests/fakes/ticket-claims'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { afterEach, beforeEach, it, expect, vi } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -56,6 +57,7 @@ function setup(executors: WorkflowExecutor[], prepareWorkspace?: PrepareWorkspac
   const changed = vi.fn()
   const manualRepeat = vi.fn()
   const monitor = createRunMonitor({
+    claimTicket: freeTickets,
     manualRepeat,
     data: jsonWorkflows(createAppData((name) => join(folder, name))),
     environment: absolutePath('/a'),
