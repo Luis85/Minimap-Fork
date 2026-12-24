@@ -93,7 +93,9 @@ export function approvals(input: NativeStart, rpc: Rpc, emit: Emit) {
     if (id === undefined || seen.has(String(id))) return
     seen.add(String(id))
     if (method === ELICITATION) {
-      rpc.send({ id, result: { action: elicitationAction(params) } })
+      const action = elicitationAction(params)
+      // `content` leer, wie gemessen (`research/codex-messung`): Die Freigabe hat kein Formular.
+      rpc.send({ id, result: action === 'accept' ? { action, content: {} } : { action } })
       return
     }
     const isCommand = method === 'item/commandExecution/requestApproval'
