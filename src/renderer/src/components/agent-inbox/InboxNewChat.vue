@@ -96,7 +96,7 @@ onBeforeUnmount(() => {
 function shortcut(event: KeyboardEvent) {
   if (event.isComposing || (!event.metaKey && !event.ctrlKey)) return
   event.preventDefault()
-  void send()
+  if (!event.repeat) void send()
 }
 </script>
 
