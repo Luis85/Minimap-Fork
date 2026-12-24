@@ -1,5 +1,5 @@
-import { choiceAllows, providerOfInstance } from '../../shared/accounts/instance'
-import { choiceAt } from '../../shared/accounts/project-choice'
+import { choiceStop, providerOfInstance } from '../../shared/accounts/instance'
+import type { ProjectStop } from '../../shared/cli-calls/types'
 import { containsPath, type PathPlatform } from '../../shared/path-containment'
 import {
   permitsProvider,
@@ -36,15 +36,14 @@ export function createProviderPolicy(
   enabled?: (use: ProviderUse) => boolean,
   developmentReady: () => boolean = () => true,
   runtime?: RuntimeObserver,
-  choices: ProviderProfile['accountChoices'] = () => []
+  choice: ProviderProfile['accountChoice'] = () => undefined
 ) {
   /**
-   * Ob das Konto in diesem Projekt an ist (mehrere-konten/18, D19). Es zählt jede Auswahl, in deren Ordner die Umgebung
+   * Warum das Konto in diesem Projekt nicht gilt (mehrere-konten/18, D19, D24), sonst nichts. Es zählt jede Auswahl, in deren Ordner die Umgebung
    * oder der Arbeitsordner liegt: Worktrees können an einem eigenen Ort liegen, darum nennt der Aufrufer beide.
    */
-  function accountOn(root: string, instanceId: string, cwd = root): boolean {
-    const read = choices()
-    return choiceAllows(read ? choiceAt(read, [root, cwd], platform) : [], instanceId)
+  function accountStop(root: string, instanceId: string, cwd = root): ProjectStop | undefined {
+    return choiceStop(choice(cwd === root ? [root] : [root, cwd]), instanceId)
   }
   const rules = (root: string, cwd = root) => localRules(data, platform, root, cwd)
   const ruled = (root: string, use: ProviderUse, cwd = root) =>
@@ -52,11 +51,11 @@ export function createProviderPolicy(
     rules(root, cwd).every((rule) => permitsProvider(rule, use, providerOfInstance(use.instanceId)))
   /**
    * Im Terminal und Hintergrund heißt `claude` hier der Anbieter, nicht sein erstes Konto: Welches Konto startet, wissen
-   * erst Start und Fortsetzen; sie fragen `accountOn` selbst (mehrere-konten/18).
+   * erst Start und Fortsetzen; sie fragen `accountStop` selbst (mehrere-konten/18).
    */
   const namesProvider = ({ instanceId, kind }: ProviderUse) => kind === 'terminal' && instanceId === backgroundId
   const permitted = (root: string, use: ProviderUse, cwd = root) =>
-    ruled(root, use, cwd) && (!!use.existing || namesProvider(use) || accountOn(root, use.instanceId, cwd))
+    ruled(root, use, cwd) && (!!use.existing || namesProvider(use) || !accountStop(root, use.instanceId, cwd))
   const allows = (root: string, use: ProviderUse, cwd = root) => developmentReady() && permitted(root, use, cwd)
   const terminal = (root: string, cwd = root, model?: string, instanceId = backgroundId) =>
     allows(root, { instanceId, kind: 'terminal', model }, cwd)
@@ -104,7 +103,8 @@ export function createProviderPolicy(
       profile: input.kind === 'native' ? input.options?.profile : undefined,
       preview: !input.options
     }
-    if (!namesProvider(use) && !accountOn(root, use.instanceId)) return { reason: 'account-off' }
+    const off = namesProvider(use) ? undefined : accountStop(root, use.instanceId)
+    if (off) return { reason: off }
     if (!allows(root, use)) return { reason: 'permission-required' }
     const reply = await probe()
     const current = rules(root)
@@ -116,7 +116,7 @@ export function createProviderPolicy(
     return limitOffer(current, input, reply)
   }
   return {
-    accountOn,
+    accountStop,
     allows,
     terminal,
     attach(root: string, cwd?: string, model?: string, instanceId?: string) {

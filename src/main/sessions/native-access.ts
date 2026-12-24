@@ -3,6 +3,7 @@
  * (mehrere-konten/19, D20). Dazu der Klick des Nutzers nach einer geänderten Anmeldung (mehrere-konten/20, D22).
  */
 import type { AbsolutePath } from '../../shared/brands'
+import type { ProjectStop } from '../../shared/cli-calls/types'
 import type { NativeCapabilities } from '../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import type { ProviderUse } from '../../shared/sessions/provider-policy'
@@ -15,14 +16,14 @@ type Options = Pick<ProviderUse, 'profile' | 'model' | 'existing'>
 /** Die Regeln eines Anbieters oder Kontos. */
 export interface NativeAccess {
   allows: (root: string, cwd: string, options?: Options) => boolean
-  /** Der Grund, wenn `allows` ablehnt: Das Konto ist im Projekt aus, sonst das Recht. */
-  refusal: (root: string, cwd: string) => { reason: 'account-off' | 'permission-required' }
+  /** Der Grund, wenn `allows` ablehnt: Das Konto gilt im Projekt nicht, sonst das Recht. */
+  refusal: (root: string, cwd: string) => { reason: ProjectStop | 'permission-required' }
 }
 
 /** Die Regeln aller Chats, je Anbieter oder Konto. */
 export function nativeAccess(
   allows: ((root: string, use: ProviderUse, cwd?: string) => boolean) | undefined,
-  accountOn: ((root: string, instanceId: string, cwd?: string) => boolean) | undefined,
+  accountStop: ((root: string, instanceId: string, cwd?: string) => ProjectStop | undefined) | undefined,
   disposed: () => boolean
 ) {
   function accessFor(instanceId: Id): NativeAccess['allows'] {
@@ -32,7 +33,7 @@ export function nativeAccess(
   }
   const refusalFor =
     (instanceId: Id): NativeAccess['refusal'] =>
-    (root, cwd) => ({ reason: accountOn?.(root, instanceId, cwd) === false ? 'account-off' : 'permission-required' })
+    (root, cwd) => ({ reason: accountStop?.(root, instanceId, cwd) ?? 'permission-required' })
   function permittedOptions(root: AbsolutePath, id: Id, data: NativeCapabilities) {
     const permitted = accessFor(id)
     const models = data.models.filter(({ id: model }) => permitted(root, root, { model, profile: 'read-only' }))
@@ -47,6 +48,15 @@ export function nativeAccess(
     accessOf: (id: Id): NativeAccess => ({ allows: accessFor(id), refusal: refusalFor(id) }),
     permittedOptions
   }
+}
+
+/** Der Grund, wenn die Regeln eines dieser Gespräche ablehnen: zuerst die Auswahl des Projekts, sonst das Recht. */
+export function refusalOf(
+  sessions: { refusal(root: AbsolutePath, id: Id, cwd: AbsolutePath): ReturnType<NativeAccess['refusal']> },
+  ...items: readonly { entry: Pick<NativeEntry, 'environment' | 'cwd'>; snapshot: Pick<NativeSnapshot, 'providerId'> }[]
+): ReturnType<NativeAccess['refusal']> {
+  const found = items.map(({ entry, snapshot }) => sessions.refusal(entry.environment, snapshot.providerId, entry.cwd))
+  return found.find(({ reason }) => reason !== 'permission-required') ?? { reason: 'permission-required' }
 }
 
 /** Dieselben Regeln, gebunden an ein Gespräch und seinen Ordner. */

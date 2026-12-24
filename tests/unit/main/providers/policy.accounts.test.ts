@@ -13,21 +13,18 @@ function policyOf(settings: Record<string, unknown>, rules: Record<string, unkno
     } as never,
     'posix'
   )
-  return createProviderPolicy(profile.rules, 'posix', 'claude', undefined, undefined, undefined, profile.accountChoices)
+  return createProviderPolicy(profile.rules, 'posix', 'claude', undefined, undefined, undefined, profile.accountChoice)
 }
+const on = (policy: ReturnType<typeof policyOf>, root: string, id: string, cwd?: string) =>
+  policy.accountStop(root, id, cwd) === undefined
 const chat = (instanceId: string) => ({ instanceId, kind: 'native' }) as const
 
 describe('Auswahl der Konten eines Projekts', () => {
   const policy = policyOf({ 'accounts:/kunde': ['claude', customer] })
 
   it('lässt ohne Auswahl jedes Konto zu, mit Auswahl nur die gewählten, auch kein später eingetragenes', () => {
-    expect(['claude', work, customer, 'codex'].map((id) => policy.accountOn('/alles', id))).toEqual([
-      true,
-      true,
-      true,
-      true
-    ])
-    expect(['claude', work, customer, 'codex', 'claude:neu'].map((id) => policy.accountOn('/kunde', id))).toEqual([
+    expect(['claude', work, customer, 'codex'].map((id) => on(policy, '/alles', id))).toEqual([true, true, true, true])
+    expect(['claude', work, customer, 'codex', 'claude:neu'].map((id) => on(policy, '/kunde', id))).toEqual([
       true,
       false,
       true,
@@ -36,11 +33,11 @@ describe('Auswahl der Konten eines Projekts', () => {
     ])
   })
   it('gilt in Unterordnern und in einem Worktree neben dem Projekt, nicht im Nachbarordner', () => {
-    expect(policy.accountOn('/kunde/web', work)).toBe(false)
-    expect(policy.accountOn('/kunde', work, '/kunde.worktrees/x')).toBe(false)
-    expect(policy.accountOn('/kunde.worktrees/x', work)).toBe(false)
-    expect(policy.accountOn('/kunde.worktrees/x', customer)).toBe(true)
-    expect(policy.accountOn('/kunde-2', work)).toBe(true)
+    expect(on(policy, '/kunde/web', work)).toBe(false)
+    expect(on(policy, '/kunde', work, '/kunde.worktrees/x')).toBe(false)
+    expect(on(policy, '/kunde.worktrees/x', work)).toBe(false)
+    expect(on(policy, '/kunde.worktrees/x', customer)).toBe(true)
+    expect(on(policy, '/kunde-2', work)).toBe(true)
   })
   it('sperrt Chat und Turn des ausgeschalteten Kontos und nennt beim Angebot den Grund', async () => {
     expect(policy.allows('/kunde', chat(work))).toBe(false)
@@ -54,7 +51,7 @@ describe('Auswahl der Konten eines Projekts', () => {
   it('nennt im Terminal mit `claude` den Anbieter: Ist nur das erste Konto aus, bleiben die übrigen nutzbar', () => {
     const only = policyOf({ 'accounts:/kunde': [customer] })
     expect(only.terminal('/kunde')).toBe(true)
-    expect(only.accountOn('/kunde', 'claude')).toBe(false)
+    expect(on(only, '/kunde', 'claude')).toBe(false)
   })
   it('hängt eine laufende Session eines ausgeschalteten Kontos weiter an', () => {
     expect(policy.attach('/kunde', '/kunde', undefined, 'codex')).toBe(true)
@@ -62,13 +59,13 @@ describe('Auswahl der Konten eines Projekts', () => {
   })
   it.each([{}, 'claude', [7]])('lässt mit der unlesbaren Auswahl %j kein Konto zu', (value) => {
     const broken = policyOf({ 'accounts:/kunde': value })
-    expect(broken.accountOn('/kunde', 'claude')).toBe(false)
-    expect(broken.accountOn('/kunde', 'gemini')).toBe(true)
-    expect(broken.accountOn('/alles', 'claude')).toBe(true)
+    expect(on(broken, '/kunde', 'claude')).toBe(false)
+    expect(on(broken, '/kunde', 'gemini')).toBe(true)
+    expect(on(broken, '/alles', 'claude')).toBe(true)
   })
   it('lässt kein Konto zu, wenn die Einstellungen nicht lesbar sind', () => {
     const profile = jsonProviderProfile({ readChecked: () => ({ ok: false }), update: () => {} } as never, 'posix')
-    expect(profile.accountChoices()).toBeUndefined()
+    expect(profile.accountChoice(['/alles'])).toEqual([])
     const closed = createProviderPolicy(
       () => [],
       'posix',
@@ -76,9 +73,9 @@ describe('Auswahl der Konten eines Projekts', () => {
       undefined,
       undefined,
       undefined,
-      () => undefined
+      () => []
     )
-    expect(closed.accountOn('/alles', 'claude')).toBe(false)
+    expect(on(closed, '/alles', 'claude')).toBe(false)
   })
 })
 

@@ -7,9 +7,9 @@ description: "Klären, wie mehrere Codex-Konten je CODEX_HOME laufen und ob der 
 
 **Type:** grilling
 
-**Blocked by:** 11
+**Blocked by:** ein zweites Codex-Konto des Nutzers oder [16](16-codex-chat-mit-anmeldung-der-cli.md) (D27)
 
-**Status:** ready-for-human
+**Status:** needs-info
 
 **Plan:** [Entwurf](../specs/konten.md) Q12, Offene Frage 3 · [ADR 0037](../../../docs/adr/0037-konten-als-eigene-konfigurationsordner.md)
 
@@ -25,3 +25,5 @@ Die Chat-Anmeldung von Minimap legt ChatGPT-Tokens verschlüsselt in den App-Dat
 ## Comments
 
 2026-12-20: Grilling mit dem Nutzer.
+
+2026-12-24: Ruht (D27). Der Nutzer hat ein Codex-Konto; ein zweites ginge vorerst nur im Terminal.

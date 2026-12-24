@@ -24,7 +24,10 @@ function setup(standard: InstanceId | undefined) {
         }
       : undefined
   const of = vi.fn(() => standard)
-  const policy = { turns: vi.fn((turns: AgentTurns) => turns), accountOn: vi.fn(() => true) }
+  const policy = {
+    turns: vi.fn((turns: AgentTurns) => turns),
+    accountStop: vi.fn<() => 'account-off' | undefined>(() => undefined)
+  }
   const turns = accountTurns({ of }, agentOf, policy)
   async function run() {
     const events: TurnEvent[] = []
@@ -37,7 +40,7 @@ function setup(standard: InstanceId | undefined) {
 
 it('beginnt nicht in einem Konto, das im Projekt aus ist (mehrere-konten/18)', async () => {
   const { run, started, policy } = setup(arbeit)
-  policy.accountOn.mockReturnValue(false)
+  policy.accountStop.mockReturnValue('account-off')
   expect(await run()).toEqual([{ kind: 'failure', reason: 'account-off' }])
   expect(started).toEqual([])
 })

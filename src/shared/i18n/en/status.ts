@@ -79,6 +79,7 @@ export const status: StatusMessages = {
     'account-duplicate': 'account is registered twice',
     'account-unreachable': 'account folder is unreachable',
     'account-off': 'account is off in this project',
+    'project-unknown': 'cannot tell which project this worktree belongs to',
     other: (reason) => `waiting for: ${reason}`
   },
   originHint: {
