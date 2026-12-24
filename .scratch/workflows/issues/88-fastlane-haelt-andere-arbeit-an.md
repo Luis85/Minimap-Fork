@@ -28,3 +28,13 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 ## Comments
 
 24.12.2026 · Aus dem Wunsch nach Fastlane, Stapel und mehreren Rechnern.
+
+24.12.2026 · Umgesetzt in `src/main/workflows/fastlane/`, geprüft nur mit Attrappen; der echte Durchlauf steht aus. Entscheidungen:
+
+- **Abgeleitet statt gemerkt.** Wer hält, folgt in jedem Takt aus Laufjournal, Stapel und gelesenem GitHub. So kann kein Ereignis fehlen, und ein Neustart braucht keine eigene Ablage.
+- **GitHub nicht lesbar** beginnt und beendet keinen Halt; es gelten die zuletzt gelesenen Labels. Der Ausweg liegt auf dem Rechner: Ein Lauf endet oder braucht mit seiner Frist einen Menschen, danach bleibt der Halt höchstens 30 Minuten. Nach einem Neustart ohne lesbares GitHub gilt ein arbeitender Lauf als Fastlane, solange andere angehalten sind.
+- **Wartet auf einen Menschen** heißt: Ein Lauf braucht dich und keiner arbeitet, oder der letzte endete abgebrochen, gestoppt oder gescheitert. Ein fertiger Lauf zählt nicht sofort, denn bis zur Review vergehen CI und ein Leseabstand. Der Halt bleibt mindestens zwei Minuten und bis ein danach begonnenes Lesen nichts Neues bringt; laufende CI verlängert ihn auf höchstens zwei Stunden, ein wartender Start auf höchstens 30 Minuten. Sonst flackerte er zwischen „Umsetzen“ und „Review“ oder endete nie.
+- **Zwei Fastlanes** ordnet nur noch das Alter; bisher ging die Priorität vor.
+- **Gleichzeitig:** Läufe an anderem zählen für die Fastlane nicht, sonst stünde sie sich mit 1 selbst im Weg.
+- **Ein Repository in zwei Umgebungen** (Lücke aus 85): Den Pull Request bearbeitet nur die, in der zuerst ein Lauf begann.
+- **Features** gelten für Workflows, die auf ein Ticket auslösen. Der Ticket-Autopilot folgt in [89](89-fastlane-und-ticket-autopilot.md).

@@ -369,12 +369,12 @@ _Avoid_: Sperre, Reservierung, Zuweisung (die gehört dem Konto)
 _English_: Claim
 
 **Fastlane**:
-Der Vorrang eines Features oder Pull Requests vor den übrigen, von einem Menschen oder auf seinen Wunsch von einem Agenten gesetzt: am Feature `fastlane: true` in der `spec.md`, am Pull Request das Label `fastlane` auf GitHub. Kein Rang: Etwas trägt sie oder nicht. Epics tragen sie nicht.
+Der Vorrang eines Features oder Pull Requests vor den übrigen, von einem Menschen oder auf seinen Wunsch von einem Agenten gesetzt: am Feature `fastlane: true` in der `spec.md`, am Pull Request das Label `fastlane` auf GitHub. Kein Rang: Etwas trägt sie oder nicht. Epics tragen sie nicht. Arbeitet ein *Autopilot* daran, ruhen die Läufe der übrigen auf diesem Rechner, bis sie abgenommen ist oder auf einen Menschen wartet; Sessions des Nutzers ruhen nie.
 _Avoid_: Eilig, Express, Priorität (das ist die Reihenfolge im Feature Backlog)
 _English_: Fastlane
 
 **Stapel**:
-Was bei den Autopiloten eines Rechners auf seinen Start wartet, in der Reihenfolge, in der es dran ist: *Fastlane*, Priorität (Label `P0` bis `P3`), Alter. Er steht in den Aktivierungen und übersteht einen Neustart. Wie viele Pull Requests der Rechner daraus zugleich beansprucht, begrenzt „Pull Requests zugleich“.
+Was bei den Autopiloten eines Rechners auf seinen Start wartet, in der Reihenfolge, in der es dran ist: *Fastlane* (die ältere zuerst), Priorität (Label `P0` bis `P3`), Alter. Er steht in den Aktivierungen und übersteht einen Neustart. Wie viele Pull Requests der Rechner daraus zugleich beansprucht, begrenzt „Pull Requests zugleich“.
 _Avoid_: Queue, Backlog
 _English_: Stack
 

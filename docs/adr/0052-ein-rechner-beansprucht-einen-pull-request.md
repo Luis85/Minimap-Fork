@@ -30,3 +30,5 @@
 - Der Ticket-Autopilot behält seinen Anspruch über den Remote-Branch (ADR 0029).
 
 **Ergänzt am 24. Dezember 2026:** Ein Rechner beansprucht höchstens so viele Pull Requests zugleich, wie „Pull Requests zugleich“ erlaubt, Vorgabe 3; nur die Fastlane geht darüber hinaus (workflows/86).
+
+**Ergänzt am 24. Dezember 2026:** Zwei Umgebungen am selben Repository sehen denselben Anspruch als eigenen. Auf einem Rechner arbeitet darum nur eine von ihnen an einem Pull Request, solange beide offen sind (workflows/88).
