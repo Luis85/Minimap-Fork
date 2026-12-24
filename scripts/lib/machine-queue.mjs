@@ -116,7 +116,7 @@ const queueDir = (env) => env['MINIMAP_WARTESCHLANGE_ORDNER'] || join(homedir(),
  * der zurückgegebenen Funktion. Kindprozesse erben ihn über `MINIMAP_WARTESCHLANGE_ANTEIL` und warten nicht noch einmal.
  * Der Prozess darf nicht länger als `STALE_MS` am Stück blockieren, sonst gilt seine Marke als verwaist.
  */
-export async function takeTurn(name, { env = process.env, need = NEEDS[name], pollMs = 1_000 } = {}) {
+export async function takeTurn(name, { env = process.env, need = NEEDS[name], pollMs = 1_000, beatMs = BEAT_MS } = {}) {
   if (!queues(env)) return () => {}
   const dir = queueDir(env)
   mkdirSync(dir, { recursive: true })
@@ -141,7 +141,7 @@ export async function takeTurn(name, { env = process.env, need = NEEDS[name], po
       // Nach einem Ruhezustand hat ein anderer die Marke weggeräumt. Eine gesperrte meldet sich beim nächsten Mal.
       if (error instanceof Error && 'code' in error && error.code === 'ENOENT') write(claim).catch(() => {})
     }
-  }, BEAT_MS)
+  }, beatMs)
   beat.unref()
   const release = () => {
     clearInterval(beat)

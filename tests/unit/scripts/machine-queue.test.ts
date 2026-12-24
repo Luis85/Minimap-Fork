@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process'
 import type { ChildProcess } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -124,6 +124,19 @@ describe('takeTurn', { timeout: 30_000 }, () => {
     const many = Array.from({ length: 6 }, () => start(''))
     await until(() => expect(many.map(({ output }) => output.out.trim())).toEqual(many.map(() => 'los')))
     expect(many.map(({ output }) => output.err).join('')).not.toContain('Error')
+  })
+
+  it('meldet sich regelmäßig und schreibt eine weggeräumte Marke neu', async () => {
+    const env = { MINIMAP_WARTESCHLANGE_ORDNER: dir }
+    const release = await takeTurn('probe', { env, need: { gb: 1, cpu: 1 }, pollMs: 20, beatMs: 20 })
+    const [name = ''] = claims()
+    const old = new Date(Date.now() - 120_000)
+    utimesSync(join(dir, name), old, old)
+    await until(() => expect(statSync(join(dir, name)).mtimeMs).toBeGreaterThan(old.getTime() + 60_000))
+    rmSync(join(dir, name))
+    await until(() => expect(claims()).toEqual([name]))
+    release()
+    expect(claims()).toEqual([])
   })
 
   it('zählt eine Marke ohne Meldung nicht, auch wenn ihre Prozessnummer wieder vergeben ist', async () => {

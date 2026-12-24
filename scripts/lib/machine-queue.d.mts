@@ -8,6 +8,6 @@ export declare function queues(env: Env): boolean
 export declare function fits(need: Need, earlier: Claim[], totalGb: number): boolean
 export declare function takeTurn(
   name: string,
-  options?: { env?: Env; need?: Need | undefined; pollMs?: number }
+  options?: { env?: Env; need?: Need | undefined; pollMs?: number; beatMs?: number }
 ): Promise<() => void>
 export declare function whileLocked(change: () => void, options?: { tries?: number; waitMs?: number }): Promise<boolean>
