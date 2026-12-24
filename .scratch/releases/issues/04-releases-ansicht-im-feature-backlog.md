@@ -43,10 +43,6 @@ Einstieg: `src/renderer/src/components/workflow/WorkflowView.vue` und `FeatureLi
 - [ ] `npm run check:fast`, `npm run quality:change` und die CI des Pull Requests sind grün.
   - Prüfung: standard · grüner CI-Lauf des Commits unter `## Comments` · manual
 
-## Comments` · manual
-- [ ] `npm run check:fast`, `npm run quality:change` und die CI des Pull Requests sind grün.
-  - Prüfung: standard · grüner CI-Lauf des Commits unter `## Comments` · manual
-
 ## Comments
 
 - 2026-12-20, angelegt aus dem Grilling (Spec D1 bis D11).
