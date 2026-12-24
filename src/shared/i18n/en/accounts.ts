@@ -39,6 +39,7 @@ export const accounts: typeof de = {
   cancelSignIn: 'Cancel sign-in',
   defaultAccount: 'Default account',
   removed: 'Removed account',
+  unread: (names) => `Sessions of ${names.map((name) => `“${name}”`).join(', ')} not readable`,
   states: {
     'signed-in': 'signed in',
     'signed-out': 'signed out',

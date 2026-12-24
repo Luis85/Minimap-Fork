@@ -44,6 +44,8 @@ export const accounts = {
   defaultAccount: 'Standardkonto',
   /** Das Standardkonto, das nicht mehr eingetragen ist (mehrere-konten/08). */
   removed: 'Entferntes Konto',
+  /** Über der Sessionliste, solange sie unvollständig ist (mehrere-konten/03). */
+  unread: (names: readonly string[]) => `Sessions von ${names.map((name) => `„${name}“`).join(', ')} nicht lesbar`,
   states: {
     'signed-in': 'angemeldet',
     'signed-out': 'abgemeldet',
