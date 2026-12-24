@@ -16,7 +16,15 @@ export const readings: Record<string, Session> = {
 const sources: Record<string, string> = { laeuft: 's-extern', frage: 's-extern-frage', vscode: 's-vscode', beendet: 's-frei' }
 const source = (name: string) => phoneSessions().find((session) => session.id === sources[name])
 const nameOf = (id: string): string => Object.keys(readings).find((name) => readings[name]!.id === id) ?? 'laeuft'
-export const historyOf = (id: string): HistoryEntry[] => source(nameOf(id))?.history ?? []
+/** Der Verlauf mit Zielen, wie ihn der Leser liefert: der n-te Aufruf eines Werkzeugs bekommt sein n-tes Ziel. */
+export function historyOf(id: string): HistoryEntry[] {
+  const seen: Record<string, number> = {}
+  return (source(nameOf(id))?.history ?? []).map((entry) => {
+    if (entry.kind !== 'tool') return entry
+    const at = (seen[entry.name] = (seen[entry.name] ?? -1) + 1)
+    return { ...entry, target: targets[entry.name]?.[at] }
+  })
+}
 export const requestOf = (id: string) => source(nameOf(id))?.request
 
 export const data: ClickdummyData = ({ answer }) => {
@@ -35,5 +43,5 @@ const targets: Record<string, string[]> = {
   Write: ['src/main/search/trigrams.ts'],
   Bash: ['npm run bench -- search', 'npx vitest run tests/unit/search']
 }
-/** Was ein Aufruf las, änderte oder ausführte. `HistoryEntry` nennt heute nur den Namen des Werkzeugs. */
+/** Was ein Aufruf las, änderte oder ausführte. Der Entwurf zählt je Zeile von vorn. */
 export const targetsOf = (name: string, count: number): string[] => (targets[name] ?? []).slice(0, count)

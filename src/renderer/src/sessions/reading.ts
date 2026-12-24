@@ -88,10 +88,17 @@ interface ToolTally {
   count: number
 }
 
+/** Ein einzelner Aufruf in einer solchen Zeile. */
+interface ToolCall {
+  name: string
+  /** Datei, Befehl, Suchmuster oder Adresse; fehlt, wenn unbekannt. */
+  target?: string | undefined
+}
+
 /** Eine Zeile des Verlaufs: eine Nachricht oder eine Reihe Werkzeug-Aufrufe in einer Zeile. */
 export type ReadingRow =
   | { kind: 'message'; entry: Extract<HistoryEntry, { kind: 'message' }>; key: number }
-  | { kind: 'tools'; tools: ToolTally[]; count: number; subagents: number; key: number }
+  | { kind: 'tools'; tools: ToolTally[]; calls: ToolCall[]; count: number; subagents: number; key: number }
 
 /** Wie viele verschiedene Werkzeuge eine Zeile nennt, bevor „…“ folgt. */
 const TOOL_NAMES_SHOWN = 4
@@ -102,7 +109,8 @@ const isMcp = (name: string): boolean => name.startsWith('mcp__')
  * Fasst aufeinanderfolgende Werkzeug-Aufrufe zu einer Zeile zusammen: Zehn
  * `Read` hintereinander sind kein Inhalt, sondern der Weg zur nächsten Nachricht.
  * Je Werkzeug zählt sie die Aufrufe, in der Reihenfolge des ersten Aufrufs;
- * Werkzeuge von MCP-Servern (oft Buchhaltung wie Pläne) stehen hinten.
+ * Werkzeuge von MCP-Servern (oft Buchhaltung wie Pläne) stehen hinten. `calls`
+ * behält jeden Aufruf in der Reihenfolge des Verlaufs.
  */
 export function groupHistory(entries: readonly HistoryEntry[]): ReadingRow[] {
   const rows: ReadingRow[] = []
@@ -113,9 +121,12 @@ export function groupHistory(entries: readonly HistoryEntry[]): ReadingRow[] {
     }
     const last = rows.at(-1)
     const row =
-      last?.kind === 'tools' ? last : { kind: 'tools' as const, tools: [], count: 0, subagents: 0, key: index }
+      last?.kind === 'tools'
+        ? last
+        : { kind: 'tools' as const, tools: [], calls: [], count: 0, subagents: 0, key: index }
     if (row !== last) rows.push(row)
     row.count += 1
+    row.calls.push({ name: entry.name, target: entry.target })
     if (entry.subagent) row.subagents += 1
     const tally = row.tools.find(({ name }) => name === entry.name)
     if (tally) tally.count += 1

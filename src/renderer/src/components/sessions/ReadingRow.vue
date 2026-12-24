@@ -5,8 +5,9 @@
  */
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
-import { toolSummary, type ReadingRow } from '../../sessions/reading'
+import type { ReadingRow } from '../../sessions/reading'
 import MarkdownView from '../preview/MarkdownView.vue'
+import ReadingTools from './ReadingTools.vue'
 
 const props = defineProps<{
   row: ReadingRow
@@ -22,9 +23,6 @@ const author = computed(() =>
     ? t.value.files.reading.you
     : (props.assistant ?? t.value.files.reading.claude)
 )
-const toolTitle = computed(() =>
-  props.row.kind === 'tools' ? props.row.tools.map(({ name, count }) => `${name} ×${count}`).join('\n') : undefined
-)
 </script>
 
 <template>
@@ -33,11 +31,7 @@ const toolTitle = computed(() =>
     <MarkdownView v-if="html" class="message-body" :html="html" :context="{ profile: 'chat' }" />
     <p v-else class="message-body plain">{{ row.entry.text }}</p>
   </div>
-  <p v-else class="tool" :title="toolTitle">
-    <span class="tool-count">{{ t.files.reading.tools(row.count) }}</span>{{ ' ' }}
-    <span class="tool-names">{{ toolSummary(row.tools) }}</span>{{ ' ' }}
-    <span v-if="row.subagents" class="tool-sub">{{ t.files.reading.toolsSubagents(row.subagents) }}</span>
-  </p>
+  <ReadingTools v-else :row="row" />
 </template>
 
 <style scoped>
@@ -45,8 +39,7 @@ const toolTitle = computed(() =>
  * `MarkdownView` hat mehrere Wurzeln: Die Scope-ID dieser Komponente kommt an seinem `.message-body` nicht an.
  * Regeln dafür gehen darum von `.message` aus, mit `:deep` (remote-control/04).
  */
-.message,
-.tool {
+.message {
   flex: none;
   margin: 0;
   overflow-wrap: anywhere;
@@ -131,33 +124,6 @@ const toolTitle = computed(() =>
   border: 1px solid var(--line);
 }
 
-/* Eingeklappt: eine Zeile für alle Aufrufe zwischen zwei Nachrichten, eingerückt wie der Text. */
-.tool {
-  display: flex;
-  gap: 8px;
-  max-width: 100%;
-  padding: 4px 0 4px var(--reading-gutter);
-  overflow: hidden;
-  color: var(--muted);
-  font-size: var(--text-s);
-  white-space: nowrap;
-}
-
-.tool-count {
-  flex: none;
-  font-weight: 600;
-}
-
-.tool-names {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.tool-sub {
-  flex: none;
-}
-
 /* Schmal, etwa in einer geteilten Hälfte: der Name über dem Text statt daneben. */
 @container (max-width: 560px) {
   .message {
@@ -168,10 +134,6 @@ const toolTitle = computed(() =>
   .author,
   .message.user .author {
     padding-top: 0;
-  }
-
-  .tool {
-    padding-left: 0;
   }
 }
 </style>
