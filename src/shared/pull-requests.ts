@@ -68,7 +68,9 @@ export const pullRequestSchema = v.object({
   approval: optionalText,
   approvedAt: v.exactOptional(v.nullable(v.number())),
   assignments: v.exactOptional(v.array(v.object({ from: optionalText, to: optionalText, at: v.number() }))),
-  local: v.boolean()
+  local: v.boolean(),
+  /** Letzte bekannte Änderung (ms seit 1970), aus dem Datensatz oder von der Plattform. */
+  updatedAt: v.exactOptional(v.number())
 })
 export type PullRequest = v.InferOutput<typeof pullRequestSchema>
 export const personalTargetSchema = v.object({
@@ -88,6 +90,36 @@ export const prSnapshotSchema = v.object({
   login: optionalText
 })
 export type PrSnapshot = v.InferOutput<typeof prSnapshotSchema>
+const count = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
+/** Eine Datei aus GitHub in der Folge von `diff`: dort erst ihr Pfad, dann `lines` Zeilen Patch. */
+const prFileSchema = v.object({
+  path: v.string(),
+  added: count,
+  removed: count,
+  lines: count,
+  /** Der Patch ist da und passt zu den Zeilenzahlen; sonst ist es ein Bild oder die Plattform hat ihn gekürzt. */
+  complete: v.boolean()
+})
+export type PrFile = v.InferOutput<typeof prFileSchema>
+/** `result`: Ergebnis oder Zustand im Wort von GitHub; `ms` nur bei bekanntem Beginn und Ende. */
+const prRunSchema = v.object({ name: v.string(), result: v.string(), ms: v.exactOptional(count) })
+export type PrRun = v.InferOutput<typeof prRunSchema>
+/** Ein Kommentar der Plattform; `place` ist `Datei:Zeile` bei einem Kommentar am Code. */
+export const prMessageSchema = v.object({
+  author: v.string(),
+  body: v.string(),
+  at: v.exactOptional(v.number()),
+  place: v.exactOptional(v.string())
+})
+export type PrMessage = v.InferOutput<typeof prMessageSchema>
+export const remoteProblems = v.picklist([
+  'offline',
+  'unavailable',
+  'stale',
+  'differs',
+  'switched-off',
+  ...prSourceReasons
+])
 export const prInspectionSchema = v.object({
   head: v.string(),
   base: v.string(),
@@ -110,7 +142,14 @@ export const prInspectionSchema = v.object({
   comments: v.array(v.string()),
   /** Was die Liste nicht wusste, etwa offene Threads; gilt danach auch dort. */
   signals: v.exactOptional(reviewSignals),
-  repository: v.exactOptional(v.string())
+  repository: v.exactOptional(v.string()),
+  /** `diff` zeigt nicht alles, was die Plattform nennt. Auf diesem Stand gibt es keine Freigabe. */
+  incomplete: v.exactOptional(v.literal(true)),
+  files: v.exactOptional(v.array(prFileSchema)),
+  runs: v.exactOptional(v.array(prRunSchema)),
+  messages: v.exactOptional(v.array(prMessageSchema)),
+  /** Warum nur der lokale Vergleich da ist; `differs`: Auf der Plattform steht ein anderer Stand. */
+  remoteProblem: v.exactOptional(remoteProblems)
 })
 export type PrInspection = v.InferOutput<typeof prInspectionSchema>
 

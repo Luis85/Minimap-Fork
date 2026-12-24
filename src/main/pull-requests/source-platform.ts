@@ -4,13 +4,14 @@
  * `switched-off`, und es geht nichts hinaus. Veröffentlichen und Merge kommen mit azure-devops/11.
  */
 import { randomUUID } from 'node:crypto'
+import * as v from 'valibot'
 import { azureOrigin, azureRepository } from '../../shared/azure-devops/origin'
 import { writesRemote, type PrInteraction } from '../../shared/pr-remote'
 import { allPassed } from '../../shared/pr-checks'
 import { sameRepository } from '../../shared/pr-platform'
 import type { AbsolutePath } from '../../shared/brands'
 import type { ImplOf } from '../../shared/capabilities'
-import type { PrInspection } from '../../shared/pull-requests'
+import { remoteProblems, type PrInspection, type PrReason } from '../../shared/pull-requests'
 import type { PrSourceDetails } from '../../shared/capabilities/pull-request-source'
 import type { PullRequestPlatform } from '../ports/pull-request-platform'
 import type { PrReply } from '../ports/pull-request-git'
@@ -27,7 +28,7 @@ function ciOf({ items, complete }: PrSourceDetails['checks']) {
 
 /** Den Diff kennt nur Git; bis der Git-Adapter ihn ergänzt, fehlt er. */
 function inspectionOf(
-  { pr, base, comments, login, checks, discussion }: PrSourceDetails,
+  { pr, base, messages, login, checks, discussion }: PrSourceDetails,
   repository: string
 ): PrInspection {
   return {
@@ -35,7 +36,8 @@ function inspectionOf(
     base,
     repository,
     description: pr.description,
-    comments,
+    comments: messages.map(({ author, body }) => author + ' · ' + body),
+    messages,
     ...(login !== null && { login }),
     // Der Git-Adapter vergleicht mit der Schreibweise in `origin`, nicht mit der in der Verbindung.
     ...(discussion && { discussion: { ...discussion, repository } }),
@@ -47,6 +49,13 @@ function inspectionOf(
     ...(checks.complete && { checksPassed: allPassed(checks.items) }),
     dirty: false
   }
+}
+
+/** Wie bei GitHub: Fehlt die Plattform oder weicht sie ab, bleibt der lokale Vergleich sichtbar und nennt den Grund. */
+function onlyLocal(problem: PrReason | 'differs', local?: PrInspection): PrReply<PrInspection> {
+  if (local && problem !== 'cancelled')
+    return { value: { ...local, remoteProblem: v.is(remoteProblems, problem) ? problem : 'unavailable' } }
+  return { reason: problem === 'differs' ? 'stale' : problem }
 }
 
 export function sourcePlatform(source: () => Source | undefined, environment: AbsolutePath): PullRequestPlatform {
@@ -91,11 +100,10 @@ export function sourcePlatform(source: () => Source | undefined, environment: Ab
       if (!sameRepository(pr.platform, { repository })) return { reason: 'stale' }
       const { number } = pr.platform
       const read = await called(signal, (provider, call) => provider.inspect({ environment, call, number }))
-      if ('reason' in read) return read
+      if ('reason' in read) return onlyLocal(read.reason, local)
       const online = inspectionOf(read.value, repository)
       if (!local) return { value: online }
-      // Wie bei GitHub: Weicht der lokale Stand ab, gilt er, ohne Angaben der Plattform.
-      if (local.head !== online.head || local.base !== online.base) return { value: local }
+      if (local.head !== online.head || local.base !== online.base) return onlyLocal('differs', local)
       const { diffMissing: _missing, diff: _diff, commits: _commits, dirty: _dirty, ...rest } = online
       return { value: { ...local, ...rest } }
     },

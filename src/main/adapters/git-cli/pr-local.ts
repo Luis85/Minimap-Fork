@@ -62,11 +62,14 @@ async function integratedHead(run: GitCall, env: string, head: string, base: str
   return head !== base && (await run(env, ['merge-base', '--is-ancestor', head, base])) === ''
 }
 
+// Feste Vorsätze: Eigene Einstellungen des Nutzers (`diff.noprefix`) ändern sonst die Pfade im Diff.
+const DIFF = ['--no-ext-diff', '--no-textconv', '--no-color', '--src-prefix=a/', '--dst-prefix=b/']
+
 /** Diff und Commits zwischen zwei lokal vorhandenen Commits; `undefined`, wenn einer fehlt. */
 export async function changesBetween(run: GitCall, env: string, head: string, base: string) {
   if (!oid.test(head) || !oid.test(base)) return
   const [diff, log] = await Promise.all([
-    run(env, ['diff', '--no-ext-diff', '--no-textconv', '--no-color', base + '...' + head, '--']),
+    run(env, ['diff', ...DIFF, base + '...' + head, '--']),
     run(env, ['log', '--no-show-signature', '--format=%h %s', '-100', base + '..' + head, '--'])
   ])
   if (diff === undefined || log === undefined) return

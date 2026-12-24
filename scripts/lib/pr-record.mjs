@@ -52,6 +52,15 @@ export function idMarker(id) {
   return `<!-- minimap-pr: ${id} -->`
 }
 
+/** Die Vorlage als leere Beschreibung: ohne ihre Kommentare; Zeilen, in denen mehr als der Kommentar steht, bleiben. */
+export function emptyDescription(template) {
+  return template
+    .replaceAll('\r\n', '\n')
+    .replace(/^<!--[\s\S]*?-->\n*/gm, '')
+    .replace(/[ \t]*<!--[\s\S]*?-->/g, '')
+    .trim()
+}
+
 /** Die ID aus der Markierung einer Beschreibung, oder null. */
 export function idFromBody(body) {
   return MARKER.exec(body ?? '')?.[1] ?? null

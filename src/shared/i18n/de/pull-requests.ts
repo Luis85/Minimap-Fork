@@ -87,6 +87,7 @@ export const pullRequests = {
   dirty: 'Nicht committierte Änderungen vorhanden',
   clean: 'Arbeitskopie sauber',
   emptyDiff: 'Keine Unterschiede auf diesem Stand',
+  incompleteDiff: 'Diff unvollständig, keine Freigabe möglich',
   checks: 'Prüfungen',
   emptyChecks: 'Keine Nachweise verfügbar',
   notes: 'Private Notizen',

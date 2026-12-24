@@ -39,7 +39,7 @@ function setup() {
   const provider = {
     list: vi.fn<Source['list']>(async () => ({ value: { items: [pr], login: null } })),
     inspect: vi.fn<Source['inspect']>(async () => ({
-      value: { pr, base, comments: ['Alex · Gut'], login: 'Kim', checks }
+      value: { pr, base, messages: [{ author: 'Alex', body: 'Gut' }], login: 'Kim', checks }
     })),
     pair: vi.fn<Source['pair']>(async () => ({ value: pr })),
     interact: vi.fn<Source['interact']>(async () => ({ value: null })),
@@ -81,18 +81,27 @@ it('nennt ohne lokale Commits den fehlenden Diff und bringt die volle Beschreibu
     value: { head, base, description: 'Der volle Text', comments: ['Alex · Gut'], diff: '', diffMissing: true }
   })
 })
+it('behält den lokalen Vergleich und nennt den Grund, wenn die Plattform fehlt; ein Abbruch bleibt einer', async () => {
+  const { provider, current, platform } = setup()
+  provider.inspect.mockResolvedValueOnce({ reason: 'signed-out' })
+  expect(await platform.inspect(repository, pr, local)).toEqual({ value: { ...local, remoteProblem: 'signed-out' } })
+  provider.inspect.mockResolvedValueOnce({ reason: 'cancelled' })
+  expect(await platform.inspect(repository, pr, local)).toEqual({ reason: 'cancelled' })
+  current.source = undefined
+  expect(await platform.inspect(repository, pr, local)).toEqual({ value: { ...local, remoteProblem: 'switched-off' } })
+})
 it('ergänzt den lokalen Vergleich nur beim selben Stand', async () => {
   const { platform } = setup()
   const same = await platform.inspect(repository, pr, local)
   expect(same).toMatchObject({ value: { dirty: true, diff: '+a', comments: ['Alex · Gut'], login: 'Kim' } })
   expect(same).not.toHaveProperty('value.diffMissing')
   const moved = { ...local, head: 'c'.repeat(40) }
-  expect(await platform.inspect(repository, pr, moved)).toEqual({ value: moved })
+  expect(await platform.inspect(repository, pr, moved)).toEqual({ value: { ...moved, remoteProblem: 'differs' } })
 })
 it('nennt Checks und ob sie bestanden sind; unvollständig gelesen ist das unbekannt', async () => {
   const { provider, platform } = setup()
   expect(await platform.inspect(repository, pr)).toMatchObject({ value: { checks: [passed], checksPassed: true } })
-  const answer = { pr, base, comments: [], login: null }
+  const answer = { pr, base, messages: [], login: null }
   provider.inspect.mockResolvedValueOnce({ value: { ...answer, checks: { items: [passed], complete: false } } })
   const partial = await platform.inspect(repository, pr)
   expect(partial).toMatchObject({ value: { checks: [passed] } })
@@ -117,7 +126,7 @@ it('gibt offene Threads und den Stand der Checks für die Liste mit', async () =
     [{ items: [passed], complete: false }, 'unknown'],
     [{ items: [], complete: true }, 'unknown']
   ] as const) {
-    const answer = { pr: known, base, comments: [], login: null, checks: { ...given, items: [...given.items] } }
+    const answer = { pr: known, base, messages: [], login: null, checks: { ...given, items: [...given.items] } }
     provider.inspect.mockResolvedValueOnce({ value: answer })
     expect(await platform.inspect(repository, pr)).toMatchObject({ value: { signals: { unresolved: 2, ci } } })
   }
@@ -129,7 +138,7 @@ it('nennt das Repository der Rückfrage wie origin, auch wenn die Verbindung es 
   const { provider, platform } = setup()
   const { login, account } = version
   const discussion = { ...version, login, account, repository: 'Nordlicht/app/app', description: '', threads: [] }
-  provider.inspect.mockResolvedValueOnce({ value: { pr, base, comments: [], login: 'Kim', checks, discussion } })
+  provider.inspect.mockResolvedValueOnce({ value: { pr, base, messages: [], login: 'Kim', checks, discussion } })
   expect(await platform.inspect(repository, pr)).toMatchObject({
     value: { discussion: { repository, account: 'ich' } }
   })

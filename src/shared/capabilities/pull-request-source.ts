@@ -17,7 +17,7 @@ import { MAX_PATH } from '../contract/values'
 import { platformCheckSchema } from '../pr-checks'
 import { prDiscussionSchema, type PrInteraction, type PrPairing } from '../pr-remote'
 import { prInteractionReasons, prSourceReasons } from '../pr-source'
-import type { PullRequest } from '../pull-requests'
+import { prMessageSchema, type PullRequest } from '../pull-requests'
 import { isRecord } from '../util/as-object'
 import { defineCapability, method } from './define'
 
@@ -35,7 +35,7 @@ const details = v.object({
   pr: pullRequest,
   /** Spitze des Ziel-Branches beim Dienst; bei einem abgeschlossenen PR die beim Abschluss. */
   base: v.string(),
-  comments: v.array(v.string()),
+  messages: v.array(prMessageSchema),
   login: v.nullable(v.string()),
   discussion: v.exactOptional(prDiscussionSchema),
   /** `complete`: Alle Antworten kamen vollständig; sonst ist unbekannt, ob die Checks bestanden sind. */

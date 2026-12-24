@@ -16,6 +16,8 @@ import type { Capabilities } from '../capabilities'
 import type { CoreContext } from '../core-context'
 import { defineMainPlugin } from '../define'
 import { whileOpen, type ConnectionScopes } from '../../../page/connection-scope'
+import { pullRequestSessions } from './sessions'
+import { pullRequestViews } from './view'
 
 /** Was der Teil aus dem Zusammenbau braucht (`core`); `routeAll` prüft beim Übersetzen, dass `RouteDependencies` es hat. */
 interface PullRequestsCore {
@@ -58,14 +60,24 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
     scopes: { scopeOf: true },
     capabilities: { get: true }
   } satisfies CoreFields<PullRequestsCore>,
-  provides: ({ core, own }: Context) => ({
-    service: createPullRequests({
+  provides({ core, own }: Context) {
+    const service = createPullRequests({
       ...core,
       ports: { ...core.ports, pullRequestGit: everyPlatform(core) },
       packageTickets: (root, target, id) => packageTickets(core, root, target, id)
-    }),
-    reads: own(createReads())
-  }),
+    })
+    return {
+      service,
+      reads: own(createReads()),
+      view: pullRequestViews(core, service),
+      sessions: pullRequestSessions(service)
+    }
+  },
+  // Für die Fernsteuerung (remote-control/12, 13); der Kern reicht es weiter, ohne diese Erweiterung zu kennen.
+  capabilities: {
+    'pull-request-view': ({ provided }) => provided.view,
+    'pull-request-sessions': ({ provided }) => provided.sessions
+  },
   routes(router, { core }, { provided: { service, reads } }) {
     const root = (sender: Connection) => core.registry.environmentOf(sender)?.path
     const absent = { reason: 'unavailable' } as const

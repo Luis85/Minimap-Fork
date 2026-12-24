@@ -2,6 +2,7 @@
  * Ein Auftrag des Workflows in einer nativen Session (workflows/82): derselbe Weg wie der Chat, also für jeden
  * Anbieter mit einem nativen Modul. Schreibt der Auftrag, belegt der Lauf der Session den Ordner selbst.
  */
+import { nativeName } from '../../shared/sessions/native-name'
 import { randomUUID } from 'node:crypto'
 import * as v from 'valibot'
 import { isAccountHold, type AccountHoldReason } from '../../shared/cli-calls/types'
@@ -31,7 +32,7 @@ const refused = (reason: string): Outcome => {
 /** Was der Mensch vor der Zustimmung sieht und was bis zum Senden gleich bleiben muss. */
 const shown = ({ entry, snapshot }: Conversation) => ({
   id: snapshot.sessionId,
-  title: entry.title || entry.conversation.history[0]?.prompt.slice(0, 100),
+  title: nativeName(entry.title, entry.conversation.history[0]?.prompt),
   cwd: entry.cwd,
   location: 'app' as const,
   lastActivity: entry.lastActivity ?? 0,

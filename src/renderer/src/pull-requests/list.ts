@@ -1,4 +1,5 @@
 import { prReference } from '../../../shared/pr-platform'
+import { isBlocked, isInReview, isMine } from '../../../shared/pull-request-view'
 import type { PrInspection, PullRequest } from '../../../shared/pull-requests'
 
 export function shift(ids: readonly string[], id: string, to: number): string[] | undefined {
@@ -39,12 +40,11 @@ type FilterRule = (p: PullRequest, login: string | null) => boolean
 const filtersByName: Record<Filter, FilterRule> = {
   all: () => true,
   favorites: (p) => p.favorite,
-  mine: (p, login) =>
-    login !== null && (p.assignees.includes(login) || (p.platform?.own ?? p.platform?.author === login)),
+  mine: isMine,
   participating: (p, login) => login !== null && !!p.platform?.labels.includes('contributor:' + login),
-  review: (p) => p.stage === 'in-review' || !!p.platform?.labels.includes('ready-for-feedback'),
+  review: isInReview,
   local: (p) => !p.platform,
-  blocked: (p) => p.blockers.length > 0 || !!p.platform?.labels.includes('blocked')
+  blocked: isBlocked
 }
 
 /** Das GitHub-Kontrollzentrum zeigt und zählt keine PRs einer anderen Plattform; unveröffentlichte gehören dazu. */
@@ -69,9 +69,9 @@ export function matchesRequest(pr: PullRequest, query: string, context = '') {
   return text.toLowerCase().includes(query.trim().toLowerCase())
 }
 
-/** Das Ergebnis der Checks als Wort im Katalog; `undefined`, solange nur der lokale Vergleich da ist. */
-export function checksResult({ checks, checksPassed, onlyLocal }: PrInspection) {
-  if (onlyLocal) return undefined
+/** Das Ergebnis der Checks als Wort im Katalog; `undefined`, wenn nur der lokale Vergleich da ist. */
+export function checksResult({ checks, checksPassed, onlyLocal, remoteProblem }: PrInspection) {
+  if (onlyLocal || remoteProblem) return undefined
   if (checksPassed === undefined) return 'ciUnknown'
   if (checksPassed) return 'ciReady'
   return checks.length > 0 ? 'ciOpen' : 'ciNone'

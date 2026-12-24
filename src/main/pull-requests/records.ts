@@ -55,7 +55,9 @@ const fields = v.looseObject({
     null
   ),
   azure_devops: v.exactOptional(azureBlock),
-  local_merged_at: nullable
+  local_merged_at: nullable,
+  // Zuletzt: So steht es beim Zurückschreiben, wo es stand, bevor das Schema es kannte.
+  updated_at: v.fallback(nullable, null)
 })
 /** Fassung 4 heißt: gekoppelt mit Azure DevOps und nur damit. */
 const recordSchema = v.pipe(
@@ -158,6 +160,7 @@ export function parseRecord(source: string): RecordContent | undefined {
   const body = (split < 0 ? content : content.slice(0, split)).trim()
   const sections = split < 0 ? '' : content.slice(split)
   const merged = isMerged(meta)
+  const updatedAt = Date.parse(meta.updated_at ?? '')
   const item: PullRequest = {
     id: meta.id,
     title: meta.title,
@@ -177,7 +180,8 @@ export function parseRecord(source: string): RecordContent | undefined {
     tickets: ticketsIn(body),
     notes: [],
     favorite: false,
-    approval: null
+    approval: null,
+    ...(!Number.isNaN(updatedAt) && { updatedAt })
   }
   return { meta, item, sections, body }
 }

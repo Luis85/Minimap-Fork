@@ -154,6 +154,9 @@ describe('PR-Aktionen an der Projektgrenze', () => {
     expect(linked.items).toHaveLength(1)
     expect(linked.items[0]).toMatchObject({ id, platform: github, favorite: true })
     expect(await change(approve)).toEqual({ reason: 'blocked' })
+    // Ein lückenhafter Diff trägt keine Freigabe, auch wenn sonst alles grün ist.
+    remote.inspect = async () => ({ value: { ...info, checksPassed: true, incomplete: true } })
+    expect(await change(approve)).toEqual({ reason: 'blocked' })
     remote.inspect = async () => ({ value: { ...info, checksPassed: true } })
     expect((await perform(approve)).approval).toBeTruthy()
     const request = {

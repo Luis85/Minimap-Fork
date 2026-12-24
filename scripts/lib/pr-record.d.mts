@@ -61,6 +61,7 @@ export declare function blockersOf(
 ): Blocker[]
 export declare function idFor(branch: string, seed: unknown): string
 export declare function idMarker(id: string): string
+export declare function emptyDescription(template: string): string
 export declare function idFromBody(body: string | null | undefined): string | null
 export declare function stageOf(labels: string[]): Stage | null
 export declare function newMeta(input: {

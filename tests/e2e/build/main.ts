@@ -6,6 +6,7 @@ import './impact'
 import './profile'
 import { azurePortsE2E } from './azure-cli'
 import { observableBrowserHost } from './browser-host'
+import { isolatedRemote } from './remote-host'
 import { accountChat } from './account-chat'
 import { mailProvider } from './mail-provider'
 import { ollamaE2E, withFakeOllamaPort } from './ollama'
@@ -28,7 +29,9 @@ const parts = hostParts(platform)
 const mail = process.env['MINIMAP_E2E_MAIL'] === '1'
 // Ein Chat von Claude je Konto (Job 03 Use Case 13, mehrere-konten/08).
 const chats = process.env['MINIMAP_E2E_KONTEN'] === '1'
-const native = mail ? { codex: mailProvider } : chats ? { codex: mailProvider, claude: accountChat } : parts.native
+const providers = mail ? { codex: mailProvider } : chats ? { codex: mailProvider, claude: accountChat } : parts.native
+// Nie die Fernsteuerung des Nutzers: Sie hätte denselben Port und dieselben Kopplungen (`remote-host.ts`).
+const native = { ...providers, remote: isolatedRemote }
 // Eigene Dateien für Sessions und Layouts: Was diese Läufe anlegen, sehen die anderen Journeys nicht.
 const isolated = mail ? 'mail-' : chats ? 'konten-' : ollamaE2E ? 'ollama-' : undefined
 const files = { ...parts.files }

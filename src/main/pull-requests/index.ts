@@ -1,3 +1,4 @@
+/** Der Dienst der Pull Requests eines Projekts: lesen, ändern, anlegen und mit der Plattform abgleichen. */
 import { copyTickets } from './package-tickets'
 import { localChange } from './notes'
 import type { AbsolutePath } from '../../shared/brands'
@@ -20,6 +21,7 @@ import type { CheckoutLease } from '../ports/native-folders'
 import type { PrWrite } from '../ports/pull-request-git'
 import { createCreation } from './create'
 import { persist, scan } from './files'
+import { placeOf } from './place'
 import { createProjectLock } from './project-lock'
 import { createSync } from './sync'
 import {
@@ -35,10 +37,13 @@ import {
 } from './state'
 import { open, type PrParts, type Workspace } from './workspace'
 
+export { projectPullRequests } from './files'
 export { ensurePersonal } from './personal'
 export type { PrParts } from './workspace'
 export { createReads } from './reads'
 export { sourcePlatform } from './source-platform'
+export { linkSession } from './place'
+export { glanceOf, MAX_TICKETS, prTickets, viewOf } from './view'
 export { incrementReader, prTarget } from './automatic'
 
 function setSelection(state: ProjectState, p: PullRequest, paths: string[]): PrReason | undefined {
@@ -167,6 +172,7 @@ export function createPullRequests(parts: PrParts) {
     if (checked.value.head !== action.head || checked.value.base !== action.base) return 'stale'
     if (checked.value.dirty) return 'dirty'
     if (checked.value.diffMissing) return 'no-diff'
+    if (checked.value.incomplete) return 'blocked'
     if (p.platform && !checked.value.checksPassed) return 'blocked'
     if (!passed(await prChecks(parts, w.root, p, action.head))) return 'blocked'
     p.approvedAt = Date.now()
@@ -356,14 +362,9 @@ export function createPullRequests(parts: PrParts) {
         const hit = found(w, id)
         return 'reason' in hit ? hit : ((await remote.fetchCommits?.(root, hit.value)) ?? { reason: 'unsupported' })
       }),
+    place: (root: AbsolutePath, id: string) => using(root, false, async (w) => placeOf(w.view.items, w.catalog, id)),
     change: (root: AbsolutePath, revision: number, action: PrAction) =>
       using<PrSnapshot>(root, true, (w) => change(w, revision, action)),
     create: (root: AbsolutePath, input: PrCreate) => using<PullRequest>(root, true, (w) => create(w, input))
   }
-}
-
-/** Lokale, konfliktfreie PR-Dateien für die Projektkarte. Keine Projektbindung, kein Netz. */
-export async function projectPullRequests(files: EnvironmentFiles, root: AbsolutePath, git: Git) {
-  const catalog = await scan(files, root, git)
-  return [...catalog.records.values()].filter(({ item }) => !catalog.conflicts.has(item.id)).map(({ item }) => item)
 }

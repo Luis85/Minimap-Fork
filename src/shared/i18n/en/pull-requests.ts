@@ -89,6 +89,7 @@ export const pullRequests: PullRequestsMessages = {
   dirty: 'Uncommitted changes present',
   clean: 'Clean worktree',
   emptyDiff: 'No differences at this revision',
+  incompleteDiff: 'Diff incomplete, approval not possible',
   checks: 'Checks',
   emptyChecks: 'No evidence available',
   notes: 'Private notes',

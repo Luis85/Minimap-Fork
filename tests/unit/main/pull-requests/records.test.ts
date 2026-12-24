@@ -1,4 +1,5 @@
 import { jsonPullRequests } from '@src/main/adapters/app-data/pull-request-profile'
+import { readFileSync } from 'node:fs'
 import { describe, it, expect } from 'vitest'
 import { parseRecord, writeRecord, newRecord } from '@src/main/pull-requests/records'
 import { combine, loadState, remember, reorder } from '@src/main/pull-requests/state'
@@ -67,6 +68,21 @@ it('behält beim Abgleich die lokale Auswahl, auch bei fremdem Ticketabschnitt',
   }
   const edited = parseRecord(writeRecord({ ...original.item, tickets: ['.scratch/b/issues/02-neu.md'] }, original))
   expect(edited?.item.tickets).toEqual(['.scratch/b/issues/02-neu.md'])
+})
+
+it('ändert Tickets in der Form der Vorlage, ohne Bild, Outcome und eingeklappte Teile zu berühren', () => {
+  const template = readFileSync('PULL_REQUEST_TEMPLATE.md', 'utf8').replaceAll('\r\n', '\n')
+  const picture = '![Entwurf](https://raw.githubusercontent.com/o/r/abc/entwurf.png)\n\n'
+  const description = template.replace(
+    '## Tickets\n',
+    `${picture}## Tickets\n\n- \`.scratch/a/issues/01-csv.md\` · gebaut\n`
+  )
+  const original = parseRecord(writeRecord({ ...newRecord('csv', draft), description }))!
+  expect(original.item.tickets).toEqual(draft.tickets)
+  const next = parseRecord(writeRecord({ ...original.item, tickets: ['.scratch/b/issues/02-neu.md'] }, original))!
+  expect(next.item.tickets).toEqual(['.scratch/b/issues/02-neu.md'])
+  const [before, after] = [original, next].map((one) => one.item.description.split(/^## /m))
+  expect(after!.filter((s) => !s.startsWith('Tickets'))).toEqual(before!.filter((s) => !s.startsWith('Tickets')))
 })
 
 it('erhält lokale Session, entfernte Markierung, Rang und Befunde beim Verknüpfen', () => {

@@ -178,13 +178,13 @@ export function createAzurePullRequests({ azure, writes, readOrigin, confirmed }
     if ('reason' in base) return base
     if ('reason' in threads) return refused(threads.reason)
     const me = 'value' in account ? account.value : undefined
-    const comments = threads.value.flatMap((thread) =>
-      thread.comments.map(({ author, text }) => `${plainName(author.name) || '–'} · ${cleaned(text)}`)
+    const messages = threads.value.flatMap((thread) =>
+      thread.comments.map(({ author, text }) => ({ author: plainName(author.name) || '–', body: cleaned(text) }))
     )
     const pr = shownPullRequest(row.value, origin, me, threads.value)
     const discussion = discussionOf(row.value, origin, me, threads.value)
     return {
-      value: { pr, base: base.value, comments, login: loginOf(me), checks, ...(discussion && { discussion }) }
+      value: { pr, base: base.value, messages, login: loginOf(me), checks, ...(discussion && { discussion }) }
     }
   }
 

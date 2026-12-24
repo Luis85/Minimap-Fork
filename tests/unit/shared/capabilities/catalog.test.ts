@@ -36,7 +36,9 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
       'trust-exemption': 'one',
       'session-tools': 'many',
       'visual-check': 'one',
-      'design-studio.tabs': 'many'
+      'design-studio.tabs': 'many',
+      'pull-request-view': 'one',
+      'pull-request-sessions': 'one'
     })
   })
 
@@ -59,6 +61,21 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
     expect(CAPABILITY_SIDES['design-studio.tabs']).toEqual(['renderer'])
     expect(OFFERED_BY['design-studio.tabs']).toBe('any')
     expect(userMayOffer('design-studio.tabs')).toBe(true)
+  })
+
+  it('pull-request-view: nur Kern, ein Anbieter, asynchron, und nichts davon schreibt (remote-control/12)', () => {
+    const spec = capabilities['pull-request-view'] as CapabilitySpec
+    expect(spec).toMatchObject({ rule: 'one', main: expect.any(Object) })
+    expect(OFFERED_BY['pull-request-view']).toBe('core')
+    expect(Object.keys(spec.main!.methods)).toEqual(['list', 'read'])
+    for (const { sync, writes } of Object.values(spec.main!.methods)) expect([sync, writes]).toEqual([false, undefined])
+  })
+
+  it('pull-request-sessions: nur Kern, ein Anbieter, asynchron (remote-control/13)', () => {
+    const spec = capabilities['pull-request-sessions'] as CapabilitySpec
+    expect(spec).toMatchObject({ rule: 'one', main: expect.any(Object) })
+    expect(OFFERED_BY['pull-request-sessions']).toBe('core')
+    expect(Object.values(spec.main!.methods).map(({ sync }) => sync)).toEqual([false, false])
   })
 
   it('jede Methode hat Valibot-Schemas für Ein- und Ausgabe', () => {
@@ -106,7 +123,7 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
     expect(Object.values(methods).map((one) => one.sync)).toEqual([false, false, false, false])
   })
 
-  it('nur deliver und interact schreiben, jede mit eigenem Grund für „vielleicht“ (erweiterungen/35)', () => {
+  it('nur deliver, link und interact schreiben, jede mit ihrem Grund für „vielleicht“ (erweiterungen/35)', () => {
     const writing = specs.flatMap((spec) =>
       [...Object.entries(spec.main?.methods ?? {}), ...Object.entries(spec.renderer?.methods ?? {})]
         .filter(([, method]) => method.writes)
@@ -114,6 +131,7 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
     )
     expect(Object.fromEntries(writing)).toEqual({
       'message-delivery.deliver': 'uncertain',
+      'pull-request-sessions.link': 'uncertain',
       'pull-request-source.interact': 'maybe-written'
     })
   })

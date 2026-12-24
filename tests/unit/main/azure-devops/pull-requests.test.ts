@@ -125,9 +125,12 @@ describe('Pull Requests aus Azure DevOps', () => {
     const { azure, inspect } = setup([row(1, { author: { id: 'x', name: 'Kim Nord [Contoso] <Extern>' } })])
     const comment = (name: string) => said(true, name, 'Hallo')
     azure.pullRequestThreads.mockResolvedValue({ value: [comment('Jo [Contoso]'), comment('jo@example.invalid')] })
-    const { pr, comments } = await inspect(1)
+    const { pr, messages } = await inspect(1)
     expect(pr.platform?.author).toBe('Kim Nord [Contoso] <Extern>')
-    expect(comments).toEqual(['Jo [Contoso] · Hallo', '– · Hallo'])
+    expect(messages).toEqual([
+      { author: 'Jo [Contoso]', body: 'Hallo' },
+      { author: '–', body: 'Hallo' }
+    ])
   })
 
   it('übersetzt Zustand, Labels, Stimmen und Threads nach der Tabelle „Felder“', async () => {
@@ -154,7 +157,10 @@ describe('Pull Requests aus Azure DevOps', () => {
     })
     const details = await inspect(1)
     expect(details.pr.platform?.signals).toMatchObject({ unresolved: 1, partial: false })
-    expect(details.comments).toEqual(['Alex Süd · Bitte ändern', 'Kim Nord · Erledigt'])
+    expect(details.messages).toEqual([
+      { author: 'Alex Süd', body: 'Bitte ändern' },
+      { author: 'Kim Nord', body: 'Erledigt' }
+    ])
   })
 
   it('nimmt als Basis die Spitze des Ziels, bei abgeschlossenen den Stand beim Abschluss', async () => {

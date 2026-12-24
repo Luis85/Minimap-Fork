@@ -71,7 +71,7 @@ function setup(head: string, base: string, provided = true) {
   const list = vi.fn(async (_input: { numbers: readonly number[] }) => ({ value: { items: [pr], login: 'Kim' } }))
   const source = {
     list,
-    inspect: async () => ({ value: { pr, base, comments: [], login: 'Kim', checks: { items: [], complete: true } } }),
+    inspect: async () => ({ value: { pr, base, messages: [], login: 'Kim', checks: { items: [], complete: true } } }),
     pair: async () => ({ value: pr }),
     interact: async () => ({ value: null }),
     cancel: async () => ({ value: undefined })
