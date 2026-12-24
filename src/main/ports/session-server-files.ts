@@ -22,7 +22,10 @@ export interface SessionServerFiles {
    * gilt ihr Token nicht mehr, und in der Datei steht kein Server. Eine ruhende Session läuft noch. Wirft nie.
    */
   end(session: SessionId): Promise<void>
-  /** `end` für jede Session mit Token: nach einer Zeit, in der niemand nach den Sessions sah. */
+  /**
+   * `end` für jede Session, deren Datei noch einen Server nennen kann: nach einer Zeit, in der niemand nach den Sessions
+   * sah, und beim Start der App. Kann niemand sagen, ob sie läuft, bleibt die Datei bis zum nächsten Mal.
+   */
   endGone(): Promise<void>
   /** Die Session läuft nach `/clear` unter `movedTo` weiter, mit derselben Datei und demselben Token. */
   moved(session: SessionId, movedTo: SessionId): void

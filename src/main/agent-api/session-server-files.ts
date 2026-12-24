@@ -4,7 +4,8 @@
  * sie nicht (der Hintergrunddienst startet sie). Darum bekommt sie eine Datei für `--mcp-config` unter einem festen
  * Pfad in den App-Daten, mit Token und Tür als Klartext, nur für diese Session gültig. Vor jedem Wecken schreibt die App
  * denselben Pfad mit neuem Token; das alte endet, sobald das neue darin steht. Läuft die Session nicht mehr, endet ihr
- * Token, und in der Datei steht bis zum nächsten Wecken kein Server (`end`).
+ * Token, und in der Datei steht bis zum nächsten Wecken kein Server (`end`), auch wenn sie endete, während Minimap zu
+ * war (`endGone`).
  *
  * Bekommt der Ordner die Agenten-API nicht (Schalter aus, keine Umgebung, keine Tür), steht in der Datei kein Server.
  * Die Datei einer Session wird nie gelöscht, auch nicht nach einem abgebrochenen Start: Ohne sie endet die Session beim
@@ -79,6 +80,8 @@ export function createSessionServerFiles(parts: SessionServerFilesParts): Sessio
   /** Das gültige Token je Datei und die Session, die es gerade hat. */
   const current = new Map<string, Held>()
   const sessions = new Map<string, SessionId>()
+  /** Dateien, in denen seit diesem Start der App sicher kein Server steht. */
+  const emptied = new Set<string>()
   const lanes = new Map<string, Promise<unknown>>()
   const swept = files.clearConfigs(OLD_RUN_PREFIX)
 
@@ -94,10 +97,20 @@ export function createSessionServerFiles(parts: SessionServerFilesParts): Sessio
     return done
   }
 
-  function entryOf(session: SessionId): Entry | undefined {
+  function entries(): Record<string, Entry> {
     const read = stored.read()
     if (!read.ok) log.error('Datei des Servers minimap einer Session lesen', read.reason)
-    return readSessionConfigs(contentOf(read), entrySchema, MAX_SESSIONS)[session]
+    return readSessionConfigs(contentOf(read), entrySchema, MAX_SESSIONS)
+  }
+  const entryOf = (session: SessionId): Entry | undefined => entries()[session]
+
+  /** Die Dateien, in denen noch ein Server stehen kann, mit ihrer Session; nach `/clear` ist das die neueste. */
+  function unfinished(): Map<string, SessionId> {
+    const found = new Map<string, SessionId>()
+    for (const [session, { key }] of Object.entries(entries()))
+      if (!emptied.has(key)) found.set(key, session as SessionId)
+    for (const [key, session] of sessions) if (current.has(key)) found.set(key, session)
+    return found
   }
 
   function remember(session: SessionId, entry: Entry): void {
@@ -150,6 +163,7 @@ export function createSessionServerFiles(parts: SessionServerFilesParts): Sessio
     if (!token || !config) return undefined
     const held = { token, since: now() }
     current.set(key, held)
+    emptied.delete(key)
     return { config, held }
   }
 
@@ -159,7 +173,7 @@ export function createSessionServerFiles(parts: SessionServerFilesParts): Sessio
       if (current.get(key) !== held) return
       release(key, held)
       sessions.delete(key)
-      await written(key, NO_MCP_SERVERS)
+      if (await written(key, NO_MCP_SERVERS)) emptied.add(key)
     })
   }
 
@@ -202,7 +216,7 @@ export function createSessionServerFiles(parts: SessionServerFilesParts): Sessio
     },
     end: (session) => end(session),
     async endGone() {
-      await Promise.all([...sessions].map(([key, session]) => current.has(key) && end(session, true)))
+      await Promise.all([...unfinished().values()].map((session) => end(session, true)))
     },
     moved(session, movedTo) {
       const entry = entryOf(session)

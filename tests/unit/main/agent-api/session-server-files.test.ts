@@ -23,6 +23,7 @@ vi.mock('node:timers/promises', () => ({
 const P = at('/projekt')
 const A = sid('11111111-1111-4111-8111-111111111111')
 const B = sid('22222222-2222-4222-8222-222222222222')
+const C = sid('33333333-3333-4333-8333-333333333333')
 const NO_SERVER = { mcpServers: {} }
 const server = { command: '/opt/minimap', args: ['--minimap-mcp-server=minimap'] }
 
@@ -290,6 +291,38 @@ describe('Ende der Session (agenten-zugriff/29)', () => {
       [B, true]
     ])
     expect(tokens.runs()).toMatchObject([{ sessionId: B }])
+  })
+
+  it('endGone nach einem Neustart: Wessen Session inzwischen endete, dessen Datei nennt keinen Server mehr', async () => {
+    const before = world()
+    const gone = await before.bound(A)
+    before.made.moved(A, C)
+    await before.bound(B)
+    const kept = [...before.host.configs.keys()].find((key) => key !== gone && key.startsWith('session-'))!
+    const after = world({ files: Object.fromEntries(before.memory.files), host: before.host })
+    after.listed.add(B)
+
+    // Ein Konto antwortet nicht: Nichts ändert sich, bis eine Abfrage gelingt.
+    after.running.mockRejectedValue(new Error('keine Antwort'))
+    await after.made.endGone()
+    expect(after.tokenIn(gone)).toMatch(/^mma_/)
+
+    after.running.mockReset().mockImplementation(async (session) => after.listed.has(session))
+    await after.made.endGone()
+    expect(after.contentOf(gone)).toEqual(NO_SERVER)
+    expect(after.tokenIn(kept)).toMatch(/^mma_/)
+    // Nach `/clear` zählt nur die neue Session der Datei.
+    expect(after.running.mock.calls).toEqual([
+      [C, true],
+      [B, true]
+    ])
+
+    // Eine geleerte Datei fragt nicht noch einmal; das Wecken gibt ihr wieder einen Server.
+    after.running.mockClear()
+    await after.made.endGone()
+    expect(after.running.mock.calls).toEqual([[B, true]])
+    await after.made.wake(C)
+    expect(after.tokens.recognize(after.tokenIn(gone))).toMatchObject({ sessionId: C })
   })
 
   it('eine Session ohne Datei löst keine Abfrage aus', async () => {
