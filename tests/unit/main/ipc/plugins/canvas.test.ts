@@ -13,6 +13,7 @@ import { createSettings } from '@src/main/settings'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { absolutePath, entryPath } from '@src/shared/brands'
 import { canvas } from '@src/shared/contract/canvas'
+import { whiteboardLibrary, type WhiteboardScope } from '@src/shared/contract/whiteboard-library'
 import { jsonWhiteboards } from '@src/main/adapters/app-data/whiteboard-profile'
 import { fakeAppData } from '@tests/fakes/app-data'
 import { fakePage } from '@tests/fakes/connection'
@@ -85,7 +86,13 @@ function switched(update: () => Promise<unknown>) {
   const route = routeHarness((router) => switchMainPlugins([canvasMain], router, parts, log, { settings, events }))
   const save = () =>
     route.call(canvas.save, { path: entryPath('pläne/board.canvas'), baseHash: 'alt', text: '{}' }, fakePage(1))
-  return { events, settings, save }
+  const saveBoard = (scope: WhiteboardScope) =>
+    route.call(
+      whiteboardLibrary.save,
+      { scope, path: entryPath('pläne/board.canvas'), baseHash: 'alt', text: '{}' },
+      fakePage(1)
+    )
+  return { events, settings, save, saveBoard }
 }
 
 describe('Ereignis canvas.saved (architecture/127)', () => {
@@ -114,5 +121,17 @@ describe('Ereignis canvas.saved (architecture/127)', () => {
     settings.set('pluginSwitches', { canvas: 'on' })
     await save()
     expect(events.names()).toEqual(['canvas.saved'])
+  })
+
+  it('kommt auch, wenn die Bibliothek ein Projektboard schrieb, nie für ein persönliches', async () => {
+    const { events, saveBoard } = switched(async () => ({ version: 'neu' }))
+    expect(await saveBoard('personal')).toMatchObject({ kind: 'saved' })
+    expectNoEvent(events, 'canvas.saved')
+    expect(await saveBoard('project')).toMatchObject({ kind: 'saved' })
+    expectEvent(events, 'canvas.saved', { environment: '/projekte/demo', canvas: 'pläne/board.canvas' })
+    expect(events.names()).toEqual(['canvas.saved'])
+    const failed = switched(async () => ({ reason: 'failed' }))
+    expect(await failed.saveBoard('project')).toMatchObject({ kind: 'failed' })
+    expectNoEvent(failed.events, 'canvas.saved')
   })
 })

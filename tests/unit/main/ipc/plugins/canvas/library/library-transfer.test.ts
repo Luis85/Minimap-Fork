@@ -35,7 +35,7 @@ function setup(files: EnvironmentFiles = environmentFiles) {
 const projectPlace = () => ({ scope: 'project' as const, environment: project })
 const personalPlace = { scope: 'personal' as const }
 const personalFile = (name: string) => join(profileFolder, 'whiteboards', `${name}.canvas`)
-const projectFile = (name: string) => join(project, '.minimap/whiteboards', `${name}.canvas`)
+const projectFile = (name: string) => join(project, 'Whiteboards', `${name}.canvas`)
 
 /** Ein Board mit Text, einem Ticket, einer fehlenden Datei, einer Session, einem Profilpfad, einem Link und Ausgaben. */
 const board = {
@@ -238,7 +238,7 @@ describe('Verschieben', () => {
     const group = await library.createGroup(projectPlace(), { name: 'Produkt' })
     expect(group).toEqual({ ok: true, id: 'g1' })
     // Ein alter Pin unter dem Pfad des Ziels gilt nicht für das neue Board.
-    await library.setView(projectPlace(), 'g1', { pinned: ['.minimap/whiteboards/Idee.canvas'], order: [] })
+    await library.setView(projectPlace(), 'g1', { pinned: ['Whiteboards/Idee.canvas'], order: [] })
     const hash = await personalBoard(library)
 
     const result = await library.transfer(
@@ -253,8 +253,8 @@ describe('Verschieben', () => {
     expect(result).toEqual({
       ok: true,
       board: {
-        id: '.minimap/whiteboards/Idee.canvas',
-        path: '.minimap/whiteboards/Idee.canvas',
+        id: 'Whiteboards/Idee.canvas',
+        path: 'Whiteboards/Idee.canvas',
         name: 'Idee',
         archived: false,
         group: 'g1'
@@ -296,7 +296,7 @@ describe('Verschieben', () => {
   })
 
   it('entfernt die Quelle nicht, wenn das Ziel beim Zurücklesen abweicht, und lässt kein eigenes Ziel stehen', async () => {
-    const target = '.minimap/whiteboards/Idee.canvas'
+    const target = 'Whiteboards/Idee.canvas'
     const garbled: EnvironmentFiles = {
       ...environmentFiles,
       readText: async (root, entry, options) => {

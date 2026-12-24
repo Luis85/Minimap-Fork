@@ -3,6 +3,7 @@
  * die Umgebung des Fensters (ohne Umgebung scheitert die Anfrage), „Persönlich“
  * der Ordner `whiteboards/` im Profil.
  */
+import type { AbsolutePath, EntryPath } from '../../../../../shared/brands'
 import type { WhiteboardScope } from '../../../../../shared/contract/whiteboard-library'
 import { whiteboardLibrary } from '../../../../../shared/contract/whiteboard-library'
 import type { AppFiles } from '../../../../host'
@@ -22,10 +23,12 @@ interface WhiteboardParts {
   registry: Pick<WindowRegistry, 'environmentOf'>
   /** Der Wächter des Boards, das der Editor eines Fensters zeigt (whiteboard-canvas/01). */
   watch: WhiteboardWatch
+  /** Ein Board des Projekts steht in seiner Datei (`canvas.saved`). */
+  saved(environment: AbsolutePath, canvas: EntryPath): void
 }
 
 export function routeWhiteboardLibrary(router: AppRouter, parts: WhiteboardParts): Disposable {
-  const { files, stored, appFiles, registry, watch } = parts
+  const { files, stored, appFiles, registry, watch, saved } = parts
   const environmentPathOf = environmentPathIn(registry)
   const library = createWhiteboardLibrary({
     files,
@@ -38,8 +41,13 @@ export function routeWhiteboardLibrary(router: AppRouter, parts: WhiteboardParts
   return router.area(whiteboardLibrary, {
     library: ({ scope }, sender) => library.library(placeOf(scope, sender)),
     read: ({ scope, path }, sender) => library.read(placeOf(scope, sender), path),
-    save: ({ scope, path, baseHash, text, create }, sender) =>
-      library.save(placeOf(scope, sender), { path, baseHash, text, create: create ?? false }),
+    save: async ({ scope, path, baseHash, text, create }, sender) => {
+      const place = placeOf(scope, sender)
+      const result = await library.save(place, { path, baseHash, text, create: create ?? false })
+      // Ein persönliches Board meldet nichts: Sein Pfad im Profil geht das Projekt nichts an.
+      if (result.kind === 'saved' && place.scope === 'project') saved(place.environment, path)
+      return result
+    },
     create: ({ scope, name }, sender) => library.create(placeOf(scope, sender), name),
     previewFromTemplate: ({ scope, id }, sender) =>
       library.previewFromTemplate(placeOf(scope, sender), { id, environment: registry.environmentOf(sender)?.path }),

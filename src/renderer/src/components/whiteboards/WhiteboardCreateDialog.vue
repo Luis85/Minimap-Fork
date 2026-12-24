@@ -11,7 +11,7 @@
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import type { WhiteboardScope } from '../../../../shared/contract/whiteboard-library'
 import { fileProblemText, type FileProblem } from '../../../../shared/file-problem'
-import { boardNameProblem, NEW_BOARD_FOLDER, newBoardPath } from '../../../../shared/whiteboards/board-name'
+import { boardNameProblem, boardTarget } from '../../../../shared/whiteboards/board-name'
 import { useMessages } from '../../composables/use-i18n'
 import { useWhiteboardCreateChoice } from '../../composables/use-whiteboard-create-choice'
 import { useWhiteboardCreateStore } from '../../stores/whiteboard-create'
@@ -31,15 +31,11 @@ const name = ref('')
 const pending = ref(false)
 const failure = ref<FileProblem>()
 
-/** Die Pfade der Boards im Bereich, so weit geladen; den Rest prüft der Hauptprozess. */
-const existing = computed(() =>
-  library.library?.scope === props.scope ? library.library.boards.map((board) => board.path) : []
-)
-const problem = computed(() => boardNameProblem(props.scope, name.value, existing.value))
-const target = computed(() => {
-  const folder = NEW_BOARD_FOLDER[props.scope]
-  return newBoardPath(props.scope, name.value) ?? (folder ? `${folder}/` : '')
-})
+/** Der Bereich, so weit geladen; den Rest prüft der Hauptprozess. */
+const loaded = computed(() => (library.library?.scope === props.scope ? library.library : undefined))
+const existing = computed(() => loaded.value?.boards.map((board) => board.path) ?? [])
+const problem = computed(() => boardNameProblem(loaded.value?.folder, name.value, existing.value))
+const target = computed(() => boardTarget(loaded.value?.folder, name.value))
 const message = computed(() => {
   const text = t.value.whiteboardCreate.problem
   if (failure.value)

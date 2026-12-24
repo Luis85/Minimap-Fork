@@ -125,6 +125,7 @@ defineExpose({ showMenu })
     :preview="transfer.preview.value"
     :choices="transfer.choices.value"
     :target-paths="transfer.targetPaths.value"
+    :target-folder="transfer.targetFolder.value"
     :checking="transfer.checking.value"
     :busy="transfer.busy.value"
     :error="transfer.error.value"

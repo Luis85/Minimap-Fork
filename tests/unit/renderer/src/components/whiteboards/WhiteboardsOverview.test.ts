@@ -109,7 +109,7 @@ describe('Übersicht Whiteboards: neues Board anlegen und zurück (whiteboard-ca
     api.answer(contract.whiteboardLibrary.library, ({ scope }) => ({ ...libraryOf(scope), boards: [...boards] }))
     api.answer(contract.whiteboardLibrary.read, () => ({ kind: 'text', text: board, hash: 'h' }))
     api.answer(contract.whiteboardLibrary.create, ({ name }) => {
-      const path = `.minimap/whiteboards/${name}.canvas`
+      const path = `Whiteboards/${name}.canvas`
       boards.push({ id: path, path, name, archived: false })
       return { board: { id: path, path, name, archived: false } }
     })
@@ -130,7 +130,7 @@ describe('Übersicht Whiteboards: neues Board anlegen und zurück (whiteboard-ca
 
     expect(await useWhiteboardCreateStore().create({ scope: 'project', name: 'Skizze' })).toBeUndefined()
     await vi.waitFor(() => expect(wrapper.find('.canvas-stub').exists()).toBe(true))
-    expect(wrapper.get('.canvas-stub').text()).toBe('project:.minimap/whiteboards/Skizze.canvas')
+    expect(wrapper.get('.canvas-stub').text()).toBe('project:Whiteboards/Skizze.canvas')
     api.whiteboardLibrary.read.mockClear()
 
     useWhiteboardLibraryStore().close()
@@ -139,7 +139,7 @@ describe('Übersicht Whiteboards: neues Board anlegen und zurück (whiteboard-ca
     expect(wrapper.findAll('.tile-name').map((tile) => tile.text())).toEqual(['Skizze'])
     expect(api.whiteboardLibrary.read).toHaveBeenCalledWith({
       scope: 'project',
-      path: '.minimap/whiteboards/Skizze.canvas'
+      path: 'Whiteboards/Skizze.canvas'
     })
   })
 })

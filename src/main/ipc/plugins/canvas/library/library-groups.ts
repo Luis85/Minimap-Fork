@@ -10,10 +10,10 @@
 import type { EntryPath } from '../../../../../shared/brands'
 import type { WhiteboardGroupResult } from '../../../../../shared/contract/whiteboard-library'
 import { fileProblem } from '../../../../../shared/file-problem'
+import { canvasEntry } from '../../../../../shared/whiteboard/file-name'
 import { readIndex, withBoard } from './index-file'
 import { hasGroup, withGroupPlace, withNewGroup, withoutGroup } from './index-groups'
 import type { createIndexStore, IndexWrite } from './index-store'
-import { isCanvasEntry } from './scan'
 
 type IndexStore = ReturnType<typeof createIndexStore>
 type Place = Parameters<IndexStore['change']>[0]
@@ -75,7 +75,7 @@ export function whiteboardGroups(store: IndexStore, newId: () => string, views: 
     board: { id: string; path: EntryPath },
     group: string | undefined
   ): Promise<WhiteboardGroupResult> {
-    if (!isCanvasEntry(board.path)) return fileProblem('outside', board.path)
+    if (!canvasEntry(board.path)) return fileProblem('outside', board.path)
     let from: string | undefined
     const written = await store.change(
       place,

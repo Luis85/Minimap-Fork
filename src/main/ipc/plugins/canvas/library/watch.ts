@@ -11,7 +11,9 @@
  */
 import { ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../../../../shared/brands'
 import { whiteboardLibrary as contract, type WhiteboardScope } from '../../../../../shared/contract/whiteboard-library'
-import { canvasFilesOf, watchCanvas, watchCanvasFiles, type CanvasFiles } from '../watch'
+import type { ObserveActivity } from '../../../../../shared/registration'
+import { isCanvasName } from '../../../../../shared/whiteboard/file-name'
+import { canvasFilesOf, CHECK_MS, watchCanvas, watchCanvasFiles, type CanvasFiles } from '../watch'
 import type { ImageResources } from '../../../../page/image-resources'
 import { publish } from '../../../../page/publish'
 import { WindowPart, type ScopeOf } from '../../../../page/connection-scope'
@@ -19,7 +21,6 @@ import type { Disposable } from '../../../../ports/disposable'
 import type { EnvironmentFiles } from '../../../../ports/environment-files'
 import type { Logger } from '../../../../ports/logger'
 import type { Connection } from '../../../../ports/connection'
-import { isCanvasEntry } from './scan'
 
 class ShownBoard implements Disposable {
   close: (() => void) | undefined
@@ -41,6 +42,7 @@ class ShownBoard implements Disposable {
 }
 
 interface WhiteboardWatchParts {
+  observeActivity?: ObserveActivity | undefined
   files: EnvironmentFiles
   images: ImageResources
   scopeOf: ScopeOf
@@ -53,22 +55,34 @@ function sourcesOf(files: EnvironmentFiles, scope: WhiteboardScope): CanvasFiles
   return scope === 'project' ? access : { ...access, vaultRoot: () => Promise.resolve(ROOT_ENTRY) }
 }
 
-export function createWhiteboardWatch({ files, images, scopeOf, log }: WhiteboardWatchParts) {
+export function createWhiteboardWatch({ files, images, scopeOf, log, observeActivity }: WhiteboardWatchParts) {
   const shown = new WindowPart<ShownBoard>()
 
   /** Ab jetzt zeigt der Editor dieses Fensters das Board `entry` unter `root`; ohne `entry` keines. */
   function show(root: AbsolutePath, scope: WhiteboardScope, entry: EntryPath | undefined, contents: Connection): void {
     const board = shown.of(scopeOf(contents), () => new ShownBoard())
     board.stop()
-    if (entry === undefined || !isCanvasEntry(entry) || !shown.alive) return
+    if (entry === undefined || !isCanvasName(entry) || !shown.alive) return
     board.board = { scope, entry }
-    board.close = watchCanvas(
+    // Nur ein Projektboard gehört zu einer Umgebung; der Ordner im Profil ist keine.
+    const activity =
+      scope === 'project'
+        ? observeActivity?.(root, { name: 'whiteboard', kind: 'polling', interval: CHECK_MS })
+        : undefined
+    const close = watchCanvas(
       files,
       root,
       entry,
-      (state) => publish(contents, contract.update, { scope, path: entry, state }),
+      (state) => {
+        activity?.notify()
+        publish(contents, contract.update, { scope, path: entry, state })
+      },
       log
     )
+    board.close = () => {
+      activity?.dispose()
+      close()
+    }
   }
 
   /**

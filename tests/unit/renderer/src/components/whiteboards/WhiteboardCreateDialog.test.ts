@@ -2,6 +2,7 @@ import { DOMWrapper, flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi, type FakeApi } from '@tests/unit/fake-api'
+import { entryPath, ROOT_ENTRY } from '@src/shared/brands'
 import { contract } from '@src/shared/contract'
 import type {
   WhiteboardCreateResult,
@@ -22,12 +23,13 @@ afterEach(() => {
 /** Eine Bibliothek je Bereich; `create` legt wie der Hauptprozess an oder meldet `answer`. */
 function fakeLibrary(answer?: WhiteboardCreateResult) {
   const boards: Record<WhiteboardScope, WhiteboardLibrary['boards']> = {
-    project: [{ id: 'a', path: '.minimap/whiteboards/Plan.canvas', name: 'Plan', archived: false }],
+    project: [{ id: 'a', path: 'Whiteboards/Plan.canvas', name: 'Plan', archived: false }],
     personal: []
   }
   const api = createFakeApi()
   api.answer(contract.whiteboardLibrary.library, ({ scope }) => ({
     scope,
+    folder: scope === 'project' ? entryPath('Whiteboards') : ROOT_ENTRY,
     boards: [...boards[scope]],
     groups: [],
     templates: [],
@@ -37,7 +39,7 @@ function fakeLibrary(answer?: WhiteboardCreateResult) {
   api.answer(contract.whiteboardLibrary.create, ({ scope, name: typed }) => {
     if (answer) return answer
     const name = typed.trim()
-    const prefix = scope === 'project' ? '.minimap/whiteboards/' : ''
+    const prefix = scope === 'project' ? 'Whiteboards/' : ''
     const board = { id: `${prefix}${name}.canvas`, path: `${prefix}${name}.canvas`, name, archived: false }
     boards[scope].push(board)
     return { board }
@@ -61,10 +63,29 @@ describe('Dialog „Neues Whiteboard“', () => {
   it('zeigt vor dem Erstellen das Ziel im gewählten Bereich', async () => {
     const { body, input } = await dialog('project')
     expect(body.get('#whiteboard-create-title').text()).toBe('Neues Whiteboard')
-    expect(target(body)).toBe('Projekt .minimap/whiteboards/')
+    expect(target(body)).toBe('Projekt Whiteboards/')
     expect(submit(body).element.disabled).toBe(true)
     await input.setValue('Skizze')
-    expect(target(body)).toBe('Projekt .minimap/whiteboards/Skizze.canvas')
+    expect(target(body)).toBe('Projekt Whiteboards/Skizze.canvas')
+  })
+
+  it('nennt ohne lesbaren Speicherort kein Ziel, und der Grund des Anlegens bleibt im Dialog stehen', async () => {
+    const api = fakeLibrary({ reason: 'denied', entry: 'ENVIRONMENT.md' })
+    api.answer(contract.whiteboardLibrary.library, ({ scope }) => ({
+      scope,
+      boards: [],
+      groups: [],
+      templates: [],
+      views: {},
+      truncated: false
+    }))
+    const { body, input } = await dialog('project', api)
+    await input.setValue('Skizze')
+    expect(target(body)).toBe('Projekt')
+    await body.get('.whiteboard-create form').trigger('submit')
+    await flushPromises()
+    expect(body.get('[role="alert"]').text()).toContain('ENVIRONMENT.md')
+    expect(input.element.value).toBe('Skizze')
   })
 
   it('erlaubt im persönlichen Bereich den Namen eines Projektboards', async () => {
@@ -97,7 +118,7 @@ describe('Dialog „Neues Whiteboard“', () => {
   })
 
   it('meldet eine Kollision im Hauptprozess, behält den Namen und öffnet nichts', async () => {
-    const api = fakeLibrary({ reason: 'exists', entry: '.minimap/whiteboards/Neu.canvas' })
+    const api = fakeLibrary({ reason: 'exists', entry: 'Whiteboards/Neu.canvas' })
     const { wrapper, body, input } = await dialog('project', api)
     await input.setValue('Neu')
     await body.get('.whiteboard-create form').trigger('submit')
@@ -109,12 +130,12 @@ describe('Dialog „Neues Whiteboard“', () => {
   })
 
   it('meldet einen abgewiesenen Bereich mit dem Grund', async () => {
-    const api = fakeLibrary({ reason: 'denied', entry: '.minimap/whiteboards/Neu.canvas' })
+    const api = fakeLibrary({ reason: 'denied', entry: 'Whiteboards/Neu.canvas' })
     const { body, input } = await dialog('project', api)
     await input.setValue('Neu')
     await body.get('.whiteboard-create form').trigger('submit')
     await flushPromises()
-    expect(body.get('[role="alert"]').text()).toContain('.minimap/whiteboards/Neu.canvas')
+    expect(body.get('[role="alert"]').text()).toContain('Whiteboards/Neu.canvas')
   })
 
   it('legt an, lädt die Bibliothek neu und öffnet das Board', async () => {
@@ -125,7 +146,7 @@ describe('Dialog „Neues Whiteboard“', () => {
     expect(api.whiteboardLibrary.create).toHaveBeenCalledWith({ scope: 'project', name: 'Skizze' })
     const library = useWhiteboardLibraryStore()
     expect(library.library?.boards.map((board) => board.name)).toEqual(['Plan', 'Skizze'])
-    expect(library.opened).toEqual({ scope: 'project', path: '.minimap/whiteboards/Skizze.canvas', name: 'Skizze' })
+    expect(library.opened).toEqual({ scope: 'project', path: 'Whiteboards/Skizze.canvas', name: 'Skizze' })
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
 })
@@ -139,6 +160,7 @@ function templateLibrary(options: { createGone?: boolean } = {}) {
   const api = createFakeApi()
   api.answer(contract.whiteboardLibrary.library, ({ scope }) => ({
     scope,
+    folder: scope === 'project' ? entryPath('Whiteboards') : ROOT_ENTRY,
     boards: [],
     groups: [{ id: 'g1', name: 'Produkt' }],
     templates: [...templates],
@@ -164,7 +186,7 @@ function templateLibrary(options: { createGone?: boolean } = {}) {
       templates.splice(0)
       return { refused: 'gone' as const }
     }
-    const path = `.minimap/whiteboards/${name}.canvas`
+    const path = `Whiteboards/${name}.canvas`
     return { board: { id: path, path, name, archived: false } }
   })
   api.answer(contract.whiteboardLibrary.setBoardGroup, ({ id }) => ({ ok: true as const, id }))
@@ -224,13 +246,13 @@ describe('Mit einer Vorlage beginnen (whiteboard-vorlagen/02)', () => {
     expect(api.whiteboardLibrary.create).not.toHaveBeenCalled()
     expect(api.whiteboardLibrary.setBoardGroup).toHaveBeenCalledWith({
       scope: 'project',
-      id: '.minimap/whiteboards/Sprint.canvas',
-      path: '.minimap/whiteboards/Sprint.canvas',
+      id: 'Whiteboards/Sprint.canvas',
+      path: 'Whiteboards/Sprint.canvas',
       group: 'g1'
     })
     expect(useWhiteboardLibraryStore().opened).toEqual({
       scope: 'project',
-      path: '.minimap/whiteboards/Sprint.canvas',
+      path: 'Whiteboards/Sprint.canvas',
       name: 'Sprint'
     })
     expect(wrapper.emitted('close')).toHaveLength(1)

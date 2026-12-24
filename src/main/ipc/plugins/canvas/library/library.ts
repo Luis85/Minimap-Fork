@@ -5,8 +5,8 @@
  * (`outside`), ein Schreiben trägt den gelesenen Stand (`baseHash`) und gilt
  * nur im genannten Bereich. Scheitert es, weicht die App nie auf den anderen aus.
  *
- * - Projekt: die Umgebung. Boards überall im Projekt, neue unter
- *   `.minimap/whiteboards/`, Metadaten in `.minimap/whiteboards/index.json`.
+ * - Projekt: die Umgebung. Boards überall im Projekt, neue am Speicherort aus
+ *   `ENVIRONMENT.md` (`whiteboardLocation`), Metadaten in `.minimap/whiteboards/index.json`.
  * - Persönlich: der Ordner `whiteboards/` im Profil für die Boards, der Index
  *   in `whiteboards-personal.json` (App-Daten). Kein Teil davon gelangt ins Projekt.
  *
@@ -22,26 +22,26 @@ import type {
   WhiteboardScope,
   WhiteboardView
 } from '../../../../../shared/contract/whiteboard-library'
+import { ENVIRONMENT_FILE } from '../../../../../shared/environment-file/model'
 import { fileProblem, type FileReason, type Refused } from '../../../../../shared/file-problem'
+import { canvasEntry, whiteboardNameOf } from '../../../../../shared/whiteboard/file-name'
 import { newBoardPath } from '../../../../../shared/whiteboards/board-name'
-import { inTemplateFolder, TEMPLATE_FOLDER } from '../../../../../shared/whiteboards/template-path'
+import { inTemplateFolder } from '../../../../../shared/whiteboards/template-path'
 import { readCanvas, saveCanvas } from '../file'
 import type { WhiteboardProfile } from '../../../../ports/whiteboard-profile'
 import type { EnvironmentFiles } from '../../../../ports/environment-files'
-import { parseIndexText, PROJECT_FOLDER, PROJECT_INDEX, readIndex, withBoard } from './index-file'
+import { createCanvasFile, whiteboardLocation } from '../../../../whiteboards'
+import { parseIndexText, PROJECT_INDEX, readIndex, withBoard } from './index-file'
 import { createIndexStore } from './index-store'
 import { whiteboardGroups } from './library-groups'
 import { whiteboardTemplateUse } from './library-template-use'
 import { whiteboardTemplates } from './library-templates'
 import { whiteboardTransfer } from './library-transfer'
-import { boardName, findBoards, isCanvasEntry } from './scan'
+import { findBoards } from './scan'
 import { forgetInViews, setView, viewsOf } from './views'
 
 /** Der Ordner der persönlichen Boards im Profil. */
 export const PERSONAL_FOLDER = childEntry(ROOT_ENTRY, 'whiteboards')
-
-/** Der Ordner der persönlichen Vorlagen im Profil. */
-const PERSONAL_TEMPLATES = childEntry(PERSONAL_FOLDER, 'templates')
 
 /** Ein Bereich mit seiner Wurzel; im Projekt die Umgebung des Fensters. */
 export type WhiteboardPlace =
@@ -57,6 +57,8 @@ interface LibraryParts {
   /** Vergibt die ID einer neuen Gruppe; Tests geben feste IDs. */
   newId?: () => string
 }
+
+type NewCanvas = Parameters<typeof createCanvasFile>[2]
 
 /** Was ein neues Board enthält: eine leere JSON Canvas. */
 const EMPTY_BOARD = `${JSON.stringify({ nodes: [], edges: [] }, null, 2)}\n`
@@ -75,14 +77,25 @@ export function createWhiteboardLibrary({ files, stored, profile, newId = () => 
   }
 
   async function library(place: WhiteboardPlace): Promise<WhiteboardLibrary> {
-    const [found, index] = await Promise.all([findBoards(files, rootOf(place)), rawIndex(place).then(readIndex)])
+    const named = await boardFolder(place)
+    // Lässt sich der Speicherort gerade nicht lesen, zeigt die Bibliothek trotzdem, was es gibt; nur Anlegen geht nicht.
+    const folder = typeof named === 'object' ? undefined : named
+    const [found, index] = await Promise.all([
+      findBoards(files, rootOf(place), folder),
+      rawIndex(place).then(readIndex)
+    ])
     const byPath = new Map([...index.boards].map(([id, board]) => [board.path, { id, board }]))
     const groups = new Set(index.groups.map((group) => group.id))
     // Vorlagen sind keine Boards (whiteboard-vorlagen/01): weder im Ordner der Vorlagen noch als Vorlage eingetragen.
     const templatePaths = new Set(index.templates.map((template) => template.path))
-    const isTemplate = (path: string) => templatePaths.has(path) || inTemplateFolder(place.scope, path)
+    // Liegt der Speicherort selbst im Ordner der Vorlagen, sind dort nur die eingetragenen welche.
+    const ownBoards = folder && inTemplateFolder(place.scope, `${folder}/`) ? `${folder.toLowerCase()}/` : undefined
+    const isTemplate = (path: string) =>
+      templatePaths.has(path) ||
+      (inTemplateFolder(place.scope, path) && !(ownBoards && path.toLowerCase().startsWith(ownBoards)))
     return {
       scope: place.scope,
+      ...(folder !== undefined && { folder }),
       boards: found.paths
         .filter((path) => !isTemplate(path))
         .map((path) => {
@@ -91,7 +104,7 @@ export function createWhiteboardLibrary({ files, stored, profile, newId = () => 
           return {
             id: indexed?.id ?? path,
             path,
-            name: boardName(path),
+            name: whiteboardNameOf(path),
             archived: indexed?.board.archived ?? false,
             ...(group !== undefined && groups.has(group) ? { group } : {})
           }
@@ -105,7 +118,7 @@ export function createWhiteboardLibrary({ files, stored, profile, newId = () => 
   }
 
   async function read(place: WhiteboardPlace, path: EntryPath): Promise<CanvasState> {
-    if (!isCanvasEntry(path)) return { kind: 'unavailable', reason: 'outside' }
+    if (!canvasEntry(path)) return { kind: 'unavailable', reason: 'outside' }
     return readCanvas(files, rootOf(place), path)
   }
 
@@ -114,29 +127,33 @@ export function createWhiteboardLibrary({ files, stored, profile, newId = () => 
     input: { path: EntryPath; baseHash: string; text: string; create: boolean }
   ): Promise<CanvasSaveResult> {
     const { path, baseHash, text, create } = input
-    if (!isCanvasEntry(path)) return { kind: 'failed', ...fileProblem('outside', path) }
+    if (!canvasEntry(path)) return { kind: 'failed', ...fileProblem('outside', path) }
     return saveCanvas(files, rootOf(place), path, baseHash, text, create)
   }
 
-  /** Legt den Ordner neuer Boards an; im Profil `whiteboards/`, im Projekt `.minimap/whiteboards/`. */
-  async function boardFolder(place: WhiteboardPlace): Promise<AbsolutePath | Refused<FileReason>> {
-    const made =
-      place.scope === 'project'
-        ? await files.makeFolder(place.environment, PROJECT_FOLDER, { parents: true })
-        : await files.makeFolder(profile.folder, PERSONAL_FOLDER, { parents: true })
-    if (typeof made === 'object') return made
-    return rootOf(place)
+  /** Der Ordner neuer Boards, relativ zur Wurzel des Bereichs; im Projekt der Speicherort aus `ENVIRONMENT.md`. */
+  async function boardFolder(place: WhiteboardPlace): Promise<EntryPath | Refused<FileReason>> {
+    return place.scope === 'project' ? whiteboardLocation(files, place.environment) : ROOT_ENTRY
+  }
+
+  /** Legt eine Datei des Bereichs unter dem ersten freien Namen an; überschreibt nie (`createCanvasFile`). */
+  async function createIn(place: WhiteboardPlace, file: NewCanvas): ReturnType<typeof createCanvasFile> {
+    if (place.scope === 'personal') {
+      const made = await files.makeFolder(profile.folder, PERSONAL_FOLDER, { parents: true })
+      if (typeof made === 'object') return made
+    }
+    return createCanvasFile(files, rootOf(place), file)
   }
 
   async function create(place: WhiteboardPlace, name: string): Promise<WhiteboardCreateResult> {
+    const folder = await boardFolder(place)
+    if (typeof folder === 'object') return fileProblem(folder.reason, ENVIRONMENT_FILE)
     // Derselbe Name wie im Dialog (whiteboard-canvas/02); ein unbrauchbarer legt nichts an.
-    const entry = newBoardPath(place.scope, name)
+    const entry = newBoardPath(folder, name)
     if (entry === undefined) return fileProblem('outside', name)
-    const root = await boardFolder(place)
-    if (typeof root === 'object') return fileProblem(root.reason, entry)
-    const written = await files.update(root, entry, () => EMPTY_BOARD, { expect: 'absent' })
-    if ('reason' in written) return fileProblem(written.reason, entry)
-    return { board: { id: entry, path: entry, name: boardName(entry), archived: false } }
+    const made = await createIn(place, { folder, names: [name.trim()], text: EMPTY_BOARD })
+    if ('reason' in made) return fileProblem(made.reason, entry)
+    return { board: { id: entry, path: entry, name: whiteboardNameOf(entry), archived: false } }
   }
 
   async function setArchived(
@@ -144,7 +161,7 @@ export function createWhiteboardLibrary({ files, stored, profile, newId = () => 
     board: { id: string; path: EntryPath },
     archived: boolean
   ): Promise<WhiteboardMetaResult> {
-    if (!isCanvasEntry(board.path)) return fileProblem('outside', board.path)
+    if (!canvasEntry(board.path)) return fileProblem('outside', board.path)
     const written = await indexStore.change(
       place,
       (raw) => ({ index: withBoard(raw, board, { archived }) }),
@@ -152,16 +169,6 @@ export function createWhiteboardLibrary({ files, stored, profile, newId = () => 
     )
     // Archivieren weist nichts ab; ein Grund des Gruppenbaums kommt hier nicht vor.
     return 'refused' in written ? fileProblem('failed', board.path) : written
-  }
-
-  /** Legt den Ordner der Vorlagen an; im Profil `whiteboards/templates/`, im Projekt `.minimap/whiteboards/templates/`. */
-  async function templateFolder(place: WhiteboardPlace): Promise<AbsolutePath | Refused<FileReason>> {
-    const made =
-      place.scope === 'project'
-        ? await files.makeFolder(place.environment, TEMPLATE_FOLDER.project, { parents: true })
-        : await files.makeFolder(profile.folder, PERSONAL_TEMPLATES, { parents: true })
-    if (typeof made === 'object') return made
-    return rootOf(place)
   }
 
   /** Anheftungen und Reihenfolge einer Ansicht (whiteboards/05): nur im Profil, nie im Projekt. */
@@ -184,13 +191,14 @@ export function createWhiteboardLibrary({ files, stored, profile, newId = () => 
     setArchived,
     setView: setBoardView,
     ...groups,
-    ...whiteboardTemplates({ files, store: indexStore, rootOf, folderOf: templateFolder, newId }),
+    ...whiteboardTemplates({ files, store: indexStore, rootOf, createIn, newId }),
     ...whiteboardTemplateUse({
       files,
       rootOf,
       boardFolder,
+      createIn,
       templatesOf: async (place) => readIndex(await rawIndex(place)).templates
     }),
-    ...whiteboardTransfer({ files, stored, store: indexStore, rootOf, folderOf: boardFolder, rawIndexOf: rawIndex })
+    ...whiteboardTransfer({ files, stored, store: indexStore, rootOf, boardFolder, createIn, rawIndexOf: rawIndex })
   }
 }

@@ -1,17 +1,18 @@
 /**
  * Vertrag für die Whiteboard-Bibliothek (whiteboards/06): zwei getrennte
  * Speicherbereiche. „Projekt“ liegt in der Umgebung des Fensters (Boards als
- * `*.canvas` irgendwo im Projekt, neue unter `.minimap/whiteboards/`, geteilte
+ * `*.canvas` irgendwo im Projekt, neue am Speicherort aus `ENVIRONMENT.md`, geteilte
  * Metadaten in `.minimap/whiteboards/index.json`), „Persönlich“ im Profil der App.
  * Pfade gelten relativ zur Wurzel des Bereichs. Anheftungen und Reihenfolge
  * liegen in beiden Bereichen nur im Profil.
  */
 import * as v from 'valibot'
 import { FILE_REASONS, type FileProblem, type FileReason, type Refused } from '../file-problem'
+import type { EntryPath } from '../brands'
 import type { CanvasState } from '../canvas/model'
 import { canvas, canvasFilePreview, canvasSaveResult, canvasState, MAX_CANVAS_FILES } from './canvas'
 import { event, message, request, schemaOf } from './define'
-import { fileProblemFields, filledEntry, MAX_PATH, path as nodePath } from './values'
+import { entry, fileProblemFields, filledEntry, MAX_PATH, path as nodePath } from './values'
 
 /** Die Speicherbereiche, in der Reihenfolge des Umschalters; der Einstieg startet im Projekt. */
 export const WHITEBOARD_SCOPES = ['project', 'personal'] as const
@@ -62,10 +63,12 @@ export interface WhiteboardView {
 /**
  * Die Bibliothek eines Bereichs. `views` je Ansicht (`all`, `ungrouped` oder
  * eine Gruppen-ID), immer aus dem Profil, nie aus dem Projektindex.
- * `truncated`: Die Suche nach Boards hat an ihrer Grenze aufgehört.
+ * `truncated`: Die Suche nach Boards hat an ihrer Grenze aufgehört. `folder` ist der Ordner neuer
+ * Boards; er fehlt, wenn sich `ENVIRONMENT.md` gerade nicht lesen lässt, dann scheitert Anlegen.
  */
 export interface WhiteboardLibrary {
   scope: WhiteboardScope
+  folder?: EntryPath
   boards: WhiteboardSummary[]
   groups: WhiteboardGroup[]
   templates: WhiteboardTemplate[]
@@ -150,6 +153,7 @@ const ids = v.array(id)
 const library = schemaOf<WhiteboardLibrary>()(
   v.object({
     scope: whiteboardScope,
+    folder: v.exactOptional(entry),
     boards: v.array(summary),
     groups: v.array(v.object({ id, name, parent: v.optional(id) })),
     templates: v.array(v.object({ id, name, path: v.string() })),
@@ -222,7 +226,7 @@ export const whiteboardLibrary = {
     in: v.object({ ...canvas.save.input.entries, scope: whiteboardScope, path: filledEntry }),
     out: canvasSaveResult
   }),
-  /** Legt ein leeres Board an: im Projekt unter `.minimap/whiteboards/`, persönlich im Profil. */
+  /** Legt ein leeres Board an: im Projekt am Speicherort aus `ENVIRONMENT.md`, persönlich im Profil. */
   create: request('whiteboard-library.create', {
     in: v.object({ scope: whiteboardScope, name: v.pipe(name, v.nonEmpty()) }),
     out: createResult

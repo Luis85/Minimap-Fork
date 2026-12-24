@@ -33,7 +33,8 @@ function route() {
       stored: jsonWhiteboards(appData),
       appFiles: { file: (...parts) => absolutePath(join(folder, ...parts)) },
       registry: { environmentOf: () => ({ path: project }) as never },
-      watch: { show: vi.fn(), watchFiles: vi.fn() } as never
+      watch: { show: vi.fn(), watchFiles: vi.fn() } as never,
+      saved: vi.fn()
     })
   )
   return { folder, harness }

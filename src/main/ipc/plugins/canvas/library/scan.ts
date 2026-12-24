@@ -3,25 +3,16 @@
  * Wurzel, an ihrem Ort, ohne sie zu verschieben oder zu lesen. Verweisen folgt
  * die Suche nicht (sie führen hinaus oder im Kreis). Ausgelassen werden
  * `node_modules` und verborgene Ordner außer `.minimap`. Die Suche hat Grenzen;
- * wer sie erreicht, bekommt `truncated`.
+ * wer sie erreicht, bekommt `truncated`. Den Speicherort neuer Boards findet sie
+ * immer.
  */
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../../../../shared/brands'
+import { isCanvasName } from '../../../../../shared/whiteboard/file-name'
 import type { EnvironmentFiles } from '../../../../ports/environment-files'
 
 /** So viele Boards und Ordner nimmt die Suche höchstens. */
 const MAX_BOARDS = 2_000
 const MAX_FOLDERS = 10_000
-
-const CANVAS = '.canvas'
-
-/** Ist der Eintrag eine Canvas-Datei (nach ihrem Namen)? */
-export const isCanvasEntry = (entry: string): boolean => entry.toLowerCase().endsWith(CANVAS)
-
-/** Der Name eines Boards: der Dateiname ohne `.canvas`. */
-export function boardName(entry: string): string {
-  const file = entry.split('/').pop() ?? entry
-  return isCanvasEntry(file) ? file.slice(0, -CANVAS.length) : file
-}
 
 const skipped = (name: string): boolean => name === 'node_modules' || (name.startsWith('.') && name !== '.minimap')
 
@@ -30,30 +21,63 @@ interface FoundBoards {
   truncated: boolean
 }
 
+/** Ein Ordner der Suche; durch einen `passage` führt nur der Weg zum Speicherort, seine Dateien zählen nicht. */
+interface Folder {
+  entry: EntryPath
+  passage?: true
+}
+
+interface Found {
+  paths: EntryPath[]
+  folders: Folder[]
+}
+
+/** Ob der Speicherort `entry` ist (`there`) oder darunter liegt; Groß und klein zählt nicht, wie auf Windows. */
+function towards(location: EntryPath | undefined, entry: EntryPath): 'there' | 'on-the-way' | undefined {
+  const [to, at] = [location?.toLowerCase(), entry.toLowerCase()]
+  if (to === at) return 'there'
+  return to?.startsWith(`${at}/`) ? 'on-the-way' : undefined
+}
+
 /** Nimmt aus einem Ordner die Boards und die Unterordner für die weitere Suche. */
 async function collect(
   files: EnvironmentFiles,
   root: AbsolutePath,
-  folder: EntryPath,
-  found: { paths: EntryPath[]; folders: EntryPath[] }
+  { folder, location }: { folder: Folder; location: EntryPath | undefined },
+  found: Found
 ): Promise<void> {
-  const entries = await files.list(root, folder)
+  const entries = await files.list(root, folder.entry)
   if (!Array.isArray(entries)) return
   for (const { name, kind } of entries) {
-    const entry = childEntry(folder, name)
+    const entry = childEntry(folder.entry, name)
     if (entry === undefined) continue
-    if (kind === 'folder' && !skipped(name)) found.folders.push(entry)
-    else if (kind === 'file' && isCanvasEntry(name)) found.paths.push(entry)
+    const way = kind === 'file' ? undefined : towards(location, entry)
+    // Der Speicherort kommt zuerst dran: Auch eine Suche, die an ihre Grenze stößt, zeigt seine Boards.
+    if (way) {
+      const passage = way === 'on-the-way' && (folder.passage || kind === 'link' || skipped(name))
+      found.folders.unshift({ entry, ...(passage && { passage }) })
+    } else if (folder.passage) continue
+    else if (kind === 'folder' && !skipped(name)) found.folders.push({ entry })
+    else if (kind === 'file' && isCanvasName(name)) found.paths.push(entry)
   }
 }
 
-/** Die Canvas-Dateien unter `root`, sortiert; eine fehlende Wurzel hat keine. */
-export async function findBoards(files: EnvironmentFiles, root: AbsolutePath): Promise<FoundBoards> {
-  const found: { paths: EntryPath[]; folders: EntryPath[] } = { paths: [], folders: [ROOT_ENTRY] }
+/**
+ * Die Canvas-Dateien unter `root`, sortiert; eine fehlende Wurzel hat keine. `location` ist der Speicherort neuer
+ * Boards: Er wird immer durchsucht, auch verborgen oder hinter einem Verweis, sonst verschwände ein eben angelegtes.
+ */
+export async function findBoards(
+  files: EnvironmentFiles,
+  root: AbsolutePath,
+  location?: EntryPath
+): Promise<FoundBoards> {
+  const found: Found = { paths: [], folders: [{ entry: ROOT_ENTRY }] }
   let visited = 0
-  while (found.folders.length > 0 && visited < MAX_FOLDERS && found.paths.length < MAX_BOARDS) {
+  while (visited < MAX_FOLDERS && found.paths.length < MAX_BOARDS) {
+    const folder = found.folders.shift()
+    if (!folder) break
     visited++
-    await collect(files, root, found.folders.shift() ?? ROOT_ENTRY, found)
+    await collect(files, root, { folder, location }, found)
   }
   const truncated = found.folders.length > 0 || found.paths.length > MAX_BOARDS
   return { paths: found.paths.slice(0, MAX_BOARDS).sort(), truncated }

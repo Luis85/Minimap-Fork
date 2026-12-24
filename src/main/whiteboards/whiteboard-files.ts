@@ -5,11 +5,18 @@
  * nennt die Oberfläche, geöffnet und geschrieben wird nur eine `.canvas` in der Umgebung.
  */
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
+import { CANVAS_EDIT_BYTES } from '../../shared/canvas/model'
 import type { Board } from '../../shared/whiteboard/board'
 import { readWhiteboard, whiteboardText, type ReadWhiteboard } from '../../shared/whiteboard/file'
-import { countedName, isWhiteboardName, nameFromTitle, WHITEBOARD_EXTENSION } from '../../shared/whiteboard/file-name'
 import {
-  WHITEBOARD_BYTES,
+  canvasEntry,
+  countedName,
+  isCanvasName,
+  isWhiteboardName,
+  nameFromTitle,
+  whiteboardNameOf
+} from '../../shared/whiteboard/file-name'
+import {
   type ListedWhiteboard,
   type UnreadableWhiteboard,
   type WhiteboardFile,
@@ -21,6 +28,7 @@ import {
 } from '../../shared/whiteboard/saved'
 import { PARALLEL_READS } from '../environment'
 import type { EnvironmentFiles, UpdateOptions } from '../ports/environment-files'
+import { createCanvasFile } from './create-file'
 import { whiteboardLocation } from './location'
 
 /** So weit zählt der Name einer Seite. */
@@ -30,20 +38,7 @@ type Files = Pick<EnvironmentFiles, 'list' | 'readText' | 'update' | 'makeFolder
 type Problem = { reason: WhiteboardReason }
 type ListedFile = { listed: ListedWhiteboard } | { unreadable: UnreadableWhiteboard }
 
-const nameOf = (path: EntryPath): string => (path.split('/').at(-1) ?? '').slice(0, -WHITEBOARD_EXTENSION.length)
 const byteLength = (text: string): number => Buffer.byteLength(text, 'utf8')
-/** Windows und macOS unterscheiden Groß und klein meist nicht; hier gilt das überall als derselbe Name. */
-const folded = (name: string): string => name.normalize('NFC').toLowerCase()
-
-/**
- * Der Eintrag einer schon gespeicherten Datei, wie die Oberfläche ihn nennt; nur eine `.canvas` der Umgebung. Welche
- * Namen das System kennt, prüft der Port.
- */
-function savedEntry(path: string): EntryPath | undefined {
-  if (/^[a-z]:[\\/]/i.test(path)) return undefined
-  const entry = childEntry(ROOT_ENTRY, ...path.split('/'))
-  return entry?.toLowerCase().endsWith(WHITEBOARD_EXTENSION) ? entry : undefined
-}
 
 export function createWhiteboardFiles({ files }: { files: Files }) {
   /** Je Umgebung, was die letzte Liste las, mit dem Stempel der Datei: Nur Geändertes wird neu gelesen. */
@@ -53,13 +48,13 @@ export function createWhiteboardFiles({ files }: { files: Files }) {
     environment: AbsolutePath,
     path: string
   ): Promise<{ file: WhiteboardFile; read: Exclude<ReadWhiteboard, Problem> } | Problem> {
-    const entry = savedEntry(path)
+    const entry = canvasEntry(path)
     if (!entry) return { reason: 'outside' }
-    const text = await files.readText(environment, entry, { maxBytes: WHITEBOARD_BYTES })
+    const text = await files.readText(environment, entry, { maxBytes: CANVAS_EDIT_BYTES })
     if ('reason' in text) return text
     const found = readWhiteboard(text.text)
     if ('reason' in found) return found
-    return { file: { path: entry, name: nameOf(entry), version: text.version }, read: found }
+    return { file: { path: entry, name: whiteboardNameOf(entry), version: text.version }, read: found }
   }
 
   /** Eine gespeicherte Datei mit ihrer Zeichnung. */
@@ -77,7 +72,9 @@ export function createWhiteboardFiles({ files }: { files: Files }) {
   async function listedFile(environment: AbsolutePath, path: EntryPath): Promise<ListedFile | undefined> {
     const found = await open(environment, path)
     if (!('reason' in found)) return { listed: found.file }
-    return found.reason === 'missing' ? undefined : { unreadable: { path, name: nameOf(path), reason: found.reason } }
+    return found.reason === 'missing'
+      ? undefined
+      : { unreadable: { path, name: whiteboardNameOf(path), reason: found.reason } }
   }
 
   /** Die Dateien am Speicherort, die ein Whiteboard sein können, mit ihrem Stempel; ohne Ordner keine. */
@@ -89,7 +86,7 @@ export function createWhiteboardFiles({ files }: { files: Files }) {
     const entries = await files.list(environment, folder, { stamps: true })
     if ('reason' in entries) return entries.reason === 'missing' ? [] : entries
     return entries
-      .filter(({ name, kind }) => kind === 'file' && name.toLowerCase().endsWith(WHITEBOARD_EXTENSION))
+      .filter(({ name, kind }) => kind === 'file' && isCanvasName(name))
       .flatMap(({ name, stamp }) => {
         const path = childEntry(folder, name)
         return path ? [{ path, stamp }] : []
@@ -135,50 +132,36 @@ export function createWhiteboardFiles({ files }: { files: Files }) {
     const result = await files.update(
       environment,
       entry,
-      // Ohne Datei `undefined` (mit `create` oder `absent`).
+      // Ohne Datei `undefined` (mit `create`).
       (current: string | undefined) => {
         const next = whiteboardText(board, { current, page })
         if ('reason' in next) refusal = next.reason
-        else if (byteLength(next.text) > WHITEBOARD_BYTES) refusal = 'too-large'
+        else if (byteLength(next.text) > CANVAS_EDIT_BYTES) refusal = 'too-large'
         else return next.text
         return undefined
       },
-      { ...options, maxBytes: WHITEBOARD_BYTES }
+      { ...options, maxBytes: CANVAS_EDIT_BYTES }
     )
     if (refusal) return { reason: refusal }
     if ('reason' in result) return result
-    return { path: entry, name: nameOf(entry), version: result.version }
+    return { path: entry, name: whiteboardNameOf(entry), version: result.version }
   }
 
-  /** Der Speicherort, angelegt, mit den Namen, die dort vergeben sind: jede Art von Eintrag, lesbar oder nicht. */
-  async function prepared(environment: AbsolutePath): Promise<{ folder: EntryPath; taken: Set<string> } | Problem> {
-    const folder = await whiteboardLocation(files, environment)
-    if (typeof folder === 'object') return folder
-    const made = await files.makeFolder(environment, folder, { parents: true })
-    if (typeof made === 'object') return made
-    const entries = await files.list(environment, folder)
-    if ('reason' in entries) return entries
-    return { folder, taken: new Set(entries.map(({ name }) => folded(name))) }
-  }
-
-  /** Legt eine Datei unter dem ersten freien der `names` an; `exists`, wenn alle vergeben sind. */
+  /** Legt eine Datei am Speicherort unter dem ersten freien der `names` an; `exists`, wenn alle vergeben sind. */
   async function create(
     environment: AbsolutePath,
     names: readonly string[],
-    content: { board: Board; page: WhiteboardPage | undefined }
+    { board, page }: { board: Board; page: WhiteboardPage | undefined }
   ): Promise<WhiteboardFile | Problem> {
     if (!names.every(isWhiteboardName)) return { reason: 'invalid-name' }
-    const place = await prepared(environment)
-    if ('reason' in place) return place
-    for (const name of names) {
-      const entry = childEntry(place.folder, `${name}${WHITEBOARD_EXTENSION}`)
-      if (!entry) return { reason: 'invalid-name' }
-      if (place.taken.has(folded(`${name}${WHITEBOARD_EXTENSION}`))) continue
-      // Entstand sie eben erst, sagt es das Schreiben.
-      const made = await write(environment, entry, content, { expect: 'absent' })
-      if (!('reason' in made) || made.reason !== 'exists') return made
-    }
-    return { reason: 'exists' }
+    const next = whiteboardText(board, { page })
+    if ('reason' in next) return next
+    if (byteLength(next.text) > CANVAS_EDIT_BYTES) return { reason: 'too-large' }
+    const folder = await whiteboardLocation(files, environment)
+    if (typeof folder === 'object') return folder
+    const made = await createCanvasFile(files, environment, { folder, names, text: next.text })
+    if ('reason' in made) return made
+    return { path: made.entry, name: whiteboardNameOf(made.entry), version: made.version }
   }
 
   function createForPage(
@@ -196,7 +179,7 @@ export function createWhiteboardFiles({ files }: { files: Files }) {
     { path, version, page }: Extract<WhiteboardTarget, { kind: 'file' }>,
     board: Board
   ): Promise<WhiteboardFile | Problem> {
-    const entry = savedEntry(path)
+    const entry = canvasEntry(path)
     if (!entry) return { reason: 'outside' }
     if (version !== null) return write(environment, entry, { board, page }, { expect: { version } })
     // Nach der Rückfrage: Auch wenn die Datei samt Ordner inzwischen fehlt, geht die Zeichnung nicht verloren.

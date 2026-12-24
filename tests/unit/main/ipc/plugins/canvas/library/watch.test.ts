@@ -88,6 +88,31 @@ describe('createWhiteboardWatch: das offene Board eines Fensters (whiteboard-can
   })
 })
 
+describe('createWhiteboardWatch: Aktivität der Erweiterung (docs/howto/plugin-aktivitaet.md)', () => {
+  it('meldet jeden Stand eines Projektboards und endet mit ihm; ein persönliches Board meldet nichts', async () => {
+    const activity = { notify: vi.fn(), dispose: vi.fn() }
+    const observeActivity = vi.fn(() => activity)
+    const own = createWhiteboardWatch({
+      files: environmentFiles,
+      images,
+      scopeOf: scopes.scopeOf,
+      log: { error: vi.fn() },
+      observeActivity
+    })
+    await writeFile(join(root, 'a.canvas'), 'eins')
+    const { contents, send } = page()
+    own.show(root, 'personal', entryPath('a.canvas'), contents)
+    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1))
+    expect(observeActivity).not.toHaveBeenCalled()
+    own.show(root, 'project', entryPath('a.canvas'), contents)
+    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2))
+    expect(observeActivity.mock.calls).toEqual([[root, { kind: 'polling', name: 'whiteboard', interval: 500 }]])
+    expect(activity.notify).toHaveBeenCalledTimes(1)
+    own.show(root, 'project', undefined, contents)
+    expect(activity.dispose).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('createWhiteboardWatch: Dateiknoten des offenen Boards (whiteboard-canvas/04)', () => {
   /** Die gemeldeten Dateiknoten: je Pfad im Knoten das Ziel in der Umgebung und die Art der Vorschau. */
   function filesOf(send: FakePage['send']): Record<string, [string, string]> {

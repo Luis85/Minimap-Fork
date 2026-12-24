@@ -66,6 +66,7 @@ export const canvasMain = defineMainPlugin(canvasWithContract, {
       ),
       boards: own(
         createWhiteboardWatch({
+          observeActivity: context.observeActivity,
           files: core.files,
           images: core.images,
           scopeOf: core.scopes.scopeOf,
@@ -84,7 +85,8 @@ export const canvasMain = defineMainPlugin(canvasWithContract, {
       stored: core.ports.whiteboardProfile(core.appFiles.file, core.log),
       appFiles: core.appFiles,
       registry: core.registry,
-      watch: provided.boards
+      watch: provided.boards,
+      saved: provided.saved
     })
   })
 })

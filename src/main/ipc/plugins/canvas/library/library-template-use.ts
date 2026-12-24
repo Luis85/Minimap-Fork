@@ -24,13 +24,15 @@ import type {
   WhiteboardTemplate,
   WhiteboardTemplatePreview
 } from '../../../../../shared/contract/whiteboard-library'
+import { ENVIRONMENT_FILE } from '../../../../../shared/environment-file/model'
 import { fileProblem, type FileReason, type Refused } from '../../../../../shared/file-problem'
-import { newBoardPath, NEW_BOARD_FOLDER } from '../../../../../shared/whiteboards/board-name'
+import { whiteboardNameOf } from '../../../../../shared/whiteboard/file-name'
+import { newBoardPath } from '../../../../../shared/whiteboards/board-name'
 import { carryReferences } from '../../../../../shared/whiteboards/references'
 import type { EnvironmentFiles } from '../../../../ports/environment-files'
+import type { createCanvasFile } from '../../../../whiteboards'
 import type { createIndexStore } from './index-store'
 import { templateFile } from './library-templates'
-import { boardName } from './scan'
 import { templatePolicy } from './template-policy'
 
 /** Ein Bereich: das Projekt einer Umgebung oder das Profil. */
@@ -39,8 +41,10 @@ type WhiteboardPlace = Parameters<ReturnType<typeof createIndexStore>['change']>
 interface TemplateUseParts {
   files: EnvironmentFiles
   rootOf(place: WhiteboardPlace): AbsolutePath
-  /** Legt den Ordner neuer Boards an; die Wurzel des Bereichs oder warum nicht. */
-  boardFolder(place: WhiteboardPlace): Promise<AbsolutePath | Refused<FileReason>>
+  /** Der Ordner neuer Boards, relativ zur Wurzel des Bereichs, oder warum er sich nicht lesen lässt. */
+  boardFolder(place: WhiteboardPlace): Promise<EntryPath | Refused<FileReason>>
+  /** Legt eine Datei an, wo noch keine liegt; der Ordner entsteht mit. */
+  createIn(place: WhiteboardPlace, file: Parameters<typeof createCanvasFile>[2]): ReturnType<typeof createCanvasFile>
   /** Die Vorlagen im Index des Bereichs. */
   templatesOf(place: WhiteboardPlace): Promise<WhiteboardTemplate[]>
 }
@@ -54,12 +58,12 @@ interface TemplateChoice {
 const GONE = { refused: 'gone' } as const
 
 /**
- * Ein Ziel im Ordner neuer Boards für die Vorschau, solange der Name fehlt: Welche Dateien das Board
- * erreicht, hängt nur vom Ordner ab (dem Vault, in dem es liegt), nicht vom Namen.
+ * Ein Name für die Vorschau, solange der Name fehlt: Welche Dateien das Board erreicht, hängt nur vom
+ * Ordner ab (dem Vault, in dem es liegt), nicht vom Namen.
  */
-const previewTarget = (place: WhiteboardPlace): EntryPath => childEntry(NEW_BOARD_FOLDER[place.scope], 'preview.canvas')
+const PREVIEW_FILE = 'preview.canvas'
 
-export function whiteboardTemplateUse({ files, rootOf, boardFolder, templatesOf }: TemplateUseParts) {
+export function whiteboardTemplateUse({ files, rootOf, boardFolder, createIn, templatesOf }: TemplateUseParts) {
   /** Die Kopie der Vorlage für `target`: Text und die IDs der neutralen Platzhalter, oder warum nicht. */
   async function copyFor(
     place: WhiteboardPlace,
@@ -80,8 +84,14 @@ export function whiteboardTemplateUse({ files, rootOf, boardFolder, templatesOf 
   }
 
   /** Was das Board aus der Vorlage enthielte; schreibt nichts. */
-  const previewFromTemplate = (place: WhiteboardPlace, choice: TemplateChoice): Promise<WhiteboardTemplatePreview> =>
-    copyFor(place, choice, previewTarget(place))
+  async function previewFromTemplate(
+    place: WhiteboardPlace,
+    choice: TemplateChoice
+  ): Promise<WhiteboardTemplatePreview> {
+    const folder = await boardFolder(place)
+    if (typeof folder === 'object') return fileProblem(folder.reason, ENVIRONMENT_FILE)
+    return copyFor(place, choice, childEntry(folder, PREVIEW_FILE))
+  }
 
   /** Legt das Board `name` als Kopie der Vorlage an; überschreibt nie ein vorhandenes. */
   async function createFromTemplate(
@@ -89,16 +99,16 @@ export function whiteboardTemplateUse({ files, rootOf, boardFolder, templatesOf 
     name: string,
     choice: TemplateChoice
   ): Promise<WhiteboardFromTemplateResult> {
-    const entry = newBoardPath(place.scope, name)
+    const folder = await boardFolder(place)
+    if (typeof folder === 'object') return fileProblem(folder.reason, ENVIRONMENT_FILE)
+    const entry = newBoardPath(folder, name)
     if (entry === undefined) return fileProblem('outside', name)
     // Alles ist gelesen und geprüft, bevor etwas geschrieben wird.
     const copy = await copyFor(place, choice, entry)
     if (!('text' in copy)) return copy
-    const root = await boardFolder(place)
-    if (typeof root === 'object') return fileProblem(root.reason, entry)
-    const written = await files.update(root, entry, () => copy.text, { expect: 'absent' })
-    if ('reason' in written) return fileProblem(written.reason, entry)
-    return { board: { id: entry, path: entry, name: boardName(entry), archived: false } }
+    const made = await createIn(place, { folder, names: [name.trim()], text: copy.text })
+    if ('reason' in made) return fileProblem(made.reason, entry)
+    return { board: { id: entry, path: entry, name: whiteboardNameOf(entry), archived: false } }
   }
 
   return { previewFromTemplate, createFromTemplate }

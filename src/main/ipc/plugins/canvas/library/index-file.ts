@@ -27,7 +27,7 @@ import { isRecord } from '../../../../../shared/util/as-object'
 /** Die Fassung des Indexformats, die diese App schreibt. Eine neuere Datei ändert sie nicht. */
 const INDEX_VERSION = 1
 
-/** Der Ordner neuer Projektboards und ihres Index, relativ zur Umgebung. */
+/** Der Ordner des Index und der Vorlagen im Projekt, relativ zur Umgebung. */
 export const PROJECT_FOLDER = childEntry(ROOT_ENTRY, '.minimap', 'whiteboards')
 /** Der Projektindex, relativ zur Umgebung. */
 export const PROJECT_INDEX = childEntry(PROJECT_FOLDER, 'index.json')

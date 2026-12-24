@@ -38,7 +38,8 @@ function profile(name: string, files: EnvironmentFiles = environmentFiles) {
       stored: jsonWhiteboards(appData),
       appFiles: { file: (...parts) => absolutePath(join(folder, ...parts)) },
       registry: { environmentOf: () => (environment ? ({ path: environment } as never) : null) },
-      watch
+      watch,
+      saved: vi.fn()
     })
   )
   return { folder, appData, route }
@@ -72,26 +73,26 @@ beforeEach(async () => {
 afterEach(() => rm(directory, { recursive: true, force: true }))
 
 describe('Speicherbereich Projekt', () => {
-  it('legt Boards unter .minimap/whiteboards an und lässt vorhandene Canvas-Dateien an ihrem Ort', async () => {
+  it('legt Boards am Speicherort an und lässt vorhandene Canvas-Dateien an ihrem Ort', async () => {
     const { route } = profile('profil-1')
 
     expect(await route.call(whiteboardLibrary.create, { scope: 'project', name: 'Plan' }, page)).toEqual({
       board: {
-        id: '.minimap/whiteboards/Plan.canvas',
-        path: '.minimap/whiteboards/Plan.canvas',
+        id: 'Whiteboards/Plan.canvas',
+        path: 'Whiteboards/Plan.canvas',
         name: 'Plan',
         archived: false
       }
     })
     const library = await route.call(whiteboardLibrary.library, { scope: 'project' }, page)
 
-    expect(library.boards.map((entry) => entry.path)).toEqual(['.minimap/whiteboards/Plan.canvas', 'docs/alt.canvas'])
-    expect(await filesUnder(projectA)).toEqual(['.minimap/whiteboards/Plan.canvas', 'docs/alt.canvas'])
+    expect(library.boards.map((entry) => entry.path)).toEqual(['Whiteboards/Plan.canvas', 'docs/alt.canvas'])
+    expect(await filesUnder(projectA)).toEqual(['Whiteboards/Plan.canvas', 'docs/alt.canvas'])
   })
 
   it('liest, schreibt und öffnet ein Board erneut', async () => {
     const { route } = profile('profil-1')
-    const path = '.minimap/whiteboards/Plan.canvas'
+    const path = 'Whiteboards/Plan.canvas'
     await route.call(whiteboardLibrary.create, { scope: 'project', name: 'Plan' }, page)
 
     const opened = await route.call(whiteboardLibrary.read, { scope: 'project', path }, page)
@@ -130,19 +131,19 @@ describe('Speicherbereich Projekt', () => {
 
     expect((await route.call(whiteboardLibrary.library, { scope: 'project' }, page)).boards).toEqual([])
     await route.call(whiteboardLibrary.create, { scope: 'project', name: 'Plan' }, page)
-    expect(await filesUnder(projectB)).toEqual(['.minimap/whiteboards/Plan.canvas'])
-    expect(await filesUnder(projectA)).toEqual(['.minimap/whiteboards/Plan.canvas', 'docs/alt.canvas'])
+    expect(await filesUnder(projectB)).toEqual(['Whiteboards/Plan.canvas'])
+    expect(await filesUnder(projectA)).toEqual(['Whiteboards/Plan.canvas', 'docs/alt.canvas'])
   })
 
   it('überschreibt kein gleichnamiges Board (whiteboard-canvas/02)', async () => {
     const { route } = profile('profil-1')
     await route.call(whiteboardLibrary.create, { scope: 'project', name: 'Plan' }, page)
-    const file = join(projectA, '.minimap', 'whiteboards', 'Plan.canvas')
+    const file = join(projectA, 'Whiteboards', 'Plan.canvas')
     await writeFile(file, board('meins'))
 
     expect(await route.call(whiteboardLibrary.create, { scope: 'project', name: ' Plan ' }, page)).toEqual({
       reason: 'exists',
-      entry: '.minimap/whiteboards/Plan.canvas'
+      entry: 'Whiteboards/Plan.canvas'
     })
     expect(await readFile(file, 'utf8')).toBe(board('meins'))
   })
@@ -276,7 +277,7 @@ describe('Getrennte Bereiche', () => {
       page
     )
 
-    expect(await readFile(join(projectA, '.minimap/whiteboards/Plan.canvas'), 'utf8')).toBe(emptyBoard)
+    expect(await readFile(join(projectA, 'Whiteboards/Plan.canvas'), 'utf8')).toBe(emptyBoard)
     expect(
       (await route.call(whiteboardLibrary.library, { scope: 'project' }, page)).boards.every((b) => !b.archived)
     ).toBe(true)
@@ -320,7 +321,7 @@ describe('Getrennte Bereiche', () => {
     ).toEqual({ kind: 'failed', reason: 'denied', entry: 'docs/alt.canvas' })
     expect(await route.call(whiteboardLibrary.create, { scope: 'project', name: 'Plan' }, page)).toEqual({
       reason: 'denied',
-      entry: '.minimap/whiteboards/Plan.canvas'
+      entry: 'Whiteboards/Plan.canvas'
     })
     await expect(readdir(join(folder, 'whiteboards'))).rejects.toThrow()
   })

@@ -17,14 +17,15 @@ import { CANVAS_EDIT_BYTES } from '../../../../../shared/canvas/model'
 import { parseCanvas } from '../../../../../shared/canvas/parse'
 import { serializeCanvas } from '../../../../../shared/canvas/serialize'
 import type { WhiteboardGroupResult } from '../../../../../shared/contract/whiteboard-library'
-import { fileProblem, type FileReason, type Refused } from '../../../../../shared/file-problem'
+import { fileProblem } from '../../../../../shared/file-problem'
+import { canvasEntry, countedName } from '../../../../../shared/whiteboard/file-name'
 import { carryReferences } from '../../../../../shared/whiteboards/references'
 import { inTemplateFolder, newTemplatePath, TEMPLATE_FOLDER } from '../../../../../shared/whiteboards/template-path'
 import type { EnvironmentFiles } from '../../../../ports/environment-files'
+import type { createCanvasFile } from '../../../../whiteboards'
 import { readIndex } from './index-file'
 import type { createIndexStore, IndexWrite } from './index-store'
 import { withNewTemplate, withoutTemplate, withTemplateName } from './index-templates'
-import { isCanvasEntry } from './scan'
 import { templatePolicy } from './template-policy'
 
 type IndexStore = ReturnType<typeof createIndexStore>
@@ -35,8 +36,8 @@ interface TemplateParts {
   files: EnvironmentFiles
   store: IndexStore
   rootOf(place: WhiteboardPlace): AbsolutePath
-  /** Legt den Ordner der Vorlagen an; die Wurzel des Bereichs oder warum nicht. */
-  folderOf(place: WhiteboardPlace): Promise<AbsolutePath | Refused<FileReason>>
+  /** Legt eine Datei an, wo noch keine liegt; der Ordner entsteht mit. */
+  createIn(place: WhiteboardPlace, file: Parameters<typeof createCanvasFile>[2]): ReturnType<typeof createCanvasFile>
   newId(): string
 }
 
@@ -52,7 +53,7 @@ interface TemplateSource {
  * auf ein Board oder anderswohin zeigt, löscht nichts.
  */
 export function templateFile(place: WhiteboardPlace, path: string): EntryPath | undefined {
-  if (!isCanvasEntry(path) || !inTemplateFolder(place.scope, path)) return undefined
+  if (!canvasEntry(path) || !inTemplateFolder(place.scope, path)) return undefined
   const name = path.slice(TEMPLATE_FOLDER[place.scope].length + 1)
   return name.includes('/') ? undefined : childEntry(TEMPLATE_FOLDER[place.scope], name)
 }
@@ -63,7 +64,7 @@ const MAX_FILE_TRIES = 20
 const withId = (written: IndexWrite, id: string): WhiteboardGroupResult =>
   'ok' in written ? { ok: true, id } : written
 
-export function whiteboardTemplates({ files, store, rootOf, folderOf, newId }: TemplateParts) {
+export function whiteboardTemplates({ files, store, rootOf, createIn, newId }: TemplateParts) {
   /** Das Layout des Boards für die Vorlage unter `target`, oder warum nicht. */
   async function layoutOf(place: WhiteboardPlace, input: TemplateSource, target: EntryPath) {
     const read = await files.readText(rootOf(place), input.source, { maxBytes: CANVAS_EDIT_BYTES })
@@ -80,39 +81,23 @@ export function whiteboardTemplates({ files, store, rootOf, folderOf, newId }: T
     return { text: serializeCanvas({ ...parsed.file, doc: carryReferences(parsed.file.doc, policy).doc }) }
   }
 
-  /**
-   * Schreibt die Datei unter dem Namen, sonst unter „Name 2“, „Name 3“ …: Nach einem Umbenennen
-   * trägt eine Datei noch den alten Namen. Nichts wird überschrieben.
-   */
-  async function writeFree(root: AbsolutePath, place: WhiteboardPlace, name: string, text: string) {
-    let last = fileProblem('exists', name)
-    for (let count = 1; count <= MAX_FILE_TRIES; count++) {
-      const target = newTemplatePath(place.scope, count === 1 ? name : `${name.trim()} ${count}`)
-      if (target === undefined) return fileProblem('outside', name)
-      const written = await files.update(root, target, () => text, { expect: 'absent' })
-      if (!('reason' in written)) return target
-      last = fileProblem(written.reason, target)
-      if (written.reason !== 'exists') return last
-    }
-    return last
-  }
-
   async function saveTemplate(place: WhiteboardPlace, input: TemplateSource): Promise<WhiteboardGroupResult> {
-    if (!isCanvasEntry(input.source) || inTemplateFolder(place.scope, input.source))
+    if (!canvasEntry(input.source) || inTemplateFolder(place.scope, input.source))
       return fileProblem('outside', input.source)
     if (!input.name.trim()) return { refused: 'empty' }
     const first = newTemplatePath(place.scope, input.name)
     if (first === undefined) return fileProblem('outside', input.name)
     const layout = await layoutOf(place, input, first)
     if ('reason' in layout) return layout
-    const root = await folderOf(place)
-    if (typeof root === 'object') return fileProblem(root.reason, first)
-    const target = await writeFree(root, place, input.name, layout.text)
-    if (typeof target === 'object') return target
+    // Nach einem Umbenennen trägt eine Datei noch den alten Namen: Dann heißt die neue „Name 2“, „Name 3“ …
+    const names = Array.from({ length: MAX_FILE_TRIES }, (_, at) => countedName(input.name.trim(), at + 1))
+    const made = await createIn(place, { folder: TEMPLATE_FOLDER[place.scope], names, text: layout.text })
+    if ('reason' in made) return fileProblem(made.reason, first)
+    const target = made.entry
     const id = newId()
     const indexed = await store.change(place, (raw) => withNewTemplate(raw, { id, name: input.name, path: target }), '')
     // Ohne Eintrag bliebe die Datei verwaist: Sie geht wieder, der Grund des Index zählt.
-    if (!('ok' in indexed)) await files.remove(root, target)
+    if (!('ok' in indexed)) await files.remove(rootOf(place), target)
     return withId(indexed, id)
   }
 

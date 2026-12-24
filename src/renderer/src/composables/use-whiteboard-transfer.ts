@@ -70,6 +70,7 @@ export function useWhiteboardTransfer() {
   const error = ref('')
 
   const targetPaths = computed(() => target.value?.boards.map((board) => board.path) ?? [])
+  const targetFolder = computed(() => target.value?.folder)
   const choices = computed(() => {
     const groups = target.value?.groups ?? []
     return parentChoices(groupTree(groups), groups, undefined)
@@ -207,6 +208,7 @@ export function useWhiteboardTransfer() {
     preview,
     choices,
     targetPaths,
+    targetFolder,
     checking,
     busy,
     error,

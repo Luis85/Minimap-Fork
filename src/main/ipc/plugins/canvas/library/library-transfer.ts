@@ -28,15 +28,16 @@ import type {
 } from '../../../../../shared/contract/whiteboard-library'
 import type { FileReason, Refused } from '../../../../../shared/file-problem'
 import { isRecord } from '../../../../../shared/util/as-object'
-import { NEW_BOARD_FOLDER, newBoardPath } from '../../../../../shared/whiteboards/board-name'
+import { canvasEntry, whiteboardNameOf } from '../../../../../shared/whiteboard/file-name'
+import { newBoardPath } from '../../../../../shared/whiteboards/board-name'
 import { carryReferences } from '../../../../../shared/whiteboards/references'
 import { replacedReferences } from '../../../../../shared/whiteboards/transfer'
 import type { WhiteboardProfile } from '../../../../ports/whiteboard-profile'
 import type { EnvironmentFiles } from '../../../../ports/environment-files'
+import type { createCanvasFile } from '../../../../whiteboards'
 import { readIndex, sorted, withBoard } from './index-file'
 import { hasGroup } from './index-groups'
 import type { createIndexStore } from './index-store'
-import { boardName, isCanvasEntry } from './scan'
 import { transferPolicy } from './transfer-policy'
 import { changeViews, viewsOf } from './views'
 
@@ -49,8 +50,10 @@ interface TransferParts {
   stored: WhiteboardProfile
   store: IndexStore
   rootOf(place: Place): AbsolutePath
-  /** Legt den Ordner neuer Boards an; die Wurzel des Bereichs oder warum nicht. */
-  folderOf(place: Place): Promise<AbsolutePath | Refused<FileReason>>
+  /** Der Ordner neuer Boards, relativ zur Wurzel des Bereichs, oder warum er sich nicht lesen lässt. */
+  boardFolder(place: Place): Promise<EntryPath | Refused<FileReason>>
+  /** Legt eine Datei an, wo noch keine liegt; der Ordner entsteht mit. */
+  createIn(place: Place, file: Parameters<typeof createCanvasFile>[2]): ReturnType<typeof createCanvasFile>
   /** Der Index des Bereichs als Objekt, ohne zu schreiben. */
   rawIndexOf(place: Place): Promise<unknown>
 }
@@ -71,10 +74,7 @@ interface TransferChoice {
 }
 
 /** Ein Board im Ordner neuer Boards des Ziels: Von dort aus rechnet die Vorschau die Bezüge. */
-const TARGET_PROBE = {
-  project: childEntry(NEW_BOARD_FOLDER.project, 'board.canvas'),
-  personal: childEntry(NEW_BOARD_FOLDER.personal, 'board.canvas')
-}
+const PROBE_FILE = 'board.canvas'
 
 const refused = <R extends string>(reason: R): Refused<R> => ({ reason })
 
@@ -96,7 +96,7 @@ function indexes(raw: unknown, board: { id: string; path: string }): boolean {
 const environmentOf = (place: Place): AbsolutePath | undefined =>
   place.scope === 'project' ? place.environment : undefined
 
-export function whiteboardTransfer({ files, stored, store, rootOf, folderOf, rawIndexOf }: TransferParts) {
+export function whiteboardTransfer({ files, stored, store, rootOf, boardFolder, createIn, rawIndexOf }: TransferParts) {
   /** Nimmt das Board aus jeder Ansicht des Bereichs: keine Anheftung, kein Platz in einer Reihenfolge. */
   function forgetEverywhere(place: Place, id: string): void {
     const views = viewsOf(stored.views, place.scope, environmentOf(place))
@@ -118,8 +118,8 @@ export function whiteboardTransfer({ files, stored, store, rootOf, folderOf, raw
    * Bezüge hängen nur vom Ordner neuer Boards im Ziel ab, nicht vom Namen: Die Vorschau gilt für
    * jeden Namen, der im Dialog noch kommt.
    */
-  async function carried({ from, to, source }: TransferRequest) {
-    if (from.scope === to.scope || !isCanvasEntry(source.path)) return refused('outside')
+  async function carried({ from, to, source }: TransferRequest, folder: EntryPath) {
+    if (from.scope === to.scope || !canvasEntry(source.path)) return refused('outside')
     const read = await files.readText(rootOf(from), source.path, { maxBytes: CANVAS_EDIT_BYTES })
     if (!('text' in read)) return refused(read.reason)
     const parsed = parseCanvas(read.text)
@@ -128,7 +128,7 @@ export function whiteboardTransfer({ files, stored, store, rootOf, folderOf, raw
     const environment = environmentOf(from) ?? environmentOf(to)
     const policy = await transferPolicy(files, parsed.file.doc, environment, {
       source: { scope: from.scope, path: source.path },
-      target: { scope: to.scope, path: TARGET_PROBE[to.scope] }
+      target: { scope: to.scope, path: childEntry(folder, PROBE_FILE) }
     })
     const { doc, neutral } = carryReferences(parsed.file.doc, policy)
     return {
@@ -139,18 +139,21 @@ export function whiteboardTransfer({ files, stored, store, rootOf, folderOf, raw
   }
 
   async function transferPreview(request: TransferRequest): Promise<WhiteboardTransferPreviewResult> {
-    const result = await carried(request)
+    const folder = await boardFolder(request.to)
+    if (typeof folder === 'object') return folder
+    const result = await carried(request, folder)
     if ('reason' in result) return result
     return { ok: true, text: result.text, hash: result.hash, replaced: result.replaced }
   }
 
   /** Schreibt das Ziel, wo noch nichts liegt, und liest es zurück; sonst der Grund, und kein eigenes Ziel bleibt. */
-  async function writeTarget(root: AbsolutePath, target: EntryPath, text: string) {
-    const written = await files.update(root, target, () => text, { expect: 'absent' })
-    if ('reason' in written) return written
-    const back = await files.readText(root, target, { maxBytes: CANVAS_EDIT_BYTES })
-    if ('text' in back && back.text === text) return { version: back.version }
-    await files.remove(root, target, { expect: { version: written.version } })
+  async function writeTarget(to: Place, file: Parameters<typeof createCanvasFile>[2]) {
+    const made = await createIn(to, file)
+    if ('reason' in made) return made
+    const root = rootOf(to)
+    const back = await files.readText(root, made.entry, { maxBytes: CANVAS_EDIT_BYTES })
+    if ('text' in back && back.text === file.text) return { version: back.version }
+    await files.remove(root, made.entry, { expect: { version: made.version } })
     return refused('failed')
   }
 
@@ -184,18 +187,18 @@ export function whiteboardTransfer({ files, stored, store, rootOf, folderOf, raw
   }
 
   async function transfer(request: TransferRequest, choice: TransferChoice): Promise<WhiteboardTransferResult> {
-    const target = newBoardPath(request.to.scope, choice.name)
+    const folder = await boardFolder(request.to)
+    if (typeof folder === 'object') return folder
+    const target = newBoardPath(folder, choice.name)
     if (target === undefined) return refused('outside')
-    const board = await carried(request)
+    const board = await carried(request, folder)
     if ('reason' in board) return board
     if (board.hash !== choice.hash) return refused('changed')
-    const root = await folderOf(request.to)
-    if (typeof root === 'object') return root
-    const written = await writeTarget(root, target, board.text)
+    const written = await writeTarget(request.to, { folder, names: [choice.name.trim()], text: board.text })
     if ('reason' in written) return written
     const indexed = await indexTarget(request.to, target, choice.group)
     if (indexed) {
-      await files.remove(root, target, { expect: { version: written.version } })
+      await files.remove(rootOf(request.to), target, { expect: { version: written.version } })
       return indexed
     }
     forgetEverywhere(request.to, target)
@@ -205,7 +208,7 @@ export function whiteboardTransfer({ files, stored, store, rootOf, folderOf, raw
       board: {
         id: target,
         path: target,
-        name: boardName(target),
+        name: whiteboardNameOf(target),
         archived: false,
         ...(choice.group !== undefined ? { group: choice.group } : {})
       },

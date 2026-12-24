@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { absolutePath, entryPath } from '@src/shared/brands'
-import { INKS, type Board } from '@src/shared/whiteboard/board'
+import { INKS, QUICK_STYLE, type Board } from '@src/shared/whiteboard/board'
 import { createWhiteboardFiles } from '@src/main/whiteboards'
-import { WHITEBOARD_BYTES, type WhiteboardPage } from '@src/shared/whiteboard/saved'
+import { CANVAS_EDIT_BYTES } from '@src/shared/canvas/model'
+import type { WhiteboardPage } from '@src/shared/whiteboard/saved'
 import { memoryFiles } from '../../../fakes/memory-files'
 
 const ROOT = absolutePath('/projekte/nordlicht')
 const decoder = new TextDecoder()
 
 const board: Board = {
-  strokes: [{ id: 's1', tool: 'pen', points: [1, 2, 30, 40], color: INKS.red }],
+  strokes: [{ id: 's1', tool: 'pen', points: [1, 2, 30, 40], color: INKS.red, ...QUICK_STYLE }],
   notes: [{ id: 'n1', x: 10, y: 20, text: 'Idee' }]
 }
 const page: WhiteboardPage = {
@@ -105,7 +106,10 @@ describe('Whiteboard speichern: nichts geht verloren', () => {
 
 describe('Whiteboards der Seiten', () => {
   it('heißen wie ihre Seite; ist der Name vergeben, zählt er weiter', async () => {
-    const { whiteboards, text } = setUp({ 'Whiteboards/Sessions.canvas': 'fremd', 'Whiteboards/Sessions 2.canvas': '' })
+    const { whiteboards, text } = setUp({
+      'Whiteboards/Sessions.canvas': 'fremd',
+      'Whiteboards/Sessions 2.canvas': '{'
+    })
     const file = await whiteboards.save(ROOT, { board, target: { kind: 'page', page } })
     expect(file).toMatchObject({ name: 'Sessions 3' })
     expect(text('Whiteboards/Sessions.canvas')).toBe('fremd')
@@ -114,7 +118,7 @@ describe('Whiteboards der Seiten', () => {
 
   it('ein Ordner, eine zu große Datei und eine, die kein Text ist, zählen als vergeben, auch anders geschrieben', async () => {
     const { whiteboards } = setUp({
-      'Whiteboards/sessions.CANVAS': 'x'.repeat(WHITEBOARD_BYTES + 1),
+      'Whiteboards/sessions.CANVAS': 'x'.repeat(CANVAS_EDIT_BYTES + 1),
       'Whiteboards/Sessions 2.canvas/im Ordner.md': '',
       'Whiteboards/Sessions 3.canvas': '\0'
     })
@@ -164,14 +168,15 @@ describe('Whiteboards auflisten', () => {
     for (const [name, content] of Object.entries(others))
       await files.writeText(ROOT, entryPath('Whiteboards', name), content, 'any')
     const list = await whiteboards.list(ROOT)
-    expect(list).toMatchObject({ files: [file] })
+    expect(list).toMatchObject({ files: [{ name: 'fremd' }, file] })
     expect('unreadable' in list && list.unreadable.map(({ name, reason }) => [name, reason])).toEqual([
-      ['fremd', 'not-a-whiteboard'],
       ['kaputt', 'not-a-whiteboard'],
       ['liste', 'not-a-whiteboard'],
       ['neuer', 'newer-version']
     ])
-    expect(await whiteboards.open(ROOT, 'Whiteboards/fremd.canvas')).toEqual({ reason: 'not-a-whiteboard' })
+    expect(await whiteboards.open(ROOT, 'Whiteboards/fremd.canvas')).toMatchObject({
+      board: { strokes: [], notes: [] }
+    })
     expect(await whiteboards.open(ROOT, 'Whiteboards/neuer.canvas')).toEqual({ reason: 'newer-version' })
   })
 })

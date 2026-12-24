@@ -8,7 +8,9 @@
  * Hauptprozesses steht unter den Feldern, der Name bleibt zum Ändern stehen.
  */
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
-import { boardNameProblem, NEW_BOARD_FOLDER, newBoardPath } from '../../../../shared/whiteboards/board-name'
+import type { EntryPath } from '../../../../shared/brands'
+import { MAX_WHITEBOARD_NAME } from '../../../../shared/whiteboard/file-name'
+import { boardNameProblem, boardTarget } from '../../../../shared/whiteboards/board-name'
 import { useMessages } from '../../composables/use-i18n'
 import type { TransferPreview, TransferRequest } from '../../composables/use-whiteboard-transfer'
 import { boardPreview } from '../../whiteboards/board-preview'
@@ -21,6 +23,8 @@ const props = defineProps<{
   preview: TransferPreview | undefined
   choices: readonly { id: string; path: string }[]
   targetPaths: readonly string[]
+  /** Der Ordner neuer Boards im Ziel; fehlt, solange er nicht bekannt ist. */
+  targetFolder: EntryPath | undefined
   checking: boolean
   busy: boolean
   error: string
@@ -35,11 +39,8 @@ const name = ref(props.request.board.name)
 const group = ref('')
 const edited = ref(false)
 
-const problem = computed(() => boardNameProblem(props.request.to, name.value, props.targetPaths))
-const targetPath = computed(() => {
-  const folder = NEW_BOARD_FOLDER[props.request.to]
-  return newBoardPath(props.request.to, name.value) ?? (folder ? `${folder}/` : '')
-})
+const problem = computed(() => boardNameProblem(props.targetFolder, name.value, props.targetPaths))
+const targetPath = computed(() => boardTarget(props.targetFolder, name.value))
 const message = computed(() => {
   if (props.error && !edited.value) return props.error
   return problem.value === 'invalid' || problem.value === 'exists' ? words.value.problem[problem.value] : ''
@@ -96,7 +97,7 @@ function cancel(): void {
             ref="field"
             :value="name"
             type="text"
-            maxlength="200"
+            :maxlength="MAX_WHITEBOARD_NAME"
             autocomplete="off"
             spellcheck="false"
             :readonly="busy"

@@ -101,7 +101,7 @@ describe('Board aus einer Vorlage anlegen', () => {
 
     const created = await lib.createFromTemplate(projectPlace(), 'Sprint 12', { id: 't1', environment: project })
 
-    const path = '.minimap/whiteboards/Sprint 12.canvas'
+    const path = 'Whiteboards/Sprint 12.canvas'
     expect(created).toEqual({ board: { id: path, path, name: 'Sprint 12', archived: false } })
     const doc = JSON.parse(await readFile(join(project, path), 'utf8')) as Doc
     expect(doc.nodes.map((node) => [node.id, node.type, node.file])).toEqual([
@@ -133,7 +133,7 @@ describe('Board aus einer Vorlage anlegen', () => {
     expect(preview).toMatchObject({ neutral: ['n2'] })
     await lib.createFromTemplate(projectPlace(), 'Neu', { id: 't1', environment: project })
 
-    const text = await readFile(join(project, '.minimap/whiteboards/Neu.canvas'), 'utf8')
+    const text = await readFile(join(project, 'Whiteboards/Neu.canvas'), 'utf8')
     const doc = JSON.parse(text) as Doc
     expect(doc.nodes[1]).toMatchObject({ id: 'n2', type: 'text', text: '' })
     expect(text).not.toContain('01.md')
@@ -153,12 +153,13 @@ describe('Board aus einer Vorlage anlegen', () => {
 
   it('überschreibt kein vorhandenes Board', async () => {
     const lib = await retro()
-    await writeFile(join(project, '.minimap/whiteboards/Neu.canvas'), 'eigen')
+    await mkdir(join(project, 'Whiteboards'))
+    await writeFile(join(project, 'Whiteboards/Neu.canvas'), 'eigen')
 
     expect(await lib.createFromTemplate(projectPlace(), 'Neu', { id: 't1', environment: project })).toMatchObject({
       reason: 'exists'
     })
-    expect(await readFile(join(project, '.minimap/whiteboards/Neu.canvas'), 'utf8')).toBe('eigen')
+    expect(await readFile(join(project, 'Whiteboards/Neu.canvas'), 'utf8')).toBe('eigen')
   })
 
   it('startet aus einer Arbeitsvorlage nichts: genau eine Datei, ohne Sessions, Aufträge und Regeln', async () => {
@@ -174,11 +175,11 @@ describe('Board aus einer Vorlage anlegen', () => {
 
     await lib.createFromTemplate(projectPlace(), 'Start', { id: 't1', environment: project })
 
-    const text = await readFile(join(project, '.minimap/whiteboards/Start.canvas'), 'utf8')
+    const text = await readFile(join(project, 'Whiteboards/Start.canvas'), 'utf8')
     for (const word of ['sessions', 'jobs', 'assignment', 'rules', 'approvals']) expect(text).not.toContain(word)
     expect(await canvasFiles(project)).toEqual([
-      '.minimap/whiteboards/Start.canvas',
       '.minimap/whiteboards/templates/Retro.canvas',
+      'Whiteboards/Start.canvas',
       'docs/plan.canvas'
     ])
     expect(await readFile(indexPath(), 'utf8')).toBe(index)

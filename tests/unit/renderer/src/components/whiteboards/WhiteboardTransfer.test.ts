@@ -2,6 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
+import { entryPath, ROOT_ENTRY } from '@src/shared/brands'
 import { contract } from '@src/shared/contract'
 import type {
   WhiteboardLibrary,
@@ -28,6 +29,7 @@ afterEach(() => {
 const libraries: Record<WhiteboardScope, WhiteboardLibrary> = {
   project: {
     scope: 'project',
+    folder: entryPath('Whiteboards'),
     boards: [
       { id: 'plan', path: 'docs/plan.canvas', name: 'Plan', archived: false },
       { id: 'frage', path: 'docs/Was nun?.canvas', name: 'Was nun?', archived: false }
@@ -39,6 +41,7 @@ const libraries: Record<WhiteboardScope, WhiteboardLibrary> = {
   },
   personal: {
     scope: 'personal',
+    folder: ROOT_ENTRY,
     boards: [{ id: 'Notizen.canvas', path: 'Notizen.canvas', name: 'Notizen', archived: false }],
     groups: [
       { id: 'g1', name: 'Produkt' },
@@ -93,7 +96,7 @@ function mount(answers: Answers = {}) {
         ok: true,
         board: {
           id: `${name}.canvas`,
-          path: to === 'personal' ? `${name}.canvas` : `.minimap/whiteboards/${name}.canvas`,
+          path: to === 'personal' ? `${name}.canvas` : `Whiteboards/${name}.canvas`,
           name,
           archived: false,
           ...(group !== undefined ? { group } : {})
@@ -276,7 +279,7 @@ describe('Nach „Projekt“ kopieren', () => {
 
     expect(preview).toHaveBeenCalledWith({ from: 'personal', path: 'Notizen.canvas', to: 'project' })
     expect(dialog()!.querySelector('.route')?.textContent).toBe('Persönlich → Projekt')
-    expect(dialog()!.querySelector('.target')?.textContent).toBe('.minimap/whiteboards/Notizen.canvas')
+    expect(dialog()!.querySelector('.target')?.textContent).toBe('Whiteboards/Notizen.canvas')
     expect([...dialog()!.querySelectorAll('option')].map((option) => option.textContent)).toEqual([
       'Ohne Gruppe',
       'Team'
@@ -287,7 +290,7 @@ describe('Nach „Projekt“ kopieren', () => {
     expect(useWhiteboardScopeStore().scope).toBe('project')
     expect(useWhiteboardLibraryStore().opened).toEqual({
       scope: 'project',
-      path: '.minimap/whiteboards/Notizen.canvas',
+      path: 'Whiteboards/Notizen.canvas',
       name: 'Notizen'
     })
   })
