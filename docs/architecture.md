@@ -196,7 +196,7 @@ flowchart LR
 | Session-Kern | Schreibreservierungen zentral, sonst mindestens sieben Ablagen ohne gemeinsamen Eintrag | geplant | kein Ticket |
 | Sessions, Terminal, Board als feste Kern-Erweiterungen | Routen direkt in `routes/all.ts` | geplant | kein Ticket |
 | Projekt-Kit | Dateien und Skills im Ordner; kein Werkzeug ohne die App | geplant | kein Ticket |
-| Einstellungen als Schicht, deklarativ je Erweiterung | zwei Formate (Valibot im Kern, Daten im Manifest) und zwei Ablagen; Seite und Suchindex von Hand; keine Prüfung im Hauptprozess und kein Ereignis für Nutzer-Erweiterungen | geplant | app-rahmen/50, architecture/147, erweiterungen/38 |
+| Einstellungen als Schicht, deklarativ je Erweiterung | ein Schema, ein Schreiber und ein Port für `settings.json` stehen (app-rahmen/50, architecture/147); zwei Formate (Valibot im Kern, Daten im Manifest) und zwei Ablagen; Seite und Suchindex von Hand; keine Prüfung im Hauptprozess und kein Ereignis für Nutzer-Erweiterungen | geplant | kein Ticket; das Sonderrecht `core.settings`: erweiterungen/38 |
 
 ### Offen
 

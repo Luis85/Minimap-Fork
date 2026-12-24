@@ -189,15 +189,15 @@ Eine Schicht im Kern führt alle Einstellungen: was es gibt, was gilt, wer ände
 | Ausweg: eine selbst gezeichnete Zeile oder Seite | Bleibt als Platz `settingsSection`. Was dort steht, speichert über dieselbe Schicht; die Suche findet nur den Titel. |
 | Definitionen enthalten Funktionen (`validate`, `visible`, `disabled`) | **Anders: reine Daten.** CLI, MCP und HTTP müssen sie ohne Fenster lesen, Nutzer-Plugins liefern sie in `extension.json`. Grenzen stehen als Felder, Bedingungen als Ausdruck über andere Schlüssel (`when: { key, equals }`). |
 | Prüfung im Fenster | **Anders: im Kern**, bei jedem Schreiben aus jeder Tür. |
-| Keine Meldung an das Plugin bei einer Änderung | **Anders:** `settings.watch` und ein Ereignis je Änderung. |
-| Eine Ablage je Plugin (`data.json`), ein Geltungsbereich | **Anders:** Geltung je Definition, siehe unten. |
+| Kein `onChange` je Zeile; die App speichert selbst | Übernommen, und dazu `settings.watch` mit einem Ereignis je Änderung, weil auch CLI und Agenten schreiben. |
+| Bindung an die Einstellungen des einen Plugins; eine Geltung nennen die gelesenen Seiten nicht | **Dazu:** Geltung je Definition, siehe unten. |
 | Beschreibung unter jeder Zeile | **Anders:** Das Fenster zeigt keine Hinweissätze (Entscheidung 8 in `einstellungen-neu.md`). Eine Beschreibung dient nur `settings.describe` und der Suche. |
 
 **Regeln der Schicht:**
 
 - **Ein Format für alle.** Kern, Kern-Plugin und Nutzer-Plugin deklarieren dieselbe Definition; der Typ des Werts und sein Schema leiten sich daraus ab, nicht umgekehrt.
 - **Schlüssel gehören ihrem Besitzer:** `<plugin>.<schlüssel>`, der Kern unter eigenem Namen. Kein Plugin liest oder schreibt die Schlüssel eines anderen.
-- **Geltung je Definition:** `profile` (alle Ordner) oder `environment` (dieser Ordner). Gilt beides, gewinnt der Ordner. Die Seite nennt die Geltung als Wort (Entscheidung 2 in `einstellungen-neu.md`).
+- **Geltung je Definition:** entweder `profile` (alle Ordner) oder `environment` (dieser Ordner), nie beides. So hat jeder Wert genau eine Ablage. Die Seite nennt die Geltung als Wort (Entscheidung 2 in `einstellungen-neu.md`).
 - **Ein Schreiber, ein Port.** Nur die Schicht schreibt; Dateinamen und Fassungen kennt nur der Adapter. Eine Einstellung hat genau eine Ablage (ADR `0038`).
 - **Ergebnis statt Stille.** Schreiben antwortet mit Wert oder Grund (`unknown-key`, `invalid`, `not-allowed`, `failed`).
 - **Geheimnisse** sind eine Art der Definition. Der Wert liegt im Schlüsselbund des Systems hinter einem Port; die Datei hält nur den Verweis, Lesen antwortet mit „gesetzt“ oder „nicht gesetzt“. Hier liegen die API-Schlüssel aus E4.
@@ -213,7 +213,7 @@ Eine Schicht im Kern führt alle Einstellungen: was es gibt, was gilt, wer ände
 | CLI, MCP, HTTP | Operationen `settings.list`, `settings.describe`, `settings.get`, `settings.set`, `settings.watch`; Lesen ab Stufe `see`, Schreiben mit `control` |
 | Projekt-Kit | liest die Werte mit Geltung `environment`, soweit sie im Projektordner liegen |
 
-**Offen:** welche der über 15 Dateien Einstellungen sind und welche Bestand oder Zustand; ob eine dritte Geltung „Projekt, mit dem Team geteilt“ (im Repository) dazukommt; ob Bedingungen als Daten für die heutigen Sonderfälle reichen; der Umzug der Schlüssel ohne Namensraum.
+**Offen:** ob eine Vorgabe für alle Ordner je Ordner überschrieben werden darf (das wären zwei Ablagen für einen Wert und widerspräche ADR `0038`); welche der über 15 Dateien Einstellungen sind und welche Bestand oder Zustand; ob eine dritte Geltung „Projekt, mit dem Team geteilt“ (im Repository) dazukommt; ob Bedingungen als Daten für die heutigen Sonderfälle reichen; der Umzug der Schlüssel ohne Namensraum.
 
 ## Session-Kern
 
@@ -440,7 +440,7 @@ Noch nicht entschieden. G5 (Architektur) trifft der Nutzer nach der Prüfung die
 ## Offen
 
 - Bedingungen der Hersteller für `claude -p` und `codex app-server` in einem Produkt Dritter: Einordnung von Minimap (lokal und quelloffen) und was für `claude -p` gilt.
-- Einstellungen (E10): die vier Fragen am Ende des Abschnitts „Einstellungen“.
+- Einstellungen (E10): die Fragen am Ende des Abschnitts „Einstellungen“.
 - ACP (E8) und die acht Konzepte aus dem App-Server von Codex sind Vorschläge aus den Untersuchungen; der Nutzer bestätigt sie mit G5.
 - Wer `control` erteilt, wenn kein Fenster offen ist, und wie das Tor die CLI des Besitzers von der CLI eines Agenten im selben Konto unterscheidet (Abschnitt „Ein Tor, ein Rechtemodell“). Davon hängt A4 ab.
 - Ob das Programm der App ohne Fenster als Kern genügt oder der Kern unter reinem Node Voraussetzung ist (Spike aus E2); was aus `minimap autopilot` und seiner Sperre je Ordner wird.
