@@ -14,6 +14,8 @@ import type { ResumeSessionResult } from '../../shared/session'
 import { messages } from '../../shared/i18n/current'
 import type { Failure } from '../../shared/failure'
 import { worktreeEnvironment, type AgentWorktree } from '../../shared/git/worktree-agent'
+import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
+import { refusalFailure } from '../../shared/cli-calls/refusal'
 import { isFolder } from '../environment'
 import type { DirectTerminalSessions, TerminalCommand } from '../ports/agent-provider'
 import type { AttachId, ClaudeCli } from '../ports/claude-cli'
@@ -27,7 +29,7 @@ import { backgroundWriter, launchAttempt, type ManualWriter } from './background
 export interface ResumeDependencies extends SessionFolderUse, ManualWriter {
   terminalAllowed?: (root: string, cwd?: string, model?: string, instanceId?: string) => boolean
   canLaunch?: () => Promise<boolean>
-  cli: Pick<ClaudeCli, 'resumeInBackground' | 'stop' | 'remove' | 'checkStart'>
+  cli: Pick<ClaudeCli, 'resumeInBackground' | 'stop' | 'remove' | 'checkStart' | 'accountOf' | 'accountOn'>
   /** Prüft den Arbeitsordner der Session. */
   files: Pick<EnvironmentFiles, 'folderAt'>
   whereabouts(sessionId: SessionId): Promise<Whereabouts>
@@ -164,7 +166,7 @@ async function launchResumed(
 ): Promise<ResumeClaim> {
   const { deps, environmentPath, sessionId, cwd } = context
   const worktree = await deps.worktreeOf(environmentPath, cwd)
-  const failure = await checkLaunch(deps, environmentPath, cwd, direct?.instanceId)
+  const failure = await checkLaunch(context, direct?.instanceId)
   if (failure) return failure
   const env = worktree && worktreeEnvironment(worktree)
   if (direct) {
@@ -191,7 +193,7 @@ async function continueSession(
     return refused('elsewhere', messages().failures.resume.newId)
   }
   if (accepted) {
-    const failure = await checkLaunch(deps, environmentPath, cwd, direct?.instanceId)
+    const failure = await checkLaunch(context, direct?.instanceId)
     if (failure) return failure
   }
   await deps.wake?.(sessionId)
@@ -200,11 +202,9 @@ async function continueSession(
 }
 
 /** Eine gestoppte Session weckt erst das Anhängen; davor darf ihr Konto nicht dagegen sprechen (mehrere-konten/04). */
-async function wakeStopped(
-  { deps, environmentPath, sessionId, cwd }: ResumeContext,
-  attachId: AttachId
-): Promise<ResumeClaim> {
-  const refusal = await checkLaunch(deps, environmentPath, cwd)
+async function wakeStopped(context: ResumeContext, attachId: AttachId): Promise<ResumeClaim> {
+  const { deps, sessionId, cwd } = context
+  const refusal = await checkLaunch(context)
   if (refusal) return refusal
   const failure = await deps.cli.checkStart?.({ path: 'claude.terminal', cwd }, sessionId)
   if (failure) return { failure }
@@ -213,10 +213,13 @@ async function wakeStopped(
   return { attachId }
 }
 
-async function checkLaunch(deps: ResumeDependencies, root: AbsolutePath, cwd: AbsolutePath, instanceId?: string) {
+async function checkLaunch({ deps, environmentPath: root, sessionId, cwd }: ResumeContext, instanceId?: string) {
   if (deps.canLaunch && !(await deps.canLaunch())) return refused('gone', messages().failures.common.launchDenied)
   if (deps.terminalAllowed && !deps.terminalAllowed(root, cwd, undefined, instanceId))
     return refused('invalid-input', messages().failures.common.executionDenied)
+  // Im Projekt ausgeschaltet (D20): Eine laufende hängt sich weiter an, fortgesetzt wird keine.
+  const account = instanceId ?? deps.cli.accountOf?.(sessionId) ?? DEFAULT_PROVIDER_ID
+  if (deps.cli.accountOn?.(root, account, cwd) === false) return { failure: refusalFailure('account-off') }
 }
 
 async function runsUnderNewId(

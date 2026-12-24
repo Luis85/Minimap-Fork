@@ -39,6 +39,9 @@ export const accounts: typeof de = {
   cancelSignIn: 'Cancel sign-in',
   defaultAccount: 'Default account',
   removed: 'Removed account',
+  onlyChosen: 'Selected accounts only',
+  chosen: 'Accounts in this project',
+  offHere: (name) => `${name} · off in this project`,
   unread: (names) => `Sessions of ${names.map((name) => `“${name}”`).join(', ')} not readable`,
   states: {
     'signed-in': 'signed in',

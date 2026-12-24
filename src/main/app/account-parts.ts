@@ -20,7 +20,8 @@ import {
   createAccounts,
   createAccountStates,
   createUnattendedAccount,
-  type ProviderRegistry
+  type ProviderRegistry,
+  type ProviderPolicy
 } from '../providers'
 import type { UnattendedAccount } from '../ports/unattended-account'
 import type { NativeSessions, Sessions } from '../sessions'
@@ -90,10 +91,11 @@ type Needs = Pick<AppParts, 'platform' | 'accountFolders'> &
     /** Der eine Startdienst der App (cli-aufrufe/45), noch ohne Konto. */
     claudeCalls: CliCalls
     preferences: { defaultAccount: UnattendedAccount['of'] }
+    policy: Pick<ProviderPolicy, 'accountOn'>
   }
 
 export function composeAccounts(
-  { platform, accountFolders, claudeCalls: calls, accounts, log, providers, preferences }: Needs,
+  { platform, accountFolders, claudeCalls: calls, accounts, log, providers, preferences, policy }: Needs,
   profile: Pick<Profile, 'accounts'>,
   late: () => SessionParts
 ): { accounts: Accounts; claudeCalls: CliCalls; unattendedAccount: UnattendedAccount } {
@@ -178,7 +180,8 @@ export function composeAccounts(
     unattendedAccount: createUnattendedAccount({
       defaultAccount: preferences.defaultAccount,
       stopOf: register.stopOf,
-      limitOf: providers.quota.limitOf
+      limitOf: providers.quota.limitOf,
+      accountOn: policy.accountOn
     })
   }
 }

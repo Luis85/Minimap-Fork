@@ -9,6 +9,7 @@ import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { DirectTerminalSessions } from '../ports/agent-provider'
 import type { BranchReads } from '../ports/git-reads'
 import type { PathOverrides } from '../../shared/cli-calls/types'
+import { refusalFailure } from '../../shared/cli-calls/refusal'
 import { Failed, failureOf, type Failure } from '../../shared/failure'
 import { messages } from '../../shared/i18n/current'
 import type { StartSessionResult } from '../../shared/session'
@@ -56,7 +57,7 @@ export interface NewSessionDependencies extends ManualWriter, StartToolParts {
   /** Erzeugt eine eindeutige Session-ID für direkte PTY-Starts (Standard: UUID). */
   createSessionId?: (() => SessionId) | undefined
   platform: Pick<HostPlatform, 'id'>
-  cli: Pick<ClaudeCli, 'startInBackground' | 'noteStarted'>
+  cli: Pick<ClaudeCli, 'startInBackground' | 'noteStarted' | 'accountOn'>
   data: Pick<ClaudeData, 'startedSessionId' | 'bypassDisclaimerAccepted'>
   /** Prüft den Startordner. */
   files: EnvironmentFiles
@@ -369,6 +370,8 @@ async function start(
     failure: { kind: 'invalid-input' as const, message: messages().failures.common.executionDenied }
   })
   if (!allowed()) return denied()
+  // Beim Anlegen des Worktrees kann der Nutzer das Konto ausgeschaltet haben.
+  if (!accountOn(dependencies, environmentPath, input, cwd)) return { failure: refusalFailure('account-off') }
   // Was der Agent über seinen Worktree erfährt: die Variablen des Starts (cli-aufrufe/36) und die Umgebungsvariablen.
   const env = worktree && worktreeEnvironment(worktree)
   const filled = await fillStartInput(dependencies, input, { environmentPath, cwd, worktree })
@@ -383,6 +386,7 @@ async function start(
       if (!lease) return { failure: { kind: 'busy', message: messages().nativeChat.writer.busy } }
       reservation = backgroundWriter(dependencies, cwd, lease)
       if (!allowed()) return denied()
+      if (!accountOn(dependencies, environmentPath, input, cwd)) return { failure: refusalFailure('account-off') }
     }
     const started = await launchPrepared(dependencies, filled, cwd, env, {
       configs: tools.configs,
@@ -398,6 +402,16 @@ async function start(
     reservation?.dispose()
     if (!bound) tools.cancel()
   }
+}
+
+/** Ob das Konto des Starts in diesem Projekt an ist (mehrere-konten/18); ohne Konto das erste seines Anbieters. */
+function accountOn(
+  { cli }: Pick<NewSessionDependencies, 'cli'>,
+  root: AbsolutePath,
+  { account, providerId = DEFAULT_PROVIDER_ID }: StartInput,
+  cwd?: string
+): boolean {
+  return cli.accountOn?.(root, account ?? providerId, cwd) ?? true
 }
 
 /**
@@ -453,6 +467,8 @@ export function startNewSession(
       ok: false,
       failure: { kind: 'invalid-input', message: messages().failures.common.executionDenied }
     })
+  if (!accountOn(dependencies, environmentPath, input))
+    return Promise.resolve({ ok: false, failure: refusalFailure('account-off') })
   // Vor dem ersten `await`: Anhängen in der Umgebung und am Ort des Worktrees wartet ab jetzt.
   const done = dependencies.terminals.beginStart(
     owner,

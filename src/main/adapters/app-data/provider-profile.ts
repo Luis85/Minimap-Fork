@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 import { environmentPolicy } from '../../../shared/sessions/provider-policy'
-import { globalPreferences, preferences, type AccountDefaults } from '../../../shared/provider-settings'
+import { accountChoice, globalPreferences, preferences, type AccountDefaults } from '../../../shared/provider-settings'
 import { instanceId, type ProviderTarget } from '../../../shared/sessions/provider-target'
 import { asObject } from '../../../shared/util/as-object'
 import { parsedOr } from '../../../shared/util/lenient'
@@ -10,6 +10,8 @@ import { APP_FILES, type AppData } from '../../ports/app-data'
 const file = APP_FILES.providerSettings
 /** Das Standardkonto für alle Ordner; je Ordner steht dahinter `:` und der Ordner (mehrere-konten/06). */
 const account = 'account'
+/** Die Konten, die in einem Projekt gelten (mehrere-konten/18), dahinter `:` und der Ordner. */
+const chosen = 'accounts:'
 const storage = { reason: 'storage' } as const
 const policy = APP_FILES.providerPolicy
 type Data = Pick<AppData, 'readChecked' | 'update'>
@@ -33,11 +35,18 @@ function defaults(raw: Record<string, unknown>, fallback: () => ProviderTarget) 
   return parsed.success ? parsed.output : undefined
 }
 
+/** Eine defekte Auswahl lässt kein Konto zu, statt alle (D19). */
+const choiceOf = (value: unknown) => parsedOr(accountChoice, value) ?? []
+
 /** Die gespeicherten Standardkonten; ein ungültiger Eintrag gilt wie keiner. */
 function accountsOf(raw: Record<string, unknown>, root: string): AccountDefaults {
   const all = parsedOr(instanceId, raw[account])
   const here = parsedOr(instanceId, raw[`${account}:${root}`])
-  return { ...(all && { account: all }), ...(here && { folderAccount: here }) }
+  return {
+    ...(all && { account: all }),
+    ...(here && { folderAccount: here }),
+    ...(raw[chosen + root] !== undefined && { folderAccounts: choiceOf(raw[chosen + root]) })
+  }
 }
 
 export function jsonProviderProfile(data: Data): ProviderProfile {
@@ -65,6 +74,13 @@ export function jsonProviderProfile(data: Data): ProviderProfile {
   }
   return {
     rules: jsonProviderRules(data),
+    accountChoices() {
+      const raw = read(file)
+      if (!raw) return undefined
+      return Object.entries(raw).flatMap(([key, value]) =>
+        key.startsWith(chosen) ? [[key.slice(chosen.length), choiceOf(value)]] : []
+      )
+    },
     defaults(fallback) {
       const raw = read(file)
       return raw && defaults(raw, fallback)
@@ -87,7 +103,16 @@ export function jsonProviderProfile(data: Data): ProviderProfile {
       return parsed.success ? parsed.output : undefined
     },
     save(root, input) {
-      const { folder, policy: rule, confirm: _confirm, expected, account: all, folderAccount: here, ...next } = input
+      const {
+        folder,
+        policy: rule,
+        confirm: _confirm,
+        expected,
+        account: all,
+        folderAccount: here,
+        folderAccounts: only,
+        ...next
+      } = input
       const failed = patch(file, {
         // Eine ältere Fassung verlangt den Schalter und wiese die Datei ohne ihn ab.
         defaults: { ...next, direct: true },
@@ -95,6 +120,7 @@ export function jsonProviderProfile(data: Data): ProviderProfile {
         // Nicht unter `defaults`: Eine ältere Fassung wiese dort einen fremden Schlüssel ab.
         [account]: all,
         [`${account}:${root}`]: here,
+        [chosen + root]: only,
         ...(!next.remember && { ['last:' + root]: undefined })
       })
       if (failed || JSON.stringify(expected.policy) === JSON.stringify(rule)) return failed

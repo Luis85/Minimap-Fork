@@ -58,12 +58,14 @@ export function createProviderPreferences(
     if ('reason' in settings) return undefined
     return defaultAccountOf(settings.value)
   }
-  function validTargets({ primary, folder, account, folderAccount, expected }: SavePreferences) {
+  function validTargets({ primary, folder, account, folderAccount, folderAccounts, expected }: SavePreferences) {
     if (!known(primary) || (folder && !known(folder))) return false
     // Was schon gespeichert ist, darf bleiben: Sonst wechselte ein anderes Speichern still das Konto.
     if (account && account !== expected.account && !isAccount(account)) return false
     if (folderAccount && folderAccount !== expected.folderAccount && !isAccount(folderAccount)) return false
-    return true
+    const codex: string = targets.direct.instanceId
+    const kept = expected.folderAccounts ?? []
+    return (folderAccounts ?? []).every((id) => id === codex || kept.includes(id) || isAccount(id))
   }
   function save(root: AbsolutePath, input: SavePreferences): Reply {
     const previous = get(root)

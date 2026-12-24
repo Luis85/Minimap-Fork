@@ -1,4 +1,4 @@
-import { providerOfInstance } from '../../shared/accounts/instance'
+import { choiceAllows, providerOfInstance } from '../../shared/accounts/instance'
 import { containsPath, type PathPlatform } from '../../shared/path-containment'
 import {
   permitsProvider,
@@ -34,11 +34,33 @@ export function createProviderPolicy(
   backgroundId: string,
   enabled?: (use: ProviderUse) => boolean,
   developmentReady: () => boolean = () => true,
-  runtime?: RuntimeObserver
+  runtime?: RuntimeObserver,
+  choices: ProviderProfile['accountChoices'] = () => []
 ) {
+  /**
+   * Ob das Konto in diesem Projekt an ist (mehrere-konten/18, D19). Es zählt jede Auswahl, in deren Ordner die Umgebung
+   * oder der Arbeitsordner liegt: Worktrees liegen oft neben dem Projekt, darum nennt der Aufrufer beide.
+   */
+  function accountOn(root: string, instanceId: string, cwd = root): boolean {
+    const read = choices()
+    if (!read) return choiceAllows([], instanceId)
+    return read.every(
+      ([folder, choice]) =>
+        choiceAllows(choice, instanceId) ||
+        (!containsPath(folder, root, platform) && !containsPath(folder, cwd, platform))
+    )
+  }
   const rules = (root: string, cwd = root) => localRules(data, platform, root, cwd)
+  const ruled = (root: string, use: ProviderUse, cwd = root) =>
+    (!enabled || enabled(use)) &&
+    rules(root, cwd).every((rule) => permitsProvider(rule, use, providerOfInstance(use.instanceId)))
+  /**
+   * Im Terminal und Hintergrund heißt `claude` hier der Anbieter, nicht sein erstes Konto: Welches Konto startet, wissen
+   * erst Start und Fortsetzen; sie fragen `accountOn` selbst (mehrere-konten/18).
+   */
+  const namesProvider = ({ instanceId, kind }: ProviderUse) => kind === 'terminal' && instanceId === backgroundId
   const permitted = (root: string, use: ProviderUse, cwd = root) =>
-    (!enabled || enabled(use)) && rules(root, cwd).every((rule) => permitsProvider(rule, use))
+    ruled(root, use, cwd) && (namesProvider(use) || accountOn(root, use.instanceId, cwd))
   const allows = (root: string, use: ProviderUse, cwd = root) => developmentReady() && permitted(root, use, cwd)
   const terminal = (root: string, cwd = root, model?: string, instanceId = backgroundId) =>
     allows(root, { instanceId, kind: 'terminal', model }, cwd)
@@ -86,13 +108,19 @@ export function createProviderPolicy(
       profile: input.kind === 'native' ? input.options?.profile : undefined,
       preview: !input.options
     }
+    if (!namesProvider(use) && !accountOn(root, use.instanceId)) return { reason: 'account-off' }
     if (!allows(root, use)) return { reason: 'permission-required' }
     const reply = await probe()
     const current = rules(root)
-    if (!current.every((rule) => permitsProvider(rule, use))) return { reason: 'permission-required' }
+    if (
+      !current.every((rule) => permitsProvider(rule, use, providerOfInstance(use.instanceId))) ||
+      !permitted(root, use)
+    )
+      return { reason: 'permission-required' }
     return limitOffer(current, input, reply)
   }
   return {
+    accountOn,
     allows,
     terminal,
     attach(root: string, cwd?: string, model?: string, instanceId?: string) {
@@ -100,8 +128,8 @@ export function createProviderPolicy(
         const policies = data()
         if (!policies || policies.length) return false
       }
-      // Laufende Arbeit darf auch bei defektem Git wieder angebunden werden.
-      return permitted(root, { instanceId: instanceId ?? backgroundId, kind: 'terminal', model }, cwd)
+      // Laufende Arbeit darf auch bei defektem Git wieder angebunden werden, auch in einem ausgeschalteten Konto (D20).
+      return ruled(root, { instanceId: instanceId ?? backgroundId, kind: 'terminal', model }, cwd)
     },
     automation,
     turns,

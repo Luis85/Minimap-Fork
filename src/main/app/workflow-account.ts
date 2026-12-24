@@ -18,7 +18,7 @@ export function workflowAccounts(accounts: UnattendedAccount, cli: Pick<ClaudeCl
     account: ReturnType<UnattendedAccount['of']>,
     id?: SessionId
   ): Promise<AccountHoldReason | undefined> {
-    const hold = await accounts.hold(account)
+    const hold = await accounts.hold(account, environment)
     // Ein Limit ohne Zeitpunkt hebt der Nutzer auf, indem er den Schritt wiederholt.
     if (hold && !(hold.reason === 'rate-limited' && hold.open && pastLimit)) return hold.reason
     const failure = await cli.checkStart?.({ path: 'claude.background', cwd, unattended: true, account }, id)

@@ -22,3 +22,10 @@ export const isClaudeInstance = (id: string | undefined): boolean =>
 /** Das Standardkonto eines Ordners (Q3): seins, sonst das für alle Ordner, sonst das erste; auch ein entferntes. */
 export const defaultAccountOf = ({ account, folderAccount }: AccountDefaults): InstanceId =>
   folderAccount ?? account ?? targets.background.instanceId
+
+/** Ob die Instanz ein Konto der Kontenliste ist: eins von Claude oder das eine von Codex. */
+const isListedAccount = (id: string): boolean => isClaudeInstance(id) || id === targets.direct.instanceId
+
+/** Ob die Auswahl eines Projekts das Konto zulässt (D19). Ohne Auswahl gilt jedes; Anbieter ohne Konto immer. */
+export const choiceAllows = (choice: AccountDefaults['folderAccounts'], id: string): boolean =>
+  !choice || !isListedAccount(id) || choice.some((chosen) => chosen === id)

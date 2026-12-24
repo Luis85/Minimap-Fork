@@ -19,11 +19,18 @@ export const globalPreferences = v.strictObject({
   remember: v.boolean(),
   disabled: v.pipe(v.array(instanceId), v.maxLength(100))
 })
+/** Eine Auswahl von Konten, wie sie je Ordner in den App-Daten steht (mehrere-konten/18). */
+export const accountChoice = v.pipe(v.array(instanceId), v.maxLength(100))
 /**
  * Das Standardkonto für alle Ordner und für diesen (mehrere-konten/06, Q3, Q15): die Kennung eines eingetragenen Kontos.
  * Ohne Eintrag gilt für den Ordner das globale, sonst das erste Konto.
  */
-const accountDefaults = v.object({ account: v.exactOptional(instanceId), folderAccount: v.exactOptional(instanceId) })
+const accountDefaults = v.object({
+  account: v.exactOptional(instanceId),
+  folderAccount: v.exactOptional(instanceId),
+  /** Die Konten, die in diesem Projekt gelten (D19), auch das von Codex; ohne Eintrag alle, leer keins. */
+  folderAccounts: v.exactOptional(accountChoice)
+})
 export type AccountDefaults = v.InferOutput<typeof accountDefaults>
 const fields = {
   ...globalPreferences.entries,

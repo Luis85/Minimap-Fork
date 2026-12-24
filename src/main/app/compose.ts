@@ -145,9 +145,11 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Die Konten (mehrere-konten/02); Sessions und Fenster entstehen weiter unten, erst „Entfernen“ fragt sie.
   const { localId } = agentProvider.sessions
   const live = () => ({ registry, sessions, nativeSessions, terminals, localId, turnsOf: runtimes.turnsOf })
-  const accountParts = { ...parts, ...loggedParts, claudeCalls: plainCalls, log, providers, preferences }
+  const accountParts = { ...parts, ...loggedParts, claudeCalls: plainCalls, log, providers, preferences, policy }
   const { accounts, claudeCalls, unattendedAccount } = composeAccounts(accountParts, profile, live)
-  const { cli, data: claudeData, attach, directTerminalFor } = session
+  const { data: claudeData, attach, directTerminalFor } = session
+  // Jeder Start und jedes Fortsetzen von Claude geht über `cli` und fragt dort nach dem Konto im Projekt.
+  const cli = { ...session.cli, accountOn: policy.accountOn }
   // Die Bereiche der Verbindungen: Tabelle und Protokoll leben in diesem Objekt (architecture/84, 112);
   // jeder Bereich ist ein Kind der Liste und endet spätestens mit ihr (architecture/99).
   const scopes = createConnectionScopes(log.error, lifecycle)
