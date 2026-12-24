@@ -1,6 +1,14 @@
 /** Sessions lesen und bedienen. Jede Antwort geht durch ein Schema; was nicht passt, gilt als nicht gelesen. */
 import * as v from 'valibot'
-import { remoteRows, remoteView, type RemoteAction, type RemoteRow, type RemoteView } from '../../../../shared/remote'
+import {
+  remoteHistory,
+  remoteRows,
+  remoteView,
+  type RemoteAction,
+  type RemoteHistory,
+  type RemoteRow,
+  type RemoteView
+} from '../../../../shared/remote'
 import type { Answer } from './client'
 
 export type Send = (path: string, body?: unknown) => Promise<Answer>
@@ -21,6 +29,11 @@ export async function listSessions(send: Send): Promise<RemoteRow[] | Unread> {
 
 export async function readSession(send: Send, id: string): Promise<RemoteView | Unread> {
   return read(remoteView, await send('/chat/' + id))
+}
+
+/** Was im Verlauf vor dem Eintrag `before` steht. */
+export async function readEarlier(send: Send, id: string, before: number): Promise<RemoteHistory | Unread> {
+  return read(remoteHistory, await send(`/history/${id}/${before}`))
 }
 
 function delivered(answer: Answer): Delivery {

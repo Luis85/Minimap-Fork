@@ -557,7 +557,7 @@ const allowedCalls = {
       'src/renderer/src/components/preview/FilePreviewCode.vue',
       'src/renderer/src/components/preview/MarkdownView.vue',
       // Nachrichten der Handyseite aus `preview/markdown-message.ts`, dazu ohne Ziele (`inertHtml`).
-      'src/renderer/src/phone/views/ChatMessage.vue'
+      'src/renderer/src/phone/views/MessageText.vue'
     ]
   }
 }

@@ -3,15 +3,18 @@ import { ref, shallowRef } from 'vue'
 import type { RemoteAction, RemoteRequest, RemoteView } from '../../../../shared/remote'
 import { readSession, sendAction, sendPrompt, type Delivery } from '../api/sessions'
 import { useConnection } from './use-connection'
+import { useHistory } from './use-history'
 import { useLive } from './use-live'
 import { useNotifications } from './use-notifications'
 
 export type TerminalKey = Extract<RemoteAction, { decision: 'key' }>['key']
 
-export function useSession(id: string, gone: () => void) {
+/** `following`: Der Leser steht am Ende des Verlaufs. */
+export function useSession(id: string, gone: () => void, following: () => boolean) {
   const { send } = useConnection()
   const { report } = useNotifications()
   const view = shallowRef<RemoteView>()
+  const { history, loading, receive, loadEarlier } = useHistory(id, following)
   /** Ein Auftrag ist unterwegs; bis der neue Stand da ist, geht kein zweiter. */
   const busy = ref(false)
   /** Warum der letzte Auftrag nicht sicher ankam. */
@@ -23,6 +26,7 @@ export function useSession(id: string, gone: () => void) {
       if (read.reason === 'gone') gone()
       return
     }
+    if (read.history) await receive(read.history)
     view.value = read
     report([id], read.status === 'needs-you' ? [id] : [])
   })
@@ -41,6 +45,9 @@ export function useSession(id: string, gone: () => void) {
   const binding = ({ runId, requestId, actionId }: RemoteRequest) => ({ runId, requestId, actionId })
   return {
     view,
+    history,
+    loading,
+    loadEarlier,
     busy,
     refused,
     prompt: (text: string) => deliver((target) => sendPrompt(send, target, text)),
