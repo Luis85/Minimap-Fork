@@ -1,4 +1,5 @@
 /** Pull Requests lesen. Einen Weg, daran etwas zu ändern, hat das Handy nicht. */
+import { remoteItems, remotePaths } from '../../../../shared/remote'
 import {
   remotePullAnswer,
   remotePullList,
@@ -11,12 +12,12 @@ import { read, type Send, type Unread } from './sessions'
 import { patient } from './starts'
 
 export async function listPulls(send: Send): Promise<RemotePullList | Unread> {
-  return read(remotePullList, await patient(() => send('/pulls')))
+  return read(remotePullList, await patient(() => send(remotePaths.pulls)))
 }
 
 /** `left`: Wer die Ansicht verlässt, wartet nicht weiter. */
 export async function readPull(send: Send, id: string, left: AbortSignal): Promise<RemotePullAnswer | Unread> {
-  return read(remotePullAnswer, await patient(() => send('/pull/' + id, undefined, left)))
+  return read(remotePullAnswer, await patient(() => send(remoteItems.pull + id, undefined, left)))
 }
 
 /** Welche Sessions der Liste zu ihm gehören und ob dort eine beginnen kann. */
@@ -25,5 +26,5 @@ export async function readPullSessions(
   id: string,
   left: AbortSignal
 ): Promise<RemotePullSessions | Unread> {
-  return read(remotePullSessions, await patient(() => send('/pull-sessions/' + id, undefined, left)))
+  return read(remotePullSessions, await patient(() => send(remoteItems.pullSessions + id, undefined, left)))
 }

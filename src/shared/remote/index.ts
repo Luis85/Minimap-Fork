@@ -1,6 +1,50 @@
+/**
+ * Was Rechner und Handyseite verabreden: Adressen, Kopfzeilen und Schemas. Der lokale Server
+ * (`src/main/adapters/remote-control`), die Seite (`src/renderer/src/phone/api`) und ihr nachgestellter Rechner in den
+ * Tests lesen dieselben; Pull Requests stehen in `./pulls`.
+ */
 import * as v from 'valibot'
-import { sessionStatuses, type HistoryEntry } from '../session'
+import { sessionHistorySchema } from '../contract/session-history'
+import { sessionStatuses } from '../session'
 import { handoverParts } from '../sessions/session-handover'
+
+/** Feste Adressen. `health` und `pair` gelten vor der Kopplung, alle anderen brauchen den Zugang eines Geräts. */
+export const remotePaths = {
+  health: '/health',
+  pair: '/pair',
+  sessions: '/sessions',
+  projects: '/projects',
+  pulls: '/pulls',
+  prompt: '/prompt',
+  action: '/action',
+  start: '/start'
+} as const
+
+/** Adressen, denen eine Kennung folgt; `events` ohne Kennung meldet Änderungen der Liste. */
+export const remoteItems = {
+  events: '/events/',
+  chat: '/chat/',
+  history: '/history/',
+  offer: '/offer/',
+  pull: '/pull/',
+  pullSessions: '/pull-sessions/'
+} as const
+
+/** Was im Verlauf der Session `id` vor dem Eintrag `before` steht. */
+export const historyPath = (id: string, before: number): string => `${remoteItems.history}${id}/${before}`
+
+/** Die Kennung hinter `item`, wenn die Adresse dazu gehört. */
+export const idIn = (item: string, url: string): string | undefined =>
+  url.startsWith(item) ? url.slice(item.length) : undefined
+
+/** Was der Strom der Änderungen beim Öffnen über das Gerät und den Rechner sagt. */
+export const remoteHeaders = {
+  device: 'X-Minimap-Device',
+  control: 'X-Minimap-Control',
+  start: 'X-Minimap-Start',
+  /** Ob der Rechner Pull Requests anbietet. */
+  pulls: 'X-Minimap-Pulls'
+} as const
 
 const uuid = v.pipe(v.string(), v.uuid())
 const device = v.strictObject({
@@ -114,28 +158,10 @@ export type RemoteRequest = v.InferOutput<typeof remoteRequest>
 const remoteTurn = v.object({ prompt: v.string(), answer: v.string() })
 export type RemoteTurn = v.InferOutput<typeof remoteTurn>
 
-/** Ein Eintrag wie in der Leseansicht der App (`HistoryEntry`). */
-const historyEntry: v.GenericSchema<unknown, HistoryEntry> = v.variant('kind', [
-  v.object({ kind: v.literal('message'), role: v.picklist(['user', 'assistant']), text: v.string() }),
-  v.object({
-    kind: v.literal('tool'),
-    name: v.string(),
-    subagent: v.boolean(),
-    target: v.optional(v.string()),
-    questions: v.optional(
-      v.array(
-        v.object({
-          question: v.string(),
-          options: v.array(v.object({ label: v.string(), description: v.optional(v.string()) }))
-        })
-      )
-    )
-  })
-])
 /** Ein Ausschnitt des Verlaufs. `from` ist die Stelle des ersten Eintrags; davor steht Älteres, wenn sie nicht 0 ist. */
 export const remoteHistory = v.object({
   from: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
-  entries: v.array(historyEntry)
+  entries: sessionHistorySchema
 })
 export type RemoteHistory = v.InferOutput<typeof remoteHistory>
 

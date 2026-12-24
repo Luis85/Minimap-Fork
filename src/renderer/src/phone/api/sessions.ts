@@ -1,7 +1,10 @@
 /** Sessions lesen und bedienen. Jede Antwort geht durch ein Schema; was nicht passt, gilt als nicht gelesen. */
 import * as v from 'valibot'
 import {
+  historyPath,
   remoteHistory,
+  remoteItems,
+  remotePaths,
   remoteRows,
   remoteView,
   type RemoteAction,
@@ -24,16 +27,16 @@ export function read<T>(schema: v.GenericSchema<unknown, T>, answer: Answer): T 
 }
 
 export async function listSessions(send: Send): Promise<RemoteRow[] | Unread> {
-  return read(remoteRows, await send('/sessions'))
+  return read(remoteRows, await send(remotePaths.sessions))
 }
 
 export async function readSession(send: Send, id: string): Promise<RemoteView | Unread> {
-  return read(remoteView, await send('/chat/' + id))
+  return read(remoteView, await send(remoteItems.chat + id))
 }
 
 /** Was im Verlauf vor dem Eintrag `before` steht. */
 export async function readEarlier(send: Send, id: string, before: number): Promise<RemoteHistory | Unread> {
-  return read(remoteHistory, await send(`/history/${id}/${before}`))
+  return read(remoteHistory, await send(historyPath(id, before)))
 }
 
 function delivered(answer: Answer): Delivery {
@@ -44,9 +47,9 @@ function delivered(answer: Answer): Delivery {
 
 /** `sequence` bindet an den gezeigten Stand: Hat sich die Session seither geändert, nimmt der Rechner nichts an. */
 export async function sendPrompt(send: Send, target: { id: string; sequence: number }, prompt: string) {
-  return delivered(await send('/prompt', { ...target, prompt }))
+  return delivered(await send(remotePaths.prompt, { ...target, prompt }))
 }
 
 export async function sendAction(send: Send, action: RemoteAction): Promise<Delivery> {
-  return delivered(await send('/action', action))
+  return delivered(await send(remotePaths.action, action))
 }

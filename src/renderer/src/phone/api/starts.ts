@@ -1,7 +1,9 @@
 /** Eine neue Session beginnen: offene Projekte, Angebot des Rechners und der Start. */
 import * as v from 'valibot'
 import {
+  remoteItems,
   remoteOffer,
+  remotePaths,
   remoteProjects,
   remoteStarted,
   type RemoteOffer,
@@ -26,18 +28,18 @@ export async function patient(ask: () => Promise<Answer>): Promise<Answer> {
 }
 
 export async function listProjects(send: Send): Promise<RemoteProject[] | Unread> {
-  return read(remoteProjects, await send('/projects'))
+  return read(remoteProjects, await send(remotePaths.projects))
 }
 
 export async function readOffer(send: Send, project: string): Promise<RemoteOffer | Unread> {
-  return read(remoteOffer, await patient(() => send('/offer/' + project)))
+  return read(remoteOffer, await patient(() => send(remoteItems.offer + project)))
 }
 
 export async function startSession(
   send: Send,
   order: RemoteStart
 ): Promise<Extract<RemoteStarted, { row: unknown }> | StartProblem> {
-  const answer = await patient(() => send('/start', order))
+  const answer = await patient(() => send(remotePaths.start, order))
   const status = 'status' in answer ? answer.status : undefined
   if (status === 403) return { reason: 'right' }
   // Abgelehnt, bevor etwas begann: Die Eingabe passt nicht (mehr) zu dem, was der Rechner annimmt.

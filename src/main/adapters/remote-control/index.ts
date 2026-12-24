@@ -1,7 +1,16 @@
 import { remoteText } from '../../../shared/i18n/remote'
 import { X509Certificate } from 'node:crypto'
 import { processLanguage } from '../../../shared/i18n/current'
-import { remoteCommand, remoteAction, remoteStart, type RemoteView } from '../../../shared/remote'
+import {
+  idIn,
+  remoteAction,
+  remoteCommand,
+  remoteHeaders,
+  remoteItems,
+  remotePaths,
+  remoteStart,
+  type RemoteView
+} from '../../../shared/remote'
 import { checkLocal, firewall } from './diagnostics'
 import { manifest, worker } from './install'
 import { stream } from './stream'
@@ -112,14 +121,14 @@ const hasPulls = ({ pulls }: RemoteChat) => pulls?.available() ?? false
 
 function changes(response: ServerResponse, id: string, { devices, token, finish, chat, allowed }: RequestScope) {
   if (id && !v.is(v.pipe(v.string(), v.uuid()), id)) return finish(400)
-  response.setHeader('X-Minimap-Device', devices.label(token) ?? '')
+  response.setHeader(remoteHeaders.device, devices.label(token) ?? '')
   // Die Rechte des Geräts für die Anzeige. Ändern sie sich, endet der Strom und das Handy verbindet sich neu.
   const control = devices.controls(token)
   const start = devices.starts(token)
-  response.setHeader('X-Minimap-Control', String(control))
-  response.setHeader('X-Minimap-Start', String(start))
+  response.setHeader(remoteHeaders.control, String(control))
+  response.setHeader(remoteHeaders.start, String(start))
   const pulls = hasPulls(chat)
-  response.setHeader('X-Minimap-Pulls', String(pulls))
+  response.setHeader(remoteHeaders.pulls, String(pulls))
   const unchanged = () =>
     devices.controls(token) === control && devices.starts(token) === start && hasPulls(chat) === pulls
   return stream(response, chat, id, () => allowed() && unchanged())
@@ -151,24 +160,24 @@ async function readSession(id: string, scope: RequestScope) {
   reply(scope, view && shownTo(scope, view))
 }
 
-/** Projekte und Angebote für eine neue Session: nur mit dem Recht dazu. */
-async function readStarts(url: string, scope: RequestScope) {
+/** Die offenen Projekte oder das Angebot von `project` für eine neue Session: nur mit dem Recht dazu. */
+async function readStarts(scope: RequestScope, project?: string) {
   const { chat, allowed, devices, token, finish } = scope
   const { starts } = chat
   if (!starts || !devices.starts(token)) return finish(403)
-  if (url === '/projects') return reply(scope, starts.projects())
-  const offer = await soon(starts.offer(url.slice('/offer/'.length)))
+  if (project === undefined) return reply(scope, starts.projects())
+  const offer = await soon(starts.offer(project))
   if (!allowed()) return finish(401)
   if (!devices.starts(token)) return finish(403)
   if (!offer) return finish(202)
   reply(scope, offer.value)
 }
 
-/** Die Pull Requests der offenen Projekte. Lesen darf sie jedes gekoppelte Gerät, wie die Sessions. */
-async function readPulls(url: string, scope: RequestScope) {
+/** Die Pull Requests der offenen Projekte oder einer davon. Lesen darf sie jedes gekoppelte Gerät, wie die Sessions. */
+async function readPulls(scope: RequestScope, id?: string) {
   const { pulls } = scope.chat
   if (!pulls?.available()) return scope.finish(404)
-  const work: Promise<object | undefined> = url === '/pulls' ? pulls.list() : pulls.read(url.slice('/pull/'.length))
+  const work: Promise<object | undefined> = id === undefined ? pulls.list() : pulls.read(id)
   const answer = await soon(work)
   if (!answer && scope.allowed()) return scope.finish(202)
   // Die Erweiterung kann während des Lesens ausgehen.
@@ -198,22 +207,34 @@ async function start(input: unknown, { chat, allowed, devices, token, finish }: 
   finish(200, JSON.stringify(started.value), 'application/json')
 }
 
-/** `/history/<Session>/<Eintrag>`: was im Verlauf davor steht. */
-async function readEarlier(path: string, scope: RequestScope) {
-  const [, id, before] = path.match(/^([0-9a-f-]{36})\/(\d{1,9})$/) ?? []
+/** `rest`: Session und Eintrag, wie `historyPath` sie schreibt; gelesen wird, was davor steht. */
+async function readEarlier(rest: string, scope: RequestScope) {
+  const [, id, before] = rest.match(/^([0-9a-f-]{36})\/(\d{1,9})$/) ?? []
   if (!id || !before) return scope.finish(400)
   reply(scope, await scope.chat.earlier?.(id, Number(before)))
 }
 
+async function readItem(url: string, response: ServerResponse, scope: RequestScope) {
+  const { events, chat, history, offer, pull, pullSessions } = remoteItems
+  const topic = idIn(events, url)
+  if (topic !== undefined) return changes(response, topic, scope)
+  const session = idIn(chat, url)
+  if (session !== undefined) return readSession(session, scope)
+  const place = idIn(history, url)
+  if (place !== undefined) return readEarlier(place, scope)
+  const project = idIn(offer, url)
+  if (project !== undefined) return readStarts(scope, project)
+  const ofPull = idIn(pullSessions, url)
+  if (ofPull !== undefined) return readPullSessions(ofPull, scope)
+  const id = idIn(pull, url)
+  return id === undefined ? scope.finish(404) : readPulls(scope, id)
+}
+
 async function read(url: string, response: ServerResponse, scope: RequestScope) {
-  if (url.startsWith('/events/')) return changes(response, url.slice(8), scope)
-  if (url.startsWith('/chat/')) return readSession(url.slice(6), scope)
-  if (url.startsWith('/history/')) return readEarlier(url.slice(9), scope)
-  if (url === '/projects' || url.startsWith('/offer/')) return readStarts(url, scope)
-  if (url.startsWith('/pull-sessions/')) return readPullSessions(url.slice('/pull-sessions/'.length), scope)
-  if (url === '/pulls' || url.startsWith('/pull/')) return readPulls(url, scope)
-  if (url !== '/sessions') return scope.finish(404)
-  reply(scope, await scope.chat.list())
+  if (url === remotePaths.sessions) return reply(scope, await scope.chat.list())
+  if (url === remotePaths.projects) return readStarts(scope)
+  if (url === remotePaths.pulls) return readPulls(scope)
+  return readItem(url, response, scope)
 }
 
 async function act(input: unknown, scope: RequestScope) {
@@ -231,9 +252,9 @@ async function post(request: IncomingMessage, scope: RequestScope) {
   if (request.headers['content-type'] !== 'application/json') return finish(403)
   const input = await body(request)
   if (!allowed()) return finish(401)
-  if (request.url === '/action') return act(input, scope)
-  if (request.url === '/start') return start(input, scope)
-  if (request.url !== '/prompt') return finish(404)
+  if (request.url === remotePaths.action) return act(input, scope)
+  if (request.url === remotePaths.start) return start(input, scope)
+  if (request.url !== remotePaths.prompt) return finish(404)
   const parsed = v.safeParse(remoteCommand, input)
   if (!parsed.success) return finish(400)
   const { id, prompt, sequence } = parsed.output
@@ -258,11 +279,11 @@ async function respond(
   const { headers, socket, method, url = '' } = request
   const host = socket.localAddress + ':' + socket.localPort
   if (!trusted(request, host) || !chat.current()) return finish(403)
-  if (method === 'HEAD' && url === '/health') return finish(204)
+  if (method === 'HEAD' && url === remotePaths.health) return finish(204)
   if (method === 'GET' && assets(url, devices, finish, files) !== false) return
   const token = headers.authorization?.match(/^Bearer ([0-9a-f]{32,64})$/)?.[1] ?? ''
   const scope = { token, chat, devices, finish, allowed: () => chat.current() && devices.allows(token) }
-  if (method === 'POST' && url === '/pair') return pair(request, scope)
+  if (method === 'POST' && url === remotePaths.pair) return pair(request, scope)
   if (!scope.allowed()) return finish(401)
   if (method === 'GET') return read(url, response, scope)
   if (method === 'POST') return post(request, scope)
