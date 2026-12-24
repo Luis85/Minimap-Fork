@@ -256,6 +256,13 @@ describe('Lesen', () => {
       vorhaben: 'Suche'
     })
     expect(angabenAus('## Worum es geht\n\n**Vorhaben:**\n\n## Tickets\n')).toEqual({ worum: '', vorhaben: '' })
+    const neu = '**Was:** Eine Suche.\n\n**Nutzen:** Schneller.\n\n**Outcome:** Mehr.\n\n![Bild](https://x/b.png)\n\n'
+    expect(angabenAus(`## Worum es geht\n\n${neu}**Vorhaben:** Suche\n\n## Tickets\n`)).toEqual({
+      worum: 'Eine Suche.',
+      vorhaben: 'Suche'
+    })
+    const leer = '## Worum es geht\n\n**Was:**\n\n**Nutzen:**\n\n**Outcome:**\n\n**Vorhaben:**\n\n## Tickets\n'
+    expect(angabenAus(leer)).toEqual({ worum: '', vorhaben: '' })
     expect(angabenAus('## Summary\n\n- Liste\n\nOhne Vorlage.').worum).toBe('Ohne Vorlage.')
     expect(angabenAus('- Liste\n\n🤖 Generated with X').worum).toBe('')
   })

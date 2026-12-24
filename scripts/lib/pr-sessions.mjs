@@ -628,6 +628,7 @@ export function parseArgs(argv) {
     since: since ? time(since) : undefined,
     all: argv.includes('--all'),
     json: argv.includes('--json'),
+    ...(argv.includes('--codex') ? { codex: true } : {}),
     gh: !argv.includes('--no-gh')
   }
 }

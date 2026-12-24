@@ -17,6 +17,7 @@
     "ci:fehler": "node scripts/dev/ci-fehler.mjs",
     "e2e:zeiten": "node scripts/dev/e2e-zeiten.mjs",
     "metriken": "node scripts/measure/metriken.mjs",
+    "pr:bild": "node scripts/dev/pr-bild.mjs",
     "pr:sitzungen": "node scripts/dev/pr-sessions.mjs",
     "wertstrom:spur": "node scripts/dev/wertstrom.mjs",
     "ueberblick": "node scripts/dev/ueberblick.mjs",
