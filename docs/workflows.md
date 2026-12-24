@@ -110,6 +110,19 @@ Ein Promptschritt endet mit deiner Bestätigung oder mit **Geprüfte Bedingungen
 - **GitHub** liest Minimap dafür im selben Takt wie für die Auslöser ([ADR 0050](adr/0050-github-regelmaessig-lesen-nur-fuer-autopiloten.md)). Ist die Erweiterung Pull Requests aus, gilt keine Bedingung als erfüllt.
 - **„Prüfen“** meldet unvollständige oder unpassende Angaben als `factsCompletion`: fehlende Frist, leere Liste, unbekannter Verweis, gemischt mit einer Bestätigung, Ausgaben oder Formularfelder am selben Schritt.
 
+## Anhalten durch Minimap
+
+Minimap kann den Lauf eines Autopiloten mitten in der Arbeit anhalten und später ohne Klick in derselben Session fortsetzen (workflows/84, [ADR 0052](adr/0052-ein-rechner-beansprucht-einen-pull-request.md)). Der Code liegt in `src/main/workflows/halts/`; der Laufmonitor bietet ihn als `halts.halt(runId, reason, page)`, `halts.resume(runId, page)` und `halts.list()`.
+
+- **Der Halt steht im Laufjournal:** Der Prüfpunkt der Pause nennt Grund, Abschnitt (`ending`, `halted`, `waking`) und die Sessions. So übersteht er einen Neustart der App. Eine Pause von Hand hat keinen Halt; Minimap setzt sie nie fort.
+- **Anhalten:** Läuft noch ein Befehl oder ist der Start einer Session noch unterwegs, wartet Minimap erst dessen Ergebnis ab (`halting`). Dann pausiert es den Lauf mit seinem Aufrufer und den aufgerufenen Läufen und beendet zuletzt die Sessions mit `claude stop`. Der Worktree bleibt, wie er ist.
+- **Nicht angehalten** wird, was nicht von selbst gestartet wurde, nur auf einen Menschen wartet, von Hand pausiert ist oder in einer Session arbeitet, die der Nutzer übernommen hat (`taken-over`): im eigenen Terminal, mit einem Text in der Eingabe oder unter neuer ID.
+- **Fortsetzen** startet `claude --bg --resume <id>` mit dem Prompttext `workflow.resume`: Der Agent prüft zuerst den Worktree und arbeitet dann weiter. Die Session behält ihre gespeicherten Rechte. Eigene Zusatzargumente am Weg `claude.background` gäben ihr andere; dann startet nichts (`flag-locked`). Kann gerade nichts starten, bleibt der Halt (`later`).
+- **Nie zweimal:** Läuft die Session schon, startet Minimap nichts. Ein ungewisser Start bleibt ungewiss, auch nach einem Ende der App mitten im Wecken.
+- **Braucht dich:** Scheitert das Beenden oder Wecken, steht der Lauf auf „braucht dich“ mit einem der Gründe `halt-failed`, `resume-failed`, `resume-uncertain`, `session-in-use`, `flag-locked`, `workspace-trust` oder einem Grund des Kontos.
+- **Fristen** geprüfter Bedingungen, von Zeitgebern und Aufrufen verschieben sich um die Dauer des Halts. Ein frisches Label zählt weiter ab dem Beginn des Schritts.
+- **Gleichzeitig:** Ein angehaltener Lauf behält seinen Platz und meldet kein `workflow.run-waiting`.
+
 ## Autopiloten
 
 Der Reiter **Autopiloten** zeigt oben den Ticket-Autopiloten mit seinem Schalter; die Zeile öffnet seine Einstellungen. Darunter steht jeder Workflow, dessen neueste veröffentlichte Fassung einen anderen Auslöser als „von Hand“ hat: Auslöser, Zustand, laufender oder letzter Lauf, Schalter. Der Zustand kommt aus der lokalen Aktivierung und den Läufen, einen eigenen Bestand gibt es nicht.
