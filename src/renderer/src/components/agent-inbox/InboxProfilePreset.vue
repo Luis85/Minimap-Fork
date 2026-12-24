@@ -24,6 +24,7 @@ const preset = defineModel<ProfilePreset | ''>('preset', { required: true })
       >{{ t.inboxProfile.provider
       }}<select name="agent-provider" v-model="fields.provider" @change="fields.model = 'default'">
         <option value="claude-code">{{ t.inboxProfile.claude }}</option>
+        <option value="codex">{{ t.providerSettings.codex }}</option>
         <option value="gemini">{{ t.providerSettings.gemini }}</option>
         <option value="mailbox">{{ t.inboxProfile.external }}</option>
       </select></label

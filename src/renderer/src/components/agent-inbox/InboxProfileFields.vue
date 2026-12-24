@@ -7,6 +7,7 @@ import {
   type InboxProfileFields
 } from '../../../../shared/agent-inbox/profile-edit'
 import type { SessionTemplate } from '../../../../shared/workflow/templates'
+import { providerLimits } from '../../agent-inbox/profiles'
 import { useMessages } from '../../composables/use-i18n'
 
 import InboxProfileRuntime from './InboxProfileRuntime.vue'
@@ -18,6 +19,7 @@ const strategy = ref<'me' | 'selected' | 'all'>(
   fields.value.allowedTargets.length === 1 && fields.value.allowedTargets[0] === 'human:owner' ? 'me' : 'selected'
 )
 const mailbox = computed(() => fields.value.provider === 'mailbox')
+const limits = computed(() => providerLimits(fields.value, t.value))
 const abilities = ref((fields.value.capabilities ?? []).join(', '))
 function capabilities() {
   fields.value.capabilities = Array.from(new Set(abilities.value.split(/[,\s]+/).filter(Boolean)))
@@ -67,6 +69,7 @@ function changeTargets() {
       <select v-model="fields.provider" @change="fields.model = 'default'">
         <option value="mailbox">{{ t.inboxProfile.mailbox }}</option>
         <option value="claude-code">{{ t.inboxProfile.claude }}</option>
+        <option value="codex">{{ t.providerSettings.codex }}</option>
         <option value="gemini">{{ t.providerSettings.gemini }}</option>
       </select>
     </label>
@@ -95,6 +98,7 @@ function changeTargets() {
             {{ t.inboxProfile.capabilities[capability] }}
           </label>
         </div>
+        <p v-if="limits.length" class="meta" data-provider-limits>{{ limits.join(' · ') }}</p>
       </fieldset>
     </template>
     <label class="field"

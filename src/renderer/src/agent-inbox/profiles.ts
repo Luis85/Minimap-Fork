@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 import { agentSymbols, type InboxMark } from '../../../shared/agent-inbox/view-memory'
 import { type InboxDiagnostic } from '../../../shared/agent-inbox/model'
-import { profileIdSchema, type AgentProfile } from '../../../shared/agent-profiles/model'
+import { profileIdSchema, type AgentProfile, type ProfileProvider } from '../../../shared/agent-profiles/model'
 import type { InboxGrant } from '../../../shared/agent-inbox/access'
 import { presetRights, profilePresets, type ProfilePreset } from '../../../shared/agent-inbox/profile-presets'
 import {
@@ -28,6 +28,30 @@ export function modelChoice(value: string | undefined): (typeof inboxProfileMode
   )
 }
 
+/** Der Name des Anbieters, wie ihn Profil, Verzeichnis und Zustelldetails zeigen. */
+export function providerName(provider: ProfileProvider | undefined, t: Messages): string {
+  if (provider === 'mailbox') return t.inboxProfile.external
+  if (provider === 'codex' || provider === 'gemini') return t.providerSettings[provider]
+  return t.inboxProfile.claude
+}
+
+/** Worin sich der Anbieter bei diesen Rechten von Claude Code unterscheidet (agent-inbox/17), als kurze Wörter. */
+export function providerLimits(
+  { provider, capabilityProfile }: Pick<InboxProfileFields, 'provider' | 'capabilityProfile'>,
+  t: Messages
+): string[] {
+  if (provider !== 'codex') return []
+  const { folderOnly, ownRules, silentSandbox } = t.inboxProfile.codexLimits
+  return [...(capabilityProfile === 'full' ? [folderOnly] : []), ownRules, silentSandbox]
+}
+
+const ownModels = (provider: ProfileProvider | undefined) => provider === 'codex' || provider === 'gemini'
+
+/** Das Modell als Wort; Codex und Gemini nennen ihre Modelle selbst. */
+export function modelName({ provider, model }: Pick<AgentProfile, 'provider' | 'model'>, t: Messages): string {
+  return ownModels(provider) && model && model !== 'default' ? model : t.inboxProfile.models[modelChoice(model)]
+}
+
 export function editableProfile(profile?: AgentProfile, repairId?: string): InboxProfileFields {
   if (!profile)
     return {
@@ -48,7 +72,7 @@ export function editableProfile(profile?: AgentProfile, repairId?: string): Inbo
     name: profile.name,
     description: profile.description ?? '',
     body: profile.body ?? '',
-    model: profile.provider === 'gemini' ? (profile.model ?? 'default') : modelChoice(profile.model),
+    model: ownModels(profile.provider) ? (profile.model ?? 'default') : modelChoice(profile.model),
     effort: inboxProfileEfforts.find((e) => e === profile.effort) ?? 'default',
     template: profile.template,
     activation: profile.activation,

@@ -6,7 +6,7 @@
 import { computed } from 'vue'
 import type { InboxGrant } from '../../../../shared/agent-inbox/access'
 import type { AgentProfile } from '../../../../shared/agent-profiles/model'
-import type { displayState } from '../../agent-inbox/profiles'
+import { providerLimits, type displayState } from '../../agent-inbox/profiles'
 import { useInboxPause } from '../../composables/use-inbox-pause'
 import { useMessages } from '../../composables/use-i18n'
 import AppIcon from '../ui/AppIcon.vue'
@@ -42,7 +42,7 @@ const pausable = computed(() => !props.row.mailbox && !props.row.temporary)
         <dt>{{ words.status }}</dt>
         <dd>{{ words.availability[row.status] }}</dd>
         <dt>{{ words.capability }}</dt>
-        <dd>{{ words.capabilities[row.agent.capabilityProfile] }}</dd>
+        <dd>{{ [words.capabilities[row.agent.capabilityProfile], ...providerLimits(row.agent, t)].join(' · ') }}</dd>
         <dt>{{ words.abilities }}</dt>
         <dd>{{ row.agent.capabilities?.join(', ') || '–' }}</dd>
         <dt>{{ words.targets }}</dt>

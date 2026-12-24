@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import type { Delivery, DeliveryControl } from '../../../../shared/agent-inbox/delivery'
 import type { InboxMessage } from '../../../../shared/agent-inbox/model'
 import { deliveryActions } from '../../agent-inbox/delivery-state'
+import { providerLimits, providerName } from '../../agent-inbox/profiles'
 import { nameOf } from '../../agent-inbox/threads'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 import { useInboxDelivery } from '../../stores/inbox-delivery'
@@ -25,12 +26,8 @@ const rows = computed(() =>
   props.deliveries.map((row) => {
     const recipient = inbox.recipients.find((p) => p.id === row.recipient)
     const mailbox = recipient?.provider === 'mailbox'
-    const provider = mailbox
-      ? t.value.inboxProfile.external
-      : recipient?.provider === 'gemini'
-        ? t.value.providerSettings.gemini
-        : t.value.inboxProfile.claude
-    return { row, mailbox, label: recipient ? provider : undefined }
+    const label = recipient && [providerName(recipient.provider, t.value), ...providerLimits(recipient, t.value)]
+    return { row, mailbox, label: label?.join(' · ') }
   })
 )
 function time(timestamp: number): string {

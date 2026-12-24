@@ -75,6 +75,11 @@ export const inboxProfile = {
   prompt: 'Rollenprompt',
   provider: 'Anbieter',
   claude: 'Claude Code',
+  codexLimits: {
+    folderOnly: 'Nur im Ordner',
+    ownRules: 'Codex-Regeln gelten',
+    silentSandbox: 'Sperren ohne Rückfrage'
+  },
   providerModel: (provider: string, model: string) => `${provider} · ${model}`,
   model: 'Modell',
   effort: 'Aufwand',

@@ -74,6 +74,11 @@ export const inboxProfile = {
   prompt: 'Role prompt',
   provider: 'Provider',
   claude: 'Claude Code',
+  codexLimits: {
+    folderOnly: 'folder only',
+    ownRules: 'Codex rules apply',
+    silentSandbox: 'blocks without asking'
+  },
   providerModel: (provider: string, model: string) => `${provider} · ${model}`,
   model: 'Model',
   effort: 'Effort',
