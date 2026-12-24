@@ -113,13 +113,23 @@ function addReading(s: Session, data: v.InferOutput<typeof usage>, time: number,
     s.stats.gaps++
     return
   }
-  const reset = next.uncached < prev.uncached || next.cached < prev.cached || next.output < prev.output
+  const reset = hasReset(prev, next)
   if (reset) s.stats.resets++
   const base = reset ? empty() : prev
   s.stats.uncached += next.uncached - base.uncached
   s.stats.cached += next.cached - base.cached
   s.stats.output += next.output - base.output
 }
+function hasReset(prev: Session['previous'], next: Session['previous']) {
+  return next.uncached < prev.uncached || next.cached < prev.cached || next.output < prev.output
+}
+
+function observeModel(s: Session, model: unknown, time: number, since: number) {
+  if (typeof model !== 'string') return
+  if (s.model && s.model !== model && time >= since) s.stats.modelChanges++
+  s.model = model
+}
+
 function observe(s: Session, value: unknown, since: number) {
   const parsed = v.safeParse(event, value)
   if (!parsed.success) {
@@ -129,17 +139,19 @@ function observe(s: Session, value: unknown, since: number) {
   const { type, timestamp, payload } = parsed.output
   const time = v.safeParse(date, timestamp)
   if (time.success && time.output < s.start) return
-  if (type === 'turn_context' && typeof payload.model === 'string') {
-    if (s.model && s.model !== payload.model && (!time.success || time.output >= since)) s.stats.modelChanges++
-    s.model = payload.model
-  }
-  if (type !== 'event_msg' || payload.type !== 'token_count' || payload.info === null) return
-  const data = v.safeParse(usage, payload.info)
-  if (!time.success || !data.success) {
+  if (type === 'turn_context') return observeModel(s, payload.model, time.success ? time.output : since, since)
+  if (type !== 'event_msg' || payload.type !== 'token_count') return
+  observeUsage(s, payload.info, time.success ? time.output : undefined, since)
+}
+
+function observeUsage(s: Session, info: unknown, time: number | undefined, since: number) {
+  if (info === null) return
+  const data = v.safeParse(usage, info)
+  if (time === undefined || !data.success) {
     s.stats.gaps++
     return
   }
-  addReading(s, data.output, time.output, since)
+  addReading(s, data.output, time, since)
 }
 async function readSession(file: string, options: Options) {
   const stream = createReadStream(file)
@@ -164,6 +176,16 @@ async function readSession(file: string, options: Options) {
 }
 
 type Scan = { sessions: Map<string, Session>; duplicates: number; unreadable: number }
+
+/** Wenn der Lauf auch im Archiv liegt, gewinnt die Kopie mit dem jüngsten Messwert. */
+function remember(state: Scan, session: Session | null | undefined) {
+  if (session === undefined) state.unreadable++
+  if (!session) return
+  const known = state.sessions.get(session.id)
+  if (known) state.duplicates++
+  if (!known || session.last > known.last) state.sessions.set(session.id, session)
+}
+
 async function scan(dir: string, options: Options, state: Scan) {
   const folder = await opendir(dir).catch((error) => {
     if (error.code !== 'ENOENT') state.unreadable++
@@ -174,11 +196,7 @@ async function scan(dir: string, options: Options, state: Scan) {
     if (entry.isDirectory()) await scan(file, options, state)
     if (!entry.isFile() || !entry.name.endsWith('.jsonl')) continue
     const session = await readSession(file, options).catch(() => undefined)
-    if (session === undefined) state.unreadable++
-    if (!session) continue
-    const known = state.sessions.get(session.id)
-    if (known) state.duplicates++
-    if (!known || session.last > known.last) state.sessions.set(session.id, session)
+    remember(state, session)
   }
 }
 
@@ -196,8 +214,8 @@ function bucket(session: Session, sessions: Map<string, Session>, pr: PrRef) {
     if (!current.parent) break
     current = sessions.get(current.parent)
   }
-  if (!matched && other) return undefined
-  return current && matched && !other ? 'branch' : 'unclear'
+  if (other) return matched ? 'unclear' : undefined
+  return current && matched ? 'branch' : 'unclear'
 }
 
 /** Pro ID die jüngste Kopie aus aktiven und archivierten Sitzungen auswerten. */
