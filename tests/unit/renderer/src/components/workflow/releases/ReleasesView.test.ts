@@ -75,7 +75,7 @@ describe('Offen und Abgeschlossen', () => {
   })
 
   it('nennt einen Ordner, der sich nicht lesen lässt, statt „kein Release“', async () => {
-    const { textOf, button } = await openReleases([], { problem: 'unreadable' })
+    const { textOf, button } = await openReleases([planned], { problem: 'unreadable' })
     expect(textOf('.body')).toBe('Ordner der Releases nicht lesbar')
     expect(button('Neues Release')).toBeUndefined()
   })
@@ -191,6 +191,7 @@ describe('Seite eines Releases', () => {
     expect(scope).toMatch(/updates #02 ?Updates laden.*bereit/)
     expect(scope).toMatch(/farm #02 ?Tiere.*blockiert/)
     expect(scope).toMatch(/weg.*nicht gefunden/)
+    expect(wrapper.findAll('.tickets')).toHaveLength(2)
   })
 
   it('zählt veröffentlicht die ausgelieferten Tickets, verworfene nicht im Nenner; zurück geht es in die Liste', async () => {

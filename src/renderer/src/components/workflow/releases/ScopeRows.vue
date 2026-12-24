@@ -17,7 +17,7 @@ const icons = { epic: 'layers', feature: 'board', ticket: 'ticket' } as const
 <template>
   <ul class="scope-rows">
     <li v-for="card in cards" :key="card.key">
-      <ScopeRow v-if="!card.found" icon="warning" :title="card.title" :kind="words.kind[card.kind]">
+      <ScopeRow v-if="!card.found" missing icon="warning" :title="card.title" :kind="words.kind[card.kind]">
         <span class="quiet-badge">{{ words.notFound }}</span>
       </ScopeRow>
       <ScopeRow
@@ -28,7 +28,7 @@ const icons = { epic: 'layers', feature: 'board', ticket: 'ticket' } as const
       >
         <ReleaseProgress class="stand" :progress="card.progress" :empty="words.noTickets" />
       </ScopeRow>
-      <ul class="tickets" :class="{ nested: card.kind !== 'ticket' }">
+      <ul v-if="card.tickets.length" class="tickets" :class="{ nested: card.kind !== 'ticket' }">
         <li v-for="ticket in card.tickets" :key="ticket.path">
           <ScopeRow
             :icon="card.kind === 'ticket' ? icons.ticket : undefined"
@@ -61,7 +61,7 @@ const icons = { epic: 'layers', feature: 'board', ticket: 'ticket' } as const
 }
 
 .tickets.nested {
-  padding-inline-start: 27px;
+  padding: 0 0 6px 27px;
 }
 
 .stand {

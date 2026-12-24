@@ -47,7 +47,7 @@ const source = computed<ReleaseSource | undefined>(() =>
     : undefined
 )
 const problem = computed(() => releases.folder?.problem)
-const filled = computed(() => !!releases.folder?.files.length)
+const filled = computed(() => !problem.value && !!releases.folder?.files.length)
 const newRelease = (): void => void dialogs.show({ kind: 'new-release' })
 </script>
 

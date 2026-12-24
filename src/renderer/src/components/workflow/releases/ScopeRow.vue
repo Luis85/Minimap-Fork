@@ -9,6 +9,8 @@ defineProps<{
   title: string
   /** „Epic“ oder „Feature“ hinter dem Titel. */
   kind?: string
+  /** Statt eines Titels steht die Kennung da, weil es das Ziel nicht gibt. */
+  missing?: boolean
 }>()
 defineSlots<{ default(): unknown }>()
 </script>
@@ -18,7 +20,7 @@ defineSlots<{ default(): unknown }>()
     <AppIcon v-if="icon" :name="icon" class="kind-icon" />
     <span class="title">
       <span v-if="reference" class="reference">{{ reference }}</span>
-      <strong v-if="kind">{{ title }}</strong>
+      <strong v-if="kind" :class="{ id: missing }">{{ title }}</strong>
       <span v-else>{{ title }}</span>
       <span v-if="kind" class="kind">{{ kind }}</span>
     </span>
@@ -56,6 +58,12 @@ defineSlots<{ default(): unknown }>()
 
 .title strong {
   font-weight: 600;
+}
+
+.title strong.id {
+  font-family: var(--mono);
+  font-size: var(--text-s);
+  font-weight: 400;
 }
 
 .kind,

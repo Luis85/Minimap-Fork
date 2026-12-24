@@ -9,7 +9,7 @@ import BacklogViewSwitch from './BacklogViewSwitch.vue'
 
 defineProps<{
   list: ReleaseList
-  /** Es gibt Release-Dateien; ohne sie steht hier nur der Titel mit dem Umschalter. */
+  /** Der Ordner ist gelesen und hat Release-Dateien; sonst steht hier nur der Titel mit dem Umschalter. */
   filled: boolean
 }>()
 const emit = defineEmits<{ create: [] }>()
