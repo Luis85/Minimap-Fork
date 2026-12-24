@@ -2,6 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { numbered, readFile, releaseFile } from '@tests/unit/release-builders'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewOpenStore } from '@src/renderer/src/stores/view-open'
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
 import { boardTickets, openReleases } from './releases.testutil'
 
@@ -162,7 +163,7 @@ describe('Zustand der Dateien', () => {
     expect(item.text()).toContain(reason)
     expect(wrapper.find('.release-lane').exists()).toBe(false)
     expect(item.findAll('button')).toHaveLength(1)
-    const open = vi.spyOn(useViewStore(), 'showFile').mockResolvedValue(undefined as never)
+    const open = vi.spyOn(useViewOpenStore(), 'showFile').mockResolvedValue(undefined as never)
     await item.get('button').trigger('click')
     expect(open.mock.calls[0]?.[0]).toBe(`.scratch/releases/plan/${fileName}`)
   })
