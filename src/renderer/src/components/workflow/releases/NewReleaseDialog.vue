@@ -100,7 +100,7 @@ const submit = (): Promise<void> => (preview.value ? create(preview.value.releas
           required
           autofocus
           :aria-invalid="!!invalid"
-          aria-describedby="release-problem"
+          :aria-describedby="reason && 'release-problem'"
           @input="refused = undefined"
         />
       </label>

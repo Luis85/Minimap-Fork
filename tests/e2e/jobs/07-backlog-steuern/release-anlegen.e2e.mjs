@@ -21,8 +21,8 @@ nordlicht(({ openProject }) => {
 
       await test.step('„Neues Release …“ mit Version, Name und Zieldatum ausfüllen', async () => {
         await byRole('button', 'Neues Release …', backlog()).click()
-        await find('input[type="text"]', dialog()).first().fill('0.1.0')
-        await find('input[type="text"]', dialog()).nth(1).fill('Anfang')
+        await byRole('textbox', 'Version', dialog()).fill('0.1.0')
+        await byRole('textbox', 'Name optional', dialog()).fill('Anfang')
         await find('input[type="date"]', dialog()).fill('2027-01-15')
         await expect(dialog()).toContainText('.scratch/releases/plan/0.1.0.md')
       })
