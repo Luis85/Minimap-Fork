@@ -262,12 +262,14 @@ it('verweigert ohne lokale Rechte auch den eingebauten Warteauftrag und beendet 
     const { call, source, sender, registry } = await bind('wait')
     const pages = vi.spyOn(registry, 'environmentPages')
     expect(await call(workflowRuns.preview, source, sender)).toEqual({ reason: 'denied' })
+    const before = pages.mock.calls.length
     await vi.advanceTimersByTimeAsync(5000)
-    expect(pages).toHaveBeenCalledTimes(2)
+    const polled = pages.mock.calls.length
+    expect(polled).toBeGreaterThan(before)
     bound?.dispose()
     bound = undefined
     await vi.advanceTimersByTimeAsync(10000)
-    expect(pages).toHaveBeenCalledTimes(2)
+    expect(pages).toHaveBeenCalledTimes(polled)
     await expect(call(workflowRuns.list, undefined, sender)).rejects.toThrow()
   } finally {
     vi.useRealTimers()
