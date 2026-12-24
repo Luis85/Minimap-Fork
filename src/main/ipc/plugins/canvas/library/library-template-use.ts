@@ -26,11 +26,11 @@ import type {
 } from '../../../../../shared/contract/whiteboard-library'
 import { ENVIRONMENT_FILE } from '../../../../../shared/environment-file/model'
 import { fileProblem, type FileReason, type Refused } from '../../../../../shared/file-problem'
-import { whiteboardNameOf } from '../../../../../shared/whiteboard/file-name'
 import { newBoardPath } from '../../../../../shared/whiteboards/board-name'
 import { carryReferences } from '../../../../../shared/whiteboards/references'
 import type { EnvironmentFiles } from '../../../../ports/environment-files'
 import type { createCanvasFile } from '../../../../whiteboards'
+import type { boardEntries } from './board-entries'
 import type { createIndexStore } from './index-store'
 import { templateFile } from './library-templates'
 import { templatePolicy } from './template-policy'
@@ -45,6 +45,8 @@ interface TemplateUseParts {
   boardFolder(place: WhiteboardPlace): Promise<EntryPath | Refused<FileReason>>
   /** Legt eine Datei an, wo noch keine liegt; der Ordner entsteht mit. */
   createIn(place: WhiteboardPlace, file: Parameters<typeof createCanvasFile>[2]): ReturnType<typeof createCanvasFile>
+  /** Das eben angelegte Board ohne Reste eines gelöschten am selben Pfad (`board-entries.ts`). */
+  begun: ReturnType<typeof boardEntries>['begun']
   /** Die Vorlagen im Index des Bereichs. */
   templatesOf(place: WhiteboardPlace): Promise<WhiteboardTemplate[]>
 }
@@ -63,7 +65,7 @@ const GONE = { refused: 'gone' } as const
  */
 const PREVIEW_FILE = 'preview.canvas'
 
-export function whiteboardTemplateUse({ files, rootOf, boardFolder, createIn, templatesOf }: TemplateUseParts) {
+export function whiteboardTemplateUse({ files, rootOf, boardFolder, createIn, begun, templatesOf }: TemplateUseParts) {
   /** Die Kopie der Vorlage für `target`: Text und die IDs der neutralen Platzhalter, oder warum nicht. */
   async function copyFor(
     place: WhiteboardPlace,
@@ -108,7 +110,7 @@ export function whiteboardTemplateUse({ files, rootOf, boardFolder, createIn, te
     if (!('text' in copy)) return copy
     const made = await createIn(place, { folder, names: [name.trim()], text: copy.text })
     if ('reason' in made) return fileProblem(made.reason, entry)
-    return { board: { id: entry, path: entry, name: whiteboardNameOf(entry), archived: false } }
+    return { board: await begun(place, entry) }
   }
 
   return { previewFromTemplate, createFromTemplate }

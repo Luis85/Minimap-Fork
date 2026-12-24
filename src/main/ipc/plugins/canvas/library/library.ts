@@ -24,13 +24,15 @@ import type {
 } from '../../../../../shared/contract/whiteboard-library'
 import { ENVIRONMENT_FILE } from '../../../../../shared/environment-file/model'
 import { fileProblem, type FileReason, type Refused } from '../../../../../shared/file-problem'
-import { canvasEntry, whiteboardNameOf } from '../../../../../shared/whiteboard/file-name'
+import { canvasEntry } from '../../../../../shared/whiteboard/file-name'
+import { isInFolder } from '../../../../../shared/whiteboard/path-match'
 import { newBoardPath } from '../../../../../shared/whiteboards/board-name'
 import { inTemplateFolder } from '../../../../../shared/whiteboards/template-path'
 import { readCanvas, saveCanvas } from '../file'
 import type { WhiteboardProfile } from '../../../../ports/whiteboard-profile'
 import type { EnvironmentFiles } from '../../../../ports/environment-files'
 import { createCanvasFile, findBoards, whiteboardLocation } from '../../../../whiteboards'
+import { boardEntries, boardLister } from './board-entries'
 import { parseIndexText, PROJECT_INDEX, readIndex, withBoard } from './index-file'
 import { createIndexStore } from './index-store'
 import { whiteboardGroups } from './library-groups'
@@ -75,6 +77,8 @@ export function createWhiteboardLibrary({ files, stored, profile, newId = () => 
     return stored.index.read() ?? {}
   }
 
+  const entries = boardEntries({ stored, store: indexStore, rawIndexOf: rawIndex })
+
   async function library(place: WhiteboardPlace): Promise<WhiteboardLibrary> {
     const named = await boardFolder(place)
     // Lässt sich der Speicherort gerade nicht lesen, zeigt die Bibliothek trotzdem, was es gibt; nur Anlegen geht nicht.
@@ -83,31 +87,16 @@ export function createWhiteboardLibrary({ files, stored, profile, newId = () => 
       findBoards(files, rootOf(place), folder),
       rawIndex(place).then(readIndex)
     ])
-    const byPath = new Map([...index.boards].map(([id, board]) => [board.path, { id, board }]))
-    const groups = new Set(index.groups.map((group) => group.id))
     // Vorlagen sind keine Boards (whiteboard-vorlagen/01): weder im Ordner der Vorlagen noch als Vorlage eingetragen.
     const templatePaths = new Set(index.templates.map((template) => template.path))
     // Liegt der Speicherort selbst im Ordner der Vorlagen, sind dort nur die eingetragenen welche.
-    const ownBoards = folder && inTemplateFolder(place.scope, `${folder}/`) ? `${folder.toLowerCase()}/` : undefined
+    const ownBoards = folder && inTemplateFolder(place.scope, `${folder}/`) ? folder : undefined
     const isTemplate = (path: string) =>
-      templatePaths.has(path) ||
-      (inTemplateFolder(place.scope, path) && !(ownBoards && path.toLowerCase().startsWith(ownBoards)))
+      templatePaths.has(path) || (inTemplateFolder(place.scope, path) && !(ownBoards && isInFolder(ownBoards, path)))
     return {
       scope: place.scope,
       ...(folder !== undefined && { folder }),
-      boards: found.paths
-        .filter((path) => !isTemplate(path))
-        .map((path) => {
-          const indexed = byPath.get(path)
-          const group = indexed?.board.group
-          return {
-            id: indexed?.id ?? path,
-            path,
-            name: whiteboardNameOf(path),
-            archived: indexed?.board.archived ?? false,
-            ...(group !== undefined && groups.has(group) ? { group } : {})
-          }
-        }),
+      boards: found.paths.filter((path) => !isTemplate(path)).map(boardLister(index)),
       groups: index.groups,
       // Auch eine Vorlage ohne Datei steht da: Ihre Kachel nennt den Grund, Entfernen gibt den Namen frei.
       templates: index.templates,
@@ -152,7 +141,7 @@ export function createWhiteboardLibrary({ files, stored, profile, newId = () => 
     if (entry === undefined) return fileProblem('outside', name)
     const made = await createIn(place, { folder, names: [name.trim()], text: EMPTY_BOARD })
     if ('reason' in made) return fileProblem(made.reason, entry)
-    return { board: { id: entry, path: entry, name: whiteboardNameOf(entry), archived: false } }
+    return { board: await entries.begun(place, entry) }
   }
 
   async function setArchived(
@@ -196,8 +185,9 @@ export function createWhiteboardLibrary({ files, stored, profile, newId = () => 
       rootOf,
       boardFolder,
       createIn,
+      begun: entries.begun,
       templatesOf: async (place) => readIndex(await rawIndex(place)).templates
     }),
-    ...whiteboardTransfer({ files, stored, store: indexStore, rootOf, boardFolder, createIn, rawIndexOf: rawIndex })
+    ...whiteboardTransfer({ files, entries, rootOf, boardFolder, createIn })
   }
 }

@@ -130,6 +130,18 @@ export function withBoard(
   return { ...raw, boards: sorted(boards) }
 }
 
+/** Der Index ohne Einträge zum Board: unter seiner ID oder mit seinem Pfad. */
+export function withoutBoard(
+  raw: Record<string, unknown>,
+  board: { id: string; path: string }
+): Record<string, unknown> {
+  const boards = isRecord(raw['boards']) ? raw['boards'] : {}
+  const kept = Object.entries(boards).filter(
+    ([key, value]) => key !== board.id && !(isRecord(value) && value['path'] === board.path)
+  )
+  return { ...raw, boards: sorted(Object.fromEntries(kept)) }
+}
+
 /** Der Text des Projektindex, mit der Fassung dieser App, stabil formatiert. */
 export function indexText(raw: Record<string, unknown>): string {
   const sections = Object.entries(raw).map(([key, value]) => [key, isRecord(value) ? sorted(value) : value])
