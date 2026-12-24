@@ -9,6 +9,9 @@ import { insertTarget } from '../terminal/insert-target'
 import { useDialogsStore } from './dialogs'
 import { useSessionsStore } from './sessions'
 import { useViewStore } from './view'
+import { useViewTabsStore } from './view-tabs'
+import { useViewPanesStore } from './view-panes'
+import { useViewOpenStore } from './view-open'
 import type { SessionId } from '../../../shared/brands'
 import type { PaneId } from '../../../shared/pane'
 import { useImportStore } from './outside-import'
@@ -25,6 +28,9 @@ export const useEntryMenuStore = defineStore('entryMenu', () => {
   const imports = useImportStore()
   const originOption = (path: string) => (imports.origins.has(path) ? { imported: true } : {})
   const view = useViewStore()
+  const viewOpen = useViewOpenStore()
+  const viewTabs = useViewTabsStore()
+  const viewPanes = useViewPanesStore()
   const dialogs = useDialogsStore()
   const sessions = useSessionsStore()
   /**
@@ -200,27 +206,28 @@ export const useEntryMenuStore = defineStore('entryMenu', () => {
   function entryBesideChosen({ path, edge }: { path: string; edge: 'right' | 'bottom' }): void {
     if (entryMenu?.path !== path) return
     entryMenu = undefined
-    view.showFileBeside(path, edge)
+    viewOpen.showFileBeside(path, edge)
   }
 
   /** „Feld aktivieren“: das Feld der Datei wird aktiv. */
   function entryActivateChosen(path: string): void {
     if (entryMenu?.path !== path) return
     entryMenu = undefined
-    void view.showFile(path)
+    void viewOpen.showFile(path)
   }
 
   /** „In neuem Tab öffnen“: ein fester Tab mit der Datei (app-rahmen/92). */
   function entryNewTabChosen(path: string): void {
     if (entryMenu?.path !== path) return
     entryMenu = undefined
-    void view.openInNewTab({ content: { kind: 'file', path } })
+    void viewTabs.openInNewTab({ content: { kind: 'file', path } })
   }
 
   function entryPaneLockChosen(path: string): void {
     const pane = entryMenu?.path === path ? entryMenu.pane : undefined
     entryMenu = undefined
-    if (pane !== undefined && view.paneOfFile(path) === pane) view.setPaneLocked(pane, !view.isPaneLocked(pane))
+    if (pane !== undefined && viewTabs.paneOfFile(path) === pane)
+      viewPanes.setPaneLocked(pane, !viewPanes.isPaneLocked(pane))
   }
 
   /** „Neu laden“: Die Vorschau, deren Menü es war, liest ihre Datei neu. */
@@ -232,12 +239,15 @@ export const useEntryMenuStore = defineStore('entryMenu', () => {
 
   /** Sperre und „In Tab verschieben …“ (app-rahmen/100) für das Feld, das die Datei zeigt. */
   function paneOffer(path: string, pane: PaneId | undefined, tab: boolean): { paneLocked?: boolean; paneTab?: true } {
-    if (pane === undefined || view.paneOfFile(path) !== pane) return {}
-    return { paneLocked: view.isPaneLocked(pane), ...(tab && view.canMoveToTab(pane) && { paneTab: true as const }) }
+    if (pane === undefined || viewTabs.paneOfFile(path) !== pane) return {}
+    return {
+      paneLocked: viewPanes.isPaneLocked(pane),
+      ...(tab && viewTabs.canMoveToTab(pane) && { paneTab: true as const })
+    }
   }
 
   function filePaneLayout(path: string, pane: PaneId | undefined): 'free' | undefined {
-    if (pane === undefined || !view.isSplit || view.view.kind !== 'open' || view.paneOfFile(path) !== pane) return
+    if (pane === undefined || !view.isSplit || view.view.kind !== 'open' || viewTabs.paneOfFile(path) !== pane) return
     return 'free'
   }
 
@@ -246,7 +256,7 @@ export const useEntryMenuStore = defineStore('entryMenu', () => {
     if (menu?.path !== path) return
     entryMenu = undefined
     if (menu.restoreCount !== view.restorations) return
-    if (action === 'tab') return void (view.canMoveToTab(menu.pane) && menu.moveToTab?.())
+    if (action === 'tab') return void (viewTabs.canMoveToTab(menu.pane) && menu.moveToTab?.())
     changePaneLayout(menu, action)
   }
 
@@ -254,8 +264,8 @@ export const useEntryMenuStore = defineStore('entryMenu', () => {
   function changePaneLayout(menu: NonNullable<typeof entryMenu>, action: 'move' | 'balance'): void {
     if (!menu.movePane) return
     const layout = filePaneLayout(menu.path, menu.pane)
-    if (action === 'balance' && layout) view.balancePanes()
-    if (action === 'move' && layout === 'free' && !view.isPaneLocked(menu.pane)) menu.movePane()
+    if (action === 'balance' && layout) viewPanes.balancePanes()
+    if (action === 'move' && layout === 'free' && !viewPanes.isPaneLocked(menu.pane)) menu.movePane()
   }
 
   /** Hört auf die Wahl im Menü, solange das Fenster offen ist. */

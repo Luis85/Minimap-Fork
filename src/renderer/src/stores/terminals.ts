@@ -13,16 +13,19 @@ import { resolveWith } from '../frame/layout-memory'
 import { readableFailure } from '../errors/readable-error'
 import { canOpen } from '../sessions/session-facts'
 import { titleOf } from '../sessions/status'
-import type { LaunchRequest, SessionLink } from '../sessions/dialog-preset'
+import type { NewSessionState } from '../sessions/new-session-state'
 import { useDialogsStore } from './dialogs'
 import { useNoticesStore } from './notices'
 import { useShellsStore } from './shells'
 import { useStartupStore } from './startup'
 import { useTerminalConnectionsStore } from './terminal-connections'
-import { useViewStore, type DropTarget } from './view'
+import { useViewStore } from './view'
+import type { DropTarget } from './view-panes'
+import { useViewTabsStore } from './view-tabs'
+import { useViewPanesStore } from './view-panes'
+import { useViewOpenStore } from './view-open'
 import type { PaneId } from '../../../shared/pane'
 import type { Content, Pane } from '../frame/layout'
-import * as steps from '../sessions/start-steps'
 import type { SessionId } from '../../../shared/brands'
 
 /** Sessions, die nicht in der App laufen, öffnen sich als Leseansicht. */
@@ -31,27 +34,6 @@ export function isReadOnly(session: Session): boolean {
 }
 
 export { stopOption } from '../sessions/session-actions'
-
-/** Die neue Session ohne ID: ihr Start, ihr Aufbau und ihr Fehler (`stores/new-session.ts`). */
-export interface NewSessionState {
-  requestId: number
-  request?: LaunchRequest | undefined
-  failure?: Failure
-  /** Der Start läuft in einem Terminal, in dem Claude Code selbst nach einer Bestätigung fragt. */
-  inTerminal?: boolean
-  /** Die Schritte bis hierher. Mit der ID gehen sie an `builds`. */
-  build: steps.Build
-  /** Aus einem Ticket oder Feature gestartet: Erst nach dem Start wird die Session verknüpft. */
-  ticket?: SessionLink | undefined
-  /** Ziel außerhalb des Hauptbereichs nach der Bestätigung im Terminal. */
-  onStarted?: ((id: SessionId) => void) | undefined
-  /** Die Befehle der Vorbereitung, nach denen der Start fragt (Q34); „Ausführen“ lässt genau sie zu. */
-  setup?: string[] | undefined
-  /** Der halb angelegte Worktree (worktree-management/17): „Entfernen“ und „Erneut anlegen“ entfernen ihn. */
-  incomplete?: string | undefined
-  /** Solange der Auftrag erst entsteht (worktree-management/21): „Erneut versuchen“ beginnt damit von vorn. */
-  again?: (() => Promise<void>) | undefined
-}
 
 /**
  * Die Terminals dieses Fensters: welche Sessions eines haben, in welcher
@@ -63,6 +45,9 @@ export const useTerminalsStore = defineStore('terminals', () => {
   /** Ohne Claude Code öffnen Start und Fortsetzen das Fenster zur Fehlerbehebung (app-rahmen/32). */
   const startup = useStartupStore()
   const view = useViewStore()
+  const viewTabs = useViewTabsStore()
+  const viewPanes = useViewPanesStore()
+  const viewOpen = useViewOpenStore()
   const notices = useNoticesStore()
   const dialogs = useDialogsStore()
   /** Sessions mit einem Terminal in diesem Fenster. */
@@ -129,7 +114,7 @@ export const useTerminalsStore = defineStore('terminals', () => {
   }
 
   /** Das Terminal der Session steht in einem Feld, auch in einem Tab dahinter (ein Zuhause, app-rahmen/94). */
-  const shownInPane = (sessionId: SessionId): boolean => view.paneOfTerminal(sessionId) !== undefined
+  const shownInPane = (sessionId: SessionId): boolean => viewTabs.paneOfTerminal(sessionId) !== undefined
   /**
    * Die Session gehört zu diesem Fenster: ihr Terminal ist hier offen, oder es hat ein Feld in einem seiner Tabs, auch
    * einem dahinter, der es noch nicht angehängt hat. Dann geht es nicht ins andere Fenster (`showElsewhere`).
@@ -140,8 +125,8 @@ export const useTerminalsStore = defineStore('terminals', () => {
     failed.delete(sessionId)
     openIds.value = openIds.value.filter((id) => id !== sessionId)
     // Endet die Session in einem Feld, geht ihr Platz an den Nachbarn; im Vollbild geht das Vollbild.
-    const pane = view.paneOfTerminal(sessionId)
-    if (pane === undefined || view.keepMissing([pane])) return
+    const pane = viewTabs.paneOfTerminal(sessionId)
+    if (pane === undefined || viewPanes.keepMissing([pane])) return
     void view.navigate({ type: 'drop-pane', pane }, { ask: false })
   }
 
@@ -157,7 +142,7 @@ export const useTerminalsStore = defineStore('terminals', () => {
   function forgetLeft(left: Content | undefined): void {
     if (left?.kind !== 'session') return
     if (left.reading) {
-      if (view.paneOfSession(left.id) === undefined) resumeFailures.delete(left.id)
+      if (viewTabs.paneOfSession(left.id) === undefined) resumeFailures.delete(left.id)
     } else dropFailed(left.id)
   }
 
@@ -179,7 +164,7 @@ export const useTerminalsStore = defineStore('terminals', () => {
    */
   function showBeside(content: Content): void {
     if (newSession.value?.failure !== undefined) newSession.value = undefined
-    void view.open(content)
+    void viewOpen.open(content)
   }
 
   /** Das Terminal der Session im Vollbild, als einziges Feld. */
@@ -214,7 +199,7 @@ export const useTerminalsStore = defineStore('terminals', () => {
 
   /** Das Feld mit der Session in einem Tab des Fensters, vorn oder dahinter (ein Zuhause, app-rahmen/92). */
   function paneIn(sessionId: SessionId): Pane | undefined {
-    return view.tabPanes.find(({ content }) => content?.kind === 'session' && content.id === sessionId)
+    return viewTabs.tabPanes.find(({ content }) => content?.kind === 'session' && content.id === sessionId)
   }
 
   /** Das Feld wird aktiv; sein Tab kommt nach vorn. */
@@ -248,7 +233,7 @@ export const useTerminalsStore = defineStore('terminals', () => {
     followRenamed(sessions)
     // Die Tabs dahinter folgen neuen IDs und verlieren Archiviertes; was die Liste noch nicht kennt, bleibt, die Shells des Fensters auch.
     const durable = view.arrangement?.durable
-    view.refreshHidden(
+    viewTabs.refreshHidden(
       resolveWith(sessions, (session) => isReadOnly(session) || (!!durable && !openIds.value.includes(session.id)), {
         keepUnknown: true,
         shells: useShellsStore().ids
@@ -307,7 +292,7 @@ export const useTerminalsStore = defineStore('terminals', () => {
     const renamed = sessions.find(({ replaces }) => replaces?.includes(reading))
     const session = renamed ?? sessions.find(({ id }) => id === reading)
     if (!session) return leaveGone(pane, reading, sessions, previous)
-    if (session.archived && view.keepMissing([pane])) return
+    if (session.archived && viewPanes.keepMissing([pane])) return
     // Beim Fortsetzen entscheidet `resume`. Seine Meldung bleibt stehen.
     if (!renamed && (resuming.has(reading) || resumeFailures.has(reading))) return
     moveReading(pane, session, !!renamed)
@@ -338,7 +323,7 @@ export const useTerminalsStore = defineStore('terminals', () => {
     if (!gone) return
     const earlier = sessions.find(({ id }) => gone.replaces?.includes(id))
     if (earlier) replaceIn(pane, { kind: 'session', id: earlier.id, reading: true })
-    else if (!view.keepMissing([pane])) {
+    else if (!viewPanes.keepMissing([pane])) {
       if (view.isSplit) void view.navigate({ type: 'close', pane }, { ask: false })
       else back()
     }
@@ -386,9 +371,9 @@ export const useTerminalsStore = defineStore('terminals', () => {
   function openSessionAt(target: DropTarget, sessionId: SessionId): void {
     const session = openable(sessionId)
     if (!session || !view.layout) return
-    const existing = view.paneOfSession(sessionId)
-    if (existing !== undefined) return view.activate(existing)
-    view.splitAt(target, sessionContent(session))
+    const existing = viewTabs.paneOfSession(sessionId)
+    if (existing !== undefined) return viewPanes.activate(existing)
+    viewPanes.splitAt(target, sessionContent(session))
   }
 
   /** Eine neu gestartete Session kommt in das Feld, das beim Start für sie leer blieb, und bekommt die Tastatur. */
@@ -400,7 +385,7 @@ export const useTerminalsStore = defineStore('terminals', () => {
   /** „Session wählen“ im leeren Feld: Die Session kommt in dieses Feld. */
   function openSessionInto(pane: PaneId, sessionId: SessionId): void {
     const session = openable(sessionId)
-    if (session) void view.fillPane(pane, sessionContent(session))
+    if (session) void viewPanes.fillPane(pane, sessionContent(session))
   }
 
   /** „Daneben öffnen“ im Session-Baum: rechts neben dem aktiven Feld. */
@@ -472,18 +457,18 @@ export const useTerminalsStore = defineStore('terminals', () => {
     }
     if (result.outcome === 'failed') {
       // Das Terminal hat für die Meldung keinen Platz: Sein Feld zeigt die Leseansicht.
-      readIn(view.paneOfTerminal(sessionId), sessionId)
+      readIn(viewTabs.paneOfTerminal(sessionId), sessionId)
       resumeFailures.set(sessionId, result.failure)
       return
     }
     // Ein gescheitertes Terminal hat keinen Prozess mehr. Es entsteht neu; sein Feld bleibt.
     if (failed.has(sessionId)) {
-      readIn(view.paneOfTerminal(sessionId), sessionId)
+      readIn(viewTabs.paneOfTerminal(sessionId), sessionId)
       remove(sessionId)
       await nextTick()
     }
     add(sessionId)
-    const pane = view.paneOfSession(sessionId)
+    const pane = viewTabs.paneOfSession(sessionId)
     if (pane !== undefined) replaceIn(pane, { kind: 'session', id: sessionId, reading: false })
   }
 
@@ -494,7 +479,7 @@ export const useTerminalsStore = defineStore('terminals', () => {
 
   /** Nimmt der Session das Terminal. War sie im Vollbild, kommt die Leseansicht. */
   function showStopped(sessionId: SessionId): void {
-    readIn(view.paneOfTerminal(sessionId), sessionId)
+    readIn(viewTabs.paneOfTerminal(sessionId), sessionId)
     remove(sessionId)
   }
 

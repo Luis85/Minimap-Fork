@@ -22,6 +22,7 @@ import { activePaneOf } from '../../frame/view-reducer'
 import { comparisonLabel, fileTarget, placeOf } from '../../sessions/worktree-details'
 import { useEnvironmentStore } from '../../stores/environment'
 import { useViewStore } from '../../stores/view'
+import { useViewOpenStore } from '../../stores/view-open'
 import { useWorktreeFilesStore } from '../../stores/worktree-files'
 import PaneActions from '../frame/PaneActions.vue'
 import DiffBody from '../ui/DiffBody.vue'
@@ -33,6 +34,7 @@ const props = defineProps<{ pane: PaneId; target: WorktreeDiffTarget }>()
 const t = useMessages()
 const words = computed(() => t.value.environment.worktree.details)
 const mainView = useViewStore()
+const mainViewOpen = useViewOpenStore()
 const files = useWorktreeFilesStore()
 const environment = useEnvironmentStore()
 const root = useTemplateRef('root')
@@ -97,7 +99,7 @@ onScopeDispose(
 function inspectFiles() {
   const { worktree, path, comparison } = props.target
   if (worktree && comparison.kind !== 'commit')
-    void mainView.open({
+    void mainViewOpen.open({
       kind: 'worktreeFile',
       path,
       worktree,

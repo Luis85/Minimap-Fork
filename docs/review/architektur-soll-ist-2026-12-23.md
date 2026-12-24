@@ -46,7 +46,7 @@ Die Zahlen verweisen auf die Hotzones.
 | 1 | Abweichung | Der Zusammenbau steckt nur zusammen (ADR 0015) | `src/main/app/aggregate-sessions.ts` (203 Zeilen) und `workflow-session-delivery.ts` (187) entscheiden selbst; für `app/` prüft kein Werkzeug das | [prozesse-und-zusammenbau/04](../../.scratch/prozesse-und-zusammenbau/issues/04-fachlogik-aus-dem-zusammenbau.md) |
 | 2 | Abweichung | Routen reichen nur weiter (ADR 0015) | `seedSet` und `rootProblem` liegen in `src/main/ipc/routes/workflow.ts`; drei Einmal-Freigaben lesen je selbst die Uhr (`extension-flow.ts`, `terminal-focus.ts`, `ideation.ts`) | [vertrag-und-ipc/04](../../.scratch/vertrag-und-ipc/issues/04-einmal-freigaben-aus-den-routen.md), [05](../../.scratch/vertrag-und-ipc/issues/05-entscheidungen-aus-der-route-des-boards.md) |
 | 3 | Abweichung | Ergebnisse statt Ausnahmen; Speichern übersteht Abstürze | Am Port `AppData` wirft `read`, und `update` gibt nichts zurück; `json-file.ts` schreibt ohne `flush` und hält eine Datei mit BOM für kaputt | [daten-und-persistenz/02](../../.scratch/daten-und-persistenz/issues/02-app-daten-mit-flush-und-bom.md), [03](../../.scratch/daten-und-persistenz/issues/03-app-data-meldet-ergebnisse.md) |
-| 4 | Abweichung | Der Vertrag baut auf der Domäne auf | 26 Dateien der Domäne importieren aus `src/shared/contract/`; `workflow` und `git` importieren sich gegenseitig; fallow führt Domäne und Vertrag als eine Zone | [geteilte-domaene/04](../../.scratch/geteilte-domaene/issues/04-domaene-ohne-vertrag.md), [06](../../.scratch/geteilte-domaene/issues/06-ordnung-von-shared.md) |
+| 4 | Abweichung | Der Vertrag baut auf der Domäne auf | 58 Dateien der Domäne importieren aus `src/shared/contract/`, 26 davon außerhalb der Ordner für Erweiterungen; `workflow` und `git` importieren sich gegenseitig; fallow führt Domäne und Vertrag als eine Zone | [geteilte-domaene/04](../../.scratch/geteilte-domaene/issues/04-domaene-ohne-vertrag.md), [06](../../.scratch/geteilte-domaene/issues/06-ordnung-von-shared.md) |
 | 5 | Abweichung | Funktionen nutzen keine Adapter und kein `node:fs` | Vier Dateien mit eingetragener Ausnahme: `open-environment.ts`, `logger.ts`, `sessions.ts`, `session-list.ts` | [kern-und-ports/04](../../.scratch/kern-und-ports/issues/04-umgebung-oeffnen-ohne-node-fs.md), nur für die erste |
 | 6 | Abweichung | Tatsachen kommen als Ereignis (ADR 0027) | `autopilot-decisions.ts` und `autopilot-questions.ts` fragen alle 1,5 Sekunden nach | [architecture/138](../../.scratch/architecture/issues/138-rest-ein-weg-fuer-meldungen.md) |
 | 7 | Fehlt noch | Eine API für Kern und Nutzer (ADR 0021) | 120 einzeln begründete Freigaben auf `core` in `tests/lint/core-glieder-erlaubt.ts`, davon 29 bei der Inbox | [erweiterungen/38](../../.scratch/erweiterungen/issues/38-glieder-von-core-in-die-api-heben.md) |
@@ -54,6 +54,17 @@ Die Zahlen verweisen auf die Hotzones.
 | 9 | Druckstelle | Eine neue Funktion berührt wenige Dateien | 483 von 4.261 Commits (11 %) ändern `compose.ts`, `routes/all.ts`, `host-parts.ts` oder `app-parts.ts`; rund 17 Namen in `compose.ts` werden vor ihrer Deklaration verwendet, alle erst in Rückrufen | [prozesse-und-zusammenbau/02](../../.scratch/prozesse-und-zusammenbau/issues/02-routen-abhaengigkeiten-aus-compose.md), [03](../../.scratch/prozesse-und-zusammenbau/issues/03-reihenfolge-im-zusammenbau.md) |
 | 10 | Druckstelle | Je Aufgabe ein Store | `stores/view.ts` hat rund 73 Glieder und 140 importierende Dateien; `stores/terminals.ts` steht bei 397 Codezeilen und hat 56 | [oberflaechen-architektur/02](../../.scratch/oberflaechen-architektur/issues/02-view-store-nach-aufgabe-teilen.md), [03](../../.scratch/oberflaechen-architektur/issues/03-terminals-store-platzieren-abtrennen.md) |
 | 11 | Druckstelle | Höchstens 400 Codezeilen je Datei | 30 Dateien haben 380 oder mehr, 14 davon in den Funktionen, vor allem Sessions, Terminal, Inbox und Autopilot | [kern-und-ports/08](../../.scratch/kern-und-ports/issues/08-schnitt-des-ordners-git.md), nur für Git |
+
+## Stand 24. Dezember 2026
+
+Pull Request 344 setzt die drei vorgeschlagenen Schritte um. Die Tabelle oben zeigt weiter den Befund vom 23. Dezember.
+
+| Nr. | Jetzt | Offen |
+| --- | --- | --- |
+| 1 | Jede Datei in `src/main/app/` ist eingeordnet, die Regel für Logik zwischen zwei Funktionen steht in [architecture.md](../architecture.md) | Der Umzug: prozesse-und-zusammenbau/16 bis 27 |
+| 3 | Der Port meldet Ergebnisse mit Grund; Schreiben mit `flush`, eine Datei mit BOM wird gelesen | – |
+| 9 | `compose.ts` baut in fünf Phasen und hat 32 Codezeilen; Vorwärtsverweise verbietet ESLint, 15 echte Kreise stehen mit Grund in `phases/late-parts.ts` | – |
+| 10 | `stores/view.ts` ist in vier Stores geteilt, höchstens 29 Glieder je Store | `stores/terminals.ts`: oberflaechen-architektur/03 |
 
 ## Meistgeänderte Dateien
 
@@ -75,6 +86,6 @@ Commits je Datei in 14 Tagen, ohne Merges und ohne Übersetzungen. Häufige Änd
 
 ## Vor der Umsetzung
 
-- **Tickets abgleichen:** `prozesse-und-zusammenbau/02` und `vertrag-und-ipc/05` sind zum Teil schon umgesetzt (`request-routes.ts` gibt es, `keepsConfigPrompts` ist umgezogen), ihre Kriterien aber nicht abgehakt.
+- **Tickets abgleichen:** `vertrag-und-ipc/05` ist zum Teil schon umgesetzt (`keepsConfigPrompts` ist umgezogen), seine Kriterien sind aber nicht abgehakt.
 - **Ohne Ticket:** drei der vier Dateien aus Hotzone 5 und die Dateien an der Grenze außerhalb von Git (Hotzone 11).
 - **Codezeilen:** eigene Zählung ohne Leer- und Kommentarzeilen. Sie kann von ESLint um wenige Zeilen abweichen.

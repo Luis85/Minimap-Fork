@@ -6,6 +6,9 @@ import { setShares, single, split, type Content } from '@src/renderer/src/frame/
 import { useEditingStore } from '@src/renderer/src/stores/editing'
 import { useLeaveGuardsStore } from '@src/renderer/src/stores/leave-guards'
 import { useViewStore, type ViewChange } from '@src/renderer/src/stores/view'
+import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
+import { useViewPanesStore } from '@src/renderer/src/stores/view-panes'
+import { useViewOpenStore } from '@src/renderer/src/stores/view-open'
 
 /** `navigate` (user-interface/10): erst die Wächter, dann der Reducer, dann Eintritt und Austritt. */
 
@@ -27,11 +30,17 @@ function dirty(path: string): EditGuard {
 }
 
 let view: ReturnType<typeof useViewStore>
+let viewPanes: ReturnType<typeof useViewPanesStore>
+let viewTabs: ReturnType<typeof useViewTabsStore>
+let viewOpen: ReturnType<typeof useViewOpenStore>
 let editing: ReturnType<typeof useEditingStore>
 let guards: ReturnType<typeof useLeaveGuardsStore>
 beforeEach(async () => {
   setActivePinia(createPinia())
   view = useViewStore()
+  viewPanes = useViewPanesStore()
+  viewTabs = useViewTabsStore()
+  viewOpen = useViewOpenStore()
   editing = useEditingStore()
   guards = useLeaveGuardsStore()
   await view.navigate([
@@ -78,19 +87,19 @@ describe('navigate: Wächter für ungespeicherte Dateien', () => {
     void view.navigate({ type: 'leave' })
     expect(editing.asking).toBeUndefined()
     expect(view.view).toEqual({ kind: 'grid' })
-    expect(view.retainedPanes.map(({ id }) => id)).toEqual(['p1', 'p2'])
+    expect(viewPanes.retainedPanes.map(({ id }) => id)).toEqual(['p1', 'p2'])
   })
 
   it('der Wechsel zurück zum Workspace-Tab fragt nicht; erst das Schließen des Tabs fragt', async () => {
     editing.register('p1', dirty('a.md'))
     await view.navigate({ type: 'page', kind: 'archive' })
-    void view.showTab(0)
+    void viewTabs.showTab(0)
     expect(editing.asking).toBeUndefined()
     expect(view.panes).toHaveLength(2)
-    const closing = view.closeTab(0)
+    const closing = viewTabs.closeTab(0)
     await answer('cancel')
     expect(await closing).toBe(false)
-    expect(view.tabs.list).toHaveLength(2)
+    expect(viewTabs.tabs.list).toHaveLength(2)
   })
 
   it('Wege von selbst (`ask: false`) fragen nicht, auch mit Änderungen', () => {
@@ -163,37 +172,40 @@ describe('navigate: Eintritt und Austritt', () => {
 describe('Dateien im Hauptbereich', () => {
   it('gelöschte Dateien schließen ihre Felder, ohne zu fragen (dateien/24); bleibt keins, bleibt der Workspace-Tab leer', () => {
     editing.register('p1', dirty('a.md'))
-    view.closeDeletedFiles((path) => path === 'a.md')
+    viewPanes.closeDeletedFiles((path) => path === 'a.md')
     expect(editing.asking).toBeUndefined()
     expect(view.panes.map(({ content }) => content)).toEqual([file('b.md')])
-    view.closeDeletedFiles(() => true)
+    viewPanes.closeDeletedFiles(() => true)
     expect(view.panes.map(({ content }) => content)).toEqual([undefined])
   })
 
   it('eine gelöschte Datei allein im losen Tab führt zurück ins Raster', async () => {
-    await view.showAlone(file('c.md'))
-    view.closeDeletedFiles((path) => path === 'c.md')
+    await viewOpen.showAlone(file('c.md'))
+    viewPanes.closeDeletedFiles((path) => path === 'c.md')
     expect(view.layout).toBeUndefined()
   })
 
   it('„Rechts daneben öffnen“ ohne Anordnung öffnet die Datei allein', async () => {
     setActivePinia(createPinia())
     view = useViewStore()
-    view.showFileBeside('c.md')
+    viewPanes = useViewPanesStore()
+    viewTabs = useViewTabsStore()
+    viewOpen = useViewOpenStore()
+    viewOpen.showFileBeside('c.md')
     expect(view.panes.map(({ content }) => content)).toEqual([file('c.md')])
   })
 
   it('„Daneben öffnen“ mit Zeile: das neue Feld springt dorthin, auch ohne Anordnung (suche/06)', async () => {
-    view.showFileBeside('src/c.ts', 'right', { line: 9, column: 2 })
-    await vi.waitFor(() => expect(view.paneOfFile('src/c.ts')).toBeDefined())
-    expect(view.paneOfFile('a.md')).toBeDefined()
+    viewOpen.showFileBeside('src/c.ts', 'right', { line: 9, column: 2 })
+    await vi.waitFor(() => expect(viewTabs.paneOfFile('src/c.ts')).toBeDefined())
+    expect(viewTabs.paneOfFile('a.md')).toBeDefined()
     await vi.waitFor(() =>
-      expect(view.jumpOf(view.paneOfFile('src/c.ts')!)).toEqual({ path: 'src/c.ts', line: 9, column: 2 })
+      expect(viewOpen.jumpOf(viewTabs.paneOfFile('src/c.ts')!)).toEqual({ path: 'src/c.ts', line: 9, column: 2 })
     )
 
     await view.navigate({ type: 'leave' }, { ask: false })
-    view.showFileBeside('d.ts', 'right', { line: 4 })
-    await vi.waitFor(() => expect(view.jumpOf(view.paneOfFile('d.ts')!)).toEqual({ path: 'd.ts', line: 4 }))
+    viewOpen.showFileBeside('d.ts', 'right', { line: 4 })
+    await vi.waitFor(() => expect(viewOpen.jumpOf(viewTabs.paneOfFile('d.ts')!)).toEqual({ path: 'd.ts', line: 4 }))
   })
 })
 
@@ -213,9 +225,9 @@ describe('Workspace wechseln', () => {
     const second = dirty('b.md')
     editing.register(view.panes[0]!.id, first)
     editing.register(view.panes[1]!.id, second)
-    view.toggleMaximized()
+    viewPanes.toggleMaximized()
     const before = view.view
-    const zoom = view.maximized
+    const zoom = viewPanes.maximized
     const onCommit = vi.fn()
     const result = view.switchWorkspace(undefined, { onCommit })
     await answer('cancel')
@@ -225,7 +237,7 @@ describe('Workspace wechseln', () => {
     expect(first.save).not.toHaveBeenCalled()
     expect(second.save).not.toHaveBeenCalled()
     expect(view.view).toBe(before)
-    expect(view.maximized).toBe(zoom)
+    expect(viewPanes.maximized).toBe(zoom)
     expect(onCommit).not.toHaveBeenCalled()
   })
 
@@ -234,7 +246,7 @@ describe('Workspace wechseln', () => {
     editing.register(view.panes[0]!.id, first)
     const result = view.switchWorkspace(undefined)
     await vi.waitFor(() => expect(editing.asking).toBeDefined())
-    view.takeShares([], [25, 75])
+    viewPanes.takeShares([], [25, 75])
     editing.asking!.resolve('save')
     expect(await result).toBe(false)
     expect(view.layout?.root).toMatchObject({ shares: [25, 75] })

@@ -13,6 +13,7 @@ import { tabTitle } from '@src/renderer/src/frame/tab-bar'
 import type { Ask } from '@src/renderer/src/stores/editing'
 import { useSettingsPageStore } from '@src/renderer/src/stores/settings-page'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
 import { useClickdummy } from '@clickdummy/kit'
 import { createStorage } from './ablage'
 import { emptyBoard, isEmpty, type Board, type Tool } from './board'
@@ -48,7 +49,7 @@ const opened = ref(0)
 
 /** Die Seite des vorderen Tabs. */
 const page = computed<Page>(() => {
-  const tab = view.tabList.find(({ front }) => front)
+  const tab = useViewTabsStore().tabList.find(({ front }) => front)
   if (!tab) return { key: 'grid', title: t.board, view: view.view }
   return { key: pageKey(tab), title: tabTitle(tab, messages.value, names), view: tab.view }
 })
