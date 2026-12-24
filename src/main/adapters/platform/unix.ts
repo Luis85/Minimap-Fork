@@ -15,6 +15,7 @@ import type { HostPlatform, PlatformId } from '../../ports/host-platform'
 import { parseClaudeRuntime, saysClaudeMissing, type ClaudeRuntime } from './darwin-runtime'
 import { findPosixGit, gitRunner, gitTerminalCommand, isFile, spawnGit } from './git-launch'
 import { runClaudePrint } from './claude-print-process'
+import { afterStartupFiles } from './login-shell-env'
 import { systemShellHost } from './shell-host'
 import { shellEnvironment, unixShellCommand, type ShellHost } from './shell-launch'
 
@@ -211,7 +212,7 @@ export function createUnixPlatform(
         ),
       (git, args, { cwd, timeoutMs, signal }) => spawnGit(git.file, args, { cwd, env: git.env, timeoutMs, signal })
     ),
-    claudeTerminal(args, program) {
+    claudeTerminal(args, program, variables) {
       const file = program ?? (resolved?.kind === 'direct' ? resolved.file : undefined)
       if (file !== undefined) {
         return {
@@ -223,10 +224,11 @@ export function createUnixPlatform(
         }
       }
       const startMarker = newMarker()
+      const own = afterStartupFiles(variables)
       return {
         file: flavor.shell,
-        args: shellArgs(`printf %s ${startMarker}\n${claudeTerminalCommand(args)}`),
-        env: terminalEnvironment(process.env, flavor.fallbackLocale),
+        args: shellArgs(`${own.script}printf %s ${startMarker}\n${claudeTerminalCommand(args)}`),
+        env: { ...terminalEnvironment(process.env, flavor.fallbackLocale), ...own.env },
         startMarker
       }
     },
@@ -342,10 +344,11 @@ function runInLoginShell(
   options: { cwd?: string | undefined; env?: Readonly<Record<string, string>> | undefined } = {}
 ): Promise<ShellResult> {
   const marker = newMarker()
-  const child = spawnCommand(shell, shellArgs(wrapInMarkers(command, marker)), {
+  const own = afterStartupFiles(options.env)
+  const child = spawnCommand(shell, shellArgs(wrapInMarkers(own.script + command, marker)), {
     cwd: options.cwd,
     // Mit eigenen Variablen (worktree-management/07) zu denen der App dazu; ohne erbt die Shell sie.
-    ...(options.env && { env: { ...process.env, ...options.env } }),
+    ...(options.env && { env: { ...process.env, ...own.env } }),
     // Eigene Sitzung ohne Terminal: Die interaktive Shell kann so bei
     // `npm run dev` nicht das Terminal an sich ziehen.
     detached: true

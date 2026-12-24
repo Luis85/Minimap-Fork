@@ -1,0 +1,234 @@
+// Der Normalfall einer Autopilot-Session (agent-inbox/13): Das Fenster zeigt sie, `claude attach` läuft im Terminal der
+// App. Echt sind die Terminals mit ihrem Zugang und die Verdrahtung der Inbox (`appAutopilotQuestions`,
+// `appAutopilotDecisions`) mit ihren Speichern; nachgebaut PTY, `claude` und das Lesemodell.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createAutopilotDecisionStore } from '@src/main/adapters/app-data/decision-store'
+import { createAutopilotQuestionStore } from '@src/main/adapters/app-data/question-store'
+import { appAutopilotDecisions, appAutopilotQuestions } from '@src/main/ipc/plugins/inbox/autopilot'
+import { createConnectionScopes } from '@src/main/page/connection-scope'
+import type { AgentSessions, BackgroundTurnControl } from '@src/main/ports/agent-provider'
+import { createTerminals } from '@src/main/terminal/terminals'
+import { QUIET_MS } from '@src/main/terminal/typed-input'
+import type { InboxMessage, InboxSnapshot } from '@src/shared/agent-inbox/model'
+import type { ListedNow } from '@src/shared/sessions/listed-activity'
+import { memoryAppData } from '@tests/fakes/app-data'
+import { fakePage } from '@tests/fakes/connection'
+import { fakePtyPort } from '@tests/fakes/pty'
+import { aid } from '@tests/fakes/session-id'
+import { createFakeDecisions } from '@tests/fakes/workflow-decisions'
+import {
+  actor,
+  question,
+  questionId,
+  receiptId,
+  root,
+  sessionId,
+  snapshot,
+  threadId,
+  ticket
+} from '../../../agent-inbox/autopilot-questions.testutil'
+
+const cwd = root
+const attachId = aid('frage13')
+const next = aid('frage13b')
+const TICK = 1_500
+const reply: InboxMessage = {
+  ...question,
+  id: receiptId,
+  from: 'human:owner',
+  to: [actor],
+  kind: 'response',
+  questionAction: 'answer',
+  replyTo: questionId,
+  expectsResponse: false,
+  body: 'Ja.'
+}
+
+type Listed = ListedNow | undefined
+const running = (status: 'free' | 'running', id = attachId) =>
+  ({ location: 'background', status, attachId: id }) as Listed
+
+async function setup() {
+  /** Was in welcher Reihenfolge geschah. */
+  const order: string[] = []
+  const scopes = createConnectionScopes(vi.fn())
+  const pty = fakePtyPort({
+    onKill: (one) => {
+      order.push('trennen')
+      one.exit()
+    }
+  })
+  const terminals = createTerminals({
+    attachSession: () => ({ file: 'claude', args: [], env: {}, startMarker: null }),
+    pty: pty.port,
+    log: { info: vi.fn() },
+    scopeOf: scopes.scopeOf
+  })
+  const page = fakePage(1)
+  const attach = () =>
+    terminals.attachSession(sessionId, { cols: 80, rows: 24 }, page, {
+      lookUp: async () => attachId,
+      check: async () => ({ id: sessionId, attachId, cwd })
+    })
+  const session = { listed: running('free') }
+  const background: BackgroundTurnControl = {
+    stop: vi.fn(async () => {
+      // Nie neben einem `claude attach` anhalten: Es weckte die Session wieder.
+      expect(terminals.hasTerminalWork(sessionId)).toBe(false)
+      order.push('anhalten')
+      session.listed = undefined
+      return { value: true as const }
+    }),
+    resume: vi.fn<BackgroundTurnControl['resume']>(async (_id, _job, _cwd, _body, stillStopped) => {
+      if (!(await stillStopped())) return { reason: 'failed' }
+      expect(terminals.hasTerminalWork(sessionId)).toBe(false)
+      order.push('fortsetzen')
+      session.listed = running('running', next)
+      return { value: { attachId: next, copy: false } }
+    })
+  }
+  const sessions = {
+    cwdInEnvironment: async () => cwd,
+    inRemovedWorktree: () => false,
+    continuationOf: async () => undefined,
+    listedAfresh: async () => session.listed,
+    whereabouts: async () => ({ running: !!session.listed, stoppedAttachId: attachId }),
+    sessionIdOfAttachId: async () => sessionId,
+    pushNow: async () => void order.push('melden'),
+    forgetLocation: vi.fn(),
+    schedulePush: vi.fn()
+  }
+  const shared = {
+    files: { folderAt: async () => true },
+    platform: 'linux',
+    terminals,
+    sessions: () => sessions,
+    providerSessions: {
+      backgroundTurns: background,
+      listAgents: async () => ({ ok: true, value: [{ sessionId, attachId, kind: 'background', state: 'stopped' }] })
+    } as unknown as AgentSessions
+  } as unknown as Omit<Parameters<typeof appAutopilotQuestions>[0], 'runs' | 'inbox'>
+  const { appData } = memoryAppData()
+  const log = { error: vi.fn() }
+  expect(await attach()).toEqual({ ok: true, attached: true })
+  return {
+    order,
+    session,
+    background,
+    shared,
+    pty,
+    questions: createAutopilotQuestionStore(appData, log, 'posix'),
+    decisions: createAutopilotDecisionStore(appData, log, 'posix'),
+    attached: () => terminals.isAttached(sessionId),
+    type: (data: string) => terminals.write({ kind: 'session', sessionId }, data, page)
+  }
+}
+type World = Awaited<ReturnType<typeof setup>>
+const later = (ms = TICK) => vi.advanceTimersByTimeAsync(ms)
+
+/** Eine gestellte Rückfrage; `answer` beantwortet sie. */
+async function asked(world: World) {
+  let current = snapshot([question], 1)
+  let receive: (snapshot: InboxSnapshot) => void = () => undefined
+  const inbox = {
+    subscribe: (_root: unknown, listener: typeof receive) => {
+      receive = listener
+      return { read: async () => current, dispose: () => undefined }
+    }
+  } as unknown as Parameters<typeof appAutopilotQuestions>[0]['inbox']
+  const service = appAutopilotQuestions({ ...world.shared, runs: world.questions, inbox })!
+  const run = { ticket, startedAt: 1, checkout: null, cwd, sessionId, line: 1, actor, threadId, questionId }
+  await world.questions.register(root, run)
+  owned.push(service.follow(root))
+  await later()
+  return {
+    phase: async () => (await world.questions.list(root))[0]?.phase,
+    async answer() {
+      const published = await service.answer(root, current, question, { id: receiptId, body: 'Ja.' }, async () => ({
+        ok: true,
+        id: receiptId
+      }))
+      expect(published).toMatchObject({ ok: true })
+      current = snapshot([question, reply], 2)
+      receive(current)
+    }
+  }
+}
+
+const owned: { dispose(): unknown }[] = []
+beforeEach(() => void vi.useFakeTimers())
+afterEach(() => {
+  for (const one of owned.splice(0)) one.dispose()
+  vi.useRealTimers()
+})
+
+describe('Rückfrage eines Laufs, dessen Terminal ein Fenster zeigt', () => {
+  it('lässt es bis zur Antwort stehen, trennt es dann, hält an und sendet genau einmal', async () => {
+    const world = await setup()
+    const run = await asked(world)
+    await later(10 * TICK)
+    expect(world.attached()).toBe(true)
+    expect(await run.phase()).toBe('active')
+    expect(world.order).toEqual([])
+    await run.answer()
+    await later(6 * TICK)
+    expect(world.order).toEqual(['melden', 'trennen', 'anhalten', 'fortsetzen'])
+    expect(await run.phase()).toBe('resumed')
+    expect(world.background.resume).toHaveBeenCalledExactlyOnceWith(
+      sessionId,
+      attachId,
+      cwd,
+      'Ja.',
+      expect.any(Function)
+    )
+  })
+
+  it('trennt nicht unter einem Entwurf; schickt ihn der Nutzer ab, läuft erst sein Zug', async () => {
+    const world = await setup()
+    const run = await asked(world)
+    world.type('Moment, erst')
+    await run.answer()
+    // Länger als die Minute, nach der ein Lauf sonst aufgibt.
+    await later(100_000)
+    expect(world.attached()).toBe(true)
+    expect(await run.phase()).toBe('active')
+    world.type(' die Tests\r')
+    world.session.listed = running('running')
+    await later(QUIET_MS + 2 * TICK)
+    expect(world.order).toEqual([])
+    world.session.listed = running('free')
+    await later(6 * TICK)
+    expect(world.order).toEqual(['melden', 'trennen', 'anhalten', 'fortsetzen'])
+    expect(await run.phase()).toBe('resumed')
+  })
+})
+
+describe('Entscheidungsseite eines Laufs, dessen Terminal ein Fenster zeigt', () => {
+  it('lässt es bis zur Freigabe stehen und setzt danach genau einmal fort', async () => {
+    const world = await setup()
+    const book = createFakeDecisions(String(root), 'release-1')
+    const service = appAutopilotDecisions({
+      ...world.shared,
+      decisionRuns: world.decisions,
+      decisions: () => book.port
+    })!
+    await service.wait(root, {
+      ticket,
+      startedAt: 1,
+      checkout: null,
+      cwd,
+      sessionId,
+      actor,
+      interactionId: 'release-1',
+      release: { field: 'optionId', values: ['yes'] }
+    })
+    owned.push(service.follow(root))
+    await later(10 * TICK)
+    expect(world.order).toEqual([])
+    book.answer('yes')
+    await later(6 * TICK)
+    expect(world.order).toEqual(['melden', 'trennen', 'anhalten', 'fortsetzen'])
+    expect((await world.decisions.list(root))[0]?.phase).toBe('resumed')
+    expect(world.background.resume).toHaveBeenCalledOnce()
+  })
+})

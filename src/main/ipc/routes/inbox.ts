@@ -67,6 +67,7 @@ export function routeInbox(
   }
   const search = createInboxSearch()
   const deferrals = new WindowPart<ReturnType<InboxReadModel['reminders']['watch']>>()
+  const failures = new WindowPart<ReturnType<AutopilotQuestions['failures']['watch']>>()
   const subscriptions = new WindowPart<ReturnType<InboxReadModel['subscribe']>>()
   const deliverySubscriptions = new WindowPart<Disposable>()
   const unavailable: DeliveryCommandResult = { reason: 'unavailable' }
@@ -143,6 +144,15 @@ export function routeInbox(
       return deferrals
         .of(scopeOf(sender), () =>
           model.reminders.watch(root, (state) => publish(sender, inbox.deferralsChanged, state))
+        )
+        .read()
+    },
+    questionFailures: async (_input, sender) => {
+      const root = await historyRoot(sender)
+      if (!root || !autopilot) return {}
+      return failures
+        .of(scopeOf(sender), () =>
+          autopilot.failures.watch(root, (state) => publish(sender, inbox.questionFailuresChanged, state))
         )
         .read()
     },

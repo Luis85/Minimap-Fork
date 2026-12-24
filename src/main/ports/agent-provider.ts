@@ -49,6 +49,7 @@ export type BackgroundTurnResult<T> = { value: T } | Refused<BackgroundTurnFailu
 
 export interface BackgroundTurnControl {
   stop(attachId: AttachId, cwd: string): Promise<BackgroundTurnResult<true>>
+  /** Startet nie einen Prozess, bevor `stillStopped` unmittelbar davor zustimmte. */
   resume(
     sessionId: SessionId,
     attachId: AttachId,

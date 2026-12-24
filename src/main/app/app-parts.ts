@@ -204,7 +204,7 @@ export interface AppParts {
    * Die Ports, die nur Erweiterungen brauchen, je Port aus den `Parts` ihres Haupt-Teils (erweiterungen/05); der
    * Zusammenbau reicht sie durch, ohne sie zu kennen. Systemmonitor: `processMetrics` (Prozesse von Electron,
    * systemmonitor/01) und `systemProcesses` (Zeile „Claude Code“, systemmonitor/03); Inbox: `inboxJournal`,
-   * `inboxHost`, `systemNotice` und `autopilotQuestions` (erweiterungen/08).
+   * `inboxHost` und `systemNotice` (erweiterungen/08).
    */
   // Die Sicherung beim Entfernen und der Autopilot brauchen den Git-Port auch ohne PR-Oberfläche.
   pluginPorts: PluginPorts & import('../pull-requests').PrParts['ports']
