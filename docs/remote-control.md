@@ -42,7 +42,7 @@ Der Reiter **Pull Requests** zeigt die offenen Pull Requests der offenen Projekt
 - Erst das Öffnen eines Pull Requests liest seine Einzelheiten über das am Rechner angemeldete `gh`: Beschreibung, Tickets mit Spalte, Dateien mit Diff, Prüfungen mit Dauer und Kommentare. Der Rechner merkt sie sich 30 Sekunden.
 - Sind mehrere Arbeitskopien eines Projekts offen und schließt eine, liest das Handy den geöffneten Pull Request aus einer anderen weiter.
 - Ohne Verbindung, ohne Anmeldung oder bei veraltetem Stand nennt die Seite den Grund und zeigt weiter, was der Rechner selbst weiß.
-- Das Handy kann an Pull Requests nichts ändern, egal welche Rechte es hat: Der Server hat dafür keine Adresse.
+- Das Handy kann an Pull Requests nichts ändern außer einem: Eine dort gestartete Session wird mit dem Pull Request verknüpft (siehe unten, nur mit dem Recht **Sessions starten**). Für alles andere hat der Server keine Adresse.
 - Texte aus GitHub gelten als fremd: Die Beschreibung steht als formatierter Text ohne wirksame Verweise und Bilder da, alles andere als reiner Text.
 - Große Pull Requests sind gekürzt, und es steht dabei: höchstens 300 Dateien, je Datei 400 Zeilen oder 20.000 Zeichen, zusammen 300.000 Zeichen Diff, die jüngsten 100 Kommentare mit je 4.000 Zeichen. Eine Datei, zu der GitHub keinen Diff liefert, etwa ein Bild, steht mit **Ohne Diff** da.
 

@@ -147,7 +147,7 @@ Ohne Session mit Status *läuft* endet die App ohne Rückfrage. Sessions mit and
 
 1. Zeigt den Verlauf der Session als Markdown, mit Syntaxfarben und Zeilennummern in Code-Blöcken. Werkzeuge und Subagents stehen als eigene, kurze Zeilen dazwischen.
 2. Neue Nachrichten erscheinen live. Wer weiter oben liest, behält seine Stelle.
-3. Unter dem Verlauf, wo sonst das Eingabefeld steht, stehen „Nur lesen“ und der Ort, etwa „Im Terminal“, „In VS Code“ oder „Beendet“. Daneben steht je nach Session **Übernehmen** oder **Fortsetzen**, in der Kopfzeile keines von beiden.
+3. Unter dem Verlauf, wo sonst das Eingabefeld steht, stehen „Nur lesen“ und der Ort, etwa „Im Terminal“, „In VS Code“ oder „Beendet“. Daneben steht **In neuem Chat fortsetzen**, je nach Session dazu **Übernehmen** oder **Fortsetzen**, in der Kopfzeile keines davon.
 4. Läuft die Session in der Claude-Desktop-App oder in VS Code, gibt es kein **Übernehmen**.
 
 ## 8. Neue Session starten
@@ -202,6 +202,17 @@ Nur für eine beendete Session (Ort *nirgends*).
 1. **Fortsetzen** in der Leseansicht, in der Liste **Beendet** oder im Rechtsklick-Menü.
 2. Der Knopf zeigt „Wird fortgesetzt …“. Danach öffnet sich das Vollbild-Terminal, wenn du die Session gerade ansiehst.
 3. Scheitert es, steht dort „Fortsetzen nicht möglich: …“, etwa weil der Arbeitsordner fehlt oder die Session inzwischen in einem Terminal läuft.
+
+## 10a. In neuem Chat fortsetzen
+
+Für jede Session, die sich in der Leseansicht nur lesen lässt, laufend oder beendet. Es entsteht eine neue native Session beim selben Anbieter; an die Vorlage geht nichts.
+
+1. **In neuem Chat fortsetzen** unter dem Verlauf öffnet den gleichnamigen Dialog.
+2. Unter **Aus dem Verlauf mitgeben** stehen **Letzte Nachricht**, **Letzte Antwort** und **Geänderte Dateien**; die ersten beiden sind gewählt. Was der Verlauf nicht hergibt, ist gesperrt.
+3. **Auftrag** schreiben. Als Arbeitsordner ist **Neuer Worktree** vorgewählt, bei einer beendeten Vorlage **Hauptordner**. Dazu Modell und Berechtigungen.
+4. **Session starten** öffnet den neuen Chat neben der Leseansicht. Scheitert es, bleibt der Dialog mit allen Eingaben stehen und nennt den Grund.
+
+Auf dem Handy steht derselbe Knopf neben **Nur lesen**, siehe [Remote Control](remote-control.md#fremde-session-in-neuem-chat-fortsetzen).
 
 ## 11. Session beenden
 
