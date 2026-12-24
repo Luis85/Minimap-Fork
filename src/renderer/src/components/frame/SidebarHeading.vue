@@ -99,6 +99,7 @@ const link = computed(() => {
     {
       kind: view.kind,
       epic: mainView.epic,
+      releases: !!mainView.releasePlace,
       ...(view.kind === 'workflows' && { run: view.run, definition: view.definition, create: view.create }),
       ...(view.kind === 'workContext' && { id: view.id }),
       sessionOpen: mainView.newSessionShown || mainView.panes.some(({ content }) => content?.kind === 'session')

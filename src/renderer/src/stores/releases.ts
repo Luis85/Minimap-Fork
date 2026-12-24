@@ -1,0 +1,82 @@
+/**
+ * Die Release-Dateien der Umgebung dieses Fensters (ADR 0042, releases/04): der Stand aus dem Ereignis des
+ * Hauptprozesses, solange die Ansicht „Releases“ zu sehen ist. Ein Stand mit kleinerer `revision` zählt nicht; der
+ * Zähler des Fensters läuft im Hauptprozess über alle Beobachtungen weiter und wird darum auch hier nie zurückgesetzt.
+ */
+import { defineStore } from 'pinia'
+import { computed, shallowRef, watch as observe } from 'vue'
+import type { DiffView } from '../../../shared/git/diff-lines'
+import type { NewRelease, ReleaseFolder, ReleaseWriteReason } from '../../../shared/releases/change'
+import { api } from '../app/api'
+import { reportError } from '../errors/report-error'
+import { releaseLists } from '../workflow/releases-view'
+import { useEnvironmentStore } from './environment'
+
+type Refused = { reason: ReleaseWriteReason }
+
+export const useReleasesStore = defineStore('releases', () => {
+  const environment = useEnvironmentStore()
+  /** Noch nicht gemeldet: `undefined`. */
+  const folder = shallowRef<ReleaseFolder | undefined>()
+  const lists = computed(() => releaseLists(folder.value?.files ?? []))
+  let revision = 0
+  let users = 0
+  let stop: (() => void) | undefined
+
+  /** Beginnt zu beobachten; gibt zurück, was wieder loslässt. */
+  function watch(): () => void {
+    if (users++ === 0) {
+      stop = api.releases.onState((next) => {
+        if (next.revision <= revision) return
+        revision = next.revision
+        folder.value = { files: next.files, problem: next.problem }
+      })
+      api.releases.watch()
+    }
+    let released = false
+    return () => {
+      if (released) return
+      released = true
+      if (--users > 0) return
+      stop?.()
+      stop = undefined
+      folder.value = undefined
+      api.releases.unwatch()
+    }
+  }
+
+  // Der Hauptprozess beobachtet den Ordner, der beim `watch` offen war.
+  observe(
+    () => environment.environment?.path,
+    () => {
+      folder.value = undefined
+      if (users > 0) api.releases.watch()
+    }
+  )
+
+  /** Ob es die Datei noch gibt; solange der Stand fehlt oder der Ordner sich nicht lesen lässt, gilt sie. */
+  const exists = (fileName: string): boolean =>
+    !folder.value || !!folder.value.problem || folder.value.files.some((file) => file.fileName === fileName)
+
+  /** Der Diff eines neuen Releases; schreibt nichts. */
+  async function previewCreate(release: NewRelease): Promise<{ fileName: string; diff: DiffView } | Refused> {
+    try {
+      return await api.releases.previewCreate(release)
+    } catch (error) {
+      reportError('Release vergleichen', error)
+      return { reason: 'failed' }
+    }
+  }
+
+  /** Legt das Release nach dem gezeigten Diff an. */
+  async function create(release: NewRelease): Promise<{ ok: true; fileName: string } | Refused> {
+    try {
+      return await api.releases.create(release)
+    } catch (error) {
+      reportError('Release anlegen', error)
+      return { reason: 'failed' }
+    }
+  }
+
+  return { folder, lists, watch, exists, previewCreate, create }
+})

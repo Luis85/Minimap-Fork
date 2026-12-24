@@ -12,6 +12,7 @@ import { pageResolves, type PageFacts } from '../frame/pages'
 import { refresh, resolveWith, type Resolve } from '../frame/layout-memory'
 import { useCostsStore } from '../stores/costs'
 import { useDragStore } from '../stores/drag'
+import { useReleasesStore } from '../stores/releases'
 import { useSessionsStore } from '../stores/sessions'
 import { useShellsStore } from '../stores/shells'
 import { isReadOnly, useTerminalsStore } from '../stores/terminals'
@@ -36,6 +37,7 @@ export function useViewHistory(): void {
   const worktrees = useWorktreesStore()
   const workContexts = useWorkContextsStore()
   const costs = useCostsStore()
+  const releases = useReleasesStore()
 
   const featureExists = (id: string): boolean => board.features.some((one) => one.id === id)
 
@@ -79,6 +81,7 @@ export function useViewHistory(): void {
     epicExists,
     ticketExists,
     sessionExists,
+    releaseExists: releases.exists,
     workContextExists: (id) => workContexts.exists(id)
   }
 

@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import type { Release } from '@src/shared/releases/model'
 import {
   countProgress,
   openReleaseCounts,
@@ -10,30 +9,8 @@ import {
   ticketsOf,
   type ReleaseBoard
 } from '@src/shared/releases/scope'
-import type { Ticket } from '@src/shared/workflow/model'
-import { feature, ticket } from '../../builders'
-
-/** Ein Ticket `<bereich>/NN` mit passendem Pfad. */
-function numbered(id: string, fields: Partial<Pick<Ticket, 'status' | 'archivedFrom'>> = {}): Ticket {
-  const [area = '', number = ''] = id.split('/')
-  return ticket({ path: `.scratch/${area}/issues/${number}-x.md`, feature: area, number, ...fields })
-}
-
-function release(fields: Partial<Release> = {}): Release {
-  return {
-    version: '0.1.0',
-    name: undefined,
-    plannedReleaseDate: undefined,
-    releaseDate: undefined,
-    status: 'planned',
-    scope: [],
-    shipped: [],
-    criteria: [],
-    followUps: [],
-    body: '',
-    ...fields
-  }
-}
+import { feature } from '../../builders'
+import { numbered, release } from '../../release-builders'
 
 const updates1 = numbered('updates/01', { status: 'resolved' })
 const updates2 = numbered('updates/02')

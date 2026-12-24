@@ -17,6 +17,8 @@ export type BoardDialog =
   | { kind: 'new-ticket' | 'new-bug' | 'sunset' | 'edit-feature' }
   /** „Anforderungen importieren …“ aus der Kopfzeile des Feature Backlogs oder der Suche (workflow-board/62). */
   | { kind: 'import' }
+  /** „Neues Release …“ (releases/04). */
+  | { kind: 'new-release' }
   /** „Neues Feature“, in `epic` (⋯-Menü der Epic-Karte); sonst im geöffneten Epic. */
   | { kind: 'new-feature'; epic?: string | undefined }
   | { kind: 'epic'; epic: EpicDialog }

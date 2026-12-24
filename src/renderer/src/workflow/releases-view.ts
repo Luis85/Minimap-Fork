@@ -1,0 +1,187 @@
+/**
+ * Was die Ansicht „Releases“ zeigt (releases/04), ohne Vue: welche Dateien offen, abgeschlossen oder ungültig sind,
+ * die Einträge eines Releases mit Titel, Stand und Tickets, und die Wörter dazu. Auflösen und Zählen macht
+ * `shared/releases/scope.ts`; hier entsteht keine zweite Zählung.
+ */
+import type { EntryPath } from '../../../shared/brands'
+import type { ReleaseFile } from '../../../shared/releases/change'
+import {
+  isOpenRelease,
+  type Release,
+  type ReleaseInvalidReason,
+  type ReleaseProblem,
+  type ScopeEntry
+} from '../../../shared/releases/model'
+import { isReleaseVersion } from '../../../shared/releases/read'
+import { countProgress, releaseEntries, type TicketProgress } from '../../../shared/releases/scope'
+import { releaseFileName } from '../../../shared/releases/write'
+import { compareVersions } from '../../../shared/util/semver'
+import { isArchived, isDone, isOpenWork, openBlockers, type TicketSessionState } from '../../../shared/workflow/board'
+import type { Feature, Ticket, WorkflowEpic } from '../../../shared/workflow/model'
+import { m } from '../composables/use-i18n'
+import { sessionStatusWord } from '../sessions/status'
+import { statusLabel } from './ticket-words'
+
+/** Eine lesbare Datei; `problems` nennt, was an ihr nicht taugt. */
+export interface ShownRelease {
+  readonly fileName: string
+  readonly path: EntryPath
+  readonly release: Release
+  readonly problems: readonly ReleaseProblem[]
+}
+
+/** Eine ungültige Datei: Sie lässt sich nur öffnen. */
+export interface InvalidRelease {
+  readonly fileName: string
+  readonly path: EntryPath
+  readonly reason: ReleaseInvalidReason
+}
+
+interface ReleaseLists {
+  /** Geplant und in Arbeit, die kleinste Version zuerst. */
+  readonly open: readonly ShownRelease[]
+  /** Veröffentlicht und abgesagt, die größte Version zuerst. */
+  readonly closed: readonly ShownRelease[]
+  readonly invalid: readonly InvalidRelease[]
+}
+
+/** Teilt die Dateien auf die Listen auf. */
+export function releaseLists(files: readonly ReleaseFile[]): ReleaseLists {
+  const shown: ShownRelease[] = []
+  const invalid: InvalidRelease[] = []
+  for (const { fileName, path, read } of files) {
+    if (read.state === 'invalid') invalid.push({ fileName, path, reason: read.reason })
+    else shown.push({ fileName, path, release: read.release, problems: read.state === 'valid' ? [] : read.problems })
+  }
+  shown.sort((a, b) => compareVersions(a.release.version, b.release.version))
+  return {
+    open: shown.filter(({ release }) => isOpenRelease(release)),
+    closed: shown.filter(({ release }) => !isOpenRelease(release)).reverse(),
+    invalid
+  }
+}
+
+/** Der Teil des Boards, aus dem Titel und Tickets kommen. */
+export interface ReleaseSource {
+  readonly features: readonly Feature[]
+  readonly tickets: readonly Ticket[]
+  readonly epics: readonly WorkflowEpic[]
+  /** `WorkflowSnapshot.doneInMain`, für offene Abhängigkeiten. */
+  readonly doneInMain: readonly string[]
+  sessionState(ticket: Ticket): TicketSessionState
+}
+
+/** Der Zustand eines Tickets als Wort; `session` nur bei „braucht dich“ und „läuft“, die eine Statusfarbe tragen. */
+export interface TicketWord {
+  readonly word: string
+  readonly session?: 'needs-you' | 'running'
+  readonly icon?: 'check' | 'lock'
+}
+
+/** Erledigt und archiviert gehen vor, dann die Session, offene Abhängigkeiten und der Status, wie auf dem Board. */
+export function ticketWord(ticket: Ticket, source: ReleaseSource): TicketWord {
+  const words = m().workflow.releases.ticketState
+  if (isDone(ticket)) return { word: words.done, icon: 'check' }
+  if (isArchived(ticket)) return { word: words.archived }
+  if (isOpenWork(ticket)) {
+    const session = source.sessionState(ticket)
+    if (session === 'needs-you' || session === 'running') return { word: sessionStatusWord(session), session }
+    if (openBlockers(ticket, source.tickets, source.doneInMain).length) return { word: words.blocked, icon: 'lock' }
+  }
+  return { word: ticket.status ? statusLabel(ticket.status) : words.none }
+}
+
+/** Ein Ticket im Umfang. */
+export interface ScopeTicket {
+  readonly path: EntryPath
+  /** „alpha #04“. */
+  readonly reference: string
+  readonly title: string
+  readonly state: TicketWord
+}
+
+/** Ein Eintrag im Umfang mit seinem Ziel. Ohne `found` ist `title` die Kennung aus der Datei. */
+export interface ScopeCard {
+  readonly key: string
+  readonly kind: ScopeEntry['kind']
+  readonly title: string
+  readonly found: boolean
+  readonly progress: TicketProgress
+  readonly tickets: readonly ScopeTicket[]
+  /** Die Features eines Epics. */
+  readonly members: readonly { readonly id: string; readonly title: string; readonly progress: TicketProgress }[]
+}
+
+const scopeTicket = (ticket: Ticket, source: ReleaseSource): ScopeTicket => ({
+  path: ticket.path,
+  reference: `${ticket.feature} #${ticket.number}`,
+  title: ticket.title,
+  state: ticketWord(ticket, source)
+})
+
+/** Der Titel des Ziels, sonst die Kennung (ein Epic, das nur Features nennen, hat keinen). */
+function titleOf({ kind, id }: ScopeEntry, tickets: readonly Ticket[], source: ReleaseSource): string {
+  if (kind === 'ticket') return tickets[0]?.title ?? id
+  return (kind === 'epic' ? source.epics : source.features).find((one) => one.id === id)?.title ?? id
+}
+
+/** Die Einträge, die für das Release gelten (`releaseEntries`), in der Reihenfolge der Datei. */
+export function scopeCards(release: Release, source: ReleaseSource): ScopeCard[] {
+  return releaseEntries(release, source).map((entry, index) => {
+    const members = entry.kind === 'epic' ? source.features.filter((feature) => feature.epic === entry.id) : []
+    return {
+      // Von Hand kann derselbe Eintrag zweimal dastehen.
+      key: `${index}:${entry.kind}:${entry.id}`,
+      kind: entry.kind,
+      title: titleOf(entry, entry.tickets, source),
+      found: entry.found,
+      progress: countProgress(entry.tickets, source),
+      tickets: entry.tickets.map((ticket) => scopeTicket(ticket, source)),
+      members: members.map(({ id, title }) => ({
+        id,
+        title,
+        progress: countProgress(
+          entry.tickets.filter((ticket) => ticket.feature === id),
+          source
+        )
+      }))
+    }
+  })
+}
+
+/** „12 von 30 Tickets erledigt · 2 verworfen“; ohne zählbare Tickets `empty`. */
+export function progressText({ done, total, discarded }: TicketProgress, empty: string): string {
+  const words = m().workflow.releases
+  const parts = [
+    total ? words.progress(done, total) : discarded ? '' : empty,
+    discarded ? words.discarded(discarded) : ''
+  ]
+  return parts.filter(Boolean).join(' · ')
+}
+
+/** Was da steht, wenn ein Release keine Tickets zählt: ohne Einträge „Kein Umfang“. */
+export const emptyWord = (cards: readonly ScopeCard[]): string =>
+  cards.length ? m().workflow.releases.noTickets : m().workflow.releases.noScope
+
+/** Die Felder, die an einer lesbaren Datei nicht taugen: „Ungültig: Zieldatum, Umfang (Eintrag 2)“. */
+export function problemText(problems: readonly ReleaseProblem[]): string {
+  const { fields, entry, missing, invalidFields } = m().workflow.releases.problems
+  const names = problems.map((one) => {
+    const field = fields[one.field]
+    if (one.problem === 'invalid-entry') return entry(field, one.entry + 1)
+    return one.problem === 'missing' ? missing(field) : field
+  })
+  return names.length ? invalidFields([...new Set(names)].join(', ')) : ''
+}
+
+/** Warum eine neue Version nicht geht, schon vor der Vorschau; `undefined`, wenn sie passt. Leer ist noch kein Fehler. */
+export function versionProblem(
+  version: string,
+  files: readonly Pick<ReleaseFile, 'fileName'>[]
+): 'invalid-version' | 'exists' | undefined {
+  if (!version) return undefined
+  if (!isReleaseVersion(version)) return 'invalid-version'
+  // Windows und macOS unterscheiden Groß- und Kleinschreibung im Dateinamen nicht.
+  const name = releaseFileName(version).toLowerCase()
+  return files.some((file) => file.fileName.toLowerCase() === name) ? 'exists' : undefined
+}

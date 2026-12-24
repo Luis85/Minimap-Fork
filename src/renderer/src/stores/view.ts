@@ -34,7 +34,7 @@ import {
 } from '../frame/main-view'
 import { activePaneOf, layoutOf, viaOf } from '../frame/view-reducer'
 import { overviewWorktreeOf, worktreeHereOf } from '../frame/worktree-here'
-import { pageOf, pluginPageRuns, type SimplePage } from '../frame/pages'
+import { pageOf, pluginPageRuns, type ReleaseList, type SimplePage } from '../frame/pages'
 import { createViewTransitions } from '../frame/view-transitions'
 import type { LineTarget } from '../preview/line-target'
 import type { View } from '../frame/view-history'
@@ -209,6 +209,11 @@ export const useViewStore = defineStore('view', () => {
   const workflowView = computed(() => viaOf(view.value)?.kind)
   /** Das geöffnete Epic (workflow-board/49): in der Übersicht seine Seite, im Board der Rückweg dorthin. */
   const epic = computed(() => viaOf(view.value)?.epic)
+  /** Die Ansicht „Releases“ des Feature Backlogs (releases/04): ihre Liste und die Datei des offenen Releases. */
+  const releasePlace = computed<{ list: ReleaseList; fileName: string | undefined } | undefined>(() => {
+    const via = viaOf(view.value)
+    return via?.kind === 'features' && via.releases ? { list: via.releases, fileName: via.release } : undefined
+  })
 
   /** Was das Feld zeigt. */
   function contentOf(pane: PaneId | undefined): Content | undefined {
@@ -517,6 +522,7 @@ export const useViewStore = defineStore('view', () => {
     overviewWorktree,
     workflowView,
     epic,
+    releasePlace,
     /** Nur zum Lesen: Ändern geht über `hover`. */
     hovering: computed(() => hovering.value),
     contentOf,

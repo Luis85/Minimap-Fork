@@ -42,6 +42,14 @@ describe('pages', () => {
     expect(pageResolves({ kind: 'board' }, facts)).toBe(false)
   })
 
+  it('Zurück und Vor zeigen die Seite eines Releases nur, solange es die Datei gibt (releases/04)', () => {
+    const page = { kind: 'features', releases: 'open', release: '0.1.0.md' } as const
+    expect(pageResolves(page, { ...facts, releaseExists: (name) => name === '0.1.0.md' })).toBe(true)
+    expect(pageResolves(page, { ...facts, releaseExists: () => false })).toBe(false)
+    expect(pageResolves({ kind: 'features', releases: 'open' }, { ...facts, releaseExists: () => false })).toBe(true)
+    expect(pageResolves(page, facts)).toBe(true)
+  })
+
   it('kennt die Seite „Einstellungen“ als Seite ohne Angaben; Zurück und Vor zeigen sie immer (app-rahmen/65)', () => {
     expect(isSimplePage('settings')).toBe(true)
     expect(pageOf({ kind: 'settings' })).toBe('settings')
