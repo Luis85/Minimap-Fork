@@ -27,7 +27,7 @@ const bars = ref<HTMLElement>()
 function fit(box: Box | undefined): void {
   const area = surface.value?.getBoundingClientRect()
   const strip = bars.value?.getBoundingClientRect()
-  const tools = surface.value?.querySelector('.palette')?.getBoundingClientRect()
+  const tools = surface.value?.querySelector('[role=toolbar][aria-orientation=vertical]')?.getBoundingClientRect()
   const padding = fitPadding(area && strip ? strip.bottom - area.top : 0, area && tools ? tools.right - area.left : 0)
   void (box ? flow.fitBounds(box, { padding }) : flow.fitView({ padding }))
 }
