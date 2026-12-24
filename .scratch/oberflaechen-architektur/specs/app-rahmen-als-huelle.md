@@ -311,7 +311,7 @@ Drei Anliegen von Luis, nach der Runde zu den P0 genannt und noch nicht in Anfor
 Stand heute, gezählt auf `5407e1901` mit `grep` (Größenordnung, nicht geprüft je Treffer):
 
 - `components/ui/` hält 12 Komponenten. Genutzt außerhalb des Ordners: `AppIcon` in 289 Dateien, `ModalDialog` in 109, `LoadingNotice` in 37, `ContextMenu` in 15, `ErrorDetails` in 7, `SwitchButton` und `StatusParts` in je 2.
-- Eine Basis-Komponente für Knopf, Feld, Hinweis oder Fehler gibt es nicht. Ihr Aussehen kommt aus globalem CSS (`styles/buttons.css`, `dialogs.css`, `fields.css`, `forms.css`, `tokens.css`). 922 von 1491 `.vue`-Dateien unter `components/` schreiben `<button` selbst, 493 ein `role="alert"` oder `role="status"`, 53 eine Klasse für Hinweis oder Banner, 4 ein `<dialog>` außerhalb von `ui/`.
+- Eine Basis-Komponente für Knopf, Feld, Hinweis oder Fehler gibt es nicht. Ihr Aussehen kommt aus globalem CSS (`styles/buttons.css`, `dialogs.css`, `fields.css`, `forms.css`, `tokens.css`). 922 von 1491 `.vue`-Dateien unter `components/` schreiben `<button` selbst, 493 ein `role="alert"` oder `role="status"`, 53 eine Klasse für Hinweis oder Banner; ein rohes `<dialog>` außerhalb von `ui/` gibt es nicht. Die Bestandsaufnahme je Muster steht im Plan der Bibliothek.
 - Hinweise laufen über `stores/notices.ts` mit einer geschlossenen Menge fachlicher Arten (`window`, `stop`, `ticket`, `board`, `link-failed`); der Store importiert Typen der Sessions. Dialoge laufen über `stores/dialogs.ts` und 50 Dateien in `components/dialogs/`.
 - `packages/extension-api` gibt keine Komponente heraus. Das Projekt hat keine UI-Bibliothek und kein Tailwind als Abhängigkeit.
 - Dieser Plan schließt „neue Gestaltung“ aus und führt `ui/` als Teil des Rahmens, ohne es zur Host-API zu zählen.
