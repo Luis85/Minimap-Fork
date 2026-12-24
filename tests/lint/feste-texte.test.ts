@@ -275,10 +275,15 @@ const allowed: { file: string; text: string; why: string }[] = [
     why: 'Start einer Kern-Erweiterung ohne ihre `uses`; `activate` fängt ihn, protokolliert und meldet `load-failed`'
   },
   // Löschen einer Sandbox (sandbox-projekt/04).
-  ...[
-    { file: 'src/main/app/sandbox-deletion-parts.ts', text: 'native Sessions:' },
-    { file: 'src/main/adapters/app-data/folder-data.ts', text: 'nicht lesbar' }
-  ].map((entry) => ({ ...entry, why: 'Log: Der Fehler geht nur ins Protokoll' })),
+  {
+    file: 'src/main/app/phases/late-parts.ts',
+    text: 'compose: not ready:',
+    why: 'Programmierfehler: Ein Teil des Zusammenbaus wird gebraucht, bevor seine Phase ihn eingetragen hat'
+  },
+  ...[{ file: 'src/main/app/sandbox-deletion-parts.ts', text: 'native Sessions:' }].map((entry) => ({
+    ...entry,
+    why: 'Log: Der Fehler geht nur ins Protokoll'
+  })),
   ...[
     'gilt für die ganze App',
     'nur Kennungen von Sessions',

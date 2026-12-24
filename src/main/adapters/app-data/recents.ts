@@ -3,7 +3,9 @@ import { sandboxFactsSchema, type SandboxFacts } from '../../../shared/sandbox/m
 import { asObject } from '../../../shared/util/as-object'
 import { recentItemSchema, withOpened, type RecentItem } from '../../../shared/recent-items'
 import { APP_FILES, type AppData, type AppFile } from '../../ports/app-data'
+import { contentOf, usableContent } from '../../ports/stored-content'
 import type { Recents, StoredEntry } from '../../ports/recents'
+import { saveFailure } from './save-failure'
 
 /** Gespeichert, wie das Öffnen ihn aufgelöst hat (`realpath` in `open-environment.ts`): ein voller Pfad. */
 const storedEntrySchema = v.object({
@@ -44,29 +46,16 @@ function itemsOf(stored: unknown): RecentItem[] {
 
 const newestOf = (items: readonly RecentItem[]): number => items[0]?.openedAt ?? 0
 
-function update(data: AppData, file: AppFile, change: (raw: unknown) => unknown) {
-  try {
-    let accepted = false
-    data.update(file, (raw) => {
-      accepted = true
-      return change(raw)
-    })
-    return accepted ? ({ value: true } as const) : ({ reason: 'unsupported-version' } as const)
-  } catch {
-    return { reason: 'io' } as const
-  }
-}
+const update = (data: AppData, file: AppFile, change: (raw: unknown) => unknown) =>
+  saveFailure(data.update(file, change)) ?? ({ value: true } as const)
 
 export function jsonRecents(data: AppData): Recents {
   const environments = APP_FILES.environments
   return {
     environments: {
       list() {
-        try {
-          return { value: entriesOf(data.read(environments)) }
-        } catch {
-          return { reason: 'io' }
-        }
+        const read = usableContent(data.read(environments))
+        return read.reason ? read : { value: entriesOf(read.value) }
       },
       remember(path, openedAt, sandbox) {
         return update(data, environments, (current) => {
@@ -86,7 +75,7 @@ export function jsonRecents(data: AppData): Recents {
           removed = entries.find((entry) => entry.path === path)
           return removed && { entries: entries.filter((entry) => entry.path !== path) }
         })
-        return result.reason ? { reason: result.reason } : { value: removed }
+        return 'reason' in result ? result : { value: removed }
       },
       restore(entry) {
         return update(data, environments, (current) => {
@@ -97,13 +86,7 @@ export function jsonRecents(data: AppData): Recents {
       }
     },
     items: {
-      list(environment) {
-        try {
-          return itemsOf(asObject(data.read(APP_FILES.recentItems))[environment])
-        } catch {
-          return []
-        }
-      },
+      list: (environment) => itemsOf(contentOf(data.read(APP_FILES.recentItems))?.[environment]),
       remember(environment, opened, now) {
         return update(data, APP_FILES.recentItems, (current) => {
           const all = asObject(current)

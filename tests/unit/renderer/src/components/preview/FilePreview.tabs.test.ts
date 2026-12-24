@@ -4,6 +4,8 @@ import { effectScope } from 'vue'
 import { useEntryMenuStore } from '@src/renderer/src/stores/entry-menu'
 import { useEditingStore } from '@src/renderer/src/stores/editing'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
+import { useViewOpenStore } from '@src/renderer/src/stores/view-open'
 import type { PaneId } from '@src/shared/pane'
 import { open, sourceEditor, text } from './file-preview.testutil'
 
@@ -13,7 +15,7 @@ vi.mock('@src/renderer/src/preview/renderer', async () => (await import('./file-
 
 /** Der Tab des Feldes steht hinten: Das Feld `p1` hält die Datei weiter. */
 function heldInTabBehind(): void {
-  vi.spyOn(useViewStore(), 'paneOfFile').mockReturnValue('p1' as PaneId)
+  vi.spyOn(useViewTabsStore(), 'paneOfFile').mockReturnValue('p1' as PaneId)
 }
 
 it('eine Textdatei behält ihren Entwurf über Abbau und Wiederaufbau, ohne zu fragen', async () => {
@@ -66,12 +68,14 @@ it('ohne Tab, der die Datei hält, geht der Wächter mit dem Feld', async () => 
 it('„In Tab verschieben …“ im Kopfmenü zeigt die Ziele und bringt das Feld in den gewählten Tab (app-rahmen/100)', async () => {
   const { wrapper, api } = await open(text('x'))
   const view = useViewStore()
-  await view.showWorkspace()
-  await view.open({ kind: 'file', path: 'andere.txt' })
-  const target = view.frontTab!.id
-  await view.newWorkspaceTab()
+  const viewTabs = useViewTabsStore()
+  const viewOpen = useViewOpenStore()
+  await viewTabs.showWorkspace()
+  await viewOpen.open({ kind: 'file', path: 'andere.txt' })
+  const target = viewTabs.frontTab!.id
+  await viewTabs.newWorkspaceTab()
   await view.navigate({ type: 'open', content: { kind: 'file', path: 'docs/notiz.txt' }, edge: 'right' })
-  const pane = view.paneOfFile('docs/notiz.txt')!
+  const pane = viewTabs.paneOfFile('docs/notiz.txt')!
   await wrapper.setProps({ pane })
   const scope = effectScope()
   scope.run(() => useEntryMenuStore().follow())
@@ -83,7 +87,7 @@ it('„In Tab verschieben …“ im Kopfmenü zeigt die Ziele und bringt das Fel
   expect(choices.map((choice) => choice.text())).toEqual(['Workspace', 'Neuer Workspace-Tab'])
   await choices[0]!.trigger('click')
   await flushPromises()
-  expect(view.frontTab!.id).toBe(target)
-  expect(view.paneOfFile('docs/notiz.txt')).toBe(pane)
+  expect(viewTabs.frontTab!.id).toBe(target)
+  expect(viewTabs.paneOfFile('docs/notiz.txt')).toBe(pane)
   scope.stop()
 })

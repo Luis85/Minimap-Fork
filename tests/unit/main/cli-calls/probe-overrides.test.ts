@@ -22,7 +22,7 @@ describe('Proben mit Abweichungen', () => {
       identity: async (file) => file + '#1'
     }
     const files = {
-      cliCalls: { read: () => ok({ programs: { codex: '/opt/codex' } }), update: vi.fn() },
+      cliCalls: { read: () => ok({ programs: { codex: '/opt/codex' } }), update: vi.fn(() => ({ ok: true }) as const) },
       legacyCodex: { read: () => undefined, clear: vi.fn() }
     }
     const probe: PathOverrides = { env: [{ name: 'HTTPS_PROXY', value: 'p' }] }
