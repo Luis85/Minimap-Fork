@@ -77,6 +77,7 @@ Der Rahmen der Oberfläche kennt heute seine Fachbereiche: `components/frame/` i
 - `docs/review/plan-app-rahmen-als-huelle-2026-12-24.md` und `…-2026-12-24-2.md`: zwei unabhängige Prüfungen des Plans für G1 bis G3, unverändert
 - `.scratch/oberflaechen-architektur/prototype/feste-erweiterungen/`: Clickdummy für G4, Einstellungen › Erweiterungen mit den festen Zeilen in vier Fassungen
 - `GLOSSARY.md`: „Ansicht (Oberfläche)“ und „Region“
+- `.scratch/oberflaechen-architektur/research/zuordnung-stores-composables.md`: Entwurf der Zuordnung für A13
 
 ## Prüfung
 
@@ -99,7 +100,8 @@ Der Rahmen der Oberfläche kennt heute seine Fachbereiche: `components/frame/` i
 - Umfang gekürzt (Entscheidung 33): Wahl und Tausch beim Ersetzen gehören in den Plan der Nutzer-Erweiterungen, A19 entfällt hier
 - Die fünf P0 der zweiten Prüfung sind entschieden (Entscheidungen 34 bis 39): 14 neue feste Kern-Erweiterungen, Beiträge für Titelzeile und Statusleiste, Terminal-Probe als Versuch in Stufe 1, Messung über den Diff der Probe, Kriterium für Stores und Composables
 - Drei neue Anliegen (24.12.2026): der Rahmen als Komponenten-Bibliothek für Dialoge, Hinweise und Fehler, Orientierung an Nuxt UI, Konsolidierung der Basis-Komponenten. Im Plan unter „Offene Fragen“ mit dem gezählten Stand, noch keine Anforderungen
-- Nächster Schritt: Ausgangswert für A14 und Liste aus A13 eintragen, dann die offenen P1
+- Nachgezählt: Die Probe aus A14 ändert heute 9 Dateien des Rahmens und 2 der Host-API; die Zuordnung der 41 Stores und 43 Composables des Rahmens liegt als Entwurf unter `research/`
+- Nächster Schritt: Rückfragen zu Entscheidung 36 und zur Probe in Stufe 2, Fragen zu den drei neuen Anliegen, dann die offenen P1
 - G2, G3 und G5 offen; ein ADR zu den Entscheidungen 1 und 2 steht aus
 - #277, #305 und #289 sind gemergt; kein Schritt wartet auf sie
 
