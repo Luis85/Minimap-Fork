@@ -40,7 +40,7 @@ pr:sitzungen
 ```
 
 - P0 · `scripts/lib/pr-codex.ts` ordnet Familien über Branch und Eltern zu, zählt Archivkopien einmal und weist unsichere Anteile separat aus.
-- P1 · `.agents/skills/minimap-*` und `docs/agents/codex.md` beschreiben die Arbeitsabläufe. `CLAUDE.md` importiert die ausgelagerten Referenzen weiterhin.
+- P1 · `.agents/skills/minimap-*` und `docs/agents/codex.md` beschreiben die Arbeitsabläufe. Bei erlaubter Delegation wählt Codex Modell und Denkaufwand pro Teilauftrag. `CLAUDE.md` importiert die ausgelagerten Referenzen weiterhin.
 
 ## Prüfung
 

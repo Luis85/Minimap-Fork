@@ -44,6 +44,8 @@ Bei Änderungen an Sessions oder Terminals beide Regeldateien lesen, auch beim S
 
 Codex findet die optionalen Einstiege unter `.agents/skills/minimap-*/SKILL.md`. Für Codex-Aufträge gilt [die Arbeitsanleitung](docs/agents/codex.md). Die Claude-Skills behalten ihren eigenen Ablauf.
 
+Nur für Codex: Bei jeder erlaubten Delegation für jeden Unteragenten das wirtschaftlichste geeignete verfügbare Modell und den passenden Denkaufwand gemäß [Modellwahl](docs/agents/codex.md#modellwahl-bei-delegation) wählen. Diese Regel erlaubt die Modellwahl, sie erteilt keinen Auftrag zur Delegation.
+
 ## Commands
 
 Vor jedem Push `npm run check:push` ausführen. Für Installation, Worktrees, Prüfdetails, Dokumentation, Clickdummy, Workflows und Metriken gilt das jeweilige Rezept in [Entwicklungsbefehle](docs/howto/entwicklungsbefehle.md). Claude Code lädt die Datei bereits über `CLAUDE.md`.

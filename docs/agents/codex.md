@@ -19,6 +19,21 @@ Die [Projektregeln](../../AGENTS.md) und der [Wertstrom](../wertstrom.md) gelten
 - Nächster einzelner Schritt und verantwortlicher Bearbeiter
 ```
 
+## Modellwahl bei Delegation
+
+Vor jeder erlaubten Delegation die aktuell verfügbaren Modelle, ihre Stärken und unterstützten Denkstufen prüfen. Nutzervorgaben und Laufzeitbeschränkungen haben Vorrang. Pro Teilauftrag das sparsamste Modell wählen, das die Aufgabe zuverlässig lösen kann. Keine Modellnamen fest verdrahten.
+
+| Teilauftrag | Modell und Denkaufwand |
+|---|---|
+| Fundstellen sammeln, Texte oder Katalogeinträge nach klarer Vorlage ändern | Günstiges, schnelles Modell mit niedrigem Denkaufwand |
+| Abgegrenzte Implementierung, gezielter Test oder reproduzierbarer Fehler | Für Programmierung geeignetes Alltagsmodell mit mittlerem Denkaufwand |
+| Visueller Vergleich oder Bedienprüfung | Modell mit Bildverständnis und den nötigen Bedienwerkzeugen, Aufwand nach Fehlerrisiko |
+| Architektur, Migration, Berechtigungen, konkurrierende Session-Zugriffe oder komplexe Fehleranalyse | Leistungsstarkes Modell mit hohem Denkaufwand |
+
+Modell und Denkstufe beim Start explizit setzen, soweit die Laufzeit dies unterstützt. Für einen unabhängigen Auftrag einen frischen Kontext mit Ziel, relevanten Pfaden, Schreibgrenzen und prüfbarem Ergebnis verwenden. Bei vollständiger Kontextübernahme oder fehlender Wahlmöglichkeit die vorgegebenen Einstellungen erben. Die Wahl und ihren Grund im Arbeitsnachweis knapp festhalten.
+
+Ergebnis am vereinbarten Kriterium prüfen. Bei unklarer Anforderung zuerst den Auftrag klären. Bei belegter fachlicher Überforderung mit dem bisherigen Befund an ein stärkeres Modell übergeben. Keine parallelen Doppelversuche.
+
 ## Codex in der lokalen PR-Retro
 
 ```sh
