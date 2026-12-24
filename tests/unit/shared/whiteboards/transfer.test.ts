@@ -12,16 +12,18 @@ describe('Übertragung: ersetzte Bezüge', () => {
         node('b', { type: 'text', text: 'bleibt' }),
         node('c', { type: 'link', url: 'file:///C:/privat.txt' }),
         node('d', { type: 'link', url: 'https://example.com/pfad?x=1' }),
-        node('e', { type: 'text', text: 'Session Planung', minimap: { ref: { kind: 'session', id: 's' } } })
+        node('e', { type: 'text', text: 'Session Planung', minimap: { ref: { kind: 'session', id: 's' } } }),
+        node('f', { type: 'group', label: 'Team', background: 'C:/privat/bild.png' })
       ] as CanvasDoc['nodes'],
       edges: []
     }
 
-    expect(replacedReferences(doc, ['e', 'a', 'c', 'd'])).toEqual([
+    expect(replacedReferences(doc, ['e', 'a', 'c', 'd', 'f'])).toEqual([
       { id: 'a', kind: 'file', label: 'notiz.md' },
       { id: 'c', kind: 'link', label: '' },
       { id: 'd', kind: 'link', label: 'example.com' },
-      { id: 'e', kind: 'session', label: '' }
+      { id: 'e', kind: 'session', label: '' },
+      { id: 'f', kind: 'file', label: 'bild.png' }
     ])
   })
 

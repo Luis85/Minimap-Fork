@@ -87,7 +87,7 @@ export type WhiteboardFromTemplateResult = WhiteboardCreateResult | TemplateGone
 
 /**
  * Was ein Board aus der Vorlage enthielte, mit den Bezügen am Ziel geprüft: der Text der Kopie und
- * die IDs der Knoten, die neutrale Platzhalter werden. Oder warum nicht.
+ * die IDs der Knoten, die ihren Bezug verlieren (neutrale Platzhalter, Gruppen ohne ihr Bild). Oder warum nicht.
  */
 export type WhiteboardTemplatePreview = { text: string; neutral: string[] } | FileProblem | TemplateGone
 

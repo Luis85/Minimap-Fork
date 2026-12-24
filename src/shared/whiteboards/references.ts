@@ -9,7 +9,8 @@
  * das Ziel nicht zulässt, wird ein neutraler Platzhalter: ein leerer Textknoten mit derselben ID,
  * Lage, Größe und Farbe, damit Verbindungen bleiben. Er trägt weder Quellinhalt noch Pfad.
  * Bezüge auf Sessions bleiben nie (laufende Arbeit gehört zum Ursprung). Persönliches unter
- * `minimap` (`NOT_CARRIED`) fällt an Knoten, Kanten und Board weg; alles andere bleibt stehen.
+ * `minimap` (`NOT_CARRIED`) fällt an Knoten, Kanten und Board weg, ebenso die Seite, zu der das Original gehört; alles
+ * andere bleibt stehen.
  */
 import type { CanvasDoc, CanvasEdge, CanvasNode } from '../canvas/model'
 import { sourceRefOf } from '../canvas/source-ref'
@@ -17,7 +18,7 @@ import { isRecord } from '../util/as-object'
 
 /**
  * Schlüssel unter `minimap`, die nie mitgehen: persönliche Ausgaben, Freigaben, ausführbare
- * Regeln, laufende Sessions und Aufträge. Spätere Tickets, die solche Felder anlegen (etwa
+ * Regeln, laufende Sessions und Aufträge, dazu `page`: Eine Kopie gehört zu keiner Seite. Spätere Tickets, die solche Felder anlegen (etwa
  * whiteboard-canvas/16, 17, 31), tragen ihren Schlüssel hier ein.
  */
 const NOT_CARRIED: ReadonlySet<string> = new Set([
@@ -29,7 +30,8 @@ const NOT_CARRIED: ReadonlySet<string> = new Set([
   'jobs',
   'chat',
   'inbox',
-  'assignment'
+  'assignment',
+  'page'
 ])
 
 /** Was im Ziel zulässig ist. */
@@ -40,7 +42,7 @@ export interface ReferencePolicy {
   link(url: string): boolean
 }
 
-/** Das Ergebnis: das neue Board und die IDs der Knoten, die neutrale Platzhalter wurden. */
+/** Das Ergebnis: das neue Board und die IDs der Knoten, die ihren Bezug verloren: neutrale Platzhalter und Gruppen ohne ihr Hintergrundbild. */
 interface CarriedBoard {
   doc: CanvasDoc
   neutral: string[]
@@ -144,9 +146,8 @@ export function carryReferences(doc: CanvasDoc, policy: ReferencePolicy): Carrie
   const neutral: string[] = []
   const nodes = doc.nodes.map((node) => {
     const carried = carriedNode(node, policy)
-    if (carried) return carried
-    neutral.push(node.id)
-    return placeholder(node)
+    if (!carried || (pathOf(node) !== undefined && pathOf(carried) === undefined)) neutral.push(node.id)
+    return carried ?? placeholder(node)
   })
   const edges = doc.edges.map((edge): CanvasEdge => withExtension(edge))
   const next: CanvasDoc = { ...doc, nodes, edges }

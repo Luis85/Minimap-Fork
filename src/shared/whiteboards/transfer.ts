@@ -1,7 +1,7 @@
 /**
  * Was die Vorschau einer Übertragung über ersetzte Bezüge sagt (whiteboards/07, Spec Entscheidung
- * 16): Jeder Knoten, den `carryReferences` zum neutralen Platzhalter macht, wird ein Eintrag mit
- * seiner Art und einem kurzen Namen, damit die Person vor der Bestätigung sieht, was im Ziel fehlt.
+ * 16): Jeder Knoten, den `carryReferences` zum neutralen Platzhalter macht, und jede Gruppe, die ihr
+ * Hintergrundbild verliert, wird ein Eintrag mit seiner Art und einem kurzen Namen, damit die Person vor der Bestätigung sieht, was im Ziel fehlt.
  * Der Name stammt aus der Quelle und erscheint nur im Dialog, nie in der Datei des Ziels: bei einer
  * Datei ihr Dateiname ohne Ordner, bei einem Link der Host, bei einer Session nichts.
  */
@@ -34,6 +34,7 @@ function hostOf(url: string): string {
 function replacedOf(node: CanvasNode): ReplacedReference {
   if (node.type === 'file') return { id: node.id, kind: 'file', label: shortened(fileName(node.file ?? '')) }
   if (node.type === 'link') return { id: node.id, kind: 'link', label: shortened(hostOf(node.url ?? '')) }
+  if (node.type === 'group') return { id: node.id, kind: 'file', label: shortened(fileName(node.background ?? '')) }
   return { id: node.id, kind: 'session', label: '' }
 }
 

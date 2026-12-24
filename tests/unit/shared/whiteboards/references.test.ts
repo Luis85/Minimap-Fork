@@ -75,6 +75,13 @@ describe('Bezüge behalten oder neutralisieren', () => {
     expect(carried.doc.metadata).toEqual({ version: '1.0-1.0', minimap: { theme: 'grid' } })
   })
 
+  it('lässt die Seite des Originals weg: Die Kopie gehört zu keiner Seite und keiner Session', () => {
+    const page = { title: 'Session „Plan“', view: { kind: 'session', id: 'abc-123' } }
+    const doc: CanvasDoc = { nodes: [], edges: [], metadata: { minimap: { version: 1, page, strokes: [{ id: 's' }] } } }
+    const carried = carryReferences(doc, policy)
+    expect(carried.doc.metadata).toEqual({ minimap: { version: 1, strokes: [{ id: 's' }] } })
+  })
+
   it('behält einen Bezug nur als Ticket an einem bleibenden Dateiknoten', () => {
     const doc = board([
       node('f', { type: 'file', file: 'docs/plan.md', minimap: { ref: { kind: 'session', id: 'sess-9' } } }),
@@ -94,7 +101,9 @@ describe('Bezüge behalten oder neutralisieren', () => {
     ])
     expect(fileReferences(doc)).toEqual(['C:/Users/luis/bild.png', 'docs/plan.md'])
     const carried = carryReferences(doc, policy)
-    expect(carried.neutral).toEqual([])
+    // Die Gruppe bleibt, ihr Bild fällt weg: Die Vorschau nennt es.
+    expect(carried.neutral).toEqual(['g1'])
+    expect(carried.doc.nodes[0]).toMatchObject({ type: 'group' })
     expect(carried.doc.nodes[0]).not.toHaveProperty('background')
     expect(carried.doc.nodes[0]).not.toHaveProperty('backgroundStyle')
     expect(carried.doc.nodes[1]).toMatchObject({ background: 'docs/plan.md', backgroundStyle: 'cover' })
