@@ -19,6 +19,7 @@ import { fakeAppData, memoryAppData } from '@tests/fakes/app-data'
 import { fakePage } from '@tests/fakes/connection'
 import { expectEvent, recordingEvents } from '@tests/fakes/event-sink'
 import { fakeGit } from '@tests/fakes/git'
+import { fakeGitHubClaims } from '@tests/fakes/github-claims'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { labels, pull, pullsRead } from '@tests/fakes/watched-pulls'
 import { routeHarness } from '@tests/support/route-harness'
@@ -35,13 +36,22 @@ function setUp() {
   const world: { reply: PullsReply } = { reply: pullsRead([pull(1)]) }
   const [page, other] = [fakePage(1), fakePage(2)]
   const watched = vi.fn(async () => world.reply)
+  const github = fakeGitHubClaims()
+  const remote = github.remote()
   const parts = {
     git: fakeGit(),
     files: memoryFiles({}),
     prProfile: jsonPullRequests(appData),
     workflows,
     workContexts: { projectId: async () => ({ value: 'project' }) },
-    ports: { pullRequestGit: { watched, sync: async () => ({ value: { items: [], login: 'kim' } }) } },
+    machine: { identity: () => ({ machineId: 'id-1', label: 'Büro' }) },
+    ports: {
+      pullRequestGit: {
+        watched,
+        claims: async () => ({ value: remote }),
+        sync: async () => ({ value: { items: [], login: 'kim' } })
+      }
+    },
     autopilot: { touch: vi.fn() },
     registry: {
       environmentOf: () => ({ path: root, name: 'demo' }),
@@ -78,7 +88,7 @@ function setUp() {
       },
       []
     )
-  return { page, other, events, world, watched, route, contributions, activations, activate }
+  return { github, page, other, events, world, watched, route, contributions, activations, activate }
 }
 
 describe('Ereignisse der Pull Requests (workflows/71)', () => {
@@ -96,6 +106,25 @@ describe('Ereignisse der Pull Requests (workflows/71)', () => {
     activations.remove('review.bpmn')
     expect(await route.call(pullRequests.readNow, undefined, fakePage(1))).toEqual(off)
     expect(watched).toHaveBeenCalledTimes(1)
+  })
+
+  it('räumt den eigenen alten Anspruch auf, solange ein Autopilot zuhört, sonst schreibt es nichts (workflows/85)', async () => {
+    for (const leaves of [false, true]) {
+      const { contributions, github, activate, activations } = setUp()
+      github.claim(1, { machineId: 'id-1', machine: 'Büro' })
+      github.close(1, 0)
+      // Er geht aus, während das Aufräumen schon fragt, was weg kann.
+      github.world.before = async ({ path }) => {
+        if (leaves && path.startsWith('git/matching-refs/')) activations.remove('review.bpmn')
+      }
+      contributions.environmentOpened(root)
+      activate()
+      const calls = () => github.writes()
+      if (leaves) await vi.waitFor(() => expect(github.calls.length).toBeGreaterThan(0))
+      else await vi.waitFor(() => expect(calls()).toHaveLength(1))
+      await settled()
+      expect(calls()).toEqual(leaves ? [] : ['DELETE git/refs/minimap/claims/pr-1'])
+    }
   })
 
   it('bietet dem Kern den gelesenen Stand für die Bedingungen eines Schritts (workflows/73)', async () => {

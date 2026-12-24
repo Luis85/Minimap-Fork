@@ -68,7 +68,10 @@ describe('Anspruch auf GitHub', () => {
   ])('nennt eine unlesbare Markierung ohne Inhalt, nicht als frei: %s', async (_name, message) => {
     const github = fakeGitHubClaims()
     const tag = github.claim(12, message)
-    expect(await github.remote().read(12)).toEqual({ value: { number: 12, tag } })
+    const remote = github.remote()
+    expect(await remote.read(12)).toEqual({ value: { number: 12, tag, content: undefined } })
+    await remote.read(12)
+    expect(github.calls.filter(({ path }) => path.startsWith('git/tags/'))).toHaveLength(1)
   })
 
   it('nennt eine Referenz auf etwas anderes als ein Tag ebenso', async () => {

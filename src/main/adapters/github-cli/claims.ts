@@ -50,8 +50,8 @@ function failed({ reason }: Failed): { reason: ClaimReason } {
 }
 
 export function createClaimRemotes(request: GitHubRequest) {
-  /** Ein Tag-Objekt ändert sich nie: Jedes liest die App einmal. */
-  const contents = new Map<string, ClaimContent>()
+  /** Ein Tag-Objekt ändert sich nie: Jedes liest die App einmal, auch eines mit unlesbarem Inhalt (`undefined`). */
+  const contents = new Map<string, ClaimContent | undefined>()
 
   return (repository: string): ClaimRemote => {
     const root = 'repos/' + repository + '/'
@@ -79,11 +79,12 @@ export function createClaimRemotes(request: GitHubRequest) {
       const { sha, type } = row.object
       if (type === 'tag' && !contents.has(sha)) {
         const reply = await request({ method: 'GET', path: root + 'git/tags/' + sha })
-        if ('reason' in reply && reply.reason !== 'missing') return failed(reply)
-        const parsed = v.safeParse(tag, 'value' in reply ? reply.value : undefined)
-        if (!parsed.success) return { value: { number, tag: sha } }
-        const { machineId, machine, at } = parsed.output.message
-        contents.set(sha, { machineId, machine, at })
+        if ('reason' in reply) return reply.reason === 'missing' ? { value: { number, tag: sha } } : failed(reply)
+        const parsed = v.safeParse(tag, reply.value)
+        if (parsed.success) {
+          const { machineId, machine, at } = parsed.output.message
+          contents.set(sha, { machineId, machine, at })
+        } else contents.set(sha, undefined)
       }
       return { value: { number, tag: sha, content: contents.get(sha) } }
     }

@@ -22,7 +22,7 @@ const DAY = 24 * 60 * 60_000
 /** So lange bleibt der Anspruch auf einen geschlossenen Pull Request, damit niemand dieselbe Retro noch einmal startet. */
 export const CLAIM_KEPT = 30 * DAY
 
-export interface ClaimParts {
+interface Parts {
   remote(root: AbsolutePath): Promise<ClaimReply<ClaimRemote>>
   /** Dieser Rechner; `undefined`, solange seine Kennung nicht gespeichert ist: Nach einem Neustart wäre er ein anderer. */
   machine(): MachineLabel | undefined
@@ -34,7 +34,7 @@ interface Known extends ClaimsReading {
   problems: Map<number, ClaimReason>
 }
 
-export function createPullRequestClaims({ remote, machine, now = Date.now }: ClaimParts) {
+export function createPullRequestClaims({ remote, machine, now = Date.now }: Parts) {
   const known = new Map<AbsolutePath, Known>()
 
   function stateOf(root: AbsolutePath): Known {
@@ -43,16 +43,21 @@ export function createPullRequestClaims({ remote, machine, now = Date.now }: Cla
     return state
   }
 
-  function viewOf({ number, tag, content }: RemoteClaim): PullClaim {
-    const own = !!content && content.machineId === machine()?.machineId
-    return { number, tag, machine: content?.machine ?? null, since: content?.at ?? null, own }
+  function viewsOf(claims: readonly RemoteClaim[]): PullClaim[] {
+    const me = machine()?.machineId
+    return claims.map(({ number, tag, content }) => {
+      const own = !!content && content.machineId === me
+      return { number, tag, machine: content?.machine ?? null, since: content?.at ?? null, own }
+    })
   }
 
   /** Merkt sich, was für diesen Pull Request jetzt gilt. */
-  function remember(root: AbsolutePath, number: number, claim: PullClaim | undefined) {
+  function remember(root: AbsolutePath, number: number, found: RemoteClaim | undefined): PullClaim | undefined {
     const state = stateOf(root)
+    const [claim] = viewsOf(found ? [found] : [])
     state.claims = [...state.claims.filter((entry) => entry.number !== number), ...(claim ? [claim] : [])]
     state.problems.delete(number)
+    return claim
   }
 
   async function using<T>(
@@ -93,11 +98,7 @@ export function createPullRequestClaims({ remote, machine, now = Date.now }: Cla
 
   async function take(root: AbsolutePath, number: number): Promise<boolean> {
     const reply = await using(root, (store) => acquire(store, number))
-    if ('value' in reply) {
-      const claim = viewOf(reply.value)
-      remember(root, number, claim)
-      return claim.own
-    }
+    if ('value' in reply) return !!remember(root, number, reply.value)?.own
     const state = stateOf(root)
     // `unavailable` kann an diesem einen liegen, jeder andere Grund gilt für alle.
     if (reply.reason === 'unavailable') state.problems.set(number, reply.reason)
@@ -108,7 +109,7 @@ export function createPullRequestClaims({ remote, machine, now = Date.now }: Cla
   /** Liest alle Ansprüche neu; scheitert es, bleiben die bekannten, und bis zum nächsten Durchgang startet nichts. */
   async function refresh(root: AbsolutePath): Promise<void> {
     const reply = await using(root, (store) => store.list())
-    const claims = 'value' in reply ? reply.value.map(viewOf) : stateOf(root).claims
+    const claims = 'value' in reply ? viewsOf(reply.value) : stateOf(root).claims
     known.set(root, { claims, problems: new Map(), ...('reason' in reply && { problem: reply.reason }) })
   }
 
@@ -116,9 +117,7 @@ export function createPullRequestClaims({ remote, machine, now = Date.now }: Cla
   async function read(root: AbsolutePath, { repository, number }: ClaimTarget): Promise<ClaimReply<PullClaim | null>> {
     const reply = await at(root, repository, (store) => store.read(number))
     if ('reason' in reply) return reply
-    const claim = reply.value && viewOf(reply.value)
-    remember(root, number, claim)
-    return { value: claim ?? null }
+    return { value: remember(root, number, reply.value) ?? null }
   }
 
   /**
@@ -138,7 +137,7 @@ export function createPullRequestClaims({ remote, machine, now = Date.now }: Cla
     })
     if ('reason' in reply) return reply
     const { stale, claim } = reply.value
-    remember(root, number, claim && viewOf(claim))
+    remember(root, number, claim)
     return stale ? { reason: 'stale' } : { value: null }
   }
 
