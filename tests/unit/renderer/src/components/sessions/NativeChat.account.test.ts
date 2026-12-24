@@ -87,7 +87,7 @@ it('nennt das ausgeschaltete Konto und geht nach dem Einschalten von selbst weit
 it('nennt den Grund auch, wenn eine wartende Nachricht am geänderten Konto scheitert (mehrere-konten/20)', async () => {
   const { wrapper, start, api, pinia } = await open(running)
   start.mockResolvedValue({ reason: 'wrong-account' })
-  const { queue } = useNativeChatStore(pinia).draftFor(sessionId)
+  const { queue } = useNativeChatStore(pinia).draftFor(running.snapshot.sessionId)
   queue.items.push({ ...textMessage('Danach', config as never), id: 'q1' })
   queue.waiting = 'run'
   api.emitFor('native.updated', sessionId, v.parse(nativeEvent, { ...end, sequence: 3 }))
