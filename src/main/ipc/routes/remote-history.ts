@@ -11,15 +11,39 @@ export const PAGE_CHARS = 60_000
 /** So viel zeigt das Handy von einer Nachricht. */
 export const MESSAGE_CHARS = 20_000
 
-/** Ein voller Pfad ab zwei Teilen, auch hinter `=`, `file://` oder Anführungszeichen. Adressen (`https://…`) und `~/…` nicht. */
-const fullPath =
-  /(?:file:\/\/|(?<![\w.~/\\-]))(?:[a-z]:[\\/]|\\\\|\/(?!\/))(?:[^\s"'`;|&<>()\\/]+[\\/]+)+([^\s"'`;|&<>()\\/]*)/gi
+/** Womit ein voller Pfad beginnt, auch hinter `=`, `file://`, `-I` oder Anführungszeichen. Adressen (`https://…`) und `~/…` nicht. */
+const START = /(?:file:\/\/|(?<=(?:^|\s)-[a-z])|(?<![\w.~/\\-]))/.source
+/** Ein Teil eines Pfads ohne Leerzeichen, außer maskiert oder in Anführungszeichen. */
+const PART = /(?:\\[\s"'`;|&<>()]|"[^"]*"|'[^']*'|[^\s"'`;|&<>()\\/])+/.source
+/** Mit Laufwerk darf vor dem nächsten Trenner auch ein Leerzeichen stehen: `cmd` nimmt solche Pfade ohne Anführungszeichen. */
+const DRIVE = /[a-z]:[\\/]+(?:[^"'`;|&<>()\\/:]+[\\/]+)+[^\s"'`;|&<>()\\/]*/.source
+const PLAIN = String.raw`(?:[a-z]:[\\/]|\\\\|\/(?!\/))(?:${PART}[\\/]+)+(?:${PART})?`
+const QUOTED = /(?<quote>["'`])(?<inner>(?:\\[^]|(?!\k<quote>)[^])*)(?<end>\k<quote>|$)/.source
+const quotedOrPath = new RegExp(`${QUOTED}|${START}(?:${DRIVE}|${PLAIN})`, 'gi')
+/** In Anführungszeichen reicht der Pfad bis an ihr Ende. */
+const pathToEnd = new RegExp(String.raw`${START}(?:[a-z]:[\\/]|\\\\|\/(?!\/))[^\\/]+[\\/][^]*`, 'i')
+const wholePath = /^(?:file:\/\/)?(?:[a-z]:[\\/]|\\\\|\/(?!\/))[^\\/]+[\\/]/i
 
-/** Von einem vollen Pfad bleibt der letzte Teil: `/home/ich/notizen/a.md` wird zu `…/a.md`. */
-export const withoutFullPaths = (target: string): string => target.replace(fullPath, '…/$1')
+const lastPart = (path: string): string =>
+  '…/' + path.slice(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1)
+
+/**
+ * Von einem vollen Pfad bleibt der letzte Teil: `/home/ich/notizen/a.md` wird zu `…/a.md`. Wo ein Pfad in
+ * Anführungszeichen endet, ist nicht sicher; dann verschwindet eher zu viel.
+ */
+export const withoutFullPaths = (target: string): string =>
+  target.replace(quotedOrPath, (found: string, quote?: string, inner = '', end = '') =>
+    quote ? quote + inner.replace(pathToEnd, lastPart) + end : lastPart(found)
+  )
+
+/** Werkzeuge, deren Ziel ein Befehl ist. Bei jedem anderen ist ein Ziel, das wie ein voller Pfad beginnt, im Ganzen einer. */
+const COMMAND_TOOLS: ReadonlySet<string> = new Set(['Bash', 'PowerShell'])
+
+const shownTarget = (name: string, target: string): string =>
+  !COMMAND_TOOLS.has(name) && wholePath.test(target) ? lastPart(target) : withoutFullPaths(target)
 
 function shown(entry: HistoryEntry): HistoryEntry {
-  if (entry.kind === 'tool') return entry.target ? { ...entry, target: withoutFullPaths(entry.target) } : entry
+  if (entry.kind === 'tool') return entry.target ? { ...entry, target: shownTarget(entry.name, entry.target) } : entry
   if (entry.text.length <= MESSAGE_CHARS) return entry
   // Kein halbes Zeichenpaar vor der Auslassung.
   return { ...entry, text: entry.text.slice(0, MESSAGE_CHARS - 1).replace(/[\ud800-\udbff]$/, '') + '…' }
