@@ -12,7 +12,7 @@
 | `permissions.allow` mit `mcp__minimap__*`: ohne Rückfrage?                       | **Ja**, auch mit `--safe-mode`. Ohne die Regel kommt `can_use_tool` (Gegenprobe).                                                                                                                   | C1, C2, C4                                |
 | Lässt `--tools` die MCP-Werkzeuge stehen?                                        | **Ja.** `--tools Read,Glob,Grep` ergibt diese drei und alle vier von `minimap`.                                                                                                                     | C1                                        |
 | Erweitert Claude Code `${VAR:-}` in einer Datei für `--mcp-config`?              | **Ja**, gemessen mit `claude -p`.                                                                                                                                                                   | [P3](#datei-für---mcp-config-und-mcpjson) |
-| Bekommt `claude --bg` `minimap` aus der Datei, und mit welchem Token?            | **Nicht gemessen:** Der Start verlangt einen vertrauten Ordner.                                                                                                                                     | [B1](#claude---bg)                        |
+| Bekommt `claude --bg` `minimap` aus der Datei, und mit welchem Token? | **Ja, auch nach dem Wecken**, aber nur mit einem Token, das in der Datei steht. Die Umgebung des Aufrufs erreicht die Session nicht: `${VAR:-}` wird leer. | [B2](#claude---bg) |
 | Gleicher Name in `.mcp.json` und `--mcp-config` (Claude)?                        | **Der Eintrag aus `--mcp-config` gewinnt ganz**; der des Projekts startet nicht. Gemessen mit `claude -p`, nicht mit `--bg`.                                                                        | P1, P2                                    |
 | Codex: `config.mcp_servers` in `thread/start` und `thread/resume`?               | **Ja.** `mcpServerStatus/list` nennt `connected`, der Aufruf läuft, nach `resume` mit neuem Token.                                                                                                  | [X1](#codex)                              |
 | Vergleich mit `-c … env_vars`?                                                   | Kommt genauso an. Der Unterschied liegt beim gleichen Namen im Projekt, siehe nächste Zeile.                                                                                                        | X2, X4                                    |
@@ -25,7 +25,7 @@
 
 1. **Entscheidung 4 („die neue `tools/list` beim nächsten Turn reicht, kein `list_changed`“) stimmt für Codex nicht.** Codex fragt `tools/list` einmal je App Server und ignoriert die Meldung. Minimap hält einen App Server je Unterhaltung (`src/main/adapters/codex/interactions.ts:3-6`). Schaltet jemand eine Erweiterung ab, bleiben ihre Werkzeuge dort sichtbar; ein Aufruf endet dann erst am Tor mit `extension-off`. Schaltet jemand sie ein, fehlen sie bis zum Neustart. Für Claude nativ stimmt die Entscheidung, weil jeder Turn einen neuen Prozess startet (`startPrint` in `src/main/adapters/claude-native/index.ts:173`). Eine lebende Terminal-Session von Claude dürfte `list_changed` brauchen (gefolgert aus C3, für `--bg` nicht gemessen).
 2. **Entscheidung 8 („der eigene Eintrag gewinnt“) stimmt für Claude (gemessen mit `claude -p`), für Codex nur je Schlüssel.** Ein Eintrag `minimap` mit `url` in `.codex/config.toml` eines vertrauten Ordners verhindert den Start. Genau diesen Eintrag soll [Ticket 12](../../issues/12-einrichtung-minimap-app.md) schreiben.
-3. **Entscheidung 9 ist nur halb belegt.** Die Erweiterung in der Datei ist belegt. Offen ist, ob eine Session aus `claude --bg` die Umgebung des Aufrufs sieht oder die des Daemons.
+3. **Entscheidung 9 trägt nicht.** Claude Code erweitert `${VAR:-}` in der Datei (P3), aber eine Session aus `claude --bg` sieht die Umgebung des Hintergrunddienstes, nicht die des Aufrufs (B2). Die Datei muss Token und Tür selbst tragen.
 
 Die ADR nennt die Erweiterung von `${VAR:-}` in `--mcp-config` „unbelegt“ (Warum, Verworfen). Sie ist jetzt belegt. Der Grund gegen `--mcp-config` bei Claude nativ bleibt `--safe-mode`.
 
@@ -89,6 +89,18 @@ Turn 3  init: … new_tool, slow_wait, swap_tools, view_show (extra_tool fehlt)
 
 **B1:** `claude --bg --model=haiku --name=… --allowedTools mcp__minimap__* --mcp-config=<Datei> -- <Prompt>` endet mit Code 1: `Workspace not trusted. Run claude in <Ordner> once and accept the trust prompt, then retry.` Es entstand keine Session.
 
+**B2, nachgeholt am 2026-12-24** in einem leeren, von Git ignorierten Ordner dieses Projekts, dem der Nutzer schon vertraut (`node claude-bg.mjs b1-datei`, zwei Turns, Session danach beendet und entfernt):
+
+```text
+Start     app (${VAR:-} in env)  connected · token = leer · view_show gerufen
+          app-ohne-env           connected · token = fehlt, Tür = fehlt
+Wecken    claude --bg --resume mit anderem Testwert in der Umgebung
+          „woke session … with its saved options (--name, --allowedTools, --mcp-config, --model)“
+          app: token = leer · view_show gerufen · app-ohne-env: token = fehlt
+```
+
+Beide Server sahen `MINIMAP_MCP_PORT` und `MINIMAP_MCP_TOKEN`, die der Treiber aus der Umgebung des Aufrufs entfernt hatte: Die Session erbt die Umgebung des Hintergrunddienstes.
+
 ### Codex
 
 Der App Server startet mit `app-server --listen stdio://` wie in `src/main/adapters/codex/process.ts`. Abweichungen: eigener Modellanbieter in `config.toml` statt `openai_chatgpt_plan`, keiner der übrigen `-c`-Einträge des Chats (`src/shared/cli-calls/codex.ts:188-206`). Thread `approvalPolicy: never`, `sandbox: read-only`.
@@ -142,7 +154,7 @@ Der Nachtrag zu ADR 0024 braucht dazu einen Satz (Schließen heißt Abbruch), di
 
 ## Nicht gemessen
 
-- **`claude --bg`** (Kriterium 3): Der leere Messordner ist nicht vertraut. Die Zustimmung schriebe in `~/.claude.json` des Nutzers, ein vertrauter Projektordner war ausgeschlossen. Offen: Zustellung über die Datei, Umgebung der Session (Aufruf oder Daemon), Token nach dem Wecken, `list_changed` in einer lebenden Session. Nachholen: einen leeren Ordner als `SPIKE_DIR` nehmen, darunter `runs/b1-datei/work` anlegen, dort `claude` einmal öffnen und zustimmen, dann `node claude-bg.mjs b1-datei`. Das Skript leert den Ordner `runs/<label>` vorher; ob das Vertrauen am Pfad hängen bleibt, zeigt der Lauf. Es ist über die Abweisung hinaus unerprobt.
+- **`list_changed` in einer lebenden Session aus `claude --bg`:** B2 prüft Datei, Umgebung und Wecken, nicht die geänderte Liste.
 - **Codex mit echtem Modell und Anmeldung:** Gemessen ist, was Codex anbietet und ausführt, nicht, ob ein Modell das Werkzeug wählt.
 - **Codex im Terminal (TUI):** nur über `codex mcp get` und `mcp list` mit `-c`.
 - **Codex mit `workspace-write`:** ob Codex den Ordner dabei selbst als vertraut einträgt; dann zählte `.codex/config.toml` auch im Chat von Minimap.
@@ -155,7 +167,7 @@ Der Nachtrag zu ADR 0024 braucht dazu einen Satz (Schließen heißt Abbruch), di
 
 - Claude nativ: Das Token bleibt nur in der Umgebung des Turns, der Eintrag trägt keins.
 - Codex: Mit dem Weg über den Thread steht das Token in `env` des `config`, je `thread/start` und `thread/resume` neu. Heute vergibt `src/main/adapters/codex/process.ts:91-92` es je App Server. Ob die Shell von Codex es weiter für die CLI `minimap` braucht, muss 27 festlegen; dann bleibt es zusätzlich in der Umgebung.
-- `lasting`/`bind` für `claude --bg` bleibt nötig. Ob das Token in der Umgebung ankommt, ist offen (siehe oben).
+- `lasting`/`bind` für `claude --bg` bleibt nötig. Das Token kommt nicht über die Umgebung an (B2), es steht in der Datei.
 
 **26 (Interaktionen als Operationen)**
 
@@ -171,7 +183,7 @@ Der Nachtrag zu ADR 0024 braucht dazu einen Satz (Schließen heißt Abbruch), di
 - Codex: `codexThreadConfig` (`src/shared/cli-calls/codex.ts:95-114`) für `minimap`, mit Token **und Tür** in `env` und mit `enabled: true`. Damit gewinnt Minimap gegen X4 und X6. Die Einträge `codex.ts:207-209` können danach weg; der neue Weg ist belegt.
 - Codex im Terminal (`-c`): die Tür als `-c mcp_servers.minimap.env.MINIMAP_AGENT_DOOR=…` (kein Geheimnis), nur das Token über `env_vars`, dazu `enabled=true`.
 - `url` im Projekt lässt sich nicht überschreiben (X5). Entweder heißt der Eintrag aus Ticket 12 in `.codex/config.toml` anders, wie `minimap-extensions` und `minimap-inbox` (`src/main/mcp-endpoint/project/codex-toml.ts:3`), oder Minimap erkennt ihn vor dem Start und nennt den Grund. Empfohlen: anderer Name. **Das braucht eine Entscheidung vor 12 und 27.**
-- Terminal-Weg von Claude: erst bauen, wenn B1 nachgeholt ist.
+- Terminal-Weg von Claude: Token und Tür stehen in der Datei je Session (B2, Entscheidung des Nutzers vom 2026-12-24).
 
 **30 (Einzelheit, Abbruch, Wartezeit)**
 

@@ -80,3 +80,9 @@ Zwei Server heißen zwei Prozesse je Session, zwei Tokens, zwei Allowlists, zwei
 7. **Codex im Terminal:** bekommt `minimap` gleich mit, über `-c` im Startbefehl.
 8. **Doppelt im Terminal:** Der eigene Eintrag von Minimap gewinnt vor dem aus `.mcp.json` des Projekts; wie Claude Code und Codex gleiche Namen auflösen, misst agenten-zugriff/23.
 9. **Token in der Datei für `--mcp-config`:** nur der Name der Variablen (`${MINIMAP_AGENT_TOKEN:-}`), kein Token im Klartext; `claude --bg` bekommt das Token dafür in seine Umgebung. Belegt agenten-zugriff/23 die Erweiterung nicht, kommt die Frage zurück.
+
+**Nachtrag nach der Messung (24. Dezember 2026, Nutzer).** [Ergebnis von agenten-zugriff/23](../../.scratch/agenten-zugriff/research/ein-server/ergebnis.md).
+
+- **Zu 4:** Ändert sich die Liste der Werkzeuge mitten in einer Session, schickt der Server laufenden Terminal-Sessions von Claude `tools/list_changed`; den App Server von Codex startet Minimap vor der nächsten Nachricht neu und setzt die Unterhaltung mit `thread/resume` fort. Claude nativ braucht nichts, jeder Turn ist ein neuer Prozess.
+- **Zu 8:** Gilt für Claude. Codex mischt gleichnamige Einträge Schlüssel für Schlüssel, und ein `url` im Projekt verhindert den Start. Der Eintrag für Projektdateien (agenten-zugriff/12) heißt deshalb `minimap-app`, nicht `minimap`. Minimap setzt bei Codex Token, Tür und `enabled` selbst.
+- **Zu 9:** Eine Session aus `claude --bg` sieht die Umgebung des Aufrufs nicht. Die Datei je Session in den App-Daten trägt Token und Tür im Klartext, wie vorher bei `minimap-interactions`, und wird vor jedem Wecken neu geschrieben. Das Token gilt nur für diese Session.

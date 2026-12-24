@@ -20,7 +20,7 @@ Plan: [ADR 0047](../../../docs/adr/0047-ein-server-minimap-fuer-agenten-api-und-
 - [x] Claude nativ: `permissions.allow` mit `mcp__minimap__*` (in `--settings`) lässt die Werkzeuge ohne Rückfrage laufen; `--tools` lässt die MCP-Werkzeuge stehen. *(aus 20, aufgegangen 2026-12-22)*
   - Prüfung: review · Aufzeichnung ohne Rückfrage im Ergebnis · manual
   - Beleg: manuell · research/ein-server/ergebnis.md, C1 und C2 ohne Rückfrage, Gegenprobe C4 mit `can_use_tool`; `--tools Read,Glob,Grep` lässt die MCP-Werkzeuge stehen
-- [ ] Terminal: `claude --bg` mit eigener Datei für `--mcp-config` je Session bekommt `minimap`; geklärt, ob Claude Code `${VAR:-}` in `--mcp-config` erweitert oder die Datei das Token selbst tragen muss (wie heute `minimap-interactions`). *(aus 20, aufgegangen 2026-12-22)*
+- [x] Terminal: `claude --bg` mit eigener Datei für `--mcp-config` je Session bekommt `minimap`; geklärt, ob Claude Code `${VAR:-}` in `--mcp-config` erweitert oder die Datei das Token selbst tragen muss (wie heute `minimap-interactions`). *(aus 20, aufgegangen 2026-12-22)*
   - Prüfung: review · Messung je Variante im Ergebnis · manual
 - [x] Codex: `minimap` über `config.mcp_servers` in `thread/start` und `thread/resume` (Befehl, Argumente, `env` mit Token, `cwd`) kommt an, `mcpServerStatus/list` mit `serverName: "minimap"` nennt ihn verbunden; verglichen mit dem heutigen Weg über `-c … env_vars`.
   - Prüfung: review · Aufzeichnung mit isoliertem `CODEX_HOME` im Ergebnis · manual
@@ -38,3 +38,4 @@ Plan: [ADR 0047](../../../docs/adr/0047-ein-server-minimap-fuer-agenten-api-und-
   - **Offen, Kriterium 3 (`claude --bg`):** Der Start bricht im leeren Messordner mit „Workspace not trusted“ ab. Die Zustimmung schriebe in die Konfiguration des Nutzers, darum nicht gemessen. Belegt ist nur mit `claude -p`: Claude Code erweitert `${VAR:-}` in der Datei für `--mcp-config`, und dieser Eintrag gewinnt vor `.mcp.json`. Ob eine `--bg`-Session das Token aus der Umgebung des Aufrufs bekommt (ADR 0047, Entscheidung 9), bleibt offen.
   - **Widersprüche zur ADR 0047:** Codex übernimmt eine geänderte `tools/list` auch beim nächsten Turn nicht (Entscheidung 4). Codex mischt gleichnamige Einträge Schlüssel für Schlüssel; ein `minimap` mit `url` in `.codex/config.toml` eines vertrauten Ordners, wie Ticket 12 ihn plant, verhindert den Start (Entscheidung 8).
   - **Grenzen:** Codex lief gegen ein Ersatzmodell, ohne Anmeldung; der echte Server von Minimap lief nicht mit; macOS und Linux nicht gemessen.
+- 2026-12-24 (Orchestrator): Kriterium 3 nachgeholt (B2 im Ergebnis): Die Datei kommt an, auch nach dem Wecken; die Umgebung des Aufrufs nicht. Offene Entscheidungen beantwortet, siehe Nachtrag in ADR 0047.
