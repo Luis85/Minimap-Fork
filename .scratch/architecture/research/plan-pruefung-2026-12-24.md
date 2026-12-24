@@ -69,3 +69,35 @@ Empfehlung: nicht erfüllt — Dem Plan fehlen Hypothese, Ziel und Umfang, ein M
 - E13 gegen agenten-zugriff/15, E52 gegen H3, E63 gegen `DEFINITION_OF_READY.md`: als Ablösung vermerkt oder gedeckt.
 
 Selbst geöffnete Quellen der P0: der Plan, `.claude/skills/intake-work/plan-template.md`, `src/shared/workflow/plan-trace.ts` (Zeile 116), `docs/wertstrom/gates.md`, `docs/adr/0024-ein-vertrag-ueber-jede-verbindung-kein-daemon.md` (Q5), `.scratch/agenten-zugriff/issues/35-client-tokens-an-der-cli.md` (Kriterium 4), `GLOSSARY.md`.
+
+## Modus „loesung“ (G4, und G5, soweit der Modus reicht)
+
+Empfehlung: nicht erfüllt — Drei P0 blockieren G4 und G5 für alles außer dem ersten Inkrement, das E16 deckt.
+
+| # | Stufe | Stelle | Befund | Folge | Klärt sich durch |
+| --- | --- | --- | --- | --- | --- |
+| 1 | P0 | „Ein Tor, ein Rechtemodell“ („beide offen“); A3, A4 | `Caller` (`src/shared/agent-api/caller.ts`) kennt nur `minimap-agent` und `external`, je an einen Ordner gebunden. Fenster, CLI des Besitzers, Plugin und Gerät haben weder Art noch Stufe. Bei profilweiten Operationen gäbe eine Erteilung je Ordner Wirkung auf das ganze Profil. | Ab Schritt 3 kann kein Ticket sagen, wer rufen darf. | ADR zum Aufrufermodell je Gesicht, vor dem Schnitt von Schritt 3. |
+| 2 | P0 | E13, E22; agenten-zugriff/35 („der Kern kann sie nicht nachprüfen“); A11 | Die Tokenverwaltung läuft nicht durch das Tor, ihre Prüfungen liegen im Programm der CLI. Jeder Prozess des Kontos, der die Tür erreicht, etwa ein Agent im Terminal, kann sich `control` erteilen. E22 („eine dauerhaft gespeicherte Stufe gibt es nicht“) widerspricht `agentApiAccess`, der Erteilung ohne Frist (`src/shared/settings.ts`); zieht sie in die Einstellungsschicht, schreibt `control` sie über `settings.set`. | Die für `core.status` angenommene Grenze gilt dann für `sessions.send`; A11, E31, E43 und E51 schützen nichts. | `review-quality-attributes` mit Bedrohungsmodell; Entscheidung des Nutzers, was nur ein Mensch auslösen darf. |
+| 3 | P0 | A13; „Erstes Inkrement“: „A13: kein Schritt“; E62 | Muss-Anforderung ohne Schritt. „Offen“ lässt die Laufzeit des Kits unentschieden, obwohl „eine Datei, kein `npm install`“ dasteht; `needsCore` fehlt in Schritt 1. | Kein Ticket, oder eines, das niemand bauen kann. | Entscheidung des Nutzers: Laufzeit und Schritt, oder A13 als „soll“. |
+| 4 | P1 | E34, E43, M10 | Sessions ohne Agenten laufen unter `minimap`, der Kennung des ab Werk aktiven Agenten, dessen Stufe Neustarts überdauert. „Revision“ ist undefiniert, wenn der Agent Gedächtnis und Werkzeuge im versionierten Ordner selbst schreibt (E36). | Jede gestartete Session erbt die Stufe; die Aktivierung verfällt ständig oder deckt nichts. | Grilling zu E43 (in „Offen“ genannt), vor Teil 2 von Schritt 4. |
+| 5 | P1 | E55, E58, E36; E29 gegen E56 | Die Aktivierung gilt für „genau diesen Inhalt“. Eingebaute Module laden aber Code aus `work/`, das unversioniert ist und sich ohne neue Frage ändert. E29 sagt „Rechte wie eine Nutzer-Erweiterung“, E56 „Rechte des Benutzerkontos“. | Der Diff zeigt nicht, was läuft. | `review-quality-attributes`; Entscheidung, was die Aktivierung deckt. |
+| 6 | P1 | A6, A17, E27, E39 gegen „Wege zum Modell“ („offen: Harness oder Terminal-Session“) | E27 schickt Autopilot und Workflows durch den Harness, die Tabelle lässt das offen, A8 verbietet den Eingriff in Terminal-Sessions. | Teile 1 und 4 von Schritt 4 sind nicht schneidbar. | Entscheidung des Nutzers je Zeile. |
+| 7 | P1 | Reihenfolge 3 bis 6; E37, E44, E46 | Teile 3 und 4 von Schritt 4 und A22 brauchen Board-Operationen aus Schritt 5; `ecs.*` hat keinen Schritt. Teil 6 braucht den Schlüsselbund-Port aus Schritt 6. Schritt 3 nennt `send`, `timeline`, `answer`, `steer`, die laut Diagramm dem Harness gehören. | Tickets warten auf spätere Schritte. | Reihenfolge mit Abhängigkeiten je Teil neu fassen. |
+| 8 | P1 | Session-Kern; E14; „So hält die Ein-Schreiber-Regel“ | `minimap autopilot` bleibt ein eigener Prozess, das Register lebt je Prozess. `SessionRecord` fehlen der Agent (E34, E41), Ablage und Abgleich beim Start; außerhalb gestartete Sessions sind offen, obwohl A9 „jede“ sagt. | Zwei Schreiber über Prozesse bleiben möglich. | Offenen Punkt zu `minimap autopilot` vor Schritt 3 entscheiden; Abschnitt ergänzen. |
+| 9 | P1 | Session-Kern, „Für alle Gesichter“: `send`, `interrupt`, `end` | Das schließt Terminals ein. ADR 0024 Q5 und ADR 0034 („Keine Operation schreibt in ein Terminal oder eine Session“) sagen nein, „Offen“ nennt es unentschieden, „ADRs“ ändert nur native Sessions. | Ticket gegen geltenden ADR. | Entscheidung mit ADR vor dem Schnitt. |
+| 10 | P1 | Reihenfolge 5, 7; „Offen“: „Zählung je Bereich“; A2, A10 | Schritt 5 nennt drei Bereiche für 682 Einträge; Workflows, Anbieter, Prompts, Arbeitsstände, Inbox und Studio haben keinen Schritt. | A2, A4 und A10 lassen sich nicht belegen. | Die Zählung je Bereich. |
+| 11 | P1 | E30, E49, E50, E38 | Tiefe und Kosten zählen nur Sub-Sessions über die Operation, nicht Sub-Agenten im Programm des Herstellers; eine Breitengrenze fehlt. Fragt Agent A (`see`) Agent B (`control`), fehlt die Regel, welche Stufe gilt. | Grenzen greifen nicht; Rechte weiten sich über die Inbox aus. | Grilling zu Teil 5 von Schritt 4. |
+| 12 | P1 | A1; „Prozess und Headless“ | Der Zustand „Umgebung ohne Fenster offen“ fehlt. Tokens je Session hängen an `WindowRegistry.environmentPages()` (`src/main/app/compose.ts`, Zeile 82), ADR 0024 Q15 prüft ein Fenster. | Unklar, welche Ordner ein Kern ohne Fenster bedient. | Abschnitt um den Lebenszyklus der Umgebung ergänzen. |
+| 13 | P2 | E63, E56 (G4) | Die Aktivierung ist der einzige Schutz, und niemand hat sie erprobt. Tastatur, Wort statt Farbe und beide Sprachen nennt der Plan nicht. | Der Nutzer bestätigt, ohne zu verstehen. | Kriterien dazu im Ticket. |
+
+**Offene Fragen**
+
+- Was tun Strg+C oder das Schließen des Terminals bei `minimap serve`, wenn ein Fenster offen ist oder eine Session läuft? E23 regelt nur `stop`.
+- Gehören ACP (E8), ECS-Weltbild (E44) und `fork`, `archive`, `compact`, `revert` zum Schnitt? Keine Anforderung verlangt sie.
+
+**Geprüft ohne Befund**
+
+- ADR 0028: Interzeptoren im Prozess, Werkzeuge über MCP, Kit nur auf Klick mit Diff. „Kein Daemon“: `serve` im Vordergrund (E17, E28).
+- A5, A14 und A15 gegen Katalog und Einstellungen, bis auf Befund 2.
+- Am Code bestätigt: drei Operationen im Katalog; `SESSION_AGENT_ID` ist `minimap`; Reihenfolge des Tors (`gate.ts`), `no-window` in `see-what-the-human-sees.ts`; „Ohne Fenster keine Tür“ (`compose.ts`, Zeile 231); 22 von 102 Routendateien mit `WindowConnection`; sechs Dateien mit `electron` außerhalb von `adapters/electron`; `NativeAgentProvider` mit `review`, `AgentTurns.startTurn`; `runLoop` im Ollama-Adapter; `ecsCli` ohne Tor; 122 Sonderrechte.
+- Nicht nachgezählt: 682 Einträge, 621 Handler, Stände der Pull Requests, fremde Dokumentationen.
