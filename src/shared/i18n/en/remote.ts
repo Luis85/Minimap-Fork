@@ -50,10 +50,10 @@ export const remote = {
   expired: 'Restart sharing to get another QR code.',
   unsaved: 'Browser storage unavailable. Pair again on your next visit.',
   intro:
-    'Allow this phone to view and message live sessions across all open projects, including sessions opened later. Sharing stays on until you stop it or quit Minimap.',
+    'Allow this phone to view all live sessions on this computer and message those in open projects, including later ones. Sharing stays on until you stop it or quit Minimap.',
   start: 'Enable Remote Control',
   stop: 'Stop Remote Control',
-  noSessions: 'No live sessions. Open a project or start a session on the PC.',
+  noSessions: 'No live sessions',
   gone: 'This session is no longer available.',
   followUp: 'Send follow-up',
   instructions: 'Scan on the same Wi-Fi. Each code pairs one device.',
@@ -81,7 +81,18 @@ export const remote = {
   disconnected: 'Connection lost',
   back: 'Back',
   cancel: 'Cancel',
-  place: { native: 'Chat', terminal: 'Terminal' },
+  /** Wo eine Session läuft (`RemoteRow.place`). */
+  place: {
+    chat: 'Chat',
+    terminal: 'Terminal in Minimap',
+    external: 'In the terminal',
+    background: 'In the background',
+    vscode: 'In VS Code',
+    desktop: 'In the Claude desktop app'
+  },
+  project: 'Project',
+  allProjects: 'All projects',
+  closedProject: 'Project not open',
   readOnly: 'Read only',
   checkThere: 'Check the session on the PC',
   noRight: 'Device not enabled',

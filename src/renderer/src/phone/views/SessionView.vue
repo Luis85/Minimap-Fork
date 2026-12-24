@@ -125,7 +125,11 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
       :locked="locked"
       @send="sendDraft(prompt)"
     />
-    <ReadOnlyDock v-else-if="dock === 'right' || dock === 'place'" :reason="dock" @device="$emit('device')" />
+    <ReadOnlyDock
+      v-else-if="dock === 'right' || dock === 'place' || dock === 'closed'"
+      :reason="dock"
+      @device="$emit('device')"
+    />
   </article>
 </template>
 

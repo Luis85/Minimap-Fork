@@ -50,10 +50,10 @@ export const remote = {
   expired: 'Für einen neuen QR-Code die Freigabe neu starten.',
   unsaved: 'Browserspeicher nicht verfügbar. Beim nächsten Besuch erneut koppeln.',
   intro:
-    'Das Handy darf laufende Sessions aller offenen Projekte lesen und anschreiben, auch später geöffnete Sessions. Der Zugriff endet beim Ausschalten oder Beenden von Minimap.',
+    'Das Handy darf alle laufenden Sessions dieses Rechners lesen und die der offenen Projekte anschreiben, auch spätere. Der Zugriff endet beim Ausschalten oder Beenden von Minimap.',
   start: 'Remote Control aktivieren',
   stop: 'Remote Control beenden',
-  noSessions: 'Keine laufenden Sessions. Am Rechner ein Projekt öffnen oder eine Session starten.',
+  noSessions: 'Keine laufenden Sessions',
   gone: 'Diese Session ist nicht mehr verfügbar.',
   followUp: 'Nachricht nachreichen',
   instructions: 'Im selben WLAN scannen. Jeder Code koppelt ein Gerät.',
@@ -81,7 +81,18 @@ export const remote = {
   disconnected: 'Verbindung verloren',
   back: 'Zurück',
   cancel: 'Abbrechen',
-  place: { native: 'Chat', terminal: 'Terminal' },
+  /** Wo eine Session läuft (`RemoteRow.place`). */
+  place: {
+    chat: 'Chat',
+    terminal: 'Terminal in Minimap',
+    external: 'Im Terminal',
+    background: 'Im Hintergrund',
+    vscode: 'In VS Code',
+    desktop: 'In der Claude-Desktop-App'
+  },
+  project: 'Projekt',
+  allProjects: 'Alle Projekte',
+  closedProject: 'Projekt nicht geöffnet',
   readOnly: 'Nur lesen',
   checkThere: 'Session am Rechner prüfen',
   noRight: 'Gerät nicht freigeschaltet',

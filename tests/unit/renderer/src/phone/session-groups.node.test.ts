@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { RemoteRow } from '@src/shared/remote'
-import { providerOf, sessionGroups } from '@src/renderer/src/phone/session-groups'
+import { isReadOnly, projectsOf, providerOf, sessionGroups } from '@src/renderer/src/phone/session-groups'
 
 const row = (id: string, status: RemoteRow['status']): RemoteRow => ({
   id,
@@ -17,6 +17,21 @@ it('stellt oben hin, was dich braucht, und lässt leere Gruppen weg', () => {
     ['needs-you', ['b']],
     ['free', ['a', 'c']]
   ])
+})
+
+it('nennt jedes Projekt einmal, nach dem Alphabet', () => {
+  const shop = { ...row('b', 'free'), project: 'shop' }
+  expect(projectsOf([shop, row('a', 'free'), { ...shop, id: 'c' }])).toEqual(['minimap', 'shop'])
+})
+
+it('erkennt, wo sich nur lesen lässt', () => {
+  expect((['chat', 'terminal', undefined] as const).map((place) => isReadOnly({ place }))).toEqual([
+    false,
+    false,
+    false
+  ])
+  expect((['external', 'background', 'vscode', 'desktop'] as const).every((place) => isReadOnly({ place }))).toBe(true)
+  expect(isReadOnly({ place: 'chat', closed: true })).toBe(true)
 })
 
 it('kennt Sessions aus einem Terminal als Claude', () => {

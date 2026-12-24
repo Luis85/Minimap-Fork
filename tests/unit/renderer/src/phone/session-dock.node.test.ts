@@ -30,6 +30,13 @@ describe('unterer Rand einer Session', () => {
     expect(dockOf('terminal', view({ status: 'running', control: true }))).toBe('place')
   })
 
+  it('liest in einem geschlossenen Projekt nur, auch mit allen Rechten und bei jeder Art', () => {
+    const closed: Partial<RemoteView> = { closed: true, control: true, requests: [request], terminal }
+    expect(dockOf('native', view({ ...closed, status: 'needs-you' }))).toBe('closed')
+    expect(dockOf('native', view({ closed: true, status: 'running' }))).toBe('closed')
+    expect(dockOf('terminal', view(closed))).toBe('closed')
+  })
+
   it('schreibt in einen Chat und hält das Feld im Lauf für danach bereit', () => {
     expect(dockOf('native', view({ writable: true }))).toBe('compose')
     expect(dockOf('native', view({ status: 'running' }))).toBe('compose')

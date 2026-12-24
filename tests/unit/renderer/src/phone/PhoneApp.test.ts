@@ -107,6 +107,47 @@ describe('Sessionliste', () => {
     expect(page.get('.row-meta').text()).toContain('shop')
   })
 
+  it('sagt, worauf eine Session wartet, wo sie läuft, ob man nur liest und wie lange sie ruht', async () => {
+    const waitingFor = 'permission prompt'
+    computer.add({ id: 'a', status: 'needs-you', place: 'external', waitingFor, quietMs: 5 * 60_000 })
+    computer.add({ id: 'b', place: 'chat' })
+    const page = await pairedPage()
+    const [first, second] = page.findAll('.row-button')
+    expect(first!.get('.waiting').text()).toBe('Wartet auf deine Erlaubnis')
+    expect(first!.get('.row-meta').text()).toMatch(/Im Terminal.*vor 5 Min/)
+    expect(first!.find('[aria-label="Nur lesen"]').exists()).toBe(true)
+    expect(second!.find('[aria-label="Nur lesen"]').exists()).toBe(false)
+  })
+
+  it('filtert nach Projekt und zeigt wieder alle, wenn das gewählte keine Session mehr hat', async () => {
+    computer.add({ id: 'a', title: 'Eins' })
+    const page = await pairedPage()
+    expect(page.find('select').exists()).toBe(false)
+    computer.add({ id: 'b', title: 'Zwei', project: 'shop' })
+    computer.add({ id: 'c', title: 'Drei', project: 'wiki' })
+    computer.changed()
+    await settle()
+    expect(page.findAll('option').map((row) => row.text())).toEqual(['Alle Projekte', 'minimap', 'shop', 'wiki'])
+    await page.get('select').setValue('shop')
+    expect(page.findAll('.row-title').map((row) => row.text())).toEqual(['Zwei'])
+    computer.rows.splice(1, 1)
+    computer.changed()
+    await settle()
+    expect(page.findAll('.row-title').map((row) => row.text())).toEqual(['Eins', 'Drei'])
+    expect(page.get('select').element.value).toBe('')
+  })
+
+  it('liest eine Session aus einem geschlossenen Projekt und bietet nichts zum Schreiben an', async () => {
+    computer.state.control = true
+    const turns = [{ prompt: 'Lies', answer: 'Zuletzt' }]
+    computer.add({ id: ID, status: 'running', closed: true }, { status: 'running', closed: true, turns })
+    const page = await pairedPage()
+    await open(page)
+    expect(page.text()).toContain('Zuletzt')
+    expect(page.get('footer').text()).toContain('Projekt nicht geöffnet')
+    expect(page.find('footer button, textarea').exists()).toBe(false)
+  })
+
   it('folgt Änderungen am Rechner', async () => {
     const page = await pairedPage()
     computer.add({ id: 'a', title: 'Neu dazu' })
