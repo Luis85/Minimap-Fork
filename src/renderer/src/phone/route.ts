@@ -5,6 +5,10 @@ import type { RemotePull } from '../../../shared/remote-pulls'
 export const tabs = ['sessions', 'pulls', 'device'] as const
 export type Tab = (typeof tabs)[number]
 
+/** Die Reiter eines Pull Requests. */
+export const pullTabs = ['overview', 'changes', 'checks', 'discussion'] as const
+export type PullTab = (typeof pullTabs)[number]
+
 /** Wo das Handy steht: ein Reiter, bei Sessions und Pull Requests auch das Geöffnete. Eine Session über einem Pull Request führt zurück zu ihm. */
 export interface Route {
   tab: Tab

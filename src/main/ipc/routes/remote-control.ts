@@ -18,7 +18,7 @@ import { remoteReading } from './remote-reading'
 import { terminalAccess } from './remote-terminal'
 import { identityOf, remoteSessions, rowOf, type RemoteTarget } from './remote-sessions'
 import { remotePulls, type PullSource } from './remote-pulls'
-import { remotePullSessions, type PullSessionSource } from './remote-pull-sessions'
+import { pullSessionAccess, type PullSessionSource } from './remote-pull-sessions'
 import { remoteStarts, type RemoteStartSources } from './remote-starts'
 
 type Item = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['value']
@@ -281,7 +281,7 @@ function directory(
   }
   const pulls = remotePulls({ source: sources.pulls, remote, current })
   const projectOf = (root: RemoteTarget['environment']['path']) => starts.idOf(root)
-  const pullSessions = remotePullSessions({ sources, sessions, remote, targetOf: pulls.targetOf, idOf, projectOf })
+  const pullSessions = pullSessionAccess({ sources, sessions, remote, targetOf: pulls.targetOf, idOf, projectOf })
   const starts = remoteStarts({
     sessions,
     sources,

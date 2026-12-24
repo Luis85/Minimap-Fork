@@ -15,6 +15,7 @@ import type { Continuation } from '../route'
 import { chosen, startingWith, startProblemText, type StartChoice } from '../start-choice'
 import HandoverFields from './HandoverFields.vue'
 import OfferFields from './OfferFields.vue'
+import StartTarget from './StartTarget.vue'
 
 const props = defineProps<{
   starting: boolean
@@ -57,7 +58,6 @@ function submit(): void {
   const folder = props.pull ? { pull: props.pull.id } : choice.value.folder
   emit('start', { ...choice.value, folder, project: project.value, prompt: prompt.value.trim(), ...source })
 }
-const valueOf = (event: Event): string => (event.target instanceof HTMLSelectElement ? event.target.value : '')
 </script>
 
 <template>
@@ -71,20 +71,11 @@ const valueOf = (event: Event): string => (event.target instanceof HTMLSelectEle
     <div class="scroll">
       <fieldset v-if="allowed" class="fields" :disabled="starting">
         <HandoverFields v-if="source" v-model="parts" :title="source.title" />
-        <div v-if="pull" class="field">
-          <span>{{ t.pulls.one }}</span>
-          <p class="pull">{{ pull.number === undefined ? pull.title : `#${pull.number} ${pull.title}` }}</p>
-        </div>
         <label class="field"
           ><span>{{ t.prompt }}</span
           ><textarea v-model="prompt" rows="4" maxlength="4000" :placeholder="t.placeholder" />
         </label>
-        <label v-if="choices.length" class="field"
-          ><span>{{ t.project }}</span
-          ><select :value="project" :disabled="!!source || !!pull" @change="choose(valueOf($event))">
-            <option v-for="item in choices" :key="item.id" :value="item.id">{{ item.name }}</option>
-          </select>
-        </label>
+        <StartTarget :projects="choices" :project="project" :fixed="!!(source || pull)" :pull="pull" @choose="choose" />
         <OfferFields v-if="offer" :offer="offer" :choice="choice" :in-pull="!!pull" @pick="pick" />
         <p v-if="hint" class="state" role="status">{{ hint }}</p>
         <button v-if="failed" type="button" class="button" :disabled="!online" @click="load">{{ t.retry }}</button>
@@ -127,12 +118,6 @@ const valueOf = (event: Event): string => (event.target instanceof HTMLSelectEle
 
 .fields :deep(.segmented > button) {
   flex: 1;
-}
-
-.pull {
-  margin: 0;
-  color: var(--muted);
-  overflow-wrap: anywhere;
 }
 
 .fields :deep(.state) {

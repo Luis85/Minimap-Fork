@@ -14,6 +14,7 @@ import { startProblemText } from './start-choice'
 import DisconnectedBanner from './views/DisconnectedBanner.vue'
 import DeviceView from './views/DeviceView.vue'
 import NewSession from './views/NewSession.vue'
+import NoticeLine from './views/NoticeLine.vue'
 import PairingView from './views/PairingView.vue'
 import PullList from './views/PullList.vue'
 import PullView from './views/PullView.vue'
@@ -66,15 +67,17 @@ const source = computed(() => {
 })
 const target = computed(() => {
   const { into } = route.value
-  return into && pull.value && { ...pull.value, projectId: into }
+  return into && pull.value ? { ...pull.value, projectId: into } : undefined
 })
 /** Der Auftrag des offenen Formulars. */
 const order = computed({
   get: () => start.drafts.get(form.value ?? '') ?? '',
   set: (text) => start.drafts.set(form.value ?? '', text)
 })
+/** Über dem Geöffneten; auf dem Handy ist die Liste dann verdeckt. */
+const banner = computed(() => (detail.value ? news.value : undefined))
 const notice = computed(() => {
-  if (news.value) return news.value
+  if (news.value) return detail.value ? undefined : news.value
   if (start.problem.value && !problemHere.value) return startProblemText(start.problem.value, t.value)
   return unsaved.value ? t.value.unsaved : undefined
 })
@@ -128,10 +131,10 @@ watch(paired, (now) => {
     <PairingView v-if="locked" />
     <template v-else>
       <DisconnectedBanner />
-      <p v-if="news && detail" class="notice" role="status">{{ news }}</p>
+      <NoticeLine :text="banner" />
       <div class="panes" :class="{ detail }">
         <div class="master">
-          <p v-if="notice && !(news && detail)" class="notice" role="status">{{ notice }}</p>
+          <NoticeLine :text="notice" />
           <SessionList
             v-if="route.tab === 'sessions'"
             :rows="rows"
@@ -159,7 +162,7 @@ watch(paired, (now) => {
           v-model="order"
           class="view"
           :source="source"
-          :pull="target || undefined"
+          :pull="target"
           :starting="start.starting.value"
           :problem="problemHere"
           @start="start.start"

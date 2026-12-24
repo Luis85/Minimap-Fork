@@ -41,7 +41,7 @@ const unavailable = { reason: 'unavailable' } as const
 /** Die Seite fragt bei jeder Änderung einer Session nach; der Ort eines Pull Requests ändert sich selten. */
 const PLACE_FRESH_MS = 5_000
 
-export function remotePullSessions(parts: PullSessionsParts) {
+export function pullSessionAccess(parts: PullSessionsParts) {
   const { sources, sessions, remote, targetOf, idOf, projectOf } = parts
   const platform = sources.pathPlatform
   const source = () => sources.pullSessions()

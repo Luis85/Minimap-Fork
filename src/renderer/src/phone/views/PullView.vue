@@ -10,10 +10,8 @@ import { usePull } from '../composables/use-pull'
 import { usePullSessions } from '../composables/use-pull-sessions'
 import { useRemoteText } from '../composables/use-remote-text'
 import { ciOf, stateWords } from '../pull-words'
-import PullChanges from './PullChanges.vue'
-import PullChecks from './PullChecks.vue'
-import PullDiscussion from './PullDiscussion.vue'
-import PullOverview from './PullOverview.vue'
+import { pullTabs, type PullTab } from '../route'
+import PullPanel from './PullPanel.vue'
 import PullSessions from './PullSessions.vue'
 
 const props = defineProps<{
@@ -36,8 +34,6 @@ const { online } = useConnection()
 const { sessions, noWorktree, startIn } = usePullSessions(props.pull.id, () => props.rows)
 const { answer, loading, failed, load } = usePull(props.pull.id, () => emit('gone'))
 
-const tabs = ['overview', 'changes', 'checks', 'discussion'] as const
-type PullTab = (typeof tabs)[number]
 const tab = ref<PullTab>('overview')
 const { pullRequests } = messages.value
 const tabWord = (name: PullTab): string => (name === 'checks' ? pullRequests.checks : pullRequests.tabs[name])
@@ -73,7 +69,7 @@ const problem = computed(() => {
     </p>
     <div class="pull-tabs" role="tablist">
       <button
-        v-for="name in tabs"
+        v-for="name in pullTabs"
         :key="name"
         type="button"
         role="tab"
@@ -90,12 +86,7 @@ const problem = computed(() => {
     <div :key="tab" class="scroll" role="tabpanel" tabindex="0" :aria-label="tabWord(tab)">
       <PullSessions v-if="tab === 'overview' && sessions.length" :sessions="sessions" @open="$emit('open', $event)" />
       <p v-if="!view && loading" class="empty" role="status">{{ t.loading }}</p>
-      <template v-else-if="view">
-        <PullOverview v-if="tab === 'overview'" :view="view" :project="row.project" />
-        <PullChanges v-else-if="tab === 'changes'" :files="view.files" />
-        <PullChecks v-else-if="tab === 'checks'" :checks="view.checks" />
-        <PullDiscussion v-else :comments="view.comments" />
-      </template>
+      <PullPanel v-else-if="view" :tab="tab" :view="view" :project="row.project" />
     </div>
     <div v-if="startIn" class="dock">
       <button type="button" class="button primary start" :disabled="!online" @click="$emit('start', startIn)">
