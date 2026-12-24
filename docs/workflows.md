@@ -206,7 +206,7 @@ Ab dem ersten Schritt gehört der Ordner zum Lauf: Was seine Session dort liegen
 
 **Mehrere Rechner** (`triggers/pull-claim.ts`, `src/main/pull-requests/claims.ts`, [ADR 0052](adr/0052-ein-rechner-beansprucht-einen-pull-request.md)): Ein Lauf startet nur, wenn dieser Rechner den Pull Request beansprucht.
 
-- **Anspruch:** Wenn sonst alles den Start erlaubt, legt Minimap auf GitHub die Referenz `refs/minimap/claims/pr-<Nummer>` an, mit Kennung und Name des Rechners und dem Zeitpunkt. GitHub legt sie nur einmal an, auch wenn alle Rechner dasselbe Konto nutzen. Von selbst schreibt Minimap sonst nichts auf GitHub.
+- **Anspruch:** Wenn sonst alles den Start erlaubt, legt Minimap auf GitHub die Referenz `refs/minimap/claims/pr-<Nummer>` an, mit Kennung und Name des Rechners und dem Zeitpunkt. GitHub legt sie nur einmal an, auch wenn alle Rechner dasselbe Konto nutzen. Von selbst schreibt Minimap sonst nichts auf GitHub; das Label `fastlane` setzt und entfernt es nur auf einen Klick.
 - **Fremder Anspruch:** Das Ereignis wartet, ohne spätere aufzuhalten oder einen Platz unter „Gleichzeitig“ zu belegen; nach dem Merge verfällt es. Eine Markierung, die sich nicht lesen lässt, zählt als fremd. Kein Rechner übernimmt sie von selbst.
 - **Kein Anspruch zu bekommen**, etwa offline, abgemeldet, an der Anfragegrenze oder ohne Schreibrecht: Nichts startet, und die Zeile des Autopiloten nennt den Grund (`claim` der Aktivierung). Der nächste Versuch kommt nach dem nächsten Lesen von GitHub.
 - **Freigeben:** Die Übersicht des Pull Requests nennt den Rechner und seit wann. „Freigeben“ löscht nach einer Rückfrage genau diesen Anspruch, auch einen fremden. Ein laufender Lauf arbeitet weiter.

@@ -12,7 +12,7 @@
 - **Dauer.** Der Anspruch gilt für alle Autopiloten des Rechners, von der ersten Arbeit bis nach der Retro. An einem geschlossenen Pull Request bleibt er 30 Tage stehen, damit kein Rechner dieselbe Retro noch einmal startet; danach löscht ihn der Rechner, der ihn angelegt hat.
 - **Keine Übernahme von selbst.** Ein fremder Anspruch verfällt nicht. Ein Mensch gibt ihn frei, auf jedem Rechner.
 - **Ohne Anspruch kein Start.** Offline, abgemeldet oder ohne Schreibrecht: Der Pull Request wartet, der Grund steht als Wort da.
-- **Nur diese Referenzen.** Minimap schreibt von selbst nichts anderes auf GitHub: keine Branches, Labels, Zuweisungen oder Kommentare. Es schreibt über die Anmeldung von `gh` und nur, solange ein Autopilot auf Pull Requests eingeschaltet ist.
+- **Nur diese Referenzen.** Minimap schreibt von selbst nichts anderes auf GitHub: keine Branches, Labels, Zuweisungen oder Kommentare. Was ein Mensch anklickt, etwa das Label `fastlane` ([workflows/87](../../.scratch/workflows/issues/87-fastlane-markieren.md)), fällt nicht darunter. Es schreibt über die Anmeldung von `gh` und nur, solange ein Autopilot auf Pull Requests eingeschaltet ist.
 
 **Warum.** Nur eine Stelle, die alle Rechner sehen und die genau einen gewinnen lässt, verhindert doppelte Arbeit. Referenzen außerhalb von `refs/heads` und `refs/tags` erscheinen nicht als Branch oder Tag.
 
