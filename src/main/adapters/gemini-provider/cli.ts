@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import type { ProviderAuthStatus } from '../../../shared/agent-provider'
 import { type AGY_PROBES, agyProbeValues } from '../../../shared/cli-calls/antigravity'
 import { refusalFailure } from '../../../shared/cli-calls/refusal'
-import type { CliCallReason } from '../../../shared/cli-calls/types'
+import type { StartRefusal } from '../../../shared/cli-calls/types'
 import type { Refused } from '../../../shared/file-problem'
 import type { ShellResult } from '../../../shared/sessions/provider-io'
 import { isRecord } from '../../../shared/util/as-object'
@@ -27,7 +27,7 @@ export type GeminiCliRunOutput =
   | { ok: false; code?: string; message: string }
 
 /** Die Ablehnung einer Probe, bevor ein Prozess lief, mit ihrem eigenen Grund (cli-aufrufe/53). */
-type ProbeRefusal = Refused<CliCallReason>
+type ProbeRefusal = Refused<StartRefusal>
 
 export interface GeminiCliDeps {
   run?: (

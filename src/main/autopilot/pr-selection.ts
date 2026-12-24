@@ -3,7 +3,7 @@ import type { PrBatch, PrBinding, PrOutcome, PrPreview, PrRefusal } from '../../
 import { occupyingSessions, reservedSlots, occupiedSlots } from '../../shared/autopilot/slots'
 import { ticketsToStart, type WatchFacts } from '../../shared/autopilot/watch'
 import type { UnattendedStartOutcome } from '../../shared/autopilot/unattended-start'
-import type { guardStore } from './guard-store'
+import type { limitStore } from './limit-store'
 import type { AutopilotProfile } from '../ports/autopilot-profile'
 import { queueFor, type Look, selectedSettings } from './start-selection'
 import type { TicketStartSettings } from './start-ticket'
@@ -19,6 +19,7 @@ type Check = () => Promise<Scope | PrRefusal>
 function planSelection(scope: Scope, facts: WatchFacts): PrPreview {
   if (facts.config.on) return { reason: 'busy' }
   if (facts.memory.paused) return { reason: 'inactive' }
+  if (facts.memory.limit) return { reason: 'accountLimit' }
   const { queue, config } = facts
   if (queue.waitingReview) return { reason: 'reviewLimit' }
   const free = Math.max(0, config.concurrency - occupiedSlots(facts))
@@ -54,7 +55,7 @@ function sameBinding(a: PrBinding, b: PrBinding) {
 }
 
 interface Parts {
-  store: ReturnType<typeof guardStore>
+  store: ReturnType<typeof limitStore>
   look(env: AbsolutePath): Promise<Look | undefined>
   now(): number
   runs: AutopilotProfile['runs']
@@ -124,6 +125,7 @@ async function refresh(parts: Parts, { check, batch, env, deadline }: Dispatch, 
   if (!(await fresh.verify(path, hash))) return
   const found = await parts.look(env)
   if (!found || parts.now() >= deadline || !parts.store.take(env)) return
+  if (parts.store.refuses(env, path)) return
   const facts = current(parts, env, found)
   return withinBudget(facts) ? facts.queue : undefined
 }

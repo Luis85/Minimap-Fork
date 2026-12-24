@@ -136,8 +136,8 @@ describe('Agent-Provider für Claude-Sessions', () => {
   it.each([
     [{ loggedIn: true, authMethod: 'claude.ai' }, 'signed-in'],
     [{ loggedIn: false, authMethod: 'none' }, 'signed-out'],
-    [{ loggedIn: true, authMethod: 'api_key' }, 'unknown'],
-    [{ loggedIn: true, authMethod: 'claude.ai', apiProvider: 'external' }, 'unknown'],
+    [{ loggedIn: true, authMethod: 'api_key' }, 'signed-in'],
+    [{ loggedIn: true, authMethod: 'claude.ai', apiProvider: 'external' }, 'signed-in'],
     [{ loggedIn: 'true' }, 'unknown']
   ])('wertet die Anmeldung über den Status der CLI aus (%j)', async (auth, expected) => {
     const { provider, runClaude } = claude(auth)

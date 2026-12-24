@@ -1,6 +1,7 @@
 /** Der ganze Vertrag zwischen Oberfläche und Hauptprozess, je Bereich. */
 import type { HostInfo } from '../host'
 import type { Language } from '../i18n'
+import { accounts } from './accounts'
 import { agentAccess } from './agent-access'
 import { agentDoor } from './agent-door'
 import { app } from './app'
@@ -71,6 +72,7 @@ const coreContract = {
   native,
   ollama,
   providers,
+  accounts,
   newSession,
   terminal,
   shell,

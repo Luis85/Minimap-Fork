@@ -1,0 +1,160 @@
+/** Zustellungen im Standardkonto des Ordners (mehrere-konten/08): zwei Konten, nie ein Ausweichen. */
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { parse } from 'valibot'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { inboxJournal } from '@src/main/adapters/app-data/inbox-journal'
+import { DeliveryEngine } from '@src/main/agent-inbox/delivery-engine'
+import { loadDeliveryJournal } from '@src/main/agent-inbox/delivery-journal'
+import type { AccountHold } from '@src/main/ports/unattended-account'
+import type { ProviderAuthStatus, TurnEvent, TurnInput } from '@src/shared/agent-provider'
+import { inboxAttention } from '@src/shared/agent-inbox/questions'
+import { absolutePath } from '@src/shared/brands'
+import { instanceId } from '@src/shared/sessions/provider-target'
+import { deliveryProgress, fixtureRuntime, message, noReply, snapshot } from './delivery-fixture'
+
+const root = absolutePath('/projekt')
+const id = (text: string) => parse(instanceId, text)
+let dir = ''
+let engine: DeliveryEngine | undefined
+beforeEach(async () => {
+  dir = await mkdtemp(join(tmpdir(), 'minimap-konto-'))
+})
+afterEach(async () => {
+  await engine?.close()
+  await rm(dir, { recursive: true, force: true })
+})
+
+async function build(standard: string | undefined) {
+  const opened = await loadDeliveryJournal(
+    inboxJournal((...parts) => absolutePath(join(dir, ...parts))),
+    root
+  )
+  if ('reason' in opened) throw new Error(opened.reason)
+  const state = {
+    standard: standard === undefined ? undefined : id(standard),
+    status: new Map<string, ProviderAuthStatus>(),
+    holds: new Map<string, AccountHold>(),
+    /** Was der nächste Turn in dem Konto meldet; ohne Eintrag endet er ohne Antwort. */
+    events: new Map<string, TurnEvent>()
+  }
+  const turns: [account: string, session: TurnInput['session']][] = []
+  const asked: string[] = []
+  const providerFor = vi.fn((_kind: string, account = 'ohne Konto') => ({
+    authStatus: async () => {
+      asked.push(account)
+      return state.status.get(account) ?? 'signed-in'
+    },
+    turns: {
+      async *startTurn(input: TurnInput) {
+        turns.push([account, input.session])
+        const event = state.events.get(account)
+        state.events.delete(account)
+        yield event ?? noReply
+      }
+    }
+  }))
+  const accounts = {
+    of: () => state.standard,
+    hold: async (account: string | undefined) =>
+      account ? state.holds.get(account) : { reason: 'account-missing' as const }
+  }
+  engine = new DeliveryEngine(root, opened, { ...fixtureRuntime(), providerFor, accounts }, deliveryProgress().publish)
+  await engine.initialize()
+  engine.resume()
+  const live = engine
+  const row = (index = 0) => live.snapshot().deliveries[index]
+  const reaches = (expected: object, index = 0) => vi.waitFor(() => expect(row(index)).toMatchObject(expected))
+  return { engine: live, state, turns, asked, reaches, row }
+}
+
+describe('Inbox im Standardkonto', () => {
+  it('stellt nur dort zu und fragt nur dessen Anmeldung', async () => {
+    const { engine, turns, asked, reaches } = await build('claude:arbeit')
+    await engine.observe(snapshot([message(1)]))
+    await reaches({ status: 'completed' })
+    expect(turns.map(([account]) => account)).toEqual(['claude:arbeit'])
+    expect(new Set(asked)).toEqual(new Set(['claude:arbeit']))
+  })
+
+  it('wartet abgemeldet, obwohl das andere Konto bereit ist, und läuft nach der Anmeldung dort weiter', async () => {
+    const { engine, state, turns, asked, reaches } = await build('claude:arbeit')
+    state.status.set('claude:arbeit', 'signed-out')
+    const source = snapshot([message(1)])
+    await engine.observe(source)
+    await reaches({ status: 'blocked', reason: 'signed-out', attempt: 0 })
+    expect(inboxAttention(source, engine.snapshot()).map(({ kind }) => kind)).toContain('signed-out')
+    expect(asked).not.toContain('claude')
+    state.status.delete('claude:arbeit')
+    await engine.observe(source)
+    await reaches({ status: 'completed' })
+    expect(turns.map(([account]) => account)).toEqual(['claude:arbeit'])
+  })
+
+  it.each<[string, AccountHold]>([
+    ['entfernt', { reason: 'account-missing' }],
+    ['doppelt', { reason: 'account-duplicate' }],
+    ['nicht erreichbar', { reason: 'account-unreachable' }],
+    ['am Limit', { reason: 'rate-limited', open: false }]
+  ])('wartet mit dem Grund, wenn es %s ist, und fragt kein Konto', async (_name, hold) => {
+    const { engine, state, turns, asked, reaches } = await build('claude:arbeit')
+    state.holds.set('claude:arbeit', hold)
+    const source = snapshot([message(1)])
+    await engine.observe(source)
+    await reaches({ status: 'blocked', reason: hold.reason, attempt: 0 })
+    expect(inboxAttention(source, engine.snapshot()).map(({ kind }) => kind)).toContain(hold.reason)
+    expect([turns, asked]).toEqual([[], []])
+    state.holds.clear()
+    await engine.refresh()
+    await reaches({ status: 'completed' })
+  })
+
+  it('startet nichts, solange das Standardkonto nicht lesbar ist', async () => {
+    const { engine, turns, reaches } = await build(undefined)
+    await engine.observe(snapshot([message(1)]))
+    await reaches({ status: 'blocked', reason: 'account-missing' })
+    expect(turns).toEqual([])
+  })
+
+  it('am Limit ohne Zeitpunkt läuft der Auftrag erst, wenn der Nutzer ihn selbst ausführt', async () => {
+    const { engine, state, turns, reaches, row } = await build('claude:arbeit')
+    state.holds.set('claude:arbeit', { reason: 'rate-limited', open: true })
+    await engine.observe(snapshot([message(1)]))
+    await reaches({ status: 'blocked', reason: 'rate-limited' })
+    await engine.refresh()
+    expect(turns).toEqual([])
+    expect(await engine.control({ id: row()!.id, action: 'retry' })).toEqual({ ok: true })
+    await reaches({ status: 'completed' })
+    expect(turns.map(([account]) => account)).toEqual(['claude:arbeit'])
+  })
+
+  it('setzt ein Gespräch in seinem Konto fort, auch wenn das Standardkonto gewechselt hat', async () => {
+    const { engine, state, turns, reaches } = await build('claude:arbeit')
+    await engine.observe(snapshot([message(1)]))
+    await reaches({ status: 'completed' })
+    state.standard = id('claude')
+    await engine.observe(snapshot([message(1), message(2)]))
+    await reaches({ status: 'completed' }, 1)
+    expect(turns.map(([account, { kind }]) => [account, kind])).toEqual([
+      ['claude:arbeit', 'new'],
+      ['claude:arbeit', 'resume']
+    ])
+    expect(turns[1]![1].id).toBe(turns[0]![1].id)
+  })
+
+  it('beginnt eine verlorene Session im heutigen Standardkonto neu', async () => {
+    const { engine, state, turns, reaches } = await build('claude:arbeit')
+    await engine.observe(snapshot([message(1)]))
+    await reaches({ status: 'completed' })
+    state.standard = id('claude')
+    state.events.set('claude:arbeit', { kind: 'failure', reason: 'session-not-found' })
+    await engine.observe(snapshot([message(1), message(2)]))
+    await reaches({ status: 'completed' }, 1)
+    expect(turns.map(([account, { kind }]) => [account, kind])).toEqual([
+      ['claude:arbeit', 'new'],
+      ['claude:arbeit', 'resume'],
+      ['claude', 'new']
+    ])
+  })
+})

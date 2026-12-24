@@ -2,6 +2,8 @@ import { flushPromises } from '@vue/test-utils'
 import { parse } from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import { entryPath } from '@src/shared/brands'
+import { contract } from '@src/shared/contract'
+import { instanceId } from '@src/shared/sessions/provider-target'
 import { conversation } from '@src/shared/contract/native'
 import { targets } from '@src/shared/provider-settings'
 import type { NativeCapabilities } from '@src/shared/sessions/native-provider'
@@ -78,6 +80,28 @@ describe('RightSidebarComposer', () => {
     expect(chat.takeSendOnOpen(id)).toBe(true)
     expect(useSidebarChatStore(pinia).draftId).not.toBe(before)
     expect(useRightSidebarStore(pinia).sessionId).toBe(id)
+    wrapper.unmount()
+  })
+
+  it('öffnet im Standardkonto des Ordners, auch wenn es sich nach dem Zeigen ändert (mehrere-konten/08)', async () => {
+    const { wrapper, api, open } = setup()
+    await write(wrapper, 'Hallo')
+    api.answer(contract.providers.preferences, () => ({
+      value: {
+        primary: targets.claudeChat,
+        folder: null,
+        last: null,
+        remember: false,
+        disabled: [],
+        file: null,
+        policy: null,
+        account: parse(instanceId, 'claude'),
+        folderAccount: parse(instanceId, 'claude:arbeit')
+      }
+    }))
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(open).toHaveBeenCalledExactlyOnceWith({ providerId: 'claude:arbeit', folder: 'root' })
     wrapper.unmount()
   })
 

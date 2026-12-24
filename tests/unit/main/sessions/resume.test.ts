@@ -235,6 +235,22 @@ describe('Fortsetzen: was vor dem Start geprüft wird', () => {
   })
 })
 
+it('weckt eine gestoppte Session nicht, wenn ihr Konto dagegen spricht (mehrere-konten/04)', async () => {
+  const checkStart = vi.fn(async () => ({ kind: 'account-duplicate' as const, message: 'doppelt' }))
+  const deps = fake(
+    { whereabouts: vi.fn(async () => ({ running: false, stoppedAttachId: 'gestoppt' as never })) },
+    { checkStart }
+  )
+  const owner = window()
+  expect(await resumeSession(deps, absolutePath('/umgebung'), sid('fremd'), owner)).toMatchObject({
+    outcome: 'failed',
+    failure: { kind: 'account-duplicate' }
+  })
+  expect(checkStart).toHaveBeenCalledExactlyOnceWith({ path: 'claude.terminal', cwd: expect.any(String) }, sid('fremd'))
+  expect(deps.holdStarting).not.toHaveBeenCalled()
+  scopes.endScopeOf(owner)
+})
+
 describe('Fortsetzen mit Studio-Werkzeug (design-studio/24)', () => {
   it('tauscht vor dem Wecken das Token, bei `attach` wie bei `--bg --resume`, ohne neue Schalter', async () => {
     const order: string[] = []

@@ -93,7 +93,11 @@ export const APP_FILES = {
   /** Abweichungen der Prompttexte je Text und Sprache (cli-aufrufe/15, ADR 0046). */
   prompts: 'prompts.json',
   /** Gewählte Programme je Anbieter (cli-aufrufe/07), später die Abweichungen der Aufrufe (cli-aufrufe/08, ADR 0045). */
-  cliCalls: 'cli-calls.json'
+  cliCalls: 'cli-calls.json',
+  /** Die Konten der Anbieter: Name, Ordner und gehashte Kontokennung (mehrere-konten/02, ADR 0037). */
+  accounts: 'accounts.json',
+  /** Welche Session Minimap in welchem weiteren Konto startete (mehrere-konten/04). */
+  sessionAccounts: 'session-accounts.json'
 } as const
 
 // Verschiedene Koordinatoren dürfen die Freigaben anderer Inboxen auch beim gleichzeitigen Schreiben nicht ersetzen.

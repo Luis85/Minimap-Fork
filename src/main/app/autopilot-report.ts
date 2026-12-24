@@ -1,5 +1,7 @@
 import type { AutopilotView, AutopilotRunView, RunOutcome } from '../../shared/autopilot/runs'
-import { messages } from '../../shared/i18n/current'
+import type { AccountStop } from '../../shared/cli-calls/types'
+import { localeOf } from '../../shared/i18n'
+import { messages, processLanguage } from '../../shared/i18n/current'
 
 type EventName =
   | 'git'
@@ -18,18 +20,33 @@ type EventName =
   | 'unavailable'
   | 'invalid'
   | 'stopped'
+  | 'limited'
 export interface CommandEvent {
   event: EventName
   ticket?: string
   result?: RunOutcome
+  /** Bei `limited`: bis wann das Limit des Kontos gilt (ms seit 1970); ohne Zeitpunkt fehlt es (mehrere-konten/10). */
+  until?: number
+  /** Bei `auth`: Es liegt am Standardkonto des Ordners selbst, nicht an seiner Anmeldung (mehrere-konten/08). */
+  account?: AccountStop
 }
+
+/** „Limit bis 24.12., 14:00“; ein Protokoll liest man auch später, daher immer mit Datum. */
+function limitText(until: number | undefined) {
+  const words = messages().status.limit
+  if (until === undefined) return words.open
+  const format = new Intl.DateTimeFormat(localeOf[processLanguage()], { dateStyle: 'short', timeStyle: 'short' })
+  return words.until(format.format(until))
+}
+
 export function eventLine(value: CommandEvent, json: boolean) {
   if (json) return JSON.stringify({ version: 1, ...value })
-  const words = messages().status
+  const { status: words, failures } = messages()
   return [
-    words.autopilotCli[value.event],
+    value.account ? failures.refusals[value.account] : words.autopilotCli[value.event],
     value.ticket?.replace(/[\r\n]/g, ' '),
-    value.result && words.autopilotRun[value.result]
+    value.result && words.autopilotRun[value.result],
+    value.event === 'limited' && limitText(value.until)
   ]
     .filter(Boolean)
     .join(' · ')
@@ -40,7 +57,14 @@ const key = (run: AutopilotRunView) => JSON.stringify([run.ticket, run.start])
 export function reportRuns(initial: readonly AutopilotRunView[], emit: (event: CommandEvent) => void) {
   let previous = new Map(initial.map((run) => [key(run), run]))
   let picking = new Set<string>()
-  return ({ starting, runs }: Pick<AutopilotView, 'starting' | 'runs'>) => {
+  let waiting = ''
+  let need: AutopilotView['account']
+  return ({ starting, runs, limit, account }: Pick<AutopilotView, 'starting' | 'runs' | 'limit' | 'account'>) => {
+    const wait = JSON.stringify(limit) ?? ''
+    if (limit && wait !== waiting) emit({ event: 'limited', ...limit })
+    waiting = wait
+    if (account && account !== need) emit({ event: 'auth', ...(account !== 'signed-out' && { account }) })
+    need = account
     for (const ticket of starting) if (!picking.has(ticket)) emit({ event: 'picked', ticket })
     const announced = new Set([...picking, ...starting])
     for (const run of runs) reportChange(run, previous.get(key(run)), announced, emit)

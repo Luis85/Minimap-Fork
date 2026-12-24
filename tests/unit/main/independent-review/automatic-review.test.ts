@@ -29,6 +29,7 @@ function setup(cliVersion?: () => Promise<string | undefined>, account?: () => P
     revision: 'a'.repeat(40),
     head: 'a'.repeat(40)
   }))
+  const reviewer: { id: string | undefined } = { id: 'claude' }
   const finding = vi.fn()
   const make = () =>
     createAutomaticReview({
@@ -37,6 +38,7 @@ function setup(cliVersion?: () => Promise<string | undefined>, account?: () => P
       material,
       notify: vi.fn(),
       finding,
+      provider: () => reviewer.id,
       now: () => time,
       ...(cliVersion ? { cliVersion } : {}),
       ...(account ? { account } : {})
@@ -44,7 +46,7 @@ function setup(cliVersion?: () => Promise<string | undefined>, account?: () => P
   const service = make()
   const observe = (item = ready) => service.observe(root, [item], config)
   const later = (ms: number) => (time += ms)
-  return { service, make, review, material, observe, finding, appData, files, later }
+  return { service, reviewer, make, review, material, observe, finding, appData, files, later }
 }
 
 it.each(['accept', 'return'] as const)('zählt nur eine tatsächlich beanstandete Fassung (%s)', async (verdict) => {
@@ -286,4 +288,17 @@ it('nennt nicht gezeigte binäre Dateien immer als ungeprüft', async () => {
     state: 'incomplete',
     report: { unchecked: ['logo.png: binary'] }
   })
+})
+
+it('prüft im Standardkonto des Ordners und ohne eins gar nicht (mehrere-konten/08)', async () => {
+  const { service, reviewer, observe, review } = setup()
+  service.set(root, true)
+  reviewer.id = undefined
+  await observe(build)
+  await observe()
+  expect(review).not.toHaveBeenCalled()
+  reviewer.id = 'claude:arbeit'
+  await observe(build)
+  await observe()
+  expect(review.mock.calls.map(([, input]) => input.providerId)).toEqual(['claude:arbeit'])
 })

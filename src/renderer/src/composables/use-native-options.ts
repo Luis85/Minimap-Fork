@@ -1,3 +1,4 @@
+import { isClaudeInstance } from '../../../shared/accounts/instance'
 import { computed, type Ref } from 'vue'
 import type { Draft } from '../sessions/native-queue'
 import type { NativeDraft } from '../../../shared/contract/native'
@@ -57,7 +58,7 @@ export function useNativeOptions(props: Source, options: Ref<Options>) {
       commands: commands.value,
       planAvailable: planAvailable.value,
       planReserved: !!props.draft.plan,
-      claude: props.snapshot.providerId === 'claude'
+      claude: isClaudeInstance(props.snapshot.providerId)
     })
   )
   const profileLabel = computed(
