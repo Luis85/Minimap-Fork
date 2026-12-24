@@ -73,6 +73,28 @@ function recent(row: DeliveryRecord, since: number) {
   return row.updatedAt > since ? row.attempt : 0
 }
 
+/** Ob für eine weitere Kette ein Platz frei ist; eine, die schon läuft, braucht keinen. */
+function freeSlot({ activeChains }: DeliverySettings, rows: DeliveryRecord[], row: DeliveryRecord): boolean {
+  const running = rows.filter((r) => r.status === 'running')
+  if (!activeChains || running.some((r) => r.correlationId === row.correlationId)) return true
+  // Ein Turn mit mehreren Ketten belegt einen Platz, den seiner führenden Nachricht.
+  const slots = new Set(running.filter((r) => r.bundle === undefined).map((r) => r.correlationId))
+  return slots.size < activeChains
+}
+
+/** Die Starts der letzten Stunde, gesamt und je Empfänger. */
+function hourlyLimit(
+  { hourly, perAgent }: DeliverySettings,
+  rows: DeliveryRecord[],
+  { recipient }: DeliveryRecord,
+  now: number
+): DeliveryReason | undefined {
+  const starts = (records: DeliveryRecord[]) =>
+    records.reduce((total, record) => total + recent(record, now - 3600000), 0)
+  if (hourly && starts(rows) >= hourly) return 'hour-limit'
+  if (perAgent && starts(rows.filter((r) => r.recipient === recipient)) >= perAgent) return 'agent-limit'
+}
+
 function capacity(
   settings: DeliverySettings,
   rows: DeliveryRecord[],
@@ -80,26 +102,12 @@ function capacity(
   now: number,
   follows: boolean
 ): DeliveryReason | undefined {
-  const { hourly, perAgent, queue, activeChains } = settings
   // Wer in einem Turn mitläuft, belegt keinen weiteren Platz.
-  if (queue && !follows && rows.filter(waiting).indexOf(row) >= queue) return 'queue-limit'
-  if (activeChains && !follows) {
-    const running = rows.filter((r) => r.status === 'running')
-    const known = running.some((r) => r.correlationId === row.correlationId)
-    // Ein Turn mit mehreren Ketten belegt einen Platz, den seiner führenden Nachricht.
-    const slots = new Set(running.filter((r) => r.bundle === undefined).map((r) => r.correlationId))
-    if (!known && slots.size >= activeChains) return 'active-limit'
+  if (!follows) {
+    if (settings.queue && rows.filter(waiting).indexOf(row) >= settings.queue) return 'queue-limit'
+    if (!freeSlot(settings, rows, row)) return 'active-limit'
   }
-  if (!hourly && !perAgent) return
-  let total = 0
-  let agent = 0
-  for (const record of rows) {
-    const count = recent(record, now - 3600000)
-    total += count
-    if (record.recipient === row.recipient) agent += count
-  }
-  if (hourly && total >= hourly) return 'hour-limit'
-  if (perAgent && agent >= perAgent) return 'agent-limit'
+  return hourlyLimit(settings, rows, row, now)
 }
 
 /** Neue IDs und reine Schreibvarianten sind kein Fortschritt. Nur der Digest bleibt lokal. */
