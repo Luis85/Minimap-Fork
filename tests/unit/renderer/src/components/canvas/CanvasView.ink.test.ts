@@ -88,6 +88,25 @@ describe('Zeichnen auf einem Board', () => {
     expect(wrapper.findAll('.ink-layer path')).toHaveLength(0)
   })
 
+  it('zeigt einen Pfeil des schnellen Zeichnens mit Spitze, und der Radierer trifft sie', async () => {
+    vi.useFakeTimers()
+    const arrow = { id: 'p', tool: 'arrow', points: [0, 100, 100, 100], color: '#ff747d', width: 4 }
+    const pen = { ...arrow, id: 's', tool: 'pen', points: [0, 300, 100, 300], color: 'url(#x)' }
+    const { wrapper, button, pointer, written } = await openBoard(board({ version: 1, strokes: [arrow, pen] }))
+    const paths = wrapper.findAll('.ink-layer path')
+    expect(paths.map((path) => path.attributes('stroke'))).toEqual(['#ff747d', 'var(--muted)'])
+    expect(paths[0]!.attributes('d')).toMatch(/^M0,100 L100,100 M\S+ L100,100 L\S+$/)
+    await button('Zeichnen').trigger('click')
+    await button('Radierer').trigger('click')
+    // Neben dem Schaft, auf einer Seite der Spitze; an derselben Stelle des Stiftstrichs ist nichts.
+    for (const y of [109, 309]) {
+      pointer('pointerdown', 84, y)
+      pointer('pointerup', 84, y)
+    }
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS)
+    expect(written()?.metadata.minimap.strokes).toEqual([pen])
+  })
+
   it('verwirft einen mit Escape abgebrochenen Strich und beendet danach den Zeichenmodus', async () => {
     vi.useFakeTimers()
     const { wrapper, button, pointer, save } = await openBoard()

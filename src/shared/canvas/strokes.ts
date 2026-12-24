@@ -1,62 +1,21 @@
 /**
- * Freihandstriche eines Boards unter `metadata.minimap.strokes` (whiteboard-canvas/03, Spec
- * Entscheidungen 35 und 41). Ein Strich trägt seine Punkte (`points`: x, y, x, y … in Canvas-
- * Koordinaten) und seinen eigenen Stil; ein Werkzeugwechsel ändert also keinen gezeichneten Strich.
- * Fehlt ein Stilfeld (ältere Striche), gilt der Standard. Rein: neue Dokumente, die Eingabe bleibt.
- * Bearbeitet wird die rohe Liste: Unbekannte Felder und unlesbare Einträge bleiben stehen.
+ * Freihandstriche eines Boards im Editor (whiteboard-canvas/03, Spec Entscheidungen 35 und 41): anlegen, entfernen,
+ * verschieben unter `metadata.minimap.strokes`. Modell und Lesen teilt er mit dem schnellen Zeichnen
+ * (`../whiteboard/stroke.ts`, `schema.ts`). Rein: neue Dokumente, die Eingabe bleibt. Bearbeitet wird die rohe Liste:
+ * Unbekannte Felder und unlesbare Einträge bleiben stehen.
  */
-import * as v from 'valibot'
 import { isRecord } from '../util/as-object'
+import { readStroke } from '../whiteboard/schema'
+import { coordinate, strokeEntry, type Stroke, type StrokeTool } from '../whiteboard/stroke'
 import { newId } from './edit'
 import { boardEntry, extensionWritable, withBoardEntry } from './minimap-extension'
 import type { CanvasDoc } from './model'
 
-const STROKE_TOOLS = ['pen', 'brush', 'marker'] as const
-export type StrokeTool = (typeof STROKE_TOOLS)[number]
-/** Rund, flach, auslaufend, schräg. */
-export const STROKE_TIPS = ['round', 'flat', 'taper', 'chisel'] as const
-export type StrokeTip = (typeof STROKE_TIPS)[number]
-
-export const STROKE_WIDTH = { min: 1, max: 32 } as const
-export const STROKE_OPACITY = { min: 10, max: 100 } as const
-
-/** Ein lesbarer Strich mit vollständigem Stil; `color` fehlt, wenn die Datei keine nennt. */
-export interface Stroke {
-  id: string
-  points: number[]
-  tool: StrokeTool | undefined
-  color: string | undefined
-  width: number
-  opacity: number
-  tip: StrokeTip
-}
+/** Die Stifte des Editors; einen Pfeil zeigt er nur. */
+export type PenTool = Exclude<StrokeTool, 'arrow'>
 
 /** Was ein neuer Strich festhält. */
-export interface StrokeInput {
-  points: number[]
-  tool: StrokeTool
-  color: string
-  width: number
-  opacity: number
-  tip: StrokeTip
-}
-
-const DEFAULT_WIDTH = 2
-const raw = v.looseObject({
-  id: v.pipe(v.string(), v.minLength(1)),
-  points: v.pipe(v.array(v.pipe(v.number(), v.finite())), v.minLength(2)),
-  tool: v.optional(v.unknown()),
-  color: v.optional(v.unknown()),
-  width: v.optional(v.unknown()),
-  opacity: v.optional(v.unknown()),
-  tip: v.optional(v.unknown())
-})
-
-const clamp = (value: number, range: { min: number; max: number }): number =>
-  Math.min(range.max, Math.max(range.min, value))
-const pick = <T extends string>(list: readonly T[], value: unknown): T | undefined => list.find((one) => one === value)
-const numberOr = (value: unknown, fallback: number): number =>
-  typeof value === 'number' && Number.isFinite(value) ? value : fallback
+export type StrokeInput = Omit<Stroke, 'id'>
 
 /** Die rohe Liste der Striche; ohne Erweiterung leer. */
 function rawStrokes(doc: CanvasDoc): unknown[] {
@@ -64,30 +23,11 @@ function rawStrokes(doc: CanvasDoc): unknown[] {
   return Array.isArray(list) ? list : []
 }
 
-/** Ein roher Eintrag als Strich, sonst `undefined`; fehlende oder fremde Stilwerte werden Standard. */
-function readStroke(entry: unknown): Stroke | undefined {
-  const read = v.safeParse(raw, entry)
-  if (!read.success) return undefined
-  const { id, points, tool, color, width, opacity, tip } = read.output
-  return {
-    id,
-    points: points.length % 2 === 0 ? points : points.slice(0, -1),
-    tool: pick(STROKE_TOOLS, tool),
-    color: typeof color === 'string' && color.trim() !== '' ? color : undefined,
-    width: clamp(numberOr(width, DEFAULT_WIDTH), STROKE_WIDTH),
-    opacity: clamp(numberOr(opacity, STROKE_OPACITY.max), STROKE_OPACITY),
-    tip: pick(STROKE_TIPS, tip) ?? 'round'
-  }
-}
-
 /** Die lesbaren Striche in Zeichenreihenfolge. */
 export const strokesOf = (doc: CanvasDoc): Stroke[] => rawStrokes(doc).flatMap((entry) => readStroke(entry) ?? [])
 
 const idOf = (entry: unknown): string | undefined =>
   isRecord(entry) && typeof entry['id'] === 'string' ? entry['id'] : undefined
-
-/** Auf eine Nachkommastelle, damit die Datei nicht mit Rauschen wächst. */
-const tenth = (value: number): number => Math.round(value * 10) / 10
 
 /** Hängt einen Strich an; geschützte Erweiterung oder zu wenige Punkte: kein Strich, dasselbe Dokument. */
 export function addStroke(doc: CanvasDoc, input: StrokeInput): { doc: CanvasDoc; id: string | undefined } {
@@ -99,17 +39,7 @@ export function addStroke(doc: CanvasDoc, input: StrokeInput): { doc: CanvasDoc;
     ...list.flatMap((entry) => idOf(entry) ?? [])
   ])
   const id = newId(taken)
-  const points = input.points.slice(0, input.points.length - (input.points.length % 2)).map(tenth)
-  const stroke = {
-    id,
-    tool: input.tool,
-    points,
-    color: input.color,
-    width: clamp(Math.round(input.width), STROKE_WIDTH),
-    opacity: clamp(Math.round(input.opacity), STROKE_OPACITY),
-    tip: input.tip
-  }
-  return { doc: withBoardEntry(doc, 'strokes', [...list, stroke]), id }
+  return { doc: withBoardEntry(doc, 'strokes', [...list, strokeEntry({ ...input, id })]), id }
 }
 
 /** Entfernt die Striche mit diesen IDs ganz; eine leere Liste fällt weg. */
@@ -129,7 +59,7 @@ export function moveStrokes(doc: CanvasDoc, ids: readonly string[], dx: number, 
     const id = idOf(entry)
     if (id === undefined || !chosen.has(id) || !isRecord(entry) || !readStroke(entry)) return entry
     moved = true
-    const points = (entry['points'] as number[]).map((value, index) => tenth(value + (index % 2 === 0 ? dx : dy)))
+    const points = (entry['points'] as number[]).map((value, index) => coordinate(value + (index % 2 === 0 ? dx : dy)))
     return { ...entry, points }
   })
   return moved ? withBoardEntry(doc, 'strokes', list) : doc

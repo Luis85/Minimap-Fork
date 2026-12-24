@@ -19,7 +19,7 @@ import {
 } from 'vue'
 import { extensionWritable } from '../../../shared/canvas/minimap-extension'
 import type { CanvasDoc } from '../../../shared/canvas/model'
-import { addStroke, moveStrokes, removeStrokes, strokesOf, type StrokeTool } from '../../../shared/canvas/strokes'
+import { addStroke, moveStrokes, removeStrokes, strokesOf, type PenTool } from '../../../shared/canvas/strokes'
 import { erasedBy, farEnough, type PenStyle } from '../canvas/ink'
 import { keyBelongsHere } from '../canvas/interaction'
 import { useCanvasPensStore, type InkTool } from '../stores/canvas-pens'
@@ -46,7 +46,7 @@ interface InkDeps {
 
 /** Ein laufender Strich: Punkte in Canvas-Koordinaten und der Stil beim Ansetzen. */
 export interface LiveStroke {
-  tool: StrokeTool
+  tool: PenTool
   style: PenStyle
   points: number[]
 }

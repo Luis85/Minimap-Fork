@@ -3,16 +3,10 @@
  * Funktion liefert das nächste. Koordinaten in CSS-Pixeln ab der linken oberen Ecke der Fläche unter der Titelzeile.
  */
 import { newId } from '../canvas/edit'
+import type { Stroke, StrokeTool } from './stroke'
 
-export type StrokeTool = 'pen' | 'arrow'
-
-export interface Stroke {
-  readonly id: string
-  readonly tool: StrokeTool
-  /** x, y, x, y … */
-  readonly points: readonly number[]
-  readonly color: string
-}
+/** Womit das schnelle Zeichnen selbst zeichnet; andere Werkzeuge zeigt es nur. */
+export type QuickTool = Extract<StrokeTool, 'pen' | 'arrow'>
 
 /** Eine Notiz (app-whiteboards/03); `x` und `y` sind ihre linke obere Ecke. */
 export interface Note {
@@ -30,7 +24,8 @@ export interface Board {
 /** Die Farben des Stifts. Sie sind Daten der Zeichnung, nicht der Gestaltung der App. */
 export const INKS = { white: '#eef2fa', blue: '#97baff', yellow: '#ffd15c', red: '#ff747d' } as const
 
-export const STROKE_WIDTH = 4
+/** Der feste Stil von Stift und Pfeil. */
+export const QUICK_STYLE = { width: 4, opacity: 100, tip: 'round' } as const satisfies Partial<Stroke>
 
 export const NOTE_SIZE = { width: 200, height: 120 } as const
 

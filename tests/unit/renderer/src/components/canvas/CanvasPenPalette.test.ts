@@ -40,9 +40,9 @@ describe('Stiftpalette (whiteboard-canvas/03)', () => {
     expect(sample().attributes('stroke-width')).toBe('4')
     await byText('Textmarker').trigger('click')
     expect(sample().attributes('stroke-linecap')).toBe('butt')
-    expect(sample().attributes('style')).toContain('opacity: 0.42')
+    expect(sample().attributes('opacity')).toBe('0.42')
     await byText('Pinsel').trigger('click')
-    expect(sample().classes()).toContain('area')
+    expect(sample().attributes()).toMatchObject({ fill: '#47d7c1', d: expect.stringMatching(/Z$/) })
   })
 
   it('zeigt beim Radierer keine Einstellungen und meldet Fertig', async () => {

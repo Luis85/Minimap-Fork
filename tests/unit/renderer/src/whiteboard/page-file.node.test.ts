@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { entryPath } from '@src/shared/brands'
-import type { Board } from '@src/shared/whiteboard/board'
+import { QUICK_STYLE, type Board } from '@src/shared/whiteboard/board'
 import type { ListedWhiteboard, UnreadableWhiteboard, WhiteboardReason } from '@src/shared/whiteboard/saved'
 import {
   adopted,
@@ -12,7 +12,7 @@ import {
 } from '@src/renderer/src/whiteboard/page-file'
 
 const board = (...ids: string[]): Board => ({
-  strokes: ids.map((id) => ({ id, tool: 'pen', points: [0, 0, 9, 9], color: '#fff' })),
+  strokes: ids.map((id) => ({ id, tool: 'pen', points: [0, 0, 9, 9], color: '#fff', ...QUICK_STYLE })),
   notes: []
 })
 const file = (name: string, version = 'v1'): ListedWhiteboard => ({

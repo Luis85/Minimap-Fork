@@ -1,5 +1,6 @@
 import { flushPromises } from '@vue/test-utils'
-import type { Board, Stroke } from '@src/shared/whiteboard/board'
+import { QUICK_STYLE, type Board } from '@src/shared/whiteboard/board'
+import type { Stroke } from '@src/shared/whiteboard/stroke'
 import type { ListedWhiteboard, UnreadableWhiteboard } from '@src/shared/whiteboard/saved'
 import { mountInFolder } from './WhiteboardSurface.testutil'
 
@@ -8,7 +9,7 @@ interface DiskFile {
   board: Board
 }
 
-const stroke = (id: string): Stroke => ({ id, tool: 'pen', points: [0, 0, 5, 5], color: '#ffffff' })
+const stroke = (id: string): Stroke => ({ id, tool: 'pen', points: [0, 0, 5, 5], color: '#ffffff', ...QUICK_STYLE })
 export const page = (kind: 'grid' | 'archive') => ({
   title: kind,
   view: { kind: 'kept' as const, view: { kind: 'page' as const, page: { kind } } }

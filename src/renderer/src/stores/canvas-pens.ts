@@ -5,13 +5,14 @@
  */
 import { defineStore } from 'pinia'
 import { computed, reactive, ref } from 'vue'
-import { STROKE_OPACITY, STROKE_WIDTH, type StrokeTool } from '../../../shared/canvas/strokes'
+import type { PenTool } from '../../../shared/canvas/strokes'
+import { STROKE_OPACITY, STROKE_WIDTH } from '../../../shared/whiteboard/stroke'
 import { PEN_PRESETS, type PenStyle } from '../canvas/ink'
 
 /** Ein Zeichenwerkzeug, der Radierer oder das Verschieben ganzer Striche. */
-export type InkTool = StrokeTool | 'eraser' | 'move'
+export type InkTool = PenTool | 'eraser' | 'move'
 
-const isPen = (tool: InkTool): tool is StrokeTool => tool !== 'eraser' && tool !== 'move'
+const isPen = (tool: InkTool): tool is PenTool => tool !== 'eraser' && tool !== 'move'
 
 const clamp = (value: number, range: { min: number; max: number }): number =>
   Math.min(range.max, Math.max(range.min, Math.round(value)))
@@ -19,8 +20,8 @@ const clamp = (value: number, range: { min: number; max: number }): number =>
 export const useCanvasPensStore = defineStore('canvas-pens', () => {
   const tool = ref<InkTool>('pen')
   /** Das zuletzt gewählte Zeichenwerkzeug, zu dem Radierer und Verschieben zurückkehren. */
-  const lastPen = ref<StrokeTool>('pen')
-  const styles = reactive<Record<StrokeTool, PenStyle>>({
+  const lastPen = ref<PenTool>('pen')
+  const styles = reactive<Record<PenTool, PenStyle>>({
     pen: { ...PEN_PRESETS.pen },
     brush: { ...PEN_PRESETS.brush },
     marker: { ...PEN_PRESETS.marker }

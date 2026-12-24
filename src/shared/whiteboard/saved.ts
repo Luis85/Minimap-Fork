@@ -7,9 +7,6 @@ import { FILE_REASONS } from '../file-problem'
 import type { Board } from './board'
 import type { WhiteboardView } from './view'
 
-/** So groß darf die Datei eines Whiteboards sein; darin haben auch fremde Knoten Platz (`BOARD_LIMITS`). */
-export const WHITEBOARD_BYTES = 10_000_000
-
 /**
  * Die Seite, zu der ein Whiteboard gehört. `view`: womit die App nach einem Neustart dorthin findet; sie fehlt bei
  * einer Seite, die einen Neustart nicht übersteht (etwa ein Terminal) oder außerhalb der Umgebung liegt.

@@ -5,9 +5,9 @@
  * Was die laufende Radiergeste trifft, ist bis zum Loslassen nur verborgen, ein verschobener Strich nur versetzt.
  */
 import { computed } from 'vue'
-import type { Stroke } from '../../../../shared/canvas/strokes'
+import type { Stroke } from '../../../../shared/whiteboard/stroke'
 import type { LiveStroke, StrokeShift } from '../../composables/use-canvas-ink'
-import CanvasInkShape from './CanvasInkShape.vue'
+import WhiteboardStroke from '../whiteboard/WhiteboardStroke.vue'
 
 const props = defineProps<{
   strokes: Stroke[]
@@ -16,9 +16,6 @@ const props = defineProps<{
   moving: StrokeShift | undefined
   transform: string
 }>()
-
-/** Ältere Striche ohne Farbe nehmen die gedämpfte Schriftfarbe. */
-const FALLBACK = 'var(--muted)'
 
 /** Ohne die getroffenen; der verschobene Strich steht schon an seinem neuen Ort. */
 const visible = computed(() => {
@@ -36,23 +33,8 @@ const visible = computed(() => {
 <template>
   <svg class="ink-layer" aria-hidden="true">
     <g :transform="transform">
-      <CanvasInkShape
-        v-for="stroke in visible"
-        :key="stroke.id"
-        :points="stroke.points"
-        :width="stroke.width"
-        :tip="stroke.tip"
-        :color="stroke.color ?? FALLBACK"
-        :opacity="stroke.opacity"
-      />
-      <CanvasInkShape
-        v-if="live"
-        :points="live.points"
-        :width="live.style.width"
-        :tip="live.style.tip"
-        :color="live.style.color"
-        :opacity="live.style.opacity"
-      />
+      <WhiteboardStroke v-for="stroke in visible" :key="stroke.id" :stroke="stroke" />
+      <WhiteboardStroke v-if="live" :stroke="{ ...live.style, tool: live.tool, points: live.points }" />
     </g>
   </svg>
 </template>

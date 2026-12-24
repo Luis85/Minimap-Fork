@@ -5,13 +5,13 @@
  * einer Vorschau des Strichs. „Fertig“ kehrt zur Auswahl zurück.
  */
 import { computed, nextTick, ref, watch } from 'vue'
-import { STROKE_OPACITY, STROKE_TIPS, STROKE_WIDTH } from '../../../../shared/canvas/strokes'
+import { STROKE_OPACITY, STROKE_TIPS, STROKE_WIDTH } from '../../../../shared/whiteboard/stroke'
 import { INK_COLORS } from '../../canvas/colors'
 import { SAMPLE_POINTS, TIP_POINTS, type PenStyle } from '../../canvas/ink'
 import { useMessages } from '../../composables/use-i18n'
 import { useCanvasPensStore, type InkTool } from '../../stores/canvas-pens'
 import AppIcon from '../ui/AppIcon.vue'
-import CanvasInkShape from './CanvasInkShape.vue'
+import WhiteboardStroke from '../whiteboard/WhiteboardStroke.vue'
 
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ toggle: []; close: []; done: [] }>()
@@ -112,7 +112,7 @@ watch(
       </div>
       <template v-if="pens.style">
         <svg class="ink-sample" viewBox="0 0 268 50" aria-hidden="true">
-          <CanvasInkShape :points="SAMPLE_POINTS" v-bind="pens.style" />
+          <WhiteboardStroke :stroke="{ ...pens.style, points: SAMPLE_POINTS }" />
         </svg>
         <div class="ink-heading">
           {{ ink.color }}
@@ -165,7 +165,7 @@ watch(
             @click="pens.change({ tip })"
           >
             <svg viewBox="0 0 40 14" aria-hidden="true">
-              <CanvasInkShape :points="TIP_POINTS" :width="8" :tip="tip" color="currentColor" :opacity="100" />
+              <WhiteboardStroke :stroke="{ points: TIP_POINTS, width: 8, tip, color: 'currentColor', opacity: 100 }" />
             </svg>
             {{ ink.tips[tip] }}
           </button>
