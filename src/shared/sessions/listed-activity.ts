@@ -42,10 +42,13 @@ export interface ListedNow {
   name?: string | undefined
   /** Die ID für `claude attach` und `claude stop`, nur im Hintergrund. */
   attachId?: AttachId | undefined
+  /** Ob gerade ein Prozess läuft; ohne ihn weckt `claude attach` die Session (mehrere-konten/22). */
+  hasProcess?: boolean | undefined
 }
 
 export interface TrackedActivity extends Activity, ListedDetails {
   attachId?: AttachId | undefined
+  hasProcess?: boolean | undefined
   /** Der Prozess, für den `hostApp` gilt. Fehlt, solange es nicht zu lesen war. */
   hostAppOfPid?: number
   /** Seit wann ohne Unterbrechung `idle` gemeldet wird. */
@@ -65,6 +68,7 @@ export function track(listed: ListedAgent, previous: TrackedActivity | undefined
   const known = {
     location: locationOf(listed.kind),
     attachId,
+    hasProcess: typeof listed.pid === 'number',
     cwd: cwd.success ? cwd.output : undefined,
     runningSince: typeof listed.startedAt === 'number' ? listed.startedAt : undefined,
     name: named ? (listed.name as string) : undefined

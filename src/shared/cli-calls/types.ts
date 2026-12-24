@@ -18,10 +18,19 @@ export const ACCOUNT_STOPS = [
   // Dasselbe Konto ist früher schon eingetragen (Q18).
   'account-duplicate',
   // Sein Ordner ist nicht zugänglich (mehrere-konten/08); die CLI legte ihn sonst leer neu an.
-  'account-unreachable'
+  'account-unreachable',
+  // Der Nutzer hat es in diesem Projekt ausgeschaltet (mehrere-konten/18).
+  'account-off',
+  // Der Ordner ist ein Worktree, dessen Projekt sich nicht feststellen lässt, und es gibt Auswahlen (mehrere-konten/21).
+  'project-unknown'
 ] as const
 export type AccountStop = (typeof ACCOUNT_STOPS)[number]
 export const isAccountStop = (reason: unknown): reason is AccountStop => ACCOUNT_STOPS.some((known) => known === reason)
+
+/** Warum ein Konto gerade an diesem Ort nicht gilt: die Auswahl des Projekts (D19) oder ein unbekanntes Projekt (D24). */
+export type ProjectStop = Extract<AccountStop, 'account-off' | 'project-unknown'>
+export const isProjectStop = (reason: unknown): reason is ProjectStop =>
+  reason === 'account-off' || reason === 'project-unknown'
 
 /**
  * Warum ein Lauf ohne Nutzer auf sein Konto wartet (mehrere-konten/08): Er braucht den Nutzer oder das Ende des Limits

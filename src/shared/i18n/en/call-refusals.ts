@@ -10,5 +10,7 @@ export const callRefusals: typeof German = {
   'path-unsupported': 'Call unavailable',
   'account-missing': 'Account missing',
   'account-duplicate': 'Duplicate account',
-  'account-unreachable': 'Account unreachable'
+  'account-unreachable': 'Account unreachable',
+  'account-off': 'Account off in this project',
+  'project-unknown': 'Cannot tell which project this worktree belongs to'
 }

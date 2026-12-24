@@ -99,6 +99,7 @@ async function setup() {
     schedulePush: vi.fn()
   }
   const shared = {
+    accountStop: () => undefined,
     files: { folderAt: async () => true },
     platform: 'linux',
     terminals,
@@ -181,6 +182,22 @@ describe('Rückfrage eines Laufs, dessen Terminal ein Fenster zeigt', () => {
       'Ja.',
       expect.any(Function)
     )
+  })
+
+  it('hält die Session nicht an, solange ihr Konto im Projekt aus ist, und sendet danach (mehrere-konten/22)', async () => {
+    const world = await setup()
+    let off = true
+    world.shared.accountStop = () => (off ? 'account-off' : undefined)
+    const run = await asked(world)
+    await run.answer()
+    // Länger als die Minute, nach der ein Lauf sonst aufgibt.
+    await later(100_000)
+    expect(world.attached()).toBe(true)
+    expect(world.order).toEqual([])
+    expect(await run.phase()).toBe('active')
+    off = false
+    await later(6 * TICK)
+    expect(world.order).toEqual(['melden', 'trennen', 'anhalten', 'fortsetzen'])
   })
 
   it('trennt nicht unter einem Entwurf; schickt ihn der Nutzer ab, läuft erst sein Zug', async () => {

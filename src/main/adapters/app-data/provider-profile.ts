@@ -1,15 +1,30 @@
 import * as v from 'valibot'
 import { environmentPolicy } from '../../../shared/sessions/provider-policy'
-import { globalPreferences, preferences, type AccountDefaults } from '../../../shared/provider-settings'
+import {
+  projectAccounts,
+  globalPreferences,
+  preferences,
+  type AccountDefaults
+} from '../../../shared/provider-settings'
 import { instanceId, type ProviderTarget } from '../../../shared/sessions/provider-target'
+import {
+  choiceAt,
+  inheritedChoice,
+  inheritedDefault,
+  type ProjectChoices
+} from '../../../shared/accounts/project-choice'
+import type { PathPlatform } from '../../../shared/path-containment'
 import { asObject } from '../../../shared/util/as-object'
 import { parsedOr } from '../../../shared/util/lenient'
+import type { ProjectPlaces } from '../../ports/project-places'
 import type { ProviderProfile } from '../../ports/provider-profile'
 import { APP_FILES, type AppData } from '../../ports/app-data'
 
 const file = APP_FILES.providerSettings
 /** Das Standardkonto für alle Ordner; je Ordner steht dahinter `:` und der Ordner (mehrere-konten/06). */
 const account = 'account'
+/** Die Konten, die in einem Projekt gelten (mehrere-konten/18), dahinter `:` und der Ordner. */
+const chosen = 'accounts:'
 const storage = { reason: 'storage' } as const
 const policy = APP_FILES.providerPolicy
 type Data = Pick<AppData, 'readChecked' | 'update'>
@@ -33,14 +48,36 @@ function defaults(raw: Record<string, unknown>, fallback: () => ProviderTarget) 
   return parsed.success ? parsed.output : undefined
 }
 
+/** Eine defekte Auswahl lässt kein Konto zu, statt alle (D19). */
+const choiceOf = (value: unknown) => parsedOr(projectAccounts, value) ?? []
+
+const choicesOf = (raw: Record<string, unknown>): ProjectChoices =>
+  Object.entries(raw).flatMap(([key, value]) =>
+    key.startsWith(chosen) ? [[key.slice(chosen.length), choiceOf(value)] as const] : []
+  )
+
+/** Die Standardkonten einzelner Ordner; ein ungültiger Eintrag gilt wie keiner. */
+const folderDefaultsOf = (raw: Record<string, unknown>) =>
+  Object.entries(raw).flatMap(([key, value]) => {
+    const id = key.startsWith(`${account}:`) ? parsedOr(instanceId, value) : undefined
+    return id ? [[key.slice(account.length + 1), id] as const] : []
+  })
+
 /** Die gespeicherten Standardkonten; ein ungültiger Eintrag gilt wie keiner. */
 function accountsOf(raw: Record<string, unknown>, root: string): AccountDefaults {
   const all = parsedOr(instanceId, raw[account])
   const here = parsedOr(instanceId, raw[`${account}:${root}`])
-  return { ...(all && { account: all }), ...(here && { folderAccount: here }) }
+  return {
+    ...(all && { account: all }),
+    ...(here && { folderAccount: here }),
+    ...(raw[chosen + root] !== undefined && { folderAccounts: choiceOf(raw[chosen + root]) })
+  }
 }
 
-export function jsonProviderProfile(data: Data): ProviderProfile {
+/** Ohne Zugriff auf die Dateien steht jeder Ordner für sich. */
+const alone: ProjectPlaces = { counterpart: (path) => path }
+
+export function jsonProviderProfile(data: Data, paths: PathPlatform, places: ProjectPlaces = alone): ProviderProfile {
   function read(name: typeof file | typeof policy) {
     const state = data.readChecked(name)
     return state.ok ? (state.value ?? {}) : undefined
@@ -65,6 +102,10 @@ export function jsonProviderProfile(data: Data): ProviderProfile {
   }
   return {
     rules: jsonProviderRules(data),
+    accountChoice(at) {
+      const raw = read(file)
+      return raw ? choiceAt(choicesOf(raw), at, paths, places) : []
+    },
     defaults(fallback) {
       const raw = read(file)
       return raw && defaults(raw, fallback)
@@ -75,9 +116,15 @@ export function jsonProviderProfile(data: Data): ProviderProfile {
       if (!raw || !rules) return undefined
       const settings = defaults(raw, fallback)
       if (!settings) return undefined
+      const above = inheritedChoice(choicesOf(raw), root, paths, places)
+      const inheritedAccounts = above === 'unknown' ? [] : above
+      const inheritedAccount = inheritedDefault(folderDefaultsOf(raw), root, paths, places)
       const parsed = v.safeParse(preferences, {
         ...settings,
         ...accountsOf(raw, root),
+        ...(inheritedAccounts && { inheritedAccounts }),
+        ...(above === 'unknown' && { projectUnknown: true }),
+        ...(inheritedAccount && { inheritedAccount }),
         folder: raw['folder:' + root] ?? null,
         last: settings.remember ? (raw['last:' + root] ?? null) : null,
         // Das Programm von Codex steht in `cli-calls.json` (cli-aufrufe/07); `createProviderPreferences` setzt es.
@@ -87,7 +134,16 @@ export function jsonProviderProfile(data: Data): ProviderProfile {
       return parsed.success ? parsed.output : undefined
     },
     save(root, input) {
-      const { folder, policy: rule, confirm: _confirm, expected, account: all, folderAccount: here, ...next } = input
+      const {
+        folder,
+        policy: rule,
+        confirm: _confirm,
+        expected,
+        account: all,
+        folderAccount: here,
+        folderAccounts: only,
+        ...next
+      } = input
       const failed = patch(file, {
         // Eine ältere Fassung verlangt den Schalter und wiese die Datei ohne ihn ab.
         defaults: { ...next, direct: true },
@@ -95,6 +151,7 @@ export function jsonProviderProfile(data: Data): ProviderProfile {
         // Nicht unter `defaults`: Eine ältere Fassung wiese dort einen fremden Schlüssel ab.
         [account]: all,
         [`${account}:${root}`]: here,
+        [chosen + root]: only,
         ...(!next.remember && { ['last:' + root]: undefined })
       })
       if (failed || JSON.stringify(expected.policy) === JSON.stringify(rule)) return failed

@@ -86,6 +86,8 @@ it('fragt die CLI-Version nur mit Freigabe zum Nachsehen ab', async () => {
   expect(inspectRuntime).not.toHaveBeenCalled()
   sessions.canProbe.mockReturnValue(true)
   expect(await version(root)).toBe('2.1.346')
+  // Auch wenn das erste Konto im Projekt aus ist (mehrere-konten/18).
+  expect(sessions.canProbe).toHaveBeenLastCalledWith(root, 'claude', { existing: true })
   inspectRuntime.mockResolvedValueOnce({ version: null, protocol: 'blocked', reason: 'not-installed' } as never)
   expect(await version(root)).toBeUndefined()
 })

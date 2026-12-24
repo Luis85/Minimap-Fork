@@ -310,7 +310,8 @@ export function routeAll(
         ...{ data, sessions: list, registry, terminals, scopes, log, pty },
         terminalAllowed: parts.policy?.attach,
         claudeCalls: parts.claudeCalls,
-        attachPlace: parts.cli.attachPlace
+        attachPlace: parts.cli.attachPlace,
+        accountStop: parts.cli.accountStop
       }),
       routeShell(router, shellParts),
       routeSessions(router, {

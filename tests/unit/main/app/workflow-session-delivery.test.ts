@@ -20,6 +20,7 @@ function accountsOf({ signedOut = false, hold = undefined as AccountHold | undef
   const accounts = workflowAccounts(
     {
       of: () => (standard ? arbeit : undefined),
+      stopIn: () => undefined,
       hold: async (account) => (!account ? { reason: 'account-missing' } : account === arbeit ? hold : undefined)
     },
     {
@@ -116,6 +117,7 @@ describe('Interaktive Zustellung im Fenster', () => {
   it.each<[string, Parameters<typeof accountsOf>[0], string]>([
     ['entfernt', { hold: { reason: 'account-missing' } }, 'account-missing'],
     ['doppelt', { hold: { reason: 'account-duplicate' } }, 'account-duplicate'],
+    ['im Projekt aus', { hold: { reason: 'account-off' } }, 'account-off'],
     ['nicht erreichbar', { hold: { reason: 'account-unreachable' } }, 'account-unreachable'],
     ['am Limit', { hold: { reason: 'rate-limited', open: false } }, 'rate-limited'],
     ['am Limit ohne Zeitpunkt', { hold: { reason: 'rate-limited', open: true } }, 'rate-limited'],
@@ -126,6 +128,24 @@ describe('Interaktive Zustellung im Fenster', () => {
     expect(await port.send(request)).toEqual({ reason })
     expect(start).not.toHaveBeenCalled()
     expect(accounts.asked).toEqual([])
+  })
+  it('schickt einer offenen Session nichts, wenn ihr Konto im Projekt aus ist, auch erst nach der Bestätigung', async () => {
+    const stopIn = vi.fn<(root: string, account: string, cwd?: string) => 'account-off' | undefined>()
+    const accounts = workflowAccounts(
+      { of: () => arbeit, stopIn, hold: async () => undefined },
+      { checkStart: async () => undefined }
+    )
+    const { port, request, terminals, resume } = setup(true, { accounts, asked: [] }, arbeit)
+    const write = vi.fn()
+    terminals.terminalForInput = (() => ({ write })) as never
+    const input = { ...request, reuse, readOnly: false, target: 'selected:abc' }
+    stopIn.mockReturnValueOnce('account-off')
+    expect(await port.send(input)).toEqual({ reason: 'account-off' })
+    expect(stopIn).toHaveBeenLastCalledWith(environment, arbeit, environment)
+    stopIn.mockReturnValueOnce(undefined).mockReturnValue('account-off')
+    expect(await port.send(input)).toEqual({ reason: 'account-off' })
+    expect(write).not.toHaveBeenCalled()
+    expect(resume).not.toHaveBeenCalled()
   })
   it('wiederholt der Nutzer den Schritt, hält ein Limit ohne Zeitpunkt ihn nicht mehr auf, eines mit Zeitpunkt schon', async () => {
     const open = setup(true, accountsOf({ hold: { reason: 'rate-limited', open: true } }))
