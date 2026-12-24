@@ -67,9 +67,9 @@ Wer den Überblick verloren hat, bekommt ihn mit einer Frage zurück. `npm run u
 
 ## Tickets
 
-- `.scratch/projektkarte/issues/10-kommando-ueberblick.md`: offen
-- `.scratch/projektkarte/issues/11-roadmap-und-themen.md`: offen
-- `.scratch/projektkarte/issues/12-skill-keep-overview.md`: offen
+- `.scratch/projektkarte/issues/10-kommando-ueberblick.md`: Nachprüfen
+- `.scratch/projektkarte/issues/11-roadmap-und-themen.md`: Nachprüfen
+- `.scratch/projektkarte/issues/12-skill-keep-overview.md`: gebaut, Belege fehlen noch
 - `.scratch/projektkarte/issues/13-roadmap-in-der-app.md`: neues Ticket, was in der App fehlt
 
 ## Änderungen
@@ -83,10 +83,9 @@ Baut auf [PR 353](https://github.com/MichaelKayos/Minimap/pull/353) auf (`eli5` 
 
 ## Prüfung
 
-- [ ] `npm run check:fast`
-- [ ] `node tests/e2e/run.mjs --affected`
-- [ ] `npm run quality:change`
-- [ ] `CI grün` auf dem letzten Commit
+- [x] `CI grün` auf `d37aa5df6`, mit Unit-Tests und E2E unter Linux (danach nur Tickets und Beschreibung)
+- [x] `npm run quality:change`: kein neuer Befund (auf `a7746eb23`)
+- [x] Skill einmal mit einem Agenten ohne Vorwissen erprobt, Kritik eingebaut
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unten begründet
 
 ## Von Hand prüfen
@@ -96,6 +95,7 @@ Baut auf [PR 353](https://github.com/MichaelKayos/Minimap/pull/353) auf (`eli5` 
 ## Offen
 
 - Kein Vorhaben der Roadmap ist entschieden. Das kann nur der Nutzer.
+- Die überarbeitete Fassung des Skills ist nicht erneut erprobt.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
