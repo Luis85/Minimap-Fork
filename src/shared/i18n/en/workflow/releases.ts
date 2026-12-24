@@ -1,4 +1,4 @@
-/** Texte der Ansicht „Releases“ im Feature Backlog (releases/04, 07). */
+/** Texte der Ansicht „Releases“ im Feature Backlog (releases/04, 07, 08). */
 import type { Messages } from '../../de'
 
 export const releases: Messages['workflow']['releases'] = {
@@ -57,6 +57,12 @@ export const releases: Messages['workflow']['releases'] = {
     released: 'Released on',
     progress: 'Progress',
     scope: 'Scope'
+  },
+  risks: {
+    title: 'Risks',
+    overdue: (days) => (days === 1 ? 'overdue by 1 day' : `overdue by ${days} days`),
+    blocked: (count) => `${count} blocked`,
+    shared: (count, releases) => `${count} in ${releases} releases`
   },
   create: {
     title: 'New release',

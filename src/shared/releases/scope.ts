@@ -71,15 +71,17 @@ export interface TicketProgress {
   readonly discarded: number
 }
 
-/** Der Fortschritt über `tickets`, etwa die eines Epics oder Features im Umfang. */
-export function countProgress(
-  tickets: readonly Ticket[],
-  { features }: Pick<ReleaseBoard, 'features'>
-): TicketProgress {
+/** Die Tickets, die im Nenner zählen, also ohne die verworfenen (`TicketProgress.discarded`, D12). */
+export function countedTickets(tickets: readonly Ticket[], { features }: Pick<ReleaseBoard, 'features'>): Ticket[] {
   const sunset = new Set(features.filter((feature) => feature.sunset).map(({ id }) => id))
-  const counted = tickets.filter(
+  return tickets.filter(
     (ticket) => !sunset.has(ticket.feature) && ticket.status !== 'wontfix' && (!isArchived(ticket) || isDone(ticket))
   )
+}
+
+/** Der Fortschritt über `tickets`, etwa die eines Epics oder Features im Umfang. */
+export function countProgress(tickets: readonly Ticket[], board: Pick<ReleaseBoard, 'features'>): TicketProgress {
+  const counted = countedTickets(tickets, board)
   return { done: counted.filter(isDone).length, total: counted.length, discarded: tickets.length - counted.length }
 }
 

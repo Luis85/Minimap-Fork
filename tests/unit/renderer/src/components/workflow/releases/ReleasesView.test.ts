@@ -186,13 +186,16 @@ describe('Seite eines Releases', () => {
     expect(useViewStore().view).toEqual({ kind: 'features', releases: 'open', release: '0.2.0.md' })
     expect(document.activeElement?.id).toBe('features-title')
     expect(textOf('.release-page h1')).toBe('0.2.0 Bauernhof')
-    expect(textOf('.facts')).toBe('Status geplant Zieldatum 15. Januar 2027'.replace(/ (?=geplant|Ziel|15)/g, ''))
+    const fields = wrapper
+      .findAll('.release-form :is(input, select)')
+      .map((one) => (one.element as HTMLInputElement).value)
+    expect(fields).toEqual(['Bauernhof', 'planned', '2027-01-15'])
     expect(textOf('.release-page header')).toContain('2 von 4 Tickets erledigt · 2 verworfen')
     const scope = textOf('.scope-rows')
     expect(scope).toMatch(/updates #02 ?Updates laden.*bereit/)
     expect(scope).toMatch(/farm #02 ?Tiere.*blockiert/)
     expect(scope).toMatch(/weg.*nicht gefunden/)
-    expect(wrapper.findAll('.tickets')).toHaveLength(2)
+    expect(wrapper.findAll('.scope-rows .tickets')).toHaveLength(2)
   })
 
   it('zählt veröffentlicht die ausgelieferten Tickets, verworfene nicht im Nenner; zurück geht es in die Liste', async () => {
@@ -214,7 +217,7 @@ describe('Seite eines Releases', () => {
     await wrapper.get('.release-lane .version').trigger('click')
     await send([readFile('0.2.0.md', 'version: "0.2')])
     expect(textOf('.release-page .body')).toBe('Frontmatter nicht lesbar Datei öffnen'.replace(' Datei', 'Datei'))
-    expect(wrapper.find('.facts').exists()).toBe(false)
+    expect(wrapper.find('.release-form').exists()).toBe(false)
     await send([])
     expect(useViewStore().view).toEqual({ kind: 'features', releases: 'open' })
   })

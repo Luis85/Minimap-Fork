@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Die Bahn eines offenen Releases (D14): Version, Name, Status, Zieldatum und Fortschritt als Wort, darunter die
- * Einträge des Umfangs als Karten. Die Version öffnet die Seite des Releases. Eine Karte hier ablegen plant sie ein oder
+ * Die Bahn eines offenen Releases (D14): Version, Name, Status, Zieldatum, Fortschritt und die Risiken an Datum und
+ * Blockern als Wort (D18), darunter die Einträge des Umfangs als Karten. Die Version öffnet die Seite des Releases. Eine Karte hier ablegen plant sie ein oder
  * verschiebt sie hierher (D15).
  */
 import { computed, useTemplateRef } from 'vue'
@@ -9,14 +9,17 @@ import { releaseProgress } from '../../../../../shared/releases/scope'
 import { useMessages } from '../../../composables/use-i18n'
 import { usePlanDrop } from '../../../composables/use-plan-drag'
 import { usePlanMenu } from '../../../composables/use-plan-menu'
+import { useToday } from '../../../composables/use-today'
 import { formatDay } from '../../../costs/format'
 import { useReleasePlanningStore } from '../../../stores/release-planning'
 import { useWorkflowNavigationStore } from '../../../stores/workflow-navigation'
 import { emptyWord, scopeCards, type ReleaseSource, type ShownRelease } from '../../../workflow/releases-view'
+import { dateRisk, blockedRisk } from '../../../workflow/release-risks'
 import AppIcon from '../../ui/AppIcon.vue'
 import ContextMenu from '../../ui/ContextMenu.vue'
 import ReleaseProblems from './ReleaseProblems.vue'
 import ReleaseProgress from './ReleaseProgress.vue'
+import RiskWord from './RiskWord.vue'
 import ScopeCard from './ScopeCard.vue'
 
 const props = defineProps<{ entry: ShownRelease; source: ReleaseSource }>()
@@ -32,6 +35,9 @@ const date = computed(() =>
     ? formatDay(release.value.plannedReleaseDate, 'long')
     : t.value.workflow.releases.noDate
 )
+const today = useToday()
+const overdue = computed(() => dateRisk(release.value, today.value))
+const blocked = computed(() => blockedRisk(release.value, props.source))
 const version = useTemplateRef('version')
 const drop = usePlanDrop(() => props.entry.fileName)
 /** Die Karte, die hier landet, solange sie über der Bahn schwebt. */
@@ -60,8 +66,12 @@ const { menu, row, items, label, open, close } = usePlanMenu({
         <span class="status">{{ t.workflow.releases.status[release.status] }}</span>
       </div>
       <p v-if="release.name" class="name">{{ release.name }}</p>
-      <p class="date">{{ date }}</p>
+      <p class="date">
+        <span>{{ date }}</span>
+        <RiskWord v-if="overdue" class="overdue" :risk="overdue" />
+      </p>
       <ReleaseProgress :progress="progress" :empty="emptyWord(cards)" />
+      <p v-if="blocked" class="blocked"><RiskWord :risk="blocked" /></p>
       <ReleaseProblems :problems="entry.problems" />
     </header>
     <ul v-if="cards.length || landing" class="cards">
@@ -149,13 +159,25 @@ header p {
 }
 
 .status,
-.date {
+.date,
+.blocked {
   color: var(--muted);
   font-size: var(--text-s);
 }
 
 .status {
   white-space: nowrap;
+}
+
+.date {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+
+.overdue {
+  color: var(--text);
+  font-weight: 600;
 }
 
 .name {

@@ -111,9 +111,13 @@ export interface ScopeCard extends ScopeEntry {
   readonly members: readonly { readonly id: string; readonly title: string; readonly progress: TicketProgress }[]
 }
 
+/** „alpha #04“. */
+export const ticketReference = ({ feature, number }: Pick<Ticket, 'feature' | 'number'>): string =>
+  `${feature} #${number}`
+
 const scopeTicket = (ticket: Ticket, source: ReleaseSource): ScopeTicket => ({
   path: ticket.path,
-  reference: `${ticket.feature} #${ticket.number}`,
+  reference: ticketReference(ticket),
   title: ticket.title,
   state: ticketWord(ticket, source)
 })

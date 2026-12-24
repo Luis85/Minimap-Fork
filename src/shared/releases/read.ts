@@ -43,6 +43,9 @@ function isCalendarDay(value: string): boolean {
 
 const text = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(MAX_TEXT))
 const date = v.pipe(v.string(), v.isoDate(), v.check(isCalendarDay))
+/** Ob `value` ein Tag `JJJJ-MM-TT` ist, den es im Kalender gibt (Festlegung 6). */
+export const isReleaseDay = (value: string): boolean => v.is(date, value)
+
 const status = v.picklist(RELEASE_STATUSES)
 const list = v.array(v.unknown())
 

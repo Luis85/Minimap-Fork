@@ -16,6 +16,7 @@ import FeatureList from './FeatureList.vue'
 import NewFeatureDialog from './NewFeatureDialog.vue'
 import NewTicketDialog from './NewTicketDialog.vue'
 import NewReleaseDialog from './releases/NewReleaseDialog.vue'
+import SaveReleaseDialog from './releases/SaveReleaseDialog.vue'
 import SaveReleasesDialog from './releases/SaveReleasesDialog.vue'
 import ReleasesView from './releases/ReleasesView.vue'
 import StartQuestionDialog from './StartQuestionDialog.vue'
@@ -34,6 +35,10 @@ const navigation = useWorkflowNavigationStore()
 const workflowDialogs = useWorkflowDialogsStore()
 const workflow = useWorkflowBoardStore()
 const dialog = computed(() => workflowDialogs.current?.kind)
+/** Die Datei, deren Diff „Speichern …“ auf der Seite eines Releases zeigt. */
+const releaseToSave = computed(() =>
+  workflowDialogs.current?.kind === 'save-release' ? workflowDialogs.current.fileName : undefined
+)
 // Ohne das Board kein Dialog des Boards: Er stünde sonst unsichtbar im Stapel der Overlays.
 onBeforeUnmount(workflowDialogs.close)
 
@@ -74,6 +79,7 @@ watch(
     <RequirementsImport v-else-if="dialog === 'import'" @close="workflowDialogs.close" />
     <NewReleaseDialog v-else-if="dialog === 'new-release'" @close="workflowDialogs.close" />
     <SaveReleasesDialog v-else-if="dialog === 'save-releases'" @close="workflowDialogs.close" />
+    <SaveReleaseDialog v-else-if="releaseToSave" :file-name="releaseToSave" @close="workflowDialogs.close" />
     <EpicDialogs />
     <StartQuestionDialog
       v-if="workflow.startQuestion"

@@ -1,5 +1,6 @@
 /** Die Ansicht „Releases“ im Board, mit Epic, zwei Features, sechs Tickets und einem Stand der Release-Dateien. */
 import { flushPromises } from '@vue/test-utils'
+import { vi } from 'vitest'
 import type { ReleaseFile } from '@src/shared/releases/change'
 import type { ReleaseFolderProblem } from '@src/shared/releases/change'
 import type { Language } from '@src/shared/i18n'
@@ -30,11 +31,12 @@ const boardOf = (tickets: Ticket[]) =>
     tickets
   })
 
-/** Öffnet die Releases und schickt den Stand `files`; ohne ihn ist noch keiner gemeldet. */
+/** Öffnet die Releases am 24.12.2026 und schickt den Stand `files`; ohne ihn ist noch keiner gemeldet. */
 export async function openReleases(
   files?: readonly ReleaseFile[],
   options: { problem?: ReleaseFolderProblem; language?: Language } = {}
 ) {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 24, 12) })
   const mounted = mountWithApp(WorkflowView, { attach: true, language: options.language ?? 'de' })
   const { api, wrapper } = mounted
   const board = useWorkflowStateStore()
@@ -54,7 +56,14 @@ export async function openReleases(
   }
   if (files) await send(files, options.problem ?? null)
   const button = (text: string) => wrapper.findAll('button').find((one) => one.text().startsWith(text))
+  /** Öffnet die Seite des ersten offenen Releases, oder mit `closed` des ersten abgeschlossenen. */
+  const openPage = async (closed = false): Promise<void> => {
+    if (closed) await button('Abgeschlossen')?.trigger('click')
+    await flushPromises()
+    await wrapper.get(closed ? '.closed-releases .version' : '.release-lane .version').trigger('click')
+    await flushPromises()
+  }
   /** Der sichtbare Text mit einfachen Leerzeichen. */
   const textOf = (selector: string): string => wrapper.get(selector).text().replace(/\s+/g, ' ')
-  return { ...mounted, send, showTickets, button, textOf }
+  return { ...mounted, send, showTickets, button, openPage, textOf }
 }

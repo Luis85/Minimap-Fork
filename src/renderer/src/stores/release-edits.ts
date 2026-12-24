@@ -1,0 +1,72 @@
+/**
+ * Die Eingaben auf den Seiten der Releases, je Datei (releases/08, D8): Name, Zieldatum und Status, die vom gelesenen
+ * Stand abweichen. Nichts davon ist geschrieben; das tut `releases.save` nach dem Diff. Sie überstehen einen Wechsel
+ * der Ansicht und einen neuen Stand der Datei, nicht den Wechsel der Umgebung.
+ */
+import { defineStore } from 'pinia'
+import { shallowRef, watch } from 'vue'
+import type { ReleaseFile } from '../../../shared/releases/change'
+import type { Release } from '../../../shared/releases/model'
+import {
+  detailChange,
+  settledEdit,
+  withEdit,
+  type DetailChange,
+  type ReleaseEdit
+} from '../../../shared/releases/details'
+import { useEnvironmentStore } from './environment'
+import { useReleasesStore } from './releases'
+
+const NO_EDIT: ReleaseEdit = {}
+
+export const useReleaseEditsStore = defineStore('release-edits', () => {
+  const environment = useEnvironmentStore()
+  const releases = useReleasesStore()
+  const edits = shallowRef<ReadonlyMap<string, ReleaseEdit>>(new Map())
+
+  const editOf = (fileName: string): ReleaseEdit => edits.value.get(fileName) ?? NO_EDIT
+  const isEdited = (fileName: string): boolean => Object.keys(editOf(fileName)).length > 0
+
+  /** Merkt eine Eingabe an der Datei, die `release` zeigt. */
+  function edit(fileName: string, step: ReleaseEdit, release: Release): void {
+    edits.value = new Map(edits.value).set(fileName, withEdit(editOf(fileName), step, release))
+  }
+
+  /** „Verwerfen“: zurück zum gelesenen Stand. */
+  function discard(fileName: string): void {
+    edits.value = new Map([...edits.value].filter(([name]) => name !== fileName))
+  }
+
+  /** Was „Speichern …“ schreibt, gegen den Stand, der jetzt gelesen ist; ohne Abweichung leer. */
+  function changesOf(fileName: string): DetailChange[] {
+    const file = releases.folder?.files.find((one) => one.fileName === fileName)
+    const change = file && detailChange(file, editOf(fileName))
+    return change ? [change] : []
+  }
+
+  /** Eine Datei, die gerade ungültig ist, behält ihre Eingaben; eine, die es nicht mehr gibt, nicht. */
+  function settled(files: readonly ReleaseFile[]): ReadonlyMap<string, ReleaseEdit> {
+    return new Map(
+      files.flatMap(({ fileName, read }): [string, ReleaseEdit][] => {
+        const known = edits.value.get(fileName)
+        if (!known) return []
+        return [[fileName, read.state === 'invalid' ? known : settledEdit(known, read.release)]]
+      })
+    )
+  }
+
+  // Ein neuer Stand: Nach dem Speichern enthält er die Eingaben schon, und sie fallen weg.
+  watch(
+    () => releases.folder,
+    (folder) => {
+      if (folder && !folder.problem && edits.value.size) edits.value = settled(folder.files)
+    }
+  )
+
+  watch(
+    () => environment.environment?.path,
+    () => (edits.value = new Map())
+  )
+
+  return { editOf, isEdited, edit, discard, changesOf }
+})
