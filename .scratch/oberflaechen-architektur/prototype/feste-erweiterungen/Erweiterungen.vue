@@ -42,6 +42,8 @@ const fixedEntries = computed(() => {
   const sorted = all.toSorted((a, b) => a.id.localeCompare(b.id))
   return isOn('fehlgeschlagen') ? withFailedSessions(sorted) : sorted
 })
+/** Ist eine feste fehlgeschlagen, klappt die Gruppe auf und nennt die Zahl (Entscheidung 47). */
+const failedFixed = computed(() => fixedEntries.value.filter((entry) => entry.state.kind === 'failed').length)
 const switchableEntries = computed(() =>
   withSwitches([...today.value.filter((entry) => !entry.fixed), ...(load ? manyUserEntries : [])])
 )
@@ -74,10 +76,11 @@ const setOpen = (id: string, open: boolean): void => {
             <h1>{{ sectionTitle(messages.settingsPage, 'extensions') }}</h1>
           </header>
           <SettingsExtensions :entries="listed" :origins="grouped ? ['core'] : origins" @toggle="toggle" />
-          <details v-if="grouped" class="always-on" :open="state === 'gruppe'">
+          <details v-if="grouped" class="always-on" :open="state === 'gruppe' || failedFixed > 0">
             <summary>
               <h3>{{ t.fixed }}</h3>
               <span class="count">{{ fixedEntries.length }}</span>
+              <span v-if="failedFixed" class="count" role="status">· {{ t.failedCount(failedFixed) }}</span>
             </summary>
             <ul class="switch-list">
               <ExtensionRow

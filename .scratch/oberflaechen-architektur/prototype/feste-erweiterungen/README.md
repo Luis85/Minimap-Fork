@@ -41,12 +41,13 @@ Gesehen in Bildern eines Browsers ohne Fenster (1030 px breit, Deutsch und Engli
 
 - Höhe des Inhalts bei 1030 px Breite: `#heute` 1082 px, `#zeilen` 1793 px, `#gruppe` 1835 px, `#eingeklappt` 1039 px.
 - In `#zeilen` stehen 15 Zeilen ohne Schalter am Ende von „Eingebaut“. Die Orte „Für alle Ordner“ und „Aus diesem Ordner“ rutschen unter den ersten Bildschirm.
-- Eine fehlgeschlagene feste Erweiterung verliert das Wort „fest“ und rutscht zwischen die schaltbaren (`#zeilen&fehlgeschlagen`), weil die Liste nach dem Zustand ordnet. Sie hat dort als einzige keinen Schalter.
+- In der verworfenen Fassung `#zeilen` verliert eine fehlgeschlagene feste Erweiterung das Wort „fest“ und rutscht zwischen die schaltbaren, weil die Liste nach dem Zustand ordnet. In der Gruppe bleibt sie an ihrem Platz.
 - Die Zeile „Einstellungen“ der festen Erweiterung `settings` steht neben dem Knopf „Einstellungen“ der Zeilen mit eigenen Einstellungen.
 - Tastatur: In `#gruppe` und `#eingeklappt` ist nach „Immer an“ kein Halt mehr in der Gruppe. Das passt, solange eine feste Zeile nichts zum Bedienen hat.
 
 ## Entschieden und offen
 
 - Entschieden: die eingeklappte Gruppe (Entscheidung 32) und ihre 15 Zeilen (Entscheidungen 34 und 35).
-- Offen: Was wird aus „Fenster“ und „Einrichtung“ der heutigen Zeile „Immer an“? Sie sind Rahmen und bekommen keine Zeile.
-- Offen: Wo steht eine fehlgeschlagene feste Erweiterung, und mit welchem Wort? In `#eingeklappt&fehlgeschlagen` ist sie nicht zu sehen: Sie steckt in der geschlossenen Gruppe, und die Zeile „1 fehlgeschlagen“ über der Liste fehlt, weil der Entwurf der Liste nur die schaltbaren Zeilen gibt.
+- Entschieden: „Fenster“ und „Einrichtung“ der heutigen Zeile entfallen; die Gruppe zählt nur Erweiterungen (Entscheidung 46).
+- Entschieden: Ist eine feste Erweiterung fehlgeschlagen, klappt die Gruppe von selbst auf, ihre Überschrift nennt die Zahl („Immer an 15 · 1 fehlgeschlagen“), und die Zeile bleibt in der Gruppe (Entscheidung 47). Zu sehen in `#eingeklappt&fehlgeschlagen`.
+- G4 ist damit erfüllt (Luis, 24.12.2026).
