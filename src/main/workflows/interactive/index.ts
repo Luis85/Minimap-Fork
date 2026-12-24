@@ -5,6 +5,7 @@ import { readDecision, readDecisionId } from '../../../shared/workflows/decision
 import { confirmedPrompt } from '../../../shared/workflows/settings'
 import { withOutputRequest } from '../../../shared/workflows/proposal'
 import type { PromptTextOf } from '../../../shared/prompts/text-of'
+import type { AccountHoldReason } from '../../../shared/cli-calls/types'
 import { taskEffect, permitsSessionReuse, type TaskEffect } from '../../../shared/workflows/effects'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
 import type { WorkflowDefinition, WorkflowNode } from '../../../shared/workflows/model'
@@ -32,13 +33,17 @@ export interface PromptRequest extends v.InferOutput<typeof options> {
   reuse?: { level: 'full'; nodeId: string; runId: string; invocationId: number } | undefined
   stillAllowed: () => Promise<boolean>
   signal?: AbortSignal | undefined
+  /** Der Nutzer wiederholt einen Schritt, den ein Limit anhielt (mehrere-konten/08). */
+  pastLimit?: boolean | undefined
 }
 interface Port {
   /** Der Anbieter des Auftrags aus dem Register, wenn er gerade starten kann. */
   agentFor(environment: AbsolutePath, definition: WorkflowDefinition, node: WorkflowNode): ProviderTarget | undefined
   /** Die Prompttexte in der Sprache der App (ADR 0046). */
   text: PromptTextOf
-  send(request: PromptRequest): Promise<{ sessionId: SessionId } | { reason: 'fail' | 'unknown' | 'checkout-busy' }>
+  send(
+    request: PromptRequest
+  ): Promise<{ sessionId: SessionId } | { reason: 'fail' | 'unknown' | 'checkout-busy' | AccountHoldReason }>
 }
 
 /** Nur bestätigte Promptaufgaben desselben Laufs zählen. Ein verworfener Zweig ist keine Vorgabe. */
@@ -95,6 +100,12 @@ function startAgent({ agentFor }: Port, { environment, node, run }: WorkflowExec
   return agent && provider ? { model: agent.model, effort: agent.effort, provider } : undefined
 }
 
+/** Ob dieser Schritt zuletzt am Limit wartete: Weiter geht es nur, weil der Nutzer ihn wiederholt. */
+function pastLimit({ run }: WorkflowExecution): boolean {
+  const last = run.checkpoints.findLast(({ kind }) => ['blocked', 'complete', 'ask', 'fail'].includes(kind))
+  return last?.blockedBy === 'rate-limited'
+}
+
 function preparedPrompt(port: Port, input: WorkflowExecution, effect: TaskEffect): PromptRequest | undefined {
   const { node, run, page, environment, signal, stillAllowed } = input
   const prompt = promptOf(input, port.text)
@@ -120,8 +131,13 @@ function preparedPrompt(port: Port, input: WorkflowExecution, effect: TaskEffect
     target,
     stillAllowed,
     readOnly: effect.level === 'read-only',
+    pastLimit: pastLimit(input),
     signal
   }
+}
+
+function notSent({ reason }: Extract<Awaited<ReturnType<Port['send']>>, { reason: string }>): WorkflowOutcome {
+  return reason === 'fail' || reason === 'unknown' ? { kind: reason } : { kind: 'reject', blockedBy: reason }
 }
 
 async function execute(port: Port, input: WorkflowExecution): Promise<WorkflowOutcome> {
@@ -136,7 +152,7 @@ async function execute(port: Port, input: WorkflowExecution): Promise<WorkflowOu
   if (request.target !== 'new' && !request.reuse) return { kind: 'reject' }
   const result = await port.send(request)
   if ('sessionId' in result) return ask(input, result.sessionId)
-  return result.reason === 'checkout-busy' ? { kind: 'reject', blockedBy: result.reason } : { kind: result.reason }
+  return notSent(result)
 }
 
 /** Aufruf ausschließlich nach dem dauerhaften Anspruch durch WorkflowPolicy.perform. */

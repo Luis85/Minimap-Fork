@@ -1,5 +1,6 @@
 /** Der deutsche Katalog. Er ist die Quelle: Sein Typ ist `Messages`. */
 import { providerSettings } from './provider-settings'
+import { accounts } from './accounts'
 import { documents } from './documents'
 import { autopilot } from './autopilot'
 import { dialogs } from './dialogs'
@@ -66,6 +67,7 @@ const coreDe = {
   nativeGit,
   nativeReferences,
   providerSettings,
+  accounts,
   agentMessages,
   nativePlan,
   nativeOptions,

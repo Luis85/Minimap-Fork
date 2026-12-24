@@ -19,7 +19,7 @@ providerConformance('Codex mit Terminal und Chat', (available) => {
   return {
     instanceId: provider.id,
     native: provider,
-    terminal: codexTerminal(() => ({ enabled: available }), codexCalls())
+    terminal: codexTerminal(() => ({ enabled: available }), codexCalls(), 'win32')
   }
 })
 

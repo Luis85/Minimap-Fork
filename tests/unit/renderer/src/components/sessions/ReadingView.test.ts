@@ -6,7 +6,9 @@ import type { HistoryEntry } from '@src/shared/session'
 import { useOverlaysStore } from '@src/renderer/src/stores/overlays'
 import QuitQuestionDialog from '@src/renderer/src/components/dialogs/QuitQuestionDialog.vue'
 import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
+import { useAccountsStore } from '@src/renderer/src/stores/accounts'
 import ReadingView from '@src/renderer/src/components/sessions/ReadingView.vue'
+import { FURTHER, twoAccounts } from '../../accounts.testutil'
 import { sid } from '@tests/fakes/session-id'
 
 // Der Arbeits-Thread stellt Markdown dar; hier antwortet er nur auf Wunsch, mit dem Text in <em>.
@@ -208,4 +210,15 @@ describe('ReadingView', () => {
       expect(wrapper.emitted()).not.toHaveProperty('close')
     })
   })
+})
+
+it('nennt in der Fußzeile das Konto, nur wenn der Anbieter mehr als eines hat (mehrere-konten/14)', async () => {
+  const { wrapper } = await open(history, {}, { account: FURTHER })
+  expect(wrapper.find('.session-footer .account').exists()).toBe(false)
+  useAccountsStore().accounts = twoAccounts
+  await flushPromises()
+  const account = wrapper.get('.session-footer .account')
+  expect(account.text()).toBe('Konto: Arbeit')
+  expect(account.attributes('title')).toBe('Konto: Arbeit')
+  expect(wrapper.html()).not.toContain(FURTHER)
 })

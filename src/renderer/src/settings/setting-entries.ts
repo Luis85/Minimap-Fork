@@ -86,11 +86,14 @@ function providerEntries(t: EntryMessages): SettingEntry[] {
     { label: p.defaultProvider, section: 'providers', setting: 'default-provider' },
     { label: p.remember, section: 'providers', setting: 'remember' },
     { label: p.claudeSafeMode, section: 'providers', setting: 'claude-safe-mode' },
-    { label: p.direct, section: 'providers', setting: 'direct' },
     { label: p.shortcuts, section: 'providers', setting: 'shortcuts' },
     { label: p.installations, section: 'providers', setting: 'installations' },
     { label: p.managed, section: 'providers', setting: 'managed' },
     { label: t.settingsPage.rules, section: 'providers', setting: 'policy' },
+    // Konten (mehrere-konten/06): Das Standardkonto steht erst mit mehr als einem Konto da.
+    { label: t.settingsPage.sections.accounts, section: 'accounts', setting: 'accounts' },
+    { label: t.accounts.add, section: 'accounts', setting: 'accounts' },
+    { label: t.accounts.defaultAccount, section: 'accounts', setting: 'default-account' },
     { label: p.cliOverview, section: 'connections', setting: 'cli' },
     // Aufruf je Anbieter (cli-aufrufe/10)
     { label: t.cliCalls.view.program, section: 'calls', setting: 'call-program' },

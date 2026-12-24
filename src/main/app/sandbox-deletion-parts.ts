@@ -63,14 +63,15 @@ function listingsOf({ agentProvider, providers, claudeChosen }: RunningWork, cla
     if (!listed.ok) return { failed: true } as const
     return { failed: false, agents: unreadable === 0 ? listed.value : undefined } as const
   }
-  const claude = async () => {
-    const read = await readable(agentProvider.sessions)
+  const claude = (sessions: Pick<AgentSessions, 'listAgents'>) => async () => {
+    const read = await readable(sessions)
     if (!read.failed) return read.agents
     // Ein gewähltes Programm kann überall liegen: Dass es an den üblichen Orten fehlt, sagt dann nichts.
     return !claudeChosen() && (await claudeMissing()) ? [] : undefined
   }
   const others = providers.agents().flatMap(({ sessions }) => sessions ?? [])
-  return [claude, ...others.map((sessions) => async () => (await readable(sessions)).agents)]
+  // Die Liste von Claude nennt alle Konten und scheitert, wenn eines nicht antwortet (mehrere-konten/03).
+  return [claude(agentProvider.sessions), ...others.map((sessions) => async () => (await readable(sessions)).agents)]
 }
 
 interface Needs {

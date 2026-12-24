@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isClaudeInstance } from '../../../../shared/accounts/instance'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { useHarnessMessages } from '../../composables/use-harness-messages'
 import type { Turn } from '../../../../shared/harness/turns'
@@ -46,7 +47,7 @@ const rates = shallowRef<ReturnType<typeof priceTableOf>>()
 watch(
   () => props.turn.provider,
   async (provider) => {
-    if (provider !== 'claude') return
+    if (!isClaudeInstance(provider)) return
     if (!store.prices) await store.load()
     if (store.prices) rates.value = priceTableOf({ prices: store.prices })
   },

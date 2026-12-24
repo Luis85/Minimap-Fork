@@ -186,12 +186,16 @@ describe('Claude-Turn mit Ersatz-CLI', () => {
   it('behandelt eine verweigerte Freigabe als eigenen Abschlussgrund', async () => {
     expect((await events({ prompt: 'FREIGABE' })).slice(-2)).toEqual([
       { kind: 'permission-required' },
-      { kind: 'failure', reason: 'permission-required' }
+      { kind: 'failure', reason: 'permission-required', limit: { limited: false, at: expect.any(Number) } }
     ])
   })
 
   it('meldet eine Ablehnung mit HTTP 429 als Ratenlimit', async () => {
-    expect((await events({ prompt: 'RATENLIMIT' })).at(-1)).toEqual({ kind: 'failure', reason: 'rate-limited' })
+    expect((await events({ prompt: 'RATENLIMIT' })).at(-1)).toEqual({
+      kind: 'failure',
+      reason: 'rate-limited',
+      limit: { limited: true, at: expect.any(Number) }
+    })
   })
 
   it('bestätigt den Abbruch erst nach dem Ende des Ersatzprozesses', async () => {

@@ -3,6 +3,8 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
 import { fakeAutopilotPrint, visibleFakeAgents } from './autopilot-questions'
+import { fakeAccountBackground } from './account-background'
+import { fakeClaudeLogin } from './claude-login'
 import { startMcpAgent, stopMcpAgent } from './mcp-agent'
 import { absolutePath } from '../../src/shared/brands'
 import { parsedJson } from '../../src/shared/workflow/repo-config'
@@ -16,6 +18,8 @@ if (!root || !isAbsolute(root)) throw new Error('Minimap-E2E benötigt ein tempo
 export const fixtureRoot = root
 export const terminalFixture = resolve(import.meta.dirname, '../../tests/e2e/fixtures/terminal-fixture.cjs')
 const isWindows = process.platform === 'win32'
+/** An- und Abmelden je Ordner (mehrere-konten/07). */
+const claudeLogin = fakeClaudeLogin(join(fixtureRoot, 'claude'))
 /** Mit diesem ersten Auftrag gelingt `claude --bg` (tests/e2e/jobs/03-mit-einer-session-arbeiten). */
 const SLOW_START_PROMPT = 'langsamer Start'
 const SLOW_START_SESSION = '00000000-0000-4000-8000-000000000009'
@@ -149,6 +153,8 @@ function waitForPrintStop(signal: AbortSignal) {
 }
 
 const agentsFile = join(fixtureRoot, 'agents.json')
+/** Sessions in der Liste ihres Kontos (mehrere-konten/08). */
+const accountBackground = fakeAccountBackground(agentsFile)
 
 /**
  * Der Text von agents.json, ganz gelesen. Die Ersatz-CLI, das Terminal (`fake-claude-bg.cjs`) und die Tests schreiben
@@ -162,6 +168,13 @@ async function agentsText(): Promise<string> {
     await pause(10)
   }
 }
+
+type RunOptions = Parameters<HostPlatform['runClaude']>[1]
+const startBackground = async (args: readonly string[], { cwd, env }: NonNullable<RunOptions> = {}) =>
+  (await accountBackground.start(args, cwd, env)) ?? startFakeBackground(args.slice(1), cwd)
+/** Die Sessions in agents.json gehören dem ersten Konto; ein weiteres hat seine eigene Liste (mehrere-konten/06). */
+const listAgents = async (args: readonly string[], options: RunOptions) =>
+  (await accountBackground.list(options?.env)) ?? queryFakeClaude(args)
 
 const claudeMissing = () =>
   readFile(join(fixtureRoot, 'claude-fehlt'), 'utf8').then(
@@ -318,16 +331,16 @@ export const platform: HostPlatform = {
   async runClaude(args, options) {
     // Ohne `claude` scheitert jeder Aufruf wie beim echten Fehlen (app-rahmen/32).
     if (await claudeMissing()) throw new Error('spawn claude ENOENT')
-    if (args[0] === '--bg') return startFakeBackground(args.slice(1), options?.cwd)
+    if (args[0] === '--bg') return startBackground(args, options)
     if (args[0] === 'stop') return stopFakeBackground(args[1])
-    return queryFakeClaude(args)
+    if (args[0] === 'agents') return listAgents(args, options)
+    return claudeLogin.help(args) ?? queryFakeClaude(args)
   },
-  async printClaude(args, { stdin, signal }, stdout) {
+  async printClaude(args, { stdin, signal, env }, stdout) {
     const background = await fakeAutopilotPrint(fixtureRoot, args, stdout)
     if (background) return background
     if (args.includes('auth')) {
-      stdout(JSON.stringify({ loggedIn: true, authMethod: 'claude.ai', apiProvider: 'firstParty' }))
-      return { exitCode: 0, stderr: '' }
+      return claudeLogin.print(env, stdout)
     }
     return printTurn(args, stdin, signal, stdout)
   },
@@ -335,6 +348,8 @@ export const platform: HostPlatform = {
     const [command, attachId] = call
     const node = process.env['MINIMAP_E2E_NODE']
     if (!node) throw new Error('Die Node.js-Laufzeit für das Testterminal fehlt.')
+    const login = claudeLogin.terminal(call, node)
+    if (login) return login
     // Start im Terminal: fragt wie Claude Code nach dem Vertrauen in den Ordner; der Aufruf geht mit, damit ein Test
     // ihn lesen kann (`start-args.json` neben agents.json, cli-aufrufe/31).
     if (command === '--bg') {

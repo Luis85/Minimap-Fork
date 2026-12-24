@@ -213,13 +213,13 @@ Datei: `wenn-das-beenden-scheitert.e2e.mjs` (übernommen von testing/53, Fall 06
 
 Datei: `codex-im-terminal.e2e.mjs` (übernommen von testing/58, Fall `70-codex-terminal` aus main)
 
-- **Auslöser:** „Mit Optionen“, Anbieter „Codex“, Session-Art Terminal, „Starten“ (nach der Freigabe „Codex im Terminal · Experimentell“ in den Einstellungen).
+- **Auslöser:** „Mit Optionen“, Anbieter „Codex“, Session-Art Terminal, „Starten“, ohne Schalter in den Einstellungen (mehrere-konten/15).
 - **Ergebnis:** Codex läuft in einem Terminal der App und bekommt den Auftrag unverändert als ein Argument; das Terminal übersteht das Neuladen der Seite mit demselben Prozess.
 - **Grenzen:** Einstellungen im Hauptprozess, PTY (Argumente und Tasten des Prozesses, nachgebaut mit `tests/e2e/fixtures/direct-agent.cjs`), Neuladen der Seite.
 
 ### Journey: Codex bekommt den Auftrag als ein Argument, und sein Terminal übersteht das Neuladen
 
-1. Umgebung Nordlicht öffnen, „Codex im Terminal“ freigeben → kein Terminal.
+1. Umgebung Nordlicht öffnen → kein Terminal.
 2. „Mit Optionen“ → Anbieter „Claude Code“.
 3. Anbieter „Codex“ → Session-Art Terminal.
 4. Auftrag `--model "A B" & %PATH%`, „Starten“ → ohne Rückfrage das Terminal im Feld.
@@ -267,7 +267,28 @@ Datei: `interaktiv-darstellen.e2e.mjs` (agent-driven-interactions/46, Kriterium 
 4. „Zur Nachricht“ → „Mein Entwurf“ steht unverändert im Eingabefeld.
 5. Wieder „Interaktiv darstellen …“, „Anfrage senden“ → im Journal genau die Bitte, der Entwurf bleibt.
 
-## 13. Beim Vorführen auf der App zeichnen
+## 13. In einem gewählten Konto starten
+
+Datei: `konto-waehlen.e2e.mjs` (mehrere-konten/08, Kriterium 7)
+
+- **Auslöser:** Bei mehreren Konten von Claude Code „Mit Optionen“, „Konto“, „Starten“ oder „Anmelden …“.
+- **Ergebnis:** Terminal und Chat laufen im gewählten Konto, mehrere Konten nebeneinander in einem Ordner; ein abgemeldetes Konto meldet sich im Dialog an, danach startet der Chat mit der Nachricht. Der nächste Dialog steht wieder auf dem Standardkonto.
+- **Grenzen:** `claude --bg` und `claude auth login` im Ordner des Kontos (nachgebaut), PTY, Kontozustand über den Hauptprozess, Journal der Chats im Profil (`konten-native-sessions.json`).
+- **Ausgangslage:** `MINIMAP_E2E_KONTEN=1` mit einem Ersatz-Chat je Konto (`tests/e2e/build/account-chat.ts`), zwei Ordner neben Nordlicht (`tests/e2e/support/accounts.mjs`); `afterEach` startet die App neu und löscht Konten, Ordner und Journal.
+
+Was darunter liegt: Vorbelegung, Zustände, Limit, Anmelden mit „doppelt“ und Abbruch (`tests/unit/renderer/src/components/dialogs/NewSessionDialog.accounts.test.ts`), Starts ohne Dialog im Standardkonto (`tests/unit/main/agent-inbox/delivery-account.test.ts`, `tests/unit/main/app/workflow-session-delivery.test.ts`, `tests/unit/renderer/src/stores/native-quick-start.test.ts`).
+
+### Journey: Terminal und Chat laufen nebeneinander in drei Konten; ein abgemeldetes meldet sich im Dialog an
+
+1. Drei Konten, „E2E Kunde“ abgemeldet; Umgebung Nordlicht öffnen, „Mit Optionen“ → „Konto“ steht auf „Claude“, alle drei stehen zur Wahl.
+2. „E2E Arbeit“, „Starten“ → das Terminal der Session; sie läuft im Ordner dieses Kontos.
+3. Zurück ins Raster, „Mit Optionen“ → „Konto“ steht wieder auf „Claude“; „Starten“ → das Terminal.
+4. Zurück ins Raster → beide Kacheln, die eine nennt „Claude · E2E Arbeit“.
+5. „Mit Optionen“, Session-Art „Chat“, „E2E Kunde“, eine Nachricht → der Knopf heißt „Anmelden …“.
+6. „Anmelden …“, „Abo“ → die CLI fragt im Dialog nach dem Code.
+7. Code, Enter → der Chat startet mit der Nachricht in „E2E Kunde“.
+
+## 14. Beim Vorführen auf der App zeichnen
 
 Datei: `auf-der-app-zeichnen.e2e.mjs` (app-whiteboards/02 bis 04)
 

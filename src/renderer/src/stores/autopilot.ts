@@ -71,15 +71,16 @@ export const useAutopilotStore = defineStore('autopilot', () => {
     config.value = next
   }
 
-  /** „Einschalten“ und „Ausschalten“, sofort (Q39). Einschalten nach „angehalten“ setzt auch fort. */
+  /** „Einschalten“ und „Ausschalten“, sofort (Q39). Einschalten setzt auch fort, was auf den Nutzer wartet: „angehalten“ und ein Limit ohne Zeitpunkt. */
   function switchTo(on: boolean): Promise<AutopilotOutcome> {
     return outcomeOf(async () => {
       await save((saved) => ({ ...saved, on }))
-      if (on && view.value?.paused) await api.autopilot.resume()
+      const { paused, limit } = view.value ?? {}
+      if (on && (paused || (limit && limit.until === undefined))) await api.autopilot.resume()
     })
   }
 
-  /** „Fortsetzen“: hebt „angehalten“ auf (Q14). */
+  /** „Fortsetzen“: hebt „angehalten“ (Q14) und das Warten auf ein Limit ohne Zeitpunkt auf. */
   function resume(): Promise<AutopilotOutcome> {
     return outcomeOf(() => api.autopilot.resume())
   }

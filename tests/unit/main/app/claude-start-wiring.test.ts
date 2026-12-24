@@ -155,8 +155,8 @@ describe('Das gewählte Programm (cli-aufrufe/48)', () => {
     await settle()
     const lines: string[] = []
     await autopilotCommand(app, fakeShell().shell, [run.folder, '--check', '--json'], (line) => lines.push(line))
-    // Git und Claude bestehen; die Anmeldung kennt der Ersatz nicht.
-    expect(lines.map((line) => JSON.parse(line))).toEqual([{ version: 1, event: 'auth' }])
+    // Git und Claude bestehen; die nicht lesbare Anmeldung des Ersatzes hält nichts auf (mehrere-konten/04, D14).
+    expect(lines.map((line) => JSON.parse(line))).toEqual([{ version: 1, event: 'trust' }])
     await calls().run('claude.sessions', list)
     expect(started().at(-1)).toBe(CHOSEN)
   })

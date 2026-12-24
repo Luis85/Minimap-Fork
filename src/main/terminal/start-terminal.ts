@@ -37,7 +37,7 @@ export const COLLECTED_LIMIT = 64 * 1024
  * Gibt die App ihn nach dem harten Beenden verloren, endet der Start mit 1.
  */
 export async function runInStartTerminal(
-  calls: Pick<CliCalls, 'prepare' | 'terminal'>,
+  calls: Pick<CliCalls, 'prepare' | 'terminal'> & Partial<Pick<CliCalls, 'checkStart'>>,
   call: TerminalCall,
   cwd: string,
   { size, connection }: StartScreen,
@@ -51,6 +51,9 @@ export async function runInStartTerminal(
   worktree?: Readonly<Record<string, string>>
 ): Promise<ShellResult & { failure?: Failure }> {
   if (owner.isClosed()) return { stdout: '', stderr: '', exitCode: 1 }
+  // Ein entferntes oder doppeltes Konto startet nicht (mehrere-konten/04); abgemeldet öffnet das Terminal trotzdem.
+  const denied = await calls.checkStart?.({ path: 'claude.terminal', cwd })
+  if (denied) return { stdout: '', stderr: '', exitCode: 1, failure: denied }
   // Alles, worauf der Start warten muss, vor der PTY (cli-aufrufe/08, 52); inzwischen kann das Fenster zu sein.
   const prepared = await calls.prepare('claude.terminal', { ...call, ...(worktree && { worktree }) }, cwd)
   if (owner.isClosed()) return { stdout: '', stderr: '', exitCode: 1 }

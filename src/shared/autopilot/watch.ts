@@ -28,6 +28,9 @@ import { ticketLocation } from '../workflow/markdown'
 import { MAX_CONCURRENCY, type AutopilotConfig, type TriggerColumn } from './config'
 import { isWorkingSession, type AutopilotQueue, type RemoteTicket, type HoldReason } from './queue'
 import { occupiedSlots } from './slots'
+import type { AccountLimit } from '../provider-quota'
+import type { AccountNeed } from './account-wait'
+import { continuedLimit, storedLimit, type LimitMemory } from './limit-wait'
 import {
   failureFacts,
   storedFailureFacts,
@@ -66,9 +69,10 @@ export const pauseSchema = v.object({ reason: v.literal('start-failures'), at: v
 /**
  * Was der Wächter je Ordner gespeichert behält, auch über einen Neustart:
  * die gescheiterten Starts der Automatik hintereinander (`streak`), ob er
- * angehalten hat, und die gescheiterten Starts je Ticket.
+ * angehalten hat, die gescheiterten Starts je Ticket und das Warten auf das
+ * Limit des Kontos (`limit-wait.ts`).
  */
-export interface AutopilotMemory {
+export interface AutopilotMemory extends LimitMemory {
   streak: number
   paused?: AutopilotPause | undefined
   failures: FailedStart[]
@@ -96,7 +100,8 @@ const failedStart = v.object({
 const storedMemory = v.object({
   streak: orUndefined(v.pipe(v.number(), v.integer(), v.minValue(0))),
   paused: orUndefined(pauseSchema),
-  failures: orUndefined(v.array(v.unknown()))
+  failures: orUndefined(v.array(v.unknown())),
+  ...storedLimit
 })
 
 /** Nur die gesetzten Felder eines gelesenen Starts. */
@@ -111,10 +116,12 @@ function failedStartOf(stored: unknown): FailedStart | undefined {
 export function readAutopilotMemory(stored: unknown): AutopilotMemory {
   const parsed = v.safeParse(storedMemory, asObject(stored))
   if (!parsed.success) return EMPTY_MEMORY
-  const { streak, paused, failures } = parsed.output
+  const { streak, paused, failures, limit, continuedAt } = parsed.output
   return {
     streak: streak ?? 0,
     ...(paused && { paused }),
+    ...(limit && { limit }),
+    ...(continuedAt !== undefined && { continuedAt }),
     failures: (failures ?? []).map(failedStartOf).filter((one) => one !== undefined)
   }
 }
@@ -132,6 +139,10 @@ export interface WatchFacts {
   running: ReadonlySet<SessionId>
   /** Plätze, die Fehlstarts mit `launched` freihalten, bis ihre Session auftaucht (`reservedSlots`). */
   reserved?: number | undefined
+  /** Das Kontingent des Kontos wird gerade gelesen: Erst danach steht fest, ob es am Limit ist. */
+  limitReading?: boolean | undefined
+  /** Das Konto braucht den Nutzer (`account-wait.ts`). */
+  account?: AccountNeed | undefined
 }
 
 const clamp = (concurrency: number): number =>
@@ -152,11 +163,13 @@ function excluded({ starting, settling, memory, waiting = [] }: WatchFacts) {
 /**
  * Die Tickets, die der Wächter jetzt startet, vorn zuerst: abholbare, die er
  * nicht ausnimmt, bis die Gleichzeitigkeit erreicht ist (Q8). Keine, wenn er
- * aus ist (Q20), angehalten hat (Q14) oder keine Auslöserspalte gilt. Was
+ * aus ist (Q20), angehalten hat (Q14), auf das Limit seines Kontos wartet
+ * (mehrere-konten/10), das Konto den Nutzer braucht oder keine Auslöserspalte gilt. Was
  * nichts zu holen hat, startet nichts: kein Modellaufruf (Q28).
  */
 export function ticketsToStart(facts: WatchFacts): string[] {
   const { queue, config, memory } = facts
+  if (memory.limit || facts.limitReading || facts.account) return []
   if (queue.waitingReview || !config.on || memory.paused || queue.trigger.kind === 'none') return []
   const free = clamp(config.concurrency) - occupiedSlots(facts)
   if (free <= 0) return []
@@ -344,7 +357,9 @@ export function afterStart(
     ...pendingCopy(memory, ticket, result),
     ...failureFacts(result)
   }
-  const streak = manual ? memory.streak : memory.streak + 1
+  // Am Limit scheiterte nicht der Start: Der Autopilot wartet ohnehin (mehrere-konten/10).
+  const counts = !manual && result.failure !== 'rate-limited'
+  const streak = counts ? memory.streak + 1 : memory.streak
   const pauses = !memory.paused && streak >= PAUSE_AFTER_FAILURES
   return {
     ...memory,
@@ -354,9 +369,9 @@ export function afterStart(
   }
 }
 
-/** „Fortsetzen“: Der Wächter holt wieder, die Reihe beginnt von vorn. Die gescheiterten Tickets bleiben. */
-export function resumed(memory: AutopilotMemory): AutopilotMemory {
-  return { streak: 0, failures: memory.failures }
+/** „Fortsetzen“: Der Wächter holt wieder, auch nach einem Limit ohne Zeitpunkt, die Reihe beginnt von vorn. Die gescheiterten Tickets bleiben. */
+export function resumed(memory: AutopilotMemory, now: number): AutopilotMemory {
+  return { streak: 0, failures: memory.failures, ...continuedLimit(memory, now) }
 }
 
 /**
@@ -437,6 +452,10 @@ export interface AutopilotState {
   remote?: RemoteTicket[] | undefined
   syncProblem?: (typeof SYNC_PROBLEMS)[number] | undefined
   waitingReview?: number | undefined
+  /** Das Konto ist am Limit: Der Wächter startet nichts, bis `until` oder „Fortsetzen“ (mehrere-konten/10). */
+  limit?: AccountLimit | undefined
+  /** Das Konto braucht den Nutzer: Der Wächter startet nichts, bis es wieder geht (mehrere-konten/04, 08). */
+  account?: AccountNeed | undefined
   runningHeadless?: boolean | undefined
   known: boolean
   on: boolean
@@ -452,6 +471,10 @@ export interface AutopilotState {
   selectionOffer?: SelectionOffer | undefined
 }
 
+/** Das Warten ohne Instanz und Zeit der Meldung: Die Oberfläche braucht nur das Ende. */
+const limitView = ({ limit }: AutopilotMemory): Pick<AutopilotState, 'limit'> =>
+  limit ? { limit: limit.until === undefined ? {} : { until: limit.until } } : {}
+
 /** Der Stand, solange der Wächter Board, Worktrees oder Status noch nicht kennt. */
 export function unknownState(
   config: AutopilotConfig,
@@ -462,6 +485,7 @@ export function unknownState(
     known: false,
     on: config.on,
     ...(memory.paused && { paused: memory.paused }),
+    ...limitView(memory),
     concurrency: config.concurrency,
     running: starting.size,
     trigger: undefined,
@@ -512,6 +536,7 @@ export function watchState(facts: WatchFacts): AutopilotState {
     ...(queue.waitingReview && { waitingReview: queue.waitingReview }),
     on: config.on,
     ...(memory.paused && { paused: memory.paused }),
+    ...limitView(memory),
     concurrency: config.concurrency,
     running: occupiedSlots(facts),
     trigger: queue.trigger,

@@ -30,9 +30,13 @@ async function antigravity({ prepare }: Pick<CliCalls, 'prepare'>, signal: Abort
   return antigravityWindows(parsedJson(stdout))
 }
 
-export function accountQuotas(calls: CliCalls): AccountQuota[] {
+/** `claude`: die Quelle des ersten Kontos (`claudeAccountQuota`, mehrere-konten/09), sonst nur sein Kontingent. */
+export function accountQuotas(
+  calls: CliCalls,
+  claude: AccountQuota = { id: 'claude', read: (signal) => claudeQuota(calls, signal) }
+): AccountQuota[] {
   return [
-    { id: 'claude', read: (signal) => claudeQuota(calls, signal) },
+    claude,
     { id: 'codex', read: (signal) => codexQuota(calls, signal) },
     {
       id: 'antigravity',
