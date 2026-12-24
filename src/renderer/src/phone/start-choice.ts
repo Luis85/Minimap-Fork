@@ -16,15 +16,22 @@ export type StartChoice = Pick<RemoteStart, 'provider' | 'model' | 'effort' | 'p
 export const startingWith = (source: { provider: string } | undefined): Partial<StartChoice> =>
   source ? { provider: providerOf(source), folder: 'worktree' } : {}
 
-/** Der gewählte Anbieter, solange er bereit ist, sonst der erste bereite. */
-function providerFor({ providers }: RemoteOffer, wanted: string | undefined): RemoteProvider | undefined {
+/**
+ * Der gewählte Anbieter, solange er bereit ist, sonst der erste bereite. `bound`: ohne Ausweichen, damit ein Verlauf
+ * nicht ungefragt an einen anderen Anbieter geht.
+ */
+function providerFor(
+  { providers }: RemoteOffer,
+  wanted: string | undefined,
+  bound: boolean
+): RemoteProvider | undefined {
   const ready = providers.filter(({ state }) => state === 'ready')
-  return ready.find(({ id }) => id === wanted) ?? ready[0]
+  return ready.find(({ id }) => id === wanted) ?? (bound ? undefined : ready[0])
 }
 
-/** Behält, was noch geht. Ohne bereiten Anbieter gibt es nichts zu wählen. */
-export function chosen(offer: RemoteOffer, wanted: Partial<StartChoice> = {}): StartChoice | undefined {
-  const provider = providerFor(offer, wanted.provider)
+/** Behält, was noch geht. Ohne bereiten Anbieter, mit `bound` ohne den gewählten, steht keine Wahl fest. */
+export function chosen(offer: RemoteOffer, wanted: Partial<StartChoice> = {}, bound = false): StartChoice | undefined {
+  const provider = providerFor(offer, wanted.provider, bound)
   const model = provider?.models.find(({ id }) => id === wanted.model) ?? provider?.models[0]
   const profile = provider?.profiles.find((item) => item === (wanted.profile ?? 'approval')) ?? provider?.profiles[0]
   if (!provider || !model || !profile) return undefined

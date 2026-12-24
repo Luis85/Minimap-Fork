@@ -24,6 +24,13 @@ describe('Auswahl für eine neue Session', () => {
     expect(chosen(offer(out))).toBeUndefined()
   })
 
+  it('weicht bei einer Fortsetzung auf keinen anderen Anbieter aus', () => {
+    const out = ready({ id: 'codex', state: 'signed-out', models: [], profiles: [] })
+    expect(chosen(offer(ready(), out), { provider: 'codex' }, true)).toBeUndefined()
+    expect(chosen(offer(ready()), { provider: 'gemini' }, true)).toBeUndefined()
+    expect(chosen(offer(ready(), out), { provider: 'claude' }, true)).toMatchObject({ provider: 'claude' })
+  })
+
   it('behält, was noch angeboten ist, und ersetzt den Rest', () => {
     const wanted = { provider: 'claude', model: 'm', effort: 'high', folder: 'worktree' } as const
     expect(chosen(offer(ready()), wanted)).toMatchObject({ effort: 'high', folder: 'main' })

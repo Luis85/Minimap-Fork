@@ -56,7 +56,7 @@ Unter **Übersicht** stehen die laufenden Sessions des Pull Requests: die mit ih
 
 ## Fremde Session in neuem Chat fortsetzen
 
-Wo das Handy eine Session aus einem anderen Terminal oder einer anderen App nur liest, steht neben **Nur lesen** der Knopf **In neuem Chat fortsetzen**. Er öffnet das Startformular mit **Letzte Nachricht**, **Letzte Antwort** und **Geänderte Dateien** zur Auswahl; Projekt und zunächst auch der Anbieter sind die der Session. Der Knopf fehlt ohne das Recht **Sessions starten**, bei geschlossenem Projekt und in Chats, in die das Handy selbst schreibt.
+Wo das Handy eine Session aus einem anderen Terminal oder einer anderen App nur liest, steht neben **Nur lesen** der Knopf **In neuem Chat fortsetzen**. Er öffnet das Startformular mit **Letzte Nachricht**, **Letzte Antwort** und **Geänderte Dateien** zur Auswahl; Projekt und zunächst auch der Anbieter sind die der Session. Ist ihr Anbieter nicht bereit, steht er mit diesem Wort da, und keiner ist vorgewählt: Der Verlauf geht nur an einen anderen, wenn du ihn wählst. Der Knopf fehlt ohne das Recht **Sessions starten**, bei geschlossenem Projekt und in Chats, in die das Handy selbst schreibt.
 
 - Das Handy schickt nur die Kennung der Session, die gewählten Teile und deinen Auftrag. Den Verlauf liest der Rechner, maskiert bekannte Geheimnisse und setzt daraus die erste Nachricht zusammen. Das Handy zeigt im neuen Chat davon nur deinen Auftrag, solange der Prompttext der Übergabe am Rechner derselbe ist; der ganze Text steht im Chat am Rechner.
 - Die fremde Session läuft unberührt weiter und belegt ihren Ordner, auch wenn sie frei ist. Darum ist **Neuer Worktree** vorgewählt.
