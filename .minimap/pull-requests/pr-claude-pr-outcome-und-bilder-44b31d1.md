@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-claude-pr-outcome-und-bilder-44b31d1"
 title: "PR-Beschreibungen: Outcome und Bild zuerst"
-stage: "in-development"
+stage: "in-review"
 claim:
   status: "claimed"
   since: "2026-12-24T13:10:43.887Z"
@@ -13,53 +13,53 @@ branch: "claude/pr-outcome-und-bilder-ba6f13"
 base: "main"
 worktree: ".claude/worktrees/pr-outcome-und-bilder-ba6f13"
 created_at: "2026-12-24T13:10:43.887Z"
-updated_at: "2026-12-24T17:45:49.481Z"
+updated_at: "2026-12-24T18:21:17.707Z"
 github:
   number: 371
   url: "https://github.com/MichaelKayos/Minimap/pull/371"
   node_id: "PR_kwDOWAAyNc8AAAABZ5FUJA"
   state: "open"
-  draft: true
+  draft: false
   author: "Luis85"
   assignees:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:in-development"
+    - "stage:in-review"
   milestone: null
-  head_sha: "c9278bcb20c0f2102631631793f93c806a277bbe"
+  head_sha: "a1378f3037b41e72d7db282a1545e12f215d4070"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
   mergeable: "mergeable"
-  merge_state: "unstable"
+  merge_state: "clean"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 0
+    passing: 25
     failing: 0
-    pending: 2
-    skipped: 12
+    pending: 0
+    skipped: 37
     failing_names: []
-  additions: 505
-  deletions: 43
-  changed_files: 27
-  commits: 2
+  additions: 554
+  deletions: 51
+  changed_files: 28
+  commits: 4
   comments: 0
   closing_issues: []
   created_at: "2026-12-24T17:45:45Z"
-  updated_at: "2026-12-24T17:45:48Z"
+  updated_at: "2026-12-24T18:21:16Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-24T17:45:49.481Z"
+  synced_at: "2026-12-24T18:21:17.707Z"
 ---
 
 # PR-Beschreibungen: Outcome und Bild zuerst
 
-`pr-claude-pr-outcome-und-bilder-44b31d1` · [#371](https://github.com/MichaelKayos/Minimap/pull/371) · Stufe: in-development
+`pr-claude-pr-outcome-und-bilder-44b31d1` · [#371](https://github.com/MichaelKayos/Minimap/pull/371) · Stufe: in-review
 
 ## Worum es geht
 
@@ -75,7 +75,7 @@ github:
 
 ## Tickets
 
-- `.scratch/native-pull-requests/issues/25-beschreibung-mit-outcome-und-bild.md` · in Arbeit
+- `.scratch/native-pull-requests/issues/25-beschreibung-mit-outcome-und-bild.md` · gebaut, Nachprüfen
 
 ## Von Hand prüfen
 
@@ -96,6 +96,7 @@ github:
 - `npm run pr:bild` (`scripts/lib/pr-image.mjs`): legt Bilder unter `refs/pr-bilder/<id>` ab, außerhalb von Branches und Klonen; die Adresse nennt den Commit und überlebt das Löschen des Branches
 - `docs/howto/bild-im-pull-request.md`: vom Clickdummy zum Bild im PR
 - `npm run ueberblick` liest den Satz hinter „Was“ (`scripts/ueberblick/lesen.ts`)
+- `/idea` nimmt die Vorlage statt einer eigenen Gliederung
 - `emptyDescription` in `scripts/lib/pr-record.mjs`: leere Vorlage für neue Datensätze
 
 </details>
@@ -105,10 +106,9 @@ github:
 <details>
 <summary>Checks auf dem letzten Commit</summary>
 
-- [ ] `npm run check:fast`
+- [x] `npm run check:fast`: bestanden
 - [ ] `npm run quality:change`
-- [ ] `Entwurf grün` auf dem letzten Commit
-- [ ] `CI grün` auf dem letzten Commit (erst nach dem Entwurf)
+- [ ] `CI grün` auf dem letzten Commit ([grün](https://github.com/MichaelKayos/Minimap/actions/runs/51639913992) auf `a1378f303`, danach nur `main` und das Ticket)
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
 </details>
