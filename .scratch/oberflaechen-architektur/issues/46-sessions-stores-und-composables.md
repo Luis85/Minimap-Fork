@@ -6,13 +6,15 @@
 
 **Blocked by:** 39, 44, 45, 71
 
-**Status:** ready-for-agent
+**Status:** needs-info
 
 Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 5 · Entscheidungen 1, 9, 26, 27, 44, 58
 
 **Anforderungen:** A4, A6, A11, A17, A21
 
-Größe: 6 Stores der Sessions unter den Importen des Rahmens. Muster: Ticket 31 (Explorer) und das Rezept in `docs/howto/neue-kern-erweiterung.md`. Nach Entscheidung 44 stellt der Bereich beim Umzug auf die Basis-Komponenten um; ob und worauf, steht erst mit Ticket 71 fest, das die Kriterien dafür hier nachträgt. Bis dahin beschreibt dieses Ticket nur den Umzug.
+**Offen:** Worauf der Bereich beim Umzug umstellt (Entscheidung 44), steht erst mit den Anforderungen der Bibliothek fest (Ticket 71); endet die Bibliothek nach G2, entscheidet der Nutzer, ob der Umzug ohne Umstellung läuft.
+
+Größe: 6 Stores der Sessions unter den Importen des Rahmens. Muster: Ticket 31 (Explorer) und das Rezept in `docs/howto/neue-kern-erweiterung.md`. Die Kriterien unten beschreiben nur den Umzug; die Kriterien der Umstellung trägt Ticket 71 nach.
 
 **Geteilte Dateien:** Erlaubnisliste (Ticket 17), Zuordnung (Ticket 16) und Liste der Importeure (Ticket 18): nur die eigenen Zeilen ändern.
 

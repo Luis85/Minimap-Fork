@@ -69,20 +69,70 @@ Der Rahmen der Oberfläche kennt heute seine Fachbereiche: `components/frame/` i
 
 Geschnitten am 24.12.2026 unter `.scratch/oberflaechen-architektur/issues/`, bei offenen Gates G2, G3 und G5 (Entscheidung 59). **Erster Schritt:** Ticket 12 (Terminal-Versuch) und daneben Stufe 0 ab Ticket 16; beide warten auf nichts.
 
-| Abschnitt | Tickets | Was |
-| --- | --- | --- |
-| Vorarbeit | 12 bis 15 | Terminal-Versuch, Entwurf je Art von Beitrag, ADR, dritte Prüfung und Urteil zu G2, G3, G5; 15 blockiert alles ab Stufe 1 |
-| Stufe 0 | 16 bis 20 | Liste Rahmen und gemeinsam, Zone mit Erlaubnisliste, Importeure der Rahmen-Stores, Module und Fachdateien an ihren Ort |
-| Stufe 1 | 21 bis 27 | Ansichtsregister, `ViewHost` und Vertrag, Lebensdauer, Ausfall, schmale API, die 15 festen Kern-Erweiterungen mit der Gruppe „Immer an“, `MainPages.vue` |
-| Stufe 2 | 28 bis 33 | Linke Leiste und Ribbon, gemerkte Bereiche, `replaces`, Explorer, Kosten, Probe Teil 1 |
-| Stufe 3 | 34 bis 39 | Gespeicherte Felder offen, Felder und rechte Leiste aus dem Register, Titel und Statuswort, Probe Teil 2; 39 ist „weiter oder parken“ und blockiert die Stufen 4 bis 7 |
-| Stufe 4 | 40 bis 43 | Statusleiste, Titelzeile, Quellen der Suche, ein Wirt für Dialoge und Hinweise |
-| Stufe 5 | 44 bis 61 | Invarianten der Sessions, dann je Bereich ein Umzug (Sessions in drei Teilen), Folger der Umgebung |
-| Stufen 6 und 7 | 62, 63 | Behälter nach Maß als Fähigkeiten; Rezepte, Erlaubnisliste leer |
-| Importe ohne Stufe | 64 bis 66 | Einrichtung und Start, Suche und `ui/`, Importe ohne Art von Beitrag |
-| Bibliothek | 67 bis 71 | nur Wegfindung: Befund in der laufenden App, Versuch mit Nuxt UI, Problem und Ziel nachschärfen, Urteil zu G1 und G2, Anforderungen |
+Status: 34 `ready-for-agent`, 4 `ready-for-human` (15, 39, 70, 71), 22 `needs-info`: 37, 62, 64, 65 und 66 warten auf den Entwurf aus Ticket 13; 43 und die Umzüge 45 bis 60 warten auf die Anforderungen der Bibliothek (Ticket 71, Entscheidung 44). Blocker aus früheren Plänen im selben Bereich: 02 und 04 (Stufe 1), 03 (Stufe 3), 07 (Stufe 7), alle `needs-triage`.
 
-Status: 50 `ready-for-agent`, 4 `ready-for-human` (15, 39, 70, 71), 6 `needs-info` (37, 43, 62, 64, 65, 66; sie warten auf den Entwurf aus 13 oder auf die Bibliothek). Blocker aus früheren Plänen im selben Bereich: 02 und 04 (Stufe 1), 03 (Stufe 3), 07 (Stufe 0), alle `needs-triage`.
+Vorarbeit 12 bis 15 · Stufe 0: 16 bis 20 · Stufe 1: 21 bis 27 · Stufe 2: 28 bis 33 · Stufe 3: 34 bis 39 · Stufe 4: 40 bis 43 · Stufe 5: 44 bis 61 · Stufen 6 und 7: 62, 63 · Importe ohne Stufe: 64 bis 66 · Bibliothek (nur Wegfindung): 67 bis 71. Ticket 15 blockiert alles ab Stufe 1, Ticket 39 („weiter oder parken“) die Stufen 4 bis 7.
+
+- `.scratch/oberflaechen-architektur/issues/12-terminal-versuch-ueber-den-ansichts-vertrag.md` · offen · `ready-for-agent`
+- `.scratch/oberflaechen-architektur/issues/13-entwurf-ziel-je-art-von-beitrag.md` · offen · `ready-for-agent`
+- `.scratch/oberflaechen-architektur/issues/14-adr-rahmen-als-huelle.md` · offen · `ready-for-agent`
+- `.scratch/oberflaechen-architektur/issues/15-pruefungen-und-gate-urteil.md` · offen · `ready-for-human`
+- `.scratch/oberflaechen-architektur/issues/16-liste-rahmen-und-gemeinsam.md` · offen · `ready-for-agent`
+- `.scratch/oberflaechen-architektur/issues/17-zone-des-rahmens-mit-erlaubnisliste.md` · offen · `ready-for-agent`
+- `.scratch/oberflaechen-architektur/issues/18-importeure-der-rahmen-stores.md` · offen · `ready-for-agent`
+- `.scratch/oberflaechen-architektur/issues/19-module-des-rahmens-aus-fachordnern.md` · offen · `ready-for-agent`
+- `.scratch/oberflaechen-architektur/issues/20-fachdateien-ohne-region-aus-dem-rahmen.md` · offen · `ready-for-agent`
+- `.scratch/oberflaechen-architektur/issues/21-ansichtsregister-und-views.md` · offen · `ready-for-agent`
+- `.scratch/oberflaechen-architektur/issues/22-viewhost-und-ansichts-vertrag.md` · offen · `ready-for-agent`
+- `.scratch/oberflaechen-architektur/issues/23-lebensdauer-und-rueckfrage.md` · offen · `ready-for-agent`
+- `.scratch/oberflaechen-architektur/issues/24-ausfall-einer-ansicht.md` · offen · `ready-for-agent`
+- `.scratch/oberflaechen-architektur/issues/25-schmale-api-des-rahmens.md` · offen · `ready-for-agent`
+- `.scratch/oberflaechen-architektur/issues/26-feste-kern-erweiterungen-anlegen.md` · offen · `ready-for-agent`
+- `.scratch/oberflaechen-architektur/issues/27-main-pages-aus-dem-register.md` · offen · `ready-for-agent`
+- `.scratch/oberflaechen-architektur/issues/28-linke-leiste-und-ribbon-aus-dem-register.md` · offen · `ready-for-agent`
+- `.scratch/oberflaechen-architektur/issues/29-gemerkte-bereiche-offen.md` · offen · `ready-for-agent`
+- `.scratch/oberflaechen-architektur/issues/30-ersetzen-je-ansichtstyp.md` · offen · `ready-for-agent`
+- `.scratch/oberflaechen-architektur/issues/31-explorer-zieht-vollstaendig-um.md` · offen · `ready-for-agent`
+- `.scratch/oberflaechen-architektur/issues/32-kosten-vollstaendig-und-ersetzbar.md` · offen · `ready-for-agent`
+- `.scratch/oberflaechen-architektur/issues/33-probe-erweiterung-ribbon-und-ersetzung.md` · offen · `ready-for-agent`
+- `.scratch/oberflaechen-architektur/issues/34-gespeicherte-felder-offen.md` · offen · `ready-for-agent`
+- `.scratch/oberflaechen-architektur/issues/35-inhalte-der-felder-aus-dem-register.md` · offen · `ready-for-agent`
+- `.scratch/oberflaechen-architektur/issues/36-rechte-leiste-aus-dem-register.md` · offen · `ready-for-agent`
+- `.scratch/oberflaechen-architektur/issues/37-titel-und-statuswort-eines-inhalts.md` · offen · `needs-info`
+- `.scratch/oberflaechen-architektur/issues/38-probe-erweiterung-feld-und-rechte-leiste.md` · offen · `ready-for-agent`
+- `.scratch/oberflaechen-architektur/issues/39-weiter-oder-parken.md` · offen · `ready-for-human`
+- `.scratch/oberflaechen-architektur/issues/40-statusleiste-aus-beitraegen.md` · offen · `ready-for-agent`
+- `.scratch/oberflaechen-architektur/issues/41-titelzeile-behaelter-fuer-kern-erweiterungen.md` · offen · `ready-for-agent`
+- `.scratch/oberflaechen-architektur/issues/42-quellen-der-suche-als-beitrag.md` · offen · `ready-for-agent`
+- `.scratch/oberflaechen-architektur/issues/43-ein-wirt-fuer-dialoge-hinweise-fehler.md` · offen · `needs-info`
+- `.scratch/oberflaechen-architektur/issues/44-invarianten-der-sessions.md` · offen · `ready-for-agent`
+- `.scratch/oberflaechen-architektur/issues/45-sessions-raster-und-uebersicht-als-ansichten.md` · offen · `needs-info`
+- `.scratch/oberflaechen-architektur/issues/46-sessions-stores-und-composables.md` · offen · `needs-info`
+- `.scratch/oberflaechen-architektur/issues/47-sessions-dialoge.md` · offen · `needs-info`
+- `.scratch/oberflaechen-architektur/issues/48-terminal-zieht-um.md` · offen · `needs-info`
+- `.scratch/oberflaechen-architektur/issues/49-board-zieht-um.md` · offen · `needs-info`
+- `.scratch/oberflaechen-architektur/issues/50-workflows-zieht-um.md` · offen · `needs-info`
+- `.scratch/oberflaechen-architektur/issues/51-vorschau-zieht-um.md` · offen · `needs-info`
+- `.scratch/oberflaechen-architektur/issues/52-arbeitsstaende-zieht-um.md` · offen · `needs-info`
+- `.scratch/oberflaechen-architektur/issues/53-einstellungen-ziehen-um.md` · offen · `needs-info`
+- `.scratch/oberflaechen-architektur/issues/54-autopilot-zieht-um.md` · offen · `needs-info`
+- `.scratch/oberflaechen-architektur/issues/55-agentenzugriff-zieht-um.md` · offen · `needs-info`
+- `.scratch/oberflaechen-architektur/issues/56-projektkarte-zieht-um.md` · offen · `needs-info`
+- `.scratch/oberflaechen-architektur/issues/57-import-zieht-um.md` · offen · `needs-info`
+- `.scratch/oberflaechen-architektur/issues/58-whiteboard-zieht-um.md` · offen · `needs-info`
+- `.scratch/oberflaechen-architektur/issues/59-konten-ziehen-um.md` · offen · `needs-info`
+- `.scratch/oberflaechen-architektur/issues/60-worktrees-und-git-dialoge.md` · offen · `needs-info`
+- `.scratch/oberflaechen-architektur/issues/61-folger-der-umgebung-als-beitraege.md` · offen · `ready-for-agent`
+- `.scratch/oberflaechen-architektur/issues/62-behaelter-nach-mass-in-faehigkeiten.md` · offen · `needs-info`
+- `.scratch/oberflaechen-architektur/issues/63-rezepte-und-leere-erlaubnisliste.md` · offen · `ready-for-agent`
+- `.scratch/oberflaechen-architektur/issues/64-einrichtung-und-start-ohne-importe.md` · offen · `needs-info`
+- `.scratch/oberflaechen-architektur/issues/65-suche-und-ui-ohne-importe.md` · offen · `needs-info`
+- `.scratch/oberflaechen-architektur/issues/66-importe-ohne-art-von-beitrag.md` · offen · `needs-info`
+- `.scratch/oberflaechen-architektur/issues/67-bibliothek-befund-statt-annahme.md` · offen · `ready-for-agent`
+- `.scratch/oberflaechen-architektur/issues/68-bibliothek-versuch-nuxt-ui.md` · offen · `ready-for-agent`
+- `.scratch/oberflaechen-architektur/issues/69-bibliothek-problem-und-ziel-nachschaerfen.md` · offen · `ready-for-agent`
+- `.scratch/oberflaechen-architektur/issues/70-bibliothek-gate-urteil.md` · offen · `ready-for-human`
+- `.scratch/oberflaechen-architektur/issues/71-bibliothek-anforderungen.md` · offen · `ready-for-human`
 
 ## Änderungen
 
@@ -126,8 +176,8 @@ Status: 50 `ready-for-agent`, 4 `ready-for-human` (15, 39, 70, 71), 6 `needs-inf
 - Entscheidungen 48 bis 57 (24.12.2026) zu den P1 der zweiten Prüfung: Geltung der Hypothese je Art von Beitrag, A15, `settings.ts` im Umfang, alte Namen, Ausfall der Einstellungen, Sperre ab Stufe 1, Prüfung für A20, Testregel, Konten als Erweiterung, Zuordnung der zwölf unklaren Stores und Composables
 - Nachzählung liegt unter `research/`: 205 Importe der Rahmenseite in Bereiche; für 25 von 89 Importen von Komponenten und Modulen ist keine Stufe zuständig, und 34 der 36 Importe der Stufen 1 bis 4 zeigen in Bereiche, die erst in Stufe 5 Erweiterung werden
 - Auftrag vom 24.12.2026: den ganzen Umbau als Tickets schneiden und den Pull Request `ready-for-dev` setzen. Geschnitten in die Tickets 12 bis 71 (Entscheidungen 58 bis 61, Bibliothek 5); `npm run wertstrom:spur`: 21 von 21 Anforderungen des Rahmens mit Ticket
-- Prüfung des Plans der Bibliothek (24.12.2026, auf `c263e0234`): G1 und G2 nicht erfüllt, 3 P0, 8 P1, 3 P2. Nicht eingearbeitet; die Tickets 67 bis 70 antworten darauf
-- Definition of Ready: 6 Tickets tragen `needs-info`, und die Blocker 02, 03, 04, 07 tragen `needs-triage`; ob das Label `ready-for-dev` trotzdem gesetzt wird, entscheidet der Nutzer
+- Prüfung des Plans der Bibliothek (24.12.2026, auf `c263e0234`): G1 und G2 nicht erfüllt, 3 P0, 8 P1, 3 P2. Nicht eingearbeitet; die Tickets 67 bis 70 antworten darauf. Endet die Bibliothek nach G2, bleiben Ticket 43 und die Umzüge 45 bis 60 blockiert, bis Entscheidung 44 neu entschieden ist
+- Definition of Ready: 22 Tickets tragen `needs-info` (6 warten auf den Entwurf, 16 auf die Bibliothek), und die Blocker 02, 03, 04, 07 tragen `needs-triage`; ob das Label `ready-for-dev` trotzdem gesetzt wird, entscheidet der Nutzer
 - Nächster Schritt: Ticket 12 (Terminal-Versuch) und Stufe 0 ab Ticket 16
 - Bibliothek: Problem, Hypothese, Ziel und Umfang als Entwurf nach `frame-problem`; kleinstes Inkrement sind die Meldungen einer Ansicht (Fehler, Leer, Laden, Hinweis) in einem Bereich mit einer Prüfung und dem Versuch mit Nuxt UI; G1 und G2 offen
 - G1 und G4 erfüllt, G2, G3 und G5 offen; Entwurf, ADR und Urteil sind die Tickets 13 bis 15

@@ -297,7 +297,7 @@ Die Seite einer Kern-Erweiterung steht schon heute in ihren Daten (`docs/howto/n
 
 Geschnitten am 24.12.2026 in die Tickets 12 bis 66 unter `issues/` (Entscheidungen 58 bis 60), bei offenen Gates G2, G3 und G5. Entwurf, ADR und Gate-Urteil (13 bis 15) blockieren alles ab Stufe 1; die Entscheidung „weiter oder parken“ (39) blockiert die Stufen 4 bis 7.
 
-Tickets je Stufe: Vorarbeit 12 bis 15 · Stufe 0: 16 bis 20 · Stufe 1: 21 bis 27 · Stufe 2: 28 bis 33 · Stufe 3: 34 bis 39 · Stufe 4: 40 bis 43 · Stufe 5: 44 bis 61 · Stufe 6: 62 · Stufe 7: 63 · Importe ohne Stufe: 64 bis 66. Die Anmeldung der Ansichten folgt Entscheidung 58: Die Spalte „Inhalt“ nennt für Stufe 5 nur noch den Rest je Bereich.
+Tickets je Stufe: Vorarbeit 12 bis 15 · Stufe 0: 16 bis 20 · Stufe 1: 21 bis 27 · Stufe 2: 28 bis 33 · Stufe 3: 34 bis 39 · Stufe 4: 40 bis 43 · Stufe 5: 44 bis 61 · Stufe 6: 62 · Stufe 7: 63 · Importe ohne Stufe: 64 bis 66. Die Anmeldung der Ansichten folgt Entscheidung 58: Die Spalte „Inhalt“ nennt für Stufe 5 nur noch den Rest je Bereich. Die Umzüge 45 bis 60 tragen `needs-info`, bis die Anforderungen der Bibliothek sagen, worauf ein Bereich umstellt (Entscheidung 44, dort Ticket 71); endet die Bibliothek nach G2, ist Entscheidung 44 neu zu entscheiden.
 
 | Stufe | Inhalt | Anforderungen | Hängt an |
 | --- | --- | --- | --- |

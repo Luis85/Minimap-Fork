@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** 07, 17
+**Blocked by:** 17
 
 **Status:** ready-for-agent
 
@@ -12,7 +12,7 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 
 **Anforderungen:** A1, A21
 
-`explorer/file-drag.ts` (5 Importe aus Ablagezonen) zieht mit dem bestehenden Ticket 07 um.
+Nicht hier: `explorer/file-drag.ts` (5 Importe aus Ablagezonen) zieht mit dem bestehenden Ticket 07 um; darauf wartet erst Ticket 63.
 
 ## Abnahmekriterien
 
