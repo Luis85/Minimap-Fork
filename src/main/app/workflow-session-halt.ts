@@ -78,12 +78,21 @@ export function workflowSessionHalt(parts: Parts): HaltSessions {
 
   const wake: HaltSessions['wake'] = async ({ environment, runId, sessionId, stillWanted }) => {
     const account = parts.resume.cli.accountOf?.(sessionId) as InstanceId | undefined
+    let launched = false
+    const { cli } = parts.resume
     try {
       const hold = await parts.accounts?.stop({ environment }, account, sessionId)
       if (hold) return hold
       const result = await resumeWithPrompt(
         {
           ...parts.resume,
+          cli: {
+            ...cli,
+            resumeInBackground(...call) {
+              launched = true
+              return cli.resumeInBackground(...call)
+            }
+          },
           canLaunch: async () => stillWanted(),
           async reserveManual(cwd) {
             const owner = { kind: 'workflow', label: runId, reuse: sessionId } as const
@@ -97,8 +106,8 @@ export function workflowSessionHalt(parts: Parts): HaltSessions {
       )
       return 'failure' in result ? resultOf(result.failure) : 'woken'
     } catch {
-      // Den Start selbst fängt `launchAttempt` ab: Hier scheiterte eine Prüfung davor.
-      return 'later'
+      // Vor dem Start ist ein neuer Versuch sicher, danach nie.
+      return launched ? 'resume-uncertain' : 'later'
     }
   }
 

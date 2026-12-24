@@ -54,6 +54,8 @@ async function sessionsOf(world: World, run: WorkflowRun): Promise<HaltedSession
     const facts = readFactsMarker(questionId)
     // Wartet der Schritt auf einen Menschen, arbeitet sie vielleicht trotzdem noch; eine ruhende bleibt stehen.
     const doing = facts ? 'working' : await world.sessionActivity?.(world.environment, sessionId).catch(() => undefined)
+    // Unbekannt heißt vielleicht arbeitend: Ein Halt darf sie nicht unerwähnt weiterlaufen lassen.
+    if (!doing || doing === 'unlisted') return { reason: 'unavailable' }
     if (doing === 'working') found.push({ sessionId, invocationId })
   }
   return found

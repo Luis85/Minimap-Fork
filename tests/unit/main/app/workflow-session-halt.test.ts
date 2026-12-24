@@ -41,6 +41,7 @@ function setup() {
   }
   const closeTerminal = vi.fn(async () => undefined)
   const release = vi.fn()
+  const holdStarting = vi.fn()
   const claimWriter = vi.fn(async () => (world.occupied ? { reason: 'busy' } : { value: { dispose: release } }))
   const parts = {
     stop: {
@@ -69,7 +70,7 @@ function setup() {
       sessionIdOf: vi.fn(async () => id),
       continuationOf: async () => undefined,
       worktreeOf: async () => undefined,
-      holdStarting: () => {},
+      holdStarting,
       terminals: {
         withBackgroundLease: async (_: SessionId, work: () => unknown) => (world.leased ? work() : undefined)
       }
@@ -82,7 +83,17 @@ function setup() {
   const halt = workflowSessionHalt(parts as unknown as Parts)
   const wake = () =>
     halt.wake({ environment: root as AbsolutePath, runId: 'lauf', sessionId: id, stillWanted: () => world.wanted })
-  return { world, cli, closeTerminal, claimWriter, release, halt, wake, sessionIdOf: parts.resume.sessionIdOf }
+  return {
+    world,
+    cli,
+    closeTerminal,
+    claimWriter,
+    release,
+    holdStarting,
+    halt,
+    wake,
+    sessionIdOf: parts.resume.sessionIdOf
+  }
 }
 
 describe('Ansehen', () => {
@@ -169,5 +180,22 @@ describe('Wecken', () => {
     context.cli.resumeInBackground.mockResolvedValueOnce({ ok: true, value: { attachId, output: '', copy: true } })
     expect(await context.wake()).toBe('resume-failed')
     expect(context.cli.stop).toHaveBeenCalledWith(attachId)
+  })
+  it('hält eine Kopie, die sich nicht wegräumen lässt, für ungewiss', async () => {
+    const context = setup()
+    context.cli.resumeInBackground.mockResolvedValueOnce({ ok: true, value: { attachId, output: '', copy: true } })
+    context.cli.stop.mockRejectedValueOnce(new Error('weg'))
+    expect(await context.wake()).toBe('resume-uncertain')
+  })
+  it('scheitert etwas nach dem Start, ist er ungewiss; davor ist ein neuer Versuch sicher', async () => {
+    const after = setup()
+    after.holdStarting.mockImplementationOnce(() => {
+      throw new Error('danach')
+    })
+    expect(await after.wake()).toBe('resume-uncertain')
+    const before = setup()
+    before.claimWriter.mockRejectedValueOnce(new Error('davor'))
+    expect(await before.wake()).toBe('later')
+    expect(before.cli.resumeInBackground).not.toHaveBeenCalled()
   })
 })

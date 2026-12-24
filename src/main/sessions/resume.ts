@@ -278,7 +278,8 @@ async function resumeInBackground(
   const { attachId, output, copy, removed } = reply
   // Lief die Session doch schon, startet `claude` stattdessen eine Kopie. Das
   // sagt seine Ausgabe, und die ID danach ist eine andere. Eins davon genügt.
-  if (copy) return rejectCopy(cli, attachId, output, removed)
+  const copied = () => rejectCopy({ cli, unattended: prompt !== undefined }, attachId, output, removed)
+  if (copy) return copied()
   // Der Prozess ist da, nur nicht zugeordnet: Mit einem Auftrag kann er schon arbeiten.
   const unproven = prompt === undefined ? 'cli-failed' : 'unclear-start'
   const unchecked = (message: string) => refused(unproven, `${message}\n${output}`)
@@ -289,15 +290,15 @@ async function resumeInBackground(
     return unchecked(messages().failures.resume.listFailed(attachId, String(error)))
   }
   if (!startedId) return unchecked(messages().failures.resume.notListed(attachId))
-  if (startedId !== sessionId) return rejectCopy(cli, attachId, output, removed)
+  if (startedId !== sessionId) return copied()
   // Erst nach der Prüfung auf eine Kopie: Die hat auch eine andere ID.
   holdStarting(attachId, sessionId)
   return {}
 }
 
-/** Räumt die Kopie weg und meldet, was aus ihr wurde. */
+/** Räumt die Kopie weg und meldet, was aus ihr wurde. Mit einem Auftrag arbeitet eine gebliebene schon: ungewiss. */
 async function rejectCopy(
-  cli: Pick<ClaudeCli, 'stop' | 'remove'>,
+  { cli, unattended }: { cli: Pick<ClaudeCli, 'stop' | 'remove'>; unattended: boolean },
   attachId: AttachId,
   output: string,
   onRemoved?: () => void
@@ -307,5 +308,6 @@ async function rejectCopy(
     .then(async ({ exitCode }) => exitCode === 0 && (await cli.remove(attachId)).exitCode === 0)
     .catch(() => false)
   if (removed) onRemoved?.()
-  return refused('cli-failed', `${messages().failures.resume.copy(attachId, removed)}\n${output}`)
+  const kind = unattended && !removed ? 'unclear-start' : 'cli-failed'
+  return refused(kind, `${messages().failures.resume.copy(attachId, removed)}\n${output}`)
 }

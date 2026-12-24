@@ -134,6 +134,21 @@ describe('Anhalten', () => {
     expect(await context.halt()).toEqual({ reason: 'resting' })
     expect(context.state()?.status).toBe('waiting')
   })
+  it('beendet auch die Session einer Bestätigung, solange sie noch arbeitet', async () => {
+    const context = haltHarness(directory, [promptNode('job', 'confirmation')])
+    await context.begin()
+    await context.waits()
+    expect(await context.halt()).toEqual({ state: 'halted' })
+    expect(context.world.log).toEqual(['end s1 paused'])
+  })
+  it('hält nicht an, wenn sich nicht sagen lässt, ob die Session einer Bestätigung arbeitet', async () => {
+    const context = haltHarness(directory, [promptNode('job', 'confirmation')])
+    await context.begin()
+    await context.waits()
+    context.world.activity = undefined
+    expect(await context.halt()).toEqual({ reason: 'unavailable' })
+    expect(context.state()?.status).toBe('waiting')
+  })
   it('braucht dich mit dem Grund, wenn sich die Session nicht beenden lässt', async () => {
     const context = await working()
     context.sessions.end.mockResolvedValueOnce('failed')
