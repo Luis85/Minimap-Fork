@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 
 defineProps<{ name: string; choices: readonly string[]; disabled: boolean }>()
-const option = defineModel<number>()
+const option = defineModel<number | undefined>()
 const t = useMessages()
 const label = computed(() => t.value.inbox.questions.options)
 </script>
