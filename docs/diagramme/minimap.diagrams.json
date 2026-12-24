@@ -1,7 +1,7 @@
 {
   "format": "minimap-diagrams/1",
   "title": "Minimap verstehen",
-  "revision": "914837243",
+  "revision": "47c04a703",
   "language": "de",
   "diagrams": {
     "system": {
@@ -27,21 +27,21 @@
           "label": "Claude Code",
           "kind": "system",
           "description": "Coding-Agent von Anthropic",
-          "source": "src/main/adapters/claude-cli/index.ts:2"
+          "source": "src/main/adapters/claude-cli/index.ts:45"
         },
         {
           "id": "codex",
           "label": "Codex",
           "kind": "system",
           "description": "Coding-Agent von OpenAI",
-          "source": "src/main/adapters/codex/process.ts:164"
+          "source": "src/main/adapters/codex/process.ts:147"
         },
         {
           "id": "gemini",
           "label": "Antigravity",
           "kind": "system",
           "description": "Coding-Agent von Google",
-          "source": "src/main/adapters/gemini-provider/cli.ts:123"
+          "source": "src/main/adapters/gemini-provider/cli.ts:119"
         },
         {
           "id": "ollama",
@@ -107,7 +107,7 @@
           "description": "Nehmen Anfragen der Oberfläche an",
           "technology": "TypeScript",
           "parent": "main",
-          "source": "src/main/app/request-routes.ts:1"
+          "source": "src/main/app/request-routes.ts:7"
         },
         {
           "id": "logic",
@@ -125,7 +125,7 @@
           "description": "Schnittstellen zu allem Fremden oder Langsamen",
           "technology": "TypeScript",
           "parent": "main",
-          "source": "src/main/ports/environment-files.ts:1"
+          "source": "src/main/ports/environment-files.ts:227"
         },
         {
           "id": "adapters",
@@ -134,7 +134,7 @@
           "description": "Rufen Dateisystem, Git und Agenten-CLIs auf",
           "technology": "Node, Electron",
           "parent": "main",
-          "source": "src/main/adapters/node-files/text-files.ts:1"
+          "source": "src/main/adapters/node-files/text-files.ts:38"
         }
       ],
       "relations": [
@@ -150,21 +150,24 @@
           "from": "minimap",
           "to": "claude",
           "label": "startet und liest Sessions",
-          "protocol": "CLI · Agent SDK"
+          "protocol": "CLI · Agent SDK",
+          "source": "src/main/adapters/claude-cli/index.ts:45"
         },
         {
           "id": "zu-codex",
           "from": "minimap",
           "to": "codex",
           "label": "startet und liest Sessions",
-          "protocol": "App Server"
+          "protocol": "App Server",
+          "source": "src/main/adapters/codex/process.ts:147"
         },
         {
           "id": "zu-gemini",
           "from": "minimap",
           "to": "gemini",
           "label": "startet Sessions",
-          "protocol": "CLI agy"
+          "protocol": "CLI agy",
+          "source": "src/main/adapters/gemini-provider/cli.ts:119"
         },
         {
           "id": "zu-ollama",
@@ -185,7 +188,8 @@
           "from": "minimap",
           "to": "github",
           "label": "liest und schreibt Pull Requests",
-          "protocol": "CLI gh"
+          "protocol": "CLI gh",
+          "source": "src/main/adapters/github-cli/command.ts:55"
         },
         {
           "id": "bedient",
@@ -199,14 +203,16 @@
           "from": "ui",
           "to": "bridge",
           "label": "stellt eine Anfrage",
-          "protocol": "window.minimap"
+          "protocol": "window.minimap",
+          "source": "src/renderer/src/app/api.ts:8"
         },
         {
           "id": "reicht",
           "from": "bridge",
           "to": "main",
           "label": "reicht sie weiter",
-          "protocol": "IPC"
+          "protocol": "IPC",
+          "source": "src/main/adapters/electron/app-shell.ts:76"
         },
         {
           "id": "antwortet",
@@ -220,14 +226,16 @@
           "from": "main",
           "to": "host",
           "label": "startet und verbindet ihn",
-          "protocol": "MessagePort"
+          "protocol": "MessagePort",
+          "source": "src/main/adapters/electron/extension-host-port.ts:56"
         },
         {
           "id": "main-claude",
           "from": "main",
           "to": "claude",
           "label": "startet und liest Sessions",
-          "protocol": "CLI · Agent SDK"
+          "protocol": "CLI · Agent SDK",
+          "source": "src/main/adapters/claude-cli/index.ts:45"
         },
         {
           "id": "main-git",
@@ -255,14 +263,16 @@
           "from": "logic",
           "to": "ports",
           "label": "ruft auf",
-          "protocol": "Interface"
+          "protocol": "Interface",
+          "source": "src/main/environment/environment-file.ts:26"
         },
         {
           "id": "setzt-um",
           "from": "adapters",
           "to": "ports",
           "label": "erfüllt",
-          "protocol": "Interface"
+          "protocol": "Interface",
+          "source": "src/main/adapters/node-files/text-files.ts:38"
         },
         {
           "id": "adapter-git",
