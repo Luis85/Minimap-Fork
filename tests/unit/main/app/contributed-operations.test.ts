@@ -153,6 +153,13 @@ describe('Tor mit Operationen einer Erweiterung', () => {
     expect(ran).not.toHaveBeenCalled()
   })
 
+  it('ohne Zugriff startet der Aufruf die Erweiterung nicht: Der Zugriff zählt vor ihrem Ziel', async () => {
+    const { ask, started, check } = app()
+    check.mockReturnValue({ reason: 'access-pending', askable: false })
+    await expect(ask()).resolves.toEqual({ reason: 'access-pending' })
+    expect(started).not.toHaveBeenCalled()
+  })
+
   it('startet sie nicht, antwortet der Aufruf extension-off, und sie fällt aus der Liste', async () => {
     const { ask, ids } = app({ failing: true })
     await expect(ask()).resolves.toEqual({ reason: 'extension-off' })

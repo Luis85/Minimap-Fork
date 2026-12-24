@@ -8,7 +8,9 @@
  *    dann, bei einer Operation einer Kern-Erweiterung, ob diese für seine Umgebung an ist (`extension-off`,
  *    agenten-zugriff/24); vor dem Handler noch einmal, denn der Schalter wirkt sofort,
  * 3. Eingabe nach dem Schema (`invalid-input`),
- * 4. Ziel der Operation (`scope` des Handlers: Umgebung des Fensters, „Seite mitsenden“, Eingabe des Nutzers),
+ * 4. bei einer Operation einer Kern-Erweiterung zuerst der Zugriff in der Umgebung des Aufrufers: Ihr `scope` startet
+ *    die Erweiterung, und das soll niemand ohne Stufe auslösen,
+ *    dann das Ziel der Operation (`scope` des Handlers: Umgebung des Fensters, „Seite mitsenden“, Eingabe des Nutzers),
  * 5. Zugriff über das Register (`access.check`, Ticket 07), das bei fehlender Stufe die Anfrage anlegt; fehlt das Ziel
  *    oder liegt es in einer anderen Umgebung, zuerst der Zugriff in der Umgebung des Aufrufers (`unreachable`), damit
  *    ein Aufrufer ohne Stufe nicht erfährt, ob es das Fenster gibt,
@@ -135,8 +137,14 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     return 'reason' in held ? { reason: held.reason } : refusalFields(refused)
   }
 
-  async function run(operation: AgentOperation, handler: OperationHandler, request: OperationRequest<AgentOperation>) {
+  async function run(operation: AgentOperation, request: OperationRequest<AgentOperation>) {
     const { caller, signal } = request
+    if (!kernel[operation.id]) {
+      const held = parts.access.check({ caller, required: operation.access, ...(await callerScope({ caller })) })
+      if ('reason' in held) return { reason: held.reason }
+    }
+    const handler = handlerFor(operation.id, caller.environment)
+    if (!handler) return off
     const scope = await handler.scope(request)
     if ('reason' in scope) return unreachable(operation, caller, scope)
     const verdict = parts.access.check({ caller, required: operation.access, ...scope })
@@ -172,8 +180,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
       const operation = findOperation(operations, call.operation)
       if (!operation) return { reason: 'unknown-operation' }
       if ('reason' in call.caller) return { reason: call.caller.reason }
-      const handler = handlerFor(operation.id, call.caller.environment)
-      if (!handler) return off
+      if (!handlerFor(operation.id, call.caller.environment)) return off
       const input = v.safeParse(operation.input, call.input)
       if (!input.success) {
         const { path, rule } = inputBreach(input.issues)
@@ -181,7 +188,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
       }
       const signal = call.signal ?? new AbortController().signal
       try {
-        const answer = await run(operation, handler, { caller: call.caller, input: input.output, signal })
+        const answer = await run(operation, { caller: call.caller, input: input.output, signal })
         if (!('reason' in answer)) return answer
         return known(operation, answer.reason) ? { ...refusalFields(answer), reason: answer.reason } : failed
       } catch {
