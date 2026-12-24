@@ -53,11 +53,6 @@ interface ServerOptions {
   /** Anfang des Namens der Pipe bzw. des Temp-Ordners, etwa `minimap-studio`. */
   prefix: string
   env?: Readonly<Record<string, string>>
-  /**
-   * Antworten in der Reihenfolge der Anfragen (Vorgabe: „studio“, „extensions“) oder nebeneinander
-   * (`false`: „interactions“ mit langen Warteaufrufen, agent-driven-interactions/02).
-   */
-  ordered?: boolean
 }
 
 /**
@@ -112,12 +107,10 @@ export function toolConfigFiles(folder: AbsolutePath): ToolConfigFiles {
 
 /**
  * Pipe, Dateien und Befehl für einen MCP-Prozess der App: auch für den Werkzeugsatz „extensions“
- * (erweiterungen/17, `../extension-tools/host.ts`) und `minimap-interactions`
- * (agent-driven-interactions/02, `../interactions-mcp/host.ts`), mit eigener Art im Startschalter und eigener Pipe.
+ * (erweiterungen/17, `../extension-tools/host.ts`), mit eigener Art im Startschalter und eigener Pipe.
  */
 export function pipeToolHost(options: HostOptions, spec: ServerOptions): LocalToolHost {
   const { folder, system } = options
-  const ordered = spec.ordered ?? true
 
   async function listen(accept: () => StudioPipePeer): Promise<StudioPipeListener | { reason: 'failed' }> {
     const listening = await listenForLines({
@@ -126,7 +119,7 @@ export function pipeToolHost(options: HostOptions, spec: ServerOptions): LocalTo
       folderPrefix: spec.prefix,
       socketName: 'gateway.sock',
       maxLine: MAX_LINE,
-      ordered,
+      ordered: true,
       accept
     })
     return listening ? { address: listening.address, dispose: listening.close } : { reason: 'failed' }

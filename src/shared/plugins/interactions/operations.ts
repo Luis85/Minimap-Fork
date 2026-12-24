@@ -1,6 +1,6 @@
 /**
- * Die Operationen der Interaktionsseiten in der Agenten-API (agenten-zugriff/26, ADR 0047): je Werkzeug von
- * `minimap-interactions` eine, mit demselben Eingabeschema. Nur eigene Läufe rufen sie (`callers`), ohne Rückfrage:
+ * Die Operationen der Interaktionsseiten in der Agenten-API (agenten-zugriff/26, ADR 0047): je Werkzeug des
+ * Controllers eine, mit demselben Eingabeschema. Nur eigene Läufe rufen sie (`callers`), ohne Rückfrage:
  * Die Freigabe ist die Wahl je Umgebung. Die Handler stehen in `src/main/ipc/plugins/interactions/operations.ts`.
  *
  * Getrennt von `./index.ts` und über `./contract.ts` an die Daten gehängt, damit die Schemas nicht im Einstieg der

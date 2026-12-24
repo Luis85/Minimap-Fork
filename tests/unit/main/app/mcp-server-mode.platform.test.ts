@@ -12,8 +12,7 @@ import { join, resolve } from 'node:path'
 import electron from 'electron'
 import { build } from 'electron-vite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { INTERACTIONS_SERVER } from '@src/shared/interactions/mcp'
-import { mcpServerArguments, type McpServerKind } from '@src/shared/mcp/server-switch'
+import { mcpServerArguments } from '@src/shared/mcp/server-switch'
 import { isRecord } from '@src/shared/util/as-object'
 
 let directory: string
@@ -94,7 +93,7 @@ function readMessages(
 }
 
 /** Startet das Bündel wie `claude` den Server aus `--mcp-config`; `request` schickt eine Zeile JSON-RPC. */
-function started(folder: string, kind: McpServerKind = 'extensions') {
+function started(folder: string, kind = 'extensions') {
   const env: Record<string, string | undefined> = {
     ...process.env,
     MINIMAP_EXTENSION_FOLDER: folder,
@@ -102,11 +101,11 @@ function started(folder: string, kind: McpServerKind = 'extensions') {
   }
   delete env['ELECTRON_RUN_AS_NODE']
   const args = mcpServerArguments({
-    kind,
+    kind: 'extensions',
     entry: join(directory, 'main', 'index.js'),
     profile: join(directory, 'profil'),
     system: process.platform
-  })
+  }).map((arg) => arg.replace('=extensions', `=${kind}`))
   // Die Linux-Runner der CI beschränken Namensräume ohne Rechte (AppArmor); die Sandbox von Chromium startet dort
   // nicht. Der Server-Modus lädt keine Seite, die sie bräuchte; die App selbst läuft weiter mit Sandbox.
   if (process.platform === 'linux') args.push('--no-sandbox')
@@ -187,29 +186,13 @@ describe('Hauptbündel als MCP-Server „extensions“ (Spec-Review P1-9)', () =
   }, 60_000)
 })
 
-describe('Hauptbündel als MCP-Server „interactions“ (agent-driven-interactions/02)', () => {
-  it('antwortet über stdio mit seinen Werkzeugen, ohne Token nur mit Abweisung, und endet mit seiner Eingabe', async () => {
+describe('Hauptbündel mit einer Art, die es nicht mehr gibt (agenten-zugriff/28)', () => {
+  it('ein alter Eintrag „interactions“ endet mit einem Fehler, statt die App zu starten', async () => {
     const project = await realpath(await mkdtemp(join(tmpdir(), 'minimap-mcp-mode-')))
     projects.push(project)
-    const { child, request, endInput, errors, strayAfterwards } = started(project, 'interactions')
-    const exited = once(child, 'close')
-
-    const hello = await request('initialize', {
-      protocolVersion: '2025-06-18',
-      capabilities: {},
-      clientInfo: { name: 'test', version: '1.0.0' }
-    })
-    expect(hello).toMatchObject({ result: { serverInfo: { name: INTERACTIONS_SERVER } } })
-    const listed = (await request('tools/list')) as { result: { tools: { name: string }[] } }
-    expect(listed.result.tools.map((tool) => tool.name)).toContain('create_interaction')
-    const refused = (await request('tools/call', { name: 'get_capabilities', arguments: {} })) as {
-      result: { isError?: boolean; structuredContent?: unknown }
-    }
-    expect(refused.result).toMatchObject({ isError: true, structuredContent: { reason: 'unauthorized' } })
-
-    endInput()
-    const [code] = await exited
-    expect(code, errors()).toBe(0)
-    expect(strayAfterwards()).toBeUndefined()
+    const { child, errors } = started(project, 'interactions')
+    const [code] = await once(child, 'close')
+    expect(code, errors()).toBe(1)
+    expect(errors()).toContain('Diese Art gibt es nicht')
   }, 60_000)
 })

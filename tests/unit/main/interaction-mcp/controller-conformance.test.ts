@@ -1,6 +1,6 @@
 /**
  * Dieselbe Nachrichtenform für Fake und echten Controller (agent-driven-interactions/02):
- * Eine Folge von Aufrufen läuft über MCP und Pipe einmal gegen den Fake aus
+ * Eine Folge von Aufrufen läuft einmal gegen den Fake aus
  * `tests/fakes/` und einmal gegen den Controller auf dem Buch aus 01. Jedes
  * Ergebnis besteht dasselbe Ausgabeschema, und die Form (Schlüssel und Typen)
  * ist gleich. Dazu die Grenzen, die nur der echte Controller hat.
@@ -172,7 +172,7 @@ describe('Controller auf dem Buch', () => {
     const second = begun()
     const revoked = agent.call('wait_for_response', { interactionId, afterSequence: 0, waitMs: 30_000 })
     await second
-    harness.gateway.revoke(agent.grant.id)
+    agent.close()
     expect((await revoked).structured).toMatchObject({ state: 'pending', cursor: 0 })
     expect(real.book()).toBe(before)
     expect(real.book().interactions[interactionId]?.events).toEqual([])

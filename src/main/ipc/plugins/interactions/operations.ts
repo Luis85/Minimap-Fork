@@ -7,7 +7,6 @@
  */
 import type { Caller } from '../../../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../../../shared/brands'
-import { AGENT_API_SERVER } from '../../../../shared/agent-api/server-identity'
 import { INTERACTION_TOOLS, type InteractionRequest, type InteractionTool } from '../../../../shared/interactions/mcp'
 import {
   inOperationWords,
@@ -45,8 +44,7 @@ function refusalOf({ reason, path, rule, check }: Refusal) {
 /** Was Minimap in einer Antwort selbst schreibt, in den Namen des Servers `minimap`. */
 function inNewNames(tool: InteractionTool, value: object): object {
   if (tool === 'get_docs') return asObject(valueInOperationWords(value))
-  if (tool === 'get_capabilities')
-    return { ...value, server: AGENT_API_SERVER.name, tools: INTERACTION_TOOLS.map(newToolName) }
+  if (tool === 'get_capabilities') return { ...value, tools: INTERACTION_TOOLS.map(newToolName) }
   const call = tool === 'get_template' && 'call' in value ? value.call : undefined
   return isRecord(call) ? { ...value, call: { ...call, name: newToolName('create_from_template') } } : value
 }

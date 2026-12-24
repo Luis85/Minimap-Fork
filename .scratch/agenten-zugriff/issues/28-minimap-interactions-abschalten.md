@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 28: Server `minimap-interactions` abschalten und gespeicherte Sessions umziehen
 
 **What to build:** Der Prozess `--minimap-mcp-server=interactions`, Pipe, Gateway, Vorbereitung je Lauf und die Variablen `MINIMAP_INTERACTIONS_*` fallen weg; gespeicherte Sessions aus `claude --bg` bekommen beim nächsten Wecken `minimap` in ihre Datei ([ADR 0047](../../../docs/adr/0047-ein-server-minimap-fuer-agenten-api-und-interaktionen.md), Migration).
@@ -12,15 +16,39 @@ Offene Frage 6 der ADR (Name von `interaction-sessions.json`) vor dem Bau kläre
 
 ## Abnahmekriterien
 
-- [ ] Eine Session aus `claude --bg`, gestartet vor dem Update mit Datei für `minimap-interactions`, behält Pfad und Präfix ihrer Datei; das nächste Wecken schreibt `minimap` hinein (oder keinen Server, wenn aus), die Session läuft weiter und erreicht die Interaktionen.
+- [ ] *(offen: Prüfung mit echtem Programm)* Eine Session aus `claude --bg`, gestartet vor dem Update mit Datei für `minimap-interactions`, behält Pfad und Präfix ihrer Datei; das nächste Wecken schreibt `minimap` hinein (oder keinen Server, wenn aus), die Session läuft weiter und erreicht die Interaktionen.
   - Prüfung: critical · Wiederherstellung: Profil mit alter Datei und `interaction-sessions.json`, Wecken, Aufruf gelingt · manual
-- [ ] Gespeicherte Fragen in `interactions.json` bleiben ihrer Session zugeordnet; ein Neustart der App verliert keine.
+  - Beleg (ohne echtes `claude`): `tests/unit/main/ipc/plugins/interactions/update.test.ts`, `tests/unit/main/agent-api/session-server-files.test.ts` („Sessions mit einer Datei von minimap-interactions“)
+- [x] Gespeicherte Fragen in `interactions.json` bleiben ihrer Session zugeordnet; ein Neustart der App verliert keine.
   - Prüfung: critical · Wiederherstellung mit Profil aus der alten Fassung · manual
-- [ ] Die Ausnahme des Kerns (`disarmInteractionSession`) gilt allgemein für die Datei von `minimap`; der Behälter der Erweiterung braucht keinen Rückfall `interactionSessionsOff` mehr oder nennt, warum doch.
+  - Beleg: `update.test.ts` mit `fixtures/agent-driven-interactions/speicher/format-1.json`: Frage nach dem Update und nach einem weiteren Neustart bei ihrer Session, eine andere liest sie nicht
+- [x] Die Ausnahme des Kerns (`disarmInteractionSession`) gilt allgemein für die Datei von `minimap`; der Behälter der Erweiterung braucht keinen Rückfall `interactionSessionsOff` mehr oder nennt, warum doch.
   - Prüfung: review · Fundstellen im Kern · manual
-- [ ] `McpServerKind` kennt `interactions` nicht mehr; `src/main/adapters/interactions-mcp/`, Gateway und Vorbereitung je Lauf in `src/main/interaction-mcp/` sind entfernt, der Controller bleibt; ein alter Eintrag mit `--minimap-mcp-server=interactions` startet nicht ins Fenster der App.
+  - Beleg: `disarmInteractionSession` und `interactionSessionsOff` gibt es nicht mehr (Suche unter `src/` ohne Treffer); `createSessionServerFiles` liegt im Kern und schreibt beim Wecken eine Datei ohne Server, auch wenn die Erweiterung aus ist
+- [x] `McpServerKind` kennt `interactions` nicht mehr; `src/main/adapters/interactions-mcp/`, Gateway und Vorbereitung je Lauf in `src/main/interaction-mcp/` sind entfernt, der Controller bleibt; ein alter Eintrag mit `--minimap-mcp-server=interactions` startet nicht ins Fenster der App.
   - Prüfung: standard · Test von `mcpServerKind` und Start mit altem Schalter · manual
-- [ ] `docs/breaking-changes.md` nennt die neuen Werkzeugnamen, das Ende von `minimap-interactions` und die Folge für laufende Sessions beim Update.
+  - Beleg: `tests/unit/shared/mcp/server-switch.test.ts`, `tests/unit/main/app/mcp-server-mode.platform.test.ts` (das gebaute Hauptprogramm endet mit dem alten Schalter mit Exit 1 und einer Meldung auf stderr); Ordner und Gateway entfernt
+- [x] `docs/breaking-changes.md` nennt die neuen Werkzeugnamen, das Ende von `minimap-interactions` und die Folge für laufende Sessions beim Update.
   - Prüfung: review · Inhalt mit ADR 0047 vergleichen · manual
+  - Beleg: Eintrag „Ein Server `minimap`; `minimap-interactions` endet“ mit Tabelle der Namen
 
 ## Comments
+
+2026-12-24 (Umsetzung, Claude): Gebaut. Lokal belegt; CI, E2E und die Prüfung mit echtem Programm stehen aus.
+
+Entscheidungen beim Bau:
+
+- **Offene Frage 6 (Name der Datei):** nach der Empfehlung der ADR eine neue Datei mit allgemeinem Namen, `session-server-files.json`. `interaction-sessions.json` zählt, solange es die neue nicht gibt, und bleibt unverändert stehen: Eine ältere Fassung findet dort weiter die Sessions von vor dem Update. Ordner `interactions-tool` und Anfang `session-` bleiben, weil die Startoptionen alter Sessions diese Pfade nennen.
+- **Alter Schalter:** `--minimap-mcp-server=<unbekannte Art>` ist eine Bitte um einen Server, nie um die App (`asksForMcpServer`): Exit 1 und eine Meldung auf stderr.
+- **Zwischen Update und Wecken:** Der alte Server einer noch laufenden Session findet seine Pipe nicht mehr und antwortet `unavailable`; das nächste Wecken schreibt `minimap`.
+- **Controller:** bleibt mit seiner Schnittstelle und den Namen seiner Werkzeuge (PR 343 baut darauf). Weg sind Gateway, Pipe, Vorbereitung je Lauf und die Option `ordered` der Pipe, die nur das Gateway brauchte.
+- **Tests:** Was über Gateway und stdio lief, prüft jetzt den Controller und die Operationen im selben Prozess (`controller-conformance.test.ts`, `foreign-principals.test.ts`).
+
+Prüfung mit echtem Programm (Kriterium 1), im Entwicklungs-Profil, nie in Sessions des Nutzers:
+
+1. Eine Fassung vor diesem Ticket starten (`main`, `npm run live -- start --folder=<Testordner mit Git>`), `minimap` in den Einstellungen und Interaktionen für den Ordner an. Session-Art „Terminal“ (`claude --bg`), Prompt: „Lege mit `create_interaction` eine Auswahl aus zwei Optionen an und beende dann deinen Zug.“ In den App-Daten Namen der Datei `interactions-tool/session-….json` und den Eintrag in `interaction-sessions.json` notieren. App beenden.
+2. Diese Fassung mit demselben Profil starten. Erwartet: Die Frage steht unter „Entscheidungen“.
+3. Die Frage beantworten und die Session wecken (Nachricht: „Lies mit `interactions_list` und `interactions_responses` die Antwort.“). Erwartet: dieselbe Datei am selben Pfad, darin nur `minimap`; die Session nennt die Antwort.
+4. Einstellungen › Agenten-API: `minimap` aus, Session erneut wecken. Erwartet: Datei ohne Server, die Session läuft weiter.
+5. App neu starten: Die Frage ist noch da.
+6. Das Programm mit `--minimap-mcp-server=interactions` starten: Es öffnet kein Fenster und endet mit Exit 1.

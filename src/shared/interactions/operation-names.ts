@@ -1,11 +1,11 @@
 /**
- * Die Namen der Interaktionsseiten in der Agenten-API (agenten-zugriff/26, ADR 0047, Entscheidung 2): je Werkzeug von
- * `minimap-interactions` die Operation, die es ersetzt. Bis agenten-zugriff/28 laufen beide Server; Beschreibungen und
- * Doku stehen darum einmal da, mit den alten Namen, und werden hier für den Server `minimap` übersetzt.
+ * Die Namen der Interaktionsseiten in der Agenten-API (agenten-zugriff/26, ADR 0047, Entscheidung 2): je Werkzeug des
+ * Controllers seine Operation am Server `minimap`. Beschreibungen und Doku nennen die Werkzeuge des Controllers und
+ * werden hier übersetzt.
  */
 import { toolNameOf } from '../agent-api/define-operation'
 import { isRecord } from '../util/as-object'
-import { INTERACTION_TOOLS, INTERACTIONS_SERVER, isInteractionTool, type InteractionTool } from './mcp'
+import { INTERACTION_TOOLS, isInteractionTool, type InteractionTool } from './mcp'
 
 /** Je Werkzeug die Kennung seiner Operation. Umbenennen erhöht die Hauptnummer der Agenten-API. */
 export const OPERATION_OF_TOOL = {
@@ -30,13 +30,12 @@ const OLD_TOOLS = new RegExp(`\\b(?:${INTERACTION_TOOLS.join('|')})\\b`, 'g')
 export const newToolName = (tool: InteractionTool): string => toolNameOf(OPERATION_OF_TOOL[tool])
 
 /**
- * Ein Text über die Werkzeuge in den Worten des Servers `minimap`: Werkzeugnamen, der Name des Servers, der Grund
+ * Ein Text über die Werkzeuge in den Worten des Servers `minimap`: Werkzeugnamen, der Grund
  * `invalid-input` und die Form eines Fehlers in der Hülle. Der Skill `minimap-interactions` behält seinen Namen (Q49).
  */
 export const inOperationWords = (text: string): string =>
   text
     .replace(OLD_TOOLS, (name) => (isInteractionTool(name) ? newToolName(name) : name))
-    .replaceAll(`MCP server ${INTERACTIONS_SERVER}`, 'MCP server minimap')
     .replaceAll('invalid_input', 'invalid-input')
     .replaceAll('{reason,path,rule?,docs?}', '{reason,detail:{path,rule?,docs?}}')
     .replaceAll('Errors carry reason, path, rule and docs', 'Errors carry reason and detail {path, rule, docs}')

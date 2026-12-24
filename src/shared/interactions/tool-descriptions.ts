@@ -1,8 +1,8 @@
 /**
  * Was ein Agent über die Werkzeuge der Interaktionsseiten liest (vertrag.md, agent-driven-interactions/46): Beschreibung
- * je Werkzeug und das kleine Schema des Inhalts. Der Server `minimap-interactions`
- * (`src/main/adapters/interactions-mcp/tools.ts`) nennt sie so, die Operationen der Erweiterung (agenten-zugriff/26,
- * `src/shared/plugins/interactions/operations.ts`) mit ihren eigenen Namen (`./operation-names.ts`).
+ * je Werkzeug und das kleine Schema des Inhalts. Hier stehen die
+ * Namen des Controllers; die Operationen der Erweiterung (agenten-zugriff/26,
+ * `src/shared/plugins/interactions/operations.ts`) nennen ihre eigenen (`./operation-names.ts`).
  */
 import type { InteractionTool } from './mcp'
 import { CONTENT_TYPES } from './mcp-results'
@@ -49,7 +49,7 @@ function createDescription(): string {
   ].join(' ')
 }
 
-/** Je Werkzeug die Beschreibung, mit den Namen des Servers `minimap-interactions`. */
+/** Je Werkzeug die Beschreibung, mit den Namen des Controllers. */
 export const TOOL_DESCRIPTIONS: Readonly<Record<InteractionTool, string>> = {
   get_capabilities: 'Purposes, modes, levels, limits and tools this Minimap supports. Call once before the first page.',
   create_interaction: createDescription(),

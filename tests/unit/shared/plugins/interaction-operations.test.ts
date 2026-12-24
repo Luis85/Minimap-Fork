@@ -35,14 +35,16 @@ describe('Operationen der Erweiterung interactions', () => {
     expect(create?.inputSchema).toMatchObject({ required: expect.arrayContaining(['requestKey']) })
     expect(create?.description).toContain('Errors carry reason and detail {path, rule, docs}')
     expect(create?.inputSchema['properties']).toMatchObject({ content: contentFrame })
+    // Teilersetzungen (agent-driven-interactions/17): `content` ist beim Ändern nicht Pflicht.
+    const update = tools.find(({ name }) => name === newToolName('update_interaction'))
+    expect(update?.inputSchema['required']).not.toContain('content')
+    expect(update?.inputSchema['properties']).toMatchObject({ sections: { type: 'array' } })
   })
 
   it('übersetzt nur Minimaps Namen; der Skill behält seinen', () => {
     expect(inOperationWords('get_docs, create_interaction: invalid_input {reason,path,rule?,docs?}')).toBe(
       'interactions_docs, interactions_create: invalid-input {reason,detail:{path,rule?,docs?}}'
     )
-    expect(inOperationWords('skill minimap-interactions on MCP server minimap-interactions')).toBe(
-      'skill minimap-interactions on MCP server minimap'
-    )
+    expect(inOperationWords('skill minimap-interactions')).toBe('skill minimap-interactions')
   })
 })

@@ -251,7 +251,7 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
     {
       member: 'contributions',
       reason:
-        'Entscheidungen der Workflows und Tokens von `minimap-interactions` vor dem Wecken (agent-driven-interactions/22, Q96); Dienste einer anderen Kern-Erweiterung, die API v1 kennt sie nicht.'
+        'Entscheidungen der Workflows (agent-driven-interactions/22); Dienste einer anderen Kern-Erweiterung, die API v1 kennt sie nicht.'
     },
     {
       member: 'autopilot',
@@ -276,7 +276,7 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
     {
       member: 'interactionProfile',
       reason:
-        'Fragen, Wahl je Umgebung, Vorlagen, Komponenten, Verknüpfungen und Dateien der Sessions (Port `InteractionProfile`); die API v1 hat nur eigene Einstellungen.'
+        'Fragen, Wahl je Umgebung, Vorlagen, Komponenten und Verknüpfungen (Port `InteractionProfile`); die API v1 hat nur eigene Einstellungen.'
     },
     {
       member: 'studioProfile',
@@ -285,7 +285,7 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
     {
       member: 'appFiles',
       reason:
-        'Ordner des MCP-Servers `minimap-interactions` und der Dateien für `--mcp-config`; die API v1 schreibt keine Dateien der App.'
+        'Ordner der vorbereiteten Pakete und der eingefrorenen Stände der Seiten; die API v1 schreibt keine Dateien der App.'
     },
     { member: 'log', reason: 'Protokoll der App mit Fehlerobjekt; `api.logger` nimmt nur Text.' },
     {
