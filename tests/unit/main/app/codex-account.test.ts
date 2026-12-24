@@ -108,13 +108,10 @@ describe('Codex in der Kontenliste', () => {
 describe('Codex abmelden', () => {
   const chat = { id: 'a', providerId: 'codex', location: 'app' } as unknown as Session
 
-  it('lehnt ab, solange ein Chat oder ein Terminal läuft', async () => {
+  it('lehnt ab, solange ein Terminal läuft; der Chat hat seine eigene Anmeldung und zählt nicht (D18)', async () => {
     const { login, run, chats, shells } = setup()
     chats.push(chat)
-    expect(await login('sign-out')).toEqual({ reason: 'sessions-running', running: 1 })
     shells.push({ agent: 'codex', ended: false }, { agent: 'codex', ended: true }, { ended: false })
-    expect(await login('sign-out')).toEqual({ reason: 'sessions-running', running: 2 })
-    chats.length = 0
     expect(await login('sign-out')).toEqual({ reason: 'sessions-running', running: 1 })
     expect(run).not.toHaveBeenCalled()
     shells.length = 0
@@ -122,10 +119,9 @@ describe('Codex abmelden', () => {
     expect(run.mock.lastCall?.[0]).toMatchObject({ args: ['logout'] })
   })
 
-  it('lehnt ab, wenn sich die laufenden Chats nicht feststellen lassen', async () => {
-    const { login, run, readable } = setup()
+  it('fragt nicht nach dem Verlauf der Chats, auch wenn er nicht lesbar ist', async () => {
+    const { login, readable } = setup()
     readable.chats = false
-    expect(await login('sign-out')).toEqual({ reason: 'sessions-unknown' })
-    expect(run).not.toHaveBeenCalled()
+    expect(await login('sign-out')).toMatchObject({ done: true })
   })
 })

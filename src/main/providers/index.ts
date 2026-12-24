@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { CODEX_ACCOUNT } from '../../shared/accounts/account'
 import type { AccountQuota } from '../ports/account-quota'
 import { createQuotaService } from './quota'
 export { createProviderPreferences, type ProviderPreferencesPort, type CodexProgram } from './preferences'
@@ -122,7 +123,8 @@ export function createProviderRegistry(
     active,
     () => targets().map((t) => t.instanceId),
     (id) => resolve(id)?.native?.quota?.() ?? [],
-    (id) => resolve(id)?.native?.limit?.()
+    (id) => resolve(id)?.native?.limit?.(),
+    (id) => id === CODEX_ACCOUNT.id
   )
   return { register, unregister, targets, offer, resolve, agent, agents, quota }
 }

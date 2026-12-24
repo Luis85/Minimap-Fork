@@ -68,12 +68,10 @@ export async function runningSessions(
   return found.size
 }
 
-/** Chats und offene Terminals von Codex; `undefined`: nicht festzustellen. */
-async function codexSessions(parts: SessionParts): Promise<number | undefined> {
-  const chats = await runningSessions(CODEX_ACCOUNT.id, parts)
-  if (chats === undefined) return undefined
-  const shells = parts.registry.environmentPages().flatMap(({ page }) => parts.terminals.shellsOf(page))
-  return chats + shells.filter(({ agent, ended }) => agent === CODEX_ACCOUNT.id && !ended).length
+/** Die offenen Terminals von Codex. Der Chat zählt nicht: Er hat seine eigene Anmeldung (D18). */
+function codexSessions({ registry, terminals }: Pick<SessionParts, 'registry' | 'terminals'>): number {
+  const shells = registry.environmentPages().flatMap(({ page }) => terminals.shellsOf(page))
+  return shells.filter(({ agent, ended }) => agent === CODEX_ACCOUNT.id && !ended).length
 }
 
 type Needs = Pick<AppParts, 'platform' | 'accountFolders'> &

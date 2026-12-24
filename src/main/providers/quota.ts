@@ -74,13 +74,17 @@ function cached(source: AccountQuota, appSignal: AbortSignal, queue: Serially, k
 /**
  * Pro App teilen sich Fenster laufende Abfragen. Kein Kontoinhalt wird auf die Platte geschrieben. Jedes Konto ist eine
  * eigene Quelle mit eigenem Zwischenspeicher (mehrere-konten/09); weitere kommen und gehen mit `add` und `remove`.
+ *
+ * @param ownLogin - ob der Chat der Instanz eine eigene Anmeldung hat (Codex, D18): Seine Fenster zeigt dann nur
+ *   `read`, solange das Konto keine nennt; über das Limit des Kontos sagen er und seine Meldungen nichts.
  */
 export function createQuotaService(
   sources: readonly AccountQuota[],
   active: (id: string) => boolean,
   targets: () => Id[],
   chat: (id: Id) => QuotaWindow[],
-  chatLimit: (id: Id) => LimitReport | undefined = () => undefined
+  chatLimit: (id: Id) => LimitReport | undefined = () => undefined,
+  ownLogin: (id: Id) => boolean = () => false
 ) {
   const lifetimeController = new AbortController()
   const queue = createSerially()
@@ -90,7 +94,8 @@ export function createQuotaService(
   const known = new Map<Id, QuotaWindow[]>()
   /** Seit wann die heutige Anmeldung gilt, sobald sie einmal wechselte; ältere Meldungen eines Chats zählen nicht. */
   const since = new Map<Id, number>()
-  const fromChat = (id: Id) => chat(id).filter(({ reportedAt }) => reportedAt >= (since.get(id) ?? 0))
+  const fromChat = (id: Id) =>
+    ownLogin(id) ? chat(id) : chat(id).filter(({ reportedAt }) => reportedAt >= (since.get(id) ?? 0))
   /** Was ein Turn ohne eigene Session über das Limit meldete, die jüngste Meldung je Instanz (mehrere-konten/10). */
   const reports = new Map<Id, LimitReport>()
   let started = false
@@ -139,14 +144,16 @@ export function createQuotaService(
   }
   /** Die zuletzt gelesenen Fenster, auch abgelaufene, mit ihrem `resetsAt`; fragt nichts ab (mehrere-konten/10). */
   function lastWindows(id: Id): QuotaWindow[] {
-    const windows = latestWindows([...(known.get(id) ?? []), ...fromChat(id)])
+    const windows = latestWindows([...(known.get(id) ?? []), ...(ownLogin(id) ? [] : fromChat(id))])
     if (windows.length) known.set(id, windows)
     return windows
   }
   /** Das Limit einer Instanz nach dem zuletzt Gelesenen, für Kontozustand und Autopilot; fragt nichts ab. */
   const limitOf = (id: Id): AccountLimit | undefined => reached(id, reportOf(id))?.limit
   function reportOf(id: Id): LimitReport | undefined {
-    const found = [reports.get(id), chatLimit(id)].filter((one) => one && one.at >= (since.get(id) ?? 0))
+    const found = [reports.get(id), ownLogin(id) ? undefined : chatLimit(id)].filter(
+      (one) => one && one.at >= (since.get(id) ?? 0)
+    )
     return found.toSorted((a, b) => (b?.at ?? 0) - (a?.at ?? 0))[0]
   }
   const reached = (id: Id, report: LimitReport | undefined) =>
