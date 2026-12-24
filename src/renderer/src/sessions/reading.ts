@@ -139,20 +139,21 @@ const isMcp = (name: string): boolean => name.startsWith('mcp__')
  * `Read` hintereinander sind kein Inhalt, sondern der Weg zur nächsten Nachricht.
  * Je Werkzeug zählt sie die Aufrufe, in der Reihenfolge des ersten Aufrufs;
  * Werkzeuge von MCP-Servern (oft Buchhaltung wie Pläne) stehen hinten. `calls`
- * behält jeden Aufruf in der Reihenfolge des Verlaufs.
+ * behält jeden Aufruf in der Reihenfolge des Verlaufs. Beginnt der Ausschnitt später, sagt `from`, an welcher Stelle:
+ * So behält jede Zeile ihren Schlüssel, wenn davor Älteres dazukommt.
  */
-export function groupHistory(entries: readonly HistoryEntry[]): ReadingRow[] {
+export function groupHistory(entries: readonly HistoryEntry[], from = 0): ReadingRow[] {
   const rows: ReadingRow[] = []
   entries.forEach((entry, index) => {
     if (entry.kind === 'message') {
-      rows.push({ kind: 'message', entry, key: index })
+      rows.push({ kind: 'message', entry, key: from + index })
       return
     }
     const last = rows.at(-1)
     const row =
       last?.kind === 'tools'
         ? last
-        : { kind: 'tools' as const, tools: [], calls: [], count: 0, subagents: 0, key: index }
+        : { kind: 'tools' as const, tools: [], calls: [], count: 0, subagents: 0, key: from + index }
     if (row !== last) rows.push(row)
     row.count += 1
     row.calls.push({ name: entry.name, target: entry.target })
