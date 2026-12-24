@@ -80,6 +80,35 @@ describe('Nachrichten veröffentlichen', () => {
       expect.objectContaining({ expectsResponse: false, replyTo: source.id })
     )
   })
+  it('sendet die gewählte Priorität und beginnt die nächste Nachricht wieder normal', async () => {
+    const data = snapshot([message(1, { from: 'agent:tester', to: ['human:owner'], kind: 'status' })])
+    const { wrapper, pinia, api } = mountWithApp(InboxComposer, {
+      props: { thread: data.threads[0]! },
+      api: {
+        inbox: {
+          chatDraft: vi.fn().mockResolvedValue(null),
+          saveChatDraft: vi.fn().mockResolvedValue({ ok: true }),
+          sendMessage: vi.fn().mockResolvedValue({ ok: true, id: message(2).id })
+        }
+      }
+    })
+    mounted = wrapper
+    useInboxStore(pinia).snapshot = data
+    await flushPromises()
+    const priority = () =>
+      wrapper
+        .findAll('label')
+        .find((label) => label.text().startsWith('Priorität'))!
+        .get('select')
+    expect(priority().element.value).toBe('normal')
+    await priority().setValue('urgent')
+    expect(priority().element.selectedOptions[0]?.text).toBe('Dringend')
+    await wrapper.get('textarea').setValue('Bitte sofort')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(api.inbox.sendMessage).toHaveBeenCalledWith(expect.objectContaining({ priority: 'urgent' }))
+    expect(priority().element.value).toBe('normal')
+  })
   it('beginnt mit dem Text und adressiert ein externes Postfach ohne Aktivierung', async () => {
     const data = snapshot([message(1)])
     data.profiles[0]!.provider = 'mailbox'

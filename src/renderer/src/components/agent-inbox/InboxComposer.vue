@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import InboxContinuation from './InboxContinuation.vue'
+import InboxPriority from './InboxPriority.vue'
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, nextTick } from 'vue'
 import { authoredMessageKinds } from '../../../../shared/agent-inbox/chat-writes'
 import { nameOf, type InboxThread } from '../../agent-inbox/threads'
@@ -53,6 +54,7 @@ const placeholder = computed(() =>
 )
 
 const continuation = computed({ get: () => draft.value.continuation, set: (value) => patch({ continuation: value }) })
+const priority = computed({ get: () => draft.value.priority, set: (value) => patch({ priority: value }) })
 const body = computed({ get: () => draft.value.body, set: (value) => patch({ body: value }) })
 const kind = computed({ get: () => draft.value.kind, set: (value) => patch(kindPatch(value)) })
 const expects = computed({ get: () => draft.value.expectsResponse, set: (value) => patch({ expectsResponse: value }) })
@@ -191,6 +193,7 @@ const sendLabel = computed(() =>
         <option v-for="kind in authoredMessageKinds" :key="kind" :value="kind">{{ t.inbox.kinds[kind] }}</option>
       </select>
       <InboxContinuation v-if="showContinuation" v-model="continuation" />
+      <InboxPriority v-model="priority" />
       <label v-if="showExpectation"><input v-model="expects" type="checkbox" />{{ words.expects }}</label>
       <InboxArtifact
         v-if="advanced"

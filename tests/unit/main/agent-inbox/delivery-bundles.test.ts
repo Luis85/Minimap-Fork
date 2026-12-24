@@ -62,6 +62,7 @@ describe('Bündel je Gespräch und Empfänger', () => {
 
   it.each([
     ['Dringendes', { patch: urgent }],
+    ['eine dringende Nachricht des Menschen', { patch: { priority: 'urgent' as const } }],
     ['eine Freigabe', { row: { approved: true } }],
     ['ein erneuter Versuch', { row: { attempt: 1 } }],
     ['eine Zeile ohne Zeitpunkt aus einem älteren Journal', { at: undefined }]
@@ -104,6 +105,11 @@ describe('Bündel je Gespräch und Empfänger', () => {
     expect(plan(all, 20_000, { ...profile, activation: 'manual' })).toEqual({ messages: [uid(1)] })
   })
 
+  it('lässt eine niedrige Priorität wie jede andere warten', () => {
+    const all = items([{ at: 1_000, patch: { priority: 'low' } }])
+    expect(plan(all, 20_999)).toEqual({ at: 21_000 })
+  })
+
   it('startet Antworten des Menschen einzeln und sofort', () => {
     const all = items([{ at: 1_000, patch: { expectsResponse: false } }, { at: 1_000 }])
     expect(plan(all, 1_000)).toEqual({ messages: [uid(1)] })
@@ -122,5 +128,11 @@ describe('Bündel je Gespräch und Empfänger', () => {
     expect(text).toMatchObject({ id: second.id, correlationId: second.correlationId })
     expect(text.body).toBe('1/2 · agent:tester · question\nErstens\n\n2/2 · human:owner · question\nZweitens')
     expect(bundledMessage([first])).toBe(first)
+  })
+
+  it('nennt die Priorität an ihrer Nachricht, nicht am ganzen Auftrag', () => {
+    const text = bundledMessage([message(1, { body: 'Erstens' }), message(2, { body: 'Zweitens', priority: 'urgent' })])
+    expect(text.body).toContain('Zweitens\n{"priority":"urgent"}')
+    expect(text.priority).toBeUndefined()
   })
 })

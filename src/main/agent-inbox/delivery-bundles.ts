@@ -5,7 +5,7 @@
  * Die jüngste Nachricht führt: Auf sie antwortet der Agent, unter ihrer Zustellung laufen Anspruch und Schreibrecht.
  * Die übrigen folgen ihr (`bundle`) mit demselben Lauf und bekommen denselben Ausgang, jede in ihrer eigenen Zeile.
  */
-import type { InboxMessage, InboxSnapshot } from '../../shared/agent-inbox/model'
+import { priorityOf, type InboxMessage, type InboxSnapshot } from '../../shared/agent-inbox/model'
 import type { AgentProfile } from '../../shared/agent-profiles/model'
 import type { SessionId } from '../../shared/brands'
 import { reservedTask } from './chain-controls'
@@ -37,7 +37,7 @@ export type Bundle = [...BundleItem[], BundleItem]
 /** Eine Zustellung mit dem Lauf, der für sie reserviert ist. */
 export type ReservedItem = BundleItem & { row: DeliveryRecord & { sessionId: SessionId; runId: string } }
 
-const urgent = ({ message }: BundleItem) => message.question?.priority === 'urgent'
+const urgent = ({ message }: BundleItem) => priorityOf(message) === 'urgent'
 
 /** Antworten des Menschen und Fortsetzungen haben einen eigenen Rückweg und starten einzeln und sofort. */
 function alone({ message }: BundleItem): boolean {
@@ -78,8 +78,8 @@ const position = ({ thread, message }: BundleItem) => thread.messages.findIndex(
 
 type Order = Omit<InboxMessage, 'isNew'>
 
-function section({ from, kind, body, context, question }: Order, index: number, all: readonly unknown[]) {
-  const details = context || question ? '\n' + JSON.stringify({ context, question }) : ''
+function section({ from, kind, body, context, question, priority }: Order, index: number, all: readonly unknown[]) {
+  const details = context || question || priority ? '\n' + JSON.stringify({ context, question, priority }) : ''
   return `${index + 1}/${all.length} · ${from} · ${kind}\n${body}${details}`
 }
 
@@ -134,7 +134,8 @@ export function bundledMessage<M extends Order>(messages: readonly [...M[], M]):
     body: messages.map(section).join('\n\n'),
     references: [...references.values()],
     context: undefined,
-    question: undefined
+    question: undefined,
+    priority: undefined
   }
 }
 
