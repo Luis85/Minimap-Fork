@@ -14,7 +14,7 @@ import type { EventSink } from '../../ports/event-sink'
 import type { WindowConnection } from '../../ports/connection'
 import type { createConsent, Refusal as Failure } from '../monitor/consent'
 import { createCollector } from './collect'
-import { queued } from './deferred'
+import { queued, type Deferred } from './deferred'
 import { valuesBefore } from './event-inputs'
 import { existingPulls } from './existing-pulls'
 import { createPullClaims } from './pull-claim'
@@ -178,6 +178,10 @@ export function createTriggers(parts: Parts) {
   /** Seit dem letzten Durchgang hat eine Aktivierung etwas übernommen. */
   let taken = false
 
+  /** Solange nur die Fastlane startet, merkt sich jedes neue Vorkommnis das: Es setzt nie etwas aus (workflows/88). */
+  const arriving = (fresh: Deferred[]): Deferred[] =>
+    parts.lane?.holds() ? fresh.map((one) => ({ ...one, held: true })) : fresh
+
   /**
    * Was `collect` für die Aktivierung fand, übernehmen; starten tut es `drain`. Die Werte brauchen nur die Definition; Fassung,
    * Rechte und Zuständigkeit prüft jeder Start selbst, und bis dahin steht das Vorkommnis schon in der Ablage.
@@ -198,11 +202,7 @@ export function createTriggers(parts: Parts) {
     if (doc && 'paused' in doc) return pause(row, doc.paused)
     const fresh = doc ? collected(update.events, doc.definition, all.runs) : []
     if ('paused' in fresh) return pause(row, fresh.paused, update.patch)
-    const deferred = queued(
-      row,
-      row.trigger,
-      parts.lane?.holds() ? fresh.map((one) => ({ ...one, held: true })) : fresh
-    )
+    const deferred = queued(row, row.trigger, arriving(fresh))
     if (!deferred) return pause(row, 'backlog', update.patch)
     // Cursor und wartende Vorkommnisse in einem Zug: Danach ist jedes entweder hier oder gestartet.
     const reserved = storage.replace(row, fresh.length ? { ...update.patch, deferred } : update.patch)

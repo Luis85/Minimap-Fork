@@ -75,18 +75,26 @@ export function createFastlane(data: Pick<WorkflowProfile, 'runs' | 'triggers'>,
 
   /** Niemand hält mehr: Die nächste Fastlane ist dran, bevor die übrige Arbeit weitergeht. */
   async function handOver() {
-    for (const { key, marked, runs, waiting } of survey.lanes().toSorted(byEntry)) {
-      if (!marked || stuck.has(key)) continue
-      const halted = runs.some(({ standing }) => standing === 'halted')
-      if (halted && turn === key && now() - given > STUCK) stuck.add(key)
-      else if (halted) return give(key)
-      if (halted || !waiting.length) continue
-      give(key)
-      for (const member of new Set(survey.rows().map((one) => one.member)))
-        if (waitsIn(member, key)) await member.controls?.drain(member.place.page())
-      if (first()) return
-    }
+    for (const lane of survey.lanes().toSorted(byEntry)) if (await takesOver(lane)) return
     give(undefined)
+  }
+
+  /** Ob es an dieser Fastlane weitergeht: Ihr Angehaltenes wird geweckt, oder etwas Wartendes beginnt. */
+  async function takesOver({ key, marked, runs, waiting }: Lane): Promise<boolean> {
+    if (!marked || stuck.has(key)) return false
+    if (runs.some(({ standing }) => standing === 'halted')) {
+      if (turn !== key || now() - given <= STUCK) {
+        give(key)
+        return true
+      }
+      stuck.add(key)
+      return false
+    }
+    if (!waiting.length) return false
+    give(key)
+    for (const member of new Set(survey.rows().map((one) => one.member)))
+      if (waitsIn(member, key)) await member.controls?.drain(member.place.page())
+    return !!first()
   }
 
   const waitsIn = (member: Member, key: string) =>
