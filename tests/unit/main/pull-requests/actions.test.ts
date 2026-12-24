@@ -147,6 +147,14 @@ describe('PR-Aktionen an der Projektgrenze', () => {
     git.nativeFolders.claimWriter = async () => ({ reason: 'busy' })
     expect(await change({ ...merge, kind: 'push' })).toEqual({ reason: 'busy' })
   })
+  it('zeigt Fastlane sofort nach dem Setzen, auch nach einem Neustart, und nimmt danach den Stand von GitHub (workflows/87)', async () => {
+    const { perform, change, remote, parts } = setup({ github })
+    expect((await perform({ kind: 'fastlane', id, on: true })).github?.labels).toEqual(['fastlane'])
+    expect(value(await createPullRequests(parts).list(root)).items[0]?.github?.labels).toEqual(['fastlane'])
+    expect((await perform({ kind: 'sync' })).github?.labels).toEqual([])
+    remote.fastlane = async () => ({ reason: 'signed-out' })
+    expect(await change({ kind: 'fastlane', id, on: true })).toEqual({ reason: 'signed-out' })
+  })
   it('verbindet und trennt GitHub unter Beibehaltung der lokalen ID und der Favoriten', async () => {
     const { perform, change, remote } = setup()
     const synced = value(await change({ kind: 'sync' }))
