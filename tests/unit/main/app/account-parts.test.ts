@@ -46,6 +46,8 @@ describe('Laufende Sessions eines Kontos', () => {
     expect(await runningSessions('claude:x', parts, agents)).toBe(1)
     const failed = async () => ({ ok: false as const, failure: { kind: 'cli-failed' as const, message: '' } })
     expect(await runningSessions('claude:x', parts, failed)).toBeUndefined()
+    // Ohne Bausteine des Kontos fragt niemand: Das heißt nicht „keine“.
+    expect(await runningSessions('claude:x', parts, () => undefined)).toBeUndefined()
   })
 
   it('zählt eine Session nur im Konto, dem sie gehört, und mit eigenem Namen nicht doppelt (D5)', async () => {
@@ -78,7 +80,10 @@ it('verbindet Plattform, Register der Anbieter und Sessions', async () => {
   }
   const providers = {
     targets: () => [{ instanceId: 'claude', kind: 'terminal' }] as never,
-    accounts: { sync: vi.fn(), agentOf: () => undefined },
+    accounts: {
+      sync: vi.fn(),
+      agentOf: () => ({ sessions: { listAgents: async () => ({ ok: true, value: [] }) } }) as never
+    },
     quota: {
       forget: vi.fn(),
       limitOf: (): AccountLimit | undefined => quota.limit,

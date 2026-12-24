@@ -59,6 +59,12 @@ async function setup() {
   const log = folderLog(undefined)
   const data = memoryAppData()
   const live: Session[] = []
+  /** Was `claude agents` je Konto nennt, auch aus fremden Terminals; `undefined`: nicht lesbar. */
+  const agents = new Map<string, { sessionId: string }[] | undefined>()
+  const listAgents = async (id: string) =>
+    agents.has(id) && !agents.get(id)
+      ? { ok: false, failure: { kind: 'cli-failed', message: '' } }
+      : { ok: true, value: agents.get(id) ?? [] }
   const { accounts } = composeAccounts(
     {
       platform: { id: 'linux', claudeDir: () => FIRST } as never,
@@ -69,7 +75,7 @@ async function setup() {
       log,
       providers: {
         targets: () => [],
-        accounts: { sync: vi.fn(), agentOf: () => undefined },
+        accounts: { sync: vi.fn(), agentOf: (id: string) => ({ sessions: { listAgents: () => listAgents(id) } }) },
         quota: { forget: vi.fn(), limitOf: () => undefined, onRead: () => {} }
       } as never
     },
@@ -113,6 +119,7 @@ async function setup() {
   return {
     signedIn,
     live,
+    agents,
     data,
     harness,
     page,
@@ -198,6 +205,15 @@ describe('Abmelden', () => {
     signedIn.delete(WORK)
     pty.exit({ code: 0 })
     expect(await done).toEqual({ done: true, state: { kind: 'signed-out' } })
+  })
+
+  it('fragt auch beim ersten Konto die CLI nach Sessions in fremden Terminals und anderen Ordnern (D9)', async () => {
+    const { agents, spawn, login, first } = await setup()
+    agents.set(first.id, [{ sessionId: 'anderswo' }])
+    expect(await login(first.id, 'sign-out')).toEqual({ reason: 'sessions-running', running: 1 })
+    agents.set(first.id, undefined)
+    expect(await login(first.id, 'sign-out')).toEqual({ reason: 'sessions-unknown' })
+    expect(spawn).not.toHaveBeenCalled()
   })
 })
 

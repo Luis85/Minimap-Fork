@@ -45,7 +45,8 @@ interface SessionParts {
 /**
  * Wie viele Sessions einer Instanz in den offenen Umgebungen laufen. Ein unbekannter Ort zählt als laufend, damit
  * „Entfernen“ im Zweifel ablehnt; `agents` nennt, was die CLI des Kontos selbst kennt, auch aus
- * anderen Ordnern und fremden Terminals; eine nicht lesbare Liste oder ein nicht lesbarer nativer Verlauf heißt „nicht festzustellen“.
+ * anderen Ordnern und fremden Terminals. Antwortet sie nicht oder ist der native Verlauf nicht lesbar, ist es nicht
+ * festzustellen (`undefined`), nie „keine“.
  */
 export async function runningSessions(
   id: string,
@@ -55,9 +56,9 @@ export async function runningSessions(
   const roots = new Set<AbsolutePath>(registry.environmentPages().map(({ environment }) => environment.path))
   const runs = ({ providerId, account, location }: Session) => (account ?? providerId) === id && location !== 'nowhere'
   const listed = await agents?.()
-  if (listed && !listed.ok) return undefined
+  if (agents && !listed?.ok) return undefined
   const nameOf = (sessionId: SessionId) => localId?.(id, sessionId) ?? sessionId
-  const found = new Set(listed?.value.map(({ sessionId }) => nameOf(sessionId)))
+  const found = new Set((listed?.ok ? listed.value : []).map(({ sessionId }) => nameOf(sessionId)))
   for (const root of roots) {
     const native = nativeSessions.overview.list(root)
     if (native.unavailable) return undefined
@@ -79,7 +80,10 @@ type Needs = Pick<AppParts, 'platform' | 'accountFolders'> &
   Pick<ReturnType<AppParts['logged']>, 'accounts'> & {
     log: Pick<Logger, 'info' | 'warn'>
     providers: Pick<ProviderRegistry, 'targets'> & {
-      accounts: Pick<AccountInstances, 'sync' | 'agentOf'>
+      accounts: Pick<AccountInstances, 'sync'> & {
+        /** Die Bausteine jedes Kontos, auch des ersten; `undefined`: nicht eingetragen. */
+        agentOf(id: string): { sessions: Pick<AgentSessions, 'listAgents'> } | undefined
+      }
       quota: Pick<ProviderRegistry['quota'], 'forget' | 'limitOf' | 'onRead'>
     }
     /** Der eine Startdienst der App (cli-aufrufe/45), noch ohne Konto. */

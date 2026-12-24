@@ -1,4 +1,5 @@
 /** Das Kontingent je Konto im Zusammenbau (mehrere-konten/09): Quellen der Konten zur Laufzeit und das Ende eines Turns. */
+import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { expect, it, vi } from 'vitest'
 import { compose } from '@src/main/app/compose'
@@ -6,6 +7,7 @@ import { composeStartupStatus } from '@src/main/app/provider-registry'
 import { localEvents } from '@src/main/page/local-events'
 import { createProviderRegistry } from '@src/main/providers'
 import type { AccountPlace } from '@src/main/ports/agent-cli'
+import { authHelp } from '@tests/fakes/claude-auth-help'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { sid } from '@tests/fakes/session-id'
 import { fakeShell, parts, run, settle, useComposeFolder } from './compose-fakes'
@@ -45,6 +47,31 @@ it('fragt ein neues Konto ohne Neustart mit eigener Quelle ab und ein entferntes
     })
     expect(await target.invoke('accounts.remove', PAGE, { id })).toEqual({ removed: true })
     expect(await target.invoke('providers.quota-ids', PAGE)).not.toContain(id)
+  } finally {
+    composed.dispose()
+  }
+})
+
+it('lehnt das Abmelden des ersten Kontos ab, solange dessen CLI eine Session kennt, auch ohne offenen Ordner (D9)', async () => {
+  const target = fakeShell()
+  const runClaude = async (args: readonly string[]) => ({
+    exitCode: 0,
+    stderr: '',
+    stdout: args.includes('--help') ? authHelp() : JSON.stringify([])
+  })
+  const claudeTerminal = () => ({ file: 'claude', args: [], env: {}, startMarker: null })
+  const host = parts('linux', { runClaude, claudeTerminal })
+  const { agentProvider, ...logged } = host.logged()
+  const listAgents = vi.fn(async () => ({ ok: true as const, value: [{ sessionId: sid('anderswo') }] as never }))
+  const sessions = { ...agentProvider.sessions, listAgents }
+  const composed = compose(
+    { ...host, logged: () => ({ ...logged, agentProvider: { ...agentProvider, sessions } }) },
+    target.shell
+  )
+  try {
+    await settle()
+    const request = { id: 'claude', action: 'sign-out', size: { cols: 80, rows: 24 }, connection: randomUUID() }
+    expect(await target.invoke('accounts.login', PAGE, request)).toEqual({ reason: 'sessions-running', running: 1 })
   } finally {
     composed.dispose()
   }
