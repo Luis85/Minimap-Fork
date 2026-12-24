@@ -55,7 +55,7 @@ flowchart LR
 - Neue Prozesse entstehen nur als Client oder als Helfer hinter einem Port (ADR 0024; prüft: niemand).
 - Der Router prüft bei jeder Nachricht erst die Art der Verbindung, dann die Eingabe (ADR 0024; prüft: Router).
 - Lokale Clients sprechen nur die versionierte Agenten-API, nie den internen Vertrag; ein neuer Fall wird eine Operation im Katalog (ADR 0034; Nutzer, 23.12.2026; prüft: lokale Tür).
-- Ein Operationskatalog trägt jede Tür, auch das Fenster ruft Fachliches darüber; im Vertrag bleibt, was nur ein Fenster kann (Plan Zielarchitektur, Vorschlag; prüft: niemand).
+- Ein Operationskatalog trägt jede Tür, auch das Fenster ruft Fachliches darüber; im Vertrag bleibt, was nur ein Fenster kann (Nutzer, 24.12.2026; prüft: niemand).
 - Agenten bekommen einen einzigen Server `minimap` ([ADR 0047](adr/0047-ein-server-minimap-fuer-agenten-api-und-interaktionen.md); Nutzer, 22.12.2026; prüft: niemand).
 
 ### Ebene 3: Schichten im Kern und im Fenster
@@ -136,6 +136,7 @@ flowchart LR
 
 - Jede native Session kreuzt die Harness-Laufzeit; sie umschließt den Aufruf des Modells mit Zeitleiste, Werkzeugen, Freigaben und Grenzen (Nutzer, 24.12.2026; prüft: niemand).
 - Beim Agent-Backend bleibt die Schleife beim Hersteller, beim Modell-Backend führt Minimap sie (Nutzer, 24.12.2026; erweitert [ADR 0029](adr/0029-ollama-als-eigener-anbieter.md) über Ollama hinaus; prüft: niemand).
+- ACP wird ein weiteres Agent-Backend unter der Harness-Laufzeit, nicht der Vertrag ihres Ports (Nutzer, 24.12.2026; [ADR 0020](adr/0020-agent-provider.md) bleibt; prüft: niemand).
 - Terminal-Sessions bleiben der Pro-Modus: nur erweitert, nie eingeschränkt (Nutzer, 24.12.2026; prüft: niemand).
 - Jeder Aufruf einer CLI steht im Katalog und startet über einen Port ([ADR 0045](adr/0045-ein-modul-fuer-alle-cli-aufrufe.md)).
 - Was einen Anbieter ausmacht, steht einmal in der Tabelle der Anbieter; Auswahllisten und Typen leiten sich daraus ab (ADR 0045).
@@ -156,7 +157,8 @@ flowchart LR
 
 - Einstellungen sind eine eigene Schicht des Kerns (Nutzer, 24.12.2026; prüft: niemand).
 - Jede Erweiterung, Kern wie Nutzer, übergibt ihre Einstellungen als Definitionen; Seite, Suche, Prüfung und Speichern entstehen daraus (Nutzer, 24.12.2026, Vorbild Obsidian ab 1.13; prüft: niemand).
-- Definitionen sind reine Daten in einem Format; der Kern prüft jeden Wert bei jedem Schreiben und meldet jede Änderung (Plan Zielarchitektur, Vorschlag; prüft: niemand).
+- Definitionen sind reine Daten in einem Format (Nutzer, 24.12.2026; prüft: niemand).
+- Der Kern prüft jeden Wert bei jedem Schreiben und meldet jede Änderung (Plan Zielarchitektur, Vorschlag; prüft: niemand).
 - Eine Einstellung hat genau eine Ablage ([ADR 0038](adr/0038-environment-md-beschreibt-und-konfiguriert-die-umgebung.md); prüft: niemand).
 
 **Sessions**
@@ -188,11 +190,12 @@ flowchart LR
 | Verläufe der Sessions in SQLite | JSON; SQLite-Speicher gebaut, nicht umgeschaltet | geplant, nach architecture/166 | kein Ticket |
 | `src/main/git/` als drei Funktionen: Worktrees, Git-Leiste, Prüfen | ein Ordner, eine Zone, keine geprüften Richtungen | geplant | kern-und-ports/08 |
 | Der Kern bietet HTTP, API, CLI und MCP; die Oberfläche ist nur ein Client | 3 Operationen im Katalog der Agenten-API; das Fenster über den eigenen Vertrag; fünf Türen mit vier Arten der Anmeldung | im Bau | agenten-zugriff/24, 28 |
-| Kern ohne Fenster mit API | ohne Fenster läuft nur `minimap autopilot`, ohne Router und Türen | im Bau | kein Ticket |
+| Kern ohne Fenster mit API | ohne Fenster läuft nur `minimap autopilot`, ohne Türen; im Spike läuft dieser Kern samt lokaler Tür auch unter reinem Node | im Bau | kein Ticket |
 | CLI kann, was die App kann | Client der Agenten-API mit 3 Operationen, dazu `minimap autopilot` | im Bau | kein Ticket |
 | HTTP auf Loopback über die API | MCP über HTTP auf Loopback; Remote Control mit eigenen Pfaden im LAN | geplant | kein Ticket |
 | Harness-Laufzeit für jede native Session | drei Laufzeiten; Inbox, Autopilot und Review gehen über `AgentTurns` daran vorbei | geplant | kein Ticket |
 | Modell-Backend mit API-Schlüssel | eigene Schleife nur für Ollama | geplant | kein Ticket |
+| ACP als Agent-Backend | kein Adapter; Spike gegen `agy acp` steht aus | geplant | native-agent-sessions/14 |
 | Session-Kern | Schreibreservierungen zentral, sonst mindestens sieben Ablagen ohne gemeinsamen Eintrag | geplant | kein Ticket |
 | Sessions, Terminal, Board als feste Kern-Erweiterungen | Routen direkt in `routes/all.ts` | geplant | kein Ticket |
 | Projekt-Kit | Dateien und Skills im Ordner; kein Werkzeug ohne die App | geplant | kein Ticket |
@@ -202,12 +205,10 @@ flowchart LR
 
 | Frage | Empfehlung | Entscheidet |
 | --- | --- | --- |
-| Trägt ein Operationskatalog jede Tür, auch das Fenster? | Ja; fachliche Einträge des Vertrags ziehen je Bereich um, zuerst als `experimental` | Nutzer |
 | Wer erteilt die Stufe `control`, wenn kein Fenster offen ist, und wie unterscheidet das Tor die CLI des Besitzers von der eines Agenten im selben Konto? | Vor dem Ausbau des Katalogs klären | Nutzer, mit agenten-zugriff/24 |
-| Genügt das Programm der App ohne Fenster als Kern, oder braucht es den Kern unter reinem Node? | Spike; bis dahin das Programm der App | Nutzer |
-| Sind Definitionen der Einstellungen reine Daten, mit Bedingungen als Ausdruck statt als Funktion? | Ja; sonst liest sie keine Tür ohne Fenster | Nutzer |
+| Wird der Kern unter reinem Node gebaut, und wann? | Später, als zweiter Schritt: Der [Spike](../.scratch/architecture/research/spikes/kern-unter-node/README.md) zeigt, dass der Kern ohne Fenster unter Node läuft; zuerst Türen im Programm der App | Nutzer |
+| Läuft das Programm der App unter Linux ohne Anzeige? | Prüfen, bevor ein Server-Einsatz zugesagt wird; der Schalter steht, kein Test nutzt ihn | Nutzer |
 | Sollen native Läufe, direkte PTYs und Shells das Beenden der App überdauern? | Erst mit dem Session-Kern entscheiden; ein Ja braucht einen Halterprozess | Nutzer |
-| Wird ACP ein weiteres Agent-Backend? | Ja, zuerst ein Spike gegen `agy acp` (native-agent-sessions/14); nicht als Vertrag des Ports | Nutzer |
 | Decken die Bedingungen der Hersteller `claude -p` und `codex app-server` in Minimap? | Vor einer Veröffentlichung klären | Nutzer |
 | Welche ADRs lösen 0024, 0030, 0034, 0019 und 0029 in den geänderten Punkten ab? | Nach der Prüfung des Plans je Entscheidung ein ADR | Nutzer |
 | Welche der drei Git-Funktionen darf welche nutzen, und was wird aus der Kern-Erweiterung „Worktrees“? | Im Ticket klären, bevor der Umbau beginnt | kern-und-ports/08 |
@@ -215,6 +216,7 @@ flowchart LR
 
 ### Verlauf
 
+- 2026-12-24: Bestätigt (Nutzer): ein Operationskatalog für jede Tür, auch für das Fenster; Definitionen der Einstellungen als reine Daten; ACP als weiteres Agent-Backend unter der Harness-Laufzeit. Spike „Kern unter reinem Node“ gelaufen: Der Kern ohne Fenster läuft unter Node, samt lokaler Tür.
 - 2026-12-24: Entwickelt (Nutzer). Der Kern läuft ohne Fenster und ist über seine API für jeden Client bedienbar, API und Agent zuerst; die CLI ist der App gleichwertig; HTTP auf Loopback; Harness-Laufzeit mit Agent- und Modell-Backends; zentrale Session-Verwaltung; Projekt-Kit; Einstellungen als eigene Schicht mit deklarativen Definitionen je Erweiterung; Sessions, Terminal und Board als feste Kern-Erweiterungen. Gründe und Einzelheiten im Plan Zielarchitektur; die ADRs folgen nach dessen Prüfung.
 - 2026-12-24: Aufgefrischt. Neu aus ADR 0045: eine Tabelle der Anbieter und die Angabe „unbeaufsichtigt“ am Weg. Zahl der Gegenrichtungen genauer gefasst.
 - 2026-12-23: Vier Fragen entschieden (Nutzer): Rangfolge der Treiber; Sessions bleiben in JSON, später nur Verläufe in SQLite; `src/main/git/` wird geteilt; lokale Clients bekommen nur die Agenten-API.

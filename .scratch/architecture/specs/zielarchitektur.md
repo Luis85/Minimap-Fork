@@ -2,7 +2,7 @@
 
 Stand: 24. Dezember 2026, Entwurf; G5 ist offen. Plan hinter dem Abschnitt [Zielarchitektur](../../../docs/architecture.md#zielarchitektur) in `docs/architecture.md`: Der Abschnitt hält fest, was gilt, dieses Dokument die Herleitung und die Einzelheiten. Ist-Erhebung auf `origin/main` `47c04a703` und den offenen Pull Requests; der Vergleich von Soll und Ist mit Hotzones steht in [`docs/review/architektur-soll-ist-2026-12-23.md`](../../../docs/review/architektur-soll-ist-2026-12-23.md).
 
-**Was entschieden ist und was Vorschlag:** Die Tabelle „Entscheidungen“ nennt je Zeile, ob der Nutzer sie am 24. Dezember 2026 getroffen hat oder ob sie ein Vorschlag aus diesem Entwurf ist. Alles andere in diesem Dokument (Aufteilung der `core`-Sonderrechte, Schnitt der Einstellungen, Felder des Session-Eintrags, Konzepte aus dem App-Server von Codex, Rollen von ACP) ist Vorschlag, bis der Nutzer es mit G5 bestätigt.
+**Was entschieden ist und was Vorschlag:** Die Tabelle „Entscheidungen“ nennt je Zeile, ob der Nutzer sie am 24. Dezember 2026 getroffen hat oder ob sie ein Vorschlag aus diesem Entwurf ist. Bestätigt hat der Nutzer am 24. Dezember 2026 außerdem: ein Operationskatalog für jede Tür, auch für das Fenster; Definitionen der Einstellungen als reine Daten; ACP als weiteres Agent-Backend; die acht Konzepte aus dem App-Server von Codex. Alles andere (Aufteilung der `core`-Sonderrechte, Felder des Session-Eintrags, übriger Schnitt der Einstellungen) bleibt Vorschlag bis G5.
 
 ## Problem
 
@@ -51,12 +51,12 @@ Stand: 24. Dezember 2026, Entwurf; G5 ist offen. Plan hinter dem Abschnitt [Ziel
 | E2 | Der Kern bleibt im Hauptprozess von Electron und bekommt einen echten Einstieg ohne Fenster. Je Profil läuft genau ein Kern; CLI und HTTP verbinden sich mit ihm oder starten ihn. Kein Daemon. Ein Spike klärt den Kern unter reinem Node. | Nutzer, 24.12. | ADR `0030-minimap-ohne-fenster` („keine Verbindung von außen“) |
 | E3 | Sessions, Terminal und Board werden feste Kern-Plugins (nicht abschaltbar, wie Git). | Nutzer, 24.12. | Q11 der Spec `erweiterungen` |
 | E4 | HTTP lauscht ab Werk nur auf Loopback. LAN nur über die Kopplung von Remote Control. Prompts senden verlangt `control`. API-Schlüssel liegen im Schlüsselbund des Systems. | Nutzer, 24.12. | ADR `0024-ein-vertrag-ueber-jede-verbindung-kein-daemon` („kein TCP“, „Fernzugriff ist kein Ziel“) |
-| E5 | Der Kern ist API-first; die Oberfläche der Electron-App ist nur ein Client; der Kern bietet HTTP, API, CLI und MCP. Dafür ein Katalog für alle Gesichter. | Nutzer, 24.12.; „ein Katalog“ ist die vorgeschlagene Umsetzung | ADR `0034-agenten-api-nach-anwendungsfaellen` („der interne Vertrag bleibt privat“, „keine Operation schreibt in eine Session“) |
+| E5 | Der Kern ist API-first; die Oberfläche der Electron-App ist nur ein Client; der Kern bietet HTTP, API, CLI und MCP. Dafür ein Katalog für alle Gesichter. | Nutzer, 24.12. | ADR `0034-agenten-api-nach-anwendungsfaellen` („der interne Vertrag bleibt privat“, „keine Operation schreibt in eine Session“) |
 | E6 | Die CLI kann, was die Electron-App kann, und kommt mit der App. Minimap läuft ohne Fenster, ist API-first und Agent-first. | Nutzer, 24.12. | Nachtrag vom 20.12. zu ADR `0024` bleibt (die CLI geht durch das Tor, nicht durch den Router) |
 | E7 | Eine zentrale Session-Verwaltung nach dem Vorbild von Herdr Core und Orca. | Nutzer, 24.12.; die Felder und Regeln im Abschnitt „Session-Kern“ sind Vorschlag | – |
-| E8 | ACP wird ein weiteres Agent-Backend unter der Harness-Laufzeit (zuerst ein Spike), nicht der Vertrag des Ports. Minimap als ACP-Agent folgt später. | Vorschlag | ADR `0020-agent-provider` (ACP nur als Adapterstrategie) bleibt |
+| E8 | ACP wird ein weiteres Agent-Backend unter der Harness-Laufzeit (zuerst ein Spike), nicht der Vertrag des Ports. Minimap als ACP-Agent folgt später. | Nutzer, 24.12. | ADR `0020-agent-provider` (ACP nur als Adapterstrategie) bleibt |
 | E9 | Ein von Minimap verwaltetes Projekt bringt die Werkzeuge mit, um es ohne installiertes Minimap abzufragen. | Nutzer, 24.12.; die Form im Abschnitt „Projekt-Kit“ ist Vorschlag | – |
-| E10 | Einstellungen sind eine eigene Schicht des Kerns. Jedes Plugin übergibt seine Einstellungen deklarativ, nach dem Vorbild von Obsidian ab 1.13. | Nutzer, 24.12.; der Schnitt im Abschnitt „Einstellungen“ ist Vorschlag | – |
+| E10 | Einstellungen sind eine eigene Schicht des Kerns. Jedes Plugin übergibt seine Einstellungen deklarativ, nach dem Vorbild von Obsidian ab 1.13. | Nutzer, 24.12., auch: Definitionen als reine Daten; der übrige Schnitt im Abschnitt „Einstellungen“ ist Vorschlag | – |
 
 ## Schichten
 
@@ -319,8 +319,14 @@ Der Composer ist ein Client der Harness-Laufzeit: Er baut `PromptInput` und ruft
 
 - **Ein Kern je Profil** (Sperre über `src/main/ports/instance-lock.ts`). So hält die Ein-Schreiber-Regel, auch wenn CLI, HTTP und Fenster zugleich arbeiten: Alle sprechen mit demselben Prozess.
 - **Der Kern bleibt im Hauptprozess von Electron** (E2). Ohne Fenster läuft heute nur `minimap autopilot` (`composeHeadless`), ohne Router, Tor und Türen; der Einstieg ohne Fenster baut sie künftig mit.
-- **Spike „Kern unter reinem Node“** (E2): Der Graph von `compose.ts` importiert `electron` zur Laufzeit nicht; Electron-freie `hostParts` und `AppShell` gibt es nicht. Der Spike klärt, ob der Kern unter Node startet, und ob das Electron-Programm ohne Anzeige läuft (Linux ohne Display, CI, Server); für beides gibt es keinen Beleg.
-- **Vorschlag, nicht entschieden:** Weil die App die CLI mitbringt (E6), genügt für den Anfang das Programm der App ohne Fenster als Kern; der Kern unter Node wäre dann ein späterer Schritt statt einer Voraussetzung.
+- **Spike „Kern unter reinem Node“** (E2), gelaufen am 24.12., [Bericht](../research/spikes/kern-unter-node/README.md):
+  - Der Kern ohne Fenster (`composeHeadless`) läuft im unveränderten Build unter reinem Node bis „bereit“ und baut sich geordnet ab. Von `electron` berührt er nur Pfade, Version, Sprache, „bereit“, Beenden und die Frage nach Fenstern.
+  - Auch die lokale Tür mit Tor läuft unter Node; die CLI `minimap` bekommt Antwort. Ohne Fenster lautet sie `no-caller`: Tokens für Clients vergibt heute nur das Fenster.
+  - An Electron hängt der Weg mit Fenster: `ipcMain` (621 Handler), `protocol`, `session`, `utilityProcess` (Erweiterungs-Host), `Menu`, `Tray`, `BrowserWindow`.
+  - Für einen Node-Kern fehlen: eine Hülle für Node hinter `AppShell`, ein `hostParts` ohne feste Electron-Adapter, ein Start des Erweiterungs-Hosts ohne `utilityProcess`, ein Schlüsselbund ohne `safeStorage`.
+  - Electron ohne Anzeige ist nicht geprüft: Der Schalter für Linux steht, kein Test nutzt ihn, der Rechner des Spikes ist Windows.
+- **Empfehlung aus dem Spike, nicht entschieden:** Zuerst bekommt der Kern ohne Fenster seine Türen im Programm der App. Der Kern unter Node ist danach ein kleiner zweiter Schritt, keine Voraussetzung. Damit er klein bleibt: der Lauf `kern` des Spikes als Prüfung in der CI und die Regel „`electron` nur in `adapters/electron`“ (heute sechs Dateien außerhalb).
+- **Die Tür ist ohne Fenster heute aus**, weil der Autopilot das Profil mit der App teilt und ihre Datei der Tür überschriebe (`src/main/app/compose.ts`). Mit einem Kern je Profil entfällt der Grund.
 - **Die CLI** verbindet sich mit dem laufenden Kern oder startet ihn ohne Fenster. Es gibt ein Programm `minimap` (heute zwei: das SEA `bin/minimap` und das Electron-Programm für `minimap autopilot`).
 - **`minimap autopilot`** sperrt heute je Ordner (ADR `0030-minimap-ohne-fenster`), E2 je Profil. Vorschlag: Der Befehl wird ein Client des Kerns des Profils, der ihn bei Bedarf startet; die Sperre je Ordner bleibt als Reservierung des Autopiloten im Kern. Offen.
 - **Lebensdauer:** Der Kern lebt, solange ein Fenster offen ist, der Tray ihn hält, eine Session läuft oder ein Client verbunden ist.
@@ -435,15 +441,15 @@ Abzulösen oder zu ergänzen, je mit eigenem ADR nach dieser Spec:
 
 ## Gates
 
-Noch nicht entschieden. G5 (Architektur) trifft der Nutzer nach der Prüfung dieser Spec.
+G5 (Architektur) ist nicht eingetragen. Der Nutzer hat am 24. Dezember 2026 die vorgelegten Entscheidungen bestätigt (Tabelle „Entscheidungen“ und Kopf); die formale Prüfung dieses Plans steht aus.
 
 ## Offen
 
 - Bedingungen der Hersteller für `claude -p` und `codex app-server` in einem Produkt Dritter: Einordnung von Minimap (lokal und quelloffen) und was für `claude -p` gilt.
 - Einstellungen (E10): die Fragen am Ende des Abschnitts „Einstellungen“.
-- ACP (E8) und die acht Konzepte aus dem App-Server von Codex sind Vorschläge aus den Untersuchungen; der Nutzer bestätigt sie mit G5.
+- ACP (E8): der Spike gegen `agy acp` steht aus (native-agent-sessions/14).
 - Wer `control` erteilt, wenn kein Fenster offen ist, und wie das Tor die CLI des Besitzers von der CLI eines Agenten im selben Konto unterscheidet (Abschnitt „Ein Tor, ein Rechtemodell“). Davon hängt A4 ab.
-- Ob das Programm der App ohne Fenster als Kern genügt oder der Kern unter reinem Node Voraussetzung ist (Spike aus E2); was aus `minimap autopilot` und seiner Sperre je Ordner wird.
+- Ob der Kern unter Node gebaut wird und wann (Empfehlung im Abschnitt „Prozess und Headless“); ob Electron unter Linux ohne Anzeige läuft; was aus `minimap autopilot` und seiner Sperre je Ordner wird.
 - PR #72 (Multiplayer) plant einen bezahlten Teamdienst. Die Dokumentation des App-Servers von Codex schließt die Anmeldung über den App-Server für kommerzielle oder gehostete Dienste aus.
 - Welche Einträge des Fenster-Vertrags fachlich sind und welche privat bleiben: Zählung je Bereich.
 - Ob Terminals über andere Gesichter als das Fenster geschrieben werden dürfen (ADR `0024`, Q5 sagt nein), und ob CLI, MCP und HTTP Byteströme (`attach`, `observe`) bekommen oder nur `read`, `send`, `interrupt`.
