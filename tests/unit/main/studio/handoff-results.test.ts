@@ -24,14 +24,14 @@ const kunde = sid('3f2a9c1e-1b2c-4d5e-8f90-1234567890ab')
 function memoryAppData(): AppData {
   const stored = new Map<AppFile, unknown>()
   return {
-    read: (file) => stored.get(file),
-    inspect: vi.fn(),
     removeHistoryVersion: vi.fn(),
-    readChecked: (file) => ({ ok: true, value: stored.get(file) as Record<string, unknown> | undefined }),
-    setKey: () => {},
+    read: (file) => ({ ok: true, value: stored.get(file) as Record<string, unknown> | undefined }),
+    setKey: () => ({ ok: true }),
     update: (file, change) => {
       const next = change(stored.get(file))
-      if (next !== undefined) stored.set(file, JSON.parse(JSON.stringify(next)))
+      if (next === undefined) return { ok: false, reason: 'unchanged' }
+      stored.set(file, JSON.parse(JSON.stringify(next)))
+      return { ok: true }
     }
   }
 }

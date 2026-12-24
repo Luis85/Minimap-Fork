@@ -105,7 +105,7 @@ describe('Veröffentlichung aus dem Desktop', () => {
         until
       }
     }
-    appData.readChecked = () => ({
+    appData.read = () => ({
       ok: true,
       value: { [id]: { trust: 'approval', entries: [{ connectionId: 'test', grant }] } }
     })

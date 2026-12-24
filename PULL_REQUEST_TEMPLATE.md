@@ -1,6 +1,9 @@
 ## Worum es geht
 
-<!-- Was ändert sich für den Nutzer oder im Code, und warum. Zwei bis vier Sätze. -->
+<!-- Was ändert sich für den Nutzer oder im Code, und warum. Zwei bis vier Sätze.
+Vorhaben: der Titel aus docs/ueberblick/roadmap.md, sonst „neben der Roadmap“. -->
+
+**Vorhaben:**
 
 ## Tickets
 

@@ -151,7 +151,7 @@ Datei: `erweiterungen-vertrauen.e2e.mjs` (erweiterungen/11)
 - **Ergebnis:** Die Vertrauensfrage nennt Ordner und Erweiterungen, der Fokus steht auf „Nicht starten“. „Vertrauen und starten“ speichert den Hash je Erweiterung für den Ordner, die Erweiterung ist „an“. Ändert sich ihr Inhalt, fragt Minimap beim nächsten Öffnen erneut, mit „geändert“; nach Esc steht sie als „nicht vertraut“.
 - **Grenzen:** Dateien im Ordner der Umgebung, der Hash im Hauptprozess, `extension-trust.json` in den Nutzerdaten über einen Neustart.
 
-Die Journey legt die Erweiterung vor jedem Fall an und löscht danach `.minimap/extensions/` in Nordlicht und `extension-trust.json`. Was darunter liegt: Dialog, Marken, Zeile zum Risiko, Fokus und Esc (`tests/unit/renderer/src/components/extensions/ExtensionTrustDialog.test.ts`), wann das Fenster fragt und Zurücknehmen (`tests/unit/renderer/src/stores/extension-trust.node.test.ts`, `tests/unit/renderer/src/components/settings/SettingsExtensionsGroup.test.ts`), Hash, Speicher, Adressen je Umgebung und Protokoll (`tests/unit/main/ipc/plugins/extension-trust.test.ts`, `tests/unit/shared/extension-api/trust.test.ts`).
+Die Journey legt die Erweiterung vor jedem Fall an und löscht danach `.minimap/extensions/` in Nordlicht und `extension-trust.json`. Was darunter liegt: Dialog, Marken, Zeile zum Risiko, Fokus und Esc (`tests/unit/renderer/src/components/extensions/ExtensionTrustDialog.test.ts`), wann das Fenster fragt und Zurücknehmen (`tests/unit/renderer/src/stores/extension-trust.node.test.ts`, `tests/unit/renderer/src/components/settings/SettingsExtensionsGroup.test.ts`), Hash, Speicher, Adressen je Umgebung und Protokoll (`tests/unit/main/ipc/plugins/extension-trust.platform.test.ts`, `tests/unit/shared/extension-api/trust.test.ts`).
 
 ### Journey: Die Frage kommt beim ersten Öffnen und nach einer Änderung erneut; erst nach dem Vertrauen ist sie an
 
@@ -347,3 +347,21 @@ Datei: `konto-umbenennen.e2e.mjs` (mehrere-konten/14)
 3. Zurück zu den Sessions → die Kachel nennt „Claude · E2E Privat“.
 4. „E2E Arbeit“ entfernen → es bleibt ein Konto.
 5. Zurück zu den Sessions → die Kachel nennt nur noch „Claude“.
+
+## 18. Konten für ein Projekt auswählen
+
+Datei: `konten-je-projekt.e2e.mjs` (mehrere-konten/18, 19)
+
+- **Auslöser:** Bei zwei Konten im Abschnitt „Anbieter / Konten“ „Nur ausgewählte Konten“, danach ein Konto abwählen.
+- **Ergebnis:** In diesem Projekt startet das abgewählte Konto nichts mehr. Seine Sessions bleiben auf den Kacheln und nennen „Konto in diesem Projekt aus“. Ohne die Auswahl gelten wieder alle.
+- **Grenzen:** `provider-settings.json` über IPC und Hauptprozess.
+
+`useAccountState` nimmt die Auswahl danach zurück. Was darunter liegt: die Regel mit Unterordnern und Worktrees (`tests/unit/main/providers/policy.accounts.test.ts`), Start und Fortsetzen (`tests/unit/main/sessions/account-off.test.ts`), Chats und die geänderte Anmeldung (`tests/unit/main/sessions/native-account.test.ts`), der Schalter (`SettingsAccounts.test.ts`) und der Dialog (`NewSessionDialog.accounts.test.ts`).
+
+### Journey: Ein abgewähltes Konto startet hier nichts, seine Sessions bleiben sichtbar
+
+1. Zweites Konto „E2E Arbeit“ eingetragen, Umgebung Nordlicht öffnen, „Nur ausgewählte Konten“ → alle Konten sind gewählt.
+2. „Claude“ abwählen → nur „E2E Arbeit“ und Codex gelten.
+3. Sessions → die Kachel bleibt und nennt „Konto in diesem Projekt aus“.
+4. Dialog „Neue Session“ → das Standardkonto steht als aus da, „Starten“ ist gesperrt.
+5. „Nur ausgewählte Konten“ ausschalten → die Kachel nennt den Grund nicht mehr.

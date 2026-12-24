@@ -62,12 +62,13 @@ export function waitingRuns<Run extends object>(
   /** Ändert die Läufe der Umgebung in einem Zug; `undefined` von `change` schreibt nichts. */
   function change<T>(root: AbsolutePath, step: (runs: Run[]) => { runs?: Run[]; result: T }, fallback: T): T {
     let result = fallback
-    entries.update(root, (stored) => {
+    const failed = entries.update(root, (stored) => {
       const next = step(readRuns(stored))
       result = next.result
       return next.runs ? trimmed(next.runs) : stored
     })
-    return result
+    // Nicht geschrieben heißt nicht geschehen: Sonst gälte ein Lauf als vergeben, den die Datei nicht kennt.
+    return failed ? fallback : result
   }
 
   return {

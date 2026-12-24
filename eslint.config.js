@@ -49,12 +49,13 @@ export const windowKeyFile = 'src/renderer/src/composables/use-window-key.ts'
 export const domEventFile = 'src/renderer/src/composables/use-dom-event.ts'
 /**
  * Kürzel von Befehlen nur über `useKeys` (app-rahmen/49): Die Taste steht im Register. Eigene Tasten am Fenster
- * behalten nur diese Eingabefelder und Ansichten: Canvas, Session-Auswahl, Esc in Vorschau, Leseansicht und
+ * behalten nur diese Eingabefelder und Ansichten: Canvas, Whiteboard, Session-Auswahl, Esc in Vorschau, Leseansicht und
  * Schublade, Alt allein für das Menü der App.
  */
 export const commandKeysFile = 'src/renderer/src/composables/use-keys.ts'
 export const ownWindowKeys = [
   'src/renderer/src/composables/use-canvas-keys.ts',
+  'src/renderer/src/composables/use-whiteboard-keys.ts',
   'src/renderer/src/components/sessions/SessionPicker.vue',
   'src/renderer/src/components/preview/FilePreview.vue',
   'src/renderer/src/components/preview/TicketCopyPreview.vue',
@@ -209,6 +210,16 @@ export const allowedModules = {
     ),
     message:
       'Reine Module der Oberfläche importieren weder vue noch pinia: Was reaktiv ist, gehört in einen Store (stores/) oder ein Composable (composables/). Unter components/ liegen nur .vue-Dateien.'
+  },
+  // Der gemeinsame Stand des Hauptbereichs (oberflaechen-architektur/02): Geändert wird er nur über `navigate` und die
+  // Wege der vier Stores darüber.
+  viewFrame: {
+    patterns: ['**/view-frame'],
+    in: ['src/renderer/**'],
+    allowed: ['view', 'view-tabs', 'view-panes', 'view-open'].map((name) => `src/renderer/src/stores/${name}.ts`),
+    tests: true,
+    message:
+      'Den Stand des Hauptbereichs lesen und ändern die Stores view, viewTabs, viewPanes und viewOpen (stores/view*.ts), nicht viewFrame.'
   },
   // Tests importieren über @src, @tests und @fixtures (tsconfig.base.json), nicht über vier oder mehr ../ (quality/35).
   deepRelative: {
@@ -689,6 +700,14 @@ export default tseslint.config(
     rules: { 'max-lines': ['error', { max, skipBlankLines: true, skipComments: true }] }
   })),
   { languageOptions: { globals: globals.node }, rules: { '@typescript-eslint/no-unused-vars': ['error', underscore] } },
+  // Der Zusammenbau greift nie auf eine Konstante zu, die weiter unten entsteht, auch nicht in einem Rückruf: Echte
+  // Kreise gehen über `phases/late-parts.ts` (prozesse-und-zusammenbau/03).
+  {
+    files: ['src/main/app/compose.ts', 'src/main/app/phases/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-use-before-define': ['error', { functions: false, typedefs: false, variables: true }]
+    }
+  },
   {
     files: ['**/*.cjs'],
     languageOptions: { sourceType: 'commonjs' },

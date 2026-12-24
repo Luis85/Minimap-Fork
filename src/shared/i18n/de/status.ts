@@ -91,6 +91,8 @@ export const status = {
     'account-missing': 'Konto ist nicht mehr eingetragen',
     'account-duplicate': 'Konto ist doppelt eingetragen',
     'account-unreachable': 'Ordner des Kontos ist nicht erreichbar',
+    'account-off': 'Konto ist in diesem Projekt aus',
+    'project-unknown': 'Projekt dieses Worktrees ist nicht feststellbar',
     /** Ein Grund, den Minimap nicht kennt, in den Worten der CLI. */
     other: (reason: string): string => `wartet auf: ${reason}`
   },

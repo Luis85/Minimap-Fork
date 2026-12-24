@@ -3,7 +3,7 @@
  * `tests/support/interactions-mcp-entry.ts`, gebündelt mit allen Abhängigkeiten. In der App
  * startet `claude` stattdessen das Programm der App mit `--minimap-mcp-server=interactions`
  * (`src/main/adapters/mcp-server-process.ts`); das prüft für „extensions“ der Test des gebauten
- * Hauptbündels (`tests/unit/main/app/mcp-server-mode.test.ts`). Der Host bekommt dieses Skript als
+ * Hauptbündels (`tests/unit/main/app/mcp-server-mode.platform.test.ts`). Der Host bekommt dieses Skript als
  * `entry` und `process.execPath` (Node) als Programm; Node überliest die Schalter dahinter.
  */
 import { rmSync } from 'node:fs'

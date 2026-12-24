@@ -49,7 +49,7 @@ function environmentEntries(t: Messages): SettingEntry[] {
   const words = t.environmentFile
   return [
     { label: 'ENVIRONMENT.md', section: 'environment-file', setting: 'environment-file' },
-    ...each(['name', 'docs', 'backlog', 'setup'] as const, (key) => ({
+    ...each(['name', 'docs', 'backlog', 'whiteboards', 'setup'] as const, (key) => ({
       label: words.fields[key],
       section: 'environment-file',
       setting: 'environment-file'
@@ -94,6 +94,7 @@ function providerEntries(t: EntryMessages): SettingEntry[] {
     { label: t.settingsPage.sections.accounts, section: 'accounts', setting: 'accounts' },
     { label: t.accounts.add, section: 'accounts', setting: 'accounts' },
     { label: t.accounts.defaultAccount, section: 'accounts', setting: 'default-account' },
+    { label: t.accounts.onlyChosen, section: 'accounts', setting: 'accounts-folder' },
     { label: p.cliOverview, section: 'connections', setting: 'cli' },
     // Aufruf je Anbieter (cli-aufrufe/10)
     { label: t.cliCalls.view.program, section: 'calls', setting: 'call-program' },

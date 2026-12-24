@@ -30,7 +30,7 @@ _Avoid_: Projekt für den Ordner allein (das ist die *Umgebung*), für einen Ber
 _English_: Project. _Not_: Workspace, Repo
 
 **ENVIRONMENT.md**:
-Die Datei im Wurzelordner eines Projekts, die seine Umgebung beschreibt und konfiguriert: Frontmatter für das, was Minimap liest (`version`, `name`, `docs`, `backlog`, `setup`), der Text darunter für Menschen und Agenten. Einstieg, kein Ersatz für Dateien mit eigenem Zweck wie `.minimap/workflow.json`; keine Geheimnisse ([ADR 0038](docs/adr/0038-environment-md-beschreibt-und-konfiguriert-die-umgebung.md)). Minimap zeigt und bearbeitet sie unter Einstellungen › Ordner; ihr Stand als Wort: *fehlt*, *gültig*, *teilweise ungültig*, *ungültig*.
+Die Datei im Wurzelordner eines Projekts, die seine Umgebung beschreibt und konfiguriert: Frontmatter für das, was Minimap liest (`version`, `name`, `docs`, `backlog`, `whiteboards`, `setup`), der Text darunter für Menschen und Agenten. Einstieg, kein Ersatz für Dateien mit eigenem Zweck wie `.minimap/workflow.json`; keine Geheimnisse ([ADR 0038](docs/adr/0038-environment-md-beschreibt-und-konfiguriert-die-umgebung.md)). Minimap zeigt und bearbeitet sie unter Einstellungen › Ordner; ihr Stand als Wort: *fehlt*, *gültig*, *teilweise ungültig*, *ungültig*.
 _Avoid_: Projektkonfiguration (für `.minimap/`), Einstellungen (das sind die der App)
 
 **Arbeitsstand** (M15, _English_ Work Context)
@@ -59,6 +59,10 @@ _Avoid_: Profil (bei Codex heißt `--profile` nur eine Einstellungsdatei)
 
 **Standardkonto** (_English_: default account):
 Das Konto, das ein Ordner für neue Sessions vorschlägt und das Autopilot, Inbox und Workflows dort immer nehmen. Es liegt nur in den App-Daten, nie im Repository.
+
+**Kontoauswahl** (_English_: account choice):
+Welche Konten in einem Projekt gelten. Ohne Auswahl gelten alle; mit Auswahl nur die gewählten, ein später eingetragenes ist aus. Ein Konto, das nicht gilt, heißt „in diesem Projekt aus“: Es startet dort nichts, seine Sessions bleiben lesbar.
+_Avoid_: deaktiviertes Konto (das Konto selbst bleibt eingetragen und angemeldet)
 
 **Kontozustand** (_English_: account state):
 Wort für die Bereitschaft eines Kontos: angemeldet, abgemeldet, Limit bis {Zeit} (ohne Zeitpunkt „Limit erreicht“), nicht erreichbar und gleiches Konto wie „{Name}“. Ob es ein Abo oder API-Zugang nutzt, spielt keine Rolle. Kein Sessionstatus: Eine Session behält ihre vier Statuswörter und nennt den Kontozustand nur als Grund.
@@ -192,8 +196,13 @@ _Avoid_: Phase (die heißt im Hauptprozess `StartPhase` und ist nur ein Teil dav
 
 **Canvas**:
 Eine Datei `.canvas` (JSON Canvas, auch von Obsidian mit Advanced Canvas geschrieben) und ihre Ansicht: Knoten und Kanten auf einer Fläche, die sich verschieben und zoomen lässt. Im Code `src/shared/canvas/`.
-_Avoid_: Whiteboard, Board
+_Avoid_: Whiteboard (das ist die Zeichenfläche der App), Board
 _English_: Canvas
+
+**Whiteboard**:
+Eine Zeichenfläche über der ganzen App unter der Titelzeile, mit Laserpointer, Stift, Pfeil und Notizen, zum Zeigen und Skizzieren beim Präsentieren. „Neues Whiteboard“ öffnet stattdessen eine leere, deckende Fläche. Gespeichert ist es eine `.canvas`-Datei am Speicherort (Einstellungen › Ordner, Vorgabe `Whiteboards/`), die auch die Canvas-Ansicht öffnet. Das einer Seite erscheint dort beim Einschalten von selbst, auch nach einem Neustart, solange die Seite eine feste Kennung oder einen Pfad in der Umgebung hat (nicht Terminals und startende Sessions); „Whiteboard öffnen“ listet alle. Jede Seite hat ihr eigenes; eine Seite ist, was der vordere Tab zeigt: ein gespeicherter Workspace, eine Anordnung nach ihren Inhalten oder eine Ansicht wie das Archiv. Im Code `src/shared/whiteboard/` und `src/renderer/src/whiteboard/`.
+_Avoid_: Canvas (eine Datei und ihre Ansicht), Board, Overlay
+_English_: Whiteboard
 
 **Zusammenführen**:
 Was geschieht, wenn sich eine Canvas von außen ändert, während eigene Änderungen noch nicht geschrieben sind. Verglichen wird pro Knoten und Kante an der `id`: Eine Änderung nur auf einer Seite gilt; ändern beide Seiten verschiedene Felder, bleiben beide; dasselbe Feld ändert die Gegenseite (Claude), dann gewinnt die Änderung von außen, mit Hinweis und Rückgängig; gelöscht gegen geändert: die Änderung gewinnt. Regeln in der [Spec](docs/superpowers/specs/2026-12-04-canvas-design.md), Abschnitt „Zusammenführen pro `id`“.
@@ -331,6 +340,11 @@ _English_: Claim
 Die Reihenfolge der Epics und der Features darin, die der Nutzer im Feature Backlog per Ziehen oder Tastatur festlegt; Features ohne Epic haben eine eigene Liste nach allen Epics. Sie gilt im Feature Backlog und für den *Autopilot*. Gespeichert in der Workflow-Konfiguration (`epics[].features`, `looseFeatures`). Plan in `.scratch/always-on-agents/specs/rechneruebergreifend.md`.
 _Avoid_: Rang, Ranking, Dringlichkeit (das ist die Sortierung nach „braucht dich“)
 _English_: Priority
+
+**Roadmap**:
+Die Vorhaben, an denen das Projekt als Nächstes arbeitet, in `docs/ueberblick/roadmap.md`: *Jetzt*, *Danach*, *Später* und *Nicht*. Ein **Vorhaben** sagt, warum es sich lohnt und woran man sieht, dass es fertig ist; es gilt, sobald dabeisteht, wann und von wem es entschieden wurde, vorher ist es ein Vorschlag. Ein *Pull Request* nennt sein Vorhaben in seiner Beschreibung oder steht „neben der Roadmap“; daraus und aus den Tickets berechnet `npm run ueberblick` den Fortschritt. Die *Priorität* ordnet dagegen Epics und Features im Feature Backlog.
+_Avoid_: Meilenstein, Epic (für ein Vorhaben)
+_English_: Roadmap
 
 **Prüfbremse**:
 Die Grenze, ab der der *Autopilot* nichts Neues holt: so viele seiner Tickets stehen in der Prüfspalte, ohne dass ihr Branch gemergt ist. Lokal je Rechner, ab Werk 5. In der Oberfläche „wartet auf Prüfung (n)“.

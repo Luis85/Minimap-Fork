@@ -5,10 +5,14 @@ import { useDrawerStore } from '../stores/drawer'
 import { useRecentItemsStore } from '../stores/recent-items'
 import { isReadOnly, useTerminalsStore } from '../stores/terminals'
 import { useViewStore } from '../stores/view'
+import { useViewTabsStore } from '../stores/view-tabs'
+import { useViewOpenStore } from '../stores/view-open'
 
 /** Eine Session allein im losen Tab oder in einem neuen (app-rahmen/92) und der Fokus danach, aus der Übersicht oder der Seitenleiste. */
 export function useShowAlone() {
   const mainView = useViewStore()
+  const mainViewOpen = useViewOpenStore()
+  const mainViewTabs = useViewTabsStore()
   const drawer = useDrawerStore()
   const terminals = useTerminalsStore()
   const recent = useRecentItemsStore()
@@ -45,7 +49,8 @@ export function useShowAlone() {
 
   async function openSession(session: Session, provisional = false): Promise<void> {
     const here = await placeHere(session, provisional)
-    if (here && (await mainView.showAlone({ kind: 'session', id: session.id, reading: here.reading }))) await focus()
+    if (here && (await mainViewOpen.showAlone({ kind: 'session', id: session.id, reading: here.reading })))
+      await focus()
   }
 
   /**
@@ -56,12 +61,12 @@ export function useShowAlone() {
     const here = await placeHere(session, false)
     if (!here) return
     const content = { kind: 'session', id: session.id, reading: here.reading } as const
-    if (await mainView.openInNewTab({ content })) await focus()
+    if (await mainViewTabs.openInNewTab({ content })) await focus()
   }
 
   /** Ebenso ein Terminal; eine Shell gehört nur zu ihrem Fenster, ein anderes kennt sie nicht. */
   async function openShellInNewTab(shell: string): Promise<void> {
-    if (await mainView.openInNewTab({ content: { kind: 'shell', shell } })) await focus()
+    if (await mainViewTabs.openInNewTab({ content: { kind: 'shell', shell } })) await focus()
   }
 
   return { openSession, openSessionInNewTab, openShellInNewTab, focus }

@@ -1,5 +1,5 @@
 /** Der Text eines Elements als Karte, gleich in allen C4-Szenen. */
-import type { C4ElementKind } from '../../../interactions/c4/model'
+import type { C4ElementKind, C4Relation } from '../../../interactions/c4/model'
 import type { C4ResolvedElement } from '../../../interactions/c4/resolve'
 import type { DiagramWords } from '../../diagram-type'
 import { boxTextHeight, labelType, TEXT, type SceneBox, type SceneTone } from '../../scene'
@@ -39,10 +39,18 @@ export function cardOf(
     body: wrapText(element.description, room.width, TEXT.body, room.body),
     assumed: element.source === undefined,
     centered: false,
-    title: [element.label, element.technology, element.description, element.source]
-      .filter((part) => part !== undefined)
-      .join(' · ')
+    title: [element.label, element.technology, element.description, element.source].filter(Boolean).join(' · ')
   }
+}
+
+/** Was eine Linie über ihre Verbindung sagt: der Satz mit den vollen Namen und ob ein Beleg fehlt. */
+export function linkText(
+  { from, to, label, protocol, source }: C4Relation,
+  names: ReadonlyMap<string, string>,
+  words: DiagramWords
+): { title: string; assumed: boolean } {
+  const sentence = words.link(names.get(from) ?? from, names.get(to) ?? to, label, protocol)
+  return { title: `${sentence} · ${source ?? words.assumption}`, assumed: source === undefined }
 }
 
 export const cardHeight = (card: Card): number => 2 * TEXT.padY + boxTextHeight(card)

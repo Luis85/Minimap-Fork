@@ -5,6 +5,7 @@ import { session } from '@tests/unit/builders'
 import { sid } from '@tests/fakes/session-id'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
 import TabBar from '@src/renderer/src/components/frame/TabBar.vue'
 
 // Die Liste hängt am `body` (Teleport): Jeder Test beginnt ohne die des vorigen.
@@ -17,8 +18,9 @@ async function mountBar() {
   const sessions = useSessionsStore()
   sessions.sessions = [session({ id: 'a', title: 'Ticket 92', status: 'needs-you' })]
   const view = useViewStore()
-  await view.openInNewTab({ content: { kind: 'session', id: sid('a'), reading: false } })
-  await view.showWorkspace()
+  const viewTabs = useViewTabsStore()
+  await viewTabs.openInNewTab({ content: { kind: 'session', id: sid('a'), reading: false } })
+  await viewTabs.showWorkspace()
   await flushPromises()
   return { ...mounted, view }
 }
@@ -96,7 +98,7 @@ describe('„Alle Tabs“ (app-rahmen/99)', () => {
   })
 
   it('↑/↓ wandern im Kreis; Enter bringt den Tab nach vorn, schließt die Liste und fokussiert den Tab', async () => {
-    const { wrapper, view } = await mountBar()
+    const { wrapper } = await mountBar()
     await openList(wrapper)
     // Die markierte Zeile rollt in der Liste ins Bild.
     const scroll = vi.fn()
@@ -111,19 +113,19 @@ describe('„Alle Tabs“ (app-rahmen/99)', () => {
     expect(scroll.mock.contexts.at(-1)).toBe(options()[1])
     await key(search(), 'Enter')
     expect(list()).toBeNull()
-    expect(view.frontTab?.kind).toBe('kept')
-    expect(document.activeElement).toBe(wrapper.get(`[data-tab="${view.frontTab?.id}"]`).element)
+    expect(useViewTabsStore().frontTab?.kind).toBe('kept')
+    expect(document.activeElement).toBe(wrapper.get(`[data-tab="${useViewTabsStore().frontTab?.id}"]`).element)
   })
 
   it('Esc schließt die Liste und gibt den Fokus an den Knopf zurück; nichts wechselt', async () => {
-    const { wrapper, view } = await mountBar()
-    const front = view.frontTab?.id
+    const { wrapper } = await mountBar()
+    const front = useViewTabsStore().frontTab?.id
     const button = await openList(wrapper)
     await key(search(), 'Escape')
     expect(list()).toBeNull()
     expect(document.activeElement).toBe(button)
     expect(button.getAttribute('aria-expanded')).toBe('false')
-    expect(view.frontTab?.id).toBe(front)
+    expect(useViewTabsStore().frontTab?.id).toBe(front)
   })
 
   it('ein Klick daneben schließt die Liste; ein Klick auf eine Zeile zeigt ihren Tab', async () => {

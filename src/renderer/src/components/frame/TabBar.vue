@@ -25,7 +25,7 @@ import { tabNeedsYou, tabNeedsYouWord } from '../../frame/tab-attention'
 import { tabElementId, tabKey, tabTexts, TAB_PANEL_ID, type TabEntry } from '../../frame/tab-bar'
 import type { MenuItem } from '../../menus/menu-items'
 import { useSessionsStore } from '../../stores/sessions'
-import { useViewStore } from '../../stores/view'
+import { useViewTabsStore } from '../../stores/view-tabs'
 import { useWorkspaceLibraryStore } from '../../stores/workspace-library'
 import { layoutOf } from '../../frame/view-reducer'
 import AppIcon from '../ui/AppIcon.vue'
@@ -37,7 +37,7 @@ import WorkspaceNameDialog from './WorkspaceNameDialog.vue'
 withDefaults(defineProps<{ folderName?: string }>(), { folderName: '' })
 
 const t = useMessages()
-const view = useViewStore()
+const viewTabs = useViewTabsStore()
 const sessions = useSessionsStore()
 const library = useWorkspaceLibraryStore()
 const picker = useWorkspacePickerActions(() => {})
@@ -48,7 +48,7 @@ const names = useTabNames()
 
 /** Die Tabs mit Titel, Namen und „braucht dich“ (app-rahmen/97); `key` als Text für das Menü (`useAnchoredMenu`). */
 const rows = computed(() =>
-  view.tabList.map((tab: TabEntry, index, list) => {
+  viewTabs.tabList.map((tab: TabEntry, index, list) => {
     const needs = tabNeedsYou(tab.view, sessions.sessions)
     const texts = tabTexts(tab, index, list.length, t.value, names, tabNeedsYouWord(needs, t.value))
     return { ...tab, ...texts, key: String(tab.id), needs }
@@ -56,19 +56,23 @@ const rows = computed(() =>
 )
 type Row = (typeof rows.value)[number]
 const ready = () => sessions.sessions !== undefined
-useTabAttention({ tabs: () => rows.value, front: () => view.frontTab?.id, ready })
+useTabAttention({ tabs: () => rows.value, front: () => viewTabs.frontTab?.id, ready })
 
 /* Ein Tabstopp: der zuletzt mit Pfeilen erreichte Tab, sonst der vordere. */
 const focused = ref<number>()
-const stop = computed(() => rows.value.find(({ id }) => id === focused.value)?.id ?? view.frontTab?.id)
+const stop = computed(() => rows.value.find(({ id }) => id === focused.value)?.id ?? viewTabs.frontTab?.id)
 watch(
-  () => view.frontTab?.id,
+  () => viewTabs.frontTab?.id,
   () => (focused.value = undefined)
 )
 
 const ids = () => rows.value.map(({ id }) => id)
-const { reveal, onWheel } = useTabRow({ row: () => bar.value, front: () => view.frontTab?.id, ids })
-const drag = useTabDrag({ ids, elements: () => [...(bar.value?.children ?? [])] as HTMLElement[], move: view.moveTab })
+const { reveal, onWheel } = useTabRow({ row: () => bar.value, front: () => viewTabs.frontTab?.id, ids })
+const drag = useTabDrag({
+  ids,
+  elements: () => [...(bar.value?.children ?? [])] as HTMLElement[],
+  move: viewTabs.moveTab
+})
 const paneDrop = usePaneTabDrop()
 
 async function focusTab(id: number | undefined): Promise<void> {
@@ -80,13 +84,13 @@ async function focusTab(id: number | undefined): Promise<void> {
 
 /** Zeigt den Tab; mit der Tastatur bleibt der Fokus in der Leiste, Tab führt weiter in den Inhalt. */
 async function show(row: Pick<Row, 'id'>, keepFocus = false): Promise<void> {
-  await view.showTab(row.id)
+  await viewTabs.showTab(row.id)
   if (keepFocus) await focusTab(row.id)
 }
 
 async function close(row: Row, keepFocus = false): Promise<void> {
-  const closed = await view.closeTab(row.id)
-  if (keepFocus) await focusTab(closed ? view.frontTab?.id : row.id)
+  const closed = await viewTabs.closeTab(row.id)
+  if (keepFocus) await focusTab(closed ? viewTabs.frontTab?.id : row.id)
 }
 
 /** Der gespeicherte Workspace des Tabs, wenn er einer ist (nicht der Entwurf einer Vorlage). */
@@ -94,7 +98,7 @@ const savedView = (row: Row) => library.views.find(({ id }) => id === row.worksp
 
 /** Ein Doppelklick behält den losen Tab und benennt einen gespeicherten Workspace-Tab um. */
 function onDblclick(row: Row): void {
-  if (row.kind === 'loose') void view.keepTab(row.id)
+  if (row.kind === 'loose') void viewTabs.keepTab(row.id)
   else if (savedView(row)) rename(row)
 }
 
@@ -139,11 +143,11 @@ const menuItems = computed<MenuItem[]>(() => {
   const m = t.value.tabs
   const workspace = row.kind === 'workspace'
   return [
-    ...(row.kind === 'loose' ? [{ id: 'tab-keep', label: m.keep, run: () => void view.keepTab(row.id) }] : []),
+    ...(row.kind === 'loose' ? [{ id: 'tab-keep', label: m.keep, run: () => void viewTabs.keepTab(row.id) }] : []),
     ...(workspace && !savedView(row) ? [{ id: 'tab-save', label: m.saveAs, run: () => saveAs(row) }] : []),
     ...(workspace && savedView(row) ? [{ id: 'tab-rename', label: m.rename, run: () => rename(row) }] : []),
     ...(rows.value.length > 1
-      ? [{ id: 'tab-close-others', label: m.closeOthers, run: () => void view.closeOtherTabs(row.id) }]
+      ? [{ id: 'tab-close-others', label: m.closeOthers, run: () => void viewTabs.closeOtherTabs(row.id) }]
       : []),
     { id: 'tab-close', label: m.close, run: () => void close(row, true) }
   ]
@@ -226,7 +230,7 @@ function openMenuBelow(row: Row, element: HTMLElement): void {
       class="tab-tool tab-new"
       :aria-label="t.tabs.newTab"
       :title="t.tabs.newTab"
-      @click="view.newWorkspaceTab()"
+      @click="viewTabs.newWorkspaceTab()"
     >
       <AppIcon name="plus" />
     </button>

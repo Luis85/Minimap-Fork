@@ -198,9 +198,7 @@ describe('ein leerer Codex-Chat vor seiner ersten Nachricht (cli-aufrufe/58)', (
     const { runtime, item, send, rotate, data, allSent } = await chat({ turn: false, stays: true })
     runtime.noRollout = true
     rotate()
-    const update = vi.spyOn(data, 'update').mockImplementationOnce(() => {
-      throw Error('voll')
-    })
+    const update = vi.spyOn(data, 'update').mockReturnValueOnce({ ok: false, reason: 'io' })
     expect(await send(item, 'eins')).toEqual({ reason: 'storage' })
     expect(update).toHaveBeenCalledOnce()
     expect(turns(allSent())).toEqual([])

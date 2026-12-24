@@ -7,13 +7,13 @@
 // Umfang (infrastructure/38): Ändert der Zweig (seit der Merge-Basis mit main oder dem Ref, samt nicht committeter und
 // unversionierter Dateien) nur Doku und Bilder, entfällt die Typprüfung. Tests, die geänderte Doku, Skills, Tickets oder
 // Workflows lesen, laufen zusätzlich, denn `vitest --changed` findet sie nicht.
-import { readFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { resolve } from 'node:path'
 import { changedFiles, touchesCode } from '../lib/change-scope.mjs'
 import { changedArgs } from '../lib/check-fast-args.mjs'
-import { docReaders, touchesDocs } from '../lib/doc-readers.mjs'
+import { docReaders, testSources, touchesDocs } from '../lib/doc-readers.mjs'
 import { gitIn } from '../lib/git-in.mjs'
-import { checkFastSteps, runStepsInTerminal } from '../lib/parallel-steps.mjs'
+import { isSmallMachine } from '../lib/machine-queue.mjs'
+import { SKIPPED_WHEN_SMALL, checkFastLanes, runLanesInTerminal } from '../lib/parallel-steps.mjs'
 
 const parsed = changedArgs(process.argv.slice(2), process.env)
 if ('error' in parsed) {
@@ -23,32 +23,17 @@ if ('error' in parsed) {
 const root = resolve(import.meta.dirname, '..', '..')
 const git = gitIn(root)
 
-/** Pfad und Text aller TypeScript-Dateien unter tests/, auch der unversionierten; null, wenn git sie nicht nennt. */
-function testSources() {
-  const { status, stdout } = git(['ls-files', '--cached', '--others', '--exclude-standard', '--', 'tests/*.ts'])
-  if (status !== 0) return null
-  return stdout
-    .split(/\r?\n/)
-    .filter(Boolean)
-    .flatMap((path) => {
-      try {
-        return [{ path, text: readFileSync(join(root, path), 'utf8') }]
-      } catch {
-        // Im Arbeitsbaum gelöscht: Es gibt keinen Test zu starten.
-        return []
-      }
-    })
-}
-
 const files = changedFiles(git, parsed.args[1])
 if (!files)
   console.error('Umfang der Änderung unbekannt (keine Merge-Basis oder git antwortet nicht): alles wird geprüft.')
 const code = !files || touchesCode(files)
 if (!code) console.error('Typprüfung ausgelassen: Die Änderung betrifft weder Code noch Konfiguration.')
-const sources = files && touchesDocs(files) ? testSources() : []
+const sources = files && touchesDocs(files) ? testSources(git, root) : []
 if (!sources) {
   console.error('Die Testdateien ließen sich nicht auflisten (git ls-files).')
   process.exit(2)
 }
 const readers = docReaders(files ?? [], sources)
-process.exit(await runStepsInTerminal(checkFastSteps(process.execPath, root, parsed.args, { code, readers }), root))
+const small = isSmallMachine()
+const lanes = checkFastLanes(process.execPath, root, parsed.args, { code, readers, small })
+process.exit(await runLanesInTerminal(lanes, root, small && code ? SKIPPED_WHEN_SMALL : []))

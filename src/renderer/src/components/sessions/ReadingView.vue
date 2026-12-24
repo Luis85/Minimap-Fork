@@ -6,7 +6,7 @@ import { useReadingHistory } from '../../composables/use-reading-history'
 import { handlesEscape } from '../../preview/escape'
 import { canTakeOver as canTakeOverSession, groupHistory, isAtEnd, liveLine } from '../../sessions/reading'
 import { useTerminalsStore } from '../../stores/terminals'
-import { useViewStore } from '../../stores/view'
+import { useViewPanesStore } from '../../stores/view-panes'
 import { statusClass } from '../../sessions/status'
 import { sessionOf } from '../../sessions/session-facts'
 import SessionHeader from './SessionHeader.vue'
@@ -36,7 +36,7 @@ const emit = defineEmits<{ back: [] }>()
 
 const terminals = useTerminalsStore()
 const t = useMessages()
-const mainView = useViewStore()
+const mainViewPanes = useViewPanesStore()
 const session = computed(() => sessionOf(props.sessions, props.sessionId))
 const scroller = ref<HTMLElement>()
 const { history, failure, rendered } = useReadingHistory(
@@ -68,7 +68,7 @@ function onKeydown(event: KeyboardEvent): void {
   // Liegt ein Overlay über dieser Ansicht, gehört Esc ihm (`useWindowKey`).
   if (!handlesEscape(event, props.active)) return
   // Ein vergrößertes Feld stellt zuerst die Anordnung wieder her (app-rahmen/42).
-  if (mainView.restore()) {
+  if (mainViewPanes.restore()) {
     event.preventDefault()
     return
   }

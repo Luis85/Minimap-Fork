@@ -37,8 +37,8 @@ const input: TurnInput = {
 /** Der Dienst der Prompttexte ohne Abweichungen, in der Sprache `language`. */
 function promptsIn(language: Language) {
   const appData = {
-    readChecked: () => ({ ok: true as const, value: {} }),
-    update: () => {}
+    read: () => ({ ok: true as const, value: {} }),
+    update: () => ({ ok: true as const })
   }
   return createPrompts({
     file: jsonCallFiles(appData).prompts,
@@ -69,7 +69,7 @@ async function claudeStdin(language: Language) {
   return stdin
 }
 
-/** Das Argument `--print=…`, abgegriffen am Ersatz für den Prozess, wie `gemini-provider/turns.test.ts`. */
+/** Das Argument `--print=…`, abgegriffen am Ersatz für den Prozess, wie `gemini-provider/turns.platform.test.ts`. */
 async function agyPrintArgument(language: Language) {
   const calls: (readonly string[])[] = []
   const print: GeminiPrintRunner = async (_binary, args) => {
