@@ -6,7 +6,7 @@
  * weicht nicht aus. Darunter die Kontingentfenster des gewählten Kontos, ohne Vorschlag (Q5, Q16), und beim Anmelden
  * das Terminal dafür (`AccountSignIn.vue`).
  */
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, useTemplateRef, watch } from 'vue'
 import type { AccountState, AccountView } from '../../../../shared/accounts/account'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 import { useProviderQuota } from '../../composables/use-provider-quota'
@@ -20,6 +20,16 @@ const emit = defineEmits<{ signedIn: [state: AccountState | undefined] }>()
 const t = useMessages()
 const { data, refresh } = useProviderQuota()
 onMounted(() => void refresh('recent'))
+
+const field = useTemplateRef<HTMLSelectElement>('field')
+/** Schließt das Anmelden mit seinem Knopf, geht der Fokus zurück ans Feld, nicht verloren. */
+watch(
+  signingIn,
+  (open) => {
+    if (!open && document.activeElement === document.body) field.value?.focus()
+  },
+  { flush: 'post' }
+)
 
 const account = computed(() => props.accounts.find(({ id }) => id === picked.value))
 const label = (item: AccountView): string =>
@@ -37,7 +47,7 @@ const detail = computed(() => {
 <template>
   <label class="field account-choice">
     <span class="caption">{{ t.accounts.account }}</span>
-    <select v-model="picked" class="session-account" name="session-account" :disabled="disabled">
+    <select ref="field" v-model="picked" class="session-account" name="session-account" :disabled="disabled">
       <option v-if="picked && !account" :value="picked" disabled>{{ t.accounts.removed }}</option>
       <option
         v-for="item in accounts"

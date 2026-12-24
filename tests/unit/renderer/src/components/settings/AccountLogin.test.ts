@@ -140,6 +140,14 @@ describe('Anmelden aus der Kontenliste (mehrere-konten/07)', () => {
     expect(focused()).toBe(SIGN_IN)
   })
 
+  it('nennt es einen Fehler, wenn der Befehl endet, das Konto aber abgemeldet bleibt', async () => {
+    const { wrapper, click, finish, focused } = await setup(signedOut, { methods: ['subscription'], signOut: true })
+    await click(SIGN_IN)
+    await finish({ done: true, state: { kind: 'signed-out' } })
+    expect(wrapper.get('[role="alert"]').text()).toBe('Anmeldung nicht abgeschlossen')
+    expect(focused()).toBe('Schließen')
+  })
+
   it('beendet den Befehl mit „Abbrechen“', async () => {
     const { api, wrapper, click, login } = await setup(signedOut, { methods: ['subscription'], signOut: true })
     await click(SIGN_IN)

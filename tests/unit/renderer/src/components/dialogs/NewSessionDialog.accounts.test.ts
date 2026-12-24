@@ -240,6 +240,12 @@ describe('Anmelden im Startdialog (Q18, D14)', () => {
     await flushPromises()
     await finish(outcome)
     expect(wrapper.get('.account-sign-in [role=alert]').text()).toBe(text)
+    // Das Terminal bleibt nur stehen, wenn ein Befehl lief; der Fokus geht an „Schließen“ (wie in der Kontenliste).
+    expect(wrapper.find('.login-terminal').exists()).toBe('done' in outcome)
+    expect(document.activeElement?.textContent?.trim()).toBe('Schließen')
+    await wrapper.get('.account-sign-in button').trigger('click')
+    await flushPromises()
+    expect(document.activeElement?.getAttribute('name')).toBe('session-account')
     expect(started()).toBeUndefined()
   })
 
