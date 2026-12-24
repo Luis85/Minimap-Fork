@@ -27,6 +27,7 @@ import { placeListView } from '../../frame/sidebar-place-view'
 import { useNewTabClick } from '../../composables/use-new-tab-click'
 import { focusNextEntry } from '../../menus/roving-focus'
 import AppIcon from '../ui/AppIcon.vue'
+import SidebarPlaceRow from './SidebarPlaceRow.vue'
 
 const props = defineProps<{
   rows?: readonly SideListRow[]
@@ -139,32 +140,17 @@ defineExpose({ focusList })
         :data-group="group.key"
       >
         <ul class="side-items" v-bind="group.list">
-          <li
+          <SidebarPlaceRow
             v-for="row in group.rows"
             :key="row.key"
-            class="row side-row"
-            v-bind="row.attrs"
-            :data-expanded="row.toggle?.expanded"
+            :row="row"
             @click="clicked($event, row.key)"
             @auxclick="auxclicked($event, row.key)"
             @contextmenu.prevent="emit('menu', row.key, $event.currentTarget as HTMLElement)"
+            @toggle="emit('toggle', row.key)"
           >
-            <button
-              v-if="row.toggle"
-              type="button"
-              class="branch"
-              tabindex="-1"
-              :aria-expanded="row.toggle.expanded"
-              :aria-label="row.toggle.label"
-              @click.stop="emit('toggle', row.key)"
-            >
-              <AppIcon :name="row.toggle.expanded ? 'down' : 'right'" class="small" />
-            </button>
-            <slot name="prefix" :row="row" />
-            <AppIcon v-if="row.icon" :name="row.icon" class="small" />
-            <span class="title">{{ row.title }}</span>
-            <span v-if="row.meta" class="meta" :class="row.metaClass">{{ row.meta }}</span>
-          </li>
+            <template #prefix><slot name="prefix" :row="row" /></template>
+          </SidebarPlaceRow>
         </ul>
         <p v-if="group.empty" class="side-group-empty">{{ group.empty }}</p>
       </div>
@@ -206,30 +192,6 @@ defineExpose({ focusList })
   font-size: var(--text-m);
 }
 
-/* Darstellung der Zeile: gemeinsame Regel in styles/components.css; Text bei 16 px. */
-.row {
-  --depth: 0;
-  height: 30px;
-}
-
-.row :deep(.ui-icon) {
-  flex: none;
-  color: var(--muted);
-}
-
-.title {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.meta {
-  flex: none;
-  color: var(--muted);
-  font-size: var(--text-s);
-}
-
 /* Überschrift mit Knopf daneben, etwa „Neue Gruppe“ (whiteboards/04). */
 .section-head {
   display: flex;
@@ -238,31 +200,8 @@ defineExpose({ focusList })
   padding-right: 8px;
 }
 
-/* Der Pfeil eines Zweigs: klein, ohne eigenen Rahmen, vor dem Symbol. */
-.branch {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  margin: 0 -2px 0 -6px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  cursor: pointer;
-}
-
 /* Die Überschrift eines Abschnitts als Statuswort, etwa „Braucht dich“ in Amber. */
 .side-section.status-needs-you {
   color: var(--status-color);
-}
-
-/* Das Statuswort in seiner Farbe (`sessions/status.css`), immer mit Wort. */
-.meta.status-needs-you,
-.meta.status-running,
-.meta.status-free {
-  color: var(--status-color);
-  font-weight: 600;
 }
 </style>
