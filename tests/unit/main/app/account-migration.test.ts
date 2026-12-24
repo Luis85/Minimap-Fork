@@ -78,7 +78,8 @@ it('macht aus dem bisherigen Ordner das eine Konto „claude“ und lässt Bindu
     expect(contents()).toEqual(old)
   }
 
-  expect(accounts.list()).toEqual([
+  // Danach steht nur noch das eine Konto von Codex, das nicht im Register liegt (mehrere-konten/11).
+  expect(accounts.list().slice(0, -1)).toEqual([
     { id: 'claude', provider: 'claude', name: 'Claude', folder: claudeDir, first: true, startable: true }
   ])
   unchanged()

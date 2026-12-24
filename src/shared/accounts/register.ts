@@ -10,7 +10,7 @@ import * as v from 'valibot'
 import { sameFolder, type PathPlatform } from '../path-containment'
 import { asObject } from '../util/as-object'
 import { orUndefined } from '../util/lenient'
-import { accountHash, accountSchema, FIRST_ACCOUNT, type Account } from './account'
+import { accountHash, accountSchema, FIRST_ACCOUNT, type Account, type AccountView } from './account'
 
 interface Host {
   firstFolder: string
@@ -87,8 +87,8 @@ const folded = (name: string) => name.normalize('NFC').toLocaleLowerCase()
 
 /** Ob ein anderes Konto desselben Anbieters schon so heißt, ohne Groß und klein. */
 export function nameTaken(
-  accounts: readonly Pick<Account, 'id' | 'provider' | 'name'>[],
-  wanted: Pick<Account, 'provider' | 'name'>,
+  accounts: readonly Pick<AccountView, 'id' | 'provider' | 'name'>[],
+  wanted: Pick<AccountView, 'provider' | 'name'>,
   except?: string
 ) {
   return accounts.some(

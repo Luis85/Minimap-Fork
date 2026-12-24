@@ -126,7 +126,6 @@ describe('Angebote am Router', () => {
       folder: null,
       policy: null,
       remember: false,
-      direct: false,
       disabled: []
     }
     expect(await call(providers.savePreferences, { ...fields, expected: fields, confirm: false }, page)).toEqual({

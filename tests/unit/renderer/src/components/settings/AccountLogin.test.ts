@@ -169,3 +169,26 @@ describe('Abmelden aus der Kontenliste (mehrere-konten/07)', () => {
     expect([unread.button(SIGN_IN), unread.button(SIGN_OUT)]).toEqual([undefined, undefined])
   })
 })
+
+it('zeigt Codex als ein Konto nur mit An- und Abmelden, auch wenn eines von Claude daneben steht (mehrere-konten/11)', async () => {
+  const codex: AccountView = {
+    id: parse(instanceId, 'codex'),
+    provider: 'codex',
+    name: 'Codex',
+    folder: '~/.codex',
+    first: true,
+    fixed: true,
+    startable: true,
+    state: { kind: 'signed-out' }
+  }
+  const { api, wrapper, button, click, login } = await setup(signedIn, { methods: ['subscription'], signOut: true })
+  api.emit('accounts.changed', [signedIn, codex])
+  await flushPromises()
+  const row = wrapper.get('[data-account="codex"]')
+  expect(row.get('.account-state').text()).toBe('abgemeldet')
+  expect(row.get('.account-detail').text()).toBe('~/.codex')
+  expect(row.findAll('button').map((item) => item.attributes('aria-label'))).toEqual(['„Codex“ anmelden …'])
+  expect(button('„Claude“ umbenennen')).toBeDefined()
+  await click('„Codex“ anmelden …')
+  expect(login).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'codex', action: 'sign-in' }))
+})

@@ -17,7 +17,6 @@ export function sameTarget(a: ProviderTarget, b: ProviderTarget) {
 export const globalPreferences = v.strictObject({
   primary: providerTarget,
   remember: v.boolean(),
-  direct: v.boolean(),
   disabled: v.pipe(v.array(instanceId), v.maxLength(100))
 })
 /**

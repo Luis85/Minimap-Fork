@@ -143,7 +143,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       (id, root, owner) => runtimes.turn(id, root, owner)
     )
   // Die Konten (mehrere-konten/02); Sessions und Fenster entstehen weiter unten, erst „Entfernen“ fragt sie.
-  const live = () => ({ registry, sessions, nativeSessions, localId: agentProvider.sessions.localId })
+  const live = () => ({ registry, sessions, nativeSessions, terminals, localId: agentProvider.sessions.localId })
   const accountParts = { ...parts, ...loggedParts, claudeCalls: plainCalls, log, providers }
   const { accounts, claudeCalls } = composeAccounts(accountParts, profile, live)
   const { cli, data: claudeData, attach, directTerminalFor } = session

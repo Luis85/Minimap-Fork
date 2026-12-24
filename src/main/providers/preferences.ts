@@ -33,10 +33,6 @@ const invalid = { reason: 'invalid-options' } as const
 /** Ein abgeschalteter Anbieter ist es für jedes seiner Konten (mehrere-konten/09). */
 const isDisabled = ({ disabled }: Pick<Defaults, 'disabled'>, instanceId: string) =>
   disabled.some((id) => id === instanceId || id === providerOfInstance(instanceId))
-function permitted(settings: Defaults, target: Pick<ProviderUse, 'instanceId' | 'kind'>) {
-  if (isDisabled(settings, target.instanceId)) return false
-  return target.kind !== 'terminal' || target.instanceId !== targets.direct.instanceId || settings.direct
-}
 export function createProviderPreferences(
   data: ProviderProfile,
   fallback: () => ProviderTarget,
@@ -67,10 +63,9 @@ export function createProviderPreferences(
     if ('reason' in settings) return undefined
     return settings.value.folderAccount ?? settings.value.account ?? FIRST_ACCOUNT.id
   }
-  function validTargets({ primary, folder, direct, account, folderAccount }: SavePreferences) {
+  function validTargets({ primary, folder, account, folderAccount }: SavePreferences) {
     if (!known(primary) || (folder && !known(folder))) return false
-    if ([account, folderAccount].some((id) => id && !isAccount(id))) return false
-    return direct || ![primary, folder].some((target) => target && sameTarget(target, targets.direct))
+    return ![account, folderAccount].some((id) => id && !isAccount(id))
   }
   function save(root: AbsolutePath, input: SavePreferences): Reply {
     const previous = get(root)
@@ -80,15 +75,14 @@ export function createProviderPreferences(
     const { confirm, expected } = input
     if (!isDeepStrictEqual(expected, baseline)) return { reason: 'stale' }
     if (!validTargets(input)) return invalid
-    const disables =
-      input.disabled.some((id) => !previous.value.disabled.includes(id)) || (!input.direct && previous.value.direct)
+    const disables = input.disabled.some((id) => !previous.value.disabled.includes(id))
     if (disables && !confirm) return { reason: 'confirm-disable' }
     return data.save(root, input) ?? get(root)
   }
   function remember(root: AbsolutePath, target: ProviderTarget): Reply {
     const settings = get(root)
     if ('reason' in settings || !settings.value.remember) return settings
-    if (!known(target) || !permitted(settings.value, target)) return invalid
+    if (!known(target) || isDisabled(settings.value, target.instanceId)) return invalid
     return data.remember(root, target) ?? get(root)
   }
   function active(instanceId: string) {
@@ -97,8 +91,9 @@ export function createProviderPreferences(
   }
   function enabled(use: ProviderUse) {
     const settings = current()
-    return !!settings && permitted(settings, use)
+    return !!settings && !isDisabled(settings, use.instanceId)
   }
+  /** Ob Codex als Anbieter an ist; einen eigenen Schalter für das Terminal gibt es nicht (mehrere-konten/15). */
   function codexTerminal(): { enabled: boolean } {
     return { enabled: enabled(targets.direct) }
   }

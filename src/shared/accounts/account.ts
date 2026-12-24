@@ -29,6 +29,12 @@ export type Account = v.InferOutput<typeof accountSchema>
 export const FIRST_ACCOUNT = { id: targets.background.instanceId, provider: 'claude', name: 'Claude' } as const
 
 /**
+ * Das eine Konto von Codex (mehrere-konten/11, Q12): die Anmeldung der CLI. Es steht nur in der Liste, nie in
+ * `accounts.json`; seine Kennung ist die Instanz `codex`.
+ */
+export const CODEX_ACCOUNT = { id: v.parse(instanceId, 'codex'), provider: 'codex', name: 'Codex' } as const
+
+/**
  * Die Kontozustände (Entwurf, Tabelle „Kontozustände“), kein Sessionstatus. `duplicate` folgt aus dem Register, die
  * übrigen aus Anmeldung, Ordner und Kontingent (`providers/account-states.ts`).
  */
@@ -43,12 +49,14 @@ export const accountState = v.variant('kind', [
 /** Ein Konto, wie das Fenster es bekommt: ohne die gehashte Kennung. */
 export const accountView = v.object({
   id: instanceId,
-  provider: accountProvider,
+  provider: v.picklist([...accountProvider.options, 'codex']),
   name: v.string(),
   /** Der Ordner für die Anzeige, im Heimatordner mit `~`. */
   folder: v.string(),
   /** Das erste Konto lässt sich nur umbenennen (Q13). */
   first: v.boolean(),
+  /** Gesetzt: Das Konto lässt sich weder umbenennen noch entfernen (Codex, mehrere-konten/11). */
+  fixed: v.exactOptional(v.literal(true)),
   /** Ob ein Start es anbietet: kein doppeltes Konto, und seine Instanz hat ein Startziel. */
   startable: v.boolean(),
   /** Fehlt, solange der Zustand nicht gelesen ist. */

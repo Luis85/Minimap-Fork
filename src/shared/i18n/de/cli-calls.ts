@@ -55,6 +55,8 @@ export const cliCalls = {
     all: 'Auch gestoppte',
     auth: 'Anmeldung',
     console: 'Über die Console',
+    login: 'Anmelden',
+    logout: 'Abmelden',
     help: 'Hilfe',
     version: 'Version',
     stop: 'Anhalten',
@@ -135,7 +137,9 @@ export const cliCalls = {
         chat: 'Chat',
         probe: 'Proben',
         terminal: 'Terminal',
-        quota: 'Kontingent'
+        quota: 'Kontingent',
+        account: 'Stand der Anmeldung',
+        'sign-in': 'An- und Abmelden'
       },
       antigravity: {
         turn: 'Agenten-Turn',
