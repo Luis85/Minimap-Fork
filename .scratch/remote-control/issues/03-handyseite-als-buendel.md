@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 03: Handyseite als Vue-Bündel
@@ -29,8 +29,9 @@ Plan: [Ausbau](../specs/ausbau.md) · Entscheidungen 6
   - Prüfung: critical · jeder heutige Ablauf hat einen Test an der neuen Seite · manual
   - Beleg: test · tests/unit/renderer/src/phone/PhoneApp.test.ts („tauscht den Code aus dem QR-Code gegen einen Zugang und merkt ihn“, „gruppiert nach Status und zählt am Reiter, wer dich braucht“, „zeigt die Nachrichten und schickt einen Auftrag an den gezeigten Stand“, „erteilt eine Freigabe erst nach der Rückfrage“, „beantwortet eine Frage %s“, „sendet Tasten; Enter und Strg+C erst nach der Rückfrage“) · 19248692c
   - Beleg: test · tests/e2e/jobs/18-vom-handy-weiterarbeiten/session-vom-handy-starten.e2e.mjs („Die Session vom Handy antwortet dort und steht am Rechner; ohne Kopplung zeigt das Handy nichts mehr“) · 19248692c
-- [ ] Die Seite lädt im gepackten Programm und im Entwicklungsmodus vom lokalen Server, ohne Zugriff ins Internet.
+- [x] Die Seite lädt im gepackten Programm und im Entwicklungsmodus vom lokalen Server, ohne Zugriff ins Internet.
   - Prüfung: standard · Start aus dem Paket und aus dem Dev-Lauf · manual
+  - Beleg: manuell · AppImage aus dem Test-Build (Lauf 51627749865) und `npm run dev` unter Linux in einem Netz ohne Internet gestartet: Seite, Skript, Stile, Manifest und Symbol 200 vom lokalen Server, `/sessions` ohne Anmeldung 401 · d436ca3fc
 - [x] Die Inhaltsrichtlinie der Seite wird nicht gelockert: kein Inline-Skript, kein eval.
   - Prüfung: critical · Test der Antwort-Header · manual
   - Beleg: test · tests/unit/main/adapters/remote-control/page-files.test.ts („antwortet immer mit genau dieser Inhaltsrichtlinie: ohne Skript und Stil in der Seite, ohne eval“) · 19248692c
@@ -46,3 +47,4 @@ Plan: [Ausbau](../specs/ausbau.md) · Entscheidungen 6
 - Gebaut in Welle 1 (2a82aeeca, f4c902fc7, 0df6e1c36, 79c9cc366), Prüfung am Ende. Offen: Start aus dem Paket, echtes Handy, WebKit.
 - Start der gebauten App (`npm run build`, `--test-remote-control`, eigenes Netz): Seite, Skript, Stile, Manifest 200 mit der erwarteten Richtlinie, `/sessions` ohne Anmeldung 401. Der Start aus dem Paket (asar) steht noch aus.
 - 2026-12-24: Kriterien belegt auf `19248692c`, volle Prüfung grün (Lauf 51623072847). Der Start aus dem Paket fehlt noch, darum bleibt das Ticket in dieser Spalte. Lokal scheiterte der Paketbau an den verknüpften `node_modules`.
+- 2026-12-24: Start aus dem Linux-Paket und aus dem Dev-Lauf nachgeholt, alle Kriterien belegt. Unter macOS und Windows prüft die Paketprüfung, dass die Handyseite im Paket liegt; aufgerufen wurde sie dort nicht.

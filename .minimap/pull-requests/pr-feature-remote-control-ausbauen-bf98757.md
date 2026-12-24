@@ -70,8 +70,7 @@ Remote Control zeigt auf dem Handy alle laufenden Sessions dieses Rechners und d
 Alle unter `.scratch/remote-control/issues/`.
 
 - `01`, `02`: Clickdummies, angenommen
-- `03`: gebaut; offen ist nur der Start aus dem Paket
-- `04` bis `13`: Nachprüfen
+- `03` bis `13`: Nachprüfen, alle Kriterien belegt
 - `14`: Clickdummy „Idee bis Backlog“, wartet auf dein Urteil
 
 ## Änderungen
@@ -87,6 +86,7 @@ Alle unter `.scratch/remote-control/issues/`.
 
 - [x] Volle Prüfung auf `19248692c` grün: [Lauf 51623072847](https://github.com/MichaelKayos/Minimap/actions/runs/51623072847) mit Coverage, Plattform macOS und Windows samt Paketstart und allen Proben „Entfernen“
 - [x] E2E der betroffenen Abläufe unter Linux grün: [Lauf 51623081493](https://github.com/MichaelKayos/Minimap/actions/runs/51623081493), darunter der neue Job 18 „Vom Handy aus weiterarbeiten“
+- [x] Handyseite aus dem Linux-Paket ([Test-Build 51627749865](https://github.com/MichaelKayos/Minimap/actions/runs/51627749865)) und aus `npm run dev` abgerufen
 - [x] Drei unabhängige Durchsichten: kein P0, alle acht P1 behoben
 - [ ] `npm run quality:change`: lokal nicht gelaufen (Speicher), Coverage und fallow kommen aus der CI
 - [ ] `CI grün` auf dem letzten Commit
@@ -101,7 +101,7 @@ Alle unter `.scratch/remote-control/issues/`.
 
 ## Offen
 
-- Der Start der Handyseite aus dem gebauten Paket ist nicht belegt.
+- Aus dem Paket wurde die Handyseite nur unter Linux aufgerufen, nicht unter macOS und Windows.
 - E2E und Handyseite liefen in Chromium gegen einen Ersatz-Anbieter, nicht in WebKit und nicht mit Screenreader. Die E2E unter macOS und Windows laufen nachts oder mit `alle-systeme`.
 - Abweichung vom Clickdummy: kein Wechsel zwischen Verlauf und Terminal, keine Einzelheiten zur Session, kein PR-Kennzeichen an der Session, keine PR-Wahl in „Neue Session“
 - Eine Claude-Session im Terminal fehlt bis zu ihrer ersten Nachricht. Native Chats geschlossener Projekte zeigen keine Werkzeuge.
