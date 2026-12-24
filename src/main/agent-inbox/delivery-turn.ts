@@ -12,6 +12,7 @@ import { turnPrompt, type turnDeadline } from './delivery-policy'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { DeliveryJournal, DeliveryRecord } from './delivery-journal'
 import type { AgentProvider, AgentTurns } from '../ports/agent-provider'
+import type { UnattendedAccount } from '../ports/unattended-account'
 
 export type TurnOutcome = { decision: TurnDecision } | { reason: DeliveryReason }
 
@@ -52,19 +53,25 @@ function terminalOutcome(event: TurnEvent, id: SessionId, permissionRequired: bo
   return undefined
 }
 
+/** Der neue Anlauf ohne die verlorene Session, mit dem Anbieter seines Kontos. */
+export interface RebuiltTurn {
+  turns: AgentTurns
+  input: TurnInput
+}
+
 async function collectWithRebuild(
   turns: AgentTurns,
   input: TurnInput,
   signal: AbortSignal,
   onText: (chunk: string) => void,
-  rebuild: () => Promise<TurnInput | undefined>,
+  rebuild: () => Promise<RebuiltTurn | undefined>,
   onSessionBound?: (sessionId: SessionId) => void
 ): Promise<TurnOutcome> {
   const outcome = await collectTurn(turns, input, signal, onText, onSessionBound)
   if (input.session.kind !== 'resume' || !('reason' in outcome) || outcome.reason !== 'session-not-found')
     return outcome
   const next = await rebuild()
-  return next && !signal.aborted ? collectTurn(turns, next, signal, onText, onSessionBound) : outcome
+  return next && !signal.aborted ? collectTurn(next.turns, next.input, signal, onText, onSessionBound) : outcome
 }
 
 export async function runInboxTurn(
@@ -72,7 +79,7 @@ export async function runInboxTurn(
   turns: AgentTurns,
   input: TurnInput,
   turn: ActiveTurn,
-  callbacks: { live(): boolean; rebuild(): Promise<TurnInput | undefined>; changed(): void }
+  callbacks: { live(): boolean; rebuild(): Promise<RebuiltTurn | undefined>; changed(): void }
 ): Promise<TurnOutcome> {
   const {
     row,
@@ -157,8 +164,10 @@ export interface DeliveryRuntime {
   managed?: ManagedInbox
   dispatch?: InboxDispatch
   provider: DeliveryTurnProvider
-  /** Optionale Multi-Provider-Auflösung je Profil-Anbieter; ohne sie gilt `provider`. */
-  providerFor?(provider: AgentProfile['provider']): DeliveryTurnProvider | undefined
+  /** Optionale Multi-Provider-Auflösung je Profil-Anbieter; ohne sie gilt `provider`. `account`: das Konto von Claude. */
+  providerFor?(provider: AgentProfile['provider'], account?: string): DeliveryTurnProvider | undefined
+  /** Das Standardkonto des Ordners (mehrere-konten/08); ohne es kennt der Zusammenbau nur ein Konto. */
+  accounts?: UnattendedAccount | undefined
   writeAnswer?(
     root: AbsolutePath,
     answer: InboxAnswer,
@@ -374,17 +383,6 @@ export function turnTemplate(
   profile: AgentProfile
 ): Promise<string | undefined> | undefined {
   return profile.template ? runtime.templateOf?.(root, profile.template).catch(() => undefined) : undefined
-}
-
-export function resolveDeliveryProvider(
-  runtime: Pick<DeliveryRuntime, 'provider' | 'providerFor'>,
-  provider: AgentProfile['provider']
-): DeliveryTurnProvider | undefined {
-  return runtime.providerFor ? runtime.providerFor(provider) : runtime.provider
-}
-
-export async function readProviderStatus(provider: DeliveryTurnProvider | undefined) {
-  return provider?.turns ? provider.authStatus().catch(() => 'unknown' as const) : 'unavailable'
 }
 
 /** V2 veröffentlicht den Abschluss mit dem reservierten Anspruch. Ein fehlender

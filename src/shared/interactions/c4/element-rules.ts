@@ -4,6 +4,7 @@
  * Enden der Beziehungen. Jede Funktion liefert das erste Problem oder nichts.
  */
 import { problem, type C4Element, type C4ElementKind, type C4Model, type C4Problem } from './model'
+import { sourceOf } from './source'
 
 /** Die Grenze je Art; `node` darf in einem Knoten liegen, muss aber nicht. */
 const OWNER: Partial<Record<C4ElementKind, C4ElementKind>> = {
@@ -16,9 +17,6 @@ const OWNER: Partial<Record<C4ElementKind, C4ElementKind>> = {
 }
 
 const NEEDS_TECHNOLOGY: ReadonlySet<C4ElementKind> = new Set(['container', 'component', 'code', 'node', 'infra'])
-
-/** Ein Beleg: Datei unter `src/` mit Zeile ab 1, ohne `..`. */
-const SOURCE_PATTERN = /^src\/[a-zA-Z0-9_./-]+:[1-9]\d*$/
 
 /** Doppelte IDs, je Liste für sich. */
 export function duplicateIdProblem(model: C4Model): C4Problem | undefined {
@@ -49,9 +47,7 @@ function detailProblem(element: C4Element, at: string): C4Problem | undefined {
   if (NEEDS_TECHNOLOGY.has(element.kind) && element.technology === undefined)
     return problem(`${at}/technology`, 'missing_technology')
   const { source } = element
-  if (source !== undefined && (!SOURCE_PATTERN.test(source) || source.includes('..')))
-    return problem(`${at}/source`, 'invalid_source')
-  return undefined
+  return source === undefined || sourceOf(source) ? undefined : problem(`${at}/source`, 'invalid_source')
 }
 
 /** Liegt das Element über seine Grenzen in sich selbst? Nur bei bekannten Eltern sinnvoll. */

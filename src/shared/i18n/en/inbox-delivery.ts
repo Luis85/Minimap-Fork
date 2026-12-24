@@ -1,4 +1,5 @@
 import type { delivery as German } from '../de/inbox-delivery'
+import { callRefusals } from './call-refusals'
 
 export const delivery: typeof German = {
   status: {
@@ -19,21 +20,15 @@ export const delivery: typeof German = {
     'recipient-busy': 'Agent busy with another assignment',
     resolved: 'End confirmed',
 
-    'not-installed': 'Claude Code missing',
+    ...callRefusals,
     'signed-out': 'Signed out',
     offline: 'Offline',
-    'rate-limited': 'Rate limit',
+    'rate-limited': 'Limit reached',
     'session-not-found': 'Session not found',
     'permission-required': 'Approval needed',
     'permission-contact-unavailable': 'Approval needed',
     'invalid-result': 'Invalid result',
     'invalid-input': 'Invalid input',
-    'too-large': 'Prompt too long',
-    'flag-locked': 'Flag locked',
-    'flag-unknown': 'Flag unknown',
-    'value-invalid': 'Value invalid',
-    'program-incompatible': 'Program incompatible',
-    'path-unsupported': 'Call unavailable',
     timeout: 'Time limit reached',
     canceled: 'Canceled',
     failed: 'Turn failed',

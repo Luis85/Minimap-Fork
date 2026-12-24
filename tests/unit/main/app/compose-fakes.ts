@@ -1,3 +1,4 @@
+import { agentPrograms } from '@src/main/adapters/agent-programs'
 import { jsonProfile } from '@src/main/adapters/app-data/profile'
 import { jsonFolderData } from '@src/main/adapters/app-data/folder-data'
 /**
@@ -10,6 +11,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
+import { claudeAccounts } from '@src/main/adapters/claude-account'
 import { claudeProvider } from '@src/main/adapters/claude-provider'
 import type { AppParts } from '@src/main/app/app-parts'
 import { costParts, type CostBookNeeds } from '@src/main/app/cost-parts'
@@ -248,6 +250,7 @@ function platformFor(id: PlatformId): HostPlatform {
     runClaude: async () => ({ stdout: '', stderr: '', exitCode: 0 }),
     readsLocalSettingsAtRepositoryRoot: false,
     shellVariables: async () => ({}),
+    agentEnvironment: async () => ({}),
     managedSettingsDir: () => run.folder,
     claudeDir: () => run.folder,
     desktopSessionsDirs: () => [],
@@ -256,11 +259,11 @@ function platformFor(id: PlatformId): HostPlatform {
   } as unknown as HostPlatform
 }
 
-/** Die Teile von außen; `system` hält der Test, `logged` gibt sie dem Zusammenbau. */
-export function parts(id: PlatformId = 'linux') {
+/** Die Teile von außen; `system` hält der Test, `logged` gibt sie dem Zusammenbau. `given` ersetzt Teile der Plattform. */
+export function parts(id: PlatformId = 'linux', given: Partial<HostPlatform> = {}) {
   const system = fakeSystemHost()
   const pty = fakePty()
-  const platform = platformFor(id)
+  const platform = { ...platformFor(id), ...given }
   const { data } = fakeClaudeData()
   // Die Ports der Kern-Erweiterungen als eigenes Objekt, nicht als Literal in `satisfies AppParts`: Ohne eine von
   // ihnen (Probe „Entfernen“, erweiterungen/22) bleibt ihr Port übrig, statt dass der Ersatz nicht übersetzt.
@@ -284,6 +287,12 @@ export function parts(id: PlatformId = 'linux') {
     watcher: fakeFileWatcher(),
     textSearch: fakeTextSearch(),
     workflowPorts: { markdownSource: memoryMarkdownSource({}), importPlanner: memoryImportPlanner() },
+    accountFolders: {
+      home: () => '/heim',
+      real: async (path) => path,
+      kind: async () => 'folder' as const,
+      create: async () => ({ created: true as const })
+    },
     imageNetwork: async () => ({ reason: 'blocked' as const }),
     costs: (needs: CostBookNeeds) =>
       costParts({ usageTranscripts: { read: async () => ({ sessions: {} }) }, platform }, needs),
@@ -306,13 +315,13 @@ export function parts(id: PlatformId = 'linux') {
     browserHost: () => fakeBrowserHost(),
     native: { codex: () => ({ ...fakeNativeProvider(), dispose: vi.fn() }) },
     windows: fakeWindows,
-    claudeCalls: cliCallsOn(platform),
+    claudeCalls: (stored, programs) => cliCallsOn(platform, stored, programs),
     // Claude sucht die Plattform; Codex und `agy` gibt es hier nicht (cli-aufrufe/07).
-    agentPrograms: {
-      find: async (provider, chosen) => (provider === 'claude' ? platform.locateClaude(chosen) : undefined),
-      version: async () => undefined,
-      identity: async () => undefined
-    },
+    agentPrograms: () => ({
+      ...agentPrograms(platform),
+      find: async (provider, search) => (provider === 'claude' ? platform.locateClaude(search) : undefined),
+      identity: async (file) => file
+    }),
     menus: fakeMenus(),
     menu: fakeMenu,
     diagnostics: fakeDiagnostics,
@@ -331,6 +340,7 @@ export function parts(id: PlatformId = 'linux') {
     coreConnection: coreConnectionIpc(channelMain),
     pluginPorts,
     logged: vi.fn(() => ({
+      accounts: claudeAccounts(),
       agentProvider: claudeProvider(cliCallsOn(platform), fakeCli(), data),
       sessionPreferences: data,
       ...system

@@ -12,6 +12,10 @@ import type { Session } from '../../shared/session'
 import type { PathPlatform } from '../../shared/path-containment'
 import type { Connection } from '../ports/connection'
 import type { AutopilotView } from '../../shared/autopilot/runs'
+import type { AskedQuestion, HeldSession, UnsentDecision } from '../../shared/autopilot/run-waits'
+import type { AskAutopilotQuestion } from '../ports/autopilot-questions'
+import type { LimitOfStart } from './limit-store'
+import type { AccountNeedOfStart } from './account-wait'
 import type { SyncHooks } from './sync'
 
 /** Was der Wächter von außen braucht. Kommt aus dem Zusammenbau (`app/autopilot-parts.ts`). */
@@ -21,6 +25,10 @@ export interface AutopilotDependencies extends SyncHooks {
   start(environmentPath: AbsolutePath, ticket: string, settings: TicketStartSettings): Promise<UnattendedStartOutcome>
   merged?(root: AbsolutePath, tip: string): Promise<boolean>
   locks?: AutopilotLocks | undefined
+  /** Das Konto der Starts und sein Limit (mehrere-konten/10); ohne wartet der Wächter nie darauf. */
+  limitOf?: LimitOfStart | undefined
+  /** Ob dieses Konto den Nutzer braucht (mehrere-konten/04, 08); ohne sagt es erst der Start. */
+  accountNeed?: AccountNeedOfStart | undefined
   store: AutopilotProfile['store']
   /** Der Verlauf der Läufe (always-on-agents/07). */
   runs: AutopilotProfile['runs']
@@ -40,10 +48,18 @@ export interface AutopilotDependencies extends SyncHooks {
    */
   ticketWorktree(environmentPath: AbsolutePath, ticket: string): Promise<string | { reason: string } | undefined>
   /**
-   * Die Sessions mit offener Entscheidungsanmeldung (agent-driven-interactions/22, Q94): angehalten, bis der Nutzer
+   * Die Sessions mit offener Entscheidungsanmeldung oder Rückfrage (agent-driven-interactions/22, Q94): angehalten, bis der Nutzer
    * antwortet. Ohne gilt keine als wartend.
    */
   decidingSessions?(environmentPath: AbsolutePath): Promise<readonly string[]>
+  /** Sessions, deren freigegebene Entscheidung oder Antwort sicher nicht hinausging, mit Grund (cli-aufrufe/53). */
+  unsentDecisions?(environmentPath: AbsolutePath): Promise<readonly UnsentDecision[]>
+  /** Sessions, die Minimap eben mit einer Antwort fortsetzte: Bis die Liste sie arbeitend zeigt, vergeht noch etwas. */
+  resumedSessions?(environmentPath: AbsolutePath): Promise<readonly HeldSession[]>
+  /** Die gestellten Rückfragen aus den Tickets (agent-inbox/13). */
+  askedQuestions?(environmentPath: AbsolutePath): Promise<readonly AskedQuestion[]>
+  /** Stellt dem Nutzer eine neue Zeile `**Frage:**`; ohne (kein Fenster) endet der Lauf mit *Frage offen*. */
+  askQuestion?: AskAutopilotQuestion | undefined
   /** Markiert Features für den Autopilot in ihrer `spec.md` (`setFeatureAutopilot`), für den Umzug (Q109). */
   markFeatures(environmentPath: AbsolutePath, features: readonly string[]): Promise<FeatureAutopilotWrite[]>
   /** Merkt eine Session als „automatisch“ (`sessions.markAutomatic`), die nach `launched` im Worktree auftauchte. */

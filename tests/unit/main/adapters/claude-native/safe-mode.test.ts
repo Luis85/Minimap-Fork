@@ -10,7 +10,7 @@ import { nativeClaudeProvider } from '@src/main/adapters/claude-native'
 import type { Print } from '@src/main/adapters/claude-native/access'
 import { nativeOpen, nativeStart } from '@src/shared/sessions/native-provider'
 import type { SessionAgentApi } from '@src/shared/agent-api/session-server'
-import { cliCallsOver } from '@tests/fakes/cli-calls'
+import { cliCallsOver, storedCallOverrides } from '@tests/fakes/cli-calls'
 
 const sessionId = 'e27bedb3-e7c3-49ad-b11b-a1a8435f1072'
 const auth = {
@@ -30,7 +30,10 @@ const line = (data: unknown) => JSON.stringify(data) + '\n'
 const request = v.parse(nativeStart, { sessionId, runId: 'one', config, prompt: 'Text', references: [] })
 const server = { command: '/opt/Minimap/minimap', args: ['--minimap-mcp-server=minimap'] }
 
+/** Wie der Zusammenbau: Abweichungen aus `cli-calls.json`, der Schalter liest dieselben. */
 function setup(safeMode: boolean, text = help) {
+  const overrides = storedCallOverrides()
+  overrides.setSafeMode(safeMode)
   const turns: string[][] = []
   const print = vi.fn<Print>(async (args, _options, stdout) => {
     if (probe(args, stdout, '2.1.353', text)) return exit
@@ -57,8 +60,8 @@ function setup(safeMode: boolean, text = help) {
     undefined,
     undefined,
     agentApi,
-    () => safeMode,
-    cliCallsOver(print)
+    overrides.safeMode,
+    cliCallsOver(print, undefined, overrides.of)
   )
   async function turn() {
     const connected = await provider.connection()
@@ -94,18 +97,19 @@ it('startet die Turns mit der Option im abgesicherten Modus, ohne minimap und oh
   expect(await turn()).toEqual({ value: true })
   const [args] = turns
   expect(args).toEqual(expect.arrayContaining(['--safe-mode', '--setting-sources', '--strict-mcp-config']))
+  expect(args!.filter((arg) => arg === '--safe-mode')).toHaveLength(1)
   expect(mcpConfig(args!)).toEqual({ mcpServers: {} })
   expect(missing).not.toHaveBeenCalled()
   provider.dispose()
 })
 
-it('Anmeldung und Versionsprüfung laufen ohne --safe-mode, gleich wie die Option steht', async () => {
+it('Anmeldung und Versionsprüfung nehmen --safe-mode mit derselben Option (Q29)', async () => {
   for (const safeMode of [false, true]) {
     const { provider, print, turn } = setup(safeMode)
     await turn()
     const others = print.mock.calls.map(([args]) => args).filter((args) => !args.includes('-p'))
     expect(others.length).toBeGreaterThan(0)
-    for (const args of others) expect(args).not.toContain('--safe-mode')
+    for (const args of others) expect(args.includes('--safe-mode')).toBe(safeMode)
     provider.dispose()
   }
 })

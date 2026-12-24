@@ -11,6 +11,7 @@ import type { AbsolutePath } from '../../shared/brands'
  * seines Ordners am Leben, bis es schließt oder neu lädt. `autopilotWiring` baut
  * davor den Start ohne Klick (always-on-agents/03, `unattended-start-parts.ts`).
  */
+import type { PluginContributions } from '../ipc/plugins/contributions'
 import type { GitAutomation } from '../ipc/plugins/git-assembly'
 import type { GitWorktrees } from '../ports/git'
 import type { HeadlessRun } from './headless'
@@ -21,10 +22,20 @@ import {
   cleanupOwned,
   ownedWorktrees,
   createAutopilot,
+  askedQuestions,
   decidingSessions,
+  resumedSessions,
+  unsentDecisions,
   type UnattendedStart
 } from '../autopilot'
+import type { ProviderRegistry } from '../providers'
 import type { NativeSessions, Sessions } from '../sessions'
+import { startSettingsOf } from '../../shared/autopilot/config'
+import { continuedLimit } from '../../shared/autopilot/limit-wait'
+import { startInstance } from '../../shared/autopilot/unattended-start'
+import { startNeed } from './autopilot-account'
+import type { ClaudeCli } from '../ports/claude-cli'
+import type { Accounts } from '../ipc/routes/accounts'
 import { ticketClaim } from '../../shared/autopilot/queue'
 import { sessionLookup } from '../../shared/workflow/board'
 import type { Ticket } from '../../shared/workflow/model'
@@ -50,12 +61,20 @@ export function incrementsOf(
 }
 
 interface AutopilotParts {
+  accountLimits: Pick<ProviderRegistry['quota'], 'limitsOf' | 'onRead'>
+  /** Dasselbe Standardkonto wie beim Start (`unattended-start-parts.ts`): Sein Limit hält den Autopiloten an. */
+  accountOf(root: string): ReturnType<UnattendedStartParts['accountOf']>
+  cli: Pick<ClaudeCli, 'checkStart'>
+  /** Jede Änderung an den Konten, etwa eine Anmeldung: Ein wartender Autopilot prüft seines dann neu. */
+  accountsChanged: Accounts['onChanged']
   github: Pick<GitHubClient, 'remotePulls'>
   increments: IncrementReader
   terminals: Pick<import('../terminal').Terminals, 'isStartingIn' | 'isResuming' | 'shellFolders'>
   automation: GitAutomation
   locks?: AutopilotLocks | undefined
   headless?: HeadlessRun | undefined
+  /** Stellt die Rückfrage eines Laufs in der Inbox, und ob sie es gerade kann: Ist sie aus, wartet kein Lauf. */
+  questionAsks?: Pick<PluginContributions, 'askAutopilotQuestion' | 'asksAutopilotQuestions'> | undefined
   platform: Pick<HostPlatform, 'id'>
   pilotProfile: AutopilotProfile
   boardConfig: BoardConfig
@@ -73,12 +92,17 @@ interface AutopilotParts {
 
 /** Die Wächter und ihre Anmeldungen; der Abbau meldet ab und beendet jeden Wächter. */
 function autopilotOf({
+  accountLimits,
+  accountOf,
+  cli,
+  accountsChanged,
   github,
   increments,
   terminals,
   automation,
   locks,
   headless,
+  questionAsks,
   platform,
   pilotProfile,
   boardConfig,
@@ -94,8 +118,18 @@ function autopilotOf({
 }: AutopilotParts) {
   const pathPlatform = pathPlatformFor(platform.id)
   const { runs, store } = pilotProfile
+  // Ohne Fenster gibt es kein „Fortsetzen“: Der Aufruf des Nutzers beendet ein Warten ohne Zeitpunkt (mehrere-konten/10).
+  if (headless) {
+    const { limit, continuedAt, ...memory } = store.memory(headless.root)
+    if (limit) store.saveMemory(headless.root, { ...memory, ...continuedLimit({ limit, continuedAt }, Date.now()) })
+  }
   const autopilot = createAutopilot({
     increments,
+    limitOf(root, config) {
+      const instance = startInstance(startSettingsOf(config), accountOf(root))
+      return instance === undefined ? undefined : { instance, ...accountLimits.limitsOf(instance) }
+    },
+    accountNeed: startNeed({ accountOf, cli }),
     merged: automation.merged,
     afterFetch: async (root, remote, active) => {
       const cleanupEnabled = () => active() && (headless?.config ?? store.config(root)).cleanupMerged
@@ -143,7 +177,18 @@ function autopilotOf({
     ticketWorktree: (environmentPath, ticket) => worktrees.ticketWorktree(environmentPath, ticket),
     markAutomatic: (sessionId) => sessions.markAutomatic(sessionId),
     // Wessen Session wartet auf eine Entscheidung (Q94)? Dieselben Läufe wie beim Koordinator der Inbox.
-    decidingSessions: (environmentPath) => decidingSessions(pilotProfile.decisions, environmentPath),
+    // Ohne Fenster zählen offene Rückfragen immer: Ob die App sie gerade stellt, weiß die Kommandozeile nicht.
+    decidingSessions: (root) =>
+      decidingSessions(
+        pilotProfile.decisions,
+        root,
+        headless || (questionAsks?.asksAutopilotQuestions() ?? true) ? pilotProfile.questions : undefined
+      ),
+    resumedSessions: (root) => resumedSessions(pilotProfile.decisions, root, pilotProfile.questions, Date.now()),
+    unsentDecisions: (root) => unsentDecisions(pilotProfile.decisions, root, pilotProfile.questions),
+    askedQuestions: (root) => askedQuestions(pilotProfile.questions, root),
+    // Ohne Fenster könnte niemand antworten: Der Lauf endet wie bisher mit *Frage offen* (agent-inbox/13).
+    askQuestion: headless ? undefined : questionAsks?.askAutopilotQuestion,
     // Der Umzug der lokalen Auswahl (always-on-agents/20, Q109) markiert über den Schreibweg der Spec.
     markFeatures: async (environmentPath, features) =>
       setFeatureAutopilot(
@@ -169,6 +214,8 @@ function autopilotOf({
   const listeners: Disposable[] = [
     board.watch.onSnapshot((environmentPath, page) => autopilot.attach(environmentPath, page)),
     worktrees.onViewsChanged((environmentPath) => autopilot.touch(environmentPath)),
+    accountLimits.onRead(autopilot.limitsChanged),
+    accountsChanged(autopilot.accountsChanged),
     // Bei jedem Lesen der Liste; der Wächter liest nur bei geändertem Fingerabdruck (Q47).
     activity.onListed((environmentPath) => void autopilot.sessionsListed(environmentPath))
   ]

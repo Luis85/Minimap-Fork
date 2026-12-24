@@ -51,7 +51,17 @@ _Avoid_: Agent, Chat, Konversation
 _English_: Session. _Not_: Chat, Conversation
 
 **Agentenanbieter** (_English_: provider):
-Agentenlaufzeit wie Claude Code, Codex, Gemini oder ein lokales Modell über Ollama; Minimap soll alle großen Anbieter unterstützen. Bei Ollama stellt Minimap selbst die Laufzeit ([ADR 0029](docs/adr/0029-ollama-als-eigener-anbieter.md)). Eine **Instanz** bezeichnet eine konfigurierte Installation oder ein Profil. Das **Konto** bezeichnet die angemeldete Identität. Der **Speicherbereich** bestimmt, in welchem Datenbestand ein Gespräch liegt.
+Agentenlaufzeit wie Claude Code, Codex, Gemini oder ein lokales Modell über Ollama; Minimap soll alle großen Anbieter unterstützen. Bei Ollama stellt Minimap selbst die Laufzeit ([ADR 0029](docs/adr/0029-ollama-als-eigener-anbieter.md)). Eine **Instanz** bezeichnet eine konfigurierte Installation oder ein Profil. Ein **Konto** ist eine Anmeldung mit eigenem Konfigurationsordner; zwei Ordner mit derselben Identität sind zwei Konten. Der **Speicherbereich** bestimmt, in welchem Datenbestand ein Gespräch liegt.
+
+**Konfigurationsordner** (_English_: config folder):
+Der Ordner, in dem die CLI eines Anbieters Anmeldung, Einstellungen und Verlauf eines Kontos ablegt: `CLAUDE_CONFIG_DIR` (sonst `~/.claude`), bei Codex `CODEX_HOME`. Ein Konto ist in Minimap genau ein Konfigurationsordner (ADR 0037). Minimap schreibt nicht hinein.
+_Avoid_: Profil (bei Codex heißt `--profile` nur eine Einstellungsdatei)
+
+**Standardkonto** (_English_: default account):
+Das Konto, das ein Ordner für neue Sessions vorschlägt und das Autopilot, Inbox und Workflows dort immer nehmen. Es liegt nur in den App-Daten, nie im Repository.
+
+**Kontozustand** (_English_: account state):
+Wort für die Bereitschaft eines Kontos: angemeldet, abgemeldet, Limit bis {Zeit} (ohne Zeitpunkt „Limit erreicht“), nicht erreichbar und gleiches Konto wie „{Name}“. Ob es ein Abo oder API-Zugang nutzt, spielt keine Rolle. Kein Sessionstatus: Eine Session behält ihre vier Statuswörter und nennt den Kontozustand nur als Grund.
 
 **Gespräch** (_English_: conversation):
 Verlauf beim Anbieter, etwa ein Codex-Thread. Seine externe Kennung ist von der Minimap-ID getrennt. Die **Bindung** hält die Zuordnung fest.
@@ -313,7 +323,7 @@ _Avoid_: fremd, remote (allein)
 _English_: On another machine
 
 **Frage offen**:
-Ergebnis eines Laufs des *Autopilots* ohne Fenster: Der *Orchestrator* hat eine Frage als `**Frage:**` ins Ticket geschrieben, gepusht und geendet, statt zu warten.
+Ergebnis eines Laufs des *Autopilots*, dessen Frage niemand in der Inbox beantworten kann, etwa ohne Fenster oder mit abgeschalteter Inbox: Der *Orchestrator* hat sie als `**Frage:**` ins Ticket geschrieben und geendet, statt zu warten. Sonst stellt Minimap die Frage in der Inbox, und der Lauf *wartet auf Entscheidung*, bis die Antwort ihn fortsetzt.
 _Avoid_: blockiert (das ist ein offener Blocker)
 _English_: Question open
 

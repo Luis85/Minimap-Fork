@@ -37,6 +37,7 @@ import SessionTreeEmpty from './SessionTreeEmpty.vue'
 import SessionTreeRow from './SessionTreeRow.vue'
 import SessionTreeRowError from './SessionTreeRowError.vue'
 import SessionTreeTip from './SessionTreeTip.vue'
+import UnreadAccounts from './UnreadAccounts.vue'
 import ContextMenu from '../ui/ContextMenu.vue'
 import SessionFilterChip from './SessionFilterChip.vue'
 import { useSessionFilters } from '../../stores/session-filters'
@@ -155,6 +156,7 @@ defineExpose({ focusTree, collapseAll, reveal })
       <p v-if="failedId" id="session-tree-error" :key="failures" class="visually-hidden" role="alert">
         {{ t.sidebar.cannotOpen }} {{ t.sidebar.retryHint }}
       </p>
+      <UnreadAccounts />
       <SessionTreeEmpty v-if="!hasEntries" ref="empty" @new-session="emit('new-session')" />
       <ul
         id="session-tree"

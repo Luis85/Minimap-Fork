@@ -30,6 +30,8 @@ import {
   type RetryOutcome
 } from '../autopilot/watch'
 import { ADOPT_REASONS, type AdoptOutcome } from '../autopilot/selection-offer'
+import { accountLimit } from '../provider-quota'
+import { accountNeed } from '../autopilot/account-wait'
 import { failureSchema } from '../failure'
 import { NEW_WORKTREE_REASONS } from '../git/worktree-preparation'
 import { efforts, sessionModelSchema } from '../new-session'
@@ -95,7 +97,8 @@ const autopilotRun = schemaOf<AutopilotRunView>()(
     reason: v.optional(v.picklist(UNATTENDED_START_REASONS)),
     ...runFacts,
     pullRequest: v.optional(prBinding),
-    manual: v.optional(v.literal(true))
+    manual: v.optional(v.literal(true)),
+    question: v.optional(v.object({ threadId: v.string(), messageId: v.string() }))
   })
 )
 
@@ -103,6 +106,8 @@ const autopilotState = schemaOf<AutopilotState>()(
   v.object({
     runningHeadless: v.optional(v.boolean()),
     waitingReview: v.optional(v.number()),
+    limit: v.optional(accountLimit),
+    account: v.optional(accountNeed),
     known: v.boolean(),
     syncProblem: v.optional(v.picklist(SYNC_PROBLEMS)),
     on: v.boolean(),

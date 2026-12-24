@@ -102,6 +102,7 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
     if ('reason' in preview) return preview
     return { preview: JSON.parse(JSON.stringify(preview)), overrides: {}, profiles: [], variables: [] }
   })
+  fake.answer(contract.cliCalls.safeMode, () => ({ state: 'off' }))
   fake.answer(contract.cliCalls.program, () => ({ reason: 'program-missing', chosen: false }))
   // Die Prompttexte ohne Abweichungen (cli-aufrufe/22): der Dokument-Prüfprompt holt sie beim Öffnen.
   fake.answer(contract.prompts.texts, () => ({ language: 'de', texts: promptTextViews(PROMPT_CATALOGUE, {}) }))
@@ -110,7 +111,6 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
       primary: targets.background,
       folder: null,
       last: null,
-      direct: false,
       remember: false,
       disabled: [],
       file: null,
@@ -118,6 +118,9 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
     }
   }))
   fake.answer(contract.providers.quotaIds, () => [])
+  // Nur das erste Konto, ohne eigene Zeile (mehrere-konten/09).
+  fake.answer(contract.accounts.list, () => [])
+  fake.answer(contract.accounts.loginOptions, () => ({ methods: ['subscription', 'console'], signOut: true }))
   fake.answer(contract.providers.targets, () => [targets.background, targets.chat, targets.gemini])
   fake.answer(contract.providers.offer, (target) => ({
     value: {

@@ -131,7 +131,7 @@ export function routeAll(
     gitFiles,
     worktreeHolds,
     setupAllowed,
-    assistants: { ...assistants, providers: parts.providers, policy: parts.policy }
+    assistants: { ...assistants, providers: parts.providers, policy: parts.policy, accounts: parts.unattendedAccount }
   }
   // Der Katalog eigener Ereignisse der Erweiterungen: Senden und Nachlesen (erweiterungen/16).
   const extensionEvents = extensionEventsOf(parts, registry)
@@ -306,7 +306,9 @@ export function routeAll(
       routeAutopilot(router, parts.autopilot, registry, prAutomation(parts)),
       routeTerminal(router, {
         ...{ data, sessions: list, registry, terminals, scopes, log, pty },
-        terminalAllowed: parts.policy?.attach
+        terminalAllowed: parts.policy?.attach,
+        claudeCalls: parts.claudeCalls,
+        attachPlace: parts.cli.attachPlace
       }),
       routeShell(router, shellParts),
       routeSessions(router, {

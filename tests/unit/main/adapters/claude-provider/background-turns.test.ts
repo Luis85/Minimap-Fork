@@ -203,3 +203,11 @@ describe('Fortsetzen der Claude-Hintergrundsession mit Ersatz-CLI', () => {
     expect(print.mock.calls.some(([args]) => args.includes('--bg'))).toBe(false)
   })
 })
+
+it('gibt einen Grund des Startdiensts weiter, statt nur „nicht verfügbar“ (cli-aufrufe/53)', async () => {
+  const calls = cliCallsOn({ printClaude: vi.fn() }, (path) =>
+    path === 'claude.background-answer' ? { extra: ['--resume'] } : {}
+  )
+  const turns = createBackgroundTurns(calls, { available: async () => true, permissions: async () => ({}) })
+  expect(await turns.stop(attachId, tmpdir())).toEqual({ reason: 'flag-locked' })
+})

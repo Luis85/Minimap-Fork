@@ -56,7 +56,7 @@ export interface NewSessionDependencies extends ManualWriter, StartToolParts {
   /** Erzeugt eine eindeutige Session-ID für direkte PTY-Starts (Standard: UUID). */
   createSessionId?: (() => SessionId) | undefined
   platform: Pick<HostPlatform, 'id'>
-  cli: Pick<ClaudeCli, 'startInBackground'>
+  cli: Pick<ClaudeCli, 'startInBackground' | 'noteStarted'>
   data: Pick<ClaudeData, 'startedSessionId' | 'bypassDisclaimerAccepted'>
   /** Prüft den Startordner. */
   files: EnvironmentFiles
@@ -132,13 +132,14 @@ export interface NewSessionDependencies extends ManualWriter, StartToolParts {
 /**
  * `claude` in einem Terminal, das das Fenster zeigt (start-terminal.ts), mit dem Aufruf des Wegs `claude.terminal`
  * (cli-aufrufe/03). `stop` beendet den Prozess vorzeitig; `env` kommt zu den Variablen der Plattform
- * dazu (worktree-management/07).
+ * dazu (worktree-management/07), `account` nennt das Konto (mehrere-konten/04).
  */
 export type RunInTerminal = (
   call: TerminalCall,
   cwd: string,
   stop?: AbortSignal,
-  env?: Readonly<Record<string, string>>
+  env?: Readonly<Record<string, string>>,
+  account?: string
 ) => Promise<ShellResult & { failure?: Failure }>
 
 /** Die Meldung einer gescheiterten Vorbereitung, als Text der Oberfläche. */

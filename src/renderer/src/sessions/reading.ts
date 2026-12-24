@@ -138,7 +138,7 @@ export function toolSummary(tools: readonly ToolTally[], shown = TOOL_NAMES_SHOW
  * das nicht, ein leerer oder gescheiterter Verlauf (`shown` falsch) auch nicht.
  */
 export function liveLine(
-  session: Pick<Session, 'status' | 'waitingFor'> | undefined,
+  session: Pick<Session, 'status' | 'waitingFor' | 'limitUntil'> | undefined,
   shown: boolean,
   answerThere: string
 ): { status: SessionStatus; word: string; detail: string | undefined } | undefined {

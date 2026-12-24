@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 import { callRefusalReason, type TurnEvent, type TurnInput, type TurnFailureReason } from '../../shared/agent-provider'
-import { isCliCallRefusal, type CallRequest } from '../../shared/cli-calls/types'
+import { isStartRefusal, type PerCall } from '../../shared/cli-calls/types'
 import type { AgentCliOptions, AgentCliResult, CliCalls } from '../ports/agent-cli'
 import type { SessionId } from '../../shared/brands'
 import { parsedJson } from '../../shared/workflow/repo-config'
@@ -116,7 +116,7 @@ export abstract class TurnOutputBase<Schema extends v.GenericSchema> {
   /** Ein Ausgabestrom je Aufruf. Auch das Ende der Iteration beendet den Prozess. */
   async *streamCliTurn(
     calls: Pick<CliCalls, 'start'>,
-    request: CallRequest,
+    request: PerCall,
     signal: AbortSignal
   ): AsyncGenerator<TurnEvent> {
     yield { kind: 'started' }
@@ -148,13 +148,13 @@ export abstract class TurnOutputBase<Schema extends v.GenericSchema> {
 
   private async execute(
     calls: Pick<CliCalls, 'start'>,
-    request: CallRequest,
+    request: PerCall,
     options: AgentCliOptions
   ): Promise<TurnEvent> {
     const result = await calls.start(this.path, request, options, (chunk) =>
       this.reader.readJson(chunk, this.envelope, (header, value) => this.decode(header, value))
     )
-    if (isCliCallRefusal(result)) return failure(callRefusalReason(result.reason))
+    if (isStartRefusal(result)) return failure(callRefusalReason(result.reason))
     this.reader.flushJson(this.envelope, (header, value) => this.decode(header, value))
     if ('reason' in result) return failure(result.reason === 'unsupported' ? 'not-installed' : result.reason)
     if (this.invalid || this.reader.invalid) return failure('invalid-result')

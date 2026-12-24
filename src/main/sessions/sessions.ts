@@ -26,7 +26,7 @@ import { pendingBackground } from './background-writer'
 import { cacheSessionList } from './session-inventory'
 import { environmentFolders, inRemoved, isSessionInside, overviewOf, type EnvironmentFolders } from './session-list'
 import { createSessionEvents } from './session-events'
-import { sessionOrigins } from './session-origins'
+import { sessionOrigins, unreadAccounts } from './session-origins'
 import type { OriginStores } from '../ports/session-origins'
 import type { WindowRegistry } from '../ports/window-registry'
 import type { WindowConnection } from '../ports/connection'
@@ -49,7 +49,7 @@ interface SessionSources {
   headlessRoot?: AbsolutePath | undefined
   enabled?(): boolean
   platform: Pick<HostPlatform, 'id'>
-  cli: Pick<ClaudeCli, 'listAgents'>
+  cli: Pick<ClaudeCli, 'listAgents' | 'accountOf'>
   data: ClaudeData
   origins: OriginStores
   registry: Pick<WindowRegistry, 'startPage' | 'environmentPages' | 'showAttention' | 'focusedPage'>
@@ -150,7 +150,7 @@ export function createSessions({
   const accessReuseMs = platform.id === 'win32' ? 2_500 : 0
   const sessionList = cacheSessionList(data, schedulePush)
 
-  const { markAutomatic, listedSessions } = sessionOrigins(origins, log, schedulePush, visibleFoldersOf)
+  const { markAutomatic, listedSessions } = sessionOrigins(origins, log, schedulePush, visibleFoldersOf, cli)
 
   let transcripts: Promise<TranscriptIndex> | undefined
   let desktopArchive: Promise<DesktopArchive> | undefined
@@ -326,9 +326,10 @@ export function createSessions({
   /** Die Sessions der Umgebung samt Zähler, für die Anfrage des Fensters. */
   async function environmentList(environmentPath: AbsolutePath): Promise<SessionList> {
     const counted = ++revision
-    if (!enabled()) return { revision: counted, sessions: [], unavailable: true }
+    const unavailable: SessionList = { revision: counted, sessions: [], unavailable: true }
+    if (!enabled()) return unavailable
     const sessions = await environmentSessions(environmentPath)
-    return enabled() ? { revision: counted, sessions } : { revision: counted, sessions: [], unavailable: true }
+    return enabled() ? { revision: counted, sessions, ...unreadAccounts(data) } : unavailable
   }
 
   /**
@@ -486,7 +487,7 @@ export function createSessions({
       )
       // Das Fenster kann inzwischen zu sein.
       if (page.isClosed()) continue
-      publish(page, contract.changed, { revision: state.revision, sessions })
+      publish(page, contract.changed, { revision: state.revision, sessions, ...unreadAccounts(data) })
       registry.showAttention(page.pageId, name, sessions)
     }
     const before = pushedCwds

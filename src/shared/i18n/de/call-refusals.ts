@@ -1,0 +1,15 @@
+import type { CallRefusal } from '../../cli-calls/types'
+
+/** Warum ein Lauf gar nicht erst begann (`CALL_REFUSALS`), als Wort; dasselbe in Chat, Terminal, Studio und Inbox. */
+export const callRefusals = {
+  'not-installed': 'Programm fehlt',
+  'too-large': 'Prompt zu lang',
+  'program-incompatible': 'Programm unpassend',
+  'flag-locked': 'Flag gesperrt',
+  'flag-unknown': 'Flag unbekannt',
+  'value-invalid': 'Wert ungültig',
+  'path-unsupported': 'Aufruf nicht verfügbar',
+  'account-missing': 'Konto fehlt',
+  'account-duplicate': 'Konto doppelt',
+  'account-unreachable': 'Konto nicht erreichbar'
+} satisfies Record<CallRefusal, string>

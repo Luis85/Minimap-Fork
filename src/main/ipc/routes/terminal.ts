@@ -2,10 +2,14 @@
 import { terminal } from '../../../shared/contract/terminal'
 import type { Failure } from '../../../shared/failure'
 import type { AttachSessionResult, TerminalSize } from '../../../shared/terminal'
+import type { ClaudeCli } from '../../ports/claude-cli'
 import type { ClaudeData } from '../../ports/claude-data'
 import type { Logger } from '../../ports/logger'
 import type { WindowConnection } from '../../ports/connection'
 import type { PtyPort } from '../../ports/pty'
+import type { CliCalls } from '../../ports/agent-cli'
+import { attachCall } from '../../../shared/claude/claude-cli'
+import { refusalFailure } from '../../../shared/cli-calls/refusal'
 import { messages } from '../../../shared/i18n/current'
 import { timeOperation } from '../../../shared/util/timing'
 import type { Sessions } from '../../sessions'
@@ -131,10 +135,20 @@ async function checkBackgroundAttach(
   if (launch && launch.root !== root) return notInBackground()
   const currentCwd = !own && live && live.attachId === attachId ? live.cwd : undefined
   const jobCwd = launch?.cwd ?? (await dependencies.sessions.attachCwd(root, sessionId, currentCwd))
+  // Alles, worauf der Befehl warten muss, vor der PTY (cli-aufrufe/45, 52); ein Grund hängt nicht an.
+  const prepared = await prepareAttach(dependencies, attachId, root)
+  if ('reason' in prepared) return refusalFailure(prepared.reason)
   const permission = () =>
     attachFailure(dependencies.terminalAllowed, environmentOfAsking()?.path, root, jobCwd, launch?.model)
   // Der Helfer braucht nur die Attach-ID. Im Worktree würde er unter Windows das Aufräumen blockieren.
-  return permission() ?? { id: sessionId, attachId, cwd: root, permission }
+  return permission() ?? { id: sessionId, attachId, cwd: root, permission, prepared }
+}
+
+/** Der Aufruf im Ordner des Kontos, dem die Session gehört, mit der ID, die dessen CLI kennt (mehrere-konten/04). */
+function prepareAttach({ claudeCalls, attachPlace }: TerminalDependencies, attachId: AttachId, root: string) {
+  const { account, attachId: known } = attachPlace?.(attachId) ?? { attachId }
+  const calls = (account && claudeCalls.forAccount?.(account)) || claudeCalls
+  return calls.prepare('claude.terminal', attachCall(known), root)
 }
 
 function attachFailure(
@@ -153,6 +167,9 @@ function attachFailure(
 export interface TerminalDependencies {
   terminalAllowed?: (root: string, cwd?: string, model?: string, instanceId?: string) => boolean
   pty: Pick<PtyPort, 'reconnect'>
+  /** Der Startdienst von Claude, bereitet das Anhängen vor (cli-aufrufe/45, 52). */
+  claudeCalls: Pick<CliCalls, 'prepare' | 'forAccount'>
+  attachPlace?: ClaudeCli['attachPlace']
   data: Pick<ClaudeData, 'liveJobAttachId'>
   sessions: Pick<Sessions, 'listedNow' | 'listedAfresh' | 'sessionInEnvironment' | 'attachCwd'> &
     Partial<Pick<Sessions, 'isHiddenSession'>>

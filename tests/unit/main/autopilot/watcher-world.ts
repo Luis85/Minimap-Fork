@@ -7,11 +7,13 @@ import { createAutopilotStore } from '@src/main/adapters/app-data/autopilot-stor
 import { createRunsStore } from '@src/main/adapters/app-data/runs-store'
 import { createAutopilot, type AutopilotDependencies } from '@src/main/autopilot/watcher'
 import type { AppData } from '@src/main/ports/app-data'
+import type { AskAutopilotQuestion } from '@src/main/ports/autopilot-questions'
 import { windowConnectionId, type WindowConnection as Page } from '@src/main/ports/connection'
 import { DEFAULT_AUTOPILOT, type AutopilotConfig } from '@src/shared/autopilot/config'
 import type { TicketStartSettings } from '@src/main/autopilot/start-ticket'
 import type { UnattendedStartOutcome } from '@src/shared/autopilot/unattended-start'
 import type { AutopilotView } from '@src/shared/autopilot/runs'
+import type { AskedQuestion, UnsentDecision } from '@src/shared/autopilot/run-waits'
 import { absolutePath, type AbsolutePath, type ConnectionId } from '@src/shared/brands'
 import type { WorktreeView } from '@src/shared/git/worktrees'
 import type { PathPlatform } from '@src/shared/path-containment'
@@ -19,6 +21,8 @@ import type { Session } from '@src/shared/session'
 import { defaultConfig } from '@src/shared/workflow/config'
 import type { Ticket } from '@src/shared/workflow/model'
 import { memoryAppData } from '@tests/fakes/app-data'
+import type { AccountNeed } from '@src/shared/autopilot/account-wait'
+import type { AccountLimits } from '@src/shared/accounts/limit'
 import { fakePage } from '@tests/fakes/connection'
 import { sid } from '@tests/fakes/session-id'
 import { feature, session, ticket as buildTicket } from '../../builders'
@@ -78,10 +82,38 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
   const sessions: Session[] = []
   /** Die Sessions mit offener Entscheidungsanmeldung (Q94). */
   const deciding: string[] = []
+  /** Freigegebene Entscheidungen, die nicht hinausgingen (cli-aufrufe/53). */
+  const unsent: UnsentDecision[] = []
+  /** Die Rückfragen in der Inbox (agent-inbox/13); `inbox.on`: Sie nimmt welche an. */
+  const inbox = {
+    on: false,
+    asked: [] as AskedQuestion[],
+    /** So viele Fragen weist sie noch mit „gerade nicht“ ab. */
+    held: 0,
+    /** Abgeschaltet, während Fragen offen sind. */
+    off: false
+  }
+  /** Eben fortgesetzte Sessions und bis wann das zählt. */
+  const resumed: { sessionId: string; until: number }[] = []
+  const askQuestion = vi.fn<AskAutopilotQuestion>(async (_root, { sessionId, startedAt, line }) => {
+    if (!inbox.on) return 'unavailable'
+    if (inbox.held > 0) {
+      inbox.held--
+      return 'later'
+    }
+    const messageId = `frage-${line}`
+    if (!inbox.asked.some((one) => one.messageId === messageId))
+      inbox.asked.push({ sessionId, startedAt, line, threadId: `chat-${line}`, messageId, state: 'open' })
+    return 'asked'
+  })
   const pending: PendingStart[] = []
   const closers = new Map<ConnectionId, () => void>()
   const published: AutopilotView[] = []
   const wakes: Wake[] = []
+  /** Das Konto der Starts und was über sein Limit bekannt ist (mehrere-konten/10). */
+  const account: { instance: string } & AccountLimits = { instance: 'claude', reading: false }
+  /** Was das Konto vom Nutzer braucht (mehrere-konten/04, 08). */
+  const accountNeed = vi.fn(async (): Promise<AccountNeed | undefined> => undefined)
   let clock = 1_000
   /** Wie oft der Wächter gelesen hat: Nur eine Lesung fragt die Konfiguration des Workflows. */
   let reads = 0
@@ -91,6 +123,8 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
   )
   const deps: AutopilotDependencies = {
     start,
+    limitOf: () => account,
+    accountNeed,
     store: createAutopilotStore(appData, { error: vi.fn() }, 'posix'),
     runs: createRunsStore(appData, { error: vi.fn() }, 'posix'),
     workflowConfigOf: async () => {
@@ -117,7 +151,14 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
       return [...worktrees, ...hidden].find(({ owner }) => owner.kind === 'ticket' && owner.number === number)?.path
     },
     markAutomatic,
-    decidingSessions: async () => deciding,
+    decidingSessions: async () => [
+      ...deciding,
+      ...inbox.asked.filter(({ state }) => state === 'open' && !inbox.off).map(({ sessionId }) => sessionId)
+    ],
+    resumedSessions: async () => resumed.filter(({ until }) => until > clock),
+    askedQuestions: async () => [...inbox.asked],
+    askQuestion,
+    unsentDecisions: async () => unsent,
     markFeatures: vi.fn(async (_environment: AbsolutePath, ids: readonly string[]) =>
       ids.map((id) => {
         if (marking.failing.includes(id))
@@ -158,10 +199,16 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
     markAutomatic,
     sessions,
     deciding,
+    unsent,
+    inbox,
+    resumed,
+    askQuestion,
     pending,
     start,
     published,
     wakes,
+    account,
+    accountNeed,
     configure: (config: Partial<AutopilotConfig>) => autopilot.saveConfig(ENV, { ...DEFAULT_AUTOPILOT, ...config }),
     open: (id = 1): Page => {
       const page = fakePage(id)

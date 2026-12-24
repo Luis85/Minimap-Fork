@@ -2,10 +2,12 @@ import { jsonDirectBindings } from '@src/main/adapters/app-data/direct-bindings'
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath, type SessionId } from '@src/shared/brands'
 import { Failed } from '@src/shared/failure'
-import type { AgentProvider, AgentSessions } from '@src/main/ports/agent-provider'
+import type { AgentProvider, AgentSessions, TerminalCommand } from '@src/main/ports/agent-provider'
 import type { LocatedSession, TranscriptIndex } from '@src/main/ports/agent-session-data'
 import { fakeClaudeData } from '@tests/fakes/claude-data'
 import { targets } from '@src/shared/provider-settings'
+import type { NativeReply } from '@src/main/ports/native-agent-provider'
+import { messages } from '@src/shared/i18n/current'
 import type { ProviderInstance } from '@src/main/ports/provider-instance'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { createProviderRegistry, createSessionOwnership } from '@src/main/providers'
@@ -195,7 +197,7 @@ it('verwendet dasselbe registrierte Modul für Start, Verlauf und Fortsetzung', 
   let active = true
   const registry = createProviderRegistry(() => active)
   const command = { file: 'agy', args: [], env: {}, startMarker: null }
-  const launch = vi.fn(async () => ({ value: command }))
+  const launch = vi.fn<() => Promise<NativeReply<TerminalCommand>>>(async () => ({ value: command }))
   const resumeCommand = vi.fn(async () => ({ ok: true as const, value: command }))
   const provider: ProviderInstance = {
     instanceId: 'gemini',
@@ -228,6 +230,18 @@ it('verwendet dasselbe registrierte Modul für Start, Verlauf und Fortsetzung', 
   expect((await direct.startCommand({ folder: '', model: 'other' }, root)).ok).toBe(false)
   expect((await direct.startCommand({ folder: '', model: 'live' }, root)).ok).toBe(true)
   expect(launch).toHaveBeenCalledOnce()
+  // Ein Grund des Startdiensts behält sein Wort (cli-aufrufe/53); jeder andere bleibt die fehlende Freigabe.
+  for (const [reason, kind, message] of [
+    ['flag-unknown', 'flag-unknown', 'Flag unbekannt'],
+    ['flag-locked', 'flag-locked', 'Flag gesperrt'],
+    ['program-incompatible', 'program-incompatible', 'Programm unpassend'],
+    ['not-installed', 'not-started', 'Programm fehlt'],
+    ['too-large', 'too-large', messages().failures.newSession.promptTooLong],
+    ['unavailable', 'not-started', messages().failures.common.launchDenied]
+  ] as const) {
+    launch.mockResolvedValueOnce({ reason })
+    expect(await direct.startCommand({ folder: '' }, root)).toEqual({ ok: false, failure: { kind, message } })
+  }
   expect(direct.bind!(local, conversation)).toBe(true)
   const next = open()
   expect(await next.data.listSessions()).toMatchObject([{ sessionId: local }])

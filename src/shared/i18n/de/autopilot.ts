@@ -4,6 +4,7 @@
  * „Orchestrator“ stehen nur im Glossar und im Code. Die Wörter der Läufe
  * stehen in `status.autopilotRun`.
  */
+import { callRefusals } from './call-refusals'
 import type { StartCause } from '../../autopilot/unattended-start'
 
 export const autopilot = {
@@ -36,6 +37,7 @@ export const autopilot = {
     inherited: 'Geerbt',
     headless: 'Autopilot ohne Fenster aktiv',
     reviewLimit: 'Prüflimit erreicht',
+    accountLimit: 'Limit des Kontos erreicht',
     expired: 'Startfenster abgelaufen',
     parallel: 'Maximale gleichzeitige Starts',
     startMinutes: 'Startfenster in Minuten',
@@ -67,6 +69,10 @@ export const autopilot = {
     'Du arbeitest ohne Fenster. Bei einer offenen Frage warte nicht. Schreibe im Ticket unter ## Comments eine neue Zeile mit ' +
     marker +
     ' und der Frage. Committe und pushe, öffne oder ergänze den Draft-PR mit der Frage und beende den Lauf.',
+  questionNote: (marker: string) =>
+    'Kannst du ohne den Nutzer nicht weiter, warte nicht. Schreibe im Ticket unter ## Comments eine neue Zeile mit ' +
+    marker +
+    ' und der Frage und beende deinen Zug. Die Antwort kommt als nächste Nachricht.',
   remoteClaim: 'Auf anderem Rechner',
   runningHeadless: 'läuft ohne Fenster',
   syncProblem: { offline: 'offline', dirty: 'ungespeicherte Änderungen', diverged: 'auseinandergelaufen' },
@@ -77,6 +83,8 @@ export const autopilot = {
   paused: 'angehalten',
   /** Warum er angehalten hat, im Untertitel: „angehalten · 3 Starts gescheitert“. */
   cleaned: 'Worktree entfernt',
+  /** Das Konto ist am Limit (mehrere-konten/10); `limit` ist „Limit bis 14:00“ oder „Limit erreicht“. */
+  waitingLimit: (limit: string) => `wartet · ${limit}`,
   waitingReview: (count: number) => `wartet auf Prüfung (${count})`,
   pausedReason: (count: number) => `${count} Starts gescheitert`,
   /** Die belegten Plätze (Q8, Q32): „1 von 1 läuft“. */
@@ -105,6 +113,8 @@ export const autopilot = {
     fresh: 'gerade',
     /** Ein Ticket der Auslöserspalte, dessen Worktree fehlt (Q37): rot, wie im Reiter „Worktrees“. */
     worktreeMissing: 'Worktree fehlt',
+    /** Am Ticket, dessen Lauf auf eine Rückfrage wartet (agent-inbox/13). */
+    toQuestion: 'Zur Frage',
     output: 'Ausgabe',
     retry: 'Erneut starten',
     retrying: 'Startet …',
@@ -136,12 +146,9 @@ export const autopilot = {
       'checkout-busy': 'Arbeitskopie belegt oder nicht verfügbar. Nach der Freigabe erneut starten.',
       'workspace-trust': 'Ordner nicht vertraut',
       'not-found': 'Session nicht gefunden',
-      'too-large': 'Prompt zu lang',
-      'flag-locked': 'Flag gesperrt',
-      'flag-unknown': 'Flag unbekannt',
-      'value-invalid': 'Wert ungültig',
-      'program-incompatible': 'Programm unpassend',
-      'path-unsupported': 'Aufruf nicht verfügbar',
+      ...callRefusals,
+      'signed-out': 'Abgemeldet',
+      'rate-limited': 'Limit erreicht',
       'link-failed': 'Eintrag ins Ticket gescheitert'
     } satisfies Record<StartCause, string>,
     open: 'Öffnen',
