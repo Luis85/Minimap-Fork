@@ -231,7 +231,7 @@ export function go(
  * Die Ansicht, wie der Verlauf sie sich merkt. `undefined`: etwas, das der
  * Verlauf nicht kennt, etwa die neue Session beim Start; dann bleibt der
  * letzte Eintrag, wie er ist. Die Anteile der Teiler merkt er sich nicht: Eine
- * wiederhergestellte Teilung beginnt in der Mitte (`stores/view.ts` behält die
+ * wiederhergestellte Teilung beginnt in der Mitte (der Reducer `tab-view.ts` behält die
  * Anteile, wenn schon dieselbe Teilung offen ist). Ein Workspace-Wechsel legt
  * ausdrücklich Einträge mit exakten Anteilen an.
  */

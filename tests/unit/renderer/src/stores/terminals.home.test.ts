@@ -6,6 +6,8 @@ import type { Content } from '@src/renderer/src/frame/layout'
 import { useDragStore } from '@src/renderer/src/stores/drag'
 import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
+import { useViewOpenStore } from '@src/renderer/src/stores/view-open'
 import { sid } from '@tests/fakes/session-id'
 
 /** Ein Zuhause über alle Tabs (app-rahmen/94): Ziehen in eine Randzone und das andere Fenster. */
@@ -17,6 +19,8 @@ let api: FakeApi
 let drag: ReturnType<typeof useDragStore>
 let terminals: ReturnType<typeof useTerminalsStore>
 let view: ReturnType<typeof useViewStore>
+let viewTabs: ReturnType<typeof useViewTabsStore>
+let viewOpen: ReturnType<typeof useViewOpenStore>
 beforeEach(() => {
   api = fakeApi()
   vi.clearAllMocks()
@@ -26,6 +30,8 @@ beforeEach(() => {
   drag = useDragStore()
   terminals = useTerminalsStore()
   view = useViewStore()
+  viewTabs = useViewTabsStore()
+  viewOpen = useViewOpenStore()
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -33,11 +39,11 @@ afterEach(() => {
 
 /** Ein Workspace-Tab mit Datei und Terminal hinter einem zweiten, leeren Workspace-Tab vorn. */
 async function homeBehind(): Promise<number> {
-  await view.showWorkspace()
-  await view.open(file('a.md'))
-  await view.open(terminal)
-  const behind = view.frontTab!.id
-  await view.newWorkspaceTab()
+  await viewTabs.showWorkspace()
+  await viewOpen.open(file('a.md'))
+  await viewOpen.open(terminal)
+  const behind = viewTabs.frontTab!.id
+  await viewTabs.newWorkspaceTab()
   return behind
 }
 
@@ -52,7 +58,7 @@ describe('Ziehen in eine Randzone', () => {
   it('ist aus für eine Datei oder Session, die in einem anderen Tab steht; der Tab bleibt, wie er war', async () => {
     const behind = await homeBehind()
     const target = { pane: view.activePane!, edge: 'right' as const }
-    const before = view.tabs.list.find(({ id }) => id === behind)!.view
+    const before = viewTabs.tabs.list.find(({ id }) => id === behind)!.view
     dragStarted('a.md')
     expect(drag.zonesShown).toBe(true)
     expect(drag.edgePreview(target)).toBeUndefined()
@@ -61,7 +67,7 @@ describe('Ziehen in eine Randzone', () => {
     expect(drag.edgePreview(target)).toBeUndefined()
     drag.dropAtEdge(target, { sessionId: sid('s') })
     expect(view.panes).toHaveLength(1)
-    expect(view.tabs.list.find(({ id }) => id === behind)!.view).toBe(before)
+    expect(viewTabs.tabs.list.find(({ id }) => id === behind)!.view).toBe(before)
   })
 
   it('eine Datei ohne Zuhause teilt wie bisher', async () => {
@@ -81,7 +87,7 @@ describe('zwei Fenster (Entscheidung 17)', () => {
     expect(terminals.isHere(sid('s'))).toBe(true)
     await terminals.open(sid('s'))
     expect(api.terminal.showElsewhere).not.toHaveBeenCalled()
-    expect(view.frontTab?.id).toBe(behind)
+    expect(viewTabs.frontTab?.id).toBe(behind)
     expect(view.activeTerminal).toBe('s')
   })
 
@@ -90,6 +96,6 @@ describe('zwei Fenster (Entscheidung 17)', () => {
     expect(terminals.isHere(sid('anders'))).toBe(false)
     await terminals.open(sid('anders'))
     expect(api.terminal.showElsewhere).toHaveBeenCalledWith(sid('anders'))
-    expect(view.sessionsInPanes.has(sid('anders'))).toBe(false)
+    expect(viewTabs.sessionsInPanes.has(sid('anders'))).toBe(false)
   })
 })

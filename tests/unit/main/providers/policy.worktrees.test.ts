@@ -16,8 +16,8 @@ const places: ProjectPlaces = {
   }
 }
 function setup(settings: Record<string, unknown>) {
-  const data = { readChecked: (name: string) => ({ ok: true, value: name.includes('policy') ? {} : settings }) }
-  const profile = jsonProviderProfile({ ...data, update: () => {} } as never, 'posix', places)
+  const data = { read: (name: string) => ({ ok: true, value: name.includes('policy') ? {} : settings }) }
+  const profile = jsonProviderProfile({ ...data, update: () => ({ ok: true }) } as never, 'posix', places)
   const choice = profile.accountChoice
   const policy = createProviderPolicy(() => [], 'posix', 'claude', undefined, undefined, undefined, choice)
   const load = (root: string) => profile.load(absolutePath(root), () => targets.background)!

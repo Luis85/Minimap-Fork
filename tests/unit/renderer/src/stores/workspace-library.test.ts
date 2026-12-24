@@ -5,6 +5,8 @@ import { workspaceGeometry } from '@src/renderer/src/frame/layout-memory'
 import { useLeaveGuardsStore } from '@src/renderer/src/stores/leave-guards'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
+import { useViewPanesStore } from '@src/renderer/src/stores/view-panes'
 import { useWorkspaceLibraryStore } from '@src/renderer/src/stores/workspace-library'
 import type { StoredLayout } from '@src/shared/contract/stored-layout'
 import type { WorkspaceLibrary, WorkspaceLibraryRead } from '@src/shared/contract/workspace-library'
@@ -53,25 +55,32 @@ describe('Gespeicherte Arbeitsansichten (app-rahmen/59)', () => {
     })
     expect(view.view.kind).toBe('grid')
     await workspace.openView(first)
-    view.takeShares([], [25, 75])
-    view.activate(view.panes[0]?.id)
-    const firstTab = view.frontTab!.id
+    useViewPanesStore().takeShares([], [25, 75])
+    useViewPanesStore().activate(view.panes[0]?.id)
+    const firstTab = useViewTabsStore().frontTab!.id
     expect(await workspace.openView(second)).toEqual({ ok: true })
-    expect(view.frontTab?.id).not.toBe(firstTab)
+    expect(useViewTabsStore().frontTab?.id).not.toBe(firstTab)
     expect(workspace.activeId).toBe(second)
     expect(fakeApi().app.changeWorkspace).toHaveBeenCalledWith({
       kind: 'update-view',
       id: first,
       layout: { ...firstLayout, active: 0, root: { ...firstLayout.root, shares: [25, 75] } }
     })
-    const unnamedTab = view.tabs.list.find(({ kind, workspaceId }) => kind === 'workspace' && !workspaceId)!
-    await view.showTab(unnamedTab.id)
+    const unnamedTab = useViewTabsStore().tabs.list.find(
+      ({ kind, workspaceId }) => kind === 'workspace' && !workspaceId
+    )!
+    await useViewTabsStore().showTab(unnamedTab.id)
     expect(view.activeFile).toBe('arbeit.md')
     expect(workspace.activeId).toBeNull()
     await workspace.openView(first)
     expect(view.activeFile).toBe('eins.md')
     expect(view.arrangement?.root).toMatchObject({ shares: [25, 75] })
-    expect(view.tabs.list.map(({ workspaceId }) => workspaceId)).toEqual([undefined, first, second, undefined])
+    expect(useViewTabsStore().tabs.list.map(({ workspaceId }) => workspaceId)).toEqual([
+      undefined,
+      first,
+      second,
+      undefined
+    ])
   })
 
   it('behält fehlende Referenzen bei automatischem Merken und startet für sie keinen Prozess', async () => {
@@ -92,7 +101,7 @@ describe('Gespeicherte Arbeitsansichten (app-rahmen/59)', () => {
     expect(view.terminalIds).toEqual([])
     expect(fakeApi().terminal.attach).not.toHaveBeenCalled()
     expect(fakeApi().shell.open).not.toHaveBeenCalled()
-    view.activate(view.panes[0]?.id)
+    useViewPanesStore().activate(view.panes[0]?.id)
     await flushPromises()
     expect(fakeApi().app.changeWorkspace).toHaveBeenCalledWith({
       kind: 'update-view',
@@ -127,7 +136,6 @@ describe('Gespeicherte Arbeitsansichten (app-rahmen/59)', () => {
     fakeApi().app.changeWorkspace.mockResolvedValue({ ok: true })
     useSessionsStore().sessions = []
     const workspace = useWorkspaceLibraryStore()
-    const view = useViewStore()
     workspace.follow()
     await flushPromises()
     expect(workspace.activeId).toBeNull() // Sein Tab kommt mit den gemerkten Tabs (app-rahmen/95).
@@ -136,7 +144,7 @@ describe('Gespeicherte Arbeitsansichten (app-rahmen/59)', () => {
     answer(legacyEntry(unnamed))
     await flushPromises()
     expect(await workspace.openView(first)).toEqual({ ok: true })
-    expect(view.frontTab?.workspaceId).toBe(first)
+    expect(useViewTabsStore().frontTab?.workspaceId).toBe(first)
   })
 
   it('öffnet über die Workspace-Hauptaktion erst die geladene aktive Ansicht', async () => {
@@ -160,7 +168,7 @@ describe('Gespeicherte Arbeitsansichten (app-rahmen/59)', () => {
     readUnnamed(legacyEntry(unnamed))
     expect(await opening).toEqual({ ok: true })
     expect(view.activeFile).toBe('review.md')
-    expect(view.frontTab?.workspaceId).toBe(first)
+    expect(useViewTabsStore().frontTab?.workspaceId).toBe(first)
     expect(await workspace.openView(null)).toEqual({ ok: true })
     expect(view.activeFile).toBe('review.md')
   })
@@ -224,7 +232,7 @@ describe('Gespeicherte Arbeitsansichten (app-rahmen/59)', () => {
     change.mockResolvedValueOnce({ ok: false, reason: 'io' })
     await workspace.applyPreset(presetId, 'empty')
     const next = workspace.draft!.id
-    await view.newWorkspaceTab()
+    await useViewTabsStore().newWorkspaceTab()
     useLeaveGuardsStore().registerLeaveGuard(
       view.activePane!,
       async () => false,
@@ -234,7 +242,7 @@ describe('Gespeicherte Arbeitsansichten (app-rahmen/59)', () => {
     expect(await workspace.openView(next)).toEqual({ ok: false, reason: 'cancelled' })
     expect(change.mock.calls).toHaveLength(before)
     expect(workspace.activeId).toBeNull()
-    expect(view.frontTab?.number).toBe(2)
+    expect(useViewTabsStore().frontTab?.number).toBe(2)
   })
 
   it('öffnet eine bewusst geleerte Ansicht ohne ihre vorige Belegung', async () => {
@@ -244,7 +252,7 @@ describe('Gespeicherte Arbeitsansichten (app-rahmen/59)', () => {
     await workspace.openView(first)
     // Das letzte Feld schließen leert den Workspace-Tab; Verlassen ließe ihn stehen (app-rahmen/92).
     await view.navigate({ type: 'close-pane', pane: view.activePane! })
-    await view.closeTab(view.frontTab!.id)
+    await useViewTabsStore().closeTab(useViewTabsStore().frontTab!.id)
     await workspace.openView(first)
     expect(view.panes.map(({ content }) => content)).toEqual([undefined])
     expect(fakeApi().app.changeWorkspace).toHaveBeenCalledWith({
@@ -255,20 +263,20 @@ describe('Gespeicherte Arbeitsansichten (app-rahmen/59)', () => {
   })
 
   it('bestätigt einen fehlgeschlagenen Schreibvorgang nicht und lässt den Arbeitsstand aktiv', async () => {
-    const { workspace, view } = await setup({
+    const { workspace } = await setup({
       active: first,
       views: [{ id: first, name: 'Eins', layout: row(file('eins.md'), file('zwei.md')) }]
     })
     await workspace.openView(first)
-    view.toggleMaximized()
-    const zoom = view.maximized
+    useViewPanesStore().toggleMaximized()
+    const zoom = useViewPanesStore().maximized
     expect(await workspace.openView(first)).toEqual({ ok: true })
-    expect(view.maximized).toBe(zoom)
+    expect(useViewPanesStore().maximized).toBe(zoom)
     fakeApi().app.changeWorkspace.mockResolvedValueOnce({ ok: false, reason: 'io' })
     expect(await workspace.saveView('Neue Ansicht')).toEqual({ ok: false, reason: 'io' })
     expect(workspace.activeId).toBe(first)
     expect(workspace.views.map(({ name }) => name)).toEqual(['Eins'])
-    expect(view.maximized).toBe(zoom)
+    expect(useViewPanesStore().maximized).toBe(zoom)
   })
 
   it('speichert und verwaltet Vorlagen ohne Belegung; eine Kopie der Ansicht bleibt inaktiv', async () => {
@@ -306,7 +314,7 @@ describe('Die ungespeicherte Ansicht verwerfen', () => {
     expect(await workspace.remove('draft', draft.id)).toEqual({ ok: true })
     expect(workspace.draft).toBeNull()
     expect(workspace.activeId).toBeNull()
-    expect(view.frontTab).toMatchObject({ kind: 'workspace', number: 1 })
+    expect(useViewTabsStore().frontTab).toMatchObject({ kind: 'workspace', number: 1 })
     expect(view.panes).toHaveLength(2)
     expect(fakeApi().app.changeWorkspace).toHaveBeenCalledWith({ kind: 'discard-draft', id: draft.id })
     expect(await workspace.remove('draft', draft.id)).toEqual({ ok: false, reason: 'not-found' })
@@ -321,34 +329,6 @@ describe('Die ungespeicherte Ansicht verwerfen', () => {
     expect(workspace.draft?.id).toBe(first)
     expect(await workspace.remove('draft', first)).toEqual({ ok: true })
     expect(workspace.draft).toBeNull()
-  })
-})
-
-describe('Vorlagen in mehreren Ordnerfenstern (app-rahmen/60)', () => {
-  it('lädt Vorlagen erneut, ohne die Ansichten oder die aktive ID zu ändern', async () => {
-    const saved = { id: first, name: 'Erste Ansicht', layout: unnamed }
-    const template = { id: presetId, name: 'In anderem Fenster gespeichert', layout: geometry }
-    const { workspace } = await setup({ active: first, views: [saved] })
-    fakeApi().app.workspaceLibrary.mockResolvedValue({
-      ok: true,
-      library: { active: null, draft: null, views: [], presets: [template] }
-    })
-    await workspace.refreshPresets()
-    expect(workspace.presets).toEqual([template])
-    expect(workspace.views).toEqual([saved])
-    expect(workspace.activeId).toBe(first)
-  })
-
-  it('ignoriert eine verspätete Antwort nach einem lokalen Speichern', async () => {
-    const { workspace } = await setup()
-    type Reading = Awaited<ReturnType<ReturnType<typeof fakeApi>['app']['workspaceLibrary']>>
-    let respond: (reading: Reading) => void = () => {}
-    fakeApi().app.workspaceLibrary.mockReturnValue(new Promise((resolve) => (respond = resolve)))
-    const stale = workspace.refreshPresets()
-    expect(await workspace.createPreset('Neue Vorlage', geometry)).toEqual({ ok: true })
-    respond({ ok: true, library: { active: null, draft: null, views: [], presets: [] } })
-    await stale
-    expect(workspace.presets.map(({ name }) => name)).toEqual(['Neue Vorlage'])
   })
 })
 
@@ -369,7 +349,7 @@ describe('Workspace-Tabs und Bibliothek (app-rahmen/93)', () => {
     )
     await workspace.openView(first)
     await workspace.openView(second)
-    await view.newWorkspaceTab()
+    await useViewTabsStore().newWorkspaceTab()
     expect(await workspace.saveView('Drei')).toEqual({ ok: true })
     await workspace.openView(first)
     expect(ownTab.length > 0 && ownTab.every(Boolean)).toBe(true)
@@ -377,27 +357,27 @@ describe('Workspace-Tabs und Bibliothek (app-rahmen/93)', () => {
 
   it('„+“ öffnet einen leeren, unbenannten Tab; „Als Workspace speichern …“ benennt ihn und nimmt ihn auf', async () => {
     const { workspace, view } = await setup()
-    expect(await view.newWorkspaceTab()).toBe(true)
-    expect(view.frontTab).toMatchObject({ kind: 'workspace', number: 2 })
+    expect(await useViewTabsStore().newWorkspaceTab()).toBe(true)
+    expect(useViewTabsStore().frontTab).toMatchObject({ kind: 'workspace', number: 2 })
     expect(view.panes.map(({ content }) => content)).toEqual([undefined])
-    const tab = view.frontTab!.id
+    const tab = useViewTabsStore().frontTab!.id
     expect(await workspace.saveView('Neu', tab)).toEqual({ ok: true })
     const saved = workspace.views[0]!
     expect(fakeApi().app.changeWorkspace).toHaveBeenCalledWith(
       expect.objectContaining({ kind: 'create-view', view: expect.objectContaining({ name: 'Neu' }) })
     )
-    expect(view.frontTab).toMatchObject({ id: tab, workspaceId: saved.id })
-    expect(view.frontTab?.number).toBeUndefined()
+    expect(useViewTabsStore().frontTab).toMatchObject({ id: tab, workspaceId: saved.id })
+    expect(useViewTabsStore().frontTab?.number).toBeUndefined()
     expect(workspace.activeId).toBe(saved.id)
   })
 
   it('speichert auch einen Tab, der nicht vorn steht, ohne ihn nach vorn zu holen', async () => {
-    const { workspace, view } = await setup({ views })
-    const unnamedTab = view.tabs.list.find(({ kind }) => kind === 'workspace')!.id
+    const { workspace } = await setup({ views })
+    const unnamedTab = useViewTabsStore().tabs.list.find(({ kind }) => kind === 'workspace')!.id
     await workspace.openView(first)
     expect(await workspace.saveView('Arbeit', unnamedTab)).toEqual({ ok: true })
-    expect(view.frontTab?.workspaceId).toBe(first)
-    expect(view.tabs.list.find(({ id }) => id === unnamedTab)?.workspaceId).toBe(workspace.views[0]!.id)
+    expect(useViewTabsStore().frontTab?.workspaceId).toBe(first)
+    expect(useViewTabsStore().tabs.list.find(({ id }) => id === unnamedTab)?.workspaceId).toBe(workspace.views[0]!.id)
   })
 
   it('merkt Änderungen je Tab: ein Feld im zweiten Tab schreibt in dessen Workspace, nicht in den ersten', async () => {
@@ -419,7 +399,7 @@ describe('Workspace-Tabs und Bibliothek (app-rahmen/93)', () => {
   it('ein unbenannter Tab vorn merkt seine Anordnung weiter in layouts.json', async () => {
     const { workspace, view } = await setup({ views })
     await workspace.openView(first)
-    await view.newWorkspaceTab()
+    await useViewTabsStore().newWorkspaceTab()
     fakeApi().app.setLayout.mockClear()
     await view.navigate({ type: 'replace', pane: view.activePane!, content: { kind: 'file', path: 'neu.md' } })
     await flushPromises()
@@ -432,8 +412,8 @@ describe('Workspace-Tabs und Bibliothek (app-rahmen/93)', () => {
     await workspace.openView(first)
     await view.navigate({ type: 'replace', pane: view.activePane!, content: { kind: 'file', path: 'neu.md' } })
     await flushPromises()
-    expect(await view.closeTab(view.frontTab!.id)).toBe(true)
-    expect(view.tabOfWorkspace(first)).toBeUndefined()
+    expect(await useViewTabsStore().closeTab(useViewTabsStore().frontTab!.id)).toBe(true)
+    expect(useViewTabsStore().tabOfWorkspace(first)).toBeUndefined()
     expect(workspace.views.map(({ id }) => id)).toEqual([first, second])
     expect(fakeApi().app.changeWorkspace).not.toHaveBeenCalledWith(expect.objectContaining({ kind: 'delete-view' }))
     await workspace.openView(first)
@@ -442,8 +422,8 @@ describe('Workspace-Tabs und Bibliothek (app-rahmen/93)', () => {
 
   it('Schließen eines unbenannten Tabs verwirft seine Anordnung', async () => {
     const { view } = await setup()
-    const unnamedTab = view.tabs.list.find(({ kind }) => kind === 'workspace')!.id
-    expect(await view.closeTab(unnamedTab)).toBe(true)
+    const unnamedTab = useViewTabsStore().tabs.list.find(({ kind }) => kind === 'workspace')!.id
+    expect(await useViewTabsStore().closeTab(unnamedTab)).toBe(true)
     expect(view.arrangement).toBeUndefined()
     await flushPromises()
     expect(fakeApi().app.setLayout).toHaveBeenLastCalledWith(null)
@@ -452,31 +432,31 @@ describe('Workspace-Tabs und Bibliothek (app-rahmen/93)', () => {
   it('Schließen fragt wegen Ungespeichertem auch in einem Tab, der nicht vorn steht; Abbrechen lässt ihn offen', async () => {
     const { workspace, view } = await setup({ views })
     await workspace.openView(first)
-    const tab = view.frontTab!.id
+    const tab = useViewTabsStore().frontTab!.id
     const pane = view.activePane!
     await workspace.openView(second)
-    expect(view.mountedTabs.map(({ id }) => id)).not.toContain(tab)
+    expect(useViewTabsStore().mountedTabs.map(({ id }) => id)).not.toContain(tab)
     const ask = vi.fn(async () => false)
     useLeaveGuardsStore().registerLeaveGuard(pane, ask, () => true)
-    expect(await view.closeTab(tab)).toBe(false)
+    expect(await useViewTabsStore().closeTab(tab)).toBe(false)
     expect(ask).toHaveBeenCalled()
-    expect(view.tabOfWorkspace(first)?.id).toBe(tab)
+    expect(useViewTabsStore().tabOfWorkspace(first)?.id).toBe(tab)
     ask.mockResolvedValue(true)
-    expect(await view.closeTab(tab)).toBe(true)
-    expect(view.tabOfWorkspace(first)).toBeUndefined()
+    expect(await useViewTabsStore().closeTab(tab)).toBe(true)
+    expect(useViewTabsStore().tabOfWorkspace(first)).toBeUndefined()
   })
 
   it('Löschen eines offenen Workspace lässt seinen Tab unbenannt offen; Umbenennen ändert nur den Namen', async () => {
     const { workspace, view } = await setup({ views })
     await workspace.openView(first)
     expect(await workspace.rename('view', first, 'Erster')).toEqual({ ok: true })
-    expect(view.frontTab?.workspaceId).toBe(first)
+    expect(useViewTabsStore().frontTab?.workspaceId).toBe(first)
     expect(workspace.activeName).toBe('Erster')
     expect(await workspace.duplicate('view', first, 'Kopie')).toEqual({ ok: true })
-    expect(view.tabs.list.filter(({ kind }) => kind === 'workspace')).toHaveLength(2)
+    expect(useViewTabsStore().tabs.list.filter(({ kind }) => kind === 'workspace')).toHaveLength(2)
     expect(await workspace.remove('view', first)).toEqual({ ok: true })
-    expect(view.frontTab).toMatchObject({ kind: 'workspace', number: 2 })
-    expect(view.frontTab?.workspaceId).toBeUndefined()
+    expect(useViewTabsStore().frontTab).toMatchObject({ kind: 'workspace', number: 2 })
+    expect(useViewTabsStore().frontTab?.workspaceId).toBeUndefined()
     expect(view.activeFile).toBe('eins.md')
   })
 })

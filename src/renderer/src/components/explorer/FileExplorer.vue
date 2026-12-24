@@ -15,6 +15,8 @@ import { useStartReportStore } from '../../stores/start-report'
 import { useDragStore } from '../../stores/drag'
 import { useEntryMenuStore } from '../../stores/entry-menu'
 import { useViewStore } from '../../stores/view'
+import { useViewTabsStore } from '../../stores/view-tabs'
+import { useViewOpenStore } from '../../stores/view-open'
 import { siblingPlaces } from '../../explorer/explorer-keys'
 import ExplorerEntryRow from './ExplorerEntryRow.vue'
 import ExplorerHeader from './ExplorerHeader.vue'
@@ -33,6 +35,8 @@ const startReport = useStartReportStore()
 const drag = useDragStore()
 const entryMenu = useEntryMenuStore()
 const mainView = useViewStore()
+const mainViewOpen = useViewOpenStore()
+const mainViewTabs = useViewTabsStore()
 const deleting = useDeletingStore()
 const t = useMessages()
 /** macOS wählt mit Cmd einzeln dazu und löscht mit Cmd+Rücktaste, die anderen mit Strg und Entf. */
@@ -71,7 +75,7 @@ const { clicked, pointed, dragStarted } = explorerPointer(
   {
     focusTree: () => tree.value?.focus({ preventScroll: true }),
     toggle: (path) => store.toggle(path),
-    showFile: (path) => mainView.showAlone({ kind: 'file', path }),
+    showFile: (path) => mainViewOpen.showAlone({ kind: 'file', path }),
     opened: (path) => emit('open-file', path),
     fileDragStarted: (path) => drag.fileDragStarted(path)
   }
@@ -83,7 +87,7 @@ const { clicked, pointed, dragStarted } = explorerPointer(
 function middleClicked(event: MouseEvent, row: { path: string; kind: 'file' | 'folder' }): void {
   if (event.button !== 1 || row.kind !== 'file') return
   event.preventDefault()
-  void mainView.openInNewTab({ content: { kind: 'file', path: row.path } })
+  void mainViewTabs.openInNewTab({ content: { kind: 'file', path: row.path } })
 }
 const { navigate, showMenu } = useExplorerKeys(viewport, choice, {
   rows: () => store.rows,
@@ -128,7 +132,7 @@ function mentionOf(row: EntryRow): string | undefined {
 
 /** Die Datei steht schon in einem Feld: Sie bleibt dort, ein Klick macht das Feld aktiv. */
 function inField(row: EntryRow): boolean {
-  return row.kind === 'file' && mainView.filesInPanes.has(row.path)
+  return row.kind === 'file' && mainViewTabs.filesInPanes.has(row.path)
 }
 
 const titleOf = (row: EntryRow): string => rowTitle(row, t.value.files.explorer)

@@ -96,10 +96,8 @@ describe('layouts.json (app-rahmen/43)', () => {
 
   it('bestätigt eine fehlgeschlagene Revision nicht und hält die letzte Datei lesbar', async () => {
     writeFileSync(file, JSON.stringify({ version: 1, [environment]: twoPanes }))
-    const update = vi.fn(() => {
-      throw new Error('Zugriff verweigert')
-    })
-    const writer = createLayoutStore(jsonWindowProfile({ ...data, update }, log).layouts, log).writer()
+    const setKey = vi.fn(() => ({ ok: false, reason: 'io' }) as const)
+    const writer = createLayoutStore(jsonWindowProfile({ ...data, setKey }, log).layouts, log).writer()
     const result = writer.set(environment, null)
     writer.dispose()
 
@@ -209,10 +207,8 @@ describe('Tabs je Ordner (app-rahmen/95)', () => {
     const first = writer.set(environment, tabs)
     writer.dispose()
     await expect(first).resolves.toBe('stored')
-    const update = vi.fn(() => {
-      throw new Error('Platte voll')
-    })
-    const failing = createLayoutStore(jsonWindowProfile({ ...data, update }, log).layouts, log).writer()
+    const setKey = vi.fn(() => ({ ok: false, reason: 'io' }) as const)
+    const failing = createLayoutStore(jsonWindowProfile({ ...data, setKey }, log).layouts, log).writer()
     const result = failing.set(environment, second)
     failing.dispose()
 
