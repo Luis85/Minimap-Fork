@@ -134,6 +134,10 @@ function registerAdditional(providers: ProviderRegistry, configuredProviders: re
   }
 }
 
+/** Anmeldung und Agenten-Turns der CLI von Codex, wenn die Plattform sie mitbringt (agent-inbox/17). */
+const codexAgentOf = (parts: AppParts, ...given: Parameters<NonNullable<AppParts['codexAgent']>>) =>
+  parts.codexAgent?.(...given)
+
 export function composeProviders(
   parts: AppParts,
   {
@@ -224,7 +228,7 @@ export function composeProviders(
     parts.directTerminal?.(preferences.codexTerminal, calls),
     chatOf && own(chatOf()),
     claudeCalls && parts.accountQuotas?.(claudeCalls),
-    parts.codexAgent?.(calls, promptText)
+    codexAgentOf(parts, calls, promptText)
   )
   own(providers.quota)
   const agentProvider = backgroundProvider(providers, background.id)
