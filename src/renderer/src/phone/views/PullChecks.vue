@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Die Prüfungen auf GitHub mit Ergebnis und Dauer. */
-import type { RemotePullView } from '../../../../shared/remote-pulls'
+import type { RemotePullView } from '../../../../shared/remote/pulls'
 import { useRemoteText } from '../composables/use-remote-text'
 import { durationWord } from '../pull-words'
 

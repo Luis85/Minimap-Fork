@@ -13,10 +13,10 @@ function setup(history: HistoryEntry[] | Error, cwd: string | undefined = '/proj
   const deps = {
     promptText: catalogueTexts('de'),
     cwdInEnvironment: vi.fn(async () => (cwd ? absolutePath(cwd) : undefined)),
-    historyOf: vi.fn(async (_id: string, authorize: () => Promise<void>) => {
-      await authorize()
+    historyOf: vi.fn(async (_id: string, authorize: () => Promise<boolean>) => {
+      if (!(await authorize())) return { reason: 'denied' as const }
       if (history instanceof Error) throw history
-      return history
+      return { value: history }
     })
   }
   return deps

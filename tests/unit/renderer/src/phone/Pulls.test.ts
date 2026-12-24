@@ -1,7 +1,7 @@
 // Pull Requests auf dem Handy gegen einen nachgestellten Rechner (remote-control/12).
 import { enableAutoUnmount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { RemotePullView } from '@src/shared/remote-pulls'
+import type { RemotePullView } from '@src/shared/remote/pulls'
 import { fakeComputer } from './fake-computer'
 import { click, narrow, open, pairedPage, settle } from './phone-page'
 
@@ -248,7 +248,7 @@ describe('Pull Request', () => {
 })
 
 describe('Navigation über alle Bereiche', () => {
-  const foreign = { provider: 'Claude', place: 'external', kind: 'terminal' } as const
+  const foreign = { provider: 'claude', place: 'external', kind: 'terminal' } as const
   function shared() {
     computer.state.start = true
     computer.projects.push({ id: 'p', name: 'minimap' })

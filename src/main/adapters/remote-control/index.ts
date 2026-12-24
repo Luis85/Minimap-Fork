@@ -1,7 +1,17 @@
 import { remoteText } from '../../../shared/i18n/remote'
 import { X509Certificate } from 'node:crypto'
 import { processLanguage } from '../../../shared/i18n/current'
-import { remoteCommand, remoteAction, remoteStart, type RemoteView } from '../../../shared/remote'
+import {
+  idIn,
+  remoteAction,
+  remoteCommand,
+  remoteHeaders,
+  remoteItems,
+  remotePaths,
+  remoteStart,
+  type RemoteReceipt,
+  type RemoteView
+} from '../../../shared/remote'
 import { checkLocal, firewall } from './diagnostics'
 import { manifest, worker } from './install'
 import { stream } from './stream'
@@ -33,11 +43,11 @@ const CONTENT_SECURITY_POLICY =
  */
 const PATIENCE_MS = 6000
 
-/** Der Wert, oder nichts, wenn er in dieser Zeit nicht da ist; die Arbeit läuft weiter. */
-async function soon<T>(work: Promise<T>): Promise<{ value: T } | undefined> {
+/** Der Wert, oder nichts, wenn er nach `patienceMs` nicht da ist; die Arbeit läuft weiter. */
+async function soon<T>({ patienceMs }: RequestScope, work: Promise<T>): Promise<{ value: T } | undefined> {
   let timer: ReturnType<typeof setTimeout> | undefined
   const late = new Promise<undefined>((resolve) => {
-    timer = setTimeout(() => resolve(undefined), PATIENCE_MS)
+    timer = setTimeout(() => resolve(undefined), patienceMs)
   })
   try {
     return await Promise.race([work.then((value) => ({ value })), late])
@@ -74,16 +84,19 @@ interface RequestScope {
   chat: RemoteChat
   devices: Devices
   finish: Finish
+  patienceMs: number
   allowed(): boolean
 }
 
-/** Was der Server ohne Anmeldung liefert: die Seite selbst, ohne Daten aus Sessions. */
-interface Assets {
+/** Die Seite selbst, die der Server ohne Anmeldung und ohne Daten aus Sessions liefert, und wie lange er wartet. */
+interface Serving {
   page: PageFiles
   icons?: Icons | undefined
+  /** Ohne Angabe `PATIENCE_MS`. */
+  patienceMs?: number | undefined
 }
 
-function assets(url: string, devices: Devices, finish: Finish, { page, icons }: Assets) {
+function assets(url: string, devices: Devices, finish: Finish, { page, icons }: Serving) {
   switch (url) {
     case '/manifest.webmanifest':
       return finish(200, manifest, 'application/manifest+json')
@@ -94,8 +107,7 @@ function assets(url: string, devices: Devices, finish: Finish, { page, icons }: 
       return icons ? finish(200, icons(url === '/icon-192.png' ? 192 : 512), 'image/png') : finish(404)
   }
   const file = page.get(url)
-  // Ohne gebaute Seite: nicht gefunden, statt nach einer Anmeldung zu fragen.
-  if (!file) return url === '/' ? finish(404) : false
+  if (!file) return false
   finish(200, url === '/' ? personalized(file, processLanguage(), devices.scope) : file.data, file.kind)
   return true
 }
@@ -108,18 +120,18 @@ async function pair({ headers }: IncomingMessage, { chat, devices, token, finish
 }
 
 /** Ob es den Bereich Pull Requests gibt: nur, solange eine Erweiterung sie anbietet. */
-const hasPulls = ({ pulls }: RemoteChat) => pulls?.available() ?? false
+const hasPulls = ({ pulls }: RemoteChat) => pulls.available()
 
 function changes(response: ServerResponse, id: string, { devices, token, finish, chat, allowed }: RequestScope) {
   if (id && !v.is(v.pipe(v.string(), v.uuid()), id)) return finish(400)
-  response.setHeader('X-Minimap-Device', devices.label(token) ?? '')
+  response.setHeader(remoteHeaders.device, devices.label(token) ?? '')
   // Die Rechte des Geräts für die Anzeige. Ändern sie sich, endet der Strom und das Handy verbindet sich neu.
   const control = devices.controls(token)
   const start = devices.starts(token)
-  response.setHeader('X-Minimap-Control', String(control))
-  response.setHeader('X-Minimap-Start', String(start))
+  response.setHeader(remoteHeaders.control, String(control))
+  response.setHeader(remoteHeaders.start, String(start))
   const pulls = hasPulls(chat)
-  response.setHeader('X-Minimap-Pulls', String(pulls))
+  response.setHeader(remoteHeaders.pulls, String(pulls))
   const unchanged = () =>
     devices.controls(token) === control && devices.starts(token) === start && hasPulls(chat) === pulls
   return stream(response, chat, id, () => allowed() && unchanged())
@@ -151,25 +163,25 @@ async function readSession(id: string, scope: RequestScope) {
   reply(scope, view && shownTo(scope, view))
 }
 
-/** Projekte und Angebote für eine neue Session: nur mit dem Recht dazu. */
-async function readStarts(url: string, scope: RequestScope) {
+/** Die offenen Projekte oder das Angebot von `project` für eine neue Session: nur mit dem Recht dazu. */
+async function readStarts(scope: RequestScope, project?: string) {
   const { chat, allowed, devices, token, finish } = scope
   const { starts } = chat
-  if (!starts || !devices.starts(token)) return finish(403)
-  if (url === '/projects') return reply(scope, starts.projects())
-  const offer = await soon(starts.offer(url.slice('/offer/'.length)))
+  if (!devices.starts(token)) return finish(403)
+  if (project === undefined) return reply(scope, starts.projects())
+  const offer = await soon(scope, starts.offer(project))
   if (!allowed()) return finish(401)
   if (!devices.starts(token)) return finish(403)
   if (!offer) return finish(202)
   reply(scope, offer.value)
 }
 
-/** Die Pull Requests der offenen Projekte. Lesen darf sie jedes gekoppelte Gerät, wie die Sessions. */
-async function readPulls(url: string, scope: RequestScope) {
+/** Die Pull Requests der offenen Projekte oder einer davon. Lesen darf sie jedes gekoppelte Gerät, wie die Sessions. */
+async function readPulls(scope: RequestScope, id?: string) {
   const { pulls } = scope.chat
-  if (!pulls?.available()) return scope.finish(404)
-  const work: Promise<object | undefined> = url === '/pulls' ? pulls.list() : pulls.read(url.slice('/pull/'.length))
-  const answer = await soon(work)
+  if (!pulls.available()) return scope.finish(404)
+  const work: Promise<object | undefined> = id === undefined ? pulls.list() : pulls.read(id)
+  const answer = await soon(scope, work)
   if (!answer && scope.allowed()) return scope.finish(202)
   // Die Erweiterung kann während des Lesens ausgehen.
   reply(scope, pulls.available() ? answer?.value : undefined)
@@ -179,41 +191,60 @@ async function readPulls(url: string, scope: RequestScope) {
 async function readPullSessions(id: string, scope: RequestScope) {
   const { devices, token, chat } = scope
   const { pulls } = chat
-  if (!pulls?.available()) return scope.finish(404)
-  const answer = await soon(pulls.sessions(id))
+  if (!pulls.available()) return scope.finish(404)
+  const answer = await soon(scope, pulls.sessions(id))
   if (!answer && scope.allowed()) return scope.finish(202)
   const shown = answer?.value && pulls.available() ? { ...answer.value } : undefined
   if (shown && !devices.starts(token)) delete shown.startIn
   reply(scope, shown)
 }
 
-async function start(input: unknown, { chat, allowed, devices, token, finish }: RequestScope) {
+async function start(input: unknown, scope: RequestScope) {
+  const { chat, allowed, devices, token, finish } = scope
   const order = v.safeParse(remoteStart, input)
   if (!order.success) return finish(400)
   const authorized = () => allowed() && devices.starts(token)
-  if (!authorized() || !chat.starts) return finish(403)
-  const started = await soon(chat.starts.start(order.output, authorized))
+  if (!authorized()) return finish(403)
+  const started = await soon(scope, chat.starts.start(order.output, authorized))
   if (!allowed()) return finish(401)
   if (!started) return finish(202)
   finish(200, JSON.stringify(started.value), 'application/json')
 }
 
-/** `/history/<Session>/<Eintrag>`: was im Verlauf davor steht. */
-async function readEarlier(path: string, scope: RequestScope) {
-  const [, id, before] = path.match(/^([0-9a-f-]{36})\/(\d{1,9})$/) ?? []
+/** `rest`: Session und Eintrag, wie `historyPath` sie schreibt; gelesen wird, was davor steht. */
+async function readEarlier(rest: string, scope: RequestScope) {
+  const [, id, before] = rest.match(/^([0-9a-f-]{36})\/(\d{1,9})$/) ?? []
   if (!id || !before) return scope.finish(400)
-  reply(scope, await scope.chat.earlier?.(id, Number(before)))
+  reply(scope, await scope.chat.earlier(id, Number(before)))
+}
+
+async function readItem(url: string, response: ServerResponse, scope: RequestScope) {
+  const { events, chat, history, offer, pull, pullSessions } = remoteItems
+  const topic = idIn(events, url)
+  if (topic !== undefined) return changes(response, topic, scope)
+  const session = idIn(chat, url)
+  if (session !== undefined) return readSession(session, scope)
+  const place = idIn(history, url)
+  if (place !== undefined) return readEarlier(place, scope)
+  const project = idIn(offer, url)
+  if (project !== undefined) return readStarts(scope, project)
+  const ofPull = idIn(pullSessions, url)
+  if (ofPull !== undefined) return readPullSessions(ofPull, scope)
+  const id = idIn(pull, url)
+  return id === undefined ? scope.finish(404) : readPulls(scope, id)
 }
 
 async function read(url: string, response: ServerResponse, scope: RequestScope) {
-  if (url.startsWith('/events/')) return changes(response, url.slice(8), scope)
-  if (url.startsWith('/chat/')) return readSession(url.slice(6), scope)
-  if (url.startsWith('/history/')) return readEarlier(url.slice(9), scope)
-  if (url === '/projects' || url.startsWith('/offer/')) return readStarts(url, scope)
-  if (url.startsWith('/pull-sessions/')) return readPullSessions(url.slice('/pull-sessions/'.length), scope)
-  if (url === '/pulls' || url.startsWith('/pull/')) return readPulls(url, scope)
-  if (url !== '/sessions') return scope.finish(404)
-  reply(scope, await scope.chat.list())
+  if (url === remotePaths.sessions) return reply(scope, await scope.chat.list())
+  if (url === remotePaths.projects) return readStarts(scope)
+  if (url === remotePaths.pulls) return readPulls(scope)
+  return readItem(url, response, scope)
+}
+
+/** Angenommen, oder der Grund, warum nicht. */
+function received({ finish }: RequestScope, receipt: RemoteReceipt) {
+  if ('value' in receipt) return finish(204)
+  finish(409, JSON.stringify(receipt), 'application/json')
 }
 
 async function act(input: unknown, scope: RequestScope) {
@@ -222,8 +253,8 @@ async function act(input: unknown, scope: RequestScope) {
   if (!action.success) return finish(400)
   const { decision } = action.output
   const authorized = () => allowed() && (decision === 'interrupt' ? mayInterrupt(scope) : devices.controls(token))
-  if (!authorized() || !chat.act) return finish(403)
-  finish((await chat.act(action.output, authorized)) ? 204 : 409)
+  if (!authorized()) return finish(403)
+  received(scope, await chat.act(action.output, authorized))
 }
 
 async function post(request: IncomingMessage, scope: RequestScope) {
@@ -231,13 +262,13 @@ async function post(request: IncomingMessage, scope: RequestScope) {
   if (request.headers['content-type'] !== 'application/json') return finish(403)
   const input = await body(request)
   if (!allowed()) return finish(401)
-  if (request.url === '/action') return act(input, scope)
-  if (request.url === '/start') return start(input, scope)
-  if (request.url !== '/prompt') return finish(404)
+  if (request.url === remotePaths.action) return act(input, scope)
+  if (request.url === remotePaths.start) return start(input, scope)
+  if (request.url !== remotePaths.prompt) return finish(404)
   const parsed = v.safeParse(remoteCommand, input)
   if (!parsed.success) return finish(400)
   const { id, prompt, sequence } = parsed.output
-  finish((await chat.send(id, prompt, sequence, allowed)) ? 204 : 409)
+  received(scope, await chat.send(id, prompt, sequence, allowed))
 }
 
 function trusted(request: IncomingMessage, host: string) {
@@ -252,31 +283,39 @@ async function respond(
   response: ServerResponse,
   chat: RemoteChat,
   devices: Devices,
-  files: Assets
+  serving: Serving
 ) {
   const finish = finishResponse(response)
   const { headers, socket, method, url = '' } = request
   const host = socket.localAddress + ':' + socket.localPort
   if (!trusted(request, host) || !chat.current()) return finish(403)
-  if (method === 'HEAD' && url === '/health') return finish(204)
-  if (method === 'GET' && assets(url, devices, finish, files) !== false) return
+  if (method === 'HEAD' && url === remotePaths.health) return finish(204)
+  if (method === 'GET' && assets(url, devices, finish, serving) !== false) return
   const token = headers.authorization?.match(/^Bearer ([0-9a-f]{32,64})$/)?.[1] ?? ''
-  const scope = { token, chat, devices, finish, allowed: () => chat.current() && devices.allows(token) }
-  if (method === 'POST' && url === '/pair') return pair(request, scope)
+  const { patienceMs = PATIENCE_MS } = serving
+  const scope = { token, chat, devices, finish, patienceMs, allowed: () => chat.current() && devices.allows(token) }
+  if (method === 'POST' && url === remotePaths.pair) return pair(request, scope)
   if (!scope.allowed()) return finish(401)
   if (method === 'GET') return read(url, response, scope)
   if (method === 'POST') return post(request, scope)
   finish(405)
 }
-export async function serveRemote(chat: RemoteChat, icons: Icons, platform: PlatformId): ReturnType<RemoteControl> {
+/** `pageRoot`: der Ordner der gebauten Seite; ohne sie führte der QR-Code ins Leere. */
+export async function serveRemote(
+  chat: RemoteChat,
+  icons: Icons,
+  platform: PlatformId,
+  pageRoot = PAGE_ROOT
+): ReturnType<RemoteControl> {
   const folder = join(homedir(), '.minimap-remote')
   try {
+    const page = await pageFiles(pageRoot)
+    if (!page) return { reason: 'unbuilt' }
     const ips = addresses()
     if (!ips.length) return { reason: 'network' }
     const credentials = await identity(folder, ips)
     if (!credentials) return { reason: 'certificate' }
-    const files = { icons, page: await pageFiles(PAGE_ROOT) }
-    return await listen(chat, credentials, await pairing(folder, chat.id), files, 47831, platform)
+    return await listen(chat, credentials, await pairing(folder, chat.id), { icons, page }, 47831, platform)
   } catch {
     return { reason: 'certificate' }
   }
@@ -286,14 +325,14 @@ export function listen(
   chat: RemoteChat,
   { key, cert, address, custom = false }: { key: string; cert: string; address: string; custom?: boolean },
   devices: Awaited<ReturnType<typeof pairing>>,
-  files: Assets,
+  serving: Serving,
   port = 47831,
   platform?: PlatformId
 ): ReturnType<RemoteControl> {
   const server = createServer(
     { key, cert, minVersion: 'TLSv1.2', requestTimeout: 10000, headersTimeout: 5000, handshakeTimeout: 5000 },
     (req, res) => {
-      void respond(req, res, chat, devices, files).catch(() => res.destroy())
+      void respond(req, res, chat, devices, serving).catch(() => res.destroy())
     }
   )
   server.maxConnections = 64

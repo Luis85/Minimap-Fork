@@ -19,7 +19,8 @@ export async function sessionHandover(
 ): Promise<SessionHandoverReply> {
   const wanted = parts.ask || parts.latest || parts.files
   // Fremde Umgebung, fehlendes und unlesbares Transkript: für den Nutzer derselbe Grund.
-  const history = wanted ? await historyInEnvironment(deps, environmentPath, sessionId).catch(() => []) : []
+  const read = wanted && (await historyInEnvironment(deps, environmentPath, sessionId).catch(() => undefined))
+  const history = read && 'value' in read ? read.value : []
   if (wanted && !history.length) return { reason: 'no-history' }
   return composeHandover(prompt, parts, handoverMaterial(history), deps.promptText)
 }

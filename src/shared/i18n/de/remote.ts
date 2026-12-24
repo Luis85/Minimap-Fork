@@ -62,6 +62,7 @@ export const remote = {
   instructions: 'Im selben WLAN scannen. Jeder Code koppelt ein Gerät.',
   certificate: 'HTTPS konnte nicht eingerichtet werden. Bitte ~/.minimap-remote prüfen.',
   network: 'HTTPS konnte nicht starten. Netzwerkadresse prüfen und sicherstellen, dass Port 47831 frei ist.',
+  unbuilt: 'Die Handyseite fehlt in dieser Installation. Bitte Minimap neu installieren.',
   loadingHelp: 'Die Seite lädt endlos?',
   firewall:
     'Beide Geräte müssen im selben WLAN sein. Prüfe, ob die Firewall am Rechner für diese App eingehende TCP-Verbindungen aus dem lokalen Netz auf Port 47831 erlaubt.',
@@ -73,6 +74,11 @@ export const remote = {
   denied: 'Zugangscode prüfen.',
   offline: 'Verbindung verloren. Rechner und Netzwerk prüfen.',
   refused: 'Versand unbestätigt. Vor erneutem Senden den Chat prüfen.',
+  inputRefused: {
+    busy: 'Gerade belegt.',
+    closed: 'Projekt nicht geöffnet.',
+    unsuited: 'Das nimmt die Session gerade nicht an.'
+  },
   recent: 'Letzte Nachrichten · lange Texte gekürzt',
   you: 'Du',
   agent: 'Agent',

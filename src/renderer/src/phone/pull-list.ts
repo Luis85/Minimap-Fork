@@ -2,7 +2,7 @@
  * Welche Pull Requests die Liste zeigt und in welcher Folge (remote-control/12). Hier steht die ganze Regel: Wer die
  * Liste anders ordnen oder filtern will, ändert nur diese Datei.
  */
-import type { RemotePull } from '../../../shared/remote-pulls'
+import type { RemotePull } from '../../../shared/remote/pulls'
 
 export const pullFilters = ['all', 'mine', 'review', 'blocked'] as const
 export type PullFilter = (typeof pullFilters)[number]

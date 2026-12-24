@@ -14,7 +14,8 @@ import {
 } from '../../../shared/claude-data/transcript-lines'
 import { isRecord } from '../../../shared/util/as-object'
 import { maskText } from '../../../shared/util/mask-secrets'
-import { oneLine, shortened } from '../../../shared/sessions/tool-target'
+import { oneLine } from '../../../shared/sessions/tool-target'
+import { shortened } from '../../../shared/util/cut-text'
 
 const ASK_TOOL = 'AskUserQuestion'
 

@@ -1,5 +1,5 @@
 import type { RemoteRow } from '../../../shared/remote'
-import type { RemotePull } from '../../../shared/remote-pulls'
+import type { RemotePull } from '../../../shared/remote/pulls'
 
 /** Die Reiter am unteren Rand, in ihrer Reihenfolge. */
 export const tabs = ['sessions', 'pulls', 'device'] as const

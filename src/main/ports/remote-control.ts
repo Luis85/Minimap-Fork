@@ -4,12 +4,13 @@ import type {
   RemoteHistory,
   RemoteOffer,
   RemoteProject,
+  RemoteReceipt,
   RemoteRow,
   RemoteStart,
   RemoteStarted,
   RemoteView
 } from '../../shared/remote'
-import type { RemotePullAnswer, RemotePullList, RemotePullSessions } from '../../shared/remote-pulls'
+import type { RemotePullAnswer, RemotePullList, RemotePullSessions } from '../../shared/remote/pulls'
 
 /** Neue Sessions vom Handy (remote-control/10). Das Recht dazu prüft der Server je Gerät, alles andere der Hauptprozess. */
 export interface RemoteStarts {
@@ -39,23 +40,26 @@ export interface RemoteChat {
   list(): Promise<RemoteRow[]>
   read(id: string): Promise<RemoteView | undefined>
   /** Der Verlauf vor dem Eintrag `before`, für Sessions, die das Handy nur liest. */
-  earlier?(id: string, before: number): Promise<RemoteHistory | undefined>
-  send(id: string, prompt: string, sequence: number, authorized?: () => boolean): Promise<boolean>
-  act?(input: RemoteAction, authorized: () => boolean): Promise<boolean>
-  starts?: RemoteStarts
-  pulls?: RemotePulls
-  watch?(id: string, changed: () => void): { dispose(): void }
+  earlier(id: string, before: number): Promise<RemoteHistory | undefined>
+  send(id: string, prompt: string, sequence: number, authorized?: () => boolean): Promise<RemoteReceipt>
+  act(input: RemoteAction, authorized: () => boolean): Promise<RemoteReceipt>
+  starts: RemoteStarts
+  pulls: RemotePulls
+  watch(id: string, changed: () => void): { dispose(): void }
 }
 export interface RemoteShare {
   url: string
   code: string
   remembered(): boolean
-  details?(): RemoteDetails
-  invite?(): void
+  details(): RemoteDetails
+  invite(): void
   /** Ändert die genannten Rechte; ohne `rights` entfernt es das Gerät. */
-  manage?(id: string, rights?: Partial<RemoteRights>): Promise<void>
+  manage(id: string, rights?: Partial<RemoteRights>): Promise<void>
   forget(): Promise<void>
   dispose(): void
 }
 
-export type RemoteControl = (chat: RemoteChat) => Promise<RemoteShare | { reason: 'certificate' | 'network' }>
+/** `unbuilt`: Die Handyseite fehlt in dieser Installation. */
+export type RemoteControl = (
+  chat: RemoteChat
+) => Promise<RemoteShare | { reason: 'certificate' | 'network' | 'unbuilt' }>

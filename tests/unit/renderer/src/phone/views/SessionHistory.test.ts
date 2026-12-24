@@ -29,7 +29,7 @@ async function settle(): Promise<void> {
 }
 
 async function open(history: HistoryEntry[] | undefined, view: Partial<RemoteView> = {}): Promise<VueWrapper> {
-  computer.add({ id: ID, kind: 'terminal', provider: 'Claude', place: 'external' }, view)
+  computer.add({ id: ID, kind: 'terminal', provider: 'claude', place: 'external' }, view)
   if (history) computer.histories.set(ID, history)
   localStorage.setItem('minimap-profil', computer.state.token)
   const connection = createConnection('profil')

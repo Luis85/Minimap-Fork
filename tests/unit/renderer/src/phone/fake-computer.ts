@@ -1,14 +1,19 @@
 /** Der Rechner aus Sicht der Handyseite: beantwortet `fetch` wie `src/main/adapters/remote-control`. */
-import type {
-  RemoteAction,
-  RemoteHistory,
-  RemoteOffer,
-  RemoteProject,
-  RemoteRow,
-  RemoteStarted,
-  RemoteView
+import {
+  idIn,
+  remoteHeaders,
+  remoteItems,
+  remotePaths,
+  type RemoteAction,
+  type RemoteHistory,
+  type RemoteInputRefusal,
+  type RemoteOffer,
+  type RemoteProject,
+  type RemoteRow,
+  type RemoteStarted,
+  type RemoteView
 } from '@src/shared/remote'
-import type { RemotePull, RemotePullAnswer, RemotePullList, RemotePullSessions } from '@src/shared/remote-pulls'
+import type { RemotePull, RemotePullAnswer, RemotePullList, RemotePullSessions } from '@src/shared/remote/pulls'
 
 export interface Sent {
   path: string
@@ -32,7 +37,8 @@ export function fakeComputer() {
     control: false,
     start: false,
     pulls: false,
-    refuse: false
+    /** Warum dieser Rechner Eingaben ablehnt; ohne Grund nimmt er sie an. */
+    refuse: undefined as RemoteInputRefusal | undefined
   }
   const projects: RemoteProject[] = []
   const pulls: RemotePullList = { rows: [], projects: [] }
@@ -59,10 +65,10 @@ export function fakeComputer() {
     })
     return new Response(body, {
       headers: {
-        'X-Minimap-Device': 'a7f31c',
-        'X-Minimap-Control': String(state.control),
-        'X-Minimap-Start': String(state.start),
-        'X-Minimap-Pulls': String(state.pulls)
+        [remoteHeaders.device]: 'a7f31c',
+        [remoteHeaders.control]: String(state.control),
+        [remoteHeaders.start]: String(state.start),
+        [remoteHeaders.pulls]: String(state.pulls)
       }
     })
   }
@@ -73,22 +79,23 @@ export function fakeComputer() {
   }
   function receive(path: string, body: unknown): Response {
     sent.push({ path, body })
-    if (path === '/start') {
+    if (path === remotePaths.start) {
       const answer = state.start ? starts.shift() : undefined
       if (answer === 'lost') throw new TypeError('Failed to fetch')
       if (answer === 'pending') return new Response('', { status: 202 })
       return answer ? Response.json(answer) : new Response('', { status: 403 })
     }
-    return new Response(null, { status: state.refuse ? 409 : 204 })
+    return state.refuse ? Response.json({ reason: state.refuse }, { status: 409 }) : new Response(null, { status: 204 })
   }
   function readPullSessions(id: string): Response {
     const { startIn, ...rest } = pullSessions.get(id) ?? { sessions: [] }
     return Response.json({ ...rest, ...(state.start && startIn && { startIn }) })
   }
   function readPulls(path: string): Response {
-    if (state.pulls && path.startsWith('/pull-sessions/')) return readPullSessions(path.slice('/pull-sessions/'.length))
-    if (state.pulls && path === '/pulls') return Response.json(pulls)
-    const view = state.pulls && pullViews.get(path.slice('/pull/'.length))
+    const ofPull = idIn(remoteItems.pullSessions, path)
+    if (state.pulls && ofPull !== undefined) return readPullSessions(ofPull)
+    if (state.pulls && path === remotePaths.pulls) return Response.json(pulls)
+    const view = state.pulls && pullViews.get(idIn(remoteItems.pull, path) ?? '')
     if (view === 'pending') return new Response('', { status: 202 })
     return view ? Response.json(view) : new Response('', { status: 404 })
   }
@@ -115,16 +122,17 @@ export function fakeComputer() {
   }
   function read(path: string): Response {
     reads.push(path)
-    if (path.startsWith('/pull')) return readPulls(path)
-    if (path === '/sessions') return Response.json(rows)
-    const [, id = '', before] = path.match(/^\/history\/([^/]+)\/(\d+)$/) ?? []
+    if (path === remotePaths.sessions) return Response.json(rows)
+    if (path === remotePaths.projects) return state.start ? Response.json(projects) : new Response('', { status: 403 })
+    const [id, before] = idIn(remoteItems.history, path)?.split('/') ?? []
     if (id) return Response.json(page(id, Number(before)))
-    if (path === '/projects') return state.start ? Response.json(projects) : new Response('', { status: 403 })
-    if (path.startsWith('/offer/')) {
-      const offer = offers.get(path.slice('/offer/'.length))
+    const project = idIn(remoteItems.offer, path)
+    if (project !== undefined) {
+      const offer = offers.get(project)
       return offer ? Response.json(offer) : new Response('', { status: 404 })
     }
-    return readChat(path.slice('/chat/'.length))
+    const chat = idIn(remoteItems.chat, path)
+    return chat === undefined ? readPulls(path) : readChat(chat)
   }
 
   /** Der Rechner hält eine Anfrage, bevor er 202 antwortet. */
@@ -138,9 +146,9 @@ export function fakeComputer() {
     init.signal?.throwIfAborted()
     if (!state.online) throw new TypeError('Failed to fetch')
     const token = new Headers(init.headers).get('Authorization')?.slice('Bearer '.length)
-    if (path === '/pair') return pair(token)
+    if (path === remotePaths.pair) return pair(token)
     if (token !== state.token) return new Response('', { status: 401 })
-    if (path.startsWith('/events/')) return events(init.signal)
+    if (path.startsWith(remoteItems.events)) return events(init.signal)
     if (init.method === 'POST') return receive(path, JSON.parse(String(init.body)))
     const answer = read(path)
     if (answer.status === 202) await held(init.signal)
@@ -199,6 +207,7 @@ export function fakeComputer() {
     changed(): void {
       for (const stream of streams) stream.enqueue(new TextEncoder().encode('data: changed\n\n'))
     },
-    actions: (): RemoteAction[] => sent.filter(({ path }) => path === '/action').map(({ body }) => body as RemoteAction)
+    actions: (): RemoteAction[] =>
+      sent.filter(({ path }) => path === remotePaths.action).map(({ body }) => body as RemoteAction)
   }
 }

@@ -25,3 +25,17 @@ it('unterscheidet angekommen, veraltet und unbestätigt', async () => {
   expect(await send({ status: 500, text: '' })).toBe('unconfirmed')
   expect(await send({ reason: 'offline' })).toBe('offline')
 })
+
+it.each([
+  ['closed', 'closed'],
+  ['busy', 'busy'],
+  ['unsuited', 'unsuited'],
+  ['gone', 'stale'],
+  ['changed', 'stale'],
+  // Beim Übergeben gescheitert: Ein Teil kann schon am Rechner stehen.
+  ['failed', 'unconfirmed'],
+  ['unbekannt', 'stale']
+])('macht aus dem Grund „%s“ des Rechners „%s“', async (reason, delivery) => {
+  const answer = { status: 409, text: JSON.stringify({ reason }) }
+  expect(await sendPrompt(answers(answer), { id: 'a', sequence: 1 }, 'Weiter')).toBe(delivery)
+})

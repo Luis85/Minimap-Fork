@@ -1,6 +1,6 @@
 /** Die Einzelheiten eines geöffneten Pull Requests. Lebt so lange wie seine Ansicht; wer sie verlässt, bricht das Laden ab. */
 import { onScopeDispose, ref, shallowRef } from 'vue'
-import type { RemotePullView } from '../../../../shared/remote-pulls'
+import type { RemotePullView } from '../../../../shared/remote/pulls'
 import { readPull } from '../api/pulls'
 import { useConnection } from './use-connection'
 import { useReturn } from './use-return'

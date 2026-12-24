@@ -69,6 +69,8 @@ interface PrepareAgainReport {
 /** „Vorbereiten“ an einem Worktree, dessen Vorbereitung nicht bis zum Ende lief (worktree-management/20). */
 export interface PrepareAgain {
   isPreparing(path: string): boolean
+  /** Hält eine Session, auch eine freie, ein Start oder ein Terminal den Worktree? Frisch gelesen. */
+  held(environmentPath: string, path: string, activity: WorktreeActivity): Promise<boolean>
   run(
     environmentPath: string,
     path: string,

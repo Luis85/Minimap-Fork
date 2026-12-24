@@ -62,6 +62,7 @@ export const remote = {
   instructions: 'Scan on the same Wi-Fi. Each code pairs one device.',
   certificate: 'Could not set up HTTPS. Check ~/.minimap-remote.',
   network: 'Could not start HTTPS. Check your network address and whether port 47831 is in use.',
+  unbuilt: 'The phone page is missing from this installation. Please reinstall Minimap.',
   loadingHelp: 'Page keeps loading?',
   firewall:
     'Check that both devices use the same Wi-Fi and that the PC firewall allows this app to receive TCP connections on port 47831 from your local network.',
@@ -73,6 +74,11 @@ export const remote = {
   denied: 'Check the access code.',
   offline: 'Disconnected. Check the PC and network.',
   refused: 'Send not confirmed. Check the chat before retrying.',
+  inputRefused: {
+    busy: 'Busy right now.',
+    closed: 'Project not open.',
+    unsuited: 'The session does not accept this right now.'
+  },
   recent: 'Recent messages · long texts shortened',
   you: 'You',
   agent: 'Agent',

@@ -2,6 +2,8 @@
  * Der Weg der Handyseite zum Rechner: Anfragen und Änderungsmeldungen über HTTPS mit dem Zugang dieses Geräts. Kein
  * `api.*`: Auf dem Handy gibt es keinen Hauptprozess, nur den lokalen Server (src/main/adapters/remote-control).
  */
+import { remoteHeaders, remoteItems } from '../../../../shared/remote'
+
 export type Answer = { status: number; text: string } | { reason: 'offline' }
 
 /** Länger als eine Anfrage: Ein Auftrag prüft am Rechner erst Terminal und Berechtigungen. */
@@ -48,7 +50,7 @@ export async function follow(
   on: { open(device: DeviceInfo): void; changed(): void }
 ): Promise<void> {
   try {
-    const response = await fetch('/events/' + topic, {
+    const response = await fetch(remoteItems.events + topic, {
       ...common,
       headers: { Authorization: `Bearer ${token}` },
       signal
@@ -56,10 +58,10 @@ export async function follow(
     if (!response.ok || !response.body) return
     const { headers } = response
     on.open({
-      label: headers.get('X-Minimap-Device') ?? '',
-      control: headers.get('X-Minimap-Control') === 'true',
-      start: headers.get('X-Minimap-Start') === 'true',
-      pulls: headers.get('X-Minimap-Pulls') === 'true'
+      label: headers.get(remoteHeaders.device) ?? '',
+      control: headers.get(remoteHeaders.control) === 'true',
+      start: headers.get(remoteHeaders.start) === 'true',
+      pulls: headers.get(remoteHeaders.pulls) === 'true'
     })
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
     let rest = ''

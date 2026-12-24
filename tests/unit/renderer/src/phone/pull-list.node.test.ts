@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { shownPulls } from '@src/renderer/src/phone/pull-list'
-import type { RemotePull } from '@src/shared/remote-pulls'
+import type { RemotePull } from '@src/shared/remote/pulls'
 
 const pull = (id: string, part: Partial<RemotePull> = {}): RemotePull => ({
   id,

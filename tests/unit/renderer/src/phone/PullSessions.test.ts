@@ -2,7 +2,7 @@
 import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RemoteOffer, RemoteRow, RemoteStart } from '@src/shared/remote'
-import type { RemotePullSessions } from '@src/shared/remote-pulls'
+import type { RemotePullSessions } from '@src/shared/remote/pulls'
 import { fakeComputer } from './fake-computer'
 import { button, click, open, pairedPage, settle } from './phone-page'
 

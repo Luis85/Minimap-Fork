@@ -1,6 +1,6 @@
 /** Zustände und Zeiten eines Pull Requests als Wörter. */
 import type { PrCheckState, PrView } from '../../../shared/pull-request-view'
-import type { RemotePull } from '../../../shared/remote-pulls'
+import type { RemotePull } from '../../../shared/remote/pulls'
 import type { RemoteText } from '../../../shared/i18n/remote'
 import type { PullRequestsMessages } from '../../../shared/i18n/de/pull-requests'
 import { m } from '../composables/use-i18n'

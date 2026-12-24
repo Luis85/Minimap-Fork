@@ -6,16 +6,16 @@ import type { IncomingHttpHeaders } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { listen } from '@src/main/adapters/remote-control'
+import { listen, serveRemote } from '@src/main/adapters/remote-control'
 import { identity, pairing } from '@src/main/adapters/remote-control/identity'
 import { pageFiles } from '@src/main/adapters/remote-control/page-files'
+import { fakeRemoteChat } from '@tests/fakes/remote-chat'
 
 type Share = Exclude<Awaited<ReturnType<typeof listen>>, { reason: string }>
 
 let folder: string
 let cert: string
 let share: Share
-let empty: Share
 
 beforeAll(async () => {
   folder = await mkdtemp(join(tmpdir(), 'minimap-phone-'))
@@ -33,31 +33,21 @@ beforeAll(async () => {
   const keys = await identity(folder, ['127.0.0.1'])
   if (!keys) throw Error('Kein Zertifikat')
   cert = keys.cert
-  const chat = {
-    id: 'chat',
-    current: () => true,
-    list: async () => [],
-    read: async () => undefined,
-    send: async () => false
-  }
-  const start = async (from: string) => {
-    const result = await listen(chat, keys, await pairing(folder, 'chat'), { page: await pageFiles(from) }, 0)
-    if ('reason' in result) throw Error(result.reason)
-    return result
-  }
-  share = await start(page)
-  empty = await start(join(folder, 'fehlt'))
+  const files = await pageFiles(page)
+  if (!files) throw Error('Keine Seite')
+  const result = await listen(fakeRemoteChat(), keys, await pairing(folder, 'chat'), { page: files }, 0)
+  if ('reason' in result) throw Error(result.reason)
+  share = result
 })
 
 afterAll(async () => {
   share.dispose()
-  empty.dispose()
   await rm(folder, { recursive: true, force: true })
 })
 
-function get(path: string, from = share) {
+function get(path: string) {
   return new Promise<{ status: number | undefined; headers: IncomingHttpHeaders; data: string }>((resolve, reject) => {
-    const req = request(from.url, { path, ca: cert }, (res) => {
+    const req = request(share.url, { path, ca: cert }, (res) => {
       let data = ''
       res.on('data', (chunk) => (data += chunk))
       res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, data }))
@@ -111,7 +101,11 @@ describe('Handyseite vom lokalen Server', () => {
     }
   })
 
-  it('meldet 404, wenn die Seite nicht gebaut ist', async () => {
-    expect((await get('/', empty)).status).toBe(404)
+  it('beginnt ohne gebaute Seite keine Freigabe und nennt den Grund, statt einen Code ins Leere zu zeigen', async () => {
+    const unfinished = join(folder, 'ohne-skript')
+    await mkdir(join(unfinished, 'assets'), { recursive: true })
+    await writeFile(join(unfinished, 'index.html'), '<!doctype html>')
+    for (const from of [join(folder, 'fehlt'), unfinished])
+      expect(await serveRemote(fakeRemoteChat(), () => Buffer.alloc(0), 'linux', from)).toEqual({ reason: 'unbuilt' })
   })
 })

@@ -18,6 +18,7 @@ import type { SessionChoices } from '../../ports/session-choices'
 import type { WindowRegistry } from '../../ports/window-registry'
 import { listFolders, resolveFolder } from '../../environment'
 import {
+  provisionShown,
   startNewSession,
   type NewSessionDependencies,
   type RunInTerminal,
@@ -42,7 +43,6 @@ import type { Disposable } from '../../ports/disposable'
 import type { CopyNote, StartPhase } from '../../../shared/session-progress'
 import { environmentPathIn, reportSessionProgress, windowStillIn } from './window'
 import { startCancels } from './start-cancels'
-import { provisionShown } from './chat-worktree'
 import { manualReservation, type ManualCheckout } from './manual-reservation'
 
 /** So oft geht die Ausgabe der Vorbereitung höchstens an die Seite. */

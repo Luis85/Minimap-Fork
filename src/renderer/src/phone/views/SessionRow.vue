@@ -7,7 +7,7 @@ import NativeProviderMark from '../../components/sessions/NativeProviderMark.vue
 import { sessionStatusWord, statusClass, waitingWord } from '../../sessions/status'
 import { useRemoteText } from '../composables/use-remote-text'
 import { useRowFocus } from '../composables/use-view-focus'
-import { isReadOnly, providerOf } from '../session-groups'
+import { isReadOnly } from '../session-groups'
 import AgeWord from './AgeWord.vue'
 
 const props = defineProps<{
@@ -34,7 +34,7 @@ const waiting = computed(() => {
       <span v-if="stated" class="status-label" :class="statusClass(row.status)"
         ><span class="status-dot" /><span class="status-word">{{ sessionStatusWord(row.status) }}</span></span
       >
-      <span class="word"><NativeProviderMark :provider="providerOf(row)" />{{ row.project }}</span>
+      <span class="word"><NativeProviderMark :provider="row.provider" />{{ row.project }}</span>
       <span v-if="row.place || locked" class="word"
         ><Lock v-if="locked" :size="13" role="img" :aria-label="t.readOnly" />{{
           row.place && t.place[row.place]

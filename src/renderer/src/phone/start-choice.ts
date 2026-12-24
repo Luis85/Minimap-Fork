@@ -2,7 +2,6 @@
 import type { RemoteText } from '../../../shared/i18n/remote'
 import type { RemoteOffer, RemoteProvider, RemoteStart } from '../../../shared/remote'
 import type { StartProblem } from './api/starts'
-import { providerOf } from './session-groups'
 
 export type StartChoice = Pick<RemoteStart, 'provider' | 'model' | 'effort' | 'profile'> & {
   /** Den Worktree eines Pull Requests wählt man nicht: Dort beginnt das Formular. */
@@ -14,7 +13,7 @@ export type StartChoice = Pick<RemoteStart, 'provider' | 'model' | 'effort' | 'p
  * nur lebende Sessions, und auch eine freie belegt ihren Ordner.
  */
 export const startingWith = (source: { provider: string } | undefined): Partial<StartChoice> =>
-  source ? { provider: providerOf(source), folder: 'worktree' } : {}
+  source ? { provider: source.provider, folder: 'worktree' } : {}
 
 /**
  * Der gewählte Anbieter, solange er bereit ist, sonst der erste bereite. `bound`: ohne Ausweichen, damit ein Verlauf

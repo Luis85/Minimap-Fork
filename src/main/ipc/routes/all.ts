@@ -29,7 +29,7 @@ import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
 import { worktreeHoldChecks } from './worktree-holds'
 import { routeNewSession, type NewSessionRouteDependencies } from './new-session'
-import { chatWorktrees } from './chat-worktree'
+import { chatWorktrees } from '../../remote-control'
 import { chatTerminal } from './handoff-terminal'
 import { routeNative } from './native'
 import { scheduledChecks } from './native-automation'
@@ -37,6 +37,7 @@ import { routePreview } from './preview'
 import { routeImports } from './outside-import'
 import { routeProviderSection } from './provider-routes-parts'
 import { routeRecent } from './recent'
+import { setTimeout as delay } from 'node:timers/promises'
 import { routeWorkContextAreas } from './work-context-areas'
 import { routeSearch } from './search'
 import { routeSessions } from './sessions'
@@ -208,6 +209,7 @@ export function routeAll(
         parts.preview,
         parts.extensions,
         {
+          clock: { now: Date.now, wait: (ms) => delay(ms) },
           profile: appFiles.file('remote-control'),
           pathPlatform: pathPlatformFor(platform.id),
           registry,
@@ -219,7 +221,8 @@ export function routeAll(
             account: parts.unattendedAccount.of,
             worktrees: chatWorktrees(newSessionParts, {
               ...worktreeHolds,
-              needsApproval: parts.worktrees.needsApproval
+              needsApproval: parts.worktrees.needsApproval,
+              details: parts.worktrees.details
             })
           },
           pulls: () => parts.capabilities?.get('pull-request-view'),

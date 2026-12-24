@@ -145,7 +145,7 @@ describe('Chat', () => {
 
   it('behält den Text, wenn der Rechner ablehnt, und beim Wechsel zur Liste', async () => {
     computer.add({ id: ID }, { writable: true })
-    computer.state.refuse = true
+    computer.state.refuse = 'changed'
     const page = await pairedPage()
     await open(page)
     await page.get('textarea').setValue('Weiter')
@@ -154,6 +154,23 @@ describe('Chat', () => {
     expect(page.get('[role="alert"]').text()).toContain('Die Session hat sich geändert')
     await page.get('.back').trigger('click')
     await open(page)
+    expect(page.get('textarea').element.value).toBe('Weiter')
+  })
+
+  it.each([
+    ['busy', 'Gerade belegt.'],
+    ['closed', 'Projekt nicht geöffnet.'],
+    ['unsuited', 'Das nimmt die Session gerade nicht an.'],
+    ['failed', 'Versand unbestätigt. Vor erneutem Senden den Chat prüfen.']
+  ] as const)('sagt, warum der Rechner ablehnt: %s', async (reason, words) => {
+    computer.add({ id: ID }, { writable: true })
+    computer.state.refuse = reason
+    const page = await pairedPage()
+    await open(page)
+    await page.get('textarea').setValue('Weiter')
+    await page.get('form').trigger('submit')
+    await settle()
+    expect(page.get('[role="alert"]').text()).toBe(words)
     expect(page.get('textarea').element.value).toBe('Weiter')
   })
 
@@ -193,7 +210,7 @@ describe('Chat', () => {
     answers.release()
     await settle()
     expect(page.get('textarea').element.value).toBe('Weiter und mehr')
-    computer.state.refuse = true
+    computer.state.refuse = 'changed'
     await click(page, 'Senden')
     await page.get('.back').trigger('click')
     await settle()
@@ -294,12 +311,12 @@ describe('Terminal', () => {
     expect(computer.actions()[1]).toEqual({ id: ID, sequence: 1, decision: 'key', key: 'interrupt' })
   })
 
-  it.each(['Enter', 'Strg+C'])('schließt die Rückfrage zu %s, sobald sich der Bildschirm ändert', async (key) => {
+  it('schließt die Rückfrage zu Enter, sobald sich der Bildschirm ändert', async () => {
     computer.state.control = true
     computer.add({ id: ID, kind: 'terminal' }, { sequence: 3, terminal })
     const page = await pairedPage()
     await open(page)
-    await click(page, key)
+    await click(page, 'Enter')
     computer.changed()
     await settle()
     expect(page.text()).toContain('Diese Taste an das laufende Terminal')
@@ -308,9 +325,23 @@ describe('Terminal', () => {
     await settle()
     expect(page.text()).not.toContain('Diese Taste an das laufende Terminal')
     expect(computer.actions()).toEqual([])
-    await click(page, key)
-    await click(page, key)
+    await click(page, 'Enter')
+    await click(page, 'Enter')
     expect(computer.actions()).toMatchObject([{ sequence: 4 }])
+  })
+
+  it('hält die Rückfrage zu Strg+C bei laufender Ausgabe offen und meint den aktuellen Stand', async () => {
+    computer.state.control = true
+    computer.add({ id: ID, kind: 'terminal', status: 'running' }, { status: 'running', sequence: 3, terminal })
+    const page = await pairedPage()
+    await open(page)
+    await click(page, 'Strg+C')
+    Object.assign(computer.views.get(ID)!, { sequence: 4, terminal: { ...terminal, lines: ['Mehr Ausgabe'] } })
+    computer.changed()
+    await settle()
+    expect(page.text()).toContain('Diese Taste an das laufende Terminal')
+    await click(page, 'Strg+C')
+    expect(computer.actions()).toEqual([{ id: ID, sequence: 4, decision: 'key', key: 'interrupt' }])
   })
 
   it('fügt Text ein, ohne ihn abzuschicken', async () => {

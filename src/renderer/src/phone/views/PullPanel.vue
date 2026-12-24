@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Der Inhalt eines Reiters am Pull Request, sobald seine Einzelheiten geladen sind. */
-import type { RemotePullView } from '../../../../shared/remote-pulls'
+import type { RemotePullView } from '../../../../shared/remote/pulls'
 import type { PullTab } from '../route'
 import PullChanges from './PullChanges.vue'
 import PullChecks from './PullChecks.vue'

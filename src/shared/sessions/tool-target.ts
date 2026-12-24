@@ -3,6 +3,7 @@
  * Leseansicht. Die Eingabe schrieb ein Modell: Nur Text zählt, und bekannte Formen von Geheimnissen sind maskiert.
  */
 import { entryInside } from '../path-containment'
+import { shortened } from '../util/cut-text'
 import { maskText } from '../util/mask-secrets'
 
 /** Felder der Eingabe, die das Ziel nennen, das genaueste zuerst: `Grep` hat `pattern` und dazu oft `path`. */
@@ -22,13 +23,6 @@ export const oneLine = (text: string): string =>
 function shortPath(path: string, cwd: string): string {
   const platform = /^([a-z]:[\\/]|\\\\)/i.test(cwd) ? 'win32' : 'posix'
   return entryInside(cwd, path, platform) || path
-}
-
-/** Höchstens `limit` Zeichen, die Auslassung mitgezählt. */
-export function shortened(text: string, limit: number): string {
-  if (text.length <= limit) return text
-  // Kein halbes Zeichenpaar vor der Auslassung.
-  return text.slice(0, limit - 1).replace(/[\ud800-\udbff]$/, '') + '…'
 }
 
 /** Das Ziel aus der Eingabe eines Aufrufs; `undefined`, wenn sie keines nennt. `cwd` ist der Ordner der Session. */

@@ -2,6 +2,7 @@
 import { sessions } from '../../../shared/contract/sessions'
 import type { ResumeSessionResult } from '../../../shared/session'
 import { timeOperation } from '../../../shared/util/timing'
+import { Failed } from '../../../shared/failure'
 import { messages } from '../../../shared/i18n/current'
 import {
   archiveSession,
@@ -124,9 +125,12 @@ export function routeSessions(router: AppRouter, dependencies: SessionsDependenc
     },
     // Nur aus der Umgebung dieses Fensters (A17).
     history: (sessionId, sender) =>
-      timeOperation('sessions:history', () =>
-        historyInEnvironment(historyParts(), environmentPathOf(sender), sessionId)
-      ),
+      timeOperation('sessions:history', async () => {
+        const read = await historyInEnvironment(historyParts(), environmentPathOf(sender), sessionId)
+        if ('value' in read) return read.value
+        if (read.reason === 'denied') throw new Failed('gone', messages().failures.resume.noHistory)
+        return []
+      }),
     handover: (input, sender) =>
       sessionHandover({ ...historyParts(), promptText: dependencies.promptText }, environmentPathOf(sender), input),
     overviews: () => list.sessionOverviews(),

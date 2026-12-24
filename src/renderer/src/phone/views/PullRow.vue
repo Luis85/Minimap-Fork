@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Eine Zeile der Liste: Titel, Nummer, Projekt, Zustände und letzte Änderung. */
 import { useTemplateRef } from 'vue'
-import type { RemotePull } from '../../../../shared/remote-pulls'
+import type { RemotePull } from '../../../../shared/remote/pulls'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import { useRemoteText } from '../composables/use-remote-text'
 import { useRowFocus } from '../composables/use-view-focus'

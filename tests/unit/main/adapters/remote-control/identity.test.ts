@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { pairing, identity } from '@src/main/adapters/remote-control/identity'
 import { listen } from '@src/main/adapters/remote-control'
 import { request } from 'node:https'
+import { fakeRemoteChat } from '@tests/fakes/remote-chat'
 
 it('koppelt über HTTPS nur einmal, merkt sich das Handy je Profil und widerruft den Zugang', async () => {
   const folder = await mkdtemp(join(tmpdir(), 'minimap-pairing-'))
@@ -13,14 +14,11 @@ it('koppelt über HTTPS nur einmal, merkt sich das Handy je Profil und widerruft
     const keys = await identity(folder, ['127.0.0.1'])
     if (!keys) throw Error()
     const server = await listen(
-      {
-        id: 'chat',
-        current: () => true,
-        list: async () => [],
+      fakeRemoteChat({
         read: async () => ({ sequence: 1, status: 'free', writable: true, turns: [] }),
-        send: async (_id, text) => text === 'Weiter',
-        act: async (_action, allowed) => allowed()
-      },
+        send: async (_id, text) => (text === 'Weiter' ? { value: true } : { reason: 'changed' }),
+        act: async (_action, allowed) => (allowed() ? { value: true } : { reason: 'gone' })
+      }),
       keys,
       devices,
       { page: new Map([['/', { data: '<html></html>', kind: 'text/html' }]]) },
@@ -67,7 +65,7 @@ it('koppelt über HTTPS nur einmal, merkt sich das Handy je Profil und widerruft
       expect((await call('/sessions', result.data)).status).toBe(200)
       expect((await pairing(folder, 'chat')).allows(result.data)).toBe(true)
       expect((await pairing(folder, 'other')).allows(result.data)).toBe(false)
-      expect(server.details?.().checked).toBe(true)
+      expect(server.details().checked).toBe(true)
       expect(devices.controls(result.data)).toBe(false)
       const first = devices.devices()[0]!
       const token = result.data
@@ -76,6 +74,8 @@ it('koppelt über HTTPS nur einmal, merkt sich das Handy je Profil und widerruft
       for (const path of ['/', '/manifest.webmanifest', '/worker.js', '/chat/' + message.id])
         expect((await call(path, token)).status).toBe(200)
       expect((await call('/prompt', token, serverUrl, JSON.stringify(message))).status).toBe(204)
+      const late = JSON.stringify({ ...message, prompt: 'Zu spät' })
+      expect(await call('/prompt', token, serverUrl, late)).toEqual({ status: 409, data: '{"reason":"changed"}' })
       expect((await call('/prompt', token, serverUrl, '{')).status).toBe(400)
       expect((await call('/action', token, serverUrl, JSON.stringify(key))).status).toBe(403)
       expect((await call('/action', token, serverUrl, '{}')).status).toBe(400)

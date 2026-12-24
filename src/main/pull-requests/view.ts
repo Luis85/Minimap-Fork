@@ -16,6 +16,7 @@ import {
 import type { PrInspection, PrMessage, PrReason, PrResult, PullRequest } from '../../shared/pull-requests'
 import type { Ticket, WorkflowConfig } from '../../shared/workflow/model'
 import { columnOf } from '../../shared/workflow/board'
+import { startOf } from '../../shared/util/cut-text'
 import { changedFiles, type ChangedFile } from './changed-files'
 
 export { prTickets } from './checks'
@@ -34,7 +35,7 @@ const MAX_DIFF_CHARS = 300_000
 /** So viele Commits nennt der lokale Vergleich höchstens (`compare`). */
 const LOCAL_COMMITS = 100
 
-const name = (text: string): string => text.slice(0, MAX_NAME)
+const name = (text: string): string => startOf(text, MAX_NAME)
 
 export function glanceOf(pr: PullRequest, login: string | null): PrGlance {
   const { github, updatedAt } = pr
@@ -93,7 +94,7 @@ function commentsOf(messages: PrMessage[] | undefined): Pick<PrView, 'comments'>
     .slice(-MAX_COMMENTS)
     .map(({ author, body, at, place }) => ({
       author: name(author),
-      body: body.slice(0, MAX_COMMENT),
+      body: startOf(body, MAX_COMMENT),
       ...(body.length > MAX_COMMENT && { cut: true as const }),
       ...(at !== undefined && { at }),
       ...(place && { place: name(place) })
@@ -172,7 +173,7 @@ export function viewOf(
 ): PrView {
   const { description, assignees, branch, base, github } = pr
   return {
-    description: description.slice(0, MAX_DESCRIPTION),
+    description: startOf(description, MAX_DESCRIPTION),
     ...(description.length > MAX_DESCRIPTION && { descriptionCut: true as const }),
     author: name(github?.author ?? ''),
     assignees: assignees.slice(0, 20).map(name),
