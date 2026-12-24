@@ -11,8 +11,10 @@
  */
 import { defineStore } from 'pinia'
 import type { WhiteboardFromTemplateResult, WhiteboardScope } from '../../../shared/contract/whiteboard-library'
-import { fileProblem, type FileProblem } from '../../../shared/file-problem'
+import { fileProblem, fileProblemText, type FileProblem } from '../../../shared/file-problem'
 import { api } from '../app/api'
+import { m } from '../composables/use-i18n'
+import { NOTICE_TTL, useNoticesStore } from './notices'
 import { useWhiteboardLibraryStore } from './whiteboard-library'
 import { useWhiteboardOverviewStore } from './whiteboard-overview'
 
@@ -32,6 +34,7 @@ type TemplateGone = 'gone'
 export const useWhiteboardCreateStore = defineStore('whiteboard-create', () => {
   const library = useWhiteboardLibraryStore()
   const overview = useWhiteboardOverviewStore()
+  const notices = useNoticesStore()
 
   /** Legt das Board an und öffnet es im Editor; sonst der Grund, und nichts ist geöffnet. */
   async function create(input: NewWhiteboard): Promise<FileProblem | TemplateGone | undefined> {
@@ -48,20 +51,30 @@ export const useWhiteboardCreateStore = defineStore('whiteboard-create', () => {
     if ('refused' in result) return 'gone'
     if ('reason' in result) return result
     const { board } = result
-    // Die Gruppe schreibt den ersten Indexeintrag; scheitert sie, steht das Board ohne Gruppe da.
-    if (input.group) await assignGroup(input.scope, board, input.group)
+    // Die Gruppe schreibt den ersten Indexeintrag; scheitert sie, steht das Board ohne Gruppe da, und ein Hinweis sagt es.
+    const refused = input.group ? await assignGroup(input.scope, board, input.group) : undefined
+    if (refused !== undefined) {
+      const text = m().whiteboardCreate.withoutGroup(board.name, refused)
+      notices.show({ kind: 'window', tone: 'error', text, ttl: NOTICE_TTL.window })
+    }
     await library.load(input.scope)
     overview.remember(board.id)
     library.open({ scope: input.scope, path: board.path, name: board.name })
     return undefined
   }
 
-  async function assignGroup(scope: WhiteboardScope, board: { id: string; path: string }, group: string) {
-    try {
-      await api.whiteboardLibrary.setBoardGroup({ scope, id: board.id, path: board.path, group })
-    } catch {
-      // Das Board ist angelegt; ohne Gruppe öffnet es trotzdem.
-    }
+  /** Ordnet das angelegte Board zu; sonst der Grund als Satz. */
+  async function assignGroup(
+    scope: WhiteboardScope,
+    { id, path }: { id: string; path: string },
+    group: string
+  ): Promise<string | undefined> {
+    const result = await api.whiteboardLibrary
+      .setBoardGroup({ scope, id, path, group })
+      .catch(() => fileProblem('failed', path))
+    if ('ok' in result) return undefined
+    if ('refused' in result) return m().whiteboards.grouping.refused[result.refused]
+    return fileProblemText(result, m().failures.file)
   }
 
   return { create }

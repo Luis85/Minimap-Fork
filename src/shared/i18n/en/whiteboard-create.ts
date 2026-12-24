@@ -15,6 +15,7 @@ export const whiteboardCreate: WhiteboardCreateMessages = {
   creating: 'Creating …',
   cancel: 'Cancel',
   close: 'Close dialog',
+  withoutGroup: (name: string, reason: string) => `“${name}” without a group: ${reason}`,
   problem: {
     invalid: 'Not a valid file name',
     exists: 'Name already taken'

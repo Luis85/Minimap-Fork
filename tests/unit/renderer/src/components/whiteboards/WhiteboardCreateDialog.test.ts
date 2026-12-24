@@ -9,6 +9,7 @@ import type {
   WhiteboardLibrary,
   WhiteboardScope
 } from '@src/shared/contract/whiteboard-library'
+import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { useWhiteboardLibraryStore } from '@src/renderer/src/stores/whiteboard-library'
 import WhiteboardCreateDialog from '@src/renderer/src/components/whiteboards/WhiteboardCreateDialog.vue'
 
@@ -256,6 +257,24 @@ describe('Mit einer Vorlage beginnen (whiteboard-vorlagen/02)', () => {
       name: 'Sprint'
     })
     expect(wrapper.emitted('close')).toHaveLength(1)
+  })
+
+  it.each([
+    [{ refused: 'gone' as const }, '„Sprint“ ohne Gruppe: Gruppe nicht mehr vorhanden'],
+    [undefined, '„Sprint“ ohne Gruppe: ']
+  ])('scheitert die Zuordnung zur Gruppe, öffnet das Board, und der Grund steht da', async (answer, text) => {
+    const api = templateLibrary()
+    api.answer(contract.whiteboardLibrary.setBoardGroup, () => {
+      if (!answer) throw new Error('weg')
+      return answer
+    })
+    const { body, input, group } = await templateDialog(api, 't1')
+    await input.setValue('Sprint')
+    await group().setValue('g1')
+    await body.get('.whiteboard-create form').trigger('submit')
+    await flushPromises()
+    expect(useWhiteboardLibraryStore().opened?.name).toBe('Sprint')
+    expect(useNoticesStore().items.map((notice) => notice.text)).toEqual([expect.stringContaining(text)])
   })
 
   it('eine fehlende Vorlage führt zurück zur Auswahl, Name und Gruppe bleiben', async () => {

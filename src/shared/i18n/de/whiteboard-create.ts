@@ -13,6 +13,7 @@ export const whiteboardCreate = {
   creating: 'Wird erstellt …',
   cancel: 'Abbrechen',
   close: 'Dialog schließen',
+  withoutGroup: (name: string, reason: string) => `„${name}“ ohne Gruppe: ${reason}`,
   problem: {
     invalid: 'Kein gültiger Dateiname',
     exists: 'Name bereits vergeben'
