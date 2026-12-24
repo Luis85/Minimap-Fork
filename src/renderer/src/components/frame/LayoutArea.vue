@@ -27,6 +27,8 @@ import { useDragStore } from '../../stores/drag'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useShellsStore } from '../../stores/shells'
 import { useViewStore } from '../../stores/view'
+import { useViewTabsStore } from '../../stores/view-tabs'
+import { useViewPanesStore } from '../../stores/view-panes'
 import LayoutPane from './LayoutPane.vue'
 import SplitDivider from './SplitDivider.vue'
 
@@ -42,6 +44,8 @@ const props = defineProps<{ sessions: Session[] }>()
 const emit = defineEmits<{ back: []; stage: [pane: string, stage: HTMLElement | undefined] }>()
 
 const mainView = useViewStore()
+const mainViewTabs = useViewTabsStore()
+const mainViewPanes = useViewPanesStore()
 const drag = useDragStore()
 const terminals = useTerminalsStore()
 const shells = useShellsStore()
@@ -57,20 +61,20 @@ function trackScroll(): void {
 
 /** Wo jedes Feld je montiertem Tab liegt. */
 const arranged = computed(
-  () => new Map(mainView.mountedTabs.map((tab) => [tab.id, arrange(tab.layout.root, viewport.value)] as const))
+  () => new Map(mainViewTabs.mountedTabs.map((tab) => [tab.id, arrange(tab.layout.root, viewport.value)] as const))
 )
 /** Eine Seite steht vorn; der Workspace-Tab wartet dahinter. */
 const away = computed(() => !mainView.layout)
 
 /** Merkt sich den Ausschnitt des vorderen Tabs, sonst den des einzigen montierten. */
 function holdScroller(front: boolean, element: Element | ComponentPublicInstance | null): void {
-  if (element instanceof HTMLElement && (front || mainView.mountedTabs.length === 1)) scroller.value = element
+  if (element instanceof HTMLElement && (front || mainViewTabs.mountedTabs.length === 1)) scroller.value = element
 }
 
 /** Wohin der Hauptbereich beim Vergrößern gerollt war: Das vergrößerte Feld deckt genau diesen Ausschnitt. */
 const scrolled = ref({ x: 0, y: 0 })
 watch(
-  () => mainView.maximized,
+  () => mainViewPanes.maximized,
   (pane) => {
     if (pane !== undefined && scroller.value)
       scrolled.value = { x: scroller.value.scrollLeft, y: scroller.value.scrollTop }
@@ -80,7 +84,7 @@ watch(
 
 /** Wo das Feld liegt: an seiner Stelle in der Anordnung, vergrößert auf dem ganzen Ausschnitt. */
 function boxOf(tab: { id: number; front: boolean }, id: string): Box | undefined {
-  if (tab.front && mainView.maximized === id) return { ...scrolled.value, ...viewport.value }
+  if (tab.front && mainViewPanes.maximized === id) return { ...scrolled.value, ...viewport.value }
   return arranged.value.get(tab.id)?.panes.get(id)
 }
 
@@ -91,7 +95,7 @@ function measure(): void {
   if (size.width === viewport.value.width && size.height === viewport.value.height) return
   viewport.value = size
   // Wohin ein neues Feld kommt, hängt an der Größe (terminal/35).
-  mainView.measured(viewport.value)
+  mainViewPanes.measured(viewport.value)
 }
 
 let observer: ResizeObserver | undefined
@@ -145,12 +149,12 @@ usePaneAnnouncer({
   <div class="layout-area" :class="{ inactive: away }">
     <!-- Je montiertem Tab ein Ausschnitt, nach seiner ID: Der Workspace dahinter bleibt dieselbe Ansicht. -->
     <div
-      v-for="tab in mainView.mountedTabs"
+      v-for="tab in mainViewTabs.mountedTabs"
       :key="tab.id"
       :ref="(element) => holdScroller(tab.front, element)"
       class="arrangement"
       @scroll.passive="tab.front && trackScroll()"
-      :class="{ away: !tab.front, maximized: tab.front && mainView.maximized !== undefined }"
+      :class="{ away: !tab.front, maximized: tab.front && mainViewPanes.maximized !== undefined }"
       :inert="!tab.front"
       :aria-hidden="!tab.front || undefined"
       role="group"
@@ -175,7 +179,7 @@ usePaneAnnouncer({
           @stage="(id, stage) => emit('stage', id, stage)"
         />
         <SplitDivider
-          v-for="divider in tab.front && mainView.maximized === undefined ? arranged.get(tab.id)?.dividers : []"
+          v-for="divider in tab.front && mainViewPanes.maximized === undefined ? arranged.get(tab.id)?.dividers : []"
           :key="divider.key"
           :divider="divider"
         />

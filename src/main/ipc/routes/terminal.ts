@@ -20,6 +20,7 @@ import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
 import type { SessionId } from '../../../shared/brands'
 import type { AttachId } from '../../../shared/sessions/provider-io'
+import { DEFAULT_PROVIDER_ID } from '../../../shared/agent-provider'
 import type { ListedNow } from '../../../shared/sessions/listed-activity'
 import { terminalWindowFocus } from './terminal-focus'
 
@@ -135,13 +136,35 @@ async function checkBackgroundAttach(
   if (launch && launch.root !== root) return notInBackground()
   const currentCwd = !own && live && live.attachId === attachId ? live.cwd : undefined
   const jobCwd = launch?.cwd ?? (await dependencies.sessions.attachCwd(root, sessionId, currentCwd))
+  const wakesOff = await offCheck(dependencies, { sessionId, attachId, root, cwd: jobCwd, live })
+  const off = wakesOff()
+  if (off) return off
   // Alles, worauf der Befehl warten muss, vor der PTY (cli-aufrufe/45, 52); ein Grund hängt nicht an.
   const prepared = await prepareAttach(dependencies, attachId, root)
   if ('reason' in prepared) return refusalFailure(prepared.reason)
   const permission = () =>
-    attachFailure(dependencies.terminalAllowed, environmentOfAsking()?.path, root, jobCwd, launch?.model)
+    wakesOff() ?? attachFailure(dependencies.terminalAllowed, environmentOfAsking()?.path, root, jobCwd, launch?.model)
   // Der Helfer braucht nur die Attach-ID. Im Worktree würde er unter Windows das Aufräumen blockieren.
   return permission() ?? { id: sessionId, attachId, cwd: root, permission, prepared }
+}
+
+/**
+ * Prüft, ob das Anhängen eine Session weckte, deren Konto im Projekt aus ist (mehrere-konten/22, D25): Eine laufende
+ * hängt sich weiter an und endet normal. Ohne Warten zu fragen, damit es auch unmittelbar vor der PTY gilt.
+ */
+async function offCheck(
+  { accountStop, attachPlace, sessions }: TerminalDependencies,
+  at: { sessionId: SessionId; attachId: AttachId; root: string; cwd: string | undefined; live: ListedNow | undefined }
+): Promise<() => Failure | undefined> {
+  const account = attachPlace?.(at.attachId).account ?? DEFAULT_PROVIDER_ID
+  const stop = () => accountStop?.(at.root, account, at.cwd)
+  // Nach einem eigenen Start oder Fortsetzen hat noch niemand nachgesehen.
+  const live = at.live ?? (stop() && (await sessions.listedNow(at.sessionId)))
+  if (live?.hasProcess) return () => undefined
+  return () => {
+    const off = stop()
+    return off && refusalFailure(off)
+  }
 }
 
 /** Der Aufruf im Ordner des Kontos, dem die Session gehört, mit der ID, die dessen CLI kennt (mehrere-konten/04). */
@@ -170,6 +193,7 @@ export interface TerminalDependencies {
   /** Der Startdienst von Claude, bereitet das Anhängen vor (cli-aufrufe/45, 52). */
   claudeCalls: Pick<CliCalls, 'prepare' | 'forAccount'>
   attachPlace?: ClaudeCli['attachPlace']
+  accountStop?: ClaudeCli['accountStop']
   data: Pick<ClaudeData, 'liveJobAttachId'>
   sessions: Pick<Sessions, 'listedNow' | 'listedAfresh' | 'sessionInEnvironment' | 'attachCwd'> &
     Partial<Pick<Sessions, 'isHiddenSession'>>

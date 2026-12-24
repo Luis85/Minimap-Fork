@@ -257,6 +257,19 @@ describe('Standardkonto (mehrere-konten/06, C2)', () => {
     expect(save.mock.lastCall![0]).not.toHaveProperty('folderAccount')
   })
 
+  it('zeigt im Worktree ohne eigene Wahl das Standardkonto des Hauptprojekts (mehrere-konten/21)', async () => {
+    const { wrapper, setPreferences, save } = await setup()
+    setPreferences({ inheritedAccount: work.id })
+    await useProviderSettingsStore().load()
+    await flushPromises()
+    expect(wrapper.get<HTMLSelectElement>(here).element.value).toBe('')
+    expect(wrapper.get(`${here} option`).text()).toBe('Arbeit')
+    await wrapper.get(here).setValue('claude')
+    await flushPromises()
+    expect(save.mock.lastCall![0]).toMatchObject({ folderAccount: 'claude' })
+    expect(save.mock.lastCall![0]).not.toHaveProperty('expected.inheritedAccount')
+  })
+
   it('schreibt nach einer Änderung von anderswo auf den neuen Stand und lässt sie stehen', async () => {
     const { wrapper, save, setPreferences } = await setup()
     save.mockImplementationOnce(() => {
@@ -318,6 +331,14 @@ describe('Standardkonto (mehrere-konten/06, C2)', () => {
       await useProviderSettingsStore().load()
       await flushPromises()
       expect(wrapper.text()).toMatch(/Durch das übergeordnete Projekt aus: .*Arbeit/)
+    })
+    it('sagt, wenn das Projekt eines Worktrees nicht feststellbar ist (mehrere-konten/21)', async () => {
+      const { wrapper, setPreferences } = await setup()
+      setPreferences({ inheritedAccounts: [], projectUnknown: true } as never)
+      await useProviderSettingsStore().load()
+      await flushPromises()
+      expect(wrapper.text()).toContain('Projekt dieses Worktrees nicht feststellbar')
+      expect(wrapper.text()).not.toContain('Durch das übergeordnete Projekt aus')
     })
     it('fehlt ohne offenen Ordner und bei einem einzigen Konto', async () => {
       expect((await setup([first, work], false)).wrapper.find(only).exists()).toBe(false)

@@ -15,7 +15,7 @@ import type { NativeFolders } from '../ports/native-folders'
 import { runningOf, stopRunning, type StopDependencies } from '../quit'
 import { resumeWithPrompt } from '../sessions'
 import type { Terminals } from '../terminal'
-import type { HaltSessions, SessionStanding, WakeResult } from '../workflows'
+import type { HaltSessions, SessionStanding, WakeOutcome } from '../workflows'
 import type { autopilotSessions } from './autopilot-parts'
 import type { WorkflowAccounts } from './workflow-account'
 
@@ -30,7 +30,7 @@ interface Parts {
 }
 
 /** Der Grund, mit dem der Lauf einen Menschen braucht; `later` nur, solange sicher nichts gestartet ist. */
-function resultOf(failure: Failure): WakeResult {
+function resultOf(failure: Failure): WakeOutcome {
   const { kind } = failure
   if (kind === 'busy') return 'later'
   if (isAccountHold(kind)) return kind

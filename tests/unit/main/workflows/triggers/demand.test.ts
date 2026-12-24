@@ -53,6 +53,6 @@ describe('Bedarf an Ereignissen', () => {
   })
 
   it('ist unbekannt, wenn die Ablage nicht lesbar ist', () => {
-    expect(awaitsEvent(jsonWorkflows(failingAppData({ read: new Error('io') })), environment, 'x.')).toBeUndefined()
+    expect(awaitsEvent(jsonWorkflows(failingAppData({ read: 'io' })), environment, 'x.')).toBeUndefined()
   })
 })

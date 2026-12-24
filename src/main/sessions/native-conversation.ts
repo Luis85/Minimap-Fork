@@ -274,7 +274,7 @@ export function createNativeConversation(
       writing = draft.options.profile !== 'read-only'
       if (guard && !(await guard().catch(() => false))) {
         release()
-        return { reason: 'permission-required' }
+        return allowed(draft.options) ? { reason: 'permission-required' } : denied()
       }
       return await send(draft, currentPermission, handover, glance)
     } finally {

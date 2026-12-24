@@ -25,7 +25,7 @@ describe('track', () => {
     const attachId = 'kurz' as ListedAgent['attachId']
     expect(
       track(listed({ kind: 'background', attachId, name: 'kurz', cwd: '/p', startedAt: 42 }), undefined, 0)
-    ).toEqual({ location: 'background', attachId, cwd: '/p', runningSince: 42, name: undefined })
+    ).toEqual({ location: 'background', hasProcess: false, attachId, cwd: '/p', runningSince: 42, name: undefined })
     expect(
       track(listed({ kind: 'interactive', name: 'Mein Name', cwd: 7, startedAt: '42' }), undefined, 0)
     ).toMatchObject({ location: 'terminal', cwd: undefined, runningSince: undefined, name: 'Mein Name' })

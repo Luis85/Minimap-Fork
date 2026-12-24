@@ -242,7 +242,7 @@ it('liest die Einstellung im Ausgabestrom höchstens alle 500 ms', async () => {
   const { service, observe, review, appData, later } = setup()
   service.set(root, true)
   await observe(build)
-  const reads = vi.spyOn(appData, 'readChecked')
+  const reads = vi.spyOn(appData, 'read')
   review.mockImplementationOnce(async (_root, input) => {
     reads.mockClear()
     for (let part = 0; part < 100; part++) input.allowed()
@@ -275,7 +275,7 @@ it('entfernt alte Ansprüche und lange unberührte Einträge beim Schreiben', as
 })
 it('meldet einen nicht lesbaren Schalter mit Grund', () => {
   const { service, appData } = setup()
-  vi.spyOn(appData, 'readChecked').mockReturnValue({ ok: false, reason: 'io' })
+  vi.spyOn(appData, 'read').mockReturnValue({ ok: false, reason: 'io' })
   expect(service.set(root, true)).toEqual({ reason: 'unreadable' })
 })
 it('nennt nicht gezeigte binäre Dateien immer als ungeprüft', async () => {

@@ -10,6 +10,7 @@
  * - Ein Lauf und die Läufe, die er aufruft, halten zusammen an; jede Kennung daraus meint sie alle.
  */
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
+import type { Refused } from '../../../shared/file-problem'
 import { haltedAt, haltOf, type HaltedSession, type HaltReason, type RunHalt } from '../../../shared/workflows/halt'
 import type { HoldReason, WorkflowRun } from '../../../shared/workflows/journal'
 import type { WindowConnection } from '../../ports/connection'
@@ -48,9 +49,9 @@ export type HaltRefusal =
   | 'unavailable'
   | 'failed'
 /** `halting`: Etwas ist noch unterwegs; der Takt hält an, sobald es geantwortet hat. Ein neuer Aufruf nennt den Stand. */
-export type HaltResult = { state: 'halted' | 'halting' } | { reason: HaltRefusal }
+export type HaltResult = { state: 'halted' | 'halting' } | Refused<HaltRefusal>
 /** `later`: Der Halt bleibt, ein neuer Versuch ist sicher. `failed`: Der Lauf braucht dich und nennt den Grund. */
-export type ResumeResult = { state: 'resumed' } | { reason: 'missing' | 'not-halted' | 'later' | 'failed' }
+export type ResumeResult = { state: 'resumed' } | Refused<'missing' | 'not-halted' | 'later' | 'failed'>
 export interface HaltedRun {
   runId: string
   reason: HaltReason

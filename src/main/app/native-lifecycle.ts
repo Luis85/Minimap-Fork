@@ -54,7 +54,7 @@ export function nativePreview(
 
 /** Das Register der nativen Sessions; Status und Ende melden sie über die Quelle `session.*` der Sessions. */
 export function nativeRegistry(
-  chat: ReturnType<typeof registeredChat> & Pick<ProviderPolicy, 'accountOn'>,
+  chat: ReturnType<typeof registeredChat> & Pick<ProviderPolicy, 'accountStop'>,
   history: NativeHistory,
   folders: NativeFolders,
   { files, native }: Pick<AppParts, 'files' | 'native'>,
@@ -67,7 +67,7 @@ export function nativeRegistry(
     readInventory: native.inventory,
     readFolderFacts: native.folderFacts,
     laterProvider: chat.later,
-    accountOn: chat.accountOn,
+    accountStop: chat.accountStop,
     sessions,
     // Der Auftrag der unabhängigen Prüfung in der Sprache der App, mit Abweichungen (cli-aufrufe/16).
     promptText: prompts && ((id) => prompts.filled(id))

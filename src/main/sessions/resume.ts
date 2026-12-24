@@ -31,7 +31,7 @@ import { backgroundWriter, launchAttempt, type ManualWriter } from './background
 export interface ResumeDependencies extends SessionFolderUse, ManualWriter {
   terminalAllowed?: (root: string, cwd?: string, model?: string, instanceId?: string) => boolean
   canLaunch?: () => Promise<boolean>
-  cli: Pick<ClaudeCli, 'resumeInBackground' | 'stop' | 'remove' | 'checkStart' | 'accountOf' | 'accountOn'>
+  cli: Pick<ClaudeCli, 'resumeInBackground' | 'stop' | 'remove' | 'checkStart' | 'accountOf' | 'accountStop'>
   /** Prüft den Arbeitsordner der Session. */
   files: Pick<EnvironmentFiles, 'folderAt'>
   whereabouts(sessionId: SessionId): Promise<Whereabouts>
@@ -250,7 +250,8 @@ async function checkLaunch({ deps, environmentPath: root, sessionId, cwd }: Resu
     return refused('invalid-input', messages().failures.common.executionDenied)
   // Im Projekt ausgeschaltet (D20): Eine laufende hängt sich weiter an, fortgesetzt wird keine.
   const account = instanceId ?? deps.cli.accountOf?.(sessionId) ?? DEFAULT_PROVIDER_ID
-  if (deps.cli.accountOn?.(root, account, cwd) === false) return { failure: refusalFailure('account-off') }
+  const off = deps.cli.accountStop?.(root, account, cwd)
+  if (off) return { failure: refusalFailure(off) }
 }
 
 async function runsUnderNewId({ continuationOf, whereabouts }: ResumeChecks, sessionId: SessionId): Promise<boolean> {

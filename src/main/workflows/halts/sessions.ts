@@ -20,11 +20,11 @@ export interface WakeRequest {
  * `woken`: Sie arbeitet am Auftrag. `later`: Nichts ist gestartet, ein späterer Versuch ist sicher. Jeder andere Grund
  * braucht einen Menschen; nach `resume-uncertain` kann sie schon laufen, darum wird nichts wiederholt.
  */
-export type WakeResult = 'woken' | 'later' | HoldReason
+export type WakeOutcome = 'woken' | 'later' | HoldReason
 
 export interface HaltSessions {
   look(environment: AbsolutePath, session: SessionId): Promise<SessionStanding>
   /** Beendet nur die Session, nie eine Arbeitskopie. `ended` auch, wenn sie nicht mehr lief. */
   end(session: SessionId): Promise<'ended' | 'taken-over' | 'failed'>
-  wake(request: WakeRequest): Promise<WakeResult>
+  wake(request: WakeRequest): Promise<WakeOutcome>
 }

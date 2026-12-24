@@ -236,7 +236,7 @@ describe('Regelmäßiges Lesen der Pull Requests', () => {
     watch.open(root)
     await settled()
     world.reply = pullsRead([pull(1, { draft: false })])
-    vi.mocked(memory.appData.setKey).mockImplementationOnce(() => false)
+    vi.mocked(memory.appData.setKey).mockImplementationOnce(() => ({ ok: false, reason: 'io' }))
     await tick()
     expect(kinds()).toEqual([])
     expect(watch.state(root)).toMatchObject({ reason: 'unavailable' })

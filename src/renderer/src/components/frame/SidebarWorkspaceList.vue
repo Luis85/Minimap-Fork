@@ -25,7 +25,8 @@ import { titleOf } from '../../sessions/status'
 import { useNoticesStore } from '../../stores/notices'
 import { useSessionsStore } from '../../stores/sessions'
 import { useShellsStore } from '../../stores/shells'
-import { useViewStore } from '../../stores/view'
+import { useViewTabsStore } from '../../stores/view-tabs'
+import { useViewPanesStore } from '../../stores/view-panes'
 import { useWorkspaceLibraryStore } from '../../stores/workspace-library'
 import { shellStateWord } from '../../terminal/shell-facts'
 import ContextMenu from '../ui/ContextMenu.vue'
@@ -35,7 +36,8 @@ import SidebarPlaceList from './SidebarPlaceList.vue'
 defineProps<{ folderName: string }>()
 
 const t = useMessages()
-const view = useViewStore()
+const viewPanes = useViewPanesStore()
+const viewTabs = useViewTabsStore()
 const sessions = useSessionsStore()
 const shells = useShellsStore()
 const library = useWorkspaceLibraryStore()
@@ -46,7 +48,7 @@ const list = useTemplateRef('list')
 
 const panes = computed(() =>
   paneRows(
-    view.arrangementPanes,
+    viewPanes.arrangementPanes,
     {
       session: (id) => {
         const session = sessions.sessions?.find((candidate) => candidate.id === id)
@@ -67,24 +69,24 @@ const rows = computed(() =>
     {
       draft: library.draft,
       views: library.views,
-      tabs: view.tabList.flatMap(({ id, kind, workspaceId, number }) =>
+      tabs: viewTabs.tabList.flatMap(({ id, kind, workspaceId, number }) =>
         kind === 'workspace' ? [{ id, workspaceId, title: t.value.tabs.workspace(number ?? 1) }] : []
       ),
-      currentTab: view.arrangementTab?.id,
-      shown: view.arrangementTab !== undefined && view.arrangementTab === view.frontTab,
+      currentTab: viewTabs.arrangementTab?.id,
+      shown: viewTabs.arrangementTab !== undefined && viewTabs.arrangementTab === viewTabs.frontTab,
       panes: panes.value
     },
     { unsaved: t.value.sidebar.lists.unsaved, open: t.value.workspace.open, count: t.value.workspace.count }
   )
 )
 /** Der Name des aktuellen Workspace: aus der Bibliothek oder der Titel des unbenannten Tabs. */
-const currentName = computed(() => library.activeName ?? t.value.tabs.workspace(view.arrangementTab?.number ?? 1))
+const currentName = computed(() => library.activeName ?? t.value.tabs.workspace(viewTabs.arrangementTab?.number ?? 1))
 
 /** Öffnet den Workspace als Tab, zeigt den unbenannten Tab oder macht das Feld aktiv; solange die Bibliothek arbeitet, keinen Workspace. */
 function open(key: string): void {
   const target = workspaceTarget(key)
   if (target?.kind === 'pane') void actions.activatePane(target.id)
-  else if (target?.kind === 'tab') void view.showTab(target.id)
+  else if (target?.kind === 'tab') void viewTabs.showTab(target.id)
   else if (target && library.ready && !library.pending) void picker.select(target.id)
 }
 
@@ -134,7 +136,7 @@ watch(picker.error, (error) => {
 
 /** „Neuer Workspace …“ in der Kopfzeile: den vorderen Workspace-Tab unter neuem Namen speichern; danach gehört er dazu. */
 function saveNew(): void {
-  const tab = view.arrangementTab
+  const tab = viewTabs.arrangementTab
   const layout = tab && layoutOf(tab.view)
   if (tab && layout && library.ready && !library.pending)
     picker.askName('view', undefined, toStored(layout, true), tab.id)

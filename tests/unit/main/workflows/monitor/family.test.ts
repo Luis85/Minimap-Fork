@@ -175,9 +175,7 @@ it('speichert einen Abbruch unteilbar und lässt schon abgeschlossene Kinder unv
   const done = start('second', 'root')
   ok(runs.apply({ ...done, kind: 'complete' }, 1))
   const cancel = { kind: 'cancel' as const, runId: 'root', revision: 0 }
-  const writes = vi.spyOn(data, 'update').mockImplementationOnce(() => {
-    throw new Error('belegt')
-  })
+  const writes = vi.spyOn(data, 'update').mockReturnValueOnce({ ok: false, reason: 'io' })
   expect(runs.apply(cancel, 1)).toEqual({ reason: 'unavailable' })
   expect(last('root').state.status).toBe('running')
   expect(last('first').state.status).toBe('waiting')

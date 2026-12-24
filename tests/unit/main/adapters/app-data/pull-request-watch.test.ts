@@ -30,7 +30,7 @@ describe('Stand der Pull Requests in der Ablage (workflows/71)', () => {
   })
 
   it('sagt, wenn die Datei nicht lesbar oder nicht schreibbar ist', () => {
-    const store = jsonPullRequestWatch(failingAppData({ read: new Error('io'), write: new Error('io') }))
+    const store = jsonPullRequestWatch(failingAppData({ read: 'io', write: 'io' }))
     expect(store.read(root)).toEqual({ reason: 'unavailable' })
     expect(store.write(root, {})).toBe(false)
   })

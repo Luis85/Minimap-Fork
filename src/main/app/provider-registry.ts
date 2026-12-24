@@ -247,7 +247,7 @@ export function composeProviders(
     preferences.enabled,
     parts.platform.gitSupport?.ready,
     quotaAfterRun(providers.quota, runtime),
-    profile.accountChoices
+    profile.accountChoice
   )
   return {
     preferences,

@@ -57,13 +57,14 @@ function execution(target: string): WorkflowExecution {
 }
 function setup() {
   let stored: Record<string, unknown> | undefined
-  const data: Pick<AppData, 'readChecked' | 'update'> = {
-    readChecked: () => ({ ok: true, value: stored }),
+  const data: Pick<AppData, 'read' | 'update'> = {
+    read: () => ({ ok: true, value: stored }),
     update: (_, apply) => {
       const next = apply(stored)
-      if (next === undefined) return
+      if (next === undefined) return { ok: false, reason: 'unchanged' }
       if (!isRecord(next)) throw new Error('Ungültige Testdaten')
       stored = next
+      return { ok: true }
     }
   }
   const cli = fakeGitCli({

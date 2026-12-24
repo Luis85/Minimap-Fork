@@ -75,11 +75,23 @@ function unchangedSince(copy: EvidenceCopy, revision: string, path: string): boo
   return copy.changed?.since === revision && !copy.changed.paths.includes(path)
 }
 
+/**
+ * Der Zustand eines gelesenen Belegs: `lines` ist die Zeilenzahl seiner Datei (ohne Datei `undefined`), `unchanged`, ob
+ * die Datei noch dem Stand des Modells entspricht. Dieselbe Regel gilt für die App und das Kommando `check`.
+ */
+export function readSourceState(
+  lines: number | undefined,
+  line: number,
+  unchanged: boolean
+): 'missing' | 'evidenced' | 'stale' {
+  if (lines === undefined || line > lines) return 'missing'
+  return unchanged ? 'evidenced' : 'stale'
+}
+
 function stateOf(copy: EvidenceCopy | undefined, revision: string, path: string, line: number): EvidenceState {
   if (!copy || !granted(copy.scope, path)) return 'unchecked'
   const file = copy.files.find((each) => each.path === path)
-  if (!file || line > file.lines) return 'missing'
-  return unchangedSince(copy, revision, path) ? 'evidenced' : 'stale'
+  return readSourceState(file?.lines, line, unchangedSince(copy, revision, path))
 }
 
 /** Die Belege des Modells gegen die Kopie; ohne Kopie ist jede Quelle ungeprüft. */
