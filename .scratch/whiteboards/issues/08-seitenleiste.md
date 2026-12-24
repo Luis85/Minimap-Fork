@@ -17,7 +17,7 @@ Plan: [whiteboards/spec.md](../spec.md), Entscheidungen 2, 11, 13.
 ## Abnahmekriterien
 
 - [ ] Kopfzeile, Listenzeilen, Symbole, Einzüge, Auswahl und Fokus verwenden die vorhandenen Komponenten und Design-Tokens des App-Rahmens. Der Bereichsname führt zur Übersicht.
-- [ ] Projekt und Persönlich, alle Boards, Vorlagen und Archiv sind erreichbar. Angeheftete Boards folgen der gewählten Ansicht. Die Suche findet Boards und Gruppen auch in geschlossenen Zweigen.
+- [ ] Projekt und Persönlich, alle Boards und Vorlagen sind erreichbar. Angeheftete Boards folgen der gewählten Ansicht. Die Suche findet Boards und Gruppen auch in geschlossenen Zweigen.
 - [ ] Pfeile klappen Gruppen auf und zu. Der Gruppenname öffnet die Kacheln, der Boardname den Editor. Nur ein Eintrag ist als aktuell markiert.
 - [ ] Zwischen null, einem und mehreren angehefteten Boards ändern sich weder die Position der Gruppennamen noch die Scrollposition des Baums. Weitere Pins bleiben über den eigenen Scrollbereich erreichbar.
 - [ ] Die Leiste lässt sich mit Maus und Tastatur in der Breite ändern und zurücksetzen. Schmale Fenster nutzen die Schublade. Der Gruppenbaum scrollt getrennt von Kopfzeile und Einstellungen.
@@ -30,3 +30,5 @@ Plan: [whiteboards/spec.md](../spec.md), Entscheidungen 2, 11, 13.
 15.12.2026 · Übergabe an den Autopilot. Seitenleiste, Tastatur und Scrollposition.
 
 18.12.2026 · Gebaut in Welle 6 des Umsetzungslaufs (`feature/whiteboards`), Commits e20017e8f,e44cb8599,295665bc1. Prüfung am Ende.
+
+24.12.2026 · Das Archiv in der Seitenleiste ist nach [10](10-kachelaktionen.md) verschoben (Entscheidung des Nutzers): Archivieren lässt sich ein Board erst dort.

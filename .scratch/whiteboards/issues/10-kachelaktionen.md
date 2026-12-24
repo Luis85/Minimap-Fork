@@ -16,9 +16,12 @@ Plan: [whiteboards/spec.md](../spec.md), Entscheidungen 3, 8, 12, 16.
 - [ ] Auslassungspunkte, Rechtsklick und Umschalt+F10 öffnen dasselbe Menü innerhalb der Fenstergrenzen. Pfeiltasten navigieren, Escape schließt und gibt den Fokus zurück.
 - [ ] Aktionen für Öffnen, Bearbeiten, Reihenfolge, Übertragung und Archiv sind gruppiert. Unmögliche Verschiebungen sind deaktiviert.
 - [ ] Vorlagen und archivierte Boards zeigen ihre eigenen Aktionen. Lange Namen und Vorschauen überdecken die Knöpfe nicht.
+- [ ] Das Archiv ist in der Seitenleiste für Projekt und Persönlich erreichbar. Ein archiviertes Board lässt sich dort öffnen und zurückholen.
 
 ## Comments
 
 [Kontextmenü](../prototype/bibliothek/clickdummy.html#menu) · [Bestehende Komponente](../../../src/renderer/src/components/ui/ContextMenu.vue)
 
 15.12.2026 · Übergabe an den Autopilot. Kachelaktionen und Menügrenzen.
+
+24.12.2026 · Das Kriterium zum Archiv in der Seitenleiste kommt aus [08](08-seitenleiste.md) (Entscheidung des Nutzers).
