@@ -1,3 +1,4 @@
+/** Der Dienst der Pull Requests eines Projekts: lesen, ändern, anlegen und mit GitHub abgleichen. */
 import { copyTickets } from './package-tickets'
 import { localChange } from './notes'
 import type { AbsolutePath } from '../../shared/brands'
