@@ -171,14 +171,36 @@ _Avoid_: Aufräumen (das löscht auch den Branch), Löschen
 _English_: Remove worktree
 
 **Übernehmen**:
-Eine noch laufende fremde Session in die App holen. Es bleibt dieselbe Session, sie wird nicht neu gestartet.
-_Avoid_: Fortsetzen, Attach, Mitschreiben
+Eine noch laufende fremde Session in die App holen. Es bleibt dieselbe Session, sie wird nicht neu gestartet. Geht nur am Rechner, nicht auf der *Handyseite*.
+_Avoid_: Fortsetzen, Attach, Mitschreiben; nicht für Teile eines Verlaufs, die ein neuer Chat mitbekommt (siehe *In neuem Chat fortsetzen*)
 _English_: Take over. _Not_: Resume, Attach
 
 **Fortsetzen**:
-Eine beendete Session weiterführen.
+Eine beendete Session weiterführen. Es bleibt dieselbe Session; ein neuer Chat aus ihrem Verlauf ist *In neuem Chat fortsetzen*.
 _Avoid_: Übernehmen, Resume
 _English_: Resume. _Not_: Take over, Continue
+
+**In neuem Chat fortsetzen**:
+Aus einer Session, die man nur liest, eine neue native Session beginnen, mit eigenem Auftrag und ausgewählten Teilen ihres Verlaufs (letzte Nachricht, letzte Antwort, geänderte Dateien). Die Vorlage bleibt unberührt: Sie läuft weiter oder bleibt beendet, an sie geht nichts. Am Rechner in der Leseansicht, auf der *Handyseite* mit dem *Recht* **Sessions starten**. Im Code `src/shared/sessions/session-handover.ts`.
+_Avoid_: Fortsetzen (allein; das führt dieselbe Session weiter), Übernehmen (das holt dieselbe Session in die App)
+_English_: Continue in new chat. _Not_: Resume, Take over
+
+**Remote Control** (Fernsteuerung):
+Die Freigabe dieses Rechners für gekoppelte Handys im selben Netz, ein- und auszuschalten in der Titelleiste. Der Rechner bleibt der einzige, der Sessions führt und jede Anfrage prüft; das Handy liest und schickt Aufträge. In der Oberfläche heißt sie in beiden Sprachen Remote Control, „Fernsteuerung“ steht in Doku und Tickets. Anleitung in `docs/remote-control.md`.
+_Avoid_: Fernzugriff, Remote (allein; das ist in Git die Gegenstelle)
+_English_: Remote Control
+
+**Handyseite** (_English_: phone page):
+Die Webseite, die der Rechner bei laufender *Remote Control* an gekoppelte Geräte ausliefert, mit Sessions, Pull Requests und den Angaben zum Gerät. Sie hat eigene Ansichten, aber die Wörter und Bausteine der App. Im Code `src/renderer/src/phone/`.
+_Avoid_: App (allein), mobile App, Web-App
+
+**Kopplung** (_English_: pairing):
+Die dauerhafte Zulassung eines Geräts für *Remote Control*, begonnen mit einem Code, der einmal gilt. Sie gehört zu einem Browserprofil und zu diesem Minimap-Profil, gilt 90 Tage und endet vorher mit **Entfernen**. Sie allein erlaubt Lesen und Aufträge an Sessions offener Projekte; alles Weitere ist ein *Recht*.
+_Avoid_: Anmeldung, Login, Verbindung (die kann abreißen, die Kopplung bleibt)
+
+**Recht** (je Gerät, _English_: permission):
+Was ein gekoppeltes Gerät über Lesen und Aufträge hinaus darf, am Rechner je Gerät vergeben und anfangs aus: *Freigaben und Terminaleingaben* und *Sessions starten*. Es begrenzt das Gerät, nicht den Agenten; was der darf, sagt das *Berechtigungsprofil*. Auf der *Handyseite* steht es unter **Gerät**, ändern lässt es sich dort nicht.
+_Avoid_: Berechtigung (die gehört zur Session), Freigabe (die beantwortet eine einzelne Anfrage), Rolle
 
 **Beenden**:
 Eine laufende Session aufhören lassen. Ihre Unterhaltung bleibt erhalten und kann fortgesetzt werden.

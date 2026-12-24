@@ -16,6 +16,7 @@ import {
 } from '../session'
 import type { SessionProgress } from '../session-progress'
 import { event, message, none, request, schemaOf } from './define'
+import { sessionHandoverReply, sessionHandoverRequest } from './session-handover'
 import { sessionHistorySchema } from './session-history'
 import { backgroundSessionId, failure, name, requestId, revision, sessionId } from './values'
 
@@ -147,6 +148,11 @@ export const sessions = {
   changed: event('sessions.changed', sessionList, { role: 'state' }),
   /** Der Verlauf einer Session aus ihrem Transkript, für die Leseansicht. */
   history: request('sessions.history', { in: sessionId, out: sessionHistorySchema, reads: true }),
+  /**
+   * Die erste Nachricht eines neuen Chats aus dem Auftrag und Teilen dieser Session (remote-control/07). Liest nur; den
+   * Chat öffnet und startet das Fenster danach wie jeden anderen.
+   */
+  handover: request('sessions.handover', { in: sessionHandoverRequest, out: sessionHandoverReply, reads: true }),
   /** Je eine Übersicht für die zuletzt geöffneten Umgebungen. */
   overviews: request('sessions.overviews', { in: none, out: overviews, reads: true }),
   /** Jeder neue Stand der Übersichten. */

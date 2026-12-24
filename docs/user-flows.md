@@ -52,7 +52,6 @@ flowchart TD
 
     raster -. "Alt-Klick / Cmd+Shift+N" .-> dlgNew["Dialog Neue Session"]
     dlgNew -- "Starten" --> newview
-    reading -. "Übernehmen" .-> dlgTake["Dialog Session übernehmen"]
     raster -. "✎ oder Rechtsklick" .-> dlgRename["Dialog Session umbenennen"]
     preview -. "Esc, Raster, Fenster zu, Cmd+Q mit ungespeicherten Änderungen" .-> dlgSave["Rückfrage Speichern, Verwerfen, Abbrechen"]
     env -. "Cmd+Q bei laufenden Sessions" .-> quit["Rückfrage beim Beenden der App"]
@@ -79,7 +78,6 @@ Durchgezogene Pfeile wechseln die Ansicht. Gestrichelte Pfeile öffnen einen Dia
 | Tab | Leiste über dem Hauptbereich: loser Tab beim Öffnen, „+“, Cmd+T, Cmd+Klick oder **In neuem Tab öffnen** (Abschnitt 20a) | ✕, Mittelklick, Cmd+W, anderer Tab |
 | Dialog „Neue Session“ | **Mit Optionen**, Alt-Klick auf **Neue Session**, Cmd+Shift+N | **Abbrechen**, Esc, **Starten** |
 | Dialog „Session umbenennen“ | ✎ oder Rechtsklick › **Umbenennen** | **Abbrechen**, Esc, **Umbenennen** |
-| Dialog „Session übernehmen“ | **Übernehmen** in der Leseansicht | **Abbrechen**, Esc |
 | Popup „Session daneben öffnen“ | **Daneben**, Cmd+Shift+D | Esc, Klick daneben, Kachel herausziehen |
 | Suche mit „Dateien“ | Lupe im Explorer, Cmd+P, **Datei wählen** in einem leeren Feld | Esc, Klick daneben, Treffer öffnen |
 
@@ -149,8 +147,8 @@ Ohne Session mit Status *läuft* endet die App ohne Rückfrage. Sessions mit and
 
 1. Zeigt den Verlauf der Session als Markdown, mit Syntaxfarben und Zeilennummern in Code-Blöcken. Werkzeuge und Subagents stehen als eigene, kurze Zeilen dazwischen.
 2. Neue Nachrichten erscheinen live. Wer weiter oben liest, behält seine Stelle.
-3. Je nach Session bietet die Kopfzeile **Übernehmen** oder **Fortsetzen**.
-4. Läuft die Session in der Claude-Desktop-App oder in VS Code, erklärt ein Hinweis, dass Übernehmen nur aus einem Terminal mit `/bg` geht.
+3. Unter dem Verlauf, wo sonst das Eingabefeld steht, stehen „Nur lesen“ und der Ort, etwa „Im Terminal“, „In VS Code“ oder „Beendet“. Daneben steht **In neuem Chat fortsetzen**, je nach Session dazu **Übernehmen** oder **Fortsetzen**, in der Kopfzeile keines davon.
+4. Läuft die Session in der Claude-Desktop-App oder in VS Code, gibt es kein **Übernehmen**.
 
 ## 8. Neue Session starten
 
@@ -194,7 +192,7 @@ Eine vorhandene Session öffnen zeigt dieselbe Ansicht, nur mit den letzten beid
 Nur für eine Session mit Ort *Terminal*, die nicht in der Desktop-App oder VS Code läuft.
 
 1. Kachel anklicken: Die Leseansicht öffnet sich.
-2. **Übernehmen** öffnet den Dialog „Session übernehmen“. Er erklärt, im anderen Terminal `/bg` zu tippen oder bei leerer Eingabe ← zu drücken. **Kopieren** legt `/bg` in die Zwischenablage.
+2. **Übernehmen** unter dem Verlauf legt `/bg` in die Zwischenablage und meldet an derselben Stelle „/bg Kopiert. Füge es im Terminal ein.“ Dort holt auch ← bei leerer Eingabe die Session in den Hintergrund.
 3. Sobald die Session im Hintergrund läuft, wechselt die Leseansicht von selbst ins Vollbild-Terminal der App.
 
 ## 10. Session fortsetzen
@@ -204,6 +202,17 @@ Nur für eine beendete Session (Ort *nirgends*).
 1. **Fortsetzen** in der Leseansicht, in der Liste **Beendet** oder im Rechtsklick-Menü.
 2. Der Knopf zeigt „Wird fortgesetzt …“. Danach öffnet sich das Vollbild-Terminal, wenn du die Session gerade ansiehst.
 3. Scheitert es, steht dort „Fortsetzen nicht möglich: …“, etwa weil der Arbeitsordner fehlt oder die Session inzwischen in einem Terminal läuft.
+
+## 10a. In neuem Chat fortsetzen
+
+Für jede Session, die sich in der Leseansicht nur lesen lässt, laufend oder beendet. Es entsteht eine neue native Session beim selben Anbieter; an die Vorlage geht nichts.
+
+1. **In neuem Chat fortsetzen** unter dem Verlauf öffnet den gleichnamigen Dialog.
+2. Unter **Aus dem Verlauf mitgeben** stehen **Letzte Nachricht**, **Letzte Antwort** und **Geänderte Dateien**; die ersten beiden sind gewählt. Was der Verlauf nicht hergibt, ist gesperrt.
+3. **Auftrag** schreiben. Als Arbeitsordner ist **Neuer Worktree** vorgewählt, bei einer beendeten Vorlage **Hauptordner**. Dazu Modell und Berechtigungen.
+4. **Session starten** öffnet den neuen Chat neben der Leseansicht. Scheitert es, bleibt der Dialog mit allen Eingaben stehen und nennt den Grund.
+
+Auf dem Handy steht derselbe Knopf neben **Nur lesen**, siehe [Remote Control](remote-control.md#fremde-session-in-neuem-chat-fortsetzen).
 
 ## 11. Session beenden
 
@@ -399,7 +408,7 @@ F1 öffnet im Terminal einer Claude-Session die Übersicht **Tastenkürzel**. Im
 | *App* | Vollbild-Terminal (oder das andere Fenster) | – | – | ja, unter Windows mit Rückfrage, sonst bei *läuft* | nur bei *frei* |
 | *Hintergrund* | Vollbild-Terminal | – | – | ja, Rückfrage bei *läuft* | nein: „Geht, sobald die App angehängt ist.“ |
 | *Terminal* | Leseansicht | ja | – | nein: „Erst übernehmen, dann beenden“ | nein: „Im Terminal /rename tippen.“ |
-| *Terminal*, in Desktop-App oder VS Code | Leseansicht mit Hinweis | nein | – | nein, dort beenden | nein, dort umbenennen |
+| *Terminal*, in Desktop-App oder VS Code | Leseansicht | nein | – | nein, dort beenden | nein, dort umbenennen |
 | *nirgends* (in **Beendet**) | Leseansicht | – | ja | – | ja |
 | unbekannt | lässt sich nicht öffnen | – | – | – | nein |
 

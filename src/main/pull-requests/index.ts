@@ -29,6 +29,8 @@ import type { PullRequestGit, PrWrite } from '../ports/pull-request-git'
 import type { WorkContexts } from '../work-contexts'
 import { checkouts, persist, scan, type Catalog } from './files'
 import { setFastlane } from './fastlane'
+import { markFavorite, sortFavorites, sortOpen } from './order'
+import { placeOf } from './place'
 import { newRecord } from './records'
 import {
   pruneSelection,
@@ -36,17 +38,18 @@ import {
   combine,
   loadState,
   remember,
-  reorder,
   saveState,
   snapshot,
   type ProjectState
 } from './state'
 
+export { projectPullRequests } from './files'
 export { ensurePersonal } from './personal'
+export { linkSession } from './place'
+export { glanceOf, MAX_TICKETS, prTickets, viewOf } from './view'
 export { incrementReader, prTarget } from './automatic'
 export { createPullRequestWatch } from './watch'
 export { createPullRequestClaims } from './claims'
-export { projectPullRequests } from './files'
 export type { PullChange } from './watch-compare'
 export interface PrParts {
   packageTickets?: (root: AbsolutePath, target: AbsolutePath, id: string) => Promise<Map<string, string> | undefined>
@@ -83,14 +86,6 @@ function hasBlockers(p: PullRequest) {
 }
 function reviewed(p: PullRequest, action: PrWrite) {
   return p.approval === action.head + ':' + action.base && !p.notes.some((note) => !note.resolved)
-}
-function priority(w: Workspace, ids: string[]): PrReason | undefined {
-  const order = reorder(
-    w.view.items.filter(open).map((p) => p.id),
-    ids
-  )
-  if (!order) return 'invalid'
-  w.state.order = order
 }
 
 function editable(p: PullRequest, action: PrAction) {
@@ -196,6 +191,7 @@ export function createPullRequests(parts: PrParts) {
     if ('reason' in checked) return checked.reason
     if (checked.value.head !== action.head || checked.value.base !== action.base) return 'stale'
     if (checked.value.dirty) return 'dirty'
+    if (checked.value.incomplete) return 'blocked'
     if (p.github && !checked.value.checksPassed) return 'blocked'
     if (!passed(await prChecks(parts, w.root, p, action.head))) return 'blocked'
     p.approvedAt = Date.now()
@@ -282,15 +278,6 @@ export function createPullRequests(parts: PrParts) {
     Object.assign(p, result.value)
     return saveRecord(w, p)
   }
-  function sortFavorites(w: Workspace, ids: string[]): PrReason | undefined {
-    const sorted = reorder(w.view.favoriteOrder ?? [], ids)
-    if (!sorted) return 'invalid'
-    w.state.favoriteOrder = sorted
-  }
-  function markFavorite(w: Workspace, p: PullRequest) {
-    const order = w.view.favoriteOrder ?? []
-    w.state.favoriteOrder = p.favorite ? [...order, p.id] : order.filter((id) => id !== p.id)
-  }
   async function syncRemote(w: Workspace) {
     const result = await remote.sync(w.root)
     if ('reason' in result) return result.reason
@@ -301,7 +288,7 @@ export function createPullRequests(parts: PrParts) {
 
   async function update(w: Workspace, action: PrAction): Promise<PrReason | undefined> {
     if (action.kind === 'favorite-order') return sortFavorites(w, action.ids)
-    if (action.kind === 'rank') return priority(w, action.ids)
+    if (action.kind === 'rank') return sortOpen(w, action.ids)
     if (action.kind === 'sync') return syncRemote(w)
     const p = w.view.items.find((item) => item.id === action.id)
     if (!p) return 'missing'
@@ -413,6 +400,7 @@ export function createPullRequests(parts: PrParts) {
         const workflows = await prChecks(parts, root, pr, result.value.head)
         return { value: { ...result.value, workflows } }
       }),
+    place: (root: AbsolutePath, id: string) => using(root, false, async (w) => placeOf(w.view.items, w.catalog, id)),
     change: (root: AbsolutePath, revision: number, action: PrAction) =>
       using<PrSnapshot>(root, true, (w) => change(w, revision, action)),
     create: (root: AbsolutePath, input: PrCreate) => using<PullRequest>(root, true, (w) => create(w, input))
