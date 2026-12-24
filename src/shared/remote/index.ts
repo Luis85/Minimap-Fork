@@ -203,8 +203,7 @@ export type RemoteView = v.InferOutput<typeof remoteView>
  * Mit welchen Berechtigungen eine Session vom Handy beginnt; die weiteren vergibt nur der Rechner. `ask-first` ist die
  * Einzelfreigabe samt Befehlen, `approval` ohne sie. Der Rechner bietet nur eines von beiden an.
  */
-export const remoteProfiles = ['read-only', 'approval', 'ask-first'] as const
-const remoteProfile = v.picklist(remoteProfiles)
+const remoteProfile = v.picklist(['read-only', 'approval', 'ask-first'])
 
 const name = v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))
 

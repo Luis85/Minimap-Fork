@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Worauf der Agent wartet. Die Knöpfe dazu stehen am unteren Rand (`DecisionDock`). */
+/** Worauf der Agent wartet. Die Knöpfe und das Feld für eine eigene Antwort stehen am unteren Rand (`DecisionDock`). */
 import { computed } from 'vue'
 import type { RemoteRequest } from '../../../../shared/remote'
 import DiffTable from '../../components/ui/DiffTable.vue'
@@ -8,7 +8,7 @@ import { changeSides, changeView } from '../change-view'
 import { useRemoteText } from '../composables/use-remote-text'
 
 const props = defineProps<{ request: RemoteRequest }>()
-/** Die Antwort auf eine Frage: die gewählte oder ein eigener Text. */
+/** Die gewählte Antwort auf eine Frage. */
 const answer = defineModel<string>({ required: true })
 const t = useRemoteText()
 const messages = useMessages()
@@ -25,21 +25,23 @@ const change = computed(() => {
 </script>
 
 <template>
-  <section class="request">
+  <section class="request" tabindex="-1" :aria-label="t[request.kind]">
     <h2>{{ t[request.kind] }}</h2>
     <p class="subject" :class="{ code: request.kind !== 'question' }">{{ request.subject }}</p>
     <template v-if="change">
       <h2 class="change">{{ change.title }}</h2>
       <div class="patch"><DiffTable :view="change.view" :sides="change.sides" wrap /></div>
     </template>
-    <template v-if="request.kind === 'question'">
-      <div v-if="request.choices?.length" class="choices" role="radiogroup" :aria-label="t.reply">
-        <label v-for="choice in request.choices" :key="choice"
-          ><input v-model="answer" type="radio" name="answer" :value="choice" />{{ choice }}</label
-        >
-      </div>
-      <textarea v-else v-model="answer" rows="2" maxlength="4000" :aria-label="t.reply" />
-    </template>
+    <div
+      v-if="request.kind === 'question' && request.choices?.length"
+      class="choices"
+      role="radiogroup"
+      :aria-label="request.subject"
+    >
+      <label v-for="choice in request.choices" :key="choice"
+        ><input v-model="answer" type="radio" name="answer" :value="choice" />{{ choice }}</label
+      >
+    </div>
   </section>
 </template>
 
@@ -90,10 +92,5 @@ const change = computed(() => {
   min-height: 44px;
   overflow-wrap: anywhere;
   border-top: 1px solid var(--amber-line);
-}
-
-textarea {
-  width: 100%;
-  margin-top: 10px;
 }
 </style>

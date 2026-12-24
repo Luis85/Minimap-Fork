@@ -87,6 +87,8 @@ watch(requestKey, async () => {
   await nextTick()
   const box = scroller.value
   const element = card.value?.$el
+  // Der untere Rand hat gewechselt. Stand der Fokus dort, geht er auf das, was jetzt zu lesen ist.
+  if (document.activeElement === document.body) (element ?? box)?.focus({ preventScroll: true })
   if (box && element) box.scrollTop += element.getBoundingClientRect().top - box.getBoundingClientRect().top - 12
 })
 
@@ -134,7 +136,7 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
       v-if="dock === 'decision' && request"
       :key="requestKey"
       :request="request"
-      :answer="answer"
+      v-model:answer="answer"
       :locked="locked"
       @decide="decide(request, $event)"
       @reply="reply(request, answer)"

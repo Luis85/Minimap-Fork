@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import type { RemoteProvider } from '../../../../shared/remote'
 import { targets } from '../../../../shared/provider-settings'
 import { useMessages } from '../../composables/use-i18n'
-import { selectValue } from '../select-value'
+import ComposerChoice from '../docks/ComposerChoice.vue'
 import type { StartChoice } from '../start-choice'
 
 const props = defineProps<{ provider: RemoteProvider; choice: StartChoice }>()
@@ -25,12 +25,13 @@ function label(id: string): string {
 </script>
 
 <template>
-  <select
+  <ComposerChoice
     v-if="efforts.length"
-    :aria-label="thinks ? words.thinking.title : words.effort"
+    :label="thinks ? words.thinking.title : words.effort"
     :value="choice.effort ?? ''"
-    @change="$emit('pick', selectValue($event) || null)"
+    :shown="thinks ? words.thinking.chip(label(choice.effort ?? '')) : label(choice.effort ?? '')"
+    @pick="$emit('pick', $event || null)"
   >
     <option v-for="item in efforts" :key="item.id" :value="item.id">{{ item.label }}</option>
-  </select>
+  </ComposerChoice>
 </template>

@@ -19,6 +19,7 @@ import { chosen, startingWith, startProblemText, type StartChoice } from '../sta
 import ChatMessage from './ChatMessage.vue'
 import HandoverFields from './HandoverFields.vue'
 import StartOptions from './StartOptions.vue'
+import StartPlace from './StartPlace.vue'
 import ViewHeader from './ViewHeader.vue'
 
 const props = defineProps<{
@@ -77,7 +78,7 @@ function submit(): void {
 </script>
 
 <template>
-  <form @submit.prevent="submit">
+  <article>
     <ViewHeader :title="title" @back="$emit('back')" />
     <div class="scroll">
       <template v-if="allowed">
@@ -100,19 +101,23 @@ function submit(): void {
       :starting="starting"
       :focused="!source"
       @device="$emit('device')"
+      @send="submit"
     >
-      <StartOptions
-        :projects="choices"
-        :project="project"
-        :fixed="!!(source || pull)"
-        :in-pull="!!pull"
-        :offer="offer"
-        :choice="choice"
-        @choose="choose"
-        @pick="pick"
-      />
+      <template #place>
+        <StartPlace
+          :projects="choices"
+          :project="project"
+          :fixed="!!(source || pull)"
+          :in-pull="!!pull"
+          :worktree="!!offer?.worktree"
+          :folder="choice?.folder"
+          @choose="choose"
+          @pick="pick"
+        />
+      </template>
+      <template v-if="offer" #options><StartOptions :offer="offer" :choice="choice" @pick="pick" /></template>
     </StartDock>
-  </form>
+  </article>
 </template>
 
 <style scoped>

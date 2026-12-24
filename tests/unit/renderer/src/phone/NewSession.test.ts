@@ -201,13 +201,11 @@ describe('Start', () => {
   })
 })
 
-it('unterbricht im Chat den gezeigten Lauf, solange kein Text im Feld steht', async () => {
+it('unterbricht im Chat den gezeigten Lauf, auch wenn schon Text im Feld steht', async () => {
   computer.add({ id: A, status: 'running' }, { status: 'running', writable: true, sequence: 4, runId: 'r' })
   const page = await pairedPage()
   await open(page)
   await page.get('textarea').setValue('Weiter')
-  expect(page.text()).not.toContain('Unterbrechen')
-  await page.get('textarea').setValue('')
   await click(page, 'Unterbrechen')
   expect(computer.actions()).toEqual([{ id: A, sequence: 4, decision: 'interrupt', runId: 'r' }])
 })

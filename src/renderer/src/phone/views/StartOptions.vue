@@ -1,32 +1,16 @@
 <script setup lang="ts">
-/**
- * Womit eine neue Session beginnt, als kompakte Auswahl über dem Eingabefeld: Projekt, Berechtigungen, Modell samt
- * Anbieter, Aufwand und Arbeitsordner. Eine Zeile, die zur Seite rollt, damit der Chat Platz behält. Alles kommt aus
- * dem Angebot des Rechners.
- */
+/** Womit eine neue Session arbeitet: Berechtigungen, Modell samt Anbieter und Aufwand, unter dem Eingabefeld. */
 import { computed } from 'vue'
-import type { RemoteOffer, RemoteProject } from '../../../../shared/remote'
+import { ShieldCheck } from '@lucide/vue'
+import type { RemoteOffer } from '../../../../shared/remote'
 import { useMessages } from '../../composables/use-i18n'
-import { useRemoteText } from '../composables/use-remote-text'
-import { selectValue } from '../select-value'
+import ComposerChoice from '../docks/ComposerChoice.vue'
 import type { StartChoice } from '../start-choice'
 import EffortOption from './EffortOption.vue'
-import FolderOption from './FolderOption.vue'
 import ModelOption from './ModelOption.vue'
 
-const props = defineProps<{
-  /** Leer, solange keines zur Wahl steht. */
-  projects: RemoteProject[]
-  project: string
-  /** Projekt der Session oder des Pull Requests, von dem der Chat ausgeht. */
-  fixed: boolean
-  /** Im Worktree eines Pull Requests: Der Ordner steht fest. */
-  inPull: boolean
-  offer: RemoteOffer | undefined
-  choice: StartChoice | undefined
-}>()
-const emit = defineEmits<{ choose: [project: string]; pick: [part: Partial<StartChoice>] }>()
-const t = useRemoteText()
+const props = defineProps<{ offer: RemoteOffer; choice: StartChoice | undefined }>()
+const emit = defineEmits<{ pick: [part: Partial<StartChoice>] }>()
 const messages = useMessages()
 const words = computed(() => messages.value.nativeOptions)
 const profileWords = computed(() => ({
@@ -34,63 +18,38 @@ const profileWords = computed(() => ({
   approval: words.value.fileApproval,
   'ask-first': words.value.askFirst
 }))
-const provider = computed(() => props.offer?.providers.find(({ id }) => id === props.choice?.provider))
+const provider = computed(() => props.offer.providers.find(({ id }) => id === props.choice?.provider))
 
-function pickProfile(event: Event): void {
-  const profile = provider.value?.profiles.find((item) => item === selectValue(event))
+function pickProfile(value: string): void {
+  const profile = provider.value?.profiles.find((item) => item === value)
   if (profile) emit('pick', { profile })
 }
 </script>
 
 <template>
-  <div class="options">
-    <select
-      v-if="projects.length"
-      :aria-label="t.project"
-      :value="project"
-      :disabled="fixed"
-      @change="$emit('choose', selectValue($event))"
-    >
-      <option v-for="item in projects" :key="item.id" :value="item.id">{{ item.name }}</option>
-    </select>
-    <select v-if="choice && provider" :aria-label="words.access" :value="choice.profile" @change="pickProfile">
-      <option v-for="profile in provider.profiles" :key="profile" :value="profile">
-        {{ profileWords[profile] }}
-      </option>
-    </select>
-    <ModelOption v-if="offer" :providers="offer.providers" :choice="choice" @pick="$emit('pick', $event)" />
-    <EffortOption
-      v-if="choice && provider"
-      :provider="provider"
-      :choice="choice"
-      @pick="$emit('pick', { effort: $event })"
-    />
-    <FolderOption
-      v-if="choice"
-      :folder="choice.folder"
-      :worktree="!!offer?.worktree"
-      :in-pull="inPull"
-      @pick="$emit('pick', { folder: $event })"
-    />
-  </div>
+  <ComposerChoice
+    v-if="choice && provider"
+    :label="words.access"
+    :value="choice.profile"
+    :shown="profileWords[choice.profile]"
+    compact
+    class="access"
+    @pick="pickProfile"
+  >
+    <template #icon><ShieldCheck aria-hidden="true" /></template>
+    <option v-for="profile in provider.profiles" :key="profile" :value="profile">{{ profileWords[profile] }}</option>
+  </ComposerChoice>
+  <ModelOption :providers="offer.providers" :choice="choice" @pick="$emit('pick', $event)" />
+  <EffortOption
+    v-if="choice && provider"
+    :provider="provider"
+    :choice="choice"
+    @pick="$emit('pick', { effort: $event })"
+  />
 </template>
 
 <style scoped>
-/* Bis an den Rand: Was angeschnitten ist, zeigt, dass es weitergeht. */
-.options {
-  display: flex;
-  flex: 1 1 100%;
-  gap: 6px;
-  min-width: 0;
-  margin: 0 -16px;
-  padding: 2px 16px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.options :deep(select) {
-  flex: none;
-  max-width: 240px;
-  field-sizing: content;
+.access {
+  margin-right: auto;
 }
 </style>

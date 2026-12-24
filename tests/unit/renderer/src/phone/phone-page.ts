@@ -34,8 +34,9 @@ export function pairedPage(token = 'zugang'): Promise<VueWrapper> {
   localStorage.setItem('minimap-profil', token)
   return openPage()
 }
+/** Ein Knopf mit diesem Wort; ein Zeichen ohne Text trägt es als Namen. */
 export const button = (page: VueWrapper, text: string) => {
-  const found = page.findAll('button').find((item) => item.text() === text)
+  const found = page.findAll('button').find((item) => (item.text() || item.attributes('aria-label')) === text)
   if (!found) throw new Error(`Kein Knopf „${text}“: ${page.text()}`)
   return found
 }

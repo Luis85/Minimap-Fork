@@ -1,37 +1,27 @@
 <script setup lang="ts">
-/**
- * Das Eingabefeld eines Chats. Nimmt der Anbieter im Lauf nichts an, bleibt der Text für danach stehen. Ohne Text steht
- * im Lauf „Unterbrechen“ an der Stelle von „Senden“, wenn dieses Gerät das darf.
- */
+/** Das Eingabefeld eines Chats. Nimmt der Anbieter im Lauf nichts an, bleibt der Text für danach stehen. */
 import { computed } from 'vue'
 import { useRemoteText } from '../composables/use-remote-text'
+import PhoneComposer from './PhoneComposer.vue'
 
 const props = defineProps<{ writable: boolean; running: boolean; interruptible: boolean; locked: boolean }>()
 defineEmits<{ send: []; interrupt: [] }>()
 const draft = defineModel<string>({ required: true })
 const t = useRemoteText()
-const ready = computed(() => props.writable && !props.locked && !!draft.value.trim())
+const ready = computed(() => props.writable && !!draft.value.trim())
 </script>
 
 <template>
-  <form class="dock" @submit.prevent="ready && $emit('send')">
-    <textarea
+  <div class="dock">
+    <PhoneComposer
       v-model="draft"
-      rows="1"
-      maxlength="4000"
+      :label="t.placeholder"
       :placeholder="running ? t.followUp : t.placeholder"
-      :aria-label="t.placeholder"
-      :readonly="locked"
+      :ready="ready"
+      :locked="locked"
+      :interruptible="interruptible"
+      @send="$emit('send')"
+      @interrupt="$emit('interrupt')"
     />
-    <button
-      v-if="interruptible && !draft.trim()"
-      type="button"
-      class="button"
-      :disabled="locked"
-      @click="$emit('interrupt')"
-    >
-      {{ t.interruptRun }}
-    </button>
-    <button v-else class="button primary" :disabled="!ready">{{ t.send }}</button>
-  </form>
+  </div>
 </template>

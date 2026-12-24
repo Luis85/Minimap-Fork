@@ -10,6 +10,7 @@ import type { TerminalKey } from '../composables/use-session'
 import { useRemoteText } from '../composables/use-remote-text'
 import { canType } from '../session-dock'
 import ConfirmDock from './ConfirmDock.vue'
+import PhoneComposer from './PhoneComposer.vue'
 import TerminalKeys from './TerminalKeys.vue'
 
 const props = defineProps<{ view: RemoteView; locked: boolean }>()
@@ -50,31 +51,26 @@ function confirm(): void {
   />
   <div v-else class="dock">
     <TerminalKeys v-if="steers" :locked="locked" @tap="tap" />
-    <textarea
+    <PhoneComposer
       v-model="draft"
-      rows="1"
-      maxlength="4000"
+      :label="view.writable ? t.placeholder : t.type"
       :placeholder="view.writable ? t.placeholder : t.type"
-      :aria-label="view.writable ? t.placeholder : t.type"
-      :readonly="locked"
-    />
-    <button v-if="steers" type="button" class="button" :disabled="locked || !canType(draft)" @click="$emit('type')">
-      {{ t.type }}
-    </button>
-    <button
-      v-if="view.writable"
-      type="button"
-      class="button primary"
-      :disabled="locked || !draft.trim()"
-      @click="$emit('send')"
+      :ready="!!draft.trim()"
+      :locked="locked"
+      :silent="!view.writable"
+      @send="$emit('send')"
     >
-      {{ t.send }}
-    </button>
+      <template v-if="steers" #options>
+        <button type="button" class="button quiet type" :disabled="locked || !canType(draft)" @click="$emit('type')">
+          {{ t.type }}
+        </button>
+      </template>
+    </PhoneComposer>
   </div>
 </template>
 
 <style scoped>
-.dock textarea {
-  flex-basis: 150px;
+.type {
+  margin-right: auto;
 }
 </style>

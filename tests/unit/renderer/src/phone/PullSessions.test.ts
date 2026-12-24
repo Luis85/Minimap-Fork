@@ -158,7 +158,7 @@ describe('Neue Session', () => {
     computer.views.set('neu', { sequence: 1, status: 'running', turns: [], writable: false })
     const page = await openPull()
     await click(page, action)
-    expect(page.get('form').text()).toContain('#12 CSV-Export')
+    expect(page.get('.view').text()).toContain('#12 CSV-Export')
     expect(field(page, 'Projekt').element.value).toBe(PROJECT)
     expect(field(page, 'Arbeitsordner').text()).toBe('Worktree des Pull Requests')
     for (const name of ['Projekt', 'Arbeitsordner']) expect(field(page, name).attributes('disabled')).toBeDefined()

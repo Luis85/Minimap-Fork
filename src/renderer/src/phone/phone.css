@@ -3,6 +3,8 @@
  * kommen aus styles.css; hier stehen nur die Maße für den Finger.
  */
 .remote {
+  --composer-target: 44px;
+
   display: flex;
   flex-direction: column;
   height: 100dvh;
@@ -210,14 +212,17 @@
   overflow-wrap: anywhere;
 }
 
-/* Die Aktion am unteren Rand, in Reichweite des Daumens. */
+/* Die Aktion am unteren Rand, in Reichweite des Daumens. Neben der Tastatur im Querformat rollt sie. */
 .remote .dock {
   display: flex;
   flex: none;
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
-  padding: 10px 16px max(10px, env(safe-area-inset-bottom));
+  max-height: 75dvh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 8px 12px max(8px, env(safe-area-inset-bottom));
   background: var(--sidebar);
   border-top: 1px solid var(--line);
 }
@@ -227,15 +232,6 @@
   margin: 0;
   font-size: var(--text-m);
   overflow-wrap: anywhere;
-}
-
-.remote .dock textarea {
-  flex: 1;
-  min-width: 0;
-  max-height: 160px;
-  padding: 9px 12px;
-  resize: none;
-  field-sizing: content;
 }
 
 /* Zwei gleich breite Wege nebeneinander. */

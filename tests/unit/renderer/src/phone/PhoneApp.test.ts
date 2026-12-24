@@ -307,7 +307,7 @@ describe('Freigaben und Rückfragen', () => {
     await open(page)
     expect(button(page, 'Antworten').attributes('disabled')).toBeDefined()
     if (choices) await page.get('input[value="Absolut"]').setValue()
-    else await page.get('.request textarea').setValue('Absolut')
+    else await page.get('.dock textarea').setValue('Absolut')
     await click(page, 'Antworten')
     expect(computer.actions()).toEqual([{ id: ID, sequence: 1, ...request, decision: 'reply', text: 'Absolut' }])
   })

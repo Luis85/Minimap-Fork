@@ -5,7 +5,8 @@ import type { RemoteProvider } from '../../../../shared/remote'
 import { useMessages } from '../../composables/use-i18n'
 import { providerShortName } from '../../sessions/session-identity'
 import { useRemoteText } from '../composables/use-remote-text'
-import { selectValue } from '../select-value'
+import NativeProviderMark from '../../components/sessions/NativeProviderMark.vue'
+import ComposerChoice from '../docks/ComposerChoice.vue'
 import type { StartChoice } from '../start-choice'
 
 const props = defineProps<{ providers: RemoteProvider[]; choice: StartChoice | undefined }>()
@@ -25,14 +26,21 @@ const groups = computed(() =>
 )
 const chosenModel = computed(() => (props.choice ? `${props.choice.provider} ${props.choice.model}` : ''))
 
-function pickModel(event: Event): void {
-  const found = groups.value.flatMap(({ models }) => models).find(({ key }) => key === selectValue(event))
+function pickModel(value: string): void {
+  const found = groups.value.flatMap(({ models }) => models).find(({ key }) => key === value)
   if (found) emit('pick', { provider: found.provider, model: found.model })
 }
 </script>
 
 <template>
-  <select v-if="groups.length" :aria-label="messages.nativeOptions.model" :value="chosenModel" @change="pickModel">
+  <ComposerChoice
+    v-if="groups.length"
+    :label="messages.nativeOptions.model"
+    :value="chosenModel"
+    :shown="choice?.model ?? t.provider"
+    @pick="pickModel"
+  >
+    <template v-if="choice" #icon><NativeProviderMark :provider="choice.provider" /></template>
     <option v-if="!choice" value="" disabled>{{ t.provider }}</option>
     <optgroup v-for="group in groups" :key="group.name" :label="group.name">
       <option v-if="group.missing" disabled>{{ group.missing }}</option>
@@ -40,5 +48,5 @@ function pickModel(event: Event): void {
         <option v-for="item in group.models" :key="item.key" :value="item.key">{{ item.model }}</option>
       </template>
     </optgroup>
-  </select>
+  </ComposerChoice>
 </template>
