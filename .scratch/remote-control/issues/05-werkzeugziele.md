@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 05: Werkzeuge im Verlauf aufklappen
 
 **What to build:** Eine Werkzeugzeile lässt sich aufklappen und nennt je Aufruf die Datei oder den Befehl.

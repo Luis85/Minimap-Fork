@@ -34,3 +34,5 @@ Plan: [Ausbau](../specs/ausbau.md) · Entscheidungen 7, 8, 11
   - Prüfung: standard · Komponententest · manual
 
 ## Comments
+
+- Gebaut in Welle 1 (24884e9e5, 829f2d775), Prüfung am Ende. Offen: E2E und volle Typprüfung aus der CI, Blick in die echte App.
