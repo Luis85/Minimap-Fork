@@ -14,7 +14,7 @@ import {
 } from '../../../../shared/azure-devops/connection'
 import { useDomEvent } from '../../composables/use-dom-event'
 import { useFollowers } from '../../composables/use-followers'
-import { useMessages } from '../../composables/use-i18n'
+import { useAzureMessages } from '../../composables/use-azure-messages'
 import { usePageHeading } from '../../composables/use-page-heading'
 import { useAzureBacklogStore } from '../../stores/azure-backlog'
 import { useAzureBacklogListStore } from '../../stores/azure-backlog-list'
@@ -25,7 +25,7 @@ import AzureQuestion from './AzureQuestion.vue'
 import AzureReason from './AzureReason.vue'
 import AzureStand from './AzureStand.vue'
 
-const t = useMessages()
+const t = useAzureMessages()
 const store = useAzureDevOpsStore()
 const backlog = useAzureBacklogStore()
 const list = useAzureBacklogListStore()

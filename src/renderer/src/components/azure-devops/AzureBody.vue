@@ -4,7 +4,7 @@
  * Sie kommt aus den Dateien und steht deshalb auch unter einer unbestätigten Verbindung, mit ihrem Stand darüber.
  */
 import { computed } from 'vue'
-import { useMessages } from '../../composables/use-i18n'
+import { useAzureMessages } from '../../composables/use-azure-messages'
 import { useAzureBacklogStore } from '../../stores/azure-backlog'
 import { useAzureBacklogListStore } from '../../stores/azure-backlog-list'
 import { useAzureDevOpsStore } from '../../stores/azure-devops'
@@ -12,7 +12,7 @@ import AzureBacklog from './AzureBacklog.vue'
 import AzureConnect from './AzureConnect.vue'
 import AzureStand from './AzureStand.vue'
 
-const t = useMessages()
+const t = useAzureMessages()
 const store = useAzureDevOpsStore()
 const backlog = useAzureBacklogStore()
 const list = useAzureBacklogListStore()

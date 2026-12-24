@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /** Ein Feld des Verbindens (azure-devops/02): Beschriftung mit Herkunft, solange der Vorschlag darin steht, und Fehler. */
 import { useId } from 'vue'
-import { useMessages } from '../../composables/use-i18n'
+import { useAzureMessages } from '../../composables/use-azure-messages'
 
 defineProps<{ label: string; suggested?: string | undefined; error?: string | undefined }>()
 const value = defineModel<string>({ required: true })
-const t = useMessages()
+const t = useAzureMessages()
 const id = useId()
 </script>
 

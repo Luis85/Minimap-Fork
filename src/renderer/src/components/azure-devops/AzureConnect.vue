@@ -12,7 +12,7 @@ import {
   organizationUrl,
   type AzureConnection
 } from '../../../../shared/azure-devops/connection'
-import { useMessages } from '../../composables/use-i18n'
+import { useAzureMessages } from '../../composables/use-azure-messages'
 import { useAzureDevOpsStore } from '../../stores/azure-devops'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 import AzureField from './AzureField.vue'
@@ -20,7 +20,7 @@ import AzureGiven from './AzureGiven.vue'
 import AzureQuestion from './AzureQuestion.vue'
 import AzureReason from './AzureReason.vue'
 
-const t = useMessages()
+const t = useAzureMessages()
 const store = useAzureDevOpsStore()
 const organization = ref('')
 const project = ref('')

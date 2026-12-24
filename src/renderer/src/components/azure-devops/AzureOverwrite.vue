@@ -4,12 +4,12 @@
  * Abruf ab, dann ändert sich keine Datei.
  */
 import type { OverwriteQuestion } from '../../../../shared/azure-devops/backlog'
-import { useMessages } from '../../composables/use-i18n'
+import { useAzureMessages } from '../../composables/use-azure-messages'
 import { useAzureBacklogStore } from '../../stores/azure-backlog'
 import AzureQuestion from './AzureQuestion.vue'
 
 defineProps<{ question: OverwriteQuestion }>()
-const t = useMessages()
+const t = useAzureMessages()
 const store = useAzureBacklogStore()
 </script>
 

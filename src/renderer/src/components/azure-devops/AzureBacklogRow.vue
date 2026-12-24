@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /** Ein Work Item in der Liste (azure-devops/05). Seine Texte stammen aus Dateien des Repositorys und bleiben Text. */
 import type { BacklogRow } from '../../azure-devops/backlog-tree'
-import { useMessages } from '../../composables/use-i18n'
+import { useAzureMessages } from '../../composables/use-azure-messages'
 import SessionTreeChevron from '../sessions/SessionTreeChevron.vue'
 
 defineProps<{ row: BacklogRow; tabStop: boolean }>()
-const t = useMessages()
+const t = useAzureMessages()
 </script>
 
 <template>

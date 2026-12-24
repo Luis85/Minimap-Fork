@@ -697,6 +697,8 @@
       "src/shared/plugins/azure-devops/**",
       "src/shared/contract/azure-devops.ts",
       "src/shared/i18n/*/azure-devops.ts",
+      "src/shared/i18n/*/azure-devops-link.ts",
+      "src/renderer/src/composables/use-azure-messages.ts",
       "src/main/ipc/plugins/azure-devops/**",
       "src/main/azure-devops/**",
       "src/renderer/src/plugins/azure-devops/**",

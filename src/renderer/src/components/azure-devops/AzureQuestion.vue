@@ -1,13 +1,13 @@
 <script setup lang="ts">
 /** Rückfrage mit Angaben im Slot, im Rahmen von `question-dialog`. `second` ist eine zweite Antwort neben Ja. */
 import { useId } from 'vue'
-import { useMessages } from '../../composables/use-i18n'
+import { useAzureMessages } from '../../composables/use-azure-messages'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 
 defineProps<{ title: string; action: string; second?: string; danger?: boolean }>()
 const emit = defineEmits<{ close: []; confirm: []; second: [] }>()
-const t = useMessages()
+const t = useAzureMessages()
 const id = useId()
 </script>
 

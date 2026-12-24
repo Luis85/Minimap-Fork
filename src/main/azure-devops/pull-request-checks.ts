@@ -16,37 +16,42 @@ import {
 import { oneLine } from './outside-text'
 
 type State = PlatformCheck['state']
-export interface AzureChecks {
+interface AzureChecks {
   items: PlatformCheck[]
   complete: boolean
 }
 
-const policyStates = new Map<string, State>([
-  ['approved', 'passed'],
-  ['rejected', 'failed'],
-  ['broken', 'failed'],
-  ['queued', 'running'],
-  ['running', 'running'],
-  ['notApplicable', 'not-applicable']
-])
-const runResults = new Map<string, State>([
-  ['succeeded', 'passed'],
-  ['failed', 'failed'],
-  ['partiallySucceeded', 'failed'],
-  ['canceled', 'failed']
-])
-const runningStates = new Set(['inProgress', 'cancelling', 'postponed', 'notStarted'])
-const statusStates = new Map<string, State>([
-  ['succeeded', 'passed'],
-  ['failed', 'failed'],
-  ['error', 'failed'],
-  ['pending', 'running'],
-  ['notApplicable', 'not-applicable']
-])
+type States = Readonly<Record<string, State>>
+const policyStates: States = {
+  approved: 'passed',
+  rejected: 'failed',
+  broken: 'failed',
+  queued: 'running',
+  running: 'running',
+  notApplicable: 'not-applicable'
+}
+const runResults: States = {
+  succeeded: 'passed',
+  failed: 'failed',
+  partiallySucceeded: 'failed',
+  canceled: 'failed'
+}
+const runningStates: readonly string[] = ['inProgress', 'cancelling', 'postponed', 'notStarted']
+const statusStates: States = {
+  succeeded: 'passed',
+  failed: 'failed',
+  error: 'failed',
+  pending: 'running',
+  notApplicable: 'not-applicable'
+}
+
+/** Ein Wort des Dienstes, das nicht in der Tabelle steht, ist unbekannt. */
+const stateOf = (states: States, word = ''): State =>
+  (Object.hasOwn(states, word) ? states[word] : undefined) ?? 'unknown'
 
 function runState({ status, result }: AzureRun): State {
-  if (runningStates.has(status)) return 'running'
-  return status === 'completed' ? (runResults.get(result ?? '') ?? 'unknown') : 'unknown'
+  if (runningStates.includes(status)) return 'running'
+  return status === 'completed' ? stateOf(runResults, result) : 'unknown'
 }
 
 function grouped<T, K>(rows: readonly T[], key: (row: T) => K): T[][] {
@@ -76,7 +81,7 @@ function pipelinesOf(rows: readonly AzureRun[], mergeCommit: string | undefined)
 function withPolicies(policies: readonly AzurePolicy[], pipelines: readonly Pipeline[]): PlatformCheck[] {
   const named = new Set<Pipeline>()
   const items = policies.map((policy): PlatformCheck => {
-    const own = policyStates.get(policy.status) ?? 'unknown'
+    const own = stateOf(policyStates, policy.status)
     const pipeline = pipelines.find(({ runs }) => policy.runId !== undefined && runs.has(policy.runId))
     if (pipeline && own !== 'not-applicable') named.add(pipeline)
     const state = pipeline && own === 'passed' ? pipeline.state : own
@@ -91,7 +96,7 @@ function statusChecks(rows: readonly AzureStatus[], iteration: number | null | u
   return grouped(rows, ({ name }) => name).flatMap((group) => {
     const last = newest(group)
     if (!last) return []
-    const state = statusStates.get(last.state) ?? 'unknown'
+    const state = stateOf(statusStates, last.state)
     const old = last.iteration !== undefined && last.iteration !== iteration
     const counted = old && state !== 'not-applicable'
     return [{ name: oneLine(last.name) || '–', state: counted ? (iteration ? 'stale' : 'unknown') : state }]

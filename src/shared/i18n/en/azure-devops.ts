@@ -1,8 +1,9 @@
+import { azureDevOpsLink } from './azure-devops-link'
 import type { azureDevOps as de } from '../de/azure-devops'
 
 /** Die Seite „Azure DevOps“ (azure-devops/02 bis 05). */
 export const azureDevOps: typeof de = {
-  title: 'Azure DevOps',
+  ...azureDevOpsLink,
   organization: 'Organization',
   project: 'Project',
   address: 'Address',

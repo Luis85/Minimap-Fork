@@ -1,6 +1,8 @@
+import { azureDevOpsLink } from './azure-devops-link'
+
 /** Die Seite „Azure DevOps“ (azure-devops/02 bis 05): Verbinden, Bestätigen, Trennen, Abrufen, Liste und die Gründe als Wort. */
 export const azureDevOps = {
-  title: 'Azure DevOps',
+  ...azureDevOpsLink,
   organization: 'Organisation',
   project: 'Projekt',
   address: 'Adresse',

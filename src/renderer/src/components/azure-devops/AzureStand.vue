@@ -2,14 +2,15 @@
 /** Der Kopf des Backlogs (azure-devops/03): Verbindung, Stand, laufender Abruf und die Dateien, die er stehen ließ. */
 import { computed } from 'vue'
 import type { AzureConnection } from '../../../../shared/azure-devops/connection'
-import { currentLocale, useMessages } from '../../composables/use-i18n'
+import { currentLocale } from '../../composables/use-i18n'
+import { useAzureMessages } from '../../composables/use-azure-messages'
 import { useAzureBacklogStore } from '../../stores/azure-backlog'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 import AzureReason from './AzureReason.vue'
 
 /** Ohne `connection`, wenn die Seite sie schon darüber nennt. */
 defineProps<{ connection?: AzureConnection }>()
-const t = useMessages()
+const t = useAzureMessages()
 const store = useAzureBacklogStore()
 
 const number = (value: number): string => value.toLocaleString(currentLocale())

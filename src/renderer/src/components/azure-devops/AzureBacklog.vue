@@ -7,7 +7,7 @@ import { computed, nextTick, onMounted, useTemplateRef, watch } from 'vue'
 import { BACKLOG_PATH } from '../../../../shared/azure-devops/connection'
 import type { BacklogItem } from '../../../../shared/azure-devops/backlog'
 import type { BacklogRow } from '../../azure-devops/backlog-tree'
-import { useMessages } from '../../composables/use-i18n'
+import { useAzureMessages } from '../../composables/use-azure-messages'
 import { useNewTabClick } from '../../composables/use-new-tab-click'
 import { useOpenFile } from '../../composables/use-open-file'
 import { treeKey } from '../../util/tree-keys'
@@ -15,7 +15,7 @@ import { useAzureBacklogListStore } from '../../stores/azure-backlog-list'
 import { useViewStore } from '../../stores/view'
 import AzureBacklogRow from './AzureBacklogRow.vue'
 
-const t = useMessages()
+const t = useAzureMessages()
 const list = useAzureBacklogListStore()
 const view = useViewStore()
 const openFile = useOpenFile()

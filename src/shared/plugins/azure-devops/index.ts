@@ -4,8 +4,8 @@
  * sind gemerkt: nie umbenennen. Haupt- und Renderer-Teil stehen in `src/main/ipc/plugins/azure-devops/` und
  * `src/renderer/src/plugins/azure-devops/`.
  */
-import { azureDevOps as de } from '../../i18n/de/azure-devops'
-import { azureDevOps as en } from '../../i18n/en/azure-devops'
+import { azureDevOpsLink as de } from '../../i18n/de/azure-devops-link'
+import { azureDevOpsLink as en } from '../../i18n/en/azure-devops-link'
 import { definePlugin } from '../define'
 
 export const azureDevOpsPlugin = definePlugin({

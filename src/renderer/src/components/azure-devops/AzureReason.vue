@@ -3,11 +3,11 @@
 import { computed } from 'vue'
 import type { FetchReason } from '../../../../shared/azure-devops/backlog'
 import type { ConnectionReason } from '../../../../shared/azure-devops/reasons'
-import { useMessages } from '../../composables/use-i18n'
+import { useAzureMessages } from '../../composables/use-azure-messages'
 
 type Reason = ConnectionReason | Exclude<FetchReason, 'fetching'>
 const props = defineProps<{ reason: Reason }>()
-const t = useMessages()
+const t = useAzureMessages()
 const COMMANDS: Partial<Record<Reason, string>> = {
   'extension-missing': 'az extension add --name azure-devops',
   'signed-out': 'az login'

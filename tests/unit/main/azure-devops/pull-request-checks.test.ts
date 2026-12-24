@@ -70,6 +70,7 @@ describe('Checks eines Azure-PRs', () => {
     ['running', 'running'],
     ['notApplicable', 'not-applicable'],
     ['neu', 'unknown'],
+    ['constructor', 'unknown'],
     ['', 'unknown']
   ])('Policy „%s“ ist „%s“', async (given, expected) => {
     expect(await states({ policies: [policy(given)] })).toEqual([expected])

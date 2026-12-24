@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /** Eine genannte Verbindung (azure-devops/02), in Prüfung oder noch unbestätigt; darunter im Slot, was jetzt geht. */
 import type { AzureConnection } from '../../../../shared/azure-devops/connection'
-import { useMessages } from '../../composables/use-i18n'
+import { useAzureMessages } from '../../composables/use-azure-messages'
 
 defineProps<{ connection: AzureConnection; before?: AzureConnection | undefined; unconfirmed?: boolean }>()
-const t = useMessages()
+const t = useAzureMessages()
 </script>
 
 <template>
