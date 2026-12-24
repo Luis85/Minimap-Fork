@@ -71,7 +71,7 @@ Der Rahmen der Oberfläche kennt heute seine Fachbereiche: `components/frame/` i
 
 ## Änderungen
 
-- Plan `.scratch/oberflaechen-architektur/specs/app-rahmen-als-huelle.md`: Befund mit Zahlen, Anforderungen A1 bis A21, Entwurf mit Einteilung je Ordner, Entscheidungen 1 bis 47, Anforderung A22, Stufen, Gates
+- Plan `.scratch/oberflaechen-architektur/specs/app-rahmen-als-huelle.md`: Befund mit Zahlen, Anforderungen A1 bis A21, Entwurf mit Einteilung je Ordner, Entscheidungen 1 bis 57, Anforderung A22, Stufen, Gates
 - `.scratch/oberflaechen-architektur/spec.md`: beide Pläne gelistet
 - Plan `.scratch/oberflaechen-architektur/specs/komponenten-bibliothek.md`: Anliegen, gezählter Stand, Fakten zu Nuxt UI, vier Entscheidungen
 - `.scratch/erweiterungen/spec.md`: Querverweis auf den Plan
@@ -97,7 +97,7 @@ Der Rahmen der Oberfläche kennt heute seine Fachbereiche: `components/frame/` i
 - Profil `komplex` und Einstieg `loesung` bestätigt (24.12.2026)
 - Prüfung des Plans (24.12.2026): G1 erfüllt; G2 und G3 nicht erfüllt, 4 P0 und 10 P1. Alle im Grilling am selben Tag beantwortet (Entscheidungen 8 bis 31, Anforderungen A15 bis A21)
 - Zweite Prüfung (24.12.2026, auf `7616f25fd`): G1 trägt, G2 und G3 weiter nicht erfüllt, 5 P0, 15 P1, 2 P2; alle 14 Befunde der ersten Prüfung gelten als teilweise beantwortet. Noch nicht eingearbeitet
-- G4 erfüllt (Luis, 24.12.2026): eingeklappte Gruppe „Immer an“ mit 15 Zeilen; „Fenster“ und „Einrichtung“ entfallen, eine fehlgeschlagene feste Erweiterung öffnet die Gruppe (Entscheidungen 32, 34, 35, 46, 47)
+- G4 erfüllt (Luis, 24.12.2026): eingeklappte Gruppe „Immer an“ mit 16 Zeilen (Konten kam mit Entscheidung 56 dazu); „Fenster“ und „Einrichtung“ entfallen, eine fehlgeschlagene feste Erweiterung öffnet die Gruppe (Entscheidungen 32, 34, 35, 46, 47)
 - Umfang gekürzt (Entscheidung 33): Wahl und Tausch beim Ersetzen gehören in den Plan der Nutzer-Erweiterungen, A19 entfällt hier
 - Die fünf P0 der zweiten Prüfung sind entschieden (Entscheidungen 34 bis 39): 14 neue feste Kern-Erweiterungen, Beiträge für Titelzeile und Statusleiste, Terminal-Probe als Versuch in Stufe 1, Messung über den Diff der Probe, Kriterium für Stores und Composables
 - Drei neue Anliegen (24.12.2026): der Rahmen als Komponenten-Bibliothek für Dialoge, Hinweise und Fehler, Orientierung an Nuxt UI, Konsolidierung der Basis-Komponenten. Im Plan unter „Offene Fragen“ mit dem gezählten Stand, noch keine Anforderungen
@@ -105,7 +105,8 @@ Der Rahmen der Oberfläche kennt heute seine Fachbereiche: `components/frame/` i
 - Entscheidungen 40 bis 45 (24.12.2026): Behälter der Titelzeile nur für Kern-Erweiterungen und Bestehendes; kleinstes Inkrement sind die Stufen 0 bis 3; die Komponenten-Bibliothek bekommt einen eigenen Plan (Nuxt UI zuerst als Vorbild, Umstellung je Bereich in Stufe 5, Herausgabe über `@minimap/extension-api`); hier bleibt die Naht als A22
 - Plan `specs/komponenten-bibliothek.md` über `intake-work` angelegt: Profil `komplex`, Einstieg `discovery`, bestätigt am 24.12.2026; er läuft auf diesem Pull Request weiter
 - Bestandsaufnahme der UI-Muster liegt unter `research/` und steht als Tabelle im Plan der Bibliothek (2234 Knöpfe mit 584 Klassensätzen, 108 Dialoge mit 107, 702 Ansagen direkt in der Ansicht)
-- Nächster Schritt: zehn Entscheidungen zu den offenen P1 der zweiten Prüfung; danach `frame-problem` für G1 und G2 der Bibliothek
+- Entscheidungen 48 bis 57 (24.12.2026) zu den P1 der zweiten Prüfung: Geltung der Hypothese je Art von Beitrag, A15, `settings.ts` im Umfang, alte Namen, Ausfall der Einstellungen, Sperre ab Stufe 1, Prüfung für A20, Testregel, Konten als Erweiterung, Zuordnung der zwölf unklaren Stores und Composables
+- Nächster Schritt: vier Nachzählungen für den Rahmen-Plan (Zählung nach der „Einteilung“, Grund für die vier Seiten, Größe je Stufe, Stufen gegen Importe); `frame-problem` für G1 und G2 der Bibliothek
 - G1 und G4 erfüllt, G2, G3 und G5 offen; ein ADR zu den Entscheidungen 1 und 2 steht aus
 - #277, #305 und #289 sind gemergt; kein Schritt wartet auf sie
 

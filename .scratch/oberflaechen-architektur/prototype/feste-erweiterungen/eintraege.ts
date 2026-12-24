@@ -1,6 +1,6 @@
 /**
  * Die Zeilen, die der Plan „App-Rahmen als reine Hülle“ in Einstellungen › Erweiterungen dazubringt (Entscheidungen 8,
- * 34 und 35): vierzehn feste Kern-Erweiterungen. Die Namen sind erfunden, wo der Katalog heute keinen hat. Die Zeilen
+ * 34, 35 und 56): fünfzehn feste Kern-Erweiterungen. Die Namen sind erfunden, wo der Katalog heute keinen hat. Die Zeilen
  * der heutigen Kern-Erweiterungen kommen aus der App.
  */
 import type { ExtensionEntry } from '@src/renderer/src/extensions/extension-view'
@@ -33,7 +33,8 @@ export const plannedFixed: readonly ExtensionEntry[] = [
   fixed('agent-access', 'Agentenzugriff', 'Agent access'),
   fixed('project-map', 'Projektkarte', 'Project map'),
   fixed('outside-import', 'Import', 'Import'),
-  fixed('whiteboard', 'Whiteboard', 'Whiteboard')
+  fixed('whiteboard', 'Whiteboard', 'Whiteboard'),
+  fixed('accounts', 'Konten', 'Accounts')
 ]
 
 /** Der Randfall: Die feste Erweiterung „Sessions“ ist beim Start fehlgeschlagen. */
