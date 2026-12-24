@@ -206,6 +206,7 @@ function outcome(
 ): RunChange | undefined {
   const { workflow, pending, stuck, now } = observation
   if (reviewed(ticket, workflow)) return { result: 'in-review', end: now }
+  if (observation.asking?.some(({ sessionId }) => sessionId === run.sessionId)) return undefined
   if (questionCount(ticket.comments) > questions) return { result: 'question-open', end: now }
   if (checkRedCount(ticket.comments) > seen) return { result: 'check-red', end: now }
   if (pending.includes(run.ticket) || run.sessionId === undefined) return undefined

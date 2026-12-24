@@ -64,7 +64,7 @@ describe('Rückfrage eines Laufs veröffentlichen (agent-inbox/13)', () => {
   it('nimmt nach einem Abbruch vor der Anmeldung denselben Schlüssel', async () => {
     const world = setup()
     const broken = { ...world.parts, runs: { ...world.runs, register: async () => 'unavailable' as const } }
-    expect(await autopilotAsks(broken)(root, ask)).toBe('unavailable')
+    expect(await autopilotAsks(broken)(root, ask)).toBe('later')
     expect(await world.ask(root, ask)).toBe('asked')
     const keys = new Set(world.publish.mock.calls.map(([, command]) => command.idempotencyKey))
     expect(keys.size).toBe(1)
@@ -75,6 +75,11 @@ describe('Rückfrage eines Laufs veröffentlichen (agent-inbox/13)', () => {
     const busy = setup([{ reason: 'busy' }, { reason: 'unavailable' }])
     expect(await busy.ask(root, ask)).toBe('asked')
     expect(busy.publish).toHaveBeenCalledTimes(3)
+    // Bleibt er gesperrt, ist es nur gerade nicht möglich: Die nächste Lesung fragt mit demselben Schlüssel.
+    const held = setup([{ reason: 'busy' }, { reason: 'unavailable' }, { reason: 'busy' }])
+    expect(await held.ask(root, ask)).toBe('later')
+    expect(await held.ask(root, ask)).toBe('asked')
+    expect(new Set(held.publish.mock.calls.map(([, command]) => command.idempotencyKey)).size).toBe(1)
     const refused = setup([{ reason: 'conflict' }])
     expect(await refused.ask(root, ask)).toBe('unavailable')
     expect(refused.publish).toHaveBeenCalledOnce()
@@ -86,7 +91,8 @@ describe('Rückfrage eines Laufs veröffentlichen (agent-inbox/13)', () => {
     expect(elsewhere.publish).not.toHaveBeenCalled()
     const failing = setup()
     failing.publish.mockRejectedValue(new Error('weg'))
-    expect(await failing.ask(root, ask)).toBe('unavailable')
+    expect(await failing.ask(root, ask)).toBe('later')
+    expect(await failing.ask(root, ask)).toBe('later')
     expect(failing.log.error).toHaveBeenCalledOnce()
   })
 })
@@ -94,24 +100,40 @@ describe('Rückfrage eines Laufs veröffentlichen (agent-inbox/13)', () => {
 describe('Terminal der App vor dem Fortsetzen trennen (agent-inbox/13)', () => {
   function terminals(failure?: { kind: 'busy'; message: string }) {
     const order: string[] = []
-    const sessions = { forgetLocation: vi.fn(), schedulePush: vi.fn() }
+    const isTyping = vi.fn(() => false)
+    const sessions = {
+      forgetLocation: vi.fn(),
+      schedulePush: vi.fn(),
+      pushNow: vi.fn(async () => void order.push('melden'))
+    }
     const stopSession = vi.fn(async (_id: unknown, stop: () => Promise<{ ok: boolean }>) => stop())
     const closeTerminal = vi.fn(async () => {
       order.push('trennen')
       return failure
     })
     const takeOver = takeOverFromTerminal({
-      terminals: { stopSession, closeTerminal } as unknown as Parameters<typeof takeOverFromTerminal>[0]['terminals'],
+      terminals: { stopSession, closeTerminal, isTyping } as unknown as Parameters<
+        typeof takeOverFromTerminal
+      >[0]['terminals'],
       sessions: () => sessions
     })
-    return { takeOver, order, sessions }
+    return { takeOver, order, sessions, isTyping, closeTerminal }
   }
 
   it('trennt erst und hält dann an', async () => {
     const world = terminals()
     expect(await world.takeOver(sessionId, async () => world.order.push('anhalten') > 0)).toBe(true)
-    expect(world.order).toEqual(['trennen', 'anhalten'])
+    expect(world.order).toEqual(['melden', 'trennen', 'anhalten'])
     expect(world.sessions.forgetLocation).toHaveBeenCalledWith(sessionId)
+  })
+
+  it('trennt nicht, wenn der Nutzer kurz davor zu tippen beginnt', async () => {
+    const world = terminals()
+    world.sessions.pushNow.mockImplementation(async () => void world.isTyping.mockReturnValue(true))
+    const stop = vi.fn(async () => true)
+    expect(await world.takeOver(sessionId, stop)).toBe(false)
+    expect(world.closeTerminal).not.toHaveBeenCalled()
+    expect(stop).not.toHaveBeenCalled()
   })
 
   it('hält nichts an, wenn das Terminal sich nicht trennen lässt, und meldet einen gescheiterten Stopp', async () => {

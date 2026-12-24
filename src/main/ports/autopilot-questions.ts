@@ -4,11 +4,14 @@
  * Wächter des Autopiloten liest, welche Läufe warten. Die Zuordnung kommt aus einem bekannten Lauf des Autopiloten,
  * nie aus der Nachrichtendatei.
  */
-import type { CallRefusal } from '../../shared/cli-calls/types'
+import type { QuestionFailure } from '../../shared/agent-inbox/question-failures'
 import type { AttachId } from '../../shared/claude/claude-cli'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 
-/** `dismissed`: Die Frage wurde ohne Antwort geschlossen; der Lauf wartet nicht mehr und geht nicht weiter. */
+/**
+ * `dismissed`: Die Frage wurde ohne Antwort geschlossen, ihre Unterhaltung ist fort, oder der Lauf des Autopiloten ist
+ * zu Ende; der Lauf wartet nicht mehr und geht nicht weiter.
+ */
 export const QUESTION_PHASES = [
   'active',
   'holding',
@@ -40,18 +43,23 @@ export interface AutopilotQuestionRun {
   phase: AutopilotQuestionPhase
   stoppedId?: AttachId | undefined
   answer?: AutopilotAnswerReceipt | undefined
-  /** Bei `uncertain`: Die Antwort ging sicher nicht hinaus, und warum (cli-aufrufe/53); Wort in `failures.refusals`. */
-  failure?: CallRefusal | undefined
+  /** Wann die Session fortgesetzt wurde: Bis die Liste sie als arbeitend zeigt, vergeht noch etwas. */
+  resumedAt?: number | undefined
+  /** Die Antwort ging sicher nicht hinaus, und warum; Wort in `failures.refusals` und `inbox.questions.runEnded`. */
+  failure?: QuestionFailure | undefined
 }
 
 /** Ein beendeter Lauf: fortgesetzt, unklar oder ohne Antwort geschlossen; jeder andere wartet noch. */
 export const finishedQuestion = ({ phase }: Pick<AutopilotQuestionRun, 'phase'>): boolean =>
   phase === 'resumed' || phase === 'uncertain' || phase === 'dismissed'
 
-type Change = Pick<Partial<AutopilotQuestionRun>, 'phase' | 'stoppedId' | 'answer' | 'failure'>
+type Change = Pick<Partial<AutopilotQuestionRun>, 'phase' | 'stoppedId' | 'answer' | 'resumedAt' | 'failure'>
 
 /** Was die Inbox beim Anmelden nennt; die Phase setzt der Speicher. */
-export type AutopilotQuestionRequest = Omit<AutopilotQuestionRun, 'phase' | 'stoppedId' | 'answer' | 'failure'>
+export type AutopilotQuestionRequest = Omit<
+  AutopilotQuestionRun,
+  'phase' | 'stoppedId' | 'answer' | 'resumedAt' | 'failure'
+>
 
 export interface AutopilotQuestionRuns {
   list(root: AbsolutePath): Promise<readonly AutopilotQuestionRun[]>
@@ -70,6 +78,9 @@ export type AutopilotQuestionAsk = Pick<AutopilotQuestionRun, 'ticket' | 'starte
 
 /**
  * Stellt die Frage dem Nutzer und meldet den Lauf an, wiederholbar. `unavailable`: Es geht hier nicht, etwa ohne
- * Inbox; wirft nie.
+ * Inbox. `later`: Es geht nur gerade nicht, etwa bei gesperrtem Stamm. Wirft nie.
  */
-export type AskAutopilotQuestion = (root: AbsolutePath, ask: AutopilotQuestionAsk) => Promise<'asked' | 'unavailable'>
+export type AskAutopilotQuestion = (
+  root: AbsolutePath,
+  ask: AutopilotQuestionAsk
+) => Promise<'asked' | 'later' | 'unavailable'>

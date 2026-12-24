@@ -53,6 +53,7 @@ import { routeInboxJobs } from '../../routes/inbox-jobs'
 import type { Autopilot } from '../../../autopilot'
 import type { MainContributions, PluginContributions } from '../contributions'
 import { autopilotAsks } from './autopilot-asks'
+import { endedRun } from './autopilot'
 import { autopilotDecisionWaits } from './decision-waits'
 import { pathPlatformFor } from '../../../../shared/path-containment'
 import type { CoreContext, PluginScope } from '../core-context'
@@ -85,7 +86,7 @@ interface InboxCore {
   agentProvider: AgentProvider
   providers: ProviderRegistry
   platform: Pick<HostPlatform, 'id'>
-  terminals: Pick<Terminals, 'isAttached' | 'withBackgroundLease' | 'stopSession' | 'closeTerminal'>
+  terminals: Pick<Terminals, 'isAttached' | 'withBackgroundLease' | 'stopSession' | 'closeTerminal' | 'isTyping'>
   /** Vor dem Fortsetzen einer gestoppten Session: die Werkzeugsätze auffrischen, etwa das Token des Studios (36). */
   sessionTools: SessionToolsRegister
   list: Sessions
@@ -191,6 +192,7 @@ function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxWithContra
         await core.contributions?.interactionSessions.wake(id)
       },
       decisions: () => core.contributions?.workflowDecisions(),
+      ended: endedRun((root) => core.autopilot?.stateOf(root).runs ?? []),
       decisionRuns: core.autopilotDecisions,
       host: core.ports.inboxHost?.(file),
       notify: core.ports.systemNotice && inboxNotice(core.ports.systemNotice),
@@ -298,7 +300,7 @@ export const inboxMain = defineMainPlugin(inboxWithContract, {
     agentProvider: true,
     providers: true,
     platform: { id: true },
-    terminals: { isAttached: true, withBackgroundLease: true, stopSession: true, closeTerminal: true },
+    terminals: { isAttached: true, withBackgroundLease: true, stopSession: true, closeTerminal: true, isTyping: true },
     sessionTools: true,
     list: true,
     registry: true,

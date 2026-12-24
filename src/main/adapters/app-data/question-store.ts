@@ -4,6 +4,8 @@
  * (`waiting-runs.ts`). Er weiß nach einem Neustart, welche Zeile schon gefragt und welche Antwort schon gesendet ist.
  */
 import * as v from 'valibot'
+import { QUESTION_FAILURES } from '../../../shared/agent-inbox/question-failures'
+import { orUndefined } from '../../../shared/util/lenient'
 import type { PathPlatform } from '../../../shared/path-containment'
 import { APP_FILES, type AppData } from '../../ports/app-data'
 import { finishedQuestion, QUESTION_PHASES, type AutopilotQuestionRuns } from '../../ports/autopilot-questions'
@@ -17,6 +19,7 @@ const runSchema = v.object({
   questionId: text(200),
   line: v.pipe(v.number(), v.integer(), v.minValue(1)),
   phase: v.picklist(QUESTION_PHASES),
+  failure: orUndefined(v.picklist(QUESTION_FAILURES)),
   answer: v.optional(v.object({ id: text(200), body: v.string() }))
 })
 

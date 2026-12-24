@@ -80,7 +80,8 @@ describe('Fragen aus einem bekannten Autopilot-Lauf', () => {
     const scope = service.follow(root)
     try {
       await vi.advanceTimersByTimeAsync(4500)
-      expect(read().phase).toBe('uncertain')
+      // Die Frage lässt sich weiter beantworten; erst nach einer Minute folgt ein zweiter Versuch.
+      expect(read().phase).toBe('holding')
       expect(sessions.stop).toHaveBeenCalledTimes(1)
       expect(sessions.resume).not.toHaveBeenCalled()
     } finally {

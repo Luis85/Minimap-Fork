@@ -169,6 +169,8 @@ export function createPluginContributions(log: Pick<Logger, 'error'>, fallbacks:
       each().find((one) => one.workflowDecisions)?.workflowDecisions,
     /** Meldet ein Warten auf eine Seite an jede Erweiterung, die davon erfahren will. */
     decisionWaits: (wait: InteractionWait): void => each().forEach((one) => one.decisionWaits?.(wait)),
+    /** Stellt gerade eine Erweiterung Rückfragen (die Inbox ist an)? */
+    asksAutopilotQuestions: (): boolean => each().some((one) => one.askAutopilotQuestion),
     /** Die erste Erweiterung, die Rückfragen stellt; ohne eine `unavailable`: Der Lauf endet mit *Frage offen*. */
     askAutopilotQuestion: (async (root, ask) =>
       each()

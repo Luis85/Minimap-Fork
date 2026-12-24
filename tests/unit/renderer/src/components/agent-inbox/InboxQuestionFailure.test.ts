@@ -40,6 +40,11 @@ it.each(CALL_REFUSALS)('nennt „%s“ an der Frage', async (reason) => {
   expect(wrapper.findAll('.unsent')).toHaveLength(1)
 })
 
+it('sagt an der Frage, dass die Antwort nach dem Ende des Laufs nicht mehr ankam (agent-inbox/13)', async () => {
+  const { wrapper } = await show({ [question.id]: 'run-ended' })
+  expect(wrapper.get('.unsent').text()).toContain(messages().inbox.questions.runEnded)
+})
+
 it('zeigt einen neuen Grund ohne neues Öffnen, vorher keinen', async () => {
   const { wrapper, api } = await show({})
   expect(wrapper.find('.unsent').exists()).toBe(false)

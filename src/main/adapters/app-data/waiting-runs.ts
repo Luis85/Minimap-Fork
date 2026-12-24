@@ -32,6 +32,7 @@ export const waitingRunFields = {
   sessionId: sessionIdSchema,
   actor: text(200),
   stoppedId: v.optional(attachSchema),
+  resumedAt: orUndefined(v.number()),
   failure: orUndefined(v.picklist(CALL_REFUSALS))
 }
 

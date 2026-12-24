@@ -1,8 +1,9 @@
 // Job 09 „Agenten koordinieren“, Use Case 8 (job.md). Nachgebaut sind nur der Agent und Claude Code: Der Verlauf des
 // Autopiloten (`autopilot-runs.json`) kennt den Lauf, die Journey schreibt für den Agenten die Zeile `**Frage:**` ins
 // Ticket, und die Ersatz-CLI schreibt den Aufruf `claude --bg --resume` nach `inbox-autopilot-argv.json`
-// (`fakeAutopilotPrint` in tests/fakes/). Wächter, Veröffentlichung, Speicher und Koordinator sind die der App. Ein
-// Archiveintrag hält die Session aus dem Raster, damit sich kein Terminal an sie hängt.
+// (`fakeAutopilotPrint` in tests/fakes/). Wächter, Veröffentlichung, Speicher und Koordinator sind die der App. Im
+// zweiten Fall zeigt das Raster die Session, und die App hängt sich mit `claude attach` an sie, wie im Alltag; im ersten
+// hält ein Archiveintrag sie aus dem Raster, damit sich kein Terminal an sie hängt.
 import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { host } from '../../support/driver.mjs'
@@ -24,6 +25,10 @@ const archive = join(e2eRoot, 'desktop-sessions', 'demo-account', 'demo-project'
 const record = join(archive, 'local_' + sessionId + '.json')
 const transcriptFile = join(e2eRoot, 'claude', 'projects', project.replace(/[^a-zA-Z0-9]/g, '-'), sessionId + '.jsonl')
 const jobFile = join(e2eRoot, 'claude', 'jobs', attachId, 'state.json')
+/** Je Start von `claude attach` eine Zeile (terminal-fixture.cjs). */
+const attachInput = join(e2eRoot, 'eingabe-' + attachId)
+const attachStarts = async () =>
+  (await readFile(attachInput + '.starts', 'utf8').catch(() => '')).split('\n').filter(Boolean).length
 const ticketText = (comments) =>
   `---\nstage: build\n---\n# 13: ${title}\n\n**Status:** ready-for-agent\n\n## Comments\n${comments}`
 
@@ -44,9 +49,14 @@ const storedPhase = async () => {
   return JSON.parse(text)[folderKey(await realpath(project))]?.at(-1)?.phase
 }
 
-/** Der Orchestrator als archivierte Session mit Transkript, die im Hintergrund an seinem Ticket arbeitet. */
-async function workingOrchestrator(cwd) {
-  await publish(archive, 'local_' + sessionId + '.json', JSON.stringify({ cliSessionId: sessionId, isArchived: true }))
+/** Der Orchestrator als Session mit Transkript, `archived` außerhalb des Rasters, die im Hintergrund an seinem Ticket arbeitet. */
+async function workingOrchestrator(cwd, archived) {
+  if (archived)
+    await publish(
+      archive,
+      'local_' + sessionId + '.json',
+      JSON.stringify({ cliSessionId: sessionId, isArchived: true })
+    )
   await mkdir(join(transcriptFile, '..'), { recursive: true })
   const message = { role: 'user', content: 'Orchestrator für das Ticket.' }
   const line = { sessionId, cwd, timestamp: new Date().toISOString(), type: 'user', message }
@@ -79,18 +89,21 @@ nordlicht(({ restartAndOpenProject }) => {
   test.describe('Agenten koordinieren › Dem Autopilot antworten', () => {
     const state = useStartState()
 
-    test('Die Antwort aus der Inbox setzt den angehaltenen Autopilot-Lauf mit genau diesem Text fort', async () => {
+    /** Der Weg von der Frage im Ticket bis zur fortgesetzten Session; `archived`: ohne Terminal der App. */
+    async function answerRun({ archived }) {
       const cwd = await realpath(project)
 
       await test.step('Minimap neu starten und Nordlicht öffnen: Der Orchestrator arbeitet an seinem Ticket', async () => {
         state.extra.push(transcriptFile, callFile, jobFile, feature, record)
+        state.extra.push(attachInput, attachInput + '.starts')
         state.extra.push(await appFile('autopilot-runs.json'), await appFile('autopilot-questions.json'))
         await mkdir(join(project, ticket, '..'), { recursive: true })
         await writeFile(join(project, ticket), ticketText(''))
-        await workingOrchestrator(cwd)
+        await workingOrchestrator(cwd, archived)
         await knownRun(cwd)
         await restartAndOpenProject()
         await waitUntil(async () => (await orchestrator())?.status === 'running')
+        if (!archived) await expect.poll(attachStarts).toBe(1)
       })
 
       await test.step('„Autopilot aus“: Das Ticket steht unter „In Arbeit“', async () => {
@@ -101,7 +114,8 @@ nordlicht(({ restartAndOpenProject }) => {
       await test.step('Der Orchestrator schreibt seine Frage ins Ticket und endet: Das Ticket wartet', async () => {
         await askInTicket(cwd)
         await expect(waitingRow()).toContainText('wartet auf Entscheidung')
-        await expect.poll(storedPhase, { timeout: 20_000 }).toBe('waiting')
+        // Ein Terminal der App bleibt bis zur Antwort: Der Lauf hält die Session noch nicht an.
+        await expect.poll(storedPhase, { timeout: 20_000 }).toBe(archived ? 'waiting' : 'active')
       })
 
       await test.step('„Schließen“: Die Frage steht unter „Was dich braucht“', async () => {
@@ -116,6 +130,7 @@ nordlicht(({ restartAndOpenProject }) => {
       })
 
       await test.step('Antwort schreiben', async () => {
+        if (!archived) expect(await storedPhase()).toBe('active')
         await answerField().fill(answer)
         await expect(answerField()).toHaveValue(answer)
       })
@@ -130,6 +145,17 @@ nordlicht(({ restartAndOpenProject }) => {
       await test.step('Die Session arbeitet wieder (agents.json)', async () => {
         expect((await agents()).find((entry) => entry.sessionId === sessionId)?.status).toBe('busy')
       })
-    })
+
+      if (archived) return
+      await test.step('Das Raster hängt das Terminal wieder an die fortgesetzte Session (attach)', async () => {
+        await expect.poll(attachStarts, { timeout: 20_000 }).toBe(2)
+      })
+    }
+
+    test('Die Antwort aus der Inbox setzt den angehaltenen Autopilot-Lauf mit genau diesem Text fort', () =>
+      answerRun({ archived: true }))
+
+    test('Zeigt das Raster den Autopilot-Lauf, trennt erst die Antwort sein Terminal und setzt ihn fort', () =>
+      answerRun({ archived: false }))
   })
 })

@@ -68,3 +68,14 @@ export function questionState(
   const open = thread.lifecycle === 'open' && openQuestions(thread.messages).some(({ id }) => id === question.id)
   return open ? 'open' : 'closed'
 }
+
+/**
+ * Fehlt die Frage des Laufs in einer vollständigen Lesung? Nur eine solche nennt `checkout`. Kennt die Lesung die
+ * Unterhaltung, aber kann sie nicht lesen, fehlt sie nicht.
+ */
+export function missingFrom(run: AutopilotQuestionRun, snapshot: InboxSnapshot): boolean {
+  if (snapshot.checkout === undefined || snapshot.diagnostics.some(({ entry }) => entry.includes(run.threadId)))
+    return false
+  const thread = snapshot.threads.find(({ id }) => id === run.threadId)
+  return !thread?.messages.some(({ id }) => id === run.questionId)
+}

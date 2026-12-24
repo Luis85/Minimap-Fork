@@ -3,7 +3,7 @@ import { DEFAULT_REVIEW_LIMIT } from '../../shared/autopilot/config'
 import { sessionPrint } from '../../shared/autopilot/session-print'
 import type { AutopilotDependencies } from './watcher-dependencies'
 import type { Look } from './start-selection'
-import { askQuestions } from './ask-questions'
+import { questionAsks } from './ask-questions'
 import type { syncReader, syncSchedule } from './sync'
 import { pendingReviews } from './owned-worktrees'
 
@@ -20,27 +20,29 @@ async function readPlan(deps: AutopilotDependencies, root: AbsolutePath, tickets
 
 /** Wer wartet, was nicht hinausging und welche Rückfragen gestellt sind (Q94, cli-aufrufe/53, agent-inbox/13). */
 export async function waitsOf(
-  deps: Pick<AutopilotDependencies, 'decidingSessions' | 'unsentDecisions' | 'askedQuestions'>,
+  deps: Pick<AutopilotDependencies, 'decidingSessions' | 'unsentDecisions' | 'askedQuestions' | 'resumedSessions'>,
   root: AbsolutePath
 ) {
-  const [deciding = [], unsent = [], asked = []] = await Promise.all([
+  const [deciding = [], unsent = [], asked = [], resumed = []] = await Promise.all([
     deps.decidingSessions?.(root),
     deps.unsentDecisions?.(root),
-    deps.askedQuestions?.(root)
+    deps.askedQuestions?.(root),
+    deps.resumedSessions?.(root)
   ])
-  return { deciding, unsent, asked }
+  return { deciding, unsent, asked, resumed }
 }
 
 /** Der Fingerabdruck einer Lesung: die Sessions und worauf ihre Läufe warten (Q94, I9). */
 export const printOf = (
   sessions: Parameters<typeof sessionPrint>[0],
-  { deciding, unsent, asked }: Awaited<ReturnType<typeof waitsOf>>
+  { deciding, unsent, asked, resumed }: Awaited<ReturnType<typeof waitsOf>>
 ): string =>
   [
     sessionPrint(sessions),
     deciding.join(','),
     unsent.map(({ id }) => id).join(','),
-    asked.map(({ messageId, state }) => `${messageId}:${state}`).join(',')
+    asked.map(({ messageId, state }) => `${messageId}:${state}`).join(','),
+    resumed.map(({ sessionId, until }) => `${sessionId}:${until}`).join(',')
   ].join('|')
 
 /** Auch die letzte Startprüfung und ein manueller Versuch sehen dieselben Ansprüche und Git-Probleme. */
@@ -49,6 +51,7 @@ export function watcherRead(
   remember: (root: string, print: string | undefined) => void,
   folder: (root: string) => FolderSync | undefined
 ) {
+  const askQuestions = questionAsks(deps)
   return async function look(environmentPath: AbsolutePath): Promise<Look | undefined> {
     const seenSince = deps.now()
     const sessions = await deps.sessionsOf(environmentPath)
@@ -63,7 +66,8 @@ export function watcherRead(
     if (snapshot.problem) return undefined
     // Erst fragen, dann lesen, wer wartet: Diese Lesung beurteilt den Lauf schon mit seiner Anmeldung.
     const reading = { workflow, sessions, seenSince, tickets: snapshot.tickets, asked: before.asked }
-    const waits = (await askQuestions(deps, environmentPath, reading)) ? await waitsOf(deps, environmentPath) : before
+    const { any, asking } = await askQuestions(environmentPath, reading)
+    const waits = any ? await waitsOf(deps, environmentPath) : before
     if (waits !== before) remember(environmentPath, printOf(sessions, waits))
     const plan = await readPlan(deps, environmentPath, snapshot.tickets)
     if (!plan) return
@@ -81,7 +85,8 @@ export function watcherRead(
       snapshot,
       worktrees,
       sessions,
-      ...waits
+      ...waits,
+      asking
     }
   }
 }

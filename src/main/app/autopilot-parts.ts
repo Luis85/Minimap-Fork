@@ -1,4 +1,3 @@
-import type { AskAutopilotQuestion } from '../ports/autopilot-questions'
 import type { AutopilotProfile } from '../ports/autopilot-profile'
 import type { GitHubClient } from '../ports/github-client'
 import type { IncrementReader } from '../ports/increment-plan'
@@ -12,6 +11,7 @@ import type { AbsolutePath } from '../../shared/brands'
  * seines Ordners am Leben, bis es schließt oder neu lädt. `autopilotWiring` baut
  * davor den Start ohne Klick (always-on-agents/03, `unattended-start-parts.ts`).
  */
+import type { PluginContributions } from '../ipc/plugins/contributions'
 import type { GitAutomation } from '../ipc/plugins/git-assembly'
 import type { GitWorktrees } from '../ports/git'
 import type { HeadlessRun } from './headless'
@@ -24,6 +24,7 @@ import {
   createAutopilot,
   askedQuestions,
   decidingSessions,
+  resumedSessions,
   unsentDecisions,
   type UnattendedStart
 } from '../autopilot'
@@ -59,8 +60,8 @@ interface AutopilotParts {
   automation: GitAutomation
   locks?: AutopilotLocks | undefined
   headless?: HeadlessRun | undefined
-  /** Stellt die Rückfrage eines Laufs in der Inbox (Beitrag `askAutopilotQuestion`). */
-  askQuestion?: AskAutopilotQuestion | undefined
+  /** Stellt die Rückfrage eines Laufs in der Inbox, und ob sie es gerade kann: Ist sie aus, wartet kein Lauf. */
+  questionAsks?: Pick<PluginContributions, 'askAutopilotQuestion' | 'asksAutopilotQuestions'> | undefined
   platform: Pick<HostPlatform, 'id'>
   pilotProfile: AutopilotProfile
   boardConfig: BoardConfig
@@ -84,7 +85,7 @@ function autopilotOf({
   automation,
   locks,
   headless,
-  askQuestion,
+  questionAsks,
   platform,
   pilotProfile,
   boardConfig,
@@ -149,11 +150,18 @@ function autopilotOf({
     ticketWorktree: (environmentPath, ticket) => worktrees.ticketWorktree(environmentPath, ticket),
     markAutomatic: (sessionId) => sessions.markAutomatic(sessionId),
     // Wessen Session wartet auf eine Entscheidung (Q94)? Dieselben Läufe wie beim Koordinator der Inbox.
-    decidingSessions: (root) => decidingSessions(pilotProfile.decisions, root, pilotProfile.questions),
+    // Ohne Fenster zählen offene Rückfragen immer: Ob die App sie gerade stellt, weiß die Kommandozeile nicht.
+    decidingSessions: (root) =>
+      decidingSessions(
+        pilotProfile.decisions,
+        root,
+        headless || (questionAsks?.asksAutopilotQuestions() ?? true) ? pilotProfile.questions : undefined
+      ),
+    resumedSessions: (root) => resumedSessions(pilotProfile.decisions, root, pilotProfile.questions, Date.now()),
     unsentDecisions: (root) => unsentDecisions(pilotProfile.decisions, root, pilotProfile.questions),
     askedQuestions: (root) => askedQuestions(pilotProfile.questions, root),
     // Ohne Fenster könnte niemand antworten: Der Lauf endet wie bisher mit *Frage offen* (agent-inbox/13).
-    askQuestion: headless ? undefined : askQuestion,
+    askQuestion: headless ? undefined : questionAsks?.askAutopilotQuestion,
     // Der Umzug der lokalen Auswahl (always-on-agents/20, Q109) markiert über den Schreibweg der Spec.
     markFeatures: async (environmentPath, features) =>
       setFeatureAutopilot(

@@ -18,7 +18,10 @@ const t = useMessages()
 const memory = useInboxViewStore()
 const failures = useInboxQuestionFailures()
 /** Die Antwort auf diese Rückfrage des Autopiloten ging nicht hinaus (cli-aufrufe/57). */
-const unsent = computed(() => failures.entries[props.message.id])
+const unsent = computed(() => {
+  const failure = failures.entries[props.message.id]
+  return failure === 'run-ended' ? t.value.inbox.questions.runEnded : failure && t.value.failures.refusals[failure]
+})
 const seen = computed(() => memory.seen.has(props.message.id))
 const label = computed(() => (seen.value ? t.value.inbox.view.markUnread : t.value.inbox.view.markRead))
 </script>
@@ -26,7 +29,7 @@ const label = computed(() => (seen.value ? t.value.inbox.view.markUnread : t.val
   <InboxQuestionCard v-if="question" :message="message" :thread="thread" :profiles="profiles" />
   <p v-if="unsent" class="unsent">
     <InboxDeliveryStatus status="failed" />
-    <span>{{ t.failures.refusals[unsent] }}</span>
+    <span>{{ unsent }}</span>
   </p>
   <button v-if="isIncoming(message)" class="button quiet mark small" @click="memory.mark([message.id], !seen)">
     {{ label }}

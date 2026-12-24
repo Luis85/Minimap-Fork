@@ -3,7 +3,8 @@
  * dem Ticket (agent-inbox/13). Die Speicher schreibt der Koordinator der Inbox.
  */
 import type { AbsolutePath } from '../../shared/brands'
-import type { AskedQuestion, UnsentDecision } from '../../shared/autopilot/run-waits'
+import { isCallRefusal } from '../../shared/cli-calls/types'
+import type { AskedQuestion, HeldSession, UnsentDecision } from '../../shared/autopilot/run-waits'
 import { finishedDecision, type AutopilotDecisionRun, type AutopilotDecisionRuns } from '../ports/autopilot-decisions'
 import { finishedQuestion, type AutopilotQuestionRun, type AutopilotQuestionRuns } from '../ports/autopilot-questions'
 
@@ -26,6 +27,23 @@ export async function decidingSessions(
   return waiting.map((run) => run.sessionId)
 }
 
+/** So lange nach dem Fortsetzen gilt eine Session als laufend, auch wenn die Liste sie noch nicht so zeigt. */
+const RESUME_SHOWS_MS = 60_000
+
+/** Eben mit Freigabe oder Antwort fortgesetzte Sessions, je Session nach ihrem letzten Fortsetzen. */
+export async function resumedSessions(
+  decisions: Decisions,
+  root: AbsolutePath,
+  questions: Questions,
+  now: number
+): Promise<readonly HeldSession[]> {
+  const latest = new Map<string, number>()
+  for (const { sessionId, phase, resumedAt } of [...(await decisions.list(root)), ...(await questions.list(root))])
+    if (phase === 'resumed' && resumedAt !== undefined && resumedAt <= now)
+      latest.set(sessionId, Math.max(latest.get(sessionId) ?? 0, resumedAt + RESUME_SHOWS_MS))
+  return [...latest].flatMap(([sessionId, until]) => (until > now ? [{ sessionId, until }] : []))
+}
+
 /** Von den Läufen eines Speichers, was sicher nicht hinausging; je Session zählt nur ihr letzter Lauf. */
 function unsentOf<Run extends Pick<AutopilotDecisionRun | AutopilotQuestionRun, 'sessionId' | 'phase' | 'failure'>>(
   runs: readonly Run[],
@@ -33,7 +51,9 @@ function unsentOf<Run extends Pick<AutopilotDecisionRun | AutopilotQuestionRun, 
 ): UnsentDecision[] {
   const latest = new Map(runs.map((run) => [run.sessionId, run]))
   return [...latest.values()].flatMap((run) =>
-    run.phase === 'uncertain' && run.failure ? [{ id: idOf(run), sessionId: run.sessionId, failure: run.failure }] : []
+    run.phase === 'uncertain' && run.failure && isCallRefusal(run.failure)
+      ? [{ id: idOf(run), sessionId: run.sessionId, failure: run.failure }]
+      : []
   )
 }
 

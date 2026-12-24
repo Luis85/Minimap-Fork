@@ -211,6 +211,12 @@ Datei: `autopilot-fortsetzen.e2e.mjs`
 7. „Antworten“ → Mitschrift `--bg --resume <Session> -- <Antwort>`.
 8. `agents.json` → die Session ist `busy`.
 
+### Journey: Zeigt das Raster den Autopilot-Lauf, trennt erst die Antwort sein Terminal und setzt ihn fort
+
+Dieselben Schritte ohne Archiveintrag: Das Raster zeigt die Session, `claude attach` läuft. Nach Schritt 3 und bis zur
+Antwort bleibt sie angehängt und unberührt (`active` im Speicher der Rückfragen). Nach Schritt 8 hängt das Raster das
+Terminal wieder an: ein zweiter Start von `claude attach`.
+
 ## 9. Agenten einrichten
 
 Datei: `agenten-anlegen.e2e.mjs`

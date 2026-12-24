@@ -115,6 +115,59 @@ describe('Wächter: Rückfrage aus dem Ticket (agent-inbox/13)', () => {
     expect(lastRun(closed)?.end).toBeUndefined()
   })
 
+  it('bleibt offen, solange die Inbox gerade nicht kann, und fragt von selbst noch einmal', async () => {
+    const w = await running(true)
+    w.inbox.held = 2
+    write(w, QUESTION)
+    w.idle('01')
+    for (const calls of [1, 2]) {
+      const run = await (calls === 1 ? look(w) : settled().then(() => lastRun(w)))
+      expect(run).toMatchObject({ result: 'running' })
+      expect(run?.end).toBeUndefined()
+      expect(w.published.at(-1)!.stuck).toEqual([])
+      expect(w.askQuestion).toHaveBeenCalledTimes(calls)
+      // Ohne Änderung an Board oder Sessions: Der Wecker des Wächters stößt die nächste Lesung an.
+      const wake = w.wakes.filter(({ cancelled }) => !cancelled).at(-1)!
+      expect(wake.ms).toBeLessThanOrEqual(15_000)
+      w.tick(wake.ms)
+      wake.run()
+      await settled()
+    }
+    expect(lastRun(w)).toMatchObject({ result: 'deciding', question: { messageId: 'frage-1' } })
+    expect(w.askQuestion).toHaveBeenCalledTimes(3)
+    expect(new Set(w.askQuestion.mock.calls.map(([, ask]) => JSON.stringify(ask))).size).toBe(1)
+  })
+
+  it('eben fortgesetzt läuft er, auch wenn die Liste die Session mehrmals noch als frei oder beendet zeigt', async () => {
+    const w = await asked()
+    w.inbox.asked[0]!.state = 'finished'
+    w.resumed.push({ sessionId: 's-01', until: 1_000_000 })
+    w.sessions[0]!.status = 'ended'
+    for (let read = 0; read < 3; read++) expect(await look(w)).toMatchObject({ result: 'running' })
+    expect(w.published.at(-1)!.stuck).toEqual([])
+    expect(lastRun(w)?.end).toBeUndefined()
+    // Kommt sie nie, liest der Wächter nach der Frist von selbst und beendet den Lauf.
+    const wake = w.wakes.filter(({ cancelled }) => !cancelled).at(-1)!
+    w.tick(wake.ms)
+    wake.run()
+    await settled()
+    expect(lastRun(w)).toMatchObject({ result: 'stuck' })
+  })
+
+  it('wartet bei abgeschalteter Inbox nicht auf eine Entscheidung und geht nach dem Einschalten weiter', async () => {
+    const w = await asked()
+    w.sessions[0]!.status = 'ended'
+    w.inbox.off = true
+    for (let read = 0; read < 3; read++) {
+      const run = await look(w)
+      expect(run).toMatchObject({ result: 'needs-you' })
+      expect(run?.end).toBeUndefined()
+      expect(run?.question).toBeUndefined()
+    }
+    w.inbox.off = false
+    expect(await look(w)).toMatchObject({ result: 'deciding', question: { messageId: 'frage-1' } })
+  })
+
   it('nennt den Grund einer Antwort oder Freigabe, die zwischen zwei Blicken nicht hinausging (cli-aufrufe/57)', async () => {
     const w = await running(true)
     w.idle('01')

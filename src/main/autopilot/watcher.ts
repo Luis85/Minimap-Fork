@@ -30,7 +30,7 @@ import { createPrSelection } from './pr-selection'
 import { selectionOffer, type AdoptOutcome } from '../../shared/autopilot/selection-offer'
 import { adoptSelection } from './adopt-selection'
 import { printOf, waitsOf, watcherRead } from './watcher-read'
-import { queueFor, selectedSettings, type Look } from './start-selection'
+import { heldSessions, queueFor, selectedSettings, type Look } from './start-selection'
 import type { TicketStartSettings } from './start-ticket'
 import { manualRetry } from './retry'
 import { observedRuns, runsView, startedRun, type AutopilotView } from '../../shared/autopilot/runs'
@@ -126,8 +126,8 @@ export function createAutopilot(deps: AutopilotDependencies) {
   }
 
   /**
-   * Stellt den Wecker des Ordners auf die früheste Frist von „gerade gestartet“
-   * und „wartet auf den Worktree“: Dann liest der Wächter neu, auch wenn sonst
+   * Stellt den Wecker des Ordners auf die früheste Frist von „gerade gestartet“,
+   * „wartet auf den Worktree“, „eben fortgesetzt“ und einer noch ausstehenden Rückfrage: Dann liest der Wächter neu, auch wenn sonst
    * nichts meldet. Ein Wecker je Ordner, keine Schleife.
    */
   function wake(environmentPath: AbsolutePath, deadlines: readonly { until: number }[]): void {
@@ -197,7 +197,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
     starts.settling = settling
     const waiting = stillWaiting(starts.waiting, queue, now())
     starts.waiting = waiting
-    wake(environmentPath, [...settling, ...waiting, ...(queue.remote ?? [])])
+    wake(environmentPath, [...settling, ...waiting, ...(queue.remote ?? []), ...heldSessions(found)])
     deps.runs.update(environmentPath, (runs) =>
       observedRuns(runs, {
         ...found,

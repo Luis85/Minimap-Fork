@@ -3,7 +3,7 @@
  * (cli-aufrufe/53, offen aus 20): zu langer Text und jeder Grund des Startdiensts.
  */
 import { expect, it, vi } from 'vitest'
-import { afterResume } from '@src/main/agent-inbox/autopilot-questions'
+import { afterResume } from '@src/main/agent-inbox/session-hold'
 import { resumeQuestion } from '@src/main/ipc/plugins/inbox/resume'
 import type { BackgroundTurnControl } from '@src/main/ports/agent-provider'
 import type { AutopilotQuestionRun } from '@src/main/ports/autopilot-questions'
@@ -31,8 +31,14 @@ const resume = (outcome: Outcome) =>
   resumeQuestion({
     automation: undefined,
     sessions: () => ({ sessionIdOfAttachId: async () => run.sessionId }),
-    inspect: vi.fn(),
-    background: { stop: vi.fn(), resume: async () => outcome }
+    inspect: async () => ({ state: 'stopped', attachId: run.stoppedId! }),
+    background: {
+      stop: vi.fn(),
+      resume: async (_id, _job, _cwd, _body, stillStopped) => {
+        await stillStopped()
+        return outcome
+      }
+    }
   })(root, run, () => true)
 
 it.each(CALL_REFUSALS)('hält %s am Lauf fest', async (reason) => {
@@ -44,5 +50,9 @@ it.each(CALL_REFUSALS)('hält %s am Lauf fest', async (reason) => {
 it('nennt keinen Grund, wenn offen ist, ob die Antwort ankam, und setzt sonst fort', async () => {
   for (const reason of ['unclear', 'failed', 'unavailable'] as const)
     expect(afterResume(await resume({ reason }))).toEqual({ phase: 'uncertain' })
-  expect(afterResume(await resume({ value: { attachId: aid('neu7'), copy: false } }))).toEqual({ phase: 'resumed' })
+  expect(afterResume(await resume({ value: { attachId: aid('neu7'), copy: false } }))).toEqual({
+    phase: 'resumed',
+    resumedAt: expect.any(Number)
+  })
+  expect(afterResume({ reason: 'not-sent' })).toEqual({ phase: 'waiting' })
 })

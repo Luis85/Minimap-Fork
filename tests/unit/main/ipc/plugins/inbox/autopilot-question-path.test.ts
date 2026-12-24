@@ -15,7 +15,7 @@ import {
   createInboxCoordinator,
   createInboxReadModel,
   createInboxThreadWriter,
-  type AskingSessions
+  type AutopilotQuestionSessions
 } from '@src/main/agent-inbox'
 import { answerInboxQuestion } from '@src/main/agent-inbox/question-actions'
 import { askedQuestions, decidingSessions, unsentDecisions } from '@src/main/autopilot'
@@ -87,9 +87,10 @@ function app(
   })
   const live = () => w.sessions[0]!
   const sent = vi.fn<(body: string | undefined) => void>()
-  const sessions: AskingSessions = {
+  const sessions: AutopilotQuestionSessions = {
     lease: async (_id, work) => work(),
     takeOver: async (_id, work) => work(),
+    isTyping: () => false,
     inspect: async () => {
       if (live().status === 'running') return { state: 'busy' }
       return { state: live().status === 'ended' ? 'stopped' : 'free', attachId }
@@ -222,7 +223,8 @@ it('stellt nach einem Abbruch zwischen Veröffentlichung und Anmeldung dieselbe 
   const first = app(w, appData, () => async () => {
     throw new Error('beendet')
   })
-  expect(await first.askQuestion(root, ask)).toBe('unavailable')
+  // Der Speicher nahm die Anmeldung gerade nicht an: Der Lauf bleibt offen, die nächste Lesung fragt wieder.
+  expect(await first.askQuestion(root, ask)).toBe('later')
   const published = (await first.read()).threads
   expect(published).toHaveLength(1)
   expect(await first.store.list(root)).toEqual([])
