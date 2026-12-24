@@ -60,7 +60,7 @@ Entscheidungen beim Bau:
 Prüfung mit echtem Programm (Kriterium 8), im Entwicklungs-Profil, nie in Sessions des Nutzers:
 
 1. `npm run live -- start --folder=<Testordner mit Git>`, den Ordner öffnen. Einstellungen › Agenten-API: `minimap` an. Interaktionen für den Ordner an.
-2. Neue Session „Claude Code“ (Chat), Profil Lesen, Prompt: „Rufe `view_show` für README.md auf, danach `interactions_create` mit einer Auswahl aus zwei Optionen, und nenne beide Ergebnisse.“ Erwartet: Die Ansicht öffnet README.md, die Frage erscheint in Minimap, die Session nennt beide Ergebnisse, keine Rückfrage nach Erlaubnis für `mcp__minimap__*`.
+2. Neue Session „Claude Code“ (Chat), Profil Lesen, Prompt: „Rufe `view_show` auf, danach `open_file` für README.md, danach `interactions_create` mit einer Auswahl aus zwei Optionen, und nenne alle Ergebnisse.“ Erwartet: `view_show` nennt, was der Nutzer gerade sieht; `open_file` (seit Ticket 10) öffnet README.md oder schlägt es vor, solange der Fokus in einem Feld steht; die Frage erscheint in Minimap; die Session nennt alle Ergebnisse, keine Rückfrage nach Erlaubnis für `mcp__minimap__*`.
 3. Die Frage beantworten: Die Antwort kommt in derselben Session an.
 4. Einstellungen › Anbieter › „Claude Code im abgesicherten Modus starten“ an, Schritt 2 in einer neuen Session. Erwartet: dasselbe Ergebnis.
 5. Während des Laufs die Befehlszeile des Prozesses `claude` ansehen (Windows: `Get-CimInstance Win32_Process -Filter "Name='claude.exe'" | Select CommandLine`): Sie enthält kein `mma_`.
@@ -78,6 +78,12 @@ Prüfung mit echtem Programm (Kriterium 8), im Entwicklungs-Profil, nie in Sessi
 - **7, 8, Codex im Chat:** nicht geprüft. Der Chat braucht eine eigene Anmeldung von Minimap bei ChatGPT im Browser (`signed-out`, obwohl `codex login status` angemeldet meldet); die macht nur der Nutzer. Im Terminal geprüft: Mit dem Eintrag `url` startet Codex ohne unseren Server, wie entschieden.
 - **9, „Codex · Terminal“:** beide Aufrufe bestanden, der Name der Session offen. `view_show` lief ohne Rückfrage; vor `interactions_create` fragt Codex „Allow the minimap MCP server to run tool …?“ (hier mit `-a on-request`, einmal erlaubt). Danach `pending`, die Frage steht unter „Entscheidungen“. Nach einem Neustart der App, das Terminal war zu, hieß die Session dort „Unbekannte Session“; bei offenem Terminal nicht angesehen. Kein `mma_` in der Befehlszeile.
 
-Zu Schritt 2: `view_show` nimmt keine Datei an, es sagt, was der Nutzer gerade sieht. „Die Ansicht öffnet README.md“ ist falsch erwartet, kein Fehler der App.
+Zu Schritt 2: `view_show` nimmt keine Datei an, es sagt, was der Nutzer gerade sieht. „Die Ansicht öffnet README.md“ ist falsch erwartet, kein Fehler der App. *(Berichtigt 2026-12-24: Schritt 2 ruft zum Öffnen jetzt `open_file` aus Ticket 10 auf; damit noch nicht mit echtem Claude geprüft.)*
 
 **Fehler A, Start aus dem Dialog endet mit „abgebrochen“, ohne Grund** (dreimal gesehen; mit `pull-requests` aus startet derselbe Dialog): Hat das Repo `extensions.worktreeConfig`, lehnt `safeConfig` ab (`src/main/adapters/git-cli/personal.ts:23` und `:94`, `blocked`). `src/renderer/src/stores/personal-target.ts:223` macht daraus `worktree-cancelled`, und die Oberfläche zeigt einen Abbruch, den niemand auslöste. Vorschlag: eine eigene Art mit Grund statt `worktree-cancelled`; und prüfen, ob `extensions.worktreeConfig` allein sperren muss.
+
+2026-12-24 (Nacharbeit zur Prüfung, Claude):
+
+- **Session endete, während Minimap zu war:** `endGone` prüft jetzt auch die gemerkten Sessions früherer Starts. Nennt eine Abfrage die Session nicht mehr, steht in ihrer Datei kein Server. Antwortet ihr Konto nicht, bleibt die Datei bis zum nächsten Mal.
+- **„Unbekannte Session“ bei Codex im Terminal:** kein Verlust durch den Neustart. Minimap kennt nur die Kennung des Terminals, nicht das Gespräch in der CLI, und führt Codex im Terminal nie in der Liste der Sessions. Die Frage speichert aber ihren Anbieter; „Entscheidungen“ und der Rahmen nennen ihn jetzt („Codex“).
+- **Rückfrage von Codex vor `interactions_create`:** folgt aus der eigenen Einstellung des Nutzers in Codex und bleibt.
