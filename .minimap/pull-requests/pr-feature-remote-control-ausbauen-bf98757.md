@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-feature-remote-control-ausbauen-bf98757"
 title: "Remote Control ausbauen: Sessions, Pull Requests und native Sessions vom Handy starten"
-stage: "design"
+stage: "in-development"
 claim:
   status: "claimed"
   since: "2026-12-24T10:10:18.528Z"
@@ -13,7 +13,7 @@ branch: "feature/remote-control-ausbauen"
 base: "main"
 worktree: ".claude/worktrees/feature-remote-control-ausbauen"
 created_at: "2026-12-24T10:10:18.528Z"
-updated_at: "2026-12-24T10:21:13.164Z"
+updated_at: "2026-12-24T11:48:33.919Z"
 github:
   number: 358
   url: "https://github.com/MichaelKayos/Minimap/pull/358"
@@ -25,41 +25,41 @@ github:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:design"
+    - "stage:in-development"
   milestone: null
-  head_sha: "2bb504ba70df58aa99fa9f2608de829c42744acb"
+  head_sha: "254cd6b38d657de9042c4d295bda2479393d935f"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
-  mergeable: "mergeable"
-  merge_state: "clean"
+  mergeable: "unknown"
+  merge_state: "unknown"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 0
+    passing: 7
     failing: 0
     pending: 0
-    skipped: 0
+    skipped: 20
     failing_names: []
-  additions: 2506
+  additions: 3169
   deletions: 0
-  changed_files: 19
-  commits: 1
+  changed_files: 28
+  commits: 3
   comments: 0
   closing_issues: []
   created_at: "2026-12-24T10:21:10Z"
-  updated_at: "2026-12-24T10:21:12Z"
+  updated_at: "2026-12-24T11:48:33Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-24T10:21:13.164Z"
+  synced_at: "2026-12-24T11:48:33.919Z"
 ---
 
 # Remote Control ausbauen: Sessions, Pull Requests und native Sessions vom Handy starten
 
-`pr-feature-remote-control-ausbauen-bf98757` · [#358](https://github.com/MichaelKayos/Minimap/pull/358) · Stufe: design
+`pr-feature-remote-control-ausbauen-bf98757` · [#358](https://github.com/MichaelKayos/Minimap/pull/358) · Stufe: in-development
 
 ## Worum es geht
 
