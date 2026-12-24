@@ -74,6 +74,27 @@ describe('Projektbibliothek', () => {
     expect(await library.create({ file: 'Drei.bpmn', definition })).toMatchObject({ reason: 'exists' })
   })
 
+  // Nacheinander stünde jede Datei einzeln hinter dem übrigen Lesen der App an; das Einschalten dauerte Minuten.
+  it('liest seine Dateien gleichzeitig und nennt sie in fester Reihenfolge', async () => {
+    const names = ['A.bpmn', 'B.bpmn', 'C.bpmn']
+    const texts = names.map((name) => value(writeBpmn({ ...definition, id: name, name }, metadata)).text)
+    const files = memoryFiles(Object.fromEntries(names.map((name, i) => ['.minimap/workflows/' + name, texts[i]!])))
+    const all = Promise.withResolvers<void>()
+    let reading = 0
+    const library = createWorkflowLibrary(
+      {
+        ...files,
+        readText: async (...input) => {
+          if (++reading === names.length) all.resolve()
+          await all.promise
+          return files.readText(...input)
+        }
+      },
+      absolutePath('/projekt')
+    )
+    expect(value(await library.list()).items.map((item) => item.file)).toEqual(names)
+  })
+
   it('speichert einen Entwurf mit seinen XML-Metadaten und schützt einen externen Stand', async () => {
     const { library } = setup()
     const base = value(await library.open({ file }))

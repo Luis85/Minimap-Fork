@@ -55,8 +55,8 @@ export function createWorkflowLibrary(files: EnvironmentFiles, environment: Abso
     const names = await entries.list()
     if (!Array.isArray(names)) return failed(folder, names.reason)
     const result: Library = { documents: [], problems: [] }
-    for (const file of names) {
-      const item = await read(file)
+    // Gleichzeitig: Nacheinander stünde jede Datei einzeln hinter dem Lesen der Tickets an, das Einschalten Minuten.
+    for (const item of await Promise.all(names.map(read))) {
       if ('reason' in item) result.problems.push(item)
       else result.documents.push(item)
     }
