@@ -10,16 +10,17 @@ const WRITE_MS = 60_000
 
 const common = { credentials: 'omit', redirect: 'error' } as const
 
-/** Mit `body` ein POST, sonst ein GET. */
-export async function request(token: string, path: string, body?: unknown): Promise<Answer> {
+/** Mit `body` ein POST, sonst ein GET. `left` bricht ab, wenn niemand mehr auf die Antwort wartet. */
+export async function request(token: string, path: string, body?: unknown, left?: AbortSignal): Promise<Answer> {
   const write = body !== undefined
+  const late = AbortSignal.timeout(write ? WRITE_MS : READ_MS)
   try {
     const response = await fetch(path, {
       ...common,
       method: write ? 'POST' : 'GET',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: write ? JSON.stringify(body) : null,
-      signal: AbortSignal.timeout(write ? WRITE_MS : READ_MS)
+      signal: left ? AbortSignal.any([left, late]) : late
     })
     return { status: response.status, text: await response.text() }
   } catch {
@@ -32,6 +33,8 @@ interface DeviceInfo {
   label: string
   control: boolean
   start: boolean
+  /** Ob der Rechner Pull Requests anbietet. */
+  pulls: boolean
 }
 
 /**
@@ -55,7 +58,8 @@ export async function follow(
     on.open({
       label: headers.get('X-Minimap-Device') ?? '',
       control: headers.get('X-Minimap-Control') === 'true',
-      start: headers.get('X-Minimap-Start') === 'true'
+      start: headers.get('X-Minimap-Start') === 'true',
+      pulls: headers.get('X-Minimap-Pulls') === 'true'
     })
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
     let rest = ''

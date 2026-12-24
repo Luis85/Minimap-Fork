@@ -17,6 +17,7 @@ import { continuable, remoteContinuation } from './remote-continuation'
 import { remoteReading } from './remote-reading'
 import { terminalAccess } from './remote-terminal'
 import { identityOf, remoteSessions, rowOf, type RemoteTarget } from './remote-sessions'
+import { remotePulls, type PullSource } from './remote-pulls'
 import { remoteStarts, type RemoteStartSources } from './remote-starts'
 
 type Item = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['value']
@@ -30,6 +31,8 @@ export interface RemoteSources {
   permitted(root: string, cwd: string, model?: string): boolean
   /** Was ein Start vom Handy braucht (remote-control/10). */
   start: RemoteStartSources
+  /** Wer die Pull Requests anbietet (remote-control/12), bei jeder Frage neu gelesen; ohne Anbieter nichts. */
+  pulls: PullSource
   /** Die Prompttexte aus dem einen Dienst, für die Übergabe an einen neuen Chat (remote-control/11). */
   promptText: PromptTextOf
   list: Partial<Pick<Sessions, 'onListed'>> &
@@ -309,6 +312,7 @@ function directory(
       return current() && targets.has(id) ? page : undefined
     },
     starts,
+    pulls: remotePulls({ source: sources.pulls, remote, current }),
     watch(id, changed) {
       const target = targets.get(id)
       if (target) {

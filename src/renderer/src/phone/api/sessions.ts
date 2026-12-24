@@ -11,7 +11,7 @@ import {
 } from '../../../../shared/remote'
 import type { Answer } from './client'
 
-export type Send = (path: string, body?: unknown) => Promise<Answer>
+export type Send = (path: string, body?: unknown, left?: AbortSignal) => Promise<Answer>
 export type Unread = { reason: 'offline' | 'gone' | 'failed' }
 /** `stale`: Die Session hat sich geändert oder das Recht fehlt. `unconfirmed`: Ob es ankam, ist offen. */
 export type Delivery = 'done' | 'stale' | 'unconfirmed' | 'offline'

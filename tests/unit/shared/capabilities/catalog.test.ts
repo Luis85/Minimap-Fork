@@ -35,7 +35,8 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
       'trust-exemption': 'one',
       'session-tools': 'many',
       'visual-check': 'one',
-      'design-studio.tabs': 'many'
+      'design-studio.tabs': 'many',
+      'pull-request-view': 'one'
     })
   })
 
@@ -58,6 +59,14 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
     expect(CAPABILITY_SIDES['design-studio.tabs']).toEqual(['renderer'])
     expect(OFFERED_BY['design-studio.tabs']).toBe('any')
     expect(userMayOffer('design-studio.tabs')).toBe(true)
+  })
+
+  it('pull-request-view: nur Kern, ein Anbieter, asynchron, und nichts davon schreibt (remote-control/12)', () => {
+    const spec = capabilities['pull-request-view'] as CapabilitySpec
+    expect(spec).toMatchObject({ rule: 'one', main: expect.any(Object) })
+    expect(OFFERED_BY['pull-request-view']).toBe('core')
+    expect(Object.keys(spec.main!.methods)).toEqual(['list', 'read'])
+    for (const { sync, writes } of Object.values(spec.main!.methods)) expect([sync, writes]).toEqual([false, undefined])
   })
 
   it('jede Methode hat Valibot-Schemas für Ein- und Ausgabe', () => {

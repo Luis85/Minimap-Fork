@@ -38,6 +38,7 @@ import {
 } from './state'
 
 export { ensurePersonal } from './personal'
+export { glanceOf, MAX_TICKETS, prTickets, viewOf } from './view'
 export { incrementReader, prTarget } from './automatic'
 export interface PrParts {
   packageTickets?: (root: AbsolutePath, target: AbsolutePath, id: string) => Promise<Map<string, string> | undefined>
@@ -187,6 +188,7 @@ export function createPullRequests(parts: PrParts) {
     if ('reason' in checked) return checked.reason
     if (checked.value.head !== action.head || checked.value.base !== action.base) return 'stale'
     if (checked.value.dirty) return 'dirty'
+    if (checked.value.incomplete) return 'blocked'
     if (p.github && !checked.value.checksPassed) return 'blocked'
     if (!passed(await prChecks(parts, w.root, p, action.head))) return 'blocked'
     p.approvedAt = Date.now()

@@ -8,6 +8,7 @@ import type {
   RemoteStarted,
   RemoteView
 } from '@src/shared/remote'
+import type { RemotePull, RemotePullAnswer, RemotePullList } from '@src/shared/remote-pulls'
 
 export interface Sent {
   path: string
@@ -24,8 +25,21 @@ export function fakeComputer() {
   const histories = new Map<string, RemoteHistory['entries']>()
   const sent: Sent[] = []
   const streams = new Set<ReadableStreamDefaultController<Uint8Array>>()
-  const state = { online: true, invitation: 'einmal', token: 'zugang', control: false, start: false, refuse: false }
+  const state = {
+    online: true,
+    invitation: 'einmal',
+    token: 'zugang',
+    control: false,
+    start: false,
+    pulls: false,
+    refuse: false
+  }
   const projects: RemoteProject[] = []
+  const pulls: RemotePullList = { rows: [], projects: [] }
+  /** Einzelheiten je Pull Request; `pending`: Der Rechner liest noch. */
+  const pullViews = new Map<string, RemotePullAnswer | 'pending'>()
+  /** Jede gelesene Adresse. */
+  const reads: string[] = []
   /** Angebot je Projekt; ohne Eintrag ist es nicht (mehr) offen. */
   const offers = new Map<string, RemoteOffer>()
   /** Antworten auf den nächsten Start der Reihe nach; `pending`: Der Rechner arbeitet noch daran. */
@@ -45,7 +59,8 @@ export function fakeComputer() {
       headers: {
         'X-Minimap-Device': 'a7f31c',
         'X-Minimap-Control': String(state.control),
-        'X-Minimap-Start': String(state.start)
+        'X-Minimap-Start': String(state.start),
+        'X-Minimap-Pulls': String(state.pulls)
       }
     })
   }
@@ -64,6 +79,12 @@ export function fakeComputer() {
     }
     return new Response(null, { status: state.refuse ? 409 : 204 })
   }
+  function readPulls(path: string): Response {
+    if (state.pulls && path === '/pulls') return Response.json(pulls)
+    const view = state.pulls && pullViews.get(path.slice('/pull/'.length))
+    if (view === 'pending') return new Response('', { status: 202 })
+    return view ? Response.json(view) : new Response('', { status: 404 })
+  }
   function page(id: string, before?: number): RemoteHistory | undefined {
     const all = histories.get(id)
     if (!all) return undefined
@@ -71,19 +92,11 @@ export function fakeComputer() {
     const from = Math.max(0, end - PAGE)
     return { from, entries: all.slice(from, end) }
   }
-  function read(path: string): Response {
-    if (path === '/sessions') return Response.json(rows)
-    const [, id = '', before] = path.match(/^\/history\/([^/]+)\/(\d+)$/) ?? []
-    if (id) return Response.json(page(id, Number(before)))
-    if (path === '/projects') return state.start ? Response.json(projects) : new Response('', { status: 403 })
-    if (path.startsWith('/offer/')) {
-      const offer = offers.get(path.slice('/offer/'.length))
-      return offer ? Response.json(offer) : new Response('', { status: 404 })
-    }
-    const view = views.get(path.slice('/chat/'.length))
+  function readChat(id: string): Response {
+    const view = views.get(id)
     if (!view) return new Response('', { status: 404 })
     const { requests, runId, continueIn, ...rest } = view
-    const history = page(path.slice('/chat/'.length))
+    const history = page(id)
     return Response.json({
       ...rest,
       ...(history && { history }),
@@ -93,14 +106,38 @@ export function fakeComputer() {
       ...(state.start && continueIn && { continueIn })
     })
   }
+  function read(path: string): Response {
+    reads.push(path)
+    if (path.startsWith('/pull')) return readPulls(path)
+    if (path === '/sessions') return Response.json(rows)
+    const [, id = '', before] = path.match(/^\/history\/([^/]+)\/(\d+)$/) ?? []
+    if (id) return Response.json(page(id, Number(before)))
+    if (path === '/projects') return state.start ? Response.json(projects) : new Response('', { status: 403 })
+    if (path.startsWith('/offer/')) {
+      const offer = offers.get(path.slice('/offer/'.length))
+      return offer ? Response.json(offer) : new Response('', { status: 404 })
+    }
+    return readChat(path.slice('/chat/'.length))
+  }
+
+  /** Der Rechner hält eine Anfrage, bevor er 202 antwortet. */
+  const held = (signal: AbortSignal | null | undefined) =>
+    new Promise<void>((resolve, reject) => {
+      setTimeout(resolve, 1_000)
+      signal?.addEventListener('abort', () => reject(new Error('abgebrochen')))
+    })
 
   async function fetch(path: string, init: RequestInit = {}): Promise<Response> {
+    init.signal?.throwIfAborted()
     if (!state.online) throw new TypeError('Failed to fetch')
     const token = new Headers(init.headers).get('Authorization')?.slice('Bearer '.length)
     if (path === '/pair') return pair(token)
     if (token !== state.token) return new Response('', { status: 401 })
     if (path.startsWith('/events/')) return events(init.signal)
-    return init.method === 'POST' ? receive(path, JSON.parse(String(init.body))) : read(path)
+    if (init.method === 'POST') return receive(path, JSON.parse(String(init.body)))
+    const answer = read(path)
+    if (answer.status === 202) await held(init.signal)
+    return answer
   }
 
   return {
@@ -110,6 +147,9 @@ export function fakeComputer() {
     sent,
     state,
     projects,
+    pulls,
+    pullViews,
+    reads,
     offers,
     starts,
     fetch,
@@ -124,6 +164,28 @@ export function fakeComputer() {
       }
       rows.push(full)
       views.set(row.id, { sequence: 1, status: full.status, turns: [], writable: false, ...view })
+    },
+    addPull(row: Partial<RemotePull> & { id: string }): RemotePull {
+      const full: RemotePull = {
+        title: row.id,
+        project: 'minimap',
+        stage: 'design',
+        draft: true,
+        mine: false,
+        review: false,
+        blocked: false,
+        blockers: [],
+        ...row
+      }
+      pulls.rows.push(full)
+      if (!pulls.projects.some(({ name }) => name === full.project))
+        pulls.projects.push({ name: full.project, syncedMs: 5 * 60_000 })
+      return full
+    },
+    /** Trennt alle offenen Ströme, wie der Rechner, wenn sich Rechte oder Bereiche ändern. */
+    drop(): void {
+      for (const stream of streams) stream.close()
+      streams.clear()
     },
     /** Meldet allen offenen Strömen eine Änderung. */
     changed(): void {

@@ -51,7 +51,7 @@ export const remote = {
   expired: 'Für einen neuen QR-Code die Freigabe neu starten.',
   unsaved: 'Browserspeicher nicht verfügbar. Beim nächsten Besuch erneut koppeln.',
   intro:
-    'Das Handy darf alle laufenden Sessions dieses Rechners lesen und die der offenen Projekte anschreiben, auch spätere. Der Zugriff endet beim Ausschalten oder Beenden von Minimap.',
+    'Das Handy darf alle laufenden Sessions dieses Rechners und die Pull Requests der offenen Projekte lesen und Sessions der offenen Projekte anschreiben, auch spätere. Der Zugriff endet beim Ausschalten oder Beenden von Minimap.',
   start: 'Remote Control aktivieren',
   stop: 'Remote Control beenden',
   noSessions: 'Keine laufenden Sessions',
@@ -99,7 +99,7 @@ export const remote = {
   checkThere: 'Session am Rechner prüfen',
   noRight: 'Gerät nicht freigeschaltet',
   toDevice: 'Rechte ansehen',
-  tabs: { sessions: 'Sessions', device: 'Gerät' },
+  tabs: { sessions: 'Sessions', pulls: 'Pull Requests', device: 'Gerät' },
   connection: 'Verbindung',
   computer: 'Rechner',
   isConnected: 'Verbunden',
@@ -145,5 +145,52 @@ export const remote = {
     'no-history': 'Verlauf nicht lesbar.',
     unconfirmed: 'Start unbestätigt.'
   },
-  worktreeKept: (branch: string): string => `Angelegt und noch da: ${branch}`
+  worktreeKept: (branch: string): string => `Angelegt und noch da: ${branch}`,
+  /** Pull Requests auf dem Handy (remote-control/12); Stufen, Filter und Reiter stehen im Katalog der Pull Requests. */
+  pulls: {
+    readRight: 'Sessions und Pull Requests lesen',
+    empty: 'Keine Pull Requests in den offenen Projekten',
+    unread: 'Pull Requests nicht lesbar',
+    gone: 'Dieser Pull Request ist nicht mehr verfügbar.',
+    neverSynced: 'Noch nicht mit GitHub abgeglichen',
+    ci: { passed: 'CI grün', failed: 'CI rot', pending: 'CI läuft' },
+    blocked: 'Blockiert',
+    blockedBy: (refs: string): string => `Blockiert durch ${refs}`,
+    check: {
+      passed: 'Bestanden',
+      failed: 'Fehlgeschlagen',
+      running: 'Läuft',
+      skipped: 'Übersprungen',
+      cancelled: 'Abgebrochen',
+      unknown: 'Unbekannt'
+    },
+    tickets: 'Tickets',
+    ticketUnread: 'Nicht lesbar',
+    details: 'Details',
+    branch: 'Branch',
+    commits: (count: number, more: boolean): string =>
+      count === 1 ? '1 Commit' : `${count}${more ? '+' : ''} Commits`,
+    files: (count: number): string => (count === 1 ? '1 Datei' : `${count} Dateien`),
+    cut: 'Gekürzt',
+    /** Warum an einer Datei Zeilen fehlen (`PrFileView.gap`); `same`: Es gibt keine, etwa beim Umbenennen. */
+    gap: { none: 'Ohne Diff', cut: 'Diff gekürzt', large: 'Diff zu groß', same: 'Ohne geänderte Zeilen' },
+    newest: (shown: number, total: number): string => `Die jüngsten ${shown} von ${total}`,
+    first: (shown: number, total: number): string => `Die ersten ${shown} von ${total}`,
+    noChecks: 'Keine Prüfungen',
+    noComments: 'Keine Kommentare',
+    noDiff: 'Kein Diff verfügbar',
+    noGithub: 'Kein Stand von GitHub',
+    /** Warum Angaben fehlen (`PrView.problem`). */
+    problem: {
+      offline: 'GitHub nicht erreichbar',
+      'signed-out': 'Nicht bei GitHub angemeldet',
+      unavailable: 'Nicht verfügbar',
+      stale: 'Stand veraltet',
+      differs: 'Auf GitHub steht ein anderer Stand',
+      missing: 'Branch auf dem Rechner nicht gefunden',
+      conflict: 'Angaben auf dem Rechner widersprechen sich',
+      busy: 'Eine andere Aktion läuft',
+      unsupported: 'Kein GitHub-Repository'
+    }
+  }
 }
