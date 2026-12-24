@@ -92,6 +92,20 @@ export function fakeComputer() {
     const from = Math.max(0, end - PAGE)
     return { from, entries: all.slice(from, end) }
   }
+  function readChat(id: string): Response {
+    const view = views.get(id)
+    if (!view) return new Response('', { status: 404 })
+    const { requests, runId, continueIn, ...rest } = view
+    const history = page(id)
+    return Response.json({
+      ...rest,
+      ...(history && { history }),
+      control: state.control,
+      ...(state.control && requests && { requests }),
+      ...((state.control || state.start) && runId && { runId }),
+      ...(state.start && continueIn && { continueIn })
+    })
+  }
   function read(path: string): Response {
     reads.push(path)
     if (path.startsWith('/pull')) return readPulls(path)
@@ -103,18 +117,7 @@ export function fakeComputer() {
       const offer = offers.get(path.slice('/offer/'.length))
       return offer ? Response.json(offer) : new Response('', { status: 404 })
     }
-    const view = views.get(path.slice('/chat/'.length))
-    if (!view) return new Response('', { status: 404 })
-    const { requests, runId, continueIn, ...rest } = view
-    const history = page(path.slice('/chat/'.length))
-    return Response.json({
-      ...rest,
-      ...(history && { history }),
-      control: state.control,
-      ...(state.control && requests && { requests }),
-      ...((state.control || state.start) && runId && { runId }),
-      ...(state.start && continueIn && { continueIn })
-    })
+    return readChat(path.slice('/chat/'.length))
   }
 
   /** Der Rechner hält eine Anfrage, bevor er 202 antwortet. */
