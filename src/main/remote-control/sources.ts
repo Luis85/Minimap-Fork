@@ -63,17 +63,20 @@ export interface RemoteSources {
   /** Die Prompttexte aus dem einen Dienst, für die Übergabe an einen neuen Chat (remote-control/11). */
   promptText: PromptTextOf
   log: Pick<Logger, 'error'>
-  list: Partial<Pick<Sessions, 'onListed' | 'keepWatching'>> &
-    Pick<
-      Sessions,
-      | 'sessionInEnvironment'
-      | 'listedNow'
-      | 'environmentList'
-      | 'runningElsewhere'
-      | 'listedAfresh'
-      | 'cwdInEnvironment'
-      | 'sessionHistory'
-    >
-  terminals: Partial<Pick<Terminals, 'observeOutput'>> &
-    Pick<Terminals, 'terminalForInput' | 'terminalOwner' | 'beginPrompt' | 'endPrompt' | 'isChanging'>
+  list: Pick<
+    Sessions,
+    | 'onListed'
+    | 'keepWatching'
+    | 'sessionInEnvironment'
+    | 'listedNow'
+    | 'environmentList'
+    | 'runningElsewhere'
+    | 'listedAfresh'
+    | 'cwdInEnvironment'
+    | 'sessionHistory'
+  >
+  terminals: Pick<
+    Terminals,
+    'observeOutput' | 'terminalForInput' | 'terminalOwner' | 'beginPrompt' | 'endPrompt' | 'isChanging'
+  >
 }

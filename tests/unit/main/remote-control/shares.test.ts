@@ -21,12 +21,12 @@ it('trennt Nachrichten auch bei gleichem Stand und nimmt nach dem Ende nichts me
   const other = rows.find((row) => row.id !== id)!
   const sequence = first!.sequence
   expect(await Promise.all([chat.send(id, 'Weiter', sequence), chat.send(id, 'Doppelt', sequence)])).toEqual([
-    true,
-    false
+    { value: true },
+    { reason: 'busy' }
   ])
   expect((await chat.read(id))?.turns.at(-1)?.prompt).toBe('Weiter')
   expect((await chat.read(other.id))?.turns.at(-1)?.prompt).toBe('Zwei')
-  expect(await chat.send('fremd', 'Nein', 0)).toBe(false)
+  expect(await chat.send('fremd', 'Nein', 0)).toEqual({ reason: 'gone' })
   await shares.change({ enabled: false })
   expect(server.dispose).toHaveBeenCalledOnce()
   expect(await chat.read(id)).toBeUndefined()
@@ -36,9 +36,9 @@ it('sperrt geschlossene Projekte sofort, zeigt sie nur noch lesbar und lässt R�
   const { chat, id, windows } = await share('question')
   const state = await chat.read(id)
   expect(state).toMatchObject({ status: 'needs-you', writable: false })
-  expect(await chat.send(id, 'Weiter', state!.sequence)).toBe(false)
+  expect(await chat.send(id, 'Weiter', state!.sequence)).toEqual({ reason: 'unsuited' })
   windows.splice(0, 2)
-  expect(await chat.send(id, 'Weiter', state!.sequence)).toBe(false)
+  expect(await chat.send(id, 'Weiter', state!.sequence)).toEqual({ reason: 'closed' })
   const closed = await chat.read(id)
   expect(closed).toMatchObject({ status: 'needs-you', writable: false, closed: true })
   expect(closed?.requests).toBeUndefined()
@@ -52,7 +52,7 @@ it('reicht eine Nachricht an den laufenden Auftrag weiter, ohne ihn neu zu start
   provider.steer = steer
   const state = await chat.read(id)
   expect(state).toMatchObject({ status: 'running', writable: true })
-  expect(await chat.send(id, 'Zusatz', state!.sequence)).toBe(true)
+  expect(await chat.send(id, 'Zusatz', state!.sequence)).toEqual({ value: true })
   expect(steer).toHaveBeenCalledWith(expect.objectContaining({ text: 'Zusatz' }))
 })
 
@@ -63,14 +63,14 @@ it('bindet Antworten an Gerät, Lauf, Anfrage und Aktion und meldet den Abschlus
   const { requestId, actionId, runId } = request
   const answer = { id, requestId, actionId, runId, sequence: state!.sequence, decision: 'reply' as const, text: 'Ja' }
   const changed = vi.fn()
-  const watch = chat.watch!(id, changed)
+  const watch = chat.watch(id, changed)
   try {
-    expect(await chat.act!(answer, () => false)).toBe(false)
-    expect(await chat.act!({ ...answer, actionId: 'anders' }, () => true)).toBe(false)
-    expect(await chat.act!({ ...answer, decision: 'approve' }, () => true)).toBe(false)
-    expect(await chat.act!(answer, () => true)).toBe(true)
+    expect(await chat.act(answer, () => false)).toEqual({ reason: 'gone' })
+    expect(await chat.act({ ...answer, actionId: 'anders' }, () => true)).toEqual({ reason: 'changed' })
+    expect(await chat.act({ ...answer, decision: 'approve' }, () => true)).toEqual({ reason: 'failed' })
+    expect(await chat.act(answer, () => true)).toEqual({ value: true })
     expect(changed).toHaveBeenCalled()
-    expect(await chat.act!(answer, () => true)).toBe(false)
+    expect(await chat.act(answer, () => true)).toEqual({ reason: 'changed' })
   } finally {
     watch.dispose()
   }

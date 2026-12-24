@@ -7,10 +7,10 @@ import { absolutePath } from '@src/shared/brands'
 import type { ImplOf } from '@src/shared/capabilities'
 import type { PrGlance, PrView } from '@src/shared/pull-request-view'
 import { remotePullAnswer, remotePullList } from '@src/shared/remote/pulls'
-import type { RemoteChat } from '@src/main/ports/remote-control'
 import { remotePulls } from '@src/main/remote-control/pulls'
 import * as v from 'valibot'
 import { fakeClock } from '@tests/fakes/clock'
+import { fakeRemoteChat } from '@tests/fakes/remote-chat'
 import { pairedDevice } from '../adapters/remote-control/paired-device'
 
 type Views = ImplOf<'pull-request-view', 'main'>
@@ -162,18 +162,14 @@ describe('über den Server', () => {
   async function phone() {
     const parts = computer()
     let changed = () => {}
-    const chat: RemoteChat = {
+    const chat = fakeRemoteChat({
       id: 'profil',
-      current: () => true,
-      list: async () => [],
-      read: async () => undefined,
-      send: async () => false,
       pulls: { ...parts.pulls, sessions: async () => undefined },
       watch: (_id, listener) => {
         changed = listener
         return { dispose: () => {} }
       }
-    }
+    })
     const device = await pairedDevice(chat, cleanups)
     return { ...parts, ...device, changed: () => changed() }
   }

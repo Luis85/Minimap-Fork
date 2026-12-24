@@ -4,12 +4,13 @@ import type { RemoteControl } from '@src/main/ports/remote-control'
 import { startNative } from '@src/main/sessions'
 import { absolutePath } from '@src/shared/brands'
 import { native } from '@src/shared/contract/native'
+import { fakeRemoteShare } from '@tests/fakes/remote-share'
 import { setup } from './native-harness'
 
 const root = absolutePath('/root')
 
 it('gehört keinem Fenster: Eines beginnt die Freigabe, ein anderes beendet sie', async () => {
-  const share = { url: '', code: 'test', remembered: () => false, forget: async () => {}, dispose: vi.fn() }
+  const share = fakeRemoteShare()
   const host = vi.fn<RemoteControl>(async () => share)
   const { a, other, call } = setup(
     'complete',

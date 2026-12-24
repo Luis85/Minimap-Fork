@@ -52,9 +52,9 @@ async function computer() {
   const { sources, sessions, provider, chat } = parts
   provider.capabilities = async () => ({ value: startable })
   sources.list.environmentList = async (path) => ({ revision: 1, sessions: path === root ? rows : [] })
-  const pulls = (await chat.pulls!.list()).rows
+  const pulls = (await chat.pulls.list()).rows
   const pull = pulls.find(({ project }) => project === 'A')!.id
-  const startIn = (await chat.pulls!.sessions(pull))!.startIn!
+  const startIn = (await chat.pulls.sessions(pull))!.startIn!
   place.mockClear()
   const order = (part: Partial<RemoteStart> = {}): RemoteStart => ({
     request: crypto.randomUUID(),
@@ -67,7 +67,7 @@ async function computer() {
     prompt: 'Bau den Export',
     ...part
   })
-  const begin = (part?: Partial<RemoteStart>, authorized = () => true) => chat.starts!.start(order(part), authorized)
+  const begin = (part?: Partial<RemoteStart>, authorized = () => true) => chat.starts.start(order(part), authorized)
   const chats = () => {
     const found = sessions.list(root)
     return 'value' in found ? found.value : []
@@ -82,7 +82,7 @@ describe('Laufende Sessions', () => {
     parts.place.mockResolvedValue({ value: { worktree: one, sessions: linked } })
     // Der Ort gilt ein paar Sekunden.
     parts.clock.advance(10_000)
-    const { sessions } = (await parts.chat.pulls!.sessions(parts.pull))!
+    const { sessions } = (await parts.chat.pulls.sessions(parts.pull))!
     const list = await parts.chat.list()
     return sessions.map((id) => list.find((row) => row.id === id)?.title)
   }
@@ -111,7 +111,7 @@ describe('Laufende Sessions', () => {
     clock.advance(10_000)
     rows.push(at('haupt', '/root/src'), at('eins', one), at('zehn', ten, { worktree: ten }))
     place.mockResolvedValue({ value: { worktree: root, sessions: [] } })
-    const { sessions } = (await chat.pulls!.sessions(pull))!
+    const { sessions } = (await chat.pulls.sessions(pull))!
     const list = await chat.list()
     expect(sessions.map((id) => list.find((row) => row.id === id)?.title)).toEqual(['haupt'])
   })
@@ -127,51 +127,51 @@ describe('Laufende Sessions', () => {
 
   it('nennen keinen Pfad und ohne Worktree kein Projekt für einen Start', async () => {
     const { chat, pull, place, startIn, clock } = await computer()
-    const answer = await chat.pulls!.sessions(pull)
+    const answer = await chat.pulls.sessions(pull)
     expect(answer).toEqual({ sessions: [], worktree: true, startIn })
     expect(JSON.stringify(answer)).not.toContain('/')
     clock.advance(10_000)
     place.mockResolvedValue({ value: { worktree: null, sessions: [] } })
-    expect(await chat.pulls!.sessions(pull)).toEqual({ sessions: [], worktree: false })
+    expect(await chat.pulls.sessions(pull)).toEqual({ sessions: [], worktree: false })
     // Ein Ordner, den der Rechner nicht als Worktree dieses Projekts kennt, zählt nicht.
     clock.advance(10_000)
     place.mockResolvedValue({ value: { worktree: '/fremd', sessions: [] } })
-    expect(await chat.pulls!.sessions(pull)).toEqual({ sessions: [], worktree: false })
+    expect(await chat.pulls.sessions(pull)).toEqual({ sessions: [], worktree: false })
     clock.advance(10_000)
     place.mockRejectedValue(new Error('kaputt'))
-    expect(await chat.pulls!.sessions(pull)).toEqual({ sessions: [] })
+    expect(await chat.pulls.sessions(pull)).toEqual({ sessions: [] })
   })
 
   it('erkennen den Worktree wie der Start, auch bei anderer Schreibweise des Ordners', async () => {
     const { chat, pull, place, startIn, clock } = await computer()
     clock.advance(10_000)
     place.mockResolvedValue({ value: { worktree: one + '/', sessions: [] } })
-    expect(await chat.pulls!.sessions(pull)).toEqual({ sessions: [], worktree: true, startIn })
+    expect(await chat.pulls.sessions(pull)).toEqual({ sessions: [], worktree: true, startIn })
   })
 
   it('lesen die Ordner des Projekts bei dichten Abrufen einmal; der Start liest sie frisch', async () => {
     const { chat, pull, sessions, begin, clock } = await computer()
     clock.advance(10_000)
     const list = vi.spyOn(sessions, 'folders')
-    for (let round = 0; round < 4; round++) await chat.pulls!.sessions(pull)
+    for (let round = 0; round < 4; round++) await chat.pulls.sessions(pull)
     expect(list).toHaveBeenCalledTimes(1)
     expect(await begin()).toHaveProperty('row')
     expect(list).toHaveBeenCalledTimes(2)
     // Ein Fehlschlag gilt nicht weiter: Sonst hieße es eine Weile „Kein Worktree“.
     clock.advance(10_000)
     list.mockResolvedValueOnce({ reason: 'missing-folder' })
-    await chat.pulls!.sessions(pull)
-    expect(await chat.pulls!.sessions(pull)).toMatchObject({ worktree: true })
+    await chat.pulls.sessions(pull)
+    expect(await chat.pulls.sessions(pull)).toMatchObject({ worktree: true })
   })
 
   it('gibt es ohne Projekt, ohne Erweiterung und zu einer erfundenen Kennung nicht', async () => {
     const { chat, pull, state, windows } = await computer()
-    expect(await chat.pulls!.sessions(crypto.randomUUID())).toBeUndefined()
+    expect(await chat.pulls.sessions(crypto.randomUUID())).toBeUndefined()
     state.on = false
-    expect(await chat.pulls!.sessions(pull)).toBeUndefined()
+    expect(await chat.pulls.sessions(pull)).toBeUndefined()
     state.on = true
     windows.splice(0, 2)
-    expect(await chat.pulls!.sessions(pull)).toBeUndefined()
+    expect(await chat.pulls.sessions(pull)).toBeUndefined()
   })
 })
 
@@ -185,13 +185,13 @@ describe('Start', () => {
     expect('value' in found && found.value.entry.cwd).toBe(one)
     expect(place).toHaveBeenCalledWith({ root, id: 'pr-csv' })
     expect(link).toHaveBeenCalledExactlyOnceWith({ root, id: 'pr-csv', session: sessionId })
-    if ('row' in started) expect((await chat.pulls!.sessions(pull))?.sessions).toEqual([started.row.id])
+    if ('row' in started) expect((await chat.pulls.sessions(pull))?.sessions).toEqual([started.row.id])
   })
 
   it('beginnt bei doppeltem Absenden eine Session und verknüpft sie einmal', async () => {
     const { chat, order, chats, link } = await computer()
     const input = order()
-    const send = () => chat.starts!.start(input, () => true)
+    const send = () => chat.starts.start(input, () => true)
     const ids = (await Promise.all([send(), send()])).map((started) => 'row' in started && started.row.id)
     expect(ids).toEqual([expect.any(String), ids[0]])
     expect(await send()).toHaveProperty('row')
@@ -206,11 +206,11 @@ describe('Start', () => {
     const { chat, order, chats, link } = await computer()
     link.mockImplementation(answer)
     const input = order()
-    const first = await chat.starts!.start(input, () => true)
+    const first = await chat.starts.start(input, () => true)
     expect(first).toEqual({ row: expect.objectContaining({ status: 'running' }), unlinked: true })
     // Dieselbe Session; nur ihr Alter kann inzwischen gewachsen sein.
     const id = 'row' in first && first.row.id
-    expect(await chat.starts!.start(input, () => true)).toMatchObject({ row: { id }, unlinked: true })
+    expect(await chat.starts.start(input, () => true)).toMatchObject({ row: { id }, unlinked: true })
     expect(chats()).toHaveLength(1)
   })
 

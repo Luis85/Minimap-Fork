@@ -47,7 +47,7 @@ describe.each([
     const { chat, id, sources } = await outside(said('Eins'), open)
     sources.permitted = () => false
     expect(await chat.read(id)).toMatchObject({ writable: false, history: { entries: said('Eins') } })
-    expect(await chat.send(id, 'Weiter', 0)).toBe(false)
+    expect(await chat.send(id, 'Weiter', 0)).toEqual({ reason: open ? 'changed' : 'closed' })
   })
 
   it('schickt von einem sehr langen Verlauf nur das Ende, Älteres auf Nachfrage', async () => {
@@ -68,20 +68,20 @@ describe.each([
 
   it.each(['archiviert', 'ausgeblendet', 'beendet'])('liefert nichts mehr, wenn sie %s ist', async (how) => {
     const { chat, id, rows, sessionHistory } = await outside(said('Geheim'), open)
-    expect(await chat.earlier!(id, 1)).toMatchObject({ entries: said('Geheim') })
+    expect(await chat.earlier(id, 1)).toMatchObject({ entries: said('Geheim') })
     if (how === 'archiviert') rows[0]!.archived = true
     if (how === 'ausgeblendet') rows.length = 0
     if (how === 'beendet') rows[0]!.status = 'ended'
     sessionHistory.mockClear()
     // Beide Wege, bevor eine neue Liste die Kennung entfernt.
-    expect(await chat.earlier!(id, 1)).toBeUndefined()
+    expect(await chat.earlier(id, 1)).toBeUndefined()
     expect(await chat.read(id)).toBeUndefined()
     expect(sessionHistory).not.toHaveBeenCalled()
   })
 
   it('liefert nichts, wenn die Freigabe endet, während es liest', async () => {
     const { chat, id, shares, sessionHistory } = await outside(said('Geheim'), open)
-    for (const read of [() => chat.read(id), () => chat.earlier!(id, 1)]) {
+    for (const read of [() => chat.read(id), () => chat.earlier(id, 1)]) {
       sessionHistory.mockImplementationOnce(async () => {
         await shares.change({ enabled: false })
         return said('Geheim')
@@ -130,7 +130,7 @@ describe('gleichzeitige Abrufe derselben Session', () => {
     const parts = await outside(said('Eins'))
     const { chat, id, sessionHistory } = parts
     const release = held(parts, 'Eins')
-    const all = Promise.all([chat.read(id), chat.read(id), chat.earlier!(id, 1)])
+    const all = Promise.all([chat.read(id), chat.read(id), chat.earlier(id, 1)])
     await expect.poll(() => sessionHistory.mock.calls.length).toBe(1)
     release()
     const [first, second, earlier] = await all

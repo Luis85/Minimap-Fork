@@ -9,6 +9,7 @@ import {
   remoteItems,
   remotePaths,
   remoteStart,
+  type RemoteReceipt,
   type RemoteView
 } from '../../../shared/remote'
 import { checkLocal, firewall } from './diagnostics'
@@ -117,7 +118,7 @@ async function pair({ headers }: IncomingMessage, { chat, devices, token, finish
 }
 
 /** Ob es den Bereich Pull Requests gibt: nur, solange eine Erweiterung sie anbietet. */
-const hasPulls = ({ pulls }: RemoteChat) => pulls?.available() ?? false
+const hasPulls = ({ pulls }: RemoteChat) => pulls.available()
 
 function changes(response: ServerResponse, id: string, { devices, token, finish, chat, allowed }: RequestScope) {
   if (id && !v.is(v.pipe(v.string(), v.uuid()), id)) return finish(400)
@@ -164,7 +165,7 @@ async function readSession(id: string, scope: RequestScope) {
 async function readStarts(scope: RequestScope, project?: string) {
   const { chat, allowed, devices, token, finish } = scope
   const { starts } = chat
-  if (!starts || !devices.starts(token)) return finish(403)
+  if (!devices.starts(token)) return finish(403)
   if (project === undefined) return reply(scope, starts.projects())
   const offer = await soon(starts.offer(project))
   if (!allowed()) return finish(401)
@@ -176,7 +177,7 @@ async function readStarts(scope: RequestScope, project?: string) {
 /** Die Pull Requests der offenen Projekte oder einer davon. Lesen darf sie jedes gekoppelte Gerät, wie die Sessions. */
 async function readPulls(scope: RequestScope, id?: string) {
   const { pulls } = scope.chat
-  if (!pulls?.available()) return scope.finish(404)
+  if (!pulls.available()) return scope.finish(404)
   const work: Promise<object | undefined> = id === undefined ? pulls.list() : pulls.read(id)
   const answer = await soon(work)
   if (!answer && scope.allowed()) return scope.finish(202)
@@ -188,7 +189,7 @@ async function readPulls(scope: RequestScope, id?: string) {
 async function readPullSessions(id: string, scope: RequestScope) {
   const { devices, token, chat } = scope
   const { pulls } = chat
-  if (!pulls?.available()) return scope.finish(404)
+  if (!pulls.available()) return scope.finish(404)
   const answer = await soon(pulls.sessions(id))
   if (!answer && scope.allowed()) return scope.finish(202)
   const shown = answer?.value && pulls.available() ? { ...answer.value } : undefined
@@ -200,7 +201,7 @@ async function start(input: unknown, { chat, allowed, devices, token, finish }: 
   const order = v.safeParse(remoteStart, input)
   if (!order.success) return finish(400)
   const authorized = () => allowed() && devices.starts(token)
-  if (!authorized() || !chat.starts) return finish(403)
+  if (!authorized()) return finish(403)
   const started = await soon(chat.starts.start(order.output, authorized))
   if (!allowed()) return finish(401)
   if (!started) return finish(202)
@@ -211,7 +212,7 @@ async function start(input: unknown, { chat, allowed, devices, token, finish }: 
 async function readEarlier(rest: string, scope: RequestScope) {
   const [, id, before] = rest.match(/^([0-9a-f-]{36})\/(\d{1,9})$/) ?? []
   if (!id || !before) return scope.finish(400)
-  reply(scope, await scope.chat.earlier?.(id, Number(before)))
+  reply(scope, await scope.chat.earlier(id, Number(before)))
 }
 
 async function readItem(url: string, response: ServerResponse, scope: RequestScope) {
@@ -237,14 +238,20 @@ async function read(url: string, response: ServerResponse, scope: RequestScope) 
   return readItem(url, response, scope)
 }
 
+/** Angenommen, oder der Grund, warum nicht. */
+function received({ finish }: RequestScope, receipt: RemoteReceipt) {
+  if ('value' in receipt) return finish(204)
+  finish(409, JSON.stringify(receipt), 'application/json')
+}
+
 async function act(input: unknown, scope: RequestScope) {
   const { allowed, devices, token, chat, finish } = scope
   const action = v.safeParse(remoteAction, input)
   if (!action.success) return finish(400)
   const { decision } = action.output
   const authorized = () => allowed() && (decision === 'interrupt' ? mayInterrupt(scope) : devices.controls(token))
-  if (!authorized() || !chat.act) return finish(403)
-  finish((await chat.act(action.output, authorized)) ? 204 : 409)
+  if (!authorized()) return finish(403)
+  received(scope, await chat.act(action.output, authorized))
 }
 
 async function post(request: IncomingMessage, scope: RequestScope) {
@@ -258,7 +265,7 @@ async function post(request: IncomingMessage, scope: RequestScope) {
   const parsed = v.safeParse(remoteCommand, input)
   if (!parsed.success) return finish(400)
   const { id, prompt, sequence } = parsed.output
-  finish((await chat.send(id, prompt, sequence, allowed)) ? 204 : 409)
+  received(scope, await chat.send(id, prompt, sequence, allowed))
 }
 
 function trusted(request: IncomingMessage, host: string) {

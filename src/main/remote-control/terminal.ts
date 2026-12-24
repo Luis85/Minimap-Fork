@@ -1,4 +1,8 @@
-import type { RemoteAction, RemoteView } from '../../shared/remote'
+/**
+ * Eine Session der CLI im Terminal eines offenen Fensters, vom Handy: ihr Bildschirm und die Eingaben dahin. Jede
+ * Eingabe ist an einen gezeigten Stand gebunden; was sich inzwischen änderte, nimmt der Rechner nicht an.
+ */
+import type { RemoteAction, RemoteReceipt, RemoteView } from '../../shared/remote'
 import type { TerminalScreen } from '../../shared/terminal'
 import type { Session } from '../../shared/session'
 import type { OpenEnvironment } from '../ports/window-registry'
@@ -39,6 +43,8 @@ interface Ticket {
 }
 const runOf = (identity: string | undefined, status: RemoteView['status']) =>
   JSON.stringify([identity, status === 'free'])
+
+const written = (done: boolean): RemoteReceipt => (done ? { value: true } : { reason: 'failed' })
 
 /** `readOnly` liest eine Session, deren Eingabe hier nicht verbunden ist (`reading.ts`). */
 export function terminalAccess(
@@ -107,18 +113,19 @@ export function terminalAccess(
       }
     }
     /** Schreibt Strg+C, solange im selben Terminal derselbe Lauf arbeitet, auch wenn der Bildschirm weiterlief. */
-    async function interrupt(version: number) {
+    async function interrupt(version: number): Promise<RemoteReceipt> {
       const shown = tickets.get(key)
-      if (!shown || version < shown.since || version > shown.sequence) return false
+      if (!shown || version < shown.since || version > shown.sequence) return { reason: 'changed' }
       return exclusively(async () => {
         const connection = await openInput()
         const { status } = await statusOf()
         const latest = tickets.get(key)
         const same = latest?.since === shown.since && latest.run === runOf(connection?.identity, status)
-        if (!connection || !same || !current()) return false
+        if (!connection || !current()) return { reason: 'gone' }
+        if (!same) return { reason: 'changed' }
         // Ein zweites Strg+C kann die CLI beenden: Es braucht einen neuen Stand.
         tickets.delete(key)
-        return connection.write(keys.interrupt)
+        return written(connection.write(keys.interrupt))
       })
     }
     async function openInput() {
@@ -126,37 +133,34 @@ export function terminalAccess(
       return connection && (await list.sessionInEnvironment(root, id)) ? connection : undefined
     }
     /** Solange tippt hier niemand sonst automatisch. */
-    async function exclusively(work: () => Promise<boolean>): Promise<boolean> {
-      if (!current() || !terminals.beginPrompt(id)) return false
+    async function exclusively(work: () => Promise<RemoteReceipt>): Promise<RemoteReceipt> {
+      if (!current()) return { reason: terminals.isChanging(id) ? 'busy' : 'gone' }
+      if (!terminals.beginPrompt(id)) return { reason: 'busy' }
       try {
         return await work()
       } finally {
         terminals.endPrompt(id)
       }
     }
+    /** Das Terminal, wenn es noch genau den Bildschirm dieser Nummer zeigt. */
     async function sameScreen(version: number, signature: string) {
       const connection = await openInput()
-      if (!connection) return
-      const screen = await connection.screen()
-      if (
-        !screen ||
-        frame(connection.identity, screen) !== signature ||
-        !current() ||
-        tickets.get(key)?.sequence !== version
-      )
-        return
-      return connection
+      const screen = await connection?.screen()
+      if (!connection || !screen || !current()) return { reason: 'gone' } as const
+      const same = frame(connection.identity, screen) === signature && tickets.get(key)?.sequence === version
+      return same ? { value: connection } : ({ reason: 'changed' } as const)
     }
-    async function apply(version: number, prompt?: string, keyInput?: string) {
+    async function apply(version: number, input: { prompt: string } | { keys: string }): Promise<RemoteReceipt> {
       const ticket = tickets.get(key)
-      if (!ticket || ticket.sequence !== version) return false
+      if (!ticket || ticket.sequence !== version) return { reason: 'changed' }
       return exclusively(async () => {
-        const connection = await sameScreen(version, ticket.frame)
-        if (!connection || !current()) return false
+        const target = await sameScreen(version, ticket.frame)
+        if (!target.value) return { reason: target.reason }
+        const connection = target.value
         tickets.delete(key)
-        if (keyInput !== undefined) return connection.write(keyInput)
-        if (!ticket.writable || !prompt) return false
-        return deliverPrompt(
+        if ('keys' in input) return written(connection.write(input.keys))
+        if (!ticket.writable) return { reason: 'unsuited' }
+        const delivered = await deliverPrompt(
           {
             current,
             stillAllowed: async () => current(),
@@ -164,19 +168,20 @@ export function terminalAccess(
             connection: () => connection,
             listed: () => list.listedAfresh(id)
           },
-          prompt
+          input.prompt
         )
+        return written(delivered)
       })
     }
-    async function act(input: RemoteAction) {
+    async function act(input: RemoteAction): Promise<RemoteReceipt> {
       if (input.decision === 'key' && input.key === 'interrupt') return interrupt(input.sequence)
-      if (input.decision === 'key') return apply(input.sequence, undefined, keys[input.key])
-      if (input.decision === 'type') return apply(input.sequence, undefined, bracketedPaste(input.text))
-      return false
+      if (input.decision === 'key') return apply(input.sequence, { keys: keys[input.key] })
+      if (input.decision === 'type') return apply(input.sequence, { keys: bracketedPaste(input.text) })
+      return { reason: 'unsuited' }
     }
-    async function send(prompt: string, version: number) {
-      if (/^[!/#]|[\p{Cc}]/u.test(prompt.replaceAll('\n', ' '))) return false
-      return apply(version, prompt)
+    async function send(prompt: string, version: number): Promise<RemoteReceipt> {
+      if (/^[!/#]|[\p{Cc}]/u.test(prompt.replaceAll('\n', ' '))) return { reason: 'unsuited' }
+      return apply(version, { prompt })
     }
     return { read, send, act }
   }

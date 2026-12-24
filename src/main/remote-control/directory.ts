@@ -49,9 +49,11 @@ export function directory(
     forgetMissing(found)
     return inOrder([...found.values()]).map((target) => rowOf(idOf(target), target, now()))
   }
+  /** Die Session, an die eine Eingabe geht, oder warum es sie dafür nicht gibt. */
   function select(id: string, authorized = () => true) {
     const target = targetOf(id)
-    if (!target || !writable(target)) return
+    if (!target) return { reason: 'gone' } as const
+    if (!writable(target)) return { reason: current() ? 'closed' : 'gone' } as const
     const { session, environment } = target
     function valid() {
       const latest = targetOf(id)
@@ -60,7 +62,7 @@ export function directory(
     if (session.kind !== 'native') return terminal(session, environment, valid)
     const find = () => sessions.find(environment.path, session.id)
     const found = find()
-    if ('reason' in found || found.value.snapshot.phase === 'ended') return
+    if ('reason' in found || found.value.snapshot.phase === 'ended') return { reason: 'gone' } as const
     return nativeAccess(
       sessions,
       found.value,
@@ -72,6 +74,10 @@ export function directory(
       sources.promptText,
       gate
     )
+  }
+  function readable(id: string) {
+    const chosen = select(id)
+    return 'reason' in chosen ? undefined : chosen
   }
   const pulls = remotePulls({ source: sources.pulls, remote, current, now })
   const pullSessions = pullSessionAccess({
@@ -96,7 +102,7 @@ export function directory(
   })
   async function readNow(id: string): Promise<RemoteView | undefined> {
     const target = targetOf(id)
-    const view = await (target?.open === false ? reading.read(target) : select(id)?.read())
+    const view = await (target?.open === false ? reading.read(target) : readable(id)?.read())
     if (!target || !view || !continuable(target, view)) return view
     const project = projects.idOf(target.environment.path)
     return project === undefined ? view : { ...view, continueIn: project }
@@ -129,24 +135,26 @@ export function directory(
           const found = sessions.find(target.environment.path, target.session.id)
           if ('value' in found) return found.value.subscribe(changed, changed)
         } else {
-          const listener = sources.terminals.observeOutput?.(target.session.id, changed)
+          const listener = sources.terminals.observeOutput(target.session.id, changed)
           if (listener) return listener
         }
       }
       const native = sessions.overview.onChanged(changed)
-      const other = sources.list.onListed?.(changed)
+      const other = sources.list.onListed(changed)
       return {
         dispose() {
           native.dispose()
-          other?.dispose()
+          other.dispose()
         }
       }
     },
     async act(input, authorized) {
-      return select(input.id, authorized)?.act(input) ?? false
+      const chosen = select(input.id, authorized)
+      return 'reason' in chosen ? chosen : chosen.act(input)
     },
     async send(id, prompt, sequence, authorized) {
-      return select(id, authorized)?.send(prompt, sequence) ?? false
+      const chosen = select(id, authorized)
+      return 'reason' in chosen ? chosen : chosen.send(prompt, sequence)
     }
   }
 }

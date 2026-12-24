@@ -40,7 +40,7 @@ async function outside(folders?: ReturnType<typeof createNativeFolders>) {
     source: { session: id, parts: all },
     ...part
   })
-  const begin = (part?: Partial<RemoteStart>, authorized = () => true) => chat.starts!.start(order(part), authorized)
+  const begin = (part?: Partial<RemoteStart>, authorized = () => true) => chat.starts.start(order(part), authorized)
   const chats = () => {
     const found = sessions.list(other)
     return 'value' in found ? found.value : []
@@ -108,7 +108,7 @@ it('lässt die Vorlage unberührt: Sie wird gelesen, sonst geschieht an ihr nich
 it('beginnt bei doppeltem Absenden eine Session und liest die Vorlage danach nicht wieder', async () => {
   const { chat, order, chats, rows, sessionHistory } = await outside()
   const input = order()
-  const send = () => chat.starts!.start(input, () => true)
+  const send = () => chat.starts.start(input, () => true)
   const [first, second] = await Promise.all([send(), send()])
   expect(first).toHaveProperty('row')
   expect(second).toEqual(first)
@@ -140,7 +140,7 @@ describe('lehnt ab und legt dabei weder Chat noch Worktree an', () => {
     start.mockClear()
     windows.splice(windows.indexOf(page), 1)
     expect(await begin()).toEqual({ reason: 'closed' })
-    const open = chat.starts!.projects()[0]!.id
+    const open = chat.starts.projects()[0]!.id
     expect(await begin({ project: open })).toEqual({ reason: 'closed' })
     expect(start).not.toHaveBeenCalled()
   })
@@ -150,7 +150,7 @@ describe('lehnt ab und legt dabei weder Chat noch Worktree an', () => {
     const { project } = order()
     sessionHistory.mockClear()
     start.mockClear()
-    const elsewhere = chat.starts!.projects().find(({ id }) => id !== project)!.id
+    const elsewhere = chat.starts.projects().find(({ id }) => id !== project)!.id
     expect(await begin({ project: elsewhere })).toEqual({ reason: 'changed' })
     expect(sessionHistory).not.toHaveBeenCalled()
     expect(start).not.toHaveBeenCalled()
@@ -201,7 +201,7 @@ describe('lehnt ab und legt dabei weder Chat noch Worktree an', () => {
 describe('Weg in den neuen Chat', () => {
   it('nennt das Projekt nur für eine fremde Session eines offenen Projekts', async () => {
     const { chat, id, native, windows, other: page } = await outside()
-    const projects = chat.starts!.projects().map((project) => project.id)
+    const projects = chat.starts.projects().map((project) => project.id)
     expect(projects).toContain((await chat.read(id))?.continueIn)
     expect(await chat.read(native)).not.toHaveProperty('continueIn')
     windows.splice(windows.indexOf(page), 1)

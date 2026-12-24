@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { RemoteChat, RemoteStarts } from '@src/main/ports/remote-control'
 import { pairing } from '@src/main/adapters/remote-control/identity'
+import { fakeRemoteChat } from '@tests/fakes/remote-chat'
 import { pairedDevice } from './paired-device'
 
 const cleanups: (() => unknown)[] = []
@@ -33,21 +34,20 @@ function computer(part: Partial<RemoteStarts> = {}) {
     ...part
   }
   let changed = () => {}
-  const act = vi.fn<NonNullable<RemoteChat['act']>>(async (_action, authorized) => authorized())
+  const act = vi.fn<RemoteChat['act']>(async (_action, authorized) =>
+    authorized() ? { value: true } : { reason: 'gone' }
+  )
   const view = { sequence: 1, status: 'running' as const, writable: true, turns: [], runId: 'r', continueIn: project }
-  const chat: RemoteChat = {
+  const chat = fakeRemoteChat({
     id: 'profil',
-    current: () => true,
-    list: async () => [],
     read: async () => view,
-    send: async () => true,
     act,
     starts,
     watch: (_id, listener) => {
       changed = listener
       return { dispose: () => {} }
     }
-  }
+  })
   return { chat, starts, act, changed: () => changed() }
 }
 

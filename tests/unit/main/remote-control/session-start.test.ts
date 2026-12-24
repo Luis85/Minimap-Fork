@@ -25,7 +25,7 @@ async function share(allows?: Allows, provider = fakeNativeProvider('wait'), fol
   const parts = await shared({ allows, folders, provider })
   parts.claude.capabilities = async () => ({ value: capabilities })
   const { chat } = parts
-  const starts = chat.starts!
+  const starts = chat.starts
   const project = starts.projects().find(({ name }) => name === 'A')!.id
   const order = (part: Partial<RemoteStart> = {}): RemoteStart => ({
     request: crypto.randomUUID(),
@@ -95,7 +95,7 @@ describe('Start', () => {
     expect((await chat.list()).map(({ id }) => id)).toEqual([started.row.id])
     expect(listed.mock.lastCall).toMatchObject([{ sessions: [{ kind: 'native' }] }])
     const view = await chat.read(started.row.id)
-    expect(await chat.send(started.row.id, 'Weiter', view!.sequence)).toBe(true)
+    expect(await chat.send(started.row.id, 'Weiter', view!.sequence)).toEqual({ value: true })
     const config = { model: 'm', effort: 'high', profile: 'approval', cwd: root }
     expect(start.mock.calls.map(([input]) => input.config)).toEqual([config, config])
   })
@@ -275,12 +275,12 @@ describe('Unterbrechen', () => {
     const { id } = started.row
     const { runId, sequence } = (await chat.read(id))!
     const stop = { id, sequence, decision: 'interrupt', runId: runId! } as const
-    expect(await chat.act!({ ...stop, runId: 'anderer' }, () => true)).toBe(false)
-    expect(await chat.act!(stop, () => false)).toBe(false)
-    expect(await chat.act!({ ...stop, sequence: 0 }, () => true)).toBe(true)
+    expect(await chat.act({ ...stop, runId: 'anderer' }, () => true)).toEqual({ reason: 'changed' })
+    expect(await chat.act(stop, () => false)).toEqual({ reason: 'gone' })
+    expect(await chat.act({ ...stop, sequence: 0 }, () => true)).toEqual({ value: true })
     const after = await chat.read(id)
     expect(after?.status).toBe('free')
     expect(after).not.toHaveProperty('runId')
-    expect(await chat.act!(stop, () => true)).toBe(false)
+    expect(await chat.act(stop, () => true)).toEqual({ reason: 'changed' })
   })
 })

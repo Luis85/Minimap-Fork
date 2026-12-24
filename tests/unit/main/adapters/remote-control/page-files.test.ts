@@ -9,6 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { listen } from '@src/main/adapters/remote-control'
 import { identity, pairing } from '@src/main/adapters/remote-control/identity'
 import { pageFiles } from '@src/main/adapters/remote-control/page-files'
+import { fakeRemoteChat } from '@tests/fakes/remote-chat'
 
 type Share = Exclude<Awaited<ReturnType<typeof listen>>, { reason: string }>
 
@@ -33,15 +34,14 @@ beforeAll(async () => {
   const keys = await identity(folder, ['127.0.0.1'])
   if (!keys) throw Error('Kein Zertifikat')
   cert = keys.cert
-  const chat = {
-    id: 'chat',
-    current: () => true,
-    list: async () => [],
-    read: async () => undefined,
-    send: async () => false
-  }
   const start = async (from: string) => {
-    const result = await listen(chat, keys, await pairing(folder, 'chat'), { page: await pageFiles(from) }, 0)
+    const result = await listen(
+      fakeRemoteChat(),
+      keys,
+      await pairing(folder, 'chat'),
+      { page: await pageFiles(from) },
+      0
+    )
     if ('reason' in result) throw Error(result.reason)
     return result
   }

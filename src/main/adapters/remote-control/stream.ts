@@ -16,7 +16,7 @@ export function stream(response: ServerResponse, chat: RemoteChat, id: string, a
     }
     if (!response.writableNeedDrain) response.write(change ? 'data: changed\n\n' : ': heartbeat\n\n')
   }
-  const subscription = chat.watch?.(id, () => {
+  const subscription = chat.watch(id, () => {
     timer ??= setTimeout(() => {
       timer = undefined
       send(true)
@@ -26,7 +26,7 @@ export function stream(response: ServerResponse, chat: RemoteChat, id: string, a
   response.once('close', () => {
     clearInterval(heartbeat)
     clearTimeout(timer)
-    subscription?.dispose()
+    subscription.dispose()
   })
   send(true)
 }

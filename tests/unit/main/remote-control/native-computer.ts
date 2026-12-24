@@ -76,6 +76,8 @@ export function nativeComputer({
     pulls: () => undefined,
     pullSessions: () => undefined,
     list: {
+      onListed: () => ({ dispose: () => {} }),
+      keepWatching: () => ({ dispose: () => {} }),
       environmentList: async () => ({ revision: 1, sessions: [] }),
       runningElsewhere: async () => [],
       listedNow: async () => undefined,
@@ -88,6 +90,7 @@ export function nativeComputer({
       }
     },
     terminals: {
+      observeOutput: () => undefined,
       terminalOwner: () => undefined,
       terminalForInput: () => undefined,
       beginPrompt: () => false,

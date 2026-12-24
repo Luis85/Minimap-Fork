@@ -4,6 +4,7 @@ import type {
   RemoteHistory,
   RemoteOffer,
   RemoteProject,
+  RemoteReceipt,
   RemoteRow,
   RemoteStart,
   RemoteStarted,
@@ -39,21 +40,21 @@ export interface RemoteChat {
   list(): Promise<RemoteRow[]>
   read(id: string): Promise<RemoteView | undefined>
   /** Der Verlauf vor dem Eintrag `before`, für Sessions, die das Handy nur liest. */
-  earlier?(id: string, before: number): Promise<RemoteHistory | undefined>
-  send(id: string, prompt: string, sequence: number, authorized?: () => boolean): Promise<boolean>
-  act?(input: RemoteAction, authorized: () => boolean): Promise<boolean>
-  starts?: RemoteStarts
-  pulls?: RemotePulls
-  watch?(id: string, changed: () => void): { dispose(): void }
+  earlier(id: string, before: number): Promise<RemoteHistory | undefined>
+  send(id: string, prompt: string, sequence: number, authorized?: () => boolean): Promise<RemoteReceipt>
+  act(input: RemoteAction, authorized: () => boolean): Promise<RemoteReceipt>
+  starts: RemoteStarts
+  pulls: RemotePulls
+  watch(id: string, changed: () => void): { dispose(): void }
 }
 export interface RemoteShare {
   url: string
   code: string
   remembered(): boolean
-  details?(): RemoteDetails
-  invite?(): void
+  details(): RemoteDetails
+  invite(): void
   /** Ändert die genannten Rechte; ohne `rights` entfernt es das Gerät. */
-  manage?(id: string, rights?: Partial<RemoteRights>): Promise<void>
+  manage(id: string, rights?: Partial<RemoteRights>): Promise<void>
   forget(): Promise<void>
   dispose(): void
 }

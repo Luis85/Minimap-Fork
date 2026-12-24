@@ -8,6 +8,7 @@ import { absolutePath } from '@src/shared/brands'
 import type { RemoteRow, RemoteView } from '@src/shared/remote'
 import type { HistoryEntry, Session } from '@src/shared/session'
 import type { NativeCapabilities } from '@src/shared/sessions/native-provider'
+import { fakeRemoteShare } from '@tests/fakes/remote-share'
 import { sid } from '@tests/fakes/session-id'
 import { pairedDevice } from '../adapters/remote-control/paired-device'
 import { nativeComputer, type NativeComputer } from './native-computer'
@@ -32,13 +33,8 @@ export const startable: NativeCapabilities = {
 export function shareable({ sources: own, ...options }: NativeComputer & { sources?: Partial<RemoteSources> } = {}) {
   const parts = nativeComputer(options)
   const { sessions, sources } = parts
-  const server = { dispose: vi.fn(), invite: vi.fn(), manage: vi.fn(async () => {}), forget: vi.fn(async () => {}) }
-  const host = vi.fn<RemoteControl>(async () => ({
-    url: 'https://example.test',
-    code: 'test',
-    remembered: () => false,
-    ...server
-  }))
+  const server = fakeRemoteShare()
+  const host = vi.fn<RemoteControl>(async () => server)
   const shares = remoteShares(host, sessions, Object.assign(sources, own))
   /** Ein leerer Chat in `/root` und sein erster Auftrag, wie aus einem Fenster. */
   async function open(prompt = 'Test') {
