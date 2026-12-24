@@ -69,6 +69,8 @@ const reasons: Readonly<Record<LoopReason, TurnFailureReason>> = {
 /** Diese Gründe eines Werkzeugs heißen: Das Profil deckt den Aufruf nicht. */
 const FORBIDDEN: readonly string[] = ['outside', 'denied']
 const WRITES: readonly string[] = ['edit_file', 'write_file']
+/** Ein lokales Modell denkt oder denkt nicht. */
+const THINKS: readonly string[] = ['high', 'xhigh', 'max']
 
 interface Prepared {
   input: TurnInput
@@ -77,6 +79,13 @@ interface Prepared {
   text: string
   writes: boolean
   context: OllamaContext
+}
+
+interface Ready {
+  prepared: Prepared
+  model: RunSetup['model']
+  registry: ToolRegistry
+  save: () => Promise<boolean>
 }
 
 /** Das Register des Turns: mit Abbruch, ohne Bilder für ein Modell, das keine sieht, und mit Blick auf Verbotenes. */
@@ -184,7 +193,7 @@ export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
     return { input, model: input.model, capabilities, text: composed.value, writes, context }
   }
 
-  /** Führt die Schleife aus und hält den Verlauf; `session-bound` erst, wenn er auf der Platte liegt. */
+  /** Hält den Verlauf fest und startet die Werkzeuge; `session-bound` erst, wenn der Verlauf auf der Platte liegt. */
   async function run(prepared: Prepared, events: TurnEvents, signal: AbortSignal): Promise<TurnEvent> {
     const { input, context, writes, capabilities } = prepared
     const { cwd, session, managedMcp } = input
@@ -200,59 +209,69 @@ export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
     events.emit({ kind: 'session-bound', sessionId: session.id })
     const tools = await deps.tools({ folder: cwd, writes, handle: managedMcp?.handle })
     if ('reason' in tools) return failure(tools.reason)
-    let forbidden = false
-    let called = false
-    const forbid = () => {
-      if (!forbidden) events.emit({ kind: 'permission-required' })
-      forbidden = true
-    }
     try {
-      const registry = watchedRegistry(tools.registry, {
-        sees: capabilities.includes('vision'),
-        signal,
-        forbidden: forbid
-      })
-      const names = registry.list().map(({ name }) => name)
-      const system = await systemPrompt(deps.files, { cwd, tools: names, writes: writes ? 'free' : 'none' }, promptText)
-      const text = readableRuns(events)
-      const setup: RunSetup = {
-        api,
-        registry,
-        readOnly: !writes,
-        model,
-        think: model.thinking && ['high', 'xhigh', 'max'].includes(input.effort ?? ''),
-        contextLength: deps.contextLength(model.name),
-        system,
-        text: promptText,
-        cwd,
-        context,
-        save,
-        emit(body) {
-          if (body.kind === 'tool') called = true
-          text.observe(body)
-        },
-        ask: async () => 'deny',
-        signal,
-        steps: TURN_STEPS,
-        unoffered: (name) => WRITES.includes(name) && forbid()
-      }
-      const end = await runLoop(setup, prepared.text)
-      if (end.kind === 'failed' && end.reason === 'context-full') {
-        await store.remove(session.id)
-        // Schon der alte Verlauf füllte das Fenster, und nichts ist geschehen: neu aufbauen statt scheitern.
-        if (session.kind === 'resume' && !called) return failure('session-not-found')
-      }
-      if (forbidden) return failure('permission-required')
-      if (end.kind === 'failed') return failure(reasons[end.reason])
-      if (end.kind === 'interrupted') return failure('canceled')
-      const decision = await decide(setup)
-      if (signal.aborted) return failure('canceled')
-      if (text.used() >= setup.contextLength * KEEP_BELOW) await store.remove(session.id)
-      else await save()
-      return decision ? { kind: 'result', decision } : failure('invalid-result')
+      return await loop({ prepared, model, registry: tools.registry, save }, events, signal)
     } finally {
       await tools.close()
     }
+  }
+
+  async function loop({ prepared, model, registry, save }: Ready, events: TurnEvents, signal: AbortSignal) {
+    const { input, context, writes, capabilities } = prepared
+    const { cwd } = input
+    const seen = { forbidden: false, called: false }
+    const forbid = () => {
+      if (!seen.forbidden) events.emit({ kind: 'permission-required' })
+      seen.forbidden = true
+    }
+    const watched = watchedRegistry(registry, { sees: capabilities.includes('vision'), signal, forbidden: forbid })
+    const names = watched.list().map(({ name }) => name)
+    const system = await systemPrompt(deps.files, { cwd, tools: names, writes: writes ? 'free' : 'none' }, promptText)
+    const text = readableRuns(events)
+    const setup: RunSetup = {
+      api,
+      registry: watched,
+      readOnly: !writes,
+      model,
+      think: model.thinking && THINKS.includes(input.effort ?? ''),
+      contextLength: deps.contextLength(model.name),
+      system,
+      text: promptText,
+      cwd,
+      context,
+      save,
+      emit(body) {
+        if (body.kind === 'tool') seen.called = true
+        text.observe(body)
+      },
+      ask: async () => 'deny',
+      signal,
+      steps: TURN_STEPS,
+      unoffered: (name) => WRITES.includes(name) && forbid()
+    }
+    const failed = await stopped(await runLoop(setup, prepared.text), input.session, seen)
+    if (failed) return failure(failed)
+    const decision = await decide(setup)
+    if (signal.aborted) return failure('canceled')
+    if (text.used() >= setup.contextLength * KEEP_BELOW) await store.remove(input.session.id)
+    else await save()
+    return decision ? ({ kind: 'result', decision } as const) : failure('invalid-result')
+  }
+
+  /** Warum nach der Schleife keine Entscheidung kommt; ohne Grund ist sie zu Ende gelaufen. */
+  async function stopped(
+    end: Awaited<ReturnType<typeof runLoop>>,
+    session: TurnInput['session'],
+    { forbidden, called }: { forbidden: boolean; called: boolean }
+  ): Promise<TurnFailureReason | undefined> {
+    if (end.kind === 'failed' && end.reason === 'context-full') {
+      await store.remove(session.id)
+      // Schon der alte Verlauf füllte das Fenster, und nichts ist geschehen: neu aufbauen statt scheitern.
+      if (session.kind === 'resume' && !called) return 'session-not-found'
+    }
+    if (forbidden) return 'permission-required'
+    if (end.kind === 'failed') return reasons[end.reason]
+    return end.kind === 'interrupted' ? 'canceled' : undefined
   }
 
   /** Mit der Frist des Turns; eine abgelaufene Frist ist kein Abbruch durch den Nutzer. */
