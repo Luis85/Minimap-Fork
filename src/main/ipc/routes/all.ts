@@ -219,7 +219,8 @@ export function routeAll(
             account: parts.unattendedAccount.of,
             worktrees: chatWorktrees(newSessionParts, {
               ...worktreeHolds,
-              needsApproval: parts.worktrees.needsApproval
+              needsApproval: parts.worktrees.needsApproval,
+              details: parts.worktrees.details
             })
           },
           pulls: () => parts.capabilities?.get('pull-request-view'),

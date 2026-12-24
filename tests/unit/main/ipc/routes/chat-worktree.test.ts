@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { newSession, type ChatWorktreeRequest } from '@src/shared/contract/new-session'
-import type { PrepareAgain } from '@src/main/ports/git-worktrees'
+import type { GitWorktrees, PrepareAgain } from '@src/main/ports/git-worktrees'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { chatWorktrees } from '@src/main/ipc/routes/chat-worktree'
 import { routeNewSession, type NewSessionRouteDependencies } from '@src/main/ipc/routes/new-session'
@@ -82,9 +82,13 @@ describe('ohne Dialog, für einen Start vom Handy (remote-control/10)', () => {
     const start = { providerId: 'claude', page: parts.sender, current: () => true }
     const needsApproval = vi.fn(async () => false)
     const again = vi.fn<PrepareAgain['run']>(async () => ({ ok: true }))
-    const prepareAgain = { isPreparing: () => false, run: again }
-    const trees = chatWorktrees(parts.deps, { needsApproval, prepareAgain, activity: {} as never })
-    return { ...parts, expected, start, needsApproval, again, trees }
+    const held = vi.fn(async () => false)
+    const prepareAgain = { isPreparing: () => false, held, run: again }
+    /** Der Stand des Worktrees, wie Git ihn nennt. */
+    const tree = { ok: true as const, head: 'a1', ahead: 0, commits: [], files: [], fileCount: 0, uncommitted: [] }
+    const details = vi.fn<GitWorktrees['details']>(async () => tree)
+    const trees = chatWorktrees(parts.deps, { needsApproval, details, prepareAgain, activity: {} as never })
+    return { ...parts, expected, start, needsApproval, again, held, tree, details, trees }
   }
 
   it('legt den Ordner mit den freien Namen an und bereitet ihn vor', async () => {
@@ -145,6 +149,32 @@ describe('ohne Dialog, für einen Start vom Handy (remote-control/10)', () => {
       releaseNewSessionsOf(sender)
     }
   )
+
+  it.each<[string, (parts: ReturnType<typeof prepared>) => unknown]>([
+    [
+      'Dateien geändert sind',
+      ({ details, tree }) => {
+        const file = { path: 'a.ts', from: null, change: 'modified', staging: 'unstaged' } as const
+        details.mockResolvedValue({ ...tree, uncommitted: [file] })
+      }
+    ],
+    ['ein neuer Commit darin steht', ({ details, tree }) => details.mockResolvedValue({ ...tree, head: 'b2' })],
+    ['Git nichts Lesbares sagt', ({ details, tree }) => details.mockResolvedValue({ ...tree, uncommitted: null })],
+    ['Git ihn nicht mehr kennt', ({ details }) => details.mockResolvedValue({ ok: false, reason: 'unknown' })],
+    ['jemand darin arbeitet', ({ held }) => held.mockResolvedValue(true)]
+  ])('fasst den früheren Worktree nicht an, wenn %s, sondern legt neu an', async (_name, change) => {
+    const parts = prepared()
+    const { trees, start, create, again, expected, worktrees, sender } = parts
+    vi.mocked(worktrees.prepare).mockResolvedValueOnce({ ok: false, step: 'setup', approval: ['npm ci'] })
+    await trees.create(folder, start)
+    // Am Rechner vorbereitet, dann benutzt.
+    again.mockResolvedValue({ ok: false, reason: 'prepared' })
+    change(parts)
+    expect(await trees.create(folder, start)).toEqual(expected)
+    expect(create).toHaveBeenCalledTimes(2)
+    expect(again).not.toHaveBeenCalled()
+    releaseNewSessionsOf(sender)
+  })
 
   it('legt ohne Vertrauen, ohne Recht und ohne Git nichts an', async () => {
     const { trees, start, create, chatAllowed, worktrees } = prepared()

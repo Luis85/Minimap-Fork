@@ -59,7 +59,7 @@ export interface ChatWorktrees {
 }
 
 /** Womit ein Start prüft, ob die Zustimmung fehlt, und einen früheren Worktree weiter vorbereitet. */
-interface SetupParts extends Pick<GitWorktrees, 'needsApproval'> {
+interface SetupParts extends Pick<GitWorktrees, 'needsApproval' | 'details'> {
   prepareAgain: PrepareAgain
   activity: WorktreeActivity
 }
@@ -67,14 +67,26 @@ interface SetupParts extends Pick<GitWorktrees, 'needsApproval'> {
 interface Kept {
   path: string
   branch: string
+  /** Der Commit, auf dem er entstand. */
+  head: string
 }
 
 export function chatWorktrees(
   parts: ChatWorktreeParts,
-  { needsApproval, prepareAgain, activity }: SetupParts
+  { needsApproval, details, prepareAgain, activity }: SetupParts
 ): ChatWorktrees {
   /** Je Projekt der Worktree, dessen Vorbereitung nicht fertig wurde: Der nächste Start nimmt ihn, statt noch einen anzulegen. */
   const unfinished = new Map<AbsolutePath, Kept>()
+  async function keep(root: AbsolutePath, path: string, branch: string): Promise<void> {
+    const state = await details(root, path)
+    if (state.ok && state.head) unfinished.set(root, { path, branch, head: state.head })
+  }
+  /** Ob er noch besteht, unverändert ist und niemand darin arbeitet. Den Branch prüft `prepareAgain`. */
+  async function untouched(root: AbsolutePath, { path, head }: Kept): Promise<boolean> {
+    const state = await details(root, path)
+    if (!state.ok || state.head !== head || state.uncommitted?.length !== 0) return false
+    return !(await prepareAgain.held(root, path, activity))
+  }
   /** Nimmt den Worktree heraus, damit ihn kein zweiter Start zugleich bekommt. `undefined`: Er taugt nicht mehr. */
   async function resumed(
     root: AbsolutePath,
@@ -83,10 +95,11 @@ export function chatWorktrees(
     const kept = unfinished.get(root)
     if (!kept) return
     unfinished.delete(root)
+    if (!(await untouched(root, kept))) return
     const { path, branch } = kept
     const permitted = (folder: string) => folder === path && allowed(folder)
     const answer = await prepareAgain.run(root, path, activity, { branch, permitted, phase: () => {} })
-    if (answer.ok || answer.reason === 'prepared') return kept
+    if (answer.ok || answer.reason === 'prepared') return { path, branch }
     if (answer.reason === 'missing' || answer.reason === 'unknown' || answer.reason === 'held') return
     unfinished.set(root, kept)
     return { reason: answer.reason === 'approval' ? 'setup' : 'worktree', branch }
@@ -116,7 +129,7 @@ export function chatWorktrees(
         permitted
       })
       if (result.ok) return { path: result.path, branch }
-      if ('worktree' in result && result.worktree) unfinished.set(root, { path: result.worktree, branch })
+      if ('worktree' in result && result.worktree) await keep(root, result.worktree, branch)
       const left = 'worktree' in result || 'incomplete' in result
       return { reason: 'setup' in result ? 'setup' : 'worktree', ...(left && { branch }) }
     }
