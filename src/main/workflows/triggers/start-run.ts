@@ -17,6 +17,7 @@ import { admission } from './admission'
 import { without, type Deferred } from './deferred'
 import type { FactSources } from './facts-wait'
 import { idleRuns } from './idle'
+import type { LaneSource } from './lane'
 import type { ClaimSource, createPullClaims } from './pull-claim'
 import type { createSignals } from './signals'
 import type { createStack } from './stack'
@@ -36,7 +37,7 @@ interface Ready {
   admit: () => ReturnType<typeof admission>
 }
 
-export interface StartParts extends Pick<Checks, 'owns'>, FactSources, Claiming, ClaimSource {
+export interface StartParts extends Pick<Checks, 'owns'>, FactSources, Claiming, ClaimSource, LaneSource {
   environment: AbsolutePath
   runs: ReturnType<typeof createWorkflowRuns>
   accept: ReturnType<typeof createDispatch>['accept']
@@ -80,7 +81,10 @@ export function createStarts(parts: StartParts, { storage, verifier, signals, ti
     const all = runs.list()
     if ('reason' in all || !usable(page)) return 'wait'
     const facts = parts.facts?.()
-    const verdict = admission({ row, item, runs: all.runs, facts, environment, now: source.now(), idle, definition })
+    const turn = parts.lane?.turnOf(row, item)
+    const now = source.now()
+    const aside = turn === 'first' ? new Set([...idle, ...(parts.lane?.beside(row, item) ?? [])]) : idle
+    const verdict = admission({ row, item, runs: all.runs, facts, environment, now, idle: aside, definition, turn })
     // Ein geschlossener Pull Request verfällt auch mit fremdem Anspruch.
     return verdict === 'drop' ? verdict : (claims.verdict(item.pull) ?? verdict)
   }
@@ -181,17 +185,16 @@ export function createStarts(parts: StartParts, { storage, verifier, signals, ti
     const struck = strike(row, item)
     if (!struck) return { reason: 'conflict' }
     const values = verdict?.values ?? fields
-    const result = accept(
-      runs.start(definition, runId, {
-        values,
-        approved: plan,
-        occurrence,
-        gate: verdict?.gate,
-        pull: item.pull,
-        unattended: true
-      }),
-      page
-    )
+    const started = runs.start(definition, runId, {
+      values,
+      approved: plan,
+      occurrence,
+      gate: verdict?.gate,
+      pull: item.pull,
+      unattended: true
+    })
+    if ('run' in started) parts.lane?.started(started.run)
+    const result = accept(started, page)
     if ('reason' in result) return restored(struck, row, result.reason)
     return { row: struck }
   }

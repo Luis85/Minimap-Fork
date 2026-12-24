@@ -45,6 +45,8 @@ const deferred = v.strictObject({
   pull: v.optional(pullOriginSchema),
   /** Der Pull Request ist gemergt, und der Anspruch auf ihn ist geprüft. */
   closed: v.optional(v.literal(true)),
+  /** Es kam, während nur die Fastlane starten durfte (workflows/88): Dafür setzt die Aktivierung nie aus. */
+  held: v.optional(v.literal(true)),
   /** Ein zugesagter Nachholtermin: Der nächste Termin ersetzt ihn nicht. */
   promised: v.optional(v.literal(true))
 })

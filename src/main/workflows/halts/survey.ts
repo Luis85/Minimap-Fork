@@ -34,7 +34,11 @@ function withoutCalls(run: WorkflowRun, all: WorkflowRun[]): WorkflowRun | undef
 }
 
 /** Ob in der ganzen Familie nichts mehr arbeitet: Jeder Lauf wartet nur noch auf einen Menschen. */
-export async function restingFamily(world: World, family: WorkflowRun[], all: WorkflowRun[]): Promise<boolean> {
+export async function restingFamily(
+  world: Omit<World, 'sessions'>,
+  family: WorkflowRun[],
+  all: WorkflowRun[]
+): Promise<boolean> {
   for (const run of family) {
     const own = withoutCalls(run, all)
     if (own && !(await idle(own, world.environment, world.now(), world.sessionActivity))) return false

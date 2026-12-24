@@ -13,10 +13,10 @@ export type Deferred = NonNullable<Activation['deferred']>[number]
 /**
  * Mehr wartet nicht; danach setzt die Aktivierung aus, statt etwas fallen zu lassen. Ein offener Pull Request zählt nicht
  * mit: Er steht nur einmal da und verfällt, wenn er schließt. So viele, wie offen sind, dürfen auf einen anderen Rechner oder
- * auf einen freien Platz warten.
+ * auf einen freien Platz warten. Ebenso wenig zählt, was während einer Fastlane dazukam (workflows/88).
  */
 const MOST = 100
-const counted = ({ pull }: Deferred) => !pull || !!pull.mergedInto
+const counted = ({ pull, held }: Deferred) => !held && (!pull || !!pull.mergedInto)
 
 /** Nur Werte, nie die Nutzlast: Beim Start zählt, was der Auslöser zuordnet. Ohne Ereignis wartet es ab `now`. */
 export function deferredOf(event: Update['events'][number], values: EngineValues, now: number): Deferred {

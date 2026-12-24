@@ -90,6 +90,9 @@ export function harness(
     unattended: (() => true) as (() => boolean) | undefined,
     /** Warum die Datei der Fassung gerade nicht zu lesen ist. */
     broken: undefined as LibraryProblem['reason'] | undefined,
+    /** Ob gerade nur eine Fastlane starten darf (workflows/88); diese Umgebung hat keine. */
+    held: false,
+    turn: 'free' as 'later' | 'free',
     /** Welche Ablagen gerade nicht lesbar sind. */
     unreadable: new Set<keyof WorkflowProfile>()
   }
@@ -123,8 +126,19 @@ export function harness(
       record()
     }) as EventSink['publish']
   }
+  const lane = {
+    turnOf: () => source.turn,
+    beside: () => [],
+    leads: () => false,
+    holds: () => source.held,
+    started: () => undefined,
+    attach: () => undefined,
+    spare: () => undefined,
+    settle: async () => undefined
+  }
   const fresh = () =>
     createRunMonitor({
+      lane,
       data: profile(),
       environment,
       library: {

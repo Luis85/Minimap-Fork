@@ -14,7 +14,7 @@ import type { PullRequestGit } from '@src/main/ports/pull-request-git'
 import type { WatchedPull } from '@src/main/ports/pull-request-watch'
 import { localEvents } from '@src/main/page/local-events'
 import { createSettings } from '@src/main/settings'
-import { createRunMonitor } from '@src/main/workflows'
+import { createRunMonitor, type createFastlane, type HaltSessions } from '@src/main/workflows'
 import { absolutePath, type AbsolutePath, type EventId } from '@src/shared/brands'
 import type { CoreEvent } from '@src/shared/contract/events'
 import { pullRequests } from '@src/shared/contract/pull-requests'
@@ -31,7 +31,7 @@ import { routeHarness } from '@tests/support/route-harness'
 import { computer } from './computer'
 import { emptyListing } from '@tests/fakes/workflow-library'
 
-const root = absolutePath('/projects/demo')
+const demo = absolutePath('/projects/demo')
 export const tree = absolutePath('/projects/demo.worktrees/feature-2')
 const settled = () => new Promise<void>((done) => setImmediate(done))
 const shape = { x: 1, y: 1, width: 20, height: 30 }
@@ -51,7 +51,9 @@ export const machine = (label = 'Büro') => ({
   identity: { machineId: 'id-' + label, label },
   journal: [] as CoreEvent[],
   boots: 0,
-  trees: new Map<string, AbsolutePath>()
+  trees: new Map<string, AbsolutePath>(),
+  /** Die Sessions, die ein Halt beendete (workflows/84). */
+  ended: new Set<string>()
 })
 
 interface Setup {
@@ -74,6 +76,12 @@ interface Setup {
   /** Das erste Lesen scheitert. */
   readonly offline?: boolean
   readonly unattended?: boolean
+  /** Der Ordner der Umgebung; ohne Angabe `/projects/demo`. */
+  readonly root?: AbsolutePath
+  /** Die Fastlane des Rechners (workflows/88), eine für alle seine Umgebungen. */
+  readonly fastlane?: ReturnType<typeof createFastlane>
+  /** Ob das Feature eines Tickets Vorrang hat. */
+  readonly feature?: (ticket: string) => Promise<boolean | undefined>
 }
 const workflow = ({ step, on }: Setup): WorkflowDefinition => ({
   id: 'umsetzen',
@@ -100,6 +108,7 @@ const workflow = ({ step, on }: Setup): WorkflowDefinition => ({
 export async function setUp(options: Setup = {}) {
   const definitions = options.definitions ?? [workflow(options)]
   const known = options.machine ?? machine()
+  const root = options.root ?? demo
   const { appData, journal } = known
   const log = { error: vi.fn(), info: vi.fn() }
   const events = recordingEvents('boot' + ++known.boots)
@@ -181,6 +190,30 @@ export async function setUp(options: Setup = {}) {
   const route = routeHarness((router) =>
     switchMainPlugins([pullRequestsMain], router, parts as never, log, { settings, events: sink, contributions, feed })
   )
+  /** Beendet und weckt die Sessions angehaltener Läufe, in dieser Folge. */
+  const halting = { log: [] as string[], standing: 'running' as Awaited<ReturnType<HaltSessions['look']>> }
+  const { ended } = known
+  const haltSessions: HaltSessions = {
+    look: async (_, id) => (ended.has(id) ? 'ended' : halting.standing),
+    async end(id) {
+      ended.add(id)
+      halting.log.push('end ' + id)
+      return 'ended'
+    },
+    async wake({ sessionId }) {
+      ended.delete(sessionId)
+      halting.log.push('wake ' + sessionId)
+      return 'woken'
+    }
+  }
+  const sources = { facts: () => contributions.pullRequestFacts(), claims: () => contributions.pullRequestClaims() }
+  const seat = () =>
+    options.fastlane?.seat({
+      ...sources,
+      environment: root,
+      page: () => (world.gone ? undefined : page),
+      feature: options.feature
+    })
   const prepareWorkspace = vi.fn(actors.prepareWorkspace)
   const changed = vi.fn<(runId: string) => void>()
   const open = () =>
@@ -212,8 +245,9 @@ export async function setUp(options: Setup = {}) {
         since,
         accepts: () => world.accepting
       },
-      facts: () => contributions.pullRequestFacts(),
-      claims: () => contributions.pullRequestClaims(),
+      ...sources,
+      lane: seat(),
+      haltSessions,
       owns: (sender) => sender === page && !world.gone,
       unattended: (asked) => (options.unattended ?? true) && actors.unattended?.(root, asked) === true,
       checking: actors.checking,
@@ -301,6 +335,7 @@ export async function setUp(options: Setup = {}) {
     /** Jeder Aufruf der CLI: seine Argumente und sein Ordner. */
     start,
     sessions,
+    halting,
     prepareWorkspace,
     /** Was die Ansicht neu liest: ein Lauf, oder ohne Kennung die Aktivierungen. */
     changed,

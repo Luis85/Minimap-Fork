@@ -198,7 +198,11 @@ export function createTriggers(parts: Parts) {
     if (doc && 'paused' in doc) return pause(row, doc.paused)
     const fresh = doc ? collected(update.events, doc.definition, all.runs) : []
     if ('paused' in fresh) return pause(row, fresh.paused, update.patch)
-    const deferred = queued(row, row.trigger, fresh)
+    const deferred = queued(
+      row,
+      row.trigger,
+      parts.lane?.holds() ? fresh.map((one) => ({ ...one, held: true })) : fresh
+    )
     if (!deferred) return pause(row, 'backlog', update.patch)
     // Cursor und wartende Vorkommnisse in einem Zug: Danach ist jedes entweder hier oder gestartet.
     const reserved = storage.replace(row, fresh.length ? { ...update.patch, deferred } : update.patch)
@@ -339,6 +343,8 @@ export function createTriggers(parts: Parts) {
     activate: serially(activate),
     deactivate: serially(deactivate),
     tick: serially(tick),
+    /** Startet, was wartet und jetzt darf; die Fastlane fragt so, bevor die übrige Arbeit weitergeht (workflows/88). */
+    drain: listed,
     catchUp: serially(catchUp),
     async wake(event: CoreEvent, page?: WindowConnection) {
       late.push(event)

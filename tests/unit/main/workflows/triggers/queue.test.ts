@@ -54,3 +54,19 @@ it('startet nach dem Ausschalten nichts mehr', async () => {
   expect(context.list()).toHaveLength(0)
   expect(ok(context.monitor.triggers.status()).entries).toEqual([])
 })
+
+it('setzt nicht aus, wenn während einer Fastlane mehr als hundert Ereignisse kommen (workflows/88)', async () => {
+  const context = harness(directory, { kind: 'event', event: 'ticket.moved' })
+  ok(await context.activate())
+  Object.assign(context.source, { held: true, turn: 'later' })
+  await context.deliver('ticket.moved', moved)
+  for (let count = 0; count < 100; count++) context.happen('ticket.moved', moved)
+  await context.monitor.open()
+  const row = () => ok(context.monitor.triggers.status()).entries[0]
+  expect(row()).toMatchObject({ status: 'active', queued: 101 })
+  expect(context.list()).toHaveLength(0)
+  // Der Halt endet; auch was danach noch wartet, setzt nichts aus.
+  context.source.held = false
+  await context.deliver('ticket.moved', moved)
+  expect(row()).toMatchObject({ status: 'active', queued: 102 })
+})

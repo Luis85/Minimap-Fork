@@ -83,8 +83,8 @@ export function createPullRequestClaims({ remote, machine, readings, limit, now 
     return claim
   }
 
-  /** Derselbe Pull Request heißt in jeder Umgebung gleich. */
-  const keyOf = (root: AbsolutePath, number: number) => `${stateOf(root).repository ?? root}#${number}`
+  /** Derselbe Pull Request heißt in jeder Umgebung gleich; ist das Repository noch nicht gelesen, in jeder anders. */
+  const keyOf = (root: AbsolutePath, number: number) => `${known.get(root)?.repository ?? root}#${number}`
 
   /** Nur woran noch zu arbeiten ist, belegt einen Platz: weder nach dem Merge noch nach der Abnahme. */
   const counts = ({ open, labels }: WatchedPull) => open && !isDone(labels)
@@ -225,6 +225,6 @@ export function createPullRequestClaims({ remote, machine, readings, limit, now 
     }
   }
 
-  const port: PullRequestClaims = { latest: (root) => known.get(root), place, take }
+  const port: PullRequestClaims = { keyOf, latest: (root) => known.get(root), place, take }
   return { port, refresh, read, release, tidy }
 }

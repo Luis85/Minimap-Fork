@@ -304,6 +304,14 @@ export function createHalts(parts: Parts) {
     return result
   }
 
+  /** Ob in der Familie des Laufs nichts mehr arbeitet: Sie wartet nur noch auf einen Menschen. */
+  async function resting(runId: string): Promise<boolean> {
+    const list = all()
+    if (!list) return false
+    const world = { environment, now, sessionActivity: parts.sessionActivity }
+    return restingFamily(world, familyOf(runId, list).filter(goesOn), list)
+  }
+
   /** Was ein Ende der App unterbrach: Beenden geht weiter, ein begonnenes Wecken ist ungewiss. */
   async function settleLeftovers(root: string, page?: WindowConnection): Promise<void> {
     for (const run of familyOf(root, all() ?? [])) {
@@ -351,7 +359,7 @@ export function createHalts(parts: Parts) {
     return [...found.values()]
   }
 
-  return { halt, resume, list, tick }
+  return { halt, resume, list, tick, resting }
 }
 
 type WakeStep = Awaited<ReturnType<HaltSessions['wake']>> | 'gone'

@@ -60,6 +60,8 @@ type ClaimPlace = 'free' | 'full' | 'unread'
  * Request nichts. Den Takt hat allein sie: Was `latest` gegen einen Start nennt, gilt bis zu ihrem nächsten Lesen.
  */
 export interface PullRequestClaims {
+  /** Derselbe Pull Request heißt in jeder Umgebung gleich, die dasselbe Repository zeigt. */
+  keyOf(environment: AbsolutePath, number: number): string
   latest(environment: AbsolutePath): ClaimsReading | undefined
   /** Wer fragt, wartet damit auch: Bis er einen Platz hat, kommt kein Nachrangiger vor ihm dran, gleich in welcher Umgebung. */
   place(environment: AbsolutePath, number: number, rank: StackRank): ClaimPlace

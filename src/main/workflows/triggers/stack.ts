@@ -6,13 +6,14 @@ import type { AbsolutePath } from '../../../shared/brands'
 import { byRank, stackRank, type StackRank } from '../../../shared/workflows/autopilots/stack'
 import type { Deferred } from './deferred'
 import type { FactSources } from './facts-wait'
+import type { LaneSource } from './lane'
 import type { Activation } from './storage'
 
-interface Parts extends Pick<FactSources, 'facts'> {
+interface Parts extends Pick<FactSources, 'facts'>, LaneSource {
   environment: AbsolutePath
 }
 
-export function createStack({ facts, environment }: Parts) {
+export function createStack({ facts, environment, lane }: Parts) {
   function labelsOf({ pull }: Deferred): readonly string[] {
     const reading = pull && facts?.()?.latest(environment)
     if (!reading || 'reason' in reading) return []
@@ -26,7 +27,11 @@ export function createStack({ facts, environment }: Parts) {
     /** Alles Wartende dieser Aktivierungen, das Nächste zuerst. */
     ordered: (rows: readonly Activation[]) =>
       rows
-        .flatMap(({ id, deferred = [] }) => deferred.map((item) => ({ id, item, rank: rankOf(item) })))
+        .flatMap((row) => {
+          // Ein Ticket trägt kein Label: Dort sagt es sein Feature.
+          const leads = lane?.leads(row) ? { fastlane: true } : {}
+          return (row.deferred ?? []).map((item) => ({ id: row.id, item, rank: { ...rankOf(item), ...leads } }))
+        })
         .sort((a, b) => byRank(a.rank, b.rank))
   }
 }

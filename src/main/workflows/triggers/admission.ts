@@ -7,6 +7,7 @@
  *   höchstens einmal.
  * - `drop`: Der Pull Request ist jemand anderem zugewiesen, kommt aus einem Fork oder ist nicht mehr offen. Ein gemergter
  *   ist nie offen: Fehlt er im Stand, wartet das Vorkommnis, bis er gelesen ist (`awaitedPulls`, workflows/77).
+ *   Ebenso wartet es, solange eine Fastlane dran ist (workflows/88).
  * - `loop`: Der Autopilot lief in kurzer Zeit zu oft. Ob ein Label von einem Menschen oder von seiner eigenen Session
  *   kam, sagt GitHub nicht, denn beide sind derselbe Login; darum begrenzt die Zahl einen Kreis.
  */
@@ -17,6 +18,7 @@ import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import { STARTS_PER_DAY } from '../../../shared/workflows/autopilots/limits'
 import type { FactsReading, PullRequestFacts } from '../../ports/pull-request-facts'
 import type { Deferred } from './deferred'
+import type { Turn } from './lane'
 import type { Activation } from './storage'
 
 type Admission = 'start' | 'wait' | 'drop' | 'loop'
@@ -32,7 +34,7 @@ const OPEN: readonly string[] = ['running', 'waiting', 'unknown']
  * Auch ein Lauf, der jemanden braucht, ist nicht zu Ende: Seine Session und ihr Worktree sind nicht fertig. Scheitert
  * ein Zweig oder lehnt jemand ihn ab, während ein anderer noch offen ist, geht er ebenso weiter.
  */
-function ongoing(run: WorkflowRun): boolean {
+export function ongoing(run: WorkflowRun): boolean {
   const state = run.checkpoints.at(-1)?.state
   if (!state || ENDED.includes(state.status)) return false
   if (state.status !== 'failed' && state.status !== 'rejected') return true
@@ -62,6 +64,8 @@ interface Asked {
   readonly idle: ReadonlySet<string>
   /** Die Fassung, die starten würde. */
   readonly definition: WorkflowDefinition
+  /** Ob es neben der Fastlane des Rechners darf; ohne Angabe gibt es keine. */
+  readonly turn?: Turn | undefined
 }
 
 /** Der Stand auf GitHub, solange er für jetzt gilt. */
@@ -111,9 +115,11 @@ function looping({ row, item, runs, now }: Asked): boolean {
 }
 
 export function admission(asked: Asked): Admission {
-  const { row, item, runs, idle, definition } = asked
+  const { row, item, runs, idle, definition, turn } = asked
   const claim = claimed(asked)
   if (claim !== 'start') return claim
+  if (turn === 'done') return 'drop'
+  if (turn === 'later') return 'wait'
   const active = runs.filter(ongoing)
   const own = active.filter((run) => run.occurrence && run.definition.id === row.id && !idle.has(run.runId))
   if (own.length >= (row.parallel ?? 1)) return 'wait'

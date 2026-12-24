@@ -19,6 +19,7 @@ import { knownCheck } from './known-check'
 import { ruleBasis } from './rule-basis'
 import { createChildCalls } from './children'
 import { controlEvent } from './control-event'
+import type { Seat } from '../fastlane'
 import { createHalts } from '../halts'
 import type { HaltSessions } from '../halts/sessions'
 import { createConsent, type Refusal as Problem } from './consent'
@@ -60,6 +61,8 @@ interface Parts extends FactSources, ClaimSource {
   checking?: (() => boolean) | undefined
   /** Beendet und weckt die Sessions angehaltener Läufe (workflows/84); ohne sie hält kein Lauf an. */
   haltSessions?: HaltSessions | undefined
+  /** Der Platz dieser Umgebung an der Fastlane des Rechners (workflows/88). */
+  lane?: Seat | undefined
   executors: WorkflowExecutor[]
   changed: (runId: string) => void
   /** Ereignisse der Läufe, Aufgaben und Aktivierungen (architecture/128). */
@@ -360,6 +363,7 @@ export function createRunMonitor(parts: Parts) {
     if (blocked) return blocked
     if (kind === 'restart') return restart(current.run, sequence, page)
     if (kind === 'resume') {
+      parts.lane?.spare(runId)
       const resumed = await halts.resume(runId, page)
       if (!('reason' in resumed) || resumed.reason === 'failed') return { runId }
       if (resumed.reason !== 'not-halted') return { reason: 'unavailable' }
@@ -397,6 +401,9 @@ export function createRunMonitor(parts: Parts) {
     usable: (page) => (!parts.owns || parts.owns(page)) && !parts.checking?.(),
     catchUp: triggers.open
   })
+  const attach = () => parts.lane?.attach({ drain: triggers.drain, halts })
+  if (ready) void ready.then(attach)
+  else attach()
   return {
     triggers,
     /** Läufe der Autopiloten anhalten und fortsetzen (workflows/84); der Halt steht im Laufjournal. */
@@ -407,6 +414,7 @@ export function createRunMonitor(parts: Parts) {
       if (!secrets.available()) return
       await halts.tick(page)
       await triggers.tick(page)
+      await parts.lane?.settle()
     },
     /** Ein Ereignis des Katalogs weckt Auslöser und Warteknoten (architecture/129). */
     wake: async (event: CoreEvent, page?: WindowConnection) => {

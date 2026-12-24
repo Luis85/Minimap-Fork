@@ -17,6 +17,7 @@ import type { PullRequestFacts } from '../../ports/pull-request-facts'
 import { publish } from '../../page/publish'
 import type { Sessions } from '../../sessions'
 import {
+  createFastlane,
   projectEvents,
   createRunMonitor,
   createWorkflowLibrary,
@@ -30,7 +31,7 @@ import {
 } from '../../workflows'
 import type { AppRouter } from '../sender'
 import { environmentPathIn, windowStillIn } from './window'
-import { createBackgroundChecks, workflowConfigOf, type Board } from '../../workflow'
+import { createBackgroundChecks, fastlaneFeature, workflowConfigOf, type Board } from '../../workflow'
 import type { GitReview, GitWorkflow, GitWorktrees } from '../../ports/git'
 import { planIndexes, matchesRepeat, type RepeatInput } from '../../../shared/workflow/repeat-check'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
@@ -129,6 +130,8 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
       ticks: Disposable | undefined
     }
   >()
+  /** Eine Stelle für alle Umgebungen: Eine Fastlane gilt auf dem ganzen Rechner (workflows/88). */
+  const fastlane = createFastlane(parts.workflows)
   const pageOf = (environment: AbsolutePath) =>
     parts.registry.environmentPages().find((item) => item.environment.path === environment)?.page
   /** Das neueste Ereignis, das der Hauptprozess sah: Cursor neuer Aktivierungen und Warteknoten. */
@@ -166,7 +169,18 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
     const environment = path(sender)
     const existing = monitors.get(environment)
     if (existing) return existing.local
+    const sources = {
+      facts: () => parts.contributions?.pullRequestFacts(),
+      claims: () => parts.contributions?.pullRequestClaims()
+    }
     const local = createRunMonitor({
+      ...sources,
+      lane: fastlane.seat({
+        ...sources,
+        environment,
+        page: () => pageOf(environment),
+        feature: (ticket) => fastlaneFeature(parts, environment, ticket)
+      }),
       manualRepeat: (ticket) => parts.board?.state.reviewHistory?.record(environment, ticket, 'repeat'),
       environment,
       events: parts.events,
@@ -183,8 +197,6 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
         accepts: parts.feed?.accepts
       },
       decisions: () => parts.contributions?.workflowDecisions(),
-      facts: () => parts.contributions?.pullRequestFacts(),
-      claims: () => parts.contributions?.pullRequestClaims(),
       sessionActivity: parts.workflowActors?.sessionActivity,
       haltSessions: parts.workflowActors?.haltSessions,
       unattended: (definitions) => parts.workflowActors?.unattended?.(environment, definitions) === true,
