@@ -79,10 +79,10 @@ export const messageSchema = v.object({
   body: reviewBody
 })
 
-/** Übersetzt den Profil-Anbieter der Agent-Inbox auf die Provider-ID der Registry. */
-export function inboxProviderId(provider: ProfileProvider): AgentProviderId | undefined {
+/** Übersetzt den Profil-Anbieter der Agent-Inbox auf die Provider-ID der Registry; Codex steht dort neben den geprüften Anbietern. */
+export function inboxProviderId(provider: ProfileProvider): AgentProviderId | 'codex' | undefined {
   if (provider === 'claude-code') return 'claude'
-  if (provider === 'gemini') return 'gemini'
+  if (provider === 'gemini' || provider === 'codex') return provider
   return undefined
 }
 

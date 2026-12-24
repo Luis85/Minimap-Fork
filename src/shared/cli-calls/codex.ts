@@ -31,7 +31,7 @@ const CODEX_ENVIRONMENT = [
 
 const MODEL_PROVIDER = 'openai_chatgpt_plan'
 
-function parsed(value: CallValue | undefined): unknown {
+export function parsed(value: CallValue | undefined): unknown {
   const text = textValue(value)
   return text === undefined ? undefined : JSON.parse(text)
 }
@@ -139,7 +139,7 @@ const subcommand = (name: Subcommand, role: Role, set = true): CallEntry => ({
   default: set ? words(name) : absent,
   help: false
 })
-const config = (
+export const config = (
   label: Label,
   name: string,
   role: Role,
@@ -154,7 +154,7 @@ const config = (
   default: value === undefined ? absent : json(value),
   ...(loosens !== undefined && { loosens })
 })
-const rpc = (id: Label, name: string, role: Role, value?: unknown): CallEntry => ({
+export const rpc = (id: Label, name: string, role: Role, value?: unknown): CallEntry => ({
   id,
   kind: 'rpc',
   role,
@@ -162,7 +162,7 @@ const rpc = (id: Label, name: string, role: Role, value?: unknown): CallEntry =>
   label: id,
   default: value === undefined ? absent : json(value)
 })
-const inherit = (value: CallValue): CallEntry => ({
+export const inherit = (value: CallValue): CallEntry => ({
   id: 'environment',
   kind: 'env',
   role: 'protocol',
@@ -176,7 +176,7 @@ const provider = (label: Label, field: string, role: Role, value: unknown, loose
   config(label, 'model_providers.' + MODEL_PROVIDER + '.' + field, role, value, loosens)
 
 /** Der App Server über stdio; `--listen stdio://` ist Protokoll. */
-const appServer = [
+export const appServer = [
   subcommand('app-server', 'protocol'),
   flag('listen', 'listen', '--listen', 'protocol', { value: 'stdio://' })
 ]

@@ -25,6 +25,7 @@ export const delivery = {
     offline: 'Offline',
     'rate-limited': 'Limit erreicht',
     'session-not-found': 'Session nicht gefunden',
+    'session-busy': 'Session belegt',
     'permission-required': 'Freigabe nötig',
     'permission-contact-unavailable': 'Freigabe nötig',
     'invalid-result': 'Ungültiges Ergebnis',

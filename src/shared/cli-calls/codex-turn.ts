@@ -1,0 +1,153 @@
+/**
+ * Der Agenten-Turn von Codex im Katalog (`codex.turn`, agent-inbox/17, ADR 0045): der App Server über stdio wie im Chat
+ * (`codex.ts`), aber mit der eigenen Anmeldung der CLI (`codex login`, `CODEX_HOME` des Nutzers) und auf jedem System.
+ *
+ * Weil dort auch die Konfiguration des Nutzers liegt, schalten feste `-c`-Schlüssel ab, was ein Turn ohne Aufsicht
+ * nicht mitnehmen soll: Hooks, Apps, Plugins, Benachrichtigung. `projects` nennt den Arbeitsordner und seine
+ * Elternordner nicht vertraut: So bleiben Regeln, Einstellungen und MCP-Server des Projekts aus, und Codex trägt den
+ * Ordner nicht in `config.toml` ein (gemessen mit 0.175.0, siehe Ticket).
+ */
+import { managedInboxTools } from '../agent-provider'
+import { appServer, config, inherit, parsed, rpc } from './codex'
+import { CODEX_TURN_PROFILES, profileValues } from './profiles'
+import type { CallPath, CallValues, ProfileId } from './types'
+import { variable } from './values'
+
+/** Was der Turn erbt (Schreibung egal): System, Anmeldung der CLI und Netz; nie ein API-Schlüssel. */
+const TURN_ENVIRONMENT = [
+  'PATH',
+  'HOME',
+  'USER',
+  'LOGNAME',
+  'SHELL',
+  'USERPROFILE',
+  'HOMEDRIVE',
+  'HOMEPATH',
+  'USERNAME',
+  'SystemRoot',
+  'WINDIR',
+  'COMSPEC',
+  'PATHEXT',
+  'TEMP',
+  'TMP',
+  'TMPDIR',
+  'APPDATA',
+  'LOCALAPPDATA',
+  'PROGRAMDATA',
+  'PROGRAMFILES',
+  'PROGRAMFILES(X86)',
+  'PROGRAMW6432',
+  'XDG_CONFIG_HOME',
+  'XDG_DATA_HOME',
+  'XDG_CACHE_HOME',
+  'XDG_RUNTIME_DIR',
+  'DBUS_SESSION_BUS_ADDRESS',
+  'CODEX_HOME',
+  'CODEX_CA_CERTIFICATE',
+  'SSL_CERT_FILE',
+  'SSL_CERT_DIR',
+  'HTTPS_PROXY',
+  'HTTP_PROXY',
+  'NO_PROXY',
+  'ALL_PROXY',
+  'LANG',
+  'LC_ALL'
+] as const
+
+/** Der Anbieter der Modelle, den der Thread zurückmelden muss: die Anmeldung mit ChatGPT, kein eigener Endpunkt. */
+export const CODEX_TURN_PROVIDER = 'openai'
+
+/** Sandbox und Freigaben eines Turns aus der Abbildung des Profils; Codex meldet sie am Thread zurück. */
+export function codexInboxPolicy(profile: ProfileId, cwd: string) {
+  const own = profileValues(CODEX_TURN_PROFILES, { id: profile }) ?? {}
+  const sandbox = parsed(own['turn-sandbox-policy']) as { type: string; networkAccess: boolean }
+  return {
+    thread: {
+      sandbox: parsed(own['thread-sandbox']) as string,
+      approvalPolicy: parsed(own['thread-approval-policy']) as string
+    },
+    turn: {
+      approvalPolicy: parsed(own['turn-approval-policy']) as string,
+      sandboxPolicy: sandbox.type === 'workspaceWrite' ? { ...sandbox, writableRoots: [cwd] } : sandbox
+    }
+  }
+}
+
+/** Der Ordner und alle darüber; Codex sucht das Vertrauen je Ordner zuerst unter dessen eigenem Pfad. */
+function foldersUpward(cwd: string): string[] {
+  const folders: string[] = []
+  const root = /^(?:[A-Za-z]:[\\/]|[\\/]{2}[^\\/]+[\\/][^\\/]+[\\/]?|\/)/.exec(cwd)?.[0] ?? ''
+  let rest = cwd.replace(/[\\/]+$/, '')
+  while (rest.length > root.length) {
+    folders.push(rest)
+    rest = rest.slice(0, Math.max(rest.lastIndexOf('/'), rest.lastIndexOf('\\')))
+  }
+  return [...folders, root || cwd]
+}
+
+/**
+ * Die Werte je Aufruf: das fehlende Vertrauen als TOML-Tabelle, für den Arbeitsordner in jeder Schreibung (`folders`:
+ * wie genannt und mit aufgelösten Verweisen). Unter Windows legt Codex Pfade klein und mit `\` ab; ein anders
+ * geschriebener Schlüssel verlöre gegen den Eintrag des Nutzers.
+ */
+export function codexTurnValues(folders: readonly string[], windows: boolean): CallValues {
+  const written = folders.map((folder) => (windows ? folder.replaceAll('/', '\\').toLowerCase() : folder))
+  const known = [...new Set(written.flatMap(foldersUpward))]
+  const rows = known.map((folder) => JSON.stringify(folder) + ' = { trust_level = "untrusted" }')
+  return { 'config.projects': { value: '{ ' + rows.join(', ') + ' }' } }
+}
+
+const off = (label: Parameters<typeof config>[0], name: string) => config(label, 'features.' + name, 'protocol', false)
+const readOnly = codexInboxPolicy('read-only', '')
+
+export const CODEX_TURN_PATH: CallPath = {
+  id: 'codex.turn',
+  provider: 'codex',
+  mode: 'pipe',
+  input: 'rpc-items',
+  knows: 'session',
+  calls: 'single',
+  entries: [
+    ...appServer,
+    config('model-provider', 'model_provider', 'protocol', CODEX_TURN_PROVIDER),
+    config('windows-sandbox', 'windows.sandbox', 'policy', 'unelevated', 'other-sandbox'),
+    config('web-search', 'web_search', 'policy', 'disabled', 'more-tools'),
+    config('notify', 'notify', 'protocol', []),
+    // Den Beleg des Inbox-Turns bekommt nur der Server der Inbox, kein Befehl der Shell.
+    config('shell-environment-exclude', 'shell_environment_policy.exclude', 'protocol', ['MINIMAP_INBOX_TURN']),
+    off('codex-hooks', 'hooks'),
+    off('codex-apps', 'apps'),
+    off('codex-plugins', 'plugins'),
+    config('project-trust', 'projects', 'call'),
+    rpc('thread-sandbox', 'thread/start.sandbox', 'call', readOnly.thread.sandbox),
+    rpc('thread-approval-policy', 'thread/start.approvalPolicy', 'call', readOnly.thread.approvalPolicy),
+    // Schaltet die MCP-Server des Nutzers ab und nennt in V2 den der Inbox (`codexTurnServers`).
+    rpc('thread-config', 'thread/start.config', 'call'),
+    rpc('turn-approval-policy', 'turn/start.approvalPolicy', 'call', readOnly.turn.approvalPolicy),
+    rpc('turn-sandbox-policy', 'turn/start.sandboxPolicy', 'call', readOnly.turn.sandboxPolicy),
+    inherit({ value: TURN_ENVIRONMENT }),
+    variable('inbox-turn', 'MINIMAP_INBOX_TURN', true)
+  ],
+  profiles: CODEX_TURN_PROFILES
+}
+
+/** Der Server der Inbox für einen Turn in V2 (`inboxServerEntry`); seinen Beleg erbt er aus der Umgebung. */
+export interface CodexInboxServer {
+  readonly command: string
+  readonly args: readonly string[]
+}
+
+/** `config` des Threads: jeder Server aus der Konfiguration des Nutzers aus, dazu nur der der Inbox. */
+export function codexTurnServers(names: readonly string[], inbox?: CodexInboxServer) {
+  const servers: Record<string, unknown> = Object.fromEntries(names.map((name) => [name, { enabled: false }]))
+  if (inbox)
+    servers['minimap_inbox'] = {
+      command: inbox.command,
+      args: [...inbox.args],
+      env_vars: ['MINIMAP_INBOX_TURN'],
+      enabled: true,
+      enabled_tools: [...managedInboxTools],
+      default_tools_approval_mode: 'approve'
+    }
+  return { mcp_servers: servers }
+}

@@ -26,6 +26,7 @@ export const delivery: typeof German = {
     offline: 'Offline',
     'rate-limited': 'Limit reached',
     'session-not-found': 'Session not found',
+    'session-busy': 'Session in use',
     'permission-required': 'Approval needed',
     'permission-contact-unavailable': 'Approval needed',
     'invalid-result': 'Invalid result',

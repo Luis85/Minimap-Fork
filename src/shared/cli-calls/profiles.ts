@@ -184,18 +184,19 @@ const readOnlyTurn = (profile: ProfileId) => [
 ]
 
 /** Schreiben nur im Arbeitsordner, ohne Netz; `writableRoots` setzt der Turn (`codexTurnPolicy`). */
+const writeSandbox = {
+  type: 'workspaceWrite',
+  writableRoots: [],
+  networkAccess: false,
+  excludeTmpdirEnvVar: true,
+  excludeSlashTmp: true
+}
 const workspaceTurn = (profile: ProfileId) =>
   rows(profile, {
     'thread-sandbox': json('workspace-write'),
     'thread-approval-policy': json('never'),
     'turn-approval-policy': json('never'),
-    'turn-sandbox-policy': json({
-      type: 'workspaceWrite',
-      writableRoots: [],
-      networkAccess: false,
-      excludeTmpdirEnvVar: true,
-      excludeSlashTmp: true
-    })
+    'turn-sandbox-policy': json(writeSandbox)
   })
 
 /**
@@ -210,6 +211,26 @@ export const CODEX_CHAT_PROFILES: readonly ProfileEntry[] = fixed([
   ...readOnlyTurn('approval'),
   ...workspaceTurn('workspace'),
   ...workspaceTurn('full')
+])
+
+const inboxSandbox = (profile: ProfileId, thread: string, turn: object) =>
+  rows(profile, {
+    'thread-sandbox': json(thread),
+    'thread-approval-policy': json('on-request'),
+    'turn-approval-policy': json('on-request'),
+    'turn-sandbox-policy': json(turn)
+  })
+
+/**
+ * Agenten-Turn Codex (`codex.turn`, agent-inbox/17): `read-only`, `workspace`, `full`, stets ohne Netz und mit
+ * Sandbox. Codex fragt, sobald es die Sandbox verlassen will; niemand antwortet, darum lehnt Minimap ab und der Turn
+ * endet mit `permission-required`. `full` ist wie `workspace`: Eine Stufe ohne Sandbox gibt es für Turns ohne Aufsicht
+ * nicht. Fest, weil Codex die Werte zurückmelden muss.
+ */
+export const CODEX_TURN_PROFILES: readonly ProfileEntry[] = fixed([
+  ...inboxSandbox('read-only', 'read-only', readOnlySandbox),
+  ...inboxSandbox('workspace', 'workspace-write', writeSandbox),
+  ...inboxSandbox('full', 'workspace-write', writeSandbox)
 ])
 
 /**

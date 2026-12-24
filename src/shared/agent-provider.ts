@@ -67,6 +67,8 @@ export const turnFailureReasonSchema = v.picklist([
   'offline',
   'rate-limited',
   'session-not-found',
+  // Ein anderer Prozess schreibt gerade in diese Session; der Turn begann nicht.
+  'session-busy',
   'permission-required',
   'invalid-result',
   'invalid-input',
