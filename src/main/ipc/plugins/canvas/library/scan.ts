@@ -39,6 +39,16 @@ function towards(location: EntryPath | undefined, entry: EntryPath): 'there' | '
   return to?.startsWith(`${at}/`) ? 'on-the-way' : undefined
 }
 
+type Entry = Exclude<Awaited<ReturnType<EnvironmentFiles['list']>>, { reason: unknown }>[number]
+
+/** Der Ordner auf dem Weg zum Speicherort oder er selbst; `passage`, wenn die Suche ihn sonst ausließe. */
+function wayTo(location: EntryPath | undefined, entry: EntryPath, { name, kind }: Entry, inPassage: boolean) {
+  const way = kind === 'file' ? undefined : towards(location, entry)
+  if (!way) return undefined
+  const passage = way === 'on-the-way' && (inPassage || kind === 'link' || skipped(name))
+  return passage ? { entry, passage } : { entry }
+}
+
 /** Nimmt aus einem Ordner die Boards und die Unterordner für die weitere Suche. */
 async function collect(
   files: EnvironmentFiles,
@@ -48,18 +58,21 @@ async function collect(
 ): Promise<void> {
   const entries = await files.list(root, folder.entry)
   if (!Array.isArray(entries)) return
-  for (const { name, kind } of entries) {
-    const entry = childEntry(folder.entry, name)
+  const inPassage = folder.passage === true
+  for (const one of entries) {
+    const entry = childEntry(folder.entry, one.name)
     if (entry === undefined) continue
-    const way = kind === 'file' ? undefined : towards(location, entry)
+    const way = wayTo(location, entry, one, inPassage)
     // Der Speicherort kommt zuerst dran: Auch eine Suche, die an ihre Grenze stößt, zeigt seine Boards.
-    if (way) {
-      const passage = way === 'on-the-way' && (folder.passage || kind === 'link' || skipped(name))
-      found.folders.unshift({ entry, ...(passage && { passage }) })
-    } else if (folder.passage) continue
-    else if (kind === 'folder' && !skipped(name)) found.folders.push({ entry })
-    else if (kind === 'file' && isCanvasName(name)) found.paths.push(entry)
+    if (way) found.folders.unshift(way)
+    else if (!inPassage) sortIn(found, entry, one)
   }
+}
+
+/** Ein Eintrag abseits des Wegs zum Speicherort: ein Ordner für die Suche, ein Board oder nichts davon. */
+function sortIn(found: Found, entry: EntryPath, { name, kind }: Entry): void {
+  if (kind === 'folder' && !skipped(name)) found.folders.push({ entry })
+  else if (kind === 'file' && isCanvasName(name)) found.paths.push(entry)
 }
 
 /**

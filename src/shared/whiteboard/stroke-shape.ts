@@ -5,7 +5,7 @@
 import type { Stroke, StrokeTip } from './stroke'
 
 /** Was für einen Strich gezeichnet wird: ein Pfad mit Linie oder Fläche oder ein Punkt. */
-export type StrokeShape =
+type StrokeShape =
   | { kind: 'line'; d: string; width: number; cap: 'round' | 'butt' }
   | { kind: 'area'; d: string }
   | { kind: 'dot'; cx: number; cy: number; r: number }
