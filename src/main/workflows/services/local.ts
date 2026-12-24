@@ -91,6 +91,12 @@ async function line(files: EnvironmentFiles, input: WorkflowExecution, action: S
   return 'node ./' + action.target
 }
 
+/** Was ein Aufruf ergab; `undefined`: Er begann belegt gar nicht. */
+function ended(result: SetupRun, data: string): Performed | undefined {
+  if (!('reason' in result)) return result.exitCode === 0 && data.length <= maxOutput ? { data } : { kind: 'unknown' }
+  return result.reason !== 'missing' || data ? { kind: 'unknown' } : undefined
+}
+
 /** Nur ein belegter Fehlstart vor jeder Ausführung ist sicher wiederholbar. */
 async function runCommand(
   input: WorkflowExecution,
@@ -101,9 +107,8 @@ async function runCommand(
     if (!(await allowed(input))) return refused(input)
     const result = await invoke()
     if (withheld()) return refused(input)
-    const data = output()
-    if (!('reason' in result)) return result.exitCode === 0 && data.length <= maxOutput ? { data } : { kind: 'unknown' }
-    if (result.reason !== 'missing' || data) return { kind: 'unknown' }
+    const done = ended(result, output())
+    if (done) return done
     if (attempt >= retries || !input.stillAllowed) return { kind: 'fail' }
   }
 }
