@@ -18,7 +18,9 @@ export const ACCOUNT_STOPS = [
   // Dasselbe Konto ist früher schon eingetragen (Q18).
   'account-duplicate',
   // Sein Ordner ist nicht zugänglich (mehrere-konten/08); die CLI legte ihn sonst leer neu an.
-  'account-unreachable'
+  'account-unreachable',
+  // Der Nutzer hat es in diesem Projekt ausgeschaltet (mehrere-konten/18).
+  'account-off'
 ] as const
 export type AccountStop = (typeof ACCOUNT_STOPS)[number]
 export const isAccountStop = (reason: unknown): reason is AccountStop => ACCOUNT_STOPS.some((known) => known === reason)

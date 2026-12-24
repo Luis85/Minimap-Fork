@@ -8,7 +8,7 @@ export interface Place {
   at: readonly string[]
   /**
    * Die Felder eines Eintrags, die seinen Ordner nennen. Bei einem Objekt zählt immer auch der Schlüssel: der Pfad
-   * (auch als `folder:<Pfad>`, `last:<Pfad>` und `account:<Pfad>`), sein SHA-256 oder eine Liste als JSON mit dem Pfad darin.
+   * (auch als `folder:<Pfad>`, `last:<Pfad>`, `account:<Pfad>` und `accounts:<Pfad>`), sein SHA-256 oder eine Liste als JSON mit dem Pfad darin.
    */
   owner?: readonly string[]
   /** Der Eintrag selbst ist ein Pfad. */
@@ -48,7 +48,7 @@ export function pathMatcher(folders: readonly string[], platform: PathPlatform):
 
 /** Der Pfad in einem Schlüssel wie `folder:<Pfad>` und was davor steht. */
 export function ownKeyPath(key: string): { prefix: string; path: string } {
-  const prefix = /^(?:folder|last|account):/.exec(key)?.[0] ?? ''
+  const prefix = /^(?:folder|last|accounts?):/.exec(key)?.[0] ?? ''
   return { prefix, path: key.slice(prefix.length) }
 }
 

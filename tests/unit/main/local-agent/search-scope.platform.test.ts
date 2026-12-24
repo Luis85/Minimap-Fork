@@ -20,7 +20,7 @@ const search = async (path?: string): Promise<unknown> => {
   )
   return step.kind === 'result' ? step.result : step.kind
 }
-// Unter Windows ohne Rechte für Verweise: eine Junction, wie in `boundary.test.ts`.
+// Unter Windows ohne Rechte für Verweise: eine Junction, wie in `boundary.platform.test.ts`.
 const kind = process.platform === 'win32' ? 'junction' : 'dir'
 
 beforeAll(async () => {
@@ -50,7 +50,7 @@ describe('search mit path (ollama-integration/05, G4, G14)', () => {
     expect(await search('selbst')).toEqual({ text: 'selbst/src/tief/a.ts:1: eine nadel' })
   })
 
-  // Unter Windows braucht ein Datei-Verweis Rechte, die ein Test nicht hat (wie in `boundary.test.ts`).
+  // Unter Windows braucht ein Datei-Verweis Rechte, die ein Test nicht hat (wie in `boundary.platform.test.ts`).
   it.skipIf(process.platform === 'win32')(
     'nennt die Treffer über einen Datei-Verweis unter dem genannten Pfad',
     async () => {

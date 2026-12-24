@@ -71,6 +71,11 @@ export interface ClaudeCli extends Pick<AgentSessions, 'startInBackground' | 're
   attachPlace?: AgentSessions['attachPlace']
   /** Das Konto einer gelisteten Session (mehrere-konten/03). */
   accountOf?: AgentSessions['accountOf']
+  /**
+   * Ob das Konto im Projekt `root` an ist (mehrere-konten/18). Start und Fortsetzen fragen es selbst, damit kein Weg es
+   * vergisst; ohne Angabe gibt es keine Auswahl.
+   */
+  accountOn?(root: string, account: string, cwd?: string): boolean
   stop(attachId: AttachId): Promise<ShellResult>
   remove(attachId: AttachId): Promise<ShellResult>
 }

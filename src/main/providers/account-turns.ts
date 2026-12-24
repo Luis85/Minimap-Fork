@@ -9,13 +9,14 @@ import type { UnattendedAccount } from '../ports/unattended-account'
 export function accountTurns(
   accounts: Pick<UnattendedAccount, 'of'>,
   agentOf: (id: string) => Pick<AgentProvider, 'turns'> | undefined,
-  policy: Pick<ProviderPolicy, 'turns'>
+  policy: Pick<ProviderPolicy, 'turns' | 'accountOn'>
 ): AgentTurns {
   return {
     async *startTurn(input, signal) {
       const account = accounts.of(input.cwd)
       const turns = account && agentOf(account)?.turns
       if (!turns) yield { kind: 'failure', reason: 'account-missing' }
+      else if (!policy.accountOn(input.cwd, account)) yield { kind: 'failure', reason: 'account-off' }
       else yield* policy.turns(turns, account).startTurn(input, signal)
     }
   }

@@ -60,6 +60,10 @@ _Avoid_: Profil (bei Codex heißt `--profile` nur eine Einstellungsdatei)
 **Standardkonto** (_English_: default account):
 Das Konto, das ein Ordner für neue Sessions vorschlägt und das Autopilot, Inbox und Workflows dort immer nehmen. Es liegt nur in den App-Daten, nie im Repository.
 
+**Kontoauswahl** (_English_: account choice):
+Welche Konten in einem Projekt gelten. Ohne Auswahl gelten alle; mit Auswahl nur die gewählten, ein später eingetragenes ist aus. Ein Konto, das nicht gilt, heißt „in diesem Projekt aus“: Es startet dort nichts, seine Sessions bleiben lesbar.
+_Avoid_: deaktiviertes Konto (das Konto selbst bleibt eingetragen und angemeldet)
+
 **Kontozustand** (_English_: account state):
 Wort für die Bereitschaft eines Kontos: angemeldet, abgemeldet, Limit bis {Zeit} (ohne Zeitpunkt „Limit erreicht“), nicht erreichbar und gleiches Konto wie „{Name}“. Ob es ein Abo oder API-Zugang nutzt, spielt keine Rolle. Kein Sessionstatus: Eine Session behält ihre vier Statuswörter und nennt den Kontozustand nur als Grund.
 

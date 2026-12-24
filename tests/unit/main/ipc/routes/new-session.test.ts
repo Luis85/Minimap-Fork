@@ -72,6 +72,7 @@ it.each(['belegt', 'Umgebung gewechselt', 'Erlaubnis widerrufen'])(
       registry: { environmentOf: () => ({ path }) },
       unattendedAccount: { of: () => 'claude' },
       checkout: { nativeSessions: { claimWriter } },
+      cli: {},
       platform: { id: 'linux' },
       files: { kind: async () => 'folder' },
       terminalAllowed: () => allowed,
@@ -101,6 +102,7 @@ it('löst beim Schnellstart ohne Dialog den verfügbaren Anbieter auf und entfer
   }))
   const dependencies = {
     registry: { environmentOf: () => ({ path: '/repo' }) },
+    cli: {},
     platform: { id: 'darwin' },
     files: { kind: async () => 'folder' },
     sessionChoices: {

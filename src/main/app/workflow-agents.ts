@@ -22,11 +22,14 @@ export function workflowAgents(parts: Parts) {
   const background = (target: ProviderTarget) =>
     target.kind === 'terminal' && parts.providers.resolve(target.instanceId)?.terminal?.strategy === 'background'
 
-  /** Ein direktes Terminal braucht einen Verlauf: Ohne ihn fände der Lauf seine Session nicht wieder. */
+  /**
+   * Ein direktes Terminal braucht einen Verlauf: Ohne ihn fände der Lauf seine Session nicht wieder. Die Kontoauswahl
+   * des Projekts zählt hier nicht: Der Schritt wartet mit `account-off`, statt einen anderen Anbieter zu nehmen (D20).
+   */
   function startable(environment: AbsolutePath, target: ProviderTarget) {
     if (target.kind === 'native') {
       const native = parts.providers.resolve(target.instanceId)?.native
-      return !!native && parts.nativeSessions.canProbe(environment, native.id)
+      return !!native && parts.nativeSessions.canProbe(environment, native.id, { existing: true })
     }
     return background(target) ? parts.claudeReady.ready() : !!parts.directTerminalFor?.(target.instanceId)
   }

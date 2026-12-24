@@ -21,6 +21,7 @@ function accountsOf({ signedOut = false, hold = undefined as AccountHold | undef
   const accounts = workflowAccounts(
     {
       of: () => (standard ? arbeit : undefined),
+      isOn: () => true,
       hold: async (account) => (!account ? { reason: 'account-missing' } : account === arbeit ? hold : undefined)
     },
     {
@@ -118,6 +119,7 @@ describe('Interaktive Zustellung im Fenster', () => {
   it.each<[string, Parameters<typeof accountsOf>[0], string]>([
     ['entfernt', { hold: { reason: 'account-missing' } }, 'account-missing'],
     ['doppelt', { hold: { reason: 'account-duplicate' } }, 'account-duplicate'],
+    ['im Projekt aus', { hold: { reason: 'account-off' } }, 'account-off'],
     ['nicht erreichbar', { hold: { reason: 'account-unreachable' } }, 'account-unreachable'],
     ['am Limit', { hold: { reason: 'rate-limited', open: false } }, 'rate-limited'],
     ['am Limit ohne Zeitpunkt', { hold: { reason: 'rate-limited', open: true } }, 'rate-limited'],

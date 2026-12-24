@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import type { SessionId } from '../../../../shared/brands'
 import { useMessages } from '../../composables/use-i18n'
 import TicketLink from '../workflow/TicketLink.vue'
+import AccountOff from './AccountOff.vue'
 import AppIcon from '../ui/AppIcon.vue'
 import { statusClass } from '../../sessions/status'
 import { useAccountsStore } from '../../stores/accounts'
@@ -36,6 +37,7 @@ const sessionKind = computed(() => {
         <span class="status-word">{{ statusWord }}</span>
       </span>
       <TicketLink :session-id="sessionId" :status="status" />
+      <AccountOff v-if="providerId" class="fact" :session="{ kind: 'native', providerId }" />
       <span class="kind fact" :title="sessionKind">{{ sessionKind }}</span>
     </div>
   </div>
