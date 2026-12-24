@@ -109,7 +109,7 @@ export const remote = {
   checkThere: 'Check the session on the PC',
   noRight: 'Device not enabled',
   toDevice: 'View permissions',
-  tabs: { sessions: 'Sessions', pulls: 'Pull requests', device: 'Device' },
+  tabs: { sessions: 'Sessions', pulls: 'Backlog', device: 'Device' },
   connection: 'Connection',
   computer: 'Computer',
   isConnected: 'Connected',
@@ -155,6 +155,14 @@ export const remote = {
   },
   worktreeKept: (branch: string): string => `Created and still there: ${branch}`,
   pulls: {
+    lanes: {
+      question: 'Needs you',
+      running: 'Autopilot working',
+      queued: 'Waiting for autopilot',
+      review: 'For review',
+      open: 'In progress'
+    },
+    built: ({ built, total }: { built: number; total: number }): string => `${built} of ${total} tickets built`,
     one: 'Pull request',
     sessions: 'Running sessions',
     start: 'Session for this PR',
@@ -192,6 +200,7 @@ export const remote = {
     noDiff: 'No diff available',
     noGithub: 'Nothing read from GitHub',
     problem: {
+      limited: 'GitHub limit reached',
       offline: 'GitHub not reachable',
       'signed-out': 'Not signed in to GitHub',
       unavailable: 'Unavailable',

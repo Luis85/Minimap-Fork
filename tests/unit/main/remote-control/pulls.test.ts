@@ -24,7 +24,6 @@ const glance = (id: string, part: Partial<PrGlance> = {}): PrGlance => ({
   title: id,
   stage: 'design',
   draft: true,
-  mine: false,
   review: false,
   blocked: false,
   blockers: [],
@@ -51,13 +50,14 @@ function computer() {
     return { value: { project, items: [glance('github-org-' + project)], syncedAt: 400_000 } }
   })
   const read = vi.fn<Views['read']>(async ({ id }) => ({ value: { glance: glance(id), view } }))
+  const refresh = vi.fn<Views['refresh']>(async () => ({ value: {} }))
   const pulls = remotePulls({
-    source: () => (state.on ? { list, read } : undefined),
+    source: () => (state.on ? { list, read, refresh } : undefined),
     current: () => state.current,
     now: clock.now,
     remote: { openProjects: () => [...open], isOpen: (path) => open.some((project) => project.path === path) }
   })
-  return { pulls, open, state, clock, list, read }
+  return { pulls, open, state, clock, list, read, refresh }
 }
 
 describe('im Hauptprozess', () => {
@@ -81,6 +81,19 @@ describe('im Hauptprozess', () => {
     expect(second.rows.map(({ id }) => id)).toEqual(first.rows.map(({ id }) => id))
     expect(list).toHaveBeenCalledTimes(3)
     expect(read).not.toHaveBeenCalled()
+  })
+
+  it('gleicht nur ab, wenn jemand die Liste ansieht, und nennt Grund und Alter des letzten Stands', async () => {
+    const { pulls, list, open, refresh, state } = computer()
+    open.splice(1)
+    refresh.mockRejectedValueOnce(new Error('kaputt'))
+    list.mockResolvedValue({ value: { project: 'shop', items: [], syncedAt: 400_000, problem: 'limited' } })
+    expect((await pulls.list()).projects).toEqual([{ name: 'shop', syncedMs: 600_000, problem: 'limited' }])
+    expect(refresh).toHaveBeenCalledExactlyOnceWith({ root: '/shop' })
+    await pulls.read('erfunden')
+    state.current = false
+    await pulls.list()
+    expect(refresh).toHaveBeenCalledOnce()
   })
 
   it('nennt ein Projekt, dessen Stand sich nicht lesen ließ, und zeigt die übrigen', async () => {

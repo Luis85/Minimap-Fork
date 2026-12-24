@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /** Remote Control auf dem Handy: oben die Reiter, darunter links bzw. zuerst der gewählte, daneben oder darüber das Geöffnete. */
-import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useConnection } from './composables/use-connection'
+import { useDrafts } from './composables/use-drafts'
 import { useNewSession } from './composables/use-new-session'
 import { useRoute } from './composables/use-route'
 import { usePulls } from './composables/use-pulls'
@@ -10,7 +11,6 @@ import { useRemoteText } from './composables/use-remote-text'
 import { useSessions } from './composables/use-sessions'
 import { useViewFocus } from './composables/use-view-focus'
 import { useWide } from './composables/use-wide'
-import type { PullFilter } from './pull-list'
 import { forgetPlace, storedPlace, storePlace } from './place-store'
 import type { Route } from './route'
 import { startProblemText } from './start-choice'
@@ -59,15 +59,9 @@ const selected = computed(() => (route.value.tab === 'pulls' ? pull.value : sess
 const locked = computed(() => !paired.value || pairing.value)
 /** Was gerade geschah, bis man weitergeht: Das Geöffnete verschwand, oder eine neue Session blieb ohne Verknüpfung. */
 const news = ref<string>()
-/** Filter der Pull Requests; sie überleben den Weg in einen und zurück. */
-const pullChoice = reactive<{ filter: PullFilter; project: string }>({ filter: 'all', project: '' })
-/** Nicht abgeschickte Texte je Session. */
-const drafts = reactive(new Map<string, string>(kept.drafts))
-const draftOf = (id: string): string => drafts.get(id) ?? ''
-/** Der Text kam an. Was man inzwischen weiterschrieb, bleibt. */
-function clearDraft(id: string, sent: string): void {
-  if (drafts.get(id) === sent) drafts.delete(id)
-}
+/** Das gewählte Projekt im Backlog; es überlebt den Weg in einen Pull Request und zurück. */
+const backlog = ref('')
+const { drafts, clearDraft } = useDrafts(kept.drafts)
 /** Das offene Formular: leer für „Neue Session“, sonst die Session, die es fortsetzt, oder der Pull Request. */
 const form = computed(() => {
   const { form: open, from, into } = route.value
@@ -115,10 +109,7 @@ function settle(from?: string): void {
   void settleFocus(from)
 }
 /** Woher man eine Session öffnete: der Pull Request oder die Liste. */
-function origin(): Route {
-  const { tab, pull: from } = route.value
-  return { tab, ...(from && { pull: from }) }
-}
+const origin = (): Route => ({ tab: route.value.tab, ...(route.value.pull && { pull: route.value.pull }) })
 /** Zurück zu dem, worüber das Formular liegt. */
 function closeForm(): void {
   const { session: continued } = route.value
@@ -180,8 +171,7 @@ watch(paired, (now) => {
           />
           <PullList
             v-else-if="route.tab === 'pulls'"
-            v-model:filter="pullChoice.filter"
-            v-model:project="pullChoice.project"
+            v-model:project="backlog"
             :list="pulls.list.value"
             :failed="pulls.failed.value"
             :selected="selected"
@@ -208,7 +198,7 @@ watch(paired, (now) => {
           :key="session.id"
           class="view"
           :session="session"
-          :draft="draftOf(session.id)"
+          :draft="drafts.get(session.id) ?? ''"
           :delivered="clearDraft"
           @update:draft="drafts.set(session.id, $event)"
           @back="go(origin(), session.id)"

@@ -59,6 +59,15 @@ export function remotePulls({ source, remote, current, now }: PullsParts) {
     return target && current() && remote.isOpen(target.root) ? target : undefined
   }
 
+  /** Holt im Hintergrund Neues von GitHub; die nächste Liste nennt es. Ein Fehlschlag steht dann dort als Grund. */
+  function refresh(): void {
+    if (!current()) return
+    for (const { path } of remote.openProjects())
+      void source()
+        ?.refresh({ root: path })
+        .catch(() => unavailable)
+  }
+
   async function list(): ReturnType<RemotePulls['list']> {
     const offer = source()
     if (!offer || !current()) return { rows: [], projects: [] }
@@ -76,9 +85,13 @@ export function remotePulls({ source, remote, current, now }: PullsParts) {
         projects.set(path, { name, problem: listed.reason })
         continue
       }
-      const { project, items, syncedAt } = listed.value
+      const { project, items, syncedAt, problem } = listed.value
       if (projects.has(project)) continue
-      projects.set(project, { name, ...(syncedAt !== null && { syncedMs: Math.max(0, now() - syncedAt) }) })
+      projects.set(project, {
+        name,
+        ...(syncedAt !== null && { syncedMs: Math.max(0, now() - syncedAt) }),
+        ...(problem && { problem })
+      })
       for (const glance of items) {
         const id = idOf(JSON.stringify([project, glance.id]), { root: path, project: name, pull: glance.id })
         rows.set(id, pullRow(id, name, glance, now()))
@@ -120,7 +133,11 @@ export function remotePulls({ source, remote, current, now }: PullsParts) {
     targetOf,
     at,
     available: () => current() && !!source(),
-    list,
+    /** Fragt nur, wer die Liste gerade zeigt; daran hängt der Abgleich mit GitHub. */
+    list() {
+      refresh()
+      return list()
+    },
     read: (id: string) => at(id, (target) => readAt(id, target))
   }
 }

@@ -1,23 +1,22 @@
 /**
- * Welche Pull Requests die Liste zeigt und in welcher Folge (remote-control/12). Hier steht die ganze Regel: Wer die
- * Liste anders ordnen oder filtern will, ändert nur diese Datei.
+ * Wie das Backlog geordnet ist (remote-control/19): nach dem, was gerade geschieht. Hier steht die ganze Regel: Wer die
+ * Liste anders ordnen will, ändert nur diese Datei.
  */
 import type { RemotePull } from '../../../shared/remote/pulls'
 
-export const pullFilters = ['all', 'mine', 'review', 'blocked'] as const
-export type PullFilter = (typeof pullFilters)[number]
+const lanes = ['question', 'running', 'queued', 'review', 'open'] as const
+export type Lane = (typeof lanes)[number]
 
-const matches: Record<PullFilter, (pull: RemotePull) => boolean> = {
-  all: () => true,
-  mine: (pull) => pull.mine,
-  review: (pull) => pull.review,
-  blocked: (pull) => pull.blocked
-}
+const laneOf = ({ handover, review }: RemotePull): Lane => handover ?? (review ? 'review' : 'open')
 
-/** Die jüngste Änderung zuerst; wovon keine bekannt ist, steht am Ende. `project` leer: alle. */
-export function shownPulls(rows: readonly RemotePull[], filter: PullFilter, project: string): RemotePull[] {
+/**
+ * Die Gruppen, in denen etwas steht; darin die jüngste Änderung zuerst, und wovon keine bekannt ist, am Ende.
+ * `project` leer: alle.
+ */
+export function pullGroups(rows: readonly RemotePull[], project: string): { lane: Lane; rows: RemotePull[] }[] {
   const age = ({ quietMs }: RemotePull): number => quietMs ?? Number.MAX_VALUE
-  return rows
-    .filter((pull) => matches[filter](pull) && (!project || pull.project === project))
-    .sort((a, b) => age(a) - age(b))
+  const shown = rows.filter((pull) => !project || pull.project === project).sort((a, b) => age(a) - age(b))
+  return lanes
+    .map((lane) => ({ lane, rows: shown.filter((pull) => laneOf(pull) === lane) }))
+    .filter((group) => group.rows.length)
 }

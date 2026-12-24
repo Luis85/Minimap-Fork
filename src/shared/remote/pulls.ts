@@ -3,7 +3,7 @@
  * Zeiten sind Dauern statt Zeitpunkte, denn die Uhr des Handys kann anders gehen.
  */
 import * as v from 'valibot'
-import { prGlance, prView } from '../pull-request-view'
+import { prGlance, prView, syncProblems } from '../pull-request-view'
 
 const ago = v.optional(v.pipe(v.number(), v.minValue(0)))
 const { updatedAt: _updatedAt, ...glance } = prGlance.entries
@@ -19,9 +19,9 @@ export type RemotePull = v.InferOutput<typeof remotePull>
 
 export const remotePullList = v.object({
   rows: v.array(remotePull),
-  /** Je offenem Projekt, wie alt sein Abgleich mit GitHub ist; ohne `syncedMs` gab es noch keinen. */
+  /** Je offenem Projekt, wie alt sein Abgleich mit GitHub ist; ohne `syncedMs` gab es noch keinen. `problem`: warum kein neuerer da ist. */
   projects: v.array(
-    v.object({ name: v.string(), syncedMs: ago, problem: v.optional(v.picklist(['busy', 'unavailable'])) })
+    v.object({ name: v.string(), syncedMs: ago, problem: v.optional(v.picklist(['busy', ...syncProblems])) })
   )
 })
 export type RemotePullList = v.InferOutput<typeof remotePullList>

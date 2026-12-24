@@ -65,6 +65,7 @@ function setup() {
   })
   return {
     remote,
+    core,
     git,
     view: () => capabilities.get('pull-request-view'),
     sessions: () => capabilities.get('pull-request-sessions'),
@@ -102,6 +103,74 @@ it('zeigt ohne GitHub Beschreibung und Tickets mit Spalte und nennt den Grund', 
   })
   expect(remote.inspect).toHaveBeenCalledOnce()
   expect(await view()!.read({ root, id: 'fremd' })).toEqual({ reason: 'missing' })
+})
+
+it('gleicht im Hintergrund ab, zählt die Tickets am Commit und lässt den Stand am Rechner gültig', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  try {
+    const { view, remote, core } = setup()
+    const github = {
+      number: 7,
+      url: '',
+      draft: true,
+      head: 'c'.repeat(40),
+      labels: ['autopilot'],
+      author: 'kim',
+      repository: 'org/shop'
+    }
+    const far = {
+      ...newRecord('github-7', {
+        title: 'Suche',
+        description: '',
+        branch: 's',
+        base: 'main',
+        tickets: [],
+        contextId: ''
+      }),
+      description: 'Text\n\n<!-- minimap-pr: pr-suche -->',
+      local: false,
+      github
+    }
+    const record = writeRecord({
+      ...far,
+      id: 'pr-suche',
+      description: 'Suche',
+      github: null,
+      tickets: [ticket, ticket.replace('04', '05')]
+    })
+    const refresh = vi.fn<NonNullable<PullRequestGit['refresh']>>(async () => ({
+      value: { items: [far], login: 'kim' }
+    }))
+    const texts = vi.fn<NonNullable<PullRequestGit['texts']>>(async (_env, files) =>
+      files.map(({ path }) =>
+        path.startsWith('.minimap/') ? record : path.includes('/04-') ? '# 04: A\n\n**Status:** resolved\n' : undefined
+      )
+    )
+    Object.assign(remote, { refresh, texts })
+    const before = core.prProfile.records.read()
+    expect(await view()!.refresh({ root })).toEqual({ value: {} })
+    const listed = await view()!.list({ root })
+    expect(listed).toMatchObject({ value: { syncedAt: Date.now() } })
+    expect('value' in listed && listed.value.items.find(({ id }) => id === 'github-7')).toMatchObject({
+      handover: 'queued',
+      progress: { built: 1, total: 2 }
+    })
+    expect(core.prProfile.records.read()).toEqual(before)
+    // Derselbe Commit wird nicht noch einmal gelesen, und zu früh fragt niemand GitHub.
+    await view()!.refresh({ root })
+    expect(refresh).toHaveBeenCalledOnce()
+    const synced = Date.now()
+    vi.setSystemTime(synced + 26_000)
+    refresh.mockResolvedValueOnce({ reason: 'limited' })
+    await view()!.refresh({ root })
+    expect(await view()!.list({ root })).toMatchObject({ value: { syncedAt: synced, problem: 'limited' } })
+    vi.setSystemTime(synced + 52_000)
+    await view()!.refresh({ root })
+    expect(await view()!.list({ root })).not.toHaveProperty('value.problem')
+    expect(texts).toHaveBeenCalledTimes(2)
+  } finally {
+    vi.useRealTimers()
+  }
 })
 
 it('bietet nach dem Abschalten nichts mehr an', () => {

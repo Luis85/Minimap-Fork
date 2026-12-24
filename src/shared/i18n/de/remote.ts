@@ -109,7 +109,7 @@ export const remote = {
   checkThere: 'Session am Rechner prüfen',
   noRight: 'Gerät nicht freigeschaltet',
   toDevice: 'Rechte ansehen',
-  tabs: { sessions: 'Sessions', pulls: 'Pull Requests', device: 'Gerät' },
+  tabs: { sessions: 'Sessions', pulls: 'Backlog', device: 'Gerät' },
   connection: 'Verbindung',
   computer: 'Rechner',
   isConnected: 'Verbunden',
@@ -159,6 +159,15 @@ export const remote = {
   worktreeKept: (branch: string): string => `Angelegt und noch da: ${branch}`,
   /** Pull Requests auf dem Handy (remote-control/12); Stufen, Filter und Reiter stehen im Katalog der Pull Requests. */
   pulls: {
+    /** Wie ein PR im Backlog steht (`pull-list.ts`). */
+    lanes: {
+      question: 'Braucht dich',
+      running: 'Autopilot arbeitet',
+      queued: 'Wartet auf Autopilot',
+      review: 'Zur Prüfung',
+      open: 'In Arbeit'
+    },
+    built: ({ built, total }: { built: number; total: number }): string => `${built} von ${total} Tickets gebaut`,
     one: 'Pull Request',
     // Sessions zu einem Pull Request (remote-control/13).
     sessions: 'Laufende Sessions',
@@ -199,6 +208,7 @@ export const remote = {
     noGithub: 'Kein Stand von GitHub',
     /** Warum Angaben fehlen (`PrView.problem`). */
     problem: {
+      limited: 'GitHub-Limit erreicht',
       offline: 'GitHub nicht erreichbar',
       'signed-out': 'Nicht bei GitHub angemeldet',
       unavailable: 'Nicht verfügbar',

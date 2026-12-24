@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 19: Backlog nach Geschehen, mit Fortschritt und Abgleich
 
 **What to build:** Die Liste der Pull Requests auf dem Handy heißt Backlog, ist nach Geschehen gruppiert, zeigt gebaute von allen Tickets und gleicht sich mit GitHub ab, solange sie offen ist.
@@ -6,7 +10,7 @@
 
 **Blocked by:** None
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 7, 8
 
@@ -26,3 +30,4 @@ Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 7, 8
 ## Comments
 
 - Entwurf: [Clickdummy](../prototype/ausbau/README.md)
+- Gebaut am 24.12.2026 in PR #372; Kriterien werden nach dem CI-Lauf abgehakt. Der Rechner holt nur offene Pull Requests, höchstens alle 25 Sekunden und nur, solange ein Handy die Liste zeigt; das Ergebnis bleibt im Speicher (`live.ts`), damit offene Ansichten am Rechner gültig bleiben. Fortschritt: Tickets am Kopf-Commit auf GitHub, sonst aus der Arbeitskopie. Die Gruppen „Autopilot arbeitet“ und „Braucht dich“ liest er aus `autopilot:running` und `autopilot:question`; gesetzt werden sie erst mit Ticket 24 und 25. Der Pull Request braucht dafür die Marke `minimap-pr` in seiner Beschreibung oder den Abschnitt „Tickets“.

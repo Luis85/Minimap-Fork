@@ -70,15 +70,16 @@ export function item(repository: string, p: Entry): PullRequest {
 
 export async function list(
   gh: GitHubCall,
-  repository: string
-): Promise<PrReply<{ items: PullRequest[]; login: string | null }>> {
+  repository: string,
+  state: 'all' | 'open' = 'all'
+): Promise<PrReply<{ items: PullRequest[]; login: string }>> {
   const me = v.safeParse(user, await api(gh, 'user'))
   if (!me.success) return { reason: 'offline' }
   const byNumber = new Map<number, PullRequest>()
   for (let page = 1; page <= 1000; page++) {
     const result = await api(
       gh,
-      'repos/' + repository + '/pulls?state=all&sort=created&direction=asc&per_page=50&page=' + page,
+      'repos/' + repository + '/pulls?state=' + state + '&sort=created&direction=asc&per_page=50&page=' + page,
       '--jq',
       'map({number,title,body,draft,state,merged_at,updated_at,user:{login:.user.login},assignees:[.assignees[]|{login}],labels:[.labels[]|{name}],head:{ref:.head.ref,sha:.head.sha,repo:.head.repo|if . then {full_name} else null end},base:{ref:.base.ref,sha:.base.sha,repo:{full_name:.base.repo.full_name}}})'
     )
@@ -166,7 +167,7 @@ function onlyLocal(remoteProblem: RemoteProblem, local?: PrInspection): PrReply<
   return { reason: remoteProblem === 'differs' ? 'stale' : remoteProblem }
 }
 /** Der Exit-Code sagt ohne Netz, ob ein Zugang hinterlegt ist; das Token selbst verlässt `command.ts` nicht. */
-async function unreachable(gh: GitHubCall) {
+export async function unreachable(gh: GitHubCall) {
   return (await gh(['auth', 'token', '--hostname', 'github.com'])) === true ? 'offline' : 'signed-out'
 }
 export async function loginOf(gh: GitHubCall) {

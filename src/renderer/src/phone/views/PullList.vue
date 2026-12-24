@@ -1,46 +1,45 @@
 <script setup lang="ts">
-/** Die Pull Requests der offenen Projekte und wie alt ihr Abgleich mit GitHub ist. */
+/** Das Backlog: die Pull Requests der offenen Projekte nach Geschehen, und wie alt ihr Abgleich mit GitHub ist. */
 import { computed } from 'vue'
 import type { RemotePull, RemotePullList } from '../../../../shared/remote/pulls'
-import { usePrMessages } from '../../composables/use-pr-messages'
 import { useProjectFilter } from '../composables/use-project-filter'
 import { useRemoteText } from '../composables/use-remote-text'
-import { shownPulls, type PullFilter } from '../pull-list'
-import PullFilters from './PullFilters.vue'
+import { pullGroups, type Lane } from '../pull-list'
+import ProjectFilter from './ProjectFilter.vue'
 import PullRow from './PullRow.vue'
 import PullSync from './PullSync.vue'
 
 /** Ohne `list` ist die erste noch unterwegs, mit `failed` ließ sie sich nicht lesen. */
 const props = defineProps<{ list: RemotePullList | undefined; failed: boolean; selected: string | undefined }>()
 defineEmits<{ open: [pull: RemotePull]; retry: [] }>()
-const filter = defineModel<PullFilter>('filter', { required: true })
 const chosen = defineModel<string>('project', { required: true })
 const t = useRemoteText()
-const messages = usePrMessages()
 const names = computed(() => [...new Set(props.list?.projects.map(({ name }) => name))])
 const project = useProjectFilter(() => names.value, chosen)
-const rows = computed(() => shownPulls(props.list?.rows ?? [], filter.value, project.value))
-/** Warum keine Zeile da steht. */
-const nothing = computed(() => {
-  if (!props.list?.projects.length) return t.value.noProject
-  if (!props.list.rows.length) return t.value.pulls.empty
-  return rows.value.length ? undefined : messages.value.pullRequests.noResults
-})
+const groups = computed(() => pullGroups(props.list?.rows ?? [], project.value))
 const states = computed(() => props.list?.projects.filter(({ name }) => !project.value || name === project.value) ?? [])
+const tone: Partial<Record<Lane, string>> = { question: 'status-needs-you', running: 'status-running' }
 </script>
 
 <template>
   <h1 class="visually-hidden" tabindex="-1">{{ t.tabs.pulls }}</h1>
   <div class="scroll">
     <template v-if="list">
-      <PullFilters v-model:filter="filter" v-model:project="project" :projects="names" :empty="!list.rows.length" />
+      <ProjectFilter v-model="project" class="project" :projects="names" />
       <PullSync :projects="states" />
-      <p v-if="nothing" class="empty">{{ nothing }}</p>
-      <ul v-else class="rows">
-        <li v-for="pull in rows" :key="pull.id">
-          <PullRow :pull="pull" :aria-current="selected === pull.id || undefined" @click="$emit('open', pull)" />
-        </li>
-      </ul>
+      <p v-if="!groups.length" class="empty">{{ list.projects.length ? t.pulls.empty : t.noProject }}</p>
+      <section v-for="group in groups" :key="group.lane" :class="tone[group.lane]">
+        <h2 class="status-label">
+          <span v-if="tone[group.lane]" class="status-dot" /><span :class="{ 'status-word': tone[group.lane] }"
+            >{{ t.pulls.lanes[group.lane] }} · {{ group.rows.length }}</span
+          >
+        </h2>
+        <ul class="rows">
+          <li v-for="pull in group.rows" :key="pull.id">
+            <PullRow :pull="pull" :aria-current="selected === pull.id || undefined" @click="$emit('open', pull)" />
+          </li>
+        </ul>
+      </section>
     </template>
     <div v-else-if="failed" class="empty">
       <p role="alert">{{ t.pulls.unread }}</p>
@@ -49,3 +48,9 @@ const states = computed(() => props.list?.projects.filter(({ name }) => !project
     <p v-else class="empty" role="status">{{ t.loading }}</p>
   </div>
 </template>
+
+<style scoped>
+h2 {
+  display: flex;
+}
+</style>

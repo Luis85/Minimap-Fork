@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Wie alt der Abgleich mit GitHub je Projekt ist oder warum sich der Stand nicht lesen ließ. */
+/** Wie alt der Abgleich mit GitHub je Projekt ist und warum kein neuerer da ist. */
 import type { RemotePullList } from '../../../../shared/remote/pulls'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import { useRemoteText } from '../composables/use-remote-text'
@@ -15,8 +15,10 @@ const messages = usePrMessages()
     <li v-for="(state, index) in projects" :key="index">
       <b v-if="projects.length > 1">{{ state.name }}</b>
       <span v-if="state.problem">{{ t.pulls.problem[state.problem] }}</span>
-      <span v-else-if="state.syncedMs === undefined">{{ t.pulls.neverSynced }}</span>
-      <span v-else>{{ messages.pullRequests.synced }} <AgeWord :ms="state.syncedMs" /></span>
+      <span v-if="state.syncedMs === undefined && !state.problem">{{ t.pulls.neverSynced }}</span>
+      <span v-else-if="state.syncedMs !== undefined"
+        >{{ messages.pullRequests.synced }} <AgeWord :ms="state.syncedMs"
+      /></span>
     </li>
   </ul>
 </template>

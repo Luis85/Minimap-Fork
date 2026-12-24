@@ -1,0 +1,115 @@
+/**
+ * Der frische Stand von GitHub, solange jemand die Liste ansieht (remote-control/19). Er liegt nur im Speicher: Ein
+ * Abgleich im Hintergrund sperrt das Projekt nicht und macht keine offene Ansicht am Rechner veraltet.
+ */
+import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../shared/brands'
+import type { PullRequest } from '../../shared/pull-requests'
+import type { SyncProblem } from '../../shared/pull-request-view'
+import { readTicket } from '../../shared/workflow/markdown'
+import type { Ticket } from '../../shared/workflow/model'
+import type { CommitFile, PullRequestGit } from '../ports/pull-request-git'
+import { parseRecord, ticketsIn } from './records'
+import type { ProjectState } from './state'
+import { MAX_TICKETS } from './view'
+
+/** Kürzer als die Minute, in der eine Änderung ankommen soll. */
+const EVERY_MS = 25_000
+
+/** Ein Ticket am Commit seines Pull Requests; `ticket` fehlt, wenn es dort nicht liegt. */
+export interface CommitTicket {
+  path: string
+  ticket: Ticket | undefined
+}
+
+interface Live {
+  startedAt: number
+  running: boolean
+  problem?: SyncProblem
+  fresh?: Pick<ProjectState, 'remote' | 'login'> & { syncedAt: number }
+  /** Je Commit: Er ändert sich nie, also wird jeder nur einmal gelesen. */
+  tickets: Map<string, CommitTicket[]>
+}
+
+type Remote = Pick<PullRequestGit, 'refresh' | 'texts'>
+type Texts = (files: CommitFile[]) => Promise<(string | undefined)[] | undefined>
+
+/** Der Datensatz des Pull Requests; seine Kennung steht als Marke am Ende der Beschreibung (`start-pr`). */
+const recordPath = ({ description }: PullRequest): string | undefined => {
+  const id = /<!-- minimap-pr: ([\w.-]+) -->/.exec(description)?.[1]
+  return id && `.minimap/pull-requests/${id}.md`
+}
+
+/** Erst die Datensätze, dann die Tickets, die sie nennen. Ohne Antwort bleibt der Commit für den nächsten Abgleich offen. */
+async function readCommits(pulls: { commit: string; pull: PullRequest }[], texts: Texts, known: Live['tickets']) {
+  const records = pulls.flatMap(({ commit, pull }) => {
+    const path = recordPath(pull)
+    return path ? [{ commit, path }] : []
+  })
+  const read = records.length ? await texts(records) : []
+  if (!read) return
+  const listed = new Map(records.map(({ commit }, index) => [commit, parseRecord(read[index] ?? '')?.item.tickets]))
+  const files = pulls.flatMap(({ commit, pull }) =>
+    (listed.get(commit) ?? ticketsIn(pull.description)).slice(0, MAX_TICKETS).map((path) => ({ commit, path }))
+  )
+  const contents = files.length ? await texts(files) : []
+  if (!contents) return
+  for (const { commit } of pulls) known.set(commit, [])
+  for (const [index, { commit, path }] of files.entries()) {
+    const text = contents[index]
+    const entry = childEntry(ROOT_ENTRY, ...path.split('/'))
+    const ticket = entry && text !== undefined ? readTicket(entry, text, commit) : undefined
+    known.get(commit)?.push({ path, ticket })
+  }
+}
+
+export function createLive(remote: Remote) {
+  const projects = new Map<string, Live>()
+
+  async function run(root: AbsolutePath, live: Live, known: readonly PullRequest[]): Promise<void> {
+    const answer = await remote.refresh?.(root, known)
+    if (!answer || 'reason' in answer) {
+      live.problem = answer?.reason ?? 'unsupported'
+      return
+    }
+    delete live.problem
+    const { items, login } = answer.value
+    live.fresh = { remote: items, login, syncedAt: live.startedAt }
+    const open = items.flatMap((pull) =>
+      pull.github && !pull.closed && !pull.merged ? [{ commit: pull.github.head, pull }] : []
+    )
+    const heads = new Set(open.map(({ commit }) => commit))
+    for (const commit of live.tickets.keys()) if (!heads.has(commit)) live.tickets.delete(commit)
+    const missing = open.filter(({ commit }) => !live.tickets.has(commit))
+    if (missing.length) await readCommits(missing, async (files) => remote.texts?.(root, files), live.tickets)
+  }
+
+  return {
+    /** Höchstens alle 25 Sekunden je Projekt, auch nach einem Fehlschlag. `known`: der Stand, den es fortschreibt. */
+    async refresh(root: AbsolutePath, project: string, known: readonly PullRequest[]): Promise<void> {
+      const live = projects.get(project) ?? {
+        startedAt: -Infinity,
+        running: false,
+        tickets: new Map<string, CommitTicket[]>()
+      }
+      const now = Date.now()
+      if (live.running || now - live.startedAt < EVERY_MS) return
+      projects.set(project, live)
+      live.startedAt = now
+      live.running = true
+      try {
+        await run(root, live, known)
+      } finally {
+        live.running = false
+      }
+    },
+    /** Legt den frischen Stand über den gespeicherten, solange der nicht jünger ist. */
+    apply(project: string, state: ProjectState): void {
+      const fresh = projects.get(project)?.fresh
+      if (fresh && fresh.syncedAt > (state.syncedAt ?? 0)) Object.assign(state, fresh)
+    },
+    problem: (project: string): SyncProblem | undefined => projects.get(project)?.problem,
+    tickets(project: string, { github }: PullRequest): CommitTicket[] | undefined {
+      return github ? projects.get(project)?.tickets.get(github.head) : undefined
+    }
+  }
+}

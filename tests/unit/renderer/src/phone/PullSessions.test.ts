@@ -63,7 +63,7 @@ async function openPull(part: Partial<RemotePullSessions> = {}): Promise<VueWrap
   })
   computer.pullSessions.set(PULL, { sessions: ['a'], worktree: true, startIn: PROJECT, ...part })
   const page = await pairedPage()
-  await click(page, 'Pull Requests')
+  await click(page, 'Backlog')
   await open(page)
   return page
 }
@@ -94,7 +94,7 @@ describe('Laufende Sessions', () => {
     expect(view(page).get('h1').text()).toBe('CSV-Export')
     await back(page)
     expect(page.find('.view').exists()).toBe(false)
-    expect(page.get('.master h1').text()).toBe('Pull Requests')
+    expect(page.get('.master h1').text()).toBe('Backlog')
   })
 
   it('sehen aus wie in der Liste, mit Grund des Wartens und Schloss, dazu der Status', async () => {

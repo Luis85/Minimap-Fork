@@ -21,7 +21,6 @@ const glance: PrGlance = {
   title: 'CSV-Export',
   stage: 'design',
   draft: true,
-  mine: false,
   review: false,
   blocked: false,
   blockers: []
@@ -39,6 +38,7 @@ async function computer() {
   const link = vi.fn<Source['link']>(async () => ({ value: true }))
   const state = { on: true }
   const views: ImplOf<'pull-request-view', 'main'> = {
+    refresh: async () => ({ value: {} }),
     list: async ({ root: path }) => ({ value: { project: path, items: [glance], syncedAt: null } }),
     read: async () => ({ reason: 'busy' })
   }

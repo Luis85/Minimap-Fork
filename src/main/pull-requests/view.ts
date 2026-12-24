@@ -6,7 +6,7 @@ import { cappedPatch } from '../../shared/git/diff-lines'
 import {
   isBlocked,
   isInReview,
-  isMine,
+  handoverOf,
   type PrCheckState,
   type PrFileView,
   type PrGlance,
@@ -15,7 +15,7 @@ import {
 } from '../../shared/pull-request-view'
 import type { PrInspection, PrMessage, PrReason, PrResult, PullRequest } from '../../shared/pull-requests'
 import type { Ticket, WorkflowConfig } from '../../shared/workflow/model'
-import { columnOf } from '../../shared/workflow/board'
+import { columnOf, isReviewColumn } from '../../shared/workflow/board'
 import { startOf } from '../../shared/util/cut-text'
 import { changedFiles, type ChangedFile } from './changed-files'
 
@@ -37,16 +37,31 @@ const LOCAL_COMMITS = 100
 
 const name = (text: string): string => startOf(text, MAX_NAME)
 
-export function glanceOf(pr: PullRequest, login: string | null): PrGlance {
+interface PrTicket {
+  path: string
+  ticket: Ticket | undefined
+}
+
+/** Gebaut ist, was in einer Prüfspalte steht oder geschlossen ist. */
+function progressOf(tickets: readonly PrTicket[], config: WorkflowConfig): Pick<PrGlance, 'progress'> {
+  if (!tickets.length) return {}
+  const built = tickets.filter(({ ticket }) => {
+    const column = ticket && columnOf(ticket, config)
+    return !!column && (column === config.mapping.resolved || isReviewColumn(column, config))
+  })
+  return { progress: { built: built.length, total: tickets.length } }
+}
+
+export function glanceOf(pr: PullRequest, tickets: readonly PrTicket[], config: WorkflowConfig): PrGlance {
   const { github, updatedAt } = pr
   const ci = github?.signals?.ci
+  const handover = handoverOf(pr)
   return {
     id: pr.id,
     ...(github && { number: github.number }),
     title: name(pr.title),
     stage: pr.stage,
     draft: github?.draft ?? false,
-    mine: isMine(pr, login),
     review: isInReview(pr),
     blocked: isBlocked(pr),
     // Ohne Datensatz steht nur das Label da, nicht der Grund.
@@ -55,6 +70,8 @@ export function glanceOf(pr: PullRequest, login: string | null): PrGlance {
       .slice(0, 5)
       .map(name),
     ...(ci && ci !== 'unknown' && { ci }),
+    ...progressOf(tickets, config),
+    ...(handover && { handover }),
     ...(updatedAt !== undefined && { updatedAt })
   }
 }
@@ -150,11 +167,6 @@ function inspected(result: PrResult<PrInspection>): Partial<PrView> {
   }
 }
 
-interface PrTicket {
-  path: string
-  ticket: Ticket | undefined
-}
-
 /** `mehrere-konten/21 Konto je Projekt`; ohne lesbares Ticket der Name seiner Datei. */
 function ticketView({ path, ticket }: PrTicket, config: WorkflowConfig): PrView['tickets']['items'][number] {
   if (!ticket) return { name: name(path.replace(/^.*?([^/]+)\/issues\/([^/]+)\.md$/, '$1/$2')) }
@@ -179,7 +191,10 @@ export function viewOf(
     assignees: assignees.slice(0, 20).map(name),
     branch,
     base,
-    tickets: { items: tickets.map((ticket) => ticketView(ticket, config)), total: pr.tickets.length },
+    tickets: {
+      items: tickets.map((ticket) => ticketView(ticket, config)),
+      total: Math.max(pr.tickets.length, tickets.length)
+    },
     ...inspected(result)
   }
 }

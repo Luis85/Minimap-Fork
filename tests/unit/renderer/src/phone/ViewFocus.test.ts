@@ -67,7 +67,7 @@ it.each([
 it('findet vom Pull Request aus auch die Zeile, die erst nach dem Wechsel erscheint', async () => {
   narrow()
   const page = await pairedPage()
-  await click(page, 'Pull Requests')
+  await click(page, 'Backlog')
   await openRow(page, 'CSV-Export')
   expect(focused()).toBe('H1 CSV-Export')
   await openRow(page, 'Export schreiben')
@@ -81,7 +81,7 @@ it('findet vom Pull Request aus auch die Zeile, die erst nach dem Wechsel ersche
 it('nimmt den Fokus nicht weg, wenn man inzwischen woanders ist', async () => {
   narrow()
   const page = await pairedPage()
-  await click(page, 'Pull Requests')
+  await click(page, 'Backlog')
   await openRow(page, 'CSV-Export')
   await openRow(page, 'Export schreiben')
   await page.get('.back').trigger('click')
@@ -108,4 +108,20 @@ it('steht auf der Liste, wenn die geöffnete Session endet', async () => {
   computer.changed()
   await settle(16_000)
   expect(focused()).toBe('H1 Sessions')
+})
+
+it('geht vom Eingabefeld auf die Anfrage, die es ersetzt (remote-control/17)', async () => {
+  computer.state.control = true
+  const page = await pairedPage()
+  const open = { sequence: 1, status: 'free', turns: [], writable: true } as const
+  computer.views.set('a', open)
+  await openRow(page, 'Suchindex')
+  const field = page.get<HTMLElement>('.view textarea').element
+  field.focus()
+  expect(document.activeElement).toBe(field)
+  const request = { requestId: 'q', actionId: 'a', runId: 'r', kind: 'command', subject: 'npm test', canApprove: true }
+  computer.views.set('a', { ...open, sequence: 2, status: 'needs-you', requests: [request as never] })
+  computer.changed()
+  await settle(5_000)
+  expect(document.activeElement).toBe(page.get('.request').element)
 })

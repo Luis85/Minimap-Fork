@@ -55,7 +55,7 @@ function csv(view: Partial<RemotePullView['view']> = github) {
 }
 async function openPull() {
   const page = await pairedPage()
-  await click(page, 'Pull Requests')
+  await click(page, 'Backlog')
   await open(page)
   return page
 }
@@ -65,11 +65,11 @@ describe('Liste', () => {
   it('fehlt ohne die Erweiterung und verschwindet, wenn sie am Rechner ausgeht', async () => {
     csv()
     const page = await openPull()
-    expect(page.get('h1').text()).toBe('Pull Requests')
+    expect(page.get('h1').text()).toBe('Backlog')
     computer.state.pulls = false
     computer.drop()
     await settle(5_000)
-    expect(page.get('nav').text()).not.toContain('Pull Requests')
+    expect(page.get('nav').text()).not.toContain('Backlog')
     expect(page.text()).not.toContain('CSV-Export')
     expect(page.get('h1').text()).toBe('Sessions')
   })
@@ -80,7 +80,7 @@ describe('Liste', () => {
     computer.pulls.projects[1] = { name: 'shop' }
     const page = await pairedPage()
     expect(computer.reads).not.toContain('/pulls')
-    await click(page, 'Pull Requests')
+    await click(page, 'Backlog')
     expect(titles(page)).toEqual(['Neu', 'CSV-Export'])
     const [first, second] = page.findAll('.row-meta').map((row) => row.text())
     expect(first).toMatch(/shop.*Blockiert durch #9.*vor 1 Min/)
@@ -89,20 +89,49 @@ describe('Liste', () => {
     expect(computer.reads.filter((path) => path.startsWith('/pull/'))).toEqual([])
   })
 
-  it('filtert und behält die Wahl auf dem Weg in einen Pull Request und zurück', async () => {
+  it('ordnet nach Geschehen, mit gebauten Tickets, und behält das Projekt auf dem Weg in einen und zurück', async () => {
     csv()
-    const row = computer.addPull({ id: 'b', title: 'Meiner', mine: true })
-    computer.pullViews.set('b', { row, view: local })
+    computer.addPull({ id: 'b', title: 'Import', handover: 'running', progress: { built: 2, total: 5 }, quietMs: 9 })
+    computer.addPull({ id: 'c', title: 'Suche', handover: 'question', project: 'shop' })
+    computer.addPull({ id: 'd', title: 'Druck', handover: 'queued' })
+    computer.addPull({ id: 'e', title: 'Hilfe', review: true })
     const page = await pairedPage()
-    await click(page, 'Pull Requests')
-    await click(page, 'Meine')
-    expect(titles(page)).toEqual(['Meiner'])
-    await open(page)
+    await click(page, 'Backlog')
+    expect(page.findAll('.master h2').map((group) => group.text())).toEqual([
+      'Braucht dich · 1',
+      'Autopilot arbeitet · 1',
+      'Wartet auf Autopilot · 1',
+      'Zur Prüfung · 1',
+      'In Arbeit · 1'
+    ])
+    expect(titles(page)).toEqual(['Suche', 'Import', 'Druck', 'Hilfe', 'CSV-Export'])
+    const bar = page.get('progress')
+    expect(bar.attributes()).toMatchObject({ value: '2', max: '5', 'aria-label': '2 von 5 Tickets gebaut' })
+    expect(page.get('.progress').text()).toBe('2 von 5 Tickets gebaut')
+    computer.pullViews.set('a', { row: computer.pulls.rows[0]!, view: local })
+    await page.get('.master select').setValue('minimap')
+    expect(titles(page)).not.toContain('Suche')
+    await page.findAll('.row-button').at(-1)!.trigger('click')
+    await settle()
     await page.get('.back').trigger('click')
     await settle()
-    expect(titles(page)).toEqual(['Meiner'])
-    await click(page, 'Blockiert')
-    expect(titles(page)).toEqual([])
+    expect(titles(page)).not.toContain('Suche')
+  })
+
+  it.each([
+    ['offline', 'GitHub nicht erreichbar'],
+    ['limited', 'GitHub-Limit erreicht'],
+    ['signed-out', 'Nicht bei GitHub angemeldet'],
+    ['unsupported', 'Kein GitHub-Repository'],
+    ['unavailable', 'Nicht verfügbar']
+  ] as const)('nennt bei „%s“ den Grund neben dem Alter des letzten Abgleichs', async (problem, word) => {
+    csv()
+    computer.pulls.projects[0] = { name: 'minimap', syncedMs: 5 * 60_000, problem }
+    const page = await pairedPage()
+    await click(page, 'Backlog')
+    expect(page.get('.synced').text()).toContain(word)
+    expect(page.get('.synced').text()).toMatch(/Letzter Abgleich vor 5 Min/)
+    expect(titles(page)).toEqual(['CSV-Export'])
   })
 
   it('zeigt nach dem Laden der Einzelheiten deren CI, bis der Rechner wieder abgleicht', async () => {
@@ -126,20 +155,20 @@ describe('Liste', () => {
   it('sagt, wenn nichts da ist oder sich nichts lesen ließ, und versucht es erneut', async () => {
     computer.pulls.projects.push({ name: 'minimap', problem: 'busy' })
     const page = await pairedPage()
-    await click(page, 'Pull Requests')
+    await click(page, 'Backlog')
     expect(page.text()).toContain('Eine andere Aktion läuft')
     expect(page.text()).toContain('Keine Pull Requests in den offenen Projekten')
   })
 
-  it('sieht nach einer Minute selbst nach, aber nur solange der Reiter offen ist', async () => {
+  it('sieht mehrmals je Minute selbst nach, aber nur solange der Reiter offen ist', async () => {
     const page = await pairedPage()
     const reads = () => computer.reads.filter((path) => path === '/pulls').length
-    await click(page, 'Pull Requests')
-    await settle(61_000)
-    expect(reads()).toBe(2)
+    await click(page, 'Backlog')
+    await settle(31_000)
+    expect(reads()).toBe(3)
     await click(page, 'Sessions')
     await settle(180_000)
-    expect(reads()).toBe(2)
+    expect(reads()).toBe(3)
   })
 })
 
@@ -229,7 +258,7 @@ describe('Pull Request', () => {
     narrow()
     csv()
     const page = await pairedPage()
-    await click(page, 'Pull Requests')
+    await click(page, 'Backlog')
     computer.state.online = false
     await open(page)
     expect(page.find('.offline').exists()).toBe(true)
@@ -272,12 +301,12 @@ describe('Navigation über alle Bereiche', () => {
     expect(page.get('.view h1').text()).toBe('Suchindex')
     await back(page)
     expect(page.find('.view').exists()).toBe(false)
-    await click(page, 'Pull Requests')
+    await click(page, 'Backlog')
     await open(page)
     expect(page.get('.view h1').text()).toBe('CSV-Export')
     await back(page)
     expect(page.find('.view').exists()).toBe(false)
-    expect(page.get('.master h1').text()).toBe('Pull Requests')
+    expect(page.get('.master h1').text()).toBe('Backlog')
     await click(page, 'Gerät')
     expect(page.get('.master h1').text()).toBe('Gerät')
     await click(page, 'Sessions')
@@ -290,7 +319,7 @@ describe('Navigation über alle Bereiche', () => {
     await click(page, 'Neue Session')
     await page.get('textarea').setValue('Bau den Export')
     await back(page)
-    await click(page, 'Pull Requests')
+    await click(page, 'Backlog')
     await open(page)
     await back(page)
     await click(page, 'Sessions')
@@ -323,10 +352,10 @@ describe('Navigation über alle Bereiche', () => {
     await page.get('.view form').trigger('submit')
     await settle()
     await back(page)
-    await click(page, 'Pull Requests')
+    await click(page, 'Backlog')
     expect(page.find('.master .notice').exists()).toBe(false)
     await settle(2_000)
-    expect(page.get('.master h1').text()).toBe('Pull Requests')
+    expect(page.get('.master h1').text()).toBe('Backlog')
     expect(page.find('.master .notice').exists()).toBe(true)
   })
 

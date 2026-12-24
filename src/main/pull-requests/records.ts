@@ -83,7 +83,8 @@ function assignments(meta: RecordContent['meta']) {
   return meta.assignees ?? []
 }
 
-function ticketsIn(body: string) {
+/** Die Tickets, die ein Datensatz oder eine Beschreibung unter „Tickets“ nennt. */
+export function ticketsIn(body: string) {
   const section = body.match(/^## Tickets\s*$\n([\s\S]*?)(?=^## |(?![\s\S]))/m)?.[1] ?? ''
   const paths = section.matchAll(/(?:^|[\s(`])([\w.\-/]+\/issues\/[^\s`/]+\.md)(?=[\s)`]|$)/gm)
   return [...new Set(Array.from(paths, (match) => match[1]!))]

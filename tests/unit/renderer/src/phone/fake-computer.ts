@@ -187,7 +187,6 @@ export function fakeComputer() {
         project: 'minimap',
         stage: 'design',
         draft: true,
-        mine: false,
         review: false,
         blocked: false,
         blockers: [],

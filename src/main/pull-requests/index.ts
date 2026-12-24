@@ -25,7 +25,9 @@ import type { PersonalGit } from '../ports/personal-git'
 import type { PullRequestGit, PrWrite } from '../ports/pull-request-git'
 import type { WorkContexts } from '../work-contexts'
 import { checkouts, persist, scan, type Catalog } from './files'
+import { createLive } from './live'
 import { placeOf } from './place'
+import { editable, hasBlockers, open, reviewed, setSelection } from './rules'
 import { newRecord } from './records'
 import {
   pruneSelection,
@@ -61,25 +63,6 @@ interface Workspace {
   view: PrSnapshot
 }
 
-function setSelection(state: ProjectState, p: PullRequest, paths: string[]): PrReason | undefined {
-  if (!p.local || !open(p) || !p.branch || !p.contextId) return 'unsupported'
-  if (paths.some((path) => !p.tickets.includes(path))) return 'invalid'
-  state.selections[p.id] = {
-    contextId: p.contextId,
-    branch: p.branch,
-    paths: [...new Set(paths)],
-    managed: [...p.tickets]
-  }
-}
-function open(p: PullRequest) {
-  return !p.merged && !p.closed
-}
-function hasBlockers(p: PullRequest) {
-  return !open(p) || p.notes.some((note) => !note.resolved) || p.blockers.length > 0
-}
-function reviewed(p: PullRequest, action: PrWrite) {
-  return p.approval === action.head + ':' + action.base && !p.notes.some((note) => !note.resolved)
-}
 function priority(w: Workspace, ids: string[]): PrReason | undefined {
   const order = reorder(
     w.view.items.filter(open).map((p) => p.id),
@@ -87,20 +70,6 @@ function priority(w: Workspace, ids: string[]): PrReason | undefined {
   )
   if (!order) return 'invalid'
   w.state.order = order
-}
-
-function editable(p: PullRequest, action: PrAction) {
-  if (action.kind === 'edit') {
-    p.title = action.title
-    p.description = action.description
-    p.tickets = action.tickets
-  } else if (action.kind === 'stage') p.stage = action.stage
-  else if (action.kind === 'assign') {
-    p.assignments = [...(p.assignments ?? []), { from: p.contextId, to: action.contextId, at: Date.now() }]
-    p.contextId = action.contextId
-  } else return false
-  p.approval = null
-  return true
 }
 
 async function guarded<T>(work: () => Promise<PrResult<T>>): Promise<PrResult<T>> {
@@ -115,10 +84,12 @@ export function createPullRequests(parts: PrParts) {
   const { files, git, workContexts, prProfile } = parts
   const busy = new Set<string>()
   const remote = parts.ports.pullRequestGit
+  const live = createLive(remote)
 
   async function read(root: AbsolutePath, project: string): Promise<PrResult<Workspace>> {
     const state = loadState(prProfile, project)
     if (!state) return { reason: 'unavailable' }
+    live.apply(project, state)
     const catalog = await scan(files, root, git)
     const records = [...catalog.records.values()].sort((a, b) => a.item.id.localeCompare(b.item.id))
     const fingerprint = JSON.stringify([
@@ -409,6 +380,17 @@ export function createPullRequests(parts: PrParts) {
         const workflows = await prChecks(parts, root, pr, result.value.head)
         return { value: { ...result.value, workflows } }
       }),
+    /** Holt den Stand von GitHub, ohne das Projekt zu sperren oder etwas zu speichern (`live.ts`). */
+    async refresh(root: AbsolutePath): Promise<PrResult<object>> {
+      const now = await using(root, false, async ({ project, state }) => ({ value: { project, known: state.remote } }))
+      if ('reason' in now) return now
+      await live.refresh(root, now.value.project, now.value.known)
+      return { value: {} }
+    },
+    /** Warum der jüngste Abgleich im Hintergrund scheiterte. */
+    syncProblem: live.problem,
+    /** Seine Tickets am Commit auf GitHub, sobald sie gelesen sind. */
+    ticketsAt: live.tickets,
     place: (root: AbsolutePath, id: string) => using(root, false, async (w) => placeOf(w.view.items, w.catalog, id)),
     change: (root: AbsolutePath, revision: number, action: PrAction) =>
       using<PrSnapshot>(root, true, (w) => change(w, revision, action)),

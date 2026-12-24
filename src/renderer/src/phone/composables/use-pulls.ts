@@ -1,5 +1,6 @@
 /**
- * Die Pull Requests der offenen Projekte, solange `wanted` gilt. Der Rechner liest dafür nur seinen Stand; sein Strom
+ * Die Pull Requests der offenen Projekte, solange `wanted` gilt. Der Rechner antwortet mit seinem Stand und
+ * gleicht ihn, weil jemand fragt, im Hintergrund mit GitHub ab; sein Strom
  * meldet Änderungen an Sessions, nicht an Pull Requests, darum sieht die Liste hier selbst nach.
  */
 import { computed, onScopeDispose, reactive, ref, shallowRef, watch } from 'vue'
@@ -8,7 +9,8 @@ import { listPulls } from '../api/pulls'
 import { useConnection } from './use-connection'
 import { useReturn } from './use-return'
 
-const REFRESH_MS = 60_000
+/** Der Rechner gleicht dabei höchstens alle 25 Sekunden ab: Eine Änderung auf GitHub steht so binnen einer Minute da. */
+const REFRESH_MS = 15_000
 
 type Ci = NonNullable<RemotePull['ci']>
 

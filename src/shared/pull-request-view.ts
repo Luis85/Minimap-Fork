@@ -9,6 +9,14 @@ import type { PullRequest } from './pull-requests'
 
 const count = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 
+/** `queued`: Noch kein Rechner arbeitet daran. `question`: Der Autopilot braucht eine Antwort. */
+const handovers = ['queued', 'running', 'question'] as const
+type Handover = (typeof handovers)[number]
+
+/** Warum sich der Stand nicht mit GitHub abgleichen ließ. `limited`: Das Kontingent der Abfragen ist verbraucht. */
+export const syncProblems = ['offline', 'signed-out', 'limited', 'unsupported', 'unavailable'] as const
+export type SyncProblem = (typeof syncProblems)[number]
+
 export const prGlance = v.object({
   id: v.string(),
   /** Fehlt, solange der PR nur auf dem Rechner liegt. */
@@ -16,12 +24,15 @@ export const prGlance = v.object({
   title: v.string(),
   stage: v.nullable(v.picklist(prStages)),
   draft: v.boolean(),
-  mine: v.boolean(),
   review: v.boolean(),
   blocked: v.boolean(),
   /** Worauf er wartet, etwa `#12`. Leer, wenn nur das Label ihn als blockiert nennt. */
   blockers: v.array(v.string()),
   ci: v.exactOptional(v.picklist(['failed', 'pending', 'passed'])),
+  /** Tickets in der Prüfspalte oder geschlossen, von allen. Fehlt ohne Tickets. */
+  progress: v.exactOptional(v.object({ built: count, total: count })),
+  /** Wie weit der Autopilot mit ihm ist, wenn er ihm übergeben wurde. */
+  handover: v.exactOptional(v.picklist(handovers)),
   updatedAt: v.exactOptional(v.number())
 })
 export type PrGlance = v.InferOutput<typeof prGlance>
@@ -94,3 +105,11 @@ export const isMine = (pr: Ownable, login: string | null): boolean =>
 export const isInReview = (pr: Ownable): boolean =>
   pr.stage === 'in-review' || !!pr.github?.labels.includes('ready-for-feedback')
 export const isBlocked = (pr: Ownable): boolean => pr.blockers.length > 0 || !!pr.github?.labels.includes('blocked')
+
+/** Die Übergabe steht in den Labels, damit jeder Rechner sie auf GitHub liest (Entscheidung 1 in `idee-bis-pr.md`). */
+export function handoverOf({ github }: Pick<PullRequest, 'github'>): Handover | undefined {
+  const has = (label: string): boolean => !!github?.labels.includes(label)
+  if (has('autopilot:question')) return 'question'
+  if (has('autopilot:running')) return 'running'
+  return has('autopilot') ? 'queued' : undefined
+}

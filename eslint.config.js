@@ -537,8 +537,9 @@ const allowedCalls = {
   webviewStorage: {
     globals: ['localStorage', 'sessionStorage', 'indexedDB'],
     in: ['src/renderer/**'],
-    // Die Handyseite läuft im Browser des Handys, ohne App-Daten: Sie merkt sich dort nur ihren Zugang (remote-control/03).
-    allowed: ['src/renderer/src/phone/token-store.ts'],
+    // Die Handyseite läuft im Browser des Handys, ohne App-Daten: Sie merkt sich dort ihren Zugang (remote-control/03)
+    // und, nur für den Tab, wo sie stand (remote-control/18).
+    allowed: ['src/renderer/src/phone/token-store.ts', 'src/renderer/src/phone/place-store.ts'],
     message: (name) =>
       `${name} ist der Speicher des Webview: Er hängt am Ursprung der Seite und unterscheidet sich je Engine. Gemerkt wird über api.* (App-Daten im Hauptprozess).`
   },

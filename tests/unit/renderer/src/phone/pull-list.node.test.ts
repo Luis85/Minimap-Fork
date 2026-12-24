@@ -1,5 +1,6 @@
+// Das Backlog nach Geschehen (remote-control/19).
 import { expect, it } from 'vitest'
-import { shownPulls } from '@src/renderer/src/phone/pull-list'
+import { pullGroups } from '@src/renderer/src/phone/pull-list'
 import type { RemotePull } from '@src/shared/remote/pulls'
 
 const pull = (id: string, part: Partial<RemotePull> = {}): RemotePull => ({
@@ -8,28 +9,37 @@ const pull = (id: string, part: Partial<RemotePull> = {}): RemotePull => ({
   project: 'minimap',
   stage: null,
   draft: true,
-  mine: false,
   review: false,
   blocked: false,
   blockers: [],
   ...part
 })
 const rows = [
-  pull('unbekannt', { mine: true }),
-  pull('alt', { quietMs: 900, review: true }),
-  pull('neu', { quietMs: 10, mine: true, project: 'shop' }),
-  pull('mittel', { quietMs: 50, blocked: true })
+  pull('unbekannt'),
+  pull('alt', { quietMs: 900 }),
+  pull('neu', { quietMs: 10, project: 'shop' }),
+  pull('prüfen', { review: true }),
+  pull('wartet', { handover: 'queued', review: true }),
+  pull('arbeitet', { handover: 'running' }),
+  pull('fragt', { handover: 'question', project: 'shop' })
 ]
-const ids = (...choice: [Parameters<typeof shownPulls>[1], string]) => shownPulls(rows, ...choice).map(({ id }) => id)
+const shown = (project: string) =>
+  pullGroups(rows, project).map(({ lane, rows: some }) => [lane, some.map(({ id }) => id)])
 
-it('ordnet nach der letzten Änderung, ohne bekannte ans Ende, und lässt die Eingabe unverändert', () => {
-  expect(ids('all', '')).toEqual(['neu', 'mittel', 'alt', 'unbekannt'])
+it('nennt die Gruppen in fester Folge, darin die jüngste Änderung zuerst und unbekannte am Ende', () => {
+  expect(shown('')).toEqual([
+    ['question', ['fragt']],
+    ['running', ['arbeitet']],
+    ['queued', ['wartet']],
+    ['review', ['prüfen']],
+    ['open', ['neu', 'alt', 'unbekannt']]
+  ])
   expect(rows[0]!.id).toBe('unbekannt')
 })
-it('filtert nach Meine, Review, Blockiert und Projekt', () => {
-  expect(ids('mine', '')).toEqual(['neu', 'unbekannt'])
-  expect(ids('review', '')).toEqual(['alt'])
-  expect(ids('blocked', '')).toEqual(['mittel'])
-  expect(ids('mine', 'shop')).toEqual(['neu'])
-  expect(ids('blocked', 'shop')).toEqual([])
+it('lässt leere Gruppen weg und zeigt auf Wunsch nur ein Projekt', () => {
+  expect(shown('shop')).toEqual([
+    ['question', ['fragt']],
+    ['open', ['neu']]
+  ])
+  expect(pullGroups([], '')).toEqual([])
 })

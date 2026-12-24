@@ -1,6 +1,6 @@
 <script setup lang="ts">
-/** Eine Zeile der Liste: Titel, Nummer, Projekt, Zustände und letzte Änderung. */
-import { useTemplateRef } from 'vue'
+/** Eine Zeile der Liste: Titel, gebaute Tickets, Nummer, Projekt, Zustände und letzte Änderung. */
+import { computed, useTemplateRef } from 'vue'
 import type { RemotePull } from '../../../../shared/remote/pulls'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import { useRemoteText } from '../composables/use-remote-text'
@@ -11,12 +11,19 @@ import AgeWord from './AgeWord.vue'
 const props = defineProps<{ pull: RemotePull }>()
 const t = useRemoteText()
 const messages = usePrMessages()
+const built = computed(() => props.pull.progress && t.value.pulls.built(props.pull.progress))
 useRowFocus(useTemplateRef('button'), () => props.pull.id)
 </script>
 
 <template>
   <button ref="button" type="button" class="row-button">
     <span class="row-title">{{ pull.title }}</span>
+    <span v-if="pull.progress" class="progress">
+      <progress :value="pull.progress.built" :max="pull.progress.total" :aria-label="built" /><span
+        aria-hidden="true"
+        >{{ built }}</span
+      >
+    </span>
     <span class="row-meta">
       <span>{{ pull.number === undefined ? pull.project : `#${pull.number} ${pull.project}` }}</span>
       <span
@@ -29,3 +36,36 @@ useRowFocus(useTemplateRef('button'), () => props.pull.id)
     </span>
   </button>
 </template>
+
+<style scoped>
+.progress {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 6px;
+  font-size: var(--text-m);
+  font-variant-numeric: tabular-nums;
+}
+
+progress {
+  flex: 1;
+  height: 4px;
+  overflow: hidden;
+  background: var(--line-strong);
+  border: 0;
+  border-radius: 2px;
+  appearance: none;
+}
+
+progress::-webkit-progress-bar {
+  background: var(--line-strong);
+}
+
+progress::-webkit-progress-value {
+  background: var(--accent);
+}
+
+progress::-moz-progress-bar {
+  background: var(--accent);
+}
+</style>
