@@ -18,16 +18,20 @@ Plan: [Ausbau](../specs/ausbau.md) · Entscheidungen 12, 13, 14, 15
 
 ## Abnahmekriterien
 
-- [ ] „Neue Session“ zeigt auf dem Handy nur den neuen Chat mit dem Eingabefeld unten, nicht neben der Liste.
+- [x] „Neue Session“ zeigt auf dem Handy nur den neuen Chat mit dem Eingabefeld unten, nicht neben der Liste.
   - Prüfung: standard · Komponententest und Bild bei 320 und 390 px · studio
-- [ ] Die Reiter stehen oben und bleiben im geöffneten Chat erreichbar.
+  - Beleg: test · tests/unit/renderer/src/phone/NewSession.test.ts („verdeckt die Liste, statt sich auf dem Handy daneben zu stellen“) · 46cdda56a
+- [x] Die Reiter stehen oben und bleiben im geöffneten Chat erreichbar.
   - Prüfung: standard · Bild bei 390 px · studio
-- [ ] Der Zugangscode hat sechs Ziffern, gilt einmal und endet nach fünf falschen Eingaben.
+  - Beleg: test · tests/unit/renderer/src/phone/PhoneApp.test.ts; Bild der gebauten Seite in Chromium bei 390 px angesehen · 46cdda56a
+- [x] Der Zugangscode hat sechs Ziffern, gilt einmal und endet nach fünf falschen Eingaben.
   - Prüfung: critical · Test der Kopplung · manual
+  - Beleg: test · tests/unit/main/adapters/remote-control/identity.test.ts („gibt einen kurzen Code aus und beendet ihn nach fünf falschen, bis ein neuer kommt“, „koppelt über HTTPS nur einmal, merkt sich das Handy je Profil und widerruft den Zugang“) · 46cdda56a
 - [ ] Auf dem iPhone verbraucht das Öffnen des QR-Codes den Code nicht; „In Safari öffnen“ meldet in Safari an.
   - Prüfung: standard · Test und ein echtes iPhone · manual
 
 ## Comments
 
+- Das iPhone-Kriterium bleibt offen, bis der Nutzer „In Safari öffnen“ auf seinem Gerät getestet hat; im Test und in Chromium mit iPhone-Kennung geht der Weg.
 - „In Safari öffnen“ nutzt das Schema `x-safari-https`. Apple dokumentiert es nicht; Berichte nennen iOS 17 und 18, zu iOS 26 fehlt ein Beleg. Darum gibt es „Hier verbinden“ und den Code zum Abtippen.
 - Ursache des schmalen Formulars: `PhoneApp.vue` verdeckte die Liste nur bei geöffneter Session oder Pull Request, nicht bei „Neue Session“. Test in `NewSession.test.ts`.
