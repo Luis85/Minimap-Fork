@@ -355,6 +355,10 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
       member: 'autopilot',
       reason: 'Weckt den Autopiloten nach einer Änderung am PR (`touch`); Innenleben des Workflows.'
     },
+    {
+      member: 'settings',
+      reason: 'Abstand der Abfragen mit `onSet` (workflows/86); `api.settings` meldet keine Änderung.'
+    },
     { member: 'registry', reason: 'Ordner einer Verbindung (`environmentOf`); die API v1 kennt keine Fenster.' }
   ]
 }
