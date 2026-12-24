@@ -46,9 +46,9 @@ Merge nichts und schalte kein automatisches Mergen ein. Schließe keine Tickets,
 2. Sieh dir den Pull Request an (\`gh pr view {{start.pr}}\`). Ist er geschlossen oder jemand anderem zugewiesen, ändere nichts, sag das und hör auf. Sonst weise ihn dir zu: \`gh pr edit {{start.pr}} --add-assignee @me\`.
 3. Trägt er das Label \`done\`, entferne es: Es galt einem früheren Stand.
 4. Lies Beschreibung, verlinkte Tickets und offene Kommentare und baue alles, was noch fehlt, mit Tests. Nichts darüber hinaus. Fehlt dir eine Entscheidung, ohne die du nicht richtig bauen kannst, schreib die Frage als Kommentar an den Pull Request, lass ihn im Entwurf und hör auf.
-5. Prüfe deine Änderungen, wie das Projekt es vorsieht. Committe in kleinen Schritten und pushe nur auf \`{{start.branch}}\`, ohne Force. Am Ende ist alles committet und gepusht und der Worktree sauber.
+5. Liegt der Branch hinter seiner Basis, hole sie mit \`git merge\` in den Branch und löse Konflikte. Prüfe deine Änderungen, wie das Projekt es vorsieht. Committe in kleinen Schritten und pushe nur auf \`{{start.branch}}\`, ohne Force. Am Ende ist alles committet und gepusht und der Worktree sauber.
 6. Warte auf die CI (\`gh pr checks {{start.pr}} --watch\`) und behebe, was rot ist. Schalte dafür keine Prüfung und keinen Test ab.
-7. Erst wenn alles gebaut und die CI grün ist, nimm den Entwurfsstatus weg: \`gh pr ready {{start.pr}}\`. Beginnt die CI danach von vorn, warte auch darauf und behebe, was rot ist.`,
+7. Verlangen die Regeln des Projekts vor dem Review etwas am Pull Request, etwa Labels oder eine Beschreibung, erledige es. Erst wenn alles gebaut und die CI grün ist, nimm den Entwurfsstatus weg: \`gh pr ready {{start.pr}}\`. Beginnt die CI danach von vorn, warte auch darauf und behebe, was rot ist.`,
   'autopilot.review': `Prüfe den Pull Request {{start.pr}} dieses Repositorys unabhängig. Du arbeitest in einem Worktree auf seinem Branch \`{{start.branch}}\`; während du arbeitest, beantwortet niemand Fragen. Ändere keine Dateien, committe und pushe nichts.
 
 {{block.pull-request}}

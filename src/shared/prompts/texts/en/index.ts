@@ -44,9 +44,9 @@ Do not merge anything and do not enable auto-merge. Do not close tickets, issues
 2. Look at the pull request (\`gh pr view {{start.pr}}\`). If it is closed or assigned to someone else, change nothing, say so and stop. Otherwise assign it to yourself: \`gh pr edit {{start.pr}} --add-assignee @me\`.
 3. If it has the label \`done\`, remove it: it applied to an earlier state.
 4. Read the description, linked tickets and open comments and build everything that is still missing, with tests. Nothing beyond that. If you lack a decision without which you cannot build it right, write the question as a comment on the pull request, leave it as a draft and stop.
-5. Check your changes the way the project does. Commit in small steps and push only to \`{{start.branch}}\`, without force. At the end everything is committed and pushed and the worktree is clean.
+5. If the branch is behind its base, bring the base into the branch with \`git merge\` and resolve conflicts. Check your changes the way the project does. Commit in small steps and push only to \`{{start.branch}}\`, without force. At the end everything is committed and pushed and the worktree is clean.
 6. Wait for CI (\`gh pr checks {{start.pr}} --watch\`) and fix what is red. Do not disable any check or test to get there.
-7. Only when everything is built and CI is green, take the pull request out of draft: \`gh pr ready {{start.pr}}\`. If CI starts over after that, wait for it too and fix what is red.`,
+7. If the project's rules ask for something on the pull request before review, such as labels or a description, do it. Only when everything is built and CI is green, take the pull request out of draft: \`gh pr ready {{start.pr}}\`. If CI starts over after that, wait for it too and fix what is red.`,
   'autopilot.review': `Review pull request {{start.pr}} of this repository independently. You work in a worktree on its branch \`{{start.branch}}\`; nobody answers questions while you work. Do not change files, do not commit and do not push.
 
 {{block.pull-request}}
