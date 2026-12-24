@@ -122,6 +122,8 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E59 | Der Agent darf seinen Entwurf in der eigenen Session testen, über deren Shell und unter den Freigaben des Anbieters. Zum Werkzeug der Laufzeit, das ohne diese Session und in anderen Läufen bereitsteht, wird es erst mit der Aktivierung. | Nutzer, 24.12. (Q52) | – |
 | E60 | Ein Werkzeug nutzt zuerst nur der Agent, der es geschrieben hat. Andere Agenten bekommen es über den Weg in den Katalog, den agentenwerkzeuge/02 klärt. | Nutzer, 24.12. (Q53) | – |
 | E61 | Ein Agent auf Autopilot darf ein Werkzeug schreiben und vorschlagen; der Vorschlag landet in der Inbox des Nutzers, und der Agent arbeitet ohne das Werkzeug weiter. In Betrieb nimmt er es nie selbst. | Nutzer, 24.12. (Q54) | – |
+| E62 | Der ganze Umbau (alle acht Schritte) wird in Tickets geschnitten und in einem eigenen Draft-PR als `ready-for-dev` bereitgestellt; der PR startet vom Kopf von PR 344, das Dokumentation bleibt. Vorher prüft `review-plan` den ganzen Plan; die Tickets entstehen danach. | Nutzer, 24.12. | – |
+| E63 | Kein Clickdummy: Tickets mit eigener Oberfläche aus diesem Plan (Einstellungsseite, Agent im Composer, Aktivierung, Agent am Board) brauchen keinen abgenommenen Clickdummy. | Nutzer, 24.12. | – |
 
 ## Schichten
 
