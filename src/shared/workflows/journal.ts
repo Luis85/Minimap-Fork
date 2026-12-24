@@ -28,6 +28,8 @@ export const holdReasonSchema = v.picklist([
   'worktree-changed',
   'branch-in-main',
   'worktree-missing',
+  // Das Repo setzt Hooks, Filter oder andere eigene Programme, die Minimap nicht startet (ADR 0021).
+  'git-config',
   // Sein Branch (ADR 0029): Er liegt im Worktree des Nutzers zurück, lief auseinander oder ließ sich nicht holen.
   'branch-behind',
   'branch-diverged',

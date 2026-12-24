@@ -197,11 +197,11 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
     workflowSafe: (repo) =>
       inRepo(repo, [
         'config',
-        '--local',
         '--includes',
+        '--show-scope',
         '--name-only',
         '--get-regexp',
-        '^(core\\.(worktree|fsmonitor|hookspath)|filter\\.|merge\\..*\\.driver|diff\\.external|core\\.sshcommand|includeif\\.|branch\\..*\\.mergeoptions|remote\\..*\\.promisor|extensions\\.worktreeconfig)'
+        '^(core\\.(worktree|fsmonitor|hookspath)|filter\\.|merge\\..*\\.driver|diff\\.external|core\\.sshcommand|includeif\\.|branch\\..*\\.mergeoptions|remote\\..*\\.promisor)'
       ]),
     workflowTip: (repo, branch) =>
       withRefs([branch], () =>

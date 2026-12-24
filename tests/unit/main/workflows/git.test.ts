@@ -388,7 +388,7 @@ describe('Git-Aktionen im Workflow', () => {
     const input = execution('commit:HEAD')
     expect(await prepareWorkspace({ ...input, stillAllowed: async () => false })).toHaveProperty('reason')
     expect(create).not.toHaveBeenCalled()
-    cli.workflowSafe = async () => gitOutput('core.hooksPath')
+    cli.workflowSafe = async () => gitOutput('local\tcore.hookspath\n')
     expect(await prepareWorkspace(input)).toHaveProperty('reason')
     expect((await executor.execute(input)).value.kind).toBe('reject')
     expect(create).not.toHaveBeenCalled()

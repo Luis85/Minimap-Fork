@@ -40,12 +40,19 @@ type WorkflowCommands = Pick<
   | 'listIgnored'
 >
 
+/** Eine Einstellung des Rechners, des Kontos oder des Aufrufs, nicht des Repos (`git config --show-scope`). */
+const OUTSIDE_REPO = /^(?:system|global|command)\t/
+
 export function gitWorkflow(cli: WorkflowCommands): GitWorkflow {
   return {
     async safe(repo) {
       const run = await cli.workflowSafe(repo)
+      if ('reason' in run) return { reason: run.reason }
       // Exit 1 ohne Ausgabe: Keine der gesperrten Einstellungen ist gesetzt (ADR 0021).
-      return 'reason' in run ? { reason: run.reason } : { value: run.exitCode === 1 && !run.stdout }
+      if (run.exitCode !== 0) return { value: run.exitCode === 1 && !run.stdout }
+      // Es zählt, was im Repo steht, auch je Worktree (`config.worktree`); alles Unbekannte sperrt.
+      const lines = run.stdout.split(/\r?\n/).filter(Boolean)
+      return { value: lines.length > 0 && lines.every((line) => OUTSIDE_REPO.test(line)) }
     },
     async head(repo) {
       const run = await cli.head(repo)

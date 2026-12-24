@@ -32,6 +32,7 @@ type PullWorkspaceReason = Extract<
   | 'worktree-changed'
   | 'branch-in-main'
   | 'worktree-missing'
+  | 'git-config'
   | 'branch-behind'
   | 'branch-diverged'
   | 'branch-exists'

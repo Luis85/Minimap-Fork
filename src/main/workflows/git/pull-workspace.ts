@@ -13,7 +13,7 @@ import type { PullOrigin } from '../../../shared/workflows/pull-origin'
 import { checkout, type Checkout } from '../../ports/workflow-profile'
 import type { PrepareWorkspace } from '../executor'
 import { localTip, type PullTip, type ReadPullTips } from './pull-tip'
-import { output, read, safe, save, text, verified, type Sources } from './slots'
+import { output, read, refusal, save, text, verified, type Sources } from './slots'
 
 export type PullInput = Parameters<PrepareWorkspace>[0] & { pull: PullOrigin }
 type Input = PullInput
@@ -95,7 +95,9 @@ async function existing(parts: Sources, root: AbsolutePath, branch: string) {
   if (found === undefined) return missing
   if (!found) return null
   if (found.main) return { reason: 'branch-in-main' } as const
-  if (!found.usable || !(await safe(parts.git, found.path))) return missing
+  if (!found.usable) return missing
+  const refused = await refusal(parts.git, found.path)
+  if (refused) return refused
   if (!(await clean(parts, found.path))) return { reason: 'worktree-changed' } as const
   return (await entryOf(parts, root, found.path, branch)) ?? missing
 }
@@ -131,7 +133,9 @@ async function take(parts: Sources, input: Input, slots: Slots, key: string, tip
 export async function pullWorkspace(parts: Sources, tips: ReadPullTips, input: Input): Promise<Prepared> {
   const { environment: root, run, pull } = input
   const slots = read(parts.data)
-  if (!slots || !(await safe(parts.git, root))) return missing
+  if (!slots) return missing
+  const refused = await refusal(parts.git, root)
+  if (refused) return refused
   const key = pullSlot(parts, root, run.runId, pull)
   const entry = slots[key]
   if (entry) return known(parts, input, entry)

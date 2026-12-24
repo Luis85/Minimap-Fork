@@ -63,6 +63,13 @@ export async function safe(git: Pick<GitWorkflow, 'safe'>, repo: string) {
   return 'value' in result && result.value
 }
 
+/** Warum ein Lauf an einem Pull Request dieses Repo nicht anfasst; `undefined`, wenn nichts dagegen spricht. */
+export async function refusal(git: Pick<GitWorkflow, 'safe'>, repo: string) {
+  const result = await git.safe(repo)
+  if (!('value' in result)) return { reason: 'worktree-missing' } as const
+  return result.value ? undefined : ({ reason: 'git-config' } as const)
+}
+
 export async function verified(parts: Sources, root: AbsolutePath, entry: Checkout) {
   const listed = text(await parts.git.listWorktrees(root))
   const rows = listed && parseWorktreeList(listed)

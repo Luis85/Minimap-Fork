@@ -169,6 +169,7 @@ export const workflowMonitor = {
     'worktree-changed': "The pull request's worktree contains changes made by someone else.",
     'branch-in-main': "The pull request's branch is checked out in the main checkout.",
     'worktree-missing': "The pull request's worktree is not available.",
+    'git-config': "The project's Git settings start other programs, such as hooks. Autopilots do not run with them.",
     'branch-behind': 'The branch in your worktree is behind GitHub.',
     'branch-diverged': 'The local branch and GitHub have diverged.',
     'branch-exists': 'The new branch already exists.',

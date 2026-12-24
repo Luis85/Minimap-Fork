@@ -199,6 +199,16 @@ describe('Anhalten vor dem Senden', () => {
     expect(start).not.toHaveBeenCalled()
   })
 
+  it('nennt eigene Hooks des Repos als Grund und legt keinen Worktree an', async () => {
+    const { world, label, runs, start } = await setUp()
+    world.hooks = true
+    await label(2)
+    await vi.waitFor(() =>
+      expect(last(runs()[0])).toMatchObject({ blockedBy: 'git-config', state: { status: 'blocked' } })
+    )
+    expect(start).not.toHaveBeenCalled()
+  })
+
   it('nennt einen Ordner ohne Vertrauen als Grund und startet nach der Bestätigung mit „Wiederholen“', async () => {
     const { app, page, label, runs, start } = await setUp()
     start.mockResolvedValueOnce({ stdout: '', stderr: 'Workspace not trusted. Run `claude` once.', exitCode: 1 })

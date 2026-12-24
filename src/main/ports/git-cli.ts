@@ -136,7 +136,7 @@ export interface GitCli extends GitWriteCommands, GitBarCli {
   setTracking(repo: string, branch: string, remote: string, target: string): Promise<GitRun>
   /** Die Plattform prüft unmittelbar nach der Programmsuche nochmals Ordner und Widerruf. */
   guarded?(current: () => boolean, validate: () => Promise<boolean>, timedOut: () => void): GitCli
-  /** ADR 0021. Konfiguration mit externen Treibern, Hooks oder umgelenkten Arbeitsordnern sperrt den Zugriff. */
+  /** ADR 0021. Konfiguration mit externen Treibern, Hooks oder umgelenkten Arbeitsordnern sperrt den Zugriff; je Zeile Herkunft und Name. */
   workflowSafe(repo: string): Promise<GitRun>
   workflowTip(repo: string, branch: string): Promise<GitRun>
   workflowIndex(repo: string, head: string): Promise<GitRun>

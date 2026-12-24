@@ -37,6 +37,8 @@ export interface World {
   checking?: boolean | undefined
   /** Der Stand der Sessions ist nicht lesbar: kurz nach dem Start der App, oder `claude agents` scheitert. */
   blind?: boolean | undefined
+  /** Das Repo setzt eigene Hooks. */
+  hooks?: boolean | undefined
   /** Das Fenster der Umgebung ist zu oder zeigt eine andere. */
   gone: boolean
 }
@@ -96,7 +98,7 @@ export function computer(
   const found = (value: string | undefined) => (value === undefined ? ({ reason: 'exit' } as const) : { value })
   const git: GitWorkflow = {
     ...fakeGit().workflow,
-    safe: async () => ({ value: true }),
+    safe: async () => ({ value: !world.hooks }),
     head: async () => found(world.head),
     fetchBranch: async (_, branch) => found(world.branches().includes(branch) ? '' : undefined),
     remoteTip: async (_, branch) => found(world.branches().includes(branch) ? 'a'.repeat(40) : undefined),

@@ -11,7 +11,7 @@ import type { AbsolutePath } from '../../../shared/brands'
 import { openedBranch } from '../triggers/facts'
 import { localTip, type ReadPullTips } from './pull-tip'
 import { entryOf, known, permitted, pullSlot, type Prepared, type PullInput } from './pull-workspace'
-import { read, safe, save, type Sources } from './slots'
+import { read, refusal, save, type Sources } from './slots'
 
 const missing = { reason: 'worktree-missing' } as const
 
@@ -24,7 +24,9 @@ async function taken(parts: Sources, tips: ReadPullTips, root: AbsolutePath, bra
 export async function mergedWorkspace(parts: Sources, tips: ReadPullTips, input: PullInput): Promise<Prepared> {
   const { environment: root, run, pull, signal } = input
   const slots = read(parts.data)
-  if (!slots || !pull.mergedInto || !(await safe(parts.git, root))) return missing
+  if (!slots || !pull.mergedInto) return missing
+  const refused = await refusal(parts.git, root)
+  if (refused) return refused
   const key = pullSlot(parts, root, run.runId, pull)
   const entry = slots[key]
   if (entry) return known(parts, input, entry)
