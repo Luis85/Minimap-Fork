@@ -93,3 +93,13 @@ it('ein Lauf, der nur auf das Fenster wartet, läuft; sein Pull Request steht am
     run: { id: 'r1', blockedBy: 'worktree-changed' }
   })
 })
+
+it('ein von Minimap angehaltener Lauf läuft weiter, ein von Hand pausierter braucht dich (workflows/84)', () => {
+  const item = run('a', 'paused', 1)
+  const paused = (extra: object) => {
+    const checkpoints = item.run.checkpoints.map((point) => ({ ...point, kind: 'pause' as const, ...extra }))
+    return listAutopilots([entry('a', 'v1')], [active('a')], [{ ...item, run: { ...item.run, checkpoints } }])[0]
+  }
+  expect(paused({ halt: { reason: 'fastlane', phase: 'halted', sessions: [] } })?.state).toBe('running')
+  expect(paused({})?.state).toBe('needs-you')
+})

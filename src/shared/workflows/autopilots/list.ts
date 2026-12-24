@@ -3,6 +3,7 @@
  * Aktivierung sagt an oder ausgesetzt, die Läufe sagen, was gerade geschieht. Ein eigenes Modell gibt es nicht.
  */
 import type { MonitoredRun, TriggerStatus } from '../../contract/workflow-runs'
+import { haltOf } from '../halt'
 import type { HoldReason } from '../journal'
 import type { WorkflowDefinition } from '../model'
 import { newestPublished } from '../newest-version'
@@ -57,14 +58,16 @@ function pullOf({ definition, checkpoints, pull }: Run): number | undefined {
   return Number(field && checkpoints[0]?.state.initial['start.' + field]) || undefined
 }
 
-function phaseOf({ checkpoints }: Run): AutopilotRun['phase'] {
-  const last = checkpoints.at(-1)
+function phaseOf(run: Run): AutopilotRun['phase'] {
+  const last = run.checkpoints.at(-1)
   const state = last?.state
   if (state?.status === 'running') return 'running'
   if (state?.status === 'completed') return 'finished'
   if (!state || state.status === 'stopped' || state.status === 'cancelled') return 'stopped'
   // Der Takt setzt ihn fort, sobald das Fenster wieder da ist (workflows/74).
   if (last?.blockedBy === 'window') return 'running'
+  // Minimap hält ihn an und setzt ihn selbst fort (workflows/84).
+  if (haltOf(run)) return 'running'
   // Ein Warteknoten auf Zeit oder ein Ereignis braucht niemanden.
   const observed = state.pending.every(({ questionId }) => questionId && automaticQuestion(questionId))
   return state.status === 'waiting' && observed ? 'running' : 'needs-you'

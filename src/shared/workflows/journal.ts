@@ -3,6 +3,7 @@ import { ACCOUNT_HOLDS } from '../cli-calls/types'
 import { repeatSchema } from '../workflow/repeat-check'
 import { effectPlanSchema } from './effects'
 import { engineStateSchema, readEngineState } from './engine'
+import { haltSchema } from './halt'
 import { interventionSchema } from './intercept'
 import { readWorkflow, workflowDefinitionSchema } from './model'
 import { pullOriginSchema } from './pull-origin'
@@ -47,7 +48,13 @@ export const holdReasonSchema = v.picklist([
   // Dasselbe für ein Label oder den Wert eines eigenen Ereignisses einer Erweiterung.
   'event-text',
   // Vor dem Senden war das Fenster der Umgebung weg oder am Laden; der Schritt geht weiter, wenn es wieder da ist.
-  'window'
+  'window',
+  // Ein Halt (workflows/84): Die Session ließ sich nicht beenden oder nicht wecken, ob sie arbeitet ist ungewiss, oder
+  // sie läuft inzwischen woanders.
+  'halt-failed',
+  'resume-failed',
+  'resume-uncertain',
+  'session-in-use'
 ])
 export type HoldReason = v.InferOutput<typeof holdReasonSchema>
 
@@ -86,6 +93,8 @@ const checkpoint = v.object({
   /** Der Grund, den der Mensch zu seiner Entscheidung schrieb (workflows/65). */
   evidence: v.optional(v.string()),
   blockedBy: v.optional(holdReasonSchema),
+  /** Minimap hält den Lauf an, nicht ein Mensch (workflows/84); nur mit `pause`. */
+  halt: v.optional(haltSchema),
   /** Was die Eingreifer zu diesem Schritt sagten, in ihrer Reihenfolge (architecture/136). */
   interventions: v.optional(v.array(interventionSchema)),
   issued: v.array(sequence),
