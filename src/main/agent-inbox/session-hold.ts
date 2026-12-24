@@ -22,7 +22,7 @@ const UNCLEAR_MS = 60_000
 /** So viele gescheiterte Stopps, bis er bei einer schon beantworteten Frage aufgibt. */
 const MAX_FAILED_STOPS = 3
 
-export type BackgroundState = { state: 'free' | 'stopped'; attachId: AttachId } | { state: 'busy' | 'unknown' }
+type BackgroundState = { state: 'free' | 'stopped'; attachId: AttachId } | { state: 'busy' | 'unknown' }
 /**
  * Fortgesetzt, oder nicht: `not-sent`, wenn sicher kein Prozess startete, weil es kurz davor nicht mehr galt (ein
  * neuer Versuch darf folgen); ein Grund aus `CallRefusal`, wenn der Aufruf so nicht geht (cli-aufrufe/53).

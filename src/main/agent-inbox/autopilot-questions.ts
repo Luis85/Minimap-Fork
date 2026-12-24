@@ -124,30 +124,50 @@ export function createAutopilotQuestions({ runs, sessions, inbox, ended = () => 
     return hold.gaveUp(run) || (!moved && hold.expired(run))
   }
 
+  /**
+   * Endet der Lauf ohne weiteren Schritt mit der Session, oder wartet er auf die Antwort? Sonst der Stand seiner Frage,
+   * auf den der Schritt baut.
+   */
+  async function toMove(root: AbsolutePath, run: AutopilotQuestionRun, snapshot: InboxSnapshot) {
+    const state = questionState(run, snapshot)
+    if (ended(root, run)) {
+      const unsent = state === 'answered' && { failure: 'run-ended' as const }
+      return void (await finish(root, run, { phase: 'dismissed', ...unsent }))
+    }
+    if (!state) return void (await miss(root, run, snapshot))
+    missing.delete(run.questionId)
+    if (state === 'closed') return void (await finish(root, run, { phase: 'dismissed' }))
+    return run.phase === 'waiting' && state !== 'answered' ? undefined : state
+  }
+
+  /** Ein Schritt für einen Lauf, dessen Frage `state` ist; `false`, wenn er so nicht weiterkommt. */
+  async function move(
+    root: AbsolutePath,
+    run: AutopilotQuestionRun,
+    state: 'open' | 'answered',
+    newest: () => InboxSnapshot | undefined
+  ): Promise<boolean> {
+    // Es gilt, solange die Frage auf dem neuesten Stand noch so steht; eine andere Nachricht ändert daran nichts.
+    const live = () => {
+      const now = newest()
+      return !!now && questionState(run, now) === state && !ended(root, run)
+    }
+    const leased = await sessions.lease(run.sessionId, () => advance(root, run, live))
+    if (leased !== undefined) return leased
+    // Ein Terminal der App hängt an der Session: Bis zur Antwort bleibt es stehen.
+    return (state === 'open' && run.phase === 'active') || hold.takeOver(root, run, live)
+  }
+
   async function step(root: AbsolutePath, run: AutopilotQuestionRun, newest: () => InboxSnapshot | undefined) {
     if (run.phase === 'resuming') {
       if (!resumingHere.has(run.questionId)) await finish(root, run, { phase: 'uncertain' })
       return
     }
     const snapshot = newest()
-    if (!snapshot) return
-    const state = questionState(run, snapshot)
-    const answered = state === 'answered'
-    if (ended(root, run))
-      return finish(root, run, { phase: 'dismissed', ...(answered && { failure: 'run-ended' as const }) })
-    if (!state) return miss(root, run, snapshot)
-    missing.delete(run.questionId)
-    if (state === 'closed') return finish(root, run, { phase: 'dismissed' })
-    if (run.phase === 'waiting' && !answered) return
-    // Es gilt, solange die Frage auf dem neuesten Stand noch so steht; eine andere Nachricht ändert daran nichts.
-    const live = () => {
-      const now = newest()
-      return !!now && questionState(run, now) === state && !ended(root, run)
-    }
-    const moved =
-      (await sessions.lease(run.sessionId, () => advance(root, run, live))) ??
-      ((!answered && run.phase === 'active') || (await hold.takeOver(root, run, live)))
-    if (!answered) return void (moved && hold.moved(run))
+    const state = snapshot && (await toMove(root, run, snapshot))
+    if (!state) return
+    const moved = await move(root, run, state, newest)
+    if (state === 'open') return void (moved && hold.moved(run))
     if (!stalled(run, moved)) return
     // Der Schritt eben kann den Lauf geändert haben, etwa zurück nach `waiting`.
     const current = await runs.find(root, run.questionId)

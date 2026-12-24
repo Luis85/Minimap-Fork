@@ -25,30 +25,47 @@ interface Typed {
   checking: boolean
 }
 
+const ESC = '\x1b'
+/** Eine Folge mit Text (OSC, DCS), ohne ihr Ende BEL oder ST. */
+const STRING_BODY = `${ESC}[\\]P_^][^\x07${ESC}]*`
 /** Eine Steuerfolge oder ein einzelnes Zeichen; ESC mit Zeichen ist die Taste mit Alt. */
-// oxlint-disable-next-line no-control-regex -- Liest Steuerfolgen der Eingabe.
-const TOKEN = /\x1b\[[0-?]*[ -/]*[@-~]|\x1b[\]P_^][^\x07\x1b]*(?:\x07|\x1b\\)|\x1bO[ -~]|\x1b[^\x1b]|[^]/gu
+const TOKEN = new RegExp(
+  `${ESC}\\[[0-?]*[ -/]*[@-~]|${STRING_BODY}(?:\x07|${ESC}\\\\)|${ESC}O[ -~]|${ESC}[^${ESC}]|[^]`,
+  'gu'
+)
 /** Eine angefangene Folge am Ende; ein ESC allein ist die Taste. */
-// oxlint-disable-next-line no-control-regex -- Wie oben.
-const OPEN_SEQUENCE = /\x1b(?:\[[0-?]*[ -/]*|[\]P_^][^\x07\x1b]*\x1b?)$/
-
+const OPEN_SEQUENCE = new RegExp(`(?:${ESC}\\[[0-?]*[ -/]*|${STRING_BODY}${ESC}?)$`)
 /** Was das Terminal selbst antwortet oder die Maus meldet: Geräteangaben, Position, Fokus, Farben. */
-// oxlint-disable-next-line no-control-regex -- Wie oben.
-const REPLY = /^\x1b(?:\[[?>=]?[\d;]*(?:c|n|\$y)|\[\??\d+;\d+R|\[[IO]|\[<[\d;]*[Mm]|[\]P_^])/
+const REPLY = new RegExp(
+  `^${ESC}(?:\\[[?>=]?[\\d;]*(?:c|n|\\$y)|\\[\\??\\d+;\\d+R|\\[[IO]|\\[<[\\d;]*[Mm]|[\\]P_^].)`,
+  's'
+)
 /** Tasten, die nur die Schreibmarke bewegen oder nichts am Entwurf ändern. */
-// oxlint-disable-next-line no-control-regex -- Wie oben.
-const MOVE = /^(?:\x1b(?:\[[\d;]*[CDFHZ]|\[[56][\d;]*~|O[CDFH]|[bf])?|[\x01\x02\x05\x06\x0c\x0f\x14\x0b\x7f\b])$/
+const MOVE = new RegExp(
+  `^(?:${ESC}(?:\\[[\\d;]*[CDFHZ]|\\[[56][\\d;]*~|O[CDFH]|[bf])?|[\x01\x02\x05\x06\x0c\x0f\x14\x0b\x7f\b])$`
+)
+
+/** Was ein Zeichen bedeutet, außerhalb und innerhalb eines eingefügten Blocks. */
+function meaningOf(token: string, { pasting, escaped }: Typed): 'sent' | 'line-cleared' | 'moved' | 'text' {
+  if (pasting) return 'text'
+  if ((token === '\r' && !escaped) || token === '\x03') return 'sent'
+  if (token === '\x15') return 'line-cleared'
+  return MOVE.test(token) ? 'moved' : 'text'
+}
 
 function draftOf(typed: Typed, token: string): void {
-  const escaped = typed.escaped
+  if (token === `${ESC}[200~` || token === `${ESC}[201~`) {
+    typed.pasting = token === `${ESC}[200~`
+    return
+  }
+  const meaning = meaningOf(token, typed)
   typed.escaped = token === '\\'
-  if (token === '\x1b[200~') typed.pasting = true
-  else if (token === '\x1b[201~') typed.pasting = false
-  else if (!typed.pasting && ((token === '\r' && !escaped) || token === '\x03')) typed.draft = false
-  else if (!typed.pasting && token === '\x15') typed.draft &&= !typed.plain
-  else if (MOVE.test(token)) typed.plain &&= !typed.draft || token === '\x7f'
-  else {
-    typed.plain = (typed.plain || !typed.draft) && !/[\r\n\x1b]/.test(token)
+  if (meaning === 'sent') typed.draft = false
+  // Aus mehreren Zeilen oder mitten im Text leert Strg+U nicht alles.
+  if (meaning === 'line-cleared' && typed.plain) typed.draft = false
+  if (meaning === 'moved' && typed.draft && token !== '\x7f') typed.plain = false
+  if (meaning === 'text') {
+    typed.plain = (typed.plain || !typed.draft) && !['\r', '\n', ESC].some((char) => token.includes(char))
     typed.draft = true
   }
 }

@@ -50,7 +50,10 @@ const answerLabel = computed(() => (isDecision.value ? words.value.decide : word
 const canDelegate = computed(
   () => recipients.value.length > 0 && !personalApproval(props.message, delivery.snapshot.deliveries)
 )
-const actionFailed = computed(() => failed.value && !dialog.value)
+const actionFailed = computed(() => {
+  if (!failed.value || dialog.value) return undefined
+  return runEnded.value ? words.value.runEnded : t.value.inbox.chatWrites.failed
+})
 
 function show(next: Dialog): void {
   close()
@@ -169,7 +172,7 @@ const choices = computed(() => (isDecision.value ? options.value : [...options.v
         </div>
       </div>
     </div>
-    <p v-if="actionFailed" role="status">{{ runEnded ? words.runEnded : t.inbox.chatWrites.failed }}</p>
+    <p v-if="actionFailed" role="status">{{ actionFailed }}</p>
     <InboxQuestionActionDialog
       v-if="dialog"
       :kind="dialog"
