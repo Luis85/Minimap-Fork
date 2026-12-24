@@ -20,6 +20,7 @@ import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { folderKey, pathPlatformFor } from '@src/shared/path-containment'
 import { asObject } from '@src/shared/util/as-object'
 import { sid } from '@tests/fakes/session-id'
+import { contentIn } from '@tests/fakes/app-data'
 
 const platform = pathPlatformFor(process.platform)
 const sha = (text: string) => createHash('sha256').update(text).digest('hex')
@@ -257,7 +258,7 @@ describe('Daten zu verschwindenden Ordnern', () => {
     expect(await forget()).toEqual({ failed: ['layouts.json'] })
     expect(all.log.error).toHaveBeenCalledTimes(1)
     expect(await readFile(file('layouts.json'), 'utf8')).toBe('{ kaputt')
-    expect(all.data.read('window-state.json')).toEqual({})
+    expect(contentIn(all.data, 'window-state.json')).toEqual({})
     expect(all.profile.recents.environments.list()).toEqual({ value: [] })
   })
 

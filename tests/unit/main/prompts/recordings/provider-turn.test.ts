@@ -37,8 +37,8 @@ const input: TurnInput = {
 /** Der Dienst der Prompttexte ohne Abweichungen, in der Sprache `language`. */
 function promptsIn(language: Language) {
   const appData = {
-    readChecked: () => ({ ok: true as const, value: {} }),
-    update: () => {}
+    read: () => ({ ok: true as const, value: {} }),
+    update: () => ({ ok: true as const })
   }
   return createPrompts({
     file: jsonCallFiles(appData).prompts,

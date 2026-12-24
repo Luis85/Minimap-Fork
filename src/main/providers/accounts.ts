@@ -39,6 +39,7 @@ import type { AccountLogin, AccountPlace, Readable } from '../ports/agent-cli'
 import type { StoredFile } from '../ports/call-files'
 import type { AccountStop } from '../../shared/cli-calls/types'
 import type { Logger } from '../ports/logger'
+import { writeFailure } from '../ports/stored-content'
 
 type Refusal = Refused<AccountReason>
 /** `removed`: die entfernten Konten danach; ohne Angabe bleiben sie. */
@@ -140,15 +141,12 @@ export function createAccounts({
     edit: (accounts: Account[], removed: RemovedAccount[]) => Edited | Refusal
   ): { account: AccountView } | Refusal {
     const attempt: { result: Edited | Refusal } = { result: refused('unsaved') }
-    try {
-      store.update((content) => {
-        const result = edit(parse(content).accounts, removedAccounts(content, host()))
-        attempt.result = result
-        return 'reason' in result ? undefined : withAccounts(content, result.accounts, result.removed)
-      })
-    } catch {
-      attempt.result = refused('unsaved')
-    }
+    const written = store.update((content) => {
+      const result = edit(parse(content).accounts, removedAccounts(content, host()))
+      attempt.result = result
+      return 'reason' in result ? undefined : withAccounts(content, result.accounts, result.removed)
+    })
+    if (writeFailure(written)) attempt.result = refused('unsaved')
     const { result } = attempt
     if ('reason' in result) {
       if (result.reason === 'unsaved') log.warn('accounts.write', { reason: result.reason })

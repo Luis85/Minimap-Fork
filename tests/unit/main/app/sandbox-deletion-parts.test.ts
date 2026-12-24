@@ -20,6 +20,7 @@ import { sandboxMarkerText } from '@src/shared/sandbox/marker'
 import { fakeSandboxGit } from '@tests/fakes/sandbox-git'
 import { sid } from '@tests/fakes/session-id'
 import { agent, changed, never, snapshot } from '../sandbox/deletion.testutil'
+import { contentIn } from '@tests/fakes/app-data'
 
 let temp: string
 let box: AbsolutePath
@@ -239,7 +240,7 @@ it('nimmt nach dem Behalten den neuen Ordner ohne Kennzeichen in die Liste und v
     ]
   })
   expect(await readFile(join(temp, 'userData', 'environments.json'), 'utf8')).not.toContain('createdAt')
-  expect(target.data.read(APP_FILES.recentItems)).toEqual({})
+  expect(contentIn(target.data, APP_FILES.recentItems)).toEqual({})
   expect(target.calls).toEqual(['kosten true false', `umzug ${kept}`, 'rest true false'])
 })
 

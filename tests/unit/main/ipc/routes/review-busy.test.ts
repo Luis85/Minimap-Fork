@@ -129,6 +129,6 @@ it('hält bei parallelen Berichten bis zum letzten Lauf und gibt nach Abbruch un
 
 it('behandelt ein unlesbares Laufjournal wie einen laufenden Lauf', () => {
   const { appData } = memoryAppData()
-  const broken = { ...appData, readChecked: vi.fn(() => ({ ok: false as const, reason: 'unreadable' as const })) }
+  const broken = { ...appData, read: vi.fn(() => ({ ok: false as const, reason: 'unreadable' as const })) }
   expect(runningInJournal(jsonWorkflows(broken as unknown as AppData), root, path)).toBe(true)
 })

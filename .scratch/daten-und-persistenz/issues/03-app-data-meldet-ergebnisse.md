@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 03: `AppData` liefert Ergebnisse statt Ausnahmen
 
 **What to build:** `read`, `setKey` und `update` des Ports `AppData` liefern ein Ergebnis aus einer geschlossenen Menge (geschrieben, unverändert, Grund), statt zu werfen oder `void` zu liefern; die Aufrufer mit Merkvariable und eigenem `try` werden darauf umgestellt.
@@ -24,3 +28,9 @@
   - Prüfung: standard · Test mit einer Datei des heutigen Stands · manual
 
 ## Comments
+
+- 2026-12-24: Gebaut in Pull Request 344.
+  - `AppData` hat einen Leseweg: `read` liefert `StoredRead`, `setKey` und `update` liefern `StoredWrite` (`src/main/ports/stored-content.ts`); `inspect` und `readChecked` sind weg. Gründe: `unchanged`, `unsupported-version`, `corrupt`, `io`. `corrupt` beim Schreiben gibt es nur mit `onCorrupt: 'preserve'`, sonst wird die Datei wie bisher gesichert und neu begonnen. Dieselbe Form haben `StoredFile` und `ProfileDocument`.
+  - Geändertes Verhalten: Eine Datei einer neueren Fassung wurde an einigen Stellen noch gelesen; jetzt gilt dort die Vorgabe. Pins, Verknüpfungen, Vorlagen und Bausteine meldeten bei neuerer Fassung einen Erfolg, obwohl nichts geschrieben wurde; jetzt `unavailable`. Ein wartender Lauf der Inbox gilt nur als geändert, wenn die Datei geschrieben ist.
+  - Wirft die Änderung in `update` selbst, bleibt das eine Ausnahme: Das ist ein Fehler im Code, kein Grund des Speichers.
+  - Die Aufrufer aus dem Befund sind inzwischen nach `src/main/adapters/app-data/` umgezogen und dort umgestellt.

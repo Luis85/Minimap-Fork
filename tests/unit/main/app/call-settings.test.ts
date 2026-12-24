@@ -42,12 +42,12 @@ function setup() {
 
 it('liest die Datei für beide Teile einmal', () => {
   fixture('gemischt.json')
-  const readChecked = vi.spyOn(data, 'readChecked')
+  const read = vi.spyOn(data, 'read')
   const { programs, callOverrides } = setup()
   callOverrides.of('claude.chat')
   programs.chosen('claude')
   callOverrides.safeModeState()
-  expect(readChecked.mock.calls.filter(([file]) => file === APP_FILES.cliCalls)).toHaveLength(1)
+  expect(read.mock.calls.filter(([file]) => file === APP_FILES.cliCalls)).toHaveLength(1)
 })
 
 it('meldet eine kaputte Datei einmal, auch nach gescheitertem Schreiben; beide Schreiber melden es', async () => {
