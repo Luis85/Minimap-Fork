@@ -8,7 +8,7 @@ import type { RemoteHistory, RemoteView } from '../../../../shared/remote'
 import ReadingLine from '../../components/sessions/ReadingLine.vue'
 import WaitingCard from '../../components/sessions/WaitingCard.vue'
 import { useMessages } from '../../composables/use-i18n'
-import { groupHistory, waitingRequest } from '../../sessions/reading'
+import { besideRequest, groupHistory, waitingRequest } from '../../sessions/reading'
 import { providerShortName } from '../../sessions/session-identity'
 import { useRemoteText } from '../composables/use-remote-text'
 import MessageText from './MessageText.vue'
@@ -25,12 +25,9 @@ const t = useRemoteText()
 const messages = useMessages()
 const assistant = computed(() => providerShortName(props.provider, messages.value.providerSettings) || t.value.agent)
 const request = computed(() => waitingRequest(props.view, props.history?.entries ?? []))
-const rows = computed(() => {
-  const { entries, from } = props.history ?? { entries: [], from: 0 }
-  // Was die Karte fragt, zählt nicht noch einmal als Werkzeug.
-  const asked = !!request.value?.questions.length
-  return groupHistory(asked ? entries.filter((entry) => entry.kind !== 'tool' || !entry.questions) : entries, from)
-})
+const rows = computed(() =>
+  groupHistory(besideRequest(props.history?.entries ?? [], request.value), props.history?.from)
+)
 </script>
 
 <template>

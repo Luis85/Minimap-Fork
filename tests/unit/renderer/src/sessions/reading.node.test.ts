@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { HistoryEntry } from '@src/shared/session'
 import {
+  besideRequest,
   canTakeOver,
   groupHistory,
   awayFromEnd,
@@ -51,6 +52,13 @@ describe('waitingRequest (remote-control/06)', () => {
       expect(waitingRequest({ ...waits, status }, asked)).toBeUndefined()
     }
     expect(waitingRequest(undefined, asked)).toBeUndefined()
+  })
+
+  it('nimmt aus dem Verlauf, was die Karte fragt, und nur das', () => {
+    const read: HistoryEntry = { kind: 'tool', name: 'Read', subagent: false }
+    const history = [...asked, read]
+    expect(besideRequest(history, waitingRequest(waits, history))).toEqual([asked[0], read])
+    expect(besideRequest(history, undefined)).toBe(history)
   })
 })
 
