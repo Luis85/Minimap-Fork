@@ -7,7 +7,7 @@ export const eventNames: EventNameTexts = {
   any: 'Any',
   own: 'Custom extension',
   empty: 'Empty',
-  prefix: (value) => `Starts with "${value}"`,
+  prefix: (value) => `Starts with “${value}”`,
   groups: {
     'pull-requests': 'Pull request',
     ticket: 'Ticket',
@@ -27,7 +27,7 @@ export const eventNames: EventNameTexts = {
     'system-monitor': 'System monitor'
   },
   events: {
-    'pull-requests.label-added': { label: 'Label added', chosen: { label: (value) => `Label "${value}" added` } },
+    'pull-requests.label-added': { label: 'Label added', chosen: { label: (value) => `Label “${value}” added` } },
     'pull-requests.opened': { label: 'Opened' },
     'pull-requests.ready-for-review': { label: 'Ready for review' },
     'pull-requests.checks-finished': { label: 'Checks finished' },
@@ -84,6 +84,7 @@ export const eventNames: EventNameTexts = {
     duration: 'Duration',
     end: 'End',
     ending: 'End',
+    environment: 'Environment',
     extension: 'Extension',
     folder: 'Folder',
     for: 'Waiting for',

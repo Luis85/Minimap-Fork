@@ -131,6 +131,6 @@ describe('Zeile zu einem gewählten Ereignis', () => {
 
   it('folgt der Sprache', () => {
     setLanguage('en')
-    expect(describeEvent('pull-requests.label-added', { label: 'done' }, {})).toBe('Pull request · Label "done" added')
+    expect(describeEvent('pull-requests.label-added', { label: 'done' }, {})).toBe('Pull request · Label “done” added')
   })
 })

@@ -40,7 +40,8 @@ export const eventTexts = () => eventNameTexts[currentLanguage()]
 const areaOf = (name: string): string => name.split('.')[0] ?? ''
 const groupOf = (name: string): string => eventTexts().groups[areaOf(name)] ?? eventTexts().own
 const labelOf = (name: string): string => eventTexts().events[name]?.label ?? name
-const fieldLabel = (event: string, field: string): string =>
+/** Der Name eines Felds der Nutzlast; ohne Namen der technische. */
+export const fieldLabel = (event: string, field: string): string =>
   eventTexts().events[event]?.fields?.[field] ?? eventTexts().fields[field] ?? field
 
 /** Die Ereignisse zu einer Suche, nach Gruppen; ein gewähltes außerhalb des Katalogs steht am Ende. */

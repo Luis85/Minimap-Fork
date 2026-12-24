@@ -114,6 +114,7 @@ export const eventNames: EventNameTexts = {
     duration: 'Dauer',
     end: 'Ende',
     ending: 'Ende',
+    environment: 'Umgebung',
     extension: 'Erweiterung',
     folder: 'Ordner',
     for: 'Wartet auf',
