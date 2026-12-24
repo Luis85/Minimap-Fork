@@ -89,6 +89,7 @@ export async function pairing(folder: string, id: string) {
     expiry = Date.now() + 30 * 60_000
   }
   if (!active().length) invite()
+  const listeners = new Set<() => void>()
   let tail = Promise.resolve()
   function update(edit: (phones: Device[]) => Device[]) {
     const run = tail.then(async () => {
@@ -103,6 +104,7 @@ export async function pairing(folder: string, id: string) {
         }
       } else await rm(file, { force: true })
       phones = next
+      for (const listener of [...listeners]) listener()
     })
     tail = run.catch(() => {})
     return run
@@ -116,6 +118,11 @@ export async function pairing(folder: string, id: string) {
     label: (token: string) => find(token)?.id.slice(0, 6),
     controls: (token: string) => !!find(token)?.control,
     starts: (token: string) => !!find(token)?.start,
+    /** Meldet jede Änderung an Kopplungen und Rechten, sobald sie gilt; zurück kommt das Abmelden. */
+    onChange(listener: () => void) {
+      listeners.add(listener)
+      return () => void listeners.delete(listener)
+    },
     devices: () => active().map(({ id, name, until, control, start }) => ({ id, name, until, control, start })),
     async exchange(input: string, name = '') {
       if (!input || input !== invitation() || active().length >= 16) return

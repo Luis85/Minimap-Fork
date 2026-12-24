@@ -137,7 +137,7 @@ function changes(response: ServerResponse, id: string, { devices, token, finish,
   response.setHeader(remoteHeaders.pulls, String(pulls))
   const unchanged = () =>
     devices.controls(token) === control && devices.starts(token) === start && hasPulls(chat) === pulls
-  return stream(response, chat, id, () => allowed() && unchanged())
+  return stream(response, chat, id, { allowed: () => allowed() && unchanged(), onChange: devices.onChange })
 }
 
 /** Unterbrechen darf, wer Sessions starten oder laufende bedienen darf. */

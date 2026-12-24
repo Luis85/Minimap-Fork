@@ -132,6 +132,16 @@ it('nimmt das Recht während eines laufenden Starts und am offenen Strom sofort 
   expect(JSON.parse((await answer).data)).toEqual({ reason: 'right', worktree: 'minimap/a' })
 })
 
+it('beendet den offenen Strom sofort, wenn ein Recht wechselt oder das Gerät entfernt wird', async () => {
+  const phone = await pairedDevice(computer({}).chat, cleanups)
+  const before = await phone.follow()
+  await phone.grant({ start: true })
+  await before.ended
+  const after = await phone.follow()
+  await phone.devices.forget()
+  await after.ended
+}, 3000)
+
 it('sagt nach kurzer Zeit, dass ein Start noch läuft, statt die Verbindung ablaufen zu lassen', async () => {
   let finish = () => {}
   const work = new Promise<{ reason: 'setup' }>((resolve) => (finish = () => resolve({ reason: 'setup' })))
