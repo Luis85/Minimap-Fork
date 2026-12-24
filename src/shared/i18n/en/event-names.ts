@@ -5,6 +5,7 @@ export const eventNames: EventNameTexts = {
   list: 'Events',
   noMatch: 'No match',
   any: 'Any',
+  more: 'More filters',
   own: 'Custom extension',
   empty: 'Empty',
   prefix: (value) => `Starts with “${value}”`,

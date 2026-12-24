@@ -133,6 +133,12 @@ async function finish(step: () => Promise<boolean>) {
 .content :deep(.field) {
   margin: 0;
 }
+.content :deep(details) {
+  color: var(--muted);
+}
+.content :deep(details .field) {
+  margin-top: 14px;
+}
 .pair {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 120px;

@@ -55,9 +55,9 @@ it('bietet „Ereignis“ aus dem Katalog mit einem Feld je Filter der Nutzlast 
   await wrapper.setProps({ value: { kind: 'event', event: 'ticket.moved' } })
   expect(wrapper.get('[data-trigger=event]').text()).toBe('Ticket · Spalte gewechselt')
   expect(wrapper.findAll('[data-where]').map((input) => input.attributes('data-where'))).toEqual([
-    'ticket',
     'from',
-    'to'
+    'to',
+    'ticket'
   ])
   await wrapper.get('[data-where=to]').setValue(' done ')
   expect(wrapper.emitted('change')?.at(-1)).toEqual([{ kind: 'event', event: 'ticket.moved', where: { to: 'done' } }])

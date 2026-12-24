@@ -112,6 +112,20 @@ describe('Filter des Ereignisses', () => {
     expect(wrapper.emitted('filter')).toEqual([[{ label: 'neu' }]])
   })
 
+  it('zeigt gesetzte Felder und die mit bekannten Werten, die übrigen erst unter „Weitere Filter“', async () => {
+    const wrapper = open('pull-requests.label-added', { branch: 'feature/a' })
+    const names = (selector: string) => wrapper.findAll(selector).map((field) => field.attributes('data-where'))
+    const more = names('details [data-where]')
+    expect(wrapper.get('summary').text()).toBe('Weitere Filter')
+    expect(wrapper.get('details').attributes()).not.toHaveProperty('open')
+    expect(names('[data-where]').filter((name) => !more.includes(name))).toEqual(['branch', 'label'])
+    // Ein Feld bleibt, wo es steht, wenn es einen Wert bekommt.
+    await wrapper.setProps({ where: { branch: 'feature/a', base: 'main' } })
+    expect(names('details [data-where]')).toEqual(more)
+    await wrapper.setProps({ event: 'pull-requests.merged', where: { base: 'main' } })
+    expect(names('details [data-where]')).not.toContain('base')
+  })
+
   it('meldet nichts, solange ein Wert bleibt, den die Auswahl nicht ausdrücken kann', async () => {
     const wrapper = open('files.changed', { folder: { prefix: 'src' } })
     const select = wrapper.get<HTMLSelectElement>('[data-where=folder]')

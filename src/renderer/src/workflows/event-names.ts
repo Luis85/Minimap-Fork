@@ -31,6 +31,8 @@ export interface FilterRow {
   readonly label: string
   readonly kind: 'select' | 'text'
   readonly value: string
+  /** Für das Feld gibt es feste Wörter oder Werte des Projekts. */
+  readonly known: boolean
   /** Bei `text` sind es Vorschläge. */
   readonly options: readonly Choice[]
 }
@@ -98,7 +100,8 @@ export function filterRows(event: string, where: Where, project: ProjectChoices)
   return fieldsOf(event, where).map((field) => {
     const value = where[field.name]
     const choices = choicesOf(field, project)
-    const row = { name: field.name, label: fieldLabel(event, field.name), value: token(value) }
+    const known = !!(field.words ?? field.project)
+    const row = { name: field.name, label: fieldLabel(event, field.name), value: token(value), known }
     if (!isSelect(field, value, choices)) return { ...row, kind: 'text', options: choices }
     const missing = row.value !== '' && !choices.some((choice) => choice.value === row.value)
     const kept = missing ? [{ value: row.value, label: valueLabel(value, choices) }] : []

@@ -92,8 +92,12 @@ it('nennt ein Pflichtfeld, das das Ereignis nicht füllt, und schaltet so nicht 
   expect(primary().attributes('disabled')).toBeDefined()
   expect(primary().attributes('aria-describedby')).toBe(wrapper.get('dialog [role=alert]').attributes('id'))
   expect(wrapper.get('[data-input=ziel] option[value=to]').text()).toBe('Neue Spalte')
+  // Offen, solange ein Pflichtfeld fehlt, und beim Zuordnen klappt nichts zu.
+  const inputs = () => wrapper.get<HTMLDetailsElement>('details:has([data-input])').element.open
+  expect(inputs()).toBe(true)
   await wrapper.get('[data-input=ziel]').setValue('to')
   expect(primary().attributes('disabled')).toBeUndefined()
+  expect(inputs()).toBe(true)
 })
 
 it('zeigt eine neue Fassung als ausgesetzt; der Dialog zeigt die Rechte wieder, Entfernen nimmt ihn heraus', async () => {

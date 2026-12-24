@@ -6,6 +6,7 @@ import type { WorkflowDefinition } from '../model'
 import { definitionSettingsSchema, type WorkflowField } from '../settings'
 import { fittingPayload } from '../trigger-inputs'
 import { triggerOf, triggerSchema, type Trigger } from '../triggers'
+import { asObject } from '../../util/as-object'
 import type { Entry } from './library'
 
 export interface AutopilotForm {
@@ -39,8 +40,13 @@ export function withInputs(trigger: Trigger, source: WorkflowDefinition | undefi
 
 /** Pflichtfelder ohne Vorgabe, die das Ereignis nicht füllt: Mit ihnen startet nichts. */
 export function missingFields({ trigger, source }: Pick<AutopilotForm, 'trigger' | 'source'>): string[] {
+  return missingInputs(trigger, source.settings)
+}
+
+/** Dasselbe ohne Definition, nur mit ihren Einstellungen. */
+export function missingInputs(trigger: Trigger, settings: unknown): string[] {
   const inputs = (trigger.kind === 'event' && trigger.inputs) || {}
-  return startFields(source)
+  return startFields({ settings: asObject(settings) })
     .filter((field) => field.required && field.default === undefined && !inputs[field.name])
     .map(({ name }) => name)
 }

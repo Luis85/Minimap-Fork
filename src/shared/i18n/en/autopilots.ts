@@ -9,6 +9,7 @@ export const autopilots: AutopilotTexts = {
   templates: 'Templates',
   name: 'Name',
   startsWith: 'Starts on',
+  inputs: 'Inputs',
   workflow: 'Workflow',
   choose: 'Choose',
   open: { name: 'Name is missing', workflow: 'Workflow is missing', none: 'No published workflow' },

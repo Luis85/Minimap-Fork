@@ -16,6 +16,8 @@ export interface EventNameTexts {
   readonly list: string
   readonly noMatch: string
   readonly any: string
+  /** Öffnet die Filter, die selten jemand setzt. */
+  readonly more: string
   readonly own: string
   readonly empty: string
   readonly prefix: (value: string) => string
@@ -32,6 +34,7 @@ export const eventNames: EventNameTexts = {
   list: 'Ereignisse',
   noMatch: 'Kein Treffer',
   any: 'Beliebig',
+  more: 'Weitere Filter',
   own: 'Eigene Erweiterung',
   empty: 'Leer',
   prefix: (value) => `Beginnt mit „${value}“`,

@@ -64,6 +64,7 @@ describe('Felder des Filters', () => {
       name: 'limit',
       label: 'Grenze',
       value: '',
+      known: true,
       kind: 'select',
       options: [
         { value: 'steps', label: 'Schritte' },
@@ -74,6 +75,7 @@ describe('Felder des Filters', () => {
       name: 'to',
       label: 'Neue Spalte',
       value: 'build',
+      known: true,
       kind: 'select',
       options: project.columns
     })

@@ -15,6 +15,7 @@ export interface AutopilotTexts {
   readonly templates: string
   readonly name: string
   readonly startsWith: string
+  readonly inputs: string
   readonly workflow: string
   readonly choose: string
   /** Warum der Knopf noch gesperrt ist. */
@@ -76,6 +77,7 @@ export const autopilots: AutopilotTexts = {
   templates: 'Vorlagen',
   name: 'Name',
   startsWith: 'Startet bei',
+  inputs: 'Eingaben',
   workflow: 'Workflow',
   choose: 'Wählen',
   open: { name: 'Name fehlt', workflow: 'Workflow fehlt', none: 'Kein veröffentlichter Workflow' },
