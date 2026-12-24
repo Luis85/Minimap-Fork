@@ -75,7 +75,7 @@ export function composeWorkPhase(
     }
   )
   own(sessions)
-  const chat = { ...registeredChat(providers, core.nativeProvider.id, policy.allows), accountOn: policy.accountOn }
+  const chat = { ...registeredChat(providers, core.nativeProvider.id, policy.allows), accountStop: policy.accountStop }
   const nativeSessions = own(
     nativeRegistry(chat, profile.history, git.nativeFolders, parts, ownership, sessions, prompts)
   )

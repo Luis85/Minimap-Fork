@@ -35,7 +35,7 @@ async function setup(mode: 'question' | 'wait' | 'complete' = 'complete') {
     provider.resume = (input, emit) => as(resume({ ...input, accountId: login('local') }, emit), input.accountId)
     const start = vi.spyOn(provider, 'start')
     const resumed = vi.spyOn(provider, 'resume')
-    const extras = { accountOn: () => state.on }
+    const extras = { accountStop: () => (state.on ? undefined : ('account-off' as const)) }
     const folders = fakeNativeFolders()
     const registry = testSessions(data, provider, folders, undefined, allows, createSessionOwnership(), [], extras)
     return { provider, registry, start, resumed }

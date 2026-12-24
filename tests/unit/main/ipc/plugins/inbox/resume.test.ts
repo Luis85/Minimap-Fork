@@ -24,7 +24,7 @@ const run: AutopilotQuestionRun = {
   answer: { id: 'receipt', body: 'Antwort' }
 }
 
-function setup(automation?: (root: string, cwd: string) => boolean, accountOn = () => true) {
+function setup(automation?: (root: string, cwd: string) => boolean, on = () => true) {
   const inspect = vi
     .fn<AutopilotQuestionSessions['inspect']>()
     .mockResolvedValue({ state: 'stopped', attachId: stoppedId })
@@ -35,7 +35,7 @@ function setup(automation?: (root: string, cwd: string) => boolean, accountOn = 
   })
   const sessionIdOfAttachId = vi.fn(async () => sessionId)
   const start = resumeQuestion({
-    accountOn,
+    accountStop: () => (on() ? undefined : 'account-off'),
     sessions: () => ({ sessionIdOfAttachId }),
     background: { stop, resume },
     automation,

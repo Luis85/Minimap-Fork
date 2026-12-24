@@ -26,3 +26,5 @@
 ## Comments
 
 2026-12-24: Aus 11 herausgelöst (D18).
+
+2026-12-24: Bleibt blockiert (D28). openai/codex#67520 ist offen und ohne Antwort. Bei jeder stabilen Fassung von Codex wieder prüfen.

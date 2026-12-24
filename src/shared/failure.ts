@@ -48,6 +48,8 @@ const FAILURE_KINDS = [
   'account-unreachable',
   /** Der Nutzer hat das Konto in diesem Projekt ausgeschaltet (mehrere-konten/18). */
   'account-off',
+  /** Ein Worktree, dessen Projekt sich nicht feststellen lässt (mehrere-konten/21). */
+  'project-unknown',
   /** Ein Start ohne Nutzer in einem abgemeldeten Konto (D14). */
   'signed-out',
   /** Der Turn endete am Limit des Kontos (mehrere-konten/10). */

@@ -65,7 +65,7 @@ export function composeProviderPhase({ parts, late }: Start, base: Base) {
   const { preferences, providers, agentProvider, nativeProvider, previousWriter, ownership, policy } = provided
   // Jeder Start und jedes Fortsetzen von Claude geht über dieses `cli` und fragt dort nach dem Konto im Projekt;
   // nur hier ergänzt, damit die späteren Phasen und die Routen kein `cli` ohne die Frage bekommen.
-  const session = { ...ofProvider, cli: { ...ofProvider.cli, accountOn: policy.accountOn } }
+  const session = { ...ofProvider, cli: { ...ofProvider.cli, accountStop: policy.accountStop } }
   // Die Bereiche der Verbindungen: Tabelle und Protokoll leben in diesem Objekt (architecture/84, 112);
   // jeder Bereich ist ein Kind der Liste und endet spätestens mit ihr (architecture/99).
   const scopes = createConnectionScopes(log.error, lifecycle)

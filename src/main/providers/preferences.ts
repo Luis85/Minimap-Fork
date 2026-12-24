@@ -71,7 +71,14 @@ export function createProviderPreferences(
     const previous = get(root)
     if ('reason' in previous) return previous
     // Dateiwahl, letzte Auswahl und die Auswahl darüber werden separat gespeichert und hier nie überschrieben.
-    const { file: _file, last: _last, inheritedAccounts: _inherited, ...baseline } = previous.value
+    const {
+      file: _file,
+      last: _last,
+      inheritedAccounts: _inherited,
+      inheritedAccount: _above,
+      projectUnknown: _unknown,
+      ...baseline
+    } = previous.value
     const { confirm, expected } = input
     if (!isDeepStrictEqual(expected, baseline)) return { reason: 'stale' }
     if (!validTargets(input)) return invalid

@@ -57,7 +57,7 @@ async function build(standard: string | undefined) {
   }))
   const accounts = {
     of: () => state.standard,
-    isOn: () => true,
+    stopIn: () => undefined,
     hold: async (account: string | undefined) =>
       account ? state.holds.get(account) : { reason: 'account-missing' as const }
   }
