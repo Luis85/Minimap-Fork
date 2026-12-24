@@ -129,6 +129,7 @@ describe('Interaktive Zustellung im Fenster', () => {
   it.each([
     ['workspace-trust', 'fail'],
     ['not-started', 'fail'],
+    ['gone', 'fail'],
     ['flag-locked', 'flag-locked'],
     ['flag-unknown', 'fail'],
     ['cli-failed', 'unknown']

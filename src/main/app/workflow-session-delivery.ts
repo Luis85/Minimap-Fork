@@ -39,6 +39,8 @@ const neverStarted: readonly FailureKind[] = [
   'bypass-disclaimer',
   'not-started',
   'invalid-input',
+  // Der Start meldet es nur vor dem Aufruf der CLI: ohne Freigabe oder Ordner (`sessions/new-session.ts`).
+  'gone',
   ...CLI_CALL_STOPS
 ]
 

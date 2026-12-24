@@ -15,6 +15,7 @@ export { projectEvents, type JournalPage, type TriggerSources } from './triggers
 export type { SessionActivity } from './triggers/facts-wait'
 export { awaitedPulls, awaitsEvent } from './triggers/demand'
 export { createRunMonitor } from './monitor'
+export { refused } from './executor'
 export type { WorkflowExecutor, WorkflowOutcome, WorkflowExecution, PrepareWorkspace } from './executor'
 export { askWorkflowAssistant } from './assistant'
 export {

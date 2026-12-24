@@ -36,6 +36,8 @@ export interface World {
   extra?: string[] | undefined
   /** Ob der Anbieter bereit ist; ohne Angabe ja. */
   checking?: boolean | undefined
+  /** Das Fenster der Umgebung ist zu oder zeigt eine andere. */
+  gone: boolean
 }
 
 const STATUS = { working: 'running', asking: 'needs-you', resting: 'free' } as const
@@ -80,8 +82,14 @@ function sessionsOf() {
   }
 }
 
-export function computer(root: AbsolutePath, world: World, data: WorkflowProfile, page: WindowConnection) {
-  const trees = new Map<string, AbsolutePath>()
+/** `trees`: die Worktrees je Branch; sie überstehen einen Neustart der App. */
+export function computer(
+  root: AbsolutePath,
+  world: World,
+  data: WorkflowProfile,
+  page: WindowConnection,
+  trees: Map<string, AbsolutePath>
+) {
   const sessions = sessionsOf()
   const found = (value: string | undefined) => (value === undefined ? ({ reason: 'exit' } as const) : { value })
   const git: GitWorkflow = {
@@ -149,7 +157,7 @@ export function computer(root: AbsolutePath, world: World, data: WorkflowProfile
     },
     registry: {
       environmentOf: () => ({ path: root }),
-      environmentPages: () => [{ page, environment: { path: root } }]
+      environmentPages: () => (world.gone ? [] : [{ page, environment: { path: root } }])
     },
     policy: { allows: () => true },
     providers: {

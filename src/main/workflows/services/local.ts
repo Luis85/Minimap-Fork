@@ -5,7 +5,7 @@ import { appendRow, decisionRow, rowAction } from '../../../shared/workflows/dec
 import type { ServiceAction } from '../../../shared/workflows/service'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { SetupRun, SetupShell } from '../../ports/setup-shell'
-import type { WorkflowExecution, WorkflowOutcome } from '../executor'
+import { refused, type WorkflowExecution, type WorkflowOutcome } from '../executor'
 
 type ShellAction = Extract<ServiceAction, { kind: 'command' | 'script' }>
 type FileAction = Extract<ServiceAction, { kind: 'ticket' | 'file' }>
@@ -55,7 +55,7 @@ export async function writeLocal(
   const expected = creates ? 'missing' : 'file'
   if (!entry || !(await direct(files, input, entry, expected))) return { kind: 'fail' }
   if (input.signal?.aborted) return { kind: 'timeout' }
-  if (!(await allowed(input))) return { kind: 'reject' }
+  if (!(await allowed(input))) return refused(input)
   let denied = false
   async function change(markdown: string | undefined) {
     if (!(await allowed(input))) {
@@ -68,7 +68,7 @@ export async function writeLocal(
   }
   const options = creates ? { expect: 'absent' as const } : {}
   const result = await files.update(input.environment, entry, change, options)
-  if (denied) return { kind: 'reject' }
+  if (denied) return refused(input)
   if ('reason' in result) return { kind: 'fail' }
   // Ohne passende Tabelle steht die Entscheidung nirgends; das ist kein Erfolg.
   if (row && !result.written) return { kind: 'fail' }
@@ -99,7 +99,7 @@ async function runCommand(
   output: () => string
 ): Promise<Performed> {
   for (let attempt = 0; ; attempt++) {
-    if (!(await allowed(input))) return { kind: 'reject' }
+    if (!(await allowed(input))) return refused(input)
     const result = await invoke()
     const data = output()
     if (!('reason' in result)) return result.exitCode === 0 && data.length <= maxOutput ? { data } : { kind: 'unknown' }

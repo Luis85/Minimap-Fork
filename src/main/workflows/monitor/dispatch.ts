@@ -67,6 +67,12 @@ async function folderFrom(
   return prepared
 }
 
+/** Ob das Fenster des Auftrags fehlt oder zwischendurch fehlte: Was dann abgewiesen wurde, lag an ihm. */
+function watchWindow(owns: Delivery['owns'], page: Owner | undefined) {
+  let gone = false
+  return { gone: () => (gone ||= !!owns && !owns(page)) }
+}
+
 export function createDispatch(parts: Delivery) {
   const { environment, executors, runs, policy, changed } = parts
   const paused = new Map<string, EngineCommand[]>()
@@ -134,7 +140,8 @@ export function createDispatch(parts: Delivery) {
     if (terminated(run, signal)) return { reason: 'denied' }
     // Vor dem Senden wartet ein unbeaufsichtigter Schritt auf das Fenster, statt zu scheitern (workflows/74).
     const waits = !!run.unattended && command.kind === 'execute'
-    if (parts.owns && !parts.owns(page)) return { reason: waits ? 'window' : 'denied' }
+    const window = watchWindow(parts.owns, page)
+    if (window.gone()) return { reason: waits ? 'window' : 'denied' }
     const node = run.definition.nodes.find((n) => n.id === command.nodeId)
     const checkpoint = run.checkpoints.at(-1)
     if (!node || !checkpoint) return { reason: 'stale' }
@@ -153,19 +160,24 @@ export function createDispatch(parts: Delivery) {
         // Was die Eingreifer änderten, gilt nur für diesen Auftrag; im Journal steht die Definition unverändert.
         const fields = asked.fields
         const { node, run } = fields ? changedTask(current, read, fields) : { node: read, run: current }
-        const stillAllowed = async () => (await check()) && !terminated(run, signal)
+        const stillAllowed = async () => {
+          const permitted = await check()
+          if (!permitted) window.gone()
+          return permitted && !terminated(run, signal)
+        }
         if (terminated(run, signal)) return { value: { kind: 'unknown' } }
         const lost = {
           value: waits ? ({ kind: 'reject', blockedBy: 'window' } as const) : ({ kind: 'unknown' } as const)
         }
-        if (parts.owns && !parts.owns(page)) return lost
+        if (window.gone()) return lost
         if (right !== 'wait' && right !== 'human' && command.kind === 'execute' && unsafeBranch(run))
           return { value: { kind: 'reject', blockedBy: 'branch-name' } }
         const asking = run.checkpoints.at(-1)?.state.compensating === node.id && command.kind === 'execute'
         const prepare = right === 'wait' || asking ? undefined : parts.prepareWorkspace
         const folder = await folderFrom(prepare, { environment, command, node, run, stillAllowed, signal })
-        if ('value' in folder) return folder
-        if (folder.cwd && parts.owns && !parts.owns(page)) return lost
+        // Bis hier ist nichts gesendet: Ohne Fenster sagt auch ein anderer Grund nichts.
+        if ('value' in folder) return waits && window.gone() ? lost : folder
+        if (folder.cwd && window.gone()) return lost
         taskStarted(run, node, command)
         return executor.execute({
           node,
@@ -176,12 +188,16 @@ export function createDispatch(parts: Delivery) {
           cwd: folder.cwd,
           callChild: parts.callChild,
           stillAllowed,
+          windowGone: () => waits && window.gone(),
           signal,
           page,
           questionId
         })
       }
     )
+    // `denied` kommt nur vor der Ausführung; ohne Fenster erteilt niemand das Recht.
+    if ('reason' in result && result.reason === 'denied' && waits && window.gone())
+      return { reason: 'window', interventions }
     if ('value' in result && result.value.kind === 'reject' && result.value.blockedBy)
       return { reason: result.value.blockedBy, interventions }
     return { ...result, interventions }

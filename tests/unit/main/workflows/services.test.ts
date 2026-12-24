@@ -289,3 +289,15 @@ it('verhindert die Dateianlage bei Widerruf zwischen Prüfung und Schreiben', as
   expect(reply.value.kind).toBe('reject')
   expect(files.contents().has('out/new.md')).toBe(false)
 })
+
+it.each([
+  [{ kind: 'file', target: 'out/new.md', text: 'Fertig' }, 'edit'],
+  [{ kind: 'command', target: 'build' }, 'full']
+])('wartet auf das Fenster, wenn es kurz vor der Wirkung fehlt (%j)', async (action, rights) => {
+  const { service, shell, files } = setup()
+  const input = execution(action, { rights })
+  const reply = await service.execute({ ...input, stillAllowed: async () => false, windowGone: () => true })
+  expect(reply.value).toEqual({ kind: 'reject', blockedBy: 'window' })
+  expect(shell.calls).toHaveLength(0)
+  expect(files.contents().has('out/new.md')).toBe(false)
+})

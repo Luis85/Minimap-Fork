@@ -153,8 +153,8 @@ function preparedPrompt(port: Port, input: WorkflowExecution, effect: TaskEffect
 }
 
 /** Es ging nichts raus. Liegt es am Fenster, wartet ein unbeaufsichtigter Lauf darauf (`triggers/window-wait.ts`). */
-function notSent({ run, page }: WorkflowExecution): WorkflowOutcome {
-  const gone = !page || !usable(page)
+function notSent({ run, page, windowGone }: WorkflowExecution): WorkflowOutcome {
+  const gone = !page || !usable(page) || windowGone?.()
   return run.unattended && gone ? { kind: 'reject', blockedBy: 'window' } : { kind: 'fail' }
 }
 

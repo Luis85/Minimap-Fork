@@ -11,6 +11,8 @@ export interface WorkflowExecution {
   takeWriter?: (() => Promise<Disposable | undefined>) | undefined
   callChild?: ((input: WorkflowExecution) => Promise<WorkflowOutcome>) | undefined
   stillAllowed?: (() => Promise<boolean>) | undefined
+  /** Ob einem unbeaufsichtigten Schritt das Fenster fehlt. Zu fragen nur, solange sicher nichts gesendet ist (workflows/74). */
+  windowGone?: (() => boolean) | undefined
   environment: AbsolutePath
   cwd?: AbsolutePath | undefined
   run: WorkflowRun
@@ -43,6 +45,10 @@ export type WorkflowOutcome =
   | { kind: 'fail' | 'unknown' | 'timeout' }
   | { kind: 'reject'; blockedBy?: BlockedBefore | undefined }
   | { kind: 'revise'; targetId: string; safeToRepeat: true }
+
+/** Abgewiesen, bevor etwas geschah. Fehlt nur das Fenster, wartet der Schritt darauf (`triggers/window-wait.ts`). */
+export const refused = ({ windowGone }: Pick<WorkflowExecution, 'windowGone'>): WorkflowOutcome =>
+  windowGone?.() ? { kind: 'reject', blockedBy: 'window' } : { kind: 'reject' }
 
 /** Die Verfügbarkeit erteilt kein Recht. Nur die Ausführungssteuerung startet über policy.perform. */
 export interface WorkflowExecutor {

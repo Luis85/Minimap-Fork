@@ -11,6 +11,7 @@ import {
   createWorkflowGit,
   createExternalExecutor,
   createServiceExecutor,
+  refused,
   type WorkflowExecutor,
   type WorkflowExecution,
   type WorkflowOutcome,
@@ -125,11 +126,11 @@ function guarded(executor: WorkflowExecutor, parts: RouteDependencies, agents: W
       const hold = await reserveStep(input, parts, agents)
       if (hold === 'free') return executor.execute(input)
       if (hold === 'checkout-busy') return { value: { kind: 'reject', blockedBy: hold } }
-      if (!hold) return { value: { kind: 'reject' } }
+      if (!hold) return { value: refused(input) }
       const owner = lendWriter(hold)
       try {
         if (input.signal?.aborted) return { value: { kind: 'reject' } }
-        if (input.stillAllowed && !(await input.stillAllowed())) return { value: { kind: 'reject' } }
+        if (input.stillAllowed && !(await input.stillAllowed())) return { value: refused(input) }
         return await executor.execute(input.node.kind === 'prompt' ? { ...input, takeWriter: owner.take } : input)
       } finally {
         owner.dispose()

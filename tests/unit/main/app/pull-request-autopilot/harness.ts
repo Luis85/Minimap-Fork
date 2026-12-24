@@ -14,7 +14,7 @@ import type { WatchedPull } from '@src/main/ports/pull-request-watch'
 import { localEvents } from '@src/main/page/local-events'
 import { createSettings } from '@src/main/settings'
 import { createRunMonitor, type SessionActivity } from '@src/main/workflows'
-import { absolutePath, type EventId } from '@src/shared/brands'
+import { absolutePath, type AbsolutePath, type EventId } from '@src/shared/brands'
 import type { CoreEvent } from '@src/shared/contract/events'
 import { pullRequests } from '@src/shared/contract/pull-requests'
 import type { WorkflowDefinition } from '@src/shared/workflows/model'
@@ -41,8 +41,13 @@ const trigger = {
 }
 const job = { prompt: 'Setze PR {{start.pr}} um', rights: 'workspace', completion: 'confirmation' }
 
-/** Was einen Neustart der App übersteht: ihre Ablage und das Journal der Ereignisse. */
-export const machine = () => ({ ...memoryAppData(), journal: [] as CoreEvent[], boots: 0 })
+/** Was einen Neustart der App übersteht: ihre Ablage, das Journal der Ereignisse und die Worktrees von Git. */
+export const machine = () => ({
+  ...memoryAppData(),
+  journal: [] as CoreEvent[],
+  boots: 0,
+  trees: new Map<string, AbsolutePath>()
+})
 
 interface Setup {
   /** Die eingeschalteten Workflows; ohne Angabe der eine von `workflow`. */
@@ -93,6 +98,8 @@ export async function setUp(options: Setup = {}) {
     loading: false,
     /** Das Fenster ist zu; dem Monitor gehört die Umgebung dann nicht. */
     gone: false,
+    /** Vor jedem Lesen der Definitionen, etwa um dabei das Fenster zu schließen. */
+    reading: (): void => undefined,
     /** Was die jüngste Session tut; jede frühere bleibt, wie sie war. */
     set session(activity: SessionActivity) {
       machinery.sessions.set(activity)
@@ -106,9 +113,11 @@ export async function setUp(options: Setup = {}) {
     accepting: true
   }
   const page = Object.assign(fakePage(1), { isLoading: () => world.loading })
-  const machinery = computer(root, world, workflows, page)
+  const machinery = computer(root, world, workflows, page, known.trees)
   const { actors, sessions, runClaude: start } = machinery
-  const pages = [{ page, environment: { path: root, name: 'demo' } }]
+  const shown = { path: root, name: 'demo' }
+  // Wie das Register der App: Ein geschlossenes Fenster steht nirgends mehr.
+  const pages = () => (world.gone ? [] : [{ page, environment: shown }])
   const watched = vi.fn<PullRequestGit['watched']>(async (_root, known) => {
     // Wie GitHub: einen geschlossenen nennt es nur, wenn er neu ist oder jemand nach ihm fragt.
     const named = ({ open, number }: WatchedPull) =>
@@ -124,7 +133,7 @@ export async function setUp(options: Setup = {}) {
     workContexts: { projectId: async () => ({ value: 'project' }) },
     ports: { pullRequestGit: { watched } },
     autopilot: { touch: vi.fn() },
-    registry: { environmentOf: () => pages[0]?.environment, environmentPages: () => pages }
+    registry: { environmentOf: () => shown, environmentPages: pages }
   }
   const sink = {
     publish: ((name: never, payload: never) => {
@@ -155,8 +164,12 @@ export async function setUp(options: Setup = {}) {
       data: workflows,
       environment: root,
       library: {
-        list: emptyListing,
+        async list() {
+          world.reading()
+          return emptyListing()
+        },
         async version({ id }) {
+          world.reading()
           const definition = definitions.find((one) => one.id === id)
           if (!definition) return { reason: 'missing', entry: id }
           return { definition, file: id + '.bpmn', revision: 'r1', metadata: { targetNamespace: 't' } }
