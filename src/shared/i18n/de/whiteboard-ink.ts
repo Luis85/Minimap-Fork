@@ -21,7 +21,7 @@ export const whiteboardInk = {
   reset: 'Zurücksetzen',
   done: 'Fertig',
   /** Ein Strich für Vorleser und zum Wählen mit der Tastatur. */
-  stroke: (at: number, count: number, tool: string) => `Strich ${at} von ${count} · ${tool}`,
+  stroke: (at: number, count: number, tool?: string) => `Strich ${at} von ${count}${tool ? ` · ${tool}` : ''}`,
   newerFormat: 'Neueres Format, nur Ansicht'
 }
 

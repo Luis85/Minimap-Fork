@@ -185,7 +185,7 @@ describe('Kopfzeile der Whiteboards', () => {
 
   async function heading() {
     const api = createFakeApi()
-    api.answer(contract.whiteboardLibrary.library, () => shown)
+    api.answer(contract.whiteboardLibrary.library, () => library)
     const { wrapper } = mountWithApp(Host, { api, attach: true })
     mounted = wrapper
     await flushPromises()

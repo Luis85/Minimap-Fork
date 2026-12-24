@@ -22,6 +22,6 @@ export const whiteboardInk: WhiteboardInkMessages = {
   tips: { round: 'Round', flat: 'Flat', taper: 'Tapered', chisel: 'Chisel' },
   reset: 'Reset',
   done: 'Done',
-  stroke: (at: number, count: number, tool: string) => `Stroke ${at} of ${count} · ${tool}`,
+  stroke: (at: number, count: number, tool?: string) => `Stroke ${at} of ${count}${tool ? ` · ${tool}` : ''}`,
   newerFormat: 'Newer format, view only'
 }

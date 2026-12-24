@@ -23,7 +23,9 @@ const choices = computed(() =>
   }))
 )
 
-function toolName({ tool }: Stroke): string {
+/** Ein Strich aus einem Werkzeug, das diese App nicht kennt, hat keinen Namen dafür. */
+function toolName({ tool }: Stroke): string | undefined {
+  if (!tool) return undefined
   return tool === 'arrow' ? t.value.whiteboard.tools.arrow : t.value.whiteboardInk.tools[tool]
 }
 

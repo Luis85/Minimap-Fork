@@ -61,12 +61,9 @@ export function useWhiteboardSidebar() {
         heading: words.priority.pinned,
         empty: words.priority.noPins,
         fixedRows: PIN_ROWS,
-        rows: priority.pinnedBoards.value.map(({ id }) => ({
-          ...boardRow(
-            boards.value.find((board) => board.id === id)!,
-            openId.value
-          ),
-          key: `${PIN_KEY}${id}`
+        rows: priority.pinnedBoards.value.map((pin) => ({
+          ...boardRow(boards.value.find((board) => board.id === pin.id) ?? pin, openId.value),
+          key: `${PIN_KEY}${pin.id}`
         }))
       },
       {
