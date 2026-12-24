@@ -43,7 +43,7 @@ const serverStatus = v.object({ data: v.array(serverEntry) })
  * Fragt den Thread nach `minimap`. Es zählt nur genau ein verbundener Eintrag mit ausschließlich Werkzeugen der
  * Agenten-API; eine Abweisung, eine unlesbare Antwort und alles andere ist `missing`.
  */
-export async function threadServer(rpc: Pick<Rpc, 'call'>, threadId: string): Promise<ThreadServer> {
+async function threadServer(rpc: Pick<Rpc, 'call'>, threadId: string): Promise<ThreadServer> {
   const params = { threadId, serverName: AGENT_API_SERVER.name, detail: 'toolsAndAuthOnly' }
   const reply = await rpc.call('mcpServerStatus/list', params, true)
   const parsed = v.safeParse(serverStatus, 'value' in reply ? reply.value : undefined)
@@ -53,6 +53,28 @@ export async function threadServer(rpc: Pick<Rpc, 'call'>, threadId: string): Pr
   const tools = Object.keys(entry.tools)
   if (tools.length === 0 || !tools.every(isOperationTool)) return 'missing'
   return tools.some(isInteractionsTool) ? 'interactions' : 'connected'
+}
+
+/** Was der Thread eines App Servers zuletzt meldete, solange es ihn gibt. */
+const reported = new WeakMap<object, { threadId: string; state: Promise<ThreadServer> }>()
+
+/** `threadServer`, gemerkt für `isOwnServer`. */
+export function reportThreadServer(rpc: Pick<Rpc, 'call'>, threadId: string): Promise<ThreadServer> {
+  const state = threadServer(rpc, threadId)
+  reported.set(rpc, { threadId, state })
+  return state
+}
+
+/**
+ * Ist `minimap` in diesem App Server der Server, den die App ihm gab? Nur wenn er einen bekam und der Thread ihn mit
+ * genau den Werkzeugen der Agenten-API meldet: Ein Projekt kann einen eigenen Server so nennen. Meldete ihn der Thread
+ * beim Binden noch nicht, fragt die App noch einmal.
+ */
+export async function isOwnServer(rpc: Pick<Rpc, 'call' | 'minimap'>): Promise<boolean> {
+  const first = reported.get(rpc)
+  if (!rpc.minimap || !first) return false
+  if ((await first.state) !== 'missing') return true
+  return (await reportThreadServer(rpc, first.threadId)) !== 'missing'
 }
 
 /** Die Fähigkeit: angeboten unbestätigt, bis der Status des Threads die Werkzeuge nennt oder nicht nennt. */

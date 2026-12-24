@@ -14,11 +14,18 @@ export const view = {
   changed: message('view.changed', { in: viewReportSchema }),
   /**
    * Eine Aktion des Steuerns für dieses Fenster; es antwortet mit `steered`. `focused`: Das Fenster hat den Fokus des
-   * Systems; die Seite weiß es nicht, wenn ein Gast (Studio) die Tastatur hat.
+   * Systems; die Seite weiß es nicht, wenn ein Gast (Studio) die Tastatur hat. Nach `until` (`Date.now()`) wartet niemand
+   * mehr auf die Antwort: Das Fenster lässt die Aktion fallen.
    */
   steer: event(
     'view.steer',
-    v.strictObject({ requestId, action: steerActionSchema, caller: steerCallerSchema, focused: v.boolean() }),
+    v.strictObject({
+      requestId,
+      action: steerActionSchema,
+      caller: steerCallerSchema,
+      focused: v.boolean(),
+      until: v.number()
+    }),
     { role: 'command' }
   ),
   /** Was aus der Aktion `requestId` wurde. */

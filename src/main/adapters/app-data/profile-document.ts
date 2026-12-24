@@ -11,8 +11,15 @@ export const profileDocument = (data: Pick<AppData, 'read' | 'update'>, file: Ap
 
 type Table = Record<string, unknown> | undefined
 
-/** Beide Stände als einer: Was nur der frühere hat, bleibt, sonst gilt der neue. */
-const merged = (former: Table, own: Table): Table => (former && own ? { ...former, ...own } : (own ?? former))
+/**
+ * Beide Stände als einer: Was nur der frühere hat, bleibt, sonst gilt der neue. Was der neue hat, steht hinten in seiner
+ * Folge: Wer nur die jüngsten Einträge behält (`withSessionConfig`), verliert so zuerst die früheren.
+ */
+function merged(former: Table, own: Table): Table {
+  if (!former || !own) return own ?? former
+  const onlyFormer = Object.entries(former).filter(([key]) => !Object.hasOwn(own, key))
+  return { ...Object.fromEntries(onlyFormer), ...own }
+}
 
 /**
  * Eine Tabelle, die `former` ablöst: Einträge, die nur die frühere Datei hat, zählen weiter, sonst gewinnt die neue. So

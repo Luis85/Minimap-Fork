@@ -42,6 +42,14 @@ describe('createSteering', () => {
     await expect(answer).resolves.toBe('suggested')
   })
 
+  it('nennt dem Fenster eine Frist, die vor der eigenen Wartezeit endet', () => {
+    const { steering, page } = setup()
+    void steering.steer(page.id, request)
+    const [, value] = page.send.mock.calls[0]! as unknown as [string, { until: number }]
+    expect(value.until - Date.now()).toBeGreaterThan(5_000)
+    expect(value.until - Date.now()).toBeLessThan(10_000)
+  })
+
   it('ein unbekanntes Fenster ist no-window, ein stummes unanswered', async () => {
     const { steering, page } = setup()
     await expect(steering.steer('window-9', request)).resolves.toBe('no-window')

@@ -53,6 +53,8 @@ function reply(method: unknown, inputModalities: string[], params: Record<string
       ...threadAnswer(params),
       thread: { id: 'thread', modelProvider: 'openai_chatgpt_plan', status: { type: 'idle' }, turns: [] }
     }
+  if (method === 'mcpServerStatus/list')
+    return { data: [{ name: 'minimap', runtimeStatus: 'connected', tools: { view_show: {} } }] }
   if (method === 'turn/steer') return { turnId: 'turn' }
   if (method === 'turn/start') return { turn: { id: 'turn' } }
   return {}
@@ -68,10 +70,15 @@ interface Runtime {
   endsOnTurn?: boolean
   claim: Pipe['claim']
   markWriter?: Pipe['markWriter']
+  /** Der Server `minimap`, den die App diesem App Server gab. */
+  minimap?: Pipe['minimap']
+  /** Was `mcpServerStatus/list` nach und nach antwortet; danach der verbundene Server der App. */
+  statuses?: Record<string, unknown>[]
 }
 /** Die Antwort auf `thread/resume` mit dem Zustand des Threads, auf `thread/*` mit ersetzten Teilen (`answer`). */
 function threadReply(method: unknown, result: Record<string, unknown>, runtime: Runtime) {
   if (method === 'thread/resume') Object.assign(asObject(result['thread']), runtime.thread)
+  if (method === 'mcpServerStatus/list') return runtime.statuses?.shift() ?? result
   return runtime.answer && String(method).startsWith('thread/') ? { ...result, ...runtime.answer } : result
 }
 function fixture(images: boolean, runtime: Runtime) {
@@ -84,6 +91,7 @@ function fixture(images: boolean, runtime: Runtime) {
     exited: runtime.exited,
     claim: runtime.claim,
     markWriter: runtime.markWriter ?? (async () => ({ dispose: vi.fn() })),
+    ...(runtime.minimap && { minimap: runtime.minimap }),
     close: vi.fn(),
     listen(line, finish) {
       notify = line

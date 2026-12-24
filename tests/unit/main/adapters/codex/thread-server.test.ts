@@ -2,7 +2,7 @@
 // nur mit genau ihm und den Werkzeugen der Agenten-API, und die Fähigkeit „Interaktionen“ folgt aus ihren Operationen.
 import { describe, expect, it, vi } from 'vitest'
 import { codexCapabilities } from '@src/main/adapters/codex/catalogue'
-import { interactionsSupport, offeredBy, threadServer } from '@src/main/adapters/codex/thread-server'
+import { interactionsSupport, offeredBy, reportThreadServer } from '@src/main/adapters/codex/thread-server'
 import type { Rpc } from '@src/main/adapters/codex/rpc'
 import type { NativeReply } from '@src/main/ports/native-agent-provider'
 
@@ -18,7 +18,7 @@ const listed = (tools: string[], name = 'minimap', runtimeStatus = 'connected') 
 describe('Status des Servers im Thread', () => {
   it('fragt mit Thread und Servername, ohne die Verbindung bei Zeitablauf zu schließen', async () => {
     const { rpc, call } = statusRpc(listed(['view_show']))
-    expect(await threadServer(rpc, 't1')).toBe('connected')
+    expect(await reportThreadServer(rpc, 't1')).toBe('connected')
     expect(call).toHaveBeenCalledWith(
       'mcpServerStatus/list',
       { threadId: 't1', serverName: 'minimap', detail: 'toolsAndAuthOnly' },
@@ -36,7 +36,7 @@ describe('Status des Servers im Thread', () => {
     ['eine Abweisung', { reason: 'failed' }, 'missing'],
     ['eine unlesbare Antwort', { value: { servers: [] } }, 'missing']
   ] as const)('%s: %s', async (_name, reply, outcome) => {
-    expect(await threadServer(statusRpc(reply).rpc, 't1')).toBe(outcome)
+    expect(await reportThreadServer(statusRpc(reply).rpc, 't1')).toBe(outcome)
   })
 })
 

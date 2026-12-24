@@ -279,6 +279,65 @@ describe('Ende der Session (agenten-zugriff/29)', () => {
     expect(tokens.recognize(tokenIn(key))).toMatchObject({ sessionId: B })
   })
 
+  it('nach /clear während der Abfrage bleibt die Datei der laufenden Session', async () => {
+    const { made, bound, later, running, tokenIn, tokens, contentOf } = world()
+    const key = await bound()
+    const token = tokenIn(key)
+    later()
+    running.mockImplementationOnce(async () => {
+      made.moved(A, B)
+      return false
+    })
+    await made.end(A)
+    expect(tokens.ended(token)).toBe(false)
+    expect(contentOf(key).mcpServers).toHaveProperty('minimap')
+  })
+
+  it('nach /clear während der Schonfrist ebenso, ohne Abfrage', async () => {
+    vi.useFakeTimers()
+    try {
+      const { made, bound, running, tokenIn, tokens } = world()
+      const key = await bound()
+      const ending = made.end(A)
+      made.moved(A, B)
+      await vi.advanceTimersByTimeAsync(61_000)
+      await ending
+      expect(running).not.toHaveBeenCalled()
+      expect(tokens.ended(tokenIn(key))).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('nach /clear, während ein anderer Schreiber die Datei hat, ebenso', async () => {
+    const { made, bound, later, host, tokenIn, tokens } = world()
+    const key = await bound()
+    later()
+    const write = host.writeConfig.bind(host)
+    vi.spyOn(host, 'writeConfig').mockImplementationOnce(async () => {
+      made.moved(A, B)
+      return { reason: 'failed' } as never
+    })
+    // Das Wecken scheitert beim Schreiben, das Token bleibt; das Ende wartet hinter ihm.
+    const waking = made.wake(A)
+    const ending = made.end(A)
+    await Promise.all([waking, ending])
+    host.writeConfig = write
+    expect(tokens.ended(tokenIn(key))).toBe(false)
+  })
+
+  it('nach einem Neustart ebenso: /clear während der Abfrage lässt die Datei, wie sie ist', async () => {
+    const before = world()
+    const key = await before.bound(A)
+    const after = world({ files: Object.fromEntries(before.memory.files), host: before.host })
+    after.running.mockImplementationOnce(async () => {
+      after.made.moved(A, B)
+      return false
+    })
+    await after.made.endGone()
+    expect(after.contentOf(key).mcpServers).toHaveProperty('minimap')
+  })
+
   it('endGone prüft jede Session mit Token und beendet nur die, die nicht mehr laufen', async () => {
     const { made, bound, later, listed, running, tokens } = world()
     await bound(A)
@@ -377,6 +436,16 @@ it('Einträge nur der früheren Datei zählen weiter (Downgrade und zweites Upda
   const own = profileDocument(appData, APP_FILES.sessionServerFiles)
   expect(own.read()).toEqual({ ok: true, value: { ...both, mehr: 1 } })
   expect(files.get(APP_FILES.interactionSessions)).toEqual(former)
+})
+
+it('was die neue Datei hat, steht in ihrer Folge hinten: Über der Grenze fallen zuerst die früheren Einträge', () => {
+  const { appData } = memoryAppData({
+    [APP_FILES.sessionServerFiles]: { b: 1, a: 1, neu: 1 },
+    [APP_FILES.interactionSessions]: { a: 0, alt: 0, b: 0 }
+  })
+  const document = succeedingDocument(appData, APP_FILES.sessionServerFiles, APP_FILES.interactionSessions)
+  const read = document.read()
+  expect(Object.keys((read.ok && read.value) as object)).toEqual(['alt', 'b', 'a', 'neu'])
 })
 
 it('eine unlesbare frühere Datei verschwindet nicht hinter der neuen: Das erste Schreiben scheitert mit dem Grund', () => {

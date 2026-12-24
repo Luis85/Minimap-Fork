@@ -6,6 +6,7 @@ import type { ProviderAnswer, NativeStart } from '../../../shared/sessions/nativ
 import type { NativeReply } from '../../ports/native-agent-provider'
 import { actionId, nativeRequestId as requestId, subject } from '../../../shared/sessions/native-values'
 import type { Message, Rpc } from './rpc'
+import { isOwnServer } from './thread-server'
 import { changedFiles } from './tool-event'
 
 const command = v.object({
@@ -41,13 +42,15 @@ export function isAsked({ method, params }: Message, run: { threadId: string; tu
 
 /**
  * Minimaps eigener Server gilt in jedem Profil, wie bei Claude (`session-server-allow`): Ob der Aufruf darf, entscheidet
- * sein Tor mit den Stufen. Jede andere Rückfrage eines MCP-Servers kann hier niemand beantworten: Sie wird abgelehnt,
- * statt den Lauf hängen zu lassen.
+ * sein Tor mit den Stufen. Der Name allein genügt nicht, auch ein Projekt kann seinen Server so nennen (`isOwnServer`).
+ * Jede andere Rückfrage eines MCP-Servers kann hier niemand beantworten: Sie wird abgelehnt, statt den Lauf hängen zu
+ * lassen.
  */
-function elicitationAction(params: unknown): 'accept' | 'decline' {
+async function elicitationAction(rpc: Rpc, params: unknown): Promise<'accept' | 'decline'> {
   const parsed = v.safeParse(elicitation, params)
-  const own = parsed.success && parsed.output.serverName === AGENT_API_SERVER.name
-  return own && parsed.output._meta?.codex_approval_kind === 'mcp_tool_call' ? 'accept' : 'decline'
+  if (!parsed.success || parsed.output.serverName !== AGENT_API_SERVER.name) return 'decline'
+  if (parsed.output._meta?.codex_approval_kind !== 'mcp_tool_call') return 'decline'
+  return (await isOwnServer(rpc)) ? 'accept' : 'decline'
 }
 type Binding = v.InferOutput<typeof target> & { id: string | number; decision?: 'approve' | 'deny' }
 type Emit = (body: object) => void
@@ -93,9 +96,10 @@ export function approvals(input: NativeStart, rpc: Rpc, emit: Emit) {
     if (id === undefined || seen.has(String(id))) return
     seen.add(String(id))
     if (method === ELICITATION) {
-      const action = elicitationAction(params)
-      // `content` leer, wie gemessen (`research/codex-messung`): Die Freigabe hat kein Formular.
-      rpc.send({ id, result: action === 'accept' ? { action, content: {} } : { action } })
+      void elicitationAction(rpc, params).then((action) =>
+        // `content` leer, wie gemessen (`research/codex-messung`): Die Freigabe hat kein Formular.
+        rpc.send({ id, result: action === 'accept' ? { action, content: {} } : { action } })
+      )
       return
     }
     const isCommand = method === 'item/commandExecution/requestApproval'

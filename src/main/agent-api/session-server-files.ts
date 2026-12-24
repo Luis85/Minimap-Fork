@@ -113,6 +113,13 @@ export function createSessionServerFiles(parts: SessionServerFilesParts): Sessio
     return found
   }
 
+  /** Welcher Session die Datei gehört: nach `/clear` der neuesten, nach einem Neustart der zuletzt gemerkten. */
+  function ownerOf(key: string): SessionId | undefined {
+    const known = sessions.get(key)
+    if (known) return known
+    return Object.entries(entries()).findLast(([, entry]) => entry.key === key)?.[0] as SessionId | undefined
+  }
+
   function remember(session: SessionId, entry: Entry): void {
     sessions.set(entry.key, session)
     const failure = writeFailure(stored.update((was) => withSessionConfig(was, session, entry, MAX_SESSIONS)))
@@ -167,10 +174,10 @@ export function createSessionServerFiles(parts: SessionServerFilesParts): Sessio
     return { config, held }
   }
 
-  /** Ohne Server, solange `held` noch das Token der Datei ist (ohne: solange sie keines hat). */
-  function close(key: string, held: Held | undefined): Promise<unknown> {
+  /** Ohne Server, solange `held` noch das Token der Datei ist (ohne: solange sie keines hat) und `mine` gilt. */
+  function close(key: string, held: Held | undefined, mine = () => true): Promise<unknown> {
     return inTurn(key, async () => {
-      if (current.get(key) !== held) return
+      if (current.get(key) !== held || !mine()) return
       release(key, held)
       sessions.delete(key)
       if (await written(key, NO_MCP_SERVERS)) emptied.add(key)
@@ -182,14 +189,15 @@ export function createSessionServerFiles(parts: SessionServerFilesParts): Sessio
     if (!entry) return
     const { key } = entry
     const held = current.get(key)
-    // Nach `/clear` hat eine andere Session die Datei.
-    if (held && sessions.get(key) !== session) return
+    // `/clear` gibt die Datei einer anderen Session, auch während der Pause oder der Abfrage.
+    const mine = (): boolean => current.get(key) === held && ownerOf(key) === session
+    if (!mine()) return
     // Eben erst gestartet oder geweckt: Die Beobachtung kann von davor sein, und der Prozess ist noch nicht zu sehen.
     const young = held ? held.since + STARTING_MS - now() : 0
     if (young > 0) await pause(young, undefined, { ref: false })
-    if (current.get(key) !== held) return
+    if (!mine()) return
     const running = await parts.running(session, shared).catch(() => true)
-    if (!running) await close(key, held)
+    if (!running) await close(key, held, mine)
   }
 
   return {

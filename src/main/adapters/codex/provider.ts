@@ -18,7 +18,7 @@ import { createDiscovery } from './discovery'
 import type { HistoryQuery, HistoryPage } from '../../../shared/sessions/provider-history'
 import { qualified } from './protocol'
 import { createTurn } from './turn'
-import { interactionsSupport, threadServer } from './thread-server'
+import { interactionsSupport, reportThreadServer } from './thread-server'
 import { runtime, inspectRuntime, bind, status, available, type Backend } from './runtime'
 import { codexThreadPolicy } from '../../../shared/cli-calls/codex'
 import type { ProfileId } from '../../../shared/cli-calls/types'
@@ -115,7 +115,7 @@ function conversation(
    */
   async function confirm({ rpc, interactions, capabilities }: Started, id: string) {
     const { minimap } = rpc
-    const seen = minimap && threadServer(rpc, id)
+    const seen = minimap && reportThreadServer(rpc, id)
     void seen?.then((state) => {
       if (state === 'missing' && !closed) minimap?.missing?.()
     })
