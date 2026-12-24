@@ -17,7 +17,7 @@ import type { AgentApiGate, NoCaller, RecognizedCaller } from './gate'
 export type DoorCallerOf = (tokens: PresentedTokens) => RecognizedCaller | NoCaller
 
 interface DoorParts {
-  gate: Pick<AgentApiGate, 'answer' | 'available' | 'onAvailableChange'>
+  gate: Pick<AgentApiGate, 'answer' | 'available' | 'onAvailableChange' | 'instructions'>
   callerOf: DoorCallerOf
 }
 
@@ -41,7 +41,8 @@ export function createAgentDoor(parts: DoorParts): (frame: unknown, signal?: Abo
         }
       })
     }
-    return doorReplyOf({ ok: true, value: { operations: now() } })
+    const instructions = parts.gate.instructions(caller)
+    return doorReplyOf({ ok: true, value: { operations: now(), ...(instructions && { instructions }) } })
   }
   return async (frame, signal) => {
     const request = readDoorRequest(frame)

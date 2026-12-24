@@ -639,6 +639,7 @@
       "src/renderer/src/stores/interactions.ts",
       "src/renderer/src/stores/studio-exchange.ts",
       "tests/unit/shared/plugins/interactions.test.ts",
+      "tests/unit/shared/plugins/interaction-operations.test.ts",
       "tests/unit/main/ipc/plugins/interactions.test.ts",
       "tests/unit/main/ipc/plugins/interactions/**",
       "tests/unit/renderer/src/plugins/interactions.node.test.ts",

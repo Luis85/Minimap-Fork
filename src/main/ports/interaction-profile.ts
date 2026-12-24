@@ -1,3 +1,4 @@
+import type { Disposable } from './disposable'
 import type { InteractionStore } from './interaction-store'
 
 /**
@@ -15,12 +16,17 @@ export interface FolderDocument {
   update(environmentPath: string, change: (current: unknown) => unknown): { reason: 'storage' } | undefined
 }
 
+/** Ein `FolderDocument`, das jede geschriebene Änderung meldet. */
+export interface WatchedFolderDocument extends FolderDocument {
+  onChange(listener: () => void): Disposable
+}
+
 /** Was die Interaktionsseiten im Profil halten (agent-driven-interactions); nur für den Zusammenbau. */
 export interface InteractionProfile {
   /** Die Fragen samt Antworten; `sameEnvironment` vergleicht gespeicherte und gefragte Umgebung. */
   questions(sameEnvironment: (stored: string, asked: string) => boolean): InteractionStore
   /** Die Wahl je Umgebung, ob Läufe den Server bekommen (Ticket 10). */
-  settings: FolderDocument
+  settings: WatchedFolderDocument
   /** Verknüpfungen von Hand mit Feature und Ticket (Ticket 19). */
   links: ProfileDocument
   /** Angeheftete Fragen (Ticket 23). */

@@ -17,14 +17,12 @@ import { MCP_REPLY_MAX_BYTES, replyBytes, type McpImage, type McpToolAnnotations
 import {
   AGENT_API_REASONS,
   AGENT_API_VERSION,
+  toolNameOf,
   type AgentOperation,
   type OperationCatalog,
   type OperationEffect
 } from './define-operation'
 import { publishedDetailSchema, refusalFields, type RefusalDetail } from './refusal-detail'
-
-/** Der Werkzeugname einer Kennung: `view.show` → `view_show`. */
-export const toolNameOf = (id: string): string => id.replace('.', '_')
 
 /** Die Operation zu einem Werkzeugnamen, oder `undefined`. */
 export function operationOfTool<C extends OperationCatalog>(catalog: C, tool: string): C[number] | undefined {
@@ -68,13 +66,18 @@ interface AgentApiTool {
 /** Je Operation ihr Werkzeug, einmal gerechnet: Die Liste hängt vom Aufrufer ab und entsteht bei jeder Frage neu. */
 const tools = new WeakMap<AgentOperation, AgentApiTool>()
 
+function inputSchemaOf({ input, publishedInput }: AgentOperation): Readonly<Record<string, unknown>> {
+  if (typeof publishedInput === 'function') return publishedInput(jsonSchema(input))
+  return publishedInput ?? jsonSchema(input)
+}
+
 function toolOf(operation: AgentOperation): AgentApiTool {
   const known = tools.get(operation)
   if (known) return known
   const tool: AgentApiTool = {
     name: toolNameOf(operation.id),
     description: operation.description,
-    inputSchema: operation.publishedInput ?? jsonSchema(operation.input),
+    inputSchema: inputSchemaOf(operation),
     outputSchema: { type: 'object', ...jsonSchema(envelopeOf(operation)) },
     annotations: ANNOTATIONS[operation.effect]
   }

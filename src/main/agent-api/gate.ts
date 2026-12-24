@@ -7,6 +7,7 @@
  *    `CallerOf`, Ticket 15),
  *    dann der Bereich eines Tokens mit Lauf (agenten-zugriff/25): ein Aufruf aus einem fremden Ordner ist
  *    `outside-scope`, und ein Token aus `claude --bg` wartet hier auf seine Session,
+ *    dann, bei einer Operation nur für eigene Läufe (`callers`), ob er einer ist (`no-access`, ohne Anfrage),
  *    dann, bei einer Operation einer Kern-Erweiterung, ob diese für seine Umgebung an ist (`extension-off`,
  *    agenten-zugriff/24); vor dem Handler noch einmal, denn der Schalter wirkt sofort,
  * 3. Eingabe nach dem Schema (`invalid-input`),
@@ -18,7 +19,8 @@
  *    ein Aufrufer ohne Stufe nicht erfährt, ob es das Fenster gibt,
  * 6. erst dann der Handler (`run`), und sein Wert nach dem Ausgabeschema (`operation-failed`).
  *
- * Endet das Token während des Aufrufs, bricht dessen Signal ab, und die Antwort ist `access-revoked`.
+ * Endet das Token während des Aufrufs, bricht dessen Signal ab, und die Antwort ist `access-revoked`; geht die
+ * Kern-Erweiterung der Operation aus, ebenso mit `extension-off`.
  *
  * Kein Handler prüft den Zugriff selbst, und keiner läuft ohne ihn. Das Tor wirft nie; ein Wurf des Handlers wird
  * `operation-failed`.
@@ -104,7 +106,7 @@ interface GateParts<C extends OperationCatalog> {
   handlers: OperationHandlers<C>
   access: Pick<AccessRegister, 'check'>
   /** Die Operationen der Kern-Erweiterungen (`./contributed-operations.ts`); ohne nur die des Kerns. */
-  contributed?: Pick<ContributedOperations, 'operations' | 'handlerFor' | 'onChange'> | undefined
+  contributed?: Pick<ContributedOperations, 'operations' | 'handlerFor' | 'onChange' | 'instructionsFor'> | undefined
 }
 
 /** Ein Aufruf am Tor: Kennung, erkannter Aufrufer (oder der Grund) und die rohe Eingabe. */
@@ -122,6 +124,18 @@ const failed = { reason: 'operation-failed' } as const
 const revoked = { reason: 'access-revoked' } as const
 const foreign = { reason: 'outside-scope' } as const
 const off = { reason: 'extension-off' } as const
+const notYours = { reason: 'no-access' } as const
+
+/** Darf dieser erkannte Aufrufer die Operation überhaupt rufen, gleich mit welcher Stufe? */
+const open = ({ callers }: AgentOperation, caller: Caller): boolean =>
+  callers !== 'own-runs' || (caller.kind === 'minimap-agent' && caller.run !== undefined)
+
+/** Die Einzelheit einer Ablehnung samt dem Abschnitt der Dokumentation, den die Operation dazu nennt. */
+function explained(operation: AgentOperation, input: unknown, refused: { reason: string; detail?: RefusalDetail }) {
+  const { reason, detail } = refused
+  const docs = operation.docsFor?.(input, { reason, ...(detail?.path !== undefined && { path: detail.path }) })
+  return docs === undefined ? detail : { ...detail, docs }
+}
 
 /** Der Aufrufer mit seiner Session, sobald der Halt seines Tokens den Aufruf zulässt, sonst der Grund. */
 async function admitted(
@@ -163,6 +177,24 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     return 'reason' in held ? { reason: held.reason } : refusalFields(refused)
   }
 
+  /** Der Handler einer Operation einer Kern-Erweiterung, abgebrochen mit `extension-off`, sobald diese ausgeht. */
+  async function whileOn(
+    id: string,
+    { caller, signal }: OperationRequest<AgentOperation>,
+    handle: (signal: AbortSignal) => ReturnType<OperationHandler['run']>
+  ) {
+    const gone = new AbortController()
+    const watched = contributed?.onChange(() => {
+      if (!handlerFor(id, caller.environment)) gone.abort()
+    })
+    try {
+      const answer = await handle(AbortSignal.any([signal, gone.signal]))
+      return gone.signal.aborted ? off : answer
+    } finally {
+      watched?.dispose()
+    }
+  }
+
   async function run(operation: AgentOperation, request: OperationRequest<AgentOperation>) {
     const { caller, signal } = request
     if (!kernel[operation.id]) {
@@ -182,22 +214,33 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     if (signal.aborted) return failed
     const now = handlerFor(operation.id, caller.environment)
     if (!now) return off
-    const answer = await now.run({ ...request, scope })
+    const answer = await whileOn(operation.id, request, (until) => now.run({ ...request, signal: until, scope }))
     if ('reason' in answer) return answer
     const value = v.safeParse(operation.output, answer.value)
     return value.success ? { ...answer, value: value.output } : failed
   }
 
+  /**
+   * Was ein Aufrufer gerade sieht, in der Folge des Katalogs. Fragt nie nach dem Zugriff: Eine Liste legt keine
+   * Anfrage an. Ein nicht erkannter Aufrufer hat keine Umgebung; für ihn zählt nur, welche Erweiterung läuft.
+   */
+  function available(caller: Caller | NoCaller): OperationCatalog {
+    const environment = 'reason' in caller ? undefined : caller.environment
+    return operations.filter(
+      (operation) =>
+        ('reason' in caller || open(operation, caller)) && handlerFor(operation.id, environment) !== undefined
+    )
+  }
+
   return {
     /** Der ganze Katalog, auch mit ausgeschalteten Erweiterungen. */
     operations,
-    /**
-     * Was ein Aufrufer gerade sieht, in der Folge des Katalogs. Fragt nie nach dem Zugriff: Eine Liste legt keine
-     * Anfrage an. Ein nicht erkannter Aufrufer hat keine Umgebung; für ihn zählt nur, welche Erweiterung läuft.
-     */
-    available(caller: Caller | NoCaller): OperationCatalog {
-      const environment = 'reason' in caller ? undefined : caller.environment
-      return operations.filter(({ id }) => handlerFor(id, environment) !== undefined)
+    available,
+    /** Was die Anweisung des Servers `minimap` diesem Aufrufer über die Erweiterungen sagt; ohne `undefined`. */
+    instructions(caller: Caller | NoCaller): string | undefined {
+      if ('reason' in caller) return undefined
+      const ids = available(caller).map(({ id }) => id)
+      return contributed?.instructionsFor(caller.environment, ids).join(' ') || undefined
     },
     /** Meldet, dass `available` für einen Aufrufer jetzt anders antworten kann. */
     onAvailableChange: (listener: () => void): Disposable =>
@@ -212,16 +255,19 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
       try {
         const caller = await admitted(call.caller, call.folder, signal)
         if ('reason' in caller) return caller
+        if (!open(operation, caller)) return notYours
         if (!handlerFor(operation.id, caller.environment)) return off
         const input = v.safeParse(operation.input, call.input)
         if (!input.success) {
           const { path, rule } = inputBreach(input.issues)
-          return { reason: 'invalid-input', detail: { ...(path && { path }), ...(rule && { rule }) } }
+          const refused = { reason: 'invalid-input', detail: { ...(path && { path }), ...(rule && { rule }) } }
+          return refusalFields({ ...refused, detail: explained(operation, call.input, refused) })
         }
         const answer = await run(operation, { caller, input: input.output, signal })
         if (ended?.aborted) return revoked
         if (!('reason' in answer)) return answer
-        return known(operation, answer.reason) ? { ...refusalFields(answer), reason: answer.reason } : failed
+        if (!known(operation, answer.reason)) return failed
+        return refusalFields({ reason: answer.reason, detail: explained(operation, call.input, answer) })
       } catch {
         return failed
       }

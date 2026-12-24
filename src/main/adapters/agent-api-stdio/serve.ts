@@ -17,7 +17,7 @@ import { AGENT_OPERATIONS } from '../../../shared/agent-api/catalog'
 import type { OperationCatalog } from '../../../shared/agent-api/define-operation'
 import { answerOfDoorReply, doorReplyOfAsked, doorRequest } from '../../../shared/agent-api/door-frames'
 import { agentApiReply, agentApiTools, operationOfTool, type AgentApiAnswer } from '../../../shared/agent-api/mcp-face'
-import { doorListRequest, LIST_WAIT_MS, offeredIn } from '../../../shared/agent-api/door-list'
+import { doorListRequest, instructionsIn, LIST_WAIT_MS, offeredIn } from '../../../shared/agent-api/door-list'
 import { AGENT_API_SERVER, AGENT_DOOR_VARIABLE } from '../../../shared/agent-api/server-identity'
 import { mcpContent } from '../../../shared/mcp/tool-content'
 import type { AgentDoorClient } from '../../ports/agent-api-door'
@@ -37,11 +37,19 @@ interface AgentApiStdioParts {
   answer(operation: string, input: unknown, options: CallOptions): Promise<AgentApiAnswer>
   /** Was der Aufrufer gerade sieht (agenten-zugriff/24). */
   list: OperationList
+  /** Die Anweisung des Servers (agenten-zugriff/26); MCP nennt sie nur beim Verbinden. */
+  instructions?: string | undefined
 }
+
+/** So lange wartet der Start des Servers auf die Anweisung der App. */
+const INSTRUCTIONS_WITHIN_MS = 3_000
 
 /** Ein SDK-Server mit den Werkzeugen des Katalogs; ohne Transport, damit Tests ihn im Speicher verbinden. */
 export function agentApiStdioServer(parts: AgentApiStdioParts): Server {
-  const server = new Server(AGENT_API_SERVER, { capabilities: { tools: { listChanged: true } } })
+  const server = new Server(AGENT_API_SERVER, {
+    capabilities: { tools: { listChanged: true } },
+    ...(parts.instructions && { instructions: parts.instructions })
+  })
   const offered = toldOperations(parts.operations, parts.list, () => server.sendToolListChanged())
   server.setRequestHandler(ListToolsRequestSchema, async () => ({
     tools: agentApiTools(await offered()).map((tool) => ({
@@ -80,7 +88,9 @@ export async function runAgentApiStdio(io: AgentApiStdioIo): Promise<void> {
   // Roh wie bei der CLI: Leer oder unerweitert zählt beim Tor wie kein Token.
   const tokens = { agent: io.env[AGENT_TOKEN_VARIABLE], client: io.env[CLIENT_TOKEN_VARIABLE] }
   const ended = new AbortController()
+  const told = await door.ask(doorListRequest(tokens), { signal: AbortSignal.timeout(INSTRUCTIONS_WITHIN_MS) })
   const server = agentApiStdioServer({
+    instructions: instructionsIn(doorReplyOfAsked(told)),
     operations: io.operations ?? AGENT_OPERATIONS,
     list: {
       ended: ended.signal,

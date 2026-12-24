@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
-import { AGENT_API_VERSION } from '@src/shared/agent-api/define-operation'
-import { agentApiReply, agentApiTools, envelopeOf, operationOfTool, toolNameOf } from '@src/shared/agent-api/mcp-face'
+import { AGENT_API_VERSION, toolNameOf } from '@src/shared/agent-api/define-operation'
+import { agentApiReply, agentApiTools, envelopeOf, operationOfTool } from '@src/shared/agent-api/mcp-face'
 import { MCP_REPLY_MAX_BYTES } from '@src/shared/mcp/tool-content'
 import { echo, EXAMPLE_OPERATIONS, peek } from '@tests/support/agent-api-example'
 

@@ -8,7 +8,7 @@
 import { operationsOf } from '../../shared/agent-api/catalog'
 import type { OperationCatalog } from '../../shared/agent-api/define-operation'
 import type { AbsolutePath } from '../../shared/brands'
-import { corePlugins } from '../../shared/plugins'
+import { corePluginsWithContract } from '../../shared/plugins/contracts'
 import type { Disposable } from '../ports/disposable'
 import type { OperationHandler } from './gate'
 
@@ -20,6 +20,8 @@ export interface OperationOffer {
   enabled?(environment: AbsolutePath): boolean
   /** Meldet, dass `enabled` jetzt anders antworten kann. */
   onChange?(listener: () => void): Disposable
+  /** Was die Anweisung des Servers `minimap` in dieser Umgebung über sie sagt; ohne nichts. */
+  instructions?(environment: AbsolutePath): string | undefined
 }
 
 export interface ContributedOperations {
@@ -29,10 +31,12 @@ export interface ContributedOperations {
   /** Der Handler, wenn die Erweiterung läuft und für `environment` an ist; ohne Umgebung zählt nur, ob sie läuft. */
   handlerFor(operation: string, environment?: AbsolutePath): OperationHandler | undefined
   onChange(listener: () => void): Disposable
+  /** Die Sätze der für `environment` eingeschalteten Erweiterungen, die eine der Operationen `ids` anbieten. */
+  instructionsFor(environment: AbsolutePath, ids: readonly string[]): string[]
 }
 
 export function createContributedOperations(
-  operations: OperationCatalog = operationsOf(corePlugins)
+  operations: OperationCatalog = operationsOf(corePluginsWithContract)
 ): ContributedOperations {
   const offers = new Set<OperationOffer>()
   const listeners = new Set<() => void>()
@@ -58,6 +62,12 @@ export function createContributedOperations(
       if (environment !== undefined && offer?.enabled?.(environment) === false) return undefined
       return offer?.handlers[operation]
     },
+    instructionsFor: (environment, ids) =>
+      [...offers].flatMap((offer) => {
+        const seen = ids.some((id) => Object.hasOwn(offer.handlers, id)) && offer.enabled?.(environment) !== false
+        const text = seen ? offer.instructions?.(environment) : undefined
+        return text ? [text] : []
+      }),
     onChange(listener) {
       // Je Anmeldung ein eigener Eintrag, auch für dieselbe Funktion.
       const entry = () => listener()

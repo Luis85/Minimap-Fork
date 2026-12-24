@@ -17,6 +17,11 @@ import { absolutePath } from '@src/shared/brands'
 import { noViews } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 
+vi.mock('@src/shared/plugins/contracts', async (original) => {
+  const { corePluginsWithContract } = await original<typeof import('@src/shared/plugins/contracts')>()
+  const { operationProbe } = await import('@tests/support/operation-probe')
+  return { corePluginsWithContract: [...corePluginsWithContract, operationProbe] }
+})
 vi.mock('@src/shared/plugins', async (original) => {
   const { corePlugins } = await original<typeof import('@src/shared/plugins')>()
   const { operationProbe } = await import('@tests/support/operation-probe')

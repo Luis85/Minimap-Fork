@@ -10,6 +10,7 @@ import {
   type OperationIdOf,
   type ReasonOf
 } from '@src/shared/agent-api/define-operation'
+import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import { ACCESS_REASONS } from '@src/shared/agent-api/access'
 import { EXAMPLE_OPERATIONS, peek } from '@tests/support/agent-api-example'
 
@@ -36,8 +37,8 @@ describe('defineOperation (agenten-zugriff/14)', () => {
     defineOperation({ ...peek, id: 'demo.off', access: 'off' })
   })
 
-  it('der Katalog hat Anwendungsfall 1 (agenten-zugriff/08, 09), die Fassung Hauptnummer.Nebennummer', () => {
-    expect(AGENT_OPERATIONS.map(({ id }) => id)).toEqual(['view.windows', 'view.show', 'view.capture'])
+  it('der Kern hat Anwendungsfall 1 (agenten-zugriff/08, 09), die Fassung Hauptnummer.Nebennummer', () => {
+    expect(KERNEL_OPERATIONS.map(({ id }) => id)).toEqual(['view.windows', 'view.show', 'view.capture'])
     expect(AGENT_API_VERSION).toMatch(/^\d+\.\d+$/)
   })
 

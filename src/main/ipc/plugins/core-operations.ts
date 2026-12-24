@@ -20,6 +20,8 @@ export interface OperationsOn<Core> {
   enabled(core: Core, environment: AbsolutePath): boolean
   /** Meldet, dass sich die Wahl einer Umgebung geändert hat; laufende Sessions bekommen dann die neue Liste. */
   onChange?(core: Core, listener: () => void): Disposable
+  /** Ein Satz für die Anweisung des Servers `minimap`, gelesen, wenn eine Session ihn startet. */
+  instructions?(core: Core, environment: AbsolutePath): string | undefined
 }
 
 /** Nennen die Daten Operationen, ist je Operation ein Handler Pflicht; sonst gibt es keine. */
@@ -27,7 +29,8 @@ export type OperationsPart<P extends Plugin, O, Core> = [NonNullable<P['operatio
   ? { readonly operations?: never; readonly operationsOn?: never }
   : {
       readonly operations: OperationFactory<O, OperationHandlers<NonNullable<P['operations']>>>
-      readonly operationsOn?: OperationsOn<Core>
+      // `NoInfer`: Was die Erweiterung vom Kern braucht, sagen `fields` und `provides`, nicht dieser Ausschnitt.
+      readonly operationsOn?: OperationsOn<NoInfer<Core>>
     }
 
 interface LazyOperations<O extends object, Core> {
@@ -58,6 +61,7 @@ export function lazyOperations<O extends object, Core>(parts: LazyOperations<O, 
   return {
     handlers: Object.fromEntries(parts.operations.map(({ id }) => [id, standIn(id)])),
     ...(on && { enabled: (environment) => on.enabled(core(), environment) }),
-    ...(on?.onChange && { onChange: (listener) => on.onChange?.(core(), listener) ?? { dispose: () => undefined } })
+    ...(on?.onChange && { onChange: (listener) => on.onChange?.(core(), listener) ?? { dispose: () => undefined } }),
+    ...(on?.instructions && { instructions: (environment) => on.instructions?.(core(), environment) })
   }
 }

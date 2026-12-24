@@ -13,7 +13,7 @@ import type * as v from 'valibot'
 import { ACCESS_REASONS, type GrantLevel } from './access'
 
 /** Die Fassung der öffentlichen API (Hauptnummer.Nebennummer); unabhängig vom `build` der App. */
-export const AGENT_API_VERSION = '1.2'
+export const AGENT_API_VERSION = '1.3'
 
 /** Was eine Operation bewirkt; daraus folgen die Annotationen des MCP-Werkzeugs. */
 export type OperationEffect = 'read' | 'navigate' | 'write'
@@ -124,10 +124,24 @@ export interface AgentOperation<
   readonly longestWaitMs?: number
   /**
    * Ein eigenes JSON-Schema der Eingabe für `tools/list`, wenn das abgeleitete zu groß oder zu genau wäre
-   * (agenten-zugriff/30). Geprüft wird immer mit `input`, und auch die Flags der CLI kommen daher.
+   * (agenten-zugriff/30), fest oder aus dem abgeleiteten gebildet. Geprüft wird immer mit `input`, und auch die Flags
+   * der CLI kommen daher.
    */
-  readonly publishedInput?: Readonly<Record<string, unknown>>
+  readonly publishedInput?: JsonObject | ((derived: JsonObject) => JsonObject)
+  /**
+   * `own-runs`: nur Läufe, die Minimap selbst führt (Token mit Lauf, agenten-zugriff/25). Andere erkannte Aufrufer
+   * sehen sie nicht und bekommen `no-access`, ohne Anfrage an den Nutzer. Ohne Angabe darf jeder mit der Stufe.
+   */
+  readonly callers?: 'own-runs'
+  /** Zu einer Ablehnung der Abschnitt der Dokumentation, der die Eingabe beschreibt (`detail.docs`). */
+  docsFor?(input: unknown, refusal: { reason: string; path?: string }): string | undefined
 }
+
+/** Ein JSON-Schema als Objekt. */
+type JsonObject = Readonly<Record<string, unknown>>
+
+/** Der Werkzeugname einer Kennung am MCP-Server: `view.show` → `view_show`. */
+export const toolNameOf = (id: string): string => id.replace('.', '_')
 
 /**
  * Legt eine Operation an. Die Form der Kennung (`<bereich>.<verb>`, klein) prüft der Test über `AGENT_OPERATIONS`

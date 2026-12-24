@@ -14,10 +14,17 @@ import { deferred } from '@tests/support/deferred'
 
 const TOKEN = 'mma_' + 'A'.repeat(43)
 
+/** Was die App auf die Frage beim Start sagt (agenten-zugriff/26). */
+const told = (instructions?: string) => ({
+  reply: { apiVersion: AGENT_API_VERSION, ok: true, result: { operations: ['demo.echo'], instructions } }
+})
+
+/** `door` bekommt nur die Aufrufe; die Frage nach Liste und Anweisung beantwortet `told`. */
 function serve(
   door: AgentDoorClient,
   env: Record<string, string> = { [AGENT_TOKEN_VARIABLE]: TOKEN },
-  operations: OperationCatalog = EXAMPLE_OPERATIONS
+  operations: OperationCatalog = EXAMPLE_OPERATIONS,
+  instructions?: string
 ) {
   const stdin = new PassThrough()
   const lines: unknown[] = []
@@ -29,7 +36,9 @@ function serve(
       for (const line of text.split('\n').filter(Boolean)) lines.push(JSON.parse(line))
     },
     operations,
-    door
+    door: {
+      ask: async (frame, options) => ('list' in frame ? told(instructions) : door.ask(frame, options))
+    }
   })
   const send = (message: object) => stdin.write(`${JSON.stringify(message)}\n`)
   return { stdin, lines, done, send }
@@ -90,6 +99,17 @@ describe('Server minimap über stdio an der Tür', () => {
         ]
       }
     })
+  })
+
+  it('nennt beim Verbinden die Anweisung, die die App dem Aufrufer sagt, sonst keine (agenten-zugriff/26)', async () => {
+    for (const text of ['Read the skill.', undefined]) {
+      const { lines, send, stdin, done } = serve({ ask: () => new Promise(() => {}) }, undefined, undefined, text)
+      send(initialize)
+      await until(lines, 1)
+      stdin.end()
+      await done
+      expect((lines[0] as { result: { instructions?: string } }).result.instructions).toBe(text)
+    }
   })
 
   it('bricht der Client den Aufruf ab, bricht die Frage an die Tür ab; die Wartezeit der Operation geht mit (agenten-zugriff/30)', async () => {

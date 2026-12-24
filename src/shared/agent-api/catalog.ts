@@ -1,13 +1,13 @@
 /**
  * Der Katalog der Agenten-API (agenten-zugriff/14, 24, ADR 0034, ADR 0047): die Operationen des Kerns
- * (`./kernel-operations.ts`), dann die der Kern-Erweiterungen in der Folge von `corePlugins` (`operations` in
- * `definePlugin`), wie der Ereigniskatalog (ADR 0033). Das Werkzeug des MCP-Servers `minimap` (`./mcp-face.ts`), der
+ * (`./kernel-operations.ts`), dann die der Kern-Erweiterungen in der Folge von `corePluginsWithContract` (`operations`
+ * in `definePlugin` oder, wenn ihre Schemas den Einstieg der Oberfläche belasten, in `<id>/contract.ts`), wie der Ereigniskatalog (ADR 0033). Das Werkzeug des MCP-Servers `minimap` (`./mcp-face.ts`), der
  * Befehl der CLI, die Exitcodes und die Gründe der Überwachung entstehen daraus.
  *
  * Er ist vollständig, gleich ob eine Erweiterung gerade an ist. Was ein Aufrufer sieht und rufen kann, sagt zur
  * Laufzeit das Tor (`src/main/agent-api/gate.ts`). Neue Operation: `docs/howto/neue-operation-der-agenten-api.md`.
  */
-import { corePlugins } from '../plugins'
+import { corePluginsWithContract } from '../plugins/contracts'
 import type { Plugin } from '../plugins/define'
 import type { AgentOperation, OperationCatalog } from './define-operation'
 import { KERNEL_OPERATIONS } from './kernel-operations'
@@ -39,4 +39,4 @@ export function unitedOperations(
 }
 
 /** Alle Operationen; die Reihenfolge ist die von `tools/list`. */
-export const AGENT_OPERATIONS: OperationCatalog = unitedOperations(KERNEL_OPERATIONS, corePlugins)
+export const AGENT_OPERATIONS: OperationCatalog = unitedOperations(KERNEL_OPERATIONS, corePluginsWithContract)

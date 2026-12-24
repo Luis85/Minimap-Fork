@@ -2,7 +2,8 @@
  * Haupt-Teil der Interaktionsseiten (agent-driven-interactions, wie die Inbox in erweiterungen/08; vorher im
  * Zusammenbau): `provides` baut Controller, Gateway, Vorbereitung je Lauf und den App-Rahmen mit seinem
  * Browser-Host, `routes` meldet den Bereich `interactions` an, `contributes` gibt dem Kern die Vorbereitung eines
- * Laufs für den MCP-Server `minimap-interactions` und die Frage, ob eine Seite ein Gast ist. Abgeschaltet endet all
+ * Laufs für den MCP-Server `minimap-interactions` und die Frage, ob eine Seite ein Gast ist, `operations` beantwortet
+ * dieselben Werkzeuge am Server `minimap` (agenten-zugriff/26). Abgeschaltet endet all
  * das mit dem Bereich der Erweiterung: Kein Lauf bekommt den Server, kein Gast bleibt offen; der Speicher in den
  * App-Daten bleibt, wie er ist.
  */
@@ -49,6 +50,7 @@ import type { CoreFields } from '../core-fields'
 import type { CoreContext } from '../core-context'
 import { defineMainPlugin, type PluginScope } from '../define'
 import { composeInteractions, placesOf, type InteractionPorts } from './parts'
+import { interactionHandlers, interactionsOn } from './operations'
 import { studioExchangeOf } from './studio-exchange'
 
 /** Was der Teil aus dem Zusammenbau braucht; `routeAll` prüft beim Übersetzen, dass `RouteDependencies` es hat. */
@@ -295,6 +297,8 @@ export const interactionsMain = defineMainPlugin(interactionsWithContract, {
       changed: provided.notify.library
     })
   }),
+  operations: ({ provided }) => interactionHandlers(provided.agentController),
+  operationsOn: interactionsOn,
   contributes: {
     interactionLaunch: ({ provided }, run) => provided.launch?.prepare(run) ?? Promise.resolve(undefined),
     interactionSessions: ({ provided }) => provided.launch?.sessions,

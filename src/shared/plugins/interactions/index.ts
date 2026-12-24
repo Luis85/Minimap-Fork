@@ -13,6 +13,8 @@ import { interactions as de } from '../../i18n/de/interactions'
 import { interactions as en } from '../../i18n/en/interactions'
 import { interactionExport as exportDe } from '../../i18n/de/interaction-export'
 import { interactionExport as exportEn } from '../../i18n/en/interaction-export'
+import { interactionReasons as reasonsDe } from '../../i18n/de/interaction-reasons'
+import { interactionReasons as reasonsEn } from '../../i18n/en/interaction-reasons'
 import { studioExchange as exchangeDe } from '../../i18n/de/studio-exchange'
 import { studioExchange as exchangeEn } from '../../i18n/en/studio-exchange'
 import { defineEvents } from '../../contract/events/define-events'
@@ -31,9 +33,23 @@ export const interactionsPlugin = definePlugin({
     'pins-changed': { summary: 'An interaction page was pinned, made a tool or unpinned.' }
   }),
   messages: {
-    de: { interactions: de, interactionAccess: accessDe, studioExchange: exchangeDe, interactionExport: exportDe },
-    en: { interactions: en, interactionAccess: accessEn, studioExchange: exchangeEn, interactionExport: exportEn }
+    de: {
+      interactions: de,
+      interactionAccess: accessDe,
+      studioExchange: exchangeDe,
+      interactionExport: exportDe,
+      interactionReasons: reasonsDe
+    },
+    en: {
+      interactions: en,
+      interactionAccess: accessEn,
+      studioExchange: exchangeEn,
+      interactionExport: exportEn,
+      interactionReasons: reasonsEn
+    }
   },
+  // Die Operationen dazu stehen in `./operations.ts` und kommen erst in `./contract.ts` dazu.
+  reasonWords: (m) => m.interactionReasons,
   // Die globale Vorgabe der Aktivierung (Q75); eine Umgebung kann sie überschreiben (Ticket 10, Q92).
   // Der Skill `minimap-interactions` (Ticket 14, Q49): ausdrücklich einzuschalten, wirkt ab dem nächsten Lauf.
   settings: {

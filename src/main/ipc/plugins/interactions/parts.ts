@@ -189,6 +189,24 @@ export function composeInteractions(
   })
   // Live-Freigaben einzelner Felder nur im Speicher (Ticket 18): get_state liest sie, der Rahmen setzt sie.
   const live = createLiveGrants()
+  // Der Weg jedes Agenten, über das Gateway und die Operationen des Servers `minimap` (agenten-zugriff/26): Doku
+  // (Ticket 14), eigene Komponenten (Ticket 59) und Katalog (Ticket 13) stehen vorn; Custom-Seiten gehen erst durch die
+  // Veröffentlichungsprüfung (Ticket 12).
+  const agentController = createLiveState({
+    controller: createDocs({
+      controller: createComponents({
+        // Verwendungen eigener Komponenten (Ticket 60) bekommen ihre Definition hinter dem Katalog, damit auch
+        // create_from_template und update_interaction sie durchlaufen.
+        controller: createCatalog({
+          controller: createComponentUses({ controller: publication ?? controller, library: components }),
+          library
+        }),
+        library: components
+      })
+    }),
+    live,
+    interactionOf: (id) => controller.book().interactions[id]
+  })
   // Endet die Erweiterung, verliert jeder Lauf seinen Grant (`dispose`).
   const gateway = own(
     createInteractionGateway({
@@ -198,23 +216,7 @@ export function composeInteractions(
       token: () => randomBytes(32).toString('base64url'),
       platform,
       canonical: (path) => parts.canonicalPath(path),
-      // Doku (Ticket 14), eigene Komponenten (Ticket 59) und Katalog (Ticket 13) stehen vorn; Custom-Seiten gehen erst durch die
-      // Veröffentlichungsprüfung (Ticket 12).
-      controller: createLiveState({
-        controller: createDocs({
-          controller: createComponents({
-            // Verwendungen eigener Komponenten (Ticket 60) bekommen ihre Definition hinter dem Katalog, damit auch
-            // create_from_template und update_interaction sie durchlaufen.
-            controller: createCatalog({
-              controller: createComponentUses({ controller: publication ?? controller, library: components }),
-              library
-            }),
-            library: components
-          })
-        }),
-        live,
-        interactionOf: (id) => controller.book().interactions[id]
-      })
+      controller: agentController
     })
   )
   const launch =
@@ -259,6 +261,7 @@ export function composeInteractions(
   }
   return {
     controller,
+    agentController,
     gateway,
     launch,
     frame,

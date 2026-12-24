@@ -28,6 +28,7 @@ import {
 } from '../../../shared/interactions/mcp'
 import { docsPathOf } from '../../../shared/interactions/docs/paths'
 import { refuse, type Refusal } from '../../../shared/interactions/reasons'
+import { SKILL_INSTRUCTIONS } from '../../../shared/interactions/tool-descriptions'
 import { interactionToolDescriptors } from './tools'
 
 interface ServerIo {
@@ -45,14 +46,6 @@ interface ServerIo {
 export const SERVER_INSTRUCTIONS =
   'Minimap interactive pages. If every tool returns unavailable after this server restarted, ' +
   "this run's access is used up: do not retry, ask the user in the conversation; the next run gets access again."
-
-/**
- * Mit eingeschaltetem Skill (Ticket 14, Q49) zusätzlich: wie ein Skill erst Name und Zweck, den Text holt der Agent
- * selbst über get_docs. Ausgeschaltet bleibt die Anweisung wie ohne Skill.
- */
-const SKILL_INSTRUCTIONS =
-  'The user enabled the skill minimap-interactions. Before you offer or create a page, read get_docs ' +
-  '{"path":"skill"} once in this run and follow it; short factual answers stay in the conversation.'
 
 /** Die Anweisung des Servers; mit Skill um dessen Hinweis ergänzt. */
 const serverInstructions = (skill: boolean): string =>
