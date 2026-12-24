@@ -68,12 +68,12 @@ Minimap zeichnet C4-Sichten überall gleich: in der App, im Export und über die
 ## Tickets
 
 - `.scratch/agent-driven-interactions/issues/73-app-nutzt-neue-layouts.md`: offen
-- `.scratch/agent-driven-interactions/issues/75-veraltete-belege-erkennen.md`: offen
-- `.scratch/agent-driven-interactions/issues/76-check-meldet-bildmaengel.md`: offen
-- `.scratch/agent-driven-interactions/issues/77-belege-pruefbar.md`: offen
-- `.scratch/agent-driven-interactions/issues/78-fokus-blendet-ab.md`: offen
-- `.scratch/agent-driven-interactions/issues/79-fehler-und-anleitung.md`: offen
-- `.scratch/agent-driven-interactions/issues/81-skill-eli5.md`: offen
+- `.scratch/agent-driven-interactions/issues/75-veraltete-belege-erkennen.md`: Nachprüfen
+- `.scratch/agent-driven-interactions/issues/76-check-meldet-bildmaengel.md`: Nachprüfen
+- `.scratch/agent-driven-interactions/issues/77-belege-pruefbar.md`: Nachprüfen
+- `.scratch/agent-driven-interactions/issues/78-fokus-blendet-ab.md`: Nachprüfen
+- `.scratch/agent-driven-interactions/issues/79-fehler-und-anleitung.md`: Nachprüfen
+- `.scratch/agent-driven-interactions/issues/81-skill-eli5.md`: Nachprüfen
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
