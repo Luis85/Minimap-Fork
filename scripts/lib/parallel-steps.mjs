@@ -48,24 +48,34 @@ export function projectChecks(node, root, { incremental }) {
   ]
 }
 
-/** Die vier Typprüfungen mit dem Node-Programm `node` im Wurzelordner `root`. */
-export function typecheckSteps(node, root) {
+/** Was ein kleiner Rechner auslässt (testarchitektur/101): `vue-tsc` braucht gut 4,5 GB. */
+export const SKIPPED_WHEN_SMALL = ['Typen: Oberfläche (vue-tsc)']
+
+/**
+ * Die vier Typprüfungen mit dem Node-Programm `node` im Wurzelordner `root`; auf einem kleinen Rechner (`small`) ohne
+ * `SKIPPED_WHEN_SMALL`.
+ */
+export function typecheckSteps(node, root, { small = false } = {}) {
   const tsc = join(root, 'node_modules', 'typescript', 'bin', 'tsc')
   return [
-    ...projectChecks(node, root, { incremental: true }).map(({ name, file, args }) => ({ name, file, args })),
+    ...projectChecks(node, root, { incremental: true })
+      .map(({ name, file, args }) => ({ name, file, args }))
+      .filter(({ name }) => !small || !SKIPPED_WHEN_SMALL.includes(name)),
     { name: 'Typen: scripts/', file: node, args: [tsc, ...check('scripts', 'tsconfig.scripts.json', true)] }
   ]
 }
 
 /** Die Vitest-Projekte von `check:fast`: alle außer `lint`. */
-const FAST_PROJECTS = ['node', 'node-io', 'dom', 'renderer-node', 'ssr', 'clickdummy']
+export const FAST_PROJECTS = ['node', 'node-io', 'dom', 'renderer-node', 'ssr', 'clickdummy']
 
 /**
  * `check:fast`: Typprüfung, oxlint und die betroffenen Tests der Projekte node, node-io, dom, renderer-node, ssr und
  * clickdummy (`changed`: Argumente). `code: false` lässt die Typprüfung aus (change-scope.mjs); `readers` sind Tests, die
- * geänderte Doku lesen (doc-readers.mjs) und die `--changed` nicht findet (infrastructure/38).
+ * geänderte Doku lesen (doc-readers.mjs) und die `--changed` nicht findet (infrastructure/38). Bahnen wie in `runLanes`:
+ * Die beiden Vitest-Läufe folgen aufeinander, denn jeder nimmt sich die Hälfte der Kerne; auf einem kleinen Rechner
+ * (`small`) folgt alles aufeinander.
  */
-export function checkFastSteps(node, root, changed, { code = true, readers = [] } = {}) {
+export function checkFastLanes(node, root, changed, { code = true, readers = [], small = false } = {}) {
   const vitest = join(root, 'node_modules', 'vitest', 'vitest.mjs')
   const oxlint = join(root, 'node_modules', 'oxlint', 'bin', 'oxlint')
   const projects = FAST_PROJECTS.flatMap((name) => ['--project', name])
@@ -74,13 +84,19 @@ export function checkFastSteps(node, root, changed, { code = true, readers = [] 
     file: node,
     args: [vitest, 'run', '--passWithNoTests', ...args, ...projects]
   })
-  return [
-    ...(code ? typecheckSteps(node, root) : []),
-    { name: 'oxlint', file: node, args: [oxlint] },
-    tests('Vitest (betroffene Tests)', changed),
-    ...(readers.length > 0 ? [tests('Vitest (Tests, die geänderte Doku lesen)', readers)] : [])
+  const lanes = [
+    ...(code ? typecheckSteps(node, root, { small }).map((step) => [[step]]) : []),
+    [[{ name: 'oxlint', file: node, args: [oxlint] }]],
+    [
+      [tests('Vitest (betroffene Tests)', changed)],
+      ...(readers.length > 0 ? [[tests('Vitest (Tests, die geänderte Doku lesen)', readers)]] : [])
+    ]
   ]
+  return small ? oneLane(lanes) : lanes
 }
+
+/** Alle Bahnen zu einer: ein Glied nach dem anderen, für kleine Rechner (testarchitektur/101). */
+export const oneLane = (lanes) => [lanes.flat()]
 
 const seconds = (ms) => `${(ms / 1000).toFixed(1).replace('.', ',')} s`
 
@@ -169,20 +185,20 @@ export async function runPhasesInTerminal(phases, root) {
   return ok ? 0 : 1
 }
 
-/** Für `check:push`: alle Bahnen im Ordner `root`, am Ende die gescheiterten Glieder; der Exit-Code des Ganzen. */
-export async function runLanesInTerminal(lanes, root) {
+/**
+ * Für `check:fast` und `check:push`: alle Bahnen im Ordner `root`, am Ende die gescheiterten Glieder und was ausgelassen
+ * ist (`skipped`); der Exit-Code des Ganzen.
+ */
+export async function runLanesInTerminal(lanes, root, skipped = []) {
   const start = terminalIo.now()
   const { ok, failed } = await runLanes(lanes, childIn(root), terminalIo)
   const time = seconds(terminalIo.now() - start)
   const verdict = ok
     ? `Alles bestanden (${time})`
     : `Gescheitert (${time}):${failed.map((name) => `\n- ${name}`).join('')}`
-  terminalIo.log(`\n${verdict}\n`)
+  terminalIo.log(`\n${verdict}\n${skippedLines(skipped)}`)
   return ok ? 0 : 1
 }
 
-/** Für die Skripte: die Schritte im Ordner `root` starten, ihre Ausgabe ins Terminal; der Exit-Code des Ganzen. */
-export async function runStepsInTerminal(steps, root) {
-  const { ok } = await runSteps(steps, childIn(root), terminalIo)
-  return ok ? 0 : 1
-}
+/** Eine Zeile je ausgelassenem Schritt, damit er nicht als bestanden gilt. */
+export const skippedLines = (skipped) => skipped.map((name) => `${name}: übersprungen, prüft die CI\n`).join('')
