@@ -37,8 +37,6 @@ export const openInEditor: BoardEditor = async ({ path, name }) => {
   const scope = useWhiteboardScopeStore()
   const documents = useCanvasDocumentsStore()
   const navigation = useWhiteboardNavigation()
-  // Fehlt dieser Teil, scheitert es hier, bevor sich etwas ändert.
-  await import('../components/canvas/CanvasView.vue')
   const before = { opened: library.opened, scope: scope.scope }
   const known =
     library.library?.scope === 'project' ? library.library.boards.find((one) => one.path === path) : undefined

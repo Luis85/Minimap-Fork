@@ -22,7 +22,7 @@ interface MergeInput {
   overwrite?: boolean
 }
 
-export type MergedWhiteboard = (MergedBoard & { text: string }) | { reason: 'changed' | 'newer-version' | 'too-large' }
+type MergedWhiteboard = (MergedBoard & { text: string }) | { reason: 'changed' | 'newer-version' | 'too-large' }
 
 /** Die strittigen Felder der Knoten aus `mine`. */
 function withMine(doc: CanvasDoc, mine: CanvasDoc, conflicts: readonly MergeConflict[]): CanvasDoc {

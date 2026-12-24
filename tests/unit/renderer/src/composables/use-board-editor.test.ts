@@ -10,8 +10,6 @@ import { useWhiteboardScopeStore } from '@src/renderer/src/stores/whiteboard-sco
 import { fakeApi } from '@tests/unit/api-module'
 import type { CanvasState } from '@src/shared/canvas/model'
 
-vi.mock('@src/renderer/src/components/canvas/CanvasView.vue', () => ({ __esModule: true, default: {} }))
-
 const plan = { path: 'Whiteboards/Plan.canvas', name: 'Plan' }
 const mine = { scope: 'personal', path: 'Meins.canvas', name: 'Meins' } as const
 
