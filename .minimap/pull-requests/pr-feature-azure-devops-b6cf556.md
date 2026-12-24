@@ -63,17 +63,17 @@ github:
 
 ## Worum es geht
 
-Minimap soll ein Azure-DevOps-Projekt über die az CLI anbinden, als eigene, abschaltbare Kern-Erweiterung. Das erste Inkrement liest nur: Work Items des Backlogs als Markdown in einem eigenen Ordner, dazu Pull Requests mit Policies und Pipeline-Läufen in der bestehenden PR-Ansicht. Stand: Verbindung und Backlog (Tickets 02 bis 05) sind gebaut und im Review, Pull Requests und CI noch nicht. Am echten Dienst ist nichts geprüft.
+Minimap soll ein Azure-DevOps-Projekt über die az CLI anbinden, als eigene, abschaltbare Kern-Erweiterung. Das erste Inkrement liest nur: Work Items des Backlogs als Markdown in einem eigenen Ordner, dazu Pull Requests mit Policies und Pipeline-Läufen in der bestehenden PR-Ansicht. Stand: Verbindung und Backlog (Tickets 02 bis 05) sind gebaut; 03 bis 05 warten auf die Abnahme, bei 02 fehlen zwei Nachweise. Pull Requests und CI sind noch nicht gebaut. Am echten Dienst ist nichts geprüft.
 
 ## Tickets
 
 - `.scratch/azure-devops/issues/01-clickdummy.md` fertig, vom Nutzer abgenommen
-- `.scratch/azure-devops/issues/02-verbinden.md` gebaut, im Review
-- `.scratch/azure-devops/issues/03-backlog-abrufen.md` gebaut, im Review
-- `.scratch/azure-devops/issues/04-backlog-aktualisieren.md` gebaut, im Review
-- `.scratch/azure-devops/issues/05-backlog-seite.md` gebaut, im Review
-- `.scratch/azure-devops/issues/06-pull-requests.md` offen, Entwurf nach #324 zu prüfen
-- `.scratch/azure-devops/issues/07-checks.md` offen, Entwurf nach #324 zu prüfen
+- `.scratch/azure-devops/issues/02-verbinden.md` gebaut, offen: macOS und Windows, englische Seite
+- `.scratch/azure-devops/issues/03-backlog-abrufen.md` gebaut, zur Abnahme
+- `.scratch/azure-devops/issues/04-backlog-aktualisieren.md` gebaut, zur Abnahme
+- `.scratch/azure-devops/issues/05-backlog-seite.md` gebaut, zur Abnahme
+- `.scratch/azure-devops/issues/06-pull-requests.md` offen, gemeinsamer PR-Teil für GitHub und Azure in Planung
+- `.scratch/azure-devops/issues/07-checks.md` offen, gemeinsamer PR-Teil für GitHub und Azure in Planung
 - `.scratch/azure-devops/issues/08-echtes-projekt.md` offen, braucht ein Testprojekt
 
 ## Änderungen
@@ -81,7 +81,7 @@ Minimap soll ein Azure-DevOps-Projekt über die az CLI anbinden, als eigene, abs
 - Bereich `.scratch/azure-devops/`: Plan, Recherche zur az CLI und acht Tickets.
 - Clickdummy `.scratch/azure-devops/prototype/azure-devops-lesen/`: Verbinden, Backlog-Seite, Azure-PRs.
 - Kern-Erweiterung „Azure DevOps“ (`src/*/azure-devops/`, Adapter `src/main/adapters/azure-cli/`): Verbinden, Backlog abrufen und aktualisieren, Liste.
-- `docs/adr/0050-azure-devops-lesen-ueber-die-az-cli.md`, vorgeschlagen.
+- `docs/adr/0050-azure-devops-lesen-ueber-die-az-cli.md`, angenommen.
 
 ## Prüfung
 

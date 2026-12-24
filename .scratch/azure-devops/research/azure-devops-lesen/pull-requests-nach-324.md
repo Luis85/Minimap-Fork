@@ -1,5 +1,7 @@
 # Azure-PRs lesen: Entwurf gegen den Stand nach #324
 
+> Seit Entscheidung 26 (24.12.2026) gelten Abschnitt 3 und 6 nicht mehr: PRs beider Dienste nutzen denselben Teil. Die Stellen in Abschnitt 1, 2 und 4 bleiben als Fundliste für den Umbau gültig.
+
 Vorarbeit zu den Tickets 06 und 07. Die Fragen in Abschnitt 6 entscheidet der Nutzer; was entschieden ist, steht im Plan.
 
 **Ergebnis:** Der Ansatz trägt (Fähigkeit, eigener Schlüssel im Profil, abgeleitete Zuordnung). Vor Ticket 06 sind aber fünf Dinge zu klären: Abbrechen, Projektsperre, Zuordnung und Klassifikation im Hauptprozess, Vertrag für Checks und Diff, Verhalten bei abgeschalteter Erweiterung.

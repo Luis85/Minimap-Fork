@@ -60,6 +60,14 @@ Grundlage: [ADR 0050](../../../docs/adr/0050-azure-devops-lesen-ueber-die-az-cli
 - HTML wird im Hauptprozess ohne neues Paket in einfaches Markdown gewandelt (Absätze, Überschriften, Listen, Links mit `http(s)`, Code, fett, kursiv; alles andere als Text). Bilder werden Links, nichts wird nachgeladen. Auch vorhandenes Markdown geht durch denselben Filter für rohes HTML. Ist das Format eines Feldes unbekannt, entscheidet, ob der Text HTML-Tags enthält. Die API-Version steht fest im Adapter (7.1). Titel, Bereich, Iteration und Name sind ebenso fremd: Sie gehen durch denselben Filter und nur über den YAML-Serialisierer ins Frontmatter. Eine Zeile über dem Text kennzeichnet den Inhalt als aus Azure DevOps übernommen.
 - Seite „Azure DevOps“ im Ribbon: Liste mit Hierarchie, Typ und Status als Wort, Filter, Stand mit Uhrzeit, „Abrufen“ und „Abbrechen“; ein Klick öffnet die Datei. Sie liest nur Dateien, geht also ohne Netz, ohne az und ohne Bestätigung; die Bestätigung braucht erst „Abrufen“. Liegen Dateien vor, die dieser Rechner nie abgerufen hat, steht statt der Uhrzeit „Auf diesem Rechner noch nicht abgerufen“. Work Items mit einem Elternteil außerhalb der Liste stehen auf oberster Ebene.
 
+**Pull Requests, neuer Ansatz** (Entscheidung 26; Vorschlag, noch nicht bestätigt). Er ersetzt die drei folgenden Abschnitte, soweit sie Azure neben GitHub stellen.
+
+- Ein PR hat einen entfernten Teil mit `provider` (`github` oder `azure-devops`), Repository, Nummer, Zustand, Autor und Signalen. Er löst `github` in Vertrag und Oberfläche ab. Alte Zustände und Datensätze mit `github` bleiben lesbar.
+- Ein Port für beide Dienste: Liste, Details, Kommentare, Koppeln, Veröffentlichen, Merge. `gh` und az sind je ein Adapter; der PR-Dienst wählt nach `provider`, ohne Datensatz nach `origin`. ADR 0050 hatte den Umbau von GitHub verworfen und ist dann zu ergänzen.
+- Ein lokaler PR wird wie bei GitHub ausdrücklich gekoppelt, und die Kopplung steht im Datensatz. Damit entfallen die abgeleitete Zuordnung (Entscheidung 11), „ungeklärt“ und die Sperre des lokalen Merges.
+- Checks erscheinen für beide Dienste an derselben Stelle und in derselben Form. „Abgleichen“ holt alle verbundenen Dienste; scheitert einer, bleibt der andere.
+- Unterschiede der Dienste sind Eigenschaften des Adapters, keine Fälle in der Oberfläche.
+
 **Pull Requests** (A5, A7, A8). Fähigkeit `pull-request-source` mit `list` und `inspect`, beide asynchron. Nur die Instanz des PR-Dienstes in der PR-Erweiterung ruft sie auf. Die übrigen (`autopilot-parts.ts`, `pr-removal.ts`, `pr-automation.ts`) lesen denselben gespeicherten Stand.
 
 - Gespeichert wird die Azure-Liste im Profil unter einem eigenen, optionalen Schlüssel mit eigenem Zeitpunkt, nicht in `remote`. `PullRequest` bekommt ein optionales Feld `azure`; alte Zustände bleiben gültig. Im Datensatz `.minimap/pull-requests/<id>.md` steht nichts Neues.
@@ -115,6 +123,7 @@ Grundlage: [ADR 0050](../../../docs/adr/0050-azure-devops-lesen-ueber-die-az-cli
 23. Nach „Behalten“ fragt Minimap zu einer von Hand geänderten Datei erst wieder, wenn sich das Work Item in Azure DevOps ändert; gemerkt wird das je Rechner · sonst fragt jeder Abruf neu · Nutzer, 23.12.2026 · betrifft A4
 24. Auch bei einer unbestätigten Verbindung steht der Stand über der Liste, etwa „Auf diesem Rechner noch nicht abgerufen“ · sonst ist nicht zu sehen, wie alt sie ist · Nutzer, 23.12.2026, weicht vom Clickdummy ab · betrifft A4
 25. Eine unbestätigte Verbindung lässt sich mit „Trennen“ verwerfen · sonst bleibt ein falsches Projekt aus dem Repository stehen · Nutzer, 23.12.2026, weicht vom Clickdummy ab · betrifft A2
+26. Die PR-Implementierung wird so erweitert, dass sie GitHub und Azure DevOps trägt. Ein PR verhält sich für den Nutzer immer gleich, mit denselben Reitern, und trägt eine Kennung, ob er von GitHub oder Azure DevOps kommt · Nutzer, 24.12.2026 · beantwortet 17, ersetzt den Weg neben GitHub im Entwurf; betrifft A5, A6, A8. Offen: ob das auch Schreiben umfasst (2, A7) und ob es bei allen Repositories des Projekts bleibt (13)
 
 ## Gates
 

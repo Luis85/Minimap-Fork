@@ -38,3 +38,5 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 2, 
   - Prüfung: critical · Test je Form, kein lokaler Merge · manual
 
 ## Comments
+
+2026-12-24 · Entscheidung 26 ändert den Ansatz: ein gemeinsamer PR-Teil für GitHub und Azure DevOps statt Azure neben GitHub. Kriterien und Zuschnitt werden neu gefasst, sobald der Umfang (Schreiben, Repositories) entschieden ist.
