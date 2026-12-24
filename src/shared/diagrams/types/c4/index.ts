@@ -31,13 +31,21 @@ function partsOf(shown: C4ResolvedView): string[] {
 function opened(model: C4Model): OpenDiagram | undefined {
   const [first, ...rest] = model.views.map(({ id, kind, title }) => ({ id, kind, title }))
   if (!first) return undefined
+  const names = new Map(model.elements.map(({ id, label }) => [id, label]))
   return {
     views: [first, ...rest],
     // Ob ein Beleg stimmt, prüft das Kommando am Projekt; „ungeprüft“ wäre hier nur Rauschen.
     hints: c4Findings(model, c4Evidence(model, undefined))
       .filter(({ kind }) => kind !== 'unchecked_path')
       .map(({ kind, target }) => ({ rule: kind, target })),
-    sources: model.elements.map(({ id, label, source }) => ({ id, label, source })),
+    sources: [
+      ...model.elements.map(({ id, label, source }) => ({ id, label, source })),
+      ...model.relations.map(({ id, from, to, label, source }) => ({
+        id,
+        label: `${names.get(from)} → ${names.get(to)}: ${label}`,
+        source
+      }))
+    ],
     partsOf(viewId) {
       const shown = resolveC4View(model, viewId)
       return shown ? partsOf(shown) : []
@@ -61,7 +69,7 @@ export const c4Diagram: DiagramType = {
     'Elements: {id, label, kind, description, technology?, parent?, source?, ref?}. kind: person, system, container (parent system), component (parent container), code (parent component), node, infra (parent node), instance (parent node, ref to the system or container it runs).',
     'container, component, code, node and infra need technology.',
     'source is "path/in/project:line" and proves the element. Leave it out when nothing in the project proves it; the picture then says "assumption".',
-    'Relations: {id, from, to, label, protocol}. label is the action in the words of the domain ("sends the invoice"), not "uses".',
+    'Relations: {id, from, to, label, protocol, source?}. source is the line that makes the call; without it the line is dashed as an assumption. label is the action in the words of the domain ("sends the invoice"), not "uses".',
     'Views: {id, kind, title, scope?, environment?, members, links}. members and links are ids. Every kind but landscape needs scope: a system for context and container, a container for component, a component for code.',
     'Reuse the same elements and relations across views, so a story can zoom in without changing names.',
     'In a dynamic view links are the steps in order, and focus can name one as "step:3".',
@@ -95,7 +103,14 @@ export const c4Diagram: DiagramType = {
       { id: 'buys', from: 'customer', to: 'shop', label: 'orders goods', protocol: 'HTTPS' },
       { id: 'charges', from: 'shop', to: 'payments', label: 'charges the card', protocol: 'HTTPS' },
       { id: 'browses', from: 'customer', to: 'web', label: 'puts goods in the cart', protocol: 'HTTPS' },
-      { id: 'orders', from: 'web', to: 'api', label: 'sends the order', protocol: 'JSON over HTTPS' },
+      {
+        id: 'orders',
+        from: 'web',
+        to: 'api',
+        label: 'sends the order',
+        protocol: 'JSON over HTTPS',
+        source: 'web/main.ts:1'
+      },
       { id: 'pays', from: 'api', to: 'payments', label: 'charges the card', protocol: 'HTTPS' }
     ],
     views: [

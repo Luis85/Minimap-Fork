@@ -201,6 +201,14 @@ describe('Baustein architecture', () => {
     expect(transmitted(mounted)).toBe(false)
   })
 
+  it('öffnet auch den Beleg einer Verbindung des gewählten Elements', async () => {
+    const mounted = mount()
+    await press(element(mounted, 'user'))
+    await press(mounted.wrapper.get('[data-test="c4-open-link-source"]'))
+    expect(mounted.api.explorer.existingFiles).toHaveBeenCalledWith(['src/main/ipc/routes/native.ts'])
+    expect(opened).toHaveBeenCalledWith(expect.any(String), { line: 12 })
+  })
+
   it('meldet eine Belegdatei außerhalb der Umgebung als Wort', async () => {
     const mounted = mount(null)
     await mounted.wrapper.get<HTMLSelectElement>('[data-test="c4-view-select"]').setValue('code')

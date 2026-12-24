@@ -48,7 +48,8 @@ describe('Diagramm-Kommandos', () => {
     expect(before.result['missingSources']).toEqual([
       { diagram: 'main', id: 'shop', source: 'README.md:1', problem: 'no_file' },
       { diagram: 'main', id: 'web', source: 'web/main.ts:1', problem: 'no_file' },
-      { diagram: 'main', id: 'api', source: 'api/server.ts:12', problem: 'no_file' }
+      { diagram: 'main', id: 'api', source: 'api/server.ts:12', problem: 'no_file' },
+      { diagram: 'main', id: 'orders', source: 'web/main.ts:1', problem: 'no_file' }
     ])
     await Promise.all(['web', 'api'].map((name) => mkdir(join(folder, name))))
     await writeFile(join(folder, 'README.md'), '# Shop\n')
@@ -60,7 +61,7 @@ describe('Diagramm-Kommandos', () => {
     await writeFile(join(folder, 'api/server.ts'), '1\n'.repeat(12))
     expect(await run('check', file, '--root', folder)).toMatchObject({
       code: 0,
-      result: { ok: true, missingSources: [], checkedSources: 3 }
+      result: { ok: true, missingSources: [], checkedSources: 4 }
     })
   })
 
@@ -69,7 +70,8 @@ describe('Diagramm-Kommandos', () => {
     expect(result['sources']).toEqual([
       { diagram: 'main', id: 'shop', source: 'README.md:1', text: '# Shop' },
       { diagram: 'main', id: 'web', source: 'web/main.ts:1', text: '1', hint: 'line_without_words' },
-      { diagram: 'main', id: 'api', source: 'api/server.ts:12', text: '1', hint: 'line_without_words' }
+      { diagram: 'main', id: 'api', source: 'api/server.ts:12', text: '1', hint: 'line_without_words' },
+      { diagram: 'main', id: 'orders', source: 'web/main.ts:1', text: '1', hint: 'line_without_words' }
     ])
   })
 

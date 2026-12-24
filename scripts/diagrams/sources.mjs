@@ -58,11 +58,11 @@ async function linesOf(root, path) {
 async function readSource(root, place, changes) {
   if (!place) return { problem: 'invalid_source' }
   const { lines, problem } = await linesOf(root, place.path)
-  if (problem) return { problem }
+  if (!lines) return { problem }
   // Ist über Änderungen nichts bekannt, meldet `changes` das einmal, statt jeden Beleg für veraltet zu erklären.
   const unchanged = changes.state !== 'known' || !changes.paths.has(place.path)
   const state = readSourceState(lines.length, place.line, unchanged)
-  return state === 'missing' ? { problem: 'no_such_line' } : { state, text: lines[place.line - 1].trim() }
+  return state === 'missing' ? { problem: 'no_such_line' } : { state, text: (lines[place.line - 1] ?? '').trim() }
 }
 
 /** Die Belege aller Diagramme: jeder mit dem Text seiner Zeile, dazu die fehlenden und die veralteten für sich. */
@@ -75,7 +75,7 @@ export async function checkSources(document, root, changesOf = changedSince) {
   for (const [diagram, { sources: all }] of document.diagrams)
     for (const { id, source } of all) {
       if (source === undefined) continue
-      const { problem, state, text } = await readSource(home, sourceOf(source), changes)
+      const { problem, state, text = '' } = await readSource(home, sourceOf(source), changes)
       if (problem) {
         missingSources.push({ diagram, id, source, problem })
         continue

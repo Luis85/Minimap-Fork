@@ -7,7 +7,7 @@ import type { C4Point } from '../../../interactions/c4/route'
 import type { DiagramWords } from '../../diagram-type'
 import { LINE, TEXT, type Scene, type SceneLine } from '../../scene'
 import { wrapText } from '../../wrap-text'
-import { cardHeight, cardOf } from './card'
+import { cardHeight, cardOf, linkText } from './card'
 
 const BOX = 212
 const COLUMN = 272
@@ -53,9 +53,9 @@ export function sequenceScene(shown: C4ResolvedView, words: DiagramWords): Scene
           [to, y]
         ]
     const label = { area, action, protocol, place: own ? ('beside' as const) : ('center' as const), backdrop: true }
-    const [start, end] = [names.get(relation.from) ?? '', names.get(relation.to) ?? '']
-    const title = words.stepped(step, words.link(start, end, relation.label, relation.protocol))
-    return [{ ids: [relation.id, stepId(step)], from: relation.from, to: relation.to, points, title, label }]
+    const { title, assumed } = linkText(relation, names, words)
+    const ids = [relation.id, stepId(step)]
+    return [{ ids, from: relation.from, to: relation.to, points, title: words.stepped(step, title), assumed, label }]
   })
   const bottom = y + STEP_GAP
   return {

@@ -51,6 +51,7 @@ export type DiagramWords = Pick<
   | 'assumption'
   | 'legendBoundary'
   | 'legendLink'
+  | 'legendAssumedLink'
   | 'link'
   | 'revision'
   | 'environment'

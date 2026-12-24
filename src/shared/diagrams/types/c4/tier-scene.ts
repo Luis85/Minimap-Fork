@@ -8,7 +8,7 @@ import { overlaps, type C4Rect } from '../../../interactions/c4/route'
 import type { DiagramWords } from '../../diagram-type'
 import { LINE, TEXT, type Scene, type SceneGroup } from '../../scene'
 import { textWidth, wrapText } from '../../wrap-text'
-import { cardHeight, cardOf, type Card } from './card'
+import { cardHeight, cardOf, linkText, type Card } from './card'
 import { framed } from './framed'
 import { BOX_WIDTH, tierGrid, type Grid } from './tier-grid'
 import { placeLabels, segmentRects } from './tier-labels'
@@ -95,13 +95,13 @@ export function tierScene(model: C4Model, shown: C4ResolvedView, words: DiagramW
   const lines = routes.lines.map(({ index, points }, at) => {
     const { relation } = shown.links[index]!
     const { action, protocol } = texts[index]!
-    const { from, to, label, protocol: how } = relation
+    const { from, to } = relation
     return {
       ids: [relation.id],
       from,
       to,
       points,
-      title: words.link(names.get(from) ?? from, names.get(to) ?? to, label, how),
+      ...linkText(relation, names, words),
       label: { ...spots[at]!, action, protocol }
     }
   })

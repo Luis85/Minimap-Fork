@@ -131,6 +131,20 @@ describe('Typ c4', () => {
   })
 })
 
+describe('Belege an Verbindungen', () => {
+  it('strichelt eine Verbindung ohne Beleg und nennt sonst die Stelle', async () => {
+    const document = read(fileWith({ type: 'c4', ...DIAGRAM_TYPES[0]?.example }))
+    const { svg, links } = await picture(document, 'containers')
+    const dashed = [...svg.matchAll(/<title>([^<]+) · [^<]*<\/title><polyline[^>]*stroke-dasharray/g)]
+    expect(dashed.map((match) => match[1])).toEqual([
+      'Customer → Storefront: puts goods in the cart · HTTPS',
+      'Order API → Payment provider: charges the card · HTTPS'
+    ])
+    expect(links.find((link) => link.startsWith('Storefront'))).toMatch(/ · web\/main\.ts:1$/)
+    expect(svg).toContain(words.legendAssumedLink)
+  })
+})
+
 describe('Fokus', () => {
   const document = read(fileWith({ type: 'c4', ...DIAGRAM_TYPES[0]?.example }))
   const faint = (svg: string) =>
@@ -146,6 +160,13 @@ describe('Fokus', () => {
       'Customer',
       'Payment provider'
     ])
+  })
+
+  it('lässt den Text der abgeblendeten Teile stehen', async () => {
+    const textsOf = (svg: string) =>
+      [...svg.matchAll(/<text[^>]*>(.*?)<\/text>/g)].map((match) => match[1]?.replace(/<[^>]*>/g, '')).sort()
+    const [plain, focused] = [await picture(document, 'containers'), await picture(document, 'containers', ['orders'])]
+    expect(textsOf(focused.svg)).toEqual(textsOf(plain.svg))
   })
 
   it('nennt im Ablauf einen einzelnen Schritt', async () => {

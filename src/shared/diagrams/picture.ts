@@ -2,7 +2,7 @@
 import type { DiagramProblem, DiagramWords } from './diagram-type'
 import type { DiagramTarget } from './document'
 import { strongIn, type Scene } from './scene'
-import { arrowMarkers, sceneSvg } from './scene-svg'
+import { arrowMarkers, ASSUMED_DASH, sceneSvg } from './scene-svg'
 import { DIAGRAM_FONT, escapeXml, THEME_COLORS, type DiagramTheme } from './theme'
 import { wrapText } from './wrap-text'
 
@@ -44,13 +44,17 @@ function legendOf(scene: Scene, words: DiagramWords, theme: DiagramTheme): { mar
   const color = THEME_COLORS[theme]
   const swatch = (stroke: string, dash: string) =>
     `<rect y="-11" width="20" height="13" rx="3" fill="none" stroke="${stroke}" stroke-width="1.5" stroke-dasharray="${dash}"/>`
-  const arrow = `<line x1="0" y1="-5" x2="20" y2="-5" stroke="${color.line}" stroke-width="1.5" marker-end="url(#arrow)"/>`
+  const arrow = (dash = '') =>
+    `<line x1="0" y1="-5" x2="20" y2="-5" stroke="${color.line}" stroke-width="1.5"${dash} marker-end="url(#arrow)"/>`
   return [
     ...(scene.boxes.some(({ assumed }) => assumed)
-      ? [{ mark: swatch(color.frame.system, '6 4'), label: words.assumption }]
+      ? [{ mark: swatch(color.frame.system, ASSUMED_DASH), label: words.assumption }]
       : []),
     ...(scene.groups.length ? [{ mark: swatch(color.boundary, '3 4'), label: words.legendBoundary }] : []),
-    ...(scene.lines.length ? [{ mark: arrow, label: words.legendLink }] : [])
+    ...(scene.lines.length ? [{ mark: arrow(), label: words.legendLink }] : []),
+    ...(scene.lines.some(({ assumed }) => assumed)
+      ? [{ mark: arrow(' stroke-dasharray="4 3"'), label: words.legendAssumedLink }]
+      : [])
   ]
 }
 
@@ -141,7 +145,10 @@ function contentOf(scene: Scene | undefined, focus: readonly string[]): Pick<Pic
   if (!scene) return { parts: [], links: [] }
   const strong = strongIn(scene, focus)
   return {
-    parts: scene.boxes.filter(({ id }) => strong.box(id)).map(({ id }) => id),
+    parts: [
+      ...scene.boxes.filter(({ id }) => strong.box(id)).map(({ id }) => id),
+      ...scene.lines.filter(strong.line).flatMap(({ ids }) => ids)
+    ],
     links: scene.lines.map(({ title }) => title)
   }
 }

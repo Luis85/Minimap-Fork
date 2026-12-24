@@ -50,6 +50,8 @@ export interface SceneLine {
   points: readonly C4Point[]
   /** Die ganze Verbindung als Satz, für Vorlesehilfen und die Liste unter dem Bild. */
   title: string
+  /** Ohne Beleg im Projekt: gestrichelt. */
+  assumed: boolean
   label: SceneLabel
 }
 

@@ -55,6 +55,19 @@ describe('C4-Modell: Negativfälle', () => {
     })
   })
 
+  it('nimmt an einer Beziehung einen Beleg im Projekt an und weist jeden anderen ab', () => {
+    const withSource = (value: string) => readC4Model(changed([{ pointer: '/relations/0/source', value }]))
+    expect(withSource('src/main/index.ts:12')).toMatchObject({
+      model: { relations: expect.arrayContaining([expect.objectContaining({ source: 'src/main/index.ts:12' })]) }
+    })
+    for (const wrong of ['src/main/index.ts', '../x.ts:1'])
+      expect(withSource(wrong)).toEqual({
+        reason: 'invalid_input',
+        path: '/relations/0/source',
+        rule: 'invalid_source'
+      })
+  })
+
   it('nennt bei fremden Feldern die Stelle als Formfehler', () => {
     expect(readC4Model(changed([{ pointer: '/views/0/zoom', value: 2 }]))).toEqual({
       reason: 'invalid_input',
