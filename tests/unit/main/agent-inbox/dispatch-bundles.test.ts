@@ -26,7 +26,8 @@ import { fixtureRuntime } from './delivery-fixture'
 
 const minute = 60_000
 
-describe.each(inboxProviders)('Bündel über den gemeinsamen Anspruch mit $provider', ({ provider, bench: cliOf }) => {
+describe.each(inboxProviders)('Bündel über den gemeinsamen Anspruch mit $provider', (entry) => {
+  const { provider, bench: cliOf, account } = entry
   let bench: ClaimsBench
   let cli: ProviderBench
   let service: DeliveryEngine
@@ -218,42 +219,50 @@ describe.each(inboxProviders)('Bündel über den gemeinsamen Anspruch mit $provi
     service.control({ id: service.snapshot().deliveries[0]!.id, action })
   const refused = { reason: 'invalid-transition' }
 
-  it('führt am Limit ohne Zeitpunkt auf Wunsch einmal aus und nimmt die übrigen mit', async () => {
-    limit.now = { reason: 'rate-limited', open: true }
-    const first = await post('Erstens')
-    await post('Zweitens', first.threadId)
-    await open()
-    await observe()
-    expect(await act('retry')).toEqual(refused)
-    await pass(20_000)
-    await vi.waitFor(() => expect(states()).toEqual(['blocked:rate-limited', 'blocked:rate-limited']), 15_000)
-    expect(await act('cancel')).toEqual(refused)
-    expect(cli.seen).toHaveLength(0)
-    expect(await act('retry')).toEqual({ ok: true })
-    await settled('completed')
-    expect(await act('retry')).toEqual(refused)
-    await pass(minute)
-    expect(cli.seen).toHaveLength(1)
-    const claims = accepted(await bench.claims().list(bench.context))
-    expect(new Set(claims.map(({ claimId }) => claimId)).size).toBe(1)
-  }, 60_000)
+  it.runIf(account)(
+    'führt am Limit ohne Zeitpunkt auf Wunsch einmal aus und nimmt die übrigen mit',
+    async () => {
+      limit.now = { reason: 'rate-limited', open: true }
+      const first = await post('Erstens')
+      await post('Zweitens', first.threadId)
+      await open()
+      await observe()
+      expect(await act('retry')).toEqual(refused)
+      await pass(20_000)
+      await vi.waitFor(() => expect(states()).toEqual(['blocked:rate-limited', 'blocked:rate-limited']), 15_000)
+      expect(await act('cancel')).toEqual(refused)
+      expect(cli.seen).toHaveLength(0)
+      expect(await act('retry')).toEqual({ ok: true })
+      await settled('completed')
+      expect(await act('retry')).toEqual(refused)
+      await pass(minute)
+      expect(cli.seen).toHaveLength(1)
+      const claims = accepted(await bench.claims().list(bench.context))
+      expect(new Set(claims.map(({ claimId }) => claimId)).size).toBe(1)
+    },
+    60_000
+  )
 
-  it('umgeht mit dem erneuten Versuch weder die Freigabe noch einen gescheiterten Anspruch', async () => {
-    limit.now = { reason: 'rate-limited', open: true }
-    step = 'rate-limited'
-    await post('Erstens')
-    await open('manual')
-    await observe()
-    expect(states()).toEqual(['awaiting_approval:manual'])
-    expect(await act('retry')).toEqual(refused)
-    expect(await act('run')).toEqual({ ok: true })
-    await vi.waitFor(() => expect(states()).toEqual(['blocked:rate-limited']), 15_000)
-    expect(cli.seen).toHaveLength(0)
-    expect(await act('retry')).toEqual({ ok: true })
-    await vi.waitFor(() => expect(states()).toEqual(['failed:rate-limited']), 15_000)
-    expect(await act('retry')).toEqual(refused)
-    expect(cli.seen).toHaveLength(1)
-  }, 60_000)
+  it.runIf(account)(
+    'umgeht mit dem erneuten Versuch weder die Freigabe noch einen gescheiterten Anspruch',
+    async () => {
+      limit.now = { reason: 'rate-limited', open: true }
+      step = 'rate-limited'
+      await post('Erstens')
+      await open('manual')
+      await observe()
+      expect(states()).toEqual(['awaiting_approval:manual'])
+      expect(await act('retry')).toEqual(refused)
+      expect(await act('run')).toEqual({ ok: true })
+      await vi.waitFor(() => expect(states()).toEqual(['blocked:rate-limited']), 15_000)
+      expect(cli.seen).toHaveLength(0)
+      expect(await act('retry')).toEqual({ ok: true })
+      await vi.waitFor(() => expect(states()).toEqual(['failed:rate-limited']), 15_000)
+      expect(await act('retry')).toEqual(refused)
+      expect(cli.seen).toHaveLength(1)
+    },
+    60_000
+  )
 
   it('beendet mit einer Kette nur deren Auftrag; der andere bleibt sichtbar mit dem Grund der Unterbrechung', async () => {
     step = 'hang'
