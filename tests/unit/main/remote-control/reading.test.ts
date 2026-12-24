@@ -1,9 +1,9 @@
 /** Sessions, die das Handy nur liest (remote-control/09): voller Verlauf in fester Größe, und nur, solange es darf. */
 import { describe, expect, it } from 'vitest'
-import { native } from '@src/shared/contract/native'
 import type { RemoteHistory } from '@src/shared/remote'
 import type { HistoryEntry } from '@src/shared/session'
-import { computer, inTerminal, route, said } from './remote-harness'
+import { said } from '@tests/fakes/session-history'
+import { computer, inTerminal, route } from './computer'
 
 const question: HistoryEntry = {
   kind: 'tool',
@@ -80,10 +80,10 @@ describe.each([
   })
 
   it('liefert nichts, wenn die Freigabe endet, während es liest', async () => {
-    const { chat, id, a, call, sessionHistory } = await outside(said('Geheim'), open)
+    const { chat, id, shares, sessionHistory } = await outside(said('Geheim'), open)
     for (const read of [() => chat.read(id), () => chat.earlier!(id, 1)]) {
       sessionHistory.mockImplementationOnce(async () => {
-        await call(native.remote, { enabled: false }, a)
+        await shares.change({ enabled: false })
         return said('Geheim')
       })
       expect(await read()).toBeUndefined()

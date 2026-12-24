@@ -5,7 +5,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import type { RemoteRow } from '@src/shared/remote'
-import { computer, inTerminal, route, said } from './remote-harness'
+import { said } from '@tests/fakes/session-history'
+import { computer, inTerminal, route } from './computer'
 
 const answers = [
   { decision: 'interrupt' },
@@ -21,7 +22,7 @@ const inputs = [
 
 describe('die Route mit gültigem Zugang und allen Rechten', () => {
   it.each([...answers, ...inputs])('lehnt in einem Chat ohne Fenster ab: %o', async (action) => {
-    const { chat, windows, provider } = await computer('question')
+    const { chat, windows, provider } = await computer({ mode: 'question' })
     const answer = vi.spyOn(provider, 'answer')
     const phone = await route(chat)
     const [{ id }] = (await phone.rows()) as [RemoteRow]

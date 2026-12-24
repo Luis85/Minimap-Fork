@@ -5,21 +5,10 @@ import { createNativeFolders } from '@src/main/git'
 import type { RemoteStart } from '@src/shared/remote'
 import type { HistoryEntry, Session } from '@src/shared/session'
 import { terminalOccupancy } from '@src/shared/sessions/checkout-occupancy'
-import type { NativeCapabilities } from '@src/shared/sessions/native-provider'
 import { sid } from '@tests/fakes/session-id'
-import { computer, inTerminal, route, said } from './remote-harness'
+import { said } from '@tests/fakes/session-history'
+import { computer, inTerminal, route, startable } from './computer'
 
-const capabilities: NativeCapabilities = {
-  version: '1',
-  models: [{ id: 'm', efforts: [], defaultEffort: null }],
-  profiles: ['read-only', 'approval'],
-  features: {
-    stream: 'confirmed',
-    sandbox: 'confirmed',
-    'file-approval': 'confirmed',
-    'command-approval': 'confirmed'
-  }
-}
 const history: HistoryEntry[] = [
   { kind: 'message', role: 'user', text: 'Zeig die Tabelle an' },
   { kind: 'tool', name: 'Edit', subagent: false, target: '/other/src/tabelle.ts' },
@@ -30,9 +19,9 @@ const all = { ask: true, latest: true, files: true }
 
 /** Ein Rechner mit einer laufenden Session in einem fremden Terminal des Projekts `/other`. */
 async function outside(folders?: ReturnType<typeof createNativeFolders>) {
-  const parts = await computer('complete', folders)
+  const parts = await computer(folders ? { folders } : {})
   const { rows, transcripts, chat, sources, sessions } = parts
-  parts.provider.capabilities = async () => ({ value: capabilities })
+  parts.provider.capabilities = async () => ({ value: startable })
   const start = vi.spyOn(parts.provider, 'start')
   rows.push(inTerminal('a', { location: 'terminal', status: 'running' }))
   transcripts.set('a', history)

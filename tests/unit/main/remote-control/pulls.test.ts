@@ -10,7 +10,7 @@ import { remotePullAnswer, remotePullList } from '@src/shared/remote/pulls'
 import type { RemoteChat } from '@src/main/ports/remote-control'
 import { remotePulls } from '@src/main/remote-control/pulls'
 import * as v from 'valibot'
-import { pairedDevice } from '../../adapters/remote-control/paired-device'
+import { pairedDevice } from '../adapters/remote-control/paired-device'
 
 type Views = ImplOf<'pull-request-view', 'main'>
 const cleanups: (() => unknown)[] = []

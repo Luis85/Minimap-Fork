@@ -1,18 +1,15 @@
 // Vom Handy gestartete native Sessions (remote-control/10): was der Hauptprozess selbst prüft und was das Fenster sieht.
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
-import { native } from '@src/shared/contract/native'
 import type { RemoteStart } from '@src/shared/remote'
 import type { NativeCapabilities } from '@src/shared/sessions/native-provider'
 import type { NativeAgentProvider } from '@src/main/ports/native-agent-provider'
 import type { CheckoutWriter } from '@src/main/ports/native-folders'
-import type { RemoteChat } from '@src/main/ports/remote-control'
-import { startNative } from '@src/main/sessions'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
-import { setup } from './native-harness'
+import { root, shared } from './computer'
+import type { NativeComputer } from './native-computer'
 
-const root = absolutePath('/root')
 const tree = absolutePath('/root-tree')
 const features = { stream: 'confirmed', sandbox: 'confirmed', 'file-approval': 'confirmed' } as const
 const capabilities: NativeCapabilities = {
@@ -22,20 +19,12 @@ const capabilities: NativeCapabilities = {
   features: { ...features, 'command-approval': 'confirmed', 'workspace-write': 'confirmed', bypass: 'confirmed' }
 }
 
-type Allows = Parameters<typeof setup>[2]
+type Allows = NativeComputer['allows']
 async function share(allows?: Allows, provider = fakeNativeProvider('wait'), folders = fakeNativeFolders()) {
   provider.capabilities = async () => ({ value: capabilities })
-  const host = vi.fn(async (_chat: RemoteChat) => ({
-    url: 'https://example.test',
-    code: 'test',
-    remembered: () => true,
-    forget: async () => {},
-    dispose: () => {}
-  }))
-  const parts = setup('wait', undefined, allows, undefined, undefined, folders, undefined, provider, host)
+  const parts = await shared({ allows, folders, provider })
   parts.claude.capabilities = async () => ({ value: capabilities })
-  await parts.call(native.remote, { enabled: true }, parts.a)
-  const chat = host.mock.calls[0]![0]
+  const { chat } = parts
   const starts = chat.starts!
   const project = starts.projects().find(({ name }) => name === 'A')!.id
   const order = (part: Partial<RemoteStart> = {}): RemoteStart => ({
@@ -54,32 +43,8 @@ async function share(allows?: Allows, provider = fakeNativeProvider('wait'), fol
     const list = parts.sessions.list(root)
     return 'value' in list ? list.value : []
   }
-  return { ...parts, provider, chat, starts, project, order, begin, chats }
+  return { ...parts, starts, project, order, begin, chats }
 }
-
-describe('Beleg: ohne Fenster, das fragt', () => {
-  it('legt der Hauptprozess einen Chat an und startet ihn, und das offene Fenster erfährt davon ohne Neuladen', async () => {
-    const { sessions, call, a } = setup('complete')
-    expect(await call(native.overview, undefined, a)).toMatchObject({ sessions: [] })
-    a.send.mockClear()
-
-    const opened = await sessions.open(root)
-    if ('reason' in opened) throw Error(opened.reason)
-    const { sessionId } = opened.value.snapshot
-    const found = sessions.find(root, sessionId)
-    if ('reason' in found) throw Error(found.reason)
-    const options = { model: 'm', effort: null, profile: 'read-only' as const }
-    const draft = { sessionId, commandId: 'eins', options, prompt: 'Vom Handy', references: [] }
-    expect(await startNative(found.value, draft, { current: () => true })).toHaveProperty('value')
-
-    await expect
-      .poll(() => a.send.mock.calls.at(-1))
-      .toMatchObject([
-        native.overviewChanged.channel,
-        { sessions: [{ id: sessionId, title: 'Vom Handy', kind: 'native' }] }
-      ])
-  })
-})
 
 describe('Angebot', () => {
   it('nennt offene Projekte ohne Pfade, je Projekt Anbieter, Modelle, Aufwand und nur die zwei Berechtigungen', async () => {
@@ -121,13 +86,14 @@ describe('Start', () => {
   it('beginnt mit der gewählten Berechtigung ohne Shell, zeigt die Zeile und behält die Wahl beim nächsten Auftrag', async () => {
     const provider = fakeNativeProvider('complete')
     const start = vi.spyOn(provider, 'start')
-    const { begin, chat, call, a } = await share(undefined, provider)
-    await call(native.overview, undefined, a)
+    const { begin, chat, sessions } = await share(undefined, provider)
+    const listed = vi.fn()
+    sessions.overview.follow(root, listed)
     const started = await begin()
     if ('reason' in started) throw Error(started.reason)
     expect(started.row).toMatchObject({ title: 'Baue den Export', project: 'A', provider: 'fake', kind: 'native' })
     expect((await chat.list()).map(({ id }) => id)).toEqual([started.row.id])
-    expect(a.send.mock.calls.at(-1)).toMatchObject([native.overviewChanged.channel, { sessions: [{ kind: 'native' }] }])
+    expect(listed.mock.lastCall).toMatchObject([{ sessions: [{ kind: 'native' }] }])
     const view = await chat.read(started.row.id)
     expect(await chat.send(started.row.id, 'Weiter', view!.sequence)).toBe(true)
     const config = { model: 'm', effort: 'high', profile: 'approval', cwd: root }
@@ -135,14 +101,14 @@ describe('Start', () => {
   })
 
   it('beginnt mit demselben Aufruf nur eine Session, gleichzeitig, wiederholt und nach neuer Freigabe', async () => {
-    const { starts, order, chats, call, a, sessions } = await share()
+    const { starts, order, chats, shares, sessions } = await share()
     const input = order()
     const [first, second] = await Promise.all([starts.start(input, () => true), starts.start(input, () => true)])
     expect(second).toEqual(first)
     expect(await starts.start(input, () => true)).toMatchObject({ row: { title: 'Baue den Export' } })
     expect(chats()).toHaveLength(1)
     // Ein neuer Zusammenbau kennt den Aufruf nur noch aus dem Verlauf.
-    await call(native.remote, { enabled: false }, a)
+    await shares.change({ enabled: false })
     expect(await starts.start(input, () => true)).toEqual({ reason: 'closed' })
     const entries = sessions.relations(root)
     expect('value' in entries && entries.value[0]?.conversation.history[0]?.commandId).toBe(input.request)

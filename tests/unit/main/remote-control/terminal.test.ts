@@ -4,7 +4,7 @@ import { absolutePath } from '@src/shared/brands'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { sid } from '@tests/fakes/session-id'
 import { terminalAccess } from '@src/main/remote-control/terminal'
-import { page } from './native-harness'
+import { page } from './native-computer'
 
 /** Ein verbundenes Terminal, dessen Eingabe, Lauf und Verbindung der Test ändert. */
 function connected(first: SessionStatus = 'free') {

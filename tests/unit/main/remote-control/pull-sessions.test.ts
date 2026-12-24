@@ -5,33 +5,17 @@
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import type { ImplOf } from '@src/shared/capabilities'
-import { native } from '@src/shared/contract/native'
 import type { PrGlance } from '@src/shared/pull-request-view'
 import type { RemoteStart } from '@src/shared/remote'
 import type { Session } from '@src/shared/session'
-import type { NativeCapabilities } from '@src/shared/sessions/native-provider'
-import type { RemoteChat } from '@src/main/ports/remote-control'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { sid } from '@tests/fakes/session-id'
-import { pairedDevice } from '../../adapters/remote-control/paired-device'
-import { setup } from './native-harness'
-import { inTerminal } from './remote-harness'
+import { pairedDevice } from '../adapters/remote-control/paired-device'
+import { inTerminal, root, shared, startable } from './computer'
 
 type Source = ImplOf<'pull-request-sessions', 'main'>
-const root = absolutePath('/root')
 const one = absolutePath('/root/.claude/worktrees/pr-1')
 const ten = absolutePath('/root/.claude/worktrees/pr-10')
-const capabilities: NativeCapabilities = {
-  version: '1',
-  models: [{ id: 'm', efforts: [], defaultEffort: null }],
-  profiles: ['read-only', 'approval'],
-  features: {
-    stream: 'confirmed',
-    sandbox: 'confirmed',
-    'file-approval': 'confirmed',
-    'command-approval': 'confirmed'
-  }
-}
 const glance: PrGlance = {
   id: 'pr-csv',
   title: 'CSV-Export',
@@ -50,31 +34,24 @@ async function computer() {
   folders.claim = vi.fn<typeof folders.claim>(async (_root, key) => ({
     value: { path: absolutePath(key ?? root), key: key ?? root, dispose: () => {} }
   }))
-  const host = vi.fn(async (_chat: RemoteChat) => ({
-    url: '',
-    code: 'test',
-    remembered: () => false,
-    forget: async () => {},
-    dispose: () => {}
-  }))
-  const parts = setup('wait', undefined, undefined, undefined, undefined, folders, undefined, undefined, host)
-  const { sources, sessions, provider, call, a } = parts
-  provider.capabilities = async () => ({ value: capabilities })
   const rows: Session[] = []
-  sources.list.environmentList = async (path) => ({ revision: 1, sessions: path === root ? rows : [] })
   const place = vi.fn<Source['place']>(async () => ({ value: { worktree: one, sessions: [] } }))
   const link = vi.fn<Source['link']>(async () => ({ value: true }))
   const state = { on: true }
-  sources.pulls = () =>
-    state.on
-      ? {
-          list: async ({ root: path }) => ({ value: { project: path, items: [glance], syncedAt: null } }),
-          read: async () => ({ reason: 'busy' })
-        }
-      : undefined
-  sources.pullSessions = () => (state.on ? { place, link } : undefined)
-  await call(native.remote, { enabled: true }, a)
-  const chat = host.mock.calls[0]![0]
+  const views: ImplOf<'pull-request-view', 'main'> = {
+    list: async ({ root: path }) => ({ value: { project: path, items: [glance], syncedAt: null } }),
+    read: async () => ({ reason: 'busy' })
+  }
+  const parts = await shared({
+    folders,
+    sources: {
+      pulls: () => (state.on ? views : undefined),
+      pullSessions: () => (state.on ? { place, link } : undefined)
+    }
+  })
+  const { sources, sessions, provider, chat } = parts
+  provider.capabilities = async () => ({ value: startable })
+  sources.list.environmentList = async (path) => ({ revision: 1, sessions: path === root ? rows : [] })
   const pulls = (await chat.pulls!.list()).rows
   const pull = pulls.find(({ project }) => project === 'A')!.id
   const startIn = (await chat.pulls!.sessions(pull))!.startIn!
@@ -95,7 +72,7 @@ async function computer() {
     const found = sessions.list(root)
     return 'value' in found ? found.value : []
   }
-  return { ...parts, folders, rows, place, link, state, chat, pull, pulls, startIn, order, begin, chats }
+  return { ...parts, folders, rows, place, link, state, pull, pulls, startIn, order, begin, chats }
 }
 
 describe('Laufende Sessions', () => {
