@@ -19,6 +19,21 @@ export const nativeContinuation = {
     bind: 'Übergabe nicht gebunden',
     changed: 'Arbeitsstand geändert · neu prüfen'
   },
+  /** Aus einer Session, die man nur liest (remote-control/07). */
+  fromSession: {
+    parts: 'Aus Session übernehmen',
+    part: { ask: 'Letzte Nachricht', latest: 'Letzte Antwort', files: 'Geänderte Dateien' },
+    prompt: 'Auftrag',
+    placeholder: 'Nachricht an den Agenten',
+    mainFolder: 'Hauptordner',
+    start: 'Session starten',
+    starting: 'Startet …',
+    reasons: {
+      empty: 'Auftrag fehlt',
+      'too-large': 'Auftrag zu lang',
+      'no-history': 'Verlauf nicht lesbar'
+    }
+  },
   label: 'Übergabe',
   states: {
     ready: 'Bereit',

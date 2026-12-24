@@ -176,7 +176,9 @@ describe('ReadingView', () => {
     it('bietet bei einer beendeten Session aus einem entfernten Worktree kein „Fortsetzen“ an', async () => {
       const { wrapper } = await open(history, {}, { status: 'ended', location: 'nowhere', worktreeRemoved: true })
       expect(wrapper.get('.dock .place').text()).toBe('Beendet')
-      expect(wrapper.find('.dock button').exists()).toBe(false)
+      const buttons = wrapper.findAll('.dock button')
+      expect(buttons.map((button) => button.text())).toEqual(['In neuem Chat fortsetzen'])
+      expect(buttons[0]!.classes()).toContain('primary')
     })
 
     it('hat am Ende des Verlaufs keine Statuszeile; der Status steht im Kopf', async () => {
