@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 04: Fachlogik aus `src/main/app/` an ihren Ort
@@ -23,12 +23,15 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] Eine Liste aller Dateien in `src/main/app/` mit Einordnung „Zusammenbau“ oder „Fachlogik → Ziel“ steht unter Comments.
+- [x] Eine Liste aller Dateien in `src/main/app/` mit Einordnung „Zusammenbau“ oder „Fachlogik → Ziel“ steht unter Comments.
   - Prüfung: standard · jede Datei des Ordners kommt vor · manual
-- [ ] Entschieden ist, wo Logik liegt, die zwei Funktionen verbindet (eigene Funktion, Erweiterung der Ordnung oder bewusst in `app/` mit eigener Zone); die Entscheidung steht in `docs/architecture.md` oder einem ADR.
+  - Beleg: befehl · Abgleich mit `src/main/app/`: alle 92 Dateien stehen in der Liste · 2ab513aa3
+- [x] Entschieden ist, wo Logik liegt, die zwei Funktionen verbindet (eigene Funktion, Erweiterung der Ordnung oder bewusst in `app/` mit eigener Zone); die Entscheidung steht in `docs/architecture.md` oder einem ADR.
   - Prüfung: standard · Text vorhanden und mit Grund · manual
-- [ ] Für jede verschobene Datei ist ein Folgeticket angelegt, klein genug für eine Session.
+  - Beleg: manuell · `docs/architecture.md`, „Logik zwischen zwei Funktionen“ · 2ab513aa3
+- [x] Für jede verschobene Datei ist ein Folgeticket angelegt, klein genug für eine Session.
   - Prüfung: standard · Tickets verweisen auf dieses · manual
+  - Beleg: manuell · Tickets 16 bis 27, jedes verweist auf dieses · 2ab513aa3
 
 ## Comments
 
@@ -73,3 +76,4 @@ stage: build
   **Zusammenbau: eigene Einstiege und Hüllen (10):** `app-entry`, `autopilot-cache`, `autopilot-cli`, `headless`, `inbox-stdio`, `mcp-server-mode`, `minimap-cli`, `qualify-session-storage`, `remote-host`, `test-remote-control`.
 
   **Zusammenbau: Verdrahtung (46):** `account-parts`, `agent-api-host-parts`, `agent-api-parts`, `agent-api-wiring`, `agent-door-parts`, `app-parts`, `call-host-parts`, `call-settings`, `claude-host-parts`, `compose`, `contribution-parts`, `cost-parts`, `event-sources`, `explorer-parts`, `extension-host-parts`, `extension-tools-http`, `guest-parts`, `host-parts`, `lifecycle`, `mcp-endpoint-parts`, `native-host-parts`, `offered`, `ollama-host-parts`, `prompt-parts`, `provider-registry`, `quit-parts`, `ready-parts`, `request-routes`, `route-resources`, `sandbox-parts`, `sandbox-quit-parts`, `sandbox-wiring`, `scheme-parts`, `session-servers`, `session-wiring`, `start-failure`, `studio-parts`, `tray-parts`, `unattended-start-parts`, `work-context-parts`, `phases/base`, `phases/late-parts`, `phases/providers`, `phases/surface`, `phases/windows`, `phases/work`.
+- 2026-12-24: In die Prüfspalte. Stand 2ab513aa3, CI-Lauf https://github.com/MichaelKayos/Minimap/actions/runs/51629476979 grün; auch die Plattform-Tests unter macOS und Windows. Auf Wunsch des Nutzers über die CI geprüft: `check:push` und die E2E liefen lokal nicht.

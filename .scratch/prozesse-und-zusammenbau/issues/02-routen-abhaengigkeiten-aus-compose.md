@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 02: Abhängigkeiten der Routen aus `compose.ts` herausziehen
@@ -17,14 +17,18 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] Die Abhängigkeiten der Routen entstehen in einer eigenen Datei unter `src/main/app/`; `compose.ts` ruft sie mit einer Zeile auf.
+- [x] Die Abhängigkeiten der Routen entstehen in einer eigenen Datei unter `src/main/app/`; `compose.ts` ruft sie mit einer Zeile auf.
   - Prüfung: standard · `compose.ts` hat mindestens 60 Codezeilen weniger als vorher · manual
-- [ ] Die Reihenfolge des Starts bleibt gleich: Routen erst nach „bereit“, vor Menü und erstem Fenster.
+  - Beleg: befehl · `compose.ts` 32 statt 399 Codezeilen, Routen in `request-routes.ts` · 2ab513aa3
+- [x] Die Reihenfolge des Starts bleibt gleich: Routen erst nach „bereit“, vor Menü und erstem Fenster.
   - Prüfung: standard · `tests/unit/main/app/compose.test.ts` und `compose-routen.test.ts` unverändert grün · manual
-- [ ] Keine neue Ausnahme in `eslint-suppressions.json`, kein neuer Befund in `npm run quality:change`.
+  - Beleg: test · `compose.test.ts` und `compose-routen.test.ts` gegen `main` unverändert; CI-Lauf 51629476979 („CI grün“) · 2ab513aa3
+- [x] Keine neue Ausnahme in `eslint-suppressions.json`, kein neuer Befund in `npm run quality:change`.
   - Prüfung: standard · beide Läufe ohne neuen Befund · manual
-- [ ] `docs/architecture.md` (Zeile zu `src/main/app/`) nennt die neue Datei.
+  - Beleg: befehl · `git diff origin/main -- eslint-suppressions.json` leer; `npm run quality:change` vor den letzten Merges ohne neuen sicheren Befund, fallow auf diesem Stand: CI-Lauf 51629476979 („CI grün“) · 2ab513aa3
+- [x] `docs/architecture.md` (Zeile zu `src/main/app/`) nennt die neue Datei.
   - Prüfung: standard · Text stimmt mit dem Code überein · manual
+  - Beleg: manuell · `docs/architecture.md` nennt `request-routes.ts` und die Phasen, mit dem Code abgeglichen · 2ab513aa3
 
 ## Comments
 
@@ -32,3 +36,4 @@ stage: build
 - 2026-12-24: Gebaut in Pull Request 344, zusammen mit 03: Die Phasen dort und die Routen hier trennen dieselben Zeilen, ein eigener Zwischenstand hätte `compose.ts` zweimal umgebaut.
   - `routeRequests` in `src/main/app/request-routes.ts` baut `RouteDependencies` aus den Phasen, meldet die Routen an und startet den Erweiterungs-Host.
   - `compose.ts` hat 32 statt 399 Codezeilen, `request-routes.ts` 128. Neue Teile kommen in ihre Phase, nicht in `compose.ts`.
+- 2026-12-24: In die Prüfspalte. Stand 2ab513aa3, CI-Lauf https://github.com/MichaelKayos/Minimap/actions/runs/51629476979 grün; auch die Plattform-Tests unter macOS und Windows. Auf Wunsch des Nutzers über die CI geprüft: `check:push` und die E2E liefen lokal nicht.

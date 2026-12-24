@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 02: `stores/view.ts` nach Aufgabe teilen
@@ -19,16 +19,21 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] Der Schnitt steht vor dem Bauen als Kommentar im Ticket: Stores, Mitglieder je Store, wer wen kennt, ohne Kreis.
+- [x] Der Schnitt steht vor dem Bauen als Kommentar im Ticket: Stores, Mitglieder je Store, wer wen kennt, ohne Kreis.
   - Prüfung: standard · Schnitt nennt jedes der 72 Mitglieder genau einmal · manual
-- [ ] Kein Store aus dem Schnitt gibt mehr als etwa 30 Mitglieder zurück, keine Datei liegt über 300 Codezeilen.
+  - Beleg: manuell · Schnitt unter Comments; er nennt die 94 Mitglieder von heute statt der 72 aus dem Ticket · 2ab513aa3
+- [x] Kein Store aus dem Schnitt gibt mehr als etwa 30 Mitglieder zurück, keine Datei liegt über 300 Codezeilen.
   - Prüfung: standard · Zählung der Mitglieder und Codezeilen je neuer Datei im Kommentar · manual
-- [ ] Verhalten unverändert: Tests ändern sich nur in Importen und im Store, an dem ein Mitglied hängt.
+  - Beleg: befehl · Zählung unter Comments: höchstens 29 Mitglieder, höchstens 187 Codezeilen · 2ab513aa3
+- [x] Verhalten unverändert: Tests ändern sich nur in Importen und im Store, an dem ein Mitglied hängt.
   - Prüfung: standard · Diff der Tests zeigt nur Importe und Store-Namen · manual
-- [ ] `npm run check` und der E2E-Kern sind grün; `npm run quality:change` meldet nichts Neues.
+  - Beleg: test · Erwartungen gleich bis auf den Store; Abweichungen unter Comments; CI-Lauf 51629476979 („CI grün“) · 2ab513aa3
+- [x] `npm run check` und der E2E-Kern sind grün; `npm run quality:change` meldet nichts Neues.
   - Prüfung: standard · Ergebnis der Läufe im Kommentar · manual
-- [ ] `docs/architecture.md` (Abschnitt „Was der Hauptbereich zeigt“) und das Rezept `docs/howto/ansicht-im-hauptbereich.md` nennen die neuen Stores.
+  - Beleg: befehl · statt `npm run check` lokal die CI: CI-Lauf 51629476979 („CI grün“), ganze Linux-E2E-Suite; `npm run quality:change` vor den letzten Merges ohne neuen sicheren Befund · 2ab513aa3
+- [x] `docs/architecture.md` (Abschnitt „Was der Hauptbereich zeigt“) und das Rezept `docs/howto/ansicht-im-hauptbereich.md` nennen die neuen Stores.
   - Prüfung: standard · Text gegen die neuen Dateien abgeglichen · manual
+  - Beleg: manuell · Abschnitt und Rezept mit den neuen Stores abgeglichen · 2ab513aa3
 
 ## Comments
 
@@ -43,3 +48,6 @@ stage: build
   - **Abweichungen von „nur Importe und Store-Namen“ in den Tests:** `new-session.test.ts` und `workspace-library.test.ts` lagen mit den neuen Importen über 450 Zeilen; je ein `describe` steht jetzt unverändert in `new-session.beside.test.ts` und `workspace-library.presets.test.ts`. Ungenutzte Variablen und einmal benutzte Stores sind weggefallen.
   - **Mit umgezogen:** `NewSessionState` und `startInput` stehen in `src/renderer/src/sessions/new-session-state.ts`, sonst hätten `terminals.ts` und `new-session.ts` 404 Zeilen (Grenze 400).
   - „Zuletzt verwendet“ (`use-recent-opens.ts`) hört auf Aktionsnamen eines Stores und hört jetzt auf `viewOpen`.
+- 2026-12-24: In die Prüfspalte. Stand 2ab513aa3, CI-Lauf https://github.com/MichaelKayos/Minimap/actions/runs/51629476979 grün; auch die Plattform-Tests unter macOS und Windows. Auf Wunsch des Nutzers über die CI geprüft: `check:push` und die E2E liefen lokal nicht.
+  - Lokal rissen `plugin-area.test.ts` und `plugin-page-aside.test.ts` unter Last die Grenze von 10 s, `plugin-area` auch vor dem Umbau; in der CI grün.
+  - Von Hand noch nicht geprüft: Tabs verschieben, Feld teilen und vergrößern, Sprung zur Zeile, Workspace wechseln.
