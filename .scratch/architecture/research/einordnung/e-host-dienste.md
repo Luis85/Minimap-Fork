@@ -682,7 +682,7 @@ Der Rahmen dazu: Der Haupt-Teil einer Nutzer-Erweiterung läuft im Erweiterungs-
 ### Wie API v1 heute Rechte benennt und wie der Nutzer sie erteilt
 
 - **Im Manifest** (`src/shared/extension-api/manifest.ts:146-213`) stehen `capabilities`, `intercepts` (`{ run?, task?: { reasons } }`), `events`, `settings`, `uses`, `activation.events`, `diagnostics` und `contributes`. `services` und `calls` kommen dazu.
-- **Vertrauen** gilt je Ordner und Inhalts-Hash (`userData/extension-trust.json`, `trust.ts`): Eine Erweiterung aus dem Ordner einer Umgebung fragt einmal und nach jeder Änderung neu. Eine Erweiterung in `userData/extensions/` startet heute ohne Frage; mit `calls` oder `services` fragt sie künftig auch (E164). Die Erweiterung im Entwicklungsordner ist ausgenommen (Fähigkeit `trust-exemption`).
+- **Vertrauen** gilt je Ordner und Inhalts-Hash (`userData/extension-trust.json`, `trust.ts`): Eine Erweiterung aus dem Ordner einer Umgebung fragt einmal und nach jeder Änderung neu. Eine Erweiterung in `userData/extensions/` startet heute ohne Frage; mit `calls` oder `services` fragt sie künftig auch (E164). Die Erweiterung im Entwicklungsordner ist ausgenommen; heute über die Fähigkeit `trust-exemption`, künftig über eine Einstellung des Laders (E193).
 - **Gurte statt Rechte** (`guards.ts`): gesperrte Pfade beim Schreiben, eine Liste erlaubter Befehle (`EXTENSION_COMMANDS`), `files` nur in offenen Ordnern und nur Text, `data` höchstens 1 MB.
 - **Eine einzige Freigabe je Vorgang:** Eingriffe in Workflows. Das Manifest nennt `intercepts`, die Liste zeigt „greift in Workflows ein“, und der Supervisor gibt die Eingriffe je Lauf frei (ADR `0040`; `Interceptor.authorize(environment, run)`, Grund `permission`).
 - **Wörter in der Vertrauensfrage:** Die Frage zeigt Dienste und Operationen als Wörter aus dem Katalog `src/shared/i18n/`, deutsch und englisch, je Dienst ein Wort und je Operation die Beschriftung aus dem Katalog der Operationen. Die Texte legt erweiterungen/74 an (Befund 18).
@@ -955,16 +955,16 @@ Befund 11 nannte `app-rahmen/122` gegen `127`: `app-rahmen/122` (die Operationen
 - Wer die zwei Stellen auslöst, habe ich nur bis zu diesen Zeilen verfolgt, nicht bis zur Route.
 - Baut: erweiterungen/85.
 
-## Offene Fragen an den Nutzer
+## Fragen an den Nutzer, entschieden am 25. Dezember 2026
 
-| Nr. | Frage | Geprüfte Tatsache | Empfehlung |
-| --- | --- | --- | --- |
-| 1 | Bekommen Nutzer-Plugins über `services` überhaupt etwas über die API v1 hinaus? | E137 nennt `settings` und `platform` „für beide gleich“. E163 begrenzt die geteilten Dienste auf die Fläche der API v1; `settings.watch` und `platform.id` stehen weder in der API v1 (`src/shared/extension-api/api.ts`) noch in der Liste dessen, was E163 dem Kern vorbehält. | Ja, genau diese zwei: Beide lesen nur, was die Erweiterung ohnehin erreicht. `system` bleibt ganz beim Kern. |
-| 2 | Ist `events.publish` ein zwölfter Dienst? | E128 nennt `publish` einen Host-Dienst, E137 zählt elf ohne ihn. Das Manifest hat schon das Feld `events` (`manifest.ts:146-213`), der Host prüft Kennung und Manifest. | Nein. `publish` bleibt Teil der Grundfläche und hängt am Feld `events`, wie `intercept` an `intercepts`. |
-| 3 | Gilt die Sperre am Dienst `files` in der Breite von `guards.ts` oder nur für die drei Namen aus E163? | `guards.ts` sperrt auch `.claude-plugin`, `claude.local.md`, `.minimap/extensions` und `.minimap/extension-settings`. In den Haupt-Teilen der Kern-Erweiterungen schreibt heute nichts dorthin. `src/shared/interactions/document-target.ts:37-62` führt für Dokumente der Interaktionen eine eigene, breitere Sperrliste (auch `.codex/`, `.gemini/`). | Die Breite von `guards.ts`, für alle. Die zwei Listen zu einer zu machen, ist ein eigenes kleines Ticket und kein Teil dieses Entwurfs. |
-| 4 | Wo liegt der Handler einer Operation, deren Präfix eine bestehende Kern-Erweiterung ist, deren Fachcode aber im Kern liegt? | `scripts/quality/plugin-removal.json` führt unter `src/main` außerhalb von `ipc/plugins` nur `src/main/studio-assistants` und `src/main/system-monitor` als eigene Ordner. `src/main/git`, `src/main/pull-requests`, `src/main/agent-inbox`, `src/main/studio` und `src/main/interaction-mcp` sind Kern. Sechs Zeilen der Tabelle in Abschnitt 9 tragen deshalb „Handler“. | Der Handler liegt beim Fachcode, also im Kern, solange der Ordner nicht der Erweiterung gehört. Dann erreicht er die Ports aus E165 ohne Umweg, und der Haupt-Teil hält nur, was ihm gehört. Den Umzug eines Ordners in eine Erweiterung entscheidet kern-und-ports/08 für Git; für die anderen gibt es kein Ticket. |
-| 5 | Soll der Entwicklungsordner eine Einstellung der Schicht sein, die der Handler der Erweiterung mit dem Aufrufer `owner` setzt? | E88 zählt den Entwicklungsmodus zu den Einstellungen, die Rechte tragen; app-rahmen/140 zieht `extension-development.json` in die Schicht. Die Fähigkeit `trust-exemption` (`src/shared/capabilities/trust-exemption.ts`) hat nur die Abfragen `covers` und `folder`, keinen Meldeweg. | Ja. Der Lader beobachtet die Einstellung; die Fähigkeit bleibt, wie sie ist, und kein neues Signal entsteht. |
-| 6 | Bekommt der Katalog eine Operation, die für `owner` in ein Terminal tippt (`sessions.typePrompt`)? | E92: In eine Terminal-Session schreiben nur das Fenster und ein Gerät mit `control`; für Agenten gilt ADR `0034`. E117: Die 17 Einträge von Terminal und Shell bleiben beim Fenster. Das Studio tippt heute im Hauptprozess, im Takt seiner Warteschlange (`src/main/studio/handoff-queue.ts:168-178`), nicht im Fenster. E177: Der Kern hält künftig die PTY, und eine Terminal-Session überlebt das Schließen ihres Fensters. | Ja, mit dem Merkmal „nur der Mensch“ und der Tippsperre. Sonst müsste das Zustellen ganz ins Fenster wandern, und ein Auftrag bliebe liegen, solange kein Fenster offen ist. |
+| Nr. | Frage | Entscheidung |
+| --- | --- | --- |
+| 1 | Bekommen Nutzer-Plugins über `services` etwas über die API v1 hinaus? | E189: genau `settings.watch` für die eigenen Einstellungen und `platform.id`. |
+| 2 | Ist `events.publish` ein zwölfter Dienst? | E190: nein. `publish` hängt am Feld `events` des Manifests, wie `intercept` an `intercepts`. |
+| 3 | Wie breit ist die Sperre am Dienst `files`? | E191: die Breite von `src/shared/extension-api/guards.ts`, für jede Erweiterung, auch für den Kern. |
+| 4 | Wo liegt der Handler einer Operation, deren Präfix eine Kern-Erweiterung ist, deren Fachcode aber im Kern liegt? | E192: beim Fachcode im Kern. |
+| 5 | Wird der Entwicklungsordner eine Einstellung, die Rechte trägt? | E193: ja. Sie gehört dem Lader des Kerns, nur der Besitzer setzt sie, der Lader beobachtet sie. Die Fähigkeit `trust-exemption` entfällt. |
+| 6 | Bekommt der Katalog eine Operation, die für `owner` in ein Terminal tippt? | E194: ja, `sessions.typePrompt`, nur der Mensch, mit der Tippsperre. |
 
 ## Befunde der ersten Prüfung
 

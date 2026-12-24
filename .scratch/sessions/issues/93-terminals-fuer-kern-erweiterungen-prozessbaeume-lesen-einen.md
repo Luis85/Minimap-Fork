@@ -8,7 +8,7 @@
 
 **Status:** needs-info — wartet auf die zweite Prüfung des Entwurfs
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 92, 117, 127, 161
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 92, 117, 127, 161, 194
 
 **Anforderungen:** A10, A24
 

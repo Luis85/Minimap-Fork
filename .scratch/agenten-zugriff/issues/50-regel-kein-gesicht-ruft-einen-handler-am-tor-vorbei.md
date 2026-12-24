@@ -6,9 +6,9 @@
 
 **Blocked by:** 43, 24
 
-**Status:** needs-info — offen ist, ob `/pair`, `/health` und die Handyseite benannte Ausnahmen von A3 werden
+**Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 3 · Entscheidungen 84
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 3 · Entscheidungen 84, 206
 
 **Anforderungen:** A3
 
@@ -16,13 +16,11 @@ Stand nach Pull Request #351: Die Gesichter sind der Server am Endpunkt (`src/ma
 
 **Wartet auf:** Pull Request #351 in `main` (E109, E143)
 
-**Offene Frage aus der zweiten Prüfung von Schritt 11 (24. Dezember 2026):** Offen ist, ob `/pair`, `/health` und die Handyseite benannte Ausnahmen von A3 werden. Die Antwort ändert ein Kriterium dieses Tickets; es wird gebaut, sobald der Nutzer entschieden hat.
-
 ## Abnahmekriterien
 
 - [ ] Importiert ein Gesicht den Handler einer Operation direkt, scheitert die Prüfung und nennt Datei und Import.
   - Prüfung: standard · Regeltest unter `tests/lint/` mit einem guten und einem schlechten Fall · manual
-- [ ] Die benannte Ausnahme aus A3 (`serve`, `autopilot`, `stop`, `token …`, Rückfrage) steht als Liste in der Regel; ein neuer Eintrag braucht eine Entscheidung im Plan.
+- [ ] Die benannte Ausnahme aus A3 (`serve`, `autopilot`, `stop`, `token …`, Rückfrage; dazu `/pair`, `/health` und die Handyseite von Remote Control, E206) steht als Liste in der Regel; ein neuer Eintrag braucht eine Entscheidung im Plan.
   - Prüfung: review · Liste in der Regel, Verweis auf A3 · manual
 - [ ] `docs/architecture.md` nennt die Regel in der Tabelle „welches Werkzeug prüft welche Regel“.
   - Prüfung: standard · Zeile in der Tabelle · manual

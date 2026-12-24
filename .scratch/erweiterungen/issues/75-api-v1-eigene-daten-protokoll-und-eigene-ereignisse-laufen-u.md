@@ -8,7 +8,7 @@
 
 **Status:** needs-info — wartet auf die zweite Prüfung des Entwurfs
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 128, 137, 162, 163
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 128, 137, 162, 163, 190
 
 **Anforderungen:** A10
 
@@ -22,7 +22,7 @@ Kein Eintrag der Erlaubnisliste. Einordnung der vier Einträge: [Tabelle](../../
   - Prüfung: critical · Test mit Daten einer Erweiterung unter `fixtures/`: Inhalt vor und nach der Umstellung gleich · manual
 - [ ] `logger` schreibt über `log` mit der Kennung der Erweiterung.
   - Prüfung: standard · Test mit dem Fake des Ports · manual
-- [ ] Ein eigenes Ereignis `ext.<id>.*` sendet nur die Erweiterung selbst; der Host prüft Kennung und Manifest wie heute.
+- [ ] Ein eigenes Ereignis `ext.<id>.*` sendet nur die Erweiterung selbst; der Host prüft Kennung und Manifest wie heute. Einen eigenen Dienst dafür gibt es nicht: `publish` hängt am Feld `events` des Manifests (E190).
   - Prüfung: critical · Test: Eine fremde Kennung wird abgewiesen · manual
 - [ ] Keiner der vier Einträge steht im Katalog.
   - Prüfung: standard · Test: `catalog.list` nennt keinen von ihnen · manual

@@ -8,7 +8,7 @@
 
 **Status:** needs-info — wartet auf die zweite Prüfung des Entwurfs
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 128, 137, 138, 162, 163, 164, 183
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 128, 137, 138, 162, 163, 164, 183, 189, 191
 
 **Anforderungen:** A10
 
@@ -20,7 +20,7 @@ Kein Eintrag der Erlaubnisliste. Die Frage aus dem Status entscheidet E162: Ein 
 
 - [ ] Ein Manifest ohne `services` und ohne `calls` bekommt genau die Fläche der API v1 (Tabelle „Die API v1 im Dienstmodell“ der Einordnung); eine bestehende Erweiterung läuft unverändert und fragt nicht neu (E162).
   - Prüfung: critical · Bestehende Tests der API laufen; Test mit einem Manifest ohne beide Felder · manual
-- [ ] Für Nutzer-Plugins haben die geteilten Dienste die Breite der API v1: `files` nur Text, nur die aktive Umgebung, `update` nur mit `expect`; `profile` ein Dokument bis 1 MB; `log` nur Text. Bytes, Anlegen, Löschen, Verzeichnisse, Worktrees, gewählte Ordner, alle offenen Umgebungen und Meldedialoge fehlen im Typ (E163).
+- [ ] Für Nutzer-Plugins haben die geteilten Dienste die Breite der API v1: `files` nur Text, nur die aktive Umgebung, `update` nur mit `expect`; `profile` ein Dokument bis 1 MB; `log` nur Text. Bytes, Anlegen, Löschen, Verzeichnisse, Worktrees, gewählte Ordner, alle offenen Umgebungen und Meldedialoge fehlen im Typ (E163). Über die API v1 hinaus bekommen Nutzer-Plugins genau zwei Dinge: Änderungen der eigenen Einstellungen beobachten (`settings.watch`) und das Betriebssystem lesen (`platform.id`) (E189).
   - Prüfung: critical · Typtest; Test je Gurt aus `src/shared/extension-api/guards.ts` · manual
 - [ ] Nennt ein Manifest `appFiles`, `pty`, `guests`, `attention`, `windows` oder `system`, lädt es nicht und nennt dafür einen geschlossenen Grund (E137, E163).
   - Prüfung: critical · Test je Name mit einem Manifest unter `fixtures/` · manual

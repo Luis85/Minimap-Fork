@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 5 · Entscheidungen 74, 168
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 5 · Entscheidungen 74, 168, 204
 
 **Anforderungen:** A24
 
@@ -26,5 +26,7 @@ Ein Gerät kommt erst mit Schritt 11 ans Tor und zählt bei der Reservierung wie
   - Prüfung: review · Test im Zusammenbau: eine Instanz · manual
 - [ ] `nextAccess` bleibt der Schiedsrichter im Weg der Terminals.
   - Prüfung: standard · Bestehende Tests von `src/shared/sessions/session-access.ts` laufen · manual
+- [ ] Tasten des Nutzers, die zwischen dem Einfügen und dem Enter eines automatischen Auftrags an dasselbe PTY gehen, werden vorgemerkt und nach dem Enter in ihrer Reihenfolge zugestellt (E204); heute verwirft `nextAccess` sie still (`src/shared/sessions/session-access.ts`, Zweig `typing … === 'prompt'`).
+  - Prüfung: standard · Unit-Test am Reducer: Tasten während `prompt` kommen nach dem Enter an, keine geht verloren · manual
 
 ## Comments
