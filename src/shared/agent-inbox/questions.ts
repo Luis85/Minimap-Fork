@@ -107,6 +107,12 @@ function deliveryAttentionKind({
   return undefined
 }
 
+/** Ein Bündel braucht den Menschen einmal, an seiner führenden Nachricht. */
+function shownByLead({ bundle, status, reason }: Delivery, rows: ReadonlyMap<string, Delivery>): boolean {
+  const lead = bundle === undefined ? undefined : rows.get(bundle)
+  return lead?.status === status && lead.reason === reason
+}
+
 /** Was den Menschen braucht, je Eintrag einzeln; `deferred` nennt die vertagten Einträge nach `deferralKey`. */
 export function inboxAttention(
   snapshot: InboxSnapshot,
@@ -129,9 +135,10 @@ export function inboxAttention(
         since: Date.parse(question.createdAt)
       }))
   })
-  for (const row of delivery?.deliveries ?? []) {
+  const rows = new Map(delivery?.deliveries.map((row) => [row.id, row]))
+  for (const row of rows.values()) {
     const kind = deliveryAttentionKind(row)
-    if (!kind || deferred[row.id]) continue
+    if (!kind || deferred[row.id] || shownByLead(row, rows)) continue
     const { id, threadId, messageId } = row
     const thread = sources.get(messageId)
     if (thread?.id !== threadId) continue

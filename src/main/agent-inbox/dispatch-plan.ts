@@ -214,8 +214,15 @@ type Projection = {
   trust: InboxAccessSnapshot['trust']
 }
 
-function executionHistory(old?: DeliveryRecord) {
-  return { attempt: old?.attempt ?? 0, task: old?.task, starts: old?.starts, firstStartedAt: old?.firstStartedAt }
+function executionHistory(now: number, old?: DeliveryRecord) {
+  return {
+    attempt: old?.attempt ?? 0,
+    uncounted: old?.uncounted,
+    task: old?.task,
+    starts: old?.starts,
+    firstStartedAt: old?.firstStartedAt,
+    receivedAt: old ? old.receivedAt : now
+  }
 }
 function sameProjection(candidate: Candidate, current: DeliveryRecord | undefined, state: State) {
   return (
@@ -257,7 +264,8 @@ export function project(candidate: Candidate, context: Projection, old?: Deliver
     history: before.map(({ id, fingerprint }) => ({ id, fingerprint })),
     sessionId: current?.sessionId,
     runId: claim.claimId,
-    ...executionHistory(old),
+    bundle: claim.bundle,
+    ...executionHistory(now, old),
     sender: message.from,
     updatedAt: now,
     ...state

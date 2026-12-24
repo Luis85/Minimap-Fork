@@ -49,7 +49,7 @@ function events(scan: InboxSnapshot, delivery: DeliverySnapshot | undefined, att
     }
   }
   for (const row of delivery?.deliveries ?? []) {
-    if (row.status === 'completed')
+    if (row.status === 'completed' && !row.bundle)
       items.push({ key: 'completed:' + row.id, threadId: row.threadId, kind: 'completed' })
   }
   return items

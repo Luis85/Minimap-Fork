@@ -18,6 +18,7 @@ export async function crashFixture(directory: string, boundary?: string) {
   const cut = boundary?.split(':').at(-1)
   const permission = boundary?.startsWith('permission:')
   const delegation = boundary?.startsWith('delegate:')
+  const bundle = boundary?.startsWith('bundle:')
   const root = absolutePath(join(directory, 'project'))
   const journal = inboxJournal((...parts) => absolutePath(join(directory, ...parts)))
   const open = async () => {
@@ -47,6 +48,8 @@ export async function crashFixture(directory: string, boundary?: string) {
   const runtime: DeliveryRuntime = {
     now: Date.now,
     uuid: randomUUID,
+    // Zwei wartende Nachrichten genügen; das Ruhefenster selbst prüft `delivery-bundling.test.ts`.
+    bundling: { quietMs: 0, longestMs: 0, count: 2, bytes: 20_000 },
     provider: {
       authStatus: async () => 'signed-in',
       turns: {
@@ -105,7 +108,7 @@ export async function crashFixture(directory: string, boundary?: string) {
           : { ...question, mode: 'addressed' }
       )
       if ('reason' in created) throw new Error(created.reason)
-      if (delegation) {
+      if (delegation || bundle) {
         const sent = await writer.send(root, { ...question, threadId: created.id })
         if ('reason' in sent) throw new Error(sent.reason)
       }

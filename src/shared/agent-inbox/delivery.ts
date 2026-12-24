@@ -90,6 +90,8 @@ export const deliverySchema = v.object({
   reason: v.optional(deliveryReasonSchema),
   /** Der Auftrag, der den Empfänger belegt, zum Grund `recipient-busy`. */
   blockedBy: v.optional(v.object({ threadId: inboxIdSchema, messageId: inboxIdSchema })),
+  /** Die führende Zustellung, wenn diese Nachricht in deren Turn mitlief (agent-inbox/55). */
+  bundle: v.optional(inboxIdSchema),
   /** Der Auftrag hängt; nur in der Ansicht, das Journal hält es nicht fest. */
   stuck: v.optional(v.boolean()),
   attempt: timestamp,

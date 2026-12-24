@@ -16,6 +16,7 @@ import {
   createInboxBackground,
   inspectSessionIds,
   type AppTrayInbox,
+  type BundlePolicy,
   type InboxThreadWriter,
   type InboxTraySlot
 } from '../../../agent-inbox'
@@ -68,6 +69,8 @@ interface InboxPorts {
   inboxJournal(file: AppFiles['file']): OpenInboxJournal
   /** Der Server `/mcp/inbox` am MCP-Endpunkt (mcp-server/05); ohne gibt es die Inbox nur über stdio. */
   inboxHttpServer?(parts: InboxHttpParts): InboxHttpServer
+  /** Kürzere Ruhefenster für den Testbuild (agent-inbox/55). */
+  inboxBundling?: BundlePolicy
 }
 
 /** Was der Teil aus dem Zusammenbau braucht (`core`); `routeAll` prüft beim Übersetzen, dass `RouteDependencies` es hat. */
@@ -195,6 +198,7 @@ function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxWithContra
       ended: endedRun((root) => core.autopilot?.stateOf(root).runs ?? []),
       decisionRuns: core.autopilotDecisions,
       host: core.ports.inboxHost?.(file),
+      bundling: core.ports.inboxBundling,
       notify: core.ports.systemNotice && inboxNotice(core.ports.systemNotice),
       focused: () => {
         const page = core.registry.focusedPage()
@@ -287,7 +291,7 @@ function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxWithContra
 
 export const inboxMain = defineMainPlugin(inboxWithContract, {
   fields: {
-    ports: { systemNotice: true, inboxHost: true, inboxJournal: true, inboxHttpServer: true },
+    ports: { systemNotice: true, inboxHost: true, inboxJournal: true, inboxHttpServer: true, inboxBundling: true },
     policy: true,
     inboxProfile: true,
     reviewProfile: true,

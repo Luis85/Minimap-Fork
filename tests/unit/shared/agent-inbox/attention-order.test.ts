@@ -34,4 +34,11 @@ describe('Folge in „Braucht dich“', () => {
     expect(inboxAttention(input, rows, { [uid(101)]: 1 }).map((item) => item.kind)).toEqual(['question'])
     expect(inboxAttention(input, rows, { [uid(1)]: 1 }).map((item) => item.deliveryId)).toEqual([uid(101)])
   })
+  it('nennt ein gescheitertes Bündel einmal, bis seine Nachrichten verschieden ausgehen', () => {
+    const input = snapshot([message(1), message(2)])
+    const member = { ...failed(1, 10), bundle: uid(102) }
+    const shown = (lead: Delivery) => inboxAttention(input, deliveries([member, lead])).map((item) => item.deliveryId)
+    expect(shown(failed(2, 10))).toEqual([uid(102)])
+    expect(shown({ ...failed(2, 10), status: 'completed', reason: undefined })).toEqual([uid(101)])
+  })
 })

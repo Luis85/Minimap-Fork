@@ -5,6 +5,7 @@ import type {
   DeliveryCommandResult
 } from '../../shared/agent-inbox/delivery'
 import { controlChanges } from './chain-controls'
+import { bundleOf } from './delivery-bundles'
 import { controlledDelivery } from './delivery-policy'
 import type { DeliveryJournal } from './delivery-journal'
 import type { ActiveTurn, Stop } from './delivery-turn'
@@ -26,7 +27,7 @@ export function createDeliveryControls(parts: Controls) {
   }
 
   function control({ id, action }: DeliveryControl): Promise<DeliveryCommandResult> {
-    const active = turns.get(id)
+    const active = turns.get(id) ?? [...turns.values()].find(({ members }) => members.some((row) => row.id === id))
     if (action === 'stop' && active) {
       abort(active, 'user')
       // Nach der Prozessbestätigung bleibt Zeit für die Rückmeldung des Workers.
@@ -38,9 +39,11 @@ export function createDeliveryControls(parts: Controls) {
       const row = journal.deliveries.get(id)
       if (!row) return { reason: 'missing' }
       if (!journal.available) return { reason: 'unavailable' }
-      const updated = controlledDelivery(row, action, now())
-      if (!updated) return { reason: 'invalid-transition' }
-      return saveChanges({ deliveries: [updated] })
+      // Ein Bündel lief als ein Turn, darum gilt die Aktion allen seinen Nachrichten.
+      const rows = bundleOf(row, journal.deliveries.values())
+      const deliveries = rows.flatMap((entry) => controlledDelivery(entry, action, now()) ?? [])
+      if (deliveries.length !== rows.length) return { reason: 'invalid-transition' }
+      return saveChanges({ deliveries })
     })
   }
 
@@ -50,8 +53,9 @@ export function createDeliveryControls(parts: Controls) {
       if (!changes) return { reason: 'invalid-transition' }
       const result = await saveChanges(changes)
       if (command.action === 'emergency' || command.action === 'end') {
-        for (const [id, { row }] of turns) {
-          if (command.action === 'emergency' || row.correlationId === command.correlationId)
+        for (const [id, { row, members }] of turns) {
+          const chains = [row, ...members].map(({ correlationId }) => correlationId)
+          if (command.action === 'emergency' || chains.includes(command.correlationId))
             void control({ id, action: 'stop' })
         }
       }

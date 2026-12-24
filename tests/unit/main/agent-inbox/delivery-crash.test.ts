@@ -101,6 +101,14 @@ it.each([
   { boundary: 'delegate:before-answer', status: 'uncertain', starts: 0, answers: 0 },
   { boundary: 'delegate:after-answer', status: 'completed', starts: 1, answers: 1, delegated: true },
   { boundary: 'delegate:after-completed', status: 'completed', starts: 1, answers: 1, delegated: true },
+  { boundary: 'bundle:after-queued', status: 'completed', starts: 1, answers: 1, bundled: true },
+  { boundary: 'bundle:before-running', status: 'completed', starts: 1, answers: 1, bundled: true },
+  { boundary: 'bundle:torn-running', status: 'completed', starts: 1, answers: 1, bundled: true },
+  { boundary: 'bundle:after-running', status: 'uncertain', starts: 0, answers: 0, bundled: true },
+  { boundary: 'bundle:before-answer', status: 'uncertain', starts: 0, answers: 0, bundled: true },
+  { boundary: 'bundle:after-answer', status: 'completed', starts: 0, answers: 1, bundled: true },
+  { boundary: 'bundle:torn-completed', status: 'completed', starts: 0, answers: 1, bundled: true },
+  { boundary: 'bundle:after-completed', status: 'completed', starts: 0, answers: 1, bundled: true },
   { boundary: 'before-answer', status: 'uncertain', starts: 0, answers: 0 },
   { boundary: 'after-answer', status: 'completed', starts: 0, answers: 1 },
   { boundary: 'before-completed', status: 'completed', starts: 0, answers: 1 },
@@ -108,7 +116,7 @@ it.each([
   { boundary: 'after-completed', status: 'completed', starts: 0, answers: 1 }
 ])(
   'stellt nach einem Prozess-Kill an $boundary nur bekannte Arbeit wieder her',
-  async ({ boundary, status, starts, answers, delegated }) => {
+  async ({ boundary, status, starts, answers, delegated, bundled }) => {
     const directory = await realpath(await mkdtemp(join(tmpdir(), 'minimap-inbox-kill-')))
     try {
       await killAt(directory, boundary)
@@ -132,7 +140,9 @@ it.each([
         const messages = await fixture.observe(false)
         expect(fixture.starts).toHaveLength(starts)
         expect(messages.filter(({ from }) => from === 'agent:tester')).toHaveLength(answers)
-        expect(fixture.engine.snapshot().deliveries).toHaveLength(delegated ? 2 : Number(Boolean(status)))
+        expect(fixture.engine.snapshot().deliveries).toHaveLength(delegated || bundled ? 2 : Number(Boolean(status)))
+        // Beide Nachrichten eines Bündels haben denselben Ausgang: keine verloren, keine zweimal gestartet.
+        if (bundled) expect(fixture.engine.snapshot().deliveries[1]?.status).toBe(status)
       } finally {
         await fixture.engine.close()
       }

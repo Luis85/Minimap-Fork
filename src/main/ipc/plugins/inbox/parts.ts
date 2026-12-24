@@ -8,6 +8,8 @@ import {
   createInboxDispatch,
   createInboxAccess,
   createInboxDelivery,
+  inboxBundling,
+  type BundlePolicy,
   createInboxReadModel,
   createInboxThreadWriter,
   watchInboxAttention
@@ -39,6 +41,8 @@ import { inboxTurnContext } from './turn-context'
 import type { InboxProfile } from '../../../ports/inbox-profile'
 
 type Parts = {
+  /** Kürzere Fenster für den Testbuild; sonst gilt `inboxBundling`. */
+  bundling?: BundlePolicy | undefined
   policy: ProviderPolicy
   data: InboxProfile
   focused: () => AbsolutePath | undefined
@@ -168,6 +172,7 @@ export function createAppInbox(
     ...(providerFor ? { providerFor } : {}),
     ...turnContext,
     promptText: (id) => parts.prompts.filled(id),
+    bundling: parts.bundling ?? inboxBundling,
     sessionBusy: async (id) => terminals.isAttached(id) || Boolean(await sessions().listedAfresh(id)),
     now: Date.now,
     uuid: () => crypto.randomUUID(),

@@ -1,0 +1,161 @@
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
+import { join } from 'node:path'
+import * as v from 'valibot'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createAppData } from '@src/main/adapters/app-data'
+import { issueManagedInboxIdentity } from '@src/main/adapters/app-data/inbox-identity'
+import { jsonInbox } from '@src/main/adapters/app-data/inbox-profile'
+import { environmentFiles as files } from '@src/main/adapters/node-files/text-files'
+import {
+  createInboxAccess,
+  createInboxDispatch,
+  createInboxMcp,
+  createManagedInbox,
+  inboxBundling
+} from '@src/main/agent-inbox'
+import { DeliveryEngine } from '@src/main/agent-inbox/delivery-engine'
+import { loadDeliveryJournal } from '@src/main/agent-inbox/delivery-journal'
+import { createInboxScanner } from '@src/main/agent-inbox/scan'
+import type { TurnInput } from '@src/shared/agent-provider'
+import { inboxSnapshotSchema } from '@src/shared/agent-inbox/model'
+import { absolutePath } from '@src/shared/brands'
+import { accepted, actor, claimsBench, live, owner, type ClaimsBench } from './claims.testutil'
+import { fixtureRuntime } from './delivery-fixture'
+
+describe('Bündel über den gemeinsamen Anspruch', () => {
+  let bench: ClaimsBench
+  let inputs: TurnInput[]
+  let service: DeliveryEngine
+  let now: number
+  beforeEach(async () => {
+    bench = await claimsBench()
+    inputs = []
+    now = Date.now()
+    bench.clock.now = now
+  })
+  afterEach(async () => {
+    await service.close()
+    await bench.dispose()
+  })
+
+  async function post(body: string, threadId?: string) {
+    const result = await bench.coordinator.publish(
+      bench.context,
+      {
+        ...{ inboxId: bench.inboxId, actor: owner, to: [actor], body, threadId },
+        ...{ idempotencyKey: randomUUID(), kind: 'assignment', expectsResponse: true, references: [] }
+      },
+      live
+    )
+    if ('reason' in result) throw new Error(result.reason)
+    return result
+  }
+
+  async function open() {
+    const { context, coordinator, inboxId } = bench
+    const file = (...names: string[]) => absolutePath(join(context, 'data', ...names))
+    const data = jsonInbox(createAppData(file))
+    const access = createInboxAccess(data, coordinator)
+    const agents = join(context, '.minimap', 'agents')
+    await mkdir(agents, { recursive: true })
+    await writeFile(
+      join(agents, 'reviewer.md'),
+      '---\nschema_version: 2\nid: reviewer\nname: Prüfung\nprovider: claude-code\nactivation: addressed\n' +
+        'capability_profile: read-only\nallowed_targets: [human:owner]\n---\nPrüfe.\n'
+    )
+    const pending = accepted(await access.roles.review(files, context, inboxId, () => true))
+    for (const { after, token } of pending)
+      accepted(
+        await access.roles.review(files, context, inboxId, () => true, {
+          ...{ id: after.profile.id, token, includeOpen: true }
+        })
+      )
+    const claims = bench.claims()
+    const managed = createManagedInbox({
+      ...{ coordinator, claims, access, files, data },
+      async issue(id, until) {
+        const identity = accepted(await issueManagedInboxIdentity(file, id, until))
+        return { value: { ...identity, command: absolutePath(join(context, 'minimap-inbox')) } }
+      },
+      lease: async (_, work) => work()
+    })
+    coordinator.onCommand(createInboxMcp({ coordinator, access, claims, files, data, managed }).handle)
+    const policy = {
+      roles: access.roles,
+      classifyFile: () => ({ value: 'verified' as const }),
+      review: async () => ({ value: { trust: 'verified' as const, grants: [] } })
+    }
+    const journal = accepted({ value: await loadDeliveryJournal(coordinator.openDelivery, context) })
+    if ('reason' in journal) throw new Error(journal.reason)
+    const runtime = fixtureRuntime({
+      async *startTurn(input) {
+        inputs.push(input)
+        yield { kind: 'result', decision: { kind: 'reply', body: 'Beides geprüft' } }
+      }
+    })
+    const dispatch = createInboxDispatch(coordinator, claims, policy, files)
+    service = new DeliveryEngine(
+      context,
+      journal,
+      { ...runtime, uuid: randomUUID, managed, dispatch, bundling: inboxBundling, now: () => now },
+      () => {}
+    )
+    await service.initialize()
+    service.resume()
+  }
+  async function observe() {
+    const scan = await createInboxScanner(files, bench.context)()
+    const threads = scan.threads.map((thread) => ({
+      ...thread,
+      messages: thread.messages.map((message) => ({ ...message, isNew: true }))
+    }))
+    await service.observe(v.parse(inboxSnapshotSchema, { ...scan, revision: 1, baseline: 1, threads, checkout: null }))
+  }
+  const pass = (ms: number) => {
+    now += ms
+    bench.clock.now = now
+    return observe()
+  }
+  const settled = (status: string) =>
+    vi.waitFor(() => expect(service.snapshot().deliveries.map((row) => row.status)).toEqual([status, status]), 15_000)
+
+  it('startet einmal, antwortet einmal und schließt beide Zustellungen im gemeinsamen Protokoll ab', async () => {
+    const first = await post('Erstens')
+    const second = await post('Zweitens', first.threadId)
+    await open()
+    await observe()
+    expect(inputs).toHaveLength(0)
+    await pass(20_000)
+    await settled('completed')
+    expect(inputs).toHaveLength(1)
+    expect(inputs[0]?.prompt).toContain('Erstens')
+    const claims = accepted(await bench.claims().list(bench.context))
+    const lead = claims.find(({ messageId }) => messageId === second.messageId)
+    const member = claims.find(({ messageId }) => messageId === first.messageId)
+    expect(lead).toMatchObject({ state: 'completed', via: 'automatic', resultId: expect.any(String) })
+    expect(member).toMatchObject({ state: 'completed', claimId: lead?.claimId, bundle: lead?.deliveryId })
+    const scan = await createInboxScanner(files, bench.context)()
+    const replies = scan.threads[0]?.messages.filter(({ from }) => from === actor)
+    expect(replies).toMatchObject([{ id: lead?.resultId, replyTo: second.messageId, to: [owner] }])
+    await service.close()
+    await open()
+    await pass(60_000)
+    expect(inputs).toHaveLength(1)
+  }, 60_000)
+
+  it('lässt eine Nachricht zurück, deren Datei sich vor dem Start geändert hat, ohne das übrige Bündel', async () => {
+    const first = await post('Erstens')
+    await post('Zweitens', first.threadId)
+    await open()
+    await observe()
+    const path = join(bench.context, '.minimap', 'chats', first.threadId, first.messageId + '.md')
+    await writeFile(path, (await readFile(path, 'utf8')).replace('Erstens', 'Geändert'))
+    now += 20_000
+    bench.clock.now = now
+    await service.refresh()
+    await vi.waitFor(() => expect(service.snapshot().deliveries[1]?.status).toBe('completed'), 15_000)
+    expect(inputs).toHaveLength(1)
+    expect(service.snapshot().deliveries[0]).toMatchObject({ attempt: 0 })
+  }, 60_000)
+})

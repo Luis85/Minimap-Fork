@@ -79,7 +79,9 @@ export function authorized(
 function deliveryChains(journal: DeliveryJournal, now: number): DeliveryChain[] {
   const records = journal.deliveries.values()
   const chains = new Map<string, DeliveryChain>()
-  for (const { correlationId, attempt, delegated, firstStartedAt } of records) {
+  for (const row of records) {
+    const { correlationId, delegated, firstStartedAt } = row
+    const attempt = activations(row)
     const current = chains.get(correlationId) ?? { correlationId, activations: 0, delegations: 0, minutes: 0 }
     current.activations += attempt
     if (delegated) current.delegations += attempt
@@ -93,14 +95,17 @@ function deliveryChains(journal: DeliveryJournal, now: number): DeliveryChain[] 
   })
 }
 
+/** Die Versuche, die für die Kette zählen: Ein Bündel ist je Kette eine Aktivierung. */
+const activations = ({ attempt, uncounted = 0 }: DeliveryRecord) => attempt - uncounted
+
 function chainUsage(row: DeliveryRecord, records: Iterable<DeliveryRecord>, now: number) {
   let starts = 0
   let delegations = 0
   let first = now
   for (const other of records) {
     if (other.correlationId !== row.correlationId || other.attempt === 0) continue
-    starts += other.attempt
-    if (other.delegated) delegations += other.attempt
+    starts += activations(other)
+    if (other.delegated) delegations += activations(other)
     first = Math.min(first, other.firstStartedAt ?? now)
   }
   return { starts, delegations, first }
@@ -169,19 +174,21 @@ function eligible(row: DeliveryRecord, active: DeliveryRecord[], paused: string[
   return !active.some(({ threadId, recipient }) => threadId === row.threadId || recipient === row.recipient)
 }
 
-export function nextCandidate(
-  journal: DeliveryJournal,
-  active: DeliveryRecord[],
-  seen: ReadonlySet<string>,
-  lastThread: string | undefined
-): DeliveryRecord | undefined {
-  const records = [...journal.deliveries.values()]
-  const choices = records.filter(
+/** Alles, was jetzt starten dürfte, in der Folge des Journals. */
+export function startableRows(journal: DeliveryJournal, active: DeliveryRecord[], seen: ReadonlySet<string>) {
+  return [...journal.deliveries.values()].filter(
     (row) => !seen.has(row.id) && !held(journal, row) && eligible(row, active, journal.pausedThreads)
   )
+}
+
+export function nextCandidate(
+  journal: DeliveryJournal,
+  choices: DeliveryRecord[],
+  lastThread: string | undefined
+): DeliveryRecord | undefined {
   const prioritized = choices.filter(({ approved }) => approved)
   const group = prioritized.length ? prioritized : choices
-  const threadIds = [...new Set(records.map(({ threadId }) => threadId))]
+  const threadIds = [...new Set(Array.from(journal.deliveries.values(), ({ threadId }) => threadId))]
   const offset = threadIds.indexOf(lastThread ?? '') + 1
   for (const threadId of [...threadIds.slice(offset), ...threadIds.slice(0, offset)]) {
     const row = group.find((candidate) => candidate.threadId === threadId)
@@ -198,8 +205,8 @@ export function controlledDelivery(
   if (row.managed && action !== 'run') return undefined
   if (action === 'cancel' && row.status !== 'running') return transition(row, 'canceled', now)
   if (action === 'run' && row.status === 'awaiting_approval' && row.reason !== 'permission-contact-unavailable')
-    return transition({ ...row, approved: true }, 'queued', now)
-  if (action === 'retry' && canRetry(row)) return transition(row, 'queued', now)
+    return transition({ ...row, approved: true, bundle: undefined }, 'queued', now)
+  if (action === 'retry' && canRetry(row)) return transition({ ...row, bundle: undefined }, 'queued', now)
   return undefined
 }
 

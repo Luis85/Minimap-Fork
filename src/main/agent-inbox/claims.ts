@@ -15,6 +15,7 @@ import {
   acknowledgmentSchema,
   conflict,
   settlesFailure,
+  followers,
   type InboxClaimRow,
   type Claims,
   type ClaimResult,
@@ -32,10 +33,27 @@ const expired = { reason: 'expired' } as const
 
 const occupies = ({ state }: InboxClaimRow) => ['claimed', 'running', 'uncertain'].includes(state)
 
+/** Die Zustellungen, die unter dem neuen Anspruch mitlaufen sollen; passt eine nicht, gibt es keinen. */
+function joining(row: InboxClaimRow, { members = [] }: Reservation, claims: Claims): InboxClaimRow[] | undefined {
+  const rows = members.flatMap(({ deliveryId, expectedRevision }) => {
+    const entry = claims.deliveries.get(deliveryId)
+    const joins =
+      entry?.row.revision === expectedRevision &&
+      sameBranch(entry.checkout, claims.deliveries.get(row.deliveryId)?.checkout ?? null) &&
+      entry.row.state === 'queued' &&
+      entry.row.threadId === row.threadId &&
+      entry.row.recipient === row.recipient &&
+      !entry.row.resumeOf
+    return joins ? [entry.row] : []
+  })
+  return rows.length === members.length ? rows : undefined
+}
+
 function reserve(row: InboxClaimRow, command: Reservation, claims: Claims, now: number): ClaimResult {
   if (row.revision !== command.expectedRevision) return conflict
   if (row.resumeOf && command.via !== 'automatic') return unauthorized
   if (command.via === 'mailbox' && !command.holder) return unauthorized
+  if (command.members?.length && (command.via !== 'automatic' || row.resumeOf)) return invalid
   const expiresAt = Math.min(now + command.leaseMs, command.deadline ?? Number.MAX_SAFE_INTEGER)
   if (expiresAt <= now) return expired
   for (const entry of claims.deliveries.values()) {
@@ -70,12 +88,26 @@ function acknowledge(row: InboxClaimRow, command: Acknowledgment, now: number): 
   return row.state === 'running' ? continueWork(next, command, now) : conflict
 }
 
-async function recover(row: InboxClaimRow, root: InboxRoot, proof: Proof): Promise<InboxClaimRow> {
+/** Ein nie begonnener Anspruch gibt seine Zustellung wieder frei. */
+function released(row: InboxClaimRow): InboxClaimRow {
+  const { threadId, messageId, recipient, fingerprint, deliveryId, receivedAt, resumeOf } = row
   const revision = row.revision + 1
-  if (row.state === 'claimed') {
-    const { threadId, messageId, recipient, fingerprint, deliveryId, receivedAt, resumeOf } = row
-    return { threadId, messageId, recipient, fingerprint, deliveryId, receivedAt, resumeOf, revision, state: 'queued' }
-  }
+  return { threadId, messageId, recipient, fingerprint, deliveryId, receivedAt, resumeOf, revision, state: 'queued' }
+}
+
+/** Dieselbe Änderung für die mitlaufenden Zustellungen: ein Lauf, ein Ausgang, je Zustellung eine eigene Zeile. */
+function together(claims: Claims, before: InboxClaimRow, next: InboxClaimRow): InboxClaimRow[] {
+  const { state, expiresAt, receivedAt, startedAt, resultId } = next
+  return followers(claims, before).map((row) =>
+    state === 'queued'
+      ? released(row)
+      : { ...row, revision: row.revision + 1, state, expiresAt, receivedAt, startedAt, resultId }
+  )
+}
+
+async function recover(row: InboxClaimRow, root: InboxRoot, proof: Proof): Promise<InboxClaimRow> {
+  if (row.state === 'claimed') return released(row)
+  const revision = row.revision + 1
   const resultId = await proof.result(root, row)
   return { ...row, revision, state: resultId ? 'completed' : 'uncertain', resultId }
 }
@@ -84,12 +116,16 @@ async function reconcile(claims: Claims, root: InboxRoot, proof: Proof, now: num
   for (const { row, checkout, holder } of claims.deliveries.values()) {
     if (!row.expiresAt || row.expiresAt > now) continue
     if (row.state !== 'claimed' && row.state !== 'running') continue
+    // Mitlaufende folgen in der Zeile der führenden Zustellung.
+    if (row.bundle) continue
     const current = sameBranch(checkout, root.checkout)
     const next =
       current || row.state === 'claimed'
         ? await recover(row, root, proof)
         : { ...row, revision: row.revision + 1, state: 'uncertain' as const }
-    const result = await claims.append(await withSummary(claims, root, proof, next), next.claimId ? holder : undefined)
+    const settled = await withSummary(claims, root, proof, next)
+    const members = together(claims, row, next)
+    const result = await claims.append(settled, next.claimId ? holder : undefined, undefined, members)
     if ('reason' in result) return result
   }
 }
@@ -109,6 +145,19 @@ function decidable({ state }: InboxClaimRow, kind: JobCommand['action']['kind'])
   return ['queued', 'declined', 'blocked', 'question'].includes(state)
 }
 
+/** Eine Entscheidung über ein Bündel gilt allen Zustellungen, die noch denselben Stand haben. */
+function decideTogether(claims: Claims, row: InboxClaimRow, state: InboxClaimRow['state'], decision: JobDecision) {
+  return followers(claims, row)
+    .filter((member) => member.state === row.state)
+    .map((member) => ({
+      ...member,
+      state,
+      revision: member.revision + 1,
+      // Der erste Eintrag bindet die Entscheidung an den Stand davor, die Quittung behält diese Bindung.
+      decision: { ...decision, revision: decision.notificationId ? (member.decision?.revision ?? 1) : member.revision }
+    }))
+}
+
 async function decideOnce(claims: Claims, row: InboxClaimRow, command: JobCommand, at: number): Promise<ClaimResult> {
   const { revision, action } = command
   if (row.decision?.revision === revision) {
@@ -119,7 +168,9 @@ async function decideOnce(claims: Claims, row: InboxClaimRow, command: JobComman
   if (!decidable(row, action.kind)) return conflict
   if (row.decision && row.decision.action.kind !== 'resolve' && !row.decision.notificationId) return conflict
   const decision = { id: randomUUID(), revision, action, language: processLanguage(), at }
-  return claims.append({ ...row, state: resolving ? 'failed' : 'blocked', revision: revision + 1, decision })
+  const state = resolving ? 'failed' : 'blocked'
+  const members = decideTogether(claims, row, state, decision)
+  return claims.append({ ...row, state, revision: revision + 1, decision }, undefined, undefined, members)
 }
 
 async function consistentDesktop(coordinator: InboxCoordinator, root: InboxRoot, claims: Claims) {
@@ -187,12 +238,10 @@ export function createInboxClaims(coordinator: InboxCoordinator, now: () => numb
           ask: 'question',
           reassign: 'reassigned'
         } as const
-        return claims.append({
-          ...row,
-          revision: row.revision + 1,
-          decision: receipt,
-          state: outcomes[receipt.action.kind]
-        })
+        const state = outcomes[receipt.action.kind]
+        const members = decideTogether(claims, row, state, receipt)
+        const next = { ...row, revision: row.revision + 1, decision: receipt, state }
+        return claims.append(next, undefined, undefined, members)
       }
       return decideOnce(claims, row, command, now())
     })
@@ -245,12 +294,28 @@ export function createInboxClaims(coordinator: InboxCoordinator, now: () => numb
       const content = proof.hash(JSON.stringify(request))
       const prior = replay(claims, row, key, content)
       if (prior) return prior
+      // Über ein Bündel entscheidet nur seine führende Zustellung.
+      if ('phase' in request && row.bundle) return conflict
       const refused = await checkSource(root, context, row, request, entry.holder === holder)
       if (refused) return refused
+      const joined = 'phase' in request ? [] : joining(row, request, claims)
+      if (!joined) return conflict
+      for (const member of joined) if (!(await proof.source(root, member))) return conflict
       if (!(await live())) return unauthorized
       const result = 'phase' in request ? acknowledge(row, request, now()) : reserve(row, request, claims, now())
       if ('reason' in result) return result
-      return claims.append(await withSummary(claims, root, proof, result.value), holder, { key, content })
+      const next = result.value
+      const { state, claimId, via, expiresAt } = next
+      const members =
+        'phase' in request
+          ? together(claims, row, next)
+          : joined.map((member) => ({
+              ...member,
+              ...{ state, claimId, via, expiresAt },
+              bundle: row.deliveryId,
+              revision: member.revision + 1
+            }))
+      return claims.append(await withSummary(claims, root, proof, next), holder, { key, content }, members)
     })
   }
 

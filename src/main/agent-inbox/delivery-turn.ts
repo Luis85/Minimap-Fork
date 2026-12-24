@@ -1,9 +1,10 @@
 import * as v from 'valibot'
+import { bundledMessage, type BundlePolicy, type ReservedItem } from './delivery-bundles'
 import type { ManagedInbox } from './managed'
 import type { InboxDispatch } from './dispatch'
 import { turnEventSchema, type TurnDecision, type TurnEvent, type TurnInput } from '../../shared/agent-provider'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
-import type { InboxMessage, InboxSnapshot } from '../../shared/agent-inbox/model'
+import type { InboxMessage } from '../../shared/agent-inbox/model'
 import type { AgentProfile } from '../../shared/agent-profiles/model'
 import type { DeliveryReason, DeliveryStatus } from '../../shared/agent-inbox/delivery'
 import { efforts } from '../../shared/new-session'
@@ -112,9 +113,8 @@ export async function withinTurnDeadline<T>(remaining: number, expire: () => voi
 
 export function prepareTurnInput(
   cwd: AbsolutePath,
-  row: DeliveryRecord & { sessionId: SessionId; runId: string },
+  items: readonly [...ReservedItem[], ReservedItem],
   profile: AgentProfile,
-  source: { thread: InboxSnapshot['threads'][number]; message: InboxMessage },
   {
     kind,
     deadline,
@@ -127,6 +127,10 @@ export function prepareTurnInput(
     text?: PromptTextOf | undefined
   }
 ): TurnInput {
+  const { row, thread, message: last } = items[items.length - 1]!
+  const message = bundledMessage([...items.slice(0, -1).map((item) => item.message), last])
+  // Was im Auftrag steht, steht nicht noch einmal im Verlauf.
+  const history = row.history.filter(({ id }) => !items.some((item) => item.message.id === id))
   return {
     cwd,
     threadId: row.threadId,
@@ -135,7 +139,7 @@ export function prepareTurnInput(
     runId: row.runId,
     session: { kind, id: row.sessionId },
     deadline,
-    prompt: turnPrompt(profile, source.thread, source.message, row.history, template, text),
+    prompt: turnPrompt(profile, thread, message, history, template, text),
     capabilityProfile: profile.capabilityProfile,
     model: profile.model === 'default' ? undefined : profile.model,
     effort: efforts.find((effort) => effort === profile.effort)
@@ -147,6 +151,8 @@ export type InboxAnswer = {
   createdAt: string
   sessionId?: SessionId | undefined
   message: InboxMessage
+  /** Bei einem Bündel alle Absender; sonst gilt der von `message`. */
+  senders?: readonly string[] | undefined
   profile: AgentProfile
   decision: Exclude<TurnDecision, { kind: 'no_reply' }>
 }
@@ -172,6 +178,8 @@ export interface DeliveryRuntime {
   templateOf?(root: AbsolutePath, id: string): Promise<string | undefined>
   /** Rahmen und Abschnitte des Prompts in der Sprache der App (cli-aufrufe/18); ohne gelten die englischen Vorgaben. */
   promptText?: PromptTextOf
+  /** Wie Nachrichten zu einem Turn werden (agent-inbox/55); ohne startet jede einzeln und sofort. */
+  bundling?: BundlePolicy | undefined
   now(): number
   uuid(): string
 }
@@ -196,12 +204,14 @@ export function sameTurnProfile(before: AgentProfile, current: AgentProfile | un
 export async function sourceIsCurrent(
   runtime: Pick<DeliveryRuntime, 'sourceMatches'>,
   root: AbsolutePath,
-  row: DeliveryRecord,
+  rows: readonly DeliveryRecord[],
   live: () => boolean
 ): Promise<boolean> {
-  if (!live()) return false
-  const matches = await runtime.sourceMatches?.(root, row).catch(() => false)
-  return matches !== false && live()
+  for (const row of rows) {
+    if (!live()) return false
+    if ((await runtime.sourceMatches?.(root, row).catch(() => false)) === false) return false
+  }
+  return live()
 }
 
 type TurnDeadline = ReturnType<typeof turnDeadline>
@@ -209,6 +219,8 @@ export type Stop = 'user' | 'shutdown' | TurnDeadline['reason']
 
 export type ActiveTurn = {
   row: DeliveryRecord
+  /** Die übrigen Nachrichten des Bündels; `row` ist die führende. */
+  members: DeliveryRecord[]
   controller: AbortController
   prefix: string
   profile: AgentProfile
@@ -227,10 +239,12 @@ type FinalTurn = { status: DeliveryStatus; reason?: DeliveryReason }
 type FinishedTurn = {
   root: AbsolutePath
   row: DeliveryRecord
+  members: readonly DeliveryRecord[]
   outcome: TurnOutcome
   profile: AgentProfile
   profileOf(id: string): AgentProfile | undefined
   message: InboxMessage
+  senders: readonly string[]
   stop(): Stop | undefined
   live(): boolean
 }
@@ -251,7 +265,7 @@ async function finishDecision(
   turn: FinishedTurn
 ): Promise<FinalTurn> {
   const { outcome } = turn
-  if (!(await sourceIsCurrent(runtime, turn.root, turn.row, turn.live)))
+  if (!(await sourceIsCurrent(runtime, turn.root, [...turn.members, turn.row], turn.live)))
     return { status: 'uncertain', reason: 'interrupted' }
   if ('decision' in outcome) return writeDecision(runtime, turn, outcome.decision)
   if (outcome.reason === 'permission-required') return requestApproval(runtime, turn)
@@ -306,12 +320,12 @@ function rejectedTurn(reason: DeliveryReason): FinalTurn {
 
 async function writeDecision(
   runtime: Pick<DeliveryRuntime, 'writeAnswer' | 'sourceMatches'>,
-  { root, row, profile, profileOf, message, live }: FinishedTurn,
+  turn: FinishedTurn,
   decision: TurnDecision
 ): Promise<FinalTurn> {
+  const { root, row, members, profile, message, senders, live } = turn
   if (decision.kind === 'no_reply') return { status: 'completed' }
-  if (!answerAllowed(decision, message, profile, profileOf, !!row.managed))
-    return { status: 'failed', reason: 'unauthorized' }
+  if (!answerAllowed(decision, turn)) return { status: 'failed', reason: 'unauthorized' }
   const saved = await runtime
     .writeAnswer?.(
       root,
@@ -320,10 +334,11 @@ async function writeDecision(
         createdAt: new Date(row.updatedAt).toISOString(),
         sessionId: row.sessionId,
         message,
+        senders,
         profile,
         decision
       },
-      () => sourceIsCurrent(runtime, root, row, live)
+      () => sourceIsCurrent(runtime, root, [...members, row], live)
     )
     .catch(() => ({ reason: 'failed' }) as const)
   if (saved && 'ok' in saved) return { status: 'completed' }
@@ -331,20 +346,22 @@ async function writeDecision(
   return { status: 'uncertain', reason: 'answer-unconfirmed' }
 }
 
-export function answerTargets(decision: InboxAnswer['decision'], message: InboxMessage): string[] {
+export function answerTargets({
+  decision,
+  message,
+  senders
+}: Pick<InboxAnswer, 'decision' | 'message' | 'senders'>): string[] {
   if (decision.kind === 'delegate') return 'targets' in decision ? decision.targets : [decision.target]
-  return [decision.kind === 'request_human' ? 'human:owner' : message.from]
+  if (decision.kind === 'request_human') return ['human:owner']
+  return senders?.length ? [...senders] : [message.from]
 }
 
 function answerAllowed(
   decision: InboxAnswer['decision'],
-  message: InboxMessage,
-  profile: AgentProfile,
-  profileOf: FinishedTurn['profileOf'],
-  managed: boolean
+  { message, senders, profile, profileOf, row }: FinishedTurn
 ): boolean {
-  const targets = answerTargets(decision, message)
-  if (targets.length > 1 && (!managed || !message.continuation)) return false
+  const targets = answerTargets({ decision, message, senders })
+  if (decision.kind === 'delegate' && targets.length > 1 && (!row.managed || !message.continuation)) return false
   const allowed = profileOf(profile.id)?.allowedTargets ?? []
   return targets.every((target) => {
     if (!profile.allowedTargets.includes(target) || !allowed.includes(target)) return false
@@ -400,7 +417,7 @@ export async function completeTurn(
   const stop = () => turnStop(turn, now())
   const saved = await reserveApproval(journal, runtime.uuid, row, details.outcome, stop())
   if (!saved) return
-  const managed = row.managed ? runtime.dispatch?.outcome(details.root, saved) : undefined
+  const managed = row.managed ? runtime.dispatch?.outcome(details.root, [...details.members, saved]) : undefined
   const final = await finalizeTurn(managed ? { ...runtime, writeAnswer: managed.writeAnswer } : runtime, {
     ...details,
     row: saved,

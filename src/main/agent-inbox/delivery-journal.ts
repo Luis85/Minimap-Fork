@@ -24,6 +24,10 @@ const recordSchema = v.object({
   responseId: inboxIdSchema,
   task: v.optional(v.string()),
   starts: v.optional(v.array(clock)),
+  /** Seit wann die Nachricht wartet; das Ruhefenster der Bündel zählt ab hier. */
+  receivedAt: v.optional(clock),
+  /** Versuche, die ein Bündel in derselben Kette schon zählt. */
+  uncounted: v.optional(clock),
   approvalId: v.optional(inboxIdSchema),
   fingerprint: v.string(),
   history: v.optional(v.array(v.object({ id: inboxIdSchema, fingerprint: v.string() })), []),
@@ -246,6 +250,7 @@ export function deliveryView(row: DeliveryRecord, text?: string): Delivery {
     updatedAt,
     sessionId,
     text,
+    bundle: row.bundle,
     blockedBy: reason === 'recipient-busy' ? row.blockedBy : undefined,
     ...(row.managed ? { coordinated: true } : {})
   }

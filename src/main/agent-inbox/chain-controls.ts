@@ -74,10 +74,12 @@ function capacity(
   settings: DeliverySettings,
   rows: DeliveryRecord[],
   row: DeliveryRecord,
-  now: number
+  now: number,
+  follows: boolean
 ): DeliveryReason | undefined {
   const { hourly, perAgent, queue, activeChains } = settings
-  if (queue && rows.filter(waiting).indexOf(row) >= queue) return 'queue-limit'
+  // Wer in einem Turn mitläuft, belegt keinen weiteren Platz.
+  if (queue && !follows && rows.filter(waiting).indexOf(row) >= queue) return 'queue-limit'
   if (activeChains) {
     const running = new Set(rows.filter((r) => r.status === 'running').map((r) => r.correlationId))
     if (!running.has(row.correlationId) && running.size >= activeChains) return 'active-limit'
@@ -104,7 +106,9 @@ function taskKey(message: InboxMessage) {
 function repetition(prior: DeliveryRecord[], row: DeliveryRecord, message: InboxMessage): DeliveryReason | undefined {
   const task = taskKey(message)
   const sameAgent = prior.filter((r) => r.recipient === row.recipient)
-  if (sameAgent.filter((r) => r.status === 'failed').length >= 2) return 'repeated-failure'
+  // Ein gescheitertes Bündel ist ein Fehler, nicht einer je Nachricht.
+  const failures = sameAgent.filter((r) => r.status === 'failed').map((r) => r.runId ?? r.id)
+  if (new Set(failures).size >= 2) return 'repeated-failure'
   if (sameAgent.some((r) => r.task === task)) return 'repeated-task'
   const predecessors = prior.filter((r) => r.task === task && r.delegated)
   if (predecessors.some((r) => r.sender === 'agent:' + row.recipient) || predecessors.length >= 2) return 'cycle'
@@ -114,11 +118,12 @@ export function additionalLimit(
   journal: DeliveryJournal,
   row: DeliveryRecord,
   message: InboxMessage | undefined,
-  now: number
+  now: number,
+  follows = false
 ): DeliveryReason | undefined {
   if (journal.chains.get(row.correlationId)?.ended) return 'chain-ended'
   const rows = [...journal.deliveries.values()]
-  const reason = capacity(journal.settings, rows, row, now)
+  const reason = capacity(journal.settings, rows, row, now, follows)
   if (reason || !message || !row.delegated || row.approved) return reason
   const prior = rows.filter((r) => r.id !== row.id && r.correlationId === row.correlationId && r.attempt > 0)
   return repetition(prior, row, message)

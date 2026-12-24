@@ -22,6 +22,8 @@ const rowSchema = v.strictObject({
   summary: v.optional(continuationSummary),
   resumeOf: v.optional(id),
   claimId: v.optional(id),
+  /** Die führende Zustellung, wenn diese unter deren Anspruch mitläuft (agent-inbox/55). */
+  bundle: v.optional(id),
   via: v.optional(via),
   expiresAt: v.optional(time),
   receivedAt: v.optional(time),
@@ -36,7 +38,9 @@ export const reserveSchema = v.strictObject({
   expectedRevision: time,
   via,
   leaseMs,
-  deadline: v.optional(time)
+  deadline: v.optional(time),
+  /** Die übrigen Zustellungen des Bündels: Alle gehören zu einem Anspruch, oder keine. */
+  members: v.optional(v.array(v.strictObject({ deliveryId: id, expectedRevision: time })))
 })
 export const acknowledgmentSchema = v.strictObject({
   ...common,
@@ -52,6 +56,8 @@ const eventSchema = v.strictObject({
   inboxId: id,
   checkout: v.nullable(v.string()),
   row: rowSchema,
+  /** Die mitlaufenden Zustellungen eines Bündels, in derselben Zeile: Ein Absturz trennt sie nicht. */
+  members: v.optional(v.array(rowSchema)),
   holder: v.optional(digest),
   operation: v.optional(operation)
 })
@@ -101,19 +107,42 @@ function consistent(event: Event, previous?: Event) {
   )
 }
 
-// Jeder Eintrag enthält eine einzige neue Revision einschließlich der zugehörigen Quittung.
+/** Die Zustellungen, die unter dem Anspruch von `lead` mitlaufen. */
+export function followers(claims: Pick<Claims, 'deliveries'>, lead: InboxClaimRow): InboxClaimRow[] {
+  if (!lead.claimId) return []
+  return Array.from(claims.deliveries.values(), ({ row }) => row).filter(
+    (row) => row.bundle === lead.deliveryId && row.claimId === lead.claimId
+  )
+}
+
+function belongs(lead: InboxClaimRow, members: readonly InboxClaimRow[]) {
+  const ids = new Set([lead, ...members].map(({ deliveryId }) => deliveryId))
+  return (
+    ids.size === members.length + 1 &&
+    members.every(
+      (row) =>
+        row.claimId === lead.claimId && row.state === lead.state && (!row.claimId || row.bundle === lead.deliveryId)
+    )
+  )
+}
+
+// Jeder Eintrag enthält je Zustellung eine einzige neue Revision einschließlich der zugehörigen Quittung.
 function claimsIndex(lines: Iterable<string>, root: InboxRoot) {
   const deliveries = new Map<string, Event>()
   const targets = new Map<string, string>()
   const receipts = new Map<string, Event>()
   const resumed = new Set<string>()
-  function remember(event: Event) {
+  function remember({ members = [], ...event }: Event) {
     const { row, operation } = event
-    const target = keyOf(row)
-    const deliveryId = targets.get(target)
-    if (deliveryId && deliveryId !== row.deliveryId) return false
+    const { holder, version, inboxId, checkout } = event
     if (operation && receipts.has(operation.key)) return false
-    if (!consistent(event, deliveries.get(row.deliveryId))) return false
+    if (!belongs(row, members)) return false
+    const events = [event, ...members.map((member): Event => ({ version, inboxId, checkout, holder, row: member }))]
+    for (const entry of events) {
+      const deliveryId = targets.get(keyOf(entry.row))
+      if (deliveryId && deliveryId !== entry.row.deliveryId) return false
+      if (!consistent(entry, deliveries.get(entry.row.deliveryId))) return false
+    }
     if (row.summary) {
       if (
         row.state !== 'completed' ||
@@ -124,8 +153,10 @@ function claimsIndex(lines: Iterable<string>, root: InboxRoot) {
         return false
       resumed.add(row.messageId)
     }
-    targets.set(target, row.deliveryId)
-    deliveries.set(row.deliveryId, event)
+    for (const entry of events) {
+      targets.set(keyOf(entry.row), entry.row.deliveryId)
+      deliveries.set(entry.row.deliveryId, entry)
+    }
     if (operation) receipts.set(operation.key, event)
     return true
   }
@@ -152,12 +183,18 @@ export function readClaims(journal: InboxJournal, root: InboxRoot) {
   const index = claimsIndex(journal.lines, root)
   if ('reason' in index) return index
   const { deliveries, targets, receipts, remember } = index
-  async function append(row: InboxClaimRow, holder?: string, operation?: ClaimOperation): Promise<ClaimResult> {
+  async function append(
+    row: InboxClaimRow,
+    holder?: string,
+    operation?: ClaimOperation,
+    members: InboxClaimRow[] = []
+  ): Promise<ClaimResult> {
     const event: Event = {
       version: 1,
       inboxId: root.id,
       checkout: deliveries.get(row.deliveryId)?.checkout ?? root.checkout,
       row,
+      ...(members.length ? { members } : {}),
       holder,
       operation
     }
