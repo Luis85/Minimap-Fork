@@ -26,6 +26,8 @@ Stand: `eb2136528` (Worktree `feature-zielarchitektur-umbau-tickets`), 24. Dezem
 | offen | 3 |
 | **aufrufbar gesamt** | **28** |
 
+Die offenen Zeilen sind entschieden; den Ausgang je Zeile nennt der Nachtrag am Ende.
+
 - **Vergleich mit dem Plan** (22 fachlich, 1 fensterprivat, 5 unklar): Hier werden 23 Einträge eine Operation oder Teil einer (14 lesend, 6 schreibend, 1 navigate, 2 Strom-Ende), 1 bleibt fensterprivat, 1 entfällt, 3 sind offen. Der Plan zählt nur und nennt als unklar nur `preview.show` beim Namen; ein Abgleich je Eintrag ist darum nicht möglich.
 - **Ein Eintrag ist tot:** `search.markdownPaths` (Beleg in der Tabelle). Alle anderen haben einen Aufrufer unter `src/renderer` (Textsuche je Kennung; `preview.externalImage` von Hand nachgesehen).
 - **Kein Eintrag nimmt die Umgebung als Argument.** Alle 28 lesen sie vom rufenden Fenster; Pfade sind relativ dazu.
@@ -107,3 +109,15 @@ Lesart: **Stufe** nach A11 (`see` für Lesen, `control` für Schreiben). **Antwo
 | `search.textStart` | Durchsucht die Inhalte der Dateien | lesend | `see` | Strom (heute `search.text`) | vom Fenster, dazu Zustand je Fenster | Antwortet nur als Ereignis. Je Fenster eine Suche; eine neue beendet die vorige. (Nachricht, mit `reads`) | D2 |
 | `search.textStop` | Beendet die Textsuche | Strom-Ende | – | – | nur Fenster | Wird das Abmelden vom Strom von `search.textStart`. (Nachricht, mit `reads`) | – |
 
+
+## Nachtrag: Ausgang der offenen Zeilen
+
+Stand: 24. Dezember 2026. Die Zeilen der Tabelle oben bleiben, wie sie erhoben wurden. Hier steht je offener Zeile, was nach den Entscheidungen des Plans gilt.
+
+Lesart: „Ticket“ nennt das Bauticket. Bei „fensterprivat“ steht dort das Ticket, das die Kennung als fensterprivat nennt, sonst „–“. Die geschlossene Liste aller Einträge, die keine Operation sind, baut app-rahmen/132.
+
+| Eintrag | Frage | Ausgang | Entscheidung | Ticket |
+| --- | --- | --- | --- | --- |
+| `preview.readMarkdownDraft` | O2 | fensterprivat (Entwurf) | E122 | dateien/93 |
+| `preview.writeMarkdownDraft` | O2 | fensterprivat (Entwurf) | E122 | dateien/93 |
+| `preview.openFile` | O1 | fensterprivat („im System öffnen“). Den Pfad liefert die lesende Operation aus `explorer.linkTarget`. | E116 | dateien/93 |

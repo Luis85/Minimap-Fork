@@ -23,6 +23,8 @@ Aufrufbare Einträge: **35** (27 Anfragen, 8 Nachrichten); dazu 7 Ereignisse, di
 | offen | 7 |
 | **Summe** | **35** |
 
+Die offenen Zeilen sind entschieden; den Ausgang je Zeile nennt der Nachtrag am Ende. Offen ist dort nur, über welches Feld oder welchen Dienst `extensionEvents.publish` läuft; das klärt der Entwurf der Host-Dienste.
+
 Lesarten: „Stufe“ nennt bei `nur Mensch` „Besitzer“ (das Tor nimmt den Aufruf nur vom Fenster an, gleich mit welcher Stufe, A23); bei `fensterprivat`, `Protokoll` und `entfällt` steht ein Strich, weil keine Operation entsteht. In der Bemerkung steht zuerst, woher die Umgebung kommt: „Umgebung vom Fenster“ (die Route nimmt sie vom rufenden Fenster, als Operation wird sie ein Argument), „Umgebung als Argument, gegen das Fenster geprüft“, „Umgebung als Argument, ein Fenster muss sie zeigen (`not-open`)“, „ohne Umgebung (Profil)“, „ohne Umgebung (Erweiterungs-Host)“, „hängt am rufenden Fenster“ (braucht `needsApp`) oder „Pfad als Argument“ (ein Ordner oder eine Sandbox, kein Fenster nötig). Die Marke `reads` des Vertrags heißt nicht „lesend“: Sie gilt auch für Einträge, die nur das Fenster bedienen.
 
 ## Offene Einträge mit Frage und Empfehlung
@@ -97,3 +99,23 @@ Je Gruppe höchstens etwa 15 Operationen. Offene Einträge stehen in keiner Grup
 | `userExtensions.restart` | App mit oder ohne Nutzer-Erweiterungen neu starten | nur Mensch | Besitzer | Ergebnis | ohne Umgebung (Profil). Schaltet alle Nutzer-Erweiterungen und wirkt auf das ganze Profil (A11); läuft über den Ablauf zum Beenden |
 | `extensionDevelopment.state` | Entwicklungsordner und Lage des Fensters lesen | lesend | see | Ergebnis | ohne Umgebung (Profil); Kern-Erweiterung `extension-development`. `here` hängt am rufenden Fenster (zeigt es einen Ordner?) |
 | `extensionDevelopment.chooseFolder` | Ordnerdialog öffnen, Wahl wird Entwicklungsordner | offen | Besitzer | Ergebnis | hängt am rufenden Fenster; Kern-Erweiterung `extension-development`. Dialog und Schreiben in einem; der Ordner schaltet die Ausnahme von der Vertrauensfrage frei und kommt bewusst nie als Pfad über den Vertrag. Frage E5 |
+
+## Nachtrag: Ausgang der offenen Zeilen
+
+Stand: 24. Dezember 2026. Die Zeilen der Tabelle oben bleiben, wie sie erhoben wurden. Hier steht je offener Zeile, was nach den Entscheidungen des Plans gilt.
+
+Lesart: „Ticket“ nennt das Bauticket. Bei „fensterprivat“ und „Transport“ steht dort das Ticket, das die Kennung so nennt, sonst „–“. Die geschlossene Liste aller Einträge, die keine Operation sind, baut app-rahmen/132; sie führt auch die Klasse „Transport“. Die Spalte „Frage“ nennt die Fragen E1 bis E5 dieser Datei, nicht Entscheidungen des Plans. erweiterungen/75 steht auf `needs-info`, bis der Entwurf der Host-Dienste zum zweiten Mal geprüft ist; seine Kriterien können sich noch ändern.
+
+| Eintrag | Frage | Ausgang | Entscheidung | Ticket |
+| --- | --- | --- | --- | --- |
+| `extensions.execute` | E1 | geteilt nach Aktion; die Operationen gehören fachlich zu den nativen Sessions. `inspect` und `list`: Operation, lesend ab `see`. `cancel`: Operation, schreibend mit `control`. `review` und `call`: Operation, nur der Mensch; Einmal-Token und `confirmed: true` bleiben Pflicht. | E116, E128 | erweiterungen/61 (`inspect`, `list`, `cancel`); erweiterungen/55 (`review`, `call`) |
+| `extensionApi.loadData` | E3 | Host-Dienst `profile`. Keine Operation des Katalogs. | E128, E137 | erweiterungen/75 |
+| `extensionApi.saveData` | E3 | Host-Dienst `profile`. Keine Operation des Katalogs. | E128, E137 | erweiterungen/75 |
+| `extensionApi.log` | E3 | Host-Dienst `log`. Keine Operation des Katalogs. | E128, E137 | erweiterungen/75 |
+| `extensionEvents.publish` | E3 | Host-Dienst ohne entschiedenen Namen (siehe „Nicht entschieden“). Keine Operation des Katalogs; ein Ereignis `ext.<id>.*` sendet nur die Erweiterung selbst über den Host. | E128 | erweiterungen/75 |
+| `userExtensions.call` | E4 | Transport: keine Operation und nicht fensterprivat, in A2 die dritte Gruppe. | E128 | – |
+| `extensionDevelopment.chooseFolder` | E5 | Operation, nur der Mensch. Sie öffnet den Ordnerdialog im rufenden Fenster, nimmt keinen Pfad als Argument und antwortet ohne Fenster mit `no-window`. | E128 | erweiterungen/55 |
+
+### Nicht entschieden
+
+- `extensionEvents.publish`: Dass der Eintrag ein Host-Dienst wird, steht in E128. Welcher Dienst ihn trägt, ist offen: E137 zählt elf Dienste und nennt keinen für eigene Ereignisse. Der Entwurf der Host-Dienste (`e-host-dienste.md`, offene Frage 2) empfiehlt keinen zwölften Dienst, sondern das Feld `events` des Manifests. Eine nummerierte Entscheidung dazu gibt es nicht.

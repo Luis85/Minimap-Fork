@@ -21,6 +21,8 @@ Aufrufbare Einträge: **58** (56 Anfragen, 2 Nachrichten); dazu 10 Ereignisse, d
 | offen | 12 |
 | **Summe** | **58** |
 
+Die offenen Zeilen sind entschieden; den Ausgang je Zeile nennt der Nachtrag am Ende.
+
 Lesarten: „Stufe“ nennt bei `nur Mensch` „Besitzer“ (das Tor nimmt den Aufruf nur vom Fenster an, gleich mit welcher Stufe, A23); bei `fensterprivat`, `Protokoll` und `entfällt` steht ein Strich, weil keine Operation entsteht. In der Bemerkung steht zuerst, woher die Umgebung kommt: „Umgebung vom Fenster“ (die Route nimmt sie vom rufenden Fenster, als Operation wird sie ein Argument), „Umgebung als Argument, gegen das Fenster geprüft“, „Umgebung als Argument, ein Fenster muss sie zeigen (`not-open`)“, „ohne Umgebung (Profil)“, „ohne Umgebung (Erweiterungs-Host)“, „hängt am rufenden Fenster“ (braucht `needsApp`) oder „Pfad als Argument“ (ein Ordner oder eine Sandbox, kein Fenster nötig). Die Marke `reads` des Vertrags heißt nicht „lesend“: Sie gilt auch für Einträge, die nur das Fenster bedienen.
 
 ## Offene Einträge mit Frage und Empfehlung
@@ -115,3 +117,24 @@ Je Gruppe höchstens etwa 15 Operationen. Offene Einträge stehen in keiner Grup
 | `canvas.show` | Canvas-Datei in einem Feld zeigen und beobachten | navigate | view (Frage Q1) | Strom (`canvas.update`) | Nachricht; Umgebung vom Fenster; Kern-Erweiterung `canvas`. Die Route beobachtet nur die Datei für den Slot und meldet ihren Inhalt; das Zeigen selbst macht die Oberfläche. Anmerkung S7 |
 | `canvas.save` | Canvas-Datei gegen gelesenen Stand schreiben | schreibend | control | Ergebnis | Umgebung vom Fenster; Kern-Erweiterung `canvas`. Wirft ohne Umgebung (`gone`); `create` legt eine gelöschte Datei wieder an |
 | `canvas.watchFiles` | Dateiknoten der gezeigten Canvas beobachten | lesend | see | Strom (`canvas.files`) | Nachricht; Umgebung vom Fenster; Kern-Erweiterung `canvas`. Der Slot ist nur der Schlüssel des Abos; geht im Strom der Canvas auf |
+
+## Nachtrag: Ausgang der offenen Zeilen
+
+Stand: 24. Dezember 2026. Die Zeilen der Tabelle oben bleiben, wie sie erhoben wurden. Hier steht je offener Zeile, was nach den Entscheidungen des Plans gilt.
+
+Lesart: „Ticket“ nennt das Bauticket. Bei „fensterprivat“ steht dort das Ticket, das die Kennung als fensterprivat nennt, sonst „–“. Die geschlossene Liste aller Einträge, die keine Operation sind, baut app-rahmen/132; dasselbe Ticket prüft, dass entfallene Einträge nicht mehr im Vertrag stehen.
+
+| Eintrag | Frage | Ausgang | Entscheidung | Ticket |
+| --- | --- | --- | --- | --- |
+| `studio.rename` | S1 | Operation, schreibend mit `control`. Sie bleibt, obwohl die Oberfläche sie nicht anbietet. | E127 | design-studio/31 |
+| `studioHandoffs.send` | S2 | geteilt. „Auftrag anlegen“: Operation, schreibend mit `control`; sie tippt nichts in ein Terminal. Zustellen: Operation, nur der Mensch, weil es in eine laufende Terminal-Session tippt. | E92, E127 | design-studio/31 (anlegen); design-studio/39 (zustellen) |
+| `studioHandoffs.apply` | S2 | geteilt wie `studioHandoffs.send`. „Auftrag anlegen“: Operation, schreibend mit `control`. Zustellen: Operation, nur der Mensch. | E92, E127 | design-studio/31 (anlegen); design-studio/39 (zustellen) |
+| `studioHandoffs.deliver` | S2 | Operation, nur der Mensch. Sie stellt einen zurückgehaltenen Auftrag in die laufende Terminal-Session zu. | E92, E127 | design-studio/39 |
+| `studioCheck.approve` | S3 | Operation, nur der Mensch. Sie braucht ein Fenster und antwortet ohne Fenster mit `no-window`. | E127 | design-studio/39 |
+| `studioCheck.revoke` | S3 | Operation, nur der Mensch. Sie braucht ein Fenster und antwortet ohne Fenster mit `no-window`. | E127 | design-studio/39 |
+| `studioDesignSystems.show` | S4 | Operation, lesend ab `see`, als Strom. Das Nachziehen von `tokens.css` und den Token-Blöcken wandert in den Kern, damit Lesen nichts schreibt. | E175 | design-studio/40 |
+| `studioDesignSystems.chooseFile` | S5 | fensterprivat (Dialog). Der Import aus einer gewählten Datei bleibt ein Ablauf am Fenster; die Operation aus `studioDesignSystems.import` nimmt nur die Quelle `project`. design-studio/34 baut diesen Import und nennt „die Dateiwahl“, nicht die Kennung. | E127 | – |
+| `interviews.ask` | S6 | Operation, schreibend mit `control`. Sie zeigt keinen Dialog und antwortet ohne Einwilligung mit einem festen Grund. Die Einwilligung erteilt eine eigene Operation: Operation, nur der Mensch. | E123 | design-studio/37; die Einwilligung design-studio/36; die Bindung an das Fenster löst vorher design-studio/35 |
+| `interviews.cancel` | S1 | entfällt. Den Abbruch eines Laufs trägt das Harness. | E127 | design-studio/37 |
+| `ideation.proposals` | S6 | Operation, schreibend mit `control`. Sie zeigt keinen Dialog und antwortet ohne Einwilligung mit einem festen Grund. Die Einwilligung erteilt eine eigene Operation: Operation, nur der Mensch. | E123 | design-studio/37; die Einwilligung design-studio/36; die Bindung an das Fenster löst vorher design-studio/35 |
+| `ideation.start` | S6 | entfällt. Das Fenster ruft stattdessen den Dialog, die Erteilung und danach den Lauf. | E123 | design-studio/36 |

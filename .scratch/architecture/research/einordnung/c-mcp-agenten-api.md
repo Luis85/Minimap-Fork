@@ -20,6 +20,8 @@ Aufrufbare Einträge: **21** (21 Anfragen, 0 Nachrichten); dazu 5 Ereignisse, di
 | offen | 5 |
 | **Summe** | **21** |
 
+Die offenen Zeilen sind entschieden; den Ausgang je Zeile nennt der Nachtrag am Ende.
+
 Lesarten: „Stufe“ nennt bei `nur Mensch` „Besitzer“ (das Tor nimmt den Aufruf nur vom Fenster an, gleich mit welcher Stufe, A23); bei `fensterprivat`, `Protokoll` und `entfällt` steht ein Strich, weil keine Operation entsteht. In der Bemerkung steht zuerst, woher die Umgebung kommt: „Umgebung vom Fenster“ (die Route nimmt sie vom rufenden Fenster, als Operation wird sie ein Argument), „Umgebung als Argument, gegen das Fenster geprüft“, „Umgebung als Argument, ein Fenster muss sie zeigen (`not-open`)“, „ohne Umgebung (Profil)“, „ohne Umgebung (Erweiterungs-Host)“, „hängt am rufenden Fenster“ (braucht `needsApp`) oder „Pfad als Argument“ (ein Ordner oder eine Sandbox, kein Fenster nötig). Die Marke `reads` des Vertrags heißt nicht „lesend“: Sie gilt auch für Einträge, die nur das Fenster bedienen.
 
 ## Offene Einträge mit Frage und Empfehlung
@@ -76,3 +78,17 @@ Je Gruppe höchstens etwa 15 Operationen. Offene Einträge stehen in keiner Grup
 | `clientTokens.list` | Client-Tokens der Umgebung (gekürzt) lesen | lesend | see | Ergebnis + Strom (`client-tokens.changed`) | Umgebung vom Fenster. Nur Name, Hinweis und Zeit, nie das Token |
 | `clientTokens.create` | Client-Token mit Namen anlegen | nur Mensch | Besitzer | Ergebnis | Umgebung vom Fenster. A23; der Klartext kommt genau einmal |
 | `clientTokens.revoke` | Client-Token widerrufen | nur Mensch | Besitzer | Ergebnis | Umgebung vom Fenster. A23 |
+
+## Nachtrag: Ausgang der offenen Zeilen
+
+Stand: 24. Dezember 2026. Die Zeilen der Tabelle oben bleiben, wie sie erhoben wurden. Hier steht je offener Zeile, was nach den Entscheidungen des Plans gilt.
+
+Lesart: „Ticket“ nennt das Bauticket.
+
+| Eintrag | Frage | Ausgang | Entscheidung | Ticket |
+| --- | --- | --- | --- | --- |
+| `mcpEndpoint.token` | M2 | Operation, nur der Mensch. Den Klartext des Tokens bekommt nur der Besitzer. | E130 | mcp-server/16 |
+| `mcpEndpoint.monitor` | M3 | Operation, nur der Mensch, als Strom. Der Monitor zeigt die Clients aller Ordner. | E130 | mcp-server/16 |
+| `agentAccess.decline` | M1 | Operation, nur der Mensch | E130 | mcp-server/17 |
+| `agentAccess.revoke` | M1 | Operation, nur der Mensch. Sie beendet auch einen vorab erteilten Zugriff in den Einstellungen. | E130 | mcp-server/17 |
+| `agentAccess.revokeAll` | M1 | Operation, nur der Mensch | E130 | mcp-server/17 |

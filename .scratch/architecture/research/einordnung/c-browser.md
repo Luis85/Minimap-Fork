@@ -18,6 +18,8 @@ Aufrufbare Einträge: **17** (13 Anfragen, 4 Nachrichten); dazu 4 Ereignisse, di
 | offen | 5 |
 | **Summe** | **17** |
 
+Die offenen Zeilen sind entschieden; den Ausgang je Zeile nennt der Nachtrag am Ende.
+
 Lesarten: „Stufe“ nennt bei `nur Mensch` „Besitzer“ (das Tor nimmt den Aufruf nur vom Fenster an, gleich mit welcher Stufe, A23); bei `fensterprivat`, `Protokoll` und `entfällt` steht ein Strich, weil keine Operation entsteht. In der Bemerkung steht zuerst, woher die Umgebung kommt: „Umgebung vom Fenster“ (die Route nimmt sie vom rufenden Fenster, als Operation wird sie ein Argument), „Umgebung als Argument, gegen das Fenster geprüft“, „Umgebung als Argument, ein Fenster muss sie zeigen (`not-open`)“, „ohne Umgebung (Profil)“, „ohne Umgebung (Erweiterungs-Host)“, „hängt am rufenden Fenster“ (braucht `needsApp`) oder „Pfad als Argument“ (ein Ordner oder eine Sandbox, kein Fenster nötig). Die Marke `reads` des Vertrags heißt nicht „lesend“: Sie gilt auch für Einträge, die nur das Fenster bedienen.
 
 ## Offene Einträge mit Frage und Empfehlung
@@ -86,3 +88,17 @@ Je Gruppe höchstens etwa 15 Operationen. Offene Einträge stehen in keiner Grup
 | `browser.reanchor` | Ziele der Rückmeldungen auf der Seite wiederfinden | fensterprivat | – | – | hängt am rufenden Fenster. Liest dazu die aktive Regel des Produktmodells der Umgebung des Fensters |
 | `browser.capture` | Bereich des Tabs als PNG aufnehmen | offen | see | Ergebnis | hängt am rufenden Fenster. Schreibt ein PNG in die App-Daten der Umgebung des Fensters, nie unter `.minimap/`. Frage B2 |
 | `browser.discardCapture` | Aufnahme ohne Rückmeldung löschen | fensterprivat | – | – | Umgebung vom Fenster. Nachricht. Aufräumen nach einem abgebrochenen Kommentar |
+
+## Nachtrag: Ausgang der offenen Zeilen
+
+Stand: 24. Dezember 2026. Die Zeilen der Tabelle oben bleiben, wie sie erhoben wurden. Hier steht je offener Zeile, was nach den Entscheidungen des Plans gilt. Nach E129 bleiben alle 17 Einträge des Browsers beim Fenster. Agenten erreichen einen Browser nur über den Prüftab mit Freigabe des Nutzers und sehen über `view.capture`.
+
+Lesart: „Ticket“ nennt das Bauticket. Bei „fensterprivat“ steht dort das Ticket, das die Kennung als fensterprivat nennt, sonst „–“. Die geschlossene Liste aller Einträge, die keine Operation sind, baut app-rahmen/132. app-rahmen/126 nennt alle 17 Einträge des Browsers als fensterprivat, ohne Kennungen.
+
+| Eintrag | Frage | Ausgang | Entscheidung | Ticket |
+| --- | --- | --- | --- | --- |
+| `browser.openTab` | B1 | fensterprivat (Fläche des Browsers) | E129 | – |
+| `browser.navigate` | B1 | fensterprivat (Fläche des Browsers) | E129 | – |
+| `browser.history` | B1 | fensterprivat (Fläche des Browsers). E129 nennt die Kennung nicht; sie gehört zu „alle 17 Einträge“. | E129 | – |
+| `browser.closeTab` | B1 | fensterprivat (Fläche des Browsers). E129 nennt die Kennung nicht; sie gehört zu „alle 17 Einträge“. | E129 | – |
+| `browser.capture` | B2 | fensterprivat (Fläche des Browsers). `studioNotes.create` nimmt `captureId` darum nur vom Fenster. | E129 | design-studio/31 |

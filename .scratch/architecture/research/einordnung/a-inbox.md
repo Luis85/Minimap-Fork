@@ -25,6 +25,8 @@ Stand: `eb2136528` (Worktree `feature-zielarchitektur-umbau-tickets`), 24. Dezem
 | offen | 6 |
 | **aufrufbar gesamt** | **42** |
 
+Die offenen Zeilen sind entschieden; den Ausgang je Zeile nennt der Nachtrag am Ende.
+
 - **Vergleich mit dem Plan** (38 fachlich, 0 fensterprivat, 4 unklar): Hier werden 36 Einträge eine Operation (15 lesend, 19 schreibend, 2 nur Mensch), 6 sind offen. Der Plan zählt nur und nennt seine Einträge nicht einzeln; ein Abgleich je Eintrag ist darum nicht möglich.
 - **Kein Eintrag ist tot.** Jede Kennung hat einen Treffer unter `src/renderer` oder `src/shared/plugins` (Textsuche je Kennung; ein Treffer ist kein Beweis für einen Aufruf, aber kein Eintrag blieb ohne).
 - **Kein Eintrag nimmt die Umgebung als Argument.** Alle 42 lesen sie vom rufenden Fenster und leiten daraus den Stamm der Inbox ab (`coordinator.resolve`); weder Stamm noch Absender kommen aus der Anfrage. Mehrere Einträge melden das Fenster nebenbei für Änderungen an: `list`, `deliveries`, `deferrals`, `questionFailures`, über `followDelivery` auch `transcript` und die vier Einträge der Zustellung, dazu `answerQuestion`.
@@ -132,3 +134,18 @@ Lesart: **Stufe** nach A11 (`see` für Lesen, `control` für Schreiben; „nur `
 | `inboxJobs.list` | Listet die Aufträge der Inbox | lesend | `see` | Ergebnis | vom Fenster |  (Anfrage, mit `reads`) | I1 |
 | `inboxJobs.change` | Erledigt, löst oder lehnt einen Auftrag ab | schreibend | `control` | Ergebnis | vom Fenster | `resolve` verlangt `confirmed: true`. Der Dienst dahinter ist nicht gelesen. (Anfrage, ohne `reads`) | I2 |
 
+
+## Nachtrag: Ausgang der offenen Zeilen
+
+Stand: 24. Dezember 2026. Die Zeilen der Tabelle oben bleiben, wie sie erhoben wurden. Hier steht je offener Zeile, was nach den Entscheidungen des Plans gilt.
+
+Lesart: „Ticket“ nennt das Bauticket. Bei „fensterprivat“ steht dort das Ticket, das die Kennung als fensterprivat nennt, sonst „–“. Die geschlossene Liste aller Einträge, die keine Operation sind, baut app-rahmen/132.
+
+| Eintrag | Frage | Ausgang | Entscheidung | Ticket |
+| --- | --- | --- | --- | --- |
+| `inbox.background` | O3 | entfällt. Der Schalter wird eine Einstellung je Ordner, die Rechte trägt und im Profil bleibt. | E125, E132 | app-rahmen/139 |
+| `inbox.viewMemory` | O1 | fensterprivat (Ansichtsgedächtnis). Lesestand, Anheftung, Labels und gespeicherte Ansichten liest eine eigene Operation, lesend ab `see`. | E122 | agent-inbox/62; die lesende Operation agent-inbox/63 |
+| `inbox.updateView` | O1 | geteilt nach Art. `read`, `pin`, `labels` und `saved`: Operation, schreibend mit `control`, wirksam für alle Fenster und Aufrufer. `preferences` und `position`: fensterprivat. `archiveDays` und `notices`: Einstellungen, die für die App gelten; bis dahin bleiben sie beim Eintrag des Fensters. | E122, E180 | agent-inbox/63; die beiden Einstellungen app-rahmen/141 |
+| `inbox.chatDraft` | O1 | fensterprivat (Entwurf) | E122 | agent-inbox/62 |
+| `inbox.saveChatDraft` | O1 | fensterprivat (Entwurf) | E122 | agent-inbox/62 |
+| `inboxExchange.run` | O2 | geteilt in fünf Operationen. `templates`: Operation, lesend ab `see`. Export (`markdown`, `folder`), `import` und `activate`: Operation, schreibend mit `control`. `share`: Operation, nur der Mensch, weil es ins Profil schreibt. | E125 | agent-inbox/64 |

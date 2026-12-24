@@ -20,6 +20,8 @@ Aufrufbare Einträge: **44** (29 Anfragen, 15 Nachrichten); dazu 11 Ereignisse, 
 | offen | 3 |
 | **Summe** | **44** |
 
+Die offenen Zeilen sind entschieden; den Ausgang je Zeile nennt der Nachtrag am Ende.
+
 Lesarten: „Stufe“ nennt bei `nur Mensch` „Besitzer“ (das Tor nimmt den Aufruf nur vom Fenster an, gleich mit welcher Stufe, A23); bei `fensterprivat`, `Protokoll` und `entfällt` steht ein Strich, weil keine Operation entsteht. In der Bemerkung steht zuerst, woher die Umgebung kommt: „Umgebung vom Fenster“ (die Route nimmt sie vom rufenden Fenster, als Operation wird sie ein Argument), „Umgebung als Argument, gegen das Fenster geprüft“, „Umgebung als Argument, ein Fenster muss sie zeigen (`not-open`)“, „ohne Umgebung (Profil)“, „ohne Umgebung (Erweiterungs-Host)“, „hängt am rufenden Fenster“ (braucht `needsApp`) oder „Pfad als Argument“ (ein Ordner oder eine Sandbox, kein Fenster nötig). Die Marke `reads` des Vertrags heißt nicht „lesend“: Sie gilt auch für Einträge, die nur das Fenster bedienen.
 
 ## Offene Einträge mit Frage und Empfehlung
@@ -98,3 +100,15 @@ Je Gruppe höchstens etwa 15 Operationen. Offene Einträge stehen in keiner Grup
 | `clipboard.readText` | Text aus der Zwischenablage lesen | fensterprivat | – | – | hängt am rufenden Fenster. Zwischenablage; nur das Fenster mit dem Fokus |
 | `clipboard.readPaste` | Lesen, was Strg+V im Terminal einfügt | fensterprivat | – | – | hängt am rufenden Fenster. Zwischenablage |
 | `clipboard.writeText` | Text in die Zwischenablage schreiben | fensterprivat | – | – | hängt am rufenden Fenster. Zwischenablage |
+
+## Nachtrag: Ausgang der offenen Zeilen
+
+Stand: 24. Dezember 2026. Die Zeilen der Tabelle oben bleiben, wie sie erhoben wurden. Hier steht je offener Zeile, was nach den Entscheidungen des Plans gilt.
+
+Lesart: „Ticket“ nennt das Bauticket. Bei „fensterprivat“ steht dort das Ticket, das die Kennung als fensterprivat nennt, sonst „–“. Die geschlossene Liste aller Einträge, die keine Operation sind, baut app-rahmen/132. app-rahmen/126 nennt 34 Einträge dieses Vertragsbereichs als fensterprivat, ohne Kennungen; nach der Zahl sind das die 33 Zeilen „fensterprivat“ der Zähltabelle und `recent.list`. Die Spalte „Frage“ nennt die Fragen A1 und A2 dieser Datei, nicht Anforderungen des Plans.
+
+| Eintrag | Frage | Ausgang | Entscheidung | Ticket |
+| --- | --- | --- | --- | --- |
+| `app.recheckClaude` | A1 | fällt auf die Operation aus `app.recheckProviders` | E174 | app-rahmen/131 |
+| `app.recheckProviders` | A1 | Operation, schreibend mit `control`. Eine Operation startet die Prüfung aller Anbieter neu; sie verlangt `control`, weil sie die CLIs der Anbieter startet. | E174 | app-rahmen/131 |
+| `recent.list` | A2 | fensterprivat (Ansichtsgedächtnis) | E122 | – |

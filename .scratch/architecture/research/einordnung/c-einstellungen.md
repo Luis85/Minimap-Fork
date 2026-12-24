@@ -21,6 +21,8 @@ Aufrufbare Einträge: **21** (16 Anfragen, 5 Nachrichten); dazu 5 Ereignisse, di
 | offen | 2 |
 | **Summe** | **21** |
 
+Die offenen Zeilen sind entschieden; den Ausgang je Zeile nennt der Nachtrag am Ende.
+
 Lesarten: „Stufe“ nennt bei `nur Mensch` „Besitzer“ (das Tor nimmt den Aufruf nur vom Fenster an, gleich mit welcher Stufe, A23); bei `fensterprivat`, `Protokoll` und `entfällt` steht ein Strich, weil keine Operation entsteht. In der Bemerkung steht zuerst, woher die Umgebung kommt: „Umgebung vom Fenster“ (die Route nimmt sie vom rufenden Fenster, als Operation wird sie ein Argument), „Umgebung als Argument, gegen das Fenster geprüft“, „Umgebung als Argument, ein Fenster muss sie zeigen (`not-open`)“, „ohne Umgebung (Profil)“, „ohne Umgebung (Erweiterungs-Host)“, „hängt am rufenden Fenster“ (braucht `needsApp`) oder „Pfad als Argument“ (ein Ordner oder eine Sandbox, kein Fenster nötig). Die Marke `reads` des Vertrags heißt nicht „lesend“: Sie gilt auch für Einträge, die nur das Fenster bedienen.
 
 ## Offene Einträge mit Frage und Empfehlung
@@ -79,3 +81,14 @@ Je Gruppe höchstens etwa 15 Operationen. Offene Einträge stehen in keiner Grup
 | `environmentFile.proposal` | Felder für eine neue `ENVIRONMENT.md` vorschlagen | lesend | see | Ergebnis | Umgebung vom Fenster |
 | `environmentFile.preview` | Diff vor dem Schreiben von `ENVIRONMENT.md` zeigen | lesend | see | Ergebnis | Umgebung vom Fenster. Die Vorschau zu `save` |
 | `environmentFile.save` | `ENVIRONMENT.md` gegen gelesenen Stand schreiben | schreibend | control | Ergebnis | Umgebung vom Fenster. Kein `settings.set`: eine Datei des Projekts mit eigenem Format (ADR 0038) |
+
+## Nachtrag: Ausgang der offenen Zeilen
+
+Stand: 24. Dezember 2026. Die Zeilen der Tabelle oben bleiben, wie sie erhoben wurden. Hier steht je offener Zeile, was nach den Entscheidungen des Plans gilt.
+
+Lesart: „Ticket“ nennt das Bauticket.
+
+| Eintrag | Frage | Ausgang | Entscheidung | Ticket |
+| --- | --- | --- | --- | --- |
+| `setup.run` | N1 | Operation, nur der Mensch. Sie schreibt genau, was `setup.plan` zeigt, und nur auf Klick im Fenster (ADR `0028`). | E130 | app-rahmen/130 |
+| `cliCalls.program` | N2 | geteilt nach Aktion. `read`: Operation, lesend ab `see`. `reset`: Operation, nur der Mensch. `choose`: Operation, nur der Mensch; sie öffnet den Dateidialog im rufenden Fenster, nimmt keinen Pfad als Argument und antwortet ohne Fenster mit `no-window`. | E116, E130 | app-rahmen/128 (`read`); app-rahmen/130 (`reset`, `choose`) |

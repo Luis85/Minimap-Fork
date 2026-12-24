@@ -30,6 +30,8 @@ Stand: `eb2136528` (Worktree `feature-zielarchitektur-umbau-tickets`), 24. Dezem
 | offen | 8 |
 | **aufrufbar gesamt** | **93** |
 
+Die offenen Zeilen sind entschieden; den Ausgang je Zeile nennt der Nachtrag am Ende.
+
 - **Vergleich mit dem Plan** (84 fachlich, 2 fensterprivat, 7 unklar): Hier werden 83 Einträge eine Operation oder Teil einer (33 lesend, 40 schreibend, 7 nur Mensch, 1 navigate, 1 teilen, 1 Strom-Ende), 2 bleiben fensterprivat, 8 sind offen. Der Plan zählt nur und nennt seine sieben unklaren nicht einzeln (als Beispiel nur `workflowImport.choose`); ein Abgleich je Eintrag ist darum nicht möglich.
 - **Kein Eintrag ist tot.** Jede Kennung hat einen Treffer unter `src/renderer` (Textsuche je Kennung; `recheckFiles` und `unlinkFeatureSession` von Hand nachgesehen).
 - **Kein Eintrag nimmt die Umgebung als Argument.** Alle 93 lesen sie vom rufenden Fenster (`environmentPathIn(registry)` oder `registry.environmentOf(sender)`); die Spalte „Umgebung“ nennt, wo dazu Zustand je Fenster kommt.
@@ -201,3 +203,20 @@ Lesart: **Stufe** nach A11 (`see` für Lesen, `control` für Schreiben; „nur `
 | `projectMap.plans` | Liest die Pläne eines Features mit Kennungen | lesend | `see` | Ergebnis | vom Fenster |  (Anfrage, mit `reads`) | B1 |
 | `projectMap.hide` | Beendet das Beobachten der Projektkarte | Strom-Ende | – | – | nur Fenster | Wird das Abmelden vom Strom von `projectMap.show`. (Anfrage, mit `reads`) | – |
 
+
+## Nachtrag: Ausgang der offenen Zeilen
+
+Stand: 24. Dezember 2026. Die Zeilen der Tabelle oben bleiben, wie sie erhoben wurden. Hier steht je offener Zeile, was nach den Entscheidungen des Plans gilt. Die Kennungen sind die des Fenstervertrags; die Operationen bekommen ein Präfix je Bereich (E146).
+
+Lesart: „Ticket“ nennt das Bauticket. Bei „fensterprivat“ steht dort das Ticket, das die Kennung als fensterprivat nennt, sonst „–“. Die geschlossene Liste aller Einträge, die keine Operation sind, baut app-rahmen/132.
+
+| Eintrag | Frage | Ausgang | Entscheidung | Ticket |
+| --- | --- | --- | --- | --- |
+| `workflowAssistant.ask` | O4 | Operation, schreibend mit `control`. Sie öffnet keinen Dialog; die Zustimmung vor dem Lauf zum Modell fragt die Route des Fensters, bevor sie den Handler ruft. | E123 | workflow-board/83 |
+| `workflow.openTicketFile` | O1 | fensterprivat („im System öffnen“). Den Pfad der geltenden Fassung nennt eine lesende Operation ab `see`; der Eintrag bestimmt seinen Pfad über denselben Handler. | E116 | workflow-board/83 |
+| `workflow.openTicketImage` | O1 | fensterprivat („im System öffnen“). Den Pfad bestimmt derselbe Handler wie bei `workflow.openTicketFile`. | E116 | workflow-board/83 |
+| `workflow.pendingLinks` | O3 | fensterprivat (Vormerkung der Oberfläche) | E122 | workflow-board/83 |
+| `workflow.rememberLink` | O3 | fensterprivat (Vormerkung der Oberfläche) | E122 | workflow-board/83 |
+| `workflow.forgetLink` | O3 | fensterprivat (Vormerkung der Oberfläche) | E122 | workflow-board/83 |
+| `workflowRuns.start` | O2 | Operation, schreibend mit `control`. Sie nimmt kein `keys` mehr und antwortet ohne Erteilung mit `denied`. Das Erteilen wird die neue Operation `workflowRuns.grant`: Operation, nur der Mensch. | E123 | workflow-board/90; das Erteilen workflow-board/89 |
+| `workflowRuns.control` | O2 | Operation, schreibend mit `control`, je Art eine: `pause`, `resume`, `stop`, `cancel`, `restart`, `fork`, `compensate`, `answer`, `retry`, `reconcile` und `intercept` mit `skip`. `intercept` mit `authorize` fällt auf `workflowRuns.grant`: Operation, nur der Mensch. | E116, E123 | workflow-board/91; das Erteilen workflow-board/89 |

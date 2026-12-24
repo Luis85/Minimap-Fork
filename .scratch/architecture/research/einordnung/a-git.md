@@ -27,6 +27,8 @@ Stand: `eb2136528` (Worktree `feature-zielarchitektur-umbau-tickets`), 24. Dezem
 | offen | 3 |
 | **aufrufbar gesamt** | **51** |
 
+Die offenen Zeilen sind entschieden; den Ausgang je Zeile nennt der Nachtrag am Ende.
+
 - **Vergleich mit dem Plan** (45 fachlich, 4 fensterprivat, 2 unklar): Hier werden 45 Einträge eine Operation (28 lesend, 15 schreibend, 1 nur Mensch, 1 navigate), 3 bleiben fensterprivat, 3 sind offen. Der Plan zählt nur und nennt seine Einträge nicht einzeln; ein Abgleich je Eintrag ist darum nicht möglich.
 - **Kein Eintrag ist tot.** Jede Kennung hat einen Treffer unter `src/renderer` oder `src/shared/plugins` (Textsuche je Kennung; ein Treffer ist kein Beweis für einen Aufruf, aber kein Eintrag blieb ohne).
 - **Kein Eintrag nimmt die Umgebung als Argument.** Alle 51 lesen sie vom rufenden Fenster (`registry.environmentOf(sender)`). Die Worktree-Einträge nehmen dazu den Pfad eines Worktrees und prüfen ihn gegen die Liste, die der Hauptprozess für diese Umgebung kennt.
@@ -143,3 +145,15 @@ Lesart: **Stufe** nach A11 (`see` für Lesen, `control` für Schreiben; „nur `
 | `pullRequests.inspect` | Liest die Einzelheiten eines Pull Requests | lesend | `see` | Ergebnis | vom Fenster |  (Anfrage, mit `reads`) | G5 |
 | `pullRequests.change` | Ändert einen Pull Request: Stufe, Notizen, Push, Merge | schreibend | `control` | Ergebnis | vom Fenster | Rund 20 Arten in `action`, von der Reihenfolge der Favoriten bis `approve`, `publish` und `merge`; die Arten nur nach Name und Schema, der Dienst dahinter ist nicht gelesen. Weckt danach den Autopiloten (`autopilot.touch`), der Sessions starten kann. Teilen empfohlen, siehe „Weitere Punkte“. (Anfrage, ohne `reads`) | G5 |
 
+
+## Nachtrag: Ausgang der offenen Zeilen
+
+Stand: 24. Dezember 2026. Die Zeilen der Tabelle oben bleiben, wie sie erhoben wurden. Hier steht je offener Zeile, was nach den Entscheidungen des Plans gilt. Die Kennungen sind die des Fenstervertrags; die Operationen bekommen das Präfix `git.*` (E146).
+
+Lesart: „Ticket“ nennt das Bauticket. Bei „fensterprivat“ steht dort das Ticket, das die Kennung als fensterprivat nennt, sonst „–“. Die geschlossene Liste aller Einträge, die keine Operation sind, baut app-rahmen/132.
+
+| Eintrag | Frage | Ausgang | Entscheidung | Ticket |
+| --- | --- | --- | --- | --- |
+| `git.openWorktreeFile` | O1 | fensterprivat („im System öffnen“). Den Pfad eines Worktrees liefert der Strom der Worktrees. | E116 | git/13 |
+| `git.prepareWorktree` | O2 | Operation, schreibend mit `control`, als Strom mit den Schritten. Sie nimmt kein `approved` mehr und antwortet ohne Zustimmung mit `approval`. Das Zulassen wird die neue Operation `git.approveSetup`: Operation, nur der Mensch. | E123 | git/18; das Zulassen git/17; die Bindung an Fenster und `requestId` löst vorher git/11 |
+| `worktrees.openFolder` | O1 | fensterprivat („im Dateimanager zeigen“). Den Pfad eines Worktrees liefert der Strom der Worktrees. | E116 | git/13 |

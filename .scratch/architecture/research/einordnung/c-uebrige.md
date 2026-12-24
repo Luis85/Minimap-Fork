@@ -20,6 +20,8 @@ Aufrufbare Einträge: **15** (14 Anfragen, 1 Nachricht); dazu 4 Ereignisse, die 
 | offen | 2 |
 | **Summe** | **15** |
 
+Die offenen Zeilen sind entschieden; den Ausgang je Zeile nennt der Nachtrag am Ende.
+
 Lesarten: „Stufe“ nennt bei `nur Mensch` „Besitzer“ (das Tor nimmt den Aufruf nur vom Fenster an, gleich mit welcher Stufe, A23); bei `fensterprivat`, `Protokoll` und `entfällt` steht ein Strich, weil keine Operation entsteht. In der Bemerkung steht zuerst, woher die Umgebung kommt: „Umgebung vom Fenster“ (die Route nimmt sie vom rufenden Fenster, als Operation wird sie ein Argument), „Umgebung als Argument, gegen das Fenster geprüft“, „Umgebung als Argument, ein Fenster muss sie zeigen (`not-open`)“, „ohne Umgebung (Profil)“, „ohne Umgebung (Erweiterungs-Host)“, „hängt am rufenden Fenster“ (braucht `needsApp`) oder „Pfad als Argument“ (ein Ordner oder eine Sandbox, kein Fenster nötig). Die Marke `reads` des Vertrags heißt nicht „lesend“: Sie gilt auch für Einträge, die nur das Fenster bedienen.
 
 ## Offene Einträge mit Frage und Empfehlung
@@ -68,3 +70,14 @@ Je Gruppe höchstens etwa 15 Operationen. Offene Einträge stehen in keiner Grup
 | `monitor.watch` | Systemmonitor messen lassen und beobachten | lesend | see | Strom (`monitor.snapshot`) | ohne Umgebung (Profil); Kern-Erweiterung `system-monitor`. Antwort heute nur als Ereignis; gemessen wird nur, solange jemand beobachtet. Zeigt Prozesse und Terminals aller Fenster |
 | `monitor.unwatch` | Messen für dieses Fenster beenden | lesend | – | – | hängt am rufenden Fenster; Kern-Erweiterung `system-monitor`. Nachricht. Keine eigene Operation: das Ende des Stroms |
 | `monitor.show` | Fenster des Terminals nach vorn holen, Feld zeigen | fensterprivat | – | – | ohne Umgebung (Profil); Kern-Erweiterung `system-monitor`. Fokus; ruft im Fenster `terminal.show` oder `shell.show`. Gleich eingeordnet wie `terminal.focusElsewhere` im Teil Terminal (`b-terminal-shell.md`) |
+
+## Nachtrag: Ausgang der offenen Zeilen
+
+Stand: 24. Dezember 2026. Die Zeilen der Tabelle oben bleiben, wie sie erhoben wurden. Hier steht je offener Zeile, was nach den Entscheidungen des Plans gilt.
+
+Lesart: „Ticket“ nennt das Bauticket.
+
+| Eintrag | Frage | Ausgang | Entscheidung | Ticket |
+| --- | --- | --- | --- | --- |
+| `sandbox.remove` | U1 | Operation, nur der Mensch. Sagt ein Fenster der Sandbox Nein zum Schließen, antwortet sie mit `cancelled`, und nichts ist gelöscht. | E130 | systemmonitor/14 |
+| `sandbox.stopMoving` | U1 | Operation, nur der Mensch. E130 nennt nur „Sandboxes anlegen und entfernen“; systemmonitor/14 leitet den Ausgang aus der Wirkung auf das ganze Profil ab (A11, E87). | E87, E130 | systemmonitor/14 |
