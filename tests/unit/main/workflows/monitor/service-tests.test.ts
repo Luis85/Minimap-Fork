@@ -1,3 +1,4 @@
+import { freeTickets } from '@tests/fakes/ticket-claims'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { afterEach, beforeEach, it, expect, vi } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -46,6 +47,7 @@ function harness(interceptors = createInterceptors()) {
   const called = vi.fn()
   const events = recordingEvents()
   const monitor = createRunMonitor({
+    claimTicket: freeTickets,
     events,
     interceptors,
     data: jsonWorkflows(createAppData((name) => join(directory, name))),

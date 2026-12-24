@@ -96,7 +96,7 @@ const tabView = schemaOf<StoredTabView>()(
 )
 
 /** Ein gemerkter Tab, wie die Datei und der Vertrag ihn annehmen. */
-const storedTab = schemaOf<StoredWindowTab>()(
+export const storedTab = schemaOf<StoredWindowTab>()(
   v.variant('kind', [
     v.object({ kind: v.picklist(['loose', 'kept']), view: tabView }),
     v.object({

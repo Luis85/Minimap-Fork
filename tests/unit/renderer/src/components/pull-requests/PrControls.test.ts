@@ -358,6 +358,11 @@ describe('PR-Aufträge über den Autopiloten', () => {
     api.answer(contract.autopilot.prStart, () => ({ started: [], failed: ['A'] }))
     await start()
     expect(view.text()).toContain('Start fehlgeschlagen')
+    const held = [{ path: 'A', reason: 'workflow' as const }]
+    api.answer(contract.autopilot.prStart, () => ({ started: [], failed: [], held }))
+    await start()
+    expect(view.text()).toContain('Workflow hält das Ticket · A')
+    expect(view.text()).not.toContain('Start fehlgeschlagen')
     api.answer(contract.autopilot.prStart, () => ({ started: ['A'], failed: [], unlinked: ['A'] }))
     await start()
     expect(view.text()).toContain('Zuordnung prüfen')

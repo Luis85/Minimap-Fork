@@ -15,6 +15,7 @@ import {
   sameCommands,
   setupOrigins,
   setupPlan,
+  SETUP_TIMEOUT_MS,
   WORKTREE_CONFIG,
   type SetupOrigin,
   type SetupPlan,
@@ -30,9 +31,6 @@ import type { SetupApprovals } from './setup-approval'
 
 /** Die Datei mit den Mustern, im Hauptordner. */
 const INCLUDE_FILE = '.worktreeinclude'
-
-/** So lange darf ein Befehl der Vorbereitung laufen; eine Installation großer Repos braucht Minuten. */
-const SETUP_TIMEOUT_MS = 20 * 60_000
 
 /** Was die Vorbereitung braucht. */
 export interface PrepareSources {

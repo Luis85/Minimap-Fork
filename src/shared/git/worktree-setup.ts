@@ -21,6 +21,12 @@ import { sameList } from '../util/same-list'
 /** Wo die Datei im Worktree liegt. */
 export const WORKTREE_CONFIG = '.minimap/worktree.json'
 
+/**
+ * So lange darf ein einzelner Befehl der Vorbereitung laufen, mehrere zusammen also länger; eine Installation großer
+ * Repos braucht Minuten.
+ */
+export const SETUP_TIMEOUT_MS = 20 * 60_000
+
 /** Welche Befehle gelten: `windows` unter Windows, `posix` unter macOS und Linux. */
 export type SetupSystem = 'windows' | 'posix'
 
