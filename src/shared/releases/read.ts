@@ -66,6 +66,9 @@ const scopeEntry = v.union([
   )
 ])
 
+/** Ob der Eintrag so in einer Datei stehen kann, dass ihn das Lesen wieder annimmt. */
+export const isScopeEntry = ({ kind, id }: ScopeEntry): boolean => v.is(scopeEntry, { [kind]: id })
+
 /** Mit `ticket` oder `done`, nie mit beiden; ohne beide ist das Kriterium offen (Festlegung 10). */
 const criterion = v.pipe(
   v.object({ title: text, ticket: v.nullish(ticketId), done: v.nullish(v.boolean()) }),

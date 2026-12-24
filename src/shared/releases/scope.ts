@@ -1,10 +1,11 @@
 /**
  * Was zu einem Release gehört und wie weit es ist: löst Umfang und Ticket-Listen gegen das Board auf (D3, D5), zählt
- * den Fortschritt (D12) und in wie vielen offenen Releases ein Ticket steht (D10). Rein.
+ * den Fortschritt (D12), in wie vielen offenen Releases ein Ticket (D10) und in welchen ein Eintrag steht. Rein.
  */
 import type { EntryPath } from '../brands'
 import { isArchived, isDone } from '../workflow/board'
 import type { Feature, Ticket, WorkflowEpic } from '../workflow/model'
+import { compareVersions } from '../util/semver'
 import { isOpenRelease, type Release, type ScopeEntry } from './model'
 
 /** Der Teil des Boards, gegen den ein Release aufgelöst wird. */
@@ -102,4 +103,32 @@ export function openReleaseCounts(
       counts.set(path, (counts.get(path) ?? 0) + 1)
   }
   return counts
+}
+
+/** Zwei Einträge meinen dasselbe Ziel, wenn dieser Schlüssel gleich ist. */
+export const scopeKey = ({ kind, id }: ScopeEntry): string => `${kind}:${id}`
+
+/**
+ * Sagt je Eintrag, in welchen offenen Releases er steht, die kleinste Version zuerst (Festlegung 15): selbst oder über
+ * sein Feature oder Epic, nie über einzelne seiner Tickets.
+ */
+export function openVersions(
+  releases: readonly Pick<Release, 'version' | 'status' | 'scope'>[],
+  { features }: Pick<ReleaseBoard, 'features'>
+): (entry: ScopeEntry) => readonly string[] {
+  const open = releases
+    .filter(isOpenRelease)
+    .map(({ version, scope }) => ({ version, keys: new Set(scope.map(scopeKey)) }))
+    .sort((a, b) => compareVersions(a.version, b.version))
+  const epics = new Map(features.map(({ id, epic }) => [id, epic]))
+  return (entry) => {
+    const feature = entry.kind === 'ticket' ? entry.id.slice(0, entry.id.lastIndexOf('/')) : entry.id
+    const epic = entry.kind === 'epic' ? undefined : epics.get(feature)
+    const holders = [
+      scopeKey(entry),
+      ...(entry.kind === 'ticket' ? [scopeKey({ kind: 'feature', id: feature })] : []),
+      ...(epic ? [scopeKey({ kind: 'epic', id: epic })] : [])
+    ]
+    return open.filter(({ keys }) => holders.some((key) => keys.has(key))).map(({ version }) => version)
+  }
 }

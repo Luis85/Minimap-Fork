@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   countProgress,
   openReleaseCounts,
+  openVersions,
   releaseEntries,
   releaseProgress,
   resolveEntries,
@@ -162,5 +163,30 @@ describe('openReleaseCounts: in wie vielen offenen Releases ein Ticket steht (D1
     expect(counts.get(updates1.path)).toBe(2)
     expect(counts.get(updates2.path)).toBe(1)
     expect(counts.has(farm1.path)).toBe(false)
+  })
+})
+
+describe('openVersions: in welchen offenen Releases ein Eintrag steht (Festlegung 15)', () => {
+  const versions = openVersions(
+    [
+      release({ version: '0.10.0', scope: [{ kind: 'ticket', id: 'updates/01' }] }),
+      release({ version: '0.2.0', status: 'in-progress', scope: [{ kind: 'epic', id: 'launch' }] }),
+      release({ version: '0.1.0', status: 'released', scope: [{ kind: 'ticket', id: 'updates/01' }] }),
+      release({ version: '0.1.1', status: 'cancelled', scope: [{ kind: 'feature', id: 'other' }] }),
+      release({ version: '0.3.0', scope: [{ kind: 'ticket', id: 'other/01' }] })
+    ],
+    board
+  )
+
+  it('nennt sie nach SemVer, die kleinste zuerst, auch über Feature und Epic', () => {
+    expect(versions({ kind: 'ticket', id: 'updates/01' })).toEqual(['0.2.0', '0.10.0'])
+    expect(versions({ kind: 'feature', id: 'farm' })).toEqual(['0.2.0'])
+    expect(versions({ kind: 'epic', id: 'launch' })).toEqual(['0.2.0'])
+  })
+
+  it('ein Feature oder Epic ist nicht eingeplant, weil es ein Ticket darin ist; abgesagt zählt nicht', () => {
+    expect(versions({ kind: 'ticket', id: 'other/01' })).toEqual(['0.3.0'])
+    expect(versions({ kind: 'feature', id: 'other' })).toEqual([])
+    expect(versions({ kind: 'epic', id: 'nicht-eingetragen' })).toEqual([])
   })
 })
