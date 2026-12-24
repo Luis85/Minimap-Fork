@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 13: Session zu einem Pull Request
 
 **What to build:** Ein Pull Request zeigt auf dem Handy seine laufenden Sessions, und von dort beginnt eine neue in seinem Worktree.
