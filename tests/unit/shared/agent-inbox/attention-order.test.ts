@@ -28,6 +28,15 @@ describe('Folge in „Braucht dich“', () => {
     const items = inboxAttention(input, deliveries([failed(3, 20)]))
     expect(items.map((item) => item.messageId)).toEqual([4, 2, 3, 1, 5].map(uid))
   })
+  it('stellt auch eine Zustellung nach der Priorität ihrer Nachricht', () => {
+    const input = snapshot([message(1), message(2, { priority: 'urgent' }), message(3, { priority: 'low' })])
+    const items = inboxAttention(input, deliveries([failed(3, 5), failed(1, 10), failed(2, 20)]))
+    expect(items.map(({ messageId, priority }) => [messageId, priority])).toEqual([
+      [uid(2), 'urgent'],
+      [uid(1), undefined],
+      [uid(3), 'low']
+    ])
+  })
   it('blendet eine vertagte Zustellung aus, nicht die Frage derselben Nachricht', () => {
     const input = snapshot([asked(1, 30)])
     const rows = deliveries([failed(1, 40)])

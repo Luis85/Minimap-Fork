@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 import { isAccountHold, type AccountHoldReason } from '../cli-calls/types'
 import { isChainLimit, type Delivery, type DeliveryReason, type DeliverySnapshot } from './delivery'
-import { inboxIdSchema, type InboxMessage, type InboxSnapshot } from './model'
+import { inboxIdSchema, priorityOf, type InboxMessage, type InboxSnapshot } from './model'
 import { openQuestions, REVIEW_OWNER } from '../workflow/review-thread'
 
 /** Die Rückfragen und der Besitzer stammen aus dem Modell der Gespräche der Prüfung (erweiterungen/27). */
@@ -125,14 +125,14 @@ export function inboxAttention(
   deferred: Readonly<Record<string, number>> = {}
 ): InboxAttentionItem[] {
   const threads = snapshot.threads.filter(({ lifecycle }) => lifecycle === 'open')
-  const sources = new Map<string, Chat>()
+  const sources = new Map<string, { thread: Chat; message: InboxMessage }>()
   const items = threads.flatMap((thread) => {
-    for (const message of thread.messages) sources.set(message.id, thread)
+    for (const message of thread.messages) sources.set(message.id, { thread, message })
     return openQuestions(thread.messages)
       .filter((m) => !deferred[m.id])
       .map((question): InboxAttentionItem => ({
         id: 'question:' + question.id + ':' + INBOX_OWNER,
-        priority: question.question?.priority,
+        priority: priorityOf(question),
         threadId: thread.id,
         messageId: question.id,
         kind: question.kind === 'decision_request' ? 'decision_request' : 'question',
@@ -145,11 +145,13 @@ export function inboxAttention(
     const kind = deliveryAttentionKind(row)
     if (!kind || deferred[row.id] || shownByLead(row, rows)) continue
     const { id, threadId, messageId } = row
-    const thread = sources.get(messageId)
-    if (thread?.id !== threadId) continue
-    const { title } = thread
+    const source = sources.get(messageId)
+    if (source?.thread.id !== threadId) continue
+    const { title } = source.thread
+    const priority = priorityOf(source.message)
     const stuck = row.stuck ? row.reason : undefined
-    items.push({ id: 'delivery:' + id, deliveryId: id, threadId, messageId, kind, title, since: row.updatedAt, stuck })
+    const since = row.updatedAt
+    items.push({ id: 'delivery:' + id, deliveryId: id, threadId, messageId, kind, priority, title, since, stuck })
   }
   return items.sort(compareAttention)
 }

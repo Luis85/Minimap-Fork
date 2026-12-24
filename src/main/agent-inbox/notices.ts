@@ -64,7 +64,7 @@ function events(scan: InboxSnapshot, delivery: DeliverySnapshot | undefined, att
 
 function enabled(memory: Memory, item: Item, now: number) {
   if (!memory.notices?.enabled || !memory.notices.kinds.includes(item.kind)) return false
-  if (!item.urgent && inQuietHours(memory.notices.quiet, now)) return false
+  if (!item.urgent && inQuietHours(memory.quiet, now)) return false
   return !['message', 'completed'].includes(item.kind) || !memory.preferences.muted?.includes(item.threadId)
 }
 
