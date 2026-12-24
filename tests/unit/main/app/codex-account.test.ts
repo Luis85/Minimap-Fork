@@ -81,7 +81,8 @@ describe('Codex in der Kontenliste', () => {
       id: 'codex',
       provider: 'codex',
       name: 'Codex',
-      folder: '~/.codex',
+      // Unter Windows verbindet `join` mit `\\`; das nachgebaute System ist Linux.
+      folder: process.platform === 'win32' ? expect.stringContaining('.codex') : '~/.codex',
       first: true,
       fixed: true,
       startable: true,

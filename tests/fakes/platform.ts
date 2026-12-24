@@ -169,11 +169,12 @@ async function agentsText(): Promise<string> {
   }
 }
 
-const startBackground = async (
-  args: readonly string[],
-  cwd: string | undefined,
-  env: Parameters<typeof accountBackground.start>[2]
-): Promise<ShellResult> => (await accountBackground.start(args, cwd, env)) ?? startFakeBackground(args.slice(1), cwd)
+type RunOptions = Parameters<HostPlatform['runClaude']>[1]
+const startBackground = async (args: readonly string[], { cwd, env }: NonNullable<RunOptions> = {}) =>
+  (await accountBackground.start(args, cwd, env)) ?? startFakeBackground(args.slice(1), cwd)
+/** Die Sessions in agents.json gehören dem ersten Konto; ein weiteres hat seine eigene Liste (mehrere-konten/06). */
+const listAgents = async (args: readonly string[], options: RunOptions) =>
+  (await accountBackground.list(options?.env)) ?? queryFakeClaude(args)
 
 const claudeMissing = () =>
   readFile(join(fixtureRoot, 'claude-fehlt'), 'utf8').then(
@@ -330,11 +331,9 @@ export const platform: HostPlatform = {
   async runClaude(args, options) {
     // Ohne `claude` scheitert jeder Aufruf wie beim echten Fehlen (app-rahmen/32).
     if (await claudeMissing()) throw new Error('spawn claude ENOENT')
-    if (args[0] === '--bg') return startBackground(args, options?.cwd, options?.env)
+    if (args[0] === '--bg') return startBackground(args, options)
     if (args[0] === 'stop') return stopFakeBackground(args[1])
-    // Die Sessions in agents.json gehören dem ersten Konto; ein weiteres hat seine eigene Liste (mehrere-konten/06).
-    const further = args[0] === 'agents' ? await accountBackground.list(options?.env) : undefined
-    if (further) return further
+    if (args[0] === 'agents') return listAgents(args, options)
     return claudeLogin.help(args) ?? queryFakeClaude(args)
   },
   async printClaude(args, { stdin, signal, env }, stdout) {

@@ -19,7 +19,8 @@ const windows = [{ minutes: 300, used: 40, resetsAt: null, reportedAt: 1 }]
 
 it('fragt ein neues Konto ohne Neustart mit eigener Quelle ab und ein entferntes nicht mehr', async () => {
   const target = fakeShell()
-  const host = parts()
+  // Der Ordner ist ein echter Pfad dieses Systems.
+  const host = parts(process.platform === 'win32' ? 'win32' : 'linux')
   const logged = host.logged()
   const accountAgent = ({ id }: AccountPlace) => ({
     ...logged.agentProvider,

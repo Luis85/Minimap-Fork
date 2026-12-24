@@ -295,7 +295,10 @@ export function createAccounts({
       const accounts = current()
       const folder = accounts.find((account) => account.id === id)?.folder
       if (folder === undefined) return []
-      return accounts.filter((account) => sameFolder(account.folder, folder, platform)).map((account) => account.id)
+      // Das Konto selbst gehört immer dazu, auch wenn sich sein Pfad nicht vergleichen lässt: Leer hieße „keine Session“.
+      return accounts
+        .filter((account) => account.id === id || sameFolder(account.folder, folder, platform))
+        .map((account) => account.id)
     },
     /** Die weiteren Konten für ihre Instanzen; fragt anders als `list` nicht nach Startzielen. */
     further: (): AccountPlace[] =>

@@ -83,6 +83,11 @@ describe('Konten auflisten', () => {
   })
 })
 
+it('zählt ein Konto mit unvergleichbarem Pfad zu sich selbst: leer hieße beim Abmelden „keine Session“', () => {
+  const { accounts } = setup({ firstFolder: () => 'C:\\Users\\a\\.claude' })
+  expect(accounts.sharing('claude')).toEqual(['claude'])
+})
+
 describe('Konto eintragen', () => {
   it('speichert nur Kennung, Anbieter, Name und Ordner und vergibt eine eigene gültige Instanz-ID', async () => {
     const { accounts, added, stored, changed } = setup()
