@@ -16,7 +16,7 @@ import SessionHeader from '@src/renderer/src/components/sessions/SessionHeader.v
 import { sid } from '@tests/fakes/session-id'
 import type { SessionId } from '@src/shared/brands'
 
-type Props = { sessionId?: SessionId; sessions: Session[]; reading?: boolean; takeOver?: boolean; pane?: string }
+type Props = { sessionId?: SessionId; sessions: Session[]; reading?: boolean; pane?: string }
 
 function header(props: Props, prepare?: (terminals: ReturnType<typeof useTerminalsStore>) => void) {
   const pinia = createPinia()
@@ -161,12 +161,5 @@ describe('SessionHeader', () => {
     mainViewPanes.activate('p2')
     await wrapper.vm.$nextTick()
     expect(wrapper.classes()).not.toContain('active-pane')
-  })
-
-  it('meldet „Übernehmen“', async () => {
-    const { wrapper } = header({ sessionId: sid('s1'), sessions: [finished], takeOver: true })
-    const button = wrapper.findAll('button').find((b) => b.text() === 'Übernehmen')!
-    await button.trigger('click')
-    expect(wrapper.emitted('take-over')).toHaveLength(1)
   })
 })

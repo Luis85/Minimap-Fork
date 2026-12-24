@@ -58,6 +58,8 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       callOverrides: { onChanged: () => () => {} },
       // Die Konten melden Änderungen an alle Seiten (mehrere-konten/02).
       accounts: { onChanged: () => ({ dispose() {} }) },
+      // Das Standardkonto eines Ordners, auch für Sessions vom Handy (remote-control/10).
+      unattendedAccount: { of: () => 'claude' },
       policy: {},
       log: { error: () => {}, warn: () => {}, info: () => {} },
       sessions: {},

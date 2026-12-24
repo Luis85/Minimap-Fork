@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import manifest from '../../../package.json'
+import { asarHeader, withPhonePage } from './asar-header.testutil'
 
 describe('Paket für Apple Silicon', () => {
   let app: string
@@ -13,7 +14,7 @@ describe('Paket für Apple Silicon', () => {
   const ripgrep = 'Resources/app.asar.unpacked/node_modules/@vscode/ripgrep-darwin-arm64/bin/rg'
   const framework = 'Frameworks/Electron Framework.framework/Electron Framework'
   const file = (name: string) => join(app, 'Contents', name)
-  const add = (name: string, value = 'Test') => {
+  const add = (name: string, value: string | Buffer = 'Test') => {
     mkdirSync(dirname(file(name)), { recursive: true })
     writeFileSync(file(name), value, { mode: 0o755 })
   }
@@ -28,7 +29,7 @@ describe('Paket für Apple Silicon', () => {
     add('MacOS/Minimap')
     // @electron/fuses liest im Framework die Kennung, Version 1 und acht Schalter.
     add(framework, 'dL7pKGdnNz796PbbjQWNKmHXBZaB9tsX\x01\x08' + '00001100')
-    add('Resources/app.asar')
+    add('Resources/app.asar', asarHeader(withPhonePage({ 'index-1.js': {}, 'index-1.css': {} })))
     add('Resources/bin/minimap-inbox')
     add('Resources/bin/minimap')
     add('Resources/licenses/Node-26.15.0.txt')
@@ -46,6 +47,13 @@ describe('Paket für Apple Silicon', () => {
   it('akzeptiert das vollständige Paket mit den vorgesehenen Fuses', () => {
     const result = check()
     expect(result.status, result.stderr).toBe(0)
+  })
+
+  it('weist ein Paket ohne die Handyseite zurück', () => {
+    add('Resources/app.asar', asarHeader({ out: { files: { main: { files: {} } } } }))
+    const result = check()
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('out/phone')
   })
 
   it('meldet alle fehlenden Dateien, auch den Helfer neben dem nativen Modul', () => {

@@ -115,7 +115,10 @@ export interface RouteDependencies
   pty: PtyPort
   /** Die Terminals und der Zugang zu den Sessions (sessions/48). */
   terminals: Terminals
-  sessions: Omit<SessionsDependencies, 'list' | 'registry' | 'terminals' | 'menus' | 'scopes' | 'log' | 'quit'>
+  sessions: Omit<
+    SessionsDependencies,
+    'list' | 'registry' | 'terminals' | 'menus' | 'scopes' | 'log' | 'quit' | 'promptText'
+  >
   windows: AppWindowShell
   /** Befehle des App-Menüs aus der Suche (suche/02). */
   commands: AppCommands

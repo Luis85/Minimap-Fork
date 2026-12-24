@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { api } from '../../app/api'
 import NativeMessage from './NativeMessage.vue'
-import { renderMessageMarkdown, type LinkReferences } from '../../preview/markdown'
+import { renderMessageMarkdown, type LinkReferences } from '../../preview/markdown-message'
 import { currentLanguage, useMessages } from '../../composables/use-i18n'
 import { providerName } from '../../sessions/session-identity'
 import { grouped, type NativeRow } from '../../sessions/native-timeline'
