@@ -1,6 +1,6 @@
 import type { ShallowRef } from 'vue'
 import type { CanvasFilePreview } from '../../../shared/contract/canvas'
-import type { WhiteboardScope } from '../../../shared/contract/whiteboards'
+import type { WhiteboardScope } from '../../../shared/contract/whiteboard-library'
 import { api } from '../app/api'
 import { slotOwners } from '../frame/pane-slots'
 import { useEditingStore } from '../stores/editing'
@@ -42,23 +42,23 @@ export function useWhiteboardSync({ scope, path, canvas, files, sendWatched, lea
       guards.guardPage(() => (leave.hasUnsaved() ? leave.confirmLeave() : undefined)),
       // Auch Fenster schließen und App beenden fragen das Board.
       editing.addLeaveCheck(() => leave.confirmLeave()),
-      api.whiteboards.onUpdate((update) => {
+      api.whiteboardLibrary.onUpdate((update) => {
         if (update.scope !== scope || update.path !== path) return
         canvas.receive(update.state)
       }),
-      api.whiteboards.onFiles((update) => {
+      api.whiteboardLibrary.onFiles((update) => {
         if (update.scope !== scope || update.path !== path) return
         files.value = { ...files.value, ...update.files }
       })
     )
     editor.claim(EDITOR, leave)
-    api.whiteboards.show({ scope, path })
+    api.whiteboardLibrary.show({ scope, path })
     sendWatched(true)
   }
 
   function stop(): void {
     for (const off of unsubscribe.splice(0)) off()
-    if (editor.release(EDITOR, leave)) api.whiteboards.show({ scope })
+    if (editor.release(EDITOR, leave)) api.whiteboardLibrary.show({ scope })
     leave.close()
   }
 

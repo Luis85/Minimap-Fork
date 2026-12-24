@@ -2,8 +2,7 @@
 import { computed } from 'vue'
 import type { AgentProviderId } from '../../../../shared/agent-provider'
 import { useMessages } from '../../composables/use-i18n'
-import { isProviderBlocked, providerAvailability } from '../../sessions/new-session-form'
-import { submitLabel as submitKey } from '../../setup/setup-state'
+import { setupSessionStarts, submitLabel as submitKey } from '../../setup/setup-state'
 import { useStartupStore } from '../../stores/startup'
 import AppIcon from '../ui/AppIcon.vue'
 import ProviderSegment from '../sessions/ProviderSegment.vue'
@@ -29,12 +28,14 @@ const emit = defineEmits<{ close: [] }>()
 const t = useMessages()
 /** Ohne bereiten gewählten Anbieter startet danach keine Session; der Knopf sagt es. */
 const startup = useStartupStore()
-const providerBlocked = computed(() =>
-  isProviderBlocked(
-    providerAvailability(providerId.value, startup.providerState(providerId.value), startup.sessionBlock)
+const startNow = computed(() =>
+  setupSessionStarts(
+    startSession.value,
+    providerId.value,
+    startup.providerState(providerId.value),
+    startup.sessionBlock
   )
 )
-const startNow = computed(() => startSession.value && !providerBlocked.value)
 
 const submitLabel = computed(() => t.value.setup.dialog[submitKey(props.busy, startNow.value)])
 const showPlay = computed(() => startNow.value && !props.busy)

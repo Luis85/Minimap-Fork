@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { confirmLabelOf, targetStatusOf, templateIncompatible } from '@src/renderer/src/sessions/new-session-target'
-import type { ProviderTarget } from '@src/shared/sessions/provider-offer'
+import {
+  confirmLabelOf,
+  startMode,
+  targetStatusOf,
+  templateIncompatible
+} from '@src/renderer/src/sessions/new-session-target'
+import type { ProviderTarget } from '@src/shared/sessions/provider-target'
 import type { TemplateAgent } from '@src/shared/workflow/template-agent'
 
 const terminal = { instanceId: 'claude', kind: 'terminal' } as ProviderTarget
@@ -50,5 +55,13 @@ describe('Dialog „Neue Session“: Ziel und Vorlage', () => {
       'abgemeldet · oder Chat'
     )
     expect(targetStatusOf({ studioBlocked: false, startHint: undefined, status: 'bereit' }, texts)).toBe('bereit')
+  })
+})
+
+describe('startMode: wie der Start läuft (infrastructure/27)', () => {
+  it('im Chat, direkt in einer Shell oder im Terminal', () => {
+    expect(startMode({ native: true, direct: false })).toBe('native')
+    expect(startMode({ native: false, direct: true })).toBe('direct')
+    expect(startMode({ native: false, direct: false })).toBe('terminal')
   })
 })

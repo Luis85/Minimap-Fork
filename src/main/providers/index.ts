@@ -1,17 +1,24 @@
 import * as v from 'valibot'
-export { createProviderPreferences, type ProviderPreferencesPort, type ResolveExecutable } from './preferences'
+import { CODEX_ACCOUNT } from '../../shared/accounts/account'
+import type { AccountQuota } from '../ports/account-quota'
+import { createQuotaService } from './quota'
+export { createProviderPreferences, type ProviderPreferencesPort, type CodexProgram } from './preferences'
+export { createAccounts, type AccountRegister } from './accounts'
+export { accountTurns } from './account-turns'
+export { createUnattendedAccount } from './unattended-account'
+export { createAccountStates } from './account-states'
+export { createAccountLogins, type AccountLogins, type LoginTerminal } from './account-login'
 export { createProviderPolicy, type ProviderPolicy } from './policy'
 import { nativeCapabilities, permittedNativeProfiles } from '../../shared/sessions/native-provider'
 import {
   acceptsOptions,
-  instanceId,
   providerOffer,
   terminalModels,
   terminalSources,
   type OfferRequest,
-  type ProviderOffer,
-  type ProviderTarget
+  type ProviderOffer
 } from '../../shared/sessions/provider-offer'
+import { instanceId, type ProviderTarget } from '../../shared/sessions/provider-target'
 import type { ProviderInstance } from '../ports/provider-instance'
 import type { NativeAgentProvider } from '../ports/native-agent-provider'
 export { createSessionOwnership, type SessionOwnership, type WriterLease } from './ownership'
@@ -60,7 +67,10 @@ async function bounded(read: () => Promise<ProviderOffer>): Promise<ProviderOffe
   }
 }
 
-export function createProviderRegistry(active: (id: string) => boolean = () => true) {
+export function createProviderRegistry(
+  active: (id: string) => boolean = () => true,
+  sources: readonly AccountQuota[] = []
+) {
   const instances = new Map<ProviderTarget['instanceId'], ProviderInstance>()
   function register(instance: ProviderInstance) {
     const parsed = v.safeParse(instanceId, instance.instanceId)
@@ -68,6 +78,11 @@ export function createProviderRegistry(active: (id: string) => boolean = () => t
     if (instances.has(parsed.output)) return { reason: 'duplicate-instance' } as const
     instances.set(parsed.output, { ...instance })
     return { value: true } as const
+  }
+  /** Nimmt die Instanz eines entfernten Kontos heraus (mehrere-konten/04); die festen Instanzen bleiben immer. */
+  function unregister(id: string) {
+    const parsed = v.safeParse(instanceId, id)
+    return parsed.success && instances.delete(parsed.output)
   }
   /** Nur intern im Hauptprozess. Bereits laufende Arbeit bleibt auch nach Deaktivierung steuerbar. */
   function resolve(id: string, purpose: 'start' | 'existing' = 'start') {
@@ -103,6 +118,15 @@ export function createProviderRegistry(active: (id: string) => boolean = () => t
   function agents() {
     return [...instances.keys()].flatMap((id) => agent(id, 'existing') ?? [])
   }
-  return { register, targets, offer, resolve, agent, agents }
+  const quota = createQuotaService(
+    sources,
+    active,
+    () => targets().map((t) => t.instanceId),
+    (id) => resolve(id)?.native?.quota?.() ?? [],
+    (id) => resolve(id)?.native?.limit?.(),
+    (id) => id === CODEX_ACCOUNT.id
+  )
+  return { register, unregister, targets, offer, resolve, agent, agents, quota }
 }
 export type ProviderRegistry = ReturnType<typeof createProviderRegistry>
+export { readOnlyReply, type ReplyPorts } from './read-only-reply'

@@ -3,6 +3,7 @@ import type { HostInfo } from '../../../shared/host'
 import type { Ticket, WorkflowConfig } from '../../../shared/workflow/model'
 import type { MoveRefusal } from '../../../shared/workflow/board'
 import { keyMoveDirection, keyMovePlan, moveRefusalText } from '../workflow/board-view'
+import { cancelableTimer } from '../util/timer'
 import { useMessages } from './use-i18n'
 
 /** Wie lange der Fokus auf den neuen Stand wartet; kommt er nie, verschiebt ein späteres Neuzeichnen nichts mehr. */
@@ -20,6 +21,8 @@ export interface BoardKeyMoveServices {
   title: (path: string) => { focus(): void } | undefined
   /** Was gerade den Fokus hat (`document.activeElement`). */
   active: () => unknown
+  /** Startet einen Timer und gibt zurück, wie er abgebrochen wird; ohne Angabe `cancelableTimer`. */
+  setTimer?: (run: () => void, ms: number) => () => void
 }
 
 /**
@@ -31,6 +34,7 @@ export interface BoardKeyMoveServices {
 export function useBoardKeyMove(columns: () => unknown, services: BoardKeyMoveServices) {
   const t = useMessages()
   const refocus = ref<string>()
+  const setTimer = services.setTimer ?? cancelableTimer
 
   async function keyMove(event: KeyboardEvent, ticket: Ticket): Promise<void> {
     const direction = keyMoveDirection(event, services.host)
@@ -47,7 +51,7 @@ export function useBoardKeyMove(columns: () => unknown, services: BoardKeyMoveSe
     refocus.value = ticket.path
     const moved = await services.move(ticket.path, plan.target)
     if (!moved) refocus.value = undefined
-    else setTimeout(() => refocus.value === ticket.path && (refocus.value = undefined), REFOCUS_MS)
+    else setTimer(() => refocus.value === ticket.path && (refocus.value = undefined), REFOCUS_MS)
   }
 
   watch(

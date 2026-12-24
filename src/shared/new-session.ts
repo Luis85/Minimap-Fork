@@ -1,6 +1,9 @@
 /** Was der Dialog „Neue Session“ zur Wahl stellt und was er zurückgibt. */
+import type { ExtensionTarget } from './extension-tools/tools'
 import * as v from 'valibot'
-import { efforts, type AgentProviderId, type GeminiMode } from './agent-provider'
+import { efforts, type AgentProviderId } from './agent-provider'
+import type { ProfileId } from './cli-calls/types'
+import type { InstanceId } from './sessions/provider-target'
 import type { WorktreeUnavailable } from './git/new-worktree'
 
 /**
@@ -34,7 +37,6 @@ export { efforts }
 export const permissionModes = ['manual', 'acceptEdits', 'plan', 'auto', 'dontAsk', 'bypassPermissions'] as const
 
 export type Effort = (typeof efforts)[number]
-export type PermissionMode = (typeof permissionModes)[number]
 
 /**
  * Was die App sich je Umgebung merkt. Fehlt ein Wert, gilt „Standard“: Dann
@@ -46,8 +48,11 @@ export interface NewSessionChoices {
   providerId?: AgentProviderId | undefined
   model?: SessionModel | undefined
   effort?: Effort | undefined
-  permissionMode?: PermissionMode | undefined
-  mode?: GeminiMode | undefined
+  /**
+   * Das Profil des Starts (cli-aufrufe/31, Q16), eines der Profile des Wegs (`startProfiles`); die Abbildung des Wegs
+   * setzt den Modus der CLI (`--permission-mode` bei `claude --bg`, `--mode` bei `agy -i`).
+   */
+  profile?: ProfileId | undefined
 }
 
 /**
@@ -88,8 +93,20 @@ export interface NewSessionRequest extends NewSessionChoices {
   name: string
   prompt: string
   worktree?: WorktreeRequest | undefined
+  /** Die Instanz des Kontos (mehrere-konten/04); ohne Angabe das Standardkonto des Ordners. Die App merkt sie sich hier nicht. */
+  account?: InstanceId | undefined
   /** Das Studio startet die Session für einen Prototyp: Sie bekommt das Werkzeug `report_result` (design-studio/24). */
   studio?: true | undefined
+  /**
+   * Arbeitsstand-Zugang über lokales MCP (M15, Ticket 69): Nur beim Start einer Claude-Terminal-Session
+   * durch Minimap bekommt sie die Datei für `--mcp-config`; der Nutzer wählt es ausdrücklich.
+   */
+  workContexts?: true | undefined
+  /**
+   * Die Session baut diese Erweiterung: Sie bekommt den Werkzeugsatz „extensions“ (erweiterungen/17, Q35). Nur aus der
+   * Vorlage „Neue Erweiterung“ oder nach Freigabe des Nutzers für diese Session (erweiterungen/13); sonst fehlt es.
+   */
+  extension?: ExtensionTarget | undefined
 }
 
 /**

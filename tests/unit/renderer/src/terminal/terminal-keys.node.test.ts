@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { menuFunctionKeys } from '@src/shared/app-menu-commands'
+import { menuFunctionKeys, menuPunctuationWithCtrl } from '@src/shared/app-menu-commands'
 import {
   droppedPathsText,
   keepsRightButton,
@@ -61,6 +61,10 @@ describe('Tasten im Terminal unter Windows', () => {
     // Strg+Umschalt+P ist kein Menü-Kürzel; Strg+Alt+Umschalt+G auch nicht.
     expect(keyActionOf(key({ key: 'P', ctrlKey: true, shiftKey: true }), false)).toEqual({ kind: 'pass' })
     expect(keyActionOf(key({ key: 'G', ctrlKey: true, shiftKey: true, altKey: true }), false)).toEqual({ kind: 'pass' })
+  })
+
+  it('Strg+Umschalt+K („Nächste Entscheidung“) bleibt bei claude: Im Terminal täte der Befehl nichts (R2)', () => {
+    expect(keyActionOf(key({ key: 'K', ctrlKey: true, shiftKey: true }), false)).toEqual({ kind: 'pass' })
   })
 
   it('Umschalt+Enter schickt eine neue Zeile statt abzuschicken', () => {
@@ -132,6 +136,15 @@ describe('Tasten im Terminal unter Windows', () => {
     expect(keyActionOf(key({ key: '?', shiftKey: true }), false)).toEqual({ kind: 'pass' })
   })
 
+  it('lässt Strg+, für die Einstellungen zum Menü durch; Strg+- und Strg+0 bleiben beim Terminal (app-rahmen/84)', () => {
+    expect([...menuPunctuationWithCtrl('win32')]).toEqual([','])
+    expect([...menuPunctuationWithCtrl('darwin')]).toEqual([])
+    expect(keyActionOf(key({ key: ',', ctrlKey: true }), false)).toEqual({ kind: 'menu' })
+    expect(keyActionOf(key({ key: ',', ctrlKey: true, shiftKey: true }), false)).toEqual({ kind: 'pass' })
+    expect(keyActionOf(key({ key: ',' }), false)).toEqual({ kind: 'pass' })
+    expect(keyActionOf(key({ key: '-', ctrlKey: true }), false)).toEqual({ kind: 'pass' })
+  })
+
   it('lässt Strg+Umschalt+W und +M für das Menü durch, Strg+W bleibt bei claude', () => {
     expect(keyActionOf(key({ key: 'W', ctrlKey: true, shiftKey: true }), false)).toEqual({ kind: 'menu' })
     expect(keyActionOf(key({ key: 'w', ctrlKey: true }), false)).toEqual({ kind: 'pass' })
@@ -172,6 +185,40 @@ describe('Tasten je System', () => {
       mouseActionOf,
       droppedPathsText
     })
+  })
+})
+
+describe('Tasten der Tabs im Terminal (app-rahmen/98, Entscheidung 25)', () => {
+  it('Strg+Tab, Strg+Umschalt+Tab und Strg+Bild ab/auf gehen unter Windows und Linux nie an die CLI', () => {
+    for (const id of ['win32', 'linux'] as const) {
+      for (const terminal of ['session', 'shell'] as const) {
+        const keys = terminalKeysFor({ id }, terminal)!
+        for (const press of [
+          key({ key: 'Tab', ctrlKey: true }),
+          key({ key: 'Tab', ctrlKey: true, shiftKey: true }),
+          key({ key: 'PageDown', ctrlKey: true }),
+          key({ key: 'PageUp', ctrlKey: true }),
+          // Tab nach links und rechts verschieben (app-rahmen/99).
+          key({ key: 'PageUp', ctrlKey: true, shiftKey: true }),
+          key({ key: 'PageDown', ctrlKey: true, shiftKey: true })
+        ]) {
+          expect(keys.keyActionOf(press, false)).toEqual({ kind: 'menu' })
+        }
+      }
+    }
+  })
+
+  it('Strg+1 bis 9, Strg+T und Strg+W gehen im Terminal an die CLI', () => {
+    for (const letter of ['1', '5', '9', 't', 'w']) {
+      expect(keyActionOf(key({ key: letter, ctrlKey: true }), false)).toEqual({ kind: 'pass' })
+    }
+  })
+
+  it('Tab, Umschalt+Tab und Bild ab/auf ohne Strg bleiben beim Terminal', () => {
+    expect(keyActionOf(key({ key: 'Tab' }), false)).toEqual({ kind: 'pass' })
+    expect(keyActionOf(key({ key: 'Tab', shiftKey: true }), false)).toEqual({ kind: 'pass' })
+    expect(keyActionOf(key({ key: 'PageDown' }), false)).toEqual({ kind: 'pass' })
+    expect(keyActionOf(key({ key: 'Tab', ctrlKey: true, altKey: true }), false)).toEqual({ kind: 'pass' })
   })
 })
 

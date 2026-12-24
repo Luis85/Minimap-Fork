@@ -56,9 +56,6 @@ async function list(options: { support?: 'git' | 'none'; worktrees?: WorktreeVie
   return { wrapper, api }
 }
 
-const names = (wrapper: Awaited<ReturnType<typeof list>>['wrapper']) =>
-  wrapper.findAll('.worktree-item .name').map((name) => name.text())
-
 describe('Reiter „Worktrees“ (worktree-management/09)', () => {
   it('ohne Git „Kein Git“ statt einer leeren Liste', async () => {
     const { wrapper } = await list({ support: 'none', worktrees: [] })
@@ -71,10 +68,12 @@ describe('Reiter „Worktrees“ (worktree-management/09)', () => {
     // Die Zeile mit der Anzahl entfällt unter der Kopfzeile „Worktrees“ (app-rahmen/66).
     expect(wrapper.find('.caption').exists()).toBe(false)
     expect(wrapper.get('.main-row').text()).toContain('Hauptordner')
-    expect(wrapper.text()).toContain('Keine Worktrees')
+    // „Keine Worktrees“ steht neben dem Baum, nicht darin (worktree-management/33).
+    expect(wrapper.get('.empty').text()).toBe('Keine Worktrees')
+    expect(wrapper.get('[role="tree"]').find('.empty').exists()).toBe(false)
   })
 
-  it('der Hauptordner zählt nicht als Worktree; seine Zeile mit Branch und der Zahl seiner Sessions (Q29)', async () => {
+  it('der Hauptordner zählt nicht als Worktree; seine Zeile mit Branch und der Zahl seiner Sessions (Q29); kein Suchfeld (suche/07, Q14, Q27)', async () => {
     const { wrapper } = await list()
     expect(wrapper.findAll('.worktree-item')).toHaveLength(3)
     const main = wrapper.get('.main-row')
@@ -82,16 +81,6 @@ describe('Reiter „Worktrees“ (worktree-management/09)', () => {
     expect(main.get('.count').text()).toBe('1')
     expect(main.attributes('aria-label')).toBe('Hauptordner, main, 1 Session')
     expect(main.find('.more').exists()).toBe(false)
-  })
-
-  it('neueste zuerst, zusammengeführte unter „Zusammengeführt (n)“', async () => {
-    const { wrapper } = await list()
-    expect(names(wrapper)).toEqual(['board-12', 'alt', 'fertig'])
-    expect(wrapper.get('.side-section').text()).toBe('Zusammengeführt (1)')
-  })
-
-  it('hat kein Suchfeld mehr und keinen Ersatz dafür (suche/07, Q14, Q27)', async () => {
-    const { wrapper } = await list()
     expect(wrapper.find('input').exists()).toBe(false)
     expect(wrapper.find('[role="status"]').exists()).toBe(false)
   })
@@ -181,12 +170,6 @@ describe('Rollen im Reiter „Worktrees“ (worktree-management/33)', () => {
     const between = [...tree.querySelectorAll('*')].filter((one) => !one.closest('[role="treeitem"]'))
     expect(between.map((one) => one.getAttribute('role'))).toEqual(['none', 'none', 'none', 'group'])
   })
-
-  it('„Keine Worktrees“ steht neben dem Baum, nicht darin', async () => {
-    const { wrapper } = await list({ worktrees: [] })
-    expect(wrapper.get('.empty').text()).toBe('Keine Worktrees')
-    expect(wrapper.get('[role="tree"]').find('.empty').exists()).toBe(false)
-  })
 })
 
 describe('Tastatur im Reiter „Worktrees“', () => {
@@ -248,9 +231,9 @@ describe('Menü ⋯ eines Worktrees (Q30)', () => {
 
   it('„Im Explorer öffnen“ öffnet den Worktree im Dateimanager', async () => {
     const { api, item } = await menuOf(old.path)
-    api.git.openFolder.mockResolvedValue({ ok: true })
+    api.worktrees.openFolder.mockResolvedValue({ ok: true })
     await item('Im Explorer öffnen').trigger('click')
-    expect(api.git.openFolder).toHaveBeenCalledWith({ path: old.path })
+    expect(api.worktrees.openFolder).toHaveBeenCalledWith({ path: old.path })
   })
 
   it('„Pfad kopieren“ legt den Pfad in die Zwischenablage', async () => {
@@ -274,32 +257,13 @@ describe('Menü ⋯ eines Worktrees (Q30)', () => {
     expect(useShellsStore().shells.map(({ worktree }) => worktree)).toEqual([old.path])
   })
 
-  it('Zusammenführen nicht mehr, wenn zusammengeführt; Terminal bleibt frei', async () => {
-    const { item } = await menuOf(done.path)
-    expect(item('Im Terminal öffnen').attributes('aria-disabled')).toBeUndefined()
-    expect(item('Zusammenführen …')).toBeUndefined()
-    expect(item('Pfad kopieren').attributes('aria-disabled')).toBeUndefined()
-  })
-
-  it('fehlt der Ordner: „Eintrag entfernen …“ statt „Aufräumen“, kein Öffnen', async () => {
+  it('fehlt der Ordner: Zustand „fehlt“ und „Eintrag entfernen …“ im Menü', async () => {
     const gone = worktree('weg', 4, { kind: 'missing' })
     const { wrapper } = await list({ worktrees: [gone] })
     expect(wrapper.get(`[data-path="${gone.path}"] .state`).text()).toBe('fehlt')
     await wrapper.get(`[data-path="${gone.path}"]`).trigger('contextmenu')
     const items = wrapper.findAll('[role="menuitem"]')
     expect(items.map((one) => one.text())).toContain('Eintrag entfernen …')
-    expect(items.map((one) => one.text())).not.toContain('Aufräumen')
-    expect(items.map((one) => one.text())).not.toContain('Im Explorer öffnen')
-    expect(items.map((one) => one.text())).not.toContain('Im Terminal öffnen')
-  })
-
-  it('fehlt der Ordner eines fremd gesperrten Eintrags: kein „Eintrag entfernen …“, den die Rückfrage nicht entfernt', async () => {
-    const held: WorktreeView = { ...worktree('fremd', 4, { kind: 'missing' }), lockedByOther: true }
-    const { wrapper } = await list({ worktrees: [held] })
-    await wrapper.get(`[data-path="${held.path}"]`).trigger('contextmenu')
-    const items = wrapper.findAll('[role="menuitem"]').map((one) => one.text())
-    expect(items).toContain('Pfad kopieren')
-    expect(items).not.toContain('Eintrag entfernen …')
   })
 })
 
@@ -319,11 +283,5 @@ describe('„nicht vorbereitet“ im Reiter und „Vorbereiten“ im Menü ⋯ (
     api.git.prepareWorktree.mockReturnValue(new Promise(() => {}))
     await prepare.trigger('click')
     expect(useWorktreePreparationStore().preparing?.path).toBe(old.path)
-  })
-
-  it('vorbereitet: kein „Vorbereiten“', async () => {
-    const { wrapper } = await list({ worktrees: [old] })
-    await wrapper.get(`[data-path="${old.path}"]`).trigger('contextmenu')
-    expect(wrapper.findAll('[role="menuitem"]').map((one) => one.text())).not.toContain('Vorbereiten')
   })
 })

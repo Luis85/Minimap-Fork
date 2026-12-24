@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { menuEntries, worktreeMenuCommands } from '@src/shared/commands'
+import { menuEntries } from '@src/shared/commands'
+import { worktreeMenuCommands } from '@src/shared/worktree-menu-commands'
 import { messagesFor } from '@src/shared/i18n'
-import { heldLabels, heldOf, heldWord, splitStep, worktreeMenuState } from '@src/renderer/src/sessions/worktree-offers'
+import {
+  heldLabels,
+  heldOf,
+  heldWord,
+  mainFolderTools,
+  splitStep,
+  worktreeActions,
+  worktreeMenuState
+} from '@src/renderer/src/sessions/worktree-offers'
 import type { TicketProgress } from '@src/shared/git/worktree-preselect'
 import { worktreeOffers, worktreeStep } from '@src/shared/git/worktree-step'
 import type { WorktreeState } from '@src/shared/git/worktrees'
@@ -177,6 +186,14 @@ describe('Eine Regel für Menü ⋯, Reiter und Kopf der Ansicht (worktree-manag
     })
   })
 
+  it('fehlt der Ordner eines fremd gesperrten Eintrags: kein „Eintrag entfernen …“, den die Rückfrage nicht entfernt', () => {
+    const missing = view({ kind: 'missing' })
+    expect(labels(entriesOf(missing).entries)).toContain('Eintrag entfernen …')
+    const held = labels(entriesOf({ ...missing, lockedByOther: true }).entries)
+    expect(held).toContain('Pfad kopieren')
+    expect(held).not.toContain('Eintrag entfernen …')
+  })
+
   describe('Schritt und Werkzeuge im Kopf (worktree-management/28)', () => {
     /** Der Kopf: der Schritt, dahinter die Werkzeuge. */
     const head = (
@@ -291,5 +308,43 @@ describe('Eine Regel für Menü ⋯, Reiter und Kopf der Ansicht (worktree-manag
       const unprepared = { ...view({ kind: 'clean' }), ...locked, unprepared: true as const }
       expect(head(unprepared, undefined, [free])[0]).toBe('Vorbereiten · 1 Session läuft')
     })
+  })
+})
+
+describe('worktreeActions: der Kopf aus Worktree, Raster, Terminals und Board (worktree-management/18, 28, 31)', () => {
+  const sources = {
+    messages: messagesFor('de'),
+    host: 'win32' as const,
+    features: { shell: true, merge: true, cleanUp: true, removeEntry: true }
+  }
+  const PATH = '/repo.worktrees/board-12'
+  const at = (state: WorktreeState) => ({ ...view(state), path: PATH, owner: { kind: 'none' as const }, since: 1 })
+  const none = { inRaster: [], openShells: 0, progress: undefined }
+
+  it('zählt nur die Sessions im Raster, die in diesem Worktree arbeiten', () => {
+    const here = { ...working, worktree: PATH }
+    const elsewhere = { ...working, worktree: '/repo.worktrees/anderes' }
+    expect(worktreeActions(at({ kind: 'merged' }), { ...none, inRaster: [elsewhere] }, sources).step?.label).toBe(
+      'Aufräumen'
+    )
+    expect(worktreeActions(at({ kind: 'merged' }), { ...none, inRaster: [here] }, sources).step?.label).toBe(
+      'Aufräumen · 1 Session läuft'
+    )
+  })
+
+  it('offene Terminals sperren, und das Ticket im Board entscheidet über den Schritt', () => {
+    const merged = worktreeActions(at({ kind: 'merged' }), { ...none, openShells: 1 }, sources)
+    expect(merged.step).toMatchObject({ id: 'worktree-clean-up', enabled: false })
+    const ahead = at({ kind: 'ahead', commits: 2 })
+    expect(worktreeActions(ahead, { ...none, progress: 'done' }, sources).step?.id).toBe('worktree-merge')
+    expect(worktreeActions(ahead, { ...none, progress: 'open' }, sources).step).toBeUndefined()
+  })
+
+  it('beim Hauptordner nur die Werkzeuge', () => {
+    expect(mainFolderTools(sources).map(({ id }) => id)).toEqual([
+      'worktree-open-folder',
+      'worktree-open-terminal',
+      'worktree-copy-path'
+    ])
   })
 })

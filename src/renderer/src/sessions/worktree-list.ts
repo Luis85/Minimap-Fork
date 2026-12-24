@@ -111,3 +111,43 @@ export function worktreeKeyAction(key: string, shift: boolean): 'move' | 'open' 
   if (shift) return undefined
   return key === 'Enter' ? 'open' : 'move'
 }
+
+/** Der Schritt eines Worktrees, wie er feststeht: `{}` ohne Schritt; `undefined`, solange er es nicht tut. */
+type SettledStep = { id?: string; label?: string } | undefined
+
+/** Was die Ansicht eines Worktrees zuletzt zeigte: ihren Pfad (`null`: Hauptordner) und dessen Schritt. */
+export interface ShownStep {
+  path: string | null | undefined
+  step: SettledStep
+}
+
+/**
+ * Der Schritt, wie er feststeht (worktree-management/33): Ohne lesbaren Zustand steht er
+ * nicht fest, bei einem Worktree mit Ticket auch nicht, solange das Board ungelesen ist.
+ */
+export function settledStep(
+  worktree: WorktreeView | undefined,
+  boardRead: boolean,
+  stepOf: (worktree: WorktreeView) => { id: string; label: string } | undefined
+): SettledStep {
+  if (!worktree?.state || (worktree.owner.kind === 'ticket' && !boardRead)) return undefined
+  const step = stepOf(worktree)
+  return step ? { id: step.id, label: step.label } : {}
+}
+
+/**
+ * Ob der Wechsel des Schritts angesagt wird (worktree-management/33, WCAG 4.1.3), und was
+ * als letzter Stand gilt. Still bleiben das erste Lesen, der Wechsel des Worktrees, ein
+ * kurz unbekannter Schritt (der alte gilt weiter), derselbe Schritt, der nur gesperrt oder
+ * wieder frei ist, und alles, solange die Ansicht verborgen ist (`hidden`, nichts wird nachgeholt).
+ */
+export function stepChange(
+  last: ShownStep | undefined,
+  { path, step }: ShownStep,
+  hidden: boolean
+): { last: ShownStep; announce?: { path: string; label: string | undefined } } {
+  const before = last && last.path === path ? last.step : undefined
+  const next = { path, step: step ?? before }
+  if (!path || !step || !before || before.id === step.id || hidden) return { last: next }
+  return { last: next, announce: { path, label: step.label } }
+}

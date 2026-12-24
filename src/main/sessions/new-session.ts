@@ -4,9 +4,11 @@
  */
 import type { Disposable } from '../ports/disposable'
 import { reserveSessionFolder, type SessionFolderUse } from './session-folder'
-import { DEFAULT_PROVIDER_ID, type AgentProviderId } from '../../shared/agent-provider'
+import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { DirectTerminalSessions } from '../ports/agent-provider'
+import type { BranchReads } from '../ports/git-reads'
+import type { PathOverrides } from '../../shared/cli-calls/types'
 import { Failed, failureOf, type Failure } from '../../shared/failure'
 import { messages } from '../../shared/i18n/current'
 import type { StartSessionResult } from '../../shared/session'
@@ -24,7 +26,10 @@ import type { SetupOrigin } from '../../shared/git/worktree-setup'
 import { gitFolder } from '../../shared/git/worktrees'
 import type { WorktreeRequest } from '../../shared/new-session'
 import { launch } from './launch-background'
-import { launchDirect, prepareStartInput, type DirectStartOutcome } from './direct-start'
+import type { TerminalCall } from '../../shared/claude/claude-cli'
+import { startTools, type StartToolParts, type StartTools } from './start-tools'
+import { launchDirect, type DirectStartOutcome } from './direct-start'
+import { fillStartInput } from './start-context'
 import { backgroundWriter, type ManualWriter } from './background-writer'
 import { resolveFolder } from '../environment'
 import type { AttachId, ClaudeCli, ShellResult, StartInput } from '../ports/claude-cli'
@@ -32,22 +37,26 @@ import type { ClaudeData } from '../ports/claude-data'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { HostPlatform } from '../ports/host-platform'
 import type { Terminals } from '../terminal'
-import type { Page } from '../ports/page'
+import type { Connection, WindowConnection } from '../ports/connection'
 
 export type { StartInput }
 
 /** Was der Start von außen braucht. Kommt aus dem Zusammenbau (app/compose.ts). */
-export interface NewSessionDependencies extends ManualWriter {
+export interface NewSessionDependencies extends ManualWriter, StartToolParts {
   literalPrompt?: boolean
+  /** Liest `{{branch}}` und `{{base}}` außerhalb eines Worktrees (cli-aufrufe/36); ohne ihn bleiben sie dort leer. */
+  gitCli?: BranchReads | undefined
+  /** Die gespeicherten Abweichungen je Weg: Nennen Zusatzargumente Branch oder Basis, liest der Start Git (cli-aufrufe/35). */
+  callOverrides?: { of(path: string): PathOverrides } | undefined
   terminalAllowed?: (root: string, cwd?: string, model?: string, instanceId?: string) => boolean
   /** Bei verwalteten Starts unmittelbar vor dem CLI-Aufruf erneut prüfen. */
   canLaunch?: () => Promise<boolean>
   /** Direkter PTY-Start für Anbieter ohne Hintergrund-Attach. */
-  directTerminalFor?: ((providerId?: AgentProviderId) => DirectTerminalSessions | undefined) | undefined
+  directTerminalFor?: ((providerId?: string) => DirectTerminalSessions | undefined) | undefined
   /** Erzeugt eine eindeutige Session-ID für direkte PTY-Starts (Standard: UUID). */
   createSessionId?: (() => SessionId) | undefined
   platform: Pick<HostPlatform, 'id'>
-  cli: Pick<ClaudeCli, 'startInBackground'>
+  cli: Pick<ClaudeCli, 'startInBackground' | 'noteStarted'>
   data: Pick<ClaudeData, 'startedSessionId' | 'bypassDisclaimerAccepted'>
   /** Prüft den Startordner. */
   files: EnvironmentFiles
@@ -81,8 +90,9 @@ export interface NewSessionDependencies extends ManualWriter {
      */
     create(
       environmentPath: string,
-      request: Extract<WorktreeRequest, { kind: 'new' }>,
-      signal?: AbortSignal
+      request: Extract<WorktreeRequest, { kind: 'new' }> & { packageTitle?: string },
+      signal?: AbortSignal,
+      origin?: 'autopilot'
     ): Promise<{ path: string; branch: string; base: string; ticket?: TicketCopy } | NewWorktreeFailure>
     /**
      * Bereitet einen Worktree vor (worktree-management/06): Dateien nach
@@ -117,31 +127,19 @@ export interface NewSessionDependencies extends ManualWriter {
      */
     agentWorktreeOf(environmentPath: string, worktreePath: string): Promise<AgentWorktree>
   }
-  /**
-   * Das Studio-Werkzeug (design-studio/24): Für einen Start aus dem Studio die
-   * Datei für `--mcp-config`, danach `bind` mit der Session oder `cancel`.
-   * Fehlt es oder gibt es nichts, bleibt die Session auf dem Dateiweg.
-   */
-  studioTool?:
-    | {
-        start(
-          environment: AbsolutePath,
-          root: AbsolutePath
-        ): Promise<{ config: string; bind(session: SessionId): void; cancel(): void } | undefined>
-      }
-    | undefined
 }
 
 /**
- * `claude` in einem Terminal, das das Fenster zeigt (start-terminal.ts). `stop`
- * beendet den Prozess vorzeitig; `env` kommt zu den Variablen der Plattform
- * dazu (worktree-management/07).
+ * `claude` in einem Terminal, das das Fenster zeigt (start-terminal.ts), mit dem Aufruf des Wegs `claude.terminal`
+ * (cli-aufrufe/03). `stop` beendet den Prozess vorzeitig; `env` kommt zu den Variablen der Plattform
+ * dazu (worktree-management/07), `account` nennt das Konto (mehrere-konten/04).
  */
 export type RunInTerminal = (
-  args: readonly string[],
+  call: TerminalCall,
   cwd: string,
   stop?: AbortSignal,
-  env?: Readonly<Record<string, string>>
+  env?: Readonly<Record<string, string>>,
+  account?: string
 ) => Promise<ShellResult & { failure?: Failure }>
 
 /** Die Meldung einer gescheiterten Vorbereitung, als Text der Oberfläche. */
@@ -335,7 +333,7 @@ async function launchPrepared(
   cwd: AbsolutePath,
   env: Readonly<Record<string, string>> | undefined,
   options: {
-    toolConfig?: string | undefined
+    configs: StartTools['configs']
     progress: (phase: StartPhase) => void
     viaTerminal: RunInTerminal | undefined
     accepted?: ReturnType<typeof backgroundWriter>['accepted'] | undefined
@@ -345,8 +343,7 @@ async function launchPrepared(
   if (direct) return launchDirect(dependencies, direct, filled, cwd, env, options.progress)
   if (filled.providerId && filled.providerId !== DEFAULT_PROVIDER_ID)
     return { failure: { kind: 'invalid-input', message: messages().failures.common.executionDenied } }
-  const launchInput = options.toolConfig ? { ...filled, mcpConfig: options.toolConfig } : filled
-  return launch(dependencies, launchInput, cwd, env, {
+  return launch(dependencies, { ...filled, ...options.configs }, cwd, env, {
     progress: options.progress,
     viaTerminal: options.viaTerminal,
     accepted: options.accepted
@@ -372,11 +369,12 @@ async function start(
     failure: { kind: 'invalid-input' as const, message: messages().failures.common.executionDenied }
   })
   if (!allowed()) return denied()
-  // Was der Agent über seinen Worktree erfährt: Platzhalter jeder Vorlage, ohne Worktree leer, und die Variablen.
+  // Was der Agent über seinen Worktree erfährt: die Variablen des Starts (cli-aufrufe/36) und die Umgebungsvariablen.
   const env = worktree && worktreeEnvironment(worktree)
-  const filled = prepareStartInput(input, worktree, dependencies.literalPrompt)
-  // Aus dem Studio: das Werkzeug `report_result` nur bei diesem ersten Start (design-studio/24).
-  const tool = input.studio ? await dependencies.studioTool?.start(environmentPath, root) : undefined
+  const filled = await fillStartInput(dependencies, input, { environmentPath, cwd, worktree })
+  // Studio-Werkzeug und Arbeitsstand-Zugang nur bei diesem ersten Start (design-studio/24, Ticket 69).
+  const direct = !!dependencies.directTerminalFor?.(input.providerId)
+  const tools = await startTools(dependencies, { environment: environmentPath, root, cwd, direct }, input)
   let reservation: ReturnType<typeof backgroundWriter> | undefined
   let bound = false
   try {
@@ -387,18 +385,18 @@ async function start(
       if (!allowed()) return denied()
     }
     const started = await launchPrepared(dependencies, filled, cwd, env, {
-      toolConfig: tool?.config,
+      configs: tools.configs,
       progress,
       viaTerminal,
       accepted: reservation?.accepted
     })
     if ('failure' in started) return started
-    tool?.bind(started.sessionId)
+    tools.bind(started.sessionId)
     bound = true
     return started
   } finally {
     reservation?.dispose()
-    if (!bound) tool?.cancel()
+    if (!bound) tools.cancel()
   }
 }
 
@@ -433,7 +431,7 @@ export function startNewSession(
   dependencies: NewSessionDependencies,
   environmentPath: AbsolutePath,
   input: StartInput,
-  owner: Page,
+  owner: Connection,
   progress: (phase: StartPhase) => void = () => {},
   viaTerminal?: RunInTerminal,
   worktree?: WorktreeRequest,
@@ -506,7 +504,7 @@ export async function provisionChatWorktree(
   dependencies: NewSessionDependencies,
   root: AbsolutePath,
   worktree: Extract<WorktreeRequest, { kind: 'new' }>,
-  page: Page,
+  page: WindowConnection,
   signal: AbortSignal,
   permitted: (folder: string) => boolean
 ) {

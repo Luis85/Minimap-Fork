@@ -1,6 +1,6 @@
 /**
  * Die Vorschauen der Whiteboard-Kacheln (whiteboards/03): je Board einmal gelesen über
- * `whiteboards.read`, das nichts schreibt und keinen Wächter anlegt. Eine Kachel fragt erst,
+ * `whiteboard-library.read`, das nichts schreibt und keinen Wächter anlegt. Eine Kachel fragt erst,
  * wenn sie ins Bild kommt; höchstens `PARALLEL` Dateien werden zugleich gelesen. Was nicht zu
  * lesen ist, auch eine gescheiterte Anfrage, wird der Fehler dieser einen Kachel.
  * `refresh` liest ein Board neu, etwa nach dem Editor; `clear` vergisst alles, und Antworten
@@ -9,7 +9,7 @@
 import { defineStore } from 'pinia'
 import { shallowReactive } from 'vue'
 import type { CanvasState } from '../../../shared/canvas/model'
-import type { WhiteboardScope } from '../../../shared/contract/whiteboards'
+import type { WhiteboardScope } from '../../../shared/contract/whiteboard-library'
 import { api } from '../app/api'
 import { boardPreview, type BoardPreview } from '../whiteboards/board-preview'
 
@@ -37,7 +37,7 @@ export const useWhiteboardPreviewsStore = defineStore('whiteboard-previews', () 
   async function read(board: Wanted, run: number): Promise<void> {
     let preview: BoardPreview
     try {
-      preview = boardPreview(await api.whiteboards.read({ scope: board.scope, path: board.path }))
+      preview = boardPreview(await api.whiteboardLibrary.read({ scope: board.scope, path: board.path }))
     } catch {
       preview = boardPreview(unreadable)
     }

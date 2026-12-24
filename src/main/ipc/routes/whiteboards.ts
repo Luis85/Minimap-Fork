@@ -1,87 +1,28 @@
-/**
- * Anfragen des Bereichs Whiteboards (whiteboards/06). Der Bereich „Projekt“ ist
- * die Umgebung des Fensters (ohne Umgebung scheitert die Anfrage), „Persönlich“
- * der Ordner `whiteboards/` im Profil.
- */
-import type { WhiteboardScope } from '../../../shared/contract/whiteboards'
-import { whiteboards } from '../../../shared/contract/whiteboards'
-import type { AppFiles } from '../../host'
-import type { AppData } from '../../ports/app-data'
+/** Gespeicherte Whiteboards (app-whiteboards/05, 06) für die Umgebung des Fensters, das fragt; ohne sie `folder-not-open`. */
+import { whiteboards as contract } from '../../../shared/contract/whiteboards'
 import type { Disposable } from '../../ports/disposable'
-import type { EnvironmentFiles } from '../../ports/environment-files'
-import type { Page } from '../../ports/page'
 import type { WindowRegistry } from '../../ports/window-registry'
-import { createWhiteboardLibrary, PERSONAL_FOLDER, type WhiteboardPlace, type WhiteboardWatch } from '../../whiteboards'
+import type { WhiteboardFiles } from '../../whiteboards'
 import type { AppRouter } from '../sender'
-import { environmentPathIn } from './window'
 
-interface WhiteboardParts {
-  files: EnvironmentFiles
-  appData: AppData
-  appFiles: Pick<AppFiles, 'file'>
-  registry: Pick<WindowRegistry, 'environmentOf'>
-  /** Der Wächter des Boards, das der Editor eines Fensters zeigt (whiteboard-canvas/01). */
-  watch: WhiteboardWatch
-}
+const notOpen = { reason: 'folder-not-open' } as const
 
-export function routeWhiteboards(router: AppRouter, parts: WhiteboardParts): Disposable {
-  const { files, appData, appFiles, registry, watch } = parts
-  const environmentPathOf = environmentPathIn(registry)
-  const library = createWhiteboardLibrary({
-    files,
-    appData,
-    profile: { folder: appFiles.file(), boards: appFiles.file(PERSONAL_FOLDER) }
-  })
-  const placeOf = (scope: WhiteboardScope, sender: Pick<Page, 'id'>): WhiteboardPlace =>
-    scope === 'project' ? { scope, environment: environmentPathOf(sender) } : { scope }
-
-  return router.area(whiteboards, {
-    library: ({ scope }, sender) => library.library(placeOf(scope, sender)),
-    read: ({ scope, path }, sender) => library.read(placeOf(scope, sender), path),
-    save: ({ scope, path, baseHash, text, create }, sender) =>
-      library.save(placeOf(scope, sender), { path, baseHash, text, create: create ?? false }),
-    create: ({ scope, name }, sender) => library.create(placeOf(scope, sender), name),
-    previewFromTemplate: ({ scope, id }, sender) =>
-      library.previewFromTemplate(placeOf(scope, sender), { id, environment: registry.environmentOf(sender)?.path }),
-    createFromTemplate: ({ scope, name, id }, sender) =>
-      library.createFromTemplate(placeOf(scope, sender), name, {
-        id,
-        environment: registry.environmentOf(sender)?.path
-      }),
-    setArchived: ({ scope, id, path, archived }, sender) =>
-      library.setArchived(placeOf(scope, sender), { id, path }, archived),
-    createGroup: ({ scope, name, parent }, sender) => library.createGroup(placeOf(scope, sender), { name, parent }),
-    updateGroup: ({ scope, id, name, parent }, sender) =>
-      library.updateGroup(placeOf(scope, sender), id, { name, parent }),
-    dissolveGroup: ({ scope, id }, sender) => library.dissolveGroup(placeOf(scope, sender), id),
-    setBoardGroup: ({ scope, id, path, group }, sender) =>
-      library.setBoardGroup(placeOf(scope, sender), { id, path }, group),
-    transferPreview: ({ from, path, to }, sender) =>
-      library.transferPreview({ from: placeOf(from, sender), to: placeOf(to, sender), source: { id: path, path } }),
-    transfer: ({ from, path, to, name, id, hash, group, move }, sender) =>
-      library.transfer(
-        { from: placeOf(from, sender), to: placeOf(to, sender), source: { id, path } },
-        { name, hash, group, move }
-      ),
-    saveTemplate: ({ scope, path, name }, sender) =>
-      library.saveTemplate(placeOf(scope, sender), {
-        source: path,
-        name,
-        environment: registry.environmentOf(sender)?.path
-      }),
-    renameTemplate: ({ scope, id, name }, sender) => library.renameTemplate(placeOf(scope, sender), id, name),
-    removeTemplate: ({ scope, id }, sender) => library.removeTemplate(placeOf(scope, sender), id),
-    setView: ({ scope, view, pinned, order }, sender) =>
-      library.setView(placeOf(scope, sender), view, { pinned, order }),
-    show: ({ scope, path }, sender) => {
-      // Ohne Umgebung gibt es kein Projekt; das persönliche Board liegt immer im Profil.
-      const root = scope === 'project' ? registry.environmentOf(sender)?.path : appFiles.file(PERSONAL_FOLDER)
-      if (root) watch.show(root, scope, path, sender)
-    },
-    watchFiles: ({ scope, path, files: paths }, sender) => {
-      // Dateiknoten liegen in der Umgebung, auch auf einem persönlichen Board.
+export function routeWhiteboards(
+  router: AppRouter,
+  { whiteboards, registry }: { whiteboards: WhiteboardFiles; registry: Pick<WindowRegistry, 'environmentOf'> }
+): Disposable {
+  return router.area(contract, {
+    list: async (_input, sender) => {
       const environment = registry.environmentOf(sender)?.path
-      if (environment) watch.watchFiles(environment, scope, path, paths, sender)
+      return environment ? whiteboards.list(environment) : notOpen
+    },
+    open: async ({ path }, sender) => {
+      const environment = registry.environmentOf(sender)?.path
+      return environment ? whiteboards.open(environment, path) : notOpen
+    },
+    save: async (request, sender) => {
+      const environment = registry.environmentOf(sender)?.path
+      return environment ? whiteboards.save(environment, request) : notOpen
     }
   })
 }

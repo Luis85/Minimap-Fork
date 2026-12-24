@@ -8,11 +8,11 @@
  * Weitere Einträge des Kachelmenüs folgen in whiteboards/10.
  */
 import { computed, shallowRef } from 'vue'
-import type { WhiteboardLibrary } from '../../../../shared/contract/whiteboards'
+import type { WhiteboardLibrary } from '../../../../shared/contract/whiteboard-library'
 import { menuEntries } from '../../../../shared/commands'
-import { whiteboardTileCommands } from '../../../../shared/whiteboard-group-commands'
-import { whiteboardSaveTemplateCommands } from '../../../../shared/whiteboard-template-commands'
-import { whiteboardTransferCommands } from '../../../../shared/whiteboard-transfer-commands'
+import { whiteboardTileCommands } from '../../../../shared/whiteboards/group-commands'
+import { whiteboardSaveTemplateCommands } from '../../../../shared/whiteboards/template-commands'
+import { whiteboardTransferCommands } from '../../../../shared/whiteboards/transfer-commands'
 import { otherScope } from '../../../../shared/whiteboards/transfer'
 import { useWhiteboardTransfer } from '../../composables/use-whiteboard-transfer'
 import WhiteboardTransferDialog from './WhiteboardTransferDialog.vue'

@@ -1,16 +1,19 @@
 import { flushPromises } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { effectScope } from 'vue'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { defineComponent, effectScope, h } from 'vue'
 import { useSidebarActions } from '@src/renderer/src/composables/use-sidebar-actions'
+import SettingsNavigation from '@src/renderer/src/components/settings/SettingsNavigation.vue'
 import { useSidebarStore } from '@src/renderer/src/stores/sidebar'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useViewHistoryStore } from '@src/renderer/src/stores/view-history'
-import { environment, viewFor } from './EnvironmentView.testutil'
+import { environment, loadInbox, viewFor } from './EnvironmentView.testutil'
 
 // Das Board lädt die Umgebung erst beim Öffnen nach (defineAsyncComponent); ein Stub nach Namen greift dort nicht.
 vi.mock('@src/renderer/src/components/workflow/WorkflowView.vue', () => ({
   default: { render: () => null }
 }))
+
+beforeAll(loadInbox)
 
 let mounted: { unmount(): void } | undefined
 afterEach(() => {
@@ -18,6 +21,15 @@ afterEach(() => {
   mounted = undefined
 })
 const view = viewFor((wrapper) => (mounted = wrapper))
+
+/** Die Seitenleiste nur mit der echten Gliederung der Einstellungen: Wer gewinnt den Fokus, Seite oder Filter? */
+const OutlineSidePanel = defineComponent({
+  setup(_props, { expose }) {
+    expose({ show: () => Promise.resolve(), focusCurrent: () => Promise.resolve(), reveal: () => {} })
+    return () => h('div', { id: 'sidebar-panel-settings' }, [h(SettingsNavigation)])
+  }
+})
+const viewWithOutline = viewFor((wrapper) => (mounted = wrapper), { SidePanel: OutlineSidePanel })
 
 type Wrapper = Awaited<ReturnType<typeof view>>['wrapper']
 const closed = (wrapper: Wrapper) => wrapper.get('.environment').classes().includes('side-closed')
@@ -71,13 +83,13 @@ describe('EnvironmentView: Ribbon als Hauptnavigation (app-rahmen/65)', () => {
 })
 
 describe('EnvironmentView: Seite „Einstellungen“ (app-rahmen/65, Entscheidung 15)', () => {
-  it('öffnet die leere Seite mit Fokus auf der Überschrift; Zurück und Vor kennen sie', async () => {
+  it('öffnet die Seite beim gezeigten Abschnitt mit Fokus auf der Überschrift; Zurück und Vor kennen sie', async () => {
     const { wrapper } = await view()
     await click(wrapper, '#ribbon-explorer')
     await click(wrapper, '#ribbon-settings')
     expect(useViewStore().page).toBe('settings')
     const heading = wrapper.get('.settings-page h1')
-    expect(heading.text()).toBe('Einstellungen')
+    expect(heading.text()).toBe('Allgemein')
     expect(document.activeElement).toBe(heading.element)
     expect(wrapper.get('#ribbon-settings').attributes('aria-current')).toBe('page')
     // Der gewählte Bereich bleibt gewählt; die Seitenleiste zeigt die Gliederung (app-rahmen/75).
@@ -117,24 +129,37 @@ describe('EnvironmentView: Ribbon auf der Seite Einstellungen (app-rahmen/75, En
     expect(closed(wrapper)).toBe(false)
   })
 
-  it('„Gehe zu → Einstellungen“ öffnet die Seite mit Fokus auf der Überschrift (Entscheidung 27)', async () => {
-    const { wrapper, api } = await view()
+  it('„Gehe zu → Einstellungen“ (Strg+,) öffnet die Seite mit Fokus im Filter der Gliederung (app-rahmen/84)', async () => {
+    const { wrapper, api } = await viewWithOutline()
     api.emit('app.commandRequested', 'go-settings')
     await flushPromises()
     expect(useViewStore().page).toBe('settings')
-    expect(document.activeElement).toBe(wrapper.get('.settings-page h1').element)
+    expect(document.activeElement).toBe(wrapper.get('#sidebar-panel-settings input.settings-filter').element)
+    expect(wrapper.find('.settings-page input.settings-filter').exists()).toBe(false)
   })
 
-  it('ein Sprung zu einer Gruppe öffnet die Seite mit Fokus auf deren h2 statt des h1; der Verlauf kennt nur die Seite', async () => {
+  it('Strg+, mit eingeklappter Seitenleiste: Fokus im Filter oben auf der Seite, auch wenn sie schon steht', async () => {
+    const { wrapper, api } = await view()
+    useSidebarStore().setCollapsed(true)
+    await click(wrapper, '#ribbon-settings')
+    expect(document.activeElement).toBe(wrapper.get('.settings-page h1').element)
+    api.emit('app.commandRequested', 'go-settings')
+    await flushPromises()
+    expect(document.activeElement).toBe(wrapper.get('.settings-page input.settings-filter').element)
+  })
+
+  it('ein Sprung zu einem Abschnitt zeigt ihn mit Fokus auf seinem Titel; alte Gruppen-IDs gelten, der Verlauf kennt nur die Seite', async () => {
     const { wrapper } = await view()
     const actions = effectScope().run(() => useSidebarActions())!
     await actions.settings('documents')
     await flushPromises()
     expect(useViewStore().page).toBe('settings')
-    expect(document.activeElement).toBe(wrapper.get('#settings-documents-heading').element)
+    expect(wrapper.get('.settings-page h1').text()).toBe('Dokumente')
+    expect(document.activeElement).toBe(wrapper.get('.settings-page h1').element)
     await actions.settings('folder')
     await flushPromises()
-    expect(document.activeElement).toBe(wrapper.get('#settings-folder-heading').element)
+    expect(wrapper.get('.settings-page h1').text()).toBe('Autopilot')
+    expect(document.activeElement).toBe(wrapper.get('.settings-page h1').element)
     await useViewHistoryStore().back()
     await flushPromises()
     expect(useViewStore().page).toBeUndefined()

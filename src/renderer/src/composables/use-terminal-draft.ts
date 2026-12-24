@@ -7,8 +7,10 @@ import {
   type FolderList,
   type NewSessionChoices
 } from '../../../shared/new-session'
-import type { ProviderOffer, ProviderTarget } from '../../../shared/sessions/provider-offer'
+import type { ProviderOffer } from '../../../shared/sessions/provider-offer'
+import type { ProviderTarget } from '../../../shared/sessions/provider-target'
 import { targets, sameTarget } from '../../../shared/provider-settings'
+import { offersStartProfile } from '../../../shared/cli-calls/start-profiles'
 import { api } from '../app/api'
 import { useMessages } from './use-i18n'
 import { differsFromStandard, newSessionOptions } from '../sessions/new-session-options'
@@ -30,19 +32,16 @@ function applyProviderChoices(
   choices: NewSessionChoices,
   preferredModel: string | undefined
 ): void {
+  input.profile = offersStartProfile(input.providerId, choices.profile) ? choices.profile : ''
   if (input.providerId === 'gemini') {
     input.model = preferredModel && !models.some((model) => model === preferredModel) ? preferredModel : ''
-    input.mode = choices.mode ?? ''
-    input.permissionMode = ''
     return
   }
   input.model = models.find((model) => model === preferredModel) ?? ''
-  input.permissionMode = choices.permissionMode ?? ''
-  input.mode = ''
 }
 
 function applyAgentPreset(input: NewSessionInput, agent: NonNullable<DialogPreset['agent']>): void {
-  if (input.providerId === 'claude') input.permissionMode = 'manual'
+  if (input.providerId === 'claude') input.profile = 'approval'
   if (agent.mode === 'configured' && agent.target.kind === 'terminal') {
     input.model = agent.model
     input.effort = efforts.find((effort) => effort === agent.effort) ?? ''
@@ -54,7 +53,10 @@ export function useTerminalDraft(
   preset: DialogPreset | undefined,
   offer: Ref<ProviderOffer | undefined>,
   direct: Ref<boolean>,
-  selected: Ref<ProviderTarget | undefined>
+  selected: Ref<ProviderTarget | undefined>,
+  native: Ref<boolean>,
+  /** Mehrere Konten zur Wahl (mehrere-konten/08): Ob das erste angemeldet ist, sagt dann nichts über den Start. */
+  severalAccounts: Ref<boolean>
 ) {
   const t = useMessages()
   const environmentName = ref('')
@@ -99,8 +101,7 @@ export function useTerminalDraft(
       if (id === input.providerId) return
       input.providerId = id
       input.model = ''
-      input.permissionMode = ''
-      input.mode = ''
+      input.profile = ''
       input.effort = ''
       if (preset?.provider === id && preset.model) input.model = preset.model
       if (preset?.agent?.mode === 'configured' && sameTarget(target, preset.agent.target))
@@ -155,29 +156,24 @@ export function useTerminalDraft(
       gemini: t.value.providerSettings.gemini
     })
   )
-  /** Die gewählte Berechtigung (Claude) bzw. der Modus (Gemini) mit Erklärung. */
-  const pickedMode = computed(() =>
-    options.value.permissionModes.find((option) => option.value === input.permissionMode)
+  /** Das gewählte Profil mit seiner Warnung (`full`). */
+  const pickedProfile = computed(() =>
+    options.value.profiles[input.providerId].find((option) => option.value === input.profile)
   )
-  const pickedGeminiMode = computed(() => options.value.geminiModes.find((option) => option.value === input.mode))
   /** Starten erst, wenn die Vorgaben gelesen sind und die Wahl zum Anbieter passt. */
   const invalidChoice = computed(() => {
-    if (input.providerId === 'gemini') {
-      return (
-        !options.value.geminiModels.some((item) => item.value === input.model) ||
-        !options.value.efforts.some((item) => item.value === input.effort) ||
-        !options.value.geminiModes.some((item) => item.value === input.mode)
-      )
-    }
+    const models = input.providerId === 'gemini' ? options.value.geminiModels : options.value.models
     return (
-      !options.value.models.some((item) => item.value === input.model) ||
-      !options.value.efforts.some((item) => item.value === input.effort)
+      !models.some((item) => item.value === input.model) ||
+      !options.value.efforts.some((item) => item.value === input.effort) ||
+      !pickedProfile.value
     )
   })
-  const bypass = computed(() => input.providerId === 'claude' && input.permissionMode === 'bypassPermissions')
-  const selectedProviderState = computed(() =>
-    providerAvailability(input.providerId, startup.providerState(input.providerId), startup.sessionBlock)
-  )
+  const bypass = computed(() => input.profile === 'full')
+  const selectedProviderState = computed(() => {
+    const state = providerAvailability(input.providerId, startup.providerState(input.providerId), startup.sessionBlock)
+    return state === 'signed-out' && severalAccounts.value ? 'ready' : state
+  })
   const selectedProviderBlocked = computed(() => isProviderBlocked(selectedProviderState.value))
   const providerStartHint = computed(() => {
     const state = selectedProviderState.value
@@ -194,18 +190,23 @@ export function useTerminalDraft(
       folder: input.folder,
       model: input.model || undefined,
       effort: input.effort || undefined,
-      permissionMode: input.permissionMode || undefined,
-      mode: input.mode || undefined
+      profile: input.profile || undefined
     })
   )
+
+  /** Hinweis, Fehler, ungültige Wahl und „Zurücksetzen“ gelten nur für eine Session im Terminal. */
+  const background = computed(() => !native.value && !direct.value)
+  const startHint = computed(() => (background.value ? providerStartHint.value : undefined))
+  const invalidTerminal = computed(() => background.value && invalidChoice.value)
+  const terminalFailure = computed(() => (background.value ? failure.value : undefined))
+  const showReset = computed(() => background.value && changed.value)
 
   /** Zurück auf „Standard“, auch für den Schnellstart: Die gemerkte Wahl ist vergessen. */
   async function reset(): Promise<void> {
     input.folder = ''
     input.model = ''
     input.effort = ''
-    input.permissionMode = ''
-    input.mode = ''
+    input.profile = ''
     await useNewSessionStore()
       .resetChoices()
       .catch((error: unknown) => (failure.value = readableError(error)))
@@ -216,16 +217,17 @@ export function useTerminalDraft(
     folders,
     environmentName,
     ready,
-    failure,
     optionSummary,
-    pickedMode,
-    pickedGeminiMode,
+    pickedProfile,
     selectedProviderBlocked,
-    providerStartHint,
     invalidChoice,
     bypass,
-    changed,
     reset,
+    background,
+    startHint,
+    invalidTerminal,
+    terminalFailure,
+    showReset,
     optionsOpen
   }
 }

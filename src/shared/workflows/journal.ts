@@ -1,6 +1,9 @@
 import * as v from 'valibot'
+import { ACCOUNT_HOLDS } from '../cli-calls/types'
+import { repeatSchema } from '../workflow/repeat-check'
 import { effectPlanSchema } from './effects'
 import { engineStateSchema, readEngineState } from './engine'
+import { interventionSchema } from './intercept'
 import { readWorkflow, workflowDefinitionSchema } from './model'
 
 const id = v.pipe(v.string(), v.nonEmpty())
@@ -8,6 +11,8 @@ const count = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 const sequence = v.pipe(count, v.minValue(1))
 export const holdReasonSchema = v.picklist([
   'checkout-busy',
+  // Das Konto des Schritts ist nicht bereit; er weicht auf kein anderes aus (mehrere-konten/08, D14).
+  ...ACCOUNT_HOLDS,
   'profile',
   'target',
   'sensitive',
@@ -17,7 +22,10 @@ export const holdReasonSchema = v.picklist([
   'unavailable',
   'budget',
   'duplicate',
-  'uncertain'
+  'uncertain',
+  // Eingriffe (architecture/136): ein Eingreifer lehnte die Aufgabe ab, oder er fiel aus (Prüfung ausgefallen).
+  'rejected',
+  'interceptor'
 ])
 export type HoldReason = v.InferOutput<typeof holdReasonSchema>
 const checkpoint = v.object({
@@ -43,37 +51,65 @@ const checkpoint = v.object({
     'reconcile',
     'recover',
     'restart',
-    'fork'
+    'fork',
+    // Ein Lauf, den die Eingreifer anhielten (Ausfall) oder ablehnten, bevor er begann (architecture/136).
+    'intercepted'
   ]),
   invocationId: v.optional(sequence),
   questionId: v.optional(id),
   outcome: v.optional(v.picklist(['completed', 'failed'])),
   targetId: v.optional(id),
   decision: v.optional(v.picklist(['accept', 'reject', 'revise'])),
+  /** Der Grund, den der Mensch zu seiner Entscheidung schrieb (workflows/65). */
+  evidence: v.optional(v.string()),
   blockedBy: v.optional(holdReasonSchema),
+  /** Was die Eingreifer zu diesem Schritt sagten, in ihrer Reihenfolge (architecture/136). */
+  interventions: v.optional(v.array(interventionSchema)),
   issued: v.array(sequence),
   state: engineStateSchema
 })
 export type WorkflowCheckpoint = v.InferOutput<typeof checkpoint>
 
 const snapshot = v.object({
+  review: v.optional(repeatSchema),
   runId: id,
   testNodeId: v.optional(id),
   approved: v.optional(effectPlanSchema),
   occurrence: v.optional(v.object({ key: id, lineage: v.array(id) })),
   definition: workflowDefinitionSchema,
-  source: v.optional(v.object({ runId: id, sequence, kind: v.optional(v.picklist(['call', 'fork', 'restart'])) })),
+  source: v.optional(
+    v.object({
+      runId: id,
+      sequence,
+      kind: v.optional(v.picklist(['call', 'fork', 'restart'])),
+      /** Der Auftrag des Aufrufers, auf den dieser Lauf antwortet (workflows/66); ältere Läufe kennen ihn nicht. */
+      invocationId: v.optional(sequence)
+    })
+  ),
   checkpoints: v.pipe(v.array(checkpoint), v.nonEmpty())
 })
 export type WorkflowRun = v.InferOutput<typeof snapshot>
 
-/** Auch alte Journale ohne source.kind kennzeichnen den Neustart am ersten Prüfpunkt. */
+/** Der Prüfpunkt, mit dem der Lauf begann; vorher stehen nur die Prüfpunkte der Eingreifer (`intercepted`). */
+function begun(run: Pick<WorkflowRun, 'checkpoints'>): WorkflowCheckpoint | undefined {
+  return run.checkpoints.find((point) => point.kind !== 'intercepted')
+}
+
+/** Der Lauf hat noch nicht begonnen: Die Eingreifer halten ihn an (Ausfall) oder lehnten ihn ab. */
+export function intercepted(run: Pick<WorkflowRun, 'checkpoints'>): 'held' | 'rejected' | undefined {
+  const last = run.checkpoints.at(-1)
+  if (last?.kind !== 'intercepted') return undefined
+  return last.state.status === 'rejected' ? 'rejected' : 'held'
+}
+
+/**
+ * Auch alte Journale ohne source.kind kennzeichnen den Neustart am ersten Prüfpunkt. Ein Neustart, den die
+ * Eingreifer anhalten, zählt schon; einer, den sie ablehnten, nicht: Er darf noch einmal versucht werden.
+ */
 export function restartedFrom(run: WorkflowRun, point: { runId: string; sequence: number }) {
-  return (
-    run.checkpoints[0]?.kind === 'restart' &&
-    run.source?.runId === point.runId &&
-    run.source.sequence === point.sequence
-  )
+  const first = run.checkpoints[0]?.kind
+  const held = first === 'intercepted' && run.source?.kind === 'restart' && intercepted(run) !== 'rejected'
+  return (first === 'restart' || held) && run.source?.runId === point.runId && run.source.sequence === point.sequence
 }
 
 function validCheckpoint(run: WorkflowRun, entry: WorkflowCheckpoint, index: number, nodes: Set<string>) {
@@ -90,7 +126,11 @@ export const workflowRunSchema = v.pipe(
   snapshot,
   v.check((run) => {
     const origin = run.source?.kind
-    if (origin && run.checkpoints[0]?.kind !== (origin === 'call' ? 'start' : origin)) return false
+    const first = begun(run)
+    if (origin && first && first.kind !== (origin === 'call' ? 'start' : origin)) return false
+    // Prüfpunkte der Eingreifer stehen nur vor dem Beginn.
+    if (first && run.checkpoints.slice(run.checkpoints.indexOf(first)).some((p) => p.kind === 'intercepted'))
+      return false
     if (!run.definition.version || 'reason' in readWorkflow(run.definition)) return false
     if (run.testNodeId && !run.definition.nodes.some((node) => node.id === run.testNodeId && node.kind === 'service'))
       return false

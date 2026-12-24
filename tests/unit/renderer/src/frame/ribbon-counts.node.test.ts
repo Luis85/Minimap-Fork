@@ -11,14 +11,9 @@ import { session } from '@tests/unit/builders'
 
 const none: CountSources = {
   sessions: [],
-  inboxNeeds: 0,
-  inboxUnread: 0,
   features: 0,
   runs: 0,
-  panes: 0,
-  worktrees: 0,
-  prototypes: 0,
-  openNotes: 0
+  panes: 0
 }
 
 describe('Zählregel: was dich braucht (app-rahmen/69, Entscheidung 3)', () => {
@@ -37,17 +32,22 @@ describe('Zählregel: was dich braucht (app-rahmen/69, Entscheidung 3)', () => {
     const sources = {
       ...none,
       sessions: [session({ id: 'a', status: 'needs-you' }), session({ id: 'b', status: 'needs-you' })],
-      inboxNeeds: 3
+      // Die Inbox zählt als Kern-Erweiterung über ihren Bereich (erweiterungen/08).
+      plugins: { inbox: { needs: 3 } }
     }
     expect(attentionTotal(sources)).toBe(5)
     const badges = ribbonBadges(sources)
     expect(badges).toEqual({ workspace: 2, inbox: 3 })
-    expect(Object.values(badges).reduce((sum, n) => sum + n, 0)).toBe(attentionTotal(sources))
+    expect(Object.values(badges).reduce((sum: number, n) => sum + (n ?? 0), 0)).toBe(attentionTotal(sources))
   })
 
   it('nach einer Antwort in der Inbox und dem Archivieren einer Session sinken Ribbon und Summe gemeinsam', () => {
-    const before = { ...none, sessions: [session({ id: 'a', status: 'needs-you' })], inboxNeeds: 1 }
-    const after = { ...before, sessions: [session({ id: 'a', status: 'needs-you', archived: true })], inboxNeeds: 0 }
+    const before = { ...none, sessions: [session({ id: 'a', status: 'needs-you' })], plugins: { inbox: { needs: 1 } } }
+    const after = {
+      ...before,
+      sessions: [session({ id: 'a', status: 'needs-you', archived: true })],
+      plugins: { inbox: { needs: 0 } }
+    }
     expect(attentionTotal(before)).toBe(2)
     expect(attentionTotal(after)).toBe(0)
     expect(ribbonBadges(after)).toEqual({})
@@ -93,13 +93,16 @@ describe('Zählregel: Wort je Bereich im ausgeklappten Ribbon (app-rahmen/69)', 
   })
 
   it('Inbox: braucht dich in Amber, sonst neutral „n neu“, sonst nichts', () => {
-    expect(areaCounts({ ...none, inboxNeeds: 2, inboxUnread: 5 }).inbox).toEqual({
+    expect(areaCounts({ ...none, plugins: { inbox: { needs: 2, word: '5 neu' } } }).inbox).toEqual({
       text: '2 brauchen dich',
       tone: 'needs-you',
       spoken: true
     })
-    expect(areaCounts({ ...none, inboxUnread: 5 }).inbox).toEqual({ text: '5 neu', spoken: true })
-    expect(areaCounts(none).inbox).toBeUndefined()
+    expect(areaCounts({ ...none, plugins: { inbox: { word: '5 neu' } } }).inbox).toEqual({
+      text: '5 neu',
+      spoken: true
+    })
+    expect(areaCounts({ ...none, plugins: { inbox: {} } }).inbox).toBeUndefined()
   })
 
   it('Workflows: läuft in Blau, sonst nichts', () => {
@@ -107,12 +110,12 @@ describe('Zählregel: Wort je Bereich im ausgeklappten Ribbon (app-rahmen/69)', 
     expect(areaCounts(none).workflows).toBeUndefined()
   })
 
-  it('Workspace ohne laufende Sessions und Worktrees als Zahl, Studio „n offen“ oder die Zahl der Prototypen', () => {
-    const counts = areaCounts({ ...none, panes: 3, worktrees: 2, prototypes: 4 })
+  it('Workspace ohne laufende Sessions als Zahl; das Studio zählt im eigenen Teil (erweiterungen/36)', () => {
+    const counts = areaCounts({ ...none, panes: 3 })
     expect(counts.workspace).toEqual({ text: '3', spoken: false })
-    expect(counts.worktrees).toEqual({ text: '2', spoken: false })
-    expect(counts.studio).toEqual({ text: '4', spoken: false })
-    expect(areaCounts({ ...none, prototypes: 4, openNotes: 2 }).studio).toEqual({ text: '2 offen', spoken: true })
+    // Die Zahl der Worktrees steht seit M15, 74 am Kopf ihrer Gruppe unter Arbeitsstände, nicht im Ribbon.
+    expect(counts.workContexts).toBeUndefined()
+    expect(counts).not.toHaveProperty('studio')
   })
 
   it('ohne geladene Daten und bei 0 steht kein Zähler, Dateien haben nie einen', () => {

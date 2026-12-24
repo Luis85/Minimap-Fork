@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { contract } from '@src/shared/contract'
-import type { WhiteboardLibrary } from '@src/shared/contract/whiteboards'
+import type { WhiteboardLibrary } from '@src/shared/contract/whiteboard-library'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useWhiteboardOverviewStore } from '@src/renderer/src/stores/whiteboard-overview'
 import WhiteboardsOverview from '@src/renderer/src/components/whiteboards/WhiteboardsOverview.vue'
@@ -37,15 +37,15 @@ const library: WhiteboardLibrary = {
 
 function mount(component: typeof WhiteboardsPanel | typeof WhiteboardsOverview) {
   const api = createFakeApi()
-  api.answer(contract.whiteboards.library, () => library)
+  api.answer(contract.whiteboardLibrary.library, () => library)
   const created = vi.fn(() => ({ ok: true as const, id: 'g-neu' }))
   const updated = vi.fn(({ id }: { id: string }) => ({ ok: true as const, id }))
   const dissolved = vi.fn(({ id }: { id: string }) => ({ ok: true as const, id }))
   const assigned = vi.fn(({ id }: { id: string }) => ({ ok: true as const, id }))
-  api.answer(contract.whiteboards.createGroup, created)
-  api.answer(contract.whiteboards.updateGroup, updated)
-  api.answer(contract.whiteboards.dissolveGroup, dissolved)
-  api.answer(contract.whiteboards.setBoardGroup, assigned)
+  api.answer(contract.whiteboardLibrary.createGroup, created)
+  api.answer(contract.whiteboardLibrary.updateGroup, updated)
+  api.answer(contract.whiteboardLibrary.dissolveGroup, dissolved)
+  api.answer(contract.whiteboardLibrary.setBoardGroup, assigned)
   const { wrapper } = mountWithApp(component, { api, attach: true })
   mounted = wrapper
   return { wrapper, created, updated, dissolved, assigned }

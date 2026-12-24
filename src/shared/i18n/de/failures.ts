@@ -3,6 +3,7 @@
  * Hauptprozess baut, vor allem `Failure.message`. Ausgaben von `claude` und
  * Meldungen eines `Error` hängt der Aufrufer roh an.
  */
+import { callRefusals } from './call-refusals'
 import type { HostApp } from '../../session'
 
 const hostApps: Record<HostApp, string> = {
@@ -11,6 +12,8 @@ const hostApps: Record<HostApp, string> = {
 }
 
 export const failures = {
+  /** Warum ein Lauf gar nicht erst begann, als Wort (cli-aufrufe/53). */
+  refusals: callRefusals,
   profileFileType: 'Unerwarteter Dateityp im Profil.',
   providerRegistry: {
     chat: 'Die Chat-Instanz fehlt.',
@@ -19,6 +22,8 @@ export const failures = {
   },
   common: {
     launchDenied: 'Die Startfreigabe gilt nicht mehr.',
+    signedOut: 'Nicht angemeldet. Melde das Konto unter Einstellungen → Konten an.',
+    accountUnread: 'Die Sessions dieses Kontos sind gerade nicht lesbar.',
     removingWorktree: 'Der Worktree ist zum Entfernen reserviert. Die Session kann dort nicht starten.',
     /** Ein Fehler ohne Text. */
     unknown: 'Unbekannter Fehler.',
@@ -67,6 +72,7 @@ export const failures = {
     bypassDisclaimer: 'Claude Code verlangt eine Bestätigung, bevor es ohne jede Rückfrage arbeitet.',
     bypassDeclined:
       'Der Hinweis zu bypassPermissions ist nicht bestätigt. Ohne Bestätigung startet Claude Code keine Session ohne Rückfragen.',
+    promptTooLong: 'Der Startprompt ist zu lang. Kürze ihn und starte erneut.',
     endedInTerminal: (command: string, exitCode: number | null) =>
       `„${command}“ hat ohne neue Session aufgehört (Exit-Code ${exitCode}).`,
     notAFolder: (folder: string) => `Der Startordner „${folder}“ liegt nicht im geöffneten Ordner.`,
@@ -193,6 +199,9 @@ export const failures = {
     tooManyArguments: 'mehr als ein Argument',
     expected: (path: string | undefined, expected: string) => `${path ?? 'Eingabe'}: erwartet ${expected}`,
     unknownSender: (channel: string) => `Unbekannter Absender für ${channel}.`,
+    refusedClient: (channel: string, kind: string) => `${channel} ist für die Verbindung ${kind} nicht freigegeben.`,
+    unknownChannel: (channel: string) => `Kein Handler für ${channel}.`,
+    connectionClosed: 'Die Verbindung zum Kern ist geschlossen.',
     messageFailed: 'Das hat nicht geklappt. Genaueres steht im Protokoll.'
   }
 }

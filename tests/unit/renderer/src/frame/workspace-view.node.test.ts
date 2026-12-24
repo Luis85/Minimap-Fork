@@ -4,9 +4,11 @@ import {
   closesDrawerOn,
   fileSessionContext,
   isFullscreen,
+  mainArea,
   showsFeaturesAfterBack,
   startsInTerminal,
-  unfinishedBuild
+  unfinishedBuild,
+  workspaceFocusTarget
 } from '@src/renderer/src/frame/workspace-view'
 
 describe('isFullscreen', () => {
@@ -66,5 +68,46 @@ describe('closesDrawerOn', () => {
     expect(closesDrawerOn(esc, false)).toBe(false)
     expect(closesDrawerOn({ key: 'a', defaultPrevented: false }, true)).toBe(false)
     expect(closesDrawerOn({ ...esc, defaultPrevented: true }, true)).toBe(false)
+  })
+})
+
+describe('workspaceFocusTarget (infrastructure/27)', () => {
+  it('im Vollbild zuerst Terminal oder Vorschau, allein im losen Tab ersatzweise das Feld; sonst das Raster', () => {
+    expect(workspaceFocusTarget({ fullscreen: true, alone: false })).toEqual([true])
+    expect(workspaceFocusTarget({ fullscreen: true, alone: true })).toEqual([true, false])
+    expect(workspaceFocusTarget({ fullscreen: false, alone: true })).toEqual([])
+  })
+})
+
+describe('mainArea: was den Hauptbereich füllt (infrastructure/27)', () => {
+  const view = {
+    layout: undefined as unknown,
+    newSessionShown: false,
+    page: undefined as string | undefined,
+    arrangement: undefined as unknown,
+    activeTerminal: undefined as string | undefined,
+    activeReading: 'lesen' as string | undefined
+  }
+
+  it('Vollbild verdeckt das Raster, eine Seite auch; eine Anordnung im Workspace-Tab oder im losen Tab zeigt die Felder', () => {
+    expect(mainArea(view, undefined)).toMatchObject({ fullscreen: false, overviewHidden: false, showLayout: false })
+    expect(mainArea({ ...view, newSessionShown: true }, undefined)).toMatchObject({
+      fullscreen: true,
+      overviewHidden: true
+    })
+    expect(mainArea({ ...view, page: 'archive' }, undefined)).toMatchObject({ fullscreen: false, overviewHidden: true })
+    expect(mainArea({ ...view, arrangement: {} }, undefined).showLayout).toBe(true)
+    expect(mainArea({ ...view, layout: {} }, undefined).showLayout).toBe(true)
+  })
+
+  it('der Dialog „Neue Session“ liegt über dem Raster, andere Dialoge nicht', () => {
+    expect(mainArea(view, 'new-session').newSessionOpen).toBe(true)
+    expect(mainArea(view, 'rename').newSessionOpen).toBe(false)
+    expect(mainArea(view, undefined).newSessionOpen).toBe(false)
+  })
+
+  it('hervorgehoben ist das Terminal des aktiven Feldes, sonst das gelesene', () => {
+    expect(mainArea(view, undefined).activeContextSessionId).toBe('lesen')
+    expect(mainArea({ ...view, activeTerminal: 'terminal' }, undefined).activeContextSessionId).toBe('terminal')
   })
 })

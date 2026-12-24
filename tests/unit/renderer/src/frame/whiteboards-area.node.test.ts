@@ -31,7 +31,17 @@ describe('Whiteboards im Ribbon (whiteboards/02)', () => {
     expect(hasOverview('whiteboards')).toBe(true)
     expect(isSimplePage('whiteboards')).toBe(true)
     expect(pageOf({ kind: 'whiteboards' })).toBe('whiteboards')
-    expect(pageResolves({ kind: 'whiteboards' }, { featureExists: () => false, epicExists: () => false })).toBe(true)
+    expect(
+      pageResolves(
+        { kind: 'whiteboards' },
+        {
+          featureExists: () => false,
+          epicExists: () => false,
+          ticketExists: () => false,
+          sessionExists: () => false
+        }
+      )
+    ).toBe(true)
   })
 
   it('die Übersicht gehört zum Bereich Whiteboards; der gewählte Bereich folgt ihr', () => {
@@ -63,8 +73,8 @@ describe('Whiteboards im Ribbon (whiteboards/02)', () => {
   })
 
   it('aus Editor, Gruppe oder Vorlagen führt der Name zurück zu „Alle Whiteboards“ (whiteboards/08)', () => {
-    const inside = { ...at('whiteboards'), whiteboardItem: true }
+    const inside = { ...at('whiteboards'), itemOpen: true }
     expect(headingLink('whiteboards', inside)).toEqual({ current: false, back: true })
-    expect(headingLink('whiteboards', { ...at('grid'), whiteboardItem: true })).toEqual({ current: false, back: false })
+    expect(headingLink('whiteboards', { ...at('grid'), itemOpen: true })).toEqual({ current: false, back: false })
   })
 })

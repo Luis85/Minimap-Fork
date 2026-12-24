@@ -1,4 +1,5 @@
 import type { delivery as German } from '../de/inbox-delivery'
+import { callRefusals } from './call-refusals'
 
 export const delivery: typeof German = {
   status: {
@@ -16,11 +17,13 @@ export const delivery: typeof German = {
     claimed: 'Claimed',
     received: 'Receipt acknowledged',
     mailbox: 'Mailbox only',
+    'recipient-busy': 'Agent busy with another assignment',
+    resolved: 'End confirmed',
 
-    'not-installed': 'Claude Code missing',
+    ...callRefusals,
     'signed-out': 'Signed out',
     offline: 'Offline',
-    'rate-limited': 'Rate limit',
+    'rate-limited': 'Limit reached',
     'session-not-found': 'Session not found',
     'permission-required': 'Approval needed',
     'permission-contact-unavailable': 'Approval needed',
@@ -50,6 +53,8 @@ export const delivery: typeof German = {
     'journal-unavailable': 'Journal unavailable'
   },
   actions: { run: 'Run', retry: 'Run again', stop: 'Stop', cancel: 'Cancel' },
+  decide: 'Resolve',
+  openBlocker: 'Go to blocking assignment',
   stopping: 'Stopping …',
   title: 'Delivery',
   from: (kind, name, time) => `${kind} from ${name} · ${time}`,
@@ -61,22 +66,10 @@ export const delivery: typeof German = {
   close: 'Close',
   commandFailed: 'Action failed',
   settings: {
-    title: 'Inbox settings',
-    subtitle: 'Minimap · local',
-    pause: 'Pause all inbox turns',
     paused: 'Inbox paused',
     limits: 'Limits',
-    provider: 'Provider',
-    claude: 'Claude Code',
-    auth: { 'signed-in': 'signed in', 'signed-out': 'signed out', unavailable: 'unavailable', unknown: 'unknown' },
-    checking: 'checking …',
-    discard: 'Discard',
-    apply: 'Apply',
-    agents: 'Agent starts',
-    optional: 'Optional limits · 0 = unlimited',
-    emergency: 'Emergency stop in all environments',
-    stopDetail:
-      'Stop running turns and pause new starts in every open environment. External agents may continue working.',
+    emergency: 'Emergency stop in all folders',
+    stopDetail: 'Stop running turns and pause new starts in every open folder. External agents may continue working.',
     uncertain: 'Stop unconfirmed',
     fields: {
       hourly: 'Starts per hour',

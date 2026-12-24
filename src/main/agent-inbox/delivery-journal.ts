@@ -9,8 +9,10 @@ import {
   defaultDeliverySettings,
   type Delivery
 } from '../../shared/agent-inbox/delivery'
-import { inboxIdSchema, profileIdSchema } from '../../shared/agent-inbox/model'
+import { inboxIdSchema } from '../../shared/agent-inbox/model'
+import { profileIdSchema } from '../../shared/agent-profiles/model'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
+import { instanceId } from '../../shared/sessions/provider-target'
 import { parsedJson } from '../../shared/workflow/repo-config'
 import type { InboxJournal, JournalRefusal, OpenInboxJournal } from '../ports/inbox-journal'
 
@@ -41,7 +43,9 @@ const recordSchema = v.object({
       origin: v.picklist(['verified', 'approval'])
     })
   ),
-  runId: v.optional(inboxIdSchema)
+  runId: v.optional(inboxIdSchema),
+  /** Das Konto von Claude, in dem die Session läuft (mehrere-konten/08); ohne Angabe das erste. */
+  account: v.optional(instanceId)
 })
 
 const migration = v.strictObject({
@@ -245,12 +249,14 @@ export function deliveryView(row: DeliveryRecord, text?: string): Delivery {
     updatedAt,
     sessionId,
     text,
+    blockedBy: reason === 'recipient-busy' ? row.blockedBy : undefined,
     ...(row.managed ? { coordinated: true } : {})
   }
 }
 
-export function previousSession(row: DeliveryRecord, deliveries: Iterable<DeliveryRecord>): SessionId | undefined {
-  let latest: DeliveryRecord | undefined
+/** Der jüngste Auftrag desselben Gesprächs mit seiner Session und ihrem Konto. */
+export function previousSession(row: DeliveryRecord, deliveries: Iterable<DeliveryRecord>) {
+  let latest: (DeliveryRecord & { sessionId: SessionId }) | undefined
   for (const entry of deliveries) {
     if (
       Boolean(entry.managed) !== Boolean(row.managed) ||
@@ -260,7 +266,8 @@ export function previousSession(row: DeliveryRecord, deliveries: Iterable<Delive
       !entry.sessionId
     )
       continue
-    if (!latest || latest.updatedAt <= entry.updatedAt) latest = entry
+    const { sessionId } = entry
+    if (!latest || latest.updatedAt <= entry.updatedAt) latest = { ...entry, sessionId }
   }
-  return latest?.sessionId
+  return latest
 }

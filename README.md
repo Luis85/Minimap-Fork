@@ -26,14 +26,14 @@ Chat and workflow actions have their own approval rules. Enabling a manual actio
 You open a project directory, in Minimap an **environment**. There you have three things side by side:
 
 - **Your project.** In the file explorer you move through the files and read them right in the app, for example the project documentation in Markdown. Text files can be edited in place.
-- **Your agents.** You see all Claude Code **sessions** in this directory, whether they were started in the app or outside it. You use them to keep developing the project.
+- **Your agents.** You see all agent **sessions** in this directory, from Claude Code, Codex, Gemini or Ollama, whether they were started in the app or outside it. You use them to keep developing the project.
 - **Your backlog (planned).** The issues of the project, kept as Markdown files, appear as features with a Kanban board. From a ticket you start a session with the right context. See the [workflow board plan](.scratch/workflow-board/specs/ai-workflow.md).
 
 The two interlock: if an agent should work with a file, you simply drag it from the explorer into the chat. You don't need several tools open and switch between them.
 
 The center is your project, not the code editor and not the agent chat alone. Files, documentation, backlog and sessions belong to one picture, and the agents are the way you move the project forward. You see at once what needs you, whether a session or a ticket, and pick up exactly there.
 
-Minimap is an open-source desktop app (MIT license). Version 1 began as a private, single-user app; the repository is now public, and Minimap is meant for developer teams who build with Claude Code agents.
+Minimap is an open-source desktop app (MIT license). Version 1 began as a private, single-user app; the repository is now public, and Minimap is meant for developer teams who build with coding agents. It works with Claude Code, Codex, Gemini and Ollama today, and all major providers are planned.
 
 > Today the app is strongest on the session side. The project side (explorer, preview, editing, canvas) is built; the backlog is still a plan.
 
@@ -42,13 +42,14 @@ Minimap is an open-source desktop app (MIT license). Version 1 began as a privat
 - **Keep the overview.** One window shows an environment with its sessions as a grid of tiles. What needs you comes first.
 - **Understand the state at once.** Every session has a **status** (*needs you*, *idle*, *running*, *ended*), a **location** and an **origin** (which interface it was started from). Status is recognizable by color and word. The helpers of a session, its **subagents**, are visible too.
 - **Watch live.** Sessions in the background run visibly inside their tile. One click opens the full screen.
-- **Work as usual.** The embedded terminal runs the normal `claude` program. Minimap does not rebuild Claude Code.
+- **Work as usual.** The embedded terminal runs the provider's normal program, such as `claude` or `codex`. Minimap does not rebuild the agent tools.
 - **Control sessions.** Start new sessions, read or take over outside sessions, stop, resume and rename sessions.
+- **Decide with your agents.** An agent asks you through Minimap's MCP server `minimap-interactions`: a quick choice, a ranking, a form, a quiz or a page of its own such as a report, an ADR or a C4 diagram. The questions wait on the **Decisions** page, opened with the counter above the grid, and your answer goes back to the session that asked. Native sessions get the server directly; terminal sessions get it only as one more `--mcp-config` and are otherwise left as they are.
 - **Keep the project in view.** The file explorer sits next to the sessions: find files, view them, edit text files, open `.canvas` files, and drag files into a session's chat. HTML files appear rendered with their scripts running, but without network access and without files next to them; a link to the outside only opens in the browser after you confirm it in a bar above the page. The status bar shows the current Git branch.
 
 ### Principles
 
-- **Restrained toward Claude Code:** no hooks and no changes to the Claude configuration.
+- **Restrained toward the agent tools:** no hooks and no changes to a provider's configuration, except Minimap's own MCP entries in a project file such as `.mcp.json`, written only on click after showing the diff and removable again ([ADR 0028](docs/adr/0028-eigene-eintraege-in-projektdateien-von-agenten.md)).
 - **Careful with running work:** if you close a window or the app, attached sessions keep running in the background. The app is meant to prevent two processes from writing into the same session.
 - **Calm instead of intrusive:** notices appear in the window, without notifications and without sound. If a session needs you while Minimap is not in front, the window title carries the count, and on Windows the taskbar button flashes. On macOS the Dock icon bounces once and carries the count. Status is always also shown as a word, never as color alone.
 
@@ -84,6 +85,15 @@ Each ticket names its earlier number (`**Früher:**`, e.g. `feinschliff/24`), fr
 **Verification:** Minimap is built and tested on macOS and Windows; the current focus is on macOS. Some checks (E2E, package smoke test, measurements) have so far mostly been run on Windows, and the remaining macOS points are the `ready-for-human` tickets. **CI is not confirmed to run:** the repository has workflows ([`checks.yml`](.github/workflows/checks.yml) for type check, lint, unit tests and fallow on macOS and Windows, [`electron-e2e.yml`](.github/workflows/electron-e2e.yml) for E2E), but GitHub had created no jobs for them and nobody has checked that since. Until then, verification is local with `npm run check` (see below).
 
 The [glossary](GLOSSARY.md) explains the terms. The [user flows](docs/user-flows.md) describe what the app can do today, with a sitemap and a table of shortcuts. Decisions are in [docs/adr/](docs/adr/). How the project itself is developed with agents is described in [My AI workflow](docs/ai-workflow.md).
+
+## Costs and usage
+
+The Costs page shows what your Claude Code sessions used. The numbers come from the transcripts Claude Code keeps on this machine; Minimap only reads them and never writes into them.
+
+- **Money is an estimate.** Tokens are priced at the list prices of the Claude API (US dollars per million tokens, with the date they were checked). With a subscription you do not pay this amount. Models without a price, and tokens with a non-standard service tier, speed (fast mode) or region, show "price unknown" instead of 0.
+- **Reported cost** is what Claude Code itself states for a session. It includes background calls such as compaction, which the tokens do not show, so the two amounts differ. Both are shown, never mixed.
+- **Your own prices:** put a `prices.json` into the user data folder of Minimap. The dialog "Configure prices" writes the same file. Format: `{ "models": { "<model id>": { "input": 4, "output": 20, "cacheWrite5m": 5, "cacheWrite1h": 8, "cacheRead": 0.2, "webSearchPer1k": 10, "provider": "bedrock", "asOf": "2026-12-20" } } }`. All prices are US dollars per million tokens (web search per 1000 requests). An entry replaces the built-in model with the same ID or adds one. Without `provider` it applies to every provider. If the model has a built-in price for that provider, missing values come from there; otherwise all five token prices are required. `asOf` is a date `YYYY-MM-DD`. An invalid entry is ignored (the built-in price applies) and the page says so.
+- **For the team:** "Save for the team" writes the sums of this computer to `.minimap/usage/<label>.json` in the folder, only on that click and without committing. Commit it, and others who pull see the whole team's cost per ticket and feature with "Team". The file holds numbers only, no titles, prompts or paths. The label defaults to the computer's host name; change it with the button next to "Save for the team" before saving if you do not want that name in the repository. Format in `docs/agents/issue-tracker.md`.
 
 ## Running locally
 

@@ -5,7 +5,7 @@
  * eine Gruppe), auch während ein Board offen ist; jede Ansicht hat ihre eigene.
  */
 import { computed, nextTick } from 'vue'
-import type { WhiteboardView } from '../../../shared/contract/whiteboards'
+import type { WhiteboardView } from '../../../shared/contract/whiteboard-library'
 import { useWhiteboardLibraryStore } from '../stores/whiteboard-library'
 import { useWhiteboardOverviewStore } from '../stores/whiteboard-overview'
 import { useWhiteboardScopeStore } from '../stores/whiteboard-scope'

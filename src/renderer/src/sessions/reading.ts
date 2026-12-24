@@ -10,9 +10,21 @@ import { sessionStatusWord, statusHint, waitingWord } from './status'
 export const canTakeOver = (session: Pick<Session, 'location' | 'hostApp'> | undefined): boolean =>
   session?.location === 'terminal' && !session.hostApp
 
+type ScrollBox = { scrollHeight: number; scrollTop: number; clientHeight: number }
+
+/** So viele Pixel vor dem Ende gilt ein Verlauf noch als am Ende gelesen. */
+const END_SLACK = 40
+
+const distanceToEnd = (el: ScrollBox): number => el.scrollHeight - el.scrollTop - el.clientHeight
+
 /** Wer unten liest, folgt dem Ende. */
-export const isAtEnd = (el: { scrollHeight: number; scrollTop: number; clientHeight: number }): boolean =>
-  el.scrollHeight - el.scrollTop - el.clientHeight < 40
+export const isAtEnd = (el: ScrollBox): boolean => distanceToEnd(el) < END_SLACK
+
+/**
+ * Die Inbox liest weiter oben (infrastructure/27 aus `use-inbox-timeline.ts`). Nicht ganz `!isAtEnd`:
+ * Genau `END_SLACK` Pixel vor dem Ende zählt dort noch als am Ende.
+ */
+export const awayFromEnd = (el: ScrollBox): boolean => distanceToEnd(el) > END_SLACK
 
 /**
  * Die erste Zeile, die oben im Bild steht. Ein schmaler Rest der vorigen
@@ -126,7 +138,7 @@ export function toolSummary(tools: readonly ToolTally[], shown = TOOL_NAMES_SHOW
  * das nicht, ein leerer oder gescheiterter Verlauf (`shown` falsch) auch nicht.
  */
 export function liveLine(
-  session: Pick<Session, 'status' | 'waitingFor'> | undefined,
+  session: Pick<Session, 'status' | 'waitingFor' | 'limitUntil'> | undefined,
   shown: boolean,
   answerThere: string
 ): { status: SessionStatus; word: string; detail: string | undefined } | undefined {

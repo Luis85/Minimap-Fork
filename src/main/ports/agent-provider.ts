@@ -1,9 +1,11 @@
 import type { ProviderAuthStatus, TurnEvent, TurnInput } from '../../shared/agent-provider'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
+import type { CallRefusal } from '../../shared/cli-calls/types'
 import type { Failure } from '../../shared/failure'
 import type { Refused } from '../../shared/file-problem'
 import type { HistoryEntry } from '../../shared/session'
 import type { AttachId, ListedAgent, ShellResult, StartInput } from '../../shared/sessions/provider-io'
+import type { PreparedCall, StartCheck } from './agent-cli'
 import type { LocatedSession, SessionMetadata, TranscriptIndex } from './agent-session-data'
 
 export type SessionResult<T> = { ok: true; value: T } | { ok: false; failure: Failure }
@@ -32,20 +34,34 @@ export interface Backgrounded {
 export interface SessionListingOptions {
   includeStopped?: boolean
   onUnreadable?: (count: number) => void
+  /**
+   * Hört jedes Konto, dessen Liste sich nicht lesen ließ, während die übrigen antworteten (mehrere-konten/03). Ohne
+   * Zuhörer scheitert dann die ganze Liste, damit niemand eine unvollständige für vollständig hält.
+   */
+  onUnreadAccount?: (account: string) => void
 }
 
-type InboxBackgroundFailure = 'unavailable' | 'failed' | 'unclear'
-export type InboxBackgroundResult<T> = { value: T } | Refused<InboxBackgroundFailure>
+/**
+ * Einen Zug im Hintergrund anhalten und mit einer Antwort fortsetzen (Claude: `claude stop`, `--bg --resume`). Die
+ * Inbox nutzt es für Antworten auf Fragen ihrer Agenten.
+ */
+/**
+ * Ein Grund aus `CallRefusal` heißt, es lief kein Prozess: Die Antwort ist über ihrer Grenze (`too-large`, Q25) oder der
+ * Startdienst hält an (cli-aufrufe/53).
+ */
+type BackgroundTurnFailure = 'unavailable' | 'failed' | 'unclear' | CallRefusal
+export type BackgroundTurnResult<T> = { value: T } | Refused<BackgroundTurnFailure>
 
-export interface InboxBackgroundControl {
-  stop(attachId: AttachId, cwd: string): Promise<InboxBackgroundResult<true>>
+export interface BackgroundTurnControl {
+  stop(attachId: AttachId, cwd: string): Promise<BackgroundTurnResult<true>>
+  /** Startet nie einen Prozess, bevor `stillStopped` unmittelbar davor zustimmte. */
   resume(
     sessionId: SessionId,
     attachId: AttachId,
     cwd: string,
     answer: string,
     stillStopped: () => Promise<boolean>
-  ): Promise<InboxBackgroundResult<{ attachId: AttachId; copy: boolean }>>
+  ): Promise<BackgroundTurnResult<{ attachId: AttachId; copy: boolean }>>
 }
 
 export interface DirectTerminalSessions {
@@ -65,7 +81,7 @@ export interface DirectTerminalSessions {
 }
 
 export interface AgentSessions {
-  readonly inboxBackground?: InboxBackgroundControl
+  readonly backgroundTurns?: BackgroundTurnControl
   listAgents(options?: SessionListingOptions): Promise<SessionResult<ListedAgent[]>>
   /** `env` ergänzt die Variablen der Plattform um die des Worktrees. */
   startInBackground(input: StartInput, cwd: string, env?: SessionEnv): Promise<SessionResult<Backgrounded>>
@@ -75,7 +91,28 @@ export interface AgentSessions {
     cwd: string,
     env?: SessionEnv
   ): Promise<SessionResult<Backgrounded & { copy: boolean }>>
-  attach(attachId: AttachId): SessionResult<TerminalCommand>
+  /** Der Befehl der PTY zum Anhängen, aus dem Aufruf, den die Route vorbereitet hat (`CliCalls.prepare`, `attachCall`). */
+  attach(prepared: PreparedCall): SessionResult<TerminalCommand>
+  /**
+   * Wo und unter welcher ID die CLI eine Session kennt (mehrere-konten/03, 04): Damit bereitet die Route das Anhängen
+   * mit dem Startdienst ihres Kontos vor (`CliCalls.forAccount`). Fehlt es, gibt es nur das eine Konto.
+   */
+  attachPlace?(attachId: AttachId): { account?: string; attachId: AttachId }
+  /** Merkt das Konto einer Session, die über das Start-Terminal begann (mehrere-konten/04). */
+  noteStarted?(attachId: AttachId, account: string | undefined): void
+  /** Die Konten, deren Sessions in der letzten `listSessions` fehlen, weil ihr Ordner nicht lesbar war. */
+  unreadAccounts?(): readonly string[]
+  /** Unter welcher ID die App eine Session des Kontos führt; nur bei gleicher ID in zwei Ordnern eine andere (D5). */
+  localId?(account: string, sessionId: SessionId): SessionId
+  /** Erfüllt, sobald die Listen aller Konten einmal gelesen sind; erst dann nennt `localId` jede ID endgültig. */
+  identified?(): Promise<void>
+  /** Das Konto einer gelisteten Session von Claude (mehrere-konten/09); `undefined`: keine von Claude oder unbekannt. */
+  accountOf?(sessionId: SessionId): string | undefined
+  /**
+   * Ob das Konto gegen einen Start spricht (mehrere-konten/04, `CliCalls.checkStart`): das Konto von `sessionId`, sonst
+   * das genannte (`account`), ohne Angabe das erste.
+   */
+  checkStart?(start: StartCheck, sessionId?: SessionId): Promise<Failure | undefined>
   stop(attachId: AttachId): Promise<SessionResult<ShellResult>>
   remove(attachId: AttachId): Promise<SessionResult<ShellResult>>
   listSessions(): Promise<SessionResult<LocatedSession[]>>

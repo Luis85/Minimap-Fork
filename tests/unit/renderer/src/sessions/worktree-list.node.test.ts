@@ -4,6 +4,8 @@ import {
   ownerParts,
   sessionPreview,
   sessionsIn,
+  settledStep,
+  stepChange,
   worktreeGroups,
   worktreeKeyAction,
   worktreeSections
@@ -172,5 +174,79 @@ describe('Gruppen und Tasten im Reiter „Worktrees“ (infrastructure/24)', () 
     expect(worktreeKeyAction('F10', true)).toBe('menu')
     expect(worktreeKeyAction('ContextMenu', false)).toBe('menu')
     expect(worktreeKeyAction('Enter', true)).toBeUndefined()
+  })
+})
+
+describe('Ansage des Schritts (worktree-management/33)', () => {
+  const PATH = '/repo.worktrees/board-04'
+  const merge = { id: 'worktree-merge', label: 'Zusammenführen …' }
+  const cleanUp = { id: 'worktree-clean-up', label: 'Aufräumen' }
+  /** Die Stände der Reihe nach; was jeder davon ansagt. */
+  function announced(shown: { path: string | null | undefined; step: { id?: string; label?: string } | undefined }[]) {
+    let last: Parameters<typeof stepChange>[0]
+    return shown.map((now) => {
+      const change = stepChange(last, now, false)
+      last = change.last
+      return change.announce?.label ?? (change.announce ? 'kein Schritt' : '')
+    })
+  }
+
+  it('sagt den neuen Schritt an, auch „kein Schritt“; das erste Lesen und derselbe Schritt bleiben still', () => {
+    expect(
+      announced([
+        { path: PATH, step: merge },
+        { path: PATH, step: { ...merge, label: 'Zusammenführen … · 1 Session läuft' } },
+        { path: PATH, step: {} },
+        { path: PATH, step: cleanUp }
+      ])
+    ).toEqual(['', '', 'kein Schritt', 'Aufräumen'])
+    expect(stepChange(undefined, { path: PATH, step: cleanUp }, false).announce).toBeUndefined()
+  })
+
+  it('ein kurz unbekannter Schritt ist kein Wechsel: der alte gilt weiter', () => {
+    expect(
+      announced([
+        { path: PATH, step: cleanUp },
+        { path: PATH, step: undefined },
+        { path: PATH, step: cleanUp }
+      ])
+    ).toEqual(['', '', ''])
+    expect(
+      announced([
+        { path: PATH, step: undefined },
+        { path: PATH, step: cleanUp }
+      ])
+    ).toEqual(['', ''])
+  })
+
+  it('der Wechsel des Worktrees und die Rückkehr nach einer Änderung sagen nichts an', () => {
+    expect(
+      announced([
+        { path: PATH, step: merge },
+        { path: '/repo.worktrees/fertig', step: cleanUp },
+        { path: null, step: undefined },
+        { path: PATH, step: cleanUp },
+        { path: undefined, step: undefined }
+      ])
+    ).toEqual(['', '', '', '', ''])
+  })
+
+  it('verborgen schweigt sie und holt nichts nach, merkt sich aber den Stand', () => {
+    const first = stepChange(undefined, { path: PATH, step: merge }, false).last
+    const hidden = stepChange(first, { path: PATH, step: cleanUp }, true)
+    expect(hidden).toEqual({ last: { path: PATH, step: cleanUp } })
+    expect(stepChange(hidden.last, { path: PATH, step: cleanUp }, false).announce).toBeUndefined()
+    expect(stepChange(first, { path: PATH, step: cleanUp }, false).announce).toEqual({ path: PATH, label: 'Aufräumen' })
+  })
+
+  it('steht fest mit lesbarem Zustand, beim Ticket erst mit gelesenem Board', () => {
+    const stepOf = () => cleanUp
+    const ticket = { ...view(PATH, 1), owner: { kind: 'ticket' as const, feature: 'board', number: '04' } }
+    expect(settledStep(undefined, true, stepOf)).toBeUndefined()
+    expect(settledStep(view(PATH, 1, null), true, stepOf)).toBeUndefined()
+    expect(settledStep(ticket, false, stepOf)).toBeUndefined()
+    expect(settledStep(ticket, true, stepOf)).toEqual(cleanUp)
+    expect(settledStep(view(PATH, 1), false, stepOf)).toEqual(cleanUp)
+    expect(settledStep(view(PATH, 1), true, () => undefined)).toEqual({})
   })
 })

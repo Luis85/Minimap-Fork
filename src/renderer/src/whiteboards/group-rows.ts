@@ -6,7 +6,7 @@
  * Einen Pfeil hat jede Gruppe mit Untergruppen oder Boards, auch „Ohne Gruppe“ zuletzt. Unter
  * einem zugeklappten Zweig fehlen seine Nachfahren. Auch leere Gruppen stehen hier.
  */
-import type { WhiteboardView } from '../../../shared/contract/whiteboards'
+import type { WhiteboardView } from '../../../shared/contract/whiteboard-library'
 import type { GroupNode } from '../../../shared/whiteboards/group-tree'
 import { groupTree } from '../../../shared/whiteboards/group-tree'
 import type { SideListRow } from '../frame/sidebar-lists'

@@ -4,6 +4,7 @@
 // Shell sind die echten, aber für den Treiber ersetzbar (architecture/47).
 // Das Profil muss vor app.whenReady() gesetzt sein.
 import './profile'
+import { observableBrowserHost } from './browser-host'
 import { compose } from '../../../src/main/app/compose'
 import { hostParts, hostShell } from '../../../src/main/app/host-parts'
 import { replaceableSystemHost } from '../../fakes/system-host'
@@ -12,13 +13,25 @@ const parts = hostParts()
 compose(
   {
     ...parts,
-    // Für den Treiber (`host.browser`, design-studio/10): der echte Browser-Host, abgelegt.
-    browserHost: (log, consoleLine) => {
-      const browserHost = parts.browserHost(log, consoleLine)
-      ;(globalThis as { __minimapBrowserHost?: unknown }).__minimapBrowserHost = browserHost
-      return browserHost
+    browserHost: observableBrowserHost(parts.browserHost),
+    // Kein Ollama, wie ohne `MINIMAP_E2E_OLLAMA` in main.ts (G24): Die echten Teile fänden je nach Rechner ein
+    // echtes Ollama an `127.0.0.1:11434`. Ohne Probe gilt es als „nicht installiert“.
+    // Die Programmsuche (cli-aufrufe/07) geht durch: Gemini findet `agy` wie in der App.
+    logged: (log, environment, appFiles, _settings, _localTools, _prompts, locate) => {
+      const { ollama: _probe, ...services } = parts.logged(
+        log,
+        environment,
+        appFiles,
+        undefined,
+        undefined,
+        undefined,
+        locate
+      )
+      const additionalProviders = (services.additionalProviders ?? []).filter((item) => item.instanceId !== 'ollama')
+      return { ...services, additionalProviders, ...replaceableSystemHost(log) }
     },
-    logged: (log) => ({ ...parts.logged(log), ...replaceableSystemHost(log) })
+    // Ohne Tray schließt Schließen wie bisher (Ticket 81); darauf baut das Schließen der Fenster in den Fällen.
+    appTray: () => undefined
   },
   hostShell
 )

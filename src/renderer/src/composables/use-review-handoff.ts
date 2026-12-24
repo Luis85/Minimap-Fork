@@ -1,27 +1,12 @@
 import { computed, ref, watch } from 'vue'
-import { MAX_PROMPT } from '../../../shared/contract/values'
 import type { SessionId } from '../../../shared/brands'
+import { handoffLocked, handoffTarget, handoffWords, promptUnsafe, type HandoffStatus } from '../preview/review-handoff'
 import type { ReviewPromptSnapshot } from '../preview/review-prompt'
 import type { useEditingStore } from '../stores/editing'
 import type { useMarkdownHandoffStore } from '../stores/markdown-handoff'
 import { useMessages } from './use-i18n'
 
 type Editing = ReturnType<typeof useEditingStore>
-
-/** Was nach einer Weitergabe als Wort unter den Knöpfen steht. */
-type HandoffStatus =
-  | 'occupied'
-  | 'outdated'
-  | 'pasted'
-  | 'copied'
-  | 'failed'
-  | 'blocked'
-  | 'inserted'
-  | 'saved'
-  | 'unsaved'
-
-/** Nach diesen Ständen ist die Weitergabe getan; Ziel und Knöpfe bleiben gesperrt. */
-const final: readonly (HandoffStatus | undefined)[] = ['saved', 'unsaved', 'inserted', 'outdated', 'pasted']
 
 /** Was die Weitergabe prüft, schreibt und startet; die Komponente reicht Stores, API und `close` herein. */
 export interface HandoffServices {
@@ -65,21 +50,14 @@ export function useReviewHandoff(inputs: HandoffInputs, services: HandoffService
   let active = true
   let confirm: (() => Promise<void>) | undefined
 
-  const nativeTarget = computed(() => inputs.nativeTargets().find(({ id }) => 'native:' + id === target.value))
-  const codex = computed(() => target.value.startsWith('native:'))
-  const selected = computed(() => inputs.sessionTargets().find(({ id }) => 'session:' + id === target.value))
-  const locked = computed(() => busy.value || final.includes(status.value))
-  const unsafe = computed(() => inputs.prompt().length > MAX_PROMPT || /[^\t\n\r\P{Cc}]/u.test(inputs.prompt()))
-  const available = computed(() =>
-    codex.value ? target.value === 'native:new' || !!nativeTarget.value : target.value === 'new' || !!selected.value
-  )
+  const chosen = computed(() => handoffTarget(target.value, inputs.nativeTargets(), inputs.sessionTargets()))
+  const locked = computed(() => handoffLocked(busy.value, status.value))
+  const unsafe = computed(() => promptUnsafe(inputs.prompt()))
+  const available = computed(() => chosen.value.available)
   const ready = computed(() => !locked.value && !inputs.stale() && !unsafe.value && available.value)
-  const hint = computed(() =>
-    codex.value ? labels.value.nativeHint : target.value === 'new' ? labels.value.startHint : labels.value.insertHint
-  )
-  const action = computed(() =>
-    codex.value ? labels.value.prepare : target.value === 'new' ? labels.value.start : labels.value.insert
-  )
+  const words = computed(() => handoffWords(chosen.value.kind, labels.value))
+  const hint = computed(() => words.value.hint)
+  const action = computed(() => words.value.action)
   watch([target, inputs.prompt], () => {
     if (!locked.value) status.value = undefined
   })
@@ -143,7 +121,7 @@ export function useReviewHandoff(inputs: HandoffInputs, services: HandoffService
   async function stage(snapshot: ReviewPromptSnapshot, prompt: string, expected: string | null): Promise<void> {
     const { path, source, version } = snapshot
     const destination = target.value
-    const id = nativeTarget.value?.id
+    const id = chosen.value.native?.id
     if (destination !== 'native:new' && !id) return
     const valid = () => unchanged(snapshot, prompt) && target.value === destination
     busy.value = true
@@ -166,7 +144,8 @@ export function useReviewHandoff(inputs: HandoffInputs, services: HandoffService
   }
 
   function insert(snapshot: ReviewPromptSnapshot, prompt: string, save: (() => Promise<void>) | undefined): void {
-    if (!selected.value || !services.insertPrompt(selected.value.id, prompt)) {
+    const selected = chosen.value.session
+    if (!selected || !services.insertPrompt(selected.id, prompt)) {
       status.value = 'blocked'
       return
     }
@@ -200,7 +179,7 @@ export function useReviewHandoff(inputs: HandoffInputs, services: HandoffService
     const destination = target.value
     const checked = await check(snapshot, prompt, destination)
     if (!checked) return
-    if (codex.value) return stage(snapshot, prompt, checked.expected)
+    if (chosen.value.codex) return stage(snapshot, prompt, checked.expected)
     const save = snapshot.items.length ? checkpoint(snapshot, checked.expected) : undefined
     if (destination === 'new') start(prompt, save)
     else insert(snapshot, prompt, save)

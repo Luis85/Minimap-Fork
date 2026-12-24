@@ -1,0 +1,199 @@
+/**
+ * Die zwei Speicherbereiche der Whiteboards (whiteboards/06, Entscheidungen 7,
+ * 9, 15). Jeder Bereich hat eine Wurzel, und jeder Zugriff geht über den
+ * Datei-Port gegen genau diese Wurzel: Ein Ziel außerhalb weist der Port ab
+ * (`outside`), ein Schreiben trägt den gelesenen Stand (`baseHash`) und gilt
+ * nur im genannten Bereich. Scheitert es, weicht die App nie auf den anderen aus.
+ *
+ * - Projekt: die Umgebung. Boards überall im Projekt, neue unter
+ *   `.minimap/whiteboards/`, Metadaten in `.minimap/whiteboards/index.json`.
+ * - Persönlich: der Ordner `whiteboards/` im Profil für die Boards, der Index
+ *   in `whiteboards-personal.json` (App-Daten). Kein Teil davon gelangt ins Projekt.
+ *
+ * Lesen schreibt nie: Ein Board ohne Indexeintrag bekommt seinen Pfad als ID,
+ * ein Eintrag entsteht erst mit der ersten Änderung seiner Metadaten.
+ */
+import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../../../../shared/brands'
+import type { CanvasSaveResult, CanvasState } from '../../../../../shared/canvas/model'
+import type {
+  WhiteboardCreateResult,
+  WhiteboardLibrary,
+  WhiteboardMetaResult,
+  WhiteboardScope,
+  WhiteboardView
+} from '../../../../../shared/contract/whiteboard-library'
+import { fileProblem, type FileReason, type Refused } from '../../../../../shared/file-problem'
+import { newBoardPath } from '../../../../../shared/whiteboards/board-name'
+import { inTemplateFolder, TEMPLATE_FOLDER } from '../../../../../shared/whiteboards/template-path'
+import { readCanvas, saveCanvas } from '../file'
+import { APP_FILES, type AppData } from '../../../../ports/app-data'
+import type { EnvironmentFiles } from '../../../../ports/environment-files'
+import { parseIndexText, PROJECT_FOLDER, PROJECT_INDEX, readIndex, withBoard } from './index-file'
+import { createIndexStore } from './index-store'
+import { whiteboardGroups } from './library-groups'
+import { whiteboardTemplateUse } from './library-template-use'
+import { whiteboardTemplates } from './library-templates'
+import { whiteboardTransfer } from './library-transfer'
+import { boardName, findBoards, isCanvasEntry } from './scan'
+import { forgetInViews, setView, viewsOf } from './views'
+
+/** Der Ordner der persönlichen Boards im Profil. */
+export const PERSONAL_FOLDER = childEntry(ROOT_ENTRY, 'whiteboards')
+
+/** Der Ordner der persönlichen Vorlagen im Profil. */
+const PERSONAL_TEMPLATES = childEntry(PERSONAL_FOLDER, 'templates')
+
+/** Ein Bereich mit seiner Wurzel; im Projekt die Umgebung des Fensters. */
+export type WhiteboardPlace =
+  | { scope: 'project'; environment: AbsolutePath }
+  | { scope: Extract<WhiteboardScope, 'personal'> }
+
+interface LibraryParts {
+  files: EnvironmentFiles
+  appData: AppData
+  /** Das Profil (Nutzerdatenordner) und darin `whiteboards/`, die Wurzel der persönlichen Boards. */
+  profile: { folder: AbsolutePath; boards: AbsolutePath }
+  /** Vergibt die ID einer neuen Gruppe; Tests geben feste IDs. */
+  newId?: () => string
+}
+
+/** Was ein neues Board enthält: eine leere JSON Canvas. */
+const EMPTY_BOARD = `${JSON.stringify({ nodes: [], edges: [] }, null, 2)}\n`
+
+export function createWhiteboardLibrary({ files, appData, profile, newId = () => crypto.randomUUID() }: LibraryParts) {
+  const indexStore = createIndexStore({ files, appData })
+  const rootOf = (place: WhiteboardPlace): AbsolutePath =>
+    place.scope === 'project' ? place.environment : profile.boards
+
+  async function rawIndex(place: WhiteboardPlace): Promise<unknown> {
+    if (place.scope === 'project') {
+      const read = await files.readText(place.environment, PROJECT_INDEX)
+      return parseIndexText('text' in read ? read.text : undefined)
+    }
+    try {
+      return appData.read(APP_FILES.whiteboardsPersonal)
+    } catch {
+      return {}
+    }
+  }
+
+  async function library(place: WhiteboardPlace): Promise<WhiteboardLibrary> {
+    const [found, index] = await Promise.all([findBoards(files, rootOf(place)), rawIndex(place).then(readIndex)])
+    const byPath = new Map([...index.boards].map(([id, board]) => [board.path, { id, board }]))
+    const groups = new Set(index.groups.map((group) => group.id))
+    // Vorlagen sind keine Boards (whiteboard-vorlagen/01): weder im Ordner der Vorlagen noch als Vorlage eingetragen.
+    const templatePaths = new Set(index.templates.map((template) => template.path))
+    const isTemplate = (path: string) => templatePaths.has(path) || inTemplateFolder(place.scope, path)
+    return {
+      scope: place.scope,
+      boards: found.paths
+        .filter((path) => !isTemplate(path))
+        .map((path) => {
+          const indexed = byPath.get(path)
+          const group = indexed?.board.group
+          return {
+            id: indexed?.id ?? path,
+            path,
+            name: boardName(path),
+            archived: indexed?.board.archived ?? false,
+            ...(group !== undefined && groups.has(group) ? { group } : {})
+          }
+        }),
+      groups: index.groups,
+      // Auch eine Vorlage ohne Datei steht da: Ihre Kachel nennt den Grund, Entfernen gibt den Namen frei.
+      templates: index.templates,
+      views: viewsOf(appData, place.scope, place.scope === 'project' ? place.environment : undefined),
+      truncated: found.truncated
+    }
+  }
+
+  async function read(place: WhiteboardPlace, path: EntryPath): Promise<CanvasState> {
+    if (!isCanvasEntry(path)) return { kind: 'unavailable', reason: 'outside' }
+    return readCanvas(files, rootOf(place), path)
+  }
+
+  async function save(
+    place: WhiteboardPlace,
+    input: { path: EntryPath; baseHash: string; text: string; create: boolean }
+  ): Promise<CanvasSaveResult> {
+    const { path, baseHash, text, create } = input
+    if (!isCanvasEntry(path)) return { kind: 'failed', ...fileProblem('outside', path) }
+    return saveCanvas(files, rootOf(place), path, baseHash, text, create)
+  }
+
+  /** Legt den Ordner neuer Boards an; im Profil `whiteboards/`, im Projekt `.minimap/whiteboards/`. */
+  async function boardFolder(place: WhiteboardPlace): Promise<AbsolutePath | Refused<FileReason>> {
+    const made =
+      place.scope === 'project'
+        ? await files.makeFolder(place.environment, PROJECT_FOLDER, { parents: true })
+        : await files.makeFolder(profile.folder, PERSONAL_FOLDER, { parents: true })
+    if (typeof made === 'object') return made
+    return rootOf(place)
+  }
+
+  async function create(place: WhiteboardPlace, name: string): Promise<WhiteboardCreateResult> {
+    // Derselbe Name wie im Dialog (whiteboard-canvas/02); ein unbrauchbarer legt nichts an.
+    const entry = newBoardPath(place.scope, name)
+    if (entry === undefined) return fileProblem('outside', name)
+    const root = await boardFolder(place)
+    if (typeof root === 'object') return fileProblem(root.reason, entry)
+    const written = await files.update(root, entry, () => EMPTY_BOARD, { expect: 'absent' })
+    if ('reason' in written) return fileProblem(written.reason, entry)
+    return { board: { id: entry, path: entry, name: boardName(entry), archived: false } }
+  }
+
+  async function setArchived(
+    place: WhiteboardPlace,
+    board: { id: string; path: EntryPath },
+    archived: boolean
+  ): Promise<WhiteboardMetaResult> {
+    if (!isCanvasEntry(board.path)) return fileProblem('outside', board.path)
+    const written = await indexStore.change(
+      place,
+      (raw) => ({ index: withBoard(raw, board, { archived }) }),
+      board.path
+    )
+    // Archivieren weist nichts ab; ein Grund des Gruppenbaums kommt hier nicht vor.
+    return 'refused' in written ? fileProblem('failed', board.path) : written
+  }
+
+  /** Legt den Ordner der Vorlagen an; im Profil `whiteboards/templates/`, im Projekt `.minimap/whiteboards/templates/`. */
+  async function templateFolder(place: WhiteboardPlace): Promise<AbsolutePath | Refused<FileReason>> {
+    const made =
+      place.scope === 'project'
+        ? await files.makeFolder(place.environment, TEMPLATE_FOLDER.project, { parents: true })
+        : await files.makeFolder(profile.folder, PERSONAL_TEMPLATES, { parents: true })
+    if (typeof made === 'object') return made
+    return rootOf(place)
+  }
+
+  /** Anheftungen und Reihenfolge einer Ansicht (whiteboards/05): nur im Profil, nie im Projekt. */
+  const setBoardView = (place: WhiteboardPlace, view: string, value: WhiteboardView): WhiteboardMetaResult =>
+    setView(appData, place, view, value)
+
+  const groups = whiteboardGroups(indexStore, newId, {
+    // Spec Entscheidung 14: Im Ziel ohne Pin, aus der alten Ansicht ganz heraus, „Alle“ bleibt.
+    boardMoved: (place, board, from, to) =>
+      void forgetInViews(appData, place, { boards: [board], unorder: [from], unpin: [to] }),
+    groupDissolved: (place, group, boards) =>
+      void forgetInViews(appData, place, { boards, drop: [group], unpin: ['ungrouped'] })
+  })
+
+  return {
+    library,
+    read,
+    save,
+    create,
+    setArchived,
+    setView: setBoardView,
+    ...groups,
+    ...whiteboardTemplates({ files, store: indexStore, rootOf, folderOf: templateFolder, newId }),
+    ...whiteboardTemplateUse({
+      files,
+      rootOf,
+      boardFolder,
+      templatesOf: async (place) => readIndex(await rawIndex(place)).templates
+    }),
+    ...whiteboardTransfer({ files, appData, store: indexStore, rootOf, folderOf: boardFolder, rawIndexOf: rawIndex })
+  }
+}

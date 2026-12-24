@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -53,5 +53,20 @@ describe('Starttest des Windows-Pakets (infrastructure/17)', () => {
     expect(result.stdout.trim()).toBe(exitCode === null ? 'App' : '')
     expect(result.stderr.includes('App (PID 41) nach 15 s nicht beendet.')).toBe(exitCode === null)
     expect(result.stderr).toContain('Minimap.exe (42)')
+  })
+})
+
+describe('Profil der Rauchtests (app-rahmen/79)', () => {
+  it('lässt Schließen die App beenden statt sie im Tray zu halten', ({ onTestFinished }) => {
+    const profile = mkdtempSync(join(tmpdir(), 'minimap-smoke-'))
+    onTestFinished(() => rmSync(profile, { recursive: true, force: true }))
+    const result = run(`
+      import { seedSmokeProfile } from './scripts/lib/smoke.mjs'
+      seedSmokeProfile(${JSON.stringify(profile)}, 'C:\\\\Projekt')
+    `)
+    expect(result.status).toBe(0)
+    const read = (name: string) => JSON.parse(readFileSync(join(profile, name), 'utf8'))
+    expect(read('settings.json')).toEqual({ setupAutoOffer: false, closeButton: 'quit' })
+    expect(read('environments.json')).toEqual([{ path: 'C:\\Projekt', openedAt: expect.any(Number) }])
   })
 })

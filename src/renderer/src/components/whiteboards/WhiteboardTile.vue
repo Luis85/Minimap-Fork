@@ -8,7 +8,7 @@
  * Kachelmenü folgt in whiteboards/10.
  */
 import { computed, useTemplateRef } from 'vue'
-import type { WhiteboardScope } from '../../../../shared/contract/whiteboards'
+import type { WhiteboardScope } from '../../../../shared/contract/whiteboard-library'
 import { useFirstSight } from '../../composables/use-first-sight'
 import { useMessages } from '../../composables/use-i18n'
 import { useWhiteboardPreviewsStore } from '../../stores/whiteboard-previews'

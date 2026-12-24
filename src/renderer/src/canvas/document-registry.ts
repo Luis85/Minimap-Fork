@@ -5,7 +5,7 @@
  * Bereich, Wurzel und Pfad, nie der Einstieg. Das letzte Freigeben räumt ab; was dabei nicht
  * geschrieben werden konnte, bleibt für die nächste Ansicht stehen.
  */
-import type { WhiteboardScope } from '../../../shared/contract/whiteboards'
+import type { WhiteboardScope } from '../../../shared/contract/whiteboard-library'
 
 /** Eine Canvas-Datei: Bereich und Pfad relativ zu dessen Wurzel. Die Explorer-Vorschau liegt im Projekt. */
 export interface CanvasSource {

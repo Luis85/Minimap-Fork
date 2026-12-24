@@ -1,8 +1,12 @@
 import * as v from 'valibot'
+import { isAccountHold, type AccountHoldReason } from '../cli-calls/types'
 import { isChainLimit, type Delivery, type DeliverySnapshot } from './delivery'
 import { inboxIdSchema, type InboxMessage, type InboxSnapshot } from './model'
+import { openQuestions, REVIEW_OWNER } from '../workflow/review-thread'
 
-export const INBOX_OWNER = 'human:owner'
+/** Die Rückfragen und der Besitzer stammen aus dem Modell der Gespräche der Prüfung (erweiterungen/27). */
+export { openQuestions }
+export const INBOX_OWNER = REVIEW_OWNER
 const note = v.pipe(v.string(), v.trim(), v.maxLength(8_000))
 
 const recipient = v.pipe(v.string(), v.regex(/^agent:[a-z0-9]+(?:-[a-z0-9]+)*$/))
@@ -28,33 +32,17 @@ export interface InboxAttentionItem {
   id: string
   threadId: string
   messageId: string
-  kind: 'question' | 'decision_request' | 'permission-required' | 'failed' | 'uncertain' | 'approval' | 'limit'
+  kind:
+    | 'question'
+    | 'decision_request'
+    | 'permission-required'
+    | 'failed'
+    | 'uncertain'
+    | 'approval'
+    | 'limit'
+    | AccountHoldReason
   priority?: 'urgent' | 'normal' | 'low' | undefined
   title: string
-}
-
-function isQuestion(message: InboxMessage): boolean {
-  return message.kind === 'question' || message.kind === 'decision_request'
-}
-
-/** Gelesene Fragen bleiben offen. Nur eine ausdrücklich verknüpfte Aktion des Empfängers schließt sie. */
-export function openQuestions(messages: readonly InboxMessage[], recipient = INBOX_OWNER): InboxMessage[] {
-  const sources = new Map(messages.map((message) => [message.id, message]))
-  const closed = new Set<string>()
-  for (const action of messages) {
-    if (action.from !== recipient || !action.replyTo) continue
-    const question = sources.get(action.replyTo)
-    if (!question || !isQuestion(question) || !question.to.includes(recipient)) continue
-    const linked = action.correlationId === question.correlationId
-    const answered = ['response', 'decision'].includes(action.kind) && action.to.includes(question.from)
-    const forwarded = action.questionAction === 'forward' && action.kind === 'question'
-    const dismissed = action.questionAction === 'dismiss' && action.kind === 'status'
-    if (linked && (answered || forwarded || dismissed)) closed.add(question.id)
-  }
-  return messages.filter(
-    (message) =>
-      message.from !== recipient && isQuestion(message) && message.to.includes(recipient) && !closed.has(message.id)
-  )
 }
 
 export function forwardTargets(thread: Chat, question: InboxMessage, profiles: InboxSnapshot['profiles']): string[] {
@@ -78,8 +66,9 @@ export function personalApproval(question: InboxMessage, rows: readonly Delivery
   )
 }
 
-function needsIntervention(status: Delivery['status']) {
-  return status === 'failed' || status === 'uncertain'
+function needsIntervention(status: Delivery['status'], reason: Delivery['reason']): status is 'failed' | 'uncertain' {
+  // Das bestätigte Ende ist schon eine Entscheidung.
+  return status === 'uncertain' || (status === 'failed' && reason !== 'resolved')
 }
 
 function deliveryAttentionKind({
@@ -93,7 +82,9 @@ function deliveryAttentionKind({
     return reason === 'permission-required' ? undefined : 'approval'
   }
   if (status === 'blocked' && isChainLimit(reason)) return 'limit'
-  if ((attempt > 0 || coordinated) && needsIntervention(status)) return status
+  // Ist das Standardkonto nicht bereit, weicht nichts aus (mehrere-konten/08); erst der Nutzer oder die Zeit löst es.
+  if (status === 'blocked' && isAccountHold(reason)) return reason
+  if ((attempt > 0 || coordinated) && needsIntervention(status, reason)) return status
   return undefined
 }
 

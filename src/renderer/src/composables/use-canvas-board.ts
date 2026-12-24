@@ -3,7 +3,7 @@ import { computed, nextTick, ref, shallowRef, type ComputedRef, type Ref } from 
 import { menuEntries } from '../../../shared/commands'
 import type { Box } from '../../../shared/canvas/geometry'
 import type { CanvasDoc, CanvasNode } from '../../../shared/canvas/model'
-import { whiteboardMenuCommands } from '../../../shared/whiteboard-menu-commands'
+import { whiteboardMenuCommands } from '../../../shared/whiteboards/menu-commands'
 import { api } from '../app/api'
 import { revealDelta, selectionRect } from '../canvas/board-overlay'
 import { FIT_MARGIN } from '../canvas/flow'

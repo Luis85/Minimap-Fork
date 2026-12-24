@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { linkKindOf, linkNamesTarget, textInRange } from '@src/renderer/src/terminal/terminal-links'
+import {
+  linkActivation,
+  linkKindOf,
+  linkNamesTarget,
+  linkTipAt,
+  textInRange
+} from '@src/renderer/src/terminal/terminal-links'
 
 describe('Links im Terminal (A2)', () => {
   it('öffnet direkt, wenn der Text das Ziel ist', () => {
@@ -38,5 +44,54 @@ describe('Links im Terminal (A2)', () => {
       'other',
       'other'
     ])
+  })
+})
+
+describe('Klick und Maus auf einem Link des Programms (OSC 8, infrastructure/27)', () => {
+  const never = (): string => {
+    throw new Error('Text gelesen')
+  }
+
+  it('öffnet eine Datei in der App, ohne den Text zu lesen', () => {
+    expect(linkActivation('file:///repo/a.md', never)).toEqual({ kind: 'file' })
+  })
+
+  it('öffnet einen Web-Link, dessen Text sein Ziel nennt; nennt er ein anderes, fragt es mit dem Text', () => {
+    expect(linkActivation('https://example.com/hilfe', () => 'example.com/hilfe')).toEqual({ kind: 'open' })
+    expect(linkActivation('https://evil.example.net/x', () => 'docs.example.com')).toEqual({
+      kind: 'ask',
+      text: 'docs.example.com'
+    })
+  })
+
+  it('tut bei mailto: und anderen Adressen nichts', () => {
+    expect(linkActivation('mailto:jemand@example.com', never)).toEqual({ kind: 'none' })
+    expect(linkActivation('ssh://host', never)).toEqual({ kind: 'none' })
+  })
+
+  it('zeigt das Ziel an der Maus nur für Web-Links', () => {
+    expect(linkTipAt('https://example.com', 4, 5)).toEqual({ uri: 'https://example.com', x: 4, y: 5 })
+    expect(linkTipAt('file:///repo/a.md', 4, 5)).toBeUndefined()
+    expect(linkTipAt('mailto:jemand@example.com', 4, 5)).toBeUndefined()
+  })
+})
+
+describe('interner Verweis auf eine Interaktion (agent-driven-interactions/34)', () => {
+  const never = (): string => {
+    throw new Error('Text gelesen')
+  }
+
+  it('ist weder Web noch Datei und geht nie in den Browser', () => {
+    expect(['minimap://interaction/a', 'MINIMAP://interaction/b', 'minimap://irgendwas'].map(linkKindOf)).toEqual([
+      'internal',
+      'internal',
+      'internal'
+    ])
+    expect(linkKindOf('minimap-interaction://package/a')).toBe('other')
+    expect(linkActivation('minimap://interaction/a', never)).toEqual({ kind: 'internal' })
+  })
+
+  it('zeigt kein Ziel an der Maus', () => {
+    expect(linkTipAt('minimap://interaction/a', 4, 5)).toBeUndefined()
   })
 })

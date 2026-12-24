@@ -3,13 +3,16 @@ import type { ManagedInbox } from './managed'
 import type { InboxDispatch } from './dispatch'
 import { turnEventSchema, type TurnDecision, type TurnEvent, type TurnInput } from '../../shared/agent-provider'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
-import type { AgentProfile, InboxMessage, InboxSnapshot } from '../../shared/agent-inbox/model'
+import type { InboxMessage, InboxSnapshot } from '../../shared/agent-inbox/model'
+import type { AgentProfile } from '../../shared/agent-profiles/model'
 import type { DeliveryReason, DeliveryStatus } from '../../shared/agent-inbox/delivery'
 import { efforts } from '../../shared/new-session'
 import { messages } from '../../shared/i18n/current'
 import { turnPrompt, type turnDeadline } from './delivery-policy'
+import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { DeliveryJournal, DeliveryRecord } from './delivery-journal'
 import type { AgentProvider, AgentTurns } from '../ports/agent-provider'
+import type { UnattendedAccount } from '../ports/unattended-account'
 
 export type TurnOutcome = { decision: TurnDecision } | { reason: DeliveryReason }
 
@@ -50,19 +53,25 @@ function terminalOutcome(event: TurnEvent, id: SessionId, permissionRequired: bo
   return undefined
 }
 
+/** Der neue Anlauf ohne die verlorene Session, mit dem Anbieter seines Kontos. */
+export interface RebuiltTurn {
+  turns: AgentTurns
+  input: TurnInput
+}
+
 async function collectWithRebuild(
   turns: AgentTurns,
   input: TurnInput,
   signal: AbortSignal,
   onText: (chunk: string) => void,
-  rebuild: () => Promise<TurnInput | undefined>,
+  rebuild: () => Promise<RebuiltTurn | undefined>,
   onSessionBound?: (sessionId: SessionId) => void
 ): Promise<TurnOutcome> {
   const outcome = await collectTurn(turns, input, signal, onText, onSessionBound)
   if (input.session.kind !== 'resume' || !('reason' in outcome) || outcome.reason !== 'session-not-found')
     return outcome
   const next = await rebuild()
-  return next && !signal.aborted ? collectTurn(turns, next, signal, onText, onSessionBound) : outcome
+  return next && !signal.aborted ? collectTurn(next.turns, next.input, signal, onText, onSessionBound) : outcome
 }
 
 export async function runInboxTurn(
@@ -70,7 +79,7 @@ export async function runInboxTurn(
   turns: AgentTurns,
   input: TurnInput,
   turn: ActiveTurn,
-  callbacks: { live(): boolean; rebuild(): Promise<TurnInput | undefined>; changed(): void }
+  callbacks: { live(): boolean; rebuild(): Promise<RebuiltTurn | undefined>; changed(): void }
 ): Promise<TurnOutcome> {
   const {
     row,
@@ -113,7 +122,17 @@ export function prepareTurnInput(
   row: DeliveryRecord & { sessionId: SessionId; runId: string },
   profile: AgentProfile,
   source: { thread: InboxSnapshot['threads'][number]; message: InboxMessage },
-  { kind, deadline, template }: { kind: TurnInput['session']['kind']; deadline: number; template?: string | undefined }
+  {
+    kind,
+    deadline,
+    template,
+    text
+  }: {
+    kind: TurnInput['session']['kind']
+    deadline: number
+    template?: string | undefined
+    text?: PromptTextOf | undefined
+  }
 ): TurnInput {
   return {
     cwd,
@@ -123,7 +142,7 @@ export function prepareTurnInput(
     runId: row.runId,
     session: { kind, id: row.sessionId },
     deadline,
-    prompt: turnPrompt(profile, source.thread, source.message, row.history, template),
+    prompt: turnPrompt(profile, source.thread, source.message, row.history, template, text),
     capabilityProfile: profile.capabilityProfile,
     model: profile.model === 'default' ? undefined : profile.model,
     effort: efforts.find((effort) => effort === profile.effort)
@@ -145,8 +164,10 @@ export interface DeliveryRuntime {
   managed?: ManagedInbox
   dispatch?: InboxDispatch
   provider: DeliveryTurnProvider
-  /** Optionale Multi-Provider-Auflösung je Profil-Anbieter; ohne sie gilt `provider`. */
-  providerFor?(provider: AgentProfile['provider']): DeliveryTurnProvider | undefined
+  /** Optionale Multi-Provider-Auflösung je Profil-Anbieter; ohne sie gilt `provider`. `account`: das Konto von Claude. */
+  providerFor?(provider: AgentProfile['provider'], account?: string): DeliveryTurnProvider | undefined
+  /** Das Standardkonto des Ordners (mehrere-konten/08); ohne es kennt der Zusammenbau nur ein Konto. */
+  accounts?: UnattendedAccount | undefined
   writeAnswer?(
     root: AbsolutePath,
     answer: InboxAnswer,
@@ -158,6 +179,8 @@ export interface DeliveryRuntime {
   ): Promise<boolean>
   sessionBusy?(id: SessionId): Promise<boolean>
   templateOf?(root: AbsolutePath, id: string): Promise<string | undefined>
+  /** Rahmen und Abschnitte des Prompts in der Sprache der App (cli-aufrufe/18); ohne gelten die englischen Vorgaben. */
+  promptText?: PromptTextOf
   now(): number
   uuid(): string
 }
@@ -271,7 +294,7 @@ async function requestApproval(
     { ...turn, row },
     {
       kind: 'request_human',
-      body: messages().inbox.permissionQuestion
+      body: messages().agentMessages.permissionQuestion
     }
   )
   return approvalState(saved)
@@ -360,17 +383,6 @@ export function turnTemplate(
   profile: AgentProfile
 ): Promise<string | undefined> | undefined {
   return profile.template ? runtime.templateOf?.(root, profile.template).catch(() => undefined) : undefined
-}
-
-export function resolveDeliveryProvider(
-  runtime: Pick<DeliveryRuntime, 'provider' | 'providerFor'>,
-  provider: AgentProfile['provider']
-): DeliveryTurnProvider | undefined {
-  return runtime.providerFor ? runtime.providerFor(provider) : runtime.provider
-}
-
-export async function readProviderStatus(provider: DeliveryTurnProvider | undefined) {
-  return provider?.turns ? provider.authStatus().catch(() => 'unknown' as const) : 'unavailable'
 }
 
 /** V2 veröffentlicht den Abschluss mit dem reservierten Anspruch. Ein fehlender

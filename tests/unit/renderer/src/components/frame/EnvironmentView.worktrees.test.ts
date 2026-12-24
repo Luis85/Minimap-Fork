@@ -164,10 +164,10 @@ describe('EnvironmentView: Ansicht eines Worktrees (worktree-management/09)', ()
     expect(wrapper.findAll('.raster > article')).toHaveLength(2)
   })
 
-  it('Aktionen im Kopf: Explorer öffnet den Worktree, Terminal eine Shell darin (worktree-management/22)', async () => {
+  it('Aktionen im Kopf: Explorer öffnet den Worktree, Terminal eine Shell darin, im Hauptordner dort (worktree-management/22)', async () => {
     const { wrapper, api, open } = await view()
     await open(board.path)
-    api.git.openFolder.mockResolvedValue({ ok: true })
+    api.worktrees.openFolder.mockResolvedValue({ ok: true })
     const buttons = wrapper.findAll('.worktree-top .tools button')
     expect(buttons.map((button) => button.text())).toEqual([
       'Im Explorer öffnen',
@@ -185,17 +185,13 @@ describe('EnvironmentView: Ansicht eines Worktrees (worktree-management/09)', ()
       true
     ])
     await buttons[0]!.trigger('click')
-    expect(api.git.openFolder).toHaveBeenCalledWith({ path: board.path })
+    expect(api.worktrees.openFolder).toHaveBeenCalledWith({ path: board.path })
     await buttons[1]!.trigger('click')
     expect(useShellsStore().shells.map(({ worktree }) => worktree)).toEqual([board.path])
-  })
-
-  it('„Im Terminal öffnen“ im Kopf des Hauptordners öffnet die Shell im Hauptordner', async () => {
-    const { wrapper, open } = await view()
     await open(null)
     const terminal = wrapper.findAll('.worktree-top .tools button').find((one) => one.text() === 'Im Terminal öffnen')!
     await terminal.trigger('click')
-    expect(useShellsStore().shells).toEqual([{ id: '1', state: 'open', connected: false }])
+    expect(useShellsStore().shells[1]).toEqual({ id: '2', state: 'open', connected: false })
   })
 
   it('„Neues Terminal“ an der Karte startet im Worktree der Ansicht, im Hauptordner dort (worktree-management/22)', async () => {
@@ -218,16 +214,17 @@ describe('EnvironmentView: Ansicht eines Worktrees (worktree-management/09)', ()
     expect(useShellsStore().shells.map(({ worktree }) => worktree)).toEqual([board.path, board.path, undefined])
   })
 
-  it('fehlt der Ordner, fehlt „Im Terminal öffnen“, und „Neues Terminal“ ist gesperrt', async () => {
+  it('fehlt der Ordner, fehlt „Im Terminal öffnen“, und „Neues Terminal“ ist gesperrt, auch wenn er erst in der Ansicht verschwindet', async () => {
     const { wrapper, api, open } = await view()
-    api.emit('git.worktrees', [{ ...board, state: { kind: 'missing' } }])
     await open(board.path)
+    api.emit('git.worktrees', [{ ...board, state: { kind: 'missing' } }])
+    await flushPromises()
     const buttons = wrapper.findAll('.worktree-top .worktree-actions button').map((button) => button.text())
     expect(buttons).toEqual(['Eintrag entfernen …', 'Pfad kopieren'])
     expect(wrapper.get('.raster .new-card .new-terminal').attributes('disabled')).toBeDefined()
   })
 
-  it('„Aufräumen“ im Kopf ist gesperrt und sagt warum, solange ein Terminal im Worktree offen ist (worktree-management/18, 22)', async () => {
+  it('„Aufräumen“ im Kopf ist gesperrt und sagt warum, solange ein Terminal im Worktree offen ist; neben der Basis „Worktree entfernen …“ (worktree-management/18, 22, Q39)', async () => {
     const { wrapper, api, open } = await view()
     const merged: WorktreeView = { ...board, path: '/projekte/demo.worktrees/fertig', state: { kind: 'merged' } }
     api.emit('git.worktrees', [board, merged])
@@ -246,26 +243,22 @@ describe('EnvironmentView: Ansicht eines Worktrees (worktree-management/09)', ()
     expect(held.attributes('aria-disabled')).toBe('true')
     // Der Schritt ist der eine Primärknopf der Ansicht, „Neue Session“ keiner (Q43).
     expect(wrapper.findAll('.primary').map((one) => one.text())).toEqual(['Aufräumen · 1 Terminal offen'])
-  })
 
-  it('steht der Hauptordner nicht auf der Basis: Wort im Kopf und „Worktree entfernen …“ statt „Aufräumen“ (Q39)', async () => {
-    const { wrapper, api, open } = await view()
+    // Steht der Hauptordner nicht auf der Basis: zwei Wörter im Kopf, „Worktree entfernen …“ statt „Aufräumen“ (Q39).
     const off: WorktreeView = {
-      ...board,
+      ...merged,
       path: '/projekte/demo.worktrees/daneben',
-      state: { kind: 'merged' },
       offBase: { mainBranch: 'feature-x' }
     }
-    api.emit('git.worktrees', [board, off])
+    api.emit('git.worktrees', [board, merged, off])
     await open(off.path)
     const top = wrapper.get('.worktree-top')
     expect(top.findAll('.meta .state').map((fact) => fact.text())).toEqual([
       'zusammengeführt in main',
       'Hauptordner auf feature-x'
     ])
-    const buttons = top.findAll('.worktree-actions button').map((button) => button.text())
-    expect(buttons).not.toContain('Aufräumen')
-    expect(buttons).toContain('Worktree entfernen …')
+    expect(buttons()).not.toContain('Aufräumen')
+    expect(buttons()).toContain('Worktree entfernen …')
   })
 
   it('der Pfad „Alle Sessions › Name“ im Kopf führt über „Alle Sessions“ zurück ins ganze Raster (worktree-management/22)', async () => {
@@ -280,18 +273,6 @@ describe('EnvironmentView: Ansicht eines Worktrees (worktree-management/09)', ()
     expect(visibleTiles()).toEqual(['Im Worktree', 'Im Hauptordner'])
     await open(null)
     expect(parts()).toEqual(['Alle Sessions', '›', 'Hauptordner'])
-  })
-
-  it('zusammengeführt oder ohne Ordner: kein „Zusammenführen …“, wie im Clickdummy', async () => {
-    const { wrapper, api, open } = await view()
-    const buttons = () => wrapper.findAll('.worktree-top .worktree-actions button').map((button) => button.text())
-    api.emit('git.worktrees', [{ ...board, state: { kind: 'merged' } }])
-    await open(board.path)
-    expect(buttons()).not.toContain('Zusammenführen …')
-    api.emit('git.worktrees', [{ ...board, state: { kind: 'missing' } }])
-    await flushPromises()
-    // Dafür der nächste Schritt „Eintrag entfernen …“ (worktree-management/24).
-    expect(buttons()).toEqual(['Eintrag entfernen …', 'Pfad kopieren'])
   })
 
   it('„Zusammenführen …“ im Kopf öffnet die Auswahl mit der Vorlage „Worktree zusammenführen“ (worktree-management/10)', async () => {
@@ -311,12 +292,16 @@ describe('EnvironmentView: Ansicht eines Worktrees (worktree-management/09)', ()
     )
   })
 
-  it('„Neue Session“ startet mit der gemerkten Wahl im Worktree, nicht im Hauptordner; läuft dort eine, ohne Rückfrage (ADR 0024)', async () => {
+  it('„Neue Session“ startet mit der gemerkten Wahl im Worktree, nicht im Hauptordner; läuft dort eine, ohne Rückfrage; „Mit Optionen“ mit dem Worktree (ADR 0024, Q28)', async () => {
     const { wrapper, api, open } = await view()
     await open(board.path)
     // „Mit Optionen“ und „Mit Vorlage“ wie im Raster, ohne Schalter: Es ist schon dieser Worktree.
     expect(wrapper.find('.raster .new-card .new-options').exists()).toBe(true)
     expect(wrapper.find('.raster .new-card .worktree-switch').exists()).toBe(false)
+    // „Mit Optionen“ öffnet den Dialog mit diesem Worktree (Q28).
+    const openDialog = vi.spyOn(useNewSessionStore(), 'openDialog').mockImplementation(() => {})
+    await wrapper.get('.raster .new-card button.new-options').trigger('click')
+    expect(openDialog).toHaveBeenCalledWith({ name: '', prompt: '', worktree: board.path })
     const start = wrapper.get('.raster .new-card .new-session')
     expect(start.text()).toContain('Neue Session')
     api.newSession.choices.mockResolvedValue({ folder: '', model: 'opus' })
@@ -356,14 +341,6 @@ describe('EnvironmentView: Ansicht eines Worktrees (worktree-management/09)', ()
     expect(api.newSession.worktreeForm).not.toHaveBeenCalled()
     // Der gewohnte Schnellstart: ohne Anfrage, also ohne Worktree.
     expect(api.newSession.start).toHaveBeenLastCalledWith({ requestId: expect.any(Number) })
-  })
-
-  it('„Mit Optionen“ in der Ansicht eines Worktrees öffnet den Dialog mit diesem Worktree (Q28)', async () => {
-    const { wrapper, open } = await view()
-    await open(board.path)
-    const openDialog = vi.spyOn(useNewSessionStore(), 'openDialog').mockImplementation(() => {})
-    await wrapper.get('.raster .new-card button.new-options').trigger('click')
-    expect(openDialog).toHaveBeenCalledWith({ name: '', prompt: '', worktree: board.path })
   })
 
   it('gleich unter dem Kopf das Raster, „braucht dich“ noch vor „Neue Session“, dann die Abschnitte (worktree-management/29)', async () => {
@@ -425,7 +402,7 @@ describe('EnvironmentView: Ansicht eines Worktrees (worktree-management/09)', ()
     expect(row.attributes('aria-label')).toBe('Früher im Worktree, beendet')
   })
 
-  it('der Hauptordner: seine Sessions, sein Branch, die gewohnte Karte, ohne „Zusammenführen …“ (Q29)', async () => {
+  it('der Hauptordner: seine Sessions, sein Branch, die gewohnte Karte, ohne „Zusammenführen …“; „Zurück zum Raster“ führt zu allen Sessions (Q29)', async () => {
     const { wrapper, api, open, visibleTiles } = await view()
     await open(null)
     const top = wrapper.get('.worktree-top')
@@ -443,17 +420,10 @@ describe('EnvironmentView: Ansicht eines Worktrees (worktree-management/09)', ()
     expect(wrapper.find('.raster .new-card .worktree-switch').exists()).toBe(false)
     api.emit('app.commandRequested', 'go-backToGrid')
     await flushPromises()
-    expect(wrapper.find('.raster .new-card .worktree-switch').exists()).toBe(true)
-  })
-
-  it('„Zurück zum Raster“ führt zurück zu allen Sessions', async () => {
-    const { wrapper, api, open, visibleTiles } = await view()
-    await open(board.path)
-    api.emit('app.commandRequested', 'go-backToGrid')
-    await flushPromises()
     expect(useViewStore().view).toEqual({ kind: 'grid' })
     expect(wrapper.find('.worktree-top').exists()).toBe(false)
     expect(visibleTiles()).toEqual(['Im Worktree', 'Im Hauptordner'])
+    expect(wrapper.find('.raster .new-card .worktree-switch').exists()).toBe(true)
   })
 
   it('verschwindet der Worktree, zeigt sie wieder alle Sessions', async () => {

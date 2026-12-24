@@ -1,35 +1,53 @@
-import type { AbsolutePath } from '../../../shared/brands'
-import type { RunReason, RunStart, CatchUp } from '../../../shared/contract/workflow-runs'
+import type { AbsolutePath, EventId } from '../../../shared/brands'
+import type { NotStarted, RunStart, CatchUp, CalledWorkflow } from '../../../shared/contract/workflow-runs'
 import type { EffectPlan } from '../../../shared/workflows/effects'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
+import type { WorkflowRun } from '../../../shared/workflows/journal'
 import { triggerOf } from '../../../shared/workflows/triggers'
-import type { AppData } from '../../ports/app-data'
-import type { Page } from '../../ports/page'
+import { unwatchedPath } from '../../../shared/workflows/trigger-events'
+import type { CoreEvent } from '../../../shared/contract/events'
+import type { WorkflowProfile } from '../../ports/workflow-profile'
+import type { EventSink } from '../../ports/event-sink'
+import type { ClaimTicket } from '../../ports/ticket-claims'
+import type { WindowConnection } from '../../ports/connection'
 import type { createWorkflowLibrary } from '../library'
-import type { createWorkflowRuns } from '../runs'
+import { runTrigger, type createWorkflowRuns } from '../runs'
+import type { RunSubject, RunVerdict } from '../intercept/gate'
 import type { createWorkflowPolicy } from '../policy'
+import type { createConsent, Refusal as Failure } from '../monitor/consent'
 import type { createDispatch } from '../monitor/dispatch'
 import { inputs } from '../monitor/inputs'
 import type { TriggerSources } from './sources'
 import { createActivations, type Activation } from './storage'
 import { resumeWaits } from './wait'
+import { resumeDecisions, type DecisionSource } from './decision-wait'
 import { circular } from './cycles'
-import { baseline, collectEvents } from './events'
+import { baseline, catchUp as caughtUp, observe, scheduled, type Update } from './events'
 
-type Failure = { reason: RunReason }
 type Outcome = { ok: true } | Failure
 interface Parts {
   environment: AbsolutePath
-  data: AppData
+  data: WorkflowProfile
   ready?: Promise<void> | undefined
-  owns?: ((page: Page | undefined) => boolean) | undefined
+  owns?: ((page: WindowConnection | undefined) => boolean) | undefined
   library: Pick<ReturnType<typeof createWorkflowLibrary>, 'version'>
   policy: ReturnType<typeof createWorkflowPolicy>
   runs: ReturnType<typeof createWorkflowRuns>
   accept: ReturnType<typeof createDispatch>['accept']
-  preview: (target: { id: string; version: string; file: string }) => Promise<{ plan: EffectPlan } | Failure>
+  preview: (target: {
+    id: string
+    version: string
+    file: string
+  }) => Promise<{ plan: EffectPlan; calls: CalledWorkflow[] } | Failure>
+  approve: ReturnType<typeof createConsent>['approve']
   source: TriggerSources
+  decisions: DecisionSource
   changed: (runId: string) => void
+  events?: Pick<EventSink, 'publish'> | undefined
+  /** Reserviert das Ticket für einen Auslöser auf `ready-for-agent` (workflows/28). */
+  claimTicket: ClaimTicket
+  /** Vor dem Start eines Laufs (`beforeRun` in `monitor/index.ts`): das Urteil der Eingreifer (architecture/136). */
+  beforeRun?: ((subject: RunSubject) => Promise<RunVerdict>) | undefined
 }
 
 export function assigned(doc: WorkflowDefinition, actor: string | undefined) {
@@ -39,19 +57,35 @@ export function assigned(doc: WorkflowDefinition, actor: string | undefined) {
 
 export function createTriggers(parts: Parts) {
   const { data, environment, source, runs, policy, accept } = parts
-  const storage = createActivations(data, environment)
+  const storage = createActivations(data, environment, parts.events)
+  /**
+   * Warum das letzte Ereignis je Workflow keinen Lauf startete. Nur im Speicher: Ein neues Feld in der Ablage machte
+   * sie für eine ältere App unlesbar, und nach einem Neustart fehlt nur das Wort.
+   */
+  const notStarted = new Map<string, NotStarted>()
+  function note(id: string, reason?: NotStarted) {
+    if (notStarted.get(id) === reason) return
+    if (reason) notStarted.set(id, reason)
+    else notStarted.delete(id)
+    parts.changed('')
+  }
 
   function status() {
     const state = storage.identify()
     if (!state) return { reason: 'unavailable' } as const
-    const entries = state.entries.map(({ file, id, version, status, next, missed }) => ({
-      file,
-      id,
-      version,
-      status,
-      next,
-      missed
-    }))
+    const entries = state.entries.map(({ file, id, version, status, reason, next, missed }) => {
+      const word = notStarted.get(id)
+      return {
+        file,
+        id,
+        version,
+        status,
+        ...(reason ? { reason } : {}),
+        ...(word ? { notStarted: word } : {}),
+        next,
+        missed
+      }
+    })
     return { actor: state.actor, entries }
   }
 
@@ -74,7 +108,7 @@ export function createTriggers(parts: Parts) {
     if (!live.plan.permissions.length) return { reason: 'denied' }
     if (!live.plan.permissions.every((p) => input.keys.includes(p.key))) return { reason: 'denied' }
 
-    return policy.approve(live.plan, input.keys)
+    return parts.approve(live.plan, live.calls, input)
   }
 
   async function activate(input: RunStart): Promise<Outcome> {
@@ -85,7 +119,12 @@ export function createTriggers(parts: Parts) {
     const doc = await parts.library.version({ id, version })
     if ('reason' in doc || doc.file !== file) return { reason: 'changed' }
     const trigger = triggerOf(doc.definition)
-    if (!trigger || trigger.kind === 'manual' || !(await safeGraph(doc.definition, state.entries)))
+    if (
+      !trigger ||
+      trigger.kind === 'manual' ||
+      unwatchedPath(trigger) ||
+      !(await safeGraph(doc.definition, state.entries))
+    )
       return { reason: 'invalidDefinition' }
     if (!assigned(doc.definition, state.actor)) return { reason: 'denied' }
     if (!inputs(doc.definition, {}) || Object.keys(input.values).length) return { reason: 'inputs' }
@@ -109,6 +148,7 @@ export function createTriggers(parts: Parts) {
       nonce: crypto.randomUUID()
     }
     if (!storage.register(row, state.entries)) return { reason: 'conflict' }
+    notStarted.delete(id)
     parts.changed('')
     return { ok: true }
   }
@@ -127,65 +167,215 @@ export function createTriggers(parts: Parts) {
     const result = await parts.preview({ ...target, file: row.file })
     if ('reason' in result || result.plan.file !== row.file) return undefined
     const { plan } = result
-    if (!plan.permissions.length) return undefined
+    if (!plan.permissions.length || result.calls.some((item) => !item.granted)) return undefined
     if (!plan.permissions.every((p) => row.keys.includes(p.key)) || !policy.granted(plan)) return undefined
     const fields = inputs(doc.definition, {})
     return fields ? { fields, definition: doc.definition, plan } : undefined
   }
 
-  async function check(row: Activation, page?: Page, decision?: CatchUp['decision']): Promise<Outcome> {
+  /**
+   * Was `collect` für die Aktivierung fand, übernehmen und starten. Nur ein Start braucht die Prüfung von Fassung,
+   * Rechten und Zuständigkeit; ein vorgerückter Cursor oder Stempel allein nicht. Wartet die Aktivierung auf ein
+   * Ticket, reserviert sie es vor dem Start. Hält es schon jemand, startet nichts, und die Aktivierung nennt es; das
+   * Ereignis ist verbraucht.
+   */
+  async function settle(
+    row: Activation,
+    page: WindowConnection | undefined,
+    collect: (all: WorkflowRun[]) => Promise<Update | undefined> | Update | undefined
+  ): Promise<Outcome> {
     const all = runs.list()
     if ('reason' in all) return all
-    const update = await collectEvents(row, source, all.runs, decision)
-    const checked = await verify(row)
-    if (!checked) return pause(row)
+    const update = await collect(all.runs)
     if (!update) return { ok: true }
+    if (update.events.length && !(await verify(row))) return pause(row)
+    if (!update.events.length || row.trigger.kind !== 'ticket') return begin(row, page, update)
+    const claim = await parts.claimTicket(row.trigger.path)
+    if ('reason' in claim) {
+      // Noch offen: Der Stempel bleibt stehen, `listed`, die Uhr und das Öffnen vergleichen noch einmal.
+      const open = claim.reason === 'unknown' || claim.reason === 'headless'
+      const used = open || storage.replace(row, update.patch)
+      if (used) note(row.id, claim.reason)
+      return { reason: 'conflict' }
+    }
+    // Danach hält der Lauf im Journal das Ticket (`ticketInJournal`).
+    return begin(row, page, update).finally(() => claim.dispose())
+  }
+
+  /**
+   * Reserviert die Ereignisse vor der ersten Übergabe und startet ihre Läufe. Nach einem Absturz oder unklarem Start
+   * darf kein zweiter Auftrag für dasselbe Ereignis entstehen.
+   */
+  async function begin(row: Activation, page: WindowConnection | undefined, update: Update): Promise<Outcome> {
     if (parts.owns && !parts.owns(page)) return { reason: 'denied' }
-    // Reserviere die Ereignisse vor der ersten Übergabe. Nach einem Absturz
-    // oder unklarem Start darf kein zweiter Auftrag für dasselbe Ereignis entstehen.
     const reserved = storage.replace(row, update.patch)
     if (!reserved) return { reason: 'conflict' }
+    if (update.events.length) notStarted.delete(row.id)
     parts.changed('')
     for (const event of update.events) {
-      const current = await verify(reserved)
-      if (!current) return pause(reserved)
-      if (!storage.read()?.entries.some((e) => e.nonce === reserved.nonce) || (parts.owns && !parts.owns(page)))
-        return { reason: 'conflict' }
-      const { definition, fields, plan } = current
-      const result = accept(
-        runs.start(definition, crypto.randomUUID(), fields, undefined, plan, undefined, event),
-        page
-      )
-      if ('reason' in result) return pause(reserved)
+      const stop = await startOne(reserved, page, event)
+      if (stop) return stop
     }
     return { ok: true }
   }
 
-  async function tick(page?: Page) {
-    const state = storage.read()
-    if (!state || (parts.owns && !parts.owns(page))) return
-    for (const entry of state.entries) {
-      if (entry.status === 'paused') continue
-      if (entry.status === 'active') await check(entry, page)
-      else if (!(await verify(entry))) pause(entry)
-    }
-    const all = runs.list()
-    if ('reason' in all) return
-    for (const run of all.runs) {
-      if (parts.owns && !parts.owns(page)) return
-      await resumeWaits(source, run, runs, accept, page)
-    }
+  /** Startet einen Lauf für ein reserviertes Ereignis; ein Ergebnis heißt: hier aufhören. */
+  async function startOne(
+    reserved: Activation,
+    page: WindowConnection | undefined,
+    event: Update['events'][number]
+  ): Promise<Outcome | undefined> {
+    const current = await verify(reserved)
+    if (!current) return pause(reserved)
+    const { definition, fields, plan } = current
+    const runId = crypto.randomUUID()
+    const trigger = runTrigger({ definition, occurrence: event })
+    const source = trigger === 'completion' ? event.key : undefined
+    const subject = { definition, runId, origin: 'start' as const, trigger, source, values: fields }
+    const verdict = await parts.beforeRun?.(subject)
+    if (!storage.read()?.entries.some((e) => e.nonce === reserved.nonce) || (parts.owns && !parts.owns(page)))
+      return { reason: 'conflict' }
+    if (event.signal && parts.source.accepts?.(event.signal) === false) return
+    const values = verdict?.values ?? fields
+    const result = accept(
+      runs.start(
+        definition,
+        runId,
+        values,
+        undefined,
+        plan,
+        undefined,
+        { key: event.key, lineage: event.lineage },
+        undefined,
+        verdict?.gate
+      ),
+      page
+    )
+    return 'reason' in result ? pause(reserved) : undefined
   }
 
-  async function catchUp(input: CatchUp, page?: Page): Promise<Outcome> {
+  /** Aktive Aktivierungen; eine mit einem Pfad außerhalb des Wächters setzt aus, mit diesem Grund als Wort. */
+  function active(page?: WindowConnection) {
+    const state = storage.read()
+    if (!state || (parts.owns && !parts.owns(page))) return []
+    return state.entries.filter((entry) => {
+      if (entry.status !== 'active' || !unwatchedPath(entry.trigger)) return entry.status === 'active'
+      if (storage.replace(entry, { status: 'paused', reason: 'unwatched-path' })) parts.changed('')
+      return false
+    })
+  }
+
+  /** Ein Ereignis aus dem Strom des Hauptprozesses: weckt passende Aktivierungen und Warteknoten. */
+  async function wake(event: CoreEvent, page?: WindowConnection) {
+    for (const entry of active(page)) await settle(entry, page, (all) => observe(entry, event, source, all))
+    await waits(page, { kind: 'event', event })
+  }
+
+  /**
+   * Einmal je Öffnen der Umgebung (auch beim ersten Monitor nach dem Start der App): Verpasstes über den Cursor
+   * nachlesen und den Zustand mit dem Stempel vergleichen; Warteknoten ebenso.
+   */
+  async function open(page?: WindowConnection) {
+    for (const entry of active(page)) await settle(entry, page, (all) => caughtUp(entry, source, all))
+    await waits(page, { kind: 'open' })
+  }
+
+  /** Aktivierungen, die mit diesem Grund warten, vergleichen noch einmal. */
+  async function again(reason: NotStarted, page?: WindowConnection) {
+    if (![...notStarted.values()].includes(reason)) return
+    for (const entry of active(page))
+      if (notStarted.get(entry.id) === reason) {
+        const result = await settle(entry, page, (all) => caughtUp(entry, source, all))
+        // Inzwischen gibt es nichts mehr zu starten, etwa weil das Ticket nicht mehr bereit ist.
+        if ('ok' in result) note(entry.id)
+      }
+  }
+
+  let remaining = new Map<string, EventId>()
+  async function waits(page: WindowConnection | undefined, mode: Parameters<typeof resumeWaits>[5]) {
+    const all = runs.list()
+    if ('reason' in all) return
+    const next = mode.kind === 'event' ? remaining : new Map<string, EventId>()
+    const checks = {
+      ...source,
+      environment,
+      all: all.runs,
+      previous: remaining,
+      next,
+      owns: () => !parts.owns || parts.owns(page)
+    }
+    for (const run of all.runs) {
+      if (parts.owns && !parts.owns(page)) return
+      await resumeWaits(checks, run, runs, accept, page, mode)
+      // Benannte Entscheidungen fragt die Uhr, kein Ereignis.
+      if (mode.kind === 'tick' && checks.owns())
+        await resumeDecisions(parts.decisions, environment, run, runs, accept, page, checks.owns)
+    }
+    if (mode.kind !== 'event') remaining = next
+  }
+
+  /**
+   * Zeitpläne und Zeitgeber bleiben an der Uhr, dazu die kurze Frist, in der ein Autopilot ohne Fenster ein Ticket
+   * starten könnte: Ihr Ende meldet kein Ereignis. Sonst wird kein Zustand abgefragt.
+   */
+  async function tick(page?: WindowConnection) {
+    const state = storage.read()
+    if (!state || (parts.owns && !parts.owns(page))) return
+    active(page)
+    for (const entry of state.entries) {
+      if (entry.trigger.kind !== 'schedule' || entry.status === 'paused') continue
+      if (entry.status === 'active') await settle(entry, page, () => scheduled(entry, source))
+      else if (!(await verify(entry))) pause(entry)
+    }
+    await again('headless', page)
+    await waits(page, { kind: 'tick' })
+  }
+
+  async function catchUp(input: CatchUp, page?: WindowConnection): Promise<Outcome> {
     const row = storage.read()?.entries.find((r) => r.file === input.file)
     if (!row || row.status !== 'waiting' || row.next !== input.next) return { reason: 'conflict' }
-    return check(row, page, input.decision)
+    const checked = await verify(row)
+    if (!checked) return pause(row)
+    return settle(row, page, () => scheduled(row, source, input.decision))
   }
   function deactivate(file: string): Outcome {
+    const row = storage.read()?.entries.find((entry) => entry.file === file)
     if (!storage.remove(file)) return { reason: 'unavailable' }
+    if (row) notStarted.delete(row.id)
     parts.changed('')
     return { ok: true }
   }
-  return { activate, status, deactivate, tick, catchUp }
+  /**
+   * Wecken, Öffnen, Uhr und Nachholen laufen nacheinander: Zwei Durchgänge über dieselbe Aktivierung verlören sonst
+   * einen am Wechsel ihrer `nonce`, und ein Ereignis kommt nicht wie ein Poll noch einmal.
+   */
+  let queue: Promise<unknown> = Promise.resolve()
+  function serially<A extends unknown[], R>(work: (...args: A) => Promise<R>) {
+    return (...args: A): Promise<R> => {
+      const next = queue.then(
+        () => work(...args),
+        () => work(...args)
+      )
+      queue = next.catch(() => undefined)
+      return next
+    }
+  }
+  // Die Sessions sind neu gelesen: Der Status, auf den eine Aktivierung wartet, kann jetzt bekannt sein.
+  const listedNext = serially((page?: WindowConnection) => again('unknown', page))
+  let listing = false
+  return {
+    activate,
+    status,
+    deactivate,
+    /** Die Liste kommt oft neu; ohne wartende Aktivierung und während eines Vergleichs kostet sie nichts. */
+    async listed(page?: WindowConnection) {
+      if (listing || ![...notStarted.values()].includes('unknown')) return
+      listing = true
+      await listedNext(page).finally(() => (listing = false))
+    },
+    tick: serially(tick),
+    catchUp: serially(catchUp),
+    wake: serially(wake),
+    open: serially(open)
+  }
 }

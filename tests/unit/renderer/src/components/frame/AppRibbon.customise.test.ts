@@ -1,3 +1,4 @@
+import { registeredArea } from '@tests/unit/renderer/src/frame/registered-area'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
@@ -80,7 +81,7 @@ describe('AppRibbon anpassen: Kontextmenü (app-rahmen/77)', () => {
   })
 
   it('setzt Reihenfolge und Sichtbarkeit zurück', async () => {
-    const { wrapper } = await ribbon({ ribbonOrder: ['studio'], ribbonHidden: ['inbox'] })
+    const { wrapper } = await ribbon({ ribbonOrder: [registeredArea('studio').id], ribbonHidden: ['inbox'] })
     expect(areas(wrapper)[0]).toBe('studio')
     await openMenu(wrapper, '#ribbon-studio')
     await choose('Zurücksetzen')
@@ -111,7 +112,7 @@ describe('AppRibbon anpassen: gewählter Bereich ausgeblendet', () => {
   it('sind alle ausgeblendet, bleibt Einstellungen erreichbar', async () => {
     const { wrapper } = await ribbon({ ribbonHidden: [...RIBBON_AREAS] })
     expect(areas(wrapper)).toEqual([])
-    expect(wrapper.get('#ribbon-settings').attributes('tabindex')).toBe('0')
+    expect(wrapper.get('#ribbon-imports').attributes('tabindex')).toBe('0')
   })
 })
 
@@ -139,7 +140,7 @@ describe('AppRibbon anpassen: Ziehen', () => {
     await fire('nav', 'dragover', 40)
     expect(wrapper.get('.drop-before button').attributes('id')).toBe('ribbon-features')
     await fire('nav', 'drop', 40)
-    expect(areas(wrapper)).toEqual(['workspace', 'studio', ...without('workspace', 'studio')])
+    expect(areas(wrapper)).toEqual(['workspace', 'studio', ...without('workspace', registeredArea('studio').id)])
     expect(api.settings.set).toHaveBeenCalledTimes(1)
     expect(wrapper.find('.drop-before').exists()).toBe(false)
   })
@@ -149,7 +150,7 @@ describe('AppRibbon anpassen: Ziehen', () => {
     const fire = dragging(wrapper)
     await fire('#ribbon-workspace', 'dragstart')
     await fire('nav', 'dragover', 900)
-    expect(wrapper.get('.drop-after button').attributes('id')).toBe('ribbon-studio')
+    expect(wrapper.get('.drop-after button').attributes('id')).toBe('ribbon-monitor')
     await fire('nav', 'dragover', 5)
     expect(wrapper.find('.drop-before, .drop-after').exists()).toBe(false)
     await fire('nav', 'drop', 5)

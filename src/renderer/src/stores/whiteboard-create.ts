@@ -10,7 +10,7 @@
  * Eintrag. Fehlt die gewählte Vorlage, heißt das Ergebnis `gone`, und nichts ist angelegt.
  */
 import { defineStore } from 'pinia'
-import type { WhiteboardFromTemplateResult, WhiteboardScope } from '../../../shared/contract/whiteboards'
+import type { WhiteboardFromTemplateResult, WhiteboardScope } from '../../../shared/contract/whiteboard-library'
 import { fileProblem, type FileProblem } from '../../../shared/file-problem'
 import { api } from '../app/api'
 import { useWhiteboardLibraryStore } from './whiteboard-library'
@@ -39,8 +39,8 @@ export const useWhiteboardCreateStore = defineStore('whiteboard-create', () => {
     try {
       const { scope, name, template } = input
       result = template
-        ? await api.whiteboards.createFromTemplate({ scope, name, id: template })
-        : await api.whiteboards.create({ scope, name })
+        ? await api.whiteboardLibrary.createFromTemplate({ scope, name, id: template })
+        : await api.whiteboardLibrary.create({ scope, name })
     } catch {
       // Ohne Umgebung weist der Hauptprozess das Projekt ab.
       result = fileProblem('failed', '')
@@ -58,7 +58,7 @@ export const useWhiteboardCreateStore = defineStore('whiteboard-create', () => {
 
   async function assignGroup(scope: WhiteboardScope, board: { id: string; path: string }, group: string) {
     try {
-      await api.whiteboards.setBoardGroup({ scope, id: board.id, path: board.path, group })
+      await api.whiteboardLibrary.setBoardGroup({ scope, id: board.id, path: board.path, group })
     } catch {
       // Das Board ist angelegt; ohne Gruppe öffnet es trotzdem.
     }

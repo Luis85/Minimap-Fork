@@ -1,3 +1,4 @@
+import { registeredArea } from '@tests/unit/renderer/src/frame/registered-area'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useRibbonAreas } from '@src/renderer/src/composables/use-ribbon-areas'
@@ -27,13 +28,13 @@ describe('useRibbonAreas: Bereiche wählen (app-rahmen/65)', () => {
     const { context, navigate, areas } = setup()
     await areas.choose('inbox')
     expect(useSidebarStore().areaOf(folder)).toBe('inbox')
-    expect(navigate).toHaveBeenCalledWith([{ type: 'park' }, { type: 'page', kind: 'inbox' }])
+    expect(navigate).toHaveBeenCalledWith({ type: 'page', kind: 'inbox' })
     // Über das Ribbon geöffnet: Im schmalen Fenster kehrt der Fokus beim Schließen dorthin zurück (app-rahmen/68).
     expect(context.reveal).toHaveBeenCalledWith('ribbon')
     expect(context.focusPanel).not.toHaveBeenCalled()
   })
 
-  it.each(['features', 'inbox', 'workflows', 'whiteboards', 'studio'] as const)(
+  it.each(['features', 'inbox', 'workflows', registeredArea('whiteboards').id, registeredArea('studio').id] as const)(
     'schmal mit offener Schublade: „%s“ zeigt seine Übersicht, ohne die Schublade zu schließen (app-rahmen/68)',
     async (area) => {
       const { context, areas } = setup()
@@ -68,9 +69,9 @@ describe('useRibbonAreas: Bereiche wählen (app-rahmen/65)', () => {
   })
 
   it.each([
-    ['workflows', [{ type: 'park' }, { type: 'workflows' }]],
-    ['whiteboards', [{ type: 'park' }, { type: 'page', kind: 'whiteboards' }]],
-    ['studio', [{ type: 'park' }, { type: 'page', kind: 'studio' }]]
+    ['workflows', { type: 'workflows' }],
+    [registeredArea('whiteboards').id, { type: 'page', kind: 'whiteboards' }],
+    [registeredArea('studio').id, { type: 'page', kind: 'studio' }]
   ] as const)('die Übersicht von „%s“', async (area, steps) => {
     const { navigate, areas } = setup()
     await areas.choose(area)
@@ -91,13 +92,22 @@ describe('useRibbonAreas: Bereiche wählen (app-rahmen/65)', () => {
 
   it('„Gehe zu“: der Fokus in den Baum klappt die Seitenleiste aus; nur die Seite lässt sie, wie sie ist', async () => {
     const { context, navigate, areas } = setup()
-    await areas.show('worktrees', { overview: false, focus: true })
-    expect(useSidebarStore().areaOf(folder)).toBe('worktrees')
+    await areas.show('explorer', { overview: false, focus: true })
+    expect(useSidebarStore().areaOf(folder)).toBe('explorer')
     expect(context.reveal).toHaveBeenCalledExactlyOnceWith()
     expect(context.focusPanel).toHaveBeenCalledOnce()
     await areas.show('inbox', { overview: true, focus: false })
-    expect(navigate).toHaveBeenCalledWith([{ type: 'park' }, { type: 'page', kind: 'inbox' }])
+    expect(navigate).toHaveBeenCalledWith({ type: 'page', kind: 'inbox' })
     expect(context.reveal).toHaveBeenCalledOnce()
+  })
+
+  it('„Gehe zu › Worktrees“: Arbeitsstände ohne ihre Übersicht, der Fokus in die Gruppe Worktrees (M15, 74)', async () => {
+    const { context, navigate, areas } = setup()
+    await areas.show('workContexts', { overview: false, focus: true, section: 'worktrees' })
+    expect(useSidebarStore().areaOf(folder)).toBe('workContexts')
+    expect(navigate).not.toHaveBeenCalled()
+    expect(context.reveal).toHaveBeenCalledExactlyOnceWith()
+    expect(context.focusPanel).toHaveBeenCalledExactlyOnceWith('worktrees')
   })
 
   it('„Gehe zu › Sessions“ wählt den Workspace, klappt aus und bringt den Fokus in den Session-Baum', async () => {

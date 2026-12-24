@@ -4,6 +4,9 @@
 // `tests/lint/harnessRestriction in eslint.config.js` hält die Fälle davon frei.
 // Die Form von `host` steht in `host.d.ts`; `npm run typecheck` prüft beides gegeneinander.
 import { browserDriver } from './browser-driver.mjs'
+import { interactionDriver } from './interaction-driver.mjs'
+import { trayDriver } from './tray-driver.mjs'
+import { clientTokensDriver } from './client-tokens-driver.mjs'
 import { cdp, evaluateMain, nextWindow, page, windowIdOf } from './harness.mjs'
 import { holdFolderKind } from './folder-kind-gate.mjs'
 
@@ -282,9 +285,19 @@ export const host = {
   },
 
   /**
-   * Ersetzt eine Methode des Ports `DialogHost` (`message`, `chooseFolder`, `fatal`).
-   * `message` löst mit der Nummer des Knopfs auf, `chooseFolder` mit einem Pfad
-   * oder `null`. Liefert `resolveWith`, `rejectWith`, `implement`, `calls` und `restore`.
+   * Die Client-Tokens fremder Clients (agenten-zugriff/15), die der E2E-Einstieg unter
+   * `globalThis.__minimapClientTokens` ablegt (`AppParts.exposeClientTokens`).
+   */
+  clientTokens: clientTokensDriver(main),
+
+  /** Der Tray der App, nur nach einem Neustart mit `MINIMAP_E2E_TRAY=1` (app-rahmen/79). */
+  tray: trayDriver(main),
+
+  /**
+   * Ersetzt eine Methode des Ports `DialogHost` (`message`, `chooseFolder`, `chooseFile`, `chooseSaveFile`,
+   * `fatal`). `message` löst mit der Nummer des Knopfs auf, `chooseFolder`, `chooseFile` und
+   * `chooseSaveFile` mit einem Pfad oder `null`; `writeChosenFile` bleibt echt und schreibt an den
+   * Pfad (kosten/06). Liefert `resolveWith`, `rejectWith`, `implement`, `calls` und `restore`.
    */
   mockDialog: (method) => mockMain('dialog', method),
 
@@ -308,8 +321,11 @@ export const host = {
           .sort()
       ),
 
-    /** Wie viele Fenster offen sind. */
+    /** Wie viele Fenster offen sind, verborgene mitgezählt. */
     count: () => main((electron) => electron.BrowserWindow.getAllWindows().length),
+
+    /** Ob `window` zu sehen ist; ein verborgenes nicht (app-rahmen/79). */
+    visible: (window) => onWindow(window, (target) => target?.isVisible() ?? false),
 
     /** Ob ein Fenster der App im Vollbild ist. */
     anyFullScreen: () =>
@@ -508,6 +524,9 @@ export const host = {
   /** Die Gäste des Studios (design-studio/10), siehe `browser-driver.mjs`. */
   browser: browserDriver(main, windowIdOf),
 
+  /** Die Gäste der Interaktionsseiten (agent-driven-interactions/03), siehe `interaction-driver.mjs`. */
+  interactions: interactionDriver(main),
+
   process: {
     /** Beendet den Hilfsprozess mit diesem Namen (`app.getAppMetrics`). Liefert, ob es ihn gab. */
     kill: (name) =>
@@ -560,7 +579,7 @@ export const host = {
     },
 
     /**
-     * Ereignisschleife und Nachrichten `terminal.data` und `shell.data` (terminal/42) an `window`: `start`, dann
+     * Ereignisschleife und Nachrichten `terminal.data` (jede Art, terminal/77) an `window`: `start`, dann
      * `stop` mit Verzögerung, Zahl der Nachrichten und Dauer in s.
      */
     terminalTraffic: {
@@ -579,7 +598,7 @@ export const host = {
             }
           }
           target.webContents.send = (channel, ...args) => {
-            if (channel === 'terminal.data' || channel === 'shell.data') globalThis.m08.data += 1
+            if (channel === 'terminal.data') globalThis.m08.data += 1
             send(channel, ...args)
           }
         }),
@@ -599,7 +618,7 @@ export const host = {
 
     /**
      * Zeitmarken für die Messung der Eingabe-Latenz (terminal/62, `tests/e2e/messen/`): Eingang
-     * von `terminal.write` und `shell.write`, Senden von `terminal.data` und `shell.data`
+     * von `terminal.write`, Senden von `terminal.data` (jede Art, terminal/77)
      * (über 2000 Zeichen nur gezählt), Lücken der Ereignisschleife über 40 ms; Zeiten in ms
      * seit 1970. `start` beginnt von vorn, `read` liefert alles samt den Messpunkten eines
      * veränderten Baus (`scripts/measure/latenz-messpunkte.mjs`).
@@ -618,14 +637,13 @@ export const host = {
             if (t - last > 40) globalThis.__latMain.stalls.push([t, t - last])
             last = t
           }, 10)
-          for (const channel of ['shell.write', 'terminal.write'])
-            ipcMain.prependListener(channel, (_event, input) =>
-              globalThis.__latMain.ipcIn.push([input?.data ?? '', now()])
-            )
+          ipcMain.prependListener('terminal.write', (_event, input) =>
+            globalThis.__latMain.ipcIn.push([input?.data ?? '', now()])
+          )
           for (const contents of webContents.getAllWebContents()) {
             const send = contents.send.bind(contents)
             contents.send = (channel, value, ...rest) => {
-              if (channel === 'shell.data' || channel === 'terminal.data') {
+              if (channel === 'terminal.data') {
                 const data = value?.data ?? ''
                 if (data.length > 2000) {
                   globalThis.__latMain.bulkChars += data.length

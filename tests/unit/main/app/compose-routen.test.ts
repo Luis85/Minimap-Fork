@@ -2,15 +2,15 @@
  * Der Zusammenbau, zweiter Teil (architecture/64): Protokoll, Rechte der Seiten und zwei
  * Aufrufe von `compose` nebeneinander. Die Ersatzteile stehen in `compose-fakes.ts`.
  */
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { compose } from '@src/main/app/compose'
 import type { Leave } from '@src/main/windows/leave'
-import type { Page } from '@src/main/ports/page'
-import { WindowPart } from '@src/main/page/window-scope'
+import { ollamaSettings, type Settings } from '@src/main/settings'
+import type { WindowConnection as Page } from '@src/main/ports/connection'
+import { WindowPart } from '@src/main/page/connection-scope'
 import { app } from '@src/shared/contract/app'
-import { canvas } from '@src/shared/contract/canvas'
 import { explorer } from '@src/shared/contract/explorer'
 import { git } from '@src/shared/contract/git'
 import { preview } from '@src/shared/contract/preview'
@@ -27,11 +27,11 @@ describe('compose: Protokoll und Rechte', () => {
     const browser = given.browserHost()
     given.browserHost = () => browser
     const registered = new Set<number>()
-    vi.spyOn(browser, 'isGuest').mockImplementation((page) => registered.has(page.id))
+    vi.spyOn(browser, 'isGuest').mockImplementation((page) => registered.has(page.pageId))
     const composed = compose(given, shell)
     await settle()
     const page = createFakeWebContents({ url: 'http://localhost:5173/' })
-    emit('web-contents-created', {}, page)
+    emit('web-contents-created', {}, asContents(page))
     const attempt = () => {
       const event = { url: 'http://localhost:5173/test', isMainFrame: false, preventDefault: vi.fn() }
       page.emit('will-navigate', event)
@@ -96,6 +96,21 @@ describe('compose: Protokoll und Rechte', () => {
     composed.dispose()
   })
 
+  it('gibt den Teilen mit Protokoll die Einstellungen: Ollama liest daraus Port und Kontext je Modell (ollama-integration/09)', async () => {
+    const { shell } = fakeShell()
+    const stored = { ollamaPort: 11500, ollamaContexts: { 'qwen3:1.7b': 16384 } }
+    writeFileSync(join(run.folder, 'settings.json'), JSON.stringify(stored))
+    const given = parts()
+    const composed = compose(given, shell)
+    await settle()
+    const settings = (given.logged.mock.calls[0] as unknown[] | undefined)?.[3] as () => Pick<Settings, 'get'>
+    const ollama = ollamaSettings(settings)
+    expect(ollama.port()).toBe(11500)
+    expect(ollama.contextLength('qwen3:1.7b')).toBe(16384)
+    expect(ollama.contextLength('llama3.2:1b')).toBe(8192)
+    composed.dispose()
+  })
+
   it('verweigert jedes Recht und folgt dem Lebenszyklus', async () => {
     const { shell, spy, emit, permissions } = fakeShell()
 
@@ -112,9 +127,13 @@ describe('compose: Protokoll und Rechte', () => {
     started.order.length = 0
     emit('activate')
     expect(started.order).toEqual(['fenster.start'])
-    started.pages = [{ id: 1 } satisfies Pick<Page, 'id'>]
+    started.pages = [{ pageId: 1 } satisfies Pick<Page, 'pageId'>]
     emit('activate')
     expect(started.order).toEqual(['fenster.start'])
+    // Nur verborgene Fenster: Das Dock zeigt das zuletzt benutzte wieder (ADR 0025, app-rahmen/79).
+    started.visible = false
+    emit('activate')
+    expect(started.order).toEqual(['fenster.start', 'fenster.nachVorn'])
     // Unter Linux endet die App mit dem letzten Fenster, über den Ablauf zum Beenden.
     emit('window-all-closed')
     expect(spy.quit).toHaveBeenCalledOnce()
@@ -139,7 +158,7 @@ describe('zwei Aufrufe von compose (architecture/94)', () => {
     expect(leaveOne).not.toBe(leaveTwo)
 
     const page = createFakeWebContents()
-    first.emit('web-contents-created', {}, page)
+    first.emit('web-contents-created', {}, asContents(page))
     let settled: boolean | undefined
     const asked = leaveOne
       .askToLeave(asContents(page), { message: vi.fn(async () => 1) }, windowsOne!.scopeOf)
@@ -166,7 +185,8 @@ describe('zwei Aufrufe von compose (architecture/94)', () => {
       const page = { id: 7 }
       shell.send(explorer.showFolders.channel, page, [])
       shell.send(preview.show.channel, page, { slot: 'p1' })
-      shell.send(canvas.show.channel, page, { slot: 'p1' })
+      // Der Kanal als Text: Der Test übersetzt auch ohne die Kern-Erweiterung Canvas (erweiterungen/22).
+      shell.send('canvas.show', page, { slot: 'p1' })
       shell.send(search.stop.channel, page)
       shell.send(git.watchBranch.channel, page)
       shell.send(git.watchCheckout.channel, page)

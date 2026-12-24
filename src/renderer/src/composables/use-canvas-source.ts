@@ -14,7 +14,7 @@ import { useWorkflowStateStore } from '../stores/workflow-state'
 import { statusLabel } from '../workflow/ticket-words'
 import { useCanvasContext } from './use-canvas-context'
 import { useMessages } from './use-i18n'
-import { useItemDetail } from './use-item-detail'
+import { useShowAlone } from './use-show-alone'
 
 /** So viele Zeichen der ID nennt eine Session ohne Titel. */
 const SHORT_ID = 8
@@ -57,7 +57,7 @@ export function useTicketSource(node: () => CanvasNode): SourceCard<Ticket> {
 /** Die Sessionkarte eines Textknotens. Öffnen zeigt eine ruhende Session nur zum Lesen. */
 export function useSessionSource(id: () => string): SourceCard<Session> {
   const sessions = useSessionsStore()
-  const detail = useItemDetail()
+  const { openSession } = useShowAlone()
   const t = useMessages()
   const state = computed(() => sessionState(id(), sessions.sessions, sessions.availability))
   const session = computed(() => valueOf(state.value))
@@ -71,7 +71,7 @@ export function useSessionSource(id: () => string): SourceCard<Session> {
     }),
     title: computed(() => session.value?.title || t.value.canvasSources.untitledSession(id().slice(0, SHORT_ID))),
     open() {
-      if (session.value) void detail.openSession(session.value)
+      if (session.value) void openSession(session.value)
     }
   }
 }

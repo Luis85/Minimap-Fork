@@ -6,11 +6,17 @@
  * teilen. „Feld schließen“ steht bei Teilung und in Shell-Feldern zur Verfügung;
  * „Terminal schließen“ und „Beenden“ stehen am Ende. Die Einträge kommen aus dem Register
  * (`paneMenuCommands`, user-interface/05). Schließt das Menü mit Esc oder Tab, kommt
- * der Fokus zurück an ⋯.
+ * der Fokus zurück an ⋯. Bei einer Agenten-Session (`native`) stehen ihre Aktionen und
+ * Beenden darin; was sie tun, entscheidet die Kopfzeile (`native`, native-agent-sessions/80).
  */
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { menuEntries } from '../../../../shared/commands'
-import { paneMenuCommands, type PaneMenuState } from '../../../../shared/pane-menu-commands'
+import {
+  paneMenuCommands,
+  type NativePaneCommand,
+  type NativePaneMenu,
+  type PaneMenuState
+} from '../../../../shared/pane-menu-commands'
 import type { PaneId } from '../../../../shared/pane'
 import { renameBlock, type Session } from '../../../../shared/session'
 import { api } from '../../app/api'
@@ -28,6 +34,7 @@ import { shellOf } from '../../frame/main-view'
 import AppIcon from '../ui/AppIcon.vue'
 import ContextMenu from '../ui/ContextMenu.vue'
 import MovePaneDialog from './MovePaneDialog.vue'
+import MoveToTabMenu from './MoveToTabMenu.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -40,9 +47,12 @@ const props = withDefaults(
     popup?: boolean
     /** Im Dokument unterscheidet das Feldsymbol dieses Menü vom Dateimenü. */
     icon?: 'more' | 'panel'
+    /** Eine Agenten-Session: ihre Aktionen und Beenden; gewählt kommt `native`. */
+    native?: NativePaneMenu | undefined
   }>(),
-  { pane: undefined, session: undefined, stoppable: false, popup: true, icon: 'more' }
+  { pane: undefined, session: undefined, stoppable: false, popup: true, icon: 'more', native: undefined }
 )
+const emit = defineEmits<{ native: [command: NativePaneCommand, trigger: HTMLElement | null] }>()
 const view = useViewStore()
 const drag = useDragStore()
 const terminals = useTerminalsStore()
@@ -55,6 +65,8 @@ const t = useMessages()
 const button = useTemplateRef('button')
 const at = ref<{ x: number; y: number }>()
 const moving = ref<PaneId>()
+/** Das Feld, für das „In Tab verschieben …“ seine Ziele zeigt (app-rahmen/100). */
+const tabMoving = ref<PaneId>()
 
 const items = computed(() => {
   const { pane, session, popup } = props
@@ -64,6 +76,7 @@ const items = computed(() => {
     inPane: pane !== undefined,
     session: !!session,
     shell: shell !== undefined,
+    movableToTab: view.canMoveToTab(pane),
     canMoveToSidebar:
       pane !== undefined &&
       (shell !== undefined ? sidebar.canMoveShell(shell) : !!session && sidebar.canMoveSession(session)),
@@ -72,14 +85,28 @@ const items = computed(() => {
     stopping: !!session && notices.pendingStops.has(session.id),
     popup,
     closable: view.canClosePane(pane),
-    maximized: view.maximized === pane
+    maximized: view.maximized === pane,
+    native: props.native
   }
+  const native = (command: NativePaneCommand) => () => emit('native', command, button.value)
   return toMenuItems(menuEntries(paneMenuCommands, t.value, state, api.host.id), {
     'pane-rename': () => {
       if (shell !== undefined) dialogs.show({ kind: 'rename-shell', shellId: shell })
       else if (session) dialogs.openRename(session)
     },
     'pane-stop': () => session && void sessionMenu.stop(session),
+    'pane-native-preview': native('preview'),
+    'pane-native-handoff': native('handoff'),
+    'pane-native-excerpts': native('excerpts'),
+    'pane-native-team': native('team'),
+    'pane-native-automation': native('automation'),
+    'pane-native-changes': native('changes'),
+    'pane-native-terminal': native('terminal'),
+    'pane-native-plan': native('plan'),
+    'pane-native-close': native('close'),
+    'pane-native-archive': native('archive'),
+    'pane-native-unarchive': native('unarchive'),
+    'pane-native-delete-history': native('delete-history'),
     'pane-beside': () => pane !== undefined && drag.openPicker(pane),
     'pane-right-sidebar': () => {
       if (shell !== undefined) sidebar.showShell(shell)
@@ -88,6 +115,7 @@ const items = computed(() => {
     'pane-split-right': () => view.splitPane('right', pane),
     'pane-split-down': () => view.splitPane('bottom', pane),
     'pane-move': () => (moving.value = pane),
+    'pane-move-tab': () => (tabMoving.value = pane),
     'pane-balance': () => view.balancePanes(),
     'pane-maximize': () => view.toggleMaximized(pane),
     'pane-close': () => pane !== undefined && void terminals.closePane(pane),
@@ -138,6 +166,7 @@ defineExpose({ openAt })
   <Teleport v-if="at" to="body">
     <ContextMenu :items="items" :x="at.x" :y="at.y" :label="t.environment.pane.menu" @close="close" />
   </Teleport>
+  <MoveToTabMenu v-if="tabMoving !== undefined" :pane="tabMoving" :anchor="button" @close="tabMoving = undefined" />
   <Teleport v-if="moving !== undefined" to="body">
     <MovePaneDialog :pane="moving" @close="closeMove" />
   </Teleport>

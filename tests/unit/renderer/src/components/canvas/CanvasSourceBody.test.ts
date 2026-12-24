@@ -141,7 +141,7 @@ describe('Sessionkarte', () => {
 
   it('startet nichts: Öffnen zeigt eine ruhende Session nur zum Lesen', async () => {
     const { wrapper, api } = sessionCards()
-    const show = vi.spyOn(useViewStore(), 'showDetail').mockResolvedValue(false)
+    const show = vi.spyOn(useViewStore(), 'showAlone').mockResolvedValue(false)
     useSessionsStore().sessions = [session({ status: 'ended' })]
     await flushPromises()
     expect(show).not.toHaveBeenCalled()

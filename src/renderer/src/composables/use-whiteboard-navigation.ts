@@ -46,14 +46,14 @@ export function useWhiteboardNavigation() {
     library.close()
     templates.hide()
     overview.show(next)
-    await actions.whiteboards()
+    await actions.openPage('whiteboards')
   }
 
   async function showTemplates(): Promise<void> {
     if (!(await editor.leave())) return
     library.close()
     templates.show()
-    await actions.whiteboards()
+    await actions.openPage('whiteboards')
   }
 
   /** Öffnet ein Board; mit `within` gilt danach diese Ansicht, etwa die Gruppe des Boards im Baum. */
@@ -62,7 +62,7 @@ export function useWhiteboardNavigation() {
     if (within !== undefined) overview.show(within)
     overview.remember(board.id)
     library.open({ scope: scope.scope, path: board.path, name: board.name })
-    await actions.whiteboards()
+    await actions.openPage('whiteboards')
   }
 
   /** Aktuell ist eine Ansicht nur, solange die Übersicht steht und kein Board offen ist. */

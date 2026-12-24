@@ -21,7 +21,7 @@ const empty: CanvasState = { kind: 'text', text: '{"nodes":[],"edges":[]}', hash
 function heldReads() {
   const waiting: { path: string; release(state: CanvasState): void }[] = []
   api.answer(
-    contract.whiteboards.read,
+    contract.whiteboardLibrary.read,
     ({ path }) => new Promise<CanvasState>((resolve) => waiting.push({ path, release: resolve }))
   )
   return waiting

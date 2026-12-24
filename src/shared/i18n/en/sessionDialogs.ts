@@ -3,7 +3,12 @@ import type { SessionDialogsMessages } from '../de/sessionDialogs'
 export const sessionDialogs: SessionDialogsMessages = {
   closeDialog: 'Close dialog',
   cancel: 'Cancel',
+  /** Die Rollenwahl in „Neue Session“ und im nativen Team (erweiterungen/26). */
+  agentRole: 'Agent role',
+  noAgentRole: 'No preset role',
+  roleDetails: 'Full role instructions',
   newSession: {
+    unsupportedStudio: 'Studio feedback requires a Claude Code background terminal session.',
     native: {
       failed: 'Could not save the agent session.',
       options: 'Options',
@@ -13,10 +18,6 @@ export const sessionDialogs: SessionDialogsMessages = {
       newTerminalSession: 'New terminal session',
       preference: 'Preferred session type',
       settings: 'Settings',
-      save: 'Save',
-      nativeDescription:
-        'Choose Claude Code with your local sign-in or Codex for chat. Codex requires Windows x64, a compatible Codex CLI and a ChatGPT account with Codex access.',
-      terminalDescription: 'Work with Claude Code in the terminal. Claude Code must be installed.',
       alternative: 'You can choose an agent session under “Session type”.',
       chooseFolder: 'Choose a working folder',
       missingFolder: 'This worktree is unavailable. Choose an existing working folder.',
@@ -27,17 +28,19 @@ export const sessionDialogs: SessionDialogsMessages = {
       claude: {
         name: 'Claude Code',
         billing:
-          'Claude Code uses your existing subscription. Sign in and select your account in the Claude Code CLI. Anthropic handles billing. Sessions start in read-only mode. You can approve individual file changes in chat and separately enable requests for shell commands.',
+          'Claude Code uses the account’s sign-in, whether subscription or API access. Usage is billed to the selected account. Sessions start in read-only mode. You can approve individual file changes in chat and separately enable requests for shell commands.',
         ready: 'Claude Code is ready.',
         signingIn: 'Finish signing in through Claude Code and check again.',
-        login: 'Sign in to Claude Code with your preferred account and check again.',
+        login: 'Sign in to the account and check again.',
         missing: 'Install the Claude Code CLI and check again.',
         incompatible: 'This Claude Code CLI does not support agent sessions. Check for an update.',
         unavailable: 'Check that Claude Code starts in your terminal and try again.',
-        quota: 'Usage limit reached. Check your account in Claude Code.'
+        quota: 'Usage limit reached. Choose another account or wait.'
       },
       folder: 'Working folder',
       model: 'Model',
+      notPermitted: 'Not allowed for this folder',
+      gitRequired: (state: string, minimum: string) => `${state} · requires ${minimum} or later`,
       ready: 'Signed in',
       checking: 'Checking connection …',
       signIn: 'Sign in with browser',
@@ -59,6 +62,24 @@ export const sessionDialogs: SessionDialogsMessages = {
       readOnly: 'Read only',
       busy: 'In use',
       resumeFailed: 'Could not resume the session. Check your account and working folder.'
+    },
+    ollama: {
+      model: 'Model',
+      think: 'Think',
+      states: {
+        missing: 'Not installed',
+        stopped: 'Not running',
+        empty: 'No models',
+        unreadable: 'Models unreadable',
+        'no-tools': 'No model with tools',
+        ready: 'Ready'
+      },
+      abilities: { tools: 'Tools', chatOnly: 'Chat only' },
+      context: (tokens: string) => `Context ${tokens}`,
+      copy: 'Copy',
+      copied: 'Copied',
+      recheck: 'Check again',
+      install: 'ollama.com/download'
     },
     title: 'New session',
     folder: 'Start folder',
@@ -98,7 +119,6 @@ export const sessionDialogs: SessionDialogsMessages = {
     },
     provider: 'Provider',
     model: 'Model',
-    mode: 'Mode',
     effort: 'Effort',
     permissionMode: 'Permission mode',
     providerStates: {
@@ -118,22 +138,19 @@ export const sessionDialogs: SessionDialogsMessages = {
       }
     },
     geminiModes: {
-      auto: { name: 'Automatic', explanation: 'Decides which actions run without asking.' },
-      'accept-edits': { name: 'Accept edits', explanation: 'Edits files without asking, asks before commands.' },
-      plan: { name: 'Plan only', explanation: 'Reads and proposes, changes nothing.' }
+      auto: { name: 'Automatic' },
+      'accept-edits': { name: 'Accept edits' },
+      plan: { name: 'Plan only' }
     },
     standard: (current) => (current ? `Default (currently ${current})` : 'Default'),
     bypassWarning: 'without any prompts',
     permissionModes: {
-      manual: { name: 'Ask', explanation: 'Asks before every file change and every command.' },
-      acceptEdits: { name: 'Accept edits', explanation: 'Edits files without asking, asks before commands.' },
-      plan: { name: 'Plan only', explanation: 'Reads and proposes, changes nothing.' },
-      auto: { name: 'Automatic', explanation: 'Decides what is safe without asking and asks about risky steps.' },
-      dontAsk: { name: "Don't ask", explanation: 'Never asks. Skips whatever is not allowed beforehand.' },
-      bypassPermissions: {
-        name: 'Allow everything',
-        explanation: 'Does everything without any prompt, risky steps too.'
-      }
+      manual: { name: 'Ask' },
+      acceptEdits: { name: 'Accept edits' },
+      plan: { name: 'Plan only' },
+      auto: { name: 'Automatic' },
+      dontAsk: { name: "Don't ask" },
+      bypassPermissions: { name: 'Allow everything' }
     },
     reset: 'Reset',
     resetHint: 'Forget the remembered choice for quick start',
@@ -141,6 +158,7 @@ export const sessionDialogs: SessionDialogsMessages = {
     prompt: 'First message',
     optional: '(optional)',
     link: 'Link to',
+    workContexts: 'Work context access',
     noLink: 'Nothing',
     linkHits: 'Tickets and features',
     clearLink: 'Remove link',
@@ -148,8 +166,7 @@ export const sessionDialogs: SessionDialogsMessages = {
       provider: 'Provider',
       model: 'Model',
       effort: 'Effort',
-      permissionMode: 'Permissions',
-      mode: 'Mode'
+      permissionMode: 'Permissions'
     },
     standardShort: 'Default',
     change: 'change',

@@ -10,7 +10,7 @@ stage: verify
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** resolved
 
 ## Abnahmekriterien
 
@@ -33,3 +33,9 @@ Umsetzung (Hauptprozess, nur Unit-Tests, kein Produktivcode geändert):
 - E2E-Fälle noch nicht entfernt: Der Koordinator streicht sie nach einem E2E-Lauf (die Abnahmekriterien zum Entfernen gibt es hier nicht; die Fälle fallen laut Bericht erst mit 47 und 48 weg, weil sie auch Komponenten prüfen).
 - Hauptprozess-Anteil jetzt durch Unit gedeckt, Rest bei Komponenten (47/48): 1015 `settings.json`/Schreibfehler (Hauptprozess-Teil; Board, Details, Referenzen offen); 1280 gescheiterte Verknüpfung merken und wiederholen (Dialoge, Session-Start, Sprung Ticket und Session offen); 1618 Basisordner und Spalten je Umgebung samt Neustart (Dialog `WorkflowConfigDialog` offen); 1686 „Danach Session starten“ je Dialog (Dialog-Zustand offen); 1785 Wächter meldet Änderung an `.minimap/workflow.json` (Anzeige `ConfigSourceLine` offen); 2120 Bilder lesen und Bytes prüfen (`NewTicketImages`, `TicketImageView` offen). Kein E2E-Fall ist vollständig abgedeckt.
 
+
+- 2026-12-18, Prüfung gegen ADR 0022 (testarchitektur/74): Erledigt, mit zwei Änderungen am Code unter den Tests. Empfehlung: **schließen**.
+  - Erledigt: `tests/unit/main/workflow/config-store.test.ts`, `watch.test.ts`, `images.test.ts` bestehen, `pending-links` jetzt als `tests/unit/shared/workflow/pending-links.test.ts` (das Modul liegt in `src/shared/workflow/`). `src/main/workflow/preferences.ts` und sein Test gibt es nicht mehr: app-rahmen/50 (2026-12-10) hat die Einstellungen in ein gemeinsames Schema gezogen; die Dialog-Voreinstellungen prüft `tests/unit/renderer/src/components/workflow/NewTicketDialog.test.ts`, ob das Schema selbst `ticketSession` und `bugSession` prüft, habe ich nicht verfolgt.
+  - Die E2E-Fälle (1015, 1280, 1618, 1686, 1785, 2120) leben als Journeys: `tests/e2e/jobs/07-backlog-steuern/workflow-einrichten.e2e.mjs` (Basisordner und Spalten je Umgebung, nach dem Wiederöffnen; gelesen), `ticket-anlegen.e2e.mjs`, `feature-anlegen.e2e.mjs`, `ticket-weiterschieben.e2e.mjs`. Der Wächter für `.minimap/workflow.json` (1785) und die Bilder (2120) sind Unit-Sache (testing/90).
+  - Rest: keiner.
+- 2026-12-18, Nutzer (über testarchitektur/74): Geschlossen wie empfohlen.

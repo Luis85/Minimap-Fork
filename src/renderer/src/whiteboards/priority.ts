@@ -8,7 +8,7 @@
  * So verliert Filtern keine Ordnung. IDs, die es im Bereich nicht mehr gibt, fallen beim
  * Schreiben weg (`known`); solange die Suche nach Boards abgeschnitten ist, bleibt jede stehen.
  */
-import type { WhiteboardView } from '../../../shared/contract/whiteboards'
+import type { WhiteboardView } from '../../../shared/contract/whiteboard-library'
 
 type Board = { id: string }
 

@@ -7,6 +7,7 @@ import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import type { SessionId } from '@src/shared/brands'
 import { sids } from '@tests/fakes/session-id'
 import { mountWithApp } from '@tests/unit/mount'
+import { openTerminal, terminalEnd } from '@tests/fakes/terminal-id'
 
 // Aus der E2E „Nach einem Absturz des Helfers hängt jede Kachel von selbst wieder an, mit einem Hinweis“
 // (Job 03), die nur unter Windows lief (testing/64): Nur dort halten die Terminals einen eigenen Helfer.
@@ -22,16 +23,19 @@ afterEach(() => {
 
 const tiles = sids('a', 'b', 'c')
 
-/** Jede Kachel zeigt ihr Terminal: Auf jedes neue Anhängen antwortet attach mit Ausgabe. */
-async function untilAllAttached(api: ReturnType<typeof mountWithApp>['api'], answered: Set<string>) {
+/**
+ * Jede Kachel zeigt ihr Terminal: Auf jedes neue Anhängen meldet der Kern die Kennung (`terminal.opened`,
+ * eine eigene PTY je Verbindung), dann antwortet attach mit Ausgabe. `answered` hält je Verbindung ihre PTY.
+ */
+async function untilAllAttached(api: ReturnType<typeof mountWithApp>['api'], answered: Map<string, number>) {
   for (let round = 0; round < 5; round++) {
     await vi.advanceTimersByTimeAsync(200)
     for (const [request] of api.terminal.attach.mock.calls) {
-      const sessionId = tiles.find((id) => id === request.sessionId)!
       const connection = request.connection!
       if (answered.has(connection)) continue
-      answered.add(connection)
-      api.emitFor('terminal.data', sessionId, { sessionId, connection, data: 'Bereit.\r\n' })
+      answered.set(connection, answered.size + 1)
+      const terminalId = openTerminal(api, connection, answered.size)
+      api.emitFor('terminal.data', terminalId, { terminalId, connection, phase: 'live', data: 'Bereit.\r\n' })
     }
   }
   await vi.advanceTimersByTimeAsync(1_000)
@@ -54,18 +58,20 @@ it('nach einem Absturz des Helfers hängt jede Kachel von selbst neu an, mit ein
     const notices = useNoticesStore()
     store.follow()
     for (const id of tiles) store.add(id)
-    const answered = new Set<string>()
+    const answered = new Map<string, number>()
     await untilAllAttached(api, answered)
     expect(api.terminal.attach).toHaveBeenCalledTimes(3)
     const before = tiles.map((id) => connectionsOf(api, id)[0]!)
     expect(notices.notice).toBeUndefined()
 
     for (const [index, sessionId] of tiles.entries()) {
-      api.emitFor('terminal.exit', sessionId, {
-        sessionId,
-        connection: before[index]!,
-        exit: { kind: 'host-lost' }
-      })
+      const end = terminalEnd(
+        'attach',
+        { sessionId, connection: before[index]! },
+        { kind: 'host-lost' },
+        answered.get(before[index]!)
+      )
+      api.emitFor('terminal.exit', end.terminalId, end)
     }
     await flushPromises()
     expect(notices.notice?.text).toContain('Verbindung zu den Terminals war kurz weg')

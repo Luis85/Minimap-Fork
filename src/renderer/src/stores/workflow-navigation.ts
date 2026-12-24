@@ -8,7 +8,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { ticketOfSession } from '../../../shared/workflow/board'
 import type { SettingValues } from '../../../shared/settings'
-import { viaOf, type ViewEvent } from '../frame/main-view'
+import { viaOf, type ViewEvent } from '../frame/view-reducer'
 import type { TicketStart } from '../workflow/template-picker'
 import { pendingNotice } from '../workflow/workflow-notices'
 import { useSettingsStore } from './settings'
@@ -77,7 +77,7 @@ export const useWorkflowNavigationStore = defineStore('workflow-navigation', () 
    * dem Board behalten (app-rahmen/43). Ein Wechsel, auch im Verlauf.
    */
   function showPage(event: ViewEvent): void {
-    void mainView.navigate([{ type: 'park' }, event])
+    void mainView.navigate(event)
   }
 
   /** Die Seite eines Epics: dieselbe Übersicht mit nur seinen Features. */
@@ -152,6 +152,14 @@ export const useWorkflowNavigationStore = defineStore('workflow-navigation', () 
     if (was?.kind !== now?.kind && now?.kind !== 'board') leaveBoard(now?.kind)
   })
 
+  /** Im Verlauf steht der vollständige Pfad. Eine kurze ID muss eindeutig sein. */
+  function openReview(id: string): void {
+    const matches = state.tickets.filter((ticket) => ticket.path === id || ticket.feature + '/' + ticket.number === id)
+    const ticket = matches.length === 1 ? matches[0] : undefined
+    if (ticket) showPage({ type: 'review', path: ticket.path })
+    else if (mainView.page === 'review') showFeatures()
+  }
+
   function openTicket(path: string): void {
     const found = state.tickets.find((one) => one.path === path)
     if (!found) return
@@ -191,6 +199,7 @@ export const useWorkflowNavigationStore = defineStore('workflow-navigation', () 
     showBoard,
     selectFeature,
     close,
+    openReview,
     openTicket,
     openTicketOfSession,
     closeTicket,

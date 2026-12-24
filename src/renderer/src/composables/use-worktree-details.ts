@@ -1,9 +1,8 @@
-import { onScopeDispose, ref, watch } from 'vue'
+import { onScopeDispose, ref } from 'vue'
 import type { LookSource } from '../../../shared/git/worktree-diff'
 import { api } from '../app/api'
 import { useGitCheckoutStore } from '../stores/git-checkout'
-import { useWorktreeDetailsStore } from '../stores/worktree-details'
-import { useWorktreesStore } from '../stores/worktrees'
+import { useRepositoryState } from './use-repository-state'
 
 /**
  * Wann sich an einem Worktree oder am Hauptordner etwas geändert hat, als Quellen
@@ -11,10 +10,10 @@ import { useWorktreesStore } from '../stores/worktrees'
  * den Hauptordner meldet der Zustand des Checkouts (ADR 0017). Für Ansicht und Diff.
  */
 export function useWorktreeReports() {
-  const worktrees = useWorktreesStore()
+  const { worktrees } = useRepositoryState()
   const checkout = useGitCheckoutStore()
   onScopeDispose(checkout.watch())
-  return [() => worktrees.worktrees, () => checkout.checkout] as const
+  return [() => worktrees.value, () => checkout.checkout] as const
 }
 
 /**
@@ -30,24 +29,4 @@ export function useUnchangedLooks(worktree: string | null) {
     })
   )
   return looks
-}
-
-/**
- * Hält die Ansicht eines Worktrees aktuell (worktree-management/16): liest beim
- * Öffnen und immer dann neu, wenn ein Beobachter eine Änderung meldet, nie in
- * einem eigenen Abstand. Für Worktrees meldet es der Beobachter der Worktrees
- * (jede Meldung ist eine neue Liste: neuer Commit, andere offene Dateien), für
- * den Hauptordner der Zustand des Checkouts (ADR 0017). Verborgen (Vollbild,
- * Seite) liest sie nicht; wieder sichtbar liest sie neu.
- */
-export function useWorktreeDetails(shown: () => { path: string | null; hidden: boolean }): void {
-  const store = useWorktreeDetailsStore()
-  watch(
-    [() => shown().path, () => shown().hidden, ...useWorktreeReports()],
-    ([path, hidden]) => {
-      if (!hidden) void store.load(path)
-    },
-    { immediate: true }
-  )
-  onScopeDispose(store.clear)
 }

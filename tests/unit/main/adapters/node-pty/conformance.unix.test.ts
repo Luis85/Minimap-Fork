@@ -10,7 +10,7 @@ import { scriptedProcess, type ProgramSignal } from '@tests/pty/scripted'
 import type { ConformanceProgram } from '@tests/pty/programs'
 import { unixPty, type NodePtySpawn } from '@src/main/adapters/node-pty/unix'
 
-const log = { error: () => {}, info: () => {} }
+const log = { error: () => {}, warn: () => {}, info: () => {}, debug: () => {} }
 
 const SIGNALS: Record<string, ProgramSignal> = { SIGHUP: 'hangup', SIGTERM: 'terminate', SIGKILL: 'force' }
 

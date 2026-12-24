@@ -1,3 +1,5 @@
+import type { ShellOpened } from '../../../shared/terminal'
+
 /**
  * Wann die Antworten des Terminals an die Shell gehen (terminal/48). Öffnet das Terminal eine
  * Shell, die schon lief (nach dem Neuladen oder einem neuen Einhängen), schreibt ihr Puffer in
@@ -20,6 +22,11 @@ export function streamOnChunk(stream: ShellStream, phase: 'replay' | 'live', has
   return stream === 'waiting' ? 'live' : stream
 }
 
+/** Ein Stück ist gezeichnet: Mit dem Rückruf einer Wiedergabe endet sie. */
+export function streamAfterDrawn(stream: ShellStream, phase: 'replay' | 'live'): ShellStream {
+  return phase === 'replay' ? 'live' : stream
+}
+
 /** Nach der Antwort auf `shell.open`: Eine neue Shell wartet auf nichts. */
 export function streamAfterOpen(stream: ShellStream, retained: boolean): ShellStream {
   return !retained && stream === 'waiting' ? 'live' : stream
@@ -40,4 +47,12 @@ export function openOptions(entry: { startIn?: string; worktree?: string; fromRe
     ...(entry?.worktree ? { worktree: entry.worktree } : {}),
     ...(entry?.fromReload && { retained: entry.fromReload })
   }
+}
+
+/**
+ * Die gehaltene Shell gibt es nicht mehr: Der Hauptprozess bricht `shell.open` mit `retained` ab
+ * (`cancelled`); die Kachel zeigt dann den Verbindungsverlust (terminal/48).
+ */
+export function keptShellLost(options: { retained?: true }, result: ShellOpened): boolean {
+  return !!options.retained && !result.ok && result.reason === 'cancelled'
 }

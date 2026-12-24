@@ -15,7 +15,7 @@ afterEach(() => {
 function onDisk(): AppData {
   const folder = mkdtempSync(join(tmpdir(), 'minimap-app-data-fake-'))
   folders.push(folder)
-  return createAppData((file) => join(folder, file), { error: vi.fn(), info: vi.fn() })
+  return createAppData((file) => join(folder, file), { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() })
 }
 
 // Dieselben Fälle für den Fake und den Adapter: Der Fake verhält sich, wie die Aufrufer den Adapter sehen.
@@ -47,6 +47,13 @@ describe.each([
     const read = appData.read(APP_FILES.autopilot) as Record<string, unknown>
     read['/repo'] = { on: false }
     expect(appData.read(APP_FILES.autopilot)).toEqual({ '/repo': { on: true } })
+  })
+
+  it('behält nach einem abgewiesenen Update die letzte Fassung', () => {
+    const data = make()
+    data.setKey(APP_FILES.reviewNotes, 'demo', 1)
+    data.update(APP_FILES.reviewNotes, () => undefined)
+    expect(data.read(APP_FILES.reviewNotes)).toEqual({ demo: 1 })
   })
 })
 

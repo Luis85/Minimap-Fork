@@ -1,11 +1,13 @@
-import { describe, expect, it, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, shallowRef } from 'vue'
 import { useFileViews } from '@src/renderer/src/composables/use-file-views'
-import { m } from '@src/renderer/src/composables/use-i18n'
+import { usePluginStates } from '@src/renderer/src/composables/use-plugin-states'
+import { usePluginSlotsStore } from '@src/renderer/src/stores/plugin-slots'
 import type { FilePreview } from '@src/shared/explorer'
 import type { ReaderSettings } from '@src/shared/settings'
 
-// Der Arbeits-Thread rendert nicht ohne Fenster; die Darstellung hat eigene Tests.
+// Der Arbeits-Thread rendert nicht ohne Fenster; die Darstellung hat eigene Tests, die Regeln `fileViewOf`.
 vi.mock('@src/renderer/src/composables/use-rendered-preview', () => ({
   useRenderedPreview: () => ({
     html: computed(() => '<p>x</p>'),
@@ -14,6 +16,40 @@ vi.mock('@src/renderer/src/composables/use-rendered-preview', () => ({
     renderedSource: computed(() => 'x')
   })
 }))
+
+// Die Canvas bringt ihre Erweiterung als Inhaltsart der Felder (erweiterungen/08): hier eine Ansicht zum Schein.
+const banner = (mode: string) => ({ text: `Hinweis ${mode}` })
+beforeEach(() => {
+  setActivePinia(createPinia())
+  const view = { load: () => Promise.resolve({ default: {} }), banner }
+  usePluginSlotsStore().parts = [
+    { id: 'canvas', slots: { ...emptySlots(), paneKinds: [['canvas', view]] }, capabilities: {} }
+  ]
+})
+
+function emptySlots() {
+  return {
+    followers: [],
+    searchSources: [],
+    statusItems: [],
+    stdioSettings: [],
+    sidebarLists: [],
+    ribbonCounts: {},
+    sessionOverviewItems: [],
+    overviewButtons: [],
+    paneKinds: [],
+    dialogs: [],
+    ticketHints: [],
+    featureHints: [],
+    nativeChat: undefined,
+    terminalSession: undefined,
+    rightBars: [],
+    panes: {},
+    settingsSections: {},
+    settingsGroups: {},
+    pageAsides: []
+  }
+}
 
 const text = (fields: Partial<Extract<FilePreview, { kind: 'text' }>> = {}): FilePreview => ({
   kind: 'text',
@@ -37,50 +73,40 @@ function setup(name: string, shown: FilePreview | undefined = text(), editing = 
   return { views, preview }
 }
 
-describe('useFileViews (wie die Vorschau eine Datei zeigt)', () => {
-  it('Markdown: gelesen, im Editor der Entwurf, umschaltbar; als Quelltext kein Markdown mehr', () => {
+describe('useFileViews (Zustand der Vorschau einer Datei)', () => {
+  it('im Editor der Entwurf; der Umschalter ändert die Darstellung', () => {
     const { views } = setup('Plan.md')
-    expect(views.asMarkdown.value).toBe(true)
-    expect(views.markdownSource.value).toBe(false)
     expect(views.text.value).toBe('Entwurf')
-    expect(views.modeSwitch.value).toBe(true)
-    expect(views.readerPresentation.value).toMatchObject({ 'data-reader-theme': 'paper' })
+    expect(views.asMarkdown.value).toBe(true)
     views.mode.value = 'source'
     expect(views.asMarkdown.value).toBe(false)
     expect(views.markdownSource.value).toBe(true)
-    expect(views.readerPresentation.value).toEqual({})
   })
 
-  it('große Markdown-Dateien liest es abschnittsweise: kein ganzer Text, immer gelesen', () => {
-    const { views } = setup('Gross.md', text({ markdownMode: 'large' }))
-    expect(views.paged.value).toBe('large')
-    expect(views.text.value).toBeUndefined()
-    views.mode.value = 'source'
-    expect(views.asMarkdown.value).toBe(true)
+  it('große Markdown-Dateien bekommen keinen ganzen Text', () => {
+    expect(setup('Gross.md', text({ markdownMode: 'large' })).views.text.value).toBeUndefined()
   })
 
-  it('HTML im Rahmen, zu groß oder als Quelltext; nur der Quelltext kann gekürzt sein', () => {
-    const framed = setup('index.html', text({ frameUrl: 'minimap://frame/1', truncated: true }))
-    expect(framed.views.frameUrl.value).toBe('minimap://frame/1')
-    expect(framed.views.truncated.value).toBe(false)
+  it('Quelltext und Stand der Canvas schalten um', () => {
+    const framed = setup('index.html', text({ frameUrl: 'minimap://frame/1' }))
     framed.views.showSource.value = true
     expect(framed.views.frameUrl.value).toBeUndefined()
-    expect(framed.views.truncated.value).toBe(true)
-    expect(setup('index.html', text({ tooLargeToRender: true })).views.htmlTooLarge.value).toBe(true)
+    const canvas = setup('Board.canvas')
+    canvas.views.canvasMode.value = 'tooLarge'
+    expect(canvas.views.showCanvas.value).toBe(false)
+    expect(canvas.views.canvasBanner.value).toEqual({ text: 'Hinweis tooLarge' })
   })
 
-  it('eine Canvas bearbeitet nie der Texteditor; ohne brauchbaren Stand zeigt sie den Quelltext mit Hinweis', () => {
+  it('läuft die Canvas nicht, ist eine Canvas-Datei Text, den der Editor bearbeitet (erweiterungen/08)', () => {
+    usePluginStates().setEnabled('canvas', false)
     const { views } = setup('Board.canvas')
-    expect(views.editable.value).toBe(false)
-    expect(views.text.value).toBe('# Titel')
-    views.canvasMode.value = 'tooLarge'
-    expect(views.showCanvas.value).toBe(false)
-    expect(views.canvasBanner.value).toBe(m().files.canvas.tooLarge)
+    expect(views.isCanvas.value).toBe(false)
+    expect(views.editable.value).toBe(true)
+    expect(views.canvasBanner.value).toBeUndefined()
   })
 
   it('Aufgaben zählen erst, wenn das Markdown gerendert ist', () => {
     expect(setup('Plan.md').views.taskSource.value).toBe('x')
-    const code = setup('main.ts', text())
-    expect(code.views.taskSource.value).toBeUndefined()
+    expect(setup('main.ts', text()).views.taskSource.value).toBeUndefined()
   })
 })

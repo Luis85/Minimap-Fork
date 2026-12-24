@@ -1,34 +1,10 @@
-import { flushPromises } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
-import { defineComponent, h } from 'vue'
-import { mountWithApp } from '@tests/unit/mount'
+import { counts } from './ribbon-counts.testutil'
+import { describe, expect, it } from 'vitest'
 import { session } from '@tests/unit/builders'
-import { useRibbonCounts } from '@src/renderer/src/composables/use-ribbon-counts'
 import { useSessionFilters } from '@src/renderer/src/stores/session-filters'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
 import type { WorktreeView } from '@src/shared/git/worktrees'
-
-let unmount: (() => void) | undefined
-afterEach(() => {
-  unmount?.()
-  unmount = undefined
-})
-
-/** Hängt das Composable in eine Komponente mit Pinia und Fake-API und gibt seine Werte zurück. */
-async function counts() {
-  let result: ReturnType<typeof useRibbonCounts> | undefined
-  const Probe = defineComponent({
-    setup() {
-      result = useRibbonCounts()
-      return () => h('span')
-    }
-  })
-  const { wrapper } = mountWithApp(Probe)
-  unmount = () => wrapper.unmount()
-  await flushPromises()
-  return result!
-}
 
 describe('useRibbonCounts: Zähler des Ribbons aus den Stores (app-rahmen/69)', () => {
   it('Sessions am Workspace: „braucht dich“ als Wort und als Zahl auf dem Symbol, archivierte zählen nicht', async () => {
@@ -51,11 +27,11 @@ describe('useRibbonCounts: Zähler des Ribbons aus den Stores (app-rahmen/69)', 
     expect(badges.value.workspace).toBeUndefined()
   })
 
-  it('Worktrees als bloße Zahl, die nicht in den Namen des Knopfs gehört; 0 zeigt nichts', async () => {
+  it('Worktrees zählen nicht im Ribbon: Ihre Zahl steht am Kopf der Gruppe unter Arbeitsstände (M15, 74)', async () => {
     const { counts: words } = await counts()
-    expect(words.value.worktrees).toBeUndefined()
     useWorktreesStore().worktrees = [{ path: '/a' }, { path: '/b' }] as WorktreeView[]
-    expect(words.value.worktrees).toEqual({ text: '2', spoken: false })
+    expect(words.value.workContexts).toBeUndefined()
+    expect(Object.keys(words.value)).not.toContain('worktrees')
   })
 
   it('die Filter der Seitenleiste wirken nicht auf die Zähler (Entscheidung 10)', async () => {

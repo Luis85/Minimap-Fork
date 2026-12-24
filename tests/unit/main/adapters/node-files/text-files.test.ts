@@ -1,5 +1,17 @@
 import { absolutePath, type AbsolutePath, entryPath } from '@src/shared/brands'
-import { chmod, mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, utimes, writeFile } from 'node:fs/promises'
+import {
+  chmod,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  realpath,
+  rm,
+  stat,
+  symlink,
+  utimes,
+  writeFile
+} from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -97,7 +109,10 @@ async function verify(target: string, example: Case): Promise<void> {
 
 describe('writeTextAt (Fälle aus fixtures/text-files.json, reliability/03)', () => {
   it.for(fixture.cases as unknown as Case[])('$name', async (example, context) => {
-    if (example.skipOn?.includes(process.platform)) context.skip()
+    context.skip(
+      !!example.skipOn?.includes(process.platform),
+      `gilt nicht unter ${process.platform} (skipOn der Fixture)`
+    )
     const target = join(folder, 'a.md')
     await arrange(target, example)
     const { expect: condition, text, times = 1 } = example.call
@@ -301,5 +316,25 @@ describe('createExclusive, makeFolder, remove, list', () => {
     expect(await files.remove(folder, entryPath('a.md'))).toBe('removed')
     expect(await files.remove(folder, entryPath('a.md'))).toEqual({ reason: 'missing' })
     expect(await files.remove(folder, entryPath('../a.md'))).toEqual({ reason: 'outside' })
+  })
+
+  it('removeEmptyFolder löscht nur einen leeren Ordner, nie seinen Inhalt (mcp-server/13)', async () => {
+    await mkdir(join(folder, 'leer'))
+    expect(await files.removeEmptyFolder(folder, entryPath('leer'))).toBe('removed')
+    expect(await readdir(folder)).toEqual([])
+    expect(await files.removeEmptyFolder(folder, entryPath('leer'))).toEqual({ reason: 'missing' })
+    await mkdir(join(folder, 'voll'))
+    await writeFile(join(folder, 'voll', 'a.md'), 'x')
+    expect(await files.removeEmptyFolder(folder, entryPath('voll'))).toEqual({ reason: 'exists' })
+    expect(await readFile(join(folder, 'voll', 'a.md'), 'utf8')).toBe('x')
+    expect(await files.removeEmptyFolder(folder, entryPath('voll/a.md'))).toEqual({ reason: 'not-a-file' })
+    expect(await files.removeEmptyFolder(folder, entryPath('../leer'))).toEqual({ reason: 'outside' })
+  })
+
+  it('removeEmptyFolder löscht keinen Verweis auf einen leeren Ordner, auch keine Junction', async () => {
+    await mkdir(join(folder, 'ziel'))
+    await symlink(join(folder, 'ziel'), join(folder, 'verweis'), 'junction')
+    expect(await files.removeEmptyFolder(folder, entryPath('verweis'))).toEqual({ reason: 'not-a-file' })
+    expect((await readdir(folder)).sort()).toEqual(['verweis', 'ziel'])
   })
 })

@@ -1,18 +1,25 @@
 import { describe, expect, it } from 'vitest'
 import {
   hasPageFilter,
+  headingFocusKey,
   pageFilterTakesKey,
   isSimplePage,
   pageOf,
   pageResolves,
   type PageFacts
 } from '@src/renderer/src/frame/pages'
-import { advance } from '@src/renderer/src/frame/main-view'
+import { advance, viewOf } from '@src/renderer/src/frame/main-view'
+import { frameOf } from '../../../builders'
 import { viewKey } from '@src/renderer/src/frame/view-history'
 
 /** Das Register der Seiten (user-interface/10). */
 
-const facts: PageFacts = { featureExists: (id) => id === 'f', epicExists: (id) => id === 'e' }
+const facts: PageFacts = {
+  featureExists: (id) => id === 'f',
+  epicExists: (id) => id === 'e',
+  ticketExists: (path) => path === 'f/01.md',
+  sessionExists: (id) => id === 's'
+}
 
 describe('pages', () => {
   it('kennt die Seiten, nicht Raster, Anordnung und Start', () => {
@@ -43,11 +50,11 @@ describe('pages', () => {
   })
 
   it('ein Sprung zu einer Gruppe der Einstellungen ist kein Teil der Seite: Zurück und Vor kennen nur sie (app-rahmen/75)', () => {
-    const frame = advance({ view: { kind: 'grid' }, paneCount: 0 }, { type: 'page', kind: 'settings' })
-    expect(frame.view).toEqual({ kind: 'settings' })
+    const frame = advance(frameOf([{ kind: 'loose', view: { kind: 'grid' } }]), { type: 'page', kind: 'settings' })
+    expect(viewOf(frame)).toEqual({ kind: 'settings' })
     // Die Ansicht trägt keine Gruppe; der Verlauf merkt nur die Seite.
-    expect(advance(frame, { type: 'page', kind: 'settings' }).view).toEqual(frame.view)
-    expect(viewKey(frame.view)).toBe(viewKey({ kind: 'settings' }))
+    expect(viewOf(advance(frame, { type: 'page', kind: 'settings' }))).toEqual(viewOf(frame))
+    expect(viewKey(viewOf(frame))).toBe(viewKey({ kind: 'settings' }))
   })
 })
 
@@ -65,5 +72,40 @@ describe('Seiten mit eigenem Filter (suche/07, Q13)', () => {
     expect(pageFilterTakesKey({ page: 'inbox', filterShown: true, inSidebar: true })).toBe(false)
     expect(pageFilterTakesKey({ page: 'archive', filterShown: true, inSidebar: false })).toBe(false)
     expect(pageFilterTakesKey({ page: undefined, filterShown: true, inSidebar: false })).toBe(false)
+    // Feature Backlog und Inbox wie das Board; ohne geladenen Filter öffnet sich die Suche.
+    expect(pageFilterTakesKey({ page: 'features', filterShown: true, inSidebar: false })).toBe(true)
+    expect(pageFilterTakesKey({ page: 'inbox', filterShown: true, inSidebar: false })).toBe(true)
+    expect(pageFilterTakesKey({ page: 'inbox', filterShown: false, inSidebar: false })).toBe(false)
+  })
+
+  it('kennt die Kosten als Seite mit Umfang; ein gelöschtes Feature oder Epic fällt aus dem Verlauf (kosten/06)', () => {
+    expect(pageOf({ kind: 'costs' })).toBe('costs')
+    expect(isSimplePage('costs')).toBe(false)
+    expect(hasPageFilter('costs')).toBe(false)
+    expect(pageResolves({ kind: 'costs' }, facts)).toBe(true)
+    expect(pageResolves({ kind: 'costs', scope: { kind: 'feature', id: 'f' } }, facts)).toBe(true)
+    expect(pageResolves({ kind: 'costs', scope: { kind: 'feature', id: 'weg' } }, facts)).toBe(false)
+    expect(pageResolves({ kind: 'costs', scope: { kind: 'epic', id: 'weg' } }, facts)).toBe(false)
+    expect(pageResolves({ kind: 'costs', scope: { kind: 'session', id: 'weg' } }, facts)).toBe(false)
+    expect(pageResolves({ kind: 'costs', scope: { kind: 'session', id: 's' } }, facts)).toBe(true)
+    expect(pageResolves({ kind: 'costs', scope: { kind: 'ticket', id: 'weg.md' } }, facts)).toBe(false)
+    expect(pageResolves({ kind: 'costs', scope: { kind: 'ticket', id: 'f/01.md' } }, facts)).toBe(true)
+    expect(pageResolves({ kind: 'costs', scope: { kind: 'without-ticket' } }, facts)).toBe(true)
+  })
+
+  it('der Weg zu den Kosten ist ein Eintrag im Verlauf, mit oder ohne Umfang (kosten/06)', () => {
+    const frame = advance(frameOf([{ kind: 'loose', view: { kind: 'grid' } }]), { type: 'costs' })
+    expect(viewOf(frame)).toEqual({ kind: 'costs' })
+    const scoped = advance(frame, { type: 'costs', scope: { kind: 'feature', id: 'f' } })
+    expect(viewOf(scoped)).toEqual({ kind: 'costs', scope: { kind: 'feature', id: 'f' } })
+    expect(viewKey(viewOf(scoped))).not.toBe(viewKey(viewOf(frame)))
+  })
+
+  it('die Überschrift bekommt den Fokus bei Seiten ohne Angaben und bei jeder Kostenseite', () => {
+    expect(headingFocusKey({ kind: 'archive' })).toBe('archive')
+    expect(headingFocusKey({ kind: 'board', feature: 'f' })).toBeUndefined()
+    expect(headingFocusKey({ kind: 'costs' })).not.toBe(
+      headingFocusKey({ kind: 'costs', scope: { kind: 'without-ticket' } })
+    )
   })
 })

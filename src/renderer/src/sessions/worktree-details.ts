@@ -138,3 +138,24 @@ export function cappedList<T>(
   const beyond = Math.max(0, total - list.length)
   return { shown, more: list.length - shown.length, beyond: shown.length === list.length ? beyond : 0 }
 }
+
+/**
+ * Die Datei, deren Zeile nach dem Diff wieder den Fokus bekommt (worktree-management/30):
+ * nur, wenn die Liste zu sehen ist (`hidden`, etwa hinter dem Diff) und der Diff aus ihr kam.
+ */
+export function returningPath(
+  target: WorktreeDiffTarget | undefined,
+  hidden: boolean,
+  owns: (target: WorktreeDiffTarget) => boolean
+): string | undefined {
+  return !hidden && target && owns(target) ? target.path : undefined
+}
+
+/**
+ * Die Zeile von `path` in der Liste (`index`, -1, wenn sie fehlt) und wie viele Zeilen die
+ * Liste dafür zeigt: Steht die Datei hinter `limit`, wächst sie um `MORE_ROWS` über sie hinaus.
+ */
+export function returnRow(rows: readonly ListedFile[], path: string, limit: number): { index: number; limit: number } {
+  const index = rows.findIndex((row) => row.path === path)
+  return { index, limit: index >= limit ? index + MORE_ROWS : limit }
+}

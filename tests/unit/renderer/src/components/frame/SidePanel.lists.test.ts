@@ -1,3 +1,5 @@
+import { config } from '../workflow/workflow-fixture'
+import { useGuideStore } from '@src/renderer/src/stores/guide'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
@@ -44,22 +46,24 @@ const savedView = { id: '00000000-0000-4000-8000-000000000004', name: 'Umsetzung
 const key = (event: string, target: Element) =>
   target.dispatchEvent(new KeyboardEvent('keydown', { key: event, bubbles: true, cancelable: true }))
 
-/** Zwei Sessions und eine Datei in der Anordnung, danach das Raster: Die Anordnung ist behalten. */
+/** Zwei Sessions und eine Datei im Workspace-Tab, danach das Raster: Der Workspace-Tab bleibt dahinter. */
 async function arrangement() {
   useSessionsStore().sessions = [
     session({ id: 'a', title: 'Spec schreiben', status: 'needs-you' }),
     session({ id: 'b', title: 'Tests', status: 'ended' })
   ]
   const view = useViewStore()
+  // Im Workspace-Tab (app-rahmen/92): Im losen Tab ersetzte jede Öffnung die vorige.
+  await view.showWorkspace()
   await view.open({ kind: 'session', id: 'a' as SessionId, reading: false })
   await view.open({ kind: 'session', id: 'b' as SessionId, reading: false })
   await view.open({ kind: 'file', path: 'docs/plan.md' })
-  await view.navigate([{ type: 'park' }, { type: 'grid' }])
+  await view.navigate({ type: 'grid' })
   await flushPromises()
   return view
 }
 
-describe('Seitenleiste Workspace: die Workspaces und die Felder des aktiven (app-rahmen/70)', () => {
+describe('Seitenleiste Workspace: die Workspaces und die Felder des aktiven (app-rahmen/70, 93)', () => {
   const titles = (wrapper: Panel) => rowsOf(wrapper, 'workspace').map((row) => row.get('.title').text())
   const row = (wrapper: Panel, title: string) =>
     rowsOf(wrapper, 'workspace').find((item) => item.get('.title').text() === title)!
@@ -73,15 +77,15 @@ describe('Seitenleiste Workspace: die Workspaces und die Felder des aktiven (app
     return { store, openView }
   }
 
-  it('die Arbeitsanordnung mit der Zahl ihrer Felder, darunter eingerückt je Feld Titel und Statuswort', async () => {
+  it('der unbenannte Workspace-Tab mit „offen“ und der Zahl seiner Felder, darunter eingerückt je Feld Titel und Statuswort', async () => {
     const wrapper = await panel('workspace')
     await arrangement()
     library()
     await flushPromises()
-    expect(titles(wrapper)).toEqual(['Aktuelle Anordnung', 'Spec schreiben', 'Tests', 'plan.md', 'Umsetzung'])
+    expect(titles(wrapper)).toEqual(['Workspace', 'Spec schreiben', 'Tests', 'plan.md', 'Umsetzung'])
     const rows = rowsOf(wrapper, 'workspace')
-    // Das Raster steht im Hauptbereich: Die Anordnung ist behalten, aber nicht offen.
-    expect(rows[0]!.get('.meta').text()).toBe('3 Felder')
+    // Das Raster steht im Hauptbereich: Der Workspace-Tab ist dahinter offen, aber nicht vorn.
+    expect(rows[0]!.get('.meta').text()).toBe('offen · 3 Felder')
     expect(rows[0]!.attributes('aria-current')).toBeUndefined()
     expect(rows[1]!.get('.meta').text()).toBe('braucht dich')
     expect(rows[1]!.get('.meta').classes()).toContain('status-needs-you')
@@ -108,7 +112,7 @@ describe('Seitenleiste Workspace: die Workspaces und die Felder des aktiven (app
     await flushPromises()
     expect(view.view.kind).toBe('open')
     expect(`pane:${view.activePane}`).toBe(second.attributes('data-key'))
-    expect(row(wrapper, 'Aktuelle Anordnung').attributes('aria-current')).toBe('true')
+    expect(row(wrapper, 'Workspace').attributes('aria-current')).toBe('true')
   })
 
   it('Enter macht das Feld mit dem Fokus aktiv', async () => {
@@ -121,27 +125,47 @@ describe('Seitenleiste Workspace: die Workspaces und die Felder des aktiven (app
     expect(`pane:${view.activePane}`).toBe(first.attributes('data-key'))
   })
 
-  it('ein Klick auf einen Workspace wechselt dorthin wie im Umschalter', async () => {
+  it('ein Klick auf einen Workspace öffnet ihn wie im Umschalter, einer auf einen unbenannten Tab zeigt ihn', async () => {
     const wrapper = await panel('workspace')
+    const view = await arrangement()
     const { store, openView } = library()
     await flushPromises()
     await row(wrapper, 'Umsetzung').trigger('click')
     await flushPromises()
     expect(openView).toHaveBeenCalledExactlyOnceWith(savedView.id)
-    await row(wrapper, 'Aktuelle Anordnung').trigger('click')
+    await row(wrapper, 'Workspace').trigger('click')
     await flushPromises()
-    expect(openView).toHaveBeenLastCalledWith(null)
+    expect(view.frontTab?.kind).toBe('workspace')
+    expect(openView).toHaveBeenCalledTimes(1)
     // Solange die Bibliothek schreibt, wechselt ein Klick nicht.
     store.pending = true
     await row(wrapper, 'Umsetzung').trigger('click')
-    expect(openView).toHaveBeenCalledTimes(2)
+    expect(openView).toHaveBeenCalledTimes(1)
   })
 
-  it('eine gespeicherte Ansicht hat ein Kontextmenü, die Arbeitsanordnung nicht', async () => {
+  it('offene Workspaces sagen „offen“, auch ein zweiter unbenannter Tab steht als eigene Zeile', async () => {
     const wrapper = await panel('workspace')
+    const view = await arrangement()
+    library()
+    view.linkTab(view.arrangementTab!.id, savedView.id)
+    await view.newWorkspaceTab()
+    await flushPromises()
+    expect(titles(wrapper)[0]).toBe('Workspace 2')
+    expect(titles(wrapper).at(-1)).toBe('Umsetzung')
+    const saved = row(wrapper, 'Umsetzung')
+    expect(saved.get('.meta').text()).toBe('offen')
+    expect(saved.attributes('aria-current')).toBeUndefined()
+    const fresh = row(wrapper, 'Workspace 2')
+    expect(fresh.get('.meta').text()).toBe('offen · 1 Feld')
+    expect(fresh.attributes('aria-current')).toBe('true')
+  })
+
+  it('eine gespeicherte Ansicht hat ein Kontextmenü, ein unbenannter Tab nicht', async () => {
+    const wrapper = await panel('workspace')
+    await arrangement()
     library()
     await flushPromises()
-    await row(wrapper, 'Aktuelle Anordnung').trigger('contextmenu')
+    await row(wrapper, 'Workspace').trigger('contextmenu')
     expect(wrapper.find('[role="menu"]').exists()).toBe(false)
     await row(wrapper, 'Umsetzung').trigger('contextmenu')
     expect(wrapper.get('[role="menu"]').attributes('aria-label')).toContain('Umsetzung')
@@ -171,13 +195,15 @@ describe('Seitenleiste Workspace: die Workspaces und die Felder des aktiven (app
     expect(document.activeElement).not.toBe(saved.element)
   })
 
-  it('ohne Anordnung steht die Arbeitsanordnung mit 0 Feldern; auf Englisch aus dem Katalog', async () => {
+  it('ohne Workspace-Tab und ohne gespeicherte Ansicht ist die Liste leer; „Aktuelle Anordnung“ gibt es nicht mehr', async () => {
     const wrapper = await panel('workspace')
-    expect(titles(wrapper)).toEqual(['Aktuelle Anordnung'])
-    expect(rowsOf(wrapper, 'workspace')[0]!.get('.meta').text()).toBe('0 Felder')
+    expect(titles(wrapper)).toEqual([])
     mounted?.unmount()
     const english = await panel('workspace', 'en')
-    expect(titles(english)).toEqual(['Current layout'])
+    await useViewStore().newWorkspaceTab()
+    await flushPromises()
+    expect(titles(english)).toEqual(['Workspace', 'Empty pane'])
+    expect(rowsOf(english, 'workspace')[0]!.get('.meta').text()).toBe('open · 1 pane')
   })
 })
 
@@ -214,6 +240,24 @@ describe('Seitenleiste Feature Backlog: die sichtbaren Features (app-rahmen/70)'
       'Beta, 2 Tickets',
       'Gamma, 0 Tickets'
     ])
+  })
+
+  it('folgt der Priorität des Feature Backlogs: Epics mit ihren Features, dann die ohne Epic (workflow-board/60)', async () => {
+    const wrapper = await panel('features')
+    const welt = { id: 'welt', title: 'Welt', description: '', features: ['karte'] }
+    useWorkflowStateStore().config = { ...config, epics: [welt], looseFeatures: ['gamma', 'alpha'] }
+    useWorkflowStateStore().snapshot = snapshot({
+      features: [
+        feature({ id: 'alpha', title: 'Alpha' }),
+        feature({ id: 'dorf', title: 'Dorf', path: '.scratch/dorf', epic: 'welt' }),
+        feature({ id: 'beta', title: 'Beta', path: '.scratch/beta' }),
+        feature({ id: 'gamma', title: 'Gamma', path: '.scratch/gamma' }),
+        feature({ id: 'karte', title: 'Karte', path: '.scratch/karte', epic: 'welt' })
+      ]
+    })
+    await flushPromises()
+    const titles = rowsOf(wrapper, 'features').map((row) => row.get('.title').text())
+    expect(titles).toEqual(['Karte', 'Dorf', 'Gamma', 'Alpha', 'Beta'])
   })
 
   it('ein Klick öffnet das Board; das offene Feature trägt `aria-current`', async () => {
@@ -256,6 +300,72 @@ describe('Seitenleiste Feature Backlog: die sichtbaren Features (app-rahmen/70)'
     await flushPromises()
     expect(useWorkflowNavigationStore().showSunset).toBe(false)
     expect(useViewStore().view).toMatchObject({ kind: 'board', feature: 'beta' })
+  })
+
+  it('klappt Prüftickets aus, folgt dem ältesten Ticket und behält die Auswahl beim Wechsel', async () => {
+    const wrapper = await panel('features')
+    const board = useWorkflowStateStore()
+    const navigation = useWorkflowNavigationStore()
+    const first = ticket({
+      path: '.scratch/alpha/issues/01-a.md',
+      feature: 'alpha',
+      stage: 'verify',
+      title: 'Dialog',
+      number: '01'
+    })
+    const next = ticket({
+      path: '.scratch/beta/issues/01-b.md',
+      feature: 'beta',
+      stage: 'verify',
+      title: 'Vorschau',
+      number: '01'
+    })
+    board.config = config
+    board.snapshot = {
+      ...snapshot({ features: [feature(), feature({ id: 'beta', title: 'Beta' })], tickets: [first, next] }),
+      reviewSince: { [first.path]: 2000, [next.path]: 1000 }
+    }
+    navigation.showFeatures()
+    await flushPromises()
+    const group = wrapper.get('#sidebar-panel-features [data-key="alpha"]')
+    key('ArrowRight', group.element)
+    await flushPromises()
+    expect(group.get('button').attributes('aria-expanded')).toBe('true')
+    key('ArrowLeft', group.element)
+    await flushPromises()
+    expect(group.get('button').attributes('aria-expanded')).toBe('false')
+    await group.get('button').trigger('click')
+    expect(group.get('button').attributes('aria-expanded')).toBe('true')
+    await rowsOf(wrapper, 'features')
+      .find((row) => row.attributes('data-key') === first.path)!
+      .trigger('click')
+    await flushPromises()
+    const items = () => wrapper.findAll<HTMLButtonElement>('.review-queue button')
+    expect(items().map((row) => row.get('strong').text())).toEqual(['Vorschau', 'Dialog'])
+    expect(items()[1]!.attributes('aria-current')).toBe('page')
+    expect(wrapper.find('#sidebar-panel-features [data-action="plus"]').exists()).toBe(false)
+    const guide = useGuideStore().of(first.path)
+    useGuideStore().progress = { path: first.path, verified: 2, total: 3 }
+    await flushPromises()
+    expect(items()[1]!.text()).toContain('2 von 3 nachgewiesen')
+    guide.paused = true
+    await flushPromises()
+    expect(items()[1]!.text()).toContain('Prüfung pausiert')
+    items()[1]!.element.focus()
+    key('ArrowUp', items()[1]!.element)
+    expect(document.activeElement).toBe(items()[0]!.element)
+    await items()[0]!.trigger('click')
+    await flushPromises()
+    expect(useViewStore().view).toMatchObject({ kind: 'review', path: next.path })
+    expect(items()[0]!.attributes('aria-current')).toBe('page')
+    board.snapshot = { ...board.snapshot!, tickets: [first, { ...next, status: 'resolved', stage: 'closed' }] }
+    await flushPromises()
+    expect(wrapper.get('.queue-label').text()).toContain('1')
+    expect(wrapper.get('.queue-item[aria-current]').text()).toContain('Abgenommen')
+    navigation.showFeatures()
+    await flushPromises()
+    expect(wrapper.find('.review-queue').exists()).toBe(false)
+    expect(wrapper.get('.expand-reviews').attributes('aria-expanded')).toBe('true')
   })
 
   it('ohne Features ein Wort, kein Hinweissatz; auf Englisch aus dem Katalog', async () => {

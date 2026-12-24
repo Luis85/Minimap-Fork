@@ -6,9 +6,6 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { mountWithApp } from '@tests/unit/mount'
 import { m } from '@src/renderer/src/composables/use-i18n'
 import DiagramTools from '@src/renderer/src/components/preview/DiagramTools.vue'
-// Der Betrachter wird in DiagramTools verzögert geladen. Vorab geladen endet sein Import nicht erst nach dem Abbau der
-// Umgebung (infrastructure/24: sonst „Cannot load … after the environment was torn down“ unter Last).
-import '@src/renderer/src/components/preview/ImageViewer.vue'
 
 function deferred<T>() {
   let resolve!: (value: T) => void

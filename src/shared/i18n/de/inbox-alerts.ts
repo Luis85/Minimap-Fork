@@ -1,7 +1,6 @@
 export const inboxAlerts = {
   title: 'Minimap · Inbox',
   count: (n: number) => (n === 1 ? 'Ein neuer Hinweis' : n + ' neue Hinweise'),
-  delivery: 'Ausgabe',
   enabled: 'Desktop-Benachrichtigungen',
   events: 'Ereignisse',
   kinds: {

@@ -6,6 +6,7 @@ import {
   canSunset,
   editDirty,
   editEffect,
+  featureEditRequest,
   restoresTickets,
   SHOWN_TICKETS
 } from '@src/renderer/src/workflow/feature-dialogs'
@@ -26,6 +27,10 @@ describe('editDirty', () => {
 
   it('ist ohne Feature nein', () => {
     expect(editDirty(undefined, 'x', 'y')).toBe(false)
+  })
+
+  it('ist ja, wenn sich ein anderes Feld geändert hat: Epic oder Autopilot (workflow-board/62)', () => {
+    expect(editDirty(alpha, 'Alpha', 'Erstes Feature.', true)).toBe(true)
   })
 })
 
@@ -87,5 +92,30 @@ describe('affectedTickets', () => {
     expect(seven.shown.map(({ number }) => number)).toEqual(['01', '02', '03', '04', '05'])
     expect(seven.more).toBe(2)
     expect(affectedTickets([])).toEqual({ affected: [], shown: [], more: 0 })
+  })
+})
+
+describe('featureEditRequest', () => {
+  const feature = { id: 'alpha', specHash: 'h1' }
+
+  it('schreibt den Namen ohne Leerraum am Rand gegen den gelesenen Stand; ein unverändertes Epic bleibt weg', () => {
+    expect(featureEditRequest(feature, '  Alpha ', 'Text', { changed: false, id: 'welt' })).toEqual({
+      feature: 'alpha',
+      hash: 'h1',
+      title: 'Alpha',
+      description: 'Text'
+    })
+  })
+
+  it('nimmt ein geändertes Epic mit, auch leer zum Entfernen', () => {
+    expect(featureEditRequest(feature, 'Alpha', '', { changed: true, id: 'welt' })).toMatchObject({ epic: 'welt' })
+    expect(featureEditRequest(feature, 'Alpha', '', { changed: true, id: '' })).toMatchObject({ epic: '' })
+  })
+
+  it('nimmt den Autopilot nur mit, wenn er sich geändert hat (workflow-board/62)', () => {
+    const epic = { changed: false, id: '' }
+    expect(featureEditRequest(feature, 'Alpha', '', epic, true)).toMatchObject({ autopilot: true })
+    expect(featureEditRequest(feature, 'Alpha', '', epic, false)).toMatchObject({ autopilot: false })
+    expect(featureEditRequest(feature, 'Alpha', '', epic)).not.toHaveProperty('autopilot')
   })
 })

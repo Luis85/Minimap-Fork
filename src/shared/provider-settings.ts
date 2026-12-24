@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import { instanceId, providerTarget, type ProviderTarget } from './sessions/provider-offer'
+import { instanceId, providerTarget, type ProviderTarget } from './sessions/provider-target'
 import { environmentPolicy } from './sessions/provider-policy'
 
 export const targets = {
@@ -7,7 +7,9 @@ export const targets = {
   direct: v.parse(providerTarget, { instanceId: 'codex', kind: 'terminal' }),
   claudeChat: v.parse(providerTarget, { instanceId: 'claude', kind: 'native' }),
   chat: v.parse(providerTarget, { instanceId: 'codex', kind: 'native' }),
-  gemini: v.parse(providerTarget, { instanceId: 'gemini', kind: 'terminal' })
+  gemini: v.parse(providerTarget, { instanceId: 'gemini', kind: 'terminal' }),
+  // Nur als Chat (G1): Ollama hat keine Agenten-CLI, die ein Terminal tragen könnte.
+  ollama: v.parse(providerTarget, { instanceId: 'ollama', kind: 'native' })
 }
 export function sameTarget(a: ProviderTarget, b: ProviderTarget) {
   return a.instanceId === b.instanceId && a.kind === b.kind
@@ -15,11 +17,17 @@ export function sameTarget(a: ProviderTarget, b: ProviderTarget) {
 export const globalPreferences = v.strictObject({
   primary: providerTarget,
   remember: v.boolean(),
-  direct: v.boolean(),
   disabled: v.pipe(v.array(instanceId), v.maxLength(100))
 })
+/**
+ * Das Standardkonto für alle Ordner und für diesen (mehrere-konten/06, Q3, Q15): die Kennung eines eingetragenen Kontos.
+ * Ohne Eintrag gilt für den Ordner das globale, sonst das erste Konto.
+ */
+const accountDefaults = v.object({ account: v.exactOptional(instanceId), folderAccount: v.exactOptional(instanceId) })
+export type AccountDefaults = v.InferOutput<typeof accountDefaults>
 const fields = {
   ...globalPreferences.entries,
+  ...accountDefaults.entries,
   folder: v.nullable(providerTarget),
   policy: v.nullable(environmentPolicy)
 }
@@ -51,7 +59,8 @@ export const preferencesReply = v.union([
   v.strictObject({ value: preferences }),
   v.strictObject({ reason: settingsReason })
 ])
-export const executableAction = v.picklist(['test', 'choose', 'reset'])
+/** Nur „prüfen“: Wählen und Zurücksetzen des Programms gehen über `cliCalls.program` (cli-aufrufe/07). */
+export const executableAction = v.picklist(['test'])
 export const executableReply = v.union([
   v.strictObject({ value: v.nullable(executableFile) }),
   v.strictObject({ reason: settingsReason })

@@ -16,6 +16,7 @@ import { useDragStore } from '@src/renderer/src/stores/drag'
 import { useOverlaysStore } from '@src/renderer/src/stores/overlays'
 import { useDrawerStore } from '@src/renderer/src/stores/drawer'
 import { useRightSidebarStore } from '@src/renderer/src/stores/right-sidebar'
+import { useReviewChatStore } from '@src/renderer/src/stores/review-chat'
 import { useShellsStore } from '@src/renderer/src/stores/shells'
 import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import { useViewStore } from '@src/renderer/src/stores/view'
@@ -78,6 +79,7 @@ describe('Fokusmodus der Markdown-Datei', () => {
   async function fileView() {
     const { wrapper, terminals, api } = await view(false, true)
     const main = useViewStore()
+    await main.showWorkspace()
     await main.open({ kind: 'session', id: review.id, reading: false })
     await main.open({ kind: 'file', path: 'plan.md' })
     await flushPromises()
@@ -136,7 +138,7 @@ describe('Fokusmodus der Markdown-Datei', () => {
     await nextTick()
     expect(drawer.rightExpanded).toBe(true)
     await wrapper.get('button.document-focus').trigger('click')
-    await main.park()
+    await main.navigate({ type: 'grid' })
     await flushPromises()
     expect(drawer.rightExpanded).toBe(true)
     expect(wrapper.get('#environment-explorer').isVisible()).toBe(true)
@@ -181,24 +183,17 @@ describe('EnvironmentView: Schublade und Fokus im Arbeitsbereich (app-rahmen/51)
     expect(document.activeElement).toBe(wrapper.get('.overview h1').element)
   })
 
-  it('eine Session aus dem Baum öffnet die Detailansicht und schließt die Schublade', async () => {
+  it('eine Session aus dem Baum öffnet im losen Tab und schließt die Schublade', async () => {
     const { wrapper, drawer } = await narrowView()
     void useViewStore().navigate({ type: 'show', content: { kind: 'file', path: 'a.md' } })
     await flushPromises()
     drawer.open = true
     await useSidebarActions().open(review)
     await flushPromises()
-    expect(useViewStore().view.kind).toBe('detail')
+    expect(useViewStore().frontTab?.kind).toBe('loose')
     expect(useViewStore().activeTerminal).toBe(review.id)
     expect(drawer.visible).toBe(false)
-    expect(document.activeElement).toBe(wrapper.get('.item-detail .field').element)
-  })
-
-  it('ohne offene Schublade setzt Schließen keine Marke', async () => {
-    await view()
-    const drawer = useDrawerStore()
-    drawer.close({ focusWorkspace: true })
-    expect(drawer.focusWorkspace).toBe(false)
+    expect(document.activeElement).toBe(wrapper.get('.field.alone').element)
   })
 
   it('Esc schließt die Schublade, der Fokus geht an den Knopf', async () => {
@@ -235,7 +230,7 @@ describe('EnvironmentView: Schublade und Fokus im Arbeitsbereich (app-rahmen/51)
     const main = useViewStore()
     const sidebar = useRightSidebarStore()
     await main.open({ kind: 'session', id: review.id, reading: false })
-    await main.park()
+    await main.navigate({ type: 'grid' })
     const open = terminals.openIds
 
     await sidebar.showSession(review)
@@ -248,6 +243,19 @@ describe('EnvironmentView: Schublade und Fokus im Arbeitsbereich (app-rahmen/51)
     expect(sidebar.sessionId).toBeUndefined()
     expect(main.paneOfTerminal(review.id)).toBeDefined()
     expect(terminals.openIds).toBe(open)
+  })
+
+  it('blendet die leere Seitenleiste aus, solange der Prüfchat dort Eingaben annimmt', async () => {
+    const { wrapper } = await view()
+    const chat = useReviewChatStore()
+    chat.open('.scratch/demo/issues/01-test.md')
+    await nextTick()
+    const panel = wrapper.get('#environment-right-sidebar')
+    expect(panel.get('.empty-sidebar').isVisible()).toBe(false)
+    chat.close()
+    useDrawerStore().revealRight()
+    await nextTick()
+    expect(panel.get('.empty-sidebar').isVisible()).toBe(true)
   })
 
   it('leert die rechte Seitenleiste und fokussiert die Aktionen, ohne ein Terminal zu beenden', async () => {
@@ -345,19 +353,23 @@ describe('EnvironmentView: Schublade und Fokus im Arbeitsbereich (app-rahmen/51)
   })
 })
 
-it('Workspace im Ribbon stellt dieselbe Anordnung wieder her (app-rahmen/65)', async () => {
+it('Workspace im Ribbon stellt dieselbe Anordnung wieder her (app-rahmen/65, 92)', async () => {
   const { wrapper } = await view(true)
   const main = useViewStore()
+  await main.showWorkspace()
   await main.open({ kind: 'file', path: 'a.md' })
   await main.open({ kind: 'file', path: 'b.md' })
   await flushPromises()
   const workspace = main.arrangement
   const pane = wrapper.get(`[data-pane="${main.activePane}"]`).element
   main.toggleMaximized()
-  await main.showDetail({ kind: 'file', path: 'b.md' })
+  await main.showAlone({ kind: 'file', path: 'c.md' })
   await flushPromises()
   expect(main.maximized).toBeUndefined()
-  expect(wrapper.get('.item-detail .field').element).toBe(pane)
+  // Der Workspace-Tab bleibt hinter dem losen Tab montiert (Entscheidung 20).
+  expect(main.frontTab?.kind).toBe('loose')
+  expect(pane.isConnected).toBe(true)
+  expect(pane.closest('[inert]')).not.toBeNull()
   const row = wrapper.get('#ribbon-workspace')
   // Der Workspace trägt seit dem Zusammenlegen die Sessions, die dich brauchen, im Namen.
   expect(row.attributes('aria-label')).toMatch(/^Workspace(, |$)/)
@@ -381,9 +393,6 @@ it('öffnet den Workspace-Umschalter aus einem Feld vor dessen Tastaturbehandlun
   await vi.dynamicImportSettled()
   const opener = wrapper.get<HTMLButtonElement>('button.choose-session').element
   const heading = wrapper.get('.empty-pane header').element
-  // happy-dom gibt auch für die ausgeblendete Übersicht ein Rechteck zurück.
-  const overview = wrapper.get('[data-workspace-quick]').element
-  vi.spyOn(overview, 'getClientRects').mockReturnValue(Object.assign([], { item: () => null }))
   const fieldHandler = vi.fn()
   opener.addEventListener('keydown', fieldHandler, { once: true })
   opener.focus()
@@ -414,31 +423,18 @@ it('öffnet den Workspace-Umschalter aus einem Feld vor dessen Tastaturbehandlun
   expect(document.activeElement).toBe(opener)
 })
 
-// Was die Suche mit dem Ziel tut (Platz füllen, verspätete Wahl verwerfen), prüft `AppSearch.files.test.ts` (suche/04).
-describe('Datei im freien Platz einer Vorlage wählen (app-rahmen/58)', () => {
-  async function pickInSlot() {
-    const { wrapper } = await view()
-    const main = useViewStore()
-    const dialogs = useDialogsStore()
-    await main.switchWorkspace({ ...single('p1'), durable: true })
-    const pane = main.activePane!
-    const chooser = await vi.waitFor(() => wrapper.get('button.choose-file'))
-    await chooser.trigger('click')
-    return { main, pane, dialogs }
-  }
-
-  it('öffnet die Suche mit „Dateien“ und dem Platz als Ziel', async () => {
-    const { main, pane, dialogs } = await pickInSlot()
-    expect(dialogs.open).toEqual({ kind: 'app-search', tab: 'files', target: { pane, owner: main.restorations } })
-  })
-
-  it('das Ziel veraltet mit dem Wechsel der Ansichtszuordnung', async () => {
-    const { main, pane, dialogs } = await pickInSlot()
-    const open = dialogs.open
-    const owner = open?.kind === 'app-search' ? open.target?.owner : undefined
-    // Beim Speichern als Ansicht kann dieselbe Feld-ID eine neue Zuordnung bekommen.
-    main.retainWorkspaceSlots()
-    expect(main.activePane).toBe(pane)
-    expect(main.restorations).toBeGreaterThan(owner!)
+// Was die Suche mit dem Ziel tut (Platz füllen, verspätete Wahl verwerfen), prüft `AppSearch.files.test.ts` (suche/04);
+// dass das Ziel mit dem Wechsel der Ansichtszuordnung veraltet, `view.retain-slots.node.test.ts`.
+it('„Datei wählen“ im freien Platz einer Vorlage öffnet die Suche mit „Dateien“ und dem Platz als Ziel (app-rahmen/58)', async () => {
+  const { wrapper } = await view()
+  const main = useViewStore()
+  await main.switchWorkspace({ ...single('p1'), durable: true })
+  const pane = main.activePane!
+  const chooser = await vi.waitFor(() => wrapper.get('button.choose-file'))
+  await chooser.trigger('click')
+  expect(useDialogsStore().open).toEqual({
+    kind: 'app-search',
+    tab: 'files',
+    target: { pane, owner: main.restorations }
   })
 })

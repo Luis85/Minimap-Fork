@@ -1,26 +1,26 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
-import { hasId, isSettled, type TileSession } from '../../sessions/raster-tiles'
+import { isSettled, type TileSession } from '../../sessions/raster-tiles'
 import { tileWorktree } from '../../sessions/worktree-facts'
 import { useMessages } from '../../composables/use-i18n'
 import { shortModel } from '../../sessions/model-name'
+import { useNewTabClick } from '../../composables/use-new-tab-click'
 import { useNow } from '../../composables/use-now'
 import { useSidebarDragSource } from '../../composables/use-sidebar-drag-source'
 import { useTileSlot } from '../../composables/use-tile-slot'
 import {
-  canOpen,
-  hasFailed,
-  isStarting,
+  openable,
   pulseDelay,
   startStatusText,
   startTitle,
   tileOriginLine,
   tileSummary,
-  tileSurface
+  tileTerminal
 } from '../../sessions/session-facts'
 import { runsElsewhere } from '../../../../shared/session'
 import { endingStatus, statusClass, sessionStatusTitle } from '../../sessions/status'
 import { providerOf } from '../../sessions/session-identity'
+import { useAccountsStore } from '../../stores/accounts'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useSessionsStore } from '../../stores/sessions'
 import { useNewSessionStore } from '../../stores/new-session'
@@ -48,13 +48,15 @@ const props = defineProps<{
   withoutWorktree?: boolean
 }>()
 const emit = defineEmits<{
-  open: []
+  /** `newTab`: Mod+Klick oder Mittelklick (app-rahmen/92). */
+  open: [newTab: boolean]
   /** Die Stelle auf der Kachel für das Terminal der Session, oder `undefined`: keine mehr. */
   slot: [sessionId: Exclude<TileSession['id'], ''>, element: HTMLElement | undefined]
 }>()
 
 const terminals = useTerminalsStore()
 const inventory = useSessionsStore()
+const accounts = useAccountsStore()
 
 const newSessions = useNewSessionStore()
 
@@ -62,6 +64,7 @@ const sessionMenu = useSessionMenuStore()
 const view = useViewStore()
 const notices = useNoticesStore()
 const t = useMessages()
+const newTabClick = useNewTabClick()
 /** Die Session steht in der Anordnung hinter dem Raster (app-rahmen/43): Ein Klick führt in ihr Feld. */
 const inLayout = computed(() => !!props.session.id && view.sessionsInArrangement.has(props.session.id))
 const sidebar = useRightSidebarStore()
@@ -78,46 +81,23 @@ const now = useNow()
 
 // Neu gesetzt, sobald der Status wechselt.
 const pulse = computed(() => pulseDelay(props.session.status, Date.now()))
-const hasTerminal = computed(() => !!props.session.id && terminals.openIds.includes(props.session.id))
+const terminal = computed(() => tileTerminal(props.session.id, !!props.provisional, terminals))
 // Auch die Meldung eines gescheiterten Terminals soll man öffnen können.
-const openable = computed(() => props.provisional || hasTerminal.value || canOpen(props.session))
-/** Der Aufbau: ohne ID der des Starts. */
-const build = computed(() => (props.session.id ? terminals.builds.get(props.session.id) : terminals.newSession?.build))
-/** Eine Terminal-Fläche hat die Kachel, sobald es ein Terminal gibt oder die Session startet. */
-const hasSurface = computed(() => hasTerminal.value || !!props.provisional)
+const opens = computed(() => props.provisional || openable(props.session, terminals.openIds))
 
 useTileSlot(() => props.session.id, useTemplateRef('slot'), useTemplateRef('tile'), {
   slot: (id, element) => emit('slot', id, element),
   setVisible: (id, visible) => terminals.setTileVisible(id, visible)
 })
-/** Das Terminal wartet, bis es anhängen darf. */
-const queued = computed(() => hasId(props.session) && terminals.waitsForTurn(props.session.id))
-
-/** Die neue Session heißt „startet“, bis das Terminal steht, oder „gescheitert“. */
-const starting = computed(() => isStarting(build.value))
-const failed = computed(() => hasFailed(build.value, !props.session.id && !!terminals.newSession?.failure))
-
-/** Was die Terminal-Fläche zeigt, solange es kein Bild gibt (T1): nur hier, einmal. */
-const surface = computed(() =>
-  tileSurface({
-    hasSurface: hasSurface.value,
-    build: build.value,
-    failed: failed.value,
-    queued: queued.value
-  })
-)
 
 /** Bis zum Titel der gewünschte Name, bei einer neuen Session sonst „Neue Session“, nie „–“ (L3). */
-const titleText = computed(() => startTitle(props.session, build.value, !!props.provisional))
+const titleText = computed(() => startTitle(props.session, terminal.value.build, !!props.provisional))
 /** Solange sie beendet wird: „wird beendet …“ mit Kreis statt des Statusworts. */
 const ending = computed(() => endingStatus(notices.stopPhaseOf(props.session.id)))
 const statusText = computed(
   () =>
     ending.value?.text ??
-    (startStatusText(props.session.status, build.value, {
-      starting: starting.value,
-      failed: failed.value
-    }) ||
+    (startStatusText(props.session.status, terminal.value.build, terminal.value) ||
       inventory.statusFallback(props.session.id))
 )
 /** Das Model kurz (`model-name.ts`); der Tooltip nennt es ganz. */
@@ -149,14 +129,21 @@ function showMenu(): void {
   if (isSettled(props.session, props.provisional)) sessionMenu.showMenu(props.session)
 }
 
-function open(): void {
-  if (openable.value) emit('open')
+/** Mod+Klick und Mittelklick öffnen in einem neuen Tab (app-rahmen/92). */
+function open(event?: MouseEvent): void {
+  if (opens.value) emit('open', !!event && newTabClick(event))
+}
+
+function onAuxclick(event: MouseEvent): void {
+  if (event.button !== 1) return
+  event.preventDefault()
+  open(event)
 }
 
 /** Neue Session: der Start noch einmal; sonst das Terminal neu anhängen. */
 function retry(): void {
-  if (!props.session.id) void newSessions.retryNewSession()
-  else terminals.retryAttach(props.session.id)
+  if (props.session.id) terminals.retryAttach(props.session.id)
+  else void newSessions.retryNewSession()
 }
 </script>
 
@@ -164,20 +151,24 @@ function retry(): void {
   <article
     ref="tile"
     class="tile session"
-    :class="[statusClass(session.status), { openable, 'has-live': hasTerminal, 'starting-tile': provisional, failed }]"
+    :class="[
+      statusClass(session.status),
+      { openable: opens, 'has-live': terminal.hasTerminal, 'starting-tile': provisional, failed: terminal.failed }
+    ]"
     :style="pulseStyle"
-    @click="open"
+    @click="open($event)"
+    @auxclick="onAuxclick"
     @contextmenu.prevent="showMenu"
   >
     <div class="heading">
       <h2 class="title" :title="titleText">
         <button
-          v-if="openable"
+          v-if="opens"
           type="button"
           class="open-session"
           :aria-label="openLabel"
           v-bind="sidebarDrag.bind(dragSource)"
-          @click.stop="open"
+          @click.stop="open($event)"
         >
           <span>{{ titleText }}</span>
         </button>
@@ -202,13 +193,18 @@ function retry(): void {
     <!-- Die letzte Nachricht steht immer hier, über der Fläche, mit und ohne Terminal (app-rahmen/21, F1). -->
     <p class="message" :title="session.lastMessage">{{ session.lastMessage }}</p>
     <!-- Hierher zieht das Live-Terminal der Session. Darüber, bis das Bild steht: Schritt oder Fehler. -->
-    <div v-if="hasSurface" ref="slot" class="live">
-      <SessionReconnect v-if="build?.restartBlocked" @retry="retry" />
-      <TileSurface v-else-if="surface" :text="surface.text" :retry="surface.retry" @retry="retry" />
+    <div v-if="terminal.hasSurface" ref="slot" class="live">
+      <SessionReconnect v-if="terminal.build?.restartBlocked" @retry="retry" />
+      <TileSurface
+        v-else-if="terminal.surface"
+        :text="terminal.surface.text"
+        :retry="terminal.surface.retry"
+        @retry="retry"
+      />
     </div>
     <TileSummary v-else :summary="summary" />
     <footer class="tile-meta">
-      <ProviderBadge v-if="!provisional" :provider-id="providerOf(session)" />
+      <ProviderBadge v-if="!provisional" :provider-id="providerOf(session)" :account="accounts.nameOf(session)" />
       <p v-if="origin" class="location" :title="origin.title">
         <AppIcon v-if="origin.icon" :name="origin.icon" />
         {{ origin.text }}
@@ -218,13 +214,21 @@ function retry(): void {
       <p class="in-layout" :hidden="!placed">
         {{ placedText }}
       </p>
-      <TicketLink v-if="isSettled(session, provisional)" :session-id="session.id" />
+      <TicketLink v-if="isSettled(session, provisional)" :session-id="session.id" :status="session.status" />
     </footer>
   </article>
 </template>
 
 <style scoped>
 /* Rahmen, Kopf, Fläche und Fußzeile wie jede Kachel: `.tile` in styles/components.css. */
+/*
+ * Im Feld steht unter dem Terminal einer Session ihre Fußzeile (SessionFooter.vue): Die Vorschau
+ * rechnet sie mit, damit Kachel und Feld gleich viele Zeilen zeigen. Eine Shell hat keine.
+ */
+.session {
+  --terminal-footer-height: var(--session-footer-height);
+}
+
 .session.status-needs-you {
   --frame: var(--amber-line-strong);
   background: var(--amber-bg);
@@ -330,6 +334,25 @@ function retry(): void {
 
 .starting-tile {
   cursor: pointer;
+}
+
+/* Der zusätzliche Chip bleibt in derselben Fußzeile. */
+.tile-meta:has(.review-chip) {
+  gap: 5px;
+}
+.tile-meta:has(.review-chip) .location {
+  min-width: 0;
+  flex-shrink: 1;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* Mit Kontoname gibt zuerst die Herkunft nach (ihr Tooltip nennt sie ganz), damit Subagents und Ticket stehen bleiben. */
+.tile-meta:has(.provider-badge.named) .location {
+  min-width: 13px;
+  flex-shrink: 20;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 /* Das Ticket steht immer ganz rechts, mit und ohne Ort und Subagents. */

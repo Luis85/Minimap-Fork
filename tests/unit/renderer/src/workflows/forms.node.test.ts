@@ -1,6 +1,13 @@
 import { describe, it, expect } from 'vitest'
 import type { WorkflowDefinition } from '@src/shared/workflows/model'
-import { fieldSources, previewPrompt, exampleValue, applySettings, validRows } from '@src/renderer/src/workflows/forms'
+import {
+  fieldSources,
+  previewPrompt,
+  exampleValue,
+  applySettings,
+  previousServices,
+  validRows
+} from '@src/renderer/src/workflows/forms'
 
 const doc: WorkflowDefinition = {
   id: 'w',
@@ -58,5 +65,24 @@ describe('Formulare und Vorschau im Inspektor', () => {
     expect(changed.nodes[0]?.settings).toEqual({ prompt: 'neu', future: { x: 1 } })
     expect(doc.nodes[0]?.settings?.['model']).toBe('base')
     expect(applySettings(doc, 'weg', { prompt: 'x' })).toBe(doc)
+  })
+})
+
+describe('previousServices: Ziele der Rücknahme (infrastructure/27)', () => {
+  it('die anderen Dienste des Ablaufs mit Namen, ohne Namen mit ID', () => {
+    const box = { x: 0, y: 0, width: 140, height: 80 }
+    const services: WorkflowDefinition = {
+      ...doc,
+      nodes: [
+        { id: 'a', kind: 'service', name: 'Bauen', ...box },
+        { id: 'b', kind: 'service', ...box },
+        { id: 'c', kind: 'prompt', ...box }
+      ]
+    }
+    expect(previousServices(services, services.nodes[0]!)).toEqual([{ id: 'b', title: 'b' }])
+    expect(previousServices(services, services.nodes[2]!)).toEqual([
+      { id: 'a', title: 'Bauen' },
+      { id: 'b', title: 'b' }
+    ])
   })
 })

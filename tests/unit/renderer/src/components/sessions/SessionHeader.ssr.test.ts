@@ -11,7 +11,7 @@ const session = (extra: Partial<Session> = {}): Session =>
 describe('SessionHeader', () => {
   beforeEach(() => setActivePinia(createPinia()))
 
-  it('zeigt Titel, Status, Model, Ort und Subagents einer Session', async () => {
+  it('zeigt Titel und Status einer Session in einer Zeile; Model, Ort und Subagents stehen in der Fußzeile', async () => {
     const html = await renderHtml(SessionHeader, {
       sessionId: 's1',
       sessions: [
@@ -24,9 +24,10 @@ describe('SessionHeader', () => {
     expect(html).toContain('<header class="bar status-running">')
     expect(html).toContain('<h1 class="title" title="Entwurf">\n<svg class="line-icon small title-icon"')
     expect(html).toContain('<span class="status-word" title="läuft: arbeitet, du musst nichts tun">läuft</span>')
-    expect(html).toContain('<span class="fact model" title="Modell">claude-opus</span>')
-    expect(html).toContain('<span class="fact" title="Läuft im Hintergrund.">Hintergrund</span>')
-    expect(html).toContain('<span class="fact subagent-count" title="Suche · läuft">1 Subagent</span>')
+    expect(html).not.toContain('claude-opus')
+    expect(html).not.toContain('Hintergrund')
+    expect(html).not.toContain('subagent-count')
+    expect(html).not.toContain('class="facts"')
     // Umbenennen und Beenden liegen im ⋯-Menü (app-rahmen/38); ✕ nur, wenn mehr als ein Feld offen ist.
     expect(html).toContain('class="button quiet square pane-more"')
     expect(html).toContain('class="button quiet square split-session"')
@@ -61,6 +62,6 @@ describe('SessionHeader', () => {
     const without = await renderHtml(SessionHeader, { sessionId: 's1', sessions: [session()] })
     const withTakeOver = await renderHtml(SessionHeader, { sessionId: 's1', sessions: [session()], takeOver: true })
     expect(without).not.toContain('Übernehmen')
-    expect(withTakeOver).toContain('<button type="button" class="button">Übernehmen</button>')
+    expect(withTakeOver).toContain('<button type="button" class="button take-over">Übernehmen</button>')
   })
 })

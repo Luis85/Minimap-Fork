@@ -4,9 +4,12 @@ import WorktreeTop from '@src/renderer/src/components/sessions/WorktreeTop.vue'
 import type { WorktreeView } from '@src/shared/git/worktrees'
 import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 import { useWorktreeDetailsStore } from '@src/renderer/src/stores/worktree-details'
+import { useWorktreeManagementStore } from '@src/renderer/src/stores/worktree-management'
 import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
 import { useWorktreePreparationStore } from '@src/renderer/src/stores/worktree-preparation'
 import { useShellsStore } from '@src/renderer/src/stores/shells'
+import { useSidebarStore } from '@src/renderer/src/stores/sidebar'
+import { useViewStore } from '@src/renderer/src/stores/view'
 import { defaultConfig } from '@src/shared/workflow/config'
 import type { Ticket } from '@src/shared/workflow/model'
 import { snapshot, ticket } from '@tests/unit/builders'
@@ -127,7 +130,7 @@ describe('WorktreeTop: Zustand und Schritt (worktree-management/24, 28)', () => 
     expect(step(wrapper)).toEqual(['Eintrag entfernen …'])
     expect(tools(wrapper)).toEqual(['Pfad kopieren'])
     await wrapper.get('.button.primary').trigger('click')
-    expect(useWorktreesStore().removingEntries).toBe(true)
+    expect(useWorktreeManagementStore().removingEntries).toBe(true)
   })
 
   it('fehlt mit fremder Sperre: „fremd gesperrt“, keine Aktion zum Entfernen', async () => {
@@ -141,12 +144,12 @@ describe('WorktreeTop: Zustand und Schritt (worktree-management/24, 28)', () => 
     const { wrapper } = await top(worktree({ state: { kind: 'merged' } }))
     expect(step(wrapper)).toEqual(['Aufräumen'])
     await wrapper.get('.button.primary').trigger('click')
-    expect(useWorktreesStore().cleaning).toBe(PATH)
+    expect(useWorktreeManagementStore().cleaning).toBe(PATH)
     useWorktreesStore().worktrees = [worktree({ state: { kind: 'merged' }, offBase: { mainBranch: 'x' } })]
     await flushPromises()
     expect(step(wrapper)).toEqual(['Worktree entfernen …'])
     await wrapper.get('.button.primary').trigger('click')
-    expect(useWorktreesStore().removingWorktree).toBe(PATH)
+    expect(useWorktreeManagementStore().removingWorktree).toBe(PATH)
   })
 
   it('gesperrt: sichtbar, fokussierbar, mit dem Grund im Namen; ein Klick tut nichts', async () => {
@@ -158,7 +161,7 @@ describe('WorktreeTop: Zustand und Schritt (worktree-management/24, 28)', () => 
     expect(button.attributes('aria-disabled')).toBe('true')
     expect(button.attributes('disabled')).toBeUndefined()
     await button.trigger('click')
-    expect(useWorktreesStore().cleaning).toBeUndefined()
+    expect(useWorktreeManagementStore().cleaning).toBeUndefined()
   })
 
   it('auch ein gesperrtes Werkzeug bleibt in der Tab-Folge und nennt den Grund (worktree-management/33)', async () => {
@@ -170,7 +173,7 @@ describe('WorktreeTop: Zustand und Schritt (worktree-management/24, 28)', () => 
     expect(held[0]!.attributes('disabled')).toBeUndefined()
     expect(held[0]!.attributes('tabindex')).toBeUndefined()
     await held[0]!.trigger('click')
-    expect(useWorktreesStore().removingWorktree).toBeUndefined()
+    expect(useWorktreeManagementStore().removingWorktree).toBeUndefined()
   })
 
   it('der Rückweg ist eine benannte Navigation, auch beim Hauptordner (worktree-management/33)', async () => {
@@ -181,6 +184,17 @@ describe('WorktreeTop: Zustand und Schritt (worktree-management/24, 28)', () => 
       expect(nav.get('button').text()).toBe('Alle Sessions')
       wrapper.unmount()
     }
+  })
+
+  it('im Bereich Arbeitsstände führt der Rückweg zu den Arbeitsständen (M15, Ticket 74)', async () => {
+    const { wrapper } = await top(worktree())
+    useSidebarStore().setArea('/repo', 'workContexts')
+    await flushPromises()
+    const back = wrapper.get('nav button')
+    expect(back.text()).toBe('Arbeitsstände')
+    await back.trigger('click')
+    await flushPromises()
+    expect(useViewStore().view).toMatchObject({ kind: 'workContext' })
   })
 })
 
@@ -256,10 +270,10 @@ describe('WorktreeTop: der Hauptordner als eigenes Objekt (worktree-management/3
     expect(step(wrapper)).toEqual([])
     expect(tools(wrapper)).toEqual(['Im Explorer öffnen', 'Im Terminal öffnen', 'Pfad kopieren'])
     expect(wrapper.findAll('.meta')).toHaveLength(1)
-    api.git.openFolder.mockResolvedValue({ ok: true })
+    api.worktrees.openFolder.mockResolvedValue({ ok: true })
     const openShell = vi.spyOn(useShellsStore(), 'openNew').mockReturnValue(undefined)
     for (const button of wrapper.findAll('.tools button')) await button.trigger('click')
-    expect(api.git.openFolder).toHaveBeenCalledWith({ path: '/repo' })
+    expect(api.worktrees.openFolder).toHaveBeenCalledWith({ path: '/repo' })
     expect(openShell).toHaveBeenCalledWith(undefined)
     expect(api.clipboard.writeText).toHaveBeenCalledWith('/repo')
   })

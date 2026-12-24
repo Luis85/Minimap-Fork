@@ -8,7 +8,7 @@ import { setTimeout as pause } from 'node:timers/promises'
 import type { AgentWorktree } from '../../shared/git/worktree-agent'
 import { worktreeRootOf } from '../../shared/git/worktrees'
 import { pathPlatformFor } from '../../shared/path-containment'
-import type { ScopeOf } from '../page/window-scope'
+import type { ScopeOf } from '../page/connection-scope'
 import type { ClaudeCli } from '../ports/claude-cli'
 import type { ClaudeData } from '../ports/claude-data'
 import type { EnvironmentFiles } from '../ports/environment-files'
@@ -92,7 +92,11 @@ export function sessionActions(sessions: Sessions, sources: ActionSources): Sess
       inRemovedWorktree: sessions.inRemovedWorktree,
       reserveWorktreeShell: sources.worktrees.reserveWorktreeShell,
       sessionIdOf: sessions.sessionIdOfAttachId,
-      holdStarting: sessions.holdStarting,
+      holdStarting(attachId, sessionId) {
+        // Beide Wege des Fortsetzens melden hier den Prozess, den Minimap gerade startet (ADR 0048).
+        terminals.noteStarted(attachId)
+        sessions.holdStarting(attachId, sessionId)
+      },
       continuationOf,
       worktreeOf: worktreeOfCwd(sources),
       terminals,

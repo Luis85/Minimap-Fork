@@ -1,18 +1,22 @@
+import { jsonProviderRules } from '@src/main/adapters/app-data/provider-profile'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import type { Page } from '@src/main/ports/page'
+import { skipAllIf } from '@tests/support/skip'
+import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { useLanguage } from '@src/shared/i18n/current'
 import { startNewSession } from '@src/main/sessions/new-session'
 import { sid } from '@tests/fakes/session-id'
 import { dependencies, folder, mayAttach, pageId, releaseNewSessionsOf } from './new-session-fakes'
 import { createProviderPolicy } from '@src/main/providers'
+import { fakePage } from '@tests/fakes/connection'
+import { byArgs } from '@tests/fakes/cli-calls'
 
 it('sperrt Schnellstart und Vorlage vor Worktree, Vorbereitung oder Prozess', async () => {
   const terminalAllowed = createProviderPolicy(
-    { readChecked: () => ({ ok: true, value: { '/a': { trusted: false } } }) },
+    jsonProviderRules({ readChecked: () => ({ ok: true, value: { '/a': { trusted: false } } }) }),
     'posix',
     'test'
   ).terminal
@@ -21,17 +25,14 @@ it('sperrt Schnellstart und Vorlage vor Worktree, Vorbereitung oder Prozess', as
   const base = dependencies(launch, async () => sid('test'))
   const create = vi.spyOn(base.worktrees, 'create')
   const prepare = vi.spyOn(base.worktrees, 'prepare')
-  for (const input of [
-    { folder: '' },
-    { folder: '', prompt: 'Vorlage', permissionMode: 'bypassPermissions' as const }
-  ]) {
+  for (const input of [{ folder: '' }, { folder: '', prompt: 'Vorlage', profile: 'full' as const }]) {
     const result = await startNewSession(
       { ...base, terminalAllowed },
       absolutePath('/a'),
       input,
-      { id: pageId() } as Page,
+      fakePage(pageId()),
       undefined,
-      viaTerminal,
+      byArgs(viaTerminal),
       { kind: 'new', base: 'main', short: 'a' }
     )
     expect(result).toMatchObject({ ok: false, failure: { kind: 'invalid-input' } })
@@ -39,7 +40,11 @@ it('sperrt Schnellstart und Vorlage vor Worktree, Vorbereitung oder Prozess', as
   for (const action of [create, prepare, launch, viaTerminal]) expect(action).not.toHaveBeenCalled()
 })
 
-describe.skipIf(process.platform !== 'win32')('Identifikation einer neuen Windows-Session', () => {
+describe('Identifikation einer neuen Windows-Session', () => {
+  skipAllIf(
+    process.platform !== 'win32',
+    'nur unter Windows: Nur dort erkennt der Start die Session am Zustand ihres Jobs'
+  )
   const attachId = 'c0ffee12'
   const sessionId = sid(`${attachId}-aaaa-4bbb-8ccc-123456789012`)
 
@@ -59,7 +64,7 @@ describe.skipIf(process.platform !== 'win32')('Identifikation einer neuen Window
     { test: 'fragt bei einem beendeten Job neu ab', override: { state: 'stopped' }, cliFallback: true }
   ])('$test', async ({ override, cliFallback }) => {
     const root = await mkdtemp(join(tmpdir(), 'minimap-new-session-'))
-    const owner = { id: pageId(), isDestroyed: () => false } as Page
+    const owner = { ...fakePage(pageId()), isClosed: () => false } as Page
     const lookup = vi.fn(async () => sessionId)
     try {
       const cwd = absolutePath(await realpath(root))
@@ -84,7 +89,7 @@ describe.skipIf(process.platform !== 'win32')('Identifikation einer neuen Window
       expect(result).toEqual({ ok: true, sessionId })
       expect(lookup).toHaveBeenCalledTimes(cliFallback ? 1 : 0)
       // Das Fenster hängt sie mit der kurzen ID aus dem Start an, ein anderes nicht.
-      expect(await mayAttach(sessionId, { id: pageId(), isDestroyed: () => false } as Page)).toBe(false)
+      expect(await mayAttach(sessionId, { ...fakePage(pageId()), isClosed: () => false } as Page)).toBe(false)
       expect(await mayAttach(sessionId, owner)).toEqual({ attachId })
     } finally {
       releaseNewSessionsOf(owner)
@@ -98,7 +103,7 @@ describe('Warten auf offene Starts (sessions/46)', () => {
   /** Eine Geschwisterumgebung: Keine enthält die andere. */
   const environmentB = join(import.meta.dirname, '..', 'ipc')
   const runClaude = vi.fn(async () => ({ stdout: '', stderr: '', exitCode: 1 }))
-  const page = (): Page => ({ id: pageId(), isDestroyed: () => false }) as Page
+  const page = (): Page => ({ ...fakePage(pageId()), isClosed: () => false }) as Page
 
   /** Ein Start, der im Start-Terminal auf den Nutzer wartet, bis `finish` ihn beendet. */
   function openStart(owner: Page, environment: AbsolutePath): { finish: () => void; result: Promise<unknown> } {
@@ -195,7 +200,7 @@ describe('Warten auf offene Starts (sessions/46)', () => {
 })
 
 describe('Fehler beim Start einer Claude-Session', () => {
-  const owner = { id: pageId() } as Page
+  const owner = fakePage(pageId())
 
   it('erkennt den Vertrauensfehler, den ein Terminal in der App lösen kann', async () => {
     const start = startNewSession(
@@ -276,7 +281,7 @@ describe('Fehler beim Start einer Claude-Session', () => {
       })
       const viaTerminal = async () => ({ stdout: '❯ No, exit', stderr: '', exitCode: 1 })
       expect(
-        await startNewSession(dependencies(vi.fn()), folder, { folder: '' }, owner, () => {}, viaTerminal)
+        await startNewSession(dependencies(vi.fn()), folder, { folder: '' }, owner, () => {}, byArgs(viaTerminal))
       ).toMatchObject({
         ok: false,
         failure: { kind: 'ended-in-terminal', message: '"claude --bg" exited without a new session (exit code 1).' }
@@ -295,7 +300,7 @@ describe('Start im Terminal, in dem Claude Code selbst fragt', () => {
   const runClaude = vi.fn(async () => ({ stdout: '', stderr: '', exitCode: 1 }))
 
   it('liest die ID auch hinter dem Fenstertitel und ohne Zeilenanfang', async () => {
-    const owner = { id: pageId(), isDestroyed: () => false } as Page
+    const owner = { ...fakePage(pageId()), isClosed: () => false } as Page
     const lookup = vi.fn(async (attachId: string) => (attachId === 'e122b841' ? sid('volle-id') : undefined))
     const viaTerminal = vi.fn(async () => ({
       // Rückfrage, Titel mit Pfad samt „\“, Schreibmarke statt Zeilenumbruch.
@@ -311,7 +316,7 @@ describe('Start im Terminal, in dem Claude Code selbst fragt', () => {
         { folder: '', name: 'Entwurf' },
         owner,
         () => {},
-        viaTerminal
+        byArgs(viaTerminal)
       )
       expect(result).toEqual({ ok: true, sessionId: 'volle-id' })
       expect(viaTerminal).toHaveBeenCalledExactlyOnceWith(['--bg', '--name=Entwurf'], folder, undefined, undefined)
@@ -322,7 +327,7 @@ describe('Start im Terminal, in dem Claude Code selbst fragt', () => {
   })
 
   it('zwei Objekte mit derselben id sind ein Fenster (architecture/40)', async () => {
-    const owner = { id: pageId(), isDestroyed: () => false } as Page
+    const owner = { ...fakePage(pageId()), isClosed: () => false } as Page
     const same = { ...owner }
     const viaTerminal = vi.fn(async () => ({ stdout: 'backgrounded · e122b841', stderr: '', exitCode: 0 }))
     try {
@@ -332,10 +337,10 @@ describe('Start im Terminal, in dem Claude Code selbst fragt', () => {
         { folder: '' },
         owner,
         () => {},
-        viaTerminal
+        byArgs(viaTerminal)
       )
       expect(result).toEqual({ ok: true, sessionId: 'gleiche-id' })
-      expect(await mayAttach(sid('gleiche-id'), { id: pageId(), isDestroyed: () => false } as Page)).toBe(false)
+      expect(await mayAttach(sid('gleiche-id'), { ...fakePage(pageId()), isClosed: () => false } as Page)).toBe(false)
       expect(await mayAttach(sid('gleiche-id'), same)).toEqual({ attachId: 'e122b841' })
     } finally {
       releaseNewSessionsOf(owner)
@@ -348,9 +353,9 @@ describe('Start im Terminal, in dem Claude Code selbst fragt', () => {
       dependencies(runClaude),
       folder,
       { folder: '' },
-      { id: pageId() } as Page,
+      fakePage(pageId()),
       () => {},
-      viaTerminal
+      byArgs(viaTerminal)
     )
     expect(result).toMatchObject({
       ok: false,
@@ -360,7 +365,7 @@ describe('Start im Terminal, in dem Claude Code selbst fragt', () => {
 })
 
 describe('Start mit bypassPermissions: den Hinweis im Terminal bestätigen', () => {
-  const input = { folder: '', permissionMode: 'bypassPermissions' } as const
+  const input = { folder: '', profile: 'full' } as const
   const bgArgs = ['--bg', '--permission-mode=bypassPermissions']
   const disclaimer = {
     stdout: '',
@@ -373,7 +378,7 @@ describe('Start mit bypassPermissions: den Hinweis im Terminal bestätigen', () 
   /** Ein leerer Ordner für die Daten von Claude Code und ein Ordner zum Starten. */
   async function withFolders(test: (claudeDir: string, cwd: AbsolutePath) => Promise<void>): Promise<void> {
     const root = absolutePath(await realpath(await mkdtemp(join(tmpdir(), 'minimap-bypass-'))))
-    const owner = { id: pageId(), isDestroyed: () => false } as Page
+    const owner = { ...fakePage(pageId()), isClosed: () => false } as Page
     try {
       await test(root, root)
     } finally {
@@ -398,9 +403,9 @@ describe('Start mit bypassPermissions: den Hinweis im Terminal bestätigen', () 
         dependencies(runClaude, lookup, claudeDir),
         cwd,
         input,
-        { id: pageId(), isDestroyed: () => false } as Page,
+        { ...fakePage(pageId()), isClosed: () => false } as Page,
         () => {},
-        viaTerminal
+        byArgs(viaTerminal)
       )
       expect(result).toEqual({ ok: true, sessionId: 'volle-id' })
       expect(viaTerminal.mock.calls.map(([args]) => args)).toEqual([['--dangerously-skip-permissions'], bgArgs])
@@ -417,9 +422,9 @@ describe('Start mit bypassPermissions: den Hinweis im Terminal bestätigen', () 
         ),
         cwd,
         input,
-        { id: pageId() } as Page,
+        fakePage(pageId()),
         () => {},
-        viaTerminal
+        byArgs(viaTerminal)
       )
       expect(result).toMatchObject({
         ok: false,
@@ -444,9 +449,9 @@ describe('Start mit bypassPermissions: den Hinweis im Terminal bestätigen', () 
         ),
         cwd,
         input,
-        { id: pageId(), isDestroyed: () => false } as Page,
+        { ...fakePage(pageId()), isClosed: () => false } as Page,
         () => {},
-        viaTerminal
+        byArgs(viaTerminal)
       )
       expect(result).toEqual({ ok: true, sessionId: 'volle-id' })
       expect(viaTerminal).not.toHaveBeenCalled()
@@ -464,9 +469,9 @@ describe('Start mit bypassPermissions: den Hinweis im Terminal bestätigen', () 
         ),
         cwd,
         input,
-        { id: pageId(), isDestroyed: () => false } as Page,
+        { ...fakePage(pageId()), isClosed: () => false } as Page,
         () => {},
-        viaTerminal
+        byArgs(viaTerminal)
       )
       expect(result).toEqual({ ok: true, sessionId: 'volle-id' })
       expect(viaTerminal).toHaveBeenCalledExactlyOnceWith(bgArgs, cwd, undefined, undefined)

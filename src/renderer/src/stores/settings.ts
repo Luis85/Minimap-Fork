@@ -13,8 +13,24 @@ import { followOnce } from '../composables/use-followers'
 import { reportError } from '../errors/report-error'
 
 /** Einstellungen, die je Ordner einen Wert merken und von hier eintragsweise gesetzt werden. */
-type FolderKey = 'sidebarTabs' | 'sessionTreeGrouping'
+type FolderKey =
+  | 'sidebarTabs'
+  | 'projectMapView'
+  | 'sessionTreeGrouping'
+  | 'requirementsImport'
+  | 'studioDesignSystemsCollapsed'
+  | 'ollamaFolderModels'
 type FolderEntry<K extends FolderKey> = SettingValues[K][string]
+
+/** Die Einträge mit dem Wert eines Ordners; `undefined` nimmt den Ordner heraus. */
+function withEntry(
+  entries: Readonly<Record<string, unknown>>,
+  folder: string,
+  value: unknown
+): Record<string, unknown> {
+  const next = Object.fromEntries(Object.entries(entries).filter(([key]) => key !== folder))
+  return value === undefined ? next : { ...next, [folder]: value }
+}
 
 /**
  * Die Einstellungen der App in der Oberfläche (app-rahmen/50): gemerkt im
@@ -32,6 +48,7 @@ export const useSettingsStore = defineStore('settings', () => {
    */
   const pending = new Map<FolderKey, Record<string, unknown>>()
   let loading = false
+  let initial = Promise.resolve(false)
 
   function take(change: SettingChange): void {
     known.add(change.key)
@@ -42,13 +59,17 @@ export const useSettingsStore = defineStore('settings', () => {
   const follow = followOnce(() => {
     const stop = api.settings.onChanged(take)
     loading = true
-    api.settings
+    initial = api.settings
       .all()
       .then((stored) => {
         const now = values.value
         values.value = { ...stored, ...Object.fromEntries([...known].map((key) => [key, now[key]])) }
+        return true
       })
-      .catch((error: unknown) => reportError('Einstellungen lesen', error))
+      .catch((error: unknown) => {
+        reportError('Einstellungen lesen', error)
+        return false
+      })
       .finally(writePending)
     return [stop]
   })
@@ -56,7 +77,13 @@ export const useSettingsStore = defineStore('settings', () => {
   /** Nach der Antwort: die vorher gesetzten Einträge zu den gemerkten Ordnern, dann an den Hauptprozess. */
   function writePending(): void {
     loading = false
-    for (const [key, entries] of pending) set(key, { ...values.value[key], ...entries } as SettingValue<typeof key>)
+    for (const [key, entries] of pending) {
+      const merged = Object.entries(entries).reduce<Record<string, unknown>>(
+        (all, [folder, value]) => withEntry(all, folder, value),
+        values.value[key]
+      )
+      set(key, merged as SettingValue<typeof key>)
+    }
     pending.clear()
   }
 
@@ -68,11 +95,11 @@ export const useSettingsStore = defineStore('settings', () => {
   }
 
   /**
-   * Merkt den Wert eines Ordners und lässt die anderen Ordner, wie sie sind. Vor der ersten
+   * Merkt den Wert eines Ordners (`undefined`: keiner mehr) und lässt die anderen Ordner, wie sie sind. Vor der ersten
    * Antwort nur hier; der Hauptprozess bekommt den Eintrag mit den gemerkten Ordnern danach.
    */
-  function setEntry<K extends FolderKey>(key: K, folder: string, value: FolderEntry<K>): void {
-    const next = { ...values.value[key], [folder]: value } as SettingValue<K>
+  function setEntry<K extends FolderKey>(key: K, folder: string, value: FolderEntry<K> | undefined): void {
+    const next = withEntry(values.value[key], folder, value) as SettingValue<K>
     if (!loading) {
       set(key, next)
       return
@@ -90,5 +117,5 @@ export const useSettingsStore = defineStore('settings', () => {
     api.app.setLanguage(value)
   }
 
-  return { values, follow, set, setEntry, setLanguage }
+  return { values, initialRead: () => initial, follow, set, setEntry, setLanguage }
 })

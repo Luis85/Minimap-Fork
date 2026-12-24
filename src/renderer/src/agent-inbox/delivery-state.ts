@@ -1,7 +1,22 @@
-import type { Delivery, DeliveryControl, DeliveryStatus } from '../../../shared/agent-inbox/delivery'
+import {
+  isProviderStop,
+  type Delivery,
+  type DeliveryControl,
+  type DeliveryStatus
+} from '../../../shared/agent-inbox/delivery'
 import type { InboxThread } from './threads'
 
 const priority: readonly DeliveryStatus[] = ['uncertain', 'failed', 'awaiting_approval', 'blocked', 'running', 'queued']
+
+/** Eine Zustellung ist noch offen, solange sie weder abgeschlossen noch abgebrochen ist. */
+export function isOpenDelivery({ status }: Pick<Delivery, 'status'>): boolean {
+  return status !== 'completed' && status !== 'canceled'
+}
+
+/** Wie viele Zustellungen eines Chats noch offen sind. */
+export function pendingForChat(rows: readonly Delivery[], id: string): number {
+  return rows.filter((row) => row.threadId === id && isOpenDelivery(row)).length
+}
 
 export function chatDeliveryStatus(deliveries: readonly Delivery[]): DeliveryStatus | undefined {
   return priority.find((status) => deliveries.some((delivery) => delivery.status === status))
@@ -28,8 +43,13 @@ export function deliveryActions({ status, reason, coordinated }: Delivery): read
     return []
   }
   if (status === 'awaiting_approval' && reason === 'permission-contact-unavailable') return ['cancel']
-  if (status === 'blocked' && reason === 'provider-unavailable') return ['retry', 'cancel']
+  if (status === 'blocked' && isProviderStop(reason)) return ['retry', 'cancel']
   return legacyActions[status]
+}
+
+/** Ein koordinierter Auftrag ohne Ergebnis: Der Mensch schließt ihn ab oder beauftragt neu. */
+export function needsDecision({ status, coordinated }: Delivery): boolean {
+  return coordinated === true && (status === 'failed' || status === 'uncertain')
 }
 
 export function currentChainId(thread: InboxThread): string | undefined {

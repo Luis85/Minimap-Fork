@@ -1,12 +1,13 @@
 // Job 16 „Minimap einstellen“, Use Case 3 (job.md). Echt sind das Ziehen im Fenster und `settings.json` über
 // einen Neustart; Menü, Tastatur und Lücken beim Ziehen prüft
-// tests/unit/renderer/src/components/frame/AppRibbon.customise.test.ts.
+// tests/unit/renderer/src/components/frame/AppRibbon.customise.test.ts, Haken und Pfeile unter „Ribbon“ in den
+// Einstellungen tests/unit/renderer/src/components/settings/SettingsGeneralSection.test.ts.
 import { byRole, expect, restartApp, test } from '../../support/harness.mjs'
 import { ribbonArea } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { group, settingsButton, useStartState } from './ausgangslage.mjs'
 
-/** Die Knöpfe im Ribbon in ihrer Reihenfolge, Einstellungen und Ausklappen am Ende. */
+/** Die Knöpfe im Ribbon in ihrer Reihenfolge, Import & Sync, Einstellungen und Ausklappen am Ende. */
 const buttons = () => byRole('navigation', 'Bereiche').getByRole('button')
 
 nordlicht(({ openProject }) => {
@@ -18,11 +19,16 @@ nordlicht(({ openProject }) => {
     // 3. Rechtsklick auf „Inbox“, „Ausblenden“ → Inbox fehlt im Ribbon.
     // 4. Minimap neu starten, Nordlicht öffnen → Studio steht zuoberst, Inbox fehlt.
     // 5. „Einstellungen“, „Inbox“ anhaken → Inbox steht wieder im Ribbon.
+    // 6. „Workspace nach oben“ unter „Ribbon“ → Workspace steht wieder zuoberst, Studio darunter.
     test('Gezogene Reihenfolge und ausgeblendeter Bereich gelten nach dem Neustart', async () => {
       await test.step('Umgebung Nordlicht öffnen', async () => {
         await openProject()
         await expect(buttons().first()).toHaveAccessibleName(/^Workspace/)
-        await expect(buttons()).toHaveCount(9)
+        // Zehn Bereiche einschließlich Projektkarte, dazu Import & Sync, Einstellungen und Ausklappen.
+        await expect(buttons()).toHaveCount(13)
+        await expect(ribbonArea('projectMap')).toHaveAccessibleName('Projektkarte')
+        await expect(ribbonArea('pull-requests')).toBeAttached()
+        await expect(buttons().nth(10)).toHaveAccessibleName('Import & Sync')
       })
 
       await test.step('„Studio“ vor „Workspace“ ziehen', async () => {
@@ -52,6 +58,12 @@ nordlicht(({ openProject }) => {
         await inbox.click()
         await expect(inbox).toBeChecked()
         await expect(ribbonArea('inbox')).toBeVisible()
+      })
+
+      await test.step('„Workspace nach oben“ in den Einstellungen', async () => {
+        await byRole('button', 'Workspace nach oben', group('Allgemein')).click()
+        await expect(buttons().first()).toHaveAccessibleName(/^Workspace/)
+        await expect(buttons().nth(1)).toHaveAccessibleName(/^Studio/)
       })
     })
   })

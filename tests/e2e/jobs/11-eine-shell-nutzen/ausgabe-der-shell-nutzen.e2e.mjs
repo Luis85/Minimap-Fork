@@ -6,6 +6,7 @@ import { host } from '../../support/driver.mjs'
 import { preview, sidebarTab } from '../../support/shared.mjs'
 import { copyTerminalSelection } from '../../support/system.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
+import { allowMainError } from '../../support/logged-errors.mjs'
 import {
   anchorState,
   selectWrappedLine,
@@ -73,6 +74,12 @@ nordlicht(({ openProject }) => {
     test.afterEach(() => external.restore())
 
     test('Lange Ausgabe bleibt in der Shell beim Lesen stehen, die umgebrochene Zeile kommt ganz in die Zwischenablage', async () => {
+      // Unter Windows (3 von 5 im Flake-Lauf 50009872152) verschluckt der ConPTY-Helfer eine Größenänderung (terminal/81).
+      allowMainError({
+        operation: 'ConPTY-Helfer: verschluckte Fehler',
+        message: 'resize',
+        reason: 'ConPTY unter Windows'
+      })
       let before
 
       await test.step('Umgebung Nordlicht öffnen, „Neues Terminal“', async () => {

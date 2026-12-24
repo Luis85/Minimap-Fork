@@ -7,7 +7,7 @@
  * Wer die Dialoge zeigt, ruft `useWhiteboardTemplates` selbst auf und bekommt eigenen Zustand.
  */
 import { computed, ref, shallowRef } from 'vue'
-import type { WhiteboardGroupResult } from '../../../shared/contract/whiteboards'
+import type { WhiteboardGroupResult } from '../../../shared/contract/whiteboard-library'
 import { fileProblemText } from '../../../shared/file-problem'
 import { api } from '../app/api'
 import { useDialogsStore } from '../stores/dialogs'
@@ -77,10 +77,10 @@ export function useWhiteboardTemplates() {
     const where = { scope: scope.scope }
     if (open.kind === 'save') {
       // Nach dem Sichern zeigt die Übersicht die Vorlagen, wie im Clickdummy.
-      return send(() => api.whiteboards.saveTemplate({ ...where, path: open.board.path, name }), view.show)
+      return send(() => api.whiteboardLibrary.saveTemplate({ ...where, path: open.board.path, name }), view.show)
     }
     return send(
-      () => api.whiteboards.renameTemplate({ ...where, id: open.template.id, name }),
+      () => api.whiteboardLibrary.renameTemplate({ ...where, id: open.template.id, name }),
       () => {}
     )
   }
@@ -97,7 +97,7 @@ export function useWhiteboardTemplates() {
     })
     if (confirmed)
       await send(
-        () => api.whiteboards.removeTemplate({ scope: scope.scope, id: template.id }),
+        () => api.whiteboardLibrary.removeTemplate({ scope: scope.scope, id: template.id }),
         () => {}
       )
   }

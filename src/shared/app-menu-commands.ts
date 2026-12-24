@@ -19,6 +19,9 @@ import { paneMenuCommands, type Command, type Group } from './commands'
 import { acceleratorOf, type KeySpec } from './command-keys'
 import type { HostInfo } from './host'
 import type { Messages } from './i18n'
+import { corePlugins, type CorePlugins } from './plugins'
+import { inMenuOrder, menuCommandsOf } from './plugins/registry'
+import { pluginRibbonAreas, RIBBON_AREAS, type PluginRibbonArea } from './ribbon-areas'
 
 type PlatformId = HostInfo['id']
 
@@ -42,17 +45,24 @@ export interface AppMenuCommand extends Command<AppMenuState> {
   section: string
   /** Geht als Ereignis an das Fenster, in dem gewählt wurde; sonst führt der Hauptprozess ihn aus. */
   window?: true
+  /** Im Terminal bleibt die Taste beim Prozess; das Terminal fängt sie nicht für das Menü ab. */
+  terminalKeeps?: true
 }
 
 const inEnvironment = (state: AppMenuState): boolean => state.inEnvironment
 const startsSession = (state: AppMenuState): boolean => state.inEnvironment && state.claudeReady
 
-/** Die Befehle unter „Gehe zu“; ihre Titel stehen unter `menu.go`. */
-export type GoCommand = Exclude<keyof Messages['menu']['go'], 'label'>
+/**
+ * Die Befehle unter „Gehe zu“; ihre Titel stehen unter `menu.go`, die der Ribbon-Bereiche einer Erweiterung in
+ * ihren Daten (erweiterungen/18).
+ */
+export type GoCommand = CoreGoCommand | PluginRibbonArea
+/** Die Befehle unter „Gehe zu“ mit Titel unter `menu.go`. */
+type CoreGoCommand = Exclude<keyof Messages['menu']['go'], 'label'>
 
 /** Ein Eintrag unter „Gehe zu“: geht an das Fenster einer Umgebung. Sein Titel liest keinen Zustand. */
 const go = (
-  command: GoCommand,
+  command: CoreGoCommand,
   section: string,
   keys: KeySpec
 ): Omit<AppMenuCommand, 'title'> & {
@@ -61,22 +71,29 @@ const go = (
   readonly keys: KeySpec
 } => ({ ...goArea(command, section), keys, scope: 'app' })
 
-/**
- * Ein Eintrag unter „Gehe zu“ ohne Kürzel: die Ribbon-Bereiche außer Sessions, Feature Backlog
- * und Dateien (app-rahmen/64, Entscheidung 16).
- */
-const goArea = (
-  command: GoCommand,
-  section: string
+/** Ein Eintrag unter „Gehe zu“ mit eigenem Titel, etwa aus dem Katalog einer Kern-Erweiterung. */
+const goWith = (
+  section: string,
+  title: (m: Messages) => string
 ): Omit<AppMenuCommand, 'title'> & { title(m: Messages): string; readonly window: true } => ({
-  title: (m) => m.menu.go[command],
+  title,
   enabled: inEnvironment,
   menu: 'go',
   section,
   window: true
 })
 
-export const appMenuCommands = {
+/**
+ * Ein Eintrag unter „Gehe zu“ ohne Kürzel: die Ribbon-Bereiche außer Sessions, Feature Backlog
+ * und Dateien (app-rahmen/64, Entscheidung 16).
+ */
+const goArea = (
+  command: CoreGoCommand,
+  section: string
+): Omit<AppMenuCommand, 'title'> & { title(m: Messages): string; readonly window: true } =>
+  goWith(section, (m) => m.menu.go[command])
+
+const coreAppMenuCommands = {
   'new-session': {
     title: (m) => m.menu.file.newSession,
     keys: 'Mod+N',
@@ -141,6 +158,9 @@ export const appMenuCommands = {
   },
   'auto-save': { title: (m) => m.menu.file.autoSave, menu: 'file', section: 'file' },
   'start-page': { title: (m) => m.menu.file.startPage, menu: 'file', section: 'file' },
+  // Löst die Rolle `close` ab (app-rahmen/98): Mod+W (`go-closeTab`) schließt in einer Umgebung den Tab; am letzten Tab
+  // und auf der Startseite ruft das Fenster hiernach. Wie das ✕ des Fensters.
+  'window-close': { title: (m) => m.menu.file.close, menu: 'file', section: 'window' },
   'sidebar-toggle': {
     title: (m) => m.menu.view.sidebar,
     enabled: inEnvironment,
@@ -170,26 +190,48 @@ export const appMenuCommands = {
   'go-sessions': go('sessions', 'view', 'Mod+Shift+S'),
   'go-nextNeedsYou': go('nextNeedsYou', 'view', 'Mod+Shift+A'),
   // Die übrigen Ribbon-Bereiche in seiner Reihenfolge (`ribbon-areas.ts`); kein Kürzel, auch später nicht.
+  // Ausnahme ist „Einstellungen“ unten.
   'go-workspace': goArea('workspace', 'areas'),
-  'go-inbox': goArea('inbox', 'areas'),
   'go-workflows': goArea('workflows', 'areas'),
-  // Whiteboards (whiteboards/02): eigene Übersicht wie Studio.
-  'go-whiteboards': goArea('whiteboards', 'areas'),
+  'go-workContexts': goArea('workContexts', 'areas'),
   'go-worktrees': goArea('worktrees', 'areas'),
-  'go-studio': goArea('studio', 'areas'),
-  // Die Seite Einstellungen (app-rahmen/75, Entscheidung 27): ohne Kürzel, wie die Bereiche ohne.
-  'go-settings': goArea('settings', 'areas'),
+  'go-projectMap': goArea('projectMap', 'areas'),
+  // Die Seite Einstellungen (app-rahmen/75, 84): Strg+, (macOS Cmd+,) als Konvention der Systeme, Ausnahme von
+  // Entscheidung 16 (Plan einstellungen-neu, Entscheidung 7). Nur mit geöffnetem Ordner, nicht auf der Startseite. Das
+  // Terminal lässt die Taste dem Menü (`menuPunctuationWithCtrl`).
+  'go-settings': go('settings', 'areas', 'Mod+,'),
   // Das aktive Feld teilen und vergrößern (app-rahmen/38, 42): dieselben Tasten wie im ⋯-Menü des Feldes.
   'go-splitRight': go('splitRight', 'pane', paneMenuCommands['pane-split-right'].keys),
   'go-splitDown': go('splitDown', 'pane', paneMenuCommands['pane-split-down'].keys),
   'go-maximize': go('maximize', 'pane', paneMenuCommands['pane-maximize'].keys),
-  // Das aktive Feld schließen (app-rahmen/41); Strg+W bleibt bei der Rolle `close` des Fensters.
+  // Das aktive Feld schließen (app-rahmen/41); Mod+W schließt den Tab (`go-closeTab`).
   'go-closePane': go('closePane', 'pane', 'Mod+Shift+W'),
   // Das Nachbarfeld in Pfeilrichtung. Die App fängt es vor dem Terminal ab (`terminal-keys.ts`).
   'go-paneLeft': go('paneLeft', 'neighbour', 'Mod+Alt+Left'),
   'go-paneRight': go('paneRight', 'neighbour', 'Mod+Alt+Right'),
   'go-paneUp': go('paneUp', 'neighbour', 'Mod+Alt+Up'),
   'go-paneDown': go('paneDown', 'neighbour', 'Mod+Alt+Down'),
+  // Die Tabs (app-rahmen/98, Plan `tabs.md`, Entscheidungen 10, 24, 25): Das Fenster fängt die Tasten vor dem Terminal ab
+  // (`frame/tab-keys.ts`), das Menü zeigt sie nur. Strg+Bild ab/auf und Mod+1 bis 8 gelten daneben, ohne Eintrag. Strg+Tab
+  // auch unter macOS mit Strg, wie im Browser.
+  'go-nextTab': go('nextTab', 'tabs', 'Control+Tab'),
+  'go-previousTab': go('previousTab', 'tabs', 'Control+Shift+Tab'),
+  'go-lastTab': go('lastTab', 'tabs', 'Mod+9'),
+  'go-newTab': go('newTab', 'tabs', 'Mod+T'),
+  // Löst die Rolle `close` ab (ADR 0049): am letzten Tab das Fenster, auf der Startseite auch (`App.vue`), darum immer
+  // wählbar. Das Menü nimmt die Taste selbst; im Terminal unter Windows und Linux schickt xterm.js Strg+W an die CLI, und
+  // das Menü bekommt es nicht.
+  'go-closeTab': {
+    title: (m) => m.menu.go.closeTab,
+    keys: 'Mod+W',
+    scope: 'app',
+    menu: 'go',
+    section: 'tabs',
+    window: true
+  },
+  // Für app-rahmen/99: den aktiven Tab in der Leiste verschieben.
+  'go-moveTabLeft': go('moveTabLeft', 'tabs', 'Mod+Shift+PageUp'),
+  'go-moveTabRight': go('moveTabRight', 'tabs', 'Mod+Shift+PageDown'),
   // Die Übersicht der Tastenkürzel (hotkeys-anzeigen/04), auch auf der Startseite; schaltet um. Strg+/ gehört
   // nicht dazu: Das Terminal schickt dafür Strg+_, in Claude Code „Rückgängig“. F1 nimmt das Terminal einer Session nicht
   // (`menuFunctionKeys`), die reine Shell behält es. Titel wie die Zeile der Übersicht, die `?` dazunimmt.
@@ -204,6 +246,8 @@ export const appMenuCommands = {
   // Unter macOS steht „Über Minimap“ als Rolle im App-Menü.
   about: { title: (m) => m.menu.help.about, visible: ({ host }) => host !== 'darwin', menu: 'help', section: 'about' },
   'log-folder': { title: (m) => m.menu.help.logFolder, menu: 'help', section: 'log' },
+  // Abgesicherter Start (erweiterungen/12, Q23): neu starten ohne Erweiterungen von Nutzern; auch `--safe-mode`.
+  'restart-without-extensions': { title: (m) => m.extensions.safeMode.menu, menu: 'help', section: 'extensions' },
   'diagnostics-start': {
     title: (m) => m.menu.diagnostics.start,
     enabled: ({ recording }) => !recording,
@@ -225,6 +269,42 @@ export const appMenuCommands = {
   // Im Paket der einzige Weg zu den Entwicklerwerkzeugen: Rolle und Kürzel gibt es dort nicht (security/07).
   'diagnostics-devtools': { title: (m) => m.menu.diagnostics.devTools, menu: 'diagnostics', section: 'diagnostics' }
 } as const satisfies Group<string, AppMenuState> & { readonly [id: string]: AppMenuCommand }
+
+/**
+ * Wo „Gehe zu“ eines Ribbon-Bereichs einer Erweiterung steht: vor dem nächsten Bereich im Ribbon, der unter
+ * „Bereiche“ steht, sonst vor „Einstellungen“ (erweiterungen/18). `order` ist die Folge des Ribbons; ohne Angabe
+ * die des Kerns (für Nutzer-Bereiche `ribbonOrderWith`, erweiterungen/29).
+ */
+export function goPlace(area: string, order: readonly string[] = RIBBON_AREAS): string {
+  const next = order
+    .slice(order.indexOf(area) + 1)
+    .find(
+      (id) => (coreAppMenuCommands as Readonly<Record<string, { section?: string }>>)[`go-${id}`]?.section === 'areas'
+    )
+  return `go-${next ?? 'settings'}`
+}
+
+/**
+ * „Gehe zu“ je Ribbon-Bereich der Kern-Erweiterungen: ohne Kürzel, Titel aus ihrem Katalog. In der Folge des Ribbons,
+ * damit Bereiche vor demselben Befehl (etwa Pull Requests, Studio und Systemmonitor vor „Einstellungen“) wie dort stehen.
+ */
+const ribbonPlace = (area: string): number => (RIBBON_AREAS as readonly string[]).indexOf(area)
+const pluginGoCommands = Object.fromEntries(
+  pluginRibbonAreas
+    .toSorted((one, other) => ribbonPlace(one.id) - ribbonPlace(other.id))
+    .map(({ id, title }) => [`go-${id}`, { ...goWith('areas', (m) => title(m)), before: goPlace(id) }])
+) as {
+  readonly [K in PluginRibbonArea as `go-${K}`]: ReturnType<typeof goWith> & { before: string }
+}
+
+/**
+ * Das Register des App-Menüs: der Kern und die Befehle der Kern-Erweiterungen (erweiterungen/03), in der Folge
+ * des Menüs (`before`). Eine ID beider scheitert beim Übersetzen.
+ */
+export const appMenuCommands = inMenuOrder(coreAppMenuCommands, {
+  ...menuCommandsOf<CorePlugins, Messages>(corePlugins),
+  ...pluginGoCommands
+}) satisfies Group<string, AppMenuState> & { readonly [id: string]: AppMenuCommand }
 
 export type AppMenuCommandId = keyof typeof appMenuCommands
 
@@ -263,14 +343,28 @@ export function appMenuKeys(host: PlatformId, id: AppMenuCommandId): string {
 
 /**
  * Die Buchstaben, die mit Strg+Umschalt zum Menü gehören. Das Terminal gibt sie
- * nicht an `claude` weiter, damit das Menü sie bekommt.
+ * nicht an `claude` weiter, damit das Menü sie bekommt; außer denen mit `terminalKeeps`.
  */
 export function menuLettersWithCtrlShift(host: PlatformId): ReadonlySet<string> {
   const letters = appMenuIds.flatMap((id) => {
+    if ((appMenuCommands[id] as AppMenuCommand).terminalKeeps) return []
     const match = /^Control\+Shift\+([A-Z])$/.exec(appMenuKeys(host, id))
     return match ? [match[1]!.toLowerCase()] : []
   })
   return new Set(letters)
+}
+
+/**
+ * Satzzeichen, die mit Strg allein zum Menü gehören (Strg+, für die Einstellungen). Das Terminal schickt für sie kein
+ * Steuerzeichen an `claude`; ohne Abfangen bliebe die Taste bei xterm.js. Strg+- und Strg+0 gehören nicht dazu: Für sie
+ * hat das Terminal eigene Zeichen.
+ */
+export function menuPunctuationWithCtrl(host: PlatformId): ReadonlySet<string> {
+  const keys = appMenuIds.flatMap((id) => {
+    const match = /^Control\+([,.;])$/.exec(appMenuKeys(host, id))
+    return match ? [match[1]!] : []
+  })
+  return new Set(keys)
 }
 
 /**
@@ -280,4 +374,17 @@ export function menuLettersWithCtrlShift(host: PlatformId): ReadonlySet<string> 
  */
 export function menuFunctionKeys(host: PlatformId): ReadonlySet<string> {
   return new Set(appMenuIds.map((id) => appMenuKeys(host, id)).filter((keys) => /^F\d{1,2}$/.test(keys)))
+}
+
+/**
+ * Die Folge eines Untermenüs mit Einträgen von Nutzer-Erweiterungen (erweiterungen/28): wie `inMenuOrder`, aber ohne
+ * Wurf. Ein Eintrag mit `before` steht vor seinem Eintrag des Kerns, sonst und bei einem unbekannten am Ende.
+ */
+export function menuOrder<U extends { readonly id: string; readonly before?: string | undefined }>(
+  core: readonly string[],
+  user: readonly U[]
+): (string | U)[] {
+  const known = new Set(core)
+  const ordered = core.flatMap((id): (string | U)[] => [...user.filter(({ before }) => before === id), id])
+  return [...ordered, ...user.filter(({ before }) => before === undefined || !known.has(before))]
 }

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * Die Aufbewahrung der Lokalen Historie (app-rahmen/75, Entscheidung 21): im Dialog
- * „Lokale Historie“ (`DocumentHistory.vue`) und auf der Seite Einstellungen, dieselben
- * Felder, Grenzen und „Übernehmen“. Die Eingabe gilt erst mit „Übernehmen“; ohne
- * ungespeicherte Eingabe folgt das Formular einem anderswo geänderten `markdownHistory`.
+ * Die Aufbewahrung der Lokalen Historie im Dialog „Lokale Historie“ (`DocumentHistory.vue`, app-rahmen/75). Die
+ * Eingabe gilt erst mit „Übernehmen“; ohne ungespeicherte Eingabe folgt das Formular einem anderswo geänderten
+ * `markdownHistory`. Die Seite Einstellungen zeigt dieselben Grenzen als eigene Zeilen ohne „Übernehmen“
+ * (`SettingsDocumentsSection.vue`, app-rahmen/85).
  */
 import { computed, ref, watch } from 'vue'
 import { followedPolicy } from '../../preview/history-retention'

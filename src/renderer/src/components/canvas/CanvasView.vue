@@ -20,7 +20,7 @@ import { useCanvasSurface } from '../../composables/use-canvas-surface'
 import { useCanvasKeys } from '../../composables/use-canvas-keys'
 import { useCanvasNotice } from '../../composables/use-canvas-notice'
 import { useWhiteboardSync } from '../../composables/use-whiteboard-sync'
-import type { WhiteboardScope } from '../../../../shared/contract/whiteboards'
+import type { WhiteboardScope } from '../../../../shared/contract/whiteboard-library'
 import { useCanvasDocumentsStore } from '../../stores/canvas-documents'
 import { applyConnect } from '../../canvas/connect'
 import type { CanvasMode } from '../../canvas/notice'
@@ -97,7 +97,7 @@ const { uid, store, surface, clearSelection } = controller
 const { files, lookup, sendWatched } = useCanvasContent({
   watchFiles: (watched) =>
     props.pane === undefined
-      ? api.whiteboards.watchFiles({ scope: props.scope ?? 'project', path: props.path, files: watched })
+      ? api.whiteboardLibrary.watchFiles({ scope: props.scope ?? 'project', path: props.path, files: watched })
       : api.canvas.watchFiles({ slot: props.pane, canvasPath: props.path, files: watched }),
   doc: canvas.doc,
   nodes: computed(() => graph.value.nodes),
@@ -164,8 +164,8 @@ onBeforeUnmount(sync.stop)
 </script>
 
 <template>
-  <div ref="root" class="canvas-view" role="group" :aria-label="t.files.canvas.label" :data-active="active">
-    <LoadingNotice v-if="canvas.mode.value === 'loading'" class="notice" :label="t.files.canvas.loading" />
+  <div ref="root" class="canvas-view" role="group" :aria-label="t.canvas.label" :data-active="active">
+    <LoadingNotice v-if="canvas.mode.value === 'loading'" class="notice" :label="t.canvas.loading" />
     <template v-else-if="usable && canvas.doc.value">
       <p v-if="notice" class="canvas-banner notice-banner" :class="`is-${notice.kind}`" role="status">
         <span>{{ notice.text }}</span>

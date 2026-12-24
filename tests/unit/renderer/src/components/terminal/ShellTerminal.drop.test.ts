@@ -10,6 +10,7 @@ import type { HostInfo } from '@src/shared/host'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import ShellTerminal from '@src/renderer/src/components/terminal/ShellTerminal.vue'
 import { xterm } from './xterm.testutil'
+import { openedConnection, openTerminal } from '@tests/fakes/terminal-id'
 
 vi.mock('@xterm/xterm', async () => ({ Terminal: (await import('./xterm.testutil')).FakeTerminal }))
 vi.mock('@xterm/addon-fit', () => ({
@@ -53,7 +54,7 @@ describe('ShellTerminal: Dateien und Ordner hineinziehen (terminal/61)', () => {
     })
     useEnvironmentStore().environment = { name: 'Minimap', path: root }
     useShellsStore().openNew()
-    if (!fullscreen) void useViewStore().park()
+    if (!fullscreen) void useViewStore().navigate({ type: 'grid' })
     await flushPromises()
     return { ...mounted, target, terminal: xterm.instances[0]! }
   }
@@ -134,8 +135,10 @@ describe('ShellTerminal: Dateien und Ordner hineinziehen (terminal/61)', () => {
 
   it('eine beendete Shell nimmt nichts an', async () => {
     const { wrapper, api, target, terminal } = await mountWithTarget(true)
-    api.emitFor('shell.exit', '1', {
-      shellId: '1',
+    const terminalId = openTerminal(api, openedConnection(api), 1, 'shell')
+    api.emitFor('terminal.exit', terminalId, {
+      terminalId,
+      kind: 'shell',
       exit: { kind: 'exited', code: 2, beforeOutput: false, killed: false }
     })
     expect(dragOn('dragover', target, fromTree('a.md')).defaultPrevented).toBe(false)

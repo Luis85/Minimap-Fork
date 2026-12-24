@@ -5,7 +5,7 @@ import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { contract } from '@src/shared/contract'
 import type { CanvasState } from '@src/shared/canvas/model'
-import type { WhiteboardLibrary } from '@src/shared/contract/whiteboards'
+import type { WhiteboardLibrary } from '@src/shared/contract/whiteboard-library'
 import { useWhiteboardEditorStore } from '@src/renderer/src/stores/whiteboard-editor'
 import { useWhiteboardLibraryStore } from '@src/renderer/src/stores/whiteboard-library'
 import { useWhiteboardOverviewStore } from '@src/renderer/src/stores/whiteboard-overview'
@@ -75,8 +75,8 @@ const library: WhiteboardLibrary = {
 
 function mount(read: (path: string) => CanvasState, boards: WhiteboardLibrary = library) {
   const api = createFakeApi()
-  api.answer(contract.whiteboards.library, () => boards)
-  api.answer(contract.whiteboards.read, ({ path }) => read(path))
+  api.answer(contract.whiteboardLibrary.library, () => boards)
+  api.answer(contract.whiteboardLibrary.read, ({ path }) => read(path))
   const { wrapper } = mountWithApp(WhiteboardsOverview, { api, attach: true })
   mounted = wrapper
   return { wrapper, api }
@@ -185,6 +185,6 @@ describe('Übersicht Whiteboards: Kacheln', () => {
       ).toEqual(['Neu'])
     )
     // Gelesen, nie geschrieben: Die Übersicht hat keine Nebenwirkung auf die Dateien.
-    expect(api.whiteboards.save).not.toHaveBeenCalled()
+    expect(api.whiteboardLibrary.save).not.toHaveBeenCalled()
   })
 })

@@ -1,9 +1,11 @@
 import * as v from 'valibot'
 import { providerAuthStatusSchema, turnFailureReasonSchema } from '../agent-provider'
 import { sessionIdSchema } from '../brands'
+import { isAccountHold } from '../cli-calls/types'
 import { schemaOf } from '../contract/define'
 import type { Refused } from '../file-problem'
-import { inboxIdSchema, profileIdSchema } from './model'
+import { inboxIdSchema } from './model'
+import { profileIdSchema } from '../agent-profiles/model'
 
 const count = (min: number, max: number) => v.pipe(v.number(), v.safeInteger(), v.minValue(min), v.maxValue(max))
 const timestamp = count(0, Number.MAX_SAFE_INTEGER)
@@ -26,6 +28,8 @@ const deliveryReasonSchema = v.union([
     'claimed',
     'received',
     'mailbox',
+    'recipient-busy',
+    'resolved',
     'repeated-task',
     'repeated-failure',
     'cycle',
@@ -82,6 +86,8 @@ export const deliverySchema = v.object({
   startedAt: v.optional(instant),
   coordinated: v.optional(v.boolean()),
   reason: v.optional(deliveryReasonSchema),
+  /** Der Auftrag, der den Empfänger belegt, zum Grund `recipient-busy`. */
+  blockedBy: v.optional(v.object({ threadId: inboxIdSchema, messageId: inboxIdSchema })),
   attempt: timestamp,
   updatedAt: instant,
   sessionId: v.optional(sessionIdSchema),
@@ -120,11 +126,6 @@ const deliveryChainSchema = v.object({
   minutes: timestamp
 })
 
-export const deliveryProviderSchema = v.object({
-  authStatus: providerAuthStatusSchema,
-  version: v.optional(v.pipe(v.string(), v.maxLength(64)))
-})
-
 export const deliverySnapshotSchema = v.object({
   revision: timestamp,
   deliveries: v.array(deliverySchema),
@@ -155,8 +156,12 @@ export function isChainLimit(reason: DeliveryReason | undefined): boolean {
   return reason === 'activation-limit' || reason === 'delegation-limit' || reason === 'chain-timeout'
 }
 
+/** Der Anbieter hält die Zustellung an; sie geht weiter, sobald er bereit oder wieder angemeldet ist. */
+export function isProviderStop(reason: DeliveryReason | undefined): boolean {
+  return reason === 'provider-unavailable' || isAccountHold(reason)
+}
+
 export type DeliveryChain = v.InferOutput<typeof deliveryChainSchema>
-export type DeliveryProvider = v.InferOutput<typeof deliveryProviderSchema>
 export type DeliverySnapshot = v.InferOutput<typeof deliverySnapshotSchema>
 export type DeliverySettings = v.InferOutput<typeof deliverySettingsSchema>
 export type DeliveryControl = v.InferOutput<typeof deliveryControlSchema>

@@ -23,11 +23,12 @@ import { useRibbonLayout } from '../../composables/use-ribbon-layout'
 import { useRibbonMenu } from '../../composables/use-ribbon-menu'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { areaOfPage, followedArea } from '../../frame/ribbon'
+import { ribbonKeys } from '../../frame/ribbon-keys'
 import { dropClass, ribbonGroups } from '../../frame/ribbon-entries'
 import { isFullscreen } from '../../frame/workspace-view'
 import { useDocumentFocusStore } from '../../stores/document-focus'
-import { focusNextEntry } from '../../menus/roving-focus'
 import { useDrawerStore } from '../../stores/drawer'
+import { usePluginRegisterStore } from '../../stores/plugin-register'
 import { useSidebarStore } from '../../stores/sidebar'
 import { useViewStore } from '../../stores/view'
 import ContextMenu from '../ui/ContextMenu.vue'
@@ -39,12 +40,15 @@ const props = defineProps<{
   choose: (area: RibbonArea) => Promise<void>
 }>()
 
+import { useImportStore } from '../../stores/outside-import'
+const imports = useImportStore()
 const t = useMessages()
 const sidebar = useSidebarStore()
 const mainView = useViewStore()
 const documentFocus = useDocumentFocusStore()
 const drawer = useDrawerStore()
 const actions = useSidebarActions()
+const register = usePluginRegisterStore()
 const { counts, badges } = useRibbonCounts()
 const nav = useTemplateRef('nav')
 const layout = useRibbonLayout()
@@ -58,8 +62,11 @@ const expanded = computed(() => sidebar.ribbonExpanded && !drawer.narrow)
 /** Die Id des Knopfs mit dem Fokus; ohne Fokus im Ribbon trägt der gewählte Bereich den Tabstopp. */
 const focused = ref<string>()
 const buttons = (): HTMLButtonElement[] => [...(nav.value?.querySelectorAll('button') ?? [])]
-const buttonOf = (area: RibbonArea | undefined): HTMLButtonElement | undefined =>
-  buttons().find(({ id }) => id === `ribbon-${area}`)
+/** Tasten und Kontextmenü; nach dem Menü kehrt der Fokus zum Bereich oder an seine Stelle zurück. */
+const { buttonOf, showMenu, onMenuClose, onKey } = ribbonKeys(
+  { buttons, visible: () => visible.value },
+  { open: openMenu, close: closeMenu, rendered: () => nextTick() }
+)
 
 /** Die beiden Listen des Ribbons (`frame/ribbon-entries.ts`): sichtbare Bereiche oben, Einstellungen und Ein-/Ausklappen unten. */
 const groups = computed(() =>
@@ -69,53 +76,26 @@ const groups = computed(() =>
       host: api.host,
       current: current.value,
       visible: visible.value,
+      alertImports: imports.attention,
+      onImports: mainView.page === 'imports',
       onSettings: mainView.page === 'settings',
       expanded: expanded.value,
       narrow: drawer.narrow,
       counts: counts.value,
       badges: badges.value,
-      focused: focused.value
+      focused: focused.value,
+      users: register.userAreas
     },
-    { pick, settings: () => actions.settings(), setExpanded: (open) => sidebar.setRibbonExpanded(open) }
+    {
+      pick,
+      imports: () => mainView.navigate({ type: 'page', kind: 'imports' }),
+      settings: () => actions.settings(),
+      setExpanded: (open) => sidebar.setRibbonExpanded(open)
+    }
   )
 )
 
 const { dropSlot, ...drag } = useRibbonDrag(layout, () => buttons().slice(0, visible.value.length))
-
-/** Der Knopf, an dem das Menü per Tastatur aufging oder unter dem Zeiger lag; dorthin kehrt der Fokus zurück. */
-let menuAt = 0
-function showMenu(target: EventTarget | null, x: number, y: number): void {
-  const button = (target as Element | null)?.closest('button')
-  menuAt = Math.max(
-    0,
-    buttons().findIndex((one) => one === button)
-  )
-  openMenu(
-    visible.value.find((area) => button?.id === `ribbon-${area}`),
-    x,
-    y
-  )
-}
-
-/** Nach dem Menü zum Bereich; ist er nun ausgeblendet, zum Knopf an seiner Stelle. */
-async function onMenuClose(restoreFocus: boolean): Promise<void> {
-  const area = closeMenu()
-  if (!restoreFocus) return
-  await nextTick()
-  ;(buttonOf(area) ?? buttons()[menuAt])?.focus()
-}
-
-function onKey(event: KeyboardEvent): void {
-  if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) {
-    event.preventDefault()
-    const box = (event.target as HTMLElement).getBoundingClientRect()
-    showMenu(event.target, box.left, box.bottom)
-    return
-  }
-  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-  // Im Ribbon laufen die Pfeile reihum.
-  focusNextEntry(event, buttons(), event.target as HTMLElement, true)
-}
 
 // Schließt die über das Ribbon geöffnete Schublade, kehrt der Fokus zum gewählten Bereich zurück.
 onScopeDispose(drawer.handleRibbonFocus(() => (buttonOf(current.value) ?? buttons()[0])?.focus()))
@@ -134,15 +114,19 @@ async function pick(area: RibbonArea): Promise<void> {
 
 // Öffnet der Hauptbereich die Seite eines anderen Bereichs (Gehe zu, Suche, Zurück), folgt der gewählte.
 const shownArea = computed(() =>
-  areaOfPage({
-    kind: mainView.view.kind,
-    page: mainView.page,
-    workflowView: mainView.workflowView,
-    fullscreen: isFullscreen(mainView)
-  })
+  areaOfPage(
+    {
+      kind: mainView.view.kind,
+      page: mainView.page,
+      workflowView: mainView.workflowView,
+      fullscreen: isFullscreen(mainView),
+      tab: mainView.frontTab?.kind
+    },
+    register.userAreas
+  )
 )
 watch(shownArea, (shown) => {
-  const next = followedArea(current.value, shown)
+  const next = followedArea(current.value, shown, register.userAreas)
   if (next) sidebar.setArea(props.environmentPath, next)
 })
 </script>
@@ -173,6 +157,7 @@ watch(shownArea, (shown) => {
           :id="entry.id"
           :icon="entry.icon"
           :name="entry.name"
+          :name-lang="entry.lang"
           :open="expanded"
           :word="entry.word"
           :badge="entry.badge"

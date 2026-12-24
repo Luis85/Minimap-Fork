@@ -54,11 +54,11 @@ async function openBoard() {
   const save = vi.fn(() => Promise.resolve<CanvasSaveResult>({ kind: 'saved', hash: 'h2' }))
   const mounted = mountWithApp(CanvasView, {
     props: { path: 'plan.canvas', scope: 'personal', active: true, name: 'Plan' },
-    api: { whiteboards: { save } },
+    api: { whiteboardLibrary: { save } },
     attach: true
   })
   boards.push(mounted.wrapper)
-  mounted.api.emit('whiteboards.update', {
+  mounted.api.emit('whiteboardLibrary.update', {
     scope: 'personal',
     path: 'plan.canvas',
     state: { kind: 'text', text: DOC, hash: HASH }
@@ -72,7 +72,7 @@ describe('Quellen auf einem Board der Bibliothek', () => {
     vi.useFakeTimers()
     const { wrapper, api } = await openBoard()
     await vi.advanceTimersByTimeAsync(250)
-    expect(api.whiteboards.watchFiles).toHaveBeenLastCalledWith({
+    expect(api.whiteboardLibrary.watchFiles).toHaveBeenLastCalledWith({
       scope: 'personal',
       path: 'plan.canvas',
       files: ['docs/a.md', '.scratch/demo/issues/04-quellen.md']
@@ -80,10 +80,10 @@ describe('Quellen auf einem Board der Bibliothek', () => {
     expect(api.canvas.watchFiles).not.toHaveBeenCalled()
     const shown = () => (wrapper.vm as unknown as { files: Record<string, unknown> }).files
     const preview = { path: 'docs/a.md', preview: { kind: 'unavailable', reason: 'missing' } } as const
-    api.emit('whiteboards.files', { scope: 'project', path: 'plan.canvas', files: { 'docs/a.md': preview } })
+    api.emit('whiteboardLibrary.files', { scope: 'project', path: 'plan.canvas', files: { 'docs/a.md': preview } })
     await flushPromises()
     expect(shown()).toEqual({})
-    api.emit('whiteboards.files', { scope: 'personal', path: 'plan.canvas', files: { 'docs/a.md': preview } })
+    api.emit('whiteboardLibrary.files', { scope: 'personal', path: 'plan.canvas', files: { 'docs/a.md': preview } })
     await flushPromises()
     expect(shown()).toEqual({ 'docs/a.md': preview })
   })
@@ -98,7 +98,7 @@ describe('Quellen auf einem Board der Bibliothek', () => {
       unreadable: []
     }
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS * 2)
-    expect(api.whiteboards.save).not.toHaveBeenCalled()
+    expect(api.whiteboardLibrary.save).not.toHaveBeenCalled()
 
     flow.selectedNodes.value = [{ id: 't' }, { id: 's' }]
     await flushPromises()
@@ -109,7 +109,7 @@ describe('Quellen auf einem Board der Bibliothek', () => {
       .find((item) => item.text() === 'Entfernen')!
       .trigger('click')
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS)
-    const text = (api.whiteboards.save.mock.calls.at(-1) as unknown as [{ text: string }])[0].text
+    const text = (api.whiteboardLibrary.save.mock.calls.at(-1) as unknown as [{ text: string }])[0].text
     expect((JSON.parse(text) as { nodes: { id: string }[] }).nodes.map((one) => one.id)).toEqual(['f'])
     expect(api.explorer.delete).not.toHaveBeenCalled()
   })

@@ -169,19 +169,20 @@ Andere Grenze: eine Session von außen (`claude agents`) und ihr Zustand nach f�
 
 Datei: `workflow-einrichten.e2e.mjs`
 
-- **Auslöser:** „Workflow konfigurieren“ im Feature Backlog: Basisordner und Spalten ändern, speichern.
+- **Auslöser:** „Workflow konfigurieren“ im Feature Backlog öffnet Einstellungen › Workflow › Board (app-rahmen/90): Basisordner und Spalten ändern; ohne Speichern gilt die Änderung kurz danach.
 - **Ergebnis:** Das Feature Backlog liest Features aus dem neuen Basisordner, die Spalte trägt den neuen Namen, auch nach dem Wiederöffnen der Umgebung.
 - **Grenzen:** Dateisystem (Basisordner, Konfiguration im Profil), IPC, Fenster schließen und wieder öffnen.
 
 ### Journey: Tickets aus dem eigenen Basisordner stehen in der umbenannten Spalte, auch nach dem Wiederöffnen
 
-1. `docs/features/gamma/issues/01-g.md` (claimed) anlegen, Umgebung Nordlicht öffnen, „Workflow konfigurieren“ → Dialog.
-2. Basisordner `docs/features` → „Ordner gefunden.“.
+1. `docs/features/gamma/issues/01-g.md` (claimed) anlegen, Umgebung Nordlicht öffnen, „Workflow konfigurieren“ → Abschnitt „Workflow / Board“ der Seite Einstellungen.
+2. Basisordner `docs/features`, Enter → „Ordner gefunden.“.
 3. Spalte 4 in „Umsetzen“ umbenennen → im Feld.
-4. Speichern → Zeile Gamma im Feature Backlog.
-5. Feature Gamma öffnen → „G“ in „Umsetzen“.
-6. Fenster schließen, Nordlicht wieder öffnen, Board Gamma → „G“ in „Umsetzen“.
-7. `profile/workflow.json` → `docs/features`.
+4. Ohne Speichern → `profile/workflow.json` mit `docs/features` und „Umsetzen“.
+5. Feature Backlog im Ribbon → Zeile Gamma.
+6. Feature Gamma öffnen → „G“ in „Umsetzen“.
+7. Fenster schließen, Nordlicht wieder öffnen, Board Gamma → „G“ in „Umsetzen“.
+8. `profile/workflow.json` → `docs/features`.
 
 ## 8. Ticket aus dem Session-Baum öffnen
 
@@ -209,7 +210,7 @@ Datei: `tickets-ohne-klick-starten.e2e.mjs` (übernommen von testing/58, Fälle 
 - **Ergebnis:** Der Autopilot holt das abholbare Ticket aus „Bereit“: eine Session im neuen Worktree `alpha-02`, ihre Kachel trägt „automatisch“, `stage` und `sessions:` stehen nur in der Kopie im Worktree.
 - **Grenzen:** App-Daten im Hauptprozess (`autopilot.json`, `autopilot-runs.json`), git (nachgebaut, `git-antworten.json`), `claude --bg` (nachgebaut, Vorlage „Autopilot-Ersatz“ des Einstiegs `auto-ticket` in `.minimap/templates/`), Dateisystem, IPC.
 
-`useAutopilot()` aus `ausgangslage.mjs` legt Antworten von git und die Vorlage an; `afterEach` schaltet den Autopilot über die App aus und löscht App-Daten, Antworten, Worktrees und Sessions aus `agents.json`.
+`useAutopilot()` aus `ausgangslage.mjs` markiert Alpha mit `autopilot: true` in seiner `spec.md` (always-on-agents/20: Der Wächter holt nur Tickets markierter Features), legt Antworten von git und die Vorlage an; `afterEach` schaltet den Autopilot über die App aus und löscht App-Daten, Antworten, Worktrees und Sessions aus `agents.json`.
 
 ### Journey: Eingeschaltet holt der Autopilot „Zwei“ aus „Bereit“ in einen eigenen Worktree
 
@@ -230,3 +231,116 @@ Andere Grenze: der gespeicherte Schalter in den App-Daten, gelesen beim Öffnen 
 2. → die Kopie im Worktree mit `stage: build` und der Session.
 3. → `02-zwei.md` im Hauptordner unverändert.
 4. `autopilot-runs.json` → ein Lauf für #02 mit der Session, „läuft“.
+
+### Abzweig: Ein Lauf über der Zeitgrenze wird gestoppt und wartet unter „Hängengeblieben“ auf „Erneut starten“
+
+Andere Grenze: `claude stop` durch den Wächter (laufgrenzen/05). `autopilotRunOverLimit()` baut einen Lauf nach, der seit drei Stunden arbeitet: Worktree, Kopie, Session und Verlauf mit laufender Uhr (`clock`).
+
+1. `autopilot.json` mit `on: true`, Minimap neu starten, Umgebung Nordlicht öffnen → der Knopf „Autopilot · …“ steht da.
+2. `autopilot-runs.json` → der Lauf mit `limit-stopped`, `limit: time` und Ende.
+3. Dateien → die Kopie im Worktree mit „An Grenze gestoppt: Zeit, 120 Minuten“, `02-zwei.md` im Hauptordner unverändert.
+4. Knopf „Autopilot“ → „Zwei“ unter „Hängengeblieben“, „an Grenze gestoppt · Zeit“, „Erneut starten“.
+
+### Abzweig: Am Limit ohne Zeitpunkt wartet der Autopilot über den Neustart, bis „Fortsetzen“ ihn weiterholen lässt
+
+Andere Grenze: das gemerkte Limit des Kontos in `autopilot.json` (mehrere-konten/10). Einen Zeitpunkt und den Wecker prüft `watcher-limit.test.ts`.
+
+1. `autopilot.json` mit `on: true` und `limit` ohne Zeitpunkt, Minimap neu starten, Umgebung Nordlicht öffnen → Knopf „Autopilot · wartet · Limit erreicht“.
+2. Knopf → Dialog mit „wartet · Limit erreicht“, „Zwei“ unter „Als Nächstes“, kein Lauf in `autopilot-runs.json`.
+3. „Fortsetzen“ → „Zwei“ unter „In Arbeit“, die Kopie im Worktree mit `stage: build` und der Session.
+
+## 10. Anforderungen importieren
+
+Datei: `anforderungen-importieren.e2e.mjs` (workflow-board/62)
+
+- **Auslöser:** „⋯“ in der Kopfzeile des Feature Backlogs, „Anforderungen importieren …“, Quelle im Ordnerdialog des Systems wählen, „Vorschau“, „Importieren“.
+- **Ergebnis:** Epics, Features und Tickets aus der Quelle `fixtures/workflow-board/import/quelle/` stehen ohne Neuladen im Feature Backlog und im Board; die Zuordnung ist je Ordner gemerkt.
+- **Grenzen:** Ordnerdialog des Systems (ersetzt mit `withDialogs`), Lesen der Quelle außerhalb der Umgebung im Hauptprozess, Dateisystem (`.scratch/`, Konfiguration im Profil), Fortschritt als Ereignis, `settings.json`.
+
+`afterEach` setzt `requirementsImport` mit den übrigen Einstellungen zurück; `.scratch/` legt `beforeEach` neu an, die lokale Konfiguration mit den Epics löscht `afterEach`.
+
+### Journey: Die Anforderungen aus dem gewählten Ordner stehen als Epics, Features und Tickets im Feature Backlog
+
+1. Umgebung Nordlicht öffnen, im Feature Backlog „⋯“ und „Anforderungen importieren …“ → Dialog, „Importieren“ aus.
+2. „Ordner wählen …“, im Ordnerdialog die Quelle → „39 Dateien gelesen“, Zeile „PBI“ unter den Typen.
+3. „Vorschau“ → „3 Epics“, „7 Features“.
+4. „Importieren“ → „n Dateien angelegt“, „3 Epics“.
+5. „Zum Feature Backlog“ → der Dialog schließt sich, die Epics „Ausleihe digital“ und „Veranstaltungen“ stehen da.
+6. Feature „Online-Verlängerung“ in der Seitenleiste öffnen → Board mit der Karte „PBI-101 Verlängerung im Konto“.
+7. Dateien → `spec.md` mit `imported_from`, Ticket `02-…` mit `imported_from` und `## Herkunft`; `settings.json` → `requirementsImport` mit der Zuordnung von „PBI“.
+
+## 11. Kosten überblicken
+
+Datei: `kosten-ueberblicken.e2e.mjs`
+
+- **Auslöser:** „Kosten“ im Kopf der Feature-Liste, Zeitraum „Alles“, „CSV exportieren“ (kosten/06); eine Zeile der Übersicht, eines Features und eines Tickets bis zur Session und mit Alt+← zurück (kosten/07); „Für das Team speichern“ (kosten/09).
+- **Ergebnis:** Die Seite „Kosten“ zeigt die Summe (geschätzt und gemeldet), das Feature mit Anteil am Ordner und unter „Teuerste Sessions“ nur die Session mit Verbrauch an ihrem Ticket; die CSV-Datei liegt am gewählten Ort; die Momentaufnahme dieses Rechners liegt unter `.minimap/usage/` im Ordner; die Seiten für Feature, Ticket und Session führen hin und im Verlauf zurück, die Überschrift hat jedes Mal den Fokus.
+- **Grenzen:** Transkript auf der Platte (Fixture `fixtures/kosten/transkript-mit-verbrauch.jsonl`, Session `…0061` an #02, mit dem Arbeitsordner Nordlicht als `cwd`), Session-Liste und Kostenbuch im Hauptprozess, Abo und Stand über IPC, Speichern-Dialog des Systems (`host.mockDialog('chooseSaveFile')`), CSV-Datei und `.minimap/usage/e2e-rechner.json` auf der Platte, Verlauf über die Tastatur.
+
+### Journey: Die Kosten des Ordners stehen nach Feature und Session da und landen als CSV auf der Platte
+
+1. Umgebung Nordlicht öffnen, Feature Backlog, „Kosten“ → Überschrift „Kosten“ mit Fokus, „Sessions dieses Rechners“.
+2. Zeitraum „Alles“ → „0,07 $ geschätzt“, „0,12 $ gemeldet“, Zeile Alpha mit „100 % des Ordners“.
+3. Teuerste Sessions → „Kosten ansehen“ an „#02 · Alpha“, ohne die Sessions der Vorlage ohne Verbrauch.
+4. „CSV exportieren“, im Dialog des Systems einen Ort wählen → „CSV gespeichert.“
+5. Die Datei: Kopfzeile und eine Zeile der Session mit „#02 Zwei“, ohne `.scratch`.
+6. „Für das Team speichern“ → „Für das Team gespeichert unter .minimap/usage/e2e-rechner.json.“; die Datei im Ordner nennt die Session mit #02, ohne Pfade.
+7. Zeile „Alpha“ → Seite des Features mit „Feature, jede Session einmal“ und „CSV des Features“, ohne „Preise konfigurieren“; „Zwei“ → Seite des Tickets mit „Ticket öffnen“; „Kosten ansehen“ → Seite der Session mit Kennung, gemeldetem Betrag und Kennzahlen. Dreimal Alt+← → Ticket, Feature, wieder die Übersicht; die Überschrift hat jedes Mal den Fokus.
+8. Zurück-Link „Feature Backlog“ → die Übersicht der Features.
+
+`beforeEach` schreibt das Transkript (das Fixture mit `cwd` in jeder Nachricht) und hängt die Session an #02; `afterEach` löscht Transkript, CSV und die Momentaufnahme fürs Team, samt `.minimap/usage/` (oder `.minimap/`), wenn der Test den Ordner angelegt hat. Das Kostenbuch im Profil behält die Summen der Session (so gewollt, kosten/05); nur die Seite „Kosten“ zeigt sie.
+
+## 12. Backlog ordnen
+
+Datei: `backlog-ordnen.e2e.mjs` (workflow-board/61)
+
+- **Auslöser:** eine Epic-Karte im Feature Backlog ziehen.
+- **Ergebnis:** Die Karte steht an der neuen Stelle, und die Liste `epics` in `.minimap/workflow.json` hat die neue Reihenfolge.
+- **Grenzen:** Ziehen im Fenster (HTML5), IPC, `.minimap/workflow.json` auf der Platte.
+
+### Journey: Die gezogene Reihenfolge der Epics steht in .minimap/workflow.json
+
+1. `.minimap/workflow.json` mit den Epics „Wegenetz“ und „Dorfleben“, Umgebung Nordlicht öffnen, „Feature Backlog“ → Wegenetz vor Dorfleben.
+2. „Dorfleben“ auf die obere Hälfte von „Wegenetz“ ziehen → Dorfleben vor Wegenetz.
+3. `workflow.json` → `epics` in der neuen Reihenfolge.
+
+## 13. Features dem Autopilot geben
+
+Datei: `features-dem-autopilot-geben.e2e.mjs` (workflow-board/62)
+
+- **Auslöser:** der Schalter „Autopilot“ neben einer Epic-Karte im Feature Backlog.
+- **Ergebnis:** Der Schalter ist an, die `spec.md` jedes Features des Epics trägt `autopilot: true`, und im Epic sind die Schalter der Features an.
+- **Grenzen:** Klick im Fenster, IPC, die `spec.md` der Features auf der Platte und der Dateiwächter.
+
+### Journey: Der Schalter am Epic markiert alle seine Features in ihrer spec.md
+
+1. `.minimap/workflow.json` mit dem Epic „Wegenetz“, zwei Features mit `epic: wegenetz`, Umgebung Nordlicht öffnen, „Feature Backlog“ → Schalter „Autopilot Wegenetz“ aus.
+2. Schalter „Autopilot Wegenetz“ klicken → an.
+3. Die `spec.md` beider Features → `autopilot: true`.
+4. Epic „Wegenetz“ öffnen → die Schalter „Autopilot Pfade“ und „Autopilot Brücken“ an.
+
+## 14. Ein Inkrement planen
+
+Datei: `inkrement-planen.e2e.mjs`
+
+- **Auslöser:** Im Feature Backlog ein Arbeitspaket anlegen.
+- **Ergebnis:** Ein unveröffentlichter Draft auf dem Paket-Branch und nur die bestätigte Teilmenge in der lokalen Autopilot-Auswahl.
+- **Grenzen:** Fenster, IPC, Projektbindung einer nachgebildeten Git-Arbeitskopie, PR-Datei und persistierte Auswahl. Der Autopilot bleibt ausgeschaltet.
+
+### Journey: Das Arbeitspaket erhält einen lokalen Draft und merkt nur die gewählten Tickets vor
+
+1. Im Backlog ein Paket beginnen.
+2. Alpha als Paket „Lieferung“ speichern und die PR-Datei im zugehörigen Worktree prüfen.
+3. Das Paket vormerken und die beiden offenen Tickets in der Auswahl prüfen.
+4. Drei abwählen. Nur Zwei bleibt vorgemerkt. Kein Lauf hat begonnen.
+
+## Projektbezug im Studio nachlesen
+
+Auf der Projektkarte führt eine verknüpfte Aufgabe zur Regel im Produktmodell. Der Rückweg erhält die Auswahl. Eine Aufgabe ohne Bezug bleibt ohne Schreibwirkung auf der Karte.
+
+### Journey: Eine Regel über Feature und Ticket öffnen und zur Auswahl zurückkehren
+
+1. Über das Ribbon die Projektkarte öffnen und Alpha auswählen.
+2. Der Verknüpfung ins Studio folgen und zum Feature zurückkehren.
+3. In der Nahansicht die gleiche Regel am Ticket öffnen und die Auswahl wiederherstellen.
+4. Zu einer Aufgabe ohne Bezug wechseln und prüfen, dass die Dateien unverändert sind.

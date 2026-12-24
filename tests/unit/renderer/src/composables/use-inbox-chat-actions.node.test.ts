@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { InboxThread } from '@src/renderer/src/agent-inbox/threads'
 import { m } from '@src/renderer/src/composables/use-i18n'
-import { pendingForChat, useInboxChatActions } from '@src/renderer/src/composables/use-inbox-chat-actions'
+import { useInboxChatActions } from '@src/renderer/src/composables/use-inbox-chat-actions'
 import type { ChatActionServices } from '@src/renderer/src/composables/use-inbox-chat-actions'
 import type { Delivery } from '@src/shared/agent-inbox/delivery'
 import type { ChatWriteResult } from '@src/shared/agent-inbox/chat-writes'
@@ -42,18 +42,6 @@ function setup(options: { lifecycle?: InboxThread['lifecycle']; confirm?: boolea
 }
 
 const delivery = (threadId: string, status: Delivery['status']) => ({ threadId, status }) as Delivery
-
-describe('pendingForChat: offene Zustellungen eines Chats', () => {
-  it('zählt nur Zustellungen dieses Chats, die weder abgeschlossen noch abgebrochen sind', () => {
-    const rows = [
-      delivery('chat-1', 'queued'),
-      delivery('chat-1', 'completed'),
-      delivery('chat-1', 'canceled'),
-      delivery('chat-2', 'queued')
-    ]
-    expect(pendingForChat(rows, 'chat-1')).toBe(1)
-  })
-})
 
 describe('useInboxChatActions: Aktionen am Chat (infrastructure/24)', () => {
   it('schließt das Umbenennen nach einer gelungenen Änderung und meldet keinen Fehler', async () => {

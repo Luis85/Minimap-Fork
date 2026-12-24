@@ -5,7 +5,7 @@
  * Projektboards über Git auch auf Windows ankommen.
  */
 import { childEntry, ROOT_ENTRY, type EntryPath } from '../brands'
-import type { WhiteboardScope } from '../contract/whiteboards'
+import type { WhiteboardScope } from '../contract/whiteboard-library'
 import { entryNamesAllowed } from '../workflow/paths'
 
 /** So lang darf der Name eines neuen Boards sein, wie im Vertrag. */

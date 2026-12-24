@@ -129,19 +129,6 @@ export function entryRowOf(
   }
 }
 
-/** Die Repo-Vorlage, die die gewählte lokale verdeckt (`shadowing`), oder umgekehrt (`shadowed`). */
-export function shadowKind(
-  draft: TemplateDraft | undefined,
-  lists: TemplateLists,
-  isNew: boolean,
-  isBuiltin: boolean
-): 'shadowing' | 'shadowed' | undefined {
-  if (!draft || isNew || isBuiltin) return undefined
-  if (draft.origin === 'local' && lists.repo.some(({ id }) => id === draft.id)) return 'shadowing'
-  if (draft.origin === 'repo' && lists.local.some(({ id }) => id === draft.id)) return 'shadowed'
-  return undefined
-}
-
 /** Was ein Ergebnis des Schreibens oder Löschens sagt, wenn es nicht gelang; `failed` trägt die Meldung. */
 type ResultReason =
   | { kind: 'changed' }

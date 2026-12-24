@@ -3,15 +3,15 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { defineComponent, reactive } from 'vue'
 import { liveText } from '@src/renderer/src/composables/use-announcer'
 import { useStepAnnouncer } from '@src/renderer/src/composables/use-step-announcer'
-import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
 import type { WorktreeView } from '@src/shared/git/worktrees'
 import { defaultConfig } from '@src/shared/workflow/config'
-import { session, snapshot, ticket } from '@tests/unit/builders'
+import { snapshot, ticket } from '@tests/unit/builders'
 import { mountWithApp } from '@tests/unit/mount'
 
-// Die Ansage des gewechselten Schritts in der Ansicht eines Worktrees (worktree-management/33).
+// Die Ansage des gewechselten Schritts in der Ansicht eines Worktrees (worktree-management/33): nur die
+// Verdrahtung mit Stores und Live-Bereich; die Regel prüft `stepChange` in sessions/worktree-list.node.test.ts.
 
 let mounted: { unmount(): void } | undefined
 beforeEach(() => (liveText.value = ''))
@@ -21,7 +21,6 @@ afterEach(() => {
 })
 
 const PATH = '/repo.worktrees/board-04'
-const OTHER = '/repo.worktrees/fertig'
 
 const worktree = (fields: Partial<WorktreeView> = {}): WorktreeView => ({
   path: PATH,
@@ -69,49 +68,6 @@ describe('Ansage des Schritts (worktree-management/33)', () => {
     expect(liveText.value).toBe('')
     await show([merged])
     expect(liveText.value).toBe('board-04: Aufräumen')
-  })
-
-  it('fällt der Schritt weg, „kein Schritt“; kommt er, sein Name', async () => {
-    const { show } = await view([unprepared])
-    await show([worktree()])
-    expect(liveText.value).toBe('board-04: kein Schritt')
-    await show([merged])
-    expect(liveText.value).toBe('board-04: Aufräumen')
-  })
-
-  it('das erste Lesen sagt nichts an, auch nicht nach unbekanntem Zustand', async () => {
-    const { show } = await view([])
-    await show([worktree({ state: null })])
-    await show([merged])
-    expect(liveText.value).toBe('')
-  })
-
-  it('ein Worktree, der verschwindet oder kurz unlesbar ist, ist kein Wechsel', async () => {
-    const { show } = await view([merged])
-    await show([worktree({ state: null })])
-    await show([merged])
-    await show([])
-    expect(liveText.value).toBe('')
-  })
-
-  it('der Wechsel des Worktrees sagt nichts an, auch nicht die Rückkehr nach einer Änderung', async () => {
-    const other = worktree({ path: OTHER, state: { kind: 'merged' } })
-    const { show, go } = await view([unprepared, other])
-    await go({ path: OTHER })
-    await go({ path: null })
-    await show([merged, other])
-    await go({ path: PATH })
-    await go({ path: undefined })
-    expect(liveText.value).toBe('')
-  })
-
-  it('derselbe Schritt, nur gesperrt oder wieder frei: keine Ansage', async () => {
-    await view([merged])
-    useSessionsStore().sessions = [session({ id: 's1', status: 'running', worktree: PATH })]
-    await flushPromises()
-    useSessionsStore().sessions = []
-    await flushPromises()
-    expect(liveText.value).toBe('')
   })
 
   it('kommt das Board erst nach dem Worktree, ist das noch das erste Lesen; danach zählt der Wechsel', async () => {

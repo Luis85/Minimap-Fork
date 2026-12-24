@@ -151,3 +151,43 @@ describe('chokidar-Adapter: kein Dauer-Polling (performance/01)', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 })
+
+/** Wie chokidar `lstat` scheitern lässt: ein Fehler von Node mit `code` und `syscall`. */
+function lstatError(code: string): Error {
+  return Object.assign(new Error(`${code}: operation not permitted, lstat '${ROOT}\\01.md'`), {
+    code,
+    syscall: 'lstat'
+  })
+}
+
+describe('chokidar-Adapter: Löschen unter Windows (testarchitektur/89)', () => {
+  it('ein EPERM von lstat unter Windows ist kein error; der Wächter hängt neu an und meldet rescan', async () => {
+    const watch = chokidarFileWatcher({ platform: 'win32' }).watch(ROOT, { depth: 0 }, (event) => events.push(event))
+    await vi.advanceTimersByTimeAsync(0)
+    lastWatcher().emit('ready')
+    lastWatcher().emit('error', lstatError('EPERM'))
+    expect(events).toEqual([{ kind: 'ready' }])
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(watchers()).toHaveLength(2)
+    lastWatcher().emit('ready')
+    expect(events).toEqual([{ kind: 'ready' }, { kind: 'rescan' }])
+    watch.close()
+  })
+
+  it('außerhalb von Windows und bei anderen Fehlern bleibt es error', async () => {
+    const posix = chokidarFileWatcher({ platform: 'linux' }).watch(ROOT, { depth: 0 }, (event) => events.push(event))
+    await vi.advanceTimersByTimeAsync(0)
+    lastWatcher().emit('ready')
+    lastWatcher().emit('error', lstatError('EPERM'))
+    expect(events.at(-1)).toMatchObject({ kind: 'error' })
+    posix.close()
+
+    events = []
+    const windows = chokidarFileWatcher({ platform: 'win32' }).watch(ROOT, { depth: 0 }, (event) => events.push(event))
+    await vi.advanceTimersByTimeAsync(0)
+    lastWatcher().emit('ready')
+    lastWatcher().emit('error', lstatError('EACCES'))
+    expect(events.at(-1)).toMatchObject({ kind: 'error' })
+    windows.close()
+  })
+})

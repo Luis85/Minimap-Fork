@@ -150,6 +150,18 @@ Andere Grenze: Abbruch des laufenden Prozesses.
 4. „Stoppen“ → „abgebrochen“.
 5. Chat-Ordner → nur die eigene Nachricht.
 
+### Abzweig: Ein gescheiterter Auftrag geht noch einmal an denselben Agenten, und er antwortet
+
+Andere Grenze: gemeinsames Journal der Aufträge, zweiter Auftrag im Chat-Ordner.
+
+1. Agent „E2E Wiederholer“ freigeben → „Neue Unterhaltung“.
+2. „INBOX_FAIL“ an „E2E Wiederholer“ → Zustellung „gescheitert“.
+3. Zurück zur Liste, Filter „Braucht dich“ → Zeile „INBOX_FAIL“.
+4. Unterhaltung und Zustellung öffnen, „Klären“ → „Erneut beauftragen“ ist gewählt.
+5. Grund „INBOX_REPLY“, „Übernehmen“ → „Antwort der Ersatz-CLI“ im Chat.
+6. Zurück zur Liste, Filter „Braucht dich“ → keine Zeile „INBOX_FAIL“ mehr.
+7. Chat-Ordner → die Frage, genau ein neuer Auftrag und eine Antwort.
+
 ### Abzweig: Der Verlauf des Agenten steht nur lesend in der Zustellung, nicht unter den Sessions
 
 Andere Grenze: Transkript und `agents.json` von Claude Code auf der Platte.
@@ -184,18 +196,26 @@ Datei: `arbeit-weitergeben.e2e.mjs`
 
 Datei: `autopilot-fortsetzen.e2e.mjs`
 
-- **Auslöser:** Der Orchestrator eines Autopilot-Laufs fragt in der Inbox; der Nutzer antwortet.
+- **Auslöser:** Der Orchestrator eines Autopilot-Laufs schreibt `**Frage:**` ins Ticket; der Nutzer antwortet in der Inbox.
 - **Ergebnis:** Der angehaltene Lauf geht weiter: `claude --bg --resume <Session> -- <Antwort>`, die Session arbeitet.
-- **Grenzen:** Dateisystem (Lauf, Archiv, Transkript, `agents.json`), Start von `claude --bg` (Ersatz-CLI schreibt den Aufruf mit), Fenster.
+- **Grenzen:** Dateisystem (Verlauf des Autopiloten, Ticket, Archiv, Transkript, `agents.json`), Start von `claude --bg` (Ersatz-CLI schreibt den Aufruf mit), Fenster.
 
 ### Journey: Die Antwort aus der Inbox setzt den angehaltenen Autopilot-Lauf mit genau diesem Text fort
 
-1. Orchestrator frei im Hintergrund, Lauf und Frage von außen, Umgebung Nordlicht öffnen → der Lauf wartet.
-2. „Zurück zu den Sessions“ → die Frage unter „Was dich braucht“.
-3. Frage öffnen, Antwort schreiben → steht im Feld.
-4. „Antworten“ → der Lauf ist fortgesetzt.
-5. Mitschrift → `--bg --resume <Session> -- <Antwort>`.
-6. `agents.json` → die Session ist `busy`.
+1. Lauf im Verlauf des Autopiloten, sein Orchestrator arbeitet im Hintergrund; Minimap neu starten, Nordlicht öffnen.
+2. „Autopilot aus“ → das Ticket unter „In Arbeit“, *läuft*.
+3. `**Frage:**` im Ticket, Zug beendet → *wartet auf Entscheidung*, die Session ist angehalten.
+4. „Schließen“ → die Frage unter „Was dich braucht“.
+5. „Autopilot aus“, „Zur Frage“ → die Inbox zeigt sie.
+6. Antwort schreiben → steht im Feld.
+7. „Antworten“ → Mitschrift `--bg --resume <Session> -- <Antwort>`.
+8. `agents.json` → die Session ist `busy`.
+
+### Journey: Zeigt das Raster den Autopilot-Lauf, trennt erst die Antwort sein Terminal und setzt ihn fort
+
+Dieselben Schritte ohne Archiveintrag: Das Raster zeigt die Session, `claude attach` läuft. Nach Schritt 3 und bis zur
+Antwort bleibt sie angehängt und unberührt (`active` im Speicher der Rückfragen). Nach Schritt 8 hängt das Raster das
+Terminal wieder an: ein zweiter Start von `claude attach`.
 
 ## 9. Agenten einrichten
 
@@ -216,3 +236,21 @@ Datei: `agenten-anlegen.e2e.mjs`
 7. „E2E Prüfer“ bearbeiten → ID `e2e-pruefer`.
 8. „E2E Redaktion“, manuell, schreibt an „E2E Autor“, „Speichern“, „Freigeben und speichern“ → Zeile „E2E Redaktion“, manuell.
 9. `e2e-pruefer.md` → `id: e2e-pruefer`, `name: E2E Redaktion`, `activation: manual`, `agent:e2e-autor`.
+
+## 10. Sessions aus dem Composer befragen
+
+Datei: `sessionen-befragen.e2e.mjs`
+
+In einer eigenen App-Instanz mit Ersatzanbieter und getrennten Verlaufs- und Layoutdateien öffnet der Nutzer den Chief of Staff. Die Migration läuft mit eigenem Entwurf. Die Schritte prüfen Dialoge, IPC, Zustellung, Werkzeugaufrufe und das lokale Journal.
+
+### Journey: Das Council aus laufender Migration und neuer QA liefert zwei Stimmen im Ausgangschat
+
+1. Im Ausgangschat Migration und eine neue QA für dieselbe Frage auswählen.
+2. Die erste Stimme als Zwischenstand sichern und QA direkt anschreiben.
+3. Die verspätete Antwort einbeziehen und beide Auswertungen im Journal prüfen.
+
+### Journey: Der Widerruf nach dem Limit lässt die laufende Migration und beide Entwürfe unangetastet
+
+1. Nur die Migration freigeben und mit fünf offenen Rückfragen das Budget ausschöpfen.
+2. Den abgelehnten sechsten Werkzeugaufruf im Chat prüfen.
+3. Freigabe widerrufen und die wartenden Zustellungen, die laufende Arbeit und beide Entwürfe prüfen.

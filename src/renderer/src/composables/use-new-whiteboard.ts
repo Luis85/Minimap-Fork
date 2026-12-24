@@ -1,6 +1,6 @@
-import { useDialogsStore } from '../stores/dialogs'
 import { useDrawerStore } from '../stores/drawer'
 import { useViewStore } from '../stores/view'
+import { useWhiteboardCreateDialogStore } from '../stores/whiteboard-create-dialog'
 import { useWhiteboardEditorStore } from '../stores/whiteboard-editor'
 import { useWhiteboardLibraryStore } from '../stores/whiteboard-library'
 import { useWhiteboardScopeStore } from '../stores/whiteboard-scope'
@@ -13,7 +13,7 @@ import { useSidebarActions } from './use-sidebar-actions'
  */
 export function useNewWhiteboard(): () => Promise<void> {
   const actions = useSidebarActions()
-  const dialogs = useDialogsStore()
+  const dialog = useWhiteboardCreateDialogStore()
   const editor = useWhiteboardEditorStore()
   const library = useWhiteboardLibraryStore()
   const scope = useWhiteboardScopeStore()
@@ -25,7 +25,7 @@ export function useNewWhiteboard(): () => Promise<void> {
     if (!(await editor.leave())) return
     library.close()
     // Steht die Übersicht schon, bleibt der Verlauf, wie er ist.
-    if (mainView.page !== 'whiteboards' && !(await actions.whiteboards())) return
-    dialogs.show({ kind: 'new-whiteboard', scope: scope.scope })
+    if (mainView.page !== 'whiteboards' && !(await actions.openPage('whiteboards'))) return
+    dialog.show({ scope: scope.scope })
   }
 }

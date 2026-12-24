@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { projectName, sessionTitles } from '../fixtures/fixtures.mjs'
 import { e2eRoot, expect, find, inPage, launchedAt, restartApp, test, waitUntil, windows } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
+import { expectMainError, expectRendererError } from '../support/logged-errors.mjs'
 import {
   project,
   recordDiagnostics,
@@ -90,6 +91,12 @@ nordlicht(({ openProject, start }) => {
     })
 
     test('Fehler der Oberfläche stehen im Protokoll; nach einem Absturz holt „Neu laden“ sie samt Terminal zurück', async () => {
+      // Gewollt: der Fehler und die Ablehnung der Oberfläche, im Protokoll und auf ihrer Konsole, und der Absturz.
+      expectMainError({ operation: 'renderer: Nicht abgefangener Fehler', message: 'Probe der Oberfläche' })
+      expectMainError({ operation: 'renderer: Unbehandelte Ablehnung', message: 'Probe einer Ablehnung' })
+      expectRendererError({ message: 'Probe der Oberfläche' })
+      expectRendererError({ message: 'Probe einer Ablehnung' })
+      expectMainError({ operation: 'Oberfläche abgestürzt' })
       const agentsFile = join(e2eRoot, 'agents.json')
       const agents = await readFile(agentsFile, 'utf8')
       // Eine Session im Hintergrund, damit eine Kachel ein Terminal zeigt; der Rahmen schreibt agents.json zurück.
@@ -166,6 +173,17 @@ nordlicht(({ openProject, start }) => {
             timeoutMsg: 'Nach dem Neuladen zeigt das Terminal nichts.'
           })
           expect(shown).toBe('bereit')
+        })
+
+        // Die Session wieder weg, bevor der Rahmen weitermacht: Er wartet sonst in einem Fenster der Umgebung, bis der
+        // Hauptprozess sie vergessen hat, doch dieses bleibt für Playwright abgestürzt. Das nächste Fenster läse sie
+        // aus seiner letzten Abfrage, hängte sie an, und er protokollierte „Keine kurze ID“ (testarchitektur/75).
+        await writeFile(agentsFile, agents)
+        const listed = `(async () => (await window.minimap.sessions.list()).sessions.some((session) =>
+          session.id === '${echo.sessionId}' && session.status !== 'ended') ? 'da' : 'weg')()`
+        await waitUntil(async () => (await host.window.evaluateCrashed(listed).catch(() => '')) === 'weg', {
+          timeout: 10_000,
+          timeoutMsg: 'Der Hauptprozess kennt die Session der Kachel noch.'
         })
       })
     })

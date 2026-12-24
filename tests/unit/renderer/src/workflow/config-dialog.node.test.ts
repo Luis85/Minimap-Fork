@@ -4,12 +4,13 @@ import type { WorkflowConfig } from '@src/shared/workflow/model'
 import {
   addColumnTo,
   arrivalOf,
+  boardStateOf,
   canSaveConfig,
   checkedRoot,
   isRootError,
   mappingColumnsOf,
   openColumnsOf,
-  saveBlocker,
+  shouldWrite,
   saveEffect,
   savedRoot,
   setColumnColor,
@@ -158,25 +159,51 @@ describe('Speichern', () => {
     expect(canSaveConfig(setColumnTitle(draft, 'ready', '  '), true, undefined)).toBe(false)
   })
 
-  it('nennt den Grund: erst den Ordner, dann den Namen, und schweigt während der Prüfung', () => {
+  it('schreibt nur einen geänderten, gültigen Entwurf ohne offene Wahl (app-rahmen/90)', () => {
+    const base = config()
+    const draft = setColumnTitle(base, 'ready', 'Fertig')
+    const state = { draft, base, conflict: false, rootChecked: true, problem: undefined, leaving: false }
+    expect(shouldWrite(state)).toBe(true)
+    expect(shouldWrite({ ...state, draft: base })).toBe(false)
+    expect(shouldWrite({ ...state, conflict: true })).toBe(false)
+    expect(shouldWrite({ ...state, conflict: true, leaving: true })).toBe(false)
+    expect(shouldWrite({ ...state, problem: 'invalid' })).toBe(false)
+    expect(shouldWrite({ ...state, draft: setColumnTitle(base, 'ready', ' ') })).toBe(false)
+  })
+
+  it('beim Verlassen hält ein noch ungeprüfter Ordner nicht auf, ein altes Ergebnis zählt dann nicht', () => {
+    const base = config()
+    const draft = { ...base, root: 'docs' }
+    const state = { draft, base, conflict: false, rootChecked: false, problem: 'invalid' as const, leaving: false }
+    expect(shouldWrite(state)).toBe(false)
+    expect(shouldWrite({ ...state, leaving: true })).toBe(true)
+  })
+
+  it('das Zustandswort: erst der Fehler, dann „Nicht gespeichert“ bei einem aufgehaltenen Entwurf, sonst keins', () => {
+    const words = { notSaved: 'Nicht gespeichert', saveFailed: (error: string) => `Nicht gespeichert: ${error}` }
     const unnamed = setColumnTitle(config(), 'ready', '')
-    expect(saveBlocker(unnamed, true, 'invalid')).toBe('root')
-    expect(saveBlocker(unnamed, true, undefined)).toBe('title')
-    expect(saveBlocker(unnamed, false, 'invalid')).toBeUndefined()
-    expect(saveBlocker(config(), true, undefined)).toBeUndefined()
-    expect(saveBlocker(config(), true, 'missing')).toBeUndefined()
-    expect(saveBlocker(undefined, true, undefined)).toBeUndefined()
+    const state = { failure: undefined, dirty: true, draft: unnamed, rootChecked: true, problem: undefined }
+    expect(boardStateOf({ ...state, failure: 'voll' }, words)).toEqual({
+      word: 'Nicht gespeichert: voll',
+      failed: true
+    })
+    expect(boardStateOf(state, words)).toEqual({ word: 'Nicht gespeichert', failed: false })
+    expect(boardStateOf({ ...state, draft: config(), problem: 'invalid' }, words)?.word).toBe('Nicht gespeichert')
+    // Während der Prüfung des Ordners schweigt es, sonst flackert es.
+    expect(boardStateOf({ ...state, rootChecked: false }, words)).toBeUndefined()
+    expect(boardStateOf({ ...state, dirty: false }, words)).toBeUndefined()
+    expect(boardStateOf({ ...state, draft: config() }, words)).toBeUndefined()
   })
 
   it('ordnet das Ergebnis zu', () => {
-    expect(saveEffect({ kind: 'saved' })).toEqual({ kind: 'close' })
+    expect(saveEffect({ kind: 'saved' })).toEqual({ kind: 'saved' })
     expect(saveEffect({ kind: 'invalid', problem: 'outside' })).toEqual({ kind: 'rootProblem', problem: 'outside' })
     expect(saveEffect({ kind: 'changed', message: 'x' })).toEqual({ kind: 'conflict' })
     expect(saveEffect({ kind: 'failed', message: 'kaputt' })).toEqual({ kind: 'failure', message: 'kaputt' })
   })
 })
 
-describe('arrivalOf: ein neuer Stand, während der Dialog offen ist', () => {
+describe('arrivalOf: ein neuer Stand, während der Abschnitt zu sehen ist', () => {
   const before = config()
   const changed: WorkflowConfig = { ...before, fallback: 'clarify' }
 
@@ -196,5 +223,9 @@ describe('arrivalOf: ein neuer Stand, während der Dialog offen ist', () => {
 
   it('fragt bei einem geänderten Entwurf', () => {
     expect(arrivalOf(changed, before, true)).toBe('conflict')
+  })
+
+  it('während des eigenen Schreibens wechselt nur der Stand: kein Konflikt mit sich selbst (app-rahmen/90)', () => {
+    expect(arrivalOf(changed, before, true, true)).toBe('rebase')
   })
 })

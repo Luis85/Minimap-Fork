@@ -8,7 +8,7 @@ import type {
   WhiteboardScope,
   WhiteboardTransferPreviewResult,
   WhiteboardTransferResult
-} from '@src/shared/contract/whiteboards'
+} from '@src/shared/contract/whiteboard-library'
 import { useCanvasDocumentsStore } from '@src/renderer/src/stores/canvas-documents'
 import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { useWhiteboardLibraryStore } from '@src/renderer/src/stores/whiteboard-library'
@@ -65,7 +65,7 @@ interface Answers {
 
 function mount(answers: Answers = {}) {
   const api = createFakeApi()
-  api.answer(contract.whiteboards.library, ({ scope }) => libraries[scope])
+  api.answer(contract.whiteboardLibrary.library, ({ scope }) => libraries[scope])
   const preview = vi.fn(
     (): WhiteboardTransferPreviewResult =>
       answers.preview ?? {
@@ -101,8 +101,8 @@ function mount(answers: Answers = {}) {
         source: 'kept'
       }
   )
-  api.answer(contract.whiteboards.transferPreview, preview)
-  api.answer(contract.whiteboards.transfer, transfer)
+  api.answer(contract.whiteboardLibrary.transferPreview, preview)
+  api.answer(contract.whiteboardLibrary.transfer, transfer)
   const { wrapper } = mountWithApp(WhiteboardsOverview, { api, attach: true })
   mounted = wrapper
   return { wrapper, preview, transfer }

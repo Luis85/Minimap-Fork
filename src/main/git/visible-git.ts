@@ -14,7 +14,8 @@
  */
 import { promptState, promptTail, PROMPT_QUIET_MS } from '../../shared/git/git-prompt'
 import type { ShellCommand } from '../ports/host-platform'
-import type { PtyHandle, PtyPort } from '../ports/pty'
+import type { PtyPort } from '../ports/pty'
+import { startProgram, type ProgramRun } from '../terminal'
 
 /** So viel der Ausgabe bleibt für das Ergebnis (`push --porcelain` steht am Ende). */
 const KEPT_OUTPUT_CHARS = 64_000
@@ -61,7 +62,7 @@ export function runVisibleGit(
   args: readonly string[],
   listeners: VisibleGitListeners
 ): VisibleGitRun {
-  let handle: PtyHandle | undefined
+  let handle: ProgramRun | undefined
   let cancelled = false
   let size = START_SIZE
   const done = (async (): Promise<VisibleGitEnd> => {
@@ -70,7 +71,7 @@ export function runVisibleGit(
     if (!command) return { reason: 'missing' }
     if (listeners.validate && !(await listeners.validate().catch(() => false))) return { reason: 'refused' }
     if (cancelled || listeners.current?.() === false) return { reason: 'cancelled' }
-    const started = parts.pty.spawn({
+    const started = startProgram(parts.pty, {
       file: command.file,
       args: [...command.args, ...args],
       cwd: repo,
@@ -87,7 +88,7 @@ export function runVisibleGit(
     return watch(started, parts.quietMs ?? PROMPT_QUIET_MS, listeners, () => cancelled)
   })()
   return {
-    input: (data) => handle?.write(data),
+    input: (data) => handle?.input(data),
     resize(cols, rows) {
       size = { cols, rows }
       handle?.resize(cols, rows)
@@ -95,7 +96,7 @@ export function runVisibleGit(
     cancel() {
       cancelled = true
       if (!handle) return false
-      handle.kill('terminate')
+      handle.stop('terminate')
       return true
     },
     done
@@ -104,7 +105,7 @@ export function runVisibleGit(
 
 /** Liest die Ausgabe, erkennt eine Abfrage und wartet auf das Ende. */
 function watch(
-  handle: PtyHandle,
+  handle: ProgramRun,
   quietMs: number,
   listeners: VisibleGitListeners,
   cancelled: () => boolean

@@ -6,7 +6,7 @@
  * Umbenennen. Was in diesem Ordner liegt, ist kein Board.
  */
 import { childEntry, ROOT_ENTRY, type EntryPath } from '../brands'
-import type { WhiteboardScope } from '../contract/whiteboards'
+import type { WhiteboardScope } from '../contract/whiteboard-library'
 import { entryNamesAllowed } from '../workflow/paths'
 
 /** So lang darf der Name einer Vorlage sein, wie im Vertrag. */

@@ -28,12 +28,20 @@ export const workflowMonitor = {
     choose: 'Termine prüfen',
     invalid: 'Auslöser oder Ziel prüfen.',
     manual: 'Manuell',
+    decision: 'Benannte Entscheidung',
     timer: 'Zeit abwarten',
     ticket: 'Ticket wird bereit für Agenten',
     feature: 'Feature wird angelegt',
     file: 'Datei wird geändert',
     git: 'Neuer Git-Stand',
     completion: 'Workflow abgeschlossen',
+    event: 'Ereignis',
+    where: 'Filter',
+    unwatchedPath: 'Ausgesetzt – Pfad außerhalb des Wächters',
+    ticketHeld: 'Aktiv – Lauf nicht gestartet, Ticket schon in Arbeit',
+    ticketRemote: 'Aktiv – Lauf nicht gestartet, Ticket auf anderem Rechner',
+    ticketHeadless: 'Aktiv – Lauf wartet kurz, Autopilot ohne Fenster könnte das Ticket gerade starten',
+    ticketUnknown: 'Aktiv – Lauf wartet, bis der Status der Sessions bekannt ist',
     schedule: 'Zeitplan',
     skip: 'Überspringen',
     latest: 'Einmal nachholen',
@@ -43,9 +51,20 @@ export const workflowMonitor = {
   },
   title: 'Laufmonitor',
   history: 'Läufe',
+  metrics: {
+    title: 'Kennzahlen',
+    step: 'Schritt',
+    work: 'Arbeit (Median)',
+    wait: 'Warten (Median)',
+    repeated: 'Wiederholt',
+    few: 'Zu wenige Läufe',
+    export: 'Ohne Inhalte exportieren',
+    runs: (count: number) => (count === 1 ? '1 Lauf' : `${count} Läufe`)
+  },
   active: 'Aktive Läufe',
   start: 'Lauf starten',
   workspace: 'Im Arbeitsbereich öffnen',
+  allRights: 'Alle Rechte',
   live: 'Live',
   snapshot: 'Prüfpunkt',
   source: 'Quellfassung',
@@ -64,6 +83,8 @@ export const workflowMonitor = {
   secretHint: 'Dieser Wert wird verschlüsselt auf diesem Gerät gespeichert.',
   stored: 'Lokal gespeichert',
   noGrant: 'Erforderliche Rechte einzeln prüfen. Eine Freigabe gilt nur für diese Projektfassung.',
+  granted: 'Freigegeben',
+  notGranted: 'Freigabe fehlt',
   report: 'Laufbericht',
   json: 'JSON',
   markdown: 'Markdown',
@@ -83,6 +104,7 @@ export const workflowMonitor = {
   retry: 'Erneut versuchen',
   unknown: 'Ungeklärt',
   kinds: {
+    intercepted: 'Eingriff',
     compensate: 'Rücknahme prüfen',
     start: 'Gestartet',
     pause: 'Pausieren',
@@ -134,8 +156,30 @@ export const workflowMonitor = {
     human: 'Mensch',
     secret: 'Geheimnis'
   },
+  interventions: {
+    permission: 'Die Erweiterung darf erst nach deiner Freigabe den Schritt prüfen, ändern oder ablehnen.',
+    authorize: (id: string) => `${id} für diesen Lauf freigeben`,
+    allowed: 'erlaubt',
+    changed: 'geändert',
+    rejected: 'abgelehnt',
+    failed: 'ausgefallen',
+    skipped: 'übersprungen',
+    hidden: 'verborgen',
+    check: 'Erneut prüfen',
+    skip: (interceptor: string) => `${interceptor} überspringen`
+  },
   errors: {
+    rejected: 'Abgelehnt',
+    interceptor: 'Prüfung ausgefallen',
     'checkout-busy': 'Ein anderer Auftrag belegt die Arbeitskopie. Wiederhole den Schritt, sobald der Ordner frei ist.',
+    'signed-out': 'Braucht dich: Claude Code ist abgemeldet. Melde dich an und wiederhole den Schritt.',
+    'rate-limited': 'Braucht dich: Das Standardkonto des Ordners ist am Limit. Wiederhole den Schritt danach.',
+    'account-missing':
+      'Braucht dich: Das Standardkonto des Ordners ist entfernt. Wähle ein anderes in den Einstellungen und wiederhole den Schritt.',
+    'account-duplicate':
+      'Braucht dich: Das Standardkonto des Ordners ist doppelt eingetragen. Wähle ein anderes in den Einstellungen und wiederhole den Schritt.',
+    'account-unreachable':
+      'Braucht dich: Der Ordner des Kontos ist nicht erreichbar. Mach ihn zugänglich und wiederhole den Schritt.',
     profile: 'Das Agentenprofil ist nicht verfügbar.',
     target: 'Ziel oder Aktion ist nicht konfiguriert.',
     sensitive: 'Vertraulicher Inhalt wurde blockiert.',
@@ -155,6 +199,9 @@ export const workflowMonitor = {
     missing: 'Lauf nicht gefunden.',
     exists: 'Lauf existiert bereits.',
     corrupt: 'Das Laufjournal ist beschädigt.',
-    inputs: 'Bitte die Eingaben prüfen.'
+    inputs: 'Bitte die Eingaben prüfen.',
+    held: 'Das Ticket ist schon in Arbeit.',
+    'ticket-remote': 'Das Ticket ist auf einem anderen Rechner in Arbeit.',
+    'ticket-unknown': 'Ob schon jemand am Ticket arbeitet, ist noch nicht bekannt. Bitte gleich erneut versuchen.'
   }
 }

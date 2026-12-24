@@ -8,7 +8,7 @@
  */
 import { defineStore } from 'pinia'
 import { shallowRef } from 'vue'
-import type { WhiteboardLibrary, WhiteboardScope, WhiteboardView } from '../../../shared/contract/whiteboards'
+import type { WhiteboardLibrary, WhiteboardScope, WhiteboardView } from '../../../shared/contract/whiteboard-library'
 import { api } from '../app/api'
 
 /** Ein offenes Board: Bereich, Pfad relativ zu dessen Wurzel und Name. */
@@ -28,7 +28,7 @@ export const useWhiteboardLibraryStore = defineStore('whiteboard-library', () =>
     const run = ++loading
     let next: WhiteboardLibrary | undefined
     try {
-      next = await api.whiteboards.library({ scope })
+      next = await api.whiteboardLibrary.library({ scope })
     } catch {
       next = undefined
     }
@@ -50,7 +50,7 @@ export const useWhiteboardLibraryStore = defineStore('whiteboard-library', () =>
     library.value = { ...current, views: { ...current.views, [view]: next } }
     let written: boolean
     try {
-      written = 'ok' in (await api.whiteboards.setView({ scope, view, pinned: next.pinned, order: next.order }))
+      written = 'ok' in (await api.whiteboardLibrary.setView({ scope, view, pinned: next.pinned, order: next.order }))
     } catch {
       written = false
     }

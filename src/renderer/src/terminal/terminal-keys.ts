@@ -1,5 +1,5 @@
 import type { HostInfo } from '../../../shared/host'
-import { menuFunctionKeys, menuLettersWithCtrlShift } from '../../../shared/app-menu-commands'
+import { menuFunctionKeys, menuLettersWithCtrlShift, menuPunctuationWithCtrl } from '../../../shared/app-menu-commands'
 
 /** Was der Handler von einem Tastendruck wissen muss. */
 export interface KeyInput {
@@ -53,6 +53,8 @@ const PASS: TerminalAction = { kind: 'pass' }
 
 /** Strg+Umschalt+Buchstabe für das Menü. Strg+Buchstabe allein bleibt bei `claude`. */
 const MENU_LETTERS = menuLettersWithCtrlShift('win32')
+/** Strg+Satzzeichen für das Menü (Strg+, öffnet die Einstellungen); xterm.js behielte die Taste sonst. */
+const MENU_PUNCTUATION = menuPunctuationWithCtrl('win32')
 /** Funktionstasten des Menüs (F1: die Übersicht der Tastenkürzel); xterm.js schickte sonst eine Escape-Folge. */
 const MENU_FUNCTION_KEYS = menuFunctionKeys('win32')
 
@@ -79,7 +81,7 @@ const PASTE_IMAGE = { win32: '\u001bv', linux: '\u0016' } as const
  * Zeichen und wechseln das Feld (app-rahmen/41), also gehören sie dem Menü.
  */
 export function keyActionOf(event: KeyInput, hasSelection: boolean): TerminalAction {
-  if (event.type === 'keydown' && switchesPane(event)) return { kind: 'menu' }
+  if (event.type === 'keydown' && (switchesPane(event) || switchesTab(event))) return { kind: 'menu' }
   if (event.type !== 'keydown' || untouched(event)) return PASS
   if (isMenuFunctionKey(event)) return { kind: 'menu' }
   if (event.ctrlKey && !event.altKey) return ctrlActionOf(event, hasSelection)
@@ -105,6 +107,18 @@ function switchesPane(event: KeyInput): boolean {
   )
 }
 
+/** Die Tasten, mit denen Strg die Tabs wechselt oder verschiebt (app-rahmen/98, 99). */
+const TAB_KEYS = new Set(['Tab', 'PageUp', 'PageDown'])
+
+/**
+ * Strg+Tab, Strg+Umschalt+Tab und Strg+Bild ab/auf (mit Umschalt: verschieben) gehören immer der App, auch im
+ * Terminal (Plan `tabs.md`, Entscheidung 25): Keine der CLIs belegt sie. Das Fenster nimmt sie schon im Erfassen
+ * (`frame/tab-keys.ts`); käme eine doch bis hier, ginge sie trotzdem nicht an die CLI.
+ */
+function switchesTab(event: KeyInput): boolean {
+  return event.ctrlKey && !event.altKey && !event.metaKey && !event.isComposing && TAB_KEYS.has(event.key)
+}
+
 /** Eine Funktionstaste des Menüs ohne Zusatztaste; mit Zusatztaste bleibt sie bei `claude`. */
 function isMenuFunctionKey(event: KeyInput): boolean {
   return MENU_FUNCTION_KEYS.has(event.key) && !event.ctrlKey && !event.altKey && !event.shiftKey
@@ -122,8 +136,13 @@ function ctrlActionOf(event: KeyInput, hasSelection: boolean): TerminalAction {
   if (letter === 'c' && hasSelection) return { kind: 'copy' }
   // Strg+Umschalt+C schickt nie ^C; ohne Markierung bleibt die Zwischenablage, wie sie ist (T14).
   if (letter === 'c' && event.shiftKey) return { kind: 'ignore' }
-  if (event.shiftKey && MENU_LETTERS.has(letter)) return { kind: 'menu' }
+  if (isMenuKey(event, letter)) return { kind: 'menu' }
   return PASS
+}
+
+/** Ein Kürzel des Menüs: Strg+Umschalt+Buchstabe oder Strg+Satzzeichen (Strg+, öffnet die Einstellungen, app-rahmen/84). */
+function isMenuKey(event: KeyInput, letter: string): boolean {
+  return event.shiftKey ? MENU_LETTERS.has(letter) : MENU_PUNCTUATION.has(event.key)
 }
 
 /**

@@ -10,18 +10,53 @@ import { parse } from 'yaml'
 import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
+import { messages } from '@src/shared/i18n/current'
+import { PROMPT_CATALOGUE } from '@src/shared/prompts/catalogue'
 import { inboxHost } from '@src/main/adapters/app-data/inbox-host'
 import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
-import { APP_FILES } from '@src/main/ports/app-data'
-import type { InboxTrayActions } from '@src/main/ports/inbox-tray'
+import { fakeAppTray } from '@tests/fakes/app-tray'
 import { compose } from '@src/main/app/compose'
-import { createFakeWebContents } from '@tests/unit/fake-window'
+import { asContents, createFakeWebContents } from '@tests/unit/fake-window'
 import { fakeShell, host, parts, processListeners, run, settle, started, useComposeFolder } from './compose-fakes'
 import type { PtyPort } from '@src/main/ports/pty'
 
 useComposeFolder()
 
+/** Die Zeile `Start der App`, die das Protokoll auf stdout schrieb (architecture/120). */
+function startFailure(stdout: { mock: { calls: unknown[][] } }): unknown {
+  return stdout.mock.calls
+    .map(([line]) => JSON.parse(String(line)) as Record<string, unknown>)
+    .find((entry) => entry['operation'] === 'Start der App')
+}
+
 describe('compose', () => {
+  it('öffnet dem Studio nur die Lesesicht dieses Starts und räumt sie beim Beenden auf', () => {
+    const { shell } = fakeShell()
+    const observe = vi.fn<NonNullable<import('@src/main/app/app-parts').AppParts['runtimeInventory']>>()
+    const app = compose({ ...parts(), runtimeInventory: observe }, shell)
+    const read = observe.mock.calls[0]?.[0]
+    expect(read?.().providers).toContainEqual({ id: 'fake', availability: 'registered' })
+    expect(read?.().providers).toContainEqual({ id: 'codex', availability: 'unavailable' })
+    expect(read?.().instances).toEqual([])
+    app.dispose()
+    expect(read?.().providers).toEqual([])
+  })
+
+  it('fragt Kontingente nach den Einstellungen ohne Chat ab und lässt den Fensterstart weiterlaufen', async () => {
+    const { shell } = fakeShell()
+    const read = vi.fn(async () => [])
+    const composed = compose(
+      { ...parts(), accountQuotas: () => [{ id: 'antigravity', installed: async () => true, read }] },
+      shell
+    )
+    try {
+      await settle()
+      expect(started.order).toContain('fenster.start')
+      expect(read).toHaveBeenCalledTimes(1)
+    } finally {
+      composed.dispose()
+    }
+  })
   it('startet in fester Reihenfolge: erst die Instanz, dann Ordner und Ereignisse, nach „bereit“ Rechte, Routen, Menü und Fenster', async () => {
     const { shell } = fakeShell()
 
@@ -49,6 +84,8 @@ describe('compose', () => {
       'hülle.rechte',
       'hülle.schema:minimap-preview',
       'hülle.schema:minimap-image',
+      // Die Bündel der Nutzer-Erweiterungen (erweiterungen/10).
+      'hülle.schema:minimap-extension',
       'sprache',
       'menü',
       'fenster.start',
@@ -57,6 +94,23 @@ describe('compose', () => {
       'hülle.on:activate'
     ])
     composed.dispose()
+  })
+
+  it('räumt nach dem ersten Fenster auf, ohne darauf zu warten, und gibt die Sperre erst beim Abbau frei (sandbox-projekt/06)', async () => {
+    const { shell } = fakeShell()
+    const acquire = vi.fn(() => {
+      started.order.push('sandbox.sperre')
+      return true
+    })
+    const dispose = vi.fn()
+    const app = parts()
+    const composed = compose({ ...app, sandbox: { ...app.sandbox, lock: () => ({ acquire, dispose }) } }, shell)
+    expect(acquire).not.toHaveBeenCalled()
+    await settle()
+    expect(started.order.indexOf('sandbox.sperre')).toBeGreaterThan(started.order.indexOf('fenster.start'))
+    expect(dispose).not.toHaveBeenCalled()
+    composed.dispose()
+    expect(dispose).toHaveBeenCalledOnce()
   })
 
   it('baut alles wieder ab: Danach ist kein Handler, kein Ereignis und kein Recht mehr angemeldet', async () => {
@@ -68,7 +122,7 @@ describe('compose', () => {
     expect(registered().ipc).toBeGreaterThan(0)
     expect(registered().events).toHaveLength(8)
     expect(registered().permissions).toBe(1)
-    expect(registered().schemes).toEqual(['minimap-preview', 'minimap-image'])
+    expect(registered().schemes).toEqual(['minimap-preview', 'minimap-image', 'minimap-extension'])
     expect(registered().menus).toBe(1)
     expect(processListeners()).toBe(before + 2)
 
@@ -89,8 +143,8 @@ describe('compose', () => {
 
     // Eine Seite entsteht; was an ihrem Bereich hängt, endet mit ihr, auch wenn es scheitert.
     const page = createFakeWebContents()
-    emit('web-contents-created', {}, page)
-    host.scopeOf!(page).own({
+    emit('web-contents-created', {}, asContents(page))
+    host.scopeOf!(asContents(page)).own({
       dispose: () => {
         throw new Error('Bereich kaputt')
       }
@@ -107,7 +161,7 @@ describe('compose', () => {
 
     const later = createFakeWebContents()
     const held = { dispose: vi.fn() }
-    host.scopeOf!(later).own(held)
+    host.scopeOf!(asContents(later)).own(held)
     composed.dispose()
     expect(registered().events).not.toContain('web-contents-created')
     expect(held.dispose).toHaveBeenCalledOnce()
@@ -137,8 +191,8 @@ describe('compose', () => {
     await settle()
     // Ein Terminal im Bereich eines Fensters, das beim Beenden noch lebt.
     const page = createFakeWebContents()
-    emit('web-contents-created', {}, page)
-    host.scopeOf!(page).own({ dispose: () => void started.order.push('bereich.terminal') })
+    emit('web-contents-created', {}, asContents(page))
+    host.scopeOf!(asContents(page)).own({ dispose: () => void started.order.push('bereich.terminal') })
     started.order.length = 0
 
     // Wie Electron: `before-quit`, dann `will-quit`. Keine Umgebung offen: keine Rückfrage (app-rahmen/37).
@@ -177,12 +231,24 @@ describe('compose', () => {
     expect(registered()).toEqual({ ipc: 0, events: [], permissions: 0, schemes: [], menus: 0 })
   })
 
+  it('gibt den Turns die Prompttexte in der Sprache der App, erst beim Turn gefragt (cli-aufrufe/17)', () => {
+    const { shell } = fakeShell()
+    const host = { ...parts(), fixedLanguage: () => 'de' as const }
+    const composed = compose(host, shell)
+    try {
+      const prompts = host.logged.mock.calls[0]?.at(5) as (() => { filled(id: 'turn.decision'): string }) | undefined
+      expect(prompts?.().filled('turn.decision')).toBe(PROMPT_CATALOGUE.texts.de['turn.decision'])
+    } finally {
+      composed.dispose()
+    }
+  })
+
   it('hält die Rahmen jeder Seite bei einem gültigen Ticket der HTML-Vorschau (html-vorschau 4.3)', async () => {
     const { shell, emit } = fakeShell()
     const composed = compose(parts(), shell)
     await settle()
     const page = createFakeWebContents()
-    emit('web-contents-created', {}, page)
+    emit('web-contents-created', {}, asContents(page))
     const away = {
       url: 'https://fremd.example/',
       isMainFrame: false,
@@ -219,14 +285,14 @@ describe('compose', () => {
   it('zeigt einen Fehler beim Start und endet mit 1', async () => {
     const host = parts()
     const { shell, spy } = fakeShell({ ready: Promise.reject(new Error('kaputt')) })
-    const printed = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const printed = vi.spyOn(console, 'log').mockImplementation(() => {})
 
     const composed = compose(host, shell)
     await settle()
 
     expect(host.system.dialog.fatal).toHaveBeenCalledOnce()
     expect(spy.exit).toHaveBeenCalledWith(1)
-    expect(printed).toHaveBeenCalledWith('Start der App:', expect.any(Error))
+    expect(startFailure(printed)).toMatchObject({ level: 'error', message: 'kaputt' })
     printed.mockRestore()
     composed.dispose()
   })
@@ -238,7 +304,7 @@ describe('compose', () => {
     spy.useDarkTheme.mockImplementation(() => {
       throw new Error('Thema kaputt')
     })
-    const printed = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const printed = vi.spyOn(console, 'log').mockImplementation(() => {})
 
     expect(() => compose(host, shell)).not.toThrow()
     await settle()
@@ -248,7 +314,7 @@ describe('compose', () => {
       expect.stringContaining('Thema kaputt')
     )
     expect(spy.exit).toHaveBeenCalledWith(1)
-    expect(printed).toHaveBeenCalledWith('Start der App:', new Error('Thema kaputt'))
+    expect(startFailure(printed)).toMatchObject({ level: 'error', message: 'Thema kaputt' })
     // Abgebaut, was schon angemeldet war; kein Fenster entsteht.
     expect(registered()).toEqual({ ipc: 0, events: [], permissions: 0, schemes: [], menus: 0 })
     expect(processListeners()).toBe(before)
@@ -256,17 +322,17 @@ describe('compose', () => {
     printed.mockRestore()
   })
 
-  it('auch ein Fehler vor dem Protokoll endet mit exit(1), der Fehler steht auf der Konsole (app-rahmen/37)', () => {
+  it('auch ein Fehler vor dem Protokoll endet mit exit(1), der Fehler steht auf stdout (app-rahmen/37, architecture/120)', () => {
     const { shell, spy } = fakeShell()
     spy.info.mockImplementation(() => {
       throw new Error('kein Profil')
     })
-    const printed = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const printed = vi.spyOn(console, 'log').mockImplementation(() => {})
 
     expect(() => compose(parts(), shell)).not.toThrow()
 
     expect(spy.exit).toHaveBeenCalledWith(1)
-    expect(printed).toHaveBeenCalledWith('Start der App:', new Error('kein Profil'))
+    expect(startFailure(printed)).toMatchObject({ level: 'error', message: 'kein Profil' })
     printed.mockRestore()
   })
 
@@ -285,37 +351,67 @@ describe('compose', () => {
     composed.dispose()
   })
 
-  it('beendet unter Windows ohne Zustimmung auch bei vorhandener Hintergrundfunktion', async () => {
+  it('mit Tray verbirgt Schließen, und das letzte Fenster beendet die App nicht (ADR 0025, app-rahmen/79)', async () => {
     const { shell, spy, emit } = fakeShell()
-    const tray = vi.fn()
-    const composed = compose({ ...parts('win32'), inboxTray: tray }, shell)
+    const tray = fakeAppTray()
+    const composed = compose({ ...parts('win32'), appTray: tray.port }, shell)
+    expect(host.windowParts.at(-1)?.hidesOnClose()).toBe(false)
     await settle()
+    expect(host.windowParts.at(-1)?.hidesOnClose()).toBe(true)
+    emit('window-all-closed')
+    await settle()
+    expect(spy.quit).not.toHaveBeenCalled()
+    // Der Tray der App steht (app-rahmen/78), aber ohne Einträge der Inbox.
+    expect(tray.created).toBe(1)
+    expect(tray.states.some((state) => state.sections.length > 0)).toBe(false)
+    composed.dispose()
+  })
+
+  it('ohne Tray schließt Schließen wie bisher, und das letzte Fenster beendet die App (Ticket 81)', async () => {
+    const { shell, spy, emit } = fakeShell()
+    const tray = fakeAppTray({ available: false })
+    const composed = compose({ ...parts('linux'), appTray: tray.port }, shell)
+    await settle()
+    expect(tray.created).toBe(1)
+    expect(host.windowParts.at(-1)?.hidesOnClose()).toBe(false)
     emit('window-all-closed')
     await vi.waitFor(() => expect(spy.quit).toHaveBeenCalledOnce())
-    expect(tray).not.toHaveBeenCalled()
+    composed.dispose()
+  })
+
+  it('merkt den Hinweis beim ersten Verbergen in den Einstellungen (app-rahmen/79)', async () => {
+    const { shell } = fakeShell()
+    const composed = compose(parts('win32'), shell)
+    await settle()
+    const { closeHint } = host.windowParts.at(-1)!
+    expect(closeHint.shown()).toBe(false)
+    closeHint.remember()
+    expect(closeHint.shown()).toBe(true)
     composed.dispose()
   })
 
   it('behält eine genehmigte Hintergrundzustellung bis zum ausdrücklichen Beenden', async () => {
     const { shell, spy, emit } = fakeShell()
-    const dispose = vi.fn()
-    const tray = vi.fn((_actions: InboxTrayActions) => ({ update: vi.fn(), dispose }))
+    const tray = fakeAppTray()
     const given = parts('win32')
     const composed = compose(
       {
         ...given,
-        inboxTray: tray,
+        appTray: tray.port,
         gitFiles: nodeGitFiles,
-        inboxHost: (file) => ({
-          ...inboxHost(file),
-          bind: async () => ({ value: 'genehmigt' }),
-          elect: async () => ({
-            value: { owner: true, connect: async () => ({ reason: 'unavailable' }), dispose: async () => {} }
+        pluginPorts: {
+          ...given.pluginPorts,
+          inboxHost: (file) => ({
+            ...inboxHost(file),
+            bind: async () => ({ value: 'genehmigt' }),
+            elect: async () => ({
+              value: { owner: true, connect: async () => ({ reason: 'unavailable' }), dispose: async () => {} }
+            })
           })
-        }),
-        appData: (...args) => {
-          const data = given.appData(...args)
-          data.setKey(APP_FILES.inboxBackground, 'genehmigt', true)
+        },
+        profile: (...args) => {
+          const data = given.profile(...args)
+          data.inbox.setBackground('genehmigt', true)
           return data
         }
       },
@@ -323,18 +419,31 @@ describe('compose', () => {
     )
     await settle()
     const window = host.windowParts.at(-1)?.onEnvironmentOpen?.(absolutePath(run.folder))
-    await vi.waitFor(() => expect(tray).toHaveBeenCalledOnce())
+    await vi.waitFor(() => expect(tray.last()?.sections[0]?.status).toBe(messages().inboxBackground.status(1, 0, 0)))
     window?.dispose()
     emit('window-all-closed')
     await settle()
     expect(spy.quit).not.toHaveBeenCalled()
-    const actions = tray.mock.calls[0]![0]
-    actions.open()
-    expect(started.order).toContain('fenster.start')
-    actions.quit()
+    // Linksklick und „Beenden“ gehören dem Tray der App (app-rahmen/78), der Notstopp der Inbox.
+    tray.actions?.showLast()
+    expect(started.order).toContain('fenster.nachVorn')
+    tray.actions?.quit()
     await vi.waitFor(() => expect(spy.quit).toHaveBeenCalledOnce())
     composed.dispose()
-    expect(dispose).toHaveBeenCalledOnce()
+    expect(tray.created).toBe(1)
+    expect(tray.disposed).toBe(1)
+  })
+
+  it('stellt den Tray der App ab „bereit“ bis zum Abbau auf, ohne Inbox im Hintergrund (app-rahmen/78)', async () => {
+    const { shell } = fakeShell()
+    const tray = fakeAppTray()
+    const composed = compose({ ...parts('darwin'), appTray: tray.port }, shell)
+    expect(tray.created).toBe(0)
+    await settle()
+    expect(tray.created).toBe(1)
+    expect(tray.last()).toEqual({ folders: [], autopilot: 'off', sections: [] })
+    composed.dispose()
+    expect(tray.disposed).toBe(1)
   })
 
   it('bleibt auf macOS ohne Fenster offen', async () => {

@@ -6,6 +6,7 @@ import { appMenuCommands, appMenuKeys, type AppMenuCommandId } from '@src/shared
 import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import { sid } from '@tests/fakes/session-id'
 import { mountWithApp } from '@tests/unit/mount'
+import { openTerminal } from '@tests/fakes/terminal-id'
 
 // Aus der E2E „Aus dem Terminal mit Kürzeln weiter“ (Job 03), die nur unter Windows lief (testing/64):
 // Das Terminal einer Session lässt die Kürzel des Menüs liegen, ohne sie abzufangen; das Menü von
@@ -35,7 +36,8 @@ async function mountedOnWindows() {
   await vi.advanceTimersByTimeAsync(200)
   expect(api.terminal.attach).toHaveBeenCalledOnce()
   const connection = api.terminal.attach.mock.calls[0]![0].connection!
-  api.emitFor('terminal.data', sessionId, { sessionId, connection, data: 'Bereit.\r\n' })
+  const terminalId = openTerminal(api, connection)
+  api.emitFor('terminal.data', terminalId, { terminalId, connection, phase: 'live', data: 'Bereit.\r\n' })
   await vi.advanceTimersByTimeAsync(1_000)
   return { wrapper, api, terminal: xterm.instances[0]! }
 }

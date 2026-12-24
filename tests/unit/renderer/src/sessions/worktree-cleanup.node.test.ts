@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
+  cleanUpHeading,
   endingSessions,
   ignoredPreview,
   keptBranches,
   lostSessions,
   nextStep
 } from '@src/renderer/src/sessions/worktree-cleanup'
+import { messagesFor } from '@src/shared/i18n'
 import { sids } from '@tests/fakes/session-id'
 import { session } from '../../../builders'
 
@@ -62,5 +64,43 @@ describe('Was der Knopf der Rückfrage nach einem Grund tut (worktree-management
     ['running', true, 'minimap/x', 'none']
   ] as const)('%s (Branch bleibt: %s, Branch %s): %s', (reason, keepsBranch, branch, expected) => {
     expect(nextStep(reason, keepsBranch, branch)).toBe(expected)
+  })
+})
+
+describe('Titel, Knopf und Angaben der Rückfrage (infrastructure/27)', () => {
+  const list = messagesFor('de').sidebar.worktreeList
+  const question = {
+    path: '/repo/.worktrees/neu',
+    branch: 'feature/neu',
+    keepsBranch: false,
+    deletingBranch: false,
+    step: 'confirm' as const
+  }
+
+  it('Aufräumen nennt Ordner und Branch; ohne Branch nur den Ordner', () => {
+    const heading = cleanUpHeading(question, list)
+    expect(heading.title).toBe('neu aufräumen?')
+    expect(heading.confirm).toBe('Aufräumen')
+    expect(heading.facts).toEqual([
+      { label: list.cleanUpDialog.folder, value: question.path },
+      { label: 'Branch', value: 'feature/neu' }
+    ])
+    expect(cleanUpHeading({ ...question, branch: null }, list).facts).toHaveLength(1)
+  })
+
+  it('der Knopf folgt dem nächsten Schritt; „Worktree entfernen …“ nennt den Branch unter „Bleibt“', () => {
+    expect(cleanUpHeading({ ...question, step: 'retry' }, list).confirm).toBe(list.cleanUpDialog.retry)
+    expect(cleanUpHeading({ ...question, step: 'delete-branch' }, list).confirm).toBe('Branch löschen …')
+    const remove = cleanUpHeading({ ...question, keepsBranch: true }, list)
+    expect(remove.title).toBe('neu entfernen?')
+    expect(remove.facts[1]).toEqual({ label: 'Bleibt', value: 'feature/neu' })
+  })
+
+  it('beim Löschen des Branches nur der Branch', () => {
+    expect(cleanUpHeading({ ...question, deletingBranch: true, step: 'none' }, list)).toEqual({
+      title: 'Branch feature/neu löschen?',
+      confirm: 'Branch löschen',
+      facts: [{ label: 'Branch', value: 'feature/neu' }]
+    })
   })
 })

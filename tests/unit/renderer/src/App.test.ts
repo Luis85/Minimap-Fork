@@ -70,11 +70,11 @@ describe('App', () => {
         }
       }
     })
-    // Davor nur der ruhige Ladeindikator.
-    expect(wrapper.get('.checking').text()).toContain(de.environment.app.opening)
+    // Die Schrittliste bleibt sichtbar, bis das Fenster zugeordnet ist.
+    expect(wrapper.get('.startup-checklist').text()).toContain(de.environment.app.opening)
     expect(wrapper.find('.background-status').exists()).toBe(false)
     await flushPromises()
-    expect(wrapper.find('.checking').exists()).toBe(false)
+    expect(wrapper.find('.startup-checklist').exists()).toBe(false)
     expect(wrapper.get('.environment-view').text()).toBe('Nordlicht')
   })
 
@@ -172,10 +172,12 @@ describe('App', () => {
       }
     })
     const bar = () => loading.wrapper.get('.app-frame > header.title-bar')
-    expect(loading.wrapper.find('.checking').exists()).toBe(true)
+    expect(loading.wrapper.find('.startup-checklist').exists()).toBe(true)
     expect(bar().find('.folder-switcher').exists()).toBe(false)
+    await flushPromises()
     release(folder)
     await flushPromises()
+    await vi.dynamicImportSettled()
     expect(bar().get('.folder-switcher .name').text()).toBe('Nordlicht')
     loading.wrapper.unmount()
 
@@ -308,6 +310,47 @@ describe('App', () => {
     wrapper.unmount()
     expect(fakeApi().listeners('app.notice')).toBe(0)
     expect(fakeApi().listeners('app.quitQuestion')).toBe(0)
+  })
+
+  it('meldet die Rückfrage beim Beenden als gezeigt und gibt die Wahl zu den Sandboxes weiter (sandbox-projekt/09)', async () => {
+    const { wrapper, api } = await mountApp(null, ok, { attach: true })
+    const box = { id: 'abc234', name: 'Sandbox · A', changes: 1, worktrees: 0, sessions: 0, terminals: 0, stays: false }
+    const texts = { message: 'Minimap beenden?', keep: 'Beenden', cancel: 'Abbrechen' }
+    api.emit('app.quitQuestion', { requestId: 7, ...texts, sandboxes: [box] })
+    await vi.dynamicImportSettled()
+    await flushPromises()
+    expect(api.app.quitQuestionShown).toHaveBeenCalledExactlyOnceWith({ requestId: 7 })
+    await wrapper.get('dialog.quit-question button.keep').trigger('click')
+    const sandboxes = [{ id: 'abc234', choice: 'remove' }]
+    expect(api.app.answerQuit).toHaveBeenCalledExactlyOnceWith({ requestId: 7, choice: 'keep', sandboxes })
+    expect(wrapper.find('dialog.quit-question').exists()).toBe(false)
+  })
+
+  it('zeigt, was beim Beenden noch umzieht, auch in einem Fenster, das erst dann entsteht (sandbox-projekt/09)', async () => {
+    const { wrapper, api } = await mountApp(null, ok, {
+      attach: true,
+      api: { sandbox: { moving: async () => ['Sandbox · A', 'Sandbox · B'], stopMoving: async () => {} } }
+    })
+    await vi.dynamicImportSettled()
+    await flushPromises()
+    const dialog = wrapper.get('dialog.sandbox-moving')
+    expect(dialog.findAll('li').map((one) => one.text())).toEqual([
+      'Sandbox · AWird verschoben …',
+      'Sandbox · BWird verschoben …'
+    ])
+    expect(dialog.get('[role="status"]').element.tagName).toBe('DIV')
+    const cancel = dialog.get('button')
+    await cancel.trigger('click')
+    expect(api.sandbox.stopMoving).toHaveBeenCalledOnce()
+    expect(cancel.attributes('disabled')).toBeDefined()
+    await dialog.trigger('cancel')
+    expect(wrapper.find('dialog.sandbox-moving').exists()).toBe(true)
+    api.emit('sandbox.movingChanged', ['Sandbox · B'])
+    await flushPromises()
+    expect(wrapper.findAll('dialog.sandbox-moving li')).toHaveLength(1)
+    api.emit('sandbox.movingChanged', [])
+    await flushPromises()
+    expect(wrapper.find('dialog.sandbox-moving').exists()).toBe(false)
   })
 
   it('zeigt im festen Live-Bereich, was angesagt wird', async () => {

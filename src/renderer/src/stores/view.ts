@@ -1,13 +1,11 @@
 import { useFileJumps } from '../composables/use-file-jumps'
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
-import type { PaneId } from '../../../shared/pane'
+import { paneIdOf, type PaneId } from '../../../shared/pane'
 import {
   evenShares,
   neighbour,
   paneById,
-  paneOfFile as findFilePane,
-  paneOfSession as findSessionPane,
   panes as panesOf,
   setShare,
   setShares,
@@ -19,44 +17,50 @@ import {
   type NodePath
 } from '../frame/layout'
 import { paneShowing } from '../frame/pane-showing'
-import { fromStored, refresh, storedPaneCount, type Resolve } from '../frame/layout-memory'
+import { withRememberedTabs, type RememberedFacts } from '../frame/tab-memory'
 import { edgeDropBox, moveToEdge, splitAtEdge, type DropTarget } from '../frame/edge-drop'
-import type { StoredLayout } from '../../../shared/contract/stored-layout'
+import type { StoredTabs } from '../../../shared/contract/stored-tabs'
 import {
-  activePaneOf,
   advance,
   arrangementOf,
   fileOf,
-  layoutOf,
+  heldLayoutsOf,
   leftContents,
-  overviewWorktreeOf,
+  mountedLayoutsOf,
   readingOf,
-  retainedLayoutOf,
   terminalOf,
-  viaOf,
-  worktreeHereOf,
   type Frame,
-  type NavigationStep,
-  type Step
+  type NavigationStep
 } from '../frame/main-view'
-import { pageOf } from '../frame/pages'
-import { createViewTransitions, type WorkspaceHistory } from '../frame/view-transitions'
+import { activePaneOf, layoutOf, viaOf } from '../frame/view-reducer'
+import { overviewWorktreeOf, worktreeHereOf } from '../frame/worktree-here'
+import { pageOf, pluginPageRuns, type SimplePage } from '../frame/pages'
+import { createViewTransitions } from '../frame/view-transitions'
 import type { LineTarget } from '../preview/line-target'
 import type { View } from '../frame/view-history'
+import { frontView, initialTabs, type Tabs } from '../frame/tabs'
+import { useTabWays } from './view-tabs'
 import { arrange, sideFor } from '../sessions/split-view'
 import { useNavigationGuards } from './leave-guards'
+import { usePluginRegisterStore } from './plugin-register'
 import type { SessionId } from '../../../shared/brands'
 
 export type { DropTarget } from '../frame/edge-drop'
 
-/** Was sich im Hauptbereich geändert hat: die Ansicht vorher und nachher und die Inhalte, die die Anordnung verlassen haben. */
+/**
+ * Was sich im Hauptbereich geändert hat: die Ansicht vorher und nachher und die Inhalte, die das Fenster verlassen
+ * haben, also in keinem Tab und unter keinem Overlay mehr stehen (app-rahmen/92).
+ */
 export interface ViewChange {
   before: View
   after: View
   left: readonly Content[]
   /** Eine bewusst veränderte Anordnung darf einen Teilstand der Wiederherstellung ersetzen. */
   arrangementEdited: boolean
-  workspaceHistory?: WorkspaceHistory
+  /** Die Tabs vorher und nachher: Der Verlauf je Tab (app-rahmen/96) unterscheidet so einen Wechsel des Tabs. */
+  tabs: { before: Tabs; after: Tabs }
+  /** Ein Workspace kam in seinen Tab (`switchWorkspace`): Davor und danach sind Einträge in dessen Verlauf. */
+  workspace?: true
 }
 
 /**
@@ -69,7 +73,9 @@ export interface ViewChange {
  * zählt dieser Store hoch.
  */
 export const useViewStore = defineStore('view', () => {
-  const view = shallowRef<View>({ kind: 'grid' })
+  /** Die Tabs des Fensters (app-rahmen/91); der Hauptbereich zeigt die `View` des vorderen. */
+  const tabs = shallowRef<Tabs>(initialTabs())
+  const view = computed<View>(() => frontView(tabs.value))
   /** Über dieser Randzone schwebt gerade etwas, das man zieht. Noch ist nichts geteilt. */
   const hovering = ref<DropTarget>()
   /**
@@ -82,15 +88,6 @@ export const useViewStore = defineStore('view', () => {
    * des Fensters: nicht in `View`, also weder im Verlauf noch in `layouts.json`.
    */
   const maximized = ref<PaneId>()
-  /**
-   * Die Anordnung, solange Raster, Liste oder Board sie verdecken (app-rahmen/43):
-   * Zurück zum Raster gibt sie nicht auf. Ihre Felder bleiben im Fenster, mit
-   * Terminals, Dateien samt ungespeicherten Änderungen und Canvas, und kommen
-   * über „Workspace öffnen“, eine Kachel oder den Explorer zurück. Nicht in
-   * `View`, also nicht im Verlauf. Es gibt höchstens eine Anordnung: gezeigt
-   * (`layout`) oder behalten (`parked`).
-   */
-  const parked = shallowRef<Layout>()
   /** Wie groß der Hauptbereich zuletzt war (`LayoutArea.vue`); 0 × 0, bis er gemessen ist. */
   const viewport = shallowRef({ width: 0, height: 0 })
   /**
@@ -112,28 +109,23 @@ export const useViewStore = defineStore('view', () => {
   /** Wer nach jedem Wechsel Eintritt und Austritt behandelt (Terminals, Board, Verlauf). */
   const listeners = new Set<(change: ViewChange) => void>()
 
-  const frameNow = (): Frame => ({
-    view: view.value,
-    parked: parked.value,
-    maximized: maximized.value,
-    paneCount
-  })
+  const frameNow = (): Frame => ({ tabs: tabs.value, maximized: maximized.value, paneCount })
 
-  /** Setzt den neuen Stand, an der einen Stelle; hat sich die Anordnung oder Ansicht geändert, hören die Zuhörer davon. */
-  function commit(after: Frame, workspaceHistory?: WorkspaceHistory, edited = true): void {
+  /** Setzt den neuen Stand, an der einen Stelle; hat sich ein Tab oder die Ansicht geändert, hören die Zuhörer davon. */
+  function commit(after: Frame, workspace = false, edited = true): void {
     const before = frameNow()
-    view.value = after.view
-    parked.value = after.parked
+    tabs.value = after.tabs
     maximized.value = after.maximized
     paneCount = after.paneCount
-    if (!workspaceHistory && after.view === before.view && after.parked === before.parked) return
-    dropStaleJumps(retainedPanes.value)
+    if (!workspace && after.tabs === before.tabs) return
+    dropStaleJumps(heldLayoutsOf(after).flatMap(panesOf))
     const change = {
-      before: before.view,
-      after: after.view,
-      left: leftContents(retainedLayoutOf(before), retainedLayoutOf(after)),
+      before: frontView(before.tabs),
+      after: frontView(after.tabs),
+      left: leftContents(heldLayoutsOf(before), heldLayoutsOf(after)),
       arrangementEdited: edited && arrangementOf(before) !== arrangementOf(after),
-      ...(workspaceHistory && { workspaceHistory })
+      tabs: { before: before.tabs, after: after.tabs },
+      ...(workspace && { workspace: true as const })
     }
     for (const listener of [...listeners]) listener(change)
   }
@@ -156,27 +148,17 @@ export const useViewStore = defineStore('view', () => {
     return () => listeners.delete(listener)
   }
 
-  /** Zurück zum Raster (app-rahmen/43): Die Anordnung bleibt, wie sie ist; ohne Anordnung geht das Vollbild. */
-  function park(): Promise<boolean> {
-    return navigate({ type: 'park' })
-  }
-
-  /** „Workspace öffnen“: Die behaltene Anordnung kommt unverändert zurück, mit dem zuletzt aktiven Feld. */
-  function unpark(): Promise<boolean> {
-    return navigate({ type: 'unpark' })
-  }
-
-  /** Die Anordnung der offenen Ansicht. */
+  /** Die Wege der Tabs (`view-tabs.ts`); was die Leiste liest und auslöst, gibt der Store so weiter. */
+  const { editTab, ...tabWays } = useTabWays({ tabs, navigate, freshPane: () => paneIdOf(++paneCount) })
+  const { frontTab: front, arrangementTab, refreshHidden } = tabWays
+  /** Die Anordnung des vorderen Tabs. */
   const layout = computed(() => layoutOf(view.value))
-  /** Die Anordnung des Fensters, gezeigt oder behalten. */
+  /** Die Anordnung des Workspace: im vorderen Workspace-Tab oder im zuletzt benutzten dahinter. */
   const arrangement = computed(() => arrangementOf(frameNow()))
-  const detail = computed(() => (view.value.kind === 'detail' ? activePaneOf(view.value) : undefined))
-  /** Die Felder der Anordnung des Fensters, auch wenn sie gerade nicht zu sehen ist. */
+  /** Die Felder der Anordnung des Workspace, auch wenn sie gerade nicht zu sehen ist. */
   const arrangementPanes = computed(() => (arrangement.value ? panesOf(arrangement.value) : []))
-  const retainedPanes = computed(() => {
-    const retained = retainedLayoutOf(frameNow())
-    return retained ? panesOf(retained) : []
-  })
+  /** Die montierten Felder: Ihre Dateien und Canvas leben, auch hinter einer Seite. */
+  const retainedPanes = computed(() => mountedLayoutsOf(frameNow()).flatMap(panesOf))
   const isPaneLocked = (pane: PaneId | undefined): boolean =>
     pane !== undefined && retainedPanes.value.some((entry) => entry.id === pane && entry.locked)
 
@@ -188,20 +170,16 @@ export const useViewStore = defineStore('view', () => {
     () => new Set(arrangementPanes.value.flatMap(({ content }) => (content?.kind === 'session' ? content.id : [])))
   )
 
-  /** Die behaltene Anordnung auf dem Stand von heute (`refresh`): Was es nicht mehr gibt, fällt weg. */
-  function refreshParked(resolve: Resolve): void {
-    if (parked.value) parked.value = refresh(parked.value, resolve)
-  }
-
   /**
-   * Die gemerkte Anordnung der Umgebung steht bereit (`layouts.json`), mit neuen
-   * IDs. Hat das Fenster inzwischen schon eine, bleibt es bei der.
+   * Die gemerkten Tabs der Umgebung stehen bereit (`layouts.json`, app-rahmen/95), mit neuen IDs: Zeigt das Fenster
+   * noch nur das Raster, ersetzen sie es, sonst kommen sie dahinter (`withRememberedTabs`). Eintritt und Austritt
+   * hören davon wie von einem Wechsel, ohne dass die Anordnung als bewusst geändert gilt. `true`: Etwas Gemerktes fiel
+   * weg.
    */
-  function offerRemembered(stored: StoredLayout, resolve: Resolve, durable = false): void {
-    if (arrangement.value) return
-    const restored = fromStored(stored, paneCount + 1, resolve, durable)
-    paneCount += storedPaneCount(stored)
-    parked.value = restored
+  function offerRemembered(stored: StoredTabs, facts: RememberedFacts): boolean {
+    const { frame, dropped } = withRememberedTabs(frameNow(), stored, facts)
+    commit(frame, false, false)
+    return dropped
   }
   /** Alle Felder in Lesereihenfolge; ohne Anordnung keins. */
   const panes = computed(() => (layout.value ? panesOf(layout.value) : []))
@@ -246,38 +224,21 @@ export const useViewStore = defineStore('view', () => {
     if (pane === undefined) return false
     const content = contentOf(pane)
     const now = view.value
-    if (isSplit.value || (now.kind === 'detail' && now.under)) return true
-    return now.kind === 'open' ? content !== undefined : content?.kind === 'shell'
+    if (isSplit.value || (now.kind === 'open' && now.overlay)) return true
+    return content !== undefined
   }
 
-  /** Das Feld mit der Session, als Terminal oder Leseansicht. */
-  function paneOfSession(sessionId: SessionId): PaneId | undefined {
-    return layout.value && findSessionPane(layout.value, sessionId)?.id
-  }
-
-  /** Das Feld mit der Datei, relativ zur Umgebung. */
-  function paneOfFile(path: string): PaneId | undefined {
-    return layout.value && findFilePane(layout.value, path)?.id
-  }
-
-  /** Die Sessions, die in einem Feld stehen, als Terminal oder Leseansicht: Sie lassen sich nicht noch einmal öffnen. */
-  const sessionsInPanes = computed(
-    () => new Set(panes.value.flatMap(({ content }) => (content?.kind === 'session' ? content.id : [])))
-  )
-  /** Die Dateien, die in einem Feld stehen. */
-  const filesInPanes = computed(
-    () => new Set(panes.value.flatMap(({ content }) => (content?.kind === 'file' ? content.path : [])))
-  )
-
-  /** Das Feld mit dem Terminal der Session. */
-  function paneOfTerminal(sessionId: SessionId): PaneId | undefined {
+  /**
+   * Das Feld des vorderen Tabs mit dem Terminal der Session: wo es gerade gezeigt wird. Wo es sein Zuhause hat, auch
+   * in einem Tab dahinter, sagt `paneOfTerminal` (app-rahmen/94).
+   */
+  function shownPaneOfTerminal(sessionId: SessionId): PaneId | undefined {
     return panes.value.find(({ content }) => terminalOf(content) === sessionId)?.id
   }
 
-  /** Ob das Terminal der Session die Tastatur bekommt: wenn es im aktiven Feld steht. */
+  /** Ob das Terminal der Session die Tastatur bekommt: wenn es im aktiven Feld des vorderen Tabs steht. */
   function hasKeys(sessionId: SessionId): boolean {
-    const pane = paneOfTerminal(sessionId)
-    return pane !== undefined && pane === activePane.value
+    return activeTerminal.value === sessionId
   }
 
   /** Das aktive Feld füllt den Hauptbereich, oder die Anordnung ist wieder da. Mit nur einem Feld geschieht nichts. */
@@ -342,19 +303,20 @@ export const useViewStore = defineStore('view', () => {
   }
 
   /**
-   * Öffnet `content` ohne zu ersetzen (terminal/35): ein neues Feld rechts neben
-   * dem aktiven oder, wenn dort kein Platz ist, darunter (`sideFor`). Eine
-   * behaltene Anordnung kommt dabei zurück.
+   * Öffnet `content` ohne zu ersetzen (terminal/35): Steht ein Workspace-Tab vorn, ein neues Feld rechts neben dem
+   * aktiven oder, wenn dort kein Platz ist, darunter (`sideFor`); sonst im losen Tab (Entscheidung 22). Steht es
+   * schon in einem Tab, kommt dieser nach vorn.
    */
   function open(content: Content): Promise<boolean> {
-    return navigate([{ type: 'unpark' }, { type: 'open', content, edge: side() }])
+    return navigate({ type: 'open', content, edge: side() })
   }
 
-  function showDetail(content: Content): Promise<boolean> {
-    return navigate({ type: 'detail', content })
+  /** `content` allein, im losen Tab (Kachel, Baum, Explorer); steht es schon in einem Tab, kommt dieser nach vorn. */
+  function showAlone(content: Content): Promise<boolean> {
+    return navigate({ type: 'show', content })
   }
 
-  /** Über dem Workspace mit dem ganzen Platz; ✕ oder Esc holen die Anordnung zurück (`openOverlay`). */
+  /** Im losen Tab mit dem ganzen Platz; ✕ oder Esc führen dorthin zurück, wo es geöffnet wurde (`openOverlay`). */
   function showOverlay(content: Content): Promise<boolean> {
     return navigate({ type: 'overlay', content })
   }
@@ -362,37 +324,43 @@ export const useViewStore = defineStore('view', () => {
   /** Schließt das Overlay mit dem Feld `pane`; `true`, wenn es offen war (für Esc). */
   function closeOverlay(pane: PaneId): boolean {
     const now = view.value
-    if (now.kind !== 'detail' || !now.under || now.layout.active !== pane) return false
+    if (now.kind !== 'open' || !now.overlay || now.layout.active !== pane) return false
     void navigate({ type: 'close-pane', pane: now.layout.active })
     return true
   }
 
-  /** Die Seite, an der ein neues Feld neben dem aktiven entsteht, auch in der behaltenen Anordnung; ohne Anordnung rechts. */
+  /** Die Seite, an der ein neues Feld neben dem aktiven entsteht, auch im Workspace dahinter; ohne Anordnung rechts. */
   function side(): Edge {
-    return arrangement.value ? sideFor(arrangement.value, viewport.value) : 'right'
+    const now = layout.value ?? arrangement.value
+    return now ? sideFor(now, viewport.value) : 'right'
   }
 
   /**
-   * Zeigt die Datei im Hauptbereich (Explorer, Cmd+P, Board): in ihrem Feld oder
-   * in einem neuen (terminal/35). Aus dem Raster kommt dabei die behaltene
-   * Anordnung zurück (app-rahmen/43). Nichts verlässt ein Feld, also fragt
-   * nichts. Das Versprechen bleibt für Aufrufer, die danach den Fokus setzen.
-   * Mit `target` springt das Feld der Datei zu dieser Zeile (terminal/60), auch
-   * wenn es sie schon zeigt; jeder Aufruf ist ein neuer Sprung. Zeigt die
-   * Detailansicht eine Session oder ein Terminal, etwa nach dem Klick auf einen
-   * Pfad in dessen Ausgabe, kommt die Datei daneben wie bei „Rechts daneben
-   * öffnen“: Das Terminal bleibt sichtbar (terminal/59).
+   * Zeigt die Datei im Hauptbereich (Explorer, Cmd+P, Board): in ihrem Feld, auch in einem Tab dahinter, mit
+   * Workspace-Tab vorn in einem neuen (terminal/35), sonst im losen Tab, dessen Inhalt sie ersetzt (Entscheidung 22).
+   * Das Versprechen bleibt für Aufrufer, die danach den Fokus setzen. Mit `target` springt das Feld der Datei zu
+   * dieser Zeile (terminal/60), auch wenn es sie schon zeigt; jeder Aufruf ist ein neuer Sprung.
    */
   async function showFile(path: string, target?: LineTarget): Promise<void> {
-    const content: Content = { kind: 'file', path }
-    const beside = detail.value?.content !== undefined && detail.value.content.kind !== 'file'
-    const shown = beside ? await navigate({ type: 'split', edge: side(), content }) : await open(content)
+    const shown = await open({ kind: 'file', path })
+    if (shown && target) jumpTo(path, target)
+  }
+
+  /**
+   * Ein Pfad aus der Ausgabe eines Terminals (terminal/59): Zeigt der lose Tab eine Session oder ein Terminal allein,
+   * kommt die Datei daneben wie bei „Daneben öffnen“; das Terminal bleibt sichtbar, der Tab wird zum Workspace-Tab.
+   * Sonst wie `showFile`.
+   */
+  async function showFileFromTerminal(path: string, target?: LineTarget): Promise<void> {
+    const alone = front.value?.kind === 'loose' ? active.value?.content : undefined
+    if (alone === undefined || alone.kind === 'file') return showFile(path, target)
+    const shown = await navigate({ type: 'split', edge: side(), content: { kind: 'file', path } })
     if (shown && target) jumpTo(path, target)
   }
 
   /** Das Feld, das die Datei zeigt (zuerst das aktive), springt zu `target`. */
   function jumpTo(path: string, target: LineTarget): void {
-    const pane = activeFile.value === path ? activePane.value : paneOfFile(path)
+    const pane = activeFile.value === path ? activePane.value : tabWays.paneOfFile(path)
     if (pane !== undefined) queueJump(pane, path, target)
   }
 
@@ -404,10 +372,8 @@ export const useViewStore = defineStore('view', () => {
    */
   function showFileBeside(path: string, edge: Edge = 'right', target?: LineTarget): void {
     const content: Content = { kind: 'file', path }
-    if (!detail.value && !arrangement.value) return void showFile(path, target)
-    const shown = detail.value
-      ? navigate({ type: 'split', edge, content })
-      : navigate([{ type: 'unpark' }, { type: 'split', edge, content }])
+    if (!layout.value && !arrangement.value) return void showFile(path, target)
+    const shown = navigate({ type: 'split', edge, content })
     if (target) void shown.then((done) => done && jumpTo(path, target))
   }
 
@@ -435,7 +401,7 @@ export const useViewStore = defineStore('view', () => {
     splitAt(target, { kind: 'file', path })
   }
 
-  /** Eine Auswahl aus einem freien Feld darf nur dieses Feld befüllen. */
+  /** Eine Auswahl aus einem freien Feld darf nur dieses Feld befüllen; was in einem anderen Tab steht, nicht. */
   function fillPane(pane: PaneId, content: Content, stillWanted = (): boolean => true): Promise<boolean> {
     const owner = restorations.value
     const valid = (): boolean => {
@@ -446,40 +412,69 @@ export const useViewStore = defineStore('view', () => {
     const now = arrangement.value
     if (!now || !valid()) return Promise.resolve(false)
     const existing = paneShowing(now, content)
-    if (existing) return navigate([{ type: 'unpark' }, { type: 'activate', pane: existing.id }], { valid })
-    return navigate([{ type: 'unpark' }, { type: 'replace', pane, content }, { type: 'activate', pane }], { valid })
+    if (existing) return navigate({ type: 'activate', pane: existing.id }, { valid })
+    // Steht der Inhalt in einem anderen Tab, bleibt er dort (ein Zuhause, app-rahmen/94): Das freie Feld bleibt frei.
+    if (tabWays.homeOf(content) !== undefined) return Promise.resolve(false)
+    return navigate(
+      [
+        { type: 'replace', pane, content },
+        { type: 'activate', pane }
+      ],
+      { valid }
+    )
   }
 
   /**
    * Schließt die Felder mit gelöschten Dateien, ohne zu fragen: Die Rückfrage
    * zum Löschen hat Ungespeichertes schon genannt (dateien/24). Bleibt kein
-   * Feld, geht das Vollbild.
+   * Feld, bleibt der Workspace-Tab leer, ein loser Tab geht zurück (`drop-pane`).
    */
   function closeDeletedFiles(gone: (path: string) => boolean): void {
-    refreshParked((content) => (content.kind === 'file' && gone(content.path) ? undefined : content))
+    refreshHidden((content) => (content.kind === 'file' && gone(content.path) ? undefined : content))
     const deleted = panes.value.filter(({ content }) => content?.kind === 'file' && gone(content.path))
     if (!deleted.length) return
     if (keepMissing(deleted.map(({ id }) => id))) return
-    const steps: Step[] = deleted.map(({ id }) => ({ type: 'close', pane: id }))
-    // Das letzte Feld schließt nicht (`close`): Waren alle gelöscht, geht das Vollbild.
-    if (deleted.length === panes.value.length) steps.push({ type: 'leave' })
-    void navigate(steps as NavigationStep[], { ask: false })
+    const steps: NavigationStep[] = deleted.map(({ id }) => ({ type: 'drop-pane', pane: id }))
+    void navigate(steps, { ask: false })
   }
 
-  /** Eine automatisch verschwundene Ressource lässt einen dauerhaften Platz frei. */
+  /**
+   * Eine automatisch verschwundene Ressource lässt einen dauerhaften Platz frei: je Feld im Tab, der es hält, auch
+   * einem dahinter. `true`: Jedes Feld steht in einer dauerhaften Anordnung und bleibt leer stehen.
+   */
   function keepMissing(panes: readonly PaneId[]): boolean {
-    const current = layout.value
-    if (!current?.durable) return false
-    changeLayout((layout) => panes.reduce(withoutResolvedContent, layout))
+    const homes = panes.map((pane) =>
+      tabs.value.list.find(({ view }) => !!layoutOf(view) && !!paneById(layoutOf(view)!, pane))
+    )
+    if (!homes.every((tab) => !!tab && layoutOf(tab.view)?.durable)) return false
+    for (const [at, tab] of homes.entries()) {
+      const pane = panes[at]!
+      if (tab!.id === front.value?.id) changeLayout((now) => withoutResolvedContent(now, pane))
+      else
+        editTab(tab!.id, (shown) =>
+          shown.kind === 'open' ? { ...shown, layout: withoutResolvedContent(shown.layout, pane) } : shown
+        )
+    }
     return true
   }
 
-  /** Eine gespeicherte Ansicht behält auch in freier Aufteilung ihre Plätze. */
-  function retainWorkspaceSlots(): void {
+  /** Eine gespeicherte Ansicht behält auch in freier Aufteilung ihre Plätze; ohne `tab` die des Workspace. */
+  function retainWorkspaceSlots(tab = arrangementTab.value?.id): void {
     const durable = (layout: Layout): Layout => (layout.durable ? layout : { ...layout, durable: true })
-    if (parked.value) parked.value = durable(parked.value)
+    if (tab === undefined) return
+    if (tab !== front.value?.id)
+      editTab(tab, (shown) => (shown.kind === 'open' ? { ...shown, layout: durable(shown.layout) } : shown))
     else changeLayout(durable)
     restorations.value += 1
+  }
+
+  /**
+   * Zeigt die Seite einer laufenden Kern-Erweiterung beim Namen (erweiterungen/36, etwa `studio` aus dem Kern) im
+   * losen Tab. Läuft die Erweiterung nicht oder fehlt sie, `false`, und nichts ändert sich.
+   */
+  async function navigatePluginPage(name: string): Promise<boolean> {
+    if (!pluginPageRuns(name, usePluginRegisterStore().running)) return false
+    return navigate({ type: 'page', kind: name as SimplePage })
   }
 
   /** Etwas schwebt über einer Randzone, oder mit `undefined` nicht mehr. */
@@ -490,25 +485,23 @@ export const useViewStore = defineStore('view', () => {
   return {
     /** Nur zum Lesen: Ändern geht über `navigate` oder `switchWorkspace`. */
     view: computed(() => view.value),
+    /** Nur zum Lesen: Die Tabs ändern sich über `navigate` und die Wege der Tabs darunter (app-rahmen/91, 92). */
+    tabs: computed(() => tabs.value),
+    ...tabWays,
     navigate,
+    navigatePluginPage,
     switchWorkspace,
     onNavigated,
     /** Nur zum Lesen: Ändern geht über `navigate`. */
     restorations: computed(() => restorations.value),
     paneMoves: computed(() => paneMoves.value),
     layout,
-    /** Nur zum Lesen: Die behaltene Anordnung ändern `navigate`, `refreshParked` und `offerRemembered`. */
-    parked: computed(() => parked.value),
     arrangement,
     arrangementPanes,
-    detail,
     retainedPanes,
     isPaneLocked,
     setPaneLocked,
     sessionsInArrangement,
-    park,
-    unpark,
-    refreshParked,
     offerRemembered,
     panes,
     activePane,
@@ -528,19 +521,16 @@ export const useViewStore = defineStore('view', () => {
     hovering: computed(() => hovering.value),
     contentOf,
     canClosePane,
-    paneOfSession,
-    paneOfFile,
-    sessionsInPanes,
-    filesInPanes,
-    paneOfTerminal,
+    shownPaneOfTerminal,
     hasKeys,
     activate,
     activateNeighbour,
     open,
-    showDetail,
+    showAlone,
     showOverlay,
     closeOverlay,
     showFile,
+    showFileFromTerminal,
     queueJump,
     jumpOf,
     takeJump,

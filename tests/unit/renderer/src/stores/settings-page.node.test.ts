@@ -2,35 +2,41 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { useSettingsPageStore } from '@src/renderer/src/stores/settings-page'
 
-describe('Store settings-page (app-rahmen/75)', () => {
+describe('Store settings-page (app-rahmen/84)', () => {
   beforeEach(() => setActivePinia(createPinia()))
 
-  it('beginnt ohne Sprung mit „Allgemein“ als sichtbarer Gruppe', () => {
+  it('beginnt mit „Allgemein“, leerem Filter, ohne Ziel und ohne Fokuswunsch', () => {
     const page = useSettingsPageStore()
-    expect(page.jump).toBeUndefined()
-    expect(page.visible).toBe('general')
-    expect(page.take()).toBeUndefined()
+    expect(page.section).toBe('general')
+    expect(page.query).toBe('')
+    expect(page.takeTarget()).toBeUndefined()
+    expect(page.takeFilter()).toBe(false)
   })
 
-  it('ein Sprung macht die Gruppe gleich sichtbar, auch wenn die Seite sie nicht nach oben rollen kann', () => {
+  it('ein Abschnitt ohne Zeile zeigt nur den Abschnitt; mit Zeile löst die Seite das Ziel genau einmal ein', () => {
     const page = useSettingsPageStore()
-    page.jumpTo('folder')
-    expect(page.visible).toBe('folder')
-    expect(page.jump).toBe('folder')
+    page.open('documents')
+    expect(page.section).toBe('documents')
+    expect(page.target).toBeUndefined()
+    page.open('providers', 'default-provider')
+    expect(page.section).toBe('providers')
+    expect(page.takeTarget()).toBe('default-provider')
+    expect(page.takeTarget()).toBeUndefined()
+    expect(page.section).toBe('providers')
   })
 
-  it('die Seite löst den Sprung genau einmal ein; die sichtbare Gruppe bleibt', () => {
+  it('derselbe Treffer zweimal ist zweimal ein neues Ziel', () => {
     const page = useSettingsPageStore()
-    page.jumpTo('providers')
-    expect(page.take()).toBe('providers')
-    expect(page.take()).toBeUndefined()
-    expect(page.visible).toBe('providers')
+    page.open('general', 'language')
+    const first = page.target
+    page.open('general', 'language')
+    expect(page.target).not.toBe(first)
   })
 
-  it('ein späterer Sprung ersetzt einen noch offenen', () => {
+  it('der Fokuswunsch für den Filter gilt einmal', () => {
     const page = useSettingsPageStore()
-    page.jumpTo('documents')
-    page.jumpTo('providers')
-    expect(page.take()).toBe('providers')
+    page.requestFilter()
+    expect(page.takeFilter()).toBe(true)
+    expect(page.takeFilter()).toBe(false)
   })
 })

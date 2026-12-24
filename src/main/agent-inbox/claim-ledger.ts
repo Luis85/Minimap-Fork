@@ -2,9 +2,10 @@ import type { Refused } from '../../shared/file-problem'
 import { sameBranch } from './inbox-root'
 import * as v from 'valibot'
 import { randomUUID } from 'node:crypto'
-import { continuationSummary, jobDecision, jobState } from '../../shared/agent-inbox/jobs'
+import { continuationSummary, jobDecision, jobState, type JobAction } from '../../shared/agent-inbox/jobs'
 import { inboxAgentAddress as agent } from '../../shared/agent-inbox/access'
 import { inboxIdSchema as id } from '../../shared/agent-inbox/model'
+import { deliveryReceipt, type DeliveryReceipt } from '../../shared/util/delivery-receipt'
 import { parsedJson } from '../../shared/workflow/repo-config'
 import type { InboxJournal, JournalRefusal } from '../ports/inbox-journal'
 import type { InboxRoot } from './inbox-root'
@@ -29,18 +30,20 @@ const rowSchema = v.strictObject({
   resultId: v.optional(id)
 })
 const label = v.pipe(v.string(), v.nonEmpty(), v.maxLength(256))
+const leaseMs = v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(86400000))
 const common = { deliveryId: id, actor: agent, holder: v.optional(label), idempotencyKey: label }
 export const reserveSchema = v.strictObject({
   ...common,
   expectedRevision: time,
   via,
-  leaseMs: v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(86400000)),
+  leaseMs,
   deadline: v.optional(time)
 })
 export const acknowledgmentSchema = v.strictObject({
   ...common,
   claimId: id,
-  phase: v.picklist(['received', 'started', 'completed', 'failed']),
+  phase: v.picklist(['received', 'started', 'working', 'completed', 'failed']),
+  leaseMs: v.optional(leaseMs),
   resultId: v.optional(id)
 })
 
@@ -56,7 +59,6 @@ const eventSchema = v.strictObject({
 
 export type InboxClaimRow = v.InferOutput<typeof rowSchema>
 type Event = v.InferOutput<typeof eventSchema>
-type ClaimOperation = v.InferOutput<typeof operation>
 export type Offer = v.InferOutput<typeof offerSchema>
 export type Reservation = v.InferOutput<typeof reserveSchema>
 export type Acknowledgment = v.InferOutput<typeof acknowledgmentSchema>
@@ -74,15 +76,18 @@ export const conflict = { reason: 'conflict' } as const
 const damaged = { reason: 'damaged' } as const
 
 const keyOf = (row: Offer) => JSON.stringify([row.messageId, row.recipient])
+// Zum Inhalt einer Zustellung gehören neben der Nachricht ihr Thread und der Auftrag, den sie fortsetzt.
+const contentOf = (row: Offer, resumeOf?: string) => JSON.stringify([row.threadId, row.fingerprint, resumeOf])
+
+export const settlesFailure = (kind: JobAction['kind']) => kind === 'complete' || kind === 'reassign'
 
 function permittedSuccessor(old: InboxClaimRow, row: InboxClaimRow) {
-  if (old.state !== 'uncertain') return !['completed', 'failed', 'reassigned'].includes(old.state)
-  return (
-    row.state === 'failed' &&
-    row.claimId === old.claimId &&
-    row.decision?.revision === old.revision &&
-    row.decision.action.kind === 'resolve'
-  )
+  if (old.state !== 'uncertain' && old.state !== 'failed') return !['completed', 'reassigned'].includes(old.state)
+  if (row.claimId !== old.claimId || row.decision?.revision !== old.revision) return false
+  const { kind } = row.decision.action
+  if (old.state === 'uncertain') return row.state === 'failed' && kind === 'resolve'
+  // Ein gescheiterter Auftrag startet nie erneut. Er lässt sich nur abschließen oder durch einen neuen ersetzen.
+  return row.state === 'blocked' && settlesFailure(kind)
 }
 function consistent(event: Event, previous?: Event) {
   const { row } = event
@@ -102,7 +107,7 @@ function consistent(event: Event, previous?: Event) {
 function claimsIndex(lines: Iterable<string>, root: InboxRoot) {
   const deliveries = new Map<string, Event>()
   const targets = new Map<string, string>()
-  const receipts = new Map<string, Event>()
+  const receipts = new Map<string, { fingerprint: string; value: Event }>()
   const resumed = new Set<string>()
   function remember(event: Event) {
     const { row, operation } = event
@@ -123,7 +128,7 @@ function claimsIndex(lines: Iterable<string>, root: InboxRoot) {
     }
     targets.set(target, row.deliveryId)
     deliveries.set(row.deliveryId, event)
-    if (operation) receipts.set(operation.key, event)
+    if (operation) receipts.set(operation.key, { fingerprint: operation.content, value: event })
     return true
   }
   for (const line of lines) {
@@ -149,32 +154,30 @@ export function readClaims(journal: InboxJournal, root: InboxRoot) {
   const index = claimsIndex(journal.lines, root)
   if ('reason' in index) return index
   const { deliveries, targets, receipts, remember } = index
-  async function append(row: InboxClaimRow, holder?: string, operation?: ClaimOperation): Promise<ClaimResult> {
+  async function append(row: InboxClaimRow, holder?: string, receipt?: DeliveryReceipt): Promise<ClaimResult> {
     const event: Event = {
       version: 1,
       inboxId: root.id,
       checkout: deliveries.get(row.deliveryId)?.checkout ?? root.checkout,
       row,
       holder,
-      operation
+      operation: receipt && { key: receipt.key, content: receipt.fingerprint }
     }
     if (!remember(event)) return damaged
     const saved = await journal.append(JSON.stringify(event))
     return 'reason' in saved ? saved : { value: row }
   }
+  function offered(target: string) {
+    const event = deliveries.get(targets.get(target) ?? '')
+    return event && { fingerprint: contentOf(event.row, event.row.resumeOf), value: event }
+  }
   async function offer(source: Offer, resumeOf?: string): Promise<ClaimResult> {
-    const deliveryId = targets.get(keyOf(source))
-    if (!deliveryId) return append({ ...source, resumeOf, deliveryId: randomUUID(), revision: 1, state: 'queued' })
-    const saved = deliveries.get(deliveryId)
-    if (
-      !saved ||
-      !sameBranch(saved.checkout, root.checkout) ||
-      saved.row.threadId !== source.threadId ||
-      saved.row.resumeOf !== resumeOf ||
-      saved.row.fingerprint !== source.fingerprint
-    )
-      return conflict
-    return { value: saved.row }
+    const answer = deliveryReceipt(keyOf(source), contentOf(source, resumeOf), offered)
+    if ('fresh' in answer)
+      return append({ ...source, resumeOf, deliveryId: randomUUID(), revision: 1, state: 'queued' })
+    if ('reason' in answer) return answer
+    // Der Checkout ist kein Inhalt: Zwei Stände können derselbe Branch sein, ohne gleich zu heißen.
+    return sameBranch(answer.known.checkout, root.checkout) ? { value: answer.known.row } : conflict
   }
   return { deliveries, receipts, append, offer }
 }

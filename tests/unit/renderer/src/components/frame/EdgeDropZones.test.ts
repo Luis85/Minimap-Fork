@@ -208,7 +208,7 @@ describe('EdgeDropZones: der äußere Rand des Hauptbereichs (app-rahmen/38)', (
 
   it('verwendet beim Detail die Geometrie nach der Rückkehr in den Workspace', async () => {
     const { wrapper, mainView, dragStore } = sized()
-    await mainView.showDetail({ kind: 'file', path: 'detail.md' })
+    await mainView.showAlone({ kind: 'file', path: 'detail.md' })
     const target = { pane: mainView.activePane!, edge: 'bottom' } as const
     vi.useFakeTimers()
     try {

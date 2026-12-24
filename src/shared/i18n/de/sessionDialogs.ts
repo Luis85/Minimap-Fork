@@ -5,7 +5,12 @@
 export const sessionDialogs = {
   closeDialog: 'Dialog schließen',
   cancel: 'Abbrechen',
+  /** Die Rollenwahl in „Neue Session“ und im nativen Team (erweiterungen/26). */
+  agentRole: 'Agentenrolle',
+  noAgentRole: 'Ohne vorgegebene Rolle',
+  roleDetails: 'Vollständige Rollenanweisung',
   newSession: {
+    unsupportedStudio: 'Studio-Rückmeldungen benötigen eine Claude-Code-Session im Hintergrundterminal.',
     native: {
       failed: 'Die Agenten-Session konnte nicht gespeichert werden.',
       options: 'Optionen',
@@ -15,10 +20,6 @@ export const sessionDialogs = {
       newTerminalSession: 'Neue Terminal-Session',
       preference: 'Bevorzugte Session-Art',
       settings: 'Einstellungen',
-      save: 'Speichern',
-      nativeDescription:
-        'Wähle im Chat Claude Code mit deiner lokalen Anmeldung oder Codex. Codex benötigt Windows x64, eine kompatible Codex CLI und ein ChatGPT-Konto mit Codex-Zugang.',
-      terminalDescription: 'Du arbeitest im Terminal mit Claude Code. Dafür muss Claude Code installiert sein.',
       alternative: 'Du kannst unter „Session-Art“ eine Agenten-Session wählen.',
       chooseFolder: 'Arbeitsordner wählen',
       missingFolder: 'Der gewählte Worktree ist nicht verfügbar. Wähle einen vorhandenen Arbeitsordner.',
@@ -30,18 +31,22 @@ export const sessionDialogs = {
       claude: {
         name: 'Claude Code',
         billing:
-          'Claude Code verwendet dein bestehendes Abo. Anmeldung und Kontowahl erfolgen in der Claude Code CLI. Die Abrechnung übernimmt Anthropic. Die Session startet mit „Nur lesen“. Im Chat kannst du Dateiänderungen einzeln freigeben und Anfragen für Shell-Befehle separat einschalten.',
+          'Claude Code verwendet die Anmeldung des Kontos, ob Abo oder API-Zugang. Abgerechnet wird über das gewählte Konto. Die Session startet mit „Nur lesen“. Im Chat kannst du Dateiänderungen einzeln freigeben und Anfragen für Shell-Befehle separat einschalten.',
         ready: 'Claude Code ist bereit.',
         signingIn: 'Schließe die Anmeldung in Claude Code ab und prüfe erneut.',
-        login: 'Melde dich in Claude Code mit dem gewünschten Konto an und prüfe erneut.',
+        login: 'Melde das Konto an und prüfe erneut.',
         missing: 'Installiere die Claude Code CLI und prüfe erneut.',
         incompatible:
           'Diese Claude Code CLI unterstützt die Agenten-Session nicht. Prüfe, ob ein Update verfügbar ist.',
         unavailable: 'Prüfe, ob Claude Code im Terminal startet, und versuche es erneut.',
-        quota: 'Das Nutzungslimit ist erreicht. Prüfe dein Konto in Claude Code.'
+        quota: 'Das Nutzungslimit ist erreicht. Wähle ein anderes Konto oder warte.'
       },
       folder: 'Arbeitsordner',
       model: 'Modell',
+      /** Die Regeln des Ordners erlauben den Anbieter hier nicht (`permission-required`, ollama-integration/08). */
+      notPermitted: 'Für diesen Ordner nicht freigegeben',
+      /** Die Freigabe verweigert den Start, weil Git fehlt oder zu alt ist: Zustand und nötige Version. */
+      gitRequired: (state: string, minimum: string) => `${state} · erforderlich ab ${minimum}`,
       ready: 'Angemeldet',
       checking: 'Verbindung wird geprüft …',
       signIn: 'Im Browser anmelden',
@@ -64,6 +69,25 @@ export const sessionDialogs = {
       readOnly: 'Nur lesen',
       busy: 'Belegt',
       resumeFailed: 'Die Session konnte nicht fortgesetzt werden. Prüfe dein Konto und den Arbeitsordner.'
+    },
+    /** Ollama im Dialog (ollama-integration/08): Zustand als Wort (G19), Modell mit Fähigkeit (G6), Denken (G20). */
+    ollama: {
+      model: 'Modell',
+      think: 'Denken',
+      states: {
+        missing: 'Nicht installiert',
+        stopped: 'Läuft nicht',
+        empty: 'Keine Modelle',
+        unreadable: 'Modelle nicht lesbar',
+        'no-tools': 'Kein Modell mit Werkzeugen',
+        ready: 'Bereit'
+      },
+      abilities: { tools: 'Werkzeuge', chatOnly: 'Nur Chat' },
+      context: (tokens: string) => `Kontext ${tokens}`,
+      copy: 'Kopieren',
+      copied: 'Kopiert',
+      recheck: 'Erneut prüfen',
+      install: 'ollama.com/download'
     },
     title: 'Neue Session',
     folder: 'Startordner',
@@ -110,7 +134,6 @@ export const sessionDialogs = {
     },
     provider: 'Anbieter',
     model: 'Modell',
-    mode: 'Modus',
     effort: 'Aufwand (Effort)',
     permissionMode: 'Berechtigungsmodus',
     providerStates: {
@@ -132,12 +155,9 @@ export const sessionDialogs = {
       }
     },
     geminiModes: {
-      auto: { name: 'Automatisch', explanation: 'Entscheidet selbst, welche Aktionen ohne Rückfrage laufen.' },
-      'accept-edits': {
-        name: 'Änderungen annehmen',
-        explanation: 'Ändert Dateien ohne Rückfrage, fragt vor Befehlen.'
-      },
-      plan: { name: 'Nur planen', explanation: 'Liest und schlägt vor, ändert nichts.' }
+      auto: { name: 'Automatisch' },
+      'accept-edits': { name: 'Änderungen annehmen' },
+      plan: { name: 'Nur planen' }
     },
     /**
      * Die Wahl ohne Schalter; mit dem Namen dessen, was dann aus den
@@ -145,17 +165,14 @@ export const sessionDialogs = {
      */
     standard: (current: string | undefined) => (current ? `Standard (aktuell ${current})` : 'Standard'),
     bypassWarning: 'ohne jede Rückfrage',
-    /** Je Modus ein Name und eine Zeile, was er tut. Der Wert für `claude` steht daneben. */
+    /** Je Modus ein Name. Der Wert für `claude` steht daneben. */
     permissionModes: {
-      manual: { name: 'Nachfragen', explanation: 'Fragt vor jeder Änderung an Dateien und vor Befehlen.' },
-      acceptEdits: { name: 'Änderungen annehmen', explanation: 'Ändert Dateien ohne Rückfrage, fragt vor Befehlen.' },
-      plan: { name: 'Nur planen', explanation: 'Liest und schlägt vor, ändert nichts.' },
-      auto: {
-        name: 'Automatisch',
-        explanation: 'Entscheidet selbst, was ohne Rückfrage geht, und fragt bei Riskantem.'
-      },
-      dontAsk: { name: 'Nicht fragen', explanation: 'Fragt nie. Was nicht vorher erlaubt ist, lässt es.' },
-      bypassPermissions: { name: 'Alles erlauben', explanation: 'Tut alles ohne jede Rückfrage, auch Riskantes.' }
+      manual: { name: 'Nachfragen' },
+      acceptEdits: { name: 'Änderungen annehmen' },
+      plan: { name: 'Nur planen' },
+      auto: { name: 'Automatisch' },
+      dontAsk: { name: 'Nicht fragen' },
+      bypassPermissions: { name: 'Alles erlauben' }
     },
     /** Weicht die gemerkte Wahl vom Standard ab: zurück auf „Standard“. */
     reset: 'Zurücksetzen',
@@ -165,6 +182,8 @@ export const sessionDialogs = {
     optional: '(optional)',
     /** Feld „Verknüpfen mit“ (sessions/60): Ticket oder Feature, an das die neue Session kommt. */
     link: 'Verknüpfen mit',
+    /** Arbeitsstand-Zugang über lokales MCP für diesen Start (M15, Ticket 69). */
+    workContexts: 'Arbeitsstand-Zugang',
     noLink: 'Nichts',
     linkHits: 'Tickets und Features',
     clearLink: 'Verknüpfung entfernen',
@@ -173,8 +192,7 @@ export const sessionDialogs = {
       provider: 'Anbieter',
       model: 'Modell',
       effort: 'Aufwand',
-      permissionMode: 'Rechte',
-      mode: 'Modus'
+      permissionMode: 'Rechte'
     },
     standardShort: 'Standard',
     change: 'ändern',

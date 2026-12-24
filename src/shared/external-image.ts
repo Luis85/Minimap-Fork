@@ -40,9 +40,9 @@ export function withImageDecision(
   return next
 }
 
-/** Die Freigaben eines Ordners, nach Host sortiert. */
+/** Die Freigaben eines Ordners, natürlich nach Host sortiert: bilder-2 vor bilder-10 (app-rahmen/85, F18). */
 export function imageGrants(all: ImageAccess, folder: string): { host: string; decision: ImageDecision }[] {
   return Object.entries(all[folder] ?? {})
     .map(([host, decision]) => ({ host, decision }))
-    .sort((a, b) => a.host.localeCompare(b.host))
+    .sort((a, b) => a.host.localeCompare(b.host, undefined, { numeric: true }))
 }

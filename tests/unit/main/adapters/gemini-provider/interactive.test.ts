@@ -4,12 +4,8 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { sid } from '@tests/fakes/session-id'
-import {
-  buildGeminiResumeCommand,
-  buildGeminiStartCommand,
-  createGeminiDirectTerminal,
-  listGeminiAgents
-} from '@src/main/adapters/gemini-provider/interactive'
+import { createGeminiDirectTerminal, listGeminiAgents } from '@src/main/adapters/gemini-provider/interactive'
+import { agyCalls, type AgyCallsParts } from '@tests/fakes/agy-calls'
 
 describe('Gemini interaktive Befehle (interactive.ts)', () => {
   const dirs: string[] = []
@@ -26,78 +22,28 @@ describe('Gemini interaktive Befehle (interactive.ts)', () => {
     return dir
   }
 
-  it('baut den Startbefehl mit Modell, Modus, Effort, Prompt und Worktree-Umgebung', () => {
-    const cmd = buildGeminiStartCommand(
-      '/opt/homebrew/bin/agy',
-      {
-        folder: '',
-        providerId: 'gemini',
-        model: 'gemini-4-neon-high',
-        mode: 'accept-edits',
-        effort: 'high',
-        prompt: 'Erkläre das Modul'
-      },
-      {
-        MINIMAP_WORKTREE: 'feat-x',
-        MINIMAP_WORKTREE_BRANCH: 'feature/x',
-        MINIMAP_WORKTREE_BASE: 'main',
-        MINIMAP_PORT_BASE: '4100'
-      },
-      { PATH: '/opt/homebrew/bin' }
-    )
+  const terminal = (parts: AgyCallsParts = {}, dataDir = '/tmp/unused') =>
+    createGeminiDirectTerminal(agyCalls(parts), () => dataDir, parts.id ?? 'darwin')
 
-    expect(cmd).toEqual({
-      file: '/opt/homebrew/bin/agy',
-      args: ['--model', 'gemini-4-neon-high', '--mode', 'accept-edits', '--effort', 'high', '-i', 'Erkläre das Modul'],
-      env: {
-        PATH: '/opt/homebrew/bin',
-        MINIMAP_WORKTREE: 'feat-x',
-        MINIMAP_WORKTREE_BRANCH: 'feature/x',
-        MINIMAP_WORKTREE_BASE: 'main',
-        MINIMAP_PORT_BASE: '4100'
-      },
-      startMarker: null
+  it('legt die Umgebung aus Plattform, Worktree und Zusatzvariablen des Nutzers, die spätere gewinnt', async () => {
+    const env = [
+      { name: 'A', value: 'nutzer' },
+      { name: 'B', value: 'nutzer' }
+    ]
+    const environment = { PATH: '/login/shell', A: 'plattform', B: 'plattform', C: 'plattform', D: 'plattform' }
+    const direct = terminal({ environment, stored: () => ({ env }) })
+    const expected = { PATH: '/login/shell', A: 'nutzer', B: 'nutzer', C: 'worktree', D: 'plattform' }
+    const worktree = { B: 'worktree', C: 'worktree' }
+    expect(await direct.startCommand({ folder: '' }, absolutePath('/repo'), worktree)).toMatchObject({
+      ok: true,
+      value: { env: expected }
     })
-  })
-
-  it('lässt leere Optionen und leeren Prompt beim Startbefehl weg', () => {
-    const cmd = buildGeminiStartCommand(
-      '/opt/homebrew/bin/agy',
-      { folder: '', providerId: 'gemini', prompt: '   ' },
-      undefined,
-      { PATH: '/usr/bin' }
-    )
-    expect(cmd.args).toEqual([])
-    expect(cmd.startMarker).toBeNull()
-    expect(cmd.env).toEqual({ PATH: '/usr/bin' })
-  })
-
-  it('baut den Resume-Befehl mit --resume und Worktree-Umgebung', () => {
     const id = sid('4b8bd2e2-ffdc-450c-b141-053dd203c54b')
-    const cmd = buildGeminiResumeCommand(
-      '/opt/homebrew/bin/agy',
-      id,
-      { MINIMAP_WORKTREE: 'wt-1', MINIMAP_PORT_BASE: '4200' },
-      { PATH: '/opt/homebrew/bin' }
-    )
-    expect(cmd).toEqual({
-      file: '/opt/homebrew/bin/agy',
-      args: ['--resume', id],
-      env: {
-        PATH: '/opt/homebrew/bin',
-        MINIMAP_WORKTREE: 'wt-1',
-        MINIMAP_PORT_BASE: '4200'
-      },
-      startMarker: null
-    })
+    expect(await direct.resumeCommand(id, '/repo', worktree)).toMatchObject({ ok: true, value: { env: expected } })
   })
 
   it('meldet not-started wenn agy-Binary nicht gefunden wird', async () => {
-    const direct = createGeminiDirectTerminal(
-      async () => undefined,
-      () => '/tmp/unused',
-      'darwin'
-    )
+    const direct = terminal({ file: null })
     const started = await direct.startCommand({ folder: '' }, absolutePath('/repo'))
     expect(started.ok).toBe(false)
     if (!started.ok) expect(started.failure.kind).toBe('not-started')
@@ -105,6 +51,39 @@ describe('Gemini interaktive Befehle (interactive.ts)', () => {
     const resumed = await direct.resumeCommand(sid('4b8bd2e2-ffdc-450c-b141-053dd203c54b'), '/repo')
     expect(resumed.ok).toBe(false)
     if (!resumed.ok) expect(resumed.failure.kind).toBe('not-started')
+  })
+
+  it('startet ein agy.cmd über sein Ziel, der Startprompt unverändert (cli-aufrufe/07, Q30)', async ({ skip }) => {
+    skip(process.platform !== 'win32', 'nur unter Windows: liest einen echten Shim')
+    const dir = await makeDataDir()
+    await writeFile(join(dir, 'agy.js'), '')
+    await writeFile(join(dir, 'agy.cmd'), '@"%_prog%"  "%dp0%\\agy.js" %*\r\n')
+    const direct = terminal({ file: join(dir, 'agy.cmd'), id: 'win32' }, dir)
+    const prompt = 'Zeile eins\nZeile zwei & "%PATH%"'
+    const started = await direct.startCommand({ folder: '', prompt }, absolutePath('C:\\repo'))
+    expect(started.ok && started.value.file).toMatch(/node\.exe$/i)
+    expect(started.ok && started.value.args[0]).toBe(join(dir, 'agy.js'))
+    expect(started.ok && started.value.args.some((arg) => arg.includes(prompt))).toBe(true)
+    await writeFile(join(dir, 'agy.cmd'), '@echo kein Ziel\r\n')
+    const broken = await direct.startCommand({ folder: '' }, absolutePath('C:\\repo'))
+    expect(!broken.ok && broken.failure.kind).toBe('program-incompatible')
+  })
+
+  it('füllt gespeicherte Zusatzargumente mit dem Kontext des Starts (cli-aufrufe/35)', async () => {
+    const stored = () => ({ extra: ['--add-dir', '{{umgebung}}', '{{ticket-titel}}'] })
+    const direct = terminal({ stored })
+    const template = { environment: { name: 'minimap', path: '/projekte/minimap' } }
+    const started = await direct.startCommand({ folder: '', template }, absolutePath('/repo'))
+    expect(started.ok && started.value.args).toEqual(['--add-dir', '/projekte/minimap', '{{ticket-titel}}'])
+  })
+
+  it('startet nicht mit einem Startprompt über der Grenze (Schutzsatz, cli-aufrufe/20)', async () => {
+    const direct = terminal()
+    const started = await direct.startCommand({ folder: '', prompt: 'a '.repeat(50_000) + 'b' }, absolutePath('/repo'))
+    expect(started.ok).toBe(false)
+    if (!started.ok) expect(started.failure.kind).toBe('too-large')
+    const fine = await direct.startCommand({ folder: '', prompt: '-x bitte' }, absolutePath('/repo'))
+    expect(fine.ok && fine.value.args).toEqual(['-i', ' -x bitte'])
   })
 
   it('ermittelt Status aktiver Gemini-Unterhaltungen (running, needs-you, free) und ignoriert idle', async () => {
@@ -162,11 +141,7 @@ describe('Gemini interaktive Befehle (interactive.ts)', () => {
 
   it('bindet nur einen eindeutigen neuen Verlauf mit passendem Auftrag', async () => {
     const dir = await makeDataDir()
-    const direct = createGeminiDirectTerminal(
-      async () => '/agy',
-      () => dir,
-      'darwin'
-    )
+    const direct = terminal({}, dir)
     const row = (conversationId: string) => JSON.stringify({ conversationId, display: 'Anfrage', workspace: '/app' })
     const first = sid('4b8bd2e2-ffdc-450c-b141-053dd203c54b')
     const file = join(dir, 'history.jsonl')
@@ -176,6 +151,8 @@ describe('Gemini interaktive Befehle (interactive.ts)', () => {
     expect(await direct.discoverStartedSession!('/app', new Set(), undefined, '> Anfrage')).toBe(first)
     expect(await discover('Andere Anfrage')).toBeUndefined()
     expect(await discover('Anfrage')).toBe(first)
+    // Verglichen wird der Text, den `-i` bekam: ohne Steuerzeichen und Rand (cli-aufrufe/20).
+    expect(await discover('\u001bAnfrage\0')).toBe(first)
     await writeFile(file, row(first) + '\n' + row('6b909245-4935-409f-9ebe-05c5d72b0cc3'))
     expect(await discover('Anfrage')).toBeUndefined()
   })

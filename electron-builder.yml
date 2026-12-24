@@ -8,6 +8,9 @@ fileOptions:
   files:
     - out/**
     - package.json
+    # Vorlage und Typenpaket für `scaffold_extension` (erweiterungen/17); der MCP-Prozess liest sie im asar-Archiv.
+    - packages/extension-api/**
+    - "!packages/extension-api/template/{node_modules,dist}/**"
     # Das Agent SDK bringt ein eigenes claude mit (rund 370 MB). Minimap listet
     # damit nur Sessions auf und startet das lokal installierte Claude Code.
     - "!node_modules/@anthropic-ai/claude-agent-sdk-*/**"
@@ -51,9 +54,13 @@ mac:
         to: licenses
       - from: artifacts/inbox/minimap-inbox
         to: bin/minimap-inbox
+      - from: artifacts/cli/minimap
+        to: bin/minimap
     files:
       - out/**
       - package.json
+      - packages/extension-api/**
+      - "!packages/extension-api/template/{node_modules,dist}/**"
       - "!node_modules/@anthropic-ai/claude-agent-sdk-*/**"
       - "!node_modules/node-pty/{deps,src,scripts,third_party,typings}/**"
       - "!node_modules/node-pty/prebuilds/{win32-*,linux-*,darwin-x64}/**"
@@ -73,6 +80,8 @@ win:
     files:
       - out/**
       - package.json
+      - packages/extension-api/**
+      - "!packages/extension-api/template/{node_modules,dist}/**"
       - "!node_modules/@anthropic-ai/claude-agent-sdk-*/**"
       - "!node_modules/node-pty/{deps,src,scripts,third_party,typings}/**"
       - "!node_modules/node-pty/prebuilds/{darwin-*,linux-*,win32-arm64}/**"
@@ -87,6 +96,8 @@ win:
         to: licenses
       - from: artifacts/inbox/minimap-inbox.exe
         to: bin/minimap-inbox.exe
+      - from: artifacts/cli/minimap.exe
+        to: bin/minimap.exe
       # Im CI ersetzt native:job-object den lokalen Prebuild vor dem Paketbau (terminal/58).
       # Der Helfer lädt ihn aus resources/job-object (`jobObjectAddon` in win32/pty.ts).
       - from: native/job-object/prebuilds/win32-x64/job_object.node
@@ -119,6 +130,8 @@ linux:
     files:
       - out/**
       - package.json
+      - packages/extension-api/**
+      - "!packages/extension-api/template/{node_modules,dist}/**"
       - "!node_modules/@anthropic-ai/claude-agent-sdk-*/**"
       - "!node_modules/node-pty/{deps,src,scripts,third_party,typings}/**"
       - "!node_modules/node-pty/prebuilds/{darwin-*,win32-*}/**"
@@ -130,3 +143,5 @@ linux:
         to: licenses
       - from: artifacts/inbox/minimap-inbox
         to: bin/minimap-inbox
+      - from: artifacts/cli/minimap
+        to: bin/minimap

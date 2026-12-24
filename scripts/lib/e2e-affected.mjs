@@ -1,6 +1,8 @@
 // Welche Spec-Dateien der ersten Stufe eine Änderung berührt (`node tests/e2e/run.mjs --affected`).
 // Die Zuordnung ist bewusst grob und lieber zu weit: Was sie nicht kennt, fährt die ganze Stufe.
-import { SPEC_FOLDERS, SPEC_SUFFIX } from './e2e-plan.mjs'
+import { impactSpecs } from './e2e-impact.mjs'
+import { KERN, SPEC_FOLDERS, SPEC_SUFFIX } from './e2e-plan.mjs'
+import { secondsFor } from './e2e-timings.mjs'
 
 const RENDERER = 'src/renderer/src/'
 const COMPONENTS = `${RENDERER}components/`
@@ -43,12 +45,33 @@ const SESSION_PAGE = [J02]
 /** Die Seiten im Hauptbereich: Sessions, Feature Backlog, Inbox, Workflows, Einstellungen. */
 const PAGES = [J02, J06, 'jobs/07-', 'jobs/09-', 'jobs/14-', 'jobs/16-']
 const SETTINGS = ['jobs/16-']
+/** Der eingebaute Browser (Prüfseiten, Links aus der Ausgabe, fremde Inhalte) und die Studio-Ansicht darin. */
+const BROWSER = [
+  `${J02}beendete-nachlesen`,
+  `${J03}links-aus-der-ausgabe`,
+  `${J04}fremde-inhalte`,
+  'jobs/07-backlog-steuern/studio-vergleich',
+  'jobs/11-eine-shell-nutzen/ausgabe-der-shell-nutzen',
+  'jobs/17-'
+]
+/**
+ * Studio (Job 17): Der Browser bindet Studio-Teile ein (`StudioView`, `browser/tabs.ts`), die Leiste zeigt
+ * den Bereich (`leiste-anpassen`). `src/shared/studio/` bleibt bei der ganzen Stufe: Der Hauptprozess
+ * nutzt es auch für Browser und Sessions.
+ */
+const STUDIO = [...BROWSER, 'jobs/16-minimap-einstellen/leiste-anpassen']
+// Die Stores von Studio, Browser und Autopilot laden beim Öffnen jeder Umgebung (gemessen in testarchitektur/71):
+// Sie bleiben bei der ganzen Stufe.
+const AUTOPILOT = ['jobs/07-', 'jobs/09-agenten-koordinieren/autopilot']
+/** Die Leiste der Änderungen dient auch der geführten Prüfung im Backlog und den Bereichen im Rahmen. */
+const GIT_BAR = [J06, 'jobs/07-', J13]
 
 /**
  * Bereiche der Oberfläche → Anfänge der Spec-Pfade relativ zu tests/e2e/ (Job-Ordner, Use Cases,
  * Eigenschaften), abgelesen an Namen und Kopfkommentaren der Specs. Der längste passende Pfad gilt.
- * Was unter `src/` hier fehlt (Hauptprozess, `shared`, Stores und Composables ohne eigenen Bereich,
- * Stile, `ui`, Dialoge), wirkt quer durch die App und fährt die ganze Stufe.
+ * Was unter `src/` hier fehlt (Hauptprozess außer Studio, `shared`, Preload, Stores und Composables ohne
+ * eigenen Bereich, Stile, `ui`, `util`, `app`, `errors`, Dialoge), wirkt quer durch die App und fährt die
+ * ganze Stufe.
  * @type {readonly (readonly [string, readonly string[]])[]}
  */
 export const AREAS = [
@@ -85,9 +108,12 @@ export const AREAS = [
   [`${RENDERER}sessions/worktree`, WORKTREES],
   [`${COMPONENTS}sessions/Worktree`, WORKTREES],
   [`${RENDERER}stores/worktree`, WORKTREES],
+  [`${COMPONENTS}worktrees/`, WORKTREES],
+  [`${RENDERER}plugins/worktrees`, WORKTREES],
   [`${RENDERER}setup/`, SETUP],
   [`${COMPONENTS}setup/`, SETUP],
   [`${RENDERER}stores/setup`, SETUP],
+  [`${RENDERER}stores/sandbox`, [`${J01}sandbox-anlegen`, `${J01}sandbox-aufraeumen`, `${J01}sandbox-loeschen`]],
   [`${RENDERER}start/`, START],
   [`${COMPONENTS}start/`, START],
   [`${RENDERER}terminal/`, TERMINAL],
@@ -114,7 +140,7 @@ export const AREAS = [
   [`${COMPONENTS}frame/SidebarHeading`, SESSION_PAGE],
   [`${RENDERER}frame/sidebar-heading`, SESSION_PAGE],
   [`${COMPONENTS}frame/SidebarFeatureList`, ['jobs/07-']],
-  [`${COMPONENTS}frame/SidebarInboxList`, ['jobs/09-']],
+  [`${COMPONENTS}agent-inbox/SidebarInboxList`, ['jobs/09-']],
   [`${RENDERER}sessions/session-filter`, SESSION_PAGE],
   [`${COMPONENTS}sessions/SessionFilter`, SESSION_PAGE],
   [`${COMPONENTS}sessions/OverviewFilterRow`, SESSION_PAGE],
@@ -123,17 +149,37 @@ export const AREAS = [
   [`${COMPONENTS}sessions/GroupingSelect`, SESSION_PAGE],
   [`${COMPONENTS}frame/MainPages`, PAGES],
   [`${RENDERER}frame/pages`, PAGES],
-  [`${COMPONENTS}frame/SettingsPage`, SETTINGS],
   [`${COMPONENTS}settings/`, SETTINGS],
   [`${RENDERER}settings/`, SETTINGS],
   [`${RENDERER}stores/settings-page`, SETTINGS],
   [`${RENDERER}stores/provider-settings`, [...SETTINGS, J03]],
   [`${RENDERER}composables/use-settings-`, SETTINGS],
+  [`${RENDERER}composables/use-save-soon`, SETTINGS],
   [`${RENDERER}frame/`, FRAME],
   [`${COMPONENTS}frame/`, FRAME],
   [`${RENDERER}stores/layout-memory`, FRAME],
   [`${RENDERER}stores/view-history`, FRAME],
-  [`${RENDERER}stores/workspace`, [`${J06}ansichten-speichern`]]
+  [`${RENDERER}stores/workspace`, [`${J06}ansichten-speichern`]],
+  ['src/main/studio/', STUDIO],
+  ['src/main/studio-assistants/', STUDIO],
+  [`${RENDERER}studio/`, STUDIO],
+  [`${COMPONENTS}studio/`, STUDIO],
+  // Die Assistenten des Studios (erweiterungen/31): Interviews, Personas, Ideen und Recherche.
+  [`${RENDERER}studio-assistants/`, STUDIO],
+  [`${COMPONENTS}studio-assistants/`, STUDIO],
+  [`${RENDERER}stores/studio-assistants/`, STUDIO],
+  [`${RENDERER}plugins/studio-assistants/`, STUDIO],
+  [`${RENDERER}composables/use-studio-`, STUDIO],
+  [`${RENDERER}browser/`, BROWSER],
+  [`${COMPONENTS}browser/`, BROWSER],
+  [`${RENDERER}git-bar/`, GIT_BAR],
+  [`${RENDERER}autopilot/`, AUTOPILOT],
+  [`${COMPONENTS}autopilot/`, AUTOPILOT],
+  [`${COMPONENTS}dialogs/Autopilot`, AUTOPILOT],
+  // Kein Fall prüft die Auslastung; sie hängt in den Seiten des Hauptbereichs.
+  [`${RENDERER}system-monitor/`, PAGES],
+  [`${COMPONENTS}system-monitor/`, PAGES],
+  [`${RENDERER}composables/use-system-monitor`, PAGES]
 ]
 
 /** Was die ganze erste Stufe trägt: Harness, Fixtures, nachgebaute Plattform und Build der Tests. */
@@ -183,16 +229,19 @@ const JOBS = `${E2E}jobs/`
  * - eine geänderte Spec-Datei läuft immer selbst mit, eine gelöschte nicht;
  * - eine andere Datei im Ordner eines Jobs (`ausgangslage.mjs`) bringt dessen Journeys, nicht `job.md`;
  * - ein Bereich aus `AREAS` bringt seine Specs;
- * - `WHOLE_STAGE`, `src/` ohne Bereich und jeder sonst unbekannte Pfad fahren die ganze Stufe (`all`);
+ * - mit `impact` (gemessen, tests/e2e/impact.json) bringt eine Datei unter `src/` mit Eintrag die gemessenen
+ *   Specs samt denen ihres Bereichs; eine Datei, die jede Spec trägt (`global`), fährt die ganze Stufe;
+ * - `WHOLE_STAGE`, `src/` ohne Bereich und Eintrag und jeder sonst unbekannte Pfad fahren die ganze Stufe (`all`);
  * - nur `UNRELATED` und Markdown außerhalb von `src/`: der Kern (`core`).
  * @param {readonly string[]} changed
  * @param {readonly string[]} specs Pfade relativ zu tests/e2e/ (`stageSpecs` in e2e-plan.mjs)
+ * @param {import('./e2e-impact.mjs').Impact} [impact]
  * @returns {{ scope: 'all', path: string } | { scope: 'core' } | { scope: 'files', files: string[] }}
  */
-export function affectedSpecs(changed, specs) {
+export function affectedSpecs(changed, specs, impact) {
   const files = new Set()
   for (const path of changed.map((entry) => entry.replace(/\\/g, '/'))) {
-    const hit = specsOf(path, specs)
+    const hit = specsOf(path, specs, impact)
     if (hit === 'all') return { scope: 'all', path }
     for (const file of hit) files.add(file)
   }
@@ -203,17 +252,48 @@ export function affectedSpecs(changed, specs) {
 /**
  * @param {string} path
  * @param {readonly string[]} specs
+ * @param {import('./e2e-impact.mjs').Impact | undefined} impact
  * @returns {'all' | readonly string[]}
  */
-function specsOf(path, specs) {
+function specsOf(path, specs, impact) {
   const spec = ownSpec(path)
   if (spec !== undefined) return specs.includes(spec) ? [spec] : []
   const job = jobFolder(path)
   if (job !== undefined) return specs.filter((name) => name.startsWith(job))
   if (WHOLE_STAGE.some((prefix) => path.startsWith(prefix))) return 'all'
-  const area = areaOf(path)
-  if (area) return specs.filter((name) => area.some((prefix) => name.startsWith(prefix)))
+  return sourceSpecs(path, specs, impact)
+}
+
+/**
+ * Die Spec-Dateien zu einer Quelle: gemessen (`impact`) und nach Tabelle, sonst alle oder keine.
+ * @param {string} path
+ * @param {readonly string[]} specs
+ * @param {import('./e2e-impact.mjs').Impact | undefined} impact
+ * @returns {'all' | readonly string[]}
+ */
+function sourceSpecs(path, specs, impact) {
+  const table = tableSpecs(path, specs)
+  const measured = measuredSpecs(path, specs, impact)
+  if (measured.kind === 'all') return 'all'
+  if (measured.kind === 'files') return [...measured.files, ...(table ?? [])]
+  if (table) return table
   return unrelated(path) ? [] : 'all'
+}
+
+/** Die Spec-Dateien des Bereichs nach Tabelle, ohne Bereich `undefined`. @param {string} path @param {readonly string[]} specs */
+function tableSpecs(path, specs) {
+  const area = areaOf(path)
+  return area ? specs.filter((name) => area.some((prefix) => name.startsWith(prefix))) : undefined
+}
+
+/**
+ * @param {string} path
+ * @param {readonly string[]} specs
+ * @param {import('./e2e-impact.mjs').Impact | undefined} impact
+ * @returns {ReturnType<typeof impactSpecs>}
+ */
+function measuredSpecs(path, specs, impact) {
+  return impact && path.startsWith('src/') ? impactSpecs(impact, path, specs) : { kind: 'none' }
 }
 
 /**
@@ -249,4 +329,49 @@ function areaOf(path) {
 /** @param {string} path */
 function unrelated(path) {
   return UNRELATED.some((prefix) => path.startsWith(prefix)) || (path.endsWith('.md') && !path.startsWith('src/'))
+}
+
+/** So viele Teile hat die erste Stufe in der CI höchstens, wie bei einem bereiten Pull Request. */
+export const CI_PARTS = 3
+/** Gemessene Sekunden je Teil in der CI: Die ganze Stufe (etwa 480 s) füllt drei Teile, der Kern (etwa 140 s) einen. */
+export const CI_PART_SECONDS = 160
+
+/**
+ * Die Auswahl eines Entwurfs-Pull-Requests für die Linux-E2E (testarchitektur/65): die Spec-Dateien der ersten Stufe, die der
+ * Diff berührt, sonst der Kern, und so viele Teile, wie ihre gemessene Zeit braucht. Nie mehr Teile als Dateien: Kein
+ * Teil startet leer. `files` ist leer, wenn die ganze Stufe läuft.
+ * @param {readonly string[]} changed geänderte Pfade relativ zum Repository
+ * @param {readonly string[]} specs Pfade relativ zu tests/e2e/ (`stageSpecs`)
+ * @param {Readonly<Record<string, number>>} timings Sekunden je Datei (tests/e2e/timings.json)
+ * @param {import('./e2e-impact.mjs').Impact} [impact] gemessene Zuordnung (tests/e2e/impact.json, testarchitektur/71)
+ * @returns {{ scope: 'all' | 'core' | 'files', reason?: string, files: string[], parts: number }}
+ */
+export function ciSelection(changed, specs, timings, impact) {
+  const selection = affectedSpecs(changed, specs, impact)
+  if (selection.scope === 'all') return { scope: 'all', reason: selection.path, files: [], parts: CI_PARTS }
+  const files =
+    selection.scope === 'core' ? specs.filter((spec) => KERN.some((name) => spec.startsWith(name))) : selection.files
+  const seconds = (secondsFor(files, timings) ?? []).reduce((sum, value) => sum + value, 0)
+  const parts = Math.max(1, Math.min(CI_PARTS, files.length, Math.ceil(seconds / CI_PART_SECONDS)))
+  return { scope: selection.scope, files, parts }
+}
+
+/**
+ * Die Ausgabe für GITHUB_OUTPUT: `dateien` (durch Komma getrennt, leer für die ganze Stufe, als `--files` an
+ * run.mjs) und `teile` (JSON-Liste der Teile für die Matrix).
+ * @param {{ files: readonly string[], parts: number }} selection
+ */
+export function ciSelectionOutput({ files, parts }) {
+  const numbers = Array.from({ length: parts }, (_, index) => index + 1)
+  return `dateien=${files.join(',')}\nteile=${JSON.stringify(numbers)}\n`
+}
+
+/**
+ * Die Zeile für das Protokoll: welche Dateien in wie vielen Teilen laufen.
+ * @param {{ scope: 'all' | 'core' | 'files', reason?: string, files: readonly string[], parts: number }} selection
+ */
+export function ciSelectionLine({ scope, reason, files, parts }) {
+  if (scope === 'all') return `Betroffen: die ganze erste Stufe (${reason}), in ${parts} Teilen.`
+  const what = scope === 'core' ? 'keine Spec-Datei, es läuft der Kern' : `${files.length} Dateien`
+  return `Betroffen: ${what}, in ${parts} ${parts === 1 ? 'Teil' : 'Teilen'}: ${files.join(', ')}`
 }

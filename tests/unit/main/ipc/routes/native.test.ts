@@ -3,6 +3,8 @@ import { native } from '@src/shared/contract/native'
 import { nativeAppData } from '@tests/fakes/native-app-data'
 import { setup, page } from './native-harness'
 import { parse } from 'valibot'
+import { sid } from '@tests/fakes/session-id'
+import { absolutePath } from '@src/shared/brands'
 import { actionId as actionIdSchema } from '@src/shared/sessions/native-values'
 describe('Native Sessions am Router', () => {
   it('bindet auch nach Neustart an denselben Anbieter und sperrt die CLI-ID für das Terminal', async () => {
@@ -15,6 +17,8 @@ describe('Native Sessions am Router', () => {
     expect(targets.find((target) => target.id === first.sessionId)?.providerId).toBe('fake')
     expect(targets.find((target) => target.id === sessionId)?.providerId).toBe('claude')
     expect(sessions.claudeIds()).toEqual([sessionId])
+    // Führt die App die Session eines weiteren Kontos unter eigenem Namen, gilt die Sperre diesem (mehrere-konten/03).
+    expect(sessions.claudeIds((account, id) => sid(account + id))).toEqual(['claude' + sessionId])
     sessions.dispose()
     const next = setup('complete', data)
     const wrong = vi.spyOn(next.provider, 'resume')
@@ -322,4 +326,15 @@ it('lässt nur das anfragende Fenster die Anmeldung abbrechen', async () => {
   expect(cancel).toHaveBeenCalledOnce()
   done()
   await signing
+})
+it('liefert die Erlaubnis für die Session nur mit dem Snapshot aus dem Speicher, nie aus dem Verlauf', async () => {
+  const { a, b, open, call, sessions, data } = setup('complete')
+  const draft = await open()
+  expect(await call(native.snapshot, draft.sessionId, a)).not.toHaveProperty('value.grants')
+  const found = sessions.find(absolutePath('/root'), draft.sessionId)
+  if ('reason' in found) throw Error(found.reason)
+  vi.spyOn(found.value, 'grants').mockReturnValue([{ kind: 'file' }])
+  expect(await call(native.snapshot, draft.sessionId, a)).toMatchObject({ value: { grants: [{ kind: 'file' }] } })
+  expect(await call(native.snapshot, draft.sessionId, b)).toMatchObject({ value: { grants: [{ kind: 'file' }] } })
+  expect(JSON.stringify(data.readChecked('native-sessions.json'))).not.toMatch(/grant/i)
 })

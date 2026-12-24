@@ -31,11 +31,10 @@ export const menu: MenuMessages = {
     sessions: 'Sessions',
     nextNeedsYou: 'Next Session That Needs You',
     workspace: 'Workspace',
-    inbox: 'Inbox',
     workflows: 'Workflows',
-    whiteboards: 'Whiteboards',
+    workContexts: 'Work Contexts',
     worktrees: 'Worktrees',
-    studio: 'Studio',
+    projectMap: 'Project map',
     settings: 'Settings',
     splitRight: 'Split Right',
     splitDown: 'Split Down',
@@ -44,7 +43,14 @@ export const menu: MenuMessages = {
     paneLeft: 'Pane to the Left',
     paneRight: 'Pane to the Right',
     paneUp: 'Pane Above',
-    paneDown: 'Pane Below'
+    paneDown: 'Pane Below',
+    nextTab: 'Next Tab',
+    previousTab: 'Previous Tab',
+    lastTab: 'Last Tab',
+    newTab: 'New Workspace Tab',
+    closeTab: 'Close Tab',
+    moveTabLeft: 'Move Tab Left',
+    moveTabRight: 'Move Tab Right'
   },
   edit: {
     label: 'Edit',
@@ -85,5 +91,17 @@ export const menu: MenuMessages = {
     minimize: 'Minimize',
     zoom: 'Zoom',
     front: 'Bring All to Front'
+  },
+  tray: {
+    tooltip: (autopilot) => `Minimap · Autopilot ${autopilot}`,
+    show: (folder) => `Show ${folder}`,
+    open: 'Open Minimap',
+    autopilot: (word) => `Autopilot ${word}`,
+    quit: 'Quit Minimap',
+    hidden: 'Minimap is still running.',
+    hiddenDetail: (menuBar) =>
+      menuBar
+        ? 'The window is only hidden; shells and terminals keep running. Show or quit it from the icon in the menu bar.'
+        : 'The window is only hidden; shells and terminals keep running. Show or quit it from the icon in the notification area.'
   }
 }

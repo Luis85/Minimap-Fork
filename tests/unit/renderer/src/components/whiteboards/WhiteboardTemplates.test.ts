@@ -3,8 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { contract } from '@src/shared/contract'
-import type { WhiteboardGroupResult, WhiteboardLibrary } from '@src/shared/contract/whiteboards'
+import type { WhiteboardGroupResult, WhiteboardLibrary } from '@src/shared/contract/whiteboard-library'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
+import { useWhiteboardCreateDialogStore } from '@src/renderer/src/stores/whiteboard-create-dialog'
 import { useWhiteboardLibraryStore } from '@src/renderer/src/stores/whiteboard-library'
 import { useWhiteboardTemplatesStore } from '@src/renderer/src/stores/whiteboard-templates'
 import WhiteboardsOverview from '@src/renderer/src/components/whiteboards/WhiteboardsOverview.vue'
@@ -33,13 +34,13 @@ const library: WhiteboardLibrary = {
 
 function mount(component: typeof WhiteboardsOverview | typeof WhiteboardsPanel, refused?: WhiteboardGroupResult) {
   const api = createFakeApi()
-  api.answer(contract.whiteboards.library, () => library)
+  api.answer(contract.whiteboardLibrary.library, () => library)
   const saved = vi.fn((): WhiteboardGroupResult => refused ?? { ok: true, id: 't-neu' })
   const renamed = vi.fn(({ id }: { id: string }): WhiteboardGroupResult => ({ ok: true, id }))
   const removed = vi.fn(({ id }: { id: string }): WhiteboardGroupResult => ({ ok: true, id }))
-  api.answer(contract.whiteboards.saveTemplate, saved)
-  api.answer(contract.whiteboards.renameTemplate, renamed)
-  api.answer(contract.whiteboards.removeTemplate, removed)
+  api.answer(contract.whiteboardLibrary.saveTemplate, saved)
+  api.answer(contract.whiteboardLibrary.renameTemplate, renamed)
+  api.answer(contract.whiteboardLibrary.removeTemplate, removed)
   const { wrapper } = mountWithApp(component, { api, attach: true })
   mounted = wrapper
   return { wrapper, saved, renamed, removed }
@@ -135,7 +136,7 @@ describe('Vorlagen in der Übersicht', () => {
     await wrapper.get('.template-tile[data-id="t-start"]').trigger('contextmenu')
     await menuEntry('Verwenden …')
 
-    expect(useDialogsStore().open).toEqual({ kind: 'new-whiteboard', scope: 'project', template: 't-start' })
+    expect(useWhiteboardCreateDialogStore().request).toEqual({ scope: 'project', template: 't-start' })
   })
 
   it('benennt eine Vorlage um', async () => {

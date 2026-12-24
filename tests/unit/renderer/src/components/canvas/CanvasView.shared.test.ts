@@ -2,7 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import type { CanvasSaveResult } from '@src/shared/canvas/model'
-import type { WhiteboardScope } from '@src/shared/contract/whiteboards'
+import type { WhiteboardScope } from '@src/shared/contract/whiteboard-library'
 import CanvasView from '@src/renderer/src/components/canvas/CanvasView.vue'
 import { HASH, SAVE_DELAY_MS, TEXT, answerAsk, useCanvasView } from './CanvasView.testutil'
 
@@ -23,7 +23,7 @@ const failed = () => Promise.resolve<CanvasSaveResult>({ kind: 'failed', reason:
 function openBoth(scope: WhiteboardScope = 'project', save = saved('h2')) {
   const explorer = mountWithApp(CanvasView, {
     props: { path: 'plan.canvas', pane: 'p1', active: true },
-    api: { canvas: { save }, whiteboards: { save } },
+    api: { canvas: { save }, whiteboardLibrary: { save } },
     attach: true
   })
   const library = () =>
@@ -56,7 +56,7 @@ describe('CanvasView: ein Dokument für Explorer und Bibliothek', () => {
     await flushPromises()
     const board = library()
     await flushPromises()
-    expect(api.whiteboards.show).toHaveBeenCalledWith({ scope: 'project', path: 'plan.canvas' })
+    expect(api.whiteboardLibrary.show).toHaveBeenCalledWith({ scope: 'project', path: 'plan.canvas' })
     // Ohne eigene Meldung: Das Board hat den Stand, den der Explorer schon gelesen hat.
     expect(nodesOf(board.wrapper)).toHaveLength(2)
 
@@ -65,7 +65,7 @@ describe('CanvasView: ein Dokument für Explorer und Bibliothek', () => {
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS)
     expect(api.canvas.save).toHaveBeenCalledTimes(1)
     expect(api.canvas.save).toHaveBeenCalledWith(expect.objectContaining({ path: 'plan.canvas', baseHash: HASH }))
-    expect(api.whiteboards.save).not.toHaveBeenCalled()
+    expect(api.whiteboardLibrary.save).not.toHaveBeenCalled()
     board.wrapper.unmount()
     explorer.wrapper.unmount()
   })
@@ -108,7 +108,7 @@ describe('CanvasView: ein Dokument für Explorer und Bibliothek', () => {
     const board = library()
     await flushPromises()
     expect(board.wrapper.text()).toContain('Canvas wird gelesen …')
-    api.emit('whiteboards.update', {
+    api.emit('whiteboardLibrary.update', {
       scope: 'project',
       path: 'plan.canvas',
       state: { kind: 'text', text: TEXT, hash: HASH }
@@ -143,7 +143,7 @@ describe('CanvasView: ein Dokument für Explorer und Bibliothek', () => {
       .mockResolvedValue({ kind: 'saved', hash: 'h3' })
     const { explorer, library, api } = openBoth('project', save)
     const board = library()
-    api.emit('whiteboards.update', {
+    api.emit('whiteboardLibrary.update', {
       scope: 'project',
       path: 'plan.canvas',
       state: { kind: 'text', text: TEXT, hash: HASH }
@@ -172,7 +172,7 @@ describe('CanvasView: ein persönliches Board', () => {
     const { explorer, library, api } = openBoth('personal')
     api.emit('canvas.update', { slot: 'p1', path: 'plan.canvas', state: { kind: 'text', text: TEXT, hash: HASH } })
     const board = library()
-    api.emit('whiteboards.update', {
+    api.emit('whiteboardLibrary.update', {
       scope: 'personal',
       path: 'plan.canvas',
       state: { kind: 'text', text: JSON.stringify({ nodes: [], edges: [] }), hash: 'p' }
@@ -184,14 +184,14 @@ describe('CanvasView: ein persönliches Board', () => {
 
     await addText(board.wrapper)
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS)
-    expect(api.whiteboards.save).toHaveBeenCalledWith(
+    expect(api.whiteboardLibrary.save).toHaveBeenCalledWith(
       expect.objectContaining({ scope: 'personal', path: 'plan.canvas', baseHash: 'p' })
     )
     expect(api.canvas.save).not.toHaveBeenCalled()
     expect(nodesOf(explorer.wrapper)).toHaveLength(2)
 
     board.wrapper.unmount()
-    expect(api.whiteboards.show).toHaveBeenLastCalledWith({ scope: 'personal' })
+    expect(api.whiteboardLibrary.show).toHaveBeenLastCalledWith({ scope: 'personal' })
     explorer.wrapper.unmount()
   })
 })

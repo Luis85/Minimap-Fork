@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue'
 import type { Language } from '../../../shared/i18n'
 import type { SetupPlan, SetupPlanItem } from '../../../shared/setup/model'
-import { canChooseLanguage, isRootLocked, planInput, rootToPlan } from '../setup/setup-state'
+import { canChooseLanguage, isRootLocked, planArrival, planInput, rootToPlan } from '../setup/setup-state'
 import { latest } from '../util/latest'
 
 /** Wie lange nach dem letzten Tastendruck geprüft wird. */
@@ -26,6 +26,8 @@ export interface SetupPlanServices {
 export function useSetupPlan(initialLanguage: Language, services: SetupPlanServices) {
   const root = ref('')
   const language = ref<Language>(initialLanguage)
+  /** Der Haken für den Standard-Skill `minimap-tickets` (setup-onboarding/07): nicht vorbelegt. */
+  const ticketsSkill = ref(false)
   const plan = ref<SetupPlan>()
   const items = ref<SetupPlanItem[]>([])
   const checking = ref(true)
@@ -38,14 +40,13 @@ export function useSetupPlan(initialLanguage: Language, services: SetupPlanServi
     const isLatest = nextCheck()
     checking.value = true
     try {
-      const latest = await services.plan(planInput(wanted, language.value))
+      const latest = await services.plan(planInput(wanted, language.value, ticketsSkill.value))
       if (!isLatest()) return
       plan.value = latest
       loadFailed.value = false
-      if (latest.kind === 'ready') {
-        items.value = latest.items
-        if (wanted === undefined || latest.rootLocked) root.value = latest.root
-      }
+      const arrival = planArrival(latest, wanted)
+      if (arrival.items) items.value = arrival.items
+      if (arrival.root !== undefined) root.value = arrival.root
     } catch {
       if (isLatest()) loadFailed.value = true
     } finally {
@@ -69,9 +70,31 @@ export function useSetupPlan(initialLanguage: Language, services: SetupPlanServi
     void load(rootToPlan(locked.value, root.value))
   }
 
+  /** Mit Haken zeigt der Plan die Ordner des Skills: neu planen. */
+  function chooseTicketsSkill(next: boolean): void {
+    if (next === ticketsSkill.value || services.busy()) return
+    ticketsSkill.value = next
+    cancelPending?.()
+    void load(rootToPlan(locked.value, root.value))
+  }
+
   function dispose(): void {
     cancelPending?.()
   }
 
-  return { root, language, plan, items, checking, loadFailed, locked, load, input, chooseLanguage, dispose }
+  return {
+    root,
+    language,
+    ticketsSkill,
+    plan,
+    items,
+    checking,
+    loadFailed,
+    locked,
+    load,
+    input,
+    chooseLanguage,
+    chooseTicketsSkill,
+    dispose
+  }
 }

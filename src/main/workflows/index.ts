@@ -6,9 +6,19 @@ export { createWorkflowTransfer } from './packages'
 export { createWorkflowFiles } from './files'
 export { createWorkflowLibrary } from './library'
 export { createWorkflowRuns } from './runs'
+export { runningInJournal } from './review-journal'
 export { createWorkflowPolicy } from './policy'
 export type { WorkflowAuthority } from './policy/plan'
-export { projectEvents } from './triggers/sources'
+export { projectEvents, type JournalPage, type TriggerSources } from './triggers/sources'
+export { ticketInJournal } from './triggers/ticket-runs'
 export { createRunMonitor } from './monitor'
 export type { WorkflowExecutor, WorkflowOutcome, WorkflowExecution, PrepareWorkspace } from './executor'
 export { askWorkflowAssistant } from './assistant'
+export {
+  createInterceptors,
+  localInterceptor,
+  type Interceptor,
+  type InterceptReply,
+  type Interceptors
+} from './intercept/registry'
+export { createWorkflowSkills, standardSkillFolders } from './skills'

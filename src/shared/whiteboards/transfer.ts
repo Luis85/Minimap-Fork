@@ -6,7 +6,7 @@
  * Datei ihr Dateiname ohne Ordner, bei einem Link der Host, bei einer Session nichts.
  */
 import type { CanvasDoc, CanvasNode } from '../canvas/model'
-import { WHITEBOARD_SCOPES, type ReplacedReference, type WhiteboardScope } from '../contract/whiteboards'
+import { WHITEBOARD_SCOPES, type ReplacedReference, type WhiteboardScope } from '../contract/whiteboard-library'
 
 /** So viele ersetzte Bezüge nennt die Vorschau höchstens, wie im Vertrag. */
 const MAX_REPLACED = 200

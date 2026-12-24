@@ -17,7 +17,7 @@ import type {
   WhiteboardScope,
   WhiteboardTransferReason,
   WhiteboardTransferResult
-} from '../../../shared/contract/whiteboards'
+} from '../../../shared/contract/whiteboard-library'
 import { fileReasonText, type FileReason } from '../../../shared/file-problem'
 import { groupTree, parentChoices } from '../../../shared/whiteboards/group-tree'
 import { otherScope } from '../../../shared/whiteboards/transfer'
@@ -81,16 +81,16 @@ export function useWhiteboardTransfer() {
 
   async function loadTarget(to: WhiteboardScope): Promise<void> {
     try {
-      target.value = await api.whiteboards.library({ scope: to })
+      target.value = await api.whiteboardLibrary.library({ scope: to })
     } catch {
       target.value = undefined
     }
   }
 
   async function loadPreview(open: TransferRequest): Promise<void> {
-    let result: Awaited<ReturnType<typeof api.whiteboards.transferPreview>>
+    let result: Awaited<ReturnType<typeof api.whiteboardLibrary.transferPreview>>
     try {
-      result = await api.whiteboards.transferPreview({ from: open.from, path: open.board.path, to: open.to })
+      result = await api.whiteboardLibrary.transferPreview({ from: open.from, path: open.board.path, to: open.to })
     } catch {
       result = { reason: 'failed' }
     }
@@ -172,7 +172,7 @@ export function useWhiteboardTransfer() {
     error.value = ''
     let result: WhiteboardTransferResult
     try {
-      result = await api.whiteboards.transfer({
+      result = await api.whiteboardLibrary.transfer({
         from: open.from,
         path: open.board.path,
         to: open.to,

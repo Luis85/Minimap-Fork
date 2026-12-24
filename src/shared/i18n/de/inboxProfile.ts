@@ -1,3 +1,5 @@
+/** Die beiden Vorgaben der Rollenwahl liest die Inbox aus dem Kern (`agentDefaults`, erweiterungen/26). */
+import { agentDefaults } from './agentDefaults'
 export const inboxProfile = {
   reviewRoles: 'Rollen prüfen',
   waitingRoles: (count: number) =>
@@ -55,6 +57,8 @@ export const inboxProfile = {
     mailbox: 'Nur Postfach'
   },
   presets: {
+    chiefOfStaff: [agentDefaults.chiefOfStaff.title, agentDefaults.chiefOfStaff.instructions],
+    orchestrator: [agentDefaults.orchestrator.title, agentDefaults.orchestrator.instructions],
     architecture: ['Architektur', 'Entwirf eine Lösung und benenne offene Entscheidungen.'],
     review: ['Review', 'Prüfe die Änderungen und veröffentliche das Ergebnis.'],
     test: ['Test', 'Prüfe die Abnahmekriterien und melde reproduzierbare Fehler.'],
@@ -82,7 +86,7 @@ export const inboxProfile = {
   targets: 'Darf schreiben an',
   models: { default: 'Standard', fable: 'Fable 5.2', opus: 'Opus 5.5', sonnet: 'Sonnet 5.5', haiku: 'Haiku 5.5' },
   efforts: { default: 'Standard', low: 'Niedrig', medium: 'Mittel', high: 'Hoch', xhigh: 'Sehr hoch', max: 'Maximal' },
-  capabilities: { 'read-only': 'nur lesen', edit: 'bearbeiten', full: 'eigene Einstellungen' },
+  capabilities: { 'read-only': 'nur lesen', workspace: 'bearbeiten', full: 'eigene Einstellungen' },
   edit: 'Bearbeiten',
   openFile: 'Datei öffnen',
   save: 'Speichern',

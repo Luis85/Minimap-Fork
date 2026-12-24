@@ -1,12 +1,13 @@
 // Ausgangslage für Job 13 „Änderungen nachvollziehen“ (job.md): Nordlicht als Repo auf `main` mit zwei
 // Commits und einer geänderten Datei. git antwortet aus Aufzeichnungen (`git-antworten.json` im Testprofil,
-// tests/fakes/platform.ts); den Branch liest der Hauptprozess aus `.git/HEAD`. `afterEach` löscht beides
-// und vergisst, was die Git-Leiste je Ordner in den Einstellungen gemerkt hat.
+// tests/fakes/platform.ts); den Branch liest der Hauptprozess aus `.git/HEAD`. `afterEach` löscht beides,
+// vergisst, was die Git-Leiste je Ordner in den Einstellungen gemerkt hat, und stellt die Inbox im Profil auf den
+// Stand vor dem Fall zurück.
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { byRole, e2eRoot, page, test } from '../../support/harness.mjs'
 import { project } from '../../support/shared.mjs'
-import { setSettings } from '../../support/start-state.mjs'
+import { keepInboxState, setSettings } from '../../support/start-state.mjs'
 
 const answersFile = join(e2eRoot, 'git-antworten.json')
 const gitDir = join(project, '.git')
@@ -73,11 +74,19 @@ const answers = () => [
 
 /** Hängt die Hooks des Jobs an den umgebenden `describe` und gibt zurück, womit eine Journey das Repo anlegt. */
 export function useStartState() {
+  /** @type {(() => Promise<void>) | undefined} */
+  let restoreInboxState
+  test.beforeEach(async () => {
+    restoreInboxState = await keepInboxState()
+  })
   test.afterEach(async () => {
     // Offen und zugeklappte Abschnitte merkt die Leiste je Ordner; der Standard ist kein Eintrag.
     await setSettings({ gitBar: {} })
     await rm(answersFile, { force: true })
     await rm(gitDir, { recursive: true, force: true })
+    // Band die Inbox Nordlicht im Fall als Repo an diesen `.git`-Ordner, passt das ohne ihn nicht mehr: zurück auf
+    // den Stand davor.
+    await restoreInboxState?.()
   })
 
   /** Nordlicht wird zum Repo von `answers`; vor `openProject()` aufrufen. */

@@ -31,22 +31,22 @@ function dirtyDocument() {
 describe('settle', () => {
   it('ist ohne offenes Dokument sofort erledigt und schreibt nichts', async () => {
     expect(await useCanvasDocumentsStore().settle(source)).toBe(true)
-    expect(api.whiteboards.save).not.toHaveBeenCalled()
+    expect(api.whiteboardLibrary.save).not.toHaveBeenCalled()
   })
 
   it('schreibt einen ungeschriebenen Entwurf gegen den gelesenen Stand', async () => {
-    api.answer(contract.whiteboards.save, (): CanvasSaveResult => ({ kind: 'saved', hash: 'h1' }))
+    api.answer(contract.whiteboardLibrary.save, (): CanvasSaveResult => ({ kind: 'saved', hash: 'h1' }))
     const held = dirtyDocument()
 
     expect(await useCanvasDocumentsStore().settle(source)).toBe(true)
-    expect(api.whiteboards.save).toHaveBeenCalledWith(
+    expect(api.whiteboardLibrary.save).toHaveBeenCalledWith(
       expect.objectContaining({ scope: 'personal', path: 'Idee.canvas', baseHash: 'h0' })
     )
     expect(held.document.dirty.value).toBe(false)
   })
 
   it('meldet einen Entwurf, der sich nicht schreiben lässt', async () => {
-    api.answer(contract.whiteboards.save, (): CanvasSaveResult => ({
+    api.answer(contract.whiteboardLibrary.save, (): CanvasSaveResult => ({
       kind: 'failed',
       reason: 'locked',
       entry: 'Idee.canvas'

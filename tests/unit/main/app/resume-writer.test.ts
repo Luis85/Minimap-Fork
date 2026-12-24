@@ -2,11 +2,11 @@ import { expect, it, vi } from 'vitest'
 import { createNativeFolders } from '@src/main/git/native-folders'
 import { pathPlatformFor } from '@src/shared/path-containment'
 import { routeSessions, type SessionsDependencies } from '@src/main/ipc/routes/sessions'
-import { createWindowScopes } from '@src/main/page/window-scope'
+import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { checkedAttachId } from '@src/main/adapters/claude-cli'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { sessions } from '@src/shared/contract/sessions'
-import { fakePage } from '@tests/fakes/page'
+import { fakePage } from '@tests/fakes/connection'
 import { fakeClaudeData } from '@tests/fakes/claude-data'
 import { claudeProvider } from '@src/main/adapters/claude-provider'
 import { claudeCli } from '@src/main/adapters/claude-cli'
@@ -15,6 +15,7 @@ import { createWindowsPlatform } from '@src/main/adapters/platform/win32'
 import { sid } from '@tests/fakes/session-id'
 import { routeHarness } from '@tests/support/route-harness'
 import { folder, pageId, releaseNewSessionsOf, terminals } from '../sessions/new-session-fakes'
+import { cliCallsOn } from '@tests/fakes/cli-calls'
 
 it('reicht den fehlenden Prozess über das echte Anbietermodul als Ergebnis an beide Startwege weiter', async () => {
   const run = vi.fn()
@@ -26,7 +27,7 @@ it('reicht den fehlenden Prozess über das echte Anbietermodul als Ergebnis an b
     runGit: vi.fn()
   })
   const { data } = fakeClaudeData()
-  const provider = claudeProvider(platform, claudeCli(platform), data)
+  const provider = claudeProvider(cliCallsOn(platform), claudeCli(cliCallsOn(platform)), data)
   const { cli } = sessionParts(provider.sessions, data)
   const refused = { ok: false, failure: { kind: 'not-started' } }
   await expect(cli.startInBackground({ folder: '' }, folder)).resolves.toMatchObject(refused)
@@ -44,7 +45,7 @@ function setup() {
     reserve: () => ({ dispose: vi.fn() })
   })
   const page = fakePage(pageId())
-  const scopes = createWindowScopes(vi.fn())
+  const scopes = createConnectionScopes(vi.fn())
   const environment = { path: folder }
   const id = sid('auftrag')
   const attachId = checkedAttachId('kurz')

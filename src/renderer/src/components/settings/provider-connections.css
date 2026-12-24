@@ -13,7 +13,6 @@ summary {
   flex-wrap: wrap;
   gap: 6px;
 }
-small,
 [role='status'] {
   color: var(--muted);
   font-size: var(--text-s);

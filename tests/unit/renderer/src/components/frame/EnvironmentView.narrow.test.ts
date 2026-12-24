@@ -1,15 +1,17 @@
 import { flushPromises } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { useDrawerStore } from '@src/renderer/src/stores/drawer'
 import { useSidebarStore } from '@src/renderer/src/stores/sidebar'
 import { useViewStore } from '@src/renderer/src/stores/view'
-import { environment, viewFor } from './EnvironmentView.testutil'
+import { environment, loadInbox, viewFor } from './EnvironmentView.testutil'
 
 // Das Board lädt die Umgebung erst beim Öffnen nach (defineAsyncComponent); ein Stub nach Namen greift dort nicht.
 vi.mock('@src/renderer/src/components/workflow/WorkflowView.vue', () => ({
   default: { render: () => null }
 }))
+
+beforeAll(loadInbox)
 
 let mounted: { unmount(): void } | undefined
 afterEach(() => {
@@ -87,10 +89,10 @@ describe('EnvironmentView: schmales Fenster mit Ribbon und Schublade (app-rahmen
 
   it('ein Klick auf den Hintergrund schließt sie ebenso, der Fokus geht ans Ribbon', async () => {
     const { wrapper, drawer } = await narrowView()
-    await click(wrapper, '#ribbon-worktrees')
+    await click(wrapper, '#ribbon-workContexts')
     await wrapper.get('.sidebar-scrim').trigger('click')
     expect(drawer.visible).toBe(false)
-    expect(document.activeElement).toBe(wrapper.get('#ribbon-worktrees').element)
+    expect(document.activeElement).toBe(wrapper.get('#ribbon-workContexts').element)
   })
 
   it('über den Knopf der Titelzeile geöffnet geht der Fokus wie bisher an den Knopf', async () => {

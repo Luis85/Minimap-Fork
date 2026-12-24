@@ -14,7 +14,6 @@ import {
   reasonOf,
   renamed,
   seedCounts,
-  shadowKind,
   targetValue,
   unknownTargetOf,
   withModel,
@@ -207,24 +206,6 @@ describe('entryRowOf', () => {
     expect(
       entryRowOf(entryState(draft({ entries: ['ticket', 'session'] }), 'session', lists(), undefined, []), words)
     ).toMatchObject({ canMake: true })
-  })
-})
-
-describe('shadowKind', () => {
-  const local = draft({ id: 'a', origin: 'local' })
-  const repo = draft({ id: 'a', origin: 'repo' })
-  const both = lists({ repo: [templateFile('a')], local: [templateFile('a', { origin: 'local' })] })
-
-  it('sagt, dass die lokale die Repo-Vorlage verdeckt, und umgekehrt', () => {
-    expect(shadowKind(local, both, false, false)).toBe('shadowing')
-    expect(shadowKind(repo, both, false, false)).toBe('shadowed')
-  })
-
-  it('schweigt ohne Gegenstück, bei neuen und eingebauten Vorlagen und ohne Entwurf', () => {
-    expect(shadowKind(local, lists(), false, false)).toBeUndefined()
-    expect(shadowKind(local, both, true, false)).toBeUndefined()
-    expect(shadowKind(local, both, false, true)).toBeUndefined()
-    expect(shadowKind(undefined, both, false, false)).toBeUndefined()
   })
 })
 

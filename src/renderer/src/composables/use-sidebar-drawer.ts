@@ -1,14 +1,16 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, watch } from 'vue'
-import { drawerWidth, RIBBON_OPEN_WIDTH, RIBBON_WIDTH } from '../frame/sidebar-width'
+import { revealAction, ribbonToggleAction, sidebarStyleVars, sidebarToggleAction } from '../frame/sidebar-drawer'
+import type { AreaSection } from '../frame/go-commands'
 import { closesDrawerOn } from '../frame/workspace-view'
 import { useDocumentFocusStore } from '../stores/document-focus'
+import { useDragStore } from '../stores/drag'
 import { useDrawerStore, type DrawerOpener } from '../stores/drawer'
 import { useSidebarStore } from '../stores/sidebar'
 import { useWindowKey } from './use-window-key'
 
 /** Was die Schublade an der Seitenleiste (`SidePanel.vue`) aufruft. */
 interface SidebarPanel {
-  focusCurrent(section?: 'sessions'): Promise<void>
+  focusCurrent(section?: AreaSection): Promise<void>
 }
 
 /**
@@ -28,16 +30,26 @@ export function useSidebarDrawer(panel: () => SidebarPanel | undefined, focusWor
   drawer.narrow = layout.matches
   drawer.open = false
   const drawerVisible = computed(() => drawer.visible)
+  const drag = useDragStore()
+  /** Eine Schublade, links oder rechts, ist offen. */
+  const anyDrawer = computed(() => drawerVisible.value || drawer.rightDrawerVisible)
+  /** Eine offene Schublade sperrt den Arbeitsbereich, außer beim Ziehen aus der Seitenleiste. */
+  const drawerBlocksWorkspace = computed(() => anyDrawer.value && !drag.fromSidebar)
+  /** Die Statusleiste ist hinter einer Schublade und unter der Auswahl beim Ziehen gesperrt. */
+  const statusBarInert = computed(() => anyDrawer.value || drag.pickerBlocks)
   /** Im breiten Fenster eingeklappt: keine Spalte, der Arbeitsbereich hat die volle Breite (app-rahmen/31). */
   const sidebarClosed = computed(() => focus.active || (!drawer.narrow && sidebar.collapsed))
   /** Die Breite der Seitenleiste; die Schublade höchstens bis 24 px vor den Rand. Dazu die Breiten des Ribbons. */
-  const sidebarStyle = computed(() => ({
-    '--ribbon-width': `${RIBBON_WIDTH}px`,
-    '--ribbon-open-width': `${RIBBON_OPEN_WIDTH}px`,
-    '--sidebar-width': `${sidebar.shown}px`,
-    '--right-sidebar-width': `${sidebar.right.shown}px`,
-    '--drawer-width': `${drawerWidth(sidebar.width, sidebar.windowWidth)}px`
-  }))
+  const sidebarStyle = computed(() =>
+    sidebarStyleVars({
+      shown: sidebar.shown,
+      rightShown: sidebar.right.shown,
+      width: sidebar.width,
+      windowWidth: sidebar.windowWidth
+    })
+  )
+  /** Wie Spalte und Schublade gerade stehen, für die Entscheidungen aus `frame/sidebar-drawer`. */
+  const state = () => ({ narrow: drawer.narrow, collapsed: sidebar.collapsed, visible: drawerVisible.value })
   const inSidebar = (target: unknown): boolean =>
     target instanceof Node && !!document.getElementById('environment-explorer')?.contains(target)
 
@@ -54,9 +66,10 @@ export function useSidebarDrawer(panel: () => SidebarPanel | undefined, focusWor
   async function revealSidebar(from?: DrawerOpener): Promise<void> {
     if (focus.exit(false)) await nextTick()
     drawer.closeRightDrawer()
-    if (drawer.narrow && (from || !drawerVisible.value)) drawer.show(from ?? 'toggle')
-    else if (sidebarClosed.value) sidebar.setCollapsed(false)
-    else return
+    const action = revealAction(state(), !!from, sidebarClosed.value)
+    if (!action) return
+    if (action === 'open') drawer.show(from ?? 'toggle')
+    else sidebar.setCollapsed(false)
     await nextTick()
   }
 
@@ -66,13 +79,14 @@ export function useSidebarDrawer(panel: () => SidebarPanel | undefined, focusWor
    * Fokus bleibt dabei im Ribbon (app-rahmen/68).
    */
   async function toggleFromRibbon(): Promise<void> {
-    if (!drawer.narrow) return sidebar.setCollapsed(!sidebar.collapsed)
-    if (drawerVisible.value) return closeSidebar()
-    await revealSidebar('ribbon')
+    const action = ribbonToggleAction(state())
+    if (action === 'close') return closeSidebar()
+    if (action === 'open') return revealSidebar('ribbon')
+    sidebar.setCollapsed(action === 'collapse')
   }
 
   /** Der Fokus in den Baum des gewählten Bereichs, etwa nach Strg+Umschalt+E; mit `sessions` (Strg+Umschalt+S) in den Session-Baum. */
-  async function focusPanel(section?: 'sessions'): Promise<void> {
+  async function focusPanel(section?: AreaSection): Promise<void> {
     await panel()?.focusCurrent(section)
   }
 
@@ -81,18 +95,20 @@ export function useSidebarDrawer(panel: () => SidebarPanel | undefined, focusWor
    * Seitenleiste“: im schmalen Fenster die Schublade, im breiten die Spalte.
    */
   async function toggleSidebar(): Promise<void> {
-    if (focus.exit(false) && !drawer.narrow && !sidebar.collapsed) {
+    const exited = focus.exit(false)
+    const action = sidebarToggleAction(state(), exited)
+    if (action === 'focus-panel') {
       await nextTick()
       return panel()?.focusCurrent()
     }
-    if (!drawer.narrow) {
-      sidebar.setCollapsed(!sidebar.collapsed)
+    if (action === 'collapse' || action === 'expand') {
+      sidebar.setCollapsed(action === 'collapse')
       if (sidebar.collapsed) return
       // Wie bei der Schublade gleich in den Baum des gewählten Bereichs.
       await nextTick()
       return panel()?.focusCurrent()
     }
-    if (drawerVisible.value) return closeSidebar(true)
+    if (action === 'close') return closeSidebar(true)
     drawer.closeRightDrawer()
     drawer.show('toggle')
     await nextTick()
@@ -128,6 +144,12 @@ export function useSidebarDrawer(panel: () => SidebarPanel | undefined, focusWor
     { capture: true }
   )
 
+  /** Schließt beide Schubladen, etwa vor dem Fokus in den Arbeitsbereich. */
+  function closeDrawers(): void {
+    drawer.close()
+    drawer.closeRightDrawer()
+  }
+
   function dismissDrawer(): void {
     if (drawer.rightDrawerVisible) drawer.closeRightDrawer(true)
     else closeSidebar(true)
@@ -154,9 +176,12 @@ export function useSidebarDrawer(panel: () => SidebarPanel | undefined, focusWor
 
   return {
     drawerVisible,
+    drawerBlocksWorkspace,
+    statusBarInert,
     sidebarClosed,
     sidebarStyle,
     dismissDrawer,
+    closeDrawers,
     toggleSidebar,
     revealSidebar,
     toggleFromRibbon,

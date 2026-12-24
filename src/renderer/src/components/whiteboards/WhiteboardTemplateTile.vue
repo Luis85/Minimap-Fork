@@ -5,7 +5,7 @@
  * als leere Platzhalter. Ohne Anheften und Gruppe: Vorlagen haben keine Priorisierung.
  */
 import { computed, useTemplateRef } from 'vue'
-import type { WhiteboardScope, WhiteboardTemplate } from '../../../../shared/contract/whiteboards'
+import type { WhiteboardScope, WhiteboardTemplate } from '../../../../shared/contract/whiteboard-library'
 import { useFirstSight } from '../../composables/use-first-sight'
 import { useMessages } from '../../composables/use-i18n'
 import { useWhiteboardPreviewsStore } from '../../stores/whiteboard-previews'

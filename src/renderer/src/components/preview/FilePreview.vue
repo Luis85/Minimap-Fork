@@ -1,19 +1,16 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
-import { entryName } from '../../../../shared/explorer'
+import { defineAsyncComponent, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import type { PaneId } from '../../../../shared/pane'
 import { previewSlots } from '../../frame/pane-slots'
 import { useSettingsStore } from '../../stores/settings'
 import { useMessages } from '../../composables/use-i18n'
-import { visibleName } from '../../terminal/mention'
-import { isMarkdownName, savesOnRequest } from '../../preview/file-view'
+import { isMarkdownName, previewNames, savesOnRequest } from '../../preview/file-view'
 import ContextMenu from '../ui/ContextMenu.vue'
 import { useExternalChanges } from '../../composables/use-markdown-changes'
 import { useFileViews } from '../../composables/use-file-views'
-import { useMarkdownMode } from '../../composables/use-markdown-mode'
 import { usePreviewFeed } from '../../composables/use-preview-feed'
-import { usePreviewJump } from '../../composables/use-preview-jump'
-import { useViewLeave } from '../../composables/use-view-leave'
+import { usePreviewPlace } from '../../composables/use-preview-place'
+import { leaveKind, leaveOnEscape } from '../../preview/escape'
 import { useEditingStore } from '../../stores/editing'
 import { useDocumentFocusStore } from '../../stores/document-focus'
 import { useViewHistoryStore } from '../../stores/view-history'
@@ -37,8 +34,6 @@ import { followCommands } from '../../menus/window-commands'
  * Editor; alles andere ist nur zum Lesen. Für jede Datei entsteht die Ansicht
  * neu. Der Inhalt ist nicht vertrauenswürdig.
  */
-// Erst beim Öffnen einer Canvas: vue-flow gehört nicht in den Start.
-const CanvasView = defineAsyncComponent(() => import('../canvas/CanvasView.vue'))
 // Erst bei einer HTML-Datei: Rahmen und Leiste gehören nicht in den Start.
 const HtmlView = defineAsyncComponent(() => import('./HtmlView.vue'))
 
@@ -61,11 +56,7 @@ const emit = defineEmits<{ back: []; close: [] }>()
 const t = useMessages()
 const settings = useSettingsStore()
 const mainView = useViewStore()
-const documentFocus = useDocumentFocusStore()
-const edits = useEditingStore()
-const name = entryName(props.path)
-const label = visibleName(name)
-const pathLabel = visibleName(props.path)
+const { name, label, pathLabel } = previewNames(props.path)
 /** Das Öffnen im Standardprogramm: läuft es noch, und warum es nicht ging. */
 const { opening, failure: openFailure, label: openLabel, open: openExternally } = useExternalOpen()
 const content = useTemplateRef('content')
@@ -81,17 +72,18 @@ const feed = usePreviewFeed(
     isMarkdown: isMarkdownName(name),
     area: () => content.value?.area,
     focused: () => document.activeElement,
-    canSave: () => !conflict.value?.open && savesOnRequest(props.active, editable.value)
+    canSave: () => !conflict.value?.open && savesOnRequest(props.active, editable.value),
+    held: () => mainView.paneOfFile(props.path) !== undefined
   },
   {
-    edits,
+    edits: useEditingStore(),
     slots: previewSlots,
     preview: api.preview,
     followSave: (save) => followCommands({ save }),
     clearFailure: () => (openFailure.value = '')
   }
 )
-const { preview, firstVersion, session, diskHash, reload } = feed
+const { preview, firstVersion, session, diskHash, settled, reload } = feed
 const { model } = session
 const views = useFileViews({
   name,
@@ -102,34 +94,22 @@ const views = useFileViews({
   notice: () => model.notice.value,
   reader: () => settings.values.markdownReader
 })
-const { isMarkdown, isCanvas, showSource, mode, canvasMode, editable, paged, text, asMarkdown, markdownSource } = views
+const { isMarkdown, showSource, mode, canvasMode, editable, paged, text, asMarkdown, markdownSource } = views
 const { frameUrl, htmlTooLarge, showCanvas, canvasBanner, modeSwitch, truncated, noticeText } = views
-const { readerPresentation, renderedHtml, pending, blocks, renderedSource, taskSource } = views
+const { readerPresentation, renderedHtml, pending, blocks, renderedSource, taskSource, ownView } = views
 const external = useExternalChanges(model)
 const dirty = model.dirty
 
-const readerBody = computed(() => content.value?.splitReader ?? body.value)
-const { switchTo, fromReader, menu } = useMarkdownMode({
-  path: props.path,
-  mode,
-  enabled: () => isMarkdown && modeSwitch.value && !paged.value,
-  active: () => props.active,
-  blocks,
-  reveal: (target) => navigation.value?.reveal(target),
-  body,
-  place: (target) => content.value?.place(target),
-  cursor: () => content.value?.cursor()
-})
-usePreviewJump(
+const { readerBody, switchTo, fromReader, menu } = usePreviewPlace(
   views,
   {
     path: props.path,
+    active: () => props.active,
     jump: () => mainView.jumpOf(props.pane),
     preview: () => preview.value,
-    pending: () => pending.value,
     content: () => content.value,
-    body: () => body.value,
-    reveal: (heading) => navigation.value?.reveal(heading)
+    body,
+    reveal: (target) => navigation.value?.reveal(target)
   },
   {
     take: (target) => mainView.takeJump(props.pane, target),
@@ -138,21 +118,15 @@ usePreviewJump(
   }
 )
 
-function openFile(): void {
-  void openExternally(props.path)
+/** Zurück zur Übersicht oder, in der geteilten Ansicht, dieses Feld schließen. */
+const leave = (how: 'back' | 'close' = leaveKind(props.split)) => (how === 'close' ? emit('close') : emit('back'))
+const onEscape = {
+  back: () => emit('back'),
+  exitFocus: () => useDocumentFocusStore().exit(),
+  restore: () => mainView.restore()
 }
-
-const { leave, keydown } = useViewLeave(
-  { active: () => props.active, split: () => props.split },
-  {
-    back: () => emit('back'),
-    close: () => emit('close'),
-    exitFocus: () => documentFocus.exit(),
-    restore: () => mainView.restore()
-  }
-)
-const backup = isMarkdown ? useMarkdownDraft(props.path, session, preview) : undefined
-useWindowKey(keydown)
+const backup = isMarkdown ? useMarkdownDraft(props.path, session, preview, settled) : undefined
+useWindowKey((event) => leaveOnEscape(event, props.active, onEscape))
 onMounted(feed.start)
 onBeforeUnmount(feed.stop)
 </script>
@@ -204,7 +178,7 @@ onBeforeUnmount(feed.stop)
       :notice-text="noticeText"
       :failure="model.failure.value"
       :canvas-banner="canvasBanner"
-      @open="openFile"
+      @open="openExternally(path)"
       @reload="session.reloadFromDisk"
       @keep="session.keepMine"
     />
@@ -239,8 +213,9 @@ onBeforeUnmount(feed.stop)
         :aria-label="t.files.preview.content"
       >
         <!-- Bleibt auch hinter dem Quelltext stehen, damit eine wieder gültige Datei sich zeigt. -->
-        <CanvasView
-          v-if="isCanvas"
+        <component
+          :is="ownView.component"
+          v-if="ownView"
           v-show="showCanvas"
           :path="path"
           :pane="pane"
@@ -269,7 +244,7 @@ onBeforeUnmount(feed.stop)
           :pending="pending"
           :html-too-large="htmlTooLarge"
           :opening="opening"
-          @open="openFile"
+          @open="openExternally(path)"
           @input="session.input"
         />
       </div>

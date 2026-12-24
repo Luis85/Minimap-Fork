@@ -1,13 +1,15 @@
-import { describe, expect, it, vi } from 'vitest'
-import {
-  geminiTurns,
-  type GeminiPrintOptions,
-  type GeminiPrintOutput,
-  type GeminiPrintRunner
-} from '@src/main/adapters/gemini-provider/turns'
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { geminiTurns, type GeminiPrintOptions, type GeminiPrintRunner } from '@src/main/adapters/gemini-provider/turns'
 import type { ProviderAuthStatus, TurnEvent, TurnInput } from '@src/shared/agent-provider'
 import { absolutePath } from '@src/shared/brands'
 import { sid } from '@tests/fakes/session-id'
+import { noPrograms } from '@tests/fakes/programs'
+import type { CliCalls } from '@src/main/ports/agent-cli'
+import type { CliCallReason } from '@src/shared/cli-calls/types'
+import { agyCalls } from '@tests/fakes/agy-calls'
 
 const cwd = absolutePath('/Users/dev/Projekte/App')
 const requestedSession = sid('11111111-1111-4111-8111-111111111111')
@@ -41,7 +43,7 @@ function terminalEvents(events: TurnEvent[]): TurnEvent[] {
 function createHarness(
   options: {
     binary?: string | undefined
-    authStatus?: ProviderAuthStatus
+    access?: ProviderAuthStatus | { reason: CliCallReason }
     print?: GeminiPrintRunner
     now?: () => number
   } = {}
@@ -75,9 +77,11 @@ function createHarness(
   }
 
   const turns = geminiTurns({
-    findBinary: async () => ('binary' in options ? options.binary : '/opt/homebrew/bin/agy'),
-    authStatus: async () => options.authStatus ?? 'signed-in',
-    print: options.print ?? defaultPrint,
+    calls: agyCalls(
+      { file: 'binary' in options ? (options.binary ?? null) : '/opt/homebrew/bin/agy' },
+      options.print ?? defaultPrint
+    ),
+    access: async () => options.access ?? 'signed-in',
     now: options.now
   })
   return { turns, captured }
@@ -100,6 +104,34 @@ describe('geminiTurns', () => {
     ])
     expect(terminalEvents(events)).toHaveLength(1)
   })
+
+  it.each(['neue Session', 'Fortsetzung ohne init', 'zweites init'])(
+    'verwirft fremde Gesprächs-IDs (%s)',
+    async (mode) => {
+      const resume = mode === 'Fortsetzung ohne init'
+      const { turns } = createHarness({
+        print: async (_bin, _args, _opts, write) => {
+          if (!resume) write(JSON.stringify({ event: 'init', conversation_id: generatedSession }) + '\n')
+          const conflict = mode === 'zweites init'
+          if (conflict) write(JSON.stringify({ event: 'init', conversation_id: requestedSession }) + '\n')
+          write(
+            JSON.stringify({
+              event: 'result',
+              result: {
+                status: 'SUCCESS',
+                conversation_id: conflict ? generatedSession : requestedSession,
+                structured_output: { kind: 'no_reply' }
+              }
+            })
+          )
+          return { exitCode: 0, stderr: '' }
+        }
+      })
+      const input = resume ? turnInput({ session: { kind: 'resume', id: generatedSession } }) : turnInput()
+      const events = await collect(turns.startTurn(input, new AbortController().signal))
+      expect(terminalEvents(events)).toEqual([{ kind: 'failure', reason: 'invalid-result' }])
+    }
+  )
 
   it('parst strukturiertes JSON aus result.response als Rückfall, wenn structured_output fehlt', async () => {
     const { turns } = createHarness({
@@ -161,7 +193,7 @@ describe('geminiTurns', () => {
   it('bildet capabilityProfile read-only, edit und full auf die passenden agy-Modus-Flags ab', async () => {
     for (const [profile, expected] of [
       ['read-only', ['--mode', 'plan']],
-      ['edit', ['--mode', 'accept-edits']],
+      ['workspace', ['--mode', 'accept-edits']],
       ['full', ['--mode', 'auto']]
     ] as const) {
       const { turns, captured } = createHarness()
@@ -193,24 +225,42 @@ describe('geminiTurns', () => {
     expect(terminalEvents(events)).toHaveLength(1)
   })
 
+  it('nennt jeden Grund des Startdiensts und den zu langen Prompt am Turn (cli-aufrufe/53)', async () => {
+    const reasonOf = async (calls: CliCalls, prompt = 'Text') => {
+      const turns = geminiTurns({ calls, access: async () => 'signed-in', now: () => 0 })
+      const input = { ...turnInput(), prompt, deadline: 1000 }
+      return (await collect(turns.startTurn(input, new AbortController().signal))).at(-1)
+    }
+    const extra = (arg: string) => agyCalls({ stored: () => ({ extra: [arg] }), help: async () => '  --print' })
+    const unfit = {
+      ...agyCalls(),
+      programs: { ...noPrograms, locate: async () => ({ reason: 'program-incompatible' }) }
+    }
+    expect(await reasonOf(extra('--gibt-es-nicht'))).toEqual({ kind: 'failure', reason: 'flag-unknown' })
+    expect(await reasonOf(extra('--print'))).toEqual({ kind: 'failure', reason: 'flag-locked' })
+    expect(await reasonOf(agyCalls(), 'a'.repeat(200_000))).toEqual({ kind: 'failure', reason: 'too-large' })
+    expect(await reasonOf(agyCalls({ file: null }))).toEqual({ kind: 'failure', reason: 'not-installed' })
+    expect(await reasonOf(unfit as CliCalls)).toEqual({ kind: 'failure', reason: 'program-incompatible' })
+  })
+
   it('meldet not-installed bei fehlendem Binary oder Pre-flight unavailable', async () => {
     const missing = createHarness({ binary: undefined })
     const eventsMissing = await collect(missing.turns.startTurn(turnInput(), new AbortController().signal))
     expect(eventsMissing).toEqual([{ kind: 'failure', reason: 'not-installed' }])
 
-    const unavailable = createHarness({ authStatus: 'unavailable' })
+    const unavailable = createHarness({ access: 'unavailable' })
     const eventsUnavailable = await collect(unavailable.turns.startTurn(turnInput(), new AbortController().signal))
     expect(eventsUnavailable).toEqual([{ kind: 'failure', reason: 'not-installed' }])
 
     const enoent = createHarness({
-      print: async (): Promise<GeminiPrintOutput> => ({ reason: 'not-installed' })
+      print: async () => ({ reason: 'not-installed' })
     })
     const eventsEnoent = await collect(enoent.turns.startTurn(turnInput(), new AbortController().signal))
     expect(eventsEnoent).toEqual([{ kind: 'started' }, { kind: 'failure', reason: 'not-installed' }])
   })
 
   it('meldet signed-out bei Pre-flight signed-out oder Auth-Hinweis auf stderr', async () => {
-    const preflight = createHarness({ authStatus: 'signed-out' })
+    const preflight = createHarness({ access: 'signed-out' })
     const eventsPreflight = await collect(preflight.turns.startTurn(turnInput(), new AbortController().signal))
     expect(eventsPreflight).toEqual([{ kind: 'failure', reason: 'signed-out' }])
 
@@ -268,6 +318,12 @@ describe('geminiTurns', () => {
     expect(terminalEvents(printTimeoutEvents)).toHaveLength(1)
   })
 
+  it('reicht ein nicht bestätigtes Ende als unclear bis zum Turn (cli-aufrufe/47)', async () => {
+    const { turns } = createHarness({ print: async () => ({ reason: 'unclear' }) })
+    const events = await collect(turns.startTurn(turnInput(), new AbortController().signal))
+    expect(events).toEqual([{ kind: 'started' }, { kind: 'failure', reason: 'unclear' }])
+  })
+
   it('meldet invalid-result bei ungültigem structured_output oder fehlendem result-Event', async () => {
     const badSchema = createHarness({
       print: async (_bin, _args, _opts, onStdout) => {
@@ -298,6 +354,16 @@ describe('geminiTurns', () => {
     expect(terminalEvents(noResultEvents)).toHaveLength(1)
   })
 
+  it('lehnt einen Prompt über der Grenze des Turns mit too-large ab, ohne agy zu starten (P6)', async () => {
+    const print = vi.fn<GeminiPrintRunner>()
+    const { turns } = createHarness({ print })
+    const events = await collect(
+      turns.startTurn(turnInput({ prompt: 'x'.repeat(64 * 1024) }), new AbortController().signal)
+    )
+    expect(events).toEqual([{ kind: 'failure', reason: 'too-large' }])
+    expect(print).not.toHaveBeenCalled()
+  })
+
   it('meldet genau ein failure-Event bei ungültiger Eingabe oder unerwartetem Laufzeitfehler', async () => {
     const { turns } = createHarness({
       print: vi.fn(async () => {
@@ -312,3 +378,30 @@ describe('geminiTurns', () => {
     expect(terminalEvents(crashedEvents)).toHaveLength(1)
   })
 })
+
+it.for([undefined, { MINIMAP_MCP_PORT: '47615' }])(
+  'agy als Prozess bekommt die Kennungen einer fremden Claude-Code-Session nicht (security/12): %o',
+  async (own, { skip }) => {
+    skip(process.platform === 'win32', 'das Ersatzprogramm ist ein Skript für /bin/sh')
+    const folder = mkdtempSync(join(tmpdir(), 'minimap-agy-'))
+    onTestFinished(() => {
+      vi.unstubAllEnvs()
+      rmSync(folder, { recursive: true, force: true })
+    })
+    vi.stubEnv('CLAUDE_CODE_MESSAGING_TOKEN', 'fremdes-token')
+    vi.stubEnv('HTTPS_PROXY', 'http://proxy.example')
+    const binary = join(folder, 'agy')
+    writeFileSync(binary, `#!/bin/sh\nenv > "${join(folder, 'env.txt')}"\n`)
+    chmodSync(binary, 0o755)
+    const turns = geminiTurns({
+      calls: agyCalls({ file: binary, environment: { ...process.env }, id: 'linux' }),
+      access: async () => 'signed-in',
+      ...(own && { environment: () => own })
+    })
+    await collect(turns.startTurn(turnInput({ cwd: absolutePath(folder) }), new AbortController().signal))
+    const inherited = readFileSync(join(folder, 'env.txt'), 'utf8')
+    expect(inherited).toContain('HTTPS_PROXY=http://proxy.example')
+    expect(inherited).not.toContain('CLAUDE_CODE_MESSAGING_TOKEN')
+    if (own) expect(inherited).toContain('MINIMAP_MCP_PORT=47615')
+  }
+)

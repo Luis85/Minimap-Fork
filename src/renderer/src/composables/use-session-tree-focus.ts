@@ -1,6 +1,6 @@
 import { computed, nextTick, ref, watch, type ComputedRef, type Ref } from 'vue'
 import type { Session } from '../../../shared/session'
-import { movedKey } from '../sessions/session-tree-rows'
+import { activeRowKey, movedKey } from '../sessions/session-tree-rows'
 import {
   ancestorKeys,
   carriedKeys,
@@ -41,12 +41,13 @@ export function useSessionTreeFocus(inputs: TreeFocusInputs) {
     const id = inputs.currentId()
     return id && `s:${id}`
   })
-  const activeKey = computed(() => {
-    const keys = rows.value.map(({ node }) => node.key)
-    if (focusKey.value && keys.includes(focusKey.value)) return focusKey.value
-    if (currentKey.value && keys.includes(currentKey.value)) return currentKey.value
-    return keys[0]
-  })
+  const activeKey = computed(() =>
+    activeRowKey(
+      rows.value.map(({ node }) => node.key),
+      focusKey.value,
+      currentKey.value || undefined
+    )
+  )
 
   const rowOf = (key: string | undefined): TreeRow | undefined =>
     key === undefined ? undefined : rows.value.find(({ node }) => node.key === key)

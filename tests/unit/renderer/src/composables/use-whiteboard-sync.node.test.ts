@@ -7,7 +7,7 @@ import { useWhiteboardSync } from '@src/renderer/src/composables/use-whiteboard-
 import { useEditingStore } from '@src/renderer/src/stores/editing'
 import { useLeaveGuardsStore } from '@src/renderer/src/stores/leave-guards'
 import type { CanvasFilePreview } from '@src/shared/contract/canvas'
-import type { WhiteboardScope } from '@src/shared/contract/whiteboards'
+import type { WhiteboardScope } from '@src/shared/contract/whiteboard-library'
 
 let api: FakeApi
 beforeEach(() => {
@@ -40,11 +40,11 @@ describe('useWhiteboardSync: Board der Bibliothek und Hauptprozess (whiteboard-c
   it('lässt das Board in seinem Bereich beobachten und übernimmt nur dessen Stand', () => {
     const { sync, canvas } = setup()
     sync.start()
-    expect(api.whiteboards.show).toHaveBeenCalledWith({ scope: 'personal', path: 'plan.canvas' })
-    api.emit('whiteboards.update', { scope: 'project', path: 'plan.canvas', state })
-    api.emit('whiteboards.update', { scope: 'personal', path: 'andere.canvas', state })
+    expect(api.whiteboardLibrary.show).toHaveBeenCalledWith({ scope: 'personal', path: 'plan.canvas' })
+    api.emit('whiteboardLibrary.update', { scope: 'project', path: 'plan.canvas', state })
+    api.emit('whiteboardLibrary.update', { scope: 'personal', path: 'andere.canvas', state })
     expect(canvas.receive).not.toHaveBeenCalled()
-    api.emit('whiteboards.update', { scope: 'personal', path: 'plan.canvas', state })
+    api.emit('whiteboardLibrary.update', { scope: 'personal', path: 'plan.canvas', state })
     expect(canvas.receive).toHaveBeenCalledWith(state)
     sync.stop()
   })
@@ -53,14 +53,16 @@ describe('useWhiteboardSync: Board der Bibliothek und Hauptprozess (whiteboard-c
     const { sync, files, sendWatched } = setup()
     sync.start()
     expect(sendWatched).toHaveBeenCalledWith(true)
-    expect(api.whiteboards.show.mock.invocationCallOrder[0]).toBeLessThan(sendWatched.mock.invocationCallOrder[0]!)
+    expect(api.whiteboardLibrary.show.mock.invocationCallOrder[0]).toBeLessThan(
+      sendWatched.mock.invocationCallOrder[0]!
+    )
     const a: CanvasFilePreview = { path: 'a.md', preview: { kind: 'unavailable', reason: 'missing' } }
-    api.emit('whiteboards.files', { scope: 'project', path: 'plan.canvas', files: { 'a.md': a } })
+    api.emit('whiteboardLibrary.files', { scope: 'project', path: 'plan.canvas', files: { 'a.md': a } })
     expect(files.value).toEqual({})
-    api.emit('whiteboards.files', { scope: 'personal', path: 'plan.canvas', files: { 'a.md': a } })
+    api.emit('whiteboardLibrary.files', { scope: 'personal', path: 'plan.canvas', files: { 'a.md': a } })
     expect(files.value).toEqual({ 'a.md': a })
     sync.stop()
-    expect(api.listeners('whiteboards.files')).toBe(0)
+    expect(api.listeners('whiteboardLibrary.files')).toBe(0)
   })
 
   it('fragt vor dem Verlassen der Seite nur mit ungeschriebenen Änderungen', async () => {
@@ -92,8 +94,8 @@ describe('useWhiteboardSync: Board der Bibliothek und Hauptprozess (whiteboard-c
     const { sync, leave } = setup()
     sync.start()
     sync.stop()
-    expect(api.listeners('whiteboards.update')).toBe(0)
-    expect(api.whiteboards.show).toHaveBeenLastCalledWith({ scope: 'personal' })
+    expect(api.listeners('whiteboardLibrary.update')).toBe(0)
+    expect(api.whiteboardLibrary.show).toHaveBeenLastCalledWith({ scope: 'personal' })
     expect(useLeaveGuardsStore().confirmPage({ kind: 'grid' } as never)).toBeUndefined()
     expect(leave.close).toHaveBeenCalled()
   })
@@ -103,11 +105,11 @@ describe('useWhiteboardSync: Board der Bibliothek und Hauptprozess (whiteboard-c
     old.sync.start()
     const next = setup()
     next.sync.start()
-    api.whiteboards.show.mockClear()
+    api.whiteboardLibrary.show.mockClear()
     old.sync.stop()
-    expect(api.whiteboards.show).not.toHaveBeenCalled()
+    expect(api.whiteboardLibrary.show).not.toHaveBeenCalled()
     expect(old.leave.close).toHaveBeenCalled()
     next.sync.stop()
-    expect(api.whiteboards.show).toHaveBeenCalledWith({ scope: 'personal' })
+    expect(api.whiteboardLibrary.show).toHaveBeenCalledWith({ scope: 'personal' })
   })
 })

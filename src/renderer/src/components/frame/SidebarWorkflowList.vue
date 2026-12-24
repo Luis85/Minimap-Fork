@@ -11,7 +11,7 @@
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
-import { sideListTarget, workflowRows } from '../../frame/sidebar-activity-rows'
+import { workflowListTarget, workflowRows } from '../../frame/sidebar-activity-rows'
 import { useViewStore } from '../../stores/view'
 import { useWorkflowRunsStore } from '../../stores/workflow-runs'
 import { useWorkflowsStore } from '../../stores/workflows'
@@ -54,9 +54,14 @@ const rows = computed(() => {
 })
 
 function open(key: string): void {
-  const target = sideListTarget(key)
-  if (target?.kind === 'workflow') void actions.openWorkflowItem({ definition: target.file })
-  if (target?.kind === 'run') void actions.openWorkflowItem({ run: target.id })
+  const target = workflowListTarget(key)
+  if (target) void actions.openWorkflowItem(target)
+}
+
+/** Mod+Klick und Mittelklick (app-rahmen/92): der Workflow oder Lauf auf der Seite Workflows in einem neuen Tab. */
+function openInNewTab(key: string): void {
+  const target = workflowListTarget(key)
+  if (target) void view.openInNewTab({ view: { kind: 'workflows', ...target } })
 }
 
 defineExpose({ focusList: () => list.value?.focusList() })
@@ -68,6 +73,7 @@ defineExpose({ focusList: () => list.value?.focusList() })
     :rows="rows"
     :label="t.workflows.title"
     :empty="failed ? t.workflows.loadFailed : t.workflows.empty"
+    :open-in-new-tab="openInNewTab"
     @open="open"
   />
 </template>

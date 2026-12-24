@@ -32,4 +32,15 @@ describe('Freigaben externer Bilder (app-rahmen/75, Entscheidung 23)', () => {
     ])
     expect(imageGrants(all, '/fehlt')).toEqual([])
   })
+
+  it('sortiert die Hosts natürlich: bilder-2 vor bilder-10 (app-rahmen/85)', () => {
+    const hosts = {
+      '/a': { 'bilder-10.example.org': 'allow', 'bilder-2.example.org': 'block', 'a.example.org': 'allow' }
+    } as const
+    expect(imageGrants(hosts, '/a').map(({ host }) => host)).toEqual([
+      'a.example.org',
+      'bilder-2.example.org',
+      'bilder-10.example.org'
+    ])
+  })
 })

@@ -103,12 +103,14 @@ it('überschreibt einen neuen Verbindungsstand nicht mit einer späten Modelllis
   expect(store.capabilities).toBeUndefined()
   wrapper.unmount()
 })
-it('erklärt abgelehnte Fähigkeiten, fehlende Schutzmaßnahmen und einen IPC-Ausfall', async () => {
+it('meldet abgelehnte Fähigkeiten, fehlende Schutzmaßnahmen und einen IPC-Ausfall als Zustand, ohne Hinweissatz', async () => {
   const { wrapper, api, store, status } = setup()
   api.answer(native.capabilities, () => ({ reason: 'permission-required' }))
   await store.access('connection')
   expect(store.capabilities).toBe('permission-required')
-  expect(wrapper.text()).toContain('Regeln für diesen Ordner')
+  // Entscheidung 8 (app-rahmen/86): keine erklärenden Sätze unter den Prüfungen.
+  expect(wrapper.text()).not.toContain('Regeln für diesen Ordner')
+  expect(wrapper.find('small').exists()).toBe(false)
   api.answer(native.capabilities, () => ({
     value: { ...capabilities, version: 'interner Text', features: { stream: 'confirmed' } }
   }))

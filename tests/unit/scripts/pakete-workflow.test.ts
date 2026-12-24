@@ -78,10 +78,14 @@ describe('Prüfungen je System vor einer Beta (Entscheidungen 23 und 26)', () =>
     expect(v.parse(v.object({ on: v.record(v.string(), v.unknown()) }), read(name)).on).toHaveProperty('workflow_call')
   })
 
-  it('übergibt den E2E-Strängen dieselben Eingaben wie electron-e2e.yml', () => {
+  it('übergibt den E2E-Strängen dieselben Eingaben wie electron-e2e.yml, ohne die Messeingabe trace', () => {
     const nightly = v.parse(workflow, { ...read('electron-e2e.yml'), permissions: {} }).jobs
-    for (const system of ['windows', 'linux'])
-      expect(jobs[`e2e-${system}`]?.with, system).toEqual(nightly[system]?.with)
+    for (const system of ['windows', 'linux']) {
+      // `trace` gibt es nur von Hand (testarchitektur/73); ohne sie gilt die Vorgabe wiederholung.
+      const { trace, ...inputs } = nightly[system]?.with ?? {}
+      expect(trace, system).toBeDefined()
+      expect(jobs[`e2e-${system}`]?.with, system).toEqual(inputs)
+    }
   })
 
   it('startet vor einer Beta keinen E2E-Strang unter macOS, der die fünf macOS-Runner belegt (Entscheidung 29)', () => {

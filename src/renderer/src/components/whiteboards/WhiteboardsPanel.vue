@@ -11,10 +11,12 @@
  */
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
 import { menuEntries } from '../../../../shared/commands'
-import { whiteboardGroupCommands } from '../../../../shared/whiteboard-group-commands'
+import { whiteboardGroupCommands } from '../../../../shared/whiteboards/group-commands'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
+import { useNewWhiteboard } from '../../composables/use-new-whiteboard'
 import { useWhiteboardGroups } from '../../composables/use-whiteboard-groups'
+import { useWhiteboardNavigation } from '../../composables/use-whiteboard-navigation'
 import { useWhiteboardSidebar } from '../../composables/use-whiteboard-sidebar'
 import { toMenuItems } from '../../menus/menu-items'
 import { useWhiteboardLibraryStore } from '../../stores/whiteboard-library'
@@ -119,7 +121,18 @@ function toggle(key: string): void {
   if (id !== undefined && id !== 'all') overview.toggle(id)
 }
 
-defineExpose({ focusList: () => list.value?.focusList() })
+/**
+ * Was die Kopfzeile der Seitenleiste braucht (`PluginList` in `SidePanel.vue`): die Lupe, „Neues Whiteboard …“ und
+ * den Weg zu „Alle Whiteboards“, der vorher das offene Board fragt.
+ */
+const newWhiteboard = useNewWhiteboard()
+const navigation = useWhiteboardNavigation()
+defineExpose({
+  focusList: () => list.value?.focusList(),
+  showAddMenu: () => void newWhiteboard(),
+  search: computed(() => ({ open: search.open, toggle: search.toggle })),
+  overviewLink: computed(() => ({ back: navigation.item.value, open: () => navigation.showView('all') }))
+})
 </script>
 
 <template>

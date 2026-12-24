@@ -8,6 +8,7 @@ import type { Session } from '../../../shared/session'
 import type { SessionPlace, TreeNode as AnyTreeNode, TreeRow as AnyTreeRow } from './session-tree'
 import { sessionStatusWord, waitingWord } from './status'
 import { activityWords, descendantActivityCounts, groupActivityWords } from './tree-activity'
+import { shellStateWord } from '../terminal/shell-facts'
 
 type TreeNode = AnyTreeNode<Session>
 type ShellNode = Extract<TreeNode, { kind: 'shell' }>
@@ -95,4 +96,38 @@ export function rowLabel(row: AnyTreeRow<Session>, facts: TreeLabelFacts): strin
 export function rowInField(node: TreeNode, facts: Pick<TreeLabelFacts, 'inField' | 'shellInField'>): boolean {
   if (node.kind === 'shell') return facts.shellInField(node.shell.id)
   return node.kind === 'session' && facts.inField(node.session)
+}
+
+/** Die Shell im aktiven Feld ist hervorgehoben wie die aktuelle Session. */
+function isCurrentRow(node: TreeNode, shellHasKeys: (id: string) => boolean, currentKey: string | undefined): boolean {
+  return node.kind === 'shell' ? shellHasKeys(node.shell.id) : node.key === currentKey
+}
+
+/** Was die Zeilen über den Baum hinaus wissen; SessionTree reicht die Stores herein. */
+interface LabelSources extends Pick<TreeLabelFacts, 'inField' | 'shellInField' | 'sessionBusy' | 'foldArchiving'> {
+  words: () => Messages
+  shell: (id: string) => Parameters<typeof shellStateWord>[0] | undefined
+  /** Hat die Shell im aktiven Feld die Tastatur? */
+  shellHasKeys: (id: string) => boolean
+  currentKey: () => string | undefined
+}
+
+/**
+ * Was eine Zeile des Session-Baums zeigt und Vorlesern sagt (infrastructure/24): ob sie in einem Feld
+ * steht, ob sie die aktuelle ist, ihr `aria-label` und was gerade an ihr läuft. Jede Frage liest
+ * die Quellen beim Aufruf, in der Vorlage also reaktiv.
+ */
+export function treeRowLabels(sources: LabelSources) {
+  /** Der Zustand der Shell als Wort, ohne Farbe allein (Entscheidung 8); unbekannt heißt beendet. */
+  const shellWord = (id: string): string =>
+    shellStateWord(sources.shell(id) ?? { state: 'ended' }, sources.words().environment.shell)
+  const facts = (): TreeLabelFacts => ({ ...sources, words: sources.words(), shellWord })
+  return {
+    shellWord,
+    inFieldRow: (row: AnyTreeRow<Session>): boolean => rowInField(row.node, sources),
+    currentRow: (row: AnyTreeRow<Session>): boolean =>
+      isCurrentRow(row.node, sources.shellHasKeys, sources.currentKey()),
+    labelOf: (row: AnyTreeRow<Session>): string => rowLabel(row, facts()),
+    busyWord: (node: TreeNode): string | undefined => busyWordOf(node, facts())
+  }
 }

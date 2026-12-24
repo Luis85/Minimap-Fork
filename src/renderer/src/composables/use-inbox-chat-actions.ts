@@ -1,15 +1,12 @@
 import { computed, ref } from 'vue'
 import type { ChangeChat, ChatWriteResult } from '../../../shared/agent-inbox/chat-writes'
 import type { Delivery, DeliveryCommandResult } from '../../../shared/agent-inbox/delivery'
+import { chatMenu, type ChatMenuAction } from '../agent-inbox/chat-menu'
+import { pendingForChat } from '../agent-inbox/delivery-state'
 import type { InboxThread } from '../agent-inbox/threads'
 import type { ConfirmQuestion } from '../stores/dialogs'
 import { createBusy } from './use-busy'
 import { useMessages } from './use-i18n'
-
-/** Wie viele Zustellungen eines Chats noch nicht abgeschlossen oder abgebrochen sind. */
-export function pendingForChat(rows: readonly Delivery[], id: string): number {
-  return rows.filter(({ threadId, status }) => threadId === id && !['completed', 'canceled'].includes(status)).length
-}
 
 interface ChatState {
   thread: () => InboxThread
@@ -32,8 +29,6 @@ export interface ChatActionServices {
   toggleMute: () => void
   reveal: () => void
 }
-
-type ChatAction = { label: string; run: () => void | Promise<void>; disabled?: boolean }
 
 /**
  * Aktionen am Chat im Menü und in der Fußzeile eines archivierten Chats: umbenennen, pausieren,
@@ -99,27 +94,25 @@ export function useInboxChatActions(state: ChatState, services: ChatActionServic
     if (confirmed) await change({ kind: 'delete' })
   }
 
-  const menu = computed<ChatAction[]>(() => {
-    const labels = t.value.inbox
-    if (state.thread().lifecycle !== 'open')
-      return [
-        { label: words.value.reopen, run: () => change({ kind: 'reopen' }) },
-        { label: words.value.showFolder, run: services.reveal },
-        { label: words.value.delete, run: remove }
-      ]
-    return [
-      { label: labels.view.markUnread, run: services.unread, disabled: !state.incoming() },
-      { label: state.muted() ? labels.questions.unmute : labels.questions.mute, run: services.toggleMute },
-      { label: words.value.rename, run: rename },
-      {
-        label: state.paused() ? labels.delivery.chain.resume : labels.delivery.chain.pause,
-        run: togglePaused,
-        disabled: busy.value
-      },
-      { label: words.value.showFolder, run: services.reveal },
-      { label: words.value.archive, run: archive }
-    ]
-  })
+  const runs: Record<ChatMenuAction, () => void | Promise<void>> = {
+    reopen: () => change({ kind: 'reopen' }),
+    reveal: () => services.reveal(),
+    remove,
+    unread: () => services.unread(),
+    toggleMute: () => services.toggleMute(),
+    rename,
+    togglePaused,
+    archive
+  }
+  const menu = computed(() =>
+    chatMenu({
+      open: state.thread().lifecycle === 'open',
+      incoming: state.incoming(),
+      muted: state.muted(),
+      paused: state.paused(),
+      busy: busy.value
+    }).map((entry) => ({ ...entry, run: runs[entry.action] }))
+  )
   const menuFailed = computed(() => failed.value && !renaming.value)
   const renameDisabled = computed(() => !title.value.trim() || busy.value)
 

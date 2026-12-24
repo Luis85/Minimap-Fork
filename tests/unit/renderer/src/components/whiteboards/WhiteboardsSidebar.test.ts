@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { contract } from '@src/shared/contract'
-import type { WhiteboardLibrary } from '@src/shared/contract/whiteboards'
+import type { WhiteboardLibrary } from '@src/shared/contract/whiteboard-library'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWhiteboardEditorStore } from '@src/renderer/src/stores/whiteboard-editor'
 import { useWhiteboardLibraryStore } from '@src/renderer/src/stores/whiteboard-library'
@@ -39,7 +39,7 @@ const library: WhiteboardLibrary = {
 
 function mount() {
   const api = createFakeApi()
-  api.answer(contract.whiteboards.library, () => library)
+  api.answer(contract.whiteboardLibrary.library, () => library)
   const { wrapper } = mountWithApp(WhiteboardsPanel, { api, attach: true })
   mounted = wrapper
   return wrapper
@@ -175,7 +175,7 @@ describe('Suche in der Seitenleiste', () => {
 describe('Kopfzeile der Whiteboards', () => {
   function heading() {
     const api = createFakeApi()
-    api.answer(contract.whiteboards.library, () => library)
+    api.answer(contract.whiteboardLibrary.library, () => library)
     const { wrapper } = mountWithApp(SidebarHeading, { api, attach: true, props: { area: 'whiteboards' } })
     mounted = wrapper
     return wrapper

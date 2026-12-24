@@ -1,53 +1,18 @@
+import { registeredArea } from '@tests/unit/renderer/src/frame/registered-area'
 import { DOMWrapper, flushPromises } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { mountWithApp } from '@tests/unit/mount'
+import { describe, expect, it, vi } from 'vitest'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useExplorerStore } from '@src/renderer/src/stores/explorer'
-import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { useViewStore } from '@src/renderer/src/stores/view'
-import { useWhiteboardScopeStore } from '@src/renderer/src/stores/whiteboard-scope'
 import { useWorkflowDialogsStore } from '@src/renderer/src/stores/workflow-dialogs'
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
 import { useWorkspaceSwitcherStore } from '@src/renderer/src/stores/workspace-switcher'
-import { settingDefaults } from '@src/shared/settings'
 import type { HeadingArea } from '@src/renderer/src/frame/sidebar-heading'
+import { heading, panel, region, actionNames, type Panel } from './SidePanel.testutil'
 import { useWorkspaceLibraryStore } from '@src/renderer/src/stores/workspace-library'
 import { workspaceShapes } from '@src/renderer/src/frame/workspace-switcher'
 import type { SessionId } from '@src/shared/brands'
-import SidePanel from '@src/renderer/src/components/frame/SidePanel.vue'
 
-let mounted: { unmount(): void } | undefined
-afterEach(() => {
-  mounted?.unmount()
-  mounted = undefined
-})
-
-/** Der Abschnitt `sessions` steht im Workspace: Dann ist Workspace gewählt. */
-async function panel(area: HeadingArea, language: 'de' | 'en' = 'de') {
-  const stored = area === 'sessions' ? 'workspace' : area
-  const { wrapper } = mountWithApp(SidePanel, {
-    props: { environmentName: 'demo', environmentPath: '/projekte/demo' },
-    language,
-    attach: true,
-    api: {
-      settings: { all: () => Promise.resolve({ ...settingDefaults(), sidebarTabs: { '/projekte/demo': stored } }) },
-      newSession: { choices: () => Promise.resolve({ folder: '' }) }
-    },
-    stubs: { FileExplorer: true, SidebarResizer: true }
-  })
-  mounted = wrapper
-  useSettingsStore().follow()
-  await flushPromises()
-  return wrapper
-}
-
-type Panel = Awaited<ReturnType<typeof panel>>
-const region = (wrapper: Panel, area: HeadingArea) => wrapper.get(`#sidebar-panel-${area}`)
-const heading = (wrapper: Panel, area: HeadingArea) => region(wrapper, area).get('.sidebar-heading')
-const actionNames = (wrapper: Panel, area: HeadingArea) =>
-  heading(wrapper, area)
-    .findAll('button.icon-button.square')
-    .map((button) => button.attributes('aria-label'))
 const link = (wrapper: Panel, area: HeadingArea) => heading(wrapper, area).get('h2 button.heading-link')
 
 describe('Kopfzeile je Bereich: Name und genau seine Aktionen (app-rahmen/66)', () => {
@@ -57,10 +22,9 @@ describe('Kopfzeile je Bereich: Name und genau seine Aktionen (app-rahmen/66)', 
     ['features', 'Feature Backlog', ['Neues Feature …']],
     ['inbox', 'Inbox', []],
     ['workflows', 'Workflows', ['Neuer Workflow']],
-    ['whiteboards', 'Whiteboards', ['Whiteboards und Gruppen suchen', 'Neues Whiteboard …']],
+    [registeredArea('whiteboards').id, 'Whiteboards', ['Whiteboards und Gruppen suchen', 'Neues Whiteboard …']],
     ['explorer', 'Dateien', ['Alle zuklappen']],
-    ['worktrees', 'Worktrees', []],
-    ['studio', 'Studio', ['Prototyp hinzufügen']]
+    [registeredArea('studio').id, 'Studio', ['Prototyp hinzufügen']]
   ] as const)('„%s“: h2 „%s“ benennt die Region, Aktionen %j', async (area, name, actions) => {
     const wrapper = await panel(area)
     const h2 = heading(wrapper, area).get('h2')
@@ -82,14 +46,14 @@ describe('Kopfzeile je Bereich: Name und genau seine Aktionen (app-rahmen/66)', 
     expect(actionNames(wrapper, 'sessions')).toEqual(['New session with options …', 'Filter', 'Collapse all'])
   })
 
-  it.each(['workspace', 'explorer', 'worktrees'] as const)('„%s“: der Name bleibt Text', async (area) => {
+  it.each(['workspace', 'explorer'] as const)('„%s“: der Name bleibt Text', async (area) => {
     const wrapper = await panel(area)
     expect(heading(wrapper, area).find('h2 button').exists()).toBe(false)
   })
 
-  it('keine eigene Kopfzeile mehr in Studio und keine Zeile mit der Anzahl in Worktrees', async () => {
-    const wrapper = await panel('studio')
-    expect(region(wrapper, 'studio').findAll('h2')).toHaveLength(1)
+  it('keine eigene Kopfzeile mehr in Studio und keine Zeile mit der Anzahl in der Worktree-Liste', async () => {
+    const wrapper = await panel(registeredArea('studio').id)
+    expect(region(wrapper, registeredArea('studio').id).findAll('h2')).toHaveLength(1)
     expect(wrapper.find('.studio-panel .head').exists()).toBe(false)
     expect(wrapper.find('.worktree-list .caption').exists()).toBe(false)
   })
@@ -102,12 +66,17 @@ describe('Kopfzeile: die Aktionen öffnen dasselbe wie vorher (app-rahmen/66)', 
     library.ready = true
     const plus = heading(wrapper, 'workspace').get('[data-action="plus"]')
     expect(plus.attributes('aria-label')).toBe('Neuer Workspace …')
-    expect(plus.attributes('title')).toBe('Neuer Workspace …: aktuelle Anordnung unter neuem Namen speichern')
+    expect(plus.attributes('title')).toBe('Neuer Workspace …: vorderen Workspace-Tab unter neuem Namen speichern')
     expect(plus.attributes('aria-haspopup')).toBe('dialog')
     // Den Anker für das Kürzel des Umschalters trägt der aktive Workspace neben dem Namen.
     expect(plus.attributes('data-workspace-side')).toBeUndefined()
     expect(plus.attributes('disabled')).toBeDefined()
 
+    // Eine Datei allein im losen Tab ist keine Anordnung (app-rahmen/92); erst der Workspace-Tab.
+    await useViewStore().open({ kind: 'file', path: 'docs/plan.md' })
+    await flushPromises()
+    expect(plus.attributes('disabled')).toBeDefined()
+    await useViewStore().showWorkspace()
     await useViewStore().open({ kind: 'file', path: 'docs/plan.md' })
     await flushPromises()
     expect(plus.attributes('disabled')).toBeUndefined()
@@ -121,26 +90,28 @@ describe('Kopfzeile: die Aktionen öffnen dasselbe wie vorher (app-rahmen/66)', 
     await body.get('.workspace-name input').setValue('Umsetzung')
     await body.get('.workspace-name form').trigger('submit')
     await flushPromises()
-    expect(save).toHaveBeenCalledWith('Umsetzung')
+    expect(save).toHaveBeenCalledWith('Umsetzung', useViewStore().arrangementTab!.id)
     expect(body.find('.workspace-name').exists()).toBe(false)
   })
 
   it('Workspace: neben dem Namen steht der aktive Workspace mit Chevron und öffnet den Umschalter', async () => {
     const wrapper = await panel('workspace')
-    // Auch ohne Anordnung steht die Arbeitsanordnung neben dem Namen: der Weg zu allen Workspaces.
-    expect(heading(wrapper, 'workspace').get('.workspace-trigger .workspace-current').text()).toBe('Aktuelle Anordnung')
+    // Auch ohne Workspace-Tab steht ein Name daneben: der Weg zu allen Workspaces (app-rahmen/93).
+    expect(heading(wrapper, 'workspace').get('.workspace-trigger .workspace-current').text()).toBe('Workspace')
     await useViewStore().open({ kind: 'file', path: 'docs/plan.md' })
     await flushPromises()
     const trigger = heading(wrapper, 'workspace').get('button.workspace-trigger')
-    expect(trigger.get('.workspace-current').text()).toBe('Aktuelle Anordnung')
+    expect(trigger.get('.workspace-current').text()).toBe('Workspace')
     expect(trigger.find('svg').exists()).toBe(true)
-    expect(trigger.attributes('aria-label')).toBe('Workspace: Aktuelle Anordnung, wechseln')
+    expect(trigger.attributes('aria-label')).toBe('Workspace: Workspace, wechseln')
     expect(trigger.attributes('data-workspace-side')).toBe('')
     // Die Region heißt weiter nur „Workspace“.
     expect(heading(wrapper, 'workspace').get('#sidebar-heading-name-workspace').text()).toBe('Workspace')
     const library = useWorkspaceLibraryStore()
     library.views = [{ id: 'v1', name: 'Umsetzung', layout: workspaceShapes[1].layout }]
-    library.activeId = 'v1'
+    // Der vordere Workspace-Tab gehört zu „Umsetzung“ (app-rahmen/93).
+    await useViewStore().newWorkspaceTab()
+    useViewStore().linkTab(useViewStore().frontTab!.id, 'v1')
     await flushPromises()
     expect(trigger.get('.workspace-current').text()).toBe('Umsetzung')
     expect(trigger.attributes('aria-expanded')).toBe('false')
@@ -177,20 +148,9 @@ describe('Kopfzeile: die Aktionen öffnen dasselbe wie vorher (app-rahmen/66)', 
     expect(useViewStore().view).toMatchObject({ kind: 'workflows', create: true })
   })
 
-  it('Whiteboards: das Plus öffnet „Neues Whiteboard“ über der Übersicht im gewählten Bereich (whiteboard-canvas/02)', async () => {
-    const wrapper = await panel('whiteboards')
-    useWhiteboardScopeStore().choose('personal')
-    const plus = heading(wrapper, 'whiteboards').get('[data-action="plus"]')
-    expect(plus.attributes('aria-haspopup')).toBe('dialog')
-    await plus.trigger('click')
-    await flushPromises()
-    expect(useViewStore().page).toBe('whiteboards')
-    expect(useDialogsStore().open).toEqual({ kind: 'new-whiteboard', scope: 'personal' })
-  })
-
   it('Studio: das Plus öffnet das Menü „Prototyp hinzufügen“', async () => {
-    const wrapper = await panel('studio')
-    const plus = heading(wrapper, 'studio').get('[data-action="plus"]')
+    const wrapper = await panel(registeredArea('studio').id)
+    const plus = heading(wrapper, registeredArea('studio').id).get('[data-action="plus"]')
     expect(plus.attributes('aria-haspopup')).toBe('menu')
     expect(plus.attributes('aria-expanded')).toBe('false')
     expect(plus.attributes('aria-controls')).toBeUndefined()
@@ -275,8 +235,8 @@ describe('Kopfzeile: der Name führt zur Übersicht (app-rahmen/66, Entscheidung
 
   it.each([
     ['inbox', 'inbox'],
-    ['whiteboards', 'whiteboards'],
-    ['studio', 'studio']
+    [registeredArea('whiteboards').id, 'whiteboards'],
+    [registeredArea('studio').id, 'studio']
   ] as const)('„%s“: ein Klick zeigt die Seite, dann `aria-current`, nie ein Pfeil', async (area, kind) => {
     const wrapper = await panel(area)
     expect(link(wrapper, area).attributes('aria-current')).toBeUndefined()

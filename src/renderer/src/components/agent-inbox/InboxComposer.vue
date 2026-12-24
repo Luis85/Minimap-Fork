@@ -3,6 +3,7 @@ import InboxContinuation from './InboxContinuation.vue'
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, nextTick } from 'vue'
 import { authoredMessageKinds } from '../../../../shared/agent-inbox/chat-writes'
 import { nameOf, type InboxThread } from '../../agent-inbox/threads'
+import { kindPatch } from '../../agent-inbox/composer'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useInboxComposer } from '../../composables/use-inbox-composer'
@@ -53,11 +54,7 @@ const placeholder = computed(() =>
 
 const continuation = computed({ get: () => draft.value.continuation, set: (value) => patch({ continuation: value }) })
 const body = computed({ get: () => draft.value.body, set: (value) => patch({ body: value }) })
-const kind = computed({
-  get: () => draft.value.kind,
-  set: (value) =>
-    patch(value === 'message' ? { kind: value, expectsResponse: false, continuation: 'none' } : { kind: value })
-})
+const kind = computed({ get: () => draft.value.kind, set: (value) => patch(kindPatch(value)) })
 const expects = computed({ get: () => draft.value.expectsResponse, set: (value) => patch({ expectsResponse: value }) })
 
 async function addRecipient(id: string) {

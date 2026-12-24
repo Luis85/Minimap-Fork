@@ -10,7 +10,9 @@ import { mkdir, mkdtemp, readFile } from 'node:fs/promises'
 import { availableParallelism, freemem } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
-import { MAX_REPEATS, e2eChunks, e2eJobs, e2eParts, failedTests } from '../../scripts/lib/e2e-plan.mjs'
+import { MAX_REPEATS, e2eChunks, e2eJobs, e2eParts } from '../../scripts/lib/e2e-plan.mjs'
+import { repeatableFailures } from '../../scripts/lib/e2e-expected.mjs'
+import { tracePasses } from '../../scripts/lib/e2e-repeat.mjs'
 import { timedSpecs } from './timed-specs.mjs'
 
 const requested = process.argv.find((arg) => arg.startsWith('--jobs='))?.slice('--jobs='.length)
@@ -48,12 +50,21 @@ if (chunks)
     console.log(`fake ${index + 1}/${chunks.length}: ${files.length} Dateien, gemessen ${seconds} s in Fällen`)
 else console.log('Keine Zeiten in tests/e2e/timings.json: Teilung nach Fällen (--shard).')
 
+/**
+ * Mit MINIMAP_E2E_TRACE=wiederholung laufen die Teile ohne Trace und das einzelne Wiederholen unten mit; run.mjs
+ * wiederholt dann nicht selbst noch einmal (scripts/lib/e2e-repeat.mjs).
+ */
+const traces = tracePasses(process.env.MINIMAP_E2E_TRACE)
+const firstTrace = traces.repeat ? { MINIMAP_E2E_TRACE: traces.first ?? '' } : {}
+const repeatTrace = traces.repeat ? { MINIMAP_E2E_TRACE: traces.repeat } : {}
+
 const started = Date.now()
 const parts = e2eParts(jobs, chunks)
 const results = await Promise.all(
   parts.map(async ({ label, args }) => {
     // Die Apps teilen sich einen Bildschirm: Fokus emulieren, sonst nehmen sie ihn sich gegenseitig.
-    const code = await runPart(label, args, { MINIMAP_E2E_ARTIFACTS: shared, MINIMAP_E2E_FOCUS_EMULATION: '1' })
+    const env = { MINIMAP_E2E_ARTIFACTS: shared, MINIMAP_E2E_FOCUS_EMULATION: '1', ...firstTrace }
+    const code = await runPart(label, args, env)
     return { label, code, seconds: Math.round((Date.now() - started) / 1000) }
   })
 )
@@ -61,23 +72,26 @@ const results = await Promise.all(
 for (const { label, code, seconds } of results)
   console.log(`${label}: ${code === 0 ? 'grün' : `Exit ${code}`} nach ${seconds} s`)
 console.log(
-  `Gesamt: ${Math.round((Date.now() - started) / 1000)} s. Zeiten je Datei: node scripts/measure/e2e-timings.mjs ${shared} (mit --write nach tests/e2e/timings.json)`
+  `Gesamt: ${Math.round((Date.now() - started) / 1000)} s. Zeiten je Datei: node scripts/measure/e2e-timings.mjs ${shared} (tests/e2e/timings.json zieht der Nachtlauf nach)`
 )
 if (results.every(({ code }) => code === 0)) process.exit(0)
 
 /**
  * Gescheiterte Fälle der ersten Stufe laufen danach einzeln und ohne Last noch einmal, mit
  * echtem Fokus. Einzeln grün heißt: unter Last gescheitert. Der Lauf gilt dann als grün, die
- * Fälle stehen in der Ausgabe. Scheitert ein anderer Teil oder einer einzeln, bleibt er rot.
+ * Fälle stehen in der Ausgabe. Scheitert ein anderer Teil oder einer einzeln, bleibt er rot,
+ * ebenso, wenn in einem Teil ein gelisteter Fall fehlt oder übersprungen ist, ein Fehler außerhalb
+ * der Fälle (etwa beim Abbau des Workers) oder eine Abweichung vom Vertrag im Urteil steht (das
+ * Urteil von run.mjs, scripts/lib/e2e-expected.mjs): Das macht kein Wiederholen grün.
  */
 const failed = []
 for (const [index, { code, label }] of results.entries()) {
   if (code === 0) continue
-  const name = parts[index]?.report
-  const report = name ? await readFile(join(shared, name), 'utf8').catch(() => '{}') : '{}'
-  const found = failedTests(JSON.parse(report))
-  if (!found.length) {
-    console.log(`${label} scheiterte ohne einzelnen Fall: kein Wiederholen.`)
+  const name = parts[index]?.verdict
+  const verdict = name ? await readFile(join(shared, name), 'utf8').then(JSON.parse, () => undefined) : undefined
+  const found = repeatableFailures(verdict)
+  if (!found) {
+    console.log(`${label} scheiterte nicht nur an einzelnen Fällen: kein Wiederholen.`)
     process.exit(1)
   }
   failed.push(...found)
@@ -90,7 +104,8 @@ const again = join(shared, 'wiederholt')
 await mkdir(again, { recursive: true })
 for (const { title } of failed) {
   console.log(`Einzeln wiederholt: ${title}`)
-  const code = await runPart('einzeln', ['--stage=fake'], { MINIMAP_E2E_ARTIFACTS: again, MINIMAP_E2E_GREP: title })
+  const env = { MINIMAP_E2E_ARTIFACTS: again, MINIMAP_E2E_GREP: title, ...repeatTrace }
+  const code = await runPart('einzeln', ['--stage=fake'], env)
   if (code !== 0) {
     console.log(`Auch einzeln rot: ${title}`)
     process.exit(1)

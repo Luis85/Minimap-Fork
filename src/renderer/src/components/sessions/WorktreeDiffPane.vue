@@ -18,7 +18,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useOverlayPane } from '../../composables/use-overlay-pane'
 import { useUnchangedLooks, useWorktreeReports } from '../../composables/use-worktree-details'
 import { reportError } from '../../errors/report-error'
-import { activePaneOf } from '../../frame/main-view'
+import { activePaneOf } from '../../frame/view-reducer'
 import { comparisonLabel, fileTarget, placeOf } from '../../sessions/worktree-details'
 import { useEnvironmentStore } from '../../stores/environment'
 import { useViewStore } from '../../stores/view'
@@ -80,7 +80,7 @@ const file = computed(() => {
 })
 
 function back(): void {
-  void mainView.navigate([{ type: 'park' }, { type: 'worktree', path: props.target.worktree }])
+  void mainView.navigate({ type: 'worktree', path: props.target.worktree })
 }
 
 // Zurück zur Ansicht, gleich auf welchem Weg (◀, ✕, Esc): Die Datei in der Liste bekommt den Fokus.
@@ -94,6 +94,16 @@ onScopeDispose(
     if (focused instanceof HTMLElement && root.value?.contains(focused)) focused.blur()
   })
 )
+function inspectFiles() {
+  const { worktree, path, comparison } = props.target
+  if (worktree && comparison.kind !== 'commit')
+    void mainView.open({
+      kind: 'worktreeFile',
+      path,
+      worktree,
+      review: comparison.kind === 'branch' ? 'committed' : 'open'
+    })
+}
 </script>
 
 <template>
@@ -108,7 +118,7 @@ onScopeDispose(
         <h1 class="title truncate" :class="{ gone: answer?.change === 'deleted' }">
           <WorktreeFilePath :path="target.path" :from="answer?.from" />
         </h1>
-        <p class="facts truncate">
+        <p class="facts inline-facts">
           <span v-if="answer" class="fact">{{ words.changes[answer.change] }}</span>
           <span v-if="lines" class="fact mono" role="img" :aria-label="words.lines(lines.added, lines.deleted)"
             >+{{ lines.added }} −{{ lines.deleted }}</span
@@ -117,6 +127,14 @@ onScopeDispose(
         </p>
       </div>
       <div class="diff-actions">
+        <button
+          v-if="target.worktree && target.comparison.kind !== 'commit'"
+          type="button"
+          class="button quiet inspect-files"
+          @click="inspectFiles"
+        >
+          {{ t.gitBar.review.inspect }}
+        </button>
         <button v-if="file" type="button" class="button quiet open-file" @click="files.openFile(file, target)">
           {{ words.openFile }}
         </button>
@@ -148,6 +166,11 @@ onScopeDispose(
 
 .identity {
   flex: 1;
+}
+
+/* Das Wort der Änderung ist ein Status: Es kürzt nie, die übrigen Angaben schon. */
+.fact:first-child {
+  flex: none;
 }
 
 .gone {

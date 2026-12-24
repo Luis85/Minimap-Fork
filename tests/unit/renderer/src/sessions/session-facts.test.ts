@@ -4,7 +4,7 @@ import type { Subagent } from '@src/shared/session'
 import {
   canOpen,
   hasFailed,
-  headerOrigin,
+  footerOrigin,
   isStarting,
   pulseDelay,
   PULSE_MS,
@@ -156,17 +156,19 @@ describe('tileOrigin', () => {
   })
 })
 
-describe('headerOrigin', () => {
-  it('außerhalb eines Worktrees das Wort der Herkunft, „–“ ohne Angabe', () => {
-    expect(headerOrigin({ origin: 'cli', location: 'background', automatic: true }, false)).toBe(
+describe('footerOrigin', () => {
+  it('außerhalb eines Worktrees das Wort der Herkunft, ohne Angabe nichts statt „–“ (sessions/65)', () => {
+    expect(footerOrigin({ origin: 'cli', location: 'background', automatic: true }, false)).toBe(
       'CLI · Hintergrund · automatisch'
     )
-    expect(headerOrigin({}, false)).toBe('–')
+    expect(footerOrigin({ location: 'background' }, false)).toBe('Hintergrund')
+    expect(footerOrigin({}, false)).toBe('')
+    expect(footerOrigin({ location: 'terminal' }, false)).toBe('')
   })
 
   it('im Worktree statt der Herkunft nur „automatisch“, sonst nichts', () => {
-    expect(headerOrigin({ origin: 'cli', location: 'background', automatic: true }, true)).toBe('automatisch')
-    expect(headerOrigin({ origin: 'cli', location: 'background' }, true)).toBe('')
+    expect(footerOrigin({ origin: 'cli', location: 'background', automatic: true }, true)).toBe('automatisch')
+    expect(footerOrigin({ origin: 'cli', location: 'background' }, true)).toBe('')
   })
 })
 

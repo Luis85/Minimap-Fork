@@ -10,19 +10,23 @@ import {
   UI_ERRORS_PER_WINDOW,
   type LayoutStore,
   type LayoutWriter,
+  type RightSidebarStore,
   type WorkspaceLibraryStore,
   type Leave
 } from '../../windows'
 import { uiErrorReporter, type FolderLog, type StartReporter } from '../../diagnostics'
 import type { Quit } from '../../quit'
-import type { Page } from '../../ports/page'
+import type { SwitchOff } from '../plugins/switch-off'
+import type { FailureReason } from '../../../shared/plugins/failure'
+import type { WindowConnection } from '../../ports/connection'
 import type { ShellHost } from '../../ports/host-shell'
 import type { AppCommands } from '../../ports/menu-host'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
-import { WindowPart, type WindowScopes } from '../../page/window-scope'
+import { WindowPart, type ConnectionScopes } from '../../page/connection-scope'
 import type { EnvironmentFiles } from '../../ports/environment-files'
+import { routeView } from './view'
 
 /**
  * Was nur die Fenster von Electron können: die Startseite öffnen und das
@@ -31,7 +35,7 @@ import type { EnvironmentFiles } from '../../ports/environment-files'
  */
 export interface AppWindowShell {
   showStartPage(): void
-  showMenu(page: Page, point: { x: number; y: number }): void
+  showMenu(page: WindowConnection, point: { x: number; y: number }): void
 }
 
 /** Was die Routen der App brauchen. Kommt aus dem Zusammenbau (`app/compose.ts`). */
@@ -41,16 +45,22 @@ export interface AppRouteDependencies {
   windows: AppWindowShell
   /** Befehle des App-Menüs aus der Suche (suche/02). */
   commands: AppCommands
-  registry: Pick<WindowRegistry, 'environmentOf' | 'focusPage'>
-  /** Die Grenzen je Fenster (`page/window-scope.ts`). */
-  scopes: Pick<WindowScopes, 'rateLimitPerPage' | 'scopeOf'>
+  registry: Pick<WindowRegistry, 'environmentOf' | 'focusPage' | 'reportView'>
+  /** Die Grenzen je Fenster (`page/connection-scope.ts`). */
+  scopes: Pick<ConnectionScopes, 'rateLimitPerConnection' | 'scopeOf'>
   shell: Pick<ShellHost, 'openUrl'>
   /** Die Rückfragen mit ihrem Zustand aus dem Zusammenbau (architecture/94). */
   leave: Pick<Leave, 'answerLeave' | 'checkingLeave'>
-  quit: Pick<Quit, 'quitAnswerReceived'>
+  quit: Pick<Quit, 'quitAnswerReceived' | 'quitQuestionShown'>
+  /** Die Rückfragen vor dem Abschalten einer Kern-Erweiterung (erweiterungen/08). */
+  switchOff: Pick<SwitchOff, 'mayDisable' | 'panesAnswered'>
+  /** Die Kern-Erweiterungen, deren Start fehlschlug (`switchMainPlugins`, erweiterungen/07). */
+  plugins: { failures(): ReadonlyMap<string, FailureReason> }
   language: Pick<AppLanguage, 'chosenLanguage' | 'setLanguageSetting'>
   /** Die Anordnung je Umgebung (app-rahmen/43). */
   layouts: LayoutStore
+  /** Die Wahl der rechten Seitenleiste je Umgebung (native-agent-sessions/53, D50). */
+  rightSidebars: Pick<RightSidebarStore, 'remembered' | 'remember'>
   workspaceLibrary: WorkspaceLibraryStore
   /** Ob die Dateien einer gemerkten Anordnung noch da sind. */
   files: Pick<EnvironmentFiles, 'kind'>
@@ -58,36 +68,50 @@ export interface AppRouteDependencies {
   log: Pick<FolderLog, 'error' | 'info' | 'uiError'>
   /** Schreibt die Zeile `start` (performance/03). */
   startReport: Pick<StartReporter, 'rendered'>
+  /** Ob das Symbol im Statusbereich steht (app-rahmen/81). */
+  tray: { available(): boolean }
 }
 
 export function routeApp(router: AppRouter, dependencies: AppRouteDependencies): Disposable {
   const { claude, windows, registry, shell, language } = dependencies
   // Gedrosselt je Fenster: Eine Schleife in der Seite öffnet sonst unzählige Tabs (Nachlauf 01).
-  const linksOf = dependencies.scopes.rateLimitPerPage(LINKS_PER_WINDOW.limit, LINKS_PER_WINDOW.windowMs)
-  const errorsOf = dependencies.scopes.rateLimitPerPage(UI_ERRORS_PER_WINDOW.limit, UI_ERRORS_PER_WINDOW.windowMs)
+  const linksOf = dependencies.scopes.rateLimitPerConnection(LINKS_PER_WINDOW.limit, LINKS_PER_WINDOW.windowMs)
+  const errorsOf = dependencies.scopes.rateLimitPerConnection(UI_ERRORS_PER_WINDOW.limit, UI_ERRORS_PER_WINDOW.windowMs)
   const reportUiError = uiErrorReporter(dependencies.log)
   // Je Fenster ein Schreiber; schließt das Fenster, schreibt er, was noch wartet.
   const layoutWriters = new WindowPart<LayoutWriter>()
   const { layouts, files, workspaceLibrary } = dependencies
+  // Was das Fenster zeigt (agenten-zugriff/05): ein eigener Bereich des Vertrags, aber eine Sache des Fensters.
+  const view = routeView(router, { changed: (sender, report) => registry.reportView(sender, report) })
 
-  return router.area(app, {
+  const area = router.area(app, {
     claudeStatus: () => claude.status(),
     recheckClaude: () => claude.recheck(),
     providersStatus: () => dependencies.providersStatus.status(),
     recheckProviders: () => dependencies.providersStatus.recheck(),
     environment: (_input, sender) => registry.environmentOf(sender),
     showStartPage: () => windows.showStartPage(),
+    trayAvailable: () => dependencies.tray.available(),
     language: () => language.chosenLanguage(),
     setLanguage: (setting) => language.setLanguageSetting(setting),
     layout: async (_input, sender) => {
       const environment = registry.environmentOf(sender)
       if (!environment) return 'unavailable'
       const scope = dependencies.scopes.scopeOf(sender)
-      const layout = layouts.remembered(environment.path)
-      if (!layout || layout === 'unavailable') return layout
-      const references = await missingFiles(files, environment.path, layout)
+      const remembered = layouts.remembered(environment.path)
+      if (!remembered || remembered === 'unavailable') return remembered
+      const references = await missingFiles(files, environment.path, remembered.tabs)
       if (!scope.alive || registry.environmentOf(sender)?.path !== environment.path) return 'unavailable'
-      return { layout, ...references }
+      return { ...remembered, ...references }
+    },
+    // Der Pfad kommt aus dem Fenster: Ein Projekt sieht nie die Wahl eines anderen.
+    rightSidebar: (_input, sender) => {
+      const environment = registry.environmentOf(sender)
+      return environment ? dependencies.rightSidebars.remembered(environment.path) : null
+    },
+    setRightSidebar: (content, sender) => {
+      const environment = registry.environmentOf(sender)
+      if (environment) dependencies.rightSidebars.remember(environment.path, content)
     },
     workspaceLibrary: (_input, sender) => {
       const environment = registry.environmentOf(sender)
@@ -110,7 +134,7 @@ export function routeApp(router: AppRouter, dependencies: AppRouteDependencies):
         : writer.set(environment.path, input)
     },
     reportError: (report, sender) => reportUiError(errorsOf(sender), report),
-    reportStart: (report, sender) => dependencies.startReport.rendered(sender.id, report),
+    reportStart: (report, sender) => dependencies.startReport.rendered(sender.pageId, report),
     checkingLeave: ({ requestId }, sender) => dependencies.leave.checkingLeave(requestId, sender),
     answerLeave: ({ requestId, allowed, drafts }, sender) =>
       dependencies.leave.answerLeave(requestId, allowed, sender, drafts),
@@ -120,10 +144,22 @@ export function routeApp(router: AppRouter, dependencies: AppRouteDependencies):
         (address) => void shell.openUrl(address),
         () => linksOf(sender).take(Date.now()).allowed
       ),
-    focusWindow: (_input, sender) => registry.focusPage(sender.id),
+    mayDisablePlugin: ({ id }, sender) => dependencies.switchOff.mayDisable(id, sender),
+    pluginFailures: () => [...dependencies.plugins.failures()].map(([id, reason]) => ({ id, reason })),
+    answerPluginLeaving: ({ requestId, allowed }, sender) =>
+      dependencies.switchOff.panesAnswered(requestId, allowed, sender),
+    focusWindow: (_input, sender) => registry.focusPage(sender.pageId),
     showMenu: (point, sender) => windows.showMenu(sender, point),
     runCommand: (id, sender) => dependencies.commands.run(sender, id),
     recording: () => dependencies.commands.recording(),
-    answerQuit: ({ requestId, choice }, sender) => dependencies.quit.quitAnswerReceived(requestId, choice, sender)
+    quitQuestionShown: ({ requestId }, sender) => dependencies.quit.quitQuestionShown(requestId, sender),
+    answerQuit: ({ requestId, choice, sandboxes }, sender) =>
+      dependencies.quit.quitAnswerReceived(requestId, choice, sender, sandboxes)
   })
+  return {
+    dispose: () => {
+      area.dispose()
+      view.dispose()
+    }
+  }
 }

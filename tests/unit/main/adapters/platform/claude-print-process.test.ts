@@ -151,5 +151,18 @@ describe.each([{ name: 'Direkt', print: direct }, ...(windows ? [{ name: 'Window
       expect(await print(['-e', echo], { ...options(controller), onInput }, vi.fn())).toEqual({ reason: 'canceled' })
       expect(onInput).not.toHaveBeenCalled()
     })
+
+    it('reicht die Variablen des MCP-Endpunkts am Filter vorbei, sonst nichts Eigenes (mcp-server/03)', async () => {
+      let printed = ''
+      const result = await print(
+        ['-e', 'console.log(JSON.stringify([process.env.MINIMAP_MCP_TOKEN, process.env.MINIMAP_FREMD ?? null]))'],
+        { ...options(), env: { MINIMAP_MCP_TOKEN: 'mm_test' } },
+        (text) => {
+          printed += text
+        }
+      )
+      expect(result).toEqual({ exitCode: 0, stderr: '' })
+      expect(JSON.parse(printed)).toEqual(['mm_test', null])
+    })
   }
 )

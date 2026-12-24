@@ -33,10 +33,10 @@ export function useCanvasLeave({ path, usable, canvas, edit, release }: CanvasLe
   }
 
   async function askDiscard(): Promise<boolean> {
-    const { editing: text, canvas } = m().files
+    const text = m().files.editing
     dropped =
       (await editing.ask({
-        message: canvas.edit.discard,
+        message: m().canvas.edit.discard,
         choices: [
           { id: 'discard', label: text.discard },
           { id: 'cancel', label: text.cancel }

@@ -7,6 +7,7 @@ import {
   canCreateFeature,
   createFeatureRequest,
   featureFailureText,
+  featureStartRequest,
   offersComplete,
   type FeatureFields
 } from '../workflow/new-feature-form'
@@ -79,14 +80,7 @@ export function useFeatureCreate(inputs: FeatureCreateInputs, services: FeatureC
     services.settleEpic(chosen.id)
     services.close()
     services.openCreated(inputs.slug())
-    void services.startSession({
-      title: fields.title.trim(),
-      path: result.path,
-      description: fields.description.trim(),
-      ticket: result.ticket,
-      startSession: inputs.startNow(),
-      choice
-    })
+    void services.startSession(featureStartRequest(fields, result, inputs.startNow(), choice))
   }
 
   /**

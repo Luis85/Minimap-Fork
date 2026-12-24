@@ -10,6 +10,7 @@ import { useShellsStore } from '@src/renderer/src/stores/shells'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useEditingStore } from '@src/renderer/src/stores/editing'
+import { tid } from '@tests/fakes/terminal-id'
 
 const file = (path: string): Content => ({ kind: 'file', path })
 const shell = (id: string): Content => ({ kind: 'shell', shell: id })
@@ -23,6 +24,9 @@ beforeEach(() => {
 })
 
 const contents = (): (Content | undefined)[] => view.panes.map(({ content }) => content)
+/** Ein Workspace-Tab vorn (app-rahmen/92), mit `content` im einzigen Feld, sonst leer. */
+const workspace = (content?: Content) =>
+  view.navigate(content ? [{ type: 'workspace' }, { type: 'open', content, edge: 'right' }] : { type: 'workspace' })
 
 describe('Shells des Fensters (terminal/42)', () => {
   it('behält den eigenen Namen auch bei einem späteren Titel der Shell', () => {
@@ -36,7 +40,7 @@ describe('Shells des Fensters (terminal/42)', () => {
 
   it('zeigt den eigenen Namen nach einem Neuladen', async () => {
     fakeApi().answer(shellContract.kept, () => [
-      { shellId: '1', shell: 'zsh', folder: '/repo', ended: false, name: 'Build', title: 'vim' }
+      { shellId: '1', terminalId: tid(1), shell: 'zsh', folder: '/repo', ended: false, name: 'Build', title: 'vim' }
     ])
     await shells.restore()
     expect(shells.titleOf('1')).toBe('Build')
@@ -50,8 +54,8 @@ describe('Shells des Fensters (terminal/42)', () => {
     expect(shells.hasKeys('1')).toBe(true)
   })
 
-  it('mit Anordnung: ein neues Feld neben dem aktiven, das aktiv wird; das aktive bleibt (Entscheidung 22)', () => {
-    void view.navigate({ type: 'show', content: file('a.md') })
+  it('mit Workspace-Tab vorn: ein neues Feld neben dem aktiven, das aktiv wird; das aktive bleibt (Entscheidung 22)', () => {
+    void workspace(file('a.md'))
     shells.openNew()
     expect(contents()).toEqual([file('a.md'), shell('1')])
     expect(view.activePane).toBe(shells.paneOf('1'))
@@ -59,6 +63,7 @@ describe('Shells des Fensters (terminal/42)', () => {
   })
 
   it('jede neue Shell bekommt eine neue Nummer und steht hinter den übrigen', () => {
+    void workspace()
     shells.openNew()
     shells.openNew()
     expect(shells.shells.map(({ id }) => id)).toEqual(['1', '2'])
@@ -66,21 +71,11 @@ describe('Shells des Fensters (terminal/42)', () => {
     expect([...shells.ids]).toEqual(['1', '2'])
   })
 
-  it('ein Klick auf die Kachel zeigt die Shell allein und behält den Workspace', async () => {
-    shells.openNew()
-    void view.navigate({ type: 'split', edge: 'right', content: file('a.md') })
-    expect(shells.hasKeys('1')).toBe(false)
-    const workspace = view.arrangement
-    await shells.show('1')
-    expect(contents()).toEqual([shell('1')])
-    expect(view.arrangement).toBe(workspace)
-    expect(shells.hasKeys('1')).toBe(true)
-  })
-
-  it('trägt „in der Anordnung“, auch solange die Anordnung hinter dem Raster wartet', () => {
+  it('trägt „in der Anordnung“, auch solange der Workspace-Tab hinter dem Raster wartet', () => {
+    void workspace()
     shells.openNew()
     expect(shells.inArrangement).toEqual(new Set(['1']))
-    void view.park()
+    void view.navigate({ type: 'grid' })
     expect(shells.paneOf('1')).toBeUndefined()
     expect(shells.inArrangement).toEqual(new Set(['1']))
   })
@@ -226,8 +221,8 @@ describe('Läuft in der Shell ein Programm? (terminal/49)', () => {
 
 describe('nach dem Neuladen des Fensters (terminal/48)', () => {
   const kept = [
-    { shellId: '1', shell: 'pwsh', folder: 'D:\\nordlicht', ended: false },
-    { shellId: '3', shell: 'pwsh', folder: 'D:\\nordlicht\\src', ended: true }
+    { shellId: '1', terminalId: tid(1), shell: 'pwsh', folder: 'D:\\nordlicht', ended: false },
+    { shellId: '3', terminalId: tid(3), shell: 'pwsh', folder: 'D:\\nordlicht\\src', ended: true }
   ]
 
   it('stehen die Shells wieder da, in ihrer Reihenfolge, mit Zustand, Shell und Ordner', async () => {
@@ -301,8 +296,8 @@ describe('Nummern gleicher Titel über das Neuladen (Entscheidung 19, terminal/4
   const opened = { ok: true as const, shell: 'pwsh', folder: root.path }
   /** Vor dem Neuladen: drei Shells auf dieselbe Nummer, die erste schon geschlossen. */
   const survivors = (extra: { title?: string } = {}) => [
-    { shellId: '2', shell: 'pwsh', folder: root.path, ended: false, number: 2, ...extra },
-    { shellId: '3', shell: 'pwsh', folder: root.path, ended: false, number: 3, ...extra }
+    { shellId: '2', terminalId: tid(2), shell: 'pwsh', folder: root.path, ended: false, number: 2, ...extra },
+    { shellId: '3', terminalId: tid(3), shell: 'pwsh', folder: root.path, ended: false, number: 3, ...extra }
   ]
 
   beforeEach(() => {
@@ -376,16 +371,16 @@ describe('Ende und Schließen (terminal/43)', () => {
     expect(view.layout).toBeUndefined()
   })
 
-  it('`exit` mit Code 0 in einer Teilung: nur ihr Feld schließt; aus der Anordnung hinter dem Raster fällt sie ebenso', () => {
-    void view.navigate({ type: 'show', content: file('a.md') })
+  it('`exit` mit Code 0 in einer Teilung: nur ihr Feld schließt; aus dem Workspace-Tab hinter dem Raster fällt sie ebenso', () => {
+    void workspace(file('a.md'))
     shells.openNew()
     shells.openNew()
     shells.exited('1', exit(0))
     expect(contents()).toEqual([file('a.md'), shell('2')])
-    void view.park()
+    void view.navigate({ type: 'grid' })
     shells.exited('2', exit(0))
     expect(shells.shells).toEqual([])
-    void view.unpark()
+    void view.showWorkspace()
     expect(contents()).toEqual([file('a.md')])
   })
 
@@ -400,11 +395,12 @@ describe('Ende und Schließen (terminal/43)', () => {
     const api = fakeApi()
     api.answer(contract.shell.program, () => ({ running: false }))
     shells.openNew()
+    // Der Kern hat ihr Terminal gemeldet (terminal/77): Geschlossen wird es über seine Kennung.
+    shells.terminalOpened('1', tid(3))
     await shells.close('1')
     expect(useEditingStore().asking).toBeUndefined()
-    expect(api.shell.close).toHaveBeenCalledExactlyOnceWith({ shellId: '1' })
-    expect(shells.shells).toEqual([])
-    expect(view.layout).toBeUndefined()
+    expect(api.terminal.close).toHaveBeenCalledExactlyOnceWith({ terminalId: tid(3) })
+    expect([api.shell.forget.mock.calls, shells.shells, view.layout]).toEqual([[], [], undefined])
   })
 
   it('läuft ein Programm, fragt sie mit seinem Namen; ohne Zustimmung bleibt sie', async () => {
@@ -429,7 +425,7 @@ describe('Ende und Schließen (terminal/43)', () => {
     await shells.close('1')
     editing.asking!.resolve('cancel')
     await closing
-    expect(api.shell.close).not.toHaveBeenCalled()
+    expect([...api.shell.forget.mock.calls, ...api.terminal.close.mock.calls]).toEqual([])
     expect(shells.byId('1')?.state).toBe('open')
     expect(contents()).toEqual([shell('1')])
   })
@@ -444,7 +440,8 @@ describe('Ende und Schließen (terminal/43)', () => {
     expect(editing.asking?.message).toBe('Ein Programm läuft noch. Schließen?')
     editing.asking!.resolve('close')
     await closing
-    expect(api.shell.close).toHaveBeenCalledExactlyOnceWith({ shellId: '1' })
+    // Noch ohne Kennung: über die Nummer, die auch ein ausstehendes Öffnen abbricht.
+    expect(api.shell.forget).toHaveBeenCalledExactlyOnceWith({ shellId: '1' })
     expect(shells.shells).toEqual([])
   })
 
@@ -456,24 +453,24 @@ describe('Ende und Schließen (terminal/43)', () => {
     shells.exited('1', exit(1))
     await shells.close('1')
     expect(ask).not.toHaveBeenCalled()
-    expect(api.shell.close).toHaveBeenCalledExactlyOnceWith({ shellId: '1' })
+    expect(api.shell.forget).toHaveBeenCalledExactlyOnceWith({ shellId: '1' })
     expect(shells.shells).toEqual([])
   })
 
   it('„Terminal schließen“ entfernt das Shell-Feld und lässt das Nachbarfeld stehen', async () => {
     const api = fakeApi()
     api.answer(contract.shell.program, () => ({ running: false }))
-    void view.navigate({ type: 'show', content: file('a.md') })
+    void workspace(file('a.md'))
     shells.openNew()
     await shells.close('1')
     expect(shells.shells).toEqual([])
     expect(contents()).toEqual([file('a.md')])
-    expect(api.shell.close).toHaveBeenCalledOnce()
+    expect(api.shell.forget).toHaveBeenCalledOnce()
   })
 
   it('„Neu öffnen“: eine neue Shell im selben Ordner an derselben Stelle im Raster und im selben Feld; die alte vergisst der Hauptprozess', () => {
     const api = fakeApi()
-    void view.navigate({ type: 'show', content: file('a.md') })
+    void workspace(file('a.md'))
     shells.openNew('src')
     shells.openNew()
     const pane = shells.paneOf('1')
@@ -490,10 +487,11 @@ describe('Ende und Schließen (terminal/43)', () => {
     expect(view.activePane).toBe(pane)
   })
 
-  it('„Neu öffnen“ in der Anordnung hinter dem Raster ersetzt die Shell dort; eine offene öffnet nicht neu', () => {
+  it('„Neu öffnen“ im Workspace-Tab hinter dem Raster ersetzt die Shell dort; eine offene öffnet nicht neu', () => {
     fakeApi()
+    void workspace()
     shells.openNew()
-    void view.park()
+    void view.navigate({ type: 'grid' })
     shells.reopen('1')
     expect(shells.shells.map(({ id }) => id)).toEqual(['1'])
     shells.exited('1', exit(1))

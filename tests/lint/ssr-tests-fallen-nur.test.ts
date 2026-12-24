@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 // sind der alte Stil. Es kommt keine hinzu; wer eine auf `mountWithApp` umstellt oder löscht, senkt die Zahl.
 
 /** Stand vom 10. Dezember 2026: 31. Die Zahl darf nur fallen. */
-const MAX_SSR_TESTS = 31
+const MAX_SSR_TESTS = 30
 
 function ssrTests(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

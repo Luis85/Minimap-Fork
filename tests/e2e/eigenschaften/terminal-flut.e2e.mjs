@@ -53,16 +53,19 @@ nordlicht(({ openProject }) => {
             /** @type {*} */ ({ type: 'longtask' })
           )
           window.m08.echo = async () => {
+            // Die Kennung des Terminals (terminal/77) steht an seiner Fläche, neben der Session.
+            const terminalId = /** @type {*} */ (document.querySelector(`[data-terminal-session="${session}"]`))
+              ?.dataset.terminal
             for (let i = 0; i < 20; i++) {
               const mark = String.fromCharCode(97 + (i % 26))
               const begin = performance.now()
               await new Promise((done) => {
-                const stop = window.minimap.terminal.onData(session, ({ data }) => {
+                const stop = window.minimap.terminal.onData(terminalId, ({ data }) => {
                   if (!data.includes(mark)) return
                   stop()
                   done(undefined)
                 })
-                window.minimap.terminal.write({ sessionId: session, data: mark })
+                window.minimap.terminal.write({ terminalId, data: mark })
               })
               window.m08.echoes.push(performance.now() - begin)
               await new Promise((done) => setTimeout(done, 20))

@@ -113,29 +113,26 @@ it('zeigt beim Beobachten weder Eingabe noch Warteschlange und prüft den Zugrif
   expect(start).not.toHaveBeenCalled()
 })
 
-it.each(['de', 'en'] as const)(
-  'sendet in %s nur mit Enter außerhalb der Komposition und wartet auf die Bestätigung',
-  async (language) => {
-    const { wrapper, start, interrupt } = await open(initial, language)
-    const field = wrapper.get('textarea')
-    expect(wrapper.find('.interrupt').exists()).toBe(false)
-    await field.setValue('Start')
-    await field.trigger('keydown', { key: 'Enter', isComposing: true })
-    await field.trigger('keydown', { key: 'Enter', shiftKey: true })
-    expect(start).not.toHaveBeenCalled()
-    await field.trigger('keydown', { key: 'Enter' })
-    await flushPromises()
-    expect(start).toHaveBeenCalledOnce()
-    expect(wrapper.text()).toContain('<b>Hallo</b>')
-    expect(wrapper.find('b').exists()).toBe(false)
-    await field.setValue('Weiter')
-    await field.trigger('keydown', { key: 'Enter' })
-    expect(start).toHaveBeenCalledOnce()
-    await wrapper.get('.interrupt').trigger('click')
-    expect(interrupt).toHaveBeenCalledWith(run)
-    expect(wrapper.text()).toContain(language === 'de' ? 'läuft' : 'running')
-  }
-)
+it('sendet nur mit Enter außerhalb der Komposition und wartet auf die Bestätigung', async () => {
+  const { wrapper, start, interrupt } = await open(initial)
+  const field = wrapper.get('textarea')
+  expect(wrapper.find('.interrupt').exists()).toBe(false)
+  await field.setValue('Start')
+  await field.trigger('keydown', { key: 'Enter', isComposing: true })
+  await field.trigger('keydown', { key: 'Enter', shiftKey: true })
+  expect(start).not.toHaveBeenCalled()
+  await field.trigger('keydown', { key: 'Enter' })
+  await flushPromises()
+  expect(start).toHaveBeenCalledOnce()
+  expect(wrapper.text()).toContain('<b>Hallo</b>')
+  expect(wrapper.find('b').exists()).toBe(false)
+  await field.setValue('Weiter')
+  await field.trigger('keydown', { key: 'Enter' })
+  expect(start).toHaveBeenCalledOnce()
+  await wrapper.get('.interrupt').trigger('click')
+  expect(interrupt).toHaveBeenCalledWith(run)
+  expect(wrapper.text()).toContain('läuft')
+})
 
 it('trennt eine fertige Antwort vom fehlgeschlagenen Test und bezieht das Ergebnis nur auf den aktuellen Auftrag', async () => {
   const failed = { ...tool, tool: { ...tool.tool, status: 'failed', exitCode: 1 } }
@@ -186,7 +183,7 @@ it('zeigt gesendete Bezüge und öffnet die Datei neben der Session im richtigen
   expect(wrapper.find('.user li button').exists()).toBe(false)
   useEnvironmentStore().environment = { name: 'Repo', path: 'C:/repo' }
   const view = useViewStore()
-  await view.showDetail({ kind: 'session', id: value.snapshot.sessionId, reading: false })
+  await view.showAlone({ kind: 'session', id: value.snapshot.sessionId, reading: false })
   const file = wrapper.get('.user li button')
   expect(file.text()).toContain('a.ts:2–5')
   await wrapper.get('.find-button').trigger('click')

@@ -13,6 +13,8 @@ import {
   type OverviewArea,
   type OverviewRow
 } from '@src/shared/key-overview'
+import { corePlugins } from '@src/shared/plugins'
+import { stoppedCommands } from '@src/shared/plugins/registry'
 
 type PlatformId = HostInfo['id']
 
@@ -125,6 +127,28 @@ describe('Übersicht der Tastenkürzel: Fensterart', () => {
       expect(rowOf(start, id), id).toBeUndefined()
     for (const id of ['open-folder', 'close-window', 'key-overview', 'recent-forget', 'app-search', 'zoom-in'])
       expect(rowOf(start, id), id).toBeDefined()
+  })
+
+  it('Mod+W schließt in einer Umgebung den Tab, auf der Startseite das Fenster (app-rahmen/98)', () => {
+    expect(rowOf(overview('darwin'), 'close-window')).toBeUndefined()
+    expect(rowOf(overview('darwin'), 'go-closeTab')).toMatchObject({ action: 'Tab schließen', keys: ['Cmd+W'] })
+    expect(rowOf(overview('win32', 'start'), 'close-window')).toMatchObject({ keys: ['Ctrl+W'] })
+    expect(rowOf(overview('win32', 'start'), 'go-closeTab')).toBeUndefined()
+  })
+
+  it('die Tabs unter „Gehe zu“, mit Strg+Bild ab/auf in derselben Zeile und Mod+1 bis 8 (app-rahmen/98)', () => {
+    const win = overview('win32')
+    expect(rowOf(win, 'go-nextTab')).toMatchObject({ keys: ['Ctrl+Tab', 'Ctrl+PageDown'] })
+    expect(rowOf(win, 'go-nextTab')?.ids).toContain('tab-next-page')
+    expect(rowOf(win, 'go-previousTab')).toMatchObject({ keys: ['Ctrl+Shift+Tab', 'Ctrl+PageUp'] })
+    expect(rowOf(win, 'tab-number')).toMatchObject({ action: 'Tab 1 bis 8 zeigen', keys: ['Ctrl+1', 'Ctrl+8'] })
+    expect(rowOf(overview('darwin'), 'go-lastTab')).toMatchObject({ keys: ['Cmd+9'] })
+    expect(rowOf(overview('darwin'), 'go-newTab')).toMatchObject({ keys: ['Cmd+T'] })
+    for (const id of ['go-nextTab', 'go-closeTab', 'go-moveTabLeft', 'go-moveTabRight', 'tab-number'])
+      expect(
+        rowsIn(win, 'go').some((row) => row.ids.includes(id)),
+        id
+      ).toBe(true)
   })
 
   it('„Aus der Liste entfernen“ gilt nur auf der Startseite', () => {
@@ -241,6 +265,8 @@ describe('Übersicht der Tastenkürzel: Vollständigkeit des Registers', () => {
   it('ein ausgelassener Befehl: seine Taste steht trotzdem in der Übersicht', () => {
     const omitted = [...keyed].filter(([id]) => (commandPlaces as Record<string, { omit?: string }>)[id]?.omit)
     expect(omitted.map(([id]) => id).sort()).toEqual([
+      'epic-move-down',
+      'epic-move-up',
       'pane-maximize',
       'pane-split-down',
       'pane-split-right',
@@ -250,5 +276,21 @@ describe('Übersicht der Tastenkürzel: Vollständigkeit des Registers', () => {
       const labels = new Set(rows(overview(host)).flatMap((row) => row.keys))
       for (const [id, keys] of omitted) expect(labels.has(overviewKeyLabel(keys, host, de)), id).toBe(true)
     }
+  })
+})
+
+describe('Übersicht der Tastenkürzel: abgeschaltete Erweiterungen (erweiterungen/07)', () => {
+  it('zeigt die Befehle einer abgeschalteten Erweiterung nicht, auch nicht ihre der Oberfläche', () => {
+    const on = overview('darwin')
+    expect(rowOf(on, 'system-monitor')).toBeDefined()
+    expect(rowOf(on, 'inbox-search')).toBeDefined()
+
+    const stopped = stoppedCommands(corePlugins, ['inbox', 'system-monitor'])
+    const off = buildKeyOverview({ host: 'darwin', window: 'environment', m: de, stopped })
+    expect(rowOf(off, 'system-monitor')).toBeUndefined()
+    expect(rowOf(off, 'inbox-search')).toBeUndefined()
+    expect(rowOf(off, 'go-inbox')).toBeUndefined()
+    // Der Rest bleibt.
+    expect(rows(off).length).toBeGreaterThan(rows(on).length - 4)
   })
 })

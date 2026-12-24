@@ -1,4 +1,5 @@
 import { branchKept, removalFailed } from './worktree-removal'
+import { pageContext } from './page-context'
 
 /** Was die Rückfragen „Aufräumen“ und „Worktree entfernen …“ gleich nennen. */
 const removalLabels = {
@@ -24,6 +25,9 @@ const heldFailed = {
 export const sidebar = {
   label: 'Seitenleiste',
   rightLabel: 'Rechte Seitenleiste',
+  /** Der Schalter bei geschlossener rechter Seitenleiste mit vorhandenem Entwurf (M15, D53). */
+  rightDraft: 'Entwurf',
+  rightLabelDraft: 'Rechte Seitenleiste · Entwurf vorhanden',
   toRightSidebar: 'In rechte Seitenleiste verschieben',
   inRightSidebar: 'In rechter Seitenleiste',
   toWorkspace: 'In den Workspace verschieben',
@@ -31,6 +35,7 @@ export const sidebar = {
   dropWorkspace: 'Im Workspace öffnen',
   clearRightSidebar: 'Rechte Seitenleiste leeren',
   dropRightSidebar: 'In rechter Seitenleiste öffnen',
+  pageContext,
   emptyActions: {
     label: 'In rechter Seitenleiste öffnen',
     runningSession: 'Laufende Session öffnen',
@@ -40,19 +45,26 @@ export const sidebar = {
   },
   /** Das Ribbon links der Seitenleiste (app-rahmen/65): Bereiche, Einstellungen, Ein- und Ausklappen. */
   ribbon: {
+    warning: 'Prüfen',
+    imports: 'Import & Sync',
     label: 'Bereiche',
     /** Der Name eines Bereichs für Vorleser, mit dem Wort seines Zählers (app-rahmen/69). */
     areaLabel: (name: string, count: string) => `${name}, ${count}`,
+    mapGap: 'Für diesen Eintrag ist noch keine Funktion im Produktmodell verknüpft.',
+    mapBack: 'Zurück zur Projektkarte',
+    mapFeatures: 'Features auf der Karte',
+    mapDays: 'Verlauf in Tagen',
+    mapAll: '0 zeigt den gesamten Verlauf.',
+    mapEmpty: 'Keine Features im Projekt.',
+    mapUnavailable: 'Dieser Eintrag ist nicht mehr verfügbar.',
     areas: {
       workspace: 'Workspace',
       sessions: 'Sessions',
       features: 'Feature Backlog',
-      inbox: 'Inbox',
       workflows: 'Workflows',
-      whiteboards: 'Whiteboards',
       explorer: 'Dateien',
-      worktrees: 'Worktrees',
-      studio: 'Studio'
+      workContexts: 'Arbeitsstände',
+      projectMap: 'Projektkarte'
     },
     settings: 'Einstellungen',
     expand: 'Leiste ausklappen',
@@ -240,6 +252,7 @@ export const sidebar = {
     beside: 'Daneben öffnen',
     rename: 'Umbenennen …',
     archive: 'Archivieren',
+    unarchive: 'Wiederherstellen',
     archiveAll: (count: number) => (count === 1 ? '1 Session archivieren' : `Alle ${count} archivieren`),
     openTicket: 'Ticket öffnen',
     link: 'Verknüpfen …',

@@ -8,6 +8,7 @@ import { MAX_PROMPT } from '../../../shared/contract/values'
 import { api } from '../app/api'
 import { useNativeReviews } from '../stores/native-reviews'
 import { useMessages } from './use-i18n'
+import { useAgentDefaults } from './use-agent-defaults'
 
 type Inputs = {
   snapshot: NativeSnapshot
@@ -44,8 +45,19 @@ export function useNativeTeam(props: Inputs, notify: () => void, sending: (busy:
   const items = computed(() =>
     selected.value.flatMap((key) => evidence.value?.items.filter((item) => item.key === key) ?? [])
   )
-  const text = computed(() => teamPrompt(goal.value, items.value))
-  const tooLong = computed(() => text.value.length > MAX_PROMPT || items.value.length > 30)
+  /** Die gewählte Vorgabe der Rollenwahl (`agent-directory` oder der Kern, erweiterungen/26); `''` ohne Rolle. */
+  const role = ref('')
+  const agentDefaults = useAgentDefaults()
+  const assignment = computed(() => {
+    const task = goal.value.trim()
+    const chosen = agentDefaults.find(role.value)
+    if (!chosen || props.review) return task
+    return chosen.title + ' · ' + task + '\n\n' + chosen.instructions
+  })
+  const text = computed(() => teamPrompt(assignment.value, items.value))
+  const tooLong = computed(
+    () => assignment.value.length > 4096 || text.value.length > MAX_PROMPT || items.value.length > 30
+  )
   const target = computed(() => places.value.find((item) => item.key === folder.value))
   const writing = computed(() => access.value !== 'read-only')
   const conflict = computed(() => writing.value && target.value?.busy)
@@ -143,7 +155,7 @@ export function useNativeTeam(props: Inputs, notify: () => void, sending: (busy:
         sessionId: props.snapshot.sessionId,
         id,
         kind,
-        goal: goal.value.trim(),
+        goal: assignment.value,
         confirmed: true,
         providerId: agent.value,
         accountId: account.value,
@@ -161,6 +173,7 @@ export function useNativeTeam(props: Inputs, notify: () => void, sending: (busy:
       id = crypto.randomUUID()
       preview.value = false
       goal.value = props.review ? t.value.intro : ''
+      role.value = ''
       access.value = 'read-only'
       selected.value = []
       notify()
@@ -173,6 +186,7 @@ export function useNativeTeam(props: Inputs, notify: () => void, sending: (busy:
   }
   return {
     agent,
+    account,
     providers,
     places,
     folder,
@@ -182,6 +196,7 @@ export function useNativeTeam(props: Inputs, notify: () => void, sending: (busy:
     evidence,
     selected,
     goal,
+    role,
     preview,
     busy,
     checking,

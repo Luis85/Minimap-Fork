@@ -3,6 +3,7 @@ import { expect, it } from 'vitest'
 import { useGitBranchesStore } from '@src/renderer/src/stores/git-branches'
 import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { fakeApi } from '../../../api-module'
+import { contract } from '@src/shared/contract'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { flushPromises } from '@vue/test-utils'
 
@@ -12,6 +13,15 @@ function setup() {
   const main = { name: 'main', subject: 'Initial', time: 1700000000000, author: 'Ada' }
   api.gitBar.branches.mockResolvedValue({ ok: true, local: [], remote: [main], defaultRemote: null })
   api.gitActions.run.mockResolvedValue({ ok: false, reason: 'failed' })
+  // Nach einem Wechsel liest die Leiste neu; ohne Antwort schrieb sie einen TypeError auf stderr.
+  api.answer(contract.gitBar.workingState, () => ({
+    ok: true,
+    head: 'a'.repeat(40),
+    branch: 'neben',
+    upstream: null,
+    changes: []
+  }))
+  api.answer(contract.gitBar.stashes, () => ({ ok: true, stashes: [] }))
   return { api, main, store: useGitBranchesStore() }
 }
 

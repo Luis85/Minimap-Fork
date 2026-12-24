@@ -1,4 +1,7 @@
 import { nativeQueue } from './native-queue'
+import { nativeBlocks } from './native-blocks'
+import { nativeIntent } from './native-intent'
+import { nativeReading } from './native-reading'
 export const nativeChat = {
   /** Ordner im Übergang (Start, Fortsetzen, Stopp) oder von einem unbeaufsichtigten Auftrag belegt (ADR 0024). */
   writer: {
@@ -39,6 +42,9 @@ export const nativeChat = {
     assistant: 'Assistant'
   },
   queue: nativeQueue,
+  blocks: nativeBlocks,
+  intent: nativeIntent,
+  reading: nativeReading,
   nativeManagement: {
     close: 'End agent session',
     closeHint: 'You can read the history and resume the session under Ended.',
@@ -48,6 +54,8 @@ export const nativeChat = {
       'Minimap will permanently delete the session and its history on this device. No copy will remain in the archive. Provider data and working folder files will stay intact.',
     busy: 'End the session and close its chat panes in all windows.',
     failed: 'The action failed. Try again.',
+    archiveBusy: 'You can archive the session once it has ended.',
+    archiveGone: 'This session no longer exists.',
     disconnect: 'Sign out of Codex',
     disconnectHint:
       'Minimap will sign out of Codex in all windows. Local history will remain available. You will need the original account to resume a session.',
@@ -159,9 +167,15 @@ export const nativeChat = {
   completed: 'Task completed',
   interrupted: 'Task interrupted',
   failed: 'Task failed',
-  claudeExpired: 'Claude Code sign-in expired. Run “claude auth login --claudeai” in a terminal, then retry the task.',
+  runEnds: {
+    'step-limit': 'Step limit reached',
+    'context-full': 'Context full',
+    'server-crashed': 'Ollama crashed (probably out of memory)'
+  },
+  claudeExpired: 'Claude Code sign-in expired. Sign in to the account under Settings → Accounts, then retry the task.',
   closed: 'Session ended',
   lost: 'Connection lost · outcome unknown',
   proposal: 'Proposal',
-  observed: 'Observed change'
+  observed: 'Observed change',
+  changed: 'Changed'
 }

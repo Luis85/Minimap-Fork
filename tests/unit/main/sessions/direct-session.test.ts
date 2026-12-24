@@ -9,9 +9,9 @@ import { stopRunning, type StopDependencies } from '@src/main/quit/stop'
 import { createStopFromWindow } from '@src/main/quit/stop-from-window'
 import { toChoices } from '@src/main/sessions/new-session-choices'
 import { createTerminals } from '@src/main/terminal/terminals'
-import { createWindowScopes } from '@src/main/page/window-scope'
+import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { fakePtyPort } from '@tests/fakes/pty'
-import { fakePage } from '@tests/fakes/page'
+import { fakePage } from '@tests/fakes/connection'
 import { sid } from '@tests/fakes/session-id'
 import { dependencies as baseDeps, folder, pageId } from './new-session-fakes'
 
@@ -23,7 +23,7 @@ describe('Interaktive direkte PTY-Sessions (Start, Resume, Stop, Modell-Vertrag)
         folder: '',
         providerId: 'gemini',
         model: 'gemini-4-neon-high',
-        mode: 'accept-edits',
+        profile: 'workspace',
         effort: 'high',
         name: '',
         prompt: 'Hallo Gemini'
@@ -37,16 +37,17 @@ describe('Interaktive direkte PTY-Sessions (Start, Resume, Stop, Modell-Vertrag)
       model: 'gemini-4-neon-high',
       mode: 'plan'
     })
+    // Das alte Wort von `agy -i` bleibt lesbar (cli-aufrufe/31).
     expect(choices.model).toBe('gemini-4-neon-high')
     expect(choices.providerId).toBe('gemini')
-    expect(choices.mode).toBe('plan')
+    expect(choices.profile).toBe('read-only')
 
     // Ungültige Zeichen in Modell-ID werden verworfen.
     expect(toChoices({ folder: '', model: 'bad model!;' }).model).toBeUndefined()
   })
 
   it('startet eine direkte Session über directTerminal, meldet Phasen und reserviert den Befehl', async () => {
-    const scopes = createWindowScopes(vi.fn())
+    const scopes = createConnectionScopes(vi.fn())
     const pty = fakePtyPort()
     const localTerminals = createTerminals({
       attachSession: () => ({ file: 'claude', args: [], env: {}, startMarker: null }),
@@ -59,7 +60,7 @@ describe('Interaktive direkte PTY-Sessions (Start, Resume, Stop, Modell-Vertrag)
       ok: true,
       value: {
         file: '/opt/homebrew/bin/agy',
-        args: ['--model', input.model ?? '', '--mode', input.mode ?? '', '-i', input.prompt ?? ''],
+        args: ['--model', input.model ?? '', '--profile', input.profile ?? '', '-i', input.prompt ?? ''],
         env: { ...env },
         startMarker: null
       }
@@ -89,7 +90,7 @@ describe('Interaktive direkte PTY-Sessions (Start, Resume, Stop, Modell-Vertrag)
         folder: '',
         providerId: 'gemini',
         model: 'gemini-4-neon-high',
-        mode: 'auto',
+        profile: 'full',
         prompt: 'Bitte prüfen'
       },
       owner,
@@ -104,7 +105,7 @@ describe('Interaktive direkte PTY-Sessions (Start, Resume, Stop, Modell-Vertrag)
       instanceId: 'gemini',
       command: {
         file: '/opt/homebrew/bin/agy',
-        args: ['--model', 'gemini-4-neon-high', '--mode', 'auto', '-i', 'Bitte prüfen'],
+        args: ['--model', 'gemini-4-neon-high', '--profile', 'full', '-i', 'Bitte prüfen'],
         env: {},
         startMarker: null
       },
@@ -114,7 +115,7 @@ describe('Interaktive direkte PTY-Sessions (Start, Resume, Stop, Modell-Vertrag)
   })
 
   it('setzt eine beendete direkte Session über directTerminal.resumeCommand fort und weist fremde laufende ab', async () => {
-    const scopes = createWindowScopes(vi.fn())
+    const scopes = createConnectionScopes(vi.fn())
     const pty = fakePtyPort()
     const localTerminals = createTerminals({
       attachSession: () => ({ file: 'claude', args: [], env: {}, startMarker: null }),
@@ -216,7 +217,7 @@ describe('Interaktive direkte PTY-Sessions (Start, Resume, Stop, Modell-Vertrag)
     const cliStop = vi.fn()
     const closeTerminal = vi.fn(async () => undefined)
     const askStop = vi.fn(async () => true)
-    const scopes = createWindowScopes(vi.fn())
+    const scopes = createConnectionScopes(vi.fn())
     const page = fakePage(pageId())
     const stopFromWindow = createStopFromWindow({ askStop })
     const result = await stopFromWindow(
@@ -252,7 +253,7 @@ describe('Interaktive direkte PTY-Sessions (Start, Resume, Stop, Modell-Vertrag)
   })
 
   it('merkt bekannte IDs vor dem direkten Start und reicht discoverSessionId am DirectCommand weiter', async () => {
-    const scopes = createWindowScopes(vi.fn())
+    const scopes = createConnectionScopes(vi.fn())
     const pty = fakePtyPort()
     const localTerminals = createTerminals({
       attachSession: () => ({ file: 'claude', args: [], env: {}, startMarker: null }),

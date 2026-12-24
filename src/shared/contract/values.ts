@@ -7,6 +7,7 @@ import { sessionIdSchema } from '../brands'
 import { failureSchema, type Failure } from '../failure'
 import { FULL_HASH } from '../git/history'
 import { MAX_PANE_ID, PANE_ID } from '../pane'
+import { CLI_NAME } from '../plugins/define'
 import { FILE_REASONS } from '../file-problem'
 import type { TerminalSize } from '../terminal'
 import { schemaOf } from './define'
@@ -35,6 +36,14 @@ export const backgroundSessionId = v.pipe(
   v.check((id) => !directTerminalId.test(id))
 )
 
+/** Grenzen statt `finite`: Das Manifest kennt keine Aktion `finite`. */
+export const coordinate = v.pipe(v.number(), v.minValue(-100_000), v.maxValue(100_000))
+export const length = v.pipe(v.number(), v.minValue(0), v.maxValue(100_000))
+/** Ein Zähler ab 0, etwa die Generation einer Gastfläche oder eines Dokuments. */
+export const generation = v.pipe(v.number(), v.integer(), v.minValue(0))
+/** Ein Rechteck in CSS-Pixeln, etwa die Fläche eines Gastes im Fenster. */
+export const rect = v.object({ x: coordinate, y: coordinate, width: length, height: length })
+
 /** Zählt die Oberfläche selbst hoch, um Antworten zuzuordnen. */
 export const requestId = v.pipe(v.number(), v.safeInteger())
 
@@ -58,6 +67,9 @@ export const prompt = v.pipe(v.string(), v.maxLength(MAX_PROMPT))
 
 /** Name oder Titel einer Session. */
 export const name = v.pipe(v.string(), v.maxLength(MAX_NAME))
+
+/** Die ID einer Erweiterung oder der Name eines ihrer Befehle: für die CLI ohne Anführungszeichen. */
+export const cliName = v.pipe(v.string(), v.maxLength(64), v.regex(CLI_NAME))
 
 /** Ein Fehler als Ergebnis (`../failure`), in Ergebnissen mehrerer Bereiche. */
 export const failure = schemaOf<Failure>()(failureSchema)

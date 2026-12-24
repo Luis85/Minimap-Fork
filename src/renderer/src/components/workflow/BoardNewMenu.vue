@@ -4,7 +4,7 @@
  * öffnet ein kleines Menü mit „Neuer Bug“. Mit `light` ist er der eine helle
  * Knopf der Ansicht; bei offenen Details gibt er das Licht ab (One Light).
  */
-import { computed, nextTick, ref, useId, watch } from 'vue'
+import { computed, useId, watch } from 'vue'
 import {
   boardNewMenuCommands,
   commandKeys,
@@ -15,7 +15,7 @@ import {
 } from '../../../../shared/commands'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
-import { usePopupMenu } from '../../composables/use-popup-menu'
+import { useButtonMenu } from '../../composables/use-popup-menu'
 import AppIcon from '../ui/AppIcon.vue'
 
 const props = defineProps<{ light: boolean; disabled: boolean }>()
@@ -26,21 +26,8 @@ const newTicketKey = commandKeys(api.host.id, 'board-new-ticket')
 /** Die Einträge hinter dem Pfeil, aus dem Register. */
 const entries = computed(() => menuEntries(boardNewMenuCommands, t.value, undefined, api.host.id))
 
-const root = ref<HTMLElement>()
-const toggle = ref<HTMLButtonElement>()
-const items = ref<HTMLButtonElement[]>([])
 // Ein Eintrag: Buchstaben springen nicht.
-const { open, hide, onToggleKey, onMenuKey } = usePopupMenu(root, toggle, {
-  items: () => items.value,
-  show: () => void show(true),
-  letters: false
-})
-
-async function show(focusFirst: boolean): Promise<void> {
-  open.value = true
-  await nextTick()
-  if (focusFirst) items.value[0]?.focus()
-}
+const { root, toggle, items, open, show, hide, onToggleKey, onMenuKey } = useButtonMenu()
 
 const runs: Handlers<BoardNewMenuCommandId, void> = {
   'board-new-bug': () => {

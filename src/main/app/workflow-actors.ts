@@ -1,7 +1,7 @@
 import type { WorkflowHttp } from '../ports/workflow-http'
 import type { WorktreeFiles } from '../ports/git-files'
-import { readCheckout } from '../git'
-import { permitsSessionReuse } from '../../shared/workflows/effects'
+import { permitsSessionReuse, promptLevel } from '../../shared/workflows/effects'
+import { targets } from '../../shared/provider-settings'
 import { gitAction } from '../../shared/workflows/git'
 import { writesCheckout } from '../../shared/workflows/checkout'
 import type { RouteDependencies } from '../ipc/routes/all'
@@ -17,45 +17,53 @@ import {
 } from '../workflows'
 import { serviceAction } from '../../shared/workflows/service'
 import { createWorkflowInteractive } from './workflow-interactive'
+import { workflowAgents, type WorkflowAgents } from './workflow-agents'
 import { lendWriter } from '../sessions'
 
 async function localMessage(parts: RouteDependencies, input: WorkflowExecution): Promise<WorkflowOutcome> {
   const action = serviceAction(input.node)
   // Keine Zustellung an Agenten ohne bestätigte logische Inbox und aktuelle Verbindung.
   if (action?.kind !== 'message' || action.target !== 'human:local' || input.signal?.aborted) return { kind: 'reject' }
-  const chat = await parts.inboxWriter.create(input.environment, {
-    kind: 'message',
-    body: action.text,
-    to: [action.target],
-    mode: 'addressed',
-    expectsResponse: false,
-    references: []
-  })
-  return 'reason' in chat ? { kind: 'unknown' } : { kind: 'complete', outputs: { threadId: chat.id } }
+  // Die Zustellung bietet eine Erweiterung als Fähigkeit (erweiterungen/26); ohne Anbieter, oder wenn er nicht
+  // erreichbar ist, wie ohne Inbox.
+  const delivery = parts.capabilities?.get('message-delivery')
+  if (!delivery) return { kind: 'reject' }
+  const sent = await delivery.deliver({ environment: input.environment, text: action.text, target: action.target })
+  if ('value' in sent) return { kind: 'complete', outputs: { threadId: sent.value.threadId } }
+  return sent.reason === 'uncertain' ? { kind: 'unknown' } : { kind: 'reject' }
 }
 
-function localAuthority(parts: RouteDependencies): WorkflowAuthority {
-  return ({ effect, environment, node }) => {
+function localAuthority(parts: RouteDependencies, agents: WorkflowAgents): WorkflowAuthority {
+  return ({ definition, effect, environment, node }) => {
     const active = parts.registry.environmentPages().some((item) => item.environment.path === environment)
     const target = effect.right !== 'message' || effect.target === 'human:local'
     // Die Freigabe im Plan ersetzt nicht die Einzelbestätigung im Fenster.
     const reuse = permitsSessionReuse(node, effect)
-    const connected = effect.right !== 'prompt' || ((effect.target === 'new' || reuse) && parts.claudeReady.ready())
+    const starts = effect.right === 'prompt' && effect.target === 'new'
+    const provider = starts ? agents.resolve(environment, definition, node) : undefined
+    const connected = effect.right !== 'prompt' || (starts ? !!provider : reuse && agents.list(environment).length > 0)
     return {
       allowed: active && target && effect.right !== 'agent',
       connected,
-      level: effect.right === 'prompt' && !reuse ? 'edit' : 'full'
+      ...(provider && { provider }),
+      level: effect.right === 'prompt' ? promptLevel(node, effect) : 'full'
     }
   }
 }
 
 function gitFor(parts: RouteDependencies, gitFiles: Pick<WorktreeFiles, 'realPath'>) {
-  const { gitCli: cli, worktrees, list, terminals } = parts
+  const { worktrees, list, terminals } = parts
   return createWorkflowGit({
-    cli,
-    data: parts.appData,
+    // Erst beim Schritt gelesen, wie jede Abhängigkeit der Routen.
+    get git() {
+      return parts.git.workflow
+    },
+    data: parts.workflows,
     hash: (text) => parts.files.hash.sha256OfText(text),
-    status: (folder) => readCheckout(folder, { cli, files: parts.gitFiles }),
+    async status(folder) {
+      const status = await parts.git.checkout.status(folder)
+      return 'value' in status ? status.value : null
+    },
     real: (path) => gitFiles.realPath(path),
     async create(root, base, short, signal) {
       const tree = await worktrees.create(root, { kind: 'new', base, short }, signal)
@@ -72,8 +80,14 @@ function gitFor(parts: RouteDependencies, gitFiles: Pick<WorktreeFiles, 'realPat
   })
 }
 
-async function reserveStep(input: WorkflowExecution, parts: RouteDependencies) {
+/** Eine native Session belegt ihren Ordner für den ganzen Lauf selbst; doppelt belegt lehnte sie ihn ab. */
+function claimsItself({ environment, node, run }: WorkflowExecution, agents: WorkflowAgents) {
+  return node.kind === 'prompt' && agents.resolve(environment, run.definition, node)?.kind === 'native'
+}
+
+async function reserveStep(input: WorkflowExecution, parts: RouteDependencies, agents: WorkflowAgents) {
   if (writesCheckout(input.run.definition, input.node, input.command.kind)) {
+    if (claimsItself(input, agents)) return 'free'
     const claim = await parts.nativeSessions.claimWriter(input.environment, input.cwd ?? input.environment, {
       kind: 'workflow',
       label: input.run.runId,
@@ -85,11 +99,11 @@ async function reserveStep(input: WorkflowExecution, parts: RouteDependencies) {
   return parts.worktrees.reserveWorktreeShell(input.cwd)
 }
 
-function guarded(executor: WorkflowExecutor, parts: RouteDependencies): WorkflowExecutor {
+function guarded(executor: WorkflowExecutor, parts: RouteDependencies, agents: WorkflowAgents): WorkflowExecutor {
   return {
     available: executor.available,
     async execute(input) {
-      const hold = await reserveStep(input, parts)
+      const hold = await reserveStep(input, parts, agents)
       if (hold === 'free') return executor.execute(input)
       if (hold === 'checkout-busy') return { value: { kind: 'reject', blockedBy: hold } }
       if (!hold) return { value: { kind: 'reject' } }
@@ -113,7 +127,18 @@ export function withWorkflowActors(
 ): RouteDependencies {
   const git = gitFor(parts, gitFiles)
   const { platform, cli, data, files, sessionIdOf, terminals, worktrees, list, scopes, registry } = parts
+  const agents = workflowAgents(parts)
+  const terminalAllowed: RouteDependencies['policy']['terminal'] = (
+    root,
+    cwd,
+    model,
+    id = targets.background.instanceId
+  ) => parts.policy.allows(root, { instanceId: id, kind: 'terminal', autonomous: true, model }, cwd)
   const interactive = createWorkflowInteractive({
+    agents,
+    allows: parts.policy.allows,
+    accounts: parts.unattendedAccount,
+    native: parts.nativeSessions,
     claimWriter: (...args) => parts.nativeSessions.claimWriter(...args),
     start: {
       platform,
@@ -123,18 +148,22 @@ export function withWorkflowActors(
       sessionIdOf,
       terminals,
       worktrees,
-      terminalAllowed: parts.policy.automation,
-      holdBackground: list?.holdBackground
+      terminalAllowed,
+      directTerminalFor: parts.directTerminalFor,
+      holdBackground: list?.holdBackground,
+      gitCli: parts.gitCli,
+      callOverrides: parts.callOverrides
     },
     resume: {
       ...parts.sessions.resume,
-      terminalAllowed: parts.policy.automation,
+      terminalAllowed,
       holdBackground: list?.holdBackground
     },
     dialog: parts.system.dialog,
     list,
     terminals,
     scopeOf: scopes.scopeOf,
+    text: (id) => parts.prompts.filled(id),
     registry
   })
   const services = createServiceExecutor({
@@ -148,9 +177,10 @@ export function withWorkflowActors(
   return {
     ...parts,
     workflowActors: {
-      executors: actors.map((actor) => guarded(actor, parts)),
+      executors: actors.map((actor) => guarded(actor, parts, agents)),
       prepareWorkspace: git.prepareWorkspace,
-      authority: localAuthority(parts)
+      authority: localAuthority(parts, agents),
+      agents: agents.list
     }
   }
 }

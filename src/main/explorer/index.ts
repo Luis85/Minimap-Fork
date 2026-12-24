@@ -1,13 +1,4 @@
 /** Einstieg von src/main/explorer: nur, was andere Ordner brauchen (architecture/108). */
-export { readCanvas, saveCanvas, vaultRootOf } from './canvas-file'
-export {
-  canvasFilesOf,
-  createCanvasWatch,
-  watchCanvas,
-  watchCanvasFiles,
-  type CanvasFiles,
-  type CanvasWatch
-} from './canvas-watch'
 export { showEntryMenu } from './context-menu'
 export { deleteEntries } from './delete'
 export { loadExternalImage } from './external-image'
@@ -16,13 +7,12 @@ export { exportDiagram } from './export-diagram'
 export { existingFiles } from './existing-files'
 export { createFileSearch, type FileSearch } from './file-search'
 export { openEntry } from './open-entry'
-export { markdownCurrent, reviewCurrent, reviewSource } from './preview'
+export { markdownCurrent, previewImages, readPreview, reviewCurrent, reviewSource, type PreviewRead } from './preview'
 export { handlePreviewScheme } from './preview-frame'
 export { guardPreviewFrames } from './preview-frame-guard'
 export { createPreviewTickets } from './preview-tickets'
-export { createPreviewWatch, type PreviewWatch } from './preview-watch'
+export { createPreviewWatch, stateOf as previewStateOf, type PreviewWatch } from './preview-watch'
 export { saveDocumentImage } from './save-document-image'
-export { readMarkdownDraft, writeMarkdownDraft } from './markdown-drafts'
 export { createMarkdownHistory } from './markdown-history'
 export { saveFile } from './save'
 export { createTextSearch, type TextSearches } from './text-search'

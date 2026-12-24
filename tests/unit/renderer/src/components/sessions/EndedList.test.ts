@@ -8,6 +8,8 @@ import { useSessionFilters } from '@src/renderer/src/stores/session-filters'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import EndedList from '@src/renderer/src/components/sessions/EndedList.vue'
+import { flushPromises } from '@vue/test-utils'
+import { native } from '@src/shared/contract/native'
 import { sid } from '@tests/fakes/session-id'
 
 /** Ein fester Zeitpunkt: Mit Date.now() je Aufruf lag „b“ manchmal eine Millisekunde später und rückte vor. */
@@ -63,8 +65,8 @@ describe('EndedList', () => {
   it('übergeht den Statusfilter der Zähler und zeigt so viele wie „Beendet (n)“ (app-rahmen/74)', async () => {
     const codex = { providerId: 'codex' } as const
     const { wrapper } = mountList([
-      ended('a', codex),
-      ended('b'),
+      ended('a', { ...codex, lastActivity: 2_000 }),
+      ended('b', { lastActivity: 1_000 }),
       session({ id: 'c', location: 'app', status: 'needs-you' })
     ])
     const filters = useSessionFilters()
@@ -148,5 +150,19 @@ describe('EndedList', () => {
     const { wrapper } = mountList([])
     await wrapper.get('button.back').trigger('click')
     expect(wrapper.emitted('back')).toHaveLength(1)
+  })
+
+  // native-agent-sessions/81: Archivieren steht an einer beendeten Agenten-Session neben dem Löschen.
+  it('archiviert eine beendete Agenten-Session aus der Liste', async () => {
+    const agent = 'c80d23f9-41e1-46e6-9375-bdf46fff93be'
+    const { wrapper, api } = mountList([ended(agent, { kind: 'native' }), ended('terminal')])
+    const calls: string[] = []
+    api.answer(native.archive, (id) => (calls.push(id), { value: true as const }))
+    const archive = wrapper.findAll('button').filter((button) => button.text() === 'Archivieren')
+    expect(archive).toHaveLength(1)
+    await archive[0]!.trigger('click')
+    await flushPromises()
+    expect(calls).toEqual([agent])
+    expect(wrapper.findAll('button').map((button) => button.text())).toContain('Verlauf lokal löschen')
   })
 })

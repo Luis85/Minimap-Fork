@@ -5,7 +5,8 @@
  * Ist der Name ein Weg zur Übersicht, steht sie gerade im Hauptbereich, und ist ein
  * Eintrag des Bereichs offen, dem der Pfeil zurück gilt?
  */
-import type { RibbonArea } from '../../../shared/ribbon-areas'
+import type { PluginAreaInfo } from '../../../shared/plugins/registry'
+import { pluginRibbonArea, type RibbonArea } from '../../../shared/ribbon-areas'
 
 /** Wem eine Kopfzeile gehört: einem Ribbon-Bereich oder dem Abschnitt Sessions im Workspace. */
 export type HeadingArea = RibbonArea | 'sessions'
@@ -20,10 +21,12 @@ export interface HeadingView {
   run?: string | undefined
   definition?: string | undefined
   create?: boolean | undefined
+  /** Der Arbeitsstand im Editor (M15, Ticket 53). */
+  id?: string | undefined
   /** Ein Feld zeigt eine Session, oder eine neue startet. */
   sessionOpen: boolean
-  /** Whiteboards zeigt ein Board, eine Gruppe, „Ohne Gruppe“ oder die Vorlagen statt „Alle Whiteboards“. */
-  whiteboardItem?: boolean | undefined
+  /** Die Seite einer Erweiterung zeigt einen Eintrag statt ihrer Übersicht (`overviewLink` ihrer Liste, whiteboards/08). */
+  itemOpen?: boolean | undefined
 }
 
 /** Der Name als Knopf: `current` heißt, die Übersicht steht; `back`, ein Eintrag ist offen. */
@@ -37,32 +40,39 @@ const workflowItem = (view: HeadingView): boolean => !!(view.run || view.definit
 /**
  * Je Bereich mit Übersicht, wann sie steht und wann ein Eintrag offen ist; Sessions ist der
  * Abschnitt im Workspace mit dem Raster „Alle Sessions“. Workspace (die
- * Felder sind schon die Seite), Dateien und Worktrees fehlen: Ihr Name bleibt Text. Die
- * Inbox zeigt Liste und Nachricht auf einer Seite, Studio bekommt den Pfeil erst mit einer
- * Übersicht ohne gewählten Prototyp (Spec, Offen).
+ * Felder sind schon die Seite), Dateien fehlt: Sein Name bleibt Text. Ein Bereich einer
+ * Erweiterung (Inbox, Studio) folgt seiner Seite (`headingLink`).
  */
 const RULES: Partial<Record<HeadingArea, (view: HeadingView) => HeadingLink>> = {
   sessions: (view) => ({ current: view.kind === 'grid', back: view.sessionOpen }),
   features: (view) => ({
     current: view.kind === 'features' && !view.epic,
-    back: view.kind === 'board' || (view.kind === 'features' && !!view.epic)
+    back: view.kind === 'board' || view.kind === 'review' || (view.kind === 'features' && !!view.epic)
   }),
-  inbox: (view) => ({ current: view.kind === 'inbox', back: false }),
   workflows: (view) => {
     const here = view.kind === 'workflows'
     return { current: here && !workflowItem(view), back: here && workflowItem(view) }
   },
-  // Die Übersicht ist „Alle Whiteboards“; aus jedem anderen Eintrag führt der Name dorthin zurück (whiteboards/08).
-  whiteboards: (view) => {
-    const here = view.kind === 'whiteboards'
-    return { current: here && !view.whiteboardItem, back: here && !!view.whiteboardItem }
-  },
-  studio: (view) => ({ current: view.kind === 'studio', back: false })
+  projectMap: (view) => ({ current: view.kind === 'projectMap', back: false }),
+  workContexts: (view) => {
+    const here = view.kind === 'workContext'
+    return { current: here && !view.id, back: here && !!view.id }
+  }
 }
 
-/** Der Name als Weg zur Übersicht, oder `undefined`: Er bleibt Text. */
-export function headingLink(area: HeadingArea, view: HeadingView): HeadingLink | undefined {
-  return RULES[area]?.(view)
+/**
+ * Der Name als Weg zur Übersicht, oder `undefined`: Er bleibt Text. Ein Bereich einer Erweiterung mit Übersicht
+ * wie die Inbox: aktuell, solange ihre Seite steht (erweiterungen/18); zeigt sie einen Eintrag, führt der Name zurück.
+ */
+export function headingLink(
+  area: HeadingArea,
+  view: HeadingView,
+  users: readonly PluginAreaInfo[] = []
+): HeadingLink | undefined {
+  const page = pluginRibbonArea(area, users)?.page
+  if (!page) return RULES[area]?.(view)
+  const here = view.kind === page
+  return { current: here && !view.itemOpen, back: here && !!view.itemOpen }
 }
 
 /** Was der Name als Knopf bindet: der Pfeil zurück nennt „Zurück zu …“, die stehende Übersicht `aria-current`. */
@@ -74,32 +84,6 @@ export function headingLinkAttrs(link: HeadingLink, backLabel: string) {
     title: link.back ? backLabel : undefined
   }
 }
-
-/** Eine Aktion rechts in der Kopfzeile, als `icon-button square` (`SidebarHeading.vue`). */
-export interface HeadingAction {
-  key: 'plus' | 'collapse' | 'search'
-  icon: 'plus' | 'collapseAll' | 'search'
-  label: string
-  title?: string
-  run(opener: HTMLElement): void
-  /** Öffnet ein Menü oder den Umschalter der Workspaces. */
-  popup?: 'menu' | 'dialog'
-  /** Der Umschalter der Workspaces hängt sich an dieses Plus (`use-workspace-switcher.ts`). */
-  switcher?: true
-  /** Gerade nicht möglich, etwa „Neuer Workspace …“ ohne Anordnung. */
-  disabled?: boolean
-  /** Ein Schalter wie die Suche der Whiteboards: gedrückt, solange sie offen ist. */
-  pressed?: boolean
-}
-
-/** Die Lupe als Schalter, etwa die Suche der Whiteboards (whiteboards/08): gedrückt, solange sie offen ist. */
-export const searchToggle = (label: string, open: boolean, run: () => void): HeadingAction => ({
-  key: 'search',
-  icon: 'search',
-  label,
-  run,
-  pressed: open
-})
 
 /** Eine Aktion rechts in der Kopfzeile, so weit sie ein Menü oder den Umschalter der Workspaces öffnet. */
 interface HeadingPopup {

@@ -50,6 +50,11 @@ describe('TitleBar (app-rahmen/28)', () => {
     expect(wrapper.find('button.provider-settings').exists()).toBe(false)
     expect(wrapper.find('button[aria-label="Anbieter"]').exists()).toBe(false)
   })
+  it('trägt keinen Knopf „Interview“; ein Interview beginnt im Studio (erweiterungen/31, Entscheidung 5)', () => {
+    const { wrapper } = mountBar({ environment })
+    expect(wrapper.find('[data-ideate-global]').exists()).toBe(false)
+    expect(wrapper.find('button[aria-label="Idee ausarbeiten"]').exists()).toBe(false)
+  })
   it('Startseite, Laden, Hinweis: nur ☰ und Ziehfläche, ohne die Teile einer Umgebung', () => {
     const { wrapper } = mountBar()
     const menu = wrapper.get('button[aria-haspopup="menu"]')
@@ -77,6 +82,7 @@ describe('TitleBar (app-rahmen/28)', () => {
     // Breites Fenster, nicht eingeklappt: Die Seitenleiste ist zu sehen.
     expect(toggle.attributes('aria-expanded')).toBe('true')
     // Der Umschalter des Ordners (29) hat `FolderSwitcher.test.ts`; Zurück und Vor (30) gibt es hier noch nicht.
+    await vi.dynamicImportSettled()
     const folder = wrapper.get('button.switch')
     expect(folder.attributes('title')).toBe('C:/projekte/Nordlicht')
     expect(folder.text()).toBe('Nordlicht')
@@ -188,6 +194,21 @@ describe('TitleBar (app-rahmen/28)', () => {
     expect(show).toHaveBeenCalledExactlyOnceWith({ kind: 'grid' })
     expect(back.attributes('disabled')).toBeDefined()
     expect(forward.attributes('disabled')).toBeUndefined()
+  })
+
+  it('die Knöpfe folgen dem Verlauf des vorderen Tabs (app-rahmen/96)', async () => {
+    const { wrapper } = mountBar({ environment })
+    const back = wrapper.get('.history-back')
+    const history = useViewHistoryStore()
+    history.attach({ resolves: () => true, show: () => Promise.resolve(true), current: () => ({ kind: 'features' }) })
+    history.record({ kind: 'grid' }, 0)
+    history.record({ kind: 'features' }, 0)
+    history.record({ kind: 'archive' }, 1)
+    await nextTick()
+    expect(back.attributes('disabled')).toBeDefined()
+    history.showTab(0)
+    await nextTick()
+    expect(back.attributes('disabled')).toBeUndefined()
   })
 
   it('Zurück und Vor auf Englisch, unter macOS mit Cmd+[ und Cmd+]; ohne Umgebung gibt es sie nicht', () => {

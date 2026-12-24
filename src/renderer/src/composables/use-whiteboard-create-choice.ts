@@ -9,7 +9,7 @@
  * zählen nicht mehr. Die Gruppe steht zu Beginn auf der Gruppe, die die Übersicht zeigt.
  */
 import { computed, ref, shallowRef, watch } from 'vue'
-import type { WhiteboardScope, WhiteboardTemplatePreview } from '../../../shared/contract/whiteboards'
+import type { WhiteboardScope, WhiteboardTemplatePreview } from '../../../shared/contract/whiteboard-library'
 import type { FileReason } from '../../../shared/file-problem'
 import { groupTree, parentChoices } from '../../../shared/whiteboards/group-tree'
 import { api } from '../app/api'
@@ -82,7 +82,7 @@ export function useWhiteboardCreateChoice(scope: () => WhiteboardScope, initialT
     preview.value = { kind: 'loading' }
     let answer: WhiteboardTemplatePreview
     try {
-      answer = await api.whiteboards.previewFromTemplate({ scope: scope(), id })
+      answer = await api.whiteboardLibrary.previewFromTemplate({ scope: scope(), id })
     } catch {
       answer = { reason: 'failed', entry: '' }
     }

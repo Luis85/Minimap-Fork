@@ -1,14 +1,19 @@
 name: Electron E2E je System
 
 # Die Electron-E2E eines Systems (infrastructure/22, ADR 0023), aufgerufen von electron-e2e.yml (nachts, von Hand und mit dem
-# Label `alle-systeme`), von checks.yml (Linux bei jedem bereiten Pull Request) und von pakete.yml vor einem Beta-Release
-# je System (release-workflow/07). Kein `concurrency`: Mehrere Aufrufe aus einem Lauf laufen nebeneinander, es gilt die
+# Label `alle-systeme`), von checks.yml (Linux bei jedem Pull Request, im Entwurf mit `auswahl: affected`) und von pakete.yml
+# vor einem Beta-Release je System (release-workflow/07). Kein `concurrency`: Mehrere Aufrufe aus einem Lauf laufen nebeneinander, es gilt die
 # Gruppe des Aufrufers. Ein eigener
 # Workflow je System, damit die Folgejobs nur auf die Teile ihres Systems warten: `needs` wartet auf die ganze Matrix
 # eines Jobs, und `fail-fast` bricht die ganze Matrix ab.
 # Zuerst baut der Job build die Testbuilds einmal (infrastructure/21). Die Fake-Stufe läuft danach in drei Teilen, geteilt
-# nach den Zeiten in tests/e2e/timings.json, mit `fail-fast: true`: Ein roter Teil bricht die anderen ab. Die weiteren Stufen,
+# nach den Zeiten in tests/e2e/timings.json; außer nachts mit `fail-fast`: Ein roter Teil bricht die anderen ab. Nachts
+# laufen alle Teile zu Ende, damit „Nachtlauf melden“ jeden roten Fall sieht und kein abgebrochener Teil als eigener Fall
+# zählt (testarchitektur/86). Die weiteren Stufen,
 # die README-Screenshots und das Paket starten nur nach drei grünen Teilen (kein `!cancelled()`).
+# `auswahl: affected` (Entwürfe, testarchitektur/65): nur die Spec-Dateien der Fake-Stufe, die der Diff gegen `basis` berührt,
+# ohne Treffer der Kern, in so vielen Teilen, wie ihre Zeit braucht (scripts/quality/e2e-auswahl.mjs, höchstens drei, nie
+# ein leerer); die weiteren Stufen und das Paket nicht. `alle` (Vorgabe) fährt alles wie bisher.
 # Die Wartezeit auf einen Runner zählt zu `timeout-minutes`: Ein macOS-Job, der hinter den Jobs aus checks.yml wartete,
 # brach nach 15 Minuten ohne Runner ab. Unter macOS haben die Jobs darum 35 Minuten (`timeout`); die Laufzeit der
 # Prüfung begrenzen die Limits der Schritte.
@@ -37,6 +42,20 @@ on:
         description: README-Screenshots erzeugen und auf Vollständigkeit prüfen (nur macOS außerhalb von Pull Requests)
         type: boolean
         default: false
+      auswahl:
+        description: alle (ganze Suite) oder affected (nur die betroffenen Specs der Fake-Stufe, für Entwürfe)
+        type: string
+        default: alle
+      basis:
+        description: Ref, gegen den die Auswahl affected vergleicht, etwa origin/main
+        type: string
+        default: ''
+      trace:
+        description: >-
+          Playwright-Trace der E2E-Jobs (testarchitektur/73): wiederholung (Vorgabe; erster Durchgang ohne, jeder rote Fall
+          danach einzeln mit Trace, nur zur Diagnose), an (schon im ersten Durchgang) oder aus (nie)
+        type: string
+        default: wiederholung
 
 permissions:
   contents: read
@@ -50,15 +69,30 @@ jobs:
     name: Testbuild
     runs-on: ${{ inputs.runner }}
     timeout-minutes: ${{ inputs.timeout }}
+    # Die Teile der Fake-Stufe; ohne Auswahl (`alle`) leer, die Matrix nimmt dann drei.
+    outputs:
+      teile: ${{ steps.auswahl.outputs.teile }}
+      dateien: ${{ steps.auswahl.outputs.dateien }}
     env:
       TZ: Etc/UTC
     steps:
+      # Für `affected` mit Geschichte, damit `basis` und die Abzweigung da sind; ohne Inhalte alter Dateien. '0' als
+      # Text: Die Zahl 0 wäre im Ausdruck falsch, und es bliebe bei 1.
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          fetch-depth: ${{ inputs.auswahl == 'affected' && '0' || '1' }}
+          filter: ${{ inputs.auswahl == 'affected' && 'blob:none' || '' }}
       - uses: ./.github/actions/setup
         with:
           job-object: ${{ inputs.platform == 'windows' }}
+      # Einmal für alle Teile. Bash mit pipefail: Fehlt `basis`, wird der Job rot, statt still die ganze Stufe zu fahren.
+      - id: auswahl
+        if: inputs.auswahl == 'affected'
+        shell: bash
+        env:
+          BASIS: ${{ inputs.basis }}
+        run: git diff --name-only --no-renames "$BASIS...HEAD" | node scripts/quality/e2e-auswahl.mjs | tee -a "$GITHUB_OUTPUT"
       - run: npm run build:e2e
         timeout-minutes: 3
       - uses: actions/upload-artifact@v7
@@ -72,16 +106,20 @@ jobs:
           retention-days: 3
 
   electron:
-    name: Electron (${{ matrix.shard }}/3)
+    name: Electron (${{ matrix.shard }}/${{ strategy.job-total }})
     needs: build
     strategy:
-      fail-fast: true
+      fail-fast: ${{ github.event_name != 'schedule' }}
       matrix:
-        shard: [1, 2, 3]
+        shard: ${{ fromJSON(needs.build.outputs.teile || '[1, 2, 3]') }}
     runs-on: ${{ inputs.runner }}
     timeout-minutes: ${{ inputs.timeout }}
     env:
       TZ: Etc/UTC
+      # Der Trace kostete in der Fake-Stufe 12 % Fallzeit (testarchitektur/73): Vorgabe ist `wiederholung`, der erste
+      # Durchgang läuft ohne, jeder rote Fall danach einzeln mit Trace (scripts/lib/e2e-repeat.mjs). Die Wiederholung
+      # macht den Job nie grün. `an` zeichnet schon im ersten Durchgang auf, `aus` nie.
+      MINIMAP_E2E_TRACE: ${{ inputs.trace == 'an' && '1' || inputs.trace == 'aus' && '0' || 'wiederholung' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -97,10 +135,24 @@ jobs:
         with:
           name: e2e-build-${{ inputs.platform }}
       - name: Prüfe Electron
+        if: inputs.auswahl != 'affected'
         timeout-minutes: 12
-        run: node tests/e2e/run.mjs ${{ inputs.screenshots && '--screenshots' || '--stage=fake' }} --shard=${{ matrix.shard }}/3
+        shell: bash
         env:
+          STUFE: ${{ inputs.screenshots && '--screenshots' || '--stage=fake' }}
+          TEIL: ${{ matrix.shard }}
           MINIMAP_SCREENSHOT_OUTPUT_DIR: ${{ runner.temp }}/minimap-readme-screenshots
+        run: node tests/e2e/run.mjs "$STUFE" --shard="$TEIL/3"
+      # Die Dateien aus dem Job build, nach Zeit auf die Teile verteilt; leer heißt die ganze Stufe.
+      - name: Prüfe die betroffenen Specs
+        if: inputs.auswahl == 'affected'
+        timeout-minutes: 12
+        shell: bash
+        env:
+          DATEIEN: ${{ needs.build.outputs.dateien }}
+          TEIL: ${{ matrix.shard }}
+          TEILE: ${{ strategy.job-total }}
+        run: node tests/e2e/run.mjs --stage=fake --files="$DATEIEN" --shard="$TEIL/$TEILE"
       # Jeder Teil lädt die Bilder hoch, die in seinen Fällen entstanden; der Job screenshots fügt sie zusammen.
       - name: Lade README-Screenshots dieses Teils hoch
         if: inputs.screenshots
@@ -120,10 +172,13 @@ jobs:
   electron-stages:
     name: Weitere Electron-Stufen
     needs: electron
+    if: inputs.auswahl != 'affected'
     runs-on: ${{ inputs.runner }}
     timeout-minutes: ${{ inputs.timeout }}
     env:
       TZ: Etc/UTC
+      # Wie in den Teilen der Fake-Stufe (Job electron).
+      MINIMAP_E2E_TRACE: ${{ inputs.trace == 'an' && '1' || inputs.trace == 'aus' && '0' || 'wiederholung' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -146,11 +201,12 @@ jobs:
       - name: Prüfe die Stufe sprache
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: node tests/e2e/run.mjs --stage=sprache
-        timeout-minutes: 2
+        # Sonst wenige Sekunden; 4 Minuten lassen Platz für einen roten Fall samt Wiederholung mit Trace (testarchitektur/73).
+        timeout-minutes: 4
       - name: Prüfe die Stufe englisch
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: node tests/e2e/run.mjs --stage=englisch
-        timeout-minutes: 2
+        timeout-minutes: 4
       - name: Lade E2E-Protokolle und Fehlerbilder hoch
         if: always()
         uses: actions/upload-artifact@v7
@@ -197,6 +253,7 @@ jobs:
   package:
     name: Paket
     needs: electron
+    if: inputs.auswahl != 'affected'
     runs-on: ${{ inputs.runner }}
     timeout-minutes: ${{ inputs.package-timeout }}
     steps:

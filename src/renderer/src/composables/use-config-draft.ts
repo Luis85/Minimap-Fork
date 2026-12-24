@@ -9,33 +9,35 @@ import {
   canSaveConfig,
   checkedRoot,
   isRootError,
-  saveBlocker,
   saveEffect,
-  savedRoot
+  savedRoot,
+  shouldWrite
 } from '../workflow/config-dialog'
-import { footerNote, isDirty } from '../workflow/config-form'
+import { isDirty } from '../workflow/config-form'
 import { createBusy } from './use-busy'
 import { useMessages } from './use-i18n'
 
-/** Was der Entwurf liest und schreibt; der Dialog reicht Store, API und `emit` herein. */
+/** Was der Entwurf liest und schreibt; der Abschnitt reicht Store und API herein. */
 export interface ConfigDraftServices {
-  /** Der Stand im Store; ein neuer, während der Dialog offen ist, zählt als Ankunft (`arrivalOf`). */
+  /** Der Stand im Store; ein neuer, während der Abschnitt zu sehen ist, zählt als Ankunft (`arrivalOf`). */
   config: () => WorkflowConfig | undefined
   /** Die Spalten der Tickets, für den Namen einer neuen Spalte. */
   stages: () => string[]
   /** Prüft den Basisordner; `undefined`: Er passt. */
   checkRoot: (relative: string) => Promise<RootProblem | undefined>
-  saveConfig: ReturnType<typeof useWorkflowStateStore>['saveConfig']
-  saved: (text: string) => void
-  close: () => void
+  /** Schreibt, was der Aufruf aus der dann geltenden Konfiguration baut (nach allen Schreibvorgängen davor). */
+  updateConfig: ReturnType<typeof useWorkflowStateStore>['updateConfig']
 }
 
 /**
- * Der Entwurf im Reiter „Workflow“ von „Workflow konfigurieren“ (infrastructure/24). Geändert wird
- * eine Kopie; erst `save` schreibt. Ändert sich der Stand, während der Dialog offen ist (von außen
- * oder beim Speichern bemerkt), lädt ein unveränderter Entwurf still neu; ein geänderter bleibt,
- * bis du wählst (`conflict`, dann `reload` oder `keepEditing`). Der Basisordner wird beim Tippen
- * geprüft; nur die letzte Prüfung zählt. Schließen mit geändertem Entwurf fragt erst (`confirming`).
+ * Der Entwurf des Abschnitts „Workflow › Board“ (app-rahmen/90, früher der Dialog „Workflow konfigurieren“,
+ * infrastructure/24). Geändert wird eine Kopie; `save` schreibt sie, wenn sie geändert und gültig ist
+ * (`shouldWrite`). Ändert sich der Stand, während der Abschnitt zu sehen ist (von außen oder beim Speichern bemerkt),
+ * lädt ein unveränderter Entwurf still neu; ein geänderter bleibt, bis du wählst (`conflict`, dann `reload` oder
+ * `keepEditing`). Solange die Wahl offen ist, schreibt `save` nichts. Der eigene geschriebene Stand gilt nicht als
+ * Änderung von außen. Wer `save` ruft, während ein Schreiben läuft, bekommt danach ein weiteres; kam dabei das
+ * Verlassen, gilt es auch für das weitere. Der Basisordner wird geprüft, sobald er sich im Entwurf ändert; nur die
+ * letzte Prüfung zählt. `unwritten` nennt, was ungeschrieben blieb.
  */
 export function useConfigDraft(services: ConfigDraftServices) {
   const t = useMessages()
@@ -44,22 +46,32 @@ export function useConfigDraft(services: ConfigDraftServices) {
   /** Der Stand, von dem der Entwurf ausging: Gegen ihn zählt „geändert“. */
   const base = shallowRef<WorkflowConfig | undefined>(initial)
   const failure = ref<string>()
-  const confirming = ref(false)
   const conflict = ref<'save' | 'outside'>()
   const rootProblem = ref<RootProblem>()
   const rootChecked = ref(false)
   const { busy, run } = createBusy()
   const dirty = computed(() => isDirty(draft.value, base.value))
+  /** Ein eigenes Schreiben läuft: Ein neuer Stand in dieser Zeit ist keine Änderung von außen. */
+  let writing = false
+  /** `save` wurde gerufen, während ein Schreiben lief. */
+  let again = false
+  /** Der Abschnitt wird verlassen: gilt für jedes weitere Schreiben (Review: sonst vergäße es das zweite). */
+  let left = false
 
   function change(next: WorkflowConfig): void {
     draft.value = next
-    confirming.value = false
   }
 
   watch(services.config, (next) => {
-    const arrival = arrivalOf(next, base.value, dirty.value)
+    // Kam die Konfiguration erst nach dem Einhängen, beginnt der Entwurf mit ihr.
+    if (next && !draft.value) {
+      draft.value = structuredClone(next)
+      base.value = next
+      return
+    }
+    const arrival = arrivalOf(next, base.value, dirty.value, writing)
     if (!next || arrival === 'ignore') return
-    // Gleicher Inhalt, etwa nach „Im Repository speichern“: nichts zu entscheiden.
+    // Gleicher Inhalt, etwa nach „Im Repository speichern“ oder dem eigenen Schreiben: nichts zu entscheiden.
     if (arrival === 'rebase') return void (base.value = next)
     if (arrival === 'reload') {
       draft.value = structuredClone(next)
@@ -76,7 +88,6 @@ export function useConfigDraft(services: ConfigDraftServices) {
     draft.value = structuredClone(config)
     base.value = config
     conflict.value = undefined
-    confirming.value = false
     failure.value = undefined
   }
 
@@ -93,7 +104,7 @@ export function useConfigDraft(services: ConfigDraftServices) {
       rootChecked.value = false
       if (root === undefined) return
       const isLatest = nextCheck()
-      // Ein ungültiger Pfad kommt ohne Warten zurück: Der Hinweis steht gleich da.
+      // Ein ungültiger Pfad kommt ohne Warten zurück: Der Zustand steht gleich da.
       const pending = checkedRoot(root, services.checkRoot)
       const found = typeof pending === 'string' ? pending : await pending
       if (!isLatest()) return
@@ -110,66 +121,73 @@ export function useConfigDraft(services: ConfigDraftServices) {
   /** Einen fehlenden Ordner legt „Neues Feature“ an; er hält das Speichern nicht auf. */
   const rootError = computed(() => isRootError(rootProblem.value))
   const valid = computed(() => canSaveConfig(draft.value, rootChecked.value, rootProblem.value))
-  /**
-   * Hinweis oder Grund neben „Übernehmen“. Nur Anzeige: Die Regeln stehen in `valid`. Während der
-   * Prüfung des Ordners schweigt der Grund, sonst flackert er beim Tippen.
-   */
-  const note = computed(() => {
-    const reason = saveBlocker(draft.value, rootChecked.value, rootProblem.value)
-    const texts = t.value.workflow.config
-    return footerNote(
-      failure.value,
-      reason === 'root' ? texts.blockedRoot : reason === 'title' ? texts.blockedTitle : undefined
-    )
-  })
 
   async function write(config: WorkflowConfig): Promise<void> {
+    writing = true
     const effect = saveEffect(
-      await services.saveConfig({
+      await services.updateConfig((current) => ({
         ...config,
         root: savedRoot(config.root),
-        epics: services.config()?.epics ?? config.epics
-      })
+        // Epics und Prioritätslisten ändern sich an anderer Stelle; es gilt der Stand, wenn das Speichern dran ist.
+        epics: current?.epics ?? config.epics,
+        looseFeatures: current?.looseFeatures ?? config.looseFeatures
+      }))
     )
     if (effect.kind === 'rootProblem') rootProblem.value = effect.problem
     // Nichts geschrieben; der Store kennt jetzt den neuen Stand. Der Entwurf bleibt, bis du wählst.
     else if (effect.kind === 'conflict') conflict.value = 'save'
     else if (effect.kind === 'failure') failure.value = effect.message
-    else {
-      services.saved(t.value.workflow.config.saved)
-      services.close()
-    }
+    else saved(config, services.config() ?? config)
   }
 
-  async function save(): Promise<void> {
+  /** Geschrieben: Der Stand gilt als Basis; ein Entwurf ohne neue Eingabe nimmt ihn an, etwa den bereinigten Pfad. */
+  function saved(config: WorkflowConfig, stored: WorkflowConfig): void {
+    base.value = stored
+    if (draft.value === config) draft.value = structuredClone(stored)
+  }
+
+  /** Schreibt den Entwurf, wenn er es soll (`shouldWrite`); `leaving`: Der Abschnitt wird gerade verlassen. */
+  async function save(leaving = false): Promise<void> {
+    left ||= leaving
+    if (busy.value) return void (again = true)
     const config = draft.value
-    if (!config || !valid.value || busy.value) return
+    const state = { base: base.value, conflict: !!conflict.value, problem: rootProblem.value }
+    if (!config || !shouldWrite({ ...state, draft: config, rootChecked: rootChecked.value, leaving: left })) return
     failure.value = undefined
-    // Wer trotz Hinweis speichert, hat sich für den Entwurf entschieden.
-    if (conflict.value) keepEditing()
     try {
       await run(() => write(config))
     } catch (error) {
       failure.value = t.value.workflow.ticket.writeFailed(errorText(error))
+    } finally {
+      writing = false
     }
+    if (!again) return
+    again = false
+    await save()
+  }
+
+  /** Was nach dem letzten Schreiben ungeschrieben blieb: der Fehler, eine offene Wahl oder ein ungültiger Wert. */
+  function unwritten(): string | undefined {
+    if (!dirty.value) return undefined
+    if (failure.value) return failure.value
+    return conflict.value ? 'conflict' : 'invalid'
   }
 
   return {
     draft,
     busy,
     failure,
-    confirming,
     conflict,
     dirty,
     rootProblem,
     rootChecked,
     rootError,
     valid,
-    note,
     change,
     reload,
     keepEditing,
     addColumn,
-    save
+    save,
+    unwritten
   }
 }

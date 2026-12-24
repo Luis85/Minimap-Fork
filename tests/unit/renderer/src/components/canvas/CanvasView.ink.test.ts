@@ -38,7 +38,7 @@ async function openBoard(text = board()) {
     attach: true
   })
   boards.push(mounted.wrapper)
-  mounted.api.emit('whiteboards.update', {
+  mounted.api.emit('whiteboardLibrary.update', {
     scope: 'project',
     path: 'zeichnen.canvas',
     state: { kind: 'text', text, hash: HASH }

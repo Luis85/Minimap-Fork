@@ -6,7 +6,7 @@
  * nichts; ein Grund des Hauptprozesses steht im Dialog. Entfernen fragt über `dialogs.confirm`.
  */
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
-import type { WhiteboardScope } from '../../../../shared/contract/whiteboards'
+import type { WhiteboardScope } from '../../../../shared/contract/whiteboard-library'
 import { newTemplatePath, templateNameTaken } from '../../../../shared/whiteboards/template-path'
 import type { TemplateRequest } from '../../composables/use-whiteboard-templates'
 import { useMessages } from '../../composables/use-i18n'

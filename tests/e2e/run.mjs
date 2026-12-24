@@ -1,15 +1,35 @@
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { access, copyFile, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
-import { delimiter, join, resolve } from 'node:path'
+import { basename, delimiter, join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { installFakeClaude } from '../fake-claude/install.mjs'
 import { seedFixtures } from './fixtures/fixtures.mjs'
 import { emptyLoginHome } from '../../scripts/lib/login-home.mjs'
-import { KERN, e2eFiles, fileFilters, reportName, stageSpecs, timedShard } from '../../scripts/lib/e2e-plan.mjs'
+import {
+  KERN,
+  e2eFiles,
+  fileFilters,
+  outputName,
+  reportName,
+  stageSpecs,
+  timedShard
+} from '../../scripts/lib/e2e-plan.mjs'
 import { affectedSpecs } from '../../scripts/lib/e2e-affected.mjs'
+import { loadImpact } from '../../scripts/lib/e2e-impact.mjs'
 import { timedSpecs } from './timed-specs.mjs'
+import { listedCases } from './listed-cases.mjs'
+import { compareCases, interventionLines, verdictLines, verdictPasses } from '../../scripts/lib/e2e-expected.mjs'
+import { keepSeededProfile } from '../../scripts/lib/e2e-profile.mjs'
+import {
+  REPEAT_BUDGET_MS,
+  planLine,
+  repeatLines,
+  repeatOutcome,
+  repeatPlan,
+  tracePasses
+} from '../../scripts/lib/e2e-repeat.mjs'
 
 const screenshots = process.argv.includes('--screenshots')
 // `--real-only`: nur die zweite Stufe, etwa beim Arbeiten an ihr.
@@ -37,7 +57,6 @@ if (shard !== undefined) {
     process.exit(1)
   }
 }
-const shardCount = shardParts ? Number(shardParts[2]) : 1
 // `--part=<i>`: ein Teil aus parallel.mjs, der seine Dateien mit `--files` bekommt. Die Nummer
 // steht wie die von `--shard` im Namen des Berichts (`fake-<i>-result.json`).
 const part = process.argv.find((arg) => arg.startsWith('--part='))?.slice('--part='.length)
@@ -74,8 +93,10 @@ function affectedFilters(argv) {
   const ref = arg.slice('--affected='.length) || 'main'
   const specs = stageSpecs(import.meta.dirname)
   const changed = changedPaths(ref)
+  // Die gemessene Zuordnung (testarchitektur/71), sonst allein die Tabelle.
+  const impact = loadImpact(join(import.meta.dirname, 'impact.json'))
   const selection = changed
-    ? affectedSpecs(changed, specs)
+    ? affectedSpecs(changed, specs, impact)
     : /** @type {const} */ ({ scope: 'all', path: `keine Abzweigung von ${ref} gefunden` })
   if (selection.scope === 'all') {
     console.log(`Betroffen: die ganze erste Stufe (${selection.path}).`)
@@ -97,11 +118,19 @@ const affected = affectedFilters(process.argv)
 // `--list` mit `--affected`: nur nennen, nicht fahren.
 if (affected && process.argv.includes('--list')) process.exit(0)
 
-/** Die Dateien des Teils nach Zeit (`--shard` der ersten Stufe ohne eigene Auswahl), sonst `undefined`. */
+/**
+ * Die Dateien des Teils nach Zeit (`--shard` der ersten Stufe), sonst `undefined`. Mit `--files`, `--kern` oder
+ * `--affected` teilt er nur deren Dateien (testarchitektur/65: Entwürfe in der CI). Ein leerer Teil endet grün, bevor
+ * Playwright listet: Die Fallliste verlangt sonst mindestens einen Fall (scripts/lib/e2e-expected.mjs).
+ */
 async function timedShardFiles() {
-  if (!shardParts || !(only === 'fake' || screenshots) || affected || e2eFiles(process.argv)) return undefined
+  if (!shardParts || !(only === 'fake' || screenshots)) return undefined
   const timed = await timedSpecs()
-  const chosen = timed && timedShard(timed.specs, timed.timings, Number(shardParts[1]), Number(shardParts[2]))
+  const filters = (affected ? affected.filters : e2eFiles(process.argv))?.map((filter) => new RegExp(filter))
+  const pool = filters
+    ? timed?.specs.filter((spec) => filters.some((filter) => filter.test(`/e2e/${spec}`)))
+    : timed?.specs
+  const chosen = timed && pool && timedShard(pool, timed.timings, Number(shardParts[1]), Number(shardParts[2]))
   if (!chosen) return undefined
   if (!chosen.length) {
     console.log(`--shard=${shard}: Weniger Spec-Dateien als Teile, dieser Teil bleibt leer.`)
@@ -111,7 +140,7 @@ async function timedShardFiles() {
   return chosen
 }
 const timedFiles = await timedShardFiles()
-const files = affected ? affected.filters : timedFiles ? fileFilters(timedFiles) : e2eFiles(process.argv)
+const files = timedFiles ? fileFilters(timedFiles) : affected ? affected.filters : e2eFiles(process.argv)
 // Ein Teil nach Zeit hat seine Dateien schon; Playwright teilt dann nicht noch einmal.
 const playwrightShard = timedFiles ? undefined : shard
 const firstStageOnly = files !== undefined || affected !== undefined
@@ -130,7 +159,7 @@ process.env.MINIMAP_LANGUAGE = 'de'
  * Unter Linux läuft jede Stufe auf einer eigenen, virtuellen Anzeige (`xvfb-run`), wenn es
  * installiert ist: Auf dem echten Bildschirm bekommt ein offenes Fenster keine Bilder mehr,
  * sobald der Bildschirm ausgeht oder gesperrt wird, und die Fälle laufen in Zeitüberschreitungen
- * (testing/20). `MINIMAP_E2E_DISPLAY=host` nimmt den echten Bildschirm, etwa zum Zusehen.
+ * (testarchitektur/18). `MINIMAP_E2E_DISPLAY=host` nimmt den echten Bildschirm, etwa zum Zusehen.
  */
 async function virtualDisplay() {
   if (process.platform !== 'linux' || process.env.MINIMAP_E2E_DISPLAY === 'host') return undefined
@@ -177,80 +206,168 @@ if (process.platform === 'darwin' && !process.env.CI) {
   }
 }
 
-/**
- * Mindestzahl bestandener Fälle je Stufe: Ein Lauf, der kaum etwas findet (falscher Filter, Specs
- * verschoben), gilt nicht als Erfolg. Bewusst unter dem Ist, damit einzelne Fälle dazukommen oder
- * wegfallen dürfen: Fake 90 % der Journeys und Eigenschaften, abgerundet (app-rahmen/77: 146 Fälle, davon
- * 131), als Puffer für ungleiche Teile; übersprungen wird unter keinem System ein Fall (Plattformverhalten
- * prüfen Unit-, Komponenten- und PTY-Tests). Real ~80 % von 31 Fällen, davon drei nur unter Windows.
- */
-const minimumPassed = { fake: 131, real: 25, sprache: 1, englisch: 1 }
-/**
- * Mit MINIMAP_E2E_GREP oder einer Auswahl von Dateien läuft absichtlich nur ein Teil; dann genügt ein bestandener
- * Fall. Ein Teil von `--shard` trägt seinen Anteil an der Mindestzahl. Teile nach Zeit sind nach Fällen ungleich
- * (nach testing/60 unter Windows 37 Fälle in Teil 1 bei 44 als gleichem Anteil): Sie tragen die Hälfte ihres
- * Anteils, genug gegen einen leeren oder falsch gefilterten Teil.
- */
-const minimumFor = (stage) =>
-  process.env.MINIMAP_E2E_GREP || (files && !timedFiles)
-    ? 1
-    : Math.max(1, Math.floor((minimumPassed[stage] ?? 1) / shardCount / (timedFiles ? 2 : 1)))
+/** Der Protokollordner des Laufs. @param {string} root Testprofil der Stufe, falls keiner gesetzt ist */
+const artifactsOf = (root) => process.env.MINIMAP_E2E_ARTIFACTS ?? root
 
-/** Startet Playwright für eine Stufe in einem eigenen, temporären Testprofil. */
-async function runStage(stage, prepare) {
-  if ((only && only !== stage) || skipped.includes(stage) || (firstStageOnly && !only && stage !== 'fake')) return
+/** JSON aus Text, bei ungültigem Text `undefined`. @param {string} text @returns {unknown} */
+function parsedJson(text) {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * @typedef {{ output: string, args: string[], trace?: string | undefined, grep?: string, artifacts?: string }} Pass
+ * Ein Durchgang: Ordner für Playwright (`outputName`) unter den Protokollen, Argumente (Teil, Dateien), dazu
+ * MINIMAP_E2E_TRACE, MINIMAP_E2E_GREP und der Protokollordner, falls er sie anders braucht als der Lauf.
+ * @typedef {{ root: string, mismatches: string, list: unknown, report: string, mismatched: string,
+ *   verdict: import('../../scripts/lib/e2e-expected.mjs').Verdict, exitCode: number | null,
+ *   signal: string | null, after: (() => Promise<void>) | undefined }} PassOutcome
+ */
+
+/**
+ * Ein Durchgang von Playwright für eine Stufe in einem eigenen, temporären Testprofil. `conclude` bekommt das Ergebnis,
+ * solange das Profil noch da ist (die README-Bilder liegen darin).
+ * @template T
+ * @param {string} stage
+ * @param {(root: string, env: NodeJS.ProcessEnv) => Promise<(() => Promise<void>) | undefined>} prepare
+ * @param {Pass} pass
+ * @param {(outcome: PassOutcome) => Promise<T>} conclude
+ * @returns {Promise<T>}
+ */
+async function playwrightPass(stage, prepare, pass, conclude) {
   const root = await realpath(await mkdtemp(join(tmpdir(), `minimap-e2e-${stage}-`)))
+  const logs = pass.artifacts ?? artifactsOf(root)
   // Hierhin schreibt harness.mjs, was der Hauptprozess schickte und nicht zum Vertrag passte (testing/29).
   const mismatches = join(root, 'contract-mismatches.log')
+  // Hierhin schreibt support/interventions.mjs, was das Gerüst wiederholen oder hart beenden musste (testarchitektur/96).
+  const interventions = join(root, 'interventions.log')
+  /** @type {NodeJS.ProcessEnv} */
   const env = {
     ...process.env,
     MINIMAP_E2E_ROOT: root,
     MINIMAP_E2E_MISMATCHES: mismatches,
+    MINIMAP_E2E_INTERVENTIONS: interventions,
     MINIMAP_E2E_STAGE: stage,
-    CLAUDE_CONFIG_DIR: join(root, 'claude')
+    // Je Stufe und Teil ein eigener Ordner für Playwright (`outputDir` in playwright.config.mjs).
+    MINIMAP_E2E_OUTPUT: join(logs, pass.output),
+    MINIMAP_E2E_ARTIFACTS: logs,
+    CLAUDE_CONFIG_DIR: join(root, 'claude'),
+    ...(pass.trace === undefined ? {} : { MINIMAP_E2E_TRACE: pass.trace }),
+    ...(pass.grep === undefined ? {} : { MINIMAP_E2E_GREP: pass.grep })
   }
   try {
     const after = await prepare(root, env)
+    await keepSeededProfile(root)
     const cli = fileURLToPath(import.meta.resolve('@playwright/test/cli'))
     const config = join(import.meta.dirname, 'playwright.config.mjs')
-    const command = [
-      process.execPath,
-      cli,
-      'test',
-      '--config',
-      config,
-      ...(playwrightShard ? ['--shard', playwrightShard] : []),
-      ...(stage === 'fake' ? (files ?? []) : [])
-    ]
+    const command = [process.execPath, cli, 'test', '--config', config, ...pass.args]
+    // Die Fälle derselben Auswahl, gegen die der Lauf danach geprüft wird (scripts/lib/e2e-expected.mjs).
+    const list = await listedCases(process.execPath, command.slice(1), env)
     const [file, ...args] = display ? [...display, ...command] : command
     if (file === undefined) throw new Error('Kein Programm zum Starten der Suite.')
     const worker = spawn(file, args, { stdio: 'inherit', env })
     const [exitCode, signal] = await once(worker, 'close')
-
-    // Der JSON-Bericht entsteht erst, wenn Playwright samt Abbau der App fertig ist. Er bleibt
-    // bei den Protokollen: `scripts/measure/e2e-timings.mjs` liest daraus die Zeiten je Datei.
+    // Der JSON-Bericht entsteht erst, wenn Playwright samt Abbau der App fertig ist.
     const report = await readFile(join(root, 'result.json'), 'utf8').catch(() => '{}')
-    await writeFile(join(process.env.MINIMAP_E2E_ARTIFACTS ?? root, reportName(stage, part ?? shardParts?.[1])), report)
-    const { stats } = JSON.parse(report)
-    const passed = stats?.expected ?? 0
-    const failed = (stats?.unexpected ?? 0) + (stats?.flaky ?? 0)
     const mismatched = (await readFile(mismatches, 'utf8').catch(() => '')).trim()
-    if (mismatched) {
-      await copyFile(mismatches, join(process.env.MINIMAP_E2E_ARTIFACTS ?? root, `${stage}-contract-mismatches.log`))
-      throw new Error(
-        `E2E (${stage}) fehlgeschlagen: Der Hauptprozess schickte, was nicht zum Vertrag passt:\n${mismatched}`
-      )
-    }
-    if (exitCode !== 0 || passed < minimumFor(stage) || failed !== 0) {
-      throw new Error(
-        `E2E (${stage}) fehlgeschlagen (${passed} Fälle bestanden, mindestens ${minimumFor(stage)} erwartet, ${failed} fehlgeschlagen, ${signal ?? `Exit-Code ${exitCode}`}).`
-      )
-    }
-    console.log(`E2E (${stage}) abgeschlossen: ${passed} Fälle bestanden, ${stats.skipped} übersprungen.`)
-    await after?.()
+    // Ein abgeschnittener Bericht gilt als unlesbar und steht so im Urteil (scripts/lib/e2e-expected.mjs).
+    const intervened = (await readFile(interventions, 'utf8').catch(() => '')).trim()
+    const verdict = compareCases(list, parsedJson(report), {
+      contract: mismatched ? mismatched.split('\n') : [],
+      interventions: intervened ? intervened.split('\n') : []
+    })
+    // Auch ein grüner Job der CI zeigt den Eingriff als Anmerkung.
+    if (process.env.GITHUB_ACTIONS)
+      for (const line of verdict.interventions) console.log(`::warning title=E2E (${stage})::${line}`)
+    return await conclude({ root, mismatches, list, report, mismatched, verdict, exitCode, signal, after })
   } finally {
     await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
   }
+}
+
+/**
+ * Mit MINIMAP_E2E_TRACE=wiederholung (CI): jeder gescheiterte Fall einzeln noch einmal, mit Trace, nur zur Diagnose
+ * (scripts/lib/e2e-repeat.mjs). Alles der Wiederholung liegt unter `<stufe>[-<teil>]-wiederholung/` (Bild des
+ * Fensters, je Fall `playwright-<n>/`), damit sie nichts des ersten Durchgangs überschreibt. Die Zusammenfassung
+ * daneben entsteht nach jedem Fall neu: Bricht die CI den Schritt ab (Frist, `fail-fast`), bleibt, was schon lief.
+ * Am Urteil des Laufs ändert das nichts.
+ * @param {string} stage
+ * @param {(root: string, env: NodeJS.ProcessEnv) => Promise<(() => Promise<void>) | undefined>} prepare
+ * @param {import('../../scripts/lib/e2e-expected.mjs').Verdict} verdict
+ * @param {{ trace: string, name: string | undefined, dir: string }} options
+ */
+async function repeatFailures(stage, prepare, verdict, { trace, name, dir }) {
+  const plan = repeatPlan(verdict)
+  const line = planLine(plan)
+  if (line) console.log(line)
+  if (!('cases' in plan)) return
+  const summary = join(dir, reportName(stage, name, 'wiederholung'))
+  const folder = basename(summary, '.json')
+  const started = Date.now()
+  /** @type {import('../../scripts/lib/e2e-repeat.mjs').RepeatedCase[]} */
+  const entries = []
+  for (const [index, failed] of plan.cases.entries()) {
+    if (Date.now() - started > REPEAT_BUDGET_MS) {
+      entries.push({ path: failed.path, outcome: 'skipped', output: '' })
+      continue
+    }
+    const output = `playwright-${index + 1}`
+    console.log(`Einzeln mit Trace: ${failed.path}`)
+    // Datei und Titel: MINIMAP_E2E_GREP allein wählt jeden Fall, dessen Titel den Text enthält.
+    const args = fileFilters([failed.file]) ?? []
+    const pass = { output, trace, grep: failed.title, args, artifacts: join(dir, folder) }
+    const repeated = await playwrightPass(stage, prepare, pass, async ({ verdict }) => verdict).catch(() => undefined)
+    if (repeated?.interventions.length) console.log(interventionLines(repeated).join('\n'))
+    entries.push({ path: failed.path, outcome: repeatOutcome(repeated), output: `${folder}/${output}` })
+    await writeFile(summary, JSON.stringify({ cases: entries }, null, 2))
+  }
+  console.log(repeatLines(entries).join('\n'))
+  await writeFile(summary, JSON.stringify({ cases: entries }, null, 2))
+}
+
+/** Startet Playwright für eine Stufe; scheitert sie, mit MINIMAP_E2E_TRACE=wiederholung danach die Wiederholung. */
+async function runStage(stage, prepare) {
+  if ((only && only !== stage) || skipped.includes(stage) || (firstStageOnly && !only && stage !== 'fake')) return
+  const name = part ?? shardParts?.[1]
+  const traces = tracePasses(process.env.MINIMAP_E2E_TRACE)
+  const args = [...(playwrightShard ? ['--shard', playwrightShard] : []), ...(stage === 'fake' ? (files ?? []) : [])]
+  const pass = { output: outputName(stage, name), args, trace: traces.first }
+  await playwrightPass(stage, prepare, pass, async (outcome) => {
+    const { root, mismatches, list, report, mismatched, verdict, exitCode, signal, after } = outcome
+    // Bericht, Liste und Urteil bleiben bei den Protokollen: `scripts/measure/e2e-timings.mjs` liest die Zeiten je
+    // Datei aus dem Bericht.
+    const saved = (/** @type {'result' | 'list' | 'verdict' | 'contract-mismatches'} */ kind) =>
+      join(artifactsOf(root), reportName(stage, name, kind))
+    if (mismatched) await copyFile(mismatches, saved('contract-mismatches'))
+    await writeFile(saved('result'), report)
+    await writeFile(saved('list'), JSON.stringify(list ?? {}))
+    // Das Urteil liest parallel.mjs, bevor es gescheiterte Fälle einzeln wiederholt; Fehler außerhalb der Fälle und
+    // Abweichungen vom Vertrag stehen darin, damit es dann nicht wiederholt.
+    await writeFile(saved('verdict'), JSON.stringify(verdict, null, 2))
+    if (mismatched) {
+      throw new Error(
+        `E2E (${stage}) fehlgeschlagen: Der Hauptprozess schickte, was nicht zum Vertrag passt:\n${[mismatched, ...interventionLines(verdict)].join('\n')}`
+      )
+    }
+    // Jeder Fall, den Playwright für die Auswahl listet, ist bestanden; nur `test.fixme` (Quarantäne) zählt nicht.
+    const lines = verdictLines(verdict).join('\n')
+    if (exitCode !== 0 || !verdictPasses(verdict)) {
+      const failure = new Error(`E2E (${stage}) fehlgeschlagen (${signal ?? `Exit-Code ${exitCode}`}): ${lines}`)
+      // Die Wiederholung macht den Lauf nie grün, und ihr eigener Fehler verdeckt nicht den des Laufs.
+      if (traces.repeat) {
+        const options = { trace: traces.repeat, name, dir: artifactsOf(root) }
+        await repeatFailures(stage, prepare, verdict, options).catch((error) =>
+          console.warn(`Wiederholung abgebrochen: ${error instanceof Error ? error.message : error}`)
+        )
+      }
+      throw failure
+    }
+    console.log(`E2E (${stage}) abgeschlossen: ${lines}`)
+    await after?.()
+  })
 }
 
 // Erste Stufe: Die Plattform ist ersetzt (tests/fakes/platform.ts).

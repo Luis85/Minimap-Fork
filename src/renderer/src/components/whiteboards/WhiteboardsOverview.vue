@@ -13,7 +13,7 @@
  * und „Nach hinten“ im Kachelmenü (whiteboards/05). Beides gilt nur für die gezeigte Ansicht.
  */
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
-import type { WhiteboardLibrary } from '../../../../shared/contract/whiteboards'
+import type { WhiteboardLibrary } from '../../../../shared/contract/whiteboard-library'
 import { groupPathText, groupTree } from '../../../../shared/whiteboards/group-tree'
 import { useMessages } from '../../composables/use-i18n'
 import { useNewWhiteboard } from '../../composables/use-new-whiteboard'

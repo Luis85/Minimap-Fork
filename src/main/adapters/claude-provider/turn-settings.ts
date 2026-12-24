@@ -37,9 +37,11 @@ type Places = Pick<HostPlatform, 'claudeDir' | 'managedSettingsDir'> &
 
 export interface ClaudeTurnSettings {
   available(): Promise<boolean>
-  inboxCommand?(): Promise<string | undefined>
+  /** Das mitgelieferte Programm für verwaltete MCP-Werkzeuge eines Zugs (`managedMcp`, heute das der Inbox). */
+  managedMcpCommand?(): Promise<string | undefined>
   permissions(): Promise<object | undefined>
-  savedBackgroundOptions?(attachId: string, sessionId: string, cwd: string): Promise<boolean>
+  /** `modes`: die Modi des wirksamen Aufrufs von `claude.turn`, mit denen die Session gestartet sein darf. */
+  savedBackgroundOptions?(attachId: string, sessionId: string, cwd: string, modes: readonly string[]): Promise<boolean>
 }
 
 async function absent(file: string): Promise<boolean> {
@@ -82,16 +84,16 @@ export function claudeTurnSettings(platform: Places): ClaudeTurnSettings {
   }
 
   return {
-    async inboxCommand() {
+    async managedMcpCommand() {
       const base = process.resourcesPath
       if (!platform.id || !base || !isAbsolute(base)) return
       const file = join(base, 'bin', platform.id === 'win32' ? 'minimap-inbox.exe' : 'minimap-inbox')
       const info = await lstat(file).catch(() => undefined)
       if (info?.isFile()) return file
     },
-    async savedBackgroundOptions(attachId, sessionId, cwd) {
+    async savedBackgroundOptions(attachId, sessionId, cwd, modes) {
       const folder = await configDir()
-      return folder !== undefined && savedBackgroundOptions(folder, attachId, sessionId, cwd)
+      return folder !== undefined && savedBackgroundOptions(folder, attachId, sessionId, cwd, modes)
     },
     async available() {
       const user = await configDir()

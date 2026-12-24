@@ -11,6 +11,7 @@ import {
   fail,
   finish,
   isComplete,
+  isShown,
   isSlow,
   reach,
   shownSteps,
@@ -397,5 +398,14 @@ describe('Eingabe ins Terminal vor dem ersten Bild', () => {
       sent: []
     })
     expect(run(['eins\rzwei'])).toEqual({ typed: 'eins\nzwei', sent: [] })
+  })
+})
+
+describe('Wann das Terminal einer Session zu sehen ist (infrastructure/27)', () => {
+  it('ohne Aufbau gleich, sonst erst mit dem letzten Schritt; ein gesperrter Neustart ändert daran nichts', () => {
+    expect(isShown(undefined)).toBe(true)
+    expect(isShown(attachBuild(0))).toBe(false)
+    expect(isShown(finish(attachBuild(0), 10))).toBe(true)
+    expect(isShown({ ...finish(attachBuild(0), 10), restartBlocked: true })).toBe(true)
   })
 })

@@ -1,7 +1,7 @@
 import { computed, ref, watch } from 'vue'
 import type { InboxGrant } from '../../../shared/agent-inbox/access'
 import type { InboxDiagnostic } from '../../../shared/agent-inbox/model'
-import { presetRights, profilePresets, type ProfilePreset } from '../../../shared/agent-inbox/profile-presets'
+import type { ProfilePreset } from '../../../shared/agent-inbox/profile-presets'
 import {
   inboxProfileId,
   type InboxProfileOpenResult,
@@ -10,8 +10,17 @@ import {
   type InboxProfileWriteResult
 } from '../../../shared/agent-inbox/profile-edit'
 import type { InboxPreferences } from '../../../shared/agent-inbox/view-memory'
-import { agentMark, editableProfile, type ProfileDialog } from '../agent-inbox/profiles'
+import {
+  agentMark,
+  confirmsSave,
+  editableProfile,
+  preparedFields,
+  profileCommand,
+  requestedFields,
+  type ProfileDialog
+} from '../agent-inbox/profiles'
 import { latest } from '../util/latest'
+import { useFullConfirmation } from './use-full-confirmation'
 import { useMessages } from './use-i18n'
 
 type Marks = NonNullable<InboxPreferences['marks']>
@@ -34,23 +43,12 @@ interface ProfileInputs {
   grant?: InboxGrant | undefined
 }
 
-/** Felder für einen Agenten, den ein externes Postfach angefragt hat: aus, nur an den Menschen. */
-function requestedFields(requested: NonNullable<InboxGrant['requested']>) {
-  return {
-    ...editableProfile(),
-    name: requested.name,
-    provider: 'mailbox' as const,
-    activation: 'disabled' as const,
-    capabilities: requested.capabilities ?? [],
-    allowedTargets: ['human:owner']
-  }
-}
-
 /**
  * Anlegen und Bearbeiten von Agentenprofilen der Inbox (infrastructure/24): erst Name oder Vorlage
  * (`prep`), dann die Felder mit Vorschau der Datei. „Speichern“ holt die Vorschau; braucht sie
  * eine Freigabe, zeigt der Dialog erst die Rechte (`review`) und speichert mit „Erlauben“. Jede
  * Änderung an den Feldern verwirft Vorschau und Rückfrage; eine ältere Vorschau zählt dann nicht.
+ * Mit `full` wartet jedes Speichern zuerst auf „Bestätigen“ an Ort und Stelle (`fullPending`, cli-aufrufe/41).
  */
 export function useInboxProfileEditor(inputs: ProfileInputs, services: ProfileServices) {
   const t = useMessages()
@@ -64,6 +62,7 @@ export function useInboxProfileEditor(inputs: ProfileInputs, services: ProfileSe
   const mark = ref(requested ? agentMark(requested.actor.slice(6), true) : agentMark('', false))
   const preview = ref<Extract<InboxProfilePreview, { ok: true }>>()
   const review = ref(false)
+  const full = useFullConfirmation((_: true) => save(true))
   const previewOpen = ref(false)
   const canContinue = computed(() => !!fields.value.name.trim() || !!preset.value)
   const external = computed(() => fields.value.provider === 'mailbox')
@@ -77,6 +76,7 @@ export function useInboxProfileEditor(inputs: ProfileInputs, services: ProfileSe
       next()
       preview.value = undefined
       review.value = false
+      full.cancel()
     },
     { deep: true, flush: 'sync' }
   )
@@ -91,32 +91,15 @@ export function useInboxProfileEditor(inputs: ProfileInputs, services: ProfileSe
   )
 
   function prepare(): void {
-    const name = fields.value.name.trim()
-    const role = preset.value
-    if (!name && !role) return
-    if (role) {
-      const [label, prompt] = t.value.inboxProfile.presets[role]
-      fields.value.name = name || label || role
-      fields.value.description = label ?? ''
-      fields.value.body = prompt ?? ''
-      fields.value.capabilities = [...profilePresets[role]]
-      fields.value.capabilityProfile = presetRights(role)
-    }
-    if (external.value) {
-      fields.value.activation = 'disabled'
-      fields.value.capabilityProfile = 'read-only'
-      fields.value.body = ''
-    }
-    mark.value = agentMark(inboxProfileId(fields.value.name), external.value)
+    const prepared = preparedFields(fields.value, preset.value, t.value.inboxProfile.presets)
+    if (!prepared) return
+    fields.value = prepared
+    mark.value = agentMark(inboxProfileId(prepared.name), external.value)
     prep.value = false
     void services.focus()
   }
 
-  function command(): InboxProfileWrite | undefined {
-    const active = dialog.value
-    if (active.kind === 'list' || !fields.value.name.trim()) return
-    return { ...active, ...(requested ? { id: requested.actor.slice(6) } : {}), fields: { ...fields.value } }
-  }
+  const command = (): InboxProfileWrite | undefined => profileCommand(dialog.value, fields.value, requested?.actor)
 
   async function showPreview(): Promise<void> {
     const value = command()
@@ -143,6 +126,7 @@ export function useInboxProfileEditor(inputs: ProfileInputs, services: ProfileSe
   }
 
   function cancel(): void {
+    if (full.cancel()) return
     if (review.value) review.value = false
     else if (inputs.initial === 'new' || inputs.editId) services.close()
     else showList()
@@ -197,10 +181,11 @@ export function useInboxProfileEditor(inputs: ProfileInputs, services: ProfileSe
     else showList()
   }
 
-  async function save(): Promise<void> {
+  async function save(confirmed = false): Promise<void> {
     if (prep.value) return prepare()
     const input = command()
-    if (!input || busy.value) return
+    if (!input || busy.value || (full.pending.value && !confirmed)) return
+    if (full.ask(!confirmed && !review.value && confirmsSave(fields.value) ? true : undefined)) return
     clearTimeout(refresh)
     busy.value = true
     error.value = undefined
@@ -209,6 +194,11 @@ export function useInboxProfileEditor(inputs: ProfileInputs, services: ProfileSe
     } finally {
       busy.value = false
     }
+  }
+
+  /** „Bestätigen“ an Ort und Stelle: speichert weiter wie „Speichern“, mit Vorschau und Freigabe der Rechte. */
+  async function confirmFull(): Promise<void> {
+    if (!busy.value) await full.confirm()
   }
 
   function dispose(): void {
@@ -228,13 +218,15 @@ export function useInboxProfileEditor(inputs: ProfileInputs, services: ProfileSe
     mark,
     preview,
     review,
+    fullPending: full.pending,
     canContinue,
     id,
     setPreviewOpen,
     cancel,
     newProfile,
     editProfile,
-    save,
+    save: () => save(),
+    confirmFull,
     dispose
   }
 }

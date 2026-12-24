@@ -4,6 +4,7 @@ import { externalSchema, externalRequest } from './external'
 import { gitActionSchema } from './git'
 import { serviceActionSchema, workflowCall } from './service'
 import * as v from 'valibot'
+import { storedCapabilityProfileSchema } from '../agent-provider'
 import { relativePath } from '../workflow/paths'
 import { readWorkflow, type WorkflowDefinition } from './model'
 import type { ImportSummary } from '../contract/workflows'
@@ -42,7 +43,7 @@ const settings = v.object({
   dependsOn: v.optional(v.array(name)),
   taskList: v.optional(v.array(v.object({ id: name, dependsOn: v.optional(v.array(name)) }))),
   completion: v.optional(v.union([completion, v.array(completion)])),
-  rights: v.optional(v.picklist(['read-only', 'edit', 'full'])),
+  rights: v.optional(storedCapabilityProfileSchema),
   isolation: v.optional(v.picklist(['worktree', 'workspace'])),
   onError: v.optional(name),
   onTimeout: v.optional(name),

@@ -1,7 +1,10 @@
 name: Flake-Lauf
 
-# Nachts auf main und von Hand (testing/62): Die E2E-Stufe `fake` und der Rauchtest im Browser (`test:web`) laufen
-# n-mal hintereinander je System (Linux, Windows, macOS). Die Flake-Liste (Läufe, Fehler und erste Meldung je Fall)
+# Nachts auf main und von Hand (testing/62): Die E2E-Stufe `fake` läuft n-mal hintereinander je System (Linux,
+# Windows, macOS), der Rauchtest im Browser (`test:web`) unter Windows und macOS. Unter Linux gilt der Rauchtest nicht
+# (testarchitektur/23, testarchitektur/67): Seine Maße gelten für die Schriften von macOS und Windows, unter Linux bricht eine Leiste
+# bei 200 % um; dazu bekommt dort nur WebKit nach Esc den Fokus nicht zurück (Ursache offen, Chromium besteht).
+# Nachts läuft er sonst nur unter macOS (electron-e2e.yml, Job `browser`). Die Flake-Liste (Läufe, Fehler und erste Meldung je Fall)
 # steht in der Zusammenfassung des Laufs und als Artefakt. Sie entscheidet über die Quarantäne (docs/electron-testing.md,
 # „Flakes und Quarantäne“); `retries` bleibt 0.
 on:
@@ -63,15 +66,19 @@ jobs:
           # Linux zuerst: Dort laufen die E2E bei jedem Pull Request (infrastructure/22, ADR 0023).
           - platform: linux
             runner: ubuntu-24.04
-            browsers: chromium webkit
+            # Kein test:web unter Linux (testarchitektur/67, siehe oben): keine Browser, kein Clickdummy, keine Gruppe `web`.
+            groups: fake
+            browsers: ''
             web: ''
           - platform: windows
             runner: windows-2025
+            groups: fake,web
             # WebKit nicht unter Windows (Spec CI-Tempo, Entscheidung 5).
             browsers: chromium
             web: --project=chromium
           - platform: macos
             runner: macos-15
+            groups: fake,web
             browsers: chromium webkit
             web: ''
     runs-on: ${{ matrix.runner }}
@@ -93,7 +100,8 @@ jobs:
         timeout-minutes: 3
       - run: npm run build:e2e
         timeout-minutes: 3
-      - run: npx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} ${{ matrix.browsers }}
+      - run: npx playwright install ${{ matrix.browsers }}
+        if: matrix.browsers != ''
         timeout-minutes: 5
       # Ubuntu 24.04 sperrt unprivilegierte User-Namespaces per AppArmor; ohne sie startet die Sandbox von Chromium
       # nicht. run.mjs startet die Stufe selbst unter xvfb-run.
@@ -101,7 +109,8 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       # test:web öffnet den Piloten der Clickdummy-Werkbank als gebaute Datei über file:/// (user-interface/16, 17).
-      - run: npm run clickdummy:build -- hotkeys-anzeigen/uebersicht
+      - run: npm run clickdummy:build -- hotkeys-anzeigen/uebersicht --app
+        if: contains(matrix.groups, 'web')
         timeout-minutes: 3
       # Ein roter Durchgang hält die Schleife nicht an: Jeder Bericht zählt. tests/e2e/run.mjs legt seinen Bericht
       # als fake-result.json bei den Protokollen ab (MINIMAP_E2E_ARTIFACTS); fehlt er, nennt die Auswertung den
@@ -112,6 +121,7 @@ jobs:
         env:
           WIEDERHOLUNGEN: ${{ needs.plan.outputs.wiederholungen }}
           WEB: ${{ matrix.web }}
+          GRUPPEN: ${{ matrix.groups }}
         run: |
           temp="${RUNNER_TEMP//\\//}"
           mkdir -p "$temp/flakes"
@@ -121,7 +131,10 @@ jobs:
             mkdir -p "$MINIMAP_E2E_ARTIFACTS"
             node tests/e2e/run.mjs --stage=fake || echo "::warning::Durchgang $i, Stufe fake: Exit-Code $?"
             cp "$MINIMAP_E2E_ARTIFACTS/fake-result.json" "$temp/flakes/fake-$i.json" || true
+            # Das Urteil nennt die Eingriffe des Gerüsts; „Nachtlauf melden“ liest sie daraus (testarchitektur/96).
+            cp "$MINIMAP_E2E_ARTIFACTS/fake-verdict.json" "$temp/flakes/fake-$i-eingriffe.json" || true
             echo "::endgroup::"
+            [[ ",$GRUPPEN," == *,web,* ]] || continue
             echo "::group::Durchgang $i von $WIEDERHOLUNGEN: test:web"
             PLAYWRIGHT_JSON_OUTPUT_FILE="$temp/flakes/web-$i.json" \
               npx playwright test --config tests/web/playwright.config.mjs --reporter=list,json $WEB \
@@ -135,7 +148,7 @@ jobs:
           WIEDERHOLUNGEN: ${{ needs.plan.outputs.wiederholungen }}
         run: |
           temp="${RUNNER_TEMP//\\//}"
-          node scripts/measure/flakes.mjs --dir="$temp/flakes" --runs="$WIEDERHOLUNGEN" --groups=fake,web \
+          node scripts/measure/flakes.mjs --dir="$temp/flakes" --runs="$WIEDERHOLUNGEN" --groups=${{ matrix.groups }} \
             --system=${{ matrix.platform }} --json="$temp/flakes/flakes-${{ matrix.platform }}.json"
       - name: Lade die Flake-Liste hoch
         if: always()

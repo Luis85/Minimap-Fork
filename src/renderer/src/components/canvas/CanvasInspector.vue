@@ -36,7 +36,7 @@ const emit = defineEmits<{
 
 const t = useMessages()
 const texts = computed(() => t.value.whiteboardEditor.inspector)
-const edit = computed(() => t.value.files.canvas.edit)
+const edit = computed(() => t.value.canvas.edit)
 const root = useTemplateRef<HTMLElement>('root')
 
 const name = (node: CanvasNode | undefined): string => (node && nodeName(node)) || texts.value.untitled

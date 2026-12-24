@@ -17,12 +17,11 @@ import { useMessages } from '../../composables/use-i18n'
 import { useSessionNodes } from '../../composables/use-session-nodes'
 import { provideHintFit } from '../../composables/use-hint-fit'
 import { useSessionTreeArchive } from '../../composables/use-session-tree-archive'
+import { useSessionTreeControls } from '../../composables/use-session-tree-controls'
 import { useSessionTreeDrag } from '../../composables/use-session-tree-drag'
 import { useSessionTreeFocus } from '../../composables/use-session-tree-focus'
 import { useSessionTreeFolds } from '../../composables/use-session-tree-folds'
-import { useSessionTreeKeys } from '../../composables/use-session-tree-keys'
-import { useSessionTreeLabels } from '../../composables/use-session-tree-labels'
-import { useSessionTreeMenu } from '../../composables/use-session-tree-menu'
+import { treeRowLabels } from '../../sessions/session-tree-labels'
 import { useSessionTreeOpen } from '../../composables/use-session-tree-open'
 import { useSessionTreeTip } from '../../composables/use-session-tree-tip'
 import { withMovedKey } from '../../sessions/session-tree-rows'
@@ -32,10 +31,13 @@ import { useTerminalsStore } from '../../stores/terminals'
 import { useDialogsStore } from '../../stores/dialogs'
 import { useDrawerStore } from '../../stores/drawer'
 import { useViewStore } from '../../stores/view'
+import { useNewTabClick } from '../../composables/use-new-tab-click'
+import { useShowAlone } from '../../composables/use-show-alone'
 import SessionTreeEmpty from './SessionTreeEmpty.vue'
 import SessionTreeRow from './SessionTreeRow.vue'
 import SessionTreeRowError from './SessionTreeRowError.vue'
 import SessionTreeTip from './SessionTreeTip.vue'
+import UnreadAccounts from './UnreadAccounts.vue'
 import ContextMenu from '../ui/ContextMenu.vue'
 import SessionFilterChip from './SessionFilterChip.vue'
 import { useSessionFilters } from '../../stores/session-filters'
@@ -61,6 +63,7 @@ const terminals = useTerminalsStore()
 const drawer = useDrawerStore()
 const dialogs = useDialogsStore()
 const mainView = useViewStore()
+const { openSessionInNewTab, openShellInNewTab } = useShowAlone()
 const t = useMessages()
 // Ein ResizeObserver für die Hinweise aller Zeilen, nicht einer je Zeile (`useHintFit`).
 provideHintFit()
@@ -78,21 +81,21 @@ const focus = useSessionTreeFocus({
   currentId: () => props.currentId,
   scheduleTip: (row, element) => scheduleTip(row, element)
 })
-const { focusKey, currentKey, activeKey, rowOf, rowElement, focusRow, focusedRow, reveal, carry } = focus
+const { focusKey, currentKey, activeKey, rowOf, focusRow, focusedRow, reveal, carry } = focus
 
 // ---------- Texte je Zeile ----------
 
-const { archivingFolds, sessionBusyWord, archive, archiveAll } = useSessionTreeArchive()
+const archiving = useSessionTreeArchive()
 const inField = (session: Session): boolean => mainView.sessionsInPanes.has(session.id)
-const { shellWord, inFieldRow, currentRow, labelOf, busyWord } = useSessionTreeLabels({
+const { shellWord, inFieldRow, currentRow, labelOf, busyWord } = treeRowLabels({
   words: () => t.value,
   inField,
   shellInField: (id) => shells.paneOf(id) !== undefined,
   shell: (id) => shells.byId(id),
   shellHasKeys: (id) => shells.hasKeys(id),
   currentKey: () => currentKey.value,
-  sessionBusy: sessionBusyWord,
-  foldArchiving: (key) => archivingFolds.value.has(key)
+  sessionBusy: archiving.sessionBusyWord,
+  foldArchiving: (key) => archiving.archivingFolds.value.has(key)
 })
 const { tip, tipNode, tipShellWord, scheduleTip, scrolled, hideTip } = useSessionTreeTip({
   rowOf,
@@ -103,12 +106,15 @@ const { linkDrag, draggableRow, dragStarted, dragEnded } = useSessionTreeDrag({ 
 
 // ---------- Öffnen ----------
 
-const { describedBy, failedId, failures, openSession, newTerminal, retry, activate, clicked, failedHere } =
+const { describedBy, failedId, failures, openSession, newTerminal, retry, activate, clicked, auxclicked, failedHere } =
   useSessionTreeOpen({
     sessions: () => store.sessions,
     attached: (id) => terminals.openIds.includes(id),
     open: (session) => emit('open', session),
-    showShell: (id) => mainView.showDetail({ kind: 'shell', shell: id }),
+    openInNewTab: (target) =>
+      'session' in target ? void openSessionInNewTab(target.session) : void openShellInNewTab(target.shell),
+    newTabClick: useNewTabClick(),
+    showShell: (id) => mainView.showAlone({ kind: 'shell', shell: id }),
     closeDrawer: () => drawer.close({ focusWorkspace: true }),
     openShellHere: () => shells.openHere(),
     focusKey,
@@ -124,37 +130,20 @@ const { describedBy, failedId, failures, openSession, newTerminal, retry, activa
     }
   })
 
-// ---------- Tastatur ----------
+// ---------- Tastatur und Kontextmenü ----------
 
-const { navigate, focusTree } = useSessionTreeKeys({
-  rows,
-  activeKey,
-  focusRow,
-  setOpen,
+const { navigate, focusTree, menu, menuView, showMenu, closeMenu } = useSessionTreeControls({
+  focus,
+  folds,
+  archiving,
   activate,
-  openMenu: (event, row) => openMenuFromKeyboard(event, row),
-  hideTip,
-  openSearch: () => void dialogs.openAppSearch('sessions'),
-  focusEmptyAction: () => !!empty.value?.focusAction()
-})
-
-// ---------- Kontextmenü ----------
-
-const { menu, menuView, showMenu, openMenuFromKeyboard, closeMenu } = useSessionTreeMenu({
-  rowOf,
-  rowElement,
-  focusKey,
-  focusRow,
-  focusTree,
   hideTip,
   labelOf,
   openSession,
-  toggle,
   newTerminal,
-  archive,
-  archiveAll,
-  archivingFolds,
-  emit
+  openSearch: () => void dialogs.openAppSearch('sessions'),
+  emit,
+  focusEmptyAction: () => !!empty.value?.focusAction()
 })
 
 defineExpose({ focusTree, collapseAll, reveal })
@@ -167,6 +156,7 @@ defineExpose({ focusTree, collapseAll, reveal })
       <p v-if="failedId" id="session-tree-error" :key="failures" class="visually-hidden" role="alert">
         {{ t.sidebar.cannotOpen }} {{ t.sidebar.retryHint }}
       </p>
+      <UnreadAccounts />
       <SessionTreeEmpty v-if="!hasEntries" ref="empty" @new-session="emit('new-session')" />
       <ul
         id="session-tree"
@@ -191,6 +181,7 @@ defineExpose({ focusTree, collapseAll, reveal })
             @open-ticket="emit('open-ticket', $event)"
             @new-terminal="newTerminal(row.node)"
             @click="clicked(row, $event)"
+            @auxclick="auxclicked(row, $event)"
             @contextmenu.prevent="showMenu(row, $event.clientX, $event.clientY)"
             @mouseenter="scheduleTip(row, $event.currentTarget as HTMLElement)"
             @dragstart="dragStarted(row, $event)"

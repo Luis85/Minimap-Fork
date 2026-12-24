@@ -29,5 +29,7 @@ describe('Kürzel „Neues Terminal“ (terminal/46)', () => {
 
   it('reagiert nicht auf das bisherige Kürzel mit der Akzent-Taste', () => {
     expect(opensNewTerminal(press({ key: '`' }), 'win32')).toBe(false)
+    // Auf deutschen Tastaturen meldet die Akzent-Taste eine tote Taste.
+    expect(opensNewTerminal(press({ key: 'Dead' }), 'win32')).toBe(false)
   })
 })

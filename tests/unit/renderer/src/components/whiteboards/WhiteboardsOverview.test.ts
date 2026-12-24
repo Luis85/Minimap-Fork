@@ -4,11 +4,11 @@ import { defineComponent, h } from 'vue'
 import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { contract } from '@src/shared/contract'
-import type { WhiteboardLibrary, WhiteboardScope } from '@src/shared/contract/whiteboards'
+import type { WhiteboardLibrary, WhiteboardScope } from '@src/shared/contract/whiteboard-library'
 import { useWhiteboardScopeStore } from '@src/renderer/src/stores/whiteboard-scope'
 import { useWhiteboardEditorStore } from '@src/renderer/src/stores/whiteboard-editor'
 import { useWhiteboardLibraryStore } from '@src/renderer/src/stores/whiteboard-library'
-import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
+import { useWhiteboardCreateDialogStore } from '@src/renderer/src/stores/whiteboard-create-dialog'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWhiteboardCreateStore } from '@src/renderer/src/stores/whiteboard-create'
 import { useWhiteboardOverviewStore } from '@src/renderer/src/stores/whiteboard-overview'
@@ -67,8 +67,8 @@ const board = JSON.stringify({ nodes: [{ id: 'n', type: 'text', text: 'Ziel', x:
 
 function mount() {
   const api = createFakeApi()
-  api.answer(contract.whiteboards.library, ({ scope }) => libraryOf(scope))
-  api.answer(contract.whiteboards.read, () => ({ kind: 'text', text: board, hash: 'h' }))
+  api.answer(contract.whiteboardLibrary.library, ({ scope }) => libraryOf(scope))
+  api.answer(contract.whiteboardLibrary.read, () => ({ kind: 'text', text: board, hash: 'h' }))
   const { wrapper } = mountWithApp(WhiteboardsOverview, { api })
   mounted = wrapper
   return wrapper
@@ -106,9 +106,9 @@ describe('Übersicht Whiteboards: neues Board anlegen und zurück (whiteboard-ca
   it('öffnet den Dialog über der Übersicht, danach das neue Board; Zurück liest seine Kachel neu und behält den Filter', async () => {
     const boards = [...libraryOf('project').boards]
     const api = createFakeApi()
-    api.answer(contract.whiteboards.library, ({ scope }) => ({ ...libraryOf(scope), boards: [...boards] }))
-    api.answer(contract.whiteboards.read, () => ({ kind: 'text', text: board, hash: 'h' }))
-    api.answer(contract.whiteboards.create, ({ name }) => {
+    api.answer(contract.whiteboardLibrary.library, ({ scope }) => ({ ...libraryOf(scope), boards: [...boards] }))
+    api.answer(contract.whiteboardLibrary.read, () => ({ kind: 'text', text: board, hash: 'h' }))
+    api.answer(contract.whiteboardLibrary.create, ({ name }) => {
       const path = `.minimap/whiteboards/${name}.canvas`
       boards.push({ id: path, path, name, archived: false })
       return { board: { id: path, path, name, archived: false } }
@@ -116,7 +116,7 @@ describe('Übersicht Whiteboards: neues Board anlegen und zurück (whiteboard-ca
     const { wrapper } = mountWithApp(WhiteboardsOverview, { api })
     mounted = wrapper
     const view = useViewStore()
-    await view.navigate([{ type: 'park' }, { type: 'page', kind: 'whiteboards' }])
+    await view.navigate({ type: 'page', kind: 'whiteboards' })
     await flushPromises()
     const overview = useWhiteboardOverviewStore()
     overview.search('Sk')
@@ -124,19 +124,22 @@ describe('Übersicht Whiteboards: neues Board anlegen und zurück (whiteboard-ca
 
     await wrapper.get('.new-board').trigger('click')
     await flushPromises()
-    expect(useDialogsStore().open).toEqual({ kind: 'new-whiteboard', scope: 'project' })
+    expect(useWhiteboardCreateDialogStore().request).toEqual({ scope: 'project' })
     // Die Übersicht stand schon: kein neuer Schritt für Zurück.
     expect(navigate).not.toHaveBeenCalled()
 
     expect(await useWhiteboardCreateStore().create({ scope: 'project', name: 'Skizze' })).toBeUndefined()
     await vi.waitFor(() => expect(wrapper.find('.canvas-stub').exists()).toBe(true))
     expect(wrapper.get('.canvas-stub').text()).toBe('project:.minimap/whiteboards/Skizze.canvas')
-    api.whiteboards.read.mockClear()
+    api.whiteboardLibrary.read.mockClear()
 
     useWhiteboardLibraryStore().close()
     await flushPromises()
     expect(overview.query).toBe('Sk')
     expect(wrapper.findAll('.tile-name').map((tile) => tile.text())).toEqual(['Skizze'])
-    expect(api.whiteboards.read).toHaveBeenCalledWith({ scope: 'project', path: '.minimap/whiteboards/Skizze.canvas' })
+    expect(api.whiteboardLibrary.read).toHaveBeenCalledWith({
+      scope: 'project',
+      path: '.minimap/whiteboards/Skizze.canvas'
+    })
   })
 })

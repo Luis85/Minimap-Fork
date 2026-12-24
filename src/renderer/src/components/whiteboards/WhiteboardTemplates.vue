@@ -7,14 +7,14 @@
  * Projektvorlagen teilt Git, persönliche bleiben im Profil.
  */
 import { computed, shallowRef } from 'vue'
-import type { WhiteboardTemplate } from '../../../../shared/contract/whiteboards'
+import type { WhiteboardTemplate } from '../../../../shared/contract/whiteboard-library'
 import { menuEntries } from '../../../../shared/commands'
-import { whiteboardTemplateCommands } from '../../../../shared/whiteboard-template-commands'
+import { whiteboardTemplateCommands } from '../../../../shared/whiteboards/template-commands'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useWhiteboardTemplates } from '../../composables/use-whiteboard-templates'
 import { toMenuItems } from '../../menus/menu-items'
-import { useDialogsStore } from '../../stores/dialogs'
+import { useWhiteboardCreateDialogStore } from '../../stores/whiteboard-create-dialog'
 import { useDrawerStore } from '../../stores/drawer'
 import { useWhiteboardLibraryStore } from '../../stores/whiteboard-library'
 import { useWhiteboardScopeStore } from '../../stores/whiteboard-scope'
@@ -28,7 +28,7 @@ const drawer = useDrawerStore()
 const scope = useWhiteboardScopeStore()
 const library = useWhiteboardLibraryStore()
 const manage = useWhiteboardTemplates()
-const dialogs = useDialogsStore()
+const createDialog = useWhiteboardCreateDialogStore()
 
 /** Bis die Bibliothek des Bereichs geladen ist, keine. */
 const loaded = computed(() => library.library?.scope === scope.scope)
@@ -63,8 +63,7 @@ const menuItems = computed(() => {
   const template = menu.value?.template
   if (!template) return []
   return toMenuItems(menuEntries(whiteboardTemplateCommands, t.value, undefined, api.host.id), {
-    'whiteboard-template-use': () =>
-      dialogs.show({ kind: 'new-whiteboard', scope: scope.scope, template: template.id }),
+    'whiteboard-template-use': () => createDialog.show({ scope: scope.scope, template: template.id }),
     'whiteboard-template-open': () => open(template),
     'whiteboard-template-rename': () => manage.askRename(template),
     'whiteboard-template-remove': () => void manage.remove(template)

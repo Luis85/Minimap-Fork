@@ -1,4 +1,4 @@
-import type { ProviderTarget } from '../../../shared/sessions/provider-offer'
+import type { ProviderTarget } from '../../../shared/sessions/provider-target'
 import { acceptsTemplate, templateProfile, type TemplateAgent } from '../../../shared/workflow/template-agent'
 import type { NewSessionInput } from './new-session-form'
 
@@ -6,6 +6,17 @@ import type { NewSessionInput } from './new-session-form'
 interface StartWay {
   native: boolean
   direct: boolean
+}
+
+/**
+ * Wie der Start läuft (infrastructure/27, eine Quelle für `use-new-session-start.ts` und
+ * `use-new-session-submit.ts`): im Chat (`native`), direkt in einer Shell (`direct`) oder im
+ * Terminal. Beides zugleich gibt es nicht: `direct` verlangt das Ziel `targets.direct` (ein
+ * Terminal), `native` ein Ziel der Art `native` (`use-session-target.ts`).
+ */
+export function startMode(way: StartWay): 'native' | 'direct' | 'terminal' {
+  if (way.native) return 'native'
+  return way.direct ? 'direct' : 'terminal'
 }
 
 /**

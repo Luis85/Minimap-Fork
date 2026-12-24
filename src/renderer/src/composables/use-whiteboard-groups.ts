@@ -7,7 +7,7 @@
  * Wer den Dialog zeigt, ruft `useWhiteboardGroups` selbst auf und bekommt eigenen Zustand.
  */
 import { computed, ref, shallowRef } from 'vue'
-import type { WhiteboardGroupResult } from '../../../shared/contract/whiteboards'
+import type { WhiteboardGroupResult } from '../../../shared/contract/whiteboard-library'
 import { fileProblemText } from '../../../shared/file-problem'
 import { groupTree, parentChoices } from '../../../shared/whiteboards/group-tree'
 import { api } from '../app/api'
@@ -99,7 +99,7 @@ export function useWhiteboardGroups(show: (view: OverviewView) => Promise<void> 
     const where = { scope: scope.scope, ...(target !== undefined ? { parent: target } : {}) }
     if (open.kind === 'create') {
       return send(
-        () => api.whiteboards.createGroup({ ...where, name }),
+        () => api.whiteboardLibrary.createGroup({ ...where, name }),
         async (id) => {
           overview.reveal(lineOf(target))
           await show(id)
@@ -108,14 +108,14 @@ export function useWhiteboardGroups(show: (view: OverviewView) => Promise<void> 
     }
     if (open.kind === 'edit') {
       return send(
-        () => api.whiteboards.updateGroup({ ...where, id: open.id, name }),
+        () => api.whiteboardLibrary.updateGroup({ ...where, id: open.id, name }),
         () => overview.reveal(lineOf(target))
       )
     }
     const { id, path } = open.board
     return send(
       () =>
-        api.whiteboards.setBoardGroup({
+        api.whiteboardLibrary.setBoardGroup({
           scope: scope.scope,
           id,
           path,
@@ -130,7 +130,7 @@ export function useWhiteboardGroups(show: (view: OverviewView) => Promise<void> 
     const open = request.value
     if (open?.kind !== 'edit' || busy.value) return
     return send(
-      () => api.whiteboards.dissolveGroup({ scope: scope.scope, id: open.id }),
+      () => api.whiteboardLibrary.dissolveGroup({ scope: scope.scope, id: open.id }),
       () => {
         if (overview.view === open.id) overview.show('all')
       }

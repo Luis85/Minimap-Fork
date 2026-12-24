@@ -4,7 +4,7 @@ import { defineComponent, h } from 'vue'
 import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { contract } from '@src/shared/contract'
-import type { WhiteboardLibrary, WhiteboardMetaResult } from '@src/shared/contract/whiteboards'
+import type { WhiteboardLibrary, WhiteboardMetaResult } from '@src/shared/contract/whiteboard-library'
 import { useWhiteboardOverviewStore } from '@src/renderer/src/stores/whiteboard-overview'
 import WhiteboardsOverview from '@src/renderer/src/components/whiteboards/WhiteboardsOverview.vue'
 import WhiteboardsPanel from '@src/renderer/src/components/whiteboards/WhiteboardsPanel.vue'
@@ -50,14 +50,14 @@ const Both = defineComponent({ setup: () => () => h('div', [h(WhiteboardsPanel),
 function mount(answer: () => WhiteboardMetaResult = () => ({ ok: true })) {
   const api = createFakeApi()
   let loads = 0
-  api.answer(contract.whiteboards.library, () => {
+  api.answer(contract.whiteboardLibrary.library, () => {
     loads++
     return library()
   })
   const written = vi.fn<
     (input: { scope: string; view: string; pinned: string[]; order: string[] }) => WhiteboardMetaResult
   >(() => answer())
-  api.answer(contract.whiteboards.setView, written)
+  api.answer(contract.whiteboardLibrary.setView, written)
   const { wrapper } = mountWithApp(Both, { api, attach: true })
   mounted = wrapper
   return { wrapper, written, loads: () => loads }

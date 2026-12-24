@@ -1,0 +1,106 @@
+import * as v from 'valibot'
+import { environmentPolicy } from '../../../shared/sessions/provider-policy'
+import { globalPreferences, preferences, type AccountDefaults } from '../../../shared/provider-settings'
+import { instanceId, type ProviderTarget } from '../../../shared/sessions/provider-target'
+import { asObject } from '../../../shared/util/as-object'
+import { parsedOr } from '../../../shared/util/lenient'
+import type { ProviderProfile } from '../../ports/provider-profile'
+import { APP_FILES, type AppData } from '../../ports/app-data'
+
+const file = APP_FILES.providerSettings
+/** Das Standardkonto für alle Ordner; je Ordner steht dahinter `:` und der Ordner (mehrere-konten/06). */
+const account = 'account'
+const storage = { reason: 'storage' } as const
+const policy = APP_FILES.providerPolicy
+type Data = Pick<AppData, 'readChecked' | 'update'>
+
+export function jsonProviderRules(data: Pick<AppData, 'readChecked'>): ProviderProfile['rules'] {
+  return () => {
+    const read = data.readChecked(policy)
+    if (!read.ok) return undefined
+    return Object.entries(read.value ?? {}).map(([path, value]) => {
+      const parsed = v.safeParse(environmentPolicy, value)
+      return [path, parsed.success ? parsed.output : undefined]
+    })
+  }
+}
+
+function defaults(raw: Record<string, unknown>, fallback: () => ProviderTarget) {
+  if (raw['defaults'] === undefined) return { primary: fallback(), remember: false, disabled: [] }
+  // Der frühere Schalter „Codex im Terminal“ gilt nicht mehr, an wie aus (mehrere-konten/15).
+  const { direct: _direct, ...stored } = asObject(raw['defaults'])
+  const parsed = v.safeParse(globalPreferences, stored)
+  return parsed.success ? parsed.output : undefined
+}
+
+/** Die gespeicherten Standardkonten; ein ungültiger Eintrag gilt wie keiner. */
+function accountsOf(raw: Record<string, unknown>, root: string): AccountDefaults {
+  const all = parsedOr(instanceId, raw[account])
+  const here = parsedOr(instanceId, raw[`${account}:${root}`])
+  return { ...(all && { account: all }), ...(here && { folderAccount: here }) }
+}
+
+export function jsonProviderProfile(data: Data): ProviderProfile {
+  function read(name: typeof file | typeof policy) {
+    const state = data.readChecked(name)
+    return state.ok ? (state.value ?? {}) : undefined
+  }
+  function patch(name: typeof file | typeof policy, fields: Record<string, unknown>) {
+    try {
+      let written = false
+      data.update(
+        name,
+        (current) => {
+          const next = { ...asObject(current), ...fields }
+          for (const key of Object.keys(fields)) if (fields[key] === undefined) delete next[key]
+          written = true
+          return next
+        },
+        { onCorrupt: 'preserve' }
+      )
+      return written ? undefined : storage
+    } catch {
+      return storage
+    }
+  }
+  return {
+    rules: jsonProviderRules(data),
+    defaults(fallback) {
+      const raw = read(file)
+      return raw && defaults(raw, fallback)
+    },
+    load(root, fallback) {
+      const raw = read(file)
+      const rules = read(policy)
+      if (!raw || !rules) return undefined
+      const settings = defaults(raw, fallback)
+      if (!settings) return undefined
+      const parsed = v.safeParse(preferences, {
+        ...settings,
+        ...accountsOf(raw, root),
+        folder: raw['folder:' + root] ?? null,
+        last: settings.remember ? (raw['last:' + root] ?? null) : null,
+        // Das Programm von Codex steht in `cli-calls.json` (cli-aufrufe/07); `createProviderPreferences` setzt es.
+        file: null,
+        policy: rules[root] ?? null
+      })
+      return parsed.success ? parsed.output : undefined
+    },
+    save(root, input) {
+      const { folder, policy: rule, confirm: _confirm, expected, account: all, folderAccount: here, ...next } = input
+      const failed = patch(file, {
+        // Eine ältere Fassung verlangt den Schalter und wiese die Datei ohne ihn ab.
+        defaults: { ...next, direct: true },
+        ['folder:' + root]: folder ?? undefined,
+        // Nicht unter `defaults`: Eine ältere Fassung wiese dort einen fremden Schlüssel ab.
+        [account]: all,
+        [`${account}:${root}`]: here,
+        ...(!next.remember && { ['last:' + root]: undefined })
+      })
+      if (failed || JSON.stringify(expected.policy) === JSON.stringify(rule)) return failed
+      // Zwei getrennte Dateien. Ein Fehler im zweiten Schritt bleibt sichtbar und der alte Ordnerzugriff gilt weiter.
+      return patch(policy, { [root]: rule ?? undefined })
+    },
+    remember: (root, target) => patch(file, { ['last:' + root]: target })
+  }
+}

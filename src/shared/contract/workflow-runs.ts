@@ -1,8 +1,14 @@
 import * as v from 'valibot'
+import { basisPair } from '../workflow/evidence-basis'
+import { isFullHash } from '../git/history'
+import { repeatSchema, backgroundStatus } from '../workflow/repeat-check'
 import { event, none, request } from './define'
 import { name } from './values'
 import { effectPlanSchema, secretName, usageSchema } from '../workflows/effects'
 import { workflowRunSchema, holdReasonSchema } from '../workflows/journal'
+import { workflowDefinitionSchema } from '../workflows/model'
+import { providerTarget } from '../sessions/provider-target'
+import { interceptorIdSchema } from '../workflows/intercept'
 
 const key = v.pipe(name, v.nonEmpty())
 const index = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
@@ -13,6 +19,13 @@ const control = v.variant('kind', [
   v.object({ ...reference, kind: v.picklist(['pause', 'resume', 'stop', 'cancel', 'restart', 'fork']) }),
   v.object({ ...reference, kind: v.literal('answer'), invocationId: index, questionId: text, answer: text }),
   v.object({ ...reference, kind: v.literal('retry'), invocationId: index }),
+  // Nach einem Ausfall eines Eingreifers: noch einmal prüfen, auf Wunsch ohne ihn (architecture/136).
+  v.object({
+    ...reference,
+    kind: v.literal('intercept'),
+    skip: v.optional(interceptorIdSchema),
+    authorize: v.optional(interceptorIdSchema)
+  }),
   v.object({
     ...reference,
     kind: v.literal('reconcile'),
@@ -31,9 +44,15 @@ const reason = v.picklist([
   'missing',
   'exists',
   'corrupt',
-  'inputs'
+  'inputs',
+  // Wiederholen oder Neustart: Jemand hält das Ticket, hier oder auf einem anderen Rechner, oder ob es jemand hält,
+  // ist nicht bekannt (workflows/28).
+  'held',
+  'ticket-remote',
+  'ticket-unknown'
 ])
-const issue = v.object({ reason })
+/** `workflow` nennt den aufgerufenen Workflow, an dem ein Start scheitert (workflows/64). */
+const issue = v.object({ reason, workflow: v.optional(key) })
 const status = v.union([v.object({ runId: key }), issue])
 const ok = v.union([v.object({ ok: v.literal(true) }), issue])
 const usage = v.object({
@@ -43,21 +62,40 @@ const usage = v.object({
   measured: v.optional(usageSchema)
 })
 const item = v.object({ run: workflowRunSchema, usage: v.array(usage) })
+const keys = v.pipe(v.array(text), v.maxLength(1000))
+/** Ein aufgerufener Workflow mit seinen Rechten; `granted`: Diese Fassung ist auf diesem Gerät schon freigegeben. */
+const calledWorkflow = v.object({ plan: effectPlanSchema, definition: workflowDefinitionSchema, granted: v.boolean() })
 const start = v.pipe(
   v.object({
     plan: effectPlanSchema,
-    keys: v.pipe(v.array(text), v.maxLength(1000)),
+    keys,
+    /** Die Freigaben für die Workflows, die der Lauf aufruft. */
+    calls: v.optional(v.pipe(v.array(v.object({ plan: effectPlanSchema, keys })), v.maxLength(100))),
     values: v.record(v.string(), v.union([text, v.boolean(), v.number()]))
   }),
   v.check((value) => JSON.stringify(value).length <= 1000000)
 )
 const serviceTest = v.strictObject({ run: start, nodeId: key, confirmed: v.literal(true) })
 export type ServiceTest = v.InferOutput<typeof serviceTest>
+/**
+ * Warum eine Aktivierung ausgesetzt ist, als Wort (architecture/129): `unwatched-path`, ihr Pfad liegt außerhalb des
+ * Wächters der Umgebung und bekäme nie ein Ereignis. Ohne Grund: Fassung oder Rechte prüfen.
+ */
+export const PAUSE_REASONS = ['unwatched-path'] as const
+/**
+ * Warum das letzte Ereignis keinen Lauf startete (workflows/28): `held`, der Autopilot oder ein anderer Lauf hält das
+ * Ticket, `remote`, ein anderer Rechner; das Ereignis ist verbraucht. `unknown`, das ist noch nicht bekannt, `headless`,
+ * ein Autopilot ohne Fenster könnte es gerade starten; der Start folgt, sobald es frei ist.
+ */
+const NOT_STARTED_REASONS = ['held', 'remote', 'unknown', 'headless'] as const
+export type NotStarted = (typeof NOT_STARTED_REASONS)[number]
 const activation = v.object({
   id: key,
   version: key,
   file: key,
   status: v.picklist(['waiting', 'active', 'paused']),
+  reason: v.optional(v.picklist(PAUSE_REASONS)),
+  notStarted: v.optional(v.picklist(NOT_STARTED_REASONS)),
   next: v.number(),
   missed: v.number()
 })
@@ -67,17 +105,26 @@ export type CatchUp = v.InferOutput<typeof catchUp>
 export type TriggerStatus = v.InferOutput<typeof triggerStatus>
 export type RunReason = v.InferOutput<typeof reason>
 export type RunControl = v.InferOutput<typeof control>
+export type CalledWorkflow = v.InferOutput<typeof calledWorkflow>
 export type RunStart = v.InferOutput<typeof start>
 export type MonitoredRun = v.InferOutput<typeof item>
 export const workflowRuns = {
-  list: request('workflow-runs.list', {
-    in: none,
-    out: v.union([v.object({ items: v.array(item) }), issue]),
+  basis: request('workflow-runs.basis', {
+    in: v.object({ runId: key, head: v.pipe(v.string(), v.check(isFullHash)) }),
+    out: v.nullable(basisPair),
     reads: true
   }),
+  repeat: request('workflow-runs.repeat', { in: repeatSchema, out: status }),
+  list: request('workflow-runs.list', {
+    in: none,
+    out: v.union([v.object({ items: v.array(item), background: v.optional(v.array(backgroundStatus)) }), issue]),
+    reads: true
+  }),
+  /** Womit ein Auftrag gerade starten kann (workflows/82). */
+  agents: request('workflow-runs.agents', { in: none, out: v.array(providerTarget), reads: true }),
   preview: request('workflow-runs.preview', {
     in: v.object({ id: key, version: key, file: key }),
-    out: v.union([v.object({ plan: effectPlanSchema }), issue]),
+    out: v.union([v.object({ plan: effectPlanSchema, calls: v.optional(v.array(calledWorkflow)) }), issue]),
     reads: true
   }),
   testService: request('workflow-runs.test-service', { in: serviceTest, out: status }),
@@ -92,5 +139,15 @@ export const workflowRuns = {
   activate: request('workflow-runs.activate', { in: start, out: ok }),
   deactivate: request('workflow-runs.deactivate', { in: v.object({ file: key }), out: ok }),
   catchUp: request('workflow-runs.catch-up', { in: catchUp, out: ok }),
-  changed: event('workflow-runs.changed', v.string())
+  /**
+   * Die Revision eines Teils der Ansicht dieser Umgebung (architecture/135): `runs` die Liste der Läufe mit ihren
+   * Prüfpunkten und Prüfläufen, `triggers` die Aktivierungen. Die Ansicht liest den Teil neu, dessen Revision kam. Die
+   * Tatsachen der Läufe stehen im Katalog (`workflow.*`); sie decken nicht jeden Prüfpunkt, keine Testläufe und keine
+   * Prüfläufe im Hintergrund, darum bleibt dieser Zustand.
+   */
+  changed: event(
+    'workflow-runs.changed',
+    v.object({ part: v.picklist(['runs', 'triggers']), revision: v.pipe(v.number(), v.integer(), v.minValue(1)) }),
+    { role: 'state' }
+  )
 }

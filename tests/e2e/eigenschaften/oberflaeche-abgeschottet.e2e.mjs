@@ -4,6 +4,7 @@
 import { expect, find, inPage, test, waitUntil } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
 import { holdClipboard } from '../support/clipboard.mjs'
+import { expectRendererError } from '../support/logged-errors.mjs'
 
 /** Status und CSP der Antworten von app://minimap/ auf diese Pfade. */
 const answers = (paths) =>
@@ -32,6 +33,8 @@ test.describe('Eigenschaft › Oberfläche abgeschottet', () => {
     })
 
     await test.step('Keine Schreibweise von ../ erreicht die package.json über dem Ordner', async () => {
+      // Gewollt: Jede abgewiesene Anfrage meldet die Seite als 404 auf ihrer Konsole.
+      expectRendererError({ message: /404/ })
       const outside = await answers([
         '../package.json',
         '..%2f..%2fpackage.json',

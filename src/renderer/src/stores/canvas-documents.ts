@@ -2,36 +2,32 @@
  * Die offenen Canvas-Dokumente des Fensters (whiteboard-canvas/01): je Datei eines, gleich ob
  * die Explorer-Vorschau oder die Whiteboard-Bibliothek sie zeigt (`canvas/document-registry.ts`).
  * Geschrieben wird nach dem Bereich der Datei, nicht nach dem Einstieg: im Projekt über
- * `canvas.save` wie bisher, persönlich über `whiteboards.save`. Beide prüfen den gelesenen Stand.
+ * `canvas.save` wie bisher, persönlich über `whiteboard-library.save`. Beide prüfen den gelesenen Stand.
  */
 import { defineStore } from 'pinia'
 import { api } from '../app/api'
 import { createDocumentRegistry, documentKey, type CanvasSource, type Held } from '../canvas/document-registry'
 import { createCanvasDocument } from '../composables/use-canvas-document'
-import { useEditingStore } from './editing'
+import { cancelableTimer } from '../util/timer'
+import { useCanvasWrites } from './canvas-writes'
 import { useEnvironmentStore } from './environment'
 
 type CanvasDocument = ReturnType<typeof createCanvasDocument>
 
-const setTimer = (fn: () => void, ms: number) => {
-  const id = setTimeout(fn, ms)
-  return () => clearTimeout(id)
-}
-
 export const useCanvasDocumentsStore = defineStore('canvas-documents', () => {
-  const editing = useEditingStore()
+  const writes = useCanvasWrites()
   const environment = useEnvironmentStore()
   const registry = createDocumentRegistry<CanvasDocument>()
 
   function saveOf({ scope, path }: CanvasSource): Parameters<typeof createCanvasDocument>[0]['save'] {
-    if (scope === 'project') return (text, baseHash, create) => editing.saveCanvas({ path, baseHash, text, create })
-    return (text, baseHash, create) => api.whiteboards.save({ scope, path, baseHash, text, create })
+    if (scope === 'project') return (text, baseHash, create) => writes.save({ path, baseHash, text, create })
+    return (text, baseHash, create) => api.whiteboardLibrary.save({ scope, path, baseHash, text, create })
   }
 
   /** Das gemeinsame Dokument der Datei; die Ansicht gibt es beim Gehen mit `release` frei. */
   function acquire(source: CanvasSource): Held<CanvasDocument> {
     const key = documentKey(source, environment.environment?.path)
-    return registry.acquire(key, () => createCanvasDocument({ save: saveOf(source), setTimer }))
+    return registry.acquire(key, () => createCanvasDocument({ save: saveOf(source), setTimer: cancelableTimer }))
   }
 
   /**

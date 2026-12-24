@@ -22,7 +22,8 @@ const view = viewFor((wrapper) => (mounted = wrapper))
 describe('EnvironmentView: Stores folgen dem Hauptprozess, solange die Ansicht steht (architecture/100)', () => {
   it('meldet sich an und gibt beim Abbau jeden Zuhörer frei', async () => {
     const { wrapper, api } = await view()
-    expect(api.listeners('terminal.exit')).toBe(1)
+    // Die Terminals der Sessions und das Start-Terminal hören jedes Ende (terminal/77).
+    expect(api.listeners('terminal.exit')).toBe(2)
     expect(api.listeners('explorer.listing')).toBe(1)
     expect(api.listeners('sessions.changed')).toBe(1)
     wrapper.unmount()

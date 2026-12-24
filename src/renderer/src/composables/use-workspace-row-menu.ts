@@ -2,11 +2,11 @@ import { computed, nextTick, shallowRef } from 'vue'
 import { menuEntries, workspaceMenuCommands } from '../../../shared/commands'
 import type { StoredLayout } from '../../../shared/contract/stored-layout'
 import type { HostInfo } from '../../../shared/host'
-import type { WorkspacePickerEntry } from '../frame/workspace-switcher'
+import { rowMenuEntry, type WorkspaceMenuEntry, type WorkspacePickerEntry } from '../frame/workspace-switcher'
 import { toMenuItems } from '../menus/menu-items'
 import { useMessages } from './use-i18n'
 
-type Entry = { id: string; name: string; kind: 'preset' | 'view' }
+type Entry = WorkspaceMenuEntry
 
 interface RowMenu {
   entry: Entry
@@ -37,9 +37,10 @@ export function useWorkspaceRowMenu(services: RowMenuServices) {
   const menu = shallowRef<RowMenu>()
 
   function showMenu(row: WorkspacePickerEntry, opener: HTMLElement): void {
-    if (!row.id || !row.manage || services.blocked()) return
+    const entry = rowMenuEntry(row)
+    if (!entry || services.blocked()) return
     const box = opener.getBoundingClientRect()
-    menu.value = { entry: { id: row.id, name: row.name, kind: row.manage }, opener, x: box.left, y: box.bottom }
+    menu.value = { entry, opener, x: box.left, y: box.bottom }
   }
 
   function closeMenu(focus: boolean): void {

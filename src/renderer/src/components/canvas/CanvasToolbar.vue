@@ -29,7 +29,7 @@ const emit = defineEmits<{
 }>()
 
 const t = useMessages()
-const texts = computed(() => t.value.files.canvas.edit)
+const texts = computed(() => t.value.canvas.edit)
 /** Die Knöpfe zum Anlegen; der Link öffnet sein Feld. */
 const tools = computed(
   () =>

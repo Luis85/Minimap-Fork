@@ -3,7 +3,11 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi, type FakeApi } from '@tests/unit/fake-api'
 import { contract } from '@src/shared/contract'
-import type { WhiteboardCreateResult, WhiteboardLibrary, WhiteboardScope } from '@src/shared/contract/whiteboards'
+import type {
+  WhiteboardCreateResult,
+  WhiteboardLibrary,
+  WhiteboardScope
+} from '@src/shared/contract/whiteboard-library'
 import { useWhiteboardLibraryStore } from '@src/renderer/src/stores/whiteboard-library'
 import WhiteboardCreateDialog from '@src/renderer/src/components/whiteboards/WhiteboardCreateDialog.vue'
 
@@ -22,7 +26,7 @@ function fakeLibrary(answer?: WhiteboardCreateResult) {
     personal: []
   }
   const api = createFakeApi()
-  api.answer(contract.whiteboards.library, ({ scope }) => ({
+  api.answer(contract.whiteboardLibrary.library, ({ scope }) => ({
     scope,
     boards: [...boards[scope]],
     groups: [],
@@ -30,7 +34,7 @@ function fakeLibrary(answer?: WhiteboardCreateResult) {
     views: {},
     truncated: false
   }))
-  api.answer(contract.whiteboards.create, ({ scope, name: typed }) => {
+  api.answer(contract.whiteboardLibrary.create, ({ scope, name: typed }) => {
     if (answer) return answer
     const name = typed.trim()
     const prefix = scope === 'project' ? '.minimap/whiteboards/' : ''
@@ -81,7 +85,7 @@ describe('Dialog „Neues Whiteboard“', () => {
     expect(body.get('[role="alert"]').text()).toBe('Name bereits vergeben')
     await body.get('.whiteboard-create form').trigger('submit')
     await flushPromises()
-    expect(api.whiteboards.create).not.toHaveBeenCalled()
+    expect(api.whiteboardLibrary.create).not.toHaveBeenCalled()
   })
 
   it('Abbrechen schließt ohne Anlegen', async () => {
@@ -89,7 +93,7 @@ describe('Dialog „Neues Whiteboard“', () => {
     await input.setValue('Neu')
     await body.get('.whiteboard-create .actions .button.quiet').trigger('click')
     expect(wrapper.emitted('close')).toHaveLength(1)
-    expect(api.whiteboards.create).not.toHaveBeenCalled()
+    expect(api.whiteboardLibrary.create).not.toHaveBeenCalled()
   })
 
   it('meldet eine Kollision im Hauptprozess, behält den Namen und öffnet nichts', async () => {
@@ -118,7 +122,7 @@ describe('Dialog „Neues Whiteboard“', () => {
     await input.setValue(' Skizze ')
     await body.get('.whiteboard-create form').trigger('submit')
     await flushPromises()
-    expect(api.whiteboards.create).toHaveBeenCalledWith({ scope: 'project', name: 'Skizze' })
+    expect(api.whiteboardLibrary.create).toHaveBeenCalledWith({ scope: 'project', name: 'Skizze' })
     const library = useWhiteboardLibraryStore()
     expect(library.library?.boards.map((board) => board.name)).toEqual(['Plan', 'Skizze'])
     expect(library.opened).toEqual({ scope: 'project', path: '.minimap/whiteboards/Skizze.canvas', name: 'Skizze' })
@@ -133,7 +137,7 @@ function templateLibrary(options: { createGone?: boolean } = {}) {
     { id: 't2', name: 'Alt', path: '.minimap/whiteboards/templates/Alt.canvas' }
   ]
   const api = createFakeApi()
-  api.answer(contract.whiteboards.library, ({ scope }) => ({
+  api.answer(contract.whiteboardLibrary.library, ({ scope }) => ({
     scope,
     boards: [],
     groups: [{ id: 'g1', name: 'Produkt' }],
@@ -148,14 +152,14 @@ function templateLibrary(options: { createGone?: boolean } = {}) {
     ],
     edges: []
   }
-  api.answer(contract.whiteboards.previewFromTemplate, ({ id }) => {
+  api.answer(contract.whiteboardLibrary.previewFromTemplate, ({ id }) => {
     if (id !== 't1') {
       templates.splice(1)
       return { refused: 'gone' as const }
     }
     return { text: JSON.stringify(copy), neutral: ['n2'] }
   })
-  api.answer(contract.whiteboards.createFromTemplate, ({ name }) => {
+  api.answer(contract.whiteboardLibrary.createFromTemplate, ({ name }) => {
     if (options.createGone) {
       templates.splice(0)
       return { refused: 'gone' as const }
@@ -163,7 +167,7 @@ function templateLibrary(options: { createGone?: boolean } = {}) {
     const path = `.minimap/whiteboards/${name}.canvas`
     return { board: { id: path, path, name, archived: false } }
   })
-  api.answer(contract.whiteboards.setBoardGroup, ({ id }) => ({ ok: true as const, id }))
+  api.answer(contract.whiteboardLibrary.setBoardGroup, ({ id }) => ({ ok: true as const, id }))
   return api
 }
 
@@ -212,9 +216,13 @@ describe('Mit einer Vorlage beginnen (whiteboard-vorlagen/02)', () => {
     await group().setValue('g1')
     await body.get('.whiteboard-create form').trigger('submit')
     await flushPromises()
-    expect(api.whiteboards.createFromTemplate).toHaveBeenCalledWith({ scope: 'project', name: 'Sprint', id: 't1' })
-    expect(api.whiteboards.create).not.toHaveBeenCalled()
-    expect(api.whiteboards.setBoardGroup).toHaveBeenCalledWith({
+    expect(api.whiteboardLibrary.createFromTemplate).toHaveBeenCalledWith({
+      scope: 'project',
+      name: 'Sprint',
+      id: 't1'
+    })
+    expect(api.whiteboardLibrary.create).not.toHaveBeenCalled()
+    expect(api.whiteboardLibrary.setBoardGroup).toHaveBeenCalledWith({
       scope: 'project',
       id: '.minimap/whiteboards/Sprint.canvas',
       path: '.minimap/whiteboards/Sprint.canvas',
@@ -249,7 +257,7 @@ describe('Mit einer Vorlage beginnen (whiteboard-vorlagen/02)', () => {
     await flushPromises()
     expect(wrapper.emitted('close')).toBeUndefined()
     expect(useWhiteboardLibraryStore().opened).toBeUndefined()
-    expect(api.whiteboards.setBoardGroup).not.toHaveBeenCalled()
+    expect(api.whiteboardLibrary.setBoardGroup).not.toHaveBeenCalled()
     expect(template().element.value).toBe('')
     expect(options(template())).toEqual(['Leeres Whiteboard'])
     expect(input.element.value).toBe('Sprint')

@@ -16,6 +16,7 @@ import type { EntryPath } from '../../../../shared/brands'
 import { entryName, type FilePreview } from '../../../../shared/explorer'
 import type { PaneId } from '../../../../shared/pane'
 import { api } from '../../app/api'
+import { usePluginSlotsStore } from '../../stores/plugin-slots'
 import { useSettingsStore } from '../../stores/settings'
 import { readerStyle } from '../../preview/reader-style'
 import { useMessages } from '../../composables/use-i18n'
@@ -32,8 +33,9 @@ import FileGlyph from '../explorer/FileGlyph.vue'
 import MaximizeButton from '../frame/MaximizeButton.vue'
 import PaneCloseButton from '../frame/PaneCloseButton.vue'
 import WorktreeDiffButton from '../sessions/WorktreeDiffButton.vue'
-import BoardWorktreeHint from '../workflow/BoardWorktreeHint.vue'
 import FilePreviewContent from './FilePreviewContent.vue'
+import BoardWorktreeHint from '../workflow/BoardWorktreeHint.vue'
+import { ticketRef } from '../../../../shared/workflow/ticket-ref'
 
 const props = withDefaults(
   defineProps<{
@@ -55,6 +57,7 @@ const props = withDefaults(
 const emit = defineEmits<{ back: []; close: [] }>()
 
 const t = useMessages()
+const slots = usePluginSlotsStore()
 const settings = useSettingsStore()
 const mainView = useViewStore()
 const workflowBoard = useWorkflowBoardStore()
@@ -120,7 +123,18 @@ onBeforeUnmount(() => {
     <header class="bar preview-bar" :class="{ 'active-pane': split && active }" v-bind="handle">
       <div class="file-label">
         <h1 class="name preview-name" :title="label"><FileGlyph :name="name" /><bdi>{{ label }}</bdi></h1>
-        <p class="path-line"><BoardWorktreeHint :worktree="shownWorktree" /></p>
+        <p class="path-line">
+          <!-- Eine Datei eines Worktrees ist kein Ticket: Den Worktree zeigt der Kern selbst (erweiterungen/26). -->
+          <BoardWorktreeHint v-if="worktreeFile" :worktree="shownWorktree" />
+          <template v-else>
+            <component
+              :is="hint"
+              v-for="(hint, index) in slots.ticketHints"
+              :key="`plugin-hint-${index}`"
+              :ticket="ticketRef(path, shownWorktree, 'copy')"
+            />
+          </template>
+        </p>
       </div>
       <div class="preview-actions">
         <WorktreeDiffButton v-if="worktreeFile" :path="path" :worktree="worktree" />
@@ -165,8 +179,17 @@ onBeforeUnmount(() => {
   background: var(--base);
 }
 
+/* Name und Hinweise in einer Zeile: Die Hinweise kürzen zuerst, dann der Name. */
 .file-label {
+  display: flex;
   flex: 1 1 125px;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.name {
+  flex: 0 1 auto;
   min-width: 0;
 }
 
@@ -178,8 +201,10 @@ onBeforeUnmount(() => {
 
 .path-line {
   display: flex;
+  flex: 0 1000 auto;
   min-width: 0;
-  margin: 3px 0 0;
+  margin: 0;
+  overflow: hidden;
 }
 
 .preview-actions {

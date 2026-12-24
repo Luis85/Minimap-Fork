@@ -9,7 +9,7 @@
  * Import (whiteboard-vorlagen/07) kommt als weiteres Feld dazu.
  */
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
-import type { WhiteboardScope } from '../../../../shared/contract/whiteboards'
+import type { WhiteboardScope } from '../../../../shared/contract/whiteboard-library'
 import { fileProblemText, type FileProblem } from '../../../../shared/file-problem'
 import { boardNameProblem, NEW_BOARD_FOLDER, newBoardPath } from '../../../../shared/whiteboards/board-name'
 import { useMessages } from '../../composables/use-i18n'

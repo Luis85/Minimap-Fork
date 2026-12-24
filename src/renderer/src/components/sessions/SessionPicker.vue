@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, useTemplateRef } from 'vue'
 import type { Session } from '../../../../shared/session'
 import { useOverlay } from '../../composables/use-overlay'
 import { useWindowKey } from '../../composables/use-window-key'
-import { trapTab } from '../../menus/focus-trap'
+import { pickerKeys } from '../../sessions/picker-keys'
 import { usePickerChoice } from '../../composables/use-picker-choice'
 import { useMessages } from '../../composables/use-i18n'
 import AppIcon from '../ui/AppIcon.vue'
@@ -17,8 +17,10 @@ import { titleOf } from '../../sessions/status'
 import {
   isUnavailable,
   newCards as newCardsFor,
+  onlyChoice,
   openHereIds,
   pickerSessions,
+  shellCards,
   sideChoices as sideChoicesFor
 } from '../../sessions/session-picker'
 import { useStartupStore } from '../../stores/startup'
@@ -26,7 +28,6 @@ import { useTerminalsStore } from '../../stores/terminals'
 import { useShellsStore } from '../../stores/shells'
 import { useDragStore } from '../../stores/drag'
 import { useViewStore } from '../../stores/view'
-import { shellStateWord } from '../../terminal/shell-facts'
 
 /**
  * Das Popup für Sessions und Terminals. Man zieht einen Eintrag an die Randzone
@@ -50,28 +51,16 @@ const startup = useStartupStore()
 const t = useMessages()
 const words = computed(() => t.value.environment.picker)
 const popup = useTemplateRef('popup')
-let restoreTarget: HTMLElement | undefined
 
-/** Jede Session ist höchstens einmal offen: Sessions in einem Feld sind ausgegraut. */
+/** Jede Session ist höchstens einmal offen: Sessions in einem Feld irgendeines Tabs sind ausgegraut (app-rahmen/94). */
 const openHere = computed(() =>
-  openHereIds(mainView.retainedPanes.map(({ content }) => (content?.kind === 'session' ? content.id : undefined)))
+  openHereIds(mainView.tabPanes.map(({ content }) => (content?.kind === 'session' ? content.id : undefined)))
 )
 /** Für ein leeres Feld: Die Session kommt hinein, statt daneben. */
 const into = computed(() => drag.pickerFor?.mode === 'into')
 const unavailable = (session: Session): boolean => isUnavailable(session, openHere.value, terminals.openIds)
 const shellRows = computed(() =>
-  shells.shells.filter(filters.acceptsShellIdentity).map((shell) => {
-    const title = shells.titleOf(shell.id)
-    const blocked = !drag.shellAvailable(shell.id)
-    return {
-      shell,
-      title,
-      cardTitle: blocked ? words.value.withReason(title, words.value.alreadyOpen) : title,
-      status: shellStateWord(shell, t.value.environment.shell),
-      folder: shells.folderOf(shell.id),
-      blocked
-    }
-  })
+  shellCards(shells.shells.filter(filters.acceptsShellIdentity), { shells, drag }, t.value.environment)
 )
 /** Die beiden Karten für Neues, nur daneben; Die direkte Platzierung startet eine Terminal-Session. */
 const newCards = computed(() =>
@@ -128,27 +117,21 @@ const heading = computed(() => {
 /** Die Seiten-Knöpfe: kurzes Wort mit Pfeiltaste, der lange Name als zugänglicher Name. */
 const sideChoices = computed(() => sideChoicesFor(words.value))
 const notice = computed(() => (nothingToChoose.value && !noItems.value ? words.value.noneAvailable : ''))
-async function dismiss(): Promise<void> {
-  drag.closePicker()
-  await nextTick()
-  if (!drag.pickerOpen && restoreTarget?.isConnected) restoreTarget.focus({ preventScroll: true })
-}
-
-function onKeydown(event: KeyboardEvent): void {
-  if (event.defaultPrevented || drag.picker !== 'open') return
-  if (event.key === 'Tab') return trapTab(popup.value, event)
-  if (event.key !== 'Escape') return chooseByArrow(event)
-  event.preventDefault()
-  void dismiss()
-}
+const { dismiss, onKeydown, opened } = pickerKeys(
+  {
+    popup: () => popup.value,
+    opener: () => props.opener,
+    open: () => drag.picker === 'open',
+    stillOpen: () => drag.pickerOpen,
+    only: () => onlyChoice(into.value, lists.value.available),
+    pick,
+    chooseByArrow
+  },
+  { close: () => drag.closePicker(), rendered: () => nextTick() }
+)
 // Die Tasten gehören dem Popup, solange es oben liegt (user-interface/03).
 useWindowKey(onKeydown, { owner: useOverlay('picker') })
-onMounted(() => {
-  restoreTarget = props.opener ?? (document.activeElement instanceof HTMLElement ? document.activeElement : undefined)
-  const [only, ...others] = lists.value.available
-  if (into.value && only && others.length === 0) return void pick(only)
-  popup.value?.focus({ preventScroll: true })
-})
+onMounted(() => opened(document.activeElement instanceof HTMLElement ? document.activeElement : undefined))
 </script>
 
 <template>

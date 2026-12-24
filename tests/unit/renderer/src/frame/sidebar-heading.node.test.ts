@@ -1,3 +1,4 @@
+import { registeredArea } from '@tests/unit/renderer/src/frame/registered-area'
 import { describe, expect, it } from 'vitest'
 import {
   headingActionAttrs,
@@ -10,18 +11,14 @@ import {
 const at = (kind: string, more: Partial<HeadingView> = {}): HeadingView => ({ kind, sessionOpen: false, ...more })
 
 describe('Kopfzeile der Seitenleiste: Name als Weg zur Übersicht (app-rahmen/66, Entscheidung 12)', () => {
-  it.each(['workspace', 'explorer', 'worktrees'] as const)(
-    '„%s“ hat keine Übersicht dort: Der Name bleibt Text',
-    (area) => {
-      expect(headingLink(area, at('grid'))).toBeUndefined()
-      expect(headingLink(area, at('open', { sessionOpen: true }))).toBeUndefined()
-    }
-  )
+  it.each(['workspace', 'explorer'] as const)('„%s“ hat keine Übersicht dort: Der Name bleibt Text', (area) => {
+    expect(headingLink(area, at('grid'))).toBeUndefined()
+    expect(headingLink(area, at('open', { sessionOpen: true }))).toBeUndefined()
+  })
 
   it('Sessions: im Raster aktuell, mit offener Session der Pfeil zurück', () => {
     expect(headingLink('sessions', at('grid'))).toEqual({ current: true, back: false })
     expect(headingLink('sessions', at('open', { sessionOpen: true }))).toEqual({ current: false, back: true })
-    expect(headingLink('sessions', at('detail', { sessionOpen: true }))).toEqual({ current: false, back: true })
     expect(headingLink('sessions', at('starting', { sessionOpen: true }))).toEqual({ current: false, back: true })
     // Eine Anordnung nur mit Dateien zeigt keine Session.
     expect(headingLink('sessions', at('open'))).toEqual({ current: false, back: false })
@@ -32,6 +29,7 @@ describe('Kopfzeile der Seitenleiste: Name als Weg zur Übersicht (app-rahmen/66
     expect(headingLink('features', at('features'))).toEqual({ current: true, back: false })
     expect(headingLink('features', at('features', { epic: 'e1' }))).toEqual({ current: false, back: true })
     expect(headingLink('features', at('board'))).toEqual({ current: false, back: true })
+    expect(headingLink('features', at('review'))).toEqual({ current: false, back: true })
     expect(headingLink('features', at('grid'))).toEqual({ current: false, back: false })
   })
 
@@ -49,8 +47,8 @@ describe('Kopfzeile der Seitenleiste: Name als Weg zur Übersicht (app-rahmen/66
   })
 
   it('Studio: aktuell auf seiner Seite, ohne Pfeil (Spec, Offen)', () => {
-    expect(headingLink('studio', at('studio'))).toEqual({ current: true, back: false })
-    expect(headingLink('studio', at('grid'))).toEqual({ current: false, back: false })
+    expect(headingLink(registeredArea('studio').id, at('studio'))).toEqual({ current: true, back: false })
+    expect(headingLink(registeredArea('studio').id, at('grid'))).toEqual({ current: false, back: false })
   })
 })
 

@@ -2,6 +2,7 @@
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { sessions as contract } from '../../shared/contract/sessions'
 import { publish } from '../page/publish'
+import { createStateSource } from '../page/state-source'
 import type { HistoryEntry, Session, SessionList, SessionOverviews } from '../../shared/session'
 import { inEnvironment } from '../../shared/git/worktrees'
 import { containsPath } from '../../shared/path-containment'
@@ -23,12 +24,14 @@ import type { ListedNow } from '../../shared/sessions/listed-activity'
 import { watchActivity, type ActivityWatch, type Whereabouts } from './activity'
 import { pendingBackground } from './background-writer'
 import { cacheSessionList } from './session-inventory'
-import { inRemoved, isSessionInside, overviewOf, type EnvironmentFolders } from './session-list'
-import { sessionOrigins } from './session-origins'
-import type { AppData } from '../ports/app-data'
+import { environmentFolders, inRemoved, isSessionInside, overviewOf, type EnvironmentFolders } from './session-list'
+import { createSessionEvents } from './session-events'
+import { sessionOrigins, unreadAccounts } from './session-origins'
+import type { OriginStores } from '../ports/session-origins'
 import type { WindowRegistry } from '../ports/window-registry'
-import type { Page } from '../ports/page'
+import type { WindowConnection } from '../ports/connection'
 import type { Logger } from '../ports/logger'
+import type { EventSink } from '../ports/event-sink'
 
 /** Änderungen in diesem Zeitraum ergeben nur eine Meldung. */
 const PUSH_DELAY_MS = 250
@@ -36,18 +39,19 @@ const PUSH_DELAY_MS = 250
 /** Ein gelesener Stand aller offenen Fenster, bereit zum Schicken. */
 interface ListState {
   revision: number
-  windows: { page: Page; path: AbsolutePath; name: string; sessions: Session[] }[]
+  windows: { page: WindowConnection; path: AbsolutePath; name: string; sessions: Session[] }[]
   /** Die Startseite, wenn sie offen ist. */
-  start: { page: Page; overviews: SessionOverviews } | undefined
+  start: { page: WindowConnection; overviews: SessionOverviews } | undefined
 }
 
 /** Was die Sessions-Daten von außen brauchen. Kommt aus dem Zusammenbau (app/compose.ts). */
 interface SessionSources {
+  headlessRoot?: AbsolutePath | undefined
   enabled?(): boolean
   platform: Pick<HostPlatform, 'id'>
-  cli: Pick<ClaudeCli, 'listAgents'>
+  cli: Pick<ClaudeCli, 'listAgents' | 'accountOf'>
   data: ClaudeData
-  appData: AppData
+  origins: OriginStores
   registry: Pick<WindowRegistry, 'startPage' | 'environmentPages' | 'showAttention' | 'focusedPage'>
   /** Ein Fenster der App bekommt den Fokus. Die Abfrage des Status läuft dann sofort (sessions/47). */
   onFocus(listener: () => void): Disposable
@@ -64,8 +68,11 @@ interface SessionSources {
   isStopping(sessionId: SessionId): boolean
   /** Die Umgebungen der Startseite (`open-environment.ts`). */
   recentEnvironments(): readonly { path: AbsolutePath }[]
-  /** Schon vor Prozessstart vermerkte Session-IDs, einschließlich früherer Inbox-Turns. */
-  knownInboxSessions?(): Promise<ReadonlySet<SessionId>>
+  /**
+   * Sessions, die Erweiterungen selbst führen (`ownSessions`, Inbox: ihre Turns), auch aus früheren Läufen. Die Liste
+   * zeigt sie nicht (erweiterungen/08).
+   */
+  pluginSessions?(): Promise<ReadonlySet<SessionId>>
   /** Dieselbe Claude-ID darf nicht gleichzeitig im Terminal fortgesetzt werden. */
   nativeClaudeIds?(): SessionId[]
   /**
@@ -81,6 +88,11 @@ interface SessionSources {
   removedWorktreesOf?(environmentPath: string): readonly string[]
   /** Die Arbeitsordner der gemeldeten Sessions einer Umgebung sind andere, oder eine Session in einem Worktree hat einen anderen Status. */
   sessionCwdsChanged?(environmentPath: string): void
+  /**
+   * Der Sink der Ereignisse: Status und Ende der Sessions (erweiterungen/14, Quelle `session-events.ts`). Die nativen
+   * Sessions melden über `watchNative` (session-ereignisse/02).
+   */
+  events?: Pick<EventSink, 'publish'> | undefined
   log: Pick<Logger, 'error' | 'info'>
 }
 
@@ -90,52 +102,55 @@ interface SessionSources {
  * beobachten und zwischenspeichern, gehört zu diesem Objekt; ein Test legt sein eigenes an.
  */
 export function createSessions({
+  headlessRoot,
   platform,
   cli,
   data,
-  appData,
+  origins,
   registry,
   isAttached,
   onAttachmentsChanged,
   sessionCleared,
   isStopping,
   recentEnvironments,
-  knownInboxSessions,
+  pluginSessions,
   enabled = () => true,
   nativeClaudeIds,
   worktreeRootsOf,
   removedWorktreesOf = () => [],
   sessionCwdsChanged = () => {},
   onFocus,
+  events,
   log
 }: SessionSources) {
   /** Die Umgebung mit ihren Worktrees, wie die Zuordnung der Sessions sie braucht. */
-  const foldersOf = (path: AbsolutePath): EnvironmentFolders => ({
-    path,
-    roots: worktreeRootsOf(path),
-    removed: removedWorktreesOf(path)
-  })
+  const foldersOf = (path: AbsolutePath) => environmentFolders(path, worktreeRootsOf, removedWorktreesOf)
 
-  const withoutInbox = new Set<SessionId>()
-  const inboxSessionIds = async () => {
-    const inbox = (await knownInboxSessions?.()) ?? withoutInbox
+  /** Die eine Quelle von `session.*`; die Umgebung einer Session folgt aus den offenen Fenstern (session-ereignisse/01). */
+  const openFolders = () => registry.environmentPages().map(({ environment }) => foldersOf(environment.path))
+  const sessionSource = createSessionEvents({ sink: events, environments: openFolders, cliIgnores: nativeClaudeIds })
+
+  const noHiddenSessions = new Set<SessionId>()
+  const hiddenSessionIds = async () => {
+    const own = (await pluginSessions?.()) ?? noHiddenSessions
     const native = nativeClaudeIds?.()
-    return native?.length ? new Set([...inbox, ...native]) : inbox
+    return native?.length ? new Set([...own, ...native]) : own
   }
 
   async function visibleFoldersOf(path: AbsolutePath): Promise<EnvironmentFolders> {
-    return { ...foldersOf(path), inboxSessionIds: await inboxSessionIds() }
+    return { ...foldersOf(path), hiddenSessionIds: await hiddenSessionIds() }
   }
 
-  async function isInboxSession(id: SessionId): Promise<boolean> {
-    return (await inboxSessionIds()).has(id)
+  /** Eine Session, die die Liste nicht zeigt: eine eigene einer Erweiterung oder eine native. */
+  async function isHiddenSession(id: SessionId): Promise<boolean> {
+    return (await hiddenSessionIds()).has(id)
   }
 
   // Zugangsentscheidungen bleiben so frisch wie bisher, auch bei einem verpassten Ereignis.
   const accessReuseMs = platform.id === 'win32' ? 2_500 : 0
   const sessionList = cacheSessionList(data, schedulePush)
 
-  const { markAutomatic, listedSessions } = sessionOrigins(appData, log, schedulePush, visibleFoldersOf)
+  const { markAutomatic, listedSessions } = sessionOrigins(origins, log, schedulePush, visibleFoldersOf, cli)
 
   let transcripts: Promise<TranscriptIndex> | undefined
   let desktopArchive: Promise<DesktopArchive> | undefined
@@ -175,16 +190,14 @@ export function createSessions({
     schedulePush()
   }
 
-  function hasOpenWindow(): boolean {
-    return !!registry.startPage() || registry.environmentPages().length > 0
-  }
+  const hasSubscribers = () => !!headlessRoot || !!registry.startPage() || registry.environmentPages().length > 0
 
-  // Ohne offenes Fenster ruht die Abfrage.
+  // Ohne Fenster und ohne Autopilot ruht die Abfrage.
   function watchedActivity(): ActivityWatch {
     if (!activity) {
       const created = watchActivity(
-        { cli, data, log, background },
-        () => hasOpenWindow() && enabled(),
+        { cli, data, log, background, events: sessionSource },
+        () => hasSubscribers() && enabled(),
         schedulePush,
         isAttached,
         isStopping,
@@ -203,6 +216,15 @@ export function createSessions({
     // Erst nach dem Abbau verlangt, etwa von einer laufenden Anfrage: Sie fragt nicht laufend ab.
     if (disposed) activity.dispose()
     return activity
+  }
+
+  /**
+   * Ein Fenster einer Umgebung ist aufgegangen (erweiterungen/20): Die Abfrage des Status beginnt jetzt, nicht erst,
+   * wenn ein Fenster nach Sessions fragt. So melden `session.status-changed` und `session.ended` auch ohne Zutun der
+   * Oberfläche. Es bleibt die eine Abfrage; sie ruht wie immer ohne offenes Fenster.
+   */
+  function watchStatus(): void {
+    if (!disposed) watchedActivity()
   }
 
   function listedNow(sessionId: SessionId): Promise<ListedNow | undefined> {
@@ -233,7 +255,7 @@ export function createSessions({
     sessionId: SessionId
   ): Promise<AbsolutePath | undefined> {
     const info = await freshInfo(sessionId)
-    if (!info || (await isInboxSession(sessionId))) return undefined
+    if (!info || (await isHiddenSession(sessionId))) return undefined
     const roots = [...worktreeRootsOf(environmentPath), ...removedWorktreesOf(environmentPath)]
     // Der Arbeitsordner, wie Claude Code ihn ins Transkript schreibt: ein voller Pfad.
     return inEnvironment(environmentPath, info.cwd, roots, pathPlatform) ? info.cwd : undefined
@@ -304,9 +326,10 @@ export function createSessions({
   /** Die Sessions der Umgebung samt Zähler, für die Anfrage des Fensters. */
   async function environmentList(environmentPath: AbsolutePath): Promise<SessionList> {
     const counted = ++revision
-    if (!enabled()) return { revision: counted, sessions: [], unavailable: true }
+    const unavailable: SessionList = { revision: counted, sessions: [], unavailable: true }
+    if (!enabled()) return unavailable
     const sessions = await environmentSessions(environmentPath)
-    return enabled() ? { revision: counted, sessions } : { revision: counted, sessions: [], unavailable: true }
+    return enabled() ? { revision: counted, sessions, ...unreadAccounts(data) } : unavailable
   }
 
   /**
@@ -315,7 +338,7 @@ export function createSessions({
    */
   async function sessionInEnvironment(environmentPath: AbsolutePath, sessionId: SessionId): Promise<boolean> {
     const folders = await visibleFoldersOf(environmentPath)
-    if (folders.inboxSessionIds?.has(sessionId)) return false
+    if (folders.hiddenSessionIds?.has(sessionId)) return false
     const liveActivity = watchedActivity()
     return (
       isSessionInside(folders, sessionId, await sessionList.forAccess(accessReuseMs), liveActivity) ||
@@ -363,12 +386,11 @@ export function createSessions({
   }
 
   /** Wer erfährt, dass die Sessions einer Umgebung neu gelesen und ihren Fenstern gemeldet sind (always-on-agents/04). */
-  const listedListeners = new Set<(environmentPath: AbsolutePath) => void>()
+  const listedListeners = createStateSource<[environmentPath: AbsolutePath]>()
 
   /** Meldet jeden gemeldeten Stand der Sessions einer Umgebung; der Abbau meldet ab. */
   function onListed(listener: (environmentPath: AbsolutePath) => void): Disposable {
-    listedListeners.add(listener)
-    return { dispose: () => listedListeners.delete(listener) }
+    return listedListeners.on(listener)
   }
 
   /** Kennt die App den Status der Sessions schon? Vor der ersten gelungenen Abfrage gilt keine als lebend. */
@@ -410,7 +432,7 @@ export function createSessions({
 
   /** Liest den Stand jedes offenen Fensters; ohne offenes Fenster nichts. */
   async function readListState(): Promise<ListState | undefined> {
-    if (!hasOpenWindow()) return undefined
+    if (!hasSubscribers()) return undefined
     // Vor dem Lesen vergeben (architecture/82), siehe `revision`.
     const counted = ++revision
     try {
@@ -423,7 +445,7 @@ export function createSessions({
     }
     if (!disposed)
       for (const { page } of registry.environmentPages()) {
-        if (!page.isDestroyed()) publish(page, contract.changed, { revision: counted, sessions: [], unavailable: true })
+        if (!page.isClosed()) publish(page, contract.changed, { revision: counted, sessions: [], unavailable: true })
       }
     return undefined
   }
@@ -443,13 +465,14 @@ export function createSessions({
     }
     const start = registry.startPage()
     const home =
-      start && !start.isDestroyed() ? { page: start, overviews: await overviewsOf(all, watched, desktop) } : undefined
+      start && !start.isClosed() ? { page: start, overviews: await overviewsOf(all, watched, desktop) } : undefined
     return { revision: counted, windows, start: home }
   }
 
   /** Meldet `onListed` jede Umgebung, deren Fenster eben ihren Stand bekamen. */
   function announceListed(state: ListState): void {
-    for (const { path } of state.windows) for (const listener of listedListeners) listener(path)
+    if (headlessRoot) listedListeners.emit(headlessRoot)
+    for (const { path } of state.windows) listedListeners.emit(path)
   }
 
   /** Schickt jedem Fenster seinen Stand. */
@@ -463,16 +486,16 @@ export function createSessions({
         sessions.map((session) => (session.worktree ? `${session.cwd}\n${session.status ?? ''}` : session.cwd))
       )
       // Das Fenster kann inzwischen zu sein.
-      if (page.isDestroyed()) continue
-      publish(page, contract.changed, { revision: state.revision, sessions })
-      registry.showAttention(page.id, name, sessions)
+      if (page.isClosed()) continue
+      publish(page, contract.changed, { revision: state.revision, sessions, ...unreadAccounts(data) })
+      registry.showAttention(page.pageId, name, sessions)
     }
     const before = pushedCwds
     pushedCwds = cwds
     for (const [path, now] of cwds) if (!sameList(before.get(path), now)) sessionCwdsChanged(path)
     announceListed(state)
     const { start } = state
-    if (start && !start.page.isDestroyed()) publish(start.page, contract.overviewsChanged, start.overviews)
+    if (start && !start.page.isClosed()) publish(start.page, contract.overviewsChanged, start.overviews)
   }
 
   /**
@@ -503,6 +526,7 @@ export function createSessions({
 
   return {
     dispose,
+    watchStatus,
     listedNow,
     listedAfresh,
     whereabouts,
@@ -519,7 +543,7 @@ export function createSessions({
     holdStarting,
     forgetLocation,
     sessionHistory,
-    isInboxSession,
+    isHiddenSession,
     environmentSessions,
     environmentList,
     sessionInEnvironment,
@@ -530,7 +554,8 @@ export function createSessions({
     invalidateSessionMetadata,
     pushNow,
     onListed,
-    statusKnown
+    statusKnown,
+    watchNative: sessionSource.watchNative
   }
 }
 

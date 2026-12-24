@@ -73,6 +73,13 @@ describe('Quelle „Aktionen“ aus dem Befehlsregister (suche/02, Q3)', () => {
     expect(start).not.toContain('save')
   })
 
+  it('Befehle einer Erweiterung, die nicht läuft, stehen nicht da (erweiterungen/07)', () => {
+    expect(ids(source().actions.search('', signal))).toContain('system-monitor')
+    expect(ids(source({ stopped: new Set(['system-monitor']) }).actions.search('', signal))).not.toContain(
+      'system-monitor'
+    )
+  })
+
   it('Befehle der Oberfläche nur mit Handler, mit ihrem Kürzel', () => {
     const { actions } = source({ ui: { 'workspace-switcher': vi.fn() } })
     const hits = actions.search('workspace', signal)
@@ -89,6 +96,8 @@ describe('Quelle „Aktionen“ aus dem Befehlsregister (suche/02, Q3)', () => {
     ['de', 'Workspace', 'go-workspace'],
     ['de', 'Inbox', 'go-inbox'],
     ['de', 'Workflows', 'go-workflows'],
+    ['de', 'Arbeitsstände', 'go-workContexts'],
+    ['en', 'Work Contexts', 'go-workContexts'],
     ['de', 'Worktrees', 'go-worktrees'],
     ['de', 'Studio', 'go-studio'],
     ['en', 'Studio', 'go-studio'],
@@ -104,15 +113,20 @@ describe('Quelle „Aktionen“ aus dem Befehlsregister (suche/02, Q3)', () => {
     }
   )
 
+  it.each(['de', 'en'] as const)('„Worktrees“ findet unter Aktionen genau einen Eintrag (%s, M15, 74)', (lang) => {
+    const { actions } = source({ messages: messagesFor(lang) })
+    expect(ids(actions.search('Worktrees', signal)).filter((id) => id.startsWith('go-'))).toEqual(['go-worktrees'])
+  })
+
   it.each([
     ['de', 'Einstellungen'],
     ['en', 'Settings']
   ] as const)(
-    'findet „Gehe zu → Einstellungen“ unter seinem Titel mit Symbol settings (%s, app-rahmen/75)',
+    'findet „Gehe zu → Einstellungen“ unter seinem Titel mit Symbol settings und Strg+, (%s, app-rahmen/75, 84)',
     (lang, title) => {
       const { actions } = source({ messages: messagesFor(lang) })
       const hit = actions.search(title, signal).find((one) => one.id === 'go-settings')
-      expect(hit).toEqual(expect.objectContaining({ id: 'go-settings', icon: 'settings', keys: undefined }))
+      expect(hit).toEqual(expect.objectContaining({ id: 'go-settings', icon: 'settings', keys: 'Ctrl+,' }))
       expect(hit!.parts.map(({ text }) => text).join('')).toBe(title)
     }
   )
@@ -172,5 +186,17 @@ describe('Quelle „Aktionen“ aus dem Befehlsregister (suche/02, Q3)', () => {
     const found = ids(actions.search('', signal))
     expect(found).toContain('diagnostics-stop')
     expect(found).not.toContain('diagnostics-start')
+  })
+})
+
+describe('Befehle und Seiten der Nutzer-Erweiterungen (erweiterungen/10)', () => {
+  it('stehen unter „Aktionen“ mit dem Titel aus ihrem Katalog und laufen über ihren eigenen Weg', () => {
+    const run = vi.fn()
+    const { actions, input } = source({ extensions: [{ id: 'zaehler.zaehlen', title: 'Tickets zählen', run }] })
+    const hit = actions.search('zählen', signal).find(({ id }) => id === 'zaehler.zaehlen')
+    expect(hit).toMatchObject({ source: 'actions', icon: 'arrow', keys: undefined })
+    actions.open(hit!, 'here')
+    expect(run).toHaveBeenCalledOnce()
+    expect(input.run).not.toHaveBeenCalled()
   })
 })

@@ -1,6 +1,8 @@
 import type { RibbonArea } from '../../../shared/ribbon-areas'
+import type { AreaSection } from '../frame/go-commands'
 import { chooseArea } from '../frame/ribbon'
 import { useDrawerStore } from '../stores/drawer'
+import { usePluginRegisterStore } from '../stores/plugin-register'
 import { useSidebarStore } from '../stores/sidebar'
 import { useViewStore } from '../stores/view'
 import { useSidebarActions } from './use-sidebar-actions'
@@ -14,7 +16,7 @@ interface AreaContext {
   /** Der gewählte Bereich im Ribbon: Seitenleiste ein- und ausklappen, schmal die Schublade. */
   toggle(): Promise<void> | void
   /** Der Fokus in den Baum oder die Liste des gewählten Bereichs (`SidePanel.vue`); `sessions`: in den Session-Baum. */
-  focusPanel(section?: 'sessions'): Promise<void> | undefined
+  focusPanel(section?: AreaSection): Promise<void> | undefined
 }
 
 /** Was beim Zeigen eines Bereichs mitkommt. */
@@ -24,7 +26,7 @@ interface AreaStep {
   /** Der Fokus in seinen Baum. */
   focus: boolean
   /** Im Workspace: der Fokus in den Session-Baum statt in die Liste der Workspaces. */
-  section?: 'sessions'
+  section?: AreaSection
   /** Die Seitenleiste ausklappen; ohne Angabe nur, wenn der Fokus hinein soll. */
   reveal?: boolean
 }
@@ -38,6 +40,7 @@ export function useRibbonAreas(context: AreaContext) {
   const actions = useSidebarActions()
   const mainView = useViewStore()
   const drawer = useDrawerStore()
+  const register = usePluginRegisterStore()
 
   /**
    * Zeigt einen Bereich. Verweigert der Hauptbereich die Navigation (eine Canvas mit
@@ -46,7 +49,7 @@ export function useRibbonAreas(context: AreaContext) {
    */
   async function show(area: RibbonArea, { overview, focus, section, reveal = focus }: AreaStep): Promise<boolean> {
     const shown =
-      overview && area !== 'explorer' && area !== 'worktrees'
+      overview && area !== 'explorer'
         ? await actions.overview(area)
         : // Ohne Übersicht, die sie ablöst, verlässt der Bereich die Seite Einstellungen (Entscheidung 28).
           await actions.leaveSettings()
@@ -66,7 +69,7 @@ export function useRibbonAreas(context: AreaContext) {
    * gleich wieder zu öffnen.
    */
   async function choose(area: RibbonArea): Promise<void> {
-    const choice = chooseArea(area, sidebar.areaOf(context.folder()), mainView.page === 'settings')
+    const choice = chooseArea(area, sidebar.areaOf(context.folder()), mainView.page === 'settings', register.userAreas)
     if (choice.do === 'toggle') return context.toggle()
     const shown = await drawer.keepOpen(() => show(choice.area, { overview: choice.overview, focus: false }))
     if (shown) await context.reveal('ribbon')

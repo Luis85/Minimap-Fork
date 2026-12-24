@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue'
 import type { DrawingPart } from '../../../shared/diagram-file'
-import { fileReasonText } from '../../../shared/file-problem'
+import { exportProblem } from '../preview/diagram-picture'
 import type { useEditingStore } from '../stores/editing'
 import { createBusy } from './use-busy'
 import { useMessages } from './use-i18n'
@@ -54,8 +54,7 @@ export function useDiagramExport(path: () => string | undefined, services: Diagr
           ? await services.exportDiagram({ ...base, format: 'png', data })
           : { reason: 'invalid' as const }
     if ('reason' in result) {
-      problem.value =
-        result.reason === 'invalid' ? labels.value.failed : fileReasonText(result.reason, messages.value.failures.file)
+      problem.value = exportProblem(result.reason)
       return
     }
     feedback.value = labels.value.saved(result.path)

@@ -7,6 +7,7 @@ import { useShellsStore } from '@src/renderer/src/stores/shells'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useRightSidebarStore } from '@src/renderer/src/stores/right-sidebar'
+import { tid } from '@tests/fakes/terminal-id'
 
 // Shells im Ordner eines Worktrees (worktree-management/22); die übrigen Fälle in shells.node.test.ts.
 
@@ -52,8 +53,8 @@ describe('Im Worktree (worktree-management/22)', () => {
   it('nach dem Neuladen: eine Shell neben dem Ordner der Umgebung gilt wieder als Shell im Worktree', async () => {
     useEnvironmentStore().environment = { name: 'Nordlicht', path: 'D:\\nordlicht' }
     fakeApi().answer(shellContract.kept, () => [
-      { shellId: '1', shell: 'pwsh', folder: 'D:\\nordlicht', ended: false },
-      { shellId: '2', shell: 'pwsh', folder: worktree, ended: true }
+      { shellId: '1', terminalId: tid(1), shell: 'pwsh', folder: 'D:\\nordlicht', ended: false },
+      { shellId: '2', terminalId: tid(2), shell: 'pwsh', folder: worktree, ended: true }
     ])
     await shells.restore()
     expect(shells.byId('1')?.worktree).toBeUndefined()
@@ -98,8 +99,9 @@ describe('„Neues Terminal“ für die gezeigte Ansicht (worktree-management/22
     await view.switchWorkspace({ ...split(single('p1', shell('x')), 'p1', 'right', 'p2'), durable: true })
     const empty = view.panes[1]!.id
     await view.navigate({ type: 'worktree', path: worktree })
-    // In der Ansicht eines Worktrees gibt es keine Anordnung: weder daneben noch ins leere Feld eine Shell.
-    expect(view.arrangementPanes).toEqual([])
+    // In der Ansicht eines Worktrees steht keine Anordnung vorn (der Workspace-Tab wartet dahinter, app-rahmen/92):
+    // weder daneben noch ins leere Feld eine Shell.
+    expect(view.panes).toEqual([])
     shells.openAt({ pane: 'root', edge: 'left' })
     shells.openInto(empty)
     expect(starts()).toEqual([])

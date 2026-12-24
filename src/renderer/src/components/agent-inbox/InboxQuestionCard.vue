@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import type { AgentProfile, InboxMessage } from '../../../../shared/agent-inbox/model'
+import type { InboxMessage } from '../../../../shared/agent-inbox/model'
+import type { AgentProfile } from '../../../../shared/agent-profiles/model'
 import { personalApproval, forwardTargets, type QuestionAction } from '../../../../shared/agent-inbox/questions'
 import { referenceKey, type InboxThread } from '../../agent-inbox/threads'
 import { useMessages } from '../../composables/use-i18n'
@@ -26,6 +27,8 @@ type Dialog = 'forward' | 'dismiss' | 'advice'
 const dialog = ref<Dialog>()
 const busy = ref(false)
 const failed = ref(false)
+/** Der Lauf, der fragte, ist zu Ende: Die Antwort wurde nicht geschrieben (agent-inbox/13). */
+const runEnded = ref(false)
 const finished = ref(false)
 const options = computed(() => props.message.question?.options ?? [])
 const references = computed(() =>
@@ -47,7 +50,10 @@ const answerLabel = computed(() => (isDecision.value ? words.value.decide : word
 const canDelegate = computed(
   () => recipients.value.length > 0 && !personalApproval(props.message, delivery.snapshot.deliveries)
 )
-const actionFailed = computed(() => failed.value && !dialog.value)
+const actionFailed = computed(() => {
+  if (!failed.value || dialog.value) return undefined
+  return runEnded.value ? words.value.runEnded : t.value.inbox.chatWrites.failed
+})
 
 function show(next: Dialog): void {
   close()
@@ -66,6 +72,7 @@ async function act(action: QuestionAction['action'], next = false): Promise<void
   failed.value = false
   const result = await attention.act({ threadId: props.thread.id, messageId: props.message.id, action })
   failed.value = 'reason' in result
+  runEnded.value = 'reason' in result && result.reason === 'run-ended'
   if (!failed.value) {
     dialog.value = undefined
     finished.value = action.kind !== 'advice'
@@ -165,7 +172,7 @@ const choices = computed(() => (isDecision.value ? options.value : [...options.v
         </div>
       </div>
     </div>
-    <p v-if="actionFailed" role="status">{{ t.inbox.chatWrites.failed }}</p>
+    <p v-if="actionFailed" role="status">{{ actionFailed }}</p>
     <InboxQuestionActionDialog
       v-if="dialog"
       :kind="dialog"

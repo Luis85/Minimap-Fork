@@ -1,3 +1,4 @@
+import { useDeletingStore } from '@src/renderer/src/stores/deleting'
 import { flushPromises, type DOMWrapper } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
@@ -84,6 +85,17 @@ describe('FileExplorer: Baum', () => {
     expect(tree(mounted.wrapper).attributes('aria-busy')).toBe('false')
   })
 
+  it('meldet den Baum bis zum Abschluss der Papierkorboperation als beschäftigt', async () => {
+    const { wrapper } = await mountTree()
+    const deleting = useDeletingStore()
+    deleting.inProgress = ['f00.md']
+    await nextTick()
+    expect(tree(wrapper).attributes('aria-busy')).toBe('true')
+    deleting.inProgress = []
+    await nextTick()
+    expect(tree(wrapper).attributes('aria-busy')).toBe('false')
+  })
+
   it('klappt einen Ordner mit Klick auf und liest ihn, nach dem Zuklappen liest es ihn nicht mehr', async () => {
     const { wrapper, api } = await mountTree()
     await open(wrapper, api, 'docs', [file('Konzept.md')])
@@ -149,7 +161,7 @@ describe('FileExplorer: Baum', () => {
 
   it('öffnet eine Datei mit Klick über den Store und meldet sie danach', async () => {
     const { wrapper } = await mountTree()
-    const show = vi.spyOn(useViewStore(), 'showDetail').mockResolvedValue(true)
+    const show = vi.spyOn(useViewStore(), 'showAlone').mockResolvedValue(true)
     await row(wrapper, 'README.md').trigger('click')
     await flushPromises()
     expect(show).toHaveBeenCalledWith({ kind: 'file', path: 'README.md' })
@@ -251,7 +263,7 @@ describe('FileExplorer: Tastatur', () => {
 
   it('öffnet die Datei unter dem Cursor mit Enter, aber nicht beim Halten der Taste', async () => {
     const { wrapper } = await mountTree()
-    const show = vi.spyOn(useViewStore(), 'showDetail').mockResolvedValue(true)
+    const show = vi.spyOn(useViewStore(), 'showAlone').mockResolvedValue(true)
     await press(wrapper, 'End')
     await press(wrapper, 'Enter', { repeat: true })
     expect(show).not.toHaveBeenCalled()
@@ -270,7 +282,7 @@ describe('FileExplorer: Tastatur', () => {
 
   it('lässt Tasten mit Strg oder Alt dem Fenster', async () => {
     const { wrapper } = await mountTree()
-    const show = vi.spyOn(useViewStore(), 'showDetail').mockResolvedValue(true)
+    const show = vi.spyOn(useViewStore(), 'showAlone').mockResolvedValue(true)
     await press(wrapper, 'Enter', { ctrlKey: true })
     await press(wrapper, 'Enter', { altKey: true })
     expect(show).not.toHaveBeenCalled()

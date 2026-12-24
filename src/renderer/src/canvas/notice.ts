@@ -1,6 +1,7 @@
 /** Der Hinweis über der Canvas (welcher Text, welche Art) und in welchem Stand sie ist (`CanvasMode`); rein, ohne Oberfläche. */
 import type { MergeConflict } from '../../../shared/canvas/merge'
 import type { CanvasDoc } from '../../../shared/canvas/model'
+import type { ViewMode } from '../preview/file-view'
 import { conflictLabel } from './interaction'
 
 export type CanvasNotice =
@@ -12,7 +13,8 @@ export type CanvasNotice =
   /** Das Board nutzt eine neuere Erweiterung unter `metadata.minimap`: nur ansehen (whiteboard-canvas/03). */
   | { kind: 'newerFormat' }
 
-export type CanvasMode = 'loading' | 'edit' | 'readOnly' | 'invalidAtStart' | 'tooLarge' | 'unavailable'
+/** Der Stand der Canvas: der Stand einer eigenen Ansicht der Vorschau (`ViewMode`). */
+export type CanvasMode = ViewMode
 
 export interface NoticeTexts {
   overwritten(what: string, more: number): string

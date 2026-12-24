@@ -4,6 +4,7 @@ import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { authoredMessageKinds, type NewChatInput } from '../../../../shared/agent-inbox/chat-writes'
 import { useMessages } from '../../composables/use-i18n'
 import { useInboxNewChat } from '../../composables/use-inbox-new-chat'
+import { kindPatch } from '../../agent-inbox/composer'
 import { useDialogsStore } from '../../stores/dialogs'
 import { useInboxChatWrites } from '../../stores/inbox-chat-writes'
 import { useInboxStore } from '../../stores/inbox'
@@ -45,10 +46,7 @@ const draft = ref<NewChatInput>({
 })
 const kind = computed({
   get: () => draft.value.kind,
-  set: (value: NewChatInput['kind']) => {
-    draft.value.kind = value
-    if (value === 'message') draft.value.expectsResponse = false
-  }
+  set: (value: NewChatInput['kind']) => void Object.assign(draft.value, kindPatch(value))
 })
 const { busy, failed, canSend, send } = useInboxNewChat(
   { draft: () => draft.value, key: () => key.value, title: () => title.value, ready: () => ready.value },
