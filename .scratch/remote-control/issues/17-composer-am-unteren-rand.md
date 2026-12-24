@@ -18,11 +18,11 @@ Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 10, 
 
 ## Abnahmekriterien
 
-- [ ] Chat, neue Session, Frage ohne Auswahl und Terminal zeigen denselben Rahmen mit Feld, Leiste und rundem Sendeknopf; das Stylesheet ist das der App.
+- [x] Chat, neue Session, Frage ohne Auswahl und Terminal zeigen denselben Rahmen mit Feld, Leiste und rundem Sendeknopf; das Stylesheet ist das der App.
   - Prüfung: standard · Komponententests der Handyseite · studio
 - [ ] Alle Knöpfe und Auswahlen darin sind mindestens 44 px hoch, und bei 320 px rollt nichts seitlich.
   - Prüfung: standard · Messung bei 320 und 390 px · studio
-- [ ] Enter beginnt eine neue Zeile; während ein Auftrag unterwegs ist, bleibt der Text stehen und der Knopf gesperrt.
+- [x] Enter beginnt eine neue Zeile; während ein Auftrag unterwegs ist, bleibt der Text stehen und der Knopf gesperrt.
   - Prüfung: standard · `PhoneComposer.test.ts` · studio
 - [ ] Ersetzt eine Anfrage das Eingabefeld, liegt der Fokus danach auf der Anfrage.
   - Prüfung: standard · Komponententest · studio
@@ -31,4 +31,5 @@ Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 10, 
 
 ## Comments
 
-- Gebaut am 24.12.2026 in PR #372, Nachweise folgen mit dem CI-Lauf und der gebauten Seite.
+- Gebaut am 24.12.2026 in PR #372, `Entwurf grün` für `a9446fee3` ([CI-Lauf 51668726405](https://github.com/MichaelKayos/Minimap/actions/runs/51668726405)). Kriterien 1 und 3: `PhoneComposer.test.ts`, `NewSession.test.ts`, `PhoneApp.test.ts`.
+- Offen: Maße nur am Clickdummy mit denselben Bausteinen gemessen, nicht an der gebauten Seite; für den Fokus fehlt ein Test; die geringe Höhe ist nicht angesehen.
