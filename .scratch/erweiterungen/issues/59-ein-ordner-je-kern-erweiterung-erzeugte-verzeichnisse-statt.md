@@ -1,6 +1,6 @@
 # 59: Ein Ordner je Kern-Erweiterung: erzeugte Verzeichnisse statt vier Listen
 
-**What to build:** Eine neue Kern-Erweiterung braucht einen Ordner statt drei Teilen und vier Listeneinträgen: Die Verzeichnisse der Kern-Erweiterungen je Prozess werden erzeugt und eingecheckt (E140).
+**What to build:** Eine neue Kern-Erweiterung braucht einen Ordner für Daten und Haupt-Teil statt vier Listeneinträgen; der Fenster-Teil bleibt im Renderer (E182). Die Verzeichnisse der Kern-Erweiterungen je Prozess werden erzeugt und eingecheckt (E140).
 
 **Type:** task
 
@@ -26,6 +26,8 @@ Kein Eintrag der Erlaubnisliste; die Liste fällt in 93. Entschieden mit E182 (F
   - Prüfung: standard · `npm run probe:remove -- <id>` je Kennung aus `--list` · manual
 - [ ] Ein Beispiel-Plugin, dessen Daten und Haupt-Teil in einem einzigen Ordner liegen, wird ohne weiteren Listeneintrag geladen; sein Fenster-Teil liegt im Renderer (E182).
   - Prüfung: review · Test mit einem Plugin unter `fixtures/` · manual
+- [ ] Kein Haupt-Teil erreicht den Kern außerhalb von Diensten, Ports und Operationen: Die neun Ports der Interaktionen, `bindGit`, `openMonitor` und die direkten Importe sind weg, und die Grenze aus 93 gilt für jeden erzeugten Eintrag (E140).
+  - Prüfung: critical · `npm run check:push -- --voll` ohne Befund an der Grenze; Regeltest mit einer Erweiterung unter `fixtures/`, die den Kern direkt importiert · manual
 - [ ] `docs/architecture.md` und `docs/howto/neue-kern-erweiterung.md` sind nachgezogen.
   - Prüfung: standard · Dokumente im Diff · manual
 

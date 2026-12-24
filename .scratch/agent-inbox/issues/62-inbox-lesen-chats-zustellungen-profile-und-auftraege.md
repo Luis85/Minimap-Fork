@@ -24,8 +24,8 @@ Einträge (15): `inbox.reviewThread`, `inbox.reviewThreads`, `inbox.deferrals`, 
   - Prüfung: critical · Kommentar im Ticket; geänderte Zeilen der Tabelle im Diff · manual
 - [ ] Jede Operation nimmt die Umgebung vom Aufrufer oder als Argument (agenten-zugriff/54), läuft ohne Fenster und berührt nur Daten dieses Ordners.
   - Prüfung: critical · Test im Zusammenbau ohne Fenster und mit zwei Ordnern · manual
-- [ ] Ein Aufrufer unter der Stufe der Tabelle wird mit einem geschlossenen Grund abgewiesen; keine Antwort enthält ein Geheimnis (Schlüssel, Token).
-  - Prüfung: standard · Test je Art von Aufrufer und Stufe · manual
+- [ ] Ein Aufrufer unter der Stufe der Tabelle wird mit einem geschlossenen Grund abgewiesen. Für einen `minimap-agent` gelten dazu dieselben Zugriffe und Regeln wie am Inbox-Server (E173): Er liest über den Katalog nur, was er dort lesen dürfte; keine Antwort enthält ein Geheimnis (Schlüssel, Token).
+  - Prüfung: standard · Test je Art von Aufrufer und Stufe; Test: Derselbe Agent liest über beide Wege dieselben Chats · manual
 - [ ] Was heute nur als Ereignis antwortet, antwortet als Ergebnis oder als Strom mit Momentaufnahme; ein Paar aus Beobachten und Abbestellen wird ein Strom.
   - Prüfung: standard · Test je betroffener Operation · manual
 - [ ] `inbox.list`, `inbox.deliveries`, `inbox.deferrals` und `inbox.questionFailures` antworten als Strom mit Momentaufnahme. Kein lesender Aufruf meldet nebenbei ein Fenster für Änderungen an.
@@ -34,7 +34,5 @@ Einträge (15): `inbox.reviewThread`, `inbox.reviewThreads`, `inbox.deferrals`, 
   - Prüfung: critical · Test ohne Fenster; Test: Fenster wechselt den Ordner während des Wartens · manual
 - [ ] `inbox.search` wertet den Filter `is:unread` gegen den gemeinsamen Lesestand aus (E122), gleich für jeden Aufrufer; `inbox.transcript` liefert nur den Verlauf einer Session, die der Zustellung gehört.
   - Prüfung: standard · Test gegen eine Inbox unter `fixtures/` · manual
-- [ ] Für einen `minimap-agent` gelten an den lesenden Operationen dieselben Zugriffe und Regeln wie am Inbox-Server (E173): Er liest über den Katalog nur, was er dort lesen dürfte.
-  - Prüfung: critical · Test: Derselbe Agent liest über beide Wege dieselben Chats · manual
 
 ## Comments

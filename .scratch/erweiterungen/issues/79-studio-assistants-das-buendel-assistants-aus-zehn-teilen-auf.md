@@ -4,11 +4,11 @@
 
 **Type:** task
 
-**Blocked by:** agenten-zugriff/48, agent-harness/13, 80, 78, 67, design-studio/32, design-studio/37, design-studio/35, app-rahmen/128
+**Blocked by:** agenten-zugriff/48, agent-harness/13, 80, 78, 67, design-studio/32, design-studio/37, design-studio/35, app-rahmen/128, sessions/92
 
 **Status:** needs-info — wartet auf die zweite Prüfung des Entwurfs
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 137, 140
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 137, 140, 161, 162, 183
 
 **Anforderungen:** A10
 
@@ -22,7 +22,7 @@ Einträge, die dieses Ticket entfernt (1 von 122 in `tests/lint/core-glieder-erl
   - Prüfung: critical · Test: Jeder Zug steht im Register der Läufe; Test je gelesener Operation · manual
 - [ ] `registry`, `files`, `dialog` und `scopeOf` aus dem Bündel kommen als Anfragekontext und Host-Dienste.
   - Prüfung: standard · Typecheck; `services` in den Daten der Erweiterung · manual
-- [ ] Das Leasing eines Terminals nimmt den Weg aus 78.
+- [ ] Das Leihen einer Session läuft über `sessions.lease`.
   - Prüfung: standard · Test mit einer Session, an der ein Terminal hängt · manual
 - [ ] `ipc/routes/all.ts` baut kein Bündel `assistants` mehr.
   - Prüfung: standard · Typecheck; Suche nach dem Bündel ohne Treffer · manual

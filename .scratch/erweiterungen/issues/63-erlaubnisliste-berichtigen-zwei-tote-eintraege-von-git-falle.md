@@ -18,7 +18,7 @@ Einträge, die dieses Ticket entfernt (2 von 122 in `tests/lint/core-glieder-erl
   - Prüfung: standard · Regeltest `tests/lint/core-glieder.test.ts` mit zwei Einträgen weniger; Typecheck · manual
 - [ ] Die Regel löst auch Schnittstellen auf, die `index.ts` eines Haupt-Teils aus einer anderen Datei importiert. Die neun Ports aus `InteractionPorts` (`src/main/ipc/plugins/interactions/parts.ts`) stehen danach mit Grund in der Liste.
   - Prüfung: standard · Regeltest mit gutem und schlechtem Fall: ein importiertes Glied ohne Eintrag scheitert · manual
-- [ ] `docs/erweiterungs-api.md` nennt im Absatz zu Ereignis und Eingriff die Freigabe je Lauf (ADR 0040) statt des Satzes „ein eigenes Recht gibt es nicht“.
+- [ ] `docs/erweiterungs-api.md` nennt im Absatz zu Ereignis und Eingriff die Freigabe je Lauf (ADR `0040`) statt des Satzes „ein eigenes Recht gibt es nicht“.
   - Prüfung: standard · Absatz im Diff · manual
 - [ ] Das Verhalten im Fenster ist unverändert.
   - Prüfung: standard · `node tests/e2e/run.mjs --affected` · manual

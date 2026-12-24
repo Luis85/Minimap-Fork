@@ -24,8 +24,8 @@ Kein Eintrag der Erlaubnisliste. Erklärt in `src/renderer/src/frame/plugin-slot
   - Prüfung: standard · Komponententest mit dem Schalter der Erweiterung · manual
 - [ ] `inbox.question.show` zeigt eine Frage der Inbox im Fenster (Wirkung `navigate`, Stufe nach E121); ohne Fenster antwortet sie `no-window`, bei abgeschalteter Inbox mit einem geschlossenen Grund.
   - Prüfung: standard · Test je Fall · manual
-- [ ] `PluginSlots` nennt `studioFrame` und `openQuestion` nicht mehr; die Tabelle Behälter × Herkunft aus erweiterungen/38 ist nachgeführt.
-  - Prüfung: standard · Typecheck; Tabelle im Diff · manual
+- [ ] `PluginSlots` nennt `studioFrame` und `openQuestion` nicht mehr.
+  - Prüfung: standard · Typecheck; Suche ohne Treffer · manual
 - [ ] Das Verhalten im Fenster ist unverändert.
   - Prüfung: standard · `node tests/e2e/run.mjs --affected` · manual
 - [ ] Eine Tabelle im Ticket oder in `docs/erweiterungs-api.md` nennt je Behälter der Oberfläche und je Herkunft (Kern, Nutzer), wer dort beitragen darf, über alle Plätze und `CAPABILITY_NAMES` (aus erweiterungen/38, E166).

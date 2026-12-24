@@ -18,7 +18,7 @@ Zeilen der Einordnung (5 von 67): `autopilot.json · config`, `independent-revie
 
 ## Abnahmekriterien
 
-- [ ] Die vier Werte, die Läufe ohne Klick starten, haben Geltung `folder` mit „lokal“ und tragen Rechte (E132).
+- [ ] Die vier Werte, die Läufe ohne Klick starten, haben Geltung `folder` mit „lokal“ und tragen Rechte (E132). Der Eintrag `inbox.background` des Fenstervertrags entfällt (E125): Das Fenster liest und schreibt den Wert über die Einstellung.
   - Prüfung: critical · Regeltest aus 119; Test: Eine Datei im Projekt bleibt ohne Wirkung · manual
 - [ ] Unlesbar gilt: Autopilot aus und Rechteprofil `read-only`, unabhängige Prüfung aus, Hintergrund der Inbox aus, Autopilot für Pull Requests im Modus `manual`. Die Vorgaben für neue Profile bleiben (E133).
   - Prüfung: critical · Test je Wert mit beschädigter Datei · manual

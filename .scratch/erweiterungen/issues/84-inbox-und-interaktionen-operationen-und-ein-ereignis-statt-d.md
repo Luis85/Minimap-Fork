@@ -4,22 +4,22 @@
 
 **Type:** task
 
-**Blocked by:** agenten-zugriff/48, agenten-zugriff/42, agenten-zugriff/41, agent-inbox/62, agent-inbox/63, 77, agent-inbox/64, mcp-server/15
+**Blocked by:** agenten-zugriff/48, agenten-zugriff/42, agenten-zugriff/41, agent-inbox/62, agent-inbox/63, 77, app-rahmen/133, agent-inbox/64, mcp-server/15
 
 **Status:** needs-info — wartet auf die zweite Prüfung des Entwurfs
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 137, 139
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 137, 139, 161, 162, 183
 
 **Anforderungen:** A10
 
-Einträge, die dieses Ticket entfernt (5 von 122 in `tests/lint/core-glieder-erlaubt.ts`): `inbox`: `contributions`, `ports.inboxHttpServer`, `mcpEndpoint`, `settings`; `interactions`: `contributions`. Ziel je Eintrag: [Tabelle der Einordnung](../../architecture/research/einordnung/e-host-dienste.md). Der Behälter liegt in `src/main/ipc/plugins/contributions.ts`. Die Tabelle nennt nicht, was aus dem Schalter `mcpServerInbox` wird, wenn es den eigenen Server nicht mehr gibt.
+Einträge, die dieses Ticket entfernt (5 von 122 in `tests/lint/core-glieder-erlaubt.ts`): `inbox`: `contributions`, `ports.inboxHttpServer`, `mcpEndpoint`, `settings`; `interactions`: `contributions`. Ziel je Eintrag: [Tabelle der Einordnung](../../architecture/research/einordnung/e-host-dienste.md). Der Behälter liegt in `src/main/ipc/plugins/contributions.ts`. Den Schalter `mcpServerInbox` liest danach der Server `minimap` im Kern (app-rahmen/133). `interactions.decision` ist ein Vorschlag der Einordnung nach E146 (Lücke L10).
 
 **Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/k-pruefung-host-dienste.md), Befunde 1 bis 14. Die Kriterien folgen dem überarbeiteten Entwurf; gebaut wird erst nach der zweiten Prüfung.
 
 ## Abnahmekriterien
 
-- [ ] Eine Frage über die Inbox an einen Agenten übergeben ist eine Operation der Inbox (Empfänger lesen, zustellen); die Entscheidung einer Interaktionsseite ist eine lesende Operation der Interaktionen.
-  - Prüfung: critical · Test je Operation mit einem Aufrufer der Art `plugin` · manual
+- [ ] Eine Frage über die Inbox an einen Agenten übergeben ist eine Operation der Inbox (Empfänger lesen, zustellen); die Entscheidung einer Interaktionsseite ist die lesende Operation `interactions.decision` der Interaktionen.
+  - Prüfung: critical · Test je Operation mit dem Aufrufer der Anfrage · manual
 - [ ] Das Warten einer Session auf eine Entscheidung ist ein Ereignis der Interaktionen, das die Inbox abonniert. Ist eine der beiden Erweiterungen aus, läuft die andere weiter.
   - Prüfung: standard · Test mit dem Schalter jeder der beiden Erweiterungen · manual
 - [ ] Das Wecken einer Session frischt ihr Token in der Operation zum Fortsetzen auf; `interactionSessions.wake` entfällt.

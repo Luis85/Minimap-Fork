@@ -20,9 +20,9 @@ Einträge, die dieses Ticket entfernt (1 von 122 in `tests/lint/core-glieder-erl
 
 - [ ] `pty.spawn` startet ein Programm im PTY und führt Ein- und Ausgabe; den Dienst bekommen nur Kern-Erweiterungen (E137).
   - Prüfung: critical · Typtest; Test mit dem Fake des PTY: Start, Eingabe, Ende · manual
-- [ ] Der Haupt-Teil von Git bekommt `ports.gitCli` und `ports.gitFiles` statt `bindGit(internals)`; der Zusammenbau (`git-assembly.ts`, `app/phases/work.ts`) reicht kein `GitInternals` mehr.
+- [ ] Der Haupt-Teil von Git bekommt `gitCli` und `gitFiles` an `context.ports` (57) statt `bindGit(internals)`; der Zusammenbau (`git-assembly.ts`, `app/phases/work.ts`) reicht kein `GitInternals` mehr.
   - Prüfung: standard · Typecheck; Suche nach `bindGit` ohne Treffer · manual
-- [ ] Der Haupt-Teil des Systemmonitors bekommt seinen Zugang zur Diagnose als eigenen Port statt als `traces.openMonitor`.
+- [ ] Der Haupt-Teil des Systemmonitors bekommt seinen Zugang zur Diagnose als eigenen Port an `context.ports` statt als `traces.openMonitor`.
   - Prüfung: standard · Typecheck; Test des Monitors mit dem Fake des Ports · manual
 - [ ] Der Eintrag aus dem Hinweis steht nicht mehr in `tests/lint/core-glieder-erlaubt.ts`; kein neuer kommt dazu.
   - Prüfung: standard · Regeltest `tests/lint/core-glieder.test.ts` läuft mit der kürzeren Liste · manual

@@ -24,7 +24,7 @@ Kein Eintrag der Erlaubnisliste. Der Weg steht in Abschnitt 5 der [Einordnung](.
   - Prüfung: standard · Bestehende Tests des Registers laufen am neuen Ort · manual
 - [ ] `"workflows"` steht nicht mehr in der Zeile `{ "from": "plugin-host", … }` von `.fallowrc.main.jsonc`.
   - Prüfung: standard · `npm run check:push -- --voll` ohne Befund an der Grenze · manual
-- [ ] Für Erweiterungen ändert sich nichts: `workflows.intercept(level, handler)`, das Feld `intercepts` im Manifest und die Freigabe je Lauf (ADR 0040) verhalten sich wie vorher.
+- [ ] Für Erweiterungen ändert sich nichts: `workflows.intercept(level, handler)`, das Feld `intercepts` im Manifest und die Freigabe je Lauf (ADR `0040`) verhalten sich wie vorher.
   - Prüfung: critical · Bestehende Tests der Eingriffe laufen unverändert · manual
 
 ## Comments

@@ -8,7 +8,7 @@
 
 **Status:** needs-info — wartet auf die zweite Prüfung des Entwurfs
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 137, 138
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 137, 138, 163
 
 **Anforderungen:** A10
 
@@ -18,8 +18,8 @@ Einträge, die dieses Ticket entfernt (4 von 122 in `tests/lint/core-glieder-erl
 
 ## Abnahmekriterien
 
-- [ ] Der Host stellt je Worktree der Umgebung eine Wurzel aus; ein Ordner, der kein Worktree der Umgebung ist, wird abgewiesen (E138).
-  - Prüfung: critical · Test mit zwei Umgebungen und einem fremden Ordner · manual
+- [ ] Der Host stellt je Worktree der Umgebung eine Wurzel aus (`files.worktree`) und prüft sie bei jedem Aufruf gegen die Liste der Worktrees; ein Ordner, der kein Worktree der Umgebung ist oder keiner mehr ist, wird abgewiesen (E138). Ein gespeicherter Pfad wird nur über diese Prüfung wieder Wurzel.
+  - Prüfung: critical · Test mit zwei Umgebungen, einem fremden Ordner und einem entfernten Worktree · manual
 - [ ] `files` deckt die übrigen Methoden aus Abschnitt 3 der Einordnung, die beide Erweiterungen rufen (anlegen, entfernen, Namen der Kinder, Verweis prüfen, Hash); Schreiben geht weiter über `update` mit `expect`.
   - Prüfung: standard · Konformitätstest des Dienstes gegen den Fake von `EnvironmentFiles` · manual
 - [ ] Die 4 Einträge aus dem Hinweis stehen nicht mehr in `tests/lint/core-glieder-erlaubt.ts`; kein neuer kommt dazu.
