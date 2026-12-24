@@ -9,7 +9,10 @@ function setup(first: ReturnType<StoredFile['read']>) {
   let stored = first
   const file = {
     read: vi.fn(() => stored),
-    update: vi.fn<StoredFile['update']>((change) => void (stored = { ok: true, value: change(undefined) }))
+    update: vi.fn<StoredFile['update']>((change) => {
+      stored = { ok: true, value: change(undefined) }
+      return { ok: true }
+    })
   }
   const log = { info: vi.fn(), warn: vi.fn() }
   const state = createStoredState<State>({
@@ -45,18 +48,10 @@ describe('Lesen', () => {
 })
 
 describe('Schreiben', () => {
-  it.each([
-    [
-      'der Port wirft',
-      () => {
-        throw new Error('voll')
-      }
-    ],
-    ['die Änderung läuft nicht (neuere Fassung)', () => {}]
-  ])('%s: unsaved im Protokoll, der gemerkte Stand bleibt', (_name, update) => {
+  it.each(['io', 'unsupported-version'] as const)('%s: unsaved im Protokoll, der gemerkte Stand bleibt', (reason) => {
     const { file, log, state } = setup({ ok: true, value: { a: 1 } })
     state.read()
-    file.update.mockImplementation(update)
+    file.update.mockReturnValue({ ok: false, reason })
     expect(state.write(() => ({ b: 1 }))).toEqual({ reason: 'unsaved' })
     expect(log.warn.mock.calls).toEqual([['prompts.write', { reason: 'unsaved' }]])
     expect(state.read()).toEqual({ words: ['a'] })
@@ -70,7 +65,7 @@ describe('storedPart', () => {
 
   it('zieht je Lesen einmal um, auch wenn der Umzug nicht gespeichert wird', () => {
     const { file, log, state } = setup({ ok: true, value: { a: 1 } })
-    file.update.mockImplementation(() => {})
+    file.update.mockReturnValue({ ok: false, reason: 'io' })
     const migrate = vi.fn((words: string[]) => (state.write(() => ({})), [...words, 'alt']))
     const words = part(state, migrate)
     expect([words(), words()]).toEqual([

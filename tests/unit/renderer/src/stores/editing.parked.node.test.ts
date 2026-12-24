@@ -5,6 +5,8 @@ import type { EditGuard } from '@src/renderer/src/explorer/edit-guard'
 import { useEditingStore } from '@src/renderer/src/stores/editing'
 import { useLeaveGuardsStore } from '@src/renderer/src/stores/leave-guards'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
+import { useViewOpenStore } from '@src/renderer/src/stores/view-open'
 import type { PaneId } from '@src/shared/pane'
 
 /** Entwürfe über einen Wechsel des Tabs (app-rahmen/94, Entscheidung 21): Wechseln fragt nie, Schließen einmal. */
@@ -12,10 +14,14 @@ import type { PaneId } from '@src/shared/pane'
 const file = (path: string): Content => ({ kind: 'file', path })
 
 let view: ReturnType<typeof useViewStore>
+let viewTabs: ReturnType<typeof useViewTabsStore>
+let viewOpen: ReturnType<typeof useViewOpenStore>
 let editing: ReturnType<typeof useEditingStore>
 beforeEach(() => {
   setActivePinia(createPinia())
   view = useViewStore()
+  viewTabs = useViewTabsStore()
+  viewOpen = useViewOpenStore()
   editing = useEditingStore()
 })
 
@@ -44,36 +50,36 @@ function dirtyGuard(path: string) {
  * bleibt der Entwurf.
  */
 function unmount(pane: PaneId, guard: EditGuard): void {
-  if (!editing.park(pane, guard, () => view.paneOfFile(guard.path) !== undefined)) editing.unregister(pane, guard)
+  if (!editing.park(pane, guard, () => viewTabs.paneOfFile(guard.path) !== undefined)) editing.unregister(pane, guard)
 }
 
 /** Ein Workspace-Tab mit zwei geänderten Dateien, davor ein zweiter, leerer Workspace-Tab. */
 async function twoTabs() {
-  await view.showWorkspace()
-  await view.open(file('a.md'))
-  await view.open(file('b.md'))
-  const first = view.frontTab!.id
-  const a = { pane: view.paneOfFile('a.md')!, guard: dirtyGuard('a.md') }
-  const b = { pane: view.paneOfFile('b.md')!, guard: dirtyGuard('b.md') }
+  await viewTabs.showWorkspace()
+  await viewOpen.open(file('a.md'))
+  await viewOpen.open(file('b.md'))
+  const first = viewTabs.frontTab!.id
+  const a = { pane: viewTabs.paneOfFile('a.md')!, guard: dirtyGuard('a.md') }
+  const b = { pane: viewTabs.paneOfFile('b.md')!, guard: dirtyGuard('b.md') }
   for (const one of [a, b]) editing.register(one.pane, one.guard)
-  expect(await view.newWorkspaceTab()).toBe(true)
+  expect(await viewTabs.newWorkspaceTab()).toBe(true)
   for (const one of [a, b]) unmount(one.pane, one.guard)
-  return { first, second: view.frontTab!.id, a, b }
+  return { first, second: viewTabs.frontTab!.id, a, b }
 }
 
 describe('Entwürfe in Tabs dahinter', () => {
   it('ein Wechsel zwischen Workspace-Tabs fragt nie, auch nicht eine Canvas; zurück kommt der Entwurf still wieder', async () => {
     const canvas = vi.fn(async () => true)
-    await view.showWorkspace()
-    await view.open(file('a.canvas'))
+    await viewTabs.showWorkspace()
+    await viewOpen.open(file('a.canvas'))
     useLeaveGuardsStore().registerLeaveGuard(view.activePane!, canvas, () => true)
     const { first, second } = await twoTabs()
     expect(editing.asking).toBeUndefined()
-    expect(await view.showTab(first)).toBe(true)
+    expect(await viewTabs.showTab(first)).toBe(true)
     expect(editing.asking).toBeUndefined()
     expect(editing.takeParked('a.md')).toMatchObject({ draft: 'a.md!', base: { text: 'a.md', hash: 'a.md' } })
     expect(editing.takeParked('a.md')).toBeUndefined()
-    expect(await view.showTab(second)).toBe(true)
+    expect(await viewTabs.showTab(second)).toBe(true)
     expect(canvas).not.toHaveBeenCalled()
     expect(editing.asking).toBeUndefined()
   })
@@ -86,32 +92,32 @@ describe('Entwürfe in Tabs dahinter', () => {
 
   it('Schließen des Tabs dahinter fragt einmal für alle seine Dateien; Abbrechen lässt den Tab', async () => {
     const { first } = await twoTabs()
-    const closing = view.closeTab(first)
+    const closing = viewTabs.closeTab(first)
     await vi.waitFor(() => expect(editing.asking).toBeDefined())
     expect(editing.asking?.message).toBe('„a.md“, „b.md“ haben ungespeicherte Änderungen.')
     editing.asking!.resolve('cancel')
     expect(await closing).toBe(false)
     expect(editing.asking).toBeUndefined()
-    expect(view.tabs.list.some(({ id }) => id === first)).toBe(true)
+    expect(viewTabs.tabs.list.some(({ id }) => id === first)).toBe(true)
     expect(editing.hasUnsaved()).toBe(true)
   })
 
   it('Verwerfen verwirft die gehaltenen Entwürfe, und danach ist nichts mehr ungespeichert', async () => {
     const { first, a, b } = await twoTabs()
-    const closing = view.closeTab(first)
+    const closing = viewTabs.closeTab(first)
     await vi.waitFor(() => expect(editing.asking).toBeDefined())
     editing.asking!.resolve('discard')
     expect(await closing).toBe(true)
     expect(a.guard.discardDraft).toHaveBeenCalledOnce()
     expect(b.guard.discardDraft).toHaveBeenCalledOnce()
-    expect(view.tabs.list.some(({ id }) => id === first)).toBe(false)
+    expect(viewTabs.tabs.list.some(({ id }) => id === first)).toBe(false)
     expect(editing.hasUnsaved()).toBe(false)
     expect(editing.takeParked('a.md')).toBeUndefined()
   })
 
   it('Speichern speichert jeden gehaltenen Entwurf und räumt seine Sicherung weg', async () => {
     const { first, a, b } = await twoTabs()
-    const closing = view.closeTab(first)
+    const closing = viewTabs.closeTab(first)
     await vi.waitFor(() => expect(editing.asking).toBeDefined())
     editing.asking!.resolve('save')
     expect(await closing).toBe(true)
@@ -136,53 +142,53 @@ describe('Entwürfe in Tabs dahinter', () => {
   })
 
   it('ein gespeicherter Workspace nimmt eine geänderte Datei aus dem vorderen Tab mit: keine Rückfrage, der Entwurf zieht mit', async () => {
-    await view.showWorkspace()
-    await view.open(file('a.md'))
+    await viewTabs.showWorkspace()
+    await viewOpen.open(file('a.md'))
     const before = view.activePane!
     const guard = dirtyGuard('a.md')
     editing.register(before, guard)
-    expect(await view.openWorkspaceTab('w1', single('p1', file('a.md')))).toBe(true)
+    expect(await viewTabs.openWorkspaceTab('w1', single('p1', file('a.md')))).toBe(true)
     // Wie Vue: Das Feld des Tabs, der nach hinten geht, hängt ab, ehe das neue Feld die Datei aufnimmt.
     unmount(before, guard)
     expect(editing.asking).toBeUndefined()
-    expect(view.paneOfFile('a.md')).not.toBe(before)
+    expect(viewTabs.paneOfFile('a.md')).not.toBe(before)
     expect(editing.takeParked('a.md')).toMatchObject({ draft: 'a.md!', base: { text: 'a.md', hash: 'a.md' } })
     expect(editing.hasUnsaved([before])).toBe(false)
   })
 
   it('ein gespeicherter Workspace nimmt eine geänderte Datei aus einem Tab dahinter mit; ihr Entwurf wartet auf das neue Feld', async () => {
     const { a } = await twoTabs()
-    expect(await view.openWorkspaceTab('w1', single('p1', file('a.md')))).toBe(true)
+    expect(await viewTabs.openWorkspaceTab('w1', single('p1', file('a.md')))).toBe(true)
     expect(editing.asking).toBeUndefined()
-    expect(view.paneOfFile('a.md')).not.toBe(a.pane)
+    expect(viewTabs.paneOfFile('a.md')).not.toBe(a.pane)
     expect(editing.hasUnsaved()).toBe(true)
     expect(editing.takeParked('a.md')).toMatchObject({ draft: 'a.md!' })
     expect(editing.takeParked('b.md')).toMatchObject({ draft: 'b.md!' })
   })
 
   it('ein Feld mit geänderter Datei zieht in einen anderen Tab um (app-rahmen/100): keine Rückfrage, der Entwurf zieht mit', async () => {
-    await view.showWorkspace()
-    await view.open(file('x.md'))
-    const target = view.frontTab!.id
-    await view.newWorkspaceTab()
-    await view.open(file('a.md'))
+    await viewTabs.showWorkspace()
+    await viewOpen.open(file('x.md'))
+    const target = viewTabs.frontTab!.id
+    await viewTabs.newWorkspaceTab()
+    await viewOpen.open(file('a.md'))
     const pane = view.activePane!
     const guard = dirtyGuard('a.md')
     editing.register(pane, guard)
-    expect(await view.moveToTab(pane, target)).toBe(true)
+    expect(await viewTabs.moveToTab(pane, target)).toBe(true)
     // Wie Vue: Das Feld hängt im alten Tab ab, ehe es im Ziel wieder aufgeht.
     unmount(pane, guard)
     expect(editing.asking).toBeUndefined()
-    expect(view.frontTab!.id).toBe(target)
-    expect(view.paneOfFile('a.md')).toBe(pane)
+    expect(viewTabs.frontTab!.id).toBe(target)
+    expect(viewTabs.paneOfFile('a.md')).toBe(pane)
     expect(editing.hasUnsaved()).toBe(true)
     expect(editing.takeParked('a.md')).toMatchObject({ draft: 'a.md!', base: { text: 'a.md', hash: 'a.md' } })
     expect(guard.discardDraft).not.toHaveBeenCalled()
   })
 
   it('eine Datei allein fragt weiter mit ihrem Namen', async () => {
-    await view.showWorkspace()
-    await view.open(file('a.md'))
+    await viewTabs.showWorkspace()
+    await viewOpen.open(file('a.md'))
     const pane = view.activePane!
     editing.register(pane, dirtyGuard('a.md'))
     const closing = view.navigate({ type: 'close-pane', pane })
@@ -193,9 +199,9 @@ describe('Entwürfe in Tabs dahinter', () => {
   })
 
   it('hängt das alte Feld erst ab, wenn das neue schon steht (Umzug in einen montierten Tab), bekommt das neue den Entwurf', async () => {
-    await view.showWorkspace()
-    await view.open(file('a.md'))
-    const pane = view.paneOfFile('a.md')!
+    await viewTabs.showWorkspace()
+    await viewOpen.open(file('a.md'))
+    const pane = viewTabs.paneOfFile('a.md')!
     const old = dirtyGuard('a.md')
     editing.register(pane, old)
     const fresh = { ...dirtyGuard('a.md'), isDirty: () => received !== undefined }

@@ -27,7 +27,7 @@ import { useNewSessionStore } from '../../stores/new-session'
 import { useNoticesStore } from '../../stores/notices'
 import { useSessionMenuStore } from '../../stores/session-menu'
 import { useRightSidebarStore } from '../../stores/right-sidebar'
-import { useViewStore } from '../../stores/view'
+import { useViewPanesStore } from '../../stores/view-panes'
 import AppIcon from '../ui/AppIcon.vue'
 import TicketLink from '../workflow/TicketLink.vue'
 import RenameButton from './RenameButton.vue'
@@ -62,12 +62,12 @@ const accounts = useAccountsStore()
 const newSessions = useNewSessionStore()
 
 const sessionMenu = useSessionMenuStore()
-const view = useViewStore()
+const viewPanes = useViewPanesStore()
 const notices = useNoticesStore()
 const t = useMessages()
 const newTabClick = useNewTabClick()
 /** Die Session steht in der Anordnung hinter dem Raster (app-rahmen/43): Ein Klick führt in ihr Feld. */
-const inLayout = computed(() => !!props.session.id && view.sessionsInArrangement.has(props.session.id))
+const inLayout = computed(() => !!props.session.id && viewPanes.sessionsInArrangement.has(props.session.id))
 const sidebar = useRightSidebarStore()
 const sidebarDrag = useSidebarDragSource()
 const dragSource = computed(() => (props.session.id ? { sessionId: props.session.id } : undefined))

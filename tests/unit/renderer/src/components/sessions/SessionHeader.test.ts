@@ -11,6 +11,7 @@ import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import { useSessionMenuStore } from '@src/renderer/src/stores/session-menu'
 import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewPanesStore } from '@src/renderer/src/stores/view-panes'
 import SessionHeader from '@src/renderer/src/components/sessions/SessionHeader.vue'
 import { sid } from '@tests/fakes/session-id'
 import type { SessionId } from '@src/shared/brands'
@@ -145,6 +146,7 @@ describe('SessionHeader', () => {
   it('in einer Anordnung mit mehreren Feldern: ✕ schließt das Feld, und die Kopfzeile des aktiven ist hervorgehoben', async () => {
     const { wrapper } = header({ sessionId: sid('s1'), sessions: [finished], pane: 'p1' })
     const mainView = useViewStore()
+    const mainViewPanes = useViewPanesStore()
     void mainView.navigate({
       type: 'restore',
       view: openView(
@@ -156,7 +158,7 @@ describe('SessionHeader', () => {
     expect(wrapper.classes()).toContain('active-pane')
     expect(wrapper.get('button.close-pane').attributes('aria-label')).toBe('Feld schließen')
     expect(await menuLabels(wrapper)).toContain('Feld schließen')
-    mainView.activate('p2')
+    mainViewPanes.activate('p2')
     await wrapper.vm.$nextTick()
     expect(wrapper.classes()).not.toContain('active-pane')
   })

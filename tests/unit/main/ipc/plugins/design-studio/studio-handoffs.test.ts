@@ -25,14 +25,14 @@ const session = sid('kunde-1')
 function memoryAppData(): AppData {
   const stored = new Map<AppFile, unknown>()
   return {
-    read: (file) => stored.get(file),
-    inspect: vi.fn(),
     removeHistoryVersion: vi.fn(),
-    readChecked: (file) => ({ ok: true, value: stored.get(file) as Record<string, unknown> | undefined }),
-    setKey: () => {},
+    read: (file) => ({ ok: true, value: stored.get(file) as Record<string, unknown> | undefined }),
+    setKey: () => ({ ok: true }),
     update: (file, change) => {
       const next = change(stored.get(file))
-      if (next !== undefined) stored.set(file, JSON.parse(JSON.stringify(next)))
+      if (next === undefined) return { ok: false, reason: 'unchanged' }
+      stored.set(file, JSON.parse(JSON.stringify(next)))
+      return { ok: true }
     }
   }
 }

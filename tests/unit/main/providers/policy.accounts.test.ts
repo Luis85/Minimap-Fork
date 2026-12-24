@@ -8,8 +8,8 @@ const customer = 'claude:kunde'
 function policyOf(settings: Record<string, unknown>, rules: Record<string, unknown> = {}) {
   const profile = jsonProviderProfile(
     {
-      readChecked: (name: string) => ({ ok: true, value: name.includes('policy') ? rules : settings }),
-      update: () => {}
+      read: (name: string) => ({ ok: true, value: name.includes('policy') ? rules : settings }),
+      update: () => ({ ok: true })
     } as never,
     'posix'
   )
@@ -64,7 +64,10 @@ describe('Auswahl der Konten eines Projekts', () => {
     expect(on(broken, '/alles', 'claude')).toBe(true)
   })
   it('lässt kein Konto zu, wenn die Einstellungen nicht lesbar sind', () => {
-    const profile = jsonProviderProfile({ readChecked: () => ({ ok: false }), update: () => {} } as never, 'posix')
+    const profile = jsonProviderProfile(
+      { read: () => ({ ok: false, reason: 'io' }), update: () => ({ ok: true }) } as never,
+      'posix'
+    )
     expect(profile.accountChoice(['/alles'])).toEqual([])
     const closed = createProviderPolicy(
       () => [],

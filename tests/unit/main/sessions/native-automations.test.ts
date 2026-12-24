@@ -277,12 +277,10 @@ it('beobachtet nur das bestätigte GitHub-Ziel und verwendet keine Kommentartext
 it('verweigert einen Start, wenn die Reservierung nicht gespeichert werden kann', async () => {
   const { data, save, run, start, agent } = await setup()
   await save(agent)
-  vi.spyOn(data, 'update').mockImplementationOnce(() => {
-    throw Error('Fehler')
-  })
+  vi.spyOn(data, 'update').mockReturnValueOnce({ ok: false, reason: 'io' })
   expect(await run()).toEqual({ reason: 'storage' })
   expect(start).not.toHaveBeenCalled()
-  vi.spyOn(data, 'readChecked').mockReturnValueOnce({ ok: true, value: { format: 2 } })
+  vi.spyOn(data, 'read').mockReturnValueOnce({ ok: true, value: { format: 2 } })
   expect(await run()).toEqual({ reason: 'corrupt' })
 })
 

@@ -36,7 +36,7 @@ afterEach(cleanUp)
 
 /** Die Texte in `language` wie in der App, ohne Abweichungen. */
 function textIn(language: Language): PromptTextOf {
-  const appData = { readChecked: () => ({ ok: true as const, value: {} }), update: () => {} }
+  const appData = { read: () => ({ ok: true as const, value: {} }), update: () => ({ ok: true as const }) }
   const prompts = createPrompts({
     file: jsonCallFiles(appData).prompts,
     language: () => language,
