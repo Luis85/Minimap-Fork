@@ -105,9 +105,20 @@ async function readSession(id: string, { chat, allowed, devices, token, finish }
   finish(200, JSON.stringify({ ...view, control, ...(!control && { requests: undefined }) }), 'application/json')
 }
 
+/** `/history/<Session>/<Eintrag>`: was im Verlauf davor steht. */
+async function readEarlier(path: string, { chat, allowed, finish }: RequestScope) {
+  const [, id, before] = path.match(/^([0-9a-f-]{36})\/(\d{1,9})$/) ?? []
+  if (!id || !before) return finish(400)
+  const page = await chat.earlier?.(id, Number(before))
+  if (!allowed()) return finish(401)
+  if (!page) return finish(404)
+  finish(200, JSON.stringify(page), 'application/json')
+}
+
 async function read(url: string, response: ServerResponse, scope: RequestScope) {
   if (url.startsWith('/events/')) return changes(response, url.slice(8), scope)
   if (url.startsWith('/chat/')) return readSession(url.slice(6), scope)
+  if (url.startsWith('/history/')) return readEarlier(url.slice(9), scope)
   if (url !== '/sessions') return scope.finish(404)
   const rows = await scope.chat.list()
   if (!scope.allowed()) return scope.finish(401)

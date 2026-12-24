@@ -70,7 +70,12 @@ export function setup(
       runningElsewhere: async () => [],
       listedNow: async () => undefined,
       listedAfresh: async () => undefined,
-      sessionInEnvironment: async () => true
+      sessionInEnvironment: async () => true,
+      cwdInEnvironment: async (root) => root,
+      sessionHistory: async (_id, authorize) => {
+        await authorize?.()
+        return []
+      }
     },
     terminals: {
       terminalOwner: () => undefined,

@@ -22,9 +22,10 @@ it('sendet nur an die noch geöffnete Eingabe und lehnt Befehle und doppelte Ein
     return true
   })
   const listed = async () => ({ location: 'background' as const, status: 'free' as const })
-  const terminal = terminalAccess({
+  const readOnly = { sequence: 0, status: 'free' as const, writable: false, turns: [] }
+  const sources = {
     profile: 'test',
-    pathPlatform: 'posix',
+    pathPlatform: 'posix' as const,
     registry: { environmentPages: () => [{ page: owner, environment }] },
     permitted: () => true,
     recentEnvironments: () => [],
@@ -33,7 +34,9 @@ it('sendet nur an die noch geöffnete Eingabe und lehnt Befehle und doppelte Ein
       runningElsewhere: async () => [],
       listedNow: listed,
       listedAfresh: listed,
-      sessionInEnvironment: async () => true
+      sessionInEnvironment: async () => true,
+      cwdInEnvironment: async () => undefined,
+      sessionHistory: async () => []
     },
     terminals: {
       terminalOwner: () => (attached ? owner : undefined),
@@ -42,7 +45,8 @@ it('sendet nur an die noch geöffnete Eingabe und lehnt Befehle und doppelte Ein
       beginPrompt: () => true,
       endPrompt: () => {}
     }
-  })
+  }
+  const terminal = terminalAccess(sources, async () => readOnly)
   const access = terminal({ id: sid('a'), cwd: '/repo', archived: false, lastActivity: 1 }, environment, () => true)
   const state = await access.read()
   expect(state?.writable).toBe(true)
@@ -56,6 +60,6 @@ it('sendet nur an die noch geöffnete Eingabe und lehnt Befehle und doppelte Ein
   expect(await access.act({ id: 'a', decision: 'key', key: 'escape', sequence: updated!.sequence })).toBe(true)
   attached = false
   expect(await access.send('Falsch', next!.sequence)).toBe(false)
-  expect(await access.read()).toMatchObject({ writable: false, turns: [{ prompt: '', answer: '' }] })
+  expect(await access.read()).toBe(readOnly)
   expect(write.mock.calls).toEqual([['\x1b[200~Weiter\x1b[201~'], ['\r'], ['\x1b']])
 })

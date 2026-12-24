@@ -10,7 +10,8 @@ import type { Environment } from '../../../shared/environment'
 import { sessionRank } from '../../../shared/session'
 import { nativeStatus } from '../../../shared/sessions/native-session'
 import { isUnattended } from '../../../shared/sessions/native-values'
-import { recentTurns, terminalAccess } from './remote-terminal'
+import { remoteReading } from './remote-reading'
+import { terminalAccess } from './remote-terminal'
 import { remoteSessions, rowOf, type RemoteTarget } from './remote-sessions'
 
 type Item = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['value']
@@ -23,7 +24,16 @@ export interface RemoteSources {
   recentEnvironments(): readonly Environment[]
   permitted(root: string, cwd: string, model?: string): boolean
   list: Partial<Pick<Sessions, 'onListed'>> &
-    Pick<Sessions, 'sessionInEnvironment' | 'listedNow' | 'environmentList' | 'runningElsewhere' | 'listedAfresh'>
+    Pick<
+      Sessions,
+      | 'sessionInEnvironment'
+      | 'listedNow'
+      | 'environmentList'
+      | 'runningElsewhere'
+      | 'listedAfresh'
+      | 'cwdInEnvironment'
+      | 'sessionHistory'
+    >
   terminals: Partial<Pick<Terminals, 'observeOutput'>> &
     Pick<Terminals, 'terminalForInput' | 'terminalOwner' | 'beginPrompt' | 'endPrompt' | 'isChanging'>
 }
@@ -176,7 +186,8 @@ function directory(
   const targets = new Map<string, RemoteTarget>()
   const keys = new Map<string, string>()
   const remote = remoteSessions(sessions, sources)
-  const terminal = terminalAccess(sources)
+  const reading = remoteReading(sessions, sources, remote)
+  const terminal = terminalAccess(sources, (session, environment) => reading.read({ session, environment, open: true }))
   /** Nur dann darf vom Handy etwas ankommen: Die Freigabe läuft, und das Projekt der Session hat ein Fenster. */
   function writable({ open, environment }: RemoteTarget) {
     return open && current() && remote.isOpen(environment.path)
@@ -225,22 +236,9 @@ function directory(
       gate
     )
   }
-  /** Eine Session eines geschlossenen Projekts: Dieser Weg liest nur, es gibt keinen zum Schreiben. */
-  async function readClosed(target: RemoteTarget): Promise<RemoteView | undefined> {
-    const { environment, session } = target
-    const shown = { closed: true, writable: false } as const
-    if (session.kind === 'native') {
-      const found = sessions.find(environment.path, session.id)
-      if (remote.isOpen(environment.path) || 'reason' in found || found.value.snapshot.phase === 'ended') return
-      const item = found.value
-      return { ...shown, sequence: messageVersion(item), status: nativeStatus(item.snapshot), turns: history(item) }
-    }
-    const latest = await remote.closedSession(target)
-    return latest && { ...shown, sequence: 0, status: latest.status ?? 'running', turns: recentTurns(latest) }
-  }
   function readNow(id: string) {
     const target = targets.get(id)
-    return target?.open === false ? readClosed(target) : select(id)?.read()
+    return target?.open === false ? reading.read(target) : select(id)?.read()
   }
   async function read(id: string) {
     if (!current()) return
@@ -255,6 +253,12 @@ function directory(
     current,
     list,
     read,
+    async earlier(id, before) {
+      const target = targets.get(id)
+      const page = target && current() ? await reading.earlier(target, before) : undefined
+      // Trennen oder Ausblenden gilt auch, während gelesen wird.
+      return current() && targets.has(id) ? page : undefined
+    },
     watch(id, changed) {
       const target = targets.get(id)
       if (target) {

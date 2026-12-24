@@ -37,10 +37,20 @@ function placeOf({ kind, location, hostApp }: Session): RemoteRow['place'] {
   return location === 'background' ? 'background' : undefined
 }
 
+/** Wo sie läuft und worauf sie wartet, für die Zeile und die geöffnete Session. */
+export function stateOf(session: Session): Pick<RemoteRow, 'place' | 'waitingFor' | 'limitUntil'> {
+  const { waitingFor, limitUntil } = session
+  const place = placeOf(session)
+  return {
+    ...(place && { place }),
+    ...(waitingFor && { waitingFor: waitingFor.slice(0, 200) }),
+    ...(limitUntil !== undefined && { limitUntil })
+  }
+}
+
 /** Die Zeile der Session, ohne Pfade des Rechners. */
 export function rowOf(id: string, { session, environment, open }: RemoteTarget): RemoteRow {
-  const { status, waitingFor, limitUntil, lastActivity } = session
-  const place = placeOf(session)
+  const { status, lastActivity } = session
   return {
     id,
     kind: session.kind ?? 'terminal',
@@ -48,10 +58,8 @@ export function rowOf(id: string, { session, environment, open }: RemoteTarget):
     provider: session.providerId ?? 'Claude',
     status: status ?? 'running',
     title: session.title || session.lastMessage?.slice(0, 100) || session.id.slice(0, 8),
-    ...(place && { place }),
+    ...stateOf(session),
     ...(!open && { closed: true }),
-    ...(waitingFor && { waitingFor: waitingFor.slice(0, 200) }),
-    ...(limitUntil !== undefined && { limitUntil }),
     // Als Dauer statt als Zeitpunkt: Die Uhr des Handys kann anders gehen.
     ...(lastActivity > 0 && { quietMs: Math.max(0, Date.now() - lastActivity) })
   }
@@ -107,12 +115,18 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources)
     return found
   }
 
-  /** Der frische Stand einer Session aus einem geschlossenen Projekt; nichts, wenn sie endete oder ein Fenster aufging. */
-  async function closedSession({ session: { id } }: RemoteTarget): Promise<Session | undefined> {
-    const elsewhere = await sources.list.runningElsewhere().catch(() => [])
-    const session = elsewhere.find((row) => row.session.id === id)?.session
+  /**
+   * Der frische Stand einer Session der CLI. Nichts, wenn das Handy sie nicht mehr sehen darf: Sie endete, ist
+   * archiviert oder ausgeblendet, oder ihr Projekt ging auf oder zu.
+   */
+  async function latest({ session: { id }, environment, open }: RemoteTarget): Promise<Session | undefined> {
+    if (open !== isOpen(environment.path)) return
+    const all = open
+      ? (await sources.list.environmentList(environment.path)).sessions
+      : (await sources.list.runningElsewhere()).map(({ session }) => session)
+    const session = all.find((row) => row.id === id)
     return session && visible(session) ? session : undefined
   }
 
-  return { collect, isOpen, closedSession }
+  return { collect, isOpen, latest }
 }
