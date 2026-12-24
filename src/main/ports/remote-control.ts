@@ -59,4 +59,7 @@ export interface RemoteShare {
   dispose(): void
 }
 
-export type RemoteControl = (chat: RemoteChat) => Promise<RemoteShare | { reason: 'certificate' | 'network' }>
+/** `unbuilt`: Die Handyseite fehlt in dieser Installation. */
+export type RemoteControl = (
+  chat: RemoteChat
+) => Promise<RemoteShare | { reason: 'certificate' | 'network' | 'unbuilt' }>

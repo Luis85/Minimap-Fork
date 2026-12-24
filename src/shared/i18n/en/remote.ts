@@ -60,6 +60,7 @@ export const remote = {
   instructions: 'Scan on the same Wi-Fi. Each code pairs one device.',
   certificate: 'Could not set up HTTPS. Check ~/.minimap-remote.',
   network: 'Could not start HTTPS. Check your network address and whether port 47831 is in use.',
+  unbuilt: 'The phone page is missing from this installation. Please reinstall Minimap.',
   loadingHelp: 'Page keeps loading?',
   firewall:
     'Check that both devices use the same Wi-Fi and that the PC firewall allows this app to receive TCP connections on port 47831 from your local network.',

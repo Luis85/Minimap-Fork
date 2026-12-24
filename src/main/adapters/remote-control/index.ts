@@ -104,8 +104,7 @@ function assets(url: string, devices: Devices, finish: Finish, { page, icons }: 
       return icons ? finish(200, icons(url === '/icon-192.png' ? 192 : 512), 'image/png') : finish(404)
   }
   const file = page.get(url)
-  // Ohne gebaute Seite: nicht gefunden, statt nach einer Anmeldung zu fragen.
-  if (!file) return url === '/' ? finish(404) : false
+  if (!file) return false
   finish(200, url === '/' ? personalized(file, processLanguage(), devices.scope) : file.data, file.kind)
   return true
 }
@@ -296,15 +295,22 @@ async function respond(
   if (method === 'POST') return post(request, scope)
   finish(405)
 }
-export async function serveRemote(chat: RemoteChat, icons: Icons, platform: PlatformId): ReturnType<RemoteControl> {
+/** `pageRoot`: der Ordner der gebauten Seite; ohne sie führte der QR-Code ins Leere. */
+export async function serveRemote(
+  chat: RemoteChat,
+  icons: Icons,
+  platform: PlatformId,
+  pageRoot = PAGE_ROOT
+): ReturnType<RemoteControl> {
   const folder = join(homedir(), '.minimap-remote')
   try {
+    const page = await pageFiles(pageRoot)
+    if (!page) return { reason: 'unbuilt' }
     const ips = addresses()
     if (!ips.length) return { reason: 'network' }
     const credentials = await identity(folder, ips)
     if (!credentials) return { reason: 'certificate' }
-    const files = { icons, page: await pageFiles(PAGE_ROOT) }
-    return await listen(chat, credentials, await pairing(folder, chat.id), files, 47831, platform)
+    return await listen(chat, credentials, await pairing(folder, chat.id), { icons, page }, 47831, platform)
   } catch {
     return { reason: 'certificate' }
   }

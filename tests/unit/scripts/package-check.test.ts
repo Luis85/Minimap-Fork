@@ -7,6 +7,7 @@ import {
   jobObjectProblem,
   macProgramPath,
   nodePtyVersionProblem,
+  phonePageProblem,
   ripgrepProblem,
   ripgrepProgram,
   ripgrepRunProblem
@@ -110,5 +111,31 @@ describe('ripgrepRunProblem (suche/06)', () => {
     const binary = process.platform === 'win32' ? 'rg.exe' : 'rg'
     const program = join('node_modules', '@vscode', `ripgrep-${target}`, 'bin', binary)
     expect(ripgrepRunProblem(program, target)).toBeUndefined()
+  })
+})
+
+describe('phonePageProblem (remote-control)', () => {
+  /** Ein asar-Archiv, das nur seinen Kopf hat: vier Zahlen und das Verzeichnis als JSON. */
+  function archive(folder: string, files: object): void {
+    const json = Buffer.from(JSON.stringify({ files }))
+    const sizes = Buffer.alloc(16)
+    for (const [index, size] of [4, json.length + 8, json.length + 4, json.length].entries())
+      sizes.writeUInt32LE(size, index * 4)
+    writeFileSync(join(folder, 'app.asar'), Buffer.concat([sizes, json]))
+  }
+  const page = (assets: object) => ({
+    out: { files: { phone: { files: { 'index.html': {}, assets: { files: assets } } } } }
+  })
+
+  it('verlangt im Archiv die Handyseite mit Skript und Stil', ({ onTestFinished }) => {
+    const resources = mkdtempSync(join(tmpdir(), 'minimap-phone-page-'))
+    onTestFinished(() => rmSync(resources, { recursive: true, force: true }))
+    expect(phonePageProblem(resources)).toContain('nicht lesbar')
+    archive(resources, { out: { files: { main: { files: {} } } } })
+    expect(phonePageProblem(resources)).toContain('out/phone')
+    archive(resources, page({ 'index-1.js': {} }))
+    expect(phonePageProblem(resources)).toContain('out/phone')
+    archive(resources, page({ 'index-1.js': {}, 'index-1.css': {} }))
+    expect(phonePageProblem(resources)).toBeUndefined()
   })
 })

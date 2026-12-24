@@ -14,17 +14,17 @@ interface PageFile {
 }
 export type PageFiles = ReadonlyMap<string, PageFile>
 
-/** Liest `index.html` und die Dateien unter `assets/`. Fehlt der Bau, ist die Liste leer. */
-export async function pageFiles(folder: string): Promise<PageFiles> {
+/** Liest `index.html` und die Dateien unter `assets/`. Nichts, wenn die Seite oder ihr Skript fehlt. */
+export async function pageFiles(folder: string): Promise<PageFiles | undefined> {
   const files = new Map<string, PageFile>()
   const html = await readFile(join(folder, 'index.html'), 'utf8').catch(() => undefined)
-  if (html === undefined) return files
+  if (html === undefined) return
   files.set('/', { data: html, kind: 'text/html' })
   for (const name of await readdir(join(folder, 'assets')).catch(() => [])) {
     const kind = kinds[extname(name)]
     if (kind) files.set('/assets/' + name, { data: await readFile(join(folder, 'assets', name)), kind })
   }
-  return files
+  return [...files.values()].some(({ kind }) => kind === 'text/javascript') ? files : undefined
 }
 
 /** Setzt Sprache und Kennung der Freigabe in den Kopf der Seite; unter der Kennung merkt sich das Handy seinen Zugang. */
