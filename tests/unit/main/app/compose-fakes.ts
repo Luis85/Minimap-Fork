@@ -273,6 +273,7 @@ export function parts(id: PlatformId = 'linux', given: Partial<HostPlatform> = {
       sync: async () => ({ reason: 'offline' as const }),
       watched: async () => ({ reason: 'offline' as const }),
       claims: async () => ({ reason: 'offline' as const }),
+      fastlane: async () => ({ reason: 'offline' as const }),
       run: async () => ({ reason: 'unsupported' as const })
     },
     processMetrics: fakeProcessMetrics(),
@@ -341,6 +342,7 @@ export function parts(id: PlatformId = 'linux', given: Partial<HostPlatform> = {
         remove: async () => ({ reason: 'offline' as const }),
         closedAt: async () => ({ reason: 'offline' as const })
       }),
+      fastlane: async () => ({ reason: 'offline' as const }),
       inspect: async () => ({ reason: 'offline' as const }),
       publish: async () => ({ reason: 'offline' as const }),
       merge: async () => ({ reason: 'offline' as const }),

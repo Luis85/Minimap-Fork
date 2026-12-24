@@ -9,6 +9,7 @@ import type { PullRequest } from '../../../../shared/pull-requests'
 import PrDescription from './PrDescription.vue'
 import PrAssignment from './PrAssignment.vue'
 import PrClaim from './PrClaim.vue'
+import PrFastlane from './PrFastlane.vue'
 const props = defineProps<{ pr: PullRequest }>()
 const store = usePullRequestsStore()
 const t = usePrMessages()
@@ -30,6 +31,7 @@ const stack = computed(() => dependencies(store.items, props.pr))
       </button>
     </details>
     <PrAssignment v-if="active(pr)" :pr="pr" />
+    <PrFastlane v-if="pr.github && active(pr)" :id="pr.id" :github="pr.github" />
     <PrClaim v-if="pr.github" :github="pr.github" />
     <PrDependencies v-if="pr.local && active(pr)" :pr="pr" />
     <PrIntegration :pr="pr" />

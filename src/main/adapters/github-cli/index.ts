@@ -2,6 +2,7 @@ import { workflows } from './actions'
 import type { GitHubClient } from '../../ports/github-client'
 import { createClaimRemotes } from './claims'
 import { askGh, systemGh, type GitHubCall } from './command'
+import { createFastlaneWriter } from './labels'
 import { authenticatedInteraction, pairRemote } from './pr-interact'
 import { loginOf, list, online, publish, mergeRemote } from './pr-remote'
 import { readPulls, type GitHubAsk } from './pr-watch'
@@ -30,6 +31,7 @@ export function createGitHubClient(
     list: (repository) => list(gh, repository),
     watched: (repository, known) => readPulls(ask, repository, known),
     claims: createClaimRemotes(request),
+    fastlane: createFastlaneWriter(request),
     inspect: (repository, pr, local) => online(gh, repository, pr, local),
     publish: (repository, pr, action) => publish(gh, repository, pr, action),
     merge: (repository, pr, action) => mergeRemote(gh, repository, pr, action),

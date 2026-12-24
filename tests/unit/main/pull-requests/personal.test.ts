@@ -83,7 +83,8 @@ async function repo(path: string) {
         run: unavailable,
         sync: unavailable,
         watched: unavailable,
-        claims: unavailable
+        claims: unavailable,
+        fastlane: unavailable
       }
     }
   }

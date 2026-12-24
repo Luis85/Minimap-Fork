@@ -157,6 +157,8 @@ export const pullRequests = {
     invalid: 'Eingabe oder Datensatz ungültig.',
     busy: 'Eine andere Aktion läuft.',
     offline: 'GitHub nicht erreichbar.',
+    'signed-out': 'Bei GitHub nicht angemeldet.',
+    'rate-limit': 'Anfragegrenze von GitHub erreicht.',
     dirty: 'Ungesicherte Änderungen verhindern den Vorgang.',
     blocked: 'Der PR ist noch blockiert.',
     unapproved: 'Die Freigabe fehlt.',

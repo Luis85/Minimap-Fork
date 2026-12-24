@@ -28,6 +28,7 @@ import type { PersonalGit } from '../ports/personal-git'
 import type { PullRequestGit, PrWrite } from '../ports/pull-request-git'
 import type { WorkContexts } from '../work-contexts'
 import { checkouts, persist, scan, type Catalog } from './files'
+import { setFastlane } from './fastlane'
 import { newRecord } from './records'
 import {
   pruneSelection,
@@ -264,6 +265,7 @@ export function createPullRequests(parts: PrParts) {
       const problem = await changeDependencies(p, w.view.items, action.request, w.root, git)
       return problem ?? saveRecord(w, p)
     }
+    if (action.kind === 'fastlane') return setFastlane({ files, remote }, w.root, w.state, p, action.on)
     if (action.kind === 'remote') return interaction(w, p, action.request)
     if (action.kind === 'integrated') return finishMerge(w, p, action.head, action.base)
     if (action.kind === 'approve') return approve(w, p, action)

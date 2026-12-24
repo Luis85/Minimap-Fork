@@ -3,7 +3,7 @@ import type { PrRemote } from '../../shared/pr-remote'
 import type { PrInspection, PullRequest } from '../../shared/pull-requests'
 import type { GitPublishRequest, GitPublishStatus, GitPublishOutcome } from '../../shared/sessions/native-git'
 import type { ClaimRemote } from './pull-request-claims'
-import type { PrReply, PrWrite } from './pull-request-git'
+import type { FastlaneChange, PrReply, PrWrite } from './pull-request-git'
 import type { KnownPulls, PullsReply } from './pull-request-watch'
 import type { NativeReply } from './native-agent-provider'
 
@@ -24,8 +24,10 @@ export interface GitHubClient {
   list(repository: string): Promise<PrReply<{ items: PullRequest[]; login: string | null }>>
   /** Der Stand für die Ereignisse der Pull Requests (workflows/71), mit möglichst einer Anfrage. */
   watched(repository: string, known?: KnownPulls): Promise<PullsReply>
-  /** Die Ansprüche der Rechner (workflows/85); das Einzige, was Minimap von selbst auf GitHub schreibt. */
+  /** Die Ansprüche der Rechner (workflows/85); das Einzige, was Minimap von selbst auf GitHub schreibt, ohne Klick. */
   claims(repository: string): ClaimRemote
+  /** Setzt oder entfernt das Label der Fastlane (workflows/87), nur auf Klick eines Menschen. */
+  fastlane(repository: string, number: number, change: FastlaneChange): Promise<PrReply<true>>
   inspect(repository: string, pr: PullRequest, local?: PrInspection): Promise<PrReply<PrInspection>>
   publish(repository: string, pr: PullRequest, action: PrWrite): Promise<PrReply<PullRequest>>
   merge(repository: string, pr: PullRequest, action: PrWrite): Promise<PrReply<PullRequest>>

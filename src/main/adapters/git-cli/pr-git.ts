@@ -120,6 +120,14 @@ export function createPullRequestGit(platform: Pick<HostPlatform, 'runGit'>, gh:
       const origin = await remote(run, env)
       return origin ? { value: gh.claims(origin.repository) } : { reason: 'no-repository' }
     },
+    fastlane: (env, pr, change) =>
+      guard(async () => {
+        const origin = await remote(run, env)
+        // Dieselbe Nummer meint in einem anderen Repository einen anderen Pull Request.
+        if (!pr.github || origin?.repository.toLowerCase() !== pr.github.repository.toLowerCase())
+          return { reason: 'unsupported' }
+        return gh.fastlane(origin.repository, pr.github.number, change)
+      }),
     run: (env, pr, action) => guard(() => write(env, pr, action))
   }
 }

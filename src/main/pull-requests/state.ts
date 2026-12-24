@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import { pullRequestSchema, type PullRequest, type PrSnapshot } from '../../shared/pull-requests'
+import { pullRequestSchema, type PrGithub, type PullRequest, type PrSnapshot } from '../../shared/pull-requests'
 import type { PullRequestProfile } from '../ports/pull-request-profile'
 
 const localSchema = v.object({
@@ -86,6 +86,17 @@ export function reorder(order: string[], ids: string[]) {
 
 function linkKey(p: PullRequest) {
   return p.github?.repository ? p.github.repository.toLowerCase() + '#' + p.github.number : undefined
+}
+
+/**
+ * Merkt sich den Stand auf GitHub, wie ihn der Abgleich ablegt; `combine` zieht ihn dem Datensatz vor. Vor dem ersten
+ * Abgleich entsteht der Eintrag hier, ohne Privates: Das steht unter `personal`.
+ */
+export function updateRemote(state: ProjectState, p: PullRequest, github: PrGithub) {
+  const key = linkKey({ ...p, github })
+  if (state.remote.some((other) => linkKey(other) === key))
+    state.remote = state.remote.map((other) => (linkKey(other) === key ? { ...other, github } : other))
+  else state.remote.push({ ...p, github, local: false, worktree: null, favorite: false, notes: [], approval: null })
 }
 
 export function remember(state: ProjectState, p: PullRequest) {
