@@ -14,6 +14,7 @@ import { useCapabilitiesStore } from '../stores/capabilities'
 import { usePluginSlotsStore } from '../stores/plugin-slots'
 import { useViewStore } from '../stores/view'
 import { canvasRenderer } from './canvas'
+import { diagramsRenderer } from './diagrams'
 import { slotsByPlugin, type PageLoader, type RendererPartsById } from './define'
 import { designStudioRenderer } from './design-studio'
 import { studioAssistantsRenderer } from './studio-assistants'
@@ -36,6 +37,7 @@ export const rendererPlugins = {
   'harness-details': harnessDetailsRenderer,
   inbox: inboxRenderer,
   canvas: canvasRenderer,
+  diagrams: diagramsRenderer,
   worktrees: worktreesRenderer,
   interactions: interactionsRenderer,
   'pull-requests': pullRequestsRenderer,
