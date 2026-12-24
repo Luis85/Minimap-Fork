@@ -31,6 +31,7 @@ defineEmits<{ open: [] }>()
   min-width: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  grid-template-rows: auto 1fr;
   gap: 2px 16px;
   padding: 12px 14px;
   text-align: left;
@@ -47,12 +48,13 @@ defineEmits<{ open: [] }>()
 .open:hover {
   background: var(--hover);
 }
+/* Bricht der Auslöser um, bleibt der Zustand unter dem Namen. */
 .trigger {
+  grid-area: 1 / 2 / span 2;
   color: var(--muted);
   overflow-wrap: anywhere;
 }
 .state {
-  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -63,6 +65,10 @@ defineEmits<{ open: [] }>()
 @container (max-width: 620px) {
   .open {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+  .trigger {
+    grid-area: auto;
   }
 }
 </style>
