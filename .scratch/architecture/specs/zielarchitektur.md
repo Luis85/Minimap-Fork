@@ -408,6 +408,37 @@ Erhoben am 24. Dezember 2026 auf `b5b7db4b9` und auf PR #351 (`origin/feature/ei
 - **MCP über HTTP:** `src/main/mcp-endpoint/` und `src/main/adapters/mcp-http/` auf 127.0.0.1:47615, ab Werk aus; Maschinen-Token, dazu der Aufrufer über `X-Minimap-Agent` oder `X-Minimap-Client`; Server `/mcp/extensions`, `/mcp/inbox`, `/mcp/minimap`.
 - **Bestehende Tickets:** agenten-zugriff/23 bis 30 (in PR #351 `ready-for-agent`, 27 bis 29 mit offenen Kriterien; 22 wartet auf agents-actors-and-personas/69 bis 71), the-minimap-cli/01 bis 06, mcp-server/12. Für Remote Control von Minimap gibt es kein Ticket.
 
+### Zählung des Fenstervertrags je Bereich
+
+Gezählt am 24. Dezember 2026 auf `3fb9eb609` von einem Recherche-Agenten: `contract` aus `src/shared/contract/index.ts` in Node geladen und nach `kind` gezählt, mit einer Textsuche gegengeprüft. Der Vertrag hat 695 aufrufbare Einträge (623 Anfragen, 72 Nachrichten) und 121 Ereignisse; die 682 aus dem Problem gelten für `9abe6c218`. Terminal, Shell, App und Browser sind Eintrag für Eintrag gelesen, der Rest nach Name und Kommentar eingeordnet; eine Fehlerquote ist nicht gemessen. „Fachlich“ heißt: Der Zweck passt für einen Aufrufer ohne Fenster. Viele dieser Einträge nehmen die Umgebung vom rufenden Fenster und sind unverändert nicht rufbar.
+
+| Bereich | Anfragen | Nachrichten | Ereignisse | aufrufbar: fachlich / fensterprivat / unklar |
+| --- | --- | --- | --- | --- |
+| Sessions (mit Harness-Details, Import) | 93 | 5 | 12 | 88 / 5 / 5 |
+| Terminal und Shell | 7 | 10 | 6 | 0 / 14 / 3 |
+| Board und Workflows (mit Projektkarte) | 90 | 3 | 7 | 84 / 2 / 7 |
+| Git (mit Worktrees, Pull Requests) | 45 | 6 | 11 | 45 / 4 / 2 |
+| Dateien (Explorer, Vorschau, Suche) | 21 | 7 | 18 | 22 / 1 / 5 |
+| Inbox | 42 | 0 | 5 | 38 / 0 / 4 |
+| Studio und Design | 56 | 2 | 10 | 49 / 2 / 7 |
+| Interaktionen | 50 | 4 | 0 | 46 / 5 / 3 |
+| Erweiterungen (mit `events.*`) | 27 | 8 | 7 | 18 / 0 / 9 |
+| Einstellungen (mit Prompts, Einrichtung) | 16 | 5 | 5 | 19 / 0 / 2 |
+| App, Fenster, Layout | 29 | 15 | 11 | 10 / 26 / 8 |
+| Browser | 13 | 4 | 4 | 0 / 11 / 6 |
+| Anbieter und Kosten | 18 | 1 | 1 | 18 / 0 / 1 |
+| Autopilot | 10 | 1 | 1 | 10 / 1 / 0 |
+| MCP und Agenten-API | 21 | 0 | 5 | 20 / 0 / 1 |
+| Arbeitsstände | 71 | 0 | 14 | 71 / 0 / 0 |
+| Übrige (Sandbox, Monitor) | 14 | 1 | 4 | 10 / 1 / 4 |
+| **Summe** | **623** | **72** | **121** | **548 / 72 / 67** |
+
+Acht weitere aufrufbare Einträge gehören zum Protokoll des Erweiterungs-Hosts und stehen in keiner der drei Spalten.
+
+- **Unklar** sind vor allem Einträge, die ein Fenster brauchen und doch für Agenten nützlich wären (`browser.openTab`, `browser.navigate`, `browser.capture`), Dialoge, die auch lesen oder schreiben (`costs.exportCsv`, `workflowImport.choose`), Einträge an einem Slot (`preview.show`, `canvas.show`) und `terminal.close`, `terminal.reconnect`, `shell.startAgent`.
+- **Nur für den Menschen** wirken einige fachliche Einträge, etwa `clientTokens.create`, `agentAccess.grant` und `git.revokeSetupApproval`.
+- **Antwort nur als Ereignis:** 19 Paare, etwa `workflow.show` → `snapshot`, `explorer.showFolders` → `listing`, `preview.show` → `update`, `search.start` → `files`, `git.watchBranch` → `branch`. Dazu mindestens acht Einträge mit Ergebnis und Strom (`terminal.attach`, `newSession.start`, `gitActions.run`) und elf, bei denen der Hauptprozess fragt und das Fenster antwortet (`quitQuestion` → `answerQuit`).
+
 ### Ist-Stand für Session-Kern, Einstellungen und `core` (Schritte 3, 6, 7)
 
 Erhoben am 24. Dezember 2026 auf `b5b7db4b9`, von einem Recherche-Agenten mit Fundstellen; nicht jede Stelle ist ein zweites Mal gelesen.
