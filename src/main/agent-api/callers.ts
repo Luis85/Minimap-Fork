@@ -16,7 +16,7 @@ import { AGENT_TOKEN_VARIABLE, CLIENT_TOKEN_VARIABLE, presentedToken } from '../
 import type { AgentId, Caller } from '../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../shared/brands'
 import { containsPath, type PathPlatform } from '../../shared/path-containment'
-import type { McpToolCall } from '../ports/mcp-endpoint'
+import type { McpToolAsker } from '../ports/mcp-endpoint'
 import type { ClientTokens } from './callers-client-tokens'
 import type { SessionTokens } from './callers-session-tokens'
 import type { CallerOf, NoCaller } from './gate'
@@ -63,7 +63,7 @@ export function callerOfTokens(parts: CallerParts, presented: PresentedTokens, c
 }
 
 /** Der Weg eines Werkzeugaufrufs: die MCP-Sitzung, ohne sie nur `mcp`. */
-const connectionOf = (call: McpToolCall): string => (call.client.session ? `mcp:${call.client.session}` : 'mcp')
+const connectionOf = (call: McpToolAsker): string => (call.client.session ? `mcp:${call.client.session}` : 'mcp')
 
 /** Der Resolver für das Tor (`CallerOf`), aus den Tokens je Session und den Client-Tokens. */
 export function createCallerOf(parts: CallerParts): CallerOf {

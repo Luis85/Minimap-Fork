@@ -6,6 +6,7 @@
  * Kein Import mit Node oder Vue: ESLint lädt den Vertrag samt dieser Datei über `runnerImport` (`eslint.config.js`).
  */
 import type * as v from 'valibot'
+import type { AgentOperation } from '../agent-api/define-operation'
 import type { AppMenuState, AppSubmenu } from '../app-menu-commands'
 import type { KeySpec } from '../command-keys'
 import type { Entry } from '../contract/define'
@@ -167,7 +168,8 @@ interface PluginSpec<
   >,
   Caps extends readonly string[] = readonly string[],
   E extends readonly PluginEvent<Id>[] = readonly PluginEvent<Id>[],
-  I extends PluginIntercepts = PluginIntercepts
+  I extends PluginIntercepts = PluginIntercepts,
+  Ops extends readonly PluginOperation<Id>[] = readonly PluginOperation<Id>[]
 > {
   /** Kleinbuchstaben, Ziffern und `-`: taugt für die CLI (Q24). */
   readonly id: Id
@@ -240,7 +242,17 @@ interface PluginSpec<
    * seinen Handler mit `workflows.intercept` an (`src/main/ipc/plugins/define.ts`).
    */
   readonly intercepts?: I
+  /**
+   * Die Operationen, die sie zur Agenten-API beiträgt (agenten-zugriff/24, ADR 0047), mit `defineOperation` wie die des
+   * Kerns und der Kennung `<id>.<verb>`. Die Handler gibt ihr Haupt-Teil (`operations`, dort Pflicht).
+   */
+  readonly operations?: Ops
+  /** Je eigenem Grund ihrer Operationen das Wort für CLI und Einstellungen; liest nur den eigenen Katalog. */
+  reasonWords?(m: M): Readonly<Record<string, string>>
 }
+
+/** Eine Operation der Kern-Erweiterung `Id`. */
+type PluginOperation<Id extends string = string> = AgentOperation & { readonly id: `${Id}.${string}` }
 
 /** Die Ebenen, auf denen `P` eingreift, und je Ebene ihre Gründe. */
 export type InterceptsOf<P extends Plugin> = NonNullable<P['intercepts']>
@@ -283,11 +295,12 @@ export function definePlugin<
   const Caps extends readonly CapabilityName[] = readonly [],
   const E extends readonly PluginEvent<NoInfer<Id>>[] = readonly [],
   const I extends PluginIntercepts = Record<never, never>,
+  const Ops extends readonly PluginOperation<NoInfer<Id>>[] = readonly [],
   C extends Readonly<Record<string, ContractArea>> = Record<never, never>
 >(
-  spec: PluginSpec<Id, 'core', C, M, S, Cmd, P, U, UI, R, Caps, E, I>
-): Defined<Id, C, M, S, Cmd, P, U, UI, R, Caps, E, I> {
-  return spec as Defined<Id, C, M, S, Cmd, P, U, UI, R, Caps, E, I>
+  spec: PluginSpec<Id, 'core', C, M, S, Cmd, P, U, UI, R, Caps, E, I, Ops>
+): Defined<Id, C, M, S, Cmd, P, U, UI, R, Caps, E, I, Ops> {
+  return spec as Defined<Id, C, M, S, Cmd, P, U, UI, R, Caps, E, I, Ops>
 }
 
 /** Was `definePlugin` liefert: Mit Vertrag ist `contract` gesetzt, ohne bleibt es offen (Kern-Erweiterungen). */
@@ -303,8 +316,9 @@ type Defined<
   R extends Readonly<Record<string, PluginRibbonArea<M, keyof P & string>>>,
   Caps extends readonly CapabilityName[],
   E extends readonly PluginEvent<Id>[],
-  I extends PluginIntercepts
-> = PluginSpec<Id, 'core', C, M, S, Cmd, P, U, Given<UI>, Given<R>, Caps, E, I> &
+  I extends PluginIntercepts,
+  Ops extends readonly PluginOperation<Id>[]
+> = PluginSpec<Id, 'core', C, M, S, Cmd, P, U, Given<UI>, Given<R>, Caps, E, I, Ops> &
   ([keyof C] extends [never] ? unknown : { readonly contract: C })
 
 /**

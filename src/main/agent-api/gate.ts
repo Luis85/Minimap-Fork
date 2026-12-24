@@ -5,6 +5,8 @@
  * 1. Operation im Katalog finden (`unknown-operation`),
  * 2. Aufrufer erkannt (`no-caller`, für ein beendetes Token je Session `access-revoked`; erkannt wird er vor dem Tor,
  *    `CallerOf`, Ticket 15),
+ *    dann, bei einer Operation einer Kern-Erweiterung, ob diese für seine Umgebung an ist (`extension-off`,
+ *    agenten-zugriff/24); vor dem Handler noch einmal, denn der Schalter wirkt sofort,
  * 3. Eingabe nach dem Schema (`invalid-input`),
  * 4. Ziel der Operation (`scope` des Handlers: Umgebung des Fensters, „Seite mitsenden“, Eingabe des Nutzers),
  * 5. Zugriff über das Register (`access.check`, Ticket 07), das bei fehlender Stufe die Anfrage anlegt; fehlt das Ziel
@@ -31,14 +33,16 @@ import { refusalFields, type RefusalDetail } from '../../shared/agent-api/refusa
 import type { AbsolutePath } from '../../shared/brands'
 import { inputBreach } from '../../shared/interactions/reasons'
 import type { McpImage } from '../../shared/mcp/tool-content'
-import type { McpToolCall } from '../ports/mcp-endpoint'
+import type { McpToolAsker } from '../ports/mcp-endpoint'
+import type { Disposable } from '../ports/disposable'
 import type { AccessRegister } from './access-register'
+import type { ContributedOperations } from './contributed-operations'
 
 /** Warum ein Aufruf keinen Aufrufer hat: kein gültiges Token, oder das Token je Session endete mit seiner Session. */
 export type NoCaller = { reason: 'no-caller' | 'access-revoked' }
 
 /** Der Aufrufer zu einem Werkzeugaufruf am Endpunkt, oder `no-caller` (Naht zu Ticket 15) bzw. `access-revoked`. */
-export type CallerOf = (call: McpToolCall) => Caller | NoCaller
+export type CallerOf = (asker: McpToolAsker) => Caller | NoCaller
 
 /** Worauf eine Operation zielt, so wie `accessFor` es braucht. */
 interface AccessScope {
@@ -88,6 +92,8 @@ interface GateParts<C extends OperationCatalog> {
   operations: C
   handlers: OperationHandlers<C>
   access: Pick<AccessRegister, 'check'>
+  /** Die Operationen der Kern-Erweiterungen (`./contributed-operations.ts`); ohne nur die des Kerns. */
+  contributed?: Pick<ContributedOperations, 'operations' | 'handlerFor' | 'onChange'> | undefined
 }
 
 /** Ein Aufruf am Tor: Kennung, erkannter Aufrufer (oder der Grund) und die rohe Eingabe. */
@@ -100,21 +106,19 @@ interface GateCall {
 }
 
 const failed = { reason: 'operation-failed' } as const
-
-/** Was das Tor in der App antwortet: wie `AgentApiAnswer`, aber nur mit Gründen des Katalogs. */
-type GateAnswer<C extends OperationCatalog> =
-  | Exclude<AgentApiAnswer, { reason: string }>
-  | { reason: ReasonOf<C[number]>; detail?: RefusalDetail }
+const off = { reason: 'extension-off' } as const
 
 export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<C>) {
-  const handlers: Readonly<Record<string, OperationHandler | undefined>> = parts.handlers
+  // Je Kennung der Handler ihrer Operation (`OperationHandlers`); hier zählt nur die Kennung.
+  const kernel = parts.handlers as Readonly<Record<string, OperationHandler | undefined>>
+  const { contributed } = parts
+  const operations: OperationCatalog = [...parts.operations, ...(contributed?.operations ?? [])]
+  /** Der Handler für diese Umgebung; ohne ist die Erweiterung der Operation aus. */
+  const handlerFor = (id: string, environment?: AbsolutePath): OperationHandler | undefined =>
+    kernel[id] ?? contributed?.handlerFor(id, environment)
 
-  function known(operation: AgentOperation, reason: string): reason is ReasonOf<C[number]> {
-    return (
-      (operation.reasons as readonly string[]).includes(reason) ||
-      (AGENT_API_REASONS as readonly string[]).includes(reason)
-    )
-  }
+  const known = (operation: AgentOperation, reason: string): boolean =>
+    Object.hasOwn(operation.reasons, reason) || (AGENT_API_REASONS as readonly string[]).includes(reason)
 
   /**
    * Fehlt das Ziel oder liegt es in einer anderen Umgebung, zählt zuerst der Zugriff in der Umgebung des Aufrufers
@@ -142,18 +146,34 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     if ('reason' in verdict) return { reason: verdict.reason }
     // Während das Ziel bestimmt wurde, ging der Aufrufer: Der Handler beginnt nicht mehr, niemand liest den Grund.
     if (signal.aborted) return failed
-    const answer = await handler.run({ ...request, scope })
+    const now = handlerFor(operation.id, caller.environment)
+    if (!now) return off
+    const answer = await now.run({ ...request, scope })
     if ('reason' in answer) return answer
     const value = v.safeParse(operation.output, answer.value)
     return value.success ? { ...answer, value: value.output } : failed
   }
 
   return {
-    async answer(call: GateCall): Promise<GateAnswer<C>> {
-      const operation = findOperation(parts.operations, call.operation)
-      const handler = operation && handlers[operation.id]
-      if (!operation || !handler) return { reason: 'unknown-operation' }
+    /** Der ganze Katalog, auch mit ausgeschalteten Erweiterungen. */
+    operations,
+    /**
+     * Was ein Aufrufer gerade sieht, in der Folge des Katalogs. Fragt nie nach dem Zugriff: Eine Liste legt keine
+     * Anfrage an. Ein nicht erkannter Aufrufer hat keine Umgebung; für ihn zählt nur, welche Erweiterung läuft.
+     */
+    available(caller: Caller | NoCaller): OperationCatalog {
+      const environment = 'reason' in caller ? undefined : caller.environment
+      return operations.filter(({ id }) => handlerFor(id, environment) !== undefined)
+    },
+    /** Meldet, dass `available` für einen Aufrufer jetzt anders antworten kann. */
+    onAvailableChange: (listener: () => void): Disposable =>
+      contributed?.onChange(listener) ?? { dispose: () => undefined },
+    async answer(call: GateCall): Promise<AgentApiAnswer> {
+      const operation = findOperation(operations, call.operation)
+      if (!operation) return { reason: 'unknown-operation' }
       if ('reason' in call.caller) return { reason: call.caller.reason }
+      const handler = handlerFor(operation.id, call.caller.environment)
+      if (!handler) return off
       const input = v.safeParse(operation.input, call.input)
       if (!input.success) {
         const { path, rule } = inputBreach(input.issues)

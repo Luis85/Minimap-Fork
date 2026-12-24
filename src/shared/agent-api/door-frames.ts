@@ -7,6 +7,7 @@
  * - **Anfrage:** `{ apiVersion, operation, input, tokens: { agent?, client? }, folder? }`. Die Tokens kommen aus der
  *   Umgebung der CLI (`MINIMAP_AGENT_TOKEN`, `MINIMAP_CLIENT_TOKEN`); `folder` ist `--folder` oder der Arbeitsordner.
  *   Er ändert die Umgebung des Aufrufers nicht: Die kommt aus dem Token (Ticket 15).
+ * - **Liste:** `{ apiVersion, list, tokens }` fragt, welche Operationen der Aufrufer sieht (`./door-list.ts`).
  * - **Antwort:** die Hülle `{ apiVersion, ok, result | reason, detail? }` wie auf der CLI und im MCP-Gesicht, dazu die
  *   Textfassung (`text`) und, ab Ticket 09, Bilder (`images`). `--json` gibt nur die Hülle aus.
  * - **Fassung:** Eine andere Hauptnummer ergibt `api-version-mismatch`, bevor der Rest des Rahmens zählt.
@@ -46,16 +47,26 @@ const doorRequestSchema = v.object({
 })
 type DoorRequest = v.InferOutput<typeof doorRequestSchema>
 
+/** Die Frage nach den Operationen des Aufrufers (`./door-list.ts`). */
+const doorListSchema = v.object({
+  list: v.object({ known: v.optional(v.pipe(v.array(v.string()), v.maxLength(1_000))) }),
+  tokens: v.optional(v.object({ agent: token, client: token }), {})
+})
+
 /** Nur die Fassung: Sie wird vor dem Rest gelesen. */
 const versionOnly = v.object({ apiVersion: v.string() })
 
 type FrameReason = Extract<AgentApiReason, 'api-version-mismatch' | 'invalid-input'>
 
 /** Die Anfrage, `api-version-mismatch` bei anderer Hauptnummer, sonst `invalid-input`. */
-export function readDoorRequest(frame: unknown): DoorRequest | { reason: FrameReason } {
+export function readDoorRequest(
+  frame: unknown
+): DoorRequest | v.InferOutput<typeof doorListSchema> | { reason: FrameReason } {
   const version = v.safeParse(versionOnly, frame)
   if (!version.success) return { reason: 'invalid-input' }
   if (!sameMajor(version.output.apiVersion)) return { reason: 'api-version-mismatch' }
+  const list = v.safeParse(doorListSchema, frame)
+  if (list.success) return list.output
   const request = v.safeParse(doorRequestSchema, frame)
   return request.success ? request.output : { reason: 'invalid-input' }
 }

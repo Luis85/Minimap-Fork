@@ -7,7 +7,7 @@ import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { agentApiHandlers, createAccessRegister, createAgentApiGate } from '@src/main/agent-api'
 import { pngSize } from '@src/main/adapters/electron/guest-cdp'
-import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
+import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import { clientIdSchema, type Caller } from '@src/shared/agent-api/caller'
 import { glanceSchema } from '@src/shared/agent-api/glance'
 import { agentApiReply, agentApiTools } from '@src/shared/agent-api/mcp-face'
@@ -45,7 +45,7 @@ function setup(windows: Record<number, FakeWindow> = { 1: hiDpi }) {
     words: () => words,
     now: () => new Date('2026-12-20T10:12:04Z')
   })
-  const gate = createAgentApiGate({ operations: AGENT_OPERATIONS, handlers, access })
+  const gate = createAgentApiGate({ operations: KERNEL_OPERATIONS, handlers, access })
   const glance = (caller: Caller = codex, input: unknown = {}) =>
     gate.answer({ operation: 'view.capture', caller, input })
   const see = () => access.grant({ kind: 'client', clientId }, U, 'see')
@@ -163,7 +163,7 @@ describe('view.capture (agenten-zugriff/09)', () => {
   })
 
   it('das Werkzeug view_capture ist nur lesend und hat Bild und Maße im Ausgabeschema', () => {
-    const tool = agentApiTools(AGENT_OPERATIONS).find((entry) => entry.name === 'view_capture')
+    const tool = agentApiTools(KERNEL_OPERATIONS).find((entry) => entry.name === 'view_capture')
     expect(tool?.annotations).toEqual({
       readOnlyHint: true,
       destructiveHint: false,

@@ -225,7 +225,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Ohne Fenster keine Tür: Der Autopilot teilt das Profil mit der App und überschriebe ihre Datei.
   const door = headless ? undefined : { host: parts.agentDoorHost(appFiles, platform.id), userData: appFiles.file() }
   const agentApi = composeAgentApiWiring(
-    { events, settings, files, registry, own, platform: platform.id },
+    { events, settings, files, registry, own, platform: platform.id, operations: contributions.operations },
     {
       endpoint: mcpEndpoint,
       sessionTokens,

@@ -1,0 +1,17 @@
+/**
+ * Die Operationen des Kerns der Agenten-API (agenten-zugriff/14, ADR 0034), nach Anwendungsfällen: Anwendungsfall 1 mit
+ * `view.windows` und `view.show` (agenten-zugriff/08) und `view.capture` (agenten-zugriff/09). Den Handler je Operation
+ * verlangt das Register im Hauptprozess (`src/main/agent-api/handlers.ts`) beim Übersetzen.
+ *
+ * Eine Kern-Erweiterung nennt ihre Operationen in `definePlugin`, nicht hier; der ganze Katalog steht in `./catalog.ts`.
+ */
+import type { AgentOperation, ReasonOf } from './define-operation'
+import { viewCapture, viewShow, viewWindows } from './operations/see-what-the-human-sees'
+
+/** Die Reihenfolge ist die von `tools/list`. */
+export const KERNEL_OPERATIONS = [viewWindows, viewShow, viewCapture] as const satisfies readonly AgentOperation[]
+
+export type KernelOperations = typeof KERNEL_OPERATIONS
+
+/** Jeder Grund, den eine Operation des Kerns geben kann: ihre eigenen und die allgemeinen. */
+export type KernelReason = ReasonOf<KernelOperations[number]>

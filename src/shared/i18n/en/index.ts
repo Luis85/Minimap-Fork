@@ -52,6 +52,7 @@ import { mcpServer } from './mcp-server'
 import { agentAccess } from './agent-access'
 import { clientTokens } from './client-tokens'
 import { agentCli } from './agent-cli'
+import { agentReasons } from './agent-reasons'
 import { agentMessages } from './agent-messages'
 import { costs } from './costs'
 import { tabs } from './tabs'
@@ -122,6 +123,7 @@ export const en: Messages = {
   agentAccess,
   clientTokens,
   agentCli,
+  agentReasons,
   costs,
   tabs,
   costPrices,

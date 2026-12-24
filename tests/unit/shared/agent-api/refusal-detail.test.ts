@@ -4,7 +4,7 @@
  */
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
-import { cliOutput } from '@src/shared/agent-api/cli-face'
+import { cliOutput, cliWordsOf } from '@src/shared/agent-api/cli-face'
 import {
   answerOfDoorReply,
   doorReplyOf,
@@ -15,7 +15,6 @@ import {
 import { AGENT_API_VERSION } from '@src/shared/agent-api/define-operation'
 import { agentApiReply, envelopeOf } from '@src/shared/agent-api/mcp-face'
 import type { RefusalDetail } from '@src/shared/agent-api/refusal-detail'
-import { messagesFor } from '@src/shared/i18n'
 import { MCP_REPLY_MAX_BYTES } from '@src/shared/mcp/tool-content'
 import { peek } from '@tests/support/agent-api-example'
 
@@ -26,7 +25,7 @@ const detail: RefusalDetail = {
   check: { checks: [{ check: 'paths', status: 'failed' }], findings: [] }
 }
 const refused = { reason: 'invalid-input', detail }
-const words = messagesFor('de').agentCli
+const words = cliWordsOf('de')
 const overTheWire = (value: unknown): unknown => JSON.parse(JSON.stringify(value))
 
 /** Das Antwortschema der Fassung 1.1, eingefroren: So liest eine ältere CLI. */

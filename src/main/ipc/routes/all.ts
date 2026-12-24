@@ -149,6 +149,7 @@ export function routeAll(
   const plugins = switchMainPlugins(mainPlugins(traces, gitMain), router, pluginParts, log, {
     contributions,
     capabilities,
+    operations: contributions?.operations,
     settings,
     coreApi,
     interceptors,

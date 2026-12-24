@@ -6,7 +6,7 @@
  * Das Register (`access`, Ticket 17: `access-parts.ts`) und die Erkennung der Aufrufer (`callerOf`, Ticket 15) kommen
  * als Teile herein. Ohne Erkennung gilt `nobodyCalls`: Jeder Aufruf antwortet `no-caller`, kein Handler läuft.
  */
-import { AGENT_OPERATIONS } from '../../shared/agent-api/catalog'
+import { KERNEL_OPERATIONS } from '../../shared/agent-api/kernel-operations'
 import {
   agentApiHandlers,
   createAgentApiGate,
@@ -14,7 +14,8 @@ import {
   type AccessRegister,
   type AgentApiGate,
   type AgentApiHandlerParts,
-  type CallerOf
+  type CallerOf,
+  type ContributedOperations
 } from '../agent-api'
 import { mountWhileOn, type McpEndpoint } from '../mcp-endpoint'
 import type { Disposable } from '../ports/disposable'
@@ -28,6 +29,8 @@ interface AgentApiWiring {
   settings: Pick<Settings, 'get' | 'onSet'>
   access: Pick<AccessRegister, 'check'>
   callerOf: CallerOf
+  /** Die Operationen der Kern-Erweiterungen (agenten-zugriff/24); ohne nur die des Kerns. */
+  operations?: ContributedOperations | undefined
   /** Der Stand der Ansicht je Fenster für Anwendungsfall 1 (`AppWindows.views`, agenten-zugriff/08). */
   views: AgentApiHandlerParts['views']
   /** Die Aufnahme des Fensters für den Blick (`AppParts.windowCapture`, agenten-zugriff/09). */
@@ -45,16 +48,17 @@ export function gateWhileOn(gate: AgentApiGate, on: () => boolean): AgentApiGate
 /** Das Tor für andere Gesichter (lokale Tür der CLI, Mini-Brain) und der eingehängte Server. */
 export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } & Disposable {
   const gate = createAgentApiGate({
-    operations: AGENT_OPERATIONS,
+    operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({ views: parts.views, capture: parts.capture }),
-    access: parts.access
+    access: parts.access,
+    contributed: parts.operations
   })
   const mounted = mountWhileOn({
     endpoint: parts.endpoint,
     settings: parts.settings,
     key: 'mcpServerMinimap',
     name: 'minimap',
-    server: minimapMcpServer({ operations: AGENT_OPERATIONS, gate, callerOf: parts.callerOf })
+    server: minimapMcpServer({ gate, callerOf: parts.callerOf })
   })
   return { gate, dispose: () => mounted.dispose() }
 }

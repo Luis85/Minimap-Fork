@@ -9,6 +9,7 @@
  */
 import type { Caller } from '../../shared/agent-api/caller'
 import { doorReplyOf, readDoorRequest, refusedReply, type DoorReply } from '../../shared/agent-api/door-frames'
+import { idsOf, LIST_WAIT_MS, sameList } from '../../shared/agent-api/door-list'
 import type { PresentedTokens } from './callers'
 import type { AgentApiGate, NoCaller } from './gate'
 
@@ -16,17 +17,38 @@ import type { AgentApiGate, NoCaller } from './gate'
 export type DoorCallerOf = (tokens: PresentedTokens) => Caller | NoCaller
 
 interface DoorParts {
-  gate: Pick<AgentApiGate, 'answer'>
+  gate: Pick<AgentApiGate, 'answer' | 'available' | 'onAvailableChange'>
   callerOf: DoorCallerOf
 }
 
 /** Die Antwort der Tür auf eine Zeile. */
 export function createAgentDoor(parts: DoorParts): (frame: unknown, signal?: AbortSignal) => Promise<DoorReply> {
+  /** Die Operationen des Aufrufers; mit `known` erst, wenn sie davon abweichen, spätestens nach `LIST_WAIT_MS`. */
+  async function offered(caller: Caller | NoCaller, known?: readonly string[], signal?: AbortSignal) {
+    const now = () => idsOf(parts.gate.available(caller))
+    if (known && sameList(now(), known) && !signal?.aborted) {
+      await new Promise<void>((resolve) => {
+        const timer = setTimeout(done, LIST_WAIT_MS)
+        const watched = parts.gate.onAvailableChange(() => {
+          if (!sameList(now(), known)) done()
+        })
+        signal?.addEventListener('abort', done, { once: true })
+        function done(): void {
+          clearTimeout(timer)
+          watched.dispose()
+          signal?.removeEventListener('abort', done)
+          resolve()
+        }
+      })
+    }
+    return doorReplyOf({ ok: true, value: { operations: now() } })
+  }
   return async (frame, signal) => {
     const request = readDoorRequest(frame)
     if ('reason' in request) return refusedReply(request.reason)
     try {
       const caller = parts.callerOf({ agentToken: request.tokens.agent, clientToken: request.tokens.client })
+      if ('list' in request) return await offered(caller, request.list.known, signal)
       const { operation, input } = request
       return doorReplyOf(await parts.gate.answer({ operation, caller, input, signal }))
     } catch {

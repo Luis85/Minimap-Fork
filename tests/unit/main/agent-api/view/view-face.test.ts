@@ -18,7 +18,7 @@ import {
 } from '@src/main/agent-api'
 import type { McpListening } from '@src/main/ports/mcp-endpoint'
 import { CLIENT_TOKEN_HEADER } from '@src/shared/agent-api/caller-tokens'
-import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
+import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import { AGENT_API_VERSION } from '@src/shared/agent-api/define-operation'
 import { absolutePath } from '@src/shared/brands'
 import { de } from '@src/shared/i18n/de'
@@ -54,7 +54,7 @@ async function setup() {
   if ('reason' in created) throw new Error(created.reason)
   const words = { page: de.sidebar.pageContext, status: de.status }
   const gate = createAgentApiGate({
-    operations: AGENT_OPERATIONS,
+    operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
       views: windows.views,
       capture: fakeWindowCapture({ 1: { width: 3262, height: 1958, scale: 2 } }).capture,
@@ -63,7 +63,7 @@ async function setup() {
     access
   })
   const callerOf = createCallerOf({ sessions: createSessionTokens(), clients: clientTokens })
-  const server = minimapMcpServer({ operations: AGENT_OPERATIONS, gate, callerOf })
+  const server = minimapMcpServer({ gate, callerOf })
   const bound = await nodeMcpHttpHost().listen(0, { admit: () => ({ server: 'minimap', handler: server }) })
   if ('reason' in bound) throw new Error(`Binden scheiterte: ${bound.reason}`)
   opened.push(bound)

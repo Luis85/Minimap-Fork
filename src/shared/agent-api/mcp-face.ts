@@ -45,7 +45,7 @@ export function envelopeOf(operation: AgentOperation) {
     v.object({
       apiVersion,
       ok: v.literal(false),
-      reason: v.picklist([...new Set([...operation.reasons, ...AGENT_API_REASONS])]),
+      reason: v.picklist([...new Set([...Object.keys(operation.reasons), ...AGENT_API_REASONS])]),
       detail: v.optional(publishedDetailSchema)
     })
   ])
@@ -65,16 +65,25 @@ interface AgentApiTool {
   readonly annotations: McpToolAnnotations
 }
 
-/** Die Werkzeuge eines Katalogs, wie `tools/list` sie nennt. */
-export function agentApiTools(catalog: OperationCatalog): AgentApiTool[] {
-  return catalog.map((operation) => ({
+/** Je Operation ihr Werkzeug, einmal gerechnet: Die Liste hängt vom Aufrufer ab und entsteht bei jeder Frage neu. */
+const tools = new WeakMap<AgentOperation, AgentApiTool>()
+
+function toolOf(operation: AgentOperation): AgentApiTool {
+  const known = tools.get(operation)
+  if (known) return known
+  const tool: AgentApiTool = {
     name: toolNameOf(operation.id),
     description: operation.description,
     inputSchema: operation.publishedInput ?? jsonSchema(operation.input),
     outputSchema: { type: 'object', ...jsonSchema(envelopeOf(operation)) },
     annotations: ANNOTATIONS[operation.effect]
-  }))
+  }
+  tools.set(operation, tool)
+  return tool
 }
+
+/** Die Werkzeuge eines Katalogs, wie `tools/list` sie nennt. */
+export const agentApiTools = (catalog: OperationCatalog): AgentApiTool[] => catalog.map(toolOf)
 
 /**
  * Was das Tor auf einen Aufruf antwortet: ein Wert, wahlweise mit Textfassung und Bildern, oder ein Grund.

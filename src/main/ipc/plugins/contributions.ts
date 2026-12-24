@@ -11,6 +11,7 @@
  * die Gespräche der Prüfung (`review-threads`, erweiterungen/27). Von den Interaktionsseiten die Vorbereitung eines
  * Laufs für ihren MCP-Server (`interactionLaunch`), ihre Sessions aus `claude --bg` und ihre Gäste (`isGuest`).
  */
+import { createContributedOperations } from '../../agent-api'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import { disposeAll } from '../../lifecycle'
 import type { AppTraySection } from '../../ports/app-tray'
@@ -118,6 +119,8 @@ export function createPluginContributions(log: Pick<Logger, 'error'>, fallbacks:
   const switchOffWorkOf = (one: MainContributions): string[] =>
     sentence(one, (one.running?.() ?? 0) + (one.switchOffWork?.() ?? 0))
   return {
+    /** Die Operationen der Agenten-API aus den laufenden Erweiterungen (agenten-zugriff/24). */
+    operations: createContributedOperations(),
     /**
      * Meldet die Beiträge einer Erweiterung an (`id` nennt sie); schon offene Ordner holt sie nach (Q11). Das
      * `Disposable` nimmt sie heraus und gibt frei, was sie je offenem Ordner hielt; die Ordner bleiben offen.
@@ -209,6 +212,7 @@ export type PluginContributions = ReturnType<typeof createPluginContributions>
 export type CoreContributions = Pick<
   PluginContributions,
   | 'add'
+  | 'operations'
   | 'runningWorkOf'
   | 'ownSessions'
   | 'handoverInbox'

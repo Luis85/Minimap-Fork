@@ -119,12 +119,9 @@ export const mcpServer: McpServerMessages = {
       'node-missing': 'node missing',
       'build-failed': 'build failed',
       'no-bundle': 'bundle missing',
-      'app-not-running': 'app not running',
       'not-granted': 'not granted',
       'not-development-folder': 'not the development folder',
       'switched-off': 'extension development off',
-      'not-found': 'not found',
-      'invalid-input': 'invalid input',
       'unknown-tool': 'unknown tool',
       failed: 'failed',
       invalid_input: 'invalid input',
@@ -136,22 +133,7 @@ export const mcpServer: McpServerMessages = {
       busy: 'busy',
       expired: 'expired',
       limit_reached: 'limit reached',
-      uncertain: 'uncertain',
-      'unknown-operation': 'unknown operation',
-      'no-caller': 'unknown caller',
-      'no-access': 'no access',
-      'access-pending': 'access requested',
-      'access-expired': 'access expired',
-      'access-revoked': 'access ended',
-      'outside-scope': 'other environment',
-      'user-active': 'user is working',
-      'server-disabled': 'server off',
-      'api-version-mismatch': 'version mismatch',
-      'reply-too-large': 'reply too large',
-      'operation-failed': 'failed',
-      'no-window': 'no window',
-      'window-hidden': 'window hidden',
-      'capture-failed': 'capture failed'
+      uncertain: 'uncertain'
     }
   }
 }

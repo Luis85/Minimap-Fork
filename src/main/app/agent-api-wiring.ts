@@ -91,7 +91,7 @@ function announced(
 }
 
 export function composeAgentApiWiring(
-  sources: AccessSources,
+  { operations, ...sources }: AccessSources & Pick<Parameters<typeof composeAgentApi>[0], 'operations'>,
   api: AgentApiSources
 ): ReturnType<typeof composeAccess> & {
   gate: AgentApiGate
@@ -125,6 +125,7 @@ export function composeAgentApiWiring(
       settings: sources.settings,
       access: composed.access,
       callerOf,
+      operations,
       views: api.views,
       capture: api.capture
     })

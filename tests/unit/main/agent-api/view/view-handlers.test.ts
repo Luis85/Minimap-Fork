@@ -6,7 +6,7 @@
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { agentApiHandlers, createAccessRegister, createAgentApiGate } from '@src/main/agent-api'
-import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
+import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import { clientIdSchema, type Caller } from '@src/shared/agent-api/caller'
 import { viewSnapshotSchema, type ViewReport, type ViewSubject } from '@src/shared/agent-api/view'
 import { absolutePath, sessionIdSchema } from '@src/shared/brands'
@@ -35,7 +35,7 @@ function setup() {
     preGranted: () => ({})
   })
   const handlers = agentApiHandlers({ views: windows.views, capture: fakeWindowCapture().capture, words: () => words })
-  const gate = createAgentApiGate({ operations: AGENT_OPERATIONS, handlers, access })
+  const gate = createAgentApiGate({ operations: KERNEL_OPERATIONS, handlers, access })
   const show = (caller: Caller, input: unknown = {}) => gate.answer({ operation: 'view.show', caller, input })
   return { ...windows, access, gate, show }
 }

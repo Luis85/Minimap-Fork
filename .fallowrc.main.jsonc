@@ -316,9 +316,13 @@
           "git-ports"
         ]
       },
-      // Der Host der Haupt-Teile kennt keine Erweiterung (Regel 2: `design-studio` steht nie hier).
+      // Der Host der Haupt-Teile kennt keine Erweiterung (Regel 2: `design-studio` steht nie hier). Ihre Operationen
+      // meldet er bei der Agenten-API an (agenten-zugriff/24).
       { "from": "git-entry", "allow": ["git-plugin", "git-ports"] },
-      { "from": "plugin-host", "allow": ["lifecycle", "page", "platform", "quit", "settings", "workflows"] },
+      {
+        "from": "plugin-host",
+        "allow": ["agent-api", "lifecycle", "page", "platform", "quit", "settings", "workflows"]
+      },
       // Das Studio: seine Logik, die Gäste der Chat-Vorschau, Sessions, Terminals und der Host der Teile.
       {
         "from": "design-studio",

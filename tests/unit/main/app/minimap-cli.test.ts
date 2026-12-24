@@ -191,7 +191,7 @@ describe('minimap', () => {
       needsApp: true,
       input: v.object({}),
       output: v.object({}),
-      reasons: ['revision-changed'],
+      reasons: { 'revision-changed': 'conflict' },
       description: 'Saves a draft.'
     })
     const operations = [draft] as const
@@ -221,7 +221,7 @@ describe('minimap mit Bild (agenten-zugriff/09)', () => {
     image: true,
     input: v.object({}),
     output: v.object({ width: v.number() }),
-    reasons: ['window-hidden'],
+    reasons: { 'window-hidden': 'absent' },
     description: 'Takes a picture.'
   })
   const operations = [snap] as const

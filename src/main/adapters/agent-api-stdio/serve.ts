@@ -17,11 +17,13 @@ import { AGENT_OPERATIONS } from '../../../shared/agent-api/catalog'
 import type { OperationCatalog } from '../../../shared/agent-api/define-operation'
 import { answerOfDoorReply, doorReplyOfAsked, doorRequest } from '../../../shared/agent-api/door-frames'
 import { agentApiReply, agentApiTools, operationOfTool, type AgentApiAnswer } from '../../../shared/agent-api/mcp-face'
+import { doorListRequest, LIST_WAIT_MS, offeredIn } from '../../../shared/agent-api/door-list'
 import { AGENT_API_SERVER, AGENT_DOOR_VARIABLE } from '../../../shared/agent-api/server-identity'
 import { mcpContent } from '../../../shared/mcp/tool-content'
 import type { AgentDoorClient } from '../../ports/agent-api-door'
 import { agentDoorClient, defaultDoorFile } from '../agent-api-door/client'
 import { platform } from '../platform'
+import { toldOperations, type OperationList } from './told-operations'
 
 /** Abbruch durch den Client und die längste Wartezeit der Operation; beides geht an die Tür. */
 interface CallOptions {
@@ -33,17 +35,21 @@ interface AgentApiStdioParts {
   operations: OperationCatalog
   /** Der Aufruf einer Operation des Katalogs; eine unbekannte kommt mit leerer Kennung. */
   answer(operation: string, input: unknown, options: CallOptions): Promise<AgentApiAnswer>
+  /** Was der Aufrufer gerade sieht (agenten-zugriff/24). */
+  list: OperationList
 }
 
 /** Ein SDK-Server mit den Werkzeugen des Katalogs; ohne Transport, damit Tests ihn im Speicher verbinden. */
 export function agentApiStdioServer(parts: AgentApiStdioParts): Server {
-  const tools = agentApiTools(parts.operations).map((tool) => ({
-    ...tool,
-    inputSchema: { ...tool.inputSchema, type: 'object' as const },
-    outputSchema: { ...tool.outputSchema, type: 'object' as const }
+  const server = new Server(AGENT_API_SERVER, { capabilities: { tools: { listChanged: true } } })
+  const offered = toldOperations(parts.operations, parts.list, () => server.sendToolListChanged())
+  server.setRequestHandler(ListToolsRequestSchema, async () => ({
+    tools: agentApiTools(await offered()).map((tool) => ({
+      ...tool,
+      inputSchema: { ...tool.inputSchema, type: 'object' as const },
+      outputSchema: { ...tool.outputSchema, type: 'object' as const }
+    }))
   }))
-  const server = new Server(AGENT_API_SERVER, { capabilities: { tools: {} } })
-  server.setRequestHandler(ListToolsRequestSchema, () => ({ tools }))
   server.setRequestHandler(CallToolRequestSchema, async ({ params }, { signal }) => {
     const operation = operationOfTool(parts.operations, params.name)
     const options = { signal, longestWaitMs: operation?.longestWaitMs }
@@ -73,8 +79,16 @@ export async function runAgentApiStdio(io: AgentApiStdioIo): Promise<void> {
     io.door ?? agentDoorClient({ address: io.env[AGENT_DOOR_VARIABLE], file: defaultDoorFile(platform.id, io.env) })
   // Roh wie bei der CLI: Leer oder unerweitert zählt beim Tor wie kein Token.
   const tokens = { agent: io.env[AGENT_TOKEN_VARIABLE], client: io.env[CLIENT_TOKEN_VARIABLE] }
+  const ended = new AbortController()
   const server = agentApiStdioServer({
     operations: io.operations ?? AGENT_OPERATIONS,
+    list: {
+      ended: ended.signal,
+      async ask(known, signal) {
+        const longestWaitMs = known && LIST_WAIT_MS
+        return offeredIn(doorReplyOfAsked(await door.ask(doorListRequest(tokens, known), { signal, longestWaitMs })))
+      }
+    },
     async answer(operation, input, options) {
       const frame = doorRequest({
         operation,
@@ -92,7 +106,10 @@ export async function runAgentApiStdio(io: AgentApiStdioIo): Promise<void> {
     }
   })
   const closed = new Promise<void>((resolve) => {
-    server.onclose = resolve
+    server.onclose = () => {
+      ended.abort()
+      resolve()
+    }
   })
   await server.connect(new StdioServerTransport(io.stdin, output))
   const end = () => void server.close()

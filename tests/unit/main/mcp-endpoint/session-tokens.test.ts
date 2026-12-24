@@ -12,7 +12,7 @@ import {
 } from '@src/main/agent-api'
 import { withPrintSessionTokens, withSessionTokens } from '@src/main/mcp-endpoint'
 import type { ClaudePrintOptions } from '@src/main/ports/claude-cli'
-import type { McpToolCall } from '@src/main/ports/mcp-endpoint'
+import type { McpToolAsker } from '@src/main/ports/mcp-endpoint'
 import type { PtyPort, PtySpawnRequest } from '@src/main/ports/pty'
 import { AGENT_TOKEN_VARIABLE } from '@src/shared/agent-api/caller-tokens'
 import { absolutePath } from '@src/shared/brands'
@@ -32,12 +32,10 @@ function setup() {
   const callerOf = createCallerOf({ sessions, clients })
   const callerFor = (token: string | undefined) =>
     callerOf({
-      tool: 't',
-      arguments: {},
       client: { session: '', server: 'extensions', name: undefined, version: undefined },
       folder: undefined,
       agentToken: token
-    } satisfies McpToolCall)
+    } satisfies McpToolAsker)
   return { issue, callerFor }
 }
 

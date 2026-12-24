@@ -44,7 +44,7 @@ async function connected(
   callerOf: CallerOf = () => codex,
   at: Parameters<typeof minimapMcpServer>[0]['gate'] = gate
 ): Promise<Client> {
-  const server = minimapMcpServer({ operations: EXAMPLE_OPERATIONS, gate: at, callerOf })
+  const server = minimapMcpServer({ gate: at, callerOf })
   const bound = await nodeMcpHttpHost().listen(0, { admit: () => ({ server: 'minimap', handler: server }) })
   if ('reason' in bound) throw new Error(`Binden scheiterte: ${bound.reason}`)
   opened.push(bound)
@@ -103,6 +103,7 @@ describe('Server minimap über HTTP (agenten-zugriff/14)', () => {
   it('bricht der Client den Aufruf ab, bricht das Signal am Tor ab (agenten-zugriff/30)', async () => {
     const began = deferred<AbortSignal | undefined>()
     const client = await connected(undefined, {
+      ...gate,
       answer: ({ signal }) => {
         began.resolve(signal)
         return new Promise(() => {})
@@ -136,6 +137,8 @@ describe('Server minimap über stdio (agenten-zugriff/14)', () => {
     const asked: string[] = []
     const server = agentApiStdioServer({
       operations: EXAMPLE_OPERATIONS,
+      // Ohne Antwort der App gilt der ganze Katalog.
+      list: { ask: async () => undefined, ended: AbortSignal.abort() },
       answer: async (operation, input) => {
         asked.push(operation)
         return gate.answer({ operation, caller: codex, input })

@@ -7,7 +7,7 @@
  * - **Fassung:** `AGENT_API_VERSION` steht in jeder Antwort. Neue Operationen und neue optionale Felder erhöhen die
  *   Nebennummer; Entfernen und Umbenennen die Hauptnummer, mit ADR.
  * - **Gründe:** Jede Operation nennt ihre eigenen; dazu kommen immer die allgemeinen (`AGENT_API_REASONS`), die das
- *   Tor selbst gibt. CLI und MCP bilden sie über die Klasse ab (`reasonClass`, Exitcode der CLI).
+ *   Tor selbst gibt. Jeder Grund hat eine Klasse; Exitcode der CLI (`reasonClass`), Wörter und Überwachung folgen daraus.
  */
 import type * as v from 'valibot'
 import { ACCESS_REASONS, type GrantLevel } from './access'
@@ -25,6 +25,7 @@ export type OperationEffect = 'read' | 'navigate' | 'write'
  * - die Gründe des Zugriffs (`ACCESS_REASONS`, Ticket 07).
  * - `app-not-running`, `api-version-mismatch`: für die CLI und die lokale Tür (Ticket 16); `server-disabled`: Der
  *   Schalter `mcpServerMinimap` ist aus, auch für laufende Sessions (Ticket 14).
+ * - `extension-off`: Die Kern-Erweiterung der Operation ist aus, global oder für die Umgebung des Aufrufers (Ticket 24).
  * - `reply-too-large`: Die Antwort wäre größer als `MCP_REPLY_MAX_BYTES`.
  * - `operation-failed`: Der Handler warf, oder sein Wert passt nicht zum Ausgabeschema.
  */
@@ -35,31 +36,53 @@ export const AGENT_API_REASONS = [
   ...ACCESS_REASONS,
   'app-not-running',
   'server-disabled',
+  'extension-off',
   'api-version-mismatch',
   'reply-too-large',
   'operation-failed'
 ] as const
 export type AgentApiReason = (typeof AGENT_API_REASONS)[number]
 
-/** Gründe des Fachs, die für „nicht da“ stehen (Spec „Abbildung der Gründe“). */
-const ABSENT_REASONS: readonly string[] = ['no-window', 'window-hidden', 'not-found']
-const INPUT_REASONS: readonly string[] = ['unknown-operation', 'invalid-input']
-const ACCESS_CLASS: readonly string[] = ['no-caller', ...ACCESS_REASONS]
-const APP_REASONS: readonly string[] = ['app-not-running', 'server-disabled', 'api-version-mismatch']
-/** Gründe des Fachs für einen Konflikt: Der Stand hat sich seit dem Lesen geändert (etwa Entwürfe von `workflows.*`). */
-const CONFLICT_REASONS: readonly string[] = ['revision-changed']
-
 /** Die Klassen der Gründe mit dem Exitcode der CLI (Spec „Abbildung der Gründe“). */
 export const REASON_EXIT_CODES = { input: 2, access: 3, absent: 4, app: 5, conflict: 6, other: 1 } as const
 type ReasonClass = keyof typeof REASON_EXIT_CODES
 
-export function reasonClass(reason: string): ReasonClass {
-  if (INPUT_REASONS.includes(reason)) return 'input'
-  if (ACCESS_CLASS.includes(reason)) return 'access'
-  if (ABSENT_REASONS.includes(reason)) return 'absent'
-  if (APP_REASONS.includes(reason)) return 'app'
-  if (CONFLICT_REASONS.includes(reason)) return 'conflict'
-  return 'other'
+/**
+ * Die Klasse eines eigenen Grundes: `absent` (nicht da), `conflict` (der Stand hat sich seit dem Lesen geändert) oder
+ * `other`. Eingabe, Zugriff und App sind Sache des Tors.
+ */
+type OwnReasonClass = Extract<ReasonClass, 'absent' | 'conflict' | 'other'>
+
+const GENERAL_CLASSES: Readonly<Record<AgentApiReason, ReasonClass>> = {
+  'unknown-operation': 'input',
+  'invalid-input': 'input',
+  'no-caller': 'access',
+  ...(Object.fromEntries(ACCESS_REASONS.map((reason) => [reason, 'access'])) as Record<
+    (typeof ACCESS_REASONS)[number],
+    'access'
+  >),
+  'app-not-running': 'app',
+  'server-disabled': 'app',
+  'extension-off': 'app',
+  'api-version-mismatch': 'app',
+  'reply-too-large': 'other',
+  'operation-failed': 'other'
+}
+
+/**
+ * Gründe, die Operationen mehrerer Fächer brauchen, mit ihrer Klasse und ihrem Wort im Kern; eine Operation nimmt sie
+ * von hier in ihre `reasons`. Die CLI ordnet sie auch dann ein, wenn erst eine neuere App sie gibt.
+ */
+export const COMMON_REASONS = { 'not-found': 'absent', 'revision-changed': 'conflict' } as const satisfies Record<
+  string,
+  OwnReasonClass
+>
+
+/** Die Klasse eines Grundes: allgemein, aus einer Operation des Katalogs, sonst `other` (etwa aus einer neueren App). */
+export function reasonClass(catalog: OperationCatalog, reason: string): ReasonClass {
+  const own = [...catalog.map(({ reasons }) => reasons), COMMON_REASONS]
+  const tables: readonly Readonly<Record<string, ReasonClass>>[] = [GENERAL_CLASSES, ...own]
+  return tables.find((table) => Object.hasOwn(table, reason))?.[reason] ?? 'other'
 }
 
 /** Kennung einer Operation: Bereich und Verb, durch einen Punkt getrennt. */
@@ -85,8 +108,8 @@ export interface AgentOperation<
   /** Ein Objekt: MCP verlangt für `inputSchema` den Typ `object`. */
   readonly input: Input
   readonly output: Output
-  /** Ihre eigenen Gründe; die allgemeinen (`AGENT_API_REASONS`) kommen immer dazu. */
-  readonly reasons: readonly Reason[]
+  /** Ihre eigenen Gründe, je mit ihrer Klasse; die allgemeinen (`AGENT_API_REASONS`) kommen immer dazu. */
+  readonly reasons: Readonly<Record<Reason, OwnReasonClass>>
   /** Für das Modell: was sie beantwortet, englisch wie die Beschreibungen der anderen Werkzeuge. */
   readonly description: string
   /**
@@ -129,7 +152,9 @@ export type OperationIdOf<C extends OperationCatalog> = C[number]['id']
 export type OperationOf<C extends OperationCatalog, Id extends OperationIdOf<C>> = Extract<C[number], { id: Id }>
 
 /** Der Grund, den eine Operation nennen kann: einer ihrer eigenen oder ein allgemeiner. */
-export type ReasonOf<Op extends AgentOperation> = Op['reasons'][number] | AgentApiReason
+export type ReasonOf<Op extends AgentOperation> =
+  // Je Operation einer Vereinigung einzeln; die Schlüssel der Vereinigung wären nur die gemeinsamen.
+  (Op extends AgentOperation ? keyof Op['reasons'] & string : never) | AgentApiReason
 
 /** Die Operation zu einer Kennung, oder `undefined`. */
 export function findOperation<C extends OperationCatalog>(catalog: C, id: string): C[number] | undefined {

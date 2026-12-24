@@ -97,7 +97,7 @@ describe('Schalter des Servers minimap am MCP-Endpunkt (agenten-zugriff/14)', ()
     await expect(api.gate.answer({ operation: 'x.y', caller: { reason: 'no-caller' }, input: {} })).resolves.toEqual({
       reason: 'unknown-operation'
     })
-    expect(nobodyCalls({ tool: 'view_show', arguments: {}, client, folder: '/u' })).toEqual({ reason: 'no-caller' })
+    expect(nobodyCalls({ client, folder: '/u' })).toEqual({ reason: 'no-caller' })
     expect(check).not.toHaveBeenCalled()
     expect(endpoint.monitor().servers.minimap.calls.map(({ outcome }) => outcome)).toEqual([
       'unknown-operation',
