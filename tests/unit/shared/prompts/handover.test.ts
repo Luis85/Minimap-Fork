@@ -1,7 +1,7 @@
 /** Die erste Nachricht aus einer fremden Session: begrenzt, maskiert und als Zitat abgegrenzt (remote-control/07). */
 import { describe, expect, it } from 'vitest'
 import { MAX_PROMPT } from '@src/shared/contract/values'
-import { composeHandover } from '@src/shared/prompts/handover'
+import { composeHandover, handoverTask } from '@src/shared/prompts/handover'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { expectGolden } from './golden'
 
@@ -74,4 +74,10 @@ describe('composeHandover', () => {
     expect(composeHandover('p'.repeat(MAX_PROMPT - 100), all, material, text)).toEqual({ reason: 'too-large' })
     expect(composeHandover('p'.repeat(MAX_PROMPT + 1), none, material, text)).toEqual({ reason: 'too-large' })
   })
+})
+
+it('trennt den Auftrag wieder von den Zitaten und lässt jeden anderen Text, wie er ist', () => {
+  const task = 'Bau den Filter.\n\nDanach die Tests.'
+  expect(handoverTask(valueOf(composeHandover(task, all, material, text)), text)).toBe(task)
+  expect(handoverTask(task, text)).toBe(task)
 })

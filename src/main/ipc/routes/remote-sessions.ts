@@ -60,7 +60,8 @@ export function rowOf(id: string, { session, environment, open }: RemoteTarget):
     project: environment.name,
     provider: session.providerId ?? 'Claude',
     status: status ?? 'running',
-    title: session.title || session.lastMessage?.slice(0, 100) || session.id.slice(0, 8),
+    // Eine Übergabe steht im Auftrag unter seiner ersten Zeile; als Titel genügt diese.
+    title: session.title?.trim().split('\n', 1)[0] || session.lastMessage?.slice(0, 100) || session.id.slice(0, 8),
     ...stateOf(session),
     ...(!open && { closed: true }),
     // Als Dauer statt als Zeitpunkt: Die Uhr des Handys kann anders gehen.

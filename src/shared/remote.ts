@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import { sessionStatuses, type HistoryEntry } from './session'
+import { handoverParts } from './sessions/session-handover'
 
 const uuid = v.pipe(v.string(), v.uuid())
 const device = v.strictObject({
@@ -151,6 +152,8 @@ export const remoteView = v.object({
   requests: v.optional(v.array(remoteRequest)),
   /** Der laufende Lauf eines nativen Chats, wenn dieses Gerät ihn unterbrechen darf. */
   runId: v.optional(v.string()),
+  /** Das Projekt (`RemoteProject`), in dem ein neuer Chat diese Session fortsetzen kann, wenn dieses Gerät starten darf. */
+  continueIn: v.optional(v.string()),
   /** Ob dieses Gerät Freigaben erteilen und Terminals bedienen darf; der Server setzt es je Gerät. */
   control: v.optional(v.boolean())
 })
@@ -191,13 +194,16 @@ export const remoteStart = v.strictObject({
   effort: v.nullable(name),
   profile: remoteProfile,
   folder: v.picklist(['main', 'worktree']),
-  prompt: text
+  prompt: text,
+  /** Setzt diese Session fort: ihre Kennung und die Teile ihres Verlaufs. Den Text dazu liest nur der Rechner. */
+  source: v.optional(v.strictObject({ session: uuid, parts: handoverParts }))
 })
 export type RemoteStart = v.InferOutput<typeof remoteStart>
 
 /**
  * Warum keine Session begann. `changed`: Anbieter, Modell, Aufwand oder Berechtigung stehen nicht mehr zur Wahl.
  * `busy`: Im Ordner schreibt schon jemand. `setup`: Die Befehle des neuen Worktrees brauchen eine Zustimmung am Rechner.
+ * `empty`, `too-large`, `no-history`: Aus der Session, die der neue Chat fortsetzt, entsteht keine erste Nachricht.
  */
 const startRefusal = v.object({
   reason: v.picklist([
@@ -209,7 +215,10 @@ const startRefusal = v.object({
     'busy',
     'setup',
     'worktree',
-    'failed'
+    'failed',
+    'empty',
+    'too-large',
+    'no-history'
   ]),
   /** Der Branch eines Worktrees, der dabei entstand und bleibt. */
   worktree: v.optional(v.string())

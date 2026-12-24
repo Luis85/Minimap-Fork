@@ -216,6 +216,7 @@ export function routeAll(
           terminals,
           permitted: parts.policy?.terminal ?? (() => false),
           start: { account: parts.unattendedAccount.of, worktrees: chatWorktrees(newSessionParts) },
+          promptText,
           host: parts.remote
         },
         parts.agentAccess?.glance,
