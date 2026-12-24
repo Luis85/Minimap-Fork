@@ -5,16 +5,16 @@ Recherche vom 24. Dezember 2026, gemessen auf `origin/main` (`11af27697`), Windo
 ## Ergebnis
 
 1. **Die Texte sind der Einstieg.** 73 % der Bytes sind Kataloge, beide Sprachen vollständig. Die Startseite braucht davon rund ein Sechstel.
-2. **Empfehlung: die Texte nach Zeitpunkt teilen.** Die Texte der Startseite bleiben im Einstieg, der Rest lädt mit der ersten nachgeladenen Ansicht. Im Versuch sank `eagerBytes` von 992.189 auf 392.690 (−60 %). Neue Texte eines Bereichs vergrößern den Einstieg dann nicht mehr. Damit entfällt der häufigste Grund für Anhebungen.
+2. **Empfehlung: die Texte nach Zeitpunkt teilen.** Die Texte der Startseite bleiben im Einstieg, der Rest lädt mit der ersten nachgeladenen Ansicht. Im Versuch sank `eagerBytes` von 992.189 auf 392.690 (−60 %). Rund fünf Sechstel der Texte verlassen den Einstieg, und neue Texte eines Bereichs vergrößern ihn nicht mehr. Texte der Startseite (Sandboxes, Konten, Titelzeile) zählen weiter.
 3. **Sofort: das Budget in Stufen von 25.000 führen.** Aus den 13 Commits, die den Wert seit dem 21. Dezember änderten, wären drei Stufenwechsel geworden.
-4. **Schneller wird der Start dadurch nicht messbar.** In acht Runden im Wechsel war keine Variante schneller. Der Grund für den Umbau ist weniger Reibung, nicht Startzeit.
-5. **PR 333 kann seine Anhebung wahrscheinlich ganz zurücknehmen:** Die Texte des Workflow-Skills liegen im Einstieg, obwohl sie nur ein einziges, nachgeladenes Modul liest. Auslagern spart auf `main` gemessen 11.600 Bytes.
+4. **Schneller wird der Start dadurch nicht messbar.** In acht Runden im Wechsel war keine Variante schneller, beide lagen eher zurück; der Rechner war dafür aber zu stark belastet. Der Grund für den Umbau ist weniger Reibung, nicht Startzeit.
+5. **PR 333 kann seine Anhebung wahrscheinlich zurücknehmen, mit rund 3.400 Bytes Luft:** Die Texte des Workflow-Skills liegen im Einstieg, obwohl sie nur ein einziges, nachgeladenes Modul liest. Auslagern spart auf `main` gemessen 11.600 Bytes.
 
 ## Woraus der Einstieg besteht
 
 `eagerBytes` ist 992.189, die Grenze 992.640. Auf `main` sind also noch **451 Bytes** frei. Gepackt (gzip) sind es rund 326 KB; die App lädt aber ungepackt von der Platte.
 
-Die Zerlegung ordnet jedes Byte des minifizierten Codes über die Source Map seiner Quelldatei zu. Ihre Summe ist 993.914, 1.725 Bytes mehr als `eagerBytes`: Der Bericht misst, bevor Vite die Dateien fertig schreibt.
+Die Zerlegung ordnet jedes Byte des minifizierten Codes über die Source Map seiner Quelldatei zu. Ihre Summe ist 993.914, 1.725 Bytes mehr als `eagerBytes`. Vermutlich misst der Bericht, bevor Vite die Dateien fertig schreibt; geprüft habe ich das nicht.
 
 | Posten | Bytes | Anteil |
 | --- | ---: | ---: |
@@ -23,7 +23,7 @@ Die Zerlegung ordnet jedes Byte des minifizierten Codes über die Source Map sei
 | Pakete | 141.562 | 14,2 % |
 | `src/shared` ohne Texte | rund 56.600 | 5,7 % |
 | `src/renderer` | 49.294 | 5,0 % |
-| nicht zuzuordnen (Code des Bündlers) | 17.195 | 1,7 % |
+| ohne Quelle in der Source Map | 17.195 | 1,7 % |
 
 - **Pakete:** `@vue/runtime-core` 66.560, `@vue/runtime-dom` 25.700, `valibot` 19.271, `@vue/reactivity` 18.305, `pinia` 7.247, `@vue/shared` 4.479.
 - **`src/shared` ohne Texte:** Daten der Erweiterungen 13.203, `commands.ts` 7.481, `workflow/` 5.500, `app-menu-commands.ts` 5.057, `sessions/` 3.953, `settings.ts` 3.522.
@@ -92,10 +92,18 @@ Der Code ist bereits minifiziert (`minify: 'oxc'`). Einen anderen Minifizierer h
 - Bei B wächst der Start mit jedem neuen Text weiter, nur halb so schnell. Bei A wächst er nur mit Texten der Startseite.
 - A braucht keinen asynchronen Schritt vor dem ersten Bild.
 
+### So war der Versuch A gebaut
+
+- Im Einstieg blieben je Sprache `documents` und diese 17 Schlüssel: `status`, `start`, `failures`, `environment`, `sessionDialogs`, `search`, `mcpServer`, `whiteboard`, `sandbox`, `accounts`, `menu`, `providerSettings`, `language`, `setup`, `dialogs`, `startupPortInUse`, `startupPortInUseDetail`. Zusammen sind das rund 120 KB für **beide** Sprachen.
+- Der ganze Katalog je Sprache lag hinter `import()`. Jeder `import()` einer Komponente in `App.vue` wartete darauf.
+- Die Texte der Erweiterungen kamen aus eigenen Modulen statt aus `messages` in `plugins/<id>/index.ts`.
+- Umgeschrieben hat das ein Vite-Plugin beim Bauen, nur für die Oberfläche.
+
 ### Worauf A achten muss
 
 - **Typen:** `m()` und `useMessages()` versprechen heute den ganzen Katalog. Vor dem Nachladen fehlt der Rest. Code im Einstieg braucht einen eigenen Zugang mit dem kleineren Typ, und eine Regel (fallow-Zone oder Bericht) muss ihn erzwingen. Sonst fehlt ein Text erst zur Laufzeit.
 - **Jede nachgeladene Ansicht** in `App.vue` wartet auf den Rest: Umgebung, Suche, Tastenkürzel, Whiteboard, Dialoge. Fehlschläge beim Laden brauchen denselben Weg wie heute bei `EnvironmentView`.
+- **`GitRequirement` nicht an den Rest binden:** `App.vue` zeigt es auch auf der Startseite. Im Versuch lud der Rest deshalb gleich nach dem Einhängen statt erst mit der Umgebung. Es soll mit den Texten der Startseite auskommen.
 - **Sprachwechsel zur Laufzeit:** Erst den Rest der neuen Sprache laden, dann umschalten. `setLanguage` wird dafür asynchron.
 - **Hauptprozess und Tests** lesen synchron, teils auf Modulebene (`agent-inbox/handoff.ts`). Sie brauchen weiter einen Einstieg, der beide Kataloge vollständig lädt.
 - **Geteilter Code in der Oberfläche** liest teils eine andere als die gewählte Sprache (`builtin-templates.ts`, `review-write.ts`, `workflows/skill`). Er muss sie ausdrücklich anfordern.
@@ -132,6 +140,7 @@ Der Stufenvergleich ist an den Werten der Historie nachgerechnet: 874.600 führt
 | B, eine Sprache | 11.538 [10.436–12.874] | 6.515 [5.730–7.294] |
 
 - Der Rechner lief dabei nahe 100 % CPU. Die Werte sind deshalb weit höher als im Alltag, und Unterschiede unter etwa einer Sekunde sind nicht belastbar. Ob A oder B auf einem ruhigen Rechner etwas bringt oder kostet, ist offen.
+- Paarweise verglichen (Fenster bis erstes Bild) lagen beide Varianten in 6 von 8 Runden hinter dem heutigen Bau, im Median A um 0,3 s und B um 0,6 s. Das liegt in der Streuung, spricht aber gegen einen Gewinn.
 - Einen ganzen Katalog zu lesen, zu parsen und auszuführen dauerte in Node unter derselben Last im Median 38 ms (Deutsch) und 46 ms (Englisch). Mehr als diese Größenordnung ist je Sprache nicht zu holen.
 - Das passt zu früheren Messungen: performance/04 fand beim Schritt von 1.886 auf 842 KB unter Linux keinen Gewinn. Nach performance/06 vergehen unter Windows rund 1,5 s, bevor das erste Skript der Seite läuft.
 - Bei B zerfiel der Einstieg in rund 60 kleine Dateien. Das kann den Start bremsen und gehört bei einer Umsetzung geprüft. A blieb bei einer Datei.
@@ -140,18 +149,18 @@ Rohdaten: [startzeit.jsonl](startzeit.jsonl). Das vorhandene `scripts/measure/me
 
 ## Was PR 333 noch vor dem Merge hilft
 
-Gelesen auf `origin/feature/autopiloten` (`358209c6b`), dort nicht gebaut.
+Gelesen auf `origin/feature/autopiloten` (`358209c6b`), dort nicht gebaut. Was im Einstieg liegt, habe ich dort über alle statischen Importe ab `main.ts` verfolgt.
 
 1. **Texte des Workflow-Skills auslagern.** `workflows.skill` liest nur `src/shared/workflows/skill/index.ts`, auch auf PR 333. Das Modul lädt mit der Ansicht der Workflows. Nötig sind:
    - ein Modul `src/shared/i18n/workflow-skill.ts` nach dem Muster von `pull-request-claims.ts`,
    - `skill` aus `de/workflows.ts` und `en/workflows.ts` entfernen,
    - der Typ in `workflows/skill/types.ts`.
 
-   Auf `main` spart das 11.600 Bytes. Für PR 333 gerechnet: 1.000.818 − 11.600 = 989.218, also unter der Grenze von `main` (992.640). Dann kann die Datei mit dem Budget auf dem Stand von `main` bleiben, und der Konflikt entfällt.
+   Auf `main` spart das 11.600 Bytes. Für PR 333 gerechnet: 1.000.818 − 11.600 = 989.218, also 3.422 Bytes unter der Grenze von `main` (992.640). Weitere Texte im Einstieg können das aufbrauchen. Dann kann die Datei mit dem Budget auf dem Stand von `main` bleiben, und der Konflikt entfällt.
 2. **`agentCli` ebenso.** Diese Texte liest nur der Hauptprozess (`minimap-cli.ts`). Das sind 1.834 Bytes auf `main`; PR 333 fügt dort weitere hinzu.
-3. **`pull-request-claims`, `autopilots` und `event-names` sind schon richtig ausgelagert.** Ihre Importeure gehören zu den Ansichten der Pull Requests und Workflows, die nicht im Einstieg stehen. Neue Texte von PR 333 gehören in solche Module statt in `mcp-server.ts` oder `workflow-monitor.ts`, die im Einstieg liegen.
+3. **`pull-request-claims`, `autopilots` und `event-names` sind schon richtig ausgelagert.** Kein statischer Weg führt von `main.ts` zu ihnen; sie laden erst mit nachgeladenen Ansichten wie Pull Requests und Workflows. Neue Texte von PR 333 gehören in solche Module statt in `mcp-server.ts` oder `workflow-monitor.ts`, die im Einstieg liegen.
 
-Mit 910.000 liegt die Grenze dort bei 1.001.000. Beim letzten bekannten Messwert (1.000.818) sind nur 182 Bytes frei. Reicht das Auslagern nicht, wäre die Stufe 925.000 (Grenze 1.017.500) die letzte Anhebung für längere Zeit.
+Mit 910.000 liegt die Grenze dort bei 1.001.000. Beim letzten bekannten Messwert (1.000.818) sind nur 182 Bytes frei. Reicht das Auslagern nicht, gäbe die Stufe 925.000 (Grenze 1.017.500) rund 16.700 Bytes Luft. Beim Tempo der letzten Tage (29.488 Bytes seit dem 21. Dezember) hält das ohne Weg A nicht lange.
 
 ## Vorschlag für die Tickets
 
