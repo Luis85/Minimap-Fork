@@ -5,7 +5,8 @@
  */
 import { inject, nextTick, provide, ref, watch, type InjectionKey, type Ref } from 'vue'
 
-const returnKey: InjectionKey<Ref<string | undefined>> = Symbol('Zeile, zu der es zurückgeht')
+/** Die Kennung der Zeile, zu der es zurückgeht. */
+const returnKey: InjectionKey<Ref<string | undefined>> = Symbol('returnRow')
 
 /** Ob der Fokus frei ist oder nur auf einer Überschrift wartet: Wer schon woanders ist, bleibt dort. */
 function isWaiting(): boolean {
