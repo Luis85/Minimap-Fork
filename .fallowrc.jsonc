@@ -12,6 +12,9 @@
     "src/extension-host/index.ts",
     // Renderer: index.html lädt main.ts per <script>, das fallow in der HTML-Datei nicht verfolgt.
     "src/renderer/src/main.ts",
+    // Handyseite von Remote Control (remote-control/03): eigenes Bündel mit vite.config.phone.ts, das phone-bundle.mjs als Pfad nennt.
+    "src/renderer/src/phone/main.ts",
+    "vite.config.phone.ts",
     // Skripte laufen direkt mit node, von Hand oder aus package.json.
     // Nur die Ordner nach Aufgabe, nicht scripts/lib: Dessen Dateien erreichen die Skripte über Importe.
     "scripts/package/*.mjs",
@@ -194,6 +197,9 @@
       // Der Erweiterungs-Host-Prozess (architecture/115, ADR 0024): ein utilityProcess, der nur shared kennt und
       // den nichts importiert; mit dem Kern spricht er über den MessagePort.
       { "name": "extension-host", "patterns": ["src/extension-host/**"] },
+      // Die Handyseite von Remote Control (remote-control/03): eigener Einstieg im Browser des Handys. Sie nutzt Komponenten,
+      // Sprache und reine Module der Oberfläche, aber weder Stores noch den API-Zugang; niemand importiert sie.
+      { "name": "renderer-phone", "patterns": ["src/renderer/src/phone/**"] },
       // Die Oberfläche in Schichten (architecture/78): Einstieg, API-Zugang, Stores, Composables, Komponenten
       // und reine Module. Der Einstieg main.ts ist die Wurzel der Importe: Keine Zone darf ihn importieren.
       // index.html lädt ihn per <script>.
@@ -295,6 +301,10 @@
       { "from": "preload", "allow": ["shared"] },
       { "from": "extension-host", "allow": ["shared"] },
       { "from": "extension-package", "allow": ["shared"] },
+      {
+        "from": "renderer-phone",
+        "allow": ["renderer-components", "renderer-composables", "renderer-language", "renderer", "shared"]
+      },
       {
         "from": "renderer-entry",
         "allow": [
@@ -483,6 +493,7 @@
       {
         "from": "test-renderer",
         "allow": [
+          "renderer-phone",
           "renderer-shell",
           "renderer-app",
           "renderer-stores",

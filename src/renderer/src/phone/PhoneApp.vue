@@ -1,15 +1,103 @@
 <script setup lang="ts">
-import { m } from '../composables/use-i18n'
-import { renderMessageMarkdown } from '../preview/markdown-message'
-import DiffTable from '../components/ui/DiffTable.vue'
-const html = renderMessageMarkdown('**x**', 'de')
+/** Remote Control auf dem Handy: links bzw. zuerst der gewählte Reiter, daneben oder darüber eine geöffnete Session. */
+import { computed, reactive, ref, watch } from 'vue'
+import AppIcon from '../components/ui/AppIcon.vue'
+import { currentLocale } from '../composables/use-i18n'
+import { useConnection } from './composables/use-connection'
+import { useInstall } from './composables/use-install'
+import { useRemoteText } from './composables/use-remote-text'
+import { useSessions } from './composables/use-sessions'
+import { useWide } from './composables/use-wide'
+import type { Route } from './route'
+import DeviceView from './views/DeviceView.vue'
+import PairingView from './views/PairingView.vue'
+import SessionList from './views/SessionList.vue'
+import SessionView from './views/SessionView.vue'
+import TabBar from './views/TabBar.vue'
+
+const t = useRemoteText()
+const { paired, pairing, online, seenAt, unsaved } = useConnection()
+const route = ref<Route>({ tab: 'sessions' })
+const wide = useWide()
+// Hier statt in der Ansicht: Der Browser bietet den Dialog gleich nach dem Laden an.
+const { installed, needsHelp, install } = useInstall()
+const { rows, waiting } = useSessions(() => wide.value || !route.value.session)
+const session = computed(() => {
+  const open = route.value.session
+  return open && (rows.value?.find((row) => row.id === open.id) ?? open)
+})
+const ended = ref(false)
+/** Nicht abgeschickte Texte je Session, bis die Seite neu lädt. */
+const drafts = reactive(new Map<string, string>())
+const notice = computed(() => {
+  if (ended.value) return t.value.gone
+  return unsaved.value ? t.value.unsaved : undefined
+})
+const seen = computed(
+  () => seenAt.value && new Intl.DateTimeFormat(currentLocale(), { timeStyle: 'short' }).format(seenAt.value)
+)
+
+function go(next: Route): void {
+  route.value = next
+  ended.value = false
+}
+function leave(): void {
+  go({ tab: 'sessions' })
+  ended.value = true
+}
+watch(paired, (now) => {
+  if (now) return
+  go({ tab: 'sessions' })
+  rows.value = undefined
+  drafts.clear()
+})
 </script>
+
 <template>
-  <h1 class="probe">{{ m().status.session.free }}{{ html }}</h1>
-  <DiffTable :view="{ hunks: [] } as never" />
+  <div class="remote">
+    <PairingView v-if="!paired || pairing" />
+    <template v-else>
+      <p v-if="!online" class="offline" role="alert">
+        <AppIcon name="warning" />{{ t.disconnected }}<template v-if="seen"> · {{ t.asOf(seen) }}</template>
+      </p>
+      <div class="panes" :class="{ detail: session }">
+        <div class="master">
+          <p v-if="notice" class="notice" role="status">{{ notice }}</p>
+          <SessionList
+            v-if="route.tab === 'sessions'"
+            :rows="rows"
+            :selected="session?.id"
+            @open="go({ tab: 'sessions', session: $event })"
+          />
+          <DeviceView v-else :installed="installed" :needs-help="needsHelp" @install="install" />
+          <TabBar :tab="route.tab" :waiting="waiting.length" @select="go({ tab: $event })" />
+        </div>
+        <SessionView
+          v-if="session"
+          :key="session.id"
+          class="view"
+          :session="session"
+          :draft="drafts.get(session.id) ?? ''"
+          @update:draft="drafts.set(session.id, $event)"
+          @back="go({ tab: 'sessions' })"
+          @device="go({ tab: 'device' })"
+          @gone="leave"
+        />
+      </div>
+    </template>
+  </div>
 </template>
+
 <style scoped>
-.probe {
-  color: var(--green);
+.offline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 16px;
+  color: var(--red);
+  font-size: var(--text-m);
+  background: var(--red-bg);
+  border-bottom: 1px solid var(--red-line);
 }
 </style>

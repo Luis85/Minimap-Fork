@@ -1,0 +1,65 @@
+/**
+ * Der Weg der Handyseite zum Rechner: Anfragen und Änderungsmeldungen über HTTPS mit dem Zugang dieses Geräts. Kein
+ * `api.*`: Auf dem Handy gibt es keinen Hauptprozess, nur den lokalen Server (src/main/adapters/remote-control).
+ */
+export type Answer = { status: number; text: string } | { reason: 'offline' }
+
+/** Länger als eine Anfrage: Ein Auftrag prüft am Rechner erst Terminal und Berechtigungen. */
+const READ_MS = 8_000
+const WRITE_MS = 60_000
+
+const common = { credentials: 'omit', redirect: 'error' } as const
+
+/** Mit `body` ein POST, sonst ein GET. */
+export async function request(token: string, path: string, body?: unknown): Promise<Answer> {
+  const write = body !== undefined
+  try {
+    const response = await fetch(path, {
+      ...common,
+      method: write ? 'POST' : 'GET',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: write ? JSON.stringify(body) : null,
+      signal: AbortSignal.timeout(write ? WRITE_MS : READ_MS)
+    })
+    return { status: response.status, text: await response.text() }
+  } catch {
+    return { reason: 'offline' }
+  }
+}
+
+/** Was der Rechner beim Öffnen des Stroms über dieses Gerät sagt. */
+export interface DeviceInfo {
+  label: string
+  control: boolean
+}
+
+/**
+ * Hört auf Änderungen, bis der Strom endet. Er meldet nur, dass sich etwas geändert hat; die Daten holt `request`.
+ * `topic` leer: die Liste, sonst die ID einer Session.
+ */
+export async function follow(
+  token: string,
+  topic: string,
+  signal: AbortSignal,
+  on: { open(device: DeviceInfo): void; changed(): void }
+): Promise<void> {
+  try {
+    const response = await fetch('/events/' + topic, {
+      ...common,
+      headers: { Authorization: `Bearer ${token}` },
+      signal
+    })
+    if (!response.ok || !response.body) return
+    const { headers } = response
+    on.open({ label: headers.get('X-Minimap-Device') ?? '', control: headers.get('X-Minimap-Control') === 'true' })
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+    let rest = ''
+    for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+      const events = (rest + chunk.value).split('\n\n')
+      rest = events.pop() ?? ''
+      if (events.some((event) => event.startsWith('data:'))) on.changed()
+    }
+  } catch {
+    // Abgebrochen oder Verbindung verloren: Wer zuhört, verbindet sich neu.
+  }
+}
