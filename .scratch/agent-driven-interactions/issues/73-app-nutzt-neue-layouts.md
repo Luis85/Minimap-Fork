@@ -25,3 +25,4 @@ Plan: [Diagramme ohne laufende App](../specs/diagramme-ohne-app.md)
 - 2026-12-24: gebaut in [PR 353](https://github.com/MichaelKayos/Minimap/pull/353). `Entwurf grün` auf e80ae4271 ([Lauf](https://github.com/MichaelKayos/Minimap/actions/runs/51564437484)), `npm run quality:change` ohne neuen Befund. Proben „Entfernen“ für `interactions` und `diagrams` grün auf `d64e5d412`.
 - `c4/layout.ts` ordnet nur noch den Baustein `impact` an.
 - Nicht geprüft: der Baustein in einer laufenden Session der App.
+- 2026-12-24: `origin/main` eingeholt, `CI grün` auf 692b12359 ([Lauf](https://github.com/MichaelKayos/Minimap/actions/runs/51619233713)): Unit-Tests, E2E unter Linux, Coverage. `quality:change` ohne neuen Befund auf d71048570.
