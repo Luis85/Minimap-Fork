@@ -1,4 +1,4 @@
-// Job 03 „Mit einer Session arbeiten“, Use Case 13 (job.md): das Whiteboard über der App (app-whiteboards/02 bis 04).
+// Job 03 „Mit einer Session arbeiten“, Use Case 14 (job.md): das Whiteboard über der App (app-whiteboards/02 bis 04).
 // Die Session hängt am nachgebauten `claude attach` (tests/e2e/fixtures/terminal-fixture.cjs); seine Mitschrift zeigt,
 // was von Maus und Tastatur unter dem Whiteboard ankam.
 import { Key, byRole, expect, findAll, keys, pointer, test } from '../../support/harness.mjs'
