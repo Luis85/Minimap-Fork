@@ -145,7 +145,7 @@ describe('Chat', () => {
 
   it('behält den Text, wenn der Rechner ablehnt, und beim Wechsel zur Liste', async () => {
     computer.add({ id: ID }, { writable: true })
-    computer.state.refuse = true
+    computer.state.refuse = 'changed'
     const page = await pairedPage()
     await open(page)
     await page.get('textarea').setValue('Weiter')
@@ -154,6 +154,23 @@ describe('Chat', () => {
     expect(page.get('[role="alert"]').text()).toContain('Die Session hat sich geändert')
     await page.get('.back').trigger('click')
     await open(page)
+    expect(page.get('textarea').element.value).toBe('Weiter')
+  })
+
+  it.each([
+    ['busy', 'Gerade belegt.'],
+    ['closed', 'Projekt nicht geöffnet.'],
+    ['unsuited', 'Das nimmt die Session gerade nicht an.'],
+    ['failed', 'Versand unbestätigt. Vor erneutem Senden den Chat prüfen.']
+  ] as const)('sagt, warum der Rechner ablehnt: %s', async (reason, words) => {
+    computer.add({ id: ID }, { writable: true })
+    computer.state.refuse = reason
+    const page = await pairedPage()
+    await open(page)
+    await page.get('textarea').setValue('Weiter')
+    await page.get('form').trigger('submit')
+    await settle()
+    expect(page.get('[role="alert"]').text()).toBe(words)
     expect(page.get('textarea').element.value).toBe('Weiter')
   })
 
@@ -193,7 +210,7 @@ describe('Chat', () => {
     answers.release()
     await settle()
     expect(page.get('textarea').element.value).toBe('Weiter und mehr')
-    computer.state.refuse = true
+    computer.state.refuse = 'changed'
     await click(page, 'Senden')
     await page.get('.back').trigger('click')
     await settle()

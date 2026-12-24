@@ -74,6 +74,11 @@ export const remote = {
   denied: 'Check the access code.',
   offline: 'Disconnected. Check the PC and network.',
   refused: 'Send not confirmed. Check the chat before retrying.',
+  inputRefused: {
+    busy: 'Busy right now.',
+    closed: 'Project not open.',
+    unsuited: 'The session does not accept this right now.'
+  },
   recent: 'Recent messages · long texts shortened',
   you: 'You',
   agent: 'Agent',

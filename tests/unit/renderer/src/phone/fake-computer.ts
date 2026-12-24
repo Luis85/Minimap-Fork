@@ -6,6 +6,7 @@ import {
   remotePaths,
   type RemoteAction,
   type RemoteHistory,
+  type RemoteInputRefusal,
   type RemoteOffer,
   type RemoteProject,
   type RemoteRow,
@@ -36,7 +37,8 @@ export function fakeComputer() {
     control: false,
     start: false,
     pulls: false,
-    refuse: false
+    /** Warum dieser Rechner Eingaben ablehnt; ohne Grund nimmt er sie an. */
+    refuse: undefined as RemoteInputRefusal | undefined
   }
   const projects: RemoteProject[] = []
   const pulls: RemotePullList = { rows: [], projects: [] }
@@ -83,7 +85,7 @@ export function fakeComputer() {
       if (answer === 'pending') return new Response('', { status: 202 })
       return answer ? Response.json(answer) : new Response('', { status: 403 })
     }
-    return new Response(null, { status: state.refuse ? 409 : 204 })
+    return state.refuse ? Response.json({ reason: state.refuse }, { status: 409 }) : new Response(null, { status: 204 })
   }
   function readPullSessions(id: string): Response {
     const { startIn, ...rest } = pullSessions.get(id) ?? { sessions: [] }

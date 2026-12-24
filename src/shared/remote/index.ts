@@ -112,7 +112,10 @@ export type RemoteAction = v.InferOutput<typeof remoteAction>
  * hat kein Fenster mehr. `changed`: Der Stand, auf den sie sich bezog, gilt nicht mehr. `busy`: Dort gibt gerade
  * jemand anderes etwas ein. `unsuited`: So etwas nimmt die Session gerade nicht an. `failed`: Beim Übergeben scheiterte es.
  */
-type RemoteInputRefusal = 'gone' | 'closed' | 'changed' | 'busy' | 'unsuited' | 'failed'
+export const remoteRefused = v.object({
+  reason: v.picklist(['gone', 'closed', 'changed', 'busy', 'unsuited', 'failed'])
+})
+export type RemoteInputRefusal = v.InferOutput<typeof remoteRefused>['reason']
 export type RemoteReceipt = { value: true } | { reason: RemoteInputRefusal }
 
 // Was der Rechner dem Handy zeigt. Die Handyseite liest es mit diesen Schemas; mehr Felder lässt sie fallen.

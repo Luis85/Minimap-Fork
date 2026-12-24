@@ -57,7 +57,7 @@ const requestKey = computed(() => (request.value ? request.value.requestId + ' '
 const answer = ref('')
 const problem = computed(() => {
   if (!refused.value || refused.value === 'offline') return undefined
-  return refused.value === 'stale' ? t.value.stale : t.value.refused
+  return { ...t.value.inputRefused, stale: t.value.stale, unconfirmed: t.value.refused }[refused.value]
 })
 
 const scroller = useTemplateRef<HTMLElement>('scroller')

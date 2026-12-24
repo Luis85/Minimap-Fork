@@ -74,6 +74,11 @@ export const remote = {
   denied: 'Zugangscode prüfen.',
   offline: 'Verbindung verloren. Rechner und Netzwerk prüfen.',
   refused: 'Versand unbestätigt. Vor erneutem Senden den Chat prüfen.',
+  inputRefused: {
+    busy: 'Gerade belegt.',
+    closed: 'Projekt nicht geöffnet.',
+    unsuited: 'Das nimmt die Session gerade nicht an.'
+  },
   recent: 'Letzte Nachrichten · lange Texte gekürzt',
   you: 'Du',
   agent: 'Agent',

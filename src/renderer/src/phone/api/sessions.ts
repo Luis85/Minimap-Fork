@@ -5,6 +5,7 @@ import {
   remoteHistory,
   remoteItems,
   remotePaths,
+  remoteRefused,
   remoteRows,
   remoteView,
   type RemoteAction,
@@ -16,8 +17,11 @@ import type { Answer } from './client'
 
 export type Send = (path: string, body?: unknown, left?: AbortSignal) => Promise<Answer>
 export type Unread = { reason: 'offline' | 'gone' | 'failed' }
-/** `stale`: Die Session hat sich geändert oder das Recht fehlt. `unconfirmed`: Ob es ankam, ist offen. */
-export type Delivery = 'done' | 'stale' | 'unconfirmed' | 'offline'
+/**
+ * `stale`: Die Session hat sich geändert oder das Recht fehlt. `unconfirmed`: Ob es ankam, ist offen. Die übrigen Gründe
+ * nennt der Rechner (`RemoteInputRefusal`).
+ */
+export type Delivery = 'done' | 'stale' | 'unconfirmed' | 'offline' | 'closed' | 'busy' | 'unsuited'
 
 export function read<T>(schema: v.GenericSchema<unknown, T>, answer: Answer): T | Unread {
   if ('reason' in answer) return answer
@@ -39,10 +43,19 @@ export async function readEarlier(send: Send, id: string, before: number): Promi
   return read(remoteHistory, await send(historyPath(id, before)))
 }
 
+/** Ohne lesbaren Grund gilt der Stand als veraltet. Scheiterte das Übergeben, kann ein Teil schon angekommen sein. */
+function refusedFor(text: string): Delivery {
+  const refused = v.safeParse(v.pipe(v.string(), v.parseJson(), remoteRefused), text)
+  const reason = refused.success ? refused.output.reason : 'changed'
+  if (reason === 'gone' || reason === 'changed') return 'stale'
+  return reason === 'failed' ? 'unconfirmed' : reason
+}
+
 function delivered(answer: Answer): Delivery {
   if ('reason' in answer) return 'offline'
   if (answer.status === 204) return 'done'
-  return answer.status === 409 || answer.status === 403 ? 'stale' : 'unconfirmed'
+  if (answer.status === 409) return refusedFor(answer.text)
+  return answer.status === 403 ? 'stale' : 'unconfirmed'
 }
 
 /** `sequence` bindet an den gezeigten Stand: Hat sich die Session seither geändert, nimmt der Rechner nichts an. */
