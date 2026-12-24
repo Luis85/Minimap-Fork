@@ -44,7 +44,7 @@ node $S --new --title "<title>" --branch <branch> --base <base> --assignee <logi
 git -C <worktree> add .minimap/pull-requests && git -C <worktree> commit -m "PR <id>: angelegt"
 ```
 
-The script prints the record's path; its file name is the id (`pr-<slug>-<hash>`), and its description starts as the sections of `PULL_REQUEST_TEMPLATE.md`.
+The script prints the record's path; its file name is the id (`pr-<slug>-<hash>`), and its description starts as the sections of `PULL_REQUEST_TEMPLATE.md`. Fill its line `**Vorhaben:**` before the commit: the title of the undertaking in `docs/ueberblick/roadmap.md` this increment serves, else `neben der Roadmap`; ask when it is unclear.
 
 Done when: the record is committed on the branch and you have its id.
 
