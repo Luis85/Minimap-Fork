@@ -139,12 +139,12 @@ async function setup(contexts, root, state, input) {
   writeChanged(note, oldNote, append(oldNote ?? initial, 'Bezüge', [...refs, ...tickets]))
   const description = [
     '## Worum es geht',
-    title,
+    '**Was:** ' + title,
     '## Tickets',
-    '## Änderungen',
-    '## Prüfung',
     '## Von Hand prüfen',
-    '## Offen'
+    '## Offen',
+    '## Änderungen',
+    '## Prüfung'
   ].join('\n\n')
   const text = prior ?? renderRecord(meta, description, '')
   const linked = append(text, 'Änderungen', ['- Idee `' + idea + '`', ...refs])
