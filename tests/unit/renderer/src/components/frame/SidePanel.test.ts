@@ -10,6 +10,7 @@ import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { useSidebarStore } from '@src/renderer/src/stores/sidebar'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
 import type { Session } from '@src/shared/session'
 import { settingDefaults } from '@src/shared/settings'
 import type { RibbonArea } from '@src/shared/ribbon-areas'
@@ -101,7 +102,7 @@ describe('SidePanel: Inhalt des gewählten Ribbon-Bereichs (app-rahmen/65)', () 
       { id: 'a', title: 'Titel a', status: 'free', location: 'background', lastActivity: 0, archived: false } as Session
     ]
     // Ein Workspace-Tab steht als Zeile in der Liste (app-rahmen/93).
-    await useViewStore().newWorkspaceTab()
+    await useViewTabsStore().newWorkspaceTab()
     await flushPromises()
     const vm = wrapper.vm as unknown as { focusCurrent(section?: 'sessions'): Promise<void> }
     await vm.focusCurrent()

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mountWithApp } from '@tests/unit/mount'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
 import { useWorkspaceLibraryStore } from '@src/renderer/src/stores/workspace-library'
 import TabBar from '@src/renderer/src/components/frame/TabBar.vue'
 
@@ -9,8 +10,9 @@ import TabBar from '@src/renderer/src/components/frame/TabBar.vue'
 async function mountBar() {
   const mounted = mountWithApp(TabBar, { attach: true })
   const view = useViewStore()
-  await view.openInNewTab({ view: { kind: 'archive' } })
-  await view.showWorkspace()
+  const viewTabs = useViewTabsStore()
+  await viewTabs.openInNewTab({ view: { kind: 'archive' } })
+  await viewTabs.showWorkspace()
   await flushPromises()
   return { ...mounted, view }
 }
@@ -65,8 +67,8 @@ describe('TabBar (app-rahmen/92)', () => {
   })
 
   it('wandert mit ←/→ im Kreis und mit Pos1/Ende, ohne den Tab zu wechseln', async () => {
-    const { wrapper, view } = await mountBar()
-    const front = view.frontTab?.id
+    const { wrapper } = await mountBar()
+    const front = useViewTabsStore().frontTab?.id
     await tabsOf(wrapper)[2]!.trigger('keydown', { key: 'ArrowRight' })
     await flushPromises()
     expect(document.activeElement).toBe(tabsOf(wrapper)[0]!.element)
@@ -80,7 +82,7 @@ describe('TabBar (app-rahmen/92)', () => {
     await tabsOf(wrapper)[0]!.trigger('keydown', { key: 'End' })
     await flushPromises()
     expect(document.activeElement).toBe(tabsOf(wrapper)[2]!.element)
-    expect(view.frontTab?.id).toBe(front)
+    expect(useViewTabsStore().frontTab?.id).toBe(front)
   })
 
   it('zeigt den Tab mit Enter oder Leertaste; der Fokus bleibt auf ihm', async () => {
@@ -102,35 +104,35 @@ describe('TabBar (app-rahmen/92)', () => {
   })
 
   it('schließt mit Entf und gibt den Fokus an den vorderen Tab', async () => {
-    const { wrapper, view } = await mountBar()
+    const { wrapper } = await mountBar()
     await tabsOf(wrapper)[2]!.trigger('keydown', { key: 'Delete' })
     await flushPromises()
-    expect(view.tabList.map(({ kind }) => kind)).toEqual(['loose', 'kept'])
-    const front = wrapper.get(`[data-tab="${view.frontTab?.id}"]`)
+    expect(useViewTabsStore().tabList.map(({ kind }) => kind)).toEqual(['loose', 'kept'])
+    const front = wrapper.get(`[data-tab="${useViewTabsStore().frontTab?.id}"]`)
     expect(document.activeElement).toBe(front.element)
   })
 
   it('schließt mit ✕ und mit Mittelklick', async () => {
-    const { wrapper, view } = await mountBar()
+    const { wrapper } = await mountBar()
     await tabsOf(wrapper)[1]!.get('.tab-close').trigger('click')
     await flushPromises()
-    expect(view.tabList.map(({ kind }) => kind)).toEqual(['loose', 'workspace'])
+    expect(useViewTabsStore().tabList.map(({ kind }) => kind)).toEqual(['loose', 'workspace'])
     await tabsOf(wrapper)[0]!.trigger('auxclick', { button: 1 })
     await flushPromises()
-    expect(view.tabList.map(({ kind }) => kind)).toEqual(['workspace'])
+    expect(useViewTabsStore().tabList.map(({ kind }) => kind)).toEqual(['workspace'])
   })
 
   it('behält den losen Tab per Doppelklick; an festen Tabs tut er nichts', async () => {
-    const { wrapper, view } = await mountBar()
+    const { wrapper } = await mountBar()
     await tabsOf(wrapper)[1]!.trigger('dblclick')
     await tabsOf(wrapper)[0]!.trigger('dblclick')
     await flushPromises()
-    expect(view.tabList.map(({ kind }) => kind)).toEqual(['kept', 'kept', 'workspace'])
+    expect(useViewTabsStore().tabList.map(({ kind }) => kind)).toEqual(['kept', 'kept', 'workspace'])
     expect(tabsOf(wrapper)[0]!.classes()).not.toContain('loose')
   })
 
   it('öffnet mit Umschalt+F10 das Menü: „Tab behalten“ nur am losen Tab, „Tab schließen“ an jedem', async () => {
-    const { wrapper, view } = await mountBar()
+    const { wrapper } = await mountBar()
     await tabsOf(wrapper)[0]!.trigger('keydown', { key: 'F10', shiftKey: true })
     await flushPromises()
     const menu = wrapper.get('[role="menu"]')
@@ -143,7 +145,7 @@ describe('TabBar (app-rahmen/92)', () => {
     expect(document.activeElement).toBe(menu.findAll('[role="menuitem"]')[0]!.element)
     await menu.findAll('[role="menuitem"]')[0]!.trigger('click')
     await flushPromises()
-    expect(view.tabList[0]!.kind).toBe('kept')
+    expect(useViewTabsStore().tabList[0]!.kind).toBe('kept')
     expect(wrapper.find('[role="menu"]').exists()).toBe(false)
 
     await tabsOf(wrapper)[2]!.trigger('contextmenu')
@@ -155,7 +157,7 @@ describe('TabBar (app-rahmen/92)', () => {
     ])
     await wrapper.findAll('[role="menuitem"]').at(-1)!.trigger('click')
     await flushPromises()
-    expect(view.tabList.map(({ kind }) => kind)).toEqual(['kept', 'kept'])
+    expect(useViewTabsStore().tabList.map(({ kind }) => kind)).toEqual(['kept', 'kept'])
   })
 })
 
@@ -166,19 +168,19 @@ describe('TabBar: Workspace-Tabs (app-rahmen/93)', () => {
     const library = useWorkspaceLibraryStore()
     library.views = [{ id: 'w1', name: 'Review', layout: { root: { kind: 'pane' }, active: 0 } }]
     library.ready = true
-    mounted.view.linkTab(mounted.view.frontTab!.id, 'w1')
+    useViewTabsStore().linkTab(useViewTabsStore().frontTab!.id, 'w1')
     await flushPromises()
     return { ...mounted, library }
   }
 
   it('„+“ öffnet einen leeren, unbenannten Workspace-Tab „Workspace 2“ rechts neben dem vorderen', async () => {
-    const { wrapper, view } = await mountBar()
+    const { wrapper } = await mountBar()
     const plus = wrapper.get('button.tab-new')
     expect(plus.attributes('aria-label')).toBe('Neuer Workspace-Tab')
     await plus.trigger('click')
     await flushPromises()
     expect(tabsOf(wrapper).map((tab) => tab.text())).toEqual(['Sessions', 'Archiv', 'Workspace', 'Workspace 2'])
-    expect(view.frontTab).toMatchObject({ kind: 'workspace', number: 2 })
+    expect(useViewTabsStore().frontTab).toMatchObject({ kind: 'workspace', number: 2 })
   })
 
   it('ein gespeicherter Workspace-Tab heißt wie in der Bibliothek und folgt dem Umbenennen', async () => {
@@ -223,12 +225,12 @@ describe('TabBar: Workspace-Tabs (app-rahmen/93)', () => {
   })
 
   it('„Andere Tabs schließen“ lässt nur diesen Tab', async () => {
-    const { wrapper, view } = await mountBar()
+    const { wrapper } = await mountBar()
     await tabsOf(wrapper)[1]!.trigger('contextmenu')
     await flushPromises()
     const others = wrapper.findAll('[role="menuitem"]').find((item) => item.text() === 'Andere Tabs schließen')!
     await others.trigger('click')
     await flushPromises()
-    expect(view.tabList.map(({ kind, front }) => [kind, front])).toEqual([['kept', true]])
+    expect(useViewTabsStore().tabList.map(({ kind, front }) => [kind, front])).toEqual([['kept', true]])
   })
 })

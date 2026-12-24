@@ -2,21 +2,23 @@ import { describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mountWithApp } from '@tests/unit/mount'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
 import TabBar from '@src/renderer/src/components/frame/TabBar.vue'
 
 /** Drei Tabs: der lose mit dem Raster, ein fester mit dem Archiv, vorn ein Workspace-Tab. */
 async function mountBar() {
   const mounted = mountWithApp(TabBar, { attach: true })
   const view = useViewStore()
-  await view.openInNewTab({ view: { kind: 'archive' } })
-  await view.showWorkspace()
+  const viewTabs = useViewTabsStore()
+  await viewTabs.openInNewTab({ view: { kind: 'archive' } })
+  await viewTabs.showWorkspace()
   await flushPromises()
   return { ...mounted, view }
 }
 
 type Wrapper = Awaited<ReturnType<typeof mountBar>>['wrapper']
 const tabsOf = (wrapper: Wrapper) => wrapper.findAll<HTMLElement>('[role="tab"]')
-const kinds = (view: ReturnType<typeof useViewStore>) => view.tabList.map(({ kind }) => kind)
+const kinds = () => useViewTabsStore().tabList.map(({ kind }) => kind)
 
 /** Ein Zug wie im Browser; happy-dom kennt kein Layout, darum bekommt jeder Tab sein Rechteck (120 px breit). */
 function dragging(wrapper: Wrapper) {
@@ -38,22 +40,22 @@ describe('TabBar: Umordnen (app-rahmen/99)', () => {
   it('jeder Tab ist ziehbar; ein Strich zeigt die Lücke, das Loslassen setzt den Tab dorthin', async () => {
     const { wrapper, view } = await mountBar()
     expect(tabsOf(wrapper).every((tab) => tab.attributes('draggable') === 'true')).toBe(true)
-    const front = view.frontTab?.id
+    const front = useViewTabsStore().frontTab?.id
     const shown = view.view
     const fire = dragging(wrapper)
     await fire(2, 'dragstart')
     await fire('row', 'dragover', 10)
     expect(tabsOf(wrapper)[0]!.classes()).toContain('drop-before')
     await fire('row', 'drop', 10)
-    expect(kinds(view)).toEqual(['workspace', 'loose', 'kept'])
+    expect(kinds()).toEqual(['workspace', 'loose', 'kept'])
     expect(wrapper.find('.drop-before, .drop-after').exists()).toBe(false)
     // Umordnen wechselt weder den vorderen Tab noch die Ansicht.
-    expect(view.frontTab?.id).toBe(front)
+    expect(useViewTabsStore().frontTab?.id).toBe(front)
     expect(view.view).toBe(shown)
   })
 
   it('hinter dem letzten steht der Strich danach; an der eigenen Stelle gibt es keinen', async () => {
-    const { wrapper, view } = await mountBar()
+    const { wrapper } = await mountBar()
     const fire = dragging(wrapper)
     await fire(0, 'dragstart')
     await fire('row', 'dragover', 900)
@@ -61,24 +63,24 @@ describe('TabBar: Umordnen (app-rahmen/99)', () => {
     await fire('row', 'dragover', 100)
     expect(wrapper.find('.drop-before, .drop-after').exists()).toBe(false)
     await fire('row', 'drop', 100)
-    expect(kinds(view)).toEqual(['loose', 'kept', 'workspace'])
+    expect(kinds()).toEqual(['loose', 'kept', 'workspace'])
   })
 
   it('Fremdes nimmt die Reihe nicht an, etwa ein Feld oder eine Datei', async () => {
-    const { wrapper, view } = await mountBar()
+    const { wrapper } = await mountBar()
     const dataTransfer = { types: ['application/x-minimap-pane'] }
     const row = wrapper.get('.tab-row')
     await row.trigger('dragover', { dataTransfer, clientX: 10 })
     await row.trigger('drop', { dataTransfer, clientX: 10 })
     expect(wrapper.find('.drop-before').exists()).toBe(false)
-    expect(kinds(view)).toEqual(['loose', 'kept', 'workspace'])
+    expect(kinds()).toEqual(['loose', 'kept', 'workspace'])
   })
 
   it('der verschobene Tab behält den Fokus', async () => {
-    const { wrapper, view } = await mountBar()
-    const front = view.frontTab!.id
+    const { wrapper } = await mountBar()
+    const front = useViewTabsStore().frontTab!.id
     tabsOf(wrapper)[2]!.element.focus()
-    view.moveTab(front, 0)
+    useViewTabsStore().moveTab(front, 0)
     await flushPromises()
     expect(document.activeElement).toBe(wrapper.get(`[data-tab="${front}"]`).element)
     expect(tabsOf(wrapper)[0]!.attributes('data-tab')).toBe(String(front))
@@ -87,10 +89,10 @@ describe('TabBar: Umordnen (app-rahmen/99)', () => {
 
 describe('TabBar: Überlauf (app-rahmen/99)', () => {
   it('rollt der Reihe den vorderen Tab ins Bild, wann immer er wechselt, ohne weiches Rollen', async () => {
-    const { wrapper, view } = await mountBar()
+    const { wrapper } = await mountBar()
     const scroll = vi.fn()
     tabsOf(wrapper).forEach((tab) => (tab.element.scrollIntoView = scroll))
-    await view.showTab(view.tabList[0]!.id)
+    await useViewTabsStore().showTab(useViewTabsStore().tabList[0]!.id)
     await flushPromises()
     expect(scroll).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' })
     expect(scroll.mock.contexts.at(-1)).toBe(tabsOf(wrapper)[0]!.element)
@@ -108,11 +110,11 @@ describe('TabBar: Überlauf (app-rahmen/99)', () => {
         disconnect() {}
       }
     )
-    const { wrapper, view } = await mountBar()
+    const { wrapper } = await mountBar()
     const scroll = vi.fn()
     tabsOf(wrapper).forEach((tab) => (tab.element.scrollIntoView = scroll))
     resized!()
-    expect(scroll.mock.contexts.at(-1)).toBe(wrapper.get(`[data-tab="${view.frontTab?.id}"]`).element)
+    expect(scroll.mock.contexts.at(-1)).toBe(wrapper.get(`[data-tab="${useViewTabsStore().frontTab?.id}"]`).element)
     vi.unstubAllGlobals()
   })
 
@@ -127,8 +129,8 @@ describe('TabBar: Überlauf (app-rahmen/99)', () => {
   })
 
   it('mit zwanzig Tabs: jeder mindestens 120 px breit, die Reihe rollt waagerecht, ohne Grenze', async () => {
-    const { wrapper, view } = await mountBar()
-    for (let n = 0; n < 17; n++) await view.newWorkspaceTab()
+    const { wrapper } = await mountBar()
+    for (let n = 0; n < 17; n++) await useViewTabsStore().newWorkspaceTab()
     await flushPromises()
     expect(tabsOf(wrapper)).toHaveLength(20)
     // happy-dom rechnet kein Layout: Die Regeln stehen in der Leiste, das Bild zeigt die Prüfung in der App.

@@ -70,7 +70,10 @@ function world({ startedAtOnce = true } = {}) {
     platform: 'posix',
     worktreeProfile: jsonWorktrees({
       ...fakeAppData(),
-      read: () => ({ [repo]: { [listedFolder]: { commitsOn: 'thema' }, [sibling]: { commitsOn: 'anderes' } } })
+      read: () => ({
+        ok: true,
+        value: { [repo]: { [listedFolder]: { commitsOn: 'thema' }, [sibling]: { commitsOn: 'anderes' } } }
+      })
     }),
     log,
     rootsChanged: vi.fn()

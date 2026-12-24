@@ -3,6 +3,7 @@ import { computed, nextTick, useTemplateRef, watch, type Component } from 'vue'
 import { Monitor, Files, Users, FolderTree, ListChecks, PanelRightClose, PanelRightOpen } from '@lucide/vue'
 import type { PaneId } from '../../../../shared/pane'
 import { useViewStore } from '../../stores/view'
+import { useViewPanesStore } from '../../stores/view-panes'
 import type { SessionId } from '../../../../shared/brands'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import { COMPANIONS, useNativeDesk, type Companion } from '../../composables/use-native-desk'
@@ -35,10 +36,11 @@ const choices = computed(() => COMPANIONS.filter((item) => item !== 'plan' || !!
 // Ein Workspace-Tab hinter dem vorderen bleibt gemountet (app-rahmen/92). Vor dem Wechsel muss sein
 // nativer Chat-Gast trotzdem verschwinden und die Freigabe erlöschen.
 const view = useViewStore()
+const viewPanes = useViewPanesStore()
 const hidden = computed(() => {
   if (!props.pane || active.value !== 'preview') return false
   if (!view.panes.some(({ id }) => id === props.pane)) return true
-  return !!view.maximized && view.maximized !== props.pane
+  return !!viewPanes.maximized && viewPanes.maximized !== props.pane
 })
 const desk = computed(() => (props.disabled || hidden.value ? undefined : active.value))
 const inlinePlan = computed(() => (!collapsed.value && desk.value === 'plan' ? undefined : props.planPanel))

@@ -71,7 +71,7 @@ async function setup() {
       accountFolders: memoryAccountFolders([WORK]).folders,
       claudeCalls,
       accounts: claudeAccounts(),
-      policy: { accountOn: () => true },
+      policy: { accountStop: () => undefined },
       preferences: { defaultAccount: () => undefined },
       log,
       providers: {

@@ -182,6 +182,8 @@ export const workflowMonitor = {
       'Braucht dich: Der Ordner des Kontos ist nicht erreichbar. Mach ihn zugänglich und wiederhole den Schritt.',
     'account-off':
       'Braucht dich: Das Konto ist in diesem Projekt aus. Schalte es in den Einstellungen ein oder wähle ein anderes und wiederhole den Schritt.',
+    'project-unknown':
+      'Braucht dich: Zu welchem Projekt dieser Worktree gehört, ist nicht feststellbar. Mach das Haupt-Repository zugänglich und wiederhole den Schritt.',
     profile: 'Das Agentenprofil ist nicht verfügbar.',
     target: 'Ziel oder Aktion ist nicht konfiguriert.',
     sensitive: 'Vertraulicher Inhalt wurde blockiert.',

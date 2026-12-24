@@ -11,24 +11,24 @@ import { useMessages } from '../../composables/use-i18n'
 import { useTabNames } from '../../composables/use-tab-names'
 import { tabTitle } from '../../frame/tab-bar'
 import type { MenuItem } from '../../menus/menu-items'
-import { useViewStore } from '../../stores/view'
+import { useViewTabsStore } from '../../stores/view-tabs'
 import ContextMenu from '../ui/ContextMenu.vue'
 
 const props = defineProps<{ pane: PaneId; anchor: HTMLElement | null }>()
 const emit = defineEmits<{ close: [] }>()
 const t = useMessages()
-const view = useViewStore()
+const viewTabs = useViewTabsStore()
 const names = useTabNames()
 const box = props.anchor?.getBoundingClientRect()
 const at = { x: box ? box.right - 200 : 0, y: box ? box.bottom + 4 : 0 }
 const shown = ref(true)
 let moving: Promise<boolean> | undefined
 
-const move = (tab?: number) => () => void (moving = view.moveToTab(props.pane, tab))
+const move = (tab?: number) => () => void (moving = viewTabs.moveToTab(props.pane, tab))
 
 const items = computed<MenuItem[]>(() => {
-  const targets = view.moveTargets(props.pane)
-  const tabs = view.tabList.filter(({ id }) => targets.includes(id))
+  const targets = viewTabs.moveTargets(props.pane)
+  const tabs = viewTabs.tabList.filter(({ id }) => targets.includes(id))
   return [
     ...tabs.map((tab) => ({ id: `move-tab-${tab.id}`, label: tabTitle(tab, t.value, names), run: move(tab.id) })),
     { id: 'move-tab-new', label: t.value.tabs.newTab, separated: tabs.length > 0, run: move() }

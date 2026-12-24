@@ -36,7 +36,7 @@ export interface GitActionsRouteParts {
   /** Der Startdienst für den Commit-Vorschlag (`claude.commit-suggestion`, cli-aufrufe/03). */
   claudeCalls: Pick<CliCalls, 'pipes' | 'start' | 'forAccount'>
   /** Der Vorschlag läuft im Standardkonto des Ordners und nie in einem anderen (mehrere-konten/08). */
-  unattendedAccount: Pick<UnattendedAccount, 'of' | 'isOn'>
+  unattendedAccount: Pick<UnattendedAccount, 'of' | 'stopIn'>
   pathPlatform: PathPlatform
   registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>
   scopeOf: ScopeOf
@@ -81,7 +81,8 @@ export function routeGitActions(
     files: gitFiles,
     calls(folder) {
       const account = unattendedAccount.of(folder)
-      if (account && !unattendedAccount.isOn(folder, account)) return { reason: 'account-off' }
+      const off = account && unattendedAccount.stopIn(folder, account)
+      if (off) return { reason: off }
       return account && (claudeCalls.forAccount?.(account) ?? claudeCalls)
     },
     promptText,
