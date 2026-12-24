@@ -71,7 +71,7 @@ Der Rahmen der Oberfläche kennt heute seine Fachbereiche: `components/frame/` i
 
 ## Änderungen
 
-- Plan `.scratch/oberflaechen-architektur/specs/app-rahmen-als-huelle.md`: Befund mit Zahlen, Anforderungen A1 bis A21, Entwurf mit Einteilung je Ordner, Entscheidungen 1 bis 39, Stufen, Gates
+- Plan `.scratch/oberflaechen-architektur/specs/app-rahmen-als-huelle.md`: Befund mit Zahlen, Anforderungen A1 bis A21, Entwurf mit Einteilung je Ordner, Entscheidungen 1 bis 45, Anforderung A22, Stufen, Gates
 - `.scratch/oberflaechen-architektur/spec.md`: Plan gelistet
 - `.scratch/erweiterungen/spec.md`: Querverweis auf den Plan
 - `docs/review/plan-app-rahmen-als-huelle-2026-12-24.md` und `…-2026-12-24-2.md`: zwei unabhängige Prüfungen des Plans für G1 bis G3, unverändert
@@ -101,7 +101,8 @@ Der Rahmen der Oberfläche kennt heute seine Fachbereiche: `components/frame/` i
 - Die fünf P0 der zweiten Prüfung sind entschieden (Entscheidungen 34 bis 39): 14 neue feste Kern-Erweiterungen, Beiträge für Titelzeile und Statusleiste, Terminal-Probe als Versuch in Stufe 1, Messung über den Diff der Probe, Kriterium für Stores und Composables
 - Drei neue Anliegen (24.12.2026): der Rahmen als Komponenten-Bibliothek für Dialoge, Hinweise und Fehler, Orientierung an Nuxt UI, Konsolidierung der Basis-Komponenten. Im Plan unter „Offene Fragen“ mit dem gezählten Stand, noch keine Anforderungen
 - Nachgezählt: Die Probe aus A14 ändert heute 9 Dateien des Rahmens und 2 der Host-API; die Zuordnung der 41 Stores und 43 Composables des Rahmens liegt als Entwurf unter `research/`
-- Nächster Schritt: Rückfragen zu Entscheidung 36 und zur Probe in Stufe 2, Fragen zu den drei neuen Anliegen, dann die offenen P1
+- Entscheidungen 40 bis 45 (24.12.2026): Behälter der Titelzeile nur für Kern-Erweiterungen und Bestehendes; kleinstes Inkrement sind die Stufen 0 bis 3; die Komponenten-Bibliothek bekommt einen eigenen Plan (Nuxt UI zuerst als Vorbild, Umstellung je Bereich in Stufe 5, Herausgabe über `@minimap/extension-api`); hier bleibt die Naht als A22
+- Nächster Schritt: `intake-work` für den Plan der Komponenten-Bibliothek, dann die offenen P1 der zweiten Prüfung
 - G2, G3 und G5 offen; ein ADR zu den Entscheidungen 1 und 2 steht aus
 - #277, #305 und #289 sind gemergt; kein Schritt wartet auf sie
 
