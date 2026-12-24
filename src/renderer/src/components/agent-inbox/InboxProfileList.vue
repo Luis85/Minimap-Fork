@@ -8,12 +8,12 @@ import {
   providerName,
   repairableProfile
 } from '../../agent-inbox/profiles'
-import { useMessages } from '../../composables/use-i18n'
+import { useInboxProfileMessages } from '../../composables/use-inbox-profile-messages'
 
 defineProps<{ profiles: AgentProfile[]; diagnostics: InboxDiagnostic[]; busy: boolean }>()
 defineEmits<{ edit: [id: string] }>()
 
-const t = useMessages()
+const t = useInboxProfileMessages()
 </script>
 
 <template>

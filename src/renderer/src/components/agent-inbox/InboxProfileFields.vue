@@ -8,12 +8,12 @@ import {
 } from '../../../../shared/agent-inbox/profile-edit'
 import type { SessionTemplate } from '../../../../shared/workflow/templates'
 import { providerLimits } from '../../agent-inbox/profiles'
-import { useMessages } from '../../composables/use-i18n'
+import { useInboxProfileMessages } from '../../composables/use-inbox-profile-messages'
 
 import InboxProfileRuntime from './InboxProfileRuntime.vue'
 const props = defineProps<{ id: string; targets: { value: string; label: string }[]; templates: SessionTemplate[] }>()
 const fields = defineModel<InboxProfileFields>({ required: true })
-const t = useMessages()
+const t = useInboxProfileMessages()
 const mark = defineModel<InboxMark>('mark', { required: true })
 const strategy = ref<'me' | 'selected' | 'all'>(
   fields.value.allowedTargets.length === 1 && fields.value.allowedTargets[0] === 'human:owner' ? 'me' : 'selected'

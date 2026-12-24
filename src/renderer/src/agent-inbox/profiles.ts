@@ -14,7 +14,12 @@ import {
 import { modelAliases, models } from '../../../shared/new-session'
 import { FILE_REASONS, fileReasonText } from '../../../shared/file-problem'
 import type { Messages } from '../../../shared/i18n'
+import type { inboxProfile } from '../../../shared/i18n/de/inboxProfile'
 import { confirmsProfile } from '../sessions/native-options'
+
+/** Die Texte der Profile; sie laden erst mit der Inbox (`use-inbox-profile-messages.ts`). */
+export type InboxProfileTexts = typeof inboxProfile
+type ProfileMessages = Messages & { inboxProfile: InboxProfileTexts }
 
 const fileReason = v.picklist(FILE_REASONS)
 
@@ -48,7 +53,7 @@ export function providerLimits(
 const ownModels = (provider: ProfileProvider | undefined) => provider === 'codex' || provider === 'gemini'
 
 /** Das Modell als Wort; Codex und Gemini nennen ihre Modelle selbst. */
-export function modelName({ provider, model }: Pick<AgentProfile, 'provider' | 'model'>, t: Messages): string {
+export function modelName({ provider, model }: Pick<AgentProfile, 'provider' | 'model'>, t: ProfileMessages): string {
   return ownModels(provider) && model && model !== 'default' ? model : t.inboxProfile.models[modelChoice(model)]
 }
 
@@ -81,7 +86,7 @@ export function editableProfile(profile?: AgentProfile, repairId?: string): Inbo
   }
 }
 
-export function profileProblem(reason: InboxDiagnostic['reason'], texts: Messages): string {
+export function profileProblem(reason: InboxDiagnostic['reason'], texts: ProfileMessages): string {
   return v.is(fileReason, reason) ? fileReasonText(reason, texts.failures.file) : texts.inboxProfile.diagnostics[reason]
 }
 
@@ -118,7 +123,7 @@ export function displayState(
   paused: boolean,
   busy: boolean,
   offline: boolean
-): keyof Messages['inboxProfile']['availability'] {
+): keyof InboxProfileTexts['availability'] {
   if (agent.provider === 'mailbox') return 'mailbox'
   if (agent.activation === 'disabled') return 'disabled'
   if (busy) return 'busy'
@@ -147,7 +152,7 @@ export function requestedFields(requested: NonNullable<InboxGrant['requested']>)
 export function preparedFields(
   fields: InboxProfileFields,
   role: ProfilePreset | '',
-  presets: Messages['inboxProfile']['presets']
+  presets: InboxProfileTexts['presets']
 ): InboxProfileFields | undefined {
   const name = fields.name.trim()
   if (!name && !role) return undefined

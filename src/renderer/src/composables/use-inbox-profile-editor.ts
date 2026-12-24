@@ -21,7 +21,7 @@ import {
 } from '../agent-inbox/profiles'
 import { latest } from '../util/latest'
 import { useFullConfirmation } from './use-full-confirmation'
-import { useMessages } from './use-i18n'
+import { useInboxProfileMessages } from './use-inbox-profile-messages'
 
 type Marks = NonNullable<InboxPreferences['marks']>
 
@@ -51,7 +51,7 @@ interface ProfileInputs {
  * Mit `full` wartet jedes Speichern zuerst auf „Bestätigen“ an Ort und Stelle (`fullPending`, cli-aufrufe/41).
  */
 export function useInboxProfileEditor(inputs: ProfileInputs, services: ProfileServices) {
-  const t = useMessages()
+  const t = useInboxProfileMessages()
   const requested = inputs.grant?.requested
   const dialog = ref<ProfileDialog>({ kind: inputs.initial })
   const busy = ref(false)

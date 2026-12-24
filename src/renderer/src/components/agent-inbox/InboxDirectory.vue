@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { useInboxSearchKey } from '../../composables/use-inbox-search-key'
-import { useMessages } from '../../composables/use-i18n'
+import { useInboxProfileMessages } from '../../composables/use-inbox-profile-messages'
 import { useInboxStore } from '../../stores/inbox'
 import { useInboxDelivery } from '../../stores/inbox-delivery'
 import { useInboxAccess } from '../../stores/inbox-access'
@@ -24,7 +24,7 @@ const emit = defineEmits<{
 const store = useInboxStore()
 const delivery = useInboxDelivery()
 const access = useInboxAccess()
-const t = useMessages()
+const t = useInboxProfileMessages()
 const words = computed(() => t.value.inboxProfile)
 const query = ref('')
 const searchField = useTemplateRef('searchField')
