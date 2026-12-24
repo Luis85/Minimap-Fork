@@ -76,3 +76,28 @@ it('lässt Kürzel anderer Bereiche in Ruhe', async () => {
   expect(chosen()).toBe(-1)
   expect(answer).not.toHaveBeenCalled()
 })
+
+it('sendet beim Zusammensetzen eines Zeichens und mit gehaltener Taste nichts', async () => {
+  const { article, chosen, answer } = await show()
+  await article.trigger('keydown', { key: '1', isComposing: true })
+  await article.trigger('keydown', { key: '1', repeat: true })
+  expect(chosen()).toBe(-1)
+  await article.trigger('keydown', { key: '1' })
+  await article.trigger('keydown', { key: 'Enter', repeat: true })
+  await article.get('textarea').trigger('keydown', { key: 'Enter', ctrlKey: true, isComposing: true })
+  expect(answer).not.toHaveBeenCalled()
+})
+
+it('sendet eine Antwort einmal, solange sie unterwegs ist; nach einem Fehler geht sie wieder', async () => {
+  const { article, answer } = await show()
+  let respond: (result: object) => void = () => {}
+  answer.mockImplementation(() => new Promise((resolve) => (respond = resolve)))
+  await article.trigger('keydown', { key: '1' })
+  await article.trigger('keydown', { key: 'Enter' })
+  await article.trigger('keydown', { key: 'Enter' })
+  expect(answer).toHaveBeenCalledOnce()
+  respond({ reason: 'failed' })
+  await flushPromises()
+  await article.trigger('keydown', { key: 'Enter' })
+  expect(answer).toHaveBeenCalledTimes(2)
+})

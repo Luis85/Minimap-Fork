@@ -92,7 +92,8 @@ onBeforeUnmount(() => void saveDraft())
 function shortcutSend(event: KeyboardEvent): void {
   if (event.isComposing || (!event.ctrlKey && !event.metaKey)) return
   event.preventDefault()
-  void send()
+  // Eine gehaltene Taste wiederholt sonst ein gescheitertes Senden.
+  if (!event.repeat) void send()
 }
 const choices = computed(() =>
   options.value.filter((entry) => mention.value !== undefined || !receivers.value.includes(entry))

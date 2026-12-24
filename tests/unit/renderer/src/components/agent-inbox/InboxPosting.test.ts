@@ -176,4 +176,34 @@ describe('Nachrichten veröffentlichen', () => {
     expect(calls[1]?.[0].idempotencyKey).toBe(calls[0]?.[0].idempotencyKey)
     expect(drafts.values.get(thread.id)).toBeNull()
   })
+  it('sendet mit Strg+Enter einmal: nicht beim Zusammensetzen, nicht mit gehaltener Taste, nicht unterwegs', async () => {
+    const data = snapshot([message(1, { from: 'agent:tester', to: ['human:owner'], kind: 'status' })])
+    let respond: (result: { reason: 'failed' }) => void = () => {}
+    const sendMessage = vi.fn(() => new Promise<{ reason: 'failed' }>((resolve) => (respond = resolve)))
+    const saveChatDraft = vi.fn().mockResolvedValue({ ok: true })
+    const { wrapper, pinia } = mountWithApp(InboxComposer, {
+      props: { thread: data.threads[0]! },
+      api: { inbox: { chatDraft: vi.fn().mockResolvedValue(null), sendMessage, saveChatDraft } }
+    })
+    mounted = wrapper
+    useInboxStore(pinia).snapshot = data
+    await flushPromises()
+    const field = wrapper.get('textarea')
+    await field.setValue('Einmal')
+    const press = async (init: KeyboardEventInit = {}) => {
+      await field.trigger('keydown', { key: 'Enter', ctrlKey: true, ...init })
+      await flushPromises()
+    }
+    await press({ isComposing: true })
+    expect(sendMessage).not.toHaveBeenCalled()
+    await press()
+    await press()
+    expect(sendMessage).toHaveBeenCalledOnce()
+    respond({ reason: 'failed' })
+    await flushPromises()
+    await press({ repeat: true })
+    expect(sendMessage).toHaveBeenCalledOnce()
+    await press()
+    expect(sendMessage).toHaveBeenCalledTimes(2)
+  })
 })
