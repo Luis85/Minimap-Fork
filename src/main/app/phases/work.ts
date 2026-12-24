@@ -56,7 +56,7 @@ export function composeWorkPhase(
   own(git.worktrees.onViewsChanged((environmentPath) => board.watch.worktreesChanged(environmentPath)))
   // Sessions und ihre Aktionen; Terminals und Worktrees nehmen beide aus demselben Behälter.
   const { sessions, actions } = wireSessions(
-    { platform, cli, data: claudeData, terminals, worktrees: git.worktrees },
+    { platform, cli, data: claudeData, gitFiles, terminals, worktrees: git.worktrees },
     {
       headlessRoot: headless?.root,
       // Codex und Ollama haben Agenten-Turns, aber keine Liste von Sessions.

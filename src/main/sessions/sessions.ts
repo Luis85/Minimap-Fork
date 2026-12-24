@@ -3,7 +3,7 @@ import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { sessions as contract } from '../../shared/contract/sessions'
 import { publish } from '../page/publish'
 import { createStateSource } from '../page/state-source'
-import type { HistoryEntry, Session, SessionList, SessionOverviews } from '../../shared/session'
+import type { Session, SessionList, SessionOverviews } from '../../shared/session'
 import { inEnvironment } from '../../shared/git/worktrees'
 import { containsPath } from '../../shared/path-containment'
 import { pathPlatform } from '../adapters/platform'
@@ -24,10 +24,13 @@ import type { ListedNow } from '../../shared/sessions/listed-activity'
 import { watchActivity, type ActivityWatch, type Whereabouts } from './activity'
 import { pendingBackground } from './background-writer'
 import { cacheSessionList } from './session-inventory'
-import { environmentFolders, inRemoved, isSessionInside, overviewOf, type EnvironmentFolders } from './session-list'
+import { environmentFolders, inRemoved, isSessionInside, overviewsOf, type EnvironmentFolders } from './session-list'
 import { createSessionEvents } from './session-events'
 import { sessionOrigins, unreadAccounts } from './session-origins'
+import { sessionsElsewhere } from './sessions-elsewhere'
+import { statusWatchers } from './status-watchers'
 import type { OriginStores } from '../ports/session-origins'
+import type { GitFiles } from '../ports/git-files'
 import type { WindowRegistry } from '../ports/window-registry'
 import type { WindowConnection } from '../ports/connection'
 import type { Logger } from '../ports/logger'
@@ -51,6 +54,8 @@ interface SessionSources {
   platform: Pick<HostPlatform, 'id'>
   cli: Pick<ClaudeCli, 'listAgents' | 'accountOf'>
   data: ClaudeData
+  /** Für das Projekt eines Worktrees, den kein Fenster beobachtet (remote-control/08). */
+  gitFiles: Pick<GitFiles, 'kind' | 'readText'>
   origins: OriginStores
   registry: Pick<WindowRegistry, 'startPage' | 'environmentPages' | 'showAttention' | 'focusedPage'>
   /** Ein Fenster der App bekommt den Fokus. Die Abfrage des Status läuft dann sofort (sessions/47). */
@@ -106,6 +111,7 @@ export function createSessions({
   platform,
   cli,
   data,
+  gitFiles,
   origins,
   registry,
   isAttached,
@@ -190,9 +196,10 @@ export function createSessions({
     schedulePush()
   }
 
-  const hasSubscribers = () => !!headlessRoot || !!registry.startPage() || registry.environmentPages().length > 0
+  const hasWindows = () => !!headlessRoot || !!registry.startPage() || registry.environmentPages().length > 0
+  const { hasSubscribers, keepWatching } = statusWatchers(hasWindows, () => watchedActivity().wake())
 
-  // Ohne Fenster und ohne Autopilot ruht die Abfrage.
+  // Ohne Fenster, ohne Freigabe und ohne Autopilot ruht die Abfrage.
   function watchedActivity(): ActivityWatch {
     if (!activity) {
       const created = watchActivity(
@@ -301,19 +308,22 @@ export function createSessions({
     return !!(await watched.summaryOf(sessionId, { fresh: true })).lastTurnInterrupted
   }
 
-  async function sessionHistory(...args: Parameters<TranscriptIndex['historyOf']>): Promise<HistoryEntry[]> {
-    return (await watchedTranscripts()).historyOf(...args)
+  const sessionHistory: TranscriptIndex['historyOf'] = async (...args) =>
+    (await watchedTranscripts()).historyOf(...args)
+
+  /** Womit jede Liste entsteht: Inventar, Transkripte, Archiv und der letzte Stand der Abfrage. */
+  async function readings(inventory: () => Promise<LocatedSession[]> = sessionList.read) {
+    const liveActivity = watchedActivity()
+    const watched = await watchedTranscripts()
+    const desktop = await watchedDesktopArchive()
+    return [await inventory(), watched, desktop, liveActivity] as const
   }
 
   async function environmentSessions(
     environmentPath: AbsolutePath,
     { fresh = false }: { fresh?: boolean } = {}
   ): Promise<Session[]> {
-    const liveActivity = watchedActivity()
-    const watched = await watchedTranscripts()
-    const desktop = await watchedDesktopArchive()
-    const all = await (fresh ? sessionList.fresh() : sessionList.read())
-    return listedSessions(environmentPath, all, watched, desktop, liveActivity)
+    return listedSessions(environmentPath, ...(await readings(fresh ? sessionList.fresh : sessionList.read)))
   }
 
   /**
@@ -350,39 +360,33 @@ export function createSessions({
   async function openWindowSessions(): Promise<Session[]> {
     const windows = registry.environmentPages()
     if (!windows.length) return []
-    const liveActivity = watchedActivity()
-    const watched = await watchedTranscripts()
-    const desktop = await watchedDesktopArchive()
-    const all = await sessionList.fresh()
-    const lists = windows.map(({ environment }) =>
-      listedSessions(environment.path, all, watched, desktop, liveActivity)
-    )
+    const read = await readings(sessionList.fresh)
+    const lists = windows.map(({ environment }) => listedSessions(environment.path, ...read))
     return (await Promise.all(lists)).flat()
   }
 
-  async function overviewsOf(
-    all: LocatedSession[],
-    watched: TranscriptIndex,
-    desktop: DesktopArchive
-  ): Promise<SessionOverviews> {
-    const liveActivity = watchedActivity()
-    return Object.fromEntries(
-      await Promise.all(
-        recentEnvironments().map(async ({ path }) => {
-          // Gespeichert, wie das Öffnen ihn aufgelöst hat (`open-environment.ts`), markiert beim Lesen.
-          const overview = await overviewOf(await visibleFoldersOf(path), all, watched, desktop, liveActivity)
-          return [path, overview] as const
-        })
-      )
-    )
+  /** Die Pfade sind gespeichert, wie das Öffnen sie aufgelöst hat (`open-environment.ts`), markiert beim Lesen. */
+  const recentOverviews = (...read: Awaited<ReturnType<typeof readings>>) =>
+    overviewsOf(recentEnvironments(), visibleFoldersOf, ...read)
+
+  const readElsewhere = sessionsElsewhere(gitFiles, pathPlatform)
+
+  /**
+   * Die laufenden Sessions des Rechners, die zu keinem offenen Fenster gehören, für Remote Control (remote-control/08).
+   * Aus dem letzten Stand der Abfrage: Wer das liest, startet keine `claude agents`.
+   */
+  async function runningElsewhere(): ReturnType<typeof readElsewhere> {
+    if (!enabled() || !hasSubscribers()) return []
+    const [read, hidden] = [await readings(), await hiddenSessionIds()]
+    const known = recentEnvironments().map(({ path }) => path)
+    const found = await readElsewhere({ open: openFolders(), known, hiddenSessionIds: hidden }, ...read)
+    return enabled() ? found : []
   }
 
   async function sessionOverviews(): Promise<SessionOverviews> {
     if (!enabled()) return {}
     // Neue Sessions ändern die Zahl auf der Startseite.
-    const watched = await watchedTranscripts()
-    const desktop = await watchedDesktopArchive()
-    return overviewsOf(await sessionList.read(), watched, desktop)
+    return recentOverviews(...(await readings()))
   }
 
   /** Wer erfährt, dass die Sessions einer Umgebung neu gelesen und ihren Fenstern gemeldet sind (always-on-agents/04). */
@@ -432,7 +436,7 @@ export function createSessions({
 
   /** Liest den Stand jedes offenen Fensters; ohne offenes Fenster nichts. */
   async function readListState(): Promise<ListState | undefined> {
-    if (!hasSubscribers()) return undefined
+    if (!hasWindows()) return undefined
     // Vor dem Lesen vergeben (architecture/82), siehe `revision`.
     const counted = ++revision
     try {
@@ -465,7 +469,9 @@ export function createSessions({
     }
     const start = registry.startPage()
     const home =
-      start && !start.isClosed() ? { page: start, overviews: await overviewsOf(all, watched, desktop) } : undefined
+      start && !start.isClosed()
+        ? { page: start, overviews: await recentOverviews(all, watched, desktop, watchedActivity()) }
+        : undefined
     return { revision: counted, windows, start: home }
   }
 
@@ -527,6 +533,7 @@ export function createSessions({
   return {
     dispose,
     watchStatus,
+    keepWatching,
     listedNow,
     listedAfresh,
     whereabouts,
@@ -546,6 +553,7 @@ export function createSessions({
     isHiddenSession,
     environmentSessions,
     environmentList,
+    runningElsewhere,
     sessionInEnvironment,
     openWindowSessions,
     sessionOverviews,

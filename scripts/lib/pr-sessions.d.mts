@@ -87,6 +87,7 @@ export function formatReport(report: {
   reviews?: { reviews: number; reviewComments: number; comments: number } | undefined
 }): string
 export interface Args {
+  codex?: boolean
   target: string | undefined
   also: string[]
   projects: string | undefined

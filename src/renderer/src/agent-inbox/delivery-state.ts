@@ -25,7 +25,7 @@ export function chatDeliveryStatus(deliveries: readonly Delivery[]): DeliverySta
 
 type Action = DeliveryControl['action']
 
-// Nur die frühere, direkt gesteuerte Zustellung erlaubt Wiederholen und Abbrechen.
+// Nur die frühere, direkt gesteuerte Zustellung erlaubt Abbrechen und das Wiederholen eines Laufs.
 // Ein koordinierter Anspruch bleibt bis zur ausdrücklichen Klärung beim Empfänger.
 const legacyActions: Record<DeliveryStatus, readonly Action[]> = {
   running: ['stop'],
@@ -41,6 +41,8 @@ export function deliveryActions({ status, reason, coordinated }: Delivery): read
   if (coordinated) {
     if (status === 'awaiting_approval') return ['run']
     if (status === 'running' && !reason) return ['stop']
+    // Am Limit begann er noch nicht; der Nutzer kann trotzdem ausführen.
+    if (status === 'blocked' && reason === 'rate-limited') return ['retry']
     return []
   }
   if (status === 'awaiting_approval' && reason === 'permission-contact-unavailable') return ['cancel']

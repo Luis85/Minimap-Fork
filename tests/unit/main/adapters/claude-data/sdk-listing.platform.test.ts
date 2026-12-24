@@ -190,15 +190,15 @@ describe('Agent SDK gegen das Fixture-Home', () => {
       .replaceAll('/home/alice/code/shop', '/fremd')
     const index = await data.watchTranscripts(() => {})
     try {
-      expect(await index.historyOf(id)).not.toEqual([])
+      expect(await index.historyOf(id)).toHaveProperty('value.0')
       cpSync(source, duplicate)
       writeFileSync(duplicate, foreign)
       utimesSync(duplicate, new Date('2030-01-01'), new Date('2030-01-01'))
       expect((await data.listSessions()).find((row) => row.sessionId === id)?.cwd).toBe('/home/alice/code/shop')
-      expect(await index.historyOf(id)).toEqual([])
+      expect(await index.historyOf(id)).toEqual({ reason: 'missing' })
       const duplicateIndex = await data.watchTranscripts(() => {})
       try {
-        expect(await duplicateIndex.historyOf(id)).toEqual([])
+        expect(await duplicateIndex.historyOf(id)).toEqual({ reason: 'missing' })
         expect(await duplicateIndex.summaryOf(id)).toEqual({})
       } finally {
         duplicateIndex.close()
@@ -207,14 +207,16 @@ describe('Agent SDK gegen das Fixture-Home', () => {
       expect(
         await index.historyOf(id, async () => {
           cpSync(source, duplicate)
+          return true
         })
-      ).toEqual([])
+      ).toEqual({ reason: 'changed' })
       rmSync(duplicate)
       expect(
         await index.historyOf(id, async () => {
           writeFileSync(source, foreign)
+          return true
         })
-      ).toEqual([])
+      ).toEqual({ reason: 'changed' })
     } finally {
       index.close()
     }

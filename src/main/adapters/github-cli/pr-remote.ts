@@ -3,7 +3,7 @@ import { enrichReviews } from './review-signals'
 import { prStages, type PullRequest, type PrInspection } from '../../../shared/pull-requests'
 import type { PrReply, PrWrite } from '../../ports/pull-request-git'
 import type { GitHubCall } from './command'
-import { ciState, remoteDiff, reviewNotes } from './pr-pages'
+import { ciState, remoteDiff, reviewNotes, timeOf } from './pr-pages'
 import { oid } from '../git-cli/publish-status'
 
 const user = v.object({ login: v.string() })
@@ -22,6 +22,7 @@ const pull = v.object({
   draft: v.boolean(),
   state: v.picklist(['open', 'closed']),
   merged_at: v.nullable(v.string()),
+  updated_at: v.nullish(v.string()),
   user: v.nullable(user),
   assignees: v.optional(v.array(user), []),
   labels: v.array(v.object({ name: v.string() })),
@@ -34,6 +35,7 @@ export function api(gh: GitHubCall, path: string, ...args: string[]) {
 }
 export function item(repository: string, p: Entry): PullRequest {
   const labels = p.labels.map((l) => l.name)
+  const updatedAt = timeOf(p.updated_at)
   const stage = prStages.find((s) => labels.includes('stage:' + s)) ?? null
   return {
     id: 'github-' + repository.toLowerCase().replace('/', '--') + '-' + p.number,
@@ -61,7 +63,8 @@ export function item(repository: string, p: Entry): PullRequest {
     favorite: false,
     notes: [],
     approval: null,
-    local: false
+    local: false,
+    ...(updatedAt !== undefined && { updatedAt })
   }
 }
 
@@ -77,7 +80,7 @@ export async function list(
       gh,
       'repos/' + repository + '/pulls?state=all&sort=created&direction=asc&per_page=50&page=' + page,
       '--jq',
-      'map({number,title,body,draft,state,merged_at,user:{login:.user.login},assignees:[.assignees[]|{login}],labels:[.labels[]|{name}],head:{ref:.head.ref,sha:.head.sha,repo:.head.repo|if . then {full_name} else null end},base:{ref:.base.ref,sha:.base.sha,repo:{full_name:.base.repo.full_name}}})'
+      'map({number,title,body,draft,state,merged_at,updated_at,user:{login:.user.login},assignees:[.assignees[]|{login}],labels:[.labels[]|{name}],head:{ref:.head.ref,sha:.head.sha,repo:.head.repo|if . then {full_name} else null end},base:{ref:.base.ref,sha:.base.sha,repo:{full_name:.base.repo.full_name}}})'
     )
     const pulls = v.safeParse(v.array(pull), result)
     if (!pulls.success) return { reason: 'offline' }
@@ -151,9 +154,20 @@ export async function online(
   local?: PrInspection
 ): Promise<PrReply<PrInspection>> {
   const row = await current(gh, repository, pr)
-  if (!row) return local ? { value: local } : { reason: 'offline' }
-  if (local && (local.head !== row.head.sha || local.base !== row.base.sha)) return { value: local }
-  return reviewData(gh, repository, row, local)
+  if (!row) return onlyLocal(await unreachable(gh), local)
+  if (local && (local.head !== row.head.sha || local.base !== row.base.sha)) return onlyLocal('differs', local)
+  const result = await reviewData(gh, repository, row, local)
+  return 'reason' in result ? onlyLocal(result.reason, local) : result
+}
+type RemoteProblem = NonNullable<PrInspection['remoteProblem']>
+/** Fehlt GitHub, bleibt der lokale Vergleich sichtbar und nennt den Grund. */
+function onlyLocal(remoteProblem: RemoteProblem, local?: PrInspection): PrReply<PrInspection> {
+  if (local) return { value: { ...local, remoteProblem } }
+  return { reason: remoteProblem === 'differs' ? 'stale' : remoteProblem }
+}
+/** Der Exit-Code sagt ohne Netz, ob ein Zugang hinterlegt ist; das Token selbst verlässt `command.ts` nicht. */
+async function unreachable(gh: GitHubCall) {
+  return (await gh(['auth', 'token', '--hostname', 'github.com'])) === true ? 'offline' : 'signed-out'
 }
 export async function loginOf(gh: GitHubCall) {
   const account = await api(gh, 'user')
@@ -164,7 +178,7 @@ async function reviewData(
   repository: string,
   row: Entry,
   local?: PrInspection
-): Promise<PrReply<PrInspection>> {
+): Promise<{ value: PrInspection } | { reason: 'unavailable' | 'stale' }> {
   const root = 'repos/' + repository + '/'
   const path = root + 'pulls/' + row.number
   const read = (route: string) => api(gh, route)
@@ -186,6 +200,7 @@ async function reviewData(
       ...changes,
       ...discussion({ login }, repository, row, comments.inline),
       comments: comments.comments,
+      messages: comments.messages,
       ...status,
       login
     }

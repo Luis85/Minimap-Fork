@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import * as v from 'valibot'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
+import type { AccountHold } from '@src/main/ports/unattended-account'
 import { issueManagedInboxIdentity } from '@src/main/adapters/app-data/inbox-identity'
 import { jsonInbox } from '@src/main/adapters/app-data/inbox-profile'
 import { environmentFiles as files } from '@src/main/adapters/node-files/text-files'
@@ -31,9 +32,11 @@ describe.each(inboxProviders)('Bündel über den gemeinsamen Anspruch mit $provi
   let service: DeliveryEngine
   let now: number
   let step: ModelStep
+  const limit: { now?: AccountHold | undefined } = {}
   /** Belegt wie die Inbox selbst, ohne dass ihr Journal davon erfährt: der Stand nach einem Absturz dazwischen. */
   let begin: () => ReturnType<ReturnType<typeof createInboxDispatch>['begin']>
   beforeEach(async () => {
+    limit.now = undefined
     bench = await claimsBench()
     step = { kind: 'reply', body: 'Beides geprüft' }
     cli = cliOf(() => step)
@@ -58,7 +61,7 @@ describe.each(inboxProviders)('Bündel über den gemeinsamen Anspruch mit $provi
     return result
   }
 
-  async function open() {
+  async function open(activation = 'addressed') {
     const { context, coordinator, inboxId } = bench
     const file = (...names: string[]) => absolutePath(join(context, 'data', ...names))
     const data = jsonInbox(createAppData(file))
@@ -67,7 +70,7 @@ describe.each(inboxProviders)('Bündel über den gemeinsamen Anspruch mit $provi
     await mkdir(agents, { recursive: true })
     await writeFile(
       join(agents, 'reviewer.md'),
-      `---\nschema_version: 2\nid: reviewer\nname: Prüfung\nprovider: ${provider}\nactivation: addressed\n` +
+      `---\nschema_version: 2\nid: reviewer\nname: Prüfung\nprovider: ${provider}\nactivation: ${activation}\n` +
         'capability_profile: read-only\nallowed_targets: [human:owner]\n---\nPrüfe.\n'
     )
     const pending = accepted(await access.roles.review(files, context, inboxId, () => true))
@@ -95,12 +98,13 @@ describe.each(inboxProviders)('Bündel über den gemeinsamen Anspruch mit $provi
     const journal = accepted({ value: await loadDeliveryJournal(coordinator.openDelivery, context) })
     if ('reason' in journal) throw new Error(journal.reason)
     const runtime = fixtureRuntime(cli.turns)
+    const accounts = { of: () => undefined, stopIn: () => undefined, hold: async () => limit.now }
     const dispatch = createInboxDispatch(coordinator, claims, policy, files)
     begin = () => dispatch.begin(context, [...journal.deliveries.values()], now + minute, () => true)
     service = new DeliveryEngine(
       context,
       journal,
-      { ...runtime, uuid: randomUUID, managed, dispatch, bundling: inboxBundling, now: () => now },
+      { ...runtime, accounts, uuid: randomUUID, managed, dispatch, bundling: inboxBundling, now: () => now },
       () => {}
     )
     await service.initialize()
@@ -206,6 +210,49 @@ describe.each(inboxProviders)('Bündel über den gemeinsamen Anspruch mit $provi
     await settled('completed')
     expect(cli.seen).toHaveLength(1)
     expect(cli.seen[0]?.text).toContain('Erstens')
+  }, 60_000)
+
+  const states = () =>
+    service.snapshot().deliveries.map(({ status, reason }) => (reason ? `${status}:${reason}` : status))
+  const act = (action: 'run' | 'retry' | 'cancel') =>
+    service.control({ id: service.snapshot().deliveries[0]!.id, action })
+  const refused = { reason: 'invalid-transition' }
+
+  it('führt am Limit ohne Zeitpunkt auf Wunsch einmal aus und nimmt die übrigen mit', async () => {
+    limit.now = { reason: 'rate-limited', open: true }
+    const first = await post('Erstens')
+    await post('Zweitens', first.threadId)
+    await open()
+    await observe()
+    expect(await act('retry')).toEqual(refused)
+    await pass(20_000)
+    await vi.waitFor(() => expect(states()).toEqual(['blocked:rate-limited', 'blocked:rate-limited']), 15_000)
+    expect(await act('cancel')).toEqual(refused)
+    expect(cli.seen).toHaveLength(0)
+    expect(await act('retry')).toEqual({ ok: true })
+    await settled('completed')
+    expect(await act('retry')).toEqual(refused)
+    await pass(minute)
+    expect(cli.seen).toHaveLength(1)
+    const claims = accepted(await bench.claims().list(bench.context))
+    expect(new Set(claims.map(({ claimId }) => claimId)).size).toBe(1)
+  }, 60_000)
+
+  it('umgeht mit dem erneuten Versuch weder die Freigabe noch einen gescheiterten Anspruch', async () => {
+    limit.now = { reason: 'rate-limited', open: true }
+    step = 'rate-limited'
+    await post('Erstens')
+    await open('manual')
+    await observe()
+    expect(states()).toEqual(['awaiting_approval:manual'])
+    expect(await act('retry')).toEqual(refused)
+    expect(await act('run')).toEqual({ ok: true })
+    await vi.waitFor(() => expect(states()).toEqual(['blocked:rate-limited']), 15_000)
+    expect(cli.seen).toHaveLength(0)
+    expect(await act('retry')).toEqual({ ok: true })
+    await vi.waitFor(() => expect(states()).toEqual(['failed:rate-limited']), 15_000)
+    expect(await act('retry')).toEqual(refused)
+    expect(cli.seen).toHaveLength(1)
   }, 60_000)
 
   it('beendet mit einer Kette nur deren Auftrag; der andere bleibt sichtbar mit dem Grund der Unterbrechung', async () => {

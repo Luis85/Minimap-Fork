@@ -72,7 +72,7 @@ export async function leseBereiche(root: string, basis: string) {
 
 /** Was die Beschreibung eines Pull Requests über ihn sagt. */
 interface Angaben {
-  /** Der erste Absatz unter „Worum es geht“, ohne diesen Abschnitt der erste Absatz überhaupt. */
+  /** Der erste Absatz unter „Worum es geht“ (der Satz zu „Was“), ohne diesen Abschnitt der erste Absatz überhaupt. */
   worum: string
   /** Die Zeile „Vorhaben“: ein Titel aus der Roadmap oder „neben der Roadmap“, leer ohne Angabe. */
   vorhaben: string
@@ -82,7 +82,10 @@ export function angabenAus(beschreibung: string): Angaben {
   const text = beschreibung.replace(/\r\n?/g, '\n').replace(/<!--[\s\S]*?-->/g, '')
   const abschnitt = /^## Worum es geht\s*\n([\s\S]*?)(?=^## |$(?![\s\S]))/m.exec(text)?.[1] ?? text
   const zeile = /^\*\*Vorhaben:\*\*(.*)$/m
-  const absaetze = abschnitt.replace(zeile, '').split(/\n\s*\n/)
+  const absaetze = abschnitt
+    .replace(zeile, '')
+    .replace(/^\*\*(?:Was|Nutzen|Outcome):\*\*/gm, '')
+    .split(/\n\s*\n/)
   const worum = absaetze.map((absatz) => absatz.trim()).find((absatz) => /^(?![#\-|`]|🤖)./u.test(absatz)) ?? ''
   return { worum: worum.replace(/\s+/g, ' '), vorhaben: zeile.exec(abschnitt)?.[1]?.trim() ?? '' }
 }
