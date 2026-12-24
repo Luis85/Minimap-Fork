@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 02: Modell und Lesen der Release-Dateien
 
 **What to build:** Reine Funktionen in `src/shared/` lesen eine Release-Datei mit Valibot je Feld, prüfen die Version nach SemVer, lösen den Umfang über Epics, Features und Tickets auf und rechnen den Fortschritt aus; dazu Tests und das Dateiformat in der Doku des Trackers.
@@ -42,3 +45,5 @@ Plan: [Releases](../spec.md), D1, D3, D4, D5, D10, D11, D12, D13, D23, D27; Fest
 - 2026-12-24 · Wartet auf 01: D17 bis D21 erweitern das Dateiformat (Tickets ohne Feature, Freigabekriterien, Stand der Pipeline).
 
 - 2026-12-24 · Runde 1 abgenommen: wartet nicht mehr auf 01. Dazu `criteria` und `follow_ups` (D23, D27).
+
+- 2026-12-24 · gebaut in Welle 1 (Commits a62592719 bis 60459dc11), Prüfung am Ende. `check:push` und `quality:change` grün; `check:fast` zweimal mit je einem Zeitlimit in einem fremden Test (`SettingsPage.test.ts`, `FilePreview.test.ts`), beide einzeln grün.
