@@ -127,13 +127,13 @@ export function useWhiteboardSidebar() {
     if (key === TEMPLATES_KEY) return nav.showTemplates()
     const pinned = key.startsWith(PIN_KEY) ? key.slice(PIN_KEY.length) : undefined
     const pin = priority.pinnedBoards.value.find((board) => board.id === pinned)
-    if (pin) return nav.openBoard(pin)
+    if (pin) return void (await nav.openBoard(pin))
     const board = boards.value.find((entry) => entry.id === boardOfKey(key))
     if (board) {
       // Aus dem Baum gilt danach die Gruppe des Boards, aus der Suche „Alle Whiteboards“.
       const within = searching.value ? 'all' : (board.group ?? 'ungrouped')
       leaveSearch(undefined)
-      return nav.openBoard(board, { within })
+      return void (await nav.openBoard(board, { within }))
     }
     const view = viewOfKey(key)
     if (view === undefined) return

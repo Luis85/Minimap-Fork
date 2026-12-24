@@ -58,7 +58,7 @@ describe('Whiteboard öffnen (app-whiteboards/06)', () => {
     })
     await pick('Sessions')
     await view.navigate({ type: 'page', kind: 'archive' })
-    await view.navigate({ type: 'page', kind: 'grid' })
+    await view.navigate({ type: 'grid' })
     await flushPromises()
     useWhiteboardStore().tool = 'pen'
     await drag([0, 0], [50, 50])
