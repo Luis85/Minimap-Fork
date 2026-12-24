@@ -31,3 +31,4 @@ Hier ist [20](20-claude-nativ-bekommt-minimap-per-mcp-config.md) aufgegangen (We
 
 ## Comments
 - 2026-12-22 (Entscheidung, Nutzer): Alle Vorschläge der ADR 0047 übernommen. Für dieses Ticket: Codex im Terminal bekommt `minimap` über `-c` (7); der eigene Eintrag von Minimap gewinnt vor `.mcp.json` (8); die Datei für `--mcp-config` trägt nur `\`, `claude --bg` bekommt das Token in seine Umgebung (9).
+- 2026-12-24 (Entscheidung, Nutzer): Die Datei für `--mcp-config` trägt Token und Tür im Klartext (ersetzt Entscheidung 9). Ändert sich die Liste der Werkzeuge: `tools/list_changed` für laufende Terminal-Sessions von Claude, Neustart des App Servers mit `thread/resume` vor der nächsten Nachricht bei Codex. Siehe Nachtrag in ADR 0047.
