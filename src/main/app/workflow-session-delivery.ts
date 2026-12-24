@@ -159,7 +159,8 @@ async function startTerminal(
   if (!result.ok) return notStarted(result.failure.kind)
   if (!(await allowed(request, alive))) return uncertain
   parts.list.schedulePush()
-  publish(page, terminal.show, result.sessionId)
+  // Bei einem Autopiloten klickte niemand: Was der Nutzer gerade ansieht, bleibt vorn.
+  if (!request.unattended) publish(page, terminal.show, result.sessionId)
   return { sessionId: result.sessionId }
 }
 

@@ -105,6 +105,8 @@ describe('Interaktive Zustellung im Fenster', () => {
       {},
       { profile: 'workspace', unattended: { autoHidden: false, denied: UNATTENDED_DENIED } }
     ])
+    // Niemand klickte: Was der Nutzer gerade ansieht, bleibt vorn.
+    expect(request.page.send).not.toHaveBeenCalled()
     expect(await port.send({ ...unattended, provider: targets.chat })).toEqual({
       reason: 'fail'
     })
