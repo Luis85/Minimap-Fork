@@ -27,6 +27,9 @@ import { pageFiles, personalized, type PageFiles } from './page-files'
 
 type Icons = (size: number) => Buffer
 
+/** Der Port der Freigabe; Anleitung und Firewall-Hinweis nennen ihn. */
+const PORT = 47831
+
 /** Der Ordner der gebauten Handyseite, relativ zum Bündel des Hauptprozesses (out/main), nicht zu dieser Datei. */
 const PAGE_ROOT = join(import.meta.dirname, '../phone')
 
@@ -300,22 +303,32 @@ async function respond(
   if (method === 'POST') return post(request, scope)
   finish(405)
 }
-/** `pageRoot`: der Ordner der gebauten Seite; ohne sie führte der QR-Code ins Leere. */
+/** Womit der Server arbeitet. Die App nimmt immer die Vorgaben; der E2E-Bau trennt sich damit von ihr. */
+export interface RemotePlace {
+  /** Der Ordner der gebauten Seite; ohne sie führte der QR-Code ins Leere. */
+  pageRoot: string
+  /** Zertifikat und Kopplungen. */
+  folder: string
+  /** Die Adressen zur Wahl, die beste zuerst. */
+  addresses: string[]
+  port: number
+}
+
 export async function serveRemote(
   chat: RemoteChat,
   icons: Icons,
   platform: PlatformId,
-  pageRoot = PAGE_ROOT
+  place: Partial<RemotePlace> = {}
 ): ReturnType<RemoteControl> {
-  const folder = join(homedir(), '.minimap-remote')
+  const { pageRoot = PAGE_ROOT, folder = join(homedir(), '.minimap-remote'), port = PORT } = place
   try {
     const page = await pageFiles(pageRoot)
     if (!page) return { reason: 'unbuilt' }
-    const ips = addresses()
+    const ips = place.addresses ?? addresses()
     if (!ips.length) return { reason: 'network' }
     const credentials = await identity(folder, ips)
     if (!credentials) return { reason: 'certificate' }
-    return await listen(chat, credentials, await pairing(folder, chat.id), { icons, page }, 47831, platform)
+    return await listen(chat, credentials, await pairing(folder, chat.id), { icons, page }, port, platform)
   } catch {
     return { reason: 'certificate' }
   }
@@ -326,7 +339,7 @@ export function listen(
   { key, cert, address, custom = false }: { key: string; cert: string; address: string; custom?: boolean },
   devices: Awaited<ReturnType<typeof pairing>>,
   serving: Serving,
-  port = 47831,
+  port = PORT,
   platform?: PlatformId
 ): ReturnType<RemoteControl> {
   const server = createServer(
