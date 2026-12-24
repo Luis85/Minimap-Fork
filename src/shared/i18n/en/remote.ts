@@ -109,7 +109,7 @@ export const remote = {
   checkThere: 'Check the session on the PC',
   noRight: 'Device not enabled',
   toDevice: 'View permissions',
-  tabs: { sessions: 'Sessions', pulls: 'Backlog', device: 'Device' },
+  tabs: { idea: 'Idea', sessions: 'Sessions', pulls: 'Backlog', device: 'Device' },
   connection: 'Connection',
   computer: 'Computer',
   isConnected: 'Connected',
@@ -124,6 +124,15 @@ export const remote = {
     start: 'Start sessions'
   },
   interruptRun: 'Interrupt',
+  /** Aus einer Idee wird ein Draft-PR (remote-control/20). */
+  idea: {
+    heading: 'What should come out of it?',
+    placeholder: 'Idea or desired outcome',
+    begin: 'Discuss',
+    talking: 'In discussion',
+    another: 'New idea',
+    noWriting: 'No provider may write here'
+  },
   newSession: 'New session',
   prompt: sessionStart.prompt,
   folder: 'Working folder',

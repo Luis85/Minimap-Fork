@@ -136,6 +136,7 @@ describe('Einmalige Dateifreigaben', () => {
       actionId,
       requestId,
       subject: file,
+      files: [writeFileInput.file_path],
       change: { operation: 'write', preview: writeFileInput.content }
     })
     expect(channel.write).not.toHaveBeenCalled()

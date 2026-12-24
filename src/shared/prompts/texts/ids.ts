@@ -85,6 +85,9 @@ export const PROMPT_TEXT_SPECS = {
   'handover.ask': { placeholders: [], limit: 200 },
   'handover.latest': { placeholders: [], limit: 200 },
   'handover.files': { placeholders: [], limit: 200 },
+  // Eine Idee vom Handy (remote-control/20, `shared/prompts/idea.ts`): der Ablauf hinter den Worten des Nutzers. Den
+  // Entwurf liest `shared/remote/draft.ts` aus den genannten Dateien.
+  'idea.frame': { placeholders: ['area'], limit: 6000 },
   /** Zusammenfassung der Antworten eines Rats (Mail). */
   'mail.summary': { placeholders: [] },
   // Studio (cli-aufrufe/22): Zeilen der Prompts für Clickdummy, Recherche und Interview; Kopfzeile und Daten setzt der Code.

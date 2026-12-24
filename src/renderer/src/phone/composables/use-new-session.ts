@@ -7,9 +7,12 @@ import type { RemoteRow, RemoteStart } from '../../../../shared/remote'
 import { startSession, type StartProblem } from '../api/starts'
 import { useConnection } from './use-connection'
 
-/** Zu welchem Formular ein Start gehört: der fortgesetzten Session, dem Pull Request oder, leer, „Neue Session“. */
+/** Das Eingabefeld für eine Idee; die übrigen Formulare heißen wie das, wozu sie gehören. */
+export const ideaForm = 'idea'
+
+/** Zu welchem Formular ein Start gehört: der fortgesetzten Session, dem Pull Request, der Idee oder, leer, „Neue Session“. */
 const formOf = ({ source, folder }: Pick<RemoteStart, 'source' | 'folder'>): string =>
-  source?.session ?? (typeof folder === 'object' ? folder.pull : '')
+  source?.session ?? (typeof folder === 'object' ? folder.pull : folder === 'idea' ? ideaForm : '')
 
 /** `linked`: ob die Session mit ihrem Pull Request verknüpft ist; ohne Pull Request immer. */
 export function useNewSession(done: (row: RemoteRow, linked: boolean) => void, kept: [string, string][] = []) {

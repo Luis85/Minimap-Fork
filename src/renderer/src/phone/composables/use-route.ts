@@ -4,7 +4,7 @@
  * `sessionStorage` (`place-store.ts`): So nimmt „Trennen“ beides mit.
  */
 import { onScopeDispose, ref, shallowRef } from 'vue'
-import { depthOf, samePlace, type Route } from '../route'
+import { depthOf, home, samePlace, type Route } from '../route'
 
 interface Trail {
   routes: Route[]
@@ -21,9 +21,9 @@ function indexIn(state: unknown): number {
 export function useRoute(restored: Route[], moved: (before: Route) => void) {
   const saved = restored[indexIn(history.state)]
   const trail = shallowRef<Trail>(
-    saved ? { routes: restored, index: indexIn(history.state) } : { routes: [{ tab: 'sessions' }], index: 0 }
+    saved ? { routes: restored, index: indexIn(history.state) } : { routes: [home()], index: 0 }
   )
-  const route = ref<Route>(trail.value.routes[trail.value.index] ?? { tab: 'sessions' })
+  const route = ref<Route>(trail.value.routes[trail.value.index] ?? home())
   if (!saved) history.replaceState({ place: 0 }, '')
 
   /** Tiefer legt einen Eintrag an, ein Wechsel auf gleicher Höhe ersetzt ihn, der Weg zurück geht im Verlauf zurück. */
@@ -55,8 +55,8 @@ export function useRoute(restored: Route[], moved: (before: Route) => void) {
   }
   /** Vergisst den Weg, etwa wenn das Gerät nicht mehr gekoppelt ist. */
   function reset(): void {
-    trail.value = { routes: [{ tab: 'sessions' }], index: 0 }
-    route.value = { tab: 'sessions' }
+    trail.value = { routes: [home()], index: 0 }
+    route.value = home()
     history.replaceState({ place: 0 }, '')
   }
   addEventListener('popstate', onPop)

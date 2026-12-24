@@ -29,12 +29,22 @@ export async function openPage(code = '', ask = false): Promise<VueWrapper> {
   await settle()
   return wrapper
 }
-/** In einem neuen Tab, mit dem Zugang, den der nachgestellte Rechner kennt (`fake-computer.ts`); `openPage` lädt neu. */
-export function pairedPage(token = 'zugang'): Promise<VueWrapper> {
+/** Ein Reiter; an ihm kann noch stehen, wie viele dich brauchen. */
+export async function openTab(page: VueWrapper, name: string): Promise<void> {
+  await page
+    .findAll('nav.tabs button')
+    .find((item) => item.text().startsWith(name))
+    ?.trigger('click')
+  await settle()
+}
+/** In einem neuen Tab, mit dem Zugang, den der nachgestellte Rechner kennt (`fake-computer.ts`), bei den Sessions; `openPage` lädt neu. */
+export async function pairedPage(token = 'zugang'): Promise<VueWrapper> {
   sessionStorage.clear()
   history.replaceState(null, '')
   localStorage.setItem('minimap-profil', token)
-  return openPage()
+  const page = await openPage()
+  await openTab(page, 'Sessions')
+  return page
 }
 /** Ein Knopf mit diesem Wort; ein Zeichen ohne Text trägt es als Namen. */
 export const button = (page: VueWrapper, text: string) => {

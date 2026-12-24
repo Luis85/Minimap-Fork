@@ -13,13 +13,15 @@ interface AnswerContext {
   claimFolder(): Promise<NativeReply<Disposable>>
   before(run: string, action: string, proposal: Pending['change']): Promise<void>
   provider: Pick<NativeAgentProvider, 'answer'>
+  /** Was Minimap in einer Idee selbst einmal erlaubt (`native-idea.ts`). */
+  unasked: { concerns(request: Pending): boolean; allowed(request: Pending): Promise<boolean> }
 }
 
 /**
  * Pro Gespräch nur eine Antwort je Anfrage. Nach jedem Warten zählt der aktuelle Lauf. Hier liegt auch die Erlaubnis
  * „Für diese Session erlauben“ (G15): nur im Speicher, bis die Session schließt, über neue Läufe hinweg.
  */
-export function nativeAnswers({ current, approvalAllowed, claimFolder, before, provider }: AnswerContext) {
+export function nativeAnswers({ current, approvalAllowed, claimFolder, before, provider, unasked }: AnswerContext) {
   const answering = new Set<string>()
   // Anfragen, die Minimap mit „Für diese Session erlauben“ beantwortet hat, und schon einmal selbst beantwortete.
   const forSession = new Set<string>()
@@ -91,15 +93,18 @@ export function nativeAnswers({ current, approvalAllowed, claimFolder, before, p
 
   /** Weitere erlaubte Anfragen nehmen denselben Weg wie ein Klick; scheitert er, bleibt die Karte stehen. */
   function follow(state: NativeSnapshot) {
-    if (state.phase !== 'active' || !grants.length) return
+    if (state.phase !== 'active') return
     const { sessionId, runId } = state
     for (const request of state.pending) {
       const { requestId, actionId, subject } = request
-      if (followed.has(requestId) || !granted(grants, request)) continue
+      const forAll = granted(grants, request)
+      if (followed.has(requestId) || !(forAll || unasked.concerns(request))) continue
       followed.add(requestId)
-      void answer({ sessionId, runId, requestId, actionId, subject, decision: 'approve-session' }).catch(
-        () => undefined
-      )
+      const input = { sessionId, runId, requestId, actionId, subject }
+      void (async () => {
+        if (forAll) await answer({ ...input, decision: 'approve-session' })
+        else if (await unasked.allowed(request)) await answer({ ...input, decision: 'approve' })
+      })().catch(() => undefined)
     }
   }
 

@@ -5,7 +5,7 @@ import type { StartProblem } from './api/starts'
 
 export type StartChoice = Pick<RemoteStart, 'provider' | 'model' | 'effort' | 'profile'> & {
   /** Den Worktree eines Pull Requests wählt man nicht: Dort beginnt das Formular. */
-  folder: Extract<RemoteStart['folder'], string>
+  folder: 'main' | 'worktree'
 }
 
 /**
@@ -46,6 +46,14 @@ export function chosen(offer: RemoteOffer, wanted: Partial<StartChoice> = {}, bo
     folder: offer.worktree && wanted.folder === 'worktree' ? 'worktree' : 'main'
   }
 }
+
+/** Das Angebot für eine Idee: Ihr Agent schreibt Plan und Tickets, ein Anbieter, der nur lesen darf, hilft ihr nicht. */
+export const writing = (offer: RemoteOffer): RemoteOffer => ({
+  ...offer,
+  providers: offer.providers
+    .map((provider) => ({ ...provider, profiles: provider.profiles.filter((profile) => profile !== 'read-only') }))
+    .filter(({ state, profiles }) => state !== 'ready' || profiles.length > 0)
+})
 
 /** Der Grund als Satz, mit dem Worktree, der dabei entstand und bleibt. */
 export function startProblemText({ reason, worktree }: StartProblem, words: RemoteText): string {

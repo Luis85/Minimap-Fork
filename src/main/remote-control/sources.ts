@@ -7,6 +7,7 @@ import type { ImplOf } from '../../shared/capabilities'
 import type { Environment } from '../../shared/environment'
 import type { PathPlatform } from '../../shared/path-containment'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
+import type { NativeIdea } from '../../shared/sessions/native-idea'
 import type { WindowConnection } from '../ports/connection'
 import type { Logger } from '../ports/logger'
 import type { RemoteControl } from '../ports/remote-control'
@@ -23,12 +24,15 @@ export type PullSessions = ImplOf<'pull-request-sessions', 'main'>
 /** `setup`: Die Befehle der Vorbereitung brauchen eine Zustimmung. `branch`: der Worktree, der dabei entstand und bleibt. */
 export type NewChatWorktree = { path: string; branch: string } | { reason: 'setup' | 'worktree'; branch?: string }
 
-/** Neue Worktrees für Starts ohne Dialog; gebunden an ein Fenster des Projekts, das der Aufrufer nennt. */
+/**
+ * Neue Worktrees für Starts ohne Dialog; gebunden an ein Fenster des Projekts, das der Aufrufer nennt. Der einer Idee
+ * (`idea`) heißt nach ihrem Bereich und beginnt beim Hauptbranch.
+ */
 export interface ChatWorktrees {
   available(root: AbsolutePath): Promise<boolean>
   create(
     root: AbsolutePath,
-    start: { providerId: string; page: WindowConnection; current: () => boolean }
+    start: { providerId: string; page: WindowConnection; current: () => boolean; idea?: NativeIdea | undefined }
   ): Promise<NewChatWorktree>
 }
 

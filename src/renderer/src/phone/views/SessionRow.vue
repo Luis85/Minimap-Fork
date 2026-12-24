@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Eine Session als Zeile, überall gleich: Titel, worauf sie wartet, Projekt, Ort und wie lange sie ruht. */
+/** Eine Session als Zeile, überall gleich: Titel, worauf sie wartet oder, bei einer Idee, was sie fragt, Projekt, Ort und wie lange sie ruht. */
 import { computed, useTemplateRef } from 'vue'
 import { Lock } from '@lucide/vue'
 import type { RemoteRow } from '../../../../shared/remote'
@@ -21,6 +21,7 @@ const t = useRemoteText()
 useRowFocus(useTemplateRef('button'), () => props.row.id)
 const locked = computed(() => isReadOnly(props.row))
 const waiting = computed(() => {
+  if (props.row.idea?.question) return props.row.idea.question
   const word = waitingWord(props.row)
   return word && word.charAt(0).toUpperCase() + word.slice(1)
 })
@@ -35,7 +36,7 @@ const waiting = computed(() => {
         ><span class="status-dot" /><span class="status-word">{{ sessionStatusWord(row.status) }}</span></span
       >
       <span class="word"><NativeProviderMark :provider="row.provider" />{{ row.project }}</span>
-      <span v-if="row.place || locked" class="word"
+      <span v-if="(row.place && !row.idea) || locked" class="word"
         ><Lock v-if="locked" :size="13" role="img" :aria-label="t.readOnly" />{{
           row.place && t.place[row.place]
         }}</span

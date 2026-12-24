@@ -3,6 +3,7 @@ import { computed, ref, shallowRef, watch } from 'vue'
 import type { RemoteOffer, RemoteProject } from '../../../../shared/remote'
 import { listProjects, readOffer } from '../api/starts'
 import { useConnection } from './use-connection'
+import { useRemoteText } from './use-remote-text'
 
 /** Das feste Projekt, sonst das gewählte, sonst das erste; leer, wenn keines davon offen ist. */
 function projectIn(listed: RemoteProject[], chosen: string, fixed: string | undefined): string {
@@ -21,6 +22,15 @@ export function useOffer(fixed?: string) {
   /** Das feste Projekt ist nicht mehr geöffnet. */
   const closed = computed(() => !!fixed && !!projects.value && !project.value)
   const allowed = computed(() => device.value.start)
+  const t = useRemoteText()
+  /** Warum gerade nichts zur Wahl steht. */
+  const hint = computed(() => {
+    if (failed.value) return t.value.unread
+    if (closed.value) return t.value.closedProject
+    if (projects.value?.length === 0) return t.value.noProject
+    if (!offer.value) return t.value.loading
+    return offer.value.providers.length ? undefined : t.value.noProvider
+  })
   let round = 0
 
   async function load(): Promise<void> {
@@ -57,5 +67,5 @@ export function useOffer(fixed?: string) {
     project.value = id
     void load()
   }
-  return { allowed, projects, project, closed, offer, failed, load, choose }
+  return { allowed, projects, project, closed, offer, failed, hint, load, choose }
 }

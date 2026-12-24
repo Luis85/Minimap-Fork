@@ -55,7 +55,9 @@ export function nativeAccess(
   promptText: PromptTextOf,
   gate?: ContextGate
 ) {
-  const status = () => nativeStatus(item.snapshot)
+  /** Beendet, aber nur bis zur nächsten Nachricht: der Chat einer Idee (remote-control/20). */
+  const resting = () => item.snapshot.phase === 'ended' && !!item.entry.idea
+  const status = () => (resting() ? 'free' : nativeStatus(item.snapshot))
   const writable = () =>
     status() === 'free' ||
     (status() === 'running' &&
@@ -109,15 +111,24 @@ export function nativeAccess(
       if (!valid()) return { reason: current() ? 'changed' : 'gone' }
       if (state.phase === 'active')
         return receipt(await item.steer({ sessionId: state.sessionId, runId: state.runId, text: prompt }))
-      const input = {
-        sessionId: state.sessionId,
-        commandId: crypto.randomUUID(),
-        expectedSequence: sequence,
-        options,
-        prompt,
-        references: []
-      }
-      return receipt(await startNative(item, input, { gate, current: valid, permission: valid }))
+      const start = (expectedSequence: number, still: () => boolean) =>
+        startNative(
+          item,
+          {
+            sessionId: state.sessionId,
+            commandId: crypto.randomUUID(),
+            expectedSequence,
+            options,
+            prompt,
+            references: []
+          },
+          { gate, current: still, permission: still }
+        )
+      if (!resting()) return receipt(await start(sequence, valid))
+      const resumed = await item.resume()
+      if ('reason' in resumed) return receipt(resumed)
+      const attached = messageVersion(item)
+      return receipt(await start(attached, () => current() && messageVersion(item) === attached && writable()))
     }
   }
 }

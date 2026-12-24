@@ -3,7 +3,8 @@
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useConnection } from './composables/use-connection'
 import { useDrafts } from './composables/use-drafts'
-import { useNewSession } from './composables/use-new-session'
+import { ideaForm, useNewSession } from './composables/use-new-session'
+import { useOpened } from './composables/use-opened'
 import { useRoute } from './composables/use-route'
 import { usePulls } from './composables/use-pulls'
 import { useInstall } from './composables/use-install'
@@ -16,6 +17,8 @@ import type { Route } from './route'
 import { startProblemText } from './start-choice'
 import DisconnectedBanner from './views/DisconnectedBanner.vue'
 import DeviceView from './views/DeviceView.vue'
+import IdeaForm from './views/IdeaForm.vue'
+import IdeaList from './views/IdeaList.vue'
 import NewSession from './views/NewSession.vue'
 import NoticeLine from './views/NoticeLine.vue'
 import PairingView from './views/PairingView.vue'
@@ -44,51 +47,35 @@ const settleFocus = useViewFocus(useTemplateRef('panes'))
 // Hier statt in der Ansicht: Der Browser bietet den Dialog gleich nach dem Laden an.
 const { installed, needsHelp, install } = useInstall()
 // Über einer Session fragt nur das Formular nichts von selbst: Dann merkt die Liste, dass der Rechner wieder antwortet.
-const { rows, waiting } = useSessions(() => wide.value || !route.value.session || !!route.value.form)
-const session = computed(() => {
-  const open = route.value.session
-  return open && (rows.value?.find((row) => row.id === open.id) ?? open)
-})
+const { rows, ideas, others, counts } = useSessions(() => wide.value || !route.value.session || !!route.value.form)
 const pulls = usePulls(() => route.value.tab === 'pulls' && (wide.value || !route.value.pull))
-const pull = computed(() => {
-  const open = route.value.pull
-  return open && (pulls.list.value?.rows.find((row) => row.id === open.id) ?? open)
+const { session, pull, selected, form, detail, writing, source, target } = useOpened({
+  route,
+  rows,
+  pulls: () => pulls.list.value?.rows
 })
-/** Was in der Liste markiert ist. */
-const selected = computed(() => (route.value.tab === 'pulls' ? pull.value : session.value)?.id)
 const locked = computed(() => !paired.value || pairing.value)
 /** Was gerade geschah, bis man weitergeht: Das Geöffnete verschwand, oder eine neue Session blieb ohne Verknüpfung. */
 const news = ref<string>()
 /** Das gewählte Projekt im Backlog; es überlebt den Weg in einen Pull Request und zurück. */
 const backlog = ref('')
 const { drafts, clearDraft } = useDrafts(kept.drafts)
-/** Das offene Formular: leer für „Neue Session“, sonst die Session, die es fortsetzt, oder der Pull Request. */
-const form = computed(() => {
-  const { form: open, from, into } = route.value
-  return open && ((from && session.value?.id) ?? (into && pull.value?.id) ?? '')
-})
-/** Ob etwas offen ist; auf dem Handy verdeckt es die Liste. */
-const detail = computed(() => form.value !== undefined || !!(session.value ?? pull.value))
 const start = useNewSession((row, linked) => {
   // Wer das Formular inzwischen verließ, findet die Session in der Liste.
-  if (form.value === start.form.value) go({ ...origin(), session: row })
+  if (writing.value === start.form.value) go({ ...origin(), session: row })
   if (!linked) news.value = t.value.pulls.unlinked
 }, kept.orders)
 /** Der Grund steht im Formular, zu dem er gehört, sonst über der Liste. */
-const problemHere = computed(() => (form.value === start.form.value ? start.problem.value : undefined))
-const source = computed(() => {
-  const { from } = route.value
-  return from && session.value && { ...session.value, ...from }
-})
-const target = computed(() => {
-  const { into } = route.value
-  return into && pull.value ? { ...pull.value, projectId: into } : undefined
-})
-/** Der Auftrag des offenen Formulars. */
-const order = computed({
-  get: () => start.drafts.get(form.value ?? '') ?? '',
-  set: (text) => start.drafts.set(form.value ?? '', text)
-})
+const problemHere = computed(() => (writing.value === start.form.value ? start.problem.value : undefined))
+/** Das Eingabefeld für Ideen, unter ihrer Liste oder daneben. */
+const idea = computed(() => ({
+  modelValue: start.drafts.get(ideaForm) ?? '',
+  starting: start.starting.value && start.form.value === ideaForm,
+  problem: problemHere.value,
+  'onUpdate:modelValue': (text: string) => start.drafts.set(ideaForm, text),
+  onStart: start.start,
+  onDevice: () => go({ tab: 'device' })
+}))
 /** Über dem Geöffneten; auf dem Handy ist die Liste dann verdeckt. */
 const banner = computed(() => (detail.value ? news.value : undefined))
 const notice = computed(() => {
@@ -155,15 +142,24 @@ watch(paired, (now) => {
   <div class="remote">
     <PairingView v-if="locked" />
     <template v-else>
-      <TabBar :tab="route.tab" :waiting="waiting.length" :pulls="device.pulls" @select="go({ tab: $event })" />
+      <TabBar :tab="route.tab" :waiting="counts" :pulls="device.pulls" @select="go({ tab: $event })" />
       <DisconnectedBanner />
       <NoticeLine :text="banner" />
       <div ref="panes" class="panes" :class="{ detail }">
         <div class="master">
           <NoticeLine :text="notice" />
+          <template v-if="route.tab === 'idea'">
+            <IdeaList
+              :ideas="ideas"
+              :selected="selected"
+              @open="go({ tab: 'idea', session: $event })"
+              @another="go({ tab: 'idea' })"
+            />
+            <IdeaForm v-if="!wide" v-bind="idea" />
+          </template>
           <SessionList
-            v-if="route.tab === 'sessions'"
-            :rows="rows"
+            v-else-if="route.tab === 'sessions'"
+            :rows="others"
             :selected="selected"
             :creating="form === ''"
             @open="go({ tab: 'sessions', session: $event })"
@@ -180,15 +176,17 @@ watch(paired, (now) => {
           />
           <DeviceView v-else :installed="installed" :needs-help="needsHelp" @install="install" />
         </div>
+        <IdeaForm v-if="wide && writing === ideaForm" class="view" v-bind="idea" />
         <NewSession
-          v-if="form !== undefined"
+          v-else-if="form !== undefined"
           :key="form"
-          v-model="order"
+          :model-value="start.drafts.get(form) ?? ''"
           class="view"
           :source="source"
           :pull="target"
           :starting="start.starting.value"
           :problem="problemHere"
+          @update:model-value="start.drafts.set(form, $event)"
           @start="start.start"
           @back="closeForm"
           @device="go({ tab: 'device' })"

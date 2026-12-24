@@ -22,6 +22,7 @@ import type { SessionEventSource } from './session-events'
 import { startAllowed, bounded, recoverActive, reattached, resumeThread, sameThread } from './native-recovery'
 import { heldEvents } from './native-held-events'
 import { nativeAnswers } from './native-answers'
+import { ideaWrites } from './native-idea'
 import { observeGitActions, type NativeObserver } from './native-observer'
 import { acceptChangedLogin, conversationAccess, type NativeAccess } from './native-access'
 import { nativeCompactions } from './native-compactions'
@@ -61,11 +62,7 @@ export function createNativeConversation(
   let finished: (() => void) | undefined
   const current = () => entry.conversation.snapshot
   const writer = nativeWriter(ownership, current)
-  const first = nativeFirstMessage(
-    { entry, provider, writer, refresh, save },
-    () => attached,
-    () => lost()
-  )
+  const first = nativeFirstMessage({ entry, provider, writer, refresh, save }, () => attached, lost)
   const compactions = nativeCompactions(entry, provider, {
     current,
     attached: () => attached,
@@ -83,7 +80,8 @@ export function createNativeConversation(
     claimFolder: () => claim(false),
     before: (run, action, proposal) =>
       inspection.before(run, action, (item, text) => changes.points.before(item, text, proposal)),
-    approvalAllowed
+    approvalAllowed,
+    unasked: ideaWrites(entry, contextFiles)
   })
 
   function advance(confirmed: NativeEvent, next: NativeSnapshot) {
@@ -123,7 +121,9 @@ export function createNativeConversation(
       })
     }
   }
-  const lost = () => end('connection-lost')
+  function lost() {
+    return end('connection-lost')
+  }
 
   async function reconnect(before: Extract<NativeSnapshot, { phase: 'active' }>) {
     const version = ++generation

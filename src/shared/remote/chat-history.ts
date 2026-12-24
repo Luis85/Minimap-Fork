@@ -5,6 +5,7 @@
 import type { NativeEvent } from '../sessions/native-session'
 import { messages } from '../i18n/current'
 import { handoverTask } from '../prompts/handover'
+import { ideaTask } from '../prompts/idea'
 import type { PromptTextOf } from '../prompts/text-of'
 import type { RemoteView } from './index'
 import type { HistoryEntry } from '../session'
@@ -36,6 +37,9 @@ function toolEntry({ action, exploration, target }: Tool, cwd: string): HistoryE
   return { ...entry, target: toolTarget({ [field]: target }, cwd) }
 }
 
+/** Die Worte des Nutzers in einer ersten Nachricht, ohne was Minimap dahinter schrieb. */
+const taskOf = (prompt: string, text: PromptTextOf): string => ideaTask(handoverTask(prompt, text), text)
+
 /** Aufträge, nachgereichte Nachrichten, Antworten und Werkzeuge. */
 export function chatHistory({ entry }: Item, promptText: PromptTextOf): HistoryEntry[] {
   /** Ein Aufruf kann mehrere Dateien nennen: Er steht als Gruppe an der Stelle, an der er begann. */
@@ -46,7 +50,7 @@ export function chatHistory({ entry }: Item, promptText: PromptTextOf): HistoryE
     else rows.push({ kind: 'message', role, text })
   }
   for (const { prompt, events } of entry.conversation.history) {
-    say('user', handoverTask(prompt, promptText))
+    say('user', taskOf(prompt, promptText))
     const calls = new Map<
       string,
       { status: Tool['status']; entries: HistoryEntry[]; targets: Set<string | undefined> }
@@ -87,7 +91,7 @@ const ANSWER_CHARS = 16_000
 export function recentTurns(item: Item, promptText: PromptTextOf) {
   const turns: RemoteView['turns'] = []
   for (const turn of item.entry.conversation.history.slice(-RECENT_TURNS)) {
-    let row = { prompt: endOf(handoverTask(turn.prompt, promptText), PROMPT_CHARS), answer: '' }
+    let row = { prompt: endOf(taskOf(turn.prompt, promptText), PROMPT_CHARS), answer: '' }
     turns.push(row)
     for (const event of turn.events) {
       if (event.kind === 'text-delta') row.answer = endOf(row.answer + event.text, ANSWER_CHARS)

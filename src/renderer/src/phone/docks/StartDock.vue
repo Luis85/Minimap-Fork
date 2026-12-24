@@ -6,7 +6,15 @@
 import { useRemoteText } from '../composables/use-remote-text'
 import PhoneComposer from './PhoneComposer.vue'
 
-defineProps<{ allowed: boolean; ready: boolean; starting: boolean; focused: boolean }>()
+defineProps<{
+  allowed: boolean
+  ready: boolean
+  starting: boolean
+  focused?: boolean
+  /** Was hier hineingehört, wenn es kein Auftrag ist, und was der Knopf dann tut. */
+  label?: string
+  action?: string
+}>()
 defineEmits<{ device: []; send: [] }>()
 const prompt = defineModel<string>({ required: true })
 const t = useRemoteText()
@@ -20,8 +28,9 @@ const t = useRemoteText()
   <fieldset v-else class="dock" :disabled="starting">
     <PhoneComposer
       v-model="prompt"
-      :label="t.prompt"
-      :placeholder="t.placeholder"
+      :label="label ?? t.prompt"
+      :placeholder="label ?? t.placeholder"
+      :action="action"
       :ready="ready"
       :focused="focused"
       @send="$emit('send')"

@@ -2,7 +2,7 @@
 import { enableAutoUnmount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeComputer } from './fake-computer'
-import { button, click, open, openPage, pairedPage, settle } from './phone-page'
+import { button, click, open, openPage, openTab, pairedPage, settle } from './phone-page'
 
 const ID = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b11'
 const request = { requestId: 'q', actionId: 'a', runId: 'r' }
@@ -35,6 +35,7 @@ describe('Koppeln', () => {
   it('tauscht den Code aus dem QR-Code gegen einen Zugang und merkt ihn', async () => {
     computer.add({ id: ID, title: 'Suchindex' })
     const page = await openPage('123456')
+    await openTab(page, 'Sessions')
     expect(page.text()).toContain('Suchindex')
     expect(localStorage.getItem('minimap-profil')).toBe('zugang')
   })
@@ -51,6 +52,7 @@ describe('Koppeln', () => {
     await page.get('input').setValue('123 456')
     await settle()
     expect(page.find('form').exists()).toBe(false)
+    await openTab(page, 'Sessions')
     expect(page.text()).toContain('Keine laufenden Sessions')
   })
 

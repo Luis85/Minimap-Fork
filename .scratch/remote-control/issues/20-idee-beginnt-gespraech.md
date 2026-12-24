@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 20: Eine Idee beginnt ein Gespräch im eigenen Worktree
 
 **What to build:** Die Handyseite öffnet mit „Was soll entstehen?“. Aus einem Satz und einem Projekt entsteht ein Branch mit eigenem Worktree und ein Gespräch darin.
@@ -6,7 +10,7 @@
 
 **Blocked by:** 17
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 2, 4, 5, 10, 11
 
@@ -30,3 +34,5 @@ Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 2, 4
 ## Comments
 
 - Entwurf: [Clickdummy](../prototype/ausbau/README.md)
+- Gebaut. Strenger als das Kriterium zum Schreiben: Pfade außerhalb des Worktrees lehnen die Anbieter schon ab, statt zu fragen; Einstellungen von Git und Agenten (`.git`, `.claude`, `.codex`, `.mcp.json`) gelten nie als erlaubt.
+- Die Angabe zur Idee steht am gespeicherten Chat (`idea`). Eine ältere Fassung von Minimap liest einen solchen Verlauf nicht.

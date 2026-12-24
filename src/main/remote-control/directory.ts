@@ -15,7 +15,7 @@ import { openProjectIds, sessionIds } from './phone-ids'
 import { pullSessionAccess } from './pull-sessions'
 import { remotePulls } from './pulls'
 import { remoteReading } from './reading'
-import type { RemoteSources } from './sources'
+import type { NativeItem, RemoteSources } from './sources'
 import { remoteStarts } from './starts'
 import { terminalAccess } from './terminal'
 import { remoteSessions, type RemoteTarget } from './visible-sessions'
@@ -35,7 +35,7 @@ export function directory(
   /** Die Zeile einer eben begonnenen Session, damit das Handy sie öffnet, ohne auf die Liste zu warten. */
   function begun(environment: OpenEnvironment, sessionId: SessionId): RemoteRow | undefined {
     const session = sessions.overview.list(environment.path).sessions.find(({ id }) => id === sessionId)
-    const target = session && { environment, open: true, session }
+    const target = session && remote.chatOf(environment, true, session)
     return target && rowOf(idOf(target), target, now())
   }
   /** Nur dann darf vom Handy etwas ankommen: Die Freigabe läuft, und das Projekt der Session hat ein Fenster. */
@@ -62,14 +62,16 @@ export function directory(
     if (session.kind !== 'native') return terminal(session, environment, valid)
     const find = () => sessions.find(environment.path, session.id)
     const found = find()
-    if ('reason' in found || found.value.snapshot.phase === 'ended') return { reason: 'gone' } as const
+    // Der Chat einer Idee geht auch nach seinem Ende weiter, etwa nach einem Neustart der App.
+    const over = ({ snapshot, entry }: NativeItem) => snapshot.phase === 'ended' && !entry.idea
+    if ('reason' in found || over(found.value)) return { reason: 'gone' } as const
     return nativeAccess(
       sessions,
       found.value,
       () => {
         if (!valid()) return false
         const latest = find()
-        return 'value' in latest && latest.value === found.value && latest.value.snapshot.phase !== 'ended'
+        return 'value' in latest && latest.value === found.value && !over(latest.value)
       },
       sources.promptText,
       gate

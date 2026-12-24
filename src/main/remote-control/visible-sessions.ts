@@ -5,11 +5,15 @@
 import { basename } from 'node:path'
 import type { AbsolutePath } from '../../shared/brands'
 import { containsPath } from '../../shared/path-containment'
+import type { RemoteRow } from '../../shared/remote'
 import { identityOf, visible } from '../../shared/remote/rows'
 import type { Session } from '../../shared/session'
+import { startOf } from '../../shared/util/cut-text'
 import type { OpenEnvironment } from '../ports/window-registry'
 import type { NativeSessions } from '../sessions'
 import type { RemoteSources } from './sources'
+
+const QUESTION_CHARS = 200
 
 export interface RemoteTarget {
   /** Das Projekt der Session. */
@@ -17,6 +21,8 @@ export interface RemoteTarget {
   /** Das Projekt hat ein Fenster. Nur dann nimmt der Rechner für die Session etwas an. */
   open: boolean
   session: Session
+  /** Eine Idee (remote-control/20); sie bleibt auch stehen, wenn ihr Chat gerade nicht läuft. */
+  idea?: RemoteRow['idea']
 }
 
 export function remoteSessions(sessions: NativeSessions, sources: RemoteSources) {
@@ -33,6 +39,21 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources)
   function projectAt(path: AbsolutePath): OpenEnvironment {
     const known = sources.recentEnvironments().find((recent) => recent.path === path)
     return { path, name: known?.name ?? (basename(path) || path) }
+  }
+
+  /** Ein nativer Chat, bei einer Idee mit ihrer offenen Frage. Ruht deren Chat, geht er mit der nächsten Nachricht weiter. */
+  function chatOf(environment: OpenEnvironment, open: boolean, session: Session): RemoteTarget {
+    const found = sessions.find(environment.path, session.id)
+    if ('reason' in found || !found.value.entry.idea) return { environment, open, session }
+    const { snapshot } = found.value
+    const asked = snapshot.phase === 'active' ? snapshot.pending.find(({ kind }) => kind === 'question') : undefined
+    const resting = !session.status || session.status === 'ended'
+    return {
+      environment,
+      open,
+      session: resting ? { ...session, status: 'free', location: 'app' } : session,
+      idea: asked ? { question: startOf(asked.subject.split('\n', 1)[0]!, QUESTION_CHARS) } : {}
+    }
   }
 
   /** Von zwei offenen Projekten mit derselben Session das, in dessen Fenster sie angehängt ist, sonst das innere. */
@@ -63,15 +84,14 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources)
     for (const environment of environments.values()) {
       const other = await sources.list.environmentList(environment.path).catch(() => undefined)
       if (!isOpen(environment.path)) continue
-      const own = [...sessions.overview.list(environment.path).sessions, ...(other?.sessions ?? [])]
-      for (const session of own) offer({ environment, open: true, session })
+      for (const session of sessions.overview.list(environment.path).sessions) offer(chatOf(environment, true, session))
+      for (const session of other?.sessions ?? []) offer({ environment, open: true, session })
     }
     const elsewhere = await sources.list.runningElsewhere().catch(() => [])
     for (const { project, session } of elsewhere) offer({ environment: projectAt(project), open: false, session })
     for (const root of sessions.overview.roots()) {
       if (isOpen(root)) continue
-      for (const session of sessions.overview.list(root).sessions)
-        offer({ environment: projectAt(root), open: false, session })
+      for (const session of sessions.overview.list(root).sessions) offer(chatOf(projectAt(root), false, session))
     }
     return found
   }
@@ -89,5 +109,5 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources)
     return session && visible(session) ? session : undefined
   }
 
-  return { collect, isOpen, openProjects, pageOf, latest }
+  return { collect, isOpen, openProjects, pageOf, latest, chatOf }
 }

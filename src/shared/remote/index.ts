@@ -139,6 +139,8 @@ export const remoteRow = v.object({
   status,
   kind: v.picklist(['native', 'terminal']),
   ...sessionState,
+  /** Aus ihr entsteht ein Draft-PR (remote-control/20); `question`: was der Agent gerade fragt. */
+  idea: v.optional(v.object({ question: v.optional(v.string()) })),
   /** So lange liegt ihre letzte Aktivität zurück, in Millisekunden. */
   quietMs: v.optional(v.pipe(v.number(), v.minValue(0)))
 })
@@ -235,8 +237,11 @@ export const remoteStart = v.strictObject({
   model: name,
   effort: v.nullable(name),
   profile: remoteProfile,
-  /** `pull`: im Worktree dieses Pull Requests und mit ihm verknüpft. Den Ordner findet der Rechner. */
-  folder: v.union([v.picklist(['main', 'worktree']), v.strictObject({ pull: uuid })]),
+  /**
+   * `idea`: `prompt` ist eine Idee; sie bekommt einen eigenen Worktree vom Hauptbranch. `pull`: im Worktree dieses Pull
+   * Requests und mit ihm verknüpft. Den Ordner findet der Rechner.
+   */
+  folder: v.union([v.picklist(['main', 'worktree', 'idea']), v.strictObject({ pull: uuid })]),
   prompt: text,
   /** Setzt diese Session fort: ihre Kennung und die Teile ihres Verlaufs. Den Text dazu liest nur der Rechner. */
   source: v.optional(v.strictObject({ session: uuid, parts: handoverParts }))

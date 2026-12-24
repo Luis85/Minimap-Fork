@@ -2,8 +2,10 @@ import type { RemoteRow } from '../../../shared/remote'
 import type { RemotePull } from '../../../shared/remote/pulls'
 
 /** Die Reiter am oberen Rand, in ihrer Reihenfolge. */
-export const tabs = ['sessions', 'pulls', 'device'] as const
+export const tabs = ['idea', 'sessions', 'pulls', 'device'] as const
 export type Tab = (typeof tabs)[number]
+/** Womit die Seite beginnt. */
+export const home = (): Route => ({ tab: 'idea' })
 
 /** Die Reiter eines Pull Requests. */
 export const pullTabs = ['overview', 'changes', 'checks', 'discussion'] as const

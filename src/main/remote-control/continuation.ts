@@ -10,7 +10,7 @@ import { steadyHistory } from './history'
 import type { RemoteSources } from './sources'
 import type { remoteSessions, RemoteTarget } from './visible-sessions'
 
-export type ContinuationSource = NonNullable<RemoteStart['source']>
+type ContinuationSource = NonNullable<RemoteStart['source']>
 
 export function remoteContinuation(
   { list, promptText }: Pick<RemoteSources, 'list' | 'promptText'>,

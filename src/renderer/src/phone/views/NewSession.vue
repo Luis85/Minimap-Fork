@@ -8,7 +8,6 @@ import type { RemoteRow, RemoteStart } from '../../../../shared/remote'
 import type { RemotePull } from '../../../../shared/remote/pulls'
 import type { HandoverParts } from '../../../../shared/sessions/session-handover'
 import { useMessages } from '../../composables/use-i18n'
-import { providerShortName } from '../../sessions/session-identity'
 import type { StartProblem } from '../api/starts'
 import { useConnection } from '../composables/use-connection'
 import { useOffer } from '../composables/use-offer'
@@ -18,6 +17,7 @@ import type { Continuation } from '../route'
 import { chosen, startingWith, startProblemText, type StartChoice } from '../start-choice'
 import ChatMessage from './ChatMessage.vue'
 import HandoverFields from './HandoverFields.vue'
+import OfferState from './OfferState.vue'
 import StartOptions from './StartOptions.vue'
 import StartPlace from './StartPlace.vue'
 import ViewHeader from './ViewHeader.vue'
@@ -35,7 +35,7 @@ const prompt = defineModel<string>({ required: true })
 const t = useRemoteText()
 const messages = useMessages()
 const { online } = useConnection()
-const { allowed, projects, project, closed, offer, failed, load, choose } = useOffer(
+const { allowed, projects, project, closed, offer, failed, hint, load, choose } = useOffer(
   props.source?.projectId ?? props.pull?.projectId
 )
 
@@ -45,21 +45,6 @@ const choice = computed(() => offer.value && chosen(offer.value, wanted.value, !
 const title = computed(() => (props.source ? messages.value.nativeContinuation.title : t.value.newSession))
 /** Die Projekte zur Wahl; ist das der fortgesetzten Session geschlossen, keines. */
 const choices = computed(() => (closed.value ? [] : (projects.value ?? [])))
-const hint = computed(() => {
-  if (failed.value) return t.value.unread
-  if (closed.value) return t.value.closedProject
-  if (projects.value?.length === 0) return t.value.noProject
-  if (!offer.value) return t.value.loading
-  return offer.value.providers.length ? undefined : t.value.noProvider
-})
-/** Ohne Wahl steht hier, welche Anbieter gerade nicht gehen, mit ihrem Zustand als Wort. */
-const missing = computed(() =>
-  (choice.value ? [] : (offer.value?.providers ?? [])).flatMap(({ id, state }) =>
-    state === 'ready'
-      ? []
-      : [`${providerShortName(id, messages.value.providerSettings)} ${t.value.providerState[state]}`]
-  )
-)
 const pullName = computed(() => {
   const { number, title: name } = props.pull ?? {}
   return number === undefined ? name : `#${number} ${name}`
@@ -84,9 +69,7 @@ function submit(): void {
       <template v-if="allowed">
         <p v-if="pull" class="state">{{ t.pulls.one }} {{ pullName }}</p>
         <HandoverFields v-if="source" v-model="parts" :title="source.title" :disabled="starting" />
-        <p v-if="hint" class="state" role="status">{{ hint }}</p>
-        <p v-for="line in missing" :key="line" class="state">{{ line }}</p>
-        <button v-if="failed" type="button" class="button" :disabled="!online" @click="load">{{ t.retry }}</button>
+        <OfferState :hint="hint" :offer="offer" :chosen="!!choice" :failed="failed" @retry="load" />
         <template v-if="starting">
           <ChatMessage :text="prompt.trim()" />
           <p class="state" role="status">{{ t.starting }}</p>

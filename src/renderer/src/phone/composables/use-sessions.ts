@@ -12,6 +12,14 @@ export function useSessions(wanted: () => boolean) {
   /** `undefined`, bis die erste Liste da ist. */
   const rows = shallowRef<RemoteRow[]>()
   const waiting = computed(() => rows.value?.filter((row) => row.status === 'needs-you') ?? [])
+  /** Ideen stehen im eigenen Reiter, bis sie übergeben sind, alles andere bei den Sessions. */
+  const ideas = computed(() => rows.value?.filter((row) => row.idea) ?? [])
+  const others = computed(() => rows.value?.filter((row) => !row.idea))
+  /** Wie viele dich brauchen, je Reiter. */
+  const counts = computed(() => {
+    const idea = waiting.value.filter((row) => row.idea).length
+    return { idea, sessions: waiting.value.length - idea }
+  })
 
   async function load(): Promise<void> {
     const before = rows.value ?? []
@@ -24,5 +32,5 @@ export function useSessions(wanted: () => boolean) {
     )
   }
   useLive('', load, wanted)
-  return { rows, waiting }
+  return { rows, ideas, others, counts }
 }

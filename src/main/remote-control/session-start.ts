@@ -8,6 +8,7 @@ import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import type { RemoteStartRefusal } from '../../shared/remote'
 import { offers, runProfile, type RemoteChoice } from '../../shared/remote/offer'
+import type { NativeIdea } from '../../shared/sessions/native-idea'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import type { NativeReason } from '../../shared/sessions/native-values'
 import type { WindowConnection } from '../ports/connection'
@@ -23,7 +24,7 @@ import type { remoteProviders } from './offer'
  */
 type StartPlace =
   | { kind: 'main' }
-  | { kind: 'new-worktree' }
+  | { kind: 'new-worktree'; idea?: NativeIdea }
   | { kind: 'existing'; find: () => Promise<{ value: string } | RemoteStartRefusal> }
 
 interface SessionStart extends RemoteChoice {
@@ -109,7 +110,7 @@ export function sessionStarter({ sessions, providers, worktrees, platform, pageO
       const key = await keyOf(root, found.value)
       return key ? { key } : { reason: 'worktree' }
     }
-    const created = await worktrees.create(root, start)
+    const created = await worktrees.create(root, { ...start, idea: place.idea })
     const left = created.branch === undefined ? {} : { worktree: created.branch }
     if ('reason' in created) return { reason: created.reason, ...left }
     const key = await keyOf(root, created.path)
@@ -124,13 +125,15 @@ export function sessionStarter({ sessions, providers, worktrees, platform, pageO
     key: string | undefined,
     valid: () => boolean
   ) {
-    const { root, request, model, effort, profile } = input
+    const { root, request, place, model, effort, profile } = input
     const opened = await sessions.open(root, key, instance)
     if ('reason' in opened) return { reason: refusalOf(opened.reason) }
     const { sessionId, sequence } = opened.value.snapshot
     const found = sessions.find(root, sessionId)
     if ('reason' in found) return { reason: 'failed' as const }
     const item = found.value
+    // Vor dem ersten Auftrag: Er speichert den Chat, und ab da gilt die Regel der Idee.
+    if (place.kind === 'new-worktree' && place.idea) item.entry.idea = place.idea
     const draft = {
       sessionId,
       commandId: request,

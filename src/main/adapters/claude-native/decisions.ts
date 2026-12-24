@@ -122,13 +122,15 @@ function prepare(input: NativeStart, id: string, tool: Command, platform: PathPl
   if (tool.tool_name === 'Bash' && input.config.shell) return shellRequest(id, tool)
   const change = proposal(tool)
   if (!change) return
-  const path = target(input.config.cwd, change.input.file_path, platform)
-  if (!v.is(subject, path) || change.body.length > 262144) return
+  const place = target(input.config.cwd, change.input.file_path, platform)
+  const path = place?.path
+  if (!place || !v.is(subject, path) || change.body.length > 262144) return
   return {
     id,
     card: {
       kind: 'file',
       subject: path,
+      files: [place.relative],
       change: { operation: change.operation, preview: change.body },
       actionId: action,
       requestId: v.parse(nativeRequestId, id)
@@ -144,7 +146,7 @@ function target(cwd: string, raw: string, platform: PathPlatform) {
   const path = resolve(cwd, raw)
   const relative = entryInside(cwd, path, platform)
   if (!relative || relative.split('/').some((part) => /^(?:\.git|\.claude|\.claude\.json)$/i.test(part))) return
-  return path
+  return { path, relative }
 }
 
 // Unmittelbar vor der einmaligen Zustimmung auch vorhandene Verweise und

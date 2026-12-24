@@ -23,6 +23,7 @@ const binding = { sessionId, providerId, accountId, threadId }
 // (ollama-integration/10); `subject` nennt Werkzeug und Eingabe, `tool` den Namen für eine Erlaubnis je Werkzeug (11).
 // `serverEntry`: bei einem fremden MCP-Werkzeug der Fingerabdruck seines Servereintrags, an dem die Erlaubnis hängt
 // (G35).
+// `files`: die Dateien einer Änderung relativ zum Arbeitsordner; fehlt, wenn der Anbieter sie nicht sicher nennt.
 const request = v.strictObject({
   requestId,
   actionId,
@@ -36,6 +37,7 @@ const request = v.strictObject({
       preview: v.pipe(v.string(), v.maxLength(262144))
     })
   ),
+  files: v.optional(v.pipe(v.array(subject), v.nonEmpty())),
   deadline: v.optional(sequence),
   choices: v.optional(v.pipe(v.array(subject), v.nonEmpty(), v.maxLength(50)))
 })

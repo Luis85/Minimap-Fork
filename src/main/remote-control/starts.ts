@@ -3,14 +3,17 @@
  * Rechners je Projekt und der Start. Die Regeln des Starts stehen in `session-start.ts`; hier werden aus Kennungen
  * des Handys Projekte des Rechners, ohne ihm Pfade zu nennen.
  */
+import { createHash } from 'node:crypto'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
+import { composeIdea } from '../../shared/prompts/idea'
 import type { RemoteOffer, RemoteRow, RemoteStart, RemoteStarted } from '../../shared/remote'
+import { ideaArea, type NativeIdea } from '../../shared/sessions/native-idea'
 import { shortMemory } from '../../shared/util/short-memory'
 import type { RemoteStarts } from '../ports/remote-control'
 import type { OpenEnvironment } from '../ports/window-registry'
 import type { NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
-import type { ContinuationSource, remoteContinuation } from './continuation'
+import type { remoteContinuation } from './continuation'
 import type { RemoteSources } from './sources'
 import { remoteProviders } from './offer'
 import type { openProjectIds } from './phone-ids'
@@ -36,6 +39,14 @@ interface StartsParts {
 /** So lange gilt ein gelesenes Angebot: Das Handy fragt nach, während die Anbieter noch antworten. */
 const FRESH_MS = 5000
 
+/** Aus dem Text statt gewürfelt: Wer dieselbe Idee nach einem Fehler noch einmal schickt, bekommt denselben Worktree. */
+const markOf = (idea: string): string => createHash('sha256').update(idea).digest('hex').slice(0, 4)
+
+function placeOf(folder: RemoteStart['folder'], idea: NativeIdea | undefined) {
+  if (idea) return { kind: 'new-worktree', idea } as const
+  return { kind: folder === 'worktree' ? 'new-worktree' : 'main' } as const
+}
+
 export function remoteStarts(parts: StartsParts): RemoteStarts {
   const { sessions, sources, remote, projects, current, gate, begun, continued, inPull } = parts
   const { account, worktrees } = sources.start
@@ -55,8 +66,12 @@ export function remoteStarts(parts: StartsParts): RemoteStarts {
     const [worktree, offered] = await Promise.all([worktrees.available(root).catch(() => false), providers.list(root)])
     return { worktree, providers: offered }
   }
-  const messageOf = (root: AbsolutePath, prompt: string, source: ContinuationSource | undefined) => async () =>
-    source ? continued(source, root, prompt) : { value: prompt }
+  const messageOf =
+    (root: AbsolutePath, { prompt, source }: RemoteStart, idea: NativeIdea | undefined) =>
+    async () => {
+      if (idea) return { value: composeIdea(prompt, idea.area, sources.promptText) }
+      return source ? continued(source, root, prompt) : { value: prompt }
+    }
 
   async function start(input: RemoteStart, authorized: () => boolean): Promise<RemoteStarted> {
     const environment = projects.projectOf(input.project)
@@ -64,10 +79,11 @@ export function remoteStarts(parts: StartsParts): RemoteStarts {
     const { request, provider, model, effort, profile, folder } = input
     const root = environment.path
     const pull = typeof folder === 'object' ? inPull(folder.pull, root) : undefined
-    const place = pull
-      ? ({ kind: 'existing', find: pull.find } as const)
-      : ({ kind: folder === 'worktree' ? 'new-worktree' : 'main' } as const)
-    const prompt = messageOf(root, input.prompt, input.source)
+    const idea = folder === 'idea' ? { area: ideaArea(input.prompt, markOf(input.prompt)) } : undefined
+    // Der Agent einer Idee schreibt Plan und Tickets; nur lesend entstünde nichts.
+    if (idea && profile === 'read-only') return { reason: 'changed' }
+    const place = pull ? ({ kind: 'existing', find: pull.find } as const) : placeOf(folder, idea)
+    const prompt = messageOf(root, input, idea)
     const order = { request, root, provider, model, effort, profile, place, prompt, link: pull?.link }
     const started = await starter.begin(order, authorized)
     if ('reason' in started) return started
