@@ -26,9 +26,9 @@ const label = (item: AccountView): string =>
   accountReadiness(item) === 'ready'
     ? item.name
     : [item.name, stateWord(t.value.accounts, item.state, currentLocale())].filter(Boolean).join(' · ')
-/** Bereit: die Kontingentfenster; sonst steht der Zustand schon im Feld. */
+/** Die Kontingentfenster, auch am Limit; ein Konto ohne gelesene Fenster hat keine Zeile. */
 const detail = computed(() => {
-  if (!account.value || accountReadiness(account.value) !== 'ready') return ''
+  if (!account.value) return ''
   const windows = data.value.find(({ instanceId }) => instanceId === picked.value)?.windows ?? []
   return quotaText(t.value.providerSettings.quotaPanel, windows, currentLocale())
 })

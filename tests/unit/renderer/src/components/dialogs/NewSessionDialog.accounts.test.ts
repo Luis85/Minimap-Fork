@@ -133,6 +133,12 @@ describe('Kontowahl im Startdialog', () => {
     expect(choice.get('[role=status]').text()).toMatch(/^5 Stunden 42\s%$/)
   })
 
+  it('zeigt die Kontingentfenster auch dem Konto am Limit: Gerade dort zählen sie (mehrere-konten/08)', async () => {
+    const defaults = { folderAccount: 'claude:arbeit' }
+    const { wrapper } = await setup([claude, work({ kind: 'limited' })], { defaults })
+    expect(wrapper.get('.account-choice [role=status]').text()).toMatch(/^5 Stunden 42\s%$/)
+  })
+
   it('lässt das Standardkonto am Limit gewählt und sperrt „Starten“ mit dem Grund (C3)', async () => {
     const defaults = { folderAccount: 'claude:arbeit' }
     const { wrapper, field, started } = await setup([claude, work({ kind: 'limited' })], { defaults })
