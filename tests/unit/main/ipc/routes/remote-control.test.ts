@@ -162,7 +162,7 @@ it('beobachtet die Sessions von der Freigabe bis zu ihrem Ende, auch wenn sie ni
   expect(ended).not.toHaveBeenCalled()
   await call(native.remote, { enabled: false }, a)
   expect(ended).toHaveBeenCalledOnce()
-  host.mockResolvedValueOnce({ reason: 'unavailable' })
+  host.mockResolvedValueOnce({ reason: 'network' })
   await call(native.remote, { enabled: true }, a)
   expect(keepWatching).toHaveBeenCalledTimes(2)
   expect(ended).toHaveBeenCalledTimes(2)

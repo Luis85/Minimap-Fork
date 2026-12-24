@@ -387,14 +387,10 @@ describe('createWorktreePreparation', () => {
 
   it('weiß nach dem Hauptordner, ob die Zustimmung sicher fehlt', async () => {
     const lock = files({ [`${MAIN}/package-lock.json`]: '' }).source
-    const needs = (approvals: PrepareSources['approvals'], source = lock, ignored = '') =>
-      createWorktreePreparation({
-        cli: fakeGitCli({ listIgnored: gitOutput(ignored) }),
-        files: source,
-        setup: fakeSetupShell(),
-        platform: 'posix',
-        approvals
-      }).needsApproval(MAIN)
+    const needs = (approvals: PrepareSources['approvals'], source = lock, ignored = '') => {
+      const parts = { cli: fakeGitCli({ listIgnored: gitOutput(ignored) }), files: source, approvals }
+      return createWorktreePreparation({ ...parts, setup: fakeSetupShell(), platform: 'posix' }).needsApproval(MAIN)
+    }
     expect(await needs(approvalsOf())).toBe(true)
     expect(await needs(approvalsOf({ [MAIN]: ['npm ci'] }))).toBe(false)
     expect(await needs(approvalsOf(), files({}).source)).toBe(false)

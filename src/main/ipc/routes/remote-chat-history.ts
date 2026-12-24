@@ -1,8 +1,12 @@
-/** Der Verlauf eines nativen Chats, den das Handy nur liest (remote-control/09), in der Form eines Transkripts. */
+/**
+ * Der Verlauf eines nativen Chats fürs Handy: die letzten Beiträge eines bedienbaren Chats und, wo das Handy nur liest
+ * (remote-control/09), das Ganze in der Form eines Transkripts.
+ */
 import type { NativeEvent } from '../../../shared/sessions/native-session'
 import { messages } from '../../../shared/i18n/current'
 import { handoverTask } from '../../../shared/prompts/handover'
 import type { PromptTextOf } from '../../../shared/prompts/text-of'
+import type { RemoteView } from '../../../shared/remote'
 import type { HistoryEntry } from '../../../shared/session'
 import { toolTarget } from '../../../shared/sessions/tool-target'
 import type { NativeSessions } from '../../sessions'
@@ -69,4 +73,21 @@ export function chatHistory({ entry }: Item, promptText: PromptTextOf): HistoryE
     }
   }
   return rows.flat()
+}
+
+/** Die letzten Beiträge. Was ein Chat aus einer anderen Session übernahm, bleibt am Rechner; hier steht der Auftrag. */
+export function recentTurns(item: Item, promptText: PromptTextOf) {
+  const turns: RemoteView['turns'] = []
+  for (const turn of item.entry.conversation.history.slice(-12)) {
+    let row = { prompt: handoverTask(turn.prompt, promptText).slice(-4000), answer: '' }
+    turns.push(row)
+    for (const event of turn.events) {
+      if (event.kind === 'text-delta') row.answer = (row.answer + event.text).slice(-16000)
+      if (event.kind === 'steered') {
+        row = { prompt: event.text.slice(-4000), answer: '' }
+        turns.push(row)
+      }
+    }
+  }
+  return turns.slice(-12)
 }

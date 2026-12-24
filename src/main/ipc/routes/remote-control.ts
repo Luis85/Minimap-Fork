@@ -9,7 +9,7 @@ import type { Terminals } from '../../terminal'
 import type { OpenEnvironment, WindowRegistry } from '../../ports/window-registry'
 import type { SessionId } from '../../../shared/brands'
 import type { PathPlatform } from '../../../shared/path-containment'
-import { handoverTask } from '../../../shared/prompts/handover'
+import { recentTurns } from './remote-chat-history'
 import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import type { Environment } from '../../../shared/environment'
 import { sessionRank } from '../../../shared/session'
@@ -81,23 +81,6 @@ async function initialOptions(item: Item, sessions: NativeSessions) {
   return { model: model.id, effort: null, profile: 'read-only' as const }
 }
 
-/** Die letzten Beiträge. Was ein Chat aus einer anderen Session übernahm, bleibt am Rechner; hier steht der Auftrag. */
-function history(item: Item, promptText: PromptTextOf) {
-  const turns: RemoteView['turns'] = []
-  for (const turn of item.entry.conversation.history.slice(-12)) {
-    let row = { prompt: handoverTask(turn.prompt, promptText).slice(-4000), answer: '' }
-    turns.push(row)
-    for (const event of turn.events) {
-      if (event.kind === 'text-delta') row.answer = (row.answer + event.text).slice(-16000)
-      if (event.kind === 'steered') {
-        row = { prompt: event.text.slice(-4000), answer: '' }
-        turns.push(row)
-      }
-    }
-  }
-  return turns.slice(-12)
-}
-
 /** Laufende Textausgabe entwertet eine Nachricht nicht. Ein neuer Lauf oder eine Rückfrage schon. */
 function messageVersion(item: Item) {
   const state = item.snapshot
@@ -153,7 +136,7 @@ function nativeAccess(
         ...(item.snapshot.phase === 'active' && !item.snapshot.control && { requests: pendingRequests(item.snapshot) }),
         ...runningId(item),
         status: status(),
-        turns: history(item, promptText),
+        turns: recentTurns(item, promptText),
         writable: !!options && writable() && before === messageVersion(item)
       }
     },

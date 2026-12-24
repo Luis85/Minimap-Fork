@@ -28,6 +28,7 @@ import { environmentFolders, inRemoved, isSessionInside, overviewsOf, type Envir
 import { createSessionEvents } from './session-events'
 import { sessionOrigins, unreadAccounts } from './session-origins'
 import { sessionsElsewhere } from './sessions-elsewhere'
+import { statusWatchers } from './status-watchers'
 import type { OriginStores } from '../ports/session-origins'
 import type { GitFiles } from '../ports/git-files'
 import type { WindowRegistry } from '../ports/window-registry'
@@ -195,10 +196,8 @@ export function createSessions({
     schedulePush()
   }
 
-  /** Wer ohne Fenster zuhört: laufende Freigaben von Remote Control. */
-  const watchers = new Set<object>()
   const hasWindows = () => !!headlessRoot || !!registry.startPage() || registry.environmentPages().length > 0
-  const hasSubscribers = () => watchers.size > 0 || hasWindows()
+  const { hasSubscribers, keepWatching } = statusWatchers(hasWindows, () => watchedActivity().wake())
 
   // Ohne Fenster, ohne Freigabe und ohne Autopilot ruht die Abfrage.
   function watchedActivity(): ActivityWatch {
@@ -233,14 +232,6 @@ export function createSessions({
    */
   function watchStatus(): void {
     if (!disposed) watchedActivity()
-  }
-
-  /** Fragt den Status auch ohne Fenster ab, bis der Aufrufer `dispose` ruft; für eine Freigabe von Remote Control. */
-  function keepWatching(): Disposable {
-    const watcher = {}
-    watchers.add(watcher)
-    if (!disposed) watchedActivity().wake()
-    return { dispose: () => void watchers.delete(watcher) }
   }
 
   function listedNow(sessionId: SessionId): Promise<ListedNow | undefined> {

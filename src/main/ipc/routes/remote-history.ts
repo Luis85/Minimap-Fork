@@ -37,10 +37,10 @@ export const withoutFullPaths = (target: string): string =>
   )
 
 /** Werkzeuge, deren Ziel ein Befehl ist. Bei jedem anderen ist ein Ziel, das wie ein voller Pfad beginnt, im Ganzen einer. */
-const COMMAND_TOOLS: ReadonlySet<string> = new Set(['Bash', 'PowerShell'])
+const COMMAND_TOOLS: readonly string[] = ['Bash', 'PowerShell']
 
 const shownTarget = (name: string, target: string): string =>
-  !COMMAND_TOOLS.has(name) && wholePath.test(target) ? lastPart(target) : withoutFullPaths(target)
+  !COMMAND_TOOLS.includes(name) && wholePath.test(target) ? lastPart(target) : withoutFullPaths(target)
 
 function shown(entry: HistoryEntry): HistoryEntry {
   if (entry.kind === 'tool') return entry.target ? { ...entry, target: shownTarget(entry.name, entry.target) } : entry
