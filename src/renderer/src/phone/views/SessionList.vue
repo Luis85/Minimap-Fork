@@ -25,7 +25,7 @@ const groups = computed(() =>
 
 <template>
   <header class="top">
-    <h1>{{ t.tabs.sessions }}</h1>
+    <h1 tabindex="-1">{{ t.tabs.sessions }}</h1>
     <button
       type="button"
       class="button"

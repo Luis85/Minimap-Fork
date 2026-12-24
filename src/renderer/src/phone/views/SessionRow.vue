@@ -1,11 +1,12 @@
 <script setup lang="ts">
 /** Eine Session als Zeile, überall gleich: Titel, worauf sie wartet, Projekt, Ort und wie lange sie ruht. */
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { Lock } from '@lucide/vue'
 import type { RemoteRow } from '../../../../shared/remote'
 import NativeProviderMark from '../../components/sessions/NativeProviderMark.vue'
 import { sessionStatusWord, statusClass, waitingWord } from '../../sessions/status'
 import { useRemoteText } from '../composables/use-remote-text'
+import { useRowFocus } from '../composables/use-view-focus'
 import { isReadOnly, providerOf } from '../session-groups'
 import AgeWord from './AgeWord.vue'
 
@@ -17,6 +18,7 @@ const props = defineProps<{
 }>()
 defineEmits<{ open: [] }>()
 const t = useRemoteText()
+useRowFocus(useTemplateRef('button'), () => props.row.id)
 const locked = computed(() => isReadOnly(props.row))
 const waiting = computed(() => {
   const word = waitingWord(props.row)
@@ -25,7 +27,7 @@ const waiting = computed(() => {
 </script>
 
 <template>
-  <button type="button" class="row-button" :aria-current="selected || undefined" @click="$emit('open')">
+  <button ref="button" type="button" class="row-button" :aria-current="selected || undefined" @click="$emit('open')">
     <span class="row-title">{{ row.title }}</span>
     <span v-if="waiting" class="waiting">{{ waiting }}</span>
     <span class="row-meta">

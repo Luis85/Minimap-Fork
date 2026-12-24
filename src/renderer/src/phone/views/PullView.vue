@@ -14,6 +14,7 @@ import type { PullTab } from '../route'
 import PullPanel from './PullPanel.vue'
 import PullSessions from './PullSessions.vue'
 import PullTabs from './PullTabs.vue'
+import ViewHeader from './ViewHeader.vue'
 
 const props = defineProps<{
   /** Die Zeile der Liste; sie steht da, bis die Einzelheiten geladen sind, und auch ohne sie. */
@@ -55,12 +56,7 @@ const problem = computed(() => {
 
 <template>
   <article>
-    <header class="top sub">
-      <button type="button" class="icon-button back" :aria-label="t.back" @click="$emit('back')">
-        <AppIcon name="back" />
-      </button>
-      <h1>{{ row.title }}</h1>
-    </header>
+    <ViewHeader :title="row.title" @back="$emit('back')" />
     <p class="state">
       <span v-if="row.number !== undefined">#{{ row.number }}</span>
       <span v-for="word in states" :key="word.text" :class="{ bad: word.bad }">{{ word.text }}</span>
