@@ -4,9 +4,9 @@
 
 **Type:** task
 
-**Blocked by:** 09, 18, release/07
+**Blocked by:** 09, 18
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [spec.md](../spec.md), Q6, D05, MI-16.
 
@@ -18,3 +18,4 @@ Plan: [spec.md](../spec.md), Q6, D05, MI-16.
 - [ ] Erst nach der Nutzerprobe (`release/07`) begonnen (Q6).
 
 ## Comments
+- 2026-12-24 (Entscheidung, Nutzer): Codex wird jetzt gebaut, vor der Nutzerprobe; Q6 ist damit geändert. Claude bleibt die Vorgabe. Das Kriterium „Erst nach der Nutzerprobe“ entfällt.

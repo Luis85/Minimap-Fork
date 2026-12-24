@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
@@ -16,3 +16,4 @@
 ## Comments
 
 - 2026-12-22 · Aus der Review der Inbox und dem Abgleich mit [Landline](https://github.com/darkshadoww/landline) (nur dessen Dokumentation ausgewertet, nicht der Code).
+- 2026-12-24 (Entscheidung, Nutzer): Ruhezeit mit Von und Bis in den Einstellungen der Inbox, zuerst aus. Darin kommen nur dringende Hinweise.

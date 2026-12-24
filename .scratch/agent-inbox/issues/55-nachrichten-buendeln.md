@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Frage für die Triage
 
@@ -20,3 +20,4 @@ Wie lang sind Ruhefenster und Höchstwartezeit? Vorbild: 20 Sekunden Ruhe, höch
 ## Comments
 
 - 2026-12-22 · Aus der Review der Inbox und dem Abgleich mit [Landline](https://github.com/darkshadoww/landline) (nur dessen Dokumentation ausgewertet, nicht der Code).
+- 2026-12-24 (Entscheidung, Nutzer): Ruhefenster 20 Sekunden, höchstens 60 Sekunden oder 20 Nachrichten. Dringendes startet sofort.

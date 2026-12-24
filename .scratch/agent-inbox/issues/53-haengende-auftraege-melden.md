@@ -6,7 +6,7 @@
 
 **Blocked by:** 50, 52
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Frage für die Triage
 
@@ -21,3 +21,4 @@ Welche Frist gilt je Fall, und ist sie einstellbar? Vorbild: Landline meldet nac
 ## Comments
 
 - 2026-12-22 · Aus der Review der Inbox und dem Abgleich mit [Landline](https://github.com/darkshadoww/landline) (nur dessen Dokumentation ausgewertet, nicht der Code).
+- 2026-12-24 (Entscheidung, Nutzer): Die Frist ist 15 Minuten und in den Einstellungen der Inbox einstellbar. Kreise und wiederholte Fehler erscheinen sofort.
