@@ -1,6 +1,6 @@
 /** Der Bereich Whiteboards der Canvas (whiteboards/02 und 08) in der Seitenleiste: seine Kopfzeile. */
 import { flushPromises } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWhiteboardCreateDialogStore } from '@src/renderer/src/stores/whiteboard-create-dialog'
 import { useWhiteboardLibraryStore } from '@src/renderer/src/stores/whiteboard-library'
@@ -13,6 +13,8 @@ describe('Kopfzeile des Bereichs Whiteboards', () => {
     useWhiteboardScopeStore().choose('personal')
     const plus = heading(wrapper, 'whiteboards').get('[data-action="plus"]')
     expect(plus.attributes('aria-haspopup')).toBe('dialog')
+    // Die Liste lädt nach und bedient das Plus; unter Last kommt sie erst nach den Versprechen.
+    await vi.waitFor(() => expect(region(wrapper, 'whiteboards').find('.contents').exists()).toBe(true), 4000)
     await plus.trigger('click')
     await flushPromises()
     expect(useViewStore().page).toBe('whiteboards')
