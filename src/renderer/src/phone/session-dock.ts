@@ -3,11 +3,13 @@ import type { RemoteRow, RemoteView } from '../../../shared/remote'
 
 /**
  * `right`: Das Recht für Freigaben und Terminaleingaben fehlt. `place`: Die Session nimmt hier nichts an, etwa weil sie
- * in einem fremden Terminal läuft.
+ * in einem fremden Terminal läuft. `closed`: Ihr Projekt ist in keinem Fenster offen, dort lässt sich nur lesen.
  */
-type SessionDock = 'compose' | 'decision' | 'terminal' | 'right' | 'place'
+type SessionDock = 'compose' | 'decision' | 'terminal' | ReadOnlyReason
+export type ReadOnlyReason = 'right' | 'place' | 'closed'
 
 export function dockOf(kind: RemoteRow['kind'], view: RemoteView): SessionDock {
+  if (view.closed) return 'closed'
   if (view.control && view.requests?.length) return 'decision'
   if (view.terminal) return view.writable || (view.control && view.terminal.interactive) ? 'terminal' : 'right'
   if (view.writable) return 'compose'

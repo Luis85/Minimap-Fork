@@ -20,6 +20,11 @@ const keys = {
 }
 const frame = (identity: string | undefined, screen: TerminalScreen) =>
   JSON.stringify([identity, screen.cursorRow, screen.cursorColumn, screen.rows])
+/** Die letzten Nachrichten einer Session, die hier nur zu lesen ist, als ein Beitrag. */
+export function recentTurns(session: Session): RemoteView['turns'] {
+  const answer = session.recentMessages?.join('\n') || session.lastMessage || ''
+  return [{ prompt: '', answer: answer.slice(-16000) }]
+}
 function acceptsInput(
   listed: import('../../../shared/sessions/listed-activity').ListedNow | undefined,
   screen: TerminalScreen
@@ -52,9 +57,8 @@ export function terminalAccess({ registry, list, terminals, permitted }: RemoteS
       const screen = await connection?.screen()
       if (!live() || (screen && !current())) return
       if (!screen || !connection) {
-        const answer = session.recentMessages?.join('\n') || session.lastMessage || ''
         tickets.delete(key)
-        return { sequence: 0, status, writable: false, turns: [{ prompt: '', answer: answer.slice(-16000) }] }
+        return { sequence: 0, status, writable: false, turns: recentTurns(session) }
       }
       const writable = acceptsInput(listed, screen)
       return rendered(screen, connection.identity, writable, status)

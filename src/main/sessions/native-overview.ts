@@ -131,6 +131,11 @@ export function nativeOverview(
         .sort((a, b) => b.lastActivity - a.lastActivity)
     }
   }
+  /** Die Umgebungen mit nativen Sessions, auch solche ohne Fenster (remote-control/08). */
+  function roots(): AbsolutePath[] {
+    const read = entries()
+    return 'reason' in read ? [] : [...new Set(read.value.map(({ environment }) => environment))]
+  }
   /** Die Chats einer Instanz, die gerade arbeiten, aus allen Umgebungen; `undefined`: Verlauf nicht lesbar. */
   function active(instance: string): SessionId[] | undefined {
     const read = entries()
@@ -197,5 +202,5 @@ export function nativeOverview(
     else changed(root)
     return result
   }
-  return { list, active, follow, onChanged, changed, rename, tracked, loginChanged }
+  return { list, roots, active, follow, onChanged, changed, rename, tracked, loginChanged }
 }
