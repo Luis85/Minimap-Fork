@@ -2,19 +2,14 @@
  * Sessions aus Projekten ohne offenes Fenster (remote-control/08): Das Handy sieht sie, der Rechner nimmt für sie nichts
  * an, auch nicht über die Route mit gültigem Zugang und allen Rechten.
  */
-import { mkdtemp, rm } from 'node:fs/promises'
-import { request } from 'node:https'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { listen } from '@src/main/adapters/remote-control'
-import { identity, pairing } from '@src/main/adapters/remote-control/identity'
 import type { RemoteChat } from '@src/main/ports/remote-control'
 import { absolutePath } from '@src/shared/brands'
 import { native } from '@src/shared/contract/native'
 import type { RemoteRow, RemoteView } from '@src/shared/remote'
 import type { Session } from '@src/shared/session'
 import { sid } from '@tests/fakes/session-id'
+import { pairedDevice } from '../../adapters/remote-control/paired-device'
 import { setup } from './native-harness'
 
 const cleanups: (() => unknown)[] = []
@@ -60,43 +55,20 @@ async function computer(mode: 'complete' | 'question' = 'complete') {
 
 /** Die Route des lokalen Servers mit einem gekoppelten Gerät, das alles darf. */
 async function route(chat: RemoteChat) {
-  const folder = await mkdtemp(join(tmpdir(), 'minimap-closed-'))
-  cleanups.push(() => rm(folder, { recursive: true, force: true }))
-  const devices = await pairing(folder, chat.id)
-  const keys = await identity(folder, ['127.0.0.1'])
-  if (!keys) throw Error()
-  const server = await listen(chat, keys, devices, { page: new Map() }, 0)
-  if ('reason' in server) throw Error()
-  cleanups.push(() => server.dispose())
-  const { url } = server
-  function call(path: string, token: string, body?: object) {
-    return new Promise<{ status: number | undefined; data: string }>((resolve, reject) => {
-      const text = body && JSON.stringify(body)
-      const headers = {
-        Origin: url,
-        Authorization: 'Bearer ' + token,
-        ...(text && { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(text) })
-      }
-      const method = path === '/pair' || text ? 'POST' : 'GET'
-      const sent = request(url + path, { method, ca: keys?.cert, headers }, (response) => {
-        let data = ''
-        response.on('data', (chunk) => (data += chunk))
-        response.on('end', () => resolve({ status: response.statusCode, data }))
-      })
-      sent.on('error', reject)
-      sent.end(text)
-    })
-  }
-  const token = (await call('/pair', server.code)).data
-  await devices.manage(devices.devices()[0]!.id, true)
+  const { call } = await pairedDevice(chat, cleanups, { control: true, start: true })
   return {
-    rows: async (): Promise<RemoteRow[]> => JSON.parse((await call('/sessions', token)).data),
-    read: async (id: string): Promise<RemoteView> => JSON.parse((await call('/chat/' + id, token)).data),
-    post: async (path: '/prompt' | '/action', body: object) => (await call(path, token, body)).status
+    rows: async (): Promise<RemoteRow[]> => JSON.parse((await call('/sessions')).data),
+    read: async (id: string): Promise<RemoteView> => JSON.parse((await call('/chat/' + id)).data),
+    post: async (path: '/prompt' | '/action', body: object) => (await call(path, body)).status
   }
 }
 
-const answers = [{ decision: 'approve' }, { decision: 'deny' }, { decision: 'reply', text: 'Ja' }]
+const answers = [
+  { decision: 'interrupt' },
+  { decision: 'approve' },
+  { decision: 'deny' },
+  { decision: 'reply', text: 'Ja' }
+]
 const inputs = [
   { decision: 'key', key: 'enter' },
   { decision: 'key', key: 'interrupt' },
@@ -112,13 +84,19 @@ describe('die Route mit gültigem Zugang und allen Rechten', () => {
     const { sequence, requests } = await phone.read(id)
     const { requestId, actionId, runId } = requests![0]!
     const pages = windows.splice(0, 2)
-    const body = { id, sequence, requestId, actionId, runId }
-    const sent = 'key' in action || action.decision === 'type' ? { id, sequence, ...action } : { ...body, ...action }
+    const target = { id, sequence, ...action }
+    const sent =
+      action.decision === 'interrupt'
+        ? { ...target, runId }
+        : 'key' in action || action.decision === 'type'
+          ? target
+          : { ...target, requestId, actionId, runId }
     // Vor und nach dem neuen Lesen der Liste.
     expect(await phone.post('/action', sent)).toBe(409)
     expect(await phone.rows()).toMatchObject([{ id, closed: true }])
     expect(await phone.post('/action', sent)).toBe(409)
-    expect((await phone.read(id)).requests).toBeUndefined()
+    const closed = await phone.read(id)
+    expect(closed.requests ?? closed.runId).toBeUndefined()
     expect(answer).not.toHaveBeenCalled()
     if (action.decision !== 'reply') return
     // Dieselbe Antwort geht, sobald das Projekt wieder offen ist: Nur das Fenster fehlte.

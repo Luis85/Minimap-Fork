@@ -27,6 +27,7 @@ it('sendet nur an die noch geöffnete Eingabe und lehnt Befehle und doppelte Ein
     pathPlatform: 'posix',
     registry: { environmentPages: () => [{ page: owner, environment }] },
     permitted: () => true,
+    start: { account: () => undefined, worktrees: { available: async () => false, create: vi.fn() } },
     recentEnvironments: () => [],
     list: {
       environmentList: async () => ({ sessions: [], revision: 0 }),

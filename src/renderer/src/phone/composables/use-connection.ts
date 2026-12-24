@@ -18,7 +18,7 @@ export function createConnection(scope: string) {
   const online = ref(true)
   /** Wann der Rechner zuletzt geantwortet hat (ms seit 1970). */
   const seenAt = ref<number>()
-  const device = ref({ label: '', control: false })
+  const device = ref({ label: '', control: false, start: false })
   const streams = ref(0)
 
   function heard(answer: Answer): void {

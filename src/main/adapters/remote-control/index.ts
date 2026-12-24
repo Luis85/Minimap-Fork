@@ -1,7 +1,7 @@
 import { remoteText } from '../../../shared/i18n/remote'
 import { X509Certificate } from 'node:crypto'
 import { processLanguage } from '../../../shared/i18n/current'
-import { remoteCommand, remoteAction } from '../../../shared/remote'
+import { remoteCommand, remoteAction, remoteStart, type RemoteView } from '../../../shared/remote'
 import { checkLocal, firewall } from './diagnostics'
 import { manifest, worker } from './install'
 import { stream } from './stream'
@@ -26,6 +26,25 @@ const PAGE_ROOT = join(import.meta.dirname, '../phone')
  */
 const CONTENT_SECURITY_POLICY =
   "default-src 'none'; manifest-src 'self'; worker-src 'self'; img-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+
+/**
+ * So lange wartet eine Antwort auf Angebot oder Start; danach sagt 202, dass es noch läuft, und das Handy fragt mit
+ * derselben Kennung nach. Kürzer als die Leerlaufgrenze der Verbindung (`server.setTimeout`) und das Zeitlimit der Seite.
+ */
+const PATIENCE_MS = 6000
+
+/** Der Wert, oder nichts, wenn er in dieser Zeit nicht da ist; die Arbeit läuft weiter. */
+async function soon<T>(work: Promise<T>): Promise<{ value: T } | undefined> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<undefined>((resolve) => {
+    timer = setTimeout(() => resolve(undefined), PATIENCE_MS)
+  })
+  try {
+    return await Promise.race([work.then((value) => ({ value })), late])
+  } finally {
+    clearTimeout(timer)
+  }
+}
 
 async function body(request: IncomingMessage) {
   const size = Number(request.headers['content-length'])
@@ -91,33 +110,70 @@ async function pair({ headers }: IncomingMessage, { chat, devices, token, finish
 function changes(response: ServerResponse, id: string, { devices, token, finish, chat, allowed }: RequestScope) {
   if (id && !v.is(v.pipe(v.string(), v.uuid()), id)) return finish(400)
   response.setHeader('X-Minimap-Device', devices.label(token) ?? '')
-  // Das Recht des Geräts für die Anzeige. Ändert es sich, endet der Strom und das Handy verbindet sich neu.
+  // Die Rechte des Geräts für die Anzeige. Ändern sie sich, endet der Strom und das Handy verbindet sich neu.
   const control = devices.controls(token)
+  const start = devices.starts(token)
   response.setHeader('X-Minimap-Control', String(control))
-  return stream(response, chat, id, () => allowed() && devices.controls(token) === control)
+  response.setHeader('X-Minimap-Start', String(start))
+  const unchanged = () => devices.controls(token) === control && devices.starts(token) === start
+  return stream(response, chat, id, () => allowed() && unchanged())
 }
 
-async function readSession(id: string, { chat, allowed, devices, token, finish }: RequestScope) {
+/** Unterbrechen darf, wer Sessions starten oder laufende bedienen darf. */
+const mayInterrupt = ({ devices, token }: RequestScope) => devices.controls(token) || devices.starts(token)
+
+async function readSession(id: string, scope: RequestScope) {
+  const { chat, allowed, devices, token, finish } = scope
   const view = await chat.read(id)
   if (!allowed()) return finish(401)
   if (!view) return finish(404)
   const control = devices.controls(token)
-  finish(200, JSON.stringify({ ...view, control, ...(!control && { requests: undefined }) }), 'application/json')
+  const shown: RemoteView = { ...view, control }
+  if (!control) delete shown.requests
+  if (!mayInterrupt(scope)) delete shown.runId
+  finish(200, JSON.stringify(shown), 'application/json')
+}
+
+/** Projekte und Angebote für eine neue Session: nur mit dem Recht dazu. */
+async function readStarts(url: string, { chat, allowed, devices, token, finish }: RequestScope) {
+  const { starts } = chat
+  if (!starts || !devices.starts(token)) return finish(403)
+  if (url === '/projects') return finish(200, JSON.stringify(starts.projects()), 'application/json')
+  const offer = await soon(starts.offer(url.slice('/offer/'.length)))
+  if (!allowed()) return finish(401)
+  if (!devices.starts(token)) return finish(403)
+  if (!offer) return finish(202)
+  if (!offer.value) return finish(404)
+  finish(200, JSON.stringify(offer.value), 'application/json')
+}
+
+async function start(input: unknown, { chat, allowed, devices, token, finish }: RequestScope) {
+  const order = v.safeParse(remoteStart, input)
+  if (!order.success) return finish(400)
+  const authorized = () => allowed() && devices.starts(token)
+  if (!authorized() || !chat.starts) return finish(403)
+  const started = await soon(chat.starts.start(order.output, authorized))
+  if (!allowed()) return finish(401)
+  if (!started) return finish(202)
+  finish(200, JSON.stringify(started.value), 'application/json')
 }
 
 async function read(url: string, response: ServerResponse, scope: RequestScope) {
   if (url.startsWith('/events/')) return changes(response, url.slice(8), scope)
   if (url.startsWith('/chat/')) return readSession(url.slice(6), scope)
+  if (url === '/projects' || url.startsWith('/offer/')) return readStarts(url, scope)
   if (url !== '/sessions') return scope.finish(404)
   const rows = await scope.chat.list()
   if (!scope.allowed()) return scope.finish(401)
   scope.finish(200, JSON.stringify(rows), 'application/json')
 }
 
-async function act(input: unknown, { allowed, devices, token, chat, finish }: RequestScope) {
+async function act(input: unknown, scope: RequestScope) {
+  const { allowed, devices, token, chat, finish } = scope
   const action = v.safeParse(remoteAction, input)
   if (!action.success) return finish(400)
-  const authorized = () => allowed() && devices.controls(token)
+  const { decision } = action.output
+  const authorized = () => allowed() && (decision === 'interrupt' ? mayInterrupt(scope) : devices.controls(token))
   if (!authorized() || !chat.act) return finish(403)
   finish((await chat.act(action.output, authorized)) ? 204 : 409)
 }
@@ -128,6 +184,7 @@ async function post(request: IncomingMessage, scope: RequestScope) {
   const input = await body(request)
   if (!allowed()) return finish(401)
   if (request.url === '/action') return act(input, scope)
+  if (request.url === '/start') return start(input, scope)
   if (request.url !== '/prompt') return finish(404)
   const parsed = v.safeParse(remoteCommand, input)
   if (!parsed.success) return finish(400)
