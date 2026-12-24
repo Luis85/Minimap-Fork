@@ -18,6 +18,7 @@ import {
   type AccountState,
   type AccountView
 } from '../../shared/accounts/account'
+import { inTime } from '../../shared/accounts/folder-answer'
 import { fromHome, shortFolder } from '../../shared/accounts/home'
 import {
   duplicateOf,
@@ -68,9 +69,14 @@ interface AccountParts {
 
 const refused = (reason: AccountReason): Refusal => ({ reason })
 
-/** Den Ordner des ersten Kontos legt die CLI bei der Anmeldung selbst an; ohne ihn ist es nur abgemeldet. */
-export const isReachable = (id: string, kind: Awaited<ReturnType<AccountFolders['kind']>>): boolean =>
-  kind === 'folder' || (kind === 'missing' && id === FIRST_ACCOUNT.id)
+/**
+ * Den Ordner des ersten Kontos legt die CLI bei der Anmeldung selbst an; ohne ihn ist es nur abgemeldet. Ein Ordner, der
+ * nicht rechtzeitig antwortet, ist nicht erreichbar.
+ */
+export async function isReachable(id: string, asked: ReturnType<AccountFolders['kind']>): Promise<boolean> {
+  const kind = await inTime(asked)
+  return kind === 'folder' || (kind === 'missing' && id === FIRST_ACCOUNT.id)
+}
 
 export function createAccounts({
   store,
@@ -170,7 +176,7 @@ export function createAccounts({
 
   /** Ob der Ordner, nach dem Auflösen aller Verweise, schon einem Konto desselben Anbieters gehört. */
   async function folderTaken({ provider, folder }: Pick<Account, 'provider' | 'folder'>): Promise<boolean> {
-    const real = async (path: string) => (await folders.real(path)) ?? path
+    const real = async (path: string) => (await inTime(folders.real(path))) ?? path
     const wanted = await real(folder)
     const taken = await Promise.all(
       current()
@@ -277,7 +283,7 @@ export function createAccounts({
   /** Ob der Ordner des Kontos zugänglich ist (mehrere-konten/08); ein unbekanntes meldet `accessOf`. */
   async function reachable(id: string): Promise<boolean> {
     const account = current().find((item) => item.id === id)
-    return !account || isReachable(id, await folders.kind(account.folder))
+    return !account || (await isReachable(id, folders.kind(account.folder)))
   }
 
   return {

@@ -1,5 +1,5 @@
 /** Die Sessions zweier Konten in einer Liste (mehrere-konten/03): gleiche IDs, Ausfall, Entfernen und erneutes Hinzufügen. */
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { usageFoldersOf } from '@src/main/app/account-watchers'
 import { accountSessions } from '@src/main/app/account-sessions'
 import { jsonAccountBindings } from '@src/main/adapters/app-data/account-bindings'
@@ -7,6 +7,7 @@ import type { LocatedSession, TranscriptChange } from '@src/main/ports/agent-ses
 import type { AgentSessions } from '@src/main/ports/agent-provider'
 import { createSessionOwnership } from '@src/main/providers'
 import type { AttachId, ListedAgent } from '@src/shared/sessions/provider-io'
+import { FOLDER_ANSWER_MS } from '@src/shared/accounts/folder-answer'
 import { absolutePath, type SessionId } from '@src/shared/brands'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { fakeTranscriptIndex } from '@tests/fakes/claude-data'
@@ -318,6 +319,13 @@ describe('Konten kommen, gehen und fallen aus', () => {
     register([])
     expect((await usageFoldersOf(FIRST, further, sessions)).map(({ folder: path }) => path)).toEqual([FIRST])
   })
+
+  it('nennt dem Kostenbuch ein schweigendes Konto als nicht lesbar', async () => {
+    const { open, further, work } = setup()
+    const silent = { ...further, agentOf: () => ({ ...work, answers: async () => false }) }
+    const folders = await usageFoldersOf(FIRST, silent, open())
+    expect(folders.map(({ silent: quiet }) => quiet)).toEqual([undefined, true])
+  })
 })
 
 describe('Wächter über alle Konten', () => {
@@ -383,6 +391,27 @@ describe('Wächter über alle Konten', () => {
     watching.close()
     expect(first.index.close).toHaveBeenCalledOnce()
     expect(heard.size).toBe(0)
+  })
+
+  it('wartet nur kurz auf den Wächter eines schweigenden Kontos und nimmt ihn später dazu', async () => {
+    vi.useFakeTimers()
+    onTestFinished(() => void vi.useRealTimers())
+    const { open, work } = setup()
+    const sessions = open()
+    await listed(sessions)
+    let answer = () => {}
+    work.sessions.metadata.watchTranscripts = () => new Promise((resolve) => (answer = () => resolve(work.index)))
+    const changed = vi.fn()
+    const opening = sessions.metadata.watchTranscripts(changed)
+    await vi.advanceTimersByTimeAsync(FOLDER_ANSWER_MS)
+    const index = await opening
+    expect(await index.summaryOf(both)).toMatchObject({ lastMessage: `erstes ${both}` })
+    expect(await index.summaryOf(onlyWork)).toEqual({})
+    expect(changed).not.toHaveBeenCalled()
+    answer()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(changed).toHaveBeenCalledExactlyOnceWith()
+    expect(await index.summaryOf(onlyWork)).toMatchObject({ lastMessage: `arbeit ${onlyWork}` })
   })
 
   it('beendet alle, wenn der Wächter des ersten Kontos nicht beginnt', async () => {

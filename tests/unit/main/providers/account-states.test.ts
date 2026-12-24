@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createAccountStates } from '@src/main/providers'
+import { FOLDER_ANSWER_MS } from '@src/shared/accounts/folder-answer'
 import type { AccountLimit } from '@src/shared/provider-quota'
 
 type Parts = Parameters<typeof createAccountStates>[0]
@@ -48,6 +49,24 @@ describe('Zustand der Konten (mehrere-konten/06)', () => {
     expect(signIn).toHaveBeenCalledTimes(3)
     await states.check('claude:b')
     expect(signIn).toHaveBeenCalledTimes(4)
+  })
+
+  it('liest die übrigen Konten, wenn der Ordner eines Kontos nie antwortet', async () => {
+    vi.useFakeTimers()
+    try {
+      const { states, kind, signIn } = setup()
+      kind.mockImplementation((folder) =>
+        folder === '/k/claude:a' ? new Promise(() => {}) : Promise.resolve('folder')
+      )
+      const done = states.check()
+      await vi.advanceTimersByTimeAsync(FOLDER_ANSWER_MS)
+      await done
+      expect(states.of('claude:a')).toEqual({ kind: 'unreachable' })
+      expect(states.of('claude:b')).toEqual({ kind: 'signed-in' })
+      expect(signIn.mock.calls.flat()).toEqual(['claude', 'claude:b'])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('ohne lesbaren Ordner nicht erreichbar, ohne die CLI zu fragen; der erste darf noch fehlen', async () => {

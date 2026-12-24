@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { accountSessionStore } from '@src/main/adapters/claude-data/session-thread'
 import type { StoreReply, StoreRequest } from '@src/main/adapters/claude-data/session-worker'
+import { FOLDER_ANSWER_MS } from '@src/shared/accounts/folder-answer'
 import { sid } from '@tests/fakes/session-id'
 
 vi.mock('@src/main/adapters/claude-data/session-worker?modulePath', () => ({ default: '' }))
@@ -94,6 +95,21 @@ it('beendet einen Worker, der nicht antwortet; die nächste Anfrage bekommt eine
   const next = store.getSessionInfo(id)
   threads[1]!.reply(0, { value: undefined })
   expect(await next).toBeUndefined()
+})
+
+it('hält einen Ordner, der nie antwortet, nach kurzer Zeit für nicht lesbar und startet dafür keinen Worker', async () => {
+  vi.useFakeTimers()
+  const start = vi.fn(() => new FakeThread())
+  const look = vi.fn(() => new Promise<void>(() => {}))
+  const store = accountSessionStore(folder, start, look)
+  const listing = expect(store.listSessions()).rejects.toThrow('folder-silent')
+  await vi.advanceTimersByTimeAsync(FOLDER_ANSWER_MS)
+  await listing
+  await expect(store.listSessions()).rejects.toThrow('folder-silent')
+  await expect(store.getSessionInfo(id)).rejects.toThrow('folder-silent')
+  expect(await store.answers()).toBe(false)
+  expect(look).toHaveBeenCalledOnce()
+  expect(start).not.toHaveBeenCalled()
 })
 
 it('endet mit dem Konto und startet danach nicht mehr', async () => {
