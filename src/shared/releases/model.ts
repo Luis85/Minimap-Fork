@@ -22,7 +22,7 @@ export const RELEASE_FIELDS = [
 export type ReleaseField = (typeof RELEASE_FIELDS)[number]
 
 export const RELEASE_STATUSES = ['planned', 'in-progress', 'released', 'cancelled'] as const
-type ReleaseStatus = (typeof RELEASE_STATUSES)[number]
+export type ReleaseStatus = (typeof RELEASE_STATUSES)[number]
 
 /** Ein Eintrag im Umfang: ein Epic, ein Feature oder ein Ticket (`<bereich>/NN`). In der Datei `- <kind>: <id>`. */
 export interface ScopeEntry {

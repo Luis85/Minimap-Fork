@@ -62,7 +62,7 @@ export const ticketsOf = (entries: readonly ResolvedEntry[]): Ticket[] => [
 ]
 
 /** Zahlen für „12 von 30 Tickets erledigt“ und „2 verworfen“. */
-interface TicketProgress {
+export interface TicketProgress {
   readonly done: number
   /** Der Nenner, ohne die verworfenen. */
   readonly total: number

@@ -20,7 +20,7 @@ export interface ReleaseFile {
 
 /** Warum der Ordner sich nicht lesen ließ. `outside`: Er führt aus der Umgebung hinaus. Fehlt er, ist das kein Problem. */
 export const RELEASE_FOLDER_PROBLEMS = ['outside', 'unreadable'] as const
-type ReleaseFolderProblem = (typeof RELEASE_FOLDER_PROBLEMS)[number]
+export type ReleaseFolderProblem = (typeof RELEASE_FOLDER_PROBLEMS)[number]
 
 /** Der Stand des Ordners; die Dateien nach SemVer, die ohne Version im Namen am Ende. */
 export interface ReleaseFolder {
