@@ -16,7 +16,7 @@ Plan: [Ausbau](../specs/ausbau.md) · Entscheidungen 9
 
 - Entwurf: `prototype/ausbau/Anfrage.vue` (`locked`, `elsewhere`).
 - Eine Freigabe lässt sich im Transkript nicht von einem laufenden Werkzeug unterscheiden; dafür gibt es nur `waitingFor` aus `claude agents --json`.
-- Ob die Frage vor der Antwort im Transkript steht, klärt der Versuch im Plan (Neu genutzte Fähigkeiten).
+- Die Frage steht vor der Antwort im Transkript, belegt im Plan (Neu genutzte Fähigkeiten).
 
 ## Abnahmekriterien
 

@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 04: Leseansicht am Rechner: Wege unten, Verlauf lesbar
 
 **What to build:** Die Leseansicht zeigt unten, dass und warum man nur liest, mit „Übernehmen“ oder „Fortsetzen“; eigene Nachrichten haben eine Fläche.

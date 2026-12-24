@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 03: Handyseite als Vue-Bündel
 
 **What to build:** Die Handyseite kommt als gebautes Vue-Bündel mit Tokens, Texten und Komponenten der App und kann alles, was die heutige Seite kann.
