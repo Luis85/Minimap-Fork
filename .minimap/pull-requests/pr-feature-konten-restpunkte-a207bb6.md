@@ -69,7 +69,7 @@ Schließt die Grenzen, die „Konten je Projekt“ (#356) offen ließ. Kontoausw
 
 - `.scratch/mehrere-konten/issues/21-worktrees-folgen-ihrem-projekt.md`: gebaut
 - `.scratch/mehrere-konten/issues/22-laufende-sessions-ausgeschalteter-konten.md`: gebaut
-- `.scratch/mehrere-konten/issues/23-nachrichten-und-pruefungen-ausgeschalteter-konten.md`: gebaut
+- `.scratch/mehrere-konten/issues/23-nachrichten-und-pruefungen-ausgeschalteter-konten.md`: gebaut, ein Kriterium offen (Grenze im Ticket)
 - 12, 13, 16, 17 neu zugeschnitten, 24 (Abnahme Windows und macOS) angelegt
 
 ## Änderungen
@@ -85,7 +85,7 @@ Schließt die Grenzen, die „Konten je Projekt“ (#356) offen ließ. Kontoausw
 
 ## Prüfung
 
-- [ ] `CI grün` auf dem letzten Commit
+- [x] `CI grün` auf `739067126`, danach `main` ohne Konflikt geholt; gemergt wird nur nach `CI grün` auf dem Merge-Stand
 - Lokal: Typen des Hauptprozesses, alle betroffenen Tests der Projekte `node` und `node-io`, oxlint über die geänderten Dateien. Der volle oxlint-Lauf scheitert auf diesem Rechner am Speicher.
 
 ## Von Hand prüfen

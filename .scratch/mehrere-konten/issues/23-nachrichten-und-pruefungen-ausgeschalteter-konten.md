@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 description: "Nachrichten, Team und geplante Prüfungen nennen das ausgeschaltete Konto und warten."
 ---
 # 23: Nachrichten, Team und geplante Prüfungen bei ausgeschaltetem Konto
@@ -18,9 +18,9 @@ description: "Nachrichten, Team und geplante Prüfungen nennen das ausgeschaltet
 
 - [ ] Nachrichten und Team nennen den Grund. Eine wartende Nachricht geht erst nach „Erneut“ hinaus, auch die eines Agenten.
   - Prüfung: critical · Test · manual
-- [ ] Eine geplante Prüfung bleibt an, nennt den Grund und läuft einmal, sobald das Konto wieder an ist, egal wie viele Termine sie verpasst hat.
+- [x] Eine geplante Prüfung bleibt an, nennt den Grund und läuft einmal, sobald das Konto wieder an ist, egal wie viele Termine sie verpasst hat.
   - Prüfung: critical · Test, Komponententest · manual
-- [ ] Fehlende Rechte und eine falsche Anmeldung schalten die Prüfung weiter aus.
+- [x] Fehlende Rechte und eine falsche Anmeldung schalten die Prüfung weiter aus.
   - Prüfung: standard · Test · studio
 
 ## Comments
@@ -34,3 +34,5 @@ description: "Nachrichten, Team und geplante Prüfungen nennen das ausgeschaltet
 2026-12-24: Nach dem Review: Eine Nachricht hält auch hinter einem laufenden Auftrag des Empfängers an. Eine Prüfung bleibt auch dann fällig, wenn das Konto erst nach dem Anlegen ihres Chats ausgeht.
 
 - Grenze: Das Aus- und Einschalten selbst stößt die Warteschlange nicht an. Ändert sich dazwischen in keiner Session etwas, geht die Nachricht ohne „Erneut“ hinaus, aber nie, solange das Konto aus ist.
+
+2026-12-24: `CI grün` auf `739067126` (Linux, Windows und macOS). Das erste Kriterium bleibt wegen der Grenze oben offen; ob sie so genügt, entscheidet der Nutzer.

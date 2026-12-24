@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 description: "Kontoauswahl und Standardkonto des Projekts gelten in jedem seiner Worktrees, wo immer er liegt."
 ---
 # 21: Worktrees folgen ihrem Projekt
@@ -16,11 +16,11 @@ description: "Kontoauswahl und Standardkonto des Projekts gelten in jedem seiner
 
 ## Abnahmekriterien
 
-- [ ] Die Auswahl des Projekts gilt in einem Worktree an einem beliebigen Ort, als eigene Umgebung und als Arbeitsordner. Ein eigener Klon bleibt für sich.
+- [x] Die Auswahl des Projekts gilt in einem Worktree an einem beliebigen Ort, als eigene Umgebung und als Arbeitsordner. Ein eigener Klon bleibt für sich.
   - Prüfung: critical · Test gegen echte Dateien und der Regel · manual
-- [ ] Ein Worktree übernimmt das Standardkonto des Projekts, bis er ein eigenes hat; die Einstellungen zeigen das übernommene.
+- [x] Ein Worktree übernimmt das Standardkonto des Projekts, bis er ein eigenes hat; die Einstellungen zeigen das übernommene.
   - Prüfung: standard · Test, Komponententest · studio
-- [ ] Ist das Projekt nicht feststellbar und hat ein Projekt eine Auswahl, startet kein Konto, mit eigenem Grund. Ohne Auswahl irgendwo ändert sich nichts.
+- [x] Ist das Projekt nicht feststellbar und hat ein Projekt eine Auswahl, startet kein Konto, mit eigenem Grund. Ohne Auswahl irgendwo ändert sich nichts.
   - Prüfung: critical · Test · manual
 
 ## Comments
@@ -33,3 +33,5 @@ description: "Kontoauswahl und Standardkonto des Projekts gelten in jedem seiner
 - Grenze: Worktrees eines bloßen Repositorys und Submodule gelten als eigene Projekte (D23).
 
 2026-12-24: Nach dem Review: Verglichen werden nur noch gespeicherte Pfade, damit ein Projekt auf einem Laufwerk, das nicht antwortet, kein anderes aufhält. Ein ausgelagerter Git-Ordner (`--separate-git-dir`) nennt sein Hauptprojekt nicht; seine Worktrees gelten als nicht feststellbar (D24). Workflows prüfen auch den Arbeitsordner des Schritts.
+
+2026-12-24: `CI grün` auf `739067126` (Linux, Windows und macOS).
