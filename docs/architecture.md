@@ -188,7 +188,7 @@ flowchart LR
 | Verläufe der Sessions in SQLite | JSON; SQLite-Speicher gebaut, nicht umgeschaltet | geplant, nach architecture/166 | kein Ticket |
 | `src/main/git/` als drei Funktionen: Worktrees, Git-Leiste, Prüfen | ein Ordner, eine Zone, keine geprüften Richtungen | geplant | kern-und-ports/08 |
 | Der Kern bietet HTTP, API, CLI und MCP; die Oberfläche ist nur ein Client | 3 Operationen im Katalog der Agenten-API; das Fenster über den eigenen Vertrag; fünf Türen mit vier Arten der Anmeldung | im Bau | agenten-zugriff/24, 28 |
-| Kern ohne Fenster mit API | ohne Fenster läuft nur `minimap autopilot`, ohne Türen; im Spike läuft dieser Kern samt lokaler Tür auch unter reinem Node | im Bau | kein Ticket |
+| Kern ohne Fenster mit API | ohne Fenster läuft nur `minimap autopilot`, ohne Türen; im Spike läuft dieser Kern samt lokaler Tür auch unter reinem Node | geplant, erstes Inkrement | agenten-zugriff/31 bis 37 |
 | CLI kann, was die App kann | Client der Agenten-API mit 3 Operationen, dazu `minimap autopilot` | im Bau | kein Ticket |
 | HTTP auf Loopback über die API | MCP über HTTP auf Loopback; Remote Control mit eigenen Pfaden im LAN | geplant | kein Ticket |
 | Harness-Laufzeit für jede native Session | drei Laufzeiten; Inbox, Autopilot und Review gehen über `AgentTurns` daran vorbei | geplant | kein Ticket |
@@ -203,9 +203,9 @@ flowchart LR
 
 | Frage | Empfehlung | Entscheidet |
 | --- | --- | --- |
-| Wer erteilt die Stufe `control`, wenn kein Fenster offen ist, und wie unterscheidet das Tor die CLI des Besitzers von der eines Agenten im selben Konto? | Vor dem Ausbau des Katalogs klären | Nutzer, mit agenten-zugriff/24 |
-| Wird der Kern unter reinem Node gebaut, und wann? | Später, als zweiter Schritt: Der [Spike](../.scratch/architecture/research/spikes/kern-unter-node/README.md) zeigt, dass der Kern ohne Fenster unter Node läuft; zuerst Türen im Programm der App | Nutzer |
-| Läuft das Programm der App unter Linux ohne Anzeige? | Prüfen, bevor ein Server-Einsatz zugesagt wird; der Schalter steht, kein Test nutzt ihn | Nutzer |
+| Was erteilt `minimap token create --level` im Register des Zugriffs, überdauert es einen Neustart des Kerns, und wie kommt ein Aufrufer ohne interaktives Terminal zu einem Token? | Vor dem Bau von agenten-zugriff/35 klären; den Befehl an der CLI selbst hat der Nutzer entschieden | Nutzer |
+| Wann wird der Kern unter reinem Node gebaut? | Später, als zweiter Schritt (Nutzer, 24.12.2026); bis dahin sichern ihn eine Regel und ein Lauf der CI (agenten-zugriff/37): Der [Spike](../.scratch/architecture/research/spikes/kern-unter-node/README.md) zeigt, dass der Kern ohne Fenster unter Node läuft; zuerst Türen im Programm der App | Nutzer |
+| Läuft das Programm der App unter Linux ohne Anzeige? | Prüfen, bevor ein Server-Einsatz zugesagt wird; der Schalter steht, kein Test nutzt ihn | agenten-zugriff/36 |
 | Sollen native Läufe, direkte PTYs und Shells das Beenden der App überdauern? | Erst mit dem Session-Kern entscheiden; ein Ja braucht einen Halterprozess | Nutzer |
 | Decken die Bedingungen der Hersteller `claude -p` und `codex app-server` in Minimap? | Vor einer Veröffentlichung klären | Nutzer |
 | Welche ADRs lösen 0024, 0030, 0034, 0019 und 0029 in den geänderten Punkten ab? | Nach der Prüfung des Plans je Entscheidung ein ADR | Nutzer |
@@ -214,6 +214,7 @@ flowchart LR
 
 ### Verlauf
 
+- 2026-12-24: Grilling zum ersten Inkrement (Nutzer, Q1 bis Q13): „Kern ohne Fenster mit lokaler Tür“. Start nur mit `minimap serve`, ein Kern je Profil, Client-Tokens an der CLI, eine Operation `core.status`; der Kern unter Node folgt später. Entscheidungen E11 bis E21 im Plan Zielarchitektur, Tickets agenten-zugriff/31 bis 37; der ADR dazu ist Ticket 31.
 - 2026-12-24: Bestätigt (Nutzer): ein Operationskatalog für jede Tür, auch für das Fenster; Definitionen der Einstellungen als reine Daten; ACP als weiteres Agent-Backend unter der Harness-Laufzeit. Spike „Kern unter reinem Node“ gelaufen: Der Kern ohne Fenster läuft unter Node, samt lokaler Tür.
 - 2026-12-24: Entwickelt (Nutzer). Der Kern läuft ohne Fenster und ist über seine API für jeden Client bedienbar, API und Agent zuerst; die CLI ist der App gleichwertig; HTTP auf Loopback; Harness-Laufzeit mit Agent- und Modell-Backends; zentrale Session-Verwaltung; Projekt-Kit; Einstellungen als eigene Schicht mit deklarativen Definitionen je Erweiterung; Sessions, Terminal und Board als feste Kern-Erweiterungen. Gründe und Einzelheiten im Plan Zielarchitektur; die ADRs folgen nach dessen Prüfung.
 - 2026-12-24: Aufgefrischt. Neu aus ADR 0045: eine Tabelle der Anbieter und die Angabe „unbeaufsichtigt“ am Weg. Zahl der Gegenrichtungen genauer gefasst.
