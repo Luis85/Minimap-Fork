@@ -1,8 +1,10 @@
 /** „In neuem Chat fortsetzen“ vom Handy (remote-control/11): was der Rechner beim direkten Aufruf selbst prüft. */
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
+import { createNativeFolders } from '@src/main/git'
 import type { RemoteStart } from '@src/shared/remote'
-import type { HistoryEntry } from '@src/shared/session'
+import type { HistoryEntry, Session } from '@src/shared/session'
+import { terminalOccupancy } from '@src/shared/sessions/checkout-occupancy'
 import type { NativeCapabilities } from '@src/shared/sessions/native-provider'
 import { sid } from '@tests/fakes/session-id'
 import { computer, inTerminal, route, said } from './remote-harness'
@@ -27,8 +29,8 @@ const other = absolutePath('/other')
 const all = { ask: true, latest: true, files: true }
 
 /** Ein Rechner mit einer laufenden Session in einem fremden Terminal des Projekts `/other`. */
-async function outside() {
-  const parts = await computer()
+async function outside(folders?: ReturnType<typeof createNativeFolders>) {
+  const parts = await computer('complete', folders)
   const { rows, transcripts, chat, sources, sessions } = parts
   parts.provider.capabilities = async () => ({ value: capabilities })
   const start = vi.spyOn(parts.provider, 'start')
@@ -69,6 +71,31 @@ it('beginnt mit dem Auftrag und den gewählten Teilen; das Handy bekommt davon n
   const view = await chat.read(started.row.id)
   expect(view?.turns.map((turn) => turn.prompt)).toEqual(['Bau den Filter'])
   expect(JSON.stringify([started, view, await chat.list()])).not.toMatch(/Zeig die Tabelle|Filter fehlt|tabelle\.ts/)
+})
+
+it('beginnt neben einer freien Vorlage nur in einem neuen Worktree; ihren Ordner belegt sie selbst', async () => {
+  const tree = '/other-tree'
+  let active: Session[] = []
+  const folders = createNativeFolders({
+    platform: 'posix',
+    linked: async (root) => (root === other ? [tree] : []),
+    realPath: async (path) => path,
+    directoryId: async (path) => path,
+    reserve: () => ({ dispose() {} }),
+    occupied: async () => (path) =>
+      terminalOccupancy(
+        'posix',
+        path,
+        active.map((row) => ({ ...row, resuming: false, stopping: false })),
+        false
+      )
+  })
+  const { begin, rows, sources } = await outside(folders)
+  rows[0]!.status = 'free'
+  active = rows
+  sources.start.worktrees.create = async () => ({ path: tree, branch: 'minimap/session-a' })
+  expect(await begin({ folder: 'main' })).toEqual({ reason: 'busy' })
+  expect(await begin({ folder: 'worktree' })).toHaveProperty('row')
 })
 
 it('lässt die Vorlage unberührt: Sie wird gelesen, sonst geschieht an ihr nichts', async () => {

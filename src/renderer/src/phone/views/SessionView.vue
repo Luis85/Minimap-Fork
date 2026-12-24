@@ -94,8 +94,7 @@ watch(requestKey, async () => {
 /** Das Projekt, in dem ein neuer Chat weiterführt, was man hier nur liest. */
 const continueIn = computed(() => view.value?.continueIn)
 function continueChat(): void {
-  const live = status.value === 'running' || status.value === 'needs-you'
-  if (continueIn.value) emit('continue', { projectId: continueIn.value, live })
+  if (continueIn.value) emit('continue', { projectId: continueIn.value })
 }
 
 async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void> {
