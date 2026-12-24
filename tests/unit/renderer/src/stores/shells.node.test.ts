@@ -8,6 +8,8 @@ import type { Content } from '@src/renderer/src/frame/layout'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useShellsStore } from '@src/renderer/src/stores/shells'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
+import { useViewPanesStore } from '@src/renderer/src/stores/view-panes'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useEditingStore } from '@src/renderer/src/stores/editing'
 import { tid } from '@tests/fakes/terminal-id'
@@ -380,7 +382,7 @@ describe('Ende und Schließen (terminal/43)', () => {
     void view.navigate({ type: 'grid' })
     shells.exited('2', exit(0))
     expect(shells.shells).toEqual([])
-    void view.showWorkspace()
+    void useViewTabsStore().showWorkspace()
     expect(contents()).toEqual([file('a.md')])
   })
 
@@ -475,7 +477,7 @@ describe('Ende und Schließen (terminal/43)', () => {
     shells.openNew()
     const pane = shells.paneOf('1')
     shells.exited('1', exit(1))
-    view.activate(view.panes[0]!.id)
+    useViewPanesStore().activate(view.panes[0]!.id)
     shells.reopen('1')
     expect(api.shell.forget).toHaveBeenCalledExactlyOnceWith({ shellId: '1' })
     expect(shells.shells.map(({ id, state, startIn }) => ({ id, state, startIn }))).toEqual([

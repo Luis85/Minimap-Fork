@@ -10,7 +10,7 @@ export type SceneTone = 'focus' | 'person' | 'system' | 'inner'
 export interface SceneBox extends C4Rect {
   id: string
   tone: SceneTone
-  /** Die Art über dem Namen, etwa „Container“. */
+  /** Die Art über dem Namen, etwa „Container“; leer in einem Bild ohne Fachwörter. */
   kind: string
   label: readonly string[]
   /** Die Technik unter dem Namen. */
@@ -50,6 +50,8 @@ export interface SceneLine {
   points: readonly C4Point[]
   /** Die ganze Verbindung als Satz, für Vorlesehilfen und die Liste unter dem Bild. */
   title: string
+  /** Ohne Beleg im Projekt: gestrichelt. */
+  assumed: boolean
   label: SceneLabel
 }
 
@@ -72,6 +74,8 @@ export interface Scene {
 
 /** Schriftgrößen und Innenabstand der Kästen, so groß, dass ein Bild auch auf 800 Pixel verkleinert lesbar bleibt. */
 export const TEXT = { kind: 13, label: 18, focus: 24, note: 13, body: 15, padX: 14, padY: 13 }
+/** Bis zu dieser Breite bleibt der Text eines auf 800 Pixel verkleinerten Bilds mindestens 8 Pixel groß. */
+export const READABLE_WIDTH = 1500
 /** Zeilenhöhen zu `TEXT`; `edge` gilt für Beschriftungen der Linien, `gap` steht nach Name und Technik. */
 export const LINE = { kind: 19, label: 24, focus: 31, note: 19, body: 20, edge: 19, gap: 4 }
 
@@ -79,9 +83,12 @@ export const LINE = { kind: 19, label: 24, focus: 31, note: 19, body: 20, edge: 
 export const labelType = (tone: SceneTone): { size: number; line: number } =>
   tone === 'focus' ? { size: TEXT.focus, line: LINE.focus } : { size: TEXT.label, line: LINE.label }
 
+/** Ob über dem Namen eine Zeile steht: die Art, das Wort für eine Annahme oder beides. */
+export const hasKindRow = ({ kind, assumed }: Pick<SceneBox, 'kind' | 'assumed'>): boolean => kind !== '' || assumed
+
 /** Die Höhe des Textes in einem Kasten, ohne Innenabstand. */
-export const boxTextHeight = (box: Pick<SceneBox, 'tone' | 'label' | 'note' | 'body'>): number =>
-  LINE.kind +
+export const boxTextHeight = (box: Pick<SceneBox, 'tone' | 'kind' | 'assumed' | 'label' | 'note' | 'body'>): number =>
+  (hasKindRow(box) ? LINE.kind : 0) +
   box.label.length * labelType(box.tone).line +
   (box.note === undefined ? 0 : LINE.note) +
   LINE.gap +

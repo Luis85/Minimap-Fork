@@ -11,7 +11,7 @@ import type { Connection } from '@src/main/ports/connection'
 import type { AgentPrograms } from '@src/main/ports/agent-cli'
 import { APP_FILES } from '@src/main/ports/app-data'
 import { cliCalls as contract } from '@src/shared/contract/cli-calls'
-import { memoryAppData } from '@tests/fakes/app-data'
+import { contentIn, memoryAppData } from '@tests/fakes/app-data'
 import { fakePage } from '@tests/fakes/connection'
 import { routeHarness } from '@tests/support/route-harness'
 
@@ -77,7 +77,7 @@ describe('Teil „Aufruf“ im Fenster (cli-aufrufe/10)', () => {
       harness.call(contract.setOverride, { path: 'claude.chat', change: { part: 'env', variables } as never }, page)
     await set([secret])
     await expect(set([{ name: 'NEUER_KEY', secret: true, keep: 'API_KEY' }])).resolves.toEqual({ saved: true })
-    const stored = () => (appData.read(APP_FILES.cliCalls) as { paths: Record<string, { env: unknown }> }).paths
+    const stored = () => (contentIn(appData, APP_FILES.cliCalls) as { paths: Record<string, { env: unknown }> }).paths
     expect(stored()['claude.chat']?.env).toEqual([{ name: 'NEUER_KEY', value: secret.value, secret: true }])
     await expect(set([{ name: 'NEUER_KEY', value: 'anders', secret: true }])).resolves.toEqual({ saved: true })
     expect(stored()['claude.chat']?.env).toEqual([{ name: 'NEUER_KEY', value: 'anders', secret: true }])

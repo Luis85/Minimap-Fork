@@ -1,4 +1,5 @@
 import { jsonProfile } from '../adapters/app-data/profile'
+import { projectPlaces } from '../adapters/node-files/project-places'
 import { jsonFolderData } from '../adapters/app-data/folder-data'
 /**
  * Die echten Bausteine für `compose`: Plattform des laufenden Systems, CLI, Agent SDK,
@@ -174,7 +175,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     },
     setupShell: setupShellOn(platform),
     pty: ptyOn(platform.id, processList),
-    profile: (file, log, paths) => jsonProfile(createAppData(file, log), log, paths),
+    profile: (file, log, paths) => jsonProfile(createAppData(file, log), log, paths, projectPlaces),
     workContexts: (file) => createSqliteWorkContexts(file('work-contexts.sqlite')),
     // Der optionale MCP-Zugang (M15, Ticket 69): Pipe und Dateien erst nach ausdrücklicher Aktivierung.
     workContextMcp: (appFiles) =>

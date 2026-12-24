@@ -11,6 +11,7 @@ import * as messages from '../sessions/native-queue'
 import { beginPlan, rejectPlan } from '../sessions/native-plan'
 import { api } from '../app/api'
 import { accountAllowed } from '../../../shared/accounts/instance'
+import { isProjectStop } from '../../../shared/cli-calls/types'
 import { useProviderSettingsStore } from '../stores/provider-settings'
 import { useNativeChatStore, type Draft } from '../stores/native-chat'
 import { useMarkdownHandoffStore } from '../stores/markdown-handoff'
@@ -88,7 +89,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     try {
       const result = await api.native.capabilities(state.providerId)
       if ('reason' in result) {
-        if (result.reason === 'account-off') reason.value = result.reason
+        if (isProjectStop(result.reason)) reason.value = result.reason
         refused.value = true
         return
       }
@@ -124,7 +125,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
   }
   /** Gründe am Konto stehen auch bei Zwischenruf und Warteschlange da, samt Knopf (mehrere-konten/19, 20). */
   function accountStopped(cause: NativeReason) {
-    if (cause !== 'account-off' && cause !== 'wrong-account') return
+    if (!isProjectStop(cause) && cause !== 'wrong-account') return
     reason.value = cause
     refused.value = true
   }
@@ -306,7 +307,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
   const settings = useProviderSettingsStore()
   watch(
     () => !!snapshot.value && accountAllowed(settings.current, snapshot.value.providerId),
-    (on) => void (on && reason.value === 'account-off' && retry())
+    (on) => void (on && isProjectStop(reason.value) && retry())
   )
   return {
     snapshot,

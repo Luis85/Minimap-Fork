@@ -145,6 +145,7 @@ export const autopilot: AutopilotMessages = {
       'account-duplicate': 'duplicate account',
       'account-unreachable': 'account unreachable',
       'account-off': 'account off in this project',
+      'project-unknown': 'project of this worktree unknown',
       'signed-out': 'signed out',
       'rate-limited': 'limit reached',
       'link-failed': 'could not update ticket'

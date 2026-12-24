@@ -6,6 +6,8 @@ import { sid } from '@tests/fakes/session-id'
 import { liveText } from '@src/renderer/src/composables/use-announcer'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
+import { useViewOpenStore } from '@src/renderer/src/stores/view-open'
 import TabBar from '@src/renderer/src/components/frame/TabBar.vue'
 import type { SessionStatus } from '@src/shared/session'
 
@@ -16,17 +18,19 @@ async function mountBar() {
   const mounted = mountWithApp(TabBar, { attach: true })
   const sessions = useSessionsStore()
   const view = useViewStore()
+  const viewTabs = useViewTabsStore()
+  const viewOpen = useViewOpenStore()
   sessions.sessions = [
     session({ id: 'a', title: 'Ticket 92', status: 'running' }),
     session({ id: 'b', title: 'Review', status: 'free' }),
     session({ id: 'c', title: 'Vorn', status: 'running' }),
     session({ id: 'd', title: 'Daneben', status: 'running' })
   ]
-  await view.openInNewTab(sessionTab('a'))
-  await view.openInNewTab(sessionTab('b'))
-  await view.showWorkspace()
-  await view.open(sessionTab('c').content)
-  await view.open(sessionTab('d').content)
+  await viewTabs.openInNewTab(sessionTab('a'))
+  await viewTabs.openInNewTab(sessionTab('b'))
+  await viewTabs.showWorkspace()
+  await viewOpen.open(sessionTab('c').content)
+  await viewOpen.open(sessionTab('d').content)
   await flushPromises()
   const set = async (statuses: Record<string, SessionStatus>) => {
     sessions.sessions = sessions.sessions!.map((one) => ({ ...one, status: statuses[one.id] ?? one.status }))
@@ -94,13 +98,13 @@ describe('TabBar: „braucht dich“ am Tab (app-rahmen/97)', () => {
   })
 
   it('ein später geöffneter Tab sagt beim Erscheinen nichts, danach wie jeder andere', async () => {
-    const { view, set } = await mountBar()
+    const { set } = await mountBar()
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     const sessions = useSessionsStore()
     sessions.sessions = [...sessions.sessions!, session({ id: 'e', title: 'Später', status: 'running' })]
-    const workspace = view.frontTab!.id
-    await view.openInNewTab(sessionTab('e'))
-    await view.showTab(workspace)
+    const workspace = useViewTabsStore().frontTab!.id
+    await useViewTabsStore().openInNewTab(sessionTab('e'))
+    await useViewTabsStore().showTab(workspace)
     await flushPromises()
     vi.advanceTimersByTime(1000)
     expect(liveText.value).toBe('')
@@ -112,9 +116,9 @@ describe('TabBar: „braucht dich“ am Tab (app-rahmen/97)', () => {
   it('sagt beim ersten Laden nichts, auch wenn ein Tab dich schon braucht', async () => {
     mountWithApp(TabBar, { attach: true })
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-    const view = useViewStore()
-    await view.openInNewTab(sessionTab('a'))
-    await view.showWorkspace()
+    const viewTabs = useViewTabsStore()
+    await viewTabs.openInNewTab(sessionTab('a'))
+    await viewTabs.showWorkspace()
     useSessionsStore().sessions = [session({ id: 'a', title: 'Ticket 92', status: 'needs-you' })]
     await flushPromises()
     vi.advanceTimersByTime(1000)

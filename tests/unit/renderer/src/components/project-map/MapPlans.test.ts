@@ -4,7 +4,7 @@ import { expect, it, onTestFinished, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import ProjectMap from '@src/renderer/src/components/project-map/ProjectMap.vue'
-import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewOpenStore } from '@src/renderer/src/stores/view-open'
 import { projectMap } from '@src/shared/contract/project-map'
 import type { FeaturePlan, MapData } from '@src/shared/project-map'
 
@@ -60,7 +60,7 @@ async function setup(answer: () => Answer) {
 
 it('zeigt je Anforderung Rang, Tickets und belegte Kriterien und springt zur Datei', async () => {
   const { wrapper, plans } = await setup(() => ({ plans: [plan()] }))
-  const show = vi.spyOn(useViewStore(), 'showFile').mockResolvedValue(undefined as never)
+  const show = vi.spyOn(useViewOpenStore(), 'showFile').mockResolvedValue(undefined as never)
   expect(plans).toHaveBeenCalledWith({ feature: 'alpha' })
   const row = wrapper.get('[data-requirement]')
   expect(row.text()).toContain('Findet nach Titel')

@@ -4,8 +4,8 @@
  */
 import * as v from 'valibot'
 import { filledText } from '../../interactions/ids'
-import { invalidInput } from '../../interactions/reasons'
 import { diagramProblem, type DiagramType } from '../diagram-type'
+import { formProblem } from '../form-problem'
 import { DIAGRAM_FONT, THEME_COLORS, type DiagramTheme } from '../theme'
 
 const contentSchema = v.strictObject({
@@ -34,7 +34,7 @@ export const mermaidDiagram: DiagramType = {
   },
   open(content, context) {
     const read = v.safeParse(contentSchema, content)
-    if (!read.success) return diagramProblem(invalidInput(read.issues).path ?? '', 'form')
+    if (!read.success) return formProblem(contentSchema, read.issues)
     const { code, title = context.title } = read.output
     return {
       views: [{ id: 'main', kind: 'mermaid', title }],

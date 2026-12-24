@@ -2,6 +2,7 @@
  * Naht „Claude-CLI“: was die App von `claude` will, und was der Adapter dafür
  * von der Plattform braucht. Umgesetzt in `adapters/claude-cli/`.
  */
+import type { ProjectStop } from '../../shared/cli-calls/types'
 import type { AttachId, ListedAgent, ShellResult } from '../../shared/claude/claude-cli'
 import type { AgentCliOptions, AgentCliResult } from './agent-cli'
 import type { AgentSessions, SessionListingOptions, TerminalCommand } from './agent-provider'
@@ -72,10 +73,10 @@ export interface ClaudeCli extends Pick<AgentSessions, 'startInBackground' | 're
   /** Das Konto einer gelisteten Session (mehrere-konten/03). */
   accountOf?: AgentSessions['accountOf']
   /**
-   * Ob das Konto im Projekt `root` an ist (mehrere-konten/18). Start und Fortsetzen fragen es selbst, damit kein Weg es
+   * Warum das Konto im Projekt `root` nicht gilt (mehrere-konten/18), sonst nichts. Start und Fortsetzen fragen es selbst, damit kein Weg es
    * vergisst; ohne Angabe gibt es keine Auswahl.
    */
-  accountOn?(root: string, account: string, cwd?: string): boolean
+  accountStop?(root: string, account: string, cwd?: string): ProjectStop | undefined
   stop(attachId: AttachId): Promise<ShellResult>
   remove(attachId: AttachId): Promise<ShellResult>
 }

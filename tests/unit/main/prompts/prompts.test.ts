@@ -76,7 +76,7 @@ describe('Prompttexte aus userData/prompts.json (cli-aufrufe/15)', () => {
   })
 
   it('nicht lesbare Datei: Vorgaben ohne prompts.invalid, Speichern meldet unsaved', () => {
-    const prompts = service(failingAppData({ read: new Error('EIO'), write: new Error('EIO') }))
+    const prompts = service(failingAppData({ read: 'io', write: 'io' }))
     expect(prompts.filled('mail.summary')).toBe(texts.en['mail.summary'])
     expect(log.warn).toHaveBeenCalledWith('prompts.read', { reason: 'io' })
     expect(prompts.setOverride('mail.summary', 'en', 'Kurz.')).toEqual({ reason: 'unsaved' })

@@ -11,5 +11,6 @@ export const callRefusals: typeof German = {
   'account-missing': 'Account missing',
   'account-duplicate': 'Duplicate account',
   'account-unreachable': 'Account unreachable',
-  'account-off': 'Account off in this project'
+  'account-off': 'Account off in this project',
+  'project-unknown': 'Cannot tell which project this worktree belongs to'
 }

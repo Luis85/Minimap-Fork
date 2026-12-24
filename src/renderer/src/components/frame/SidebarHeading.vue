@@ -21,6 +21,7 @@ import { useSidebarActions, type OverviewArea } from '../../composables/use-side
 import { useDrawerStore } from '../../stores/drawer'
 import { usePluginRegisterStore } from '../../stores/plugin-register'
 import { useViewStore } from '../../stores/view'
+import { useViewTabsStore } from '../../stores/view-tabs'
 import { useWorkspaceLibraryStore } from '../../stores/workspace-library'
 import { useWorkspaceSwitcherStore, workspaceSwitcherId } from '../../stores/workspace-switcher'
 import AppIcon from '../ui/AppIcon.vue'
@@ -49,6 +50,7 @@ const emit = defineEmits<{
 
 const t = useMessages()
 const mainView = useViewStore()
+const mainViewTabs = useViewTabsStore()
 const drawer = useDrawerStore()
 const actions = useSidebarActions()
 const switcher = useWorkspaceSwitcherStore()
@@ -65,7 +67,7 @@ const trigger = useTemplateRef<HTMLElement>('trigger')
 const triggerExpanded = computed(() => switcher.open && !!trigger.value && switcher.anchor?.origin === trigger.value)
 const activeWorkspace = computed(() => {
   if (props.area !== 'workspace') return undefined
-  return library.activeName ?? t.value.tabs.workspace(mainView.arrangementTab?.number ?? 1)
+  return library.activeName ?? t.value.tabs.workspace(mainViewTabs.arrangementTab?.number ?? 1)
 })
 
 /** Was die Knöpfe rechts tun; welche es je Bereich gibt, entscheidet `frame/sidebar-heading-actions.ts`. */

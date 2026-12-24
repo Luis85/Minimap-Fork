@@ -7,6 +7,7 @@ import type { Environment } from '@src/shared/environment'
 import type { EditGuard } from '@src/renderer/src/explorer/edit-guard'
 import { useEditingStore } from '@src/renderer/src/stores/editing'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewPanesStore } from '@src/renderer/src/stores/view-panes'
 import { useWorkflowBoardStore } from '@src/renderer/src/stores/workflow-board'
 import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
@@ -118,7 +119,9 @@ describe('EnvironmentView: Menü „Gehe zu → Features“', () => {
     expect(mainView.activeFile).toBeUndefined()
     expect(showFeatures).toHaveBeenCalled()
     expect(useViewStore().workflowView).toBe('features')
-    expect(mainView.arrangementPanes.map(({ content }) => content)).toEqual([{ kind: 'file', path: 'notiz.txt' }])
+    expect(useViewPanesStore().arrangementPanes.map(({ content }) => content)).toEqual([
+      { kind: 'file', path: 'notiz.txt' }
+    ])
     expect(edits.hasUnsaved()).toBe(true)
   })
 })

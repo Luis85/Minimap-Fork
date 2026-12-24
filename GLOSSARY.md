@@ -341,6 +341,11 @@ Die Reihenfolge der Epics und der Features darin, die der Nutzer im Feature Back
 _Avoid_: Rang, Ranking, Dringlichkeit (das ist die Sortierung nach „braucht dich“)
 _English_: Priority
 
+**Roadmap**:
+Die Vorhaben, an denen das Projekt als Nächstes arbeitet, in `docs/ueberblick/roadmap.md`: *Jetzt*, *Danach*, *Später* und *Nicht*. Ein **Vorhaben** sagt, warum es sich lohnt und woran man sieht, dass es fertig ist; es gilt, sobald dabeisteht, wann und von wem es entschieden wurde, vorher ist es ein Vorschlag. Ein *Pull Request* nennt sein Vorhaben in seiner Beschreibung oder steht „neben der Roadmap“; daraus und aus den Tickets berechnet `npm run ueberblick` den Fortschritt. Die *Priorität* ordnet dagegen Epics und Features im Feature Backlog.
+_Avoid_: Meilenstein, Epic (für ein Vorhaben)
+_English_: Roadmap
+
 **Prüfbremse**:
 Die Grenze, ab der der *Autopilot* nichts Neues holt: so viele seiner Tickets stehen in der Prüfspalte, ohne dass ihr Branch gemergt ist. Lokal je Rechner, ab Werk 5. In der Oberfläche „wartet auf Prüfung (n)“.
 _Avoid_: Limit, Drossel

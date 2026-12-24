@@ -3,6 +3,8 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
+import { useViewPanesStore } from '@src/renderer/src/stores/view-panes'
 import { useWorkspaceLibraryStore } from '@src/renderer/src/stores/workspace-library'
 import type { StoredLayout } from '@src/shared/contract/stored-layout'
 import type { WorkspaceLibrary } from '@src/shared/contract/workspace-library'
@@ -51,13 +53,13 @@ async function movedOver() {
     ]
   })
   await workspace.openView(compact)
-  const compactTab = view.frontTab!.id
+  const compactTab = useViewTabsStore().frontTab!.id
   await workspace.openView(wide)
   await flushPromises()
-  expect(view.tabs.list.find(({ id }) => id === compactTab)?.view).toMatchObject({
+  expect(useViewTabsStore().tabs.list.find(({ id }) => id === compactTab)?.view).toMatchObject({
     layout: { root: { children: [{ kind: 'pane' }, { kind: 'pane' }] } }
   })
-  expect(view.paneOfFile('f.md')).toBeDefined()
+  expect(useViewTabsStore().paneOfFile('f.md')).toBeDefined()
   fakeApi().app.changeWorkspace.mockClear()
   return { view, workspace, compactTab }
 }
@@ -71,17 +73,17 @@ beforeEach(() => setActivePinia(createPinia()))
 
 describe('Inhalte, die in einen anderen Tab umzogen', () => {
   it('zurück im Tab des anderen Workspace schreibt nichts in die Bibliothek', async () => {
-    const { view, workspace, compactTab } = await movedOver()
-    expect(await view.showTab(compactTab)).toBe(true)
+    const { workspace, compactTab } = await movedOver()
+    expect(await useViewTabsStore().showTab(compactTab)).toBe(true)
     await flushPromises()
     expect(writesOf(compact)).toEqual([])
     expect(workspace.views.find(({ id }) => id === compact)?.layout).toEqual(compactLayout)
   })
 
   it('eine eigene Änderung dort merkt die Bibliothek, mit den umgezogenen Inhalten an ihrem Platz', async () => {
-    const { view, workspace, compactTab } = await movedOver()
-    await view.showTab(compactTab)
-    view.takeShares([], [25, 75])
+    const { workspace, compactTab } = await movedOver()
+    await useViewTabsStore().showTab(compactTab)
+    useViewPanesStore().takeShares([], [25, 75])
     await flushPromises()
     const expected = { ...compactLayout, root: { ...compactLayout.root, shares: [25, 75] } }
     expect(writesOf(compact)).toEqual([{ kind: 'update-view', id: compact, layout: expected }])
@@ -89,17 +91,17 @@ describe('Inhalte, die in einen anderen Tab umzogen', () => {
   })
 
   it('zieht ein Feld aus dem Tab in einen anderen, merkt die Bibliothek das, obwohl der Tab dann hinten steht', async () => {
-    const { view, workspace } = await setup({ views: [{ id: compact, name: 'Review kompakt', layout: compactLayout }] })
+    const { workspace } = await setup({ views: [{ id: compact, name: 'Review kompakt', layout: compactLayout }] })
     await workspace.openView(compact)
-    const compactTab = view.frontTab!.id
-    expect(await view.newWorkspaceTab()).toBe(true)
-    const target = view.frontTab!.id
-    await view.showTab(compactTab)
+    const compactTab = useViewTabsStore().frontTab!.id
+    expect(await useViewTabsStore().newWorkspaceTab()).toBe(true)
+    const target = useViewTabsStore().frontTab!.id
+    await useViewTabsStore().showTab(compactTab)
     await flushPromises()
     fakeApi().app.changeWorkspace.mockClear()
-    expect(await view.moveToTab(view.paneOfFile('f.md')!, target)).toBe(true)
+    expect(await useViewTabsStore().moveToTab(useViewTabsStore().paneOfFile('f.md')!, target)).toBe(true)
     await flushPromises()
-    expect(view.frontTab!.id).toBe(target)
+    expect(useViewTabsStore().frontTab!.id).toBe(target)
     const expected: StoredLayout = { root: file('s.md'), active: 0 }
     expect(writesOf(compact)).toEqual([{ kind: 'update-view', id: compact, layout: expected }])
   })

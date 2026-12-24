@@ -56,15 +56,20 @@ async function allowed(request: PromptRequest, current: Current) {
 
 type Resolved = NonNullable<Awaited<ReturnType<typeof resolveSession>>>
 
+const instanceOf = (account: string = targets.background.instanceId) => {
+  const parsed = v.safeParse(instanceId, account)
+  return parsed.success ? parsed.output : undefined
+}
+
 /** Warum das Konto einer bestehenden Session wartet; ein anderer Anbieter als Claude prüft seines selbst. */
 async function holdOf(
   { accounts }: Pick<Parts, 'accounts'>,
   request: PromptRequest,
-  account = targets.background.instanceId as string,
+  account: string | undefined,
   id?: SessionId
 ) {
-  const parsed = v.safeParse(instanceId, account)
-  return parsed.success ? accounts?.stop(request, parsed.output, id) : undefined
+  const instance = instanceOf(account)
+  return instance && accounts?.stop(request, instance, id)
 }
 
 /** Weckt die Session; ein Grund heißt, sie läuft nicht oder ihr Stand ist offen. */
@@ -82,9 +87,16 @@ async function sendExisting(parts: Parts, request: PromptRequest, session: Resol
   const { terminals } = parts
   const original = session.location === 'app' ? terminals.terminalForInput(id) : undefined
   if (session.location === 'app' && !original) return failed
+  const instance = instanceOf(session.account)
+  // Auch eine schon offene Session bekommt nichts, wenn ihr Konto im Projekt aus ist.
+  const off = () => instance && parts.accounts?.off(request, instance)
+  const before = off()
+  if (before) return { reason: before }
   if (!(await confirmSession(parts, request, session, text))) return failed
   const approved = async () => (await stillSelected(parts, request, session)) && (await allowed(request, current))
   if (!current() || !(await approved())) return failed
+  const late = off()
+  if (late) return { reason: late }
   if (!original) {
     const stopped = await wake(parts, { ...request, stillAllowed: approved }, session)
     if (stopped) return stopped
@@ -94,7 +106,7 @@ async function sendExisting(parts: Parts, request: PromptRequest, session: Resol
   const delivered = await deliverPrompt(
     {
       current,
-      stillAllowed: request.stillAllowed,
+      stillAllowed: async () => !off() && (await request.stillAllowed()) && !off(),
       verifyTarget: () => stillSelected(parts, request, session, true),
       connection: () =>
         terminals.terminalOwner(id)?.id === page.id ? (original ?? terminals.terminalForInput(id)) : undefined,
