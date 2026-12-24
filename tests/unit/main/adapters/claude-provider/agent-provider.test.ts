@@ -125,10 +125,12 @@ describe('Agent-Provider für Claude-Sessions', () => {
     if ('reason' in prepared) throw new Error(prepared.reason)
     expect(sessions.attach(prepared)).toMatchObject({ ok: true, value: { file: 'claude' } })
     expect(claudeTerminal).toHaveBeenCalledExactlyOnceWith(['attach', attachId])
-    const historyOf = vi.fn(async () => [{ kind: 'message' as const, role: 'user' as const, text: 'Hallo' }])
+    const historyOf = vi.fn(async () => ({
+      value: [{ kind: 'message' as const, role: 'user' as const, text: 'Hallo' }]
+    }))
     expect(await sessions.historyOf({ historyOf }, sessionId)).toEqual({
       ok: true,
-      value: [{ kind: 'message', role: 'user', text: 'Hallo' }]
+      value: { value: [{ kind: 'message', role: 'user', text: 'Hallo' }] }
     })
     expect(historyOf).toHaveBeenCalledExactlyOnceWith(sessionId)
   })

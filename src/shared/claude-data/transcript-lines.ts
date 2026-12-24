@@ -113,6 +113,8 @@ interface MessageLine {
   message: Json
   /** Der Wert des Feldes `entrypoint`, ungeprüft. */
   entrypoint: unknown
+  /** Der Ordner, in dem Claude Code gerade arbeitet, ungeprüft. */
+  cwd: unknown
   /** Die Zeile stammt aus einer Session im Hintergrund (`claude --bg`). */
   background: boolean
   /** Wann die Zeile entstand, in Millisekunden seit 1970; `NaN`, wenn sie es nicht sagt. */
@@ -141,6 +143,7 @@ export function messageLine(line: string): MessageLine | undefined {
     role: entry['type'],
     message: isRecord(entry['message']) ? entry['message'] : {},
     entrypoint: entry['entrypoint'],
+    cwd: entry['cwd'],
     background: entry['sessionKind'] === 'bg',
     at: typeof entry['timestamp'] === 'string' ? Date.parse(entry['timestamp']) : NaN
   }

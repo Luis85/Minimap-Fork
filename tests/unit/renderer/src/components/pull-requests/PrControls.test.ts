@@ -222,6 +222,9 @@ describe('Prüfung am Commit', () => {
     blocked()
     await view.setProps({ pr: item({ github }), inspection })
     blocked()
+    await view.setProps({ pr, inspection: { ...inspection, incomplete: true } })
+    blocked()
+    expect(view.text()).toContain('Diff unvollständig')
     await view.setProps({
       pr,
       inspection: {

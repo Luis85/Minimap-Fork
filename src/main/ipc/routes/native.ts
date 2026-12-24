@@ -1,6 +1,5 @@
 import { isClaudeInstance } from '../../../shared/accounts/instance'
-import { startNative } from './start-native'
-import { remoteShares, type RemoteSources } from './remote-control'
+import { remoteShares, type RemoteSources } from '../../remote-control'
 import { verifyPreview } from '../../sessions'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import type { LaunchTransfer } from './handoff-terminal'
@@ -15,7 +14,7 @@ import type { NativeAgentProvider, NativeReply } from '../../ports/native-agent-
 import type { Connection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { NativeSessions, NativeAutomations } from '../../sessions'
-import { createNativeTeam, createNativeMail } from '../../sessions'
+import { createNativeTeam, createNativeMail, startNative } from '../../sessions'
 import type { AppRouter } from '../sender'
 import type { ChatPreview } from '../../chat-preview'
 import type { NativeExtensions } from '../../ports/native-extensions'
@@ -310,14 +309,11 @@ export function routeNative(
     start: (input, page) =>
       write(page, input.sessionId, async (item) => {
         const scope = scopeOf(page)
-        return startNative(
-          item,
-          input,
+        return startNative(item, input, {
           gate,
-          () => scope.alive && rootOf(page) === item.entry.environment && !observing(page, input.sessionId),
-          undefined,
-          (draft) => glanceFor(page, draft)
-        )
+          current: () => scope.alive && rootOf(page) === item.entry.environment && !observing(page, input.sessionId),
+          glanceOf: (draft) => glanceFor(page, draft)
+        })
       }),
     interrupt: (input, page) => write(page, input.sessionId, (item) => item.interrupt(input)),
     // Eine beobachtende Ansicht verdichtet nicht (`write`); lesen darf sie das Protokoll.

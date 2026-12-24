@@ -16,6 +16,8 @@ import { packageTickets, type PackageSources } from '../../routes/package-source
 import type { CoreContext } from '../core-context'
 import { defineMainPlugin } from '../define'
 import { createPullRequestEvents } from './events'
+import { pullRequestSessions } from './sessions'
+import { pullRequestViews } from './view'
 
 /** Was der Teil aus dem Zusammenbau braucht (`core`); `routeAll` prüft beim Übersetzen, dass `RouteDependencies` es hat. */
 interface PullRequestsCore {
@@ -59,9 +61,18 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
       remote: (root) => core.ports.pullRequestGit.claims(root),
       machine: () => core.machine.identity()
     })
-    return { ...service, claims, watch: createPullRequestEvents(core, context, claims) }
+    return {
+      service: { ...service, claims, watch: createPullRequestEvents(core, context, claims) },
+      view: pullRequestViews(core, service),
+      sessions: pullRequestSessions(service)
+    }
   },
-  routes(router, { core }, { provided: service }) {
+  // Für die Fernsteuerung (remote-control/12, 13); der Kern reicht es weiter, ohne diese Erweiterung zu kennen.
+  capabilities: {
+    'pull-request-view': ({ provided }) => provided.view,
+    'pull-request-sessions': ({ provided }) => provided.sessions
+  },
+  routes(router, { core }, { provided: { service } }) {
     const root = (sender: Connection) => core.registry.environmentOf(sender)?.path
     const absent = { reason: 'unavailable' } as const
     return {
@@ -119,11 +130,11 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
   },
   // Ein offener Ordner startet sie: Seine Autopiloten hören auf Pull Requests, ohne dass jemand die Seite öffnet.
   contributes: {
-    environmentOpened: ({ provided }, root) => provided.watch.open(root),
+    environmentOpened: ({ provided }, root) => provided.service.watch.open(root),
     // Die Bedingungen eines Workflowschritts am Pull Request (workflows/73).
-    pullRequestFacts: ({ provided }) => provided.watch.facts,
+    pullRequestFacts: ({ provided }) => provided.service.watch.facts,
     // Der Anspruch vor dem Start eines Autopiloten (workflows/85).
-    pullRequestClaims: ({ provided }) => provided.claims.port,
+    pullRequestClaims: ({ provided }) => provided.service.claims.port,
     // Dieselben Vorlagen wie in der Ansicht (Slot `autopilotTemplates`), für Vorschläge der Agenten (workflows/78).
     autopilotTemplates: () => ({ of: autopilotTemplates })
   }

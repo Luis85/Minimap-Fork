@@ -50,3 +50,10 @@ it('ordnet Terminalantworten bis zur nächsten Eingabe zu und begrenzt den Verla
   expect(list).toHaveLength(100)
   expect(list[0]).toMatchObject({ ordinal: 101, prompt: '100', output: 'A\n\nB', steps: [{ kind: 'subagent' }] })
 })
+it('nimmt das Ziel eines Werkzeugs nicht in die Schritte eines Terminals auf (remote-control/05)', () => {
+  const [turn] = terminalTurns('s', 'claude', [
+    { kind: 'message', role: 'user', text: 'Los' },
+    { kind: 'tool', name: 'Bash', subagent: false, target: 'npm test' }
+  ])
+  expect(turn!.steps).toEqual([{ kind: 'tool', name: 'Bash', state: 'unknown', output: '' }])
+})

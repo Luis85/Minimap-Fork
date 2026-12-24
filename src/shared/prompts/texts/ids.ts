@@ -94,6 +94,12 @@ export const PROMPT_TEXT_SPECS = {
     placeholders: ['start.pr', 'start.base', 'block.pull-request'],
     locked: [marker('retro/pr-{{start.pr}}')]
   },
+  // Aus einer fremden Session in einen neuen Chat (remote-control/07, `shared/prompts/handover.ts`): Rahmen und Namen
+  // der Teile; die Teile selbst folgen als Zitat mit `> ` je Zeile.
+  'handover.frame': { placeholders: ['block.untrusted'], limit: 2000 },
+  'handover.ask': { placeholders: [], limit: 200 },
+  'handover.latest': { placeholders: [], limit: 200 },
+  'handover.files': { placeholders: [], limit: 200 },
   /** Zusammenfassung der Antworten eines Rats (Mail). */
   'mail.summary': { placeholders: [] },
   // Studio (cli-aufrufe/22): Zeilen der Prompts für Clickdummy, Recherche und Interview; Kopfzeile und Daten setzt der Code.

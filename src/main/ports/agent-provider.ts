@@ -3,10 +3,9 @@ import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { CallRefusal } from '../../shared/cli-calls/types'
 import type { Failure } from '../../shared/failure'
 import type { Refused } from '../../shared/file-problem'
-import type { HistoryEntry } from '../../shared/session'
 import type { AttachId, ListedAgent, ShellResult, StartInput } from '../../shared/sessions/provider-io'
 import type { PreparedCall, StartCheck } from './agent-cli'
-import type { LocatedSession, SessionMetadata, TranscriptIndex } from './agent-session-data'
+import type { LocatedSession, SessionMetadata, TranscriptIndex, HistoryRead } from './agent-session-data'
 
 export type SessionResult<T> = { ok: true; value: T } | { ok: false; failure: Failure }
 type SessionEnv = Readonly<Record<string, string>>
@@ -123,7 +122,7 @@ export interface AgentSessions {
   historyOf(
     index: Pick<TranscriptIndex, 'historyOf'>,
     ...args: Parameters<TranscriptIndex['historyOf']>
-  ): Promise<SessionResult<HistoryEntry[]>>
+  ): Promise<SessionResult<HistoryRead>>
   /** Die bestehenden Statusproben ohne Modellaufruf. */
   probes: {
     probeList(): Promise<ShellResult>

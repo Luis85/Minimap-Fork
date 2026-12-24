@@ -119,7 +119,10 @@ export type NativeDraft = v.InferOutput<typeof draft>
 export const native = {
   remote: request('native.remote', {
     in: remoteSettings,
-    out: v.union([remoteInfo, v.strictObject({ reason: v.picklist(['certificate', 'network', 'unavailable', 'off']) })])
+    out: v.union([
+      remoteInfo,
+      v.strictObject({ reason: v.picklist(['certificate', 'network', 'unbuilt', 'unavailable', 'off']) })
+    ])
   }),
 
   mail: request('native.mail', { in: sessionId, out: reply(mailState), reads: true }),

@@ -166,8 +166,10 @@ export function combine(state: ProjectState, local: PullRequest[]): PullRequest[
     remote.delete(key)
     joinIdentity(state, p)
     remember(state, p)
+    const updatedAt = Math.max(p.updatedAt ?? 0, linked.updatedAt ?? 0)
     return {
       ...p,
+      ...(updatedAt > 0 && { updatedAt }),
       assignees: linked.assignees,
       github: linked.github,
       merged: p.merged || linked.merged,

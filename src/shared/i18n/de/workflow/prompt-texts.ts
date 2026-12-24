@@ -44,6 +44,7 @@ export const promptTexts = {
     'document-review': 'Dokument-Prüfung',
     workflow: 'Workflow-Auftrag',
     autopilot: 'Autopiloten',
+    handover: 'Übernahme aus einer Session',
     mail: 'Mail',
     ollama: 'Ollama',
     'ollama-result': 'Ollama: Werkzeugergebnisse',
