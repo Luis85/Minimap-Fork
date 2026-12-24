@@ -130,15 +130,15 @@ function started<T>(minimap: IssuedSessionServer | undefined, start: () => T): T
   }
 }
 
-interface ServerStart {
+export interface ServerStart {
   plan: PreparedCall
   file: string
   home: string
   minimap?: IssuedSessionServer
 }
 
-/** Startet den vorbereiteten Aufruf des App Servers (`codex.chat`) mit stehenden Pipes. */
-function connect(
+/** Startet den vorbereiteten Aufruf des App Servers (`codex.chat`, `codex.turn`) mit stehenden Pipes. */
+export function connect(
   { plan, file, home, minimap }: ServerStart,
   account: string,
   owners: CheckoutOwners | undefined

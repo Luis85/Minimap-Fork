@@ -1,3 +1,4 @@
+import { inboxProgram } from '../inbox-program'
 import { lstat, open, readFile } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
 import {
@@ -84,13 +85,7 @@ export function claudeTurnSettings(platform: Places): ClaudeTurnSettings {
   }
 
   return {
-    async managedMcpCommand() {
-      const base = process.resourcesPath
-      if (!platform.id || !base || !isAbsolute(base)) return
-      const file = join(base, 'bin', platform.id === 'win32' ? 'minimap-inbox.exe' : 'minimap-inbox')
-      const info = await lstat(file).catch(() => undefined)
-      if (info?.isFile()) return file
-    },
+    managedMcpCommand: () => inboxProgram(platform.id),
     async savedBackgroundOptions(attachId, sessionId, cwd, modes) {
       const folder = await configDir()
       return folder !== undefined && savedBackgroundOptions(folder, attachId, sessionId, cwd, modes)

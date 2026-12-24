@@ -17,6 +17,7 @@ import { codexCalls } from '@tests/fakes/codex-calls'
 import { programsOver } from '@tests/fakes/programs'
 import { localServer } from '@src/main/adapters/codex/process'
 import { probeProtocol } from '@src/main/adapters/codex/protocol'
+import { codexTurns } from '@src/main/adapters/codex/agent-turns'
 import { codexTerminal } from '@src/main/adapters/codex/terminal'
 import { codexQuota } from '@src/main/adapters/quota/codex'
 
@@ -30,7 +31,15 @@ const { access, mkdir, mkdtemp, stat, rm, readFile, execFile, spawn } = vi.hoist
   execFile: vi.fn(),
   spawn: vi.fn()
 }))
-vi.mock('node:fs/promises', () => ({ access, mkdir, mkdtemp, stat, rm, readFile }))
+vi.mock('node:fs/promises', () => ({
+  access,
+  mkdir,
+  mkdtemp,
+  stat,
+  rm,
+  readFile,
+  realpath: async (path: string) => path
+}))
 vi.mock('node:child_process', () => ({ execFile, spawn }))
 
 /** Vor dem Ersatz von `process` gelesen. */
@@ -230,6 +239,36 @@ it.each([
   expect(spawn).toHaveBeenCalledOnce()
   expectRecorded('codex-chat/' + name, recorded(spawn.mock.calls[0]))
 })
+
+it.each(['read-only', 'workspace', 'full'] as const)(
+  'App Server eines Agenten-Turns mit %s wie aufgezeichnet',
+  async (capabilityProfile) => {
+    const programs = programsOver({ find: async () => ({ file: codex }), version: async () => 'codex-cli 0.175.0' })
+    const turns = codexTurns({
+      calls: calls({ programs }),
+      platform: 'win32',
+      inboxProgram: async () => 'C:\\Minimap\\minimap-inbox.exe'
+    })
+    const abort = new AbortController()
+    const id = '00000000-0000-4000-8000-000000000001' as never
+    const events = turns.startTurn(
+      {
+        ...{ cwd: 'C:\\Repo\\Projekt' as never, threadId: 't', agentId: 'a', deliveryId: 'd', runId: 'r' },
+        ...{ session: { kind: 'new', id }, prompt: 'Prüfe', capabilityProfile, deadline: Date.now() + 60_000 },
+        managedMcp: { handle: 'a'.repeat(64) }
+      },
+      abort.signal
+    )
+    const ended = (async () => {
+      for await (const _event of events);
+    })()
+    await vi.waitFor(() => expect(spawn).toHaveBeenCalledOnce())
+    expectRecorded('codex-turn/' + capabilityProfile, recorded(spawn.mock.calls[0]))
+    abort.abort()
+    spawn.mock.results[0]?.value.emit('exit')
+    await ended
+  }
+)
 
 it.each([
   ['ohne-prompt', ''],
