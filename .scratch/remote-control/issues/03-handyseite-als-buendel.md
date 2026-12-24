@@ -39,3 +39,4 @@ Plan: [Ausbau](../specs/ausbau.md) · Entscheidungen 6
 ## Comments
 
 - Gebaut in Welle 1 (2a82aeeca, f4c902fc7, 0df6e1c36, 79c9cc366), Prüfung am Ende. Offen: Start aus dem Paket, echtes Handy, WebKit.
+- Start der gebauten App (`npm run build`, `--test-remote-control`, eigenes Netz): Seite, Skript, Stile, Manifest 200 mit der erwarteten Richtlinie, `/sessions` ohne Anmeldung 401. Der Start aus dem Paket (asar) steht noch aus.
