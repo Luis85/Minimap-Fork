@@ -5,6 +5,7 @@
  * alle gewählt, damit nichts still aufhört. Eine Wahl speichert sofort, nur in den App-Daten.
  */
 import { computed, ref } from 'vue'
+import { choiceAllows } from '../../../../shared/accounts/instance'
 import type { AccountView } from '../../../../shared/accounts/account'
 import { useMessages } from '../../composables/use-i18n'
 import { reportError } from '../../errors/report-error'
@@ -16,6 +17,12 @@ const t = useMessages()
 const store = useProviderSettingsStore()
 const saving = ref(false)
 const failed = ref(false)
+/** Hier gewählt, aber durch einen Ordner darüber aus: Das lässt sich nur dort ändern. */
+const offAbove = computed(() =>
+  props.accounts
+    .filter(({ id }) => !choiceAllows(store.current?.inheritedAccounts, id) && choiceAllows(chosen.value, id))
+    .map(({ name }) => name)
+)
 const chosen = computed(() => store.current?.folderAccounts)
 
 async function save(event: Event, ids: AccountView['id'][] | undefined): Promise<void> {
@@ -57,5 +64,6 @@ function toggle(event: Event, id: AccountView['id']) {
       />
     </SettingsRow>
   </div>
+  <p v-if="offAbove.length" class="settings-section-state">{{ t.accounts.offAbove(offAbove) }}</p>
   <p v-if="failed" class="settings-section-state error" role="alert">{{ t.accounts.reasons.unsaved }}</p>
 </template>

@@ -28,7 +28,7 @@ function setup() {
   }
   const accounts = new Set([work, kunde])
   const preferences = createProviderPreferences(
-    jsonProviderProfile(appData),
+    jsonProviderProfile(appData, 'posix'),
     () => primary,
     () => [primary, direct, chat, extra, ...[...accounts].map((id) => ({ instanceId: id, kind: 'terminal' as const }))],
     program
@@ -42,7 +42,7 @@ describe('Lokale Anbietereinstellungen', () => {
     (reason) => {
       const update = vi.fn()
       const prefs = createProviderPreferences(
-        jsonProviderProfile({ readChecked: () => ({ ok: false, reason }), update }),
+        jsonProviderProfile({ readChecked: () => ({ ok: false, reason }), update }, 'posix'),
         () => primary,
         () => [primary]
       )
@@ -177,6 +177,14 @@ describe('Lokale Anbietereinstellungen', () => {
     const chosen = { ...expected, folderAccounts }
     expect(preferences.save(root, { ...chosen, expected, confirm: false })).toMatchObject({ value: { folderAccounts } })
     expect(saved.get(APP_FILES.providerSettings)).toHaveProperty([`accounts:${root}`], folderAccounts)
+    // Darin und im Worktree daneben gilt sie mit, ohne dort gespeichert zu sein; ein Speichern dort bleibt möglich.
+    for (const path of [`${root}/web`, `${root}.worktrees/x`]) {
+      const below = preferences.get(absolutePath(path))
+      expect(below).toMatchObject({ value: { inheritedAccounts: folderAccounts } })
+      expect('value' in below && below.value).not.toHaveProperty('folderAccounts')
+      expect(preferences.save(absolutePath(path), { ...expected, expected, confirm: false })).toHaveProperty('value')
+    }
+    expect(preferences.get(root)).not.toHaveProperty('value.inheritedAccounts')
     const other = preferences.get(absolutePath('/b'))
     expect('value' in other && other.value).not.toHaveProperty('folderAccounts')
     expect(preferences.save(root, { ...expected, expected, confirm: false })).toEqual({ reason: 'stale' })
@@ -202,7 +210,7 @@ describe('Lokale Anbietereinstellungen', () => {
 
 it('meldet einen Abbruch zwischen Vorgaben und Ordnerregel und behält die frühere Sperre', () => {
   const { appData } = memoryAppData({ [APP_FILES.providerPolicy]: { [root]: { trusted: false } } })
-  const store = jsonProviderProfile(appData)
+  const store = jsonProviderProfile(appData, 'posix')
   const prefs = createProviderPreferences(
     store,
     () => primary,

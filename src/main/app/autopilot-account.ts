@@ -3,7 +3,7 @@
  * Wahl wie im Fenster. Die Prüfung vor dem Start läuft, bevor der Zusammenbau steht, und liest darum selbst.
  */
 import { FIRST_ACCOUNT } from '../../shared/accounts/account'
-import { choiceAllows, defaultAccountOf, isClaudeInstance } from '../../shared/accounts/instance'
+import { accountAllowed, defaultAccountOf, isClaudeInstance } from '../../shared/accounts/instance'
 import { knownNeed } from '../../shared/autopilot/account-wait'
 import { AUTOPILOT_PATH } from '../../shared/autopilot/autopilot-profile'
 import { startSettingsOf } from '../../shared/autopilot/config'
@@ -60,8 +60,7 @@ export function commandAccount(
   const id = settings && defaultAccountOf(settings)
   const missing = { folder: undefined, check: async () => refusalFailure('account-missing') }
   if (!id) return missing
-  if (!choiceAllows(settings.folderAccounts, id))
-    return { folder: undefined, check: async () => refusalFailure('account-off') }
+  if (!accountAllowed(settings, id)) return { folder: undefined, check: async () => refusalFailure('account-off') }
   if (id === FIRST_ACCOUNT.id)
     return { folder: undefined, check: async ({ agentProvider }, start) => agentProvider.sessions.checkStart?.(start) }
   const register = createAccounts({

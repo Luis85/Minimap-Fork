@@ -50,7 +50,7 @@ function setup(settings: Record<string, unknown>, folders = ['/konten/arbeit', '
       accountFolders: memoryAccountFolders(folders).folders,
       platform: { id: 'linux', claudeDir: () => '/c' } as never
     },
-    { accounts: storedFile(appData, APP_FILES.accounts), providers: jsonProviderProfile(appData) },
+    { accounts: storedFile(appData, APP_FILES.accounts), providers: jsonProviderProfile(appData, 'posix') },
     root,
     { info: vi.fn(), warn: vi.fn() } as never
   )
@@ -76,6 +76,7 @@ it.each([
   ['entfernt oder unbekannt', { account: 'claude:weg' }, undefined, 'account-missing'],
   ['nicht lesbar', { defaults: { fremd: true } }, undefined, 'account-missing'],
   ['im Projekt aus', { account: 'claude:arbeit', [`accounts:${root}`]: ['claude'] }, undefined, 'account-off'],
+  ['im Projekt darüber aus', { account: 'claude:arbeit', 'accounts:/': ['claude'] }, undefined, 'account-off'],
   ['doppelt', { account: 'claude:doppelt' }, undefined, 'account-duplicate'],
   ['nicht erreichbar', { account: 'claude:arbeit' }, [], 'account-unreachable']
 ])('weicht nicht aus, wenn das Standardkonto %s ist', async (_name, settings, folders, kind) => {

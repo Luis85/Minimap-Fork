@@ -10,7 +10,7 @@ import { nextOptions } from '../sessions/native-options'
 import * as messages from '../sessions/native-queue'
 import { beginPlan, rejectPlan } from '../sessions/native-plan'
 import { api } from '../app/api'
-import { choiceAllows } from '../../../shared/accounts/instance'
+import { accountAllowed } from '../../../shared/accounts/instance'
 import { useProviderSettingsStore } from '../stores/provider-settings'
 import { useNativeChatStore, type Draft } from '../stores/native-chat'
 import { useMarkdownHandoffStore } from '../stores/markdown-handoff'
@@ -122,6 +122,12 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
       delete requested.shell
     }
   }
+  /** Gründe am Konto stehen auch bei Zwischenruf und Warteschlange da, samt Knopf (mehrere-konten/19, 20). */
+  function accountStopped(cause: NativeReason) {
+    if (cause !== 'account-off' && cause !== 'wrong-account') return
+    reason.value = cause
+    refused.value = true
+  }
   async function sendMessage(
     message: ReturnType<typeof messages.capture>,
     commandId: string,
@@ -165,7 +171,10 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     busy.value = true
     try {
       const result = await store.steer({ sessionId, runId: state.runId, text })
-      if ('reason' in result) return false
+      if ('reason' in result) {
+        accountStopped(result.reason)
+        return false
+      }
       if (draft.text === text) draft.text = ''
       return true
     } catch {
@@ -194,6 +203,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
       const result = await sendMessage(item, commandId, after)
       if ('reason' in result) {
         queue.failed = true
+        accountStopped(result.reason)
         return
       }
       queue.items.shift()
@@ -295,7 +305,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
   // Ist das Konto wieder an, geht es ohne weiteren Klick weiter (mehrere-konten/19).
   const settings = useProviderSettingsStore()
   watch(
-    () => !!snapshot.value && choiceAllows(settings.current?.folderAccounts, snapshot.value.providerId),
+    () => !!snapshot.value && accountAllowed(settings.current, snapshot.value.providerId),
     (on) => void (on && reason.value === 'account-off' && retry())
   )
   return {

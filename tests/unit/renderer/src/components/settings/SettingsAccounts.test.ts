@@ -312,6 +312,13 @@ describe('Standardkonto (mehrere-konten/06, C2)', () => {
       expect(box(wrapper, first.id).element.checked).toBe(true)
       expect(box(wrapper, work.id).element.checked).toBe(false)
     })
+    it('nennt Konten, die ein übergeordnetes Projekt ausschaltet', async () => {
+      const { wrapper, setPreferences } = await setup()
+      setPreferences({ inheritedAccounts: [first.id] } as never)
+      await useProviderSettingsStore().load()
+      await flushPromises()
+      expect(wrapper.text()).toMatch(/Durch das übergeordnete Projekt aus: .*Arbeit/)
+    })
     it('fehlt ohne offenen Ordner und bei einem einzigen Konto', async () => {
       expect((await setup([first, work], false)).wrapper.find(only).exists()).toBe(false)
       mounted?.unmount()

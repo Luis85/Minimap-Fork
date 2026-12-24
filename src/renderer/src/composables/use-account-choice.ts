@@ -1,6 +1,6 @@
 import { computed, onMounted, ref, watch, type Ref } from 'vue'
 import { FIRST_ACCOUNT, type AccountState, type AccountView } from '../../../shared/accounts/account'
-import { choiceAllows, defaultAccountOf, isClaudeInstance } from '../../../shared/accounts/instance'
+import { accountAllowed, defaultAccountOf, isClaudeInstance } from '../../../shared/accounts/instance'
 import type { ProviderTarget } from '../../../shared/sessions/provider-target'
 import { accountReadiness, stateWord } from '../settings/accounts'
 import { useAccountsStore } from '../stores/accounts'
@@ -24,7 +24,7 @@ export function useAccountChoice(selected: Ref<ProviderTarget | undefined>) {
   const signingIn = ref(false)
   const claude = computed(() => !!selected.value && isClaudeInstance(selected.value.instanceId))
   /** Ob das Konto in diesem Projekt an ist (mehrere-konten/18). */
-  const isOn = (account: string) => choiceAllows(providers.current?.folderAccounts, account)
+  const isOn = (account: string) => accountAllowed(providers.current, account)
   const accounts = computed(() =>
     store.accounts
       .filter(({ provider, id: key }) => provider === FIRST_ACCOUNT.provider && isOn(key))

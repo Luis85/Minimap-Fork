@@ -70,8 +70,8 @@ export function createProviderPreferences(
   function save(root: AbsolutePath, input: SavePreferences): Reply {
     const previous = get(root)
     if ('reason' in previous) return previous
-    // Dateiwahl und letzte Auswahl werden separat gespeichert und hier nie überschrieben.
-    const { file: _file, last: _last, ...baseline } = previous.value
+    // Dateiwahl, letzte Auswahl und die Auswahl darüber werden separat gespeichert und hier nie überschrieben.
+    const { file: _file, last: _last, inheritedAccounts: _inherited, ...baseline } = previous.value
     const { confirm, expected } = input
     if (!isDeepStrictEqual(expected, baseline)) return { reason: 'stale' }
     if (!validTargets(input)) return invalid

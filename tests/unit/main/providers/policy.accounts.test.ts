@@ -6,10 +6,13 @@ import { createProviderPolicy } from '@src/main/providers'
 const work = 'claude:arbeit'
 const customer = 'claude:kunde'
 function policyOf(settings: Record<string, unknown>, rules: Record<string, unknown> = {}) {
-  const profile = jsonProviderProfile({
-    readChecked: (name: string) => ({ ok: true, value: name.includes('policy') ? rules : settings }),
-    update: () => {}
-  } as never)
+  const profile = jsonProviderProfile(
+    {
+      readChecked: (name: string) => ({ ok: true, value: name.includes('policy') ? rules : settings }),
+      update: () => {}
+    } as never,
+    'posix'
+  )
   return createProviderPolicy(profile.rules, 'posix', 'claude', undefined, undefined, undefined, profile.accountChoices)
 }
 const chat = (instanceId: string) => ({ instanceId, kind: 'native' }) as const
@@ -35,6 +38,8 @@ describe('Auswahl der Konten eines Projekts', () => {
   it('gilt in Unterordnern und in einem Worktree neben dem Projekt, nicht im Nachbarordner', () => {
     expect(policy.accountOn('/kunde/web', work)).toBe(false)
     expect(policy.accountOn('/kunde', work, '/kunde.worktrees/x')).toBe(false)
+    expect(policy.accountOn('/kunde.worktrees/x', work)).toBe(false)
+    expect(policy.accountOn('/kunde.worktrees/x', customer)).toBe(true)
     expect(policy.accountOn('/kunde-2', work)).toBe(true)
   })
   it('sperrt Chat und Turn des ausgeschalteten Kontos und nennt beim Angebot den Grund', async () => {
@@ -62,7 +67,7 @@ describe('Auswahl der Konten eines Projekts', () => {
     expect(broken.accountOn('/alles', 'claude')).toBe(true)
   })
   it('lässt kein Konto zu, wenn die Einstellungen nicht lesbar sind', () => {
-    const profile = jsonProviderProfile({ readChecked: () => ({ ok: false }), update: () => {} } as never)
+    const profile = jsonProviderProfile({ readChecked: () => ({ ok: false }), update: () => {} } as never, 'posix')
     expect(profile.accountChoices()).toBeUndefined()
     const closed = createProviderPolicy(
       () => [],

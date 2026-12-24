@@ -5,6 +5,7 @@
 import { isAccountHold, type AccountHoldReason } from '../../shared/cli-calls/types'
 import { isClaudeInstance } from '../../shared/accounts/instance'
 import type { SessionId } from '../../shared/brands'
+import type { InstanceId } from '../../shared/sessions/provider-target'
 import type { ClaudeCli } from '../ports/claude-cli'
 import type { UnattendedAccount } from '../ports/unattended-account'
 import type { PromptRequest } from '../workflows'
@@ -18,6 +19,8 @@ export function workflowAccounts(accounts: UnattendedAccount, cli: Pick<ClaudeCl
     account: ReturnType<UnattendedAccount['of']>,
     id?: SessionId
   ): Promise<AccountHoldReason | undefined> {
+    // Ein anderer Anbieter prüft sein Konto selbst; nur die Auswahl des Projekts gilt auch für ihn (mehrere-konten/18).
+    if (account && !isClaudeInstance(account)) return accounts.isOn(environment, account) ? undefined : 'account-off'
     const hold = await accounts.hold(account, environment)
     // Ein Limit ohne Zeitpunkt hebt der Nutzer auf, indem er den Schritt wiederholt.
     if (hold && !(hold.reason === 'rate-limited' && hold.open && pastLimit)) return hold.reason
@@ -25,15 +28,16 @@ export function workflowAccounts(accounts: UnattendedAccount, cli: Pick<ClaudeCl
     return isAccountHold(failure?.kind) ? failure.kind : undefined
   }
   return {
-    /** Das Konto einer neuen Session von Claude oder warum sie wartet; ein anderer Anbieter prüft seines selbst. */
+    /** Das Konto einer neuen Session von Claude oder warum sie wartet; bei einem anderen Anbieter nur, warum. */
     async start(
       request: Request,
-      instance: string
+      instance: InstanceId
     ): Promise<{ account?: ReturnType<UnattendedAccount['of']> } | { reason: AccountHoldReason }> {
-      if (!isClaudeInstance(instance)) return {}
-      const account = accounts.of(request.environment)
+      const claude = isClaudeInstance(instance)
+      const account = claude ? accounts.of(request.environment) : instance
       const reason = await stop(request, account)
-      return reason ? { reason } : { account }
+      if (reason) return { reason }
+      return claude ? { account } : {}
     },
     stop
   }

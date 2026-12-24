@@ -14,9 +14,9 @@ import { defaultAccountOf } from '../../../shared/accounts/instance'
 import { api } from '../app/api'
 import { useSettingsStore } from './settings'
 
-/** Was der gespeicherte Stand ohne `last` und `file` ist: `expected` für die Prüfung auf Änderungen von anderswo. */
+/** Was der gespeicherte Stand ohne `last`, `file` und `inheritedAccounts` ist: `expected` für die Prüfung auf Änderungen von anderswo. */
 export function expectedOf(value: ProviderPreferences): SavePreferences['expected'] {
-  const { file: _file, last: _last, ...input } = value
+  const { file: _file, last: _last, inheritedAccounts: _inherited, ...input } = value
   return input
 }
 

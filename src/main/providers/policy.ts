@@ -1,4 +1,5 @@
 import { choiceAllows, providerOfInstance } from '../../shared/accounts/instance'
+import { choiceAt } from '../../shared/accounts/project-choice'
 import { containsPath, type PathPlatform } from '../../shared/path-containment'
 import {
   permitsProvider,
@@ -39,16 +40,11 @@ export function createProviderPolicy(
 ) {
   /**
    * Ob das Konto in diesem Projekt an ist (mehrere-konten/18, D19). Es zählt jede Auswahl, in deren Ordner die Umgebung
-   * oder der Arbeitsordner liegt: Worktrees liegen oft neben dem Projekt, darum nennt der Aufrufer beide.
+   * oder der Arbeitsordner liegt: Worktrees können an einem eigenen Ort liegen, darum nennt der Aufrufer beide.
    */
   function accountOn(root: string, instanceId: string, cwd = root): boolean {
     const read = choices()
-    if (!read) return choiceAllows([], instanceId)
-    return read.every(
-      ([folder, choice]) =>
-        choiceAllows(choice, instanceId) ||
-        (!containsPath(folder, root, platform) && !containsPath(folder, cwd, platform))
-    )
+    return choiceAllows(read ? choiceAt(read, [root, cwd], platform) : [], instanceId)
   }
   const rules = (root: string, cwd = root) => localRules(data, platform, root, cwd)
   const ruled = (root: string, use: ProviderUse, cwd = root) =>

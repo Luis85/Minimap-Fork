@@ -27,7 +27,7 @@ export interface ProviderUse {
   // Nur Angebot oder Öffnen eines leeren Chats. Vor dem Senden gilt die konkrete Auswahl.
   preview?: boolean
   /**
-   * Laufende Arbeit oder das Lesen einer bestehenden Session: Welche Konten im Projekt an sind, gilt dafür nicht
+   * Laufende Arbeit, das Lesen einer bestehenden Session oder eine Vorprüfung, der eine des Kontos folgt: Welche Konten im Projekt an sind, gilt dafür nicht
    * (mehrere-konten/19, D20). Alle anderen Regeln gelten weiter.
    */
   existing?: boolean

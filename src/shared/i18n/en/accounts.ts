@@ -42,6 +42,7 @@ export const accounts: typeof de = {
   onlyChosen: 'Selected accounts only',
   chosen: 'Accounts in this project',
   offHere: (name) => `${name} · off in this project`,
+  offAbove: (names) => `Off through the parent project: ${names.join(', ')}`,
   unread: (names) => `Sessions of ${names.map((name) => `“${name}”`).join(', ')} not readable`,
   states: {
     'signed-in': 'signed in',

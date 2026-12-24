@@ -49,6 +49,8 @@ export const executableFile = v.pipe(
 export const preferences = v.strictObject({
   ...fields,
   last: v.nullable(providerTarget),
+  /** Die Auswahl eines Ordners darüber oder des Hauptprojekts eines Worktrees; gilt mit, ist hier nicht änderbar. */
+  inheritedAccounts: v.exactOptional(projectAccounts),
   file: v.nullable(executableFile)
 })
 export type ProviderPreferences = v.InferOutput<typeof preferences>

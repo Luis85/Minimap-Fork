@@ -48,6 +48,8 @@ export const accounts = {
   onlyChosen: 'Nur ausgewählte Konten',
   chosen: 'Konten in diesem Projekt',
   offHere: (name: string) => `${name} · in diesem Projekt aus`,
+  /** Durch die Auswahl eines Ordners darüber oder des Hauptprojekts eines Worktrees aus. */
+  offAbove: (names: readonly string[]) => `Durch das übergeordnete Projekt aus: ${names.join(', ')}`,
   /** Über der Sessionliste, solange sie unvollständig ist (mehrere-konten/03). */
   unread: (names: readonly string[]) => `Sessions von ${names.map((name) => `„${name}“`).join(', ')} nicht lesbar`,
   states: {

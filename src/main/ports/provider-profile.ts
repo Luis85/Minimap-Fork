@@ -1,13 +1,9 @@
 import type { InferOutput } from 'valibot'
+import type { ProjectChoices } from '../../shared/accounts/project-choice'
 import type { AbsolutePath } from '../../shared/brands'
 import type { ProviderTarget } from '../../shared/sessions/provider-target'
 import type { EnvironmentPolicy } from '../../shared/sessions/provider-policy'
-import type {
-  AccountDefaults,
-  globalPreferences,
-  ProviderPreferences,
-  SavePreferences
-} from '../../shared/provider-settings'
+import type { globalPreferences, ProviderPreferences, SavePreferences } from '../../shared/provider-settings'
 
 type Defaults = InferOutput<typeof globalPreferences>
 type Saved = { reason: 'storage' } | undefined
@@ -19,5 +15,5 @@ export interface ProviderProfile {
   /** Ein nicht lesbarer Bestand sperrt alle Ordner, eine defekte Regel nur ihren Bereich. */
   rules(): [string, EnvironmentPolicy | undefined][] | undefined
   /** Die Konten je Projekt (mehrere-konten/18); wie `rules`: unlesbar sperrt alles, ein defekter Eintrag sein Projekt. */
-  accountChoices(): [string, AccountDefaults['folderAccounts']][] | undefined
+  accountChoices(): ProjectChoices | undefined
 }

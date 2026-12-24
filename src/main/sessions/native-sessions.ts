@@ -386,7 +386,8 @@ export function createNativeSessions(
     runningCount,
     ...history,
     refusal: (root: AbsolutePath, id: NativeSnapshot['providerId']) => refusalFor(id)(root, root),
-    canProbe: (root: AbsolutePath, id: NativeSnapshot['providerId']) => !!providerFor(id) && accessFor(id)(root, root),
+    canProbe: (root: AbsolutePath, id: NativeSnapshot['providerId'], options?: Pick<ProviderUse, 'existing'>) =>
+      !!providerFor(id) && accessFor(id)(root, root, options),
     ...nativeFolderCatalog(providerFor, () => [...providers.values()], accessFor, files),
     overview,
     providerFor,
