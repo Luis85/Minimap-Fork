@@ -3,6 +3,7 @@
  * auf dem Rechner, erst `read` fragt GitHub.
  */
 import type { ImplOf } from '../../../../shared/capabilities'
+import type { PrReason } from '../../../../shared/pull-requests'
 import { glanceOf, MAX_TICKETS, prTickets, viewOf, type createPullRequests, type PrParts } from '../../../pull-requests'
 import { workflowConfigOf } from '../../../workflow'
 import type { PackageSources } from '../../routes/package-sources'
@@ -11,7 +12,7 @@ type Service = Pick<ReturnType<typeof createPullRequests>, 'list' | 'inspect'>
 type Parts = Pick<PrParts, 'git' | 'files'> &
   Pick<PackageSources, 'boardConfig'> & { workContexts: Pick<PrParts['workContexts'], 'projectId'> }
 
-const refusal = (reason: string) => ({ reason: reason === 'busy' ? 'busy' : 'unavailable' }) as const
+const refusal = (reason: PrReason) => ({ reason: reason === 'busy' ? 'busy' : 'unavailable' }) as const
 
 export function pullRequestViews(parts: Parts, service: Service): ImplOf<'pull-request-view', 'main'> {
   return {

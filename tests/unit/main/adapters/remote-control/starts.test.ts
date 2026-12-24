@@ -11,7 +11,6 @@ import { pairedDevice } from './paired-device'
 
 const cleanups: (() => unknown)[] = []
 afterEach(async () => {
-  vi.useRealTimers()
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup()
 })
 
@@ -137,15 +136,9 @@ it('sagt nach kurzer Zeit, dass ein Start noch läuft, statt die Verbindung abla
   let finish = () => {}
   const work = new Promise<{ reason: 'setup' }>((resolve) => (finish = () => resolve({ reason: 'setup' })))
   const start = vi.fn<RemoteStarts['start']>(() => work)
-  const phone = await pairedDevice(computer({ start }).chat, cleanups, { start: true })
-  const setTimer = vi.spyOn(globalThis, 'setTimeout')
+  const phone = await pairedDevice(computer({ start }).chat, cleanups, { start: true }, 1)
   const input = order()
-  const first = phone.call('/start', input)
-  await expect.poll(() => setTimer.mock.calls.some(([, ms]) => ms === 6000)).toBe(true)
-  const late = setTimer.mock.calls.find(([, ms]) => ms === 6000)![0] as () => void
-  late()
-  expect((await first).status).toBe(202)
-  setTimer.mockRestore()
+  expect((await phone.call('/start', input)).status).toBe(202)
   finish()
   expect(JSON.parse((await phone.call('/start', input)).data)).toEqual({ reason: 'setup' })
 })

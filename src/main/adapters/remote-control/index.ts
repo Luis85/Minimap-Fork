@@ -43,11 +43,11 @@ const CONTENT_SECURITY_POLICY =
  */
 const PATIENCE_MS = 6000
 
-/** Der Wert, oder nichts, wenn er in dieser Zeit nicht da ist; die Arbeit läuft weiter. */
-async function soon<T>(work: Promise<T>): Promise<{ value: T } | undefined> {
+/** Der Wert, oder nichts, wenn er nach `patienceMs` nicht da ist; die Arbeit läuft weiter. */
+async function soon<T>({ patienceMs }: RequestScope, work: Promise<T>): Promise<{ value: T } | undefined> {
   let timer: ReturnType<typeof setTimeout> | undefined
   const late = new Promise<undefined>((resolve) => {
-    timer = setTimeout(() => resolve(undefined), PATIENCE_MS)
+    timer = setTimeout(() => resolve(undefined), patienceMs)
   })
   try {
     return await Promise.race([work.then((value) => ({ value })), late])
@@ -84,16 +84,19 @@ interface RequestScope {
   chat: RemoteChat
   devices: Devices
   finish: Finish
+  patienceMs: number
   allowed(): boolean
 }
 
-/** Was der Server ohne Anmeldung liefert: die Seite selbst, ohne Daten aus Sessions. */
-interface Assets {
+/** Die Seite selbst, die der Server ohne Anmeldung und ohne Daten aus Sessions liefert, und wie lange er wartet. */
+interface Serving {
   page: PageFiles
   icons?: Icons | undefined
+  /** Ohne Angabe `PATIENCE_MS`. */
+  patienceMs?: number | undefined
 }
 
-function assets(url: string, devices: Devices, finish: Finish, { page, icons }: Assets) {
+function assets(url: string, devices: Devices, finish: Finish, { page, icons }: Serving) {
   switch (url) {
     case '/manifest.webmanifest':
       return finish(200, manifest, 'application/manifest+json')
@@ -166,7 +169,7 @@ async function readStarts(scope: RequestScope, project?: string) {
   const { starts } = chat
   if (!devices.starts(token)) return finish(403)
   if (project === undefined) return reply(scope, starts.projects())
-  const offer = await soon(starts.offer(project))
+  const offer = await soon(scope, starts.offer(project))
   if (!allowed()) return finish(401)
   if (!devices.starts(token)) return finish(403)
   if (!offer) return finish(202)
@@ -178,7 +181,7 @@ async function readPulls(scope: RequestScope, id?: string) {
   const { pulls } = scope.chat
   if (!pulls.available()) return scope.finish(404)
   const work: Promise<object | undefined> = id === undefined ? pulls.list() : pulls.read(id)
-  const answer = await soon(work)
+  const answer = await soon(scope, work)
   if (!answer && scope.allowed()) return scope.finish(202)
   // Die Erweiterung kann während des Lesens ausgehen.
   reply(scope, pulls.available() ? answer?.value : undefined)
@@ -189,19 +192,20 @@ async function readPullSessions(id: string, scope: RequestScope) {
   const { devices, token, chat } = scope
   const { pulls } = chat
   if (!pulls.available()) return scope.finish(404)
-  const answer = await soon(pulls.sessions(id))
+  const answer = await soon(scope, pulls.sessions(id))
   if (!answer && scope.allowed()) return scope.finish(202)
   const shown = answer?.value && pulls.available() ? { ...answer.value } : undefined
   if (shown && !devices.starts(token)) delete shown.startIn
   reply(scope, shown)
 }
 
-async function start(input: unknown, { chat, allowed, devices, token, finish }: RequestScope) {
+async function start(input: unknown, scope: RequestScope) {
+  const { chat, allowed, devices, token, finish } = scope
   const order = v.safeParse(remoteStart, input)
   if (!order.success) return finish(400)
   const authorized = () => allowed() && devices.starts(token)
   if (!authorized()) return finish(403)
-  const started = await soon(chat.starts.start(order.output, authorized))
+  const started = await soon(scope, chat.starts.start(order.output, authorized))
   if (!allowed()) return finish(401)
   if (!started) return finish(202)
   finish(200, JSON.stringify(started.value), 'application/json')
@@ -279,16 +283,17 @@ async function respond(
   response: ServerResponse,
   chat: RemoteChat,
   devices: Devices,
-  files: Assets
+  serving: Serving
 ) {
   const finish = finishResponse(response)
   const { headers, socket, method, url = '' } = request
   const host = socket.localAddress + ':' + socket.localPort
   if (!trusted(request, host) || !chat.current()) return finish(403)
   if (method === 'HEAD' && url === remotePaths.health) return finish(204)
-  if (method === 'GET' && assets(url, devices, finish, files) !== false) return
+  if (method === 'GET' && assets(url, devices, finish, serving) !== false) return
   const token = headers.authorization?.match(/^Bearer ([0-9a-f]{32,64})$/)?.[1] ?? ''
-  const scope = { token, chat, devices, finish, allowed: () => chat.current() && devices.allows(token) }
+  const { patienceMs = PATIENCE_MS } = serving
+  const scope = { token, chat, devices, finish, patienceMs, allowed: () => chat.current() && devices.allows(token) }
   if (method === 'POST' && url === remotePaths.pair) return pair(request, scope)
   if (!scope.allowed()) return finish(401)
   if (method === 'GET') return read(url, response, scope)
@@ -320,14 +325,14 @@ export function listen(
   chat: RemoteChat,
   { key, cert, address, custom = false }: { key: string; cert: string; address: string; custom?: boolean },
   devices: Awaited<ReturnType<typeof pairing>>,
-  files: Assets,
+  serving: Serving,
   port = 47831,
   platform?: PlatformId
 ): ReturnType<RemoteControl> {
   const server = createServer(
     { key, cert, minVersion: 'TLSv1.2', requestTimeout: 10000, headersTimeout: 5000, handshakeTimeout: 5000 },
     (req, res) => {
-      void respond(req, res, chat, devices, files).catch(() => res.destroy())
+      void respond(req, res, chat, devices, serving).catch(() => res.destroy())
     }
   )
   server.maxConnections = 64
