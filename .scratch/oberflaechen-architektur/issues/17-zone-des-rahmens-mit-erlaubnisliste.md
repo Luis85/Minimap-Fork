@@ -20,6 +20,8 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
   - Prüfung: standard · Zone gegen die Tabelle „Einteilung“ abgeglichen · manual
 - [ ] Ein neuer Import aus der Zone in eine Komponente, ein reines Modul, einen Store oder ein Composable eines Bereichs lässt `npm run quality:change` scheitern.
   - Prüfung: standard · Probe-Import in einem Wegwerf-Commit ist rot · manual
+- [ ] Die Erlaubnisliste liegt je Zielbereich in einer eigenen Datei, ein Eintrag je Zeile: Umzüge verschiedener Bereiche laufen nebeneinander und ändern so nie dieselbe Datei.
+  - Prüfung: standard · Ein Bereich, eine Datei; der Test liest alle Dateien des Ordners · test
 - [ ] Die heutigen Importe (Nachzählung: 205 in 72 Dateien, dazu die 16 Fachdateien im Rahmen) stehen als Erlaubnisliste im Repo. Ein Test scheitert, wenn ein Eintrag dazukommt oder ein Eintrag bleibt, dessen Import es nicht mehr gibt.
   - Prüfung: standard · Unit-Test, rot bei neuem und bei verwaistem Eintrag · test
 - [ ] Der Ausgangswert steht im Plan unter „Ziel“ mit dem Datum der Messung.

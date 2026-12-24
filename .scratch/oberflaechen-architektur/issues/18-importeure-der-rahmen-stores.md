@@ -14,6 +14,8 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 
 ## Abnahmekriterien
 
+- [ ] Die Listen liegen je Bereich der importierenden Dateien in einer eigenen Datei, ein Eintrag je Zeile: Umzüge verschiedener Bereiche ändern so nie dieselbe Datei.
+  - Prüfung: standard · Ein Bereich, eine Datei; der Test liest alle Dateien des Ordners · test
 - [ ] Je Rahmen-Store gibt es eine Liste der Dateien außerhalb des Rahmens, die ihn importieren (Store `view`: 142 Dateien unter `src` nach der Nachzählung).
   - Prüfung: standard · Zählung im Kommentar stimmt mit der Liste · manual
 - [ ] Ein Test scheitert, wenn eine Liste einen Eintrag führt, dessen Import es nicht mehr gibt. Neue Importe meldet er in Stufe 0 nur; scharf stellt ihn Ticket 25.

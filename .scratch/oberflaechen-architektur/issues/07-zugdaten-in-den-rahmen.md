@@ -20,7 +20,7 @@
   - Prüfung: standard · Modul ohne Zustand auf Modulebene, Tests ohne Rücksetzen über Fälle hinweg · manual
 - [ ] Ziehen aus Explorer, Raster-Popup, Seitenleiste und Kopfzeile eines Feldes wirkt wie vorher.
   - Prüfung: standard · vier Wege in der echten App gezogen (`npm run live`, eigenes Profil) · manual
-- [ ] `npm run check:fast`, die betroffenen E2E (`node tests/e2e/run.mjs --affected`) und `npm run quality:change` sind grün, ohne neuen Befund; der CI-Lauf des Pull Requests ist grün.
+- [ ] `npm run check:fast`, die betroffenen E2E (`node tests/e2e/run.mjs --affected`) und `npm run quality:change` sind grün, ohne neuen Befund; der CI-Lauf am Draft-PR des Tickets ist grün (`Entwurf grün`).
   - Prüfung: standard · Ergebnis der Läufe im Kommentar · manual
 
 ## Comments

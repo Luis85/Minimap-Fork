@@ -20,7 +20,7 @@
   - Prüfung: standard · Zählung im Kommentar · manual
 - [ ] Verhalten unverändert; Tests ändern sich nur in Importen.
   - Prüfung: standard · Diff der Tests zeigt nur Importe · manual
-- [ ] `npm run check:fast`, die betroffenen E2E (`node tests/e2e/run.mjs --affected`) und `npm run quality:change` sind grün, ohne neuen Befund; der CI-Lauf des Pull Requests ist grün.
+- [ ] `npm run check:fast`, die betroffenen E2E (`node tests/e2e/run.mjs --affected`) und `npm run quality:change` sind grün, ohne neuen Befund; der CI-Lauf am Draft-PR des Tickets ist grün (`Entwurf grün`).
   - Prüfung: standard · Ergebnis der Läufe im Kommentar · manual
 
 ## Comments
