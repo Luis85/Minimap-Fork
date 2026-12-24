@@ -27,6 +27,8 @@ github: null
 
 Die lokale PR-Retro kann Codex-Verbrauch getrennt ausweisen. Claude Code behält seine bisherigen Regeln und seine Standardausgabe. Vier Codex-Skills helfen bei Auftrag, Umsetzung, Review und Retro.
 
+**Vorhaben:** neben der Roadmap
+
 ## Tickets
 
 Direkter Auftrag zu P0 und P1, keine separaten Tickets.
