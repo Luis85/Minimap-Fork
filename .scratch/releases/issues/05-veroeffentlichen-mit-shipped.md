@@ -2,7 +2,9 @@
 
 **What to build:** „Veröffentlichen …“ auf der Seite eines offenen Releases listet die nicht erledigten Tickets im Umfang, lässt jedes in ein anderes offenes Release verschieben oder weglassen und schreibt nach dem Diff Status, `release_date` und die erledigten Tickets als `shipped`; danach ist das Release fest.
 
-Plan: [Releases](../spec.md), D2, D4, D5, D9, D10, D13; Festlegungen 2, 7, 8.
+Plan: [Releases](../spec.md), D4, D5, D9, D10, D13, D24, D25; Festlegungen 2, 7, 8. Clickdummy: „Veröffentlichen …“ in `Dialoge.vue` (Zustand `#veroeffentlichen`).
+
+**Anforderungen:** A7
 
 **Type:** task
 
@@ -19,13 +21,13 @@ Plan: [Releases](../spec.md), D2, D4, D5, D9, D10, D13; Festlegungen 2, 7, 8.
 - [ ] Der Diff zeigt alle betroffenen Dateien: im veröffentlichten Release `status: "released"`, `release_date` und `shipped` mit genau den erledigten Tickets; in jedem Ziel-Release die neuen Einträge `- ticket: <bereich>/NN` (D5).
   - Prüfung: standard · Unit-Test der Änderung für ein Release mit Epic, Feature und Ticket im Umfang · manual
 - [ ] Geschrieben wird über das Schreiben mehrerer Dateien aus 03: kein Schreiben, wenn sich eine Datei geändert hat; erst die Ziel-Releases, zuletzt das veröffentlichte (Festlegung 8).
-  - Prüfung: standard · Test mit einem von außen geänderten Ziel-Release schreibt keine Datei · manual
+  - Prüfung: review · Test mit einem von außen geänderten Ziel-Release schreibt keine Datei · manual
 - [ ] Nach dem Veröffentlichen lesen Seite und Fortschritt `shipped`; neue Tickets im Epic oder Feature zählen nicht mehr; die Oberfläche bietet kein Wiederöffnen (D5, D9).
   - Prüfung: standard · Komponententest: neues Ticket im Feature nach dem Veröffentlichen ändert den Fortschritt nicht · manual
 - [ ] Ein Ticket, das schon in einem anderen offenen Release steht, kann dorthin verschoben werden, ohne doppelt zu erscheinen (D10).
   - Prüfung: standard · Unit-Test: kein zweiter Eintrag im Ziel-Release · manual
-- [ ] Minimap baut, taggt und veröffentlicht dabei nichts auf GitHub (D2).
-  - Prüfung: standard · kein Aufruf von Git oder `gh` im Ablauf, geprüft im Review · manual
+- [ ] „Veröffentlichen …“ schreibt nur Release-Dateien und startet nichts (D25); danach steht das Release unter „Abgeschlossen“ (D24).
+  - Prüfung: review · kein Aufruf von Git oder `gh` im Ablauf; Komponententest sieht das Release in der Liste „Abgeschlossen“ · manual
 - [ ] Texte nur aus dem Katalog `src/shared/i18n/de/` und `src/shared/i18n/en/`, keine Erklärtexte; Aussehen in der echten App geprüft.
   - Prüfung: review · Screenshot des Dialogs unter `## Comments` · manual
 - [ ] `npm run check:fast`, `npm run quality:change` und die CI des Pull Requests sind grün.
@@ -36,3 +38,5 @@ Plan: [Releases](../spec.md), D2, D4, D5, D9, D10, D13; Festlegungen 2, 7, 8.
 - 2026-12-20, angelegt aus dem Grilling (Spec D1 bis D11).
 
 - 2026-12-20 · Übergabe an den Autopilot.
+
+- 2026-12-24 · Angepasst an D24 und D25: schreibt nur, startet nichts; die Pipeline ist Ticket 13. Teilt die Seite eines Releases mit 08, 10, 11 und 12.

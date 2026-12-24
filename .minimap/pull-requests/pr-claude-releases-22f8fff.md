@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-claude-releases-22f8fff"
 title: "Releases: Spec, ADR 0042 und Tickets"
-stage: "design"
+stage: "refinement"
 claim:
   status: "open"
   since: null
@@ -13,7 +13,7 @@ branch: "claude/releases"
 base: "main"
 worktree: null
 created_at: "2026-12-20T12:25:54Z"
-updated_at: "2026-12-24T07:36:36.711Z"
+updated_at: "2026-12-24T08:48:09.911Z"
 github:
   number: 284
   url: "https://github.com/MichaelKayos/Minimap/pull/284"
@@ -23,41 +23,41 @@ github:
   author: "Luis85"
   assignees: []
   labels:
-    - "stage:design"
+    - "stage:refinement"
   milestone: null
-  head_sha: "d18146085923bd911c73dc641e539811e5fca34c"
+  head_sha: "83f5d0083ad22fb3bb2d24ae3e1863d8465b3557"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
-  mergeable: "conflicting"
-  merge_state: "dirty"
+  mergeable: "mergeable"
+  merge_state: "unstable"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 3
+    passing: 8
     failing: 0
-    pending: 0
-    skipped: 20
+    pending: 16
+    skipped: 9
     failing_names: []
-  additions: 387
-  deletions: 0
-  changed_files: 9
-  commits: 2
+  additions: 4220
+  deletions: 8
+  changed_files: 25
+  commits: 8
   comments: 0
   closing_issues: []
   created_at: "2026-12-20T12:25:54Z"
-  updated_at: "2026-12-24T07:36:35Z"
+  updated_at: "2026-12-24T08:48:08Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-24T07:36:36.711Z"
+  synced_at: "2026-12-24T08:48:09.911Z"
 ---
 
 # Releases: Spec, ADR 0042 und Tickets
 
-`pr-claude-releases-22f8fff` · [#284](https://github.com/MichaelKayos/Minimap/pull/284) · Stufe: design
+`pr-claude-releases-22f8fff` · [#284](https://github.com/MichaelKayos/Minimap/pull/284) · Stufe: refinement
 
 Entwurf des Features **Releases** aus dem Grilling: Releases planen und festhalten (Version, Name, geplantes und tatsächliches Datum, Status) und ihren Umfang aus Epics, Features und Tickets bilden.
 
@@ -78,3 +78,4 @@ Nur Dokumente, kein App-Code. Bauen, Tags und GitHub-Releases bleiben in der Pak
 - 2026-12-24 · Luis85 · Schneller Lauf nach dem Merge von `origin/main` (`npm run check:fast -- d18146085`): Typen und oxlint bestanden; Vitest 1 fehlgeschlagen, 714 bestanden, 6 übersprungen. Fehlgeschlagen: `tests/unit/main/adapters/claude-data/sdk-listing.test.ts › Agent SDK gegen das Fixture-Home › listet die Sessions wie in expected/sessions.json` mit `HookTimeoutError: Hook timed out in 10000ms` (Rechner unter Last, der Zweig ändert dort nichts). Zweiter Lauf über die Entwürfe des Clickdummys: bestanden.
 - 2026-12-24 · Luis85 · Schneller Lauf über den Clickdummy (Runde 1): Typen und oxlint bestanden; Vitest 1 fehlgeschlagen, 574 bestanden, 2 übersprungen. Fehlgeschlagen: `tests/unit/main/workflows/monitor/wertstrom.test.ts › geht nach einem Neustart der App von selbst weiter, sobald die Phase beantwortet ist` mit `TestTimeoutError: Test timed out in 30000ms` (parallel liefen Bau und Bildschirmfotos); allein wiederholt: 4 von 4 bestanden.
 - 2026-12-24 · Luis85 · Runde 1 des Clickdummys abgenommen: D15 bestätigt, D22 (lose Tickets in einem eigenen Ordner), D23 (Freigabekriterien als Liste mit Ticket-Bezug), D24 und D25 mit abgenommen. Schneller Lauf danach: Typen und oxlint bestanden; Vitest 3 fehlgeschlagen, 572 bestanden, 2 übersprungen, alle drei in `tests/unit/main/ipc/plugins/design-studio/studio-design-systems-delete.test.ts` mit `TestTimeoutError: Test timed out in 5000ms` (Rechner unter Last); allein wiederholt: 12 von 12 bestanden.
+- 2026-12-24 · Luis85 · Verfeinert: D26 (Sammel-Feature für lose Tickets), D27 (Meldungen als `follow_ups`), D28 (Pipeline wartet auf `release-workflow/04`); Dateiformat um `criteria`, `follow_ups` und Release Notes ergänzt; Tickets 02 bis 06 angepasst, 07 bis 13 neu. Bau aller baubaren Tickets freigegeben („Alles Baubare“), 13 wartet.

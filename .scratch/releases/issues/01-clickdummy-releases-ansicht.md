@@ -4,6 +4,8 @@
 
 Plan: [Releases](../spec.md), D4, D5, D6, D9, D10, D11, D14 bis D21; Festlegungen 1, 2, 7; Use Cases UC1 bis UC11.
 
+**Anforderungen:** A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11
+
 **Type:** prototype
 
 **Status:** ready-for-human

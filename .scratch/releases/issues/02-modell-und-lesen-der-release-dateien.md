@@ -2,17 +2,17 @@
 
 **What to build:** Reine Funktionen in `src/shared/` lesen eine Release-Datei mit Valibot je Feld, prüfen die Version nach SemVer, lösen den Umfang über Epics, Features und Tickets auf und rechnen den Fortschritt aus; dazu Tests und das Dateiformat in der Doku des Trackers.
 
-Plan: [Releases](../spec.md), D1, D3, D4, D5, D10, D11, D12, D13; Festlegungen 1 bis 7; [ADR 0042](../../../docs/adr/0042-releases-als-markdown-dateien-im-backlog.md). Vorbilder: `src/shared/agent-profiles/model.ts`, `src/shared/environment-file/read.ts`.
+Plan: [Releases](../spec.md), D1, D3, D4, D5, D10, D11, D12, D13, D23, D27; Festlegungen 1 bis 7, 10, 12; [ADR 0042](../../../docs/adr/0042-releases-als-markdown-dateien-im-backlog.md). Vorbilder: `src/shared/agent-profiles/model.ts`, `src/shared/environment-file/read.ts`.
+
+**Anforderungen:** A4, A12
 
 **Type:** task
-
-**Blocked by:** 01
 
 **Status:** ready-for-agent
 
 ## Abnahmekriterien
 
-- [ ] Lesen der Frontmatter je Feld (`schema_version`, `version`, `name`, `planned_release_date`, `release_date`, `status`, `scope`, `shipped`) mit Valibot, ohne Casts; `isRecord` aus `src/shared/util/as-object.ts` ist der einzige Objekt-Wächter. Ein ungültiges Feld gilt als nicht gesetzt, die übrigen bleiben; unbekannte Schlüssel bleiben unbeachtet (D11).
+- [ ] Lesen der Frontmatter je Feld (`schema_version`, `version`, `name`, `planned_release_date`, `release_date`, `status`, `scope`, `shipped`, `criteria`, `follow_ups`) mit Valibot, ohne Casts; `isRecord` aus `src/shared/util/as-object.ts` ist der einzige Objekt-Wächter. Ein ungültiges Feld gilt als nicht gesetzt, die übrigen bleiben; unbekannte Schlüssel bleiben unbeachtet (D11).
   - Prüfung: standard · Unit-Tests zeigen je Feld einen ungültigen Wert, der als nicht gesetzt gilt, während die anderen Felder gelesen werden · manual
 - [ ] Der Zustand der Datei ist gültig, teilweise ungültig (mit den betroffenen Feldern und Einträgen) oder ungültig mit einem Grund aus der geschlossenen Menge der Spec (`unreadable`, `no-frontmatter`, `invalid-yaml`, `newer-schema`, `invalid-version`, `version-mismatch`), als Ergebnis, nie als Ausnahme.
   - Prüfung: standard · je Grund ein Unit-Test; „veröffentlicht“ ohne `release_date` ergibt teilweise ungültig (D4) · manual
@@ -24,10 +24,12 @@ Plan: [Releases](../spec.md), D1, D3, D4, D5, D10, D11, D12, D13; Festlegungen 1
   - Prüfung: standard · Unit-Tests mit Epic, Feature, Ticket, Überschneidung, fehlendem Ziel und ungültigem Eintrag · manual
 - [ ] Der Fortschritt zählt erledigte Tickets nach `isDone` (`src/shared/workflow/board.ts`) gegen alle Tickets des Umfangs, mit dem Nenner nach D12 der Spec. Ein veröffentlichtes Release zählt aus `shipped`, nicht aus dem Umfang.
   - Prüfung: standard · Unit-Tests für offenes und veröffentlichtes Release, mit `wontfix` und archivierten Tickets · manual
+- [ ] `criteria` liest Einträge mit `title` und entweder `ticket` oder `done` (Festlegung 10), `follow_ups` Ticket-Kennungen wie `shipped` (Festlegung 12); ein ungültiger Eintrag gilt als nicht gesetzt und erscheint als Problem der Datei, die übrigen bleiben.
+  - Prüfung: standard · Unit-Tests mit gültigen Einträgen, einem Eintrag mit beiden Schlüsseln, einem ohne Titel und einer falschen Kennung · manual
 - [ ] Je Ticket ergibt sich, in wie vielen offenen Releases es steht (D10).
   - Prüfung: standard · Unit-Test mit einem Ticket in zwei offenen und einem veröffentlichten Release ergibt 2 · manual
 - [ ] Das Format der Release-Datei steht in `docs/agents/issue-tracker.md` in einem eigenen Abschnitt, mit Verweis auf die Spec und ADR 0042.
-  - Prüfung: standard · Abschnitt nennt Pfad, Felder, Umfang und `shipped` wie die Spec · manual
+  - Prüfung: standard · Abschnitt nennt Pfad, Felder, Umfang, `shipped`, `criteria`, `follow_ups` und den Abschnitt `## Release Notes` wie die Spec · manual
 - [ ] `npm run check:fast`, `npm run quality:change` und die CI des Pull Requests sind grün.
   - Prüfung: standard · grüner CI-Lauf des Commits unter `## Comments` · manual
 
@@ -38,3 +40,5 @@ Plan: [Releases](../spec.md), D1, D3, D4, D5, D10, D11, D12, D13; Festlegungen 1
 - 2026-12-20 · Übergabe an den Autopilot.
 
 - 2026-12-24 · Wartet auf 01: D17 bis D21 erweitern das Dateiformat (Tickets ohne Feature, Freigabekriterien, Stand der Pipeline).
+
+- 2026-12-24 · Runde 1 abgenommen: wartet nicht mehr auf 01. Dazu `criteria` und `follow_ups` (D23, D27).

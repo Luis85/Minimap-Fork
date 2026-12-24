@@ -51,3 +51,7 @@ npm run clickdummy:build -- releases/releases-ansicht   # dist/clickdummy.html, 
 | `&ungueltig` | ungültige Datei mit Grund |
 | `&last` | Lastdaten: sieben offene, zwölf abgeschlossene Releases |
 | `&lang=en`, `&host=darwin` | Sprache, System |
+
+## Nach Runde 1 entschieden
+
+Der Clickdummy zeigt für ein Ticket ohne Feature den Pfad `.scratch/releases/tickets/NN-slug.md`. D26 ersetzt ihn: Das Ticket liegt im Sammel-Feature „Ohne Feature“ (Ticket 09). Der Reiter „Pipeline“ wartet auf `release-workflow/04` (D28, Ticket 13) und zieht bis dahin nicht nach `src/` um.
