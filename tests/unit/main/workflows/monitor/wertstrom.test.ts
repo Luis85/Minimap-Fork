@@ -1,5 +1,6 @@
 // Der Wertstrom (docs/wertstrom.md) durch Bibliothek, Freigaben, Journal und Teilläufe der App. Nur die Arbeit der
 // Agenten und die Antworten der Menschen sind gestellt.
+import { freeTickets } from '@tests/fakes/ticket-claims'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -89,6 +90,7 @@ async function setup(phases: string[], asking?: string) {
   })
   const open = () =>
     createRunMonitor({
+      claimTicket: freeTickets,
       manualRepeat: vi.fn(),
       data: jsonWorkflows(createAppData((name) => join(folder, name))),
       environment,

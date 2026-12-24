@@ -3,7 +3,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { docReaders, touchesDocs } from '../../../scripts/lib/doc-readers.mjs'
+import { DOC_RULES, docReaders, docTests, touchesDocs } from '../../../scripts/lib/doc-readers.mjs'
 
 const skill = {
   path: 'tests/unit/shared/skill.test.ts',
@@ -20,6 +20,15 @@ const helper = {
 const viaHelper = { path: 'tests/unit/shared/flow.test.ts', text: "import { flow } from './flow.testutil'" }
 const plain = { path: 'tests/unit/shared/plain.test.ts', text: "import { join } from 'node:path'" }
 const sources = [skill, doc, helper, viaHelper, plain]
+
+describe('docTests: die Suite Doku der CI (testarchitektur/100)', () => {
+  it('nimmt jeden Test auf, der Doku liest, auch einen neuen, und die Regeltests; ein Test ohne Doku bleibt draußen', () => {
+    const readme = { path: 'tests/unit/readme.test.ts', text: "readFileSync('README.md', 'utf8')" }
+    expect(docTests([...sources, readme], ['README.md'])).toEqual(
+      [skill.path, doc.path, viaHelper.path, readme.path].sort().concat(DOC_RULES)
+    )
+  })
+})
 
 describe('docReaders', () => {
   it('wählt die Tests, die den Ordner der geänderten Datei im Repository lesen', () => {

@@ -22,5 +22,9 @@ Plan: [ADR 0047](../../../docs/adr/0047-ein-server-minimap-fuer-agenten-api-und-
   - Prüfung: review · Messung je CLI im Ergebnis · manual
 - [ ] Geklärt, ob die lokale Tür heute mehrere Aufrufe einer Verbindung nebeneinander und einen Abbruch trägt (Warten bis 30 s wie `wait_for_response`, MCP `notifications/cancelled`), und was am Rahmen (`door-frames.ts`) fehlt.
   - Prüfung: review · Fundstellen und Vorschlag im Ergebnis · manual
+- [ ] Sicherheitsprüfung: Festgehalten ist, was in einem Turn von Claude nativ ohne `--safe-mode` zusätzlich wirkt (`CLAUDE.md`, Skills, Plugins, Agenten, Hooks, Slash-Befehle, verwaltete Richtlinien) und welche Argumente den Schutz ersetzen (`--setting-sources ''`, `--strict-mcp-config`, Hooks aus). Jeder Rest ist geschlossen oder als Risiko benannt. *(aus agentenwerkzeuge/04, umgezogen 2026-12-23)*
+  - Prüfung: critical · Messung mit eigenen Dateien unter `~/.claude/commands` und `~/.claude/agents`, vom Nutzer gelesen und bestätigt · manual
 
 ## Comments
+
+- 2026-12-23: Das letzte Kriterium kommt aus [agentenwerkzeuge/04](../../agentenwerkzeuge/issues/04-werkzeuge-in-nativen-sessions-ohne-safe-mode.md), das entfällt. Es betrifft den heutigen Stand, denn native Turns laufen seit dem 21. Dezember ab Werk ohne `--safe-mode`. Ein Teil ist gemessen ([Messung](../research/codex-messung/ergebnis.md)): Mit `--setting-sources ""` und `--strict-mcp-config` luden weder `CLAUDE.md` noch Skills, Plugins oder Hooks des Nutzers. Nicht gemessen sind eigene Dateien unter `~/.claude/commands` und `~/.claude/agents` und verwaltete Richtlinien. Ob die Wege von Claude angeglichen werden, entscheidet [cli-aufrufe/12](../../cli-aufrufe/issues/12-grilling-wege-angleichen.md).

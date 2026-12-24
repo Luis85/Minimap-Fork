@@ -34,6 +34,14 @@ function withoutVersion(value: Record<string, unknown> | undefined): Record<stri
 
 const UNREADABLE = { ok: false, reason: 'io' } as const
 
+/** Die Dateien, die App und Autopilot ohne Fenster zugleich ändern. */
+const SHARED: ReadonlySet<AppFile> = new Set([
+  'autopilot.json',
+  'autopilot-runs.json',
+  'autopilot-run-counts.json',
+  'worktrees.json'
+])
+
 function openLock(path: string): DatabaseSync {
   mkdirSync(dirname(path), { recursive: true })
   const lock = new DatabaseSync(path + '.lock')
@@ -61,7 +69,7 @@ export function createAppData(pathOf: (file: AppFile) => string, log?: Logger): 
 
   /** Mehrere Wächter teilen die Dateien. Die Sperre gilt vom Lesen bis zum atomaren Umbenennen. */
   function transaction(file: AppFile, path: string, write: () => StoredWrite): StoredWrite {
-    if (file !== 'autopilot.json' && file !== 'autopilot-runs.json' && file !== 'worktrees.json') return write()
+    if (!SHARED.has(file)) return write()
     const opened = attempt('app-data.lock', () => ({ lock: openLock(path) }))
     if (!('lock' in opened)) return opened
     try {

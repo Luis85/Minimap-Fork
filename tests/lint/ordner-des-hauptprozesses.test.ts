@@ -43,6 +43,9 @@ const forbidden: [string, string, string][] = [
   ['stored-file → cli-calls', inside('stored-file'), entry('cli-calls')],
   // Die Prompttexte (cli-aufrufe/15) kennen nur Ports und shared
   ['prompts → sessions', inside('prompts'), entry('sessions')],
+  // Die Whiteboards (app-whiteboards/05): nur über ihren Einstieg, und sie kennen nur environment
+  ['ipc → Inneres der Whiteboards', 'src/main/ipc/routes/probe.ts', inside('whiteboards')],
+  ['whiteboards → explorer', inside('whiteboards'), entry('explorer')],
   // Ein Weg zu Git (architecture/134): `src/main/git` und die rohen Git-Ports nur in der Erweiterung Git
   ['workflow → Logik von Git', inside('workflow'), entry('git')],
   ['independent-review → Logik von Git', inside('independent-review'), entry('git')],
@@ -79,6 +82,8 @@ const allowed: [string, string][] = [
   ['src/main/app/probe.ts', entry('cli-calls')],
   ['src/main/ipc/routes/probe.ts', entry('prompts')],
   [inside('prompts'), 'src/main/ports/probe.ts'],
+  ['src/main/ipc/routes/probe.ts', entry('whiteboards')],
+  [inside('whiteboards'), entry('environment')],
   // Ports, Adapter und shared regelt .fallowrc.jsonc.
   [inside('workflow'), 'src/main/ports/probe.ts'],
   [inside('workflow'), 'src/shared/probe.ts'],
