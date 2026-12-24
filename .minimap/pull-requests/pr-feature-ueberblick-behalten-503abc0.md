@@ -90,7 +90,7 @@ Baut auf [PR 353](https://github.com/MichaelKayos/Minimap/pull/353) auf (`eli5` 
 
 - [x] `npm run check:push` auf `7e03cb1e6`
 - [x] Skill zweimal mit einem Agenten ohne Vorwissen erprobt, Kritik eingebaut
-- [ ] `npm run check:fast`: Typen und oxlint grün; auf dem ausgelasteten Rechner scheiterten 3 von 3390 Testdateien, die erkennbaren Ursachen sind Zeitüberschreitungen. Es gilt die CI.
+- [ ] `npm run check:fast`: oxlint grün, ein Typfehler im Test danach behoben; auf dem ausgelasteten Rechner scheiterten 3 von 3390 Testdateien, die erkennbaren Ursachen sind Zeitüberschreitungen. Es gilt die CI.
 - [ ] `npm run quality:change`: für den letzten Stand nicht gelaufen (zuletzt ohne neuen Befund auf `a7746eb23`)
 - [ ] `CI grün` auf dem letzten Commit
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unten begründet
