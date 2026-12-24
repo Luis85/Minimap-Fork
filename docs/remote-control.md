@@ -5,7 +5,7 @@ Eine Kopplung gilt für diesen Rechner und dieses Minimap-Profil. Gekoppelte Ger
 ## Handy koppeln
 
 1. Handy und Rechner ins gleiche vertrauenswürdige WLAN bringen. In der Titelleiste von Minimap das Smartphone-Symbol neben der Suche öffnen und **Remote Control aktivieren** wählen.
-2. Den QR-Code mit der Handykamera scannen und im normalen Browser öffnen. Wer ihn sieht und Netzzugriff hat, kann alle laufenden Sessions des Rechners lesen und denen der offenen Projekte Aufträge senden. Der Code gilt einmal für 30 Minuten. Bei Bedarf Remote Control aus- und wieder einschalten.
+2. Den QR-Code mit der Handykamera scannen und im normalen Browser öffnen. Wer ihn sieht und Netzzugriff hat, kann alle laufenden Sessions des Rechners und die Pull Requests der offenen Projekte lesen und den Sessions der offenen Projekte Aufträge senden. Der Code gilt einmal für 30 Minuten. Bei Bedarf Remote Control aus- und wieder einschalten.
 3. Sobald das Handy unter **Gekoppelte Geräte** erscheint, die Seite im Browser als Lesezeichen speichern. Beim nächsten Mal genügt das Lesezeichen, sobald Remote Control aktiv ist.
 4. Eine Session aus der Liste wählen. Über den Pfeil oben links zurückkehren. Die Seite hält nicht abgeschickte Texte pro Session getrennt, bis die Seite neu geladen wird.
 5. Über **Weiteres Gerät koppeln** für jedes weitere Handy einen eigenen Code anfordern. Es sind bis zu 16 Geräte möglich. Vergleiche die sechs Zeichen auf dem Handy unter **Gerät → Kennung** mit der Gerätezeile am Rechner, bevor du Rechte vergibst.
@@ -14,7 +14,7 @@ Eine Kopplung gilt für diesen Rechner und dieses Minimap-Profil. Gekoppelte Ger
 
 Eine Kopplung gilt 90 Tage für das jeweilige Browserprofil. Das Handy speichert das Zugangsgeheimnis im lokalen Browserspeicher. Unter `~/.minimap-remote/` liegen auf dem Rechner ein Prüfwert, eine Gerätekennung, die Geräteart, der Ablaufzeitpunkt und die einzeln vergebenen Rechte. Nach dem Wechsel der Adresse, im privaten Modus oder nach dem Löschen der Browserdaten erneut koppeln. Frühere Kopplungen für Einzelchats erhalten keinen allgemeinen Zugriff.
 
-- Ein gekoppeltes Gerät kann alle laufenden Sessions des Rechners lesen und in offenen Projekten Aufträge senden. Diese Aufträge können über den Agenten im Rahmen seiner Rechte Änderungen bewirken.
+- Ein gekoppeltes Gerät kann alle laufenden Sessions des Rechners und die Pull Requests der offenen Projekte lesen und in offenen Projekten Aufträge senden. Diese Aufträge können über den Agenten im Rahmen seiner Rechte Änderungen bewirken.
 - **Freigaben und Terminaleingaben erlauben** ist pro Gerät anfangs ausgeschaltet. Die Option erlaubt Antworten auf Rückfragen, das Erteilen von Freigaben und die Bedienung verbundener Session-Terminals. Nur für eigene, vertrauenswürdige Geräte aktivieren. Das Handy zeigt unter **Gerät**, was ihm erlaubt ist.
 - **Sessions starten erlauben** ist ein eigenes Recht pro Gerät und anfangs ausgeschaltet, auch bei Geräten, die vor diesem Recht gekoppelt wurden. Es erlaubt neue native Sessions in offenen Projekten. Ein Entzug wirkt sofort, auch während ein Start noch läuft. Laufende native Sessions unterbrechen darf ein Gerät mit einem der beiden Rechte.
 - **Entfernen** widerruft den Zugang für ein Gerät. **Alle Geräte entfernen und beenden** beendet den Zugriff aller Geräte. **Remote Control beenden** pausiert den Zugriff bei erhaltenen Kopplungen. Bereits begonnene Aufträge laufen weiter. Angezeigte Texte können auf dem Handy sichtbar bleiben.
@@ -34,6 +34,16 @@ Beides steht auf dem Handy unter **Gerät**. **Installieren** öffnet den Instal
 - Bei unbestätigtem Start erneut **Session starten** wählen: Mit unveränderter Eingabe fragt das Handy nach demselben Start und beginnt keinen zweiten.
 
 Die Session erscheint am Rechner sofort in der Übersicht. Während eines Laufs steht bei leerem Eingabefeld **Unterbrechen** statt **Senden**.
+
+## Pull Requests auf dem Handy
+
+Der Reiter **Pull Requests** zeigt die offenen Pull Requests der offenen Projekte, die jüngste Änderung zuerst, mit Stufe, Entwurf, CI und Blockern. Filtern lässt sich nach **Meine**, **Review**, **Blockiert** und Projekt. Die Liste kommt aus dem Stand auf dem Rechner und fragt GitHub nicht; darüber steht, wie alt der letzte Abgleich je Projekt ist. Abgleichen geht nur am Rechner. Ohne die Erweiterung Pull Requests gibt es den Reiter nicht.
+
+- Erst das Öffnen eines Pull Requests liest seine Einzelheiten über das am Rechner angemeldete `gh`: Beschreibung, Tickets mit Spalte, Dateien mit Diff, Prüfungen mit Dauer und Kommentare. Der Rechner merkt sie sich 30 Sekunden.
+- Ohne Verbindung, ohne Anmeldung oder bei veraltetem Stand nennt die Seite den Grund und zeigt weiter, was der Rechner selbst weiß.
+- Das Handy kann an Pull Requests nichts ändern, egal welche Rechte es hat: Der Server hat dafür keine Adresse.
+- Texte aus GitHub gelten als fremd: Die Beschreibung steht als formatierter Text ohne wirksame Verweise und Bilder da, alles andere als reiner Text.
+- Große Pull Requests sind gekürzt, und es steht dabei: höchstens 300 Dateien, je Datei 400 Zeilen oder 20.000 Zeichen, zusammen 300.000 Zeichen Diff, die jüngsten 100 Kommentare mit je 4.000 Zeichen. Eine Datei, zu der GitHub keinen Diff liefert, etwa ein Bild, steht mit **Ohne Diff** da.
 
 ## Welche Sessions lassen sich bedienen?
 
