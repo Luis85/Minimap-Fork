@@ -17,6 +17,8 @@ import type { hostOf } from './extension-host-parts'
 import type { createLifecycle } from './lifecycle'
 import type { localToolsOf } from './offered'
 import { profileRoutes } from './route-resources'
+import { createReleases } from '../releases'
+import { workflowConfigOf } from '../workflow'
 import type { schemeParts } from './scheme-parts'
 import { wireReviews } from './wire-reviews'
 import { workContextParts, type workContextStorage } from './work-context-parts'
@@ -145,6 +147,17 @@ export function routeRequests(direct: DirectRoutes, wiring: RouteWiring): void {
       previewTickets: wiring.previewTickets,
       textSearch: parts.textSearch
     }),
+    // Der Basisordner kommt vom Board: bei jedem Lesen neu, und mit jedem Stand, den es einem Fenster zeigt.
+    releases: own(
+      createReleases({
+        files,
+        watcher: direct.watcher,
+        scopeOf: wiring.scopeOf,
+        log,
+        rootOf: async (environment) => (await workflowConfigOf({ boardConfig, files }, environment)).root,
+        onBoard: board.watch.onSnapshot
+      })
+    ),
     assistantProvider: agentProvider.turns
       ? { ...agentProvider, turns: policy.turns(agentProvider.turns) }
       : agentProvider,

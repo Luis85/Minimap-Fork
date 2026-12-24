@@ -35,6 +35,7 @@ import { routePreview } from './preview'
 import { routeImports } from './outside-import'
 import { routeProviderSection } from './provider-routes-parts'
 import { routeRecent } from './recent'
+import { routeReleases } from './releases'
 import { routeWorkContextAreas } from './work-context-areas'
 import { routeSearch } from './search'
 import { routeSessions } from './sessions'
@@ -302,6 +303,7 @@ export function routeAll(
       routeMcpProject(router, { files, registry, port: () => parts.settings.get('mcpEndpointPort') }),
       routeEnvironmentFile(router, { environmentFile: parts.environmentFile, registry }),
       routeRecent(router, parts.recentItems, files, registry, log),
+      routeReleases(router, parts),
       ...routeWorkContextAreas(router, parts),
       routeAutopilot(router, parts.autopilot, registry, prAutomation(parts)),
       routeTerminal(router, {
