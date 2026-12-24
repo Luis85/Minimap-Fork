@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 06: Offene Frage im Verlauf zeigen
 
 **What to build:** Wartet eine fremde Session auf eine Antwort, steht die Frage mit ihren Antworten am Ende des Verlaufs, nur lesbar.

@@ -33,3 +33,5 @@ Plan: [Ausbau](../specs/ausbau.md) · Entscheidungen 1
   - Prüfung: standard · Komponententest · studio
 
 ## Comments
+
+- Gebaut in Welle 2 (774db7d2b, 726978f24, 2499e4f1a, 9df6089fb), Prüfung am Ende. Grenze: Eine Claude-Session im Terminal vor ihrer ersten Nachricht fehlt weiter, wie in der App.
