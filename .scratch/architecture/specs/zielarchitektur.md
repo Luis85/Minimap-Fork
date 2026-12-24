@@ -2,7 +2,7 @@
 
 Stand: 24. Dezember 2026, Entwurf; G5 ist offen. Plan hinter dem Abschnitt [Zielarchitektur](../../../docs/architecture.md#zielarchitektur) in `docs/architecture.md`: Der Abschnitt hält fest, was gilt, dieses Dokument die Herleitung und die Einzelheiten. Ist-Erhebung auf `origin/main` `47c04a703` und den offenen Pull Requests; der Vergleich von Soll und Ist mit Hotzones steht in [`docs/review/architektur-soll-ist-2026-12-23.md`](../../../docs/review/architektur-soll-ist-2026-12-23.md).
 
-**Was entschieden ist und was Vorschlag:** Die Tabelle „Entscheidungen“ nennt je Zeile, ob der Nutzer sie am 24. Dezember 2026 getroffen hat oder ob sie ein Vorschlag aus diesem Entwurf ist. Alles andere in diesem Dokument (Aufteilung der `core`-Sonderrechte, Felder des Session-Eintrags, Konzepte aus dem App-Server von Codex, Rollen von ACP) ist Vorschlag, bis der Nutzer es mit G5 bestätigt.
+**Was entschieden ist und was Vorschlag:** Die Tabelle „Entscheidungen“ nennt je Zeile, ob der Nutzer sie am 24. Dezember 2026 getroffen hat oder ob sie ein Vorschlag aus diesem Entwurf ist. Alles andere in diesem Dokument (Aufteilung der `core`-Sonderrechte, Schnitt der Einstellungen, Felder des Session-Eintrags, Konzepte aus dem App-Server von Codex, Rollen von ACP) ist Vorschlag, bis der Nutzer es mit G5 bestätigt.
 
 ## Problem
 
@@ -40,6 +40,8 @@ Stand: 24. Dezember 2026, Entwurf; G5 ist offen. Plan hinter dem Abschnitt [Ziel
 - **A11** · muss · Prompts senden, Sessions starten und Schreiben verlangen die Stufe `control`; ohne Kopplung ist der Kern nur über Loopback erreichbar · Quelle: Nutzer 24.12.
 - **A12** · soll · Ein Nutzer kann vor dem Prompt, bei einer Freigabe und nach einem Turn eingreifen, ohne Hooks in den Werkzeugen · Quelle: Nutzer 24.12. („volle Kontrolle über seine Workflows“)
 - **A13** · muss · Ein geklontes Projekt lässt sich ohne installiertes Minimap abfragen: Es bringt Werkzeuge mit, die die Datei-Operationen des Katalogs ausführen · Quelle: Nutzer 24.12.
+- **A14** · muss · Eine Schicht im Kern führt alle Einstellungen: ein Format, ein Schreiber, Prüfung bei jedem Schreiben, ein Ereignis je Änderung · Quelle: Nutzer 24.12.
+- **A15** · muss · Jedes Plugin, Kern wie Nutzer, übergibt seine Einstellungen als Definitionen; Seite, Suche, Prüfung und Speichern entstehen daraus · Quelle: Nutzer 24.12. (Vorbild Obsidian)
 
 ## Entscheidungen
 
@@ -54,6 +56,7 @@ Stand: 24. Dezember 2026, Entwurf; G5 ist offen. Plan hinter dem Abschnitt [Ziel
 | E7 | Eine zentrale Session-Verwaltung nach dem Vorbild von Herdr Core und Orca. | Nutzer, 24.12.; die Felder und Regeln im Abschnitt „Session-Kern“ sind Vorschlag | – |
 | E8 | ACP wird ein weiteres Agent-Backend unter der Harness-Laufzeit (zuerst ein Spike), nicht der Vertrag des Ports. Minimap als ACP-Agent folgt später. | Vorschlag | ADR `0020-agent-provider` (ACP nur als Adapterstrategie) bleibt |
 | E9 | Ein von Minimap verwaltetes Projekt bringt die Werkzeuge mit, um es ohne installiertes Minimap abzufragen. | Nutzer, 24.12.; die Form im Abschnitt „Projekt-Kit“ ist Vorschlag | – |
+| E10 | Einstellungen sind eine eigene Schicht des Kerns. Jedes Plugin übergibt seine Einstellungen deklarativ, nach dem Vorbild von Obsidian ab 1.13. | Nutzer, 24.12.; der Schnitt im Abschnitt „Einstellungen“ ist Vorschlag | – |
 
 ## Schichten
 
@@ -114,7 +117,7 @@ flowchart TB
 
 | Schicht | Inhalt | Regel |
 |---|---|---|
-| Kern | Router und Verbindungen, Katalog und Tor, Ereignisstrom mit Journal, Session-Kern, Plugin-Host, Host-Dienste, Profilspeicher, Ports | Kennt kein Feature. Importiert kein Plugin. Der Session-Kern führt Einträge, Besitz und Ereignisse; wie eine Session arbeitet, wissen die Plugins Harness und Terminal (E3). |
+| Kern | Router und Verbindungen, Katalog und Tor, Ereignisstrom mit Journal, Session-Kern, Einstellungen, Plugin-Host, Host-Dienste, Profilspeicher, Ports | Kennt kein Feature. Importiert kein Plugin. Der Session-Kern führt Einträge, Besitz und Ereignisse; wie eine Session arbeitet, wissen die Plugins Harness und Terminal (E3). |
 | Kern-Plugins | Harness mit nativen Sessions, Terminal, Board, Git, Anbieter, Autopilot, Inbox, Studio, … | Tragen Operationen, Ereignisse, Fähigkeiten und Plätze der Oberfläche bei. Fest oder abschaltbar. |
 | Gesichter | Fenster-IPC, lokale Tür, MCP, HTTP mit Ereignisstrom, Plugin-API | Erzeugt aus dem Katalog. Kein Gesicht hat eigene Handler. |
 | Clients | Electron-Fenster, CLI, Agenten, Remote Control, Nutzer-Plugins | Gleichwertig. Keiner hat einen Weg am Tor vorbei. |
@@ -161,6 +164,56 @@ Die 122 `core`-Sonderrechte zerfallen in zwei Klassen:
 - Ein neues Kern-Plugin soll einen Ordner brauchen, nicht drei Teile und vier Listeneinträge.
 - Einzweck-Plätze der Oberfläche (`studioFrame`, `openQuestion`, `askAutopilotQuestion`) werden zu Fähigkeiten oder Operationen.
 - Die Abhängigkeit des Plugin-Hosts von `workflows` (Interzeptoren) ist das eine Feature im Kern; die Interzeptoren werden ein Dienst des Hosts.
+
+## Einstellungen
+
+Eine Schicht im Kern führt alle Einstellungen: was es gibt, was gilt, wer ändern darf, wo es liegt. Jedes Plugin übergibt seine Einstellungen als Definitionen; der Kern prüft, speichert, meldet Änderungen, und das Fenster zeichnet die Seite daraus (E10). Der Schnitt unten ist Vorschlag.
+
+**Heute** (`origin/main`):
+
+- Kern-Plugins deklarieren Valibot-Schemas (`definePlugin({ settings })`), Nutzer-Plugins Daten in `extension.json` mit vier Arten (`boolean`, `number`, `string`, `choice`). Zwei Formate, zwei Ablagen, zwei Namensräume; nur zwei Kern-Plugins deklarieren überhaupt etwas.
+- Die Seite ist fest verdrahtet (`SETTINGS_GROUPS` in `src/renderer/src/settings/settings-sections.ts`), ihr Suchindex von Hand gepflegt (`setting-entries.ts`). Felder aus Definitionen gibt es nur unter „Erweiterungen“.
+- Der Hauptprozess prüft den Wert einer Nutzer-Erweiterung nicht gegen ihr Manifest; eine Änderung meldet kein Ereignis. Darum halten drei Kern-Plugins das Sonderrecht `core.settings`.
+- `settings.set` meldet einen Schreibfehler nicht zurück. `settings.json` mischt Vorlieben mit Zustand der Oberfläche (`sidebarWidth`, `markdownPositions`). Daneben liegen über 15 weitere Dateien mit Einstellungen oder Zustand im Profil.
+- Außerhalb des Fensters ist keine Einstellung erreichbar. Einen allgemeinen Port für Geheimnisse gibt es nicht; `ollamaMcpServers[].env` steht im Klartext in `settings.json`.
+
+**Vorbild: Obsidian ab 1.13.** Ein Plugin beschreibt seine Einstellungen, statt die Seite zu zeichnen (`getSettingDefinitions()`); die App zeichnet, bindet über einen Schlüssel an den Wert, speichert, prüft und nimmt jede Definition in die Suche auf.
+
+| Aus Obsidian | In Minimap |
+|---|---|
+| Definition statt Zeichencode; Bindung über `key` | Übernommen. Eine Definition hat Schlüssel, Art, Vorgabe, Grenzen, Titel und Suchwörter aus dem Textkatalog. |
+| Arten: Schalter, Text, mehrzeiliger Text, Zahl, Regler, Auswahl, Datei, Ordner, Farbe | Übernommen, dazu `secret`. Heute gibt es vier. |
+| Gruppen, Listen (hinzufügen, sortieren, löschen), Unterseiten | Übernommen. Gruppen und Unterseiten passen zur zweistufigen Gliederung aus `app-rahmen/specs/einstellungen-neu.md`. |
+| Speichern bei jeder Änderung | Übernommen; „überall sofort speichern“ ist dort schon entschieden. |
+| Suche über alle Definitionen | Übernommen. Der Index entsteht aus den Definitionen, nicht von Hand. |
+| Ausweg: eine selbst gezeichnete Zeile oder Seite | Bleibt als Platz `settingsSection`. Was dort steht, speichert über dieselbe Schicht; die Suche findet nur den Titel. |
+| Definitionen enthalten Funktionen (`validate`, `visible`, `disabled`) | **Anders: reine Daten.** CLI, MCP und HTTP müssen sie ohne Fenster lesen, Nutzer-Plugins liefern sie in `extension.json`. Grenzen stehen als Felder, Bedingungen als Ausdruck über andere Schlüssel (`when: { key, equals }`). |
+| Prüfung im Fenster | **Anders: im Kern**, bei jedem Schreiben aus jeder Tür. |
+| Keine Meldung an das Plugin bei einer Änderung | **Anders:** `settings.watch` und ein Ereignis je Änderung. |
+| Eine Ablage je Plugin (`data.json`), ein Geltungsbereich | **Anders:** Geltung je Definition, siehe unten. |
+| Beschreibung unter jeder Zeile | **Anders:** Das Fenster zeigt keine Hinweissätze (Entscheidung 8 in `einstellungen-neu.md`). Eine Beschreibung dient nur `settings.describe` und der Suche. |
+
+**Regeln der Schicht:**
+
+- **Ein Format für alle.** Kern, Kern-Plugin und Nutzer-Plugin deklarieren dieselbe Definition; der Typ des Werts und sein Schema leiten sich daraus ab, nicht umgekehrt.
+- **Schlüssel gehören ihrem Besitzer:** `<plugin>.<schlüssel>`, der Kern unter eigenem Namen. Kein Plugin liest oder schreibt die Schlüssel eines anderen.
+- **Geltung je Definition:** `profile` (alle Ordner) oder `environment` (dieser Ordner). Gilt beides, gewinnt der Ordner. Die Seite nennt die Geltung als Wort (Entscheidung 2 in `einstellungen-neu.md`).
+- **Ein Schreiber, ein Port.** Nur die Schicht schreibt; Dateinamen und Fassungen kennt nur der Adapter. Eine Einstellung hat genau eine Ablage (ADR `0038`).
+- **Ergebnis statt Stille.** Schreiben antwortet mit Wert oder Grund (`unknown-key`, `invalid`, `not-allowed`, `failed`).
+- **Geheimnisse** sind eine Art der Definition. Der Wert liegt im Schlüsselbund des Systems hinter einem Port; die Datei hält nur den Verweis, Lesen antwortet mit „gesetzt“ oder „nicht gesetzt“. Hier liegen die API-Schlüssel aus E4.
+- **Einstellung ist, was der Nutzer entscheidet und eine Vorgabe hat.** Zustand der Oberfläche (Breiten, Positionen) und Bestände, die der Nutzer schreibt (Prompts, Workflows, Konten), gehören nicht in die Schicht.
+- **Entfernen ohne Rest:** Die Definitionen eines abgeschalteten Plugins verschwinden von Seite und Suche; seine Werte bleiben liegen.
+
+**Zugang:**
+
+| Wer | Weg |
+|---|---|
+| Plugin, Kern wie Nutzer | Host-Dienst `settings` mit `get`, `set`, `watch` für die eigenen Schlüssel; ersetzt das Sonderrecht `core.settings` |
+| Fenster | zeichnet die Seite aus `settings.list` und schreibt über `settings.set` |
+| CLI, MCP, HTTP | Operationen `settings.list`, `settings.describe`, `settings.get`, `settings.set`, `settings.watch`; Lesen ab Stufe `see`, Schreiben mit `control` |
+| Projekt-Kit | liest die Werte mit Geltung `environment`, soweit sie im Projektordner liegen |
+
+**Offen:** welche der über 15 Dateien Einstellungen sind und welche Bestand oder Zustand; ob eine dritte Geltung „Projekt, mit dem Team geteilt“ (im Repository) dazukommt; ob Bedingungen als Daten für die heutigen Sonderfälle reichen; der Umzug der Schlüssel ohne Namensraum.
 
 ## Session-Kern
 
@@ -352,7 +405,7 @@ Kein PR wartet auf die Harness-Laufzeit oder den Session-Kern; beide sind nicht 
 | #333 Autopiloten | in-development | Nichts, was den PR aufhält. | `autopilots.*` als Beitrag des Plugins statt im Katalog des Kerns; unbeaufsichtigte Schritte über die Harness-Laufzeit. |
 | #343 Antworten zustellen | ideation | Im Entwurf `InteractionReach` so schneiden, dass es später `sessions.send` ruft. | Zustellung über die Harness-Laufzeit. |
 | #352 Inbox | in-development | Nichts, was den PR aufhält. | `AgentTurns` geht in der Harness-Laufzeit auf. |
-| #110 Composer | design | Auf `main` bringen (4.449 Commits zurück). Entscheidung 1 ändern: Der Composer zeigt die Zeitleiste der Session. | Composer ruft `sessions.send`. |
+| #110 Composer | design | Auf `main` bringen (4.573 Commits zurück). Entscheidung 1 („Die Antwort gehört zum Composer“) präzisieren: Sie gilt für die Oberfläche; die Daten der Zeitleiste gehören der Session, der Composer zeigt sie. | Composer ruft `sessions.send`. |
 | #279 Agenten nach außen | refinement | ADR-Nummer 0041 ist auf `main` vergeben. | Die erzeugten Kopien werden Teil des Projekt-Kits. |
 | #297 Workflow-Skill über die Agenten-API | ideation, blockiert | Unverändert; hängt an #351. | – |
 | #336 Azure DevOps | in-development | Keine Änderung. | Vorbild: Ein Plugin erfüllt einen Port des Kerns als Fähigkeit. |
@@ -376,8 +429,9 @@ Abzulösen oder zu ergänzen, je mit eigenem ADR nach dieser Spec:
 3. **Session-Kern:** ein Register für alle Sessions, Operationen `sessions.*`.
 4. **Harness-Laufzeit:** Port über den heutigen Adaptern, dann `ModelApi` und das erste Modell-Backend mit Schlüssel; `AgentTurns` geht darin auf.
 5. **Bereiche in den Katalog:** Board, Terminal, Git, je Bereich ein Schritt; die CLI wächst mit.
-6. **`core`-Sonderrechte abbauen:** Host-Dienste, dann erweiterungen/38.
-7. **HTTP als Gesicht:** Remote Control auf den Katalog.
+6. **Einstellungen als Schicht:** ein Format für Kern und Plugins, Prüfung und Ereignis im Kern, dann die Seite und die Suche aus den Definitionen. Hängt an keinem der Schritte davor und kann früher beginnen.
+7. **`core`-Sonderrechte abbauen:** Host-Dienste, dann erweiterungen/38.
+8. **HTTP als Gesicht:** Remote Control auf den Katalog.
 
 ## Gates
 
@@ -386,6 +440,7 @@ Noch nicht entschieden. G5 (Architektur) trifft der Nutzer nach der Prüfung die
 ## Offen
 
 - Bedingungen der Hersteller für `claude -p` und `codex app-server` in einem Produkt Dritter: Einordnung von Minimap (lokal und quelloffen) und was für `claude -p` gilt.
+- Einstellungen (E10): die vier Fragen am Ende des Abschnitts „Einstellungen“.
 - ACP (E8) und die acht Konzepte aus dem App-Server von Codex sind Vorschläge aus den Untersuchungen; der Nutzer bestätigt sie mit G5.
 - Wer `control` erteilt, wenn kein Fenster offen ist, und wie das Tor die CLI des Besitzers von der CLI eines Agenten im selben Konto unterscheidet (Abschnitt „Ein Tor, ein Rechtemodell“). Davon hängt A4 ab.
 - Ob das Programm der App ohne Fenster als Kern genügt oder der Kern unter reinem Node Voraussetzung ist (Spike aus E2); was aus `minimap autopilot` und seiner Sperre je Ordner wird.
