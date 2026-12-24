@@ -204,6 +204,8 @@ export interface DeliveryRuntime {
   /** Wie Nachrichten zu einem Turn werden (agent-inbox/55); ohne startet jede einzeln und sofort. */
   bundling?: BundlePolicy | undefined
   now(): number
+  /** Vergangene Zeit in Millisekunden, die ein Verstellen der Uhr nicht ändert; ohne Angabe gilt `now`. */
+  elapsed?(): number
   uuid(): string
 }
 

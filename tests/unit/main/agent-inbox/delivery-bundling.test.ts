@@ -17,7 +17,10 @@ describe('Gebündelte Zustellung', () => {
   let inputs: TurnInput[]
   let answers: InboxAnswer[]
   let engine: DeliveryEngine
+  /** Vergangene Zeit, unabhängig von der Uhr des Rechners. */
+  let elapsed: number
   beforeEach(() => {
+    elapsed = 0
     vi.useFakeTimers({ now: 1_000_000 })
     lines = []
     inputs = []
@@ -54,6 +57,7 @@ describe('Gebündelte Zustellung', () => {
       {
         ...runtime,
         now: Date.now,
+        elapsed: () => elapsed,
         uuid: () => uid(next++),
         bundling: inboxBundling,
         async writeAnswer(_root, answer) {
@@ -68,7 +72,10 @@ describe('Gebündelte Zustellung', () => {
     return engine
   }
   const rows = () => engine.snapshot().deliveries
-  const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms)
+  const pass = (ms: number) => {
+    elapsed += ms
+    return vi.advanceTimersByTimeAsync(ms)
+  }
   const observe = (...messages: InboxMessage[]) => engine.observe(snapshot(messages))
   const waitsForStop: Turns['startTurn'] = async function* (_input, signal) {
     if (!signal.aborted)
@@ -101,6 +108,29 @@ describe('Gebündelte Zustellung', () => {
     expect(last.deliveries.map(({ responseId }) => responseId)).toEqual([answers[0]?.id, answers[0]?.id])
     expect(engine.snapshot().chains).toHaveLength(1)
     expect(engine.snapshot().chains?.[0]).toMatchObject({ activations: 1 })
+  })
+
+  it('beendet das Ruhefenster auch, wenn die Uhr des Rechners zurückspringt', async () => {
+    await open()
+    await observe(message(1))
+    await pass(5_000)
+    vi.setSystemTime(Date.now() - 600_000)
+    await pass(14_999)
+    expect(inputs).toHaveLength(0)
+    await pass(1)
+    expect(inputs).toHaveLength(1)
+  })
+
+  it('wartet nach einem Neustart mit zurückgestellter Uhr nur den Rest des Fensters', async () => {
+    await open()
+    await observe(message(1))
+    await engine.close()
+    vi.setSystemTime(Date.now() - 600_000)
+    await open()
+    await observe(message(1))
+    expect(inputs).toHaveLength(0)
+    await pass(20_000)
+    expect(inputs).toHaveLength(1)
   })
 
   it('startet Dringendes sofort und nimmt Wartendes mit', async () => {

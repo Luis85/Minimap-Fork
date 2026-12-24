@@ -178,6 +178,7 @@ export function createAppInbox(
     bundling: parts.bundling ?? inboxBundling,
     sessionBusy: async (id) => terminals.isAttached(id) || Boolean(await sessions().listedAfresh(id)),
     now: Date.now,
+    elapsed: () => performance.now(),
     uuid: () => crypto.randomUUID(),
     log
   })

@@ -8,6 +8,7 @@ import type { AgentProfile } from '../../shared/agent-profiles/model'
 import type { AgentTurns } from '../ports/agent-provider'
 import { previousSession, type DeliveryJournal, type DeliveryRecord } from './delivery-journal'
 import { createMigration } from './migration'
+import { createSteadyClock } from './steady-clock'
 import { DeliveryInput } from './delivery-input'
 import { deliveryProviders } from './delivery-providers'
 import {
@@ -47,8 +48,9 @@ export class DeliveryEngine {
   private readonly select: ReturnType<typeof createDeliverySelection>
   private enabled = false
   private lastThread: string | undefined
-  private wallClock = 0
   private reportedStuck = ''
+  private readonly now: () => number
+  private readonly clock: ReturnType<typeof createSteadyClock>
   private readonly window = createWindowTimer(() => this.serial(() => this.pump()))
 
   private readonly root: AbsolutePath
@@ -72,20 +74,25 @@ export class DeliveryEngine {
     this.journal = journal
     this.runtime = runtime
     this.publish = publish
+    this.clock = createSteadyClock(
+      () => runtime.now(),
+      () => runtime.elapsed?.() ?? runtime.now()
+    )
+    this.now = this.clock.now
     this.select = createDeliverySelection({
       root,
       journal,
       runtime,
       input: () => this.input,
       enabled: () => this.enabled,
-      now: () => this.now()
+      now: this.now
     })
     this.providers = deliveryProviders(runtime, root, () => this.changed())
     this.controls = createDeliveryControls({
       journal,
       active: this.active,
       threads: () => this.input.threads,
-      now: () => this.now(),
+      now: this.now,
       serial: (job) => this.serial(job),
       saveChanges: (change) => this.saveChanges(change),
       markUncertain: (active) => this.markUncertain(active, 'interrupted')
@@ -103,13 +110,8 @@ export class DeliveryEngine {
     return next
   }
 
-  private now(): number {
-    this.wallClock = Math.max(this.wallClock, this.runtime.now())
-    return this.wallClock
-  }
-
   async initialize(): Promise<void> {
-    for (const row of this.journal.deliveries.values()) this.wallClock = Math.max(this.wallClock, row.updatedAt)
+    for (const row of this.journal.deliveries.values()) this.clock.notBefore(row.updatedAt)
     const interrupted = interruptedDeliveries(this.journal.deliveries.values(), this.now())
     if (interrupted.length) await this.journal.append({ deliveries: interrupted })
   }
@@ -398,7 +400,7 @@ export class DeliveryEngine {
     if (!running) return
     const row = { ...leading(running), ...session }
     const members = running.slice(0, -1).map((member) => ({ ...member, ...session }))
-    const result = await completeTurn(this.runtime, this.journal, row, turn, () => this.now(), {
+    const result = await completeTurn(this.runtime, this.journal, row, turn, this.now, {
       root: this.root,
       members,
       outcome,
