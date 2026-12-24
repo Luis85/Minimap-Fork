@@ -114,6 +114,7 @@ export function haltHarness(directory: string, tasks: WorkflowNode[] = [promptNo
   const message = vi.fn(async (): Promise<WorkflowOutcome> => ({ kind: 'complete' }))
   const reading = (): FactsReading => ({
     at: world.now,
+    until: Infinity,
     pulls: [pull(7, world.labelled === undefined ? {} : { labels: done, labeledAt: labeled(world.labelled) })],
     login: 'kim'
   })

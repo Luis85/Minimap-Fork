@@ -14,7 +14,7 @@ import type { AbsolutePath } from '../../../shared/brands'
 import { taskEffect } from '../../../shared/workflows/effects'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
-import type { PullRequestFacts } from '../../ports/pull-request-facts'
+import type { FactsReading, PullRequestFacts } from '../../ports/pull-request-facts'
 import type { Deferred } from './deferred'
 import type { Activation } from './storage'
 
@@ -24,8 +24,6 @@ const DAY = 24 * 60 * 60_000
 /** So oft startet ein Autopilot je Pull Request in 24 Stunden, und so oft insgesamt durch Pull Requests. */
 const STARTS_PER_PULL = 3
 const STARTS_PER_DAY = 20
-/** Ein älteres Lesen sagt nichts über die Zuweisung von jetzt, etwa nach dem Ruhezustand des Rechners. */
-const FRESH = 10 * 60_000
 
 const ENDED: readonly string[] = ['completed', 'stopped', 'cancelled']
 const OPEN: readonly string[] = ['running', 'waiting', 'unknown']
@@ -66,6 +64,16 @@ interface Asked {
   readonly definition: WorkflowDefinition
 }
 
+/** Der Stand auf GitHub, solange er für jetzt gilt. */
+export function currentReading(
+  facts: PullRequestFacts | undefined,
+  environment: AbsolutePath,
+  now: number
+): Exclude<FactsReading, { reason: unknown }> | undefined {
+  const reading = facts?.latest(environment)
+  return reading && !('reason' in reading) && now <= reading.until ? reading : undefined
+}
+
 /** Wem der Pull Request gehört, nach dem letzten Lesen; ohne Zuweisung und Login startet nichts. */
 export function claimOf(
   pull: NonNullable<Deferred['pull']>,
@@ -73,8 +81,8 @@ export function claimOf(
   environment: AbsolutePath,
   now: number
 ): Admission {
-  const reading = facts?.latest(environment)
-  if (!reading || 'reason' in reading || now - reading.at > FRESH) return 'wait'
+  const reading = currentReading(facts, environment, now)
+  if (!reading) return 'wait'
   const found = reading.pulls.find(({ number }) => String(number) === pull.number)
   if (!found) return pull.mergedInto ? 'wait' : 'drop'
   if (found.fork) return 'drop'

@@ -5,6 +5,7 @@ export const pullRequestClaims: PullRequestClaimTexts = {
   own: 'this computer',
   unknown: 'unknown computer',
   claimedBy: (machine) => `claimed by ${machine}`,
+  limit: 'no free place',
   claimedByUnknown: 'claimed by an unknown computer',
   release: 'Release',
   question: (pull) => `Release the claim on PR ${pull}?`,

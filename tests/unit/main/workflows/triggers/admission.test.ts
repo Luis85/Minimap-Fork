@@ -19,7 +19,7 @@ const origin = originOf('2')
 const claim = (changes: Partial<WatchedPull>, login: string | null = 'kim', now = 0) =>
   claimOf(
     origin,
-    { latest: () => ({ at: 0, login, pulls: [pull(2, changes)] }), read: async () => true },
+    { latest: () => ({ at: 0, until: 10 * MINUTE, login, pulls: [pull(2, changes)] }), read: async () => true },
     environment,
     now
   )
@@ -39,7 +39,7 @@ it.each([
 it('prüft nach dem Merge denselben Anspruch und wartet, bis der Pull Request gelesen ist', () => {
   const merged = v.parse(pullOriginSchema, { number: '2', branch: 'feature/2', mergedInto: 'main' })
   const facts = (...pulls: WatchedPull[]) => ({
-    latest: () => ({ at: 0, login: 'kim', pulls }),
+    latest: () => ({ at: 0, until: 10 * MINUTE, login: 'kim', pulls }),
     read: async () => true
   })
   const closed = { open: false, merged: true }
@@ -67,7 +67,18 @@ it('behält je Pull Request das jüngste und lässt nichts still fallen', () => 
   expect(queued(row, event, [item('c', '2')])?.map(({ key }) => key)).toEqual(['b', 'c'])
   const many = Array.from({ length: 101 }, (_, index) => item('k' + index))
   expect(queued({}, event, many)).toBeUndefined()
+  // Je Pull Request steht nur einer da: Offene zählen nicht, denn mehr als offen sind, können nicht warten (workflows/86).
+  const pulls = Array.from({ length: 150 }, (_, index) => item('p' + index, String(index + 1)))
+  expect(queued({ deferred: many.slice(1) }, event, pulls)).toHaveLength(250)
+  const merged = pulls.map((one) => ({ ...one, pull: { ...one.pull!, mergedInto: pull(1).base } }))
+  expect(queued({}, event, merged)).toBeUndefined()
   expect(queued({ deferred: many.slice(1) }, { kind: 'git' }, [item('neu')])?.map(({ key }) => key)).toEqual(['neu'])
+})
+
+it('lässt einen Pull Request mit einem neueren Ereignis seit dem ersten warten', () => {
+  const event = { kind: 'event', event: 'ticket.moved' } as const
+  const item = (key: string, at: number): Deferred => ({ key, lineage: [], values: {}, at, pull: origin })
+  expect(queued({ deferred: [item('a', 1)] }, event, [item('b', 5)])).toEqual([item('b', 1)])
 })
 
 it('behält zugesagte Termine neben dem nächsten und setzt erst bei zu vielen aus', () => {
@@ -90,7 +101,8 @@ it('liest eine Aktivierung ohne `parallel` als höchstens einen Lauf zugleich', 
   onTestFinished(() => rmSync(directory, { recursive: true, force: true }))
   const context = harness(directory, { kind: 'event', event: 'ticket.moved' })
   ok(await context.activate())
-  expect(ok(context.fresh().triggers.status()).entries).toMatchObject([{ status: 'active', parallel: 1 }])
+  const [entry] = ok(context.fresh().triggers.status()).entries
+  expect(entry).toMatchObject({ status: 'active', parallel: 1 })
 })
 
 it.each([

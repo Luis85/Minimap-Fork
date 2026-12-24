@@ -19,6 +19,7 @@ import type { FactSources } from './facts-wait'
 import { idleRuns } from './idle'
 import type { ClaimSource, createPullClaims } from './pull-claim'
 import type { createSignals } from './signals'
+import type { createStack } from './stack'
 import type { TriggerSources } from './sources'
 import type { Activation, createActivations } from './storage'
 import type { Claiming, createTicketStarts } from './ticket-start'
@@ -54,11 +55,12 @@ interface Shared {
   signals: ReturnType<typeof createSignals>
   tickets: ReturnType<typeof createTicketStarts>
   claims: ReturnType<typeof createPullClaims>
+  stack: ReturnType<typeof createStack>
   /** Setzt die Aktivierung mit ihrem Grund aus. */
   pause(row: Activation, reason: NonNullable<Activation['reason']>, patch?: Partial<Activation>): Failure
 }
 
-export function createStarts(parts: StartParts, { storage, verifier, signals, tickets, claims, pause }: Shared) {
+export function createStarts(parts: StartParts, { storage, verifier, signals, tickets, claims, stack, pause }: Shared) {
   const { environment, source, runs, accept } = parts
 
   /** Die Läufe, die gerade nur auf einen Menschen warten; einer, der seitdem begann, fehlt und zählt als arbeitend. */
@@ -99,6 +101,10 @@ export function createStarts(parts: StartParts, { storage, verifier, signals, ti
     return struck ? { row: struck } : { reason: 'conflict' }
   }
 
+  /** Zuletzt gefragt, denn wer fragt, steht damit an: Ohne Platz auf diesem Rechner bleibt der Pull Request für andere frei. */
+  const crowded = (row: Activation, item: Deferred): Next | undefined =>
+    claims.room(item.pull, stack.rankOf(item)) ? undefined : { row }
+
   /** Ob die Erweiterung des Ereignisses inzwischen aus ist. Nach einem Neustart fehlt es; dann zählt nur der Anspruch. */
   function revoked({ id }: Activation, { key }: Deferred) {
     const signal = signals.of(id, key)
@@ -128,7 +134,7 @@ export function createStarts(parts: StartParts, { storage, verifier, signals, ti
   async function prepare(row: Activation, page: WindowConnection | undefined, item: Deferred): Promise<Ready | Next> {
     const before = verifier.known(row)
     const idle = await idleOf(row)
-    const early = before && refused(row, item, admitted(row, item, before, idle, page))
+    const early = before && (refused(row, item, admitted(row, item, before, idle, page)) ?? crowded(row, item))
     if (early) return early
     const current = await verifier.verify(row, page)
     if ('wait' in current) return current
@@ -138,7 +144,7 @@ export function createStarts(parts: StartParts, { storage, verifier, signals, ti
     if (!fields) return pause(row, 'event-inputs')
     if (parts.secret(fields)) return pause(row, 'sensitive')
     const admit = () => admitted(row, item, definition, idle, page)
-    return refused(row, item, admit()) ?? { definition, plan, fields, admit }
+    return refused(row, item, admit()) ?? crowded(row, item) ?? { definition, plan, fields, admit }
   }
 
   /**
@@ -165,7 +171,7 @@ export function createStarts(parts: StartParts, { storage, verifier, signals, ti
     if (item.pull) {
       const early = halted()
       if (early) return early
-      const claim = await claims.take(item.pull)
+      const claim = await claims.take(item.pull, stack.rankOf(item))
       if (claim) return refused(row, item, claim) ?? { row }
     }
     // Ab hier ohne Unterbrechung, so startet nichts doppelt.

@@ -4,6 +4,7 @@ import { CLAIM_KEPT, createPullRequestClaims } from '@src/main/pull-requests/cla
 import { absolutePath } from '@src/shared/brands'
 import type { MachineLabel } from '@src/shared/costs/team-snapshot'
 import type { PullClaim } from '@src/shared/pull-request-claim'
+import { stackRank } from '@src/shared/workflows/autopilots/stack'
 import { fakeGitHubClaims } from '@tests/fakes/github-claims'
 import { repository } from '@tests/fakes/watched-pulls'
 
@@ -17,11 +18,19 @@ function rechner(github: ReturnType<typeof fakeGitHubClaims>, id = 'id-1', label
   const claims = createPullRequestClaims({
     remote: async () => ({ value: remote }),
     machine: () => world.machine,
+    readings: () => [],
+    limit: () => 50,
     now: () => now
   })
   const { port } = claims
   const known = (number: number) => port.latest(root)?.claims.find((claim) => claim.number === number)
-  return { ...claims, world, known, take: (number: number) => port.take(root, number), latest: () => port.latest(root) }
+  return {
+    ...claims,
+    world,
+    known,
+    take: (number: number) => port.take(root, number, stackRank([], 0)),
+    latest: () => port.latest(root)
+  }
 }
 
 describe('Einen Pull Request beanspruchen', () => {
@@ -125,9 +134,11 @@ describe('Einen Pull Request beanspruchen', () => {
   it('nennt ein fehlendes Repository', async () => {
     const claims = createPullRequestClaims({
       remote: async () => ({ reason: 'no-repository' }),
-      machine: () => undefined
+      machine: () => undefined,
+      readings: () => [],
+      limit: () => 1
     })
-    expect(await claims.port.take(root, 12)).toBe(false)
+    expect(await claims.port.take(root, 12, stackRank([], 0))).toBe(false)
     expect(claims.port.latest(root)?.problem).toBe('no-repository')
   })
 })

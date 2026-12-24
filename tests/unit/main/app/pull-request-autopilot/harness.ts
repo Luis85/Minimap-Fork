@@ -18,6 +18,7 @@ import { createRunMonitor } from '@src/main/workflows'
 import { absolutePath, type AbsolutePath, type EventId } from '@src/shared/brands'
 import type { CoreEvent } from '@src/shared/contract/events'
 import { pullRequests } from '@src/shared/contract/pull-requests'
+import type { SettingValues } from '@src/shared/settings'
 import type { WorkflowDefinition } from '@src/shared/workflows/model'
 import { fakeAppData, memoryAppData } from '@tests/fakes/app-data'
 import { fakePage } from '@tests/fakes/connection'
@@ -66,6 +67,7 @@ interface Setup {
   readonly step?: Record<string, unknown>
   readonly on?: Record<string, unknown>
   readonly parallel?: number
+  readonly settings?: Partial<Pick<SettingValues, 'pullRequestsAtOnce'>>
   readonly unattended?: boolean
 }
 const workflow = ({ step, on }: Setup): WorkflowDefinition => ({
@@ -137,7 +139,10 @@ export async function setUp(options: Setup = {}) {
   })
   const github = options.github ?? fakeGitHubClaims()
   const remote = github.remote()
+  const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
+  settings.set('pullRequestsAtOnce', options.settings?.pullRequestsAtOnce ?? 3)
   const parts = {
+    settings,
     git: fakeGit(),
     files: memoryFiles({}),
     prProfile: jsonPullRequests(appData),
@@ -165,7 +170,6 @@ export async function setUp(options: Setup = {}) {
     journal.push(last)
     local.deliver(last)
   }
-  const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
   const contributions = createPluginContributions(log)
   const feed = { on: local.on, since: async () => ({ events: [], more: false }) }
   const route = routeHarness((router) =>
@@ -230,9 +234,9 @@ export async function setUp(options: Setup = {}) {
   const active = app.monitor.triggers.status()
   const on = 'reason' in active ? [] : active.entries.map(({ id }) => id)
   const activated = []
+  const { parallel } = options
   for (const { id } of definitions)
-    if (!on.includes(id))
-      activated.push(await app.monitor.triggers.activate({ ...(await inputOf(id)), parallel: options.parallel }))
+    if (!on.includes(id)) activated.push(await app.monitor.triggers.activate({ ...(await inputOf(id)), parallel }))
   await settled()
   /** Der nächste Durchgang liest diese Pull Requests; danach ist jedes Ereignis verarbeitet. */
   async function read(...pulls: WatchedPull[]) {

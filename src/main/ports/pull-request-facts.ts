@@ -2,9 +2,12 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { PrWatchReason } from '../../shared/pull-request-watch'
 import type { WatchedPull } from './pull-request-watch'
 
-/** Ein Lesen der Pull Requests, begonnen um `at`: ihr Stand, oder warum er fehlt. */
+/**
+ * Ein Lesen der Pull Requests, begonnen um `at`: ihr Stand, oder warum er fehlt. Nach `until` sagt der Stand nichts mehr
+ * über jetzt, etwa nach dem Ruhezustand des Rechners.
+ */
 export type FactsReading =
-  | { at: number; pulls: readonly WatchedPull[]; login: string | null }
+  | { at: number; until: number; pulls: readonly WatchedPull[]; login: string | null }
   | { at: number; reason: PrWatchReason }
 
 /**

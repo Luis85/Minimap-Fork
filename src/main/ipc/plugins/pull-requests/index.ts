@@ -9,6 +9,7 @@ import { autopilotTemplates } from '../../../../shared/plugins/pull-requests/aut
 import { pullRequests } from '../../../../shared/contract/pull-requests'
 import type { WindowRegistry } from '../../../ports/window-registry'
 import type { Connection } from '../../../ports/connection'
+import type { Settings } from '../../../settings'
 import type { Autopilot } from '../../../autopilot'
 import type { MachineLabels } from '../../../costs'
 import { createPullRequestClaims, createPullRequests, ensurePersonal, type PrParts } from '../../../pull-requests'
@@ -31,6 +32,8 @@ interface PullRequestsCore {
   /** Wer dieser Rechner ist (workflows/85). */
   machine: Pick<MachineLabels, 'identity'>
   registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>
+  /** „Pull Requests zugleich“ und der Abstand der Abfragen (workflows/86). */
+  settings: Pick<Settings, 'get' | 'onSet'>
 }
 
 type Context = CoreContext<PullRequestsCore, Record<never, never>, typeof pullRequestsWithContract>
@@ -47,7 +50,8 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
     ports: { pullRequestGit: true, prPersonalGit: true },
     autopilot: { touch: true },
     machine: { identity: true },
-    registry: { environmentOf: true, environmentPages: true }
+    registry: { environmentOf: true, environmentPages: true },
+    settings: { get: true, onSet: true }
   } satisfies CoreFields<PullRequestsCore>,
   provides(context: Context) {
     const { core } = context
@@ -57,9 +61,16 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
     })
     const claims = createPullRequestClaims({
       remote: (root) => core.ports.pullRequestGit.claims(root),
-      machine: () => core.machine.identity()
+      machine: () => core.machine.identity(),
+      readings: () => watch.readings(),
+      limit: () => core.settings.get('pullRequestsAtOnce')
     })
-    return { ...service, claims, watch: createPullRequestEvents(core, context, claims) }
+    const watch = createPullRequestEvents(core, context, claims)
+    const unlisten = core.settings.onSet((key) => {
+      if (key === 'pullRequestsInterval') watch.retime()
+    })
+    context.own({ dispose: unlisten })
+    return { ...service, claims, watch }
   },
   routes(router, { core }, { provided: service }) {
     const root = (sender: Connection) => core.registry.environmentOf(sender)?.path

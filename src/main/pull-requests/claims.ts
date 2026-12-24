@@ -4,12 +4,17 @@
  * Kennung, die Bezeichnung zählt nicht. Einen fremden nimmt Minimap nie von selbst, nur ein Mensch gibt ihn frei
  * (`release`).
  *
+ * Wie viele er zugleich nimmt, begrenzt `places.ts` (workflows/86): Es zählen eigene Ansprüche auf offene Pull Requests
+ * ohne `done`, je Repository einmal, auch wenn zwei Umgebungen es zeigen.
+ *
  * Gelesen werden alle Ansprüche einmal je Durchgang des regelmäßigen Lesens (`refresh`). Was dabei oder bei `take` gegen
  * einen Start spricht, gilt bis zum nächsten Durchgang: Ein wartendes Vorkommnis fragt GitHub nicht in jedem Takt.
  */
 import type { AbsolutePath } from '../../shared/brands'
 import type { MachineLabel } from '../../shared/costs/team-snapshot'
 import type { ClaimReason, ClaimRelease, ClaimTarget, PullClaim } from '../../shared/pull-request-claim'
+import { isDone } from '../../shared/pr-labels'
+import type { StackRank } from '../../shared/workflows/autopilots/stack'
 import type {
   ClaimRemote,
   ClaimReply,
@@ -17,6 +22,8 @@ import type {
   PullRequestClaims,
   RemoteClaim
 } from '../ports/pull-request-claims'
+import type { WatchedPull } from '../ports/pull-request-watch'
+import { createPlaces } from './places'
 
 const DAY = 24 * 60 * 60_000
 /** So lange bleibt der Anspruch auf einen geschlossenen Pull Request, damit niemand dieselbe Retro noch einmal startet. */
@@ -26,15 +33,23 @@ interface Parts {
   remote(root: AbsolutePath): Promise<ClaimReply<ClaimRemote>>
   /** Dieser Rechner; `undefined`, solange seine Kennung nicht gespeichert ist: Nach einem Neustart wäre er ein anderer. */
   machine(): MachineLabel | undefined
+  /**
+   * Jede Umgebung, in der etwas auf Pull Requests hört, mit den zuletzt gelesenen; ohne sie, solange ihr erstes Lesen läuft.
+   */
+  readings(): readonly (readonly [AbsolutePath, readonly WatchedPull[] | undefined])[]
+  /** „Pull Requests zugleich“. */
+  limit(): number
   now?(): number
 }
 
 interface Known extends ClaimsReading {
+  /** Das Repository der Umgebung, sobald es einmal zu lesen war. */
+  repository?: string | undefined
   claims: PullClaim[]
   problems: Map<number, ClaimReason>
 }
 
-export function createPullRequestClaims({ remote, machine, now = Date.now }: Parts) {
+export function createPullRequestClaims({ remote, machine, readings, limit, now = Date.now }: Parts) {
   const known = new Map<AbsolutePath, Known>()
 
   function stateOf(root: AbsolutePath): Known {
@@ -51,13 +66,45 @@ export function createPullRequestClaims({ remote, machine, now = Date.now }: Par
     })
   }
 
+  /** Alle Umgebungen am selben Repository: Ein Anspruch gilt in jeder. */
+  function sharing(root: AbsolutePath): Known[] {
+    const state = stateOf(root)
+    const { repository } = state
+    return repository ? [...known.values()].filter((other) => other.repository === repository) : [state]
+  }
+
   /** Merkt sich, was für diesen Pull Request jetzt gilt. */
   function remember(root: AbsolutePath, number: number, found: RemoteClaim | undefined): PullClaim | undefined {
-    const state = stateOf(root)
     const [claim] = viewsOf(found ? [found] : [])
-    state.claims = [...state.claims.filter((entry) => entry.number !== number), ...(claim ? [claim] : [])]
-    state.problems.delete(number)
+    for (const state of sharing(root)) {
+      state.claims = [...state.claims.filter((entry) => entry.number !== number), ...(claim ? [claim] : [])]
+      state.problems.delete(number)
+    }
     return claim
+  }
+
+  /** Derselbe Pull Request heißt in jeder Umgebung gleich. */
+  const keyOf = (root: AbsolutePath, number: number) => `${stateOf(root).repository ?? root}#${number}`
+
+  /** Nur woran noch zu arbeiten ist, belegt einen Platz: weder nach dem Merge noch nach der Abnahme. */
+  const counts = ({ open, labels }: WatchedPull) => open && !isDone(labels)
+
+  function held(): Set<string> | undefined {
+    const keys = new Set<string>()
+    for (const [root, pulls] of readings()) {
+      if (!pulls) return undefined
+      const own = new Set(stateOf(root).claims.flatMap((claim) => (claim.own ? [claim.number] : [])))
+      for (const pull of pulls) if (counts(pull) && own.has(pull.number)) keys.add(keyOf(root, pull.number))
+    }
+    return keys
+  }
+  const places = createPlaces({ limit, held, now })
+
+  function place(root: AbsolutePath, number: number, rank: StackRank) {
+    if (stateOf(root).claims.some((claim) => claim.own && claim.number === number)) return 'free'
+    const pulls = readings().find(([path]) => path === root)?.[1]
+    const pull = pulls?.find((one) => one.number === number)
+    return pull && !counts(pull) ? 'free' : places.ask(keyOf(root, number), rank)
   }
 
   async function using<T>(
@@ -66,7 +113,9 @@ export function createPullRequestClaims({ remote, machine, now = Date.now }: Par
   ): Promise<ClaimReply<T>> {
     try {
       const store = await remote(root)
-      return 'reason' in store ? store : await work(store.value)
+      if ('reason' in store) return store
+      stateOf(root).repository = store.value.repository.toLowerCase()
+      return await work(store.value)
     } catch {
       return { reason: 'unavailable' }
     }
@@ -96,7 +145,18 @@ export function createPullRequestClaims({ remote, machine, now = Date.now }: Par
     return { reason: reason === 'exists' ? 'unavailable' : reason }
   }
 
-  async function take(root: AbsolutePath, number: number): Promise<boolean> {
+  async function take(root: AbsolutePath, number: number, rank: StackRank): Promise<boolean> {
+    if (place(root, number, rank) !== 'free') return false
+    // Ohne Unterbrechung nach der Frage, und erst zurück, wenn der Anspruch gemerkt ist.
+    const giveBack = places.reserve(keyOf(root, number))
+    try {
+      return await claim(root, number)
+    } finally {
+      giveBack()
+    }
+  }
+
+  async function claim(root: AbsolutePath, number: number): Promise<boolean> {
     const reply = await using(root, (store) => acquire(store, number))
     if ('value' in reply) return !!remember(root, number, reply.value)?.own
     const state = stateOf(root)
@@ -108,9 +168,14 @@ export function createPullRequestClaims({ remote, machine, now = Date.now }: Par
 
   /** Liest alle Ansprüche neu; scheitert es, bleiben die bekannten, und bis zum nächsten Durchgang startet nichts. */
   async function refresh(root: AbsolutePath): Promise<void> {
+    const started = stateOf(root).claims
     const reply = await using(root, (store) => store.list())
-    const claims = 'value' in reply ? viewsOf(reply.value) : stateOf(root).claims
-    known.set(root, { claims, problems: new Map(), ...('reason' in reply && { problem: reply.reason }) })
+    const { claims: before, repository } = stateOf(root)
+    // Was dieser Rechner während des Lesens nahm, fehlt in der Antwort vielleicht noch; ohne es wäre ein Platz zu viel frei.
+    const taken = before.filter((claim) => claim.own && !started.includes(claim))
+    const others = (claim: PullClaim) => !taken.some(({ number }) => number === claim.number)
+    const claims = 'value' in reply ? [...viewsOf(reply.value).filter(others), ...taken] : before
+    known.set(root, { claims, repository, problems: new Map(), ...('reason' in reply && { problem: reply.reason }) })
   }
 
   /** Der Anspruch eines Pull Requests, frisch gelesen für seine Ansicht. */
@@ -160,6 +225,6 @@ export function createPullRequestClaims({ remote, machine, now = Date.now }: Par
     }
   }
 
-  const port: PullRequestClaims = { latest: (root) => known.get(root), take }
+  const port: PullRequestClaims = { latest: (root) => known.get(root), place, take }
   return { port, refresh, read, release, tidy }
 }

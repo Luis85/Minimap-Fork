@@ -10,7 +10,7 @@ import { after, catchUp, matchesEvent, occurrence, type Update } from './events'
 import type { TriggerSources } from './sources'
 import type { Activation, createActivations } from './storage'
 
-/** So viele Seiten passender Ereignisse liest eine Aktivierung höchstens; so viele setzen sie ohnehin aus (`queued`). */
+/** So viele Seiten passender Ereignisse liest eine Aktivierung höchstens. */
 const REPLAY_PAGES = 20
 
 type Since = NonNullable<TriggerSources['since']>

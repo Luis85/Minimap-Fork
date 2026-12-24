@@ -3,21 +3,25 @@
  * `pull-requests.*` hört. Ein Lesen nach dem anderen; der Takt, „GitHub abgleichen“ und die Synchronisierung von Hand gehen
  * durch denselben Vergleich. Scheitert ein Lesen, bleibt der gespeicherte Stand: Das nächste gelungene meldet alles, was
  * seither geschah. Hört nichts mehr zu, endet der Takt, und der Stand geht: Wer später wieder einschaltet, beginnt neu.
+ * Den Abstand bestimmt eine Einstellung (workflows/86); ein neuer gilt ab dem letzten Lesen, ohne Neustart.
  */
 import type { AbsolutePath } from '../../shared/brands'
 import type { PrWatchReason, PrWatchState } from '../../shared/pull-request-watch'
 import type { Disposable } from '../ports/disposable'
 import type { FactsReading, PullRequestFacts } from '../ports/pull-request-facts'
-import type { KnownPulls, PullRequestWatchStore, PullsReply } from '../ports/pull-request-watch'
+import type { KnownPulls, PullRequestWatchStore, PullsReply, WatchedPull } from '../ports/pull-request-watch'
 import { comparePulls, readWatchedState, type PullChange, type WatchedState } from './watch-compare'
 
-/** Der Takt wie beim Holen des Autopiloten (ADR 0029), nach Fehlern seltener. */
-export const PULLS_INTERVAL = 5 * 60_000
+/** Bis hierhin wächst die Pause nach Fehlern; kürzer als der eingestellte Abstand ist sie nie. */
 export const PULLS_LONGEST = 30 * 60_000
+/** So lange gilt ein Stand mindestens; bei einem längeren Abstand so lange, bis auch das zweite Lesen ausblieb. */
+const FRESH = 10 * 60_000
 const TIDY_INTERVAL = 24 * 60 * 60_000
 
 interface PullRequestWatchParts {
   read(root: AbsolutePath, known: KnownPulls | undefined): Promise<PullsReply>
+  /** Der eingestellte Abstand in Millisekunden. */
+  interval(): number
   store: PullRequestWatchStore
   /** Ob in der Umgebung etwas auf Pull Requests hört; `undefined`, wenn es sich gerade nicht sagen lässt. */
   needed(root: AbsolutePath): boolean | undefined
@@ -42,7 +46,11 @@ interface Watched {
   failures: number
   reason?: PrWatchReason | undefined
   /** Das letzte Lesen im Wortlaut, nur im Speicher (workflows/73); ohne Zuhörer keins. */
-  latest?: FactsReading | undefined
+  latest?: { at: number; login: string | null } | { at: number; reason: PrWatchReason } | undefined
+  /** Die Pull Requests des letzten gelungenen Lesens, auch wenn danach eines scheiterte. */
+  pulls?: readonly WatchedPull[] | undefined
+  /** Wann der Takt zuletzt begann. */
+  since: number
   /** Der zuletzt gesagte Stand. */
   told: PrWatchState
   cancel?: (() => void) | undefined
@@ -61,6 +69,7 @@ const unread = (root: AbsolutePath): Watched => ({
   generation: 0,
   fresh: false,
   failures: 0,
+  since: 0,
   told: { on: false, at: null }
 })
 
@@ -78,6 +87,7 @@ export function createPullRequestWatch(parts: PullRequestWatchParts) {
     entry.cancel = undefined
     entry.generation++
     entry.latest = undefined
+    entry.pulls = undefined
     entry.on = false
   }
 
@@ -101,10 +111,14 @@ export function createPullRequestWatch(parts: PullRequestWatchParts) {
     return needed
   }
 
+  /** Die Pause seit dem letzten Lesen; was davon schon verstrichen ist, zählt mit. */
   function schedule(entry: Watched) {
     entry.cancel?.()
-    const pause = Math.min(PULLS_INTERVAL * 2 ** Math.max(0, entry.failures - 1), PULLS_LONGEST)
-    entry.cancel = entry.on ? later(pause, () => void request(entry)) : undefined
+    const interval = parts.interval()
+    const longest = Math.max(interval, PULLS_LONGEST)
+    const pause = Math.min(interval * 2 ** Math.max(0, entry.failures - 1), longest)
+    const left = Math.max(0, entry.since + pause - now())
+    entry.cancel = entry.on ? later(left, () => void request(entry)) : undefined
   }
 
   /** Ob das Aufräumen dran ist, und der Zeitpunkt, der danach gespeichert steht. */
@@ -126,9 +140,12 @@ export function createPullRequestWatch(parts: PullRequestWatchParts) {
     const previous = entry.fresh ? undefined : readWatchedState(stored.value)
     const reply = await parts.read(root, knownOf(previous))
     if (entry.generation !== generation) return entry.reason
-    entry.latest =
-      'reason' in reply ? { at, reason: reply.reason } : { at, pulls: reply.value.pulls, login: reply.value.login }
-    if ('reason' in reply) return reply.reason
+    if ('reason' in reply) {
+      entry.latest = { at, reason: reply.reason }
+      return reply.reason
+    }
+    entry.latest = { at, login: reply.value.login }
+    entry.pulls = reply.value.pulls
     const { state, changes } = comparePulls(previous, reply.value, now())
     const { due, tidied } = tidying(previous)
     if (!store.write(root, { ...state, tidied })) return 'unavailable'
@@ -149,6 +166,7 @@ export function createPullRequestWatch(parts: PullRequestWatchParts) {
       entry.failures = reason ? entry.failures + 1 : 0
     }
     tell(entry)
+    entry.since = now()
     schedule(entry)
   }
 
@@ -168,6 +186,12 @@ export function createPullRequestWatch(parts: PullRequestWatchParts) {
       return entry.users > 0 ? start(entry) : undefined
     })
     return entry.queued
+  }
+
+  function latest(root: AbsolutePath): FactsReading | undefined {
+    const { latest: last, pulls = [] } = watched.get(root) ?? {}
+    if (!last || 'reason' in last) return last
+    return { ...last, pulls, until: last.at + Math.max(FRESH, 2 * parts.interval()) }
   }
 
   function state(root: AbsolutePath): PrWatchState {
@@ -218,13 +242,22 @@ export function createPullRequestWatch(parts: PullRequestWatchParts) {
     state,
     /** Der gelesene Stand für die Bedingungen eines Workflowschritts (`PullRequestFacts`, workflows/73). */
     facts: {
-      latest: (root: AbsolutePath) => watched.get(root)?.latest,
+      latest,
       async read(root: AbsolutePath) {
         const entry = watched.get(root)
         if (entry) await request(entry)
         return !!entry
       }
     } satisfies PullRequestFacts,
+    /** Der eingestellte Abstand ist ein anderer: Jeder laufende Takt richtet sich danach. */
+    retime() {
+      for (const entry of watched.values()) if (entry.cancel) schedule(entry)
+    },
+    /** Jede Umgebung mit einem Takt und ihren zuletzt gelesenen Pull Requests; ohne sie, solange ihr erstes Lesen läuft. */
+    readings: () =>
+      [...watched.values()].flatMap(({ root, on, latest: last, pulls }) =>
+        on ? [[root, pulls ?? (last ? [] : undefined)] as const] : []
+      ),
     /** Liest jetzt, auch in der Pause nach einem Fehler; hört nichts zu, liest es nicht. */
     async readNow(root: AbsolutePath): Promise<PrWatchState> {
       const entry = watched.get(root)

@@ -8,6 +8,8 @@ export interface PullRequestClaimTexts {
   /** Mitten in der Zeile eines Autopiloten. */
   readonly claimedBy: (machine: string) => string
   readonly claimedByUnknown: string
+  /** Der Rechner beansprucht schon so viele, wie die Einstellung erlaubt. */
+  readonly limit: string
   readonly release: string
   /** Die Rückfrage vor dem Freigeben. */
   readonly question: (pull: number) => string
@@ -20,6 +22,7 @@ export const pullRequestClaims: PullRequestClaimTexts = {
   own: 'dieser Rechner',
   unknown: 'unbekannter Rechner',
   claimedBy: (machine) => `beansprucht von ${machine}`,
+  limit: 'kein Platz frei',
   claimedByUnknown: 'beansprucht von unbekanntem Rechner',
   release: 'Freigeben',
   question: (pull) => `Anspruch auf PR ${pull} freigeben?`,

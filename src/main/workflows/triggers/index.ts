@@ -19,9 +19,9 @@ import { createPullClaims } from './pull-claim'
 import { createQueue } from './queue'
 import { caughtUp, createCursors } from './replay'
 import { createSignals } from './signals'
+import { createStack } from './stack'
 import { createStarts, type StartParts } from './start-run'
 import { createTicketStarts } from './ticket-start'
-import type { TriggerSources } from './sources'
 import { createActivations, type Activation } from './storage'
 import { createWaits } from './waits'
 import { inputs } from '../monitor/inputs'
@@ -55,7 +55,8 @@ export function createTriggers(parts: Parts) {
   const collected = createCollector({ ...parts, now: () => source.now() })
   const waits = createWaits(parts)
   const cursors = createCursors(storage)
-  const { startOne } = createStarts(parts, { storage, verifier, signals, tickets, claims, pause })
+  const stack = createStack(parts)
+  const { startOne } = createStarts(parts, { storage, verifier, signals, tickets, claims, stack, pause })
 
   function status() {
     const state = storage.identify()
@@ -155,8 +156,11 @@ export function createTriggers(parts: Parts) {
     return { reason: 'changed' }
   }
 
+  /** Seit dem letzten Durchgang hat eine Aktivierung etwas übernommen. */
+  let taken = false
+
   /**
-   * Was `collect` für die Aktivierung fand, übernehmen und starten. Die Werte brauchen nur die Definition; Fassung,
+   * Was `collect` für die Aktivierung fand, übernehmen; starten tut es `drain`. Die Werte brauchen nur die Definition; Fassung,
    * Rechte und Zuständigkeit prüft jeder Start selbst, und bis dahin steht das Vorkommnis schon in der Ablage.
    */
   async function settle(
@@ -181,20 +185,31 @@ export function createTriggers(parts: Parts) {
     const reserved = storage.replace(row, fresh.length ? { ...update.patch, deferred } : update.patch)
     if (!reserved) return 'late'
     signals.keep(reserved, update.events)
+    taken = true
     parts.changed('')
-    return drain(reserved, page)
+    return { ok: true }
   }
 
-  /** Startet, was wartet und jetzt darf, das älteste zuerst; der Rest bleibt für den nächsten Takt. */
-  async function drain(row: Activation, page: WindowConnection | undefined): Promise<Outcome> {
-    let current = row
-    for (const item of row.deferred ?? []) {
-      const next = await startOne(current, page, item)
-      if ('wait' in next) break
-      if ('reason' in next) return next
-      current = next.row
+  /**
+   * Startet, was wartet und jetzt darf, über alle Aktivierungen in der Reihenfolge des Stapels; der Rest bleibt für den
+   * nächsten Takt und hält Spätere nicht auf. Gibt je Aktivierung den Grund, aus dem es bei ihr nicht weiterging.
+   */
+  async function drain(page?: WindowConnection): Promise<ReadonlyMap<string, Failure>> {
+    taken = false
+    const current = new Map(active(page)?.map((row) => [row.id, row]))
+    const failures = new Map<string, Failure>()
+    for (const { id, item } of stack.ordered([...current.values()])) {
+      const row = current.get(id)
+      if (!row) continue
+      const next = await startOne(row, page, item)
+      if ('row' in next) current.set(id, next.row)
+      else current.delete(id)
+      if ('reason' in next) failures.set(id, next)
     }
-    return { ok: true }
+    const rows = storage.read()?.entries ?? []
+    signals.prune(rows)
+    claims.tell(rows)
+    return failures
   }
 
   /** Aktive Aktivierungen, `undefined`, wenn die Ablage gerade nicht lesbar ist oder das Fenster fehlt; eine mit einem Pfad außerhalb des Wächters setzt aus, mit diesem Grund als Wort. */
@@ -205,14 +220,6 @@ export function createTriggers(parts: Parts) {
       if (storage.replace(entry, { status: 'paused', reason: 'unwatched-path' })) parts.changed('')
       return false
     })
-  }
-
-  /** Was wartet, bekommt bei jedem Takt und beim Öffnen eine neue Chance. */
-  async function drainAll(page?: WindowConnection) {
-    for (const entry of active(page) ?? []) if (entry.deferred?.length) await drain(entry, page)
-    const rows = storage.read()?.entries ?? []
-    signals.prune(rows)
-    claims.tell(rows)
   }
 
   /** Ereignisse und das Öffnen (`open`), die noch nicht jede Aktivierung übernehmen konnte, in ihrer Reihenfolge. */
@@ -239,10 +246,13 @@ export function createTriggers(parts: Parts) {
     late = kept.length > MOST_LATE ? ['open'] : kept
   }
 
-  /** Ein Ereignis aus dem Strom des Hauptprozesses: weckt passende Aktivierungen und Warteknoten. */
+  /**
+   * Ein Ereignis aus dem Strom des Hauptprozesses: weckt passende Aktivierungen und Warteknoten. Es steht schon in `late`:
+   * So warten alle Ereignisse eines Lesens im Stapel, bevor das erste startet.
+   */
   async function wake(event: CoreEvent, page?: WindowConnection) {
-    late.push(event)
     await settleLate(page)
+    if (taken) await drain(page)
     if (!late.length) cursors.settled(event.id)
     await waits(page, { kind: 'event', event })
   }
@@ -255,7 +265,7 @@ export function createTriggers(parts: Parts) {
     for (const entry of active(page) ?? []) if (await verifier.unconsented(entry)) pause(entry, 'rights')
     if (!late.includes('open')) late.push('open')
     await settleLate(page)
-    await drainAll(page)
+    await drain(page)
     await waits(page, { kind: 'open' })
   }
 
@@ -263,7 +273,7 @@ export function createTriggers(parts: Parts) {
   async function tick(page?: WindowConnection) {
     if (parts.owns && !parts.owns(page)) return
     active(page)
-    if (late.length) await settleLate(page)
+    await settleLate(page)
     if (!late.length) cursors.advance(source.now())
     for (const entry of storage.read()?.entries ?? []) {
       if (entry.trigger.kind !== 'schedule' || entry.status === 'paused') continue
@@ -273,7 +283,7 @@ export function createTriggers(parts: Parts) {
         if ('paused' in checked) pause(entry, checked.paused)
       }
     }
-    await drainAll(page)
+    await drain(page)
     await waits(page, { kind: 'tick' })
   }
 
@@ -283,7 +293,8 @@ export function createTriggers(parts: Parts) {
     const checked = await verifier.verify(row, page)
     if ('paused' in checked) return pause(row, checked.paused)
     const settled = 'wait' in checked ? 'late' : await settle(row, page, () => scheduled(row, source, input.decision))
-    return settled === 'late' ? { reason: 'unavailable' } : settled
+    if (settled === 'late') return { reason: 'unavailable' }
+    return 'reason' in settled ? settled : ((await drain(page)).get(row.id) ?? settled)
   }
   function deactivate(file: string): Outcome {
     const row = storage.read()?.entries.find((entry) => entry.file === file)
@@ -293,7 +304,8 @@ export function createTriggers(parts: Parts) {
     return { ok: true }
   }
   const serially = createQueue()
-  const listed = serially(drainAll)
+  const listed = serially(drain)
+  const woken = serially(wake)
   let listing = false
   return {
     status,
@@ -301,7 +313,10 @@ export function createTriggers(parts: Parts) {
     deactivate: serially(deactivate),
     tick: serially(tick),
     catchUp: serially(catchUp),
-    wake: serially(wake),
+    async wake(event: CoreEvent, page?: WindowConnection) {
+      late.push(event)
+      await woken(event, page)
+    },
     open: serially(open),
     /**
      * Die Sessions sind neu gelesen: Der Status, auf den eine Aktivierung mit einem Ticket wartet, kann jetzt bekannt

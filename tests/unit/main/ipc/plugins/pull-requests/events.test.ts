@@ -38,7 +38,9 @@ function setUp() {
   const watched = vi.fn(async () => world.reply)
   const github = fakeGitHubClaims()
   const remote = github.remote()
+  const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
   const parts = {
+    settings,
     git: fakeGit(),
     files: memoryFiles({}),
     prProfile: jsonPullRequests(appData),
@@ -61,7 +63,6 @@ function setUp() {
       ]
     }
   }
-  const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
   const contributions = createPluginContributions(log)
   const feed = { on: local.on, since: async () => ({ events: [], more: false }) }
   const route = routeHarness((router) =>
@@ -88,7 +89,7 @@ function setUp() {
       },
       []
     )
-  return { github, page, other, events, world, watched, route, contributions, activations, activate }
+  return { github, page, other, events, world, watched, route, contributions, activations, activate, settings }
 }
 
 describe('Ereignisse der Pull Requests (workflows/71)', () => {
@@ -106,6 +107,26 @@ describe('Ereignisse der Pull Requests (workflows/71)', () => {
     activations.remove('review.bpmn')
     expect(await route.call(pullRequests.readNow, undefined, fakePage(1))).toEqual(off)
     expect(watched).toHaveBeenCalledTimes(1)
+  })
+
+  it('liest nach einer kürzeren Einstellung ohne Neustart früher (workflows/86)', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+    try {
+      const { contributions, watched, activate, settings } = setUp()
+      contributions.environmentOpened(root)
+      activate()
+      await settled()
+      await vi.advanceTimersByTimeAsync(2 * 60_000)
+      expect(watched).toHaveBeenCalledTimes(1)
+      settings.set('pullRequestsInterval', 3)
+      await vi.advanceTimersByTimeAsync(59_000)
+      expect(watched).toHaveBeenCalledTimes(1)
+      await vi.advanceTimersByTimeAsync(2_000)
+      await settled()
+      expect(watched).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('räumt den eigenen alten Anspruch auf, solange ein Autopilot zuhört, sonst schreibt es nichts (workflows/85)', async () => {

@@ -70,7 +70,9 @@ function setup(completion: unknown = green) {
   let latest: FactsReading | undefined
   /** Ein Lesen des Takts oder auf Anfrage. */
   const read = vi.fn(async () => {
-    latest = world.offline ? { at: world.now, reason: 'offline' } : { at: world.now, pulls: world.pulls, login: 'kim' }
+    latest = world.offline
+      ? { at: world.now, reason: 'offline' }
+      : { at: world.now, until: Infinity, pulls: world.pulls, login: 'kim' }
     return true
   })
   const facts = { latest: () => latest, read }

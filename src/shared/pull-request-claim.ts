@@ -33,10 +33,13 @@ export type ClaimTarget = v.InferOutput<typeof claimTarget>
 export const claimRelease = v.object({ ...claimTarget.entries, tag: commitHash })
 export type ClaimRelease = v.InferOutput<typeof claimRelease>
 
-/** Warum ein Pull Request auf seinen Start wartet: ein fremder Anspruch oder ein Grund von GitHub. */
+/**
+ * Warum ein Pull Request auf seinen Start wartet: ein fremder Anspruch, die Grenze dieses Rechners (`limit`, workflows/86)
+ * oder ein Grund von GitHub.
+ */
 export const claimWaitSchema = v.object({
   pull: pullNumber,
-  reason: v.picklist(['claimed', ...CLAIM_REASONS]),
+  reason: v.picklist(['claimed', 'limit', ...CLAIM_REASONS]),
   /** Nur bei `claimed`: der andere Rechner; `null`, wenn er unbekannt ist. */
   machine: v.optional(v.nullable(v.string()))
 })

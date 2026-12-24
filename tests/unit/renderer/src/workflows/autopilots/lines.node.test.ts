@@ -44,6 +44,7 @@ describe('Was hinter dem Zustand steht', () => {
   it.each([
     [{ pull: 12, reason: 'claimed', machine: 'Büro' }, 'PR 12 · beansprucht von Büro'],
     [{ pull: 12, reason: 'claimed', machine: null }, 'PR 12 · beansprucht von unbekanntem Rechner'],
+    [{ pull: 12, reason: 'limit' }, 'PR 12 · kein Platz frei'],
     [{ pull: 12, reason: 'offline' }, 'PR 12 · offline'],
     [{ pull: 12, reason: 'forbidden' }, 'PR 12 · kein Schreibrecht']
   ] as const)('nennt, worauf ein Pull Request wartet: %j (workflows/85)', (claim, line) => {

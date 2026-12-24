@@ -1,5 +1,6 @@
 import { pullRequestsLink as de } from '../../i18n/de/pull-requests-link'
 import { pullRequestsLink as en } from '../../i18n/en/pull-requests-link'
+import * as v from 'valibot'
 import { definePlugin } from '../define'
 import { pullRequestEvents } from './events'
 
@@ -10,7 +11,13 @@ export const pullRequestsPlugin = definePlugin({
   events: pullRequestEvents,
   // Die Fachtexte lädt usePrMessages erst mit der jeweiligen Ansicht.
   messages: { de: { pullRequests: de }, en: { pullRequests: en } },
-  settings: {},
+  settings: {
+    /** So viele Pull Requests beansprucht dieser Rechner höchstens zugleich, über alle Umgebungen (workflows/86). */
+    pullRequestsAtOnce: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(50)), 3),
+    /** Der Abstand, in dem Minimap GitHub für die Autopiloten liest, in Minuten (ADR 0050). */
+    pullRequestsInterval: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(60)), 5)
+  },
+  settingLabels: (m) => ({ pullRequestsAtOnce: m.pullRequests.atOnce, pullRequestsInterval: m.pullRequests.interval }),
   menuCommands: {
     'new-pr-work-context': {
       title: (m) => m.pullRequests.newWorkContext,

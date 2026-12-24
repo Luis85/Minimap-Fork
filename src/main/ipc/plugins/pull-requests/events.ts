@@ -7,6 +7,7 @@
 import type { AbsolutePath } from '../../../../shared/brands'
 import { pullRequests } from '../../../../shared/contract/pull-requests'
 import type { pullRequestsPlugin } from '../../../../shared/plugins/pull-requests'
+import type { Settings } from '../../../settings'
 import type { WindowRegistry } from '../../../ports/window-registry'
 import type { PullRequestGit } from '../../../ports/pull-request-git'
 import type { PullRequestProfile } from '../../../ports/pull-request-profile'
@@ -21,6 +22,7 @@ interface EventParts {
   workflows: WorkflowProfile
   ports: { pullRequestGit: Pick<PullRequestGit, 'watched'> }
   registry: Pick<WindowRegistry, 'environmentPages'>
+  settings: Pick<Settings, 'get'>
 }
 
 /** Was die Aktivierungen und Läufe der Umgebung ändert. */
@@ -56,6 +58,7 @@ export function createPullRequestEvents(
     }
   }
   const watch = createPullRequestWatch({
+    interval: () => core.settings.get('pullRequestsInterval') * 60_000,
     read: async (root, known) => {
       const open = known && [...new Set([...known.open, ...awaitedPulls(core.workflows, root)])]
       const reply = await core.ports.pullRequestGit.watched(root, known && open && { ...known, open })

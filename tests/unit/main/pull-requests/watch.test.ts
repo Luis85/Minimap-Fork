@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { jsonPullRequestWatch } from '@src/main/adapters/app-data/pull-request-watch'
 import type { KnownPulls, PullsReply } from '@src/main/ports/pull-request-watch'
-import { createPullRequestWatch, PULLS_INTERVAL, PULLS_LONGEST } from '@src/main/pull-requests/watch'
+import { createPullRequestWatch, PULLS_LONGEST } from '@src/main/pull-requests/watch'
 import type { PullChange } from '@src/main/pull-requests/watch-compare'
 import { absolutePath } from '@src/shared/brands'
 import { PR_WATCH_REASONS, type PrWatchState } from '@src/shared/pull-request-watch'
@@ -10,13 +10,16 @@ import { memoryAppData } from '@tests/fakes/app-data'
 import { labels, pull, pullsRead, repository } from '@tests/fakes/watched-pulls'
 
 const root = absolutePath('/projects/demo')
+const MINUTE = 60_000
+const INTERVAL = 5 * MINUTE
 
 function setUp(memory = memoryAppData()) {
   const timers: { ms: number; run: () => void }[] = []
-  const world: { reply: PullsReply; needed: boolean | undefined; time: number } = {
+  const world: { reply: PullsReply; needed: boolean | undefined; time: number; interval: number } = {
     reply: pullsRead([pull(1)]),
     needed: true,
-    time: 100
+    time: 100,
+    interval: INTERVAL
   }
   const read = vi.fn(async (_root: string, _known?: KnownPulls) => world.reply)
   const changes: PullChange[] = []
@@ -25,6 +28,7 @@ function setUp(memory = memoryAppData()) {
   const store = jsonPullRequestWatch(memory.appData)
   const watch = createPullRequestWatch({
     read,
+    interval: () => world.interval,
     store,
     needed: () => world.needed,
     tidy,
@@ -85,7 +89,7 @@ describe('Regelmäßiges Lesen der Pull Requests', () => {
     await settled()
     expect(read).toHaveBeenCalledTimes(1)
     expect(kinds()).toEqual([])
-    expect(timers.map(({ ms }) => ms)).toEqual([PULLS_INTERVAL])
+    expect(timers.map(({ ms }) => ms)).toEqual([INTERVAL])
     world.reply = pullsRead([pull(1, { labels: labels('ready-for-dev') })])
     await tick()
     await tick()
@@ -124,7 +128,12 @@ describe('Regelmäßiges Lesen der Pull Requests', () => {
     expect(await watch.facts.read(root)).toBe(false)
     watch.open(root)
     await settled()
-    expect(watch.facts.latest(root)).toEqual({ at: 100, login: 'kim', pulls: [pull(1)] })
+    expect(watch.facts.latest(root)).toEqual({
+      at: 100,
+      until: 100 + 2 * INTERVAL,
+      login: 'kim',
+      pulls: [pull(1)]
+    })
     world.time = 200
     world.reply = { reason: 'offline' }
     expect(await watch.facts.read(root)).toBe(true)
@@ -159,12 +168,54 @@ describe('Regelmäßiges Lesen der Pull Requests', () => {
       await tick()
       pauses.push(timers[0]?.ms)
     }
-    expect(pauses).toEqual([PULLS_INTERVAL, 2 * PULLS_INTERVAL, 4 * PULLS_INTERVAL, PULLS_LONGEST, PULLS_LONGEST])
+    expect(pauses).toEqual([INTERVAL, 2 * INTERVAL, 4 * INTERVAL, PULLS_LONGEST, PULLS_LONGEST])
     world.reply = pullsRead([pull(1, { open: false, merged: true })])
     world.time = 200
     expect(await watch.readNow(root)).toEqual({ on: true, at: 200 })
     expect(kinds()).toEqual(['merged'])
-    expect(timers.map(({ ms }) => ms)).toEqual([PULLS_INTERVAL])
+    expect(timers.map(({ ms }) => ms)).toEqual([INTERVAL])
+  })
+
+  it('nimmt einen neuen Abstand sofort und rechnet an, was schon verstrichen ist (workflows/86)', async () => {
+    const { watch, world, timers, tick, settled } = setUp()
+    watch.retime()
+    watch.open(root)
+    await settled()
+    world.time += 2 * MINUTE
+    world.interval = 60 * MINUTE
+    watch.retime()
+    expect(timers.map(({ ms }) => ms)).toEqual([58 * MINUTE])
+    expect(watch.facts.latest(root)).toMatchObject({ until: 100 + 120 * MINUTE })
+    world.interval = MINUTE
+    watch.retime()
+    expect(timers.map(({ ms }) => ms)).toEqual([0])
+    // Kurz gelesen gilt der Stand trotzdem so lange wie bisher.
+    expect(watch.facts.latest(root)).toMatchObject({ until: 100 + 10 * MINUTE })
+    await tick()
+    expect(timers.map(({ ms }) => ms)).toEqual([MINUTE])
+  })
+
+  it('wartet nach Fehlern nie kürzer als der Abstand', async () => {
+    const { watch, world, timers, tick, settled } = setUp()
+    world.interval = 45 * MINUTE
+    world.reply = { reason: 'offline' }
+    watch.open(root)
+    await settled()
+    await tick()
+    await tick()
+    expect(timers.map(({ ms }) => ms)).toEqual([45 * MINUTE])
+  })
+
+  it('nennt jede Umgebung mit Takt und behält die Pull Requests über ein gescheitertes Lesen', async () => {
+    const { watch, world, tick, settled } = setUp()
+    const opened = watch.open(root)
+    expect(watch.readings()).toEqual([[root, undefined]])
+    await settled()
+    world.reply = { reason: 'offline' }
+    await tick()
+    expect(watch.readings()).toEqual([[root, [pull(1)]]])
+    opened.dispose()
+    expect(watch.readings()).toEqual([])
   })
 
   it('sagt jeden neuen Stand einmal: an, gelesen, gescheitert, aus (workflows/76)', async () => {

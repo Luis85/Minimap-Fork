@@ -39,6 +39,8 @@ const count = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 const deferred = v.strictObject({
   key: text,
   lineage: v.array(text),
+  /** Seit wann es wartet, in Millisekunden seit 1970 (workflows/86); fehlt es, wartet es schon länger als alle mit. */
+  at: v.optional(count),
   values: v.record(text, v.union([v.string(), v.boolean(), v.number()])),
   pull: v.optional(pullOriginSchema),
   /** Der Pull Request ist gemergt, und der Anspruch auf ihn ist geprüft. */

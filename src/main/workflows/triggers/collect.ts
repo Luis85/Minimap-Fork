@@ -45,7 +45,7 @@ export function createCollector({ facts, environment, secret, now }: Parts) {
       const fields = values && inputs(definition, values)
       if (!fields) return { paused: 'event-inputs' }
       if (secret(fields)) return { paused: 'sensitive' }
-      const item = deferredOf(event, values)
+      const item = deferredOf(event, values, now())
       const kept = item.pull ? claimed(item, item.pull, definition, all) : item
       if (kept) items.push(kept)
     }

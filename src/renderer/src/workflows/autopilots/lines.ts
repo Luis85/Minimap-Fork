@@ -35,11 +35,12 @@ function runLine({ phase, pull, at }: AutopilotRun, title: string | undefined, n
   return [pull && `PR ${pull}`, title, words[phase](when)].filter(Boolean).join(' · ')
 }
 
-/** Worauf ein Start an einem Pull Request wartet (workflows/85): „PR 341 · beansprucht von Büro“. */
+/** Worauf ein Start an einem Pull Request wartet (workflows/85, 86): „PR 341 · beansprucht von Büro“. */
 function claimLine({ pull, reason, machine }: ClaimWait): string {
   const t = pullRequestClaimTexts[currentLanguage()]
   const held = machine ? t.claimedBy(machine) : t.claimedByUnknown
-  return `PR ${pull} · ${reason === 'claimed' ? held : t.reasons[reason]}`
+  const word = { ...t.reasons, claimed: held, limit: t.limit }[reason]
+  return `PR ${pull} · ${word}`
 }
 
 /** Was hinter dem Zustandswort steht: der Lauf, was dich braucht, warum ein Pull Request wartet und wie viele Starts warten. */
