@@ -44,5 +44,7 @@ Plan: [spec.md](../spec.md), Q6, D05, MI-16.
   - „eigene Einstellungen“ (`full`) heißt bei Codex Schreiben im Ordner ohne Netz, wie „bearbeiten“; die Sandbox fällt nie weg.
   - Hooks, Apps, Plugins, Websuche und eigene MCP-Server des Nutzers bleiben in Turns der Inbox aus.
   - Eine belegte Session endet als „fehlgeschlagen“ und wird nicht von selbst wiederholt.
-  - Die Modelle nennt Codex selbst, wie bei Gemini; ohne Antwort bleiben „Standard“ und das gespeicherte Modell.
+  - Die Modelle im Profil kommen aus dem Angebot des Codex-Chats, nicht aus der Anmeldung der CLI, mit der die Turns laufen; ohne Antwort bleiben „Standard“ und das gespeicherte Modell. Was das Konto der CLI nicht kennt, lehnt erst der Turn ab.
+  - Eine Anmeldung der CLI mit API-Schlüssel sieht in der Kontenliste angemeldet aus; der Turn endet mit „abgemeldet“.
+  - Keine neue E2E-Journey: Neu ist nur ein Eintrag in der Anbieterwahl; Zustellung und Wiederanlauf prüfen die Tests darunter mit dem echten Adapter.
 - 2026-12-24 · Offen, braucht ein echtes Konto: Antwort nach `outputSchema` mit einem echten Modell, Form von 401 und Limit, Modelle und Aufwand, die Werkzeuge der Inbox in Version 2 (Start mit `env_vars`, keine Rückfrage je Werkzeug), Sandbox unter macOS und Linux.
