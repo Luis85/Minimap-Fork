@@ -5,7 +5,7 @@
  * arbeitet. Gelesen wird nur der Ordner des Fensters (S8).
  */
 import * as v from 'valibot'
-import { childEntry, type AbsolutePath } from '../../shared/brands'
+import { absolutePathSchema, childEntry, type AbsolutePath } from '../../shared/brands'
 import type { Refused } from '../../shared/file-problem'
 import { designSystemRecordOf } from '../../shared/studio/design-system-link'
 import type { DesignSystemLink, Prototype } from '../../shared/studio/prototype-file'
@@ -13,12 +13,10 @@ import type { PrototypeSource } from '../../shared/studio/source'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import { readDesignSettings } from './design-systems-default'
 import { DESIGN_SYSTEMS_FOLDER, type WorktreeOf } from './design-systems-read'
-import { ideaGuidanceHash } from './idea-files'
 import { readPrototypes } from './read'
 import type { StudioSources } from './sources'
 
 /** Der Arbeitsordner einer Session kommt aus ihren gespeicherten Angaben (`Session.worktree`). */
-const rootSchema = v.pipe(v.string(), v.nonEmpty(), v.brand('AbsolutePath'))
 
 /**
  * Die Verknüpfung eines neuen Prototyps (D11): der Standard aus
@@ -41,6 +39,17 @@ export async function defaultLinkFor(
 }
 
 /**
+ * Der Hash der Leitlinien, mit denen die Fassung unter `path` entstand (D38): Die Ideen liest der Assistent
+ * (`ideaGuidanceHash` in `src/main/studio-assistants`), das Studio kennt ihn nicht (erweiterungen/30).
+ */
+export type GuidanceOf = (
+  files: Pick<EnvironmentFiles, 'readText'>,
+  root: AbsolutePath,
+  path: string,
+  designSystem: string
+) => Promise<string | null>
+
+/**
  * Die Verknüpfung einer Fassung der Ideation (design-systems/11, D19): mit dem
  * gewählten Designsystem und dem Hash der Leitlinien, nach denen sie entstand
  * (D38), sonst ohne Hash (D28); `null` („Keins“) mit keinem, nie still mit
@@ -51,12 +60,13 @@ export async function chosenLinkFor(
   files: Pick<EnvironmentFiles, 'kind' | 'readText'>,
   environment: AbsolutePath,
   source: PrototypeSource | null,
-  chosen: string | null
+  chosen: string | null,
+  guidanceOf: GuidanceOf
 ): Promise<{ link?: DesignSystemLink } | Refused<'missing'>> {
   if (chosen === null || source?.kind === 'url') return {}
   const folder = childEntry(DESIGN_SYSTEMS_FOLDER, chosen)
   if (!folder || (await files.kind(environment, folder)) !== 'folder') return { reason: 'missing' }
-  const guidanceHash = source ? await ideaGuidanceHash(files, environment, source.path, chosen) : null
+  const guidanceHash = source ? await guidanceOf(files, environment, source.path, chosen) : null
   return { link: { id: chosen, guidanceHash } }
 }
 
@@ -84,7 +94,7 @@ export function createDesignSystemWorktrees({ files, sources }: WorktreeParts): 
     const record = await findDesignSystemRecord(files, environment, designSystem)
     if (!record) return undefined
     const { root, where } = await sources.fileRoot(environment, record.id)
-    const folder = v.safeParse(rootSchema, root)
+    const folder = v.safeParse(absolutePathSchema, root)
     return where === 'session' && folder.success ? folder.output : undefined
   }
 }

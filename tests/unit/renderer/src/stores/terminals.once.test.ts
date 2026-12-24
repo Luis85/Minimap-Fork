@@ -177,17 +177,17 @@ describe('Sessions', () => {
     expect(mainView.contentOf('p2')).toMatchObject({ kind: 'session', id: 'a' })
   })
 
-  it('aus dem Raster bekommt die behaltene Anordnung das neue Feld (terminal/35)', async () => {
+  it('aus dem Raster kommt die Session in den losen Tab; der Workspace-Tab dahinter bleibt, wie er ist (app-rahmen/92)', async () => {
     await arrange()
     await store.back()
     expect(mainView.layout).toBeUndefined()
     store.show(sid('b'))
-    expect(mainView.panes.map(({ content }) => content)).toEqual([
+    expect(mainView.frontTab?.kind).toBe('loose')
+    expect(mainView.panes.map(({ content }) => content)).toEqual([{ kind: 'session', id: 'b', reading: false }])
+    expect(mainView.arrangementPanes.map(({ content }) => content)).toEqual([
       { kind: 'file', path: 'a.md' },
-      { kind: 'session', id: 'a', reading: false },
-      { kind: 'session', id: 'b', reading: false }
+      { kind: 'session', id: 'a', reading: false }
     ])
-    expect(mainView.active?.content).toEqual({ kind: 'session', id: 'b', reading: false })
   })
 
   it('ein leeres aktives Feld nimmt die Session auf (terminal/35)', async () => {
@@ -239,5 +239,18 @@ describe('Sessions', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('Native Session', () => {
+  it('zeigt auf Wunsch des Hauptprozesses den Chat, ohne ein Terminal anzulegen (workflows/82)', async () => {
+    store.syncWithSessions([buildSession({ id: 'n', kind: 'native', location: 'nowhere' })])
+    store.follow()
+    api.emit('terminal.show', sid('n'))
+    await vi.waitFor(() => expect(mainView.contentOf(mainView.activePane)).toMatchObject({ id: 'n', reading: true }))
+    api.emit('terminal.show', sid('n'))
+    await Promise.resolve()
+    expect(mainView.contentOf(mainView.activePane)).toMatchObject({ id: 'n', reading: true })
+    expect(store.openIds).not.toContain('n')
   })
 })

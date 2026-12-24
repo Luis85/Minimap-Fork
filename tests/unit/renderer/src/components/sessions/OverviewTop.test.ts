@@ -24,8 +24,8 @@ describe('OverviewTop', () => {
     }
     await wrapper.vm.$nextTick()
     const buttons = wrapper.findAll('.list-buttons button').map((one) => one.text().replace(/\s+/g, ' ').trim())
-    // Davor „Workspace“ und der Pfeil zur Workspace-Auswahl (ohne Text).
-    expect(buttons).toEqual(['Workspace', '', 'Autopilot aus', 'Kosten', 'Beendet (0)', 'Archiv (0)'])
+    // Kein „Workspace“ davor: Den öffnen Seitenleiste und Umschalter.
+    expect(buttons).toEqual(['Harness-Details', 'Autopilot aus', 'Kosten', 'Beendet (0)', 'Archiv (0)'])
   })
 
   it('„Kosten“ öffnet die Seite der Kosten; Beträge stehen nur dort (kosten/06)', async () => {

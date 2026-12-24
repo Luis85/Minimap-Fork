@@ -1,6 +1,7 @@
 import type { WindowConnection } from '@src/main/ports/connection'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { app } from '@src/shared/contract/app'
+import { view } from '@src/shared/contract/view'
 import { absolutePath } from '@src/shared/brands'
 import { fakeSystemHost } from '../../../fake-system-host'
 import { routeHarness } from '@tests/support/route-harness'
@@ -25,11 +26,11 @@ const dependencies = (windows: AppRouteDependencies['windows']): AppRouteDepende
   providersStatus: { status: vi.fn(), recheck: vi.fn() },
   windows,
   commands: { run: vi.fn(), recording: vi.fn(() => false) },
-  registry: { environmentOf: vi.fn(), focusPage: vi.fn() },
+  registry: { environmentOf: vi.fn(), focusPage: vi.fn(), reportView: vi.fn() },
   scopes,
   shell: host.shell,
   leave: { answerLeave: vi.fn(), checkingLeave: vi.fn() },
-  quit: { quitAnswerReceived: vi.fn() },
+  quit: { quitAnswerReceived: vi.fn(), quitQuestionShown: vi.fn() },
   switchOff: { mayDisable: vi.fn(async () => true), panesAnswered: vi.fn() },
   plugins: { failures: () => new Map([['inbox', 'load-failed' as const]]) },
   language: { chosenLanguage: vi.fn(), setLanguageSetting: vi.fn() },
@@ -185,8 +186,16 @@ it('gibt eine ausstehende Pfadprüfung beim Neuladen nicht an den neuen Fenster-
   const deps = dependencies({ showStartPage: vi.fn(), showMenu: vi.fn() })
   vi.mocked(deps.registry.environmentOf).mockReturnValue({ path: absolutePath('/repo'), name: 'Repo' })
   vi.mocked(deps.layouts.remembered).mockReturnValue({
-    root: { kind: 'pane', content: { kind: 'file', path: 'notiz.md' } },
-    active: 0
+    tabs: {
+      version: 2,
+      tabs: [
+        {
+          kind: 'workspace',
+          layout: { root: { kind: 'pane', content: { kind: 'file', path: 'notiz.md' } }, active: 0 }
+        }
+      ],
+      front: 0
+    }
   })
   let answer!: (kind: 'file') => void
   vi.mocked(deps.files.kind).mockReturnValue(new Promise((resolve) => (answer = resolve)))
@@ -242,4 +251,13 @@ it('sagt der Suche, ob eine Aufzeichnung läuft (suche/02)', async () => {
   expect(await route.call(app.recording, undefined, page())).toBe(false)
   vi.mocked(deps.commands.recording).mockReturnValue(true)
   expect(await route.call(app.recording, undefined, page())).toBe(true)
+})
+
+it('gibt die Ansicht des Fensters (view.changed) an das Fenster-Register (agenten-zugriff/05)', () => {
+  const deps = dependencies({ showStartPage: vi.fn(), showMenu: vi.fn() })
+  const route = routeHarness<WindowConnection>((router) => routeApp(router, deps))
+  const sender = page()
+  const report = { subject: { kind: 'page' as const, page: 'archive' }, included: false }
+  route.send(view.changed, report, sender)
+  expect(deps.registry.reportView).toHaveBeenCalledWith(sender, report)
 })

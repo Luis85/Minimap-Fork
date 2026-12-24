@@ -1,48 +1,25 @@
+/**
+ * Das Kontingent je Anbieter. Den Aufruf bereitet der Startdienst vor (cli-aufrufe/52): dasselbe Programm und dieselbe
+ * Umgebung wie für Chat, Terminal und Turns, mit den gespeicherten Abweichungen des Wegs.
+ */
 import { execFile } from 'node:child_process'
-import { access, stat } from 'node:fs/promises'
-import { constants } from 'node:fs'
-import { homedir, tmpdir } from 'node:os'
-import { delimiter, isAbsolute, join } from 'node:path'
+import { tmpdir } from 'node:os'
 import { promisify } from 'node:util'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import type { AccountQuota } from '../../ports/account-quota'
-import type { HostPlatform } from '../../ports/host-platform'
-import { resolveCodex } from '../codex/terminal'
+import type { CliCalls } from '../../ports/agent-cli'
+import { programLaunch } from '../agent-programs/batch-launch'
 import { claudeQuota } from './claude'
 import { codexQuota } from './codex'
 import { antigravityWindows } from './parse'
 
-type QuotaPlatform = Pick<HostPlatform, 'id' | 'printClaude'>
-
-function directories(platform: QuotaPlatform) {
-  const dirs = [join(homedir(), '.local', 'bin'), join(homedir(), '.agy', 'bin'), '/opt/homebrew/bin', '/usr/local/bin']
-  if (platform.id === 'win32' && process.env['LOCALAPPDATA'])
-    dirs.unshift(join(process.env['LOCALAPPDATA'], 'agy', 'bin'))
-  const path = (process.env['PATH'] ?? '').split(delimiter)
-  return [...new Set([...dirs, ...path])].filter(isAbsolute)
-}
-
-async function executable(file: string) {
-  try {
-    await access(file, constants.X_OK)
-    return (await stat(file)).isFile()
-  } catch {
-    return false
-  }
-}
-
-async function locate(platform: QuotaPlatform, name: string) {
-  for (const dir of directories(platform)) {
-    const file = join(dir, platform.id === 'win32' ? name + '.exe' : name)
-    if (await executable(file)) return file
-  }
-  return undefined
-}
-
-async function antigravity(platform: QuotaPlatform, signal: AbortSignal) {
-  const file = await locate(platform, 'agy')
-  if (!file) return []
-  const child = promisify(execFile)(file, ['usage', '--json'], {
+/** `agy usage --json` aus dem Weg `antigravity.quota` des Katalogs (cli-aufrufe/05); ein `agy.cmd` startet über sein Ziel (Q30). */
+async function antigravity({ prepare }: Pick<CliCalls, 'prepare'>, signal: AbortSignal) {
+  const plan = await prepare('antigravity.quota', { values: {} })
+  const launch = 'reason' in plan || plan.program === undefined ? undefined : programLaunch(plan.program, plan.args)
+  if (!launch || 'reason' in plan) return []
+  const child = promisify(execFile)(launch.file, launch.args, {
+    env: plan.environment,
     cwd: tmpdir(),
     windowsHide: true,
     signal,
@@ -52,22 +29,15 @@ async function antigravity(platform: QuotaPlatform, signal: AbortSignal) {
   const { stdout } = await child
   return antigravityWindows(parsedJson(stdout))
 }
-export function accountQuotas(platform: QuotaPlatform, configured: () => string | undefined): AccountQuota[] {
+
+export function accountQuotas(calls: CliCalls): AccountQuota[] {
   return [
-    { id: 'claude', read: (signal) => claudeQuota(platform, signal) },
-    {
-      id: 'codex',
-      async read(signal) {
-        const binary = await resolveCodex(platform.id, configured())
-        const file =
-          platform.id === 'win32' ? ('value' in binary ? binary.value : undefined) : await locate(platform, 'codex')
-        return file ? codexQuota(file, signal) : []
-      }
-    },
+    { id: 'claude', read: (signal) => claudeQuota(calls, signal) },
+    { id: 'codex', read: (signal) => codexQuota(calls, signal) },
     {
       id: 'antigravity',
-      installed: async () => !!(await locate(platform, 'agy')),
-      read: (signal) => antigravity(platform, signal)
+      installed: async () => !('reason' in (await calls.programs.locate('antigravity'))),
+      read: (signal) => antigravity(calls, signal)
     }
   ]
 }

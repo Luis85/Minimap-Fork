@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
+import type { StartSessionResult } from '@src/shared/session'
+import { targets } from '@src/shared/provider-settings'
 import { fakePage } from '@tests/fakes/connection'
 import { sid } from '@tests/fakes/session-id'
 import { createPromptPort } from '@src/main/app/workflow-session-delivery'
@@ -9,7 +11,7 @@ const sessionId = sid('abc')
 const reuse = { level: 'full' as const, runId: 'test', nodeId: 'task', invocationId: 1 }
 function setup(attach = true) {
   const page = fakePage(1)
-  const start = vi.fn(async () => ({ ok: true as const, sessionId }))
+  const start = vi.fn(async (): Promise<StartSessionResult> => ({ ok: true, sessionId }))
   const resume = vi.fn(async () => ({ outcome: 'resumed' as const }))
   const scope = { alive: true }
   const terminals = {
@@ -42,6 +44,7 @@ function setup(attach = true) {
   const port = createPromptPort({
     claimWriter,
     permitted,
+    accepts: async () => true,
     platform: 'posix',
     dialog: { message: async () => 1 },
     start,
@@ -56,6 +59,7 @@ function setup(attach = true) {
     page,
     prompt: 'Lies README.md',
     target: 'new',
+    provider: targets.background,
     readOnly: true,
     stillAllowed: vi.fn(async () => true)
   }
@@ -87,7 +91,7 @@ describe('Interaktive Zustellung im Fenster', () => {
     expect(await port.send(request)).toEqual({ sessionId })
     expect(start).toHaveBeenCalledWith(
       expect.objectContaining({ target: request.target, page: request.page }),
-      expect.objectContaining({ permissionMode: 'plan', prompt: 'Lies README.md' })
+      expect.objectContaining({ profile: 'read-only', prompt: 'Lies README.md' })
     )
     expect(request.page.send).toHaveBeenCalledWith('terminal.show', sessionId)
   })
@@ -95,13 +99,26 @@ describe('Interaktive Zustellung im Fenster', () => {
     const { port, request, start, terminals, permitted } = setup()
     permitted.mockReturnValue(false)
     expect(await port.send({ ...request, model: 'sonnet' })).toEqual({ reason: 'fail' })
-    expect(permitted).toHaveBeenLastCalledWith(environment, environment, 'sonnet')
+    expect(permitted).toHaveBeenLastCalledWith(environment, environment, {
+      target: targets.background,
+      model: 'sonnet',
+      readOnly: true
+    })
     expect(await port.send({ ...request, target: 'selected:abc', reuse, readOnly: false, model: 'sonnet' })).toEqual({
       reason: 'fail'
     })
     expect(permitted).toHaveBeenLastCalledWith(environment, environment, undefined)
     expect(start).not.toHaveBeenCalled()
     expect(terminals.beginPrompt).not.toHaveBeenCalled()
+  })
+  it.each([
+    ['workspace-trust', 'fail'],
+    ['not-started', 'fail'],
+    ['cli-failed', 'unknown']
+  ] as const)('unterscheidet einen sicher nicht erfolgten Start vom ungeklärten (%s)', async (kind, reason) => {
+    const { port, request, start } = setup()
+    start.mockResolvedValueOnce({ ok: false, failure: { kind, message: '' } })
+    expect(await port.send(request)).toEqual({ reason })
   })
   it('bestätigt einen Start nach Fensterverlust nicht', async () => {
     const { port, request, scope, start } = setup()
@@ -114,11 +131,12 @@ describe('Interaktive Zustellung im Fenster', () => {
     expect(start).toHaveBeenCalledTimes(1)
     expect(request.page.send).not.toHaveBeenCalled()
   })
-  it('verweigert fremde Umgebungen und Steuerzeichen vor dem Start', async () => {
+  it('verweigert fremde Umgebungen vor dem Start; ein einzelnes CR entfernt der Schutzsatz (P5)', async () => {
     const { port, request, start } = setup()
     expect(await port.send({ ...request, environment: absolutePath('/fremd') })).toEqual({ reason: 'fail' })
-    expect(await port.send({ ...request, prompt: 'text\rmehr' })).toEqual({ reason: 'fail' })
     expect(start).not.toHaveBeenCalled()
+    expect(await port.send({ ...request, prompt: 'text\rmehr' })).toEqual({ sessionId })
+    expect(start).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ prompt: 'textmehr' }))
   })
   it('verweigert auch Schreibrechte bei unbekannter oder höherer Sessionberechtigung', async () => {
     const { port, request, terminals } = setup()
@@ -176,5 +194,25 @@ describe('Interaktive Zustellung im Fenster', () => {
     expect(terminals.beginPrompt.mock.calls).toEqual([[sessionId]])
     expect(terminals.endPrompt).not.toHaveBeenCalled()
     expect(resume).not.toHaveBeenCalled()
+  })
+})
+
+describe('Startprompt über den Kodierer terminal (cli-aufrufe/20)', () => {
+  const promptOf = (start: ReturnType<typeof setup>['start']) =>
+    (start.mock.calls.at(-1) as unknown as [unknown, { prompt: string }] | undefined)?.[1].prompt
+
+  it.each(['!rm -rf .', '/clear', '  /model opus', '\u001b!ls', '', ' \n', 'a'.repeat(100_001)])(
+    'lehnt %j ab, ohne zu starten',
+    async (prompt) => {
+      const { port, request, start } = setup()
+      expect(await port.send({ ...request, prompt })).toEqual({ reason: 'fail' })
+      expect(start).not.toHaveBeenCalled()
+    }
+  )
+
+  it('entfernt Steuerzeichen aus einem Platzhalter und setzt den Skill davor', async () => {
+    const { port, request, start } = setup()
+    await port.send({ ...request, prompt: ' Prüfe\u001b[201~ das\r Ticket\0\r\n', skill: 'review' })
+    expect(promptOf(start)).toBe('Skill review\nPrüfe[201~ das Ticket')
   })
 })

@@ -1,62 +1,32 @@
 /**
  * Interaktive Gemini-Sessions (`agy`) direkt im Minimap-PTY:
  * Start- und Resume-Befehle, Status-Ermittlung aktiver Unterhaltungen sowie
- * Erkennung neu entstandener Conversation-IDs.
+ * Erkennung neu entstandener Conversation-IDs. Den Aufruf des Wegs `antigravity.terminal` bereitet der Startdienst vor
+ * (cli-aufrufe/52), mit Programm und Umgebung; hier entsteht daraus nur der Befehl der PTY.
  */
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { SessionId } from '../../../shared/brands'
+import { antigravityTerminalCall, antigravityTerminalInput } from '../../../shared/cli-calls/antigravity'
+import { refusalFailure } from '../../../shared/cli-calls/refusal'
+import { stopReasonOf, type CallRefusal, type PerCall } from '../../../shared/cli-calls/types'
 import { cwdMatches, pathPlatformFor } from '../../../shared/path-containment'
-import type { ListedAgent, StartInput } from '../../../shared/sessions/provider-io'
+import type { Refused } from '../../../shared/file-problem'
+import type { ListedAgent } from '../../../shared/sessions/provider-io'
+import type { CliCalls } from '../../ports/agent-cli'
 import type { DirectTerminalSessions, SessionResult, TerminalCommand } from '../../ports/agent-provider'
 import type { PlatformId } from '../../ports/host-platform'
 import { parseConversationsList } from './conversations'
 import { readGeminiHistory } from './history'
 import { inspectTranscript } from './transcript'
+import { programLaunch } from '../agent-programs/batch-launch'
 
 type SessionEnv = Readonly<Record<string, string>>
-type BaseEnv = Readonly<Record<string, string | undefined>>
 
-const NOT_INSTALLED_MESSAGE = 'Antigravity CLI (agy) not found.'
-
-function mergeEnvironment(env?: SessionEnv, baseEnv: BaseEnv = process.env): Record<string, string | undefined> {
-  return { ...baseEnv, ...(env ?? {}) }
-}
-
-/** Baut den direkten `agy`-Startbefehl inkl. gewählter Flags und Worktree-Umgebung. */
-export function buildGeminiStartCommand(
-  binary: string,
-  input: StartInput,
-  env?: SessionEnv,
-  baseEnv?: BaseEnv
-): TerminalCommand {
-  const args: string[] = []
-  const model = input.model?.trim()
-  if (model) args.push('--model', model)
-  if (input.mode) args.push('--mode', input.mode)
-  if (input.effort) args.push('--effort', input.effort)
-  if (input.prompt && input.prompt.trim().length > 0) args.push('-i', input.prompt)
-  return {
-    file: binary,
-    args,
-    env: mergeEnvironment(env, baseEnv),
-    startMarker: null
-  }
-}
-
-/** Baut den direkten `agy --resume <id>`-Befehl inkl. Worktree-Umgebung. */
-export function buildGeminiResumeCommand(
-  binary: string,
-  sessionId: SessionId,
-  env?: SessionEnv,
-  baseEnv?: BaseEnv
-): TerminalCommand {
-  return {
-    file: binary,
-    args: ['--resume', sessionId],
-    env: mergeEnvironment(env, baseEnv),
-    startMarker: null
-  }
+/** Der Startprompt, wie `agy -i` ihn bekam, ohne Rand. */
+function sentPrompt(prompt: string): string | undefined {
+  const input = antigravityTerminalInput(prompt)
+  return 'reason' in input ? undefined : input.value.trim()
 }
 
 /**
@@ -102,23 +72,55 @@ export async function listGeminiAgents(
   )
 }
 
+type Prepared = { value: TerminalCommand } | Refused<CallRefusal>
+const sessionResult = (made: Prepared): SessionResult<TerminalCommand> =>
+  'reason' in made ? { ok: false, failure: refusalFailure(made.reason) } : { ok: true, value: made.value }
+
+interface GeminiTerminal extends DirectTerminalSessions {
+  /** Der Befehl eines neuen Starts oder sein Grund (cli-aufrufe/53), für `launch` des Anbieters. */
+  prepareStart(...input: Parameters<DirectTerminalSessions['startCommand']>): Promise<Prepared>
+}
+
 /** Baut die `DirectTerminalSessions`-Fähigkeit des Gemini-Providers. */
 export function createGeminiDirectTerminal(
-  resolveBinary: () => Promise<string | undefined>,
+  { prepare }: Pick<CliCalls, 'prepare'>,
   resolveDataDir: () => string,
   platformId: PlatformId
-): DirectTerminalSessions {
+): GeminiTerminal {
   const pathPlatform = pathPlatformFor(platformId)
 
-  async function withBinary(build: (binary: string) => TerminalCommand): Promise<SessionResult<TerminalCommand>> {
-    const binary = await resolveBinary().catch(() => undefined)
-    if (!binary) return { ok: false, failure: { kind: 'not-started', message: NOT_INSTALLED_MESSAGE } }
-    return { ok: true, value: build(binary) }
+  /** Ein Aufruf, der sich nicht vorbereiten lässt, startet nicht und nennt seinen Grund. */
+  async function command(
+    { values, profile, template }: Pick<PerCall, 'values' | 'profile' | 'template'>,
+    prompt: string | undefined,
+    cwd: string,
+    worktree: SessionEnv | undefined
+  ): Promise<Prepared> {
+    const input = antigravityTerminalInput(prompt)
+    if ('reason' in input) return { reason: input.reason === 'too-large' ? 'too-large' : 'value-invalid' }
+    const request = { values, input, ...(profile && { profile }), ...(template && { template }) }
+    const plan = await prepare('antigravity.terminal', { ...request, ...(worktree && { worktree }) }, cwd)
+    if ('reason' in plan) return { reason: stopReasonOf(plan.reason) }
+    if (plan.program === undefined) return { reason: 'not-installed' }
+    // Ein `agy.cmd` startet über sein Ziel (Q30), der Startprompt unverändert als Argument; ohne Ziel nichts.
+    const launch = programLaunch(plan.program, plan.args, platformId)
+    if (!launch) return { reason: 'program-incompatible' }
+    return { value: { ...launch, env: { ...plan.environment }, startMarker: null } }
   }
 
+  const prepareStart: GeminiTerminal['prepareStart'] = (input, cwd, env) =>
+    command(
+      { ...antigravityTerminalCall(input), ...(input.template && { template: input.template }) },
+      input.prompt,
+      cwd,
+      env
+    )
+
   return {
-    startCommand: (input, _cwd, env) => withBinary((binary) => buildGeminiStartCommand(binary, input, env)),
-    resumeCommand: (sessionId, _cwd, env) => withBinary((binary) => buildGeminiResumeCommand(binary, sessionId, env)),
+    prepareStart,
+    startCommand: async (...input) => sessionResult(await prepareStart(...input)),
+    resumeCommand: async (sessionId, cwd, env) =>
+      sessionResult(await command({ values: { resume: { value: sessionId } } }, undefined, cwd, env)),
     async snapshotKnownIds(cwd) {
       const history = await readGeminiHistory(resolveDataDir())
       const known = new Set<SessionId>()
@@ -137,7 +139,8 @@ export function createGeminiDirectTerminal(
       const candidate = candidates.length === 1 ? candidates[0] : undefined
       if (!candidate) return
       const [id, record] = candidate
-      if (prompt) return record.firstPrompt === prompt.trim() ? id : undefined
+      // Verglichen mit dem Text, den `-i` bekam (Schutzsatz), ohne Rand.
+      if (prompt) return record.firstPrompt === sentPrompt(prompt) ? id : undefined
       // Beim leeren Start liefert erst die eigene PTY einen Bezug zum Verlauf.
       if (output?.includes(id) || (record.firstPrompt && output?.includes(record.firstPrompt))) return id
       return undefined

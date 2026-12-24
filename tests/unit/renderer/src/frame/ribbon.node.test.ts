@@ -1,3 +1,4 @@
+import { registeredArea, registeredPage } from '@tests/unit/renderer/src/frame/registered-area'
 import { describe, expect, it } from 'vitest'
 import { areaOfPage, chooseArea, followedArea, hasOverview, type ShownPage } from '@src/renderer/src/frame/ribbon'
 import { RIBBON_AREAS } from '@src/shared/ribbon-areas'
@@ -14,16 +15,28 @@ describe('Ribbon: Bereich der Seite im Hauptbereich (app-rahmen/65)', () => {
   it('Inbox, Workflows (auch ein Lauf) und Studio gehören zu sich', () => {
     expect(areaOfPage({ ...grid, kind: 'inbox', page: 'inbox' })).toBe('inbox')
     expect(areaOfPage({ ...grid, kind: 'workflows', page: 'workflows' })).toBe('workflows')
-    expect(areaOfPage({ ...grid, kind: 'studio', page: 'studio' })).toBe('studio')
+    expect(areaOfPage({ ...grid, kind: 'studio', page: registeredPage('studio') })).toBe('studio')
   })
 
   it('Felder, Worktree, Archiv, Beendete und Einstellungen gehören zu keinem Bereich', () => {
     expect(areaOfPage({ ...grid, kind: 'open', fullscreen: true })).toBeUndefined()
-    expect(areaOfPage({ ...grid, kind: 'detail', workflowView: 'features', fullscreen: true })).toBeUndefined()
+    expect(
+      areaOfPage({ ...grid, kind: 'open', workflowView: 'features', fullscreen: true, tab: 'loose' })
+    ).toBeUndefined()
     expect(areaOfPage({ ...grid, kind: 'worktree' })).toBeUndefined()
     expect(areaOfPage({ ...grid, kind: 'archive', page: 'archive' })).toBeUndefined()
     expect(areaOfPage({ ...grid, kind: 'ended', page: 'ended' })).toBeUndefined()
     expect(areaOfPage({ ...grid, kind: 'settings', page: 'settings' })).toBeUndefined()
+  })
+
+  it('die Seitenleiste folgt dem vorderen Tab: ein Workspace-Tab vorn gehört zum Workspace (app-rahmen/92)', () => {
+    const workspace = { ...grid, kind: 'open', fullscreen: true, tab: 'workspace' } as const
+    expect(areaOfPage(workspace)).toBe('workspace')
+    expect(followedArea('features', areaOfPage(workspace))).toBe('workspace')
+    // Zurück zum losen Tab mit dem Board folgt sie wieder dem Feature Backlog.
+    expect(followedArea('workspace', areaOfPage({ ...grid, kind: 'board', workflowView: 'board', tab: 'loose' }))).toBe(
+      'features'
+    )
   })
 
   it('die Kosten gehören zu keinem Bereich: Man erreicht sie aus dem Raster wie aus dem Feature Backlog (kosten/06)', () => {
@@ -36,7 +49,7 @@ describe('Ribbon: der gewählte Bereich folgt der Seite (syncPlaceFromPage im Cl
     // Etwa Mod+Shift+F, Zurück oder die Suche öffnen eine andere Seite.
     expect(followedArea('workspace', 'features')).toBe('features')
     expect(followedArea('features', 'workspace')).toBe('workspace')
-    expect(followedArea('studio', 'inbox')).toBe('inbox')
+    expect(followedArea(registeredArea('studio').id, 'inbox')).toBe('inbox')
   })
 
   it('Dateien bleibt stehen; Arbeitsstände bleiben bei Session und Raster wie früher Worktrees (M15, 74)', () => {

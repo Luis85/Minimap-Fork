@@ -112,7 +112,7 @@ describe('Agentenverzeichnis', () => {
           'chiefOfStaff',
           'orchestrator'
         ] as const
-      ).filter((key) => presetRights(key) === 'edit')
+      ).filter((key) => presetRights(key) === 'workspace')
     ).toEqual(['implementation', 'documentation'])
   })
   it('Strg+F fokussiert auf dem Reiter „Agenten“ das eigene Suchfeld, solange die Inbox vorn liegt (suche/07)', async () => {
@@ -129,7 +129,7 @@ describe('Agentenverzeichnis', () => {
       return event
     }
     expect(ctrlF().defaultPrevented).toBe(false)
-    await useViewStore(pinia).navigate([{ type: 'park' }, { type: 'page', kind: 'inbox' }])
+    await useViewStore(pinia).navigate({ type: 'page', kind: 'inbox' })
     expect(ctrlF().defaultPrevented).toBe(true)
     await flushPromises()
     expect(document.activeElement).toBe(search.element)

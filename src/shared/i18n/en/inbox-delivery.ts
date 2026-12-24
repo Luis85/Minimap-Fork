@@ -1,4 +1,5 @@
 import type { delivery as German } from '../de/inbox-delivery'
+import { callRefusals } from './call-refusals'
 
 export const delivery: typeof German = {
   status: {
@@ -16,8 +17,10 @@ export const delivery: typeof German = {
     claimed: 'Claimed',
     received: 'Receipt acknowledged',
     mailbox: 'Mailbox only',
+    'recipient-busy': 'Agent busy with another assignment',
+    resolved: 'End confirmed',
 
-    'not-installed': 'Claude Code missing',
+    ...callRefusals,
     'signed-out': 'Signed out',
     offline: 'Offline',
     'rate-limited': 'Rate limit',
@@ -50,6 +53,8 @@ export const delivery: typeof German = {
     'journal-unavailable': 'Journal unavailable'
   },
   actions: { run: 'Run', retry: 'Run again', stop: 'Stop', cancel: 'Cancel' },
+  decide: 'Resolve',
+  openBlocker: 'Go to blocking assignment',
   stopping: 'Stopping …',
   title: 'Delivery',
   from: (kind, name, time) => `${kind} from ${name} · ${time}`,

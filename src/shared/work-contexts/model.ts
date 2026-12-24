@@ -57,6 +57,7 @@ export const workContextTitle = v.pipe(text(WORK_CONTEXT_LIMITS.title), v.trim()
 const workContextFields = {
   id,
   projectId: id,
+  purpose: v.optional(v.literal('package')),
   title: text(WORK_CONTEXT_LIMITS.title),
   /** Die aktuelle Revision; Änderungen nennen sie als Ausgangsrevision. */
   revision: revisionNumber,

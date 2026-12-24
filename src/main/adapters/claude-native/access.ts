@@ -3,13 +3,21 @@ import * as v from 'valibot'
 import type { NativeConnection } from '../../../shared/sessions/native-provider'
 import { accountId, type NativeReason } from '../../../shared/sessions/native-values'
 import { parsedJson } from '../../../shared/workflow/repo-config'
+import { CLAUDE_AUTH_STATUS } from '../../../shared/cli-calls/claude-runs'
+import type { AgentCliOptions, CliCalls } from '../../ports/agent-cli'
 import type { ClaudeProcess } from '../../ports/claude-cli'
+import { startPrint } from './request'
 
+/** Der Startdienst: die Anmeldung (`claude.probe`, cli-aufrufe/03), Version und Hilfe aus seiner Programmsuche (49). */
+export type Probes = Pick<CliCalls, 'start' | 'programs'> & Partial<Pick<CliCalls, 'overrides'>>
+/** Wie die Plattform `claude -p` startet; der Startdienst kommt darüber (`claudeAgentCli`). */
 export type Print = NonNullable<ClaudeProcess['printClaude']>
 
-// printClaude startet nur direkt aufgelöste Programme in einer gefilterten Umgebung.
+// Der Startdienst startet `claude -p` nur direkt aufgelöst in einer gefilterten Umgebung.
 // --bare würde die Anmeldung des Nutzers abschalten und einen API-Schlüssel verlangen.
-export const isolated = ['--safe-mode', '--setting-sources', '']
+// Mit `--setting-sources ''` lädt Claude Code 2.1.353 keine CLAUDE.md, Skills, Plugins oder Hooks des Nutzers (Messung
+// in `.scratch/agenten-zugriff/research/codex-messung/ergebnis.md`). Proben und Anmeldung laufen mit `--safe-mode`,
+// wenn `cli-calls.json` ihn setzt (Q29); ihr Aufruf steht im Aufrufkatalog (`shared/cli-calls/claude-runs.ts`).
 const status = v.object({ loggedIn: v.boolean() })
 const subscription = v.object({
   authMethod: v.literal('claude.ai'),
@@ -40,8 +48,21 @@ function account(data: unknown, exitCode: number): NativeConnection {
   return { state: 'ready', subscription: true, accountId: v.parse(accountId, key) }
 }
 
+/** Auch bei geteilten Blöcken darf ein abgeschnittener JSON-Präfix keine Anmeldung bestätigen. */
+export async function probeAuth(print: Pick<CliCalls, 'start'>, options: AgentCliOptions) {
+  const limit = 16 * 1024
+  const probe = { path: 'claude.probe', request: { values: CLAUDE_AUTH_STATUS } }
+  let stdout = ''
+  const result = await startPrint(print, probe, options, (part) => {
+    stdout += part.slice(0, limit + 1 - stdout.length)
+  })
+  if ('reason' in result) return result
+  if (stdout.length > limit) return { reason: 'invalid-result' } as const
+  return { stdout, exitCode: result.exitCode }
+}
+
 export async function checkAccess(
-  print: Print | undefined,
+  print: Probes | undefined,
   available: () => Promise<boolean>,
   signal: AbortSignal,
   cwd?: string
@@ -49,18 +70,10 @@ export async function checkAccess(
   if (!print) return unavailable('not-installed')
   try {
     if (!(await available())) return unavailable('permission-required')
-    let output = ''
-    const result = await print(
-      [...isolated, 'auth', 'status', '--json'],
-      { cwd, stdin: '', deadline: Date.now() + 10000, signal },
-      (part) => {
-        if (output.length <= 16384) output += part.slice(0, 16385)
-      }
-    )
+    const result = await probeAuth(print, { cwd, deadline: Date.now() + 10000, signal })
     if ('reason' in result) return unavailable(result.reason)
-    if (result.exitCode !== 0 && !output.trim()) return unavailable('incompatible')
-    if (output.length > 16384) return unavailable('invalid-result')
-    return account(parsedJson(output), result.exitCode)
+    if (result.exitCode !== 0 && !result.stdout.trim()) return unavailable('incompatible')
+    return account(parsedJson(result.stdout), result.exitCode)
   } catch {
     return unavailable('unavailable')
   }

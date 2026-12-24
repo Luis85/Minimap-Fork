@@ -1,4 +1,7 @@
 import { nativeQueue } from './native-queue'
+import { nativeBlocks } from './native-blocks'
+import { nativeIntent } from './native-intent'
+import { nativeReading } from './native-reading'
 export const nativeChat = {
   /** Ordner im Übergang (Start, Fortsetzen, Stopp) oder von einem unbeaufsichtigten Auftrag belegt (ADR 0024). */
   writer: {
@@ -39,6 +42,9 @@ export const nativeChat = {
     assistant: 'Assistant'
   },
   queue: nativeQueue,
+  blocks: nativeBlocks,
+  intent: nativeIntent,
+  reading: nativeReading,
   nativeManagement: {
     close: 'End agent session',
     closeHint: 'You can read the history and resume the session under Ended.',
@@ -161,9 +167,15 @@ export const nativeChat = {
   completed: 'Task completed',
   interrupted: 'Task interrupted',
   failed: 'Task failed',
+  runEnds: {
+    'step-limit': 'Step limit reached',
+    'context-full': 'Context full',
+    'server-crashed': 'Ollama crashed (probably out of memory)'
+  },
   claudeExpired: 'Claude Code sign-in expired. Run “claude auth login --claudeai” in a terminal, then retry the task.',
   closed: 'Session ended',
   lost: 'Connection lost · outcome unknown',
   proposal: 'Proposal',
-  observed: 'Observed change'
+  observed: 'Observed change',
+  changed: 'Changed'
 }

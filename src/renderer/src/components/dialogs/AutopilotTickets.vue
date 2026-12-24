@@ -9,6 +9,7 @@
  * oben nicht schon stehen. Eine Zeile ist keine Aktion, nur ihr Knopf.
  */
 import { computed, ref } from 'vue'
+import type { RunQuestion } from '../../../../shared/autopilot/run-waits'
 import type { Session } from '../../../../shared/session'
 import { ticketSections, columnTitleOf } from '../../autopilot/autopilot-view'
 import { useMessages } from '../../composables/use-i18n'
@@ -16,6 +17,7 @@ import { useNow } from '../../composables/use-now'
 import { useAutopilotStore } from '../../stores/autopilot'
 import { useSessionsStore } from '../../stores/sessions'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
+import AutopilotRemoteGroup from './AutopilotRemoteGroup.vue'
 import AutopilotBlockedGroup from './AutopilotBlockedGroup.vue'
 import AutopilotRecentRow from './AutopilotRecentRow.vue'
 import AutopilotStuckGroup from './AutopilotStuckGroup.vue'
@@ -23,7 +25,7 @@ import AutopilotTicketGroup from './AutopilotTicketGroup.vue'
 import AutopilotTicketRow from './AutopilotTicketRow.vue'
 import AutopilotWorkingRow from './AutopilotWorkingRow.vue'
 
-const emit = defineEmits<{ open: [session: Session] }>()
+const emit = defineEmits<{ open: [session: Session]; question: [question: RunQuestion] }>()
 
 const autopilot = useAutopilotStore()
 const board = useWorkflowStateStore()
@@ -62,6 +64,8 @@ const toggleOutput = (path: string): void => {
       @toggle="toggleOutput"
     />
 
+    <AutopilotRemoteGroup />
+
     <AutopilotTicketGroup
       class="working"
       name="working"
@@ -75,6 +79,7 @@ const toggleOutput = (path: string): void => {
         :key="row.label.path"
         :row="row"
         @open="(session) => emit('open', session)"
+        @question="(question) => emit('question', question)"
       />
     </AutopilotTicketGroup>
 

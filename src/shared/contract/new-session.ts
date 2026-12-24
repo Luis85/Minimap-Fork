@@ -1,11 +1,11 @@
 /** Vertrag für den Bereich Neue Session. */
 import { extensionTarget } from '../extension-tools/tools'
 import * as v from 'valibot'
-import { agentProviderIdSchema, geminiModeSchema } from '../agent-provider'
+import { agentProviderIdSchema } from '../agent-provider'
+import { PROFILE_IDS } from '../cli-calls/types'
 import {
   efforts,
   models,
-  permissionModes,
   sessionModelSchema,
   type ClaudeDefaults,
   type FolderList,
@@ -19,7 +19,7 @@ import { WORKTREE_UNAVAILABLE } from '../git/new-worktree'
 import type { StartSessionResult } from '../session'
 import { event, message, none, nothing, request, schemaOf } from './define'
 import { terminalConnection } from './terminal'
-import { failure, filledPath, name, path, prompt, requestId, sessionId, size } from './values'
+import { failure, filledPath, name, path, prompt, requestId, sessionId, size, fullHash } from './values'
 
 const claudeModel = v.optional(v.picklist(models))
 const sessionModel = v.optional(sessionModelSchema)
@@ -56,8 +56,7 @@ const newSessionRequest = schemaOf<NewSessionRequest>()(
     providerId: v.optional(agentProviderIdSchema),
     model: sessionModel,
     effort: v.optional(v.picklist(efforts)),
-    permissionMode: v.optional(v.picklist(permissionModes)),
-    mode: v.optional(geminiModeSchema),
+    profile: v.optional(v.picklist(PROFILE_IDS)),
     name,
     prompt,
     worktree: v.optional(worktreeRequest),
@@ -85,8 +84,7 @@ const choices = schemaOf<NewSessionChoices>()(
     providerId: v.optional(agentProviderIdSchema),
     model: sessionModel,
     effort: v.optional(v.picklist(efforts)),
-    permissionMode: v.optional(v.picklist(permissionModes)),
-    mode: v.optional(geminiModeSchema)
+    profile: v.optional(v.picklist(PROFILE_IDS))
   })
 )
 
@@ -113,6 +111,16 @@ const provision = v.strictObject({
 })
 export type ChatWorktreeRequest = v.InferOutput<typeof provision>
 export const newSession = {
+  packageWorktree: request('new-session.package-worktree', {
+    in: v.union([
+      v.strictObject({ title: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(200)) }),
+      v.strictObject({ base: fullHash, short: newTree.short, expected: preview })
+    ]),
+    out: v.variant('ok', [
+      v.object({ ok: v.literal(true), path: filledPath, branch: refName, base: refName }),
+      v.object({ ok: v.literal(false), incomplete: v.optional(filledPath) })
+    ])
+  }),
   provision: request('new-session.provision', {
     in: provision,
     out: v.variant('ok', [
@@ -146,7 +154,7 @@ export const newSession = {
   /** „Zurücksetzen“ im Dialog: vergisst die gemerkte Wahl. */
   resetChoices: request('new-session.reset-choices', { in: none, out: nothing }),
   /** Die gemerkte Wahl hat sich geändert, durch einen Start aus dem Dialog oder „Zurücksetzen“. */
-  choicesChanged: event('new-session.choices-changed', choices),
+  choicesChanged: event('new-session.choices-changed', choices, { role: 'state' }),
   /**
    * Was der Dialog zur Wahl eines Worktrees braucht (worktree-management/04):
    * ob Git taugt, die Basis, ob der Hauptordner Ungespeichertes hat, und Name,

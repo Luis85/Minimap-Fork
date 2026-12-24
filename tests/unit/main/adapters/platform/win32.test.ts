@@ -24,6 +24,7 @@ import {
 } from '@src/main/adapters/platform/win32'
 import { claudeEnvironment } from '@src/main/adapters/platform/win32-launch'
 import { claudeCli } from '@src/main/adapters/claude-cli'
+import { cliCallsOn } from '@tests/fakes/cli-calls'
 
 /** Umgebung hinein, Umgebung für claude heraus, auch für eine zweite Implementierung (testing/12). */
 interface EnvironmentCase {
@@ -67,7 +68,7 @@ describe('claude unter Windows einmal suchen (A7)', () => {
       if (scenario === 'nicht gefunden') deps.find.mockReturnValueOnce(undefined)
       if (scenario === 'Start verweigert') deps.run.mockRejectedValueOnce(new ClaudeNotStarted('EACCES'))
       if (scenario === 'Zeitlimit') deps.run.mockRejectedValueOnce(new CommandTimedOut('Timeout'))
-      const result = await claudeCli(platform).startInBackground({ folder: '' }, 'C:\\repo')
+      const result = await claudeCli(cliCallsOn(platform)).startInBackground({ folder: '' }, 'C:\\repo')
       expect(result).toMatchObject({
         ok: false,
         failure: { kind: scenario === 'Zeitlimit' ? 'unexpected' : 'not-started' }
@@ -125,12 +126,42 @@ describe('claude unter Windows einmal suchen (A7)', () => {
     expect(deps.find).toHaveBeenCalledTimes(1)
   })
 
-  it('sucht bei findClaude jedes Mal neu: Start der App und „Erneut prüfen“', async () => {
+  it('sucht bei locateClaude nur mit fresh neu: Start der App und „Erneut prüfen“', async () => {
     const { deps, platform } = platformWith()
-    await platform.findClaude()
-    await platform.findClaude()
+    await platform.locateClaude({ fresh: true })
+    await platform.locateClaude({ fresh: true })
+    await platform.locateClaude()
     await platform.runClaude(['agents'])
     expect(deps.find).toHaveBeenCalledTimes(2)
+  })
+
+  it('startet ein gewähltes Programm statt des gefundenen und merkt es sich nicht (cli-aufrufe/48)', async () => {
+    const chosen = { found: 'D:\\tools\\claude.cmd', file: 'D:\\node\\node.exe', prefixArgs: ['D:\\tools\\cli.js'] }
+    const { deps } = platformWith(new Set([found.file, chosen.file]))
+    const launchOf = vi.fn((file: string) => (file === chosen.found ? chosen : undefined))
+    const platform = createWindowsPlatform({ ...deps, launchOf })
+    await platform.runClaude(['agents'], { program: chosen.found })
+    expect(platform.claudeTerminal(['attach'], chosen.found)).toMatchObject({
+      file: chosen.file,
+      args: [...chosen.prefixArgs, 'attach']
+    })
+    expect(deps.run).toHaveBeenLastCalledWith(chosen.file, [...chosen.prefixArgs, 'agents'], undefined, undefined)
+    expect(deps.find).not.toHaveBeenCalled()
+    expect(await platform.locateClaude()).toEqual({ file: found.file })
+    await platform.runClaude(['agents'])
+    expect(deps.run).toHaveBeenLastCalledWith(found.file, ['agents'], undefined, undefined)
+  })
+
+  it('startet für ein fehlendes gewähltes Programm kein anderes (cli-aufrufe/48)', async () => {
+    const { deps } = platformWith()
+    const platform = createWindowsPlatform({ ...deps, launchOf: () => undefined })
+    const program = 'D:\\weg\\claude.exe'
+    await expect(platform.runClaude(['agents'], { program })).rejects.toThrow()
+    expect(() => platform.claudeTerminal([], program)).toThrow()
+    const options = { program, stdin: '', deadline: Date.now() + 1000, signal: new AbortController().signal }
+    expect(await platform.printClaude?.(['-p'], options, () => {})).toEqual({ reason: 'not-installed' })
+    expect(deps.run).not.toHaveBeenCalled()
+    expect(deps.find).not.toHaveBeenCalled()
   })
 
   it('nennt den Installationsbefehl für PowerShell (testing/64)', () => {
@@ -177,7 +208,7 @@ describe('Windows-Plattform', () => {
   })
 
   it('findet die EXE und übergibt Argumente unverändert im gewählten Ordner', async () => {
-    expect(await windowsPlatform.findClaude()).toMatchObject({ stdout: executable, exitCode: 0 })
+    expect(await windowsPlatform.locateClaude()).toEqual({ file: executable })
     const args = ['--name=-Entwurf "A"', 'Zeile 1\nZeile 2 & %PATH% \\']
     const script = 'console.log(JSON.stringify({cwd: process.cwd(), args: process.argv.slice(1)}))'
     const result = await windowsPlatform.runClaude(['-e', script, '--', ...args], { cwd: project })
@@ -198,6 +229,13 @@ describe('Windows-Plattform', () => {
     expect(JSON.parse(result.stdout)).toEqual(['xterm-256color', 'truecolor'])
   })
 
+  it('gibt Codex und agy die Umgebung der App; nur im Terminal mit dessen Kennung (cli-aufrufe/52)', async () => {
+    vi.stubEnv('TERM', 'fremd')
+    vi.stubEnv('FORCE_HYPERLINK', undefined)
+    expect(await windowsPlatform.agentEnvironment(false)).toEqual({ ...process.env })
+    expect(await windowsPlatform.agentEnvironment(true)).toEqual(windowsPlatform.claudeTerminal([]).env)
+  })
+
   it('liefert den Exit-Code und stderr des CLI-Prozesses', async () => {
     const script = 'console.error("Beispielfehler"); process.exitCode = 7'
     const result = await windowsPlatform.runClaude(['-e', script])
@@ -209,7 +247,7 @@ describe('Windows-Plattform', () => {
   })
 
   it('übergibt stdin im Print-Worker und lässt geerbte Zugangsdaten weg', async () => {
-    expect(await windowsPlatform.findClaude()).toMatchObject({ stdout: executable, exitCode: 0 })
+    expect(await windowsPlatform.locateClaude()).toEqual({ file: executable })
     vi.stubEnv('ANTHROPIC_API_KEY', 'ersatz')
     const script =
       "process.stdin.on('data', (text) => process.stdout.write(text)); if (process.env.ANTHROPIC_API_KEY) process.exitCode = 1"

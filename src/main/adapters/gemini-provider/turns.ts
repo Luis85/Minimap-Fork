@@ -1,29 +1,28 @@
 /**
  * `AgentTurns`-Implementierung für Antigravity (`agy --output-format stream-json --print=<prompt>`).
- * Garantiert genau ein abschließendes Ereignis (`result` oder `failure`) je Turn.
+ * Garantiert genau ein abschließendes Ereignis (`result` oder `failure`) je Turn. Den Aufruf setzt der Startdienst aus
+ * dem Weg `antigravity.turn` des Katalogs zusammen (cli-aufrufe/05); hier steht nur, wie `agy` als Prozess läuft.
  */
-import { spawn, type ChildProcess } from 'node:child_process'
-import { isRecord } from '../../../shared/util/as-object'
+import { programLaunch } from '../agent-programs/batch-launch'
+import { runPrint } from '../platform/claude-print-process'
 import * as v from 'valibot'
-import {
-  turnInputSchema,
-  type CapabilityProfile,
-  type ProviderAuthStatus,
-  type TurnEvent,
-  type TurnInput
-} from '../../../shared/agent-provider'
+import { turnInputSchema, type ProviderAuthStatus, type TurnFailureReason } from '../../../shared/agent-provider'
+import { antigravityTurnValues } from '../../../shared/cli-calls/antigravity'
+import { stopReasonOf, type CliCallReason } from '../../../shared/cli-calls/types'
+import type { Refused } from '../../../shared/file-problem'
 import type { AgentTurns } from '../../ports/agent-provider'
-import { DECISION_JSON, formatTurnPrompt, streamTurnEvents } from '../turn-stream'
-import { GeminiTurnOutput, type GeminiPrintOutput } from './turn-output'
-
-export type { GeminiPrintOutput } from './turn-output'
+import type { AgentCli, CliCalls } from '../../ports/agent-cli'
+import type { PlatformId } from '../../ports/host-platform'
+import { composeTurnPrompt, turnRefusal } from '../../../shared/prompts/compose'
+import { catalogueTexts, type PromptTextOf } from '../../../shared/prompts/text-of'
+import { GeminiTurnOutput } from './turn-output'
 
 export interface GeminiPrintOptions {
   cwd: string
   deadline: number
   signal: AbortSignal
-  /** Kommt zu den geerbten Variablen dazu: die des MCP-Endpunkts (mcp-server/03, Q9). */
-  env?: Readonly<Record<string, string>> | undefined
+  /** Die ganze Umgebung des Prozesses aus dem vorbereiteten Aufruf (cli-aufrufe/52). */
+  env: Readonly<Record<string, string>>
 }
 
 export type GeminiPrintRunner = (
@@ -31,153 +30,53 @@ export type GeminiPrintRunner = (
   args: readonly string[],
   options: GeminiPrintOptions,
   onStdout: (chunk: string) => void
-) => Promise<GeminiPrintOutput>
+) => ReturnType<AgentCli['spawn']>
 
 interface GeminiTurnsDeps {
-  findBinary: () => Promise<string | undefined>
-  authStatus: () => Promise<ProviderAuthStatus>
-  print?: GeminiPrintRunner | undefined
+  /** Der Startdienst über dem Port von `agy` (`agyAgentCli`). */
+  calls: Pick<CliCalls, 'start' | 'programs'>
+  /** Der Stand der Anmeldung oder der Grund, aus dem ihre Probe nicht lief (`access` in `cli.ts`). */
+  access: () => Promise<ProviderAuthStatus | Refused<CliCallReason>>
   now?: (() => number) | undefined
   /** Die Variablen des MCP-Endpunkts, bei jedem Turn neu gefragt (mcp-server/03). */
   environment?: (() => Readonly<Record<string, string>>) | undefined
+  /** Die Texte des Katalogs in der Sprache der App (cli-aufrufe/17); ohne sie die englischen Vorgaben. */
+  promptText?: PromptTextOf | undefined
 }
 
-const MAX_STDERR_CHARS = 16 * 1024
-const KILL_GRACE_MS = 1_500
-
-function modeFlags(profile: CapabilityProfile): readonly string[] {
-  if (profile === 'read-only') return ['--mode', 'plan']
-  if (profile === 'edit') return ['--mode', 'accept-edits']
-  return ['--mode', 'auto']
-}
-
-function buildGeminiTurnArgs(input: TurnInput, now: number): string[] {
-  const remainingSeconds = Math.max(1, Math.ceil((input.deadline - now) / 1000))
-  const prompt = formatTurnPrompt(input.prompt)
-
-  const args: string[] = [
-    '--output-format',
-    'stream-json',
-    '--disable-slash-commands',
-    `--json-schema=${DECISION_JSON}`,
-    ...modeFlags(input.capabilityProfile),
-    '--print-timeout',
-    `${remainingSeconds}s`
-  ]
-  if (input.model) args.push('--model', input.model)
-  if (input.effort) args.push('--effort', input.effort)
-  if (input.session.kind === 'resume') args.push('--resume', input.session.id)
-  // Prompt direkt als Flag-Wert, nie `--print --output-format`.
-  args.push(`--print=${prompt}`)
-  return args
-}
-
-function errorCodeOf(error: unknown): string | undefined {
-  return isRecord(error) && typeof error['code'] === 'string' ? error['code'] : undefined
-}
-
-function terminateChild(child: ChildProcess): NodeJS.Timeout {
-  try {
-    child.kill('SIGTERM')
-  } catch {
-    // Kindprozess bereits beendet.
+/**
+ * Startet `agy` über den gemeinsamen Läufer (cli-aufrufe/47): ohne stdin; ein `agy.cmd` über sein Ziel (Q30), die
+ * Argumente samt Prompt unverändert als Liste.
+ */
+function agyPrint(platform: PlatformId): GeminiPrintRunner {
+  return async (binary, args, options, onStdout) => {
+    const launch = programLaunch(binary, args, platform)
+    if (!launch) return { reason: 'program-incompatible' }
+    return runPrint(launch.file, launch.args, { ...options, windows: platform === 'win32' }, onStdout)
   }
-  const force = setTimeout(() => {
-    try {
-      child.kill('SIGKILL')
-    } catch {
-      // Kindprozess bereits beendet.
-    }
-  }, KILL_GRACE_MS)
-  force.unref()
-  return force
 }
 
-function spawnAgyPrint(
-  binary: string,
-  args: readonly string[],
-  options: GeminiPrintOptions,
-  onStdout: (chunk: string) => void
-): Promise<GeminiPrintOutput> {
-  if (options.signal.aborted) return Promise.resolve({ reason: 'canceled' })
-  const remainingMs = options.deadline - Date.now()
-  if (remainingMs <= 0) return Promise.resolve({ reason: 'timeout' })
-
-  return new Promise((resolve) => {
-    let settled = false
-    let canceled = false
-    let timedOut = false
-    let stderr = ''
-    let forceKill: NodeJS.Timeout | undefined
-
-    const finish = (result: GeminiPrintOutput) => {
-      if (settled) return
-      settled = true
-      clearTimeout(deadlineTimer)
-      if (forceKill) clearTimeout(forceKill)
-      options.signal.removeEventListener('abort', onAbort)
-      resolve(result)
+/** Der Port `AgentCli` über `agy`: startet den vorbereiteten Aufruf ohne stdin. */
+export function agyAgentCli(platform: PlatformId, print: GeminiPrintRunner = agyPrint(platform)): AgentCli {
+  return {
+    async spawn({ program, args, environment }, { cwd, deadline, signal }, stdout) {
+      if (program === undefined) return { reason: 'program-missing' }
+      return print(program, args, { cwd: cwd ?? process.cwd(), deadline, signal, env: environment }, stdout)
     }
-
-    let child: ChildProcess
-    try {
-      child = spawn(binary, [...args], {
-        cwd: options.cwd,
-        ...(options.env && { env: { ...process.env, ...options.env } }),
-        stdio: ['ignore', 'pipe', 'pipe'],
-        windowsHide: true
-      })
-    } catch (error) {
-      resolve({ reason: errorCodeOf(error) === 'ENOENT' ? 'not-installed' : 'failed' })
-      return
-    }
-
-    const onAbort = () => {
-      canceled = true
-      forceKill ??= terminateChild(child)
-    }
-    const deadlineTimer = setTimeout(() => {
-      timedOut = true
-      forceKill ??= terminateChild(child)
-    }, remainingMs)
-    deadlineTimer.unref()
-    options.signal.addEventListener('abort', onAbort, { once: true })
-
-    child.stdout?.setEncoding('utf8')
-    child.stdout?.on('data', (chunk: string) => onStdout(chunk))
-    child.stderr?.setEncoding('utf8')
-    child.stderr?.on('data', (chunk: string) => {
-      stderr = (stderr + chunk).slice(-MAX_STDERR_CHARS)
-    })
-
-    child.on('error', (error) => {
-      finish({ reason: errorCodeOf(error) === 'ENOENT' ? 'not-installed' : 'failed' })
-    })
-    child.on('close', (code) => {
-      if (canceled) finish({ reason: 'canceled' })
-      else if (timedOut) finish({ reason: 'timeout' })
-      else finish({ exitCode: code ?? 1, stderr })
-    })
-  })
+  }
 }
 
-async function* streamTurn(
-  print: GeminiPrintRunner,
-  binary: string,
-  input: TurnInput,
-  args: readonly string[],
-  options: GeminiPrintOptions
-): AsyncGenerator<TurnEvent> {
-  yield* streamTurnEvents(options.signal, async (signal, emit) => {
-    const output = new GeminiTurnOutput(input.session, emit)
-    const result = await print(binary, args, { ...options, signal }, (chunk) => output.read(chunk))
-    return output.end(result)
-  })
+/** Warum der Stand der Anmeldung keinen Turn erlaubt; `unknown` klärt der Turn selbst. */
+function accessFailure(access: ProviderAuthStatus | Refused<CliCallReason>): TurnFailureReason | undefined {
+  if (typeof access !== 'string') return stopReasonOf(access.reason)
+  if (access === 'unavailable') return 'not-installed'
+  return access === 'signed-out' ? access : undefined
 }
 
 export function geminiTurns(deps: GeminiTurnsDeps): AgentTurns {
-  const print = deps.print ?? spawnAgyPrint
+  const { calls } = deps
   const now = deps.now ?? Date.now
+  const promptText = deps.promptText ?? catalogueTexts('en')
 
   return {
     async *startTurn(candidate, signal) {
@@ -195,28 +94,30 @@ export function geminiTurns(deps: GeminiTurnsDeps): AgentTurns {
         yield { kind: 'failure', reason: 'timeout' }
         return
       }
-      const auth = await deps.authStatus().catch(() => 'unknown' as const)
-      if (auth === 'unavailable') {
-        yield { kind: 'failure', reason: 'not-installed' }
+      // Vor `started`: Ohne Programm beginnt kein Turn; der Startdienst sucht es beim Start noch einmal.
+      const found = await calls.programs.locate('antigravity')
+      if ('reason' in found) {
+        yield { kind: 'failure', reason: stopReasonOf(found.reason) }
         return
       }
-      if (auth === 'signed-out') {
-        yield { kind: 'failure', reason: 'signed-out' }
+      const refused = accessFailure(await deps.access().catch(() => 'unknown' as const))
+      if (refused) {
+        yield { kind: 'failure', reason: refused }
         return
       }
-      const binary = await deps.findBinary().catch(() => undefined)
-      if (!binary) {
-        yield { kind: 'failure', reason: 'not-installed' }
+      const prompt = composeTurnPrompt(input.prompt, promptText('turn.decision'), 'argument')
+      if ('reason' in prompt) {
+        yield { kind: 'failure', reason: turnRefusal(prompt) }
         return
       }
-      const args = buildGeminiTurnArgs(input, now())
-      yield { kind: 'started' }
-      yield* streamTurn(print, binary, input, args, {
-        cwd: input.cwd,
-        deadline: input.deadline,
-        signal,
+      const values = antigravityTurnValues(input, now())
+      const request = {
+        values,
+        profile: { id: input.capabilityProfile },
+        input: prompt,
         ...(deps.environment && { env: deps.environment() })
-      })
+      }
+      yield* new GeminiTurnOutput(input).streamCliTurn(calls, request, signal)
     }
   }
 }

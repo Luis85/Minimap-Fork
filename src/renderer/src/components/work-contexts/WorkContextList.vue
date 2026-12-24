@@ -97,7 +97,10 @@ function focusList(): void {
           @keydown.enter.exact.prevent="emit('open', row.id)"
         >
           <span class="title">{{ row.title }}</span>
-          <span class="meta"><span class="state">{{ row.stateWord }}</span> · {{ row.detail }}</span>
+          <span class="meta"
+            ><template v-if="row.workPackage">{{ t.workflow.features.workPackage.open }} · </template
+            ><span class="state">{{ row.stateWord }}</span> · {{ row.detail }}</span
+          >
         </li>
       </ul>
     </div>

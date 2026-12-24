@@ -5,6 +5,24 @@ import { routeNewSession, type NewSessionRouteDependencies } from '@src/main/ipc
 import { routeHarness } from '@tests/support/route-harness'
 import { fakePage } from '@tests/fakes/connection'
 
+it('verwendet für einen gewählten Commit die bestätigte Vorschau ohne Anbieter oder Sessionstart', async () => {
+  const expected = { branch: 'minimap/neu', path: '/repo.worktrees/neu' }
+  const input = { base: 'a'.repeat(40), short: 'abc1', expected }
+  const create = vi.fn(async () => ({ ...expected, base: input.base }))
+  const form = vi.fn(async () => ({ base: 'main', bases: ['main'], dirty: false, short: 'next' }))
+  const dependencies = {
+    registry: { environmentOf: () => ({ path: '/repo' }) },
+    worktrees: { form, create }
+  } as unknown as NewSessionRouteDependencies
+  const route = routeHarness<Page>((router) => routeNewSession(router, dependencies))
+  expect(await route.call(newSession.packageWorktree, input, fakePage(1))).toEqual({
+    ok: true,
+    ...expected,
+    base: input.base
+  })
+  expect(create).toHaveBeenCalledWith('/repo', { kind: 'new', ...input })
+})
+
 it('fragt für den Dialog die Worktrees der Umgebung des Fensters, mit dem Ticket (worktree-management/04)', async () => {
   const form = vi.fn(async () => ({
     base: 'main',
@@ -84,9 +102,9 @@ it('löst beim Schnellstart ohne Dialog den verfügbaren Anbieter auf und entfer
     registry: { environmentOf: () => ({ path: '/repo' }) },
     platform: { id: 'darwin' },
     files: { kind: async () => 'folder' },
-    appData: {
-      read: () => ({ '/repo': { folder: '', model: 'sonnet' } }),
-      setKey: vi.fn()
+    sessionChoices: {
+      load: () => ({ value: { folder: '', model: 'sonnet' } }),
+      save: vi.fn()
     },
     settings: { get: () => 'claude' },
     providersStatus: {
@@ -124,3 +142,44 @@ it('löst beim Schnellstart ohne Dialog den verfügbaren Anbieter auf und entfer
   expect(startCommand.mock.calls[0]?.[0]).toMatchObject({ providerId: 'gemini' })
   expect(startCommand.mock.calls[0]?.[0]).not.toHaveProperty('model')
 })
+
+it('legt für das Arbeitspaket einen Worktree auf der Vorgabe des Projekts an', async () => {
+  const create = vi.fn(async () => ({
+    path: '/repo.worktrees/package-test',
+    branch: 'minimap/package/test',
+    base: 'main'
+  }))
+  const dependencies = {
+    registry: { environmentOf: () => ({ path: '/repo' }) },
+    worktrees: { form: async () => ({ base: 'main', short: 'abcd' }), create }
+  } as unknown as NewSessionRouteDependencies
+  const route = routeHarness<Page>((router) => routeNewSession(router, dependencies))
+  expect(await route.call(newSession.packageWorktree, { title: 'Test' }, fakePage(1))).toEqual({
+    ok: true,
+    path: '/repo.worktrees/package-test',
+    branch: 'minimap/package/test',
+    base: 'main'
+  })
+  expect(create).toHaveBeenCalledWith('/repo', { kind: 'new', base: 'main', short: 'abcd', packageTitle: 'Test' })
+})
+
+it.each(['geschlossen', 'gewechselt'])(
+  'legt keinen Worktree an, wenn sich das Fenster beim Laden verändert hat (%s)',
+  async (change) => {
+    const page = fakePage(1)
+    let path = '/repo'
+    const create = vi.fn()
+    const form = async () => {
+      if (change === 'geschlossen') page.close()
+      else path = '/anderes'
+      return { base: 'main', short: 'abcd' }
+    }
+    const dependencies = {
+      registry: { environmentOf: () => ({ path }) },
+      worktrees: { form, create }
+    } as unknown as NewSessionRouteDependencies
+    const route = routeHarness<Page>((router) => routeNewSession(router, dependencies))
+    expect(await route.call(newSession.packageWorktree, { title: 'Test' }, page)).toEqual({ ok: false })
+    expect(create).not.toHaveBeenCalled()
+  }
+)

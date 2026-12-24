@@ -2,6 +2,8 @@ import type { OpenEnvironment } from '@src/main/ports/window-registry'
 import { absolutePath, type SessionId } from '@src/shared/brands'
 import { routeHarness } from '@tests/support/route-harness'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
+import type { CliCalls } from '@src/main/ports/agent-cli'
+import { cliCallsOn } from '@tests/fakes/cli-calls'
 import type { AttachId, Backgrounded } from '@src/main/ports/claude-cli'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import type { Whereabouts } from '@src/main/sessions/activity'
@@ -28,8 +30,11 @@ export function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => voi
 
 const id = aid
 
-/** Der Zusammenbau für einen Fall: echte Bausteine, Attrappen nur für die Ports. */
-export function world(terminalAllowed?: TerminalDependencies['terminalAllowed']) {
+/**
+ * Der Zusammenbau für einen Fall: echte Bausteine, Attrappen nur für die Ports. Der Befehl von `claude attach`
+ * entsteht über den Startdienst, wie im Zusammenbau.
+ */
+export function world(terminalAllowed?: TerminalDependencies['terminalAllowed'], given?: CliCalls) {
   const scopes = createConnectionScopes(vi.fn())
   const ptys = fakePtyPort()
   const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }
@@ -48,9 +53,17 @@ export function world(terminalAllowed?: TerminalDependencies['terminalAllowed'])
   const platform = {
     claudeTerminal: (args: readonly string[]) => ({ file: 'claude', args: [...args], env: {}, startMarker: null })
   }
+  const claudeCalls = given ?? cliCallsOn(platform)
   // Der eine Zustand für Terminals und Zugang, wie im Zusammenbau.
+  const runtime = vi.fn(() => vi.fn())
   const terminals = createTerminals({
-    attachSession: (id) => platform.claudeTerminal(['attach', id]),
+    runtime,
+    runtimeEnvironment: () => home.path,
+    attachSession({ prepared }) {
+      const command = claudeCalls.terminal(prepared!)
+      if ('reason' in command) throw new Error(command.reason)
+      return command
+    },
     pty: ptys.port,
     log,
     scopeOf: scopes.scopeOf
@@ -63,6 +76,7 @@ export function world(terminalAllowed?: TerminalDependencies['terminalAllowed'])
     terminals,
     log,
     pty: ptys.port,
+    claudeCalls,
     ...(terminalAllowed && { terminalAllowed })
   }
   const route = routeHarness<Page>((router) => routeTerminal(router, dependencies))
@@ -73,6 +87,7 @@ export function world(terminalAllowed?: TerminalDependencies['terminalAllowed'])
 
   return {
     scopes,
+    runtime,
     terminals,
     ptys,
     sessions,

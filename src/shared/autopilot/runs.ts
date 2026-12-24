@@ -9,9 +9,10 @@
  * „Verlauf der Läufe (Schnittstelle)“. Reine Funktionen; Zeit kommt als Parameter.
  */
 import * as v from 'valibot'
+import { prBinding, type PrBinding } from './pull-request'
 import type { Session } from '../session'
 import { orUndefined } from '../util/lenient'
-import { checkRedCount } from './check-red'
+import { checkRedCount, questionCount } from './check-red'
 import { columnOf, isReviewColumn, sessionLookup } from '../workflow/board'
 import type { Ticket, WorkflowConfig } from '../workflow/model'
 import {
@@ -23,17 +24,20 @@ import {
   type UnattendedStartOutcome
 } from './unattended-start'
 import type { AutopilotState } from './watch'
+import { askedLines, settledWaits, waitOutcome, type RunQuestion, type RunWaits } from './run-waits'
 
 /**
  * Die Ergebnisse eines Laufs, die Wörter in `status.autopilotRun` der Kataloge:
- * *läuft*, *in Prüfung*, *Check rot*, *braucht dich*, *hängengeblieben*,
- * *Vorbereitung gescheitert*, *Start gescheitert* (Q21, Q33).
+ * *läuft*, *in Prüfung*, *Check rot*, *braucht dich*, *wartet auf Entscheidung*,
+ * *hängengeblieben*, *Vorbereitung gescheitert*, *Start gescheitert* (Q21, Q33, Q94).
  */
 export const RUN_OUTCOMES = [
   'running',
   'in-review',
   'check-red',
+  'question-open',
   'needs-you',
+  'deciding',
   'stuck',
   'prepare-failed',
   'start-failed'
@@ -42,7 +46,7 @@ export const RUN_OUTCOMES = [
 export type RunOutcome = (typeof RUN_OUTCOMES)[number]
 
 /** Die Ergebnisse eines offenen Laufs, ohne Ende; jedes andere ist endgültig und hat ein Ende. */
-const OPEN_OUTCOMES: readonly RunOutcome[] = ['running', 'needs-you']
+const OPEN_OUTCOMES: readonly RunOutcome[] = ['running', 'needs-you', 'deciding']
 
 /** So viele Läufe behält der Verlauf je Ordner, die neuesten. */
 export const MAX_RUNS = 50
@@ -51,10 +55,14 @@ export const MAX_RUNS = 50
  * Ein Lauf. Zeiten in ms seit 1970. `end` fehlt, solange der Lauf offen ist
  * (*läuft*, *braucht dich*). Bei einem gescheiterten Start: `reason` (der Grund
  * des Starts, genauer als das Wort), `output` (die Ausgabe des gescheiterten
- * Schritts, schon gekürzt), `failure` und `launched` wie beim Start. `manual`:
+ * Schritts, schon gekürzt), `failure` und `launched` wie beim Start. Bei *braucht
+ * dich* und *hängengeblieben* nennt `failure`, warum die freigegebene Entscheidung
+ * nicht hinausging (cli-aufrufe/53), bis die Session wieder arbeitet. `manual`:
  * über „Erneut starten“ (Q36). `checkRedSeen`: wie viele Zeilen `**Check rot:**`
  * das Ticket schon hatte, als der Wächter es zum ersten Mal sah (fehlt: keine);
- * erst eine weitere macht den Lauf zu *Check rot* (Q41).
+ * erst eine weitere macht den Lauf zu *Check rot* (Q41). `questionSeen`: ebenso für `**Frage:**`, dazu jede
+ * gestellte (agent-inbox/13). `question`: die offene Rückfrage in der Inbox, solange der Lauf auf sie wartet.
+ * `waitsSeen`: was er schon gezeigt hat und nicht noch einmal zeigt (`run-waits.ts`).
  */
 export interface AutopilotRun extends StartFailureFacts {
   /** Der Pfad des Tickets, relativ zur Umgebung. */
@@ -65,12 +73,17 @@ export interface AutopilotRun extends StartFailureFacts {
   end?: number | undefined
   result: RunOutcome
   reason?: UnattendedStartReason | undefined
+  pullRequest?: PrBinding | undefined
   manual?: true | undefined
+  cleanedAt?: number | undefined
+  questionSeen?: number | undefined
+  question?: RunQuestion | undefined
+  waitsSeen?: string[] | undefined
   checkRedSeen?: number | undefined
 }
 
-/** Ein Lauf, wie die Oberfläche ihn bekommt: ohne die Ausgabe und `affected` (die zeigt „Hängengeblieben“) und ohne `checkRedSeen`. */
-export type AutopilotRunView = Omit<AutopilotRun, 'output' | 'affected' | 'checkRedSeen'>
+/** Ein Lauf, wie die Oberfläche ihn bekommt: ohne die Ausgabe und `affected` (die zeigt „Hängengeblieben“) und ohne das Gedächtnis des Wächters. */
+export type AutopilotRunView = Omit<AutopilotRun, 'output' | 'affected' | 'checkRedSeen' | 'questionSeen' | 'waitsSeen'>
 
 /** Der Stand des Wächters mit den Läufen des Ordners, wie `autopilot.state` und `autopilot.changed` ihn liefern. */
 export type AutopilotView = AutopilotState & { runs: AutopilotRunView[] }
@@ -83,7 +96,12 @@ const storedRun = v.object({
   result: v.picklist(RUN_OUTCOMES),
   reason: orUndefined(v.picklist(UNATTENDED_START_REASONS)),
   ...storedFailureFacts,
+  pullRequest: orUndefined(prBinding),
   manual: orUndefined(v.literal(true)),
+  cleanedAt: orUndefined(v.number()),
+  questionSeen: orUndefined(v.pipe(v.number(), v.integer(), v.minValue(1))),
+  question: orUndefined(v.object({ threadId: v.string(), messageId: v.string() })),
+  waitsSeen: orUndefined(v.array(v.string())),
   checkRedSeen: orUndefined(v.pipe(v.number(), v.integer(), v.minValue(1)))
 })
 
@@ -102,7 +120,10 @@ export function readAutopilotRuns(stored: unknown): AutopilotRun[] {
 
 /** Der Verlauf für die Oberfläche. */
 export function runsView(runs: readonly AutopilotRun[]): AutopilotRunView[] {
-  return runs.map(({ output: _output, affected: _affected, checkRedSeen: _seen, ...run }) => run)
+  return runs.map(
+    ({ output: _output, affected: _affected, checkRedSeen: _red, questionSeen: _asked, waitsSeen: _shown, ...run }) =>
+      run
+  )
 }
 
 /** Die Gründe, die als *Vorbereitung gescheitert* gelten: Worktree, Vorbereitung und die Kopie des Tickets hinein; die übrigen als *Start gescheitert*. */
@@ -119,7 +140,7 @@ export function failedResult(reason: UnattendedStartReason): RunOutcome {
   return PREPARE_REASONS.includes(reason) ? 'prepare-failed' : 'start-failed'
 }
 
-const isOpen = (run: AutopilotRun): boolean => run.end === undefined && OPEN_OUTCOMES.includes(run.result)
+export const isOpenRun = (run: AutopilotRun): boolean => run.end === undefined && OPEN_OUTCOMES.includes(run.result)
 
 /**
  * Trägt einen Start ein. Gelungen: *läuft*, ohne Ende. Gescheitert: das Wort
@@ -131,11 +152,11 @@ export function startedRun(
   runs: readonly AutopilotRun[],
   ticket: string,
   result: UnattendedStartOutcome,
-  { now, manual }: { now: number; manual: boolean }
+  { now, manual, pullRequest }: { now: number; manual: boolean; pullRequest?: PrBinding | undefined }
 ): readonly AutopilotRun[] {
   if ('reason' in result && result.reason === 'no-window') return runs
   const closed = runs.map((run) =>
-    run.ticket === ticket && isOpen(run) ? { ...run, result: 'stuck' as const, end: now } : run
+    run.ticket === ticket && isOpenRun(run) ? { ...run, result: 'stuck' as const, end: now } : run
   )
   const added: AutopilotRun =
     'reason' in result
@@ -148,11 +169,14 @@ export function startedRun(
           ...failureFacts(result)
         }
       : { ticket, sessionId: result.sessionId, worktree: result.worktree, start: now, result: 'running' }
-  return capped([...closed, { ...added, ...(manual && { manual: true as const }) }])
+  return capped([
+    ...closed,
+    { ...added, ...(pullRequest && { pullRequest }), ...(manual && { manual: true as const }) }
+  ])
 }
 
 /** Was der Wächter bei einer Lesung sieht, für `observedRuns`. */
-export interface RunObservation {
+export interface RunObservation extends RunWaits {
   workflow: WorkflowConfig
   /** Die geltenden Fassungen der Tickets, wie das Board sie zeigt; aus dem Worktree, wo der Orchestrator schreibt. */
   tickets: readonly Pick<Ticket, 'path' | 'title' | 'status' | 'stage' | 'comments'>[]
@@ -168,7 +192,7 @@ export interface RunObservation {
 
 type ObservedSession = RunObservation['sessions'][number]
 type FindSession = (id: string) => ObservedSession | undefined
-type RunChange = Pick<AutopilotRun, 'result' | 'end'>
+type RunChange = Pick<AutopilotRun, 'result' | 'end' | 'failure' | 'question' | 'waitsSeen'>
 
 /**
  * Das neue Ergebnis eines offenen Laufs, `undefined` ohne Änderung. `seen`:
@@ -177,29 +201,43 @@ type RunChange = Pick<AutopilotRun, 'result' | 'end'>
 function outcome(
   run: AutopilotRun,
   ticket: RunObservation['tickets'][number],
-  { workflow, pending, stuck, now }: RunObservation,
-  { find, seen }: { find: FindSession; seen: number }
+  observation: RunObservation,
+  { find, seen, questions }: { find: FindSession; seen: number; questions: number }
 ): RunChange | undefined {
+  const { workflow, pending, stuck, now } = observation
   if (reviewed(ticket, workflow)) return { result: 'in-review', end: now }
+  if (observation.asking?.some(({ sessionId }) => sessionId === run.sessionId)) return undefined
+  if (questionCount(ticket.comments) > questions) return { result: 'question-open', end: now }
   if (checkRedCount(ticket.comments) > seen) return { result: 'check-red', end: now }
   if (pending.includes(run.ticket) || run.sessionId === undefined) return undefined
-  return sessionOutcome(find(run.sessionId), stuck.includes(run.ticket), now)
+  const session = find(run.sessionId)
+  return (
+    waitOutcome(run, session, observation) ?? {
+      ...sessionOutcome(run, session, { queueStuck: stuck.includes(run.ticket), now }),
+      ...settledWaits(run, session, observation)
+    }
+  )
 }
 
 /**
  * Das Ergebnis eines offenen Laufs nach dem Status seiner Session (`undefined`:
  * nicht gelistet); `queueStuck`: Die Warteschlange sieht das Ticket als hängengeblieben.
  */
-function sessionOutcome(session: ObservedSession | undefined, queueStuck: boolean, now: number): RunChange | undefined {
+function sessionOutcome(
+  run: AutopilotRun,
+  session: ObservedSession | undefined,
+  { queueStuck, now }: { queueStuck: boolean; now: number }
+): RunChange {
   const stuck: RunChange = { result: 'stuck', end: now }
+  const unchanged: RunChange = { result: run.result }
   if (!session) return stuck
   const { status } = session
-  if (status === undefined) return undefined
-  if (status === 'running' || status === 'needs-you') return { result: status }
+  if (status === undefined) return unchanged
+  if (status === 'running' || status === 'needs-you') return { result: status, failure: undefined }
   // Frei: hängengeblieben nur, wenn die Warteschlange das Ticket so sieht (Q13); sonst hält es etwa eine
   // andere Session, oder es steht wieder in der Auslöserspalte. Einen roten Check ohne die feste Zeile
   // `**Check rot:**` (Q41) erkennt der Verlauf nicht: hängengeblieben.
-  if (status === 'free' && !queueStuck) return undefined
+  if (status === 'free' && !queueStuck) return unchanged
   return stuck
 }
 
@@ -209,7 +247,7 @@ function sessionOutcome(session: ObservedSession | undefined, queueStuck: boolea
  * selbst (Glossar, „Spalte“); mit Prüfspalte kann es zwischen zwei Lesungen
  * schon geprüft und geschlossen sein, oder der Wächter lief nicht (Q10).
  */
-function reviewed(ticket: RunObservation['tickets'][number], workflow: WorkflowConfig): boolean {
+export function reviewed(ticket: RunObservation['tickets'][number], workflow: WorkflowConfig): boolean {
   const column = columnOf(ticket, workflow)
   return isReviewColumn(column, workflow) || column === workflow.mapping.resolved
 }
@@ -252,7 +290,7 @@ export function observedRuns(runs: readonly AutopilotRun[], observation: RunObse
   const next = runs.map((run) => {
     const ticket = tickets.get(run.ticket)
     if (!ticket) return run
-    if (isOpen(run)) return observedOpen(run, ticket, observation, find)
+    if (isOpenRun(run)) return observedOpen(run, ticket, observation, find)
     const late = latest.get(run.ticket) === run ? lateReview(run, ticket, observation, find) : undefined
     return late ? { ...run, ...late } : run
   })
@@ -267,11 +305,19 @@ function observedOpen(
   find: FindSession
 ): AutopilotRun {
   const first = firstSight(run, ticket)
-  const seen = first?.checkRedSeen ?? run.checkRedSeen ?? 0
-  const result = run.start >= observation.seenSince ? undefined : outcome(run, ticket, observation, { find, seen })
-  const same = !result || (result.result === run.result && result.end === run.end)
-  if (same && !first) return run
-  return { ...run, ...first, ...result }
+  const { checkRedSeen: seen = 0, questionSeen = 0 } = first ?? run
+  const questions = Math.max(questionSeen, askedLines(run, observation.asked))
+  const result =
+    run.start >= observation.seenSince ? undefined : outcome(run, ticket, observation, { find, seen, questions })
+  const next: AutopilotRun = {
+    ...run,
+    // Die Unterhaltung nennt nur, wer gerade auf sie wartet.
+    ...(result && { question: undefined, ...result }),
+    ...first,
+    ...(questions && { questionSeen: questions })
+  }
+  // Ein Feld auf `undefined` fehlt auch im Gespeicherten: Der Vergleich über JSON sieht es ebenso.
+  return JSON.stringify(next) === JSON.stringify(run) ? run : next
 }
 
 /**
@@ -282,8 +328,9 @@ function observedOpen(
 function firstSight(
   run: AutopilotRun,
   ticket: RunObservation['tickets'][number]
-): Pick<AutopilotRun, 'title' | 'checkRedSeen'> | undefined {
+): Pick<AutopilotRun, 'title' | 'checkRedSeen' | 'questionSeen'> | undefined {
   if (run.title !== undefined) return undefined
   const seen = checkRedCount(ticket.comments)
-  return seen > 0 ? { title: ticket.title, checkRedSeen: seen } : { title: ticket.title }
+  const questions = questionCount(ticket.comments)
+  return { title: ticket.title, ...(seen && { checkRedSeen: seen }), ...(questions && { questionSeen: questions }) }
 }

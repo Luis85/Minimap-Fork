@@ -128,8 +128,13 @@ export const useTerminalsStore = defineStore('terminals', () => {
     return lastSessions.find(({ id }) => id === sessionId)
   }
 
-  /** Das Terminal der Session steht in einem Feld. */
+  /** Das Terminal der Session steht in einem Feld, auch in einem Tab dahinter (ein Zuhause, app-rahmen/94). */
   const shownInPane = (sessionId: SessionId): boolean => view.paneOfTerminal(sessionId) !== undefined
+  /**
+   * Die Session gehört zu diesem Fenster: ihr Terminal ist hier offen, oder es hat ein Feld in einem seiner Tabs, auch
+   * einem dahinter, der es noch nicht angehängt hat. Dann geht es nicht ins andere Fenster (`showElsewhere`).
+   */
+  const isHere = (sessionId: SessionId): boolean => openIds.value.includes(sessionId) || shownInPane(sessionId)
 
   function remove(sessionId: SessionId): void {
     failed.delete(sessionId)
@@ -137,7 +142,7 @@ export const useTerminalsStore = defineStore('terminals', () => {
     // Endet die Session in einem Feld, geht ihr Platz an den Nachbarn; im Vollbild geht das Vollbild.
     const pane = view.paneOfTerminal(sessionId)
     if (pane === undefined || view.keepMissing([pane])) return
-    void view.navigate(view.isSplit ? { type: 'close', pane } : { type: 'leave' }, { ask: false })
+    void view.navigate({ type: 'drop-pane', pane }, { ask: false })
   }
 
   /** Eine Session, die ein Feld verlassen hat, verwirft ihre Fehlermeldung. */
@@ -207,31 +212,32 @@ export const useTerminalsStore = defineStore('terminals', () => {
     left.forEach(forgetLeft)
   })
 
-  /** Das Feld mit der Session in der Anordnung des Fensters, gezeigt oder behalten. */
+  /** Das Feld mit der Session in einem Tab des Fensters, vorn oder dahinter (ein Zuhause, app-rahmen/92). */
   function paneIn(sessionId: SessionId): Pane | undefined {
-    return view.arrangementPanes.find(({ content }) => content?.kind === 'session' && content.id === sessionId)
+    return view.tabPanes.find(({ content }) => content?.kind === 'session' && content.id === sessionId)
   }
 
-  /** Das Feld wird aktiv; aus dem Raster kommt seine behaltene Anordnung zurück (app-rahmen/43). */
+  /** Das Feld wird aktiv; sein Tab kommt nach vorn. */
   function activateIn(pane: PaneId): void {
-    void view.navigate([{ type: 'unpark' }, { type: 'activate', pane }])
+    void view.navigate({ type: 'activate', pane })
   }
 
   function show(sessionId: SessionId): void {
-    // Jede Session ist höchstens einmal offen: Ist sie schon in einem Feld, wird dieses aktiv, auch in der behaltenen Anordnung (app-rahmen/43).
+    // Jede Session ist höchstens einmal offen: Ist sie schon in einem Feld, wird dieses aktiv, auch in einem Tab dahinter (app-rahmen/92).
     const pane = paneIn(sessionId)
+    // Eine native Session hat kein Terminal, das Feld zeigt ihren Chat (workflows/82).
+    const native = known(sessionId)?.kind === 'native'
+    if (!native) add(sessionId)
     if (pane !== undefined) {
-      add(sessionId)
       const asTerminal: NavigationStep[] =
-        pane.content?.kind === 'session' && pane.content.reading
+        !native && pane.content?.kind === 'session' && pane.content.reading
           ? [{ type: 'replace', pane: pane.id, content: { kind: 'session', id: sessionId, reading: false } }]
           : []
-      void view.navigate([{ type: 'unpark' }, ...asTerminal, { type: 'activate', pane: pane.id }])
+      void view.navigate([...asTerminal, { type: 'activate', pane: pane.id }])
       return
     }
     // Sonst bekommt sie ein neues Feld; das aktive bleibt (terminal/35).
-    add(sessionId)
-    showBeside({ kind: 'session', id: sessionId, reading: false })
+    showBeside({ kind: 'session', id: sessionId, reading: native })
   }
 
   /**
@@ -240,9 +246,9 @@ export const useTerminalsStore = defineStore('terminals', () => {
    */
   function syncWithSessions(sessions: Session[]): void {
     followRenamed(sessions)
-    // Die behaltene Anordnung folgt neuen IDs und verliert Archiviertes; was die Liste noch nicht kennt, bleibt, die Shells des Fensters auch.
-    const durable = view.parked?.durable
-    view.refreshParked(
+    // Die Tabs dahinter folgen neuen IDs und verlieren Archiviertes; was die Liste noch nicht kennt, bleibt, die Shells des Fensters auch.
+    const durable = view.arrangement?.durable
+    view.refreshHidden(
       resolveWith(sessions, (session) => isReadOnly(session) || (!!durable && !openIds.value.includes(session.id)), {
         keepUnknown: true,
         shells: useShellsStore().ids
@@ -341,19 +347,18 @@ export const useTerminalsStore = defineStore('terminals', () => {
   /** Jede Session ist in der App höchstens einmal offen. */
   async function open(sessionId: SessionId, stillWanted = newFocusIntent()): Promise<void> {
     if (!stillWanted() || replaced(sessionId)) return
-    const here = openIds.value.includes(sessionId)
-    if (!here && (await showElsewhere(sessionId, stillWanted)) !== 'unavailable') return
+    if (!isHere(sessionId) && (await showElsewhere(sessionId, stillWanted)) !== 'unavailable') return
     if (stillWanted() && !replaced(sessionId)) show(sessionId)
   }
 
   /**
-   * Zurück ins Raster (app-rahmen/43): Die Anordnung bleibt mit allem darin
-   * erhalten und fragt darum nichts, auch keine Canvas. Ohne Anordnung, etwa
-   * beim Start einer neuen Session, geht das Vollbild.
+   * Zurück ins Raster: Ein Workspace-Tab bleibt mit allem darin stehen und fragt
+   * darum nichts, auch keine Canvas; der lose Tab geht zurück, etwa vom Start einer
+   * neuen Session ins Board darunter oder ins Raster (`leave`).
    */
   async function backToGrid(): Promise<void> {
     newFocusIntent(false)
-    await view.park()
+    await view.navigate({ type: 'leave' })
   }
 
   /** Die Session, wenn sie in ein Feld kann: bekannt, mit Ort oder schon angehängt. */
@@ -421,7 +426,7 @@ export const useTerminalsStore = defineStore('terminals', () => {
    */
   function openSession(session: Session): Promise<void> {
     const stillWanted = newFocusIntent()
-    // Aus dem Raster kommt die behaltene Anordnung zurück (app-rahmen/43): Steht die Session darin, wird ihr Feld aktiv.
+    // Steht die Session schon in einem Tab, kommt er nach vorn, und ihr Feld wird aktiv (app-rahmen/92).
     const pane = paneIn(session.id)
     // Zeigt das Feld sie anders, als sie sich jetzt öffnet (Leseansicht statt Terminal), wechselt es.
     const asTerminal = pane?.content?.kind === 'session' && !pane.content.reading
@@ -585,6 +590,7 @@ export const useTerminalsStore = defineStore('terminals', () => {
     newFocusIntent,
     guardFocusOrder,
     showElsewhere,
+    isHere,
     show,
     turnKey,
     waitsForTurn,

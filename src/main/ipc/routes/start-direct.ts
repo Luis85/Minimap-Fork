@@ -1,8 +1,11 @@
+import { gitFolder } from '../../../shared/git/worktrees'
+import { sameFolder } from '../../../shared/path-containment'
 import type { Disposable } from '../../ports/disposable'
 import type { CheckoutWriter, NativeFolders } from '../../ports/native-folders'
 import { randomUUID } from 'node:crypto'
 import type * as v from 'valibot'
 import { ROOT_ENTRY, sessionIdFrom, type AbsolutePath } from '../../../shared/brands'
+import { isCallRefusal } from '../../../shared/cli-calls/types'
 import type { shell } from '../../../shared/contract/shell'
 import type { WindowConnection } from '../../ports/connection'
 import type { ProviderPolicy, ProviderRegistry, SessionOwnership } from '../../providers'
@@ -37,6 +40,11 @@ interface Transfer {
 
 function destination(parts: ShellDependencies, root: AbsolutePath, input: Input, handoff?: Transfer) {
   return async () => {
+    if (input.worktree) {
+      if (input.folder || handoff) return undefined
+      const known = parts.worktrees.rootsOf(root).find((path) => sameFolder(path, input.worktree!, parts.pathPlatform))
+      return known ? gitFolder(known) : undefined
+    }
     if (!handoff || handoff.cwd === root) return target(parts.files, root, input.folder)
     return parts.worktrees.rootsOf(root).includes(handoff.cwd) ? handoff.cwd : undefined
   }
@@ -84,7 +92,8 @@ export async function startDirect(
   const launch = async () => {
     if (!allowed()) return denied
     const reply = await terminal.launch(cwd, {}, input.prompt)
-    if ('reason' in reply || reply.value.startMarker !== null) return unavailable
+    if ('reason' in reply) return isCallRefusal(reply.reason) ? { reason: reply.reason } : unavailable
+    if (reply.value.startMarker !== null) return unavailable
     if ((await choose()) !== cwd) return missing
     if (handoff && !(await handoff.recheck())) return denied
     return reply

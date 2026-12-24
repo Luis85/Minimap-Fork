@@ -9,7 +9,8 @@ import {
   resumeSession,
   type ResumeDependencies,
   type Sessions,
-  historyInEnvironment
+  historyInEnvironment,
+  type NativeSessions
 } from '../../sessions'
 import { renameSession, type RenameDependencies } from '../../rename'
 import { showSessionMenu } from '../../menu'
@@ -22,12 +23,13 @@ import type { Terminals } from '../../terminal'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
-import { environmentPathIn, reportSessionProgress } from './window'
+import { environmentPathIn, reportSessionProgress, windowStillIn } from './window'
 import type { SessionId } from '../../../shared/brands'
 import { manualReservation, type ManualCheckout } from './manual-reservation'
 
 export interface SessionsDependencies {
   checkout?: ManualCheckout
+  nativeSessions?: Pick<NativeSessions, 'find'> | undefined
   resume: ResumeDependencies
   stop: StopFromWindowDependencies
   /** Beenden aus einem Fenster, mit dem Zustand aus dem Zusammenbau (architecture/94). */
@@ -76,14 +78,13 @@ async function resumeFrom(
     owner.id !== asking.id &&
     path !== undefined &&
     (await list.sessionInEnvironment(path, sessionId))
-  if (!scope.alive || asking.isClosed() || registry.environmentOf(asking)?.path !== path)
-    return { outcome: 'elsewhere' }
+  if (!scope.alive || !windowStillIn(registry, asking, path)) return { outcome: 'elsewhere' }
   const currentOwner = terminals.terminalOwner(sessionId)
   if (currentOwner && !currentOwner.isClosed()) {
     return { outcome: allowedElsewhere && currentOwner.id !== asking.id ? 'elsewhere' : 'resumed' }
   }
   const root = path ?? environmentPathIn(registry)(asking)
-  const current = () => scope.alive && !asking.isClosed() && registry.environmentOf(asking)?.path === root
+  const current = () => scope.alive && windowStillIn(registry, asking, root)
   const guarded: ResumeDependencies = checkout
     ? {
         ...dependencies,
@@ -116,7 +117,11 @@ export function routeSessions(router: AppRouter, dependencies: SessionsDependenc
     history: (sessionId, sender) =>
       timeOperation('sessions:history', () =>
         historyInEnvironment(
-          { cwdInEnvironment: list.cwdInEnvironment, historyOf: list.sessionHistory },
+          {
+            cwdInEnvironment: list.cwdInEnvironment,
+            historyOf: list.sessionHistory,
+            native: dependencies.nativeSessions
+          },
           environmentPathOf(sender),
           sessionId
         )

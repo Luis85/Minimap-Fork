@@ -1,9 +1,11 @@
 import type { ProviderAuthStatus, TurnEvent, TurnInput } from '../../shared/agent-provider'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
+import type { CallRefusal } from '../../shared/cli-calls/types'
 import type { Failure } from '../../shared/failure'
 import type { Refused } from '../../shared/file-problem'
 import type { HistoryEntry } from '../../shared/session'
 import type { AttachId, ListedAgent, ShellResult, StartInput } from '../../shared/sessions/provider-io'
+import type { PreparedCall } from './agent-cli'
 import type { LocatedSession, SessionMetadata, TranscriptIndex } from './agent-session-data'
 
 export type SessionResult<T> = { ok: true; value: T } | { ok: false; failure: Failure }
@@ -38,11 +40,16 @@ export interface SessionListingOptions {
  * Einen Zug im Hintergrund anhalten und mit einer Antwort fortsetzen (Claude: `claude stop`, `--bg --resume`). Die
  * Inbox nutzt es für Antworten auf Fragen ihrer Agenten.
  */
-type BackgroundTurnFailure = 'unavailable' | 'failed' | 'unclear'
+/**
+ * Ein Grund aus `CallRefusal` heißt, es lief kein Prozess: Die Antwort ist über ihrer Grenze (`too-large`, Q25) oder der
+ * Startdienst hält an (cli-aufrufe/53).
+ */
+type BackgroundTurnFailure = 'unavailable' | 'failed' | 'unclear' | CallRefusal
 export type BackgroundTurnResult<T> = { value: T } | Refused<BackgroundTurnFailure>
 
 export interface BackgroundTurnControl {
   stop(attachId: AttachId, cwd: string): Promise<BackgroundTurnResult<true>>
+  /** Startet nie einen Prozess, bevor `stillStopped` unmittelbar davor zustimmte. */
   resume(
     sessionId: SessionId,
     attachId: AttachId,
@@ -79,7 +86,8 @@ export interface AgentSessions {
     cwd: string,
     env?: SessionEnv
   ): Promise<SessionResult<Backgrounded & { copy: boolean }>>
-  attach(attachId: AttachId): SessionResult<TerminalCommand>
+  /** Der Befehl der PTY zum Anhängen, aus dem Aufruf, den die Route vorbereitet hat (`CliCalls.prepare`, `attachCall`). */
+  attach(prepared: PreparedCall): SessionResult<TerminalCommand>
   stop(attachId: AttachId): Promise<SessionResult<ShellResult>>
   remove(attachId: AttachId): Promise<SessionResult<ShellResult>>
   listSessions(): Promise<SessionResult<LocatedSession[]>>

@@ -10,6 +10,7 @@
 import type { AbsolutePath } from '../../shared/brands'
 import type { Environment } from '../../shared/environment'
 import type { Session } from '../../shared/session'
+import type { ViewReport } from '../../shared/agent-api/view'
 import type { Connection, WindowConnection } from './connection'
 
 /** Eine offene Umgebung: Ihr Pfad ist beim Öffnen aufgelöst (`open-environment.ts`). */
@@ -23,8 +24,18 @@ interface EnvironmentPage {
   page: WindowConnection
 }
 
+/** Wie ein Fenster gerade daliegt; ein minimiertes gilt als sichtbar (`AppWindow.isVisible`). */
+export interface WindowPresence {
+  visible: boolean
+  minimized: boolean
+  focused: boolean
+}
+
 /** Zustimmung zum Schließen. Erst nach allen Rückfragen darf das Fenster Aufträge stoppen. */
 export type ClosePermission = true | { stop(): Promise<void | boolean> }
+
+/** Dazu die Zustimmung aus der Rückfrage beim Beenden, die auch nach Ungespeichertem fragte; gilt, solange das Fenster dabei bleibt. */
+export type CloseAgreement = ClosePermission | { transition: symbol }
 
 export interface WindowRegistry {
   /**
@@ -42,6 +53,13 @@ export interface WindowRegistry {
    * (app-rahmen/79) bleibt sie für die Page Visibility API immer sichtbar.
    */
   pageShown(pageId: number): boolean
+  /**
+   * Die Lage des Fensters der Seite, roh: verborgen (Tray), minimiert, mit Fokus (agenten-zugriff/05).
+   * `null`, wenn es nicht offen ist.
+   */
+  windowPresence(pageId: number): WindowPresence | null
+  /** Was die Seite zeigt, wie sie es meldet (`view.changed`, agenten-zugriff/05); der Stand endet mit ihrem Bereich. */
+  reportView(page: WindowConnection, report: ViewReport): void
   /** Die Seiten aller offenen Fenster. */
   pages(): WindowConnection[]
   /** Die Seiten der offenen Umgebungs-Fenster, mit ihrer Umgebung. */
@@ -53,7 +71,7 @@ export interface WindowRegistry {
    * noch einmal nach Shells und Aufträgen. Ein Wechsel der
    * Umgebung hat das vor dem Öffnen getan (terminal/44, Entscheidung 18).
    */
-  closePage(pageId: number, permission?: ClosePermission): void
+  closePage(pageId: number, permission?: CloseAgreement): void
   /** Fortschritt in Taskleiste und Titel des Fensters, etwa beim Beenden. `undefined` nimmt ihn weg. */
   setProgress(pageId: number, text: string | undefined): void
   /** Zeigt am Fenster und an der App, welche Sessions der Umgebung dich brauchen. */

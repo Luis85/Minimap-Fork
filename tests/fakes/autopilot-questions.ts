@@ -2,32 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import * as v from 'valibot'
 import { sessionIdSchema } from '../../src/shared/brands'
-import { attachIdFrom } from '../../src/shared/claude/claude-cli'
-import type { AutopilotQuestionRuns } from '../../src/main/ports/autopilot-questions'
 import { parsedJson } from '../../src/shared/workflow/repo-config'
-
-const rootSchema = v.pipe(v.string(), v.brand('AbsolutePath'))
-const entry = v.object({
-  root: rootSchema,
-  run: v.object({
-    ticket: v.string(),
-    startedAt: v.number(),
-    checkout: v.nullable(v.string()),
-    cwd: rootSchema,
-    sessionId: sessionIdSchema,
-    actor: v.string(),
-    threadId: v.string(),
-    questionId: v.string(),
-    phase: v.picklist(['active', 'holding', 'waiting', 'resuming', 'resumed', 'uncertain']),
-    stoppedId: v.optional(
-      v.pipe(
-        v.string(),
-        v.transform((value: string) => attachIdFrom(value))
-      )
-    ),
-    answer: v.optional(v.object({ id: v.string(), body: v.string() }))
-  })
-})
 
 const agent = v.object({
   sessionId: sessionIdSchema,
@@ -40,32 +15,6 @@ const agent = v.object({
 })
 const actors = v.array(agent)
 export const AUTOPILOT_FIXTURE_ID = '13a70caf'
-
-export function fakeAutopilotQuestionRuns(directory: string): AutopilotQuestionRuns {
-  const file = join(directory, 'inbox-autopilot-run.json')
-  let pending = Promise.resolve(true)
-  async function fromDisk() {
-    const saved = await readFile(file, 'utf8').catch(() => undefined)
-    const result = v.safeParse(entry, parsedJson(saved))
-    return result.success ? result.output : undefined
-  }
-  return {
-    async find(root, questionId) {
-      const current = await fromDisk()
-      return current?.root === root && current.run.questionId === questionId ? current.run : undefined
-    },
-    update(root, expected, change) {
-      const next = pending.then(async () => {
-        const current = await fromDisk()
-        if (!current || current.root !== root || JSON.stringify(current.run) !== JSON.stringify(expected)) return false
-        await writeFile(file, JSON.stringify({ root, run: { ...current.run, ...change } }))
-        return true
-      })
-      pending = next.catch(() => false)
-      return pending
-    }
-  }
-}
 
 export function visibleFakeAgents(raw: string, all: boolean): string {
   const values = v.safeParse(actors, parsedJson(raw))

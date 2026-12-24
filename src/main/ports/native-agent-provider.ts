@@ -10,14 +10,18 @@ import type {
   NativeStart,
   NativeInterrupt,
   NativeSteer,
-  NativeAnswer
+  ProviderAnswer
 } from '../../shared/sessions/native-provider'
 import type { NativeEvent, NativeSnapshot } from '../../shared/sessions/native-session'
 import type { NativeReason } from '../../shared/sessions/native-values'
 import type { Disposable } from './disposable'
 
 export type NativeReply<T> = { value: T } | Refused<NativeReason>
-export type SkillCatalog = NativeReply<string[]> & { versions?: { id: string; version: string }[] }
+export type SkillCatalog = NativeReply<string[]> & {
+  versions?: { id: string; version: string }[]
+  /** Skills des Projekts, deren Kopf sich nicht lesen lässt: sichtbar, aber nicht wählbar (workflows/69). */
+  unreadable?: string[]
+}
 type Emit = (event: NativeEvent) => void
 type Acknowledgement = Promise<NativeReply<true>>
 
@@ -66,6 +70,12 @@ export interface NativeAgentProvider {
   /** Nur zum Nachweis des noch lebenden Laufs. Sendet keinen neuen Auftrag. */
   recover?(state: Extract<NativeSnapshot, { phase: 'active' }>, emit: Emit): Promise<NativeReply<NativeSnapshot>>
   resume(input: NativeResume, emit: Emit): Promise<NativeReply<NativeSnapshot>>
+  /**
+   * Vor der ersten Nachricht eines Gesprächs ohne Auftrag (cli-aufrufe/58): stellt die Laufzeit bereit und nennt den
+   * Thread, an den die Nachricht geht. Sendet nichts. Kennt ein neuer Prozess den leeren Thread nicht, darf der
+   * Anbieter ihn ersetzen. Fehlt bei Anbietern, deren leerer Thread jeden Prozess überdauert.
+   */
+  ready?(sessionId: SessionId): Promise<NativeReply<NativeSnapshot['threadId']>>
   start(input: NativeStart): Acknowledgement
   steer?(input: NativeSteer): Acknowledgement
   interrupt(input: NativeInterrupt): Acknowledgement
@@ -75,6 +85,13 @@ export interface NativeAgentProvider {
    * Ereignis `compacted` mit derselben `requestId`. Kein echter Adapter bietet das heute an.
    */
   compact?(input: { sessionId: SessionId; requestId: string }): Acknowledgement
-  answer(input: NativeAnswer): Acknowledgement
+  /** „Für diese Session erlauben“ hält der Hauptprozess; der Anbieter sieht nur „approve“. */
+  answer(input: ProviderAnswer): Acknowledgement
   close(sessionId: SessionId): Acknowledgement
+  /**
+   * Die Session wurde gelöscht: Der Anbieter entfernt, was er selbst zu ihr hält (bei Ollama den vollen Kontext,
+   * ollama-integration/06, G10). Endet nie mit einer Ausnahme. Anbieter, deren Verlauf der fremden Laufzeit gehört,
+   * haben das nicht.
+   */
+  forget?(sessionId: SessionId, threadId: NativeSnapshot['threadId']): Promise<void>
 }

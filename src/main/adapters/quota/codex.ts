@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import type { QuotaWindow } from '../../../shared/provider-quota'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import { codexWindows } from './parse'
+import type { CliCalls, PreparedCall } from '../../ports/agent-cli'
 
 // Das CLI-Konto bleibt bei der CLI. Kein Zugriff auf auth.json und kein thread/start.
 const requests = [
@@ -13,10 +14,18 @@ const requests = [
   .map((message) => JSON.stringify(message) + '\n')
   .join('')
 
-export function codexQuota(file: string, signal: AbortSignal): Promise<QuotaWindow[]> {
+/** Der vorbereitete Aufruf des Wegs `codex.quota`: erbt die ganze Umgebung, die Anfragen gehen auf stdin. */
+export async function codexQuota({ prepare }: Pick<CliCalls, 'prepare'>, signal: AbortSignal): Promise<QuotaWindow[]> {
+  const plan = await prepare('codex.quota', { values: {}, input: { kind: 'rpc-items', value: requests } })
+  if ('reason' in plan || plan.program === undefined || signal.aborted) return []
+  return read(plan.program, plan, signal)
+}
+
+function read(file: string, plan: PreparedCall, signal: AbortSignal): Promise<QuotaWindow[]> {
   return new Promise((resolve) => {
-    const child = spawn(file, ['app-server', '--listen', 'stdio://'], {
+    const child = spawn(file, [...plan.args], {
       cwd: tmpdir(),
+      env: plan.environment,
       windowsHide: true,
       stdio: ['pipe', 'pipe', 'ignore']
     })
@@ -49,6 +58,6 @@ export function codexQuota(file: string, signal: AbortSignal): Promise<QuotaWind
         if (result) return finish(result)
       }
     })
-    child.stdin.write(requests)
+    child.stdin.write(plan.stdin)
   })
 }

@@ -303,7 +303,7 @@ describe('TerminalPane: Dateipfade als Links (terminal/59)', () => {
     api.answer(explorer.existingFiles, (entries) => entries.map((entry) => (files.includes(entry) ? entry : null)))
     const result = mountWithApp(TerminalPane, { props: { sessionId: sid('a'), fullscreen }, attach: true, api })
     useEnvironmentStore().environment = { name: 'umgebung', path: 'C:\\umgebung' }
-    const showFile = vi.spyOn(useViewStore(), 'showFile').mockResolvedValue()
+    const showFile = vi.spyOn(useViewStore(), 'showFileFromTerminal').mockResolvedValue()
     const reveal = vi.spyOn(useExplorerStore(), 'reveal')
     await flushPromises()
     const terminal = xterm.instances.at(-1)!
@@ -338,9 +338,9 @@ describe('TerminalPane: Dateipfade als Links (terminal/59)', () => {
     wrapper.unmount()
   })
 
-  it('meldet den Link-Anbieter beim Abbau ab', async () => {
+  it('meldet die Link-Anbieter (Dateipfade, Verweise in die App) beim Abbau ab', async () => {
     const { wrapper, terminal } = await mounted(true)
-    expect(terminal.linkProviders).toHaveLength(1)
+    expect(terminal.linkProviders).toHaveLength(2)
     wrapper.unmount()
     expect(terminal.linkProviders).toHaveLength(0)
   })

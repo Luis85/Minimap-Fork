@@ -3,16 +3,18 @@
  * Board, Worktrees, Sessions und Starts im Speicher, von außen gesteuert.
  */
 import { vi } from 'vitest'
-import { createAutopilotStore } from '@src/main/autopilot/autopilot-store'
-import { createRunsStore } from '@src/main/autopilot/runs-store'
+import { createAutopilotStore } from '@src/main/adapters/app-data/autopilot-store'
+import { createRunsStore } from '@src/main/adapters/app-data/runs-store'
 import { createAutopilot, type AutopilotDependencies } from '@src/main/autopilot/watcher'
 import type { AppData } from '@src/main/ports/app-data'
+import type { AskAutopilotQuestion } from '@src/main/ports/autopilot-questions'
 import { windowConnectionId, type WindowConnection as Page } from '@src/main/ports/connection'
 import { DEFAULT_AUTOPILOT, type AutopilotConfig } from '@src/shared/autopilot/config'
 import type { TicketStartSettings } from '@src/main/autopilot/start-ticket'
 import type { UnattendedStartOutcome } from '@src/shared/autopilot/unattended-start'
 import type { AutopilotView } from '@src/shared/autopilot/runs'
-import { absolutePath, type ConnectionId } from '@src/shared/brands'
+import type { AskedQuestion, UnsentDecision } from '@src/shared/autopilot/run-waits'
+import { absolutePath, type AbsolutePath, type ConnectionId } from '@src/shared/brands'
 import type { WorktreeView } from '@src/shared/git/worktrees'
 import type { PathPlatform } from '@src/shared/path-containment'
 import type { Session } from '@src/shared/session'
@@ -63,7 +65,10 @@ interface Wake {
  */
 /** Ein zweiter Wächter auf denselben App-Daten ist ein Neustart der App. */
 export function world(appData: AppData = memoryAppData().appData, platform: PathPlatform = 'posix') {
-  const board: { tickets: Ticket[]; doneInMain?: string[] } = { tickets: [] }
+  /** `autopilot`: die Markierung des Features `f` in seiner `spec.md` (always-on-agents/20); hier ab Werk an. */
+  const board: { tickets: Ticket[]; doneInMain?: string[]; autopilot: boolean } = { tickets: [], autopilot: true }
+  /** Was der Umzug der lokalen Auswahl markiert (Q109); `failing`: Features, deren `spec.md` sich nicht schreiben lässt. */
+  const marking = { failing: [] as string[] }
   const known = { worktrees: true, sessions: true }
   /** Lesungen, die scheitern: das Board als nicht lesbar, die Sessions mit einem Wurf, `git worktree list` ohne Antwort. */
   const broken = { board: false, sessions: false, git: false }
@@ -73,6 +78,32 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
   const hidden: WorktreeView[] = []
   const markAutomatic = vi.fn()
   const sessions: Session[] = []
+  /** Die Sessions mit offener Entscheidungsanmeldung (Q94). */
+  const deciding: string[] = []
+  /** Freigegebene Entscheidungen, die nicht hinausgingen (cli-aufrufe/53). */
+  const unsent: UnsentDecision[] = []
+  /** Die Rückfragen in der Inbox (agent-inbox/13); `inbox.on`: Sie nimmt welche an. */
+  const inbox = {
+    on: false,
+    asked: [] as AskedQuestion[],
+    /** So viele Fragen weist sie noch mit „gerade nicht“ ab. */
+    held: 0,
+    /** Abgeschaltet, während Fragen offen sind. */
+    off: false
+  }
+  /** Eben fortgesetzte Sessions und bis wann das zählt. */
+  const resumed: { sessionId: string; until: number }[] = []
+  const askQuestion = vi.fn<AskAutopilotQuestion>(async (_root, { sessionId, startedAt, line }) => {
+    if (!inbox.on) return 'unavailable'
+    if (inbox.held > 0) {
+      inbox.held--
+      return 'later'
+    }
+    const messageId = `frage-${line}`
+    if (!inbox.asked.some((one) => one.messageId === messageId))
+      inbox.asked.push({ sessionId, startedAt, line, threadId: `chat-${line}`, messageId, state: 'open' })
+    return 'asked'
+  })
   const pending: PendingStart[] = []
   const closers = new Map<ConnectionId, () => void>()
   const published: AutopilotView[] = []
@@ -94,7 +125,7 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
     },
     boardOf: async () => ({
       root: '.scratch',
-      features: [feature({ id: 'f', path: '.scratch/f', title: 'f' })],
+      features: [feature({ id: 'f', path: '.scratch/f', title: 'f', autopilot: board.autopilot })],
       tickets: board.tickets,
       unreadable: [],
       doneInMain: board.doneInMain,
@@ -112,6 +143,25 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
       return [...worktrees, ...hidden].find(({ owner }) => owner.kind === 'ticket' && owner.number === number)?.path
     },
     markAutomatic,
+    decidingSessions: async () => [
+      ...deciding,
+      ...inbox.asked.filter(({ state }) => state === 'open' && !inbox.off).map(({ sessionId }) => sessionId)
+    ],
+    resumedSessions: async () => resumed.filter(({ until }) => until > clock),
+    askedQuestions: async () => [...inbox.asked],
+    askQuestion,
+    unsentDecisions: async () => unsent,
+    markFeatures: vi.fn(async (_environment: AbsolutePath, ids: readonly string[]) =>
+      ids.map((id) => {
+        if (marking.failing.includes(id))
+          return {
+            feature: id,
+            result: { kind: 'failed' as const, reason: 'locked' as const, entry: `.scratch/${id}/spec.md` }
+          }
+        if (id === 'f') board.autopilot = true
+        return { feature: id, result: { kind: 'saved' as const } }
+      })
+    ),
     publish: (_page, state) => published.push(state),
     whenClosed: (page, closed) => closers.set(page.id, closed),
     now: () => clock,
@@ -130,7 +180,9 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
   return {
     appData,
     autopilot,
+    deps,
     board,
+    marking,
     known,
     broken,
     log,
@@ -138,6 +190,11 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
     hidden,
     markAutomatic,
     sessions,
+    deciding,
+    unsent,
+    inbox,
+    resumed,
+    askQuestion,
     pending,
     start,
     published,

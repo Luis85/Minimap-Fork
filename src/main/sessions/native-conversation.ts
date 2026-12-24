@@ -7,9 +7,9 @@ import { runId } from '../../shared/sessions/native-values'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { Disposable } from '../ports/disposable'
 import type { NativeFolders } from '../ports/native-folders'
-import { prepareContext, type ContextFiles } from './native-context'
+import { prepareContext, type ContextFiles, type GlanceSource } from './native-context'
 import { nativeReads } from './native-reads'
-import { acceptsPlan, providerPrompt, checkCommand, refusedStart, steerTurn, interruptRun } from './native-commands'
+import { acceptsPlan, recordPrompt, checkCommand, refusedStart, steerTurn, interruptRun } from './native-commands'
 import { createReview } from './native-review'
 import { nativeChanges } from './native-changes'
 import type { NativeIndex } from '../ports/native-index'
@@ -17,8 +17,9 @@ import type { NativeEntry } from './native-store'
 import type { SessionOwnership } from '../providers'
 import { nativeWriter, claimConversationFolder } from './native-writer'
 import { nativeEvents } from './native-events'
+import { nativeFirstMessage } from './native-first-message'
 import type { SessionEventSource } from './session-events'
-import { startAllowed, bounded, recoverActive, reattached, sameThread } from './native-recovery'
+import { startAllowed, bounded, recoverActive, reattached, resumeThread, sameThread } from './native-recovery'
 import { nativeAnswers } from './native-answers'
 import { observeGitActions, type NativeObserver } from './native-observer'
 import { nativeCompactions } from './native-compactions'
@@ -59,7 +60,12 @@ export function createNativeConversation(
   let detaching: Promise<unknown> | undefined
   let finished: (() => void) | undefined
   const current = () => entry.conversation.snapshot
-  const writer = nativeWriter(ownership, current())
+  const writer = nativeWriter(ownership, current)
+  const first = nativeFirstMessage(
+    { entry, provider, writer, refresh, save },
+    () => attached,
+    () => lost()
+  )
   const compactions = nativeCompactions(entry, provider, {
     current,
     attached: () => attached,
@@ -78,12 +84,14 @@ export function createNativeConversation(
     approvalAllowed
   })
 
-  function advance(event: NativeEvent, next: NativeSnapshot) {
+  function advance(confirmed: NativeEvent, next: NativeSnapshot) {
+    const event = answers.settle(current(), confirmed)
     const compacted = compactions.note(event, current(), next)
     entry.conversation.snapshot = next
     const transient = events.record(event)
     inspection.note(event)
     changes.points.note(event)
+    first.note(event)
     if (next.phase === 'ended') attached = false
     if (event.kind === 'connection-lost' && writing && lease) {
       detaching = bounded(writer.retire(provider, lease))
@@ -95,6 +103,7 @@ export function createNativeConversation(
     save(transient, entry)
     if (!transient) changed(entry.environment)
     events.publish(event)
+    answers.follow(next)
     observe?.(entry, event)
     if (compacted) observe?.(entry, compacted)
   }
@@ -196,23 +205,17 @@ export function createNativeConversation(
 
   async function reconnectThread(): Promise<NativeReply<Conversation>> {
     const before = current()
-    const { providerId, accountId, threadId, sessionId, sequence, lastRun } = before
-    if (providerId !== provider.id) return { reason: 'unsupported' }
-    const access = await provider.connection()
-    if (access.state !== 'ready') return { reason: access.reason }
-    if (accountId !== access.accountId) return { reason: 'wrong-account' }
+    const empty = first.empty()
     const version = ++generation
-    const reply = await provider.resume(
-      { accountId, threadId, sessionId, sequence, lastRun, cwd: entry.cwd },
-      (event) => receive(event, version)
-    )
+    const reply = await resumeThread(provider, before, { cwd: entry.cwd, empty }, (event) => receive(event, version))
     if ('reason' in reply) return reply
-    if (version !== generation || !sameThread(before, reply.value) || reply.value.phase !== 'free') {
-      await provider.close(sessionId)
+    if (version !== generation || !sameThread(before, reply.value, empty) || reply.value.phase !== 'free') {
+      await provider.close(before.sessionId)
       return { reason: 'wrong-session' }
     }
     const value = reattached(reply.value, before)
     attach(value)
+    if (value.threadId !== before.threadId) writer.follow()
     refresh(value)
     changed(entry.environment)
     return persist()
@@ -223,7 +226,7 @@ export function createNativeConversation(
     if (binding || closing || changes.modifying) return { reason: 'busy' }
     binding = true
     try {
-      if (detaching) await detaching
+      await Promise.all([detaching, first.settled()])
       return await writer.bind(bindThread)
     } finally {
       binding = false
@@ -252,12 +255,13 @@ export function createNativeConversation(
     guard?: () => Promise<boolean>,
     attended = false,
     currentPermission?: () => boolean,
-    handover?: () => void
+    handover?: () => void,
+    glance?: GlanceSource
   ): Promise<NativeReply<Conversation>> {
     const previous = checkCommand(entry, draft)
     if (previous) return previous
     if (running() || binding || closing || changes.modifying) return { reason: 'busy' }
-    if (current().phase !== 'free') return { reason: 'connection-lost' }
+    if (current().phase !== 'free' && !first.reconnects()) return { reason: 'connection-lost' }
     // Die Reservierung beginnt vor der ersten Prüfung der Laufzeit.
     starting = true
     try {
@@ -276,7 +280,7 @@ export function createNativeConversation(
         release()
         return { reason: 'permission-required' }
       }
-      return await send(draft, currentPermission, handover)
+      return await send(draft, currentPermission, handover, glance)
     } finally {
       starting = false
     }
@@ -284,29 +288,28 @@ export function createNativeConversation(
   async function send(
     draft: NativeDraft,
     currentPermission?: () => boolean,
-    handover?: () => void
+    handover?: () => void,
+    glance?: GlanceSource
   ): Promise<NativeReply<Conversation>> {
-    const { commandId, sessionId, options, references, prompt } = draft
+    const { sessionId, options, references } = draft
     const { history } = entry.conversation
-    const context = await prepareContext(provider, entry.cwd, contextFiles, draft, inspection.valid)
+    const prepared = await prepareContext(provider, entry.cwd, contextFiles, draft, inspection.valid, glance)
+    const context = await first.prepare(prepared)
     if ('reason' in context) {
       release()
       return context
     }
     if (!attached || closing) {
       release()
-      return { reason: 'connection-lost' }
+      return { reason: 'connection-lost' } as const
     }
-    if (currentPermission && !currentPermission()) {
+    const permitted = !currentPermission || currentPermission()
+    if (!permitted || !acceptsPlan(entry, draft) || (allowed && !allowed(entry.environment, entry.cwd, options))) {
       release()
-      return { reason: 'permission-required' }
-    }
-    if (!acceptsPlan(entry, draft) || (allowed && !allowed(entry.environment, entry.cwd, options))) {
-      release()
-      return { reason: 'permission-required' }
+      return { reason: 'permission-required' } as const
     }
     expected = parse(runId, randomUUID())
-    history.push({ commandId, prompt, references, events: [] })
+    const sent = recordPrompt(history, draft)
     const saved = save()
     if ('reason' in saved) {
       history.pop()
@@ -319,7 +322,7 @@ export function createNativeConversation(
       sessionId,
       runId: expected,
       config: { ...options, cwd: entry.cwd },
-      prompt: providerPrompt(draft),
+      prompt: sent,
       references,
       ...(context.value.length ? { contents: context.value } : {})
     })
@@ -389,6 +392,7 @@ export function createNativeConversation(
     subscribe,
     replay,
     changes: changes.changes,
+    evidence: changes.evidence,
     changeFile: changes.changeFile,
     gitStatus: changes.gitStatus,
     gitAction: observeGitActions(changes.gitAction, entry, observe),
@@ -396,6 +400,7 @@ export function createNativeConversation(
     start,
     resume,
     answer: answers.answer,
+    grants: answers.grants,
     steer: (input: NativeSteer) =>
       steerTurn(provider, current(), input, attached && !closing && approvalAllowed(current())),
     interrupt,

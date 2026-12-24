@@ -6,6 +6,9 @@ import type { ClaudeData } from '../../ports/claude-data'
 import type { Logger } from '../../ports/logger'
 import type { WindowConnection } from '../../ports/connection'
 import type { PtyPort } from '../../ports/pty'
+import type { CliCalls } from '../../ports/agent-cli'
+import { attachCall } from '../../../shared/claude/claude-cli'
+import { refusalFailure } from '../../../shared/cli-calls/refusal'
 import { messages } from '../../../shared/i18n/current'
 import { timeOperation } from '../../../shared/util/timing'
 import type { Sessions } from '../../sessions'
@@ -95,6 +98,7 @@ function checkDirectAttach(
     permission() ?? {
       id: sessionId,
       command: prepared.command,
+      instanceId: prepared.instanceId,
       cwd: prepared.cwd,
       permission,
       ...(prepared.discoverSessionId && { discoverSessionId: prepared.discoverSessionId })
@@ -130,10 +134,13 @@ async function checkBackgroundAttach(
   if (launch && launch.root !== root) return notInBackground()
   const currentCwd = !own && live && live.attachId === attachId ? live.cwd : undefined
   const jobCwd = launch?.cwd ?? (await dependencies.sessions.attachCwd(root, sessionId, currentCwd))
+  // Alles, worauf der Befehl warten muss, vor der PTY (cli-aufrufe/45, 52); ein Grund hängt nicht an.
+  const prepared = await dependencies.claudeCalls.prepare('claude.terminal', attachCall(attachId), root)
+  if ('reason' in prepared) return refusalFailure(prepared.reason)
   const permission = () =>
     attachFailure(dependencies.terminalAllowed, environmentOfAsking()?.path, root, jobCwd, launch?.model)
   // Der Helfer braucht nur die Attach-ID. Im Worktree würde er unter Windows das Aufräumen blockieren.
-  return permission() ?? { id: sessionId, attachId, cwd: root, permission }
+  return permission() ?? { id: sessionId, attachId, cwd: root, permission, prepared }
 }
 
 function attachFailure(
@@ -152,6 +159,8 @@ function attachFailure(
 export interface TerminalDependencies {
   terminalAllowed?: (root: string, cwd?: string, model?: string, instanceId?: string) => boolean
   pty: Pick<PtyPort, 'reconnect'>
+  /** Der Startdienst von Claude, bereitet das Anhängen vor (cli-aufrufe/45, 52). */
+  claudeCalls: Pick<CliCalls, 'prepare'>
   data: Pick<ClaudeData, 'liveJobAttachId'>
   sessions: Pick<Sessions, 'listedNow' | 'listedAfresh' | 'sessionInEnvironment' | 'attachCwd'> &
     Partial<Pick<Sessions, 'isHiddenSession'>>

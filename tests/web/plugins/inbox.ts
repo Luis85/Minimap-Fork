@@ -12,8 +12,7 @@ import type { PluginSample } from '../plugin-samples'
 
 function sampleInbox({ answer }: FakeTransport): void {
   const { inbox } = contract
-  answer(inbox.viewMemory, initialMemory)
-  answer(inbox.deferrals, () => ({ revision: 0, entries: {} }))
+  inboxDefaults({ answer })
   answer(inbox.list, () => ({ revision: 1, baseline: 1, threads: [], profiles: [], diagnostics: [] }))
   answer(inbox.deliveries, () => ({
     revision: 1,
@@ -28,6 +27,7 @@ function sampleInbox({ answer }: FakeTransport): void {
 function inboxDefaults({ answer }: Pick<FakeTransport, 'answer'>): void {
   const { inbox } = contract
   answer(inbox.deferrals, () => ({ revision: 0, entries: {} }))
+  answer(inbox.questionFailures, () => ({}))
   answer(inbox.search, () => [])
   answer(inbox.viewMemory, initialMemory)
   answer(inbox.updateView, () => true)

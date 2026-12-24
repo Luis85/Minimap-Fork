@@ -183,7 +183,7 @@ it('zeigt gesendete Bezüge und öffnet die Datei neben der Session im richtigen
   expect(wrapper.find('.user li button').exists()).toBe(false)
   useEnvironmentStore().environment = { name: 'Repo', path: 'C:/repo' }
   const view = useViewStore()
-  await view.showDetail({ kind: 'session', id: value.snapshot.sessionId, reading: false })
+  await view.showAlone({ kind: 'session', id: value.snapshot.sessionId, reading: false })
   const file = wrapper.get('.user li button')
   expect(file.text()).toContain('a.ts:2–5')
   await wrapper.get('.find-button').trigger('click')

@@ -1,17 +1,21 @@
 /**
- * CLI-Runner und Binary-Suche für Antigravity (`agy`).
- * Rein passiv: ruft nur lesende Status-/Listen-Befehle auf und wirft keine Ausnahmen nach außen.
+ * CLI-Runner für Antigravity (`agy`).
+ * Rein passiv: ruft nur lesende Status-/Listen-Befehle auf und wirft keine Ausnahmen nach außen. Die Argumente der
+ * Aufrufe des Wegs `antigravity.probe` bereitet der Startdienst vor (cli-aufrufe/52), mit Programm und Umgebung.
  */
 import { execFile, type ExecFileException } from 'node:child_process'
-import { constants } from 'node:fs'
-import { access } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { ProviderAuthStatus } from '../../../shared/agent-provider'
+import { type AGY_PROBES, agyProbeValues } from '../../../shared/cli-calls/antigravity'
+import { refusalFailure } from '../../../shared/cli-calls/refusal'
+import type { CliCallReason } from '../../../shared/cli-calls/types'
+import type { Refused } from '../../../shared/file-problem'
 import type { ShellResult } from '../../../shared/sessions/provider-io'
 import { isRecord } from '../../../shared/util/as-object'
 import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
-import type { HostPlatform, PlatformId } from '../../ports/host-platform'
+import type { CliCalls } from '../../ports/agent-cli'
+import { programLaunch } from '../agent-programs/batch-launch'
 
 interface GeminiModel {
   id: string
@@ -22,18 +26,22 @@ export type GeminiCliRunOutput =
   | { ok: true; stdout: string; stderr: string; exitCode: number }
   | { ok: false; code?: string; message: string }
 
+/** Die Ablehnung einer Probe, bevor ein Prozess lief, mit ihrem eigenen Grund (cli-aufrufe/53). */
+type ProbeRefusal = Refused<CliCallReason>
+
 export interface GeminiCliDeps {
-  findBinary?: () => Promise<string | undefined>
-  run?: (binary: string, args: readonly string[], options?: { timeoutMs?: number }) => Promise<GeminiCliRunOutput>
-  dataDir?: () => string
-  homeDir?: () => string
+  run?: (
+    binary: string,
+    args: readonly string[],
+    options: GeminiCliRunOptions
+  ) => Promise<GeminiCliRunOutput | ProbeRefusal>
 }
 
 interface GeminiCli {
-  resolveBinary(): Promise<string | undefined>
+  /** Der Stand der Anmeldung oder der Grund, aus dem die Probe gar nicht lief. */
+  access(): Promise<ProviderAuthStatus | ProbeRefusal>
   authStatus(): Promise<ProviderAuthStatus>
   listModels(): Promise<GeminiModel[]>
-  version(): Promise<string | undefined>
   listConversationsRaw(): Promise<string | undefined>
   probeList(): Promise<ShellResult>
   probeAttach(): Promise<ShellResult>
@@ -58,7 +66,7 @@ export function stripAnsiAndSpinner(text: string): string {
     .join('\n')
 }
 
-export function parseModelsOutput(stdout: string): GeminiModel[] {
+function parseModelsOutput(stdout: string): GeminiModel[] {
   const cleaned = stripAnsiAndSpinner(stdout)
   const models: GeminiModel[] = []
   for (const rawLine of cleaned.split('\n')) {
@@ -71,47 +79,6 @@ export function parseModelsOutput(stdout: string): GeminiModel[] {
     if (id && label) models.push({ id, label })
   }
   return models
-}
-
-async function isExecutableFile(filePath: string, platformId: PlatformId): Promise<boolean> {
-  try {
-    await access(filePath, platformId === 'win32' ? constants.F_OK : constants.X_OK)
-    return true
-  } catch {
-    return false
-  }
-}
-
-function binaryCandidates(platformId: PlatformId, pathEnv: string | undefined, home: string): string[] {
-  const separator = platformId === 'win32' ? ';' : ':'
-  const pathDirs = (pathEnv ?? '')
-    .split(separator)
-    .map((entry) => entry.trim())
-    .filter(Boolean)
-  const extraDirs =
-    platformId === 'win32'
-      ? [join(home, '.gemini', 'antigravity-cli', 'bin')]
-      : [join(home, '.gemini', 'antigravity-cli', 'bin'), '/opt/homebrew/bin']
-  const dirs = [...new Set([...pathDirs, ...extraDirs])]
-  const names = platformId === 'win32' ? ['agy.exe', 'agy.cmd'] : ['agy']
-  return dirs.flatMap((dir) => names.map((name) => join(dir, name)))
-}
-
-export async function findAgyBinary(
-  platform: Pick<HostPlatform, 'id' | 'shellVariables'>,
-  home = homedir()
-): Promise<string | undefined> {
-  let pathEnv: string | undefined
-  try {
-    const vars = await platform.shellVariables(['PATH'])
-    pathEnv = vars.PATH
-  } catch {
-    pathEnv = undefined
-  }
-  for (const candidate of binaryCandidates(platform.id, pathEnv, home)) {
-    if (await isExecutableFile(candidate, platform.id)) return candidate
-  }
-  return undefined
 }
 
 function errorCodeOf(error: unknown): string | undefined {
@@ -134,75 +101,85 @@ function toCliRunOutput(error: ExecFileException | null, stdout: string, stderr:
   return error ? toCliRunError(error, stdout, stderr) : { ok: true, stdout, stderr, exitCode: 0 }
 }
 
+interface GeminiCliRunOptions {
+  timeoutMs: number
+  /** Die ganze Umgebung des Prozesses aus dem vorbereiteten Aufruf. */
+  env: Readonly<Record<string, string>>
+}
+
 function runAgyCommand(
   binary: string,
   args: readonly string[],
-  options: { timeoutMs?: number } = {}
-): Promise<GeminiCliRunOutput> {
-  const timeout = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
+  { timeoutMs, env }: GeminiCliRunOptions
+): Promise<GeminiCliRunOutput | ProbeRefusal> {
+  // Ein `agy.cmd` startet über sein Ziel (Q30); ohne lesbares Ziel startet nichts.
+  const launch = programLaunch(binary, args)
+  if (!launch) return Promise.resolve({ reason: 'program-incompatible' })
   return new Promise((resolve) => {
-    execFile(binary, [...args], { timeout, windowsHide: true, maxBuffer: 4 * 1024 * 1024 }, (error, stdout, stderr) => {
-      resolve(toCliRunOutput(error, stdout, stderr))
-    })
+    execFile(
+      launch.file,
+      launch.args,
+      { timeout: timeoutMs, windowsHide: true, maxBuffer: 4 * 1024 * 1024, env },
+      (error, stdout, stderr) => {
+        resolve(toCliRunOutput(error, stdout, stderr))
+      }
+    )
   })
 }
 
 export function createGeminiCli(
-  platform: Pick<HostPlatform, 'id' | 'shellVariables'>,
-  deps: GeminiCliDeps = {}
+  { prepare }: Pick<CliCalls, 'prepare'>,
+  { run = runAgyCommand }: GeminiCliDeps = {}
 ): GeminiCli {
-  const home = deps.homeDir ?? homedir
-  const resolveBinary = deps.findBinary ?? (() => findAgyBinary(platform, home()))
-  const run = deps.run ?? runAgyCommand
+  async function exec(probe: keyof typeof AGY_PROBES, timeoutMs: number): Promise<GeminiCliRunOutput | ProbeRefusal> {
+    const plan = await prepare('antigravity.probe', { values: agyProbeValues(probe) })
+    if ('reason' in plan) return plan
+    if (plan.program === undefined) return { reason: 'program-missing' }
+    return run(plan.program, plan.args, { timeoutMs, env: plan.environment }).catch(
+      (error: unknown): GeminiCliRunOutput => ({
+        ok: false,
+        message: error instanceof Error ? error.message : String(error)
+      })
+    )
+  }
 
-  async function exec(args: readonly string[], timeoutMs: number): Promise<GeminiCliRunOutput | undefined> {
-    const binary = await resolveBinary().catch(() => undefined)
-    if (!binary) return undefined
-    return run(binary, args, { timeoutMs }).catch((error: unknown): GeminiCliRunOutput => ({
-      ok: false,
-      message: error instanceof Error ? error.message : String(error)
-    }))
+  async function access(): Promise<ProviderAuthStatus | ProbeRefusal> {
+    const result = await exec('auth', DEFAULT_TIMEOUT_MS)
+    if ('reason' in result) return result
+    if (!result.ok) return result.code === 'ENOENT' ? 'unavailable' : 'unknown'
+    if (result.exitCode === 0) return 'signed-in'
+    return result.exitCode === 1 ? 'signed-out' : 'unknown'
   }
 
   return {
-    resolveBinary: () => resolveBinary().catch(() => undefined),
+    access,
+
     async authStatus(): Promise<ProviderAuthStatus> {
-      const result = await exec(['login', '--status'], DEFAULT_TIMEOUT_MS)
-      if (!result) return 'unavailable'
-      if (!result.ok) return result.code === 'ENOENT' ? 'unavailable' : 'unknown'
-      if (result.exitCode === 0) return 'signed-in'
-      if (result.exitCode === 1) return 'signed-out'
-      return 'unknown'
+      const state = await access()
+      return typeof state === 'string' ? state : 'unavailable'
     },
 
     async listModels(): Promise<GeminiModel[]> {
-      const result = await exec(['models'], LIST_TIMEOUT_MS)
-      if (!result || !result.ok || result.exitCode !== 0) return []
+      const result = await exec('models', LIST_TIMEOUT_MS)
+      if ('reason' in result || !result.ok || result.exitCode !== 0) return []
       return parseModelsOutput(result.stdout)
     },
 
-    async version(): Promise<string | undefined> {
-      const result = await exec(['--version'], DEFAULT_TIMEOUT_MS)
-      if (!result || !result.ok || result.exitCode !== 0) return undefined
-      const trimmed = stripAnsiAndSpinner(result.stdout).trim()
-      return trimmed || undefined
-    },
-
     async listConversationsRaw(): Promise<string | undefined> {
-      const result = await exec(['conversations', 'list', '--limit', '0'], LIST_TIMEOUT_MS)
-      if (!result || !result.ok || result.exitCode !== 0) return undefined
+      const result = await exec('conversations', LIST_TIMEOUT_MS)
+      if ('reason' in result || !result.ok || result.exitCode !== 0) return undefined
       return result.stdout
     },
 
     async probeList(): Promise<ShellResult> {
-      const result = await exec(['conversations', 'list', '--limit', '1'], DEFAULT_TIMEOUT_MS)
-      if (!result) return { stdout: '', stderr: 'agy not found', exitCode: 127 }
+      const result = await exec('conversations-probe', DEFAULT_TIMEOUT_MS)
+      if ('reason' in result) return { stdout: '', stderr: refusalFailure(result.reason).message, exitCode: 127 }
       if (!result.ok) return { stdout: '', stderr: result.message, exitCode: 1 }
       return { stdout: result.stdout, stderr: result.stderr, exitCode: result.exitCode }
     },
 
     async probeAttach(): Promise<ShellResult> {
-      return { stdout: '', stderr: 'attach is not supported by agy', exitCode: 1 }
+      return { stdout: '', stderr: refusalFailure('path-unsupported').message, exitCode: 1 }
     }
   }
 }

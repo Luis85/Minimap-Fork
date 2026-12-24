@@ -215,6 +215,7 @@ export const files: FilesMessages = {
     keepMine: 'Keep My Version',
     saveFailed: (reason) => `Saving failed: ${reason}`,
     unsaved: (name) => `“${name}” has unsaved changes.`,
+    unsavedMany: (names) => `${names.map((name) => `“${name}”`).join(', ')} have unsaved changes.`,
     unsavedDetail: 'Save or discard them?',
     changedOutside: (name) => `“${name}” was changed outside the app.`,
     changedOutsideDetail: 'Saving overwrites the changes made outside the app.',

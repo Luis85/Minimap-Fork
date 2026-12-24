@@ -8,7 +8,7 @@
  * Ohne Abhängigkeiten außer `node:*` und ohne Syntax, die Node nicht einfach
  * weglassen kann: Die Mess-Skripte unter `scripts/` laden diese Datei direkt.
  */
-import { readFileSync, statSync } from 'node:fs'
+import { lstatSync, readFileSync, statSync } from 'node:fs'
 import { delimiter, sep } from 'node:path'
 
 export interface ClaudeLaunch {
@@ -65,9 +65,9 @@ function launchOfShim(
   folder: string,
   folders: string[],
   lookup: LaunchLookup,
-  separator: string
+  separator: string,
+  cmdFile = joinPath(folder, 'claude.cmd', separator)
 ): ClaudeLaunch | undefined {
-  const cmdFile = joinPath(folder, 'claude.cmd', separator)
   const text = lookup.readText(cmdFile)
   const relative = text === undefined ? undefined : shimTargetOf(text)
   if (!relative) return undefined
@@ -121,6 +121,47 @@ const fileSystem: LaunchLookup = {
 
 export function findClaudeLaunch(pathValue: string, home: string): ClaudeLaunch | undefined {
   return chooseLaunch(searchFoldersOf(pathValue, home, delimiter, sep), fileSystem, sep)
+}
+
+/** Jeder Name, unter dem Windows oder eine Shell `claude` fände, auch wenn Minimap ihn nicht starten kann. */
+const CLAUDE_NAMES = ['claude', 'claude.exe', 'claude.cmd', 'claude.bat', 'claude.com', 'claude.ps1']
+
+/**
+ * Ob `claude` sicher fehlt: In keinem Ordner der Suche liegt etwas mit seinem Namen. Strenger als `findClaudeLaunch`:
+ * Eine kaputte `claude.cmd` ist da, und ein Ordner, der sich nicht einsehen lässt, lässt es offen.
+ */
+export function claudeAbsent(pathValue: string, home: string, look: (file: string) => unknown = lstatSync): boolean {
+  const folders = searchFoldersOf(pathValue, home, delimiter, sep)
+  const absent = (file: string): boolean => {
+    try {
+      look(file)
+      return false
+    } catch (error) {
+      const code = (error as { code?: unknown } | undefined)?.code
+      return code === 'ENOENT' || code === 'ENOTDIR'
+    }
+  }
+  return (
+    folders.length > 0 && folders.every((folder) => CLAUDE_NAMES.every((name) => absent(joinPath(folder, name, sep))))
+  )
+}
+
+/**
+ * Wie ein gewählter Pfad startet (cli-aufrufe/07): eine `.exe` direkt, eine Batch-Datei über ihr Ziel wie bei der
+ * Suche; Node dafür neben ihr oder im PATH. Anderes startet die App nicht. Gilt für `claude.cmd` wie für `agy.cmd`
+ * (Q30): nie über `cmd.exe`.
+ */
+export function chosenProgramLaunch(
+  file: string,
+  pathValue: string,
+  lookup: LaunchLookup = fileSystem,
+  separator = sep
+): ClaudeLaunch | undefined {
+  if (!lookup.isFile(file)) return undefined
+  if (/\.exe$/i.test(file)) return { found: file, file, prefixArgs: [] }
+  if (!/\.cmd$/i.test(file)) return undefined
+  const folder = file.slice(0, Math.max(file.lastIndexOf('\\'), file.lastIndexOf('/')))
+  return launchOfShim(folder, searchFoldersOf(pathValue, '', delimiter, separator), lookup, separator, file)
 }
 
 /**

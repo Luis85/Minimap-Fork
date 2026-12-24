@@ -2,7 +2,9 @@ import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import type { AutopilotView } from '@src/shared/autopilot/runs'
 import { contract } from '@src/shared/contract'
+import { messages } from '@src/shared/i18n/current'
 import { defaultConfig } from '@src/shared/workflow/config'
+import BoardCard from '@src/renderer/src/components/workflow/BoardCard.vue'
 import AutopilotTickets from '@src/renderer/src/components/dialogs/AutopilotTickets.vue'
 import { useAutopilotStore } from '@src/renderer/src/stores/autopilot'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
@@ -55,6 +57,29 @@ async function mountTickets(state: AutopilotView, language: 'de' | 'en' = 'de') 
   await flushPromises()
   return { ...mounted, api }
 }
+
+it('zeigt auf der Board-Karte den fremden Branch mit PR', async () => {
+  const branch = 'minimap/alpha/02-test'
+  const url = 'https://github.com/Test/repo/pull/42'
+  const { wrapper } = mountWithApp(BoardCard, {
+    language: 'de',
+    props: { ticket: ticket({ path: path('02') }), dragging: false }
+  })
+  useAutopilotStore().view = view({ remote: [{ branch, ticket: path('02'), until: 123, url }] })
+  await flushPromises()
+  expect(wrapper.get('.remote-claim').text()).toContain('Auf anderem Rechner')
+  expect(wrapper.get('.remote-claim').text()).toContain(branch)
+  expect(wrapper.get('.remote-claim button').text()).toBe(url)
+})
+
+it('zeigt den fremden Branch ohne erneuten Start', async () => {
+  const branch = 'minimap/alpha/02-test'
+  const { wrapper } = await mountTickets(view({ remote: [{ branch, ticket: path('02'), until: 123 }] }))
+  const group = wrapper.get('[aria-labelledby="autopilot-remote"]')
+  expect(group.text()).toContain('Auf anderem Rechner')
+  expect(group.text()).toContain(branch)
+  expect(group.find('button').exists()).toBe(false)
+})
 
 const squash = (text: string): string => text.replace(/\s+/g, ' ').trim()
 const stuckOf = (wrapper: Awaited<ReturnType<typeof mountTickets>>['wrapper']) =>
@@ -224,6 +249,21 @@ describe('Reiter „Tickets“: die übrigen Abschnitte', () => {
     expect(rows[0]!.get('.status').classes()).toContain('status-running')
     expect(rows[1]!.get('.status').classes()).not.toContain('status-running')
     expect(rows[0]!.get('.open').text()).toBe('Öffnen')
+  })
+
+  it('In Arbeit: neben „braucht dich“ der Grund, warum die Entscheidung nicht hinausging (cli-aufrufe/53)', async () => {
+    const run = { ticket: path('02'), start: 1, result: 'needs-you' as const }
+    const { wrapper } = await mountTickets(view({ runs: [{ ...run, failure: 'flag-unknown' }] }))
+    expect(wrapper.get('.working li .cause').text()).toBe(messages().failures.refusals['flag-unknown'])
+    useAutopilotStore().view = view({ runs: [run] })
+    await flushPromises()
+    expect(wrapper.find('.working li .cause').exists()).toBe(false)
+  })
+
+  it('Hängengeblieben: Ein Lauf mit geschlossener Frage braucht dich (agent-inbox/13)', async () => {
+    const run = { ticket: path('02'), sessionId: sid('a'), start: 1, result: 'needs-you' as const }
+    const { wrapper } = await mountTickets(view({ runs: [run], stuck: [{ ticket: path('02'), worktree: '/wt/02' }] }))
+    expect(stuckOf(wrapper).get('.status-word').text()).toBe('braucht dich')
   })
 
   it('In Arbeit ohne Zeit, nur „gerade“ für ein frisch abgeholtes Ticket (Q45)', async () => {

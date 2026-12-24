@@ -11,9 +11,9 @@ import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { messages } from '@src/shared/i18n/current'
+import { PROMPT_CATALOGUE } from '@src/shared/prompts/catalogue'
 import { inboxHost } from '@src/main/adapters/app-data/inbox-host'
 import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
-import { APP_FILES } from '@src/main/ports/app-data'
 import { fakeAppTray } from '@tests/fakes/app-tray'
 import { compose } from '@src/main/app/compose'
 import { asContents, createFakeWebContents } from '@tests/unit/fake-window'
@@ -30,6 +30,18 @@ function startFailure(stdout: { mock: { calls: unknown[][] } }): unknown {
 }
 
 describe('compose', () => {
+  it('öffnet dem Studio nur die Lesesicht dieses Starts und räumt sie beim Beenden auf', () => {
+    const { shell } = fakeShell()
+    const observe = vi.fn<NonNullable<import('@src/main/app/app-parts').AppParts['runtimeInventory']>>()
+    const app = compose({ ...parts(), runtimeInventory: observe }, shell)
+    const read = observe.mock.calls[0]?.[0]
+    expect(read?.().providers).toContainEqual({ id: 'fake', availability: 'registered' })
+    expect(read?.().providers).toContainEqual({ id: 'codex', availability: 'unavailable' })
+    expect(read?.().instances).toEqual([])
+    app.dispose()
+    expect(read?.().providers).toEqual([])
+  })
+
   it('fragt Kontingente nach den Einstellungen ohne Chat ab und lässt den Fensterstart weiterlaufen', async () => {
     const { shell } = fakeShell()
     const read = vi.fn(async () => [])
@@ -82,6 +94,23 @@ describe('compose', () => {
       'hülle.on:activate'
     ])
     composed.dispose()
+  })
+
+  it('räumt nach dem ersten Fenster auf, ohne darauf zu warten, und gibt die Sperre erst beim Abbau frei (sandbox-projekt/06)', async () => {
+    const { shell } = fakeShell()
+    const acquire = vi.fn(() => {
+      started.order.push('sandbox.sperre')
+      return true
+    })
+    const dispose = vi.fn()
+    const app = parts()
+    const composed = compose({ ...app, sandbox: { ...app.sandbox, lock: () => ({ acquire, dispose }) } }, shell)
+    expect(acquire).not.toHaveBeenCalled()
+    await settle()
+    expect(started.order.indexOf('sandbox.sperre')).toBeGreaterThan(started.order.indexOf('fenster.start'))
+    expect(dispose).not.toHaveBeenCalled()
+    composed.dispose()
+    expect(dispose).toHaveBeenCalledOnce()
   })
 
   it('baut alles wieder ab: Danach ist kein Handler, kein Ereignis und kein Recht mehr angemeldet', async () => {
@@ -200,6 +229,18 @@ describe('compose', () => {
     expect(spy.info).not.toHaveBeenCalled()
     expect(host.logged).not.toHaveBeenCalled()
     expect(registered()).toEqual({ ipc: 0, events: [], permissions: 0, schemes: [], menus: 0 })
+  })
+
+  it('gibt den Turns die Prompttexte in der Sprache der App, erst beim Turn gefragt (cli-aufrufe/17)', () => {
+    const { shell } = fakeShell()
+    const host = { ...parts(), fixedLanguage: () => 'de' as const }
+    const composed = compose(host, shell)
+    try {
+      const prompts = host.logged.mock.calls[0]?.at(5) as (() => { filled(id: 'turn.decision'): string }) | undefined
+      expect(prompts?.().filled('turn.decision')).toBe(PROMPT_CATALOGUE.texts.de['turn.decision'])
+    } finally {
+      composed.dispose()
+    }
   })
 
   it('hält die Rahmen jeder Seite bei einem gültigen Ticket der HTML-Vorschau (html-vorschau 4.3)', async () => {
@@ -368,9 +409,9 @@ describe('compose', () => {
             })
           })
         },
-        appData: (...args) => {
-          const data = given.appData(...args)
-          data.setKey(APP_FILES.inboxBackground, 'genehmigt', true)
+        profile: (...args) => {
+          const data = given.profile(...args)
+          data.inbox.setBackground('genehmigt', true)
           return data
         }
       },

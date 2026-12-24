@@ -9,7 +9,8 @@ import type {
   RunReason,
   RunStart,
   TriggerStatus,
-  CatchUp
+  CatchUp,
+  CalledWorkflow
 } from '../../../shared/contract/workflow-runs'
 import type { EffectPlan } from '../../../shared/workflows/effects'
 import type { RepeatInput, BackgroundStatus } from '../../../shared/workflow/repeat-check'
@@ -20,6 +21,8 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
   const busy = ref(false)
   const problem = ref<RunReason>()
   const plan = shallowRef<EffectPlan>()
+  /** Die Workflows, die der Lauf aufruft, mit ihren Rechten (workflows/64). */
+  const calls = shallowRef<CalledWorkflow[]>([])
   const automation = shallowRef<TriggerStatus>()
   async function loadTriggers() {
     try {
@@ -64,8 +67,9 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
     }
   }
   const follow = followOnce(() => {
-    const unsubscribe = api.workflowRuns.onChanged((id) => {
-      if (!id) void loadTriggers()
+    // Der Teil der Ansicht, dessen Revision kam (architecture/135).
+    const unsubscribe = api.workflowRuns.onChanged(({ part }) => {
+      if (part === 'triggers') void loadTriggers()
       else void refresh()
     })
     void refresh()
@@ -87,12 +91,16 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
   }
   async function preview(id: string, version: string, file: string) {
     plan.value = undefined
+    calls.value = []
     const response = await perform(() => api.workflowRuns.preview({ id, version, file }))
     if (!response) return
     if ('reason' in response) problem.value = response.reason
     else if (response.plan.file !== file || response.plan.id !== id || response.plan.version !== version)
       problem.value = 'changed'
-    else plan.value = response.plan
+    else {
+      plan.value = response.plan
+      calls.value = response.calls ?? []
+    }
   }
   async function change(input: RunStart | RunControl) {
     const response = await perform(() =>
@@ -154,6 +162,7 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
     busy,
     problem,
     plan,
+    calls,
     refresh,
     follow,
     preview,

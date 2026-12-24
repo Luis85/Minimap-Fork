@@ -2,8 +2,12 @@ import { join, resolve } from 'node:path'
 import { PassThrough } from 'node:stream'
 import { EventEmitter } from 'node:events'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { agentPrograms } from '@src/main/adapters/agent-programs'
+import { CLI_CALL_STOPS } from '@src/shared/cli-calls/types'
+import { noPrograms } from '@tests/fakes/programs'
+import { codexCalls } from '@tests/fakes/codex-calls'
+import { programsOver } from '@tests/fakes/programs'
 import { localServer } from '@src/main/adapters/codex/process'
-import { resolveCodex } from '@src/main/adapters/codex/terminal'
 
 const { access, mkdir, stat, execFile, spawn, probeProtocol } = vi.hoisted(() => ({
   access: vi.fn(),
@@ -20,7 +24,29 @@ vi.mock('node:child_process', () => ({ execFile, spawn }))
 const root = resolve('server')
 const bin = resolve('bin')
 const appData = resolve('appdata')
-const server = localServer('win32', root)
+/** Das Programm aus der Programmsuche (cli-aufrufe/07); `undefined`: nicht gefunden. */
+const find = vi.fn<() => Promise<string | undefined>>()
+const codex = join(bin, 'codex.exe')
+/** Der echte Startdienst über der echten Programmsuche mit den echten Proben von Codex (cli-aufrufe/49, 52), je Test neu. */
+function search() {
+  const { version, help, identity } = agentPrograms(
+    {
+      id: 'win32',
+      shellVariables: async () => ({}),
+      locateClaude: async () => undefined,
+      agentEnvironment: async () => ({ ...process.env })
+    },
+    undefined,
+    root
+  )
+  const found = async () => {
+    const file = await find()
+    return file === undefined ? undefined : { file }
+  }
+  const programs = programsOver({ find: found, version, help, identity })
+  return codexCalls({ programs, environment: () => process.env })
+}
+const server = () => localServer('win32', root, search())()
 
 function host(arch = 'x64', env: NodeJS.ProcessEnv = { PATH: bin }) {
   vi.stubGlobal('process', Object.create(process, { arch: { value: arch }, env: { value: env } }))
@@ -28,9 +54,10 @@ function host(arch = 'x64', env: NodeJS.ProcessEnv = { PATH: bin }) {
 
 beforeEach(() => {
   host()
-  stat.mockResolvedValue({ ino: 1, size: 100, mtimeMs: 1, ctimeMs: 1 })
+  stat.mockResolvedValue({ ino: 1, size: 100, mtimeMs: 1, ctimeMs: 1, isFile: () => true })
   probeProtocol.mockResolvedValue('approval')
   access.mockResolvedValue(undefined)
+  find.mockResolvedValue(codex)
   execFile.mockImplementation((_file, _args, _options, done) => done(null, { stdout: 'codex-cli 0.175.0\r\n' }))
 })
 
@@ -40,42 +67,18 @@ afterEach(() => {
 })
 
 it('sucht auf nicht unterstützten Systemen gar nicht erst nach Codex', async () => {
-  expect(await localServer('linux', root)()).toEqual({ reason: 'incompatible' })
-  expect(await localServer('darwin', root)()).toEqual({ reason: 'incompatible' })
+  expect(await localServer('linux', root, search())()).toEqual({ reason: 'incompatible' })
+  expect(await localServer('darwin', root, search())()).toEqual({ reason: 'incompatible' })
   host('arm64')
-  expect(await resolveCodex('win32')).toEqual({ reason: 'incompatible' })
   expect(await server()).toEqual({ reason: 'incompatible' })
-  expect(access).not.toHaveBeenCalled()
+  expect(find).not.toHaveBeenCalled()
 })
 
-it('prüft den Terminalpfad ohne Prozessstart und akzeptiert nur eine reguläre codex.exe', async () => {
-  const file = 'C:/Programme mit Leerzeichen/codex.exe'
-  host('x64', {})
-  expect(await resolveCodex('win32')).toEqual({ reason: 'not-installed' })
-  expect(await resolveCodex('win32', 'codex.exe')).toEqual({ reason: 'incompatible' })
-  expect(await resolveCodex('win32', 'C:/bin/codex.cmd')).toEqual({ reason: 'incompatible' })
-  expect(stat).not.toHaveBeenCalled()
-  stat.mockRejectedValueOnce(new Error('fehlt'))
-  expect(await resolveCodex('win32', file)).toEqual({ reason: 'not-installed' })
-  stat.mockResolvedValueOnce({ isFile: () => false })
-  expect(await resolveCodex('win32', file)).toEqual({ reason: 'not-installed' })
-  stat.mockResolvedValueOnce({ isFile: () => true })
-  expect(await resolveCodex('win32', file)).toEqual({ value: file })
-  expect(stat).toHaveBeenLastCalledWith(file)
-  expect(execFile).not.toHaveBeenCalled()
-  expect(spawn).not.toHaveBeenCalled()
-})
-
-it('bevorzugt die npm-Installation und prüft die Version ohne Anmeldedaten', async () => {
+it('prüft die Version des Programms aus der Programmsuche ohne Anmeldedaten', async () => {
   host('x64', { APPDATA: appData, PATH: bin, OPENAI_API_KEY: 'fremd', ACCESS_TOKEN: 'fremd' })
-  const file = join(
-    appData,
-    'npm/node_modules/@openai/codex/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe'
-  )
   expect(await server()).toMatchObject({ version: '0.175.0', approval: true, workspace: false })
-  expect(access).toHaveBeenCalledOnce()
   expect(execFile).toHaveBeenCalledWith(
-    file,
+    codex,
     ['--version'],
     expect.objectContaining({
       cwd: root,
@@ -86,16 +89,8 @@ it('bevorzugt die npm-Installation und prüft die Version ohne Anmeldedaten', as
   expect(spawn).not.toHaveBeenCalled()
 })
 
-it('überspringt relative Pfade und sucht nach einem Fehltreffer im nächsten absoluten Ordner', async () => {
-  const first = resolve('leer')
-  host('x64', { PATH: ['.', first, 'relativ', bin].join(';') })
-  access.mockRejectedValueOnce(new Error('fehlt'))
-  expect(await server()).toMatchObject({ version: '0.175.0' })
-  expect(access.mock.calls).toEqual([[join(first, 'codex.exe')], [join(bin, 'codex.exe')]])
-})
-
-it('meldet ohne Suchpfad eine fehlende Installation und legt kein Profil an', async () => {
-  host('x64', {})
+it('meldet ohne gefundenes Programm eine fehlende Installation und legt kein Profil an', async () => {
+  find.mockResolvedValue(undefined)
   expect(await server()).toEqual({ reason: 'not-installed' })
   expect(mkdir).not.toHaveBeenCalled()
   expect(execFile).not.toHaveBeenCalled()
@@ -103,7 +98,7 @@ it('meldet ohne Suchpfad eine fehlende Installation und legt kein Profil an', as
 
 it('lässt eine neuere Version nach Prüfung ausschließlich lesend zu', async () => {
   execFile.mockImplementationOnce((_file, _args, _options, done) => done(null, { stdout: 'codex-cli 0.176.0' }))
-  expect(await localServer('win32', root, 'workspace')()).toMatchObject({
+  expect(await localServer('win32', root, search(), { tools: 'workspace' })()).toMatchObject({
     version: '0.176.0',
     verified: true,
     approval: false,
@@ -111,23 +106,43 @@ it('lässt eine neuere Version nach Prüfung ausschließlich lesend zu', async (
   })
 })
 
+it('bietet minimap-interactions auch bei qualifizierter Version und Freigabeprotokoll nicht an (Ticket 25: Modellzug ohne Nachweis)', async () => {
+  const checked = await localServer('win32', root, search(), { tools: 'workspace' })()
+  expect(checked).toMatchObject({ version: '0.175.0', verified: true, approval: true })
+  expect(checked).not.toHaveProperty('interactions')
+})
+
 it('übernimmt bei Änderungen der Datei keinen alten Protokollnachweis', async () => {
-  const inspect = localServer('win32', root)
+  const inspect = localServer('win32', root, search())
   expect(await inspect()).toMatchObject({ verified: true })
   expect(await inspect()).toMatchObject({ verified: true })
   expect(probeProtocol).toHaveBeenCalledOnce()
-  stat.mockResolvedValue({ ino: 2, mtimeMs: 2, size: 10, ctimeMs: 2 })
+  stat.mockResolvedValue({ ino: 2, mtimeMs: 2, size: 10, ctimeMs: 2, isFile: () => true })
   probeProtocol.mockResolvedValue('blocked')
   expect(await inspect()).toEqual({ reason: 'incompatible', version: '0.175.0' })
   expect(probeProtocol).toHaveBeenCalledTimes(2)
 })
 
 it('startet bei einer Änderung zwischen Anmeldung und Start keinen ungeprüften Server', async () => {
-  const checked = await localServer('win32', root)()
+  const checked = await localServer('win32', root, search())()
   if ('reason' in checked) throw Error()
-  stat.mockResolvedValue({ ino: 2, mtimeMs: 2, size: 10, ctimeMs: 2 })
-  expect(await checked.connect('account', 'test')).toBeUndefined()
+  stat.mockResolvedValue({ ino: 2, mtimeMs: 2, size: 10, ctimeMs: 2, isFile: () => true })
+  expect(await checked.connect('account', 'test')).toEqual({ reason: 'failed' })
   expect(spawn).not.toHaveBeenCalled()
+})
+it.each([['program-missing', 'not-installed'], ...CLI_CALL_STOPS.map((reason) => [reason, reason] as const)] as const)(
+  'gibt den Grund %s des Startdiensts beim Verbinden als %s weiter',
+  async (refused, reason) => {
+    const calls = search()
+    const checked = await localServer('win32', root, { ...calls, prepare: async () => ({ reason: refused }) })()
+    if ('reason' in checked) throw Error()
+    expect(await checked.connect('account', 'test')).toEqual({ reason })
+    expect(spawn).not.toHaveBeenCalled()
+  }
+)
+it('nennt ein unpassendes Programm beim Prüfen mit demselben Wort', async () => {
+  const programs = { ...noPrograms, version: async () => ({ reason: 'program-incompatible' }) as const }
+  expect(await localServer('win32', root, codexCalls({ programs }))()).toEqual({ reason: 'program-incompatible' })
 })
 it('meldet eine fehlgeschlagene Versionsprüfung getrennt von einer fehlenden Installation', async () => {
   execFile.mockImplementationOnce((_file, _args, _options, done) => done(new Error('Start verweigert')))
@@ -145,7 +160,7 @@ it('wertet Rohrende, Fehler und Stoppsignal nicht als bestätigtes Prozessende',
   const checked = await server()
   if ('reason' in checked) throw Error()
   const pipe = await checked.connect('account', 'test')
-  if (!pipe) throw Error()
+  if ('reason' in pipe) throw Error()
   const lost = vi.fn()
   const exited = vi.fn()
   pipe.listen(vi.fn(), lost)
@@ -161,4 +176,77 @@ it('wertet Rohrende, Fehler und Stoppsignal nicht als bestätigtes Prozessende',
   await done
   child.emit('close', 1)
   expect(exited).toHaveBeenCalledOnce()
+})
+
+it('gibt dem App Server einer Session den Server minimap: Token nur in der Umgebung, Ende mit dem Prozess', async () => {
+  const child = Object.assign(new EventEmitter(), {
+    pid: 7,
+    stdin: new PassThrough(),
+    stdout: new PassThrough(),
+    kill: vi.fn(() => true)
+  })
+  spawn.mockReturnValue(child)
+  const end = vi.fn()
+  const sessions: unknown[] = []
+  const minimap = { command: 'C:\\Minimap\\Minimap.exe', args: ['--minimap-mcp-server=minimap'] }
+  const agentApi = vi.fn((session: unknown) => {
+    sessions.push(session)
+    return { server: minimap, variables: { MINIMAP_AGENT_TOKEN: 'mma_geheim', MINIMAP_AGENT_DOOR: 'tuer' }, end }
+  })
+  const checked = await localServer('win32', root, search(), { agentApi })()
+  if ('reason' in checked) throw Error()
+  await checked.connect('account', 'test')
+  const plain = spawn.mock.calls.at(-1)
+  expect(plain?.[1].join(' ')).not.toContain('mcp_servers')
+  expect(agentApi).not.toHaveBeenCalled()
+  const session = { cwd: 'C:\\repo', sessionId: 's1' }
+  await checked.connect('account', 'test', session as never)
+  const [, args, options] = spawn.mock.calls.at(-1)!
+  expect(sessions).toEqual([session])
+  expect(args).toEqual(
+    expect.arrayContaining([
+      '-c',
+      'mcp_servers.minimap.command="C:\\\\Minimap\\\\Minimap.exe"',
+      'mcp_servers.minimap.args=["--minimap-mcp-server=minimap"]',
+      'mcp_servers.minimap.env_vars=["MINIMAP_AGENT_TOKEN","MINIMAP_AGENT_DOOR"]'
+    ])
+  )
+  expect(args.join(' ')).not.toContain('mma_geheim')
+  expect(options.env).toMatchObject({ MINIMAP_AGENT_TOKEN: 'mma_geheim', MINIMAP_AGENT_DOOR: 'tuer' })
+  expect(end).not.toHaveBeenCalled()
+  child.emit('exit', 0)
+  await Promise.resolve()
+  await Promise.resolve()
+  expect(end).toHaveBeenCalledOnce()
+})
+
+it.each([
+  [
+    'die Vorbereitung bricht ab',
+    async () => {
+      throw new Error('kaputt')
+    }
+  ],
+  [
+    'das Programm fehlt nach der Vorbereitung',
+    async (prepare: () => unknown) => {
+      const plan = await prepare()
+      stat.mockRejectedValue(new Error('ENOENT'))
+      return plan
+    }
+  ],
+  ['der Startdienst hält an', async () => ({ reason: 'flag-locked' })]
+])('ohne Prozess endet das Token der Session: %s', async (_name, prepare) => {
+  const end = vi.fn()
+  const calls = search()
+  const failing = {
+    ...calls,
+    prepare: (...args: Parameters<typeof calls.prepare>) => prepare(() => calls.prepare(...args)) as never
+  }
+  const agentApi = () => ({ server: { command: 'minimap', args: [] }, variables: {}, end })
+  const checked = await localServer('win32', root, failing, { agentApi })()
+  if ('reason' in checked) throw Error()
+  await checked.connect('account', 'test', { cwd: 'C:\\repo', sessionId: 's1' } as never).catch(() => undefined)
+  expect(end).toHaveBeenCalledOnce()
+  expect(spawn).not.toHaveBeenCalled()
 })

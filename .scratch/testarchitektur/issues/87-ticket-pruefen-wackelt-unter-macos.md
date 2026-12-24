@@ -19,3 +19,4 @@
   - Prüfung: standard · Link auf den Lauf unter `## Comments` · manual
 
 ## Comments
+- 2026-12-20, macOS, Stufe fake, [Lauf 50592023992, Versuch 1](https://github.com/MichaelKayos/Minimap/actions/runs/50592023992): `behält Prüfnotiz, Frage und Textauswahl beim Wechsel zwischen Rückgabe und Prüfchat` scheitert mit `toContainText`; GitHub-Issue #271 hierher übernommen und geschlossen.

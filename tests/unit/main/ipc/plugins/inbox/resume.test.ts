@@ -18,6 +18,7 @@ const run: AutopilotQuestionRun = {
   actor: 'agent',
   threadId: 'thread',
   questionId: 'question',
+  line: 1,
   phase: 'resuming',
   stoppedId,
   answer: { id: 'receipt', body: 'Antwort' }
@@ -45,18 +46,18 @@ function setup(automation?: (root: string, cwd: string) => boolean) {
 describe('Antwort des Autopiloten an den angehaltenen Auftrag', () => {
   it('übergibt nur die gespeicherte Antwort und bestätigt dieselbe Session', async () => {
     const app = setup()
-    expect(await app.start(root, run, () => true)).toBe(true)
+    expect(await app.start(root, run, () => true)).toEqual({ value: true })
     expect(app.resume).toHaveBeenCalledExactlyOnceWith(sessionId, stoppedId, run.cwd, 'Antwort', expect.any(Function))
     expect(app.sessionIdOfAttachId).toHaveBeenCalledWith(aid('next'))
     expect(app.stop).not.toHaveBeenCalled()
   })
   it('startet ohne Antwort, Zuordnung oder Erlaubnis keinen Auftrag', async () => {
     const app = setup(() => true)
-    expect(await app.start(root, { ...run, answer: undefined }, () => true)).toBe(false)
-    expect(await app.start(root, { ...run, stoppedId: undefined }, () => true)).toBe(false)
+    expect(await app.start(root, { ...run, answer: undefined }, () => true)).toEqual({ reason: 'unclear' })
+    expect(await app.start(root, { ...run, stoppedId: undefined }, () => true)).toEqual({ reason: 'unclear' })
     expect(app.resume).not.toHaveBeenCalled()
     const denied = setup(() => false)
-    expect(await denied.start(root, run, () => true)).toBe(false)
+    expect(await denied.start(root, run, () => true)).toEqual({ reason: 'not-sent' })
     expect(denied.resume).not.toHaveBeenCalled()
   })
   it('prüft die Erlaubnis nach der Statusabfrage erneut', async () => {
@@ -66,22 +67,32 @@ describe('Antwort des Autopiloten an den angehaltenen Auftrag', () => {
       active = false
       return { state: 'stopped', attachId: stoppedId }
     })
-    expect(await app.start(root, run, () => true)).toBe(false)
+    expect(await app.start(root, run, () => true)).toEqual({ reason: 'not-sent' })
     expect(app.sessionIdOfAttachId).not.toHaveBeenCalled()
   })
   it('verwirft abgebrochene Vorgänge und eine inzwischen andere Job-ID', async () => {
     const app = setup()
-    expect(await app.start(root, run, () => false)).toBe(false)
+    expect(await app.start(root, run, () => false)).toEqual({ reason: 'not-sent' })
     expect(app.inspect).not.toHaveBeenCalled()
     app.inspect.mockResolvedValueOnce({ state: 'stopped', attachId: aid('other') })
-    expect(await app.start(root, run, () => true)).toBe(false)
+    expect(await app.start(root, run, () => true)).toEqual({ reason: 'not-sent' })
     expect(app.sessionIdOfAttachId).not.toHaveBeenCalled()
+  })
+  it('startete sicher nichts, wenn die letzte Statusabfrage scheitert; danach ist ein Fehler unklar', async () => {
+    const app = setup()
+    app.inspect.mockRejectedValueOnce(new Error('weg'))
+    expect(await app.start(root, run, () => true)).toEqual({ reason: 'not-sent' })
+    app.resume.mockImplementationOnce(async (_id, _job, _cwd, _body, check) => {
+      await check()
+      return { reason: 'failed' }
+    })
+    expect(await app.start(root, run, () => true)).toEqual({ reason: 'unclear' })
   })
   it.each([true, false])('hält eine fremde Session an (Kopie gemeldet: %s)', async (copy) => {
     const app = setup()
     app.resume.mockResolvedValueOnce({ value: { attachId: aid('copy'), copy } })
     app.sessionIdOfAttachId.mockResolvedValueOnce(sid('other'))
-    expect(await app.start(root, run, () => true)).toBe(false)
+    expect(await app.start(root, run, () => true)).toEqual({ reason: 'unclear' })
     expect(app.stop).toHaveBeenCalledExactlyOnceWith(aid('copy'), run.cwd)
   })
 })

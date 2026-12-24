@@ -6,20 +6,17 @@ import { constants } from 'node:fs'
 import { access, realpath, stat } from 'node:fs/promises'
 import type { RecentEnvironment } from '../../shared/environment'
 import { absolutePath, type AbsolutePath, type ConnectionId } from '../../shared/brands'
-import type { AppData } from '../ports/app-data'
+import type { SandboxFacts } from '../../shared/sandbox/model'
+import type { RecentEnvironments, StoredEntry } from '../ports/recents'
 import { detailOf, showNotice } from '../page/window-notice'
 import type { DialogHost } from '../ports/host-dialog'
 import { messages } from '../../shared/i18n/current'
 import {
-  forgetEnvironment,
   isRecentEnvironment,
   listRecentEnvironments,
   markMissing,
-  rememberEnvironment,
-  restoreEnvironment,
   toEnvironment,
-  type RecentEntry,
-  type StoredEntry
+  type RecentEntry
 } from './recent-environments'
 import type { WindowConnection } from '../ports/connection'
 import type { ClosePermission, OpenEnvironment, WindowRegistry } from '../ports/window-registry'
@@ -51,12 +48,16 @@ async function isFolderNow(path: string): Promise<boolean> {
 
 /** Was das Öffnen von außen braucht. Kommt aus dem Zusammenbau (`app/compose.ts`). */
 interface EnvironmentOpenerParts {
-  appData: AppData
+  recents: RecentEnvironments
   dialog: Pick<DialogHost, 'message' | 'chooseFolder'>
   registry: Pick<WindowRegistry, 'closePage' | 'environmentOf'>
   windows: EnvironmentWindows
   /** Fragt vor dem Wechsel nach laufenden Shells und Aufträgen, ohne sie schon zu beenden. */
   mayCloseShells(page: WindowConnection): Promise<ClosePermission | false>
+  /** Was über den Ordner als Sandbox-Projekt gilt; `undefined` für jeden anderen (`sandbox/sandboxes.ts`). */
+  sandboxOf?(path: AbsolutePath): Promise<SandboxFacts | undefined>
+  /** Läuft vor jedem Öffnen: Danach löscht oder verschiebt dort nichts mehr im Hintergrund (`sandbox/orphans.ts`). */
+  beforeOpen?(path: AbsolutePath): Promise<void>
 }
 
 /**
@@ -64,23 +65,25 @@ interface EnvironmentOpenerParts {
  * Liste fiel und welche Ordnerauswahl läuft, gehört zu diesem Objekt.
  */
 export function createEnvironmentOpener({
-  appData,
+  recents,
   dialog,
   registry,
   windows,
-  mayCloseShells
+  mayCloseShells,
+  sandboxOf = async () => undefined,
+  beforeOpen = async () => {}
 }: EnvironmentOpenerParts) {
   /** Die Pfade, deren Ordner beim letzten Prüfen fehlte. Die Liste entsteht ohne Warten, „fehlt“ kommt nach. */
   const missing = new Set<string>()
 
   /** Mit Hinweis an jedem Eintrag, dessen Ordner beim letzten Prüfen fehlte (U19). */
   function recentEnvironments(): RecentEntry[] {
-    return markMissing(listRecentEnvironments(appData), (path) => !missing.has(path))
+    return markMissing(listRecentEnvironments(recents), (path) => !missing.has(path))
   }
 
   /** Prüft die Ordner der Liste und gibt der Startseite die Liste neu, wenn sich ein Hinweis ändert. */
   async function refreshMissing(): Promise<void> {
-    const paths = listRecentEnvironments(appData).map((entry) => entry.path)
+    const paths = listRecentEnvironments(recents).map((entry) => entry.path)
     const gone = new Set(
       (await Promise.all(paths.map(async (path) => ((await isFolderNow(path)) ? null : path)))).filter(
         (path) => path !== null
@@ -97,7 +100,9 @@ export function createEnvironmentOpener({
 
   /** Nimmt die Umgebung aus der Liste. Die Startseite zeigt danach die neue Liste. */
   function forgetRecentEnvironment(path: string): void {
-    const removed = forgetEnvironment(appData, path)
+    const result = recents.forget(path)
+    if ('reason' in result) return
+    const removed = result.value
     missing.delete(path)
     if (removed) forgotten.set(removed.path, removed)
     windows.showRecent(recentEnvironments())
@@ -111,9 +116,24 @@ export function createEnvironmentOpener({
   function restoreRecentEnvironment(entry: { path: string }): void {
     const removed = forgotten.get(entry.path)
     if (removed === undefined) return
+    if ('reason' in recents.restore(removed)) return
     forgotten.delete(entry.path)
-    restoreEnvironment(appData, removed)
     windows.showRecent(recentEnvironments())
+  }
+
+  /** Diese Ordner sind gelöscht: „Rückgängig“ holt ihren Eintrag nicht zurück (sandbox-projekt/08). */
+  function dropForgotten(gone: (path: string) => boolean): void {
+    for (const path of forgotten.keys()) if (gone(path)) forgotten.delete(path)
+  }
+
+  /** Ob der Eintrag jetzt offen werden kann. Räumte das Aufräumen ihn eben weg, zeigt die Startseite die neue Liste. */
+  async function reserve(path: string): Promise<boolean> {
+    const entry = recentEnvironments().find((recent) => recent.path === path)
+    if (!entry) return false
+    await beforeOpen(entry.path)
+    if (isRecentEnvironment(recents, path)) return true
+    windows.showRecent(recentEnvironments())
+    return false
   }
 
   /**
@@ -122,7 +142,7 @@ export function createEnvironmentOpener({
    * inzwischen, zeigt die Startseite das an der Karte, ohne System-Dialog (U19).
    */
   async function openRecentEnvironment(path: string, origin: WindowConnection | null): Promise<void> {
-    if (!isRecentEnvironment(appData, path)) return
+    if (!(await reserve(path))) return
     if (!(await isFolderNow(path))) {
       missing.add(path)
       windows.showRecent(recentEnvironments())
@@ -137,7 +157,7 @@ export function createEnvironmentOpener({
    * Startseite ist ja nicht zu sehen.
    */
   async function openRecentEnvironmentBeside(path: string, origin: WindowConnection | null): Promise<void> {
-    if (!isRecentEnvironment(appData, path)) return
+    if (!(await reserve(path))) return
     await openEnvironment(path, origin, { keepOrigin: true })
   }
 
@@ -184,6 +204,7 @@ export function createEnvironmentOpener({
     try {
       // Ein Ordner hat so nur einen Pfad, auch wenn ein Verweis auf ihn zeigt.
       resolved = absolutePath(await realpath(path))
+      await beforeOpen(resolved)
       if (!(await stat(resolved)).isDirectory()) throw new Error(messages().dialogs.environment.notAFolder(path))
       // Ohne diese Rechte bliebe der Explorer leer.
       await access(resolved, constants.R_OK | constants.X_OK)
@@ -191,17 +212,19 @@ export function createEnvironmentOpener({
       showError(origin, messages().dialogs.environment.cannotOpen, error)
       return
     }
+    const sandbox = await sandboxOf(resolved)
     const closesOrigin = !keepOrigin && origin !== null
     const permission = closesOrigin ? await mayLeave(origin, resolved) : true
     if (!permission) return
     // Ab hier ohne `await`: Zwei schnelle Klicks ergeben nur ein Fenster.
-    const { page, opened } = windows.show(toEnvironment(resolved))
+    const { page, opened } = windows.show(toEnvironment(resolved, sandbox))
     // Der Ordner des eigenen Fensters: Es bleibt, wie es ist.
     if (page.id === origin?.id) return
     let notSaved: { error: unknown } | undefined
     if (opened) {
       try {
-        rememberEnvironment(appData, resolved)
+        const saved = recents.remember(resolved, Date.now(), sandbox)
+        if ('reason' in saved) notSaved = { error: saved.reason }
         missing.delete(resolved)
         windows.showRecent(recentEnvironments())
       } catch (error) {
@@ -240,6 +263,7 @@ export function createEnvironmentOpener({
     refreshMissing,
     forgetRecentEnvironment,
     restoreRecentEnvironment,
+    dropForgotten,
     openRecentEnvironment,
     openRecentEnvironmentBeside,
     openEnvironment,

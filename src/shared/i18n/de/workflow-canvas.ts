@@ -64,6 +64,10 @@ export const workflowCanvas = {
     invalidSettings: 'Ungültige Einstellungen',
     missingCompletion: 'Abschlusskriterium fehlt',
     invalidCondition: 'Ungültige Bedingung',
-    typeMismatch: 'Datentypen stimmen nicht überein'
+    typeMismatch: 'Datentypen stimmen nicht überein',
+    unwatchedPath: 'Der Pfad liegt außerhalb des Wächters der Umgebung',
+    commandPrompt: 'Der Auftrag beginnt mit / oder ! und wird nicht gesendet. Skill im eigenen Feld wählen',
+    sessionRights: 'Neue Session höchstens mit „Bearbeiten“, bestehende Session nur mit „Vollzugriff“',
+    blockedJoin: 'Nicht alle Eingänge können ankommen. Wege vorher parallel aufteilen oder exklusiv zusammenführen'
   }
 }

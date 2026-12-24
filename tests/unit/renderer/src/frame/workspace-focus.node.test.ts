@@ -3,7 +3,7 @@ import { workspaceFocus, type WorkspaceFocusServices } from '@src/renderer/src/f
 
 const element = () => ({ focus: vi.fn() }) as unknown as HTMLElement & { focus: ReturnType<typeof vi.fn> }
 
-function setup(state: { fullscreen?: boolean; hidden?: boolean; overlaid?: boolean; detail?: boolean } = {}) {
+function setup(state: { fullscreen?: boolean; hidden?: boolean; overlaid?: boolean; alone?: boolean } = {}) {
   const inner = element()
   const pane = element()
   const calls: string[] = []
@@ -12,11 +12,10 @@ function setup(state: { fullscreen?: boolean; hidden?: boolean; overlaid?: boole
     fullscreen: () => state.fullscreen ?? false,
     overviewHidden: () => state.hidden ?? state.fullscreen ?? false,
     overlaid: () => state.overlaid ?? false,
-    hasDetail: () => state.detail ?? false,
+    alone: () => state.alone ?? false,
     restoreOverview: vi.fn(() => void calls.push('overview')),
-    navigate: vi.fn(async (type: 'park' | 'grid') => void calls.push('navigate:' + type)),
+    navigate: vi.fn(async (type: 'leave' | 'grid') => void calls.push('navigate:' + type)),
     closeDrawers: vi.fn(() => void calls.push('drawers')),
-    openActive: vi.fn(async () => ({ ok: true })),
     rendered: async () => undefined
   } satisfies WorkspaceFocusServices
   return { focus: workspaceFocus(services), services, inner, pane, calls }
@@ -30,11 +29,11 @@ describe('workspaceFocus: nach der Schublade (infrastructure/24)', () => {
     expect(services.restoreOverview).not.toHaveBeenCalled()
   })
 
-  it('nimmt ohne Inneres das Feld selbst, aber nur in der Einzelansicht', () => {
-    const detail = setup({ fullscreen: true, detail: true })
-    detail.services.paneElement.mockImplementation((inside) => (inside ? undefined : detail.pane))
-    expect(detail.focus.focusWorkspace()).toBe(true)
-    expect(detail.pane.focus).toHaveBeenCalled()
+  it('nimmt ohne Inneres das Feld selbst, aber nur allein im losen oder festen Tab', () => {
+    const alone = setup({ fullscreen: true, alone: true })
+    alone.services.paneElement.mockImplementation((inside) => (inside ? undefined : alone.pane))
+    expect(alone.focus.focusWorkspace()).toBe(true)
+    expect(alone.pane.focus).toHaveBeenCalled()
 
     const split = setup({ fullscreen: true })
     split.services.paneElement.mockImplementation((inside) => (inside ? undefined : split.pane))
@@ -53,26 +52,18 @@ describe('workspaceFocus: nach der Schublade (infrastructure/24)', () => {
   })
 })
 
-describe('workspaceFocus: Workspace öffnen und zurück (infrastructure/24)', () => {
-  it('schließt nach „Workspace öffnen“ die Schubladen und fokussiert das zuletzt aktive Feld', async () => {
-    const { focus, inner, services, calls } = setup()
-    await focus.openArrangement()
-    expect(services.openActive).toHaveBeenCalled()
+describe('workspaceFocus: nach dem Wechsel und zurück (infrastructure/24)', () => {
+  it('schließt nach einem Wechsel des Workspace die Schubladen und fokussiert das zuletzt aktive Feld', async () => {
+    const { focus, inner, calls } = setup()
+    await focus.focusActiveWorkspace()
     expect(calls).toEqual(['drawers'])
     expect(inner.focus).toHaveBeenCalled()
   })
 
-  it('tut nichts weiter, wenn sich der Workspace nicht öffnen lässt', async () => {
-    const { focus, services } = setup()
-    services.openActive.mockResolvedValueOnce({ ok: false })
-    await focus.openArrangement()
-    expect(services.closeDrawers).not.toHaveBeenCalled()
-  })
-
-  it('parkt aus dem Vollbild, verlässt sonst die Seite, und fokussiert das Raster, wenn es frei ist', async () => {
+  it('geht aus dem Vollbild zurück (der Workspace-Tab bleibt), verlässt sonst die Seite, und fokussiert das Raster, wenn es frei ist', async () => {
     const fromFull = setup({ fullscreen: true })
     await fromFull.focus.backToGrid()
-    expect(fromFull.calls).toEqual(['navigate:park'])
+    expect(fromFull.calls).toEqual(['navigate:leave'])
 
     const fromPage = setup()
     await fromPage.focus.backToGrid()

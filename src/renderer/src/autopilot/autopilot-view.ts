@@ -5,7 +5,13 @@
  * Der Stand nennt Tickets nur als Pfad; Titel, Nummer und Typ kommen aus dem
  * Board. Reine Funktionen.
  */
-import { failedResult, type AutopilotView, type RunOutcome } from '../../../shared/autopilot/runs'
+import {
+  failedResult,
+  type AutopilotRunView,
+  type AutopilotView,
+  type RunOutcome
+} from '../../../shared/autopilot/runs'
+import type { RunQuestion } from '../../../shared/autopilot/run-waits'
 import { ticketClaim } from '../../../shared/autopilot/queue'
 import { startCause } from '../../../shared/autopilot/unattended-start'
 import {
@@ -14,6 +20,7 @@ import {
   type FailedStart,
   type RetryOutcome
 } from '../../../shared/autopilot/watch'
+import { isCallRefusal } from '../../../shared/cli-calls/types'
 import type { Session } from '../../../shared/session'
 import { blockerLabel, openBlockers, sessionLookup } from '../../../shared/workflow/board'
 import { ticketLocation } from '../../../shared/workflow/markdown'
@@ -55,6 +62,7 @@ function queueText(view: AutopilotState, columns: Columns): string | undefined {
 export function autopilotSummary(view: AutopilotState | undefined, columns: Columns): AutopilotSummary | undefined {
   if (!view) return undefined
   const words = m().autopilot
+  if (view.runningHeadless) return { tone: 'off', reason: words.runningHeadless, queue: undefined, running: undefined }
   if (!view.on) return { tone: 'off', running: undefined, queue: undefined, reason: undefined }
   if (view.paused) {
     return { tone: 'paused', running: undefined, queue: undefined, reason: words.pausedReason(PAUSE_AFTER_FAILURES) }
@@ -62,15 +70,19 @@ export function autopilotSummary(view: AutopilotState | undefined, columns: Colu
   return {
     tone: 'on',
     running: view.running > 0 ? words.running(view.running, view.concurrency) : undefined,
-    queue: queueText(view, columns),
+    queue: view.syncProblem
+      ? words.syncProblem[view.syncProblem]
+      : view.waitingReview
+        ? words.waitingReview(view.waitingReview)
+        : queueText(view, columns),
     reason: undefined
   }
 }
 
-/** Die Klasse der Farbe eines Ergebnisses (Q34): Fehler rot, *braucht dich* amber, *läuft* blau, sonst keine. */
+/** Die Klasse der Farbe eines Ergebnisses (Q34): Fehler rot, *braucht dich* und *wartet auf Entscheidung* amber, *läuft* blau, sonst keine. */
 export function resultTone(result: RunOutcome): string | undefined {
   if (result === 'running') return 'status-running'
-  if (result === 'needs-you') return 'status-needs-you'
+  if (result === 'needs-you' || result === 'question-open' || result === 'deciding') return 'status-needs-you'
   if (result === 'prepare-failed' || result === 'start-failed' || result === 'check-red') return 'status-failed'
   return undefined
 }
@@ -133,7 +145,7 @@ export interface StuckRow {
   worktree: string | undefined
   /** Das Ergebnis als Wort (Q33): *Vorbereitung gescheitert*, *Start gescheitert*, sonst *hängengeblieben*. */
   result: RunOutcome
-  /** Nach einem Fehlstart seine Ursache als Wort aus dem Katalog (Q78, `causeWord`). */
+  /** Nach einem Fehlstart seine Ursache als Wort aus dem Katalog (Q78, `causeWord`), sonst `unsentWord`. */
   cause: string | undefined
   /** Die Befehle oder Dateien, die die Ursache betrifft (Q82), als Liste unter dem Wort. */
   affected: string[] | undefined
@@ -148,10 +160,15 @@ export interface StuckRow {
  */
 export interface WorkingRow {
   label: TicketLabel
-  status: 'needs-you' | 'running' | 'starting' | 'free' | 'unknown'
+  /** `deciding`: angehalten, bis der Nutzer die Entscheidung des Agenten beantwortet (Q94). */
+  status: 'needs-you' | 'deciding' | 'running' | 'starting' | 'free' | 'unknown'
   assigned?: true
   worktree: string | undefined
   session: Session | undefined
+  /** Warum die freigegebene Entscheidung nicht hinausging, als Wort (`unsentWord`). */
+  cause?: string | undefined
+  /** Die offene Rückfrage in der Inbox, auf die der Lauf wartet (agent-inbox/13). */
+  question?: RunQuestion | undefined
   fresh: boolean
 }
 
@@ -164,6 +181,7 @@ export interface BlockedRow {
 }
 
 export interface RecentRow {
+  cleanedAt?: number | undefined
   label: TicketLabel
   result: RunOutcome
   start: number
@@ -188,7 +206,14 @@ interface TicketSections {
 /** So viele abgeschlossene Läufe zeigt „Letzte Läufe“ höchstens. */
 const RECENT = 8
 
-const WORKING_ORDER: readonly WorkingRow['status'][] = ['needs-you', 'running', 'starting', 'free', 'unknown']
+const WORKING_ORDER: readonly WorkingRow['status'][] = [
+  'needs-you',
+  'deciding',
+  'running',
+  'starting',
+  'free',
+  'unknown'
+]
 
 /** Was die Abschnitte außer Stand, Board und Sessions brauchen. */
 interface SectionContext {
@@ -209,9 +234,13 @@ function stuckSince(view: AutopilotView, ticket: string): number | undefined {
   return view.runs.findLast((run) => run.ticket === ticket && run.end !== undefined)?.end
 }
 
-/** Das Wort ohne Fehlstart: *Check rot*, wenn der letzte Lauf so endete (Q41), sonst *hängengeblieben*. */
+/**
+ * Das Wort ohne Fehlstart: *Check rot*, wenn der letzte Lauf so endete (Q41), *braucht dich* nach einer Frage oder
+ * Entscheidung ohne Fortsetzen (I9, agent-inbox/13), sonst *hängengeblieben*.
+ */
 function stuckResult(view: AutopilotView, ticket: string): RunOutcome {
-  return view.runs.findLast((run) => run.ticket === ticket)?.result === 'check-red' ? 'check-red' : 'stuck'
+  const result = view.runs.findLast((run) => run.ticket === ticket)?.result
+  return result === 'question-open' || result === 'check-red' || result === 'needs-you' ? result : 'stuck'
 }
 
 /** Die Ursache eines Fehlstarts als Wort (Q78): bei `worktree-failed` der Grund von Git, sonst `startCause`. */
@@ -223,12 +252,24 @@ export function causeWord(failed: FailedStart): string | undefined {
   return words.autopilot.tickets.causes[startCause({ ...failed, reason: failed.reason })]
 }
 
+/** Warum die freigegebene Entscheidung des letzten Laufs nicht hinausging, als Wort (cli-aufrufe/53). */
+function unsentWord(run: AutopilotRunView | undefined): string | undefined {
+  if (run?.result !== 'needs-you' && run?.result !== 'stuck') return undefined
+  return isCallRefusal(run.failure) ? m().failures.refusals[run.failure] : undefined
+}
+
+/** Die Ursache einer hängengebliebenen Zeile: das Problem mit Git, der Fehlstart, sonst die nicht gesendete Entscheidung. */
+function stuckCause(view: AutopilotView, { ticket, failed, syncProblem }: AutopilotView['stuck'][number]) {
+  if (syncProblem) return m().autopilot.syncProblem[syncProblem]
+  return failed ? causeWord(failed) : unsentWord(view.runs.findLast((run) => run.ticket === ticket))
+}
+
 function stuckRows(view: AutopilotView, tickets: readonly Ticket[]): StuckRow[] {
-  return view.stuck.map(({ ticket, worktree, failed }) => ({
+  return view.stuck.map(({ ticket, worktree, failed, syncProblem }) => ({
     label: ticketLabel(ticket, tickets),
     worktree,
     result: failed ? failedResult(failed.reason) : stuckResult(view, ticket),
-    cause: failed && causeWord(failed),
+    cause: stuckCause(view, { ticket, failed, syncProblem }),
     affected: failed?.affected,
     at: failed?.at ?? stuckSince(view, ticket),
     output: failed?.output
@@ -265,8 +306,16 @@ function assignedRows(
   return rows
 }
 
+const OPEN_STATUSES = ['running', 'needs-you', 'deciding'] as const
+
+/** Der Status der Session, solange sie arbeitet, sonst das Ergebnis des Laufs; `undefined`, wenn er nicht arbeitet. */
+function workingStatus(session: Session | undefined, result: RunOutcome) {
+  const status = session?.status === 'running' || session?.status === 'needs-you' ? session.status : result
+  return OPEN_STATUSES.find((open) => open === status)
+}
+
 /**
- * In Arbeit: die offenen Läufe (*läuft*, *braucht dich*) mit dem Status ihrer
+ * In Arbeit: die offenen Läufe (*läuft*, *braucht dich*, *wartet auf Entscheidung*) mit dem Status ihrer
  * Session, dazu die Tickets, deren Start gerade läuft; *braucht dich* zuerst.
  * Nicht `claimed`: Dort stehen auch Tickets in der Prüfspalte.
  */
@@ -280,11 +329,11 @@ function workingRows(
   const open = view.runs.filter((run) => run.end === undefined && !skip.has(run.ticket))
   const rows: WorkingRow[] = open.flatMap((run) => {
     const session = run.sessionId === undefined ? undefined : find(run.sessionId)
-    const status = session?.status === 'running' || session?.status === 'needs-you' ? session.status : run.result
-    if (status !== 'running' && status !== 'needs-you') return []
+    const status = workingStatus(session, run.result)
+    if (!status) return []
     const label = ticketLabel(run.ticket, tickets, run.title)
     const fresh = now !== undefined && now - run.start < FRESH_MS
-    return [{ label, status, worktree: run.worktree, session, fresh }]
+    return [{ label, status, worktree: run.worktree, session, cause: unsentWord(run), question: run.question, fresh }]
   })
   const listed = new Set([...skip, ...rows.map(({ label }) => label.path)])
   rows.push(...assignedRows(view, tickets, find, listed))
@@ -322,6 +371,7 @@ export function ticketSections(
     .map((run) => ({
       label: ticketLabel(run.ticket, tickets, run.title),
       result: run.result,
+      ...(run.cleanedAt !== undefined && { cleanedAt: run.cleanedAt }),
       start: run.start,
       end: run.end ?? run.start
     }))

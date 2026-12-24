@@ -208,8 +208,11 @@ it('startet das direkte Terminal nur ausdrücklich und ohne die Rechte der vorig
     { name: 'Entwurf', prompt: 'Test', target: targets.background },
     { providers }
   )
-  const start = vi.spyOn(useShellsStore(pinia), 'startAgent').mockResolvedValueOnce(false).mockResolvedValueOnce(true)
-  await wrapper.findAll('#new-session-options select')[2]!.setValue('bypassPermissions')
+  const start = vi
+    .spyOn(useShellsStore(pinia), 'startAgent')
+    .mockResolvedValueOnce({ reason: 'flag-locked' })
+    .mockResolvedValueOnce({ value: true })
+  await wrapper.findAll('#new-session-options select')[2]!.setValue('full')
   await wrapper.get('select.session-provider').setValue('codex')
   await flushPromises()
   expect(start).not.toHaveBeenCalled()
@@ -220,6 +223,7 @@ it('startet das direkte Terminal nur ausdrücklich und ohne die Rechte der vorig
   expect(start).toHaveBeenCalledWith({ instanceId: 'codex', name: 'Entwurf', prompt: 'Test' })
   expect(api.providers.remember).not.toHaveBeenCalled()
   expect(wrapper.get<HTMLTextAreaElement>('textarea').element.value).toBe('Test')
+  expect(wrapper.findAll('[role=alert]').map((alert) => alert.text())).toContain('Flag gesperrt')
   await submit()
   await flushPromises()
   expect(api.providers.remember).toHaveBeenCalledWith(targets.direct)

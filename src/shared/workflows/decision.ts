@@ -4,6 +4,9 @@ import type { WorkflowNode } from './model'
 import type { WorkflowRun } from './journal'
 import { confirmedPrompt, taskSettingsSchema, validFieldValue, type WorkflowField } from './settings'
 
+/** So lang darf ein Grund sein, der im Journal bleibt. */
+export const MAX_EVIDENCE = 8192
+
 export type DecisionReceipt = 'done' | 'refused' | 'uncertain'
 
 const text = v.pipe(v.string(), v.trim(), v.nonEmpty())
@@ -26,7 +29,7 @@ const answer = v.pipe(
     questionId: text,
     choice: v.picklist(['accept', 'reject', 'revise']),
     targetId: v.optional(text),
-    evidence: text,
+    evidence: v.pipe(text, v.maxLength(MAX_EVIDENCE)),
     values: v.record(text, v.union([v.string(), v.boolean(), v.pipe(v.number(), v.finite())]))
   })
 )
@@ -34,6 +37,12 @@ const answer = v.pipe(
 export function readDecisionId(id: string) {
   const parsed = v.safeParse(question, id)
   return parsed.success ? parsed.output : undefined
+}
+
+/** Der Grund einer Antwort, getrennt von den Werten für die Ablaufsteuerung. */
+export function decisionEvidence(raw: string) {
+  const parsed = v.safeParse(answer, raw)
+  return parsed.success ? parsed.output.evidence : undefined
 }
 
 export function decisionFields(node: WorkflowNode) {
@@ -56,7 +65,7 @@ export function revisionChoices(run: WorkflowRun, node: WorkflowNode) {
   return run.definition.nodes.filter((n) => completed.has(n.id) && n.parentId === node.parentId)
 }
 
-/** Nur erklärte Werte erreichen die Ablaufsteuerung. Den Freitext des Nachweises übernimmt das Journal nicht. */
+/** Nur erklärte Werte erreichen die Ablaufsteuerung. Den Grund liest `decisionEvidence` fürs Journal. */
 export function readDecision(run: WorkflowRun, node: WorkflowNode, questionId: string, raw: string) {
   const parsed = v.safeParse(answer, raw)
   if (!parsed.success || parsed.output.questionId !== questionId) return undefined

@@ -52,11 +52,29 @@ describe('Store der Einstellungen (app-rahmen/50)', () => {
     expect(api.settings.set).toHaveBeenCalledWith({ key: 'sidebarTabs', value: { '/a': 'inbox', '/b': 'explorer' } })
     expect(api.settings.set).toHaveBeenCalledWith({ key: 'sessionTreeGrouping', value: { '/a': 'flat', '/b': 'flat' } })
     // Nach der Antwort geht ein Eintrag gleich an den Hauptprozess, mit den übrigen Ordnern.
-    settings.setEntry('sidebarTabs', '/c', 'studio')
+    settings.setEntry('sidebarTabs', '/c', 'features')
     expect(api.settings.set).toHaveBeenLastCalledWith({
       key: 'sidebarTabs',
-      value: { '/a': 'inbox', '/b': 'explorer', '/c': 'studio' }
+      value: { '/a': 'inbox', '/b': 'explorer', '/c': 'features' }
     })
+  })
+
+  it('`undefined` nimmt den Eintrag eines Ordners heraus, auch vor der Antwort', async () => {
+    let answer: (values: ReturnType<typeof settingDefaults>) => void = () => {}
+    api.settings.all.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    const settings = useSettingsStore()
+    settings.follow()
+    settings.setEntry('ollamaFolderModels', '/b', undefined)
+    settings.setEntry('ollamaFolderModels', '/c', 'qwen3:1.7b')
+    answer({ ...settingDefaults(), ollamaFolderModels: { '/a': 'gemma3:1b', '/b': 'gemma3:1b' } })
+    await vi.waitFor(() =>
+      expect(api.settings.set).toHaveBeenCalledWith({
+        key: 'ollamaFolderModels',
+        value: { '/a': 'gemma3:1b', '/c': 'qwen3:1.7b' }
+      })
+    )
+    settings.setEntry('ollamaFolderModels', '/a', undefined)
+    expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'ollamaFolderModels', value: { '/c': 'qwen3:1.7b' } })
   })
 
   it('ein Eintrag je Ordner geht ohne Laden gleich an den Hauptprozess', () => {

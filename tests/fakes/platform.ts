@@ -1,11 +1,14 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
-import { isAbsolute, join, resolve } from 'node:path'
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
 import { fakeAutopilotPrint, visibleFakeAgents } from './autopilot-questions'
+import { startMcpAgent, stopMcpAgent } from './mcp-agent'
+import { absolutePath } from '../../src/shared/brands'
 import { parsedJson } from '../../src/shared/workflow/repo-config'
 import { studioDecision } from './studio-idea'
-import type { ClaudePrintResult, ShellResult } from '../../src/main/ports/claude-cli'
+import type { AgentCliResult } from '../../src/main/ports/agent-cli'
+import type { ShellResult } from '../../src/main/ports/claude-cli'
 import type { HostPlatform } from '../../src/main/ports/host-platform'
 
 const root = process.env['MINIMAP_E2E_ROOT']
@@ -43,6 +46,7 @@ interface RecordedGit {
   stdout: string
   exitCode?: number
   addsWorktree?: boolean
+  linkedCheckout?: boolean
   removesWorktree?: boolean
 }
 
@@ -53,6 +57,28 @@ const argsMatch = (recorded: readonly string[], args: readonly string[]): boolea
 
 /** Eingecheckte Dateien, die ein neuer Worktree wie beim Auschecken mitbekommt (worktree-management/06). */
 const CHECKED_IN = ['.minimap/worktree.json']
+
+/**
+ * Das Repository einer neuen Sandbox (ADR 0048), nur im Ordner, in dem sie entsteht: `init` legt `.git` mit dem Branch
+ * `main` an, `add` und `commit` gelingen, `rev-parse` nennt einen Hash.
+ */
+async function sandboxAnswer(args: readonly string[], cwd: string | undefined): Promise<RecordedGit | undefined> {
+  if (!cwd || !basename(dirname(cwd)).startsWith('.anlegen-')) return undefined
+  if (args.includes('init')) {
+    await mkdir(join(cwd, '.git'))
+    await writeFile(join(cwd, '.git', 'HEAD'), 'ref: refs/heads/main\n')
+  }
+  return { args: [...args], stdout: args.includes('rev-parse') ? `${'5'.repeat(40)}\n` : '' }
+}
+
+/** Der Stand einer fertigen Sandbox: Neu ist nur, was ein Fall als `notiz.md` hineinlegt. */
+function sandboxState(args: readonly string[], cwd: string | undefined): RecordedGit | undefined {
+  if (!cwd || !args.includes('--git-dir=.git') || basename(dirname(cwd)) !== 'Sandboxes') return undefined
+  if (args.includes('rev-list')) return { args: [...args], stdout: '0\n' }
+  if (args.includes('--others') && !args.includes('--ignored') && existsSync(join(cwd, 'notiz.md')))
+    return { args: [...args], stdout: 'notiz.md\0' }
+  return { args: [...args], stdout: args.includes('worktree') ? `worktree ${cwd}\0\0` : '' }
+}
 
 async function copyCheckedIn(repo: string, worktree: string): Promise<void> {
   for (const file of CHECKED_IN) {
@@ -73,6 +99,10 @@ async function addWorktree(args: readonly string[], answers: RecordedGit[], repo
   if (!branch || !path) return
   await mkdir(path, { recursive: true })
   if (repo) await copyCheckedIn(repo, path)
+  if (repo && answers.some((item) => item.linkedCheckout && argsMatch(item.args, args))) {
+    await writeFile(join(path, '.git'), 'gitdir: ' + join(repo, '.git') + '\n')
+    answers.push({ args: ['symbolic-ref', '--quiet', '--short', 'HEAD'], cwd: path, stdout: branch + '\n' })
+  }
   const gitPath = isWindows ? path.replaceAll('\\', '/') : path
   const entry = `worktree ${gitPath}\nHEAD ${'e'.repeat(40)}\nbranch refs/heads/${branch}\nlocked\n\n`
   const next = answers.map((answer) =>
@@ -161,9 +191,14 @@ async function startFakeBackground(args: readonly string[], cwd?: string): Promi
     return appendBackground(AUTOPILOT_SESSION, 'auto30', cwd, 0, name)
   }
   if (args.includes(SLOW_START_PROMPT)) return appendBackground(SLOW_START_SESSION, 'langsam', cwd, 1000)
+  // Ein Agent, der die Werkzeuge aus `--mcp-config` aufruft (tests/fakes/mcp-agent.ts).
+  const agent = await startMcpAgent(fixtureRoot, args, cwd)
+  if (agent) return appendBackground(agent.sessionId, agent.id, cwd, 0)
   if (args[0] === '--resume' && args[1] === RESUMABLE_SESSION)
     return appendBackground(RESUMABLE_SESSION, 'weiter16', cwd, 300)
 
+  // Der Aufruf über Pipes geht mit, damit ein Test ihn lesen kann (`pipe-start-args.json`, cli-aufrufe/31, Q44).
+  await writeFile(join(fixtureRoot, 'pipe-start-args.json'), JSON.stringify(['--bg', ...args]))
   await pause(2000)
   return {
     stdout: '',
@@ -177,6 +212,7 @@ async function stopFakeBackground(attachId: string | undefined): Promise<ShellRe
     await pause(300)
     return { stdout: '', stderr: 'Error: could not reach the session', exitCode: 1 }
   }
+  stopMcpAgent(attachId)
   await pause(1500)
   const agents: { id: string }[] = JSON.parse(await agentsText())
   await writeFile(agentsFile, JSON.stringify(agents.filter(({ id }) => id !== attachId)))
@@ -221,20 +257,26 @@ function inboxDecision(args: readonly string[], stdin: string, reply: boolean) {
   return reply ? { kind: 'reply', body: 'Antwort der Ersatz-CLI' } : { kind: 'no_reply' }
 }
 
+function printFailure(stdin: string, mode: string | undefined, sessionId: string): AgentCliResult | undefined {
+  // Scheitert endgültig, bis ein neuer Auftrag INBOX_REPLY verlangt.
+  if (stdin.includes('INBOX_FAIL') && mode !== 'REPLY') return { exitCode: 1, stderr: 'Gescheitert' }
+  if (mode !== 'RETRY' || failedPrintSessions.has(sessionId)) return
+  failedPrintSessions.add(sessionId)
+  return { exitCode: 1, stderr: 'ENOTFOUND' }
+}
+
 async function printTurn(
   args: readonly string[],
   stdin: string,
   signal: AbortSignal,
   stdout: (text: string) => void
-): Promise<ClaudePrintResult> {
+): Promise<AgentCliResult> {
   const sessionId = args[args.indexOf(args.includes('--resume') ? '--resume' : '--session-id') + 1]
   if (!sessionId) return { reason: 'failed' }
   if (signal.aborted) return { reason: 'canceled' }
   const mode = /\bINBOX_(RETRY|WAIT|REPLY)\b/.exec(stdin)?.[1]
-  if (mode === 'RETRY' && !failedPrintSessions.has(sessionId)) {
-    failedPrintSessions.add(sessionId)
-    return { exitCode: 1, stderr: 'ENOTFOUND' }
-  }
+  const failure = printFailure(stdin, mode, sessionId)
+  if (failure) return failure
   stdout(JSON.stringify({ type: 'system', subtype: 'init', session_id: sessionId }) + '\n')
   if (mode === 'WAIT') return waitForPrintStop(signal)
   stdout(
@@ -268,13 +310,11 @@ function recordedAnswer(
 export const platform: HostPlatform = {
   // Das echte System: Menü, Kürzel und Schrift richten sich danach.
   id: isWindows ? 'win32' : process.platform === 'linux' ? 'linux' : 'darwin',
-  async findClaude() {
+  async locateClaude() {
     // Liegt diese Datei im Testprofil, fehlt `claude` (Seite „claude fehlt“).
-    const missing = await claudeMissing()
-    // Wie die echte Suche unter Windows: ohne Meldung, die Seite zeigt dann keine.
-    if (missing) return { stdout: '', stderr: '', exitCode: 1 }
-    return { stdout: '/demo/bin/claude', stderr: '', exitCode: 0 }
+    return (await claudeMissing()) ? undefined : { file: '/demo/bin/claude' }
   },
+  claudeMissing,
   async runClaude(args, options) {
     // Ohne `claude` scheitert jeder Aufruf wie beim echten Fehlen (app-rahmen/32).
     if (await claudeMissing()) throw new Error('spawn claude ENOENT')
@@ -291,16 +331,19 @@ export const platform: HostPlatform = {
     }
     return printTurn(args, stdin, signal, stdout)
   },
-  claudeTerminal([command, attachId]) {
+  claudeTerminal(call) {
+    const [command, attachId] = call
     const node = process.env['MINIMAP_E2E_NODE']
     if (!node) throw new Error('Die Node.js-Laufzeit für das Testterminal fehlt.')
-    // Start im Terminal: fragt wie Claude Code nach dem Vertrauen in den Ordner.
+    // Start im Terminal: fragt wie Claude Code nach dem Vertrauen in den Ordner; der Aufruf geht mit, damit ein Test
+    // ihn lesen kann (`start-args.json` neben agents.json, cli-aufrufe/31).
     if (command === '--bg') {
       return {
         file: node,
         args: [
           resolve(import.meta.dirname, '../../tests/e2e/fixtures/fake-claude-bg.cjs'),
-          join(fixtureRoot, 'agents.json')
+          join(fixtureRoot, 'agents.json'),
+          ...call
         ],
         env: process.env,
         startMarker: null
@@ -329,10 +372,16 @@ export const platform: HostPlatform = {
   async shellVariables() {
     return {}
   },
+  agentEnvironment: async () => ({ ...process.env }),
   readsLocalSettingsAtRepositoryRoot: !isWindows,
   claudeDir: () => join(fixtureRoot, 'claude'),
   managedSettingsDir: () => join(fixtureRoot, 'managed-settings'),
   desktopSessionsDirs: () => [join(fixtureRoot, 'desktop-sessions')],
+  // Nicht das Testprofil: Die App nimmt darum den Sandbox-Ordner darin, nie einen des Rechners (ADR 0048).
+  defaultProfileDirs: () => ({
+    userData: absolutePath(join(fixtureRoot, 'standardprofil')),
+    sandboxes: absolutePath(join(fixtureRoot, 'standardprofil', 'Sandboxes'))
+  }),
   // Wie in adapters/platform/win32.ts und darwin.ts: Auch Bilder aus den Tests zeigen den echten Befehl.
   // Git ist installiert. Den Repository-Stand steuert git-antworten.json im Testprofil.
   async runGit(args, options) {
@@ -340,7 +389,10 @@ export const platform: HostPlatform = {
       (text): RecordedGit[] => JSON.parse(text),
       () => []
     )
-    const recorded = recordedAnswer(answers, args, options)
+    const recorded =
+      sandboxState(args, options.cwd) ??
+      (await sandboxAnswer(args, options.cwd)) ??
+      recordedAnswer(answers, args, options)
     if (recorded?.addsWorktree) await addWorktree(args, answers, options.cwd)
     if (recorded?.removesWorktree) await removeWorktree(args, answers)
     return recorded

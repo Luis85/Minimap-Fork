@@ -1,4 +1,5 @@
-import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { jsonCosts } from '@src/main/adapters/app-data/cost-profile'
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it, vi } from 'vitest'
@@ -6,7 +7,7 @@ import lines from '@fixtures/claude-data/usage.json'
 import { createAppData } from '@src/main/adapters/app-data'
 import { usageTranscripts } from '@src/main/adapters/claude-data'
 import { createCostBook, type CostBookRead } from '@src/main/costs'
-import { costBookFile } from '@src/main/costs/cost-book-file'
+import { costBookFile } from '@src/main/adapters/app-data/cost-book-file'
 import type { AppData } from '@src/main/ports/app-data'
 import type { UsageTranscripts } from '@src/main/ports/usage-transcripts'
 import { projectFolderName, type UsageState } from '@src/shared/claude-data/usage-session'
@@ -39,7 +40,7 @@ function setup({ saveEveryMs = 0 } = {}) {
   const bookPath = join(userData, costBookFile(ENVIRONMENT, 'posix'))
   const open = (usage: UsageTranscripts = usageTranscripts(() => claude), data: AppData = appData) =>
     createCostBook({
-      appData: data,
+      costProfile: jsonCosts(data, 'posix'),
       usage,
       worktreesOf: () => [WORKTREE_PATH],
       platform: 'posix',
@@ -60,6 +61,42 @@ function setup({ saveEveryMs = 0 } = {}) {
 const session = (read: CostBookRead, id: string) => read.sessions.find((usage) => usage.sessionId === id)
 const answers = (read: CostBookRead, id: string) =>
   totalsBy(session(read, id)?.buckets ?? {}, () => 'alle')['alle']?.answers ?? 0
+
+describe('Kostenbuch: vergessen', () => {
+  const inside = (folder: string) => folder === ENVIRONMENT
+
+  it('schreibt beim Abbau nichts mehr zu einem Ordner, dessen Daten weg sind', async () => {
+    const { open, write, bookPath } = setup({ saveEveryMs: 60_000 })
+    const file = write(`${ORIGIN}.jsonl`, text('user', 'thinking'))
+    const book = open()
+    await book.refresh(ENVIRONMENT)
+    appendFileSync(file, text('nextDay'))
+    await book.refresh(ENVIRONMENT)
+    book.forget(inside)
+    rmSync(bookPath)
+    book.dispose()
+    expect(existsSync(bookPath)).toBe(false)
+  })
+
+  it('schreibt auch nach einem Lesen nichts, das währenddessen noch lief, und lässt andere Ordner in Ruhe', async () => {
+    const { open, bookPath } = setup()
+    let finish = (_state: UsageState) => {}
+    const reading = new Promise<UsageState>((resolve) => (finish = resolve))
+    const book = open({ read: () => reading } as UsageTranscripts)
+    const pending = book.refresh(ENVIRONMENT)
+    book.noteLinks(ENVIRONMENT, { [ORIGIN]: { tickets: ['a/1'], features: [], epics: [] } })
+    expect(existsSync(bookPath)).toBe(true)
+    book.forget((folder) => folder === '/work/anders')
+    book.noteLinks(ENVIRONMENT, { [ORIGIN]: { tickets: ['a/2'], features: [], epics: [] } })
+    expect(readFileSync(bookPath, 'utf8')).toContain('a/2')
+    book.forget(inside)
+    rmSync(bookPath)
+    finish({ sessions: {} })
+    await pending
+    book.dispose()
+    expect(existsSync(bookPath)).toBe(false)
+  })
+})
 
 describe('Kostenbuch: weiterlesen und behalten', () => {
   it('schreibt je Umgebung eine Datei und liest nach einem Neustart nur, was dazukam', async () => {
@@ -268,7 +305,7 @@ describe('Kostenbuch: kaputte und unlesbare Dateien', () => {
     const usage: UsageTranscripts = { read: async () => ({ sessions: {} }) }
     const appData = { readChecked: () => ({ ok: true as const, value: undefined }), update }
     const book = createCostBook({
-      appData,
+      costProfile: jsonCosts(appData, 'posix'),
       usage,
       worktreesOf: () => [],
       platform: 'posix',
@@ -336,7 +373,7 @@ describe('Kostenbuch: Reihenfolge und Schreiben', () => {
   it('schreibt nichts, wenn sich nichts änderte', async () => {
     const appData = { readChecked: vi.fn(() => ({ ok: true as const, value: undefined })), update: vi.fn() }
     const quiet = createCostBook({
-      appData,
+      costProfile: jsonCosts(appData, 'posix'),
       usage: { read: async () => ({ sessions: {} }) },
       worktreesOf: () => [],
       platform: 'posix',

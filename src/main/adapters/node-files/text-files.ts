@@ -13,6 +13,7 @@ import {
   makeFolder,
   probeMove,
   readBytes,
+  readLines,
   readText,
   remove,
   removeEmptyFolder,
@@ -36,6 +37,7 @@ const updateKey = (environment: string, entry: string): string => `\0update\0${e
 
 export const environmentFiles: EnvironmentFiles = {
   readText,
+  readLines,
   readBytes,
   writeText,
   // Über das Objekt selbst: So gilt, was `readText` und `writeText` hier tun, auch für `update`.

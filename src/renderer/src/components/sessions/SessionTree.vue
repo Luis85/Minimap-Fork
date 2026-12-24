@@ -31,6 +31,8 @@ import { useTerminalsStore } from '../../stores/terminals'
 import { useDialogsStore } from '../../stores/dialogs'
 import { useDrawerStore } from '../../stores/drawer'
 import { useViewStore } from '../../stores/view'
+import { useNewTabClick } from '../../composables/use-new-tab-click'
+import { useShowAlone } from '../../composables/use-show-alone'
 import SessionTreeEmpty from './SessionTreeEmpty.vue'
 import SessionTreeRow from './SessionTreeRow.vue'
 import SessionTreeRowError from './SessionTreeRowError.vue'
@@ -60,6 +62,7 @@ const terminals = useTerminalsStore()
 const drawer = useDrawerStore()
 const dialogs = useDialogsStore()
 const mainView = useViewStore()
+const { openSessionInNewTab, openShellInNewTab } = useShowAlone()
 const t = useMessages()
 // Ein ResizeObserver für die Hinweise aller Zeilen, nicht einer je Zeile (`useHintFit`).
 provideHintFit()
@@ -102,12 +105,15 @@ const { linkDrag, draggableRow, dragStarted, dragEnded } = useSessionTreeDrag({ 
 
 // ---------- Öffnen ----------
 
-const { describedBy, failedId, failures, openSession, newTerminal, retry, activate, clicked, failedHere } =
+const { describedBy, failedId, failures, openSession, newTerminal, retry, activate, clicked, auxclicked, failedHere } =
   useSessionTreeOpen({
     sessions: () => store.sessions,
     attached: (id) => terminals.openIds.includes(id),
     open: (session) => emit('open', session),
-    showShell: (id) => mainView.showDetail({ kind: 'shell', shell: id }),
+    openInNewTab: (target) =>
+      'session' in target ? void openSessionInNewTab(target.session) : void openShellInNewTab(target.shell),
+    newTabClick: useNewTabClick(),
+    showShell: (id) => mainView.showAlone({ kind: 'shell', shell: id }),
     closeDrawer: () => drawer.close({ focusWorkspace: true }),
     openShellHere: () => shells.openHere(),
     focusKey,
@@ -173,6 +179,7 @@ defineExpose({ focusTree, collapseAll, reveal })
             @open-ticket="emit('open-ticket', $event)"
             @new-terminal="newTerminal(row.node)"
             @click="clicked(row, $event)"
+            @auxclick="auxclicked(row, $event)"
             @contextmenu.prevent="showMenu(row, $event.clientX, $event.clientY)"
             @mouseenter="scheduleTip(row, $event.currentTarget as HTMLElement)"
             @dragstart="dragStarted(row, $event)"

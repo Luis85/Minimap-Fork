@@ -1,8 +1,18 @@
+import type { AutopilotRunView } from '../../../../shared/autopilot/runs'
 import { resumeQuestion } from './resume'
+import { takeOverFromTerminal } from './take-over'
 import type { AttachId } from '../../../../shared/claude/claude-cli'
 import type { ListedNow } from '../../../../shared/sessions/listed-activity'
 import { sameFolder, pathPlatformFor } from '../../../../shared/path-containment'
-import { createAutopilotQuestions, type AutopilotQuestionSessions, type InboxReadModel } from '../../../agent-inbox'
+import { messages } from '../../../../shared/i18n/current'
+import {
+  createAutopilotDecisions,
+  createAutopilotQuestions,
+  type AutopilotQuestionSessions,
+  type InboxReadModel
+} from '../../../agent-inbox'
+import type { AutopilotDecisionRun, AutopilotDecisionRuns } from '../../../ports/autopilot-decisions'
+import type { WorkflowDecisions } from '../../../ports/workflow-decisions'
 import type { AgentSessions, BackgroundTurnControl } from '../../../ports/agent-provider'
 import type { AutopilotQuestionRun, AutopilotQuestionRuns } from '../../../ports/autopilot-questions'
 import type { AbsolutePath, SessionId } from '../../../../shared/brands'
@@ -13,13 +23,15 @@ import type { Terminals } from '../../../terminal'
 
 type Parts = {
   automation?: (root: string, cwd: string) => boolean
-  runs?: AutopilotQuestionRuns | undefined
+  runs: AutopilotQuestionRuns
   providerSessions?: AgentSessions | undefined
   files: Pick<EnvironmentFiles, 'folderAt'>
   inbox: InboxReadModel
+  /** Ist der Lauf des Autopiloten zu dieser Rückfrage zu Ende (agent-inbox/13)? */
+  ended?: ((root: AbsolutePath, run: AutopilotQuestionRun) => boolean) | undefined
   platform: PlatformId
   sessions(): Sessions
-  terminals: Pick<Terminals, 'withBackgroundLease'>
+  terminals: Pick<Terminals, 'withBackgroundLease' | 'stopSession' | 'closeTerminal' | 'isTyping'>
   /** Vor jedem Wecken: ein neues Token für das Studio-Werkzeug der Session (design-studio/24). */
   wake?: ((session: SessionId) => Promise<void>) | undefined
 }
@@ -97,8 +109,10 @@ function liveBackgroundState(listed: ListedNow): BackgroundState {
     : { state: 'busy' }
 }
 
+type SessionParts = Pick<Parts, 'files' | 'platform' | 'sessions' | 'terminals' | 'automation'>
+
 function backgroundSessions(
-  { files, platform, sessions, terminals, automation }: Parts,
+  { files, platform, sessions, terminals, automation }: SessionParts,
   provider: Pick<AgentSessions, 'listAgents'>,
   background: BackgroundTurnControl
 ): AutopilotQuestionSessions {
@@ -111,6 +125,8 @@ function backgroundSessions(
   }
   return {
     lease: terminals.withBackgroundLease,
+    takeOver: takeOverFromTerminal({ terminals, sessions }),
+    isTyping: terminals.isTyping,
     inspect,
     async stop(run, attachId) {
       return 'value' in (await background.stop(attachId, run.cwd))
@@ -119,9 +135,18 @@ function backgroundSessions(
   }
 }
 
+/**
+ * Ist der Lauf des Autopiloten zu einer Rückfrage zu Ende (agent-inbox/13)? Erst mit dem Ende in seinem Verlauf; ein
+ * dort unbekannter kann noch offen sein.
+ */
+export const endedRun =
+  (runsOf: (root: AbsolutePath) => readonly Pick<AutopilotRunView, 'sessionId' | 'start' | 'end'>[]) =>
+  (root: AbsolutePath, { sessionId, startedAt }: Pick<AutopilotQuestionRun, 'sessionId' | 'startedAt'>): boolean =>
+    runsOf(root).some((run) => run.sessionId === sessionId && run.start === startedAt && run.end !== undefined)
+
 export function appAutopilotQuestions(parts: Parts) {
-  const { runs, providerSessions, inbox } = parts
-  if (!runs || !providerSessions?.backgroundTurns) return undefined
+  const { runs, providerSessions, inbox, ended } = parts
+  if (!providerSessions?.backgroundTurns) return undefined
   return createAutopilotQuestions({
     runs,
     sessions: backgroundSessions(
@@ -129,6 +154,34 @@ export function appAutopilotQuestions(parts: Parts) {
       providerSessions,
       wakingBackground(providerSessions.backgroundTurns, parts.wake)
     ),
-    inbox
+    inbox,
+    ...(ended && { ended })
+  })
+}
+
+/** Der Auftrag nach der Freigabe einer Entscheidung, aus dem Katalog der Inbox. */
+export const decisionBody = (run: AutopilotDecisionRun, released: NonNullable<AutopilotDecisionRun['released']>) =>
+  messages().inboxBackground.decisionAnswered(run.interactionId, released.version)
+
+type DecisionParts = SessionParts &
+  Pick<Parts, 'providerSessions' | 'wake'> & {
+    decisionRuns?: AutopilotDecisionRuns | undefined
+    /** Die Entscheidungen der Interaktionsseiten (Beitrag `workflowDecisions`), bei jeder Frage neu. */
+    decisions: () => WorkflowDecisions | undefined
+  }
+
+/** Ticketläufe, die auf eine benannte Entscheidung warten (agent-driven-interactions/22): dieselbe Session-Steuerung. */
+export function appAutopilotDecisions(parts: DecisionParts) {
+  const { decisionRuns, providerSessions } = parts
+  if (!decisionRuns || !providerSessions?.backgroundTurns) return undefined
+  return createAutopilotDecisions({
+    runs: decisionRuns,
+    sessions: backgroundSessions(
+      parts,
+      providerSessions,
+      wakingBackground(providerSessions.backgroundTurns, parts.wake)
+    ),
+    decisions: parts.decisions,
+    body: decisionBody
   })
 }

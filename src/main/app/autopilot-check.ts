@@ -1,0 +1,48 @@
+import { trust } from './autopilot-project'
+import { gitStartChecks } from '../ipc/plugins/git-assembly'
+import type { Logger } from '../ports/logger'
+import type { CallPrograms } from '../ports/agent-cli'
+import type { StoredOverrides } from '../../shared/cli-calls/types'
+import type { AppParts } from './app-parts'
+
+export const exitCodes = { git: 3, claude: 4, auth: 5, trust: 6, offline: 7, locked: 8 } as const
+const checks = ['git', 'claude', 'auth', 'trust', 'offline', 'locked'] as const
+type Problem = keyof typeof exitCodes
+export async function checkStart(probes: Record<Problem, () => Promise<boolean>>): Promise<Problem | undefined> {
+  for (const reason of checks) {
+    try {
+      if (!(await probes[reason]())) return reason
+    } catch {
+      return reason
+    }
+  }
+  return undefined
+}
+
+export function inspectStart(
+  parts: AppParts,
+  root: string,
+  directory: string,
+  log: Logger,
+  /** Programmsuche und Abweichungen des Profils, wie die App sie nimmt (cli-aufrufe/48). */
+  { programs, stored }: { programs: CallPrograms; stored: StoredOverrides }
+) {
+  const loggedParts = () => parts.logged(log, undefined, undefined, undefined, undefined, undefined, programs, stored)
+  return checkStart({
+    git: async () => (await parts.platform.gitSupport?.check())?.state === 'ready',
+    // Die Programmsuche von Claude (cli-aufrufe/07), wie beim Start der App: gewählt und geprüft oder gefunden.
+    claude: async () => 'file' in (await programs.locate('claude', { fresh: true })),
+    auth: async () => (await loggedParts().agentProvider.authStatus()) === 'signed-in',
+    trust: () => trust(parts, root),
+    offline: gitStartChecks(parts, root).reachable,
+    locked: async () => {
+      const locks = parts.autopilotLocks?.(directory)
+      if (!locks) return false
+      try {
+        return !locks.busy(root)
+      } finally {
+        locks.dispose()
+      }
+    }
+  })
+}

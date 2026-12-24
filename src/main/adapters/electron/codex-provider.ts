@@ -1,4 +1,5 @@
 import { safeStorage } from 'electron'
+import type { CliCalls } from '../../ports/agent-cli'
 import type { CheckoutOwners } from '../../ports/checkout-owners'
 import { createAccess } from '../codex/access'
 import { planModels } from '../codex/catalogue'
@@ -7,20 +8,22 @@ import { planLogin } from '../codex/plan-login'
 import { localServer } from '../codex/process'
 import { createCodex } from '../codex/provider'
 import { electronShell } from './shell'
+import type { SessionServerFor } from '../../../shared/agent-api/session-server'
 
 export function codexProvider(
-  platform: string,
-  root: string,
-  version: string,
+  { platform, root, version }: { platform: string; root: string; version: string },
+  /** Der Startdienst: Er bereitet App Server und Proben vor (cli-aufrufe/52). */
+  calls: Pick<CliCalls, 'prepare' | 'programs'>,
   owners?: CheckoutOwners,
-  environment?: () => Readonly<Record<string, string>>
+  environment?: () => Readonly<Record<string, string>>,
+  agentApi?: SessionServerFor
 ) {
   const credentials = protectedStore(root, safeStorage)
   return createCodex({
     access: createAccess(credentials, planLogin(electronShell.openUrl)),
     isolatedProfile: credentials.matches,
     models: planModels,
-    server: localServer(platform, root, 'approval', owners, environment),
+    server: localServer(platform, root, calls, { owners, environment, agentApi }),
     version
   })
 }

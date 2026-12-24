@@ -1,3 +1,5 @@
+import { callRefusals } from './call-refusals'
+
 export const delivery = {
   status: {
     queued: 'wartet',
@@ -14,8 +16,10 @@ export const delivery = {
     claimed: 'Übernommen',
     received: 'Empfang bestätigt',
     mailbox: 'Nur Postfach',
+    'recipient-busy': 'Agent durch anderen Auftrag belegt',
+    resolved: 'Ende bestätigt',
 
-    'not-installed': 'Claude Code fehlt',
+    ...callRefusals,
     'signed-out': 'Nicht angemeldet',
     offline: 'Offline',
     'rate-limited': 'Rate limit',
@@ -48,6 +52,8 @@ export const delivery = {
     'journal-unavailable': 'Journal nicht verfügbar'
   },
   actions: { run: 'Ausführen', retry: 'Erneut ausführen', stop: 'Stoppen', cancel: 'Abbrechen' },
+  decide: 'Klären',
+  openBlocker: 'Zum belegenden Auftrag',
   stopping: 'Stoppt …',
   title: 'Zustellung',
   from: (kind: string, name: string, time: string) => `${kind} von ${name} · ${time}`,

@@ -1,6 +1,7 @@
 import type { Messages } from '../../../shared/i18n'
 import type { MonitoredRun } from '../../../shared/contract/workflow-runs'
 import type { WorkflowCheckpoint, WorkflowRun } from '../../../shared/workflows/journal'
+import type { Intervention } from '../../../shared/workflows/intercept'
 import type { EngineState } from '../../../shared/workflows/engine'
 import type { WorkflowUsage } from '../../../shared/workflows/effects'
 
@@ -14,10 +15,40 @@ export function activity(run: WorkflowRun, entry: WorkflowCheckpoint, labels: La
   const reason = entry.blockedBy ? labels.monitor.errors[entry.blockedBy] : ''
   const result = entry.outcome ? labels.canvas.simulation.states[entry.outcome] : ''
   const decision = entry.decision && labels.decision[entry.decision]
-  return [labels.monitor.kinds[entry.kind], id && taskName(run, id), decision, entry.targetId, result, reason]
+  const steps = (entry.interventions ?? []).map((one) => intervention(run, one, labels))
+  const target = entry.targetId && taskName(run, entry.targetId)
+  const facts = [decision, target, entry.evidence, ...decisionValues(run, entry, id)]
+  return [labels.monitor.kinds[entry.kind], id && taskName(run, id), ...facts, result, reason, ...steps]
     .filter(Boolean)
     .join(' · ')
 }
+
+/** Die Werte, die der Mensch mit seiner Entscheidung übergab (workflows/65). */
+function decisionValues(run: WorkflowRun, entry: WorkflowCheckpoint, nodeId: string | undefined) {
+  if (entry.decision !== 'accept' || !nodeId) return []
+  // Die Antwort gibt einen neuen Auftrag aus; ihre Werte stehen in dessen Abschluss.
+  const done = run.checkpoints
+    .slice(entry.sequence)
+    .find((point) => point.kind === 'complete' && entry.issued.includes(point.invocationId ?? 0))
+  return Object.entries(done?.state.values ?? {})
+    .filter(([key]) => key.startsWith(nodeId + '.'))
+    .map(([key, value]) => `${key.slice(nodeId.length + 1)}: ${value}`)
+}
+
+/** Ein Eingriff als Zeile (architecture/136): Eingreifer, Ergebnis, Grund, geänderte Felder mit alt und neu. */
+function intervention(run: WorkflowRun, one: Intervention, labels: Labels): string {
+  const words = labels.monitor.interventions
+  const changes = (one.changes ?? []).map(({ field, before, after, hidden }) =>
+    hidden ? `${field}: ${words.hidden}` : `${field}: ${shown(before)} → ${shown(after)}`
+  )
+  if (one.failure === 'permission') return [one.interceptor, words.permission].join(' · ')
+  const why = one.failure ?? one.reason
+  return [one.interceptor, one.task && taskName(run, one.task), words[one.result], why, ...changes]
+    .filter(Boolean)
+    .join(' ')
+}
+
+const shown = (value: unknown): string => (value === undefined ? '–' : JSON.stringify(value))
 export function nodeStatuses(state: EngineState, labels: Labels) {
   const words = labels.canvas.simulation.states
   const entries = new Map(state.completed.map((id) => [id, words.completed]))
@@ -43,8 +74,10 @@ export function runReport(item: MonitoredRun, labels: Labels) {
     time: new Date(entry.at).toISOString(),
     kind: entry.kind,
     decision: entry.decision,
+    evidence: entry.evidence,
     targetId: entry.targetId,
     outcome: entry.outcome,
+    interventions: entry.interventions,
     detail: activity(run, entry, labels),
     invocationId: entry.invocationId,
     issued: entry.issued,

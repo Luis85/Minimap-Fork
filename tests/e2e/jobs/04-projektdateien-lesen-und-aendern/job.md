@@ -15,7 +15,7 @@ Aus Nordlicht (`seedFixtures`): Umgebung Nordlicht mit `README.md`, `docs/Konzep
 - **Fenster:** Ansicht (`host.viewport`) und Größe (`resizeContent`) stellt `afterEach` zurück.
 - **Freigaben** (`releaseAfter`): Lauscher am Netz, eine offen gehaltene Datei unter `.minimap`.
 
-Jede Journey öffnet den Ribbon „Dateien“ selbst.
+Jede Journey öffnet den Ribbon „Dateien“ oder „Import & Sync“ selbst.
 
 ## 1. Datei ansehen
 
@@ -203,3 +203,53 @@ Datei: `im-standardprogramm-oeffnen.e2e.mjs`
 3. „Abbrechen“ → nichts startet, nichts wird gezeigt.
 4. Noch einmal, die Vorgabe → im Ordner gezeigt, nicht gestartet.
 5. Noch einmal, „Öffnen“ → erst jetzt gestartet.
+
+## 7. Eine Datei in der Ansicht einer Erweiterung lesen
+
+Datei: `eigene-ansicht-einer-erweiterung.e2e.mjs`
+
+- **Auslöser:** Klick auf eine Datei, deren Endung eine Nutzer-Erweiterung als Inhaltsart belegt (`contributes.paneKinds`, erweiterungen/24); die Erweiterung geht aus oder an.
+- **Ergebnis:** Das Feld zeigt die Datei in der Ansicht der Erweiterung; ihr Bündel lädt erst dann. Ist sie aus, öffnet die Datei als Text, wieder an in der Ansicht. Das Schließen eines sichtbaren Felds mit dem Hinweis als Wort prüft `tests/unit/renderer/src/plugins/pane-kinds-closing.node.test.ts`; hier verdecken die Einstellungen die Felder.
+- **Grenzen:** Lader der Nutzer-Erweiterungen und Adresse `minimap-extension://` (Hauptprozess), `vue` vom Host; die Probe `fixtures/erweiterungen/ansicht-probe` liegt in den Nutzerdaten, `stand.count` in Nordlicht.
+
+### Journey: `stand.count` steht in der Ansicht der Probe; abgeschaltet Text, wieder an die Ansicht
+
+1. Die Probe in die Nutzerdaten, `stand.count` mit „Stand 7“ in Nordlicht; Umgebung Nordlicht öffnen, Ribbon „Dateien“.
+2. `stand.count` öffnen → die Ansicht der Probe zeigt „stand.count: Stand 7“.
+3. „Einstellungen“, „Erweiterungen“, „Ansicht-Probe“ abhaken → keine Ansicht der Probe mehr.
+4. `stand.count` öffnen → ihr Text im Editor.
+5. „Ansicht-Probe“ anhaken, `stand.count` öffnen → wieder die Ansicht der Probe.
+
+## 8. Ordner importieren
+
+Datei: `ordner-importieren.e2e.mjs`
+
+- **Auslöser:** Im Ribbon „Import & Sync“ einen externen Ordner auswählen.
+- **Ergebnis:** Die Vorschau warnt vor sensiblen Dateien. Der Verlauf ermöglicht nach Neustart die Rücknahme ohne Verlust lokaler Änderungen.
+- **Grenzen:** Dateisystem, IPC, SQLite und App-Neustart. Dialog und Git-Antworten sind ersetzt. Der Test räumt Quelle, Ziel, Git-Antworten und den Importverlauf im isolierten Testprofil auf.
+
+### Journey: Nach dem Neustart stellt Rückgängig das Original wieder her und bewahrt die lokale Änderung
+
+1. Ordnerinhalt für `material` prüfen. `.env` bleibt abgewählt, das Protokoll ist als ignoriert gekennzeichnet.
+2. Überschreiben wählen und das Ergebnis im Verlauf prüfen.
+3. Eine neue Datei bearbeiten, Minimap neu starten und den Verlauf öffnen.
+4. Rückgängig machen. Die frühere Fassung der überschriebenen Datei und die lokale Bearbeitung sind vorhanden, das Protokoll ist entfernt. Die Quelle bleibt unverändert.
+
+## 9. Ein Diagramm als Story lesen
+
+Datei: `diagramm-als-story-lesen.e2e.mjs`
+
+- **Auslöser:** Klick auf eine Datei auf `.diagrams.json` im Explorer; die Datei ändert sich von außen; ein Beleg wird angeklickt; die Kern-Erweiterung „Diagramme“ geht aus oder an.
+- **Ergebnis:** Das Feld zeigt die Schritte der Story mit Bild, ein Beleg öffnet seine Quelle an der Zeile. Ist die Erweiterung aus, öffnet die Datei als Text.
+- **Grenzen:** Vorschau aus dem Hauptprozess, Dateiwächter, CSP des Fensters (Bild als `blob:`), Schalter der Erweiterungen.
+
+### Journey: Eine Diagrammdatei zeigt ihre Schritte in Bildern, ein Beleg öffnet seine Zeile; abgeschaltet steht der Text da
+
+1. `nordlicht.diagrams.json` und `beleg.ts` in Nordlicht, Umgebung öffnen → die Datei im Explorer.
+2. Die Datei öffnen → Schritt 1 mit seinem Bild.
+3. „Weiter“ → Schritt 2 mit seinem Bild.
+4. Die Datei ändert sich von außen → die neue Überschrift, weiter Schritt 2.
+5. „Belege“, die Stelle anklicken → die Quelle im Editor, die Schreibmarke in Zeile 40.
+6. „Einstellungen“, „Erweiterungen“, „Diagramme“ abhaken → „aus“.
+7. Die Datei öffnen → ihr Text im Editor, keine Story.
+8. „Diagramme“ anhaken, die Datei öffnen → wieder Schritt 1 mit seinem Bild.

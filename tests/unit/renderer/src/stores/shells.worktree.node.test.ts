@@ -99,8 +99,9 @@ describe('„Neues Terminal“ für die gezeigte Ansicht (worktree-management/22
     await view.switchWorkspace({ ...split(single('p1', shell('x')), 'p1', 'right', 'p2'), durable: true })
     const empty = view.panes[1]!.id
     await view.navigate({ type: 'worktree', path: worktree })
-    // In der Ansicht eines Worktrees gibt es keine Anordnung: weder daneben noch ins leere Feld eine Shell.
-    expect(view.arrangementPanes).toEqual([])
+    // In der Ansicht eines Worktrees steht keine Anordnung vorn (der Workspace-Tab wartet dahinter, app-rahmen/92):
+    // weder daneben noch ins leere Feld eine Shell.
+    expect(view.panes).toEqual([])
     shells.openAt({ pane: 'root', edge: 'left' })
     shells.openInto(empty)
     expect(starts()).toEqual([])

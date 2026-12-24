@@ -1,3 +1,4 @@
+import { CALL_REFUSALS } from '../cli-calls/types'
 import * as v from 'valibot'
 import { request, nothing } from './define'
 import { filledPath } from './values'
@@ -70,6 +71,7 @@ const refused = v.strictObject({
     'auth',
     'unavailable',
     'invalid',
+    ...CALL_REFUSALS,
     'sensitive',
     'cancelled',
     'failed',
