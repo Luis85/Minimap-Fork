@@ -6,23 +6,12 @@
  * Flag, das die Hilfe nicht nennt, `flag-unknown`.
  */
 import { cliCallPath } from './catalog'
+import { CLI_PROVIDERS } from './providers'
 import type { CallPath, CliCallReason } from './types'
 
-/**
- * Namen desselben Claude-Flags in `claude --help` (`-p, --print`, `-r, --resume`, `--allowedTools, --allowed-tools`):
- * Ist einer fest, sind es alle.
- */
-const CLAUDE_FLAG_ALIASES: readonly (readonly string[])[] = [
-  ['-p', '--print'],
-  ['-r', '--resume'],
-  ['-v', '--version'],
-  ['-h', '--help'],
-  ['--allowedTools', '--allowed-tools'],
-  ['--disallowedTools', '--disallowed-tools']
-]
-
+/** Die Namen eines Flags beim Anbieter des Wegs (`aliases` der Tabelle). */
 const aliasesOf = (path: CallPath, name: string): readonly string[] =>
-  (path.provider === 'claude' && CLAUDE_FLAG_ALIASES.find((group) => group.includes(name))) || [name]
+  CLI_PROVIDERS[path.provider].aliases?.find((group) => group.includes(name)) ?? [name]
 
 /** Flags, die der Nutzer nicht setzen darf: Protokoll und Werte je Aufruf, unter jedem ihrer Namen. */
 function lockedFlags(path: CallPath): Set<string> {
@@ -124,7 +113,7 @@ const helpChecked = (arg: string, previous: string | undefined, rules: ExtraRule
  */
 export function extraStates(pathId: string, extra: readonly string[], help: string | undefined): (ExtraState | null)[] {
   const path = cliCallPath(pathId)
-  if (!path || path.provider === 'minimap') return extra.map(() => null)
+  if (!path || !CLI_PROVIDERS[path.provider].program) return extra.map(() => null)
   const rules = rulesOf(path)
   const known = knownFlags(help)
   return extra.map((arg, index) => {

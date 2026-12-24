@@ -4,7 +4,12 @@ import { computed, ref, shallowRef, watch } from 'vue'
 import type { SessionId } from '../../../shared/brands'
 import { sessionByAnyId, type Session } from '../../../shared/session'
 import type { NativeCapabilities } from '../../../shared/sessions/native-provider'
-import { nativeSessionId, providerId as providerSchema } from '../../../shared/sessions/native-values'
+import { isCallRefusal, type CallRefusal } from '../../../shared/cli-calls/types'
+import {
+  nativeSessionId,
+  providerId as providerSchema,
+  type NativeReason
+} from '../../../shared/sessions/native-values'
 import { api } from '../app/api'
 import type { ReferenceCatalog } from '../composables/use-native-references'
 import { nextOptions } from '../sessions/native-options'
@@ -22,7 +27,12 @@ import { useSessionsStore } from './sessions'
 const LIST_WAIT_MS = 10_000
 
 type Opened = { provider: string; id: SessionId }
-type SidebarChatProblem = 'unavailable' | 'denied' | 'start-failed'
+/** Ein Grund aus `CallRefusal`: Die CLI startet so nicht, und der Composer nennt ihn (cli-aufrufe/53). */
+type SidebarChatProblem = 'unavailable' | 'denied' | 'start-failed' | CallRefusal
+function refusedAs(reason: NativeReason): SidebarChatProblem {
+  if (isCallRefusal(reason)) return reason
+  return reason === 'permission-required' ? 'denied' : 'unavailable'
+}
 
 const draftKey = () => parse(nativeSessionId, crypto.randomUUID())
 
@@ -61,7 +71,7 @@ export const useSidebarChatStore = defineStore('sidebarChat', () => {
     if (!options || !('value' in result)) {
       capabilities.value = undefined
       // Die Regeln des Ordners erlauben keinen Agenten: ein anderes Wort als ein fehlendes Claude Code.
-      problem.value = 'reason' in result && result.reason === 'permission-required' ? 'denied' : 'unavailable'
+      problem.value = 'reason' in result ? refusedAs(result.reason) : 'unavailable'
       return
     }
     capabilities.value = result.value
@@ -98,7 +108,10 @@ export const useSidebarChatStore = defineStore('sidebarChat', () => {
     const folder = await targetFolder(choice?.path)
     if (!folder) return undefined
     const reply = await api.native.open({ providerId: id, folder: folder.key })
-    if ('reason' in reply) return undefined
+    if ('reason' in reply) {
+      if (isCallRefusal(reply.reason)) problem.value = reply.reason
+      return undefined
+    }
     if (choice && !(await personal.attach(reply.value.snapshot.sessionId, choice))) return
     opened = { provider: id, id: reply.value.snapshot.sessionId }
     return opened.id
@@ -134,7 +147,7 @@ export const useSidebarChatStore = defineStore('sidebarChat', () => {
     problem.value = undefined
     try {
       const sessionId = await open(id)
-      if (!sessionId) return void (problem.value = 'start-failed')
+      if (!sessionId) return void (problem.value ??= 'start-failed')
       // Codex kennt einen Skill erst, nachdem die Session ihren Katalog gelesen hat.
       if (draft.value.references.some((item) => item.kind === 'skill')) await api.native.skills(sessionId)
       const session = await listed(sessionId)

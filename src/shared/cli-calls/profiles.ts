@@ -2,15 +2,23 @@
  * Die Abbildung der Berechtigungsprofile im Aufrufkatalog (cli-aufrufe/28, ADR 0045, Q10 und Q16): was jedes Profil je
  * Anbieter und Weg setzt, als Einträge mit `profile`. Die Wege nehmen ihre Tabelle als `profiles`; die Zusammensetzung
  * legt die Werte des gewählten Profils vor die Werte je Aufruf, und die Prüfungen der Adapter (Modus im `init`,
- * Werkzeuge, Rückmeldung von Codex) lesen dieselben Werte. Ergebnis Argument für Argument wie vor dem Umzug
+ * Werkzeuge, Rückmeldung von Codex) lesen dieselben Werte. Das Ergebnis ist Argument für Argument aufgezeichnet
  * (`fixtures/cli-aufrufe/`). Einträge, die in `read-only` Schreiben sperren, sind `protocol` (Q16: nicht einstellbar);
  * die übrigen sind `policy` und lassen sich je Weg in `cli-calls.json` ändern (`profile-overrides.ts`, cli-aufrufe/29).
  */
-import type { CallValue, CallValues, ChosenProfile, ProfileEntry, ProfileId, ProfileSource } from './types'
+import type {
+  CallValue,
+  CallValues,
+  ChosenProfile,
+  ProfileEntry,
+  ProfileId,
+  ProfileSource,
+  UnattendedRule
+} from './types'
+import { jsonValue as json, listValue, textValue } from './values'
 
 type Value = CallValue | ProfileSource
 const text = (value: string): CallValue => ({ value })
-const json = (value: unknown): CallValue => ({ value: JSON.stringify(value) })
 const absent = 'absent'
 
 /** Die Einträge eines Profils in der Folge der Werte; `read-only` ist immer `protocol`. */
@@ -143,6 +151,15 @@ export const CLAUDE_BACKGROUND_MODES = [
 ] as const
 /** Der Autopilot ohne `bypassPermissions` (always-on-agents Q15). */
 export const CLAUDE_AUTOPILOT_MODES = CLAUDE_BACKGROUND_MODES.filter((mode) => mode !== 'bypassPermissions')
+/**
+ * Der Start ohne Klick nie mit `bypassPermissions`, auch nicht aus einer Abweichung; blendet die Claude-Konfiguration
+ * `auto` aus, „Änderungen annehmen“ (always-on-agents Q15).
+ */
+export const CLAUDE_UNATTENDED: UnattendedRule = {
+  entry: 'permission-mode',
+  never: { bypassPermissions: 'auto' },
+  hidden: { auto: 'acceptEdits' }
+}
 export const ANTIGRAVITY_MODES = ['plan', 'accept-edits', 'auto'] as const
 
 /** `agy --mode` im Turn und mit `-i` (Q16): `read-only`, `workspace`, `full`. */
@@ -184,7 +201,7 @@ const workspaceTurn = (profile: ProfileId) =>
 /**
  * Codex-Chat (`codex.chat`): `sandbox` und `approvalPolicy` des Threads (Q43) und `approvalPolicy` und `sandboxPolicy`
  * je Turn, Art `rpc`, nur lesend (Q7). `workspace` und `full` („Ohne Rückfragen“, Q31) schreiben nur im Arbeitsordner
- * und fragen nie, auch mit Shell. `approval` bleibt lesend wie vor dem Umzug: es fragt nur mit Shell. Die Laufzeit
+ * und fragen nie, auch mit Shell. `approval` liest nur und fragt nur mit Shell. Die Laufzeit
  * bietet `full` nicht an (`adapters/codex/runtime.ts`); die Zeile gilt für die Vorschau. Fest, weil Codex die Werte
  * zurückmelden muss (`runtime.ts`).
  */
@@ -245,8 +262,7 @@ export function profileText(
   chosen: Pick<ChosenProfile, 'id' | 'shell'>,
   entry: string
 ): string | undefined {
-  const found = chosenRows(table, chosen).findLast((row) => row.entry === entry)?.value
-  return typeof found === 'object' && 'value' in found && typeof found.value === 'string' ? found.value : undefined
+  return textValue(chosenRows(table, chosen).findLast((row) => row.entry === entry)?.value)
 }
 
 /** Die Liste eines Eintrags im Profil; `undefined` ohne Liste oder ohne das Profil. */
@@ -255,6 +271,5 @@ export function profileList(
   id: ProfileId,
   entry: string
 ): readonly string[] | undefined {
-  const found = chosenRows(table, { id }).findLast((row) => row.entry === entry)?.value
-  return typeof found === 'object' && 'value' in found && Array.isArray(found.value) ? found.value : undefined
+  return listValue(chosenRows(table, { id }).findLast((row) => row.entry === entry)?.value)
 }

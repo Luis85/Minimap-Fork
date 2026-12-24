@@ -4,7 +4,7 @@
  * Umgesetzt in `adapters/platform/` (`darwin.ts`, `linux.ts`, `win32.ts`).
  */
 import type { AbsolutePath } from '../../shared/brands'
-import type { FoundProgram } from './agent-cli'
+import type { FoundProgram, ProgramSearch } from './agent-cli'
 import type { ClaudeProcess } from './claude-cli'
 import type { GitRun } from './git-cli'
 import type { GitInstallation } from '../../shared/git/git-requirement'
@@ -49,11 +49,11 @@ export interface HostPlatform extends ClaudeProcess {
   /** Für die wenigen Stellen, die je System anders aussehen, etwa das Menü. */
   readonly id: PlatformId
   /**
-   * Sucht Claude Code neu (Start der App, „Erneut prüfen“; ADR 0007), nur für die Programmsuche `AgentPrograms`
-   * (cli-aufrufe/07). Mit `chosen` startet die Plattform danach diesen Pfad statt des gefundenen, bis zur nächsten Suche
-   * ohne. `undefined`: nicht gefunden.
+   * Wo Claude Code liegt (ADR 0007), nur für die Programmsuche `AgentPrograms` (cli-aufrufe/07): das Gemerkte, mit
+   * `fresh` neu gesucht (Start der App, „Erneut prüfen“). Ein gemerktes Fehlen oder eine verschwundene Datei gilt nicht. Einen gewählten Pfad kennt die Plattform nicht; ein Start
+   * nennt ihn als `program` (cli-aufrufe/48). `undefined`: nicht gefunden.
    */
-  locateClaude(chosen?: string): Promise<FoundProgram | undefined>
+  locateClaude(search?: ProgramSearch): Promise<FoundProgram | undefined>
   /**
    * Ob Claude Code sicher fehlt: Dort, wo Minimap es sucht, liegt nichts mit seinem Namen. `false` auch bei jedem
    * Zweifel, etwa wenn etwas da ist, aber nicht startet, oder die Suche scheitert. Strenger als `locateClaude`, denn
@@ -74,6 +74,11 @@ export interface HostPlatform extends ClaudeProcess {
    * Was nicht gesetzt ist, fehlt.
    */
   shellVariables<Name extends string>(names: readonly Name[]): Promise<Partial<Record<Name, string>>>
+  /**
+   * Die Grundumgebung, mit der jeder Agent startet, dieselbe wie bei Claude Code (cli-aufrufe/52): unter macOS und Linux
+   * die der Login-Shell (ADR 0007), mit `terminal` dazu Farben und eine Locale; scheitert die Login-Shell, die der App.
+   */
+  agentEnvironment(terminal: boolean): Promise<Record<string, string | undefined>>
   /** Ordner mit den Einstellungen, die eine Firma für Claude Code vorgibt. */
   managedSettingsDir(): string
   /** Ordner, in dem Claude Code seine Daten ablegt. */

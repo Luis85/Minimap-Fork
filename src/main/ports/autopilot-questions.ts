@@ -1,3 +1,4 @@
+import type { CallRefusal } from '../../shared/cli-calls/types'
 import type { AttachId } from '../../shared/claude/claude-cli'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 
@@ -21,9 +22,11 @@ export interface AutopilotQuestionRun {
   phase: AutopilotQuestionPhase
   stoppedId?: AttachId | undefined
   answer?: AutopilotAnswerReceipt | undefined
+  /** Bei `uncertain`: Die Antwort ging sicher nicht hinaus, und warum (cli-aufrufe/53); Wort in `failures.refusals`. */
+  failure?: CallRefusal | undefined
 }
 
-type Change = Pick<Partial<AutopilotQuestionRun>, 'phase' | 'stoppedId' | 'answer'>
+type Change = Pick<Partial<AutopilotQuestionRun>, 'phase' | 'stoppedId' | 'answer' | 'failure'>
 
 /** Der Wächter hält holding/waiting/resuming als offenen Lauf und zeigt seinen Link zur Frage. */
 export interface AutopilotQuestionRuns {

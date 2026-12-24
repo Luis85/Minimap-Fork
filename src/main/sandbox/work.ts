@@ -4,7 +4,7 @@
  */
 import type { AbsolutePath } from '../../shared/brands'
 import type { SandboxGuard } from './guard'
-import { untilAborted } from './until-aborted'
+import { untilAborted } from '../../shared/util/until-aborted'
 import type { RunningThere, SandboxWorkers } from './workers'
 
 /** `foreign`: Fremdes arbeitet dort, oder es lässt sich nicht nachsehen. `unknown`: Die Zeit reichte nicht. */
