@@ -36,7 +36,12 @@ describe('waitingRequest (remote-control/06)', () => {
 
   it('nennt ohne Frage nur den Grund, auch einen unbekannten', () => {
     const plain = asked.slice(0, 1)
-    expect(waitingRequest(waits, plain)).toEqual({ questions: [], reason: 'wartet auf deine Erlaubnis' })
+    expect(waitingRequest(waits, plain)).toEqual({
+      questions: [],
+      reason: 'wartet auf deine Erlaubnis',
+      answerable: true
+    })
+    expect(waitingRequest({ ...waits, waitingFor: 'rate-limited' }, plain)?.answerable).toBe(false)
     expect(waitingRequest({ ...waits, waitingFor: 'plan review' }, plain)?.reason).toBe('wartet auf: plan review')
     expect(waitingRequest({ status: 'needs-you' }, plain)).toBeUndefined()
   })
