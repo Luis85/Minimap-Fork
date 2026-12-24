@@ -24,14 +24,14 @@ describe.each(inboxProviders)('Bündel über $provider', (provider) => {
   })
 
   it('hebt mit der Freigabe eines manuellen Agenten nicht auch das offene Limit auf', async () => {
-    let hold: AccountHold | undefined
-    const accounts = { of: () => undefined, stopIn: () => undefined, hold: async () => hold }
+    const holding: { now?: AccountHold } = {}
+    const accounts = { of: () => undefined, stopIn: () => undefined, hold: async () => holding.now }
     const { cli, engine, states } = await build([], { accounts, bundling: together })
     const base = snapshot([message(1)], { manual: 'architekt' })
     const profiles = base.profiles.map((profile) => ({ ...profile, provider: provider.provider }))
     await engine.observe({ ...base, profiles })
     expect(states()).toEqual(['awaiting_approval:manual'])
-    hold = { reason: 'rate-limited', open: true }
+    holding.now = { reason: 'rate-limited', open: true }
     const { id } = engine.snapshot().deliveries[0]!
     expect(await engine.control({ id, action: 'run' })).toEqual({ ok: true })
     await vi.waitFor(() => expect(states()).toEqual(['blocked:rate-limited']), wait)
