@@ -1,0 +1,26 @@
+# Pull Requests über eine Plattform: GitHub und Azure DevOps
+
+24. Dezember 2026 · Vorgeschlagen, nach den Entscheidungen 26 bis 30 des Nutzers im Plan [Azure DevOps lesen](../../.scratch/azure-devops/specs/azure-devops-lesen.md). Ändert [ADR 0050](0050-azure-devops-lesen-ueber-die-az-cli.md): „Pull Requests über eine Fähigkeit“ bekommt den Umfang unten, und „GitHub gleich mit auf die Fähigkeit umbauen“ ist nicht länger verworfen. Für Work Items gilt ADR 0050 weiter, auch „nur lesend“.
+
+**Ausgangslage.** Der PR-Dienst kennt nur GitHub: `PullRequest.github`, `GitHubClient` und rund 30 Stellen der Oberfläche. Ein zweiter Weg für Azure DevOps daneben hätte eigene Reiter, Sperren und Sonderfälle. Der Nutzer will, dass sich jeder PR gleich verhält.
+
+**Entscheidung.**
+
+- **Ein PR hat höchstens eine Plattform.** Das Feld `platform` mit `kind` (`github` oder `azure-devops`) ersetzt `github` im Vertrag. Der PR-Dienst und die Oberfläche kennen nur dieses Feld; der Name der Plattform steht als Wort da.
+- **Ein Port für beide.** Er nennt Liste, Details, Koppeln, Kommentieren, Beschreibung holen und senden, Veröffentlichen und Merge. GitHub erfüllt ihn mit `gh` im Kern. Azure DevOps erfüllt ihn mit az in seiner Erweiterung und bietet ihn als Fähigkeit an. Was sich unterscheidet, liegt im Adapter.
+- **Gelesen wird Altes, geschrieben wird vorsichtig.** Profile und Datensätze mit `github` bleiben lesbar. In einem Datensatz bleibt `github` für GitHub; Azure DevOps bekommt einen eigenen Block.
+- **Schreiben nach Azure DevOps nur bei Pull Requests.** Eine feste Liste: PR anlegen, Beschreibung ändern, PR abschließen, Thread anlegen, Antwort anlegen, Branch mit Git pushen. Jeder Vorgang braucht die Rückfrage, die es für GitHub schon gibt, die bestätigte Verbindung und direkt davor eine Prüfung von Konto, Repository und Commit. Der lesende Port `AzureDevOps` bleibt lesend; die schreibenden Vorgänge stehen in einem eigenen Port.
+- **Freier Text geht nur über eine private Datei an az.** Ein Titel oder Kommentar darf mit `@` beginnen, und az läse sonst eine lokale Datei dieses Namens.
+- **Ein Merge umgeht nichts.** Er nennt den bestätigten Commit, setzt `bypassPolicy`, `deleteSourceBranch` und `transitionWorkItems` ausdrücklich auf `false` und schaltet nie „automatisch abschließen“ ein.
+
+**Verworfen.**
+
+- **Ein zweites Feld `azure` neben `github`:** kleinerer Umbau, aber jede Stelle müsste beide Fälle kennen.
+- **Azure nur lesend in derselben Ansicht:** gleiche Reiter mit fehlenden Aktionen wären nicht gleiches Verhalten.
+- **Automatische Zuordnung über Branchnamen:** GitHub koppelt ausdrücklich. Ableiten brauchte einen Zustand „ungeklärt“ und eine Merge-Sperre.
+
+**Folgen.**
+
+- Der Umbau berührt schreibende Wege von GitHub. Er kommt zuerst, allein und ohne sichtbare Änderung, mit den bestehenden Tests als Beleg.
+- Wie bei GitHub kann ein nicht gekoppelter lokaler PR lokal gemergt werden, auch wenn es in Azure DevOps einen PR zu seinem Branch gibt.
+- Bis zur Prüfung an einem echten Projekt ist kein Schreibvorgang am Dienst belegt. Der Pull Request wird vorher nicht gemergt.

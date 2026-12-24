@@ -16,9 +16,9 @@ Ausgangswert: keine der drei Fragen geht in Minimap. Zielwert: alle drei, in ein
 
 ## Umfang
 
-Kleinstes Inkrement: verbinden, Backlog als Markdown holen, Pull Requests in der bestehenden Ansicht zeigen, Policies und Pipeline-Läufe abrufen. Alles nur lesend.
+Kleinstes Inkrement: verbinden, Backlog als Markdown holen, Pull Requests in der bestehenden Ansicht mit denselben Aktionen wie bei GitHub, samt Policies und Pipeline-Läufen. Work Items werden nur gelesen.
 
-Nicht enthalten: Work Items ändern oder anlegen; Pull Requests in Azure DevOps veröffentlichen, kommentieren, bewerten oder abschließen; Pipelines starten; Azure DevOps Server (lokal betrieben).
+Nicht enthalten: Work Items ändern oder anlegen; Pipelines starten oder wiederholen und ihre Protokolle (bei GitHub nur im GitHub-Kontrollzentrum); ein Kontrollzentrum für Azure DevOps; „Pull Request erstellen“ und Rückmeldungen aus dem Git-Bereich eines Chats (`nativeAction`); PRs, die der Autopilot auf GitHub findet (`remotePulls`); Azure DevOps Server (lokal betrieben).
 
 ## Anforderungen
 
@@ -26,19 +26,20 @@ Nicht enthalten: Work Items ändern oder anlegen; Pull Requests in Azure DevOps 
 - **A2** · muss · Ein Ordner lässt sich mit genau einem Azure-DevOps-Projekt verbinden (Organisation und Projekt) und wieder trennen. · Quelle: Nutzer, 23.12.2026 („verbundenes Azure DevOps Projekt“)
 - **A3** · muss · Zugriffe laufen über die az CLI mit der Anmeldung des Nutzers. Minimap speichert kein Token. · Quelle: Nutzer, 23.12.2026 (az cli); kein Token: Vorschlag nach dem Vorbild von [ADR 0021](../../../docs/adr/0021-chat-git-und-github.md)
 - **A4** · muss · Auf Klick holt Minimap die Work Items des Backlogs und legt sie als Markdown unter `.minimap/azure-devops/` ab. Ein erneuter Abruf aktualisiert sie. · Quelle: Nutzer, 23.12.2026
-- **A5** · muss · Pull Requests des verbundenen Projekts erscheinen in der bestehenden PR-Übersicht und PR-Detailseite. · Quelle: Nutzer, 23.12.2026
+- **A5** · muss · Pull Requests des Repositorys aus `origin` erscheinen in der bestehenden PR-Übersicht und PR-Detailseite, wenn es zum verbundenen Projekt gehört. · Quelle: Nutzer, 23. und 24.12.2026 (Entscheidung 29)
 - **A6** · muss · Zu einem Pull Request aus Azure DevOps zeigt Minimap Policies und Pipeline-Läufe mit ihrem Status als Wort. · Quelle: Nutzer, 23.12.2026 („CI und Status“); Status als Wort: `AGENTS.md`
-- **A7** · muss · Das Inkrement schreibt nichts nach Azure DevOps. · Quelle: Nutzer, 23.12.2026 (Auswahl „Nur lesen“)
+- **A7** · muss · Work Items schreibt Minimap nie nach Azure DevOps. An Pull Requests schreibt es nur nach der Rückfrage im Fenster, nur die Vorgänge aus ADR 0052 und nur, wenn Konto, Repository und Commit direkt davor noch stimmen. · Quelle: Nutzer, 23.12.2026 (Backlog) und 24.12.2026 (Entscheidung 27)
 - **A8** · muss · Bestehende PR-Datensätze mit GitHub bleiben ohne Änderung lesbar, und GitHub verhält sich wie bisher. · Quelle: abgeleitet aus „auf unserem bestehenden PR-Feature aufbauen“
 - **A9** · muss · Fehlt die az CLI, ihre Erweiterung `azure-devops`, die Anmeldung oder das Recht am Projekt, nennt Minimap den Grund als Wort. Es installiert und konfiguriert nichts selbst. · Quelle: `AGENTS.md` (zurückhaltend gegenüber Werkzeugen)
-- **A10** · soll · Abrufe laufen nur auf Klick und lassen sich abbrechen. Dabei bleiben Minimap und die GitHub-PRs bedienbar, und der letzte Stand bleibt mit Uhrzeit sichtbar. · Quelle: Messung im Dossier, [ADR 0036](../../../docs/adr/0036-ideen-und-pull-requests-in-markdown.md)
+- **A10** · soll · Abrufe beginnen nur mit einem Klick, bei einem PR auch mit seinem Öffnen wie bei GitHub, und lassen sich abbrechen. Während eines lesenden Abrufs bleiben Minimap und alle PRs bedienbar, und der letzte Stand bleibt mit Uhrzeit sichtbar. · Quelle: Messung im Dossier, [ADR 0036](../../../docs/adr/0036-ideen-und-pull-requests-in-markdown.md)
 - **A11** · muss · Minimap übergibt az als Organisation nur `https://dev.azure.com/<name>`, und nur für eine Verbindung, die der Nutzer auf diesem Rechner bestätigt hat. · Quelle: Review 23.12.2026, Befund 2; Wortlaut nach dem zweiten Review, weil az selbst weitere Microsoft-Dienste anspricht
+- **A12** · muss · Ein Pull Request verhält sich gleich, ob er von GitHub oder Azure DevOps kommt: dieselben Reiter, Aktionen, Rückfragen, Sperren und Filter. Eine Kennung nennt die Plattform als Wort. · Quelle: Nutzer, 24.12.2026 (Entscheidung 26)
 
 ## Entwurf
 
 Grundlage: [ADR 0050](../../../docs/adr/0050-azure-devops-lesen-ueber-die-az-cli.md) (angenommen) und [Was die az CLI liefert](../research/azure-devops-lesen/az-cli.md). Kein Aufruf wurde an einer echten Organisation geprüft (Entscheidung 9).
 
-**Zugang** (A3, A7, A9). Port `AzureDevOps` unter `core.ports` der Erweiterung, Adapter `src/main/adapters/azure-cli/`. Der Port kennt nur benannte lesende Vorgänge. Der Adapter startet az ohne Shell aus festen Orten, unter Windows `python.exe -X utf8 -IBm azure.cli`, sonst `az`; Arbeitsordner ist der Nutzerordner, nie das Projekt. Immer dabei: `--org`, `--project` (wo es ihn gibt), `--detect false`, `--output json`, `AZURE_EXTENSION_USE_DYNAMIC_INSTALL=no`, Telemetrie aus. Zeitgrenze 90 s je Aufruf, höchstens zwei Aufrufe zugleich, Abbrechen beendet az samt Kindprozessen. An az gehen nur aufgezählte Umgebungsvariablen: System- und Nutzerordner, `PATH`, `AZURE_CONFIG_DIR`, `AZURE_EXTENSION_DIR`, `AZURE_DEVOPS_EXT_CONFIG_DIR`, unter Linux `DBUS_SESSION_BUS_ADDRESS` und `XDG_RUNTIME_DIR`, Proxy und Zertifikate (`HTTPS_PROXY`, `NO_PROXY`, `REQUESTS_CA_BUNDLE`) und, wenn gesetzt, `AZURE_DEVOPS_EXT_PAT`; keine davon steht je in Protokoll oder Fehlertext. Bodys für `invoke` stehen in einer privaten Datei unter den App-Daten und werden danach gelöscht. Antworten liest Valibot. az ersetzt einen Wert, der mit `@` beginnt, durch den Inhalt der genannten Datei, auch in `--project=@pfad` und `project=@pfad` (lokal nachgestellt). Darum lehnt der Adapter jeden Wert von außen ab, der mit `@` beginnt. Antworten sind auf 32 MB je Aufruf begrenzt, darüber gilt `unavailable`. Eine Ablehnung der Anmeldung (401, auch ein abgelaufenes Token) gilt als `signed-out`. Gründe: `program-missing`, `extension-missing`, `signed-out`, `not-found-or-denied` (ein Grund, weil der Dienst beides nicht trennt), `timeout`, `cancelled`, `too-many`, `unavailable`.
+**Zugang** (A3, A7, A9). Port `AzureDevOps` unter `core.ports` der Erweiterung, Adapter `src/main/adapters/azure-cli/`. Der Port kennt nur benannte lesende Vorgänge; die schreibenden an Pull Requests stehen in einem eigenen Port (ADR 0052). Der Adapter startet az ohne Shell aus festen Orten, unter Windows `python.exe -X utf8 -IBm azure.cli`, sonst `az`; Arbeitsordner ist der Nutzerordner, nie das Projekt. Immer dabei: `--org`, `--project` (wo es ihn gibt), `--detect false`, `--output json`, `AZURE_EXTENSION_USE_DYNAMIC_INSTALL=no`, Telemetrie aus. Zeitgrenze 90 s je Aufruf, höchstens zwei Aufrufe zugleich, Abbrechen beendet az samt Kindprozessen. An az gehen nur aufgezählte Umgebungsvariablen: System- und Nutzerordner, `PATH`, `AZURE_CONFIG_DIR`, `AZURE_EXTENSION_DIR`, `AZURE_DEVOPS_EXT_CONFIG_DIR`, unter Linux `DBUS_SESSION_BUS_ADDRESS` und `XDG_RUNTIME_DIR`, Proxy und Zertifikate (`HTTPS_PROXY`, `NO_PROXY`, `REQUESTS_CA_BUNDLE`) und, wenn gesetzt, `AZURE_DEVOPS_EXT_PAT`; keine davon steht je in Protokoll oder Fehlertext. Bodys für `invoke` stehen in einer privaten Datei unter den App-Daten und werden danach gelöscht. Antworten liest Valibot. az ersetzt einen Wert, der mit `@` beginnt, durch den Inhalt der genannten Datei, auch in `--project=@pfad` und `project=@pfad` (lokal nachgestellt). Darum lehnt der Adapter jeden Wert von außen ab, der mit `@` beginnt. Antworten sind auf 32 MB je Aufruf begrenzt, darüber gilt `unavailable`. Eine Ablehnung der Anmeldung (401, auch ein abgelaufenes Token) gilt als `signed-out`. Gründe: `program-missing`, `extension-missing`, `signed-out`, `not-found-or-denied` (ein Grund, weil der Dienst beides nicht trennt), `timeout`, `cancelled`, `too-many`, `unavailable`.
 
 **Verbindung** (A2, A11). `.minimap/azure-devops/connection.json` mit `version`, `organization` und `project`, im Repository geteilt, ohne Konto und Geheimnis. az schickt die Anmeldung an jede Adresse, die es als `--org` bekommt (`services.py`, `get_base_url`). Darum:
 
@@ -60,46 +61,28 @@ Grundlage: [ADR 0050](../../../docs/adr/0050-azure-devops-lesen-ueber-die-az-cli
 - HTML wird im Hauptprozess ohne neues Paket in einfaches Markdown gewandelt (Absätze, Überschriften, Listen, Links mit `http(s)`, Code, fett, kursiv; alles andere als Text). Bilder werden Links, nichts wird nachgeladen. Auch vorhandenes Markdown geht durch denselben Filter für rohes HTML. Ist das Format eines Feldes unbekannt, entscheidet, ob der Text HTML-Tags enthält. Die API-Version steht fest im Adapter (7.1). Titel, Bereich, Iteration und Name sind ebenso fremd: Sie gehen durch denselben Filter und nur über den YAML-Serialisierer ins Frontmatter. Eine Zeile über dem Text kennzeichnet den Inhalt als aus Azure DevOps übernommen.
 - Seite „Azure DevOps“ im Ribbon: Liste mit Hierarchie, Typ und Status als Wort, Filter, Stand mit Uhrzeit, „Abrufen“ und „Abbrechen“; ein Klick öffnet die Datei. Sie liest nur Dateien, geht also ohne Netz, ohne az und ohne Bestätigung; die Bestätigung braucht erst „Abrufen“. Liegen Dateien vor, die dieser Rechner nie abgerufen hat, steht statt der Uhrzeit „Auf diesem Rechner noch nicht abgerufen“. Work Items mit einem Elternteil außerhalb der Liste stehen auf oberster Ebene.
 
-**Pull Requests, neuer Ansatz** (Entscheidung 26; Vorschlag, noch nicht bestätigt). Er ersetzt die drei folgenden Abschnitte, soweit sie Azure neben GitHub stellen.
+**Pull Requests** (A5 bis A8, A10, A12). Grundlage: [ADR 0052](../../../docs/adr/0052-pull-requests-ueber-eine-plattform.md). Fundliste der betroffenen Stellen: [Stand nach #324](../research/azure-devops-lesen/pull-requests-nach-324.md), Abschnitte 1, 2 und 4.
 
-- Ein PR hat einen entfernten Teil mit `provider` (`github` oder `azure-devops`), Repository, Nummer, Zustand, Autor und Signalen. Er löst `github` in Vertrag und Oberfläche ab. Alte Zustände und Datensätze mit `github` bleiben lesbar.
-- Ein Port für beide Dienste: Liste, Details, Kommentare, Koppeln, Veröffentlichen, Merge. `gh` und az sind je ein Adapter; der PR-Dienst wählt nach `provider`, ohne Datensatz nach `origin`. ADR 0050 hatte den Umbau von GitHub verworfen und ist dann zu ergänzen.
-- Ein lokaler PR wird wie bei GitHub ausdrücklich gekoppelt, und die Kopplung steht im Datensatz. Damit entfallen die abgeleitete Zuordnung (Entscheidung 11), „ungeklärt“ und die Sperre des lokalen Merges.
-- Checks erscheinen für beide Dienste an derselben Stelle und in derselben Form. „Abgleichen“ holt alle verbundenen Dienste; scheitert einer, bleibt der andere.
-- Unterschiede der Dienste sind Eigenschaften des Adapters, keine Fälle in der Oberfläche.
+- **Modell:** `PullRequest.platform` mit `kind`, Repository, Nummer, Adresse, Entwurf, Head, Labels, Autor und `signals`. Bei Azure DevOps ist das Repository `organisation/projekt/repository`. Ein PR ist über Plattform, Repository und Nummer eindeutig. Gespeicherte Profile und Datensätze mit `github` werden beim Lesen übersetzt; Datensätze mit GitHub ändern sich beim Schreiben nicht.
+- **Welche Plattform:** `origin` entscheidet, es gibt also je Ordner höchstens eine. Azure DevOps gilt, wenn die Erweiterung an, die Verbindung bestätigt und `origin` ein Repository dieses Projekts ist. Ein Ordner mit GitHub-`origin` und Azure-Verbindung (Entscheidung 8) zeigt GitHub-PRs und das Azure-Backlog. Der Knopf heißt nach der Plattform.
+- **Liste:** offene PRs und die letzten 200 abgeschlossenen. Nummern stehen als `#` bei GitHub und `!` bei Azure DevOps, dazu die Kennung als Wort. „Meine“ vergleicht mit dem angemeldeten Konto der Plattform.
+- **Details:** dieselben sechs Reiter. Der lokale Vergleich erscheint zuerst, die Plattform folgt; ein Wechsel des PRs bricht den Abruf ab. Fehlen Commits lokal, ist der Diff ausdrücklich „nicht verfügbar“, nie leer. Der Einzelabruf bringt die volle Beschreibung.
+- **Sperre:** Lesende Abrufe laufen außerhalb der Projektsperre `busy`; nur das Übernehmen nimmt sie kurz. Schreibende Vorgänge halten sie, aber die Liste bleibt dabei lesbar.
+- **Checks:** ein gemeinsamer Typ mit Name, Pflicht und Zustand als Wort, an derselben Stelle für beide. `checksPassed` gilt nach der Regel von GitHub: mindestens ein Check, und alle sind bestanden. Keine Checks, eine fehlende Antwort oder ein Lauf zu einem früheren Merge-Commit gelten nie als bestanden. Bei Azure zählen Policies, Läufe und externe Status; `notApplicable` zählt nicht mit.
+- **Koppeln:** ausdrücklich, wie bei GitHub. Der Datensatz bekommt einen Block `azure_devops`; ältere Fassungen von Minimap lesen darüber hinweg. Er gilt nur, wenn sein Repository das aus `origin` ist.
+- **Merge:** der Ablauf von GitHub (Freigabe, keine offenen Befunde, keine Blocker, Checks bestanden, Commits unverändert). „Squash“ ist `squash`, „Merge“ ist `noFastForward`. Der Dienst kann im Hintergrund abschließen: Als gemergt gilt der PR erst, wenn eine Antwort `completed` meldet.
+- **Kommentare:** Vor dem Senden sucht Minimap denselben Text desselben Kontos im selben Thread und sendet ihn nicht doppelt.
+- **Grenzen der Plattform** stehen als Grund da, bevor etwas gesendet wird: Azure DevOps nimmt höchstens 4000 Zeichen Beschreibung.
+- **Erweiterung aus:** Der letzte Stand und die Kennung gekoppelter PRs bleiben. Alles, was Azure DevOps braucht, auch der Merge, nennt den Grund. Ein gekoppelter PR wird nie ersatzweise lokal gemergt.
+- **GitHub-Kontrollzentrum:** zeigt und zählt nur GitHub-PRs. Das Git-Kontrollzentrum zeigt die PRs der Plattform wie bisher die von GitHub; ohne geladenen CI-Stand zählt ein PR als unbekannt.
+- **Gründe:** `prReasons` bekommt `program-missing`, `extension-missing`, `signed-out`, `not-found-or-denied`, `timeout`, `cancelled` und `too-long`.
 
-**Pull Requests** (A5, A7, A8). Fähigkeit `pull-request-source` mit `list` und `inspect`, beide asynchron. Nur die Instanz des PR-Dienstes in der PR-Erweiterung ruft sie auf. Die übrigen (`autopilot-parts.ts`, `pr-removal.ts`, `pr-automation.ts`) lesen denselben gespeicherten Stand.
-
-- Gespeichert wird die Azure-Liste im Profil unter einem eigenen, optionalen Schlüssel mit eigenem Zeitpunkt, nicht in `remote`. `PullRequest` bekommt ein optionales Feld `azure`; alte Zustände bleiben gültig. Im Datensatz `.minimap/pull-requests/<id>.md` steht nichts Neues.
-- „Azure DevOps abgleichen“ ist eine eigene Aktion neben „GitHub abgleichen“. az läuft außerhalb der Projektsperre `busy`; nur das Übernehmen des Ergebnisses nimmt sie kurz.
-- Gezeigt werden offene PRs aller Repositories des Projekts und die letzten 200 abgeschlossenen, mit dem Namen ihres Repositorys. An Regeln, die Branchnamen vergleichen (Anlegen, Abhängigkeiten, Aufräumen von Worktrees), nehmen nur PRs des Repositorys aus `origin` teil.
-- Ein lokaler PR ist einem Azure-PR zugeordnet, wenn `origin` zum Repository passt und Quelle und Ziel gleich sind. Ein offener geht vor. Ein abgeschlossener gilt nur, wenn auch sein Quell-Commit der des lokalen PRs ist; sonst sperrte ein alter PR `develop` → `main` jeden neuen. Zwei offene sind „mehrdeutig“.
-- Details zeigen zuerst den lokalen Vergleich und den letzten Azure-Stand. „Checks abrufen“ holt den neuen; ein Wechsel des PRs bricht ab. Den Diff liefert Git, wenn beide Commits lokal da sind, sonst nennt der Vertrag ausdrücklich „nicht verfügbar“, nie einen leeren Diff.
-- `prReasons` bekommt die Gründe des Zugangs, die der Nutzer beheben kann (`program-missing`, `extension-missing`, `signed-out`, `not-found-or-denied`, `timeout`).
-- Der Filter „Meine“ kennt nur das GitHub-Konto. Für Azure-PRs steht er in diesem Inkrement nicht zur Verfügung und sagt das.
-- Ist die Erweiterung aus, verhält sich die PR-Ansicht wie ohne sie.
-
-**Verhältnis zu [#324](https://github.com/MichaelKayos/Minimap/pull/324)** (gelesen am 23.12.2026, Stand `a31a62090`; seit dem 23.12.2026 gemergt und in diesem Branch). Das GitHub-Kontrollzentrum ist dort eine dünne Erweiterung mit `uses: ['pull-requests']`: keine eigenen Routen, alles läuft über den PR-Dienst und `GitHubClient`. Für Azure DevOps folgt daraus:
-
-- Übernehmen: `usePrWorkspace`, der Slot `status` in `PrDetail.vue` für Policies und Läufe, `PluginPageLink`, `prState` und `matchesRequest` in `list.ts`.
-- Anbieterneutral machen: `signals` (CI, Anfragen, Änderungswünsche, offene Threads) liegt in `githubSchema`, passt inhaltlich aber auch für Azure DevOps.
-- Anpassen: `prState` nennt jeden PR ohne `github` „Unveröffentlicht“; das wäre für Azure DevOps falsch. Warteschlange, Zähler und Stapel des GitHub-Kontrollzentrums lesen alle PRs des Stores und würden Azure-PRs mitzeigen.
-- Nicht wiederverwenden: `pull-requests.workflows` (`src/shared/pr-actions.ts`) verlangt `besitzer/repository` und kennt Protokolle und Wiederholen von GitHub Actions. Pipeline-Läufe bekommen eine eigene lesende Anfrage der Erweiterung.
-- Verbindung und Backlog berühren #324 nur in den Listen der Erweiterungen und im Zusammenbau.
-
-**Merge-Schutz** (A7). Der bisherige Code liest `!pr.github` als „lokal“. Ein gemeinsames Prädikat in `src/shared/` ersetzt das: lokal, GitHub, Azure oder ungeklärt.
-
-- Ungeklärt ist ein PR, wenn der Ordner verbunden ist, `origin` zum Projekt passt und die Azure-Liste noch nie geladen wurde oder die Zuordnung mehrdeutig ist. Ebenso, wenn `origin` auf einen Azure-Host zeigt, Minimap die Adresse aber nicht lesen kann. Zu lesen sind auch die Kurzform `https://dev.azure.com/{org}/_git/{repo}` und alte Adressen mit `/DefaultCollection/`.
-- Für Azure und ungeklärt lehnt der Hauptprozess Push, Veröffentlichen, Merge, Koppeln, Kommentieren, `approve`, `integrated` und eine neue Basis ab. Für jede weitere Aktion (`edit`, `assign`, `stage`, Notizen, Blocker, `schedule`) legt Ticket 06 vor dem Bau eine Tabelle fest: Aktion mal Zustand (lokal, GitHub, Azure mit und ohne Datensatz, ungeklärt). Sie ist zugleich die Testliste. Keine Aktion darf Erfolg melden und nichts speichern.
-- Zu ändern im Hauptprozess und in shared: `pr-git.ts` (59, 75), `pr-interact.ts` (18), `github-cli/pr-remote.ts` (210), `state.ts` (88), `index.ts` (190, 227), `dependencies.ts` (9), `records.ts` (`writeRecord`), `project-graph.ts`, `pr-dependencies.ts` (`#Nummer`).
-- Zu ändern in der Oberfläche: `PrIntegration`, `PrExternalMerge`, `PrApproval`, `PrReviewSummary`, `PrConfirmation`, `PrDependencies`, `PrRemote`, `PrReview`, `PrDetailHeading`, `PrList` (Suche), `PrListItem`, `PrComposer`, `WorkPackagePr`, `WorkContextPullRequests`, `list.ts` (Filter „lokal“, `nameOf`, `prState`), `pr-drafts.ts`, `pr-draft.ts`.
-
-**Alternativen.** Ein Feld `azure` im Datensatz (erster Vorschlag): entfällt, weil sich die Verbindung ableiten lässt ([ADR 0036](../../../docs/adr/0036-ideen-und-pull-requests-in-markdown.md)). `az boards query`: kappt still bei etwa 1000. Weitere in ADR 0050.
+**Alternativen.** Azure DevOps neben GitHub mit abgeleiteter Zuordnung und Merge-Sperre (bis 24.12.2026 der Entwurf): entfällt mit Entscheidung 26. `az boards query`: kappt still bei etwa 1000. Weitere in ADR 0050 und 0052.
 
 ## Entscheidungen
 
 1. Das erste Inkrement liest das Backlog nur · keine Konfliktregeln nötig, Schreiben folgt eigens · Nutzer, 23.12.2026 · betrifft A4, A7
-2. Pull Requests lesen, dazu CI und Status; Veröffentlichen und Abschließen folgen später · Nutzer, 23.12.2026 · betrifft A5, A6, A7
+2. Pull Requests lesen, dazu CI und Status; Veröffentlichen und Abschließen folgen später · Nutzer, 23.12.2026 · betrifft A5, A6, A7 · **ersetzt durch 26 und 27**
 3. Das Backlog liegt versioniert unter `.minimap/azure-devops/` · getrennt vom Board, im Team geteilt · Nutzer, 23.12.2026 · betrifft A4. Folge: Inhalte der Work Items landen im Git-Repository, bei einem öffentlichen Repository öffentlich.
 4. Start von `main`, nicht auf #324 · unabhängig vom Ausgang dort · Nutzer, 23.12.2026 · betrifft A5
 5. Der Abruf holt zuerst alle offenen Work Items des Projekts; Team-Backlogs und gespeicherte Abfragen folgen später · kleinster nützlicher Umfang · Nutzer, 23.12.2026 (F1) · betrifft A4
@@ -108,13 +91,13 @@ Grundlage: [ADR 0050](../../../docs/adr/0050-azure-devops-lesen-ueber-die-az-cli
 8. Ein Ordner darf ein GitHub-Repository und zugleich ein Azure-DevOps-Projekt haben · Nutzer, 23.12.2026 (F4) · betrifft A2, A5
 9. Es gibt vorerst kein Testprojekt. Gebaut wird gegen Fixtures nach der Dokumentation von Microsoft; die Prüfung am echten Projekt ist ein eigenes Ticket für einen Menschen, und bis dahin gilt die Anbindung als nicht am echten Dienst geprüft · Nutzer, 23.12.2026 (F5: kein Testprojekt), Vorgehen: Vorschlag · betrifft A3 bis A6, A9
 10. Verbindung und Backlog werden zuerst gebaut; die Tickets zu Pull Requests und CI warten auf den Merge von #324 · sonst entstehen dieselben Umbauten zweimal · Nutzer, 23.12.2026 · betrifft A5, A6. Ist #324 noch offen, wenn Ticket 05 fertig ist, wird neu entschieden.
-11. Die Verbindung zum Azure-PR wird abgeleitet statt im Datensatz gespeichert · eine Stelle weniger, Datensätze bleiben gleich · Nutzer, 23.12.2026 · betrifft A5, A8
+11. Die Verbindung zum Azure-PR wird abgeleitet statt im Datensatz gespeichert · eine Stelle weniger, Datensätze bleiben gleich · Nutzer, 23.12.2026 · betrifft A5, A8 · **ersetzt durch 28**
 12. Eine Verbindung braucht je Rechner eine Bestätigung, und die Adresse ist fest `dev.azure.com` · sonst kann ein fremdes Repository die Anmeldung umleiten · Nutzer, 23.12.2026, nach dem Review · betrifft A11
-13. PRs anderer Repositories desselben Projekts werden gezeigt, zählen aber nicht bei Branch-Regeln · Nutzer, 23.12.2026, nach dem Review · betrifft A5
+13. PRs anderer Repositories desselben Projekts werden gezeigt, zählen aber nicht bei Branch-Regeln · Nutzer, 23.12.2026, nach dem Review · betrifft A5 · **ersetzt durch 29**
 14. Der Clickdummy entsteht, obwohl der Nutzen noch nicht belegt ist · er kostet wenig und braucht kein Azure-Projekt · Nutzer, 23.12.2026 · betrifft G1, G2
-15. Grenze 2000 Work Items je Abruf, Filter „Meine“ nur für GitHub · Nutzer, 23.12.2026 · betrifft A4, A5
+15. Grenze 2000 Work Items je Abruf, Filter „Meine“ nur für GitHub · Nutzer, 23.12.2026 · betrifft A4, A5 · **„Meine“ gilt seit 26 für beide**
 16. Oberfläche nach dem abgenommenen [Clickdummy](../prototype/azure-devops-lesen/README.md): Azure-PRs stehen mit `!Nummer` in derselben Liste wie GitHub-PRs, und „Behalten“ oder „Überschreiben“ gilt für alle von Hand geänderten Dateien zusammen · Nutzer, 23.12.2026 · betrifft A2, A4, A5, A6
-17. Offen bis vor Ticket 06: was Entwicklung, Diskussion, Review und Historie bei einem Azure-PR zeigen · hängt vom Stand nach #324 ab · Vorschlag, dem Nutzer am 23.12.2026 genannt · betrifft A5
+17. Offen bis vor Ticket 06: was Entwicklung, Diskussion, Review und Historie bei einem Azure-PR zeigen · hängt vom Stand nach #324 ab · Vorschlag, dem Nutzer am 23.12.2026 genannt · betrifft A5 · **beantwortet durch 26**
 18. Die Seite zeigt vorhandene Backlog-Dateien auch ohne Bestätigung und ohne az; beim Verbinden steht die laufende Prüfung mit „Abbrechen“ da · sonst sähe ein zweiter Rechner das geteilte Backlog nicht · Nutzer, 23.12.2026, nach dem zweiten Review · betrifft A2, A4
 19. Gebaut wird, obwohl kein Nutzer mit Azure-Projekt den Bedarf belegt (G1, G2 übersprungen); das Verhalten am echten Dienst bleibt ungeprüft, bis es ein Testprojekt gibt · Nutzer, 23.12.2026 · betrifft alle
 20. Tickets 02 bis 05 werden nacheinander gebaut, 06 und 07 warten auf #324 · Nutzer, 23.12.2026
@@ -123,7 +106,11 @@ Grundlage: [ADR 0050](../../../docs/adr/0050-azure-devops-lesen-ueber-die-az-cli
 23. Nach „Behalten“ fragt Minimap zu einer von Hand geänderten Datei erst wieder, wenn sich das Work Item in Azure DevOps ändert; gemerkt wird das je Rechner · sonst fragt jeder Abruf neu · Nutzer, 23.12.2026 · betrifft A4
 24. Auch bei einer unbestätigten Verbindung steht der Stand über der Liste, etwa „Auf diesem Rechner noch nicht abgerufen“ · sonst ist nicht zu sehen, wie alt sie ist · Nutzer, 23.12.2026, weicht vom Clickdummy ab · betrifft A4
 25. Eine unbestätigte Verbindung lässt sich mit „Trennen“ verwerfen · sonst bleibt ein falsches Projekt aus dem Repository stehen · Nutzer, 23.12.2026, weicht vom Clickdummy ab · betrifft A2
-26. Die PR-Implementierung wird so erweitert, dass sie GitHub und Azure DevOps trägt. Ein PR verhält sich für den Nutzer immer gleich, mit denselben Reitern, und trägt eine Kennung, ob er von GitHub oder Azure DevOps kommt · Nutzer, 24.12.2026 · beantwortet 17, ersetzt den Weg neben GitHub im Entwurf; betrifft A5, A6, A8. Offen: ob das auch Schreiben umfasst (2, A7) und ob es bei allen Repositories des Projekts bleibt (13)
+26. Die PR-Implementierung wird so erweitert, dass sie GitHub und Azure DevOps trägt. Ein PR verhält sich für den Nutzer immer gleich, mit denselben Reitern, und trägt eine Kennung, ob er von GitHub oder Azure DevOps kommt · Nutzer, 24.12.2026 · betrifft A5, A6, A8, A12
+27. Azure DevOps kann an Pull Requests dasselbe schreiben wie GitHub: veröffentlichen, kommentieren, Beschreibung übertragen, mergen. Work Items bleiben nur lesend (1) · Nutzer, 24.12.2026 · betrifft A7, A12
+28. Ein lokaler PR wird wie bei GitHub ausdrücklich gekoppelt; „ungeklärt“ und die Sperre des lokalen Merges entfallen · Nutzer, 24.12.2026 · betrifft A5, A8
+29. Gezeigt werden nur PRs des Repositorys aus `origin`, wie bei GitHub · Nutzer, 24.12.2026 · betrifft A5
+30. Der Pull Request wird erst gemergt, wenn das Schreiben an einem echten Testprojekt geprüft ist · Nutzer, 24.12.2026 · betrifft A7, Ticket 08
 
 ## Gates
 

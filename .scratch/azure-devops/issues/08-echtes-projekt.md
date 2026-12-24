@@ -4,13 +4,13 @@
 
 **Type:** review
 
-**Blocked by:** 05, 07
+**Blocked by:** 05, 11
 
 **Status:** needs-triage
 
-Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 9
+Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 9, 30
 
-**Anforderungen:** A3, A4, A5, A6, A9
+**Anforderungen:** A3, A4, A5, A6, A7, A9, A12
 
 Braucht ein Testprojekt, das es noch nicht gibt. Verbindung und Backlog lassen sich nach 05 schon vorab prüfen.
 
@@ -22,6 +22,10 @@ Braucht ein Testprojekt, das es noch nicht gibt. Verbindung und Backlog lassen s
   - Prüfung: critical · Jeder Punkt hat eine Antwort · manual
 - [ ] Verbinden, Abrufen und Checks gelingen unter Windows und macOS mit echtem az.
   - Prüfung: critical · Ergebnis je System unter Comments · manual
+- [ ] Veröffentlichen, Kommentieren, Antworten, Beschreibung übertragen und Merge gelingen je einmal, und in Azure DevOps steht genau das, was die Rückfrage nannte.
+  - Prüfung: critical · Vergleich im Browser, PR 336 wird vorher nicht gemergt · manual
+- [ ] Ein Merge mit veraltetem Commit und einer mit abgelehnter Pflicht-Policy werden abgelehnt.
+  - Prüfung: critical · Der Ziel-Branch bleibt gleich · manual
 - [ ] Ein Nutzer beantwortet die drei Fragen der Hypothese in Minimap; das Ergebnis steht unter Wirkung im Plan.
   - Prüfung: critical · Beobachtung ist festgehalten · manual
 

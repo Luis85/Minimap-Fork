@@ -51,3 +51,17 @@ Stand 23.12.2026 · az 2.85.0, Erweiterung `azure-devops` 1.0.3 unter Windows 11
 
 - az ersetzt Argumente, die mit `@` beginnen, durch den Inhalt der Datei, auch hinter `=` (`_expand_file_prefixed_files` in `azure.cli.core.commands`; lokal nachgestellt, ohne Aufruf an einen Dienst).
 - Am echten Dienst zu klären: Lässt eine Abfrage Work Items ohne Leserecht still weg? Liefert `workitemsbatch` mit `errorPolicy: omit` für sie nichts? Kommt `multilineFieldsFormat` im Batch der Version 7.1 mit? Welche Formen der Adresse nutzt `origin`, wenn Projekt und Repository gleich heißen?
+
+## Schreiben an Pull Requests (24.12.2026)
+
+Quellen: Quelltext der installierten Erweiterung 1.0.3 („Quelltext“) und Microsoft Learn, REST 7.1. Nichts davon ist an einem Dienst ausgeführt.
+
+- `az devops invoke` kann `GET`, `POST`, `PATCH`, `PUT` und `DELETE` (`dev/team/arguments.py`). `--in-file` muss JSON enthalten. Freier Text gehört nur dorthin, wegen `@` am Anfang.
+- **Anlegen:** `POST …/pullrequests` mit `sourceRefName`, `targetRefName`, `title`, `description`, `isDraft` ([Doku](https://learn.microsoft.com/en-us/rest/api/azure/devops/git/pull-requests/create?view=azure-devops-rest-7.1)). Pflichtfelder nennt die Doku nicht.
+- **Ändern:** `PATCH …/pullrequests/{id}`, Beschreibung bis 4000 Zeichen ([Doku](https://learn.microsoft.com/en-us/rest/api/azure/devops/git/pull-requests/update?view=azure-devops-rest-7.1)).
+- **Abschließen:** `status: completed` mit `lastMergeSourceCommit` und `completionOptions` (Quelltext, `update_pull_request`). Ob der Dienst einen veralteten `lastMergeSourceCommit` ablehnt, ist nicht dokumentiert. `mergeStrategy`: `noFastForward` (Vorgabe), `squash`, `rebase`, `rebaseMerge`. Die Vorgaben von `bypassPolicy`, `deleteSourceBranch` und `transitionWorkItems` nennt die Doku nicht, also immer setzen. `mergeStatus: queued` deutet auf einen Abschluss im Hintergrund.
+- **Threads:** `POST …/threads` mit `comments` und `status`; Antwort `POST …/threads/{id}/comments` mit `content` und `parentCommentId` ([Doku](https://learn.microsoft.com/en-us/rest/api/azure/devops/git/pull-request-thread-comments/create?view=azure-devops-rest-7.1)). Eine Höchstlänge ist nicht genannt.
+- **Konto:** Die Erweiterung liest `connectionData`, Feld `authenticated_user` (Quelltext, `get_connection_data`). Ob `invoke` diese Ressource findet, ist offen; davon hängen die Kontoprüfung und „Meine“ ab.
+- **Labels:** Der PR hat ein Feld `labels`; eigene Aufrufe gibt es im SDK (`create_pull_request_label`).
+
+Am echten Dienst zu klären: Konto über `invoke`, Ablehnung eines veralteten Commits, Dauer und Zustände des Abschlusses, Fehlertexte bei abgelehnter Policy.

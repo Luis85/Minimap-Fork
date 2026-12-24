@@ -41,7 +41,7 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 3, 
   - Beleg: test · tests/unit/main/explorer/markdown-index.test.ts · 0539658d2
 - [x] Die Rückfrage zu geänderten Dateien entspricht dem Clickdummy.
   - Prüfung: review · Abgleich mit `#ueberschreiben` · manual
-  - Beleg: screenshot · Rückfrage in der echten App bei 1280 und 1030 px, deutsch, gegen `#ueberschreiben` gesehen · 0539658d2
+  - Beleg: screenshot · ![Rückfrage, 1280 px](assets/04-ueberschreiben-1280.png) ![Rückfrage, 1030 px](assets/04-ueberschreiben-1030.png) · 77dd01e5e
 - [x] Nach „Behalten“ fragt ein Abruf zu derselben Datei erst wieder, wenn sich das Work Item in Azure DevOps geändert hat oder dort erledigt wurde (Entscheidung 23).
   - Prüfung: critical · Datei bleibt ohne Frage unverändert; neue Revision fragt wieder · manual
   - Beleg: test · kept-answers.test.ts · 0539658d2

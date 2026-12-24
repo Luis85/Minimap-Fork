@@ -1,34 +1,30 @@
-# 07: CI, Policies und Status eines Azure-PRs abrufen
+# 07: CI, Policies und Status eines Azure-PRs
 
-**What to build:** Die PR-Details zeigen Policies, Pipeline-Läufe und externe Status eines Azure-PRs, abgerufen auf Klick.
+**What to build:** Checks eines Azure-PRs stehen an derselben Stelle und in derselben Form wie die von GitHub und zählen für die Freigabe.
 
 **Type:** task
 
-**Blocked by:** 01, 06
+**Blocked by:** 06
 
 **Status:** needs-triage
 
-Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 2, 9, 10
+Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 9, 26 · [ADR 0052](../../../docs/adr/0052-pull-requests-ueber-eine-plattform.md)
 
-**Anforderungen:** A5, A6, A7, A10
-
-[#324](https://github.com/MichaelKayos/Minimap/pull/324) ist seit dem 23.12.2026 gemergt (Entscheidung 10); der Entwurf ist noch gegen diesen Stand zu prüfen.
+**Anforderungen:** A6, A10, A12
 
 ## Abnahmekriterien
 
-- [ ] Policies, Läufe und externe Status stehen mit Name und Zustand als Wort da, blockierende Policies sind als Pflicht benannt.
-  - Prüfung: standard · Fixture je Zustand · manual
-- [ ] „Bestanden“ gilt nur, wenn jede blockierende Policy genehmigt oder nicht anwendbar ist; fehlt eine Antwort, steht dort „unbekannt“.
+- [ ] Policies, Läufe und externe Status stehen mit Name und Zustand als Wort da; Pflicht ist benannt. GitHub-Checks nutzen dieselbe Darstellung.
+  - Prüfung: standard · Fixture je Zustand, beide Plattformen · manual
+- [ ] Bestanden gilt nur mit mindestens einem Check und wenn alle bestanden sind; eine fehlende oder unlesbare Antwort ist „unbekannt“.
   - Prüfung: critical · Unvollständige Antwort ist nie „bestanden“ · manual
-- [ ] Ein Lauf zu einem früheren Merge-Commit steht als „veraltet“ da.
-  - Prüfung: standard · Test mit anderem `sourceVersion` · manual
-- [ ] Der lokale Vergleich erscheint, ohne auf Azure DevOps zu warten; ein Wechsel des PRs bricht den Abruf ab.
-  - Prüfung: standard · Test mit verzögerter Antwort · manual
-- [ ] Fehlen Commits lokal, steht dort „Diff nicht verfügbar“ statt eines leeren Diffs.
-  - Prüfung: review · Vertrag unterscheidet beide Fälle · manual
-- [ ] Ohne Pflicht-Policies steht „Keine Pflicht-Policies“ da, nie „bestanden“.
-  - Prüfung: standard · Fixture mit rotem Lauf ohne Pflicht-Policy · manual
+- [ ] Ohne Checks steht das da, und Freigabe und Merge bleiben gesperrt wie bei GitHub.
+  - Prüfung: critical · Test beider Plattformen · manual
+- [ ] Ein Lauf zu einem früheren Merge-Commit steht als „veraltet“ da und zählt nicht als bestanden.
+  - Prüfung: critical · Test mit anderem `sourceVersion` · manual
+- [ ] Das Git-Kontrollzentrum zählt einen Azure-PR ohne geladenen CI-Stand als unbekannt, nicht als grün oder rot.
+  - Prüfung: standard · Test der Zähler · manual
 
 ## Comments
 
-2026-12-24 · Entscheidung 26 ändert den Ansatz: ein gemeinsamer PR-Teil für GitHub und Azure DevOps statt Azure neben GitHub. Kriterien und Zuschnitt werden neu gefasst, sobald der Umfang (Schreiben, Repositories) entschieden ist.
+2026-12-24 · Neu gefasst nach den Entscheidungen 26 bis 30.

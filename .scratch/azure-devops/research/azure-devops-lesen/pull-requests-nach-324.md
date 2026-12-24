@@ -1,6 +1,6 @@
 # Azure-PRs lesen: Entwurf gegen den Stand nach #324
 
-> Seit Entscheidung 26 (24.12.2026) gelten Abschnitt 3 und 6 nicht mehr: PRs beider Dienste nutzen denselben Teil. Die Stellen in Abschnitt 1, 2 und 4 bleiben als Fundliste für den Umbau gültig.
+> Seit Entscheidung 26 (24.12.2026) gelten die Abschnitte 3, 5 und 6 und die Spalten „Weg“ in Abschnitt 4 nicht mehr: PRs beider Dienste nutzen denselben Teil ([ADR 0052](../../../../docs/adr/0052-pull-requests-ueber-eine-plattform.md)). Die genannten Codestellen bleiben als Fundliste für den Umbau gültig.
 
 Vorarbeit zu den Tickets 06 und 07. Die Fragen in Abschnitt 6 entscheidet der Nutzer; was entschieden ist, steht im Plan.
 

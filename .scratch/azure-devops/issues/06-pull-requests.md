@@ -1,42 +1,42 @@
-# 06: Azure-PRs in der PR-Übersicht zeigen
+# 06: Azure-PRs in Übersicht und Details lesen
 
-**What to build:** Pull Requests des verbundenen Projekts erscheinen in der bestehenden Übersicht, nur lesend und getrennt von GitHub.
+**What to build:** Pull Requests des Repositorys aus `origin` stehen in der bestehenden Übersicht und öffnen dieselben sechs Reiter wie GitHub-PRs.
 
 **Type:** task
 
-**Blocked by:** 02
+**Blocked by:** 09
 
 **Status:** needs-triage
 
-Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 2, 8, 10, 11, 13
+Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 8, 15, 16, 26, 29 · [ADR 0052](../../../docs/adr/0052-pull-requests-ueber-eine-plattform.md)
 
-**Anforderungen:** A5, A7, A8, A10
-
-[#324](https://github.com/MichaelKayos/Minimap/pull/324) ist seit dem 23.12.2026 gemergt (Entscheidung 10); der Entwurf ist noch gegen diesen Stand zu prüfen. Vor dem Bau zu klären: was Entwicklung, Diskussion, Review und Historie zeigen (Entscheidung 17), und die Tabelle Aktion mal Zustand aus dem Plan.
+**Anforderungen:** A5, A8, A10, A12
 
 ## Abnahmekriterien
 
-- [ ] Offene Azure-PRs aller Repositories des Projekts und die letzten 200 abgeschlossenen stehen mit Repository, Nummer und Zustand in der Übersicht.
+- [ ] Offene PRs und die letzten 200 abgeschlossenen des Repositorys aus `origin` stehen mit `!Nummer`, Zustand und Kennung in der Übersicht; PRs anderer Repositories nicht.
   - Prüfung: standard · Fixture mit zwei Repositories · manual
-- [ ] Scheitert Azure DevOps, bleibt die GitHub-Liste unverändert und bedienbar, und umgekehrt.
-  - Prüfung: standard · Während eines Azure-Abrufs lässt sich ein GitHub-PR ändern · manual
-- [ ] Gespeicherte Zustände und Datensätze von vor diesem Ticket bleiben lesbar.
-  - Prüfung: critical · Test mit altem Zustand · manual
-- [ ] Für zugeordnete und ungeklärte PRs lehnt der Hauptprozess jede schreibende Aktion des Plans ab; die Oberfläche bietet sie nicht an.
-  - Prüfung: critical · Test je Zeile der Tabelle Aktion mal Zustand, direkt am Dienst · manual
-- [ ] Alle im Plan genannten Stellen nutzen das gemeinsame Prädikat statt `!pr.github`.
-  - Prüfung: review · Suche findet keine übrige Stelle ohne Begründung · manual
-- [ ] Ein PR eines anderen Repositorys mit gleichem Branchnamen blockiert weder Anlegen noch Aufräumen und macht Abhängigkeiten nicht mehrdeutig.
-  - Prüfung: standard · Test mit gleichem Branchnamen · manual
+- [ ] Ohne bestätigte Verbindung, bei fremdem Projekt in `origin` oder abgeschalteter Erweiterung geht kein Aufruf an den Dienst; der Grund steht als Wort da.
+  - Prüfung: critical · Kein az-Aufruf je Fall · manual
+- [ ] Ein Azure-PR zeigt dieselben sechs Reiter, Filter und lokalen Aktionen (Stern, Rang, Stufe, Arbeitsstand, Befunde) wie ein GitHub-PR im selben Zustand.
+  - Prüfung: critical · Ein Test prüft beide Plattformen mit denselben Erwartungen · manual
+- [ ] „Meine“ und die Suche finden Azure-PRs nach Konto, Autor, Nummer und Repository.
+  - Prüfung: standard · Test je Filter · manual
+- [ ] Die Details zeigen die volle Beschreibung und die Threads; Meldungen des Systems fehlen darin.
+  - Prüfung: standard · Fixture mit Beschreibung über 400 Zeichen · manual
+- [ ] Der lokale Vergleich erscheint, ohne auf Azure DevOps zu warten.
+  - Prüfung: standard · Test mit verzögerter Antwort · manual
+- [ ] Fehlen Commits lokal, steht dort „Diff nicht verfügbar“ statt eines leeren Diffs.
+  - Prüfung: review · Vertrag unterscheidet beide Fälle · manual
+- [ ] Scheitert ein Abruf, bleibt der letzte Stand mit Uhrzeit stehen und der Grund daneben.
+  - Prüfung: standard · Test je Grund · manual
+- [ ] Ein Agenten-Review ohne Arbeitskopie lässt sich wie bei GitHub vorbereiten.
+  - Prüfung: standard · Test mit Azure-PR · manual
 - [ ] Das GitHub-Kontrollzentrum zeigt und zählt keine Azure-PRs.
   - Prüfung: standard · Zähler bleiben gleich · manual
-- [ ] Abgeschaltet verhält sich die PR-Ansicht wie ohne die Erweiterung.
-  - Prüfung: standard · Bestehende PR-Tests sind grün · manual
-- [ ] Ein abgeschlossener Azure-PR wird einem lokalen PR nur bei gleichem Quell-Commit zugeordnet.
-  - Prüfung: critical · Test mit wiederverwendetem Branch `develop` · manual
-- [ ] Kurzform und alte Formen der Repository-Adresse werden erkannt; eine nicht lesbare Azure-Adresse gilt als ungeklärt.
-  - Prüfung: critical · Test je Form, kein lokaler Merge · manual
+- [ ] Texte aus Azure DevOps erscheinen als Text oder gefiltertes Markdown, nie als HTML.
+  - Prüfung: critical · Bösartige Beispiele bleiben Text · manual
 
 ## Comments
 
-2026-12-24 · Entscheidung 26 ändert den Ansatz: ein gemeinsamer PR-Teil für GitHub und Azure DevOps statt Azure neben GitHub. Kriterien und Zuschnitt werden neu gefasst, sobald der Umfang (Schreiben, Repositories) entschieden ist.
+2026-12-24 · Neu gefasst nach den Entscheidungen 26 bis 30.

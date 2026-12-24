@@ -46,10 +46,10 @@ Eine schon vorhandene eigene Datei wird in diesem Ticket nur überschrieben, wen
   - Beleg: test · backlog.test.ts: zwischen Lesen und Schreiben geändert, nicht überschrieben und genannt · 0539658d2
 - [x] Ist `<id>.md` belegt und nicht zuordenbar, nennt Minimap die Datei und meldet den Abruf als unvollständig.
   - Prüfung: critical · Fixtures: Merge-Konflikt, frühere Verbindung, neuere `schema_version` · manual
-  - Beleg: test · backlog.test.ts: „Dateien, die der Abruf nicht anfasst“ · 0539658d2
+  - Beleg: test · backlog.test.ts, „Dateien, die der Abruf nicht anfasst“: Merge-Konflikt, frühere Verbindung, neuere `schema_version` · 0539658d2
 - [x] „Abrufen“, Fortschritt und „Abbrechen“ entsprechen dem Clickdummy.
   - Prüfung: review · Abgleich je Zustand · manual
-  - Beleg: screenshot · Läuft und Abgebrochen in der echten App bei 1280 und 1030 px, deutsch, gegen `#laeuft` und `#abgebrochen` gesehen · 0539658d2
+  - Beleg: screenshot · ![Läuft, 1280 px](assets/03-laeuft-1280.png) ![Läuft, 1030 px](assets/03-laeuft-1030.png) ![Abgebrochen, 1280 px](assets/03-abgebrochen-1280.png) ![Abgebrochen, 1030 px](assets/03-abgebrochen-1030.png) · 77dd01e5e
 
 ## Comments
 

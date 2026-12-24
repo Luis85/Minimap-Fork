@@ -29,7 +29,7 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 7, 
   - Beleg: test · Journey backlog-aus-azure-devops-abrufen.e2e.mjs, Tastatur in AzureBacklog.test.ts · 0539658d2
 - [x] Die Seite entspricht dem abgenommenen Clickdummy aus 01.
   - Prüfung: review · Abgleich je Zustand · manual
-  - Beleg: screenshot · Liste in der echten App bei 1280 und 1030 px, deutsch, gegen `#backlog` gesehen; Abweichungen nur nach Entscheidung 24 und 25 · 0539658d2
+  - Beleg: screenshot · ![Liste, 1280 px](assets/05-liste-1280.png) ![Liste, 1030 px](assets/05-liste-1030.png), Abweichungen nur nach Entscheidung 24 und 25 · 77dd01e5e
 - [x] Die Datei eines Bugs enthält auch den Text aus „Repro Steps“; ein Prozess ohne dieses Feld lässt den Abruf nicht scheitern (Entscheidung 21).
   - Prüfung: standard · Fixture mit und ohne Feld · manual
   - Beleg: test · backlog-file.test.ts und azure-cli.test.ts, mit und ohne Feld · 0539658d2

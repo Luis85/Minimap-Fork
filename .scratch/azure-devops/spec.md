@@ -1,6 +1,6 @@
 ---
 title: "Azure DevOps"
-description: "Minimap liest Backlog, Pull Requests und CI-Status eines verbundenen Azure-DevOps-Projekts über die az CLI."
+description: "Minimap liest das Backlog eines verbundenen Azure-DevOps-Projekts und behandelt dessen Pull Requests wie die von GitHub, über die az CLI."
 epic: "integrations"
 ---
 
@@ -10,7 +10,7 @@ Eine abschaltbare Kern-Erweiterung verbindet einen Ordner mit einem Azure-DevOps
 
 ## Pläne
 
-- [Azure DevOps lesen](specs/azure-devops-lesen.md): Backlog, Pull Requests, CI und Status, nur lesend.
+- [Azure DevOps lesen](specs/azure-devops-lesen.md): Backlog lesen; Pull Requests, CI und Status wie bei GitHub.
 
 ## Nicht hier
 
