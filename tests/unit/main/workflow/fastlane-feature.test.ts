@@ -9,7 +9,7 @@ import { memoryAppData } from '@tests/fakes/app-data'
 import { memoryFiles } from '@tests/fakes/memory-files'
 
 const root = absolutePath('/projects/demo')
-const path = '.scratch/eilig/issues/01-a.md'
+const folder = '.scratch/eilig'
 const marked = '---\nfastlane: true\n---\n\n# Eilig\n'
 
 function setup(spec: string | undefined, statuses: string[], changes: Partial<WorkflowSnapshot> = {}) {
@@ -30,7 +30,7 @@ function setup(spec: string | undefined, statuses: string[], changes: Partial<Wo
       ...changes
     }
   })
-  return { read, ask: () => fastlaneFeature(parts, root, path) }
+  return { read, ask: () => fastlaneFeature(parts, root, folder) }
 }
 
 describe('Vorrang eines Features', () => {

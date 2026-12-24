@@ -179,7 +179,7 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
         ...sources,
         environment,
         page: () => pageOf(environment),
-        feature: (ticket) => fastlaneFeature(parts, environment, ticket)
+        feature: (folder) => fastlaneFeature(parts, environment, folder)
       }),
       manualRepeat: (ticket) => parts.board?.state.reviewHistory?.record(environment, ticket, 'repeat'),
       environment,

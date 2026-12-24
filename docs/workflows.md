@@ -226,7 +226,7 @@ Ab dem ersten Schritt gehört der Ordner zum Lauf: Was seine Session dort liegen
 
 - **Zwei Fastlanes** ordnet nur das Alter, nicht die Priorität.
 
-**Fastlane** (`src/main/workflows/fastlane/`, workflows/88): Arbeitet ein Autopilot an einem Pull Request mit dem Label `fastlane`, ruhen die Läufe aller übrigen Autopiloten des Rechners, in jeder offenen Umgebung, und nur an diesem Pull Request startet noch etwas, auch seine Review. Ein Lauf, der auf ein Ticket eines als Fastlane markierten Features auslöst, zählt ebenso. Was angehalten wird und was nicht, steht unter [Anhalten durch Minimap](#anhalten-durch-minimap).
+**Fastlane** (`src/main/workflows/fastlane/`, workflows/88): Arbeitet ein Autopilot an einem Pull Request mit dem Label `fastlane`, ruhen die Läufe aller übrigen Autopiloten des Rechners, in jeder offenen Umgebung, und nur an diesem Pull Request startet noch etwas, auch seine Review. Ein Autopilot, der auf ein Ticket oder die `spec.md` eines als Fastlane markierten Features auslöst, zählt ebenso; eines aus einem Ereignis wie `ticket.moved` erkennt Minimap nicht. Was angehalten wird und was nicht, steht unter [Anhalten durch Minimap](#anhalten-durch-minimap).
 
 - **Aus dem Stand, nicht aus Ereignissen:** In jedem Takt leitet Minimap aus Laufjournal, Stapel und gelesenem GitHub ab, wer hält, und gleicht nur die Differenz aus. Ein verpasstes Ereignis oder ein Neustart ändert darum nichts.
 - **Es wartet**, was nicht zur Fastlane gehört. Es geht nicht verloren, zählt nicht für „Starts am Tag“, und was währenddessen dazukommt, setzt keinen Autopiloten aus (`held`). Ein Lauf an etwas anderem nimmt der Fastlane keinen Platz unter „Gleichzeitig“.
@@ -234,7 +234,7 @@ Ab dem ersten Schritt gehört der Ordner zum Lauf: Was seine Session dort liegen
 - **Wartet die Fastlane auf einen Menschen**, geht die übrige Arbeit ebenfalls weiter: Einer ihrer Läufe braucht dich und keiner arbeitet, oder ihr letzter Lauf endete ohne Ergebnis. Arbeitet wieder einer, halten die übrigen erneut an.
 - **Zwischen zwei Läufen**, etwa nach „Umsetzen“ und vor „Review“, bleibt der Halt mindestens zwei Minuten und bis ein danach begonnenes Lesen von GitHub nichts Neues bringt. Läuft die CI, bleibt er bis zu zwei Stunden; wartet etwas an der Fastlane, bis zu 30 Minuten.
 - **GitHub nicht lesbar:** Das allein beginnt und beendet keinen Halt; es gelten die zuletzt gelesenen Labels. Nach dem Ende des letzten Laufs bleibt er höchstens 30 Minuten.
-- **Nach einem Neustart** wartet Angehaltenes eine Minute, ob sich seine Fastlane zeigt. Ist ihre Umgebung zu, geht es weiter, und es hält wieder an, wenn sie öffnet und dort ein Lauf arbeitet.
+- **Nach einem Neustart** wartet Angehaltenes eine Minute, ob sich seine Fastlane zeigt. Bis GitHub gelesen ist, bleibt es angehalten, solange ein Lauf arbeitet, und nichts Neues hält an. Ist ihre Umgebung zu, geht es weiter, und es hält wieder an, wenn sie öffnet und dort ein Lauf arbeitet.
 - **Zwei Fastlanes** kommen nacheinander, die ältere zuerst. Die zweite startet erst, wenn die erste abgenommen ist oder auf einen Menschen wartet, und vor der übrigen Arbeit. Lässt sich ihr angehaltener Lauf 30 Minuten lang nicht wecken, geht die übrige Arbeit vor.
 - **Setzt du einen angehaltenen Lauf selbst fort,** arbeitet er bis zum Ende dieses Halts weiter.
 

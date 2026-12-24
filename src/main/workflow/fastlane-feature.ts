@@ -5,7 +5,7 @@
  */
 import type { AbsolutePath } from '../../shared/brands'
 import { columnOf, isOpenWork, isReviewColumn } from '../../shared/workflow/board'
-import { featureInfo, ticketLocation } from '../../shared/workflow/markdown'
+import { featureInfo } from '../../shared/workflow/markdown'
 import type { Ticket, WorkflowConfig } from '../../shared/workflow/model'
 import { relativePath } from '../../shared/workflow/paths'
 import type { BoardConfig } from '../ports/board-config'
@@ -22,15 +22,13 @@ interface Parts {
 const unfinished = (ticket: Ticket, config: WorkflowConfig) =>
   isOpenWork(ticket) && !isReviewColumn(columnOf(ticket, config), config)
 
-/** `undefined`: Die `spec.md` oder ein Ticket ist gerade nicht lesbar. Das Board liest es nur für ein markiertes Feature. */
+/** `folder`: der Ordner des Features. `undefined`: Die `spec.md` oder ein Ticket ist gerade nicht lesbar. Das Board liest es nur für ein markiertes Feature. */
 export async function fastlaneFeature(
   parts: Parts,
   environment: AbsolutePath,
-  ticket: string
+  folder: string
 ): Promise<boolean | undefined> {
-  const feature = ticketLocation(ticket)?.feature
-  if (feature === undefined) return false
-  const folder = ticket.split('/').slice(0, -2).join('/')
+  const feature = folder.split('/').at(-1) ?? ''
   const path = relativePath(`${folder}/spec.md`)
   if (path === undefined) return false
   const spec = await parts.files.readText(environment, path)

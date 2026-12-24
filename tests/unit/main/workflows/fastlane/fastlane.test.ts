@@ -21,10 +21,10 @@ async function halted() {
 }
 
 describe('Ein Feature als Fastlane', () => {
-  async function feature() {
+  async function feature(trigger = ticket('eilig')) {
     const office = rechner()
     const [left, right] = [office.place('links'), office.place('rechts')]
-    const [slow, fast] = [left.autopilot('umsetzen'), right.autopilot('ticket', ticket('eilig'))]
+    const [slow, fast] = [left.autopilot('umsetzen'), right.autopilot('ticket', trigger)]
     slow.run('alt', 1)
     right.state.feature = true
     fast.run('eilig')
@@ -42,6 +42,11 @@ describe('Ein Feature als Fastlane', () => {
     right.state.feature = false
     await tick(left)
     expect(status('alt')).toBe('running')
+  })
+
+  it('gilt auch für einen Autopiloten, der auf die spec.md des Features hört', async () => {
+    const { status } = await feature({ kind: 'feature', path: '.scratch/eilig/spec.md' })
+    expect(status('alt')).toBe('paused')
   })
 
   it('lässt keinem Ticket eines anderen Features den Vortritt', async () => {
@@ -69,6 +74,23 @@ describe('Nach dem Start der App', () => {
     await tick(left, 1.5)
     expect(status('alt')).toBe('running')
     expect(left.seat.turnOf(slow.row, slow.item(4))).toBe('free')
+  })
+
+  it('hält nichts Neues an, solange GitHub nicht gelesen ist: Es könnte die Fastlane selbst sein', async () => {
+    const { restart, status, tick, left, right, slow } = await halted()
+    left.controls.halts.halt.mockResolvedValue({ reason: 'taken-over' })
+    // Er stünde in der Reihe vor der Fastlane, und sein Halt gelang nicht.
+    slow.run('übernommen', 3)
+    await tick(left)
+    restart()
+    for (const { state } of [left, right]) state.offline = true
+    left.sit()
+    right.sit()
+    right.controls.halts.halt.mockClear()
+    await tick(left)
+    await tick(left, 5)
+    expect([status('alt'), status('übernommen'), status('eilig')]).toEqual(['paused', 'running', 'running'])
+    expect(right.controls.halts.halt).not.toHaveBeenCalled()
   })
 
   it('hält wieder an, wenn die Umgebung der Fastlane später öffnet', async () => {

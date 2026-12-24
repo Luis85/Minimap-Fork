@@ -16,9 +16,8 @@ import type { Deferred } from '../triggers/deferred'
 import type { LaneSource, Turn } from '../triggers/lane'
 import { createStack } from '../triggers/stack'
 import type { Activation } from '../triggers/storage'
-import { ticketOf } from '../triggers/ticket-runs'
-import { byEntry, holding } from './lanes'
-import { createSurvey, firstAt, type Controls, type Member, type Place, type Seen } from './survey'
+import { byEntry, holding, type Lane } from './lanes'
+import { createSurvey, featureOfRun, firstAt, type Controls, type Member, type Place, type Seen } from './survey'
 
 /** So lange nach dem Start der App bleibt Angehaltenes, bis sich zeigt, ob seine Fastlane noch arbeitet. */
 const STARTING = 60_000
@@ -54,13 +53,16 @@ export function createFastlane(data: Pick<WorkflowProfile, 'runs' | 'triggers'>,
   const lost = () => !decided && someHalted()
   const starting = () => lost() && now() - born < STARTING
 
-  /** Die Fastlane, die jetzt hält: bei mehreren der ältere Eintrag. */
-  function first(): string | undefined {
+  /**
+   * Die Fastlane, die jetzt hält: bei mehreren der ältere Eintrag. Ist GitHub seit dem Start der App noch nicht gelesen,
+   * kann es jeder Lauf sein, der arbeitet (`marked` fehlt): Dann bleibt es, wie es ist.
+   */
+  function first(): Lane | undefined {
     const unknown = lost()
     const all = survey.lanes().filter((lane) => holding(lane, unknown || lane.key === turn, now()))
-    return all.toSorted(byEntry)[0]?.key
+    return all.toSorted(byEntry)[0]
   }
-  const holder = () => first() ?? turn
+  const holder = () => first()?.key ?? turn
 
   function give(key: string | undefined) {
     decided = true
@@ -133,11 +135,11 @@ export function createFastlane(data: Pick<WorkflowProfile, 'runs' | 'triggers'>,
 
   async function pass() {
     if (!(await survey.look())) return
-    const key = first()
-    if (key !== undefined) {
-      stuck.delete(key)
-      give(key)
-    } else if (starting()) return
+    const lane = first()
+    if (lane?.marked) {
+      stuck.delete(lane.key)
+      give(lane.key)
+    } else if (lane || starting()) return
     else if (turn !== undefined || someHalted()) await handOver()
     act()
   }
@@ -193,9 +195,9 @@ export function createFastlane(data: Pick<WorkflowProfile, 'runs' | 'triggers'>,
     holds: () => holder() !== undefined || starting(),
     started(run) {
       survey.add(member, run)
-      const key = first()
-      if (key === undefined || survey.workOfRun({ member, run })?.key !== key) return
-      give(key)
+      const lane = first()
+      if (!lane?.marked || survey.workOfRun({ member, run })?.key !== lane.key) return
+      give(lane.key)
       void settle().catch(() => undefined)
     }
   })
@@ -231,7 +233,7 @@ export function createFastlane(data: Pick<WorkflowProfile, 'runs' | 'triggers'>,
       })
       const lead = survey.seen().find((one) => key !== undefined && survey.workOfRun(one)?.key === key)
       return {
-        fastlane: lead && { ...entry(lead.member, lead.run.runId, lead.run.pull), ticket: ticketOf(lead.run) },
+        fastlane: lead && { ...entry(lead.member, lead.run.runId, lead.run.pull), feature: featureOfRun(lead.run) },
         halted: survey
           .seen()
           .flatMap(({ member, run, halted }) => (halted ? [entry(member, run.runId, run.pull)] : [])),

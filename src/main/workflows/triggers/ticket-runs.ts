@@ -26,7 +26,7 @@ function holds(run: WorkflowRun): boolean {
 }
 
 /** Das Ticket, auf das der Workflow des Laufs auslöst; nur um dieses geht es beim Anspruch. */
-export function ticketOf(run: WorkflowRun): string | undefined {
+function ticketOf(run: WorkflowRun): string | undefined {
   const trigger = triggerOf(run.definition)
   return trigger?.kind === 'ticket' ? trigger.path : undefined
 }

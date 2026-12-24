@@ -65,7 +65,7 @@ describe('Dasselbe Repository in zwei Umgebungen', () => {
   })
 })
 
-it('hält zwischen „Umsetzen“ und „Review“ durch und geht weiter, wenn danach nichts mehr kommt', async () => {
+it('hält zwischen „Umsetzen“ und „Review“ durch und geht mit done weiter', async () => {
   const { open, stands, settles, until } = office()
   const first = await open({ root: one })
   const second = await open({ root: two, definitions: [...only('implement'), ...only('review')] })
@@ -89,5 +89,30 @@ it('hält zwischen „Umsetzen“ und „Review“ durch und geht weiter, wenn d
   second.sessions.set('resting')
   const done = { ...checked, labels: labels('ready-for-dev', 'fastlane', 'done') }
   await second.read(done)
+  await stands(first, { 5: WORKS })
+})
+
+it('hält nach einem fertigen Lauf noch durch und geht ohne done weiter, wenn nichts mehr kommt', async () => {
+  const { open, stands, settles, until } = office()
+  const first = await open({ root: one })
+  const second = await open({ root: two, definitions: only('implement') })
+  await first.read(ready(5))
+  await stands(first, { 5: WORKS })
+  await second.read(lane(3))
+  await stands(first, { 5: HALTED })
+  await until(() => expect(standing(second, 3)).toBe(WORKS))
+  second.sessions.set('resting')
+  const checked = lane.checked(3)
+  await second.read(checked)
+  await second.tick()
+  vi.setSystemTime(Date.now() + 2 * MINUTE)
+  await second.read(checked)
+  await stands(second, { 3: 'completed' })
+  await settles()
+  vi.setSystemTime(Date.now() + MINUTE)
+  await settles()
+  expect(first.halting.log).toEqual(['end session-1'])
+  vi.setSystemTime(Date.now() + 2 * MINUTE)
+  await second.read(checked)
   await stands(first, { 5: WORKS })
 })

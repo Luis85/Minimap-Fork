@@ -80,8 +80,8 @@ interface Setup {
   readonly root?: AbsolutePath
   /** Die Fastlane des Rechners (workflows/88), eine für alle seine Umgebungen. */
   readonly fastlane?: ReturnType<typeof createFastlane>
-  /** Ob das Feature eines Tickets Vorrang hat. */
-  readonly feature?: (ticket: string) => Promise<boolean | undefined>
+  /** Ob das Feature in diesem Ordner Vorrang hat. */
+  readonly feature?: (folder: string) => Promise<boolean | undefined>
 }
 const workflow = ({ step, on }: Setup): WorkflowDefinition => ({
   id: 'umsetzen',

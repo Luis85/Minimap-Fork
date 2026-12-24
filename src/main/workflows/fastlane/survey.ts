@@ -7,6 +7,7 @@ import { isDone, isFastlane } from '../../../shared/pr-labels'
 import { haltOf } from '../../../shared/workflows/halt'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
 import type { PullOrigin } from '../../../shared/workflows/pull-origin'
+import { triggerOf } from '../../../shared/workflows/triggers'
 import type { WindowConnection } from '../../ports/connection'
 import type { WatchedPull } from '../../ports/pull-request-watch'
 import type { WorkflowProfile } from '../../ports/workflow-profile'
@@ -16,7 +17,6 @@ import { ongoing } from '../triggers/admission'
 import type { FactSources } from '../triggers/facts-wait'
 import type { ClaimSource } from '../triggers/pull-claim'
 import type { Activation } from '../triggers/storage'
-import { ticketOf } from '../triggers/ticket-runs'
 import type { Lane, LaneReading, LaneRun } from './lanes'
 
 /** Eine Umgebung, wie der Hauptprozess sie zeigt. */
@@ -24,8 +24,8 @@ export interface Place extends Pick<FactSources, 'facts'>, ClaimSource {
   environment: AbsolutePath
   /** Ihr Fenster; ohne eines ist sie zu, und ihre Läufe zählen nicht. */
   page(): WindowConnection | undefined
-  /** Ob das Feature dieses Tickets Vorrang hat und noch nicht abgenommen ist; ohne Wert ist es gerade nicht lesbar. */
-  feature?: ((ticket: string) => Promise<boolean | undefined>) | undefined
+  /** Ob das Feature in diesem Ordner Vorrang hat und noch nicht abgenommen ist; ohne Wert ist es gerade nicht lesbar. */
+  feature?: ((folder: string) => Promise<boolean | undefined>) | undefined
 }
 
 /** Was die Fastlane vom Laufmonitor der Umgebung braucht. */
@@ -61,6 +61,14 @@ type Stored = Pick<WorkflowProfile, 'runs' | 'triggers'>
 const stampOf = ({ runId, checkpoints }: WorkflowRun) => runId + ':' + String(checkpoints.length)
 export const firstAt = ({ checkpoints }: WorkflowRun) => checkpoints[0]?.at ?? 0
 
+/** Der Ordner des Features, an dessen Ticket oder `spec.md` der Auslöser hängt. */
+function featureOf(trigger: ReturnType<typeof triggerOf>): string | undefined {
+  if (trigger?.kind === 'ticket') return trigger.path.split('/').slice(0, -2).join('/')
+  return trigger?.kind === 'feature' ? trigger.path.split('/').slice(0, -1).join('/') : undefined
+}
+export const featureOfRun = (run: WorkflowRun) => featureOf(triggerOf(run.definition))
+const featureKey = ({ place }: Member, folder: string) => `${place.environment}:${folder}`
+
 export function createSurvey(data: Stored) {
   const members = new Map<AbsolutePath, Member>()
   /** Der zuletzt gelesene Stand je Umgebung: Ein gescheitertes Lesen nimmt niemandem den Vorrang. */
@@ -95,21 +103,17 @@ export function createSurvey(data: Stored) {
     return { key: keyOf(member, pull), marked, github: { reading } }
   }
 
-  /** `…/<Feature>/issues/<Ticket>.md`: der Ordner des Features, je Umgebung. */
-  const featureKey = ({ place }: Member, ticket: string) =>
-    `${place.environment}:${ticket.split('/').slice(0, -2).join('/')}`
-
   /** Nach dem Merge ist die Arbeit an der Fastlane getan: Ein Lauf danach gehört nicht mehr zu ihr. */
-  function workOf(member: Member, pull: PullOrigin | undefined, ticket: string | undefined): Work | undefined {
+  function workOf(member: Member, pull: PullOrigin | undefined, feature: string | undefined): Work | undefined {
     if (pull) return pull.mergedInto ? undefined : pullWork(member, pull)
-    if (ticket === undefined) return undefined
-    const key = featureKey(member, ticket)
+    if (feature === undefined) return undefined
+    const key = featureKey(member, feature)
     return { key, marked: features.get(key) }
   }
 
-  const workOfRun = ({ member, run }: Pick<Seen, 'member' | 'run'>) => workOf(member, run.pull, ticketOf(run))
+  const workOfRun = ({ member, run }: Pick<Seen, 'member' | 'run'>) => workOf(member, run.pull, featureOfRun(run))
   const workOfItem = (member: Member, { trigger }: Row, pull: PullOrigin | undefined) =>
-    workOf(member, pull, trigger.kind === 'ticket' ? trigger.path : undefined)
+    workOf(member, pull, featureOf(trigger))
 
   function laneRun({ run, halted }: Seen): LaneRun {
     const last = run.checkpoints.at(-1)
@@ -164,13 +168,13 @@ export function createSurvey(data: Stored) {
   }
 
   async function readFeatures() {
-    const tickets = new Map<string, () => Promise<boolean | undefined> | undefined>()
-    const add = (member: Member, ticket: string | undefined) => {
-      if (ticket !== undefined) tickets.set(featureKey(member, ticket), () => member.place.feature?.(ticket))
+    const asks = new Map<string, () => Promise<boolean | undefined> | undefined>()
+    const add = (member: Member, feature: string | undefined) => {
+      if (feature !== undefined) asks.set(featureKey(member, feature), () => member.place.feature?.(feature))
     }
-    for (const { member, row } of rows) add(member, row.trigger.kind === 'ticket' ? row.trigger.path : undefined)
-    for (const { member, run } of seen) if (ongoing(run)) add(member, ticketOf(run))
-    for (const [key, ask] of tickets) {
+    for (const { member, row } of rows) add(member, featureOf(row.trigger))
+    for (const { member, run } of seen) if (ongoing(run)) add(member, featureOfRun(run))
+    for (const [key, ask] of asks) {
       const marked = await ask()?.catch(() => undefined)
       if (marked !== undefined) features.set(key, marked)
     }
