@@ -28,6 +28,17 @@ interface Placed {
   folder?: string
 }
 
+/** Der gemeinsame Stand nach fremden Änderungen; `cards`: wie viele Knoten nur der Editor zeigt. */
+export interface MergedBoard {
+  board: Board
+  cards?: number
+}
+
+/** Eine geschriebene Datei. `merged` nur, wenn sie außen geändert war: Das steht jetzt darin. */
+export interface SavedWhiteboard extends WhiteboardFile {
+  merged?: MergedBoard
+}
+
 export interface ListedWhiteboard extends WhiteboardFile, Placed {
   page?: WhiteboardPage
 }
@@ -56,13 +67,14 @@ export interface WhiteboardList {
  * Wohin gespeichert wird.
  * - `new`: eine neue Datei mit diesem Namen; gibt es ihn schon, `exists`.
  * - `page`: eine neue Datei mit dem Namen der Seite; ist er vergeben, zählt er weiter.
- * - `file`: die Datei `path`, solange sie noch `version` ist, sonst `changed`; `version` `null` überschreibt nach
- *   Rückfrage.
+ * - `file`: die Datei `path`, solange sie noch `version` ist, sonst `changed`. Mit `base`, dem zuletzt gelesenen oder
+ *   geschriebenen Stand, kommen beide Seiten zusammen; `changed` heißt dann: Konflikt am selben Eintrag, unlesbar oder
+ *   gelöscht. `version` `null` überschreibt nach Rückfrage, mit `base` nur, was strittig ist.
  */
 export type WhiteboardTarget =
   | { kind: 'new'; name: string }
   | { kind: 'page'; page: WhiteboardPage }
-  | { kind: 'file'; path: EntryPath; version: string | null; page?: WhiteboardPage }
+  | { kind: 'file'; path: EntryPath; version: string | null; base?: Board; page?: WhiteboardPage }
 
 export interface WhiteboardSave {
   board: Board

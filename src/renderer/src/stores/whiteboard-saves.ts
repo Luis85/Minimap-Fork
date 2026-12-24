@@ -5,7 +5,8 @@
  */
 import { defineStore } from 'pinia'
 import { watch } from 'vue'
-import type { WhiteboardReason, WhiteboardTarget } from '../../../shared/whiteboard/saved'
+import { rebased, type Board } from '../../../shared/whiteboard/board'
+import type { SavedWhiteboard, WhiteboardReason } from '../../../shared/whiteboard/saved'
 import { withinLimits } from '../../../shared/whiteboard/schema'
 import { api } from '../app/api'
 import { m } from '../composables/use-i18n'
@@ -21,6 +22,31 @@ interface Attempt {
   result: Promise<boolean>
 }
 
+/** Wohin geschrieben wird, wie der Vertrag es annimmt. */
+type Target = Parameters<typeof api.whiteboards.save>[0]['target']
+type FileTarget = Extract<Target, { kind: 'file' }>
+
+/** Eine Kopie zum Verschicken, ohne die Hüllen der Oberfläche. */
+const plain = ({ strokes, notes }: Board) => ({
+  strokes: strokes.map((stroke) => ({ ...stroke, points: [...stroke.points] })),
+  notes: notes.map((note) => ({ ...note }))
+})
+
+/**
+ * Die Datei steht mit `sent` da, zusammengeführt vielleicht mit mehr. Was seit dem Absenden dazukam, bleibt auf der
+ * Fläche und gilt weiter als ungespeichert.
+ */
+function settle(now: Drawing, sent: Board, { merged, ...file }: SavedWhiteboard): void {
+  if (merged) {
+    now.board = rebased(merged.board, { from: sent, to: now.board ?? sent })
+    now.saved = { file, ...merged }
+    return
+  }
+  // Karten bleiben beim Speichern in der Datei stehen, in einer neuen gibt es keine.
+  const cards = now.saved?.file.path === file.path && !now.saved.missing ? now.saved.cards : undefined
+  now.saved = { file, board: sent, ...(cards && { cards }) }
+}
+
 export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
   const store = useWhiteboardStore()
   const editing = useEditingStore()
@@ -28,24 +54,26 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
   const running = new Map<Drawing, Attempt>()
 
   /** Schreibt die Zeichnung, wie sie jetzt ist. `undefined`: Sie steht in der Datei; sonst merkt sie sich den Grund. */
-  async function write(drawing: Drawing, target: WhiteboardTarget): Promise<WhiteboardReason | undefined> {
+  async function write(drawing: Drawing, target: Target): Promise<WhiteboardReason | undefined> {
     const { board } = drawing
     if (!board) return undefined
     const stillHere = environments.staysHere()
-    const strokes = board.strokes.map((stroke) => ({ ...stroke, points: [...stroke.points] }))
-    const notes = board.notes.map((note) => ({ ...note }))
     const file = withinLimits(board)
-      ? await api.whiteboards.save({ board: { strokes, notes }, target }).catch(() => ({ reason: 'failed' as const }))
+      ? await api.whiteboards.save({ board: plain(board), target }).catch(() => ({ reason: 'failed' as const }))
       : { reason: 'too-large' as const }
     if (!stillHere()) return 'failed'
     const now = store.today(drawing)
     now.problem = 'reason' in file ? file.reason : undefined
     if ('reason' in file) return file.reason
     now.loadProblem = undefined
-    // Karten bleiben beim Speichern in der Datei stehen, in einer neuen gibt es keine.
-    const cards = now.saved?.file.path === file.path && !now.saved.missing ? now.saved.cards : undefined
-    now.saved = { file, board, ...(cards && { cards }) }
+    settle(now, board, file)
     return undefined
+  }
+
+  /** Ebenso in eine außen geänderte Datei: mit dem zuletzt gelesenen oder geschriebenen Stand als Grundlage. */
+  function merge(drawing: Drawing, target: FileTarget): Promise<WhiteboardReason | undefined> {
+    const base = store.today(drawing).saved?.board
+    return write(drawing, base ? { ...target, base: plain(base) } : target)
   }
 
   /** Läuft für diese Zeichnung schon eines, folgt `run` darauf und schreibt, was seitdem dazukam. */
@@ -126,5 +154,5 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
     { flush: 'sync' }
   )
 
-  return { write, save, confirm, askBeforeLeaving }
+  return { write, merge, save, confirm, askBeforeLeaving }
 })

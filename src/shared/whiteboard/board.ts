@@ -60,6 +60,42 @@ export function united(base: Board, more: Board): Board {
   return strokes === base.strokes && notes === base.notes ? base : { strokes, notes }
 }
 
+/** Die Felder, die sich von `from` nach `to` änderten. */
+function changes<T extends object>(from: T, to: T): Partial<T> {
+  if (from === to) return {}
+  const before = from as Readonly<Record<string, unknown>>
+  return Object.fromEntries(Object.entries(to).filter(([key, value]) => value !== before[key])) as Partial<T>
+}
+
+function followed<T extends { id: string }>(base: readonly T[], from: readonly T[], to: readonly T[]): readonly T[] {
+  if (from === to) return base
+  const before = new Map(from.map((item) => [item.id, item]))
+  const after = new Map(to.map((item) => [item.id, item]))
+  const known = new Set(base.map(({ id }) => id))
+  const kept = base.flatMap((item) => {
+    const old = before.get(item.id)
+    const now = after.get(item.id)
+    if (!old) return [item]
+    return now ? [{ ...item, ...changes(old, now) }] : []
+  })
+  // Was in `base` fehlt, ist neu oder dort gelöscht; seitdem geändert bleibt es.
+  const more = to.filter((item) => {
+    const old = before.get(item.id)
+    return !known.has(item.id) && (!old || Object.keys(changes(old, item)).length > 0)
+  })
+  return [...kept, ...more]
+}
+
+/**
+ * `base` und darauf, was sich von `from` nach `to` änderte: Während des Schreibens wurde weitergezeichnet, und die Datei
+ * enthält inzwischen mehr als `from`.
+ */
+export function rebased(base: Board, { from, to }: { from: Board; to: Board }): Board {
+  const strokes = followed(base.strokes, from.strokes, to.strokes)
+  const notes = followed(base.notes, from.notes, to.notes)
+  return strokes === base.strokes && notes === base.notes ? base : { strokes, notes }
+}
+
 export function withoutNote(board: Board, id: string): Board {
   return { ...board, notes: board.notes.filter((note) => note.id !== id) }
 }

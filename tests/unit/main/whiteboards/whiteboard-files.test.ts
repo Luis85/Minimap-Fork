@@ -67,6 +67,67 @@ describe('Whiteboard speichern: nichts geht verloren', () => {
     expect(await whiteboards.open(ROOT, file.path)).toMatchObject({ board })
   })
 
+  it('mit der Grundlage kommt zusammen, was beide Seiten änderten; die Antwort trägt den neuen Stand', async () => {
+    const { whiteboards, files } = setUp()
+    const file = await saved(whiteboards)
+    const foreign: Board = { ...board, strokes: [...board.strokes, { ...board.strokes[0]!, id: 'fremd' }] }
+    const other = { kind: 'file', path: file.path, version: file.version } as const
+    await whiteboards.save(ROOT, { board: foreign, target: other })
+    const mine: Board = { ...board, notes: [{ id: 'n1', x: 10, y: 20, text: 'Neu' }] }
+    expect(await whiteboards.save(ROOT, { board: mine, target: other })).toEqual({ reason: 'changed' })
+    const answer = await whiteboards.save(ROOT, { board: mine, target: { ...other, base: board } })
+    const both = { strokes: foreign.strokes, notes: mine.notes }
+    expect(answer).toMatchObject({ path: file.path, merged: { board: both } })
+    const read = await files.readText(ROOT, file.path)
+    expect('version' in read && read.version).toBe('version' in answer && answer.version)
+    expect(await whiteboards.open(ROOT, file.path)).toMatchObject({ board: both })
+  })
+
+  it('schreibt nur gegen den eben gelesenen Stand: Ändert sich die Datei dazwischen, liest es neu', async () => {
+    const { whiteboards, files } = setUp()
+    const file = await saved(whiteboards)
+    const write = async (id: string) => {
+      const now = await whiteboards.open(ROOT, file.path)
+      if ('reason' in now) throw new Error(now.reason)
+      const strokes = [...now.board.strokes, { ...board.strokes[0]!, id }]
+      const target = { kind: 'file', path: file.path, version: now.file.version } as const
+      await whiteboards.save(ROOT, { board: { ...now.board, strokes }, target })
+    }
+    await write('erster')
+    let raced = false
+    const racing = createWhiteboardFiles({
+      files: {
+        ...files,
+        // Erst ist gelesen, dann schreibt der andere, dann kommt das eigene Schreiben.
+        readText: async (...args) => {
+          const read = await files.readText(...args)
+          if (!raced) {
+            raced = true
+            await write('zweiter')
+          }
+          return read
+        }
+      }
+    })
+    const target = { kind: 'file', path: file.path, version: file.version, base: board } as const
+    const answer = await racing.save(ROOT, { board: { ...board, notes: [] }, target })
+    const strokes = [{ id: 's1' }, { id: 'erster' }, { id: 'zweiter' }]
+    expect(answer).toMatchObject({ merged: { board: { strokes, notes: [] } } })
+  })
+
+  it('unlesbar oder gelöscht fragt auch mit Grundlage zuerst, danach entsteht die Datei neu', async () => {
+    const { whiteboards, files } = setUp()
+    const file = await saved(whiteboards)
+    const target = { kind: 'file', path: file.path, version: file.version, base: board } as const
+    await files.writeText(ROOT, file.path, 'kaputt', 'any')
+    expect(await whiteboards.save(ROOT, { board, target })).toEqual({ reason: 'changed' })
+    expect(await whiteboards.save(ROOT, { board, target: { ...target, version: null } })).toHaveProperty('version')
+    await files.remove(ROOT, entryPath('Whiteboards'), { recursive: true })
+    expect(await whiteboards.save(ROOT, { board, target })).toEqual({ reason: 'changed' })
+    expect(await whiteboards.save(ROOT, { board, target: { ...target, version: null } })).toHaveProperty('version')
+    expect(await whiteboards.open(ROOT, file.path)).toMatchObject({ board })
+  })
+
   it('Pinsel und Textmarker des Editors behalten ihren Stil, neu angelegt wie nach dem Löschen der Datei', async () => {
     const { whiteboards, files, text } = setUp()
     const styled: Board = {

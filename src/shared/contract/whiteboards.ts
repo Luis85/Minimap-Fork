@@ -37,12 +37,15 @@ const target = schemaOf<WhiteboardTarget>()(
       kind: v.literal('file'),
       path: filledEntry,
       version: v.nullable(version),
+      base: v.exactOptional(board),
       page: v.exactOptional(page)
     })
   ])
 )
 
-const opened = v.object({ file: listed, board, cards: v.exactOptional(count) })
+const drawing = { board, cards: v.exactOptional(count) }
+const opened = v.object({ file: listed, ...drawing })
+const saved = v.object({ ...file.entries, merged: v.exactOptional(v.object(drawing)) })
 const problem = v.object({ reason })
 const list = v.union([v.object({ files: v.array(listed), unreadable: v.array(unreadable) }), problem])
 
@@ -57,6 +60,6 @@ export const whiteboards = {
     out: v.union([opened, problem]),
     reads: true
   }),
-  /** Speichert; überschreibt ohne `version: null` nie, was die Oberfläche nicht gelesen hat. */
-  save: request('whiteboards.save', { in: v.object({ board, target }), out: v.union([file, problem]) })
+  /** Speichert; überschreibt ohne `version: null` nie, was die Oberfläche nicht gelesen hat, und führt mit `base` zusammen. */
+  save: request('whiteboards.save', { in: v.object({ board, target }), out: v.union([saved, problem]) })
 }

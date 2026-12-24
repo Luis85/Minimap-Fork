@@ -1,13 +1,14 @@
 /**
  * Whiteboards als `.canvas` im Ordner der Umgebung speichern, auflisten und lesen (app-whiteboards/05, 06). Keine
  * vorhandene Datei wird ohne Rückfrage überschrieben: Eine neue entsteht nur, wo nichts liegt, eine vorhandene wird nur
- * gegen den gelesenen Stand geschrieben. Wo neue Dateien liegen, bestimmt der Hauptprozess; eine schon gespeicherte
+ * gegen den gelesenen Stand geschrieben; mit dessen Zeichnung als Grundlage kommen fremde Änderungen dazu. Wo neue Dateien liegen, bestimmt der Hauptprozess; eine schon gespeicherte
  * nennt die Oberfläche, geöffnet und geschrieben wird nur eine `.canvas` in der Umgebung.
  */
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import { CANVAS_EDIT_BYTES } from '../../shared/canvas/model'
 import type { Board } from '../../shared/whiteboard/board'
 import { readWhiteboard, whiteboardText, type ReadWhiteboard } from '../../shared/whiteboard/file'
+import { mergedText } from '../../shared/whiteboard/merge'
 import {
   canvasEntry,
   countedName,
@@ -18,6 +19,7 @@ import {
 import {
   type ListedWhiteboard,
   type OpenedWhiteboard,
+  type SavedWhiteboard,
   type UnreadableWhiteboard,
   type WhiteboardFile,
   type WhiteboardList,
@@ -31,6 +33,9 @@ import type { EnvironmentFiles, UpdateOptions } from '../ports/environment-files
 import { boardsAtLocation, boardsElsewhere, type Candidate } from './candidates'
 import { createCanvasFile } from './create-file'
 import { whiteboardLocation } from './location'
+
+/** So oft liest das Zusammenführen neu, wenn die Datei sich währenddessen wieder ändert. */
+const MERGE_ATTEMPTS = 5
 
 /** So weit zählt der Name einer Seite. */
 const MAX_COUNT = 1_000
@@ -187,13 +192,43 @@ export function createWhiteboardFiles({ files }: { files: Files }) {
     return create(environment, names, { board, page })
   }
 
+  /**
+   * Führt Grundlage, Fläche und Datei zusammen und schreibt gegen genau den Stand, der dafür gelesen wurde. `changed`:
+   * Konflikt, unlesbar, gelöscht, oder die Datei ändert sich ununterbrochen.
+   */
+  async function merge(
+    environment: AbsolutePath,
+    entry: EntryPath,
+    { board, ...input }: { board: Board; base: Board; page: WhiteboardPage | undefined; overwrite: boolean }
+  ): Promise<SavedWhiteboard | Problem> {
+    for (let attempt = 0; attempt < MERGE_ATTEMPTS; attempt++) {
+      const now = await files.readText(environment, entry, { maxBytes: CANVAS_EDIT_BYTES })
+      if ('reason' in now) return { reason: now.reason === 'failed' ? 'failed' : 'changed' }
+      const next = mergedText(board, { ...input, current: now.text })
+      if ('reason' in next) return next
+      if (byteLength(next.text) > CANVAS_EDIT_BYTES) return { reason: 'too-large' }
+      const options = { expect: { version: now.version }, maxBytes: CANVAS_EDIT_BYTES }
+      const written = await files.update(environment, entry, () => next.text, options)
+      if (!('reason' in written)) {
+        const { text: _written, ...merged } = next
+        return { path: entry, name: whiteboardNameOf(entry), version: written.version, merged }
+      }
+      if (written.reason !== 'changed') return written
+    }
+    return { reason: 'changed' }
+  }
+
   async function saveTo(
     environment: AbsolutePath,
-    { path, version, page }: Extract<WhiteboardTarget, { kind: 'file' }>,
+    { path, version, base, page }: Extract<WhiteboardTarget, { kind: 'file' }>,
     board: Board
-  ): Promise<WhiteboardFile | Problem> {
+  ): Promise<SavedWhiteboard | Problem> {
     const entry = canvasEntry(path)
     if (!entry) return { reason: 'outside' }
+    if (base) {
+      const merged = await merge(environment, entry, { board, base, page, overwrite: version === null })
+      if (version !== null || !('reason' in merged) || merged.reason !== 'changed') return merged
+    }
     if (version !== null) return write(environment, entry, { board, page }, { expect: { version } })
     // Nach der Rückfrage: Auch wenn die Datei samt Ordner inzwischen fehlt, geht die Zeichnung nicht verloren.
     const folder = childEntry(ROOT_ENTRY, ...entry.split('/').slice(0, -1))
@@ -203,7 +238,7 @@ export function createWhiteboardFiles({ files }: { files: Files }) {
   }
 
   /** Schreibt ein Whiteboard; scheitert es, bleibt jede Datei, wie sie war. */
-  function save(environment: AbsolutePath, { board, target }: WhiteboardSave): Promise<WhiteboardFile | Problem> {
+  function save(environment: AbsolutePath, { board, target }: WhiteboardSave): Promise<SavedWhiteboard | Problem> {
     switch (target.kind) {
       case 'new':
         return create(environment, [target.name], { board, page: undefined })

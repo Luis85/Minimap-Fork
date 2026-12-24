@@ -1,6 +1,6 @@
 /**
  * Whiteboards speichern und verlassen (app-whiteboards/05, 06). Eine Zeichnung bleibt offen, bis ihr Schreiben gelang;
- * wurde die Datei außen geändert, entscheidet der Nutzer. Nur die leere Fläche fragt vor dem Schließen.
+ * wurde die Datei außen geändert, kommen beide Stände zusammen, und nur bei einem Konflikt entscheidet der Nutzer. Nur die leere Fläche fragt vor dem Schließen.
  */
 import { computed, onScopeDispose, shallowRef, watch } from 'vue'
 import type { WhiteboardFile, WhiteboardPage, WhiteboardReason } from '../../../shared/whiteboard/saved'
@@ -33,13 +33,18 @@ export function useWhiteboardFiles(page: WhiteboardPageAccess, commitNote: () =>
   const naming = shallowRef<{ drawing: Drawing; done: (saved: boolean) => void }>()
   const busy = shallowRef(false)
 
-  /** In dieselbe Datei; wurde sie außen geändert oder gelöscht, erst nach der Rückfrage. */
+  /**
+   * In dieselbe Datei. Wurde sie außen geändert, geht der zuletzt bekannte Stand als Grundlage mit; gefragt wird nur bei
+   * einem Konflikt und bei einer gelöschten oder unlesbaren Datei.
+   */
   async function overwrite(drawing: Drawing, file: WhiteboardFile, home?: WhiteboardPage): Promise<boolean> {
     const target = { kind: 'file' as const, path: file.path, ...(home && { page: home }) }
     const refused = await saves.write(drawing, { ...target, version: file.version })
     if (refused !== 'changed') return !refused
+    const conflict = await saves.merge(drawing, { ...target, version: file.version })
+    if (conflict !== 'changed') return !conflict
     if (!(await editing.askOverwrite(file.name))) return false
-    return !(await saves.write(drawing, { ...target, version: null }))
+    return !(await saves.merge(drawing, { ...target, version: null }))
   }
 
   async function savePage(waiting: Drawing, held: HeldPage): Promise<boolean> {

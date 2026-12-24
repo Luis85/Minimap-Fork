@@ -39,6 +39,15 @@ interface Kind<T> {
 
 const STROKES: Kind<Stroke> = { read: readStroke, create: strokeEntry, change: (raw) => raw }
 
+/** Wie `STROKES`, aber ein außen geänderter Strich zeigt seinen Unterschied; was nur die Datei rundet, ist keiner. */
+const COMPARED_STROKES: Kind<Stroke> = {
+  ...STROKES,
+  change: (raw, now, before) => {
+    const wanted = strokeEntry(now)
+    return JSON.stringify(wanted) === JSON.stringify(strokeEntry(before)) ? raw : { ...raw, ...wanted }
+  }
+}
+
 const NOTES: Kind<Note> = {
   read: (entry) => parsedOr(sticky, entry),
   create: ({ id, x, y, text }) => ({
@@ -164,12 +173,21 @@ const attached = (edge: unknown, removed: ReadonlySet<string>): boolean =>
   isRecord(edge) && [edge['fromNode'], edge['toNode']].some((node) => typeof node === 'string' && removed.has(node))
 
 /** Die Striche in der Erweiterung; ist keiner mehr da, fällt die Liste weg, wie nach dem Radieren im Editor. */
-function withStrokes(doc: CanvasDoc, strokes: readonly Stroke[]): CanvasDoc {
+function withStrokes(doc: CanvasDoc, strokes: readonly Stroke[], kind = STROKES): CanvasDoc {
   const read = boardExtension(doc)
   const raw = listOf('extension' in read ? read.extension?.['strokes'] : undefined)
-  const { list } = merged(STROKES, raw, strokes)
+  const { list } = merged(kind, raw, strokes)
   if (list.length === raw.length && list.every((entry, at) => entry === raw[at])) return doc
   return withBoardEntry(doc, 'strokes', list.length > 0 ? list : undefined)
+}
+
+/**
+ * Die Canvas `doc`, wie sie mit diesem Whiteboard aussähe, um drei Stände zu vergleichen (`merge.ts`). Kanten bleiben
+ * alle stehen: Welche gehen, steht erst fest, wenn die Notizen zusammengeführt sind.
+ */
+export function canvasWith(doc: CanvasDoc, board: Board): CanvasDoc {
+  const nodes = merged(NOTES, doc.nodes, board.notes).list as CanvasDoc['nodes']
+  return withStrokes({ ...doc, nodes }, board.strokes, COMPARED_STROKES)
 }
 
 /**
