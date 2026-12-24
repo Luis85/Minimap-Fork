@@ -73,19 +73,19 @@ function section({ from, kind, body, context, question }: Order, index: number, 
   return `${index + 1}/${all.length} · ${from} · ${kind}\n${body}${details}`
 }
 
-/** Dringendes zuerst, dann das Älteste, solange der Text ungekürzt bleibt; das Ergebnis in der Folge des Gesprächs. */
-function fitting(items: Bundle, bytes: number): Bundle {
-  const ordered = items.toSorted((a, b) => Number(urgent(b)) - Number(urgent(a)) || position(a) - position(b))
-  const chosen: BundleItem[] = []
-  let used = 0
-  for (const item of ordered) {
-    const { message } = item
-    used += Buffer.byteLength(section(message, 99, items) + JSON.stringify(message.references))
-    if (chosen.length && used > bytes) break
-    chosen.push(item)
-  }
+/**
+ * Der Anker ist immer dabei, sonst liefe eine gewählte Nachricht nie. Dann Dringendes, dann das Älteste, solange der Text
+ * ungekürzt bleibt; das Ergebnis in der Folge des Gesprächs.
+ */
+function fitting(anchor: BundleItem, joined: readonly BundleItem[], bytes: number): Bundle {
+  const size = ({ message }: BundleItem) =>
+    Buffer.byteLength(section(message, 99, joined) + JSON.stringify(message.references))
+  const ordered = joined.toSorted((a, b) => Number(urgent(b)) - Number(urgent(a)) || position(a) - position(b))
+  let used = size(anchor)
+  const rest = ordered.findIndex((item) => (used += size(item)) > bytes)
+  const chosen = [anchor, ...(rest < 0 ? ordered : ordered.slice(0, rest))]
   const sorted = chosen.toSorted((a, b) => position(a) - position(b))
-  const lead = sorted.pop() ?? items[items.length - 1]!
+  const lead = sorted.pop() ?? anchor
   return [...sorted, lead]
 }
 
@@ -108,10 +108,10 @@ export function planBundle(
     (item.message.from === anchor.message.from || profile.allowedTargets.includes(item.message.from)) &&
     (profile.activation !== 'manual' || item.row.approved)
   const joined = others.filter(joins)
-  const group: Bundle = [...joined, anchor]
+  const group = [...joined, anchor]
   const at = readyAt(group, policy)
   if (at > now) return { ids: group.map(({ row }) => row.id), at }
-  const items = fitting(group, policy.bytes)
+  const items = fitting(anchor, joined, policy.bytes)
   return { ids: items.map(({ row }) => row.id), items }
 }
 
