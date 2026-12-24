@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-claude-releases-22f8fff"
 title: "Releases: Spec, ADR 0042 und Tickets"
-stage: "refinement"
+stage: "in-development"
 claim:
   status: "open"
   since: null
@@ -13,7 +13,7 @@ branch: "claude/releases"
 base: "main"
 worktree: null
 created_at: "2026-12-20T12:25:54Z"
-updated_at: "2026-12-24T08:48:09.911Z"
+updated_at: "2026-12-24T08:48:54.721Z"
 github:
   number: 284
   url: "https://github.com/MichaelKayos/Minimap/pull/284"
@@ -23,7 +23,7 @@ github:
   author: "Luis85"
   assignees: []
   labels:
-    - "stage:refinement"
+    - "stage:in-development"
   milestone: null
   head_sha: "83f5d0083ad22fb3bb2d24ae3e1863d8465b3557"
   head_repository: "MichaelKayos/Minimap"
@@ -36,10 +36,10 @@ github:
   review_requests: []
   reviews: []
   checks:
-    passing: 8
+    passing: 11
     failing: 0
-    pending: 16
-    skipped: 9
+    pending: 13
+    skipped: 15
     failing_names: []
   additions: 4220
   deletions: 8
@@ -48,16 +48,16 @@ github:
   comments: 0
   closing_issues: []
   created_at: "2026-12-20T12:25:54Z"
-  updated_at: "2026-12-24T08:48:08Z"
+  updated_at: "2026-12-24T08:48:53Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-24T08:48:09.911Z"
+  synced_at: "2026-12-24T08:48:54.721Z"
 ---
 
 # Releases: Spec, ADR 0042 und Tickets
 
-`pr-claude-releases-22f8fff` · [#284](https://github.com/MichaelKayos/Minimap/pull/284) · Stufe: refinement
+`pr-claude-releases-22f8fff` · [#284](https://github.com/MichaelKayos/Minimap/pull/284) · Stufe: in-development
 
 Entwurf des Features **Releases** aus dem Grilling: Releases planen und festhalten (Version, Name, geplantes und tatsächliches Datum, Status) und ihren Umfang aus Epics, Features und Tickets bilden.
 
@@ -79,3 +79,4 @@ Nur Dokumente, kein App-Code. Bauen, Tags und GitHub-Releases bleiben in der Pak
 - 2026-12-24 · Luis85 · Schneller Lauf über den Clickdummy (Runde 1): Typen und oxlint bestanden; Vitest 1 fehlgeschlagen, 574 bestanden, 2 übersprungen. Fehlgeschlagen: `tests/unit/main/workflows/monitor/wertstrom.test.ts › geht nach einem Neustart der App von selbst weiter, sobald die Phase beantwortet ist` mit `TestTimeoutError: Test timed out in 30000ms` (parallel liefen Bau und Bildschirmfotos); allein wiederholt: 4 von 4 bestanden.
 - 2026-12-24 · Luis85 · Runde 1 des Clickdummys abgenommen: D15 bestätigt, D22 (lose Tickets in einem eigenen Ordner), D23 (Freigabekriterien als Liste mit Ticket-Bezug), D24 und D25 mit abgenommen. Schneller Lauf danach: Typen und oxlint bestanden; Vitest 3 fehlgeschlagen, 572 bestanden, 2 übersprungen, alle drei in `tests/unit/main/ipc/plugins/design-studio/studio-design-systems-delete.test.ts` mit `TestTimeoutError: Test timed out in 5000ms` (Rechner unter Last); allein wiederholt: 12 von 12 bestanden.
 - 2026-12-24 · Luis85 · Verfeinert: D26 (Sammel-Feature für lose Tickets), D27 (Meldungen als `follow_ups`), D28 (Pipeline wartet auf `release-workflow/04`); Dateiformat um `criteria`, `follow_ups` und Release Notes ergänzt; Tickets 02 bis 06 angepasst, 07 bis 13 neu. Bau aller baubaren Tickets freigegeben („Alles Baubare“), 13 wartet.
+- 2026-12-24 · Luis85 · Bau gestartet (`implement-feature` auf diesem PR): Wellen 02 → 03, 06 → 04 → 07 → 08 → 05 → 09 → 10 → 11 → 12, Schreiber nacheinander (Rechner unter Last, 28 GB frei, 22 Kerne); 13 geparkt (wartet auf `release-workflow/04`). Neu genutzte Fähigkeiten: keine.
