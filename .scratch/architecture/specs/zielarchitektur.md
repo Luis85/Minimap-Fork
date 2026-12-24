@@ -979,7 +979,7 @@ Zweiter Schnitt vom 24. Dezember 2026, nach den Einordnungen (E114 bis E130), de
 | Stand | Tickets | Was das heißt |
 | --- | --- | --- |
 | `ready-for-agent` | 196 | baubar, sobald die Blocker erfüllt sind (194 Aufgaben, zwei Fehler) |
-| `needs-info` | 50 | 38 Bautickets des Schritts 10 warten auf die zweite Prüfung des Entwurfs; 12 des Schritts 11 stehen, weil ihr Entwurf die zweite Prüfung nicht bestanden hat |
+| `needs-info` | 50 | 38 Bautickets des Schritts 10 und 12 des Schritts 11; beide Entwürfe haben die zweite Prüfung nicht bestanden |
 | `resolved` | 21 | Entscheidungen und Erhebungen, mit Beleg geschlossen (E112) |
 | `ready-for-human` | 2 | die zwei Entwurfstickets der Schritte 10 und 11, bis ihr Entwurf die zweite Prüfung besteht oder der Nutzer das Gate überspringt |
 
@@ -1360,4 +1360,4 @@ Recherche vom 24. Dezember 2026 (agent-harness/19), mit Quellen und Abrufdatum i
 - Regeln mit eigenem Code des Nutzers vor dem Prompt: nicht im ersten Schnitt (E153).
 - Geräte: eine Grenze für Aufträge und Starts je Gerät und Zeit (heute gibt es keine; ADR `0054`, Abschnitt „Offen“) und die Namen der Gründe für „Rumpf zu groß“ und „zu viele Aufrufe“.
 - **Schritt 11, zweite Prüfung nicht bestanden (24. Dezember):** kein P0, fünf neue P1, und zwei P1 der ersten Prüfung sind nur zum Teil behoben. Die neuen P1 betreffen: Aufrufe, die länger laufen als der Leerlauf der Verbindung; den Ordner eines Tokens mit Lauf über `/api/v1`; die Umgebung eines Geräts am Tor und die feste Liste als Kennungen; Fenster und Gerät in derselben Session (A24); einen fünften Punkt zur Adresse des Endpunkts. Der Entwurf wird überarbeitet und erneut geprüft, oder der Nutzer überspringt das Gate. ADR `0054` bleibt „Vorgeschlagen“. Bericht: [Zweite Prüfung](../research/einordnung/l-zweite-pruefung-http-remote-control.md). Was eine Entscheidung brauchte, klären E195 bis E208.
-- **Schritt 10, zweite Prüfung steht aus:** Der Entwurf ist überarbeitet ([erster Bericht](../research/einordnung/k-pruefung-host-dienste.md)); die sechs Fragen daraus sind entschieden (E189 bis E194). Sein Anfragekontext ist vor der Prüfung gegen das Tor aus Pull Request #351 abzugleichen, an dem Schritt 11 dreimal nicht passte.
+- **Schritt 10, zweite Prüfung nicht bestanden (25. Dezember):** zwei P0 und zwölf P1 ([Bericht](../research/einordnung/m-zweite-pruefung-host-dienste.md)). Die P0: Auf dem Stand von Pull Request #351 hat die Liste der Sonderrechte 123 Einträge, drei davon ohne Ziel (`inbox.sessionServerFiles`, `interactions.agentRuns`, `interactions.sessionServerFiles`), und zwei Einträge der Erhebung gibt es dort nicht mehr; für den Weiterruf eines Handlers (`context.call`) ist nicht festgelegt, was am Tor mit der Bindung eines Tokens an seinen Arbeitsordner geschieht. Neun Fragen daraus entscheidet der Nutzer; danach wird der Entwurf überarbeitet und erneut geprüft.

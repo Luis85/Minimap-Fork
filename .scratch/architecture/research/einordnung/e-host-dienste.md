@@ -26,8 +26,8 @@ Sieben Einträge haben das Ziel gewechselt:
 Die 57 unter „Host-Dienst“ teilen sich so:
 
 - 13 brauchen keinen Dienst: 12 sind reiner Anfragekontext, 1 ist der Grund des Endes (E137).
-- 8 landen in Diensten nur für den Kern: `appFiles` 4, `attention` 2, `pty` 1, `guests` 1.
-- 36 landen in geteilten Diensten: `files` 10, `log` 5, `platform` 5, `system` 5, `windows` 5, `profile` 4, `settings` 2. Geteilt heißt: derselbe Dienst, aber für Nutzer-Plugins nur in der Breite der API v1 (E163; Spalten unten).
+- 18 landen in Diensten nur für den Kern: `system` 5, `windows` 5, `appFiles` 4, `attention` 2, `pty` 1, `guests` 1.
+- 26 landen in geteilten Diensten: `files` 10, `log` 5, `platform` 5, `profile` 4, `settings` 2. Geteilt heißt: derselbe Dienst, aber für Nutzer-Plugins nur in der Breite der API v1 (E163; Spalten unten).
 
 Je Erweiterung:
 
