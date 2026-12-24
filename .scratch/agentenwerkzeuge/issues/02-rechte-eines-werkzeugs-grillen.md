@@ -19,6 +19,8 @@ Aus Entscheidungen zu verwandten Dingen übertragen, im Grilling nur noch zu bes
 - **Vertrauen:** Es gilt für einen Inhalts-Hash; ein geänderter Inhalt fragt erneut ([ADR 0021](../../../docs/adr/0021-eine-plugin-api-fuer-kern-und-nutzer.md), dort für Erweiterungen aus einem Repository).
 - **Rechte:** Ein Werkzeug gibt nie mehr, als der Aufrufer nach seiner Stufe darf. Skills, die Minimap erzeugt, enthalten kein `allowed-tools` ([ADR 0035](../../../docs/adr/0035-eigene-skill-ordner-fuer-workflows.md)).
 
+- **Bestätigt am 24. Dezember 2026** ([Zielarchitektur](../../architecture/specs/zielarchitektur.md) E29, Nutzer): „Anlegen“ und „Freigabe“ gelten für Werkzeuge, die ein Agent schreibt; ein solches Werkzeug läuft mit Rechten wie eine Nutzer-Erweiterung. „Vertrauen“ und „Rechte“ sind noch zu bestätigen.
+
 Es fehlt der Weg selbst: Auch Erweiterungen von Nutzern können heute keine Operationen beitragen. agenten-zugriff/24 plant das nur für Kern-Erweiterungen.
 
 ## Abnahmekriterien

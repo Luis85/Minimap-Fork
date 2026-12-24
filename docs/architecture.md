@@ -133,8 +133,9 @@ flowchart LR
   TS["Terminal-Session"] --> CA
 ```
 
-- Jede native Session kreuzt die Harness-Laufzeit; sie umschließt den Aufruf des Modells mit Zeitleiste, Werkzeugen, Freigaben und Grenzen (Nutzer, 24.12.2026; prüft: niemand).
+- Jeder Lauf zum Modell aus Composer, Workflow, Autopilot, Inbox oder von einem Agenten kreuzt die Harness-Laufzeit; sie umschließt den Aufruf des Modells mit Zeitleiste, Werkzeugen, Freigaben und Grenzen und greift nur an festen Punkten ein, jeder Eingriff steht im Journal (Nutzer, 24.12.2026; prüft: niemand).
 - Beim Agent-Backend bleibt die Schleife beim Hersteller, beim Modell-Backend führt Minimap sie (Nutzer, 24.12.2026; erweitert [ADR 0029](adr/0029-ollama-als-eigener-anbieter.md) über Ollama hinaus; prüft: niemand).
+- Über der Harness-Laufzeit führt die Agent-Runtime die Agenten (Profil, Mini-Brain, Journal); ein Agent erreicht Minimap nur über Katalog, Ereignisse und Tor (Nutzer, 24.12.2026; [Plan](../.scratch/architecture/specs/zielarchitektur.md#agent-runtime-und-harness); prüft: niemand).
 - ACP wird ein weiteres Agent-Backend unter der Harness-Laufzeit, nicht der Vertrag ihres Ports (Nutzer, 24.12.2026; [ADR 0020](adr/0020-agent-provider.md) bleibt; prüft: niemand).
 - Terminal-Sessions bleiben der Pro-Modus: nur erweitert, nie eingeschränkt (Nutzer, 24.12.2026; prüft: niemand).
 - Jeder Aufruf einer CLI steht im Katalog und startet über einen Port; ob ein Weg unbeaufsichtigt läuft, steht am Weg und gilt für Vorschau und Start gleich ([ADR 0045](adr/0045-ein-modul-fuer-alle-cli-aufrufe.md)).
@@ -192,6 +193,7 @@ flowchart LR
 | CLI kann, was die App kann | Client der Agenten-API mit 3 Operationen, dazu `minimap autopilot` | im Bau | kein Ticket |
 | HTTP auf Loopback über die API | MCP über HTTP auf Loopback; Remote Control mit eigenen Pfaden im LAN | geplant | kein Ticket |
 | Harness-Laufzeit für jede native Session | drei Laufzeiten; Inbox, Autopilot und Review gehen über `AgentTurns` daran vorbei | geplant | kein Ticket |
+| Agent-Runtime über der Harness-Laufzeit | Minimap-Agenten entworfen (M1 bis M11), nichts gebaut | geplant | kein Ticket |
 | Modell-Backend mit API-Schlüssel | eigene Schleife nur für Ollama | geplant | kein Ticket |
 | ACP als Agent-Backend | kein Adapter; Spike gegen `agy acp` steht aus | geplant | native-agent-sessions/14 |
 | Session-Kern | Schreibreservierungen zentral, sonst mindestens sieben Ablagen ohne gemeinsamen Eintrag | geplant | kein Ticket |
@@ -214,6 +216,7 @@ flowchart LR
 
 ### Verlauf
 
+- 2026-12-24: Grilling zu Harness und Agent-Runtime (Nutzer, Q18 bis Q26): ein Modul mit zwei Ebenen, die Tiefe der Kontrolle hängt am Backend, Eingriffe nur an festen Punkten und im Journal, Agenten nur über Katalog und Tor. Entscheidungen E25 bis E33 im Plan Zielarchitektur; Tickets erst nach einem Grilling zu den Einzelheiten.
 - 2026-12-24: Grilling zum ersten Inkrement (Nutzer, Q1 bis Q17): „Kern ohne Fenster mit lokaler Tür“. Start nur mit `minimap serve`, ein Kern je Profil, Client-Tokens an der CLI, eine Operation `core.status`; der Kern unter Node folgt später. Entscheidungen E11 bis E24 im Plan Zielarchitektur, Tickets agenten-zugriff/31 bis 37; der ADR dazu ist Ticket 31.
 - 2026-12-24: Bestätigt (Nutzer): ein Operationskatalog für jede Tür, auch für das Fenster; Definitionen der Einstellungen als reine Daten; ACP als weiteres Agent-Backend unter der Harness-Laufzeit. Spike „Kern unter reinem Node“ gelaufen: Der Kern ohne Fenster läuft unter Node, samt lokaler Tür.
 - 2026-12-24: Entwickelt (Nutzer). Der Kern läuft ohne Fenster und ist über seine API für jeden Client bedienbar, API und Agent zuerst; die CLI ist der App gleichwertig; HTTP auf Loopback; Harness-Laufzeit mit Agent- und Modell-Backends; zentrale Session-Verwaltung; Projekt-Kit; Einstellungen als eigene Schicht mit deklarativen Definitionen je Erweiterung; Sessions, Terminal und Board als feste Kern-Erweiterungen. Gründe und Einzelheiten im Plan Zielarchitektur; die ADRs folgen nach dessen Prüfung.

@@ -2,7 +2,7 @@
 
 Stand: 24. Dezember 2026, Entwurf; G5 ist für den ganzen Plan offen, für das erste Inkrement gilt E16. Plan hinter dem Abschnitt [Zielarchitektur](../../../docs/architecture.md#zielarchitektur) in `docs/architecture.md`: Der Abschnitt hält fest, was gilt, dieses Dokument die Herleitung und die Einzelheiten. Ist-Erhebung auf `origin/main` `47c04a703` und den offenen Pull Requests; der Vergleich von Soll und Ist mit Hotzones steht in [`docs/review/architektur-soll-ist-2026-12-23.md`](../../../docs/review/architektur-soll-ist-2026-12-23.md).
 
-**Was entschieden ist und was Vorschlag:** Die Tabelle „Entscheidungen“ nennt je Zeile, ob der Nutzer sie am 24. Dezember 2026 getroffen hat oder ob sie ein Vorschlag aus diesem Entwurf ist. Bestätigt hat der Nutzer am 24. Dezember 2026 außerdem: ein Operationskatalog für jede Tür, auch für das Fenster; Definitionen der Einstellungen als reine Daten; ACP als weiteres Agent-Backend; die acht Konzepte aus dem App-Server von Codex. Alles andere (Aufteilung der `core`-Sonderrechte, Felder des Session-Eintrags, übriger Schnitt der Einstellungen) bleibt Vorschlag bis G5. Ein Grilling am selben Tag (Q1 bis Q17, alle Empfehlungen angenommen) hat das erste Inkrement geklärt: E11 bis E24 und der Abschnitt „Erstes Inkrement“.
+**Was entschieden ist und was Vorschlag:** Die Tabelle „Entscheidungen“ nennt je Zeile, ob der Nutzer sie am 24. Dezember 2026 getroffen hat oder ob sie ein Vorschlag aus diesem Entwurf ist. Bestätigt hat der Nutzer am 24. Dezember 2026 außerdem: ein Operationskatalog für jede Tür, auch für das Fenster; Definitionen der Einstellungen als reine Daten; ACP als weiteres Agent-Backend; die acht Konzepte aus dem App-Server von Codex. Alles andere (Aufteilung der `core`-Sonderrechte, Felder des Session-Eintrags, übriger Schnitt der Einstellungen) bleibt Vorschlag bis G5. Ein Grilling am selben Tag (Q1 bis Q17, alle Empfehlungen angenommen) hat das erste Inkrement geklärt: E11 bis E24 und der Abschnitt „Erstes Inkrement“. Eine vierte Runde (Q18 bis Q26, alle Empfehlungen angenommen) hat Harness und Agent-Runtime geklärt: E25 bis E33 und der Abschnitt „Agent-Runtime und Harness“. Für diese Entscheidungen gilt E16 nicht; sie haben kein Gate.
 
 ## Problem
 
@@ -42,6 +42,13 @@ Stand: 24. Dezember 2026, Entwurf; G5 ist für den ganzen Plan offen, für das e
 - **A13** · muss · Ein geklontes Projekt lässt sich ohne installiertes Minimap abfragen: Es bringt Werkzeuge mit, die die Datei-Operationen des Katalogs ausführen · Quelle: Nutzer 24.12.
 - **A14** · muss · Eine Schicht im Kern führt alle Einstellungen: ein Format, ein Schreiber, Prüfung bei jedem Schreiben, ein Ereignis je Änderung · Quelle: Nutzer 24.12.
 - **A15** · muss · Jedes Plugin, Kern wie Nutzer, übergibt seine Einstellungen als Definitionen; Seite, Suche, Prüfung und Speichern entstehen daraus · Quelle: Nutzer 24.12. (Vorbild Obsidian)
+- **A16** · muss · Die Agent-Runtime führt mehrere Agenten. Ein Agent hat Identität, Profil und ein Mini-Brain (Behavior Tree); ein Big-Brain (LLM) ist anschließbar, ein Agent kann auch nur ein Mini-Brain haben · Quelle: Nutzer 24.12. (Leitbild; M2, M3, M6 der Minimap-Agenten)
+- **A17** · muss · Jeder Lauf eines Agenten zum Modell geht durch den Harness: Er gibt der Session Werkzeuge und Rechte, überwacht sie, wertet sie aus, steuert sie und macht sie verfügbar, gleich mit welchem Backend · Quelle: Nutzer 24.12. (Leitbild; E25 bis E27)
+- **A18** · soll · Ein Agent hat mehrere Sessions, ein eigenes Backlog, eine eigene Inbox und einen eigenen Ordner im Projekt, in dem er arbeitet · Quelle: Nutzer 24.12. (Leitbild; Einzelheiten offen, E32)
+- **A19** · soll · Ein Agent schreibt Nachrichten an die Inbox des Nutzers, des Teams und anderer Agenten, startet eine direkte Session mit einem anderen Agenten und eigene Sub-Sessions · Quelle: Nutzer 24.12. (Leitbild; E30)
+- **A20** · soll · Ein Agent arbeitet in mehreren Workflows und lässt sich auf Autopilot stellen · Quelle: Nutzer 24.12. (Leitbild; Einzelheiten offen, E32)
+- **A21** · soll · Ein Agent schreibt eigene Werkzeuge für seine Arbeit; sie wirken erst nach Aktivierung durch den Nutzer · Quelle: Nutzer 24.12. (Leitbild; E29)
+- **A22** · muss · Ein Agent kennt seine Umgebung und den Zustand von Minimap und steuert Minimap, nur über Katalog, Ereignisse und Tor · Quelle: Nutzer 24.12. (Leitbild; E31)
 
 ## Entscheidungen
 
@@ -71,6 +78,22 @@ Stand: 24. Dezember 2026, Entwurf; G5 ist für den ganzen Plan offen, für das e
 | E22 | `--level` bei `minimap token create` legt neben dem Token eine Erteilung der Stufe im Register des Zugriffs an, die bis zum Ende des Kerns gilt. Nach einem Neustart des Kerns gilt das Token weiter, die Erteilung nicht; der Nutzer erteilt sie am Terminal neu. Das Rechtemodell (Stufe als Erteilung mit Frist) bleibt, wie es ist; eine dauerhaft am Token gespeicherte Stufe gibt es nicht. | Nutzer, 24.12. (Q15) | – |
 | E23 | `minimap stop` beendet nichts, wenn eine Session läuft oder ein Fenster offen ist, und nennt den Grund. | Nutzer, 24.12. (Q16) | – |
 | E24 | `minimap token create` verlangt ein interaktives Terminal nur für die Eingabe (stdin); die Ausgabe darf umgeleitet sein, `$(minimap token create …)` geht. | Nutzer, 24.12. (Q17) | – |
+
+### Harness und Agenten (Runde 4 des Grillings, Q18 bis Q26)
+
+Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E16 deckt sie nicht).
+
+| | Entscheidung | Stand | Löst ab |
+|---|---|---|---|
+| E25 | Der Harness umschließt jeden Lauf zum Modell; wie tief er greift, hängt am Backend. Beim Modell-Backend (API-Schlüssel, Ollama) baut er den Prompt und führt die Schleife. Beim Agent-Backend läuft das unveränderte Programm des Herstellers (`claude -p`, `codex app-server`), und der Harness steuert, was dessen Vertrag hergibt: System-Prompt, Werkzeuge über den einen MCP-Server, Freigaben, Unterbrechen, Beobachten. Jedes Backend nennt seine Fähigkeiten; der Agent sieht eine Schnittstelle. Für Abos bleibt `claude -p`, bis die Bedingungen der Hersteller geklärt sind. | Nutzer, 24.12. (Q18) | bestätigt M3 der Minimap-Agenten; erweitert H1 aus `agent-harness` |
+| E26 | Der Harness darf an festen Punkten eingreifen: vor dem Prompt, bei einer Freigabe, nach einem Turn und durch Unterbrechen mit neuer Nachricht. Er schreibt nie verdeckt um, was das Modell gesagt hat, und jeder Eingriff steht im Journal. Terminal-Sessions bleiben unberührt. Aus H2 und M4 gilt weiter: Grenzen nur enger, einen Stopp nur vorschlagen, das Mini-Brain erteilt keine Freigaben. | Nutzer, 24.12. (Q19) | aus H2 nur „greift nie in einen Turn ein“, nur für native Sessions |
+| E27 | Agent-Runtime und Harness sind ein Modul mit zwei Ebenen. Die obere (Agent-Runtime) führt Agenten: Identität, Profil, Inbox, Backlog, Mini-Brain, Autopilot. Die untere (Harness, in diesem Plan „Harness-Laufzeit“) führt jeden einzelnen Lauf zum Modell. Das LLM hängt als Big-Brain an der unteren Ebene und ist für den Agenten ein Werkzeug. Auch Composer, Workflows und Autopilot starten ihre Läufe über die untere Ebene. | Nutzer, 24.12. (Q20) | M1 der Minimap-Agenten („Modul nur für Minimap-Agenten“) und „kein gemeinsamer Laufzeitkern“ aus `agent-harness` |
+| E28 | „Läuft immer“ heißt: Jeder Lauf eines Agenten geht durch die Laufzeit, und sie lebt mit dem Kern (Fenster, Tray oder `minimap serve`). Sie startet nicht als Dienst mit dem System; „kein Daemon“ aus E17 gilt. | Nutzer, 24.12. (Q21) | – |
+| E29 | Ein Werkzeug, das ein Agent schreibt, ist ein Vorschlag mit Diff. Der Nutzer aktiviert es je Revision auf diesem Rechner; es läuft mit Rechten wie eine Nutzer-Erweiterung. Das überträgt H3, M7 und M10 auf Werkzeuge. | Nutzer, 24.12. (Q22) | – |
+| E30 | Sub-Sessions und direkte Sessions zwischen Agenten laufen als Operationen durch die Laufzeit, mit Stufe, Tiefengrenze und Kostenzähler. Jede Sub-Session ist ein Eintrag im Session-Kern mit ihrem Elternteil. Nie schreiben zwei Prozesse in dieselbe Session. | Nutzer, 24.12. (Q23) | – |
+| E31 | Ein Agent kennt Umgebung und Zustand von Minimap über Operationen des Katalogs und über Ereignisse, und er steuert Minimap über dieselben Operationen mit erteilter Stufe. Einen Zugriff am Tor vorbei gibt es nicht. | Nutzer, 24.12. (Q24) | – |
+| E32 | Das erste Inkrement bleibt, wie es ist. Agent-Runtime und Harness sind Schritt 4 der Reihenfolge. Tickets entstehen erst nach einem eigenen Grilling zu den Einzelheiten (Backlog, Arbeitsordner, Inbox, Autopilot je Agent). | Nutzer, 24.12. (Q25) | – |
+| E33 | Minimap übernimmt Muster, keine Bibliothek. Aus TanStack AI: eine geordnete Kette von Eingriffspunkten um jeden Modell- und Werkzeugaufruf (Rechte, Budget, Schwärzen, Messen; das Mini-Brain kann vor dem Modellaufruf selbst antworten), Freigaben als gespeicherte Unterbrechung im Journal der Session, die einen Neustart überdauert, und ein Ereignisprotokoll für alle Backends. Aus dem Agent SDK: das Vokabular der Steuerung (System-Prompt setzen, Werkzeuge geben und nehmen, jeden Werkzeugaufruf entscheiden, Sub-Agenten als Daten). Die Eingriffspunkte sind Interzeptoren im Prozess von Minimap, keine Hooks in den Werkzeugen der Hersteller (L8, ADR 0028). | Nutzer, 24.12. (Q26) | – |
 
 ## Schichten
 
@@ -314,7 +337,7 @@ Die Harness-Laufzeit ist der eine Port, den jede native Session kreuzt. Ihr geh�
 
 **Grenze beim Agent-Backend:** Minimap kontrolliert, was um die Schleife liegt, nicht ihr Inneres. Ein Wechsel des Backends mitten im Gespräch bleibt eine neue, verknüpfte Session (ADR `0020-agent-provider`).
 
-**Bedingungen der Hersteller:** Die Agent-SDK-Dokumentation von Anthropic erlaubt Dritten ohne Genehmigung nicht, die Anmeldung von claude.ai oder deren Limits im eigenen Produkt anzubieten. Der Weg über das unveränderte Programm `claude -p` ist dort nicht geregelt. Die Dokumentation des App-Servers von Codex lässt lokalen und quelloffenen Apps die Anmeldung über den App-Server und schließt sie für kommerzielle oder gehostete Dienste aus; empfohlen ist „Sign in with ChatGPT“. Ob Minimap damit auf beiden Wegen gedeckt ist, entscheidet der Nutzer vor einer Veröffentlichung (Ticket).
+**Bedingungen der Hersteller:** Die Agent-SDK-Dokumentation von Anthropic erlaubt Dritten ohne Genehmigung nicht, die Anmeldung von claude.ai oder deren Limits im eigenen Produkt anzubieten. Der Weg über das unveränderte Programm `claude -p` ist dort nicht geregelt. Die Dokumentation des App-Servers von Codex lässt lokalen und quelloffenen Apps die Anmeldung über den App-Server und schließt sie für kommerzielle oder gehostete Dienste aus; empfohlen ist „Sign in with ChatGPT“. Ob Minimap damit auf beiden Wegen gedeckt ist, entscheidet der Nutzer vor einer Veröffentlichung (Ticket). Nachtrag 24. Dezember: Das Agent SDK startet laut seiner Dokumentation selbst das Programm Claude Code als Unterprozess und meldet sich mit API-Schlüssel oder über einen Cloud-Anbieter an ([Überblick](https://code.claude.com/docs/en/agent-sdk/overview.md), gelesen am 24. Dezember 2026). Für Abos bleibt deshalb `claude -p` (E25); ob das SDK mit einem Abo in Minimap erlaubt wäre, ist offen.
 
 ### Wege zum Modell
 
@@ -326,6 +349,76 @@ Die Harness-Laufzeit ist der eine Port, den jede native Session kreuzt. Ihr geh�
 | Remote Control | eigener Pfad `/prompt` | Harness, über `sessions.send` |
 | Terminal-Session: Startprompt, Einfügen in die PTY | `deliver-prompt.ts` | bleibt, Pro-Modus |
 | Tippen im Terminal | PTY | bleibt |
+
+## Agent-Runtime und Harness
+
+Entschieden am 24. Dezember 2026 in Runde 4 des Grillings (E25 bis E33). Der Abschnitt „Harness-Laufzeit“ darüber beschreibt die untere Ebene; dieser Abschnitt setzt die obere darauf. Die Einzelheiten der oberen Ebene sind offen (E32). Vorarbeit, nichts davon gebaut: [Minimap-Agenten M1 bis M11](../../agents-actors-and-personas/specs/minimap-agenten.md) und [Agent Harness H1 bis H8](../../agent-harness/spec.md).
+
+```mermaid
+flowchart TB
+  trig["Auslöser: Composer, Workflow, Autopilot, Inbox, Ereignis"] --> runtime
+  subgraph runtime["Agent-Runtime: führt Agenten"]
+    agent["Agent: Profil, Mini-Brain, Journal"]
+  end
+  runtime -->|"Lauf"| harness["Harness: führt jeden Lauf zum Modell"]
+  harness --> agentbackend["Agent-Backend"]
+  harness --> modelbackend["Modell-Backend"]
+  agentbackend --> llm["Modell (Big-Brain)"]
+  modelbackend --> llm
+  runtime -->|"Operationen"| gate["Tor und Operationskatalog"]
+```
+
+| Ebene | Führt | Kennt |
+|---|---|---|
+| Agent-Runtime (oben) | Agenten: Identität, Profil, Mini-Brain, Journal; dazu Inbox, Backlog und Autopilot je Agent (Einzelheiten offen) | Ereignisse, Katalog und Tor; den Harness als Weg zum Modell |
+| Harness (unten) | jeden einzelnen Lauf zum Modell: Eingabe, Werkzeuge, Freigaben, Grenzen, Zeitleiste, Eingriffspunkte | die Backends und ihre Fähigkeiten |
+
+Ein Lauf ohne Agenten (eine native Session aus dem Composer, ein Schritt eines Workflows) nutzt nur die untere Ebene.
+
+### Leitbild des Nutzers (24. Dezember 2026)
+
+| Aussage | Stand |
+|---|---|
+| Der Agent Harness ist die Agent Runtime und läuft immer | E27 (ein Modul, zwei Ebenen), E28 (lebt mit dem Kern, kein Dienst) |
+| Vorbild sind das Agent SDK und TanStack AI | E33 (Muster, keine Bibliothek) |
+| Der Harness legt sich immer um den Aufruf des Modells und lenkt die Session | E25, E26 |
+| Der Harness promptet das Modell zuletzt | E25: gilt beim Modell-Backend. Beim Agent-Backend promptet das Programm des Herstellers; der Harness liefert Eingabe und, soweit der Vertrag ihn annimmt, den System-Prompt |
+| Abo oder API-Schlüssel ist für den Anwendungsfall gleich | E25: für den Agenten ja, für die Tiefe der Kontrolle nein |
+| Je stärker das Modell, desto besser | keine Entscheidung; deckt sich mit der Leitidee aus `agent-harness` (starken Modellen wenig vorgeben) |
+| Der Harness gibt Sessions Werkzeuge und Rechte, überwacht sie, wertet sie aus, steuert sie und macht sie verfügbar | A17; Harness-Laufzeit und Session-Kern (E7) |
+| Die Runtime überwacht und führt mehrere Agenten; das LLM ist für den Agenten ein Werkzeug | E27 |
+| Ein Agent unterliegt den Regeln des Harness | E26, E31 |
+| Ein Agent hat ein Mini-Brain als Behavior Tree und ein Big-Brain für ein LLM; er kann auch nur ein Mini-Brain haben; beides kennt der Harness | M2, M3, M6; E27 |
+| Ein Agent hat ein eigenes Profil | M8 (`.minimap/agents/`) |
+| Ein Agent lebt in der Umgebung des Ordners | M8 kennt daneben Agenten unter den Nutzerdaten; ob das bleibt, ist offen |
+| Ein Agent kann mehrere Sessions haben | M5 (Sessions eines Agenten stehen in der Session-Verwaltung); Einzelheiten offen |
+| Ein Agent hat ein eigenes Backlog, eine eigene Inbox und einen eigenen Ordner im Projekt | offen (E32); M9 lässt Inbox-Profile in Agenten aufgehen |
+| Ein Agent arbeitet in mehreren Workflows und lässt sich auf Autopilot stellen | offen (E32); heute ist der Autopilot ein fest verdrahtetes Mini-Brain |
+| Ein Agent schreibt an die Inbox des Nutzers, des Teams und anderer Agenten | offen (E32) |
+| Ein Agent startet eine direkte Session mit einem anderen Agenten und eigene Sub-Sessions | E30 |
+| Ein Agent schreibt eigene Werkzeuge | E29 |
+| Ein Agent kennt seine Umgebung durch das ECS und den Zustand von Minimap, und er steuert Minimap | E31 (über Katalog, Ereignisse und Tor); was das ECS als Weltbild umfasst, ist offen |
+
+### Eingriffspunkte je Backend
+
+Der Harness greift an festen Punkten ein (E26, E33). Die Punkte sind Interzeptoren im Prozess von Minimap; kein Werkzeug eines Herstellers bekommt einen Hook oder eine geänderte Konfiguration (L8, ADR 0028).
+
+| Punkt | Modell-Backend | Agent-Backend |
+|---|---|---|
+| vor dem Prompt | Minimap baut Prompt, System-Prompt und Kontext | Minimap baut die Eingabe des Turns; den System-Prompt, soweit der Vertrag ihn annimmt |
+| vor jedem Modellaufruf | jeder Aufruf; das Mini-Brain kann selbst antworten | nur vor dem Turn; die Aufrufe dazwischen macht das Programm des Herstellers |
+| Werkzeugaufruf | jeder | die Freigaben, die der Hersteller meldet; eigene Werkzeuge über den einen MCP-Server |
+| nach dem Turn | ja | ja |
+| Unterbrechen mit neuer Nachricht | ja | soweit der Vertrag es hergibt |
+
+Welche Punkte `claude -p` und `codex app-server` im Einzelnen tragen, ist je Backend zu belegen; jedes Backend nennt sie als Fähigkeit (E25).
+
+### Was die Vorbilder zeigen
+
+Gelesen am 24. Dezember 2026 aus den Dokumentationen; die Bezeichner sind nicht gegen installierte Typen geprüft.
+
+- **Agent SDK** ([Überblick](https://code.claude.com/docs/en/agent-sdk/overview.md), [Rechte](https://code.claude.com/docs/en/agent-sdk/permissions.md), [Hooks](https://code.claude.com/docs/en/agent-sdk/hooks.md)): startet Claude Code als Unterprozess, die Schleife bleibt dort. Der Host ersetzt den System-Prompt, bietet Werkzeuge im eigenen Prozess an, entfernt eingebaute Werkzeuge und entscheidet jeden Werkzeugaufruf. Ohne Angabe lädt es die Einstellungen des Nutzers und des Projekts samt deren Hooks; das lässt sich abschalten. Anmeldung: siehe „Bedingungen der Hersteller“.
+- **TanStack AI** ([Dokumentation](https://tanstack.com/ai/latest/docs/), Version 1.0 seit Oktober 2026, MIT; das Paket für den Harness gilt dort als experimentell): Das Modell ist ein Adapter, die Bibliothek führt die Werkzeugschleife mit einstellbarer Abbruchregel. Um den Aufruf liegt eine Kette von Eingriffspunkten; der Punkt vor dem Modellaufruf kann selbst antworten. Eine Freigabe beendet den Lauf mit einer Unterbrechung, die Antwort setzt ihn fort. Der Ereignisstrom folgt dem Protokoll AG-UI. Inbox, Backlog und Nachrichten zwischen Agenten kennt die Dokumentation nicht; es spricht die APIs der Anbieter an, also mit Schlüssel.
 
 ## Composer
 
@@ -451,7 +544,7 @@ Abzulösen oder zu ergänzen, je mit eigenem ADR nach dieser Spec:
 1. **Katalog als Rückgrat:** PR #351 fertig, dazu Ströme als Operationsart und `catalog.list`.
 2. **Kern ohne Fenster mit Türen:** `composeHeadless` baut Router, Tor und lokale Tür; `minimap serve` startet den Kern. Das ist das erste Inkrement (E11), Tickets agenten-zugriff/31 bis 37, siehe „Erstes Inkrement“.
 3. **Session-Kern:** ein Register für alle Sessions, Operationen `sessions.*`.
-4. **Harness-Laufzeit:** Port über den heutigen Adaptern, dann `ModelApi` und das erste Modell-Backend mit Schlüssel; `AgentTurns` geht darin auf.
+4. **Harness und Agent-Runtime:** zuerst die untere Ebene (Port über den heutigen Adaptern, dann `ModelApi` und das erste Modell-Backend mit Schlüssel; `AgentTurns` geht darin auf), darauf die Agent-Runtime (E27). Tickets erst nach dem Grilling zu den Einzelheiten (E32).
 5. **Bereiche in den Katalog:** Board, Terminal, Git, je Bereich ein Schritt; die CLI wächst mit.
 6. **Einstellungen als Schicht:** ein Format für Kern und Plugins, Prüfung und Ereignis im Kern, dann die Seite und die Suche aus den Definitionen. Hängt an keinem der Schritte davor und kann früher beginnen.
 7. **`core`-Sonderrechte abbauen:** Host-Dienste, dann erweiterungen/38.
@@ -484,6 +577,7 @@ Anforderungen ohne Ticket in diesem Inkrement, mit dem Schritt der Reihenfolge, 
 | A11 (Loopback, HTTP) | 8; die Stufen an der CLI beginnt agenten-zugriff/35 |
 | A13 | kein Schritt; Projekt-Kit ist Vorschlag (E9) |
 | A14, A15 | 6 |
+| A16 bis A22 | 4; Tickets erst nach dem Grilling zu den Einzelheiten (E32) |
 
 ## Gates
 
@@ -505,3 +599,10 @@ G5 (Architektur) ist nicht eingetragen: Die Prüfung des ganzen Plans (`review-p
 - Ob ein zweiter Client eine Session übernehmen darf oder wie heute abgelehnt wird, und ob außerhalb von Minimap gestartete Sessions Einträge mit `holder: 'external'` werden.
 - Ob der Kern als Dienst mit dem System startet.
 - Projekt-Kit: welche Laufzeit es voraussetzen darf (Node als eine Datei, Shell und PowerShell, oder nur Skills ohne Programm) und ob es auch schreibt (Ticket anlegen, Spalte wechseln).
+- Agent-Runtime (E32), für das Grilling zu den Einzelheiten: Backlog, Inbox und Arbeitsordner je Agent; Nachrichten an Nutzer, Team und andere Agenten; mehrere Workflows und Autopilot je Agent; ob es neben Agenten im Projekt weiter Agenten unter den Nutzerdaten gibt (M8); was das ECS als Weltbild umfasst.
+- Wer einen Eingriff nach E26 entscheidet: feste Regeln des Harness, die Person oder das Mini-Brain.
+- Welche Stufe eigene Agenten halten, wenn sie Minimap steuern (E31); heute halten sie `view` ohne Erteilung.
+- Ob das Ereignisprotokoll der Backends AG-UI wird oder der eigene Ereigniskatalog bleibt (ADR `0027`); eigener Vergleich (E33).
+- Ob Minimap das Agent SDK mit einem Abo nutzen darf; bis dahin `claude -p` (E25).
+- Ob ein Agent, der taktet, `minimap stop` hält wie eine laufende Session (E23).
+- Wie die zwei Ebenen im Glossar heißen; „Harness“ ist dort ein interner Begriff (H7).

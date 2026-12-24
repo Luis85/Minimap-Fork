@@ -18,6 +18,14 @@ Ticket [69](../issues/69-grilling-minimap-agenten.md), [ADR 0034](../../../docs/
 - **M10 Vertrauen (Z5):** Ein Agent aus Projektdateien bleibt untätig, bis der Nutzer ihn auf diesem Rechner für eine Revision aktiviert. Der mitgelieferte Agent ist ab Werk aktiv.
 - **M11 Ohne Fenster (B11):** Agenten takten weiter, solange die App läuft, auch mit dem Fenster im Tray.
 
+**Nachtrag 24. Dezember 2026** ([Zielarchitektur](../../architecture/specs/zielarchitektur.md#agent-runtime-und-harness), E25 bis E33, vom Nutzer entschieden; wo er M1 bis M11 widerspricht, gilt er):
+
+- **M1** ist ersetzt (E27): Agent-Runtime und Harness sind ein Modul mit zwei Ebenen. Auch Composer, Workflows und Autopilot starten ihre Läufe über die untere Ebene.
+- **M3** ist bestätigt und erweitert (E25): Mit einem Abo ist das Big-Brain das unveränderte Programm des Herstellers; mit API-Schlüssel oder Ollama führt Minimap die Schleife.
+- **M4** ist für native Sessions gelockert (E26): Der Harness darf an festen Punkten eingreifen, jeder Eingriff steht im Journal. Das Mini-Brain erteilt weiter keine Freigaben, und Grenzen werden nur enger.
+- **M7, M10** gelten auch für Werkzeuge, die ein Agent schreibt (E29).
+- Neu: Sub-Sessions und direkte Sessions zwischen Agenten als Operationen mit Stufe, Tiefengrenze und Kostenzähler (E30). Offen für ein eigenes Grilling: Backlog, Inbox, Arbeitsordner, Autopilot und Workflows je Agent.
+
 ## Leitbild (vom Nutzer, 2026-12-20)
 
 - **Wie ein NPC.** Ein Minimap-Agent hat einen Verhaltensbaum, der seine nächste Aktion wählt: das **Mini-Brain**.
