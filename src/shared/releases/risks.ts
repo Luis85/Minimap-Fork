@@ -32,7 +32,7 @@ const riskTickets = (release: Scoped, board: ReleaseBoard): Ticket[] =>
   isOpenRelease(release) ? countedTickets(ticketsOf(releaseEntries(release, board)), board) : []
 
 /** Ein offenes Ticket und was es blockiert, auch aus einem anderen Bereich. */
-export interface BlockedTicket {
+interface BlockedTicket {
   readonly ticket: Ticket
   readonly blockers: readonly Blocker[]
 }
@@ -45,7 +45,7 @@ export const blockedTickets = (release: Scoped, board: RiskBoard): BlockedTicket
     .filter(({ blockers }) => blockers.length > 0)
 
 /** Tickets, die in gleich vielen offenen Releases stehen. */
-export interface SharedTickets {
+interface SharedTickets {
   /** Mindestens 2. */
   readonly releases: number
   readonly tickets: readonly Ticket[]

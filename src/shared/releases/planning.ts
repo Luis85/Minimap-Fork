@@ -123,7 +123,7 @@ function writeRank(moves: readonly PlanMove[], fileName: string): number {
 }
 
 /** Eine Änderung nur am Umfang; die Liste ist eine eigene Kopie, wie der Vertrag sie nimmt. */
-export interface ScopeChange extends ReleaseChange {
+interface ScopeChange extends ReleaseChange {
   readonly fields: { readonly scope: ScopeEntry[] }
 }
 
