@@ -216,6 +216,7 @@ flowchart LR
 
 ### Verlauf
 
+- 2026-12-24: Grilling zur Agent-Runtime im Einzelnen (Nutzer, Q27 bis Q38): eigene Kennung je Agent am Tor, ein Ordner je Agent im Projekt, Backlog als Sicht, eine Inbox mit Adressen, Autopilot als Schalter je Agent, Rechte eigener Agenten aus der Aktivierung. Entscheidungen E34 bis E45 im Plan Zielarchitektur; keine Tickets.
 - 2026-12-24: Grilling zu Harness und Agent-Runtime (Nutzer, Q18 bis Q26): ein Modul mit zwei Ebenen, die Tiefe der Kontrolle hängt am Backend, Eingriffe nur an festen Punkten und im Journal, Agenten nur über Katalog und Tor. Entscheidungen E25 bis E33 im Plan Zielarchitektur; Tickets erst nach einem Grilling zu den Einzelheiten.
 - 2026-12-24: Grilling zum ersten Inkrement (Nutzer, Q1 bis Q17): „Kern ohne Fenster mit lokaler Tür“. Start nur mit `minimap serve`, ein Kern je Profil, Client-Tokens an der CLI, eine Operation `core.status`; der Kern unter Node folgt später. Entscheidungen E11 bis E24 im Plan Zielarchitektur, Tickets agenten-zugriff/31 bis 37; der ADR dazu ist Ticket 31.
 - 2026-12-24: Bestätigt (Nutzer): ein Operationskatalog für jede Tür, auch für das Fenster; Definitionen der Einstellungen als reine Daten; ACP als weiteres Agent-Backend unter der Harness-Laufzeit. Spike „Kern unter reinem Node“ gelaufen: Der Kern ohne Fenster läuft unter Node, samt lokaler Tür.
