@@ -4,27 +4,27 @@
 
 ## Antworten
 
-| Frage                                                                            | Antwort                                                                                                                                                        | Beleg                                     |
-| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| Claude nativ: kommt `minimap` über `mcp_set_servers` an, auch mit `--safe-mode`? | **Ja, beides.** `init` nennt genau `minimap` als `connected`, `view_show` läuft.                                                                               | [C1, C2](#claude-nativ)                   |
-| Erbt der MCP-Prozess Token und Tür aus der Umgebung des Turns?                   | **Ja.** Der Eintrag braucht kein `env`. `${VAR:-}` im Eintrag wird über `mcp_set_servers` **nicht** erweitert, der Server bekäme den Text selbst.              | C1, C2, C3                                |
-| Steht das Token in einer Befehlszeile?                                           | **Nein** (die Argumente jedes Laufs geprüft).                                                                                                                  | C1 bis C6                                 |
-| `permissions.allow` mit `mcp__minimap__*`: ohne Rückfrage?                       | **Ja**, auch mit `--safe-mode`. Ohne die Regel kommt `can_use_tool` (Gegenprobe).                                                                              | C1, C2, C4                                |
-| Lässt `--tools` die MCP-Werkzeuge stehen?                                        | **Ja.** `--tools Read,Glob,Grep` ergibt diese drei und alle vier von `minimap`.                                                                                | C1                                        |
-| Erweitert Claude Code `${VAR:-}` in einer Datei für `--mcp-config`?              | **Ja**, gemessen mit `claude -p`.                                                                                                                              | [P3](#datei-für---mcp-config-und-mcpjson) |
-| Bekommt `claude --bg` `minimap` aus der Datei, und mit welchem Token?            | **Nicht gemessen:** Der Start verlangt einen vertrauten Ordner.                                                                                                | [B1](#claude---bg)                        |
-| Gleicher Name in `.mcp.json` und `--mcp-config` (Claude)?                        | **Der Eintrag aus `--mcp-config` gewinnt ganz**; der des Projekts startet nicht.                                                                               | P1, P2                                    |
-| Codex: `config.mcp_servers` in `thread/start` und `thread/resume`?               | **Ja.** `mcpServerStatus/list` nennt `connected`, der Aufruf läuft, nach `resume` mit neuem Token.                                                             | [X1](#codex)                              |
-| Vergleich mit `-c … env_vars`?                                                   | Kommt genauso an. Der Unterschied liegt beim gleichen Namen im Projekt, siehe nächste Zeile.                                                                   | X2, X4                                    |
-| Gleicher Name in `.codex/config.toml` des Projekts (Codex)?                      | **Codex mischt Schlüssel für Schlüssel.** Minimaps Schlüssel gewinnen, die übrigen des Projekts bleiben. Mit `url` im Projekt scheitert `thread/start`.        | X3 bis X7                                 |
-| Beachtet Claude Code `tools/list_changed`?                                       | **Ja, ab dem nächsten Turn** desselben Prozesses. Die Liste holt es sofort, der laufende Turn sah das neue Werkzeug nicht. Ohne Meldung bleibt die alte Liste. | C1, C2, C3, C6                            |
-| Beachtet Codex `tools/list_changed`?                                             | **Nein, auch nicht im nächsten Turn.** Die Liste gilt, bis der App Server neu startet.                                                                         | X1, X2                                    |
-| Trägt die lokale Tür Aufrufe nebeneinander und einen Abbruch?                    | Nebeneinander **ja** (je Aufruf eine Verbindung), Abbruch **nein**. Am Rahmen fehlt dafür nichts.                                                              | [Tür](#lokale-tür)                        |
+| Frage                                                                            | Antwort                                                                                                                                                                                             | Beleg                                     |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| Claude nativ: kommt `minimap` über `mcp_set_servers` an, auch mit `--safe-mode`? | **Ja, beides.** `init` nennt genau `minimap` als `connected`, `view_show` läuft.                                                                                                                    | [C1, C2](#claude-nativ)                   |
+| Erbt der MCP-Prozess Token und Tür aus der Umgebung des Turns?                   | **Ja.** Der Eintrag braucht kein `env`. `${VAR:-}` im Eintrag wird über `mcp_set_servers` **nicht** erweitert, der Server bekäme den Text selbst.                                                   | C1, C2, C3                                |
+| Steht das Token in einer Befehlszeile?                                           | **Nein** (die Argumente jedes Laufs geprüft).                                                                                                                                                       | C1 bis C6                                 |
+| `permissions.allow` mit `mcp__minimap__*`: ohne Rückfrage?                       | **Ja**, auch mit `--safe-mode`. Ohne die Regel kommt `can_use_tool` (Gegenprobe).                                                                                                                   | C1, C2, C4                                |
+| Lässt `--tools` die MCP-Werkzeuge stehen?                                        | **Ja.** `--tools Read,Glob,Grep` ergibt diese drei und alle vier von `minimap`.                                                                                                                     | C1                                        |
+| Erweitert Claude Code `${VAR:-}` in einer Datei für `--mcp-config`?              | **Ja**, gemessen mit `claude -p`.                                                                                                                                                                   | [P3](#datei-für---mcp-config-und-mcpjson) |
+| Bekommt `claude --bg` `minimap` aus der Datei, und mit welchem Token?            | **Nicht gemessen:** Der Start verlangt einen vertrauten Ordner.                                                                                                                                     | [B1](#claude---bg)                        |
+| Gleicher Name in `.mcp.json` und `--mcp-config` (Claude)?                        | **Der Eintrag aus `--mcp-config` gewinnt ganz**; der des Projekts startet nicht. Gemessen mit `claude -p`, nicht mit `--bg`.                                                                        | P1, P2                                    |
+| Codex: `config.mcp_servers` in `thread/start` und `thread/resume`?               | **Ja.** `mcpServerStatus/list` nennt `connected`, der Aufruf läuft, nach `resume` mit neuem Token.                                                                                                  | [X1](#codex)                              |
+| Vergleich mit `-c … env_vars`?                                                   | Kommt genauso an. Der Unterschied liegt beim gleichen Namen im Projekt, siehe nächste Zeile.                                                                                                        | X2, X4                                    |
+| Gleicher Name in `.codex/config.toml` des Projekts (Codex)?                      | **Codex mischt Schlüssel für Schlüssel.** Minimaps Schlüssel gewinnen, die übrigen des Projekts bleiben. Mit `url` im Projekt scheitert `thread/start`.                                             | X3 bis X7                                 |
+| Beachtet Claude Code `tools/list_changed`?                                       | **Ja, ab dem nächsten Turn** desselben Prozesses. Die Liste holt es sofort, im laufenden Turn nannte das Modell das neue Werkzeug nicht (eine Beobachtung, C1). Ohne Meldung bleibt die alte Liste. | C1, C2, C3, C6                            |
+| Beachtet Codex `tools/list_changed`?                                             | **Nein, auch nicht im nächsten Turn.** Die Liste gilt, bis der App Server neu startet.                                                                                                              | X1, X2                                    |
+| Trägt die lokale Tür Aufrufe nebeneinander und einen Abbruch?                    | Nebeneinander **ja** (je Aufruf eine Verbindung), Abbruch **nein**. Am Rahmen fehlt dafür nichts.                                                                                                   | [Tür](#lokale-tür)                        |
 
 ## Widersprüche zur ADR 0047
 
-1. **Entscheidung 4 („die neue `tools/list` beim nächsten Turn reicht, kein `list_changed`“) stimmt für Codex nicht.** Codex fragt `tools/list` einmal je App Server und ignoriert die Meldung. Minimap hält einen App Server je Unterhaltung (`src/main/adapters/codex/interactions.ts:3-6`). Schaltet jemand eine Erweiterung ab, bleiben ihre Werkzeuge dort sichtbar; ein Aufruf endet dann erst am Tor mit `extension-off`. Schaltet jemand sie ein, fehlen sie bis zum Neustart. Für Claude nativ stimmt die Entscheidung, weil jeder Turn ein neuer Prozess ist. Eine lebende Terminal-Session von Claude dürfte `list_changed` brauchen (gefolgert aus C3, für `--bg` nicht gemessen).
-2. **Entscheidung 8 („der eigene Eintrag gewinnt“) stimmt für Claude, für Codex nur je Schlüssel.** Ein Eintrag `minimap` mit `url` in `.codex/config.toml` eines vertrauten Ordners verhindert den Start. Genau diesen Eintrag soll [Ticket 12](../../issues/12-einrichtung-minimap-app.md) schreiben.
+1. **Entscheidung 4 („die neue `tools/list` beim nächsten Turn reicht, kein `list_changed`“) stimmt für Codex nicht.** Codex fragt `tools/list` einmal je App Server und ignoriert die Meldung. Minimap hält einen App Server je Unterhaltung (`src/main/adapters/codex/interactions.ts:3-6`). Schaltet jemand eine Erweiterung ab, bleiben ihre Werkzeuge dort sichtbar; ein Aufruf endet dann erst am Tor mit `extension-off`. Schaltet jemand sie ein, fehlen sie bis zum Neustart. Für Claude nativ stimmt die Entscheidung, weil jeder Turn einen neuen Prozess startet (`startPrint` in `src/main/adapters/claude-native/index.ts:173`). Eine lebende Terminal-Session von Claude dürfte `list_changed` brauchen (gefolgert aus C3, für `--bg` nicht gemessen).
+2. **Entscheidung 8 („der eigene Eintrag gewinnt“) stimmt für Claude (gemessen mit `claude -p`), für Codex nur je Schlüssel.** Ein Eintrag `minimap` mit `url` in `.codex/config.toml` eines vertrauten Ordners verhindert den Start. Genau diesen Eintrag soll [Ticket 12](../../issues/12-einrichtung-minimap-app.md) schreiben.
 3. **Entscheidung 9 ist nur halb belegt.** Die Erweiterung in der Datei ist belegt. Offen ist, ob eine Session aus `claude --bg` die Umgebung des Aufrufs sieht oder die des Daemons.
 
 Die ADR nennt die Erweiterung von `${VAR:-}` in `--mcp-config` „unbelegt“ (Warum, Verworfen). Sie ist jetzt belegt. Der Grund gegen `--mcp-config` bei Claude nativ bleibt `--safe-mode`.
@@ -77,7 +77,7 @@ Turn 3  init: … new_tool, slow_wait, swap_tools, view_show (extra_tool fehlt)
 
 ### Datei für `--mcp-config` und `.mcp.json`
 
-`claude -p` ohne `--strict-mcp-config`; `.mcp.json` freigegeben mit `enableAllProjectMcpServers` in `--settings` dieses Aufrufs.
+`claude -p` ohne `--strict-mcp-config`; `.mcp.json` freigegeben mit `enableAllProjectMcpServers` in `--settings` dieses Aufrufs. Ohne `--strict-mcp-config` standen im `init` auch 21 MCP-Server des Nutzers; das gilt ebenso für den Terminal-Weg.
 
 | Lauf | Quellen               | Gestartet                                                                          | Antwort        |
 | ---- | --------------------- | ---------------------------------------------------------------------------------- | -------------- |
@@ -91,7 +91,7 @@ Turn 3  init: … new_tool, slow_wait, swap_tools, view_show (extra_tool fehlt)
 
 ### Codex
 
-Der App Server startet wie in `src/main/adapters/codex/process.ts`, Thread `approvalPolicy: never`, `sandbox: read-only`.
+Der App Server startet mit `app-server --listen stdio://` wie in `src/main/adapters/codex/process.ts`. Abweichungen: eigener Modellanbieter in `config.toml` statt `openai_chatgpt_plan`, keiner der übrigen `-c`-Einträge des Chats (`src/shared/cli-calls/codex.ts:188-206`). Thread `approvalPolicy: never`, `sandbox: read-only`.
 
 **X1, `config.mcp_servers` im Thread** (`command`, `args`, `env` mit Token und Tür, `cwd`, `default_tools_approval_mode: approve`):
 
@@ -110,13 +110,13 @@ neuer App Server, thread/resume mit neuem config → connected, token = Testwert
 
 **`minimap` auch in `.codex/config.toml` eines vertrauten Ordners:**
 
-| Lauf | Eintrag des Projekts                                        | Thread-`config`                                                | `-c`                             |
-| ---- | ----------------------------------------------------------- | -------------------------------------------------------------- | -------------------------------- |
-| X3   | stdio, `env.MINIMAP_PROJEKT_EXTRA`                          | `mark=app`, die fremde Variable kommt dazu                     | gleich                           |
-| X4   | stdio, `env.MINIMAP_AGENT_DOOR = "fremde-tuer"`             | Tür = Testwert (Minimap gewinnt)                               | **Tür fremd, Token von Minimap** |
-| X5   | `url = …`                                                   | **`thread/start` scheitert:** `url is not supported for stdio` | **ebenso**                       |
-| X6   | stdio, `enabled = false`                                    | Status `disabled`, keine Werkzeuge                             | ebenso                           |
-| X7   | wie X6 oder X5, Thread mit `enabled: true` bzw. `url: null` | `enabled: true` hilft (`connected`), `url: null` hilft nicht   | –                                |
+| Lauf | Eintrag des Projekts                                        | Thread-`config`                                                | `-c`                                                 |
+| ---- | ----------------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------- |
+| X3   | stdio, `env.MINIMAP_PROJEKT_EXTRA`                          | `mark=app`, die fremde Variable kommt dazu                     | gleich                                               |
+| X4   | stdio, `env.MINIMAP_AGENT_DOOR = "fremde-tuer"`             | Tür = Testwert (Minimap gewinnt)                               | **Tür fremd, Token von Minimap** (der Weg von heute) |
+| X5   | `url = …`                                                   | **`thread/start` scheitert:** `url is not supported for stdio` | **ebenso**                                           |
+| X6   | stdio, `enabled = false`                                    | Status `disabled`, keine Werkzeuge                             | ebenso                                               |
+| X7   | wie X6 oder X5, Thread mit `enabled: true` bzw. `url: null` | `enabled: true` hilft (`connected`), `url: null` hilft nicht   | –                                                    |
 
 - X4 setzt einen vertrauten Ordner voraus, und dessen Konfiguration darf ohnehin Befehle starten. Trotzdem soll das Token nicht an eine fremde Tür gehen.
 - Ist der Ordner in `CODEX_HOME` nicht vertraut, zählt die Datei des Projekts nicht (X5 wiederholt: `connected`, `mark=app`).
