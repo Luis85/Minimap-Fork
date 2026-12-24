@@ -13,7 +13,7 @@ branch: "feature/app-rahmen-als-huelle"
 base: "main"
 worktree: ".claude/worktrees/feature-app-rahmen-als-huelle"
 created_at: "2026-12-24T10:07:28.115Z"
-updated_at: "2026-12-24T16:10:19.536Z"
+updated_at: "2026-12-24T17:27:23.957Z"
 github:
   number: 357
   url: "https://github.com/MichaelKayos/Minimap/pull/357"
@@ -28,34 +28,34 @@ github:
     - "ready-for-dev"
     - "stage:refinement"
   milestone: null
-  head_sha: "6036fec389b13efe8fb56b5d75e3f20a2e9ca99f"
+  head_sha: "da7d2ffb015dc044d41b0160ffc1200d093f6e44"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
   mergeable: "mergeable"
-  merge_state: "clean"
+  merge_state: "unstable"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 8
+    passing: 0
     failing: 0
-    pending: 0
-    skipped: 28
+    pending: 2
+    skipped: 9
     failing_names: []
-  additions: 4263
-  deletions: 0
-  changed_files: 76
-  commits: 27
+  additions: 4490
+  deletions: 13
+  changed_files: 87
+  commits: 34
   comments: 1
   closing_issues: []
   created_at: "2026-12-24T10:18:26Z"
-  updated_at: "2026-12-24T16:10:17Z"
+  updated_at: "2026-12-24T17:27:20Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-24T16:10:19.536Z"
+  synced_at: "2026-12-24T17:27:23.957Z"
 ---
 
 # App-Rahmen als reine Hülle: Regionen, Ansichten und Beiträge über die Plugin-API
