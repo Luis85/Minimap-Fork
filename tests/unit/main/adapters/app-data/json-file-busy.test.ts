@@ -50,16 +50,19 @@ describe('Ersetzen einer App-Datei mit Wiederholen (Windows)', () => {
 })
 
 describe('Entwurf einer App-Datei', () => {
-  it.for([false, true])('liegt mit flush auf der Platte, bevor er das Original ersetzt (Wiederholen: %s)', (retryBusy) => {
-    folder = mkdtempSync(join(tmpdir(), 'minimap-json-flush-'))
-    writeJsonFile(join(folder, 'a.json'), { x: 1 }, { retryBusy })
-    expect(fs.writeFileSync).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/\.tmp$/), expect.any(String), {
-      flush: true
-    })
-    const [written] = vi.mocked(fs.writeFileSync).mock.invocationCallOrder
-    const [replaced] = vi.mocked(fs.renameSync).mock.invocationCallOrder
-    expect(written).toBeLessThan(replaced!)
-  })
+  it.for([false, true])(
+    'liegt mit flush auf der Platte, bevor er das Original ersetzt (Wiederholen: %s)',
+    (retryBusy) => {
+      folder = mkdtempSync(join(tmpdir(), 'minimap-json-flush-'))
+      writeJsonFile(join(folder, 'a.json'), { x: 1 }, { retryBusy })
+      expect(fs.writeFileSync).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/\.tmp$/), expect.any(String), {
+        flush: true
+      })
+      const [written] = vi.mocked(fs.writeFileSync).mock.invocationCallOrder
+      const [replaced] = vi.mocked(fs.renameSync).mock.invocationCallOrder
+      expect(written).toBeLessThan(replaced!)
+    }
+  )
 
   it('bleibt nicht liegen, wenn schon das Schreiben scheitert (volle Platte)', () => {
     folder = mkdtempSync(join(tmpdir(), 'minimap-json-flush-'))

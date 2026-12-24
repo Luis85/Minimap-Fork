@@ -36,7 +36,7 @@ function setup() {
     version
   }
   const settings = () => ({ get: () => false, set: vi.fn() }) as never
-  const parts = callSettings(jsonCallFiles(data), search, { log, stored: () => ({}) }, settings)
+  const parts = callSettings(jsonCallFiles(data), search, log, settings)
   return { ...parts, log, version, answer: () => answer() }
 }
 

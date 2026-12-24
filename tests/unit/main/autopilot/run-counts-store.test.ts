@@ -71,9 +71,7 @@ describe('Zählprotokoll der Läufe im Benutzerdatenordner', () => {
     const { appData } = memoryAppData()
     const log = { error: vi.fn() }
     const update: typeof appData.update = (file, change, options) =>
-      file === FILE
-        ? failingAppData({ write: 'io' }).update(file, change)
-        : appData.update(file, change, options)
+      file === FILE ? failingAppData({ write: 'io' }).update(file, change) : appData.update(file, change, options)
     const store = createRunsStore({ ...appData, update }, log, 'posix')
     expect(store.update('/repo', () => [stuck(1)])).toBeUndefined()
     expect(store.runs('/repo')).toEqual([stuck(1)])

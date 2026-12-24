@@ -690,6 +690,14 @@ export default tseslint.config(
     rules: { 'max-lines': ['error', { max, skipBlankLines: true, skipComments: true }] }
   })),
   { languageOptions: { globals: globals.node }, rules: { '@typescript-eslint/no-unused-vars': ['error', underscore] } },
+  // Der Zusammenbau greift nie auf eine Konstante zu, die weiter unten entsteht, auch nicht in einem Rückruf: Echte
+  // Kreise gehen über `phases/late-parts.ts` (prozesse-und-zusammenbau/03).
+  {
+    files: ['src/main/app/compose.ts', 'src/main/app/phases/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-use-before-define': ['error', { functions: false, typedefs: false, variables: true }]
+    }
+  },
   {
     files: ['**/*.cjs'],
     languageOptions: { sourceType: 'commonjs' },

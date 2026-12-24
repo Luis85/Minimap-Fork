@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 03: Vorwärtsverweise im Zusammenbau auflösen
 
 **What to build:** Entscheiden und umsetzen, wie `compose` Teile verbindet, die sich gegenseitig brauchen, ohne über Pfeilfunktionen auf Konstanten zuzugreifen, die erst weiter unten entstehen.
@@ -24,3 +28,14 @@
 ## Comments
 
 - 2026-12-18: PR #49 ist gemergt (94b02eb4a), Ticket kann beginnen. Befund auf den gemergten Stand nachgeführt; PR #49 hat neue Vorwärtsverweise gebracht (`hostProcess`, `sources` auf `sessions`, `quitting` für den Erweiterungs-Host).
+- 2026-12-24: Entschieden mit dem Nutzer: Phasen mit ausdrücklicher Übergabe. Geprüfte Wege:
+  1. **Phasen mit Übergabe (gewählt):** Jede Phase bekommt die Ergebnisse der früheren als Parameter. Was schon da ist, steht damit im Typ.
+  2. Alles über ein spät gebundenes Objekt: weniger Umbau, aber jede Verbindung bliebe unsichtbar und fiele erst zur Laufzeit auf.
+  3. Nur umordnen: reicht nicht, weil sich manche Teile gegenseitig brauchen.
+- 2026-12-24: Gebaut in Pull Request 344.
+  - Fünf Phasen unter `src/main/app/phases/`: `base.ts`, `providers.ts`, `windows.ts`, `work.ts`, `surface.ts`. Ohne Fenster endet der Zusammenbau nach der vierten.
+  - Durch Umordnen aufgelöst: Einstellungen, Sprache und Prompttexte entstehen vor der Programmsuche, diese vor dem Endpunkt; die Konten nach den Terminals.
+  - 15 echte Kreise bleiben. Sie stehen mit Grund in `phases/late-parts.ts`; ein zu früher Aufruf scheitert mit `compose: not ready: <name>`. `late-parts.test.ts` prüft jeden Platz, `compose-abbau.test.ts` den frühen Aufruf im ganzen Start.
+  - `no-use-before-define` gilt jetzt für `compose.ts` und `phases/`: Ein neuer Vorwärtsverweis ist ein Lint-Fehler.
+  - Start und Abbau verglichen: Die Liste aller angemeldeten Ressourcen und die Schritte beim Beenden sind vor und nach dem Umbau gleich; `compose-abbau.test.ts` hält die Schritte fest.
+  - Geändertes Verhalten: Scheitert schon der Bau von Profil oder Einstellungen, geschieht das jetzt vor dem Endpunkt. Ohne Fenster bekommt Ollama keine Werkzeuge der Erweiterungen, statt beim Fragen zu scheitern.

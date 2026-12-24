@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 02: Abhängigkeiten der Routen aus `compose.ts` herausziehen
 
 **What to build:** `handleRequests` mit dem Objekt `RouteDependencies` wandert aus `src/main/app/compose.ts` in eine eigene Datei unter `src/main/app/`, sodass `compose.ts` wieder Luft unter der Grenze von 400 Codezeilen hat.
@@ -25,3 +29,6 @@
 ## Comments
 
 - 2026-12-18: PR #49 ist gemergt (94b02eb4a), Ticket kann beginnen. Befund auf den gemergten Stand nachgeführt: `compose.ts` hat 398 Codezeilen, `handleRequests` startet jetzt auch den Erweiterungs-Host.
+- 2026-12-24: Gebaut in Pull Request 344, zusammen mit 03: Die Phasen dort und die Routen hier trennen dieselben Zeilen, ein eigener Zwischenstand hätte `compose.ts` zweimal umgebaut.
+  - `routeRequests` in `src/main/app/request-routes.ts` baut `RouteDependencies` aus den Phasen, meldet die Routen an und startet den Erweiterungs-Host.
+  - `compose.ts` hat 32 statt 399 Codezeilen, `request-routes.ts` 128. Neue Teile kommen in ihre Phase, nicht in `compose.ts`.
