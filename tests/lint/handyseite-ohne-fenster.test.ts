@@ -22,34 +22,29 @@ function importsOf(file: string): string[] {
   return ts.preProcessFile(scripts, true, true).importedFiles.map(({ fileName }) => fileName)
 }
 
-/** Alles, was `entry` erreicht, je Datei oder Paket mit dem Weg dorthin. Auch Typen zählen. */
+/** Die Datei hinter einem relativen Import, vom Projekt aus. */
+function target(from: string, name: string): string | undefined {
+  const base = resolve(dirname(from), name.replace(/\?.*$/, ''))
+  const found = [base, `${base}.ts`, join(base, 'index.ts')].find(isFile)
+  return found && relative('.', found).split(sep).join('/')
+}
+
+/** Alles, was `entry` erreicht, Dateien wie Pakete, mit dem Weg dorthin. Auch Typen zählen. */
 function hull(entry: string) {
   const reached = new Map<string, string>([[entry, entry]])
-  const packages = new Map<string, string>()
   const unresolved: string[] = []
-  // Eine Map läuft über Einträge weiter, die beim Durchlauf dazukommen.
+  // Eine Map läuft über Einträge weiter, die beim Durchlauf dazukommen; Pakete und Stile führen nicht weiter.
   for (const [file, way] of reached) {
-    if (!/\.(ts|vue)$/.test(file)) continue
-    for (const name of importsOf(file)) {
-      if (!name.startsWith('.')) {
-        packages.set(name, `${way} → ${name}`)
-        continue
-      }
-      const base = resolve(dirname(file), name.replace(/\?.*$/, ''))
-      const found = [base, `${base}.ts`, join(base, 'index.ts')].find(isFile)
-      if (!found) unresolved.push(`${file} → ${name}`)
-      else {
-        const next = relative('.', found).split(sep).join('/')
-        if (!reached.has(next)) reached.set(next, `${way} → ${next}`)
-      }
+    for (const name of /^src\/.*\.(ts|vue)$/.test(file) ? importsOf(file) : []) {
+      const next = name.startsWith('.') ? target(file, name) : name
+      if (next === undefined) unresolved.push(`${file} → ${name}`)
+      else if (!reached.has(next)) reached.set(next, `${way} → ${next}`)
     }
   }
-  return { reached, packages, unresolved }
+  return { reached, unresolved }
 }
-const forbidden = ({ reached, packages }: ReturnType<typeof hull>): string[] => [
-  ...[...reached].filter(([file]) => FORBIDDEN.test(file)).map(([, way]) => way),
-  ...[...packages].filter(([name]) => FORBIDDEN_PACKAGES.test(name)).map(([, way]) => way)
-]
+const forbidden = ({ reached }: ReturnType<typeof hull>): string[] =>
+  [...reached].filter(([name]) => FORBIDDEN.test(name) || FORBIDDEN_PACKAGES.test(name)).map(([, way]) => way)
 
 it('nutzt weder Stores noch den Zugang des Fensters, auch nicht über Umwege', { timeout: 30_000 }, () => {
   const phone = hull(ENTRY)
