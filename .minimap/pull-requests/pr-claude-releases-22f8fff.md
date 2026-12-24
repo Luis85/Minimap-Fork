@@ -75,3 +75,4 @@ Nur Dokumente, kein App-Code. Bauen, Tags und GitHub-Releases bleiben in der Pak
 ## Kommentare
 
 - 2026-12-24 · Luis85 · Fortgesetzt: design, Use Cases, User-Flow und Clickdummy der Release-Planung (D14 bis D21)
+- 2026-12-24 · Luis85 · Schneller Lauf nach dem Merge von `origin/main` (`npm run check:fast -- d18146085`): Typen und oxlint bestanden; Vitest 1 fehlgeschlagen, 714 bestanden, 6 übersprungen. Fehlgeschlagen: `tests/unit/main/adapters/claude-data/sdk-listing.test.ts › Agent SDK gegen das Fixture-Home › listet die Sessions wie in expected/sessions.json` mit `HookTimeoutError: Hook timed out in 10000ms` (Rechner unter Last, der Zweig ändert dort nichts). Zweiter Lauf über die Entwürfe des Clickdummys: bestanden.

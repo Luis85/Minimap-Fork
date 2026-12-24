@@ -29,3 +29,4 @@ Plan: [Releases](../spec.md), D4, D5, D6, D9, D10, D11, D14 bis D21; Festlegunge
 
 - 2026-12-20, angelegt aus dem Grilling (Spec D1 bis D11).
 - 2026-12-24, Umfang erweitert nach den Entscheidungen D14 bis D21 (Planungsfläche mit Bahnen statt Liste).
+- 2026-12-24, Clickdummy Runde 1: [README](../prototype/releases-ansicht/README.md) mit Hash-Links; `npm run clickdummy -- releases/releases-ansicht`. Abnahme durch den Nutzer steht aus.
