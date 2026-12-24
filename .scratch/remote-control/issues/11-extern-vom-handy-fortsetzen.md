@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 11: Vom Handy in neuem Chat fortsetzen
 
 **What to build:** Aus der Leseansicht auf dem Handy beginnt ein nativer Chat mit Teilen der externen Session.

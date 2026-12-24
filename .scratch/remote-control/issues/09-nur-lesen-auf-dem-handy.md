@@ -33,3 +33,5 @@ Plan: [Ausbau](../specs/ausbau.md) · Entscheidungen 2
   - Prüfung: critical · Test der Route · manual
 
 ## Comments
+
+- Gebaut in Welle 4 (6c1846cb2, 28bf14ed2, d974fc78c, d61453f8f), Prüfung am Ende. Grenze: Native Chats geschlossener Projekte zeigen Nachrichten und Wartegrund, keine Werkzeuge.
