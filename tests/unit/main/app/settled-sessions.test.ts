@@ -99,12 +99,20 @@ it.each(['finish', 'cancel'] as const)(
   }
 )
 
+it('gibt den Ordner auch frei, wenn Claude Code die ruhende Session danach von selbst zusammenfasst', async () => {
+  const world = setUp()
+  world.finish()
+  Object.assign(world.rows[0]!, { lastActivity: 9000, lastMessageAt: 1500 })
+  expect(await world.release()).toBe('frei')
+})
+
 it.each<[string, Partial<Session>]>([
   ['die arbeitet', { status: 'running' }],
   ['die auf dich wartet', { status: 'needs-you' }],
   ['deren Stand unbekannt ist', { status: undefined }],
   ['deren Ort unbekannt ist', { location: undefined }],
   ['in die danach jemand schrieb', { lastActivity: 2001 }],
+  ['in der danach jemand sprach', { lastActivity: 2001, lastMessageAt: 2001 }],
   ['die kein Lauf gestartet hat', { id: sid('fremd') }],
   ['die ein Mensch unter neuer ID weiterführt', { id: sid('neu'), replaces: [old] }]
 ])('hält den Ordner mit einer Session, %s', async (_, changes) => {

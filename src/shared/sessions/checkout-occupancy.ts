@@ -4,16 +4,22 @@ import { containsPath, sameFolder, type PathPlatform } from '../path-containment
 export type Occupancy = false | 'blocked' | { ids: string[]; labels: string[] }
 
 type Activity = Pick<Session, 'id' | 'cwd' | 'worktree' | 'location' | 'title' | 'status' | 'lastActivity'> & {
+  lastMessageAt?: number | undefined
   resuming: boolean
   stopping: boolean
 }
 /** Sessions früherer Läufe und seit wann ihr Schritt abgeschlossen ist (`settledSessions`, workflows/74). */
 type SettledSessions = ReadonlyMap<string, number>
 
-/** Sie ruht, und seit dem Ende ihres Schritts geschah in ihr nichts: Sonst schrieb ein Mensch hinein. */
-function restsSince({ id, status, lastActivity, resuming, stopping }: Activity, settled: SettledSessions | undefined) {
-  const at = settled?.get(id)
-  return at !== undefined && status === 'free' && lastActivity <= at && !resuming && !stopping
+/**
+ * Sie ruht, und seit dem Ende ihres Schritts sprach in ihr niemand: Sonst schrieb ein Mensch hinein. Die Änderungszeit der
+ * Datei zählt nur, wenn die des letzten Beitrags fehlt: Claude Code fasst eine ruhende Session nach drei Minuten von
+ * selbst zusammen (`away_summary`).
+ */
+function restsSince(item: Activity, settled: SettledSessions | undefined) {
+  const at = settled?.get(item.id)
+  if (at === undefined || item.status !== 'free' || item.resuming || item.stopping) return false
+  return (item.lastMessageAt ?? item.lastActivity) <= at
 }
 
 /**

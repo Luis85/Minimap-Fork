@@ -22,6 +22,8 @@ export interface TranscriptSummary {
   /** Aus dem `entrypoint` der jüngsten Zeile, die ihn nennt. */
   origin?: Origin | undefined
   lastMessage?: string | undefined
+  /** Wann zuletzt jemand sprach, Mensch oder Agent, in Millisekunden seit 1970; eigene Vermerke des Anbieters zählen nicht. */
+  lastMessageAt?: number | undefined
   /** Die letzten Nachrichten, die älteste zuerst. */
   recentMessages?: string[] | undefined
   /** Die ID, unter der die Unterhaltung weiterläuft. Danach sprach hier niemand mehr. */
