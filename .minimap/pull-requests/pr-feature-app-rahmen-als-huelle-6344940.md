@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-feature-app-rahmen-als-huelle-6344940"
 title: "App-Rahmen als reine Hülle: Regionen, Ansichten und Beiträge über die Plugin-API"
 stage: "design"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-24T10:07:28.115Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/app-rahmen-als-huelle"
 base: "main"
 worktree: ".claude/worktrees/feature-app-rahmen-als-huelle"
 created_at: "2026-12-24T10:07:28.115Z"
-updated_at: "2026-12-24T10:07:28.115Z"
-github: null
+updated_at: "2026-12-24T10:18:40.100Z"
+github:
+  number: 357
+  url: "https://github.com/MichaelKayos/Minimap/pull/357"
+  node_id: "PR_kwDOWAAyNc8AAAABZxz1MA"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:design"
+  milestone: null
+  head_sha: "5bcd642176148ea05aa0afdf13ad7aab69c86c1c"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "unstable"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 1
+    skipped: 27
+    failing_names: []
+  additions: 255
+  deletions: 0
+  changed_files: 4
+  commits: 2
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-24T10:18:26Z"
+  updated_at: "2026-12-24T10:18:30Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-24T10:18:40.100Z"
 ---
 
 # App-Rahmen als reine Hülle: Regionen, Ansichten und Beiträge über die Plugin-API
 
-`pr-feature-app-rahmen-als-huelle-6344940` · noch nicht auf GitHub · Stufe: design
+`pr-feature-app-rahmen-als-huelle-6344940` · [#357](https://github.com/MichaelKayos/Minimap/pull/357) · Stufe: design
 
 ## Worum es geht
 
@@ -53,5 +91,9 @@ Der Rahmen der Oberfläche kennt heute seine Fachbereiche: `components/frame/` i
 - Erster Schritt: Profil (`komplex`) und Einstieg (`loesung`) bestätigen, dann `review-plan` für G1 bis G3 und der Architektur-Review für G5
 - G1 bis G5 offen; ein ADR zu den Entscheidungen 1 und 2 steht aus
 - Stufe 1 wartet auf #277; #305 und #289 berühren dieselben Listen
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-feature-app-rahmen-als-huelle-6344940 -->
 
 ## Kommentare
