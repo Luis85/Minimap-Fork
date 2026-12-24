@@ -102,7 +102,7 @@ Der Abschnitt „Auth“ schloss TCP im ausgelieferten Build aus („Kein TCP im
 
 **Warum.** Claude Code, Codex und Gemini CLI sprechen MCP nur über stdio oder HTTP, nicht über Pipe oder Socket. Ein Eintrag im Projekt (ADR 0028) muss auf jedem Rechner derselben Mannschaft gelten, ohne Pfad zu einem Programm; dafür taugt nur eine Adresse mit einem Wert aus der Umgebung. Ein Token je Start würde die Konfiguration jedes Clients bei jedem Start der App brechen, und die Einträge ließen sich nicht ins Repository legen. Das Geheimnis liegt darum auf dem Rechner, der Eintrag im Projekt nennt nur die Variable.
 
-**Grenze.** Jedes Programm desselben Betriebssystemkontos kann die Tokendatei lesen, wie es die Pipe des Studios und die Dateien der Inbox auch lesen können (dieselbe lokale Vertrauensgrenze). Fernzugriff bleibt kein Ziel.
+**Grenze.** Jedes Programm desselben Betriebssystemkontos kann die Tokendatei lesen, wie es die Pipe des Studios und die Dateien der Inbox auch lesen können (dieselbe lokale Vertrauensgrenze). Fernzugriff bleibt kein Ziel. (Überholt für das Handy im lokalen Netz: [ADR 0053](0053-fernzugriff-vom-handy-im-lokalen-netz.md).)
 
 ## Nachtrag vom 20. Dezember 2026: Die lokale Tür der Agenten-API
 

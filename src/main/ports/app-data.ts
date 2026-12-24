@@ -76,7 +76,7 @@ export const APP_FILES = {
   interactionSettings: 'interaction-settings.json',
   /** Welche Session aus `claude --bg` welche Datei für `--mcp-config` mit dem Server `minimap` hat (ADR 0047). */
   sessionServerFiles: 'session-server-files.json',
-  /** Dasselbe bis Fassung mit `minimap-interactions`; gelesen, bis es `sessionServerFiles` gibt (agenten-zugriff/28). */
+  /** Dasselbe bis Fassung mit `minimap-interactions`; Einträge, die nur hier stehen, zählen weiter (agenten-zugriff/28). */
   interactionSessions: 'interaction-sessions.json',
   recentItems: 'recent-items.json',
   /** Stand, Antwortereignisse und Zustellaufträge der Interaktionen je Umgebung (agent-driven-interactions/06). */

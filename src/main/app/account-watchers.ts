@@ -171,7 +171,7 @@ export async function watchAccountTranscripts(
         return remotes.length ? index.neighboursOf(remotes).map((id) => ids.claim(account, id)) : []
       })
     },
-    historyOf: async (id, authorize) => (await at(id)?.historyOf(ids.remote(id), authorize)) ?? [],
+    historyOf: async (id, authorize) => (await at(id)?.historyOf(ids.remote(id), authorize)) ?? { reason: 'missing' },
     async jobOf(id) {
       const job = await at(id)?.jobOf(ids.remote(id))
       return job && ids.localAttach(accountOf(id), job)

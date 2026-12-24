@@ -28,6 +28,7 @@ type Shared = Pick<SessionOptions, 'platform' | 'cli' | 'data'> & Pick<ActionOpt
 type OwnSessionOptions = Omit<
   SessionOptions,
   | keyof Shared
+  | 'gitFiles'
   | 'isAttached'
   | 'onAttachmentsChanged'
   | 'sessionCleared'
@@ -48,15 +49,16 @@ type OwnActionOptions = Omit<ActionOptions, keyof Shared | 'terminals' | 'worktr
  * reicht der Zusammenbau einmal, beide Seiten nehmen sich daraus, was sie brauchen.
  */
 export function wireSessions(
-  shared: Shared & { terminals: SessionTerminals; worktrees: SessionWorktrees },
+  shared: Shared & Pick<SessionOptions, 'gitFiles'> & { terminals: SessionTerminals; worktrees: SessionWorktrees },
   own: OwnSessionOptions,
   action: OwnActionOptions
 ): { sessions: Sessions; actions: ReturnType<typeof sessionActions> } {
-  const { terminals, worktrees, ...common } = shared
+  const { terminals, worktrees, gitFiles, ...common } = shared
   const { sessionTools, sessionServerFiles, ...actionParts } = action
   const watched = createSessions({
     ...common,
     ...own,
+    gitFiles,
     isAttached: terminals.isAttached,
     onAttachmentsChanged: terminals.onAttachmentsChanged,
     sessionCleared(sessionId, movedTo) {

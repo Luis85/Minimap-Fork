@@ -29,6 +29,7 @@ const INVENTORY: Record<string, readonly string[]> = {
   'Rat / Mail': ['mail-summary'],
   'PTY-Übergabe': ['pty-delivery'],
   'Workflow-Auftrag': ['workflow'],
+  'Übernahme aus einer Session': ['handover'],
   Werkzeugergebnisse: ['tool-results']
 }
 

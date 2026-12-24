@@ -69,6 +69,8 @@ export const sessionDialogs = {
       startFailed: 'Die Agenten-Session konnte nicht gestartet werden. Prüfe die Verbindung und versuche es erneut.',
       readOnly: 'Nur lesen',
       busy: 'Belegt',
+      /** Ein anderer Schreiber hält den Ordner: Der Start wurde abgelehnt. */
+      folderBusy: 'Arbeitsordner belegt',
       resumeFailed: 'Die Session konnte nicht fortgesetzt werden. Prüfe dein Konto und den Arbeitsordner.'
     },
     /** Ollama im Dialog (ollama-integration/08): Zustand als Wort (G19), Modell mit Fähigkeit (G6), Denken (G20). */
