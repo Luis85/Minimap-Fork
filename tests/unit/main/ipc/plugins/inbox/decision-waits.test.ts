@@ -30,6 +30,8 @@ function setup(
   let state: State = { state: 'busy' }
   const sessions: AutopilotQuestionSessions = {
     lease: async (_id, work) => work(),
+    takeOver: async (_id, stop) => stop(),
+    isTyping: () => false,
     inspect: vi.fn(async () => state),
     stop: vi.fn(async () => {
       state = { state: 'stopped', attachId: stoppedId }

@@ -1,5 +1,5 @@
 ---
-stage: inbox
+stage: closed
 ---
 
 # 60: `cli-calls.json` bei gleichzeitigem Schreiben zweier Prozesse
@@ -8,7 +8,7 @@ stage: inbox
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** wontfix
 
 Aus der Umsetzung von 56. Der Autopilot der Kommandozeile schreibt die Datei nur beim Umzug alter Werte; der Fall ist selten.
 
@@ -26,3 +26,5 @@ Aus der Umsetzung von 56. Der Autopilot der Kommandozeile schreibt die Datei nur
   - Prüfung: review · manual
 
 ## Comments
+
+- 2026-12-23 (Nutzerentscheidung): Nicht bauen. Der Autopilot der Kommandozeile schreibt die Datei nur beim einmaligen Umzug alter Werte, der Fall ist sehr selten.

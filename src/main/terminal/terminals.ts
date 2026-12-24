@@ -21,7 +21,6 @@ import type { Connection, WindowConnection } from '../ports/connection'
 import type { AttachSessionResult, ShellKept, TerminalScreen, TerminalSize } from '../../shared/terminal'
 import { keptShellsOf } from './shell-queries'
 import type { AttachId } from '../adapters/claude-cli'
-import type { RenameTerminal } from '../rename'
 import type { Disposable } from '../ports/disposable'
 import type { EventSink } from '../ports/event-sink'
 import { WindowPart, type ScopeOf } from '../page/connection-scope'
@@ -54,6 +53,7 @@ import type { SessionOwnership } from '../providers'
 import { createDirectCommands, type DirectCommand } from './direct-commands'
 import { terminalOwnership, typingAccess } from './terminal-ownership'
 import { terminalControl } from './terminal-control'
+import { createSessionInput } from './session-input'
 import { terminalToShowOf, terminalTreesOf } from './terminal-trees'
 
 /** Ein Fortsetzen, bis sein Ergebnis da ist. */
@@ -130,6 +130,7 @@ export function createTerminals({
     for (const effect of step.effects)
       (perform[effect.kind] as (effect: AccessEffect, spawn?: Spawn) => void)(effect, spawn)
     forgetUnknown(runtimes, state.terminals)
+    input.note(event, step.effects)
     if (event.type !== 'terminal' || event.event.type === 'exit') writers.reconcile()
     return step.effects
   }
@@ -160,6 +161,8 @@ export function createTerminals({
     const open = state.terminals.attached[sessionId]
     return open && runtimes.get(open.pty)
   }
+
+  const input = createSessionInput({ attachedRuntime, screens, dispatchTerminal })
 
   const isAttached = (sessionId: SessionId): boolean => sessionId in state.terminals.attached
   const isDirectTerminal = (sessionId: SessionId): boolean =>
@@ -446,25 +449,7 @@ export function createTerminals({
     terminalScreenReceived(requestId: number, screen: TerminalScreen, from: WindowConnection): void {
       screens.received(requestId, screen, from)
     },
-    /**
-     * Das `attach` der Session für die automatisierte Eingabe. Lesen und Tippen gelten nur diesem:
-     * Ist es durch ein anderes ersetzt, geschieht nichts mehr.
-     */
-    terminalForInput(sessionId: SessionId): (RenameTerminal & { identity?: string }) | undefined {
-      const attachment = attachedRuntime(sessionId)
-      if (!attachment) return undefined
-      const isCurrent = (): boolean => attachedRuntime(sessionId) === attachment
-      return {
-        identity: attachment.terminalId,
-        screen: async () => (isCurrent() ? screens.ask(attachment.owner, sessionId, attachment.connection) : undefined),
-        // Derselbe Weg wie `write` (terminal/76): Ein gehaltenes Terminal (`away`) nimmt nichts an.
-        write(data) {
-          if (!isCurrent()) return false
-          const event = { type: 'write', sessionId, owner: attachment.owner.id, data, automated: true } as const
-          return dispatchTerminal(event).some((effect) => effect.kind === 'write')
-        }
-      }
-    },
+    ...input.access,
 
     terminalsEnded,
     /**

@@ -1,5 +1,5 @@
 ---
-stage: inbox
+stage: verify
 ---
 
 # 62: Reste der Anbietertabelle: Modusnamen, Clickdummy, alte Namen
@@ -8,7 +8,7 @@ stage: inbox
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Übrig aus 54.
 
@@ -20,11 +20,18 @@ stage: inbox
 
 ## Abnahmekriterien
 
-- [ ] `modeName` nimmt die Namen der Modi über den Anbieter des Wegs aus dem Katalog.
+- [x] `modeName` nimmt die Namen der Modi über den Anbieter des Wegs aus dem Katalog.
   - Prüfung: standard · Unit-Test je Anbieter · manual
-- [ ] Der Clickdummy nimmt die Liste aus `src/shared/cli-calls/providers.ts`.
+  - Beleg: test · `ProviderCallProfiles.test.ts` „bietet die Modi aus der Abbildung des Wegs, mit Namen aus dem Katalog (Q41)“ grün in der CI · 08114607d
+- [x] Der Clickdummy nimmt die Liste aus `src/shared/cli-calls/providers.ts`.
   - Prüfung: standard · `npm run typecheck` · manual
-- [ ] Die Spec nennt nur Exporte, die es gibt.
+  - Beleg: befehl · Typprüfung in `npm run check:push` bestanden · 08114607d
+- [x] Die Spec nennt nur Exporte, die es gibt.
   - Prüfung: review · Suche im Code · manual
+  - Beleg: manuell · Namen der Spec im Code gesucht und berichtigt (`1b64c1dd2`)
 
 ## Comments
+
+- 2026-12-23 (Nutzerentscheidung): wird in PR #348 gebaut.
+
+- 2026-12-24 (PR #348, `08114607d`): `CI grün` (https://github.com/MichaelKayos/Minimap/actions/runs/51477096964), `npm run check:push` und `npm run quality:change` ohne Befund.

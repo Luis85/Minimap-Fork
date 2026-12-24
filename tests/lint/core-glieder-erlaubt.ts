@@ -198,7 +198,6 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
       member: 'ports.inboxJournal',
       reason: 'Journal der Inbox auf der Platte; die API v1 schreibt keine Dateien der App.'
     },
-    { member: 'ports.autopilotQuestions', reason: 'Fragen des Autopiloten; Innenleben des Workflows.' },
     { member: 'policy', reason: 'Regeln der Anbieter je Ordner; Provider-Port schließt Q21 aus.' },
     {
       member: 'inboxProfile',
@@ -252,6 +251,10 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
     {
       member: 'autopilotDecisions',
       reason: 'Entscheidungsläufe des Autopiloten (Port `AutopilotDecisionRuns`, Q94); Innenleben des Workflows.'
+    },
+    {
+      member: 'autopilotQuestions',
+      reason: 'Rückfragen des Autopiloten (Port `AutopilotQuestionRuns`, agent-inbox/13); Innenleben des Workflows.'
     },
     {
       member: 'prompts',

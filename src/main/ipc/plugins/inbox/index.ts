@@ -52,7 +52,10 @@ import { routeInboxExchange } from '../../routes/inbox-exchange'
 import { routeInboxJobs } from '../../routes/inbox-jobs'
 import type { Autopilot } from '../../../autopilot'
 import type { MainContributions, PluginContributions } from '../contributions'
+import { autopilotAsks } from './autopilot-asks'
+import { endedRun } from './autopilot'
 import { autopilotDecisionWaits } from './decision-waits'
+import { pathPlatformFor } from '../../../../shared/path-containment'
 import type { CoreContext, PluginScope } from '../core-context'
 import { defineMainPlugin } from '../define'
 import { createInboxEvents } from './events'
@@ -63,7 +66,6 @@ interface InboxPorts {
   systemNotice?(notice: { title: string; body: string }): void
   inboxHost?(file: AppFiles['file']): InboxHost
   inboxJournal(file: AppFiles['file']): OpenInboxJournal
-  autopilotQuestions?: AutopilotQuestionRuns
   /** Der Server `/mcp/inbox` am MCP-Endpunkt (mcp-server/05); ohne gibt es die Inbox nur über stdio. */
   inboxHttpServer?(parts: InboxHttpParts): InboxHttpServer
 }
@@ -84,7 +86,7 @@ interface InboxCore {
   agentProvider: AgentProvider
   providers: ProviderRegistry
   platform: Pick<HostPlatform, 'id'>
-  terminals: Pick<Terminals, 'isAttached' | 'withBackgroundLease'>
+  terminals: Pick<Terminals, 'isAttached' | 'withBackgroundLease' | 'stopSession' | 'closeTerminal' | 'isTyping'>
   /** Vor dem Fortsetzen einer gestoppten Session: die Werkzeugsätze auffrischen, etwa das Token des Studios (36). */
   sessionTools: SessionToolsRegister
   list: Sessions
@@ -103,6 +105,8 @@ interface InboxCore {
   autopilot?: Pick<Autopilot, 'stateOf'> | undefined
   /** Die Entscheidungsläufe des Autopiloten im Profil (agent-driven-interactions/22). */
   autopilotDecisions: AutopilotDecisionRuns
+  /** Die Rückfragen des Autopiloten im Profil (agent-inbox/13). */
+  autopilotQuestions: AutopilotQuestionRuns
 }
 
 type TrayEntries = AppTrayInbox & { emergency(): Promise<boolean> }
@@ -188,6 +192,7 @@ function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxWithContra
         await core.contributions?.interactionSessions.wake(id)
       },
       decisions: () => core.contributions?.workflowDecisions(),
+      ended: endedRun((root) => core.autopilot?.stateOf(root).runs ?? []),
       decisionRuns: core.autopilotDecisions,
       host: core.ports.inboxHost?.(file),
       notify: core.ports.systemNotice && inboxNotice(core.ports.systemNotice),
@@ -198,7 +203,7 @@ function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxWithContra
     },
     core.ports.inboxJournal(file),
     () => core.list,
-    core.ports.autopilotQuestions
+    core.autopilotQuestions
   )
   const { inboxCoordinator, inboxDelivery } = services
   if (inboxCoordinator) own(inboxCoordinator)
@@ -257,7 +262,17 @@ function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxWithContra
         runsOf: (root) => core.autopilot?.stateOf(root).runs ?? [],
         log: core.log
       })
-    })
+    }),
+    // Eine neue Zeile `**Frage:**` im Ticket eines Laufs wird zur Rückfrage in der Inbox (agent-inbox/13).
+    ...(services.autopilotInbox &&
+      inboxCoordinator && {
+        askAutopilotQuestion: autopilotAsks({
+          coordinator: inboxCoordinator,
+          runs: core.autopilotQuestions,
+          platform: pathPlatformFor(core.platform.id),
+          log: core.log
+        })
+      })
   } satisfies MainContributions
   // Die Gespräche der Prüfung für den Workflow; ohne Koordinator führt die Inbox keine (`root` → `none`).
   const reviewThreads = inboxReviewThreads({
@@ -272,7 +287,7 @@ function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxWithContra
 
 export const inboxMain = defineMainPlugin(inboxWithContract, {
   fields: {
-    ports: { systemNotice: true, inboxHost: true, inboxJournal: true, autopilotQuestions: true, inboxHttpServer: true },
+    ports: { systemNotice: true, inboxHost: true, inboxJournal: true, inboxHttpServer: true },
     policy: true,
     inboxProfile: true,
     reviewProfile: true,
@@ -285,7 +300,7 @@ export const inboxMain = defineMainPlugin(inboxWithContract, {
     agentProvider: true,
     providers: true,
     platform: { id: true },
-    terminals: { isAttached: true, withBackgroundLease: true },
+    terminals: { isAttached: true, withBackgroundLease: true, stopSession: true, closeTerminal: true, isTyping: true },
     sessionTools: true,
     list: true,
     registry: true,
@@ -296,6 +311,7 @@ export const inboxMain = defineMainPlugin(inboxWithContract, {
     contributions: { workflowDecisions: true, interactionSessions: true },
     autopilot: { stateOf: true },
     autopilotDecisions: true,
+    autopilotQuestions: true,
     prompts: { filled: true }
   } satisfies CoreFields<InboxCore>,
   provides: (context: CoreContext<InboxCore, Record<never, never>, typeof inboxWithContract>) =>
@@ -335,7 +351,9 @@ export const inboxMain = defineMainPlugin(inboxWithContract, {
     tray: ({ provided }) => provided.contributions.tray(),
     trayArrived: ({ provided }) => provided.contributions.trayArrived(),
     handoverInbox: ({ provided }) => provided.contributions.handoverInbox,
-    decisionWaits: ({ provided }, wait) => provided.contributions.decisionWaits?.(wait)
+    decisionWaits: ({ provided }, wait) => provided.contributions.decisionWaits?.(wait),
+    askAutopilotQuestion: async ({ provided }, root, ask) =>
+      (await provided.contributions.askAutopilotQuestion?.(root, ask)) ?? 'unavailable'
   },
   // Die Fähigkeiten aus den Daten; der Stellvertreter startet die Inbox beim ersten Aufruf (erweiterungen/26).
   capabilities: {

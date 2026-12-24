@@ -70,6 +70,12 @@ export interface NativeAgentProvider {
   /** Nur zum Nachweis des noch lebenden Laufs. Sendet keinen neuen Auftrag. */
   recover?(state: Extract<NativeSnapshot, { phase: 'active' }>, emit: Emit): Promise<NativeReply<NativeSnapshot>>
   resume(input: NativeResume, emit: Emit): Promise<NativeReply<NativeSnapshot>>
+  /**
+   * Vor der ersten Nachricht eines Gesprächs ohne Auftrag (cli-aufrufe/58): stellt die Laufzeit bereit und nennt den
+   * Thread, an den die Nachricht geht. Sendet nichts. Kennt ein neuer Prozess den leeren Thread nicht, darf der
+   * Anbieter ihn ersetzen. Fehlt bei Anbietern, deren leerer Thread jeden Prozess überdauert.
+   */
+  ready?(sessionId: SessionId): Promise<NativeReply<NativeSnapshot['threadId']>>
   start(input: NativeStart): Acknowledgement
   steer?(input: NativeSteer): Acknowledgement
   interrupt(input: NativeInterrupt): Acknowledgement

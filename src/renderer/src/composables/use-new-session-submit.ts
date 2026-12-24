@@ -8,6 +8,7 @@ import { confirmsStart } from '../sessions/new-session-options'
 import { startMode } from '../sessions/new-session-target'
 import type { DirectStart } from './use-direct-start'
 import { createBusy } from './use-busy'
+import { useFullConfirmation } from './use-full-confirmation'
 
 /** Was der Dialog vom Teil „Agent“ (`NewAgentOptions`) braucht, um im Chat zu starten. */
 interface AgentStart {
@@ -59,7 +60,10 @@ export interface SubmitServices {
 export function useNewSessionSubmit(inputs: SubmitInputs, services: SubmitServices) {
   const { input } = inputs
   const directFailure = ref<Extract<DirectStart, { reason: unknown }>['reason']>()
-  const fullPending = ref(false)
+  /** „Bestätigen“: prüft wie „Starten“ und startet mit genau dieser Wahl. */
+  const full = useFullConfirmation((_: true) => {
+    if (!blocked() && mode() === 'terminal') startTerminal(true)
+  })
   const assignmentFailed = ref(false)
   const { busy: securing, run: secure } = createBusy()
   const { busy: directPending, run } = createBusy()
@@ -112,31 +116,28 @@ export function useNewSessionSubmit(inputs: SubmitInputs, services: SubmitServic
     if (!inputs.terminalReady() || !inputs.settleFolder() || inputs.settleLink() === false) return
     const worktree = inputs.requestedWorktree()
     const request = { ...startRequest(input), ...(worktree && { worktree }) }
-    fullPending.value = !confirmed && confirmsStart(request)
-    if (!fullPending.value) services.start(request, ticketLink())
+    if (!full.ask(!confirmed && confirmsStart(request) ? true : undefined)) services.start(request, ticketLink())
   }
 
   const blocked = () => securing.value || inputs.startBlocked()
   const mode = () => startMode({ native: inputs.native(), direct: inputs.direct() })
 
   function submit(): void {
-    if (blocked() || fullPending.value) return
+    if (blocked() || full.pending.value) return
     const way = mode()
     if (way === 'direct') return void startDirect()
     if (way === 'native') return void startAgent()
     startTerminal(false)
   }
 
-  /** „Bestätigen“: prüft wie „Starten“ und startet mit genau dieser Wahl. */
-  function confirmFull(): void {
-    if (!fullPending.value) return
-    fullPending.value = false
-    if (!blocked() && mode() === 'terminal') startTerminal(true)
+  return {
+    directPending,
+    directFailure,
+    submit,
+    securing,
+    assignmentFailed,
+    fullPending: full.pending,
+    confirmFull: full.confirm,
+    cancelFull: full.cancel
   }
-
-  function cancelFull(): void {
-    fullPending.value = false
-  }
-
-  return { directPending, directFailure, submit, securing, assignmentFailed, fullPending, confirmFull, cancelFull }
 }

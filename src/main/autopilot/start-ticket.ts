@@ -39,7 +39,7 @@ import { filledPrompt, type StartPrompts } from './start-prompt'
 import { featureOf, intoWorktree, neededFiles, startingTicket, sameRevision, type SelectedTicket } from './start-files'
 import type { Ticket, WorkflowConfig } from '../../shared/workflow/model'
 import { relativePath } from '../../shared/workflow/paths'
-import { headlessNote } from '../../shared/workflow/builtin-templates'
+import { questionNote } from '../../shared/workflow/builtin-templates'
 import { sessionName } from '../../shared/workflow/prompt'
 import {
   mergeTemplates,
@@ -173,7 +173,7 @@ async function planStart(
   const stage = sessionMove(ticket, config, templateTarget(template, config))
   if (staysInTrigger({ ticket, template, stage, config }, settings.trigger)) return early('no-move')
   const filled = filledPrompt(deps, template.prompt, { kind: 'ticket', ticket, feature }, config, language)
-  const prompt = promptForWorktree(deps.withoutWindow ? filled + '\n\n' + headlessNote(language) : filled, {
+  const prompt = promptForWorktree(filled + '\n\n' + questionNote(language, deps.withoutWindow), {
     inWorktree: true,
     ticket: entry,
     language

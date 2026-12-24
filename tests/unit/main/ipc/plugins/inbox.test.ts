@@ -146,6 +146,8 @@ describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
     const given = added.get('inbox')
     expect(Object.keys(given ?? {}).sort()).toEqual(
       [
+        // Die Frage eines Ticketlaufs an den Nutzer (agent-inbox/13).
+        'askAutopilotQuestion',
         'closing',
         // Entscheidungen, die auf eine Übergabe warten, und die Übergabe über die Inbox (agent-driven-interactions/21).
         'decisionWaits',
