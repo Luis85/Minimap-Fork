@@ -353,7 +353,7 @@ _English_: Fastlane
 
 **Stapel**:
 Was bei den Autopiloten eines Rechners auf seinen Start wartet, in der Reihenfolge, in der es dran ist: *Fastlane*, Priorität (Label `P0` bis `P3`), Alter. Er steht in den Aktivierungen und übersteht einen Neustart. Wie viele Pull Requests der Rechner daraus zugleich beansprucht, begrenzt „Pull Requests zugleich“.
-_Avoid_: Queue, Warteschlange (die der Prüfläufe auf einem Rechner), Backlog
+_Avoid_: Queue, Backlog
 _English_: Stack
 
 **Priorität** (Feature Backlog):

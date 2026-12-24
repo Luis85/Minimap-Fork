@@ -4,7 +4,9 @@
  *
  * Hält ihn ein anderer Rechner oder lässt er sich nicht setzen, wartet das Vorkommnis, ohne spätere aufzuhalten oder einen
  * Platz unter „Gleichzeitig“ zu belegen; nach dem Merge verfällt es bei einem fremden Anspruch, denn die Arbeit danach macht
- * der andere. Ebenso wartet es, solange auf diesem Rechner kein Platz frei ist („Pull Requests zugleich“, workflows/86). Bis zum nächsten Lesen der Pull Requests bleibt es dabei, ohne GitHub noch einmal zu fragen.
+ * der andere. Bis zum nächsten Lesen der Pull Requests bleibt es dabei, ohne GitHub noch einmal zu fragen.
+ *
+ * Ebenso wartet es, solange auf diesem Rechner kein Platz frei ist („Pull Requests zugleich“, workflows/86).
  */
 import type { AbsolutePath } from '../../../shared/brands'
 import { sameJson } from '../../../shared/interactions/canonical-json'

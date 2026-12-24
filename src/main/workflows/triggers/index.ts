@@ -245,8 +245,9 @@ export function createTriggers(parts: Parts) {
   let late: Array<CoreEvent | 'open'> = []
 
   /**
-   * Bietet jeder Aktivierung an, was noch offen ist, und nimmt danach auf, was schon passte. Konnte eine etwas nicht übernehmen, bekommt sie auch das Spätere
-   * erst beim nächsten Mal: Ihr Cursor darf das Frühere nicht überspringen. Für die übrigen ist es dann schon bekannt.
+   * Bietet jeder Aktivierung an, was noch offen ist, und nimmt danach auf, was schon passte. Konnte eine etwas nicht
+   * übernehmen, bekommt sie auch das Spätere erst beim nächsten Mal: Ihr Cursor darf das Frühere nicht überspringen.
+   * Für die übrigen ist es dann schon bekannt.
    */
   async function settleLate(page?: WindowConnection) {
     if (late.length) await offerLate(page)
