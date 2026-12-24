@@ -48,3 +48,4 @@ Plan: [Präsentations-Whiteboard](../specs/praesentation.md) · Entscheidungen 3
 - Ohne Wiedererkennen nach einem Neustart: Terminals, leere Workspaces, startende Sessions und Worktrees außerhalb des Ordners. Ihr Whiteboard öffnet sich auf leerer Fläche.
 - Die Datei nennt keinen absoluten Pfad. Titel der Seite und ID einer Session stehen darin.
 - Eine unlesbare Datei der Seite hält deren Speichern auf und nennt den Grund.
+- 2026-12-24: `main` gemergt in 930baf33b, [CI grün](https://github.com/MichaelKayos/Minimap/actions/runs/51524321925) im zweiten Anlauf: `jobs/07-backlog-steuern/ticket-anlegen.e2e.mjs` scheiterte einmal, einzeln wiederholt und lokal 12-mal grün, Ursache offen. `check:fast -- origin/main`: 22.916 bestanden, `plugin-area.test.ts` scheitert lokal bei 100 % CPU am Zeitlimit des `beforeEach` (erstes Laden 66 s, erlaubt 10 s), auch einzeln; mit längerem Limit 3 von 3 grün, in der CI grün.
