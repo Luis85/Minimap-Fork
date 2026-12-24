@@ -72,7 +72,7 @@ Geschnitten am 24.12.2026 unter `.scratch/oberflaechen-architektur/issues/`, bei
 
 Status: 50 `ready-for-agent`, 10 `ready-for-human` (12, 13, 14, 15, 39, 44, 67, 69, 70, 71; Gates, Sitzungen mit dem Nutzer und was der Autopilot nach seinem Typ nicht holt), 4 `needs-info` (62, 64, 65, 66; sie warten auf den Entwurf aus Ticket 13); 68 entfällt. Die Blocker aus früheren Plänen im selben Bereich (02, 03, 04, 07) sind nachgeprüft und `ready-for-agent`.
 
-Vorarbeit 12 bis 15 und 76 · Stufe 0: 16 bis 20 · Stufe 1: 21 bis 27 · Stufe 2: 28 bis 33 · Stufe 3: 34 bis 39 · Stufe 4: 40 bis 43 und 72 · Stufe 5: 44 bis 61 · Stufen 6 und 7: 62, 63 · Importe ohne Stufe: 64 bis 66 · Bibliothek: 67 bis 71 (Wegfindung) und 73 bis 75 (sofort). Ticket 15 blockiert alles ab Stufe 1, Ticket 39 („weiter oder parken“) die Stufen 4 bis 7. Gebaut wird je Stufe in einem eigenen Pull Request, in Stufe 5 je Bereich (Entscheidung 64), vom Autopilot (Entscheidung 70); dieser PR bleibt der Plan.
+Vorarbeit 12 bis 15 und 76 · Stufe 0: 16 bis 20 · Stufe 1: 21 bis 27 · Stufe 2: 28 bis 33 · Stufe 3: 34 bis 39 · Stufe 4: 40 bis 43 und 72 · Stufe 5: 44 bis 61 · Stufen 6 und 7: 62, 63 · Importe ohne Stufe: 64 bis 66 · Bibliothek: 67 bis 71 (Wegfindung) und 73 bis 75 (sofort). Ticket 15 blockiert alles ab Stufe 1, Ticket 39 („weiter oder parken“) die Stufen 4 bis 7. Gebaut wird direkt auf diesem PR; er bleibt Draft (Entscheidung 74).
 
 - `.scratch/oberflaechen-architektur/issues/12-terminal-versuch-ueber-den-ansichts-vertrag.md` · offen · `ready-for-human`
 - `.scratch/oberflaechen-architektur/issues/13-entwurf-ziel-je-art-von-beitrag.md` · offen · `ready-for-human`
@@ -152,7 +152,7 @@ Vorarbeit 12 bis 15 und 76 · Stufe 0: 16 bis 20 · Stufe 1: 21 bis 27 · Stufe 
 - `.scratch/oberflaechen-architektur/research/zuordnung-stores-composables.md`: Entwurf der Zuordnung für A13
 - `.scratch/oberflaechen-architektur/issues/12` bis `76`: 65 Tickets, 57 zum Rahmen und 8 zur Bibliothek (68 entfällt); die Tickets 02, 03, 04 und 07 nachgeprüft
 - `docs/review/plan-komponenten-bibliothek-2026-12-24.md`: unabhängige Prüfung des Plans der Bibliothek für G1 und G2, unverändert
-- Beide Pläne: Entscheidungen 58 bis 73 (Rahmen) und 5 bis 12 (Bibliothek) zum Schnitt
+- Beide Pläne: Entscheidungen 58 bis 74 (Rahmen) und 5 bis 12 (Bibliothek) zum Schnitt
 
 ## Prüfung
 
@@ -186,8 +186,8 @@ Vorarbeit 12 bis 15 und 76 · Stufe 0: 16 bis 20 · Stufe 1: 21 bis 27 · Stufe 
 - Definition of Ready: 4 Tickets tragen `needs-info` (62, 64, 65, 66) und warten auf den Entwurf aus Ticket 13; alle anderen Regeln sind erfüllt. `ready-for-dev` ist gesetzt (Luis, 24.12.2026)
 - Entscheidungen 62 bis 68 (24.12.2026): Umzug und Umstellung getrennt, A22 geteilt, Bau in eigenen Pull Requests je Stufe, Titel und Statuswort im Vertrag, Behälter für den Stapel des Fensters, Probe „Entfernen“ auch für feste Erweiterungen, Nuxt UI wird keine Abhängigkeit. Bibliothek 6 bis 10: Maß für „Enterprise“, keine Toasts, erst der Befund aus Ticket 67
 - Entscheidungen 69 bis 71 (24.12.2026): #357 wird als Plan gemergt, der Umbau geht an den Autopilot, „gleich geladen“ erklärt die Ansicht. Bibliothek 11 und 12: Regel für die Ansage von Fehlern, zwei kleine Tickets sofort (73 bis 75)
-- Der Autopilot holt ein Ticket erst, wenn jeder Blocker im Hauptordner `resolved` ist; schließen kann nur der Nutzer. Abholbar wären 03, 04, 07, 16, 73, 74, 75 und 76, sobald dieser PR in `main` liegt und der Bereich `autopilot: true` trägt; je Ticket entsteht ein eigener Draft-PR, und ein Folgeticket startet erst nach Merge und Schließen seines Blockers; in Sitzungen mit dem Nutzer laufen 12, 13, 14, 44, 67 und 69
-- Entscheidung 72 (24.12.2026): Auch ab Stufe 1 baut der Autopilot je Ticket. Entscheidung 73: Die PRs der Tickets gehen direkt in `main`, einer je Ticket. Übergeben ist noch nichts: Der Bereich trägt kein `autopilot: true`, der PR kein Label `autopilot`. Die alten Tickets 09 und 11 stehen auf `ready-for-human`
+- Der Autopilot holt ein Ticket erst, wenn jeder Blocker im Hauptordner `resolved` ist; schließen kann nur der Nutzer. Abholbar wären 03, 04, 07, 16, 73, 74, 75 und 76, sobald der Branch dieses PR im Hauptordner ausgecheckt ist und der Bereich `autopilot: true` trägt; ein Folgeticket startet erst nach Merge und Schließen seines Blockers; in Sitzungen mit dem Nutzer laufen 12, 13, 14, 44, 67 und 69
+- Entscheidung 72 (24.12.2026): Auch ab Stufe 1 baut der Autopilot je Ticket. Entscheidung 74: Dieser PR bleibt Draft, gebaut wird direkt auf ihm (69 und 73 zurückgenommen); offen ist, ob der Autopilot oder eine Sitzung mit `implement-feature` baut. Übergeben ist noch nichts: Der Bereich trägt kein `autopilot: true`, der PR kein Label `autopilot`. Die alten Tickets 09 und 11 stehen auf `ready-for-human`
 - Nächster Schritt: Ticket 12 (Terminal-Versuch) und Stufe 0 ab Ticket 16
 - Bibliothek: Problem, Hypothese, Ziel und Umfang als Entwurf nach `frame-problem`; kleinstes Inkrement sind die Meldungen einer Ansicht (Fehler, Leer, Laden, Hinweis) in einem Bereich mit einer Prüfung und dem Versuch mit Nuxt UI; G1 und G2 offen
 - G1 und G4 erfüllt, G2, G3 und G5 offen; Entwurf, ADR und Urteil sind die Tickets 13 bis 15
