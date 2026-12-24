@@ -1,0 +1,63 @@
+---
+schema_version: 3
+id: "pr-codex-verbrauch-pilot-dbcef7a"
+title: "Codex-Verbrauch in der PR-Retro und vier Projektskills (P0/P1)"
+stage: "in-development"
+assignees:
+  - "Luis85"
+collaborators: []
+claim:
+  status: "claimed"
+  since: "2026-12-24T16:48:49.404Z"
+blocked_by: []
+arbeitsstand: null
+branch: "codex/verbrauch-pilot"
+base: "main"
+worktree: null
+created_at: "2026-12-24T16:48:49.404Z"
+updated_at: "2026-12-24T16:48:49.404Z"
+github: null
+---
+
+# Codex-Verbrauch in der PR-Retro und vier Projektskills (P0/P1)
+
+`pr-codex-verbrauch-pilot-dbcef7a` · noch nicht auf GitHub · Stufe: in-development
+
+## Worum es geht
+
+Die lokale PR-Retro kann Codex-Verbrauch getrennt ausweisen. Claude Code behält seine bisherigen Regeln und seine Standardausgabe. Vier Codex-Skills helfen bei Auftrag, Umsetzung, Review und Retro.
+
+## Tickets
+
+Direkter Auftrag zu P0 und P1, keine separaten Tickets.
+
+## Änderungen
+
+```text
+pr:sitzungen
+├── Standard → bestehender Claude-Bericht
+└── --codex → zusätzlich lokale Zähler aus aktiven und archivierten Sitzungen
+```
+
+- P0 · `scripts/lib/pr-codex.ts` ordnet Familien über Branch und Eltern zu, zählt Archivkopien einmal und weist unsichere Anteile separat aus.
+- P1 · `.agents/skills/minimap-*` und `docs/agents/codex.md` beschreiben die Arbeitsabläufe. `CLAUDE.md` importiert die ausgelagerten Referenzen weiterhin.
+
+## Prüfung
+
+- Die bestehende Claude-Ausgabe blieb im Vergleich mit der Ausgangsversion für Text und JSON bytegleich.
+- Der lokale Codex-Server erkannte alle vier Skills in einem isolierten Profil.
+- [ ] `npm run check:fast`
+- [ ] `node tests/e2e/run.mjs --affected`
+- [ ] `npm run quality:change`
+- [ ] `npm run check:push`
+- [ ] CI grün auf dem letzten Commit
+
+## Von Hand prüfen
+
+Optional denselben Branch mit und ohne `--codex` vergleichen. Nur mit der Option erscheint der zusätzliche Bericht.
+
+## Offen
+
+Der Startbranch ist ein Hinweis auf die Zuordnung. Spätere Branchwechsel bleiben unsicher. Keine Umrechnung in Credits. Der Codex-Abschnitt enthält nur Summen, der bisherige Claude-Bericht kann Pfade und IDs enthalten. Rücknahme per Revert ohne Datenmigration.
+
+## Kommentare
