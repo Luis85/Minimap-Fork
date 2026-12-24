@@ -127,9 +127,19 @@ const boundaries: {
   { boundary: 'torn-completed', status: 'completed', starts: 0, answers: 1 },
   { boundary: 'after-completed', status: 'completed', starts: 0, answers: 1 }
 ]
-const providers: CrashProvider[] = ['claude-code', 'codex']
+/** Nur wo der Anbieter die ID seiner Session selbst vergibt, hält das Journal sie in einer eigenen Zeile fest. */
+const ownSession: typeof boundaries = ['before-session', 'torn-session', 'after-session'].map((boundary) => ({
+  boundary,
+  status: 'uncertain',
+  starts: 0,
+  answers: 0
+}))
+const kills: ({ provider: CrashProvider } & (typeof boundaries)[number])[] = [
+  ...boundaries.map((entry) => ({ provider: 'claude-code' as const, ...entry })),
+  ...[...boundaries, ...ownSession].map((entry) => ({ provider: 'codex' as const, ...entry }))
+]
 
-it.each(providers.flatMap((provider) => boundaries.map((entry) => ({ provider, ...entry }))))(
+it.each(kills)(
   '$provider: stellt nach einem Prozess-Kill an $boundary nur bekannte Arbeit wieder her',
   async ({ provider, boundary, status, starts, answers, delegated, bundled }) => {
     const directory = await realpath(await mkdtemp(join(tmpdir(), 'minimap-inbox-kill-')))

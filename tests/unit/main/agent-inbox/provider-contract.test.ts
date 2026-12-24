@@ -3,6 +3,7 @@
  * Code und von Codex. Was hier steht, gilt für jeden Anbieter; was nur eine CLI kann, prüft ihr Adaptertest.
  */
 import { describe, expect, it, vi } from 'vitest'
+import type { AgentTurns } from '@src/main/ports/agent-provider'
 import type { AccountHold } from '@src/main/ports/unattended-account'
 import type { DeliveryReason } from '@src/shared/agent-inbox/delivery'
 import { inboxProviders, type ModelStep } from '@tests/fakes/provider-turns'
@@ -35,6 +36,27 @@ describe.each(inboxProviders)('Zustellung über $provider', (provider) => {
     await reaches({ status: 'completed' }, 1)
     expect(cli.seen).toHaveLength(2)
     expect(cli.seen[1]!.sessionId).not.toBe(cli.seen[0]!.sessionId)
+  })
+
+  it('setzt nach einem Fehler vor dem Start keine Session fort, die es nie gab', async () => {
+    const kinds: string[] = []
+    let real: AgentTurns | undefined
+    const turns: AgentTurns = {
+      async *startTurn(input, signal) {
+        kinds.push(input.session.kind)
+        if (real) yield* real.startTurn(input, signal)
+        else yield { kind: 'failure', reason: 'signed-out' }
+      }
+    }
+    const agent = { authStatus: async () => 'signed-in' as const, turns }
+    const { cli, engine, observe, reaches } = await build([], { provider: agent, providerFor: () => agent })
+    await observe([1])
+    await reaches({ status: 'failed', reason: 'signed-out' })
+    expect(engine.snapshot().deliveries[0]!.sessionId).toBeUndefined()
+    real = cli.turns
+    await observe([1, 2])
+    await reaches({ status: 'completed' }, 1)
+    expect(kinds).toEqual(['new', 'new'])
   })
 
   it('bündelt wartende Nachrichten in einen Turn', async () => {

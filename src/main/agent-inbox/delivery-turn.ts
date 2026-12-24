@@ -122,6 +122,18 @@ export async function noteSession(
   await journal.append({ deliveries: rows.map((running) => ({ ...running, sessionId })) })
 }
 
+/**
+ * Die Session im Ergebnis des Turns. Scheitert ein neuer Turn, bevor der Anbieter sie bestätigt hat, bleibt keine: Der
+ * nächste Auftrag setzte sonst eine fort, die es nicht gibt, und verbrauchte dafür einen Start (agent-inbox/17).
+ */
+export function endedSession(
+  { row, boundSessionId, resumes }: ActiveTurn,
+  outcome: TurnOutcome
+): { sessionId?: SessionId | undefined } {
+  if (boundSessionId) return { sessionId: boundSessionId }
+  return resumes || row.managed || !('reason' in outcome) ? {} : { sessionId: undefined }
+}
+
 export async function withinTurnDeadline<T>(remaining: number, expire: () => void, run: () => Promise<T>): Promise<T> {
   const timer = setTimeout(expire, Math.max(0, remaining))
   timer.unref()
@@ -249,6 +261,8 @@ export type ActiveTurn = {
   profile: AgentProfile
   deadline: TurnDeadline
   boundSessionId?: SessionId
+  /** Der Turn setzt eine Session fort, die der Anbieter schon kennt. */
+  resumes: boolean
   stop?: Stop
   grace?: NodeJS.Timeout
   completion?: Promise<void>

@@ -22,6 +22,7 @@ import {
 } from './delivery-selection'
 import { deliverySnapshot, interruptedDeliveries, stuckIds, transition } from './delivery-policy'
 import {
+  endedSession,
   noteSession,
   runInboxTurn,
   completeTurn,
@@ -320,7 +321,8 @@ export class DeliveryEngine {
       controller: new AbortController(),
       prefix: '',
       profile,
-      deadline
+      deadline,
+      resumes: timing.kind === 'resume'
     }
     this.lastThread = row.threadId
     this.active.set(row.id, turn)
@@ -376,6 +378,7 @@ export class DeliveryEngine {
     const reservation = await this.reserve(items, id, place.account)
     if (!reservation) return undefined
     turn.row = leading(reservation).row
+    turn.resumes = false
     turn.members = reservation.slice(0, -1).map(({ row }) => row)
     if (!live()) return undefined
     const timing = { kind: 'new', deadline: input.deadline, template, text: this.runtime.promptText } as const
@@ -391,7 +394,7 @@ export class DeliveryEngine {
   }
 
   private async finish(turn: ActiveTurn, outcome: TurnOutcome, profile: AgentProfile, items: Bundle): Promise<void> {
-    const session = turn.boundSessionId ? { sessionId: turn.boundSessionId } : {}
+    const session = endedSession(turn, outcome)
     const running = this.select.running(turn)
     if (!running) return
     const row = { ...leading(running), ...session }

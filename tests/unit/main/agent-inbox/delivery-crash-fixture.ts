@@ -42,6 +42,7 @@ export async function crashFixture(directory: string, boundary?: string, provide
   const bundle = boundary?.startsWith('bundle:')
   const root = absolutePath(join(directory, 'project'))
   const journal = inboxJournal((...parts) => absolutePath(join(directory, ...parts)))
+  let running = 0
   const open = async () => {
     const file = await journal(root)
     if (!cut || 'reason' in file) return file
@@ -50,7 +51,10 @@ export async function crashFixture(directory: string, boundary?: string, provide
       async append(line: string) {
         const { deliveries } = JSON.parse(line) as { deliveries?: { status: string; approvalId?: string }[] }
         const row = deliveries?.[0]
-        const phase = row?.status === 'running' && row.approvalId ? 'approval' : row?.status
+        if (row?.status === 'running' && !row.approvalId) running++
+        // Die zweite Zeile „running“ hält die Session fest, die der Anbieter vergeben hat (`noteSession`).
+        const noted = row?.status === 'running' && running > 1 ? 'session' : row?.status
+        const phase = row?.status === 'running' && row.approvalId ? 'approval' : noted
         if (cut === 'torn-' + phase) {
           const name = createHash('sha256').update(root).digest('hex') + '.jsonl'
           await appendFile(join(directory, 'agent-inbox', name), line.slice(0, -1), { flush: true })
