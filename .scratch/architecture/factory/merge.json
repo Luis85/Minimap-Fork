@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T18:39:03Z",
+  "updated": "2026-12-25T18:42:43Z",
   "state": "wartet",
   "doing": "hält den Schnitt für das erste Meilenstein-Paket noch einmal offen: eine letzte Behebung am Kit und fehlende Dokumente",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
@@ -359,7 +359,7 @@
   "cut": {
     "milestone": "M1",
     "commit": null,
-    "state": "d8695a76f ist grün, wird aber ersetzt: QUALITAET-4 (Review) und Dokumente (Release). Kandidat ohne QUALITAET-4: 0b889b77d, nur lokal"
+    "state": "d8695a76f ist grün, wird aber ersetzt: pr-369/m1-dokumente 82b638b07 (Release) und QUALITAET-4 (Review), beides wartet auf das Ja des Reviews"
   },
   "benches": {
     "#2": {
@@ -382,10 +382,10 @@
     "missing": []
   },
   "handover": [
-    "pr-369/stand eingefroren auf d8695a76f. Im Arbeitsbaum probe liegt 0b889b77d (e264dca2a, Baubericht), ungepusht.",
-    "Nächster Schritt: QUALITAET-4 von Improvement nach dem Ja des Reviews darauf mergen, Baubericht-Zeile, quality:static und check:push -- --voll auf dem letzten Commit, ein Push auf Stand und #2, nach grüner CI neuer cut.",
+    "pr-369/stand eingefroren auf d8695a76f. Arbeitsbaum probe steht auf 82b638b07 (Art-Director, direkt auf dem Stand); eigene Fassung 0b889b77d verworfen.",
+    "Nächster Schritt: nach dem Ja 82b638b07 vorspulen, QUALITAET-4 als eigener Merge mit kit:build, quality:static und check:push -- --voll auf dem letzten Commit, ein Push auf Stand und #2, nach grüner CI cut.",
     "Proben „Entfernen“ für interactions und inbox auf d8695a76f grün.",
-    "stand-m2 a676482a2 ist gepusht. Urteile zu M2 gibt Sitzung 8 (session_012v81oZgi1TnNqAFCp8jAYm).",
+    "stand-m2 a676482a2 ist gepusht; beim nächsten Nachholen Konflikt in baubericht.md (beide Seiten behalten, 41-Eintrag). Urteile zu M2 gibt Sitzung 8 (session_012v81oZgi1TnNqAFCp8jAYm).",
     "Rahmen: 43b358e91 auf #3 geht nicht in den Stand (RAHMEN336-1); neuer Commit folgt von der Rahmen-Sitzung.",
     "Testlauf electron-e2e.yml (Linux) für 36 läuft: 51830089495 auf a167a07dc. Danach Link, Ergebnis und Dauer des Schritts „Starte den Kern ohne Anzeige“ an Bau Umbau und Review M2. Nie zwei zugleich.",
     "Hält: 33 bis zum Ja, 36, workflow-board/67. Kommt noch: factory-skill-text, KIT-27, KIT-18 nach stand-m2.",
