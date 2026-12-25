@@ -217,11 +217,11 @@
   ],
   "questions": [
     {
-      "id": "terminal-zu-fenster-offen",
-      "short": "Terminal schließen bei offenem Fenster",
-      "text": "Du hast Minimap im Terminal gestartet und dazu ein Fenster mit ungespeicherten Änderungen offen. Was soll passieren, wenn du das Terminal schließt?",
-      "recommendation": "Minimap läuft weiter, solange ein Fenster offen ist, und endet mit dem letzten Fenster. Ohne Fenster endet es sofort, wie entschieden.",
-      "why": "Nach deiner bisherigen Entscheidung endet Minimap in jedem Fall mit dem Terminal; ungespeicherte Änderungen gingen dabei verloren."
+      "id": "terminal-zu-laufende-arbeit",
+      "short": "Terminal schließen bei laufender Arbeit",
+      "text": "Du hast Minimap im Terminal gestartet. Ein Fenster ist offen oder ein Agent arbeitet noch. Was soll passieren, wenn du das Terminal schließt?",
+      "recommendation": "Minimap läuft weiter, bis das Fenster zu und der Agent fertig ist, und endet dann von selbst. Hält es nichts, endet es sofort, wie entschieden.",
+      "why": "Nach deiner bisherigen Entscheidung endet Minimap in jedem Fall. Ungespeicherte Änderungen und laufende Arbeit gingen verloren. Bei „minimap stop“ und beim ersten Strg+C ist beides schon geschützt."
     },
     {
       "id": "serve-door-off",
