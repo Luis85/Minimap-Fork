@@ -1,6 +1,6 @@
 # 115: Randzonen über dem aktiven Chat beim Ziehen einer Datei
 
-**What to build:** Nach der Entscheidung unten: Eine Datei lässt sich auch an den Rand eines aktiven Chats ziehen und öffnet sich dort im neuen Feld, der Composer nimmt sie weiter an; oder die Ausnahme steht im Plan der Felder.
+**What to build:** Eine Datei lässt sich auch an den Rand eines aktiven Chats ziehen und öffnet sich dort im neuen Feld; der Composer nimmt sie weiter als Bezug an.
 
 **Type:** task
 
@@ -14,6 +14,8 @@
 - **Warum es die Anhebung gibt:** Ohne sie läge die untere Randzone über dem Composer, und er bekäme die Datei nie. Nötig ist sie nur für ihn, nicht für den Verlauf.
 
 ## Frage an den Nutzer
+
+**Entschieden am 25.12.2026: A** (Luis, „ja“ zur Empfehlung).
 
 Sollen die Randzonen über dem aktiven Chat verdeckt sein?
 
@@ -40,3 +42,4 @@ Sollen die Randzonen über dem aktiven Chat verdeckt sein?
 - 2026-12-25, aus der Freigabeprüfung des App-Rahmens (REL-82, P2, hält nicht auf), dort auf `cda558bca` im E2E-Bau gesehen und schon auf `f7e1724df` so. Ob es gewollt ist, ließ sie offen.
 - 2026-12-25, bestätigt auf `24bb78bbf`: im Chromium mit `npm run dev:web`, Randzonen mit denselben Maßen über den Chat gelegt. Ohne `receiving` liegt an allen vier Rändern und auf dem Composer die Zone oben, mit `receiving` überall der Chat. Kein Zug in der App, die Zonen waren nachgebaut.
 - Andere Ursache als [114](114-bug-composer-ohne-zielmarke.md), siehe dort. Die Tickets lassen sich einzeln bauen; bei A zuerst 114.
+- 2026-12-25, Antwort auf die Frage: A (Luis im Chat, „ja“ auf „Soll man eine Datei auch an den Rand eines aktiven Chats ziehen können, um sie daneben zu öffnen?“). `felder.md` bleibt, wie es ist. Zuerst [114](114-bug-composer-ohne-zielmarke.md) bauen.
