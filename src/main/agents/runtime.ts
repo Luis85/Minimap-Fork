@@ -34,7 +34,7 @@
  *   Nachricht schon beantwortet, schreibt der Chat keine zweite Antwort (`AgentChats.reply`).
  * - **Gerade nicht festzustellen (AGENT-N2):** Während eines Commits (`.git/index.lock`) ist nicht zu sagen, wem die
  *   Adresse gehört oder was offen ist. Der Agent wartet wie bei einem Profil, fragt aber von selbst bald erneut
- *   (`src/shared/util/retry.ts`). Laufendes bleibt sichtbar und lässt sich stoppen; mit dem letzten Fenster endet auch das Fragen.
+ *   (`locks.ts`) und nennt die Sperre, wenn sie länger dauert (M2-24). Laufendes bleibt sichtbar und lässt sich stoppen; mit dem letzten Fenster endet auch das Fragen.
  * - **Schon beim Öffnen gesperrt (AGENT-35):** Dann ist der Ordner der Chats noch unbekannt, und es gibt keine Instanz.
  *   Bleibt es bei der Sperre, steht der Agent trotzdem in der Übersicht, angehalten mit `delivery-waiting`
  *   (`windows.ts`).
@@ -50,7 +50,6 @@ import { tick } from '../../shared/agents/tick'
 import { knowsMessage, type AgentInput, type JournalEntry, type PlannedEffect } from '../../shared/agents/world'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { AgentOverview, AgentThoughtRef } from '../../shared/contract/minimap-agents'
-import { createRetry } from '../../shared/util/retry'
 import { createSerially } from '../../shared/util/serially'
 import type { AgentChats } from '../ports/agent-chats'
 import type { Disposable } from '../ports/disposable'
@@ -61,11 +60,12 @@ import { deliver } from './deliver'
 import { createBrain, type AgentBrain } from './brain'
 import { createHalts } from './halts'
 import { openAgentJournal } from './journal'
+import { createLocks, type Owner } from './locks'
 import { createMemory } from './memory'
 import { createPauses } from './pauses'
 import { think, type ThoughtSession } from './think'
 import type { AgentThoughts } from './thought'
-import { createWaiting, type Due } from './waiting'
+import { createWaiting, unfinished, type Due } from './waiting'
 import { createWindows, lockedOverview } from './windows'
 
 /**
@@ -134,24 +134,22 @@ function createInstance(
   let news = 0
 
   const wakeUp = (): void => void wake().catch((error: unknown) => parts.log.error('agents.runtime', error))
-  const retry = createRetry(wakeUp)
-  /** Zählt für sich: Dass die Chats lesbar sind, sagt noch nicht, dass sie eine Antwort annehmen. */
-  const replies = createRetry(wakeUp)
-  /** Fragt bald erneut, solange ein Fenster offen ist. */
-  function unsure(which = retry): void {
-    if (environments.size && !stop.signal.aborted) which.later()
-  }
-  /** Gehört die Adresse in den Chats noch diesem Agenten und keinem Profil des Projekts? Auch „unklar“ heißt nein. */
-  async function addressed(): Promise<boolean> {
-    const found = await parts.chats()?.rootOf(root, agent.id)
-    if (typeof found === 'object') unsure()
-    // Schreibt gerade ein anderer Prozess dort, fragt nur eine nicht angenommene Antwort weiter.
-    else if (found !== root && waiting.replies()) unsure(replies)
-    return found === root
-  }
+  const locks = createLocks({
+    asks: () => environments.size > 0 && !stop.signal.aborted,
+    again: wakeUp,
+    changed,
+    log: parts.log
+  })
+  /** Gehört die Adresse in den Chats noch diesem Agenten, einem Profil des Projekts oder ist es gerade unklar? */
+  const owner = async (): Promise<Owner> =>
+    locks.ownerOf(await parts.chats()?.rootOf(root, agent.id), root, waiting.replies())
 
-  const { pauses, halted, ask: askHalt, known: halts } = createPauses(parts, root, initial.id)
-  const waiting = createWaiting({ world: () => memory.world, isOpen, halts, files: parts.files, changed, wake: wakeUp })
+  const pausing = createPauses({ ...parts, locked: () => locks.address.locked() }, root, initial.id)
+  const { pauses, halted, ask: askHalt, known: halts } = pausing
+  const waiting = createWaiting({
+    ...{ world: () => memory.world, isOpen, halts, locked: () => locks.replies.locked() },
+    ...{ files: parts.files, changed, wake: wakeUp }
+  })
 
   const running = createHalts(stop.signal)
 
@@ -212,7 +210,7 @@ function createInstance(
   function rest(due: Due): void {
     waiting.rest(due)
     changed()
-    if (due.again) unsure(replies)
+    if (due.again) locks.replies.unsure()
   }
 
   async function reply(due: Due, effect: Extract<PlannedEffect, { kind: 'write-reply' }>): Promise<void> {
@@ -227,7 +225,7 @@ function createInstance(
     const end = await deliver(delivering, effect, due.text)
     if (!end) return
     if ('waits' in end) return rest({ ...due, text: end.waits, again: true })
-    replies.reset()
+    locks.replies.settled()
     await take({ type: 'effect-ended', chat, effectId, ...end })
   }
 
@@ -270,11 +268,13 @@ function createInstance(
     await waiting.look([waiting.environmentOf(due)])
     let waits: boolean
     let seen: number
+    let who: Owner
     do {
       seen = news
-      waits = !(await addressed()) || waiting.waits(due, await pauses())
+      who = await owner()
+      waits = who !== 'agent' || waiting.waits(due, await pauses())
     } while (seen !== news)
-    if (waits) rest(due)
+    if (waits) rest(who === 'unsure' && effect.kind === 'write-reply' ? { ...due, again: true } : due)
     else if (waiting.isLost(due)) await giveUp(due, 'folder-missing')
     else if (effect.kind === 'api-read') await read(chat, effect)
     else if (effect.kind === 'write-reply') await reply(due, effect)
@@ -297,14 +297,11 @@ function createInstance(
 
   /** Nach dem Nachspielen: Offenes nachholen, einen begonnenen Gedanken nie wiederholen. */
   function recover(): void {
-    for (const [chat, { receipts }] of Object.entries(memory.world.chats)) {
-      for (const [effectId, receipt] of Object.entries(receipts)) {
-        const { effect, state, text } = receipt
-        if (state !== 'planned' && state !== 'sent') continue
-        if (state === 'sent' && effect.kind === 'start-thought')
-          void take({ type: 'thought-ended', chat, effectId, fault: 'interrupted' })
-        else run({ chat, effect, text })
-      }
+    for (const { chat, state, effect, text } of unfinished(memory.world)) {
+      const { effectId, kind } = effect
+      if (state === 'sent' && kind === 'start-thought')
+        void take({ type: 'thought-ended', chat, effectId, fault: 'interrupted' })
+      else run({ chat, effect, text })
     }
   }
 
@@ -330,13 +327,13 @@ function createInstance(
       if (!at || hold() || !memory.opened()) return
       // Auch wenn er gerade nichts lesen darf: Was der Nutzer inzwischen fortsetzte, nennt er nicht mehr als Grund.
       void askHalt()
-      if (!(await addressed())) return memory.idle()
+      if ((await owner()) !== 'agent') return memory.idle()
       const paused = await pauses()
       await waiting.look()
       resume(paused)
       const open = (await parts.chats()?.open(root, agent.id)) ?? []
-      if ('reason' in open) return unsure()
-      retry.reset()
+      if ('reason' in open) return locks.address.unsure()
+      locks.address.settled()
       const fresh = open.flatMap(({ environment = at, ...message }) =>
         knowsMessage(memory.world, message.chat, message.id) ? [] : [{ ...message, environment }]
       )
@@ -358,8 +355,7 @@ function createInstance(
     wake,
     /** Es gibt ein neues Ereignis: Alles, was von selbst erneut fragt, beginnt von vorn. */
     fresh(): void {
-      retry.reset()
-      replies.reset()
+      locks.fresh()
       memory.nudge()
     },
     /** Ein Fenster schließt; mit dem letzten endet das erneute Fragen. */
@@ -367,8 +363,7 @@ function createInstance(
       environments.delete(environment)
       // Was dort wartet, nennt jetzt sein geschlossenes Fenster.
       if (environments.size) return changed()
-      retry.stop()
-      replies.stop()
+      locks.stop()
       memory.idle()
     },
     /** Bricht den Gedanken zu dieser Nachricht ab; er endet mit `canceled`, danach ist die nächste dran. */
@@ -388,6 +383,7 @@ function createInstance(
       const brainStop = await (recent ? brain.recent(at) : brain.ask(at))
       const held = shownHold()
       const halt = held ? undefined : halted()
+      locks.address.look()
       // Dass ein Ordner verschwand, seit sein Fenster zu ist, meldet niemand.
       void waiting.lookAgain().catch((error: unknown) => parts.log.error('agents.runtime', error))
       const known = agentWork(memory.world, held, waiting.rests)
@@ -412,8 +408,7 @@ function createInstance(
     /** Die App endet: Laufende Gedanken brechen ab; ihr Ende steht nicht im Journal, beim Start gelten sie als unterbrochen. */
     dispose() {
       stop.abort()
-      retry.stop()
-      replies.stop()
+      locks.stop()
     }
   }
 }

@@ -9,6 +9,8 @@ type Bench = ReturnType<typeof agentBench>
 const settle = () => vi.advanceTimersByTimeAsync(0)
 const MINUTE = 60_000
 const work = async (bench: Bench) => (await bench.overview())?.work?.map(({ message, state }) => [message, state])
+/** Was an einer Antwort steht, die eine Sperre länger aufhält. */
+const waits = { state: 'queued', halted: 'delivery-waiting' }
 const texts = (bench: Bench) => bench.replies.map(({ text }) => text)
 
 /** Der Gedanke zu `m1` ist fertig, und der Chat nimmt die Antwort gerade nicht an. */
@@ -83,15 +85,32 @@ describe('Antwort gerade nicht zuzustellen', () => {
     expect(next).toMatchObject({ message: 'm2', state: 'queued', halted: 'inbox-paused' })
   })
 
-  it('hört nach einer Weile auf, auch wenn die Chats lesbar sind, und beginnt mit der nächsten Nachricht wieder', async () => {
+  it('nennt den Grund, sobald auch der nächste Versuch scheitert, und nicht länger (M2-24)', async () => {
     const { bench } = await refused()
-    await vi.advanceTimersByTimeAsync(24 * 60 * MINUTE)
-    expect(vi.getTimerCount()).toBe(0)
-    expect(bench.chats.reply.mock.calls.length).toBeLessThan(100)
+    expect((await bench.overview())!.work).toEqual([{ chat: 'c1', message: 'm1', state: 'queued' }])
+    bench.changed.mockClear()
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(bench.changed).toHaveBeenCalled()
+    expect(await bench.overview()).toMatchObject({ status: 'waiting', work: [{ message: 'm1', ...waits }] })
     bench.state.refuse = undefined
-    bench.write('m2', 'Und?', 'c2')
-    await settle()
-    expect(texts(bench)).toEqual(['Eins'])
+    await vi.advanceTimersByTimeAsync(MINUTE)
+    expect(await work(bench)).toBeUndefined()
+  })
+
+  it('fragt auch nach einem Tag weiter und schickt sie hinaus, sobald es geht, ohne ein Ereignis (M2-24)', async () => {
+    for (const block of [{ refuse: 'unavailable' as const }, { refuse: undefined, unsure: true }]) {
+      const { bench } = await refused()
+      Object.assign(bench.state, block)
+      await vi.advanceTimersByTimeAsync(24 * 60 * MINUTE)
+      // Höchstens alle 30 s.
+      expect(bench.chats.rootOf.mock.calls.length).toBeLessThan(10_000)
+      expect((await bench.overview())!.work).toEqual([{ chat: 'c1', message: 'm1', ...waits }])
+      Object.assign(bench.state, { refuse: undefined, unsure: false })
+      await vi.advanceTimersByTimeAsync(MINUTE)
+      expect(texts(bench)).toEqual(['Eins'])
+      expect(vi.getTimerCount()).toBe(0)
+      bench.runtime.dispose()
+    }
   })
 
   it('fragt auch weiter, wenn inzwischen ein anderer Prozess in den Chat schreibt', async () => {

@@ -1,0 +1,106 @@
+/**
+ * Was gerade gesperrt ist, etwa während eines Commits, und das erneute Fragen danach (AGENT-N2, AGENT-31, M2-24): ob der
+ * Ordner sagt, wem die Adresse gehört und was offen ist (`address`), und ob der Chat eine fertige Antwort annimmt
+ * (`replies`). Beides zählt für sich: Dass die Chats lesbar sind, sagt noch nicht, dass sie eine Antwort annehmen.
+ *
+ * - **Grund:** Erst wenn auch ein neuer Versuch scheitert, gilt es als gesperrt (`locked`), wie in `windows.ts`: Eine
+ *   Sperre von weniger als einer Sekunde, wie sie jeder Commit kurz setzt, zeigt niemand.
+ * - **Dauer:** Eine fertige Antwort geht hinaus, sobald es kann, und fragt darum weiter, solange ein Fenster offen ist.
+ *   Ohne eine endet das Fragen nach einer Weile; ein Ereignis oder ein Blick auf den Agenten (`look`) stößt es wieder an.
+ */
+import type { AbsolutePath } from '../../shared/brands'
+import { createRetry } from '../../shared/util/retry'
+import type { AgentChats } from '../ports/agent-chats'
+import type { Logger } from '../ports/logger'
+
+/** Wem die Adresse gehört: diesem Agenten, sonst jemandem, etwa einem Profil des Projekts, oder gerade nicht zu sagen. */
+export type Owner = 'agent' | 'other' | 'unsure'
+
+interface LockParts {
+  /** Ist noch ein Fenster offen, das fragt? */
+  asks(): boolean
+  /** Fragt noch einmal. */
+  again(): void
+  /** Etwas gilt jetzt als gesperrt oder nicht mehr. */
+  changed(): void
+  log: Pick<Logger, 'error'>
+}
+
+function createLock({ asks, again, changed }: LockParts, attempts?: number) {
+  let asked = false
+  let locked = false
+  const retry = createRetry(() => {
+    asked = true
+    again()
+  }, attempts)
+
+  function set(next: boolean): void {
+    if (locked === next) return
+    locked = next
+    changed()
+  }
+
+  return {
+    locked: () => locked,
+    /** Gerade ging es nicht: bald erneut fragen. */
+    unsure(): void {
+      if (!asks()) return
+      retry.later()
+      if (asked) set(true)
+    },
+    /** Es ging. */
+    settled(): void {
+      asked = false
+      retry.reset()
+      set(false)
+    },
+    /** Jemand sieht hin: Sind die Versuche verbraucht, beginnen sie von vorn. */
+    look(): void {
+      if (!locked || !asks() || retry.waits()) return
+      retry.reset()
+      retry.later()
+    },
+    /** Es gibt ein neues Ereignis: Die Versuche beginnen von vorn. */
+    fresh: retry.reset,
+    /** Niemand fragt mehr. */
+    stop(): void {
+      retry.stop()
+      asked = false
+      locked = false
+    }
+  }
+}
+
+export function createLocks(parts: LockParts) {
+  const { changed, log } = parts
+  const told = () => {
+    if (address.locked()) log.error('agents.halted', 'delivery-waiting')
+    changed()
+  }
+  const address = createLock({ ...parts, changed: told })
+  const replies = createLock(parts, Infinity)
+  return {
+    address,
+    replies,
+    /** Wem `rootOf` die Adresse gibt; `answers`: Eine nicht angenommene Antwort wartet. */
+    ownerOf(found: Awaited<ReturnType<AgentChats['rootOf']>>, root: AbsolutePath, answers: boolean): Owner {
+      if (found === root) return 'agent'
+      // Die Antwort fragt weiter, auch wenn gerade ein anderer Prozess in den Chat schreibt.
+      if (answers) replies.unsure()
+      if (typeof found !== 'object') {
+        address.settled()
+        return 'other'
+      }
+      address.unsure()
+      return 'unsure'
+    },
+    fresh(): void {
+      address.fresh()
+      replies.fresh()
+    },
+    stop(): void {
+      address.stop()
+      replies.stop()
+    }
+  }
+}

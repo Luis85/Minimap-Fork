@@ -88,6 +88,43 @@ describe('Adresse gerade nicht feststellbar', () => {
     expect(bench.turns).toHaveLength(1)
   })
 
+  it('nennt nach dem Senden den Grund, sobald die Sperre länger dauert, und danach nicht mehr (M2-24)', async () => {
+    const { bench } = await opened()
+    bench.state.unsure = true
+    bench.write('m1')
+    await settle()
+    expect(await bench.overview()).toMatchObject({ status: 'waiting' })
+    expect(await bench.overview()).not.toHaveProperty('halted')
+    bench.changed.mockClear()
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(bench.changed).toHaveBeenCalled()
+    expect(await bench.overview()).toMatchObject({ status: 'halted', halted: 'delivery-waiting' })
+    // Er fragt nur eine Weile; wer hinsieht, stößt es wieder an.
+    await vi.advanceTimersByTimeAsync(24 * 60 * MINUTE)
+    bench.state.unsure = false
+    expect(await bench.overview()).toMatchObject({ halted: 'delivery-waiting' })
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(bench.turns).toHaveLength(1)
+    expect(await bench.overview()).toMatchObject({ status: 'thinking' })
+    expect(await bench.overview()).not.toHaveProperty('halted')
+  })
+
+  it('stellt eine Antwort auch nach einem Tag Sperre von selbst zu und nennt bis dahin den Grund (M2-24)', async () => {
+    const { bench } = await opened()
+    bench.write('m1')
+    await settle()
+    bench.state.unsure = true
+    bench.turns[0]!.finish(answer('Eins'))
+    await vi.advanceTimersByTimeAsync(24 * 60 * MINUTE)
+    expect((await bench.overview())!.work).toEqual([
+      { chat: 'c1', message: 'm1', state: 'queued', halted: 'delivery-waiting' }
+    ])
+    bench.state.unsure = false
+    await vi.advanceTimersByTimeAsync(MINUTE)
+    expect(bench.replies.map(({ text }) => text)).toEqual(['Eins'])
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
   it('hört nach einer Weile auf und beginnt mit der nächsten Nachricht wieder', async () => {
     const { bench } = await opened()
     bench.state.unsure = true

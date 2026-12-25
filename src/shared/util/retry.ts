@@ -14,6 +14,8 @@ export interface Retry {
   reset(): void
   /** Kein Termin mehr, bis zum nächsten `later`. */
   stop(): void
+  /** Steht ein Termin fest? */
+  waits(): boolean
 }
 
 /** `attempts`: So oft fragt `later` höchstens; `Infinity` für den, den sonst nichts mehr weckt. */
@@ -40,6 +42,7 @@ export function createRetry(run: () => void, attempts = HALF_HOUR): Retry {
       clearTimeout(timer)
       timer = undefined
       made = 0
-    }
+    },
+    waits: () => timer !== undefined
   }
 }

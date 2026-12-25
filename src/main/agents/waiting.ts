@@ -21,11 +21,19 @@ export interface Due {
   effect: PlannedEffect
   /** Der Text einer schon begonnenen Antwort: Sie geht mit demselben noch einmal hinaus. */
   text?: string | undefined
-  /** Diese Antwort nahm der Chat gerade nicht an; die Laufzeit fragt von selbst erneut. */
+  /** Diese Antwort nahm der Chat gerade nicht an, oder es war nicht festzustellen; die Laufzeit fragt von selbst erneut. */
   again?: boolean
   /** Die Session eines Gedankens, dessen Beginn eine Pause zurücknahm. */
   session?: ThoughtSession
 }
+
+/** Alle beschlossenen und begonnenen Wirkungen, die noch kein Ergebnis haben. */
+export const unfinished = ({ chats }: World) =>
+  Object.entries(chats).flatMap(([chat, { receipts }]) =>
+    Object.values(receipts).flatMap(({ effect, state, text }) =>
+      state === 'planned' || state === 'sent' ? [{ chat, effect, state, text }] : []
+    )
+  )
 
 interface Unread {
   chat: string
@@ -38,6 +46,8 @@ interface WaitingParts {
   isOpen(environment: AbsolutePath): boolean
   /** Was die Inbox anhält, soweit bekannt. */
   halts(): AgentHalts | undefined
+  /** Nimmt der Chat fertige Antworten schon länger nicht an (`locks.ts`)? */
+  locked(): boolean
   files: Pick<EnvironmentFiles, 'kind'>
   /** Der Stand hat sich geändert. */
   changed(): void
@@ -45,7 +55,7 @@ interface WaitingParts {
   wake(): void
 }
 
-export function createWaiting({ world, isOpen, halts, files, changed, wake }: WaitingParts) {
+export function createWaiting({ world, isOpen, halts, locked, files, changed, wake }: WaitingParts) {
   const rested: Due[] = []
   let unread: readonly Unread[] = []
   /** Geschlossene Umgebungen, deren Ordner es nicht mehr gibt. */
@@ -99,10 +109,19 @@ export function createWaiting({ world, isOpen, halts, files, changed, wake }: Wa
     )
   }
 
-  /** Der Stand mit dem Grund; eine Antwort, die nur noch hinausgeht, hält nichts davon auf. */
+  /** Eine Antwort, die nur noch hinausgeht, hält allein eine Sperre auf (M2-24). */
+  function explainedReply(work: AgentWork): AgentWork {
+    const waits = rested.some(
+      ({ again, chat, effect }) => again && chat === work.chat && effect.message === work.message
+    )
+    return waits && locked() ? { ...work, halted: 'delivery-waiting' } : work
+  }
+
+  /** Der Stand mit dem Grund. */
   function explained(work: AgentWork): AgentWork {
-    const message = work.state === 'queued' ? messageOf(work.chat, work.message) : undefined
-    if (message?.state !== 'unanswered' && message?.state !== 'in-thought') return work
+    if (work.state !== 'queued') return work
+    const message = messageOf(work.chat, work.message)
+    if (message?.state !== 'unanswered' && message?.state !== 'in-thought') return explainedReply(work)
     const halted = haltOf(work.chat, message.environment)
     const stoppable = rested.some((due) => isStuck(due, work.chat, work.message))
     return { ...work, ...(halted && { halted }), ...(stoppable && { stoppable }) }
