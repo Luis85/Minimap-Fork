@@ -1,0 +1,16 @@
+{
+  "updated": "2026-12-25T13:05:33Z",
+  "state": "arbeitet",
+  "doing": "schreibt die Entscheidung zum Kern ohne Fenster auf und bereitet minimap serve vor",
+  "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
+  "progress": { "M1": { "built": 17, "proven": 0 }, "M2": { "built": 0, "proven": 0 }, "M3": { "built": 0, "proven": 0 }, "M4": { "built": 0, "proven": 0 }, "M5": { "built": 0, "proven": 0 } },
+  "packages": [
+    { "id": "kern-ohne-fenster", "title": "Der Kern läuft ohne Fenster und sagt, wie es ihm geht", "started": true, "tickets": [
+      { "id": "agenten-zugriff/31", "file": ".scratch/agenten-zugriff/issues/31-adr-kern-ohne-fenster-mit-lokaler-tuer.md", "merges": [] }
+    ] }
+  ],
+  "findings": [{ "id": "SPUR-N1", "state": "in Arbeit", "branch": "pr-369/geteilte-domaene-16" }],
+  "questions": [
+    { "text": "Soll es den Kern beenden, wenn das Terminal zugeht (agenten-zugriff/33, Kriterium 8)?", "recommendation": "Ja, bauen wie vorgeschlagen; das Kriterium bleibt offen, bis du es bestätigst.", "since": "2026-12-25" }
+  ]
+}
