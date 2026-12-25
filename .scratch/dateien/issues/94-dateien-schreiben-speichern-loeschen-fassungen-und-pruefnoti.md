@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 116, 126, 97, 107, 172
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 116, 126, 97, 107, 172, 267
 
 **Anforderungen:** A2, A4, A11
 
@@ -30,5 +30,9 @@ Einträge (6): `explorer.delete`, `preview.exportDiagram`, `preview.markdownHist
   - Prüfung: standard · Test je Aktion und Stufe · manual
 - [ ] `preview.saveReviewNote` nimmt die Rolle (`user` oder `agent`) vom Aufrufer, nie aus einem Argument: `owner` schreibt als `user`, ein `minimap-agent` als `agent` und darf damit nur den Status `review` setzen. `external` schreibt als `user` mit seiner Stufe (E172).
   - Prüfung: critical · Test je Art von Aufrufer · manual
+- [ ] Enthält die Umgebung das Profil von Minimap oder liegt sie darin, ändert nur `owner` darin persönliche Whiteboards (A11, E267). Jedem anderen Aufrufer, auch `plugin` und mit `control`, antwortet jede Operation der Gruppe auf ein Ziel dort wie auf einen Pfad außerhalb des Ordners, auch hinter einem Verweis, und schreibt nichts; auch das Löschen eines Ordners, der sie enthält, wird abgewiesen, und die lesenden Aktionen von `preview.markdownHistory` geben nichts daraus. Die Prüfung ist die Funktion aus 96.
+  - Prüfung: critical · Test je Operation und Art von Aufrufer mit einer Umgebung, die das Profil enthält, mit dem Ordner `whiteboards/` des Profils als Umgebung und mit einem Verweis; Test: Löschen des Ordners darüber; Vergleich des Profils vorher und nachher · manual
 
 ## Comments
+
+- 2026-12-25 (Prüfung der Einordnung von #79, PLAN79-2): Das letzte Kriterium kam dazu. Bisher wies das Ticket nur Pfade außerhalb des Ordners ab; persönliche Whiteboards wären über ihren Pfad lesbar oder änderbar gewesen, sobald das Profil in der Umgebung liegt oder umgekehrt. Geschützt ist nur, was E267 nennt, nicht das übrige Profil. Die Prüfung baut 96, das vor 93, 97 und 94 kommt.
