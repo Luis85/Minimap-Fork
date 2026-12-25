@@ -25,7 +25,7 @@ const sessionSchema = v.object({
   environment: v.pipe(v.string(), v.nonEmpty())
 })
 /** Die Session eines Chats; alle seine Gedanken laufen in ihr, nie zwei zugleich. */
-export type ChatSession = v.InferOutput<typeof sessionSchema>
+type ChatSession = v.InferOutput<typeof sessionSchema>
 
 const messageSchema = v.object({
   id,
