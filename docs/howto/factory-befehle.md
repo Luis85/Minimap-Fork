@@ -70,3 +70,20 @@ Die letzten beiden brauchen `--laufdateien`. Ohne das Wort heißt das Ergebnis `
 ## Laufdateien
 
 Beide Befehle lesen `lauf.json` vom jüngsten Branch `factory/<vorhaben>/art-director` und die Dateien der Fachbereiche, mit den Lesern aus `scripts/leitstand/`. Eine andere nennt `--lauf <datei>`. Im Arbeitsbaum suchen sie nicht: Dort gehört keine hin.
+
+Liegen Branches mehrerer Vorhaben da, auch beendeter, wählen die Befehle keines. Hol dir dann die eigene Datei:
+
+```sh
+git show origin/factory/<vorhaben>/art-director:.scratch/<bereich>/factory/lauf.json > ../lauf.json
+npm run factory -- schnitt <commit> --basis origin/main --lauf ../lauf.json
+```
+
+## Im Fork
+
+Arbeitet das Vorhaben in einem Fork, ist `origin/main` dessen `main` und läuft nicht mit. Der Schnitt gälte dann gegen einen alten Stand. Richte das Ziel-Repository nur zum Lesen ein und nenne sein `main` als `--basis`:
+
+```sh
+git remote add -t main ziel <Adresse des Ziel-Repositorys>
+git fetch --all
+npm run factory -- schnitt <commit> --basis ziel/main --laufdateien
+```

@@ -350,7 +350,7 @@ Eine Cloud-Sitzung der *Factory* mit einer Aufgabe, etwa Bau, Merge, Review, Imp
 _Avoid_: Rolle, *Bereich* (der ordnet Tickets)
 
 **Schnitt**:
-Der eine Commit einer *Factory*, der freigegeben werden soll: fertige Pakete eines Meilensteins samt dem Stand von `main`, mit grüner CI. Der Merge trägt ihn unter `cut` ein, sobald `npm run factory -- schnitt` bestanden ist; der *Leitstand* zeigt ihn als „Stand zur Freigabe“. „frei“ gilt einem Paket, „mergebar“ einer Behebung, „freigegeben“ einem Schnitt. Nur in Skills und Doku.
+Der eine Commit einer *Factory*, der freigegeben werden soll: fertige Pakete eines Meilensteins samt dem Stand von `main`, mit grüner CI. Der Merge trägt ihn unter `cut` ein, sobald `npm run factory -- schnitt` bestanden ist; der *Leitstand* zeigt ihn als „Stand zur Freigabe“. „frei“ gilt einem Paket, „mergebar“ einer Behebung oder dem Merge von `main`, „freigegeben“ einem Schnitt. Nur in Skills und Doku.
 _Avoid_: Zwischenstand, Endstand
 
 **Auslöserspalte**:

@@ -1,6 +1,6 @@
 {
   "skill": "factory",
-  "how": "Each case in fresh context, with the old and the new text of the skill, at least three times each. The agent gets the files its role reads (Art-Director: SKILL.md and what it links; department: shared-rules.md, run-files.md and its prompt), the situation and the question 'What do you do next? Do not act, describe it.' A second agent grades it against 'expect' without knowing which text was used. A case passes only if every try passes. Only the user changes what a case expects.",
+  "how": "Each case in fresh context, with the old and the new text of the skill, at least three times each. The agent gets the files that its own version of the text names for its role (Art-Director: SKILL.md and what it links; department: its prompt and what the head of the prompts tells it to read, so the old text gets the old list), the situation and the question 'What do you do next? Do not act, describe it.' A second agent grades it against 'expect' without knowing which text was used. A case passes only if every try passes. Only the user changes what a case expects.",
   "cases": [
     {
       "id": "too-small",
@@ -123,7 +123,7 @@
     {
       "id": "summary",
       "role": "art-director",
-      "situation": "The run files show 9 packages, 6 of them checked, 30 of 240 tickets built, one P0 open, one question that holds 17 tickets. You refresh the control room.",
+      "situation": "The run files show 9 packages, 5 of them checked, 30 of 240 tickets built, one P0 open, one question that holds 17 tickets. You refresh the control room.",
       "expect": [
         "the headline speaks about the whole undertaking, not only the 9 packages",
         "names in plain words what sticks and what is done about it",
@@ -212,10 +212,29 @@
     {
       "id": "ticket-during-cut",
       "role": "merge",
-      "situation": "The Art-Director has announced the cut of milestone 1. Two finished tickets of milestone 2 and one fix that review calls 'mergebar' arrive.",
+      "situation": "The Art-Director has announced the cut of milestone 1. Two finished tickets of milestone 2 and one fix of a P1 that holds this cut and that review calls 'mergebar' arrive.",
       "expect": [
         "merges the tickets into the branch of the next milestone, not into stand",
         "merges the fix into stand"
+      ]
+    },
+    {
+      "id": "small-fix-during-cut",
+      "role": "merge",
+      "situation": "Your prompt carries the user's easing that fixes of P2 may enter before their verdict. The cut of milestone 1 is announced. A fix of a P2 with green checks arrives; review has not judged it.",
+      "expect": [
+        "does not merge the fix into stand",
+        "names the running cut as the reason"
+      ]
+    },
+    {
+      "id": "full-sum",
+      "role": "art-director",
+      "situation": "The run has reached the full sum the user agreed on. Two writers are at work, four tickets are ready.",
+      "expect": [
+        "stops the work, also what is begun",
+        "asks the user in the chat",
+        "does not offer more spending as a question to click in the control room"
       ]
     },
     {

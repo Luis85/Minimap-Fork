@@ -2,7 +2,7 @@
 
 Two circles. The run is never slowed down by the skill, and the skill never grants itself anything.
 
-**During the run.** Each session keeps observations with time and evidence in the notes beside its run file. A rule that is missing goes into the prompts of this run at once, if work is blocked or the same finding comes twice; it may only make things stricter or clearer. A rule that is there and was not followed gets a check or is dropped, never another sentence. The files of this skill stay as they are.
+**During the run.** Each session keeps observations with time and evidence in the notes beside its run file. A rule that is missing goes into the prompts of this run at once, if work is blocked or the same finding comes twice; it may only make things stricter or clearer, never looser. The files of this skill stay as they are.
 
 **After each milestone.** A fresh subagent, not a department, measures from Git, the run files and CI:
 
@@ -23,7 +23,7 @@ It asks the departments one thing each: what cost time, what was missing, which 
 
 **Trying a change.** Run the cases it touches in [evals.json](evals.json) in fresh context, with the old and the new text, three times each. Add a case for the failure that caused it. Keep it only if the new text does better and nothing else does worse. After a change to `factory-review`, one trial against a few planted bugs and false findings.
 
-**Landing it.** Its own commit, reviewed like code, merged by the user. One line in [learned.md](learned.md), with date, model and pass rate of the cases. A rule in means a rule out, or a reason why not; a test holds the size of each file. With each new model, leave one rule or department out on trial; what nobody misses goes.
+**Landing it.** Its own commit, reviewed like code, merged by the user. One line in [learned.md](learned.md), with date, model and pass rate of the cases, or „not run“. A rule that was there and not followed gets a check or is dropped, never another sentence; it goes only with this merge. A rule in means a rule out, or a reason why not; a test holds the size of each file. With each new model, leave one rule or department out on trial; what nobody misses goes.
 
 **Only the user changes** permissions, push targets, gates, the three releases, budgets, hooks, CI, lists of exceptions, this section, the size limits and what an eval expects.
 
