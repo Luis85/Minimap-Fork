@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T14:20:30Z",
+  "updated": "2026-12-25T14:49:43Z",
   "state": "wartet",
-  "doing": "beide Prüfstände sind grün; die Whiteboards aus dem Hauptprojekt liegen fertig zusammengeführt beim Review",
+  "doing": "hat die Whiteboards aus dem Hauptprojekt in den Umbau übernommen und wartet auf die letzten Behebungen für den ersten Meilenstein",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
   "packages": [
     {
@@ -183,7 +183,7 @@
     {
       "id": "ecs",
       "started": true,
-      "commit": "35d27a999",
+      "commit": "3b99d1068",
       "tickets": [
         {
           "id": "studio-ecs/33",
@@ -200,7 +200,8 @@
             "eecbab1fc",
             "228ab20cb",
             "0237ea555",
-            "35d27a999"
+            "35d27a999",
+            "3b99d1068"
           ]
         }
       ]
@@ -235,20 +236,24 @@
           "merges": [
             "a3f19d531",
             "84c76d0be",
-            "0566cb374"
+            "0566cb374",
+            "9134751b9",
+            "82aed5d8e"
           ]
         }
-      ]
+      ],
+      "commit": "82aed5d8e"
     }
   ],
   "findings": [],
   "questions": [
     {
-      "id": "stand-m2",
+      "id": "stand-m2-merge",
       "short": "Wer den Sammel-Branch für den zweiten Meilenstein führt",
-      "text": "Der zweite Meilenstein soll sich in einem eigenen Branch sammeln, bis der erste freigegeben ist. Soll der Merge-Koordinator diesen Branch (pr-369/stand-m2 im Fork) anlegen und dorthin pushen dürfen?",
+      "text": "Schreibst du dem Merge-Koordinator in seiner eigenen Sitzung, dass er den Branch pr-369/stand-m2 im Fork anlegen und dorthin pushen darf?",
       "recommendation": "Ja. Zusammenführen ist die Aufgabe des Merge-Koordinators, und auch die Bau-Sitzung hat dieses Ziel nicht im Auftrag.",
-      "why": "Der Auftrag des Merge-Koordinators zählt seine Push-Ziele auf, dieser Branch ist nicht dabei. Bis dahin liegen die Tickets auf einzelnen Branches."
+      "why": "Seine Umgebung hat den Push blockiert; dein Ja an den Art-Director reicht dort nicht.",
+      "blocks": "das Zusammenführen der Tickets des zweiten Meilensteins"
     }
   ]
 }
