@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 691b51a58a6da408841cbffa7a955bc728b5b874fcf7369330673b561b7f7491
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 86e26f90d0babdcc05eff835c5fb66448830fb50369be402dc13731dd9673cd0
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -2166,7 +2166,8 @@ const helpCommand = {
 			usage,
 			purpose
 		})) },
-		text: helpText(commands)
+		text: helpText(commands),
+		showsNeeds: true
 	})
 };
 const versionCommand = {
@@ -12043,7 +12044,8 @@ const statusCommand = {
 				sync.text
 			].join("\n"),
 			problems: [...board.problems, ...records.problems],
-			needsMinimap: [...board.needsMinimap, LIVE_GITHUB]
+			needsMinimap: [...board.needsMinimap, LIVE_GITHUB],
+			showsNeeds: true
 		};
 	}
 };
@@ -17993,7 +17995,7 @@ function runKit(argv, files, kit) {
 	const text = [
 		answer.text.trimEnd(),
 		...unread.length ? ["## Nicht lesbar", unread.join("\n")] : [],
-		["Minimap nötig für:", ...needsMinimap.map(({ name, why }) => `- ${name}: ${why}`)].join("\n")
+		...answer.showsNeeds ? [["Minimap nötig für:", ...needsMinimap.map(({ name, why }) => `- ${name}: ${why}`)].join("\n")] : []
 	];
 	return {
 		out: printable(text.join("\n\n")),

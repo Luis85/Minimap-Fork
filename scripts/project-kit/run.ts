@@ -89,7 +89,9 @@ export function runKit(argv: readonly string[], files: ProjectFiles, kit: string
   const text = [
     answer.text.trimEnd(),
     ...(unread.length ? ['## Nicht lesbar', unread.join('\n')] : []),
-    ['Minimap nötig für:', ...needsMinimap.map(({ name, why }) => `- ${name}: ${why}`)].join('\n')
+    ...(answer.showsNeeds
+      ? [['Minimap nötig für:', ...needsMinimap.map(({ name, why }) => `- ${name}: ${why}`)].join('\n')]
+      : [])
   ]
   return { out: printable(text.join('\n\n')), err: '', exitCode }
 }

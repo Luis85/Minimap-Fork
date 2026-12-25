@@ -58,7 +58,8 @@ export const statusCommand: Command = {
         sync.text
       ].join('\n'),
       problems: [...board.problems, ...records.problems],
-      needsMinimap: [...board.needsMinimap, LIVE_GITHUB]
+      needsMinimap: [...board.needsMinimap, LIVE_GITHUB],
+      showsNeeds: true
     }
   }
 }
