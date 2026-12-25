@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T23:43:58Z",
+  "updated": "2026-12-25T23:46:52Z",
   "state": "arbeitet",
   "doing": "baut Stufe 1 des App-Rahmens: die 15 festen Erweiterungen und die Regionen, die Ansichten aus dem Verzeichnis zeigen",
   "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
@@ -176,19 +176,19 @@
       "id": "RAHMEN26-1",
       "state": "geliefert",
       "branch": "pr-357/oberflaechen-architektur-26",
-      "commit": "eb406982893644651d4b78b85f8d0d3e9e2ea9bb"
+      "commit": "daad0694260f65ba3e7fa31fe984e39554f6aefa"
     },
     {
       "id": "RAHMEN26-2",
       "state": "geliefert",
       "branch": "pr-357/oberflaechen-architektur-26",
-      "commit": "eb406982893644651d4b78b85f8d0d3e9e2ea9bb"
+      "commit": "daad0694260f65ba3e7fa31fe984e39554f6aefa"
     },
     {
       "id": "RAHMEN26-3",
       "state": "geliefert",
       "branch": "pr-357/oberflaechen-architektur-26",
-      "commit": "eb406982893644651d4b78b85f8d0d3e9e2ea9bb"
+      "commit": "daad0694260f65ba3e7fa31fe984e39554f6aefa"
     },
     {
       "id": "M2-57",
@@ -221,7 +221,7 @@
     "Nächster Schritt: 26 fertig prüfen, auf pr-357/stand 4881e884f heben und liefern; dann 22; danach 23, 24, 25, dann 34 bis 38, 27, 28 nach Blockern. Halt vor 39 (Urteil des Nutzers).",
     "pr-357/stand ist jetzt bee4e796d (main mit #381). Liefern dort erst wieder nach dem Übertrag.",
     "21: frei, gehoben als 01a8a0ab3 auf pr-357/oberflaechen-architektur-21, beim Merge vorgemerkt.",
-    "26: eb4069828 beim ersten Review; dazu Entscheidung 137 (Vorlesetext) auf Branch pr-357/entscheidungen-132-136 im Worktree e132, letzte Prüfung läuft, dann auf pr-357/oberflaechen-architektur-26 pushen und den neuen Commit nennen.",
+    "26: daad06942 gepusht auf pr-357/oberflaechen-architektur-26 (mit Entscheidung 137), beim ersten Review.",
     "22: wf_de157e8c-f40, erst messen, dann bauen; Basis 01a8a0ab3. Über 100 ms im Median hält es an und fragt den Nutzer.",
     "43: 61381c435 gepusht (M2-57 behoben), beim zweiten Review; M2-52 und M2-53 offen im Ticket.",
     "50: c30d328f2 gepusht auf pr-369/agenten-zugriff-50, enthält 43 (61381c435); beim zweiten Review, Merge nach 43. Regel nicht weiter ausbauen.",
