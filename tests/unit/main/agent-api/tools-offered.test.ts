@@ -51,6 +51,8 @@ const PAGE_TOOLS = [
   'interactions_docs',
   'interactions_define-component'
 ]
+/** Die zwei festen Werkzeuge (agenten-zugriff/41); jeder Aufrufer bekommt sie. */
+const FIXED = ['search-catalog', 'call-operation']
 
 /** Aufrufe, die bewusst kein Werkzeug sind, mit ihrer Kennung; Ströme sind nie eines. */
 const WITHOUT_TOOL = ['catalog.list', 'catalog.describe']
@@ -99,8 +101,8 @@ async function overStdio(caller: Caller): Promise<string[]> {
 }
 
 describe.each([
-  { who: 'ein eigener Lauf', caller: ownRun, tools: [...KERNEL_TOOLS, ...PAGE_TOOLS] },
-  { who: 'ein fremder Client', caller: codex, tools: KERNEL_TOOLS }
+  { who: 'ein eigener Lauf', caller: ownRun, tools: [...KERNEL_TOOLS, ...PAGE_TOOLS, ...FIXED] },
+  { who: 'ein fremder Client', caller: codex, tools: [...KERNEL_TOOLS, ...FIXED] }
 ])('tools/list für $who', ({ caller, tools }) => {
   it('am Endpunkt', () => {
     const server = minimapMcpServer({ gate: openGate(), callerOf: () => caller })
@@ -110,6 +112,11 @@ describe.each([
   it('über stdio', async () => {
     expect(await overStdio(caller)).toEqual(tools)
   })
+})
+
+it('höchstens 40 Operationen des ausgelieferten Katalogs sind ein eigenes Werkzeug (A26, E104)', () => {
+  const count = AGENT_OPERATIONS.filter(isMcpTool).length
+  expect(count, 'eine neue Operation bleibt ohne mcpTool: call-operation ruft sie auch so').toBeLessThanOrEqual(40)
 })
 
 it('jeder Aufruf ohne das Merkmal mcpTool ist hier genannt (MERKMAL-2)', () => {

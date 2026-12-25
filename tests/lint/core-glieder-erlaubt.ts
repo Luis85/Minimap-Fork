@@ -402,10 +402,44 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
       member: 'autopilot',
       reason: 'Weckt den Autopiloten nach einer Änderung am PR (`touch`); Innenleben des Workflows.'
     },
+    { member: 'scopes', reason: 'Bereich je Verbindung (`scopeOf`): Ein Abruf bei der Plattform endet mit ihr.' },
+    {
+      member: 'capabilities',
+      reason:
+        'Die Plattform einer anderen Erweiterung (`pull-request-source`, ADR 0058); die API v1 liest keine Fähigkeiten.'
+    },
     {
       member: 'settings',
       reason: 'Abstand der Abfragen mit `onSet` (workflows/86); `api.settings` meldet keine Änderung.'
     },
     { member: 'registry', reason: 'Ordner einer Verbindung (`environmentOf`); die API v1 kennt keine Fenster.' }
+  ],
+  // Azure DevOps (azure-devops/02): Verbindung eines Ordners mit einem Projekt, gelesen über `az`.
+  'azure-devops': [
+    {
+      member: 'ports.azureDevOps',
+      reason: 'Lesende Vorgänge über `az` (ADR 0057); Programme startet die API v1 nicht.'
+    },
+    {
+      member: 'ports.azurePullRequestWrites',
+      reason: 'Die benannten schreibenden Vorgänge an Pull Requests über `az` (ADR 0058); wie `ports.azureDevOps`.'
+    },
+    {
+      member: 'ports.azureOrigin',
+      reason: 'Die Adresse von `origin` für den Vorschlag; `api.git` nennt keine Remotes.'
+    },
+    {
+      member: 'files',
+      reason: 'Dateien unter `.minimap/azure-devops/` mit `expect`, Anlegen und Löschen; `api.files` liest nur Text.'
+    },
+    {
+      member: 'registry',
+      reason:
+        'Ordner einer Verbindung und die Fenster eines Ordners (`environmentPages`); die API v1 kennt keine Fenster.'
+    },
+    { member: 'watcher', reason: 'Änderungen unter `.minimap/azure-devops/`; `files.changed` lässt `.minimap` aus.' },
+    { member: 'log', reason: 'Protokoll der App mit Fehlerobjekt; `api.logger` nimmt nur Text.' },
+    { member: 'appFiles', reason: 'Privater Ordner für die Bodys der Aufrufe von `az`; Dateien der App.' },
+    { member: 'scopes', reason: 'Die Prüfung endet mit dem Fenster, das sie begann; die API v1 kennt keine Fenster.' }
   ]
 }

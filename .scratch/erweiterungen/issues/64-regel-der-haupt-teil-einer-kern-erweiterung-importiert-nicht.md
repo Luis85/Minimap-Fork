@@ -28,3 +28,5 @@ Kein Eintrag der Erlaubnisliste. Die Erhebung nennt die Fläche in Abschnitt 8: 
   - Prüfung: standard · Zeile in der Tabelle · manual
 
 ## Comments
+
+- 2026-12-25 (Einordnung von #336): Eine weitere Kern-Erweiterung: `azure-devops` importiert aus dem Kern `whileOpen`, `WindowPart` und `publish`; `src/main/azure-devops/` ist ihr eigener Ordner. `pull-requests` importiert neu `whileOpen`. Die Zeilen von `azure-devops` leert azure-devops/19.

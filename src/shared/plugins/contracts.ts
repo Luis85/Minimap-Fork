@@ -3,6 +3,7 @@
  * (`src/shared/contract/index.ts`) und die Haupt-Teile (`src/main/ipc/plugins/index.ts`) nehmen diese Liste; die
  * Oberfläche nimmt `corePlugins`, damit die Schemas des Vertrags nicht vor dem ersten Bild laden (`npm run budget`).
  */
+import { azureDevOpsWithContract } from './azure-devops/contract'
 import { canvasWithContract } from './canvas/contract'
 import { diagramsWithContract } from './diagrams/contract'
 import { designStudioWithContract } from './design-studio/contract'
@@ -33,6 +34,7 @@ export const corePluginsWithContract = [
   interactionsWithContract,
   pullRequestsWithContract,
   githubControlCenterWithContract,
+  azureDevOpsWithContract,
   extensionDevelopmentWithContract
 ] as const satisfies readonly Plugin[]
 

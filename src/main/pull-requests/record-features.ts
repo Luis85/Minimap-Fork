@@ -4,6 +4,7 @@
  * (`watch.ts`); lässt sich dabei etwas nicht lesen, bleibt das zuletzt Gelesene.
  */
 import type { AbsolutePath } from '../../shared/brands'
+import { githubOf, samePullRequest } from '../../shared/pr-platform'
 import type { PullRequest } from '../../shared/pull-requests'
 import { featureFolderOf } from '../../shared/workflow/paths'
 import type { EnvironmentFiles } from '../ports/environment-files'
@@ -19,9 +20,10 @@ type Reading = Pick<PullsRead, 'repository' | 'pulls'>
 
 const foldersOf = ({ tickets }: PullRequest) => [...new Set(tickets.map(featureFolderOf))]
 
-function isFor({ github, branch }: PullRequest, pull: WatchedPull, repository: string) {
-  if (!github) return branch === pull.branch
-  return github.number === pull.number && github.repository.toLowerCase() === repository.toLowerCase()
+function isFor(pr: PullRequest, { branch, number }: WatchedPull, repository: string) {
+  if (!pr.platform) return pr.branch === branch
+  const github = githubOf(pr)
+  return !!github && samePullRequest(github, { repository, number })
 }
 
 export function createRecordFeatures({ files, git }: Parts) {

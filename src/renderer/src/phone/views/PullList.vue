@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Die Pull Requests der offenen Projekte und wie alt ihr Abgleich mit GitHub ist. */
+/** Die Pull Requests der offenen Projekte und wie alt ihr Abgleich mit der Plattform ist. */
 import { computed } from 'vue'
 import type { RemotePull, RemotePullList } from '../../../../shared/remote/pulls'
 import { usePrMessages } from '../../composables/use-pr-messages'

@@ -1,6 +1,10 @@
-/** Schreiben der Akten unter `.minimap/pull-requests/`: eine neue Akte und der Text für die Datei. Gelesen wird sie in `src/shared/pull-request-record.ts`. */
+/**
+ * Schreiben der Akten unter `.minimap/pull-requests/`: eine neue Akte und der Text für die Datei. Gelesen wird sie in
+ * `src/shared/pull-request-record.ts`; dort stehen die Fassungen und die Blöcke `github` und `azure_devops`.
+ */
 import { stringify } from 'yaml'
-import { ticketsIn, type RecordContent } from '../../shared/pull-request-record'
+import { githubOf, prReference, samePullRequest } from '../../shared/pr-platform'
+import { commitId, ticketsIn, type AzureBlock, type RecordContent } from '../../shared/pull-request-record'
 import type { PrCreate, PullRequest } from '../../shared/pull-requests'
 
 export function newRecord(id: string, input: PrCreate): PullRequest {
@@ -14,7 +18,7 @@ export function newRecord(id: string, input: PrCreate): PullRequest {
     base: input.base,
     worktree: null,
     contextId: input.contextId,
-    github: null,
+    platform: null,
     merged: false,
     closed: false,
     blockers: [],
@@ -36,8 +40,10 @@ function withTickets(item: PullRequest) {
   return selected.length ? item.description.trimEnd() + '\n\n' + heading : item.description
 }
 
+const stateWord = ({ merged, closed }: PullRequest) => (merged ? 'merged' : closed ? 'closed' : 'open')
+
 function githubFields(item: PullRequest, original?: RecordContent) {
-  const gh = item.github
+  const gh = githubOf(item)
   return gh
     ? {
         ...original?.meta.github,
@@ -49,27 +55,53 @@ function githubFields(item: PullRequest, original?: RecordContent) {
         labels: gh.labels,
         assignees: item.assignees,
         head_repository: original?.meta.github?.head_repository ?? gh.repository,
-        state: item.merged ? 'merged' : item.closed ? 'closed' : 'open'
+        state: stateWord(item)
       }
     : null
 }
 
+/** Nur, was zum Wiederfinden nötig ist: keine Namen von Personen und keine Adresse. */
+function azureFields(item: PullRequest, original?: RecordContent): AzureBlock | undefined {
+  const { platform } = item
+  if (platform?.kind !== 'azure-devops') return
+  const { repository, number, draft, head } = platform
+  const before = original?.meta.azure_devops
+  const known = before && samePullRequest(before, platform) ? before.merged_at : undefined
+  const merged = item.merged ? (known ?? item.mergedAt ?? new Date().toISOString()) : known
+  return {
+    repository,
+    number,
+    state: stateWord(item),
+    draft,
+    head_sha: commitId.test(head) ? head : null,
+    ...(merged !== undefined && { merged_at: merged })
+  }
+}
+
+/** Nach dem Lösen von Azure DevOps wieder 3; sonst bleibt die gelesene Fassung. */
+function versionFor(azure: AzureBlock | undefined, original?: RecordContent) {
+  if (azure) return 4
+  return original && original.meta.schema_version !== 4 ? original.meta.schema_version : 3
+}
+
 export function writeRecord(item: PullRequest, original?: RecordContent) {
   const now = new Date().toISOString()
-  const gh = item.github
+  const gh = githubOf(item)
+  const azure = azureFields(item, original)
+  const schema_version = versionFor(azure, original)
   const meta = {
-    schema_version: 3,
+    schema_version,
     created_at: now,
     claim: { status: 'open', since: null },
     collaborators: [],
 
     worktree: null,
-    ...original?.meta,
+    ...(original && { ...original.meta, schema_version }),
     blocked_by: item.blockers.map(
       (ref) =>
         original?.meta.blocked_by.find((b) => b.ref === ref) ?? {
           ref,
-          kind: ref.startsWith('#') ? 'pr' : 'other',
+          kind: /^[#!]/.test(ref) ? 'pr' : 'other',
           reason: null,
           since: now
         }
@@ -82,10 +114,12 @@ export function writeRecord(item: PullRequest, original?: RecordContent) {
     base: item.base,
     arbeitsstand: item.contextId,
     updated_at: now,
-    ...(item.merged && !gh ? { local_merged_at: now } : {}),
-    github: githubFields(item, original)
+    ...(item.merged && !item.platform ? { local_merged_at: now } : {}),
+    github: githubFields(item, original),
+    azure_devops: azure
   }
-  const label = gh ? ' · [#' + gh.number + '](' + gh.url + ')' : ''
+  const linked = item.platform ? ' · ' + prReference(item.platform) : ''
+  const label = gh ? ' · [' + prReference(gh) + '](' + gh.url + ')' : linked
   return [
     '---',
     stringify(meta, { lineWidth: 0 }).trimEnd(),

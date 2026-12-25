@@ -1,6 +1,6 @@
 /**
  * Die Fähigkeit `pull-request-view` (remote-control/12): offene Pull Requests zum Lesen. Die Liste kommt aus dem Stand
- * auf dem Rechner, erst `read` fragt GitHub.
+ * auf dem Rechner, erst `read` fragt die Plattform.
  */
 import type { ImplOf } from '../../../../shared/capabilities'
 import type { PrReason } from '../../../../shared/pull-requests'

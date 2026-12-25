@@ -27,7 +27,7 @@ describe('Akte eines Pull Requests aus dem Text (fixtures/pull-requests)', () =>
       stage: 'ideation',
       assignees: ['kim'],
       branch: 'feature/mahnung',
-      github: null,
+      platform: null,
       merged: false,
       description: '## Ziel\n\nLeser erfahren rechtzeitig vom Ende der Leihfrist.'
     })
@@ -39,7 +39,7 @@ describe('Akte eines Pull Requests aus dem Text (fixtures/pull-requests)', () =>
       stage: 'in-review',
       assignees: ['kim'],
       contributors: ['robin'],
-      github: { number: 8, repository: 'beispiel/buecherei', head: 'def456', draft: false }
+      platform: { kind: 'github', number: 8, repository: 'beispiel/buecherei', head: 'def456', draft: false }
     })
   })
 

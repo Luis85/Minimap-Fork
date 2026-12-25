@@ -20,6 +20,8 @@ export function accountGaps(cli: Pick<ClaudeCli, 'accountOf'>) {
   const missing = new WeakMap<Snapshot, ReadonlySet<string>>()
   /** Je Konto die Abfragen am Stück, die ohne es blieben. */
   const failures = new Map<string, number>()
+  /** Die Konten ohne Antwort, die vorher schon einmal antworteten. */
+  const silent = new Set<string>()
 
   /** Ob die Session einem der Konten gehört, die nicht antworteten. */
   function unknown(sessionId: SessionId, unread: ReadonlySet<string> | undefined): boolean {
@@ -28,11 +30,17 @@ export function accountGaps(cli: Pick<ClaudeCli, 'accountOf'>) {
     return account !== undefined && unread.has(account)
   }
   return {
-    /** Ergänzt `found` um den letzten Stand der nicht gelesenen Konten. */
-    keep(found: Snapshot, unread: ReadonlySet<string>, before: Snapshot | undefined): Snapshot {
-      for (const account of failures.keys()) if (!unread.has(account)) failures.delete(account)
+    /** Ergänzt `found` um den letzten Stand der nicht gelesenen Konten. `answered`: Es gab schon eine Antwort. */
+    keep(found: Snapshot, unread: ReadonlySet<string>, before: Snapshot | undefined, answered: boolean): Snapshot {
+      for (const account of failures.keys())
+        if (!unread.has(account)) {
+          failures.delete(account)
+          silent.delete(account)
+        }
       if (!unread.size) return found
       missing.set(found, unread)
+      // Wer schon bei der ersten Antwort fehlte, zählt ab da mit und kommt hier nie dazu.
+      if (answered) for (const account of unread) if (!failures.has(account)) silent.add(account)
       for (const account of unread) failures.set(account, (failures.get(account) ?? 0) + 1)
       for (const [id, tracked] of before ?? []) {
         const account = cli.accountOf?.(id)
@@ -46,6 +54,8 @@ export function accountGaps(cli: Pick<ClaudeCli, 'accountOf'>) {
     /** Die Konten, die in diesem Stand fehlen. */
     of: (snapshot: Snapshot) => missing.get(snapshot),
     unknown,
+    /** Antwortete ein Konto und tut es so lange nicht mehr, dass auch sein letzter Stand nicht mehr gilt? */
+    lost: () => [...silent].some((account) => (failures.get(account) ?? 0) >= MAX_FAILURES),
     /** Vor allem, was nur bei genau diesem Stand sicher ist. */
     refuse(sessionId: SessionId, unread: ReadonlySet<string> | undefined): void {
       if (unknown(sessionId, unread))

@@ -10,11 +10,10 @@ import {
   AGENT_API_REASONS,
   findOperation,
   reasonClass,
-  traitsOf,
   type AgentOperation,
   type OperationCatalog
 } from '../../../shared/agent-api/define-operation'
-import { operationOfTool, publishedSchemasOf } from '../../../shared/agent-api/mcp-face'
+import { catalogEntryOf, operationOfTool, publishedSchemasOf } from '../../../shared/agent-api/mcp-face'
 import type { catalogDescribe, catalogList } from '../../../shared/agent-api/operations/find-out-what-minimap-can-do'
 import { reasonWords } from '../../../shared/agent-api/reason-words'
 import { messages } from '../../../shared/i18n/current'
@@ -35,12 +34,8 @@ const descriptionOf = ({ description }: AgentOperation): string =>
   description.replace(/[a-z]+_[a-z-]+/g, (name) => operationOfTool(AGENT_OPERATIONS, name)?.id ?? name)
 
 const entryOf = (operation: AgentOperation) => ({
-  id: operation.id,
-  description: descriptionOf(operation),
-  kind: operation.kind ?? 'call',
-  effect: operation.effect,
-  access: operation.access,
-  ...traitsOf(operation)
+  ...catalogEntryOf(operation),
+  description: descriptionOf(operation)
 })
 type Entry = ReturnType<typeof entryOf>
 

@@ -15,7 +15,7 @@ import type { AccessVerdict } from '@src/shared/agent-api/access'
 import { AGENT_API_VERSION } from '@src/shared/agent-api/define-operation'
 import { MCP_REPLY_MAX_BYTES } from '@src/shared/mcp/tool-content'
 import { counterStream } from '@tests/fakes/agent-stream'
-import { codex, echo, EXAMPLE_OPERATIONS, follow, U } from '@tests/support/agent-api-example'
+import { codex, echo, EXAMPLE_OPERATIONS, FIXED_TOOLS, follow, U } from '@tests/support/agent-api-example'
 import { deferred } from '@tests/support/deferred'
 
 const opened: McpListening[] = []
@@ -80,7 +80,7 @@ describe('Server minimap über HTTP (agenten-zugriff/14)', () => {
     const client = await connected()
     expect(client.getServerVersion()).toMatchObject({ name: 'minimap', version: AGENT_API_VERSION })
     const { tools } = await client.listTools()
-    expect(tools.map((tool) => tool.name)).toEqual(['demo_echo', 'demo_peek'])
+    expect(tools.map((tool) => tool.name)).toEqual(['demo_echo', 'demo_peek', ...FIXED_TOOLS])
     expect(tools[0]).toMatchObject({
       inputSchema: { type: 'object', required: ['text'] },
       outputSchema: { type: 'object' },
@@ -91,7 +91,7 @@ describe('Server minimap über HTTP (agenten-zugriff/14)', () => {
   it('bietet einen Strom nicht als Werkzeug an, obwohl das Tor ihn nennt (agenten-zugriff/38)', async () => {
     const client = await connected(undefined, withStream)
     expect(withStream.available(codex).map(({ id }) => id)).toEqual(['demo.echo', 'demo.follow'])
-    expect((await client.listTools()).tools.map(({ name }) => name)).toEqual(['demo_echo'])
+    expect((await client.listTools()).tools.map(({ name }) => name)).toEqual(['demo_echo', ...FIXED_TOOLS])
     expect(await client.callTool({ name: 'demo_follow', arguments: {} })).toEqual(refused('unknown-operation'))
   })
 
@@ -156,7 +156,7 @@ describe('Server minimap über stdio (agenten-zugriff/14)', () => {
     const server = agentApiStdioServer({
       operations: EXAMPLE_OPERATIONS,
       // Ohne Antwort der App gilt der ganze Katalog.
-      list: { ask: async () => undefined, ended: AbortSignal.abort() },
+      list: { ask: async () => ({ reason: 'app-not-running' }), ended: AbortSignal.abort() },
       answer: async (operation, input) => {
         asked.push(operation)
         return gate.answer({ operation, caller: codex, input })
@@ -168,7 +168,11 @@ describe('Server minimap über stdio (agenten-zugriff/14)', () => {
     await client.connect(clientSide)
     clients.push(client)
     verdict = { ok: true, level: 'see' }
-    expect((await client.listTools()).tools.map((tool) => tool.name)).toEqual(['demo_echo', 'demo_peek'])
+    expect((await client.listTools()).tools.map((tool) => tool.name)).toEqual([
+      'demo_echo',
+      'demo_peek',
+      ...FIXED_TOOLS
+    ])
     expect(await client.callTool({ name: 'demo_echo', arguments: { text: 'a' } })).toMatchObject({
       structuredContent: { apiVersion: AGENT_API_VERSION, ok: true, result: { said: 'a' } }
     })
@@ -190,7 +194,7 @@ describe('Server minimap über stdio (agenten-zugriff/14)', () => {
     const client = new Client({ name: 'test', version: '1.0.0' })
     await client.connect(clientSide)
     clients.push(client)
-    expect((await client.listTools()).tools.map(({ name }) => name)).toEqual(['demo_echo'])
+    expect((await client.listTools()).tools.map(({ name }) => name)).toEqual(['demo_echo', ...FIXED_TOOLS])
     expect(await client.callTool({ name: 'demo_follow', arguments: {} })).toEqual(refused('unknown-operation'))
     expect(asked).toEqual([''])
   })
