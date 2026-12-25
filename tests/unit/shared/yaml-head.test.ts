@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { parse } from 'yaml'
 import { readProfile } from '@src/shared/agent-profiles/read'
 import { withFields } from '@src/shared/environment-file/edit'
 import { readEnvironmentText } from '@src/shared/environment-file/read'
@@ -19,6 +20,7 @@ const record = (more: string): string =>
 const profile = (more: string): string => `---\nschema_version: 1\nid: x\nname: Prüfung\n${more}\n---\nText`
 const pairs = (count: number): string => `x: ${'{'.repeat(count)}${'}'.repeat(count)}`
 const keys = (count: number): string => Array.from({ length: count }, (_, index) => `s${index}: 1`).join('\n')
+const flatKeys = (count: number): string => Array.from({ length: count }, (_, index) => `{s${index}}: 1`).join(',')
 
 describe('Sammlungen als Schlüssel', () => {
   it('eine Akte mit 1.000 offenen Klammern ist sofort abgelehnt', () => {
@@ -39,8 +41,10 @@ describe('Sammlungen als Schlüssel', () => {
 
 describe('readYamlHead', () => {
   it.each([
-    ['eine Liste als Schlüssel', '? [a]\n: 1'],
-    ['ein Schlüssel tief in einer Liste', 'x: [1, {y: {{a}: 1}}]'],
+    ['eine Liste in einer Liste als Schlüssel', '? [[a]]\n: 1'],
+    ['ein verschachtelter Schlüssel tief in einer Liste', 'x: [1, {y: {{a: {b}}: 1}}]'],
+    ['ein verschachtelter Schlüssel in einem Schlüssel', 'x: {{{a}}}'],
+    ['ein Verweis in einem Schlüssel', 'x: &a 1\ny: {{b: *a}}'],
     ['ein Verweis', 'x: &a 1\ny: *a'],
     ['Zusammenführen mit <<', '!!merge <<: {a: 1}']
   ])('lehnt ab, auch wenn der Leser Fehler übergeht: %s', (_, yaml) => {
@@ -56,6 +60,28 @@ describe('readYamlHead', () => {
     const options = [{}, { ignore: 'warnings' }, { ignore: 'errors' }] as const
     expect(options.map((option) => readYamlHead(yaml, option) !== undefined)).toEqual(expected)
   })
+
+  // `{{path}}` ist in YAML ein Abschnitt mit einem Abschnitt als Schlüssel; `yaml` macht aus ihm Text.
+  it.each([
+    ['argument-hint: {{path}}', { 'argument-hint': { '{ path }': null } }],
+    ['name: {{ name }}', { name: { '{ name }': null } }],
+    ['x: [{{a}}, {{a}}]', { x: [{ '{ a }': null }, { '{ a }': null }] }],
+    ['x: &x 1\ny: {{a}}', { x: 1, y: { '{ a }': null } }],
+    ['? [a, 1]\n: 2', { '[ a, 1 ]': 2 }]
+  ])('liest einen flachen Platzhalter wie `parse`: %s', (yaml, expected) => {
+    for (const ignore of [undefined, 'warnings', 'errors'] as const) {
+      expect(readYamlHead(yaml, ignore && { ignore })?.data).toEqual(expected)
+    }
+    expect(parse(yaml, { maxAliasCount: 0 })).toEqual(expected)
+  })
+
+  it.each(['{a}: 1\nb: 1\nb: 2', 'x: {{a: 1, a: 2}}'])(
+    'erkennt doppelte Schlüssel neben und in Sammlungen: %s',
+    (yaml) => {
+      expect(readYamlHead(yaml)).toBeUndefined()
+      expect(readYamlHead(yaml, { ignore: 'errors' })).toBeDefined()
+    }
+  )
 
   it('nimmt bei doppelten Schlüsseln den letzten, wenn der Leser Fehler übergeht', () => {
     expect(readYamlHead('a: 1\na: 2', { ignore: 'errors' })?.data).toEqual({ a: 2 })
@@ -83,7 +109,12 @@ describe('readYamlHead', () => {
   it.each([
     ['verschachtelte Schlüssel', pairs(255_000)],
     ['viele Schlüssel', keys(47_000)],
-    ['schließende Klammern', `x: ${']'.repeat(511_000)}`]
+    ['schließende Klammern', `x: ${']'.repeat(511_000)}`],
+    ['viele flache Schlüssel in einer Liste', `x: [${'{{a}},'.repeat(85_000)}]`],
+    ['viele flache Schlüssel in einem Abschnitt', `x: {${flatKeys(38_000)}}`],
+    ['ein flacher Schlüssel mit vielen Werten', `x: {[${'a,'.repeat(255_000)}]}`],
+    ['flache Schlüssel und viele Anker', `x: [${'&a ,'.repeat(64_000)}${'{[]},'.repeat(51_000)}]`],
+    ['Daten als Schlüssel und viele Anker', `x: [${'&a ,'.repeat(64_000)}${'{!!binary a},'.repeat(19_000)}]`]
   ])(
     'bleibt auch mit der höchsten Grenze eines Lesers bei wenigen Sekunden: %s',
     (_, yaml) => {

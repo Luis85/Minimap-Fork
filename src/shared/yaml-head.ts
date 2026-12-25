@@ -3,7 +3,7 @@
  * Sammlungen als Schlüssel hielt `toJS` von `yaml` minutenlang fest, viele Schlüssel dessen Suche nach doppelten.
  * Rein, ohne Node und ohne Texte, weil das Projekt-Kit die Leser bündelt (ADR 0055).
  */
-import { isAlias, isCollection, isPair, isScalar, parseDocument, type Document } from 'yaml'
+import { isAlias, isCollection, isPair, isScalar, parseDocument, type Document, type YAMLMap, type YAMLSeq } from 'yaml'
 
 /** Länger liest Minimap keinen Kopf, in Zeichen, wenn der Leser nichts anderes angibt. */
 const MAX_HEAD = 65_536
@@ -23,8 +23,25 @@ interface YamlHeadOptions {
   maxLength?: number
 }
 
-/** Ein Schlüssel, den `toJS` teuer umwandelt: eine Sammlung oder das Zusammenführen mit `<<`. */
-const isCostly = (key: unknown): boolean => isCollection(key) || (isScalar(key) && typeof key.value === 'symbol')
+/** So viele Schritte darf das Umwandeln der Schlüssel zu Text kosten: je Schlüssel geht `toJS` alle Anker durch. */
+const MAX_KEY_STEPS = 1_000_000
+
+const isSimple = (node: unknown): boolean => !node || isScalar(node)
+
+/**
+ * Eine Sammlung nur aus einfachen Werten, etwa der Schlüssel in `{{path}}`. Erst Sammlungen darin machen `toJS`
+ * teuer, je Ebene ein Vielfaches.
+ */
+const isFlat = (key: YAMLMap | YAMLSeq): boolean =>
+  key.items.every((item) => (isPair(item) ? isSimple(item.key) && isSimple(item.value) : isSimple(item)))
+
+/** Ein Schlüssel, den `toJS` teuer umwandelt: eine verschachtelte Sammlung oder das Zusammenführen mit `<<`. */
+const isCostly = (key: unknown): boolean =>
+  isCollection(key) ? !isFlat(key) : isScalar(key) && typeof key.value === 'symbol'
+
+/** Ein Schlüssel, den `toJS` zu Text macht: eine Sammlung oder ein Wert wie `!!binary`. */
+const isWritten = (key: unknown): boolean =>
+  isCollection(key) || (isScalar(key) && typeof key.value === 'object' && key.value !== null)
 
 function hasDuplicates(items: readonly unknown[]): boolean {
   const keys = items.flatMap((item) => (isPair(item) && isScalar(item.key) ? [item.key.value] : []))
@@ -37,22 +54,26 @@ function hasDuplicates(items: readonly unknown[]): boolean {
  */
 function isPlain(document: Document, uniqueKeys: boolean): boolean {
   const nodes: unknown[] = [document.contents]
+  let anchors = 0
+  let written = 0
   for (const node of nodes) {
     if (isAlias(node)) return false
+    if ((isScalar(node) || isCollection(node)) && node.anchor) anchors++
     if (isPair(node)) {
       if (isCostly(node.key)) return false
+      if (isWritten(node.key)) written++
       nodes.push(node.key, node.value)
     } else if (isCollection(node)) {
       if (uniqueKeys && hasDuplicates(node.items)) return false
       for (const item of node.items) nodes.push(item)
     }
   }
-  return true
+  return anchors * written <= MAX_KEY_STEPS
 }
 
 /**
- * Das Dokument und seine Daten. `undefined`, wenn der Kopf zu lang oder fehlerhaft ist oder Verweise, Sammlungen als
- * Schlüssel oder `<<` enthält.
+ * Das Dokument und seine Daten. `undefined`, wenn der Kopf zu lang oder fehlerhaft ist oder Verweise,
+ * verschachtelte Sammlungen als Schlüssel oder `<<` enthält.
  */
 export function readYamlHead(
   yaml: string,
