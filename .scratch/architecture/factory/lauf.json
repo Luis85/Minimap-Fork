@@ -979,6 +979,14 @@
       "text": "Vorleseprogramme lesen „Immer an16“ und erfahren dort nicht, wenn eine Erweiterung fehlgeschlagen ist. Sollen wir den Vorlesetext berichtigen und dafür eine Erwartung im Test anpassen?",
       "recommendation": "Ja, beides berichtigen.",
       "answer": "Ja, beides berichtigen."
+    },
+    {
+      "id": "akte-gesperrt-app",
+      "short": "Neuer Pull Request neben einer beschädigten Akte",
+      "text": "Die Akte eines Pull Requests ist beschädigt, ihr Branch ist aber noch lesbar. Soll auch die App für diesen Branch keinen zweiten Pull Request anlegen, bis die Akte repariert ist?",
+      "recommendation": "Ja, und die App nennt die beschädigte Datei und den Grund.",
+      "why": "Für das Skript gilt es schon so. In der App entstünden sonst zwei Akten, die sich widersprechen.",
+      "blocks": "nur diesen einen Punkt"
     }
   ],
   "summary": {
