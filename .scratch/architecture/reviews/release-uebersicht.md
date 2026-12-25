@@ -1,6 +1,6 @@
 # Release Readiness: Übersicht
 
-Ein Paket geht erst ins Hauptprojekt, wenn Produkt, UX und Architektur es für denselben Commit freigeben, die Review-Sitzung „frei“ sagt, kein P0 oder P1 offen ist und der Prüfstand für diesen Commit `Entwurf grün` meldet. Eine Freigabe gilt nur für ihren Commit. Geführt von der Release-Sitzung; je Paket liegt daneben eine Datei `release-<paket>.md`.
+Ein Paket geht erst ins Hauptprojekt, wenn Produkt, UX und Architektur es für denselben Commit freigeben, die Review-Sitzung „frei“ sagt, kein P0 oder P1 offen ist und der Prüfstand für diesen Commit `Entwurf grün` meldet. Eine Freigabe gilt nur für ihren Commit. Ausnahme (Nutzer, 25. Dezember 2026): Ein P0 oder P1, der schon in `main` steckt, hält nicht auf; er bekommt ein eigenes Ticket, und die Freigabe nennt ihn als offen. Dass er in `main` steckt, wird dort nachgewiesen. Was der Umbau verursacht oder verschlimmert, hält weiter. Geführt von der Release-Sitzung; je Paket liegt daneben eine Datei `release-<paket>.md`.
 
 ## Umbau (#369), M1
 
