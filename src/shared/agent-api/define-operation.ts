@@ -7,6 +7,8 @@
  * - **Art:** Ein **Aufruf** (`AgentCall`, ohne Angabe) antwortet einmal; ein **Strom** (`AgentStream`, `kind: 'stream'`,
  *   agenten-zugriff/38) schickt eine Momentaufnahme mit Folgenummer und danach Änderungen, bis ihn jemand beendet. Ein
  *   Strom ist kein Werkzeug über MCP.
+ * - **Merkmale** (agenten-zugriff/40): nur der Mensch (`callers: 'human'`), MCP-Werkzeug (`mcpTool`), stabil
+ *   (`stability`) und zerstörend (`destructive`). Ohne Angabe gilt nichts davon; `traitsOf` nennt alle vier mit Vorgabe.
  * - **Fassung:** `AGENT_API_VERSION` steht in jeder Antwort. Neue Operationen und neue optionale Felder erhöhen die
  *   Nebennummer; Entfernen und Umbenennen die Hauptnummer, mit ADR.
  * - **Gründe:** Jede Operation nennt ihre eigenen; dazu kommen immer die allgemeinen (`AGENT_API_REASONS`), die das
@@ -121,10 +123,22 @@ interface OperationBase<Id extends OperationIdText, Input extends AnySchema, Rea
    */
   readonly publishedInput?: JsonObject | ((derived: JsonObject) => JsonObject)
   /**
-   * `own-runs`: nur Läufe, die Minimap selbst führt (Token mit Lauf, agenten-zugriff/25). Andere erkannte Aufrufer
-   * sehen sie nicht und bekommen `no-access`, ohne Anfrage an den Nutzer. Ohne Angabe darf jeder mit der Stufe.
+   * Wer sie rufen darf; ohne Angabe jeder mit der Stufe. Beides zugleich geht nicht (E145).
+   * - `own-runs`: nur Läufe, die Minimap selbst führt (Token mit Lauf, agenten-zugriff/25). Andere erkannte Aufrufer
+   *   sehen sie nicht und bekommen `no-access`, ohne Anfrage an den Nutzer.
+   * - `human`: nur der Mensch löst sie aus. **Das Tor weist damit noch niemanden ab;** das baut agenten-zugriff/44.
    */
-  readonly callers?: 'own-runs'
+  readonly callers?: 'own-runs' | 'human'
+  /**
+   * `stable`: Ihre Schemas und Gründe ändern sich nicht mehr ohne neue Hauptnummer. Ein Test vergleicht sie mit
+   * `fixtures/agenten-zugriff/stable-operations.json`. Ohne Angabe ist sie experimentell.
+   */
+  readonly stability?: 'stable'
+  /**
+   * Löscht sie Daten endgültig (E186)? Nur dann zeigt ihr MCP-Werkzeug `destructiveHint`; Schreiben allein zerstört
+   * nichts.
+   */
+  readonly destructive?: true
   /** Zu einer Ablehnung der Abschnitt der Dokumentation, der die Eingabe beschreibt (`detail.docs`). */
   docsFor?(input: unknown, refusal: { reason: string; path?: string }): string | undefined
 }
@@ -140,6 +154,8 @@ export interface AgentCall<
   readonly output: Output
   readonly snapshot?: never
   readonly change?: never
+  /** Erscheint sie als eigenes MCP-Werkzeug? Tor, CLI und Hilfe kennen sie auch ohne das Merkmal. */
+  readonly mcpTool?: true
   /** `false`: Ein zweiter gleicher Aufruf wirkt noch einmal (`go.back`), anders als es die Wirkung sonst sagt. */
   readonly idempotent?: false
   /**
@@ -168,6 +184,8 @@ export interface AgentStream<
   /** Eine Änderung seit dem Stand davor. */
   readonly change: Change
   readonly output?: never
+  /** Ein Strom ist nie ein MCP-Werkzeug. */
+  readonly mcpTool?: never
   readonly image?: never
   readonly longestWaitMs?: never
 }
@@ -175,14 +193,34 @@ export interface AgentStream<
 /** Eine Operation des Katalogs: ein Aufruf oder ein Strom. */
 export type AgentOperation = AgentCall | AgentStream
 
-/** Antwortet die Operation einmal? Nur dann ist sie ein Werkzeug über MCP. */
+/** Antwortet die Operation einmal? Nur dann kann sie ein Werkzeug über MCP sein (`traitsOf`). */
 export const isCall = (operation: AgentOperation): operation is AgentCall => operation.kind !== 'stream'
 
 /** Schickt die Operation einen Strom? */
 export const isStream = (operation: AgentOperation): operation is AgentStream => operation.kind === 'stream'
 
+/** Die vier Merkmale einer Operation, jedes mit Wert. */
+interface OperationTraits {
+  readonly humanOnly: boolean
+  readonly mcpTool: boolean
+  readonly stability: 'stable' | 'experimental'
+  readonly destructive: boolean
+}
+
+/** Die Merkmale einer Operation (agenten-zugriff/40); hier stehen die Vorgaben. */
+export const traitsOf = (operation: AgentOperation): OperationTraits => ({
+  humanOnly: operation.callers === 'human',
+  mcpTool: operation.mcpTool ?? false,
+  stability: operation.stability ?? 'experimental',
+  destructive: operation.destructive ?? false
+})
+
+/** Ist die Operation ein eigenes Werkzeug des MCP-Servers? */
+export const isMcpTool = (operation: AgentOperation): operation is AgentCall =>
+  isCall(operation) && traitsOf(operation).mcpTool
+
 /** Ein JSON-Schema als Objekt. */
-type JsonObject = Readonly<Record<string, unknown>>
+export type JsonObject = Readonly<Record<string, unknown>>
 
 /** Der Werkzeugname einer Kennung am MCP-Server: `view.show` → `view_show`. */
 export const toolNameOf = (id: string): string => id.replace('.', '_')

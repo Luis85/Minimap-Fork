@@ -4,12 +4,13 @@
  * (`src/main/adapters/agent-api-stdio/`), wie `toolset.ts` der Erweiterungen.
  *
  * - **Name:** die Kennung, Punkt wird Unterstrich (`view.show` → `view_show`).
- * - **Nur Aufrufe:** Ein Strom (agenten-zugriff/38) ist kein Werkzeug: `tools/list` nennt ihn nicht, und sein Name ist
- *   unbekannt. Die Liste des Tors nennt ihn weiter, denn die Hilfe der CLI liest sie.
+ * - **Auswahl:** Ein Werkzeug ist nur ein Aufruf mit dem Merkmal `mcpTool` (agenten-zugriff/40), nie ein Strom
+ *   (agenten-zugriff/38): Die übrigen nennt `tools/list` nicht, und ihr Name ist unbekannt. Die Liste des Tors nennt
+ *   sie weiter, denn die Hilfe der CLI liest sie.
  * - **Schemas:** `inputSchema` aus der Eingabe, oder das eigene der Operation (`publishedInput`); `outputSchema` ist die Hülle der Antwort, ein Wert oder ein Grund
  *   (`{ apiVersion, ok: true, result }` oder `{ apiVersion, ok: false, reason, detail? }`), dieselbe wie auf der CLI. Der
  *   Client des SDK prüft `structuredContent` auch bei `isError` gegen das Schema; darum deckt es beide Fälle.
- * - **Annotationen** aus der Wirkung; `openWorldHint` ist immer `false`.
+ * - **Annotationen** aus der Wirkung, `destructiveHint` aus dem Merkmal `destructive`; `openWorldHint` ist immer `false`.
  * - **Antwort:** die Hülle in `structuredContent`, daneben eine kurze Textfassung, Bilder danach. Über
  *   `MCP_REPLY_MAX_BYTES` antwortet der Server selbst `reply-too-large`, mit Fassung.
  */
@@ -20,23 +21,28 @@ import {
   AGENT_API_REASONS,
   AGENT_API_VERSION,
   isCall,
+  isMcpTool,
   toolNameOf,
+  traitsOf,
   type AgentCall,
+  type AgentOperation,
+  type JsonObject,
   type OperationCatalog,
   type OperationEffect
 } from './define-operation'
 import { publishedDetailSchema, refusalFields, type RefusalDetail } from './refusal-detail'
 
-/** Die Operation zu einem Werkzeugnamen, oder `undefined`; ein Strom ist kein Werkzeug. */
+/** Die Operation zu einem Werkzeugnamen, oder `undefined`, wenn sie keins ist (`isMcpTool`). */
 export function operationOfTool<C extends OperationCatalog>(catalog: C, tool: string): C[number] | undefined {
-  return catalog.find((operation) => isCall(operation) && toolNameOf(operation.id) === tool)
+  return catalog.find((operation) => isMcpTool(operation) && toolNameOf(operation.id) === tool)
 }
 
-const ANNOTATIONS: Readonly<Record<OperationEffect, McpToolAnnotations>> = {
-  read: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+/** Je Wirkung die Hinweise, die nicht vom Merkmal `destructive` abhängen. */
+const ANNOTATIONS: Readonly<Record<OperationEffect, Omit<McpToolAnnotations, 'destructiveHint'>>> = {
+  read: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   // Ohne `readOnlyHint` (agenten-zugriff/10): Zeigen liest nicht nur, zerstört aber nichts.
-  navigate: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
-  write: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false }
+  navigate: { idempotentHint: true, openWorldHint: false },
+  write: { readOnlyHint: false, idempotentHint: false, openWorldHint: false }
 }
 
 /** Die Hülle einer Antwort als Schema: ein Wert nach der Ausgabe der Operation oder einer ihrer Gründe. */
@@ -70,9 +76,20 @@ interface AgentApiTool {
 /** Je Operation ihr Werkzeug, einmal gerechnet: Die Liste hängt vom Aufrufer ab und entsteht bei jeder Frage neu. */
 const tools = new WeakMap<AgentCall, AgentApiTool>()
 
-function inputSchemaOf({ input, publishedInput }: AgentCall): Readonly<Record<string, unknown>> {
+function inputSchemaOf({ input, publishedInput }: AgentOperation): JsonObject {
   if (typeof publishedInput === 'function') return publishedInput(jsonSchema(input))
   return publishedInput ?? jsonSchema(input)
+}
+
+/**
+ * Die Schemas einer Operation, so wie Aufrufer sie sehen: die Eingabe wie in `tools/list` (mit `publishedInput`), dazu
+ * die Ausgabe oder bei einem Strom Stand und Änderung; ohne die Hülle, die mit jeder Fassung wechselt.
+ */
+export function publishedSchemasOf(operation: AgentOperation): Readonly<Record<string, JsonObject>> {
+  const input = inputSchemaOf(operation)
+  return isCall(operation)
+    ? { input, output: jsonSchema(operation.output) }
+    : { input, snapshot: jsonSchema(operation.snapshot), change: jsonSchema(operation.change) }
 }
 
 function toolOf(operation: AgentCall): AgentApiTool {
@@ -83,14 +100,18 @@ function toolOf(operation: AgentCall): AgentApiTool {
     description: operation.description,
     inputSchema: inputSchemaOf(operation),
     outputSchema: { type: 'object', ...jsonSchema(envelopeOf(operation)) },
-    annotations: { ...ANNOTATIONS[operation.effect], ...(operation.idempotent === false && { idempotentHint: false }) }
+    annotations: {
+      ...ANNOTATIONS[operation.effect],
+      destructiveHint: traitsOf(operation).destructive,
+      ...(operation.idempotent === false && { idempotentHint: false })
+    }
   }
   tools.set(operation, tool)
   return tool
 }
 
-/** Die Werkzeuge eines Katalogs, wie `tools/list` sie nennt: seine Aufrufe, keine Ströme. */
-export const agentApiTools = (catalog: OperationCatalog): AgentApiTool[] => catalog.filter(isCall).map(toolOf)
+/** Die Werkzeuge eines Katalogs, wie `tools/list` sie nennt: nur die Operationen mit dem Merkmal. */
+export const agentApiTools = (catalog: OperationCatalog): AgentApiTool[] => catalog.filter(isMcpTool).map(toolOf)
 
 /**
  * Was das Tor auf einen Aufruf antwortet: ein Wert, wahlweise mit Textfassung und Bildern, oder ein Grund.

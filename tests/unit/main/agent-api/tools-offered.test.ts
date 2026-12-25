@@ -1,0 +1,118 @@
+/**
+ * Welche Werkzeuge der Server `minimap` mit dem ausgelieferten Katalog je Aufrufer nennt (agenten-zugriff/40), am Endpunkt
+ * und über stdio. Bewusst wörtlich: Eine neue Operation wird nur mit dem Merkmal `mcpTool` ein Werkzeug und fällt hier
+ * auf, mit ihm in der Liste der Werkzeuge, ohne es in `WITHOUT_TOOL`.
+ */
+import { afterEach, describe, expect, it } from 'vitest'
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
+import { agentApiStdioServer } from '@src/main/adapters/agent-api-stdio/serve'
+import { callerScope, createAgentApiGate, createContributedOperations, minimapMcpServer } from '@src/main/agent-api'
+import type { McpToolAsker } from '@src/main/ports/mcp-endpoint'
+import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
+import type { Caller } from '@src/shared/agent-api/caller'
+import { isCall, isMcpTool } from '@src/shared/agent-api/define-operation'
+import { agentId, codex, U } from '@tests/support/agent-api-example'
+
+const KERNEL_TOOLS = [
+  'view_windows',
+  'view_show',
+  'view_capture',
+  'open_view',
+  'open_file',
+  'open_session',
+  'open_ticket',
+  'go_back',
+  'view_highlight',
+  'ecs_list',
+  'ecs_inspect',
+  'ecs_edit',
+  'ecs_simulate',
+  'ecs_explain',
+  'ecs_replay',
+  'autopilots_events',
+  'autopilots_list',
+  'autopilots_propose',
+  'autopilots_withdraw',
+  'core_status'
+]
+const PAGE_TOOLS = [
+  'interactions_capabilities',
+  'interactions_create',
+  'interactions_update',
+  'interactions_wait',
+  'interactions_responses',
+  'interactions_state',
+  'interactions_list',
+  'interactions_close',
+  'interactions_templates',
+  'interactions_template',
+  'interactions_create-from-template',
+  'interactions_docs',
+  'interactions_define-component'
+]
+
+/** Aufrufe, die bewusst kein Werkzeug sind, mit ihrer Kennung; Ströme sind nie eines. */
+const WITHOUT_TOOL: string[] = []
+
+const ownRun: Caller = {
+  kind: 'minimap-agent',
+  agentId,
+  environment: U,
+  run: { provider: 'claude', workdir: U, runId: 'r1' }
+}
+
+/** Ein Tor über dem ganzen Katalog, alles an; gerufen wird nichts. */
+function openGate() {
+  const handler = { scope: callerScope, run: async () => ({ reason: 'operation-failed' as const }) }
+  const contributed = createContributedOperations(AGENT_OPERATIONS)
+  contributed.add({ handlers: Object.fromEntries(AGENT_OPERATIONS.map(({ id }) => [id, handler])) })
+  const access = { check: () => ({ ok: true, level: 'control' }) as const }
+  return createAgentApiGate({ operations: [], handlers: {}, access, contributed })
+}
+
+const asker: McpToolAsker = {
+  client: { session: 's1', server: 'minimap', name: undefined, version: undefined },
+  folder: undefined
+}
+
+const closing: (() => Promise<unknown>)[] = []
+afterEach(async () => {
+  for (const close of closing.splice(0).reverse()) await close()
+})
+
+async function overStdio(caller: Caller): Promise<string[]> {
+  const gate = openGate()
+  const ended = new AbortController()
+  const server = agentApiStdioServer({
+    operations: AGENT_OPERATIONS,
+    answer: async () => ({ reason: 'operation-failed' }),
+    list: { ended: ended.signal, ask: async () => gate.available(caller).map(({ id }) => id) }
+  })
+  closing.push(async () => ended.abort())
+  const [clientSide, serverSide] = InMemoryTransport.createLinkedPair()
+  await server.connect(serverSide)
+  const client = new Client({ name: 'test', version: '1' })
+  await client.connect(clientSide)
+  closing.push(() => client.close())
+  return (await client.listTools()).tools.map(({ name }) => name)
+}
+
+describe.each([
+  { who: 'ein eigener Lauf', caller: ownRun, tools: [...KERNEL_TOOLS, ...PAGE_TOOLS] },
+  { who: 'ein fremder Client', caller: codex, tools: KERNEL_TOOLS }
+])('tools/list für $who', ({ caller, tools }) => {
+  it('am Endpunkt', () => {
+    const server = minimapMcpServer({ gate: openGate(), callerOf: () => caller })
+    expect(server.tools(asker).map(({ name }) => name)).toEqual(tools)
+  })
+
+  it('über stdio', async () => {
+    expect(await overStdio(caller)).toEqual(tools)
+  })
+})
+
+it('jeder Aufruf ohne das Merkmal mcpTool ist hier genannt (MERKMAL-2)', () => {
+  const without = AGENT_OPERATIONS.filter((one) => isCall(one) && !isMcpTool(one)).map(({ id }) => id)
+  expect(without, 'vergessen? sonst in WITHOUT_TOOL aufnehmen').toEqual(WITHOUT_TOOL)
+})
