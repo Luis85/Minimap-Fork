@@ -278,7 +278,8 @@
       "short": "Wohin mit dem Skill factory",
       "text": "Soll der Skill factory mit dem Leitstand in einem eigenen Pull Request kommen statt mit #369?",
       "recommendation": "Ja, ein eigener. Er gehört zu keinem Ticket des Umbaus und lässt sich so einzeln ansehen und früher nutzen.",
-      "why": "Bis dahin bleibt er im Fork, der laufende Bau benutzt ihn dort."
+      "why": "Bis dahin bleibt er im Fork, der laufende Bau benutzt ihn dort.",
+      "answer": "Der Skill kommt mit der Architektur (#369), entschieden am 25. Dezember im Chat."
     },
     {
       "id": "rahmen-sitzung",
