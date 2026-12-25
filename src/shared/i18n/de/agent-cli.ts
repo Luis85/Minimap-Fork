@@ -35,10 +35,12 @@ export const agentCli = {
   /** `minimap token` (agenten-zugriff/35). */
   token: {
     help: 'Client-Tokens für fremde Programme anlegen, auflisten, widerrufen und ihren Zugriff neu erteilen',
-    note: 'Nur an einem Terminal. Der Zugriff gilt, bis der Kern endet; ohne --level ist es „see“, „control“ gibt es nur im Fenster.',
+    note: 'Nur an einem Terminal. Der Zugriff gilt, bis der Kern endet; er ist immer „see“, „control“ gibt es nur im Fenster.',
     created: 'Client-Token angelegt',
     revoked: 'Client-Token widerrufen',
     granted: 'Zugriff erteilt, bis der Kern endet',
+    lost: (client: string) => `Token nicht ausgegeben, widerrufen mit: minimap token revoke --client=${client}`,
+    again: (client: string) => `Noch einmal versuchen: minimap token revoke --client=${client}`,
     levels: { off: 'Aus', view: 'Ansicht', see: 'Sehen', control: 'Steuern' }
   },
   /** Das Fenster in der Textfassung von `core.status` (agenten-zugriff/34). */

@@ -143,6 +143,7 @@ export function composeAgentApiWiring(
   })
   const loaded = clients.load().then((read) => {
     if ('reason' in read) api.log.error('agent-api.client-tokens', read.reason)
+    return !('reason' in read)
   })
   const clientTokens = announced(clients, composed, sources.registry, platform)
   /** Der Ordner, wie ihn das Öffnen im Fenster ergäbe (`open-environment.ts`). */

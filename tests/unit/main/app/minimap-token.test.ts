@@ -50,7 +50,8 @@ describe('minimap token', () => {
     expect(await run([...CREATE, '--level', 'see'])).toEqual({
       stdout: `${TOKEN}\n`,
       stderr: `Client-Token angelegt: Skript · ${HOME} · Sehen\n`,
-      exitCode: 0
+      exitCode: 0,
+      lost: expect.stringContaining('--client=c1')
     })
     const create = { name: 'Skript', folder: HOME, level: 'see' }
     expect(ask.mock.calls[0]?.[0]).toEqual({ apiVersion: AGENT_API_VERSION, token: { create } })
@@ -103,6 +104,8 @@ describe('minimap token', () => {
     [['create', '--folder', '.', '--name', ' '], '--name'],
     [['create', '--folder', '--name', 'A'], '--folder'],
     [[...CREATE, '--level', 'geheim'], '--level'],
+    [[...CREATE, '--level', 'view'], '--level'],
+    [[...GRANT, '--level', 'view'], '--level'],
     [[...CREATE, '--json=geheim'], '--json'],
     [[...CREATE, '--geheim'], ''],
     [[...CREATE, '--client', 'geheim'], ''],
@@ -128,8 +131,8 @@ describe('minimap token', () => {
 
   it('revoke und grant finden das Token am Namen und schicken seine Kennung', async () => {
     const { run, commands } = setup(listed(row, { ...other, name: 'Anders' }), done({ ...row, server: 'on' }))
-    expect(await run([...GRANT, '--level', 'view'])).toMatchObject({ stderr: '', exitCode: 0 })
-    expect(commands()).toEqual([{ list: {} }, { grant: { client: 'c1', level: 'view' } }])
+    expect(await run([...GRANT, '--level', 'see'])).toMatchObject({ stderr: '', exitCode: 0 })
+    expect(commands()).toEqual([{ list: {} }, { grant: { client: 'c1', level: 'see' } }])
     const second = setup(listed(row), done({ ...row, level: 'off', server: 'on' }))
     expect(await second.run(REVOKE)).toEqual({
       stdout: `Client-Token widerrufen: Skript · ${HOME} · Aus\n`,
@@ -170,7 +173,6 @@ describe('minimap token', () => {
     ['not-found', 4],
     ['not-loaded', 1],
     ['write-failed', 1],
-    ['revoke-not-saved', 1],
     ['api-version-mismatch', 5]
   ])('ein Grund des Kerns, %s: als Wort, Exitcode %i', async (reason, exitCode) => {
     const { run } = setup({ reply: refusedReply(reason) })
@@ -179,6 +181,32 @@ describe('minimap token', () => {
     expect(said.stderr).toMatch(new RegExp(`^.+ \\(${reason}\\)\\n$`))
     expect(said.stderr).not.toMatch(new RegExp(`^${reason} `))
   })
+
+  it('list --json: Bidi-Zeichen stehen als Escape da, der Wert bleibt (M2-14)', async () => {
+    const name = 'a\u202Eb\u{E0001}\u2028'
+    const { run } = setup(listed({ ...row, name }))
+    const text = String((await run(['list', '--json'])).stdout)
+    expect(text).toContain('a\\u202eb\\udb40\\udc01\\u2028')
+    expect(text).not.toMatch(/[\p{Cf}\p{Zl}\p{Zp}]/u)
+    expect(JSON.parse(text)).toMatchObject({ result: { tokens: [{ name }] } })
+  })
+
+  it('revoke-not-saved nennt den Befehl, der das Speichern wiederholt, auch nach --name (M2-12)', async () => {
+    const { run } = setup(listed(row), { reply: refusedReply('revoke-not-saved') })
+    const said = await run(REVOKE)
+    expect(said).toMatchObject({ stdout: '', exitCode: 1 })
+    expect(said.stderr).toMatch(/\(revoke-not-saved\)\n.*minimap token revoke --client=c1\n$/)
+  })
+
+  it.each([[[]], [['--json']]])(
+    'create %j: Geht die Ausgabe verloren, nennt lost den Widerruf (M2-13)',
+    async (more) => {
+      const { run } = setup(done({ ...row, server: 'on', token: TOKEN }))
+      const { lost } = await run([...CREATE, ...more])
+      expect(lost).toContain('minimap token revoke --client=c1')
+      expect(lost).not.toContain(TOKEN)
+    }
+  )
 
   it('ohne Kern app-not-running, bei einer fremden Antwort operation-failed', async () => {
     for (const argv of [CREATE, REVOKE, ['list']]) {
@@ -192,6 +220,7 @@ describe('minimap token', () => {
     for (const argv of [[], ['--help'], ['create', '-h']]) {
       const { stdout, exitCode } = await run(argv, { interactive: false })
       expect(exitCode).toBe(0)
+      expect(stdout).not.toContain('view')
       for (const verb of ['create', 'list', 'revoke', 'grant']) expect(stdout).toContain(`minimap token ${verb}`)
     }
     expect(ask).not.toHaveBeenCalled()

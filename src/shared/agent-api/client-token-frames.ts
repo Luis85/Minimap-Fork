@@ -10,14 +10,21 @@
  * `control` liest das Schema, damit der Kern es mit einem eigenen Grund ablehnt (`level-too-high`, E85).
  */
 import * as v from 'valibot'
-import { ACCESS_LEVELS, GRANT_LEVELS } from './access'
+import { ACCESS_LEVELS } from './access'
 import { clientIdSchema } from './caller'
 import { clientTokenNameSchema } from './caller-tokens'
 
 /** Ein Ordner in einem Rahmen oder an der Kommandozeile. */
 export const tokenFolderSchema = v.pipe(v.string(), v.nonEmpty(), v.maxLength(4_096))
 
-const level = v.optional(v.picklist(GRANT_LEVELS))
+/**
+ * Die Stufen, die ein Befehl nennen kann: `see` erteilt er, `control` lehnen CLI und Kern mit eigenem Grund ab. `view`
+ * gibt es nur im Fenster (E13, E85).
+ */
+export const tokenLevelSchema = v.picklist(['see', 'control'])
+export type TokenLevel = v.InferOutput<typeof tokenLevelSchema>
+
+const level = v.optional(tokenLevelSchema)
 
 export const tokenCommandSchema = v.union([
   v.strictObject({ create: v.strictObject({ name: clientTokenNameSchema, folder: tokenFolderSchema, level }) }),

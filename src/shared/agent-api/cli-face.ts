@@ -302,6 +302,9 @@ interface CliWords {
   readonly stop: { readonly help: string; readonly done: string }
   readonly token: Readonly<Record<'help' | 'note' | 'created' | 'revoked' | 'granted', string>> & {
     readonly levels: Readonly<Record<AccessLevel, string>>
+    /** Mit der Kennung: wie man das Token widerruft, das niemand sah, und wie man einen Widerruf wiederholt. */
+    readonly lost: (client: string) => string
+    readonly again: (client: string) => string
   }
   readonly reasons: Readonly<Partial<Record<string, string>>>
 }
@@ -321,6 +324,8 @@ export interface CliOutput {
   stdout: string | Uint8Array
   stderr: string
   exitCode: number
+  /** Für stderr, wenn stdout nicht ankommt und sich die Ausgabe nicht wiederholen lässt. */
+  lost?: string
 }
 
 /** Ein Grund als Wort; fehlt eines im Katalog, die Kennung selbst. */

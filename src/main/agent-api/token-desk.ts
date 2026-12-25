@@ -3,14 +3,14 @@
  * lokalen Tür, auf demselben Bestand und demselben Register wie das Fenster. Sie ist keine Operation: Nur die Tür bekommt
  * sie, nie das Tor oder ein MCP-Server.
  *
- * Eine Stufe erteilt sie höchstens bis `see` (E85) und immer bis zum Ende des Kerns; `agentApiAccess` schreibt sie nie.
+ * Eine Stufe erteilt sie nur als `see` (E13, E85) und immer bis zum Ende des Kerns, nie in `agentApiAccess`. Ein Widerruf
+ * nimmt dort die Einträge des Clients heraus, wie im Fenster.
  * Ob ein Mensch am Terminal sitzt, prüft allein das Programm der CLI (`own-command.ts`); hier lässt es sich nicht
  * nachprüfen.
  */
 import { isAbsolute } from 'node:path'
-import type { GrantLevel } from '../../shared/agent-api/access'
 import { sameHolder, type AccessHolder, type ClientId } from '../../shared/agent-api/caller'
-import type { TokenCommand, TokenReply, TokenRow } from '../../shared/agent-api/client-token-frames'
+import type { TokenCommand, TokenLevel, TokenReply, TokenRow } from '../../shared/agent-api/client-token-frames'
 import type { TokenRefusal } from '../../shared/agent-api/own-commands'
 import type { AbsolutePath } from '../../shared/brands'
 import type { AccessRegister } from './access-register'
@@ -18,9 +18,9 @@ import type { ClientTokenEntry, ClientTokens } from './callers-client-tokens'
 
 interface TokenDeskParts {
   /** Die Client-Tokens, wie das Fenster sie bedient: Jede Änderung erreicht die Fenster. */
-  clients: Pick<ClientTokens, 'create' | 'list' | 'revoke'>
-  /** Die gespeicherten Tokens sind gelesen, oder es ging nicht. */
-  loaded: Promise<unknown>
+  clients: Pick<ClientTokens, 'create' | 'list' | 'revoke' | 'unsavedRevocation'>
+  /** Sind die gespeicherten Tokens gelesen? `false`: Die Datei ist nicht lesbar. */
+  loaded: Promise<boolean>
   register: Pick<AccessRegister, 'grant' | 'grantBlockedBy' | 'overview'>
   /** Der Ordner in kanonischer Form, wie das Fenster ihn beim Öffnen speichert; `undefined`, wenn dort keiner ist. */
   folderOf: (path: string) => Promise<AbsolutePath | undefined>
@@ -46,7 +46,7 @@ export function createTokenDesk(parts: TokenDeskParts): TokenDesk {
   }
 
   /** Erteilt die Stufe, oder nennt, was dagegen spricht; dann ist nichts geändert (E262, E270). */
-  function grant({ clientId, environment }: ClientTokenEntry, level: GrantLevel): TokenRefusal | undefined {
+  function grant({ clientId, environment }: ClientTokenEntry, level: TokenLevel): TokenRefusal | undefined {
     if (level === 'control') return 'level-too-high'
     const blocked = register.grantBlockedBy(holderOfClient(clientId), environment, level)
     if (!blocked) register.grant(holderOfClient(clientId), environment, level, 'app')
@@ -81,13 +81,17 @@ export function createTokenDesk(parts: TokenDeskParts): TokenDesk {
   }
 
   return async (command, signal) => {
-    await parts.loaded
+    // Eine unlesbare Datei ist nicht leer: Sonst hielte jemand ein Token für widerrufen, das wieder gelten kann (M2-10).
+    if (!(await parts.loaded)) return { reason: 'not-loaded' }
     if ('create' in command) return create(command.create, signal)
     if ('list' in command) return { ok: true, value: { tokens: clients.list().map(rowOf), server: server() } }
     const { client } = 'revoke' in command ? command.revoke : command.grant
     const entry = clients.list().find(({ clientId }) => clientId === client)
+    if ('revoke' in command) {
+      const revoked = entry ?? clients.unsavedRevocation(client)
+      return revoked ? revoke(revoked) : { reason: 'not-found' }
+    }
     if (!entry) return { reason: 'not-found' }
-    if ('revoke' in command) return revoke(entry)
     const refused = grant(entry, command.grant.level ?? 'see')
     return refused ? { reason: refused } : { ok: true, value: { ...rowOf(entry), server: server() } }
   }

@@ -46,6 +46,8 @@ export function createClientTokens(parts: ClientTokenParts) {
   const random = parts.random ?? (() => randomBytes(32).toString('base64url'))
   const newClientId = parts.newClientId ?? (() => randomBytes(12).toString('base64url'))
   let entries: StoredClientToken[] | undefined
+  /** Widerrufen, aber noch in der Datei: Ihr Schreiben scheiterte. Das nächste gelungene nimmt sie mit. */
+  const unsaved = new Map<ClientId, StoredClientToken>()
   /**
    * Schreibt der Reihe nach, und jedes Schreiben nimmt die Liste, wie sie in dem Moment im Speicher steht, mit dem
    * Neuen dazu: Ein Widerruf, der während eines Anlegens kommt, geht so nicht verloren, und zwei Anlegen auch nicht.
@@ -54,7 +56,9 @@ export function createClientTokens(parts: ClientTokenParts) {
 
   function persist(added?: StoredClientToken): Promise<{ ok: true } | { reason: 'write-failed' }> {
     const written = writing.then(async () => {
+      const gone = [...unsaved.keys()]
       const result = await parts.file.write([...(entries ?? []), ...(added ? [added] : [])])
+      if (!('reason' in result)) for (const clientId of gone) unsaved.delete(clientId)
       if (added && !('reason' in result)) entries = [...(entries ?? []), added]
       return result
     })
@@ -102,14 +106,23 @@ export function createClientTokens(parts: ClientTokenParts) {
 
     /**
      * Widerruft ein Token: ab sofort ungültig, im Speicher sofort, jeder Zugriff des Clients endet. Scheitert das
-     * Schreiben (`write-failed`), bleibt es in diesem Lauf widerrufen; das nächste Schreiben nimmt es mit.
+     * Schreiben (`write-failed`), bleibt es in diesem Lauf widerrufen; das nächste Schreiben nimmt es mit, auch ein
+     * zweiter Widerruf derselben Kennung (M2-12).
      */
     async revoke(clientId: ClientId): Promise<{ ok: true } | { reason: ClientTokenReason }> {
       if (!entries) return { reason: 'not-loaded' }
-      if (!entries.some((entry) => entry.clientId === clientId)) return { reason: 'unknown-client' }
-      entries = entries.filter((entry) => entry.clientId !== clientId)
+      const entry = entries.find((one) => one.clientId === clientId)
+      if (!entry) return unsaved.has(clientId) ? persist() : { reason: 'unknown-client' }
+      entries = entries.filter((one) => one !== entry)
+      unsaved.set(clientId, entry)
       parts.endAllOf({ kind: 'client', clientId })
       return persist()
+    },
+
+    /** Das widerrufene Token, dessen Widerruf noch nicht gespeichert ist. */
+    unsavedRevocation(clientId: ClientId): ClientTokenEntry | undefined {
+      const entry = unsaved.get(clientId)
+      return entry && withoutHash(entry)
     },
 
     /** Der Eintrag zu einem gültigen Token; ein widerrufenes, fremdes oder falsch geformtes ergibt nichts. */

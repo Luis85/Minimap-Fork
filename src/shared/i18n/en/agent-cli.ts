@@ -29,10 +29,12 @@ export const agentCli: Messages['agentCli'] = {
   },
   token: {
     help: 'Create, list and revoke client tokens for other programs and grant their access again',
-    note: 'Only in a terminal. Access lasts until the core ends; without --level it is "see", "control" is only in the window.',
+    note: 'Only in a terminal. Access lasts until the core ends; it is always "see", "control" is only in the window.',
     created: 'Client token created',
     revoked: 'Client token revoked',
     granted: 'Access granted until the core ends',
+    lost: (client: string) => `Token not printed, revoke it with: minimap token revoke --client=${client}`,
+    again: (client: string) => `Try again: minimap token revoke --client=${client}`,
     levels: { off: 'Off', view: 'View', see: 'See', control: 'Control' }
   },
   coreWindow: { open: 'window open', none: 'no window' },

@@ -8,11 +8,11 @@
  * - `revoke` und `grant` nehmen `--name`, bei gleichen Namen dazu `--folder`, oder `--client=<Kennung>` aus `list`. Passen
  *   mehrere, ändert sich nichts (`ambiguous-name`), und die Kandidaten stehen auf stderr. Das Token selbst nimmt kein
  *   Befehl an: Es stünde in der Prozessliste und im Verlauf der Shell.
+ * - Kommt die Ausgabe von `create` nicht an, nennt stderr den Befehl, der das ungesehene Token widerruft (`lost`).
  */
 import { realpath } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import * as v from 'valibot'
-import { GRANT_LEVELS } from '../../shared/agent-api/access'
 import { clientIdSchema, type ClientId } from '../../shared/agent-api/caller'
 import { clientTokenNameSchema } from '../../shared/agent-api/caller-tokens'
 import { CLI_SWITCHES, scan, type CliOutput } from '../../shared/agent-api/cli-face'
@@ -20,6 +20,7 @@ import {
   createdTokenSchema,
   tokenEntrySchema,
   tokenFolderSchema,
+  tokenLevelSchema,
   tokenListSchema,
   type TokenCommand,
   type TokenRow
@@ -41,12 +42,12 @@ interface TokenRun {
 
 /** Je Befehl seine Flags neben `--json` und `--help`, und sein Aufruf in der Hilfe. */
 const VERBS = {
-  create: { flags: ['name', 'folder', 'level'], usage: '--folder <path> --name <name> [--level <view|see>]' },
+  create: { flags: ['name', 'folder', 'level'], usage: '--folder <path> --name <name> [--level see]' },
   list: { flags: [], usage: '' },
   revoke: { flags: ['name', 'folder', 'client'], usage: '(--name <name> [--folder <path>] | --client=<id>)' },
   grant: {
     flags: ['name', 'folder', 'client', 'level'],
-    usage: '(--name <name> [--folder <path>] | --client=<id>) [--level <view|see>]'
+    usage: '(--name <name> [--folder <path>] | --client=<id>) [--level see]'
   }
 } as const satisfies Record<string, { flags: readonly Flag[]; usage: string }>
 type Verb = keyof typeof VERBS
@@ -56,7 +57,7 @@ const FLAGS = {
   name: clientTokenNameSchema,
   folder: tokenFolderSchema,
   client: clientIdSchema,
-  level: v.picklist(GRANT_LEVELS)
+  level: tokenLevelSchema
 }
 type Flag = keyof typeof FLAGS
 type Values = { [F in Flag]?: v.InferOutput<(typeof FLAGS)[F]> | undefined }
@@ -91,6 +92,12 @@ function readLine({ words, options, body, broken }: ReturnType<typeof scan>): Li
 
 /** Steuer- und Formatzeichen eines Namens oder Ordners wären im Terminal Befehle. */
 const shown = (text: string): string => text.replaceAll(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '\uFFFD')
+
+/** Dieselben Zeichen in einer Zeile JSON als Escape: Der Wert bleibt, das Terminal deutet sie nicht. */
+const escaped = (json: string): string =>
+  json.replaceAll(/[\p{Cf}\p{Zl}\p{Zp}]/gu, (found) =>
+    Array.from({ length: found.length }, (_, at) => `\\u${found.charCodeAt(at).toString(16).padStart(4, '0')}`).join('')
+  )
 
 const columnsOf = (row: TokenRow, words: Words): string[] => [
   row.client,
@@ -130,15 +137,18 @@ export async function runToken(door: AgentDoorClient, run: TokenRun, words: Word
   function output<S extends v.GenericSchema<unknown, { server: 'on' | 'off' }>>(
     reply: DoorReply,
     schema: S,
-    text: (result: v.InferOutput<S>) => { stdout?: string; stderr?: string }
+    text: (result: v.InferOutput<S>) => { stdout?: string; stderr?: string; lost?: string }
   ): CliOutput {
     if (!reply.ok) return ownOutput(reply, json, words)
     const read = v.safeParse(schema, reply.result)
     if (!read.success) return refuse('operation-failed')
-    if (json) return ownOutput(reply, true, words)
-    const { stdout = '', stderr = '' } = text(read.output)
+    const { stdout = '', stderr = '', lost } = text(read.output)
+    if (json) {
+      const said = ownOutput(reply, true, words)
+      return { ...said, stdout: escaped(String(said.stdout)), ...(lost && { lost }) }
+    }
     const off = read.output.server === 'off' ? `${words.reasons['server-disabled'] ?? 'server-disabled'}\n` : ''
-    return { stdout, stderr: `${stderr}${off}`, exitCode: 0 }
+    return { stdout, stderr: `${stderr}${off}`, exitCode: 0, ...(lost && { lost }) }
   }
 
   /** Die Kennung zu `--name` und `--folder`, oder die Ausgabe, die sagt, warum es keine gibt. */
@@ -175,12 +185,18 @@ export async function runToken(door: AgentDoorClient, run: TokenRun, words: Word
     const created = await ask({ create: { name, folder: resolve(run.cwd, folder ?? '.'), level } })
     return output(created, createdTokenSchema, ({ token, ...row }) => ({
       stdout: `${token}\n`,
-      stderr: said(words.token.created, row, words)
+      stderr: said(words.token.created, row, words),
+      lost: `${words.token.lost(row.client)}\n`
     }))
   }
   const client = values.client ?? (await clientNamed(name, folder))
   if (typeof client !== 'string') return client
   const done = await ask(verb === 'revoke' ? { revoke: { client } } : { grant: { client, level } })
+  // Am Namen findet es niemand mehr: Es steht nicht mehr in der Liste.
+  if (!done.ok && done.reason === 'revoke-not-saved') {
+    const refused = ownOutput(done, json, words)
+    return { ...refused, stderr: `${refused.stderr}${words.token.again(client)}\n` }
+  }
   return output(done, tokenEntrySchema, (row) => ({ stdout: said(words.token[DONE[verb]], row, words) }))
 }
 

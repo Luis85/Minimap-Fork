@@ -3,15 +3,19 @@
  * höchstens „Sehen“, jeder Grund aus E262 und E270 ohne Änderung, und was ein gescheitertes Schreiben bedeutet.
  */
 import { resolve } from 'node:path'
+import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { createAccessRegister, createClientTokens, createTokenDesk, type PreGrantedAccess } from '@src/main/agent-api'
-import type { AccessHolder } from '@src/shared/agent-api/caller'
+import { clientIdSchema, type AccessHolder } from '@src/shared/agent-api/caller'
 import type { TokenRow } from '@src/shared/agent-api/client-token-frames'
 import { absolutePath } from '@src/shared/brands'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
 import { recordingEvents } from '@tests/fakes/event-sink'
 
 const U = absolutePath(resolve('/u'))
+
+/** Wie der Zusammenbau: ob die Tokens gelesen sind. */
+const loadedOf = async (clients: ReturnType<typeof createClientTokens>) => !('reason' in (await clients.load()))
 
 /** Eine Verwaltung mit einem Token aus einem früheren Lauf, noch ohne Stufe; `ask` ruft damit eine Operation. */
 async function setup() {
@@ -27,7 +31,7 @@ async function setup() {
   const file = memoryClientTokenFile()
   const clients = createClientTokens({ file, endAllOf: (holder) => register.endAllOf(holder), now: () => 5_000 })
   const desk = createTokenDesk({
-    ...{ clients, register, loaded: clients.load(), serverOn: () => true },
+    ...{ clients, register, loaded: loadedOf(clients), serverOn: () => true },
     folderOf: async (path) => (path === U ? U : undefined)
   })
   await desk({ list: {} })
@@ -49,13 +53,13 @@ type Setup = Awaited<ReturnType<typeof setup>>
 const answered = (row: Partial<TokenRow>) => ({ ok: true, value: expect.objectContaining({ ...row, server: 'on' }) })
 
 describe('Verwaltung der Client-Tokens (agenten-zugriff/35)', () => {
-  it('create: Vorgabe „Sehen“ bis zum Ende des Kerns, `view` geht auch', async () => {
+  it('create: „Sehen“ bis zum Ende des Kerns, mit und ohne Angabe', async () => {
     const { desk, register } = await setup()
     expect(await desk({ create: { name: 'A', folder: U } })).toEqual(answered({ name: 'A', folder: U, level: 'see' }))
-    expect(await desk({ create: { name: 'B', folder: U, level: 'view' } })).toEqual(answered({ level: 'view' }))
+    expect(await desk({ create: { name: 'B', folder: U, level: 'see' } })).toEqual(answered({ level: 'see' }))
     expect(register.overview(U).grants).toMatchObject([
       { level: 'see', until: 'app' },
-      { level: 'view', until: 'app' }
+      { level: 'see', until: 'app' }
     ])
   })
 
@@ -104,27 +108,24 @@ describe('Verwaltung der Client-Tokens (agenten-zugriff/35)', () => {
     expect(await desk({ grant: { client } })).toEqual(granted)
   })
 
-  it.each<[string, string, (at: Setup) => void, 'view' | 'see']>([
-    ['eine Anfrage „Steuern“', 'request-higher', ({ ask }) => void ask('control'), 'see'],
-    ['eine Anfrage „Sehen“ bei --level view', 'request-higher', ({ ask }) => void ask('see'), 'view'],
-    ['„Steuern“ läuft', 'access-higher', ({ register, holder }) => register.grant(holder, U, 'control', '1h'), 'see'],
-    ['„Steuern“ vorab erteilt', 'access-higher', ({ store }) => store('control'), 'see'],
-    ['„Sehen“ vorab erteilt bei --level view', 'access-higher', ({ store }) => store('see'), 'view'],
-    ['der Zugriff steht auf „Aus“', 'access-off', ({ store }) => store('off'), 'see'],
+  it.each<[string, string, (at: Setup) => void]>([
+    ['eine Anfrage „Steuern“', 'request-higher', ({ ask }) => void ask('control')],
+    ['„Steuern“ läuft', 'access-higher', ({ register, holder }) => register.grant(holder, U, 'control', '1h')],
+    ['„Steuern“ vorab erteilt', 'access-higher', ({ store }) => store('control')],
+    ['der Zugriff steht auf „Aus“', 'access-off', ({ store }) => store('off')],
     [
       '„Aus“ mit offener Anfrage bis „Sehen“',
       'access-off',
       ({ store, ask }) => {
         store('off')
         ask('see')
-      },
-      'see'
+      }
     ]
-  ])('grant ändert nichts: %s (%s)', async (_case, reason, prepare, level) => {
+  ])('grant ändert nichts: %s (%s)', async (_case, reason, prepare) => {
     const at = await setup()
     prepare(at)
     const before = [at.register.current(), at.events.names().length]
-    expect(await at.desk({ grant: { client: at.client, level } })).toEqual({ reason })
+    expect(await at.desk({ grant: { client: at.client } })).toEqual({ reason })
     expect([at.register.current(), at.events.names().length]).toEqual(before)
   })
 
@@ -134,20 +135,32 @@ describe('Verwaltung der Client-Tokens (agenten-zugriff/35)', () => {
     expect(await desk({ create: { name: 'A', folder: U } })).toEqual({ reason: 'write-failed' })
     expect(await desk({ revoke: { client } })).toEqual({ reason: 'revoke-not-saved' })
     expect(clients.list()).toEqual([])
-    expect(await desk({ revoke: { client } })).toEqual({ reason: 'not-found' })
     expect(await desk({ grant: { client } })).toEqual({ reason: 'not-found' })
+    expect(await desk({ revoke: { client: v.parse(clientIdSchema, 'fremd') } })).toEqual({ reason: 'not-found' })
   })
 
-  it('wartet auf das Lesen der Tokens; ist die Datei nicht lesbar, sagt create es', async () => {
+  it('nach revoke-not-saved speichert ein zweiter Widerruf, sobald das Schreiben wieder geht (M2-12)', async () => {
+    const { desk, file, client } = await setup()
+    file.failWrites = true
+    for (const _try of [1, 2]) expect(await desk({ revoke: { client } })).toEqual({ reason: 'revoke-not-saved' })
+    expect(file.written()).toContain(client)
+    file.failWrites = false
+    expect(await desk({ revoke: { client } })).toEqual(answered({ client, level: 'off' }))
+    expect(file.written()).not.toContain(client)
+    expect(await desk({ revoke: { client } })).toEqual({ reason: 'not-found' })
+  })
+
+  it('wartet auf das Lesen der Tokens; ist die Datei nicht lesbar, sagen es alle vier Befehle (M2-10)', async () => {
     const file = memoryClientTokenFile()
     file.unreadable = true
     const clients = createClientTokens({ file, endAllOf: () => {}, now: () => 0 })
-    const { register } = await setup()
+    const { register, client } = await setup()
     const parts = { clients, register, folderOf: async () => U, serverOn: () => false }
-    const early = createTokenDesk({ ...parts, loaded: clients.load() })
-    expect(await early({ create: { name: 'A', folder: U } })).toEqual({ reason: 'not-loaded' })
+    const early = createTokenDesk({ ...parts, loaded: loadedOf(clients) })
+    const commands = [{ create: { name: 'A', folder: U } }, { list: {} }, { revoke: { client } }, { grant: { client } }]
+    for (const command of commands) expect(await early(command)).toEqual({ reason: 'not-loaded' })
     file.unreadable = false
-    const loaded = createTokenDesk({ ...parts, loaded: clients.load() })
+    const loaded = createTokenDesk({ ...parts, loaded: loadedOf(clients) })
     expect(await loaded({ create: { name: 'A', folder: U } })).toMatchObject({ value: { server: 'off' } })
   })
 })
