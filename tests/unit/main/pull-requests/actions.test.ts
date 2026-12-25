@@ -1,7 +1,7 @@
 import { jsonPullRequests } from '@src/main/adapters/app-data/pull-request-profile'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { describe, it, expect, vi } from 'vitest'
-import { absolutePath } from '@src/shared/brands'
+import { absolutePath, entryPath } from '@src/shared/brands'
 import type { PrAction, PrInspection, PrResult, PullRequest } from '@src/shared/pull-requests'
 import type { PullRequestGit } from '@src/main/ports/pull-request-git'
 import { createPullRequests } from '@src/main/pull-requests'
@@ -144,6 +144,13 @@ describe('PR-Aktionen an der Projektgrenze', () => {
     expect(dispose).toHaveBeenCalledTimes(2)
     git.nativeFolders.claimWriter = async () => ({ reason: 'busy' })
     expect(await change({ ...merge, kind: 'push' })).toEqual({ reason: 'busy' })
+  })
+  it('koppelt beim Veröffentlichen keinen PR, der schon zu einem anderen Datensatz gehört', async () => {
+    const { pr, parts, change, service } = setup()
+    const other = writeRecord({ ...pr, id: 'anderer', branch: 'feature/anders', platform: github })
+    await parts.files.writeText(root, entryPath('.minimap/pull-requests/anderer.md'), other, 'absent')
+    expect(await change({ ...merge, kind: 'publish' })).toEqual({ reason: 'conflict' })
+    expect(value(await service.list(root)).items.find((item) => item.id === id)?.platform).toBeNull()
   })
   it('verbindet und trennt GitHub unter Beibehaltung der lokalen ID und der Favoriten', async () => {
     const { perform, change, remote, service } = setup()

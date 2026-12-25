@@ -357,6 +357,22 @@ describe.each(['github', 'azure-devops'] as const)('PRs auf %s', (kind) => {
     expect(button('Bestätigen · Zusammenführen')?.attributes('disabled')).toBeUndefined()
     expect(store.selected?.merged).toBe(false)
   })
+  it.each([
+    ['Zusammenführen', { approval: `${head}:${base}` }],
+    ['Als Draft veröffentlichen', { local: true, platform: null }]
+  ])('nennen den Ausgang ohne Antwort nur bei Azure DevOps unbekannt: %s', async (label, more) => {
+    const { wrapper, api, press, answer } = await page(kind, {}, more)
+    await press('platform' in more ? 'CSV' : (kind === 'github' ? '#' : '!') + '12 CSV')
+    const account = kind === 'azure-devops' ? { account: 'k' } : {}
+    await answer({ value: { ...inspected, login: 'Kim', repository: platforms[kind].repository, ...account } })
+    await press(label)
+    api.answer(pullRequests.change, () => {
+      throw Error('Verbindung weg')
+    })
+    await press('Bestätigen · ' + label)
+    const promise = 'Ausgang unbekannt. Erneut senden prüft zuerst nach.'
+    expect(wrapper.text().includes(promise)).toBe(kind === 'azure-devops')
+  })
   it('zeigen fremde Texte nur als Text', async () => {
     const { wrapper, open, answer } = await page(kind, {}, { title: 'CSV', blockers: [HTML] })
     await open()

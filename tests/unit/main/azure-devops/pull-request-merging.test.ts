@@ -149,6 +149,15 @@ describe('Der Abschluss', () => {
     expect(await ending.merge()).toEqual(pending)
     source.dispose()
   })
+  it('hört beim ersten gescheiterten Nachlesen auf: Ein Abruf kann bis zur Zeitgrenze dauern und hält die Sperre', async () => {
+    const { azure, writes, pause, merge } = setup()
+    writes.complete.mockImplementation(async () => {
+      azure.pullRequest.mockResolvedValue({ reason: 'timeout' })
+      return { value: accepted }
+    })
+    expect(await merge()).toEqual(pending)
+    expect(pause).toHaveBeenCalledOnce()
+  })
   it('ist nach einer verlorenen Antwort unbekannt; der nächste Versuch liest zuerst nach, auch mit neuem Dienst', async () => {
     const { writes, merge } = setup()
     writes.complete.mockResolvedValueOnce({ reason: 'maybe-written' })

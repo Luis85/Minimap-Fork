@@ -18,7 +18,7 @@ import { fakeAzureDevOps, fakeAzureWrites } from '@tests/fakes/azure-devops'
 import { fakeGit } from '@tests/fakes/git'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
-import { ok } from './repo'
+import { ok } from '../pull-requests/repo'
 
 const root = absolutePath('/test')
 const head = 'a'.repeat(40)

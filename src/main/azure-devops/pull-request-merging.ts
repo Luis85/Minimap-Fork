@@ -65,12 +65,15 @@ export async function merge(
     return belongs(row.value, origin) ? row : { reason: 'not-found-or-denied' }
   }
 
-  /** Liest nach, bis der Dienst fertig ist, solange `waiting` gilt. Was dabei scheitert, sagt nichts über den Merge. */
+  /**
+   * Liest nach, bis der Dienst fertig ist, solange `waiting` gilt. Scheitert ein Abruf, sagt das nichts über
+   * den Merge; er endet dann, denn der nächste könnte wieder bis zur Zeitgrenze dauern.
+   */
   async function settled(waiting: (row: AzurePullRequest) => boolean): Promise<Merged> {
     for (let tried = 0; tried < TRIES && !signal.aborted; tried++) {
       await pause(PAUSE_MS)
       const row = await read().catch(() => undefined)
-      if (!row || 'reason' in row) continue
+      if (!row || 'reason' in row) break
       const outcome = outcomeOf(row.value, request)
       if (outcome) return outcome
       if (!waiting(row.value)) break
