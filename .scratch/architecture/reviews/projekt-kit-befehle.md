@@ -1,6 +1,6 @@
 # Befunde: Projekt-Kit vollständig, die Befehle (geteilte-domaene/17)
 
-Geprüft und gegengeprüft am 25. Dezember 2026 durch die Review-Sitzung. Merge `58267f116`, Branch `pr-369/stand`. Kein P0, vier P1. **Behebung:** offen. W- und A-Nummern im Text sind die Nummern der beiden Prüfer.
+Geprüft und gegengeprüft am 25. Dezember 2026 durch die Review-Sitzung. Merge `58267f116`, Branch `pr-369/stand`. Kein P0, vier P1. **Behebung:** KIT-3 und KIT-4 behoben mit `de3d09fc5`, nachgeprüft und gegengeprüft (Rest: SPUR-N1 in `projekt-kit-spur.md`, P2); übrige offen. W- und A-Nummern im Text sind die Nummern der beiden Prüfer.
 
 **Kriterien:** 1 ist verfehlt (KIT-1, KIT-3). 2 bis 5 sind belegt: `spur` stimmt an 256 Plänen und Specs mit `wertstrom:spur` überein, das Bündel misst 587 027 Byte. `splice(4)` und die erweiterten Fixtures schwächen keine Prüfung ab. Die Befehle lesen nur und verlassen den Projektordner nicht.
 
