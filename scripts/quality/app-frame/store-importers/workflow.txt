@@ -1,3 +1,4 @@
+Zeilen: 48
 src/renderer/src/components/frame/SidebarFeatureList.vue → src/renderer/src/stores/drawer.ts
 src/renderer/src/components/frame/SidebarFeatureList.vue → src/renderer/src/stores/view-tabs.ts
 src/renderer/src/components/frame/SidebarFeatureList.vue → src/renderer/src/stores/view.ts

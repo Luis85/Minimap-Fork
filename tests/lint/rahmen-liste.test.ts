@@ -1,7 +1,7 @@
 // Die Liste für Rahmen und gemeinsam (oberflaechen-architektur/16, 17, A1, A13): Jede gelistete Datei gibt es, eine
 // gemeinsame importiert keinen Bereich, und der Rahmen importiert nichts aus einem Bereich, außer was heute schon auf den
-// Ausgangslisten je Zielbereich steht. Eine Zeile ohne ihren Import ist ebenso ein Fehler wie ein Import ohne Zeile. Der
-// letzte Block prüft die Zonen, mit denen fallow dasselbe im Lauf von scripts/quality/quality.mjs meldet.
+// Ausgangslisten je Zielbereich steht. Eine Zeile ohne ihren Import ist ebenso ein Fehler wie ein Import ohne Zeile.
+// Die Zahl in der ersten Zeile jeder Liste prüfen Proben hier für beide Ordner, auch für `store-importers`. Der letzte Block prüft die Zonen, mit denen fallow dasselbe im Lauf von scripts/quality/quality.mjs meldet.
 import { existsSync } from 'node:fs'
 import { beforeAll, describe, expect, it } from 'vitest'
 import {
@@ -9,6 +9,8 @@ import {
   areaFilesOf,
   frameConfig,
   judgeFrameImports,
+  judgeStoreImporters,
+  parseList,
   readFrameLists
 } from '../../scripts/lib/app-frame.mjs'
 import { boundaryViolations, probe } from './proben'
@@ -24,9 +26,9 @@ import {
 const classes = readClasses()
 const imports = readImports()
 const lists = readFrameLists()
-const allowed = [...lists.values()].flat()
-/** So viele Zeilen haben die Ausgangslisten heute. Wer eine streicht, senkt die Zahl mit; sie wird nur kleiner. */
-const LINES = 369
+const allowed = [...lists.values()].flatMap(({ lines }) => lines)
+/** Eine Liste mit diesen Einträgen und der passenden Zahl. */
+const listOf = (...lines: string[]) => parseList([`Zeilen: ${lines.length}`, ...lines].join('\n'))
 
 const renderer = (path: string) => `src/renderer/src/${path}`
 const view = renderer('stores/view.ts')
@@ -53,7 +55,7 @@ describe('Liste für Rahmen und gemeinsam (oberflaechen-architektur/16)', () => 
     expect(frameIntoUnlisted(classes, imports).filter((entry) => !allowed.includes(entry))).toEqual([])
   })
 
-  it('führt nur Importe, die es noch gibt, und keinen anderen', () => {
+  it('führt nur Importe, die es noch gibt, und keinen anderen, je Liste so viele Zeilen wie ihre Zahl', () => {
     const { exit, message } = judgeFrameImports(frameIntoUnlisted(classes, imports), lists)
     expect(exit, message).toBe(0)
   })
@@ -61,14 +63,6 @@ describe('Liste für Rahmen und gemeinsam (oberflaechen-architektur/16)', () => 
   it('nennt als Fachdatei im Ordner des Rahmens nur Dateien, die dort noch liegen', () => {
     const inFrame = /^src\/renderer\/src\/(components\/(frame|extensions|ui|start|setup|search)|frame)\//
     expect(areaFilesOf(lists).filter((file) => !existsSync(file) || !inFrame.test(file))).toEqual([])
-  })
-
-  it('hat genau so viele Zeilen wie festgehalten: Eine neue ist ein Fehler, eine gestrichene senkt die Zahl', () => {
-    const advice =
-      allowed.length > LINES
-        ? 'Die Ausgangslisten werden nur kürzer: die neue Zeile streichen und den Import des Rahmens in den Bereich lösen.'
-        : `Zeilen gestrichen: LINES in dieser Datei auf ${allowed.length} senken.`
-    expect(allowed.length, advice).toBe(LINES)
   })
 
   it('führt jeden Import auf höchstens einer Ausgangsliste', () => {
@@ -134,14 +128,14 @@ describe('Der Vergleich mit den Ausgangslisten', () => {
   const costs = `${renderer('App.vue')} → ${renderer('components/costs/CostsPage.vue')}`
 
   it('ist zufrieden, wenn beide gleich sind; eine Fachdatei ohne Pfeil ist kein Import', () => {
-    const { exit } = judgeFrameImports([terminals], new Map([['terminal', [renderer('frame/x.ts'), terminals]]]))
+    const { exit } = judgeFrameImports([terminals], new Map([['terminal', listOf(renderer('frame/x.ts'), terminals)]]))
     expect(exit).toBe(0)
   })
 
   it('meldet einen neuen Import ohne Zeile', () => {
     const { exit, added, orphaned, message } = judgeFrameImports(
       [terminals, costs],
-      new Map([['terminal', [terminals]]])
+      new Map([['terminal', listOf(terminals)]])
     )
     expect({ exit, added, orphaned }).toEqual({ exit: 1, added: [costs], orphaned: [] })
     expect(message).toContain(`Neuer Import des App-Rahmens in einen Bereich (1)`)
@@ -152,8 +146,8 @@ describe('Der Vergleich mit den Ausgangslisten', () => {
     const { exit, added, message } = judgeFrameImports(
       [terminals],
       new Map([
-        ['terminal', [terminals]],
-        ['costs', [costs]]
+        ['terminal', listOf(terminals)],
+        ['costs', listOf(costs)]
       ])
     )
     expect({ exit, added }).toEqual({ exit: 1, added: [] })
@@ -166,6 +160,65 @@ describe('Der Vergleich mit den Ausgangslisten', () => {
     const [solved] = now
     const { added, orphaned } = judgeFrameImports([...now.slice(1), costs], lists)
     expect({ added, orphaned: orphaned.map(({ line }) => line) }).toEqual({ added: [costs], orphaned: [solved] })
+  })
+})
+
+describe.each([
+  { folder: 'imports', judge: judgeFrameImports },
+  { folder: 'store-importers', judge: judgeStoreImporters }
+])('Die Zahl in der ersten Zeile einer Liste ($folder)', ({ folder, judge }) => {
+  const entry = (name: string) => `${renderer(`${name}.ts`)} → ${view}`
+  const [a, b, c] = [entry('a'), entry('b'), entry('c')]
+  const file = (area: string) => `scripts/quality/app-frame/${folder}/${area}.txt`
+  const importsOf = (lines: string[]) => lines.filter((line) => line.includes(' → '))
+  /** Das Urteil über `costs.txt` mit diesem Text; jeder Eintrag hat seinen Import. */
+  const judged = (text: string) => {
+    const list = parseList(text)
+    return judge(importsOf(list.lines), new Map([['costs', list]]))
+  }
+
+  it('ist zufrieden, wenn sie stimmt, auch mit Zeilenenden von Windows', () => {
+    expect(judged(`Zeilen: 2\n${a}\n${b}\n`)).toMatchObject({ exit: 0, miscounts: [] })
+    expect(judged(`Zeilen: 2\r\n${a}\r\n${b}\r\n`)).toMatchObject({ exit: 0, miscounts: [] })
+  })
+
+  it('meldet eine Zeile zu viel, auch wenn es ihren Import gibt', () => {
+    const { exit, added, orphaned, message } = judged(`Zeilen: 2\n${a}\n${b}\n${c}\n`)
+    expect({ exit, added, orphaned }).toEqual({ exit: 1, added: [], orphaned: [] })
+    expect(message).toContain(`${file('costs')}: 3 statt 2 Zeilen. Die Listen werden nur kürzer`)
+  })
+
+  it('meldet eine Zeile zu wenig und nennt die Zahl, auf die zu senken ist', () => {
+    const { exit, message } = judged(`Zeilen: 3\n${a}\n${b}\n`)
+    expect(exit).toBe(1)
+    expect(message).toContain(`${file('costs')}: 2 statt 3 Zeilen, also gestrichen: die Zahl in der ersten Zeile auf 2`)
+  })
+
+  it.each([
+    ['fehlt', ''],
+    ['keine Ziffern hat', 'Zeilen: zwei\n'],
+    ['anders geschrieben ist', '# 2 Zeilen\n'],
+    ['negativ ist', 'Zeilen: -2\n']
+  ])('meldet eine Zahl, die %s, und verliert dabei keinen Eintrag', (_name, head) => {
+    const { exit, orphaned, message } = judged(`${head}${a}\n${b}\n`)
+    expect({ exit, orphaned }).toEqual({ exit: 1, orphaned: [] })
+    expect(message).toContain(`${file('costs')}: Die Zahl fehlt oder ist unlesbar: „Zeilen: 2“ als erste Zeile`)
+  })
+
+  it.each(['', 'Zeilen: 0\n', 'Zeilen: 1\n'])('verlangt, eine leere Liste zu löschen: %j', (text) => {
+    const { exit, message } = judged(text)
+    expect(exit).toBe(1)
+    expect(message).toContain(`${file('costs')}: Die Liste ist leer: die Datei löschen.`)
+  })
+
+  it('meldet einen Tausch: eine Zeile gestrichen und gezählt, auf einer anderen Liste eine neu', () => {
+    const swapped = new Map([
+      ['costs', parseList(`Zeilen: 1\n${a}\n`)],
+      ['sessions', parseList(`Zeilen: 1\n${b}\n${c}\n`)]
+    ])
+    const { exit, added, orphaned, miscounts } = judge([a, b, c], swapped)
+    expect({ exit, added, orphaned }).toEqual({ exit: 1, added: [], orphaned: [] })
+    expect(miscounts).toEqual([expect.stringContaining(`${file('sessions')}: 2 statt 1 Zeilen`)])
   })
 })
 

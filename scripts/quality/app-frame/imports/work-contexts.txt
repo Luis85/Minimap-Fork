@@ -1,3 +1,4 @@
+Zeilen: 19
 src/renderer/src/components/frame/MainPages.vue → src/renderer/src/components/work-contexts/WorkContextPage.vue
 src/renderer/src/components/frame/RightSidebarContent.vue → src/renderer/src/components/work-contexts/WorkContextBrief.vue
 src/renderer/src/components/frame/SidePanel.vue → src/renderer/src/components/work-contexts/WorkContextsPanel.vue

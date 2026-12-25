@@ -1,3 +1,4 @@
+Zeilen: 13
 src/renderer/src/components/frame/SidePanel.vue → src/renderer/src/components/explorer/FileExplorer.vue
 src/renderer/src/components/frame/SidePanel.vue → src/renderer/src/stores/explorer.ts
 src/renderer/src/components/search/FileSearch.vue → src/renderer/src/components/explorer/FileGlyph.vue

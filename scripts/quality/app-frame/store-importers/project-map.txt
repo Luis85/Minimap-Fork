@@ -1,3 +1,4 @@
+Zeilen: 6
 src/renderer/src/components/project-map/ProjectMapPage.vue → src/renderer/src/stores/drawer.ts
 src/renderer/src/components/project-map/ProjectMapPage.vue → src/renderer/src/stores/environment.ts
 src/renderer/src/components/project-map/ProjectMapPage.vue → src/renderer/src/stores/plugin-slots.ts

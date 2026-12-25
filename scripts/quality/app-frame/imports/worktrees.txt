@@ -1,3 +1,4 @@
+Zeilen: 6
 src/renderer/src/composables/use-environment-followers.ts → src/renderer/src/stores/worktree-preparation.ts
 src/renderer/src/composables/use-environment-followers.ts → src/renderer/src/stores/worktrees.ts
 src/renderer/src/composables/use-page-exists.ts → src/renderer/src/stores/worktrees.ts

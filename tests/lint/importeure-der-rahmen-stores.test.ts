@@ -1,24 +1,23 @@
 // Wer außerhalb des App-Rahmens einen seiner Stores importiert (oberflaechen-architektur/18, A17): Die Listen unter
 // `scripts/quality/app-frame/store-importers/`, eine je Bereich der importierenden Datei, nennen den Stand und schrumpfen
-// nur. Eine Zeile ohne ihren Import ist rot. Ein Import ohne Zeile steht in Stufe 0 nur in der Ausgabe; scharf stellt ihn
+// nur. Eine Zeile ohne ihren Import ist rot, ebenso eine Liste, deren Zahl in der ersten Zeile nicht stimmt (Proben dazu in
+// `rahmen-liste.test.ts`, für beide Ordner). Ein Import ohne Zeile steht in Stufe 0 nur in der Ausgabe; scharf stellt ihn
 // oberflaechen-architektur/25 mit `STORE_IMPORTERS_ENFORCED` in `scripts/lib/app-frame.mjs`.
 import { describe, expect, it } from 'vitest'
-import { judgeStoreImporters, readStoreImporterLists } from '../../scripts/lib/app-frame.mjs'
+import { judgeStoreImporters, parseList, readStoreImporterLists } from '../../scripts/lib/app-frame.mjs'
 import { frameStoreImporters, readClasses, readImports } from './rahmen-liste'
 
 const classes = readClasses()
 const imports = readImports()
 const lists = readStoreImporterLists()
-const entries = [...lists].flatMap(([area, lines]) => lines.map((line) => ({ area, line })))
-/** So viele Zeilen haben die Listen heute. Wer eine streicht, senkt die Zahl mit; sie wird nur kleiner. */
-const LINES = 499
+const entries = [...lists].flatMap(([area, { lines }]) => lines.map((line) => ({ area, line })))
 
 const renderer = (path: string) => `src/renderer/src/${path}`
 const view = renderer('stores/view.ts')
 const drawer = renderer('stores/drawer.ts')
 
 describe('Die Importeure der Rahmen-Stores (oberflaechen-architektur/18)', () => {
-  it('stehen mit einer Zeile nur auf der Liste, solange es den Import gibt; ein neuer wird gemeldet', () => {
+  it('stehen mit einer Zeile nur auf der Liste, solange es den Import gibt, je Liste so viele wie ihre Zahl; ein neuer wird gemeldet', () => {
     const { exit, added, message } = judgeStoreImporters(frameStoreImporters(classes, imports), lists)
     if (added.length > 0) {
       console.warn(message)
@@ -29,14 +28,6 @@ describe('Die Importeure der Rahmen-Stores (oberflaechen-architektur/18)', () =>
     expect(exit, message).toBe(0)
   })
 
-  it('haben genau so viele Zeilen wie festgehalten: Eine neue ist ein Fehler, eine gestrichene senkt die Zahl', () => {
-    const advice =
-      entries.length > LINES
-        ? 'Die Listen werden nur kürzer: die neue Zeile streichen; der Import wird bis oberflaechen-architektur/25 nur gemeldet.'
-        : `Zeilen gestrichen: LINES in dieser Datei auf ${entries.length} senken.`
-    expect(entries.length, advice).toBe(LINES)
-  })
-
   it('haben je Zeile die Form <von> → <store>; eine andere überginge der Vergleich', () => {
     expect(entries.filter(({ line }) => !/^src\/\S+ → src\/renderer\/src\/stores\/\S+\.ts$/.test(line))).toEqual([])
   })
@@ -44,7 +35,7 @@ describe('Die Importeure der Rahmen-Stores (oberflaechen-architektur/18)', () =>
   it('stehen auf genau einer Liste, sortiert', () => {
     const lines = entries.map(({ line }) => line)
     expect(lines.filter((line, index) => lines.indexOf(line) !== index)).toEqual([])
-    for (const [area, own] of lists) expect(own, area).toEqual([...own].sort())
+    for (const [area, own] of lists) expect(own.lines, area).toEqual([...own.lines].sort())
   })
 
   it('stehen auf der Liste ihres Bereichs, wo der Ordner ihn nennt', () => {
@@ -79,15 +70,15 @@ describe('Die Rechnung findet als Importeur', () => {
 describe('Der Vergleich mit den Listen', () => {
   const listed = `${renderer('components/costs/CostsPage.vue')} → ${view}`
   const fresh = `${renderer('components/costs/Probe.vue')} → ${drawer}`
+  const own = new Map([['costs', parseList(`Zeilen: 1\n${listed}`)]])
 
   it('ist rot bei einer verwaisten Zeile und nennt Datei und Zeile', () => {
-    const { exit, message } = judgeStoreImporters([], new Map([['costs', [listed]]]))
+    const { exit, message } = judgeStoreImporters([], own)
     expect(exit).toBe(1)
     expect(message).toContain(`scripts/quality/app-frame/store-importers/costs.txt: ${listed}`)
   })
 
   it('meldet einen neuen Import nur, bis die Sperre scharf ist', () => {
-    const own = new Map([['costs', [listed]]])
     const reported = judgeStoreImporters([listed, fresh], own, false)
     expect(reported).toMatchObject({ exit: 0, added: [fresh], orphaned: [] })
     expect(reported.message).toContain('Neuer Import eines Rahmen-Stores von außerhalb des Rahmens (1), nur gemeldet')

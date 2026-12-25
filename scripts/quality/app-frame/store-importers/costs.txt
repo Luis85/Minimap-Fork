@@ -1,3 +1,4 @@
+Zeilen: 12
 src/renderer/src/components/costs/CostOverviewPage.vue → src/renderer/src/stores/dialogs.ts
 src/renderer/src/components/costs/CostPageFrame.vue → src/renderer/src/stores/dialogs.ts
 src/renderer/src/components/costs/CostPageFrame.vue → src/renderer/src/stores/view-history.ts
