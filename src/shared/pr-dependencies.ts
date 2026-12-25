@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import { isSafeRefName } from './git/ref-name'
+import { prReference, type PrPlatform } from './pr-platform'
 
 const reference = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(512), v.regex(/^[^\r\n\0]+$/))
 export const prDependencySchema = v.union([
@@ -13,7 +14,7 @@ interface Node {
   base: string | null
   branch: string | null
   blockers: string[]
-  github: { number: number } | null
+  platform: Pick<PrPlatform, 'kind' | 'number'> | null
 }
 
 type Index = Map<string, Node | null>
@@ -26,7 +27,7 @@ function graph(items: readonly Node[]) {
   for (const item of items) {
     if (item.branch) register(branches, item.branch, item)
     register(refs, item.id, item)
-    if (item.github) register(refs, '#' + item.github.number, item)
+    if (item.platform) register(refs, prReference(item.platform), item)
   }
   return (item: Node) => {
     const parents = item.blockers.map((ref) => refs.get(ref))

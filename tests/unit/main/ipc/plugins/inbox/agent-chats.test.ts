@@ -79,11 +79,13 @@ describe('Chats des mitgelieferten Agenten', () => {
     if ('reason' in posted) throw new Error(posted.reason)
     return posted.id
   }
-  // Pausen prüft `tests/unit/main/app/agent-pause.test.ts` über der echten Zustellung.
+  // Pausen prüft `agent-pause.test.ts` daneben über der echten Zustellung.
   const delivery = {
     read: async () => emptyDeliverySnapshot,
     stopping: () => false,
     journalFailed: async () => false,
+    waits: () => false,
+    arrived: () => undefined,
     observe: () => ({ dispose: () => undefined })
   }
   const chats = () => {

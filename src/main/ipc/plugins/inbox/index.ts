@@ -241,13 +241,16 @@ function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxWithContra
     )
     // Ticketläufe der Umgebung, die auf eine benannte Entscheidung warten (agent-driven-interactions/22).
     const decisions = services.autopilotDecisions?.follow(root)
-    if (inboxCoordinator) void inboxBackground.change(inboxCoordinator, root, () => active)
+    const background =
+      inboxCoordinator &&
+      inboxDelivery.follow(inboxCoordinator, root, (found) => inboxBackground.opened(found, () => active))
     return {
       dispose() {
         active = false
         activity?.dispose()
         attention.dispose()
         decisions?.dispose()
+        background?.dispose()
       }
     }
   }

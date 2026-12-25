@@ -1,5 +1,5 @@
 /**
- * Eine Workflow-Datei lesen, ohne Port: aus Dateiname, Text und Prüfsumme wird
+ * Eine Workflow-Datei lesen, ohne Port: aus Dateiname, Text und dem SHA-256 des Aufrufers wird
  * das Dokument oder ein Grund. Eine veröffentlichte Fassung ist eingefroren,
  * ihr Name ist die Prüfsumme ihres Textes. Die Bibliothek
  * (`src/main/workflows/library.ts`) liest darüber, und das Projekt-Kit kann es
@@ -27,15 +27,23 @@ export const archived = (doc: WorkflowDefinition) => doc.settings?.['archived'] 
 /** Der einzige gültige Name einer veröffentlichten Fassung mit dieser Prüfsumme. */
 export const publicationFile = (digest: string) => digest + '.published.bpmn'
 
-/** `digest` ist der SHA-256 von `text` in UTF-8, klein und hex. Er entscheidet nur bei veröffentlichten Fassungen. */
+/**
+ * Der Text, zu dem der Name einer veröffentlichten Fassung passt: der gelesene oder der mit LF statt CRLF, denn Git für
+ * Windows schreibt mit `core.autocrlf` jede Zeile so. `undefined`, wenn keiner passt.
+ */
+const publishedText = (file: string, text: string, digestOf: (text: string) => string): string | undefined =>
+  [text, text.replaceAll('\r\n', '\n')].find((one) => file === publicationFile(digestOf(one)))
+
+/** `digestOf` gibt den SHA-256 eines Texts in UTF-8, klein und hex. Er entscheidet nur bei veröffentlichten Fassungen. */
 export function readWorkflowFile(
   file: string,
   text: string,
-  digest: string
+  digestOf: (text: string) => string
 ): WorkflowFileDocument | { reason: WorkflowFileReason } {
   const frozen = frozenName(file)
-  if (frozen && file !== publicationFile(digest)) return { reason: 'integrity' }
-  const doc = readBpmn(text)
+  const source = frozen ? publishedText(file, text, digestOf) : text
+  if (source === undefined) return { reason: 'integrity' }
+  const doc = readBpmn(source)
   if ('reason' in doc) return { reason: doc.reason === 'xml' || doc.reason === 'unsupported' ? doc.reason : 'invalid' }
   if (frozen !== (doc.definition.version !== undefined)) return { reason: 'integrity' }
   return { file, ...doc }

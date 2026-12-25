@@ -126,6 +126,7 @@
       { "name": "prompts", "patterns": ["src/main/prompts/**"], "publicFiles": ["src/main/prompts/index.ts"] },
       { "name": "providers", "patterns": ["src/main/providers/**"], "publicFiles": ["src/main/providers/index.ts"] },
       { "name": "quit", "patterns": ["src/main/quit/**"], "publicFiles": ["src/main/quit/index.ts"] },
+      { "name": "releases", "patterns": ["src/main/releases/**"], "publicFiles": ["src/main/releases/index.ts"] },
       // Remote Control (remote-control): was das Handy sieht und was der Rechner von ihm annimmt.
       {
         "name": "remote-control",
@@ -147,6 +148,12 @@
         "publicFiles": ["src/main/system-monitor/index.ts"]
       },
       { "name": "sandbox", "patterns": ["src/main/sandbox/**"], "publicFiles": ["src/main/sandbox/index.ts"] },
+      // Die Verbindung zu Azure DevOps (azure-devops/02): nur Ports und shared.
+      {
+        "name": "azure-devops",
+        "patterns": ["src/main/azure-devops/**"],
+        "publicFiles": ["src/main/azure-devops/index.ts"]
+      },
       { "name": "setup", "patterns": ["src/main/setup/**"], "publicFiles": ["src/main/setup/index.ts"] },
       { "name": "settings", "patterns": ["src/main/settings/**"], "publicFiles": ["src/main/settings/index.ts"] },
       { "name": "terminal", "patterns": ["src/main/terminal/**"], "publicFiles": ["src/main/terminal/index.ts"] },
@@ -213,6 +220,7 @@
       // Anwendungsfall 1 lesen den Stand der Ansicht je Fenster (agenten-zugriff/08).
       { "from": "agent-api", "allow": ["view"] },
       { "from": "agent-inbox", "allow": ["agent-profiles"] },
+      { "from": "azure-devops", "allow": [] },
       { "from": "claude-check", "allow": [] },
       // Der Startdienst der CLI-Aufrufe (cli-aufrufe/02): nur Ports, shared und der Stand seiner Datei; der Zusammenbau gibt ihn
       // den Anbietern.
@@ -236,6 +244,8 @@
       { "from": "chat-preview", "allow": ["page", "terminal"] },
       { "from": "environment", "allow": ["page"] },
       { "from": "outside-file-sync", "allow": ["page"] },
+      // Die Release-Dateien (releases/03): Den Basisordner des Boards reicht der Zusammenbau.
+      { "from": "releases", "allow": ["page"] },
       { "from": "platform", "allow": [] },
       { "from": "git", "allow": ["git-ports", "page", "platform", "terminal"] },
       { "from": "settings", "allow": ["page"] },
@@ -408,6 +418,7 @@
           "agent-inbox",
           "agent-profiles",
           "chat-preview",
+          "azure-devops",
           "autopilot",
           "claude-check",
           "cli-calls",
@@ -428,6 +439,7 @@
           "prompts",
           "providers",
           "quit",
+          "releases",
           "remote-control",
           "rename",
           "sessions",

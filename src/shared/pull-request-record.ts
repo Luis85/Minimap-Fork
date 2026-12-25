@@ -2,15 +2,38 @@
  * Die Akte eines Pull Requests (`.minimap/pull-requests/<id>.md`) lesen: Schema und Parser, rein aus dem Text. Das
  * Projekt-Kit bündelt dieses Modul (ADR 0055); darum weder Node-Module noch Texte aus `i18n/`. Geschrieben wird die
  * Akte in `src/main/pull-requests/records.ts` und von den Skills mit `scripts/lib/pr-record.mjs`.
+ *
+ * Gekoppelt mit GitHub trägt sie den Block `github`, mit Azure DevOps den Block `azure_devops` und Fassung 4 (ADR 0058):
+ * Eine ältere Fassung von Minimap, die den Block nicht kennt, meldet sie dann als ungültig, statt sie für ungekoppelt zu
+ * halten und lokal zu mergen. Aus demselben Grund macht ein ungültiger Block hier die ganze Akte ungültig.
  */
 import * as v from 'valibot'
-import { parse } from 'yaml'
-import { prStages, type PrGithub, type PullRequest } from './pull-requests'
+import { azureOriginOf, azurePullRequestUrl } from './azure-devops/origin'
+import type { PrPlatform } from './pr-platform'
+import { prStages, type PullRequest } from './pull-requests'
+import { readYamlHead } from './yaml-head'
 
 const words = v.array(v.string())
 const nullable = v.nullish(v.string(), null)
-const recordSchema = v.looseObject({
-  schema_version: v.picklist([2, 3]),
+/** Die Kennung eines Commits, wie sie im Block `azure_devops` steht. */
+export const commitId = /^[0-9a-f]{40,64}$/i
+const azureBlock = v.object({
+  /** `organisation/projekt/repository`; die Adresse entsteht nur daraus. */
+  repository: v.pipe(
+    v.string(),
+    v.check((name) => azureOriginOf(name) !== undefined)
+  ),
+  number: v.pipe(v.number(), v.safeInteger(), v.minValue(1)),
+  state: v.picklist(['open', 'closed', 'merged']),
+  draft: v.boolean(),
+  head_sha: v.nullable(v.pipe(v.string(), v.regex(commitId))),
+  merged_at: v.exactOptional(v.string())
+})
+/** Der Block `azure_devops` im Kopf; nur, was zum Wiederfinden nötig ist. */
+export type AzureBlock = v.InferOutput<typeof azureBlock>
+
+const fields = v.looseObject({
+  schema_version: v.picklist([2, 3, 4]),
   id: v.pipe(v.string(), v.regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,255}$/)),
   title: v.string(),
   stage: v.nullish(v.picklist(prStages), null),
@@ -20,7 +43,6 @@ const recordSchema = v.looseObject({
   branch: nullable,
   base: nullable,
   arbeitsstand: nullable,
-  updated_at: v.fallback(nullable, null),
   blocked_by: v.optional(v.array(v.looseObject({ ref: v.string() })), []),
   github: v.nullish(
     v.looseObject({
@@ -37,8 +59,18 @@ const recordSchema = v.looseObject({
     }),
     null
   ),
-  local_merged_at: nullable
+  azure_devops: v.exactOptional(azureBlock),
+  local_merged_at: nullable,
+  // Zuletzt: So steht es beim Zurückschreiben, wo es stand, bevor das Schema es kannte.
+  updated_at: v.fallback(nullable, null)
 })
+/** Fassung 4 heißt: gekoppelt mit Azure DevOps und nur damit. */
+const recordSchema = v.pipe(
+  fields,
+  v.check(({ schema_version, azure_devops, github }) =>
+    schema_version === 4 ? azure_devops !== undefined && github === null : azure_devops === undefined
+  )
+)
 
 const blockerKinds = ['pr', 'ticket', 'issue', 'other'] as const
 const blockerSchema = v.object({
@@ -67,11 +99,27 @@ export interface RecordContent {
   /** Die Blocker mit Art, Grund und Datum; `item.blockers` nennt nur die Verweise. */
   blockers: RecordBlocker[]
   claim: RecordClaim | null
+  /** Das YAML im Kopf hat Fehler oder doppelte Schlüssel, etwa nach einem Konflikt beim Mergen; gelesen ist nur der Rest. */
+  faultyYaml: boolean
 }
 
-function githubOf(github: NonNullable<RecordContent['meta']['github']>): PrGithub {
+/** Wer den PR anlegte und seine Labels stehen nicht im Datensatz; der Abgleich bringt sie. */
+function azurePlatform({ repository, number, draft, head_sha }: AzureBlock): PrPlatform | null {
+  const origin = azureOriginOf(repository)
+  if (!origin) return null
+  const url = azurePullRequestUrl(origin, number)
+  return { kind: 'azure-devops', repository, number, url, draft, head: head_sha ?? '', labels: [], author: '' }
+}
+
+function platformOf({ github, azure_devops }: RecordContent['meta']): PrPlatform | null {
+  if (azure_devops) return azurePlatform(azure_devops)
+  return github && githubPlatform(github)
+}
+
+function githubPlatform(github: NonNullable<RecordContent['meta']['github']>): PrPlatform {
   const repo = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/\d+\/?$/i.exec(github.url)?.[1]
   return {
+    kind: 'github',
     number: github.number,
     url: repo ? github.url : '',
     repository: repo ?? github.head_repository ?? '',
@@ -95,9 +143,11 @@ export function ticketsIn(body: string) {
   return [...new Set(Array.from(paths, (match) => match[1]!))]
 }
 
+const stateOf = (meta: RecordContent['meta']) => (meta.azure_devops ?? meta.github)?.state.toLowerCase()
+
 /** Nur der lokale Git-Bestand darf einen Pfad liefern. Die Datei enthält ausschließlich den Verweis. */
 function isMerged(meta: RecordContent['meta']) {
-  return Boolean(meta.local_merged_at || meta.github?.merged_at || meta.github?.state.toLowerCase() === 'merged')
+  return Boolean(meta.local_merged_at || meta.github?.merged_at || stateOf(meta) === 'merged')
 }
 
 /** Der Anspruch aus dem Kopf; fehlt er oder ist sein Status unbekannt: `null`. */
@@ -107,19 +157,15 @@ function claimOf(meta: RecordContent['meta']): RecordClaim | null {
 }
 
 /**
- * Liest eine Akte der Fassung 2 oder 3. Kein Kopf, YAML mit Verweisen oder ein Verstoß gegen das Schema: `undefined`.
- * Fehler im YAML übergeht `logLevel: 'silent'`; dann gilt, was sich lesen ließ.
+ * Liest eine Akte der Fassung 2, 3 oder 4. Kein Kopf, einer, den `readYamlHead` ablehnt, oder ein Verstoß gegen das Schema:
+ * `undefined`. Fehler im YAML übergeht der Leser; dann gilt, was sich lesen ließ, und `faultyYaml` sagt es.
  */
 export function parseRecord(source: string): RecordContent | undefined {
   const parts = /^---\n([\s\S]+?)\n---\n([\s\S]*)$/.exec(source.replaceAll('\r\n', '\n'))
   if (!parts) return
-  let raw: unknown
-  try {
-    raw = parse(parts[1]!, { maxAliasCount: 0, logLevel: 'silent' })
-  } catch {
-    return
-  }
-  const parsed = v.safeParse(recordSchema, raw)
+  const head = readYamlHead(parts[1]!, { ignore: 'errors' })
+  if (!head) return
+  const parsed = v.safeParse(recordSchema, head.data)
   if (!parsed.success) return
   const meta = parsed.output
   const content = parts[2]!
@@ -129,7 +175,6 @@ export function parseRecord(source: string): RecordContent | undefined {
   const split = content.search(/^## (?:Kommentare|Übergaben|Mitarbeit)(?: |$)/m)
   const body = (split < 0 ? content : content.slice(0, split)).trim()
   const sections = split < 0 ? '' : content.slice(split)
-  const github = meta.github ? githubOf(meta.github) : null
   const merged = isMerged(meta)
   const updatedAt = Date.parse(meta.updated_at ?? '')
   const item: PullRequest = {
@@ -142,9 +187,9 @@ export function parseRecord(source: string): RecordContent | undefined {
     branch: meta.branch,
     base: meta.base,
     contextId: meta.arbeitsstand,
-    github,
+    platform: platformOf(meta),
     merged,
-    closed: merged || meta.github?.state.toLowerCase() === 'closed',
+    closed: merged || stateOf(meta) === 'closed',
     worktree: null,
     local: true,
     blockers: meta.blocked_by.map((b) => b.ref),
@@ -155,5 +200,5 @@ export function parseRecord(source: string): RecordContent | undefined {
     ...(!Number.isNaN(updatedAt) && { updatedAt })
   }
   const blockers = meta.blocked_by.map((blocker) => v.parse(blockerSchema, blocker))
-  return { meta, item, sections, body, blockers, claim: claimOf(meta) }
+  return { meta, item, sections, body, blockers, claim: claimOf(meta), faultyYaml: head.faulty }
 }

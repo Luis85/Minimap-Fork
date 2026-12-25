@@ -12,6 +12,13 @@ const sessions = useSessionsStore()
 const unavailable = computed(() => props.name && !sessions.sessions?.some((item) => item.id === props.name))
 /** Wie `sendExisting` im Hauptprozess: In ein Terminal tippt Minimap nur, wenn es die Eingabe des Anbieters erkennt. */
 const unsupported = (item: Session) => item.kind !== 'native' && !promptReaderOf(item.account ?? item.providerId)
+const choices = computed(() =>
+  sessions.sessions?.map((item) => {
+    const disabled = unsupported(item)
+    const note = disabled ? ' · ' + labels.value.sessionUnsupported : ''
+    return { id: item.id, disabled, label: (item.title || item.id) + note }
+  })
+)
 </script>
 <template>
   <label v-if="session === 'selected' || session === 'named'" class="field">
@@ -24,8 +31,8 @@ const unsupported = (item: Session) => item.kind !== 'native' && !promptReaderOf
     >
       <option value="">{{ t.workflows.canvas.none }}</option>
       <option v-if="unavailable" :value="name" disabled>{{ name }} · {{ t.workflows.evidence.unknown }}</option>
-      <option v-for="item in sessions.sessions" :key="item.id" :value="item.id" :disabled="unsupported(item)">
-        {{ item.title || item.id }}{{ unsupported(item) ? ' · ' + labels.sessionUnsupported : '' }}
+      <option v-for="item in choices" :key="item.id" :value="item.id" :disabled="item.disabled">
+        {{ item.label }}
       </option>
     </select>
     <input

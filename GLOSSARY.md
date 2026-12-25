@@ -258,6 +258,28 @@ Eine Datei `issues/NN-slug.md` in einem Feature, im Format des lokalen Trackers 
 _Avoid_: Issue (in der Oberfläche), Karte (das ist nur seine Darstellung im Board), Aufgabe
 _English_: Ticket
 
+**Release**:
+Ein geplanter oder ausgelieferter Stand des Produkts: eine Datei `releases/plan/<version>.md` im Basisordner (Vorgabe `.scratch/`) mit Version (SemVer, gleich dem Dateinamen), Name, geplantem und tatsächlichem Datum, Status (geplant, in Arbeit, veröffentlicht, abgesagt) und Umfang aus Epics, Features und Tickets ([ADR 0042](docs/adr/0042-releases-als-markdown-dateien-im-backlog.md)). Der Fortschritt kommt aus den Tickets im Umfang; „Veröffentlichen …“ hält die erledigten als `shipped` fest, danach bleibt das Release fest. Dazu Freigabekriterien (`criteria`, mit oder ohne Bezug auf ein Ticket), ein Entwurf der Release Notes im Text und nach dem Veröffentlichen die Meldungen (`follow_ups`). Minimap plant und dokumentiert Releases in der Ansicht „Releases“ im *Feature Backlog*, einer Planungsfläche mit einer Bahn je offenem Release; ein Ticket ohne Feature liegt im Sammel-Feature „Ohne Feature“; Pakete, Tags und GitHub-Releases baut der Release-Workflow (`pakete.yml`). Spec `.scratch/releases/spec.md`.
+Nicht die *Fassung* eines Workflows: „Veröffentlichen“ eines Workflows legt eine unveränderliche Fassung seiner Definition an, ein Release ist ein Stand des Produkts. Auch nicht die Bereiche `release` (Freigabekriterien des Early-Access-Releases) und `release-workflow` (Bauen und Veröffentlichen der Pakete).
+_Avoid_: Version (für das Release selbst; sie ist nur seine Nummer), Fassung, Meilenstein, Sprint
+_English_: Release
+
+**Planungsfläche** (_English_: planning surface):
+Die Ansicht der offenen *Releases* im *Feature Backlog*: links der Backlog als Baum aus Epics, Features und Tickets, rechts je offenem Release eine Bahn in der Reihenfolge der Versionen. Eine Karte auf eine Bahn ziehen nimmt sie in den Umfang; Positionen gibt es nicht. Züge werden gesammelt und erst mit „Speichern …“ nach dem Diff aller betroffenen Dateien geschrieben. Veröffentlichte und abgesagte Releases stehen unter „Abgeschlossen“.
+_Avoid_: Board (das ordnet Tickets nach Spalten), Roadmap, Canvas
+_English_: planning surface
+
+**Freigabekriterium** (_English_: release criterion):
+Eine Bedingung, die vor dem Veröffentlichen eines *Releases* erfüllt sein soll: ein Eintrag in `criteria` seiner Datei, mit Titel und entweder dem Bezug auf ein *Ticket*, dann kommt der Stand von dort, oder `done`, dann wird es von Hand abgehakt. Ein Ticket, das es nicht gibt, heißt „nicht gefunden“ und zählt als nicht erfüllt. Steht im Reiter „Freigabe“.
+Nicht das Akzeptanzkriterium eines Tickets und nicht die *Freigabe* im Studio.
+_Avoid_: Akzeptanzkriterium, Gate, Checkliste
+_English_: release criterion
+
+**Meldung** (am Release, _English_: report):
+Ein *Ticket*, das nach dem Veröffentlichen zu einem *Release* gemeldet und ihm von Hand zugeordnet wurde: eine Kennung `<bereich>/NN` in `follow_ups` der Release-Datei, dem einzigen Feld in deren Kopf, das Minimap an einem veröffentlichten Release noch schreibt. Von selbst kommt nichts dazu.
+_Avoid_: Bug (das ist ein Typ des Tickets), Nachtrag, Folgeticket
+_English_: report
+
 **Idee** (_English_: idea):
 Der Anfang eines Vorhabens auf Ebene des Produkts (warum, für wen), vor jedem Feature: eine Datei `.scratch/ideen/NN-slug.md` mit Titel, Beschreibung und Status. Ein Feature nennt seine Ideen mit `ideas:` in seiner `spec.md`; die Idee listet nichts. Status als Wort: *offen*, *verfolgt* (ein Feature nennt sie), *umgesetzt* (alle ihre Features geschlossen), *verworfen*; geschrieben werden nur *offen* und *verworfen*. Eine Idee ohne Feature heißt auf der *Projektkarte* *unerkundet*. Was die Ideation des Studios erzeugt, heißt in Doku und Code *Entwurf*, auch wenn das Studio „Neue Idee“ anbietet. Siehe [ADR 0036](docs/adr/0036-ideen-und-pull-requests-in-markdown.md).
 _Avoid_: Vorhaben, Wunsch, Epic (für eine Idee)
@@ -267,6 +289,16 @@ _English_: Idea
 Die Seite, die den Ordner von der *Idee* bis zum Merge zeigt: je Idee eine Bahn, Spalten Idee, Feature, Ticket, Session, Worktree und Pull Request, in den Zoomstufen *Weit* und *Nah*; dazu die Liste mit denselben Daten. Eine Auswahl zeigt ihre *Herkunft* (links davon) und *Folgen* (rechts davon). Die Karte liest nur. Ihre kleine Übersicht mit Sichtfenster unten links heißt *Übersicht der Karte*. Spec `.scratch/projektkarte/spec.md`.
 _Avoid_: Karte (allein, das ist die Karte eines Tickets im Board), Minimap (das ist die App), Graph, Canvas
 _English_: Project map
+
+**Azure-DevOps-Verbindung**:
+Mit welchem Projekt in Azure DevOps ein Ordner verbunden ist: der Name der Organisation und das Projekt. Sie steht in `.minimap/azure-devops/connection.json` und ist über das Repository geteilt. An den Dienst geht erst etwas, wenn der Nutzer sie auf diesem Rechner *bestätigt* hat; eine nur geteilte ist *unbestätigt*. „Trennen“ löscht Datei und Bestätigung, das **Backlog-Abbild** bleibt. Nicht verwechseln mit **Verbindung** (Für Entwickler), dem Client des Hauptprozesses. Im Code `AzureConnection` (`src/shared/azure-devops/connection.ts`). Siehe ADR 0057.
+_Avoid_: Verbindung (allein, außerhalb der Seite „Azure DevOps“), Konto, Login
+_English_: Azure DevOps connection
+
+**Backlog-Abbild**:
+Die offenen Work Items eines Projekts in Azure DevOps als Dateien im Ordner, je Work Item eine: `.minimap/azure-devops/backlog/<id>.md`. *Abrufen* bringt sie auf den Stand von Azure DevOps und entfernt, was dort erledigt ist; geschrieben wird nur in diese Richtung. Eine *von Hand geänderte* Datei überschreibt der Abruf nur nach einer Rückfrage. Hat das Projekt mehrere Teams, zeigt der Umschalter „Team“ davon das *Backlog eines Teams*: die Work Items aus dessen Bereichen und Backlog-Iteration. Work Items sind keine **Tickets** und erscheinen nicht auf dem Board. Siehe ADR 0057.
+_Avoid_: Backlog (allein), Synchronisation, Import (der übernimmt einmal in Tickets), Feature Backlog
+_English_: backlog mirror
 
 **Import** (Anforderungen):
 Das einmalige Übernehmen fremder Anforderungen aus einem Ordner mit Markdown-Dateien (etwa einem Obsidian-Vault) in den Basisordner, über „Anforderungen importieren …“ im *Feature Backlog*. Je gefundenem Typ wählt der Nutzer Epic, Feature, Ticket oder „Nicht importieren“; der Elternteil kommt aus einem Feld der Frontmatter, nicht aus Ordnern. Der Import schreibt nur neue Dateien und neue Epics, nie in die Quelle, und gleicht danach nichts mehr ab. Was er anlegt, trägt in der Frontmatter `imported_from` (Pfad der Quelldatei relativ zur Quelle), Tickets dazu `source_id`; ein zweiter Import derselben Quelle überspringt diese Dateien und legt nichts doppelt an. Die übrige Frontmatter der Quelle steht im Abschnitt `## Herkunft` der Datei; das ist nicht die *Herkunft* einer Session. Spec `.scratch/workflow-board/specs/anforderungen-importieren.md`.
@@ -346,8 +378,12 @@ _Avoid_: Fabrik, Schwarm
 Die Sitzung, die den Skill `factory` ausführt. Sie schneidet das Vorhaben, verteilt es, entscheidet, was der Plan hergibt, und berichtet dem Nutzer; sie baut und mergt nicht. Nur in Skills und Doku.
 _Avoid_: Haupt-Orchestrator
 
+**Leitstand**:
+Die Seite, auf der der Nutzer eine *Factory* überblickt und steuert: Kurzfassung, Fortschritt des ganzen Vorhabens, was hakt, was er entscheiden muss, und Knöpfe für Antwort und Tempo. Ein privates Artefakt außerhalb der App, das `npm run leitstand` aus den Laufdateien baut; als PDF hängt es an Berichten.
+_Avoid_: Statusseite, Dashboard
+
 **Fachbereich**:
-Eine Cloud-Sitzung der *Factory* mit einer Aufgabe, etwa Bau, Review, Improvement oder Release Readiness. Sie leitet ihre Unteragenten selbst; hier heißt sie auch Orchestrator, anders als der *Orchestrator* des Autopilots.
+Eine Cloud-Sitzung der *Factory* mit einer Aufgabe, etwa Bau, Merge, Review, Improvement oder Release Readiness. Sie leitet ihre Unteragenten selbst; hier heißt sie auch Orchestrator, anders als der *Orchestrator* des Autopilots.
 _Avoid_: Rolle, *Bereich* (der ordnet Tickets)
 
 **Auslöserspalte**:

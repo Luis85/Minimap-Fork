@@ -11,8 +11,10 @@ import type { MigrationCommand, MigrationResult } from '../../shared/agent-inbox
 import type { InboxSnapshot } from '../../shared/agent-inbox/model'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { Disposable } from '../ports/disposable'
-import type { OpenInboxJournal } from '../ports/inbox-journal'
+import type { OpenDeliveryJournal, OpenInboxJournal } from '../ports/inbox-journal'
 import type { Logger } from '../ports/logger'
+import { createRetry } from '../../shared/util/retry'
+import { createDeliveryFollows } from './delivery-follow'
 import { DeliveryEngine } from './delivery-engine'
 import type { DeliveryRuntime } from './delivery-turn'
 import { inspectSessionIds, loadDeliveryJournal, type DeliveryJournal } from './delivery-journal'
@@ -43,34 +45,52 @@ type WatchInbox = (
 ) => Disposable & { read(): Promise<InboxSnapshot> }
 
 interface DeliveryServiceParts extends DeliveryRuntime {
-  openJournal: OpenInboxJournal
+  openJournal: OpenDeliveryJournal & Pick<OpenInboxJournal, 'inspect'>
   watchInbox: WatchInbox
   log: Pick<Logger, 'error'>
 }
 
 class EnvironmentDelivery {
   readonly listeners = new Set<Listener>()
-  readonly engine: Promise<DeliveryEngine | undefined>
+  /** Der Zusteller, oder keiner ohne Journal; nach `waits` ein neuer Versuch. */
+  engine: Promise<DeliveryEngine | undefined>
+  /** Das Journal war gerade nicht zu öffnen (`busy`): Solange jemand den Ordner verfolgt, versucht es sich erneut. */
+  waits = false
   private current: DeliveryEngine | undefined
   private journal: DeliveryJournal | undefined
   private watch: Disposable | undefined
   private generation = 0
   private timer: NodeJS.Timeout | undefined
+  private readonly retry = createRetry(() => {
+    this.unwatch()
+    this.follow()
+  }, Infinity)
 
   private readonly root: AbsolutePath
   private readonly parts: DeliveryServiceParts
   private readonly observers: ReadonlySet<DeliveryObserver>
+  private readonly remember: (id: SessionId) => void
+  /** Ordner, in denen ein Notstopp auf ihr Journal wartet. */
+  private readonly stopped: Set<AbsolutePath>
 
   constructor(
     root: AbsolutePath,
     parts: DeliveryServiceParts,
     remember: (id: SessionId) => void,
-    observers: ReadonlySet<DeliveryObserver>
+    observers: ReadonlySet<DeliveryObserver>,
+    stopped: Set<AbsolutePath>
   ) {
     this.root = root
     this.parts = parts
     this.observers = observers
-    this.engine = this.open(remember)
+    this.remember = remember
+    this.stopped = stopped
+    this.engine = this.start()
+  }
+
+  private start(): Promise<DeliveryEngine | undefined> {
+    this.waits = false
+    return this.open()
       .catch((error: unknown) => {
         this.parts.log.error('Inbox-Journal öffnen', error)
         return undefined
@@ -82,15 +102,22 @@ class EnvironmentDelivery {
       })
   }
 
-  private async open(remember: (id: SessionId) => void): Promise<DeliveryEngine | undefined> {
-    const journal = await loadDeliveryJournal(this.parts.openJournal, this.root, remember)
-    if ('reason' in journal) return undefined
+  private async open(): Promise<DeliveryEngine | undefined> {
+    const journal = await loadDeliveryJournal(this.parts.openJournal, this.root, this.remember)
+    if ('reason' in journal) {
+      this.waits = journal.reason === 'busy'
+      if (this.waits && this.watch) this.retry.later()
+      return undefined
+    }
+    this.retry.stop()
     this.journal = journal
     const engine = new DeliveryEngine(this.root, journal, this.parts, (snapshot) => {
       for (const listener of this.listeners) listener(snapshot)
       for (const observer of this.observers) observer.changed(this.root, snapshot)
     })
     await engine.initialize()
+    // Bevor der erste Turn beginnen kann: Der Notstopp kam, als die Pause noch nicht zu speichern war.
+    if (this.stopped.delete(this.root)) await engine.manage({ action: 'emergency' })
     this.current = engine
     return engine
   }
@@ -111,6 +138,7 @@ class EnvironmentDelivery {
 
   follow(): void {
     if (this.watch) return
+    if (this.waits) this.engine = this.start()
     const generation = ++this.generation
     let revision = -1
     const receive = (snapshot: InboxSnapshot) => {
@@ -140,12 +168,17 @@ class EnvironmentDelivery {
     this.timer.unref()
   }
 
-  unfollow(): Promise<void> {
+  private unwatch(): void {
     this.generation++
     if (this.timer) clearInterval(this.timer)
     this.timer = undefined
     this.watch?.dispose()
     this.watch = undefined
+  }
+
+  unfollow(): Promise<void> {
+    this.unwatch()
+    this.retry.stop()
     return this.engine.then((engine) => engine?.suspend()).then(() => undefined)
   }
 
@@ -162,6 +195,17 @@ export function createInboxDelivery(parts: DeliveryServiceParts) {
   const stopping = new Map<AbsolutePath, number>()
   const isStopping = (root: AbsolutePath): boolean => stopping.has(root)
   const runtime: DeliveryServiceParts = { ...parts, stopping: isStopping }
+  /** Ordner, in denen ein Notstopp kam, bevor die Zustellung ihr Journal hatte. */
+  const stopped = new Set<AbsolutePath>()
+  let stops = 0
+  const follows = createDeliveryFollows({
+    stops: () => stops,
+    stopped: (root) => void stopped.add(root),
+    changed(root) {
+      for (const observer of observers) observer.changed(root, emptyDeliverySnapshot)
+    },
+    log: parts.log
+  })
   let ending = false
   let shutdown: Promise<void> | undefined
   const sessionIds = new Set<SessionId>()
@@ -172,7 +216,7 @@ export function createInboxDelivery(parts: DeliveryServiceParts) {
 
   function subscribe(root: AbsolutePath, onChange: Listener): Disposable {
     if (ending) return { dispose() {} }
-    const entry = environments.get(root) ?? new EnvironmentDelivery(root, runtime, remember, observers)
+    const entry = environments.get(root) ?? new EnvironmentDelivery(root, runtime, remember, observers, stopped)
     environments.set(root, entry)
     entry.listeners.add(onChange)
     entry.follow()
@@ -185,13 +229,17 @@ export function createInboxDelivery(parts: DeliveryServiceParts) {
   }
 
   async function emergency(): Promise<DeliveryCommandResult> {
+    stops++
     const roots = [...environments]
     for (const [root] of roots) stopping.set(root, (stopping.get(root) ?? 0) + 1)
     for (const [root] of roots) for (const observer of observers) observer.emergency(root)
     const results = await Promise.all(
       roots.map(async ([root, environment]) => {
         try {
-          return (await environment.emergency()) ?? unavailable
+          const result = await environment.emergency()
+          if (result) return result
+          stopped.add(root)
+          return unavailable
         } finally {
           const left = (stopping.get(root) ?? 1) - 1
           if (left) stopping.set(root, left)
@@ -226,6 +274,14 @@ export function createInboxDelivery(parts: DeliveryServiceParts) {
       return count
     },
     subscribe,
+    /** Der Weg zu einem Abo aus dem Ordner eines Fensters; gerade gesperrt, holt er es von selbst nach. */
+    follow: follows.follow,
+    arrived: follows.arrived,
+    /**
+     * Wird in diesem Stamm nur gerade nicht zugestellt, etwa während eines Commits? Dann versucht es die Zustellung von
+     * selbst erneut. Beim gewöhnlichen Öffnen, solange noch niemand abgewiesen wurde, gilt das nicht.
+     */
+    waits: (root: AbsolutePath): boolean => environments.get(root)?.waits || follows.waits(root),
     observe(observer: DeliveryObserver): Disposable {
       observers.add(observer)
       return { dispose: () => void observers.delete(observer) }
@@ -234,11 +290,13 @@ export function createInboxDelivery(parts: DeliveryServiceParts) {
     stopping: isStopping,
     /**
      * Ist das Journal dieses Ordners nicht verfügbar? Es ließ sich nicht öffnen, oder eine Zeile ging nicht hinein; bis
-     * zum Neustart beginnt dann nichts. Ein Ordner, den die Zustellung noch nicht kennt, ist kein solcher Fall.
+     * zum Neustart beginnt dann nichts. Ein Ordner, den die Zustellung noch nicht kennt, ist kein solcher Fall, auch
+     * keiner, dessen Journal nur gerade gesperrt ist (`waits`).
      */
     async journalFailed(root: AbsolutePath): Promise<boolean> {
       const entry = environments.get(root)
-      return !!entry && !(await entry.engine)?.snapshot().journalAvailable
+      const engine = await entry?.engine
+      return !!entry && !entry.waits && !engine?.snapshot().journalAvailable
     },
     async read(root: AbsolutePath): Promise<DeliverySnapshot> {
       return (await environments.get(root)?.engine)?.snapshot() ?? emptyDeliverySnapshot
@@ -265,6 +323,7 @@ export function createInboxDelivery(parts: DeliveryServiceParts) {
     },
     shutdown(): Promise<void> | void {
       ending = true
+      follows.dispose()
       if (!environments.size) return
       shutdown ??= Promise.all([...environments.values()].map((env) => env.close())).then(() => undefined)
       return shutdown

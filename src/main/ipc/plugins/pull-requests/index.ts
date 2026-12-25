@@ -7,6 +7,7 @@ import type { CoreFields } from '../core-fields'
 import { pullRequestsWithContract } from '../../../../shared/plugins/pull-requests/contract'
 import { autopilotTemplates } from '../../../../shared/plugins/pull-requests/autopilots'
 import { pullRequests } from '../../../../shared/contract/pull-requests'
+import type { AbsolutePath } from '../../../../shared/brands'
 import type { WindowRegistry } from '../../../ports/window-registry'
 import type { Connection } from '../../../ports/connection'
 import type { Settings } from '../../../settings'
@@ -16,13 +17,17 @@ import type { MachineLabels } from '../../../costs'
 import {
   createPullRequestClaims,
   createPullRequests,
+  createReads,
   createRecordFeatures,
   ensurePersonal,
+  sourcePlatform,
   type PrParts
 } from '../../../pull-requests'
 import { packageTickets, type PackageSources } from '../../routes/package-sources'
+import type { Capabilities } from '../capabilities'
 import type { CoreContext } from '../core-context'
 import { defineMainPlugin } from '../define'
+import { whileOpen, type ConnectionScopes } from '../../../page/connection-scope'
 import { createPullRequestEvents } from './events'
 import { pullRequestSessions } from './sessions'
 import { pullRequestViews } from './view'
@@ -43,9 +48,19 @@ interface PullRequestsCore {
   registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>
   /** „Pull Requests zugleich“ und der Abstand der Abfragen (workflows/86). */
   settings: Pick<Settings, 'get' | 'onSet'>
+  scopes: Pick<ConnectionScopes, 'scopeOf'>
+  capabilities?: Pick<Capabilities, 'get'>
 }
 
 type Context = CoreContext<PullRequestsCore, Record<never, never>, typeof pullRequestsWithContract>
+
+/** GitHub und die Plattform einer Erweiterung; deren Anbieter fragt jeder Aufruf neu. */
+function everyPlatform({ ports, capabilities }: PullRequestsCore): PrParts['ports']['pullRequestGit'] {
+  const source = () => capabilities?.get('pull-request-source')
+  return (
+    ports.pullRequestGit.withPlatform?.((env) => sourcePlatform(source, env as AbsolutePath)) ?? ports.pullRequestGit
+  )
+}
 
 export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
   fields: {
@@ -58,6 +73,8 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
     boardConfig: true,
     ports: { pullRequestGit: true, prPersonalGit: true },
     autopilot: { touch: true },
+    scopes: { scopeOf: true },
+    capabilities: { get: true },
     machine: { identity: true },
     registry: { environmentOf: true, environmentPages: true },
     settings: { get: true, onSet: true }
@@ -66,6 +83,7 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
     const { core } = context
     const service = createPullRequests({
       ...core,
+      ports: { ...core.ports, pullRequestGit: everyPlatform(core) },
       packageTickets: (root, target, id) => packageTickets(core, root, target, id)
     })
     const claims = createPullRequestClaims({
@@ -88,6 +106,7 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
     context.own({ dispose: unlisten })
     return {
       service: { ...service, claims, stands, watch, features },
+      reads: context.own(createReads()),
       view: pullRequestViews(core, service),
       sessions: pullRequestSessions(service)
     }
@@ -97,9 +116,13 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
     'pull-request-view': ({ provided }) => provided.view,
     'pull-request-sessions': ({ provided }) => provided.sessions
   },
-  routes(router, { core }, { provided: { service } }) {
+  routes(router, { core }, { provided: { service, reads } }) {
     const root = (sender: Connection) => core.registry.environmentOf(sender)?.path
     const absent = { reason: 'unavailable' } as const
+    const readKey = ({ id }: Connection, read: string) => id + ' ' + read
+    /** Ein Abruf dieses Fensters: Er endet mit ihm, mit `cancel` und mit der Erweiterung. */
+    const reading = <T>(sender: Connection, read: string, work: (signal: AbortSignal) => Promise<T>): Promise<T> =>
+      whileOpen(core.scopes.scopeOf(sender), (window) => reads.run(readKey(sender, read), window, work))
     return {
       pullRequests: router.area(pullRequests, {
         workflows: (input, sender) => {
@@ -145,10 +168,28 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
           if ('value' in outcome) await service.watch.readNow(path)
           return outcome
         },
-        inspect: ({ id }, sender) => {
+        fetchCommits: ({ id }, sender) => {
           const path = root(sender)
-          return path ? service.inspect(path, id) : Promise.resolve(absent)
+          return path ? service.fetchCommits(path, id) : Promise.resolve(absent)
         },
+        inspect: ({ id, call, local }, sender) => {
+          const path = root(sender)
+          return path
+            ? reading(sender, 'inspect ' + call, (signal) => service.inspect(path, id, signal, local))
+            : Promise.resolve(absent)
+        },
+        sync: async (_, sender) => {
+          const path = root(sender)
+          if (!path) return absent
+          const outcome = await reading(sender, 'sync', (signal) => service.sync(path, signal))
+          if (!('value' in outcome)) return outcome
+          core.autopilot.touch(path)
+          // Derselbe Vergleich wie im Takt: So meldet Minimap nichts doppelt und übergeht nichts (workflows/71).
+          void service.watch.readNow(path)
+          return outcome
+        },
+        cancel: (input, sender) =>
+          reads.cancel(readKey(sender, input.read === 'sync' ? 'sync' : 'inspect ' + input.call)),
         create: (input, sender) => {
           const path = root(sender)
           return path ? service.create(path, input) : Promise.resolve(absent)
@@ -157,10 +198,9 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
           const path = root(sender)
           if (!path) return absent
           const outcome = await service.change(path, revision, action)
-          if ('value' in outcome && action.kind !== 'link-session') core.autopilot.touch(path)
-          // Derselbe Vergleich wie im Takt: So meldet Minimap nichts doppelt und übergeht nichts (workflows/71).
-          if ('value' in outcome && (action.kind === 'sync' || action.kind === 'fastlane'))
-            void service.watch.readNow(path)
+          if ('reason' in outcome) return outcome
+          if (action.kind !== 'link-session') core.autopilot.touch(path)
+          if (action.kind === 'fastlane') void service.watch.readNow(path)
           return outcome
         }
       })

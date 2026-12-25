@@ -32,7 +32,7 @@
  *   Nachricht schon beantwortet, schreibt der Chat keine zweite Antwort (`AgentChats.reply`).
  * - **Gerade nicht festzustellen (AGENT-N2):** Während eines Commits (`.git/index.lock`) ist nicht zu sagen, wem die
  *   Adresse gehört oder was offen ist. Der Agent wartet wie bei einem Profil, fragt aber von selbst bald erneut
- *   (`retry.ts`). Laufendes bleibt sichtbar und lässt sich stoppen; mit dem letzten Fenster endet auch das Fragen.
+ *   (`src/shared/util/retry.ts`). Laufendes bleibt sichtbar und lässt sich stoppen; mit dem letzten Fenster endet auch das Fragen.
  */
 import { readBehavior, type AgentDefinition, type BehaviorNode } from '../../shared/agents/model'
 import { agentStatus, agentWork, type Hold } from '../../shared/agents/overview'
@@ -59,7 +59,7 @@ import { createHalts } from './halts'
 import { openAgentJournal, type AgentJournal } from './journal'
 import { createPauses, isHalted } from './pauses'
 import { replyText } from './reply-text'
-import { createRetry, type Retry } from './retry'
+import { createRetry, type Retry } from '../../shared/util/retry'
 import { think, type ThoughtSession } from './think'
 import type { AgentThoughts } from './thought'
 

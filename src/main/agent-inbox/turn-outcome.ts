@@ -2,8 +2,8 @@
 import type { DeliveryReason } from '../../shared/agent-inbox/delivery'
 import type { TurnDecision, TurnInput } from '../../shared/agent-provider'
 import type { SessionId } from '../../shared/brands'
+import { readTurn } from '../../shared/turn-reader'
 import type { AgentTurns } from '../ports/agent-provider'
-import { readTurn } from '../ports/turn-reader'
 
 /** `sessionEnded`: Der Anbieter hat die Session nach dem Turn verworfen (agent-inbox/61). */
 export type TurnOutcome = ({ decision: TurnDecision } | { reason: DeliveryReason }) & {
@@ -18,7 +18,13 @@ export async function collectTurn(
   onText: (chunk: string) => void,
   onSessionBound?: (sessionId: SessionId) => void
 ): Promise<TurnOutcome> {
-  const read = await readTurn(turns, input, signal, { onText, onSessionBound })
+  const read = await readTurn(() => turns.startTurn(input, signal), input.session, {
+    // Nach dem Abbruch zeigt niemand mehr Text.
+    onText: (chunk) => {
+      if (!signal.aborted) onText(chunk)
+    },
+    onSessionBound
+  })
   return 'reason' in read ? read : { ...read.end, sessionEnded: read.sessionEnded }
 }
 

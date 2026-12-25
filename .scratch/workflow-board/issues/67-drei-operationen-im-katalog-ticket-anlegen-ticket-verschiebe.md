@@ -34,3 +34,4 @@ Baut auf Pull Request #351 auf (agenten-zugriff/24). Der Präfix ist `board.` (E
   - Prüfung: standard · Unit-Test des Katalogs: Kennungen, Stufen und Gründe; `AGENT_API_VERSION` ist um eine Nebennummer erhöht · manual
 
 ## Comments
+- 2026-12-25 (Entscheidung des Nutzers): E275: Ein Aufrufer mit `control` darf `ready-for-agent` setzen und in die Auslöserspalte ziehen; die Beschreibung nennt die Folge. Die Tagesgrenze baut [workflows/91](../../workflows/issues/91-starts-je-tag-auch-fuer-ausloeser-durch-tickets.md), sie hält dieses Ticket nicht auf.

@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 3 · Entscheidungen 84, 86, 107, 145
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 3 · Entscheidungen 84, 86, 107, 145, 268
 
 **Anforderungen:** A3, A11, A26
 
@@ -30,7 +30,10 @@ Stand nach Pull Request #351: `src/shared/agent-api/caller.ts` kennt `minimap-ag
   - Prüfung: critical · Test: `owner` ruft `interactions.create` und fragt die Liste · manual
 - [ ] Das Fenster abonniert einen Strom des Katalogs über dasselbe Tor (`gate.subscribe`, 38) und bekommt Momentaufnahme und Änderungen in Folge; endet die Verbindung des Fensters, endet das Abonnement, und der Kern hält keinen Abonnenten mehr.
   - Prüfung: standard · Test mit einem Strom aus `tests/fakes/`: Zahl der Abonnenten ist nach dem Schließen und nach dem Neuladen des Fensters 0 · manual
+- [ ] Ruft `owner` eine der acht Operationen, mit denen ein Agent dem Menschen etwas vorschlägt oder zeigt (`open.view`, `open.file`, `open.session`, `open.ticket`, `go.back`, `view.highlight`, `autopilots.propose`, `autopilots.withdraw`), weist das Tor den Aufruf mit einem geschlossenen Grund ab, bevor ein Handler läuft; es entsteht weder Vorschlag noch Rückfrage (E268). `autopilots.list` bleibt für `owner` offen. Die Liste ist geschlossen: Eine neue Operation kommt nur mit einer Entscheidung dazu.
+  - Prüfung: critical · Test je Operation: `owner` bekommt den Grund, der Handler läuft nicht; Test: `autopilots.list` antwortet `owner`; Test: Ein Agent mit der nötigen Stufe ruft die acht wie vorher; Test, der die Liste festhält · manual
 
 ## Comments
 
 - 2026-12-25 (Entscheidung des Art-Directors): Zum Umfang gehört auch der Weg eines Stroms über das Fenster (38, „What to build“): Es abonniert über dasselbe Tor (`gate.subscribe`), und mit der Verbindung des Fensters endet das Abonnement.
+- 2026-12-25 (Prüfung der Einordnung von #79, PLAN79-5): E268 stand im Plan, aber nicht hier. Das letzte Kriterium trägt es nach; die übrigen bleiben unverändert.

@@ -119,6 +119,10 @@ async function leseGemergte(root: string): Promise<[number, Angaben][]> {
   return gelesen.success ? gelesen.output.map(({ number, body }) => [number, angabenAus(body)]) : []
 }
 
+/** Die Nummer bei GitHub aus einem Datensatz, `0` ohne; andere Plattformen zählen ihre PRs selbst. */
+export const nummerAus = (datensatz: string): number =>
+  Number(/^github:\r?\n(?: .*\n)*? {2}number: (\d+)\r?$/m.exec(datensatz)?.[1] ?? 0)
+
 /** Die Angaben je Pull Request: von GitHub, sonst aus den Datensätzen; nicht jeder Pull Request hat einen. */
 export async function leseAngaben(root: string): Promise<Map<number, Angaben>> {
   const ordner = join(root, '.minimap/pull-requests')
@@ -126,7 +130,7 @@ export async function leseAngaben(root: string): Promise<Map<number, Angaben>> {
   const eintraege = await Promise.all(
     (await namen(ordner)).map(async (name) => {
       const inhalt = (await text(join(ordner, name))) ?? ''
-      return [Number(/^ {2}number: (\d+)$/m.exec(inhalt)?.[1] ?? 0), angabenAus(inhalt)] as const
+      return [nummerAus(inhalt), angabenAus(inhalt)] as const
     })
   )
   return new Map([...eintraege.filter(([nummer]) => nummer), ...(await gemergte)])
