@@ -151,7 +151,7 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
     environment: string & v.Brand<"AbsolutePath">;
     checkout: string & v.Brand<"CheckoutId">;
 }> | CoreEventEntry<"git.status-changed", {
-    state: "conflict" | "changes" | "clean" | "operation";
+    state: "conflict" | "changes" | "operation" | "clean";
     environment: string & v.Brand<"AbsolutePath">;
     checkout: string & v.Brand<"CheckoutId">;
 }> | CoreEventEntry<"git.upstream-changed", {

@@ -14,6 +14,7 @@ import { absolutePath } from '@src/shared/brands'
 import { operationRequest } from '@src/shared/contract/operation-request'
 import { view as viewContract } from '@src/shared/contract/view'
 import { de } from '@src/shared/i18n/de'
+import { noCatalog } from '@tests/fakes/agent-catalog'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
 import type { FakePage } from '@tests/fakes/connection'
 import { windowlessCore } from '@tests/fakes/core-status'
@@ -21,9 +22,9 @@ import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { fakeViewWindows, noShow } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
+import { FACES, facesOver } from '@tests/support/agent-api-faces'
 import { agentId, U } from '@tests/support/agent-api-example'
 import { routeHarness } from '@tests/support/route-harness'
-import { FACES, facesOver } from './faces.testutil'
 
 const V = absolutePath('/v')
 const ending: (() => unknown)[] = []
@@ -44,6 +45,7 @@ function setup() {
   const handlers = agentApiHandlers({
     ...noShow,
     autopilots: noProposals,
+    catalog: noCatalog,
     views,
     capture: fakeWindowCapture().capture,
     ecsModel: noEcsModel,

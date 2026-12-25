@@ -15,6 +15,7 @@ import type { ViewReport } from '@src/shared/agent-api/view'
 import { absolutePath } from '@src/shared/brands'
 import { de } from '@src/shared/i18n/de'
 import { MCP_REPLY_MAX_BYTES } from '@src/shared/mcp/tool-content'
+import { noCatalog } from '@tests/fakes/agent-catalog'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
 import { agentId } from '@tests/support/agent-api-example'
 import { windowlessCore } from '@tests/fakes/core-status'
@@ -49,6 +50,7 @@ function setup(windows: Record<number, FakeWindow> = { 1: hiDpi }) {
     capture: shots.capture,
     ecsModel: noEcsModel,
     core: windowlessCore(),
+    catalog: noCatalog,
     words: () => words,
     now: () => new Date('2026-12-20T10:12:04Z')
   })

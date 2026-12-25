@@ -2,6 +2,7 @@
  * Die Vorschläge der Agenten (workflows/78) vom Tor bis zum Fenster: das echte Tor mit dem echten Dienst über Dateien
  * und App-Daten im Speicher, die Route eines Fensters und ein Laufmonitor derselben Umgebung.
  */
+import { noCatalog } from '@tests/fakes/agent-catalog'
 import { freeTickets } from '@tests/fakes/ticket-claims'
 import { vi } from 'vitest'
 import { agentApiHandlers, createAccessRegister, createAgentApiGate } from '@src/main/agent-api'
@@ -105,6 +106,7 @@ export function proposalHarness({
       capture: fakeWindowCapture().capture,
       ecsModel: noEcsModel,
       core: windowlessCore(),
+      catalog: noCatalog,
       autopilots: { proposals: () => service, nameOf },
       words: () => ({ page: de.sidebar.pageContext, status: de.status })
     }),

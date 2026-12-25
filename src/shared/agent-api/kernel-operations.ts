@@ -3,8 +3,8 @@
  * `view.windows` und `view.show` (agenten-zugriff/08) und `view.capture` (agenten-zugriff/09), Anwendungsfall 2 mit
  * `open.*`, `go.back` und `view.highlight` (agenten-zugriff/10), das ECS mit `ecs.*` (studio-ecs/33, 35),
  * „Einen Autopiloten vorschlagen“ mit `autopilots.*` (workflows/78), „Sehen, wie es dem Kern geht“ mit `core.status`
- * (agenten-zugriff/34). Den Handler je Operation verlangt das Register im
- * Hauptprozess (`src/main/agent-api/handlers.ts`) beim Übersetzen.
+ * (agenten-zugriff/34), „Herausfinden, was Minimap kann“ mit `catalog.*` (agenten-zugriff/39). Den Handler je Operation
+ * verlangt das Register im Hauptprozess (`src/main/agent-api/handlers.ts`) beim Übersetzen.
  *
  * Eine Kern-Erweiterung nennt ihre Operationen in `definePlugin`, nicht hier; der ganze Katalog steht in `./catalog.ts`.
  */
@@ -19,6 +19,7 @@ import {
 } from './operations/show-the-human-something'
 import { ecsEditOperation, ecsInspectOperation, ecsListOperation, ecsSimulateOperation } from './operations/ecs'
 import { ecsExplainOperation, ecsReplayOperation } from './operations/ecs-decision'
+import { catalogDescribe, catalogList } from './operations/find-out-what-minimap-can-do'
 import { autopilotEvents, autopilotList, autopilotPropose, autopilotWithdraw } from './operations/propose-an-autopilot'
 import { coreStatus } from './operations/see-how-the-core-is'
 import { viewCapture, viewShow, viewWindows } from './operations/see-what-the-human-sees'
@@ -44,7 +45,9 @@ export const KERNEL_OPERATIONS = [
   autopilotList,
   autopilotPropose,
   autopilotWithdraw,
-  coreStatus
+  coreStatus,
+  catalogList,
+  catalogDescribe
 ] as const satisfies readonly AgentOperation[]
 
 export type KernelOperations = typeof KERNEL_OPERATIONS

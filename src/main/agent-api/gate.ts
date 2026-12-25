@@ -15,7 +15,8 @@
  * 4. bei einer Operation einer Kern-Erweiterung zuerst der Zugriff in der Umgebung des Aufrufers: Ihr `scope` startet
  *    die Erweiterung, und das soll niemand ohne Stufe auslösen,
  *    dann das Ziel der Operation (`scope` des Handlers: Umgebung des Fensters, „Seite mitsenden“, Eingabe des Nutzers),
- * 5. Zugriff über das Register (`access.check`, Ticket 07), das bei fehlender Stufe die Anfrage anlegt; fehlt das Ziel
+ * 5. Zugriff über das Register (`access.check`, Ticket 07), das bei fehlender Stufe die Anfrage anlegt, außer bei
+ *    `asksForAccess: false` (Ticket 39); fehlt das Ziel
  *    oder liegt es in einer anderen Umgebung, zuerst der Zugriff in der Umgebung des Aufrufers (`unreachable`), damit
  *    ein Aufrufer ohne Stufe nicht erfährt, ob es das Fenster gibt. Für ein Fenster (`owner`, agenten-zugriff/43) fragt
  *    das Tor das Register nie: Für ihn zählt nur, dass das Ziel in seiner Umgebung liegt (`denied`),
@@ -35,6 +36,7 @@
  * `operation-failed`.
  */
 import * as v from 'valibot'
+import type { AccessVerdict } from '../../shared/agent-api/access'
 import type { Caller, HeldCaller, Owner } from '../../shared/agent-api/caller'
 import {
   AGENT_API_REASONS,
@@ -130,10 +132,16 @@ export const callerScope = async ({ caller }: { caller: Caller }): Promise<Acces
   pageIncluded: true
 })
 
+/** Eine Frage an das Register: `check`, das eine Anfrage anlegt, oder `peek`, ohne Wirkung. */
+type AskAccess = (...question: Parameters<AccessRegister['check']>) => AccessVerdict | typeof failed
+
 interface GateParts<C extends OperationCatalog> {
   operations: C
   handlers: OperationHandlers<C>
-  /** `peek` und `onChange` bewachen einen Strom; ohne sie öffnet das Tor keinen (`operation-failed`). */
+  /**
+   * `peek` und `onChange` bewachen einen Strom, `peek` prüft auch eine Operation, die nie anfragt (`asksForAccess`);
+   * ohne sie antwortet das Tor dort `operation-failed`.
+   */
   access: Pick<AccessRegister, 'check'> & Partial<Pick<AccessRegister, 'peek' | 'onChange'>>
   /** Die Operationen der Kern-Erweiterungen (`./contributed-operations.ts`); ohne nur die des Kerns. */
   contributed?: Pick<ContributedOperations, 'operations' | 'handlerFor' | 'onChange' | 'instructionsFor'> | undefined
@@ -200,7 +208,7 @@ async function admitted(
  * Es ist der Nutzer selbst (E86). Die Umgebungen vergleicht es genau, wie `windowFor`; das irrt nur zur sicheren Seite.
  */
 function denied(
-  ask: AccessRegister['peek'],
+  ask: AskAccess,
   { access }: AgentOperation,
   caller: Caller,
   scope: AccessScope
@@ -233,8 +241,17 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
    * dann die Einzelheit dazu.
    */
   async function unreachable(operation: AgentOperation, caller: Caller, refused: Refused): Promise<Refused> {
-    const reason = denied(parts.access.check, operation, caller, await callerScope({ caller }))
+    const reason = denied(askFor(operation), operation, caller, await callerScope({ caller }))
     return reason ? { reason } : refusalFields(refused)
+  }
+
+  /**
+   * Womit eine Operation das Register fragt. Eine mit `asksForAccess: false` fragt es ohne Wirkung, damit keine Anfrage
+   * an den Nutzer entsteht (E184), und fällt nie auf `check` zurück.
+   */
+  function askFor({ asksForAccess }: AgentOperation): AskAccess {
+    if (asksForAccess === false) return parts.access.peek ?? (() => failed)
+    return parts.access.check
   }
 
   /** Der Handler einer Operation einer Kern-Erweiterung, abgebrochen mit `extension-off`, sobald diese ausgeht. */
@@ -264,14 +281,14 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   ): Promise<{ handler: AnyOperationHandler; scope: AccessScope } | Refused> {
     const { caller, signal } = request
     if (!kernel[operation.id]) {
-      const reason = denied(parts.access.check, operation, caller, await callerScope({ caller }))
+      const reason = denied(askFor(operation), operation, caller, await callerScope({ caller }))
       if (reason) return { reason }
     }
     const handler = handlerFor(operation.id, caller.environment)
     if (!handler) return off
     const scope = await handler.scope(request)
     if ('reason' in scope) return unreachable(operation, caller, scope)
-    const reason = denied(parts.access.check, operation, caller, scope)
+    const reason = denied(askFor(operation), operation, caller, scope)
     if (reason) return reason === foreign.reason ? unreachable(operation, caller, foreign) : { reason }
     // Während das Ziel bestimmt wurde, ging der Aufrufer: Der Handler beginnt nicht mehr, niemand liest den Grund.
     if (signal.aborted) return failed
