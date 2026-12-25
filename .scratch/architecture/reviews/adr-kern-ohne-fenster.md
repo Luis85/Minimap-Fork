@@ -59,4 +59,4 @@ Rest für die Tickets, nicht für diesen Commit: Dass `minimap stop` ein interak
 
 ## Die drei Nutzerfragen sind entschieden, 25. Dezember 2026
 
-E260 (`minimap serve` bei ausgeschaltetem Server), E261 (Fenster im Infobereich zählt nicht als offen) und E262 (`minimap token grant` ändert nichts und nennt den Grund) stehen seit `64033fb07` im Plan. Mit den Antworten des Nutzers im Leitstand (13:21 bis 13:22 UTC) verglichen: Sie stimmen überein. Der Merge ändert nur diese drei Zeilen. Ob ADR 0059 und die Tickets 32 bis 35 sie schon tragen, ist noch zu prüfen.
+E260 (`minimap serve` bei ausgeschaltetem Server), E261 (Fenster im Infobereich zählt nicht als offen) und E262 (`minimap token grant` ändert nichts und nennt den Grund) stehen seit `64033fb07` im Plan. Mit den Antworten des Nutzers im Leitstand (13:21 bis 13:22 UTC) verglichen: Sie stimmen überein. Der Merge ändert nur diese drei Zeilen. `960edace9` trägt sie ins ADR 0059 und in die Tickets 32 bis 35, am Diff nachgeprüft: Wortlaut richtig, kein Kriterium geändert, kein Haken gesetzt. **AZ31-6 ist weg.** Offen bleibt AZ31-10 (nach #351).
