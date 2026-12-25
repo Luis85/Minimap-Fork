@@ -4,8 +4,8 @@
  * Akte in `src/main/pull-requests/records.ts` und von den Skills mit `scripts/lib/pr-record.mjs`.
  */
 import * as v from 'valibot'
-import { parse } from 'yaml'
 import { prStages, type PrGithub, type PullRequest } from './pull-requests'
+import { readYamlHead } from './yaml-head'
 
 const words = v.array(v.string())
 const nullable = v.nullish(v.string(), null)
@@ -67,6 +67,8 @@ export interface RecordContent {
   /** Die Blocker mit Art, Grund und Datum; `item.blockers` nennt nur die Verweise. */
   blockers: RecordBlocker[]
   claim: RecordClaim | null
+  /** Das YAML im Kopf hat Fehler oder doppelte Schlüssel, etwa nach einem Konflikt beim Mergen; gelesen ist nur der Rest. */
+  faultyYaml: boolean
 }
 
 function githubOf(github: NonNullable<RecordContent['meta']['github']>): PrGithub {
@@ -107,19 +109,16 @@ function claimOf(meta: RecordContent['meta']): RecordClaim | null {
 }
 
 /**
- * Liest eine Akte der Fassung 2 oder 3. Kein Kopf, YAML mit Verweisen oder ein Verstoß gegen das Schema: `undefined`.
- * Fehler im YAML übergeht `logLevel: 'silent'`; dann gilt, was sich lesen ließ.
+ * Liest eine Akte der Fassung 2 oder 3. Kein Kopf, einer, den `readYamlHead` ablehnt, oder ein Verstoß gegen das Schema:
+ * `undefined`. Fehler im YAML übergeht der Leser; dann gilt, was sich lesen ließ, und `faultyYaml` sagt es.
  */
 export function parseRecord(source: string): RecordContent | undefined {
   const parts = /^---\n([\s\S]+?)\n---\n([\s\S]*)$/.exec(source.replaceAll('\r\n', '\n'))
   if (!parts) return
-  let raw: unknown
-  try {
-    raw = parse(parts[1]!, { maxAliasCount: 0, logLevel: 'silent' })
-  } catch {
-    return
-  }
-  const parsed = v.safeParse(recordSchema, raw)
+  const sound = readYamlHead(parts[1]!, { ignore: 'warnings' })
+  const head = sound ?? readYamlHead(parts[1]!, { ignore: 'errors' })
+  if (!head) return
+  const parsed = v.safeParse(recordSchema, head.data)
   if (!parsed.success) return
   const meta = parsed.output
   const content = parts[2]!
@@ -155,5 +154,5 @@ export function parseRecord(source: string): RecordContent | undefined {
     ...(!Number.isNaN(updatedAt) && { updatedAt })
   }
   const blockers = meta.blocked_by.map((blocker) => v.parse(blockerSchema, blocker))
-  return { meta, item, sections, body, blockers, claim: claimOf(meta) }
+  return { meta, item, sections, body, blockers, claim: claimOf(meta), faultyYaml: !sound }
 }
