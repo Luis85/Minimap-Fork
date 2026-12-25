@@ -3,6 +3,7 @@
  * Konten und Antworten des Dienstes enthalten. Der Dienst trennt „gibt es nicht“ und „kein Recht“ nicht.
  */
 import type { AzureReason } from '../../../shared/azure-devops/reasons'
+import type { AzureRejection } from '../../ports/azure-pull-request-writes'
 
 /** Die Codes des Dienstes und der Status 403 und 404 ohne Anmeldefrage. */
 const NOT_FOUND = /\b(?:TF200016|TF401180|TF401232|VS800075)\b|returned a 40[34] status code/i
@@ -37,6 +38,21 @@ const REFUSED: Readonly<Record<string, AzureReason>> = {
 }
 /** Einen unbekannten Thread meldet der Dienst mit Status 500. */
 const THREAD_MISSING = /"typeKey"\s*:\s*"CommentThreadNotFoundException"/
+
+/** Ablehnungen beim Anlegen und Abschließen, am Dienst gesehen (azure-devops/11); ein Entwurf kommt mit Status 500. */
+const REJECTED: Readonly<Record<string, AzureRejection>> = {
+  GitPullRequestExistsException: 'exists',
+  GitPullRequestStaleException: 'stale',
+  GitPullRequestDraftCannotCompleteException: 'blocked',
+  GitPullRequestUpdateRejectedByPolicyException: 'blocked'
+}
+
+/** Was der Dienst beim Namen ablehnt, gleich mit welchem Status; `undefined` bei jeder anderen Antwort. */
+export function rejectionOf(stderr: string): AzureRejection | undefined {
+  if (HTTP.exec(stderr)?.[2] !== '(') return undefined
+  const typeKey = /"typeKey"\s*:\s*"(\w+)"/.exec(stderr)?.[1] ?? ''
+  return Object.hasOwn(REJECTED, typeKey) ? REJECTED[typeKey] : undefined
+}
 
 /** Aus dem Fehlertext eines schreibenden `az rest`: nur, was sicher nichts geschrieben hat, ist ein anderer Grund. */
 export function writeRefusalOf(stderr: string): AzureReason | 'maybe-written' {

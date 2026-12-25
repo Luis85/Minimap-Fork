@@ -1,4 +1,4 @@
-/** Schreiben an Pull Requests über `az rest` (azure-devops/10): Argumente, Body und wann der Ausgang unbekannt ist. */
+/** Schreiben an Pull Requests über `az rest` (azure-devops/10 und 11): Argumente, Body und wann der Ausgang unbekannt ist. */
 import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -40,6 +40,17 @@ const calls = (): Call[] => {
     return { args, body }
   })
 }
+const head = 'a'.repeat(40)
+const pullRequest = {
+  pullRequestId: 12,
+  title: 'CSV',
+  status: 'completed',
+  sourceRefName: 'refs/heads/feature/csv',
+  targetRefName: 'refs/heads/main',
+  lastMergeSourceCommit: { commitId: head },
+  createdBy: { id: 'k', displayName: 'Kim' },
+  repository: { name: 'app & co' }
+}
 const json = (value: unknown) => ({ stdout: JSON.stringify(value) })
 const author = { id: 'k', displayName: 'Kim', uniqueName: 'kim@example.invalid' }
 const thread = (content: string) =>
@@ -55,7 +66,7 @@ const args = (method: string, path: string) => [
 
 describe('Schreiben an Pull Requests über az rest', () => {
   it('bietet genau diese Vorgänge', () => {
-    expect(Object.keys(client({}))).toEqual(['comment', 'reply', 'describe'])
+    expect(Object.keys(client({}))).toEqual(['comment', 'reply', 'describe', 'create', 'complete'])
   })
   it('schreibt mit genau diesen Argumenten; der Text steht nur in der Datei, und die ist danach weg', async () => {
     const text = 'Grüße\r\n"zitiert" & $HOME'
@@ -77,6 +88,61 @@ describe('Schreiben an Pull Requests über az rest', () => {
     ])
     expect(JSON.stringify(calls().map((call) => call.args))).not.toContain('zitiert')
     expect(readdirSync(join(home, 'daten', 'azure-devops'))).toEqual([])
+  })
+  it('legt einen Entwurf an: genau diese Argumente und dieser Body', async () => {
+    const draft = { ...pullRequest, isDraft: true, status: 'active' }
+    const writes = client({ pullRequests: json(draft) })
+    const { number: _number, ...place } = at
+    const input = { source: 'feature/csv', target: 'main', title: '@geheim.txt', description: 'Grüße "du"' }
+    expect(await writes.create(place, input, never())).toMatchObject({ value: { number: 12, draft: true, head } })
+    expect(calls()).toEqual([
+      {
+        args: args('post', '').map((arg) =>
+          typeof arg === 'string' ? arg.replace('/pullRequests/12', '/pullRequests') : arg
+        ),
+        body: {
+          sourceRefName: 'refs/heads/feature/csv',
+          targetRefName: 'refs/heads/main',
+          title: '@geheim.txt',
+          description: 'Grüße "du"',
+          isDraft: true
+        }
+      }
+    ])
+  })
+  it.each([
+    ['squash', 'squash'],
+    ['merge', 'noFastForward']
+  ] as const)('schließt mit „%s“ nur den bestätigten Commit ab und umgeht nichts', async (strategy, mergeStrategy) => {
+    const writes = client({ pullRequests: json({ ...pullRequest, status: 'active', mergeStatus: 'queued' }) })
+    expect(await writes.complete(at, { head, strategy }, never())).toMatchObject({
+      value: { status: 'active', mergeStatus: 'queued' }
+    })
+    expect(calls()).toEqual([
+      {
+        args: args('patch', ''),
+        body: {
+          status: 'completed',
+          lastMergeSourceCommit: { commitId: head },
+          completionOptions: {
+            mergeStrategy,
+            bypassPolicy: false,
+            deleteSourceBranch: false,
+            transitionWorkItems: false
+          }
+        }
+      }
+    ])
+  })
+  it('ruft beim Anlegen und Abschließen mit ungültigen Angaben nichts auf', async () => {
+    const writes = client({ pullRequests: json(pullRequest) })
+    const input = { source: 'feature/csv', target: 'main', title: 'CSV', description: '' }
+    for (const bad of [{ source: '../x' }, { target: '' }, { source: '-f' }])
+      expect(await writes.create(at, { ...input, ...bad }, never())).toEqual({ reason: 'unavailable' })
+    expect(await writes.create({ ...at, repository: 'a/b' }, input, never())).toEqual({ reason: 'unavailable' })
+    for (const wrong of ['', 'main', head + '0'.repeat(30)])
+      expect(await writes.complete(at, { head: wrong, strategy: 'squash' }, never())).toEqual({ reason: 'unavailable' })
+    expect(calls()).toEqual([])
   })
   it('wartet nicht auf lesende Aufrufe, auch wenn alle Plätze belegt sind und mehr warten', async () => {
     writeFileSync(join(home, 'az.json'), JSON.stringify({ repos: { hang: true }, threads: thread('Hallo') }))
@@ -157,6 +223,35 @@ describe('Ausgang eines Schreibens', () => {
     ['', 'maybe-written']
   ])('„%s“ heißt %s', async (stderr, reason) => {
     expect(await client(failed(stderr)).comment(at, 'Text', never())).toEqual({ reason })
+  })
+  it.each([
+    ['GitPullRequestExistsException', 'exists'],
+    ['GitPullRequestStaleException', 'stale'],
+    ['GitPullRequestDraftCannotCompleteException', 'blocked'],
+    ['GitPullRequestUpdateRejectedByPolicyException', 'blocked']
+  ])('eine Ablehnung mit %s heißt beim Anlegen und Abschließen %s, bei jedem Status', async (typeKey, reason) => {
+    for (const status of ['Conflict', 'Bad Request', 'Internal Server Error']) {
+      const stderr = `ERROR: ${status}(${JSON.stringify({ message: '…', typeKey })})`
+      const writes = client({ pullRequests: { stderr, exitCode: 1 } })
+      const input = { source: 'feature/csv', target: 'main', title: 'CSV', description: '' }
+      expect(await writes.create(at, input, never())).toEqual({ reason })
+      expect(await writes.complete(at, { head, strategy: 'squash' }, never())).toEqual({ reason })
+    }
+  })
+  it('ist auch beim Anlegen und Abschließen ohne verwertbare Antwort unbekannt', async () => {
+    const input = { source: 'feature/csv', target: 'main', title: 'CSV', description: '' }
+    for (const answer of [
+      { stdout: '{}' },
+      { stdout: JSON.stringify({ ...pullRequest, status: 'neu' }) },
+      { stderr: 'ERROR: Bad Gateway("typeKey":"Anderes")', exitCode: 1 },
+      { stderr: '"typeKey":"GitPullRequestExistsException"', exitCode: 1 }
+    ]) {
+      const writes = client({ pullRequests: answer })
+      expect(await writes.create(at, input, never())).toEqual({ reason: 'maybe-written' })
+      expect(await writes.complete(at, { head, strategy: 'squash' }, never())).toEqual({ reason: 'maybe-written' })
+    }
+    const other = client({ pullRequests: json({ ...pullRequest, pullRequestId: 13 }) })
+    expect(await other.complete(at, { head, strategy: 'squash' }, never())).toEqual({ reason: 'maybe-written' })
   })
   it('ist bei einer unlesbaren oder unerwarteten Antwort unbekannt', async () => {
     for (const stdout of ['', '<html>', '{}', '{"id":5,"comments":[]}'])

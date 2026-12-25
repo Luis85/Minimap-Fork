@@ -76,6 +76,11 @@ export interface AzurePullRequest {
   labels: string[]
   /** Der probeweise Merge aus Quelle und Ziel; darauf laufen die Pipelines des PRs. */
   mergeCommit?: string | undefined
+  /**
+   * Stand des Merges beim Dienst (`queued`, `succeeded`, `conflicts`, `rejectedByPolicy`, `failure`, `notSet`), auch des
+   * probeweisen: `queued` belegt nicht, dass jemand abschließt.
+   */
+  mergeStatus?: string | undefined
   repository: string
   repositoryId?: string | undefined
   project?: string | undefined
@@ -174,11 +179,11 @@ export interface AzureDevOps {
     ids: readonly number[],
     signal: AbortSignal
   ): Promise<AzureAnswer<WorkItemStanding[]>>
-  /** Eine Seite mit höchstens `PULL_REQUESTS_AT_ONCE`, ab `skip`. */
+  /** Eine Seite mit höchstens `PULL_REQUESTS_AT_ONCE`, ab `skip`; mit `between` nur von diesem Branch in jenen. */
   pullRequests(
     connection: AzureConnection,
     repository: string,
-    page: { status: AzurePullRequestStatus; skip: number },
+    page: { status: AzurePullRequestStatus; skip: number; between?: { source: string; target: string } },
     signal: AbortSignal
   ): Promise<AzureAnswer<AzurePullRequest[]>>
   /** Mit voller Beschreibung. Die Nummer gilt für die ganze Organisation: Repository und Projekt prüft der Aufrufer. */

@@ -83,6 +83,19 @@ it('liest eine Seite und einen einzelnen PR mit voller Beschreibung', async () =
     ['repos', 'pr', 'show', '--org=https://dev.azure.com/nordlicht', '--id=12', ...end]
   ])
 })
+it('sucht offene PRs zwischen zwei Branches und nennt den Stand des Merges', async () => {
+  const azure = client({ repos: [{ ...answer, mergeStatus: 'queued' }] })
+  const page = { status: 'active', skip: 0, between: { source: 'feature/csv', target: '@main' } } as const
+  expect(await azure.pullRequests(connection, 'app', page, signal)).toEqual({
+    value: [{ ...shown, mergeStatus: 'queued' }]
+  })
+  expect(calls()[0]).toEqual(
+    expect.arrayContaining(['--source-branch=refs/heads/feature/csv', '--target-branch=refs/heads/@main'])
+  )
+  const bad = { ...page, between: { source: '-x', target: 'main' } }
+  expect(await azure.pullRequests(connection, 'app', bad, signal)).toEqual({ reason: 'unavailable' })
+  expect(calls()).toHaveLength(1)
+})
 it('erkennt einen PR aus einem Fork', async () => {
   const azure = client({ repos: { ...answer, forkSource: { name: 'refs/heads/x', repository: { id: 'f' } } } })
   expect(await azure.pullRequest(connection, 12, signal)).toMatchObject({ value: { fork: true } })

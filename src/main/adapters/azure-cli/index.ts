@@ -150,10 +150,14 @@ export function azureCliWith(runner: AzRunner): AzureDevOps {
       workItemCall(connection, 'workItemsBatch', { body: batchBody(ids, texts) }, itemsAnswer, signal),
     workItemStandings: (connection, ids, signal) =>
       workItemCall(connection, 'workItemsBatch', { body: standingsBody(ids) }, standingsAnswer, signal),
-    async pullRequests(connection, repository, { status, skip }, signal) {
+    async pullRequests(connection, repository, { status, skip, between }, signal) {
       const at = repositoryArgs(connection, repository)
       if (!at) return { reason: 'unavailable' }
-      const page = [`--status=${status}`, `--top=${PULL_REQUESTS_AT_ONCE}`, `--skip=${skip}`]
+      if (between && !(isSafeRefName(between.source) && isSafeRefName(between.target))) return { reason: 'unavailable' }
+      const branches = between
+        ? [`--source-branch=refs/heads/${between.source}`, `--target-branch=refs/heads/${between.target}`]
+        : []
+      const page = [`--status=${status}`, `--top=${PULL_REQUESTS_AT_ONCE}`, `--skip=${skip}`, ...branches]
       return read(['repos', 'pr', 'list', ...at, ...page], answers.pullRequestsAnswer, signal)
     },
     async pullRequest(connection, number, signal) {

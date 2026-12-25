@@ -31,6 +31,8 @@ export function fakeAzureWrites() {
   return {
     comment: vi.fn<AzurePullRequestWrites['comment']>(missing),
     reply: vi.fn<AzurePullRequestWrites['reply']>(missing),
-    describe: vi.fn<AzurePullRequestWrites['describe']>(missing)
+    describe: vi.fn<AzurePullRequestWrites['describe']>(missing),
+    create: vi.fn<AzurePullRequestWrites['create']>(missing),
+    complete: vi.fn<AzurePullRequestWrites['complete']>(missing)
   } satisfies AzurePullRequestWrites
 }
