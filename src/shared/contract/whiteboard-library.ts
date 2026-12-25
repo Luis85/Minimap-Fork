@@ -130,7 +130,7 @@ export interface ReplacedReference {
  */
 export type WhiteboardTransferReason = FileReason | 'gone'
 
-/** Die Vorschau einer Übertragung: das Board, wie es im Ziel stünde, der gelesene Stand der Quelle und was ersetzt wird. */
+/** Die Vorschau einer Übertragung oder einer neuen Vorlage: das Board, wie es dort stünde, der gelesene Stand der Quelle und was ersetzt wird. */
 export type WhiteboardTransferPreviewResult =
   | { ok: true; text: string; hash: string; replaced: ReplacedReference[] }
   | Refused<FileReason>
@@ -291,6 +291,12 @@ export const whiteboardLibrary = {
       move: v.boolean()
     }),
     out: transferResult
+  }),
+  /** Was die Vorlage aus dem Board `path` enthielte, mit den Bezügen, die dort neutral werden. Schreibt nichts. */
+  previewTemplate: request('whiteboard-library.preview-template', {
+    in: v.object({ scope: whiteboardScope, path: filledEntry }),
+    out: transferPreviewResult,
+    reads: true
   }),
   /**
    * Sichert ein Board als Vorlage im selben Bereich (whiteboard-vorlagen/01): eine eigene Datei mit dem

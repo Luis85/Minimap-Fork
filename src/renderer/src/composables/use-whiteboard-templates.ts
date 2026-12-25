@@ -1,6 +1,6 @@
 /**
  * Vorlagen verwalten (whiteboard-vorlagen/01, Entscheidungen 1 bis 3 und 8): ein Board als Vorlage
- * sichern (ein offener Entwurf wird vorher geschrieben), eine Vorlage umbenennen oder nach Bestätigung entfernen. Jede Anfrage trifft nur den
+ * sichern (ein offener Entwurf wird vorher geschrieben, danach zeigt die Vorschau, welche Bezüge neutral werden), eine Vorlage umbenennen oder nach Bestätigung entfernen. Jede Anfrage trifft nur den
  * gewählten Bereich; danach lädt die Bibliothek neu. Ein Grund aus dem Hauptprozess steht im Dialog,
  * der Dialog bleibt dann offen. Abbruch schickt nichts.
  *
@@ -8,7 +8,8 @@
  */
 import { computed, ref, shallowRef } from 'vue'
 import type { WhiteboardGroupResult } from '../../../shared/contract/whiteboard-library'
-import { fileProblemText } from '../../../shared/file-problem'
+import { fileProblemText, fileReasonText } from '../../../shared/file-problem'
+import { api } from '../app/api'
 import { useDialogsStore } from '../stores/dialogs'
 import { useWhiteboardLibraryStore } from '../stores/whiteboard-library'
 import { useWhiteboardScopeStore } from '../stores/whiteboard-scope'
@@ -16,6 +17,7 @@ import { useWhiteboardTemplatesStore } from '../stores/whiteboard-templates'
 import { useWhiteboardWrites } from '../stores/whiteboard-writes'
 import { useMessages } from './use-i18n'
 import { useWhiteboardSettled } from './use-whiteboard-settled'
+import type { TransferPreview } from './use-whiteboard-transfer'
 
 interface Named {
   id: string
@@ -40,6 +42,9 @@ export function useWhiteboardTemplates() {
   const settled = useWhiteboardSettled()
 
   const request = shallowRef<TemplateRequest>()
+  /** Die Vorlage, wie Sichern sie anlegte. */
+  const preview = shallowRef<TransferPreview>()
+  const checking = ref(false)
   const busy = ref(false)
   const error = ref('')
 
@@ -79,7 +84,29 @@ export function useWhiteboardTemplates() {
 
   function ask(next: TemplateRequest): void {
     error.value = ''
+    preview.value = undefined
+    checking.value = false
     request.value = next
+  }
+
+  /** Schreibt den Entwurf und holt die Vorschau; ohne sie bleibt Sichern gesperrt, und der Grund steht da. */
+  async function check(open: TemplateRequest, path: string): Promise<void> {
+    checking.value = true
+    const source = { scope: scope.scope, path }
+    const result = (await settled(source))
+      ? await api.whiteboardLibrary.previewTemplate(source).catch(() => ({ reason: 'failed' as const }))
+      : undefined
+    if (request.value !== open) return
+    checking.value = false
+    if (result === undefined) error.value = t.value.whiteboardTransfer.problem.unsaved
+    else if ('reason' in result) error.value = fileReasonText(result.reason, t.value.failures.file)
+    else preview.value = { text: result.text, hash: result.hash, replaced: result.replaced }
+  }
+
+  function askSave(board: { path: string; name: string }): void {
+    const open: TemplateRequest = { kind: 'save', board }
+    ask(open)
+    void check(open, board.path)
   }
 
   /** Sichert oder benennt um, je nach offenem Dialog. */
@@ -88,6 +115,7 @@ export function useWhiteboardTemplates() {
     if (!open || busy.value) return
     const where = { scope: scope.scope }
     if (open.kind === 'save') {
+      if (!preview.value) return
       // Nach dem Sichern zeigt die Übersicht die Vorlagen, wie im Clickdummy.
       return send(() => save(open.board.path, name), view.show)
     }
@@ -122,10 +150,12 @@ export function useWhiteboardTemplates() {
 
   return {
     request,
+    preview,
+    checking,
     busy,
     error,
     templates,
-    askSave: (board: { path: string; name: string }) => ask({ kind: 'save', board }),
+    askSave,
     askRename: (template: Named) => ask({ kind: 'rename', template }),
     remove,
     submit,

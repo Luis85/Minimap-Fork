@@ -5,7 +5,8 @@
  * Sichern schreibt direkt das Layout als eigene Datei in den Ordner der Vorlagen des Bereichs
  * (`TEMPLATE_FOLDER`) und trägt sie in den Index ein. Die Vorlage ist eine unabhängige Kopie:
  * Ändern der Vorlage berührt weder die Quelle noch bestehende Boards. Zulässige Bezüge bleiben,
- * die anderen werden neutrale Platzhalter (`shared/whiteboards/references.ts`); persönliche
+ * die anderen werden neutrale Platzhalter (`shared/whiteboards/references.ts`), die Vorschau zeigt
+ * sie vorher nach derselben Regel; persönliche
  * Ausgaben, Freigaben, Regeln und Sessions gehen nicht mit. Im Projekt teilt Git Datei und
  * Indexeintrag; persönlich bleibt beides im Profil.
  *
@@ -16,11 +17,15 @@ import { childEntry, type AbsolutePath, type EntryPath } from '../../../../../sh
 import { CANVAS_EDIT_BYTES } from '../../../../../shared/canvas/model'
 import { parseCanvas } from '../../../../../shared/canvas/parse'
 import { serializeCanvas } from '../../../../../shared/canvas/serialize'
-import type { WhiteboardGroupResult } from '../../../../../shared/contract/whiteboard-library'
+import type {
+  WhiteboardGroupResult,
+  WhiteboardTransferPreviewResult
+} from '../../../../../shared/contract/whiteboard-library'
 import { fileProblem } from '../../../../../shared/file-problem'
 import { canvasEntry, countedName } from '../../../../../shared/whiteboard/file-name'
 import { carryReferences } from '../../../../../shared/whiteboards/references'
 import { inTemplateFolder, newTemplatePath, TEMPLATE_FOLDER } from '../../../../../shared/whiteboards/template-path'
+import { replacedReferences } from '../../../../../shared/whiteboards/transfer'
 import type { EnvironmentFiles } from '../../../../ports/environment-files'
 import type { createCanvasFile } from '../../../../whiteboards'
 import { readIndex } from './index-file'
@@ -43,12 +48,17 @@ interface TemplateParts {
   personalOrigin(path: string): Promise<string | undefined>
 }
 
-/** Was eine neue Vorlage braucht: das Board, ihr Name und die Umgebung des Fensters für Dateibezüge. */
+/** Woraus eine Vorlage entsteht: das Board und die Umgebung des Fensters für Dateibezüge. */
 interface TemplateSource {
   source: EntryPath
-  name: string
   environment: AbsolutePath | undefined
 }
+
+/**
+ * Ein Name für die Vorschau, solange der Name offen ist: Welche Dateien die Vorlage erreicht, hängt
+ * nur vom Ordner der Vorlagen ab.
+ */
+const PREVIEW_FILE = 'preview.canvas'
 
 /**
  * Die Datei einer Vorlage, nur direkt im Ordner der Vorlagen und als `.canvas`: Ein Eintrag, der
@@ -67,8 +77,10 @@ const withId = (written: IndexWrite, id: string): WhiteboardGroupResult =>
   'ok' in written ? { ok: true, id } : written
 
 export function whiteboardTemplates({ files, store, rootOf, createIn, newId, personalOrigin }: TemplateParts) {
-  /** Das Layout des Boards für die Vorlage unter `target`, oder warum nicht. */
+  /** Das Layout des Boards für die Vorlage unter `target` mit dem gelesenen Stand und den ersetzten Bezügen, oder warum nicht. */
   async function layoutOf(place: WhiteboardPlace, input: TemplateSource, target: EntryPath) {
+    if (!canvasEntry(input.source) || inTemplateFolder(place.scope, input.source))
+      return fileProblem('outside', input.source)
     const read = await files.readText(rootOf(place), input.source, { maxBytes: CANVAS_EDIT_BYTES })
     if (!('text' in read)) return fileProblem(read.reason, input.source)
     const parsed = parseCanvas(read.text)
@@ -80,12 +92,27 @@ export function whiteboardTemplates({ files, store, rootOf, createIn, newId, per
       source: input.source,
       target
     })
-    return { text: serializeCanvas({ ...parsed.file, doc: carryReferences(parsed.file.doc, policy).doc }) }
+    const { doc, neutral } = carryReferences(parsed.file.doc, policy)
+    return {
+      text: serializeCanvas({ ...parsed.file, doc }),
+      hash: read.version,
+      replaced: replacedReferences(parsed.file.doc, neutral)
+    }
   }
 
-  async function saveTemplate(place: WhiteboardPlace, input: TemplateSource): Promise<WhiteboardGroupResult> {
-    if (!canvasEntry(input.source) || inTemplateFolder(place.scope, input.source))
-      return fileProblem('outside', input.source)
+  /** Was die Vorlage enthielte; schreibt nichts. */
+  async function previewTemplate(
+    place: WhiteboardPlace,
+    input: TemplateSource
+  ): Promise<WhiteboardTransferPreviewResult> {
+    const layout = await layoutOf(place, input, childEntry(TEMPLATE_FOLDER[place.scope], PREVIEW_FILE))
+    return 'reason' in layout ? { reason: layout.reason } : { ok: true, ...layout }
+  }
+
+  async function saveTemplate(
+    place: WhiteboardPlace,
+    input: TemplateSource & { name: string }
+  ): Promise<WhiteboardGroupResult> {
     if (!input.name.trim()) return { refused: 'empty' }
     const first = newTemplatePath(place.scope, input.name)
     if (first === undefined) return fileProblem('outside', input.name)
@@ -127,5 +154,5 @@ export function whiteboardTemplates({ files, store, rootOf, createIn, newId, per
     return removed === 'removed' || removed.reason === 'missing' ? { ok: true, id } : fileProblem(removed.reason, file)
   }
 
-  return { saveTemplate, renameTemplate, removeTemplate }
+  return { previewTemplate, saveTemplate, renameTemplate, removeTemplate }
 }

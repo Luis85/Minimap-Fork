@@ -114,6 +114,8 @@ defineExpose({ showMenu })
     :request="templates.request.value"
     :scope="scope.scope"
     :templates="templates.templates.value"
+    :preview="templates.preview.value"
+    :checking="templates.checking.value"
     :busy="templates.busy.value"
     :error="templates.error.value"
     @close="templates.cancel"

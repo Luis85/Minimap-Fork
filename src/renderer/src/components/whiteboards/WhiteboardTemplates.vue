@@ -115,6 +115,8 @@ const menuItems = computed(() => {
       :request="manage.request.value"
       :scope="scope.scope"
       :templates="manage.templates.value"
+      :preview="manage.preview.value"
+      :checking="manage.checking.value"
       :busy="manage.busy.value"
       :error="manage.error.value"
       @close="manage.cancel"

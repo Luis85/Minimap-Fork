@@ -3,7 +3,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { contract } from '@src/shared/contract'
-import type { WhiteboardGroupResult, WhiteboardLibrary } from '@src/shared/contract/whiteboard-library'
+import type {
+  WhiteboardGroupResult,
+  WhiteboardLibrary,
+  WhiteboardTransferPreviewResult
+} from '@src/shared/contract/whiteboard-library'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useWhiteboardCreateDialogStore } from '@src/renderer/src/stores/whiteboard-create-dialog'
 import { useWhiteboardLibraryStore } from '@src/renderer/src/stores/whiteboard-library'
@@ -33,18 +37,37 @@ const library: WhiteboardLibrary = {
   truncated: false
 }
 
-function mount(component: typeof WhiteboardsOverview | typeof WhiteboardsPanel, refused?: WhiteboardGroupResult) {
+const layout: WhiteboardTransferPreviewResult = {
+  ok: true,
+  text: JSON.stringify({
+    nodes: [
+      { id: 'a', type: 'text', text: 'Ziele', x: 0, y: 0, width: 200, height: 80 },
+      { id: 'b', type: 'text', text: '', x: 240, y: 0, width: 200, height: 80 }
+    ],
+    edges: []
+  }),
+  hash: 'h1',
+  replaced: [{ id: 'b', kind: 'file', label: 'notiz.md' }]
+}
+
+function mount(
+  component: typeof WhiteboardsOverview | typeof WhiteboardsPanel,
+  refused?: WhiteboardGroupResult,
+  answer: () => WhiteboardTransferPreviewResult | Promise<WhiteboardTransferPreviewResult> = () => layout
+) {
   const api = createFakeApi()
   api.answer(contract.whiteboardLibrary.library, () => library)
   const saved = vi.fn((): WhiteboardGroupResult => refused ?? { ok: true, id: 't-neu' })
   const renamed = vi.fn(({ id }: { id: string }): WhiteboardGroupResult => ({ ok: true, id }))
   const removed = vi.fn(({ id }: { id: string }): WhiteboardGroupResult => ({ ok: true, id }))
+  const preview = vi.fn(answer)
+  api.answer(contract.whiteboardLibrary.previewTemplate, preview)
   api.answer(contract.whiteboardLibrary.saveTemplate, saved)
   api.answer(contract.whiteboardLibrary.renameTemplate, renamed)
   api.answer(contract.whiteboardLibrary.removeTemplate, removed)
   const { wrapper } = mountWithApp(component, { api, attach: true })
   mounted = wrapper
-  return { wrapper, saved, renamed, removed }
+  return { wrapper, saved, renamed, removed, preview }
 }
 
 const dialog = () => document.querySelector<HTMLDialogElement>('dialog.whiteboard-template')
@@ -94,17 +117,64 @@ describe('Als Vorlage sichern', () => {
     expect(wrapper.findAll('.template-tile').map((tile) => tile.text())).toEqual(['Retro', 'Start'])
   })
 
+  it('zeigt vor dem Sichern das Layout mit Platzhaltern und die ersetzten Bezüge', async () => {
+    const { wrapper, saved, preview } = mount(WhiteboardsOverview)
+    await flushPromises()
+    await wrapper.get('.board-tile[data-id="plan"]').trigger('contextmenu')
+    await menuEntry('Als Vorlage sichern …')
+
+    expect(preview).toHaveBeenCalledWith({ scope: 'project', path: 'docs/plan.canvas' })
+    const box = dialog()!.querySelector('.preview-box')!
+    expect(box.getAttribute('aria-label')).toBe('Vorschau')
+    expect(box.textContent).toContain('Ziele')
+    expect(box.textContent).toContain('1 Verweis wird neutral')
+    expect([...box.querySelectorAll('.replaced li')].map((item) => item.textContent?.trim())).toEqual([
+      'Datei · notiz.md'
+    ])
+    expect(saved).not.toHaveBeenCalled()
+  })
+
+  it('sichert erst, wenn die Vorschau da ist, auch mit Enter', async () => {
+    let arrive: (result: WhiteboardTransferPreviewResult) => void = () => {}
+    const { wrapper, saved } = mount(WhiteboardsOverview, undefined, () => new Promise((done) => (arrive = done)))
+    await flushPromises()
+    await wrapper.get('.board-tile[data-id="plan"]').trigger('contextmenu')
+    await menuEntry('Als Vorlage sichern …')
+
+    expect(confirmButton().disabled).toBe(true)
+    await submit()
+    expect(saved).not.toHaveBeenCalled()
+    arrive(layout)
+    await flushPromises()
+    await submit()
+    expect(saved).toHaveBeenCalledOnce()
+  })
+
+  it('nennt den Grund, wenn sich das Board nicht lesen lässt, und sperrt das Sichern', async () => {
+    const { wrapper } = mount(WhiteboardsOverview, undefined, () => ({ reason: 'missing' }))
+    await flushPromises()
+    await wrapper.get('.board-tile[data-id="plan"]').trigger('contextmenu')
+    await menuEntry('Als Vorlage sichern …')
+    expect(dialog()!.querySelector('[role="alert"]')?.textContent).not.toBe('')
+    expect(confirmButton().disabled).toBe(true)
+  })
+
   it('schreibt vorher den offenen Entwurf des Boards; bleibt er ungeschrieben, sichert es nichts und sagt warum', async () => {
-    const { wrapper, saved } = mount(WhiteboardsOverview)
+    const { wrapper, saved, preview } = mount(WhiteboardsOverview)
     const settle = vi.spyOn(useCanvasDocumentsStore(), 'settle').mockResolvedValueOnce(false)
     await flushPromises()
     await wrapper.get('.board-tile[data-id="plan"]').trigger('contextmenu')
     await menuEntry('Als Vorlage sichern …')
-    await type('Planung')
-    await submit()
     expect(settle).toHaveBeenCalledWith({ scope: 'project', path: 'docs/plan.canvas' })
-    expect(saved).not.toHaveBeenCalled()
+    expect(preview).not.toHaveBeenCalled()
     expect(dialog()!.textContent).toContain('Ungespeicherte Änderungen am Board')
+    await submit()
+    expect(saved).not.toHaveBeenCalled()
+
+    dialog()!.querySelector<HTMLButtonElement>('.actions .button.quiet')!.click()
+    await flushPromises()
+    await wrapper.get('.board-tile[data-id="plan"]').trigger('contextmenu')
+    await menuEntry('Als Vorlage sichern …')
     await submit()
     expect(saved).toHaveBeenCalledOnce()
   })
@@ -163,6 +233,7 @@ describe('Vorlagen in der Übersicht', () => {
     await wrapper.get('.template-tile[data-id="t-retro"]').trigger('contextmenu')
     await menuEntry('Umbenennen …')
     expect(dialog()!.querySelector('h1')?.textContent).toBe('Vorlage umbenennen')
+    expect(dialog()!.querySelector('.preview-box')).toBeNull()
     await type('start')
     expect(confirmButton().disabled).toBe(true)
     await type('Rückblick')

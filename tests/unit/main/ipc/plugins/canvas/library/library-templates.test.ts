@@ -132,6 +132,34 @@ describe('Als Vorlage sichern', () => {
     expect(text).toContain('\n\t"nodes"')
   })
 
+  it('zeigt vorher genau das, was die Datei danach enthält, und nennt die ersetzten Bezüge, ohne zu schreiben', async () => {
+    const { library, folder } = profile('p1')
+    const source = entryPath('docs/plan.canvas')
+
+    const preview = await library.previewTemplate(projectPlace(), { source, environment: project })
+    expect(preview).toMatchObject({
+      ok: true,
+      replaced: [
+        { id: 'n3', kind: 'file', label: 'fehlt.md' },
+        { id: 'n4', kind: 'session', label: '' },
+        { id: 'n5', kind: 'file', label: 'notiz.md' }
+      ]
+    })
+    expect(await canvasFiles(project)).toEqual(['docs/plan.canvas'])
+    expect(await readdir(folder)).toEqual([])
+
+    await library.saveTemplate(projectPlace(), { source, name: 'Retro', environment: project })
+    expect('ok' in preview && preview.text).toBe(await readFile(templateFile('Retro'), 'utf8'))
+  })
+
+  it('nennt statt der Vorschau den Grund: fehlendes Board, Vorlage als Quelle', async () => {
+    const { library } = profile('p1')
+    const preview = (path: string) =>
+      library.previewTemplate(projectPlace(), { source: entryPath(path), environment: project })
+    expect(await preview('docs/weg.canvas')).toEqual({ reason: 'missing' })
+    expect(await preview('.minimap/whiteboards/templates/Retro.canvas')).toEqual({ reason: 'outside' })
+  })
+
   it('weist einen vergebenen Namen ab und lässt Datei und Index, wie sie sind', async () => {
     const { library } = profile('p1')
     await library.saveTemplate(projectPlace(), {

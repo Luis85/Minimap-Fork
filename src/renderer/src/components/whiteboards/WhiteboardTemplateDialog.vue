@@ -2,21 +2,27 @@
 /**
  * Die Dialoge der Vorlagen (whiteboard-vorlagen/01; Clickdummy „Als Vorlage sichern“, „Vorlage
  * umbenennen“): Sichern und Umbenennen fragen nur den Namen, im Bereich,
- * der gewählt ist; ein leerer, ungültiger oder vergebener Name sperrt den Knopf. Abbruch schickt
+ * der gewählt ist. Sichern zeigt dazu die Vorlage, wie sie entstünde, mit den Bezügen, die darin neutral werden, und
+ * wartet auf diese Vorschau. Ein leerer, ungültiger oder vergebener Name sperrt den Knopf. Abbruch schickt
  * nichts; ein Grund des Hauptprozesses steht im Dialog. Entfernen fragt über `dialogs.confirm`.
  */
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import type { WhiteboardScope } from '../../../../shared/contract/whiteboard-library'
 import { newTemplatePath, templateNameTaken } from '../../../../shared/whiteboards/template-path'
 import type { TemplateRequest } from '../../composables/use-whiteboard-templates'
+import type { TransferPreview } from '../../composables/use-whiteboard-transfer'
 import { useMessages } from '../../composables/use-i18n'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
+import WhiteboardCarriedPreview from './WhiteboardCarriedPreview.vue'
 
 const props = defineProps<{
   request: TemplateRequest
   scope: WhiteboardScope
   templates: readonly { id: string; name: string }[]
+  /** Die Vorlage, wie Sichern sie anlegte; beim Umbenennen keine. */
+  preview: TransferPreview | undefined
+  checking: boolean
   busy: boolean
   error: string
 }>()
@@ -47,6 +53,9 @@ const confirm = computed(() => {
   return props.busy ? words.renaming : words.rename
 })
 
+const saving = computed(() => props.request.kind === 'save')
+const blocked = computed(() => props.busy || !!problem.value || (saving.value && (props.checking || !props.preview)))
+
 const field = useTemplateRef('field')
 onMounted(() => field.value?.select())
 
@@ -56,7 +65,7 @@ function edit(next: string): void {
 }
 
 function submit(): void {
-  if (props.busy || problem.value) return
+  if (blocked.value) return
   edited.value = false
   emit('submit', name.value.trim())
 }
@@ -102,13 +111,19 @@ function cancel(): void {
             @input="edit(($event.target as HTMLInputElement).value)"
           />
         </label>
+        <WhiteboardCarriedPreview
+          v-if="saving"
+          :preview="preview"
+          :checking="checking"
+          :label="t.whiteboardTemplates.preview"
+        />
         <p v-if="message" id="whiteboard-template-problem" class="failure" role="alert">{{ message }}</p>
       </div>
       <div class="actions">
         <button type="button" class="button quiet" :disabled="busy" @click="cancel">
           {{ t.whiteboardTemplates.cancel }} <kbd>Esc</kbd>
         </button>
-        <button type="submit" class="button primary confirm" :disabled="busy || !!problem">
+        <button type="submit" class="button primary confirm" :disabled="blocked">
           {{ confirm }}
           <kbd v-if="!busy">Enter</kbd>
         </button>

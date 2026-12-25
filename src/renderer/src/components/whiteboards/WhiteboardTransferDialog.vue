@@ -13,10 +13,9 @@ import { MAX_WHITEBOARD_NAME } from '../../../../shared/whiteboard/file-name'
 import { boardNameProblem, boardTarget } from '../../../../shared/whiteboards/board-name'
 import { useMessages } from '../../composables/use-i18n'
 import type { TransferPreview, TransferRequest } from '../../composables/use-whiteboard-transfer'
-import { boardPreview } from '../../whiteboards/board-preview'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
-import WhiteboardPreview from './WhiteboardPreview.vue'
+import WhiteboardCarriedPreview from './WhiteboardCarriedPreview.vue'
 
 const props = defineProps<{
   request: TransferRequest
@@ -45,9 +44,6 @@ const message = computed(() => {
   if (props.error && !edited.value) return props.error
   return problem.value === 'invalid' || problem.value === 'exists' ? words.value.problem[problem.value] : ''
 })
-const drawing = computed(() =>
-  props.preview ? boardPreview({ kind: 'text', text: props.preview.text, hash: props.preview.hash }) : undefined
-)
 const title = computed(() => (props.request.move ? words.value.moveTitle : words.value.copyTitle))
 const confirm = computed(() => {
   if (props.request.move) return props.busy ? words.value.moving : words.value.move
@@ -113,18 +109,7 @@ function cancel(): void {
             <option v-for="choice in choices" :key="choice.id" :value="choice.id">{{ choice.path }}</option>
           </select>
         </label>
-        <section class="preview-box" :aria-label="words.preview" :aria-busy="checking || undefined">
-          <WhiteboardPreview :preview="drawing" />
-          <p v-if="checking" class="status">{{ words.checking }}</p>
-          <template v-else-if="preview && preview.replaced.length > 0">
-            <p class="status">{{ words.replaced(preview.replaced.length) }}</p>
-            <ul class="replaced">
-              <li v-for="item in preview.replaced" :key="item.id">
-                {{ words.kinds[item.kind] }}<template v-if="item.label"> · {{ item.label }}</template>
-              </li>
-            </ul>
-          </template>
-        </section>
+        <WhiteboardCarriedPreview :preview="preview" :checking="checking" :label="words.preview" />
         <p v-if="request.move" class="removal">{{ words.removal(request.board.name, scopes[request.from]) }}</p>
         <p v-if="message" id="whiteboard-transfer-problem" class="failure" role="alert">{{ message }}</p>
       </div>
@@ -164,33 +149,10 @@ select {
   margin: 0;
 }
 
-.target,
-.status {
+.target {
   margin: 0;
   color: var(--muted);
   overflow-wrap: anywhere;
-}
-
-.preview-box {
-  display: grid;
-  gap: 6px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding-bottom: 8px;
-  overflow: hidden;
-}
-
-.preview-box .status {
-  padding: 0 10px;
-}
-
-.replaced {
-  margin: 0;
-  padding: 0 10px 0 28px;
-  max-height: 96px;
-  overflow: auto;
-  color: var(--muted);
-  font-size: var(--text-s);
 }
 
 .failure {

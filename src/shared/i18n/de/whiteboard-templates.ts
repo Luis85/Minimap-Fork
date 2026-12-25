@@ -6,6 +6,7 @@ export const whiteboardTemplates = {
   saveTitle: 'Als Vorlage sichern',
   renameTitle: 'Vorlage umbenennen',
   name: 'Name',
+  preview: 'Vorschau',
   save: 'Sichern',
   saving: 'Wird gesichert …',
   rename: 'Speichern',

@@ -8,6 +8,7 @@ export const whiteboardTemplates: WhiteboardTemplatesMessages = {
   saveTitle: 'Save as template',
   renameTitle: 'Rename template',
   name: 'Name',
+  preview: 'Preview',
   save: 'Save',
   saving: 'Saving …',
   rename: 'Save',

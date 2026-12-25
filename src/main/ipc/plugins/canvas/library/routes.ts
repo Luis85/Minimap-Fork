@@ -72,6 +72,11 @@ export function routeWhiteboardLibrary(router: AppRouter, parts: WhiteboardParts
         { from: placeOf(from, sender), to: placeOf(to, sender), source: { id, path } },
         { name, hash, group, move }
       ),
+    previewTemplate: ({ scope, path }, sender) =>
+      library.previewTemplate(placeOf(scope, sender), {
+        source: path,
+        environment: registry.environmentOf(sender)?.path
+      }),
     saveTemplate: ({ scope, path, name }, sender) =>
       library.saveTemplate(placeOf(scope, sender), {
         source: path,
