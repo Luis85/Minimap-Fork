@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T17:03:00Z",
+  "updated": "2026-12-25T17:16:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -28,8 +28,8 @@
     {
       "id": "agent",
       "review": {
-        "verdict": "hält",
-        "commit": "0a9e345dfaebfc3bfd31c7ae0dfe64ed531103ec"
+        "verdict": "frei",
+        "commit": "1fbc82dbc72908753cc51f36dc00811f52947cc9"
       }
     },
     {
@@ -127,7 +127,7 @@
       "severity": "P1",
       "title": "Einige Funktionen des Agenten sind zu verschachtelt, der volle Check wäre rot",
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "KIT-13",
@@ -319,7 +319,7 @@
       "severity": "P1",
       "title": "Agent schweigt ohne ein Wort, wenn das Fenster während eines Commits öffnet",
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "KIT-22",
@@ -399,7 +399,7 @@
       "severity": "P1",
       "title": "Leser eines Turns liegt mit Logik im Port-Ordner",
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "QUALITAET-3",
@@ -590,6 +590,38 @@
       "package": "kit",
       "severity": "P2",
       "title": "Release-Datei mit gefaltetem Text schreibt quadratisch langsam",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "AGENT-38",
+      "package": "agent",
+      "severity": "P2",
+      "title": "Notstopp während des Wartens geht verloren",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "AGENT-39",
+      "package": "agent",
+      "severity": "P2",
+      "title": "Gesperrter Ordner nennt keinen Grund",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "AGENT-40",
+      "package": "agent",
+      "severity": "P2",
+      "title": "„Angehalten“ bleibt nach der Sperre kurz stehen",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "AGENT-41",
+      "package": "agent",
+      "severity": "P2",
+      "title": "Wächter in delivery-follow ohne Test",
       "owner": "improvement",
       "state": "offen"
     }

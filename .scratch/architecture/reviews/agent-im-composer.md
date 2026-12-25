@@ -310,3 +310,14 @@ Umfang: a69807198 und b21d7680a. Ein Prüfer, ein Gegenprüfer.
 Verworfen: fehlender Test für einen Fehlschlag mit verworfener Session (Lücke stimmt, die behauptete Folge nicht). Nicht geprüft: CRAP mit gemessener Abdeckung.
 
 **AGENT-37 (P2, owner improvement, auch auf `main`, kein Halt):** *Regel, docs/architecture.md, Tabelle „Hauptprozess“: In `src/main/ports/` stehen nur Schnittstellen und Daten.* Gemeldet beim Beheben von AGENT-36, am Code nachgelesen: `settledLongAgo` (`interaction-store.ts`), `toChoices` und `storedProfile` (`session-choices.ts`), `ruleKeeps` (`file-watcher.ts`). Ein Ticket für alle.
+
+## Nachprüfung AGENT-35 und AGENT-36 auf `1fbc82dbc72908753cc51f36dc00811f52947cc9`
+
+Prüfer und Gegenprüfer mit echtem Git und echten Dateien. **Beide weg, QUALITAET-2 (Agent) ebenso. Mergebar für `pr-369/stand`.** `readTurn` liegt in `src/shared/turn-reader.ts`, Verhalten in 40.000 Zufallsfolgen gleich. Nach der Sperre antwortet der Agent je Nachricht genau einmal, 14 Zeitpunkte für das Ende der Sperre, nie zwei Schreiber, nach dem Schließen keine Anfrage mehr. Neue Tests gegen den alten Code: 8 rot. Keine Erwartung gelockert. Keine Funktion über der Schwelle, `instancesFor` reißt sie mit gemessener Abdeckung nicht. 622 Regeltests, Typprüfung der E2E grün. Nicht geprüft: laufende App, echter Anbieter, Windows, macOS.
+
+| ID | Stufe | Owner | Verletzte Regel | Beleg | Vorschlag |
+| --- | --- | --- | --- | --- | --- |
+| AGENT-38 | P2 | improvement | Nach einem Notstopp startet nichts (Kopf von `delivery-follow.ts`) | Notstopp aus anderem Projekt oder Tray, während ein Ordner auf die Sperre wartet; öffnet dann `followDelivery` den Stamm direkt, startet der nächste Turn. Nachgestellt | wartende Einträge beim Notstopp merken und in `subscribe` abgleichen |
+| AGENT-39 | P2 | improvement | Ein Status steht immer auch als Wort | Sperre schon vor dem Öffnen (liegen gebliebenes `index.lock`): `overview` leer, Senden `unavailable` ohne Ursache. Kein Kriterium verlangt den Grund für einen noch nicht geöffneten Ordner; keine angenommene Nachricht bleibt liegen, der Text bleibt im Feld | Grund am Feld nennen |
+| AGENT-40 | P2 | improvement | Der Status stimmt | `ask()` ruft `changed` nur bei der Absage; „Angehalten“ steht nach der Sperre noch 3 bis 6 s. Antworten leiden nicht | nach `waiting.delete(entry)` melden |
+| AGENT-41 | P2 | improvement | Eine Zusage hat einen Test, der ohne sie rot wird | Ohne `waiting.has(entry)` oder `asking` bleiben 8 von 8 Tests grün | Antwort im Test verzögern, `dispose()` während der Anfrage |
