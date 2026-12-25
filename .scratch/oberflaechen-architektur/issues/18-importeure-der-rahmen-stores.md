@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 18: Die Liste der Importeure der Rahmen-Stores
 
 **What to build:** Für den Store `view` und jeden weiteren Store, den Ticket 16 als Rahmen führt, steht fest, welche Dateien außerhalb des Rahmens ihn heute importieren.
@@ -14,8 +18,9 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 
 ## Abnahmekriterien
 
-- [ ] Die Listen liegen je Bereich der importierenden Dateien in einer eigenen Datei, ein Eintrag je Zeile: Umzüge verschiedener Bereiche ändern so nie dieselbe Datei.
+- [x] Die Listen liegen je Bereich der importierenden Dateien in einer eigenen Datei, ein Eintrag je Zeile: Umzüge verschiedener Bereiche ändern so nie dieselbe Datei.
   - Prüfung: standard · Ein Bereich, eine Datei; der Test liest alle Dateien des Ordners · test
+  - Beleg: test · importeure-der-rahmen-stores.test.ts, 17 Tests im CI-Lauf 51795536321 „Entwurf grün“ · 68afc9ecd
 - [x] Je Rahmen-Store gibt es eine Liste der Dateien außerhalb des Rahmens, die ihn importieren (Store `view`: 142 Dateien unter `src` nach der Nachzählung).
   - Prüfung: standard · Zählung im Kommentar stimmt mit der Liste · manual
   - Beleg: test · 500 Zeilen für 24 Rahmen-Stores, je Zeile Datei und Store; importeure-der-rahmen-stores.test.ts, 16 Tests im CI-Lauf 51783498278 „Entwurf grün“ · f7e1724df
@@ -52,3 +57,4 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
   - **Grenze bis Ticket 25:** Rot ist die gelöschte Liste nicht, ebenso wenig eine gestrichene Zeile mit gesenkter Zahl, deren Import bleibt. Beides ist von einem neuen Importeur nicht zu unterscheiden, und den meldet der Test in Stufe 0 nur. Mit `STORE_IMPORTERS_ENFORCED` ist beides rot (Probe im Test). Das gilt auch, wenn der ganze Ordner `store-importers/` fehlt: Vorher stürzte der Test dabei ab und war so zufällig rot, seit TICKET-6 nennt er die Importe nur.
   - **Grenze der Namen:** `components/mcp-server/` und `components/diagrams/` haben heute keine Liste. Zieht ein gelisteter Importeur in einen Ordner ohne Liste, verlangt der Test eine nach dem Ordner benannte, also einen neuen Namen in `app-frame.mjs`.
 - 2026-12-25, TICKET-11 behoben: Bei einem Umzug in einen Ordner ohne Liste verlangte eine Prüfung die neue Liste, die andere verbot sie und riet, Importe zu lösen. Die Meldung sagt jetzt auch, wohin der neue Name gehört und dass er eine Entscheidung braucht; `docs/architecture.md` ebenso.
+- 2026-12-25, Kriterien belegt auf `68afc9ecd` (Prüfstand, Pull Request #3 im Fork, CI-Lauf 51795536321 „Entwurf grün“), vom Review bestätigt, und in die Prüfspalte gestellt. Nicht geprüft: macOS, Windows, Abdeckung und CRAP in der CI; der Lauf fährt nur das Betroffene unter Linux. `Entwurf grün` gibt keinen Merge frei.

@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 17: Die Zone des Rahmens mit Erlaubnisliste
 
 **What to build:** fallow prüft die Grenze des Rahmens nach der „Einteilung“; die heutigen Importe in Bereiche stehen auf einer Erlaubnisliste, die nur schrumpfen darf.
@@ -22,10 +26,12 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 - [x] Ein neuer Import aus der Zone in eine Komponente, ein reines Modul, einen Store oder ein Composable eines Bereichs lässt `npm run quality:change` scheitern.
   - Prüfung: standard · Probe-Import in einem Wegwerf-Commit ist rot · manual
   - Beleg: befehl · Probe mit vier Importen: quality:change und quality:static Exit 1 (Kommentar); 356 Importe, 356 auf den Listen im CI-Lauf 51783498278 „Entwurf grün“ · f7e1724df
-- [ ] Die Erlaubnisliste liegt je Zielbereich in einer eigenen Datei, ein Eintrag je Zeile: Umzüge verschiedener Bereiche laufen nebeneinander und ändern so nie dieselbe Datei, außer bei Fachdateien, die auch in Listen anderer Bereiche stehen (Entscheidung 81).
+- [x] Die Erlaubnisliste liegt je Zielbereich in einer eigenen Datei, ein Eintrag je Zeile: Umzüge verschiedener Bereiche laufen nebeneinander und ändern so nie dieselbe Datei, außer bei Fachdateien, die auch in Listen anderer Bereiche stehen (Entscheidung 81).
   - Prüfung: standard · Ein Bereich, eine Datei; der Test liest alle Dateien des Ordners · test
-- [ ] Die heutigen Importe (Nachzählung: 205 in 72 Dateien, dazu die 16 Fachdateien im Rahmen) stehen als Erlaubnisliste im Repo. Ein Test scheitert, wenn ein Eintrag dazukommt oder ein Eintrag bleibt, dessen Import es nicht mehr gibt.
+  - Beleg: test · rahmen-liste.test.ts, 112 Tests im CI-Lauf 51795536321 „Entwurf grün“ · 68afc9ecd
+- [x] Die heutigen Importe (Nachzählung: 205 in 72 Dateien, dazu die 16 Fachdateien im Rahmen) stehen als Erlaubnisliste im Repo. Ein Test scheitert, wenn ein Eintrag dazukommt oder ein Eintrag bleibt, dessen Import es nicht mehr gibt.
   - Prüfung: standard · Unit-Test, rot bei neuem und bei verwaistem Eintrag · test
+  - Beleg: test · rahmen-liste.test.ts im CI-Lauf 51795536321 „Entwurf grün“, rot bei neuem und bei verwaistem Eintrag. Grenze: Wer Zahl und Zeile zusammen erhöht, fällt nur im Diff auf · 68afc9ecd
 - [x] Der Ausgangswert steht im Plan unter „Ziel“ mit dem Datum der Messung.
   - Prüfung: standard · Zeilen der Ziel-Tabelle nachgeführt · manual
   - Beleg: commit · Plan, Abschnitt „Ziel“ · f7e1724df
@@ -75,3 +81,4 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 - 2026-12-25, Rest von TICKET-4 und TICKET-6, 7 behoben: `scripts/lib/app-frame.mjs` hält je Ordner fest, welche Listen es geben darf. Eine Datei mit anderem Namen ist rot und deckt keinen Import, in `rahmen-liste.test.ts`, `quality:static` und `quality:change`; ein Name ohne Datei ist erlaubt, ein Umzug ändert die Namen also nicht. Eine zweite Zeile `Zeilen: <n>`, ein Kommentar oder Leerraum vor einem Eintrag ist ein eigener Fehler, ein doppelter Eintrag jetzt auch in `quality:static`. Ein fehlender Ordner zählt als leer.
   - **Probe von Hand, verworfen:** `MainPages.vue` importiert `CanvasColorSwatches.vue`, dazu `imports/canvas.txt` mit `Zeilen: 1` und dem Eintrag: `quality:static` Exit 1 und der Regeltest rot; mit dem Stand davor `quality:static` Exit 0 („357, auf den Ausgangslisten: 357“). Dauerhafte Proben stehen für beide Ordner in `rahmen-liste.test.ts`.
   - **Grenze:** Wer eine geleerte Liste unter ihrem erlaubten Namen neu anlegt, Zahl und Zeile zusammen erhöht oder innerhalb einer Liste tauscht, fällt nur im Diff auf, ebenso ein neuer Name in `app-frame.mjs`.
+- 2026-12-25, Kriterien belegt auf `68afc9ecd` (Prüfstand, Pull Request #3 im Fork, CI-Lauf 51795536321 „Entwurf grün“), vom Review bestätigt, und in die Prüfspalte gestellt. Nicht geprüft: macOS, Windows, Abdeckung und CRAP in der CI; der Lauf fährt nur das Betroffene unter Linux. `Entwurf grün` gibt keinen Merge frei.
