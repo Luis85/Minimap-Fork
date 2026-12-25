@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 7b4148c2de08b28dd776906e35f6a941bb37a27bef8be23a95fab260b6835a3a
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 05108a1cee29c98bba0b6889c85ed37829bc2e54eac190611f579804493cc1c8
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -9151,14 +9151,30 @@ const MAX_HEAD = 65536;
 const MAX_KEY_STEPS = 1e6;
 const MERGE = "tag:yaml.org,2002:merge";
 /**
-* Ob der Text eine Direktive enthält (`%TAG`, `%YAML`). Ein Kopf braucht keine, und je Tag und Dokument ginge `yaml`
-* alle `%TAG` durch. Nur am Zeilenanfang vor einem Dokument ist `%` eine Direktive, sonst Text oder ein Fehler; das
-* weiß der Parser.
+* So viele Umbrüche, Einrückungen und Kommentare dürfen aufeinander folgen, das sind bis zu 1.000 Leer- oder 500
+* Kommentarzeilen. `yaml` geht eine solche Folge je schließender Ebene und je Kommentar darin wieder durch. Eine
+* Grenze für die Tiefe reicht dafür nicht: Kommentare nach Leerzeilen brauchen keine.
 */
-function hasDirective(yaml) {
-	if (!/^\uFEFF?%/m.test(yaml)) return false;
-	for (const token of new import_dist.Parser().parse(yaml)) if (token.type === "directive") return true;
-	return false;
+const MAX_TRIVIA = 1e3;
+const isTrivia = (lexeme) => /^[ \t\r\n#]/.test(lexeme);
+/**
+* Was der Parser liest, in einem Gang. `undefined` bei einer zu langen Folge von Leer- und Kommentarzeilen und bei
+* einer Direktive (`%TAG`, `%YAML`): Ein Kopf braucht keine, und je Tag und Dokument ginge `yaml` alle `%TAG` durch.
+* Leerzeilen und `%` in einem Wert gehören für den Lexer zum Wert.
+*/
+function tokensOf(yaml) {
+	const parser = new import_dist.Parser();
+	const tokens = [];
+	let trivia = 0;
+	for (const lexeme of new import_dist.Lexer().lex(yaml)) {
+		trivia = isTrivia(lexeme) ? trivia + 1 : 0;
+		if (trivia > MAX_TRIVIA) return void 0;
+		for (const token of parser.next(lexeme)) {
+			if (token.type === "directive") return void 0;
+			tokens.push(token);
+		}
+	}
+	return [...tokens, ...parser.end()];
 }
 const isBare = (node) => !node.tag && !node.anchor;
 const isSimple = (node) => !node || (0, import_dist.isScalar)(node) && isBare(node);
@@ -9197,21 +9213,23 @@ function isPlain(document, uniqueKeys) {
 }
 /**
 * Das Dokument und seine Daten. `undefined`, wenn der Kopf zu lang oder fehlerhaft ist oder Direktiven, Verweise,
-* `!!merge` oder als Schlüssel eine Sammlung enthält, die nicht flach ist. Tags wie `!!omap`, `!!set` oder `!!binary`
-* gelten als unbekannt: eine Warnung, ihr Wert bleibt Liste, Abschnitt oder Text.
+* `!!merge`, eine zu lange Folge von Leer- und Kommentarzeilen (`MAX_TRIVIA`) oder als Schlüssel eine Sammlung
+* enthält, die nicht flach ist. Tags wie `!!omap`, `!!set` oder `!!binary` gelten als unbekannt: eine Warnung, ihr
+* Wert bleibt Liste, Abschnitt oder Text.
 */
-function readYamlHead(yaml, { schema = "core", ignore, maxLength = MAX_HEAD } = {}) {
+function readYamlHead(yaml, { ignore, maxLength = MAX_HEAD } = {}) {
 	if (yaml.length > maxLength) return void 0;
 	const lenient = ignore === "errors";
 	try {
-		if (hasDirective(yaml)) return void 0;
-		const document = (0, import_dist.parseDocument)(yaml, {
-			schema,
+		const tokens = tokensOf(yaml);
+		if (!tokens) return void 0;
+		const [document, ...more] = new import_dist.Composer({
 			uniqueKeys: false,
 			resolveKnownTags: false,
 			prettyErrors: false,
 			logLevel: lenient ? "silent" : "error"
-		});
+		}).compose(tokens, true, yaml.length);
+		if (!document || !lenient && more.length) return void 0;
 		if (!lenient && document.errors.length) return void 0;
 		if (!ignore && document.warnings.length) return void 0;
 		if (!isPlain(document, !lenient)) return void 0;

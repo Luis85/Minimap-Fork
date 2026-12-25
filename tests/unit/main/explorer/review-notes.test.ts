@@ -130,9 +130,12 @@ describe('Rückmeldungen im Projekt (dateien/82)', () => {
   it.each([
     ['verschachtelte Schlüssel', 'x: ' + '{'.repeat(184_990) + '}'.repeat(184_990)],
     ['viele Schlüssel', Array.from({ length: 34_000 }, (_, index) => `s${index}: 1`).join('\n')],
-    ['viele Sammlungen hintereinander', '{}'.repeat(184_990)]
+    ['viele Sammlungen hintereinander', '{}'.repeat(184_990)],
+    ['Leerzeilen nach verschachtelten Listen', '- '.repeat(92_000) + 'a' + '\n'.repeat(184_000)],
+    ['Leerzeilen nach verschachtelten Abschnitten', ': '.repeat(92_000) + 'a' + '\n'.repeat(184_000)],
+    ['Kommentare nach Leerzeilen', 'a: |\n  x\n' + '\n'.repeat(184_000) + ' #\n'.repeat(61_000)]
   ])(
-    'lehnt einen bösartigen Kopf bis zur Grenze in wenigen Sekunden ab: %s',
+    'lehnt einen bösartigen Kopf bis zur Grenze ab und hält dabei höchstens Sekunden auf: %s',
     async (_, yaml) => {
       await saveReviewNote(storage, root, create, 'user')
       await writeFile(join(folder(), 'fremd.md'), `---\n${yaml}\n---\nText`)

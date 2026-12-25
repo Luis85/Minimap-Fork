@@ -4,12 +4,14 @@
  * Rein, ohne Node und ohne Texte, weil das Projekt-Kit die Leser bündelt (ADR 0055).
  */
 import {
+  Composer,
   isAlias,
   isCollection,
   isPair,
   isScalar,
-  parseDocument,
+  Lexer,
   Parser,
+  type CST,
   type Document,
   type YAMLMap,
   type YAMLSeq
@@ -19,17 +21,15 @@ import {
 const MAX_HEAD = 65_536
 
 interface YamlHeadOptions {
-  /** `failsafe` lässt jeden Wert Text; ohne Angabe `core`. */
-  schema?: 'core' | 'failsafe'
   /**
    * Was der Leser übergeht: ohne Angabe nichts, `warnings` etwa unbekannte Tags, `errors` dazu jeden Fehler im YAML
    * und doppelte Schlüssel; dann gilt, was sich lesen ließ.
    */
   ignore?: 'warnings' | 'errors'
   /**
-   * Die Grenze in Zeichen, wenn Minimap selbst längere Köpfe schreibt. Der Aufwand wächst mit der Länge: Bei 512.000
-   * Zeichen, der höchsten Grenze eines Lesers, brauchte die teuerste gemessene Form rund sieben Sekunden, auf einem
-   * ausgelasteten Rechner.
+   * Die Grenze in Zeichen, wenn Minimap selbst längere Köpfe schreibt. Die gemessenen Formen wachsen gleichmäßig mit
+   * der Länge: Die teuerste brauchte bei 512.000 Zeichen, der höchsten Grenze eines Lesers, rund drei Sekunden,
+   * auf einem ausgelasteten Rechner sechs.
    */
   maxLength?: number
 }
@@ -40,14 +40,32 @@ const MAX_KEY_STEPS = 1_000_000
 const MERGE = 'tag:yaml.org,2002:merge'
 
 /**
- * Ob der Text eine Direktive enthält (`%TAG`, `%YAML`). Ein Kopf braucht keine, und je Tag und Dokument ginge `yaml`
- * alle `%TAG` durch. Nur am Zeilenanfang vor einem Dokument ist `%` eine Direktive, sonst Text oder ein Fehler; das
- * weiß der Parser.
+ * So viele Umbrüche, Einrückungen und Kommentare dürfen aufeinander folgen, das sind bis zu 1.000 Leer- oder 500
+ * Kommentarzeilen. `yaml` geht eine solche Folge je schließender Ebene und je Kommentar darin wieder durch. Eine
+ * Grenze für die Tiefe reicht dafür nicht: Kommentare nach Leerzeilen brauchen keine.
  */
-function hasDirective(yaml: string): boolean {
-  if (!/^\uFEFF?%/m.test(yaml)) return false
-  for (const token of new Parser().parse(yaml)) if (token.type === 'directive') return true
-  return false
+const MAX_TRIVIA = 1000
+
+const isTrivia = (lexeme: string): boolean => /^[ \t\r\n#]/.test(lexeme)
+
+/**
+ * Was der Parser liest, in einem Gang. `undefined` bei einer zu langen Folge von Leer- und Kommentarzeilen und bei
+ * einer Direktive (`%TAG`, `%YAML`): Ein Kopf braucht keine, und je Tag und Dokument ginge `yaml` alle `%TAG` durch.
+ * Leerzeilen und `%` in einem Wert gehören für den Lexer zum Wert.
+ */
+function tokensOf(yaml: string): CST.Token[] | undefined {
+  const parser = new Parser()
+  const tokens: CST.Token[] = []
+  let trivia = 0
+  for (const lexeme of new Lexer().lex(yaml)) {
+    trivia = isTrivia(lexeme) ? trivia + 1 : 0
+    if (trivia > MAX_TRIVIA) return undefined
+    for (const token of parser.next(lexeme)) {
+      if (token.type === 'directive') return undefined
+      tokens.push(token)
+    }
+  }
+  return [...tokens, ...parser.end()]
 }
 
 const isBare = (node: { tag?: string; anchor?: string }): boolean => !node.tag && !node.anchor
@@ -93,20 +111,22 @@ function isPlain(document: Document, uniqueKeys: boolean): boolean {
 
 /**
  * Das Dokument und seine Daten. `undefined`, wenn der Kopf zu lang oder fehlerhaft ist oder Direktiven, Verweise,
- * `!!merge` oder als Schlüssel eine Sammlung enthält, die nicht flach ist. Tags wie `!!omap`, `!!set` oder `!!binary`
- * gelten als unbekannt: eine Warnung, ihr Wert bleibt Liste, Abschnitt oder Text.
+ * `!!merge`, eine zu lange Folge von Leer- und Kommentarzeilen (`MAX_TRIVIA`) oder als Schlüssel eine Sammlung
+ * enthält, die nicht flach ist. Tags wie `!!omap`, `!!set` oder `!!binary` gelten als unbekannt: eine Warnung, ihr
+ * Wert bleibt Liste, Abschnitt oder Text.
  */
 export function readYamlHead(
   yaml: string,
-  { schema = 'core', ignore, maxLength = MAX_HEAD }: YamlHeadOptions = {}
+  { ignore, maxLength = MAX_HEAD }: YamlHeadOptions = {}
 ): { document: Document; data: unknown } | undefined {
   if (yaml.length > maxLength) return undefined
   const lenient = ignore === 'errors'
   try {
-    if (hasDirective(yaml)) return undefined
-    // `yaml` sucht doppelte Schlüssel je Schlüssel in allen vorigen; das prüft `isPlain` in einem Gang.
-    const document = parseDocument(yaml, {
-      schema,
+    const tokens = tokensOf(yaml)
+    if (!tokens) return undefined
+    // Der `Composer` statt `parseDocument`, das den Text noch einmal läse; auch dort gilt das erste Dokument.
+    const composer = new Composer({
+      // `yaml` sucht doppelte Schlüssel je Schlüssel in allen vorigen; das prüft `isPlain` in einem Gang.
       uniqueKeys: false,
       // `!!omap` sucht doppelte Schlüssel schon beim Parsen je Schlüssel in allen vorigen.
       resolveKnownTags: false,
@@ -114,6 +134,8 @@ export function readYamlHead(
       // `error` statt `warn`: Zu einem Platzhalter wie `{{path}}` schriebe `toJS` sonst eine Warnung auf die Konsole.
       logLevel: lenient ? 'silent' : 'error'
     })
+    const [document, ...more] = composer.compose(tokens, true, yaml.length)
+    if (!document || (!lenient && more.length)) return undefined
     if (!lenient && document.errors.length) return undefined
     if (!ignore && document.warnings.length) return undefined
     if (!isPlain(document, !lenient)) return undefined
