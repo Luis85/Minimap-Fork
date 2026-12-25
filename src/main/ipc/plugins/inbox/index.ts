@@ -267,7 +267,9 @@ function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxWithContra
       writer: services.inboxWriter
     }),
     // Der mitgelieferte Agent antwortet in den Chats der Inbox (agents-actors-and-personas/71).
-    ...(inboxCoordinator && { agentChats: inboxAgentChats({ coordinator: inboxCoordinator, files: core.files }) }),
+    ...(inboxCoordinator && {
+      agentChats: inboxAgentChats({ coordinator: inboxCoordinator, files: core.files, delivery: inboxDelivery })
+    }),
     // Die blockierende Frage eines Autopilot-Laufs meldet den Lauf an (agent-driven-interactions/22, Q94).
     ...(services.autopilotDecisions && {
       decisionWaits: autopilotDecisionWaits({

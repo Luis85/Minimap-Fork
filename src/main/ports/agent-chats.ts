@@ -5,6 +5,9 @@
  * der Agent hat keine Chats.
  */
 import type { AbsolutePath } from '../../shared/brands'
+import type { AgentHalt } from '../../shared/contract/minimap-agents'
+import type { Refused } from '../../shared/file-problem'
+import type { Disposable } from './disposable'
 
 /** Eine Nachricht des Menschen an den Agenten, die Minimap auf diesem Rechner aus dem Composer veröffentlichte. */
 export interface AgentChatMessage {
@@ -24,31 +27,59 @@ export interface AgentChatReply {
   message: string
   key: string
   text: string
-  /**
-   * Der Agent hat auf diese Nachricht noch nichts geschrieben. Steht im Chat trotzdem schon eine Antwort unter seiner
-   * Adresse, ist sie von einem Profil des Projekts, das inzwischen da war: Dann bleibt es bei dieser einen (`ok`).
-   */
-  first?: true
+  /** Die `key` seiner früheren Antworten auf dieselbe Nachricht, falls sein Baum mehrere vorsieht. */
+  earlier?: readonly string[]
 }
 
+/**
+ * Gerade nicht festzustellen: Ein Commit läuft (`.git/index.lock`), oder etwas ließ sich nicht lesen. Bald erneut
+ * fragen; es sagt nichts darüber, wem die Adresse gehört oder ob etwas offen ist.
+ */
+type AgentChatsUnsure = Refused<'unavailable'>
+
 type AgentChatRefusal = 'chat-archived' | 'chat-missing' | 'answer-unconfirmed'
+
+/** Was der Nutzer in der Inbox anhält oder fortsetzt. */
+export interface AgentPauseListener {
+  /** Die Pause oder `halt` unter diesem Ordner ist anders, oder ihr Stand ist erst jetzt lesbar. */
+  changed(root: AbsolutePath): void
+  /**
+   * Notstopp unter diesem Ordner: Laufendes endet, ohne auf das Speichern der Pause zu warten. Bis sie steht oder das
+   * Speichern scheiterte, hält `paused` hier schon alles an; danach kommt `changed`.
+   */
+  emergency(root: AbsolutePath): void
+}
 
 export interface AgentChats {
   /**
    * Wo die Chats zu einer Umgebung liegen (ein Worktree teilt sie mit seinem Hauptordner), wenn dieser Rechner dort
-   * schreibt und die Adresse des Agenten nicht schon einem Profil des Projekts gehört.
+   * schreibt und die Adresse des Agenten nicht schon einem Profil des Projekts gehört. `undefined` ist also eine
+   * Antwort, `unavailable` keine.
    */
-  rootOf(environment: AbsolutePath, agentId: string): Promise<AbsolutePath | undefined>
+  rootOf(environment: AbsolutePath, agentId: string): Promise<AbsolutePath | undefined | AgentChatsUnsure>
   /**
    * Die Nachrichten des Menschen an den Agenten, die noch keine Antwort haben, auch schlichte. Nur belegte: Was ein
    * anderer als Datei ablegt, etwa mit einem geklonten Ordner, ist nie dabei, auch wenn es den Menschen als Absender
    * nennt.
    */
-  open(root: AbsolutePath, agentId: string): Promise<readonly AgentChatMessage[]>
-  /** Schreibt die Antwort in den Chat, oder sagt, warum er sie nicht annahm. */
+  open(root: AbsolutePath, agentId: string): Promise<readonly AgentChatMessage[] | AgentChatsUnsure>
+  /**
+   * Schreibt die Antwort in den Chat, oder sagt, warum er sie nicht annahm. Steht dort unter der Adresse des Agenten
+   * schon eine, die nicht von ihm ist, bleibt es bei dieser einen (`ok`): Ein Profil des Projekts war inzwischen da.
+   * Das zeigt immer der Chat, auch wenn der Agent nach einem Absturz nur weiß, dass er zu schreiben begann.
+   */
   reply(
     root: AbsolutePath,
     agentId: string,
     reply: AgentChatReply
   ): Promise<{ ok: true } | { reason: AgentChatRefusal }>
+  /**
+   * Welche Chats der Nutzer gerade anhält: mit der Pause der Inbox alle, sonst die einzeln pausierten. Ist der Stand
+   * nicht lesbar, gelten alle als pausiert, wie bei der Zustellung der Inbox.
+   */
+  paused(root: AbsolutePath, agentId: string): Promise<(chat: string) => boolean>
+  /** Warum die Inbox hier anhält, ohne dass der Nutzer pausierte; `paused` hält dann schon alles an. */
+  halt(root: AbsolutePath): Promise<AgentHalt | undefined>
+  /** Meldet Pausen und Notstopps aller Ordner; das Ergebnis meldet ab. */
+  follow(listener: AgentPauseListener): Disposable
 }

@@ -27,6 +27,16 @@ export const emptyDeliverySnapshot: DeliverySnapshot = {
 }
 
 type Listener = (snapshot: DeliverySnapshot) => void
+/** Wer nur zusieht (`observe`): Er hält keinen Ordner offen, und seinetwegen startet kein Turn. */
+interface DeliveryObserver {
+  /** Der neue Stand eines Ordners, auch ohne Fenster. */
+  changed(root: AbsolutePath, snapshot: DeliverySnapshot): void
+  /**
+   * Notstopp in diesem Ordner, sofort und vor jedem Speichern: Laufendes endet, und bis die Pause steht oder ihr
+   * Speichern scheiterte, sagt `stopping` ja. Danach kommt `changed`.
+   */
+  emergency(root: AbsolutePath): void
+}
 type WatchInbox = (
   root: AbsolutePath,
   listener: (snapshot: InboxSnapshot) => void
@@ -49,14 +59,27 @@ class EnvironmentDelivery {
 
   private readonly root: AbsolutePath
   private readonly parts: DeliveryServiceParts
+  private readonly observers: ReadonlySet<DeliveryObserver>
 
-  constructor(root: AbsolutePath, parts: DeliveryServiceParts, remember: (id: SessionId) => void) {
+  constructor(
+    root: AbsolutePath,
+    parts: DeliveryServiceParts,
+    remember: (id: SessionId) => void,
+    observers: ReadonlySet<DeliveryObserver>
+  ) {
     this.root = root
     this.parts = parts
-    this.engine = this.open(remember).catch((error: unknown) => {
-      this.parts.log.error('Inbox-Journal öffnen', error)
-      return undefined
-    })
+    this.observers = observers
+    this.engine = this.open(remember)
+      .catch((error: unknown) => {
+        this.parts.log.error('Inbox-Journal öffnen', error)
+        return undefined
+      })
+      .then((engine) => {
+        // Ohne Journal meldet kein Zusteller mehr etwas: Wer zusieht, erfährt es hier.
+        if (!engine) for (const observer of this.observers) observer.changed(this.root, emptyDeliverySnapshot)
+        return engine
+      })
   }
 
   private async open(remember: (id: SessionId) => void): Promise<DeliveryEngine | undefined> {
@@ -65,6 +88,7 @@ class EnvironmentDelivery {
     this.journal = journal
     const engine = new DeliveryEngine(this.root, journal, this.parts, (snapshot) => {
       for (const listener of this.listeners) listener(snapshot)
+      for (const observer of this.observers) observer.changed(this.root, snapshot)
     })
     await engine.initialize()
     this.current = engine
@@ -128,6 +152,9 @@ class EnvironmentDelivery {
 
 export function createInboxDelivery(parts: DeliveryServiceParts) {
   const environments = new Map<AbsolutePath, EnvironmentDelivery>()
+  const observers = new Set<DeliveryObserver>()
+  /** Ordner, deren Notstopp noch auf ihre Warteschlange oder das Speichern wartet, je mit der Zahl der Notstopps. */
+  const stopping = new Map<AbsolutePath, number>()
   let ending = false
   let shutdown: Promise<void> | undefined
   const sessionIds = new Set<SessionId>()
@@ -138,7 +165,7 @@ export function createInboxDelivery(parts: DeliveryServiceParts) {
 
   function subscribe(root: AbsolutePath, onChange: Listener): Disposable {
     if (ending) return { dispose() {} }
-    const entry = environments.get(root) ?? new EnvironmentDelivery(root, parts, remember)
+    const entry = environments.get(root) ?? new EnvironmentDelivery(root, parts, remember, observers)
     environments.set(root, entry)
     entry.listeners.add(onChange)
     entry.follow()
@@ -151,10 +178,21 @@ export function createInboxDelivery(parts: DeliveryServiceParts) {
   }
 
   async function emergency(): Promise<DeliveryCommandResult> {
+    const roots = [...environments]
+    for (const [root] of roots) stopping.set(root, (stopping.get(root) ?? 0) + 1)
+    for (const [root] of roots) for (const observer of observers) observer.emergency(root)
     const results = await Promise.all(
-      [...environments.values()].map(
-        async ({ engine }) => (await engine)?.manage({ action: 'emergency' }) ?? unavailable
-      )
+      roots.map(async ([root, { engine }]) => {
+        try {
+          return (await (await engine)?.manage({ action: 'emergency' })) ?? unavailable
+        } finally {
+          const left = (stopping.get(root) ?? 1) - 1
+          if (left) stopping.set(root, left)
+          else stopping.delete(root)
+          const now = (await engine)?.snapshot() ?? emptyDeliverySnapshot
+          for (const observer of observers) observer.changed(root, now)
+        }
+      })
     )
     return results.some((result) => 'reason' in result) ? unavailable : { ok: true }
   }
@@ -181,6 +219,20 @@ export function createInboxDelivery(parts: DeliveryServiceParts) {
       return count
     },
     subscribe,
+    observe(observer: DeliveryObserver): Disposable {
+      observers.add(observer)
+      return { dispose: () => void observers.delete(observer) }
+    },
+    /** Läuft hier ein Notstopp, dessen Pause noch nicht gespeichert ist? Dann beginnt nichts, was `read` nicht zeigt. */
+    stopping: (root: AbsolutePath): boolean => stopping.has(root),
+    /**
+     * Ist das Journal dieses Ordners nicht verfügbar? Es ließ sich nicht öffnen, oder eine Zeile ging nicht hinein; bis
+     * zum Neustart beginnt dann nichts. Ein Ordner, den die Zustellung noch nicht kennt, ist kein solcher Fall.
+     */
+    async journalFailed(root: AbsolutePath): Promise<boolean> {
+      const entry = environments.get(root)
+      return !!entry && !(await entry.engine)?.snapshot().journalAvailable
+    },
     async read(root: AbsolutePath): Promise<DeliverySnapshot> {
       return (await environments.get(root)?.engine)?.snapshot() ?? emptyDeliverySnapshot
     },

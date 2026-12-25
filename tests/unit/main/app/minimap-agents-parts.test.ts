@@ -116,7 +116,10 @@ function setup({
       async reply(_root, _agentId, reply) {
         replies.push(reply)
         return { ok: true }
-      }
+      },
+      halt: async () => undefined,
+      paused: async () => () => false,
+      follow: () => ({ dispose: () => undefined })
     }
   })
   const events = localEvents(vi.fn())
