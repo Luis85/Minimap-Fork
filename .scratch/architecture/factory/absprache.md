@@ -112,6 +112,7 @@ Klicks im Leitstand (13:08 bis 15:07) stehen mit Frage und Empfehlung in `lauf.j
 | 12:00 | „Diese Sitzung soll sich nur vorbereiten auf die Aufgabe und ihre Umgebung passend einrichten, dann pausiert sie bis ich von dir grünes licht erhalte“ | die Leitung nennt dem Nutzer den Commit, das grüne Licht gibt er selbst |
 | 13:44 | „ich arbeite bereits an den entwürfen, das dauert nun“ | Rahmen-Tickets 12 bis 15 fasst keine Sitzung an, keine Nachfragen; Gate-Urteile G2, G3, G5 nur er |
 | 21:00 | „schnell weiter“ | volles Tempo, nur am zweiten Meilenstein des Umbaus und am App-Rahmen; ab 85 % des Wochenkontingents beginnt nichts Neues, Begonnenes wird fertig |
+| 22:16 | „ja“ (auf: Soll main ruhen, bis der App-Rahmen übertragen ist?) | nach main merged niemand etwas, bis der Übertrag von #357 bestätigt ist |
 
 **Beantwortet um 15:24 (Klicks, je Empfehlung angenommen):** Ein schwerer Fehler, der schon im Hauptprojekt steckt, hält keinen Meilenstein auf; er bekommt ein Ticket und wird in der Freigabe offen genannt (E279). Kleine Behebungen und reine Dokumente dürfen mit grünen Prüfungen vor dem Urteil in den Stand, nicht während eines Schnitts und nie bei geänderten Kriterien oder Entscheidungen (E280). Die Geschichte mit der alten `lauf.json` darf ins Hauptprojekt, die Datei selbst nicht. Ab der vereinbarten Grenze des Wochenkontingents beginnt nichts Neues ohne sein Wort (Wert in `lauf.json`, Frage `anteil-kontingent`). Minimap sperrt seinen Datenordner für alle außer dem Besitzer (E278).
 

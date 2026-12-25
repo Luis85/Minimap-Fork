@@ -354,7 +354,8 @@
       "text": "Der Übertrag des App-Rahmens musste anhalten, weil main sich bewegt hat. Soll main ruhen, bis er übertragen ist?",
       "recommendation": "Ja, bis der App-Rahmen übertragen ist.",
       "why": "Jeder Merge nach main verlangt sonst einen neuen Abgleich, einen neuen CI-Lauf und eine neue Freigabe.",
-      "blocks": "den Übertrag des App-Rahmens, sobald main sich wieder bewegt"
+      "blocks": "den Übertrag des App-Rahmens, sobald main sich wieder bewegt",
+      "answer": "Ja, main ruht, bis der App-Rahmen übertragen ist."
     },
     {
       "id": "tempo-woche",
@@ -995,7 +996,7 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-25T22:14:03Z",
+    "updated": "2026-12-25T22:17:16Z",
     "headline": "Der App-Rahmen wird noch einmal mit dem Hauptprojekt abgeglichen, dann kann er übertragen werden.",
     "where": [
       "Der Umbau ist mit seinem ersten Stand im Hauptprojekt.",
@@ -1003,7 +1004,6 @@
       "Am zweiten Meilenstein bauen beide Pull Requests weiter."
     ],
     "stuck": [
-      "Bewegt sich main vor dem Übertrag noch einmal, beginnt der Abgleich von vorn.",
       "Das Kontingent der Woche reicht beim jetzigen Tempo nicht bis zum Zurücksetzen.",
       "Schwere Fehler, die schon im Hauptprojekt stecken, sind beschrieben, aber dort noch nicht behoben."
     ]
