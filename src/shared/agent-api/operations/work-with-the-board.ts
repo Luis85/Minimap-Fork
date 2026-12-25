@@ -102,7 +102,8 @@ export const boardCreateTicket = defineOperation({
   effect: 'write',
   idempotent: false,
   needsApp: true,
-  input: v.strictObject(newTicketFields),
+  // Ohne `feature` statt `null` wie im Fenster: So bleibt es für jedes Gesicht ein Text (E97).
+  input: v.strictObject({ ...newTicketFields, feature: v.optional(featureName) }),
   output: v.strictObject({
     ticket: v.string(),
     feature: v.string(),
@@ -119,7 +120,7 @@ export const boardCreateTicket = defineOperation({
   },
   description:
     'Creates a ticket in a feature of the board (its id from board.show) with the next free number, as a Markdown ' +
-    'file. With "feature": null it goes into the feature for tickets without one, which is created if it is missing; ' +
+    'file. Without "feature" it goes into the feature for tickets without one, which is created if it is missing; ' +
     '"feature" in the reply names it. "type" is a word like task or bug; "description" becomes one paragraph, line breaks turn into spaces; edit ' +
     'the file for more. The ticket starts as needs-triage; give it ' +
     'another status with board.move-ticket. Calling it again creates another ticket.' +

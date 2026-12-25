@@ -18,6 +18,8 @@ const READY = '.scratch/terminal/issues/04-grundlage.md'
 const UNCLEAR = '.scratch/agent-inbox/issues/03-spike.md'
 const CLOSED = '.scratch/sessions/issues/28-uebergaenge.md'
 const NEW = { feature: 'terminal', title: '  Größe & Maß  ', type: 'task', description: 'Eine Zeile.\n\n- Punkt ä' }
+/** Ohne Feature; im Fenster heißt das `feature: null`. */
+const { feature: _feature, ...LOOSE } = NEW
 
 let temp: string
 beforeEach(async () => {
@@ -151,16 +153,18 @@ describe('board.create-ticket', () => {
     expect((await readFile(join(a, path))).equals(await readFile(join(b, path)))).toBe(true)
   })
 
-  it('mit feature null geht es ins Feature „Ohne Feature“: dieselben Dateien wie das Fenster, lesbar und verschiebbar', async () => {
+  it('ohne feature geht es ins Feature „Ohne Feature“: dieselben Dateien wie das Fenster, lesbar und verschiebbar', async () => {
     const [a, b] = [await project('a'), await project('b')]
     const operation = setup(a)
     const window = setup(b)
     const spec = '.scratch/ohne-feature/spec.md'
     for (const number of ['01', '02']) {
       const path = `.scratch/ohne-feature/issues/${number}-groesse-mass.md`
-      const loose = { ...NEW, feature: null }
-      expect(await window.route.call(workflow.createTicket, loose, window.page)).toEqual({ kind: 'created', path })
-      expect(await operation.ask('board.create-ticket', loose)).toEqual({
+      expect(await window.route.call(workflow.createTicket, { ...NEW, feature: null }, window.page)).toEqual({
+        kind: 'created',
+        path
+      })
+      expect(await operation.ask('board.create-ticket', LOOSE)).toEqual({
         ok: true,
         value: {
           ticket: path,
@@ -179,15 +183,14 @@ describe('board.create-ticket', () => {
     expect(await operation.move(tickets[0]!.ticket, { status: 'ready-for-human' })).toMatchObject({ ok: true })
   })
 
-  it('mit feature null nennt es denselben Grund, wenn der Ordner der Tickets fehlt oder nichts zu schreiben ist', async () => {
-    const loose = { ...NEW, feature: null }
+  it('ohne feature nennt es denselben Grund, wenn der Ordner der Tickets fehlt oder nichts zu schreiben ist', async () => {
     const empty = absolutePath('/leer')
-    expect(await setup(empty, { files: memoryFiles({}) }).ask('board.create-ticket', loose)).toEqual({
+    expect(await setup(empty, { files: memoryFiles({}) }).ask('board.create-ticket', LOOSE)).toEqual({
       reason: 'board-unavailable'
     })
     const files = memoryFiles({ [READY]: '# 04: A' })
     files.createExclusive = async () => ({ reason: 'no-space' })
-    expect(await setup(absolutePath('/voll'), { files }).ask('board.create-ticket', loose)).toEqual({
+    expect(await setup(absolutePath('/voll'), { files }).ask('board.create-ticket', LOOSE)).toEqual({
       reason: 'write-failed'
     })
   })
