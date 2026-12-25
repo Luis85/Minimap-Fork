@@ -41,15 +41,15 @@ Seit studio-ecs/35 entstehen Befehl und Werkzeug aus dem Katalog. Für denselben
 ```sh
 minimap ecs inspect --id studio:model --json
 minimap ecs edit --expected '<expected aus inspect>' --gap 32 --json
-minimap ecs simulate --top 95 --second null --keyed
+minimap ecs simulate --top 95 --second null --keyed=true
 minimap ecs explain '{"top":95,"second":64,"keyed":true}'
 ```
 
-Statt der Flags nimmt jeder Befehl die ganze Eingabe als ein JSON-Objekt nach dem Verb. Es ist nur eine andere Schreibweise: dieselben Felder, dieselbe Wirkung, dieselben Rechte und Exitcodes. Flags für Felder und JSON zugleich sind `invalid-input`. Bei nur einem Treffer ist `second` ausdrücklich `null`. Keine Geheimnisse in Kommandozeilen übergeben.
+Statt der Flags nimmt jeder Befehl die ganze Eingabe als ein JSON-Objekt nach dem Verb. Es ist nur eine andere Schreibweise: dieselben Felder, dieselbe Wirkung, dieselben Rechte und Exitcodes. Flags für Felder und JSON zugleich sind `invalid-input`. Bei nur einem Treffer ist `second` ausdrücklich `null`. Sonst darf `second` höchstens so groß wie `top` sein; die Hilfe nennt diese Grenze nicht. Keine Geheimnisse in Kommandozeilen übergeben.
 
-Mit `--json` steht die Hülle `{ apiVersion, ok, result | reason }` auf stdout, auch bei einem Grund. Der Exitcode folgt der Klasse des Grundes: Eingabe 2, Zugriff 3, App 5, Konflikt 6, sonst 1. Ohne `--json` steht der Wert auf stdout, ein Grund als Wort auf stderr. Fehlt der Zugriff, kommt sofort `access-pending`; das Programm wartet auf kein Fenster.
+Mit `--json` steht die Hülle `{ apiVersion, ok, result | reason }` auf stdout, auch bei einem Grund. Der Exitcode folgt der Klasse des Grundes: Eingabe 2, Zugriff 3, App 5, Konflikt 6, sonst 1. Ohne `--json` steht der Wert auf stdout, ein Grund als Wort auf stderr; bei `invalid-input` dahinter Felder, die nicht passen, soweit das Programm sie zuordnen kann. Lässt sich ein Flag nicht lesen, steht nur das erste da; bei fremden oder doppelten Flags, kaputtem JSON und einer Ablehnung durch die App steht keines. Form, Grenzen und ein Beispiel je Befehl zeigt `minimap ecs <verb> --help`. Fehlt der Zugriff, kommt sofort `access-pending`; das Programm wartet auf kein Fenster.
 
-Jeder Aufruf braucht die laufende App und ein Token: ohne App `app-not-running` (Exitcode 5), ohne Token `no-caller` (Exitcode 3). In Terminals und Sessions von Minimap ist das Token gesetzt, andere Clients bekommen eines vom Nutzer. Das Programm der App mit `ecs` als erstem Argument ist derselbe Befehl und fragt ebenfalls die laufende App. Was sich gegenüber der früheren Form ohne App geändert hat, steht unter [Was nicht still brechen darf](../breaking-changes.md#liste-der-brüche).
+Jeder Aufruf braucht die laufende App und ein Token: ohne App `app-not-running` (Exitcode 5), ohne Token `no-caller` (Exitcode 3). In Terminals und Sessions von Minimap ist das Token gesetzt, andere Clients bekommen eines vom Nutzer. Das Programm der App mit `ecs` als erstem Argument ist derselbe Befehl und fragt ebenfalls die laufende App. Unter Linux ohne Display bricht es allerdings mit Exitcode 1 und leerem stdout ab, ohne den Grund zu nennen. Die Anfrage kann die App dann schon erreicht haben: Ein `edit` kann trotz Abbruch gespeichert haben, also danach mit `inspect` nachsehen. Dort das Programm `minimap` nehmen, es ist nicht betroffen, oder `--ozone-platform=headless` ergänzen. Was sich gegenüber der früheren Form ohne App geändert hat, steht unter [Was nicht still brechen darf](../breaking-changes.md#liste-der-brüche).
 
 ### Am Server studio
 
@@ -58,7 +58,7 @@ Der Server `studio` bietet gleichnamige Werkzeuge `ecs_*` aus der Operationslist
 ### Bekannte Grenzen beim Ändern
 
 - **Die Historie füllt sich dauerhaft.** Jede Änderung hängt das ganze Modell als Revision an, alte fallen nie weg, und die Datei ist auf 1 MB begrenzt. Gemessen reichte das bei leerem Modell für 2071 Änderungen, bei 20 kB Inhalt für 49, bei 100 kB für 10 und bei 300 kB für 4. Danach endet jede Änderung mit `model-full`, auch das Speichern im Studio. Abstände darum mit `ecs_simulate` ausprobieren und nur den endgültigen mit `ecs.edit` speichern. Der Entwurf dafür steht in `source` als `{ "revision": 0, "draft": "…" }`; `draft` ist der JSON-Text von `{ "version": 1, "operators": 1, "table": … }`, mit `operators` und `table` aus `ecs.inspect` und dem neuen Abstand in `table.parameters.gap`.
-- **Ein offenes Studio erfährt nichts von der Änderung.** Hat der Nutzer dort einen ungespeicherten Entwurf, endet sein nächstes Speichern mit einem Konflikt, auch wenn er etwas anderes geändert hat. Still überschrieben wird nichts, aber der Entwurf lässt sich dann nicht mehr speichern: „Gespeicherten Stand laden“ ersetzt ihn und leert den Rückgängig-Stapel. Vor `ecs.edit` also klären, ob im Studio gerade jemand arbeitet.
+- **Ein offenes Studio erfährt nichts von der Änderung.** Hat der Nutzer dort einen ungespeicherten Entwurf, endet sein nächstes Speichern mit einem Konflikt, auch wenn er etwas anderes geändert hat. Still überschrieben wird nichts, aber der Entwurf lässt sich dann nicht mehr speichern: „Gespeicherten Stand laden“ ersetzt ihn und leert den Rückgängig-Stapel. Vor `ecs.edit` also klären, ob im Studio gerade jemand arbeitet. Die Behebung ist [studio-ecs/67](../../.scratch/studio-ecs/issues/67-entwurf-nach-agentenaenderung.md).
 
 ## Prüfweg
 
