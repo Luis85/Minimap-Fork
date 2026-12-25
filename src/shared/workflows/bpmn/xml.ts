@@ -44,8 +44,9 @@ function screen(text: string) {
   const names = new Set<string>()
   let top = 0
   for (const [tag, stray, end, name] of text.matchAll(markup)) {
-    if (stray) return undefined
-    if (end && open.at(-1) === end) open.pop()
+    // Ein Endtag, das nicht zum offenen Element passt, übergeht der Parser still. Der Text davor und danach
+    // bleibt dann getrennt, und ihn zusammenzufügen kostet ihn je Stelle die ganze Kinderliste.
+    if (stray || (end && open.pop() !== end)) return undefined
     if (name) names.add(name)
     if (name && !tag.endsWith('/')) open.push(name)
     top += Number(!open.length)
@@ -65,7 +66,9 @@ export function parseDocument(text: string) {
     }
   })
   try {
-    return parser.parseFromString(text, 'application/xml')
+    // Auch leeres CDATA trennt Text, den der Parser dann teuer zusammenfügt. Es trägt nichts bei und entfällt.
+    const joined = text.replace(markup, (tag) => (tag === '<![CDATA[]]>' ? '' : tag))
+    return parser.parseFromString(joined, 'application/xml')
   } catch {
     return undefined
   }

@@ -25,6 +25,10 @@ describe('Bösartiges XML hält den Leser nicht auf', () => {
       () => `<a>${count(28_000, (i) => `<b${i}></b${i}>`).join('')}</a>`
     ],
     ['Namensräume in jeder Ebene', 'unsupported', () => '<a xmlns:b="c">'.repeat(25_000) + '</a>'.repeat(25_000)],
+    ['Endtags ohne Anfang zwischen Text', 'xml', () => '<a>' + 'x</c>x<d/>'.repeat(20_000) + '</a>'],
+    ['Endtags ohne Anfang vor Kommentaren', 'xml', () => '<a>' + 'x</c>x<!---->'.repeat(20_000) + '</a>'],
+    ['leere Endtags zwischen Text', 'xml', () => '<a>' + 'x</>x<d/>'.repeat(20_000) + '</a>'],
+    ['Endtags mit führendem Leerzeichen', 'xml', () => '<a>' + 'x</ a>x<d/>'.repeat(20_000) + '</a>'],
     ['Kommentare neben der Wurzel', 'unsupported', () => '<a/>' + '<!---->'.repeat(30_000)],
     ['HTML-Textfelder', 'unsupported', () => html + '<textarea>&amp;'.repeat(7_000) + '</textarea ></a>']
   ])(
@@ -45,10 +49,21 @@ describe('Gültiges XML', () => {
     ['CDATA', '<a><![CDATA[ <!   <?x <!-- <b " ]]></a>'],
     ['eine Verarbeitungsanweisung', '<?xml version="1.0"?><?x <! <b " ?><a/>'],
     ['ein Attribut mit spitzer Klammer', `<a b="> ' />" c='> " '><d /></a >`],
+    ['Leerraum im Endtag', '<a><b:c>x</b:c \t\r\n>x<d/></a\n>'],
     ['Anführungszeichen im Text', '<a>" <b/> \' </a>']
   ])('bleibt lesbar: %s', (_, text) => {
     expect(parseDocument(text)?.documentElement.nodeName).toBe('a')
   })
+
+  it('leeres CDATA zwischen Text hält den Leser nicht auf und ändert den Inhalt nicht', () => {
+    const start = performance.now()
+    const root = parseDocument(
+      '<a>' + 'x<![CDATA[]]>y<d/>'.repeat(20_000) + '<![CDATA[<![CDATA[]]></a>'
+    )?.documentElement
+    expect(performance.now() - start).toBeLessThan(2_000)
+    expect(root?.childNodes.length).toBe(40_001)
+    expect(root?.textContent).toBe('xy'.repeat(20_000) + '<![CDATA[')
+  }, 60_000)
 
   it('wird auch nahe der Grenze von 1 Mio. Zeichen gelesen', () => {
     const box = { x: 0, y: 0, width: 40, height: 40 }
