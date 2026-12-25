@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T16:39:42Z",
+  "updated": "2026-12-25T16:40:45Z",
   "state": "arbeitet",
-  "doing": "Ein Kern je Profil, der laufende Arbeit schützt; Tickets ohne Fenster und die Werkzeuge für MCP sind gebaut und werden geprüft",
+  "doing": "Eigene Skripte bekommen ihr Token im Terminal; der Kern läuft unter Linux ohne Anzeige",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
   "progress": {
     "M1": {
@@ -98,6 +98,16 @@
         {
           "id": "agenten-zugriff/33",
           "file": ".scratch/agenten-zugriff/issues/33-ein-kern-je-profil.md",
+          "merges": []
+        },
+        {
+          "id": "agenten-zugriff/35",
+          "file": ".scratch/agenten-zugriff/issues/35-client-tokens-an-der-cli.md",
+          "merges": []
+        },
+        {
+          "id": "agenten-zugriff/36",
+          "file": ".scratch/agenten-zugriff/issues/36-linux-ohne-anzeige.md",
           "merges": []
         }
       ]
@@ -474,8 +484,8 @@
     "Grund für startTurn in 33: Electrons Einzelinstanz bekamen unter Linux 35 von 1057 Paaren doppelt. Mit startTurn 250 echte Doppelstarts ohne Fehler.",
     "41 hält wegen MCP41-1, 67 wegen BOARD67-1 bis 3; Improvement behebt beides auf eigenen Branches, danach hineinziehen und dem Review melden.",
     "AGENT_API_VERSION steht auf stand-m2 auf 1.8 und wird je Welle vom Merge-Koordinator gehoben, nicht mehr von mir.",
-    "35 beginnt, sobald 33 in pr-369/stand-m2 ist (keine Ketten); E270 gilt für token grant. 45 wartet auf 43 und 67.",
-    "Kein Schreiber läuft. Ungepusht: nichts.",
+    "35 und 36 werden gebaut, beide ab Branch 33 (Art-Director, 16:39 UTC; 36 von der Rahmen-Sitzung übernommen); E270 gilt für token grant. 45 wartet auf 43 und 67.",
+    "Laufende Workflows: wf_7103b8d9-28d (35), wf_5722ae80-2b1 (36). Aufträge: bauplan-35.md, auftrag-36.md im Scratchpad. Ungepusht: nichts.",
     "Gesperrt bis die Tickets ergänzt sind: whiteboards/12, 13, app-whiteboards/08, 09, erweiterungen/57, dateien/93, 94, 96, 97.",
     "Nach workflow-board/68 das Ergebnis melden, bevor M3 beginnt."
   ]
