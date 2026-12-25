@@ -104,6 +104,51 @@ describe('Ohne Zeilen', () => {
 })
 
 describe('Freigeben', () => {
+  const own = (number: number) => claim(number, 'DESKTOP-B', true)
+  const plain = 'Danach kann ihn jeder Rechner nehmen.'
+
+  it.each([
+    ['running', 'Ein Lauf auf diesem Rechner ist noch nicht fertig. ' + plain],
+    ['halted', 'Ein Lauf auf diesem Rechner ist noch nicht fertig. ' + plain],
+    ['needs-you', 'Ein Lauf auf diesem Rechner ist noch nicht fertig. ' + plain],
+    ['waiting', plain],
+    ['finished', plain]
+  ] as const)('fragt beim eigenen Anspruch nach dem Stand der Arbeit: %s', async (state, body) => {
+    const { wrapper, confirm } = await show({
+      works: [work(1, state)],
+      stands: [stand({ claims: [own(1)] })],
+      sure: false
+    })
+    await wrapper.get('[aria-label="PR 1 freigeben"]').trigger('click')
+    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ body }))
+  })
+
+  it('gibt den Fokus danach der nächsten Zeile, zuletzt der Überschrift', async () => {
+    const { api, wrapper } = await show({ github: { on: true, at: 1 }, stands: [stand({ claims: [own(1), own(2)] })] })
+    api.answer(pullRequests.releaseClaim, () => ({ value: null }))
+    const focused = () => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.id
+    async function press(pull: number) {
+      const button = wrapper.get(`[aria-label="PR ${pull} freigeben"]`)
+      ;(button.element as HTMLElement).focus()
+      await button.trigger('click')
+      await flushPromises()
+    }
+    await press(1)
+    expect(focused()).toBe('Fastlane PR 2')
+    await press(2)
+    expect(focused()).toBe('pr-stack-title')
+  })
+
+  it('behält den Fokus, wenn es nicht ging', async () => {
+    const { api, wrapper } = await show({ stands: [stand({ claims: [own(1), own(2)] })] })
+    api.answer(pullRequests.releaseClaim, () => ({ reason: 'offline' }))
+    const button = wrapper.get('[aria-label="PR 1 freigeben"]')
+    ;(button.element as HTMLElement).focus()
+    await button.trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(button.element)
+  })
+
   const stands = [stand({ claims: [claim(344, 'Buildserver Keller'), claim(329, null)] })]
 
   it('nennt den anderen Rechner und gibt erst nach der Rückfrage genau den gezeigten Anspruch frei', async () => {

@@ -1,6 +1,9 @@
 /** Was eine Zeile des Stapels in Worten sagt (workflows/90). */
+import type { ClaimReason } from '../../../shared/pull-request-claim'
+import { pullRequestClaimTexts, type PullRequestClaimTexts } from '../../../shared/i18n/pull-request-claims'
 import type { PullRequest } from '../../../shared/pull-requests'
 import type { StackSubject, StackWork } from '../../../shared/workflows/autopilots/stack-view'
+import { currentLanguage } from '../composables/use-i18n'
 import { formatWhen } from '../util/format'
 import { texts } from '../workflows/autopilots/texts'
 import type { StackRow } from './stack'
@@ -13,8 +16,12 @@ export function titleOf(
 ): string {
   if (row.pull === undefined) return featureName(row)
   const title = row.own && items.find(({ github }) => github?.number === row.pull)?.title
-  return [`PR ${row.pull}`, title].filter(Boolean).join(' · ')
+  return [pullRequestClaimTexts[currentLanguage()].pull(row.pull), title].filter(Boolean).join(' · ')
 }
+
+/** Warum sich ein Anspruch nicht freigeben ließ. */
+export const claimProblem = (reason: ClaimReason | 'stale', { stale, reasons }: PullRequestClaimTexts): string =>
+  reason === 'stale' ? stale : reasons[reason]
 
 /** Seit wann, wie lange her oder worauf: je Zustand das, was ihn erklärt. */
 function reasonOf({ state, step, at }: StackWork, until: string | undefined, now: number): string | undefined {

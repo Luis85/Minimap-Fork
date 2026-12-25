@@ -30,6 +30,7 @@ const t = computed(() => pullRequestClaimTexts[currentLanguage()])
   <span v-else-if="fastlane" class="word">{{ t.fastlane }}</span>
   <button
     v-if="releasable !== undefined"
+    data-release
     type="button"
     class="button quiet"
     :aria-label="t.releaseNamed(releasable)"

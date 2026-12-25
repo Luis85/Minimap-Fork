@@ -1,6 +1,7 @@
 import type { PullRequestClaimTexts } from '../de/pull-request-claims'
 
 export const pullRequestClaims: PullRequestClaimTexts = {
+  pull: (pull) => `PR ${pull}`,
   title: 'Claimed by',
   own: 'this computer',
   unknown: 'unknown computer',
@@ -11,6 +12,7 @@ export const pullRequestClaims: PullRequestClaimTexts = {
   question: (pull) => `Release PR ${pull}?`,
   foreign: (machine) => `“${machine}” may still be working on it. After that, any computer can take it.`,
   free: 'After that, any computer can take it.',
+  unfinished: 'A run on this computer is not finished yet. After that, any computer can take it.',
   releaseNamed: (pull) => `Release PR ${pull}`,
   stack: 'Stack',
   others: 'On other computers',

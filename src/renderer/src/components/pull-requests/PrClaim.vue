@@ -8,13 +8,16 @@ import type { PullClaim } from '../../../../shared/pull-request-claim'
 import type { PrGithub } from '../../../../shared/pull-requests'
 import { pullRequestClaimTexts } from '../../../../shared/i18n/pull-request-claims'
 import { api } from '../../app/api'
+import { useClaimRelease } from '../../composables/use-claim-release'
 import { currentLanguage } from '../../composables/use-i18n'
 import { requestClient } from '../../pull-requests/client'
-import { useDialogsStore } from '../../stores/dialogs'
+import { usePullRequestStackStore } from '../../stores/pull-request-stack'
+import { claimProblem } from '../../pull-requests/stack-lines'
 import { formatTime, formatWhen } from '../../util/format'
 
 const props = defineProps<{ github: PrGithub }>()
-const dialogs = useDialogsStore()
+const store = usePullRequestStackStore()
+const sure = useClaimRelease()
 const t = computed(() => pullRequestClaimTexts[currentLanguage()])
 const claim = shallowRef<PullClaim | null>(null)
 const problem = ref('')
@@ -25,8 +28,10 @@ const key = () => `${props.github.repository}#${props.github.number}`
 
 async function load() {
   const shown = key()
-  const reply = await requestClient(api).claim(target())
-  if (key() === shown) claim.value = 'value' in reply ? reply.value : null
+  const reply = await requestClient(api)
+    .claim(target())
+    .catch(() => undefined)
+  if (key() === shown) claim.value = reply && 'value' in reply ? reply.value : null
 }
 watch(
   key,
@@ -48,25 +53,14 @@ async function release() {
   if (!found) return
   const shown = key()
   const pull = target()
-  const sure = await dialogs.confirm({
-    title: t.value.question(pull.number),
-    body: found.own ? t.value.free : t.value.foreign(found.machine ?? t.value.unknown),
-    action: t.value.release,
-    preferCancel: true
-  })
-  if (!sure) return
+  if (!(await sure(shown, found))) return
   busy.value = true
-  const reply = await requestClient(api)
-    .releaseClaim({ ...pull, tag: found.tag })
-    .finally(() => (busy.value = false))
+  const reason = await store.releaseClaim({ ...pull, tag: found.tag })
+  busy.value = false
   if (key() !== shown) return
-  if ('value' in reply) {
-    claim.value = null
-    problem.value = ''
-    return
-  }
-  problem.value = reply.reason === 'stale' ? t.value.stale : t.value.reasons[reply.reason]
-  if (reply.reason === 'stale') await load()
+  if (!reason) claim.value = null
+  problem.value = reason ? claimProblem(reason, t.value) : ''
+  if (reason === 'stale') await load()
 }
 </script>
 <template>

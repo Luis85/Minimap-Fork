@@ -5,7 +5,7 @@
 import { computed, ref, shallowReactive, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import { followValue } from '../../../shared/contract/follow-value'
-import type { ClaimReason, ClaimStand } from '../../../shared/pull-request-claim'
+import type { ClaimReason, ClaimRelease, ClaimStand } from '../../../shared/pull-request-claim'
 import type { PrReason } from '../../../shared/pull-requests'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
@@ -48,13 +48,25 @@ export const usePullRequestStackStore = defineStore('pull-request-stack', () => 
     }
   }
 
+  /** Gibt genau den gezeigten Anspruch frei; sonst der Grund. */
+  async function releaseClaim(target: ClaimRelease): Promise<ClaimReason | 'stale' | undefined> {
+    const reply = await requestClient(api)
+      .releaseClaim(target)
+      .catch(() => ({ reason: 'unavailable' as const }))
+    if ('reason' in reply) return reply.reason
+    // Er ist weg; der neue Stand sagt dasselbe, vielleicht erst später.
+    stands.value = stands.value.map((stand) => ({
+      ...stand,
+      claims: stand.claims.filter(({ number, tag }) => number !== target.number || tag !== target.tag)
+    }))
+    return undefined
+  }
+
   const release = ({ key, repository }: StackRow | ForeignRow, { number, tag }: ForeignRow['claim']) =>
     write(key, async () => {
       if (!repository) return undefined
-      const reply = await requestClient(api)
-        .releaseClaim({ repository, number, tag })
-        .catch(() => ({ reason: 'unavailable' as const }))
-      return 'reason' in reply ? { kind: 'claim', pull: number, reason: reply.reason } : undefined
+      const reason = await releaseClaim({ repository, number, tag })
+      return reason && { kind: 'claim', pull: number, reason }
     })
 
   const setFastlane = ({ key, repository, pull }: StackRow, on: boolean) =>
@@ -66,5 +78,5 @@ export const usePullRequestStackStore = defineStore('pull-request-stack', () => 
       return 'reason' in reply ? { kind: 'fastlane', pull, reason: reply.reason } : undefined
     })
 
-  return { stack, read, problem, pending, follow, release, setFastlane }
+  return { stack, read, problem, pending, follow, release, releaseClaim, setFastlane }
 })

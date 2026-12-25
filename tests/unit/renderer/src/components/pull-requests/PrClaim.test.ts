@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { describe, expect, it, vi } from 'vitest'
 import PrClaim from '@src/renderer/src/components/pull-requests/PrClaim.vue'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
+import { useWorkflowRunsStore } from '@src/renderer/src/stores/workflow-runs'
 import { pullRequests } from '@src/shared/contract/pull-requests'
 import type { PullClaim } from '@src/shared/pull-request-claim'
 import type { PrGithub } from '@src/shared/pull-requests'
@@ -91,6 +92,30 @@ describe('Anspruch in der Übersicht', () => {
     expect(yes.released).toEqual([{ repository: 'org/demo', number: 12, tag: claimed.tag }])
     expect(yes.view.text()).toBe('')
     yes.view.unmount()
+  })
+
+  it('nennt beim eigenen Anspruch einen Lauf, der noch nicht fertig ist', async () => {
+    const { confirm, release, view } = await show({ value: { ...claimed, own: true } }, false)
+    await release()
+    expect(confirm.mock.lastCall?.[0].body).toBe('Danach kann ihn jeder Rechner nehmen.')
+    const at = { folder: 'demo', own: true, fastlane: false, at: 1 }
+    useWorkflowRunsStore().stack = { works: [{ ...at, key: 'org/demo#12', state: 'running' }], haltedTickets: [] }
+    await release()
+    expect(confirm.mock.lastCall?.[0].body).toContain('Ein Lauf auf diesem Rechner ist noch nicht fertig.')
+    view.unmount()
+  })
+
+  it('nennt den Grund auch, wenn die Anfrage selbst scheitert, und lädt ohne Antwort nichts', async () => {
+    const { api, view, release } = await show({ value: claimed })
+    api.answer(pullRequests.releaseClaim, () => Promise.reject(new Error('weg')))
+    await release()
+    expect(view.text()).toContain('nicht erreichbar')
+    expect(view.get('button').attributes('disabled')).toBeUndefined()
+    api.answer(pullRequests.claim, () => Promise.reject(new Error('weg')))
+    await view.setProps({ github: { ...github, number: 13 } })
+    await flushPromises()
+    expect(view.text()).toBe('')
+    view.unmount()
   })
 
   it('zeigt nach einem Wechsel des Anspruchs den neuen, bei fehlendem Recht den Grund', async () => {

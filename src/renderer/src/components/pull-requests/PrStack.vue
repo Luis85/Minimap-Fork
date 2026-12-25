@@ -3,8 +3,9 @@
  * Der Stapel dieses Rechners unter den Autopiloten (workflows/90): was er beansprucht hat, woran er arbeitet und was
  * wartet, in der Reihenfolge der Arbeit, darunter die Ansprüche anderer Rechner. Zeilen anderer Ordner sind nur zu lesen.
  */
-import { computed, onMounted } from 'vue'
+import { computed, nextTick, onMounted, useTemplateRef } from 'vue'
 import { pullRequestClaimTexts } from '../../../../shared/i18n/pull-request-claims'
+import { useClaimRelease } from '../../composables/use-claim-release'
 import { useFollowers } from '../../composables/use-followers'
 import { currentLanguage } from '../../composables/use-i18n'
 import { useFeatureName, useLaneUntil } from '../../composables/use-lane-until'
@@ -12,22 +13,21 @@ import { useFeatureFastlaneOff } from '../../composables/use-mark-switch'
 import { useNow } from '../../composables/use-now'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import type { ForeignRow, StackRow } from '../../pull-requests/stack'
-import { stackDetails, titleOf } from '../../pull-requests/stack-lines'
-import { useDialogsStore } from '../../stores/dialogs'
+import { claimProblem, stackDetails, titleOf } from '../../pull-requests/stack-lines'
 import { usePullRequestStackStore } from '../../stores/pull-request-stack'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { useWorkflowAutopilotsStore } from '../../stores/workflow-autopilots'
 import { formatWhen } from '../../util/format'
-import { texts } from '../../workflows/autopilots/texts'
+import { GITHUB, texts } from '../../workflows/autopilots/texts'
 import PrMachineName from './PrMachineName.vue'
 import PrStackActions from './PrStackActions.vue'
 import PrStackRow from './PrStackRow.vue'
 
-const SERVICE = 'GitHub'
 const store = usePullRequestStackStore()
 const autopilots = useWorkflowAutopilotsStore()
 const requests = usePullRequestsStore()
-const dialogs = useDialogsStore()
+const sure = useClaimRelease()
+const section = useTemplateRef('section')
 const messages = usePrMessages()
 const t = computed(() => pullRequestClaimTexts[currentLanguage()])
 const words = computed(() => texts().states)
@@ -45,15 +45,15 @@ onMounted(() => {
 const shown = computed(() => !!autopilots.github || store.stack.rows.length > 0 || store.stack.others.length > 0)
 const nothing = computed(() => {
   const reason = autopilots.github?.reason
-  if (reason) return `${SERVICE} · ${t.value.reasons[reason]}`
+  if (reason) return `${GITHUB} · ${t.value.reasons[reason]}`
   return store.read ? t.value.empty : t.value.reading
 })
 const problem = computed(() => {
   const found = store.problem
   if (!found) return undefined
-  const { stale, reasons } = t.value
-  if (found.kind === 'fastlane') return `PR ${found.pull} · ${messages.value.pullRequests.errors[found.reason]}`
-  return `PR ${found.pull} · ${found.reason === 'stale' ? stale : reasons[found.reason]}`
+  const text =
+    found.kind === 'fastlane' ? messages.value.pullRequests.errors[found.reason] : claimProblem(found.reason, t.value)
+  return `${t.value.pull(found.pull)} · ${text}`
 })
 const lineOf = (row: StackRow) => ({
   title: titleOf(row, requests.items, featureName),
@@ -68,7 +68,7 @@ const foreignLine = (row: ForeignRow) => ({
     (one) => typeof one === 'string'
   )
 })
-const nameOf = (row: StackRow) => (row.pull === undefined ? featureName(row) : `PR ${row.pull}`)
+const nameOf = (row: StackRow) => (row.pull === undefined ? featureName(row) : t.value.pull(row.pull))
 const actionsOf = (row: StackRow) => ({
   name: nameOf(row),
   fastlane: row.fastlane,
@@ -78,7 +78,7 @@ const actionsOf = (row: StackRow) => ({
   busy: store.pending.has(row.key)
 })
 const foreignActions = ({ key, own, claim }: ForeignRow) => ({
-  name: `PR ${claim.number}`,
+  name: t.value.pull(claim.number),
   releasable: own ? claim.number : undefined,
   busy: store.pending.has(key)
 })
@@ -91,19 +91,28 @@ async function release(row: StackRow | ForeignRow) {
   // Der gezeigte Anspruch: Kommt während der Frage ein neuer, gilt die Antwort nicht für ihn.
   const { claim } = row
   if (!claim) return
-  const sure = await dialogs.confirm({
-    title: t.value.question(claim.number),
-    body: claim.own ? t.value.free : t.value.foreign(claim.machine ?? t.value.unknown),
-    action: t.value.release,
-    preferCancel: true
-  })
-  if (sure) await store.release(row, claim)
+  if (!(await sure(row.key, claim))) return
+  const rows = [...(section.value?.querySelectorAll<HTMLElement>('[data-stack], [data-claim]') ?? [])]
+  const at = rows.findIndex(({ dataset }) => (dataset['stack'] ?? dataset['claim']) === row.key)
+  await store.release(row, claim)
+  await nextTick()
+  focusNear(at < 0 ? [] : rows.slice(at))
+}
+/** Der Knopf war gesperrt oder ist weg: weiter bei ihm, in der nächsten Zeile mit einem Knopf oder an der Überschrift. */
+function focusNear(rows: readonly HTMLElement[]) {
+  const [row] = rows
+  const focused = document.activeElement
+  if (focused && focused !== document.body && !row?.contains(focused)) return
+  const buttons = rows.filter(({ isConnected }) => isConnected).flatMap((one) => [...one.querySelectorAll('button')])
+  const same = row?.isConnected ? row.querySelector<HTMLElement>('[data-release]') : undefined
+  const next = same ?? buttons[0] ?? section.value?.querySelector<HTMLElement>('#pr-stack-title')
+  next?.focus()
 }
 </script>
 <template>
-  <section v-if="shown" class="stack" aria-labelledby="pr-stack-title">
+  <section v-if="shown" ref="section" class="stack" aria-labelledby="pr-stack-title">
     <div class="head">
-      <h2 id="pr-stack-title">{{ t.stack }}</h2>
+      <h2 id="pr-stack-title" tabindex="-1">{{ t.stack }}</h2>
       <PrMachineName />
     </div>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
