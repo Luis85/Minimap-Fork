@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T21:37:09Z",
+  "updated": "2026-12-25T22:02:44Z",
   "state": "wartet",
   "doing": "hat den Schnitt des App-Rahmens eingetragen und führt das zweite Meilenstein-Paket des Umbaus zusammen",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
@@ -351,6 +351,38 @@
             "e8b05e8e5"
           ],
           "branch": "pr-369/stand-m2"
+        },
+        {
+          "id": "agenten-zugriff/35",
+          "file": ".scratch/agenten-zugriff/issues/35-client-tokens-an-der-cli.md",
+          "merges": [
+            "65fbe6e6a"
+          ],
+          "branch": "pr-369/stand-m2"
+        },
+        {
+          "id": "agenten-zugriff/36",
+          "file": ".scratch/agenten-zugriff/issues/36-linux-ohne-anzeige.md",
+          "merges": [
+            "baaf3a9a1"
+          ],
+          "branch": "pr-369/stand-m2"
+        }
+      ]
+    },
+    {
+      "id": "board-ohne-fenster",
+      "started": true,
+      "branch": "pr-369/stand-m2",
+      "commit": "a0a561d51",
+      "tickets": [
+        {
+          "id": "workflow-board/67",
+          "file": ".scratch/workflow-board/issues/67-drei-operationen-im-katalog-ticket-anlegen-ticket-verschiebe.md",
+          "merges": [
+            "a0a561d51"
+          ],
+          "branch": "pr-369/stand-m2"
         }
       ]
     }
@@ -384,9 +416,8 @@
   },
   "benches": {
     "#2": {
-      "commit": "4576046ce",
-      "run": 51837270091,
-      "result": "Entwurf grün"
+      "commit": "55a91b315",
+      "run": 51853755300
     },
     "#3": {
       "commit": "4881e884f",
@@ -406,12 +437,12 @@
   },
   "handover": [
     "M1 des Umbaus ist im Hauptprojekt. pr-369/stand bleibt auf 4576046ce, bis das zweite Review stand-m2 freigibt; dann stand-m2 als ein Merge hinein und auf #2.",
-    "Schnitt des App-Rahmens steht: 4881e884f in pr-357/stand. Eingefroren bis zum bestätigten Übertrag; Ticket 21 (frei, d13fb11b0, wird von der Rahmen-Sitzung nachgehoben) erst danach. Beim nächsten Dokument-Commit im Rahmen: page-widgets.md:71 nennt wieder ADR 0060.",
+    "Schnitt des App-Rahmens 4881e884f wartet auf den Übertrag; pr-357/stand eingefroren. Danach Ticket 21: 01a8a0ab3 (frei, auf dem Schnitt), auf #3, dann 26.",
     "Proben „Entfernen“ für interactions und inbox auf d8695a76f grün.",
-    "stand-m2 auf origin e8b05e8e5; lokal 55a91b315 (35, workflow-board/67, QUIZ-1, Nachtrag nach M1) in Prüfung (scratchpad k27), danach pushen. Bei jedem Merge nachsehen, dass agent-inbox/60-adressen, 61-inbox-eintraege, 62-inbox-lesen nicht zurückkommen (jetzt 68 bis 70).",
+    "stand-m2 44192f946 ist gepusht (35, 36, workflow-board/67, QUIZ-1, Nachtrag nach M1, E295, Tickets, Skill factory). Erster CI-Lauf für M2 auf #2: 55a91b315, 51853755300; danach 44192f946. Alte Dateien agent-inbox/60-adressen, 61-inbox-eintraege, 62-inbox-lesen dürfen nicht zurückkommen.",
     "Der Test agent-lock.real-git (AGENT-35) wackelt hier unter Last, allein immer grün.",
     "Testlauf 51830089495 belegt 36, Kriterium 1 (zweites Review). Vor dem Schnitt M2 noch einmal electron-e2e.yml von Hand auf dem endgültigen stand-m2, nur Linux, nie zwei zugleich (Erlaubnis des Nutzers, Frage testlauf-36).",
-    "Wartet: 36 (M2-45, neuer Commit), befunde-notstopp, factory-skill-text, KIT-18.",
+    "Wartet: agenten-zugriff/43, befunde-notstopp und -merken, agent-gruende (Wackeltest agent-lock), KIT-18.",
     "Nach dem letzten Commit immer quality:static und check:push auf genau diesem Commit; nie zwei schwere Prüfungen zugleich."
   ],
   "cuts": [
