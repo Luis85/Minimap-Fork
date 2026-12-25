@@ -121,19 +121,26 @@ const isHeld = (pack: PackView): boolean => {
   return waitOf(pack) === 'fix' || (refused && sameCommit(release?.commit, commit))
 }
 
+const verdictsWith = (judged: string[], { review }: PackView): string[] =>
+  review?.verdict ? [...judged, review.commit] : judged
+
+const isReplaced = (last: PackView, now: PackView): boolean =>
+  !!last.commit && !!now.commit && !sameCommit(last.commit, now.commit)
+
+/** Ob vor dem Neuen etwas gegen `last` sprach. Das Urteil über den alten Commit kann mit dem neuen im selben Schnappschuss stehen. */
+const wasHeld = (last: PackView, { review }: PackView): boolean =>
+  (review?.verdict === 'hält' && sameCommit(review.commit, last.commit)) || isHeld(last)
+
 function nextRound({ count, held, counted, judged, last }: Rounds, now: PackView): Rounds {
-  const { review } = now
-  const verdicts = review?.verdict ? [...judged, review.commit] : judged
+  const verdicts = verdictsWith(judged, now)
   if (!last) return { count, held, counted, judged: verdicts, last: now }
   const fellBack = STAGES.indexOf(now.stage) < STAGES.indexOf(last.stage)
-  const replaced = !!last.commit && !!now.commit && !sameCommit(last.commit, now.commit)
+  const replaced = isReplaced(last, now)
   const reworked = replaced && !counted && verdicts.some((commit) => sameCommit(commit, last.commit))
-  // Das Urteil über den alten Commit kann mit dem neuen im selben Schnappschuss stehen.
-  const refused = review?.verdict === 'hält' && sameCommit(review.commit, last.commit)
   const isBack = fellBack || reworked
   return {
     count: count + Number(isBack),
-    held: held + Number(isBack && (!replaced || refused || isHeld(last))),
+    held: held + Number(isBack && (!replaced || wasHeld(last, now))),
     // Der Commit, der auf einen gezählten Rückfall folgt, gehört zu derselben Runde.
     counted: !replaced && (counted || fellBack),
     judged: verdicts,

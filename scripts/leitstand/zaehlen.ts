@@ -392,6 +392,9 @@ export function repeatedTickets(run: Run): string[] {
   return [...places].flatMap(([key, where]) => (where.length > 1 ? [`${key} (${where.join(' und ')})`] : []))
 }
 
+/** Ob das Ticket, wie es auf dem Haupt-Branch steht, dort fertig ist. */
+const isDelivered = (inMain: Ticket | undefined): boolean => !!inMain && (isDone(inMain) || inMain.stage === 'closed')
+
 export function countStrands(run: Run, departments: readonly Department[], repository: Repository): StrandCount[] {
   const main = run.main ?? ''
   const packages = departments.flatMap((one) => (one.problem === undefined ? one.packages : []))
@@ -400,28 +403,30 @@ export function countStrands(run: Run, departments: readonly Department[], repos
   const isReported = (key: string): boolean => reported.merged.has(key) || reported.begun.has(key)
   const branch = once((ref) => branchOf(repository, ref, main, fileOf))
   /** Was die Merges belegen, die ein Paket zum Ticket nennt. Ein Commit, den Git hier nicht kennt, zählt als gebaut. */
-  const mergesOf = (id: string, ticket: Ticket | undefined) => {
+  const mergeOf = (id: string, ticket: Ticket | undefined, mergedAt: number | undefined) => {
     const named = (reported.merges.get(id) ?? []).map((commit) => repository.commit(commit))
     const building = ticket && isDocumentTicket(ticket) ? named : named.filter((one) => !one?.documentsOnly)
-    return { times: building.map((one) => one?.at), onlyWritten: named.length > 0 && !building.length }
+    const onlyWritten = named.length > 0 && !building.length
+    return {
+      isMerged: mergedAt !== undefined || reported.complete.has(id) || (reported.merged.has(id) && !onlyWritten),
+      firstAt: earliest([mergedAt, ...building.map((one) => one?.at)]),
+      onlyWritten
+    }
   }
   const factsOf = (tickets: readonly string[], stand: string): Fact[] =>
     [...new Set(tickets.map(keyOf))].map((id) => {
       const on = branch(stand)
       const ticket = on.ticket(id)
-      const inMain = branch(main).ticket(id)
-      const delivered = !!inMain && (isDone(inMain) || inMain.stage === 'closed')
+      const delivered = isDelivered(branch(main).ticket(id))
       const proven = isProven(ticket) || delivered
-      const mergedAt = on.mergedAt(id)
-      const { times, onlyWritten } = mergesOf(id, ticket)
-      const isMerged = mergedAt !== undefined || reported.complete.has(id) || (reported.merged.has(id) && !onlyWritten)
+      const { isMerged, firstAt, onlyWritten } = mergeOf(id, ticket, on.mergedAt(id))
       const built = proven || ticket?.stage === 'build' || isMerged
       return {
         id,
         branch: on,
         ticket,
         built,
-        builtAt: built ? earliest([mergedAt, ...times]) : undefined,
+        builtAt: built ? firstAt : undefined,
         begun: !built && reported.begun.has(id),
         onlyWritten: !built && (onlyWritten || on.isOnlyWritten(id)),
         proven,

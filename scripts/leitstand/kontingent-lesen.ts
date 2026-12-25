@@ -92,6 +92,11 @@ function records(value: unknown, found: Found): unknown[] {
   if (value['type'] === 'text' && typeof value['text'] === 'string')
     return documents(value['text'], found).flatMap((one) => records(one, found))
   if (value['ccr'] !== undefined) return records(value['ccr'], found)
+  return recordsOnPage(value, found)
+}
+
+/** Die Datensätze einer Seite von `list_events` oder einer Werkzeugantwort; alles andere ist selbst einer. */
+function recordsOnPage(value: Record<string, unknown>, found: Found): unknown[] {
   if (value['has_more'] === true) found.more()
   if (Array.isArray(value['data'])) return records(value['data'], found)
   if (isEmptyPage(value)) {

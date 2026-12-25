@@ -161,21 +161,33 @@ function findingsOf(process: Process, t: Phrases): Values {
   }
 }
 
+function userOf(process: Process, t: Phrases): Values {
+  const { user } = process.waits
+  const answers = user.dwell.values.length ? [t.answered(spreadText(user.dwell))] : []
+  const value = user.waiting.length ? t.user(user.waiting.length) : t.userNone
+  return { value, details: [...longest(user, process, t), ...answers] }
+}
+
+function reviewOf(process: Process, t: Phrases): Values {
+  const { waits, maxUnreviewed } = process
+  return {
+    value: t.values.review(waits.review.waiting.length, maxUnreviewed),
+    details: longest(waits.review, process, t)
+  }
+}
+
+const queueOf = (spot: Spot, process: Process, t: Phrases): Values => ({
+  value: spot.waiting.length ? packs(spot.waiting.length) : t.values.none,
+  details: longest(spot, process, t)
+})
+
 function valuesOf(id: MetricId, process: Process, t: Phrases): Values {
-  const { waits, maxUnreviewed, lead } = process
-  const queue = (spot: Spot): Values => ({
-    value: spot.waiting.length ? packs(spot.waiting.length) : t.values.none,
-    details: longest(spot, process, t)
-  })
+  const { waits, lead } = process
   switch (id) {
-    case 'user': {
-      const { waiting, dwell } = waits.user
-      const answers = dwell.values.length ? [t.answered(spreadText(dwell))] : []
-      const value = waiting.length ? t.user(waiting.length) : t.userNone
-      return { value, details: [...longest(waits.user, process, t), ...answers] }
-    }
+    case 'user':
+      return userOf(process, t)
     case 'review':
-      return { ...queue(waits.review), value: t.values.review(waits.review.waiting.length, maxUnreviewed) }
+      return reviewOf(process, t)
     case 'severe':
       return severeOf(process, t)
     case 'rework':
@@ -189,7 +201,7 @@ function valuesOf(id: MetricId, process: Process, t: Phrases): Values {
     case 'recheck':
       return findingsOf(process, t)
     default:
-      return queue(waits[id])
+      return queueOf(waits[id], process, t)
   }
 }
 
@@ -296,23 +308,36 @@ function quietOnes({ health: { silent }, departments }: Process, t: Phrases): st
   ]
 }
 
+/** Der Satz zu „läuft“; mit `isPartly`, wenn zu einem Teil noch die Aussage fehlt. */
+function fineSentence({ bottleneck }: Process, isPartly: boolean, t: Phrases): string {
+  if (bottleneck.kind === 'found') return t.health.but(t.help[bottleneck.at].place, isPartly)
+  return isPartly ? t.health.soFar : t.health.fine
+}
+
+/** Warum es zum Ganzen noch keine Aussage gibt. */
+function unknownSentence({ health: { doubt }, now, last = now }: Process, t: Phrases): string {
+  if (!doubt) return t.health.none
+  return { idle: t.health.idle, quiet: t.health.quiet(dative(duration(now - last))) }[doubt]
+}
+
+/** Was hinter dem Satz zu „läuft“ steht: schwere Befunde und stille Fachbereiche; bei jedem anderen Wort nichts. */
+const besideFine = (process: Process, quiet: readonly string[], t: Phrases) =>
+  process.health.word === 'läuft' ? { severe: severeSentence(process, t), quiet } : { severe: [], quiet: [] }
+
 function healthSentence(process: Process, lines: readonly MetricLine[], t: Phrases): string {
-  const { health, bottleneck, paused, now, last = now } = process
-  const { word, because, open, doubt } = health
+  const { word, because, open } = process.health
   const of = (ids: readonly MetricId[]): MetricLine[] => lines.filter(({ id }) => ids.includes(id))
   const holds = of(because).map(({ label }) => label)
   const quiet = quietOnes(process, t)
   const isPartly = open.length > 0 || quiet.length > 0
-  const calm = isPartly ? t.health.soFar : t.health.fine
-  const fine = bottleneck.kind === 'found' ? t.health.but(t.help[bottleneck.at].place, isPartly) : calm
-  const unknown = { idle: t.health.idle, quiet: t.health.quiet(dative(duration(now - last))) }
-  const main = word === 'läuft' ? fine : doubt ? unknown[doubt] : t.health.none
+  const main = word === 'läuft' ? fineSentence(process, isPartly, t) : unknownSentence(process, t)
+  const beside = besideFine(process, quiet, t)
   return [
     holds.length ? t.health.holds(holds) : main,
-    ...(word === 'läuft' ? severeSentence(process, t) : []),
+    ...beside.severe,
     ...(open.length && isKnown(word) ? [t.health.open(of(open).map(({ label }) => label))] : []),
-    ...(word === 'läuft' ? quiet : []),
-    ...(paused ? [t.paused] : [])
+    ...beside.quiet,
+    ...(process.paused ? [t.paused] : [])
   ].join(' ')
 }
 

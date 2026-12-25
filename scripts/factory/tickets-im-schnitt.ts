@@ -65,14 +65,21 @@ function byStage(files: readonly TicketFile[], title: string | undefined): Trace
   return meant.every(isBuilt) && (own.length || !title) ? 'gebaut' : 'unklar'
 }
 
+/** Trägt nur ein Ticket die Nummer, genügt sie: Branches heißen oft anders als die Datei (`kasse-05-befunde`). */
+const meansOnly = (title: string | undefined, only: string): Trace => (!title || title === only ? 'gebaut' : 'unklar')
+
+/** Tragen mehrere Tickets die Nummer, schließt ein Name nur dann das andere aus, wenn es beide gibt. */
+function meansOneOf(named: string | undefined, title: string | undefined, titles: readonly string[]): Trace {
+  const areKnown = [named, title].every((one) => one !== undefined && titles.includes(one))
+  return areKnown ? 'nicht zu finden' : 'unklar'
+}
+
 /** Ob ein Commit, der das Ticket mit `named` nennt, `title` meint, wenn im Stand die Dateien `titles` seine Nummer tragen. */
 function meansSame(named: string | undefined, title: string | undefined, titles: readonly string[]): Trace {
   if (title && named === title) return 'gebaut'
-  const isKnown = (one: string | undefined): boolean => one !== undefined && titles.includes(one)
-  // Trägt nur ein Ticket die Nummer, genügt sie: Branches heißen oft anders als die Datei (`kasse-05-befunde`).
-  if (titles.length === 1) return !title || isKnown(title) ? 'gebaut' : 'unklar'
-  if (!titles.length) return named && title ? 'unklar' : 'gebaut'
-  return isKnown(named) && isKnown(title) ? 'nicht zu finden' : 'unklar'
+  const [first, ...others] = titles
+  if (first === undefined) return named && title ? 'unklar' : 'gebaut'
+  return others.length ? meansOneOf(named, title, titles) : meansOnly(title, first)
 }
 
 /** Sagt zu dem Namen eines Tickets, ob und wie es seit `base` in `commit` kam. */

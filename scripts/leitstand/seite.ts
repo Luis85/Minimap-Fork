@@ -165,14 +165,24 @@ const cuts = ({ cuts: all }: Overview, t: PageText): string =>
     )
   )
 
-function department(one: Overview['departments'][number], print: boolean, t: PageText): string {
-  const url = !print && /^https:\/\/[\w.-]+\//u.test(one.session ?? '') ? one.session : undefined
-  const title = url ? `<a href="${esc(url)}">${esc(one.title)}</a>` : esc(one.title)
-  const problem = print && one.problem ? TEXT.print.unread : one.problem
-  const doing = problem ?? [one.state, one.doing].filter(Boolean).join(': ')
+type DepartmentView = Overview['departments'][number]
+
+/** Der Name des Fachbereichs, am Bildschirm mit dem Link auf seine Sitzung. */
+function departmentTitle({ title, session }: DepartmentView, print: boolean): string {
+  const url = !print && /^https:\/\/[\w.-]+\//u.test(session ?? '') ? session : undefined
+  return url ? `<a href="${esc(url)}">${esc(title)}</a>` : esc(title)
+}
+
+/** Woran er arbeitet, oder warum seine Laufdatei nicht zu lesen ist. */
+function departmentDoing({ problem, state, doing }: DepartmentView, print: boolean): string {
+  if (print && problem) return TEXT.print.unread
+  return problem ?? [state, doing].filter(Boolean).join(': ')
+}
+
+function department(one: DepartmentView, print: boolean, t: PageText): string {
   const updated = one.updated ? `<small>${esc(t.updated(dayAndTime(one.updated)))}</small>` : ''
   const cost = one.usd === undefined ? '' : `<small>${esc(t.departmentCost(t.usd(one.usd)))}</small>`
-  return `<div><h3>${title}</h3>${paragraph(doing)}${cost}${updated}</div>`
+  return `<div><h3>${departmentTitle(one, print)}</h3>${paragraph(departmentDoing(one, print))}${cost}${updated}</div>`
 }
 
 /** Der Name, unter dem der Browser das PDF ablegt, aus Titel und Tag. */

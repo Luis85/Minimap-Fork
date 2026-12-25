@@ -69,6 +69,14 @@ function bareNumber(word: string, before: string, last: Last | undefined): Step 
   return { found: numbers.flatMap((one) => named(area, `${one}`, false)), last: { area, number: Number(bare) } }
 }
 
+/** Was `word` hinter `before` nennt; `goesOn` sagt, ob eine Aufzählung, die bis hierher lief, mit ihm weiterläuft. */
+function readWord(word: string, before: string, after: string, last: Last | undefined) {
+  const isJoined = JOINING.test(before)
+  const whole = wholeName(word)
+  const step = whole ?? (isJoined ? bareNumber(word, before, last) : undefined)
+  return { found: step?.found ?? [], last: step?.last, goesOn: isJoined && !!step && (!!whole || AFTER.test(after)) }
+}
+
 /**
  * Jedes Ticket in `text`, auch die Zahlen einer Aufzählung (`kasse/05 und 06`). Bringt der Commit, womit der Text beginnt, dann
  * auch alles, was er ohne Unterbrechung daneben aufzählt.
@@ -80,13 +88,11 @@ function inText(text: string, starts: boolean): Named[] {
   let last: Last | undefined
   for (const [at, word] of words.entries()) {
     if (at && JOINING.test(word)) continue
-    const before = words[at - 1] ?? ','
-    const isJoined = JOINING.test(before)
-    const whole = wholeName(word)
-    const step = whole ?? (isJoined ? bareNumber(word, before, last) : undefined)
-    brings &&= isJoined && !!step && (!!whole || AFTER.test(words[at + 1] ?? 'gemergt'))
-    last = step?.last
-    all.push(...(step?.found ?? []).map((one) => ({ ...one, brings })))
+    // Der Anfang des Textes zählt wie eine Aufzählung, sein Ende wie ein `gemergt`.
+    const { found, goesOn, ...read } = readWord(word, words[at - 1] ?? ',', words[at + 1] ?? 'gemergt', last)
+    brings &&= goesOn
+    last = read.last
+    all.push(...found.map((one) => ({ ...one, brings })))
   }
   return all
 }
