@@ -28,6 +28,7 @@ describe('Kopfzeile der Seitenleiste: Name als Weg zur Übersicht (app-rahmen/66
   it('Feature Backlog: die Liste ist die Übersicht, Board und Epic sind ein offener Eintrag', () => {
     expect(headingLink('features', at('features'))).toEqual({ current: true, back: false })
     expect(headingLink('features', at('features', { epic: 'e1' }))).toEqual({ current: false, back: true })
+    expect(headingLink('features', at('features', { releases: true }))).toEqual({ current: false, back: true })
     expect(headingLink('features', at('board'))).toEqual({ current: false, back: true })
     expect(headingLink('features', at('review'))).toEqual({ current: false, back: true })
     expect(headingLink('features', at('grid'))).toEqual({ current: false, back: false })

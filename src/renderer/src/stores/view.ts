@@ -1,12 +1,12 @@
 import { defineStore } from 'pinia'
-import { computed } from 'vue'
+import { computed, shallowRef } from 'vue'
 import type { SessionId } from '../../../shared/brands'
 import type { StoredTabs } from '../../../shared/contract/stored-tabs'
 import type { PaneId } from '../../../shared/pane'
 import { paneById, panes as panesOf, type Content } from '../frame/layout'
 import { fileOf, readingOf, terminalOf } from '../frame/content-queries'
 import { arrangementOf } from '../frame/main-view'
-import { pageOf, pluginPageRuns, type SimplePage } from '../frame/pages'
+import { pageOf, pluginPageRuns, type PageFacts, type ReleaseList, type SimplePage } from '../frame/pages'
 import { withRememberedTabs, type RememberedFacts } from '../frame/tab-memory'
 import { frontView } from '../frame/tabs'
 import type { View } from '../frame/view-history'
@@ -75,6 +75,16 @@ export const useViewStore = defineStore('view', () => {
   const workflowView = computed(() => viaOf(view.value)?.kind)
   /** Das geöffnete Epic (workflow-board/49): in der Übersicht seine Seite, im Board der Rückweg dorthin. */
   const epic = computed(() => viaOf(view.value)?.epic)
+  /** Die Ansicht „Releases“ des Feature Backlogs (releases/04): ihre Liste und die Datei des offenen Releases. */
+  const releasePlace = computed<{ list: ReleaseList; fileName: string | undefined } | undefined>(() => {
+    const via = viaOf(view.value)
+    return via?.kind === 'features' && via.releases ? { list: via.releases, fileName: via.release } : undefined
+  })
+  /**
+   * Ob es die Datei eines Releases noch gibt. Das sagt der Bereich (`stores/workflow-navigation.ts`), damit der Rahmen
+   * dessen Store nicht kennt; solange niemand antwortet, gilt sie (`PageFacts.releaseExists`).
+   */
+  const releaseExists = shallowRef<NonNullable<PageFacts['releaseExists']>>(() => true)
 
   /**
    * Die gemerkten Tabs der Umgebung stehen bereit (`layouts.json`, app-rahmen/95), mit neuen IDs: Zeigt das Fenster
@@ -142,6 +152,10 @@ export const useViewStore = defineStore('view', () => {
     overviewWorktree,
     workflowView,
     epic,
+    releasePlace,
+    /** Fragt, was der Bereich mit `answerReleases` angemeldet hat. */
+    releaseExists: (fileName: string): boolean => releaseExists.value(fileName),
+    answerReleases: (exists: (fileName: string) => boolean): void => void (releaseExists.value = exists),
     contentOf,
     shownPaneOfTerminal,
     hasKeys

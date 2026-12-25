@@ -9,8 +9,10 @@ import { computed, ref, shallowRef, watch } from 'vue'
 import { ticketOfSession } from '../../../shared/workflow/board'
 import type { SettingValues } from '../../../shared/settings'
 import { viaOf, type ViewEvent } from '../frame/view-reducer'
+import type { ReleaseList } from '../frame/pages'
 import type { TicketStart } from '../workflow/template-picker'
 import { pendingNotice } from '../workflow/workflow-notices'
+import { useReleasesStore } from './releases'
 import { useSettingsStore } from './settings'
 import { useViewStore, type NavigateHow } from './view'
 import { useWorkflowNoticesStore } from './workflow-notices'
@@ -42,6 +44,8 @@ export const useWorkflowNavigationStore = defineStore('workflow-navigation', () 
   const boardNotices = useWorkflowNoticesStore()
   const mainView = useViewStore()
   const settings = useSettingsStore()
+  const releases = useReleasesStore()
+  mainView.answerReleases(releases.exists)
 
   const query = ref('')
   /** Suche in der Feature-Übersicht. Bleibt beim Weg ins Board und zurück. */
@@ -69,6 +73,12 @@ export const useWorkflowNavigationStore = defineStore('workflow-navigation', () 
   // Das geöffnete Epic ist weg (gelöscht, von außen entfernt): still nach oben.
   watch([() => state.snapshot, () => state.config, () => state.epicId], () => {
     if (state.epicId && state.snapshot && state.config && !backEpic.value) withoutEpic()
+  })
+
+  // Das geöffnete Release ist weg (Datei gelöscht oder umbenannt): still zurück zu den Releases.
+  watch([() => releases.folder, () => mainView.releasePlace], () => {
+    const place = mainView.releasePlace
+    if (place?.fileName !== undefined && !releases.exists(place.fileName)) showReleases(place.list)
   })
 
   /** Was aus dem Board geht, räumt auf: das eben Angelegte, das offene Ticket, in der Übersicht den Hinweis. */
@@ -107,14 +117,30 @@ export const useWorkflowNavigationStore = defineStore('workflow-navigation', () 
     else if (via?.kind === 'features') void mainView.navigate({ type: 'features' })
   }
 
-  /** Eine Ebene hoch (Alt+←): vom Board ins Epic, aus dem es kam, sonst ins Feature Backlog, vom Epic nach oben. */
+  /** Eine Ebene hoch (Alt+←): vom Board ins Epic, aus dem es kam, sonst ins Feature Backlog; vom Epic und den Releases nach oben. */
   function showParent(): void {
-    if (state.view === 'board' && backEpic.value) showEpic(backEpic.value.id)
+    const place = mainView.releasePlace
+    if (place) {
+      if (place.fileName === undefined) showFeatures()
+      else showReleases(place.list)
+    } else if (state.view === 'board' && backEpic.value) showEpic(backEpic.value.id)
     else if (state.view === 'board' || state.epicId) showFeatures()
   }
 
   /** Das Feature Backlog, ganz oben. */
   const showFeatures = (): void => void open({ kind: 'features' })
+
+  /** Die Ansicht „Releases“ (releases/04): offene als Bahnen oder abgeschlossene als Liste; ohne Angabe wie zuletzt. */
+  function showReleases(list: ReleaseList = mainView.releasePlace?.list ?? 'open'): void {
+    void showPage({ type: 'features', releases: list }, {}, () => leaveBoard('features'))
+  }
+
+  /** Die Seite eines Releases, benannt nach seiner Datei. Der Weg zurück führt in die Liste, aus der sie geöffnet wurde. */
+  function showRelease(fileName: string): void {
+    void showPage({ type: 'features', releases: mainView.releasePlace?.list ?? 'open', release: fileName }, {}, () =>
+      leaveBoard('features')
+    )
+  }
 
   function setOpenOnly(value: boolean): void {
     settings.set('workflowOpenOnly', value)
@@ -214,6 +240,8 @@ export const useWorkflowNavigationStore = defineStore('workflow-navigation', () 
     withoutEpic,
     showParent,
     showFeatures,
+    showReleases,
+    showRelease,
     showBoard,
     selectFeature,
     close,

@@ -36,6 +36,7 @@ import { templateVariables } from './template-variables'
 import { providers } from './providers'
 import { outsideImport } from './outside-import'
 import { recent } from './recent'
+import { releases } from './releases'
 import { sandbox } from './sandbox'
 import { search } from './search'
 import { sessions } from './sessions'
@@ -102,6 +103,7 @@ const coreContract = {
   autopilotProposals,
   outsideImport,
   recent,
+  releases,
   view,
   whiteboards,
   agentAccess,
