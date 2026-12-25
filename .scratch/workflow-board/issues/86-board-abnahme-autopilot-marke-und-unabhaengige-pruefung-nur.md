@@ -33,4 +33,4 @@ Einträge (5): `workflow.decide`, `workflow.quickAccept`, `workflow.adoptReview`
 
 ## Comments
 
-- 2026-12-25 (ABGLEICH-4): Pull Request #333 hat den Eintrag `workflow.setFeatureFastlane` (`workflow.set-feature-fastlane`) gebracht, den weder dieses Ticket noch die Tabelle der Einordnung nennt. Er gehört hierher: Die Marke `fastlane` setzt nur der Mensch, wie `autopilot` (E258), also mit dem Merkmal „nur der Mensch“ aus dem vierten Kriterium. Das Label `fastlane` am Pull Request (`pull-requests.set-fastlane`) ist ebenso dem Menschen vorbehalten (E264), steht aber im Bereich Git (git/19).
+- 2026-12-25 (ABGLEICH-4): Pull Request #333 hat den Eintrag `workflow.setFeatureFastlane` (`workflow.set-feature-fastlane`) gebracht, den weder dieses Ticket noch die Tabelle der Einordnung nennt. Er gehört hierher: Die Marke `fastlane` setzt nur der Mensch, wie `autopilot` (E258), also mit dem Merkmal „nur der Mensch“ aus dem vierten Kriterium. Das Label `fastlane` am Pull Request (`pull-requests.set-fastlane`) ist ebenso dem Menschen vorbehalten (E264), steht aber im Bereich Git; die Operation baut git/21.
