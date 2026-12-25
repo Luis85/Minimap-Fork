@@ -6,7 +6,7 @@
  * Läuft in der Seite; ohne Module und ohne fremde Quellen, darum steht alles in dieser einen Funktion.
  * @param {Record<string, any>} texts
  */
-function control(texts) {
+export function control(texts) {
   const { document, localStorage, claude, fetch } = /** @type {any} */ (globalThis)
   const use = (name) => (claude?.use ? claude.use(name).catch(() => null) : Promise.resolve(null))
   const store = use('db')

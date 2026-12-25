@@ -223,6 +223,16 @@ describe('Fragen', () => {
     expect(read().questions).toEqual([{ id: 'dauer', text: 'Noch anders?', blocks: 'alles', asks: 'Neu?' }])
   })
 
+  it('verlieren den Wortlaut auch, wenn der Aufruf die alte Antwort selbst leert', async () => {
+    const departments = [{ id: 'bau', updated: now, questions: [{ id: 'dauer', text: 'Alt?', answer: '30 Tage' }] }]
+    const questions = [{ id: 'dauer', text: 'Wie lange?', asks: 'Alt?', answer: '30 Tage' }]
+    const { call, read } = workshop({ title: 'K', departments, questions })
+    const { out } = await call(['frage', 'dauer', '--text', 'Im Netz?', '--antwort', '', '--haelt-auf', 'alles'])
+    expect(out).toBe('Frage „dauer“ geändert: Text, Antwort, Hält auf, Wortlaut des Fachbereichs entfernt.')
+    expect(read().questions).toEqual([{ id: 'dauer', text: 'Im Netz?', blocks: 'alles' }])
+    expect((await call(['zeigen'])).out).toContain('Braucht dich')
+  })
+
   it('mit Zeichen, die aus der Kennung fallen, überschreiben einander nicht', async () => {
     const { call, read } = workshop({ title: 'K' })
     const ids = ['质量', '价格', 'größe', 'grüße', 'c++', 'c#', 'temp-5', 'temp.5']
@@ -416,4 +426,33 @@ it('prüft alle Dateien und endet mit 1, wenn ein Fachbereich nicht lesbar ist',
   expect(await fine.call(['pruefen'])).toMatchObject({ out: 'Alles lesbar, nichts auffällig.', exitCode: 0 })
   const broken = workshop({ title: 'K', departments: [{ id: 'bau', branch: 'origin/x', file: 'b.json' }] })
   expect(await broken.call(['pruefen'])).toMatchObject({ exitCode: 1 })
+})
+
+describe('Zwei Befunde unter einer Kennung', () => {
+  const findings = [
+    { id: 'K1', package: 'offline', severity: 'P0' },
+    { id: 'K1', package: 'kasse', severity: 'P0' }
+  ]
+
+  it('trifft der Befehl nach dem Paket, statt den ersten zu überschreiben', async () => {
+    const { call, read } = workshop({ title: 'K', findings })
+    await call(['befund', 'K1', '--paket', 'kasse', '--zustand', 'erledigt'])
+    expect(read().findings).toEqual([findings[0], { ...findings[1], state: 'erledigt' }])
+  })
+
+  it('ändert er nicht, solange offen ist, welcher gemeint ist', async () => {
+    const { call, read } = workshop({ title: 'K', findings })
+    for (const more of [[], ['--paket', 'lager']])
+      expect(await call(['befund', 'K1', '--zustand', 'erledigt', ...more])).toMatchObject({
+        err: 'befund: „K1“ steht mehrfach da (offline, kasse). Nenne mit paket, welcher gemeint ist.',
+        exitCode: 1
+      })
+    expect(read().findings).toEqual(findings)
+  })
+})
+
+it('hält Leerraum nicht für eine Antwort: Die alte fällt mit dem geänderten Text trotzdem', async () => {
+  const { call, read } = workshop({ title: 'K', questions: [{ id: 'd', text: 'Alt?', answer: 'ja' }] })
+  await call(['frage', 'd', '--text', 'Neu?', '--antwort', ' '])
+  expect(read().questions).toEqual([{ id: 'd', text: 'Neu?' }])
 })

@@ -173,32 +173,47 @@ function status({ summary, pace }: Overview, t: PageText): string {
   return `<span class="state">${esc(t.status(summary.status))}</span>${slowed && ` · ${esc(slowed)}`}`
 }
 
+/** Titel, Zustand, Stand und Schlagzeile, im Bericht dazu das Ziel. */
+function header(state: Overview, updated: string, pdf: boolean, t: PageText): string {
+  const { title, goal, summary } = state
+  const save = pdf ? ` <a class="pdf" href="${PDF}" download="${esc(fileName(state))}">${esc(t.savePdf)}</a>` : ''
+  const aim = goal && goal !== summary.headline ? paragraph(`${t.goal} ${goal}`, 'paper') : ''
+  return `<header><div class="top"><span>${esc(title)}</span><span>${status(state, t)} · ${esc(updated)}${save}</span></div>
+<h1>${esc(summary.headline)}</h1>${aim}</header>`
+}
+
+const decisions = ({ questions }: Overview, t: PageText): string =>
+  `<h2>${esc(t.decisions)}</h2>${questions.length ? each(questions, (q) => question(q, t)) : paragraph(t.noDecisions)}`
+
+/** Die Einzelheiten unten; ein Abschnitt ohne Inhalt fehlt. */
+function details(state: Overview, print: boolean, t: PageText): string {
+  const { recent, departments } = state
+  const warnings = print ? state.warningsPrinted : state.warnings
+  const cards = each(departments, (one) => department(one, print, t))
+  return `${section(t.recent, recent.length ? bullets(recent) : '')}
+${packages(state, print, t)}
+${section(t.departments, cards && `<div class="areas">${cards}</div>`)}
+${section(t.warnings, warnings.length ? bullets(warnings) : '')}`
+}
+
 /**
  * Die Seite. `print` ist die Fassung für das PDF: ohne Skript und Steuerung und mit Worten für jemanden,
  * der nur den Bericht liest. `pdf` sagt, ob neben der Seite ein PDF liegt; nur dann gibt es den Knopf dafür.
  */
 export function toHtml(state: Overview, { print = false, pdf = false } = {}): string {
   const t = print ? TEXT.print : TEXT.page
-  const { summary, questions, recent } = state
-  const warnings = print ? state.warningsPrinted : state.warnings
-  const written = summary.outdated && ` · ${t.written(time(summary.outdated))}`
-  const updated = t.updated(time(state.updated)) + written
-  const save =
-    pdf && !print ? ` <a class="pdf" href="${PDF}" download="${esc(fileName(state))}">${esc(t.savePdf)}</a>` : ''
+  const { outdated } = state.summary
+  const updated = t.updated(time(state.updated)) + (outdated && ` · ${t.written(time(outdated))}`)
   return `<!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(t.documentTitle(state.title))}</title>
 <meta name="claude:search" content="${esc(t.search)}">
 <style>${css(state.title, updated)}</style></head><body><main>
-<header><div class="top"><span>${esc(state.title)}</span><span>${status(state, t)} · ${esc(updated)}${save}</span></div>
-<h1>${esc(summary.headline)}</h1>${state.goal && state.goal !== summary.headline ? paragraph(`${t.goal} ${state.goal}`, 'paper') : ''}</header>
+${header(state, updated, pdf && !print, t)}
 ${brief(state, t)}
 ${progress(state, t)}
-<h2>${esc(t.decisions)}</h2>${questions.length ? each(questions, (q) => question(q, t)) : paragraph(t.noDecisions)}
+${decisions(state, t)}
 ${print ? '' : steering(state.pace, t)}
-${recent.length ? section(t.recent, bullets(recent)) : ''}
-${packages(state, print, t)}
-${state.departments.length ? section(t.departments, `<div class="areas">${each(state.departments, (one) => department(one, print, t))}</div>`) : ''}
-${warnings.length ? section(t.warnings, bullets(warnings)) : ''}
+${details(state, print, t)}
 </main>${print ? '' : script(TEXT.script)}</body></html>
 `
 }

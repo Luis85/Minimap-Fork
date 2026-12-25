@@ -152,6 +152,27 @@ function latestAnswers(documents: readonly Document[], all: readonly Question[])
   return new Set(latest.values())
 }
 
+/** Was dem Nutzer und dem Art-Director zu einer Antwort zu sagen ist. */
+interface Outcome {
+  /** Für die Quittung auf der Seite. */
+  result: string
+  /** Nur wenn sie einzutragen ist. */
+  enter?: Inbox['answers'][number]
+  /** Eine zweite Zeile, wo einer etwas entscheiden muss. */
+  hint?: string
+}
+
+/** Ob die Antwort auf `asked` in `lauf.json` gehört; `own` ist die Frage, wie sie dort steht. */
+function entryFor(id: string, answer: string, asked: Question, own: Question | undefined): Outcome {
+  const { entered, known, kept, conflict } = TEXT.answers
+  if (own?.answer === answer) return { result: known }
+  if (own?.answer) {
+    const held = maskText(own.answer)
+    return { result: kept(held), hint: conflict(id, held) }
+  }
+  return { result: entered, enter: { id, ...(own ? {} : { text: asked.text }), answer } }
+}
+
 /** Ordnet neue Dokumente den offenen Fragen zu. Was schon quittiert ist, kommt nicht noch einmal. */
 export function sortInbox(
   documents: readonly Document[],
@@ -169,34 +190,31 @@ export function sortInbox(
       data: { gelesen: at, ergebnis }
     })
   }
-  const { entered, known, outdated, gone, kept, conflict, superseded } = TEXT.answers
+  const { outdated, gone, superseded } = TEXT.answers
   const all = [...open, ...run.questions]
   const newestDocuments = newest(documents)
   const latest = latestAnswers(newestDocuments, all)
+  /** Die Fachbereiche, die die Antwort noch brauchen. */
+  const waitingFor = (id: string): string[] => [
+    ...(open.find((one) => one.id === id)?.askedBy ?? []),
+    ...relay.flatMap((one) => (one.id === id ? one.to : []))
+  ]
+  const outcomeOf = (doc: Document, { id, asked, matches }: Assigned, answer: string): Outcome => {
+    if (!asked) return { result: gone }
+    if (!matches) return { result: outdated }
+    if (!latest.has(doc)) return { result: superseded }
+    const to = waitingFor(id)
+    if (to.length) relays.push(TEXT.answers.relay(id, to.join(', ')))
+    const own = run.questions.find((one) => questionId(one) === id)
+    return entryFor(id, answer, asked, own)
+  }
   const answered = (doc: Document, data: Answer): void => {
     const answer = answerText(data)
-    const { id, asked, matches } = assign(doc, data, all)
-    const own = run.questions.find((one) => questionId(one) === id)
-    const said = (result: string): void => {
-      inbox.lines.push(`Antwort „${id}“: ${maskText(answer)} (${result})`)
-      receipt(doc, result)
-    }
-    if (!asked) return said(gone)
-    if (!matches) return said(outdated)
-    if (!latest.has(doc)) return said(superseded)
-    const to = [
-      ...(open.find((one) => one.id === id)?.askedBy ?? []),
-      ...relay.flatMap((one) => (one.id === id ? one.to : []))
-    ]
-    if (to.length) relays.push(TEXT.answers.relay(id, to.join(', ')))
-    if (own?.answer === answer) return said(known)
-    if (own?.answer) {
-      said(kept(maskText(own.answer)))
-      inbox.lines.push(`  ${conflict(id, maskText(own.answer))}`)
-      return
-    }
-    inbox.answers.push({ id, ...(own ? {} : { text: asked.text }), answer })
-    said(entered)
+    const assigned = assign(doc, data, all)
+    const { result, enter, hint } = outcomeOf(doc, assigned, answer)
+    inbox.lines.push(`Antwort „${assigned.id}“: ${maskText(answer)} (${result})`, ...(hint ? [`  ${hint}`] : []))
+    receipt(doc, result)
+    if (enter) inbox.answers.push(enter)
   }
   for (const doc of newestDocuments.filter(({ data }) => !data.gelesen)) {
     const { data } = doc

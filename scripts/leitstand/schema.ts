@@ -33,7 +33,13 @@ const question = object({
   recommendation: v.nullish(text),
   why: v.nullish(text),
   blocks: v.nullish(text),
-  answer: v.nullish(text)
+  /** Nur Leerraum ist keine Antwort: Die Frage bleibt offen. */
+  answer: v.nullish(
+    v.pipe(
+      text,
+      v.transform((said) => (said.trim() ? said : ''))
+    )
+  )
 })
 
 const ticket = v.union([name, object({ id: name, merges: list(text) })], 'Ticket als „bereich/07“ oder Objekt mit id')
@@ -201,7 +207,12 @@ function drop(root: unknown, keys: readonly (string | number)[]): boolean {
 
 const GONE = Symbol('entfernt')
 function compact(value: unknown): void {
-  if (Array.isArray(value)) value.splice(0, value.length, ...value.filter((one) => one !== GONE))
+  if (Array.isArray(value)) {
+    const kept = value.filter((one) => one !== GONE)
+    // Nicht als Argumente von `splice`: Sehr viele Einträge sprengten den Stapel.
+    for (const [at, one] of kept.entries()) value[at] = one
+    value.length = kept.length
+  }
   if (typeof value === 'object' && value !== null) for (const part of Object.values(value)) compact(part)
 }
 

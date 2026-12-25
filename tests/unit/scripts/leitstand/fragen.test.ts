@@ -153,3 +153,57 @@ it('sagt, wenn eine Antwort noch nicht beim Fachbereich steht, aber nicht im Ber
   expect(toHtml(state, { print: true })).not.toContain('weitergeben')
   expect(overview(runOf(run), [asked('30 Tage')], { now: NOW }).warnings).toEqual([])
 })
+
+describe('Eine Antwort, die nur dem früheren Wortlaut galt', () => {
+  const own = { id: 'dauer', text: 'Im Netzwerk?', asks: 'Kriterium 8?', blocks: 'alles' }
+  const old = asks('bau', { id: 'dauer', text: 'Kriterium 8?', answer: '30 Tage' })
+  const hint = 'Die Frage „dauer“ gilt nur als beantwortet, weil bau eine Antwort auf den früheren Wortlaut hat.'
+
+  it('verbirgt die Frage nicht ohne Hinweis, weder auf der Seite noch im Bericht', () => {
+    const state = see([own], old)
+    expect(state.warnings).toEqual([expect.stringContaining(hint)])
+    expect(toHtml(state)).toContain('gilt nur als beantwortet')
+    expect(toHtml(state, { print: true })).toContain('galt aber einem früheren Wortlaut: Im Netzwerk?')
+  })
+
+  it('braucht keinen Hinweis, sobald die Frage selbst beantwortet ist, hier oder von einem Fachbereich', () => {
+    expect(see([{ ...own, answer: 'Ja' }], old).warnings).toEqual([])
+    const direct = asks('lager', { id: 'dauer', text: 'Im Netzwerk?', answer: 'Ja' })
+    for (const files of [
+      [old, direct],
+      [direct, old]
+    ])
+      expect(see([own], ...files)).toMatchObject({ warnings: [], questions: [] })
+  })
+
+  it('lässt die Frage offen, wenn der Wortlaut herausgenommen ist', () => {
+    const { asks: _, ...reworded } = own
+    expect(see([reworded], old)).toMatchObject({ questions: [{ text: 'Im Netzwerk?' }], warnings: [] })
+  })
+})
+
+it('hält Leerraum nicht für eine Antwort, egal wo er steht', () => {
+  const [open, blank] = [
+    { id: 'dauer', text: 'Wie lange?' },
+    { id: 'dauer', text: 'Wie lange?', answer: ' \n' }
+  ]
+  for (const [own, theirs] of [
+    [blank, open],
+    [open, blank]
+  ])
+    expect(
+      overview(runOf({ title: 'K', questions: [own] }), [file('bau', { questions: [theirs] })], { now: NOW }).questions
+    ).toMatchObject([{ id: 'dauer' }])
+})
+
+it('lässt eine offene Frage in lauf.json nicht hinter dem Wortlaut einer beantworteten verschwinden', () => {
+  const answered = { id: 'dauer', text: 'Wie lange auf dem Gerät?', asks: 'Wie lange?', answer: '30 Tage' }
+  const open = { id: 'dauer', text: 'Wie lange?' }
+  for (const questions of [
+    [answered, open],
+    [open, answered]
+  ])
+    expect(overview(runOf({ title: 'K', questions }), [], { now: NOW }).questions).toMatchObject([
+      { text: 'Wie lange?' }
+    ])
+})

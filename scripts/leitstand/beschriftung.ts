@@ -18,6 +18,10 @@ const tickets = (n: number): string => `${count(n)} ${noun(n)}`
 const cents = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 /** `505 $`, `1.118,40 $`. */
 const usd = (n: number): string => `${Number.isInteger(n) ? count(n) : cents.format(n)} $`
+/** Mehr Namen in einer Meldung helfen niemandem. */
+const MOST_NAMES = 5
+const listed = (names: readonly string[]): string =>
+  names.slice(0, MOST_NAMES).join(', ') + (names.length > MOST_NAMES ? ` und ${names.length - MOST_NAMES} weitere` : '')
 const percent = (n: number): string => `${n} %`
 
 /** Was eine Stufe heißt, für jemanden, der den Ablauf nicht kennt. */
@@ -176,7 +180,7 @@ export const TEXT = {
   releases: { product: 'Produkt', ux: 'UX', architecture: 'Architektur' },
   holds: {
     unowned: 'niemand',
-    finding: (title: string, severity: string, owner: string) => `${title} (${severity}, ${owner})`,
+    finding: (title: string, severity: string, owner: string) => `${title} (${severity || 'ohne Stufe'}, ${owner})`,
     printed: (title: string, severity: string, owner: string) =>
       `${title} (${SEVERITY_WORDS[severity] ?? 'Schwere noch unklar'}, zuständig: ${owner})`,
     review: 'neuer Stand, Prüfung steht aus',
@@ -196,6 +200,7 @@ export const TEXT = {
     missing: (stand: string) => `nicht auf ${stand}`,
     ambiguous: 'Nummer mehrfach vergeben, nenne den Dateinamen (<bereich>/<nummer>-<titel>)',
     mergeByNumber: (ticket: string, id: string) => `${ticket} (ein Merge nennt nur ${id})`,
+    packageByNumber: (ticket: string, id: string) => `${ticket} (ein Paket nennt nur ${id})`,
     outside: 'in keinem Meilenstein',
     repeated: 'Mehrfach genannt, lass jedes Ticket nur an einer Stelle stehen',
     shallow:
@@ -217,12 +222,27 @@ export const TEXT = {
     unowned: (id: string) => `Befund ${id} hat keinen zuständigen Fachbereich`,
     lost: (title: string, severity: string) => `Schwerer Befund ohne bekanntes Paket: ${title} (${severity})`,
     lostPrinted: (title: string) => `Schwerer Fehler offen: ${title}`,
-    disputed: (id: string, named: readonly string[]) =>
-      `Befund ${id} steht mit verschiedenen Schweren in den Laufdateien: ${named.join(', ')}. Es gilt ${named[0]}; meinen die Dateien Verschiedenes, braucht jeder Befund eine eigene Kennung`,
+    disputed: (id: string, named: readonly string[], packages: readonly string[]) =>
+      `Befund ${id} steht mit verschiedenen Schweren in den Laufdateien: ${named.join(', ')}. ${
+        packages.length > 1 ? `Er zählt je Paket für sich (${listed(packages)})` : `Es gilt ${named[0]}`
+      }; meinen die Dateien Verschiedenes, braucht jeder Befund eine eigene Kennung`,
+    several: (id: string, packages: readonly string[]) =>
+      `Unter der Kennung ${id} stehen Befunde in mehreren Paketen: ${listed(packages)}. Jeder zählt für sich; gib jedem eine eigene Kennung`,
+    titles: (id: string, titles: readonly string[]) =>
+      `Befund ${id} heißt in den Laufdateien verschieden: ${listed(titles.map((title) => `„${title}“`))}. Er zählt als einer; meinen die Dateien Verschiedenes, braucht jeder Befund eine eigene Kennung`,
+    unclosed: (id: string) =>
+      `Befund ${id} ist in einer Laufdatei erledigt, in einer anderen nicht. Er gilt als offen, bis ihn alle erledigt nennen`,
+    unrated: (id: string) => `Befund ${id} hat keine Stufe und hält sein Paket auf, bis er eine hat`,
     severity: (id: string, severity: string) => `Befund ${id} hat eine unbekannte Stufe: ${severity}`,
     state: (id: string, state: string, known: string) =>
       `Befund ${id} hat einen unbekannten Zustand: ${state}. Er gilt als offen; möglich: ${known}`,
     clash: (id: string) => `Die Kennung ${id} steht für verschiedene Fragen; jede offene ist zu sehen`,
+    borrowed: (id: string, from: string) =>
+      `Die Frage „${id}“ gilt nur als beantwortet, weil ${from} eine Antwort auf den früheren Wortlaut hat. Passt sie, trag sie ein (frage ${id} --antwort "…"), sonst nimm den Wortlaut heraus (frage ${id} --wortlaut "")`,
+    borrowedPrinted: (text: string) =>
+      `Als entschieden geführt, die Antwort galt aber einem früheren Wortlaut: ${text}`,
+    misnamed: (field: string, meant: string) =>
+      `${field}: Dieses Feld gibt es nicht, sein Inhalt zählt nicht. Gemeint ist wohl „${meant}“`,
     relay: (id: string, to: string) => `Die Antwort auf „${id}“ fehlt noch in der Laufdatei von ${to}: weitergeben`,
     waiting: (n: number) => `${n} gebaute Pakete warten auf Prüfung: erst prüfen und beheben, dann neu beginnen`,
     waitingPrinted: (n: number) => `${n} gebaute Pakete warten auf Prüfung`,

@@ -285,6 +285,46 @@ describe('Zahlen eines Strangs', () => {
     expect(read().strands[0].milestones).toMatchObject([{ total: 3, built: 2 }])
   }, 30_000)
 
+  it('melden ein Paket, das bei doppelter Nummer nur diese nennt', async () => {
+    const [eins, zwei, drei] = ['k/01-eins', 'k/01-zwei', 'k/02-c']
+    const packages = [
+      { id: 'p', tickets: [{ id: 'k/01', merges: ['abc1234'] }, 'k/02'] },
+      { id: 'q', started: true, tickets: ['k/1'] }
+    ]
+    const { call, put, commit, git } = strandRepository({ ...plan(strand([eins!, zwei!, drei!])), packages })
+    for (const name of [eins, zwei, drei]) put(name!, ready)
+    commit('Anfang')
+    git('branch', 'stand')
+    expect((await call(['zaehlen'])).out.split('\n').at(-1)).toBe(
+      '  Nummer mehrfach vergeben, nenne den Dateinamen (<bereich>/<nummer>-<titel>): k/01-eins (ein Paket nennt nur k/01), k/01-zwei (ein Paket nennt nur k/01)'
+    )
+  }, 30_000)
+
+  it('zählen einen Merge mit vollem Namen, auch wenn die Laufdatei nur eines der Tickets oder nur die Nummer nennt', async () => {
+    const { call, read, put, commit, merge, git } = strandRepository(plan(strand(['k/01-eins', 'k/02', 'k/03'])))
+    for (const name of ['k/01-eins', 'k/01-zwei', 'k/02-c', 'k/03-d']) put(name, ready)
+    commit('Anfang')
+    git('switch', '-q', '-c', 'stand')
+    merge('x', 'k/01-zwei gemergt')
+    await call(['zaehlen'])
+    expect(read().strands[0]).toMatchObject({ total: 3, built: 0 })
+    merge('y', 'k/01-eins gemergt')
+    merge('z', 'k/02-c, Befunde, gemergt')
+    await call(['zaehlen'])
+    expect(read().strands[0]).toMatchObject({ total: 3, built: 2 })
+  }, 30_000)
+
+  it('halten ein Ticket ohne eindeutige Datei nicht für gebaut, nur weil irgendein Merge kein Ticket nennt', async () => {
+    const { call, read, put, commit, merge, git } = strandRepository(plan(strand(['k/01', 'k/09', 'k/02-c', 'k/02-d'])))
+    for (const name of ['k/01-eins', 'k/01-zwei', 'k/02-c', 'k/02-d']) put(name, ready)
+    commit('Anfang')
+    git('switch', '-q', '-c', 'stand')
+    merge('x', 'main (#333) gemergt')
+    const { out } = await call(['zaehlen'])
+    expect(read().strands[0]).toMatchObject({ total: 4, built: 0 })
+    expect(out).not.toContain('ein Merge nennt nur')
+  }, 30_000)
+
   it('nennen ein Ticket aus einem begonnenen Paket nicht baubar, sondern im Bau', async () => {
     const departments = [
       { id: 'bau', updated: '2026-01-05T11:30:00Z', packages: [{ id: 'p', started: true }] },
