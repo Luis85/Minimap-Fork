@@ -19,6 +19,8 @@ describe('Zeichenwerkzeuge (whiteboard-canvas/03)', () => {
     const pens = useCanvasPensStore()
     pens.change({ width: 99, opacity: 1 })
     expect(pens.style).toMatchObject({ width: 32, opacity: 10 })
+    pens.change({ opacity: 140 })
+    expect(pens.style?.opacity).toBe(100)
     pens.change({ width: 0.2, opacity: 55.6 })
     expect(pens.style).toMatchObject({ width: 1, opacity: 56 })
     pens.reset()
