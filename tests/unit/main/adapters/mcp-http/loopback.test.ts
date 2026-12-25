@@ -8,7 +8,7 @@ import { nodeMcpHttpHost } from '@src/main/adapters/mcp-http/http-host'
 import { bindAddress, type BindAddress } from '@src/main/adapters/mcp-http/loopback'
 import { createMcpEndpoint } from '@src/main/mcp-endpoint'
 import type { McpToolServer } from '@src/main/ports/mcp-endpoint'
-import { emptyToolServer, memoryTokenFile } from '../../../../fakes/mcp-endpoint'
+import { emptyToolServer, memoryTokenFile } from '@tests/fakes/mcp-endpoint'
 
 /** Bindet `127.0.0.1` echt und antwortet für `::1` mit `code`; `before` läuft dazwischen mit dem Port. */
 function ipv6Fails(code: string, before: (port: number) => Promise<void> = async () => {}) {

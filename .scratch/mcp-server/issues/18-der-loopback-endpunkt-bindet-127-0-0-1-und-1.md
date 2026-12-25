@@ -26,3 +26,5 @@ Befund N5 der [zweiten Prüfung](../../architecture/research/einordnung/l-zweite
   - Prüfung: standard · Die bestehenden Tests der Einträge laufen · manual
 
 ## Comments
+
+- 25. Dezember 2026, Umsetzung: Der Bind steht in `src/main/adapters/mcp-http/loopback.ts`, die Fälle je System in `tests/unit/main/adapters/mcp-http/loopback.platform.test.ts`. Gemessen ist bisher nur Linux ohne IPv6 (Kernel ohne `::1`): Dort läuft der Endpunkt auf `127.0.0.1`, und die Fälle mit `::1` sind übersprungen. Linux mit IPv6, macOS und Windows zeigt erst die CI.

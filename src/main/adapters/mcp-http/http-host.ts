@@ -1,10 +1,11 @@
 /**
- * Der HTTP-Host des MCP-Endpunkts (mcp-server/03, Port `McpHttpHost`): `node:http` auf `127.0.0.1` und
- * `::1` (`loopback.ts`) mit denselben Regeln und Sitzungen, und je MCP-Sitzung ein `StreamableHTTPServerTransport` aus dem MCP-SDK. Jede Anfrage geht zuerst durch `admit` aus dem
- * Kern (Host, Origin, Token, Pfad); eine abgewiesene bekommt Status und Grund, nie einen CORS-Header.
+ * Der HTTP-Host des MCP-Endpunkts (mcp-server/03, Port `McpHttpHost`): `node:http` auf `127.0.0.1` und `::1`
+ * (`loopback.ts`) mit denselben Regeln und Sitzungen, je MCP-Sitzung ein `StreamableHTTPServerTransport` aus dem
+ * MCP-SDK. Jede Anfrage geht zuerst durch `admit` aus dem Kern (Host, Origin, Token, Pfad); eine abgewiesene bekommt
+ * Status und Grund, nie einen CORS-Header.
  *
- * Bindet jede Adresse genau einmal; ein belegter Port ist `port-in-use`, ohne zweiten Versuch (Q10). Eine Sitzung ohne Anfrage
- * und ohne offenen Strom endet nach `MCP_SESSION_IDLE_MS` wie getrennt (`sessionClosed`).
+ * Bindet jede Adresse genau einmal; ein belegter Port ist `port-in-use`, ohne zweiten Versuch (Q10). Eine Sitzung ohne
+ * Anfrage und ohne offenen Strom endet nach `MCP_SESSION_IDLE_MS` wie getrennt (`sessionClosed`).
  */
 import { randomUUID } from 'node:crypto'
 import { createServer, type IncomingHttpHeaders, type IncomingMessage, type ServerResponse } from 'node:http'

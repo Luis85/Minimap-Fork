@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { nodeMcpHttpHost } from '@src/main/adapters/mcp-http/http-host'
 import { admitRequest } from '@src/main/mcp-endpoint/guard'
 import type { McpListening } from '@src/main/ports/mcp-endpoint'
-import { emptyToolServer } from '../../../../fakes/mcp-endpoint'
+import { emptyToolServer } from '@tests/fakes/mcp-endpoint'
 
 const TOKEN = 'mm_' + 'a'.repeat(43)
 const hasIpv6 = Object.values(networkInterfaces()).some((addresses) =>
@@ -126,11 +126,12 @@ describe('Beide Loopback-Adressen', () => {
   it.for(addresses)(
     'hält ein fremder Prozess %s, meldet er port-in-use und hält keine Adresse',
     async (held, { skip }) => {
-      skip(!hasIpv6, WITHOUT_IPV6)
+      skip(held === '::1' && !hasIpv6, WITHOUT_IPV6)
       const port = await occupy(held, 0)
       if (typeof port !== 'number') throw new Error(`fremder Listener: ${port}`)
       expect(await start(port)).toEqual({ reason: 'port-in-use' })
-      for (const free of addresses.filter((address) => address !== held)) expect(await occupy(free, port)).toBe(port)
+      const free = held === '::1' ? '127.0.0.1' : '::1'
+      if (free === '127.0.0.1' || hasIpv6) expect(await occupy(free, port)).toBe(port)
     }
   )
 

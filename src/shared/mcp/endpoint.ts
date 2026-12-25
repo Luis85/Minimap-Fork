@@ -1,7 +1,7 @@
 /**
  * Der MCP-Endpunkt (mcp-server/03, Spec Q1, Q3, Q10, Q16): ein lokaler HTTP-Zugang auf `127.0.0.1` und `::1` mit
- * festem Port, ein Pfad je Server. Hier stehen Zustände, Gründe, Grenzen und die reinen Prüfungen von `Host` und Pfad, die
- * Hauptprozess und Oberfläche teilen; der Vergleich des Tokens braucht Node und steht in `src/main/mcp-endpoint/`.
+ * festem Port, ein Pfad je Server. Hier stehen Zustände, Gründe, Grenzen und die reinen Prüfungen von `Host` und Pfad,
+ * die Hauptprozess und Oberfläche teilen; der Vergleich des Tokens braucht Node und steht in `src/main/mcp-endpoint/`.
  */
 
 /** Die Adresse, die Minimaps eigene Einträge und die Oberfläche nennen. Gebunden wird nie `0.0.0.0` oder `::` (Q16). */

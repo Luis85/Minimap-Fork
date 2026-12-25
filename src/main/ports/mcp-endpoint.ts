@@ -123,7 +123,7 @@ export interface McpListening {
   close(): Promise<void>
 }
 
-/** Warum das Binden scheiterte: Der Port ist auf einer der zwei Adressen belegt (kein Ausweichen, Q10), oder ein anderer Fehler. */
+/** Warum das Binden scheiterte: Der Port ist auf einer der zwei Adressen belegt (Q10), oder ein anderer Fehler. */
 export type McpBindReason = 'port-in-use' | 'bind-failed'
 
 export interface McpHttpHost {
