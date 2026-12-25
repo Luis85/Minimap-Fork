@@ -31,7 +31,8 @@ describe('ecs.* im Katalog', () => {
     ])
   })
 
-  // Die benannte Ausnahme (E145): Interaktionsseiten rufen nur Läufe, die Minimap führt; frei gibt sie die Wahl je Umgebung.
+  // Die benannte Ausnahme (ADR 0047, Entscheidung 3): Interaktionsseiten rufen nur Läufe, die Minimap führt, ohne Stufe;
+  // frei gibt sie das Einschalten je Ordner. E145 nimmt sie nur von A4 aus, nicht von der Stufe (A11).
   it('jede schreibende Operation des Katalogs verlangt „Steuern“, außer den Interaktionsseiten eigener Läufe', () => {
     const own = AGENT_OPERATIONS.filter(({ callers }) => callers === 'own-runs')
     for (const { id } of own) expect(id).toMatch(/^interactions\./)
