@@ -69,6 +69,7 @@ function fakeWindows(windowParts: WindowParts): AppWindows {
     showAppMenu: vi.fn(),
     showStartWindow: step('fenster.start'),
     bringAppToFront: step('fenster.nachVorn'),
+    hasOpenWindow: () => started.visible,
     hasVisibleWindow: () => started.visible,
     hidesOnClose: () => windowParts.hidesOnClose(),
     showEnvironmentWindow: vi.fn(),

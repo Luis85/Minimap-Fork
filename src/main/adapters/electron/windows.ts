@@ -80,6 +80,17 @@ function appWindowOf(window: BrowserWindow): AppWindow {
 }
 
 function wrap(window: BrowserWindow): AppWindow {
+  // Nicht aus `isVisible()`: Das ist unter Windows und macOS auch bei einem minimierten Fenster falsch.
+  let inTray = false
+  // `hide` von Electron meldet macOS auch bei Cmd+H; darum zählt nur das eigene Verbergen.
+  const hideToTray = () => {
+    inTray = true
+    window.hide()
+  }
+  // Auch ein Fenster, das nicht `bringToFront` zeigt, ist wieder da.
+  window.on('show', () => {
+    inTray = false
+  })
   return {
     page: pageOf(window.webContents),
     isDestroyed: () => window.isDestroyed(),
@@ -87,6 +98,8 @@ function wrap(window: BrowserWindow): AppWindow {
     getTitle: () => window.getTitle(),
     setTitle: (title) => window.setTitle(title),
     bringToFront() {
+      // Gleich, nicht erst mit `show`: Unter macOS kommt das Ereignis später.
+      inTray = false
       if (window.isMinimized()) window.restore()
       if (backgroundForTest()) {
         window.showInactive()
@@ -98,10 +111,11 @@ function wrap(window: BrowserWindow): AppWindow {
     close: () => window.close(),
     hide() {
       // Unter macOS bliebe vom Vollbild sonst ein schwarzer Raum: erst verlassen, dann verbergen.
-      if (!window.isFullScreen()) return window.hide()
-      window.once('leave-full-screen', () => window.hide())
+      if (!window.isFullScreen()) return hideToTray()
+      window.once('leave-full-screen', hideToTray)
       window.setFullScreen(false)
     },
+    isInTray: () => inTray,
     isVisible: () => window.isVisible(),
     isMinimized: () => window.isMinimized(),
     setBusy(busy) {

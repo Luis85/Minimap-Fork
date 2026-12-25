@@ -2,6 +2,7 @@
  * Schließen verbirgt das Fenster (ADR 0025, app-rahmen/79): `windows/windows.ts` mit dem
  * Adapter für Electron über einem nachgebauten `BrowserWindow`.
  */
+import { absolutePath } from '@src/shared/brands'
 import type { OpenEnvironment } from '@src/main/ports/window-registry'
 import { watchPageHealth } from '@src/main/page/page-health'
 import { messages } from '@src/shared/i18n/current'
@@ -177,6 +178,73 @@ describe('Schließen verbirgt das Fenster (app-rahmen/79)', () => {
     close()
     await vi.waitFor(() => expect(window.close).toHaveBeenCalledTimes(2))
     expect(window.hide).toHaveBeenCalledOnce()
+  })
+})
+
+describe('Offen heißt: nicht geschlossen und nicht im Tray (agenten-zugriff/34, E261)', () => {
+  const other: OpenEnvironment = { path: absolutePath('/a/website'), name: 'website' }
+
+  it.each([
+    ['Windows und macOS', false],
+    ['Linux', true]
+  ])('minimiert bleibt offen, wie %s es meldet', (_system, visibleWhenMinimized) => {
+    expect(windows.hasOpenWindow()).toBe(false)
+    const window = openWindow(environment)
+    expect(windows.hasOpenWindow()).toBe(true)
+    Object.assign(window, { minimized: true, visibleWhenMinimized })
+    expect(windows.hasOpenWindow()).toBe(true)
+    // `activate` unter macOS fragt weiter das System: Nur minimierte Fenster holt das Dock nach vorn.
+    expect(windows.hasVisibleWindow()).toBe(visibleWhenMinimized)
+  })
+
+  it('mit Cmd+H ausgeblendet (macOS) bleibt offen: Das System verbirgt es, nicht das Schließen', () => {
+    const window = openWindow(environment)
+    Object.assign(window, { visible: false })
+    window.emit('hide')
+    expect(windows.hasOpenWindow()).toBe(true)
+    expect(windows.hasVisibleWindow()).toBe(false)
+  })
+
+  it('erst minimiert, dann in den Tray gelegt: nicht offen, und die Ansicht nennt den Tray', () => {
+    const { page } = windows.showEnvironmentWindow(environment)
+    const window = windowOf(page)
+    Object.assign(window, { minimized: true })
+    window.emit('close', closeEvent())
+    expect(window.isMinimized()).toBe(true)
+    expect(windows.hasOpenWindow()).toBe(false)
+    expect(windows.registry.windowPresence(page.pageId)).toMatchObject({ visible: false })
+  })
+
+  it('aus dem Tray geholt gilt es wieder als offen, über die App wie auf einem anderen Weg', () => {
+    const window = openWindow(environment)
+    window.emit('close', closeEvent())
+    expect(windows.hasOpenWindow()).toBe(false)
+    windows.bringAppToFront()
+    expect(windows.hasOpenWindow()).toBe(true)
+    window.emit('close', closeEvent())
+    expect(windows.hasOpenWindow()).toBe(false)
+    // Nicht über `bringToFront`: Das Ereignis `show` genügt.
+    window.show()
+    expect(windows.hasOpenWindow()).toBe(true)
+  })
+
+  it('aus dem Vollbild (macOS) liegt es erst im Tray, wenn es wirklich verborgen ist', () => {
+    const window = openWindow(environment)
+    window.isFullScreen = () => true
+    window.emit('close', closeEvent())
+    expect(windows.hasOpenWindow()).toBe(true)
+    window.emit('leave-full-screen')
+    expect(window.hide).toHaveBeenCalledOnce()
+    expect(windows.hasOpenWindow()).toBe(false)
+  })
+
+  it('zwei Fenster, eins im Tray: offen, bis auch das zweite im Tray liegt', () => {
+    const first = openWindow(environment)
+    const second = openWindow(other)
+    first.emit('close', closeEvent())
+    expect(windows.hasOpenWindow()).toBe(true)
+    second.emit('close', closeEvent())
+    expect(windows.hasOpenWindow()).toBe(false)
   })
 })
 

@@ -25,7 +25,7 @@ interface EnvironmentPage {
   page: WindowConnection
 }
 
-/** Wie ein Fenster gerade daliegt; ein minimiertes gilt als sichtbar (`AppWindow.isVisible`). */
+/** Wie ein Fenster gerade daliegt; `visible` gilt auf jedem System auch für ein minimiertes, nie für eins im Tray. */
 export interface WindowPresence {
   visible: boolean
   minimized: boolean

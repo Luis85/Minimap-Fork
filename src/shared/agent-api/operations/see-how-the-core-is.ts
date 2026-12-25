@@ -8,8 +8,8 @@ import { GRANT_LEVELS } from '../access'
 import { defineOperation } from '../define-operation'
 
 /**
- * `open`: Im Kern ist ein Fenster offen, gleich mit welcher Umgebung, auch ein minimiertes. `none`: keins, oder alle
- * liegen im Tray (E261).
+ * `open`: Im Kern ist ein Fenster offen, gleich mit welcher Umgebung, auch ein minimiertes oder unter macOS mit Cmd+H
+ * ausgeblendetes. `none`: keins, oder alle liegen im Tray (E261).
  */
 const CORE_WINDOWS = ['open', 'none'] as const
 
