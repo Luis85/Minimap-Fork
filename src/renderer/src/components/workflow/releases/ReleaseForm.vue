@@ -9,12 +9,14 @@ import { isOpenRelease } from '../../../../../shared/releases/model'
 import { isReleaseDay } from '../../../../../shared/releases/read'
 import { useMessages } from '../../../composables/use-i18n'
 import { useReleaseEditsStore } from '../../../stores/release-edits'
+import { useReleasePlanningStore } from '../../../stores/release-planning'
 import { useWorkflowDialogsStore } from '../../../stores/workflow-dialogs'
 import type { ShownRelease } from '../../../workflow/releases-view'
 
 const props = defineProps<{ entry: ShownRelease }>()
 
 const edits = useReleaseEditsStore()
+const planning = useReleasePlanningStore()
 const dialogs = useWorkflowDialogsStore()
 const t = useMessages()
 const words = computed(() => t.value.workflow.releases)
@@ -39,6 +41,10 @@ const unfinished = ref(false)
 const invalidDate = computed(
   () => open.value && (unfinished.value || (!!planned.value && !isReleaseDay(planned.value)))
 )
+/** Absagen schließt das Release: Züge, die es berühren, gingen verloren. */
+const blocked = computed(
+  () => invalidDate.value || (edit.value.status === 'cancelled' && planning.touches(props.entry.fileName))
+)
 const dateProblem = computed(() => words.value.problems.invalidFields(words.value.page.planned))
 
 const form = useTemplateRef('form')
@@ -54,7 +60,7 @@ function readDate(): void {
 
 function save(): void {
   readDate()
-  if (!invalidDate.value && edits.isEdited(props.entry.fileName))
+  if (!blocked.value && edits.isEdited(props.entry.fileName))
     dialogs.show({ kind: 'save-release', fileName: props.entry.fileName })
 }
 
@@ -93,7 +99,7 @@ async function discard(): Promise<void> {
     </label>
     <div v-if="edits.isEdited(entry.fileName) || invalidDate" class="form-actions">
       <button type="button" class="button quiet" @click="discard">{{ words.planning.discard }}</button>
-      <button type="submit" class="button" :disabled="invalidDate">{{ words.planning.save }}</button>
+      <button type="submit" class="button" :disabled="blocked">{{ words.planning.save }}</button>
     </div>
     <p v-if="invalidDate" id="release-date-problem" class="problem" role="alert">{{ dateProblem }}</p>
   </form>

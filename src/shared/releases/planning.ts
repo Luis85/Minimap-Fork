@@ -50,6 +50,16 @@ export const withMove = (moves: readonly PlanMove[], step: PlanMove): readonly P
 export const plannable = ({ hash, read }: ReleaseFile): Release | undefined =>
   hash !== null && read.state !== 'invalid' && isOpenRelease(read.release) ? read.release : undefined
 
+/** Ob sich die Datei gerade nicht lesen lässt oder ungültig ist. */
+const isBroken = ({ hash, read }: ReleaseFile): boolean => hash === null || read.state === 'invalid'
+
+/** Ob das Release Einträge aufnimmt, jetzt oder sobald seine Datei wieder gültig ist. */
+export const mayTake = (file: ReleaseFile): boolean => isBroken(file) || !!plannable(file)
+
+/** Eine Datei, an der Züge warten: Sie ist ungültig, oder das Release ist abgesagt und lässt sich wieder planen (D13). */
+const isHeld = (file: ReleaseFile): boolean =>
+  isBroken(file) || (file.read.state !== 'invalid' && file.read.release.status === 'cancelled')
+
 const contains = (release: Release, entry: ScopeEntry): boolean =>
   release.scope.some((one) => scopeKey(one) === scopeKey(entry))
 
@@ -69,22 +79,39 @@ export const planTargets = (files: readonly ReleaseFile[], entry: ScopeEntry, bo
       })
     : []
 
+/** Ob ein Zug die Datei berührt. */
+export const touches = (moves: readonly PlanMove[], fileName: string): boolean =>
+  moves.some(({ from, to }) => from === fileName || to === fileName)
+
+/** Die Dateien der Züge, die sich gerade nicht schreiben lassen; solange es eine gibt, ist das Speichern gesperrt. */
+export const heldFiles = (files: readonly ReleaseFile[], moves: readonly PlanMove[]): ReleaseFile[] =>
+  files.filter((file) => isHeld(file) && touches(moves, file.fileName))
+
 /**
  * Was von den Zügen gegen einen neuen Stand bleibt (D8). Ein Zug fällt weg, wenn der Stand ihn schon enthält, wenn es
  * seine Karte nicht mehr gibt (im Release, aus dem er sie nimmt, oder auf dem Board) oder wenn eines der beiden
- * Releases nicht mehr offen ist. Steht der Eintrag schon im Ziel und noch im alten Release, bleibt das Herausnehmen.
+ * Releases veröffentlicht oder weg ist. Lässt sich eine seiner Dateien nur gerade nicht schreiben (`heldFiles`), bleibt
+ * er, wie er ist. Steht der Eintrag schon im Ziel und noch im alten Release, bleibt das Herausnehmen.
  */
 export function settledMoves(
   moves: readonly PlanMove[],
   files: readonly ReleaseFile[],
   board: ReleaseBoard
 ): readonly PlanMove[] {
+  const known = new Map(files.map((file) => [file.fileName, file]))
   const holds = (fileName: string, entry: ScopeEntry): boolean | undefined => {
-    const file = files.find((one) => one.fileName === fileName)
+    const file = known.get(fileName)
     const release = file && plannable(file)
     return release && contains(release, entry)
   }
+  const waits = ({ from, to }: PlanMove): boolean => {
+    const sides = [from, to].filter((one) => one !== null).map((one) => known.get(one))
+    return (
+      sides.every((file) => file && (isHeld(file) || plannable(file))) && sides.some((file) => file && isHeld(file))
+    )
+  }
   return moves.flatMap((move): PlanMove[] => {
+    if (waits(move)) return [move]
     const { entry, from, to } = move
     if (from !== null && !holds(from, entry)) return []
     if (to === null) return [move]
@@ -101,9 +128,6 @@ function plannedScope({ scope }: Release, fileName: string, moves: readonly Plan
   const added = moves.filter(({ to }) => to === fileName).map(({ entry }) => entry)
   return [...scope.filter((entry) => !gone.has(scopeKey(entry))), ...added]
 }
-
-const touches = (moves: readonly PlanMove[], fileName: string): boolean =>
-  moves.some(({ from, to }) => from === fileName || to === fileName)
 
 /** Die Dateien mit dem geplanten Umfang; unberührte bleiben dieselben. */
 export const plannedFiles = (files: readonly ReleaseFile[], moves: readonly PlanMove[]): ReleaseFile[] =>
@@ -130,9 +154,11 @@ interface ScopeChange extends ReleaseChange {
 /**
  * Je betroffener Datei die Änderung am gelesenen Stand, in der Folge zum Schreiben: erst die Releases, die nur
  * aufnehmen, zuletzt die, die nur abgeben. Bricht das Schreiben ab, steht ein Eintrag eher in zwei als in keinem
- * (Festlegung 8).
+ * (Festlegung 8). Ein Zug an einer Datei aus `heldFiles` fehlt ganz, nie steht nur seine andere Hälfte da.
  */
-export function releaseChanges(files: readonly ReleaseFile[], moves: readonly PlanMove[]): ScopeChange[] {
+export function releaseChanges(files: readonly ReleaseFile[], all: readonly PlanMove[]): ScopeChange[] {
+  const held = new Set(heldFiles(files, all).map(({ fileName }) => fileName))
+  const moves = all.filter(({ from, to }) => ![from, to].some((one) => one !== null && held.has(one)))
   const changes = files.flatMap((file): ScopeChange[] => {
     const release = plannable(file)
     if (!release || file.hash === null || !touches(moves, file.fileName)) return []

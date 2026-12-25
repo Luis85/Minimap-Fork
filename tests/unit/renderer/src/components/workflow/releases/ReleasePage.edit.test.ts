@@ -5,6 +5,7 @@ import { contract } from '@src/shared/contract'
 import type { ReleaseChange, ReleaseFile } from '@src/shared/releases/change'
 import type { Release } from '@src/shared/releases/model'
 import { releaseFile } from '@tests/unit/release-builders'
+import { useReleasePlanningStore } from '@src/renderer/src/stores/release-planning'
 import { useWorkflowDialogsStore } from '@src/renderer/src/stores/workflow-dialogs'
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
 import { openPlanning } from './planning.testutil'
@@ -100,6 +101,18 @@ describe('Ein offenes Release ändern', () => {
 })
 
 describe('Absagen (D13)', () => {
+  it('geht nicht, solange ein Zug das Release berührt; andere Eingaben gehen', async () => {
+    const { status, wrapper, openDiff, isOpen } = await openEdit()
+    useReleasePlanningStore().move({ entry: { kind: 'feature', id: 'farm' }, from: null, to: '0.2.0.md' })
+    const save = () => wrapper.get('.release-form [type="submit"]')
+    await status().setValue('cancelled')
+    expect(save().attributes('disabled')).toBeDefined()
+    await openDiff()
+    expect(isOpen()).toBe(false)
+    await status().setValue('in-progress')
+    expect(save().attributes('disabled')).toBeUndefined()
+  })
+
   it('steht dann unter „Abgeschlossen“, ist kein Ziel beim Einplanen und lässt sich dort wieder planen', async () => {
     const view = await openEdit()
     const { status, openDiff, confirm, send, saved, openPage, wrapper, row, menuWords } = view

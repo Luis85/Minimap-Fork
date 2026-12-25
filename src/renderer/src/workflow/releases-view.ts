@@ -61,6 +61,16 @@ export function releaseLists(files: readonly ReleaseFile[]): ReleaseLists {
   }
 }
 
+/** „0.2.0.md: Datei nicht lesbar“: die Dateien, an denen das Speichern der Züge hängt, je mit ihrem Zustand. */
+export function heldText(files: readonly ReleaseFile[]): string {
+  const { invalid, status } = m().workflow.releases
+  return files
+    .map(({ fileName, read }) =>
+      read.state === 'invalid' ? `${fileName}: ${invalid[read.reason]}` : `${fileName}: ${status[read.release.status]}`
+    )
+    .join(' · ')
+}
+
 /** Der Teil des Boards, aus dem Titel und Tickets kommen. */
 export interface ReleaseSource {
   readonly features: readonly Feature[]

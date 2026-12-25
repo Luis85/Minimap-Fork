@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { ReleaseFile } from '@src/shared/releases/change'
 import type { ScopeEntry } from '@src/shared/releases/model'
 import {
+  heldFiles,
   plannedFiles,
   planTargets,
   releaseChanges,
@@ -32,6 +33,11 @@ const files = [
   releaseFile({ version: '0.2.0', scope: [ticket] }),
   releaseFile({ version: '0.3.0' })
 ]
+const unreadable = (fileName: string): ReleaseFile => ({
+  ...readFile(fileName, ''),
+  hash: null,
+  read: { state: 'invalid', reason: 'unreadable' }
+})
 const step = (entry: ScopeEntry, from: string | null, to: string | null): PlanMove => ({ entry, from, to })
 const after = (...steps: PlanMove[]): readonly PlanMove[] => steps.reduce<readonly PlanMove[]>(withMove, [])
 const scopes = (all: readonly ReleaseFile[]): string[][] =>
@@ -132,10 +138,34 @@ describe('settledMoves: die Züge gegen einen neuen Stand (D8)', () => {
     expect(settledMoves([step(gone, A, null)], now([gone], []), board)).toEqual([step(gone, A, null)])
   })
 
-  it('lässt weg, wessen Release nicht mehr offen oder weg ist; die Karte bleibt im alten', () => {
+  it('lässt weg, wessen Release veröffentlicht oder weg ist; die Karte bleibt im alten', () => {
     expect(settledMoves([move], now([farm], [], { status: 'released' }), board)).toEqual([])
     expect(settledMoves([move], now([farm], []).slice(0, 1), board)).toEqual([])
-    expect(settledMoves([step(farm, B, null)], now([], [farm], { status: 'cancelled' }), board)).toEqual([])
+  })
+
+  it('behält einen Zug an einem abgesagten Release, das sich wieder planen lässt (D13)', () => {
+    expect(settledMoves([move], now([farm], [], { status: 'cancelled' }), board)).toEqual([move])
+    const out = step(farm, B, null)
+    expect(settledMoves([out], now([], [farm], { status: 'cancelled' }), board)).toEqual([out])
+  })
+
+  it.each([
+    ['ungültig', readFile(B, 'version: "0.2')],
+    ['nicht lesbar', unreadable(B)]
+  ])('behält einen Zug, dessen eine Datei gerade %s ist', (_word, broken) => {
+    const [a] = now([farm], [])
+    expect(settledMoves([move], [a!, broken], board)).toEqual([move])
+    expect(settledMoves([step(farm, B, A)], [a!, broken], board)).toEqual([step(farm, B, A)])
+  })
+})
+
+describe('heldFiles: was das Speichern aufhält', () => {
+  it('nennt ungültige und abgesagte Dateien, die ein Zug berührt, sonst keine', () => {
+    const [broken, cancelled] = [readFile(B, 'version: "0.2'), releaseFile({ version: '0.3.0', status: 'cancelled' })]
+    const all = [files[0]!, broken, cancelled]
+    expect(heldFiles(all, [step(farm, A, B)])).toEqual([broken])
+    expect(heldFiles(all, [step(farm, A, C)])).toEqual([cancelled])
+    expect(heldFiles(all, [step(farm, A, null)])).toEqual([])
   })
 })
 
@@ -145,6 +175,12 @@ describe('releaseChanges: was zu schreiben ist', () => {
       { fileName: A, hash: `h-${A}`, fields: { scope: [epic, farm, ticket] } }
     ])
     expect(releaseChanges(files, [])).toEqual([])
+  })
+
+  it('lässt einen Zug ganz aus, solange sich eine seiner Dateien nicht schreiben lässt', () => {
+    const all = [files[0]!, unreadable(B), files[2]!]
+    const moves = [step(farm, A, B), step(ticket, null, C)]
+    expect(releaseChanges(all, moves)).toEqual([{ fileName: C, hash: `h-${C}`, fields: { scope: [ticket] } }])
   })
 
   it('schreibt erst, was aufnimmt, zuletzt, was nur abgibt (Festlegung 8)', () => {

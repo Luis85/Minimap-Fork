@@ -10,7 +10,7 @@ import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 import { useFakeApi } from '../../../api-module'
 import { feature, snapshot } from '../../../builders'
 import { createFakeApi, type FakeApi } from '../../../fake-api'
-import { numbered, releaseFile } from '../../../release-builders'
+import { numbered, readFile, releaseFile } from '../../../release-builders'
 import { config } from '../components/workflow/workflow-fixture'
 
 const farm: ScopeEntry = { kind: 'feature', id: 'farm' }
@@ -66,5 +66,42 @@ describe('useReleasePlanningStore', () => {
     expect(planning.moves).toHaveLength(1)
     await send(files(farm))
     expect(planning.moves).toEqual([])
+  })
+
+  it('behält einen Zug an einer Datei, die kurz ungültig ist, und nennt sie, bis sie wieder lesbar ist', async () => {
+    showBoard()
+    const planning = useReleasePlanningStore()
+    await send(files())
+    planning.move({ entry: farm, from: null, to: first })
+    await send([readFile(first, 'version: "0.1'), files()[1]!])
+    expect(planning.moves).toHaveLength(1)
+    expect(planning.held.map(({ fileName }) => fileName)).toEqual([first])
+    expect(planning.changes).toEqual([])
+    await send(files())
+    expect(planning.held).toEqual([])
+    expect(planning.changes).toHaveLength(1)
+  })
+
+  it('zählt ein angelegtes Ticket, das das Board noch nicht gelesen hat, als Änderung an seinem Release', async () => {
+    showBoard()
+    const planning = useReleasePlanningStore()
+    await send(files())
+    planning.planCreated('.scratch/farm/issues/09-x.md', first)
+    expect([planning.count, planning.fileCount]).toEqual([1, 1])
+    expect([planning.touches(first), planning.touches(second)]).toEqual([true, false])
+  })
+
+  it.each([
+    { status: 'released', releaseDate: '2026-12-01' },
+    { status: 'cancelled' }
+  ] as const)('verwirft ein wartendes Ticket, wenn sein Release $status ist', async (fields) => {
+    showBoard()
+    const planning = useReleasePlanningStore()
+    await send(files())
+    planning.planCreated('.scratch/farm/issues/09-x.md', first)
+    await send([readFile(first, 'version: "0.1')])
+    expect(planning.count).toBe(1)
+    await send([releaseFile({ version: '0.1.0', ...fields })])
+    expect(planning.count).toBe(0)
   })
 })

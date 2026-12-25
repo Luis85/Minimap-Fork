@@ -25,7 +25,7 @@ const planning = useReleasePlanningStore()
       </div>
     </div>
   </div>
-  <PendingChanges v-if="planning.moves.length" />
+  <PendingChanges />
 </template>
 
 <style scoped>

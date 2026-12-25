@@ -8,10 +8,13 @@ import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import type { ReleaseFile } from '../../../shared/releases/change'
 import type { ScopeEntry } from '../../../shared/releases/model'
 import {
+  heldFiles,
+  mayTake,
   plannedFiles,
   planTargets,
   releaseChanges,
   settledMoves,
+  touches as movesTouch,
   withMove,
   type PlanMove
 } from '../../../shared/releases/planning'
@@ -62,6 +65,17 @@ export const useReleasePlanningStore = defineStore('release-planning', () => {
   const lists = computed(() => releaseLists(files.value))
   /** Was „Speichern …“ schreibt; dieselbe Liste, solange sich weder Züge noch Dateien ändern. */
   const changes = computed(() => releaseChanges(read.value, moves.value))
+  /** Die Dateien der Züge, die sich gerade nicht schreiben lassen; solange es eine gibt, ist „Speichern …“ gesperrt. */
+  const held = computed(() => heldFiles(read.value, moves.value))
+  /** Wie viele Änderungen warten, auch angelegte Tickets, die das Board noch nicht gelesen hat, und an wie vielen Dateien. */
+  const count = computed(() => moves.value.length + created.value.length)
+  const fileCount = computed(() => {
+    const names = [...moves.value.flatMap(({ from, to }) => [from, to]), ...created.value.map((one) => one.fileName)]
+    return new Set(names.filter((one) => one !== null)).size
+  })
+  /** Ob eine wartende Änderung dieses Release berührt: Dann lässt es sich nicht schließen, sie ginge sonst verloren. */
+  const touches = (fileName: string): boolean =>
+    movesTouch(moves.value, fileName) || created.value.some((one) => one.fileName === fileName)
   /** In welchen offenen Releases ein Eintrag nach den Zügen steht. */
   const versionsOf = computed(() =>
     openVersions(
@@ -128,8 +142,11 @@ export const useReleasePlanningStore = defineStore('release-planning', () => {
 
   // Ein neuer Stand der Dateien oder des Boards: Nach dem Speichern enthält er die Züge schon, und sie fallen weg (D8).
   watch([() => releases.folder, board], ([folder, shown]) => {
-    if (!folder || folder.problem || !shown || !moves.value.length) return
-    moves.value = settledMoves(moves.value, folder.files, shown)
+    if (!folder || folder.problem) return
+    // Ein Release, das inzwischen geschlossen oder weg ist, nimmt kein wartendes Ticket mehr.
+    const open = new Set(folder.files.filter(mayTake).map(({ fileName }) => fileName))
+    if (created.value.length) created.value = created.value.filter(({ fileName }) => open.has(fileName))
+    if (shown && moves.value.length) moves.value = settledMoves(moves.value, folder.files, shown)
   })
 
   watch([board, lists], planArrived)
@@ -153,6 +170,10 @@ export const useReleasePlanningStore = defineStore('release-planning', () => {
     expanded,
     lists,
     changes,
+    held,
+    count,
+    fileCount,
+    touches,
     versionsOf,
     targetsOf,
     accepts,

@@ -5,7 +5,7 @@ import { contract } from '@src/shared/contract'
 import type { ReleaseChange, ReleaseFile } from '@src/shared/releases/change'
 import type { ScopeEntry } from '@src/shared/releases/model'
 import { lineDiff } from '@src/shared/util/line-diff'
-import { releaseFile } from '@tests/unit/release-builders'
+import { readFile, releaseFile } from '@tests/unit/release-builders'
 import { useReleasePlanningStore } from '@src/renderer/src/stores/release-planning'
 import { useWorkflowDialogsStore } from '@src/renderer/src/stores/workflow-dialogs'
 import { boardTickets } from './releases.testutil'
@@ -133,6 +133,15 @@ describe('Die Dateien haben sich geändert (D8)', () => {
     const { send, dialog, submit, saved } = await openDialog()
     await send([newer(first(ticket)), newer(second(farm))])
     expect(dialog.text()).toContain('Keine Änderung')
+    expect(dialog.get('.button.primary').attributes('disabled')).toBeDefined()
+    await submit()
+    expect(saved).toEqual([])
+  })
+
+  it('speichert nicht, solange eine der Dateien ungültig ist', async () => {
+    const { send, alert, submit, saved, dialog } = await openDialog()
+    await send([first(farm), readFile('0.2.0.md', 'version: "0.2')])
+    expect(alert()).toBe('0.2.0.md: Frontmatter nicht lesbar')
     expect(dialog.get('.button.primary').attributes('disabled')).toBeDefined()
     await submit()
     expect(saved).toEqual([])

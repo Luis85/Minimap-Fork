@@ -3,7 +3,7 @@
  * Die Seite eines Releases: Kopf mit Version, Name, Status, Daten und Fortschritt, darunter die Reiter: „Umfang“ mit
  * Risiken und Tickets, „Freigabe“ mit den Kriterien, „Release Notes“ mit ihrem Abschnitt und nach dem
  * Veröffentlichen „Meldungen“. Ein offenes Release lässt sich hier ändern, ein abgesagtes wieder planen (`ReleaseForm`); „Veröffentlichen …“
- * hält ein offenes fest (D9), danach zeigt es die ausgelieferten Tickets. Eine ungültige Datei zeigt nur ihren Grund.
+ * hält ein offenes fest (D9), sobald weder Eingaben noch Züge der Planungsfläche an ihm warten, danach zeigt es die ausgelieferten Tickets. Eine ungültige Datei zeigt nur ihren Grund.
  */
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { isOpenRelease } from '../../../../../shared/releases/model'
@@ -11,6 +11,7 @@ import { releaseProgress } from '../../../../../shared/releases/scope'
 import { useMessages } from '../../../composables/use-i18n'
 import { useOpenFile } from '../../../composables/use-open-file'
 import { useReleaseEditsStore } from '../../../stores/release-edits'
+import { useReleasePlanningStore } from '../../../stores/release-planning'
 import { useWorkflowDialogsStore } from '../../../stores/workflow-dialogs'
 import { useWorkflowNavigationStore } from '../../../stores/workflow-navigation'
 import { criteriaView } from '../../../workflow/release-criteria'
@@ -24,6 +25,7 @@ import {
 } from '../../../workflow/releases-view'
 import AppIcon from '../../ui/AppIcon.vue'
 import LoadingNotice from '../../ui/LoadingNotice.vue'
+import PendingChanges from './PendingChanges.vue'
 import ReleaseFacts from './ReleaseFacts.vue'
 import ReleaseForm from './ReleaseForm.vue'
 import ReleasePanel from './ReleasePanel.vue'
@@ -42,6 +44,7 @@ const props = defineProps<{
 const navigation = useWorkflowNavigationStore()
 const dialogs = useWorkflowDialogsStore()
 const edits = useReleaseEditsStore()
+const planning = useReleasePlanningStore()
 const openFile = useOpenFile()
 const t = useMessages()
 const words = computed(() => t.value.workflow.releases)
@@ -80,6 +83,8 @@ const version = computed(() =>
 )
 
 const publishable = computed(() => !!release.value && isOpenRelease(release.value))
+/** Ungespeicherte Eingaben und Züge gingen verloren: Danach ist das Release fest. */
+const unsaved = computed(() => edits.isEdited(props.fileName) || planning.touches(props.fileName))
 const publish = (): void => void dialogs.show({ kind: 'publish-release', fileName: props.fileName })
 
 // Nach dem Veröffentlichen gibt es den Knopf nicht mehr, von dem der Dialog kam: Der Fokus geht auf die Überschrift.
@@ -98,14 +103,7 @@ watch(publishable, async (open) => {
       </button>
       <div class="title-row">
         <h1 id="features-title" ref="heading" tabindex="-1" class="page-title">{{ version }} {{ release?.name }}</h1>
-        <!-- Ungespeicherte Eingaben gingen verloren: Danach ist das Release fest. -->
-        <button
-          v-if="publishable"
-          type="button"
-          class="button primary"
-          :disabled="!source || edits.isEdited(fileName)"
-          @click="publish"
-        >
+        <button v-if="publishable" type="button" class="button primary" :disabled="!source || unsaved" @click="publish">
           {{ words.publish.open }}
         </button>
       </div>
@@ -133,6 +131,7 @@ watch(publishable, async (open) => {
       />
       <LoadingNotice v-else :label="words.loading" />
     </div>
+    <PendingChanges :file-name="fileName" />
   </section>
 </template>
 

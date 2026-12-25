@@ -198,7 +198,19 @@ describe('Gesammelte Züge', () => {
     expect(preview).not.toHaveBeenCalled()
     await button('Verwerfen')!.trigger('click')
     expect(cards()).toEqual(before)
-    expect(wrapper.find('.pending-changes').exists()).toBe(false)
+    expect(textOf('.pending-changes')).toBe('')
+    expect(wrapper.find('.pending-changes button').exists()).toBe(false)
+  })
+
+  it('sperrt „Speichern …“ und nennt die Datei, solange ein Zug an einer ungültigen hängt', async () => {
+    const { send, lane, textOf, button } = await openPlanning([first(farm), second()])
+    await dragTo(lane(0).get('.scope-card'), lane(1))
+    await send([first(farm), readFile('0.2.0.md', 'version: "0.2')])
+    expect(textOf('.pending-changes')).toContain('0.2.0.md: Frontmatter nicht lesbar')
+    expect(button('Speichern …')?.attributes('disabled')).toBeDefined()
+    await send([first(farm), second()])
+    expect(textOf('.pending-changes')).not.toContain('nicht lesbar')
+    expect(button('Speichern …')?.attributes('disabled')).toBeUndefined()
   })
 
   it('behält die Züge beim Wechsel der Ansicht, nicht beim Wechsel der Umgebung', async () => {

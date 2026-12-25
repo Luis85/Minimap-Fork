@@ -22,6 +22,8 @@ const props = defineProps<{
   confirm?: string
   /** Statt „Abbrechen“ steht „Zurück“ da und meldet `back`. */
   back?: boolean
+  /** Warum sich gerade nichts speichern lässt; leer, wenn doch. */
+  held?: string
 }>()
 const emit = defineEmits<{ close: []; back: [] }>()
 
@@ -67,7 +69,7 @@ async function showDiffs(changes: readonly ReleaseChangeInput[]): Promise<void> 
 watch(() => props.changes, showDiffs, { immediate: true })
 
 async function save(): Promise<void> {
-  if (busy.value || !current.value) return
+  if (busy.value || props.held || !current.value) return
   busy.value = true
   unsaved.value = undefined
   const result = await releases.save(current.value.changes)
@@ -80,7 +82,8 @@ async function save(): Promise<void> {
 
 <template>
   <WorkflowDialog :title="title ?? words.title" wide :busy="busy" @close="emit('close')" @submit="save">
-    <p v-if="refusalText" class="error" role="alert">{{ refusalText }}</p>
+    <p v-if="held" class="error" role="alert">{{ held }}</p>
+    <p v-else-if="refusalText" class="error" role="alert">{{ refusalText }}</p>
     <section v-for="{ fileName, diff } in shown?.diffs" :key="fileName" :aria-label="fileName">
       <p class="path">{{ fileName }}</p>
       <DiffBody
@@ -102,7 +105,7 @@ async function save(): Promise<void> {
       <button v-else type="button" class="button quiet" autofocus :disabled="busy" @click="emit('close')">
         {{ t.workflow.cancel }} <kbd>{{ keys.cancel }}</kbd>
       </button>
-      <button type="submit" class="button primary" :disabled="busy || !current">
+      <button type="submit" class="button primary" :disabled="busy || !!held || !current">
         {{ confirm ?? words.confirm }} <kbd v-if="!busy">{{ keys.submit }}</kbd>
       </button>
     </template>

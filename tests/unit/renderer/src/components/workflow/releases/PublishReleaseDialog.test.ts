@@ -6,6 +6,7 @@ import type { ReleaseChange, ReleaseFile } from '@src/shared/releases/change'
 import type { Release, ScopeEntry } from '@src/shared/releases/model'
 import { lineDiff } from '@src/shared/util/line-diff'
 import { numbered, releaseFile } from '@tests/unit/release-builders'
+import { useReleasePlanningStore } from '@src/renderer/src/stores/release-planning'
 import { useWorkflowDialogsStore } from '@src/renderer/src/stores/workflow-dialogs'
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
 import { boardTickets, openReleases } from './releases.testutil'
@@ -262,6 +263,32 @@ describe('Der Knopf auf der Seite', () => {
     const { button, openPage } = await openReleases([first({ status, releaseDate: '2026-12-01' })])
     await openPage(true)
     expect(button('Veröffentlichen …')).toBeUndefined()
+  })
+
+  it('ist aus, solange ein Zug das Release berührt; die Seite nennt ihn und lässt ihn verwerfen', async () => {
+    const { button, openPage, textOf } = await openReleases([first(), second()])
+    const planning = useReleasePlanningStore()
+    const farm: ScopeEntry = { kind: 'feature', id: 'farm' }
+    planning.move({ entry: farm, from: null, to: '0.2.0.md' })
+    await openPage()
+    expect(button('Veröffentlichen …')?.attributes('disabled')).toBeUndefined()
+    expect(textOf('.pending-changes')).toBe('')
+    planning.move({ entry: launch, from: '0.1.0.md', to: '0.2.0.md' })
+    await flushPromises()
+    expect(button('Veröffentlichen …')?.attributes('disabled')).toBeDefined()
+    expect(textOf('.pending-changes')).toMatch(/^2 Änderungen ?2 Dateien/)
+    await button('Verwerfen')!.trigger('click')
+    expect(button('Veröffentlichen …')?.attributes('disabled')).toBeUndefined()
+  })
+
+  it('ist aus, solange ein eben angelegtes Ticket auf das Board wartet', async () => {
+    const { button, openPage, textOf } = await openReleases([first({ scope: [] })])
+    await openPage()
+    useReleasePlanningStore().planCreated('.scratch/farm/issues/09-x.md', '0.1.0.md')
+    await flushPromises()
+    expect(button('Veröffentlichen …')?.attributes('disabled')).toBeDefined()
+    expect(textOf('.pending-changes')).toMatch(/^1 Änderung ?1 Datei/)
+    expect(button('Speichern …')?.attributes('disabled')).toBeDefined()
   })
 
   it('ist aus, solange Eingaben der Seite nicht gespeichert sind', async () => {
