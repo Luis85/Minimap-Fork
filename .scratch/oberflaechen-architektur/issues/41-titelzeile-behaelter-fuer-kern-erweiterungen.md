@@ -19,7 +19,7 @@ Nimmt Punkt 5 der Entscheidung vom 18.12.2026 in diesem Umfang zurück; das ADR 
 ## Abnahmekriterien
 
 - [ ] Ein Behälter der Titelzeile nimmt Komponenten nur von Kern-Erweiterungen und nur für das, was dort heute steht: Remote Control, Schalter des Whiteboards, Aufmerksamkeit.
-  - Prüfung: standard · Unit-Test: Ein Manifest einer Nutzer-Erweiterung mit diesem Beitrag wird abgelehnt · test
+  - Prüfung: standard · Unit-Test: Ein Manifest einer Nutzer-Erweiterung mit diesem Beitrag wird abgelehnt (`readManifest`, Entscheidung 108) · test
 - [ ] Die Liste `windowParts` (`src/renderer/src/plugins/window.ts`, Skizze im Plan) steht mit den Plätzen Überlagerung, Titelzeile und Mitläufer; der Schalter des Whiteboards kommt darüber und steht auch auf der Startseite.
   - Prüfung: standard · Komponententest der Titelzeile ohne Umgebung; `npm run budget` hält · test
 - [ ] `TitleBar.vue` und `TitleBarShell.vue` importieren keinen Bereich; Reihenfolge, Tasten und Aussehen bleiben.

@@ -8,11 +8,11 @@
 
 **Status:** ready-for-agent
 
-Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 3 · Entscheidungen 18, 22, 51
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 3 · Entscheidungen 18, 22, 51, 98, 104, 105, 106
 
 **Anforderungen:** A10, A21
 
-**Geteilte Dateien:** `src/shared/contract/stored-layout.ts`, `src/renderer/src/frame/layout.ts`, `frame/layout-memory.ts`.
+**Geteilte Dateien:** `src/shared/contract/stored-layout.ts`, `src/shared/contract/stored-tabs.ts`, `frame/tab-memory.ts`, `src/renderer/src/frame/layout.ts`, `frame/layout-memory.ts`.
 **Hinweis (Entscheidung 76):** `viewSubjectSchema` in `src/shared/agent-api/view.ts` kennt eine geschlossene Menge dessen, was der Hauptbereich zeigt. Wird `Content` offen, führt dieses Ticket die Menge nach oder nennt unter `## Comments`, warum sie bleibt.
 
 
@@ -24,6 +24,10 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
   - Prüfung: standard · Typ und Unit-Tests der Anordnung · test
 - [ ] Ein Feld mit unbekannter Art oder ungültigen Angaben zeigt „nicht verfügbar“ und wird nie gelöscht; nach dem Einschalten der Erweiterung zeigt es wieder seinen Inhalt.
   - Prüfung: critical · Unit-Test vor und nach dem Anmelden · test
+- [ ] Dasselbe gilt für ein solches Feld in einem gemerkten Tab. Ansichten mit `stored: false` werden wie heute nie gemerkt.
+  - Prüfung: critical · Unit-Test über `stored-tabs.ts` und `tab-memory.ts` mit unbekannter Art; je nie gemerkte Art ein Fall · test
+- [ ] Die Grenze beim Zurückgehen auf eine ältere App steht in `docs/breaking-changes.md` (Entscheidung 98).
+  - Prüfung: standard · Eintrag gegen ADR 0060 abgeglichen · manual
 - [ ] Jede Anordnung aus `fixtures/` von vor der Änderung liest sich unverändert.
   - Prüfung: critical · Unit-Test über die Fixtures · test
 - [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
@@ -32,3 +36,4 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-25, nachgezogen mit den Entscheidungen 95 bis 110 (dritte Prüfung, Ticket 15).

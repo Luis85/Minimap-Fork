@@ -127,12 +127,12 @@ flowchart LR
 | Statusleiste | Komponenten (`statusItems`), ein Statuswort | Komponenten nur Kern; das Wort auch Nutzer |
 | Titelzeile | Remote Control, Schalter des Whiteboards, Aufmerksamkeit | nur Kern, nichts Neues |
 | Überlagerungen | Dialoge, Quellen der Suche; ohne Umgebung das Whiteboard | Kern |
-| Stapel des Fensters | Freigabe-Anfragen | nur Kern, nichts Neues |
+| Stapel des Fensters | Freigabe-Anfragen, leiser Vorschlag eines Agenten | nur Kern, nichts Neues |
 
 - Diese acht Regionen sind eine geschlossene Menge; das Raster ist eine Ansicht der Sessions ([ADR 0060](adr/0060-app-rahmen-als-reine-huelle.md); prüft: niemand).
 - Jede Datei der Oberfläche ist *Rahmen*, *gemeinsam* oder gehört einem *Bereich*; der Rahmen importiert keinen Bereich (ADR 0060; [Ordnerregel](#ordnerregel-der-oberfläche); prüft: fallow mit `.fallowrc.frame.jsonc`, der Bestand steht auf Listen).
 - Eine Region zeigt eine Ansicht nur über Typ-ID `<erweiterung>.<name>` und Angaben, nie über einen Import (ADR 0060; prüft: niemand, geplant mit oberflaechen-architektur/21, 22).
-- Eine Ansicht steuert Fokus, Esc, Verlauf und Tabs nur über den Vertrag, nie über Stores des Rahmens (ADR 0060; prüft: `importeure-der-rahmen-stores.test.ts`, meldet bisher nur).
+- Eine Ansicht steuert Fokus, Esc, Verlauf und Tabs nur über den Vertrag, nie über Stores des Rahmens; Umgebung, Einstellungen, Dialoge und Hinweise bleiben gemeinsame Dienste (ADR 0060; prüft: `importeure-der-rahmen-stores.test.ts`, meldet bisher nur).
 - Eine Ansicht spricht keine andere direkt an, sondern löst einen Befehl aus oder ruft `navigate` (ADR 0060; prüft: niemand).
 - Was montiert bleibt, begrenzt [ADR 0049](adr/0049-tabs-im-hauptbereich.md), nicht die Ansicht (prüft: niemand, geplant mit oberflaechen-architektur/23).
 - Gespeichertes, das niemand mehr anmeldet, bleibt erhalten und steht als „nicht verfügbar“ da (ADR 0060; prüft: niemand, geplant mit oberflaechen-architektur/29, 34).
@@ -249,7 +249,7 @@ flowchart LR
 
 ### Verlauf
 
-- 2026-12-25: Der App-Rahmen wird eine Hülle (Nutzer; ADR 0060): acht Regionen, Ansichtsregister, Vertrag zwischen Ansicht und Rahmen, alle Fachbereiche als feste Kern-Erweiterungen, vier Ausnahmen nur für den Kern. Grund: Heute ändert jede neue Ansicht den Rahmen. Geprüft ist nur dieses Thema, darum bleibt der Stand oben unverändert.
+- 2026-12-25: Der App-Rahmen wird eine Hülle (Nutzer; ADR 0060): acht Regionen, Ansichtsregister, Vertrag zwischen Ansicht und Rahmen, alle Fachbereiche als feste Kern-Erweiterungen, vier Ausnahmen nur für den Kern. Erstes Inkrement sind Register, Vertrag, Felder und rechte Leiste, danach „weiter oder parken“. Grund: Heute ändert jede neue Ansicht den Rahmen. Geprüft ist nur dieses Thema, darum bleibt der Stand oben unverändert.
 - 2026-12-24: Das Handy als Client in Ebene 2 (ADR 0053). Offen bleibt, ob es sein eigenes Protokoll behält.
 - 2026-12-24: Grilling zu Reihenfolge, Grenzen und Werkzeugen der Agent-Runtime (Nutzer, Q39 bis Q54): sechs Teile, Zuweisung am Ticket, Tiefe von Sub-Sessions; Agenten dürfen für Werkzeuge Code schreiben, er wirkt erst nach Aktivierung je Inhalt und läuft in einem eigenen Prozess. Entscheidungen E46 bis E61 im Plan Zielarchitektur.
 - 2026-12-24: Grilling zur Agent-Runtime im Einzelnen (Nutzer, Q27 bis Q38): eigene Kennung je Agent am Tor, ein Ordner je Agent im Projekt, Backlog als Sicht, eine Inbox mit Adressen, Autopilot als Schalter je Agent, Rechte eigener Agenten aus der Aktivierung. Entscheidungen E34 bis E45 im Plan Zielarchitektur; keine Tickets.

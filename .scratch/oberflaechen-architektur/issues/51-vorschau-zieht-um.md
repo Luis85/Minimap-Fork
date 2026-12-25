@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** 39
+**Blocked by:** 31, 33, 39
 
 **Status:** ready-for-agent
 
@@ -20,9 +20,9 @@ Größe: 122 Dateien im Bereich, 3 davon importieren den Store `view`. Muster: T
 
 - [ ] Die Erlaubnisliste aus Ticket 17 hat keine Zeile mehr, die in den Bereich Vorschau zeigt: Komponenten, reine Module, Stores und Composables erreicht der Rahmen nur noch über die Beiträge der Erweiterung `preview`.
   - Prüfung: standard · Diff der Erlaubnisliste zeigt nur Streichungen · test
-- [ ] Die Dateien des Bereichs, die einen Rahmen-Store importieren, nutzen die schmale API und sind von der Liste aus Ticket 18 gestrichen; eine Ansicht des Bereichs spricht keine andere direkt an.
+- [ ] Die Dateien des Bereichs, die einen Rahmen-Store außer den vier Diensten (Entscheidung 97) importieren, nutzen die schmale API und sind von der Liste aus Ticket 18 gestrichen; eine Ansicht des Bereichs spricht keine andere direkt an.
   - Prüfung: standard · Diff der Liste zeigt die Streichungen · test
-- [ ] Vorschau und Bearbeiten einer Datei in Feld und rechter Leiste verhalten sich wie vorher; die Rückfrage bei ungespeicherten Änderungen kommt über den Vertrag (`frame/view-transitions.ts` importiert `explorer/edit-guard` nicht mehr, oder der Import steht in Ticket 66).
+- [ ] Vorschau und Bearbeiten einer Datei in Feld und rechter Leiste verhalten sich wie vorher; die Rückfrage bei ungespeicherten Änderungen kommt über `unsaved` und `leave` des Renderer-Teils, auch für Entwürfe in Tabs dahinter (Entscheidung 103; `frame/view-transitions.ts` importiert `explorer/edit-guard` nicht mehr, oder der Import steht in Ticket 66).
   - Prüfung: critical · Bestehende Tests des Bearbeitens grün; E2E `--affected` · test
 - [ ] `scripts/quality/plugin-removal.json` führt die Dateien des Bereichs als eigene der Erweiterung `preview`, und `npm run probe:remove -- preview` besteht oder scheitert nur an Importen, die noch als Zeile auf der Erlaubnisliste aus Ticket 17 stehen.
   - Prüfung: standard · Ausgabe der Probe im Kommentar; jede gemeldete Datei steht auf der Erlaubnisliste · test
@@ -32,3 +32,4 @@ Größe: 122 Dateien im Bereich, 3 davon importieren den Store `view`. Muster: T
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-25, nachgezogen mit den Entscheidungen 95 bis 110 (dritte Prüfung, Ticket 15).

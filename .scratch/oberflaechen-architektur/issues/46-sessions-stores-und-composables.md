@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** 39, 44, 45
+**Blocked by:** 31, 33, 39, 44, 45
 
 **Status:** ready-for-agent
 
@@ -20,7 +20,7 @@ Größe: 6 Stores der Sessions unter den Importen des Rahmens. Muster: Ticket 31
 
 - [ ] Die Erlaubnisliste aus Ticket 17 hat keine Zeile mehr, die in den Bereich Sessions zeigt: Komponenten, reine Module, Stores und Composables erreicht der Rahmen nur noch über die Beiträge der Erweiterung `sessions`.
   - Prüfung: standard · Diff der Erlaubnisliste zeigt nur Streichungen · test
-- [ ] Die Dateien des Bereichs, die einen Rahmen-Store importieren, nutzen die schmale API und sind von der Liste aus Ticket 18 gestrichen; eine Ansicht des Bereichs spricht keine andere direkt an.
+- [ ] Die Dateien des Bereichs, die einen Rahmen-Store außer den vier Diensten (Entscheidung 97) importieren, nutzen die schmale API und sind von der Liste aus Ticket 18 gestrichen; eine Ansicht des Bereichs spricht keine andere direkt an.
   - Prüfung: standard · Diff der Liste zeigt die Streichungen · test
 - [ ] Keiner der 6 Stores der Sessions aus der Zuordnung steht mehr unter den Importen des Rahmens; `TitleAttention.vue` und `SidebarWorkspaceList.vue` bekommen, was sie zeigen, über Beiträge.
   - Prüfung: standard · Erlaubnisliste ohne Stores der Sessions · test

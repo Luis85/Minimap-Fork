@@ -17,7 +17,7 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 ## Abnahmekriterien
 
 - [ ] Ein Behälter für den Stapel des Fensters nimmt Komponenten nur von Kern-Erweiterungen und nur für das, was dort heute steht: die Freigabe-Anfragen und den leisen Vorschlag eines Agenten.
-  - Prüfung: standard · Unit-Test: Ein Manifest einer Nutzer-Erweiterung mit diesem Beitrag wird abgelehnt · test
+  - Prüfung: standard · Unit-Test: Ein Manifest einer Nutzer-Erweiterung mit diesem Beitrag wird abgelehnt (`readManifest`, Entscheidung 108) · test
 - [ ] `OperationStack.vue` importiert `agent-access/AccessRequests.vue` nicht mehr; die Erweiterung `agent-access` meldet die Anfragen an.
   - Prüfung: standard · Erlaubnisliste aus Ticket 17 um diese Zeile kürzer · test
 - [ ] Eine Freigabe-Anfrage erscheint, lässt sich beantworten und wird angesagt wie vorher; fällt die Erweiterung aus, fehlt nur ihr Beitrag.

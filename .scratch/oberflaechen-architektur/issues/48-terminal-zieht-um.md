@@ -4,11 +4,11 @@
 
 **Type:** task
 
-**Blocked by:** 35, 36, 39
+**Blocked by:** 31, 33, 35, 36, 39, 44
 
 **Status:** ready-for-agent
 
-Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 5 · Entscheidungen 1, 9, 10, 12, 27, 37, 57, 58, 62, 67
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 5 · Entscheidungen 1, 9, 10, 12, 27, 37, 57, 58, 62, 67, 95, 102
 
 **Anforderungen:** A4, A6, A11, A17, A21
 
@@ -20,7 +20,7 @@ Größe: 36 Dateien im Bereich, dazu 1 Dialog. Muster: Ticket 31 (Explorer) und 
 
 - [ ] Die Erlaubnisliste aus Ticket 17 hat keine Zeile mehr, die in den Bereich Terminal zeigt: Komponenten, reine Module, Stores und Composables erreicht der Rahmen nur noch über die Beiträge der Erweiterung `terminal`.
   - Prüfung: standard · Diff der Erlaubnisliste zeigt nur Streichungen · test
-- [ ] Die Dateien des Bereichs, die einen Rahmen-Store importieren, nutzen die schmale API und sind von der Liste aus Ticket 18 gestrichen; eine Ansicht des Bereichs spricht keine andere direkt an.
+- [ ] Die Dateien des Bereichs, die einen Rahmen-Store außer den vier Diensten (Entscheidung 97) importieren, nutzen die schmale API und sind von der Liste aus Ticket 18 gestrichen; eine Ansicht des Bereichs spricht keine andere direkt an.
   - Prüfung: standard · Diff der Liste zeigt die Streichungen · test
 - [ ] `EnvironmentTerminals.vue` und die vier Bühnen-Props von `EnvironmentView.vue` gibt es nicht mehr; Terminal und Shell laufen über den Ansichts-Vertrag, wie im Versuch aus Ticket 12 gezeigt.
   - Prüfung: standard · Dateien und Props entfallen; kein Behälter eigens für das Terminal im Rahmen · manual
@@ -30,9 +30,15 @@ Größe: 36 Dateien im Bereich, dazu 1 Dialog. Muster: Ticket 31 (Explorer) und 
   - Prüfung: standard · Datei entfällt · manual
 - [ ] `scripts/quality/plugin-removal.json` führt die Dateien des Bereichs als eigene der Erweiterung `terminal`, und `npm run probe:remove -- terminal` besteht oder scheitert nur an Importen, die noch als Zeile auf der Erlaubnisliste aus Ticket 17 stehen.
   - Prüfung: standard · Ausgabe der Probe im Kommentar; jede gemeldete Datei steht auf der Erlaubnisliste · test
-- [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
-  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual
+- [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen, dazu die Ausnahmen unten (Entscheidung 95).
+  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile außer den genannten · manual
+
+Ausnahmen von der Testregel:
+
+- `tests/unit/renderer/src/components/frame/EnvironmentTerminals.test.ts`, `EnvironmentTerminals.tabs.test.ts` und `tests/unit/renderer/src/composables/use-terminal-slots.node.test.ts` entfallen mit ihrem Gegenstand. Der Kommentar nennt je Fall, wo er danach geprüft wird; kein Fall fällt ersatzlos weg.
+- Der Versuch (Ticket 12) nennt sechs weitere Unit-Testdateien, die den alten Aufbau prüfen. Ihre Zeilen trägt dieses Ticket hier ein, bevor es sie ändert.
 
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-25, nachgezogen mit den Entscheidungen 95 bis 110 (dritte Prüfung, Ticket 15).

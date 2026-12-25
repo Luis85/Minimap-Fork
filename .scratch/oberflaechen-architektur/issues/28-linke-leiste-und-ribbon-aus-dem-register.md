@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** 27
+**Blocked by:** 27, 39
 
 **Status:** ready-for-agent
 
@@ -31,3 +31,4 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
 - 2026-12-25, nachgetragen: `frame/sidebar-activity-rows.ts` blieb in Ticket 20 liegen, weil `SidebarWorkflowList.vue` es noch im Rahmen nutzt. Es nutzen Workflows und Agenten-Postfach; wohin es zieht, entscheidet sich mit diesem Ticket.
+- 2026-12-25, nachgezogen mit den Entscheidungen 95 bis 110 (dritte Prüfung, Ticket 15).

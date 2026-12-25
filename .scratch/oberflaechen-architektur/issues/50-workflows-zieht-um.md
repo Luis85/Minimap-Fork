@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** 39
+**Blocked by:** 31, 33, 39
 
 **Status:** ready-for-agent
 
@@ -20,7 +20,7 @@ Größe: 88 Dateien im Bereich, 9 davon importieren den Store `view`; 2 Stores u
 
 - [ ] Die Erlaubnisliste aus Ticket 17 hat keine Zeile mehr, die in den Bereich Workflows zeigt: Komponenten, reine Module, Stores und Composables erreicht der Rahmen nur noch über die Beiträge der Erweiterung `workflows`.
   - Prüfung: standard · Diff der Erlaubnisliste zeigt nur Streichungen · test
-- [ ] Die Dateien des Bereichs, die einen Rahmen-Store importieren, nutzen die schmale API und sind von der Liste aus Ticket 18 gestrichen; eine Ansicht des Bereichs spricht keine andere direkt an.
+- [ ] Die Dateien des Bereichs, die einen Rahmen-Store außer den vier Diensten (Entscheidung 97) importieren, nutzen die schmale API und sind von der Liste aus Ticket 18 gestrichen; eine Ansicht des Bereichs spricht keine andere direkt an.
   - Prüfung: standard · Diff der Liste zeigt die Streichungen · test
 - [ ] Liste, Seite und Monitor der Workflows verhalten sich wie vorher.
   - Prüfung: standard · Bestehende Tests der Workflows grün · test

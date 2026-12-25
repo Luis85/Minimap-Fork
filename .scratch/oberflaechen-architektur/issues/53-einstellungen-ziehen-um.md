@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** 39
+**Blocked by:** 31, 33, 39
 
 **Status:** ready-for-agent
 
@@ -22,7 +22,7 @@ Größe: 75 Dateien im Bereich, dazu 2 in `environment-file`. Muster: Ticket 31 
 
 - [ ] Die Erlaubnisliste aus Ticket 17 hat keine Zeile mehr, die in den Bereich Einstellungen zeigt: Komponenten, reine Module, Stores und Composables erreicht der Rahmen nur noch über die Beiträge der Erweiterung `settings`.
   - Prüfung: standard · Diff der Erlaubnisliste zeigt nur Streichungen · test
-- [ ] Die Dateien des Bereichs, die einen Rahmen-Store importieren, nutzen die schmale API und sind von der Liste aus Ticket 18 gestrichen; eine Ansicht des Bereichs spricht keine andere direkt an.
+- [ ] Die Dateien des Bereichs, die einen Rahmen-Store außer den vier Diensten (Entscheidung 97) importieren, nutzen die schmale API und sind von der Liste aus Ticket 18 gestrichen; eine Ansicht des Bereichs spricht keine andere direkt an.
   - Prüfung: standard · Diff der Liste zeigt die Streichungen · test
 - [ ] Fällt die Erweiterung `settings` aus, zeigt der Rahmen an ihrer Stelle „nicht verfügbar“ mit einem Weg zur Liste der Erweiterungen; die Liste läuft ohne jede Erweiterung.
   - Prüfung: standard · Komponententest mit fehlgeschlagener Erweiterung `settings` · test
