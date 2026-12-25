@@ -38,9 +38,9 @@ it('zählt wartende Pull Requests, solange es den Bereich gibt', async () => {
   const chat = fakeRemoteChat()
   let on = true
   chat.pulls.available = () => on
-  chat.pulls.waiting = async () => ({ pulls: ['p'] })
+  chat.pulls.waiting = async () => ({ pulls: ['p'], red: [] })
   const phone = await pairedDevice(chat, cleanups)
-  expect(await phone.call('/waiting')).toEqual({ status: 200, data: '{"pulls":["p"]}' })
+  expect(await phone.call('/waiting')).toEqual({ status: 200, data: '{"pulls":["p"],"red":[]}' })
   on = false
   expect((await phone.call('/waiting')).status).toBe(404)
 })
