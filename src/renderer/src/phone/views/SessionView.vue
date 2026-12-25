@@ -21,13 +21,13 @@ import HandoverBar from '../docks/HandoverBar.vue'
 import PublishBar from '../docks/PublishBar.vue'
 import SessionDock from '../docks/SessionDock.vue'
 import type { Continuation } from '../route'
+import BranchedSessions from './BranchedSessions.vue'
 import DraftSwitch from './DraftSwitch.vue'
 import DraftView from './DraftView.vue'
 import NextSession from './NextSession.vue'
 import RequestCard from './RequestCard.vue'
 import SessionContent from './SessionContent.vue'
 import SessionHeader from './SessionHeader.vue'
-import SessionRow from './SessionRow.vue'
 
 const props = defineProps<{
   session: RemoteRow
@@ -159,11 +159,7 @@ watch([showsDraft, listed], async ([shown, open]) => {
     <span class="visually-hidden" role="status">{{ finished }}</span>
     <DraftSwitch v-if="view?.draft" v-model="showsDraft" />
     <DraftView v-if="shownDraft" :draft="shownDraft" />
-    <div v-else-if="listed" class="scroll">
-      <ul class="rows" :aria-label="messages.sidebar.mainChat.branches(branches.length)">
-        <li v-for="row in branches" :key="row.id"><SessionRow :row="row" stated @open="$emit('open', row)" /></li>
-      </ul>
-    </div>
+    <BranchedSessions v-else-if="listed" :rows="branches" @open="$emit('open', $event)" />
     <div v-else class="body">
       <div
         ref="scroller"

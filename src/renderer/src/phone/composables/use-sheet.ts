@@ -7,7 +7,7 @@ import { mainForm, type useNewSession } from './use-new-session'
 import type { useOpened } from './use-opened'
 
 interface Sheet {
-  opened: Pick<ReturnType<typeof useOpened>, 'session' | 'form' | 'writing'>
+  opened: Pick<ReturnType<typeof useOpened>, 'session' | 'form' | 'writing' | 'detail'>
   route: Readonly<Ref<Route>>
   rows: Readonly<Ref<RemoteRow[] | undefined>>
   /** Das Projekt, das die Listen zeigen; leer: alle. */
@@ -38,5 +38,7 @@ export function useSheet({ route, rows, opened, filter, projects, project, start
   const startingHere = computed(() => own.value && start.starting.value)
   /** Der nicht abgeschickte Auftrag eines Formulars. */
   const written = (id: string): string => start.drafts.get(id) ?? ''
-  return { sheet, sheetKey, home, named, problemHere, startingHere, written }
+  /** Das Eingabefeld unter der Liste der Sessions; mit ihr steht auch das Projekt fest, mit dem es beginnt. */
+  const composing = computed(() => !!rows.value && route.value.tab === 'sessions' && !opened.detail.value)
+  return { composing, sheet, sheetKey, home, named, problemHere, startingHere, written }
 }

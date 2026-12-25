@@ -84,7 +84,7 @@ const { origin, show, showDraft, part, closeForm, openPull, closePull, openSessi
     rows,
     pulls: computed(() => pulls.list.value?.rows)
   })
-const { sheet, sheetKey, home, named, problemHere, startingHere, written } = useSheet({
+const { composing, sheet, sheetKey, home, named, problemHere, startingHere, written } = useSheet({
   route,
   rows,
   opened,
@@ -173,7 +173,7 @@ watch(paired, (now) => {
           @install="install"
         >
           <SessionStart
-            v-if="rows && route.tab === 'sessions' && !detail"
+            v-if="composing"
             :key="filter"
             :model-value="written('')"
             :named="named"

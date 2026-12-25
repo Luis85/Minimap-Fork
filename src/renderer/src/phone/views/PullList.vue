@@ -1,6 +1,5 @@
 <script setup lang="ts">
 /** Das Backlog: die Pull Requests der offenen Projekte, gefiltert und sortiert, darunter die Branches ohne einen. Im Kopf, wie alt der Abgleich ist. */
-import { RefreshCw } from '@lucide/vue'
 import { computed, useTemplateRef } from 'vue'
 import type { RemotePull, RemotePullList } from '../../../../shared/remote/pulls'
 import AppIcon from '../../components/ui/AppIcon.vue'
@@ -15,6 +14,7 @@ import LoadingState from './LoadingState.vue'
 import PullFilters from './PullFilters.vue'
 import PullGroup from './PullGroup.vue'
 import PullSync from './PullSync.vue'
+import SyncButton from './SyncButton.vue'
 import SyncProblems from './SyncProblems.vue'
 import ViewHeader from './ViewHeader.vue'
 
@@ -64,17 +64,7 @@ const nothing = computed(() => {
   <ViewHeader :title="t.tabs.pulls" root>
     <PullSync v-if="list" :projects="states" />
     <template #end>
-      <button
-        v-if="list"
-        type="button"
-        class="icon-button"
-        :aria-label="messages.pullRequests.sync(undefined)"
-        :aria-busy="syncing"
-        :disabled="syncing || !online"
-        @click="$emit('sync')"
-      >
-        <RefreshCw :size="18" :class="{ turning: syncing }" aria-hidden="true" />
-      </button>
+      <SyncButton v-if="list" :syncing="syncing" @click="$emit('sync')" />
       <button
         ref="create"
         type="button"
@@ -115,17 +105,3 @@ const nothing = computed(() => {
     <LoadingState v-else />
   </div>
 </template>
-
-<style scoped>
-@media (prefers-reduced-motion: no-preference) {
-  .turning {
-    animation: turn 1s linear infinite;
-  }
-}
-
-@keyframes turn {
-  to {
-    transform: rotate(360deg);
-  }
-}
-</style>
