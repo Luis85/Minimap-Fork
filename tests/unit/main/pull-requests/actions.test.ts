@@ -220,7 +220,14 @@ describe('PR-Aktionen an der Projektgrenze', () => {
     expect(value(await service.list(root)).items[0]?.platform?.labels).toEqual(['fastlane'])
   })
   it('lehnt Fastlane an einem PR bei Azure DevOps ab, ohne GitHub zu fragen', async () => {
-    const { change, remote } = setup({ platform: { ...github, kind: 'azure-devops' } })
+    const { change, remote } = setup({
+      platform: {
+        ...github,
+        kind: 'azure-devops',
+        repository: 'nordlicht/Projekt/app',
+        url: 'https://dev.azure.com/nordlicht/Projekt/_git/app/pullrequest/42'
+      }
+    })
     remote.fastlane = vi.fn<PullRequestGit['fastlane']>(async () => ({ value: true }))
     expect(await change({ kind: 'fastlane', id, on: true })).toEqual({ reason: 'unsupported' })
     expect(remote.fastlane).not.toHaveBeenCalled()

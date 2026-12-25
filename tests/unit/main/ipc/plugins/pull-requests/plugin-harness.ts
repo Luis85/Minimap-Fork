@@ -1,4 +1,5 @@
 /** Der Haupt-Teil der Pull Requests am Schalter der Liste, mit Ablage und GitHub im Speicher, für seine Tests. */
+import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { vi } from 'vitest'
 import { jsonPullRequests } from '@src/main/adapters/app-data/pull-request-profile'
 import { jsonSettings } from '@src/main/adapters/app-data/settings'
@@ -54,6 +55,7 @@ export function setUp() {
       }
     },
     autopilot: { touch: vi.fn() },
+    scopes: createConnectionScopes(vi.fn()),
     registry: {
       environmentOf: ({ id }: { id: string }) =>
         id === other.id ? { path: absolutePath('/projects/other'), name: 'other' } : { path: root, name: 'demo' },
