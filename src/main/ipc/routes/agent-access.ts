@@ -3,19 +3,14 @@
  * Fensters. Ohne Umgebung (Startseite) ist die Liste leer und ändert nichts. Die Teile erst beim Aufruf gefragt.
  */
 import { agentAccess } from '../../../shared/contract/agent-access'
-import type { AccessRegister, OwnGlance, WindowAccessService } from '../../agent-api'
+import type { AccessRegister, WindowAccessService } from '../../agent-api'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { AppRouter } from '../sender'
 
 export interface AgentAccessRouteParts {
   register: Pick<AccessRegister, 'decline' | 'revoke' | 'revokeAllIn' | 'preGrant'>
   window: WindowAccessService
-  /** Der Blick des Fensters mit dieser Kennung als `data:`-URL, für den Verweis „Bild“ im Composer (agenten-zugriff/11). */
-  glance?: NativeGlance
 }
-
-/** Der Blick eines Fensters (`ownWindowGlance`), oder warum es keinen gibt. */
-export type NativeGlance = OwnGlance
 
 /** Was `RouteDependencies` dafür bekommt. */
 export interface AgentAccessDependencies {

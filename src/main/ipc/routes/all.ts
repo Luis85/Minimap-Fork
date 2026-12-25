@@ -44,6 +44,7 @@ import { routeSearch } from './search'
 import { routeSessions } from './sessions'
 import { routeAgentDoor } from './agent-door'
 import { routeAgentAccess } from './agent-access'
+import { windowGlance } from './agent-operations'
 import { routeMinimapAgents } from './minimap-agents'
 import { routeAutopilotProposals } from './autopilot-proposals'
 import { routeClientTokens } from './client-tokens'
@@ -237,7 +238,7 @@ export function routeAll(
           log,
           host: parts.remote
         },
-        parts.agentAccess?.glance,
+        windowGlance({ gate: parts.agentGate, registry }),
         promptText,
         // Erst beim Versand: Die Route meldet sich auch ohne Bestand der Arbeitsstände an.
         { prepare: (item, draft) => parts.workContexts.gate.prepare(item, draft) },

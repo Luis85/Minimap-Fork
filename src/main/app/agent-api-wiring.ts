@@ -20,7 +20,6 @@ import {
   createClientTokens,
   holderId,
   holderNameOf,
-  ownWindowGlance,
   type AgentApiGate,
   type ClientTokens,
   type SessionTokens
@@ -174,11 +173,8 @@ export function composeAgentApiWiring(
         }
       })
     )
-  // Der Blick des eigenen Fensters für den Verweis „Bild“ im Composer (agenten-zugriff/11), ohne Tor.
-  const glance = ownWindowGlance({ views: api.views, capture: api.capture })
   return {
     ...composed,
-    agentAccess: { ...composed.agentAccess, glance },
     gate,
     connectProposals: (service) => void (proposals = service),
     clientTokens: announced(clients, composed, sources.registry, platform),

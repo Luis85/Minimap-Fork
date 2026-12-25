@@ -1,7 +1,7 @@
 /**
  * Das Fenster als Aufrufer der Agenten-API (agenten-zugriff/43, E84, E86): Ein Eintrag des Vertrags, der auf eine
  * Operation des Katalogs zeigt (`operationRequest`), geht durch dasselbe Tor und zum selben Handler wie CLI und MCP.
- * Einen Strom abonniert es über `routeOperationStreams`.
+ * Einen Strom abonniert es über `routeOperationStreams`. Den Blick auf sich selbst für den Composer holt `windowGlance`.
  *
  * Nur hier entsteht ein `owner`, aus der Verbindung des Fensters und seiner Umgebung im Register der Fenster, nie aus
  * einer Eingabe (`tests/lint/besitzer-nur-aus-dem-fenster.test.ts`). Das ganze Fenster ist der Nutzer, samt dem Code der
@@ -11,6 +11,7 @@
 import * as v from 'valibot'
 import type { AgentCall } from '../../../shared/agent-api/define-operation'
 import type { Owner } from '../../../shared/agent-api/caller'
+import { viewCapture } from '../../../shared/agent-api/operations/see-what-the-human-sees'
 import type { OperationAnswer, OperationRequestEntry } from '../../../shared/contract/operation-request'
 import { operationStreams } from '../../../shared/contract/operation-streams'
 import { holds } from '../../../shared/util/async-iterable'
@@ -34,7 +35,10 @@ const noEnvironment = { reason: 'no-environment' } as const
 const failed = { reason: 'operation-failed' } as const
 
 /** Der Aufrufer hinter einem Fenster; die Startseite hat keine Umgebung. */
-function windowCaller({ registry }: AgentOperationParts, sender: WindowConnection): Owner | typeof noEnvironment {
+function windowCaller(
+  { registry }: Pick<AgentOperationParts, 'registry'>,
+  sender: WindowConnection
+): Owner | typeof noEnvironment {
   const environment = registry.environmentOf(sender)?.path
   return environment ? { kind: 'owner', environment } : noEnvironment
 }
@@ -60,6 +64,25 @@ export function askGate<Op extends AgentCall>(parts: AgentOperationParts, entry:
     } finally {
       open.dispose()
     }
+  }
+}
+
+/** Der Blick eines Fensters auf sich selbst als `data:`-URL, oder warum es keinen gibt. */
+export type WindowGlance = (page: WindowConnection) => Promise<{ value: string } | { reason: string }>
+
+/**
+ * Der Blick für den Verweis „Bild“ im Composer (agenten-zugriff/11): `view.capture` auf das Fenster, aus dem die
+ * Nachricht kommt, nicht auf das zuletzt fokussierte. „Seite mitsenden“ zählt dabei nicht, denn der Nutzer hängt das
+ * Bild selbst an. Anders als `askGate` endet er nicht mit der Seite: Der Auftrag gehört der Session.
+ */
+export function windowGlance(parts: Pick<AgentOperationParts, 'gate' | 'registry'>): WindowGlance {
+  return async (page) => {
+    const caller = windowCaller(parts, page)
+    if ('reason' in caller) return caller
+    const answer = await parts.gate.answer({ operation: viewCapture.id, caller, input: { window: page.id } })
+    if ('reason' in answer) return { reason: answer.reason }
+    const [image] = answer.images ?? []
+    return image ? { value: `data:${image.mimeType};base64,${image.data}` } : { reason: 'capture-failed' }
   }
 }
 
