@@ -27,7 +27,7 @@ import { isFolderName, ticketTarget } from '../../shared/workflow/board-folders'
 import { assetsFolder, imagesValid, newTicketFiles } from '../../shared/workflow/write-plan'
 import type { EnvironmentFiles, Refused } from '../ports/environment-files'
 import { gitFolder } from '../../shared/git/worktrees'
-import { checkRoot } from './read'
+import { checkRoot, featureReader } from './read'
 import { queueKey, type BoardWrite } from './board'
 import { checkReference, namesIn, readEntry, writeOutcome } from './entries'
 import { readBoard, ticketCopy } from './worktree-board'
@@ -35,7 +35,7 @@ import { readBoard, ticketCopy } from './worktree-board'
 /** So oft sucht die App eine freie Nummer, wenn gleichzeitig jemand anlegt. */
 const CREATE_TRIES = 20
 
-/** Ist das Feature eingestellt (`Status: sunset` in `spec.md`)? */
+/** Ist das Feature unter `environmentPath` eingestellt (`Status: sunset` in `spec.md`)? Für ein neues Ticket, das dorthin kommt. */
 async function isFeatureSunset(
   files: EnvironmentFiles,
   environmentPath: AbsolutePath,
@@ -48,50 +48,35 @@ async function isFeatureSunset(
   return !!spec && featureInfo(feature, spec.text).sunset
 }
 
-/**
- * Ist das Feature des Tickets eingestellt, wie das Board es zeigt? Es zählt der Hauptordner; gibt es das Feature nur im
- * Worktree `copy`, dessen `spec.md`.
- */
-async function isShownSunset(
-  { files, environmentPath, config }: BoardWrite,
-  feature: string,
-  copy: AbsolutePath | undefined
-): Promise<boolean> {
-  const root = relativePath(config.root)
-  const folder = root && childEntry(root, feature)
-  const onlyCopy = copy !== undefined && folder && typeof (await files.kind(environmentPath, folder)) === 'object'
-  return isFeatureSunset(files, onlyCopy ? copy : environmentPath, config, feature)
+/** Holt die Fakten, die `change` braucht (`factsNeeded`). */
+async function gatherFacts(write: BoardWrite, ticket: Ticket, change: Change): Promise<ChangeFacts> {
+  const needed = factsNeeded(change)
+  const facts: ChangeFacts =
+    needed.board || needed.sunset ? await boardFacts(write, ticket.feature, !!needed.board) : {}
+  if (needed.reference !== undefined)
+    facts.reference = (await checkReference(write.files, write.environmentPath, needed.reference)) ?? null
+  return facts
 }
 
-/** Holt die Fakten, die `change` braucht (`factsNeeded`). `copy`: der Worktree, dessen Fassung des Tickets gilt. */
-async function gatherFacts(
-  write: BoardWrite,
-  ticket: Ticket,
-  change: Change,
-  copy: AbsolutePath | undefined
+/**
+ * Die Fakten aus dem Board, wie es die Karten zeigt (`readBoard`): die Tickets mit den Fassungen aus den Worktrees
+ * (worktree-management/12), das Feature aus dem Ordner, aus dem das Board es nimmt, nicht aus dem des Tickets. Ohne
+ * `tickets` liest es nur dieses Feature und sagt nur, ob es eingestellt ist.
+ */
+async function boardFacts(
+  { state, files, environmentPath, config }: BoardWrite,
+  feature: string,
+  tickets: boolean
 ): Promise<ChangeFacts> {
-  const { state, files, environmentPath, config } = write
-  const needed = factsNeeded(change)
-  const facts: ChangeFacts = {}
-  if (needed.reference !== undefined)
-    facts.reference = (await checkReference(files, environmentPath, needed.reference)) ?? null
-  // Das Board, wie es die Karten zeigt: mit den Fassungen aus den Worktrees (worktree-management/12). Ein
-  // Worktree, der sich nicht lesen lässt, zählt hier nicht; das Protokoll hat ihn schon beim Lesen des Boards.
+  const read = tickets ? state.readWorkflow : featureReader(feature)
+  const worktrees = state.worktreesOf?.(environmentPath) ?? []
+  // Ein Worktree, der sich nicht lesen lässt, zählt hier nicht; das Protokoll hat ihn schon beim Lesen des Boards.
+  const board = await readBoard(read, files, environmentPath, config.root, worktrees, { error: () => undefined })
+  const featureSunset = board.features.some(({ id, sunset }) => id === feature && sunset)
   // Blocker zählen nur mit ihrem Stand im Hauptordner (Q58), wie auf den Karten.
-  if (needed.board) {
-    const board = await readBoard(
-      state.readWorkflow,
-      files,
-      environmentPath,
-      config.root,
-      state.worktreesOf?.(environmentPath) ?? [],
-      { error: () => undefined }
-    )
-    facts.boardTickets = board.tickets
-    facts.boardDoneInMain = board.doneInMain ?? []
-  }
-  if (needed.sunset) facts.featureSunset = await isShownSunset(write, ticket.feature, copy)
-  return facts
+  return tickets
+    ? { featureSunset, boardTickets: board.tickets, boardDoneInMain: board.doneInMain ?? [] }
+    : { featureSunset }
 }
 
 /**
@@ -123,7 +108,8 @@ type TicketRefusal = Extract<TicketWriteResult, { kind: 'refused' }>['reason']
  * der jeweils gelesene Stand, und ändert sich die Datei dazwischen, rechnet es
  * mit dem neuen noch einmal (Einstellen und Wiederbeleben). `copy`: der
  * Worktree, in dessen Datei es schreibt; die Fakten (Verweise, Board,
- * Einstellen) gelten weiter für die Umgebung. Das Ticket danach trägt ihn.
+ * Einstellen) gelten weiter für die Umgebung, wie das Board sie zeigt. Das
+ * Ticket danach trägt ihn.
  */
 export async function writeTicket(
   write: BoardWrite,
@@ -147,7 +133,7 @@ export async function writeTicket(
         refused = 'outside'
         return undefined
       }
-      const facts = await gatherFacts(write, ticket, change, copy)
+      const facts = await gatherFacts(write, ticket, change)
       const applied = applyTicketChange(ticket, text, change, facts, config, language)
       if ('text' in applied && prepare && !(await prepare(marked(ticket)!, applied.text, text))) {
         refused = 'gone'
