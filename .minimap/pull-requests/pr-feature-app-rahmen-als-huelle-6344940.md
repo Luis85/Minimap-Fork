@@ -13,7 +13,7 @@ branch: "feature/app-rahmen-als-huelle"
 base: "main"
 worktree: ".claude/worktrees/feature-app-rahmen-als-huelle"
 created_at: "2026-12-24T10:07:28.115Z"
-updated_at: "2026-12-25T08:28:30.313Z"
+updated_at: "2026-12-25T09:54:05.967Z"
 github:
   number: 357
   url: "https://github.com/MichaelKayos/Minimap/pull/357"
@@ -28,7 +28,7 @@ github:
     - "ready-for-dev"
     - "stage:refinement"
   milestone: null
-  head_sha: "c5fc91c2bb397fcaf25f91d6421c97e849216353"
+  head_sha: "56602db7aff36e878e9425233f8cd2882e9f2f29"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -44,18 +44,18 @@ github:
     pending: 0
     skipped: 0
     failing_names: []
-  additions: 4491
+  additions: 4506
   deletions: 13
   changed_files: 87
-  commits: 37
+  commits: 38
   comments: 1
   closing_issues: []
   created_at: "2026-12-24T10:18:26Z"
-  updated_at: "2026-12-25T08:28:28Z"
+  updated_at: "2026-12-25T09:54:04Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-25T08:28:30.313Z"
+  synced_at: "2026-12-25T09:54:05.967Z"
 ---
 
 # App-Rahmen als reine Hülle: Regionen, Ansichten und Beiträge über die Plugin-API
@@ -70,7 +70,7 @@ Der Rahmen der Oberfläche kennt heute seine Fachbereiche: `components/frame/` i
 
 **Gebaut wird zusammen mit #369** (Umbau der Zielarchitektur, Entscheidung 76): eine Sitzung, beide Branches bleiben, an jedem Meilenstein kommt der Stand von #369 hierher. #369 geht zuerst nach `main`, dieser PR danach.
 
-Geschnitten am 24.12.2026 unter `.scratch/oberflaechen-architektur/issues/`, bei offenen Gates G2, G3 und G5 (Entscheidung 59). **Erster Schritt:** Lauf 1 einer Orchestrator-Sitzung mit `implement-feature` auf diesem PR (Entscheidung 75): die Tickets 03, 04, 07, 16 bis 20 und 73 bis 76. Daneben Ticket 12 (Terminal-Versuch) in einer Sitzung mit Luis.
+Geschnitten am 24.12.2026 unter `.scratch/oberflaechen-architektur/issues/`, bei offenen Gates G2, G3 und G5 (Entscheidung 59). **Erster Schritt:** Lauf 1 einer Orchestrator-Sitzung mit `implement-feature` auf diesem PR (Entscheidung 75): die Tickets 03, 04, 07, 16 bis 20 und 73 bis 75. Ticket 76 entfällt, und Ticket 02 ist auf `main` schon gebaut (Entscheidung 77). Daneben Ticket 12 (Terminal-Versuch) in einer Sitzung mit Luis.
 
 Status: 50 `ready-for-agent`, 10 `ready-for-human` (12, 13, 14, 15, 39, 44, 67, 69, 70, 71; Gates und Sitzungen mit dem Nutzer), 4 `needs-info` (62, 64, 65, 66; sie warten auf den Entwurf aus Ticket 13); 68 entfällt. Die Blocker aus früheren Plänen im selben Bereich (02, 03, 04, 07) sind nachgeprüft und `ready-for-agent`.
 
@@ -190,7 +190,7 @@ Vorarbeit 12 bis 15 und 76 · Stufe 0: 16 bis 20 · Stufe 1: 21 bis 27 · Stufe 
 - Entscheidungen 69 bis 71 (24.12.2026): #357 wird als Plan gemergt, der Umbau geht an den Autopilot, „gleich geladen“ erklärt die Ansicht. Bibliothek 11 und 12: Regel für die Ansage von Fehlern, zwei kleine Tickets sofort (73 bis 75)
 - Entscheidungen 74 und 75 (24.12.2026): Dieser PR bleibt Draft, und eine Orchestrator-Sitzung baut mit `implement-feature` direkt auf ihm, in Läufen; 69, 72 und 73 sind zurückgenommen. Der Autopilot bekommt nichts. Die alten Tickets 09 und 11 stehen auf `ready-for-human`
 - Läufe: Lauf 1: 03, 04, 07, 16 bis 20 und 73 bis 76 (Wellen: erst 03, 04, 07, 16, 73 bis 76, dann 17 und 18, dann 19 und 20). Danach in Sitzungen mit Luis: 12, 13, 14 und das Urteil in 15. Lauf 2: Stufe 1 mit Ticket 02. Lauf 3: Stufe 2. Lauf 4: Stufe 3, danach das Urteil in 39. Lauf 5: Stufe 4. Stufe 5 nach Ticket 44 in mehreren Läufen, einer je Gruppe von Bereichen. Zuletzt die Stufen 6 und 7 mit 62 bis 66, sobald der Entwurf aus Ticket 13 sie freigibt.
-- Nächster Schritt: Lauf 1 mit `implement-feature` auf diesem PR (03, 04, 07, 16 bis 20, 73 bis 76); daneben Ticket 12 in einer Sitzung mit Luis
+- Nächster Schritt: Lauf 1 mit `implement-feature` auf diesem PR (03, 04, 07, 16 bis 20, 73 bis 75; Entscheidung 77); daneben Ticket 12 in einer Sitzung mit Luis
 - Bibliothek: Problem, Hypothese, Ziel und Umfang als Entwurf nach `frame-problem`; kleinstes Inkrement sind die Meldungen einer Ansicht (Fehler, Leer, Laden, Hinweis) in einem Bereich mit einer Prüfung und dem Versuch mit Nuxt UI; G1 und G2 offen
 - G1 und G4 erfüllt, G2, G3 und G5 offen; Entwurf, ADR und Urteil sind die Tickets 13 bis 15
 - #277, #305 und #289 sind gemergt; kein Schritt wartet auf sie

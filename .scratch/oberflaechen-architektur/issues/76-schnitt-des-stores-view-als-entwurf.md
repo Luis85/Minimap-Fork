@@ -6,7 +6,7 @@
 
 **Blocked by:** –
 
-**Status:** ready-for-agent
+**Status:** wontfix
 
 Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Vorarbeit · Entscheidungen 17, 31, 53
 
@@ -28,3 +28,4 @@ Blockiert Ticket 02, das Ticket 25 (schmale API) blockiert. Der Nutzer liest den
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-25, entfällt: Ticket 02 ist auf `main` schon gebaut (Commit `45709bd52`, Stufe `verify`), der Schnitt des Stores steht dort fest. Ein Entwurf davor ist überholt (Luis, Entscheidung 77).
