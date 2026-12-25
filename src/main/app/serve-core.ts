@@ -105,8 +105,10 @@ export function serveCore(parts: AppParts, shell: AppShell<AppIpcEvent>, channel
   /** Niemand ist mehr da: Er versucht es, bis ihn nichts mehr hält. */
   async function leaveWhenFree(running: RunningCore): Promise<void> {
     clearTimeout(again)
-    // Erst, was ohne Warten feststeht: Die ganze Prüfung fragt Prozesse und Fenster.
-    const reason = running.held.now() ?? (await heldBy(running))
+    // Erst, was ohne Warten feststeht, dann der vorhandene Stand der Sessions. Nur wenn auch der nichts nennt, liest die
+    // Prüfung alles neu: Beendet wird nie auf einem alten Stand.
+    const { held } = running
+    const reason = held.now() ?? (await held.by({ fresh: false })) ?? (await heldBy(running))
     if (ending) return
     if (reason) again = setTimeout(() => void leaveWhenFree(running), END_AGAIN_MS)
     else end(running)

@@ -39,14 +39,18 @@ function core({ ready = true } = {}) {
   }
   const end = vi.fn()
   const now = vi.fn(() => state.held)
-  const by = vi.fn(async () => state.held ?? state.later)
+  /** `old`: was ein vorhandener Stand der Sessions sagt, falls er vom frischen abweicht. */
+  const old: { reason?: CoreHeldReason | undefined } = {}
+  const by = vi.fn(
+    async ({ fresh = true } = {}) => state.held ?? (!fresh && 'reason' in old ? old.reason : state.later)
+  )
   const start = () => {
     run.ready({ held: { now, by }, end, serverOn: true })
     run.doorChanged({ state: 'open' })
     said.length = 0
   }
   if (ready) start()
-  return { said, on, state, end, by, run, start }
+  return { said, on, state, old, end, by, run, start }
 }
 
 const flush = () => vi.advanceTimersByTimeAsync(0)
@@ -137,6 +141,27 @@ it('ist die CLI fort, endet er, sobald ihn nichts mehr hält', async () => {
   await vi.advanceTimersByTimeAsync(1_000)
   expect(end).toHaveBeenCalledOnce()
   expect(said).toEqual([])
+})
+
+it('liest beim Warten nicht jedes Mal alles neu und endet nie auf einem alten Stand (KERN33-11)', async () => {
+  const { on, end, by, state, old } = core()
+  await flush()
+  state.held = undefined
+  state.later = 'session-running'
+  by.mockClear()
+  on.end()
+  await vi.advanceTimersByTimeAsync(10_000)
+  expect(by.mock.calls.length).toBeGreaterThan(5)
+  expect(by.mock.calls.every(([options]) => options?.fresh === false)).toBe(true)
+  // Der vorhandene Stand sagt „nichts“, der frische nicht.
+  old.reason = undefined
+  await vi.advanceTimersByTimeAsync(10_000)
+  expect(end).not.toHaveBeenCalled()
+  state.later = undefined
+  by.mockClear()
+  await vi.advanceTimersByTimeAsync(1_000)
+  expect(end).toHaveBeenCalledOnce()
+  expect(by.mock.lastCall?.[0]?.fresh ?? true).toBe(true)
 })
 
 it('hält ihn nichts, endet er mit dem Terminal sofort', async () => {
