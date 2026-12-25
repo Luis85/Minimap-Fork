@@ -1429,7 +1429,7 @@ Recherche vom 24. Dezember 2026 (agent-harness/19), mit Quellen und Abrufdatum i
 
 ## Offen
 
-- Azure DevOps (Pull Request #336; [Einordnung](../research/einordnung/c-azure-devops.md)): ob ein Agent mit `control` das Backlog abrufen darf (AD1; ADR `0057-azure-devops-lesen-ueber-die-az-cli` sagt „nur auf Klick“) und ob er an einem Pull Request bei Azure DevOps pushen, veröffentlichen, kommentieren und die Beschreibung senden darf wie bei GitHub (AD2; E124 gegen die Rückfrage aus ADR `0058-pull-requests-ueber-eine-plattform`). Empfohlen ist beides mit ja. Bis zur Antwort nur der Mensch; der Bau wartet nicht darauf.
+- Azure DevOps (Pull Request #336; [Einordnung](../research/einordnung/c-azure-devops.md)): ob ein Agent mit `control` das Backlog abrufen darf (AD1; ADR `0057-azure-devops-lesen-ueber-die-az-cli` sagt „nur auf Klick“), ob er an einem Pull Request bei Azure DevOps pushen, veröffentlichen, kommentieren und die Beschreibung senden darf wie bei GitHub (AD2; E124 gegen die Rückfrage aus ADR `0058-pull-requests-ueber-eine-plattform`) und ob er dort ohne Klick abrufen darf: Einzelheiten, Abgleich, Commits, Koppeln und Beschreibung holen (AD12; A11 und E124 gegen „auf Klick“ in ADR `0057-azure-devops-lesen-ueber-die-az-cli` und A10 des Plans „Azure DevOps lesen“). Empfohlen ist jedes mit ja. Bis zur Antwort nur der Mensch, ein Agent liest den letzten Stand und den lokalen Vergleich; der Bau wartet nicht darauf. Was die Git-Operationen aus git/16 nach E116 dürfen, bleibt.
 - ACP (E8): der Spike gegen `agy acp` steht aus (native-agent-sessions/14).
 - Zugriff ohne Fenster: Wie ein Aufrufer ohne interaktives Terminal (Container, CI) zu einem Token kommt, ist offen (E13).
 
