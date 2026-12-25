@@ -353,6 +353,7 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E243 | Die Vorbereitung führt in #357 nach: eine Entscheidung 76 im Plan des Rahmens, „Wartet auf“ in seinen Tickets 21, 29 und 53, Hinweise in 26, 34 und 62 und die Beschreibung. | Nutzer, 25.12. (Q233) | – |
 | E244 | Gebaut wird in einer Cloud-Sitzung mit Ultracode; das erwartete Ergebnis sind beide Pull Requests, fertig gebaut. Weil die CI knapp ist, baut der Lauf in größeren Paketen und pusht je Paket einmal; die CI belegt das Paket, nicht jedes Ticket für sich. Der Orchestrator stellt an jedem Meilenstein fest, dass die Zielarchitektur erreicht wird. `main` bewegt sich während des Laufs und wird regelmäßig gemergt. | Nutzer, 25.12. (Auftrag) | – |
 | E245 | Drei Regeln des gemeinsamen Bauauftrags, bestätigt: (a) geprüft wird je Paket statt je Ticket: Schreiber fahren nur ihre eigenen Testdateien, E2E laufen lokal nur für eine geänderte Journey, sonst belegt sie die CI; das weicht für diese Sitzung von `AGENTS.md` ab. (b) Ein Kriterium, das Windows, macOS oder das Paket braucht, bleibt bis zum vollen Lauf an M6 offen; sein Ticket zählt trotzdem als erfüllter Blocker. (c) Die Tickets 02 und 76 des Rahmens baut die Sitzung nicht: 02 ist auf `main` gebaut, 76 ist zurückgezogen. Dazu trägt #369 das Label `ready-for-dev`. | Nutzer, 25.12. (Lesarten 1 bis 3) | – |
+| E246 | Das Projekt-Kit antwortet auf Deutsch, passend zu den Namen seiner Befehle; die Schlüssel in `--json` bleiben englisch. | Nutzer, 25.12. (im Bau, geteilte-domaene/10) | – |
 
 ## Schichten
 
