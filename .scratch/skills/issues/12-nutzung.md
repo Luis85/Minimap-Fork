@@ -4,11 +4,11 @@
 
 **Type:** task
 
-**Blocked by:** 03, 05
+**Blocked by:** 03, 05, 13
 
 **Status:** needs-triage
 
-Plan: [Spezifikation](../spec.md) · D1, D12 · [Session-Daten](../research/maengel/session-daten.md)
+Plan: [Spezifikation](../spec.md) · D1, D12, D15 · [Session-Daten](../research/maengel/session-daten.md)
 
 ## Abnahmekriterien
 
@@ -20,7 +20,9 @@ Plan: [Spezifikation](../spec.md) · D1, D12 · [Session-Daten](../research/maen
   - Prüfung: standard · Anbieter ohne Skill-Daten · studio
 - [ ] Das Auswerten schreibt nichts in die Daten der Agenten und bremst das Öffnen der Übersicht nicht.
   - Prüfung: review · viele große Sessions · manual
+- [ ] Der Editor zeigt Läufe und Notizen seit der letzten Änderung und davor; mehrere Speicherungen ohne Lauf dazwischen zählen als eine Änderung.
+  - Prüfung: review · ohne Läufe, mit Läufen vor und nach mehreren Speicherungen · studio
 
 ## Comments
 
-25.12.2026 · Offen: „Läufe und Notizen seit der letzten Änderung“ aus dem Clickdummy (04).
+25.12.2026 · Entschieden: Vergleich vor und nach der letzten Änderung (D15). Dass Speicherungen ohne Lauf dazwischen als eine Änderung zählen, ist ein Vorschlag und noch zu bestätigen.

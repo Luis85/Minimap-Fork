@@ -30,7 +30,7 @@ flowchart LR
 | 5 | Rechte bewusst setzen | Editor, **Läuft ohne Rückfrage** | Freigaben, Hooks und eingebettete Befehle | D4 |
 | 6 | Sichern | **Speichern** | Geschriebene Dateien; Vorschau nur bei heiklen Schritten | D6 bis D9 |
 | 7 | Notiz abschließen | Editor, Notiz **Erledigt** | Notiz wandert zu den erledigten, mit der Fassung | D12, D13 |
-| 8 | Erkennen, ob es geholfen hat | Übersicht und Editor | Läufe und Notizen seit der letzten Änderung (Vorschlag, noch nicht entschieden) | D12 |
+| 8 | Erkennen, ob es geholfen hat | Übersicht und Editor | Läufe und Notizen seit der letzten Änderung und davor | D12, D15 |
 
 ## Nebenwege
 
