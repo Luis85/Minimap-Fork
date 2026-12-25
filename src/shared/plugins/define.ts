@@ -40,7 +40,7 @@ export const pluginMessages = <M extends CatalogPart>(messages: PluginCatalog<M>
 declare const catalog: unique symbol
 
 /** Nur der Typ des eigenen Katalogs, ohne Text. */
-export interface CatalogType<M> {
+interface CatalogType<M> {
   readonly [catalog]?: M
 }
 
