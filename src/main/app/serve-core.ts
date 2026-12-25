@@ -24,7 +24,7 @@
  */
 import type { AgentDoorState } from '../../shared/agent-api/door-state'
 import { CORE_STOP_LINE, coreEventLine, type CoreEvent } from '../../shared/agent-api/core-events'
-import type { CoreHeldReason } from '../../shared/agent-api/own-commands'
+import type { CoreHeldReason, NotCheckedCause } from '../../shared/agent-api/own-commands'
 import type { AppIpcEvent } from '../ipc/sender'
 import type { AppShell } from '../ports/app-shell'
 import type { CoreChannel } from '../ports/core-channel'
@@ -39,6 +39,12 @@ const END_AGAIN_MS = 1_000
 export const FORCE_WITHIN_MS = 5_000
 /** So lange wartet das Ende nach `minimap stop` höchstens, bis der Fragende die Antwort hat. */
 const ANSWERED_WITHIN_MS = 1_000
+
+/** Was den Kern hält, bei `not-checked` vielleicht mit der Ursache. */
+interface Held {
+  reason: CoreHeldReason
+  cause?: NotCheckedCause
+}
 
 /** Zählt Strg+C und Signale: `true`, wenn dieses kurz genug auf das vorige folgt. */
 function presses(): () => boolean {
@@ -64,7 +70,7 @@ export function serveCore(parts: AppParts, shell: AppShell<AppIpcEvent>, channel
   let ending = false
   let again: ReturnType<typeof setTimeout> | undefined
   /** Die laufende Prüfung; wer dazukommt, bekommt dieselbe Antwort. */
-  let checking: Promise<CoreHeldReason | undefined> | undefined
+  let checking: Promise<Held | undefined> | undefined
   const forces = presses()
 
   /** Der Kern, sobald der Start durch und die Tür offen oder zu ist: Vorher bliebe ihre Datei liegen. */
@@ -82,11 +88,19 @@ export function serveCore(parts: AppParts, shell: AppShell<AppIpcEvent>, channel
       if (leaving) again = setTimeout(() => void leaveWhenFree(running), END_AGAIN_MS)
     })
   }
+  async function check({ held }: RunningCore): Promise<Held | undefined> {
+    let cause: NotCheckedCause | undefined
+    const reason = await held.by({ why: (named) => (cause = named) })
+    return reason && { reason, ...(cause && { cause }) }
+  }
   /** Was den Kern hält; dieselbe Prüfung für jeden Weg. */
-  async function heldBy({ held }: RunningCore): Promise<CoreHeldReason | undefined> {
-    checking ??= held.by().finally(() => (checking = undefined))
+  async function heldBy(running: RunningCore): Promise<Held | undefined> {
+    checking ??= check(running).finally(() => (checking = undefined))
+    const found = await checking
+    if (found) return found
     // Während die Prüfung wartete, kann etwas begonnen haben.
-    return (await checking) ?? held.now()
+    const reason = running.held.now()
+    return reason && { reason }
   }
 
   /** Eine Bitte um das Ende: ein Versuch, sonst `busy` mit dem Grund. */
@@ -94,9 +108,9 @@ export function serveCore(parts: AppParts, shell: AppShell<AppIpcEvent>, channel
     const running = started()
     if (!running) return void (early ??= 'asked')
     if (ending) return
-    const reason = await heldBy(running)
+    const held = await heldBy(running)
     if (ending) return
-    if (reason) say({ event: 'busy', reason })
+    if (held) say({ event: 'busy', ...held })
     else end(running)
   }
   /** Strg+C an der CLI oder ein Signal an den Kern. */
@@ -112,9 +126,9 @@ export function serveCore(parts: AppParts, shell: AppShell<AppIpcEvent>, channel
     // Erst, was ohne Warten feststeht, dann der vorhandene Stand der Sessions. Nur wenn auch der nichts nennt, liest die
     // Prüfung alles neu: Beendet wird nie auf einem alten Stand.
     const { held } = running
-    const reason = held.now() ?? (await held.by({ fresh: false })) ?? (await heldBy(running))
+    const holds = held.now() ?? (await held.by({ fresh: false })) ?? (await heldBy(running))
     if (ending) return
-    if (reason) again = setTimeout(() => void leaveWhenFree(running), END_AGAIN_MS)
+    if (holds) again = setTimeout(() => void leaveWhenFree(running), END_AGAIN_MS)
     else end(running)
   }
   function leave(): void {
@@ -153,8 +167,8 @@ export function serveCore(parts: AppParts, shell: AppShell<AppIpcEvent>, channel
     async stopAsked(gone) {
       const running = started()
       if (!running) return { reason: 'start-pending' }
-      const reason = ending ? undefined : await heldBy(running)
-      if (reason && !ending) return { reason }
+      const held = ending ? undefined : await heldBy(running)
+      if (held && !ending) return held
       // Beginnt in diesem Augenblick noch etwas, läuft er weiter; der Befehl merkt es daran, dass die Tür offen bleibt.
       const answered = (): void => {
         clearTimeout(waiting)

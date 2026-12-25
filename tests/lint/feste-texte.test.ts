@@ -243,7 +243,6 @@ const allowed: { file: string; text: string; why: string }[] = [
     text,
     why: 'Log: Name des Vorgangs im Protokoll, wenn das Lesen oder Schreiben scheitert'
   })),
-  { file: '**/stores/extension-trust.ts', text: 'Vertrauen zurücknehmen', why: 'Log: Name der Anfrage im Protokoll' },
   ...['Teile aus dem Manifest fehlen im Bündel', 'Zähler ${area} gescheitert'].map((text) => ({
     file: '**/extension-api/lazy.ts',
     text,

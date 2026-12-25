@@ -128,17 +128,21 @@ function assigneesFor(item: PullRequest, original?: RecordContent) {
   return original?.meta.github && same(item.assignees, original.item.assignees) ? original.meta.assignees : undefined
 }
 
-/** Nach dem Lösen von Azure DevOps wieder 3; sonst bleibt die gelesene Fassung. */
-function versionFor(azure: AzureBlock | undefined, original?: RecordContent) {
+/** Ob Fassung 2 ohne GitHub nur `owner` als Zuweisung läse, obwohl andere gelten. */
+const hidesAssignees = (item: PullRequest, owner: string | null | undefined) =>
+  !githubOf(item) && Boolean(owner) && !same(item.assignees, [owner])
+
+/** Nach dem Lösen von Azure DevOps wieder 3, ebenso statt 2, wenn `owner` widerspricht; sonst bleibt die gelesene Fassung. */
+function versionFor(item: PullRequest, azure: AzureBlock | undefined, original?: RecordContent) {
   if (azure) return 4
-  return original && original.meta.schema_version !== 4 ? original.meta.schema_version : 3
+  return original?.meta.schema_version === 2 && !hidesAssignees(item, original.meta.owner) ? 2 : 3
 }
 
 export function writeRecord(item: PullRequest, original?: RecordContent) {
   const now = new Date().toISOString()
   const gh = githubOf(item)
   const azure = azureFields(item, original)
-  const schema_version = versionFor(azure, original)
+  const schema_version = versionFor(item, azure, original)
   const meta = {
     schema_version,
     created_at: now,

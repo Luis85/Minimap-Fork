@@ -1,0 +1,181 @@
+/**
+ * Neuladen nach der Frage nach Ungespeichertem (erweiterungen/96, E272): erst fragen, dann handeln, dann neu laden,
+ * mit der echten Rückfrage (`leave.ts`) und den echten Bereichen der Seiten. Abbrechen und Scheitern lassen alles, wie
+ * es war; Fenster anderer Umgebungen bleiben.
+ */
+import { EventEmitter } from 'node:events'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { absolutePath, type AbsolutePath } from '@src/shared/brands'
+import { app as appContract } from '@src/shared/contract/app'
+import { draftReference } from '@src/shared/markdown-draft'
+import { messages } from '@src/shared/i18n/current'
+import { createConnectionScopes } from '@src/main/page/connection-scope'
+import { QUESTION_TIMEOUT_MS } from '@src/main/page/window-question'
+import { createLeave, createPageReload } from '@src/main/windows'
+import * as v from 'valibot'
+import { fakeSystemHost } from '../../fake-system-host'
+import { asContents, createFakeWebContents, type FakeWebContents } from '../../fake-window'
+
+const nordlicht = absolutePath('/projekte/nordlicht')
+const westlicht = absolutePath('/projekte/westlicht')
+const draft = v.parse(draftReference, { path: 'notiz.md', revision: 'a'.repeat(64) })
+
+const app = new EventEmitter()
+const scopes = createConnectionScopes(vi.fn())
+scopes.track({ on: (event, listener) => (app.on(event, listener), { dispose: () => void app.off(event, listener) }) })
+
+let shown: { contents: FakeWebContents; path: AbsolutePath }[]
+let host: ReturnType<typeof fakeSystemHost>
+let leave: ReturnType<typeof createLeave>
+let reload: ReturnType<typeof createPageReload>
+const discard = vi.fn()
+
+function open(path: AbsolutePath): FakeWebContents {
+  const contents = createFakeWebContents()
+  app.emit('web-contents-created', {}, asContents(contents))
+  // Wie Electron: Die neue Seite meldet sich mit `did-navigate`.
+  contents.reload.mockImplementation(() => void contents.emit('did-navigate'))
+  shown.push({ contents, path })
+  return contents
+}
+
+/** Die offene Frage des Fensters; sie kommt erst, wenn das Fenster an der Reihe ist. */
+async function question(contents: FakeWebContents): Promise<number> {
+  await vi.waitFor(() =>
+    expect(contents.send).toHaveBeenLastCalledWith(appContract.leaveRequested.channel, expect.any(Number))
+  )
+  return contents.send.mock.lastCall![1] as number
+}
+const answer = async (contents: FakeWebContents, allowed: boolean, drafts?: [typeof draft]) =>
+  leave.answerLeave(await question(contents), allowed, asContents(contents), drafts)
+
+beforeEach(() => {
+  shown = []
+  discard.mockReset()
+  host = fakeSystemHost()
+  leave = createLeave(discard)
+  const pages = () =>
+    shown.map(({ contents, path }) => ({ page: asContents(contents), environment: { path, name: 'x' } }))
+  reload = createPageReload({
+    leave,
+    dialog: host.dialog,
+    scopeOf: scopes.scopeOf,
+    registry: {
+      environmentPages: pages,
+      environmentOf: ({ id }) => pages().find(({ page }) => page.id === id)?.environment ?? null,
+      reloadPage: (pageId) => shown.find(({ contents }) => contents.id === pageId)?.contents.reload()
+    }
+  })
+})
+
+describe('Neuladen nach der Frage nach Ungespeichertem (erweiterungen/96)', () => {
+  it('fragt, handelt nach der Zustimmung und lädt danach neu', async () => {
+    const window = open(nordlicht)
+    const order: string[] = []
+    window.reload.mockImplementation(() => void order.push('neu geladen'))
+    const done = reload.ofEnvironment(nordlicht, () => (order.push('entzogen'), { saved: true }))
+    const id = await question(window)
+    expect(order).toEqual([])
+    leave.answerLeave(id, true, asContents(window))
+    expect(await done).toEqual({ saved: true })
+    expect(order).toEqual(['entzogen', 'neu geladen'])
+  })
+
+  it('„Abbrechen“: nichts geschieht, nichts lädt neu, der Entwurf bleibt', async () => {
+    const window = open(nordlicht)
+    const commit = vi.fn(() => ({ saved: true }))
+    const done = reload.ofEnvironment(nordlicht, commit)
+    await answer(window, false)
+    expect(await done).toEqual({ reason: 'canceled' })
+    expect(commit).not.toHaveBeenCalled()
+    expect(window.reload).not.toHaveBeenCalled()
+    expect(discard).not.toHaveBeenCalled()
+  })
+
+  it('scheitert das Handeln, lädt nichts neu, und verworfene Entwürfe bleiben', async () => {
+    const window = open(nordlicht)
+    const done = reload.ofEnvironment(nordlicht, () => ({ reason: 'failed' }))
+    await answer(window, true, [draft])
+    expect(await done).toEqual({ reason: 'failed' })
+    expect(window.reload).not.toHaveBeenCalled()
+    // Auch nicht später, wenn der Nutzer selbst neu lädt.
+    window.emit('did-navigate')
+    expect(discard).not.toHaveBeenCalled()
+  })
+
+  it('„Verwerfen“: Der Entwurf geht mit der alten Seite, nicht vorher', async () => {
+    const window = open(nordlicht)
+    window.reload.mockImplementation(() => undefined)
+    const done = reload.ofEnvironment(nordlicht, () => ({ saved: true }))
+    await answer(window, true, [draft])
+    await done
+    expect(discard).not.toHaveBeenCalled()
+    window.emit('did-navigate')
+    expect(discard).toHaveBeenCalledExactlyOnceWith(nordlicht, draft)
+  })
+
+  it('erreicht jedes Fenster derselben Umgebung und kein anderes', async () => {
+    const [one, two, other] = [open(nordlicht), open(nordlicht), open(westlicht)]
+    const done = reload.ofEnvironment(nordlicht, () => ({ saved: true }))
+    await answer(one, true)
+    await answer(two, true)
+    await done
+    expect(one.reload).toHaveBeenCalledOnce()
+    expect(two.reload).toHaveBeenCalledOnce()
+    expect(other.reload).not.toHaveBeenCalled()
+    expect(other.send).not.toHaveBeenCalled()
+  })
+
+  it('bricht ein Fenster ab, lädt keins neu', async () => {
+    const [one, two] = [open(nordlicht), open(nordlicht)]
+    const commit = vi.fn(() => ({ saved: true }))
+    const done = reload.ofEnvironment(nordlicht, commit)
+    await answer(one, true, [draft])
+    await answer(two, false)
+    expect(await done).toEqual({ reason: 'canceled' })
+    expect(commit).not.toHaveBeenCalled()
+    expect(one.reload).not.toHaveBeenCalled()
+    one.emit('did-navigate')
+    expect(discard).not.toHaveBeenCalled()
+  })
+
+  it('widerruft ein Fenster seine Zustimmung, während das nächste gefragt wird, geschieht nichts', async () => {
+    const [one, two] = [open(nordlicht), open(nordlicht)]
+    const commit = vi.fn(() => ({ saved: true }))
+    const done = reload.ofEnvironment(nordlicht, commit)
+    const first = await question(one)
+    leave.answerLeave(first, true, asContents(one))
+    const second = await question(two)
+    leave.answerLeave(first, false, asContents(one))
+    leave.answerLeave(second, true, asContents(two))
+    expect(await done).toEqual({ reason: 'canceled' })
+    expect(commit).not.toHaveBeenCalled()
+  })
+
+  it('nur dieses Fenster: `one` fragt und lädt neu', async () => {
+    const [window, other] = [open(nordlicht), open(nordlicht)]
+    const done = reload.one(asContents(window))
+    await answer(window, true)
+    expect(await done).toEqual({ reloaded: true })
+    expect(window.reload).toHaveBeenCalledOnce()
+    expect(other.reload).not.toHaveBeenCalled()
+  })
+
+  it('antwortet die Seite nicht, fragt das System nach dem Neuladen, nicht nach dem Schließen', async () => {
+    vi.useFakeTimers()
+    try {
+      const window = open(nordlicht)
+      host.dialog.message.mockResolvedValueOnce(0)
+      const done = reload.one(asContents(window))
+      await vi.advanceTimersByTimeAsync(QUESTION_TIMEOUT_MS)
+      expect(await done).toEqual({ reloaded: true })
+      const text = messages().dialogs.reloadUnanswered
+      expect(host.dialog.message.mock.lastCall?.[1]).toMatchObject({
+        detail: text.detail,
+        buttons: [text.leave, text.stay]
+      })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})

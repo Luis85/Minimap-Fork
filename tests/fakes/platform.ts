@@ -75,9 +75,15 @@ async function sandboxAnswer(args: readonly string[], cwd: string | undefined): 
   return { args: [...args], stdout: args.includes('rev-parse') ? `${'5'.repeat(40)}\n` : '' }
 }
 
-/** Der Stand einer fertigen Sandbox: Neu ist nur, was ein Fall als `notiz.md` hineinlegt. */
+/**
+ * Der Stand einer fertigen Sandbox: Neu ist nur, was ein Fall als `notiz.md` hineinlegt. Auch die Inbox fragt dort nach
+ * den Worktrees; ohne Antwort gälte der Ordner für immer als gesperrt.
+ */
 function sandboxState(args: readonly string[], cwd: string | undefined): RecordedGit | undefined {
-  if (!cwd || !args.includes('--git-dir=.git') || basename(dirname(cwd)) !== 'Sandboxes') return undefined
+  if (!cwd || basename(dirname(cwd)) !== 'Sandboxes') return undefined
+  if (JSON.stringify(args) === LIST_WORKTREES)
+    return { args: [...args], stdout: `worktree ${cwd}\nHEAD ${'5'.repeat(40)}\nbranch refs/heads/main\n\n` }
+  if (!args.includes('--git-dir=.git')) return undefined
   if (args.includes('rev-list')) return { args: [...args], stdout: '0\n' }
   if (args.includes('--others') && !args.includes('--ignored') && existsSync(join(cwd, 'notiz.md')))
     return { args: [...args], stdout: 'notiz.md\0' }

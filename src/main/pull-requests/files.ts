@@ -140,6 +140,8 @@ export function recordText(
   // Was der Leser nicht ganz versteht, überschreibt niemand: Der Rest des Kopfs ginge verloren.
   if (original?.damage) return { reason: 'damaged' }
   const text = writeRecord(item, original)
+  // Mit einem NUL gälte die Datei als binär, und die Akte verschwände aus der Liste.
+  if (text.includes('\0')) return { reason: 'invalid' }
   // Eine Akte, die sich nicht wieder läse, verschwände aus der Liste, etwa mit einem Kopf über der Grenze.
   const probe = room ? text.replace('---\n', `---\n#${' '.repeat(room)}\n`) : text
   return parseRecord(probe) ? { text } : { reason: 'invalid' }

@@ -59,4 +59,38 @@ if (canOpenWindows)
       await expect.poll(listed, { timeout: 60_000 }).toBe(1)
       expect((await profile.runInTerminal('stop')).exitCode).toBe(0)
     })
+
+    // agenten-zugriff/68; jede Zeile der Tabelle prüft tests/unit/main/quit/held-without-claude.test.ts.
+    test('Eine frühere Session hält den Kern, solange Claude Code nicht antwortet, und nicht, wenn es fehlt', async () => {
+      const terminal = profile.serve()
+      await expect.poll(terminal.text, ready).toContain('Kern bereit')
+      await profile.leaveSession()
+      await profile.breakSessions()
+      await profile.openProject()
+      await profile.closeWindow()
+      const listed = () => profile.inPage(`window.minimap.sessions.list().then(({ sessions }) => sessions.length)`)
+      await expect.poll(listed, ready).toBe(1)
+      // Bis zur ersten Antwort steht nur fest, dass nichts feststeht.
+      await expect
+        .poll(() => profile.runInTerminal('stop'), ready)
+        .toEqual({ text: expect.stringContaining('Antwort von Claude Code nicht lesbar (not-checked)'), exitCode: 1 })
+      terminal.interrupt()
+      await expect.poll(terminal.text, ready).toContain('(Antwort von Claude Code nicht lesbar)')
+      await profile.removeClaude()
+      expect((await profile.runInTerminal('stop')).exitCode).toBe(0)
+      await expect.poll(terminal.exitCode, ready).toBe(0)
+    })
+
+    test('Fehlt Claude Code, endet der Kern mit dem Terminal, auch neben einer früheren Session', async () => {
+      await profile.leaveSession()
+      await profile.removeClaude()
+      const terminal = profile.serve()
+      await expect.poll(terminal.text, ready).toContain('Kern bereit')
+      await profile.openProject()
+      await profile.closeWindow()
+      const listed = () => profile.inPage(`window.minimap.sessions.list().then(({ sessions }) => sessions.length)`)
+      await expect.poll(listed, ready).toBe(1)
+      terminal.close()
+      await expect.poll(profile.doorOpen, ready).toBe(false)
+    })
   })
