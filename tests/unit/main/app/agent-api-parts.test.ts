@@ -109,7 +109,9 @@ describe('Schalter des Servers minimap am MCP-Endpunkt (agenten-zugriff/14)', ()
         'autopilots_list',
         'autopilots_propose',
         'autopilots_withdraw',
-        'core_status'
+        'core_status',
+        'search-catalog',
+        'call-operation'
       ]
     })
   })
