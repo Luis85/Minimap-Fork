@@ -17,7 +17,7 @@ const threadAnswer = (params: Record<string, unknown>) => ({
   approvalPolicy: params['approvalPolicy'],
   sandbox: { type: sandboxAnswer[String(params['sandbox'])], networkAccess: false }
 })
-const threadReply = (params: Record<string, unknown>) => ({
+const openedThread = (params: Record<string, unknown>) => ({
   cwd: open.cwd,
   ...threadAnswer(params),
   thread: { id: 'thread', modelProvider: 'openai_chatgpt_plan', status: { type: 'idle' }, turns: [] }
@@ -50,8 +50,8 @@ const REPLIES: Record<string, (inputModalities: string[], params: Record<string,
       }
     ]
   }),
-  'thread/start': (_modalities, params) => threadReply(params),
-  'thread/resume': (_modalities, params) => threadReply(params),
+  'thread/start': (_modalities, params) => openedThread(params),
+  'thread/resume': (_modalities, params) => openedThread(params),
   'mcpServerStatus/list': () => ({
     data: [{ name: 'minimap', runtimeStatus: 'connected', tools: { view_show: {} } }]
   }),
