@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 673f1fbe8aaf1687a108d051a7c640129bf6f63908b6c7dffa1d440e1e04f9eb
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: a09828a414dc9b35897aed4c039e7700eb305185373fa77f57b86bf23a69f604
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -69,7 +69,7 @@
 // THIS SOFTWARE.
 
 import { createRequire } from "node:module";
-import { readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
+import { lstatSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -2099,7 +2099,8 @@ function projectFiles(folder) {
 		entries: (path) => inside(path, (target) => statOf(target).isFolder ? visibleEntries(readdirSync(target, { withFileTypes: true }).map((entry) => ({
 			name: entry.name,
 			kind: kindOf(entry)
-		}))) : { reason: "not-folder" })
+		}))) : { reason: "not-folder" }),
+		isLink: (path) => lstatSync(join(root, path), { throwIfNoEntry: false })?.isSymbolicLink() ?? false
 	};
 }
 function statOf(target) {
@@ -10840,6 +10841,8 @@ function readArea(files, folder, id, board) {
 		if (ticket) board.tickets.push(ticket);
 	}
 }
+/** Fehlt nur der vorgegebene Basisordner, hat das Projekt noch keine Tickets; ein selbst genannter müsste da sein. */
+const isFresh = (files, { root, source, problems }, reason) => reason === "missing" && source === "default" && !problems.length && ![root, REPO_CONFIG_PATH].some((path) => files.isLink(path));
 /** Liest das ganze Board; auch für einen Bereich, weil Blocker in anderen stehen können. */
 function readBoard(files) {
 	const read = readConfig(files);
@@ -10849,11 +10852,13 @@ function readBoard(files) {
 		root,
 		areas: [],
 		tickets: [],
+		emptyNote: [],
 		needsMinimap: read.source === "default" ? [LOCAL_COLUMNS] : []
 	};
 	const base = files.entries(root);
 	if ("reason" in base) {
-		board.problems.push({
+		if (isFresh(files, board, base.reason)) board.emptyNote.push(`Tickets gibt es noch nicht: Der Ordner ${root} fehlt.`);
+		else board.problems.push({
 			file: root,
 			reason: base.reason
 		});
@@ -11602,6 +11607,7 @@ const blockersCommand = {
 			text: [
 				`# Blockierte Tickets (${blocked.length})`,
 				"",
+				...board.emptyNote,
 				...blocked.map((card) => cardLine(card, statusWord(card.status))),
 				...waiting ? [
 					"",
@@ -11642,12 +11648,16 @@ const boardCommand = {
 					area: area ?? null,
 					columns
 				},
-				text: [`# Board: ${area ?? files.name}`, ...columns.flatMap((column) => [
-					"",
-					`## ${column.title} (${column.tickets.length})`,
-					"",
-					...column.tickets.length ? column.tickets.map((card) => cardLine(card, statusWord(card.status))) : ["leer"]
-				])].join("\n"),
+				text: [
+					`# Board: ${area ?? files.name}`,
+					...board.emptyNote.length ? ["", ...board.emptyNote] : [],
+					...columns.flatMap((column) => [
+						"",
+						`## ${column.title} (${column.tickets.length})`,
+						"",
+						...column.tickets.length ? column.tickets.map((card) => cardLine(card, statusWord(card.status))) : ["leer"]
+					])
+				].join("\n"),
 				problems: board.problems,
 				needsMinimap: board.needsMinimap
 			};
@@ -12035,6 +12045,7 @@ const statusCommand = {
 				"",
 				"## Tickets je Spalte",
 				"",
+				...board.emptyNote.length ? [...board.emptyNote, ""] : [],
 				...columns.map(({ title, tickets }) => `- ${title}: ${tickets}`),
 				"",
 				`## Offene Pull Requests je Stufe (${open.length})`,
@@ -12136,6 +12147,7 @@ const ticketsCommand = {
 			text: [
 				`# Tickets (${cards.length})`,
 				"",
+				...board.emptyNote,
 				...cards.map((card) => cardLine(card, statusWord(card.status), columnTitle(board, card.column)))
 			].join("\n"),
 			problems: board.problems,

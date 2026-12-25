@@ -1,5 +1,8 @@
 // Was das Projekt-Kit Menschen antwortet (geteilte-domaene/10 und 17): Hilfe, falsche Aufrufe, Filter und leere Projekte.
-import { describe, expect, it } from 'vitest'
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it } from 'vitest'
 import { projectFiles } from '../../../scripts/project-kit/files.ts'
 import { runKit } from '../../../scripts/project-kit/run.ts'
 import { FIXTURE } from './project-kit.testutil.ts'
@@ -35,5 +38,57 @@ describe('Falsche Optionen im Projekt-Kit', () => {
     expect(exitCode).toBe(2)
     expect(err.split('\n')[0]).toBe(sentence)
     expect(JSON.parse(run(...args, '--json').out).error).toBe(sentence)
+  })
+})
+
+describe('Das Projekt-Kit in einem Projekt ohne Tickets', () => {
+  let root = ''
+  const inProject = async (...args: string[]) => {
+    root ||= await mkdtemp(join(tmpdir(), 'minimap-project-kit-'))
+    return runKit(args, projectFiles(root), '')
+  }
+  afterEach(async () => {
+    await rm(root, { recursive: true, force: true })
+    root = ''
+  })
+
+  it.each(['stand', 'board', 'tickets', 'blocker'])(
+    '%s sagt, dass es noch keine gibt, und endet mit 0',
+    async (name) => {
+      const { out, exitCode } = await inProject(name)
+      expect(exitCode).toBe(0)
+      expect(out).toContain('Tickets gibt es noch nicht: Der Ordner .scratch fehlt.')
+      expect(out).not.toContain('Nicht lesbar')
+      expect(JSON.parse((await inProject(name, '--json')).out).problems).toEqual([])
+    }
+  )
+
+  it('ein Ticket oder Bereich darin ist ein falscher Aufruf, keine offene Frage', async () => {
+    for (const args of [
+      ['ticket', 'a/01'],
+      ['tickets', 'a']
+    ])
+      expect(await inProject(...args)).toMatchObject({ exitCode: 2, err: expect.stringContaining('gibt es nicht.') })
+  })
+
+  it('ein in workflow.json genannter Ordner, der fehlt, bleibt ein Problem', async () => {
+    await inProject('stand')
+    await mkdir(join(root, '.minimap'))
+    const columns = [{ id: 'offen', title: 'Offen', color: 'slate' }]
+    const config = { version: 1, root: 'arbeit', columns, mapping: {}, fallback: 'offen', sessionTarget: 'offen' }
+    await writeFile(join(root, '.minimap/workflow.json'), JSON.stringify(config))
+    const { out, exitCode } = await inProject('stand', '--json')
+    expect(exitCode).toBe(1)
+    expect(JSON.parse(out).problems).toEqual([{ file: 'arbeit', reason: 'missing' }])
+  })
+
+  it('ein Verweis ins Leere an der Stelle des Ordners oder der workflow.json bleibt ein Problem', async () => {
+    await inProject('stand')
+    await symlink(join(root, 'nirgends'), join(root, '.scratch'), 'junction')
+    expect((await inProject('stand')).exitCode).toBe(1)
+    await rm(join(root, '.scratch'))
+    await mkdir(join(root, '.minimap'))
+    await symlink(join(root, 'nirgends'), join(root, '.minimap/workflow.json'), 'junction')
+    expect((await inProject('stand')).exitCode).toBe(1)
   })
 })

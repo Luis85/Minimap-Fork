@@ -26,6 +26,7 @@ export const boardCommand: Command = {
         data: { source: board.source, area: area ?? null, columns },
         text: [
           `# Board: ${area ?? files.name}`,
+          ...(board.emptyNote.length ? ['', ...board.emptyNote] : []),
           ...columns.flatMap((column) => [
             '',
             `## ${column.title} (${column.tickets.length})`,

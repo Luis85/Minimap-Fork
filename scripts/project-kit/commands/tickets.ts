@@ -20,6 +20,7 @@ export const ticketsCommand: Command = {
         text: [
           `# Tickets (${cards.length})`,
           '',
+          ...board.emptyNote,
           ...cards.map((card) => cardLine(card, statusWord(card.status), columnTitle(board, card.column)))
         ].join('\n'),
         problems: board.problems,

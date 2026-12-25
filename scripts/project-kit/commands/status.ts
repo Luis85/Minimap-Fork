@@ -49,6 +49,7 @@ export const statusCommand: Command = {
         '',
         '## Tickets je Spalte',
         '',
+        ...(board.emptyNote.length ? [...board.emptyNote, ''] : []),
         ...columns.map(({ title, tickets }) => `- ${title}: ${tickets}`),
         '',
         `## Offene Pull Requests je Stufe (${open.length})`,
