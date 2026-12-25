@@ -309,6 +309,19 @@ export function claimOf(previous, { event = undefined, assignee = undefined, ass
   return { ...prior, status: 'claimed', since, ...(pending.length ? { pending_assignees: pending } : {}) }
 }
 
+const same = (one, other) => JSON.stringify(one) === JSON.stringify(other)
+
+/**
+ * Die Akte ohne die Zuweisungen oben, sobald `github` sie ablöst: beim Verknüpfen und wenn sich dort andere ergeben.
+ * Namen, die nur oben stehen, bleiben danach stehen.
+ */
+function withoutReplaced(kept, github) {
+  const before = kept.github?.assignees
+  const listed = (kept.assignees ?? []).every((name) => before?.includes(name))
+  const replaced = github && (!kept.github || (listed && !same(before, github.assignees)))
+  return replaced ? omit(kept, ['assignees']) : kept
+}
+
 /** Kleiner Abgleich aus der PR-Liste. Alle übrigen Felder bleiben beim letzten vollständigen Stand. */
 export function triageMeta(previous, pr, now) {
   const github = previous.github
@@ -317,9 +330,9 @@ export function triageMeta(previous, pr, now) {
   const labels = pr.labels.map((label) => label?.name)
   const assignees = pr.assignees.map((person) => person?.login)
   if ([...labels, ...assignees].some((name) => typeof name !== 'string' || !name)) return null
-  if (JSON.stringify([labels, assignees]) === JSON.stringify([github.labels, github.assignees])) return previous
+  if (same([labels, assignees], [github.labels, github.assignees])) return previous
   return {
-    ...previous,
+    ...withoutReplaced(previous, { assignees }),
     updated_at: now,
     stage: stageOf(labels) ?? previous.stage,
     claim: claimOf(previous, { assignees, now }),
@@ -372,6 +385,13 @@ function localAssignees(kept, { assignee, event }) {
   return assignee ? [assignee] : (kept.assignees ?? [])
 }
 
+/** Die Mitarbeitenden, dazu neue Namen; ohne einen neuen bleibt die Liste, wie sie ist. */
+function withPeople(stored, names) {
+  const known = [stored ?? []].flat()
+  const added = union(names).filter((name) => !known.includes(name))
+  return added.length ? [...known, ...added] : (stored ?? [])
+}
+
 /**
  * Fassung 3 nach einem Schritt: die vorhandenen Felder, auch unbekannte, und darüber nur, was der Schritt setzt oder
  * berechnet. `pr`: die Ausgabe von `gh pr view --json` oder null (nur lokal). `options`: `assignee`,
@@ -392,7 +412,7 @@ export function updateMeta(previous, pr, options) {
     stage: options.stage ?? (remote.labels && stageOf(remote.labels)) ?? kept.stage ?? null,
     ...(!github && { assignees }),
     claim: claimOf(previous, { ...options, assignees }),
-    collaborators: union(kept.collaborators ?? [], contributors(remote.labels ?? []), options.contributor),
+    collaborators: withPeople(kept.collaborators, [...contributors(remote.labels ?? []), options.contributor]),
     blocked_by: blockersOf(kept.blocked_by, options),
     arbeitsstand: kept.arbeitsstand ?? null,
     branch: latest('branch'),
@@ -402,10 +422,8 @@ export function updateMeta(previous, pr, options) {
     updated_at: now,
     github
   }
-  // Mit dem Verknüpfen gelten die Zuweisungen unter `github` statt der lokalen.
-  const rest = github && !kept.github ? omit(kept, ['assignees']) : kept
   // Erst die Felder des Skripts in ihrer Reihenfolge, dann die übrigen der Akte.
-  return { ...next, ...rest, ...next }
+  return { ...next, ...withoutReplaced(kept, github), ...next }
 }
 
 /**
@@ -525,7 +543,7 @@ const SPECIAL_NUMBERS = { Infinity: '.inf', '-Infinity': '-.inf', NaN: '.nan' }
 function yamlScalar(value) {
   if (value === null || value === undefined) return 'null'
   if (typeof value === 'string') return JSON.stringify(value)
-  return SPECIAL_NUMBERS[value] ?? String(value)
+  return Object.is(value, -0) ? '-0' : (SPECIAL_NUMBERS[value] ?? String(value))
 }
 
 /** Ein Schlüssel, in Anführungszeichen, wenn YAML ihn sonst anders läse; `yes` und `no` liest YAML 1.1 nicht als Text. */

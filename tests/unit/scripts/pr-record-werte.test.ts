@@ -48,4 +48,84 @@ describe('Werte einer Akte in den Skripten', () => {
     expect(headIn(get('a'))['eigen']).toBe(before)
     expect(headIn(get('b'))).toMatchObject({ schema_version: 3, eigen: before })
   })
+
+  // Dieselben Werte wie in `tests/unit/main/pull-requests/kept-values.test.ts`, dazu, was nur die Skripte ausrechnen.
+  it.each([
+    [
+      'github mit unbekannten und leeren Werten',
+      'github: {number: 7, url: u, state: abandoned, head_sha: , author: ""}'
+    ],
+    [
+      'Zuweisungen oben und in github',
+      'assignees: [kim]\ngithub: {number: 7, url: u, state: open, assignees: [kim, rae]}'
+    ],
+    ['Mitarbeitende doppelt und leer', 'collaborators: [kim, kim, "", null]'],
+    ['Mitarbeitende als Text', 'collaborators: kim'],
+    ['Zuweisungen doppelt und leer', 'assignees: [kim, kim, ""]\nclaim: {status: claimed, since: x}'],
+    ['ein doppelter Blocker', 'blocked_by: [{ref: a, reason: 1}, {ref: b}, {ref: a, kind: neu}]'],
+    ['Blocker ohne Verweis', 'blocked_by: [{grund: x}, frei, null, {ref: null}, {ref: a}]'],
+    ['minus null', 'eigen: [-0, -0.0]'],
+    ['Wörter, die YAML 1.1 anders liest', 'eigen: {yes: no, on: "off", y: 1}'],
+    ['leere Texte oben', 'base: ""\narbeitsstand: ""\nworktree: ""\nlocal_merged_at: ""\ncreated_at: ""\nstage: ""']
+  ])('bleiben bei --set: %s', (_, lines) => {
+    put('a', record('a', lines))
+    const { updated_at: _set, ...before } = headIn(get('a'))
+    const ran = run(['--set', '--id', 'a', '--worktree', 'neu'])
+    expect(ran.stderr).toBe('')
+    const after = headIn(get('a'))
+    for (const [key, value] of Object.entries({ ...before, worktree: 'neu' })) expect(after[key]).toEqual(value)
+  })
+})
+
+describe('eine Akte, die sich nicht ohne Verlust schreiben lässt', () => {
+  const big = 'eigen: 12345678901234567890'
+  const pull = (number: number, id: string) => ({
+    ...{ number, id: `PR_${number}`, title: 'Neu', headRefName: id, url: `u${number}`, state: 'OPEN' },
+    body: `<!-- minimap-pr: ${id} -->`
+  })
+  const row = (number: number) => ({
+    ...{ number, html_url: `u${number}`, state: 'open', labels: [{ name: 'neu' }], assignees: [] }
+  })
+  it.each([
+    ['--triage', ['--triage'], [row(7), row(8)], 3],
+    ['--migrate', ['--migrate'], '', 2],
+    ['--sync', ['--sync'], [pull(7, 'a'), pull(8, 'b')], 3]
+  ] as const)('hält die übrigen nicht auf: %s', (_, args, input, version) => {
+    const [first, second] = [
+      record('a', `${github(7)}\n${big}`, `schema_version: ${version}\n`),
+      record('b', github(8), `schema_version: ${version}\n`)
+    ]
+    put('a', first)
+    put('b', second)
+    const ran = run([...args], input)
+    expect(ran.status).toBe(1)
+    expect(ran.stderr).toContain('a.md: Der Kopf lässt sich nicht ohne Verlust neu schreiben')
+    expect(get('a')).toBe(first)
+    expect(get('b')).not.toBe(second)
+    expect(ran.stdout.trim()).toBe(join(folder, 'b.md'))
+    expect(readdirSync(folder).sort()).toEqual(['a.md', 'b.md'])
+  })
+  it.each([
+    ['ein Fehler im YAML', record('a', `${github(7)}\n}\neigen: x`)],
+    ['ein doppelter Schlüssel', record('a', `${github(7)}\neigen: x\neigen: x`)],
+    ['ohne Fassung', record('a', github(7), '')],
+    ['Fassung als Text', record('a', github(7), 'schema_version: "2"\n')]
+  ])('bleibt mit Datei und Grund stehen, die übrigen laufen: %s', (_, text) => {
+    const files = () => [get('a'), ...readdirSync(folder).sort()]
+    for (const [args, input, status] of [
+      [['--triage'], [row(7), row(8)], 1],
+      [['--sync'], [pull(7, 'a'), pull(8, 'b')], 1],
+      // Was --migrate nicht liest, überspringt es und nennt es; gescheitert ist der Aufruf damit nicht.
+      [['--migrate'], '', 0]
+    ] as const) {
+      put('a', text)
+      const other = record('b', github(8), `schema_version: ${args[0] === '--migrate' ? 2 : 3}\n`)
+      put('b', other)
+      const ran = run([...args], input)
+      expect(ran.stderr).toMatch(/a\.md: \S/)
+      expect(ran.status).toBe(status)
+      expect(files()).toEqual([text, 'a.md', 'b.md'])
+      expect(get('b')).not.toBe(other)
+    }
+  })
 })
