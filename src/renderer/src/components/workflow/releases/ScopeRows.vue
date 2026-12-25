@@ -8,7 +8,7 @@ import { useMessages } from '../../../composables/use-i18n'
 import { kindIcons, type ScopeCard } from '../../../workflow/releases-view'
 import ReleaseProgress from './ReleaseProgress.vue'
 import ScopeRow from './ScopeRow.vue'
-import ScopeTicketState from './ScopeTicketState.vue'
+import ScopeTicketRows from './ScopeTicketRows.vue'
 import ScopeTitle from './ScopeTitle.vue'
 import './framed-list.css'
 
@@ -36,38 +36,12 @@ const words = computed(() => t.value.workflow.releases)
           :empty="t.workflow.features.noTickets"
         />
       </ScopeRow>
-      <ul v-if="card.tickets.length" class="tickets" :class="{ nested: card.kind !== 'ticket' }">
-        <li v-for="ticket in card.tickets" :key="ticket.path">
-          <ScopeRow
-            :icon="card.kind === 'ticket' ? kindIcons.ticket : undefined"
-            :reference="ticket.reference"
-            :title="ticket.title"
-          >
-            <ScopeTicketState :state="ticket.state" />
-          </ScopeRow>
-        </li>
-      </ul>
+      <ScopeTicketRows v-if="card.tickets.length" :tickets="card.tickets" :nested="card.kind !== 'ticket'" />
     </li>
   </ul>
 </template>
 
 <style scoped>
-.tickets {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.tickets.nested {
-  padding: 0 0 6px 27px;
-}
-
-/* Die Tickets eines Epics oder Features stehen dichter als die Einträge. */
-.nested :deep(.row) {
-  min-height: 32px;
-  padding-block: 4px;
-}
-
 .stand {
   flex: 0 1 280px;
 }

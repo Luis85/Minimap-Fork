@@ -125,6 +125,19 @@ describe('scopeCards', () => {
     )
     expect(cards.map(({ kind, tickets: found }) => [kind, found[0]?.reference])).toEqual([['ticket', 'farm #01']])
   })
+
+  it('nennt den Stand eines Tickets, solange das Release nicht veröffentlicht ist (D30)', () => {
+    const stateIn = (status: 'planned' | 'cancelled' | 'released') =>
+      scopeCards(
+        release({ status, scope: [{ kind: 'ticket', id: 'farm/01' }], shipped: ['farm/01'] }),
+        source(tickets)
+      )[0]?.tickets[0]?.state?.word
+    expect([stateIn('planned'), stateIn('cancelled'), stateIn('released')]).toEqual([
+      'bereit für Agent',
+      'bereit für Agent',
+      undefined
+    ])
+  })
 })
 
 describe('Wörter', () => {
@@ -133,7 +146,14 @@ describe('Wörter', () => {
     expect(progressText({ done: 0, total: 1, discarded: 0 }, 'x')).toBe('0 von 1 Ticket erledigt')
     expect(progressText({ done: 0, total: 0, discarded: 1 }, 'x')).toBe('1 verworfen')
     expect(progressText({ done: 0, total: 0, discarded: 0 }, emptyWord(release()))).toBe('Kein Umfang')
-    expect(emptyWord(release({ status: 'released' }))).toBe('Keine Tickets')
+  })
+
+  it('nennt veröffentlicht nur, wie viele Tickets ausgeliefert sind, ohne Tickets, was fehlt (D30)', () => {
+    expect(progressText({ shipped: 4 }, 'x')).toBe('4 Tickets ausgeliefert')
+    expect(progressText({ shipped: 1 }, 'x')).toBe('1 Ticket ausgeliefert')
+    expect(progressText({ shipped: 0 }, emptyWord(release({ status: 'released' })))).toBe('Keine Tickets')
+    const { progress } = en.workflow.releases
+    expect([progress.shipped(1), progress.shipped(4)]).toEqual(['1 ticket shipped', '4 tickets shipped'])
   })
 
   it('nennt die Felder einer teilweise ungültigen Datei', () => {

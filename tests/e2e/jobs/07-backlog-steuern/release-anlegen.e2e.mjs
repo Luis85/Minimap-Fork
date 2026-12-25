@@ -106,7 +106,7 @@ nordlicht(({ openProject }) => {
         await find('button*=Veröffentlichen', publish()).click()
         await expect(publish()).not.toBeAttached()
         await expect.poll(releaseText).toMatch(/status: "released"[\s\S]*shipped:\s+- "alpha\/01"/)
-        await expect(page()).toContainText('1 von 1 Ticket erledigt')
+        await expect(page()).toContainText('1 Ticket ausgeliefert')
         await expect(byRole('button', 'Veröffentlichen …', page())).not.toBeAttached()
       })
     })

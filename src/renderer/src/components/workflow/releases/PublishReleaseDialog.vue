@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
  * „Veröffentlichen …“ auf der Seite eines offenen Releases (releases/05, D9): das Datum und je nicht erledigtem Ticket
- * ein anderes offenes Release oder „Weglassen“, dann der Diff aller betroffenen Dateien. Schreibt nur Release-Dateien
- * und startet nichts (D25). Die Änderungen beziehen sich immer auf den gelesenen Stand; braucht ein neuer Stand eine
- * Wahl, die noch keiner getroffen hat, steht wieder die Auswahl da.
+ * ein anderes offenes Release oder „Weglassen“, dazu die Freigabekriterien, die nicht sperren (D29), dann der Diff aller
+ * betroffenen Dateien. Schreibt nur Release-Dateien und startet nichts (D25). Die Änderungen beziehen sich immer auf den
+ * gelesenen Stand; braucht ein neuer Stand eine Wahl, die noch keiner getroffen hat, steht wieder die Auswahl da.
  */
 import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { plannable } from '../../../../../shared/releases/planning'
@@ -14,7 +14,9 @@ import { useMessages } from '../../../composables/use-i18n'
 import { useReleaseSource } from '../../../composables/use-release-source'
 import { useToday } from '../../../composables/use-today'
 import { useReleasesStore } from '../../../stores/releases'
+import { criteriaView } from '../../../workflow/release-criteria'
 import { emptyWord, ticketReference, ticketWord } from '../../../workflow/releases-view'
+import PublishCriteria from './PublishCriteria.vue'
 import PublishTickets from './PublishTickets.vue'
 import ReleaseDateField from './ReleaseDateField.vue'
 import ReleaseProgress from './ReleaseProgress.vue'
@@ -32,6 +34,8 @@ const files = computed(() => releases.folder?.files ?? [])
 const release = computed(() => plannable(releases.fileOf(props.fileName))?.release)
 const title = computed(() => words.value.publish.title(versionOfFile(props.fileName)))
 const progress = computed(() => release.value && source.value && releaseProgress(release.value, source.value))
+/** Der gelesene Stand: Mit ungespeicherten Eingaben öffnet sich der Dialog nicht. */
+const criteria = computed(() => release.value && source.value && criteriaView(release.value.criteria, source.value))
 
 const targets = computed(() => publishTargets(files.value, props.fileName))
 /** Je Ticket `<bereich>/NN` die gewählte Datei; `null`: weglassen. Ohne Wahl gilt das erste andere Release. */
@@ -100,6 +104,7 @@ watch(
       autofocus
       @update:invalid="(invalid) => (badDate = invalid)"
     />
+    <PublishCriteria v-if="criteria?.rows.length" :view="criteria" />
     <PublishTickets v-if="rows.length" :rows="rows" :targets="targets" @choose="choose" @choose-all="chooseAll" />
   </ReleaseStepsDialog>
 </template>

@@ -37,6 +37,7 @@ it('nennt je Kriterium Bezug und Stand als Wort und zählt die erfüllten', () =
   ])
   expect(view.rows[2]).not.toHaveProperty('done')
   expect(view.rows[0]).not.toHaveProperty('reference')
+  expect(view.rows.map(({ met }) => met)).toEqual([true, false, true, false, false])
   expect(view).toMatchObject({ met: 2, open: 3 })
 })
 

@@ -1,6 +1,6 @@
 /**
- * Die Freigabekriterien auf der Seite eines Releases als Zeilen mit Wort (releases/10), ohne Vue. Den Stand sagt
- * `shared/releases/criteria.ts`.
+ * Die Freigabekriterien als Zeilen mit Wort, für die Seite eines Releases (releases/10) und „Veröffentlichen …“ (D29),
+ * ohne Vue. Den Stand sagt `shared/releases/criteria.ts`.
  */
 import { criterionStands, metCount, type CriterionStand } from '../../../shared/releases/criteria'
 import type { ReleaseCriterion } from '../../../shared/releases/model'
@@ -13,6 +13,7 @@ interface CriterionRow {
   /** „alpha #04“; ohne Ticket nichts. */
   readonly reference?: string
   readonly state: TicketWord
+  readonly met: boolean
   /** Das Ticket gibt es nicht. */
   readonly missing: boolean
   /** Von Hand abgehakt oder nicht; mit Ticket `undefined`. */
@@ -40,7 +41,12 @@ export function criteriaView(criteria: readonly ReleaseCriterion[], source: Rele
   const rows = criteria.flatMap((one, at): CriterionRow[] => {
     const stand = stands[at]
     if (!stand) return []
-    const row = { title: one.title, state: wordOf(stand, source), missing: stand.state === 'missing' }
+    const row = {
+      title: one.title,
+      state: wordOf(stand, source),
+      met: stand.state === 'met',
+      missing: stand.state === 'missing'
+    }
     return ['done' in one ? { ...row, done: one.done } : { ...row, reference: referenceOf(one.ticket, source) }]
   })
   return { rows, met, open: criteria.length - met }

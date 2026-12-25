@@ -199,14 +199,7 @@ describe('Abgeschlossen', () => {
     const rows = wrapper.findAll('tbody tr').map((row) => row.findAll('td').map((cell) => cell.text()))
     expect(rows).toEqual([
       ['0.1.5', '', 'abgesagt', 'ohne Datum', '', '1 von 2 Tickets erledigt · 1 verworfen'],
-      [
-        '0.1.0',
-        'Anfang',
-        'veröffentlicht',
-        '30. November 2026',
-        '1. Dezember 2026',
-        '2 von 2 Tickets erledigt · 1 verworfen'
-      ]
+      ['0.1.0', 'Anfang', 'veröffentlicht', '30. November 2026', '1. Dezember 2026', '3 Tickets ausgeliefert']
     ])
   })
 })
@@ -270,18 +263,40 @@ describe('Seite eines Releases', () => {
     expect(useViewStore().view).toMatchObject({ kind: 'features', epic: 'launch' })
   })
 
-  it('zählt veröffentlicht die ausgelieferten Tickets, verworfene nicht im Nenner; zurück geht es in die Liste', async () => {
+  it('zählt veröffentlicht die ausgelieferten Tickets, ohne Balken; zurück geht es in die Liste', async () => {
     const { wrapper, button, textOf } = await openReleases([released])
     await button('Abgeschlossen')?.trigger('click')
     await flushPromises()
+    expect(wrapper.find('.closed-releases .bar').exists()).toBe(false)
     await wrapper.get('.closed-releases .version').trigger('click')
     await flushPromises()
-    expect(textOf('.release-page header')).toContain('2 von 2 Tickets erledigt · 1 verworfen')
+    expect(textOf('.release-page header .release-progress')).toBe('3 Tickets ausgeliefert')
+    expect(wrapper.find('.release-page .bar').exists()).toBe(false)
     expect(textOf('.facts')).toContain('1. Dezember 2026')
     expect(wrapper.findAll('.tickets .row')).toHaveLength(3)
     await wrapper.get('.back-link').trigger('click')
     await flushPromises()
     expect(wrapper.find('.closed-releases').exists()).toBe(true)
+  })
+
+  it('bleibt veröffentlicht fest, wenn ein ausgeliefertes Ticket wieder läuft oder seine Datei fehlt (D30)', async () => {
+    const { wrapper, openPage, showTickets, textOf } = await openReleases([released])
+    await openPage(true)
+    const before = textOf('.release-page header')
+    const rows = () => wrapper.findAll('.scope-rows .row').map((row) => wordsOf(row.element))
+    expect(rows()).toEqual(['updates #01 Updates suchen', 'updates #03 Updates verwerfen', 'farm #01 Felder'])
+
+    useSessionsStore().sessions = [session({ id: 's1', status: 'running' })]
+    const reopened = boardTickets().map((one) =>
+      one.title === 'Updates suchen' ? { ...one, status: 'ready-for-agent', sessions: sids('s1') } : one
+    )
+    await showTickets(reopened.filter(({ title }) => title !== 'Felder'))
+    expect(textOf('.release-page header')).toBe(before)
+    expect(rows()).toEqual([
+      'updates #01 Updates suchen',
+      'updates #03 Updates verwerfen',
+      'farm/01 Ticket nicht gefunden'
+    ])
   })
 
   it('nennt einen Ordner, der sich nicht lesen lässt, statt weiter zu laden, und zeigt danach wieder die Datei', async () => {

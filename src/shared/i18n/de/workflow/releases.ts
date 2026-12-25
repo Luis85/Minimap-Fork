@@ -63,6 +63,8 @@ export const releases = {
     label: 'Fortschritt',
     done: (done: number, total: number) =>
       total === 1 ? `${done} von 1 Ticket erledigt` : `${done} von ${total} Tickets erledigt`,
+    /** Veröffentlicht: Die Zahl steht fest (D30). */
+    shipped: (count: number) => (count === 1 ? '1 Ticket ausgeliefert' : `${count} Tickets ausgeliefert`),
     discarded: (count: number) => `${count} verworfen`
   },
   /** Was an einer Datei oder am Ordner nicht taugt. */
@@ -146,6 +148,8 @@ export const releases = {
     open: 'Veröffentlichen …',
     title: (version: string) => `${version} veröffentlichen`,
     unfinished: (count: number) => `${count} nicht erledigt`,
+    criteria: (met: number, total: number) =>
+      total === 1 ? `${met} von 1 Kriterium erfüllt` : `${met} von ${total} Kriterien erfüllt`,
     all: 'Alle',
     drop: 'Weglassen',
     confirm: 'Veröffentlichen'

@@ -51,6 +51,7 @@ export const releases: Messages['workflow']['releases'] = {
   progress: {
     label: 'Progress',
     done: (done, total) => (total === 1 ? `${done} of 1 ticket done` : `${done} of ${total} tickets done`),
+    shipped: (count) => (count === 1 ? '1 ticket shipped' : `${count} tickets shipped`),
     discarded: (count) => `${count} discarded`
   },
   problems: {
@@ -132,6 +133,7 @@ export const releases: Messages['workflow']['releases'] = {
     open: 'Release …',
     title: (version) => `Release ${version}`,
     unfinished: (count) => `${count} not done`,
+    criteria: (met, total) => (total === 1 ? `${met} of 1 criterion met` : `${met} of ${total} criteria met`),
     all: 'All',
     drop: 'Leave out',
     confirm: 'Release'

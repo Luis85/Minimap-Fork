@@ -3,13 +3,15 @@ import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { contract } from '@src/shared/contract'
 import type { ReleaseChange, ReleaseFile } from '@src/shared/releases/change'
-import type { Release, ScopeEntry } from '@src/shared/releases/model'
+import type { Release, ReleaseCriterion, ScopeEntry } from '@src/shared/releases/model'
+import type { Language } from '@src/shared/i18n'
+import { en } from '@src/shared/i18n/en'
 import { lineDiff } from '@src/shared/util/line-diff'
 import { newer, numbered, releaseFile } from '@tests/unit/release-builders'
 import { useReleasePlanningStore } from '@src/renderer/src/stores/release-planning'
 import { useWorkflowDialogsStore } from '@src/renderer/src/stores/workflow-dialogs'
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
-import { boardTickets, openReleases } from './releases.testutil'
+import { boardTickets, openReleases, wordsOf } from './releases.testutil'
 
 const launch: ScopeEntry = { kind: 'epic', id: 'launch' }
 const ticket = (id: string): ScopeEntry => ({ kind: 'ticket', id })
@@ -27,8 +29,8 @@ const calledNames = (api: object): string[] =>
   )
 
 /** Die Seite von 0.1.0; die Vorschau zeigt die geänderten Felder als neue Zeilen. */
-async function openPublish(files: readonly ReleaseFile[] = [first(), second()]) {
-  const view = await openReleases(files)
+async function openPublish(files: readonly ReleaseFile[] = [first(), second()], language?: Language) {
+  const view = await openReleases(files, { language: language ?? 'de' })
   const { api, wrapper, button } = view
   const saved: ReleaseChange[][] = []
   api.answer(contract.releases.preview, (changes) => ({
@@ -41,7 +43,7 @@ async function openPublish(files: readonly ReleaseFile[] = [first(), second()]) 
     })
   accept()
   await view.openPage()
-  await button('Veröffentlichen …')!.trigger('click')
+  await button(language === 'en' ? 'Release …' : 'Veröffentlichen …')!.trigger('click')
   await vi.dynamicImportSettled()
   await flushPromises()
   const dialog = () => wrapper.get('.workflow-dialog')
@@ -110,6 +112,58 @@ describe('Die Auswahl', () => {
     await send([first()])
     expect(choice(0).findAll('option')).toHaveLength(1)
     expect(choice(0).element.value).toBe('')
+  })
+})
+
+describe('Die Freigabekriterien (D29)', () => {
+  const met: ReleaseCriterion[] = [
+    { title: 'Recht geprüft', done: true },
+    { title: 'Suche fertig', ticket: 'updates/01' }
+  ]
+  const open: ReleaseCriterion[] = [
+    { title: 'Doku gelesen', done: false },
+    { title: 'Tiere fertig', ticket: 'farm/02' },
+    { title: 'Lizenz', ticket: 'farm/99' }
+  ]
+  const criteria = [open[0]!, ...met, open[1]!, open[2]!]
+
+  it('nennt die Summe und nur die nicht erfüllten, je mit Ticket und Stand als Wort, nur zu lesen', async () => {
+    const { dialog } = await openPublish([first({ criteria }), second()])
+    const section = dialog().get('.publish-criteria')
+    expect(section.get('h2').text()).toBe('2 von 5 Kriterien erfüllt')
+    expect(section.findAll('li').map((one) => wordsOf(one.element))).toEqual([
+      'Doku gelesen offen',
+      'farm #02 Tiere fertig blockiert',
+      'farm #99 Lizenz nicht gefunden'
+    ])
+    expect(section.findAll('input, button')).toHaveLength(0)
+  })
+
+  it('nennt nur die Summe, wenn alle erfüllt sind', async () => {
+    const { dialog } = await openPublish([first({ criteria: met }), second()])
+    expect(dialog().get('.publish-criteria').text()).toBe('2 von 2 Kriterien erfüllt')
+    expect(dialog().find('.publish-criteria ul').exists()).toBe(false)
+  })
+
+  it('schweigt ohne Kriterien', async () => {
+    const { dialog } = await openPublish()
+    expect(dialog().find('.publish-criteria').exists()).toBe(false)
+    expect(dialog().text()).not.toMatch(/Kriteri/)
+  })
+
+  it('sperrt nicht: Mit offenen Kriterien wird genauso veröffentlicht', async () => {
+    const { dialog, submit, saved, isOpen } = await openPublish([first({ criteria }), second()])
+    expect(dialog().get('.button.primary').attributes('disabled')).toBeUndefined()
+    await submit()
+    await submit()
+    expect(saved[0]?.at(-1)).toEqual({ fileName: '0.1.0.md', hash: 'h-0.1.0.md', fields: released })
+    expect(isOpen()).toBe(false)
+  })
+
+  it('spricht Englisch, auch in der Einzahl', async () => {
+    const { dialog } = await openPublish([first({ criteria: [open[0]!] }), second()], 'en')
+    expect(dialog().get('.publish-criteria h2').text()).toBe('0 of 1 criterion met')
+    expect(en.workflow.releases.publish.criteria(2, 5)).toBe('2 of 5 criteria met')
   })
 })
 
@@ -252,7 +306,7 @@ describe('Nach dem Veröffentlichen', () => {
     await showTickets(more)
     expect(textOf('.release-page > header .release-progress .words')).toBe('2 von 5 Tickets erledigt · 2 verworfen')
     await send([done(), second()])
-    expect(textOf('.release-page > header .release-progress .words')).toBe('2 von 2 Tickets erledigt')
+    expect(textOf('.release-page > header .release-progress .words')).toBe('2 Tickets ausgeliefert')
     expect(textOf('.scope')).not.toContain('Zäune')
   })
 

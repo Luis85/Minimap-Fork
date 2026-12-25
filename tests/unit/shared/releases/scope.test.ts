@@ -131,7 +131,15 @@ describe('releaseProgress: Fortschritt', () => {
       'updates/05',
       'updates/99'
     ])
-    expect(releaseProgress(released, mixed)).toEqual({ done: 2, total: 2, discarded: 2, missing: 1 })
+    // Auch die verworfenen und das fehlende Ticket wurden ausgeliefert; doppelt genannt zählt es einmal.
+    expect(releaseProgress(released, mixed)).toEqual({ shipped: 5 })
+  })
+
+  it('ein wieder geöffnetes ausgeliefertes Ticket ändert an einem veröffentlichten Release nichts (D30)', () => {
+    const released = release({ status: 'released', shipped: ['updates/01', 'updates/02'] })
+    const reopened = tickets.map((one) => (one.number === '01' ? { ...one, status: 'ready-for-agent' } : one))
+    expect(releaseProgress(released, mixed)).toEqual({ shipped: 2 })
+    expect(releaseProgress(released, { ...mixed, tickets: reopened })).toEqual({ shipped: 2 })
   })
 
   it('ein abgesagtes Release zählt weiter aus dem lebendigen Umfang', () => {

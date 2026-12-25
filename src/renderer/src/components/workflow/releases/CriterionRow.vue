@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Ein Freigabekriterium: Titel, Bezug zum Ticket und Stand als Wort; ohne Ticket mit Kästchen zum Abhaken. */
+/** Ein Freigabekriterium: Titel, Bezug zum Ticket und Stand als Wort; ohne Ticket mit Kästchen, wenn `editable`. */
 import type { CriteriaView } from '../../../workflow/release-criteria'
 import ScopeRow from './ScopeRow.vue'
 import ScopeTicketState from './ScopeTicketState.vue'

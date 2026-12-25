@@ -18,6 +18,7 @@ import {
   releaseEntries,
   scopeKey,
   ticketsOf,
+  type ShippedProgress,
   type TicketProgress
 } from '../../../shared/releases/scope'
 import { isReleaseVersion, releaseFileName } from '../../../shared/releases/version'
@@ -148,7 +149,8 @@ interface ScopeTicket {
   /** „alpha #04“. */
   readonly reference: string
   readonly title: string
-  readonly state: TicketWord
+  /** Fehlt an einem veröffentlichten Release: Was mit dem Ticket danach geschieht, ändert nichts an ihm (D30). */
+  readonly state?: TicketWord
 }
 
 /** Ein Feature eines Epics im Umfang. */
@@ -183,8 +185,7 @@ export function ticketReference(
 const scopeTicket = (ticket: Ticket, source: ReleaseSource): ScopeTicket => ({
   path: ticket.path,
   reference: ticketReference(ticket, source),
-  title: ticket.title,
-  state: ticketWord(ticket, source)
+  title: ticket.title
 })
 
 /** Der Titel des Ziels, sonst die Kennung (ein Epic, das nur Features nennen, hat keinen). */
@@ -210,7 +211,10 @@ export function scopeCards(release: Release, source: ReleaseSource): ScopeCard[]
       found,
       progress: countProgress(entry.tickets, source),
       states: countStates(entry.tickets, source),
-      tickets: entry.tickets.map((ticket) => scopeTicket(ticket, source)),
+      tickets: entry.tickets.map((ticket) => ({
+        ...scopeTicket(ticket, source),
+        ...(release.status === 'released' ? {} : { state: ticketWord(ticket, source) })
+      })),
       members: members.map(({ id, title }) => {
         const own = entry.tickets.filter((ticket) => ticket.feature === id)
         return { id, title, progress: countProgress(own, source), states: countStates(own, source) }
@@ -219,9 +223,11 @@ export function scopeCards(release: Release, source: ReleaseSource): ScopeCard[]
   })
 }
 
-/** „12 von 30 Tickets erledigt · 2 verworfen“; ohne zählbare Tickets `empty`. */
-export function progressText({ done, total, discarded }: TicketProgress, empty: string): string {
+/** „12 von 30 Tickets erledigt · 2 verworfen“, veröffentlicht „4 Tickets ausgeliefert“; ohne zählbare Tickets `empty`. */
+export function progressText(progress: TicketProgress | ShippedProgress, empty: string): string {
   const words = m().workflow.releases
+  if ('shipped' in progress) return progress.shipped ? words.progress.shipped(progress.shipped) : empty
+  const { done, total, discarded } = progress
   const parts = [
     total ? words.progress.done(done, total) : discarded ? '' : empty,
     discarded ? words.progress.discarded(discarded) : ''

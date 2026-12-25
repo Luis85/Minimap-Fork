@@ -1,6 +1,6 @@
 /**
  * Was zu einem Release gehört und wie weit es ist: löst Umfang und Ticket-Listen gegen das Board auf (D3, D5), zählt
- * den Fortschritt (D12), in wie vielen offenen Releases ein Ticket (D10) und in welchen ein Eintrag steht. Rein.
+ * den Fortschritt (D12, nach dem Veröffentlichen fest: D30), in wie vielen offenen Releases ein Ticket (D10) und in welchen ein Eintrag steht. Rein.
  */
 import type { EntryPath } from '../brands'
 import { isArchived, isDone } from '../workflow/board'
@@ -77,6 +77,12 @@ export interface TicketProgress {
   readonly discarded: number
 }
 
+/** Der Fortschritt eines veröffentlichten Releases: fest, ohne Nenner und ohne den Stand der Tickets (D30). */
+export interface ShippedProgress {
+  /** So viele Tickets nennt `shipped`, auch verworfene und solche, die es nicht mehr gibt. */
+  readonly shipped: number
+}
+
 /** Die Tickets, die im Nenner zählen, also ohne die verworfenen (`TicketProgress.discarded`, D12). */
 export function countedTickets(tickets: readonly Ticket[], { features }: Pick<ReleaseBoard, 'features'>): Ticket[] {
   const sunset = new Set(features.filter((feature) => feature.sunset).map(({ id }) => id))
@@ -91,12 +97,16 @@ export function countProgress(tickets: readonly Ticket[], board: Pick<ReleaseBoa
   return { done: counted.filter(isDone).length, total: counted.length, discarded: tickets.length - counted.length }
 }
 
-/** Der Fortschritt eines Releases über `releaseEntries`; `missing`: so viele Einträge sind „nicht gefunden“. */
+/**
+ * Der Fortschritt eines Releases: veröffentlicht die Zahl aus `shipped` (jede Kennung einmal), sonst gezählt über den
+ * lebendigen Umfang; `missing`: so viele Einträge sind „nicht gefunden“.
+ */
 export function releaseProgress(
   release: Pick<Release, 'status' | 'scope' | 'shipped'>,
   board: ReleaseBoard
-): TicketProgress & { readonly missing: number } {
-  const entries = releaseEntries(release, board)
+): (TicketProgress & { readonly missing: number }) | ShippedProgress {
+  if (release.status === 'released') return { shipped: new Set(release.shipped).size }
+  const entries = resolveEntries(release.scope, board)
   return { ...countProgress(ticketsOf(entries), board), missing: entries.filter(({ found }) => !found).length }
 }
 
