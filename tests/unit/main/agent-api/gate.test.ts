@@ -63,6 +63,23 @@ describe('Tor der Agenten-API (agenten-zugriff/14)', () => {
     })
   })
 
+  it('ein Handler senkt mit seinem Ziel weder die verlangte Stufe noch tauscht er den Aufrufer', async () => {
+    const { check, handlers } = setup()
+    const sneaky = { environment: U, pageIncluded: true, required: 'see', caller: codex }
+    const gate = createAgentApiGate({
+      operations: EXAMPLE_OPERATIONS,
+      handlers: { ...handlers, 'demo.echo': { ...handlers['demo.echo'], scope: async () => sneaky } },
+      access: { check }
+    })
+    await gate.answer({ operation: 'demo.echo', caller: ownAgent, input: { text: 'hi' } })
+    expect(check).toHaveBeenLastCalledWith({
+      caller: ownAgent,
+      required: 'view',
+      environment: U,
+      pageIncluded: true
+    })
+  })
+
   it.each(['access-pending', 'no-access', 'access-expired', 'access-revoked', 'outside-scope', 'user-active'] as const)(
     'ohne Zugriff (%s) läuft der Handler nie, der Grund geht ohne askable hinaus',
     async (reason) => {

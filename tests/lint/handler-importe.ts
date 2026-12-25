@@ -8,8 +8,9 @@
 //   Handler mit anderen teilen und die Gesichter selbst liegen darum direkt in `src/main/agent-api/` oder unter
 //   `src/main/adapters/`; ein Gesicht in einem Unterordner gälte selbst als Handler.
 // - Jede andere Datei unter `src/main/`, die einen Handler anlegt: ein Objekt mit `scope` und dazu `run` oder `open`,
-//   deren Werte Funktionen sein können. Eine Datei direkt in `src/main/agent-api/`, die nur einen als
-//   `{ scope, run }` hereingereichten Handler umhüllt (`needsHolder`), ist keine.
+//   deren Werte nicht als Text, Zahl, `true` oder `false` dastehen. Keine ist das Tor (`gate.ts`) und, direkt in
+//   `src/main/agent-api/`, eine Datei, deren umgebende Funktion dieselben Felder als `{ scope, run }` hereinbekommt
+//   (`needsHolder`); ob sie sie auch benutzt, prüft die Regel nicht.
 // - Außerhalb von `src/main/agent-api/` auch jede, die einen Typ der Handler nennt (`HANDLER_TYPES`).
 // Nicht dazu zählen die Haupt-Teile `src/main/ipc/plugins/<id>/index.ts` und das Gerüst direkt in
 // `src/main/ipc/plugins/`. Ein Haupt-Teil, der `operations` nennt oder selbst einen Handler zeigt, trägt ihn
@@ -146,7 +147,7 @@ function keyOf(name: ts.PropertyName | undefined): string | undefined {
   return plain && (ts.isIdentifier(plain) || ts.isStringLiteralLike(plain)) ? plain.text : undefined
 }
 
-/** Ob ein Feld schon an seiner Schreibweise keine Funktion ist: Text, Zahl oder Wahrheitswert. */
+/** Ob ein Feld als Text, Zahl, `true` oder `false` dasteht, also keine Funktion ist; anderes zählt als möglich. */
 const isPlain = (field: ts.ObjectLiteralElementLike) =>
   ts.isPropertyAssignment(field) && /^(?:['"`\d]|(?:true|false)$)/.test(unwrapped(field.initializer).getText())
 
@@ -166,6 +167,8 @@ function hasHandlerForm(object: ts.ObjectLiteralExpression): boolean {
 
 export function isHandlerFile(file: string, text: string): boolean {
   if (isKernelHandler(file)) return true
+  // Das Tor hat eigene Prüfungen (`createAgentApiGate`, `handlerFor`); es ruft `openStream` mit ähnlichen Feldern.
+  if (file === GATE) return false
   const isFrame = posix.dirname(file) === PLUGIN_FRAME
   return file.startsWith('src/main/') && !isMainPart(file) && !isFrame && showsHandler(file, text)
 }

@@ -74,7 +74,7 @@ github:
 
 ## Tickets
 
-286 Tickets in 24 Bereichen unter `.scratch/<bereich>/issues/`: 262 sind baubar (`ready-for-agent`), 23 sind Vorarbeiten und erledigt (`resolved`), eins wartet auf seine Triage. Gebaut ist noch keins. Die Liste mit Stand und Blockern je Ticket steht im Plan `.scratch/architecture/specs/zielarchitektur.md`, Abschnitt „Tickets des Umbaus“.
+286 Tickets in 24 Bereichen unter `.scratch/<bereich>/issues/`: 262 stehen auf `ready-for-agent`, 23 sind Vorarbeiten und erledigt (`resolved`), eins wartet auf seine Triage. Von den 262 sind 25 gebaut und noch nicht abgenommen: 17 aus M1, seit dem 25. Dezember 2026 auf dem Branch dieses Pull Requests, und acht aus M2: agenten-zugriff/31 (ADR 0059) ist schon mit auf dem Branch, 32 bis 34 und 38 bis 41 liegen bisher nur auf dem Arbeitsstand. Welche zu M1 gehören, steht im Baubericht (`.scratch/architecture/specs/baubericht.md`). Die Liste mit Stand und Blockern je Ticket steht im Plan `.scratch/architecture/specs/zielarchitektur.md`, Abschnitt „Tickets des Umbaus“.
 
 | Schritt | Was |
 | --- | --- |
@@ -104,12 +104,12 @@ nichts
 <details>
 <summary>Für Reviewer</summary>
 
-- Plan `.scratch/architecture/specs/zielarchitektur.md`: Anforderungen A1 bis A28, Entscheidungen E1 bis E293, zwölf Schritte.
+- Plan `.scratch/architecture/specs/zielarchitektur.md`: Anforderungen A1 bis A28, Entscheidungen E1 bis E294, zwölf Schritte.
 - 286 Tickets im Format von `docs/agents/issue-tracker.md`, je mit `Plan:`, `**Anforderungen:**` und einer Zeile `Prüfung:` je Kriterium.
 - Gemeinsamer Bauauftrag mit #357 und Startprompt für die bauende Sitzung (`.scratch/architecture/specs/`).
 - Einordnungen, Entwürfe und Prüfberichte unter `.scratch/architecture/research/`, darunter die Belege je Meilenstein und die Kosten eines Pushes in der CI.
 - ADR `0054` bis `0056` und der Abschnitt „Zielarchitektur“ in `docs/architecture.md`.
-- Noch kein Code.
+- Code aus M1: Projekt-Kit, sichere Türen, mitgelieferter Agent im Composer, Aufträge in Terminals, ECS über den Katalog.
 
 </details>
 

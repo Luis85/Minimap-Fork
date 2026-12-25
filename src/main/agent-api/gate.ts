@@ -214,7 +214,8 @@ function denied(
   scope: AccessScope
 ): AgentApiReason | undefined {
   if (caller.kind === 'owner') return caller.environment === scope.environment ? undefined : foreign.reason
-  const verdict = ask({ caller, required: access, ...scope })
+  // Aufrufer und Stufe zuletzt: Ein Feld gleichen Namens im Ziel eines Handlers senkte sonst die verlangte Stufe.
+  const verdict = ask({ ...scope, caller, required: access })
   return 'reason' in verdict ? verdict.reason : undefined
 }
 

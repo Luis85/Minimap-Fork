@@ -276,3 +276,9 @@ jobs:
       - name: Starte das Paket
         run: node scripts/package/smoke-${{ inputs.package }}-package.mjs
         timeout-minutes: 3
+      # agenten-zugriff/36: `minimap serve` aus demselben Paket, ohne DISPLAY und ohne xvfb-run, gefragt über die CLI. Braucht
+      # die User-Namespaces von oben, weil auch der Kern ohne Fenster mit der Sandbox von Chromium startet.
+      - name: Starte den Kern ohne Anzeige
+        if: inputs.platform == 'linux'
+        run: node scripts/package/serve-linux-package.mjs
+        timeout-minutes: 2

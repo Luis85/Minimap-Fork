@@ -15,7 +15,8 @@ import {
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import { AGENT_API_VERSION, defineOperation } from '@src/shared/agent-api/define-operation'
 import { doorConnection } from '@src/shared/agent-api/door-connection'
-import { doorStopRequest } from '@src/shared/agent-api/door-frames'
+import { doorStopRequest, doorTokenRequest } from '@src/shared/agent-api/door-frames'
+import type { TokenDesk } from '@src/main/agent-api/token-desk'
 import type { StopRefusal } from '@src/shared/agent-api/own-commands'
 import { doorListRequest } from '@src/shared/agent-api/door-list'
 import { holds, isAsyncIterable } from '@src/shared/util/async-iterable'
@@ -112,6 +113,59 @@ describe('Der Rahmen stop (agenten-zugriff/33, ADR 0059)', () => {
     const { gate, callerOf } = setup()
     const door = createAgentDoor({ gate, callerOf, stop: () => Promise.reject(new Error('kaputt')) })
     expect(await door(doorStopRequest())).toEqual(refused('operation-failed'))
+  })
+})
+
+describe('Der Rahmen token (agenten-zugriff/35, ADR 0059)', () => {
+  const refused = (reason: string) => ({ apiVersion: AGENT_API_VERSION, ok: false, reason })
+
+  /** Eine Tür mit einer Verwaltung, die immer dasselbe antwortet. */
+  function managed() {
+    const { gate, callerOf } = setup()
+    const tokens = vi.fn<TokenDesk>(async () => ({ ok: true, value: { tokens: [], server: 'on' } }))
+    const asked = vi.spyOn(gate, 'answer')
+    return { door: createAgentDoor({ gate, callerOf, tokens }), tokens, callerOf, asked }
+  }
+
+  it('geht ohne Token und am Tor vorbei, mit dem Signal des Fragenden, und antwortet ohne Textfassung', async () => {
+    const { door, tokens, callerOf, asked } = managed()
+    const { signal } = new AbortController()
+    expect(await door(doorTokenRequest({ list: {} }), signal)).toEqual({
+      apiVersion: AGENT_API_VERSION,
+      ok: true,
+      result: { tokens: [], server: 'on' }
+    })
+    expect(tokens).toHaveBeenCalledExactlyOnceWith({ list: {} }, signal)
+    expect(callerOf).not.toHaveBeenCalled()
+    expect(asked).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['token ist kein Objekt', { token: true }],
+    ['ohne Befehl', { token: {} }],
+    ['zwei Befehle', { token: { list: {}, revoke: { client: 'c1' } } }],
+    ['unbekannter Befehl', { token: { delete: { client: 'c1' } } }],
+    ['fremdes Feld', { token: { revoke: { client: 'c1', force: true } } }],
+    ['Stufe „Aus“', { token: { grant: { client: 'c1', level: 'off' } } }],
+    ['ohne Namen', { token: { create: { folder: '/u' } } }],
+    ['neben einem Aufruf', { ...frame(), token: { list: {} } }],
+    ['falsch neben einem Aufruf', { ...frame(), token: 1 }],
+    ['neben stop', { stop: {}, token: { list: {} } }],
+    ['mit id', { token: { list: {} }, id: 1 }],
+    ['mit Tokens', { token: { list: {} }, tokens: { agent: 'mma_gut' } }]
+  ])('%s: invalid-input, nie eine Operation', async (_case, over) => {
+    const { door, tokens, asked } = managed()
+    expect(await door({ apiVersion: AGENT_API_VERSION, ...over })).toEqual(refused('invalid-input'))
+    expect(tokens).not.toHaveBeenCalled()
+    expect(asked).not.toHaveBeenCalled()
+  })
+
+  it('ist keine Operation, und eine Tür ohne Verwaltung sagt es', async () => {
+    const { door, tokens } = managed()
+    expect(await door(frame({ operation: 'token.create' }))).toEqual(refused('unknown-operation'))
+    expect(AGENT_OPERATIONS.filter(({ id }) => id.startsWith('token'))).toEqual([])
+    expect(tokens).not.toHaveBeenCalled()
+    expect(await setup().door(doorTokenRequest({ list: {} }))).toEqual(refused('not-loaded'))
   })
 })
 

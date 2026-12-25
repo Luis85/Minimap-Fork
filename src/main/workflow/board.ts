@@ -34,12 +34,14 @@ export interface BoardState {
    * Worktree gilt, schreibt die App dorthin. Ohne gilt nur der Hauptordner.
    */
   worktreesOf?: ((environmentPath: string) => readonly BoardWorktree[]) | undefined
+  /** Hat ein Fenster die Worktrees der Umgebung gemeldet, auch keine? Sonst zählt nur der Hauptordner. */
+  worktreesKnown?: ((environmentPath: string) => boolean) | undefined
 }
 
 /**
  * Was ein Schreiber im Board über seine Umgebung weiß: den Zustand des Boards, den Datei-Port, den Ordner der
  * Umgebung, ihre Konfiguration und die Sprache. Jeder Schreiber (`write-*.ts`) bekommt es als erstes Argument;
- * die Route baut es je Aufruf (`boardWriteOf` in `ipc/routes/workflow.ts`, architecture/98).
+ * Route und Dienst bauen es je Aufruf (`boardWriteOf` in `board-tickets.ts`, architecture/98).
  */
 export interface BoardWrite {
   state: BoardState
@@ -55,9 +57,15 @@ export interface BoardWrite {
  */
 export { createSerially }
 
-/** Der Schlüssel für `serially`: ein Eintrag einer Umgebung. */
+/**
+ * Der Schlüssel für `serially`: ein Eintrag einer Umgebung. Groß und klein sowie die Unicode-Form zählen nicht
+ * (workflow-board/67): Manche Dateisysteme halten beide Schreibweisen für denselben Ordner, und zwei Warteschlangen
+ * vergäben dort dieselbe Nummer. Sind es doch zwei Ordner, wartet nur einer auf den anderen.
+ */
 export const queueKey = (environmentPath: AbsolutePath, entry: string): string =>
   join(environmentPath, ...entry.split('/'))
+    .normalize('NFC')
+    .toLowerCase()
 
 interface BoardParts {
   boardConfig?: BoardConfig
@@ -73,6 +81,8 @@ interface BoardParts {
    * Tickets eines Features (worktree-management/12). Erst beim Lesen gefragt; ohne liest das Board nur den Hauptordner.
    */
   worktreesOf?: ((environmentPath: string) => readonly ViewWithChanges[]) | undefined
+  /** Ob `worktreesOf` für die Umgebung etwas weiß (`BoardState.worktreesKnown`). */
+  worktreesKnown?: BoardState['worktreesKnown']
 }
 
 export function createBoard({
@@ -83,7 +93,8 @@ export function createBoard({
   watcher,
   scopeOf,
   log,
-  worktreesOf
+  worktreesOf,
+  worktreesKnown
 }: BoardParts) {
   const active = (environmentPath: string) => boardWorktrees(worktreesOf?.(environmentPath) ?? [])
   const state: BoardState = {
@@ -91,7 +102,8 @@ export function createBoard({
     assignments,
     readWorkflow: createWorkflowReader(),
     serially: createSerially(),
-    worktreesOf: active
+    worktreesOf: active,
+    worktreesKnown
   }
   return {
     state,

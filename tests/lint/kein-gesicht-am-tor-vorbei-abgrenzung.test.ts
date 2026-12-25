@@ -98,6 +98,16 @@ describe('Die Regel zum Tor trennt Handler von ihren Nachbarn (agenten-zugriff/5
       expect(checkWith(more, file, load), file).toHaveLength(1)
   })
 
+  it('das Tor selbst ist keine Handler-Datei, auch wenn es openStream die Felder eines Handlers gibt', () => {
+    const gate = `export const callerScope = 1
+export function createAgentApiGate() { return openStream({ scope, open: () => scope }) }`
+    expect(isHandlerFile(GATE, gate)).toBe(false)
+    expect(checkWith({ [GATE]: gate }, VIEW, "import { callerScope } from '../gate'")).toEqual([])
+    expect(
+      checkWith({ [GATE]: gate }, ROUTE, "import { createAgentApiGate } from '../../agent-api/gate'")
+    ).toHaveLength(1)
+  })
+
   it.each([
     ["{ scope: 'project', open: true }", false],
     ["{ scope, run: 'npm test' }", false],

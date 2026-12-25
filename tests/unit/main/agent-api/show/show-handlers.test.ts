@@ -10,6 +10,7 @@ import { clientIdSchema, type HeldCaller } from '@src/shared/agent-api/caller'
 import type { SteerAction, SteerAnswer } from '@src/shared/agent-api/steering'
 import { absolutePath } from '@src/shared/brands'
 import { de } from '@src/shared/i18n/de'
+import { noBoard } from '@tests/fakes/agent-board'
 import { noCatalog } from '@tests/fakes/agent-catalog'
 import { agentId, owner } from '@tests/support/agent-api-example'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
@@ -51,6 +52,7 @@ function setup(answer: SteerAnswer | 'no-window' | 'unanswered' = 'shown') {
   const handlers = agentApiHandlers({
     ecsModel: noEcsModel,
     core: windowlessCore(),
+    board: noBoard,
     catalog: noCatalog,
     autopilots: noProposals,
     views: windows.views,
