@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T19:48:29Z",
+  "updated": "2026-12-25T22:09:09Z",
   "state": "arbeitet",
-  "doing": "baut Stufe 1 deines App-Rahmens: das Verzeichnis der Ansichten und die 15 festen Erweiterungen mit der Gruppe „Immer an“",
+  "doing": "baut Stufe 1 des App-Rahmens: die 15 festen Erweiterungen und die Regionen, die Ansichten aus dem Verzeichnis zeigen",
   "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
   "packages": [
     {
@@ -81,6 +81,11 @@
           "id": "agenten-zugriff/43",
           "file": ".scratch/agenten-zugriff/issues/43-das-fenster-ruft-operationen-durch-das-tor-art-owner.md",
           "merges": []
+        },
+        {
+          "id": "agenten-zugriff/50",
+          "file": ".scratch/agenten-zugriff/issues/50-regel-kein-gesicht-ruft-einen-handler-am-tor-vorbei.md",
+          "merges": []
         }
       ]
     },
@@ -97,6 +102,11 @@
           "id": "oberflaechen-architektur/26",
           "file": ".scratch/oberflaechen-architektur/issues/26-feste-kern-erweiterungen-anlegen.md",
           "merges": []
+        },
+        {
+          "id": "oberflaechen-architektur/22",
+          "file": ".scratch/oberflaechen-architektur/issues/22-viewhost-und-ansichts-vertrag.md",
+          "merges": []
         }
       ]
     }
@@ -107,15 +117,67 @@
       "state": "geliefert",
       "branch": "pr-369/paket-calm-1",
       "commit": "3cb62b8ef"
+    },
+    {
+      "id": "REL-126",
+      "state": "geliefert",
+      "branch": "pr-357/befunde-rel-126-133",
+      "commit": "3aa0e57f2d7972cdc7aed15e13fe0a7905fd7f2e"
+    },
+    {
+      "id": "REL-127",
+      "state": "geliefert",
+      "branch": "pr-357/befunde-rel-126-133",
+      "commit": "3aa0e57f2d7972cdc7aed15e13fe0a7905fd7f2e"
+    },
+    {
+      "id": "REL-128",
+      "state": "geliefert",
+      "branch": "pr-357/befunde-rel-126-133",
+      "commit": "3aa0e57f2d7972cdc7aed15e13fe0a7905fd7f2e"
+    },
+    {
+      "id": "REL-129",
+      "state": "geliefert",
+      "branch": "pr-357/befunde-rel-126-133",
+      "commit": "3aa0e57f2d7972cdc7aed15e13fe0a7905fd7f2e"
+    },
+    {
+      "id": "REL-130",
+      "state": "geliefert",
+      "branch": "pr-357/befunde-rel-126-133",
+      "commit": "3aa0e57f2d7972cdc7aed15e13fe0a7905fd7f2e"
+    },
+    {
+      "id": "REL-131",
+      "state": "geliefert",
+      "branch": "pr-357/befunde-rel-126-133",
+      "commit": "3aa0e57f2d7972cdc7aed15e13fe0a7905fd7f2e"
+    },
+    {
+      "id": "REL-132",
+      "state": "geliefert",
+      "branch": "pr-357/befunde-rel-126-133",
+      "commit": "3aa0e57f2d7972cdc7aed15e13fe0a7905fd7f2e"
+    },
+    {
+      "id": "REL-133",
+      "state": "geliefert",
+      "branch": "pr-357/befunde-rel-126-133",
+      "commit": "3aa0e57f2d7972cdc7aed15e13fe0a7905fd7f2e"
     }
   ],
   "questions": [],
   "handover": [
-    "Nächster Schritt: 21 ans Review geben, 26 nach dem Review nachbessern, dann 22 bauen (Basis pr-357/stand mit 21), danach 23, 24, 25, dann 34 bis 38, 27, 28 nach Blockern. Halt vor Ticket 39 (Urteil des Nutzers).",
-    "Ticket 21: pr-357/oberflaechen-architektur-21-stand 9e442ca49 im Worktree e125, noch nicht gepusht; letzte Prüfungen laufen, dann als pr-357/oberflaechen-architektur-21 pushen.",
-    "Ticket 26: gepusht als e239607bc, wartet auf den Nutzer (kennung-terminal, listen-wachsen-mit, vergebene-namen, englische-namen, dazu das Dreieck an der Gruppe). wf_37657fb5-ab7 behebt RAHMEN26-1 bis -3 auf pr-357/oberflaechen-architektur-26-review.",
-    "wf_6c09e16d-238: 43 (33e0b86a5) und 50 (229ef2e7d) gebaut und gegengeprüft, Nachbesserung läuft. Danach die neueste freigegebene Fassung von 33 (404fecac9 oder neuer) mischen und in show-handlers.test.ts open.view und view.highlight mit Ticket für das Fenster ergänzen, dann ans Review. 36 baut die Bau-Sitzung.",
-    "Übergangsregeln für 22 bis 36 (altes Verhalten gilt, A6): Fokus, alte Wächter neben leave, Kopf der Vorschau, Merken beim Start, Vorrang rechts; sie stehen als Kommentare in den Tickets.",
-    "Für 35 aus 21: Vier Leser kennen nur paneKinds und müssen dann auch files lesen (scheme-parts.ts, leaving.ts, use-closing-pane-kinds.ts, use-extension-list.ts); steht im Ticketkommentar von 21."
+    "Nächster Schritt: 26 fertig prüfen, auf pr-357/stand 4881e884f heben und liefern; dann 22; danach 23, 24, 25, dann 34 bis 38, 27, 28 nach Blockern. Halt vor 39 (Urteil des Nutzers).",
+    "pr-357/stand ist eingefroren (Schnitt 4881e884f), bis der Art-Director den Übertrag bestätigt.",
+    "21: frei, gehoben als 01a8a0ab3 auf pr-357/oberflaechen-architektur-21, beim Merge vorgemerkt.",
+    "26: wf_313a09dd-d39, Gegenprüfung läuft. Dazu mischen: pr-357/entscheidungen-132-136 6a874d29c (Worktree e132, Anleitung zum Umbenennen, nicht gepusht). Dem Review sagen: Ein ausgefallener Nutzerordner canvas, git oder inbox hält auch Erweiterungen an, die den Kern meinen.",
+    "22: wf_de157e8c-f40, erst messen, dann bauen; Basis 01a8a0ab3. Über 100 ms im Median hält es an und fragt den Nutzer.",
+    "43: pr-369/agenten-zugriff-43 ca80138532, beim zweiten Review (M2-50, M2-51 behoben; M2-52, M2-53 offen im Ticket).",
+    "50: wf_cea64881-c5e, letzte Runde an der Regel; danach 43 ca80138532 mischen, pushen, an das zweite Review.",
+    "REL-126 bis 133: pr-357/befunde-rel-126-133 3aa0e57f2, nach dem Übertrag mergen. Offen: app-rahmen/146 und 144 an main nachstellen, erst wenn die Messung zu 22 fertig ist.",
+    "Für 35 aus 21: Vier Leser kennen nur paneKinds und müssen auch files lesen; steht im Ticketkommentar von 21.",
+    "vue-tsc wird unter Last vom System beendet („Exit-Code keiner“): allein wiederholen, kein Typfehler."
   ]
 }
