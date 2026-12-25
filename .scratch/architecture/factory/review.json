@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T17:39:00Z",
+  "updated": "2026-12-25T17:40:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -294,7 +294,7 @@
       "severity": "P1",
       "title": "Zwei Tickets prüfen persönliche Whiteboards verschieden, die einer Sandbox wären gesperrt",
       "owner": "art-director",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "PLAN79-8",
@@ -302,7 +302,7 @@
       "severity": "P1",
       "title": "Agenten könnten persönliche Whiteboards über Sitzungen lesen, sobald sessions/82, 86, 88 gebaut sind",
       "owner": "art-director",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "PLAN79-9",
@@ -310,7 +310,7 @@
       "severity": "P1",
       "title": "Git-Befehle könnten persönliche Whiteboards kopieren oder überschreiben, sobald git/15, 16, 18 gebaut sind",
       "owner": "art-director",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "PLAN79-10",
@@ -318,7 +318,7 @@
       "severity": "P1",
       "title": "Agenten sähen Name und Pfad eines offenen persönlichen Whiteboards",
       "owner": "art-director",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "AGENT-35",
@@ -701,6 +701,30 @@
       "package": "main-336",
       "severity": "P2",
       "title": "Kit nennt bei Azure-Akten nicht den wahren Grund",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "KIT-15",
+      "package": "kit",
+      "severity": "P1",
+      "title": "DESIGN.md und ENVIRONMENT.md schreiben hält den Hauptprozess an (schon in main)",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "KIT-23",
+      "package": "kit",
+      "severity": "P1",
+      "title": "Notiz mit tiefem Kopf speichern hält den Hauptprozess an (schon in main)",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "KIT-24",
+      "package": "kit",
+      "severity": "P1",
+      "title": "Titel eines Gesprächs mit tiefem Kopf ändern hält den Hauptprozess an (schon in main)",
       "owner": "improvement",
       "state": "offen"
     }
