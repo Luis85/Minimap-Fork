@@ -18,3 +18,19 @@ Zahl der CI-Läufe: 2 (je einer pro Prüfstand, Stand von `main` und Doku).
 
 - #3 (Rahmen): `Entwurf grün`.
 - #2 (Umbau): rot, ein Fall von 34 (`ordner-oeffnen.e2e.mjs`), ohne Code dieses Umbaus. Ursache ist ein Wettlauf im Gerüst der E2E, der auch auf `main` steckt: Die App startet mit „claude fehlt“, das `beforeAll` von Nordlicht nimmt die Marke weg, und eine Abfrage, die davor scheiterte, galt danach als unerwartet. Behoben in `tests/e2e/support/logged-errors.mjs` mit Unit-Test; der Beleg im Lauf steht aus.
+
+### Gebaut und gemergt, lokal geprüft, noch ohne Lauf der CI
+
+| Paket | Tickets | Review |
+| --- | --- | --- |
+| Projekt ohne Minimap abfragen, erster nutzbarer Stand | geteilte-domaene/15, 10 | ein P1, sieben P2 bestätigt; in Behebung |
+| Projekt-Kit vollständig, die Leser | geteilte-domaene/12, 13 | offen |
+| Sichere Türen | mcp-server/18, agenten-zugriff/58, kosten/23 | läuft |
+| Rahmen: Regel und Liste | oberflaechen-architektur/16 | drei P1, vier P2 bestätigt; Behebung in der zweiten Sitzung |
+| Rahmen-Module mit einer Aufgabe | oberflaechen-architektur/04, 03 | läuft |
+| Ansage, Ladezustand und Fokus der Dialoge | oberflaechen-architektur/73, 75, 74 | läuft |
+
+- **Zweite Sitzung:** Seit dem 25. Dezember baut ein zweiter Orchestrator den Rahmen (17, 18, 19, 20, 07), auf Wunsch des Nutzers. Diese Sitzung führt zusammen und schreibt den Bericht.
+- **Entschieden vom Nutzer während des Baus:** E246 (Sprache des Projekt-Kits); die vier Fragen aus oberflaechen-architektur/16 (Entscheidung 78 im Plan des Rahmens).
+- **Grenzen dieser VM:** kein IPv6 (echte Fälle mit `::1` zu mcp-server/18 stehen aus); Git 2.43, die App verlangt 2.45: ein Test in `tests/unit/main/pull-requests/service.test.ts` ist darum hier rot, auch ohne die Änderung.
+- **Fragen und Folgearbeit, nichts davon hält etwas auf:** Soll `scripts/lib/pr-record.mjs` auf den Parser der App umziehen (geteilte-domaene/12)? Aus dem Studio geöffnete Dialoge verlieren den Fokus weiter, und 81 Angaben `return-focus` sind überflüssig (oberflaechen-architektur/74).
