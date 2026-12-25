@@ -85,7 +85,7 @@ it('öffnet die verbundene PR ohne Schreibauftrag', async () => {
         base: 'main',
         branch: 'topic',
         contextId: null,
-        github: null,
+        platform: null,
         closed: false,
         merged: false,
         blockers: [],

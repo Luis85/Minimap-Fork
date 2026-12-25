@@ -69,7 +69,13 @@ it('verweigert fremde Konten, frühere Versuche und veränderte Köpfe vor dem S
   ])
 })
 it('ordnet parallele Stufen, explizite Blocker und unauflösbare Kreise getrennt ein', () => {
-  const make = (id: string, base: string, blockers: string[] = []) => ({ id, branch: id, base, blockers, github: null })
+  const make = (id: string, base: string, blockers: string[] = []) => ({
+    id,
+    branch: id,
+    base,
+    blockers,
+    platform: null
+  })
   const rows = stackOrder([make('c', 'a', ['b']), make('b', 'main'), make('a', 'main'), make('x', 'y'), make('y', 'x')])
   expect(rows.map((row) => [row.item.id, row.level])).toEqual([
     ['b', 1],

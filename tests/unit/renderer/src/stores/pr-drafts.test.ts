@@ -32,7 +32,7 @@ const pr: PullRequest = {
   id: 'local',
   contextId: id,
   worktree: '/export',
-  github: null,
+  platform: null,
   assignees: [],
   stage: 'ideation',
   merged: false,
@@ -156,6 +156,7 @@ describe('Aufträge am PR', () => {
 function remote() {
   const { api, store, draft } = setup()
   const github = {
+    kind: 'github' as const,
     head: 'a'.repeat(40),
     repository: 'org/example',
     url: 'https://github.com/org/example/pull/42',
@@ -164,7 +165,7 @@ function remote() {
     number: 42,
     labels: []
   }
-  const foreign = { ...pr, github, local: false, worktree: null }
+  const foreign = { ...pr, platform: github, local: false, worktree: null }
   const review = { head: github.head, base: 'b'.repeat(40), path: '/export' }
   const snapshot = { items: [foreign], revision: 1, syncedAt: null, invalid: 0, login: null }
   api.answer(pullRequests.list, () => ({ value: snapshot }))

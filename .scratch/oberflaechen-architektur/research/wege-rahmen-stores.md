@@ -46,7 +46,7 @@ Nachtrag vom 25.12.2026: Mit #333 und #351 aus `main` sind es 513 Importe, 498 a
 | `plugin-register` | 4 | `plugins`, `running` | `capabilities.ts` und `leaving.ts` gehören zum Rahmen (Zuordnung in Ticket 84); `browser-tabs.ts` fragt die Fähigkeit |
 | | | `userAreas` | Daten der Bereiche aus dem Register, lesend in den Einstellungen (Ticket 53) |
 | `view-history` | 4 | `jump` | `jump` in `navigate` |
-| | | `previous`, `back` | `FrameApi.previous` (nur lesen) und Befehl „Zurück“ des Rahmens (`src/shared/commands.ts`) |
+| | | `previous`, `back` | `FrameApi.previous` (nur lesen) und `back`; für den Knopf der Kosten der Befehl „Zurück“ des Rahmens (`src/shared/commands.ts`) |
 | `recent-items` | 2 | `note` | entfällt: Der Rahmen notiert beim `navigate` |
 | `reading-positions` | 2 | `attach`, `bindMode` | zieht zur Vorschau (Ticket 51); der Verlauf merkt je Eintrag nur eine Angabe der Ansicht |
 | `start-report` | 1 | `markUsable` | entfällt: Der Rahmen meldet „bedienbar“ mit der ersten gezeichneten Ansicht links |

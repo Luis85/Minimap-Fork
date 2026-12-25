@@ -12,7 +12,7 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 
 **Anforderungen:** A16, A17, A21
 
-**Umfang** (Importe ohne die vier Dienste, Stand `9778abb16`): `studio` 13, `interactions` 9, `agent-inbox` 8, `browser` 5, `host` 5, `studio-assistants` 4, `common` 3, `pull-requests` 2, je 1 `canvas`, `extension-development`, `git-review`, `system-monitor` und `ohne-bereich`. Den Weg je Import nennt [die Tabelle](../research/wege-rahmen-stores.md). Zieht ein anderes Ticket einen dieser Bereiche vorher um, streicht es dessen Zeilen mit.
+**Umfang** (Importe ohne die vier Dienste, Stand `9778abb16`): `studio` 13, `interactions` 9, `agent-inbox` 8, `browser` 5, `host` 5, `studio-assistants` 4, `common` 3, `pull-requests` 2, je 1 `azure-devops` (seit #336), `canvas`, `extension-development`, `git-review`, `system-monitor` und `ohne-bereich`. Den Weg je Import nennt [die Tabelle](../research/wege-rahmen-stores.md). Zieht ein anderes Ticket einen dieser Bereiche vorher um, streicht es dessen Zeilen mit.
 
 **Geteilte Dateien:** Zuordnung (Ticket 16) und Liste der Importeure (Ticket 18): nur die eigenen Zeilen ändern.
 
@@ -32,4 +32,6 @@ Ausnahmen von der Testregel: Prüft ein bestehender Test den Weg über `editing.
 ## Comments
 
 - 2026-12-25, angelegt aus der Nachprüfung zu G3 (Entscheidung 118).
+- 2026-12-25, nach dem Merge von #336: Azure DevOps kam schon als Kern-Erweiterung, der Rahmen importiert nichts daraus. Ein eigenes Umzugsticket braucht der Bereich deshalb nicht; den einen Import eines Rahmen-Stores (`AzureBacklog.vue` → `view-tabs`, öffnet eine Ticketdatei in einem neuen Tab) löst dieses Ticket über `navigate`.
 - 2026-12-25, Befund RAHMEN121-1 aus dem Review: Kriterium zu den Entwürfen ergänzt. Es folgt aus Entscheidung 121; neben den Workflows (Ticket 50) fragen heute nur diese zwei Seiten über `guardPage`.
+- 2026-12-25, Abgleich mit `main` ([Bericht](../../../docs/review/abgleich-main-inhalte-app-rahmen-2026-12-25.md)), vor dem Bau zu klären: Der Umfang nennt für `canvas` einen Import, die Whiteboard-Bibliothek nutzt aber auch `view`, `drawer`, `sidebar`, `leave-guards` und `plugin-slots`. Neu zählen und die Bibliothek ausdrücklich nennen; `components/whiteboards/` hat noch keine Liste (Ticket 18).

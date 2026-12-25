@@ -1,5 +1,5 @@
 /**
- * Was eine Taste im Baum der Sessions tut, in einem Ergebnis, das `SessionTree.vue` nur noch umsetzt
+ * Was eine Taste in einem Baum tut (Sessions, Work Items), in einem Ergebnis, das die Komponente nur noch umsetzt
  * (wie `explorer-keys.ts` für den Datei-Baum). Rein, ohne Oberfläche.
  */
 

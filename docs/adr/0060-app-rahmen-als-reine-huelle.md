@@ -1,6 +1,6 @@
 # Der App-Rahmen ist eine Hülle, Bereiche melden Ansichten an
 
-25. Dezember 2026 · Angenommen mit dem Urteil zu G5. Plan: [App-Rahmen als reine Hülle](../../.scratch/oberflaechen-architektur/specs/app-rahmen-als-huelle.md), dort die Entscheidungen 1, 2, 17 bis 19, 26, 36, 40, 58, 66, 83, 88, 90, 93 und 95 bis 120. Ergänzt [ADR 0021](0021-eine-plugin-api-fuer-kern-und-nutzer.md) und lässt [ADR 0049](0049-tabs-im-hauptbereich.md) unverändert.
+25. Dezember 2026 · Angenommen mit dem Urteil zu G5. Plan: [App-Rahmen als reine Hülle](../../.scratch/oberflaechen-architektur/specs/app-rahmen-als-huelle.md), dort die Entscheidungen 1, 2, 17 bis 19, 26, 36, 40, 58, 66, 83, 88, 90, 93 und 95 bis 128. Ergänzt [ADR 0021](0021-eine-plugin-api-fuer-kern-und-nutzer.md) und lässt [ADR 0049](0049-tabs-im-hauptbereich.md) unverändert.
 
 **Ausgangslage.** Der Rahmen (Titelzeile, Leisten, Felder, Tabs, Statusleiste) importiert die Fachbereiche direkt, am 25. Dezember 2026 an 356 Stellen. Eine neue Ansicht in Feld und rechter Leiste ändert neun Dateien des Rahmens und eine der Host-API. Kern-Erweiterungen wie Git und die Inbox melden sich an, Sessions, Terminal, Board, Explorer und Einstellungen nicht. Der Versuch mit dem Terminal, dem schwersten Fall, ist bestanden: Es zieht zwischen Kachel, Feld und rechter Leiste um, ohne neu aufzubauen und ohne einen Behälter eigens dafür. Belegt ist das Umhängen; Auswahl, Titel, Status und Startanzeige lagen im Versuch noch im Rahmen und werden erst im ersten Inkrement erprobt.
 

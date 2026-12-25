@@ -274,8 +274,8 @@ describe('Git-Kontrollzentrum', () => {
     const api = repository()
     const snapshot = { items: [], revision: 3, login: null, syncedAt: null, invalid: 0 }
     api.answer(pullRequests.list, () => ({ value: snapshot }))
-    const change = vi.fn(() => ({ value: snapshot }))
-    api.answer(pullRequests.change, change)
+    const sync = vi.fn(() => ({ value: snapshot }))
+    api.answer(pullRequests.sync, sync)
     const { wrapper } = mountWithApp(GitControlCenter, { api })
     await flushPromises()
     const requests = wrapper.get('details.requests')
@@ -283,9 +283,9 @@ describe('Git-Kontrollzentrum', () => {
     await requests.trigger('toggle')
     await flushPromises()
     expect(usePullRequestsStore().snapshot).toEqual(snapshot)
-    expect(change).not.toHaveBeenCalled()
+    expect(sync).not.toHaveBeenCalled()
     await requests.get('.commands button:last-child').trigger('click')
-    expect(change).toHaveBeenCalledWith({ revision: 3, action: { kind: 'sync' } })
+    expect(sync).toHaveBeenCalledOnce()
     useSettingsStore().values = { ...useSettingsStore().values, pluginSwitches: { 'pull-requests': 'off' } }
     await flushPromises()
     expect(wrapper.find('details.requests').exists()).toBe(false)

@@ -4,8 +4,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultConfig } from '@src/shared/workflow/config'
 import { useLeaveGuardsStore } from '@src/renderer/src/stores/leave-guards'
 import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
+import { usePageExists } from '@src/renderer/src/composables/use-page-exists'
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
 import { feature, snapshot, ticket } from '../../../builders'
+import { fakeApi, useFakeApi } from '../../../api-module'
+import { createFakeApi } from '../../../fake-api'
+import { useReleasesStore } from '@src/renderer/src/stores/releases'
+import { useViewStore } from '@src/renderer/src/stores/view'
+import { releaseFile } from '../../../release-builders'
 import { gameEpics, gameFeatures } from '../../../game-repo.testutil'
 
 const titles = {
@@ -133,6 +139,61 @@ describe('Epic öffnen (workflow-board/49)', () => {
     useWorkflowNavigationStore().showBoard('solo')
     useWorkflowNavigationStore().showParent()
     expect(workflow.view).toBe('features')
+  })
+})
+
+describe('Releases (releases/04)', () => {
+  it('sagt Zurück und Vor, ob es die Seite eines Releases noch gibt; ohne gelesenen Stand gilt sie', () => {
+    const page = { kind: 'features', releases: 'open', release: '0.1.0.md' } as const
+    const { exists } = usePageExists()
+    expect(exists(page)).toBe(true)
+    useWorkflowNavigationStore()
+    const release = useReleasesStore().watch()
+    expect(exists(page)).toBe(true)
+    fakeApi().emit('releases.state', { revision: 1, files: [releaseFile()], problem: null })
+    expect(exists(page)).toBe(true)
+    fakeApi().emit('releases.state', { revision: 2, files: [], problem: null })
+    expect(exists(page)).toBe(false)
+    release()
+  })
+
+  beforeEach(() => void useFakeApi(createFakeApi()))
+
+  it('führt vom Feature Backlog zu den Releases, zur Seite eines Releases und Ebene für Ebene zurück', () => {
+    const navigation = useWorkflowNavigationStore()
+    const view = useViewStore()
+    navigation.showFeatures()
+    navigation.showReleases()
+    expect(view.view).toEqual({ kind: 'features', releases: 'open' })
+    navigation.showReleases('closed')
+    navigation.showRelease('0.1.0.md')
+    expect(view.view).toEqual({ kind: 'features', releases: 'closed', release: '0.1.0.md' })
+    navigation.showParent()
+    expect(view.view).toEqual({ kind: 'features', releases: 'closed' })
+    navigation.showParent()
+    expect(view.view).toEqual({ kind: 'features' })
+  })
+
+  it('fällt still auf die Releases zurück, wenn es die Datei nicht mehr gibt, nicht bevor der Stand da ist', async () => {
+    const navigation = useWorkflowNavigationStore()
+    const view = useViewStore()
+    navigation.showRelease('0.1.0.md')
+    const release = useReleasesStore().watch()
+    await nextTick()
+    expect(view.releasePlace?.fileName).toBe('0.1.0.md')
+
+    fakeApi().emit('releases.state', { revision: 1, files: [releaseFile()], problem: null })
+    await nextTick()
+    expect(view.releasePlace?.fileName).toBe('0.1.0.md')
+    // Ein Ordner, der sich gerade nicht lesen lässt, sagt nichts über die Datei.
+    fakeApi().emit('releases.state', { revision: 2, files: [], problem: 'unreadable' })
+    await nextTick()
+    expect(view.releasePlace?.fileName).toBe('0.1.0.md')
+
+    fakeApi().emit('releases.state', { revision: 3, files: [], problem: null })
+    await nextTick()
+    expect(view.view).toEqual({ kind: 'features', releases: 'open' })
+    release()
   })
 })
 

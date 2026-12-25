@@ -31,7 +31,7 @@ const links = computed(() => {
     (p) =>
       p.sessions?.includes(props.turn.session) ||
       (!!p.contextId && ids.has(p.contextId)) ||
-      (!!p.github && hashes.has(p.github.head))
+      (!!p.platform && hashes.has(p.platform.head))
   )
   return { hashes: [...hashes], direct, prs, tickets: [...new Set(prs.flatMap((pr) => pr.tickets))] }
 })
