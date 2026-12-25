@@ -19,7 +19,7 @@ Say yes only if all three hold: several areas or pull requests, or more than abo
 | one area, one session | `implement-feature` |
 | one subject through several phases, one session | `run-value-stream` |
 
-A factory costs a multiple of one session. The first run spent about 290 USD at list price in its first hour and a half with five sessions.
+A factory costs a multiple of one session. Say so before the start; what a run spends stands in its run file, never in the skill or a pull request.
 
 ## Contract
 
