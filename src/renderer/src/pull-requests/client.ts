@@ -13,6 +13,9 @@ const absent: Requests = {
   readNow: unavailable,
   claim: unavailable,
   releaseClaim: unavailable,
+  claims: async () => [],
+  onClaimsChanged: () => () => {},
+  setFastlane: unavailable,
   create: unavailable,
   inspect: unavailable,
   change: unavailable

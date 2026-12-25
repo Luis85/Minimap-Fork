@@ -44,3 +44,24 @@ export const claimWaitSchema = v.object({
   machine: v.optional(v.nullable(v.string()))
 })
 export type ClaimWait = v.InferOutput<typeof claimWaitSchema>
+
+/** Setzt oder entfernt „Fastlane“ an einem Pull Request, auch ohne Datensatz im Projekt (workflows/90). */
+export const fastlaneTarget = v.object({ ...claimTarget.entries, on: v.boolean() })
+export type FastlaneTarget = v.InferOutput<typeof fastlaneTarget>
+
+/** Was ein offener Ordner von GitHub für den Stapel weiß (workflows/90). `key` wie in `StackView`. */
+const claimStand = v.object({
+  /** Der Name des Ordners. */
+  folder: v.string(),
+  /** Der Ordner dieses Fensters. */
+  own: v.boolean(),
+  /** Fehlt, bis die Ansprüche einmal gelesen sind. */
+  repository: v.optional(v.string()),
+  /** Die Ansprüche auf offene Pull Requests, die noch nicht abgenommen sind. */
+  claims: v.array(v.object({ ...pullClaimSchema.entries, key: v.string() })),
+  /** Die Schlüssel der offenen Pull Requests mit „Fastlane“. */
+  fastlane: v.array(v.string())
+})
+export type ClaimStand = v.InferOutput<typeof claimStand>
+/** Je offenem Ordner, in dem etwas auf Pull Requests hört. */
+export const claimStands = v.array(claimStand)

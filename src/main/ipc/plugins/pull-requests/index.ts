@@ -11,6 +11,7 @@ import type { WindowRegistry } from '../../../ports/window-registry'
 import type { Connection } from '../../../ports/connection'
 import type { Settings } from '../../../settings'
 import type { Autopilot } from '../../../autopilot'
+import { createWindowViews } from '../../../page/window-views'
 import type { MachineLabels } from '../../../costs'
 import { createPullRequestClaims, createPullRequests, ensurePersonal, type PrParts } from '../../../pull-requests'
 import { packageTickets, type PackageSources } from '../../routes/package-sources'
@@ -65,15 +66,21 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
       remote: (root) => core.ports.pullRequestGit.claims(root),
       machine: () => core.machine.identity(),
       readings: () => watch.readings(),
-      limit: () => core.settings.get('pullRequestsAtOnce')
+      limit: () => core.settings.get('pullRequestsAtOnce'),
+      changed: () => stands.tell()
     })
-    const watch = createPullRequestEvents(core, context, claims)
+    // Der Stapel zeigt sie in jedem Fenster, nicht nur in dem ihres Ordners (workflows/90).
+    const stands = createWindowViews(core.registry, pullRequests.claimsChanged, () => {
+      const all = claims.stands()
+      return (named) => all.map(({ environment, ...stand }) => ({ ...stand, ...named(environment) }))
+    })
+    const watch = createPullRequestEvents(core, context, { ...claims, told: () => stands.tell() })
     const unlisten = core.settings.onSet((key) => {
       if (key === 'pullRequestsInterval') watch.retime()
     })
     context.own({ dispose: unlisten })
     return {
-      service: { ...service, claims, watch },
+      service: { ...service, claims, stands, watch },
       view: pullRequestViews(core, service),
       sessions: pullRequestSessions(service)
     }
@@ -119,6 +126,18 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
           const path = root(sender)
           return path ? service.claims.release(path, input) : absent
         },
+        claims: async (_, sender) => {
+          const path = root(sender)
+          return path ? service.stands.view(sender, path) : []
+        },
+        setFastlane: async (input, sender) => {
+          const path = root(sender)
+          if (!path) return absent
+          const outcome = await service.setFastlane(path, input)
+          // Erst mit dem neuen Lesen gilt sie für die Autopiloten; die Antwort wartet darauf.
+          if ('value' in outcome) await service.watch.readNow(path)
+          return outcome
+        },
         inspect: ({ id }, sender) => {
           const path = root(sender)
           return path ? service.inspect(path, id) : Promise.resolve(absent)
@@ -133,7 +152,8 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
           const outcome = await service.change(path, revision, action)
           if ('value' in outcome && action.kind !== 'link-session') core.autopilot.touch(path)
           // Derselbe Vergleich wie im Takt: So meldet Minimap nichts doppelt und übergeht nichts (workflows/71).
-          if ('value' in outcome && action.kind === 'sync') void service.watch.readNow(path)
+          if ('value' in outcome && (action.kind === 'sync' || action.kind === 'fastlane'))
+            void service.watch.readNow(path)
           return outcome
         }
       })

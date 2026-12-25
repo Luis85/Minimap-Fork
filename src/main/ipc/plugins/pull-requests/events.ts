@@ -33,7 +33,10 @@ const DEMAND = [
   'workflow.run-ended'
 ] as const
 
-type Claims = Pick<ReturnType<typeof createPullRequestClaims>, 'refresh' | 'tidy'>
+interface Claims extends Pick<ReturnType<typeof createPullRequestClaims>, 'refresh' | 'tidy'> {
+  /** Die Pull Requests sind neu gelesen: Auch der Stand der Ansprüche ist vielleicht ein anderer. */
+  told(): void
+}
 
 export function createPullRequestEvents(
   core: EventParts,
@@ -71,6 +74,7 @@ export function createPullRequestEvents(
     needed: (root) => awaitsEvent(core.workflows, root, 'pull-requests.'),
     publish,
     changed: (root, state) => {
+      claims.told()
       for (const { page, environment } of core.registry.environmentPages())
         if (environment.path === root) publishTo(page, pullRequests.watchChanged, state)
     }

@@ -13,7 +13,7 @@
 import type { AbsolutePath } from '../../shared/brands'
 import type { MachineLabel } from '../../shared/costs/team-snapshot'
 import type { ClaimReason, ClaimRelease, ClaimTarget, PullClaim } from '../../shared/pull-request-claim'
-import { isDone } from '../../shared/pr-labels'
+import { isDone, isFastlane } from '../../shared/pr-labels'
 import type { StackRank } from '../../shared/workflows/autopilots/stack'
 import type {
   ClaimRemote,
@@ -39,6 +39,8 @@ interface Parts {
   readings(): readonly (readonly [AbsolutePath, readonly WatchedPull[] | undefined])[]
   /** „Pull Requests zugleich“. */
   limit(): number
+  /** Ein Anspruch ist neu gelesen, genommen oder freigegeben (workflows/90). */
+  changed?(): void
   now?(): number
 }
 
@@ -49,7 +51,7 @@ interface Known extends ClaimsReading {
   problems: Map<number, ClaimReason>
 }
 
-export function createPullRequestClaims({ remote, machine, readings, limit, now = Date.now }: Parts) {
+export function createPullRequestClaims({ remote, machine, readings, limit, changed, now = Date.now }: Parts) {
   const known = new Map<AbsolutePath, Known>()
 
   function stateOf(root: AbsolutePath): Known {
@@ -80,6 +82,7 @@ export function createPullRequestClaims({ remote, machine, readings, limit, now 
       state.claims = [...state.claims.filter((entry) => entry.number !== number), ...(claim ? [claim] : [])]
       state.problems.delete(number)
     }
+    changed?.()
     return claim
   }
 
@@ -176,6 +179,7 @@ export function createPullRequestClaims({ remote, machine, readings, limit, now 
     const others = (claim: PullClaim) => !taken.some(({ number }) => number === claim.number)
     const claims = 'value' in reply ? [...viewsOf(reply.value).filter(others), ...taken] : before
     known.set(root, { claims, repository, problems: new Map(), ...('reason' in reply && { problem: reply.reason }) })
+    changed?.()
   }
 
   /** Der Anspruch eines Pull Requests, frisch gelesen für seine Ansicht. */
@@ -225,6 +229,24 @@ export function createPullRequestClaims({ remote, machine, readings, limit, now 
     }
   }
 
+  /**
+   * Was der Stapel zeigt (workflows/90): je Umgebung die Ansprüche auf Pull Requests, an denen noch zu arbeiten ist, und
+   * welche Fastlane sind. Solange das erste Lesen läuft, fehlt beides.
+   */
+  const stands = () =>
+    readings().map(([root, pulls = []]) => {
+      const { claims, repository } = stateOf(root)
+      const open = new Map(pulls.filter(counts).map((pull) => [pull.number, pull]))
+      return {
+        environment: root,
+        ...(repository && { repository }),
+        claims: claims
+          .filter(({ number }) => open.has(number))
+          .map((one) => ({ ...one, key: keyOf(root, one.number) })),
+        fastlane: [...open.values()].filter(({ labels }) => isFastlane(labels)).map(({ number }) => keyOf(root, number))
+      }
+    })
+
   const port: PullRequestClaims = { keyOf, latest: (root) => known.get(root), place, take }
-  return { port, refresh, read, release, tidy }
+  return { port, stands, refresh, read, release, tidy }
 }

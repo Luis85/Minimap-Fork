@@ -5,6 +5,7 @@
 import { copyTickets } from './package-tickets'
 import { localChange } from './notes'
 import type { AbsolutePath } from '../../shared/brands'
+import type { FastlaneTarget } from '../../shared/pull-request-claim'
 import type { PrRemote } from '../../shared/pr-remote'
 import { changeDependencies } from './dependencies'
 import { prChecks } from './checks'
@@ -28,7 +29,7 @@ import type { PersonalGit } from '../ports/personal-git'
 import type { PullRequestGit, PrWrite } from '../ports/pull-request-git'
 import type { WorkContexts } from '../work-contexts'
 import { checkouts, persist, scan, type Catalog } from './files'
-import { setFastlane } from './fastlane'
+import { labelFastlane, relabelled, setFastlane } from './fastlane'
 import { markFavorite, sortFavorites, sortOpen } from './order'
 import { placeOf } from './place'
 import { newRecord } from './records'
@@ -403,6 +404,21 @@ export function createPullRequests(parts: PrParts) {
     place: (root: AbsolutePath, id: string) => using(root, false, async (w) => placeOf(w.view.items, w.catalog, id)),
     change: (root: AbsolutePath, revision: number, action: PrAction) =>
       using<PrSnapshot>(root, true, (w) => change(w, revision, action)),
+    /**
+     * Fastlane über die Nummer, auch ohne Datensatz (workflows/90). Was GitHub angenommen hat, gilt; der gemerkte Stand folgt,
+     * wenn es ihn gibt, sonst beim nächsten Abgleich.
+     */
+    async setFastlane(root: AbsolutePath, target: FastlaneTarget): Promise<PrResult<null>> {
+      const refused = await labelFastlane({ files, remote }, root, target, target.on).catch(
+        () => 'unavailable' as const
+      )
+      if (refused) return { reason: refused }
+      await using(root, true, async (w) => {
+        if (relabelled(w.state, w.view.items, target)) saveState(prProfile, w.project, w.state)
+        return { value: null }
+      })
+      return { value: null }
+    },
     create: (root: AbsolutePath, input: PrCreate) => using<PullRequest>(root, true, (w) => create(w, input))
   }
 }

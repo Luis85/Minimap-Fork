@@ -9,7 +9,14 @@ import {
   prSnapshotSchema,
   pullRequestSchema
 } from '../pull-requests'
-import { CLAIM_REASONS, claimRelease, claimTarget, pullClaimSchema } from '../pull-request-claim'
+import {
+  CLAIM_REASONS,
+  claimRelease,
+  claimStands,
+  claimTarget,
+  fastlaneTarget,
+  pullClaimSchema
+} from '../pull-request-claim'
 import { prWatchStateSchema } from '../pull-request-watch'
 import { event, none, request } from './define'
 
@@ -42,6 +49,15 @@ export const pullRequests = {
   releaseClaim: request('pull-requests.release-claim', {
     in: claimRelease,
     out: v.union([v.object({ value: v.null() }), v.object({ reason: v.picklist([...CLAIM_REASONS, 'stale']) })])
+  }),
+  /** Die bekannten Ansprüche aller offenen Ordner, ohne GitHub neu zu lesen (workflows/90). */
+  claims: request('pull-requests.claims', { in: none, out: claimStands, reads: true }),
+  /** Derselbe Stand, wenn er sich ändert, an jedes Fenster. */
+  claimsChanged: event('pull-requests.claims-changed', claimStands, { role: 'state' }),
+  /** Fastlane an einem Pull Request des eigenen Ordners; danach liest Minimap GitHub neu. */
+  setFastlane: request('pull-requests.set-fastlane', {
+    in: fastlaneTarget,
+    out: v.union([v.object({ value: v.null() }), refusal])
   }),
   create: request('pull-requests.create', {
     in: prCreateSchema,
