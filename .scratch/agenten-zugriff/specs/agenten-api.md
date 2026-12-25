@@ -150,7 +150,7 @@ Ohne `--json` zeigt die CLI die Textfassung, die auch das MCP-Werkzeug neben `st
 | `go.back` | `minimap go back` | `go_back` | control | navigate | ja |
 | `view.highlight` | `minimap view highlight --file <pfad> [--line <n>] \| --ticket <pfad> \| --session <id>` | `view_highlight` | control | navigate | ja |
 | `autopilots.events` | `minimap autopilots events` | `autopilots_events` | view | read | ja |
-| `autopilots.list` | `minimap autopilots list` | `autopilots_list` | view | read | ja |
+| `autopilots.list` | `minimap autopilots list` | `autopilots_list` | see | read | ja |
 | `autopilots.propose` | `minimap autopilots propose --name <text> (--template <id> \| --workflow <id>) [--trigger <json>] [--parallel <n>] [--proposal <id>]` | `autopilots_propose` | control | write | ja |
 | `autopilots.withdraw` | `minimap autopilots withdraw --proposal <id>` | `autopilots_withdraw` | control | write | ja |
 | `view.watch` (später) | `minimap view watch` (Zeilen, bis Abbruch) | Benachrichtigung `notifications/resources/updated` an einer Ressource `minimap://view` | view | read | ja |

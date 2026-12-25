@@ -150,7 +150,7 @@ Ein Agent kann einen Autopiloten über die [Agenten-API](howto/neue-operation-de
 | Operation | Stufe | Was sie tut |
 | --- | --- | --- |
 | `autopilots.events` | Ansicht | Ereignisse der laufenden Erweiterungen mit Satz, Feldern und möglichen Werten |
-| `autopilots.list` | Ansicht | Autopiloten, Vorlagen, veröffentlichte Workflows und offene Vorschläge der Umgebung |
+| `autopilots.list` | Sehen | Autopiloten, Vorlagen, veröffentlichte Workflows und offene Vorschläge der Umgebung |
 | `autopilots.propose` | Steuern | legt einen Vorschlag aus Vorlage oder Workflow an; mit `proposal` ersetzt sie einen eigenen |
 | `autopilots.withdraw` | Steuern | zieht einen eigenen zurück |
 
