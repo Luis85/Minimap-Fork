@@ -21,7 +21,6 @@ src/renderer/src/components/workflow/TicketNotices.vue → src/renderer/src/stor
 src/renderer/src/components/workflow/TicketReferences.vue → src/renderer/src/stores/drag.ts
 src/renderer/src/components/workflow/TicketReferences.vue → src/renderer/src/stores/view-open.ts
 src/renderer/src/components/workflow/TicketStateActions.vue → src/renderer/src/stores/startup.ts
-src/renderer/src/composables/use-autopilot-switch.ts → src/renderer/src/stores/notices.ts
 src/renderer/src/composables/use-create-start.ts → src/renderer/src/stores/startup.ts
 src/renderer/src/composables/use-list-order.ts → src/renderer/src/stores/notices.ts
 src/renderer/src/composables/use-repeat-checks.ts → src/renderer/src/stores/view.ts

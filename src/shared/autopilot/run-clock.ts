@@ -28,6 +28,7 @@ interface ClockRun {
   end?: number | undefined
   sessionId?: string | undefined
   clock?: RunClock | undefined
+  halt?: object | undefined
 }
 
 type ClockSession = Pick<Session, 'id' | 'status' | 'lastActivity'> & Partial<Pick<Session, 'replaces'>>
@@ -76,13 +77,16 @@ function nextClock(run: ClockRun, session: ClockSession, reading: ClockReading):
   return { worked: workedUntil(clock, until), at: now, working }
 }
 
-/** Stellt die Uhren der offenen Läufe nach einer Lesung. Ist der Status unbekannt, bleibt die Uhr; ohne Änderung dieselbe Liste. */
+/**
+ * Stellt die Uhren der offenen Läufe nach einer Lesung. Ist der Status unbekannt oder hält Minimap den Lauf an (`run-halt.ts`
+ * stellt sie dann), bleibt die Uhr; ohne Änderung dieselbe Liste.
+ */
 export function clockedRuns<T extends ClockRun>(runs: readonly T[], reading: ClockReading): readonly T[] {
   const find = sessionLookup(reading.sessions)
   const next = runs.map((run) => {
     // Liegt die Uhr des Laufs nach `now`, ist er nicht neu, sondern die Uhr des Rechners ging zurück.
     const unseen = run.start >= reading.seenSince && !(run.clock && run.clock.at > reading.now)
-    if (run.end !== undefined || unseen || run.sessionId === undefined) return run
+    if (run.end !== undefined || unseen || run.sessionId === undefined || run.halt) return run
     const session = find(run.sessionId)
     const clock = session?.status === undefined ? undefined : nextClock(run, session, reading)
     return clock ? { ...run, clock } : run

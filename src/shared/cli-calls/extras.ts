@@ -13,9 +13,9 @@ import type { CallPath, CliCallReason } from './types'
 const aliasesOf = (path: CallPath, name: string): readonly string[] =>
   CLI_PROVIDERS[path.provider].aliases?.find((group) => group.includes(name)) ?? [name]
 
-/** Flags, die der Nutzer nicht setzen darf: Protokoll und Werte je Aufruf, unter jedem ihrer Namen. */
+/** Flags, die der Nutzer nicht setzen darf: Protokoll und Werte je Aufruf, unter jedem ihrer Namen; `shared` darf er. */
 function lockedFlags(path: CallPath): Set<string> {
-  const fixed = path.entries.filter((entry) => entry.kind === 'flag' && entry.role !== 'policy')
+  const fixed = path.entries.filter((entry) => entry.kind === 'flag' && entry.role !== 'policy' && !entry.shared)
   const names = fixed.flatMap((entry) => [entry.name, ...(entry.help ? [entry.help] : [])])
   return new Set(names.flatMap((name) => aliasesOf(path, name)))
 }

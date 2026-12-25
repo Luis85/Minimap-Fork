@@ -29,11 +29,15 @@ import type { GitWriteCommands } from './git-write'
 /** Ein Exit-Code ungleich 0 ist ein Ergebnis, kein Grund. */
 export type GitRun = ShellResult | { reason: GitRunReason }
 
-/** Ein neuer Worktree: Ordner, neuer Branch und wovon er abzweigt (Branch oder Commit). */
+/**
+ * Ein neuer Worktree: Ordner, neuer Branch und wovon er abzweigt (Branch oder Commit). Mit `existing` gibt es den Branch
+ * schon (workflows/74): Git checkt ihn aus, wie er ist, und `base` ist nur sein Stand.
+ */
 interface NewWorktree {
   path: string
   branch: string
   base: string
+  existing?: boolean
 }
 
 /**
@@ -108,6 +112,10 @@ export interface GitCli extends GitWriteCommands, GitBarCli {
   checkUpstream(repo: string, remote: string, ref: string): Promise<GitRun>
   upstream(repo: string): Promise<GitRun>
   fetch(repo: string, remote: string): Promise<GitRun>
+  /** Nur für einen Lauf zu einem Pull Request (ADR 0029): genau dieser Branch, ohne Tags und ohne andere Referenzen. */
+  fetchBranch(repo: string, remote: string, branch: string): Promise<GitRun>
+  /** Der lokale Branch auf den geholten, nur vorwärts; Git lehnt ab, wenn er in einem Worktree ausgecheckt ist. */
+  advanceBranch(repo: string, remote: string, branch: string): Promise<GitRun>
   remoteTip(repo: string, remote: string, branch: string): Promise<GitRun>
   fastForward(repo: string, commit?: string): Promise<GitRun>
   /** Prüfdiff seit der Abzweigung im Hauptordner, bei Umbenennung mit beiden Pfaden (ADR 0023). */
@@ -128,7 +136,7 @@ export interface GitCli extends GitWriteCommands, GitBarCli {
   setTracking(repo: string, branch: string, remote: string, target: string): Promise<GitRun>
   /** Die Plattform prüft unmittelbar nach der Programmsuche nochmals Ordner und Widerruf. */
   guarded?(current: () => boolean, validate: () => Promise<boolean>, timedOut: () => void): GitCli
-  /** ADR 0021. Konfiguration mit externen Treibern, Hooks oder umgelenkten Arbeitsordnern sperrt den Zugriff. */
+  /** ADR 0021. Konfiguration mit externen Treibern, Hooks oder umgelenkten Arbeitsordnern sperrt den Zugriff; je Zeile Herkunft und Name. */
   workflowSafe(repo: string): Promise<GitRun>
   workflowTip(repo: string, branch: string): Promise<GitRun>
   workflowIndex(repo: string, head: string): Promise<GitRun>

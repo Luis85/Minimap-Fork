@@ -25,8 +25,11 @@ const classes = readClasses()
 const imports = readImports()
 const lists = readFrameLists()
 const allowed = [...lists.values()].flat()
-/** So viele Zeilen haben die Ausgangslisten heute. Wer eine streicht, senkt die Zahl mit; sie wird nur kleiner. */
-const LINES = 369
+/**
+ * So viele Zeilen haben die Ausgangslisten heute. Wer eine streicht, senkt die Zahl mit; sie wird nur kleiner. Einzige
+ * Ausnahme: `autopilot-template.ts` aus dem Merge von #333 (Entscheidung 80), Ticket 21 streicht die Zeile.
+ */
+const LINES = 370
 
 const renderer = (path: string) => `src/renderer/src/${path}`
 const view = renderer('stores/view.ts')

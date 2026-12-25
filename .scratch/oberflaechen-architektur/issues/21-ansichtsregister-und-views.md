@@ -34,3 +34,4 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-25, Entscheidung 80: Mit dem Register fällt die Zeile `src/renderer/src/frame/plugin-slots.ts` → `src/shared/workflows/autopilot-template.ts` auf der Ausgangsliste `imports/workflows.txt` weg; `LINES` in `tests/lint/rahmen-liste.test.ts` mit senken.

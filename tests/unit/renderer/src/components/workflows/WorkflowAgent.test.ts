@@ -15,7 +15,7 @@ async function mount(settings: Record<string, unknown>, base: Record<string, unk
   const node = { id: 'p', kind: 'prompt' as const, x: 0, y: 0, width: 1, height: 1, settings }
   const doc: WorkflowDefinition = { id: 'w', name: 'W', settings: base, nodes: [node], lanes: [], flows: [] }
   const api = createFakeApi()
-  api.answer(workflowRuns.agents, () => [targets.background, neu])
+  api.answer(workflowRuns.agents, () => [{ ...targets.background, unattended: true }, neu])
   api.answer(providers.offer, (target) => ({
     value: {
       target: { instanceId: target.instanceId, kind: target.kind },
@@ -37,6 +37,13 @@ it('bietet jeden Anbieter des Registers an und verwirft beim Wechsel Modell und 
   expect(wrapper.get('[name=provider]').text()).toContain('neu · Chat')
   await wrapper.get('[name=provider]').setValue('native:neu')
   expect(wrapper.emitted('patch')).toEqual([[{ provider: neu, model: undefined, effort: undefined }]])
+})
+it('schreibt vom Anbieter nur, was die Definition kennt', async () => {
+  const { wrapper } = await mount({})
+  await wrapper.get('[name=provider]').setValue('terminal:claude')
+  expect(wrapper.emitted('patch')).toStrictEqual([
+    [{ provider: { ...targets.background }, model: undefined, effort: undefined }]
+  ])
 })
 it('nennt Modelle und Aufwand des gewählten Anbieters statt der geerbten', async () => {
   const { wrapper, options } = await mount({ provider: neu }, { model: 'opus', effort: 'high' })

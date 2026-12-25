@@ -29,3 +29,4 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
 - 2026-12-25, Kriterium zur Obergrenze ergänzt (Befund IMPORTEURE-3 aus dem Review von Ticket 18): Mit `STORE_IMPORTERS_ENFORCED` allein ließe sich die Sperre mit einer neuen Zeile umgehen, A17 verlangt eine Liste, die nur schrumpft.
+- 2026-12-25: Der Merge von #333 brachte sieben neue Importe von Rahmen-Stores, die `importeure-der-rahmen-stores.test.ts` nur meldet (Liste im Kommentar von Ticket 18). Bevor dieses Ticket die Prüfung scharf stellt, sind sie zu lösen.

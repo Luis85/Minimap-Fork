@@ -18,7 +18,7 @@ import { prAutomation } from './pr-automation'
 import { routeAutopilot } from './autopilot'
 import { routeProjectMap } from './project-map'
 import { routeClipboard } from './clipboard'
-import { costRequestsOf } from './cost-requests-parts'
+import { costRequestsOf, machineLabelsOf } from './cost-requests-parts'
 import { routeCosts } from './costs'
 import { disposeAll } from '../../lifecycle'
 import { mainPlugins } from '../plugins'
@@ -43,6 +43,7 @@ import { routeSearch } from './search'
 import { routeSessions } from './sessions'
 import { routeAgentDoor } from './agent-door'
 import { routeAgentAccess } from './agent-access'
+import { routeAutopilotProposals } from './autopilot-proposals'
 import { routeClientTokens } from './client-tokens'
 import { routeSettings } from './settings'
 import { routeMcpEndpoint } from './mcp-endpoint'
@@ -130,11 +131,14 @@ export function routeAll(
   }
   // Der Dienst der Assistenten (erweiterungen/31): für den Workflow-Assistenten und die Assistenten des Studios.
   const assistants = assistantsOf(parts)
+  // Umbenennen in den Kosten gilt so gleich für die Ansprüche auf Pull Requests (workflows/85).
+  const machine = machineLabelsOf(parts)
   const pluginParts = {
     ...parts,
     gitFiles,
     worktreeHolds,
     setupAllowed,
+    machine,
     assistants: { ...assistants, providers: parts.providers, policy: parts.policy, accounts: parts.unattendedAccount }
   }
   // Der Katalog eigener Ereignisse der Erweiterungen: Senden und Nachlesen (erweiterungen/16).
@@ -148,7 +152,8 @@ export function routeAll(
   // Was zum Katalog zur Laufzeit gehört: nichts einer abgeschalteten Erweiterung (architecture/123, erweiterungen/16).
   const accepted = (event: CoreEvent) => extensionEvents.accepts(event) && pluginEvents.accepts(event)
   // Nachlesen wie eine Verbindung (architecture/124, 129); erst nach dem Zusammenbau gerufen, wenn der Katalog steht.
-  const since = (cursor: EventId) => Promise.resolve().then(() => parts.eventJournal.since(cursor, accepted))
+  const since = (cursor: EventId | undefined, keep = (_event: CoreEvent) => true) =>
+    Promise.resolve().then(() => parts.eventJournal.since(cursor, (event) => accepted(event) && keep(event)))
   // Die Routen der Kern-Erweiterungen, je eine in ihrem Bereich (erweiterungen/03), mit dem Schalter der Liste (07).
   const plugins = switchMainPlugins(mainPlugins(traces, gitMain), router, pluginParts, log, {
     contributions,
@@ -177,7 +182,7 @@ export function routeAll(
       routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell, switchOff, plugins }),
       routeProjectMap(router, { ...parts, since }, plugins.running),
       routeClipboard(router, system.clipboard, registry, log),
-      routeCosts(router, costRequestsOf(parts), parts.registry),
+      routeCosts(router, costRequestsOf(parts, machine), parts.registry),
       routeEnvironments(router, parts.opener, log),
       routeEvents(router, parts.liveEvents, parts.eventJournal, {
         environmentOf: (sender) => registry.environmentOf(sender)?.path,
@@ -268,6 +273,8 @@ export function routeAll(
       runRoutes,
       routeWorkflows(router, files, registry, projectWrites),
       routeWorkflowImport(router, parts),
+      // Vorschlagen darf ein Agent nur Ereignisse, die gerade zum Katalog gehören (workflows/78).
+      routeAutopilotProposals(router, parts, (event) => pluginEvents.refusal(event) === undefined),
       routeWorkflow(router, {
         returnSources: {
           // Der Port `Git` erst bei der Frage gelesen, wie jede Abhängigkeit der Routen (architecture/134).

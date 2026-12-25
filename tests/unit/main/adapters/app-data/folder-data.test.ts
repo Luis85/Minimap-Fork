@@ -88,6 +88,7 @@ function fillShapes({ data }: Stores, root: AbsolutePath, name: string) {
   const key = folderKey(root, platform)
   const tuple = (...rest: string[]) => JSON.stringify([root, ...rest])
   const f = APP_FILES
+  data.setKey(f.pullRequestWatch, root, { a: 1 })
   for (const target of [f.windowState, f.newSession, f.workflow, f.layouts, f.providerPolicy, f.studioHandoffs])
     data.setKey(target, root, { a: 1 })
   for (const target of [f.autopilot, f.autopilotRuns, f.autopilotRunCounts, f.autopilotDecisions, f.autopilotQuestions])
@@ -106,6 +107,7 @@ function fillShapes({ data }: Stores, root: AbsolutePath, name: string) {
   data.setKey(f.extraChoices, tuple('t.md', root, 'x', 'head'), [])
   data.setKey(f.markdownDrafts, tuple('entwurf.md'), { a: 1 })
   list(f.workflowTriggers, 'entries', { id: name, environment: root })
+  list(f.workflowProposals, 'entries', { id: name, environment: root })
   list(f.workflowPolicy, 'projects', { environment: root })
   list(f.workflowRuns, 'runs', { environment: root, run: {} })
   list(f.nativeAutomations, 'jobs', { root, cwd: root })

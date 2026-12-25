@@ -4,6 +4,7 @@
  * `plugin-slots` legt nur die zusammen, die der Schalter der Liste laufen lässt (erweiterungen/08). Dienste mit einer
  * Regel statt einer Summe sind Fähigkeiten (erweiterungen/26, Store `capabilities`).
  */
+import type { AutopilotTemplatesOf } from '../../../shared/workflows/autopilot-template'
 import type { ApiOf } from '../../../shared/contract/define'
 import type { ideation } from '../../../shared/contract/ideation'
 import type { DesignSystemsMessages } from '../../../shared/i18n/de/studio-design-systems'
@@ -99,6 +100,9 @@ export type PluginPaneKind =
 export type PaneLoader = () => Promise<object>
 export type PluginPanes = Readonly<Partial<Record<PluginPaneKind, PaneLoader>>>
 
+/** Lädt die Vorlagen einer Erweiterung für Autopiloten; Name und Auftrag folgen Sprache und Prompttexten. */
+export type AutopilotTemplatesLoader = () => Promise<AutopilotTemplatesOf>
+
 /** Eine Komponente gleich (`component`) oder erst beim Zeigen (`load`), wie eine Seite (`PageLoader`). */
 export type PageAside = { readonly component: object } | { readonly load: () => Promise<{ default: object }> }
 
@@ -164,6 +168,10 @@ export interface PluginSlots {
   readonly settingsGroups: Readonly<Record<string, PaneLoader>>
   /** Je Seite einer Erweiterung (Name im Register) ihre rechte Seitenleiste (erweiterungen/30). */
   readonly pageAsides: readonly (readonly [page: string, aside: PageAside])[]
+  /** Vorlagen für Autopiloten (workflows/77), je Erweiterung ein Lader; Nutzer-Erweiterungen bringen keine. */
+  readonly autopilotTemplates?: readonly AutopilotTemplatesLoader[]
+  /** Der Stapel in der Ansicht „Autopiloten“ (workflows/90): der der ersten Erweiterung, die einen bietet. */
+  readonly autopilotStack?: PaneLoader | undefined
 }
 
 /** Die Beiträge mehrerer Erweiterungen in einem, in ihrer Folge. */
@@ -193,6 +201,8 @@ export function mergeSlots(list: readonly PluginSlots[]): PluginSlots {
       Record<string, object>
     >,
     settingsGroups: Object.assign({}, ...list.map((one) => one.settingsGroups)) as Readonly<Record<string, PaneLoader>>,
-    pageAsides: list.flatMap((one) => one.pageAsides)
+    pageAsides: list.flatMap((one) => one.pageAsides),
+    autopilotTemplates: list.flatMap((one) => one.autopilotTemplates ?? []),
+    autopilotStack: list.find((one) => one.autopilotStack)?.autopilotStack
   }
 }

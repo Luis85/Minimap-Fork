@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import ConfirmDialog from '@src/renderer/src/components/dialogs/ConfirmDialog.vue'
+import ModalDialog from '@src/renderer/src/components/ui/ModalDialog.vue'
 import type { ConfirmQuestion } from '@src/renderer/src/stores/dialogs'
 
 const stop: ConfirmQuestion = {
@@ -62,6 +63,12 @@ describe('ConfirmDialog (app-rahmen/52)', () => {
     expect(confirm.classes()).toContain('primary')
     expect(wrapper.find('#confirm-detail').exists()).toBe(false)
     expect(wrapper.get('dialog').attributes('aria-describedby')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('gibt den Fokus beim Verschwinden dorthin zurück, wo er war', () => {
+    const { wrapper } = mountQuestion()
+    expect(wrapper.getComponent(ModalDialog).props('returnFocus')).toBe(true)
     wrapper.unmount()
   })
 

@@ -60,11 +60,11 @@ const settable = (entry: CallEntry) =>
 
 /**
  * Die Werte je Aufruf als Platzhalter, ohne die Einträge, die das gewählte Profil setzt (die Werte je Aufruf kämen
- * sonst nach ihm).
+ * sonst nach ihm). Ein Eintrag mit `bars` fehlt auch: Ihn setzt nur ein besonderer Start (workflows/74).
  */
 function placeholderValues(path: CallPath, profile?: ChosenProfile): CallValues {
   const mapped = new Set(profile ? (path.profiles ?? []).map((row) => row.entry) : [])
-  const shown = path.entries.filter((entry) => settable(entry) && !mapped.has(entry.id))
+  const shown = path.entries.filter((entry) => settable(entry) && !entry.bars && !mapped.has(entry.id))
   return Object.fromEntries(shown.map((entry) => [entry.id, masked(entry)]))
 }
 
