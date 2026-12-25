@@ -1,11 +1,11 @@
 import { defineStore } from 'pinia'
-import { computed, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import type { PaneId } from '../../../shared/pane'
-import type { Dropped, SidebarDragItem } from '../explorer/file-drag'
-import type { NewKind } from '../sessions/session-picker'
+import { createDragMarks, type Dropped, type NewKind, type SidebarDragItem } from '../frame/drag-data'
 import { moveToEdge } from '../frame/edge-drop'
 import type { Content, Edge } from '../frame/layout'
 import { useDialogsStore } from './dialogs'
+import { useEnvironmentStore } from './environment'
 import { useNewSessionStore } from './new-session'
 import { useRightSidebarStore } from './right-sidebar'
 import { useShellsStore } from './shells'
@@ -41,6 +41,16 @@ export const useDragStore = defineStore('drag', () => {
   const terminals = useTerminalsStore()
   const newSessions = useNewSessionStore()
   const shells = useShellsStore()
+  /** Die Marken der neuesten Züge: was beim Loslassen als eigener Zug dieses Fensters gilt. */
+  const marks = createDragMarks()
+  // Ein Pfad gilt nur in seiner Umgebung, Sessions, Shells und Felder ebenso: Mit ihr verfallen die Marken.
+  // `fileDragEnded` lässt sie dagegen stehen, denn das Ende eines Zugs kommt nicht immer an.
+  const environment = useEnvironmentStore()
+  watch(
+    () => environment.environment?.path,
+    () => marks.forget(),
+    { flush: 'sync' }
+  )
   /** Was gerade gezogen wird: eine Datei aus dem Baum, eine Session oder ein Feld an seiner Kopfzeile. */
   const dragging = ref<'file' | 'session' | 'pane' | 'sidebar' | 'from-sidebar'>()
   const draggedItem = ref<SidebarDragItem>()
@@ -299,6 +309,7 @@ export const useDragStore = defineStore('drag', () => {
   }
 
   return {
+    marks,
     dragging,
     draggedPane,
     draggedItem,

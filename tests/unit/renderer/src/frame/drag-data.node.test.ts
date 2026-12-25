@@ -1,19 +1,41 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import {
+  createDragMarks,
+  isEdgeDrag,
+  isFileDrag,
+  shellTakesDrop,
+  terminalTakesDrop
+} from '@src/renderer/src/frame/drag-data'
+import { sid } from '@tests/fakes/session-id'
+
+let {
   droppedEntry,
   droppedMention,
   droppedPath,
   droppedTarget,
-  isEdgeDrag,
-  isFileDrag,
+  forget,
   startFileDrag,
   startNewDrag,
   startPaneDrag,
-  shellTakesDrop,
   startSessionDrag,
-  terminalTakesDrop
-} from '@src/renderer/src/explorer/file-drag'
-import { sid } from '@tests/fakes/session-id'
+  startShellDrag
+} = createDragMarks()
+
+// Jeder Fall beginnt mit eigenen Marken, wie ein frisches Fenster.
+beforeEach(() => {
+  ;({
+    droppedEntry,
+    droppedMention,
+    droppedPath,
+    droppedTarget,
+    forget,
+    startFileDrag,
+    startNewDrag,
+    startPaneDrag,
+    startSessionDrag,
+    startShellDrag
+  } = createDragMarks())
+})
 
 /** So viel von `DataTransfer`, wie ein Zug aus dem Baum braucht. */
 function transfer(initial: Record<string, string> = {}): DataTransfer {
@@ -227,5 +249,38 @@ describe('Ziehen auf eine Shell (terminal/61)', () => {
     startPaneDrag(pane, 'p1')
     expect(shellTakesDrop({ open: true }, pane)).toBe(false)
     expect(shellTakesDrop({ open: true }, null)).toBe(false)
+  })
+})
+
+describe('Lebensdauer der Marken (oberflaechen-architektur/07)', () => {
+  it('ein neuer Zug ersetzt nur die Marke derselben Art', () => {
+    const shell = transfer()
+    startShellDrag(shell, 't1')
+    const file = transfer()
+    startFileDrag(file, '@a', 'a')
+    startSessionDrag(transfer(), sid('abc'))
+    expect(droppedTarget(shell)).toEqual({ shellId: 't1' })
+    expect(droppedTarget(file)).toEqual({ path: 'a' })
+    startShellDrag(transfer(), 't2')
+    expect(droppedTarget(shell)).toBeUndefined()
+  })
+
+  it('vergisst auf Wunsch die Züge jeder Art', () => {
+    const drags = [transfer(), transfer(), transfer(), transfer(), transfer()] as const
+    startFileDrag(drags[0], '@a', 'a')
+    startSessionDrag(drags[1], sid('abc'))
+    startShellDrag(drags[2], 't1')
+    startPaneDrag(drags[3], 'p1')
+    startNewDrag(drags[4], 'shell')
+    expect(drags.map(droppedTarget)).not.toContain(undefined)
+    forget()
+    expect(drags.map(droppedTarget)).toEqual(drags.map(() => undefined))
+  })
+
+  it('kennt keinen Zug aus anderen Marken', () => {
+    const data = transfer()
+    createDragMarks().startFileDrag(data, '@a', 'a')
+    expect(isFileDrag(data)).toBe(true)
+    expect(droppedMention(data)).toBeUndefined()
   })
 })

@@ -205,6 +205,7 @@ export function useShellTerminal(props: ShellTerminalProps): ShellTerminal {
     system: api.host.id,
     root: () => environment.environment?.path,
     pathOfFile: (file) => api.pathOfFile(file),
+    droppedEntry: drag.marks.droppedEntry,
     paste: (text) => terminal.paste(text),
     focus: () => {
       if (props.fullscreen && hasKeys.value) terminal.focus()

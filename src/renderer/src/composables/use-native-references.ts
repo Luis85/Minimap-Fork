@@ -6,7 +6,7 @@ import { attachmentName, imageFile } from '../../../shared/sessions/native-conte
 import { relativePath } from '../../../shared/workflow/paths'
 import { useEnvironmentStore } from '../stores/environment'
 import { api } from '../app/api'
-import { droppedPath, isFileDrag } from '../explorer/file-drag'
+import { isFileDrag } from '../frame/drag-data'
 import {
   addReference,
   insertSkillAt,
@@ -16,6 +16,7 @@ import {
   type Query,
   type Tab
 } from '../sessions/native-references'
+import { useDragStore } from '../stores/drag'
 import type { Draft } from '../stores/native-chat'
 
 /** Woher Dateien und Skills kommen, solange es noch keine Session gibt (rechte Seitenleiste). */
@@ -38,6 +39,7 @@ export function useNativeReferences(
   sessions?: (range: Query) => boolean
 ) {
   const environment = useEnvironmentStore()
+  const drag = useDragStore()
   const query = ref<Query>()
   const files = shallowRef<string[]>()
   const skills = shallowRef<string[]>()
@@ -203,7 +205,7 @@ export function useNativeReferences(
       problem.value = 'worktree'
       return
     }
-    const path = droppedPath(data)
+    const path = drag.marks.droppedPath(data)
     if (!path || props.capabilities?.features.references !== 'confirmed') problem.value = 'unsupported'
     else if (!file(path)) problem.value ??= 'limit'
   }
