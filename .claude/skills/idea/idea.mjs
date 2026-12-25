@@ -5,9 +5,9 @@ import { parseArgs } from 'node:util'
 import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import * as v from 'valibot'
-import { emptyDescription, newMeta, parseRecordFile, readRecord, renderRecord } from '../../../scripts/lib/pr-record.mjs'
+import { emptyDescription, newMeta, parseRecordFile, renderRecord } from '../../../scripts/lib/pr-record.mjs'
 import { withRecordLock } from '../../../scripts/lib/record-file.mjs'
-import { readRecordFolder, refuseNew } from '../../../scripts/lib/record-folder.mjs'
+import { readListed, readRecordFolder, refuseNew } from '../../../scripts/lib/record-folder.mjs'
 import { parseWorktrees, worktreeFolder } from '../../../scripts/lib/worktree-plan.mjs'
 import { board, inside, line, read } from './board.mjs'
 import { value, withContexts } from './context.mjs'
@@ -45,11 +45,13 @@ function studioIdeas(root) {
   return [...versions.values()]
 }
 
-/** Eine Akte für die Liste; eine beschädigte übergeht sie und nennt sie auf stderr. */
-function listed(path) {
-  const record = readRecord(read(path))
-  if (record.error) console.error(`${path}: ${record.reason}, übersprungen`)
-  return record
+/** Eine Akte für die Liste; eine beschädigte übergeht sie und nennt sie auf stderr, ebenso einen Verweis. */
+function listed(root, file) {
+  try {
+    return readListed(inside(root, file))
+  } catch (error) {
+    console.error(`${join(root, file)}: ${error.message}, übersprungen`)
+  }
 }
 
 // Datensätze liegen auch in anderen Branches. Die Arbeitskopie des PRs ist maßgeblich.
@@ -62,10 +64,10 @@ function list() {
     if (!existsSync(dir)) continue
     for (const name of readdirSync(dir).filter((n) => /^pr-[\w-]+\.md$/.test(n))) {
       const file = records + '/' + name
-      const pr = listed(inside(tree.path, file))
-      const m = pr.meta
+      const pr = listed(tree.path, file)
+      const m = pr?.meta
       if (!m || name !== m.id + '.md' || m.local_merged_at || !['ideation', 'design'].includes(m.stage)) continue
-      const active = all.find((t) => t.branch === m.branch)
+      const active = all.find((t) => t.branch && t.branch === m.branch)
       if (active && active.path !== tree.path && active.branch.startsWith('idea/')) continue
       if (m.github && String(m.github.state).toLowerCase() !== 'open') continue
       ideas.set(m.id, {

@@ -191,6 +191,19 @@ function lockedFile({ parsed, ...one }) {
 }
 
 /**
+ * Liest eine Akte für eine Liste, die nichts schreibt. Eine beschädigte und eine Datei, die sich nicht öffnen lässt, nennt
+ * es auf stderr, statt die übrigen aufzuhalten; auch für eine heile neuerer Fassung oder eine README kommt nichts zurück.
+ * @param {string} file
+ */
+export function readListed(file) {
+  const one = readRecordFile(file)
+  if ('meta' in one.parsed) return one.parsed
+  const { damaged, reason } = lockedFile(one)
+  if (damaged || !one.bytes) console.error(`${file}: ${reason}, übersprungen`)
+  return undefined
+}
+
+/**
  * Die Akten im Ordner: `records` kann ein Skript lesen und schreiben, `locked` nicht.
  * @param {string} folder
  * @returns {RecordFiles}

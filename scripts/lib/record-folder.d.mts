@@ -34,6 +34,7 @@ export interface RecordFiles {
 export declare function identityIn(text: string): Identity
 export declare function mentionsBranch(text: string, branch: string): boolean
 export declare function readRecordFile(file: string): RecordFile
+export declare function readListed(file: string): ParsedRecord | undefined
 export declare function readRecordFolder(folder: string): RecordFiles
 export declare function refuseSynced(files: RecordFiles, branch: string | undefined): void
 export declare function refuseNamed(

@@ -3,7 +3,7 @@
  * stderr (native-pull-requests/28): als Prozess in einem eigenen Git-Ordner.
  */
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -58,4 +58,59 @@ describe('eine beschädigte Akte in einer Liste', () => {
     put('pr-azure', 'schema_version: 4')
     expect(run('.claude/skills/idea/idea.mjs', 'list')).toMatchObject({ stderr: '', data: [{ id: 'pr-gut' }] })
   })
+})
+
+describe('eine Datei namens pr-….md, die sich nicht als Akte lesen lässt', () => {
+  const sessions = () => ['pr-gut', '--no-gh', '--json', '--projects', join(dir, 'sitzungen')]
+  const path = (name: string) => join(dir, '.minimap', 'pull-requests', name)
+  const link = (target: string) => symlinkSync(target, path('pr-defekt.md'))
+  const broken: [name: string, make: () => void][] = [
+    ['ein Ordner', () => mkdirSync(path('pr-defekt.md'))],
+    ['ohne Kopf', () => writeFileSync(path('pr-defekt.md'), 'Text\n')],
+    ['kein UTF-8', () => writeFileSync(path('pr-defekt.md'), Buffer.from('---\nid: ä\n---\n', 'latin1'))]
+  ]
+  // Verweise darf unter Windows nicht jeder anlegen.
+  if (process.platform !== 'win32') broken.push(['ein toter Verweis', () => link(join(dir, 'fehlt.md'))])
+
+  it.each(broken)('hält die übrigen nicht auf und wird genannt: %s', (_, make) => {
+    make()
+    for (const [script, args] of [
+      ['scripts/dev/pr-sessions.mjs', sessions()],
+      ['.claude/skills/idea/idea.mjs', ['list']]
+    ] as const) {
+      const { status, stderr, data } = run(script, ...args)
+      expect(stderr).toMatch(/pr-defekt\.md: \S.*, übersprungen/)
+      expect(stderr).not.toContain('    at ')
+      expect(status).toBe(0)
+      expect(data).toMatchObject(args[0] === 'list' ? [{ id: 'pr-gut' }] : { pr: { head: 'pr-gut' } })
+    }
+  })
+
+  it.skipIf(process.platform === 'win32')('ebenso ein Verweis, dem /idea nicht folgt', () => {
+    link(path('pr-gut.md'))
+    const { status, stderr, data } = run('.claude/skills/idea/idea.mjs', 'list')
+    expect(stderr).toMatch(/pr-defekt\.md: Verweis.*, übersprungen/)
+    expect(status).toBe(0)
+    expect(data).toMatchObject([{ id: 'pr-gut' }])
+  })
+})
+
+it('/idea zeigt eine Akte ohne Branch neben einem losgelösten Worktree', () => {
+  const env = { GIT_AUTHOR_NAME: 'T', GIT_AUTHOR_EMAIL: 't@example.invalid' }
+  const git = (...args: string[]) =>
+    execFileSync('git', args, {
+      cwd: dir,
+      env: { ...process.env, ...env, GIT_COMMITTER_NAME: 'T', GIT_COMMITTER_EMAIL: 't@example.invalid' }
+    })
+  git('commit', '-q', '--allow-empty', '-m', 'Start')
+  git('worktree', 'add', '-q', '--detach', join(dir, 'lose'))
+  writeFileSync(
+    join(dir, '.minimap', 'pull-requests', 'pr-ohne.md'),
+    '---\nschema_version: 3\nid: pr-ohne\ntitle: T\nstage: design\n---\nText\n'
+  )
+  const { status, stderr, data } = run('.claude/skills/idea/idea.mjs', 'list')
+  expect(stderr).toBe('')
+  expect(status).toBe(0)
+  expect(data).toMatchObject([{ id: 'pr-gut' }, { id: 'pr-ohne' }])
+  expect(data).not.toMatchObject([{}, { worktree: expect.anything() as unknown }])
 })
