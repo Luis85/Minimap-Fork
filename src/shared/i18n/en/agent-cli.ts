@@ -27,6 +27,16 @@ export const agentCli: Messages['agentCli'] = {
     help: 'End the core started with "minimap serve", if nothing holds it',
     done: 'Core ended'
   },
+  token: {
+    help: 'Create, list and revoke client tokens for other programs and grant their access again',
+    note: 'Only in a terminal. Access lasts until the core ends; it is always "see", "control" is only in the window.',
+    created: 'Client token created',
+    revoked: 'Client token revoked',
+    granted: 'Access granted until the core ends',
+    lost: (client: string) => `Token not printed, revoke it with: minimap token revoke --client=${client}`,
+    again: (client: string) => `Try again: minimap token revoke --client=${client}`,
+    levels: { off: 'Off', view: 'View', see: 'See', control: 'Control' }
+  },
   coreWindow: { open: 'window open', none: 'no window' },
   causes: {
     'claude-not-started': 'Claude Code does not start',
@@ -54,6 +64,15 @@ export const agentCli: Messages['agentCli'] = {
     'not-served': 'core not started with "minimap serve", quit it in the app',
     'stop-timeout': 'core not ended yet',
     'no-terminal': 'only possible in a terminal',
-    'session-token': 'not possible in a Minimap session'
+    'session-token': 'not possible in a Minimap session',
+    'level-too-high': '"control" only in the window',
+    'access-higher': 'more is already allowed, nothing changed',
+    'access-off': 'access is set to "Off" in the settings, nothing changed',
+    'request-higher': 'an open request asks for more, nothing changed',
+    'folder-not-found': 'folder not found',
+    'ambiguous-name': 'several client tokens have this name, add --folder or --client=<id>',
+    'not-loaded': 'client tokens not read',
+    'write-failed': 'not saved',
+    'revoke-not-saved': 'revoked but not saved: after a restart the client token is valid again'
   }
 }

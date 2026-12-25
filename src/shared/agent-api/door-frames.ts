@@ -13,6 +13,8 @@
  *   `{ apiVersion, stop: {} }` bittet einen Kern aus `minimap serve` um sein Ende (agenten-zugriff/33); die Antwort ist
  *   `{ stopping: true }` oder ein Grund aus `StopRefusal` (`./own-commands.ts`), bei `not-checked` dazu, wenn sie
  *   feststeht, die Ursache als `cause`; wer das Feld nicht kennt, übergeht es.
+ *   `{ apiVersion, token: { create | list | revoke | grant } }` verwaltet die Client-Tokens (agenten-zugriff/35,
+ *   `./client-token-frames.ts`).
  * - **Antwort:** die Hülle `{ apiVersion, ok, result | reason, detail? }` wie auf der CLI und im MCP-Gesicht, dazu die
  *   Textfassung (`text`) und, ab Ticket 09, Bilder (`images`). `--json` gibt nur die Hülle aus.
  * - **Strom:** Auf eine Anfrage nach einem Strom (agenten-zugriff/38) folgen mehrere solche Hüllen. `result` ist
@@ -22,6 +24,7 @@
  */
 import * as v from 'valibot'
 import { isRecord } from '../util/as-object'
+import { tokenCommandSchema, type TokenCommand, type TokenReply } from './client-token-frames'
 import { AGENT_API_VERSION, type AgentApiReason } from './define-operation'
 import { agentApiReply, type AgentApiAnswer } from './mcp-face'
 import { NOT_CHECKED_CAUSES, type NotCheckedCause, type StopRefusal } from './own-commands'
@@ -66,6 +69,16 @@ const doorListSchema = v.object({
 /** `minimap stop`: streng, ohne `id`, Tokens oder Ordner. */
 const doorStopSchema = v.strictObject({ apiVersion: v.string(), stop: v.strictObject({}) })
 
+/** `minimap token`: ebenso streng. */
+const doorTokenSchema = v.strictObject({ apiVersion: v.string(), token: tokenCommandSchema })
+
+/** Je Schlüssel eines eigenen Rahmens sein Schema. */
+const OWN_FRAMES = [
+  ['stop', doorStopSchema],
+  ['token', doorTokenSchema]
+] as const
+type OwnFrame = v.InferOutput<(typeof OWN_FRAMES)[number][1]>
+
 /** Nur die Fassung: Sie wird vor dem Rest gelesen. */
 const versionOnly = v.object({ apiVersion: v.string() })
 
@@ -74,13 +87,14 @@ type FrameReason = Extract<AgentApiReason, 'api-version-mismatch' | 'invalid-inp
 /** Die Anfrage, `api-version-mismatch` bei anderer Hauptnummer, sonst `invalid-input`. */
 export function readDoorRequest(
   frame: unknown
-): DoorRequest | v.InferOutput<typeof doorListSchema> | v.InferOutput<typeof doorStopSchema> | { reason: FrameReason } {
+): DoorRequest | v.InferOutput<typeof doorListSchema> | OwnFrame | { reason: FrameReason } {
   const version = v.safeParse(versionOnly, frame)
   if (!version.success) return { reason: 'invalid-input' }
   if (!sameMajor(version.output.apiVersion)) return { reason: 'api-version-mismatch' }
-  if (isRecord(frame) && 'stop' in frame) {
-    const stop = v.safeParse(doorStopSchema, frame)
-    return stop.success ? stop.output : { reason: 'invalid-input' }
+  const own = OWN_FRAMES.find(([key]) => isRecord(frame) && key in frame)
+  if (own) {
+    const read = v.safeParse(own[1], frame)
+    return read.success ? read.output : { reason: 'invalid-input' }
   }
   const list = v.safeParse(doorListSchema, frame)
   if (list.success) return list.output
@@ -206,6 +220,12 @@ export function stopCauseOf(asked: DoorAsked): NotCheckedCause | undefined {
   const reply = v.safeParse(stopCause, 'reply' in asked ? asked.reply : undefined)
   return reply.success ? reply.output.cause : undefined
 }
+
+/** Die Bitte von `minimap token`. */
+export const doorTokenRequest = (token: TokenCommand): object => ({ apiVersion: AGENT_API_VERSION, token })
+
+/** Die Antwort darauf, ohne Textfassung: In ihr stünde ein neues Token ein zweites Mal. */
+export const doorTokenReply = (result: TokenReply): DoorReply => ({ apiVersion: AGENT_API_VERSION, ok: true, result })
 
 /** Die Anfrage der CLI an die Tür. */
 export function doorRequest(parts: {

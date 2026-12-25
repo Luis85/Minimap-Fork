@@ -8,7 +8,7 @@
  * nur mit den Ordnern eines Tokens mit Lauf (agenten-zugriff/25). Kein Token erscheint in
  * einer Antwort. Die Tür wirft nie.
  *
- * Eigene Rahmen (ADR 0059) gehen nicht durch das Tor: heute `stop` (agenten-zugriff/33).
+ * Eigene Rahmen (ADR 0059) gehen nicht durch das Tor: `stop` (agenten-zugriff/33) und `token` (agenten-zugriff/35).
  *
  * Eine Anfrage nach einem Strom (agenten-zugriff/38) abonniert ihn am Tor und ergibt seine Zeilen. Sie braucht eine
  * `id` (`door-connection.ts`); ohne ist sie `invalid-input`, bevor das Tor etwas prüft.
@@ -20,16 +20,19 @@ import {
   doorStopping,
   doorStopRefused,
   doorStreamReply,
+  doorTokenReply,
   readDoorRequest,
   refusedReply,
   type DoorReply
 } from '../../shared/agent-api/door-frames'
 import { idsOf, LIST_WAIT_MS, sameList } from '../../shared/agent-api/door-list'
 import type { NotCheckedCause, StopRefusal } from '../../shared/agent-api/own-commands'
+import type { TokenCommand } from '../../shared/agent-api/client-token-frames'
 import { heldBy } from '../../shared/util/async-iterable'
 import type { PresentedTokens } from './callers'
 import type { AgentApiGate, NoCaller, RecognizedCaller } from './gate'
 import type { StreamElement } from './operation-stream'
+import type { TokenDesk } from './token-desk'
 
 /** Der Aufrufer zu den Tokens einer Anfrage, oder `no-caller` bzw. `access-revoked`. */
 export type DoorCallerOf = (tokens: PresentedTokens) => RecognizedCaller | NoCaller
@@ -46,10 +49,22 @@ interface DoorParts {
   stop?:
     | ((signal?: AbortSignal) => Promise<{ ok: true } | { reason: StopRefusal; cause?: NotCheckedCause }>)
     | undefined
+  /** Verwaltet die Client-Tokens für `minimap token` (ADR 0059); ohne antwortet die Tür `not-loaded`. */
+  tokens?: TokenDesk | undefined
 }
 
 async function* streamReplies(elements: AsyncIterable<StreamElement>): AsyncGenerator<DoorReply> {
   for await (const element of elements) yield doorStreamReply(element)
+}
+
+async function stopReply({ stop }: DoorParts, signal?: AbortSignal): Promise<DoorReply> {
+  const answer = (await stop?.(signal)) ?? { reason: 'not-served' as const }
+  return 'ok' in answer ? doorStopping() : doorStopRefused(answer)
+}
+
+async function tokenReply({ tokens }: DoorParts, command: TokenCommand, signal?: AbortSignal): Promise<DoorReply> {
+  const answer = (await tokens?.(command, signal)) ?? { reason: 'not-loaded' }
+  return 'ok' in answer ? doorTokenReply(answer.value) : refusedReply(answer.reason)
 }
 
 /** Was die Tür mit einer Zeile tut: eine Antwort, bei einem Strom seine Zeilen. */
@@ -83,11 +98,9 @@ export function createAgentDoor(parts: DoorParts): DoorAnswer {
     const request = readDoorRequest(frame)
     if ('reason' in request) return refusedReply(request.reason)
     try {
-      // Vor dem Aufrufer und am Schalter `mcpServerMinimap` vorbei: `stop` ist keine Operation und braucht kein Token.
-      if ('stop' in request) {
-        const answer = (await parts.stop?.(signal)) ?? { reason: 'not-served' as const }
-        return 'ok' in answer ? doorStopping() : doorStopRefused(answer)
-      }
+      // Vor dem Aufrufer und am Schalter `mcpServerMinimap` vorbei: Eigene Rahmen sind keine Operationen und brauchen kein Token.
+      if ('stop' in request) return await stopReply(parts, signal)
+      if ('token' in request) return await tokenReply(parts, request.token, signal)
       const caller = parts.callerOf({ agentToken: request.tokens.agent, clientToken: request.tokens.client })
       if ('list' in request) return await offered(caller, request.list.known, signal)
       const { operation, input, folder } = request
