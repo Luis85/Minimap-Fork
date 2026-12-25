@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T13:24:15Z",
+  "updated": "2026-12-25T13:26:19Z",
   "state": "arbeitet",
   "doing": "baut minimap serve, mit dem Minimap ohne Fenster im Terminal läuft, und daneben laufende Meldungen (Ströme) für Agenten",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
@@ -101,19 +101,22 @@
       "id": "serve-door-off",
       "text": "Was tut minimap serve, wenn der Server minimap in den Einstellungen aus ist?",
       "recommendation": "Starten, bereit melden und dazu sagen, dass er aus ist. Die Einstellung bleibt unberührt.",
-      "since": "2026-12-25"
+      "since": "2026-12-25",
+      "answer": "Empfehlung angenommen (E260)"
     },
     {
       "id": "tray-window",
       "text": "Zählt ein in den Tray gelegtes Fenster als offen, wenn du minimap stop aufrufst?",
       "recommendation": "Nein. Sonst ließe sich der Kern nach dem Schließen des Fensters nie einfach beenden.",
-      "since": "2026-12-25"
+      "since": "2026-12-25",
+      "answer": "Empfehlung angenommen (E261)"
     },
     {
       "id": "token-grant-running",
       "text": "Was tut minimap token grant, wenn schon mehr erlaubt ist, eine Anfrage offen ist oder der Zugriff auf Aus steht?",
       "recommendation": "Nichts ändern und den Grund nennen: nie senken, Anfragen stehen lassen, Aus nicht aufheben.",
-      "since": "2026-12-25"
+      "since": "2026-12-25",
+      "answer": "Empfehlung angenommen (E262)"
     },
     {
       "id": "fastlane-pr",
