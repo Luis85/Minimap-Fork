@@ -1,0 +1,85 @@
+/** Ein Aufruf des Projekt-Kits ohne Prozess: Angaben hinein, Ausgabe und Exit-Code heraus. Schreibt nichts. */
+import { parseArgs } from 'node:util'
+import { KIT_VERSION } from '../../src/shared/project-kit/head'
+import type { Answer, Call, Command, Misuse, Need } from './command'
+import { helpText } from './commands/about'
+import { commands } from './commands/index'
+import { problemWords, type ProjectFiles } from './files'
+
+/** Was Zustand außerhalb des Projektordners hat; das fehlt jeder Antwort. */
+const ALWAYS_NEEDS: readonly Need[] = [
+  { what: 'sessions', name: 'Sessions', why: 'ihr Zustand liegt nicht im Projektordner' },
+  { what: 'terminals', name: 'Terminals', why: 'ihr Zustand liegt nicht im Projektordner' },
+  { what: 'autopilot', name: 'Autopilot', why: 'sein Zustand liegt nicht im Projektordner' }
+]
+
+export interface Output {
+  out: string
+  err: string
+  exitCode: 0 | 1 | 2
+}
+
+/** Liest die Angaben hinter dem Befehl nach dessen Optionen. */
+function readCall(command: Command, args: string[]): Call | Misuse {
+  try {
+    const { values, positionals } = parseArgs({
+      args,
+      options: { ...command.options, json: { type: 'boolean' } },
+      allowPositionals: true
+    })
+    const [min, max] = command.arguments
+    if (positionals.length < min || positionals.length > max)
+      return { misuse: `Aufruf: ${command.name} ${command.usage}`.trim() }
+    const given = new Map(Object.entries(values))
+    return {
+      args: positionals,
+      text: (option) => {
+        const value = given.get(option)
+        return typeof value === 'string' ? value : undefined
+      },
+      has: (option) => given.get(option) === true
+    }
+  } catch (error) {
+    return { misuse: `Falsche Option: ${error instanceof Error ? error.message : String(error)}` }
+  }
+}
+
+function answerOf(argv: readonly string[], files: ProjectFiles, kit: string): Answer | Misuse {
+  const at = argv.findIndex((part) => !part.startsWith('-'))
+  const name = argv[at]
+  if (name === undefined) return { misuse: 'Der Befehl fehlt.' }
+  const command = commands.find((one) => one.name === name)
+  if (!command) {
+    const need = ALWAYS_NEEDS.find(({ what }) => what === name)
+    return { misuse: need ? `${need.name}: Minimap nötig, ${need.why}.` : `Den Befehl „${name}“ gibt es nicht.` }
+  }
+  const call = readCall(command, argv.toSpliced(at, 1))
+  return 'misuse' in call ? call : command.run(call, { files, kit, commands })
+}
+
+/** Ohne Steuerzeichen außer Zeilenende und Tabulator: Text aus einem fremden Projekt darf das Terminal nicht steuern. */
+const printable = (text: string): string =>
+  text.replace(/\p{Cc}/gu, (char) => (char === '\n' || char === '\t' ? char : ''))
+
+/** Führt einen Aufruf aus; `kit` ist der Text der laufenden Datei. */
+export function runKit(argv: readonly string[], files: ProjectFiles, kit: string): Output {
+  const json = argv.includes('--json')
+  const print = (data: Record<string, unknown>): string => JSON.stringify({ kit: KIT_VERSION, ...data }, null, 2)
+  const answer = answerOf(argv, files, kit)
+  if ('misuse' in answer) {
+    const err = printable(`${answer.misuse}\n\n${helpText(commands)}`)
+    const out = json ? print({ error: answer.misuse, problems: [], needsMinimap: ALWAYS_NEEDS }) : ''
+    return { out, err, exitCode: 2 }
+  }
+  const problems = answer.problems ?? []
+  const needsMinimap = [...ALWAYS_NEEDS, ...(answer.needsMinimap ?? [])]
+  const exitCode = problems.length ? 1 : 0
+  if (json) return { out: print({ ...answer.data, problems, needsMinimap }), err: '', exitCode }
+  const unread = problems.map(({ file, reason }) => `- ${file} ${problemWords[reason]}`)
+  const text = [
+    answer.text.trimEnd(),
+    ...(unread.length ? ['## Nicht lesbar', unread.join('\n')] : []),
+    ['Minimap nötig für:', ...needsMinimap.map(({ name, why }) => `- ${name}: ${why}`)].join('\n')
+  ]
+  return { out: printable(text.join('\n\n')), err: '', exitCode }
+}

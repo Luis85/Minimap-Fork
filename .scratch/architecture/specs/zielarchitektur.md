@@ -39,7 +39,7 @@ Gemessen nach jedem Schritt (E66):
 | `core`-Sonderrechte | 122 (123 nach Pull Request #351, E209) | 0; ein Eintrag bleibt nur mit einer Entscheidung des Nutzers im Plan | `tests/lint/core-glieder-erlaubt.ts` |
 | Einstellungen, die die CLI lesen kann | 0 | jede Definition der Schicht | `minimap settings list` |
 | Läufe zum Modell über einen Adapter von Minimap, die nicht durch den Harness gehen | alle (es gibt keinen Harness) | 0 | Tabelle „Wege zum Modell“ |
-| Das Board eines geklonten Projekts ohne installiertes Minimap lesen | nein | ja, mit einem Befehl unter Node | Lauf des Kits in der CI |
+| Das Board eines geklonten Projekts ohne installiertes Minimap lesen | nein; seit geteilte-domaene/10 ja, sobald die Vorlage als `.minimap/kit.mjs` im Projekt liegt (hinein schreibt sie geteilte-domaene/11) | ja, mit einem Befehl unter Node | Lauf des Kits in der CI (`tests/unit/scripts/project-kit.test.ts`) |
 
 Alle Werte zählen Gebautes. Eine Veränderung beim Nutzer (etwa: Wie oft arbeitet er ohne Fenster?) ist unbekannt und wird nicht gemessen. Das ist eine benannte Grenze: Die Wirkungsprüfung kann für diesen Plan nur feststellen, was gebaut ist.
 

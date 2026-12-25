@@ -1,0 +1,331 @@
+// Das Projekt-Kit (geteilte-domaene/10): die Vorlage mit Node allein in einer Kopie von `fixtures/project-kit`, dazu der Bau.
+import { execFile } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises'
+import { homedir, tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { parse } from 'yaml'
+import { environmentFiles } from '@src/main/adapters/node-files/text-files'
+import { createWorkflowReader } from '@src/main/workflow/read'
+import { absolutePath } from '@src/shared/brands'
+import { messagesFor } from '@src/shared/i18n'
+import { KIT_FILE, KIT_VERSION, readKitHead } from '@src/shared/project-kit/head'
+import { DEFAULT_COLUMNS } from '../../../scripts/project-kit/board.ts'
+import { bundleProjectKit, KIT_TEMPLATE } from '../../../scripts/project-kit/bundle.mjs'
+import { commands } from '../../../scripts/project-kit/commands/index.ts'
+import { projectFiles } from '../../../scripts/project-kit/files.ts'
+import { runKit } from '../../../scripts/project-kit/run.ts'
+
+const FIXTURE = resolve('fixtures/project-kit')
+let folder: string
+let template: string
+let built: Awaited<ReturnType<typeof bundleProjectKit>>
+
+/** Eine Kopie des Projekts mit dem Kit, in einem Ordner ohne `node_modules`. */
+async function project(name: string): Promise<string> {
+  const root = join(folder, name)
+  await cp(FIXTURE, root, { recursive: true })
+  await writeFile(join(root, KIT_FILE), template)
+  return root
+}
+
+/** Startet das Kit wie ein Mensch; der Arbeitsordner ist absichtlich ein anderer. */
+function start(root: string, ...args: string[]): Promise<{ code: number; out: string; err: string }> {
+  return new Promise((done) => {
+    execFile(process.execPath, [join(root, KIT_FILE), ...args], { cwd: tmpdir() }, (error, out, err) =>
+      done({ code: typeof error?.code === 'number' ? error.code : error ? -1 : 0, out, err })
+    )
+  })
+}
+
+/** Startet das Kit mit `--json` und liest die Antwort. */
+async function ask(root: string, ...args: string[]) {
+  const { code, out } = await start(root, ...args, '--json')
+  return { code, json: JSON.parse(out) }
+}
+
+/** Jede Datei mit Inhalt und Zeitstempel, jeder Ordner mit seinem. */
+async function snapshot(root: string): Promise<string[]> {
+  const names = ['', ...(await readdir(root, { recursive: true }))].sort()
+  return Promise.all(
+    names.map(async (name) => {
+      const path = join(root, name)
+      const at = await stat(path)
+      return `${name} ${at.mtimeMs} ${at.isFile() ? await readFile(path, 'base64') : 'Ordner'}`
+    })
+  )
+}
+
+const sha256 = (text: string): string => createHash('sha256').update(text).digest('hex')
+
+beforeAll(async () => {
+  folder = await mkdtemp(join(tmpdir(), 'minimap-project-kit-'))
+  template = await readFile(resolve(KIT_TEMPLATE), 'utf8')
+  built = await bundleProjectKit()
+}, 60_000)
+afterAll(() => rm(folder, { recursive: true, force: true }))
+
+describe('Vorlage des Projekt-Kits', () => {
+  it('passt zum Quelltext (sonst: npm run kit:build)', () => {
+    expect(template === built.code).toBe(true)
+  })
+
+  it('trägt im Kopf Fassung, Prüfsumme und die Lizenz jedes gebündelten Pakets', async () => {
+    const head = readKitHead(template)
+    expect(head).toMatchObject({ version: KIT_VERSION, checksum: sha256(head?.content ?? '') })
+    const comment = template.slice(0, template.search(/^(?!\/\/|\/\*)/m))
+    const packages = new Set(
+      built.modules.flatMap((id) => /.*\/node_modules\/((?:@[^/]+\/)?[^/]+)/.exec(id)?.[1] ?? [])
+    )
+    expect([...packages]).toContain('valibot')
+    for (const name of packages) {
+      expect(comment).toContain(`// Lizenz: ${name} `)
+      const license = await readFile(
+        resolve('node_modules', name, name === 'valibot' ? 'LICENSE.md' : 'LICENSE'),
+        'utf8'
+      )
+      for (const line of license.split(/\r?\n/)) expect(comment).toContain(line.trim())
+    }
+    expect(comment).toContain('// Lizenz: Minimap\n')
+  })
+
+  it('ist lesbar und importiert nur Module von Node', () => {
+    const imports = [...template.matchAll(/^import .* from "(.+)";$/gm)].map(([, name]) => name)
+    expect(imports.length).toBeGreaterThan(0)
+    expect(imports.filter((name) => !name?.startsWith('node:'))).toEqual([])
+    expect(template).not.toMatch(/\brequire\(/)
+    expect(template.split('\n').length).toBeGreaterThan(1000)
+  })
+
+  it('enthält keinen Pfad des Baurechners und kein Modul des Katalogs der Texte', () => {
+    expect(built.modules.filter((id) => id.includes('/src/shared/i18n/'))).toEqual([])
+    const slashed = template.replaceAll('\\', '/')
+    for (const path of [process.cwd(), homedir(), tmpdir()])
+      expect(slashed.includes(`${path.replaceAll('\\', '/')}/`), path).toBe(false)
+    expect(template).not.toMatch(/node_modules|\/home\/|\/Users\/|[A-Z]:\\+Users|\.\.\/\.\.\/|#region/)
+  })
+
+  it('liegt in jedem Paket der App', async () => {
+    const builder = parse(await readFile(resolve('electron-builder.yml'), 'utf8'))
+    for (const options of [builder, builder.mac, builder.win, builder.linux])
+      expect(options.fileOptions.files).toContain(KIT_TEMPLATE)
+  })
+})
+
+describe('Befehle des Projekt-Kits', () => {
+  it('stand zählt Bereiche und Tickets je Spalte', async () => {
+    const root = await project('stand')
+    expect(await ask(root, 'stand')).toMatchObject({
+      code: 0,
+      json: {
+        kit: KIT_VERSION,
+        project: 'stand',
+        areas: { total: 3, sunset: 1 },
+        tickets: { open: 4, blocked: 2, closed: 1, archived: 1 },
+        columns: [
+          { id: 'offen', title: 'Offen', tickets: 3 },
+          { id: 'bau', title: 'Im Bau', tickets: 1 },
+          { id: 'fertig', title: 'Fertig', tickets: 1 }
+        ],
+        problems: []
+      }
+    })
+    expect((await start(root, 'stand')).out).toContain('- Tickets: 4 offen (2 blockiert), 1 geschlossen, 1 archiviert')
+  })
+
+  it('board zeigt die Spalten des Projekts mit ihren Karten, auch je Bereich und Spalte', async () => {
+    const root = await project('board')
+    const { out, code } = await start(root, 'board')
+    expect(code).toBe(0)
+    expect(out).toContain('## Im Bau (1)\n\n- bestellung/02 Kasse · claimed\n')
+    expect(out).not.toContain('per Fax')
+    const { json } = await ask(root, 'board', 'lager', '--spalte', 'offen')
+    expect(json).toMatchObject({ source: 'project', area: 'lager' })
+    expect(json.columns.map(({ tickets }: { tickets: { id: string }[] }) => tickets.map(({ id }) => id))).toEqual([
+      ['lager/01', 'lager/02']
+    ])
+  })
+
+  it('tickets listet alle und filtert nach Bereich, Status und Blockade', async () => {
+    const root = await project('tickets')
+    const ids = async (...args: string[]) =>
+      (await ask(root, 'tickets', ...args)).json.tickets.map(({ id }: { id: string }) => id)
+    expect(await ids()).toEqual([
+      'bestellung/01',
+      'bestellung/02',
+      'bestellung/03',
+      'bestellung/04',
+      'lager/01',
+      'lager/02'
+    ])
+    expect(await ids('--status', 'ready-for-agent')).toEqual(['bestellung/03', 'lager/02'])
+    expect(await ids('lager', '--blockiert')).toEqual(['lager/02'])
+    expect((await start(root, 'tickets')).out).toContain('- bestellung/04 Bestellung per Fax · archived · Archiv')
+  })
+
+  it('ticket zeigt Kriterien mit Haken und Beleg, Blocker und Verweise', async () => {
+    const root = await project('ticket')
+    const { out } = await start(root, 'ticket', 'bestellung/2')
+    expect(out).toContain('## Kriterien (1 von 2 erfüllt)')
+    expect(out).toContain('- [x] Der Betrag stimmt.\n  - Beleg: test · Kassentest grün · 0123abc\n- [ ] Die Quittung')
+    expect(out).toContain('- Verweise: docs/kasse.md')
+    expect((await ask(root, 'ticket', 'bestellung/03')).json.tickets).toMatchObject([
+      { id: 'bestellung/03', column: 'offen', blockers: [{ id: 'bestellung/02' }, { id: 'lager/01' }] }
+    ])
+  })
+
+  it('blocker nennt offene und fehlende Abhängigkeiten, keine erledigten', async () => {
+    const { json } = await ask(await project('blocker'), 'blocker')
+    expect(json.tickets).toMatchObject([
+      {
+        id: 'bestellung/03',
+        blockers: [
+          { id: 'bestellung/02', missing: false, status: 'claimed' },
+          { id: 'lager/01', missing: false, status: 'needs-info' }
+        ]
+      },
+      { id: 'lager/02', blockers: [{ id: 'lager/09', missing: true }] }
+    ])
+  })
+
+  it('version nennt Fassung und Prüfsumme und erkennt eine geänderte Datei', async () => {
+    const root = await project('version')
+    const checksum = readKitHead(template)?.checksum
+    expect(await ask(root, 'version')).toMatchObject({
+      code: 0,
+      json: { version: KIT_VERSION, checksum, state: 'unchanged' }
+    })
+    await writeFile(join(root, KIT_FILE), template.replaceAll('\n', '\r\n'))
+    expect((await ask(root, 'version')).json.state).toBe('unchanged')
+    await writeFile(join(root, KIT_FILE), `${template}// von Hand\n`)
+    expect((await ask(root, 'version')).json.state).toBe('changed')
+  })
+
+  it('hilfe nennt jeden Befehl', async () => {
+    const { out, code } = await start(await project('hilfe'), 'hilfe')
+    expect(code).toBe(0)
+    for (const name of ['stand', 'board', 'tickets', 'ticket', 'blocker', 'version', 'hilfe'])
+      expect(out).toContain(`\n  ${name}`)
+  })
+
+  it('nennt in jeder Antwort, wofür Minimap nötig ist', async () => {
+    const root = await project('minimap')
+    for (const { name } of commands) {
+      const args = name === 'ticket' ? [name, 'lager/01'] : [name]
+      const { json } = await ask(root, ...args)
+      expect(json.needsMinimap.map(({ what }: { what: string }) => what)).toEqual([
+        'sessions',
+        'terminals',
+        'autopilot'
+      ])
+      const { out } = await start(root, ...args)
+      expect(out).toMatch(/Minimap nötig für:\n- Sessions: .+\n- Terminals: .+\n- Autopilot: /)
+    }
+    const asked = await start(root, 'sessions')
+    expect(asked).toMatchObject({ code: 2, out: '' })
+    expect(asked.err).toContain('Sessions: Minimap nötig')
+  }, 30_000)
+
+  it('lässt das Projekt nach jedem Befehl unverändert', async () => {
+    const root = await project('unberuehrt')
+    const before = await snapshot(root)
+    for (const { name } of commands)
+      for (const json of [[], ['--json']]) {
+        const { code } = await start(root, name, ...(name === 'ticket' ? ['bestellung/02'] : []), ...json)
+        expect(code, name).toBe(0)
+        expect(await snapshot(root), name).toEqual(before)
+      }
+  }, 30_000)
+
+  it('endet bei falschem Aufruf mit 2, auch als JSON', async () => {
+    const files = projectFiles(FIXTURE)
+    const wrong = [
+      [],
+      ['x'],
+      ['board', 'x'],
+      ['board', '--spalte', 'x'],
+      ['tickets', '--x'],
+      ['ticket'],
+      ['ticket', '02'],
+      ['ticket', 'lager/99'],
+      ['stand', 'zuviel']
+    ]
+    for (const args of wrong) {
+      expect(runKit(args, files, template), args.join(' ')).toMatchObject({ exitCode: 2, out: '' })
+      expect(JSON.parse(runKit([...args, '--json'], files, template).out).error).not.toBe('')
+    }
+    expect((await start(await project('falsch'), 'x')).code).toBe(2)
+  })
+})
+
+describe('Das Projekt-Kit in einem schwierigen Projekt', () => {
+  it('nennt unlesbare Dateien mit Grund, zeigt den Rest und endet mit 1', async () => {
+    const root = await project('kaputt')
+    const issues = join(root, 'arbeit/lager/issues')
+    await writeFile(join(issues, '03-latin1.md'), Buffer.from([0x23, 0x20, 0xe4]))
+    await writeFile(join(issues, '04-riesig.md'), 'x'.repeat(1_000_001))
+    const { code, json } = await ask(root, 'tickets', 'lager')
+    expect(code).toBe(1)
+    expect(json.problems).toEqual([
+      { file: 'arbeit/lager/issues/03-latin1.md', reason: 'not-text' },
+      { file: 'arbeit/lager/issues/04-riesig.md', reason: 'too-large' }
+    ])
+    expect(json.tickets).toHaveLength(2)
+    expect((await start(root, 'ticket', 'lager/03')).out).toContain('ist kein Text in UTF-8')
+  })
+
+  it('liest nichts, was über einen Verweis außerhalb des Projekts liegt', async () => {
+    const root = await project('verweis')
+    const outside = join(folder, 'draussen')
+    await mkdir(join(outside, 'issues'), { recursive: true })
+    await writeFile(join(outside, 'issues/01-geheim.md'), '# Geheim\n')
+    // `junction` braucht unter Windows keine Rechte; anderswo zählt die Angabe nicht.
+    await symlink(outside, join(root, 'arbeit/fremd'), 'junction')
+    await symlink(join(root, 'arbeit/lager'), join(root, 'arbeit/zweitlager'), 'junction')
+    const { code, json } = await ask(root, 'tickets')
+    expect(code).toBe(1)
+    expect(json.problems).toEqual([{ file: 'arbeit/fremd', reason: 'outside' }])
+    expect(JSON.stringify(json)).not.toContain('Geheim')
+    expect(json.tickets.map(({ id }: { id: string }) => id)).toContain('zweitlager/01')
+  })
+
+  it('zeigt ohne workflow.json die Vorgabe der App und sagt, dass eigene Spalten Minimap brauchen', async () => {
+    const root = await project('vorgabe')
+    await rm(join(root, '.minimap/workflow.json'))
+    await cp(join(root, 'arbeit'), join(root, '.scratch'), { recursive: true })
+    const { code, json } = await ask(root, 'board')
+    expect(code).toBe(0)
+    expect(json.source).toBe('default')
+    expect(json.columns.map(({ title }: { title: string }) => title)).toEqual(Object.values(DEFAULT_COLUMNS))
+    expect(json.needsMinimap).toContainEqual(expect.objectContaining({ what: 'board-config' }))
+    expect(DEFAULT_COLUMNS).toEqual(messagesFor('de').workflow.defaultColumns)
+  })
+
+  it('meldet eine kaputte workflow.json und einen fehlenden Basisordner', async () => {
+    const root = await project('ohne-basis')
+    await writeFile(join(root, '.minimap/workflow.json'), '{')
+    const { code, json } = await ask(root, 'stand')
+    expect(code).toBe(1)
+    expect(json.problems).toEqual([
+      { file: '.minimap/workflow.json', reason: 'invalid' },
+      { file: '.scratch', reason: 'missing' }
+    ])
+  })
+
+  it('gibt keine Steuerzeichen aus dem Projekt ans Terminal weiter', async () => {
+    const root = await project('steuerzeichen')
+    await writeFile(join(root, 'arbeit/lager/issues/01-bestand.md'), '# 01: Rot\u001b[31m\u009b2J\n')
+    const { out } = await start(root, 'tickets', 'lager')
+    expect(out).toContain('- lager/01 Rot[31m2J · ohne Status')
+  })
+})
+
+it('das Kit liest dieselben Bereiche und Tickets wie das Board der App', async () => {
+  const board = await createWorkflowReader()(environmentFiles, absolutePath(FIXTURE), 'arbeit')
+  const answer = (name: string) => JSON.parse(runKit([name, '--json'], projectFiles(FIXTURE), template).out)
+  expect(answer('stand').areas.total).toBe(board.features.length)
+  expect(answer('tickets').tickets.map(({ path }: { path: string }) => path)).toEqual(
+    board.tickets.map(({ path }) => path)
+  )
+})

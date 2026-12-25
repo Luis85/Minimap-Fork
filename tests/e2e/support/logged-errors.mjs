@@ -29,6 +29,9 @@ export const errorsOnlyWarn = process.env.MINIMAP_E2E_ERRORS === 'warn'
  */
 const state = { inCase: false, errors: [], expectations: [] }
 
+/** Fehlte `claude`, als die Pause vor dem nächsten Fall begann (`noteClaudeBetweenCases`)? */
+let claudeWasMissing = false
+
 /** @param {import('../../../scripts/lib/e2e-log-errors.mjs').LoggedError} error */
 function record(error) {
   state.errors.push(state.inCase ? error : { ...error, beforeCase: true })
@@ -116,6 +119,16 @@ export function allowMainError(pattern) {
 }
 
 /**
+ * Nach dem Start der App (nach jedem Fall: `finishCaseErrors`): ob `claude` in der Ausgangslage fehlt. Stellt ein
+ * `beforeAll` es wieder her, kann die Abfrage davor schon gescheitert sein; der nächste Fall darf diesen Fehler haben,
+ * der übernächste nicht.
+ * @param {{ claudeMissing: boolean }} now
+ */
+export function noteClaudeBetweenCases({ claudeMissing }) {
+  claudeWasMissing = claudeMissing
+}
+
+/**
  * Zu Beginn eines Falls: Ab jetzt zählen Fehler und Erwartungen zu ihm. `claudeMissing`: Die Ausgangslage
  * „claude fehlt“ (tests/e2e/fixtures/fixtures.mjs) besteht; die erste Abfrage der Sessions scheitert dann, je nach
  * Zeit in diesem oder einem anderen Fall.
@@ -124,8 +137,9 @@ export function allowMainError(pattern) {
 export function beginCaseErrors({ claudeMissing }) {
   state.inCase = true
   state.expectations = []
-  if (claudeMissing)
+  if (claudeMissing || claudeWasMissing)
     allowMainError({ operation: 'Status der Sessions abfragen', message: 'ENOENT', reason: 'claude fehlt' })
+  claudeWasMissing = false
 }
 
 /**
@@ -144,10 +158,12 @@ export async function drainLogs(app) {
  * Am Ende eines Falls: das Urteil als Meldung, leer, wenn alles stimmt. Danach sammeln sich die Fehler für den
  * nächsten Fall. Ein übersprungener Fall (`skipped`, etwa `test.fixme` zur Laufzeit) urteilt nicht: Fehler von vor
  * ihm zählen zum nächsten Fall, seine eigenen stehen in der Meldung, seine Erwartungen entfallen.
- * @param {{ skipped?: boolean }} [end]
+ * `claudeMissing` merkt sich die Ausgangslage für die Pause bis zum nächsten Fall (`noteClaudeBetweenCases`).
+ * @param {{ skipped?: boolean, claudeMissing?: boolean }} [end]
  * @returns {string[]}
  */
-export function finishCaseErrors({ skipped = false } = {}) {
+export function finishCaseErrors({ skipped = false, claudeMissing = false } = {}) {
+  noteClaudeBetweenCases({ claudeMissing })
   const { carried, own } = skipped ? carriedPastSkippedCase(state.errors) : { carried: [], own: state.errors }
   const lines = verdictMessage(judgeErrors(own, skipped ? [] : state.expectations))
   state.inCase = false

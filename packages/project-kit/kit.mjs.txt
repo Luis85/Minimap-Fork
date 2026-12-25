@@ -1,0 +1,3440 @@
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: d9ec1b7cbb419b1b84dafc6fa6d5ba881b2fb4465bf791b10580cae3f4a53fc7
+/* eslint-disable */
+//
+// Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
+// Liest nur. Schreibt nichts, startet nichts, öffnet keine Verbindung. Braucht Node ab Version 20, sonst nichts.
+// Von Minimap erzeugt; eine Änderung von Hand passt nicht mehr zur Prüfsumme.
+//
+// Lizenz: Minimap
+//
+// MIT License
+//
+// Copyright (c) 2026 MichaelKayos
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in all
+// copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+//
+// Lizenz: valibot 1.6.0
+//
+// MIT License
+//
+// Copyright (c) Fabian Hiller
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+import { readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import { createHash } from "node:crypto";
+
+/** Die Pfadregeln für eine Kennung wie `process.platform`. */
+function pathPlatformFor(id) {
+	if (id === "win32") return "win32";
+	if (id === "darwin") return "darwin";
+	return "posix";
+}
+/** `.` fällt weg, `..` geht einen Ordner zurück, nie über die Wurzel hinaus. */
+function resolveSegments(parts) {
+	const segments = [];
+	for (const part of parts) {
+		if (part === "" || part === ".") continue;
+		if (part === "..") segments.pop();
+		else segments.push(part);
+	}
+	return segments;
+}
+/**
+* Faltet nur A bis Z (architecture/56). NTFS vergleicht mit seiner eigenen
+* Großbuchstaben-Tabelle, nicht mit Unicode: `toLowerCase` machte etwa `K`
+* (U+212A, Kelvin) und `k` oder `ẞ` und `ß` gleich, NTFS nicht. Nur ASCII zu
+* falten irrt nur in die sichere Richtung: `Ä` und `ä` gelten hier als zwei
+* Ordner, für NTFS als einer.
+*/
+const foldAscii = (text) => text.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
+/**
+* Namen, die Win32 beim Öffnen anders liest als hier: `:` (ein Datenstrom am
+* Namen davor) und ein Punkt oder Leerzeichen am Ende (fällt weg, `.. ` kann
+* zu `..` werden). Solche Pfade liegen nirgends drin.
+*/
+const AMBIGUOUS_SEGMENT = /:|[ .]$/;
+function windowsPath(root, rest) {
+	const segments = resolveSegments(rest.split("\\"));
+	return segments.some((segment) => AMBIGUOUS_SEGMENT.test(segment)) ? void 0 : {
+		root,
+		segments
+	};
+}
+function parseWindows(path) {
+	let text = foldAscii(path.replaceAll("/", "\\"));
+	if (text.startsWith("\\\\?\\unc\\")) text = `\\\\${text.slice(8)}`;
+	else if (text.startsWith("\\\\?\\")) text = text.slice(4);
+	if (/^[a-z]:\\/.test(text)) return windowsPath(text.slice(0, 2), text.slice(3));
+	const volume = /^volume\{[0-9a-f-]+\}(?:\\|$)/.exec(text)?.[0];
+	if (volume !== void 0) return windowsPath(volume.replace(/\\$/, ""), text.slice(volume.length));
+	const [whole, server, share] = /^\\\\([^\\]+)\\([^\\]+)(?:\\|$)/.exec(text) ?? [];
+	if (whole !== void 0 && server !== void 0 && share !== void 0 && server !== "?" && server !== ".") return windowsPath(`\\\\${server}\\${share}`, text.slice(whole.length));
+}
+function parse(path, platform) {
+	if (platform === "win32") return parseWindows(path);
+	const text = platform === "darwin" ? path.normalize("NFC") : path;
+	if (!text.startsWith("/")) return void 0;
+	return {
+		root: "/",
+		segments: resolveSegments(text.split("/"))
+	};
+}
+/**
+* Ob `candidate` gleich `root` ist oder darin liegt, nach den Regeln des
+* Systems: posix exakt, macOS mit NFC, Windows mit A bis Z ohne Groß-/
+* Kleinschreibung, mit `/` und `\`, Laufwerk, UNC, `\\?\` und
+* `\\?\Volume{…}`. Für kanonische, absolute Pfade (etwa aus `realpath`);
+* relative Pfade liegen nirgends drin.
+*
+* Was nicht ohne Dateisystem geht, gilt als draußen: ein Laufwerk ohne
+* Buchstaben gegen eines mit, Kurznamen (8.3; `realpath` liefert die langen).
+* Ein Ordner, in dem Windows Groß- und Kleinschreibung unterscheidet
+* (`fsutil file setCaseSensitiveInfo`), wird nicht erkannt: Dort gelten `Env`
+* und `env` hier als derselbe Ordner. macOS bleibt exakt in der Schreibung,
+* auch wenn APFS meist nicht unterscheidet: Das irrt nur in die sichere Richtung.
+*/
+function containsPath(root, candidate, platform) {
+	const outer = parse(root, platform);
+	const inner = parse(candidate, platform);
+	if (!outer || !inner || outer.root !== inner.root) return false;
+	if (inner.segments.length < outer.segments.length) return false;
+	return outer.segments.every((segment, index) => inner.segments[index] === segment);
+}
+
+let store$4;
+const DEFAULT_CONFIG = {
+	lang: void 0,
+	message: void 0,
+	abortEarly: void 0,
+	abortPipeEarly: void 0
+};
+/**
+* Returns the global configuration.
+*
+* @param config The config to merge.
+*
+* @returns The configuration.
+*/
+/* @__NO_SIDE_EFFECTS__ */
+function getGlobalConfig(config$1) {
+	if (!config$1 && !store$4) return DEFAULT_CONFIG;
+	return {
+		lang: config$1?.lang ?? store$4?.lang,
+		message: config$1?.message,
+		abortEarly: config$1?.abortEarly ?? store$4?.abortEarly,
+		abortPipeEarly: config$1?.abortPipeEarly ?? store$4?.abortPipeEarly
+	};
+}
+let store$3;
+/**
+* Returns a global error message.
+*
+* @param lang The language of the message.
+*
+* @returns The error message.
+*/
+/* @__NO_SIDE_EFFECTS__ */
+function getGlobalMessage(lang) {
+	return store$3?.get(lang);
+}
+let store$2;
+/**
+* Returns a schema error message.
+*
+* @param lang The language of the message.
+*
+* @returns The error message.
+*/
+/* @__NO_SIDE_EFFECTS__ */
+function getSchemaMessage(lang) {
+	return store$2?.get(lang);
+}
+let store$1;
+/**
+* Returns a specific error message.
+*
+* @param reference The identifier reference.
+* @param lang The language of the message.
+*
+* @returns The error message.
+*/
+/* @__NO_SIDE_EFFECTS__ */
+function getSpecificMessage(reference, lang) {
+	return store$1?.get(reference)?.get(lang);
+}
+/**
+* Stringifies an unknown input to a literal or type string.
+*
+* @param input The unknown input.
+*
+* @returns A literal or type string.
+*
+* @internal
+*/
+/* @__NO_SIDE_EFFECTS__ */
+function _stringify(input) {
+	const type = typeof input;
+	if (type === "string") return `"${input}"`;
+	if (type === "number" || type === "bigint" || type === "boolean") return `${input}`;
+	if (type === "object" || type === "function") return (input && Object.getPrototypeOf(input)?.constructor?.name) ?? "null";
+	return type;
+}
+/**
+* Adds an issue to the dataset.
+*
+* @param context The issue context.
+* @param label The issue label.
+* @param dataset The input dataset.
+* @param config The configuration.
+* @param other The optional props.
+*
+* @internal
+*/
+function _addIssue(context, label, dataset, config$1, other) {
+	const input = other && "input" in other ? other.input : dataset.value;
+	const expected = other?.expected ?? context.expects ?? null;
+	const received = other?.received ?? /* @__PURE__ */ _stringify(input);
+	const issue = {
+		kind: context.kind,
+		type: context.type,
+		input,
+		expected,
+		received,
+		message: `Invalid ${label}: ${expected ? `Expected ${expected} but r` : "R"}eceived ${received}`,
+		requirement: context.requirement,
+		path: other?.path,
+		issues: other?.issues,
+		lang: config$1.lang,
+		abortEarly: config$1.abortEarly,
+		abortPipeEarly: config$1.abortPipeEarly
+	};
+	const isSchema = context.kind === "schema";
+	const message$1 = other?.message ?? context.message ?? /* @__PURE__ */ getSpecificMessage(context.reference, issue.lang) ?? (isSchema ? /* @__PURE__ */ getSchemaMessage(issue.lang) : null) ?? config$1.message ?? /* @__PURE__ */ getGlobalMessage(issue.lang);
+	if (message$1 !== void 0) issue.message = typeof message$1 === "function" ? message$1(issue) : message$1;
+	if (isSchema) dataset.typed = false;
+	if (dataset.issues) dataset.issues.push(issue);
+	else dataset.issues = [issue];
+}
+/**
+* Compares two values using the SameValueZero algorithm, which treats `NaN`
+* as equal to itself unlike `===`.
+*
+* @param value1 The first value.
+* @param value2 The second value.
+*
+* @returns Whether the values are equal.
+*
+* @internal
+*/
+/* @__NO_SIDE_EFFECTS__ */
+function _isSameValueZero(value1, value2) {
+	return value1 === value2 || Number.isNaN(value1) && Number.isNaN(value2);
+}
+/**
+* Joins multiple `expects` values with the given separator.
+*
+* @param values The `expects` values.
+* @param separator The separator.
+*
+* @returns The joined `expects` property.
+*
+* @internal
+*/
+/* @__NO_SIDE_EFFECTS__ */
+function _joinExpects(values$1, separator) {
+	const list = [...new Set(values$1)];
+	if (list.length > 1) return `(${list.join(` ${separator} `)})`;
+	return list[0] ?? "never";
+}
+/**
+* Eagerly creates and attaches the Standard Schema properties of a schema.
+*
+* Hint: The contextual `this` type includes the standard properties that are
+* attached before the schema is returned.
+*
+* @param schema The schema to attach standard properties to.
+*
+* @returns The schema with standard properties attached.
+*
+* @internal
+*/
+function _standardSchema(schema) {
+	schema["~standard"] = {
+		version: 1,
+		vendor: "valibot",
+		validate: (value$1) => schema["~run"]({ value: value$1 }, /* @__PURE__ */ getGlobalConfig())
+	};
+	return schema;
+}
+/**
+* Creates a brand transformation action.
+*
+* @param name The brand name.
+*
+* @returns A brand action.
+*/
+/* @__NO_SIDE_EFFECTS__ */
+function brand(name) {
+	return {
+		kind: "transformation",
+		type: "brand",
+		reference: brand,
+		async: false,
+		name,
+		"~run"(dataset) {
+			return dataset;
+		}
+	};
+}
+/* @__NO_SIDE_EFFECTS__ */
+function check(requirement, message$1) {
+	return {
+		kind: "validation",
+		type: "check",
+		reference: check,
+		async: false,
+		expects: null,
+		requirement,
+		message: message$1,
+		"~run"(dataset, config$1) {
+			if (dataset.typed && !this.requirement(dataset.value)) _addIssue(this, "input", dataset, config$1);
+			return dataset;
+		}
+	};
+}
+/* @__NO_SIDE_EFFECTS__ */
+function maxLength(requirement, message$1) {
+	return {
+		kind: "validation",
+		type: "max_length",
+		reference: maxLength,
+		async: false,
+		expects: `<=${requirement}`,
+		requirement,
+		message: message$1,
+		"~run"(dataset, config$1) {
+			if (dataset.typed && dataset.value.length > this.requirement) _addIssue(this, "length", dataset, config$1, { received: `${dataset.value.length}` });
+			return dataset;
+		}
+	};
+}
+/* @__NO_SIDE_EFFECTS__ */
+function minValue(requirement, message$1) {
+	return {
+		kind: "validation",
+		type: "min_value",
+		reference: minValue,
+		async: false,
+		expects: `>=${requirement instanceof Date ? requirement.toJSON() : /* @__PURE__ */ _stringify(requirement)}`,
+		requirement,
+		message: message$1,
+		"~run"(dataset, config$1) {
+			if (dataset.typed && !(dataset.value >= this.requirement)) _addIssue(this, "value", dataset, config$1, { received: dataset.value instanceof Date ? dataset.value.toJSON() : /* @__PURE__ */ _stringify(dataset.value) });
+			return dataset;
+		}
+	};
+}
+/* @__NO_SIDE_EFFECTS__ */
+function nonEmpty(message$1) {
+	return {
+		kind: "validation",
+		type: "non_empty",
+		reference: nonEmpty,
+		async: false,
+		expects: "!0",
+		message: message$1,
+		"~run"(dataset, config$1) {
+			if (dataset.typed && dataset.value.length === 0) _addIssue(this, "length", dataset, config$1, { received: "0" });
+			return dataset;
+		}
+	};
+}
+/* @__NO_SIDE_EFFECTS__ */
+function regex(requirement, message$1) {
+	return {
+		kind: "validation",
+		type: "regex",
+		reference: regex,
+		async: false,
+		expects: `${requirement}`,
+		requirement,
+		message: message$1,
+		"~run"(dataset, config$1) {
+			if (dataset.typed && !this.requirement.test(dataset.value)) _addIssue(this, "format", dataset, config$1);
+			return dataset;
+		}
+	};
+}
+/* @__NO_SIDE_EFFECTS__ */
+function safeInteger(message$1) {
+	return {
+		kind: "validation",
+		type: "safe_integer",
+		reference: safeInteger,
+		async: false,
+		expects: null,
+		requirement: Number.isSafeInteger,
+		message: message$1,
+		"~run"(dataset, config$1) {
+			if (dataset.typed && !this.requirement(dataset.value)) _addIssue(this, "safe integer", dataset, config$1);
+			return dataset;
+		}
+	};
+}
+/**
+* Creates a custom transformation action.
+*
+* @param operation The transformation operation.
+*
+* @returns A transform action.
+*/
+/* @__NO_SIDE_EFFECTS__ */
+function transform(operation) {
+	return {
+		kind: "transformation",
+		type: "transform",
+		reference: transform,
+		async: false,
+		operation,
+		"~run"(dataset) {
+			dataset.value = this.operation(dataset.value);
+			return dataset;
+		}
+	};
+}
+/**
+* Creates a trim transformation action.
+*
+* @returns A trim action.
+*/
+/* @__NO_SIDE_EFFECTS__ */
+function trim() {
+	return {
+		kind: "transformation",
+		type: "trim",
+		reference: trim,
+		async: false,
+		"~run"(dataset) {
+			dataset.value = dataset.value.trim();
+			return dataset;
+		}
+	};
+}
+const ABORT_EARLY_CONFIG = { abortEarly: true };
+/**
+* Returns the fallback value of the schema.
+*
+* @param schema The schema to get it from.
+* @param dataset The output dataset if available.
+* @param config The config if available.
+*
+* @returns The fallback value.
+*/
+/* @__NO_SIDE_EFFECTS__ */
+function getFallback(schema, dataset, config$1) {
+	return typeof schema.fallback === "function" ? schema.fallback(dataset, config$1) : schema.fallback;
+}
+/**
+* Returns a fallback value as output if the input does not match the schema.
+*
+* @param schema The schema to catch.
+* @param fallback The fallback value.
+*
+* @returns The passed schema.
+*/
+/* @__NO_SIDE_EFFECTS__ */
+function fallback(schema, fallback$1) {
+	return _standardSchema({
+		...schema,
+		fallback: fallback$1,
+		"~run"(dataset, config$1) {
+			const outputDataset = schema["~run"](dataset, config$1);
+			return outputDataset.issues ? {
+				typed: true,
+				value: /* @__PURE__ */ getFallback(this, outputDataset, config$1)
+			} : outputDataset;
+		}
+	});
+}
+/**
+* Returns the default value of the schema.
+*
+* @param schema The schema to get it from.
+* @param dataset The input dataset if available.
+* @param config The config if available.
+*
+* @returns The default value.
+*/
+/* @__NO_SIDE_EFFECTS__ */
+function getDefault(schema, dataset, config$1) {
+	return typeof schema.default === "function" ? schema.default(dataset, config$1) : schema.default;
+}
+/**
+* Checks if the input matches the schema. By using a type predicate, this
+* function can be used as a type guard.
+*
+* @param schema The schema to be used.
+* @param input The input to be tested.
+*
+* @returns Whether the input matches the schema.
+*/
+/* @__NO_SIDE_EFFECTS__ */
+function is(schema, input) {
+	return !schema["~run"]({ value: input }, ABORT_EARLY_CONFIG).issues;
+}
+/* @__NO_SIDE_EFFECTS__ */
+function array(item, message$1) {
+	return _standardSchema({
+		kind: "schema",
+		type: "array",
+		reference: array,
+		expects: "Array",
+		async: false,
+		item,
+		message: message$1,
+		"~run"(dataset, config$1) {
+			const input = dataset.value;
+			if (Array.isArray(input)) {
+				dataset.typed = true;
+				dataset.value = [];
+				for (let key = 0; key < input.length; key++) {
+					const value$1 = input[key];
+					const itemDataset = this.item["~run"]({ value: value$1 }, config$1);
+					if (itemDataset.issues) {
+						const pathItem = {
+							type: "array",
+							origin: "value",
+							input,
+							key,
+							value: value$1
+						};
+						for (const issue of itemDataset.issues) {
+							if (issue.path) issue.path.unshift(pathItem);
+							else issue.path = [pathItem];
+							dataset.issues?.push(issue);
+						}
+						if (!dataset.issues) dataset.issues = itemDataset.issues;
+						if (config$1.abortEarly) {
+							dataset.typed = false;
+							break;
+						}
+					}
+					if (!itemDataset.typed) dataset.typed = false;
+					dataset.value.push(itemDataset.value);
+				}
+			} else _addIssue(this, "type", dataset, config$1);
+			return dataset;
+		}
+	});
+}
+/* @__NO_SIDE_EFFECTS__ */
+function instance(class_, message$1) {
+	return _standardSchema({
+		kind: "schema",
+		type: "instance",
+		reference: instance,
+		expects: class_.name,
+		async: false,
+		class: class_,
+		message: message$1,
+		"~run"(dataset, config$1) {
+			if (dataset.value instanceof this.class) dataset.typed = true;
+			else _addIssue(this, "type", dataset, config$1);
+			return dataset;
+		}
+	});
+}
+/* @__NO_SIDE_EFFECTS__ */
+function literal(literal_, message$1) {
+	return _standardSchema({
+		kind: "schema",
+		type: "literal",
+		reference: literal,
+		expects: /* @__PURE__ */ _stringify(literal_),
+		async: false,
+		literal: literal_,
+		message: message$1,
+		"~run"(dataset, config$1) {
+			if (/* @__PURE__ */ _isSameValueZero(dataset.value, this.literal)) dataset.typed = true;
+			else _addIssue(this, "type", dataset, config$1);
+			return dataset;
+		}
+	});
+}
+/* @__NO_SIDE_EFFECTS__ */
+function number(message$1) {
+	return _standardSchema({
+		kind: "schema",
+		type: "number",
+		reference: number,
+		expects: "number",
+		async: false,
+		message: message$1,
+		"~run"(dataset, config$1) {
+			if (typeof dataset.value === "number" && !isNaN(dataset.value)) dataset.typed = true;
+			else _addIssue(this, "type", dataset, config$1);
+			return dataset;
+		}
+	});
+}
+/* @__NO_SIDE_EFFECTS__ */
+function object(entries$1, message$1) {
+	return _standardSchema({
+		kind: "schema",
+		type: "object",
+		reference: object,
+		expects: "Object",
+		async: false,
+		entries: entries$1,
+		message: message$1,
+		"~run"(dataset, config$1) {
+			const input = dataset.value;
+			if (input && typeof input === "object") {
+				dataset.typed = true;
+				dataset.value = {};
+				for (const key in this.entries) {
+					const valueSchema = this.entries[key];
+					const isKeyPresent = key in input;
+					if (isKeyPresent || (valueSchema.type === "exact_optional" || valueSchema.type === "optional" || valueSchema.type === "nullish") && valueSchema.default !== void 0) {
+						const value$1 = isKeyPresent ? input[key] : /* @__PURE__ */ getDefault(valueSchema);
+						const valueDataset = valueSchema["~run"]({ value: value$1 }, config$1);
+						if (valueDataset.issues) {
+							const pathItem = {
+								type: "object",
+								origin: "value",
+								input,
+								key,
+								value: value$1
+							};
+							for (const issue of valueDataset.issues) {
+								if (issue.path) issue.path.unshift(pathItem);
+								else issue.path = [pathItem];
+								dataset.issues?.push(issue);
+							}
+							if (!dataset.issues) dataset.issues = valueDataset.issues;
+							if (config$1.abortEarly) {
+								dataset.typed = false;
+								break;
+							}
+						}
+						if (!valueDataset.typed) dataset.typed = false;
+						dataset.value[key] = valueDataset.value;
+					} else if (valueSchema.fallback !== void 0) dataset.value[key] = /* @__PURE__ */ getFallback(valueSchema);
+					else if (valueSchema.type !== "exact_optional" && valueSchema.type !== "optional" && valueSchema.type !== "nullish") {
+						_addIssue(this, "key", dataset, config$1, {
+							input: void 0,
+							expected: `"${key}"`,
+							path: [{
+								type: "object",
+								origin: "key",
+								input,
+								key,
+								value: input[key]
+							}]
+						});
+						if (config$1.abortEarly) break;
+					}
+				}
+			} else _addIssue(this, "type", dataset, config$1);
+			return dataset;
+		}
+	});
+}
+/* @__NO_SIDE_EFFECTS__ */
+function optional(wrapped, default_) {
+	return _standardSchema({
+		kind: "schema",
+		type: "optional",
+		reference: optional,
+		expects: `(${wrapped.expects} | undefined)`,
+		async: false,
+		wrapped,
+		default: default_,
+		"~run"(dataset, config$1) {
+			if (dataset.value === void 0) {
+				if (this.default !== void 0) dataset.value = /* @__PURE__ */ getDefault(this, dataset, config$1);
+				if (dataset.value === void 0) {
+					dataset.typed = true;
+					return dataset;
+				}
+			}
+			return this.wrapped["~run"](dataset, config$1);
+		}
+	});
+}
+/* @__NO_SIDE_EFFECTS__ */
+function picklist(options, message$1) {
+	return _standardSchema({
+		kind: "schema",
+		type: "picklist",
+		reference: picklist,
+		expects: /* @__PURE__ */ _joinExpects(options.map(_stringify), "|"),
+		async: false,
+		options,
+		message: message$1,
+		"~run"(dataset, config$1) {
+			if (this.options.includes(dataset.value)) dataset.typed = true;
+			else _addIssue(this, "type", dataset, config$1);
+			return dataset;
+		}
+	});
+}
+/* @__NO_SIDE_EFFECTS__ */
+function strictObject(entries$1, message$1) {
+	return _standardSchema({
+		kind: "schema",
+		type: "strict_object",
+		reference: strictObject,
+		expects: "Object",
+		async: false,
+		entries: entries$1,
+		message: message$1,
+		"~run"(dataset, config$1) {
+			const input = dataset.value;
+			if (input && typeof input === "object") {
+				dataset.typed = true;
+				dataset.value = {};
+				for (const key in this.entries) {
+					const valueSchema = this.entries[key];
+					const isKeyPresent = key in input;
+					if (isKeyPresent || (valueSchema.type === "exact_optional" || valueSchema.type === "optional" || valueSchema.type === "nullish") && valueSchema.default !== void 0) {
+						const value$1 = isKeyPresent ? input[key] : /* @__PURE__ */ getDefault(valueSchema);
+						const valueDataset = valueSchema["~run"]({ value: value$1 }, config$1);
+						if (valueDataset.issues) {
+							const pathItem = {
+								type: "object",
+								origin: "value",
+								input,
+								key,
+								value: value$1
+							};
+							for (const issue of valueDataset.issues) {
+								if (issue.path) issue.path.unshift(pathItem);
+								else issue.path = [pathItem];
+								dataset.issues?.push(issue);
+							}
+							if (!dataset.issues) dataset.issues = valueDataset.issues;
+							if (config$1.abortEarly) {
+								dataset.typed = false;
+								break;
+							}
+						}
+						if (!valueDataset.typed) dataset.typed = false;
+						dataset.value[key] = valueDataset.value;
+					} else if (valueSchema.fallback !== void 0) dataset.value[key] = /* @__PURE__ */ getFallback(valueSchema);
+					else if (valueSchema.type !== "exact_optional" && valueSchema.type !== "optional" && valueSchema.type !== "nullish") {
+						_addIssue(this, "key", dataset, config$1, {
+							input: void 0,
+							expected: `"${key}"`,
+							path: [{
+								type: "object",
+								origin: "key",
+								input,
+								key,
+								value: input[key]
+							}]
+						});
+						if (config$1.abortEarly) break;
+					}
+				}
+				if (!dataset.issues || !config$1.abortEarly) {
+					for (const key in input) if (!Object.prototype.hasOwnProperty.call(this.entries, key)) {
+						_addIssue(this, "key", dataset, config$1, {
+							input: key,
+							expected: "never",
+							path: [{
+								type: "object",
+								origin: "key",
+								input,
+								key,
+								value: input[key]
+							}]
+						});
+						break;
+					}
+				}
+			} else _addIssue(this, "type", dataset, config$1);
+			return dataset;
+		}
+	});
+}
+/* @__NO_SIDE_EFFECTS__ */
+function string(message$1) {
+	return _standardSchema({
+		kind: "schema",
+		type: "string",
+		reference: string,
+		expects: "string",
+		async: false,
+		message: message$1,
+		"~run"(dataset, config$1) {
+			if (typeof dataset.value === "string") dataset.typed = true;
+			else _addIssue(this, "type", dataset, config$1);
+			return dataset;
+		}
+	});
+}
+/**
+* Creates a unknown schema.
+*
+* @returns A unknown schema.
+*/
+/* @__NO_SIDE_EFFECTS__ */
+function unknown() {
+	return _standardSchema({
+		kind: "schema",
+		type: "unknown",
+		reference: unknown,
+		expects: "unknown",
+		async: false,
+		"~run"(dataset) {
+			dataset.typed = true;
+			return dataset;
+		}
+	});
+}
+/* @__NO_SIDE_EFFECTS__ */
+function variant(key, options, message$1) {
+	return _standardSchema({
+		kind: "schema",
+		type: "variant",
+		reference: variant,
+		expects: "Object",
+		async: false,
+		key,
+		options,
+		message: message$1,
+		"~run"(dataset, config$1) {
+			const input = dataset.value;
+			if (input && typeof input === "object") {
+				let outputDataset;
+				let maxDiscriminatorPriority = 0;
+				let invalidDiscriminatorKey = this.key;
+				let expectedDiscriminators = [];
+				const parseOptions = (variant$1, allKeys) => {
+					for (const schema of variant$1.options) {
+						if (schema.type === "variant") parseOptions(schema, new Set(allKeys).add(schema.key));
+						else {
+							let keysAreValid = true;
+							let currentPriority = 0;
+							for (const currentKey of allKeys) {
+								const discriminatorSchema = schema.entries[currentKey];
+								if (currentKey in input ? discriminatorSchema["~run"]({
+									typed: false,
+									value: input[currentKey]
+								}, ABORT_EARLY_CONFIG).issues : discriminatorSchema.type !== "exact_optional" && discriminatorSchema.type !== "optional" && discriminatorSchema.type !== "nullish") {
+									keysAreValid = false;
+									if (invalidDiscriminatorKey !== currentKey && (maxDiscriminatorPriority < currentPriority || maxDiscriminatorPriority === currentPriority && currentKey in input && !(invalidDiscriminatorKey in input))) {
+										maxDiscriminatorPriority = currentPriority;
+										invalidDiscriminatorKey = currentKey;
+										expectedDiscriminators = [];
+									}
+									if (invalidDiscriminatorKey === currentKey) expectedDiscriminators.push(schema.entries[currentKey].expects);
+									break;
+								}
+								currentPriority++;
+							}
+							if (keysAreValid) {
+								const optionDataset = schema["~run"]({ value: input }, config$1);
+								if (!outputDataset || !outputDataset.typed && optionDataset.typed) outputDataset = optionDataset;
+							}
+						}
+						if (outputDataset && !outputDataset.issues) break;
+					}
+				};
+				parseOptions(this, /* @__PURE__ */ new Set([this.key]));
+				if (outputDataset) return outputDataset;
+				_addIssue(this, "type", dataset, config$1, {
+					input: input[invalidDiscriminatorKey],
+					expected: /* @__PURE__ */ _joinExpects(expectedDiscriminators, "|"),
+					path: [{
+						type: "object",
+						origin: "value",
+						input,
+						key: invalidDiscriminatorKey,
+						value: input[invalidDiscriminatorKey]
+					}]
+				});
+			} else _addIssue(this, "type", dataset, config$1);
+			return dataset;
+		}
+	});
+}
+/* @__NO_SIDE_EFFECTS__ */
+function pipe(...pipe$1) {
+	return _standardSchema({
+		...pipe$1[0],
+		pipe: pipe$1,
+		"~run"(dataset, config$1) {
+			for (const item of pipe$1) if (item.kind !== "metadata") {
+				if (dataset.issues && (item.kind === "schema" || item.kind === "transformation")) {
+					dataset.typed = false;
+					break;
+				}
+				if (!dataset.issues || !config$1.abortEarly && !config$1.abortPipeEarly) dataset = item["~run"](dataset, config$1);
+			}
+			return dataset;
+		}
+	});
+}
+/**
+* Parses an unknown input based on a schema.
+*
+* @param schema The schema to be used.
+* @param input The input to be parsed.
+* @param config The parse configuration.
+*
+* @returns The parse result.
+*/
+/* @__NO_SIDE_EFFECTS__ */
+function safeParse(schema, input, config$1) {
+	const dataset = schema["~run"]({ value: input }, /* @__PURE__ */ getGlobalConfig(config$1));
+	return {
+		typed: dataset.typed,
+		success: !dataset.issues,
+		output: dataset.value,
+		issues: dataset.issues
+	};
+}
+
+/**
+* Der Kopf einer Markdown-Datei (Frontmatter: YAML zwischen zwei `---`), an
+* einer Stelle: Tickets und Vorlagen (`workflow/markdown`) und die Vorschau
+* (`renderer/preview/frontmatter`) trennen ihn hier ab.
+*/
+const HEAD$1 = /^\uFEFF?---[ \t]*\r?\n(?:([\s\S]*?)\r?\n)?---[ \t]*(?:\r?\n|$)/;
+/** Der YAML-Text zwischen den Linien und der Rest der Datei. Ohne geschlossenen Kopf: `undefined`. */
+function splitHead(source) {
+	const match = HEAD$1.exec(source);
+	if (!match) return void 0;
+	return {
+		yaml: match[1] ?? "",
+		body: source.slice(match[0].length)
+	};
+}
+
+const stripBom = (text) => text.replace(/^\uFEFF/, "");
+/** CRLF und einzelnes CR werden LF. */
+const toLf = (text) => text.replace(/\r\n?/g, "\n");
+
+/**
+* Marken für Pfade (architecture/101, architecture/103): Ein `string`, das der Übersetzer nicht mit
+* einem anderen verwechselt. Eine Marke aus einem `string` entsteht nur an den
+* Rändern: in den Schemas für gespeicherte oder fremde Daten (`v.brand` mit
+* demselben Namen, `entry` in `contract/values.ts`), in den Adaptern und dort,
+* wo das System einen Pfad liefert (`realpath` beim Öffnen der Umgebung, die
+* Ordner der App in `host/app-files.ts`). Die Zeile `brandFromString` in
+* `allowedCalls` (`eslint.config.js`) begrenzt `entryPath` und `absolutePath`
+* auf diese Orte. Überall sonst verlängert `childEntry` einen schon markierten
+* Eintrag. Ein `as` für eine Marke gibt es nur in den Funktionen dieser Datei.
+* `SessionId` (architecture/102) entsteht nur über ihr Schema: `sessionIdSchema` beim
+* Lesen, `sessionIdFrom` für einen einzelnen Wert; beide prüfen, keines castet.
+* `AttachId` mit `attachIdFrom` steht in `claude/claude-cli.ts`. `TerminalId`
+* (terminal/77) vergibt nur der Kern (`terminalIdOf` in `main/terminal/terminal-ids.ts`);
+* die Oberfläche bekommt sie über den Vertrag und liest sie über ihr Schema.
+* `ConnectionId` (architecture/112) vergibt ebenso nur der Kern (`windowConnectionId`
+* in `main/ports/connection.ts`).
+*
+* - `EntryPath`: ein Eintrag der Umgebung, relativ zu ihr, mit `/`; `''` ist die Umgebung selbst.
+*   Ob er wirklich in der Umgebung liegt, prüft der Datei-Port bei jedem Aufruf.
+* - `AbsolutePath`: ein voller Pfad, so wie das System ihn liefert (`realpath`,
+*   `path.resolve`), ohne eigene Schreibweise: Groß- und Kleinschreibung und
+*   Trenner bleiben, wie sie sind. Vergleiche gehen über `path-containment.ts`.
+*/
+/**
+* Die volle ID einer Session, wie `claude agents` und die Transkripte sie nennen
+* (architecture/102). Sessions, Terminal und Board führen sie nur als Marke.
+*/
+const sessionIdSchema = pipe(string(), nonEmpty(), maxLength(200), brand("SessionId"));
+/**
+* Eine ID aus fremden oder gespeicherten Daten, geprüft über das Schema;
+* `undefined`, wenn sie keine ist. Kein `as`: Die Marke setzt das Schema.
+*/
+function sessionIdFrom(value) {
+	const read = safeParse(sessionIdSchema, value);
+	return read.success ? read.output : void 0;
+}
+/**
+* Die Kennung eines Terminals jeder Art (`attach`, `start`, `direct`, `shell`;
+* ADR 0026 Q37): Unter ihr laufen `terminal.write`, `resize`, `ack`, `close`,
+* `data` und `exit`. Der Kern vergibt sie beim Öffnen und meldet sie mit
+* `terminal.opened`; sie gilt, solange das Terminal lebt, auch über das
+* Neuladen des Fensters. Für die Oberfläche ist sie ohne Bedeutung.
+*/
+const terminalIdSchema = pipe(string(), nonEmpty(), maxLength(64), brand("TerminalId"));
+/**
+* Die Kennung einer Verbindung zum Kern (architecture/112, ADR 0024): eines
+* Fensters, später des Erweiterungs-Hosts oder eines lokalen Clients. Der Kern
+* vergibt sie, kein Client wählt sie; nach ihr hängt der Besitz am Bereich der
+* Verbindung (`main/page/connection-scope.ts`).
+*/
+const connectionIdSchema = pipe(string(), nonEmpty(), maxLength(64), brand("ConnectionId"));
+/**
+* Die Kennung eines Ereignisses des Kerns (erweiterungen/14, ADR 0027):
+* `<startkennung>:<nummer>`, fortlaufend je Start der App. Nur der Sink
+* (`main/page/event-sink.ts`) vergibt sie; dieselbe Form dient dem Journal
+* (erweiterungen/15) als Cursor.
+*/
+const eventIdSchema = pipe(string(), maxLength(64), regex(/^[a-z0-9]+:[1-9]\d*$/), brand("EventId"));
+/** Ein Pfad aus gespeicherten oder fremden Daten. Ob er voll ist und wohin er zeigt, prüft, wer ihn benutzt. */
+const absolutePathSchema = pipe(string(), nonEmpty(), brand("AbsolutePath"));
+/** Ein einzelner Name in einem Ordner: nicht leer, nicht `.` oder `..`, ohne `/` und `\`. */
+const isName = (name) => name !== "" && name !== "." && name !== ".." && !/[\\/]/.test(name);
+function childEntry(base, ...names) {
+	if (!names.every(isName)) return void 0;
+	return [base, ...names].filter(Boolean).join("/");
+}
+
+/**
+* Das Workflow-Board: Features und Tickets aus Markdown-Dateien in der Umgebung
+* (.scratch/workflow-board/specs/ai-workflow.md). Pfade sind relativ zur Umgebung, mit `/`.
+*/
+/** Die Status des lokalen Trackers (docs/agents/triage-labels.md), dazu `claimed` und `resolved`. */
+const triageStatuses = [
+	"needs-triage",
+	"needs-info",
+	"ready-for-agent",
+	"ready-for-human",
+	"wontfix",
+	"claimed",
+	"resolved"
+];
+/**
+* Die Töne der Spalten: nur Stufen-Töne. Gelb, Blau, Grün und Grau bedeuten
+* im ganzen Workflow den Status einer Session (DESIGN.md, „The Colour Is State
+* Rule“). Die Reihenfolge ist auch die, in der neue Spalten und umgestellte
+* alte Farben einen Ton bekommen.
+*/
+const columnColors = [
+	"slate",
+	"violet",
+	"teal",
+	"orchid",
+	"moss",
+	"stone"
+];
+/** Frühere Spaltenfarben in Status-Tönen. `normalizeConfig` stellt sie auf Stufen-Töne um. */
+const legacyColumnColors = [
+	"blue",
+	"amber",
+	"green"
+];
+/** Der Ort der Konfiguration im Ordner, fest, auch wenn sie einen anderen Basisordner nennt. */
+const REPO_CONFIG_PATH = childEntry("", ".minimap", "workflow.json");
+/**
+* Die Session-IDs aus `sessions:` im Frontmatter (architecture/102): ohne Doppelte,
+* als Marke über das Schema; was keine ID ist, fällt weg.
+*/
+function sessionIdsIn(values) {
+	return [...new Set(values.flatMap((value) => sessionIdFrom(value) ?? []))];
+}
+/** Was ein Bild am Ticket sein darf. */
+const ticketImageTypes = [
+	"image/png",
+	"image/jpeg",
+	"image/webp",
+	"image/gif"
+];
+/** Die Endung der Datei je Typ. */
+const ticketImageExtensions = {
+	"image/png": "png",
+	"image/jpeg": "jpg",
+	"image/webp": "webp",
+	"image/gif": "gif"
+};
+
+/** Eine Referenz benennt einen Prüfweg. Sie enthält weder einen Befehl noch eine Freigabe. */
+const identifier = pipe(string(), maxLength(128), regex(/^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$/));
+const checkPlan = strictObject({
+	kind: picklist([
+		"standard",
+		"review",
+		"critical"
+	]),
+	expectation: pipe(string(), trim(), nonEmpty(), maxLength(500), regex(/^[^·\r\n]+$/)),
+	reference: variant("kind", [
+		strictObject({ kind: literal("manual") }),
+		strictObject({ kind: literal("studio") }),
+		strictObject({
+			kind: literal("workflow"),
+			id: identifier,
+			version: identifier
+		})
+	])
+});
+function readCheckPlan(value) {
+	const [kind, expectation, target, ...extra] = value.split("·").map((piece) => piece.trim());
+	if (extra.length || !target) return void 0;
+	const workflow = /^workflow:([^@]+)@([^@]+)$/.exec(target);
+	const reference = workflow ? {
+		kind: "workflow",
+		id: workflow[1],
+		version: workflow[2]
+	} : { kind: target };
+	const result = safeParse(checkPlan, {
+		kind,
+		expectation,
+		reference
+	});
+	return result.success ? result.output : void 0;
+}
+
+/**
+* Bilder an Bug-Tickets (workflow-board/42): was erlaubt ist, wo sie liegen und
+* woran man ihren Typ erkennt. Die Oberfläche prüft damit vor dem Anlegen,
+* der Hauptprozess noch einmal an den Bytes.
+*/
+/** Der Typ nach der Endung einer Datei, für das Lesen in den Details. */
+function imageTypeOfPath(path) {
+	const extension = /\.([a-z0-9]+)$/i.exec(path)?.[1]?.toLowerCase();
+	if (extension === "jpeg") return "image/jpeg";
+	return ticketImageTypes.find((type) => ticketImageExtensions[type] === extension);
+}
+/** Der Ordner der Bilder, neben den Tickets. */
+const TICKET_ASSETS = "assets";
+
+/** Wie bei Bug-Tickets liegt das Bild direkt im Bilderordner neben dem Ticket. */
+function isScreenshot(text) {
+	const path = /^!\[[^\]]*\]\(([^)]+)\)$/.exec(text)?.[1] ?? text;
+	const [folder, name, ...rest] = path.split("/");
+	return folder === "assets" && !rest.length && /^\d{2,}-[\w-]+-\d+\.\w+$/.test(name ?? "") && imageTypeOfPath(path) !== void 0;
+}
+/** Auch manuelle Angaben aus Markdown sind nur Berichte der umsetzenden Session. */
+const reportedEvidence = pipe(object({
+	source: literal("implementer"),
+	kind: picklist([
+		"test",
+		"befehl",
+		"screenshot",
+		"commit",
+		"manuell"
+	]),
+	text: pipe(string(), nonEmpty()),
+	commit: optional(pipe(string(), regex(/^[0-9a-fA-F]{4,64}$/)))
+}), check(({ kind, commit }) => kind === "manuell" || commit !== void 0), check(({ kind, text }) => kind !== "screenshot" || isScreenshot(text)));
+function readEvidence(value) {
+	const [kind, text, commit, ...extra] = value.split("·").map((field) => field.trim());
+	if (extra.length) return void 0;
+	const parsed = safeParse(reportedEvidence, {
+		source: "implementer",
+		kind,
+		text,
+		...commit !== void 0 && { commit }
+	});
+	return parsed.success ? parsed.output : void 0;
+}
+
+/** Ein Abschnitt für Kommentare: Was darin steht, gehört nicht zu den Angaben des Tickets. */
+const COMMENTS_HEADING = /^##[ \t]+(?:Comments|Kommentare)[ \t]*$/i;
+/**
+* Der Text ohne Code-Blöcke und ohne den Abschnitt „Comments“: Diese Teile
+* werden zu Leerzeichen, Zeilen und Stellen bleiben gleich. Nur im Rest
+* stehen Status, Abhängigkeiten und Kriterien; dieselben Zeilen in einem
+* Kommentar oder Beispiel sind Text.
+*/
+function ticketPart(body) {
+	let masked = body;
+	for (const [from, to] of skippedRanges(body)) masked = masked.slice(0, from) + masked.slice(from, to).replace(/[^\n]/g, " ") + masked.slice(to);
+	return masked;
+}
+/** Eine Zaun-Zeile öffnet einen Code-Block oder schließt den offenen samt dieser Zeile. */
+function onFence(scan, offset, end) {
+	if (scan.fence === void 0) scan.fence = offset;
+	else {
+		scan.skipped.push([scan.fence, end]);
+		scan.fence = void 0;
+	}
+}
+/** Eine Überschrift (`#` oder `##`) schließt einen offenen Abschnitt „Comments“ und öffnet vielleicht einen neuen. */
+function onHeading(scan, line, offset) {
+	if (scan.comments !== void 0) scan.skipped.push([scan.comments, offset]);
+	scan.comments = COMMENTS_HEADING.test(line) ? offset : void 0;
+}
+/** Die Bereiche, die `ticketPart` ausblendet: Code-Blöcke und Abschnitte „Comments“, beide bis zum Ende, wenn nichts sie schließt. */
+function skippedRanges(body) {
+	const scan = { skipped: [] };
+	let offset = 0;
+	for (const line of body.split("\n")) {
+		if (/^[ \t]*(?:```|~~~)/.test(line)) onFence(scan, offset, offset + line.length);
+		else if (scan.fence === void 0 && /^#{1,2}[ \t]/.test(line)) onHeading(scan, line, offset);
+		offset += line.length + 1;
+	}
+	if (scan.fence !== void 0) scan.skipped.push([scan.fence, body.length]);
+	if (scan.comments !== void 0) scan.skipped.push([scan.comments, body.length]);
+	return scan.skipped;
+}
+/** Checklisten-Zeilen, in der Reihenfolge der Datei. */
+const CRITERION = /^([ \t]*[-*] \[)([ xX])(\] )(.*)$/gm;
+/** Die Checklisten-Zeilen, die Kriterien sind (siehe `ticketPart`), mit ihrer Stelle im Text. */
+function criterionMatches(body) {
+	return [...ticketPart(body).matchAll(CRITERION)];
+}
+/** Leser und Schreiber behandeln die unmittelbar folgenden Angaben als Teil
+* des Kriteriums. Auch ein ungültiger Beleg darf beim Löschen nicht zum
+* vorherigen Kriterium wandern. Fremde Zeilen bleiben unangetastet. */
+function criterionBlock(body, match) {
+	let end = match.index + match[0].length;
+	const indent = /^[ \t]*/.exec(match[0])[0] + "  - ";
+	const evidence = [];
+	const plans = [];
+	while (body.startsWith("\n" + indent, end)) {
+		const start = end + 1 + indent.length;
+		const newline = body.indexOf("\n", start);
+		const until = newline < 0 ? body.length : newline;
+		const line = body.slice(start, until);
+		if (line.startsWith("Beleg:")) {
+			const report = readEvidence(line.slice(6));
+			if (report) evidence.push(report);
+		} else if (line.startsWith("Prüfung:")) plans.push({
+			start: end,
+			end: until,
+			value: readCheckPlan(line.slice(8))
+		});
+		else break;
+		end = until;
+	}
+	return {
+		end,
+		evidence,
+		indent,
+		plans
+	};
+}
+function criteriaOf(body) {
+	return criterionMatches(body).map((match) => {
+		const { evidence, plans } = criterionBlock(body, match);
+		const plan = plans.length === 1 ? plans[0]?.value : void 0;
+		return {
+			checked: match[2] !== " ",
+			label: (match[4] ?? "").trim(),
+			...evidence.length && { evidence },
+			...plan && { plan }
+		};
+	});
+}
+function headingsOf(body) {
+	const found = [];
+	let fence = false;
+	let offset = 0;
+	for (const line of body.split("\n")) {
+		if (/^[ \t]*(?:```|~~~)/.test(line)) fence = !fence;
+		else if (!fence) {
+			const match = /^(#{1,6})[ \t]+(.+?)[ \t#]*$/.exec(line);
+			if (match) found.push({
+				level: match[1].length,
+				text: match[2].trim(),
+				start: offset,
+				end: offset + line.length
+			});
+		}
+		offset += line.length + 1;
+	}
+	return found;
+}
+/**
+* Die `##`-Abschnitte vor den Kriterien und der Text unter „Comments“. Ein
+* Abschnitt endet an der nächsten Überschrift der Ebene 1 oder 2. Die Kriterien
+* beginnen mit dem ersten Abschnitt, der eine Checkliste enthält; ohne ihn
+* zählen alle Abschnitte vor „Comments“.
+*/
+function sectionsOf(body) {
+	const headings = headingsOf(body).filter(({ level }) => level <= 2);
+	const criteriaAt = criterionMatches(body)[0]?.index ?? Infinity;
+	const sections = [];
+	let comments = "";
+	let criteriaReached = false;
+	headings.forEach((heading, index) => {
+		const next = headings[index + 1]?.start ?? body.length;
+		const text = body.slice(heading.end, next).replace(/^\n+|\s+$/g, "");
+		if (COMMENTS_HEADING.test(body.slice(heading.start, heading.end))) {
+			if (!comments) comments = text;
+			criteriaReached = true;
+			return;
+		}
+		if (heading.level !== 2 || criteriaReached) return;
+		if (criteriaAt >= heading.start && criteriaAt < next) {
+			criteriaReached = true;
+			return;
+		}
+		sections.push({
+			heading: heading.text,
+			body: text
+		});
+	});
+	return {
+		sections,
+		comments
+	};
+}
+
+/**
+* Liest und ändert Ticket- und Feature-Dateien. Bestehende Tickets ohne
+* Frontmatter (`**Status:** …`, `**Blocked by:** …`) bleiben lesbar;
+* optionales Frontmatter ergänzt sie (.scratch/workflow-board/specs/ai-workflow.md, Abschnitt
+* „Markdown als Arbeitsstand“). Beim Schreiben bleiben Zeilenenden, unbekannte
+* Felder und der übrige Text erhalten.
+*/
+/** `NN-slug.md` im Ordner `issues/`. */
+const ISSUE_FILE = /^(\d+)-[^/\\]+\.md$/i;
+/** Ohne BOM und mit LF: die Form, in der der Text gelesen und bearbeitet wird. */
+function normalize(text) {
+	return toLf(stripBom(text));
+}
+function splitMarkdown(markdown) {
+	const head = splitHead(markdown);
+	return head ? {
+		frontmatter: head.yaml,
+		body: head.body
+	} : {
+		frontmatter: void 0,
+		body: markdown
+	};
+}
+/** Ein einfacher YAML-Wert: mit Anführungszeichen oder ohne. */
+function scalar(value) {
+	if (typeof value !== "string" || !value) return "";
+	if (value.startsWith("\"")) try {
+		return String(JSON.parse(value));
+	} catch {
+		return value;
+	}
+	if (value.startsWith("'") && value.endsWith("'") && value.length > 1) return value.slice(1, -1).replace(/''/g, "'");
+	return value;
+}
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** Wert eines Felds: Text, eine Liste aus `- …`-Zeilen oder `undefined`, wenn es fehlt. */
+function frontmatterField(frontmatter, key) {
+	if (frontmatter === void 0) return void 0;
+	const start = new RegExp(`^${escapeRegExp(key)}:[ \\t]*(.*)$`, "m").exec(frontmatter);
+	if (!start) return void 0;
+	const inline = (start[1] ?? "").trim();
+	if (inline) return inline;
+	const rest = frontmatter.slice(start.index + start[0].length);
+	const list = /^(?:\n[ \t]*-[ \t]+[^\n]+)+/.exec(rest)?.[0];
+	return list ? [...list.matchAll(/^[ \t]*-[ \t]+(.+)$/gm)].map((item) => scalar((item[1] ?? "").trim())) : "";
+}
+function fieldText(frontmatter, key) {
+	const value = frontmatterField(frontmatter, key);
+	return Array.isArray(value) ? "" : scalar(value);
+}
+/** Eine Liste aus dem Frontmatter: `[a, b]`, JSON oder `- …`-Zeilen. */
+function readList(value) {
+	if (Array.isArray(value)) return value.filter(Boolean);
+	if (!value) return [];
+	try {
+		const parsed = JSON.parse(value);
+		if (Array.isArray(parsed)) return parsed.filter((item) => typeof item === "string" || typeof item === "number").map(String).filter(Boolean);
+	} catch {}
+	return value.replace(/^\[|\]$/g, "").split(",").map((item) => item.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
+}
+/** `**Label:** Wert` oder `Label: Wert` im Text eines Tickets. */
+function legacyField(body, label) {
+	return new RegExp(`^(?:\\*\\*)?${escapeRegExp(label)}:(?:\\*\\*)?[ \\t]*([^\\n]+)`, "mi").exec(ticketPart(body))?.[1]?.trim();
+}
+/** Höchstens so viele Nummern ergibt ein Bereich. */
+const MAX_RANGE = 200;
+const pad = (number) => String(number).padStart(2, "0");
+/** Ein Feature-Ordner vor der Nummer, wie in `sessions/28`. */
+const FEATURE_PREFIX = String.raw`[a-z0-9][a-z0-9._-]*`;
+const BLOCKER = new RegExp(String.raw`^#?(?:(${FEATURE_PREFIX})\/#?)?(\d+)$`, "i");
+/**
+* Eine Abhängigkeit als ID: `04` im selben Feature, `sessions/28` in einem anderen.
+* `undefined`, wenn der Text keine ist.
+*/
+function blockerId(raw) {
+	const match = BLOCKER.exec(raw.trim());
+	if (!match?.[2]) return void 0;
+	return match[1] ? `${match[1]}/${pad(match[2])}` : pad(match[2]);
+}
+/** Zerlegt eine ID aus `blockerId` in Feature (fehlt im selben Feature) und Nummer. */
+function splitBlockerId(id) {
+	const slash = id.lastIndexOf("/");
+	return slash < 0 ? { number: id } : {
+		feature: id.slice(0, slash),
+		number: id.slice(slash + 1)
+	};
+}
+/**
+* Die Abhängigkeiten aus `**Blocked by:** 02, 03` und ähnlichem: auch Links wie
+* `[02](…)`, Kommentare in Klammern oder hinter `;`, Bereiche wie `05 bis 09`
+* und Tickets anderer Features als `sessions/28` (auch verlinkt oder in Backticks).
+*/
+function legacyBlockers(line = "") {
+	const ids = /* @__PURE__ */ new Set();
+	const plain = line.replace(new RegExp(String.raw`\[(#?(?:${FEATURE_PREFIX}\/#?)?\d+)\]\([^)]*\)`, "gi"), "$1").replace(/\([^)]*\)/g, "").split(";")[0] ?? "";
+	const range = /^\s*#?(\d+)\s*(?:bis|to|-|–)\s*#?(\d+)\s*$/i.exec(plain);
+	if (range) {
+		const first = Number(range[1]);
+		const last = Number(range[2]);
+		if (last >= first && last - first < MAX_RANGE) for (let id = first; id <= last; id++) ids.add(pad(id));
+		return [...ids];
+	}
+	for (const token of plain.split(",")) {
+		const id = blockerId(token.replace(/`/g, ""));
+		if (id) ids.add(id);
+	}
+	return [...ids];
+}
+/** Das Statuswort vorn, ohne Formatierung: „resolved — siehe unten“ ergibt `resolved`. */
+function statusLineWord(text) {
+	return /^[`*_]*([\w-]+)/.exec(text)?.[1]?.toLowerCase() ?? "";
+}
+/** Der Teil eines Pfads nach `<root>/<feature>/issues/`. */
+function ticketLocation(path) {
+	const parts = path.split("/");
+	const file = parts.at(-1) ?? "";
+	const issues = parts.at(-2);
+	const feature = parts.at(-3);
+	const number = ISSUE_FILE.exec(file)?.[1];
+	if (!feature || issues !== "issues" || number === void 0) return void 0;
+	return {
+		feature,
+		file,
+		number: pad(number)
+	};
+}
+/** Eine Kennung, kein Link, Pfad oder Befehl. Unbekannte Ziele löst erst die Bibliothek auf. */
+function studioLink(value) {
+	const studio = value.trim();
+	return /^[\w.-]{1,100}(?::[\w.-]{1,120})?$/.test(studio) ? { studio } : {};
+}
+/** Liest ein Ticket. `path` relativ zur Umgebung, `hash` vom Leser. */
+function readTicket(path, text, hash) {
+	const location = ticketLocation(path);
+	if (!location) return void 0;
+	const markdown = normalize(text);
+	const { frontmatter, body } = splitMarkdown(markdown);
+	const field = (key) => fieldText(frontmatter, key);
+	const statusText = field("status") || legacyField(body, "Status") || "";
+	const blockedByField = frontmatterField(frontmatter, "blocked_by");
+	return {
+		path,
+		feature: location.feature,
+		number: location.number,
+		title: field("title") || /^#[ \t]+(?:#?\d+:[ \t]*)?(.+)$/m.exec(body)?.[1]?.trim() || location.file.slice(0, -3),
+		description: field("description") || legacyField(body, "What to build") || "",
+		type: (field("type") || legacyField(body, "Type") || "task").toLowerCase(),
+		status: statusLineWord(statusText),
+		statusText,
+		stage: field("stage"),
+		...studioLink(field("studio")),
+		blockedBy: blockedByField === void 0 ? legacyBlockers(legacyField(body, "Blocked by")) : readList(blockedByField).map((value) => blockerId(value) ?? pad(value.replace(/^#/, ""))),
+		criteria: criteriaOf(body),
+		references: [...new Set(readList(frontmatterField(frontmatter, "references")))],
+		sessions: sessionIdsIn(readList(frontmatterField(frontmatter, "sessions"))),
+		archivedFrom: field("archived_from"),
+		resolvedFrom: field("resolved_from"),
+		sunsetFrom: field("sunset_from"),
+		...sectionsOf(body),
+		markdown,
+		hash
+	};
+}
+/** `true` in YAML (Kernschema); alles andere, auch `"true"`, `yes` oder eine Liste, ist aus. */
+const AUTOPILOT_ON = picklist([
+	"true",
+	"True",
+	"TRUE"
+]);
+/**
+* Titel, Beschreibung, ob es eingestellt ist und sein Epic: aus `spec.md`,
+* der Titel ersatzweise aus dem Ordnernamen.
+*/
+function featureInfo(id, spec) {
+	const { frontmatter, body } = splitMarkdown(normalize(spec ?? ""));
+	const sunset = statusLineWord(fieldText(frontmatter, "status") || legacyField(body, "Status") || "") === "sunset";
+	const sunsetReason = sunset ? fieldText(frontmatter, "sunset_reason") || legacyField(body, "Sunset reason") || "" : "";
+	const title = fieldText(frontmatter, "title") || /^#[ \t]+(.+)$/m.exec(body)?.[1]?.trim();
+	const fallback = id.replace(/[-_]+/g, " ").replace(/^./u, (letter) => letter.toUpperCase());
+	const description = fieldText(frontmatter, "description");
+	const epic = fieldText(frontmatter, "epic").trim();
+	const ideas = [...new Set(readList(frontmatterField(frontmatter, "ideas")).filter((id) => /^ideen\/\d{2,}$/.test(id)))];
+	const sessions = sessionIdsIn(readList(frontmatterField(frontmatter, "sessions")));
+	const rawAutopilot = frontmatterField(frontmatter, "autopilot");
+	const autopilot = typeof rawAutopilot === "string" && is(AUTOPILOT_ON, rawAutopilot.replace(/[ \t]+#.*$/, ""));
+	return {
+		title: title || fallback,
+		description,
+		sunset,
+		sunsetReason,
+		epic,
+		...ideas.length && { ideas },
+		...studioLink(fieldText(frontmatter, "studio")),
+		sessions,
+		autopilot
+	};
+}
+
+/** Pfade im Workflow: relativ zur Umgebung, mit `/`, ohne Ausweg nach oben. */
+/** Zeichen, die Windows in Namen verbietet, und ein Leerzeichen oder Punkt am Ende. */
+const FORBIDDEN = /[:<>|"*?\u0000-\u001f]|[ .]$/;
+/** Namen, die Windows für Dateien reserviert. */
+const RESERVED = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\.|$)/i;
+function isReservedName(name) {
+	return RESERVED.test(name);
+}
+/** Ob Windows einen Namen so anlegt und öffnet, wie er dasteht. */
+const isWindowsName = (name) => !FORBIDDEN.test(name) && !isReservedName(name);
+/**
+* Ein relativer Pfad in der Umgebung in der Form `a/b/c`, sonst `undefined`.
+* `''` ist die Umgebung selbst und gilt nur mit `allowEmpty`. Abgewiesen
+* werden absolute Pfade, `..`, leere Teile und Namen, die Windows nicht kennt.
+*/
+function relativePath(value, allowEmpty = false) {
+	const path = value.trim().replace(/\\/g, "/").replace(/^(\.\/)+/, "").replace(/\/+$/, "");
+	if (!path) return allowEmpty ? "" : void 0;
+	if (path.startsWith("/") || /^[a-z]:/i.test(path)) return void 0;
+	const parts = path.split("/");
+	return parts.every(isWindowsName) ? childEntry("", ...parts) : void 0;
+}
+
+/** Der Ordner der Ideen im Basisordner (ADR 0036); er ist kein Bereich. */
+const IDEAS_FOLDER = "ideen";
+/** Unterordner und Dateien eines Ordners, ohne versteckte Einträge; Verweise zählen zu beiden (der Port prüft sie beim Lesen). */
+function visibleEntries(entries) {
+	const visible = entries.filter(({ name }) => !name.startsWith("."));
+	return {
+		folders: visible.filter(({ kind }) => kind === "folder" || kind === "link").map(({ name }) => name).sort(),
+		files: visible.filter(({ kind }) => kind === "file" || kind === "link").map(({ name }) => name).sort()
+	};
+}
+/** Die Ordner im Basisordner, die ein Bereich sein können; ob sie es sind, sagt `featureShape` nach ihrer Auflistung. */
+const areaFolders = (base) => base.folders.filter((name) => name !== IDEAS_FOLDER);
+/** Was im Feature-Ordner liegt; `undefined`, wenn er kein Feature ist (ohne `spec.md`, `map.md` und `issues/`). */
+function featureShape(entries, issueEntries) {
+	const hasSpec = entries.files.includes("spec.md");
+	const hasMap = entries.files.includes("map.md");
+	if (!hasSpec && !hasMap && !issueEntries) return void 0;
+	return {
+		hasSpec,
+		hasMap,
+		issueEntries
+	};
+}
+/** Die Ticketdateien (`NN-slug.md`) aus der Auflistung von `issues/`; leer ohne den Ordner. */
+const ticketFiles = (issueEntries) => (issueEntries?.files ?? []).filter((name) => ISSUE_FILE.test(name));
+
+/**
+* Liest Dateien des Projekts, in dem das Kit liegt, und nur dort: Ein geklontes Projekt ist fremder Inhalt, und ein
+* Verweis darin (etwa auf einen Schlüssel im Benutzerordner) darf nicht in der Ausgabe landen. Darum gilt wie auf dem
+* Board der Pfad nach dem Auflösen aller Verweise. Schreibt nichts.
+*/
+/** Größer ist keine Datei, die ein Mensch pflegt; dieselbe Grenze wie auf dem Board. */
+const MAX_BYTES = 1e6;
+/** Warum sich eine Datei nicht lesen ließ, je als Wort für Menschen. */
+const problemWords = {
+	missing: "fehlt",
+	outside: "führt aus dem Projekt hinaus",
+	"not-folder": "ist kein Ordner",
+	"not-file": "ist keine Datei",
+	"too-large": "ist zu groß",
+	"not-text": "ist kein Text in UTF-8",
+	invalid: "ist nicht gültig",
+	version: "hat eine unbekannte Fassung",
+	unreadable: "lässt sich nicht öffnen"
+};
+function reasonOf(error) {
+	const code = error instanceof Error && "code" in error ? error.code : void 0;
+	return code === "ENOENT" || code === "ENOTDIR" ? "missing" : "unreadable";
+}
+const kindOf = (entry) => entry.isSymbolicLink() ? "link" : entry.isDirectory() ? "folder" : entry.isFile() ? "file" : "other";
+/** Die Dateien des Projekts unter `folder` (absolut). */
+function projectFiles(folder) {
+	const root = realpathSync(folder);
+	const platform = pathPlatformFor(process.platform);
+	/** Ruft `read` mit dem echten Pfad, wenn er im Projekt liegt; ein Fehler des Systems wird zum Grund. */
+	function inside(path, read) {
+		try {
+			const target = realpathSync(join(root, path));
+			return containsPath(root, target, platform) ? read(target) : { reason: "outside" };
+		} catch (error) {
+			return { reason: reasonOf(error) };
+		}
+	}
+	return {
+		name: basename(root),
+		text: (path) => inside(path, (target) => {
+			const { size, isFile } = statOf(target);
+			if (!isFile) return { reason: "not-file" };
+			if (size > MAX_BYTES) return { reason: "too-large" };
+			return decoded(readFileSync(target));
+		}),
+		entries: (path) => inside(path, (target) => statOf(target).isFolder ? visibleEntries(readdirSync(target, { withFileTypes: true }).map((entry) => ({
+			name: entry.name,
+			kind: kindOf(entry)
+		}))) : { reason: "not-folder" })
+	};
+}
+function statOf(target) {
+	const stat = statSync(target);
+	return {
+		size: stat.size,
+		isFile: stat.isFile(),
+		isFolder: stat.isDirectory()
+	};
+}
+function decoded(bytes) {
+	try {
+		return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes) };
+	} catch {
+		return { reason: "not-text" };
+	}
+}
+
+/** Wo das Kit im Projekt liegt. */
+const KIT_FILE = ".minimap/kit.mjs";
+const MARKER = "// Minimap Projekt-Kit";
+const HEAD = new RegExp(`^${MARKER} · Fassung (\\d+) · SHA-256 ab Zeile 2: ([0-9a-f]{64})$`);
+/**
+* Was der Kopf einer Datei nennt, und `content`, der Text ab Zeile 2, über den die Prüfsumme geht; `undefined`
+* ohne den Marker. Windows-Zeilenenden (Git mit `autocrlf`) zählen nicht als Änderung.
+*/
+function readKitHead(text) {
+	const lf = text.replace(/\r\n/g, "\n");
+	const end = lf.indexOf("\n");
+	const [, version, checksum] = HEAD.exec(lf.slice(0, end < 0 ? void 0 : end)) ?? [];
+	if (version === void 0 || checksum === void 0) return void 0;
+	return {
+		version: Number(version),
+		checksum,
+		content: end < 0 ? "" : lf.slice(end + 1)
+	};
+}
+
+/** `version` und `hilfe`: über das Kit selbst, ohne das Projekt zu lesen. */
+/** Die Zeilen der Hilfe, auch für einen falschen Aufruf. */
+const helpText = (commands) => {
+	const calls = commands.map(({ name, usage, purpose }) => ({
+		call: `${name} ${usage}`.trim(),
+		purpose
+	}));
+	const width = Math.max(...calls.map(({ call }) => call.length));
+	return [
+		`Aufruf: node ${KIT_FILE} <befehl> [--json]`,
+		"",
+		...calls.map(({ call, purpose }) => `  ${call.padEnd(width)}  ${purpose}`),
+		"",
+		"Exit-Code: 0, 1 bei unlesbaren Dateien, 2 bei falschem Aufruf. Das Kit liest nur."
+	].join("\n");
+};
+const helpCommand = {
+	name: "hilfe",
+	usage: "",
+	purpose: "Diese Übersicht",
+	arguments: [0, 0],
+	options: {},
+	run: (_call, { commands }) => ({
+		data: { commands: commands.map(({ name, usage, purpose }) => ({
+			name,
+			usage,
+			purpose
+		})) },
+		text: helpText(commands)
+	})
+};
+const versionCommand = {
+	name: "version",
+	usage: "",
+	purpose: "Fassung und Prüfsumme des Kits",
+	arguments: [0, 0],
+	options: {},
+	run(_call, { kit }) {
+		const head = readKitHead(kit);
+		if (!head) return {
+			data: { state: "changed" },
+			text: "Der Kopf der Datei fehlt: Sie ist geändert."
+		};
+		const unchanged = createHash("sha256").update(head.content).digest("hex") === head.checksum;
+		return {
+			data: {
+				version: head.version,
+				checksum: head.checksum,
+				state: unchanged ? "unchanged" : "changed"
+			},
+			text: [
+				`Projekt-Kit, Fassung ${head.version}`,
+				`SHA-256 ab Zeile 2: ${head.checksum}`,
+				`Inhalt: ${unchanged ? "unverändert" : "geändert, passt nicht zur Prüfsumme"}`
+			].join("\n")
+		};
+	}
+};
+
+/** Regeln des Boards: Spalte, Blockaden, Zähler und was mit einem Ticket geht. */
+const isClosed = (ticket) => ticket.status === "resolved";
+const isArchived = (ticket) => ticket.status === "archived";
+/** Erledigt für Abhängigkeiten: geschlossen, auch wenn es danach archiviert wurde. */
+const isDone = (ticket) => isClosed(ticket) || isArchived(ticket) && statusLineWord(ticket.archivedFrom) === "resolved";
+/** Ist das Ticket noch in der Triage, also ungeklärt oder ohne alle Angaben? */
+const inTriage = (ticket) => ticket.status === "needs-triage" || ticket.status === "needs-info";
+/** Die Spalte, die die Zuordnung für den Status nennt, sonst die Auffangspalte. */
+function statusColumn(status, config) {
+	const mapped = config.mapping[status];
+	return mapped && config.columns.some(({ id }) => id === mapped) ? mapped : config.fallback;
+}
+/**
+* Die Spalte eines Tickets. `resolved` hat Vorrang, dann `needs-triage` und
+* `needs-info` (workflow-board/44): Setzt eine Session einen davon, steht die
+* Karte in der Spalte dieses Status, auch wenn `stage` eine andere nennt.
+* Sonst `stage`, wenn es die Spalte gibt, dann die Zuordnung des
+* Tracker-Status, sonst die Auffangspalte.
+*/
+function columnOf(ticket, config) {
+	if (isClosed(ticket)) return config.mapping.resolved;
+	if (inTriage(ticket)) return statusColumn(ticket.status, config);
+	if (config.columns.some(({ id }) => id === ticket.stage) && ticket.stage !== config.mapping.resolved) return ticket.stage;
+	return statusColumn(ticket.status, config);
+}
+/**
+* Die offenen oder fehlenden Abhängigkeiten, im selben Feature und in anderen.
+* Eine Regel für Board, Details, „Session starten“, Schließen und Autopilot
+* (always-on-agents Q50, Q58): Erledigt ist nur, was es im Hauptordner ist.
+* Eine Fassung aus einem Worktree zählt nur, wenn ihr Pfad in `doneInMain`
+* (`WorkflowSnapshot.doneInMain`) steht, ihr Stand im ungemergten Worktree nicht.
+*/
+function openBlockers(ticket, tickets, doneInMain) {
+	const done = (blocker) => blocker.worktree === void 0 ? isDone(blocker) : doneInMain.includes(blocker.path);
+	return ticket.blockedBy.map((id) => {
+		const { feature = ticket.feature, number } = splitBlockerId(id);
+		return {
+			id,
+			feature,
+			number,
+			elsewhere: feature !== ticket.feature,
+			ticket: tickets.find((other) => other.feature === feature && other.number === number && other.path !== ticket.path)
+		};
+	}).filter(({ ticket: blocker }) => !blocker || !done(blocker));
+}
+/** `all`: alle Tickets, für Blocker in anderen Features; `doneInMain` wie bei `openBlockers`. */
+function countTickets(tickets, all, doneInMain) {
+	let closed = 0;
+	let blocked = 0;
+	let archived = 0;
+	for (const ticket of tickets) if (isArchived(ticket)) archived++;
+	else if (isClosed(ticket)) closed++;
+	else if (openBlockers(ticket, all, doneInMain).length) blocked++;
+	return {
+		open: tickets.length - closed - archived,
+		blocked,
+		closed,
+		archived
+	};
+}
+const indexOf = (config, id) => config.columns.findIndex((column) => column.id === id);
+/**
+* Ist das die Spalte „Nachprüfen“? Gemeint sind die Spalten rechts der
+* Zielspalte beim Session-Start (`sessionTarget`) bis vor die geschlossene;
+* ohne Zielspalte die eine Spalte direkt vor der geschlossenen. Nie eine
+* Spalte, in die ein Status zur Triage oder zum Bauen führt, und nie die
+* Auffangspalte. In der Vorgabe ist das „Nachprüfen“.
+*/
+function isReviewColumn(column, config) {
+	const { mapping } = config;
+	if ([
+		mapping.resolved,
+		config.fallback,
+		mapping["needs-triage"],
+		mapping["needs-info"],
+		mapping["ready-for-agent"],
+		mapping.claimed
+	].includes(column)) return false;
+	const at = indexOf(config, column);
+	if (at < 0) return false;
+	const target = config.sessionTarget ? indexOf(config, config.sessionTarget) : -1;
+	if (target >= 0) return at > target;
+	return at === indexOf(config, mapping.resolved) - 1;
+}
+/**
+* Die Spalte „Nachprüfen“, in die eine Bau-Session ein umgesetztes Ticket
+* stellt (workflow-board/40): die erste Spalte, für die `isReviewColumn` gilt.
+* `undefined`, wenn die Konfiguration keine hat.
+*/
+function reviewColumn(config) {
+	return config.columns.find(({ id }) => isReviewColumn(id, config));
+}
+function sessionPhase(ticket, config) {
+	if (ticket.status === "needs-triage") return "triage";
+	if (ticket.status === "needs-info") return "clarify";
+	if (ticket.status === "ready-for-human") return "human";
+	return config && isReviewColumn(columnOf({
+		status: ticket.status,
+		stage: ticket.stage ?? ""
+	}, config), config) ? "review" : "build";
+}
+
+/** Ist der Wert ein Objekt (kein `null`, keine Liste)? Der eine Helfer dafür. */
+const isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+
+const appVariables = [{
+	id: "date",
+	names: {
+		de: "datum",
+		en: "date"
+	},
+	description: "date",
+	context: "app",
+	uses: [{ use: "start" }, { use: "cli" }],
+	resolve: ({ date }) => date
+}, {
+	id: "language",
+	names: {
+		de: "sprache",
+		en: "language"
+	},
+	description: "language",
+	context: "app",
+	uses: [{ use: "start" }, { use: "cli" }],
+	resolve: ({ language }) => language
+}];
+
+const environmentVariables = [{
+	id: "project",
+	names: {
+		de: "projekt",
+		en: "project"
+	},
+	description: "project",
+	context: "environment",
+	uses: [
+		{ use: "setup" },
+		{ use: "start" },
+		{ use: "cli" }
+	],
+	resolve: ({ setup, environment }) => setup?.project ?? environment?.name
+}, {
+	id: "environment",
+	names: {
+		de: "umgebung",
+		en: "environment"
+	},
+	description: "environment",
+	context: "environment",
+	uses: [{ use: "start" }, { use: "cli" }],
+	resolve: ({ environment }) => environment?.path
+}];
+
+const labels = {
+	de: {
+		references: "Dateireferenzen:",
+		featureDocs: "die Dokumentation zum Feature",
+		description: "Bisherige Beschreibung:",
+		epicDescription: "Beschreibung:",
+		noFeatures: "noch keine Features"
+	},
+	en: {
+		references: "File references:",
+		featureDocs: "the feature documentation",
+		description: "Description so far:",
+		epicDescription: "Description:",
+		noFeatures: "no features yet"
+	}
+};
+const labelsOf = (language) => labels[language ?? "de"];
+
+/** Die Variablen einer Session im Epic (Einstieg `epic-session`, workflow-board/57) und der Titel des Epics. */
+const epicVariables = [
+	{
+		id: "epic",
+		names: {
+			de: "epic",
+			en: "epic"
+		},
+		description: "epic",
+		context: "epic",
+		uses: [{ use: "epic-session" }],
+		resolve: ({ epic }) => epic?.id
+	},
+	{
+		id: "epic-title",
+		names: {
+			de: "epic-titel",
+			en: "epic-title"
+		},
+		description: "epicTitle",
+		context: "epic",
+		uses: [
+			{ use: "ticket-session" },
+			{ use: "board-session" },
+			{ use: "epic-session" }
+		],
+		resolve: ({ epic, feature, config }) => {
+			if (epic) return epic.title;
+			const id = feature?.epic;
+			return id ? config?.epics.find((entry) => entry.id === id)?.title ?? id : void 0;
+		}
+	},
+	{
+		id: "features",
+		names: {
+			de: "features",
+			en: "features"
+		},
+		description: "features",
+		context: "epic",
+		uses: [{ use: "epic-session" }],
+		resolve: ({ epic, language }) => epic && (epic.features.length ? epic.features.map(({ title, path, hasSpec }) => `- ${title}: ${hasSpec ? `${path}/spec.md` : `${path}/`}`).join("\n") : `- (${labelsOf(language).noFeatures})`)
+	}
+];
+
+/**
+* Die Variablen eines Features: neues Feature, Board des Features und, für Titel und Beschreibung, Epic.
+* `name` bleibt ein eigener Eintrag, kein Alias: Er heißt im Feature dessen Titel, im Epic dessen Titel,
+* und als Alias von `feature` und `epic-titel` zugleich gehörte ein Name zwei Variablen (cli-aufrufe/36).
+*/
+const featureVariables = [
+	{
+		id: "spec",
+		names: {
+			de: "spezifikation",
+			en: "spec"
+		},
+		description: "spec",
+		context: "feature",
+		uses: [
+			{ use: "ticket-session" },
+			{ use: "feature-session" },
+			{ use: "board-session" }
+		],
+		resolve: ({ newFeature, feature, language }) => newFeature ? `${newFeature.path}/spec.md` : feature?.hasSpec ? `${feature.path}/spec.md` : labelsOf(language).featureDocs
+	},
+	{
+		id: "name",
+		names: {
+			de: "name",
+			en: "name"
+		},
+		description: "name",
+		context: "feature",
+		uses: [
+			{ use: "feature-session" },
+			{ use: "board-session" },
+			{ use: "epic-session" }
+		],
+		resolve: ({ newFeature, epic, feature }) => newFeature?.title ?? epic?.title ?? feature?.title
+	},
+	{
+		id: "folder",
+		names: {
+			de: "ordner",
+			en: "folder"
+		},
+		description: "folder",
+		context: "feature",
+		uses: [{
+			use: "feature-session",
+			required: true
+		}, {
+			use: "board-session",
+			required: true
+		}],
+		resolve: ({ newFeature, feature }) => newFeature?.path ?? feature?.path
+	},
+	{
+		id: "feature",
+		names: {
+			de: "feature",
+			en: "feature"
+		},
+		description: "feature",
+		context: "feature",
+		uses: [
+			{ use: "ticket-session" },
+			{ use: "feature-session" },
+			{ use: "board-session" }
+		],
+		resolve: ({ newFeature, feature }) => newFeature?.title ?? feature?.title
+	},
+	{
+		id: "feature-folder",
+		names: {
+			de: "feature-ordner",
+			en: "feature-folder"
+		},
+		description: "featureFolder",
+		context: "feature",
+		uses: [
+			{ use: "ticket-session" },
+			{ use: "feature-session" },
+			{ use: "board-session" }
+		],
+		resolve: ({ newFeature, feature }) => newFeature?.path ?? feature?.path
+	},
+	{
+		id: "description",
+		names: {
+			de: "beschreibung",
+			en: "description"
+		},
+		description: "description",
+		context: "feature",
+		uses: [{ use: "feature-session" }, { use: "epic-session" }],
+		resolve: ({ newFeature, epic, language }) => {
+			const words = labelsOf(language);
+			const [label, text] = newFeature ? [words.description, newFeature.description] : epic ? [words.epicDescription, epic.description] : [];
+			if (text === void 0) return void 0;
+			return text.trim() ? `${label} ${text.trim()}\n\n` : "";
+		}
+	}
+];
+
+const gitVariables = [{
+	id: "branch",
+	names: {
+		de: "branch",
+		en: "branch"
+	},
+	description: "branch",
+	context: "git",
+	uses: [
+		{ use: "worktree" },
+		{ use: "start" },
+		{ use: "cli" }
+	],
+	resolve: ({ worktree, git }) => worktree?.branch ?? git?.branch
+}, {
+	id: "base",
+	names: {
+		de: "base",
+		en: "base"
+	},
+	description: "base",
+	context: "git",
+	uses: [
+		{ use: "worktree" },
+		{ use: "start" },
+		{ use: "cli" }
+	],
+	resolve: ({ worktree, git }) => worktree?.base ?? git?.base
+}];
+
+const providerVariables = [{
+	id: "provider",
+	names: {
+		de: "anbieter",
+		en: "provider"
+	},
+	description: "provider",
+	context: "provider",
+	uses: [{ use: "start" }, { use: "cli" }],
+	resolve: ({ provider }) => provider
+}, {
+	id: "model",
+	names: {
+		de: "modell",
+		en: "model"
+	},
+	description: "model",
+	context: "provider",
+	uses: [{ use: "start" }, { use: "cli" }],
+	resolve: ({ model }) => model
+}];
+
+const setupVariables = [{
+	id: "tickets",
+	names: {
+		de: "tickets",
+		en: "tickets"
+	},
+	description: "tickets",
+	context: "environment",
+	uses: [{ use: "setup" }],
+	resolve: ({ setup }) => setup?.tickets
+}, {
+	id: "section",
+	names: {
+		de: "section",
+		en: "section"
+	},
+	description: "section",
+	context: "environment",
+	uses: [{ use: "setup-agents" }],
+	takesLineEnd: true,
+	resolve: ({ setup }) => setup?.section
+}];
+
+const planningTasks = {
+	de: "\n\nSchlage beim Grilling und beim Anlegen von Tickets für jedes Kriterium eine Prüfung mit erwartetem Ergebnis vor. Stimme die Prüftiefe mit mir nach Risiko ab. Nutze standard für die vereinbarte Prüfung, review zusätzlich für eine unabhängige Review und critical zusätzlich für eine menschliche Bestätigung. Schreibe direkt unter das Kriterium eine eigene Zeile `  - Prüfung: <Art> · <Erwartung> · <Referenz>`. Referenz ist manual, studio oder workflow:ID@Version. Keine Befehle, keine Freigabe und kein Beleg.",
+	en: "\n\nWhen grilling or drafting tickets, propose a check and expected outcome for each criterion. Agree on depth with me based on risk. Use standard for the planned check, review to add independent review and critical to require human confirmation as well. Add one line directly below the criterion in the form `  - Prüfung: <Art> · <Erwartung> · <Referenz>`. The reference is manual, studio or workflow:ID@Version. Never include a command. A plan grants no permission and counts as no evidence."
+};
+const verdictLines = "`- <Datum>, Review: abnehmen — <Begründung>` / `- <Datum>, Review: zurückgeben — <Begründung>`";
+const reviewTasks = {
+	de: `Prüfe nach, was umgesetzt wurde, setze nichts Neues um. Prüfe den Commit und jedes abgehakte Kriterium mit seinem Beleg selbst. Lass Ticket und Code unverändert. Nur der Nutzer schließt das Ticket. Gib für ## Comments genau eine Zeile mit heutigem Datum (JJJJ-MM-TT) und Begründung zurück. Wähle die passende Form aus ${verdictLines}.`,
+	en: `Review what was implemented. Check the commit and verify every ticked criterion and its evidence yourself. Leave the ticket and code unchanged. Only the user closes the ticket. Return one line for ## Comments with today's date (YYYY-MM-DD) and your reason. Keep the verdict words as shown in ${verdictLines}.`
+};
+/** Was je Ticket-Typ zu tun ist. */
+const tasks = {
+	de: {
+		grilling: "Kläre die offene Frage gemeinsam mit mir. Halte die Antwort im Ticket und die Entscheidung in der Karte fest." + planningTasks.de,
+		research: "Recherchiere die Frage anhand von Primärquellen. Halte Befunde und offene Punkte im Ticket fest.",
+		prototype: "Baue einen Clickdummy für die Frage im Ticket. Notiere, was sich damit prüfen lässt.",
+		review: "Prüfe Commit, Kriterien und Prüfberichte. Halte fest, was noch von Hand geprüft werden muss.",
+		task: "Setze das Ticket um. Prüfe die Abnahmekriterien und halte die Ergebnisse im Ticket fest.",
+		bug: "Behebe den Fehler im Ticket. Stelle ihn zuerst mit den Schritten nach und schreibe einen Test, der an ihm scheitert. Behebe dann die Ursache, prüfe die Abnahmekriterien und halte Ursache und Ergebnis im Ticket fest."
+	},
+	en: {
+		grilling: "Resolve the open question together with me. Record the answer in the ticket and the decision in the map." + planningTasks.en,
+		research: "Research the question using primary sources. Record findings and open points in the ticket.",
+		prototype: "Build a clickable prototype for the question in the ticket. Note what it lets us check.",
+		review: "Review the commit, criteria and test reports. Record what still needs a manual check.",
+		task: "Implement the ticket. Check the acceptance criteria and record the results in the ticket.",
+		bug: "Fix the bug in the ticket. First reproduce it with the steps and write a test that fails because of it. Then fix the cause, check the acceptance criteria and record the cause and the result in the ticket."
+	}
+};
+/**
+* Was die Phase vor dem Typ verlangt (`sessionPhase`, docs/agents/triage-labels.md):
+* Ein Ticket in der Triage wird geklärt, nicht umgesetzt; eines in
+* „Nachprüfen“ wird geprüft. Erst beim Bauen zählt der Auftrag des Typs.
+*/
+const phaseTasks = {
+	de: {
+		review: reviewTasks.de,
+		triage: "Triagiere das Ticket nach docs/agents/triage-labels.md, setze es noch nicht um. Prüfe es gegen Spezifikation und Karte und kläre offene Punkte mit mir, immer nur eine Frage auf einmal. Schärfe Beschreibung und Abnahmekriterien und setze danach den Status: ready-for-agent, ready-for-human, needs-info oder wontfix." + planningTasks.de,
+		clarify: "Dem Ticket fehlen Angaben, setze es noch nicht um. Frag mich danach, immer nur eine Frage auf einmal, halte die Antworten im Ticket fest und triagiere es danach neu nach docs/agents/triage-labels.md.",
+		human: "Das Ticket ist für die Umsetzung durch einen Menschen vorgesehen (ready-for-human). Setze es nicht selbstständig um: Unterstütze mich mit Erklärungen, Hinweisen und Prüfungen, wenn ich darum bitte."
+	},
+	en: {
+		review: reviewTasks.en,
+		triage: "Triage the ticket following docs/agents/triage-labels.md; do not implement it yet. Check it against the spec and the map and resolve open points with me, one question at a time. Sharpen the description and acceptance criteria, then set the status: ready-for-agent, ready-for-human, needs-info or wontfix." + planningTasks.en,
+		clarify: "The ticket is missing information; do not implement it yet. Ask me for it, one question at a time, record the answers in the ticket and then triage it again following docs/agents/triage-labels.md.",
+		human: "The ticket is meant to be implemented by a human (ready-for-human). Do not implement it on your own: support me with explanations, pointers and checks when I ask."
+	}
+};
+/**
+* Wie eine Bau-Session endet (workflow-board/40): Sie hakt ab, was erfüllt ist,
+* und stellt das Ticket in die Spalte „Nachprüfen“, statt es zu schließen.
+* Geschlossen wird nach der Nachprüfung. Gilt für Tickets, die etwas
+* umsetzen (`task`, `bug`), und nur, wenn die Konfiguration eine solche
+* Spalte hat; sonst bleibt der Auftrag des Typs, wie er ist.
+*/
+const buildEnds = {
+	de: (title, id) => `Hake danach jedes erfüllte und geprüfte Kriterium ab und stelle das Ticket in die Spalte „${title}“: Setze im Frontmatter stage: ${id}. Setze den Status nicht auf resolved; geschlossen wird erst nach der Nachprüfung.`,
+	en: (title, id) => `Then tick every criterion that is met and checked, and move the ticket to the column "${title}": set stage: ${id} in the frontmatter. Do not set the status to resolved; the ticket is closed only after the review.`
+};
+/** Die Typen, deren Bau-Session in „Nachprüfen“ endet. */
+const implementing = /* @__PURE__ */ new Set(["task", "bug"]);
+/** Der Auftrag nach Phase und Typ, mit dem Weg nach „Nachprüfen“ bei einer Bau-Session. */
+function taskFor(ticket, phase, config, language) {
+	if (phase === "build") {
+		const type = tasks[language][ticket.type] ? ticket.type : "task";
+		const task = tasks[language][type];
+		const review = reviewColumn(config);
+		return implementing.has(type) && review ? `${task} ${buildEnds[language](review.title, review.id)}` : task;
+	}
+	return phaseTasks[language][phase];
+}
+
+/** Die Variablen einer Sitzung im Ticket. Werte samt Formatierung, wie sie heute in die Vorlage gehen. */
+const ticketVariables = [
+	{
+		id: "file",
+		names: {
+			de: "datei",
+			en: "file"
+		},
+		description: "file",
+		context: "ticket",
+		uses: [{
+			use: "ticket-session",
+			required: true
+		}, { use: "free-session" }],
+		resolve: ({ ticket, file }) => ticket?.path ?? file
+	},
+	{
+		id: "ticket",
+		names: {
+			de: "ticket",
+			en: "ticket"
+		},
+		description: "ticket",
+		context: "ticket",
+		uses: [{ use: "ticket-session" }, { use: "feature-session" }],
+		resolve: ({ ticket, newFeature }) => ticket?.path ?? (newFeature && (newFeature.ticket ?? `${newFeature.path}/spec.md`))
+	},
+	{
+		id: "references",
+		names: {
+			de: "referenzen",
+			en: "references"
+		},
+		description: "references",
+		context: "ticket",
+		uses: [{ use: "ticket-session" }],
+		resolve: ({ ticket, language }) => ticket && (ticket.references.length ? `${labelsOf(language).references}\n${ticket.references.map((path) => `- ${path}`).join("\n")}\n\n` : "")
+	},
+	{
+		id: "task",
+		names: {
+			de: "auftrag",
+			en: "task"
+		},
+		description: "task",
+		context: "ticket",
+		uses: [{
+			use: "ticket-session",
+			required: true
+		}],
+		resolve: ({ ticket, config, language }) => ticket && config && taskFor(ticket, sessionPhase(ticket, config), config, language ?? "de")
+	},
+	{
+		id: "ticket-title",
+		names: {
+			de: "ticket-titel",
+			en: "ticket-title"
+		},
+		description: "ticketTitle",
+		context: "ticket",
+		uses: [{ use: "ticket-session" }],
+		resolve: ({ ticket }) => ticket?.title
+	},
+	{
+		id: "ticket-status",
+		names: {
+			de: "ticket-status",
+			en: "ticket-status"
+		},
+		description: "ticketStatus",
+		context: "ticket",
+		uses: [{ use: "ticket-session" }],
+		resolve: ({ ticket }) => ticket?.status
+	},
+	{
+		id: "ticket-type",
+		names: {
+			de: "ticket-typ",
+			en: "ticket-type"
+		},
+		description: "ticketType",
+		context: "ticket",
+		uses: [{ use: "ticket-session" }],
+		resolve: ({ ticket }) => ticket?.type
+	},
+	{
+		id: "column",
+		names: {
+			de: "spalte",
+			en: "column"
+		},
+		description: "column",
+		context: "ticket",
+		uses: [{ use: "ticket-session" }],
+		resolve: ({ ticket, config }) => {
+			if (!ticket || !config) return void 0;
+			const id = columnOf(ticket, config);
+			return config.columns.find((column) => column.id === id)?.title ?? id;
+		}
+	}
+];
+
+const worktreeVariables = [{
+	id: "worktree",
+	names: {
+		de: "worktree",
+		en: "worktree"
+	},
+	description: "worktree",
+	context: "worktree",
+	uses: [{ use: "worktree" }, { use: "start" }],
+	resolve: ({ worktree }) => worktree?.name
+}];
+
+/**
+* Das Verzeichnis aller Vorlagenvariablen (ADR 0046): jede einmal, mit Namen
+* in de und en, Beschreibung im Katalog der UI, Kontext, Orten und Resolver.
+* Eine neue Variable ist ein Eintrag in einer der Dateien je Kontext und ein
+* Text unter `templateVariables` im Katalog; `registry.test.ts` prüft jeden.
+*/
+const templateVariables = [
+	...ticketVariables,
+	...featureVariables,
+	...epicVariables,
+	...worktreeVariables,
+	...gitVariables,
+	...environmentVariables,
+	...setupVariables,
+	...appVariables,
+	...providerVariables
+];
+const byName = new Map(templateVariables.flatMap((variable) => [
+	variable.names.de,
+	variable.names.en,
+	...variable.aliases ?? []
+].map((name) => [name, variable])));
+
+/**
+* Die Priorität im Feature Backlog (workflow-board/60; Q87, Q93 in
+* `.scratch/always-on-agents/specs/rechneruebergreifend.md`, ändert
+* workflow-board/48 Entscheidung 6): Die Reihenfolge steht als Listen von
+* Feature-IDs in der Workflow-Konfiguration, `features` je Eintrag in `epics`
+* und `looseFeatures` für Features ohne Epic; die Reihenfolge der Epics ist die
+* Liste `epics` selbst. Was in keiner Liste steht, kommt ans Ende, alphabetisch
+* nach Titel. Die Zuordnung zum Epic bleibt `epic:` in der `spec.md`: Eine ID in
+* der Liste eines anderen Epics zählt nicht, ein Feature, das sein Epic
+* gewechselt hat, steht deshalb am Ende seines neuen Epics.
+*
+* Feature Backlog und Seitenleiste ordnen mit diesen Funktionen; das Abholen
+* des Autopiloten folgt ihnen mit always-on-agents/21 (bis dahin alphabetisch).
+*/
+/** So viele IDs hält eine Liste höchstens; der Rest fällt weg. */
+const MAX_PRIORITY_FEATURES = 1e3;
+/** Eine Feature-ID ist ein Ordnername, mit derselben Grenze wie im Vertrag. */
+const MAX_FEATURE_ID = 200;
+const featureId = pipe(string(), nonEmpty(), maxLength(200));
+/**
+* Eine Liste von Feature-IDs aus der Datei: die gültigen in ihrer Reihenfolge,
+* jede nur einmal; ungültige Einträge fallen weg, ohne Liste ist sie leer.
+*/
+function featureIdList(raw) {
+	if (!Array.isArray(raw)) return [];
+	const ids = /* @__PURE__ */ new Set();
+	for (const entry of raw) if (is(featureId, entry)) ids.add(entry);
+	return [...ids].slice(0, MAX_PRIORITY_FEATURES);
+}
+/**
+* Alphabetisch nach Titel mit fester Sprache, damit jeder Rechner gleich ordnet
+* (mit always-on-agents/21 holt der Autopilot danach ab); gleiche Titel nach ID.
+*/
+const collator = new Intl.Collator("en");
+
+const maxContextBytes = 16777216;
+const extensions = "txt|md|log|csv|tsv|json|xml|html|css|js|ts|vue|py|rs|go|java|yaml|yml|toml|docx|xlsx|png|jpg|jpeg|webp".replace(/[a-z]/g, (letter) => "[" + letter + letter.toUpperCase() + "]");
+const fileName = new RegExp(String.raw`^[^\\/:*?"<>|]+\.(?:${extensions})$`);
+const attachmentName = pipe(string(), maxLength(200), check((name) => Array.from(name).every((char) => char.charCodeAt(0) >= 32)), regex(fileName));
+const text = pipe(string(), maxLength(4 * Math.ceil(maxContextBytes / 3) + 32));
+const attachments = optional(pipe(array(strictObject({
+	name: attachmentName,
+	text
+})), maxLength(8), check((items) => items.reduce((size, item) => size + item.text.length, 0) <= 4 * Math.ceil(maxContextBytes / 3) + 256)));
+const contents = optional(pipe(array(strictObject({
+	index: pipe(number(), safeInteger(), minValue(0)),
+	text
+})), maxLength(50)));
+const skillId = pipe(string(), maxLength(128), regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/));
+
+/**
+* Eingabemodell der Prompts (cli-aufrufe/14, ADR 0046): ein Modell für alle Wege, aus Nutzertext, Verweisen (Pfad,
+* Ausschnitt, Inhalt), Bildern (Art, Bytes) und Skills (ID, Anweisung). Die Kodierer je Anbieter übersetzen es in
+* ihren Draht; hier steht nur, was gültig ist. Gelesen mit Valibot, Fehler als Grund, nie als Ausnahme.
+*/
+const IMAGE_KINDS = [
+	"png",
+	"jpeg",
+	"webp"
+];
+/** Die Art nach den ersten Bytes, wie heute beim nativen Chat: PNG, JPEG, WebP; sonst `undefined`. */
+function imageKindOf(bytes) {
+	const starts = (offset, ...expected) => expected.every((byte, index) => bytes[offset + index] === byte);
+	if (starts(0, 137, 80, 78, 71, 13, 10, 26, 10)) return "png";
+	if (starts(0, 255, 216, 255)) return "jpeg";
+	if (starts(0, 82, 73, 70, 70) && starts(8, 87, 69, 66, 80)) return "webp";
+}
+/** Steuerzeichen: unter U+0020, DEL und C1 (U+007F bis U+009F), wie `app/workflow-prompt.ts`. */
+function isControlCharacter(char) {
+	const code = char.charCodeAt(0);
+	return code < 32 || code >= 127 && code <= 159;
+}
+const withoutControls = (text) => !Array.from(text).some(isControlCharacter);
+const line = pipe(number(), safeInteger(), minValue(1));
+const reference = strictObject({
+	path: pipe(string(), nonEmpty(), maxLength(1024), check(withoutControls)),
+	/** Zeilen `from` bis `to`, ab 1; ohne Ausschnitt die ganze Datei. */
+	excerpt: optional(pipe(strictObject({
+		from: line,
+		to: line
+	}), check(({ from, to }) => from <= to))),
+	content: pipe(string(), check((text) => !text.includes("\0")))
+});
+const image = pipe(strictObject({
+	kind: picklist(IMAGE_KINDS),
+	bytes: instance(Uint8Array)
+}), check(({ kind, bytes }) => imageKindOf(bytes) === kind));
+const skill = strictObject({
+	id: skillId,
+	instructions: pipe(string(), nonEmpty())
+});
+const promptInput = strictObject({
+	text: string(),
+	references: array(reference),
+	images: array(image),
+	skills: array(skill)
+});
+
+const schema = (text) => ({
+	kind: "schema",
+	text
+});
+const marker = (text) => ({
+	kind: "marker",
+	text
+});
+const PROMPT_TEXT_SPECS = {
+	/** Schutz vor eingebetteten Anweisungen, als Baustein `{{block.untrusted}}` (Q14: gesperrt). */
+	"block.untrusted": {
+		placeholders: [],
+		fixed: true
+	},
+	/** Entscheidung des Agenten-Turns (`composeTurnPrompt`); das Schema geht als `--json-schema` mit (cli-aufrufe/17). */
+	"turn.decision": {
+		placeholders: [],
+		locked: [
+			"reply",
+			"no_reply",
+			"delegate",
+			"request_human"
+		].map(schema)
+	},
+	/** Codex wollte `apply_patch` nehmen; schreiben kann der Turn nur mit Minimaps Werkzeugen (agent-inbox/17). */
+	"turn.write-tools": {
+		placeholders: ["server"],
+		locked: [
+			"apply_patch",
+			"edit_file",
+			"write_file"
+		].map(schema)
+	},
+	/** Werkzeugsatz des verwalteten Turns; die Namen der Werkzeuge braucht das Modell wörtlich. */
+	"inbox.frame": {
+		placeholders: [],
+		locked: [schema("read_thread"), schema("send_message")]
+	},
+	/** Satz zur parallelen Delegation (`continuation`); die Felder liest das Schema der Entscheidung. */
+	"inbox.delegation": {
+		placeholders: [],
+		locked: [schema("delegate"), schema("targets")]
+	},
+	"inbox.section.role": { placeholders: [] },
+	"inbox.section.recipients": { placeholders: [] },
+	"inbox.section.assignment": { placeholders: ["from"] },
+	"inbox.section.references": { placeholders: [] },
+	"inbox.section.history": { placeholders: [] },
+	"inbox.section.thread": { placeholders: [
+		"thread",
+		"message",
+		"actor"
+	] },
+	"inbox.section.requirements": { placeholders: [] },
+	"inbox.section.parent": { placeholders: ["id"] },
+	"inbox.section.recent-history": { placeholders: [] },
+	/** Die Aufträge der Prüfung eines Pull Requests (PrReview): Prüfen, Befunde bearbeiten, Beschreibung entwerfen. */
+	"review.pull-request": { placeholders: [] },
+	"review.pull-request-fix": { placeholders: [] },
+	"review.pull-request-describe": { placeholders: [] },
+	/** Auftrag der unabhängigen Prüfung; die Urteilswörter liest `latestReviewVerdict`. */
+	"review.independent": {
+		placeholders: ["block.untrusted"],
+		limit: 4e3,
+		locked: [
+			...[
+				"revision",
+				"observations",
+				"unchecked",
+				"recommendation"
+			].map(schema),
+			marker("Review: abnehmen — …"),
+			marker("Review: zurückgeben — …")
+		]
+	},
+	/** Satz der Umsetzungsvorlagen; `Zusatzänderung` und `Vorschlag` liest `shared/workflow/extra-changes.ts`. */
+	"delivery.explain-changes": {
+		placeholders: [],
+		locked: [marker("`- Zusatzänderung: "), marker("`- Vorschlag: ")]
+	},
+	/** Vorlage der Nacharbeit; `Korrektur` liest `shared/workflow/recheck.ts`. */
+	"delivery.rework": {
+		placeholders: ["column"],
+		templateVariables: ["datei", "file"],
+		locked: [marker("- Korrektur: <ID>@<")]
+	},
+	/** Bitte um die Ausgaben eines Workflow-Auftrags; den Block liest `shared/workflows/proposal.ts` (workflows/63). */
+	"workflow.outputs": {
+		placeholders: ["fields"],
+		locked: [marker("```minimap-values")]
+	},
+	"handover.frame": {
+		placeholders: ["block.untrusted"],
+		limit: 2e3
+	},
+	"handover.ask": {
+		placeholders: [],
+		limit: 200
+	},
+	"handover.latest": {
+		placeholders: [],
+		limit: 200
+	},
+	"handover.files": {
+		placeholders: [],
+		limit: 200
+	},
+	/** Zusammenfassung der Antworten eines Rats (Mail). */
+	"mail.summary": { placeholders: [] },
+	/** Rahmen von Clickdummy und Recherche. */
+	"studio.frame": { placeholders: ["block.untrusted"] },
+	/** Clickdummy; die Prüfung der Antwort (`documentSchema`) liest Anfang und Ende des Dokuments. */
+	"studio.clickdummy": {
+		placeholders: [],
+		locked: [schema("<!doctype html><html>"), schema("</body></html>")]
+	},
+	"studio.clickdummy.first": { placeholders: [] },
+	"studio.clickdummy.revise": { placeholders: [] },
+	/** Mit Designsystem; Minimap ersetzt den Block mit `data-design-system` und rechnet ihn aus der Grenze heraus. */
+	"studio.design-system": {
+		placeholders: [],
+		locked: [schema("tokenBlock"), schema("data-design-system")]
+	},
+	"studio.no-design-system": {
+		placeholders: [],
+		locked: [schema("data-design-system")]
+	},
+	/** Recherche; die Antwort liest `insights`. */
+	"studio.research": {
+		placeholders: [],
+		locked: [schema("{\"insights\":[\"...\",\"...\",\"...\"]}")]
+	},
+	/** Interview mit einer Persona (`{{persona}}`). */
+	"studio.interview": { placeholders: ["block.untrusted", "persona"] },
+	"studio.interview.ask": { placeholders: [] },
+	"studio.interview.note": { placeholders: [] },
+	"studio.interview.active": { placeholders: [] },
+	"studio.interview.critique": { placeholders: [] },
+	/** Form der Antwort des Interviews (`interviewReply`). */
+	"studio.interview.shape": {
+		placeholders: [],
+		locked: [
+			schema("{\"text\":\"short reflection\",\"question\":\"next question\",\"key\":\"direction\",\"choices\":[\"short option\"],\"notes\":[]}"),
+			schema("problem, audience, outcome, today, assumptions, questions, flow, extra"),
+			schema("{\"key\":\"idea\",\"kind\":\"conflict\",\"text\":\"reason\",\"question\":\"possible follow-up\",\"hidden\":false}"),
+			...[
+				"conflict",
+				"blind",
+				"alternative"
+			].map(schema)
+		]
+	},
+	"studio.persona.alex": { placeholders: [] },
+	"studio.persona.robin": { placeholders: [] },
+	"studio.persona.sam": { placeholders: [] },
+	"assistant.frame": { placeholders: ["block.untrusted"] },
+	"assistant.analysis": {
+		placeholders: [],
+		locked: [schema("{\"notes\":[string]}")]
+	},
+	"assistant.draft": {
+		placeholders: ["task"],
+		locked: [schema("{\"changes\":[...]}")]
+	},
+	"assistant.edit": {
+		placeholders: ["task"],
+		locked: [
+			schema("{\"changes\":[...]}"),
+			schema("\"after\":node"),
+			schema("{\"kind\":\"rename\",\"id\":id,\"name\":string}"),
+			schema("{\"kind\":\"instruction\",\"id\":id,\"prompt\":string}"),
+			schema("{\"kind\":\"condition\",\"id\":flowId,\"condition\":string}")
+		]
+	},
+	/** Anweisung des Commit-Vorschlags; der gekürzte Diff folgt im Code. */
+	"commit.suggest": { placeholders: [] },
+	"document-review.intro": { placeholders: [] },
+	"document-review.kind.question": { placeholders: [] },
+	"document-review.kind.change": { placeholders: [] },
+	"document-review.kind.problem": { placeholders: [] },
+	"document-review.kind.suggestion": { placeholders: [] },
+	"document-review.kind.comment": { placeholders: [] },
+	"document-review.extra": { placeholders: [] },
+	"document-review.context": { placeholders: [] },
+	"document-review.file": { placeholders: [] },
+	"document-review.lines": { placeholders: [] },
+	"document-review.missing": { placeholders: [] },
+	"document-review.uncertain": { placeholders: [] },
+	/** „Lies zuerst CLAUDE.md und docs/agents/issue-tracker.md“. */
+	"block.claude-md-zuerst": { placeholders: [] },
+	/** „Lies zuerst CLAUDE.md und, falls es sie gibt, docs/agents/“. */
+	"block.claude-md-und-agents": { placeholders: [] },
+	/** „immer nur eine Frage auf einmal“. */
+	"block.eine-frage": { placeholders: [] },
+	/** „Warte auf meine nächste Nachricht“. */
+	"block.warten": { placeholders: [] },
+	/** „Berichte über Ergebnis, Prüfungen und offene Entscheidungen“. */
+	"block.bericht": { placeholders: [] },
+	/** Der Absatz der Autopilot-Vorlagen zum eigenen Worktree, mit Punkt: ein ganzer Absatz. */
+	"block.autopilot-worktree": { placeholders: [] },
+	"ollama.system": { placeholders: ["cwd", "tools"] },
+	"ollama.tools.none": { placeholders: [] },
+	/** `{{names}}`: die angebotenen Werkzeuge, mit Komma getrennt. */
+	"ollama.tools.offered": { placeholders: ["names"] },
+	"ollama.tools.approval": { placeholders: [] },
+	/** Nur im Agenten-Turn der Inbox (agent-inbox/61). */
+	"ollama.tools.workspace": { placeholders: [] },
+	"ollama.tools.read-only": { placeholders: [] },
+	"ollama.tools.excerpts": { placeholders: [] },
+	"ollama.agents": { placeholders: ["agents"] },
+	"ollama.result.declined": { placeholders: [] },
+	"ollama.result.step-limit": { placeholders: [] },
+	"ollama.result.interrupted": { placeholders: [] },
+	"ollama.result.broken-off": { placeholders: [] },
+	"ollama.result.context-full": { placeholders: [] },
+	"ollama.result.approval-interrupted": { placeholders: [] },
+	"ollama.result.not-approvable": { placeholders: [] },
+	/** Rahmen jedes Grunds; `{{message}}` ist der Satz `ollama.result.reason.<grund>` (`toolReasonMessage`). */
+	"ollama.result.error": { placeholders: ["message"] },
+	"ollama.result.reason.missing": { placeholders: [] },
+	"ollama.result.reason.not-a-file": { placeholders: [] },
+	"ollama.result.reason.outside": { placeholders: [] },
+	"ollama.result.reason.too-large": { placeholders: [] },
+	"ollama.result.reason.not-text": { placeholders: [] },
+	"ollama.result.reason.locked": { placeholders: [] },
+	"ollama.result.reason.changed": { placeholders: [] },
+	"ollama.result.reason.exists": {
+		placeholders: [],
+		locked: [schema("edit_file")]
+	},
+	"ollama.result.reason.denied": { placeholders: [] },
+	"ollama.result.reason.no-space": { placeholders: [] },
+	"ollama.result.reason.read-only": { placeholders: [] },
+	"ollama.result.reason.failed": { placeholders: [] },
+	"ollama.result.reason.unknown-tool": { placeholders: [] },
+	"ollama.result.reason.invalid-input": { placeholders: [] },
+	"ollama.result.reason.not-a-folder": { placeholders: [] },
+	"ollama.result.reason.offset-out-of-range": {
+		placeholders: [],
+		locked: [schema("offset")]
+	},
+	"ollama.result.reason.old-not-found": {
+		placeholders: [],
+		locked: [schema("old")]
+	},
+	"ollama.result.reason.old-ambiguous": {
+		placeholders: [],
+		locked: [schema("old")]
+	},
+	"ollama.result.reason.no-change": {
+		placeholders: [],
+		locked: [schema("old"), schema("new")]
+	},
+	"ollama.result.reason.search-unavailable": { placeholders: [] },
+	"ollama.result.reason.not-granted": { placeholders: [] },
+	"ollama.result.reason.protected": { placeholders: [] },
+	"ollama.result.reason.not-an-image": { placeholders: [] },
+	"ollama.result.reason.server-unavailable": { placeholders: [] },
+	"ollama.result.reason.server-exited": { placeholders: [] },
+	"ollama.result.reason.aborted": { placeholders: [] },
+	"ollama.result.reason.timeout": { placeholders: [] },
+	"ollama.result.reason.invalid-reply": { placeholders: [] },
+	"ollama.result.empty-file": { placeholders: [] },
+	/** Ausschnitt von `read_file` mit Zahl aller Zeilen; `offset=` nennt den Parameter für das Weiterlesen. */
+	"ollama.result.lines-of": {
+		placeholders: [
+			"from",
+			"to",
+			"total",
+			"next"
+		],
+		locked: [schema("offset=")]
+	},
+	/** Ausschnitt ohne bekannte Zahl der Zeilen. */
+	"ollama.result.lines-more": {
+		placeholders: [
+			"from",
+			"to",
+			"next"
+		],
+		locked: [schema("offset=")]
+	},
+	"ollama.result.more-entries": { placeholders: ["count"] },
+	"ollama.result.empty-folder": { placeholders: [] },
+	"ollama.result.no-matches": { placeholders: [] },
+	/** Die Antwort eines Werkzeugs der Inbox war länger, als ins Fenster des Modells passt (agent-inbox/61). */
+	"ollama.result.cut": { placeholders: ["count"] },
+	"ollama.result.stopped": { placeholders: ["count"] },
+	"ollama.result.edited": { placeholders: ["path"] },
+	"ollama.result.created": { placeholders: ["path"] },
+	/** Claude Code: `message` einer abgelehnten Anfrage im `control_response` (`claude-native/decisions.ts`). */
+	"claude.result.denied": { placeholders: [] }
+};
+const PROMPT_TEXT_IDS = Object.keys(PROMPT_TEXT_SPECS);
+
+/**
+* Die erste Nachricht der Session, die ein eben angelegtes Feature mit dem
+* Nutzer klärt und daraus Spezifikation und Tickets macht.
+*/
+const defaultFeaturePrompts = {
+	de: "Wir beginnen das Feature „{{name}}“ in {{ordner}}/. Dein Ticket ist {{ticket}}.\n\n{{baustein:claude-md-zuerst}}, falls es sie gibt. Die Spezifikation steht in {{spezifikation}}.\n\n{{beschreibung}}Frag mich nach Ziel, Nutzern, Umfang, Grenzen und offenen Fragen, {{baustein:eine-frage}}. Halte die Antworten in der Spezifikation fest und den Stand im Ticket. Wenn das Bild klar ist, schlag mir Tickets vor und lege sie nach meiner Zustimmung unter {{ordner}}/issues/ an." + planningTasks.de,
+	en: "We are starting the feature \"{{name}}\" in {{folder}}/. Your ticket is {{ticket}}.\n\n{{baustein:claude-md-zuerst}}, if they exist. The spec is in {{spec}}.\n\n{{description}}Ask me about the goal, users, scope, limits and open questions, {{baustein:eine-frage}}. Record the answers in the spec and the progress in the ticket. Once the picture is clear, propose tickets and, after I agree, create them under {{folder}}/issues/." + planningTasks.en
+};
+
+/** Die Workflow-Einstellungen je Umgebung: Standard, Prüfen und Ändern der Spalten. */
+const DEFAULT_ROOT = ".scratch";
+const MAX_COLUMNS = 12;
+const MAX_COLUMN_TITLE = 40;
+const MAX_PROMPT_TEMPLATE = 1e4;
+/** Epics (workflow-board/48, Entscheidung 17): Titel höchstens 80 Zeichen, die Beschreibung ein Satz. */
+const MAX_EPICS = 200;
+const MAX_EPIC_TITLE = 80;
+const MAX_EPIC_DESCRIPTION = 1e3;
+/** Der Ort der Worktrees (worktree-management/05), als Pfad. */
+const MAX_WORKTREE_LOCATION = 1e3;
+/** Die Spalten des Clickdummys. Die Namen kommen aus dem Katalog der Sprache. */
+const defaultColumnIds = [
+	"inbox",
+	"clarify",
+	"ready",
+	"build",
+	"verify",
+	"closed"
+];
+const defaultColors = {
+	inbox: "slate",
+	clarify: "violet",
+	ready: "teal",
+	build: "orchid",
+	verify: "moss",
+	closed: "stone"
+};
+/** Welcher Stufen-Ton eine frühere Status-Farbe ersetzt, solange keine andere Spalte ihn trägt. */
+const legacyReplacement = {
+	blue: "teal",
+	amber: "orchid",
+	green: "moss"
+};
+/**
+* Stellt Spalten mit einer Status-Farbe (Blau, Gelb, Grün) auf Stufen-Töne um:
+* auf den passenden Ton, wenn ihn noch keine Spalte trägt, sonst auf den
+* ersten freien in der Folge von `columnColors`. Sind alle vergeben, auf den
+* Ton nach dem zuletzt vergebenen. Unbekannte Farben werden `slate`.
+* Mehrmals angewandt ändert sich nichts mehr.
+*/
+function migrateColumnColors(colors) {
+	const isStage = (color) => columnColors.some((one) => one === color);
+	const isLegacy = (color) => legacyColumnColors.some((one) => one === color);
+	const used = new Set(colors.filter(isStage));
+	let last = -1;
+	return colors.map((color) => {
+		if (isStage(color)) return color;
+		if (!isLegacy(color)) return "slate";
+		const wanted = legacyReplacement[color];
+		const next = !used.has(wanted) ? wanted : columnColors.find((one) => !used.has(one)) ?? columnColors[(last + 1) % columnColors.length];
+		used.add(next);
+		last = columnColors.indexOf(next);
+		return next;
+	});
+}
+const defaultMapping = {
+	"needs-triage": "inbox",
+	"needs-info": "clarify",
+	"ready-for-agent": "ready",
+	"ready-for-human": "verify",
+	wontfix: "inbox",
+	claimed: "build",
+	resolved: "closed"
+};
+function defaultConfig(titles, prompt, featurePrompt, boardPrompt) {
+	return {
+		root: DEFAULT_ROOT,
+		columns: defaultColumnIds.map((id) => ({
+			id,
+			title: titles[id],
+			color: defaultColors[id]
+		})),
+		mapping: { ...defaultMapping },
+		fallback: "inbox",
+		sessionTarget: "build",
+		prompt,
+		ticketSession: true,
+		featureSession: true,
+		featurePrompt,
+		boardPrompt,
+		epics: [],
+		looseFeatures: [],
+		worktreeDefault: false,
+		worktreeLocation: ""
+	};
+}
+/** Die Form einer Spalten-ID (und Epic-ID): Kleinbuchstaben, Ziffern, `-` und `_`, höchstens 40 Zeichen. */
+const COLUMN_ID = /^[a-z0-9][a-z0-9_-]{0,39}$/;
+/** Die Zuordnung mit dem Wert, den `pick` je Status aus dem bisherigen Wert macht; ohne Umweg über Einträge. */
+function mapStatuses(base, pick) {
+	const mapped = { ...base };
+	for (const status of triageStatuses) mapped[status] = pick(status, base[status]);
+	return mapped;
+}
+/** Eine Spalte aus der Datei: gültige ID; Titel und Farbe prüft erst `normalizeColumns`. */
+const columnSchema = object({
+	id: pipe(string(), regex(COLUMN_ID)),
+	title: optional(fallback(string(), ""), ""),
+	color: optional(unknown())
+});
+/** Die gültigen Spalten aus `raw`: eindeutige IDs, Namen gekürzt, alte Farben umgestellt. */
+function normalizeColumns(raw) {
+	if (!Array.isArray(raw)) return [];
+	const seen = /* @__PURE__ */ new Set();
+	const parsed = [];
+	for (const entry of raw.slice(0, 12)) {
+		const column = safeParse(columnSchema, entry);
+		if (!column.success || seen.has(column.output.id)) continue;
+		const { id, title, color } = column.output;
+		seen.add(id);
+		parsed.push({
+			id,
+			title: title.trim() ? title.trim().slice(0, 40) : id,
+			color
+		});
+	}
+	const colors = migrateColumnColors(parsed.map(({ color }) => color));
+	return parsed.map(({ id, title }, index) => ({
+		id,
+		title,
+		color: colors[index]
+	}));
+}
+/**
+* Ein Epic-Eintrag: ID und Titel müssen taugen (Entscheidung 17); eine zu lange Beschreibung wird gekürzt.
+* `features`: die Priorität seiner Features (workflow-board/60), ungültige Einträge fallen weg.
+*/
+const epicSchema = object({
+	id: pipe(string(), regex(COLUMN_ID)),
+	title: pipe(string(), trim(), nonEmpty(), maxLength(80)),
+	description: optional(fallback(pipe(string(), trim(), transform((text) => text.slice(0, MAX_EPIC_DESCRIPTION))), ""), ""),
+	features: optional(pipe(unknown(), transform(featureIdList)), [])
+});
+/** Ein Epic-Eintrag, wenn ID und Titel taugen. */
+function epicOf(entry) {
+	const epic = safeParse(epicSchema, entry);
+	return epic.success ? epic.output : void 0;
+}
+/**
+* Die gültigen Epics aus `raw` in ihrer Reihenfolge, höchstens `MAX_EPICS`.
+* Ein Eintrag fällt weg, wenn ID oder Titel nicht taugen oder die ID schon
+* vorkam; die übrigen bleiben.
+*/
+function normalizeEpics(raw) {
+	const byId = /* @__PURE__ */ new Map();
+	for (const epic of raw.map(epicOf)) if (epic && !byId.has(epic.id)) byId.set(epic.id, epic);
+	return [...byId.values()].slice(0, 200);
+}
+/** Ein ausdrücklich leeres Ziel bleibt leer; ohne Angabe gilt die Vorgabe, wenn sie eine offene Spalte ist. */
+function sessionTargetOf(value, otherwise, isOpen) {
+	if (isOpen(value)) return value;
+	return value === void 0 && isOpen(otherwise) ? otherwise : "";
+}
+/** Auffangspalte, Zuordnung und Zielspalte, alle auf vorhandenen Spalten; die geschlossene ist nie Auffang- oder Zielspalte. */
+function normalizeMapping(input, usable, fallback) {
+	const has = (id) => typeof id === "string" && usable.some((column) => column.id === id);
+	const mappingInput = isRecord(input.mapping) ? input.mapping : {};
+	const resolved = [mappingInput["resolved"], fallback.mapping.resolved].find(has) ?? usable.at(-1).id;
+	const isOpen = (id) => has(id) && id !== resolved;
+	const openId = (id, otherwise) => [id, otherwise].find(isOpen) ?? usable.find((column) => column.id !== resolved).id;
+	const fallbackColumn = openId(input.fallback, fallback.fallback);
+	return {
+		mapping: mapStatuses(fallback.mapping, (status, column) => status === "resolved" ? resolved : openId(mappingInput[status], has(column) ? column : fallbackColumn)),
+		fallback: fallbackColumn,
+		sessionTarget: sessionTargetOf(input.sessionTarget, fallback.sessionTarget, isOpen)
+	};
+}
+/** Eine Vorlage, wenn sie nicht leer ist, auf `MAX_PROMPT_TEMPLATE` gekürzt; sonst die Vorgabe. */
+function templateOf(value, otherwise) {
+	return typeof value === "string" && value.trim() ? value.slice(0, MAX_PROMPT_TEMPLATE) : otherwise;
+}
+const switchOf = (value, otherwise) => typeof value === "boolean" ? value : otherwise;
+/** Der Ort der Worktrees ohne Leerzeichen am Rand; zu lang oder kein Text: die Vorgabe. */
+function locationOf(value, otherwise) {
+	if (typeof value !== "string") return otherwise;
+	const trimmed = value.trim();
+	return trimmed.length <= 1e3 ? trimmed : otherwise;
+}
+/**
+* Übernimmt aus gespeicherten oder geschickten Einstellungen, was gültig ist,
+* und ergänzt den Rest aus `fallback`. Zuordnungen zeigen danach immer auf
+* vorhandene Spalten; die geschlossene Spalte ist nie Auffang- oder Zielspalte.
+*/
+function normalizeConfig(value, fallback) {
+	const input = isRecord(value) ? value : {};
+	const columns = normalizeColumns(input.columns);
+	const usable = columns.length >= 2 ? columns : fallback.columns.map((column) => ({ ...column }));
+	return {
+		root: (typeof input.root === "string" ? relativePath(input.root) : void 0) ?? fallback.root,
+		columns: usable,
+		...normalizeMapping(input, usable, fallback),
+		prompt: templateOf(input.prompt, fallback.prompt),
+		ticketSession: switchOf(input.ticketSession, fallback.ticketSession),
+		featureSession: switchOf(input.featureSession, fallback.featureSession),
+		featurePrompt: templateOf(input.featurePrompt, fallback.featurePrompt),
+		boardPrompt: templateOf(input.boardPrompt, fallback.boardPrompt),
+		epics: Array.isArray(input.epics) ? normalizeEpics(input.epics) : fallback.epics.map((epic) => ({
+			...epic,
+			features: [...epic.features]
+		})),
+		looseFeatures: Array.isArray(input.looseFeatures) ? featureIdList(input.looseFeatures) : [...fallback.looseFeatures],
+		worktreeDefault: switchOf(input.worktreeDefault, fallback.worktreeDefault),
+		worktreeLocation: locationOf(input.worktreeLocation, fallback.worktreeLocation)
+	};
+}
+/**
+* Alle Schlüssel, die die App in der Workflow-Konfiguration kennt, auch die,
+* die sie gerade nicht schreibt (`prompt` ohne Datei-Vorlagen weggelassen),
+* und `version` der Repo-Datei. Alles andere ist unbekannt und bleibt.
+*/
+const configKeys = {
+	version: true,
+	root: true,
+	columns: true,
+	mapping: true,
+	fallback: true,
+	sessionTarget: true,
+	prompt: true,
+	ticketSession: true,
+	featureSession: true,
+	featurePrompt: true,
+	boardPrompt: true,
+	epics: true,
+	looseFeatures: true,
+	worktreeDefault: true,
+	worktreeLocation: true
+};
+const epicKeys = {
+	id: true,
+	title: true,
+	description: true,
+	features: true
+};
+const knownConfigKeys = new Set(Object.keys(configKeys));
+const knownEpicKeys = new Set(Object.keys(epicKeys));
+
+/**
+* Die Workflow-Konfiguration im Repository (workflow-board/41), ohne
+* Dateisystem: aus dem Text von `.minimap/workflow.json` die Konfiguration
+* oder das Problem, und aus der Konfiguration der Text. Lesen und Schreiben
+* der Datei liegen in `src/main/workflow/repo-config.ts`.
+*/
+/** Liest den Text von `.minimap/workflow.json` mit denselben Prüfungen wie die lokale Konfiguration (`normalizeConfig`). */
+function parseRepoConfig(text, defaults) {
+	let value;
+	try {
+		value = JSON.parse(stripBom(text));
+	} catch {
+		return {
+			kind: "problem",
+			problem: "invalid"
+		};
+	}
+	if (!value || typeof value !== "object" || Array.isArray(value)) return {
+		kind: "problem",
+		problem: "invalid"
+	};
+	const version = value.version;
+	if (version !== void 0 && version !== 1) return {
+		kind: "problem",
+		problem: "version"
+	};
+	return {
+		kind: "ok",
+		config: normalizeConfig(value, defaults)
+	};
+}
+
+/**
+* Das Board des Projekts für die Befehle: Bereiche, Tickets und Spalten nach denselben Regeln wie in der App
+* (`board-folders.ts`, `markdown.ts`, `board.ts` in `src/shared/workflow/`).
+*
+* Anders als die App kürzt das Kit nicht auf 500 Bereiche und 2000 Tickets je Bereich: Die Grenzen halten das Fenster
+* bedienbar; hier wäre eine stille Kürzung eine falsche Antwort.
+*/
+/** Die Spalten ab Werk, wie sie die App auf Deutsch nennt (ein Test vergleicht); der Katalog selbst käme ganz ins Bündel. */
+const DEFAULT_COLUMNS = {
+	inbox: "Eingang",
+	clarify: "Klären",
+	ready: "Bereit",
+	build: "Bauen",
+	verify: "Nachprüfen",
+	closed: "Geschlossen"
+};
+const LOCAL_COLUMNS = {
+	what: "board-config",
+	name: "Eigene Spalten",
+	why: "ohne lesbare .minimap/workflow.json stehen sie nur in den Einstellungen der App; gezeigt ist die Vorgabe"
+};
+function readConfig(files) {
+	const config = defaultConfig(DEFAULT_COLUMNS, "", "", "");
+	const read = files.text(REPO_CONFIG_PATH);
+	if ("reason" in read) return {
+		config,
+		source: "default",
+		problems: read.reason === "missing" ? [] : [{
+			file: REPO_CONFIG_PATH,
+			reason: read.reason
+		}]
+	};
+	const parsed = parseRepoConfig(read.text, config);
+	return parsed.kind === "ok" ? {
+		config: parsed.config,
+		source: "project",
+		problems: []
+	} : {
+		config,
+		source: "default",
+		problems: [{
+			file: REPO_CONFIG_PATH,
+			reason: parsed.problem
+		}]
+	};
+}
+/** Liest einen Bereich in `board`; ein Ordner ohne `spec.md`, `map.md` und `issues/` ist keiner. */
+function readArea(files, folder, id, board) {
+	/** Die Einträge eines Ordners; ein Verweis auf eine Datei an seiner Stelle ist kein Problem, sondern kein Ordner. */
+	const entriesOf = (path) => {
+		const read = files.entries(path);
+		if (!("reason" in read)) return read;
+		if (read.reason !== "not-folder") board.problems.push({
+			file: path,
+			reason: read.reason
+		});
+	};
+	/** Der Text einer Datei, die in der Auflistung stand. */
+	const textOf = (path) => {
+		const read = files.text(path);
+		if ("text" in read) return read.text;
+		board.problems.push({
+			file: path,
+			reason: read.reason
+		});
+	};
+	const entries = entriesOf(folder);
+	if (!entries) return;
+	const issues = childEntry(folder, "issues");
+	const issueEntries = entries.folders.includes("issues") ? entriesOf(issues) : void 0;
+	const shape = featureShape(entries, issueEntries);
+	if (!shape) return;
+	const { title, sunset } = featureInfo(id, shape.hasSpec ? textOf(childEntry(folder, "spec.md")) : void 0);
+	board.areas.push({
+		id,
+		title,
+		sunset
+	});
+	for (const name of ticketFiles(issueEntries)) {
+		const path = childEntry(issues, name);
+		const text = path && textOf(path);
+		const ticket = path && text !== void 0 && readTicket(path, text, "");
+		if (ticket) board.tickets.push(ticket);
+	}
+}
+/** Liest das ganze Board; auch für einen Bereich, weil Blocker in anderen stehen können. */
+function readBoard(files) {
+	const read = readConfig(files);
+	const board = {
+		...read,
+		areas: [],
+		tickets: [],
+		needsMinimap: read.source === "default" ? [LOCAL_COLUMNS] : []
+	};
+	const root = relativePath(read.config.root) ?? "";
+	const base = files.entries(root);
+	if ("reason" in base) {
+		board.problems.push({
+			file: root,
+			reason: base.reason
+		});
+		return board;
+	}
+	for (const id of areaFolders(base)) {
+		const folder = childEntry(root, id);
+		if (folder !== void 0) readArea(files, folder, id, board);
+	}
+	return board;
+}
+/** Die Tickets eines Bereichs, ohne `area` alle; ein unbekannter Bereich ist ein falscher Aufruf. */
+function ticketsIn(board, area) {
+	if (area === void 0) return board.tickets;
+	if (!board.areas.some(({ id }) => id === area)) return { misuse: `Den Bereich „${area}“ gibt es nicht.` };
+	return board.tickets.filter(({ feature }) => feature === area);
+}
+/** Macht aus Tickets Karten. Ein Klon kennt keine Worktrees, darum gilt der Stand im Ordner. */
+const cardsOf = (tickets, board) => tickets.map((ticket) => ({
+	id: `${ticket.feature}/${ticket.number}`,
+	title: ticket.title,
+	type: ticket.type,
+	status: ticket.status,
+	column: isArchived(ticket) ? null : columnOf(ticket, board.config),
+	path: ticket.path,
+	blockers: isClosed(ticket) || isArchived(ticket) ? [] : openBlockers(ticket, board.tickets, []).map(({ feature, number, ticket: blocker }) => ({
+		id: `${feature}/${number}`,
+		missing: !blocker,
+		...blocker && {
+			title: blocker.title,
+			status: blocker.status
+		}
+	}))
+}));
+/** Der Status als Wort, wie er in der Datei steht. */
+const statusWord = (status) => status || "ohne Status";
+/** Der Name einer Spalte. */
+const columnTitle = (board, id) => id === null ? "Archiv" : board.config.columns.find((column) => column.id === id)?.title ?? id;
+/** Die Blocker in einem Satzteil: `a/01 (claimed), b/02 (fehlt)`. */
+const blockerText = (blockers) => blockers.map(({ id, missing, status }) => `${id} (${missing ? "fehlt" : statusWord(status ?? "")})`).join(", ");
+/** Eine Karte als Listenzeile; `details` stehen hinter dem Titel. */
+const cardLine = (card, ...details) => `- ${[
+	`${card.id} ${card.title}`,
+	...details,
+	...card.blockers.length ? [`wartet auf ${blockerText(card.blockers)}`] : []
+].join(" · ")}`;
+
+/** `blocker`: worauf offene Tickets warten. */
+const blockersCommand = {
+	name: "blocker",
+	usage: "[<bereich>]",
+	purpose: "Offene und fehlende Abhängigkeiten je Ticket",
+	arguments: [0, 1],
+	options: {},
+	run(call, { files }) {
+		const board = readBoard(files);
+		const tickets = ticketsIn(board, call.args[0]);
+		if ("misuse" in tickets) return tickets;
+		const blocked = cardsOf(tickets, board).filter(({ blockers }) => blockers.length > 0);
+		return {
+			data: { tickets: blocked },
+			text: [
+				`# Blockierte Tickets (${blocked.length})`,
+				"",
+				...blocked.map((card) => cardLine(card, statusWord(card.status)))
+			].join("\n"),
+			problems: board.problems,
+			needsMinimap: board.needsMinimap
+		};
+	}
+};
+
+/** `board`: die Spalten mit ihren Karten; archivierte Tickets stehen auf keiner. */
+const boardCommand = {
+	name: "board",
+	usage: "[<bereich>] [--spalte <id>]",
+	purpose: "Spalten mit ihren Tickets",
+	arguments: [0, 1],
+	options: { spalte: { type: "string" } },
+	run(call, { files }) {
+		const board = readBoard(files);
+		const [area] = call.args;
+		const tickets = ticketsIn(board, area);
+		if ("misuse" in tickets) return tickets;
+		const wanted = call.text("spalte");
+		const shown = board.config.columns.filter(({ id }) => wanted === void 0 || id === wanted);
+		if (!shown.length) return { misuse: `Die Spalte „${wanted}“ gibt es nicht. Spalten: ${board.config.columns.map(({ id }) => id).join(", ")}.` };
+		const cards = cardsOf(tickets, board);
+		const columns = shown.map(({ id, title }) => ({
+			id,
+			title,
+			tickets: cards.filter(({ column }) => column === id)
+		}));
+		return {
+			data: {
+				source: board.source,
+				area: area ?? null,
+				columns
+			},
+			text: [`# Board: ${area ?? files.name}`, ...columns.flatMap((column) => [
+				"",
+				`## ${column.title} (${column.tickets.length})`,
+				"",
+				...column.tickets.length ? column.tickets.map((card) => cardLine(card, statusWord(card.status))) : ["leer"]
+			])].join("\n"),
+			problems: board.problems,
+			needsMinimap: board.needsMinimap
+		};
+	}
+};
+
+/** `stand`: das Projekt auf einen Blick. */
+const statusCommand = {
+	name: "stand",
+	usage: "",
+	purpose: "Bereiche und Tickets je Spalte",
+	arguments: [0, 0],
+	options: {},
+	run(_call, { files }) {
+		const board = readBoard(files);
+		const cards = cardsOf(board.tickets, board);
+		const columns = board.config.columns.map(({ id, title }) => ({
+			id,
+			title,
+			tickets: cards.filter(({ column }) => column === id).length
+		}));
+		const counts = countTickets(board.tickets, board.tickets, []);
+		const sunset = board.areas.filter((area) => area.sunset).length;
+		return {
+			data: {
+				project: files.name,
+				areas: {
+					total: board.areas.length,
+					sunset
+				},
+				tickets: counts,
+				columns
+			},
+			text: [
+				`# Stand: ${files.name}`,
+				"",
+				`- Bereiche: ${board.areas.length}${sunset ? `, davon ${sunset} eingestellt` : ""}`,
+				`- Tickets: ${counts.open} offen (${counts.blocked} blockiert), ${counts.closed} geschlossen, ${counts.archived} archiviert`,
+				`- Projekt-Kit: Fassung ${1}`,
+				"",
+				"## Tickets je Spalte",
+				"",
+				...columns.map(({ title, tickets }) => `- ${title}: ${tickets}`)
+			].join("\n"),
+			problems: board.problems,
+			needsMinimap: board.needsMinimap
+		};
+	}
+};
+
+const criterionLines = ({ checked, label, evidence }) => [`- [${checked ? "x" : " "}] ${label}`, ...(evidence ?? []).map(({ kind, text, commit }) => `  - Beleg: ${[
+	kind,
+	text,
+	commit
+].filter(Boolean).join(" · ")}`)];
+function ticketText(ticket, card, board) {
+	const facts = [
+		`- Status: ${ticket.statusText || statusWord("")}`,
+		`- Spalte: ${columnTitle(board, card.column)}`,
+		`- Art: ${ticket.type}`,
+		`- Datei: ${ticket.path}`,
+		`- Offene Blocker: ${blockerText(card.blockers) || "keine"}`,
+		...ticket.references.length ? [`- Verweise: ${ticket.references.join(", ")}`] : [],
+		...ticket.sessions.length ? [`- Verknüpfte Sessions: ${ticket.sessions.join(", ")}`] : []
+	];
+	return [
+		`# ${card.id} ${ticket.title}`,
+		"",
+		...facts,
+		...ticket.description ? ["", ticket.description] : [],
+		"",
+		`## Kriterien (${ticket.criteria.filter(({ checked }) => checked).length} von ${ticket.criteria.length} erfüllt)`,
+		"",
+		...ticket.criteria.flatMap(criterionLines)
+	].join("\n");
+}
+/** Was `--json` über die Karte hinaus nennt. */
+const detailsOf = ({ statusText, description, criteria, blockedBy, references, sessions }) => ({
+	statusText,
+	description,
+	criteria,
+	blockedBy,
+	references,
+	sessions
+});
+const ticketCommand = {
+	name: "ticket",
+	usage: "<bereich>/<nummer>",
+	purpose: "Ein Ticket mit Kriterien, Belegen und Blockern",
+	arguments: [1, 1],
+	options: {},
+	run(call, { files }) {
+		const [, area, digits] = /^(.+)\/#?(\d+)$/.exec(call.args[0] ?? "") ?? [];
+		if (area === void 0 || digits === void 0) return { misuse: "Ein Ticket heißt <bereich>/<nummer>, etwa sessions/07." };
+		const number = digits.padStart(2, "0");
+		const board = readBoard(files);
+		const tickets = board.tickets.filter((ticket) => ticket.feature === area && ticket.number === number);
+		const unreadable = board.problems.some(({ file }) => {
+			const at = ticketLocation(file);
+			return at?.feature === area && at.number === number;
+		});
+		if (!tickets.length && !unreadable) return { misuse: `Das Ticket ${area}/${number} gibt es nicht.` };
+		const cards = cardsOf(tickets, board);
+		const found = tickets.flatMap((ticket, index) => {
+			const card = cards[index];
+			return card ? [{
+				ticket,
+				card
+			}] : [];
+		});
+		return {
+			data: { tickets: found.map(({ ticket, card }) => ({
+				...card,
+				...detailsOf(ticket)
+			})) },
+			text: found.length ? found.map(({ ticket, card }) => ticketText(ticket, card, board)).join("\n\n") : `# ${area}/${number}\n\nDie Datei ließ sich nicht lesen.`,
+			problems: board.problems,
+			needsMinimap: board.needsMinimap
+		};
+	}
+};
+
+/** `tickets`: die Liste aller Tickets, auch der geschlossenen und archivierten. */
+const ticketsCommand = {
+	name: "tickets",
+	usage: "[<bereich>] [--status <wort>] [--blockiert]",
+	purpose: "Liste der Tickets mit Status und Spalte",
+	arguments: [0, 1],
+	options: {
+		status: { type: "string" },
+		blockiert: { type: "boolean" }
+	},
+	run(call, { files }) {
+		const board = readBoard(files);
+		const tickets = ticketsIn(board, call.args[0]);
+		if ("misuse" in tickets) return tickets;
+		const status = call.text("status")?.toLowerCase();
+		const cards = cardsOf(tickets, board).filter((card) => (status === void 0 || card.status === status) && (!call.has("blockiert") || card.blockers.length > 0));
+		return {
+			data: { tickets: cards },
+			text: [
+				`# Tickets (${cards.length})`,
+				"",
+				...cards.map((card) => cardLine(card, statusWord(card.status), columnTitle(board, card.column)))
+			].join("\n"),
+			problems: board.problems,
+			needsMinimap: board.needsMinimap
+		};
+	}
+};
+
+const commands = [
+	statusCommand,
+	boardCommand,
+	ticketsCommand,
+	ticketCommand,
+	blockersCommand,
+	versionCommand,
+	helpCommand
+];
+
+/** Ein Aufruf des Projekt-Kits ohne Prozess: Angaben hinein, Ausgabe und Exit-Code heraus. Schreibt nichts. */
+/** Was Zustand außerhalb des Projektordners hat; das fehlt jeder Antwort. */
+const ALWAYS_NEEDS = [
+	{
+		what: "sessions",
+		name: "Sessions",
+		why: "ihr Zustand liegt nicht im Projektordner"
+	},
+	{
+		what: "terminals",
+		name: "Terminals",
+		why: "ihr Zustand liegt nicht im Projektordner"
+	},
+	{
+		what: "autopilot",
+		name: "Autopilot",
+		why: "sein Zustand liegt nicht im Projektordner"
+	}
+];
+/** Liest die Angaben hinter dem Befehl nach dessen Optionen. */
+function readCall(command, args) {
+	try {
+		const { values, positionals } = parseArgs({
+			args,
+			options: {
+				...command.options,
+				json: { type: "boolean" }
+			},
+			allowPositionals: true
+		});
+		const [min, max] = command.arguments;
+		if (positionals.length < min || positionals.length > max) return { misuse: `Aufruf: ${command.name} ${command.usage}`.trim() };
+		const given = new Map(Object.entries(values));
+		return {
+			args: positionals,
+			text: (option) => {
+				const value = given.get(option);
+				return typeof value === "string" ? value : void 0;
+			},
+			has: (option) => given.get(option) === true
+		};
+	} catch (error) {
+		return { misuse: `Falsche Option: ${error instanceof Error ? error.message : String(error)}` };
+	}
+}
+function answerOf(argv, files, kit) {
+	const at = argv.findIndex((part) => !part.startsWith("-"));
+	const name = argv[at];
+	if (name === void 0) return { misuse: "Der Befehl fehlt." };
+	const command = commands.find((one) => one.name === name);
+	if (!command) {
+		const need = ALWAYS_NEEDS.find(({ what }) => what === name);
+		return { misuse: need ? `${need.name}: Minimap nötig, ${need.why}.` : `Den Befehl „${name}“ gibt es nicht.` };
+	}
+	const call = readCall(command, argv.toSpliced(at, 1));
+	return "misuse" in call ? call : command.run(call, {
+		files,
+		kit,
+		commands
+	});
+}
+/** Ohne Steuerzeichen außer Zeilenende und Tabulator: Text aus einem fremden Projekt darf das Terminal nicht steuern. */
+const printable = (text) => text.replace(/\p{Cc}/gu, (char) => char === "\n" || char === "	" ? char : "");
+/** Führt einen Aufruf aus; `kit` ist der Text der laufenden Datei. */
+function runKit(argv, files, kit) {
+	const json = argv.includes("--json");
+	const print = (data) => JSON.stringify({
+		kit: 1,
+		...data
+	}, null, 2);
+	const answer = answerOf(argv, files, kit);
+	if ("misuse" in answer) {
+		const err = printable(`${answer.misuse}\n\n${helpText(commands)}`);
+		return {
+			out: json ? print({
+				error: answer.misuse,
+				problems: [],
+				needsMinimap: ALWAYS_NEEDS
+			}) : "",
+			err,
+			exitCode: 2
+		};
+	}
+	const problems = answer.problems ?? [];
+	const needsMinimap = [...ALWAYS_NEEDS, ...answer.needsMinimap ?? []];
+	const exitCode = problems.length ? 1 : 0;
+	if (json) return {
+		out: print({
+			...answer.data,
+			problems,
+			needsMinimap
+		}),
+		err: "",
+		exitCode
+	};
+	const unread = problems.map(({ file, reason }) => `- ${file} ${problemWords[reason]}`);
+	const text = [
+		answer.text.trimEnd(),
+		...unread.length ? ["## Nicht lesbar", unread.join("\n")] : [],
+		["Minimap nötig für:", ...needsMinimap.map(({ name, why }) => `- ${name}: ${why}`)].join("\n")
+	];
+	return {
+		out: printable(text.join("\n\n")),
+		err: "",
+		exitCode
+	};
+}
+
+const self = fileURLToPath(import.meta.url);
+const files = projectFiles(dirname(dirname(self)));
+const { out, err, exitCode } = runKit(process.argv.slice(2), files, readFileSync(self, "utf8"));
+process.stdout.on("error", (error) => {
+	if (!("code" in error) || error.code !== "EPIPE") throw error;
+});
+if (err) process.stderr.write(`${err}\n`);
+if (out) process.stdout.write(`${out}\n`);
+process.exitCode = exitCode;
+
+export {  };
