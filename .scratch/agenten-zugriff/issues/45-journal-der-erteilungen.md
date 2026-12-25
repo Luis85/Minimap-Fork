@@ -12,7 +12,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 **Anforderungen:** A11, A23, A28
 
-Das Journal macht eine erschlichene Stufe sichtbar; es verhindert sie nicht (E84). Client-Tokens und das Register der Zugriffe ändert Pull Request #351 nicht. Die Operation zum Lesen steht im Katalog des Kerns (E146). Geteilte Dateien: `src/shared/agent-api/kernel-operations.ts`, `src/main/agent-api/handlers.ts` und die Zeile `AGENT_API_VERSION` in `src/shared/agent-api/define-operation.ts` (nach #351 `1.3`; eine neue Operation erhöht die Nebennummer) mit 34, 39, 42, 44 und workflow-board/67. Reihenfolge der Schreiber an diesen Dateien, als Blocker gesetzt: 34, 39, workflow-board/67, 45, 44, 42. Der Blocker workflow-board/67 steht nur für diese Reihenfolge; das Merkmal „nur der Mensch“ kommt aus 40.
+Das Journal macht eine erschlichene Stufe sichtbar; es verhindert sie nicht (E84). Client-Tokens und das Register der Zugriffe hat Pull Request #351 nicht geändert. Die Operation zum Lesen steht im Katalog des Kerns (E146). Geteilte Dateien: `src/shared/agent-api/kernel-operations.ts`, `src/main/agent-api/handlers.ts` und die Zeile `AGENT_API_VERSION` in `src/shared/agent-api/define-operation.ts` (eine neue Operation erhöht die Nebennummer) mit 34, 39, 42, 44 und workflow-board/67. Reihenfolge der Schreiber an diesen Dateien, als Blocker gesetzt: 34, 39, workflow-board/67, 45, 44, 42. Der Blocker workflow-board/67 steht nur für diese Reihenfolge; das Merkmal „nur der Mensch“ kommt aus 40.
 
 ## Abnahmekriterien
 
