@@ -6,3 +6,7 @@ Geprüft: `3aa0e57f2d7972cdc7aed15e13fe0a7905fd7f2e` (`pr-357/befunde-rel-126-13
 - **RELDOK-1 (P1, owner rahmen).** Ticket 62, Kriterium 1 und seine Prüfung sagen „vier Fähigkeiten“ statt „drei“. Regel: Nur der Nutzer ändert den Wortlaut eines Kriteriums (`shared-rules.md`, „What the board shows“). Sachlich passt es zu Entscheidung 20 und macht das Kriterium strenger, aber der Plan (Zeile 272) und der Kommentar im Ticket nennen `whiteboard.board-editor` selbst „von der Sitzung, noch nicht einzeln bestätigt“. Weg: den Nutzer im Leitstand fragen und seine Antwort im Ticket nennen, oder beide Zeilen zurücknehmen. Titel und Umfang dürfen bleiben, mit dem Hinweis auf die offene Bestätigung.
 - **REL-130, Rest:** Die Stufe `refinement` in der Akte bleibt, sie hängt am Label im Hauptprojekt. Das ist in Ordnung.
 - **Nicht nachgestellt:** die Fokus-Fehler aus REL-132 und REL-133.
+
+## Nachprüfung: mergebar
+
+`3dd4ac269f8072d6808cc9a69ceb0d16bbde1c52` ist **mergebar**, aber erst, wenn Release den Übertrag bestätigt hat. **RELDOK-1 weg:** Kriterium 1 und seine Prüfung haben wieder den alten Wortlaut, sonst änderte sich nur der Kommentar dazu. Die Frage `kriterium-62-vier` steht in `rahmen.json` für den Nutzer. Alle 1425 Regeltests grün.

@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T22:04:00Z",
+  "updated": "2026-12-25T22:12:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -126,8 +126,8 @@
     {
       "id": "rahmen-dokumente",
       "review": {
-        "verdict": "hält",
-        "commit": "3aa0e57f2d7972cdc7aed15e13fe0a7905fd7f2e"
+        "verdict": "frei",
+        "commit": "3dd4ac269f8072d6808cc9a69ceb0d16bbde1c52"
       }
     }
   ],
@@ -915,7 +915,7 @@
       "title": "Ticket 62: Wortlaut von Kriterium 1 ohne den Nutzer geändert",
       "owner": "rahmen",
       "rule": "Nur der Nutzer ändert den Wortlaut eines Kriteriums",
-      "state": "offen"
+      "state": "erledigt"
     }
   ],
   "questions": [],
