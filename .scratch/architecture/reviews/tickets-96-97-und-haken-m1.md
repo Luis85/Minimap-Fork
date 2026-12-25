@@ -10,3 +10,9 @@ Am Diff gelesen, 25. Dezember 2026.
 
 - **TICKETS96-1 (P2):** 97, Kriterium 5 verlangt, dass das Zurücknehmen „wie in 96“ wirkt, trägt aber „Blocked by: –“. Vorschlag: 96 als Blocker eintragen.
 - **TICKETS96-2 (P2):** E268 nennt auch `autopilots.list`. Die Frage an den Nutzer sprach von Befehlen, mit denen ein Agent etwas vorschlägt; `autopilots.list` liest nur. In den zuletzt lesbaren Chatnachrichten des Art-Directors steht die genaue Liste nicht. Vorschlag: Der Art-Director nennt die Stelle, an der der Nutzer die Liste gesehen hat, oder fragt nach.
+
+## Tickets 96 und 97 nach E269, E272 und E273, 25. Dezember 2026
+
+`e025a72dd246eaeeec124e02c0195603062e1c46` (`pr-369/ticket-erweiterungen-96-2`), nur Dokumente. **Darf gemergt werden**, nach `pr-369/entscheidungen-270`. Die Kriterien tragen die drei Entscheidungen, keins ist gelockert; 276 Tickets, 252 baubereit, kein Kreis der Blocker, selbst gezählt. 622 Regeltests grün.
+
+- **TICKETS96-3 (P2, vor dem Bau von 96).** Der Code, der enden soll, läuft im selben Fenster und kann mit einem eigenen `beforeunload` das Neuladen aufhalten; im Hauptprozess behandelt nichts `will-prevent-unload` für das App-Fenster (gelesen, nicht ausgeführt). Dann wäre das Vertrauen entzogen und der Code liefe weiter. Kriterium 1 um diese Probe ergänzen: Die Probe-Erweiterung hält `beforeunload` an, das Fenster lädt trotzdem neu. Die Frage nach Ungespeichertem muss darum vor dem Neuladen kommen, nicht über `beforeunload`.
