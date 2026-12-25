@@ -8,7 +8,7 @@ import type { RecentEnvironment } from '../../../../shared/environment'
 import type { SandboxChangesReply } from '../../../../shared/sandbox/changes'
 import type { OrphanedSandbox } from '../../../../shared/sandbox/orphan'
 import type { SessionOverview } from '../../../../shared/session'
-import { useMessages } from '../../composables/use-i18n'
+import { useStartMessages } from '../../composables/use-start-i18n'
 import { sessionStatusWord, statusHint } from '../../sessions/status'
 import { doingText, lossTexts, type SandboxDoing } from '../../start/sandbox-texts'
 import { formatTime, formatWhen } from '../../util/format'
@@ -25,7 +25,7 @@ defineProps<{
   /** Was Minimap gerade mit ihr tut, als Wort; vorgelesen wird es außerhalb der Karte (StartPage.vue). */
   doing?: SandboxDoing | undefined
 }>()
-const t = useMessages()
+const t = useStartMessages()
 </script>
 
 <template>

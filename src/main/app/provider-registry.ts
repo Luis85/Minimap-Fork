@@ -1,4 +1,4 @@
-import { sessionServersOf } from './session-servers'
+import { sessionServersOf, type SessionServerEndpoint } from './session-servers'
 import type { SessionBindings } from '../ports/session-origins'
 import type { SessionId } from '../../shared/brands'
 import { composeSessionParts } from './aggregate-sessions'
@@ -22,7 +22,6 @@ import type { HostPlatform } from '../ports/host-platform'
 import type { Logger } from '../ports/logger'
 import type { NativeAgentProvider } from '../ports/native-agent-provider'
 import type { ProviderInstance } from '../ports/provider-instance'
-import type { InteractionLaunch } from '../ports/interaction-launch'
 import { usageFoldersOf, type FurtherAccounts } from './account-watchers'
 import type { AccountAgent, AppParts } from './app-parts'
 import type { AppFiles } from '../host'
@@ -32,7 +31,7 @@ import type { ProviderTarget } from '../../shared/sessions/provider-target'
 import type { Broadcast } from '../page/publish'
 import type { LocalEvents } from '../page/local-events'
 import { quotaAfterRun, quotaAfterTurns, sharedQuota } from './quota-turns'
-import type { EndpointVariables, SessionVariables } from '../mcp-endpoint'
+import type { EndpointVariables } from '../mcp-endpoint'
 import {
   createProviderPreferences,
   createProviderRegistry,
@@ -92,12 +91,14 @@ export function appProviders(
   active?: (id: string) => boolean,
   direct?: NonNullable<ProviderInstance['terminal']>,
   backgroundChat?: NativeAgentProvider,
-  sources?: readonly import('../ports/account-quota').AccountQuota[]
+  sources?: readonly import('../ports/account-quota').AccountQuota[],
+  /** Anmeldung und Agenten-Turns der CLI von Codex, unter derselben Instanz wie Chat und Terminal (agent-inbox/17). */
+  codex?: Pick<AgentProvider, 'authStatus' | 'turns'>
 ) {
   if (backgroundChat && backgroundChat.id !== agent.id) throw new Error(messages().failures.providerRegistry.invalid)
   const providers = createProviderRegistry(active, sources)
   const background = providers.register(backgroundInstance(agent, status, backgroundChat))
-  const chat = providers.register({ instanceId: native.id, native, ...(direct ? { terminal: direct } : {}) })
+  const chat = providers.register({ instanceId: native.id, native, ...codex, ...(direct ? { terminal: direct } : {}) })
   // Bei den festen Instanzen bedeutet eine Kollision einen Fehler im Zusammenbau.
   if ('reason' in background || 'reason' in chat) throw new Error(messages().failures.providerRegistry.invalid)
   return providers
@@ -132,6 +133,10 @@ function registerAdditional(providers: ProviderRegistry, configuredProviders: re
   }
 }
 
+/** Anmeldung und Agenten-Turns der CLI von Codex, wenn die Plattform sie mitbringt (agent-inbox/17). */
+const codexAgentOf = (parts: AppParts, ...given: Parameters<NonNullable<AppParts['codexAgent']>>) =>
+  parts.codexAgent?.(...given)
+
 export function composeProviders(
   parts: AppParts,
   {
@@ -150,41 +155,32 @@ export function composeProviders(
   settings: () => Settings,
   status: () => ClaudeStatus,
   /**
-   * Für die Prozesse der Anbieter: die Variablen des MCP-Endpunkts, die Vorbereitung für `minimap-interactions` und
-   * (`endpoint`) das Token je Session (agenten-zugriff/15) und ob ein Ordner in einer offenen Umgebung liegt: daraus
-   * der Server `minimap` für eigene Sessions (agenten-zugriff/11, `session-servers.ts`).
+   * Für die Prozesse der Anbieter: die Variablen des MCP-Endpunkts und (`endpoint`) das Token je Session
+   * (agenten-zugriff/15), ob ein Ordner in einer Umgebung liegt, und seine Operationen: daraus der Server `minimap`
+   * für eigene Sessions (agenten-zugriff/11, `session-servers.ts`).
    */
   {
     environment,
-    interactions,
     endpoint,
     claudeCalls,
     programs,
     overrides
   }: {
     environment?: EndpointVariables
-    interactions?: InteractionLaunch
-    endpoint?: { tokenOfSession: SessionVariables; inEnvironment(cwd: string): boolean; serverMissing?(): void }
+    endpoint?: SessionServerEndpoint
     /** Der Startdienst über `claude` der Plattform (cli-aufrufe/45), für Codex und das Kontingent. */
     claudeCalls?: CliCalls | undefined
     /** Die eine Programmsuche je Anbieter (cli-aufrufe/07); die Einstellung „Programm“ von Codex wählt dort. */
     programs?: ProgramLookup | undefined
     /** Die Abweichungen je Weg (cli-aufrufe/08); `--safe-mode` von Claude steht dort als `safe-mode`. */
-    overrides?: Pick<CliCallOverrides, 'of' | 'safeMode'> | undefined
+    overrides?: Pick<CliCallOverrides, 'of'> | undefined
   } = {},
   runtime?: import('../ports/runtime-observer').RuntimeObserver
 ) {
   const sessionTokens = endpoint?.tokenOfSession
-  const claudeSafeMode = () => overrides?.safeMode() ?? false
   const stored = overrides && ((path: string) => overrides.of(path))
-  const agentApis =
-    endpoint &&
-    sessionServersOf(
-      parts.agentApiServer?.(appFiles),
-      endpoint,
-      () => settings().get('mcpServerMinimap'),
-      claudeSafeMode
-    )
+  const serversOn = () => settings().get('mcpServerMinimap')
+  const agentApis = sessionServersOf(parts.agentApiServer?.(appFiles), endpoint, serversOn)
   function fallback(): ProviderTarget {
     if (settings().get('preferredSessionKind') === 'native') return targets.chat
     return settings().get('defaultProvider') === 'gemini' ? targets.gemini : targets.background
@@ -193,12 +189,11 @@ export function composeProviders(
   const owners = parts.native.owners?.(appFiles)
   // Codex und das Kontingent nehmen den vorbereiteten Aufruf desselben Startdiensts (cli-aufrufe/52).
   const calls = claudeCalls ?? callPreparation({ programs: programs ?? noPrograms })
-  const nativeProvider = own(parts.native.codex(appFiles, calls, owners, environment, agentApis?.codex))
+  const nativeProvider = own(parts.native.codex(appFiles, calls, owners, environment, agentApis.codex))
   const claudeChat = parts.native.claude
   const turnParts = {
-    ...{ interactions, sessionTokens, promptText, stored, programs, accounts },
-    agentApi: agentApis?.claude,
-    safeMode: claudeSafeMode
+    ...{ sessionTokens, promptText, stored, programs, accounts },
+    agentApi: agentApis.claude
   }
   const chatOf = claudeChat && ((account?: AccountPlace) => claudeChat(owners, environment, { ...turnParts, account }))
   // Die Instanzen entstehen gleich danach; gefragt wird erst bei einem Start (mehrere-konten/04).
@@ -219,9 +214,10 @@ export function composeProviders(
     nativeProvider,
     status,
     preferences.active,
-    parts.directTerminal?.(preferences.codexTerminal, calls),
+    parts.directTerminal?.(preferences.codexTerminal, calls, agentApis.terminal),
     chatOf && own(chatOf()),
-    claudeCalls && parts.accountQuotas?.(claudeCalls)
+    claudeCalls && parts.accountQuotas?.(claudeCalls),
+    codexAgentOf(parts, calls, promptText, appFiles)
   )
   own(providers.quota)
   const agentProvider = backgroundProvider(providers, background.id)
@@ -305,11 +301,14 @@ export function composeStartupStatus(parts: {
   const claudeReady = createClaudeReady()
   let claudeOk = false
   let anyProviderReady = false
-  const updateReady = (): void => claudeReady.set(claudeOk || anyProviderReady)
+  /** Welche der beiden Prüfungen noch läuft. */
+  const open = { claude: true, providers: true }
+  const updateReady = (): void => claudeReady.set(claudeOk || anyProviderReady, open.claude || open.providers)
   const claudeStatus = claudeStatusKeeper(
     () => checkClaude(check, cli, log),
     (status) => {
       claudeOk = status.state === 'ok'
+      open.claude = status.state === 'checking'
       updateReady()
       broadcast(appContract.claudeStatusChanged, status)
     },
@@ -321,6 +320,7 @@ export function composeStartupStatus(parts: {
     checkClaude: () => claudeStatus.recheck(),
     changed: (status) => {
       anyProviderReady = status.anyReady
+      open.providers = status.state === 'checking'
       parts.checked?.(status)
       updateReady()
       broadcast(appContract.providersStatusChanged, status)

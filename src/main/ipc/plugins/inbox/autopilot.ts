@@ -1,8 +1,8 @@
 import type { AutopilotRunView } from '../../../../shared/autopilot/runs'
-import type { ProjectStop } from '../../../../shared/cli-calls/types'
+import type { ProjectStop, SessionRefusal } from '../../../../shared/cli-calls/types'
 import { resumeQuestion } from './resume'
 import { takeOverFromTerminal } from './take-over'
-import type { AttachId } from '../../../../shared/claude/claude-cli'
+import type { AttachId, ListedAgent } from '../../../../shared/claude/claude-cli'
 import type { ListedNow } from '../../../../shared/sessions/listed-activity'
 import { sameFolder, pathPlatformFor } from '../../../../shared/path-containment'
 import { targets } from '../../../../shared/provider-settings'
@@ -51,7 +51,7 @@ export function wakingBackground(
 ): BackgroundTurnControl {
   if (!wake) return background
   return {
-    stop: (attachId, cwd) => background.stop(attachId, cwd),
+    ...background,
     resume: (sessionId, attachId, cwd, answer, stillStopped) =>
       background.resume(sessionId, attachId, cwd, answer, async () => {
         if (!(await stillStopped())) return false
@@ -61,19 +61,24 @@ export function wakingBackground(
   }
 }
 
-async function knownWorktree(
+/** Arbeitet die Session noch im Worktree ihres Laufs? Sonst, warum sie sich nicht ansprechen lässt. */
+async function outsideWorktree(
   current: Sessions,
   { files, platform }: Pick<Parts, 'files' | 'platform'>,
   root: AbsolutePath,
   run: AutopilotQuestionRun
-): Promise<boolean> {
+): Promise<SessionRefusal | undefined> {
   const cwd = await current.cwdInEnvironment(root, run.sessionId)
-  return (
-    !!cwd &&
+  if (!cwd) {
+    // Ohne einen Zug gibt es kein Transkript, und Claude setzte die Session nicht fort.
+    const history = await current.sessionHistory(run.sessionId)
+    return 'reason' in history && history.reason === 'missing' ? 'session-empty' : 'session-unreachable'
+  }
+  const inside =
     sameFolder(cwd, run.cwd, pathPlatformFor(platform)) &&
     !current.inRemovedWorktree(root, cwd) &&
     (await files.folderAt(cwd))
-  )
+  return inside ? undefined : 'session-unreachable'
 }
 
 type BackgroundState = Awaited<ReturnType<AutopilotQuestionSessions['inspect']>>
@@ -89,6 +94,10 @@ async function confirmedBackgroundStop(
   return (await listsStoppedJob(provider, sessionId, attachId)) ? { state: 'stopped', attachId } : { state: 'unknown' }
 }
 
+/** Nach `claude stop` bleibt eine fertige Session bei `done`, jede andere wird `stopped`; beide ohne Prozess und Status. */
+const isStopped = ({ state, pid, status }: ListedAgent): boolean =>
+  state === 'stopped' || (state === 'done' && pid === undefined && status === undefined)
+
 async function listsStoppedJob(
   provider: Pick<AgentSessions, 'listAgents'>,
   sessionId: SessionId,
@@ -99,18 +108,17 @@ async function listsStoppedJob(
     all.ok &&
     all.value.some(
       (entry) =>
-        entry.sessionId === sessionId &&
-        entry.attachId === attachId &&
-        entry.kind === 'background' &&
-        entry.state === 'stopped'
+        entry.sessionId === sessionId && entry.attachId === attachId && entry.kind === 'background' && isStopped(entry)
     )
   )
 }
 
+/** Frei ist auch eine Session, deren Zug mit einer Frage endete; eine offene Rückfrage von Claude Code selbst nie. */
 function liveBackgroundState(listed: ListedNow): BackgroundState {
-  return listed.location === 'background' && listed.status === 'free' && listed.attachId
-    ? { state: 'free', attachId: listed.attachId }
-    : { state: 'busy' }
+  const { location, status, attachId, endedAsking, hasProcess } = listed
+  if (location === 'background' && attachId && (status === 'free' || endedAsking)) return { state: 'free', attachId }
+  // Sie wartet ohne Prozess: Ob auf eine Antwort oder eine Erlaubnis, sagt die Liste nicht. Sie arbeitet aber nicht.
+  return { state: status === 'needs-you' && hasProcess === false ? 'unknown' : 'busy' }
 }
 
 type SessionParts = Pick<Parts, 'files' | 'platform' | 'sessions' | 'terminals' | 'automation' | 'accountStop'>
@@ -124,7 +132,8 @@ function backgroundSessions(
     accountStop(root, provider.accountOf?.(sessionId) ?? targets.background.instanceId, cwd)
   const inspect: AutopilotQuestionSessions['inspect'] = async (root, run) => {
     const current = sessions()
-    if (!(await knownWorktree(current, { files, platform }, root, run))) return { state: 'unknown' }
+    const cause = await outsideWorktree(current, { files, platform }, root, run)
+    if (cause) return { state: 'unknown', cause }
     if (await current.continuationOf(run.sessionId)) return { state: 'unknown' }
     const listed = await current.listedAfresh(run.sessionId)
     // Ist ihr Konto aus, ginge die Session nach dem Halt nicht weiter: Sie läuft dann, und die Antwort wartet.
@@ -136,9 +145,8 @@ function backgroundSessions(
     takeOver: takeOverFromTerminal({ terminals, sessions }),
     isTyping: terminals.isTyping,
     inspect,
-    async stop(run, attachId) {
-      return 'value' in (await background.stop(attachId, run.cwd))
-    },
+    resumable: (run, attachId) => background.resumable(run.sessionId, attachId, run.cwd),
+    stop: (run, attachId) => background.stop(attachId, run.cwd),
     resume: resumeQuestion({
       sessions,
       automation,

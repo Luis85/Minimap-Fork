@@ -10,6 +10,7 @@ import { createRunMonitor, createWorkflowRuns, type WorkflowExecutor } from '@sr
 import { absolutePath } from '@src/shared/brands'
 import type { WorkflowDefinition } from '@src/shared/workflows/model'
 import type { WorkflowRun } from '@src/shared/workflows/journal'
+import { emptyListing } from '@tests/fakes/workflow-library'
 
 let folder = ''
 beforeEach(() => {
@@ -50,6 +51,7 @@ function setup() {
       data: jsonWorkflows(data),
       environment,
       library: {
+        list: emptyListing,
         version: async ({ id }) => ({
           file: id,
           revision: 'one',
@@ -73,7 +75,7 @@ function setup() {
   }
   function start(id: string, parent?: string, doc = model(id)) {
     const source = parent ? { runId: parent, sequence: last(parent).sequence } : undefined
-    const cmd = ok(runs.start(doc, id, {}, undefined, undefined, source)).commands[0]
+    const cmd = ok(runs.start(doc, id, { source })).commands[0]
     if (!cmd) throw new Error('Auftrag fehlt')
     return { runId: id, revision: 0, invocationId: cmd.invocationId }
   }
@@ -159,7 +161,7 @@ it('verweigert einen verspäteten Aufruf nach dem Abbruch und unter einer unbeka
   start('root')
   ok(runs.apply({ kind: 'cancel', runId: 'root', revision: 0 }, 1))
   for (const parent of ['root', 'missing']) {
-    const result = runs.start(model('child'), 'late', {}, undefined, undefined, { runId: parent, sequence: 1 })
+    const result = runs.start(model('child'), 'late', { source: { runId: parent, sequence: 1 } })
     expect(result).toEqual({ reason: 'invalidTransition' })
   }
   expect(runs.get('late')).toEqual({ reason: 'missing' })

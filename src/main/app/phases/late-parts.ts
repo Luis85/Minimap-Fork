@@ -17,6 +17,7 @@ import type { hostOf } from '../extension-host-parts'
 import type { nativeHistoryGuard } from '../native-lifecycle'
 import type { composeStartupStatus } from '../provider-registry'
 import type { appQuitFlow } from '../quit-parts'
+import type { composeSandboxes } from '../sandbox-wiring'
 import type { wireSessions } from '../session-wiring'
 import type { studioRuntimes } from '../studio-parts'
 
@@ -26,7 +27,9 @@ export interface LateParts {
   /** Der Endpunkt meldet ein neues Token; das Journal des Sinks endet beim Abbau vor dem Endpunkt. */
   events: Pick<EventSink, 'publish'>
   /** Eine PTY bekommt die Adresse der lokalen Tür; die Agenten-API braucht Endpunkt und Fenster. */
-  agentApi: Pick<ReturnType<typeof composeAgentApiWiring>, 'doorVariables'>
+  agentApi: Pick<ReturnType<typeof composeAgentApiWiring>, 'doorVariables' | 'operationsIn'>
+  /** Ein Token gilt in offenen und zuletzt geöffneten Ordnern; das Öffnen braucht die Anbieter. */
+  opener: Pick<ReturnType<typeof composeSandboxes>['opener'], 'recentEnvironments'>
   /** Die Anbieter melden ihre Turns; die Übersicht der Läufe braucht die Anbieter. */
   runtimes: Pick<ReturnType<typeof studioRuntimes>, 'turn'>
   /** Terminals, Board, Bilder und der Schutz beim Entfernen fragen die Worktrees; Git fragt, wer in ihnen arbeitet. */

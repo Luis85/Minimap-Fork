@@ -67,13 +67,15 @@ describe('Bausteine je Plattform', () => {
     (id, arch) => {
       const settings = () => ({ enabled: true })
       const calls = {} as never
-      expect(directTerminalOn(platformOf(id), arch).directTerminal?.(settings, calls)).toEqual({ kind: 'codex' })
-      expect(fake.codexTerminal).toHaveBeenLastCalledWith(settings, calls, id)
+      const serverFor = () => undefined
+      const { directTerminal } = directTerminalOn(platformOf(id), 'index.js', arch)
+      expect(directTerminal?.(settings, calls, serverFor)).toEqual({ kind: 'codex' })
+      expect(fake.codexTerminal).toHaveBeenLastCalledWith(settings, calls, id, serverFor)
     }
   )
 
   it('unter Windows auf anderen Prozessoren gibt es Codex im Terminal nicht', () => {
-    expect(directTerminalOn(platformOf('win32'), 'arm64')).toEqual({})
+    expect(directTerminalOn(platformOf('win32'), 'index.js', 'arm64')).toEqual({})
   })
 
   it('fragt nur unter Linux den StatusNotifierWatcher am DBus', async () => {
@@ -103,12 +105,14 @@ describe('Bausteine je Plattform', () => {
     expect(processList).toHaveBeenCalledWith('recent')
   })
 
+  const on = (id: 'linux' | 'darwin') => ({ id, runGit: vi.fn() })
+
   it('Ollama liest Port und Kontext je Modell bei jedem Aufruf aus den Einstellungen, ohne sie mit den Vorgaben', () => {
     const values: Record<string, unknown> = { ollamaPort: 12345, ollamaContexts: { 'qwen3:1.7b': 16384 } }
     const settings = () => ({ get: (key: string) => values[key] }) as never
     const noForeign = { tools: async () => [], end: async () => {}, dispose: async () => {} } as never
     const folder = { file: (...parts: string[]) => `/daten/${parts.join('/')}` }
-    expect(ollamaParts('linux', folder, settings, undefined, noForeign)).toEqual({ kind: 'ollama' })
+    expect(ollamaParts(on('linux'), folder, settings, undefined, noForeign)).toEqual({ kind: 'ollama' })
     const [system, port, chat] = fake.ollamaOn.mock.calls.at(-1) as [
       string,
       () => number,
@@ -121,7 +125,7 @@ describe('Bausteine je Plattform', () => {
     expect(chat.contextLength('qwen3:1.7b')).toBe(16384)
     expect(chat.contextLength('gemma3:1b')).toBe(8192)
 
-    ollamaParts('darwin', undefined, undefined, undefined, noForeign)
+    ollamaParts(on('darwin'), undefined, undefined, undefined, noForeign)
     expect(fake.ollamaOn).toHaveBeenLastCalledWith('darwin', undefined, undefined)
   })
 
@@ -129,7 +133,7 @@ describe('Bausteine je Plattform', () => {
     const noForeign = { tools: async () => [], end: async () => {}, dispose: async () => {} } as never
     const folder = { file: (...parts: string[]) => `/daten/${parts.join('/')}` }
     const promptText = () => 'Text'
-    ollamaParts('linux', folder, undefined, undefined, noForeign, promptText)
+    ollamaParts(on('linux'), folder, undefined, undefined, noForeign, promptText)
     const [, , chat] = fake.ollamaOn.mock.calls.at(-1) as [string, unknown, { promptText: unknown }]
     expect(chat.promptText).toBe(promptText)
   })

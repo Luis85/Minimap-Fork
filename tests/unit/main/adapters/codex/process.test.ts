@@ -7,7 +7,7 @@ import { CLI_CALL_STOPS } from '@src/shared/cli-calls/types'
 import { noPrograms } from '@tests/fakes/programs'
 import { codexCalls } from '@tests/fakes/codex-calls'
 import { programsOver } from '@tests/fakes/programs'
-import { localServer } from '@src/main/adapters/codex/process'
+import { connect, localServer } from '@src/main/adapters/codex/process'
 
 const { access, mkdir, stat, execFile, spawn, probeProtocol } = vi.hoisted(() => ({
   access: vi.fn(),
@@ -48,8 +48,12 @@ function search() {
 }
 const server = () => localServer('win32', root, search())()
 
+const kill = vi.fn(() => true)
+const real = process
+/** Der Prozess von Minimap; ein Signal an eine Gruppe erreicht nie einen echten Prozess. */
 function host(arch = 'x64', env: NodeJS.ProcessEnv = { PATH: bin }) {
-  vi.stubGlobal('process', Object.create(process, { arch: { value: arch }, env: { value: env } }))
+  const own = { arch: { value: arch }, env: { value: env }, kill: { value: kill } }
+  vi.stubGlobal('process', Object.create(real, own))
 }
 
 beforeEach(() => {
@@ -106,7 +110,7 @@ it('lässt eine neuere Version nach Prüfung ausschließlich lesend zu', async (
   })
 })
 
-it('bietet minimap-interactions auch bei qualifizierter Version und Freigabeprotokoll nicht an (Ticket 25: Modellzug ohne Nachweis)', async () => {
+it('bietet die Fähigkeit „Interaktionen“ auch bei qualifizierter Version und Freigabeprotokoll nicht an (Ticket 25: Modellzug ohne Nachweis)', async () => {
   const checked = await localServer('win32', root, search(), { tools: 'workspace' })()
   expect(checked).toMatchObject({ version: '0.175.0', verified: true, approval: true })
   expect(checked).not.toHaveProperty('interactions')
@@ -149,14 +153,34 @@ it('meldet eine fehlgeschlagene Versionsprüfung getrennt von einer fehlenden In
   expect(await server()).toEqual({ reason: 'failed' })
 })
 
+it.each(['win32', 'linux'] as const)('beendet unter %s auch, was der App Server startete', async (platform) => {
+  host('x64', { PATH: bin, SystemRoot: 'C:\\Windows' })
+  const child = Object.assign(new EventEmitter(), {
+    ...{ pid: 123, exitCode: null, signalCode: null, kill: vi.fn(() => true) },
+    stdin: new PassThrough(),
+    stdout: new PassThrough()
+  })
+  spawn.mockReturnValueOnce(child).mockReturnValueOnce(Object.assign(new EventEmitter(), { unref: vi.fn() }))
+  const plan = { args: ['app-server'], environment: {} } as never
+  const pipe = connect({ plan, file: codex, home: root, platform }, 'codex', undefined)
+  pipe.close()
+  pipe.close()
+  expect(spawn.mock.calls[0]![2]).toMatchObject({ detached: platform === 'linux' })
+  if (platform === 'linux') expect(kill).toHaveBeenCalledExactlyOnceWith(-123, 'SIGKILL')
+  else expect(spawn.mock.calls.slice(1).map(([, args]) => args)).toEqual([['/pid', '123', '/T', '/F']])
+})
+
 it('wertet Rohrende, Fehler und Stoppsignal nicht als bestätigtes Prozessende', async () => {
   const child = Object.assign(new EventEmitter(), {
+    exitCode: null,
+    signalCode: null,
     pid: 123,
     stdin: new PassThrough(),
     stdout: new PassThrough(),
     kill: vi.fn(() => false)
   })
-  spawn.mockReturnValueOnce(child)
+  const stopping = Object.assign(new EventEmitter(), { unref: vi.fn() })
+  spawn.mockReturnValueOnce(child).mockReturnValueOnce(stopping)
   const checked = await server()
   if ('reason' in checked) throw Error()
   const pipe = await checked.connect('account', 'test')
@@ -169,6 +193,7 @@ it('wertet Rohrende, Fehler und Stoppsignal nicht als bestätigtes Prozessende',
   expect(lost).toHaveBeenCalledOnce()
   pipe.close()
   child.emit('error', new Error('Abbruch verweigert'))
+  stopping.emit('exit', 1)
   await Promise.resolve()
   expect(child.kill).toHaveBeenCalledOnce()
   expect(exited).not.toHaveBeenCalled()
@@ -178,7 +203,7 @@ it('wertet Rohrende, Fehler und Stoppsignal nicht als bestätigtes Prozessende',
   expect(exited).toHaveBeenCalledOnce()
 })
 
-it('gibt dem App Server einer Session den Server minimap: Token nur in der Umgebung, Ende mit dem Prozess', async () => {
+it('gibt dem App Server einer Session den Server minimap: für den Thread, nie in den Argumenten; das Token endet mit dem Prozess', async () => {
   const child = Object.assign(new EventEmitter(), {
     pid: 7,
     stdin: new PassThrough(),
@@ -193,26 +218,22 @@ it('gibt dem App Server einer Session den Server minimap: Token nur in der Umgeb
     sessions.push(session)
     return { server: minimap, variables: { MINIMAP_AGENT_TOKEN: 'mma_geheim', MINIMAP_AGENT_DOOR: 'tuer' }, end }
   })
-  const checked = await localServer('win32', root, search(), { agentApi })()
+  const checked = await localServer('win32', root, search(), { agentApi: { issue: agentApi } })()
   if ('reason' in checked) throw Error()
-  await checked.connect('account', 'test')
+  const without = await checked.connect('account', 'test')
+  expect(without).not.toHaveProperty('minimap')
   const plain = spawn.mock.calls.at(-1)
   expect(plain?.[1].join(' ')).not.toContain('mcp_servers')
   expect(agentApi).not.toHaveBeenCalled()
   const session = { cwd: 'C:\\repo', sessionId: 's1' }
-  await checked.connect('account', 'test', session as never)
+  const pipe = await checked.connect('account', 'test', session as never)
+  const variables = { MINIMAP_AGENT_TOKEN: 'mma_geheim', MINIMAP_AGENT_DOOR: 'tuer' }
+  expect(pipe).toMatchObject({ minimap: { server: minimap, variables } })
   const [, args, options] = spawn.mock.calls.at(-1)!
   expect(sessions).toEqual([session])
-  expect(args).toEqual(
-    expect.arrayContaining([
-      '-c',
-      'mcp_servers.minimap.command="C:\\\\Minimap\\\\Minimap.exe"',
-      'mcp_servers.minimap.args=["--minimap-mcp-server=minimap"]',
-      'mcp_servers.minimap.env_vars=["MINIMAP_AGENT_TOKEN","MINIMAP_AGENT_DOOR"]'
-    ])
-  )
+  expect(args.join(' ')).not.toContain('mcp_servers')
   expect(args.join(' ')).not.toContain('mma_geheim')
-  expect(options.env).toMatchObject({ MINIMAP_AGENT_TOKEN: 'mma_geheim', MINIMAP_AGENT_DOOR: 'tuer' })
+  expect(options.env).toMatchObject(variables)
   expect(end).not.toHaveBeenCalled()
   child.emit('exit', 0)
   await Promise.resolve()
@@ -243,7 +264,7 @@ it.each([
     ...calls,
     prepare: (...args: Parameters<typeof calls.prepare>) => prepare(() => calls.prepare(...args)) as never
   }
-  const agentApi = () => ({ server: { command: 'minimap', args: [] }, variables: {}, end })
+  const agentApi = { issue: () => ({ server: { command: 'minimap', args: [] }, variables: {}, end }) }
   const checked = await localServer('win32', root, failing, { agentApi })()
   if ('reason' in checked) throw Error()
   await checked.connect('account', 'test', { cwd: 'C:\\repo', sessionId: 's1' } as never).catch(() => undefined)

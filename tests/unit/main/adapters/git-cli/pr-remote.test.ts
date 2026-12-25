@@ -1,6 +1,7 @@
 import { createGitHubClient } from '@src/main/adapters/github-cli'
 import { describe, it, expect, vi } from 'vitest'
 import { createPullRequestGit } from '@src/main/adapters/git-cli/pr-git'
+import { isFastlane } from '@src/shared/pr-labels'
 
 const repository = 'org/example'
 const head = 'a'.repeat(40)
@@ -96,11 +97,16 @@ describe('Bestätigte GitHub-Interaktion', () => {
       value: { description: 'Beschreibung', approval: null }
     })
     expect(await git.interact?.('env', local, { ...version, op: 'unpair' })).toMatchObject({
-      value: { github: null, approval: null }
+      value: { platform: null, approval: null }
     })
   })
 })
 describe('GitHub-PRs ohne Arbeitskopie', () => {
+  it('erkennt das Label fastlane, das ein Agent mit gh gesetzt hat (workflows/87)', async () => {
+    const labels = [{ name: 'ui' }, { name: 'fastlane' }]
+    const { list } = await setup((path) => (path.includes('/pulls?') ? [{ ...entry(1), labels }, entry(2)] : undefined))
+    expect(list.items.map(({ platform }) => isFastlane(platform?.labels ?? []))).toEqual([true, false])
+  })
   it('lädt mehrere Seiten einschließlich fremder und gemergter PRs und liest den entfernten Prüfstand', async () => {
     const { git, pr, list, gh } = await setup()
     expect(list.items).toHaveLength(51)
@@ -121,7 +127,7 @@ describe('GitHub-PRs ohne Arbeitskopie', () => {
         runs: [{ name: 'CI', result: 'success', ms: 150_000 }],
         login: 'Luis',
         checksPassed: true,
-        checks: ['CI · success'],
+        checks: [{ name: 'CI', state: 'passed' }],
         dirty: false
       }
     })
@@ -140,13 +146,18 @@ describe('GitHub-PRs ohne Arbeitskopie', () => {
   })
   it('veröffentlicht nur die freigegebenen Felder und bewahrt die lokale Identität', async () => {
     const { pr, action, gh } = await setup()
-    const local = { ...pr, local: true, github: null, notes: [{ text: 'Privat', createdAt: 1, head, resolved: false }] }
+    const local = {
+      ...pr,
+      local: true,
+      platform: null,
+      notes: [{ text: 'Privat', createdAt: 1, head, resolved: false }]
+    }
     gh.mockResolvedValueOnce({ object: { sha: head } })
       .mockResolvedValueOnce({ object: { sha: base } })
       .mockResolvedValueOnce({ login: 'Luis' })
       .mockResolvedValueOnce({ ...entry(1), draft: true, head: { ...entry(1).head, repo: { full_name: repository } } })
     expect(await createGitHubClient(gh).publish(repository, local, { ...action, kind: 'publish' })).toMatchObject({
-      value: { id: pr.id, github: { number: 1, draft: true } }
+      value: { id: pr.id, platform: { kind: 'github', number: 1, draft: true } }
     })
     const payload = gh.mock.calls.at(-1)?.[0]
     expect(payload).toContain('body=Beschreibung')
@@ -202,7 +213,7 @@ describe('Vollständiger Prüfstand vor Freigabe und Merge', () => {
     if ('reason' in answer) throw Error(answer.reason)
     expect(answer.value).toMatchObject({
       incomplete: true,
-      checks: ['CI · success'],
+      checks: [{ name: 'CI', state: 'passed' }],
       comments: ['Kim · Feedback'],
       files: [
         { path: broken.filename, added: broken.additions, complete: false },

@@ -5,7 +5,7 @@
  * und Profil (cli-aufrufe Q45), je eine Zeile (`SettingsRow`) unter „Abholen“, „Vorlagen“ und „Session“. Jede Änderung geht
  * als neuer Entwurf an den Abschnitt (`SettingsAutopilot.vue`); der schreibt nach der Frist.
  */
-import { useGeminiModels } from '../../composables/use-gemini-models'
+import { useOfferedModels } from '../../composables/use-offered-models'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { usePluginStates } from '../../composables/use-plugin-states'
 import { computed, shallowRef, onMounted } from 'vue'
@@ -115,7 +115,7 @@ const templateFields = computed(() =>
   })
 )
 
-const gemini = useGeminiModels(() => props.draft.provider === 'gemini')
+const gemini = useOfferedModels(() => (props.draft.provider === 'gemini' ? 'gemini' : undefined))
 const selectedProvider = computed(() => props.draft.provider ?? 'claude')
 const offeredModels = computed(() =>
   selectedProvider.value === 'gemini'

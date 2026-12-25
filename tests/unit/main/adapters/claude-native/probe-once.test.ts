@@ -42,8 +42,6 @@ it('eine zweite Nachricht startet kein --version und kein --help, prüft aber di
     undefined,
     undefined,
     undefined,
-    undefined,
-    undefined,
     cliCallsOver(print)
   )
   const connected = await provider.connection()

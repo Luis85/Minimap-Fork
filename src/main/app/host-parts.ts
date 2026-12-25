@@ -7,7 +7,6 @@ import { jsonFolderData } from '../adapters/app-data/folder-data'
  * Aufzeichnung, Dialoge, Shell und Zwischenablage von Electron, dazu die Hülle der App (`hostShell`).
  * Nur hier werden Adapter für den Zusammenbau gewählt (architecture/92).
  */
-import { realpath } from 'node:fs/promises'
 import { outsideFiles } from '../adapters/node-files/outside-files'
 import { createImportStore } from '../adapters/sqlite/import-store'
 import { importGit } from '../adapters/git-cli/import-git'
@@ -27,6 +26,7 @@ import { inboxJournal } from '../adapters/app-data/inbox-journal'
 import { fileEventJournal } from '../adapters/event-journal'
 import { studioCaptures } from '../adapters/app-data/studio-captures'
 import { createAppData } from '../adapters/app-data'
+import { jsonWhiteboards } from '../adapters/app-data/whiteboard-profile'
 import { createSqliteWorkContexts } from '../adapters/sqlite/work-contexts'
 import { workContextMcpHost } from '../adapters/work-context-mcp/host'
 import { claudeAccounts } from '../adapters/claude-account'
@@ -37,6 +37,7 @@ import type { AppFiles } from '../host'
 import { claudeAgentCli } from '../adapters/platform/agent-cli'
 import { createCliCalls, type ReadBranches } from '../cli-calls'
 import { readBranchAndBase } from '../sessions'
+import { codexAgent } from '../adapters/codex/agent'
 import { codexTerminal } from '../adapters/codex/terminal'
 import { agentPrograms } from '../adapters/agent-programs'
 import { electronAppShell } from '../adapters/electron/app-shell'
@@ -49,7 +50,6 @@ import { createDenyProxy } from '../adapters/electron/guest-proxy'
 import { createInteractionPolicy } from '../adapters/electron/interaction-policy'
 import { frozenSnapshots, interactionPackages, packageFiles } from '../adapters/node-files/interaction-packages'
 import { interactionFileCopies, readFileCopy } from '../adapters/node-files/interaction-file-copies'
-import { interactionsToolHost } from '../adapters/interactions-mcp/host'
 import { electronClipboard } from '../adapters/electron/clipboard'
 import { electronDialog } from '../adapters/electron/dialog'
 import { electronExportRenderer } from '../adapters/electron/export-renderer'
@@ -63,6 +63,8 @@ import { electronWindowHost, windowOfPage } from '../adapters/electron/windows'
 import { usageTranscripts } from '../adapters/claude-data'
 import { fileWatcher, realPathOf } from '../adapters/chokidar/file-watcher'
 import { createWatchHubs } from '../environment'
+import { azureCliPorts } from '../adapters/azure-cli/ports'
+import { originUrl } from '../adapters/azure-cli/origin'
 import { createGitHubClient } from '../adapters/github-cli'
 import type { GitHubClient } from '../ports/github-client'
 import { createPersonalGit } from '../adapters/git-cli/personal'
@@ -114,6 +116,7 @@ import type { AppParts } from './app-parts'
 import { claimCache } from './autopilot-cache'
 import { promptsOf } from './call-host-parts'
 import { agentApiHostParts } from './agent-api-host-parts'
+import { codexTurnPlace } from './codex-turn-place'
 import { claudeAgentsOn, quotaParts } from './claude-host-parts'
 import { costParts } from './cost-parts'
 import { envValue, readEnv } from '../../shared/env-catalog'
@@ -144,7 +147,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     env: readEnv(process.env),
     fixedLanguage: () => envValue(process.env, 'MINIMAP_LANGUAGE'),
     agentPrograms: (appFiles) => agentPrograms(platform, undefined, appFiles.file('codex')),
-    ...directTerminalOn(platform),
+    ...directTerminalOn(platform, mainEntry),
     ...(host === systemPlatform && quotaParts(accounts)),
     imports: (root) => ({ store: createImportStore(root), files: outsideFiles(), git: importGit(platform) }),
     imageNetwork,
@@ -218,7 +221,6 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     menu: installMenu,
     diagnostics: electronDiagnostics,
     pluginPorts: pluginPortsOn(platform.id, processList, mainEntry, platform, github, host === systemPlatform),
-    interactionsTool: interactionsToolOn(platform.id, mainEntry),
     logged: (log, environment = noEndpointVariables, appFiles, settings, localTools, prompts, programs, stored) => {
       // Die Entscheidung der Turns in der Sprache der App (cli-aufrufe/17); der Dienst entsteht nach diesen Teilen.
       const promptText = promptsOf(prompts)
@@ -234,7 +236,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       })
       // Eigene MCP-Server nur aus Minimaps Einstellungen (ollama-integration/11, G12); sie enden mit der App.
       const foreign = foreignServers(mcpClientsOn(platform), settings ? ollamaMcpServers(settings) : () => [])
-      const ollama = ollamaParts(platform.id, appFiles, settings, localTools, foreign, promptText)
+      const ollama = ollamaParts(platform, appFiles, settings, localTools, foreign, promptText)
       return {
         accounts,
         agentProvider: claude,
@@ -255,14 +257,20 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
 
 /**
  * Codex startet direkt im Terminal (`directTerminal`), unter macOS, Linux und Windows x64 (mehrere-konten/15). Unter Windows
- * auf anderen Prozessoren gibt es den Baustein nicht: Programmsuche und Job-Objekt kennen dort nur x64.
+ * auf anderen Prozessoren gibt es den Baustein nicht: Programmsuche und Job-Objekt kennen dort nur x64. Für die
+ * Agenten-Turns der Inbox (`codexAgent`, agent-inbox/17) gilt dasselbe.
  */
 export function directTerminalOn(
   platform: HostPlatform,
+  mainEntry: string,
   arch: string = process.arch
-): Pick<AppParts, 'directTerminal'> {
+): Pick<AppParts, 'directTerminal' | 'codexAgent'> {
   if (platform.id === 'win32' && arch !== 'x64') return {}
-  return { directTerminal: (settings, calls) => codexTerminal(settings, calls, platform.id) }
+  return {
+    directTerminal: (settings, calls, server) => codexTerminal(settings, calls, platform.id, server),
+    codexAgent: (calls, promptText, appFiles) =>
+      codexAgent(calls, platform.id, promptText, codexTurnPlace(appFiles, platform, mainEntry))
+  }
 }
 
 /** Der Tray der App; unter Linux nur mit einem StatusNotifierWatcher am Session-DBus (app-rahmen/81). */
@@ -307,6 +315,8 @@ function pluginPortsOn(
         entry: mainEntry,
         template: appFiles.bundled('packages', 'extension-api', 'template')
       }),
+    // Index und Ansichten der Whiteboard-Bibliothek (whiteboards/06), Dateien aus `APP_FILES`.
+    whiteboardProfile: (file: AppFiles['file'], log: Logger) => jsonWhiteboards(createAppData(file, log)),
     // Die Aufnahmen des Design-Studios (design-studio/14, erweiterungen/36).
     captureStore: studioCaptures,
     // Das Studio-Werkzeug `report_result` (design-studio/24): Pipe und Dateien für `--mcp-config`.
@@ -320,18 +330,21 @@ function pluginPortsOn(
       }),
     pullRequestGit: createPullRequestGit(platform, github),
     ...(personal && { prPersonalGit: createPersonalGit(platform, () => github.login()) }),
+    // Azure DevOps über `az` (azure-devops/02): mit einem Ersatz der Plattform (E2E) startet nie das echte Programm.
+    ...azureCliPorts(system, personal ? {} : { program: () => undefined }),
+    azureOrigin: originUrl(gitCliOn(platform)),
     processMetrics: electronProcessMetrics(system),
     systemProcesses: systemProcessesOn(system, processList),
     inboxJournal,
     inboxHost,
     inboxHttpServer,
     systemNotice: showSystemNotice,
-    ...interactionPorts(system, mainEntry)
+    ...interactionPorts()
   }
 }
 
-/** Die Interaktionsseiten (agent-driven-interactions/02–04): Speicher, eigener Gast-Host, eigene Pipe. */
-function interactionPorts(system: PlatformId, mainEntry: string) {
+/** Die Interaktionsseiten (agent-driven-interactions/02–04): Speicher, eigener Gast-Host. */
+function interactionPorts() {
   type Proposals = (instance: string, proposal: GuestProposal) => void
   type Restore = (instance: string) => SavedGuestState | undefined
   type Network = {
@@ -348,7 +361,6 @@ function interactionPorts(system: PlatformId, mainEntry: string) {
   let currentRestore: Restore = () => undefined
   let currentNetwork: Network | undefined
   return {
-    canonicalPath: (path: string) => realpath(path).catch(() => undefined),
     interactionGuests(
       log: Pick<Logger, 'error'>,
       proposals: Proposals,
@@ -386,24 +398,8 @@ function interactionPorts(system: PlatformId, mainEntry: string) {
     interactionSnapshots: (appFiles: AppFiles) => frozenSnapshots(appFiles.file('interaction-packages')),
     interactionFileCopies: (appFiles: AppFiles) => interactionFileCopies(appFiles.file('interaction-packages')),
     interactionExportRenderer: electronExportRenderer,
-    interactionExportFiles: () => exportFiles(),
-    interactionsTool: interactionsToolOn(system, mainEntry)
+    interactionExportFiles: () => exportFiles()
   }
-}
-
-/**
- * Pipe und Dateien für `--mcp-config` des Servers `minimap-interactions`: für die Erweiterung (`pluginPorts`) und für
- * den Kern, der damit bei abgeschalteter Erweiterung die Datei einer Session vor dem Wecken leert (R5).
- */
-function interactionsToolOn(system: PlatformId, mainEntry: string) {
-  return (appFiles: AppFiles) =>
-    interactionsToolHost({
-      folder: appFiles.file('interactions-tool'),
-      packaged: appFiles.info().packaged,
-      system,
-      execPath: process.execPath,
-      entry: mainEntry
-    })
 }
 
 export function systemProcessesOn(system: PlatformId, processList: SharedProcessList): SystemProcesses {

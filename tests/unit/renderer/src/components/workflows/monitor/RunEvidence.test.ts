@@ -86,7 +86,7 @@ it('öffnet die bekannte Session nur lesend und nur deklarierte relative Dateien
   const { wrapper } = open('docs/check.md')
   const viewOpen = useViewOpenStore()
   const read = vi.spyOn(viewOpen, 'showAlone').mockResolvedValue(true)
-  const file = vi.spyOn(viewOpen, 'showFile').mockResolvedValue(undefined)
+  const file = vi.spyOn(viewOpen, 'showFile').mockResolvedValue(true)
   useSessionsStore().sessions = [
     {
       id: sid('abc'),

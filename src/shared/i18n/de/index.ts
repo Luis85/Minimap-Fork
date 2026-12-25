@@ -52,12 +52,13 @@ import { mcpServer } from './mcp-server'
 import { agentAccess } from './agent-access'
 import { clientTokens } from './client-tokens'
 import { agentCli } from './agent-cli'
+import { agentReasons } from './agent-reasons'
 import { agentMessages } from './agent-messages'
 import { costs } from './costs'
 import { tabs } from './tabs'
 import { whiteboard } from './whiteboard'
 import { costPrices } from './cost-prices'
-import { corePlugins } from '../../plugins'
+import { coreMessages } from '../../plugins/messages'
 import { messagesOf, withPlugins } from '../../plugins/registry'
 
 const coreDe = {
@@ -124,6 +125,7 @@ const coreDe = {
   agentAccess,
   clientTokens,
   agentCli,
+  agentReasons,
   costs,
   tabs,
   whiteboard,
@@ -136,6 +138,6 @@ const coreDe = {
 }
 
 /** Der Katalog: der Kern und die Teile der Kern-Erweiterungen (erweiterungen/03); ein Name beider scheitert beim Übersetzen. */
-export const de = withPlugins(coreDe, messagesOf(corePlugins, 'de'))
+export const de = withPlugins(coreDe, messagesOf(coreMessages, 'de'))
 
 export type Messages = typeof de

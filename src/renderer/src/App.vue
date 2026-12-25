@@ -14,7 +14,7 @@ import { liveText } from './composables/use-announcer'
 import { followOnce, useFollowers } from './composables/use-followers'
 import { useSandboxMoving } from './composables/use-sandbox-moving'
 import { appView } from './frame/app-view'
-import { useMessages } from './composables/use-i18n'
+import { useStartMessages } from './composables/use-start-i18n'
 import { api } from './app/api'
 import { measureStartup } from './util/performance'
 import { useEnvironmentStore } from './stores/environment'
@@ -69,7 +69,7 @@ const ClaudeTroubleshootDialog = defineAsyncComponent(() => import('./components
 // `null`: Dieses Fenster zeigt die Startseite. `undefined`: noch nicht bekannt.
 const environments = useEnvironmentStore()
 const environment = computed(() => environments.environment)
-const t = useMessages()
+const t = useStartMessages()
 const view = computed(() => appView(environment.value))
 // Claude Code wird im Hintergrund geprüft; keine Ansicht wartet darauf (app-rahmen/32).
 const startup = useStartupStore()

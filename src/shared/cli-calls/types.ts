@@ -72,6 +72,24 @@ export const CALL_REFUSALS = ['not-installed', 'too-large', ...CLI_CALL_STOPS, .
 export type CallRefusal = (typeof CALL_REFUSALS)[number]
 export const isCallRefusal = (reason: unknown): reason is CallRefusal => CALL_REFUSALS.some((known) => known === reason)
 
+/**
+ * Warum sich eine wartende Hintergrund-Session nicht fortsetzen lässt (agent-inbox/62): Ihr Datensatz mit den
+ * Startoptionen ist nicht lesbar oder gehört nicht zu ihr, sie liefe ohne Nutzer mit „Alles erlauben“, sie hat keinen
+ * Verlauf, oder Claude nennt sie zu lange ohne Prozess oder gar nicht.
+ */
+const SESSION_REFUSALS = [
+  'session-options-unreadable',
+  'session-bypass',
+  'session-empty',
+  'session-unreachable'
+] as const
+export type SessionRefusal = (typeof SESSION_REFUSALS)[number]
+
+/** Warum ein wartender Lauf des Autopiloten seine Antwort sicher nicht bekam: der Aufruf oder die Session. */
+export const RUN_REFUSALS = [...CALL_REFUSALS, ...SESSION_REFUSALS] as const
+export type RunRefusal = (typeof RUN_REFUSALS)[number]
+export const isRunRefusal = (reason: unknown): reason is RunRefusal => RUN_REFUSALS.some((known) => known === reason)
+
 /** Ein Grund als Grund eines Laufs: `program-missing` heißt dort `not-installed`, die übrigen behalten ihr Wort. */
 export const stopReasonOf = (reason: StartRefusal): CallStop | 'not-installed' =>
   reason === 'program-missing' ? 'not-installed' : reason
@@ -104,9 +122,10 @@ export interface CallEntry {
   /**
    * `config`: Codex `-c name=wert`, der Wert als JSON-Text; nie über `--help` geprüft. `rpc`: Parameter im Protokoll
    * statt in der Befehlszeile (Codex `thread/start`, `turn/start`), nur lesend (Q7), in `CallPlan.rpc`. `argument`: Wörter ohne Flag, etwa ein
-   * Unterbefehl (`agy usage --json`); sein Wert ist die Liste der Wörter, `name` nur die Bezeichnung.
+   * Unterbefehl (`agy usage --json`); sein Wert ist die Liste der Wörter, `name` nur die Bezeichnung. `stdin`: eine
+   * ganze Zeile vor der Eingabe (Steueranfrage an Claude Code, agenten-zugriff/27), `name` ihre Art.
    */
-  readonly kind: 'flag' | 'config' | 'settings-key' | 'env' | 'rpc' | 'argument'
+  readonly kind: 'flag' | 'config' | 'settings-key' | 'env' | 'rpc' | 'argument' | 'stdin'
   readonly role: CallRole
   /**
    * Flag, Schlüssel in `--settings` oder Name der Variable; `*` bei der Allowlist, ihr Wert sind die Namen, `present`
@@ -132,6 +151,10 @@ export interface CallEntry {
   readonly joined?: true
   /** Der Wert kommt aus der fertigen Eingabe des Prompt-Moduls: ihr Text oder ihr Ausgabeschema (cli-aufrufe/05). */
   readonly takes?: 'input' | 'schema'
+  /** Auch der Nutzer darf das Flag zusätzlich setzen: Die CLI sammelt seine Werte, und keiner hebt einen anderen auf. */
+  readonly shared?: true
+  /** Zusatzargumente, mit denen der Aufruf nicht startet, solange dieser Eintrag einen Wert hat. */
+  readonly bars?: readonly string[]
   /** Nur bei `protocol`: Minimap setzt den Wert je Aufruf (`--print-timeout`); einstellbar ist er nie. */
   readonly perCall?: true
 }
@@ -214,6 +237,11 @@ export interface CallPath {
   readonly helpCall?: string
   /** Zusatzargumente gehen ungeprüft: Jeder Aufruf ist ein anderer Unterbefehl, die Hilfe nennt dessen Flags nicht. */
   readonly unchecked?: true
+  /**
+   * Flags und Codex-Schlüssel ohne Eintrag, die ein Zusatzargument trotzdem nicht setzt (`flag-locked`): Minimap gibt
+   * dieselbe Sache auf einem anderen Weg, etwa den Server `minimap` im `config` des Threads.
+   */
+  readonly reserved?: readonly string[]
   /** In der Folge der Befehlszeile. */
   readonly entries: readonly CallEntry[]
   /** Die Abbildung der Profile, die der Weg anbietet (cli-aufrufe/28); ein anderes Profil ist `value-invalid`. */

@@ -5,17 +5,18 @@ import type { StoredTabs } from '../../../shared/contract/stored-tabs'
 import type { PaneId } from '../../../shared/pane'
 import { paneById, panes as panesOf, type Content } from '../frame/layout'
 import { arrangementOf, fileOf, readingOf, terminalOf } from '../frame/main-view'
-import { pageOf, pluginPageRuns, type SimplePage } from '../frame/pages'
+import { pageOf, pluginPageRuns, type ReleaseList, type SimplePage } from '../frame/pages'
 import { withRememberedTabs, type RememberedFacts } from '../frame/tab-memory'
 import { frontView } from '../frame/tabs'
 import type { View } from '../frame/view-history'
 import { activePaneOf, layoutOf, viaOf } from '../frame/view-reducer'
-import { createViewTransitions } from '../frame/view-transitions'
+import { createViewTransitions, type NavigateHow } from '../frame/view-transitions'
 import { overviewWorktreeOf, worktreeHereOf } from '../frame/worktree-here'
 import { useNavigationGuards } from './leave-guards'
 import { usePluginRegisterStore } from './plugin-register'
 import { useViewFrameStore } from './view-frame'
 
+export type { NavigateHow } from '../frame/view-transitions'
 export type { ViewChange } from './view-frame'
 
 /**
@@ -73,6 +74,11 @@ export const useViewStore = defineStore('view', () => {
   const workflowView = computed(() => viaOf(view.value)?.kind)
   /** Das geöffnete Epic (workflow-board/49): in der Übersicht seine Seite, im Board der Rückweg dorthin. */
   const epic = computed(() => viaOf(view.value)?.epic)
+  /** Die Ansicht „Releases“ des Feature Backlogs (releases/04): ihre Liste und die Datei des offenen Releases. */
+  const releasePlace = computed<{ list: ReleaseList; fileName: string | undefined } | undefined>(() => {
+    const via = viaOf(view.value)
+    return via?.kind === 'features' && via.releases ? { list: via.releases, fileName: via.release } : undefined
+  })
 
   /**
    * Die gemerkten Tabs der Umgebung stehen bereit (`layouts.json`, app-rahmen/95), mit neuen IDs: Zeigt das Fenster
@@ -108,9 +114,9 @@ export const useViewStore = defineStore('view', () => {
    * Zeigt die Seite einer laufenden Kern-Erweiterung beim Namen (erweiterungen/36, etwa `studio` aus dem Kern) im
    * losen Tab. Läuft die Erweiterung nicht oder fehlt sie, `false`, und nichts ändert sich.
    */
-  async function navigatePluginPage(name: string): Promise<boolean> {
+  async function navigatePluginPage(name: string, how: NavigateHow = {}): Promise<boolean> {
     if (!pluginPageRuns(name, usePluginRegisterStore().running)) return false
-    return navigate({ type: 'page', kind: name as SimplePage })
+    return navigate({ type: 'page', kind: name as SimplePage }, how)
   }
 
   return {
@@ -140,6 +146,7 @@ export const useViewStore = defineStore('view', () => {
     overviewWorktree,
     workflowView,
     epic,
+    releasePlace,
     contentOf,
     shownPaneOfTerminal,
     hasKeys

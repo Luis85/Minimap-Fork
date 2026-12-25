@@ -6,7 +6,7 @@
  * Autopiloten, nie aus der Seite oder dem Agenten.
  */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
-import type { CallRefusal } from '../../shared/cli-calls/types'
+import type { RunRefusal } from '../../shared/cli-calls/types'
 import type { AttachId } from '../../shared/claude/claude-cli'
 import type { DecisionRelease } from '../../shared/interactions/decision-release'
 
@@ -41,7 +41,7 @@ export interface AutopilotDecisionRun {
   /** Wann die Session fortgesetzt wurde: Bis die Liste sie als arbeitend zeigt, vergeht noch etwas. */
   resumedAt?: number | undefined
   /** Bei `uncertain`: Der Auftrag ging sicher nicht hinaus, und warum (cli-aufrufe/53). */
-  failure?: CallRefusal | undefined
+  failure?: RunRefusal | undefined
 }
 
 /** Ein beendeter Lauf: fortgesetzt, selbst zugestellt, abgelehnt oder unklar; jeder andere wartet noch. */

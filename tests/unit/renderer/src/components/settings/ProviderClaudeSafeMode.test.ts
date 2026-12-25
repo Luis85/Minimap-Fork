@@ -22,13 +22,11 @@ async function row(initial: Record<string, PathOverrides> = {}, language: 'de' |
 }
 
 describe('Anbieter › Vorgaben: abgesicherter Modus von Claude Code (agenten-zugriff/11, cli-aufrufe/08)', () => {
-  it('ist aus, nennt die Folge in einem Satz und setzt safe-mode für Chat, Prüfung, Proben und Kontingent', async () => {
+  it('ist aus, ohne Satz zu Folgen (minimap bleibt, agenten-zugriff/27), und setzt safe-mode für Chat, Prüfung, Proben und Kontingent', async () => {
     const { wrapper, api, paths } = await row()
     const root = wrapper.get('[data-setting=claude-safe-mode]')
     expect(root.text()).toContain('Claude Code im abgesicherten Modus starten')
-    expect(root.get('.settings-row-note').text()).toBe(
-      'Claude-Sessions in Minimap starten dann ohne MCP-Server, also ohne minimap: keine Ansicht, kein Blick.'
-    )
+    expect(root.find('.settings-row-note').exists()).toBe(false)
     const box = wrapper.get<HTMLInputElement>('input[type=checkbox]')
     expect(box.element.checked).toBe(false)
     await box.setValue(true)
@@ -91,9 +89,6 @@ describe('Anbieter › Vorgaben: abgesicherter Modus von Claude Code (agenten-zu
     const { wrapper, api, paths } = await row(withSafeMode({}, true), 'en')
     expect(wrapper.get<HTMLInputElement>('input[type=checkbox]').element.checked).toBe(true)
     expect(wrapper.text()).toContain('Start Claude Code in safe mode')
-    expect(wrapper.get('.settings-row-note').text()).toBe(
-      'Claude sessions in Minimap then start without MCP servers, so without minimap: no view, no glance.'
-    )
     Object.assign(paths, withSafeMode({}, false))
     api.emit('cliCalls.changed', { paths: ['claude.chat'] })
     await flushPromises()

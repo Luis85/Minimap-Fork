@@ -65,6 +65,9 @@ const ioSuites = [
   'adapters/sqlite/work-context-revisions',
   'adapters/sqlite/work-context-access',
   'agent-inbox/claims',
+  'agent-inbox/claims-bundles',
+  'agent-inbox/claims-lifecycle',
+  'agent-inbox/dispatch-bundles',
   'agent-inbox/delivery-control',
   'adapters/app-data/folder-data',
   'agent-inbox/delivery-crash',
@@ -74,11 +77,13 @@ const ioSuites = [
   'app/session-migration',
   'explorer/watch',
   'interaction-frame/document-adoption-io',
+  'ipc/plugins/canvas/library/routes',
   'ipc/plugins/interactions/parts.codex.platform',
   'ipc/plugins/interactions/parts.two-sessions',
   'git/checkout-state.real-git.platform',
   'ipc/plugins/git/events.real-git',
   'ipc/routes/studio',
+  'releases/releases.real-folder',
   'sandbox/changes.real-git.platform',
   'sandbox/create.real-git.platform',
   'sandbox/delete.platform',
@@ -90,7 +95,8 @@ const ioSuites = [
   'workflow/import-existing',
   'workflow/templates',
   'workflows/monitor/wertstrom',
-  'workflows/project-workflows'
+  'workflows/project-workflows',
+  'workflows/pull-workspace.real-git'
 ].map((suite) => `tests/unit/${suite.startsWith('scripts/') ? '' : 'main/'}${suite}.test.ts`)
 
 // Ohne MINIMAP_TEST_WORKERS lokal höchstens die Hälfte der Kerne (infrastructure/24): Mit der Vorgabe von Vitest (alle Kerne

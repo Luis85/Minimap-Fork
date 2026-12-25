@@ -8,6 +8,18 @@ import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-na
 import InboxMessageRow from '@src/renderer/src/components/agent-inbox/InboxMessageRow.vue'
 
 describe('Nachrichtentext und Verweise', () => {
+  it('nennt eine abweichende Priorität als Wort, auch in einer fortgesetzten Folge', () => {
+    const head = (priority: 'urgent' | 'normal' | 'low') => {
+      const props = { message: message(4, { priority }), profiles: [], continued: true }
+      const { wrapper } = mountWithApp(InboxMessageRow, { props })
+      const text = wrapper.get('.message-head').text()
+      wrapper.unmount()
+      return text
+    }
+    expect(head('urgent')).toContain('Dringend')
+    expect(head('low')).toContain('Niedrig')
+    expect(head('normal')).not.toContain('Normal')
+  })
   it('kopiert Klartext, Markdown und nur den relativen Ablageort und meldet eine Ablehnung', async () => {
     const entry = message(4, { body: 'Bitte **prüfen**' })
     const writeText = vi.fn().mockResolvedValue({ ok: true })
@@ -44,7 +56,7 @@ describe('Nachrichtentext und Verweise', () => {
       uid(1) +
       '.md) [Plan](epic:planung) [Text](docs/plan.md) [Außen](../privat.md)'
     const { wrapper, pinia } = mountWithApp(InboxMessageRow, { props: { message: entry, profiles: [] } })
-    const file = vi.spyOn(useViewOpenStore(pinia), 'showFile').mockResolvedValue(undefined)
+    const file = vi.spyOn(useViewOpenStore(pinia), 'showFile').mockResolvedValue(true)
     const reveal = vi.spyOn(useExplorerStore(pinia), 'reveal').mockImplementation(() => {})
     const epic = vi.spyOn(useWorkflowNavigationStore(pinia), 'showEpic').mockImplementation(() => {})
     const links = wrapper.findAll('.message-body a')
