@@ -816,7 +816,8 @@
       "text": "Im Projekt gibt es alte Sessions, aber Claude ist auf dem Rechner nicht installiert. Minimap ohne Fenster weiß dann nicht, ob noch eine läuft, und bleibt vorsichtshalber an. Soll es in diesem Fall annehmen, dass keine läuft?",
       "recommendation": "Ja, aber nur, wenn Claude wirklich nicht gefunden wird. Scheitert die Abfrage aus einem anderen Grund, bleibt Minimap an.",
       "why": "Sonst beendet es sich ohne installiertes Claude nie von selbst, solange ein Fenster im Infobereich liegt.",
-      "blocks": "nichts, bis dahin bleibt Minimap vorsichtshalber an"
+      "blocks": "nichts, bis dahin bleibt Minimap vorsichtshalber an",
+      "answer": "Empfehlung angenommen: Ja, aber nur, wenn Claude wirklich nicht gefunden wird. Scheitert die Abfrage aus einem anderen Grund, bleibt Minimap an."
     },
     {
       "id": "big-brain-wort",
@@ -824,7 +825,8 @@
       "text": "Ist kein Anbieter angemeldet, rät der mitgelieferte Agent heute: „Big-Brain verbinden“. Auf der Seite, zu der er schickt, kommt das Wort nicht vor. Soll die Oberfläche stattdessen den Anbieter nennen, etwa „Claude Code anmelden“?",
       "recommendation": "Ja, in Antworten und Knöpfen steht der Anbieter. „Big-Brain“ bleibt ein Wort für Glossar und Entwickler.",
       "why": "Wer das Wort nicht kennt, weiß sonst nicht, was zu tun ist.",
-      "blocks": "nichts, es käme mit dem zweiten Meilenstein"
+      "blocks": "nichts, es käme mit dem zweiten Meilenstein",
+      "answer": "Empfehlung angenommen: Ja, in Antworten und Knöpfen steht der Anbieter. „Big-Brain“ bleibt ein Wort für Glossar und Entwickler."
     },
     {
       "id": "ausnahme-126-unnoetig",
@@ -832,7 +834,8 @@
       "text": "Deine Entscheidung 126 im App-Rahmen erlaubt einmalig eine Ausnahme für die Releases, bis Ticket 27 sie streicht. Die Bausitzung hat den Import gleich gelöst und braucht die Ausnahme nicht. Soll das so bleiben, und entfällt damit das Kriterium dazu in Ticket 27?",
       "recommendation": "Ja. Der strengere Weg ist schon gebaut, und das Verhalten ist laut Review gleich.",
       "why": "Sonst müsste die Ausnahme erst eingetragen werden, um später wieder zu verschwinden.",
-      "blocks": "nur ein Kriterium in Ticket 27, keinen Bau"
+      "blocks": "nur ein Kriterium in Ticket 27, keinen Bau",
+      "answer": "Empfehlung angenommen: Ja. Der strengere Weg ist schon gebaut, und das Verhalten ist laut Review gleich."
     },
     {
       "id": "stand-der-dateiansicht",
@@ -840,7 +843,8 @@
       "text": "Die Dateivorschau zeigt heute, ob eine Datei gerade lädt, bearbeitbar, schreibgeschützt, fehlerhaft, zu groß oder nicht verfügbar ist. Künftig bringen Erweiterungen solche Ansichten selbst mit. Sollen sie der Vorschau einen dieser sechs Stände melden können?",
       "recommendation": "Ja, als zusätzliche Meldung im Vertrag der Ansichten. Die Vorschau verhält sich dann wie heute.",
       "why": "Sonst gingen Hinweise wie „schreibgeschützt“ oder „zu groß“ beim Umbau verloren.",
-      "blocks": "Ticket 35 im App-Rahmen, noch nicht begonnen"
+      "blocks": "Ticket 35 im App-Rahmen, noch nicht begonnen",
+      "answer": "Empfehlung angenommen: Ja, als zusätzliche Meldung im Vertrag der Ansichten. Die Vorschau verhält sich dann wie heute."
     },
     {
       "id": "gleiche-namen-erweiterung",
@@ -848,7 +852,13 @@
       "text": "Eine Erweiterung darf heute ihre Seite, ihren Bereich im Ribbon und ihre Dateiansicht gleich nennen. Künftig stoßen sich diese Namen. Soll Minimap sie selbst unterscheiden?",
       "recommendation": "Ja. Die Seite behält ihren Namen, die anderen zwei bekommen intern einen festen Zusatz.",
       "why": "So laufen bestehende Erweiterungen unverändert weiter, und gemerkte Tabs bleiben gültig.",
-      "blocks": "Ticket 27 im App-Rahmen, noch nicht begonnen"
+      "blocks": "Ticket 27 im App-Rahmen, noch nicht begonnen",
+      "answer": "Empfehlung angenommen: Ja. Die Seite behält ihren Namen, die anderen zwei bekommen intern einen festen Zusatz."
+    },
+    {
+      "id": "stopp-spaete-antwort",
+      "text": "Du stoppst einen Agenten, und seine Antwort kommt einen Moment später trotzdem noch an. Soll Minimap sie verwerfen oder veröffentlichen?",
+      "answer": "Empfehlung angenommen: Verwerfen und den Auftrag als abgebrochen zeigen. Lag die Antwort beim Stoppen schon vor, bleibt sie."
     }
   ],
   "summary": {
@@ -1422,12 +1432,12 @@
     }
   ],
   "recent": [
+    "Sieben Antworten sind eingetragen und verteilt, damit ist keine Frage mehr offen.",
     "Der erste Stand des Umbaus ist eingefroren und in der CI grün.",
     "Eine zweite Review-Sitzung nimmt dem Engpass beim Prüfen die Arbeit am zweiten Meilenstein ab.",
     "Der erste Stand des Umbaus ist zusammengestellt und eingefroren.",
     "Acht schwere Fehler, die schon im Hauptprojekt stecken, sind nachgestellt und als Tickets beschrieben.",
-    "Der neue Text des Skills factory besteht alle 27 Testfälle, der alte bestand 19.",
-    "Alle Antworten der letzten Stunde stehen als Entscheidungen im Umbauplan, mit zwei neuen kleinen Tickets."
+    "Der neue Text des Skills factory besteht alle 27 Testfälle, der alte bestand 19."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
