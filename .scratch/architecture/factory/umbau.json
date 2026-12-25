@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T13:47:53Z",
+  "updated": "2026-12-25T13:52:38Z",
   "state": "arbeitet",
   "doing": "minimap serve ist gebaut: Minimap läuft im Terminal ohne Fenster; jetzt folgt die Abfrage, wie es dem Kern geht",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
@@ -147,6 +147,12 @@
       "id": "fastlane-pr",
       "text": "Darf auch das Label fastlane an einem Pull Request nur der Mensch setzen, wie am Feature?",
       "recommendation": "Ja, überall nur der Mensch.",
+      "since": "2026-12-25"
+    },
+    {
+      "id": "stop-tray-unsaved",
+      "text": "Darf minimap stop den Kern beenden, wenn ein Fenster im Tray noch ungespeicherte Änderungen hat?",
+      "recommendation": "Nein. Ungespeicherte Änderungen halten den Kern immer, und der Befehl nennt sie als Grund; ein zweites Strg+C beendet trotzdem.",
       "since": "2026-12-25"
     }
   ]
