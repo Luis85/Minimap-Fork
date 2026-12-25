@@ -1,6 +1,6 @@
 # Azure DevOps lesen über die az CLI
 
-23. Dezember 2026 · Angenommen am 23. Dezember 2026 durch den Nutzer. [ADR 0052](0052-pull-requests-ueber-eine-plattform.md) ändert den Teil zu Pull Requests. Plan: [Azure DevOps lesen](../../.scratch/azure-devops/specs/azure-devops-lesen.md), Belege: [Was die az CLI liefert](../../.scratch/azure-devops/research/azure-devops-lesen/az-cli.md).
+23. Dezember 2026 · Angenommen am 23. Dezember 2026 durch den Nutzer. [ADR 0058](0058-pull-requests-ueber-eine-plattform.md) ändert den Teil zu Pull Requests. Plan: [Azure DevOps lesen](../../.scratch/azure-devops/specs/azure-devops-lesen.md), Belege: [Was die az CLI liefert](../../.scratch/azure-devops/research/azure-devops-lesen/az-cli.md).
 
 **Ausgangslage.** Minimap kennt als entfernten Dienst nur GitHub, über `gh` mit der Anmeldung der Person ([ADR 0021](0021-chat-git-und-github.md)). Backlog, Pull Requests und CI eines Azure-DevOps-Projekts sollen dazukommen, zuerst nur lesend.
 
@@ -11,7 +11,7 @@
 - **Eine feste Liste lesender Aufrufe.** Der Port bietet Vorgänge wie „offene Work Items“, keinen freien Aufruf. `az devops invoke` mit POST kommt nur für `wiql` und `workItemsBatch` vor, die lesen.
 - **Das Backlog im Repository ist ein Abbild.** Die Wahrheit liegt in Azure DevOps. Ein Abruf schreibt nur auf Klick und nur Dateien, die er selbst angelegt hat.
 - **Teams nur auf dem Rechner.** (Ergänzt am 25.12.2026, azure-devops/14.) Der Abruf liest auch die Teams und was zu ihrem Backlog gehört. Das steht in den App-Daten; ins Repository kommt davon nichts, und die Dateien des Abbilds bleiben gleich. An az geht nur die Kennung eines Teams, nie sein Name.
-- **Pull Requests über eine Fähigkeit.** (Noch nicht gebaut; ADR 0052 ändert diesen Punkt, auch „GitHub bleibt, wo es ist“.) Der Kern erklärt die Fähigkeit `pull-request-source` (Haupt, viele Anbieter, nur Kern). Die Erweiterung `azure-devops` bietet sie an, die PR-Erweiterung fragt sie; keine importiert die andere. GitHub bleibt, wo es ist.
+- **Pull Requests über eine Fähigkeit.** (Noch nicht gebaut; ADR 0058 ändert diesen Punkt, auch „GitHub bleibt, wo es ist“.) Der Kern erklärt die Fähigkeit `pull-request-source` (Haupt, viele Anbieter, nur Kern). Die Erweiterung `azure-devops` bietet sie an, die PR-Erweiterung fragt sie; keine importiert die andere. GitHub bleibt, wo es ist.
 
 **Warum.** Wer az nutzt, ist schon angemeldet, und die Regeln der Organisation gelten weiter. Die feste Liste macht „nur lesend“ prüfbar statt versprochen. Über die Fähigkeit lässt sich Azure DevOps abschalten und entfernen, ohne die PR-Erweiterung zu ändern.
 

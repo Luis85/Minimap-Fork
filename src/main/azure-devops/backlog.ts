@@ -1,5 +1,5 @@
 /**
- * Das Backlog eines Ordners (azure-devops/03, 04, ADR 0050): Ein Abruf liest erst alles aus Azure DevOps und den Stand
+ * Das Backlog eines Ordners (azure-devops/03, 04, ADR 0057): Ein Abruf liest erst alles aus Azure DevOps und den Stand
  * der Dateien, fragt dann nach von Hand geänderten, schreibt und entfernt zuletzt Erledigtes. Bis dahin ändert ein
  * Fehler, ein Abbruch oder eine Zeitgrenze keine Datei. Je Ordner läuft einer, über alle Fenster, und nur mit der
  * bestätigten Verbindung; er prüft sie vor jeder Änderung neu.

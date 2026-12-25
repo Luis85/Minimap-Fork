@@ -1,5 +1,5 @@
 /**
- * Verbinden eines Ordners mit einem Projekt in Azure DevOps (azure-devops/02, ADR 0050). `connect` ist die Bestätigung
+ * Verbinden eines Ordners mit einem Projekt in Azure DevOps (azure-devops/02, ADR 0057). `connect` ist die Bestätigung
  * des Nutzers auf diesem Rechner: Erst danach geht ein Aufruf an den Dienst, und erst nach gelungener Prüfung entstehen
  * Datei und Bestätigung. Eine Verbindung, die nur in der Datei steht, löst nichts aus. Je Ordner läuft eine Änderung,
  * über alle Fenster.

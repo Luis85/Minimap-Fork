@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { sources } from './quellen'
 
-/** Befehlszeile, Umgebung und Fehlertexte von `az` gehören nur dem Adapter (azure-devops/02, ADR 0050). */
+/** Befehlszeile, Umgebung und Fehlertexte von `az` gehören nur dem Adapter (azure-devops/02, ADR 0057). */
 it('hält die az CLI und ihre Argumente im Adapter', () => {
   const outside = sources.filter(
     ({ file }) => file.startsWith('src/main/') && !file.startsWith('src/main/adapters/azure-cli/')

@@ -1,6 +1,6 @@
 # Azure-PRs lesen: Entwurf gegen den Stand nach #324
 
-> Seit Entscheidung 26 (24.12.2026) gelten die Abschnitte 3, 5 und 6 und die Spalten „Weg“ in Abschnitt 4 nicht mehr: PRs beider Dienste nutzen denselben Teil ([ADR 0052](../../../../docs/adr/0052-pull-requests-ueber-eine-plattform.md)). Die genannten Codestellen bleiben als Fundliste für den Umbau gültig.
+> Seit Entscheidung 26 (24.12.2026) gelten die Abschnitte 3, 5 und 6 und die Spalten „Weg“ in Abschnitt 4 nicht mehr: PRs beider Dienste nutzen denselben Teil ([ADR 0058](../../../../docs/adr/0058-pull-requests-ueber-eine-plattform.md)). Die genannten Codestellen bleiben als Fundliste für den Umbau gültig.
 
 Vorarbeit zu den Tickets 06 und 07. Die Fragen in Abschnitt 6 entscheidet der Nutzer; was entschieden ist, steht im Plan.
 
@@ -41,7 +41,7 @@ Der #324-Abschnitt beschreibt den gemergten Code: Zwischen `a31a62090` und HEAD 
 - `PR/PrCheckoutChoice.vue:21`, `PR/PrHeading.vue:21-27`
 - `src/renderer/src/components/harness-details/RunLinks.vue:34`
 
-**ADR 0050** bleibt gültig, mit zwei Ergänzungen:
+**ADR 0057** bleibt gültig, mit zwei Ergänzungen:
 - Bisher liest kein Haupt-Teil einer Erweiterung eine Fähigkeit; das tut nur der Kern (etwa `src/main/ipc/routes/all.ts:269`). `RouteDependencies` hat das Feld (`src/main/ipc/routes/route-dependencies.ts:210`), `PullRequestsCore` nicht (`src/main/ipc/plugins/pull-requests/index.ts:18-29`). Dazu käme ein Eintrag in `tests/lint/core-glieder-erlaubt.ts`.
 - „Entfernen, ohne die PR-Erweiterung zu ändern“ hält, wenn PR-Code nur `src/shared/azure-devops/` nutzt. Der Ordner steht nicht auf der Entfernliste (`scripts/quality/plugin-removal.json:680-703`).
 

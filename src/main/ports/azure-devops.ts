@@ -1,5 +1,5 @@
 /**
- * Port „Azure DevOps“ (azure-devops/02, ADR 0050): benannte lesende Vorgänge an einem Projekt. Es gibt keinen freien
+ * Port „Azure DevOps“ (azure-devops/02, ADR 0057): benannte lesende Vorgänge an einem Projekt. Es gibt keinen freien
  * Aufruf und keinen schreibenden; ein neuer Vorgang bekommt hier seinen Namen und im Adapter seine festen Argumente.
  * Aufrufer geben nur eine Verbindung weiter, die der Nutzer auf diesem Rechner bestätigt hat.
  */

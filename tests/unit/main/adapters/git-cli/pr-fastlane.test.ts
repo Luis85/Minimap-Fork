@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { createPullRequestGit } from '@src/main/adapters/git-cli/pr-git'
 import { createGitHubClient } from '@src/main/adapters/github-cli'
 import type { PrPlatform } from '@src/shared/pr-platform'
-import type { PullRequest } from '@src/shared/pull-requests'
 
 const change = { on: true, looks: {} }
 
@@ -20,26 +19,6 @@ function setup(repository: string | undefined) {
         author: 'Ada'
       }
     : null
-  const pr: PullRequest = {
-    id: 'pr-a',
-    title: 'A',
-    description: '',
-    stage: 'in-development',
-    branch: 'a',
-    base: 'main',
-    platform: github,
-    assignees: [],
-    contextId: 'work',
-    worktree: null,
-    local: false,
-    notes: [],
-    closed: false,
-    merged: false,
-    approval: null,
-    blockers: [],
-    tickets: [],
-    favorite: false
-  }
   const fastlane = vi.fn(async () => ({ value: true as const }))
   const runGit = async () => ({ exitCode: 0, stdout: 'git@github.com:org/demo.git\n', stderr: '' })
   const git = createPullRequestGit({ runGit }, { ...createGitHubClient(vi.fn()), fastlane })

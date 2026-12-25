@@ -193,7 +193,7 @@ describe('PR-Aktionen an der Projektgrenze', () => {
     }
   )
   it('setzt Fastlane über die Nummer, ohne die Datensätze aller Worktrees zu lesen (workflows/90)', async () => {
-    const { pr, service, change, remote, git } = setup({ platform: github })
+    const { pr, service, remote, git } = setup({ platform: github })
     const read = { ...github, labels: ['ui'] }
     remote.sync = async () => ({
       value: { login: 'ann', items: [{ ...pr, platform: read, id: 'foreign', local: false }] }

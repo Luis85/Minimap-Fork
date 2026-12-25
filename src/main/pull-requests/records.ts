@@ -1,6 +1,6 @@
 /**
  * Der Datensatz eines PRs unter `.minimap/pull-requests/<id>.md`. Gekoppelt mit GitHub trägt er den Block `github`, mit
- * Azure DevOps den Block `azure_devops` und Fassung 4 (ADR 0052): Eine ältere Fassung von Minimap, die den Block nicht
+ * Azure DevOps den Block `azure_devops` und Fassung 4 (ADR 0058): Eine ältere Fassung von Minimap, die den Block nicht
  * kennt, meldet ihn dann als ungültig, statt ihn für ungekoppelt zu halten und lokal zu mergen. Aus demselben Grund macht
  * ein ungültiger Block hier den ganzen Datensatz ungültig.
  */

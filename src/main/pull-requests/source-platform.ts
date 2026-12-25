@@ -1,5 +1,5 @@
 /**
- * Die Plattform, die eine Erweiterung über `pull-request-source` anbindet (ADR 0052, azure-devops/06), in der Form des
+ * Die Plattform, die eine Erweiterung über `pull-request-source` anbindet (ADR 0058, azure-devops/06), in der Form des
  * Ports `PullRequestPlatform`. Der Anbieter wird bei jedem Aufruf neu gefragt: Ist seine Erweiterung aus, gilt
  * `switched-off`, und es geht nichts hinaus. Veröffentlichen und Merge (azure-devops/11) gehen nur mit der Kennung des
  * bestätigten Kontos hinaus; der Anbieter vergleicht sie direkt vor dem Schreiben.

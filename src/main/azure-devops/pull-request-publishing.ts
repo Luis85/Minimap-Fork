@@ -1,5 +1,5 @@
 /**
- * Veröffentlichen bei Azure DevOps (azure-devops/11, ADR 0052): ein Entwurf aus dem gepushten Branch. Vor dem Anlegen
+ * Veröffentlichen bei Azure DevOps (azure-devops/11, ADR 0058): ein Entwurf aus dem gepushten Branch. Vor dem Anlegen
  * sucht es einen offenen PR zu denselben Branches. Übernommen wird nur der eigene Entwurf beim bestätigten Commit mit
  * dem bestätigten Titel und der bestätigten Beschreibung, also was ein früherer Versuch ohne Antwort angelegt haben kann;
  * jeder andere ist ein `conflict` und lässt sich nur ausdrücklich koppeln.

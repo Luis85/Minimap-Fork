@@ -1,5 +1,5 @@
 /**
- * Texte aus Azure DevOps sind fremd (azure-devops/03, ADR 0050): Hier werden sie zu Text, der als Markdown nichts auslöst.
+ * Texte aus Azure DevOps sind fremd (azure-devops/03, ADR 0057): Hier werden sie zu Text, der als Markdown nichts auslöst.
  * Kein rohes HTML, keine Bilder, Links nur mit `http(s)`. Steuerzeichen und Zeichen, die die Schreibrichtung umkehren,
  * fallen weg.
  */

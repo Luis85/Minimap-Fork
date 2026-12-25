@@ -236,7 +236,7 @@ export type PrAction = v.InferOutput<typeof prActionSchema>
 
 /**
  * Ob ein zweiter Versuch zuerst nachsieht, was schon ankam: nur, wo die Aktion die Kennung des Kontos nennt (Azure
- * DevOps, ADR 0052). Nur dann darf nach einem Schreiben `maybe-written` stehen, denn dessen Text verspricht es.
+ * DevOps, ADR 0058). Nur dann darf nach einem Schreiben `maybe-written` stehen, denn dessen Text verspricht es.
  */
 export function checksBeforeResend(action: PrAction): boolean {
   if (action.kind === 'remote') return writesRemote(action.request) && 'account' in action.request

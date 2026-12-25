@@ -12,7 +12,7 @@ stage: verify
 
 **Status:** ready-for-agent
 
-Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 26, 27, 30 · [ADR 0052](../../../docs/adr/0052-pull-requests-ueber-eine-plattform.md)
+Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 26, 27, 30 · [ADR 0058](../../../docs/adr/0058-pull-requests-ueber-eine-plattform.md)
 
 **Anforderungen:** A7, A8, A11, A12
 
@@ -73,7 +73,7 @@ Entwurf grün auf ffdea27f8 (Lauf 51728140390), E2E dort 255 Fälle bestanden. L
 
 Am Dienst gesehen: Eine Pflicht-Policy steht bei einem neuen PR in der Liste, sobald er kein Entwurf mehr ist. Einen Titel über 400 Zeichen kürzt der Dienst ohne Fehler; Minimap lehnt ihn vor dem Push ab. Ein Merge dauert dort rund 20 bis 30 s, weil jeder Aufruf von `az` mehrere Sekunden braucht.
 
-Bekannte Grenze: Der Dienst lehnt nur einen bewegten Head ab. Bewegt sich das Ziel zwischen dem letzten Abruf und dem Merge, geht er durch (ADR 0052).
+Bekannte Grenze: Der Dienst lehnt nur einen bewegten Head ab. Bewegt sich das Ziel zwischen dem letzten Abruf und dem Merge, geht er durch (ADR 0058).
 
 Nicht geprüft: `git push` zu Azure DevOps mit echter Anmeldung und ein neuer Merge, nachdem der Dienst einen angenommenen nachträglich abgelehnt hat.
 

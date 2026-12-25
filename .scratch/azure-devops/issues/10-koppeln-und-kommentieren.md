@@ -12,7 +12,7 @@ stage: verify
 
 **Status:** ready-for-agent
 
-Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 26, 27, 28 · [ADR 0052](../../../docs/adr/0052-pull-requests-ueber-eine-plattform.md)
+Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 26, 27, 28 · [ADR 0058](../../../docs/adr/0058-pull-requests-ueber-eine-plattform.md)
 
 **Anforderungen:** A7, A8, A11, A12
 
@@ -34,13 +34,13 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 26,
   - Prüfung: standard · Grenze und ein Zeichen darüber · manual
   - Beleg: test · pull-request-interactions.test.ts: 4000 und 4001 Zeichen · e03bba293
   - Beleg: manuell · Am Testprojekt mit echtem az geprüft, 4000 Zeichen geschrieben, 4001 abgelehnt
-- [x] Der schreibende Port bietet nur die Vorgänge aus ADR 0052; ein Test prüft Argumente und Body jedes Aufrufs.
+- [x] Der schreibende Port bietet nur die Vorgänge aus ADR 0058; ein Test prüft Argumente und Body jedes Aufrufs.
   - Prüfung: critical · Kein freier Aufruf, kein Schreiben an Work Items · manual
   - Beleg: test · pull-request-writes.test.ts: genau diese Vorgänge, Argumente und Body je Aufruf · e03bba293
 - [x] Koppeln und Lösen gehen wie bei GitHub, nicht bei Forks; lokale Zuweisungen bleiben erhalten.
   - Prüfung: standard · Datensatz vor und nach dem Koppeln · manual
   - Beleg: test · pull-request-pairing.test.ts: Datensatz vor, nach und nach dem Lösen, Fork abgelehnt; azure-records.test.ts · e03bba293
-- [x] Eine Fassung ohne dieses Ticket meldet einen mit Azure DevOps gekoppelten Datensatz als ungültig und kann ihn nicht mergen (Entscheidung 31). Hingenommene Grenze: Liegt in einem anderen Worktree noch eine ungekoppelte Kopie, nimmt sie diese (ADR 0052).
+- [x] Eine Fassung ohne dieses Ticket meldet einen mit Azure DevOps gekoppelten Datensatz als ungültig und kann ihn nicht mergen (Entscheidung 31). Hingenommene Grenze: Liegt in einem anderen Worktree noch eine ungekoppelte Kopie, nimmt sie diese (ADR 0058).
   - Prüfung: critical · Mit dem Leser von `main` geprüft · manual
   - Beleg: test · azure-records.test.ts: ist für eine Fassung ungültig, die nur 2 und 3 kennt · e03bba293
   - Beleg: manuell · Der Nutzer hat die Grenze am 25.12.2026 angenommen
@@ -73,4 +73,4 @@ Offen ist nur das Kriterium zu früheren Fassungen. Der Leser von `main` weist d
 
 Nicht geprüft: eine Antwort auf einen gelöschten ersten Kommentar am echten Dienst.
 
-2026-12-25 · Der Nutzer nimmt die Grenze bei früheren Fassungen hin; sie steht in ADR 0052 und bei Entscheidung 31. Das Kriterium nennt sie jetzt und ist abgehakt.
+2026-12-25 · Der Nutzer nimmt die Grenze bei früheren Fassungen hin; sie steht in ADR 0058 und bei Entscheidung 31. Das Kriterium nennt sie jetzt und ist abgehakt.

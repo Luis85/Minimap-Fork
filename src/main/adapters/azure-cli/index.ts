@@ -1,5 +1,5 @@
 /**
- * Adapter zum Port `AzureDevOps` über die `az` CLI mit der Erweiterung `azure-devops` (azure-devops/02, ADR 0050). Jeder
+ * Adapter zum Port `AzureDevOps` über die `az` CLI mit der Erweiterung `azure-devops` (azure-devops/02, ADR 0057). Jeder
  * Vorgang hat feste Argumente. Die Adresse entsteht nur aus dem geprüften Namen; `az` schickt die Anmeldung an jede
  * Adresse, die es als `--org` bekommt. Es installiert nichts und meldet niemanden an.
  */

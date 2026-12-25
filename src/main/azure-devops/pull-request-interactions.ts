@@ -1,5 +1,5 @@
 /**
- * Koppeln, Kommentieren und Übertragen der Beschreibung bei Azure DevOps (azure-devops/10, ADR 0052). Direkt vor dem
+ * Koppeln, Kommentieren und Übertragen der Beschreibung bei Azure DevOps (azure-devops/10, ADR 0058). Direkt vor dem
  * Schreiben liest alles noch einmal nach: Der PR muss der bestätigte sein, zuletzt kommt das Konto, verglichen über seine
  * Kennung. Steht der Text schon beim Dienst, gilt er als zugestellt; so entsteht nach einem unbekannten Ausgang kein
  * zweiter Kommentar, auch nach einem Neustart.

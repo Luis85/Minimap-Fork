@@ -1,5 +1,5 @@
 /**
- * Die Liste der Plattform, wie sie im Profil steht (ADR 0052): dort heißt das Feld weiter `github`, damit auch eine
+ * Die Liste der Plattform, wie sie im Profil steht (ADR 0058): dort heißt das Feld weiter `github`, damit auch eine
  * ältere Fassung von Minimap das Profil liest. Nur hier wird zwischen `github` und `platform` übersetzt. PRs einer anderen
  * Plattform stehen in einer eigenen Liste daneben: In `remote` hielte eine ältere Fassung sie für lose PRs von GitHub.
  */

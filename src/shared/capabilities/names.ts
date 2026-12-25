@@ -44,7 +44,7 @@ export const OFFERED_BY = {
   'visual-check': 'any',
   // Reiter des Studios von anderen Erweiterungen, auch von Nutzern (erweiterungen/36, Entscheidung 5).
   'design-studio.tabs': 'any',
-  // Entscheidet, was als Pull Request gilt, geprüft und später gemergt wird (ADR 0052).
+  // Entscheidet, was als Pull Request gilt, geprüft und später gemergt wird (ADR 0058).
   'pull-request-source': 'core',
   // Nur Kern: Titel, Diffs und Kommentare des Projekts gehen von hier an gekoppelte Handys (remote-control/12).
   'pull-request-view': 'core',

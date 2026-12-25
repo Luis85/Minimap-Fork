@@ -2,7 +2,7 @@
 // Der Datensatz ist der PR (lokal zuerst): eigene ID, Stufe, Zuweisungen, Mitarbeitende, Arbeitsstand, Branch, Basis,
 // Worktree, Kommentare; `github` bleibt null, bis der PR auf GitHub verknüpft ist. Das Kommandozeilenprogramm dazu ist
 // .claude/skills/claim-pr/pr-record.mjs. Fassung 1 (Datei <nummer>-<slug>.md, GitHub-Felder oben) wird beim Lesen
-// zu Fassung 3. Fassung 4 (mit Azure DevOps gekoppelt, ADR 0052) schreibt nur Minimap selbst: Hier gilt sie als nicht
+// zu Fassung 3. Fassung 4 (mit Azure DevOps gekoppelt, ADR 0058) schreibt nur Minimap selbst: Hier gilt sie als nicht
 // lesbar, damit kein Schritt sie zurückstuft.
 import { createHash } from 'node:crypto'
 import { parse } from 'yaml'

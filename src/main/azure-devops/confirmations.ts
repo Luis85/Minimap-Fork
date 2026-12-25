@@ -1,4 +1,4 @@
-/** Welche Verbindung der Nutzer je Ordner auf diesem Rechner bestätigt hat (azure-devops/02, ADR 0050). */
+/** Welche Verbindung der Nutzer je Ordner auf diesem Rechner bestätigt hat (azure-devops/02, ADR 0057). */
 import * as v from 'valibot'
 import { azureConnectionSchema, type AzureConnection } from '../../shared/azure-devops/connection'
 import type { FolderRecords } from './folder-records'

@@ -1,5 +1,5 @@
 /**
- * Die Verbindung eines Ordners zu einem Projekt in Azure DevOps (azure-devops/02, ADR 0050): der Name der Organisation
+ * Die Verbindung eines Ordners zu einem Projekt in Azure DevOps (azure-devops/02, ADR 0057): der Name der Organisation
  * und das Projekt. Beide kommen vom Nutzer, aus `connection.json` oder aus `origin` und gehen erst nach diesen Schemas
  * an die `az` CLI. Die Adresse steht nie in der Datei; sie entsteht nur hier aus dem geprüften Namen.
  */

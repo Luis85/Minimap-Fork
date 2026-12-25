@@ -1,6 +1,6 @@
 # Pull Requests über eine Plattform: GitHub und Azure DevOps
 
-24. Dezember 2026 · Angenommen am 24. Dezember 2026 durch den Nutzer, nach den Entscheidungen 26 bis 30 des Nutzers im Plan [Azure DevOps lesen](../../.scratch/azure-devops/specs/azure-devops-lesen.md). Ändert [ADR 0050](0050-azure-devops-lesen-ueber-die-az-cli.md): „Pull Requests über eine Fähigkeit“ bekommt den Umfang unten, und „GitHub gleich mit auf die Fähigkeit umbauen“ ist nicht länger verworfen. Für Work Items gilt ADR 0050 weiter, auch „nur lesend“.
+24. Dezember 2026 · Angenommen am 24. Dezember 2026 durch den Nutzer, nach den Entscheidungen 26 bis 30 des Nutzers im Plan [Azure DevOps lesen](../../.scratch/azure-devops/specs/azure-devops-lesen.md). Ändert [ADR 0057](0057-azure-devops-lesen-ueber-die-az-cli.md): „Pull Requests über eine Fähigkeit“ bekommt den Umfang unten, und „GitHub gleich mit auf die Fähigkeit umbauen“ ist nicht länger verworfen. Für Work Items gilt ADR 0057 weiter, auch „nur lesend“.
 
 **Ausgangslage.** Der PR-Dienst kennt nur GitHub: `PullRequest.github`, `GitHubClient` und rund 30 Stellen der Oberfläche. Ein zweiter Weg für Azure DevOps daneben hätte eigene Reiter, Sperren und Sonderfälle. Der Nutzer will, dass sich jeder PR gleich verhält.
 
@@ -26,3 +26,5 @@
 - Wie bei GitHub kann ein nicht gekoppelter lokaler PR lokal gemergt werden, auch wenn es in Azure DevOps einen PR zu seinem Branch gibt.
 - Eine schon veröffentlichte Fassung kann einen mit Azure DevOps gekoppelten PR trotzdem lokal mergen, wenn in einem anderen Worktree noch eine ältere, ungekoppelte Kopie seines Datensatzes liegt: Sie verwirft die Kopie mit `schema_version: 4` und nimmt die ältere. Der PR in Azure DevOps bleibt dabei unverändert. Neue Fassungen lesen beide Kopien: Es gilt die im Worktree des PR-Branchs, sonst sind verschiedene Kopien ein Konflikt. Diese Grenze ist hingenommen (Nutzer, 25. Dezember 2026), weil sich veröffentlichte Fassungen nicht nachträglich ändern lassen.
 - Bis zur Prüfung an einem echten Projekt ist kein Schreibvorgang am Dienst belegt. Der Pull Request wird vorher nicht gemergt.
+
+Nachtrag vom 25. Dezember 2026: Regelmäßiges Lesen ([ADR 0050](0050-github-regelmaessig-lesen-nur-fuer-autopiloten.md)), Anspruch eines Rechners ([ADR 0052](0052-ein-rechner-beansprucht-einen-pull-request.md)) und Fastlane stehen nicht in `PullRequestPlatform`, sondern nur in `GitHubClient`. An einem Pull Request bei Azure DevOps fehlen Schalter und Anzeige dafür.

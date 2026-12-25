@@ -90,7 +90,7 @@ Minimap bindet ein Azure-DevOps-Projekt über die az CLI an, als eigene, abschal
 - PR-Dienst und Oberfläche kennen eine Plattform statt GitHub: `platform` im Vertrag (`src/shared/pr-platform.ts`), Port `PullRequestPlatform`, Fähigkeit `pull-request-source`. Gespeicherte GitHub-Daten bleiben lesbar.
 - Abgleich und Details sperren nichts mehr und lassen sich abbrechen, auch bei GitHub.
 - Checks beider Plattformen in einer Form (`src/shared/pr-checks.ts`); eine unvollständige Antwort gilt nie als bestanden.
-- Entscheidungen: `docs/adr/0050-azure-devops-lesen-ueber-die-az-cli.md` und `docs/adr/0052-pull-requests-ueber-eine-plattform.md`, beide angenommen; Plan `.scratch/azure-devops/specs/azure-devops-lesen.md`.
+- Entscheidungen: `docs/adr/0057-azure-devops-lesen-ueber-die-az-cli.md` und `docs/adr/0058-pull-requests-ueber-eine-plattform.md`, beide angenommen; Plan `.scratch/azure-devops/specs/azure-devops-lesen.md`.
 - Clickdummys unter `.scratch/azure-devops/prototype/`: `azure-devops-lesen` (Entwurf), `pull-requests-plattformen` (die gebaute PR-Seite mit Beispieldaten).
 
 ## Prüfung
@@ -112,8 +112,8 @@ Stand 32e4eb3e1 mit eingearbeitetem `main`, danach nur Ticket und PR-Datensatz:
 
 - Ticket 08: Verhalten ohne Leserecht, Markdown-Felder und eine Build-Policy sind am Dienst nicht gesehen; macOS, Vergleich im Browser und ein Nutzer mit Azure-Projekt fehlen; gemergt wird erst danach.
 - `git push` zu Azure DevOps ist nur mit gefälschtem Dienst geprüft; ein weiterer Login zum Prüfen steht nicht bereit.
-- Bereits veröffentlichte Fassungen können einen gekoppelten Azure-PR lokal mergen, wenn in einem anderen Worktree noch eine ältere, ungekoppelte Kopie des Datensatzes liegt. Der PR beim Dienst bleibt unverändert. Der Nutzer nimmt diese Grenze hin (ADR 0052).
-- Bewegt sich das Ziel zwischen dem letzten Abruf und dem Merge, lehnt Azure DevOps das nicht ab (ADR 0052).
+- Bereits veröffentlichte Fassungen können einen gekoppelten Azure-PR lokal mergen, wenn in einem anderen Worktree noch eine ältere, ungekoppelte Kopie des Datensatzes liegt. Der PR beim Dienst bleibt unverändert. Der Nutzer nimmt diese Grenze hin (ADR 0058).
+- Bewegt sich das Ziel zwischen dem letzten Abruf und dem Merge, lehnt Azure DevOps das nicht ab (ADR 0058).
 - „Commits holen“ lässt sich nicht abbrechen und nennt bei jedem Fehler nur „Diff nicht verfügbar“.
 - Speichert eine ältere Fassung von Minimap das Profil, fehlen die Azure-PRs bis zum nächsten Abgleich.
 - Der Abruf holt weiter das ganze Projekt, höchstens 2.000 offene Work Items, und liest höchstens 50 Teams. Trennt ein Projekt seine Teams über ein eigenes Feld, steht das Team als „nicht lesbar“ da.

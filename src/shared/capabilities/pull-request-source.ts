@@ -1,5 +1,5 @@
 /**
- * `pull-request-source` (Haupt, ein Anbieter, nur Kern; ADR 0052, azure-devops/06): Pull Requests einer Plattform, die
+ * `pull-request-source` (Haupt, ein Anbieter, nur Kern; ADR 0058, azure-devops/06): Pull Requests einer Plattform, die
  * eine Erweiterung anbindet. Der PR-Dienst nennt nur den Ordner; Verbindung und Repository ermittelt der Anbieter selbst
  * und prüft beide, bevor ein Aufruf hinausgeht. Nur `interact`, `publish` und `merge` ändern etwas beim Dienst.
  *

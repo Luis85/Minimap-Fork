@@ -8,7 +8,7 @@
 
 **Status:** needs-triage
 
-Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · [ADR 0052](../../../docs/adr/0052-pull-requests-ueber-eine-plattform.md)
+Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · [ADR 0058](../../../docs/adr/0058-pull-requests-ueber-eine-plattform.md)
 
 Der Abgleich der App schreibt für keine Plattform Datensätze, nur das Profil. Bei GitHub trägt der Skill `sync-prs` sie nach; Azure DevOps kennt er nicht. Nach „Merge beim Dienst noch nicht abgeschlossen“ und einem Abgleich zeigt Minimap den PR als gemergt, im Datensatz fehlt aber `merged_at`, und kein weiterer Klick trägt es nach.
 

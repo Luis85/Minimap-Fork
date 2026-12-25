@@ -1,5 +1,5 @@
 /**
- * Die Plattform eines Pull Requests (ADR 0052): wo er außer in Minimap noch liegt. PR-Dienst und Oberfläche kennen nur
+ * Die Plattform eines Pull Requests (ADR 0058): wo er außer in Minimap noch liegt. PR-Dienst und Oberfläche kennen nur
  * dieses Modell; was GitHub und Azure DevOps unterscheidet, bleibt im Adapter der Plattform.
  */
 import * as v from 'valibot'

@@ -1,6 +1,6 @@
 /**
  * Pull Requests lesen (azure-devops/06): die Antworten des Dienstes. Nach der Dokumentation von Microsoft gebaut, am
- * echten Dienst nicht geprüft (ADR 0050).
+ * echten Dienst nicht geprüft (ADR 0057).
  */
 import * as v from 'valibot'
 import type {

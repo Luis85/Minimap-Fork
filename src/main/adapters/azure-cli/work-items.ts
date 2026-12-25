@@ -1,7 +1,7 @@
 /**
  * Work Items lesen (azure-devops/03): die Abfrage in WIQL und die Antworten des Dienstes. Namen von Arten und Zuständen
  * kommen vom Dienst; sie stehen nur als Text in Anführungszeichen in der Abfrage. Nach der Dokumentation von Microsoft
- * gebaut, am echten Dienst nicht geprüft (ADR 0050).
+ * gebaut, am echten Dienst nicht geprüft (ADR 0057).
  */
 import * as v from 'valibot'
 import {

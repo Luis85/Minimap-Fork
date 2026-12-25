@@ -12,7 +12,7 @@ stage: verify
 
 **Status:** ready-for-agent
 
-Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 9, 26 · [ADR 0052](../../../docs/adr/0052-pull-requests-ueber-eine-plattform.md)
+Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 9, 26 · [ADR 0058](../../../docs/adr/0058-pull-requests-ueber-eine-plattform.md)
 
 **Anforderungen:** A6, A10, A12
 

@@ -1,5 +1,5 @@
 /**
- * Port „Schreiben an Pull Requests in Azure DevOps“ (azure-devops/10 und 11, ADR 0052): eine feste Liste benannter Vorgänge,
+ * Port „Schreiben an Pull Requests in Azure DevOps“ (azure-devops/10 und 11, ADR 0058): eine feste Liste benannter Vorgänge,
  * getrennt vom lesenden Port `AzureDevOps`. Es gibt keinen freien Aufruf und nichts, was ein Work Item ändert.
  *
  * Jeder Grund außer `maybe-written` heißt: Es ist sicher nichts geschrieben. `maybe-written` gilt, sobald der Aufruf

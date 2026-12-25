@@ -10,7 +10,7 @@ export interface PrAccount {
 }
 
 /**
- * Was eine Plattform für Pull Requests kann (ADR 0052). Der Git-Adapter prüft vorher den lokalen Stand und `origin`;
+ * Was eine Plattform für Pull Requests kann (ADR 0058). Der Git-Adapter prüft vorher den lokalen Stand und `origin`;
  * die Plattform prüft unmittelbar vor dem Schreiben Konto, Repository und Commit. Aufrufer kennen weder Programmaufrufe
  * noch Rohantworten.
  */

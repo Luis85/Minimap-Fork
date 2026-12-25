@@ -1,5 +1,5 @@
 /**
- * Merge bei Azure DevOps (azure-devops/11, ADR 0052). Der Dienst nimmt ihn nur an und schließt später ab: Gemergt ist
+ * Merge bei Azure DevOps (azure-devops/11, ADR 0058). Der Dienst nimmt ihn nur an und schließt später ab: Gemergt ist
  * der PR erst, wenn er beim Nachlesen `completed` ist. Jeder Versuch liest darum zuerst nach. Bei `queued` kann schon ein
  * Abschluss laufen: Dann geht nichts hinaus. Wird der probeweise Merge währenddessen fertig, macht derselbe Klick weiter.
  */

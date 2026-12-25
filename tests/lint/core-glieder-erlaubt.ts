@@ -360,7 +360,7 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
     {
       member: 'capabilities',
       reason:
-        'Die Plattform einer anderen Erweiterung (`pull-request-source`, ADR 0052); die API v1 liest keine Fähigkeiten.'
+        'Die Plattform einer anderen Erweiterung (`pull-request-source`, ADR 0058); die API v1 liest keine Fähigkeiten.'
     },
     {
       member: 'settings',
@@ -372,11 +372,11 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
   'azure-devops': [
     {
       member: 'ports.azureDevOps',
-      reason: 'Lesende Vorgänge über `az` (ADR 0050); Programme startet die API v1 nicht.'
+      reason: 'Lesende Vorgänge über `az` (ADR 0057); Programme startet die API v1 nicht.'
     },
     {
       member: 'ports.azurePullRequestWrites',
-      reason: 'Die benannten schreibenden Vorgänge an Pull Requests über `az` (ADR 0052); wie `ports.azureDevOps`.'
+      reason: 'Die benannten schreibenden Vorgänge an Pull Requests über `az` (ADR 0058); wie `ports.azureDevOps`.'
     },
     {
       member: 'ports.azureOrigin',

@@ -12,11 +12,11 @@ stage: verify
 
 **Status:** ready-for-agent
 
-Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 26 · [ADR 0052](../../../docs/adr/0052-pull-requests-ueber-eine-plattform.md)
+Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 26 · [ADR 0058](../../../docs/adr/0058-pull-requests-ueber-eine-plattform.md)
 
 **Anforderungen:** A8, A12
 
-Reiner Umbau ohne sichtbare Änderung und ohne Azure-Teile. Er beginnt erst, wenn der Nutzer ADR 0052 angenommen hat.
+Reiner Umbau ohne sichtbare Änderung und ohne Azure-Teile. Er beginnt erst, wenn der Nutzer ADR 0058 angenommen hat.
 
 ## Abnahmekriterien
 
