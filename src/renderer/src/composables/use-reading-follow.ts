@@ -1,3 +1,8 @@
+/**
+ * Lesende Felder folgen ihrer Session, für den Store der Terminals
+ * (oberflaechen-architektur/03): auf die neue ID, etwa nach `/clear`, ins
+ * Terminal, sobald sie im Hintergrund läuft, und aus dem Feld, wenn sie verschwand.
+ */
 import type { SessionId } from '../../../shared/brands'
 import type { PaneId } from '../../../shared/pane'
 import { runsInBackground, type Session } from '../../../shared/session'
@@ -18,11 +23,6 @@ interface ReadingFollowDeps {
   heldByResume: (sessionId: SessionId) => boolean
 }
 
-/**
- * Lesende Felder folgen ihrer Session, für den Store der Terminals
- * (oberflaechen-architektur/03): auf die neue ID, etwa nach `/clear`, ins
- * Terminal, sobald sie im Hintergrund läuft, und aus dem Feld, wenn sie verschwand.
- */
 export function useReadingFollow({ add, replaceIn, leave, heldByResume }: ReadingFollowDeps) {
   const view = useViewStore()
   const viewPanes = useViewPanesStore()

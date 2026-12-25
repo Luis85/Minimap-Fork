@@ -1,14 +1,15 @@
+/**
+ * In welcher Reihenfolge die Terminals anhängen (`attach-queue.ts`), für den
+ * Store der Terminals (oberflaechen-architektur/03): Felder zuerst, dann die
+ * Kacheln, wie das Raster sie zeigt. Nur das Setup von `terminals.ts` ruft sie.
+ */
 import { shallowReactive, shallowRef, watch } from 'vue'
 import type { SessionId } from '../../../shared/brands'
 import { api } from '../app/api'
 import { attachLimitFor, attachTurns, turnKey } from '../sessions/attach-queue'
-import { useViewStore } from '../stores/view'
+import { useViewStore } from './view'
 
-/**
- * In welcher Reihenfolge die Terminals anhängen (`attach-queue.ts`), für den
- * Store der Terminals (oberflaechen-architektur/03): Felder zuerst, dann die
- * Kacheln, wie das Raster sie zeigt. `attemptOf`: der laufende Versuch der Session.
- */
+/** `attemptOf`: der laufende Versuch der Session. */
 export function useAttachTurns(attemptOf: (sessionId: SessionId) => number) {
   const view = useViewStore()
   /** Die Sessions des Rasters in ihrer Reihenfolge, wie die Ansicht sie zeigt. */

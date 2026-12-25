@@ -2,7 +2,6 @@ import { defineStore } from 'pinia'
 import { nextTick, shallowReactive, shallowRef } from 'vue'
 import type { Session } from '../../../shared/session'
 import { api } from '../app/api'
-import { useAttachTurns } from '../composables/use-attach-turns'
 import { followOnce } from '../composables/use-followers'
 import { useReadingFollow } from '../composables/use-reading-follow'
 import { useTerminalBuilds } from '../composables/use-terminal-builds'
@@ -14,6 +13,7 @@ import { resolveWith } from '../frame/layout-memory'
 import { readableFailure } from '../errors/readable-error'
 import { titleOf } from '../sessions/status'
 import type { NewSessionState } from '../sessions/new-session-state'
+import { useAttachTurns } from './attach-turns'
 import { useDialogsStore } from './dialogs'
 import { useNoticesStore } from './notices'
 import { useShellsStore } from './shells'
@@ -30,6 +30,11 @@ import type { SessionId } from '../../../shared/brands'
 /** Sessions, die nicht in der App laufen, öffnen sich als Leseansicht. */
 export function isReadOnly(session: Session): boolean {
   return session.kind === 'native' || session.location === 'terminal' || session.location === 'nowhere'
+}
+
+/** Wie die Session in einem Feld steht: als Leseansicht oder als Terminal, wie beim Klick auf die Kachel. */
+export function sessionContent(session: Session): Extract<Content, { kind: 'session' }> {
+  return { kind: 'session', id: session.id, reading: isReadOnly(session) }
 }
 
 export { stopOption } from '../sessions/session-actions'
@@ -162,6 +167,14 @@ export const useTerminalsStore = defineStore('terminals', () => {
   function add(sessionId: SessionId): void {
     if (!openIds.value.includes(sessionId)) openIds.value = [...openIds.value, sessionId]
   }
+
+  /** Die Seitenleiste hängt ein Terminal selbst an; im Workspace folgt es der bestätigten Navigation. */
+  function contentFor(session: Session): Extract<Content, { kind: 'session' }> {
+    const content = sessionContent(session)
+    if (!content.reading) add(content.id)
+    return content
+  }
+
   /**
    * Eintritt und Austritt (user-interface/10): Zeigt ein Feld ein Terminal, gibt es das
    * Terminal, auch wenn Zurück oder Vor die Ansicht setzten; was die Anordnung
@@ -371,6 +384,7 @@ export const useTerminalsStore = defineStore('terminals', () => {
     activate,
     leave: back,
     add,
+    contentFor,
     showStopped,
     resume,
     resuming,

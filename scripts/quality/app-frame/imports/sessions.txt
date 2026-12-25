@@ -129,7 +129,6 @@ src/renderer/src/stores/layout-memory.ts → src/renderer/src/stores/terminals.t
 src/renderer/src/stores/notices.ts → src/shared/session-progress.ts
 src/renderer/src/stores/right-sidebar.ts → src/renderer/src/sessions/session-facts.ts
 src/renderer/src/stores/right-sidebar.ts → src/renderer/src/stores/new-session.ts
-src/renderer/src/stores/right-sidebar.ts → src/renderer/src/stores/session-panes.ts
 src/renderer/src/stores/right-sidebar.ts → src/renderer/src/stores/sessions.ts
 src/renderer/src/stores/right-sidebar.ts → src/renderer/src/stores/terminals.ts
 src/renderer/src/stores/right-sidebar.ts → src/shared/session.ts

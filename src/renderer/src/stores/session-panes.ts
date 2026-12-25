@@ -8,9 +8,8 @@ import type { SessionId } from '../../../shared/brands'
 import type { PaneId } from '../../../shared/pane'
 import type { Session } from '../../../shared/session'
 import type { DropTarget } from '../frame/edge-drop'
-import type { Content } from '../frame/layout'
 import { canOpen } from '../sessions/session-facts'
-import { isReadOnly, useTerminalsStore } from './terminals'
+import { isReadOnly, sessionContent, useTerminalsStore } from './terminals'
 import { useViewStore } from './view'
 import { useViewPanesStore } from './view-panes'
 import { useViewTabsStore } from './view-tabs'
@@ -43,18 +42,6 @@ export const useSessionPanesStore = defineStore('sessionPanes', () => {
   function openable(sessionId: SessionId): Session | undefined {
     const session = terminals.known(sessionId)
     return session && (canOpen(session) || terminals.openIds.includes(sessionId)) ? session : undefined
-  }
-
-  /** Wie die Session in einem Feld steht: als Leseansicht oder als Terminal, wie beim Klick auf die Kachel. */
-  function sessionContent(session: Session): Extract<Content, { kind: 'session' }> {
-    return { kind: 'session', id: session.id, reading: isReadOnly(session) }
-  }
-
-  /** Die Seitenleiste hängt ein Terminal selbst an; im Workspace folgt es der bestätigten Navigation. */
-  function contentFor(session: Session): Extract<Content, { kind: 'session' }> {
-    const content = sessionContent(session)
-    if (!content.reading) terminals.add(content.id)
-    return content
   }
 
   /**
@@ -117,7 +104,6 @@ export const useSessionPanesStore = defineStore('sessionPanes', () => {
   return {
     open,
     back,
-    contentFor,
     /** Randzonen, äußerer Rand und das Popup mit dem Raster. */
     openSessionAt,
     replaceWithSession,
