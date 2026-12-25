@@ -1,0 +1,24 @@
+# App-Rahmen: `main` mit #79 (Whiteboard-Bibliothek) nachgeführt
+
+Geprüft: `pr-357/main-79` `9f2e3c043d5e64a97d445d4de16bffe62fab6cfa`, eigene Commits 6e200e955, faacf73cf, 7ac240f1d und die Handarbeit in den Merges, 25. Dezember 2026. Zwei Prüfer, ein Gegenprüfer. Der Prüfstand-Commit `7e6ae43cbb9c89f503b57202ea46984d5e89a7b3` hat denselben Baum.
+
+**Kein P0, kein P1.** Das Ja für `pr-357/stand` folgt mit dem CI-Lauf 51811967563.
+
+- Fokus nach „Neues Whiteboard“: richtig auf allen drei Wegen zum Dialog; Abbrechen, Esc und Fehler geben ihn zurück. Gegenproben rot. Dass er nach „Gruppe bearbeiten“ auf der Gruppenzeile bleibt, entspricht Ticket 74.
+- Zahlen nachgemessen: 532 Importe in 320 Dateien, 28 Arten, 14 nach Maß; `main` 9f02c1e28 hat 525 in 317. RAHMEN351-3 und MAIN333-2 sind weg. Keine Ausgangsliste ist gewachsen, kein Kriterium geändert.
+- `quality:change` grün (200 geerbte Befunde), 615 Regeltests grün. Unit-Tests laut Rahmen 36695 grün, 28 rot, dieselben 28 auch auf 76be9f239; das belegt die CI.
+
+## Befunde, alle P2, owner rahmen
+
+| ID | Verletzte Regel | Stelle | Vorschlag |
+| --- | --- | --- | --- |
+| RAHMEN79-1 | Das Rezept muss den einzigen Fall kennen, der davon abweicht: `return-focus="false"` nur, wenn der Aufrufer den Fokus selbst setzt | `docs/howto/dialog.md:14`, `ModalDialog.vue:30-33`; `WhiteboardCreateDialog.vue:93` setzt ihn nirgends | zweiten Grund nennen: Der Dialog öffnet eine Ansicht mit eigenen Tasten, der Auslöser bleibt sichtbar; Weg über `nextTick` |
+| RAHMEN79-2 | Eine Angabe im Ticket, nach der gebaut wird, muss stimmen | Ticket 58, letzter Kommentar: „trifft nur `boardEditor`“; sechs Importe der Canvas gehen direkt in den Bereich `whiteboard` (`WhiteboardPreviewDrawing.vue:4`, `CanvasInkLayer.vue:10`, `CanvasPenPanel.vue:14`, `stores/whiteboard-library.ts:22`, `use-whiteboard-settled.ts:9`, `:10`) | Kommentar berichtigen; sonst scheitert später die Probe „Entfernen“ |
+| RAHMEN79-3 | Eine genannte Entscheidung ist auf demselben Stand nachlesbar | Plan:18, Ticket 62:37 nennen Entscheidung 94, Ticket 17:92 die 92, 21:41 die 91, 72:33 die 93; der Plan endet hier bei 82 | `pr-357/entscheidungen-91` mitbringen oder den Ort nennen |
+| RAHMEN79-4 | Aufzählung in Ticket 62 vollständig (A7, Entscheidung 20) | Ticket 62:38: Auch `terminalSession` hat zwei Leser (`SessionPluginEntry.vue:14`, `use-session-terminal.ts:77`) | „drei der bisherigen elf“ |
+
+**Kommt aus `main`, eigenes Ticket wert (P2):** `groupRows` der Whiteboard-Bibliothek läuft ab 2000 verschachtelten Gruppen in einer präparierten `.minimap/whiteboards/index.json` in einen Stapelüberlauf, die Seitenleiste zeigt dann nichts.
+
+**Frage an den Nutzer über den Rahmen, hält nichts auf:** Soll Ticket 28 verlangen, dass `frame/ribbon-order.ts` keinen Bereich mehr beim Namen nennt? Heute stehen dort drei, der dritte (`whiteboards`) kommt aus main.
+
+Nicht geprüft: E2E lokal, Windows, macOS, Screenreader.
