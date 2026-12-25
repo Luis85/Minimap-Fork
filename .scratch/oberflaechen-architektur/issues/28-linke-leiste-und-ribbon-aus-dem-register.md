@@ -45,3 +45,4 @@ Ausnahmen von der Testregel (Zeilen nach dem Stand `76be9f239`, beim Bau neu abg
   - Die Zeilen der Seitenleiste (`src/renderer/src/frame/sidebar-lists.ts:18`) haben eine feste Liste von Symbolen, um vier gewachsen; `RIBBON_ICONS` (`src/shared/search-icon.ts:39`) um `canvas`. Dazu können Listen Zweige, einen Knopf je Abschnitt und Abschnitte fester Höhe (`:38`, `:52`, `:59`).
 - 2026-12-25, nachgezogen mit den Entscheidungen 95 bis 110 (dritte Prüfung, Ticket 15).
 - 2026-12-25, nachgezogen mit den Entscheidungen 112 bis 118 (Nachprüfung, Ticket 15).
+- 2026-12-25, vor dem Bau von Stufe 1 nachgelesen: Die Gliederung der Einstellungen steht links, solange die Seite offen ist, und der gewählte Bereich bleibt gemerkt; bis zu einer anderen Entscheidung gilt das heutige Verhalten, A6. Der Vertrag nennt dafür noch keinen Platz. Test: Einstellungen öffnen zeigt die Gliederung, Verlassen zeigt den vorigen Bereich, das Gemerkte ist unverändert.
