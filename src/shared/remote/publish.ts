@@ -10,7 +10,7 @@ const repository = v.pipe(v.string(), v.regex(/^[a-z0-9][a-z0-9-]*\/[\w-][\w.-]*
  * `no-remote`: `origin` liegt nicht auf GitHub. `policy`: Das Projekt verlangt Hooks oder Signaturen, die Minimap nicht
  * ausführt, oder ein Merge ist offen. `branch`: Im Worktree ist nicht der Branch der Idee ausgecheckt, oder der
  * Hauptbranch fehlt. `foreign`: Der Branch ändert mehr als den Entwurf. `changed`: Repository oder Sichtbarkeit sind
- * andere als gezeigt. `closed`: Der Pull Request ist geschlossen oder gemergt.
+ * andere als gezeigt. `handed`: Der Autopilot hat ihn. `closed`: Der Pull Request ist geschlossen oder gemergt.
  */
 const publishReasons = [
   'gone',
@@ -24,6 +24,7 @@ const publishReasons = [
   'empty',
   'changed',
   'closed',
+  'handed',
   'commit',
   'push',
   'github'

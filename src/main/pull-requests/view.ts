@@ -12,6 +12,7 @@ import {
   type PrView,
   type PrViewProblem
 } from '../../shared/pull-request-view'
+import { questionTexts } from '../../shared/autopilot/check-red'
 import { handoverOf, mayHandOver } from '../../shared/pull-request-handover'
 import type { PrInspection, PrMessage, PrReason, PrResult, PullRequest } from '../../shared/pull-requests'
 import type { Ticket, WorkflowConfig } from '../../shared/workflow/model'
@@ -25,6 +26,7 @@ export { prTickets } from './checks'
 export const MAX_TICKETS = 100
 const MAX_NAME = 500
 const MAX_DESCRIPTION = 20_000
+const MAX_QUESTION = 4_000
 const MAX_CHECKS = 300
 const MAX_COMMENTS = 100
 const MAX_COMMENT = 4_000
@@ -43,13 +45,22 @@ interface PrTicket {
 }
 
 /** Gebaut ist, was in einer Prüfspalte steht oder geschlossen ist. */
+function isBuilt({ ticket }: PrTicket, config: WorkflowConfig): boolean {
+  const column = ticket && columnOf(ticket, config)
+  return !!column && (column === config.mapping.resolved || isReviewColumn(column, config))
+}
 function progressOf(tickets: readonly PrTicket[], config: WorkflowConfig): Pick<PrGlance, 'progress'> {
   if (!tickets.length) return {}
-  const built = tickets.filter(({ ticket }) => {
-    const column = ticket && columnOf(ticket, config)
-    return !!column && (column === config.mapping.resolved || isReviewColumn(column, config))
-  })
-  return { progress: { built: built.length, total: tickets.length } }
+  return { progress: { built: tickets.filter((ticket) => isBuilt(ticket, config)).length, total: tickets.length } }
+}
+
+/** Die jüngste Frage im ersten ungebauten Ticket, das eine hat: Der Autopilot baut der Reihe nach. */
+export function questionIn(tickets: readonly PrTicket[], config: WorkflowConfig): string | undefined {
+  for (const item of tickets) {
+    const asked = !isBuilt(item, config) && questionTexts(item.ticket?.comments ?? '').at(-1)
+    if (asked) return startOf(asked, MAX_QUESTION)
+  }
+  return undefined
 }
 
 export function glanceOf(pr: PullRequest, tickets: readonly PrTicket[], config: WorkflowConfig): PrGlance {
@@ -57,6 +68,7 @@ export function glanceOf(pr: PullRequest, tickets: readonly PrTicket[], config: 
   const ci = github?.signals?.ci
   const handover = handoverOf(pr)
   const { progress } = progressOf(tickets, config)
+  const question = handover === 'question' ? questionIn(tickets, config) : undefined
   // Alles gebaut und niemand mehr daran: Jetzt ist der Nutzer dran, auch wenn GitHub noch einen Entwurf zeigt.
   const built = !!progress && progress.built === progress.total && !handover
   return {
@@ -75,6 +87,7 @@ export function glanceOf(pr: PullRequest, tickets: readonly PrTicket[], config: 
     ...(ci && ci !== 'unknown' && { ci }),
     ...(progress && { progress }),
     ...(handover && { handover }),
+    ...(question && { question }),
     ...(!built && mayHandOver(pr, tickets.length) && { ready: true }),
     ...(updatedAt !== undefined && { updatedAt })
   }

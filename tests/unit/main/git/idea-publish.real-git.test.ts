@@ -23,6 +23,7 @@ interface Pull {
   body: string
   draft: boolean
   title: string
+  labels?: string[]
 }
 
 async function setup() {
@@ -58,10 +59,11 @@ async function setup() {
     })
     return 'stdout' in read ? read.stdout.trim() : ''
   }
-  const shown = async ({ number, state: open, body }: Pull) => ({
+  const shown = async ({ number, state: open, body, labels = [] }: Pull) => ({
     number,
     state: open,
     body,
+    labels: labels.map((name) => ({ name })),
     head: { ref: branch, sha: await onHub(), repo: { full_name: repository } }
   })
   const field = (args: string[], name: string) =>
@@ -233,6 +235,19 @@ describe('Nachführen', () => {
     expect(pulls[0]!.body).toBe(`Vorwort\n\n${later}\n\nNachwort`)
     expect(await onHub()).toBe((await git('rev-parse', 'HEAD')).trim())
     expect((await git('rev-list', '--count', 'main..HEAD')).trim()).toBe('2')
+  })
+
+  it('lässt Branch und Beschreibung stehen, solange der Autopilot den Pull Request hat', async () => {
+    const { publish, put, pulls, pushes, git } = await setup()
+    await publish()
+    const [before, head] = [pulls[0]!.body, await git('rev-parse', 'HEAD')]
+    pulls[0]!.labels = ['autopilot', 'autopilot:running']
+    await put(`.scratch/${area}/spec.md`, '# CSV-Export\n\nNeu')
+    expect(await publish({ create: false })).toEqual({ reason: 'handed' })
+    expect([pulls[0]!.body, await git('rev-parse', 'HEAD'), pushes.length]).toEqual([before, head, 1])
+    pulls[0]!.labels = []
+    expect(await publish({ create: false })).toEqual({ value: 12 })
+    expect(pushes).toHaveLength(2)
   })
 
   it('schreibt nichts in einen geschlossenen und ändert eine selbst geschriebene Beschreibung nicht', async () => {

@@ -9,7 +9,7 @@ import { changeSides, changeView } from '../change-view'
 import { useRemoteText } from '../composables/use-remote-text'
 
 const props = defineProps<{
-  request: RemoteRequest
+  request: Pick<RemoteRequest, 'kind' | 'subject' | 'choices' | 'change'>
   /** Statt „Frage“, etwa wie viele noch folgen. */
   heading?: string | undefined
 }>()

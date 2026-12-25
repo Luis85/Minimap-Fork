@@ -122,7 +122,7 @@ describe('Anspruch', () => {
 
   it('und das Zurücknehmen enden nie beide erfolgreich', async () => {
     const { gh, claim, state } = github()
-    const back = handOver(gh, repository, { number: 12, give: false, may: () => true })
+    const back = handOver(gh, repository, { number: 12, move: 'take-back', may: () => true })
     const [claimed, taken] = await Promise.all([claim(mine), back])
     expect(!!claimed && 'value' in claimed && 'value' in taken).toBe(false)
     if (claimed && 'value' in claimed) expect(state.labels.has('autopilot')).toBe(true)

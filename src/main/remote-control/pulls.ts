@@ -5,6 +5,7 @@
  */
 import type { AbsolutePath } from '../../shared/brands'
 import { pullDetails, pullRow } from '../../shared/remote/pull-rows'
+import type { HandoverMove, HandoverRefusal } from '../../shared/pull-request-handover'
 import type { RemoteHanded, RemotePull } from '../../shared/remote/pulls'
 import { shortMemory } from '../../shared/util/short-memory'
 import type { RemotePulls } from '../ports/remote-control'
@@ -19,6 +20,8 @@ interface PullsParts {
   handover: () => PullHandover | undefined
   /** Ob der Agent, der ihn vorbereitet, gerade noch daran arbeitet. */
   preparing: (target: PullTarget) => boolean
+  /** Warum der Autopilot nach einer Frage noch nicht weiterarbeiten darf (`pull-sessions.ts`). */
+  unsettled: (target: PullTarget) => Promise<HandoverRefusal | undefined>
   remote: Pick<ReturnType<typeof remoteSessions>, 'openProjects' | 'isOpen'>
   /** Ob die Freigabe noch läuft. */
   current: () => boolean
@@ -41,7 +44,7 @@ const VIEW_FRESH_MS = 30_000
 /** Kurz, damit ein neuer Versuch wirklich neu fragt, und lang genug, dass ein wartendes Handy die Antwort noch abholt. */
 const PROBLEM_FRESH_MS = 3_000
 
-export function remotePulls({ source, handover, preparing, remote, current, now }: PullsParts) {
+export function remotePulls({ source, handover, preparing, unsettled, remote, current, now }: PullsParts) {
   const ids = new Map<string, string>()
   const targets = new Map<string, PullTarget>()
   const readAfresh = () => ({
@@ -153,13 +156,16 @@ export function remotePulls({ source, handover, preparing, remote, current, now 
     return reason === 'missing' ? undefined : { reason }
   }
 
-  async function handAt(id: string, give: boolean, authorized: () => boolean): Promise<RemoteHanded> {
+  async function handAt(id: string, move: HandoverMove, authorized: () => boolean): Promise<RemoteHanded> {
     const target = targetOf(id)
     if (!target || !authorized()) return { reason: 'missing' }
-    if (preparing(target)) return { reason: 'busy' }
+    if (move !== 'resume' && preparing(target)) return { reason: 'busy' }
+    const waits = move === 'resume' ? await unsettled(target) : undefined
+    if (waits) return { reason: waits }
+    if (!authorized()) return { reason: 'missing' }
     const { root, pull } = target
     const done = await handover()
-      ?.hand({ root, id: pull, give })
+      ?.hand({ root, id: pull, move })
       .catch(() => ({ reason: 'uncertain' }) as const)
     memory = readAfresh()
     if (done && 'value' in done) return {}
@@ -168,11 +174,11 @@ export function remotePulls({ source, handover, preparing, remote, current, now 
 
   return {
     isHanded,
-    hand({ pull, give }: Parameters<RemotePulls['hand']>[0], authorized: () => boolean): Promise<RemoteHanded> {
-      const key = pull + give
+    hand({ pull, move }: Parameters<RemotePulls['hand']>[0], authorized: () => boolean): Promise<RemoteHanded> {
+      const key = pull + move
       const running = handing.get(key)
       if (running) return running
-      const work = handAt(pull, give, authorized).finally(() => handing.delete(key))
+      const work = handAt(pull, move, authorized).finally(() => handing.delete(key))
       handing.set(key, work)
       return work
     },

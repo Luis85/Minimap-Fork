@@ -15,8 +15,7 @@ const place = v.object({
       session: v.exactOptional(remoteRow),
       form: v.exactOptional(v.literal(true)),
       from: v.exactOptional(v.object({ projectId: v.string() })),
-      pull: v.exactOptional(remotePull),
-      into: v.exactOptional(v.string())
+      pull: v.exactOptional(remotePull)
     })
   ),
   /** Je Session und je Formular. */

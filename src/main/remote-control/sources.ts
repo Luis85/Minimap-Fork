@@ -10,6 +10,7 @@ import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { NativeIdea } from '../../shared/sessions/native-idea'
 import type { WindowConnection } from '../ports/connection'
 import type { EnvironmentFiles } from '../ports/environment-files'
+import type { HandedPulls } from '../ports/handed-pulls'
 import type { IdeaPublish } from '../ports/idea-publish'
 import type { Logger } from '../ports/logger'
 import type { RemoteControl } from '../ports/remote-control'
@@ -75,6 +76,8 @@ export interface RemoteSources {
   files: Pick<EnvironmentFiles, 'list' | 'readText'>
   /** Legt aus einer Idee den Draft-PR an (remote-control/22); fehlt es, geht das hier nicht. */
   publish?: IdeaPublish | undefined
+  /** Gleicht den Worktree eines Pull Requests mit seinem Branch auf GitHub ab, bevor und nachdem jemand den Autopiloten berät (25). */
+  branches?: Pick<HandedPulls, 'advance' | 'pushed'> | undefined
   log: Pick<Logger, 'error'>
   list: Pick<
     Sessions,

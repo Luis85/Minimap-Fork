@@ -1,10 +1,14 @@
 <script setup lang="ts">
-/** Ein Pull Request zum Lesen: Stand, laufende Sessions, Beschreibung mit Tickets, Änderungen, Prüfungen und Diskussion. Von hier beginnt eine Session dazu. */
+/**
+ * Ein Pull Request zum Lesen: Stand, laufende Sessions, Beschreibung mit Tickets, Änderungen, Prüfungen und Diskussion. Unten beginnt eine Session dazu,
+ * oder man beantwortet dort die Frage des Autopiloten.
+ */
 import { computed, ref, useId, watch } from 'vue'
-import type { RemoteRow } from '../../../../shared/remote'
+import type { RemoteRow, RemoteStart } from '../../../../shared/remote'
 import type { RemotePull } from '../../../../shared/remote/pulls'
-import AppIcon from '../../components/ui/AppIcon.vue'
 import { usePrMessages } from '../../composables/use-pr-messages'
+import type { StartProblem } from '../api/starts'
+import { askedQuestion } from '../asked-question'
 import { useConnection } from '../composables/use-connection'
 import { useHandover } from '../composables/use-handover'
 import { usePull } from '../composables/use-pull'
@@ -13,9 +17,11 @@ import { useRemoteText } from '../composables/use-remote-text'
 import { ciOf, pullTabWord, stateWords } from '../pull-words'
 import type { PullTab } from '../route'
 import HandoverState from './HandoverState.vue'
+import PullDock from './PullDock.vue'
 import PullPanel from './PullPanel.vue'
 import PullSessions from './PullSessions.vue'
 import PullTabs from './PullTabs.vue'
+import RequestCard from './RequestCard.vue'
 import ViewHeader from './ViewHeader.vue'
 
 const props = defineProps<{
@@ -23,6 +29,9 @@ const props = defineProps<{
   pull: RemotePull
   /** Die Liste der Sessions; ohne ist die erste noch unterwegs. */
   rows: RemoteRow[] | undefined
+  /** Eine Session dazu beginnt gerade, oder warum es nicht ging. */
+  starting: boolean
+  problem: StartProblem | undefined
 }>()
 const emit = defineEmits<{
   back: []
@@ -31,9 +40,11 @@ const emit = defineEmits<{
   /** Übergeben oder zurückgenommen: Im Backlog steht er jetzt woanders. */
   handed: []
   open: [row: RemoteRow]
-  /** Eine Session dazu beginnen, im Projekt mit dieser Kennung. */
-  start: [project: string]
+  start: [order: Omit<RemoteStart, 'request'>]
+  device: []
 }>()
+/** Die Nachricht im Eingabefeld. */
+const prompt = defineModel<string>({ required: true })
 const t = useRemoteText()
 const messages = usePrMessages()
 const { online, device } = useConnection()
@@ -49,6 +60,8 @@ const {
   emit('handed')
 })
 const mayHand = computed(() => device.value.start)
+/** Solange hier jemand am Pull Request arbeitet, macht der Autopilot nicht weiter. */
+const working = computed(() => sessions.value.some(({ status }) => status === 'running' || status === 'needs-you'))
 
 const panel = useId()
 const tab = ref<PullTab>('overview')
@@ -59,11 +72,24 @@ const checked = computed(() => ciOf(view.value?.checks))
 watch(answer, () => {
   if (checked.value) emit('ci', checked.value)
 })
+const question = computed(() => (row.value.question ? askedQuestion(row.value.question) : undefined))
+/** Die gewählte Antwort; sie gilt nur für diese Frage. */
+const picked = ref('')
+watch(
+  () => row.value.question,
+  () => (picked.value = '')
+)
+/** Beim Autopiloten beginnt hier nichts, außer der Antwort auf seine Frage. */
+const place = computed(() => {
+  const { handover } = row.value
+  return !handover || handover === 'question' ? startIn.value : undefined
+})
+const giving = computed(() => !!row.value.ready && mayHand.value)
 const states = computed(() => {
   const ci = checked.value ?? row.value.ci
   return stateWords({ ...row.value, ...(ci && { ci }) }, messages.value.pullRequests, t.value.pulls)
 })
-const problem = computed(() => {
+const unread = computed(() => {
   if (failed.value) return t.value.pulls.unread
   return view.value?.problem && t.value.pulls.problem[view.value.problem]
 })
@@ -78,8 +104,8 @@ const problem = computed(() => {
       <span v-if="noWorktree">{{ t.pulls.noWorktree }}</span>
     </p>
     <PullTabs v-model="tab" :panel="panel" />
-    <div v-if="problem" class="notice problem" role="status">
-      <span>{{ problem }}</span>
+    <div v-if="unread" class="notice problem" role="status">
+      <span>{{ unread }}</span>
       <button type="button" class="button" :disabled="loading" @click="load">{{ t.retry }}</button>
     </div>
     <p v-if="unhanded" class="notice" role="alert">{{ t.autopilot.problem[unhanded] }}</p>
@@ -95,32 +121,50 @@ const problem = computed(() => {
         <HandoverState
           :state="row.handover"
           :allowed="mayHand"
-          :locked="handing || !online"
-          @back="hand(row.id, false)"
+          :locked="handing || !online || working || starting"
+          @back="hand(row.id, 'take-back')"
+          @resume="hand(row.id, 'resume')"
         />
       </div>
+      <RequestCard v-if="tab === 'overview' && question" v-model="picked" :request="question" />
       <PullSessions v-if="tab === 'overview' && sessions.length" :sessions="sessions" @open="$emit('open', $event)" />
       <p v-if="!view && loading" class="empty" role="status">{{ t.loading }}</p>
       <PullPanel v-else-if="view" :tab="tab" :view="view" :project="row.project" />
     </div>
-    <div v-if="startIn || (row.ready && mayHand)" class="dock choice">
+    <PullDock
+      v-if="place"
+      v-model="prompt"
+      :pull="row"
+      :project="place"
+      :answer="picked"
+      :starting="starting"
+      :problem="problem"
+      @start="$emit('start', $event)"
+      @device="$emit('device')"
+    >
       <button
-        v-if="row.ready && mayHand"
+        v-if="giving"
         type="button"
-        class="button"
+        class="button give"
         :disabled="handing || !online"
-        @click="hand(row.id, true)"
+        @click="hand(row.id, 'give')"
       >
         {{ t.autopilot.give }}
       </button>
-      <button v-if="startIn" type="button" class="button primary" :disabled="!online" @click="$emit('start', startIn)">
-        <AppIcon name="plus" />{{ t.pulls.start }}
+    </PullDock>
+    <div v-else-if="giving" class="dock choice">
+      <button type="button" class="button" :disabled="handing || !online" @click="hand(row.id, 'give')">
+        {{ t.autopilot.give }}
       </button>
     </div>
   </article>
 </template>
 
 <style scoped>
+.give {
+  width: 100%;
+}
+
 .state {
   display: flex;
   flex: none;

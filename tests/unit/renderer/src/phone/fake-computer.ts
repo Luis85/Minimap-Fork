@@ -91,7 +91,7 @@ export function fakeComputer() {
     state.invitation = ''
     return new Response(state.token)
   }
-  function hand({ pull, give }: RemoteHandover): Response {
+  function hand({ pull, move }: RemoteHandover): Response {
     if (!state.start) return new Response('', { status: 403 })
     const answer = handed.shift() ?? {}
     if (answer === 'lost') throw new TypeError('Failed to fetch')
@@ -99,7 +99,8 @@ export function fakeComputer() {
     if (row && !answer.reason) {
       delete row.ready
       delete row.handover
-      Object.assign(row, give ? { handover: 'queued' } : { ready: true })
+      delete row.question
+      Object.assign(row, move === 'take-back' ? { ready: true } : { handover: 'queued' })
     }
     return Response.json(answer)
   }

@@ -30,6 +30,8 @@ export const prGlance = v.object({
   progress: v.exactOptional(v.object({ built: count, total: count })),
   /** Wie weit der Autopilot mit ihm ist, wenn er ihm übergeben wurde. */
   handover: v.exactOptional(v.picklist(handovers)),
+  /** Was der Autopilot wissen will, wie es im Ticket steht; fehlt, wenn dort nichts steht. */
+  question: v.exactOptional(v.string()),
   /** Er lässt sich dem Autopiloten übergeben (`mayHandOver`). */
   ready: v.exactOptional(v.literal(true)),
   updatedAt: v.exactOptional(v.number())

@@ -1,12 +1,21 @@
 /**
  * Die Fähigkeiten `pull-request-view` (remote-control/12), offene Pull Requests zum Lesen, und `pull-request-handover`
- * (remote-control/23). Die Liste kommt aus dem Stand auf dem Rechner; GitHub fragen nur `read`, `refresh` und `hand`.
+ * (remote-control/23). Die Liste kommt aus dem Stand auf dem Rechner; GitHub fragen nur `read`, `refresh`, `hand` und
+ * `asked`.
  */
 import type { ImplOf } from '../../../../shared/capabilities'
 import type { AbsolutePath } from '../../../../shared/brands'
 import { mayHandOver } from '../../../../shared/pull-request-handover'
 import type { PrReason, PullRequest } from '../../../../shared/pull-requests'
-import { glanceOf, MAX_TICKETS, prTickets, viewOf, type createPullRequests, type PrParts } from '../../../pull-requests'
+import {
+  glanceOf,
+  MAX_TICKETS,
+  prTickets,
+  questionIn,
+  viewOf,
+  type createPullRequests,
+  type PrParts
+} from '../../../pull-requests'
 import { workflowConfigOf } from '../../../workflow'
 import type { PackageSources } from '../../routes/package-sources'
 
@@ -73,13 +82,27 @@ export function pullRequestViews(
     }
   }
   const handover: ImplOf<'pull-request-handover', 'main'> = {
-    async hand({ root, id, give }) {
+    async hand({ root, id, move }) {
       const found = await pick(root, id)
       if ('reason' in found) return found
       const { project, pr } = found
       const { length } = await ticketsOf(root, project, pr)
-      const done = await service.handOver(root, project, pr, { give, may: (fresh) => mayHandOver(fresh, length) })
+      const done = await service.handOver(root, project, pr, { move, may: (fresh) => mayHandOver(fresh, length) })
       return 'reason' in done ? done : { value: true }
+    },
+    async asked({ root, id }) {
+      const found = await pick(root, id)
+      if ('reason' in found) return found
+      const { project, pr } = found
+      const [done, config] = await Promise.all([
+        service.handOver(root, project, pr, { move: 'check', may: () => false }),
+        workflowConfigOf(parts, root)
+      ])
+      if ('reason' in done) return done
+      const { title, branch, github } = done.value
+      if (!github || !branch) return { reason: 'github' }
+      const question = questionIn(await ticketsOf(root, project, done.value), config) ?? ''
+      return { value: { question, title, branch, number: github.number } }
     }
   }
   return { view, handover }

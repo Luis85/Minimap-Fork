@@ -22,24 +22,22 @@ export function useOpened({ route, rows, pulls }: Listed) {
   })
   /** Was in der Liste markiert ist. */
   const selected = computed(() => (route.value.tab === 'pulls' ? pull.value : session.value)?.id)
-  /** Das offene Formular: leer für „Neue Session“, sonst die Session, die es fortsetzt, oder der Pull Request. */
+  /** Das offene Formular: leer für „Neue Session“, sonst die Session, die es fortsetzt. */
   const form = computed(() => {
-    const { form: open, from, into } = route.value
-    return open && ((from && session.value?.id) ?? (into && pull.value?.id) ?? '')
+    const { form: open, from } = route.value
+    return open && ((from && session.value?.id) ?? '')
   })
   /** Ob etwas offen ist; auf dem Handy verdeckt es die Liste. */
   const detail = computed(() => form.value !== undefined || !!(session.value ?? pull.value))
-  /** Das Formular, das gerade zu sehen ist; das für Ideen steht da, solange keine offen ist. */
-  const writing = computed(() => form.value ?? (route.value.tab === 'idea' && !detail.value ? ideaForm : undefined))
+  /** Das Formular, das gerade zu sehen ist: das für Ideen, solange keine offen ist, und das am Fuß eines Pull Requests. */
+  const writing = computed(() => {
+    if (form.value !== undefined || session.value) return form.value
+    return pull.value?.id ?? (route.value.tab === 'idea' ? ideaForm : undefined)
+  })
   /** Die Session, die der neue Chat fortsetzt. */
   const source = computed(() => {
     const { from } = route.value
     return from && session.value && { ...session.value, ...from }
   })
-  /** Der Pull Request, in dessen Worktree der neue Chat beginnt. */
-  const target = computed(() => {
-    const { into } = route.value
-    return into && pull.value ? { ...pull.value, projectId: into } : undefined
-  })
-  return { session, pull, selected, form, detail, writing, source, target }
+  return { session, pull, selected, form, detail, writing, source }
 }

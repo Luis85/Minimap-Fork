@@ -1,11 +1,10 @@
 <script setup lang="ts">
 /**
- * Ein neuer Chat, noch leer: frei, zu einem Pull Request oder als Fortsetzung einer Session, die man nur liest. Mit der
+ * Ein neuer Chat, noch leer: frei oder als Fortsetzung einer Session, die man nur liest. Mit der
  * ersten Nachricht beginnt die Session. Was zur Wahl steht, nennt der Rechner; er prüft es beim Start erneut.
  */
 import { computed, ref } from 'vue'
 import type { RemoteRow, RemoteStart } from '../../../../shared/remote'
-import type { RemotePull } from '../../../../shared/remote/pulls'
 import type { HandoverParts } from '../../../../shared/sessions/session-handover'
 import { useMessages } from '../../composables/use-i18n'
 import type { StartProblem } from '../api/starts'
@@ -27,17 +26,13 @@ const props = defineProps<{
   problem: StartProblem | undefined
   /** Die Session, die der neue Chat fortsetzt. */
   source?: (RemoteRow & Continuation) | undefined
-  /** Der Pull Request, in dessen Worktree sie beginnt. */
-  pull?: (Pick<RemotePull, 'id' | 'number' | 'title'> & { projectId: string }) | undefined
 }>()
 const emit = defineEmits<{ start: [order: Omit<RemoteStart, 'request'>]; back: []; device: [] }>()
 const prompt = defineModel<string>({ required: true })
 const t = useRemoteText()
 const messages = useMessages()
 const { online } = useConnection()
-const { allowed, projects, project, closed, offer, failed, hint, load, choose } = useOffer(
-  props.source?.projectId ?? props.pull?.projectId
-)
+const { allowed, projects, project, closed, offer, failed, hint, load, choose } = useOffer(props.source?.projectId)
 
 const wanted = ref(startingWith(props.source))
 const parts = ref<HandoverParts>({ ask: true, latest: true, files: false })
@@ -45,10 +40,6 @@ const choice = computed(() => offer.value && chosen(offer.value, wanted.value, !
 const title = computed(() => (props.source ? messages.value.nativeContinuation.title : t.value.newSession))
 /** Die Projekte zur Wahl; ist das der fortgesetzten Session geschlossen, keines. */
 const choices = computed(() => (closed.value ? [] : (projects.value ?? [])))
-const pullName = computed(() => {
-  const { number, title: name } = props.pull ?? {}
-  return number === undefined ? name : `#${number} ${name}`
-})
 const ready = computed(() => online.value && !props.starting && !!choice.value && !!prompt.value.trim())
 
 function pick(part: Partial<StartChoice>): void {
@@ -57,8 +48,7 @@ function pick(part: Partial<StartChoice>): void {
 function submit(): void {
   if (!ready.value || !choice.value) return
   const source = props.source && { source: { session: props.source.id, parts: parts.value } }
-  const folder = props.pull ? { pull: props.pull.id } : choice.value.folder
-  emit('start', { ...choice.value, folder, project: project.value, prompt: prompt.value.trim(), ...source })
+  emit('start', { ...choice.value, project: project.value, prompt: prompt.value.trim(), ...source })
 }
 </script>
 
@@ -67,7 +57,6 @@ function submit(): void {
     <ViewHeader :title="title" @back="$emit('back')" />
     <div class="scroll">
       <template v-if="allowed">
-        <p v-if="pull" class="state">{{ t.pulls.one }} {{ pullName }}</p>
         <HandoverFields v-if="source" v-model="parts" :title="source.title" :disabled="starting" />
         <OfferState :hint="hint" :offer="offer" :chosen="!!choice" :failed="failed" @retry="load" />
         <template v-if="starting">
@@ -90,8 +79,8 @@ function submit(): void {
         <StartPlace
           :projects="choices"
           :project="project"
-          :fixed="!!(source || pull)"
-          :in-pull="!!pull"
+          :fixed="!!source"
+          :in-pull="false"
           :worktree="!!offer?.worktree"
           :folder="choice?.folder"
           @choose="choose"

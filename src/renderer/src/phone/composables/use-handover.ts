@@ -1,6 +1,6 @@
-/** Einen Pull Request dem Autopiloten übergeben oder zurücknehmen: der Auftrag und warum er scheiterte. */
+/** Einen Pull Request dem Autopiloten übergeben, zurücknehmen oder ihn weiterarbeiten lassen: der Auftrag und warum er scheiterte. */
 import { ref } from 'vue'
-import type { HandoverRefusal } from '../../../../shared/pull-request-handover'
+import type { HandoverMove, HandoverRefusal } from '../../../../shared/pull-request-handover'
 import { handOver } from '../api/pulls'
 import { useConnection } from './use-connection'
 
@@ -10,11 +10,11 @@ export function useHandover(changed: () => Promise<void>) {
   const running = ref(false)
   const problem = ref<HandoverRefusal>()
 
-  async function hand(pull: string, give: boolean): Promise<void> {
+  async function hand(pull: string, move: HandoverMove): Promise<void> {
     if (running.value) return
     running.value = true
     problem.value = undefined
-    problem.value = await handOver(send, { pull, give })
+    problem.value = await handOver(send, { pull, move })
     await changed()
     running.value = false
   }

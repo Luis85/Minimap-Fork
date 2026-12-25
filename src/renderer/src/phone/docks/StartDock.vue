@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Der untere Rand eines neuen Chats: das Eingabefeld wie in jedem Chat, darüber der Ort, darunter Berechtigungen und
- * Modell (Slots). Ohne das Recht zu starten steht dort der Weg zu den Rechten.
+ * Modell (Slots); `before` steht über allem. Ohne das Recht zu starten steht dort der Weg zu den Rechten.
  */
 import { useRemoteText } from '../composables/use-remote-text'
 import PhoneComposer from './PhoneComposer.vue'
@@ -13,7 +13,7 @@ defineProps<{
   focused?: boolean
   /** Was hier hineingehört, wenn es kein Auftrag ist, und was der Knopf dann tut. */
   label?: string
-  action?: string
+  action?: string | undefined
 }>()
 defineEmits<{ device: []; send: [] }>()
 const prompt = defineModel<string>({ required: true })
@@ -26,6 +26,7 @@ const t = useRemoteText()
     <button type="button" class="button" @click="$emit('device')">{{ t.toDevice }}</button>
   </div>
   <fieldset v-else class="dock" :disabled="starting">
+    <slot name="before" />
     <PhoneComposer
       v-model="prompt"
       :label="label ?? t.prompt"

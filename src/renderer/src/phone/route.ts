@@ -15,14 +15,12 @@ export type PullTab = (typeof pullTabs)[number]
 export interface Route {
   tab: Tab
   session?: RemoteRow
-  /** Ein neuer Chat steht offen, noch ohne Session, mit `into` zum Pull Request `pull`. */
+  /** Ein neuer Chat steht offen, noch ohne Session. */
   form?: true
   /** Der neue Chat setzt `session` fort. */
   from?: Continuation
   /** Der geöffnete Pull Request. */
   pull?: RemotePull
-  /** Die Kennung des Projekts, in dem die neue Session zu `pull` beginnt. */
-  into?: string
 }
 
 /** Woraus ein neuer Chat entsteht (remote-control/11). */

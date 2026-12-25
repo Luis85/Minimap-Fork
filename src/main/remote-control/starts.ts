@@ -33,7 +33,7 @@ interface StartsParts {
   /** Die erste Nachricht aus der Session, die der neue Chat fortsetzt. */
   continued: ReturnType<typeof remoteContinuation>
   /** Ort und Verknüpfung einer Session, die in einem Pull Request beginnt. */
-  inPull(id: string, root: AbsolutePath): PullStart
+  inPull(id: string, root: AbsolutePath, question?: string): PullStart
 }
 
 /** So lange gilt ein gelesenes Angebot: Das Handy fragt nach, während die Anbieter noch antworten. */
@@ -67,8 +67,9 @@ export function remoteStarts(parts: StartsParts): RemoteStarts {
     return { worktree, providers: offered }
   }
   const messageOf =
-    (root: AbsolutePath, { prompt, source }: RemoteStart, idea: NativeIdea | undefined) =>
+    (root: AbsolutePath, { prompt, source }: RemoteStart, idea: NativeIdea | undefined, answers?: PullStart) =>
     async () => {
+      if (answers) return answers.message(prompt)
       if (idea) return { value: composeIdea(prompt, idea.area, sources.promptText) }
       return source ? continued(source, root, prompt) : { value: prompt }
     }
@@ -78,14 +79,16 @@ export function remoteStarts(parts: StartsParts): RemoteStarts {
     if (!environment) return { reason: 'closed' }
     const { request, provider, model, effort, profile, folder } = input
     const root = environment.path
-    const pull = typeof folder === 'object' ? inPull(folder.pull, root) : undefined
+    const pull = typeof folder === 'object' ? inPull(folder.pull, root, folder.question) : undefined
+    const answers = typeof folder === 'object' && folder.question !== undefined ? pull : undefined
     const idea = folder === 'idea' ? { area: ideaArea(input.prompt, markOf(input.prompt)) } : undefined
-    // Der Agent einer Idee schreibt Plan und Tickets; nur lesend entstünde nichts.
-    if (idea && profile === 'read-only') return { reason: 'changed' }
+    // Der Agent einer Idee schreibt Plan und Tickets, der einer Antwort das Ticket; nur lesend entstünde nichts.
+    if ((idea || answers) && profile === 'read-only') return { reason: 'changed' }
     const place = pull ? ({ kind: 'existing', find: pull.find } as const) : placeOf(folder, idea)
-    const prompt = messageOf(root, input, idea)
+    const prompt = messageOf(root, input, idea, answers)
     const order = { request, root, provider, model, effort, profile, place, prompt, link: pull?.link }
-    const started = await starter.begin(order, authorized)
+    const release = answers?.hold()
+    const started = await starter.begin(order, authorized).finally(() => release?.())
     if ('reason' in started) return started
     const row = begun(environment, started.value)
     return row ? { row, ...(started.unlinked && { unlinked: true }) } : { reason: 'failed' }

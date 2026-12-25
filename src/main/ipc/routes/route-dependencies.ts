@@ -99,6 +99,7 @@ export interface RouteDependencies
   coreApi?: CoreApiClient | undefined
   remote?: import('../../ports/remote-control').RemoteControl | undefined
   ideaPublish?: import('../../ports/idea-publish').IdeaPublish | undefined
+  handedPulls?: import('../../ports/handed-pulls').HandedPulls | undefined
   extensions?: NativeExtensions | undefined
   preview: ChatPreview
   workflowActors?: RunActors | undefined

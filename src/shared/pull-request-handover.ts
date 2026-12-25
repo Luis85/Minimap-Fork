@@ -13,6 +13,10 @@ export const QUESTION_LABEL = 'autopilot:question'
 export const handovers = ['queued', 'running', 'question'] as const
 export type Handover = (typeof handovers)[number]
 
+/** `resume`: Die Frage ist beantwortet, der Autopilot macht weiter. Doppelt schadet keiner davon. */
+export const handoverMoves = ['give', 'take-back', 'resume'] as const
+export type HandoverMove = (typeof handoverMoves)[number]
+
 export function handoverOf({ github }: Pick<PullRequest, 'github'>): Handover | undefined {
   const has = (label: string): boolean => !!github?.labels.includes(label)
   if (has(QUESTION_LABEL)) return 'question'
@@ -31,7 +35,8 @@ export function mayHandOver(
 
 /**
  * Warum die Übergabe oder ihr Zurücknehmen nicht ging. `open`: Fragen offen oder keine Tickets. `started`: Ein Rechner
- * hat angefangen. `fork`: Der Branch liegt in einem anderen Repository. `uncertain`: Ob es ankam, ist offen.
+ * hat angefangen. `fork`: Der Branch liegt in einem anderen Repository. `unpushed`: Im Worktree auf diesem Rechner liegt
+ * noch etwas, das der Autopilot nicht sähe. `uncertain`: Ob es ankam, ist offen.
  */
 export const handoverRefusals = [
   'busy',
@@ -39,6 +44,7 @@ export const handoverRefusals = [
   'open',
   'started',
   'fork',
+  'unpushed',
   'signed-out',
   'rights',
   'github',

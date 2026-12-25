@@ -212,6 +212,6 @@ export function nativeOccupancy(
   }
 }
 
-export function nativeTools({ native }: AppParts) {
-  return { extensions: native.extensions, remote: native.remote, ideaPublish: native.ideaPublish }
+export function nativeTools({ native, handedPulls }: AppParts) {
+  return { extensions: native.extensions, remote: native.remote, ideaPublish: native.ideaPublish, handedPulls }
 }

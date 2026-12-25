@@ -1,5 +1,6 @@
 /** GitHub für den Draft-PR einer Idee (remote-control/22): Sichtbarkeit, der eine Pull Request zum Branch, Anlegen. */
 import * as v from 'valibot'
+import { HANDOVER_LABEL } from '../../../shared/pull-request-handover'
 import type { BranchPull, IdeaPulls, PublishReply } from '../../ports/idea-publish'
 import type { GitHubCall } from './command'
 import { api } from './pr-remote'
@@ -14,6 +15,7 @@ const pull = v.object({
   number: v.pipe(v.number(), v.safeInteger(), v.minValue(1)),
   state: v.picklist(['open', 'closed']),
   body: v.nullable(v.string()),
+  labels: v.array(v.object({ name: v.string() })),
   head: v.object({ ref: v.string(), sha: v.string(), repo: v.nullable(v.object({ full_name: v.string() })) })
 })
 const same = (one: string | undefined, other: string): boolean => one?.toLowerCase() === other.toLowerCase()
@@ -26,7 +28,10 @@ export function ideaPulls(gh: GitHubCall): IdeaPulls {
     if (!read.success) return { reason: 'github' }
     const own = read.output.filter(({ head: { ref, repo } }) => ref === branch && same(repo?.full_name, repository))
     const open = own.find(({ state }) => state === 'open')
-    if (open) return { value: { number: open.number, head: open.head.sha, body: open.body ?? '' } }
+    if (open) {
+      const handed = open.labels.some(({ name }) => name === HANDOVER_LABEL)
+      return { value: { number: open.number, head: open.head.sha, body: open.body ?? '', handed } }
+    }
     return own.length ? { reason: 'closed' } : { value: null }
   }
   return {

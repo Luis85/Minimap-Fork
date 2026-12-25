@@ -98,6 +98,7 @@ async function publish(parts: Parts, cwd: string, order: IdeaOrder): Promise<Pub
   if ('reason' in found) return found
   const pull = found.value
   if (!pull && !order.create) return { reason: 'closed' }
+  if (pull?.handed) return { reason: 'handed' }
   const brought = await bring(parts, cwd, order, place, pull)
   if ('reason' in brought) return brought
   if (!order.allowed()) return { reason: 'gone' }

@@ -16,7 +16,7 @@ Eine Kopplung gilt 90 Tage für das jeweilige Browserprofil. Das Handy speichert
 
 - Ein gekoppeltes Gerät kann alle laufenden Sessions des Rechners und die Pull Requests der offenen Projekte lesen und in offenen Projekten Aufträge senden. Diese Aufträge können über den Agenten im Rahmen seiner Rechte Änderungen bewirken.
 - **Freigaben und Terminaleingaben erlauben** ist pro Gerät anfangs ausgeschaltet. Die Option erlaubt Antworten auf Rückfragen, das Erteilen von Freigaben und die Bedienung verbundener Session-Terminals. Nur für eigene, vertrauenswürdige Geräte aktivieren. Das Handy zeigt unter **Gerät**, was ihm erlaubt ist.
-- **Sessions starten erlauben** ist ein eigenes Recht pro Gerät und anfangs ausgeschaltet, auch bei Geräten, die vor diesem Recht gekoppelt wurden. Es erlaubt neue native Sessions in offenen Projekten, auch als Fortsetzung einer fremden Session. Ein Entzug wirkt sofort, auch während ein Start noch läuft. Laufende native Sessions unterbrechen darf ein Gerät mit einem der beiden Rechte.
+- **Sessions starten erlauben** ist ein eigenes Recht pro Gerät und anfangs ausgeschaltet, auch bei Geräten, die vor diesem Recht gekoppelt wurden. Es erlaubt neue native Sessions in offenen Projekten, auch als Fortsetzung einer fremden Session, dazu Ideen, ihren Draft-PR und die Übergabe an den Autopiloten. Ein Entzug wirkt sofort, auch während ein Start noch läuft. Laufende native Sessions unterbrechen darf ein Gerät mit einem der beiden Rechte.
 - **Entfernen** widerruft den Zugang für ein Gerät. **Alle Geräte entfernen und beenden** beendet den Zugriff aller Geräte. **Remote Control beenden** pausiert den Zugriff bei erhaltenen Kopplungen. Bereits begonnene Aufträge laufen weiter. Angezeigte Texte können auf dem Handy sichtbar bleiben.
 
 ## Installation und Benachrichtigungen
@@ -37,23 +37,43 @@ Die Session erscheint am Rechner sofort in der Übersicht. Während eines Laufs 
 
 ## Pull Requests auf dem Handy
 
-Der Reiter **Pull Requests** zeigt die offenen Pull Requests der offenen Projekte, die jüngste Änderung zuerst, mit Stufe, Entwurf, CI und Blockern. Filtern lässt sich nach **Meine**, **Review**, **Blockiert** und Projekt. Die Liste kommt aus dem Stand auf dem Rechner und fragt GitHub nicht; darüber steht, wie alt der letzte Abgleich je Projekt ist. Abgleichen geht nur am Rechner. Nach dem Öffnen eines Pull Requests zeigt seine Zeile die CI aus den Einzelheiten, bis der Rechner wieder abgleicht. Ohne die Erweiterung Pull Requests gibt es den Reiter nicht.
+Der Reiter **Backlog** zeigt die offenen Pull Requests der offenen Projekte nach dem, was gerade geschieht: **Braucht dich**, **Autopilot arbeitet**, **Wartet auf Autopilot**, **Zur Prüfung** und **In Arbeit**. Je Zeile stehen gebaute und alle Tickets, Stufe und CI. Solange die Liste offen ist, holt der Rechner höchstens alle 25 Sekunden den Stand von GitHub; danach ruht der Abgleich. Darüber steht, wie alt er je Projekt ist, und warum kein neuerer da ist. Ohne die Erweiterung Pull Requests gibt es den Reiter nicht. Den Fortschritt nennt das Backlog nur, wenn die Beschreibung auf den Datensatz unter `.minimap/pull-requests/` verweist oder die Tickets in einem Abschnitt „Tickets“ aufzählt.
 
 - Erst das Öffnen eines Pull Requests liest seine Einzelheiten über das am Rechner angemeldete `gh`: Beschreibung, Tickets mit Spalte, Dateien mit Diff, Prüfungen mit Dauer und Kommentare. Der Rechner merkt sie sich 30 Sekunden.
 - Sind mehrere Arbeitskopien eines Projekts offen und schließt eine, liest das Handy den geöffneten Pull Request aus einer anderen weiter.
 - Ohne Verbindung, ohne Anmeldung oder bei veraltetem Stand nennt die Seite den Grund und zeigt weiter, was der Rechner selbst weiß.
-- Das Handy kann an Pull Requests nichts ändern außer einem: Eine dort gestartete Session wird mit dem Pull Request verknüpft (siehe unten, nur mit dem Recht **Sessions starten**). Für alles andere hat der Server keine Adresse.
+- Mit dem Recht **Sessions starten** kann das Handy an einem Pull Request drei Dinge bewirken: ihn aus einer Idee anlegen und nachführen, ihn dem Autopiloten übergeben und eine Session mit ihm verknüpfen. Kommentare, Merge und alles andere gehen nur am Rechner oder auf GitHub.
 - Texte aus GitHub gelten als fremd: Die Beschreibung steht als formatierter Text ohne wirksame Verweise und Bilder da, alles andere als reiner Text.
 - Große Pull Requests sind gekürzt, und es steht dabei: höchstens 300 Dateien, je Datei 400 Zeilen oder 20.000 Zeichen, zusammen 300.000 Zeichen Diff, die jüngsten 100 Kommentare mit je 4.000 Zeichen. Eine Datei, zu der GitHub keinen Diff liefert, etwa ein Bild, steht mit **Ohne Diff** da.
 
 ### Session zu einem Pull Request
 
-Unter **Übersicht** stehen die laufenden Sessions des Pull Requests: die mit ihm verknüpften und die, die in seinem Worktree arbeiten. Ein Tipp öffnet sie, der Pfeil führt zurück zum Pull Request. Mit dem Recht **Sessions starten** öffnet **Session zu diesem PR** einen neuen Chat; Projekt und Arbeitsordner stehen fest.
+Unter **Übersicht** stehen die laufenden Sessions des Pull Requests: die mit ihm verknüpften und die, die in seinem Worktree arbeiten. Ein Tipp öffnet sie, der Pfeil führt zurück zum Pull Request. Mit dem Recht **Sessions starten** steht darunter das Eingabefeld: Die erste Nachricht beginnt eine Session zu diesem Pull Request. Projekt und Arbeitsordner stehen fest.
 
-- Die neue Session arbeitet im Worktree, in dem der Branch des Pull Requests auf dem Rechner liegt, und ist mit dem Pull Request verknüpft. Ohne einen steht **Kein Worktree** da, und der Knopf fehlt; das Handy legt keinen an. Das gilt auch für Pull Requests, die der Rechner nur aus GitHub kennt und für die er keinen eigenen Datensatz hat.
+- Die neue Session arbeitet im Worktree, in dem der Branch des Pull Requests auf dem Rechner liegt, und ist mit dem Pull Request verknüpft. Ohne einen steht **Kein Worktree** da, und das Eingabefeld fehlt; das Handy legt keinen an. Das gilt auch für Pull Requests, die der Rechner nur aus GitHub kennt und für die er keinen eigenen Datensatz hat.
 - Das Handy nennt nur die Kennung des Pull Requests und erfährt keinen Pfad. Beim Start prüft der Rechner zusätzlich zu den Regeln oben, dass der Pull Request offen ist und zum Projekt gehört und dass sein Branch gerade in einem Worktree dieses Projekts liegt.
 - Schreibt dort schon jemand, beginnt nur eine Session mit **Nur lesen**. Auftrag und Auswahl bleiben stehen, mit dem Grund darunter.
 - Gelingt nur die Verknüpfung nicht, läuft die Session weiter, und das Handy sagt es. Solange sie im Worktree arbeitet, steht sie trotzdem beim Pull Request.
+
+- Hat der Autopilot den Pull Request, beginnt hier keine Session, außer der Antwort auf seine Frage.
+
+## Von der Idee zum Pull Request
+
+Die Seite öffnet mit **Idee**. Beschreibe unten, was entstehen soll; **Idee beginnen** legt vom Hauptbranch einen eigenen Worktree an und startet dort einen Chat. Der Agent schreibt darin Plan und Tickets unter `.scratch/`, ohne dafür zu fragen; Befehle fragen weiter. Er klärt eine Frage nach der anderen, mit Antworten zum Antippen, eigenem Text oder beidem. **Entwurf** zeigt Ergebnis, Entscheidungen, offene Fragen und Tickets.
+
+- **Draft-PR anlegen** nennt vorher Repository und Sichtbarkeit. Minimap committet nur Plan und Tickets, pusht den Branch und legt genau einen Entwurf an. Danach führt es ihn von selbst nach, sobald der Agent etwas fragt oder fertig ist.
+- Verlangt das Projekt Git-Hooks oder Signaturen, oder enthält der Branch mehr als den Entwurf, geht das nur am Rechner.
+- Eine Idee steht unter **Im Gespräch**, bis ihr Pull Request übergeben ist.
+
+## Autopilot auf einem anderen Rechner
+
+**An Autopilot geben** setzt am Entwurf das Label `autopilot`. Das geht, sobald Tickets da sind und keine Frage offen ist. **Zurücknehmen** geht, bis ein Rechner angefangen hat.
+
+Ein Rechner nimmt übergebene Pull Requests an, wenn dort diese Fassung von Minimap läuft, das Projekt offen und sein Autopilot eingeschaltet ist und `gh` angemeldet ist. Er fragt GitHub höchstens einmal je Minute, beansprucht einen Pull Request über die Referenz `refs/minimap/claims/<Nummer>`, holt den Branch in einen eigenen Worktree und baut ein Ticket nach dem anderen. Die Commits landen im selben Pull Request. Sind alle Tickets gebaut, steht er im Backlog unter **Zur Prüfung**; auf GitHub bleibt er ein Entwurf.
+
+- Es zählt nur ein Label, das jemand mit Schreibrecht im Repository gesetzt hat. Pull Requests aus Forks startet Minimap nie.
+- Kommt der Autopilot nicht weiter, steht seine Frage oben am Pull Request und unter **Braucht dich**. Die Antwort im Eingabefeld beginnt auf diesem Rechner eine Session im Worktree des Pull Requests; ohne Worktree geht das vom Handy nicht. Der Agent hält die Antwort im Ticket fest und pusht sie, jeweils nach deiner Freigabe.
+- **Weiter mit Autopilot** lässt ihn danach weiterarbeiten. Das geht erst, wenn hier keine Session mehr am Pull Request arbeitet und alles gepusht ist. Nach **Weiter mit Autopilot** die Session nicht noch einmal anschreiben: Git lehnt ihren Push ab, sobald der Autopilot weiter ist.
 
 ## Fremde Session in neuem Chat fortsetzen
 

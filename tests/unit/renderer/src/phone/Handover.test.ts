@@ -48,8 +48,8 @@ describe('am Pull Request', () => {
     expect(has(page, 'An Autopilot geben')).toBe(false)
     await click(page, 'Zurücknehmen')
     expect(orders()).toEqual([
-      { pull: 'a', give: true },
-      { pull: 'a', give: false }
+      { pull: 'a', move: 'give' },
+      { pull: 'a', move: 'take-back' }
     ])
     expect(has(page, 'An Autopilot geben')).toBe(true)
   })
@@ -103,7 +103,7 @@ describe('im Gespräch', () => {
     const page = await talking()
     expect(page.get('.bar').text()).toContain('2 Tickets')
     await click(page, 'An Autopilot geben')
-    expect(orders()).toEqual([{ pull: 'a', give: true }])
+    expect(orders()).toEqual([{ pull: 'a', move: 'give' }])
     expect(page.get('.bar').text()).toContain('Wartet auf Autopilot')
     await click(page, 'Zurücknehmen')
     expect(has(page, 'An Autopilot geben')).toBe(true)

@@ -1,5 +1,5 @@
 import type { WorkflowRequest, WorkflowReport } from '../../shared/pr-actions'
-import type { HandoverRefusal } from '../../shared/pull-request-handover'
+import type { HandoverMove, HandoverRefusal } from '../../shared/pull-request-handover'
 import type { PrRemote } from '../../shared/pr-remote'
 import type { SyncProblem } from '../../shared/pull-request-view'
 import type { PrAction, PrInspection, PrReason, PullRequest } from '../../shared/pull-requests'
@@ -8,11 +8,13 @@ export type PrWrite = Extract<PrAction, { kind: 'push' | 'publish' | 'merge' }>
 export type PrReply<T> = { value: T } | { reason: PrReason }
 export type PullRefresh = { value: { items: PullRequest[]; login: string } } | { reason: SyncProblem }
 /** Der Pull Request danach, wie GitHub ihn nennt. */
-export type HandoverReply = { value: PullRequest } | { reason: Exclude<HandoverRefusal, 'busy' | 'missing'> }
+export type HandoverReply =
+  | { value: PullRequest }
+  | { reason: Exclude<HandoverRefusal, 'busy' | 'missing' | 'unpushed'> }
 export interface HandoverOrder {
   number: number
-  /** Übergeben oder zurücknehmen. */
-  give: boolean
+  /** `check` ändert nichts und gelingt nur, solange der Autopilot auf eine Antwort wartet. */
+  move: HandoverMove | 'check'
   /** Ob der frisch gelesene Stand die Übergabe erlaubt. */
   may(pr: PullRequest): boolean
 }
@@ -29,7 +31,7 @@ export interface PullRequestGit {
   refresh?(env: string, known: readonly PullRequest[]): Promise<PullRefresh>
   /** Texte aus Commits, die nur auf GitHub liegen können. */
   texts?(env: string, files: readonly CommitFile[]): Promise<(string | undefined)[] | undefined>
-  /** Setzt oder entfernt das Label der Übergabe (remote-control/23). */
+  /** Setzt oder entfernt die Labels der Übergabe (remote-control/23). */
   handOver?(env: string, order: HandoverOrder): Promise<HandoverReply>
   run(env: string, pr: PullRequest, action: PrWrite): Promise<PrReply<PullRequest>>
 }

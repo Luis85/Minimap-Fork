@@ -258,9 +258,13 @@ export const remoteStart = v.strictObject({
   profile: remoteProfile,
   /**
    * `idea`: `prompt` ist eine Idee; sie bekommt einen eigenen Worktree vom Hauptbranch. `pull`: im Worktree dieses Pull
-   * Requests und mit ihm verknüpft. Den Ordner findet der Rechner.
+   * Requests und mit ihm verknüpft. Den Ordner findet der Rechner. Mit `question` ist `prompt` die Antwort auf diese
+   * Frage des Autopiloten, wie das Handy sie zeigte; leer, wenn er keine nannte.
    */
-  folder: v.union([v.picklist(['main', 'worktree', 'idea']), v.strictObject({ pull: uuid })]),
+  folder: v.union([
+    v.picklist(['main', 'worktree', 'idea']),
+    v.strictObject({ pull: uuid, question: v.optional(v.pipe(v.string(), v.maxLength(4000))) })
+  ]),
   prompt: text,
   /** Setzt diese Session fort: ihre Kennung und die Teile ihres Verlaufs. Den Text dazu liest nur der Rechner. */
   source: v.optional(v.strictObject({ session: uuid, parts: handoverParts }))
@@ -271,6 +275,8 @@ export type RemoteStart = v.InferOutput<typeof remoteStart>
  * Warum keine Session begann. `changed`: Anbieter, Modell, Aufwand oder Berechtigung stehen nicht mehr zur Wahl.
  * `busy`: Im Ordner schreibt schon jemand. `setup`: Die Befehle des neuen Worktrees brauchen eine Zustimmung am Rechner.
  * `no-pull`: Den Pull Request gibt es nicht mehr. `no-worktree`: Sein Branch liegt in keinem Worktree.
+ * `handed`: Der Pull Request ist beim Autopiloten, oder der fragt nicht mehr dasselbe. `diverged`: Der Worktree lässt sich
+ * nicht auf den Stand von GitHub bringen.
  * `empty`, `too-large`, `no-history`: Aus der Session, die der neue Chat fortsetzt, entsteht keine erste Nachricht.
  */
 const startRefusal = v.object({
@@ -288,7 +294,10 @@ const startRefusal = v.object({
     'too-large',
     'no-history',
     'no-pull',
-    'no-worktree'
+    'no-worktree',
+    'handed',
+    'diverged',
+    'github'
   ]),
   /** Der Branch eines Worktrees, der dabei entstand und bleibt. */
   worktree: v.optional(v.string())

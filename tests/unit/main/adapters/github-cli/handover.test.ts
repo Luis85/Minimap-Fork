@@ -1,6 +1,7 @@
 /** Übergabe an den Autopiloten und zurück gegen ein nachgestelltes GitHub (remote-control/23). */
 import { describe, expect, it, vi } from 'vitest'
 import type { GitHubCall } from '@src/main/adapters/github-cli/command'
+import type { HandoverOrder } from '@src/main/ports/pull-request-git'
 import { handOver } from '@src/main/adapters/github-cli/handover'
 
 const repository = 'org/demo'
@@ -34,10 +35,10 @@ function github({ labels = [] as string[], refs = [] as string[], from = reposit
       }
     if (!state.writable) return undefined
     if (call.startsWith('POST')) state.labels.add('autopilot')
-    if (call.startsWith('DELETE')) state.labels.delete('autopilot')
+    if (call.startsWith('DELETE')) state.labels.delete(decodeURIComponent(call.split('/').at(-1)!))
     return []
   })
-  const hand = (give: boolean, may = () => true) => handOver(gh, repository, { number: 12, give, may })
+  const hand = (move: HandoverOrder['move'], may = () => true) => handOver(gh, repository, { number: 12, move, may })
   const writes = () => calls.filter((call) => !call.startsWith('GET'))
   return { state, before, hand, writes }
 }
@@ -45,17 +46,17 @@ function github({ labels = [] as string[], refs = [] as string[], from = reposit
 describe('Übergeben', () => {
   it('setzt das Label und nennt den neuen Stand', async () => {
     const { hand, writes, state } = github()
-    expect(await hand(true)).toMatchObject({ value: { github: { number: 12, labels: ['autopilot'] } } })
+    expect(await hand('give')).toMatchObject({ value: { github: { number: 12, labels: ['autopilot'] } } })
     expect([...state.labels]).toEqual(['autopilot'])
-    expect(await hand(true)).toMatchObject({ value: {} })
+    expect(await hand('give')).toMatchObject({ value: {} })
     expect(writes()).toEqual(['POST issues/12/labels'])
   })
 
   it('entscheidet am frischen Stand und nie für einen Fork', async () => {
     const open = github()
-    expect(await open.hand(true, () => false)).toEqual({ reason: 'open' })
+    expect(await open.hand('give', () => false)).toEqual({ reason: 'open' })
     const fork = github({ from: 'fremd/demo' })
-    expect(await fork.hand(true)).toEqual({ reason: 'fork' })
+    expect(await fork.hand('give')).toEqual({ reason: 'fork' })
     expect([open.writes(), fork.writes()]).toEqual([[], []])
   })
 
@@ -66,21 +67,21 @@ describe('Übergeben', () => {
   ])('nennt „%s“ als Grund', async (reason, part) => {
     const { hand, state } = github()
     Object.assign(state, part)
-    expect(await hand(true)).toEqual({ reason })
+    expect(await hand('give')).toEqual({ reason })
   })
 
   it('sagt, wenn offen ist, ob es ankam', async () => {
     const { hand, state, before } = github()
     before.set('POST issues/12/labels', () => (state.online = false))
-    expect(await hand(true)).toEqual({ reason: 'uncertain' })
+    expect(await hand('give')).toEqual({ reason: 'uncertain' })
   })
 })
 
 describe('Zurücknehmen', () => {
   it('entfernt das Label; doppelt schadet nicht', async () => {
     const { hand, writes, state } = github({ labels: ['autopilot'], refs: ['refs/minimap/claims/120'] })
-    expect(await hand(false)).toMatchObject({ value: { github: { labels: [] } } })
-    expect(await hand(false)).toMatchObject({ value: {} })
+    expect(await hand('take-back')).toMatchObject({ value: { github: { labels: [] } } })
+    expect(await hand('take-back')).toMatchObject({ value: {} })
     expect(writes()).toEqual(['DELETE issues/12/labels/autopilot'])
     expect(state.labels.size).toBe(0)
   })
@@ -91,14 +92,34 @@ describe('Zurücknehmen', () => {
     ['mit Frage', { labels: ['autopilot', 'autopilot:question'] }]
   ])('ändert nichts, wenn ein Rechner angefangen hat: %s', async (_name, part) => {
     const { hand, writes } = github(part)
-    expect(await hand(false)).toEqual({ reason: 'started' })
+    expect(await hand('take-back')).toEqual({ reason: 'started' })
     expect(writes()).toEqual([])
   })
 
   it('stellt das Label wieder her, wenn ein Rechner im selben Augenblick beansprucht', async () => {
     const { hand, state, before } = github({ labels: ['autopilot'] })
     before.set('DELETE issues/12/labels/autopilot', () => state.refs.add(claim))
-    expect(await hand(false)).toEqual({ reason: 'started' })
+    expect(await hand('take-back')).toEqual({ reason: 'started' })
     expect([...state.labels]).toEqual(['autopilot'])
+  })
+})
+
+describe('Nach einer Frage', () => {
+  const asking = { labels: ['autopilot', 'autopilot:question'], refs: [claim] }
+
+  it('macht der Autopilot weiter, sobald ihr Label weg ist; mehr ändert sich nicht', async () => {
+    const { hand, writes, state } = github(asking)
+    expect(await hand('resume')).toMatchObject({ value: { github: { labels: ['autopilot'] } } })
+    expect(await hand('resume')).toMatchObject({ value: {} })
+    expect(writes()).toEqual(['DELETE issues/12/labels/autopilot%3Aquestion'])
+    expect([...state.refs]).toEqual([claim])
+  })
+
+  it('beantwortet man sie nur, solange er wartet, und das Nachsehen ändert nichts', async () => {
+    const waiting = github(asking)
+    expect(await waiting.hand('check')).toMatchObject({ value: { github: { number: 12 } } })
+    const working = github({ labels: ['autopilot', 'autopilot:running'], refs: [claim] })
+    expect(await working.hand('check')).toEqual({ reason: 'started' })
+    expect([waiting.writes(), working.writes()]).toEqual([[], []])
   })
 })

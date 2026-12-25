@@ -46,7 +46,7 @@ export { projectPullRequests } from './files'
 export { ensurePersonal } from './personal'
 export { linkSession } from './place'
 export { listedTickets } from './records'
-export { glanceOf, MAX_TICKETS, prTickets, viewOf } from './view'
+export { glanceOf, MAX_TICKETS, prTickets, questionIn, viewOf } from './view'
 export { incrementReader, prTarget } from './automatic'
 export interface PrParts {
   packageTickets?: (root: AbsolutePath, target: AbsolutePath, id: string) => Promise<Map<string, string> | undefined>

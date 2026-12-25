@@ -109,6 +109,7 @@ export function directory(
         const item = ideaAt({ session, environment: { path: root, name: '' } })
         return !!item && item.entry.idea?.pull?.number === number && publisher.isPreparing(item)
       }),
+    unsettled: (target) => pullSessions.unsettled(target),
     remote,
     current,
     now
@@ -119,6 +120,7 @@ export function directory(
     remote,
     targetOf: pulls.targetOf,
     at: pulls.at,
+    isHanded: pulls.isHanded,
     idOf,
     projectOf: projects.idOf
   })

@@ -166,6 +166,7 @@ export const remote = {
       empty: 'Noch kein Entwurf.',
       changed: 'Repository oder Sichtbarkeit haben sich geändert.',
       closed: 'Pull Request geschlossen.',
+      handed: 'Der Pull Request ist beim Autopiloten.',
       commit: 'Commit fehlgeschlagen.',
       push: 'Push fehlgeschlagen.',
       github: 'GitHub antwortet nicht.',
@@ -202,6 +203,9 @@ export const remote = {
     'no-history': `${sessionStart.reasons['no-history']}.`,
     'no-pull': 'Pull Request nicht mehr verfügbar.',
     'no-worktree': 'Pull Request ohne Worktree.',
+    handed: 'Der Autopilot ist inzwischen weiter.',
+    diverged: 'Der Worktree lässt sich nicht auf den Stand von GitHub bringen.',
+    github: 'GitHub antwortet nicht.',
     unconfirmed: 'Start unbestätigt.'
   },
   worktreeKept: (branch: string): string => `Angelegt und noch da: ${branch}`,
@@ -210,6 +214,7 @@ export const remote = {
   autopilot: {
     give: 'An Autopilot geben',
     takeBack: 'Zurücknehmen',
+    resume: 'Weiter mit Autopilot',
     state: { queued: 'Wartet auf Autopilot', running: 'Autopilot arbeitet', question: 'Autopilot braucht dich' },
     tickets: (count: number): string => (count === 1 ? '1 Ticket' : `${count} Tickets`),
     unanswered: (count: number): string => (count === 1 ? '1 offene Frage' : `${count} offene Fragen`),
@@ -220,6 +225,7 @@ export const remote = {
       open: 'Fragen offen oder keine Tickets.',
       started: 'Ein Rechner hat schon angefangen.',
       fork: 'Der Branch liegt in einem Fork.',
+      unpushed: 'Im Worktree ist noch nicht alles gepusht.',
       'signed-out': 'GitHub am Rechner nicht angemeldet.',
       rights: 'Keine Schreibrechte im Repository.',
       github: 'GitHub antwortet nicht.',

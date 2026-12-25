@@ -231,6 +231,7 @@ export function routeAll(
           promptText,
           files,
           publish: parts.ideaPublish,
+          branches: parts.handedPulls,
           log,
           host: parts.remote
         },

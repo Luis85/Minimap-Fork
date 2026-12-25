@@ -35,13 +35,14 @@ const shown = computed(() => !!props.pull?.handover || !!open.value || ready.val
       :state="pull.handover"
       :allowed="allowed"
       :locked="locked"
-      @back="hand(pull.id, false)"
+      @back="hand(pull.id, 'take-back')"
+      @resume="hand(pull.id, 'resume')"
     />
     <span v-else-if="open">{{ t.autopilot.unanswered(open) }}</span>
     <template v-else-if="pull && ready">
       <span>{{ allowed ? t.autopilot.tickets(draft.tickets.length) : t.noRight }}</span>
       <button v-if="!allowed" type="button" class="button" @click="$emit('device')">{{ t.toDevice }}</button>
-      <button v-else type="button" class="button primary" :disabled="locked || busy" @click="hand(pull.id, true)">
+      <button v-else type="button" class="button primary" :disabled="locked || busy" @click="hand(pull.id, 'give')">
         {{ t.autopilot.give }}
       </button>
     </template>

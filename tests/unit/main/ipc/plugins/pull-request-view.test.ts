@@ -193,9 +193,9 @@ it('übergibt an den Autopiloten, prüft den frischen Stand und zeigt es in der 
     github: { ...github, labels }
   })
   const known = { ...pull([]), github: { ...github, labels: [], signals } }
-  const hand = vi.fn<NonNullable<PullRequestGit['handOver']>>(async (_env, { give, may }) => {
-    if (give && !may(pull([]))) return { reason: 'open' }
-    return { value: pull(give ? ['autopilot'] : []) }
+  const hand = vi.fn<NonNullable<PullRequestGit['handOver']>>(async (_env, { move, may }) => {
+    if (move === 'give' && !may(pull([]))) return { reason: 'open' }
+    return { value: pull(move === 'give' ? ['autopilot'] : []) }
   })
   Object.assign(remote, {
     refresh: async () => ({ value: { items: [known], login: 'kim' } }),
@@ -208,18 +208,64 @@ it('übergibt an den Autopiloten, prüft den frischen Stand und zeigt es in der 
     return 'value' in listed ? listed.value.items.find(({ id }) => id === 'github-7') : undefined
   }
   expect(await row()).toMatchObject({ ready: true, ci: 'passed' })
-  expect(await handover()!.hand({ root, id: 'github-7', give: true })).toEqual({ value: true })
+  expect(await handover()!.hand({ root, id: 'github-7', move: 'give' })).toEqual({ value: true })
   expect(hand.mock.calls[0]![1].number).toBe(7)
   expect(await row()).toMatchObject({ handover: 'queued', ci: 'passed' })
   expect(await row()).not.toHaveProperty('ready')
-  await handover()!.hand({ root, id: 'github-7', give: false })
+  await handover()!.hand({ root, id: 'github-7', move: 'take-back' })
   expect(await row()).toMatchObject({ ready: true })
   // Inzwischen steht auf GitHub wieder eine Frage.
   hand.mockImplementationOnce(async (_env, { may }) =>
     may(pull([], '## Offene Fragen\n\n- Name?')) ? { value: pull(['autopilot']) } : { reason: 'open' }
   )
-  expect(await handover()!.hand({ root, id: 'github-7', give: true })).toEqual({ reason: 'open' })
-  expect(await handover()!.hand({ root, id: 'fremd', give: true })).toEqual({ reason: 'missing' })
+  expect(await handover()!.hand({ root, id: 'github-7', move: 'give' })).toEqual({ reason: 'open' })
+  expect(await handover()!.hand({ root, id: 'fremd', move: 'give' })).toEqual({ reason: 'missing' })
+})
+
+it('nennt die Frage aus dem ersten ungebauten Ticket am Stand von GitHub, sonst keine', async () => {
+  const { view, handover, remote } = setup()
+  const paths = ['01-a', '02-b', '03-c'].map((name) => `.scratch/export/issues/${name}.md`)
+  const pull = {
+    ...newRecord('github-7', {
+      title: 'Suche',
+      description: `## Tickets\n\n${paths.map((path) => `- \`${path}\``).join('\n')}`,
+      branch: 's',
+      base: 'main',
+      tickets: [],
+      contextId: ''
+    }),
+    local: false,
+    github: {
+      number: 7,
+      url: '',
+      draft: true,
+      head: 'c'.repeat(40),
+      author: 'kim',
+      repository: 'org/shop',
+      labels: ['autopilot', 'autopilot:question']
+    }
+  }
+  const hand = vi.fn<NonNullable<PullRequestGit['handOver']>>(async () => ({ value: pull }))
+  Object.assign(remote, {
+    refresh: async () => ({ value: { items: [pull], login: 'kim' } }),
+    texts: async () => [
+      '# 01: A\n\n**Status:** resolved\n\n## Comments\n\n**Frage:** Längst erledigt?',
+      '# 02: B\n\n## Comments\n\n**Frage:** Alt?\n\nJa.\n\n**Frage:** Welches Format?\n- CSV\n- JSON\n\nMehr dazu später.',
+      '# 03: C\n\n## Comments\n\n**Frage:** Noch nicht dran?'
+    ],
+    handOver: hand
+  })
+  await view()!.refresh({ root })
+  const question = 'Welches Format?\n- CSV\n- JSON'
+  const listed = await view()!.list({ root })
+  const row = 'value' in listed && listed.value.items.find(({ id }) => id === 'github-7')
+  expect(row).toMatchObject({ handover: 'question', question })
+  const answer = { value: { question, title: 'Suche', branch: 's', number: 7 } }
+  expect(await handover()!.asked({ root, id: 'github-7' })).toEqual(answer)
+  expect(hand.mock.calls.map(([, { move }]) => move)).toEqual(['check'])
+  hand.mockResolvedValueOnce({ reason: 'started' })
+  expect(await handover()!.asked({ root, id: 'github-7' })).toEqual({ reason: 'started' })
+  expect(await handover()!.asked({ root, id: 'fremd' })).toEqual({ reason: 'missing' })
 })
 
 it('bietet nach dem Abschalten nichts mehr an', () => {

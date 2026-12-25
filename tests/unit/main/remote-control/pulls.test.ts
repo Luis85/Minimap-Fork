@@ -14,6 +14,7 @@ import { fakeRemoteChat } from '@tests/fakes/remote-chat'
 import { pairedDevice } from '../adapters/remote-control/paired-device'
 
 type Views = ImplOf<'pull-request-view', 'main'>
+type Handover = ImplOf<'pull-request-handover', 'main'>
 const cleanups: (() => unknown)[] = []
 afterEach(async () => {
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup()
@@ -51,16 +52,19 @@ function computer() {
   })
   const read = vi.fn<Views['read']>(async ({ id }) => ({ value: { glance: glance(id), view } }))
   const refresh = vi.fn<Views['refresh']>(async () => ({ value: {} }))
-  const hand = vi.fn<ImplOf<'pull-request-handover', 'main'>['hand']>(async () => ({ value: true }))
+  const hand = vi.fn<Handover['hand']>(async () => ({ value: true }))
+  const asked = vi.fn<Handover['asked']>(async () => ({ reason: 'started' }))
+  const unsettled = vi.fn<Parameters<typeof remotePulls>[0]['unsettled']>(async () => undefined)
   const pulls = remotePulls({
     source: () => (state.on ? { list, read, refresh } : undefined),
-    handover: () => (state.on ? { hand } : undefined),
+    handover: () => (state.on ? { hand, asked } : undefined),
     preparing: () => state.preparing,
+    unsettled,
     current: () => state.current,
     now: clock.now,
     remote: { openProjects: () => [...open], isOpen: (path) => open.some((project) => project.path === path) }
   })
-  return { pulls, open, state, clock, list, read, refresh, hand }
+  return { pulls, open, state, clock, list, read, refresh, hand, unsettled }
 }
 
 describe('im Hauptprozess', () => {
@@ -178,14 +182,15 @@ describe('Übergabe an den Autopiloten', () => {
   async function ready() {
     const parts = computer()
     const pull = (await parts.pulls.list()).rows[0]!.id
-    const hand = (give = true, authorized = () => true) => parts.pulls.hand({ pull, give }, authorized)
+    const hand = (move: 'give' | 'take-back' | 'resume' = 'give', authorized = () => true) =>
+      parts.pulls.hand({ pull, move }, authorized)
     return { ...parts, pull, ask: hand }
   }
 
   it('läuft bei doppeltem Antippen einmal, und die nächste Liste ist neu gelesen', async () => {
     const { ask, hand, pulls, list } = await ready()
     expect(await Promise.all([ask(), ask()])).toEqual([{}, {}])
-    expect(hand).toHaveBeenCalledExactlyOnceWith({ root: '/shop', id: 'github-org-shop', give: true })
+    expect(hand).toHaveBeenCalledExactlyOnceWith({ root: '/shop', id: 'github-org-shop', move: 'give' })
     list.mockClear()
     await pulls.list()
     expect(list).toHaveBeenCalled()
@@ -193,7 +198,7 @@ describe('Übergabe an den Autopiloten', () => {
 
   it('geht nicht ohne Recht, in einem geschlossenen Projekt oder während der Agent noch vorbereitet', async () => {
     const { ask, hand, state, open } = await ready()
-    expect(await ask(true, () => false)).toEqual({ reason: 'missing' })
+    expect(await ask('give', () => false)).toEqual({ reason: 'missing' })
     state.preparing = true
     expect(await ask()).toEqual({ reason: 'busy' })
     state.preparing = false
@@ -205,10 +210,21 @@ describe('Übergabe an den Autopiloten', () => {
   it('nennt den Grund; bricht der Aufruf ab, bleibt offen, ob es ankam', async () => {
     const { ask, hand, state } = await ready()
     hand.mockResolvedValueOnce({ reason: 'started' }).mockRejectedValueOnce(new Error('weg'))
-    expect(await ask(false)).toEqual({ reason: 'started' })
-    expect(await ask(false)).toEqual({ reason: 'uncertain' })
+    expect(await ask('take-back')).toEqual({ reason: 'started' })
+    expect(await ask('take-back')).toEqual({ reason: 'uncertain' })
     state.on = false
-    expect(await ask(false)).toEqual({ reason: 'github' })
+    expect(await ask('take-back')).toEqual({ reason: 'github' })
+  })
+
+  it('lässt ihn nach einer Frage erst weiterarbeiten, wenn hier niemand mehr daran sitzt', async () => {
+    const { ask, hand, unsettled, state } = await ready()
+    // Ob der Agent der Idee noch etwas tut, zählt hier nicht: Ihren Entwurf führt niemand mehr nach.
+    state.preparing = true
+    unsettled.mockResolvedValueOnce('busy')
+    expect(await ask('resume')).toEqual({ reason: 'busy' })
+    expect(hand).not.toHaveBeenCalled()
+    expect(await ask('resume')).toEqual({})
+    expect(hand).toHaveBeenCalledExactlyOnceWith({ root: '/shop', id: 'github-org-shop', move: 'resume' })
   })
 
   it('kennt übergebene an ihrer Nummer', async () => {
@@ -255,11 +271,11 @@ describe('über den Server', () => {
     const { call, grant, hand } = await phone()
     const [{ id }] = JSON.parse((await call('/pulls')).data).rows
     await grant({ control: true })
-    expect((await call('/handover', { pull: id, give: true })).status).toBe(403)
+    expect((await call('/handover', { pull: id, move: 'give' })).status).toBe(403)
     expect(hand).not.toHaveBeenCalled()
     await grant({ start: true })
-    expect((await call('/handover', { pull: id, give: true, label: 'x' })).status).toBe(400)
-    expect(await call('/handover', { pull: id, give: true })).toEqual({ status: 200, data: '{}' })
+    expect((await call('/handover', { pull: id, move: 'give', label: 'x' })).status).toBe(400)
+    expect(await call('/handover', { pull: id, move: 'give' })).toEqual({ status: 200, data: '{}' })
   })
 
   it('nimmt an keiner anderen Adresse etwas an, auch nicht mit allen Rechten', async () => {

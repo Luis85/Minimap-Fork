@@ -49,7 +49,7 @@ const { installed, needsHelp, install } = useInstall()
 // Über einer Session fragt nur das Formular nichts von selbst: Dann merkt die Liste, dass der Rechner wieder antwortet.
 const { rows, ideas, others, counts } = useSessions(() => wide.value || !route.value.session || !!route.value.form)
 const pulls = usePulls(() => route.value.tab === 'pulls' && (wide.value || !route.value.pull))
-const { session, pull, selected, form, detail, writing, source, target } = useOpened({
+const { session, pull, selected, form, detail, writing, source } = useOpened({
   route,
   rows,
   pulls: () => pulls.list.value?.rows
@@ -188,7 +188,6 @@ watch(paired, (now) => {
           :model-value="start.drafts.get(form) ?? ''"
           class="view"
           :source="source"
-          :pull="target"
           :starting="start.starting.value"
           :problem="problemHere"
           @update:model-value="start.drafts.set(form, $event)"
@@ -217,7 +216,12 @@ watch(paired, (now) => {
           :pull="pull"
           :rows="rows"
           @open="go({ tab: 'pulls', pull, session: $event })"
-          @start="go({ tab: 'pulls', pull, form: true, into: $event })"
+          :model-value="start.drafts.get(pull.id) ?? ''"
+          :starting="start.starting.value && start.form.value === pull.id"
+          :problem="problemHere"
+          @update:model-value="start.drafts.set(pull.id, $event)"
+          @start="start.start"
+          @device="go({ tab: 'device' })"
           @ci="pulls.noteCi(pull.id, $event)"
           @handed="wide && pulls.refresh()"
           @back="go({ tab: 'pulls' }, pull.id)"

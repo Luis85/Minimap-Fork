@@ -33,6 +33,8 @@ export interface BranchPull {
   /** Der Commit, auf dem er auf GitHub steht. */
   head: string
   body: string
+  /** Beim Autopiloten: Den Branch schreibt dann nur er (remote-control/25). */
+  handed: boolean
 }
 
 /** Was GitHub dazu beiträgt; ein Teil von `GitHubClient`. */

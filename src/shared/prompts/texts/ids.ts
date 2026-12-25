@@ -88,6 +88,8 @@ export const PROMPT_TEXT_SPECS = {
   // Eine Idee vom Handy (remote-control/20, `shared/prompts/idea.ts`): der Ablauf hinter den Worten des Nutzers. Den
   // Entwurf liest `shared/remote/draft.ts` aus den genannten Dateien.
   'idea.frame': { placeholders: ['area'], limit: 6000 },
+  /** Hinter der Antwort auf eine Frage des Autopiloten am Pull Request (remote-control/25). */
+  'idea.answer': { placeholders: ['number', 'branch'], limit: 2000 },
   /** Zusammenfassung der Antworten eines Rats (Mail). */
   'mail.summary': { placeholders: [] },
   // Studio (cli-aufrufe/22): Zeilen der Prompts für Clickdummy, Recherche und Interview; Kopfzeile und Daten setzt der Code.
