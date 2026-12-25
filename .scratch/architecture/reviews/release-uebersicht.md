@@ -4,25 +4,23 @@ Ein Paket geht erst ins Hauptprojekt, wenn Produkt, UX und Architektur es für d
 
 ## Umbau (#369), M1
 
-Geprüfter Stand: `683a70344` (25. Dezember 2026).
+Geprüft am Schnitt `263e379c2` / `d8695a76f` (gleicher Produktcode; `Entwurf grün`, Lauf 51828361282): [Freigabeprüfung](release-umbau-m1-schnitt.md). Die Tabelle nennt den Stand vor dem nächsten Commit.
 
-| Paket | Produkt | UX | Architektur | Review | CI | Commit | Urteil |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| [`agent`](release-agent.md): Der mitgelieferte Agent antwortet im Composer | nicht frei | nicht frei | nicht frei | P0 und P1 offen | kein Lauf | `683a70344` | **nicht frei** |
-| [`kit`](release-kit.md): Projekt ohne Minimap abfragen | nicht frei | nicht frei | nicht frei | P1 offen | kein Lauf | `683a70344` | **nicht frei** |
-| [`tueren`](release-tueren.md): Sichere Türen | nicht frei (nur der Lauf mit `::1` fehlt) | frei | frei | kein P1 offen | kein Lauf | `683a70344` | **nicht frei** |
-| [`terminal`](release-terminal.md): Auftrag in jedes Terminal, Kern abgesichert | nicht frei | nicht frei | nicht frei | P1 offen | kein Lauf | `683a70344` | **nicht frei** |
-| [`ecs`](release-ecs.md): ECS über Katalog, CLI und MCP | nicht frei | nicht frei | nicht frei | P1 offen | kein Lauf | `683a70344` | **nicht frei** |
-| `factory`: Skill und Leitstand, ohne Ticket des Umbaus | offen | offen | offen | P1 offen (FACTORY-1 bis 3) | grün auf `f093c737e` | keiner | **nicht frei** |
+| Paket | Produkt | UX | Architektur | Offen |
+| --- | --- | --- | --- | --- |
+| `agent`: Der mitgelieferte Agent antwortet im Composer | frei | frei | frei; der rote `quality:static` ist mit `d8695a76f` behoben | nur P2 |
+| `kit`: Projekt ohne Minimap abfragen | nur Dokumente fehlen | frei | frei | wegen QUALITAET-4 am nächsten Commit neu |
+| `tueren`: Sichere Türen | frei | frei | frei | nur P2 |
+| `terminal`: Auftrag ins Terminal, Kern abgesichert | frei | frei | frei | nur P2; sessions/94, Kriterium 2 (E255) |
+| `ecs`: ECS über Katalog, CLI und MCP | frei | frei | frei | nur P2 |
+| `factory`: Skill und Leitstand | frei | frei | frei | nur P2 |
+| `stand`: der Schnitt als Ganzes | – | frei | nur Dokumente fehlen | siehe unten |
 
-Was bis zur Freigabe fehlt, über alle Pakete:
+**Bis zur Freigabe:** ein Commit mit `pr-369/m1-dokumente` (`82b638b07`: acht Tickets nach E279, Nachträge zu #284 und #336) und QUALITAET-4, dazu „frei“ der Review-Sitzung, `Entwurf grün` und die Nachprüfung des Unterschieds.
 
-- **P0:** AGENT-1 (Ausfall nach 150 bis 700 Nachrichten) und REL-3 (mit angemeldetem Claude scheitert jede Nachricht an den Agenten; auf `f7767b3a0` am Code nachgelesen, noch offen).
-- **P1:** AGENT-2, AGENT-3, REL-4; KIT-1, KIT-2 und die Befunde 1 bis 3 der Leser; ECS-1, ECS-2; STATIK-1. AGENT-6 widerspricht E250. TERMINAL-1, KIT-3, KIT-4, SPUR-1, AGENT-4, AGENT-5 und REL-44 sind seither in `pr-369/stand` gemergt; hier nicht nachgeprüft.
-- **Gemeinsamer Stand:** `main` mit #333 und #378 mergen (REL-10, 23 Dateien im Konflikt), die Fassung der Agenten-API auf 1.3 setzen (REL-48, Git meldet dort keinen Konflikt), das Typenpaket neu schreiben (REL-9).
-- **Prüfstand:** `Entwurf grün` für den gemeinsamen Commit, darin die drei Fälle mit `::1` nicht übersprungen (REL-26) und der Lauf `kern` mit seiner Dauer (REL-46).
+**Offen in `main`, hält nach E279 nicht auf** (auf `b26e44f0d` nachgewiesen, hier nicht schlimmer): P0 native-pull-requests/27, 28, 29; P1 azure-devops/20, agent-driven-interactions/82, reliability/17, design-studio/41, agent-inbox/66.
 
-Danach prüfen frische Prüfer den Unterschied zu `683a70344` und jedes betroffene Paket neu.
+Ältere Urteile auf `683a70344` (alle überholt): [agent](release-agent.md), [kit](release-kit.md), [tueren](release-tueren.md), [terminal](release-terminal.md), [ecs](release-ecs.md).
 
 ## Rahmen (#357), M1
 

@@ -37,13 +37,21 @@
 
 ## Von Hand prüfen
 
-- «nach den Freigaben: höchstens fünf Abläufe»
+- Inbox: Mit angemeldetem Claude Code eine Nachricht an „Minimap“ schreiben; die Antwort kommt, „Stoppen“, „Pausieren“ und „Notstopp“ halten sie an. Bisher nur mit einem nachgebauten Claude geprüft.
+- Remote Control: Ein echtes Handy koppeln, ein Recht geben und entziehen.
+- MCP-Server in den Einstellungen starten, auf einem Rechner mit IPv6 (macOS, Windows).
+- Dokumentvorschau: „Agent fragen“ an eine laufende Claude-Code-Session mit leerer und mit halb getippter Eingabe.
+- `node .minimap/kit.mjs stand` in einem geklonten Projekt ohne Minimap (die Datei vorher aus der Vorlage kopieren, `docs/projekt-kit.md`).
 
 ## Offen
 
 - **Wartet auf andere Pull Requests:** 37 Tickets der ersten vier Schritte bauen erst, wenn #351 in `main` liegt. #333 und #352 sind in `main`.
 - **Codex und Gemini im Terminal:** Es fehlen aufgenommene Bildschirme (sessions/94, Kriterium 2); bis dahin tippt Minimap dort keine Aufträge.
-- «bekannte Grenzen aus den Freigaben»
+- **Fehler, die schon in `main` stecken** und hier gleich geblieben sind, je mit Ticket. Drei verlieren Daten: native-pull-requests/27 (Skript verliert Felder einer Akte), 28 (Skript stuft eine neuere Akte zurück), 29 (App speichert eine beschädigte Akte und verliert Felder). Fünf weitere schwere: azure-devops/20, reliability/17, design-studio/41 und agent-inbox/66 (eine präparierte Datei oder ein langer Name hält Minimap an), agent-driven-interactions/82 (Quiz verliert Antworten).
+- **Mitgelieferter Agent:** Beliebig viele Chats denken zugleich; nach dem Anmelden steht bis zur nächsten Nachricht noch „Claude Code anmelden“.
+- **Studio:** Ändert ein Agent das Produktmodell, während ein Entwurf offen ist, lässt sich der Entwurf nur verwerfen (studio-ecs/67).
+- **Projekt-Kit:** Minimap legt es noch nicht selbst ins Projekt (geteilte-domaene/11); Akten aus Azure DevOps liest es nicht.
+- **Nicht geprüft:** macOS und Windows; das volle `CI grün` kommt erst am bereiten Pull Request.
 - **Gates:** Der Nutzer hat G1 bis G5 mit Grund übersprungen (Plan, Abschnitt „Gates“); die Prüfer hatten „nicht erfüllt“ empfohlen, ihre Befunde sind eingearbeitet.
 - **Prüfung im Entwurf:** Der Lauf der CI am Entwurf fährt nicht alle Regeltests und keine Coverage. Der volle Lauf kommt erst, wenn der Pull Request bereit ist; bis dahin prüft die bauende Sitzung lokal.
 - ADR `0054` steht noch auf „Vorgeschlagen“.
