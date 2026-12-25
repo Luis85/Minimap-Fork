@@ -40,7 +40,11 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
   /** Wie das Journal der Zustellung eines Ordners seine nächste Zeile speichert; ohne Eintrag wie immer. */
   const saving = new Map<AbsolutePath, () => Promise<void>>()
   const releases: (() => void)[] = []
+  /** Das Journal der Zustellung lässt sich nicht öffnen. */
+  let refused = false
+  const changed = vi.fn()
   const openJournal: OpenInboxJournal = async (root) => {
+    if (refused) return { reason: 'unavailable' }
     const journal = await coordinator.openDelivery(root)
     if ('reason' in journal) return journal
     const append: InboxJournal['append'] = async (...line) => {
@@ -90,7 +94,7 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
       },
       definitions: () => [shippedAgent],
       activation: () => undefined,
-      changed: () => undefined,
+      changed,
       now: Date.now,
       uuid: () => crypto.randomUUID(),
       log
@@ -100,6 +104,8 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
 
   beforeEach(async () => {
     saving.clear()
+    refused = false
+    vi.clearAllMocks()
     base = await realpath(await mkdtemp(join(tmpdir(), 'agent-pause-')))
     coordinator = createInboxCoordinator({
       host: inboxHost((...names) => absolutePath(join(base, 'userdata', ...names))),
@@ -267,6 +273,60 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
     app.turns[0]!.finish('Das Board.')
     await vi.waitFor(async () => expect(await answers(root)).toEqual(['Das Board.']))
     expect(app.turns).toHaveLength(1)
+  })
+
+  describe('Journal der Zustellung nicht verfügbar (AGENT-25)', () => {
+    const overview = async (root: AbsolutePath) => (await app.runtime.overview(root))[0]
+    const halted = { status: 'halted', halted: 'delivery-journal-unavailable' }
+    const logged = () => log.error.mock.calls.filter(([, detail]) => detail === halted.halted)
+
+    it('bleibt angehalten und nennt den Grund einmal im Protokoll, wenn sich das Journal nicht öffnen lässt', async () => {
+      refused = true
+      const root = await open('eins')
+      await ask(root, 'Hier?')
+      await vi.waitFor(async () => expect(await overview(root)).toMatchObject(halted))
+      await vi.waitFor(() => expect(logged()).toHaveLength(1))
+      expect(changed).toHaveBeenCalled()
+      await ask(root, 'Und jetzt?')
+      await settled()
+      expect(app.turns).toEqual([])
+      expect(logged()).toHaveLength(1)
+      refused = false
+      // Nach einem Neustart ist das Journal wieder da: Alles Wartende läuft.
+      app.runtime.dispose()
+      await app.delivery.shutdown()
+      app = start()
+      app.runtime.environmentOpened(root)
+      app.delivery.subscribe(root, () => undefined)
+      await vi.waitFor(() => expect(app.turns).toHaveLength(2))
+      expect(await overview(root)).toMatchObject({ status: 'thinking' })
+      expect(await overview(root)).not.toHaveProperty('halted')
+    })
+
+    it('meldet den Grund, sobald eine Zeile nicht ins Journal ging, auch neben einem laufenden Gedanken', async () => {
+      const root = await open('eins')
+      await ask(root, 'Hier?')
+      await vi.waitFor(() => expect(app.turns).toHaveLength(1))
+      saving.set(root, () => Promise.reject(new Error('Kein Platz')))
+      changed.mockClear()
+      expect(await app.delivery.configure(root, paused)).toEqual({ reason: 'unavailable' })
+      await vi.waitFor(() => expect(logged()).toHaveLength(1))
+      expect(changed).toHaveBeenCalled()
+      expect(await overview(root)).toMatchObject({ status: 'thinking', halted: halted.halted })
+      app.turns[0]!.finish('Das Board.')
+      await vi.waitFor(async () => expect(await overview(root)).toMatchObject(halted))
+    })
+
+    it('verwechselt das nicht mit einer Pause oder mit einem Ordner, den die Zustellung noch nicht kennt', async () => {
+      const root = absolutePath(join(base, 'eins'))
+      await mkdir(root)
+      app.runtime.environmentOpened(root)
+      expect(await overview(root)).not.toHaveProperty('halted')
+      app.delivery.subscribe(root, () => undefined)
+      expect(await app.delivery.configure(root, paused)).toEqual({ ok: true })
+      expect(await overview(root)).not.toHaveProperty('halted')
+      expect(logged()).toEqual([])
+    })
   })
 
   it('nennt die Pause eines Chats und eine unter seiner Kennung, und meldet nur Änderungen daran', async () => {

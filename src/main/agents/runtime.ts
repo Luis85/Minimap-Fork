@@ -24,6 +24,8 @@
  *   Was schon läuft, geht zu Ende, und seine Antwort geht hinaus. Der Notstopp bricht laufende Gedanken aller Ordner
  *   sofort ab, noch bevor deren Pausen gespeichert sind; ihre Nachricht gilt wie nach „Stoppen“ als abgebrochen
  *   beantwortet, so wie ein Turn der Inbox dabei abgebrochen endet und nicht von selbst wiederkehrt.
+ * - **Journal der Zustellung nicht verfügbar (AGENT-25):** Dann weiß niemand, was pausiert ist: Der Agent ruht wie die
+ *   Zustellung selbst, nennt aber diesen Grund statt einer Pause (`pauses.ts`).
  * - **Profil des Projekts:** Gehört die Adresse des Agenten inzwischen einem Profil des Projekts, ruht er ohne
  *   Neustart: Er liest nichts und beginnt keine Wirkung. Ein laufender Gedanke geht zu Ende, seine Antwort bleibt im
  *   Journal beschlossen. Fehlt das Profil wieder, holt der nächste Weckruf Zurückgehaltenes nach; hat das Profil die
@@ -55,6 +57,7 @@ import type { Logger } from '../ports/logger'
 import type { MinimapAgents } from '../ports/minimap-agents'
 import { createHalts } from './halts'
 import { openAgentJournal, type AgentJournal } from './journal'
+import { createPauses, isHalted } from './pauses'
 import { replyText } from './reply-text'
 import { createRetry, type Retry } from './retry'
 import { think, type ThoughtSession } from './think'
@@ -142,9 +145,8 @@ function createInstance(
     return connected
   }
 
-  const retry = createRetry(() => {
-    wake().catch((error: unknown) => parts.log.error('agents.runtime', error))
-  })
+  const wakeUp = (): void => void wake().catch((error: unknown) => parts.log.error('agents.runtime', error))
+  const retry = createRetry(wakeUp)
   /** Fragt bald erneut, solange ein Fenster offen ist. */
   function unsure(): void {
     if (environments.size && !stop.signal.aborted) retry.later()
@@ -156,11 +158,7 @@ function createInstance(
     return found === root
   }
 
-  /** Welche Chats der Nutzer in der Inbox anhält. */
-  const pauses = async () => (await parts.chats()?.paused(root, agent.id)) ?? (() => true)
-  /** Hält eine Pause diese Wirkung zurück? Eine Antwort nie: Sie beendet, was schon lief. */
-  const halted = (chat: string, { kind }: PlannedEffect, paused: (chat: string) => boolean) =>
-    kind !== 'write-reply' && paused(chat)
+  const { pauses, halt } = createPauses(parts, root, initial.id)
   const rests = (chat: string, effectId: string) =>
     rested.some((one) => one.chat === chat && one.effect.effectId === effectId)
 
@@ -206,7 +204,7 @@ function createInstance(
   function freed({ chat, effectId }: Exclude<AgentInput, { type: 'message' }>): void {
     if (!refused || world.chats[chat]?.receipts[effectId]?.effect.kind !== 'write-reply') return
     refused = false
-    wake().catch((error: unknown) => parts.log.error('agents.runtime', error))
+    wakeUp()
   }
 
   /** Ein Takt; `true`, wenn die Eingabe im Journal steht. Wirkungen laufen danach, ihr Ergebnis ist ein neuer Takt. */
@@ -272,7 +270,7 @@ function createInstance(
       ...{ thoughts: parts.thoughts, agentId: agent.id, chat, now: parts.now, uuid: parts.uuid },
       known: () => world.chats[chat],
       begun: (session: { id: SessionId; environment: AbsolutePath }) => begun(chat, effectId, { session }),
-      halted: async () => halted(chat, effect, await pauses()),
+      halted: async () => isHalted(chat, effect, await pauses()),
       withdrawn: () => begun(chat, effectId, {})
     }
     const end = await think(thinking, effect, signal, given)
@@ -292,7 +290,7 @@ function createInstance(
     let seen: number
     do {
       seen = news
-      waits = !(await addressed()) || halted(chat, effect, await pauses())
+      waits = !(await addressed()) || isHalted(chat, effect, await pauses())
     } while (seen !== news)
     if (waits) {
       rested.push(due)
@@ -356,7 +354,7 @@ function createInstance(
       const paused = await pauses()
       news++
       for (const one of rested.splice(0)) {
-        if (halted(one.chat, one.effect, paused)) rested.push(one)
+        if (isHalted(one.chat, one.effect, paused)) rested.push(one)
         else run(one)
       }
       const open = (await parts.chats()?.open(root, agent.id)) ?? []
@@ -393,11 +391,13 @@ function createInstance(
     async overview(at: AbsolutePath): Promise<AgentOverview> {
       await start()
       if (parts.now() - brain.asked >= BRAIN_SHOWN_MS) await askBrain(at)
+      const halted = hold() ? undefined : await halt()
       const work = agentWork(world, hold(), rests)
       return {
         id: agent.id,
         name: agent.name,
-        ...agentStatus(world, hold(), rests),
+        ...agentStatus(world, hold(), rests, halted),
+        ...(halted && { halted }),
         brain: brain.connected,
         ...(world.why && { why: world.why }),
         ...(work.length > 0 && { work })

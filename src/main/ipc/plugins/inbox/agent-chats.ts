@@ -31,7 +31,7 @@ interface ChatSources {
     'owned' | 'resolve' | 'inspectCurrent' | 'publish' | 'published' | 'acknowledge' | 'environmentsOf'
   >
   files: Pick<EnvironmentFiles, 'kind' | 'makeFolder' | 'readText'>
-  delivery: Pick<InboxDelivery, 'read' | 'observe' | 'stopping'>
+  delivery: Pick<InboxDelivery, 'read' | 'observe' | 'stopping' | 'journalFailed'>
 }
 
 type Message = Pick<InboxMessage, 'id' | 'from' | 'to' | 'replyTo' | 'correlationId' | 'body'>
@@ -167,6 +167,9 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
       const { journalAvailable, settings, pausedThreads, pausedAgents } = await delivery.read(root)
       const all = delivery.stopping(root) || !journalAvailable || settings.paused || !!pausedAgents?.includes(agentId)
       return (chat) => all || pausedThreads.includes(chat)
+    },
+    async halt(root) {
+      return (await delivery.journalFailed(root)) ? 'delivery-journal-unavailable' : undefined
     },
     follow(listener) {
       const known = new Map<AbsolutePath, string>()

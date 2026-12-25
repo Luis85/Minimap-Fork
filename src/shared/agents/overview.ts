@@ -2,7 +2,13 @@
  * Der Status eines Agenten als Wort (agents-actors-and-personas/71, E152): aus seinem Weltbild und dem, was die
  * Laufzeit über ihn weiß. Rein.
  */
-import { MAX_AGENT_WORK, type AgentFault, type AgentStatus, type AgentWork } from '../contract/minimap-agents'
+import {
+  MAX_AGENT_WORK,
+  type AgentFault,
+  type AgentHalt,
+  type AgentStatus,
+  type AgentWork
+} from '../contract/minimap-agents'
 import type { ChatWorld, World } from './world'
 
 /** Was vor dem Weltbild zählt: warum der Agent gar nicht taktet. */
@@ -12,12 +18,19 @@ export type Hold = 'behavior-invalid' | 'inactive' | 'journal-unavailable'
 type Rests = (chat: string, effectId: string) => boolean
 const never: Rests = () => false
 
-export function agentStatus(world: World, hold?: Hold, rests = never): { status: AgentStatus; fault?: AgentFault } {
+/** `halted`: Die Inbox hält den Agenten an. Was schon läuft, geht zu Ende und zählt bis dahin mehr. */
+export function agentStatus(
+  world: World,
+  hold?: Hold,
+  rests = never,
+  halted?: AgentHalt
+): { status: AgentStatus; fault?: AgentFault } {
   if (hold) return { status: hold }
   const thinks = Object.entries(world.chats).some(([name, chat]) =>
     chat.thoughts.some(({ state, effectId }) => state === 'running' && !rests(name, effectId))
   )
   if (thinks) return { status: 'thinking' }
+  if (halted) return { status: 'halted' }
   // Der Nutzer hat gestoppt; das ist kein Ausfall.
   if (world.fault?.reason === 'canceled') return { status: 'waiting' }
   if (!world.fault) return { status: 'waiting' }

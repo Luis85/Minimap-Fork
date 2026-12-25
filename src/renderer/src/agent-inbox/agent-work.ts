@@ -5,7 +5,13 @@
 import type { DeliveryStatus } from '../../../shared/agent-inbox/delivery'
 import type { InboxMessage } from '../../../shared/agent-inbox/model'
 import { INBOX_OWNER } from '../../../shared/agent-inbox/questions'
-import type { AgentFault, AgentOverview, AgentStatus, AgentWork } from '../../../shared/contract/minimap-agents'
+import type {
+  AgentFault,
+  AgentHalt,
+  AgentOverview,
+  AgentStatus,
+  AgentWork
+} from '../../../shared/contract/minimap-agents'
 
 /** Eine Zeile unter der Nachricht: welcher Agent, sein Stand und beim Fehlschlag der Grund. */
 export interface AgentWorkLine {
@@ -17,6 +23,8 @@ export interface AgentWorkLine {
   fault?: AgentFault | undefined
   /** Der Agent ruht, darum bleibt die Nachricht liegen. */
   held?: AgentStatus
+  /** Die Inbox hält den Agenten an, darum wartet die Nachricht. */
+  halted?: AgentHalt
 }
 
 type ChatMessage = Pick<InboxMessage, 'id' | 'from' | 'to' | 'replyTo'>
@@ -37,8 +45,10 @@ export function agentWorkLines(
       if (message.from !== INBOX_OWNER || !message.to.includes(address)) return []
       const line = { key: `${agent.id}/${message.id}`, agent: agent.id, name: agent.name, message: message.id }
       const work = agent.work?.find((entry) => entry.chat === chat && entry.message === message.id)
-      if (work) return [{ ...line, status: work.state, fault: work.fault }]
       const answered = messages.some(({ from, replyTo }) => from === address && replyTo === message.id)
+      if (agent.halted && (work ? work.state === 'queued' : !answered))
+        return [{ ...line, status: 'blocked', halted: agent.halted }]
+      if (work) return [{ ...line, status: work.state, fault: work.fault }]
       return HELD.includes(agent.status) && !answered ? [{ ...line, status: 'blocked', held: agent.status }] : []
     })
   )

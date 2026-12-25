@@ -117,6 +117,7 @@ function setup({
         replies.push(reply)
         return { ok: true }
       },
+      halt: async () => undefined,
       paused: async () => () => false,
       follow: () => ({ dispose: () => undefined })
     }

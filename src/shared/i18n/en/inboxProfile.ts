@@ -66,7 +66,12 @@ export const inboxProfile = {
       'delivery-failed': 'Reply not delivered',
       'behavior-invalid': 'Behavior invalid',
       inactive: 'Not activated',
+      halted: 'Halted',
       'journal-unavailable': 'Journal unavailable'
+    },
+    halts: {
+      'delivery-journal-unavailable':
+        'The delivery journal is unavailable. Restart Minimap. If that does not help, find the state of the journal in the settings under “Connections and diagnosis”.'
     },
     step: (what: string, outcome: string) => `${what}: ${outcome}`,
     holds: { yes: 'yes', no: 'no' },

@@ -70,10 +70,16 @@ class EnvironmentDelivery {
     this.root = root
     this.parts = parts
     this.observers = observers
-    this.engine = this.open(remember).catch((error: unknown) => {
-      this.parts.log.error('Inbox-Journal öffnen', error)
-      return undefined
-    })
+    this.engine = this.open(remember)
+      .catch((error: unknown) => {
+        this.parts.log.error('Inbox-Journal öffnen', error)
+        return undefined
+      })
+      .then((engine) => {
+        // Ohne Journal meldet kein Zusteller mehr etwas: Wer zusieht, erfährt es hier.
+        if (!engine) for (const observer of this.observers) observer.changed(this.root, emptyDeliverySnapshot)
+        return engine
+      })
   }
 
   private async open(remember: (id: SessionId) => void): Promise<DeliveryEngine | undefined> {
@@ -219,6 +225,14 @@ export function createInboxDelivery(parts: DeliveryServiceParts) {
     },
     /** Läuft hier ein Notstopp, dessen Pause noch nicht gespeichert ist? Dann beginnt nichts, was `read` nicht zeigt. */
     stopping: (root: AbsolutePath): boolean => stopping.has(root),
+    /**
+     * Ist das Journal dieses Ordners nicht verfügbar? Es ließ sich nicht öffnen, oder eine Zeile ging nicht hinein; bis
+     * zum Neustart beginnt dann nichts. Ein Ordner, den die Zustellung noch nicht kennt, ist kein solcher Fall.
+     */
+    async journalFailed(root: AbsolutePath): Promise<boolean> {
+      const entry = environments.get(root)
+      return !!entry && !(await entry.engine)?.snapshot().journalAvailable
+    },
     async read(root: AbsolutePath): Promise<DeliverySnapshot> {
       return (await environments.get(root)?.engine)?.snapshot() ?? emptyDeliverySnapshot
     },

@@ -51,6 +51,7 @@ describe('Eine Adresse, zwei Schreiber', () => {
     const delivery = {
       read: async () => emptyDeliverySnapshot,
       stopping: () => false,
+      journalFailed: async () => false,
       observe: () => ({ dispose: () => undefined })
     }
     chats = inboxAgentChats({ coordinator, files, delivery })

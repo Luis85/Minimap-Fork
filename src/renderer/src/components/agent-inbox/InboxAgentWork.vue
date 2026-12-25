@@ -20,8 +20,9 @@ const list = useTemplateRef('list')
 const stopping = ref(new Set<string>())
 const failed = ref<string>()
 
-function reasonOf({ fault, held }: AgentWorkLine): string | undefined {
+function reasonOf({ fault, held, halted }: AgentWorkLine): string | undefined {
   if (fault) return t.value.agentMessages.shipped.faults[fault]
+  if (halted) return t.value.inboxProfile.minimapAgent.halts[halted]
   return held && t.value.inboxProfile.minimapAgent.status[held]
 }
 const lines = computed(() =>

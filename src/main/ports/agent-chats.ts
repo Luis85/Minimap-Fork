@@ -5,6 +5,7 @@
  * der Agent hat keine Chats.
  */
 import type { AbsolutePath } from '../../shared/brands'
+import type { AgentHalt } from '../../shared/contract/minimap-agents'
 import type { Refused } from '../../shared/file-problem'
 import type { Disposable } from './disposable'
 
@@ -40,7 +41,7 @@ type AgentChatRefusal = 'chat-archived' | 'chat-missing' | 'answer-unconfirmed'
 
 /** Was der Nutzer in der Inbox anhält oder fortsetzt. */
 export interface AgentPauseListener {
-  /** Die Pause unter diesem Ordner ist anders, oder ihr Stand ist erst jetzt lesbar. */
+  /** Die Pause oder `halt` unter diesem Ordner ist anders, oder ihr Stand ist erst jetzt lesbar. */
   changed(root: AbsolutePath): void
   /**
    * Notstopp unter diesem Ordner: Laufendes endet, ohne auf das Speichern der Pause zu warten. Bis sie steht oder das
@@ -77,6 +78,8 @@ export interface AgentChats {
    * nicht lesbar, gelten alle als pausiert, wie bei der Zustellung der Inbox.
    */
   paused(root: AbsolutePath, agentId: string): Promise<(chat: string) => boolean>
+  /** Warum die Inbox hier anhält, ohne dass der Nutzer pausierte; `paused` hält dann schon alles an. */
+  halt(root: AbsolutePath): Promise<AgentHalt | undefined>
   /** Meldet Pausen und Notstopps aller Ordner; das Ergebnis meldet ab. */
   follow(listener: AgentPauseListener): Disposable
 }

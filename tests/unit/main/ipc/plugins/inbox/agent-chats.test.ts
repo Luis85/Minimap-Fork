@@ -83,6 +83,7 @@ describe('Chats des mitgelieferten Agenten', () => {
   const delivery = {
     read: async () => emptyDeliverySnapshot,
     stopping: () => false,
+    journalFailed: async () => false,
     observe: () => ({ dispose: () => undefined })
   }
   const chats = () => {
