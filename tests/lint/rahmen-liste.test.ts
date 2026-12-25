@@ -1,7 +1,10 @@
 // Die Liste für Rahmen und gemeinsam (oberflaechen-architektur/16, 17, A1, A13): Jede gelistete Datei gibt es, eine
-// gemeinsame importiert keinen Bereich, und der Rahmen importiert nichts aus einem Bereich, außer was heute schon auf den
-// Ausgangslisten je Zielbereich steht. Eine Zeile ohne ihren Import ist ebenso ein Fehler wie ein Import ohne Zeile.
-// Die Zahl in der ersten Zeile jeder Liste prüfen Proben hier für beide Ordner, auch für `store-importers`. Der letzte Block prüft die Zonen, mit denen fallow dasselbe im Lauf von scripts/quality/quality.mjs meldet.
+// gemeinsame oder andere neutrale importiert keinen Bereich, und der Rahmen importiert nichts aus einem Bereich, außer was
+// heute schon auf den Ausgangslisten je Zielbereich steht. Eine Zeile ohne ihren Import ist ebenso ein Fehler wie ein
+// Import ohne Zeile.
+// Die echten Importe prüft nur der erste Block. Die Proben danach rechnen mit eigenen Importen, damit ein neuer Import im
+// Repo nur die zuständigen Tests rot macht. Die Zahl in der ersten Zeile jeder Liste und die erlaubten Listen
+// prüfen Proben hier für beide Ordner, auch für `store-importers`. Der letzte Block prüft die Zonen, mit denen fallow dasselbe im Lauf von scripts/quality/quality.mjs meldet.
 import { existsSync } from 'node:fs'
 import { beforeAll, describe, expect, it } from 'vitest'
 import {
@@ -15,9 +18,10 @@ import {
 } from '../../scripts/lib/app-frame.mjs'
 import { boundaryViolations, probe } from './proben'
 import {
+  NEUTRAL_INTO_AREA,
   brokenEntries,
-  commonIntoArea,
   frameIntoUnlisted,
+  neutralIntoArea,
   readClasses,
   readImports,
   type Imports
@@ -34,9 +38,8 @@ const renderer = (path: string) => `src/renderer/src/${path}`
 const view = renderer('stores/view.ts')
 const busy = renderer('composables/use-busy.ts')
 const sessions = renderer('stores/sessions.ts')
-/** Die echten Importe, eine Datei importiert zusätzlich `to`. */
-const withImport = (from: string, to: string): Imports =>
-  new Map([...imports, [from, [...(imports.get(from) ?? []), to]]])
+/** Nur dieser eine Import, unabhängig vom Stand des Repos. */
+const onlyImport = (from: string, to: string): Imports => new Map([[from, [to]]])
 
 describe('Liste für Rahmen und gemeinsam (oberflaechen-architektur/16)', () => {
   it('nennt nur Stores, Composables und Dialoge, die es gibt, jede Datei einmal', () => {
@@ -47,8 +50,13 @@ describe('Liste für Rahmen und gemeinsam (oberflaechen-architektur/16)', () => 
     expect(classes.neutralShared.filter((entry) => !existsSync(entry))).toEqual([])
   })
 
-  it('lässt keine gemeinsame Datei einen Bereich importieren', () => {
-    expect(commonIntoArea(classes, imports)).toEqual([])
+  it('lässt keine gemeinsame oder andere neutrale Datei der Oberfläche einen Bereich importieren', () => {
+    expect(neutralIntoArea(classes, imports)).toEqual([])
+  })
+
+  it('nimmt davon nur Dateien aus, die wirklich einen Bereich importieren', () => {
+    const needed = new Set(neutralIntoArea(classes, imports, new Set()).map((entry) => entry.split(' → ')[0]))
+    expect([...NEUTRAL_INTO_AREA].filter((file) => !needed.has(file))).toEqual([])
   })
 
   it('lässt den Rahmen nur gelistete Stores und Composables importieren oder was auf der Ausgangsliste steht', () => {
@@ -75,7 +83,7 @@ describe('Die Prüfung der Liste erkennt', () => {
     const missing = renderer('stores/gibt-es-nicht.ts')
     const outside = renderer('frame/layout.ts')
     const broken = { frame: [view, missing, outside], common: [view] }
-    expect(brokenEntries(broken, new Set(imports.keys()))).toEqual([missing, outside, view])
+    expect(brokenEntries(broken, new Set([view, outside]))).toEqual([missing, outside, view])
   })
 
   it.each([
@@ -91,10 +99,34 @@ describe('Die Prüfung der Liste erkennt', () => {
     ['ein Fachmodul der Konten aus shared', 'src/shared/accounts/instance.ts'],
     ['den Vertrag eines Bereichs aus shared', 'src/shared/contract/workflow-runs.ts']
   ])('eine gemeinsame Datei, die %s eines Bereichs importiert', (_name, target) => {
-    expect(commonIntoArea(classes, withImport(busy, target))).toEqual([`${busy} → ${target}`])
+    expect(neutralIntoArea(classes, onlyImport(busy, target))).toEqual([`${busy} → ${target}`])
   })
 
-  it('eine gemeinsame Datei darf Rahmen, Gemeinsames und Module für alle importieren', () => {
+  it.each(['util/umweg.ts', 'menus/umweg.ts', 'errors/umweg.ts', 'app/umweg.ts', 'plugins/leaving.ts'])(
+    'einen Umweg über eine neutrale Datei in einen Bereich: %s',
+    (path) => {
+      const status = renderer('sessions/status.ts')
+      const found = neutralIntoArea(classes, onlyImport(renderer(path), status))
+      expect(found).toEqual([`${renderer(path)} → ${status}`])
+    }
+  )
+
+  // Die erste Fachdatei der Listen; ist die letzte umgezogen, entfällt der Fall.
+  it.each(areaFilesOf(lists).slice(0, 1))(
+    'eine neutrale Datei, die eine Fachdatei des Rahmens importiert: %s',
+    (areaFile) => {
+      const from = renderer('util/umweg.ts')
+      expect(neutralIntoArea(classes, onlyImport(from, areaFile))).toEqual([`${from} → ${areaFile}`])
+    }
+  )
+
+  it('nur die benannten Ausnahmen dürfen einen Bereich importieren', () => {
+    for (const file of [renderer('main.ts'), renderer('plugins/index.ts')])
+      expect(neutralIntoArea(classes, onlyImport(file, sessions))).toEqual([])
+    expect(NEUTRAL_INTO_AREA.size).toBe(2)
+  })
+
+  it('eine neutrale Datei darf Rahmen, Gemeinsames und Module für alle importieren', () => {
     const free = [
       view,
       renderer('util/latest.ts'),
@@ -104,7 +136,8 @@ describe('Die Prüfung der Liste erkennt', () => {
       'src/shared/plugins/define.ts',
       'src/shared/contract/index.ts'
     ]
-    for (const target of free) expect(commonIntoArea(classes, withImport(busy, target))).toEqual([])
+    for (const from of [busy, renderer('util/umweg.ts')])
+      for (const target of free) expect(neutralIntoArea(classes, onlyImport(from, target))).toEqual([])
   })
 
   it.each([
@@ -118,8 +151,8 @@ describe('Die Prüfung der Liste erkennt', () => {
     'composables/use-tab-names.ts'
   ])('einen neuen Import aus dem Rahmen in einen Store ohne Klasse: %s', (path) => {
     const unlisted = renderer('stores/inbox.ts')
-    const found = frameIntoUnlisted(classes, withImport(renderer(path), unlisted))
-    expect(found.filter((entry) => !allowed.includes(entry))).toEqual([`${renderer(path)} → ${unlisted}`])
+    const found = frameIntoUnlisted(classes, onlyImport(renderer(path), unlisted))
+    expect(found).toEqual([`${renderer(path)} → ${unlisted}`])
   })
 })
 
@@ -156,10 +189,16 @@ describe('Der Vergleich mit den Ausgangslisten', () => {
   })
 
   it('meldet an den echten Listen einen gelösten Import und einen neuen', () => {
-    const now = frameIntoUnlisted(classes, imports)
-    const [solved] = now
-    const { added, orphaned } = judgeFrameImports([...now.slice(1), costs], lists)
-    expect({ added, orphaned: orphaned.map(({ line }) => line) }).toEqual({ added: [costs], orphaned: [solved] })
+    // Die Listen als Fund, nicht die Importe: Ein neuer Import im Repo macht nur die Tests oben rot.
+    const rows = allowed.filter((line) => line.includes(' → '))
+    const solved = rows.slice(0, 1)
+    const fresh = `${renderer('components/frame/Probe.vue')} → ${renderer('components/costs/CostsPage.vue')}`
+    const { exit, added, orphaned } = judgeFrameImports([...rows.slice(1), fresh], lists)
+    expect({ exit, added, orphaned: orphaned.map(({ line }) => line) }).toEqual({
+      exit: 1,
+      added: [fresh],
+      orphaned: solved
+    })
   })
 })
 
@@ -222,10 +261,76 @@ describe.each([
   })
 })
 
+describe.each([
+  { folder: 'imports', judge: judgeFrameImports },
+  {
+    folder: 'store-importers',
+    judge: (found: string[], given: Parameters<typeof judgeStoreImporters>[1]) =>
+      judgeStoreImporters(found, given, false)
+  }
+])('Eine neue Liste oder Zeile in $folder', ({ folder, judge }) => {
+  const [listed, fresh] = [`${renderer('a.ts')} → ${view}`, `${renderer('neu.ts')} → ${view}`]
+  const file = (area: string) => `scripts/quality/app-frame/${folder}/${area}.txt`
+
+  it.each(['neuer-bereich', 'Costs', 'costs ', 'costs-2', '.costs', ''])(
+    'ist rot, wenn die Datei keine erlaubte ist, auch mit richtiger Zahl und echtem Import: „%s.txt“',
+    (name) => {
+      const given = new Map([
+        ['costs', listOf(listed)],
+        [name, listOf(fresh)]
+      ])
+      const { exit, added, orphaned, miscounts, flaws, message } = judge([listed, fresh], given)
+      // Der Import bleibt neu: Eine fremde Liste deckt ihn nicht.
+      expect({ exit, added, orphaned, miscounts }).toEqual({ exit: 1, added: [fresh], orphaned: [], miscounts: [] })
+      expect(flaws).toEqual([expect.stringContaining(`${file(name)}: Eine neue Liste darf nicht dazukommen`)])
+      expect(message).toContain(flaws[0])
+      expect(message).toContain('gehört der Name in scripts/lib/app-frame.mjs und braucht eine Entscheidung')
+    }
+  )
+
+  it('lässt einen erlaubten Namen ohne Datei zu: Ein Umzug löscht seine Liste und ändert sonst nichts', () => {
+    const { exit, missing, message } = judge([listed], new Map([['costs', listOf(listed)]]))
+    expect(exit).toBe(0)
+    expect(missing).toContain(file('terminal'))
+    expect(message).not.toContain('terminal.txt')
+    expect(judge([], new Map()).exit).toBe(0)
+  })
+
+  it('nennt neben einem Import ohne Zeile die fehlenden Listen: Er kann von einer gelöschten stammen', () => {
+    const { added, message } = judge([listed, fresh], new Map([['costs', listOf(listed)]]))
+    expect(added).toEqual([fresh])
+    expect(message).toContain('Diese Listen gibt es nicht. Stand ein Import von oben auf einer davon')
+    expect(message).toContain(`\n  ${file('terminal')}\n`)
+    expect(message).not.toContain('costs.txt')
+  })
+
+  it.each([
+    ['eine zweite Zahl', 'Zeilen: 2'],
+    ['einen Kommentar', '# geplant'],
+    ['einen eingerückten Eintrag', ` ${fresh}`],
+    ['einen groß geschriebenen Pfad', fresh.replace('src/', 'Src/')],
+    ['eine Zeile aus Leerraum', '  ']
+  ])('meldet %s als Zeile, die kein Eintrag ist, und zählt sie nicht mit', (_name, stray) => {
+    const given = new Map([['costs', parseList(`Zeilen: 1\n${stray}\n${listed}\n`)]])
+    const { exit, miscounts, flaws } = judge([listed], given)
+    expect({ exit, miscounts }).toEqual({ exit: 1, miscounts: [] })
+    expect(flaws).toEqual([`${file('costs')}: Diese Zeile ist kein Eintrag, streichen: „${stray}“`])
+  })
+
+  it.each(['costs', 'terminal'])('meldet einen doppelten Eintrag, der einen Platz frei hielte: in %s', (area) => {
+    const twice = area === 'costs' ? [listed, listed] : [listed]
+    const given = new Map([['costs', listOf(...twice)]])
+    if (area !== 'costs') given.set(area, listOf(listed))
+    const { exit, miscounts, flaws } = judge([listed], given)
+    expect({ exit, miscounts }).toEqual({ exit: 1, miscounts: [] })
+    expect(flaws).toEqual([`${file(area)}: Dieser Eintrag steht schon auf einer Liste, streichen: ${listed}`])
+  })
+})
+
 describe('Die Zone des Rahmens (fallow, .fallowrc.frame.jsonc)', { timeout: 30_000 }, () => {
   const pages = renderer('components/frame/Probe.vue')
-  // Die erste Fachdatei der Listen, nicht eine mit Namen: Ihr Umzug bricht den Test nicht.
-  const [areaFile = ''] = areaFilesOf(lists)
+  // Die erste Fachdatei der Listen, nicht eine mit Namen: Ihr Umzug bricht den Test nicht, auch nicht der letzte.
+  const areaFiles = areaFilesOf(lists).slice(0, 1)
   const component = renderer('components/costs/Probe.vue')
   const sources = [
     ...['frame', 'ui', 'start', 'setup', 'search', 'extensions'].map((folder) =>
@@ -237,7 +342,7 @@ describe('Die Zone des Rahmens (fallow, .fallowrc.frame.jsonc)', { timeout: 30_0
     renderer('components/sessions/BackgroundStatus.vue'),
     view,
     renderer('composables/use-tab-names.ts'),
-    areaFile
+    ...areaFiles
   ]
   const forbidden: [string, string][] = [
     ...sources.map((from): [string, string] => [from, component]),
@@ -246,7 +351,7 @@ describe('Die Zone des Rahmens (fallow, .fallowrc.frame.jsonc)', { timeout: 30_0
     [pages, probe.composable],
     [pages, 'src/shared/git/probe.ts'],
     [pages, renderer('components/dialogs/NewSessionDialog.vue')],
-    [pages, areaFile]
+    ...areaFiles.map((areaFile): [string, string] => [pages, areaFile])
   ]
   const free: [string, string][] = [
     [pages, view],
@@ -254,7 +359,7 @@ describe('Die Zone des Rahmens (fallow, .fallowrc.frame.jsonc)', { timeout: 30_0
     [pages, renderer('util/probe.ts')],
     [pages, renderer('plugins/index.ts')],
     [pages, 'src/shared/plugins/probe.ts'],
-    [areaFile, pages],
+    ...areaFiles.map((areaFile): [string, string] => [areaFile, pages]),
     [component, pages],
     [component, probe.store]
   ]
