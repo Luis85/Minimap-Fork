@@ -49,3 +49,17 @@ Rechte Leiste mit Session B, Feld mit Session A: Liegt die Tastatur im Terminal 
 **Stelle:** ShellTerminal.dialog-focus.test.ts:92-108; Kommentar terminal-focus.ts:69-73. Mit einem Terminal, das wirklich fokussiert, nimmt es den Fokus; so war es auch vorher. Nachgestellt.
 
 **Vorschlag:** Den Fall streichen oder die Einschränkung wie in TerminalPane.dialog-focus.test.ts nennen, den Kommentar einschränken.
+
+## Nachprüfung von NACHARBEIT-N1 und N2 (25. Dezember 2026)
+
+Geprüft und gegengeprüft auf `6edd5ed0180e731e486850e56f9e75a5c514784c`: beide behoben. Streicht man je eine der drei Bedingungen von `menuToRelease`, wird je genau ein Fall rot. Der gestrichene Fall „Knopf außerhalb“ sagte etwas Falsches zu; geschwächt wurde nichts.
+
+### NACHARBEIT-N3. P2 · Der Fall „anderer Knopf des Feldes“ kann nicht rot werden, wenn das Terminal den Fokus nimmt
+
+**Stelle:** `tests/unit/renderer/src/components/terminal/ShellTerminal.dialog-focus.test.ts:91-100`
+
+**Befund:** Eine Testlücke von vor dieser Behebung, kein Fehler im Produktcode. Das nachgebaute xterm nimmt den DOM-Fokus nicht. Mit `paneHolds: () => false` in `use-shell-terminal.ts:132` bleiben alle 78 zugehörigen Tests grün.
+
+**Vorschlag:** Nach `opener.focus()` die Zeile `terminal.focused = false`, am Ende `expect(terminal.focused).toBe(false)`. Nachgestellt: heute grün, mit der Änderung oben rot.
+
+**Behebung:** `cda558bca`, nachgestellt: mit `paneHolds: () => false` ist der Fall jetzt rot.

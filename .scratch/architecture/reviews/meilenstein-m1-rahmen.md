@@ -14,3 +14,5 @@ Stand: `f7e1724df0ce7358b2234a7c0308b0306aaebf17`, 25. Dezember 2026. `main` des
 **`npm run wertstrom:spur`:** Exit 0. 21 von 21 Anforderungen haben ein Ticket. Kein Kriterium trägt einen Haken mit Beleg (0 von 260), auch nicht in den Tickets 16 bis 20. G1 und G4 sind erfüllt, G2, G3 und G5 stehen als offen; das ist so entschieden (Entscheidung 59): Sie blockieren erst die Tickets ab Stufe 1.
 
 **`npm run check` mit zwei Workern:** steht noch aus.
+
+**Tickets:** 6 von 10 belegt, 07, 17, 18 und 20 nur teilweise ([Urteile](ticket-urteile-rahmen-m1.md)). Die vier Zählungen oben gelten, der Meilenstein ist wegen TICKET-1 bis TICKET-4 noch nicht erreicht.

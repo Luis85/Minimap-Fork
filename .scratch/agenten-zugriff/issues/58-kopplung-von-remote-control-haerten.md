@@ -41,3 +41,12 @@ Was #358 schon bringt und was bleibt: [Erhebung](../../architecture/research/ein
 - Das Protokoll nennt jedes Ende einer Einladung genau einmal: durch fünf falsche Codes, eine gespeicherte Kopplung, ein Gerät, das sich nicht speichern ließ, Ablauf, Ersetzen, das Entfernen aller Geräte oder das Ausschalten der Freigabe. Wo keine Anfrage sie beendete, steht kein Absender.
 - Sind schon 16 Geräte gekoppelt, zählen falsche Codes jetzt auch; vorher wies der Server ab, ohne zu vergleichen.
 - Eine Anfrage ohne Code in gültiger Form zählt wie bisher nicht als falscher Code; bei offener Einladung steht jede im Protokoll.
+
+**Befunde der Freigabe-Prüfung an der Oberfläche (2026-12-25), REL-27 bis REL-33:**
+
+- REL-27, REL-28: Lässt sich ein neues Recht nicht speichern, antwortet die Freigabe mit dem eigenen Grund `right-not-granted` statt mit einem Fehler (`src/main/remote-control/shares.ts`); der Schreibfehler steht im Protokoll. Das Häkchen folgt nur noch dem Stand des Rechners, nicht dem Klick.
+- REL-29: Der Hinweis auf einen ungespeicherten Entzug bleibt über weitere Aktionen stehen, bis eine Änderung an den Geräten gespeichert ist. „Erneut versuchen“ fehlt für ein einzelnes Gerät, solange die Freigabe aus ist: Dann nimmt sie nichts an. Grenze: Speichert eine neue Kopplung, das Einschalten oder ein anderes Fenster den Entzug mit, erfährt der Dialog das nicht; der Hinweis steht dann bis zur nächsten Änderung.
+- REL-30: Knöpfe und Häkchen sperren mit `aria-disabled` und behalten den Fokus. Verschwindet der Knopf mit der Antwort, geht der Fokus auf den Dialog; „Schließen“ gibt ihn an den Knopf in der Titelleiste zurück.
+- REL-31, REL-32: Die Knöpfe stehen in einer Zeile mit 8 px Abstand und Umbruch; das Ablaufdatum folgt der Sprache der App.
+- REL-33: „Token erneuern“ gibt den Fokus zurück (`return-focus` in `McpEndpoint.vue`).
+- Belegt mit `RemoteControl.test.ts`, `RemoteDevices.test.ts`, `McpEndpoint.test.ts` und `shares.test.ts` (vorher rot), dazu Fokus, Häkchen, Datum und Abstand in Chrome mit den echten Komponenten und nachgestelltem Rechner. Nicht geprüft: die laufende App und ein echter Schreibfehler auf der Platte.

@@ -32,13 +32,12 @@ const text = v.pipe(
   v.transform((value) => (fitsText(value) ? value : clip(value, TEXT_BYTES, 'bytes')))
 )
 
+/** Die Session eines Chats; alle seine Gedanken laufen in ihr, nie zwei zugleich. */
 const sessionSchema = v.object({
   id: sessionIdSchema,
   /** Der Ordner, in dem die Session begann; in einem anderen beginnt eine neue. */
   environment: v.pipe(v.string(), v.nonEmpty())
 })
-/** Die Session eines Chats; alle seine Gedanken laufen in ihr, nie zwei zugleich. */
-export type ChatSession = v.InferOutput<typeof sessionSchema>
 
 const messageSchema = v.object({
   id,

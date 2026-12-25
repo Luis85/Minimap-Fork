@@ -31,7 +31,7 @@ export interface AgentChatReply {
   first?: true
 }
 
-export type AgentChatRefusal = 'chat-archived' | 'chat-missing' | 'answer-unconfirmed'
+type AgentChatRefusal = 'chat-archived' | 'chat-missing' | 'answer-unconfirmed'
 
 export interface AgentChats {
   /**

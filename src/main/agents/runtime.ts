@@ -56,7 +56,7 @@ export interface AgentOperations {
   read(agentId: string, environment: AbsolutePath, operation: string): Promise<{ text: string } | { reason: string }>
 }
 
-export interface AgentRuntimeParts {
+interface AgentRuntimeParts {
   /** Die Chats der Inbox; abgeschaltet keine. */
   chats(): AgentChats | undefined
   files: Pick<EnvironmentFiles, 'kind' | 'makeFolder' | 'readText' | 'update' | 'createExclusive' | 'hash'>

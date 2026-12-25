@@ -1,6 +1,6 @@
 # Befunde: ECS über Katalog, CLI und MCP (studio-ecs/33, 35, Agenten-API 1.2)
 
-Geprüft und gegengeprüft am 25. Dezember 2026 durch die Review-Sitzung. Merges `eda3a14d4`, `eecbab1fc`, Commit `1c96c3755`, Branch `pr-369/stand`. Kein P0, zwei P1. **Behebung:** offen. W- und A-Nummern im Text sind die Nummern der beiden Prüfer.
+Geprüft und gegengeprüft am 25. Dezember 2026 durch die Review-Sitzung. Merges `eda3a14d4`, `eecbab1fc`, Commit `1c96c3755`, Branch `pr-369/stand`. Kein P0, zwei P1. **Behebung:** `228ab20cb`, siehe Nachprüfung am Ende; ECS-5 offen. W- und A-Nummern im Text sind die Nummern der beiden Prüfer.
 
 **Kriterien:** studio-ecs/33: 1 und 2 belegt, 3 wartet auf Commit und CI-Lauf. studio-ecs/35: 1 verfehlt in der JSON-Form (ECS-1), 2 teilweise (Abos gibt es erst mit agenten-zugriff/38 und 42), 3 wartet auf Commit und CI-Lauf. 200 betroffene Tests sind grün, keine `expect(`-Zeile ist geschwächt.
 
@@ -127,3 +127,26 @@ Den Konflikt gab es schon bei einem zweiten Fenster oder einer fremden Dateiänd
 4. Offen, gehört zu design-studio/33 (M4): ob `load` und `save` oder das hier gebaute Paar bleibt.
 
 Kriterium 2 von Ticket 35 gilt als nicht belegt, bis agenten-zugriff/38 und 42 gebaut sind.
+
+## Nachprüfung der Behebung (25. Dezember 2026)
+
+Geprüft und gegengeprüft auf `26806d1f6`, gemergt mit `228ab20cb` (dort eine Zeile mehr in `docs/breaking-changes.md` aus einem anderen Paket). **ECS-1 und ECS-2 sind weg**, ebenso ECS-3, 4 und 6 im verlangten Umfang. Bei ECS-7 steht die Grenze im Howto, das Folgeticket fehlt (ECS-N2).
+
+- Alle sechs Verben gehen in jeder Schreibweise durch die Tür, mit und ohne Token, auch über `src/main/index.ts`. Am Tor vorbei bleiben nur die `ecs_*`-Werkzeuge am Server `studio` (bis #351 entschieden).
+- Das JSON-Argument gilt für jede Operation des Katalogs und bricht kein anderes Kommando; Positionsargumente gab es nicht.
+- Geänderte `expect(`-Zeilen sind durch die Entscheidung zu ECS-1 gedeckt, der Ersatz ist strenger.
+- Nicht geprüft: Typecheck und fallow durch die Prüfer, Windows, macOS, die gebaute App.
+
+### ECS-N1. P2 · Das Programm der App mit `ecs` bricht unter Linux ohne Display ab, statt zu antworten
+
+**Stelle:** `src/main/index.ts:10-18`; `docs/breaking-changes.md`, Eintrag zu `minimap ecs`; `docs/howto/ecs-cli-mcp.md`, „Über CLI und MCP“
+
+**Befund:** Nachgestellt mit der echten `src/main/index.ts` beider Stände in Electron, nicht mit der gebauten App. Ohne `DISPLAY` gab der alte Stand in 5 von 5 Läufen eine Antwort. Der neue endet in 8 von 8 Läufen mit Exit 1 und leerem stdout. Die Anfrage erreicht die App trotzdem: Ein `edit` kann also gespeichert haben, ohne dass der Aufrufer es erfährt (aus der Zählung der Anfragen geschlossen, nicht mit `edit` probiert). Mit Display fährt Electron neben der laufenden App ganz hoch. Das Programm `minimap` ist nicht betroffen.
+
+**Vorschlag:** In Howto und `breaking-changes.md` für Linux ohne Display das Programm `minimap` oder `--ozone-platform=headless` nennen; mit dem Schalter kommt der richtige Grund. Die Vorbereitung wie bei `autopilot` allein behebt den Abbruch nicht (5 von 5 Läufen scheitern weiter).
+
+### ECS-N2. P2 · Zu ECS-7 fehlt das Folgeticket, der Kommentar in Ticket 35 sagt „behoben“
+
+**Stelle:** `.scratch/studio-ecs/issues/35-cli-mcp.md`, letzter Kommentar
+
+**Vorschlag:** „Als Grenze dokumentiert“ statt „behoben“ schreiben und ein Folgeticket unter `.scratch/studio-ecs/issues/` für den Konflikt mit dem ungespeicherten Entwurf anlegen, im Howto verlinkt.

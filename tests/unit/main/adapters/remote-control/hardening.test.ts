@@ -139,7 +139,10 @@ describe('Fehlversuche im Protokoll', () => {
       vi.advanceTimersByTime(100)
     }
     expect(log.warn.mock.calls).toEqual(
-      Array.from({ length: 2 }, () => ['remote-control.pairing', { reason: 'no-invitation', sender: '192.168.1.7' }])
+      Array.from({ length: 2 }, () => [
+        'remote-control.pairing.unlimited',
+        { reason: 'no-invitation', sender: '192.168.1.7' }
+      ])
     )
     await devices.exchange('123456', '', '192.168.1.8')
     expect(log.warn).toHaveBeenCalledTimes(3)
