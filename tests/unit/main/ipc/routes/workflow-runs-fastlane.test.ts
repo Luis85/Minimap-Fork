@@ -109,11 +109,11 @@ it('gibt jedem Fenster denselben Stapel und sagt, welche Arbeit in seinem Ordner
     fastlane: true,
     at: 5
   }
-  const halted = [{ environment: '/zwei', ticket: '.scratch/a/issues/01-a.md', feature: '.scratch/a' }]
+  const haltedTickets = [{ environment: '/zwei', ticket: '.scratch/a/issues/01-a.md' }]
   seen.overview = {
     lane: { environment: '/zwei', key: 'org/demo#3', pull: 3 },
     works: [{ ...work, pull: 3 }],
-    tickets: { halted }
+    haltedTickets
   }
   const [foreign, own] = [await pages.stack(0), await pages.stack(1)]
   expect(foreign).toEqual({

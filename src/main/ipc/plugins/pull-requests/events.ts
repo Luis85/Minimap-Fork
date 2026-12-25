@@ -20,7 +20,7 @@ import {
   type createRecordFeatures,
   type PullChange
 } from '../../../pull-requests'
-import { autopilotListens, awaitedPulls, awaitsEvent } from '../../../workflows'
+import { autopilotOnPulls, awaitedPulls, awaitsPulls } from '../../../workflows'
 import type { PluginScope } from '../define'
 
 interface EventParts {
@@ -75,10 +75,9 @@ export function createPullRequestEvents(
       if ('value' in reply) await Promise.all([claims.refresh(root), features.refresh(root, reply.value)])
       return reply
     },
-    tidy: (root, wanted) =>
-      claims.tidy(root, () => wanted() && autopilotListens(core.workflows, root, 'pull-requests.')),
+    tidy: (root, wanted) => claims.tidy(root, () => wanted() && autopilotOnPulls(core.workflows, root)),
     store: core.prProfile.watch,
-    needed: (root) => awaitsEvent(core.workflows, root, 'pull-requests.'),
+    needed: (root) => awaitsPulls(core.workflows, root),
     publish,
     changed: (root, state) => {
       claims.told()

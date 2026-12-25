@@ -15,9 +15,15 @@ export interface ReadyTicket extends LaneTicket {
   readonly since: number
 }
 
-/** `human`: Es wartet auf einen Menschen. `left`: ohne Ergebnis zu Ende. `at`: seit wann das gilt. */
+/**
+ * Wie ein Lauf für die Fastlane steht. `human`: Er wartet auf einen Menschen. `left`: ohne Ergebnis zu Ende, etwa abgebrochen;
+ * danach ist ein Mensch am Zug.
+ */
+export type LaneStanding = 'working' | 'human' | 'halted' | 'completed' | 'left'
+
+/** `at`: seit wann `standing` gilt. */
 export interface TicketRun extends ReadyTicket {
-  readonly standing: 'working' | 'human' | 'halted' | 'completed' | 'left'
+  readonly standing: LaneStanding
   readonly at: number
 }
 

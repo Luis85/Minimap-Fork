@@ -11,7 +11,7 @@ import { createAppData } from '@src/main/adapters/app-data'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import type { FactsReading } from '@src/main/ports/pull-request-facts'
 import type { WatchedPull } from '@src/main/ports/pull-request-watch'
-import { awaitsEvent, createInteractiveExecutor, createRunMonitor, type SessionActivity } from '@src/main/workflows'
+import { awaitsPulls, createInteractiveExecutor, createRunMonitor, type SessionActivity } from '@src/main/workflows'
 import { QUIET } from '@src/main/workflows/triggers/facts-wait'
 import { asObject } from '@src/shared/util/as-object'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
@@ -164,7 +164,7 @@ function setup(completion: unknown = green) {
     rests,
     needsYou,
     answer,
-    demand: () => awaitsEvent(profile(), environment, 'x.'),
+    demand: () => awaitsPulls(profile(), environment),
     monitor: () => monitor,
     /** Die App startet neu: nur das Journal bleibt. */
     async restart() {

@@ -1,43 +1,43 @@
 /**
- * Ob etwas in der Umgebung auf Ereignisse eines Bereichs hört (workflows/71, ADR 0050): eine aktive Aktivierung oder
- * ein Lauf, der auf eines wartet oder dessen Schritt Bedingungen am Pull Request prüft (workflows/73). Ein pausierter Lauf
- * zählt nicht. `undefined`: Die Ablage ist nicht lesbar.
+ * Ob etwas in der Umgebung den Stand der Pull Requests braucht (workflows/71, ADR 0050): eine aktive Aktivierung
+ * auf ihre Ereignisse oder ein Lauf, der auf eines wartet oder dessen Schritt Bedingungen am Pull Request prüft
+ * (workflows/73). Ein pausierter Lauf zählt nicht. `undefined`: Die Ablage ist nicht lesbar.
  */
 import type { AbsolutePath } from '../../../shared/brands'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
 import type { WorkflowProfile } from '../../ports/workflow-profile'
 import { createWorkflowRuns } from '../runs'
 import { createActivations } from './storage'
+import { listensToPulls } from '../../../shared/workflows/autopilots/list'
 import { factsOf } from '../../../shared/workflows/facts'
+import { carriesPull } from '../../../shared/workflows/trigger-events'
 import { factTargets } from './facts'
 import { checksFacts } from './facts-wait'
 import { openPoint } from './open-point'
 import { questionOf } from './wait'
 
-function waitsOn(run: WorkflowRun, prefix: string) {
+function waitsOnPulls(run: WorkflowRun) {
   const state = openPoint(run)?.state
   if (!state) return false
   if (checksFacts(run)) return true
   return state.pending.some((item) => {
     const wait = questionOf(run, item)?.wait
-    return wait?.kind === 'event' && wait.event.startsWith(prefix)
+    return wait?.kind === 'event' && carriesPull(wait.event)
   })
 }
 
-/** Ob ein eingeschalteter Autopilot auf den Bereich hört; nur dann schreibt Minimap von selbst auf GitHub (ADR 0052). */
-export const autopilotListens = (data: WorkflowProfile, environment: AbsolutePath, prefix: string): boolean =>
+/** Ob ein eingeschalteter Autopilot auf Pull Requests hört; nur dann schreibt Minimap von selbst auf GitHub (ADR 0052). */
+export const autopilotOnPulls = (data: WorkflowProfile, environment: AbsolutePath): boolean =>
   !!createActivations(data, environment)
     .read()
-    ?.entries.some(
-      ({ status, trigger }) => status === 'active' && trigger.kind === 'event' && trigger.event.startsWith(prefix)
-    )
+    ?.entries.some(({ status, trigger }) => status === 'active' && listensToPulls(trigger))
 
-export function awaitsEvent(data: WorkflowProfile, environment: AbsolutePath, prefix: string): boolean | undefined {
-  if (autopilotListens(data, environment, prefix)) return true
+export function awaitsPulls(data: WorkflowProfile, environment: AbsolutePath): boolean | undefined {
+  if (autopilotOnPulls(data, environment)) return true
   const activations = createActivations(data, environment).read()
   const listed = createWorkflowRuns(data, environment).list()
   if ('reason' in listed) return undefined
-  if (listed.runs.some((run) => waitsOn(run, prefix))) return true
+  if (listed.runs.some((run) => waitsOnPulls(run))) return true
   return activations ? false : undefined
 }
 

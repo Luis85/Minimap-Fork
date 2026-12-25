@@ -216,26 +216,19 @@ it('gleicht sofort ab, wenn der Ticket-Autopilot Neues meldet', async () => {
   expect(left.lane.rests(slow)).toBe(false)
 })
 
-it('zeigt der Ansicht Fastlane, Angehaltenes und Wartendes der Ticket-Autopiloten', async () => {
+it('zeigt der Ansicht Fastlane und Angehaltenes der Ticket-Autopiloten', async () => {
   const { overview, left, right, tick, world } = await held()
   left.state.tickets = {
     runs: [ticketRun('langsam', '01', 'halted', world.now)],
     ready: [{ ...ticketAt('langsam', '02'), since: 1 }]
   }
   await tick(left)
-  const entry = (feature: string, number: string, environment: string) => ({
-    ...ticketAt(feature, number),
-    feature: folder(feature),
-    environment
-  })
   expect(right.state.tickets.runs).toHaveLength(1)
-  expect(overview()).toMatchObject({
-    fastlane: undefined,
-    halted: [{ id: 'alt' }],
-    tickets: {
-      fastlane: entry('eilig', '01', '/projects/rechts'),
-      halted: [entry('langsam', '01', '/projects/links')],
-      waiting: [entry('langsam', '02', '/projects/links')]
-    }
-  })
+  const { lane, works, haltedTickets } = overview()
+  expect(lane).toMatchObject({ feature: folder('eilig'), environment: '/projects/rechts' })
+  expect(works).toMatchObject([
+    { state: 'halted', pull: 1, environment: '/projects/links' },
+    { state: 'running', ...ticketAt('eilig', '01'), environment: '/projects/rechts' }
+  ])
+  expect(haltedTickets).toEqual([{ ...ticketAt('langsam', '01'), environment: '/projects/links' }])
 })

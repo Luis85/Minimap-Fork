@@ -1,11 +1,11 @@
-/** Ob etwas in der Umgebung auf Ereignisse eines Bereichs hört (workflows/71). */
+/** Ob etwas in der Umgebung den Stand der Pull Requests braucht (workflows/71). */
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
-import { autopilotListens, awaitsEvent } from '@src/main/workflows'
+import { autopilotOnPulls, awaitsPulls } from '@src/main/workflows'
 import { absolutePath } from '@src/shared/brands'
 import { failingAppData } from '@tests/fakes/app-data'
 import { environment, harness, ok } from './trigger-harness'
@@ -17,8 +17,8 @@ beforeEach(() => {
 afterEach(() => rmSync(directory, { recursive: true, force: true }))
 
 const profile = () => jsonWorkflows(createAppData((name) => join(directory, name)))
-const awaits = (at = environment) => awaitsEvent(profile(), at, 'pull-requests.')
-const listens = () => autopilotListens(profile(), environment, 'pull-requests.')
+const awaits = (at = environment) => awaitsPulls(profile(), at)
+const listens = () => autopilotOnPulls(profile(), environment)
 const opened = { kind: 'event', event: 'pull-requests.opened' }
 
 describe('Bedarf an Ereignissen', () => {
@@ -53,6 +53,6 @@ describe('Bedarf an Ereignissen', () => {
   })
 
   it('ist unbekannt, wenn die Ablage nicht lesbar ist', () => {
-    expect(awaitsEvent(jsonWorkflows(failingAppData({ read: 'io' })), environment, 'x.')).toBeUndefined()
+    expect(awaitsPulls(jsonWorkflows(failingAppData({ read: 'io' })), environment)).toBeUndefined()
   })
 })

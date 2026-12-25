@@ -4,7 +4,7 @@
  */
 import type { LaneForTickets, LaneTicket } from '../../ports/ticket-lane'
 import type { Lane } from './lanes'
-import { featureOfTicket, type createSurvey, type Member } from './survey'
+import type { createSurvey, Member } from './survey'
 
 /** So lange wartet ein Start höchstens darauf, dass eine neue Umgebung einmal durchgesehen ist. */
 const UNKNOWN = 60_000
@@ -59,30 +59,6 @@ export function ticketTurns(survey: ReturnType<typeof createSurvey>, standing: S
         if (told.get(member) === answers) continue
         told.set(member, answers)
         member.place.tickets?.touch()
-      }
-    },
-    /** Für die Ansicht: das Ticket, an dem die Fastlane arbeitet, was für sie ruht und was starten könnte. */
-    overview() {
-      const entry = (member: Member, { ticket }: LaneTicket) => ({
-        environment: member.place.environment,
-        ticket,
-        feature: featureOfTicket(ticket)
-      })
-      const all = survey.members().flatMap((member) => member.work.runs.map((run) => ({ member, run })))
-      const holder = standing.holder()
-      const lead = all.find(
-        ({ member, run }) => holder !== undefined && run.standing === 'working' && isOn(member, run, holder)
-      )
-      return {
-        fastlane: lead && entry(lead.member, lead.run),
-        halted: survey.haltedTickets().map(({ member, run }) => entry(member, run)),
-        waiting: survey
-          .members()
-          .flatMap((member) =>
-            member.work.ready.map((one) => ({ one, member, first: turnOf(member, one) === 'first' }))
-          )
-          .toSorted((a, b) => Number(b.first) - Number(a.first))
-          .map(({ member, one }) => entry(member, one))
       }
     }
   }

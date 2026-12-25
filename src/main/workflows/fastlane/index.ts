@@ -20,16 +20,7 @@ import type { Activation } from '../triggers/storage'
 import { byEntry, holding, type Lane } from './lanes'
 import { ticketTurns } from './tickets'
 import { laneSubject, stackWorks } from './works'
-import {
-  createSurvey,
-  featureOfRun,
-  firstAt,
-  type Controls,
-  type Member,
-  type Place,
-  type Seen,
-  type Work
-} from './survey'
+import { createSurvey, firstAt, type Controls, type Member, type Place, type Seen, type Work } from './survey'
 
 /** So lange nach dem Start der App bleibt Angehaltenes, bis sich zeigt, ob seine Fastlane noch arbeitet. */
 const STARTING = 60_000
@@ -268,16 +259,11 @@ export function createFastlane(data: Pick<WorkflowProfile, 'runs' | 'triggers'>,
       }
     },
     /**
-     * Für die Ansicht (workflows/90): die Fastlane, was für sie ruht, und der Stapel über alle offenen Umgebungen; `tickets`
-     * nennt dasselbe für die Ticket-Autopiloten. Hält nur ein Ticket, fehlt `fastlane` und steht dort.
+     * Für die Ansicht (workflows/90): worauf Angehaltenes wartet (`lane`), der Stapel über alle offenen Umgebungen und die
+     * angehaltenen Tickets.
      */
     overview() {
       const key = holder()
-      const entry = (member: Member, id: string, pull: Deferred['pull']) => ({
-        environment: member.place.environment,
-        id,
-        pull: pull && Number(pull.number)
-      })
       const waiting = survey.rows().flatMap(({ member, row }) => {
         const { environment, facts } = member.place
         return createStack({ environment, facts, lane: laneOf(member) })
@@ -286,17 +272,12 @@ export function createFastlane(data: Pick<WorkflowProfile, 'runs' | 'triggers'>,
       })
       const ordered = waiting.toSorted((a, b) => byRank(a.rank, b.rank))
       const works = stackWorks(survey, ordered)
-      const lead = survey.seen().find((one) => isOf(survey.worksOfRun(one), key))
       return {
-        fastlane: lead && { ...entry(lead.member, lead.run.runId, lead.run.pull), feature: featureOfRun(lead.run) },
-        halted: survey
-          .seen()
-          .flatMap(({ member, run, halted }) => (halted ? [entry(member, run.runId, run.pull)] : [])),
-        waiting: ordered.map(({ member, row, item }) => entry(member, row.id, item.pull)),
-        tickets: tickets.overview(),
-        /** Dasselbe je Arbeit, mit Zustand, Name und Zeit (`works.ts`); `lane`: worauf Angehaltenes wartet. */
         lane: laneSubject(works, key),
-        works
+        works,
+        haltedTickets: survey
+          .haltedTickets()
+          .map(({ member, run }) => ({ environment: member.place.environment, ticket: run.ticket }))
       }
     }
   }

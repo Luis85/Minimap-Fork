@@ -9,6 +9,7 @@
  * - Jede Lücke hat eine Grenze. Darum bleibt auch ohne GitHub nichts für immer angehalten: Der Lauf endet oder braucht mit
  *   seiner Frist einen Menschen.
  */
+import type { LaneStanding } from '../../ports/ticket-lane'
 import { QUIET } from '../triggers/facts-wait'
 
 /** So lange hält eine Lücke höchstens, wenn GitHub nicht lesbar ist oder das Wartende nicht starten kann. */
@@ -16,11 +17,8 @@ const UNREAD = 30 * 60_000
 /** So lange zählt eine laufende CI ohne einen Lauf höchstens als Arbeit; danach hängt sie eher. */
 const CHECKS = 2 * 60 * 60_000
 
-/** `left`: ohne Ergebnis zu Ende, etwa abgebrochen; danach ist ein Mensch am Zug. */
-type Standing = 'working' | 'human' | 'halted' | 'completed' | 'left'
-
 export interface LaneRun {
-  readonly standing: Standing
+  readonly standing: LaneStanding
   /** Beginn und letzter Prüfpunkt, in Millisekunden seit 1970. */
   readonly since: number
   readonly at: number
@@ -60,7 +58,7 @@ function between({ waiting, github }: Lane, end: number, now: number): boolean {
 
 /** Ob die Fastlane jetzt hält; `held`: Sie hielt bis eben. `given`: seit wann sie dran ist. */
 export function holding(lane: Lane, held: boolean, now: number, given = 0): boolean {
-  const has = (standing: Standing) => lane.runs.some((run) => run.standing === standing)
+  const has = (standing: LaneStanding) => lane.runs.some((run) => run.standing === standing)
   // Ohne lesbare Marke gilt nur, was schon hielt, und nie etwas, das selbst angehalten ist.
   if (!(lane.marked ?? (held && !has('halted')))) return false
   if (has('working')) return true

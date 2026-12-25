@@ -11,9 +11,8 @@ it('meldet den Stapel nur, wenn er sich geändert hat, und nur, wer nach ihm gef
     page: fakePage(at + 1)
   }))
   const work = { environment: absolutePath('/eins'), key: 'a#1', pull: 1, fastlane: false, at: 1 } as const
-  const tickets = { fastlane: undefined, halted: [], waiting: [] }
   let state: 'running' | 'halted' = 'running'
-  const { tell, view } = createStackViews(() => ({ lane: undefined, works: [{ ...work, state }], tickets }), {
+  const { tell, view } = createStackViews(() => ({ lane: undefined, works: [{ ...work, state }], haltedTickets: [] }), {
     environmentPages: () => pages
   })
   const [first, second] = pages

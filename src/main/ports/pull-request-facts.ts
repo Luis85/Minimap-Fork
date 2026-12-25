@@ -13,7 +13,7 @@ export type FactsReading =
 /**
  * Der gelesene Stand der Pull Requests für die Bedingungen eines Workflowschritts (workflows/73). Eine Erweiterung
  * bietet ihn an; ohne sie ist nichts lesbar, und keine Bedingung gilt als erfüllt. Den Takt hat allein sie: Ein Lauf mit
- * offenen Bedingungen ist ihr Bedarf (`awaitsEvent`).
+ * offenen Bedingungen ist ihr Bedarf (`awaitsPulls`).
  */
 export interface PullRequestFacts {
   /** Das letzte Lesen dieser Umgebung seit dem Start der App. */

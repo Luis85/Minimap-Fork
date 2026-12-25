@@ -88,7 +88,7 @@ const count = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 /**
  * Die Frage eines Schritts, den Minimap selbst prüft, im Laufjournal: Damit prüft sie nach einem Neustart weiter, ohne
  * den Auftrag erneut zu senden. `since` und `due` sind der Beginn des Schritts und seine Frist in Millisekunden seit 1970,
- * `commit` der Kopf des Pull Requests beim Senden, wenn eine Bedingung ihn braucht (`fresh`).
+ * `commit` der HEAD des Worktrees beim Senden, wenn eine Bedingung ihn braucht (`fresh`).
  */
 const factsMarker = v.pipe(
   v.string(),

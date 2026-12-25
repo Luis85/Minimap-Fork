@@ -77,8 +77,7 @@ it('nennt ein Feature nur als Fastlane, auch wenn nur sein Ticket hält', async 
   }
   await all.tick(left)
   await all.tick(left)
-  const { works, lane: held, fastlane } = all.overview()
-  expect(fastlane).toBeUndefined()
+  const { works, lane: held } = all.overview()
   expect(held).toMatchObject({ environment: '/projects/rechts', feature: '.scratch/eilig' })
   expect(brief(works)).toEqual([
     [1, 'halted', false],
