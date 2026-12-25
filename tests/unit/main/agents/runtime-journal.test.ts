@@ -194,6 +194,22 @@ describe('Journal gerade nicht zu schreiben', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 
+  it('nennt den Ausfall nicht weiter, sobald eine Sperre die Nachricht aufhält, und liest sie danach (M2-23)', async () => {
+    const { bench, state } = await opened()
+    state.write = 'locked'
+    bench.write('m1')
+    await settle()
+    expect(await status(bench)).toBe('journal-unavailable')
+    state.write = undefined
+    bench.state.unsure = true
+    await vi.advanceTimersByTimeAsync(MINUTE)
+    expect(await status(bench)).not.toBe('journal-unavailable')
+    bench.state.unsure = false
+    await vi.advanceTimersByTimeAsync(MINUTE)
+    expect(bench.turns).toHaveLength(1)
+    expect(await status(bench)).toBe('thinking')
+  })
+
   it('ruht endgültig, wenn das Journal beim Schreiben nicht mehr lesbar ist', async () => {
     const { bench, state } = await opened()
     bench.write('m1')

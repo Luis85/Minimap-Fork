@@ -330,7 +330,7 @@ function createInstance(
       if (!at || hold() || !memory.opened()) return
       // Auch wenn er gerade nichts lesen darf: Was der Nutzer inzwischen fortsetzte, nennt er nicht mehr als Grund.
       void askHalt()
-      if (!(await addressed())) return
+      if (!(await addressed())) return memory.idle()
       const paused = await pauses()
       await waiting.look()
       resume(paused)

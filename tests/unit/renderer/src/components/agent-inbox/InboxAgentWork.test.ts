@@ -114,9 +114,12 @@ describe('Stand des mitgelieferten Agenten im Chat', () => {
     ['en', 'halted', 'The delivery journal is unavailable. Restart Minimap.']
   ] as const)('nennt an allem Wartenden, warum die Inbox den Agenten anhält (%s)', async (language, word, reason) => {
     const halted = 'delivery-journal-unavailable' as const
-    const { under, change } = await chat(agent({ status: 'halted', halted, work: [work(second, 'queued')] }), {
-      language
-    })
+    const { under, change } = await chat(
+      agent({ status: 'halted', halted, work: [{ ...work(second, 'queued'), halted }] }),
+      {
+        language
+      }
+    )
     for (const entry of [first, second]) {
       expect(under(entry).text()).toContain(word)
       expect(under(entry).text()).toContain(reason)
@@ -125,6 +128,14 @@ describe('Stand des mitgelieferten Agenten im Chat', () => {
     await change(agent({ status: 'thinking', halted, work: [work(first, 'running')] }))
     expect(under(first).text()).not.toContain(reason)
     expect(under(second).text()).toContain(reason)
+  })
+
+  it('nennt an einer fertigen Antwort keinen Grund, auf den sie nicht wartet (M2-23)', async () => {
+    // Eine Pause hält keine Antwort auf; die Laufzeit nennt an der Nachricht darum keinen Grund.
+    const replying = [work(first, 'queued'), { ...work(second, 'queued'), halted: 'inbox-paused' as const }]
+    const { under } = await chat(agent({ status: 'halted', halted: 'inbox-paused', work: replying }))
+    expect(under(first).text()).toMatch(/^Minimap\s*wartet$/)
+    expect(under(second).text()).toContain('Die Inbox ist pausiert.')
   })
 
   it.each([

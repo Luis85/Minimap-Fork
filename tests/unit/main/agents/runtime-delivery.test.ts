@@ -73,6 +73,16 @@ describe('Antwort gerade nicht zuzustellen', () => {
     expect(bench.turns).toHaveLength(2)
   })
 
+  it('nennt an der wartenden Antwort keine Pause, denn auf die wartet sie nicht (M2-23)', async () => {
+    const { bench } = await refused()
+    bench.pause(true)
+    bench.write('m2')
+    await settle()
+    const [reply, next] = (await bench.overview())!.work!
+    expect(reply).toEqual({ chat: 'c1', message: 'm1', state: 'queued' })
+    expect(next).toMatchObject({ message: 'm2', state: 'queued', halted: 'inbox-paused' })
+  })
+
   it('hört nach einer Weile auf, auch wenn die Chats lesbar sind, und beginnt mit der nächsten Nachricht wieder', async () => {
     const { bench } = await refused()
     await vi.advanceTimersByTimeAsync(24 * 60 * MINUTE)

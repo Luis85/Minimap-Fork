@@ -40,6 +40,20 @@ type Chat = { id: string; messages: readonly ChatMessage[] }
 
 const addressOf = (agent: AgentOverview): string => `agent:${agent.id}`
 
+type Line = Pick<AgentWorkLine, 'key' | 'agent' | 'name' | 'message'>
+
+/** Was die Laufzeit zu der Nachricht sagt; nur sie weiß, ob und worauf sie wartet (M2-23). */
+function knownLine(line: Line, { state, fault, halted, stoppable }: AgentWork): AgentWorkLine {
+  if (state === 'queued' && halted) return { ...line, status: 'blocked', halted, stoppable: !!stoppable }
+  return { ...line, status: state, fault, stoppable: state === 'running' }
+}
+
+/** Eine Nachricht, zu der die Laufzeit nichts sagt: Ruht der Agent, bleibt sie darum liegen. */
+function unknownLine(line: Line, { halted, status }: AgentOverview): AgentWorkLine[] {
+  if (halted) return [{ ...line, status: 'blocked', halted, stoppable: false }]
+  return HELD.includes(status) ? [{ ...line, status: 'blocked', held: status }] : []
+}
+
 function lineOf(
   message: ChatMessage,
   agent: AgentOverview,
@@ -49,12 +63,8 @@ function lineOf(
   if (message.from !== INBOX_OWNER || !message.to.includes(addressOf(agent))) return []
   const line = { key: `${agent.id}/${message.id}`, agent: agent.id, name: agent.name, message: message.id }
   const work = workFor(message.id)
-  const halted = work?.halted ?? agent.halted
-  if (halted && (work ? work.state === 'queued' : !isAnswered(message.id)))
-    return [{ ...line, status: 'blocked', halted, stoppable: !!work?.stoppable }]
-  if (work) return [{ ...line, status: work.state, fault: work.fault, stoppable: work.state === 'running' }]
-  if (!HELD.includes(agent.status) || isAnswered(message.id)) return []
-  return [{ ...line, status: 'blocked', held: agent.status }]
+  if (work) return [knownLine(line, work)]
+  return isAnswered(message.id) ? [] : unknownLine(line, agent)
 }
 
 /** Die Zeilen eines Chats in der Reihenfolge seiner Nachrichten; Beantwortetes ohne Fehlschlag hat keine. */
