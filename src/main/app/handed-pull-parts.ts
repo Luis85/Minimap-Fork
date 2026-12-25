@@ -2,7 +2,7 @@
 import { gitFolder } from '../../shared/git/worktrees'
 import { columnOf, isBuiltColumn } from '../../shared/workflow/board'
 import { readTicket } from '../../shared/workflow/markdown'
-import { ticketTarget } from '../../shared/workflow/write-plan'
+import { ticketTarget } from '../../shared/workflow/board-folders'
 import { relativePath } from '../../shared/workflow/paths'
 import type { AbsolutePath } from '../../shared/brands'
 import type { HandedPullDependencies } from '../autopilot'
