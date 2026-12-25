@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 4e0cabfd3a24b6f0db8ef96ac5b4c619d8979367405e923692aa58ba8a46975b
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 22a96e7708185bb62c1b2b4d06d96400dd71a6027aff8e1f0988c3196cb3da52
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -124,6 +124,26 @@ function containsPath(root, candidate, platform) {
 	if (inner.segments.length < outer.segments.length) return false;
 	return outer.segments.every((segment, index) => inner.segments[index] === segment);
 }
+
+/**
+* Der Kopf einer Markdown-Datei (Frontmatter: YAML zwischen zwei `---`), an
+* einer Stelle: Tickets und Vorlagen (`workflow/markdown`) und die Vorschau
+* (`renderer/preview/frontmatter`) trennen ihn hier ab.
+*/
+const HEAD$1 = /^\uFEFF?---[ \t]*\r?\n(?:([\s\S]*?)\r?\n)?---[ \t]*(?:\r?\n|$)/;
+/** Der YAML-Text zwischen den Linien und der Rest der Datei. Ohne geschlossenen Kopf: `undefined`. */
+function splitHead(source) {
+	const match = HEAD$1.exec(source);
+	if (!match) return void 0;
+	return {
+		yaml: match[1] ?? "",
+		body: source.slice(match[0].length)
+	};
+}
+
+const stripBom = (text) => text.replace(/^\uFEFF/, "");
+/** CRLF und einzelnes CR werden LF. */
+const toLf = (text) => text.replace(/\r\n?/g, "\n");
 
 let store$4;
 const DEFAULT_CONFIG = {
@@ -922,26 +942,6 @@ function safeParse(schema, input, config$1) {
 }
 
 /**
-* Der Kopf einer Markdown-Datei (Frontmatter: YAML zwischen zwei `---`), an
-* einer Stelle: Tickets und Vorlagen (`workflow/markdown`) und die Vorschau
-* (`renderer/preview/frontmatter`) trennen ihn hier ab.
-*/
-const HEAD$1 = /^\uFEFF?---[ \t]*\r?\n(?:([\s\S]*?)\r?\n)?---[ \t]*(?:\r?\n|$)/;
-/** Der YAML-Text zwischen den Linien und der Rest der Datei. Ohne geschlossenen Kopf: `undefined`. */
-function splitHead(source) {
-	const match = HEAD$1.exec(source);
-	if (!match) return void 0;
-	return {
-		yaml: match[1] ?? "",
-		body: source.slice(match[0].length)
-	};
-}
-
-const stripBom = (text) => text.replace(/^\uFEFF/, "");
-/** CRLF und einzelnes CR werden LF. */
-const toLf = (text) => text.replace(/\r\n?/g, "\n");
-
-/**
 * Marken für Pfade (architecture/101, architecture/103): Ein `string`, das der Übersetzer nicht mit
 * einem anderen verwechselt. Eine Marke aus einem `string` entsteht nur an den
 * Rändern: in den Schemas für gespeicherte oder fremde Daten (`v.brand` mit
@@ -1484,12 +1484,11 @@ function readTicket(path, text, hash) {
 		hash
 	};
 }
-/** `true` in YAML (Kernschema); alles andere, auch `"true"`, `yes` oder eine Liste, ist aus. */
-const AUTOPILOT_ON = picklist([
-	"true",
-	"True",
-	"TRUE"
-]);
+/**
+* `true` in YAML (Kernschema), auch mit einem YAML-Kommentar dahinter (`#` nach Leerraum); alles andere, auch `"true"`,
+* `yes` oder eine Liste, ist aus. Am Anfang verankert, damit viele Leerzeichen den Ausdruck nicht quadratisch bremsen.
+*/
+const AUTOPILOT_ON = /^(?:true|True|TRUE)(?:[ \t]+#.*)?$/;
 /**
 * Titel, Beschreibung, ob es eingestellt ist und sein Epic: aus `spec.md`,
 * der Titel ersatzweise aus dem Ordnernamen.
@@ -1505,7 +1504,7 @@ function featureInfo(id, spec) {
 	const ideas = [...new Set(readList(frontmatterField(frontmatter, "ideas")).filter((id) => /^ideen\/\d{2,}$/.test(id)))];
 	const sessions = sessionIdsIn(readList(frontmatterField(frontmatter, "sessions")));
 	const rawAutopilot = frontmatterField(frontmatter, "autopilot");
-	const autopilot = typeof rawAutopilot === "string" && is(AUTOPILOT_ON, rawAutopilot.replace(/[ \t]+#.*$/, ""));
+	const autopilot = typeof rawAutopilot === "string" && AUTOPILOT_ON.test(rawAutopilot);
 	return {
 		title: title || fallback,
 		description,
