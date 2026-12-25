@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 20: Fachdateien ohne Region aus dem Rahmen in ihren Bereich
 
 **What to build:** Fachdateien, die im Ordner des Rahmens liegen und nur von ihrem Bereich importiert werden, ziehen in den Ordner ihres Bereichs.
@@ -16,14 +20,18 @@ Nicht hier: Fachdateien, die eine Region zeigt (Listen der Seitenleiste, `Starti
 
 ## Abnahmekriterien
 
-- [ ] `frame/checkout-parts.ts` liegt bei Git (`git-bar`), `components/frame/RasterNotice.vue` bei den Sessions, `frame/studio-layout.ts` beim Design-Studio, `frame/sidebar-activity-rows.ts` bei den Workflows, `components/extensions/ExtensionDevelopmentSection.vue` bei der Kern-Erweiterung `extension-development`.
+- [x] `frame/checkout-parts.ts` liegt bei Git (`git-bar`), `components/frame/RasterNotice.vue` bei den Sessions, `frame/studio-layout.ts` beim Design-Studio, `frame/sidebar-activity-rows.ts` bei den Workflows, `components/extensions/ExtensionDevelopmentSection.vue` bei der Kern-Erweiterung `extension-development`.
   - Prüfung: standard · Kein Importeur dieser Dateien liegt im Rahmen · manual
-- [ ] Für jede Datei, die doch ein Importeur aus dem Rahmen hält, steht sie mit dem Importeur im Kommentar und bleibt, wo sie ist.
+  - Beleg: commit · drei von fünf umgezogen; studio-layout.ts und sidebar-activity-rows.ts bleiben nach dem zweiten Kriterium, weil der Rahmen sie importiert · f7e1724df
+- [x] Für jede Datei, die doch ein Importeur aus dem Rahmen hält, steht sie mit dem Importeur im Kommentar und bleibt, wo sie ist.
   - Prüfung: review · Kommentar nennt Datei und Importeur · manual
-- [ ] Die Erlaubnisliste aus Ticket 17 ist um die Importe dieser Dateien kürzer.
+  - Beleg: commit · beide Dateien mit Importeuren im Kommentar vom 2026-12-25 · f7e1724df
+- [x] Die Erlaubnisliste aus Ticket 17 ist um die Importe dieser Dateien kürzer.
   - Prüfung: standard · Diff der Erlaubnisliste zeigt nur Streichungen · test
-- [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
+  - Beleg: befehl · 7 Zeilen gestrichen, 368 auf 361 (Kommentar) · f7e1724df
+- [x] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
   - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual
+  - Beleg: befehl · git diff -M bd8fa8bdc f7e1724df -- tests: keine entfernte oder geänderte expect(-Zeile · f7e1724df
 
 ## Comments
 
@@ -40,3 +48,4 @@ Nicht hier: Fachdateien, die eine Region zeigt (Listen der Seitenleiste, `Starti
   - **Ausgangslisten:** 7 Zeilen gestrichen, keine neu: 368 → 361 Zeilen, Fachdateien im Ordner des Rahmens 16 → 13, Importe 352 → 348. `extension-development.txt` ist damit leer und gelöscht. Die Obergrenze 381 in `rahmen-liste.test.ts` ist unverändert.
   - **Geprüft:** `rahmen-liste` (53 Tests), `plugin-removal-list` (7), `zone-der-erweiterungen` (46), die beiden umgezogenen Tests (4 und 6), `EnvironmentView` (15 und 8 SSR) und `SettingsExtensions` (9) grün; `vue-tsc` für `tsconfig.web.json` ohne Fehler; `fallow architecture --cycles` ohne Fund; ESLint, oxlint und oxfmt auf die geänderten Dateien. Dieses Ticket ändert in `tests` nur zwei Importzeilen; auch gegenüber `main` ist keine `expect(`-Zeile entfernt oder geändert.
   - **Offen:** Zwei Dateien des ersten Kriteriums bleiben nach dem zweiten liegen. Kein Ticket nennt sie für später. `sidebar-activity-rows.ts` kann mit `SidebarWorkflowList.vue` umziehen (Ticket 28), `studio-layout.ts` erst, wenn `stores/sidebar.ts` das Studio nicht mehr kennt; das braucht ein Ticket.
+- 2026-12-25, Kriterien belegt auf `f7e1724df` (Prüfstand, Pull Request #3 im Fork, CI-Lauf 51783498278 „Entwurf grün“) und in die Prüfspalte gestellt. Nicht geprüft: macOS, Windows, Abdeckung und CRAP in der CI; `Entwurf grün` gibt keinen Merge frei. Das erste Kriterium ist für zwei der fünf Dateien nur über das zweite erfüllt; ein Ticket für `studio-layout.ts` fehlt weiter.
