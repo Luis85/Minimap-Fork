@@ -18,6 +18,8 @@ Geprüfter Stand: `683a70344` (25. Dezember 2026).
 
 Folgt nach dem Umbau.
 
-## Pushes ins Hauptprojekt
+## Übertrag ins Hauptprojekt
 
-Noch keiner.
+Entscheidung des Nutzers vom 25. Dezember 2026: Die Cloud-Sitzungen bekommen keinen Zugriff auf das Hauptprojekt; eine lokale Sitzung überträgt den freigegebenen Stand. Diese Sitzung pusht darum nicht dorthin. Anleitung: [uebertrag-369.md](uebertrag-369.md), Beschreibung: [pr-369-beschreibung.md](pr-369-beschreibung.md).
+
+Übertragen: noch nichts.
