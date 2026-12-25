@@ -64,3 +64,29 @@ export const withFree = (commit: string, pack: { id: string; [field: string]: un
   packages: [{ id: 'offline', commit, review: { verdict: 'frei', commit } }, pack],
   findings: [{ id: 'K2', package: pack.id, severity: 'P0', title: 'Bon weg', state: 'offen' }]
 })
+
+export const CODE = (name: string) => ({ [`src/${name}.ts`]: 'export {}\n' })
+
+export const RELEASED = { product: 'frei', ux: 'frei', architecture: 'frei' }
+export const free = (commit: string) => ({ verdict: 'frei', commit })
+
+/** Drei Commits: `first` und `cut` stecken im Schnitt, `later` nicht. Dazu ein freies Paket, damit der Schnitt eines hat. */
+export function three(message = 'Kasse aufgeräumt', files: Record<string, string> = CODE('zwei')) {
+  const { at, commit: first } = cutWith(GREEN)
+  const cut = at.commit(files, message)
+  const later = at.commit(CODE('drei'), 'Später')
+  greenOn(at, cut)
+  const judge = (pack: object, more: object = {}) => {
+    lead(at, {
+      packages: [
+        { id: 'offline', commit: first, review: free(first) },
+        { id: 'drucker', ...pack }
+      ],
+      ...more
+    })
+    const seen = look(at, cut, ['--laufdateien'])
+    at.git('branch', '-D', 'factory/kasse/art-director')
+    return { ...seen, pack: seen.of('Paket drucker')[0], beyond: seen.of('Nicht in diesem Commit')[0]?.text }
+  }
+  return { at, first, cut, later, judge }
+}

@@ -69,23 +69,28 @@ Die letzten beiden brauchen `--laufdateien`. Ohne das Wort heißt das Ergebnis `
 
 ### Wenn „frei“ nicht für den letzten Merge gilt
 
-Jeder dieser Wege nennt einen vollen Commit im Schnitt und deckt nur, was bis dahin am Paket kam. Steht danach noch ein Merge in den Laufdateien oder beginnt ein späterer Betreff mit einem Ticket des Pakets oder nennt seinen Branch, besteht es nicht, und der Text nennt die Commits. „hält“ zu einem Commit im Schnitt geht allen vor.
+Jeder dieser Wege nennt einen vollen Commit im Schnitt und deckt nur, was bis dahin am Paket kam. Das gilt auch für „frei“ zum letzten Merge. Was danach kommt, nennt der Text:
+
+- Steht noch ein Merge in den Laufdateien, beginnt ein späterer Betreff mit einem Ticket des Pakets oder nennt er seinen Branch, besteht es nicht.
+- Nennt ein späterer Commit ein Ticket, einen Befund oder das Paket nur lose (`Bon neu (kasse/05)`, `Befund K2 behoben`, `fix(drucker): …`, der Branch `drucker-befunde`), heißt es `nicht geprüft`. Ändert er nur Markdown, hält er nicht auf.
+
+„hält“ zu einem Commit im Schnitt geht allen vor; gilt es einem Stand außerhalb, steht es im Text.
 
 | Lage | Was genügt |
 | --- | --- |
 | Es ist schon übertragen | `release` mit allen drei „frei“ und `delivered`, beide mit demselben vollen Commit. Ein fehlendes oder gekürztes Urteil des Reviews hält dann nicht mehr auf. `delivered` setzt Release Readiness, sobald das Paket den Pull Request erreicht hat; es heißt nicht, dass es in `main` steckt, und der Befehl prüft diese Aussage nicht nach |
 | Sein letzter Merge (`commit`) ist nicht eingetragen | „frei“ des Reviews; jedes seiner Tickets hat einen Merge, oder es hat keine Tickets. Der Text sagt, dass der Merge fehlt |
-| Nur ein Teil steckt darin, der Rest gehört zu einem späteren Meilenstein | ein eigenes Urteil des Reviews über diesen Teil, `cutReview: { "verdict": "frei", "commit": "…" }`. `review` bleibt dem ganzen Paket. Der Text nennt die Commits, die fehlen; offene P0 und P1 des Pakets halten weiter auf |
+| Nur ein Teil steckt darin, der Rest gehört zu einem späteren Meilenstein | ein eigenes Urteil des Reviews über diesen Teil, `cutReview: { "verdict": "frei", "commit": "…" }`. Prüfte das Review den Schnitt als Ganzes, darf es ihn selbst nennen; dann kommt nichts mehr danach. `review` bleibt dem ganzen Paket. Der Text nennt die Commits, die fehlen; offene P0 und P1 des Pakets halten weiter auf |
 
 ### Commits, die ein Ticket nur nennen
 
-Ein Entwurf, eine Einordnung oder ein Abgleich beginnt oft mit einem Ticket, das erst später gebaut wird. Der Befehl nennt dann die Commits. Stimmt es, trägt sie der Merge am Paket ein:
+Ein Entwurf, eine Einordnung oder ein Abgleich beginnt oft mit einem Ticket, das erst später gebaut wird, und mancher Commit nennt ein schon geprüftes Paket nur nebenbei. Der Befehl nennt dann die Commits. Hast du nachgesehen, dass sie am Paket nichts ändern, trägt sie der Merge am Paket ein:
 
 ```sh
 npm run leitstand -- paket bon --nur-genannt <commit> --nur-genannt <commit>
 ```
 
-`namedOnly` gilt nur für dieses Paket und nur für diese Commits; der Hinweis „Nicht in diesem Commit“ nennt sie. Beginnt der Betreff mit einem Ticket des Pakets oder nennt er seinen Branch und ändert der Commit mehr als Markdown und Tests, zählt er trotzdem: Dann steckt ein Teil des Pakets im Schnitt, und der braucht ein Urteil. Gegen die Stufe im Ticket hilft der Eintrag nicht.
+`namedOnly` gilt nur für dieses Paket und nur für diese Commits; sie stehen beim Paket oder, wenn es nicht im Schnitt steckt, im Hinweis „Nicht in diesem Commit“. Beginnt der Betreff mit einem Ticket des Pakets oder nennt er seinen Branch und ändert der Commit mehr als Markdown und Tests, zählt er trotzdem: Dann steckt ein Teil des Pakets im Schnitt, und der braucht ein Urteil. Gegen die Stufe im Ticket hilft der Eintrag nicht.
 
 ### Fehler, die schon in main stecken
 
@@ -95,7 +100,7 @@ Ein P0 oder P1 hält auf, auch wenn der Umbau ihn nicht verursacht hat. Will das
 npm run leitstand -- vorhaben --schon-in-main Hinweis
 ```
 
-Das Review setzt dazu am Befund `"inMain": "kasse/09"`, das Ticket, das ihn behebt. Es muss offen sein und im Schnitt oder auf einem Branch stehen, den `lauf.json` als `stand` oder für einen Fachbereich nennt. Nennen mehrere Dateien den Befund offen mit Schwere, müssen alle dasselbe Ticket nennen. Dann steht er namentlich im Hinweis „Schon in main“. Ohne die Einstellung (`inMainFindings`, Vorgabe „hält auf“), ohne das Feld oder ohne das Ticket hält er auf; was nur im Titel steht, zählt nie. Was der Umbau verursacht oder verschlimmert, bekommt das Feld nicht.
+Das Review setzt dazu am Befund `"inMain": "kasse/09"`, das Ticket, das ihn behebt. Es muss offen sein. Steht es im Schnitt, gilt sein Zustand dort; sonst muss es auf jedem Branch offen sein, der es kennt und den `lauf.json` als `stand` oder für einen Fachbereich nennt. Tragen mehrere Tickets die Nummer, nenn den ganzen Namen. Ein Ticket, das der Schnitt selbst baut, zählt nicht: eines aus einem Paket, das darin steckt, außer alle seine Merges kommen erst später, und eines, das ein Commit im Schnitt laut Betreff bringt. Nennen mehrere Dateien den Befund offen mit Schwere, müssen alle dasselbe Ticket nennen. Dann steht er namentlich im Hinweis „Schon in main“. Ohne die Einstellung (`inMainFindings`, Vorgabe „hält auf“), ohne das Feld oder ohne das Ticket hält er auf; was nur im Titel steht, zählt nie. Was der Umbau verursacht oder verschlimmert, bekommt das Feld nicht.
 
 ### Pakete ohne Commit
 

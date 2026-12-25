@@ -189,11 +189,12 @@ function openVerdict(open: readonly string[], hasPackages: boolean, unread: bool
 function judged({ root, git }: CutRequest, commit: string, base: string, run: RunState): CutCheck[] {
   const { packages, departments } = run.state
   const evidence = evidenceIn(root, git, { base, commit, planned: packages.flatMap(ticketsOf) })
-  const { holding, inMain } = sortFindings(root, commit, run)
+  const { holding, inMain } = sortFindings(root, { git, commit, evidence }, run)
+  const cut = { git, commit, evidence, packages: packages.map(({ id }) => id) }
   const packs = packages.map((pack) => {
     const held = holding.filter(({ finding }) => finding.package === pack.id).map(({ finding }) => finding.id)
-    const found = { held, isExamined: run.examined.has(pack.id) }
-    return { id: pack.id, verdict: packCheck(git, commit, pack, evidence, found) }
+    const found = { held, all: run.examined.get(pack.id) ?? [] }
+    return { id: pack.id, verdict: packCheck(cut, pack, found) }
   })
   const beyond = packs.filter(({ verdict }) => verdict.place === 'nicht im Schnitt')
   const outside = new Set(beyond.map(({ id }) => id))

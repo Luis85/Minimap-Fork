@@ -9,13 +9,14 @@ import { repositoryAt } from '../leitstand/git.ts'
 import { parseJson } from '../leitstand/json.ts'
 import { type Overview, overview } from '../leitstand/rechnen.ts'
 import { type Finding, readStrict, type Run, runSchema } from '../leitstand/schema.ts'
+import { grouped } from '../leitstand/vereinen.ts'
 import { asObject } from '../../src/shared/util/as-object.ts'
 import type { Git } from './git.ts'
 
 export interface RunState {
   state: Overview
-  /** Pakete, zu denen eine Datei einen Befund nennt, auch einen erledigten; `state` kennt nur die offenen. */
-  examined: ReadonlySet<string>
+  /** Je Paket die Kennungen aller Befunde, die eine Datei dazu nennt, auch der erledigten; `state` kennt nur die offenen. */
+  examined: ReadonlyMap<string, string[]>
   /** Fachbereiche, deren Datei sich nicht ganz lesen ließ: Dann fehlt vielleicht ein Befund. */
   unread: string[]
   source: string
@@ -74,6 +75,9 @@ const branchesOf = ({ stand, strands, departments }: Run): string[] => [
   )
 ]
 
+const findingsPerPackage = (findings: readonly Finding[]): Map<string, string[]> =>
+  new Map([...grouped(findings, (one) => one.package || '')].map(([id, all]) => [id, all.map((one) => one.id)]))
+
 /** Liest den Lauf; was daran scheitert, sagt eine `Refusal`. */
 export function readState(root: string, git: Git, now: number, file?: string): RunState {
   const { run, source } = file ? { run: readRun(file).run, source: file } : fromBranch(root, git)
@@ -81,11 +85,7 @@ export function readState(root: string, git: Git, now: number, file?: string): R
   const departments = run.departments.map((entry) => readDepartment(entry, read))
   return {
     state: overview(run, departments, { now }),
-    examined: new Set(
-      [run, ...departments]
-        .flatMap((file) => ('findings' in file ? file.findings : []))
-        .flatMap((one) => one.package || [])
-    ),
+    examined: findingsPerPackage([run, ...departments].flatMap((file) => ('findings' in file ? file.findings : []))),
     // Unter einem falschen Feldnamen zählt auch in `lauf.json` nichts, und gelesen ist es dann nicht.
     unread: [
       ...misnamedInRun(run),

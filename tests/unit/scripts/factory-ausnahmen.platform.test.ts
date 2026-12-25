@@ -3,32 +3,7 @@
 // greift. Wie factory-schnitt.platform.test.ts nur unter POSIX.
 import { describe, expect, it } from 'vitest'
 import type { Shop } from './factory.testutil.ts'
-import { cutWith, GREEN, greenOn, lead, look } from './factory-schnitt.testutil.ts'
-
-const CODE = (name: string) => ({ [`src/${name}.ts`]: 'export {}\n' })
-const RELEASED = { product: 'frei', ux: 'frei', architecture: 'frei' }
-const free = (commit: string) => ({ verdict: 'frei', commit })
-
-/** Drei Commits: `first` und `cut` stecken im Schnitt, `later` nicht. Dazu ein freies Paket, damit der Schnitt eines hat. */
-function three(message = 'Kasse aufgeräumt', files: Record<string, string> = CODE('zwei')) {
-  const { at, commit: first } = cutWith(GREEN)
-  const cut = at.commit(files, message)
-  const later = at.commit(CODE('drei'), 'Später')
-  greenOn(at, cut)
-  const judge = (pack: object, more: object = {}) => {
-    lead(at, {
-      packages: [
-        { id: 'offline', commit: first, review: free(first) },
-        { id: 'drucker', ...pack }
-      ],
-      ...more
-    })
-    const seen = look(at, cut, ['--laufdateien'])
-    at.git('branch', '-D', 'factory/kasse/art-director')
-    return { ...seen, pack: seen.of('Paket drucker')[0], beyond: seen.of('Nicht in diesem Commit')[0]?.text }
-  }
-  return { at, first, cut, later, judge }
-}
+import { CODE, free, RELEASED, three } from './factory-schnitt.testutil.ts'
 
 describe.skipIf(process.platform === 'win32')('Ausnahmen beim Schnitt', { timeout: 120_000 }, () => {
   describe('Ein übertragenes Paket', () => {
@@ -134,6 +109,15 @@ describe.skipIf(process.platform === 'win32')('Ausnahmen beim Schnitt', { timeou
       expect(judge({ ...pack, cutReview: free(cut) }).pack?.state).toBe('bestanden')
     })
 
+    it('nennt ein „hält“ des Reviews zu dem, was nicht im Schnitt steckt', () => {
+      const { first, later, judge } = three()
+      const { result, pack } = judge({ review: { verdict: 'hält', commit: later }, cutReview: free(first) })
+      expect([result, pack?.text]).toEqual([
+        'bestanden',
+        expect.stringContaining(`das Review hält das Paket im Stand ${later.slice(0, 10)}`)
+      ])
+    })
+
     it('lässt seine offenen P0 und P1 weiter aufhalten', () => {
       const { first, later, judge } = three()
       const findings = [{ id: 'K2', package: 'drucker', severity: 'P1', title: 'Bon weg', state: 'offen' }]
@@ -187,6 +171,9 @@ describe.skipIf(process.platform === 'win32')('Ausnahmen beim Schnitt', { timeou
     const bug = { id: 'K7', package: 'offline', severity: 'P1', title: 'Bon doppelt', state: 'offen' }
     const allowed = { inMainFindings: 'Hinweis' }
     const TICKET = '# Bon doppelt\n\n**Status:** ready-for-agent\n'
+    const CLOSED = '# Bon doppelt\n\n**Status:** resolved\n'
+    const FILE = '.scratch/kasse/issues/09-bon-doppelt.md'
+    const marked = { ...bug, inMain: 'kasse/09' }
     const withTicket = (text = TICKET) => three('Tickets', { '.scratch/kasse/issues/09-bon-doppelt.md': text })
     const seen = ({ judge }: ReturnType<typeof three>, more: object) => {
       const { result, of } = judge({ cutNote: 'außerhalb' }, more)
@@ -247,9 +234,65 @@ describe.skipIf(process.platform === 'win32')('Ausnahmen beim Schnitt', { timeou
       })
     })
 
+    it('richtet sich nach dem Schnitt, wenn das Ticket darin steht: Ein älterer Branch macht es nicht wieder offen', () => {
+      const place = three('Tickets', { [FILE]: CLOSED })
+      place.at.git('switch', '-q', '-c', 'pr-12/alt', place.first)
+      place.at.commit({ [FILE]: TICKET }, 'Tickets')
+      place.at.git('switch', '-q', 'pr-12/stand')
+      const more = { ...allowed, stand: 'pr-12/alt', findings: [marked] }
+      expect(seen(place, more)).toMatchObject({
+        result: 'nicht bestanden',
+        open: expect.stringContaining('das Ticket kasse/09 ist im Schnitt geschlossen')
+      })
+    })
+
+    it('verlangt den ganzen Namen, wenn mehrere Tickets die Nummer tragen', () => {
+      const other = '.scratch/kasse/issues/09-anders.md'
+      const place = three('Tickets', { [FILE]: CLOSED, [other]: TICKET })
+      const judged = (inMain: string) => seen(place, { ...allowed, findings: [{ ...bug, inMain }] })
+      expect(judged('kasse/09')).toMatchObject({
+        result: 'nicht bestanden',
+        open: expect.stringMatching(/mehrere Tickets tragen die Nummer kasse\/09.*09-anders.*09-bon-doppelt/)
+      })
+      expect(judged('kasse/09-bon-doppelt').open).toContain('geschlossen')
+      expect(judged('kasse/09-anders').result).toBe('bestanden')
+    })
+
+    it('nimmt kein Ticket, das der Schnitt selbst baut', () => {
+      const place = withTicket()
+      const { first, later } = place
+      const mine = (ticket: object | string, inMain = 'kasse/09') =>
+        place.judge(
+          { commit: first, review: free(first), tickets: [ticket] },
+          { ...allowed, findings: [{ ...bug, inMain }] }
+        )
+      for (const ticket of [
+        'kasse/09',
+        { id: 'kasse/09', merges: [first] },
+        { id: 'kasse/09-bon-doppelt', merges: [] }
+      ]) {
+        const held = mine(ticket)
+        expect(held.result, JSON.stringify(ticket)).toBe('nicht bestanden')
+        expect(held.of('Offene P0 und P1')[0]?.text).toContain('gehört zum Paket drucker, das im Schnitt steckt')
+      }
+      // Der Teil mit diesem Ticket kommt erst später.
+      const tickets = [
+        { id: 'kasse/05', merges: [first] },
+        { id: 'kasse/09', merges: [later] }
+      ]
+      const apart = place.judge({ tickets, cutReview: free(first) }, { ...allowed, findings: [marked] })
+      expect(apart.result).toBe('bestanden')
+    })
+
+    it('nimmt kein Ticket, das ein Commit im Schnitt laut Betreff bringt', () => {
+      const place = three('kasse/09: Bon einmal', { ...CODE('bon'), [FILE]: TICKET })
+      const held = seen(place, { ...allowed, findings: [marked] })
+      expect(held.result).toBe('nicht bestanden')
+      expect(held.open).toContain(`im Schnitt bringt es schon ein Commit (${place.cut.slice(0, 10)})`)
+    })
+
     it('gilt nicht für eine unbekannte Schwere und nicht, wenn ihn jemand ohne das Feld nennt', () => {
       const place = withTicket()
-      const marked = { ...bug, inMain: 'kasse/09' }
       expect(seen(place, { ...allowed, findings: [{ ...marked, severity: 'hoch' }] }).result).toBe('nicht bestanden')
       expect(seen(place, { ...allowed, findings: [marked, bug] }).result).toBe('nicht bestanden')
     })

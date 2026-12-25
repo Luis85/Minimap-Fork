@@ -8,7 +8,7 @@ import { readTicket, splitBlockerId, ticketLocation } from '../../src/shared/wor
 import type { Ticket } from '../../src/shared/workflow/model.ts'
 import { grouped } from '../leitstand/vereinen.ts'
 import type { Git } from './git.ts'
-import { areasIn, idsIn, packagesIn, sameId, wholeWordsIn } from './kennungen-im-text.ts'
+import { areasIn, idsIn, namesInside, packagesIn, sameId, wholeWordsIn } from './kennungen-im-text.ts'
 import { ANY_AREA, looselyNamed, type Named, namedTickets } from './tickets-im-betreff.ts'
 
 /**
@@ -37,8 +37,29 @@ export interface Evidence {
    * ändert mehr als Markdown und Tests, zählt er trotzdem.
    */
   without: (commits: readonly string[]) => Evidence
-  /** Die Commits, die nach `commit` laut Betreff eines dieser Tickets oder das Paket `id` bringen. */
-  laterThan: (commit: string, names: readonly string[], id: string) => string[]
+  /** Die Commits, die nach `commit` mit dem Paket zu tun haben. */
+  laterThan: (commit: string, pack: Sought) => Later
+}
+
+/** Woran ein Commit zu erkennen ist, der ein Paket betrifft. */
+export interface Sought {
+  id: string
+  /** Die Namen seiner Tickets. */
+  tickets: readonly string[]
+  /** Die Kennungen seiner Befunde, auch der erledigten. */
+  findings: readonly string[]
+  /** Die Kennungen aller Pakete. */
+  packages: readonly string[]
+}
+
+/** Spätere Commits zu einem Paket, je einmal. */
+export interface Later {
+  /** Laut Betreff bringen sie das Paket oder eines seiner Tickets. */
+  brought: string[]
+  /** Sie nennen ein Ticket, einen Befund oder das Paket nur lose. */
+  named: string[]
+  /** Dasselbe, aber sie ändern nur Markdown. */
+  text: string[]
 }
 
 interface Change {
@@ -183,14 +204,10 @@ interface Mentions {
   upkeep: readonly Mention[]
 }
 
-function traceOf(
-  text: string,
-  { mentions, upkeep }: Mentions,
-  board: Board,
-  asksStage = true
-): ReturnType<Evidence['traceOf']> {
+/** Was die Commits über ein Ticket sagen, je Nennung, und was seine Stufe sagt; `undefined`, wenn der Name keines ist. */
+function tracesOf(text: string, { mentions, upkeep }: Mentions, board: Board) {
   const name = nameOf(text.toLowerCase())
-  if (!name) return { trace: 'kein Ticket', commits: [] }
+  if (!name) return undefined
   const { id } = name
   const title = name.file?.replace(/\.md$/u, '')
   const files = board.filesOf(id)
@@ -198,17 +215,25 @@ function traceOf(
   const meant = files.filter((one) => !title || one.title === title)
   // Ein Commit, der nur Text ändert, baut nur, was Text bringen soll; sonst nennt er das Ticket höchstens.
   const isDocument = meant.some(({ ticket }) => ticket && isDocumentTicket(ticket))
-  const traces = [...mentions, ...(isDocument ? upkeep : [])].flatMap((one): { trace: Trace; hash?: string }[] => {
+  const traces = [...mentions, ...(isDocument ? upkeep : [])].flatMap((one): { trace: Trace; hash: string }[] => {
     const { hash } = one
     if (one.id !== id) return isBeside(one, id, board) ? [{ trace: 'genannt', hash }] : []
     const same = meansSame(one.title, title, titles)
     const counts = one.brings && (isDocument || !one.isText)
     return [{ trace: counts || same === 'nicht zu finden' ? same : 'genannt', hash }]
   })
-  if (asksStage) traces.push({ trace: byStage(files, title) })
-  const trace = (['gebaut', 'unklar', 'genannt'] as const).find((one) => traces.some((found) => found.trace === one))
+  return { traces, stage: byStage(files, title) }
+}
+
+function traceOf(text: string, told: Mentions, board: Board): ReturnType<Evidence['traceOf']> {
+  const found = tracesOf(text, told, board)
+  if (!found) return { trace: 'kein Ticket', commits: [] }
+  const { traces, stage } = found
+  const trace = (['gebaut', 'unklar', 'genannt'] as const).find(
+    (one) => stage === one || traces.some((each) => each.trace === one)
+  )
   if (!trace) return { trace: 'nicht zu finden', commits: [] }
-  const commits = traces.flatMap((one) => (one.trace === trace && one.hash) || [])
+  const commits = traces.flatMap((one) => (one.trace === trace ? one.hash : []))
   return { trace, commits: [...new Set(commits)] }
 }
 
@@ -245,9 +270,49 @@ interface Read {
   commit: string
 }
 
+/** Ob ein Commit das Paket nennt, ohne dass der Betreff damit beginnt: seinen Namen im Betreff oder irgendwo einen seiner Befunde. */
+function namesLoosely({ subject, body }: Change, { id, tickets, findings, packages }: Sought, read: Read): boolean {
+  const { isTicket } = read.tickets
+  const ids = new Set([...idsIn(subject), ...idsIn(body)])
+  if (findings.some((one) => ids.has(sameId(one)))) return true
+  if (namesInside(wholeWordsIn(subject, isTicket), id, packages)) return true
+  // Weiß niemand, welche Tickets das Paket hat, könnte eines aus dem Bereich mit seinem Namen dazugehören.
+  return !tickets.length && areasIn(subject, isTicket).includes(sameId(id))
+}
+
+/**
+ * Was nach `since` am Paket kam. `ignored` sind die Commits, die es laut Eintrag nur nennen: Lose genannt zählen sie nicht, laut Betreff
+ * gebracht nur dann nicht, wenn sie höchstens Markdown und Tests ändern.
+ */
+function laterThan(read: Read, ignored: ReadonlySet<string>, since: string, pack: Sought): Later {
+  const { changes, told, board, tickets, git, commit } = read
+  const inLater = new Set(git.lines('rev-list', `${since}..${commit}`))
+  const isLater = ({ hash }: { hash: string }): boolean => inLater.has(hash)
+  const mentions = { mentions: told.mentions.filter(isLater), upkeep: told.upkeep.filter(isLater) }
+  const traces = pack.tickets.flatMap((name) => tracesOf(name, mentions, board)?.traces ?? [])
+  const having = (...which: Trace[]) =>
+    new Set(traces.flatMap(({ trace, hash }) => (which.includes(trace) ? hash : [])))
+  const [building, naming] = [having('gebaut', 'unklar'), having('genannt')]
+  const own = sameId(pack.id)
+  const later = changes.filter(isLater)
+  // Tickets, die selbst nur Text bringen, kommen auch in Commits, die sonst nicht zählen.
+  const upkeep = [...building].filter((hash) => !ignored.has(hash) && !later.some((one) => one.hash === hash))
+  const isBrought = ({ hash, subject }: Change): boolean =>
+    building.has(hash) || packagesIn(subject, tickets.isTicket).includes(own)
+  const brought = later.filter((one) => isBrought(one) && !(ignored.has(one.hash) && one.isHarmless))
+  const named = later.filter(
+    (one) => !ignored.has(one.hash) && !isBrought(one) && (naming.has(one.hash) || namesLoosely(one, pack, read))
+  )
+  return {
+    brought: [...brought.map(({ hash }) => hash), ...upkeep],
+    named: named.flatMap(({ hash, isText }) => (isText ? [] : hash)),
+    text: named.flatMap(({ hash, isText }) => (isText ? hash : []))
+  }
+}
+
 /** Beantwortet jede Frage aus den gelesenen Commits; `ignored` sind die, die das Paket laut Eintrag nur nennen. */
 function answers(read: Read, ignored: ReadonlySet<string> = new Set()): Evidence {
-  const { changes, told, board, tickets, git, commit } = read
+  const { changes, told, board, tickets } = read
   const kept = changes.filter(({ hash }) => !ignored.has(hash))
   // Wer Code unter dem Namen des Tickets oder Pakets bringt, nennt es nicht nur.
   const counted = changes.filter(({ hash, isHarmless }) => !ignored.has(hash) || !isHarmless)
@@ -268,17 +333,7 @@ function answers(read: Read, ignored: ReadonlySet<string> = new Set()): Evidence
     namesArea: (id) => areas.has(sameId(id)),
     nameless: () => kept.find((one) => PULL_REQUEST.test(one.subject) && !namesTicket(one, tickets))?.hash,
     without: (commits) => answers(read, new Set([...ignored, ...commits])),
-    laterThan(since, names, id) {
-      const later = new Set(git.lines('rev-list', `${since}..${commit}`))
-      const isLater = ({ hash }: { hash: string }): boolean => later.has(hash)
-      const after = { mentions: mentions.mentions.filter(isLater), upkeep: mentions.upkeep.filter(isLater) }
-      const brought = names.flatMap((name) => {
-        const { trace, commits } = traceOf(name, after, board, false)
-        return trace === 'gebaut' || trace === 'unklar' ? commits : []
-      })
-      const named = counted.filter((one) => isLater(one) && packagesOf([one]).has(sameId(id))).map(({ hash }) => hash)
-      return [...new Set([...brought, ...named])]
-    }
+    laterThan: (since, pack) => laterThan(read, ignored, since, pack)
   }
 }
 

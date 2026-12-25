@@ -2,7 +2,7 @@
 
 The state of a run lives in small JSON files: **one file, one writer, one branch.**
 
-`npm run leitstand -- zeigen` computes the overview from them, `pruefen` names broken fields and contradictions and says what to do. Schema: `scripts/leitstand/schema.ts`; numbers, quota and thresholds: `docs/howto/leitstand.md`.
+`npm run leitstand -- zeigen` computes the overview from them, `pruefen` names broken fields, contradictions, ways out. Schema: `scripts/leitstand/schema.ts`; numbers, quota and thresholds: `docs/howto/leitstand.md`.
 
 They name sessions and cost, so they never enter `stand` or a pull request: history keeps them. No secrets, no transcripts.
 
@@ -54,7 +54,7 @@ They name sessions and cost, so they never enter `stand` or a pull request: hist
 - `processLimits` changes thresholds of the process block for this run. It is computed from the commits of all run files: commit at every change.
 - Only a command writes `quota` (`kontingent`) and `pace` (`antworten`; `vorhaben --tempo` if said in the chat).
 - Agreed limits: `quotaLimit` (percent of the week, else 85), `costLimit` (US dollars).
-- `departments`: when two files state the same field, the later one wins. Order: build, merge, improvement, review, release readiness.
+- `departments`: when two files state the same field, the later wins. Order: build, merge, improvement, review, release readiness.
 
 ## Department
 
@@ -75,10 +75,10 @@ On `factory/<undertaking>/<department>`, in its own worktree: `git worktree add 
 }
 ```
 
-- `state`: `arbeitet`, `wartet`, `angehalten`, `fertig`. `doing`: one sentence the user understands.
+- `state`: `arbeitet`, `wartet`, `angehalten`, `fertig`. `doing`: a sentence the user understands.
 - `handover`: at most ten lines, for the session that takes over; never on the page.
-- `progress` (`{ "M1": { "built": 17 } }`): only for a strand whose milestones name no `tickets`.
-- Update when a stage, owner or your work changes and before ending a turn. Fetch first.
+- `progress` (`{ "M1": { "built": 17, "proven": 2 } }`): only for a strand whose milestones name no `tickets`.
+- Update when a stage, owner or your work changes, before a turn ends. Fetch first.
 
 ## Who writes what
 
@@ -104,7 +104,7 @@ Other papers: findings and check results in full under `.scratch/<area>/reviews/
 
 ## Questions
 
-`{ id, short, text, recommendation, why, blocks, answer }`, only what the user must decide and never what needs the chat (rights, push targets, extra spending, gates, marking ready, merging), in the user's words. The department gives the `id`; a changed question gets a new one. `blocks` names the tickets that wait. If the Art-Director rewords it, the department's text goes into `asks` (`frage --wortlaut`). The owner of the file writes `answer` there and pushes; `pruefen` reminds until then.
+`{ id, short, text, recommendation, why, blocks, answer }`, only what the user must decide and never what needs the chat (rights, push targets, extra spending, gates, marking ready, merging), in the user's words. The department gives the `id`; a changed question gets a new one. `blocks` names the tickets that wait. If the Art-Director rewords it, the department's text goes into `asks` (`frage --wortlaut`). For the user it is answered at once; the file's owner writes `answer` and pushes, `pruefen` reminds.
 
 ## Clicks
 

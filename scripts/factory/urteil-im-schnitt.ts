@@ -21,6 +21,8 @@ export const ticketsOf = ({ tickets }: Pack): string[] =>
 
 export const shorts = (commits: readonly string[]): string => commits.map(short).join(', ')
 
+export const ONLY_NAMED = 'Nennen sie es nur, trag sie am Paket unter namedOnly ein'
+
 /** Jeder Commit, den die Laufdateien zu einem Paket nennen. */
 const commitsOf = ({ commit, review, cutReview, release, delivered, tickets }: Pack): string[] => [
   ...[commit, review?.commit, cutReview?.commit, release?.commit, delivered].flatMap((one) => one ?? []),
@@ -66,6 +68,10 @@ function deliveredWith({ delivered, release }: Pack): string | undefined {
 }
 
 interface Question {
+  /** Die Kennungen der Befunde am Paket, auch der erledigten. */
+  findings: readonly string[]
+  /** Die Kennungen aller Pakete. */
+  packages: readonly string[]
   git: Git
   pack: Pack
   merges: Merges
@@ -73,20 +79,24 @@ interface Question {
 }
 
 /**
- * Was am Paket nach dem Commit `until` noch in den Schnitt kam: eingetragene Merges und Commits, die laut Betreff eines seiner Tickets
- * oder das Paket bringen. Leer, wenn der geprüfte Stand alles deckt.
+ * Das Urteil gilt für den Stand `until`; was am Paket danach noch in den Schnitt kam, deckt es nicht: eingetragene Merges und Commits,
+ * die es laut Betreff bringen. Ob einer, der es nur lose nennt, daran etwas ändert, ist nicht zu sehen.
  */
-function beyond({ git, pack, merges, evidence }: Question, until: string): string[] {
-  const entered = merges.inside.filter((one) => !git.contains(until, one))
-  return [...new Set([...entered, ...evidence.laterThan(until, ticketsOf(pack), pack.id)])]
-}
-
-/** Das Urteil gilt für den Stand `until`; kam danach noch etwas vom Paket in den Schnitt, deckt es das nicht. */
-function covered(question: Question, until: string, text: string): Finding {
-  const { git, evidence, pack, merges } = question
+function covered({ git, pack, merges, evidence, findings, packages }: Question, until: string, text: string): Finding {
   if (!merges.inside.includes(until)) return failed(`${text}; dieser Commit steckt nicht im Schnitt`)
-  const after = beyond({ git, pack, merges, evidence }, until)
-  return after.length ? failed(`${text}; danach kam vom Paket noch ${shorts(after)}, ungeprüft`) : passed(text)
+  const entered = merges.inside.filter((one) => !git.contains(until, one))
+  const later = evidence.laterThan(until, { id: pack.id, tickets: ticketsOf(pack), findings, packages })
+  const after = [...new Set([...entered, ...later.brought])]
+  if (after.length) {
+    const way = later.brought.length ? `. Ändern sie nur Markdown und Tests, trag sie am Paket unter namedOnly ein` : ''
+    return failed(`${text}; danach kam vom Paket noch ${shorts(after)}, ungeprüft${way}`)
+  }
+  const named = later.named.filter((one) => !merges.inside.includes(one))
+  if (named.length)
+    return unknown(
+      `${text}; danach nennen es noch ${shorts(named)}, ob sie es ändern, ist nicht zu sehen. ${ONLY_NAMED}, sonst prüft das Review sie`
+    )
+  return passed(later.text.length ? `${text}; danach nur Text, der es nennt: ${shorts(later.text)}` : text)
 }
 
 /** Tickets, zu denen noch kein Merge eingetragen ist: Dann ist das Paket nicht fertig. */
@@ -107,20 +117,25 @@ function withoutCommit(question: Question): Finding {
   return covered(question, free, `frei für ${short(free)}, ${missing}`)
 }
 
+/** Das „frei“ für den letzten Merge, solange danach nichts mehr vom Paket kam. */
+function byReview(question: Question): Finding {
+  const { git, pack } = question
+  if (!pack.commit) return withoutCommit(question)
+  const judged = reviewOf(git, pack)
+  return judged.state === 'bestanden' ? covered(question, git.commit(pack.commit) ?? '', judged.text) : judged
+}
+
 /** Alles, was die Laufdateien vom Paket nennen, steckt im Schnitt. */
 function whole(question: Question): Finding {
-  const { git, pack } = question
-  const judged = reviewOf(git, pack)
-  if (pack.commit && judged.state === 'bestanden') return judged
-  if (pack.review?.verdict === 'hält') return judged
+  const { pack } = question
+  const judged = byReview(question)
+  if (judged.state === 'bestanden' || pack.review?.verdict === 'hält') return judged
   const delivered = deliveredWith(pack)
-  if (delivered)
-    return covered(
-      question,
-      delivered,
-      `mit allen drei Freigaben übertragen (${short(delivered)}), ohne Urteil des Reviews dazu`
-    )
-  return pack.commit ? judged : withoutCommit(question)
+  if (!delivered) return judged
+  const text = `mit allen drei Freigaben übertragen (${short(delivered)}), ohne Urteil des Reviews dazu`
+  const byDelivery = covered(question, delivered, text)
+  // Kommt keines von beiden durch, gilt der Weg, dem weniger fehlt: Das Review kann jünger sein als die Übertragung.
+  return judged.state === 'nicht geprüft' && byDelivery.state !== 'bestanden' ? judged : byDelivery
 }
 
 const WAY = 'dafür prüft das Review genau diesen Teil (cutReview)'
@@ -131,7 +146,10 @@ function part(question: Question): Finding {
   const missing = merges.outside.length
     ? `nicht darin: ${shorts(merges.outside)}`
     : 'sein letzter Merge ist nicht eingetragen'
-  const text = `steckt nur zum Teil im Schnitt, ${missing}`
+  // `verdictOf` hat ein „hält“ zu einem Commit im Schnitt schon abgewiesen; dieses gilt einem anderen Stand.
+  const refused =
+    pack.review?.verdict === 'hält' ? `; das Review hält das Paket im Stand ${short(pack.review.commit)}` : ''
+  const text = `steckt nur zum Teil im Schnitt, ${missing}${refused}`
   if (!pack.cutReview?.verdict) return failed(`${text}; ${WAY}`)
   if (pack.cutReview.verdict !== 'frei') return failed(`${text}; das Review hält den Teil`)
   const free = freeFor(pack.cutReview)

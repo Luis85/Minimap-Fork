@@ -2,7 +2,17 @@
 import type { Finding } from './ci.ts'
 import { type Git, short } from './git.ts'
 import type { Evidence, Trace } from './tickets-im-schnitt.ts'
-import { failed, mergesIn, type Pack, passed, shorts, ticketsOf, unknown, verdictOf } from './urteil-im-schnitt.ts'
+import {
+  failed,
+  mergesIn,
+  ONLY_NAMED,
+  type Pack,
+  passed,
+  shorts,
+  ticketsOf,
+  unknown,
+  verdictOf
+} from './urteil-im-schnitt.ts'
 
 /** Ob ein Paket im Schnitt steckt, soweit es sich belegen lässt, und was dann dafür oder dagegen spricht. */
 interface Placed extends Finding {
@@ -14,16 +24,16 @@ const unplaced = (text: string): Placed => ({ place: 'unbekannt', ...unknown(tex
 interface Findings {
   /** Die Kennungen der offenen P0 und P1. */
   held: readonly string[]
-  /** Ob es einen gibt oder gab, gleich wie schwer und ob erledigt. */
-  isExamined: boolean
+  /** Die Kennungen aller, gleich wie schwer und ob erledigt. */
+  all: readonly string[]
 }
 
 /**
  * Ob schon jemand an dem Paket gearbeitet hat. `started` fehlt auch, wenn der Bau es zu setzen vergaß; dann verraten es Urteil,
  * Befunde, Freigabe und Übertragung, die erst nach dem Bau kommen.
  */
-const hasBegun = ({ started, review, release, delivered }: Pack, { isExamined }: Findings): boolean =>
-  isExamined || !!(started || review || release || delivered)
+const hasBegun = ({ started, review, release, delivered }: Pack, { all }: Findings): boolean =>
+  all.length > 0 || !!(started || review || release || delivered)
 
 /**
  * Ein Paket ohne Ticket braucht einen Eintrag von Hand. Er ist nur eine Aussage: Gegen einen offenen P0 oder P1 (`held`) zählt er
@@ -100,8 +110,6 @@ function noteText({ cutNote, commit, tickets }: Pack): string | undefined {
   return `der Eintrag „${cutNote}“ zählt nicht, das Paket hat ${commit ? 'einen Commit' : 'Tickets'}`
 }
 
-const ONLY_NAMED = 'Nennen sie es nur, trag sie am Paket unter namedOnly ein'
-
 /** Die Commits, die das Paket laut Eintrag nur nennen, soweit Git sie kennt. */
 const namedIn = (git: Git, { namedOnly }: Pack): string[] => (namedOnly ?? []).flatMap((one) => git.commit(one) ?? [])
 
@@ -135,11 +143,20 @@ function byTickets(git: Git, pack: Pack, evidence: Evidence, found: Findings): P
   return { place: 'nicht im Schnitt', ...passed(notes.filter(Boolean).join('; ')) }
 }
 
+interface Cut {
+  git: Git
+  commit: string
+  evidence: Evidence
+  /** Die Kennungen aller Pakete. */
+  packages: readonly string[]
+}
+
 /** Das Urteil über ein Paket. */
-export function packCheck(git: Git, commit: string, pack: Pack, all: Evidence, found: Findings): Placed {
+export function packCheck({ git, commit, evidence: all, packages }: Cut, pack: Pack, found: Findings): Placed {
   const merges = mergesIn(git, commit, pack)
   if (!merges) return unplaced('Git kennt einen seiner Commits nicht. Erst git fetch')
   const evidence = all.without(namedIn(git, pack))
   if (!merges.inside.length) return byTickets(git, pack, evidence, found)
-  return { place: 'im Schnitt', ...verdictOf({ git, pack, merges, evidence }) }
+  const { state, text } = verdictOf({ git, pack, merges, evidence, packages, findings: found.all })
+  return { place: 'im Schnitt', state, text: [text, namedText(git, pack)].filter(Boolean).join('; ') }
 }
