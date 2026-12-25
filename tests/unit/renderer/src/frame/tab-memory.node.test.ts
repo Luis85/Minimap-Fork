@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { StoredLayout } from '@src/shared/contract/stored-layout'
 import * as v from 'valibot'
 import { MAX_STORED_PANES } from '@src/shared/contract/stored-layout'
-import { storedTabs, type StoredTabs } from '@src/shared/contract/stored-tabs'
+import { rememberedTabs, storedTabs, type StoredTabs } from '@src/shared/contract/stored-tabs'
 import { panes, single, split, type Content, type Layout } from '@src/renderer/src/frame/layout'
 import { resolveWith, type Resolve } from '@src/renderer/src/frame/layout-memory'
 import { initialTabs } from '@src/renderer/src/frame/tabs'
@@ -256,6 +256,13 @@ describe('withRememberedTabs', () => {
 })
 
 describe('restoredPage', () => {
+  it('behält Ansicht und Seite eines Releases über das Gemerkte hinweg (releases/04)', () => {
+    const view: View = { kind: 'features', releases: 'closed', release: '0.1.0.md' }
+    const stored = toStoredTabs(frameOf([{ kind: 'loose', view }]).tabs)
+    const tab = rememberedTabs(JSON.parse(JSON.stringify(stored)))?.tabs.tabs[0]
+    expect(tab?.kind === 'loose' && tab.view.kind === 'page' && restoredPage(tab.view.page)).toEqual(view)
+  })
+
   it('liest bekannte Seiten mit ihren Angaben und verwirft unbekannte', () => {
     const pages: View[] = [
       { kind: 'grid' },
@@ -266,6 +273,8 @@ describe('restoredPage', () => {
       { kind: 'workflows', run: 'r1' },
       { kind: 'workContext', id: 'w' },
       { kind: 'features', epic: 'e' },
+      { kind: 'features', releases: 'closed' },
+      { kind: 'features', releases: 'open', release: '0.1.0.md' },
       { kind: 'board', feature: 'f', epic: 'e' }
     ]
     for (const page of pages) expect(restoredPage(page as never)).toEqual(page)

@@ -32,7 +32,7 @@ Einträge (13): `save`, `create`, `createFromTemplate`, `setArchived`, `createGr
   - Prüfung: standard · Test am Katalog; Test: Dateien vor und nach dem Auflösen gleich · manual
 - [ ] `canvas.save` nimmt `scope`, schreibt nur eine `.canvas` innerhalb des Bereichs und nur gegen den gelesenen Stand. Ein geschriebenes Projektboard meldet `canvas.saved`, ein persönliches nicht.
   - Prüfung: critical · Test je Bereich; Test mit einem Pfad nach außen und einer anderen Endung · manual
-- [ ] Mit `scope: project` antwortet ein Pfad, der im Profil von Minimap liegt, mit `outside`, und nichts wird geschrieben oder gelöscht. Es gilt die Regel aus 12: das aufgelöste Ziel, auch hinter einem Verweis, und auch für den Speicherort aus `ENVIRONMENT.md` und eine Vorlage aus dem Projektindex.
+- [ ] Mit `scope: project` antwortet ein Pfad, der zu den persönlichen Whiteboards im Profil von Minimap führt, mit `outside`, und nichts wird geschrieben oder gelöscht. Es gilt die Regel aus 12: das aufgelöste Ziel, auch hinter einem Verweis, und auch für den Speicherort aus `ENVIRONMENT.md` und eine Vorlage aus dem Projektindex.
   - Prüfung: critical · Test je Weg mit einer Umgebung, die das Profil enthält, und mit einem Verweis ins Profil; Vergleich des Profils vorher und nachher · manual
 - [ ] Neue Boards liegen im Projekt am Speicherort aus `ENVIRONMENT.md`; der Aufrufer nennt nur einen Namen, nie einen Pfad.
   - Prüfung: critical · Test mit eigenem und mit nicht lesbarem Speicherort · manual

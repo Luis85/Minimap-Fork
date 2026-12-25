@@ -34,7 +34,7 @@ export function createWorkflowLibrary(files: EnvironmentFiles, environment: Abso
   async function read(file: string): Promise<DocumentRead> {
     const item = await entries.read(file)
     if ('reason' in item) return failed(file, item.reason)
-    const doc = readWorkflowFile(file, item.text, files.hash.sha256OfText(item.text))
+    const doc = readWorkflowFile(file, item.text, files.hash.sha256OfText)
     if ('reason' in doc) return failed(file, doc.reason)
     return { ...doc, revision: item.version }
   }

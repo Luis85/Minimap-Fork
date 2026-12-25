@@ -38,6 +38,7 @@ const FEATURE_FIELDS = [
   'epic',
   'specHash',
   'autopilot',
+  'withoutFeature',
   'fastlane'
 ] as const satisfies readonly (keyof Feature)[]
 

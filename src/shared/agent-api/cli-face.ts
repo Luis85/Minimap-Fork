@@ -12,13 +12,15 @@
  *   `invalid-input`.
  * - **Bild** (agenten-zugriff/09): Eine Operation mit Bild (`image: true`) verlangt `--out <datei>|-`, eine ohne nimmt
  *   es nicht an; beides ist `invalid-input` vor jeder Frage an die App. Geschrieben wird in `minimap-cli.ts`.
- * - **Ausgabe:** `--json` gibt eine Zeile `{ apiVersion, ok, result | reason }` auf stdout; ohne die Textfassung auf
- *   stdout, einen Grund als Wort aus dem Katalog `src/shared/i18n/` auf stderr.
+ * - **Ausgabe:** `--json` gibt eine Zeile `{ apiVersion, ok, result | reason, detail? }` auf stdout; ohne die
+ *   Textfassung auf stdout, einen Grund als Wort aus dem Katalog `src/shared/i18n/` auf stderr, darunter je Feld der
+ *   Einzelheit (`detail`) eine Zeile.
  * - **Strom** (agenten-zugriff/38): je Element eine Ausgabe wie oben, sofort, bis Strg+C (`minimap-cli-stream.ts`).
  * - **Hilfe:** Form und Grenzen je Feld aus dem JSON-Schema, das Beispiel aus `example` der Operation. Namen von
  *   MCP-Werkzeugen in der Beschreibung (`ecs_inspect`) werden zum Befehl (`minimap ecs inspect`).
  * - **Falsches Feld:** Ohne `--json` nennt `invalid-input` die Felder, die nicht passen, mit dem Namen aus dem Katalog.
- *   Werte und fremde Namen aus der Kommandozeile stehen nie im Text; die Hülle bleibt ohne sie.
+ *   Werte und fremde Namen aus der Kommandozeile stehen nie im Text; die Hülle bleibt ohne sie. Lehnt erst das Tor der
+ *   App die Eingabe nach dem Schema ab, nennt `detail` Feld und Regel (`path`, `rule`), auch in der Hülle.
  * - **Eigene Befehle** (`CLI_OWN_COMMANDS`, agenten-zugriff/32): stehen nicht im Katalog, weil sie den Kern selbst starten
  *   oder beenden (agenten-zugriff/31). `minimap-cli.ts` zweigt für sie vor `parseCli` ab; hier steht nur ihre Hilfe.
  * - **Exitcode:** 0 bei Erfolg, sonst nach der Klasse des Grundes (`REASON_EXIT_CODES`).
@@ -78,7 +80,16 @@ export const kebabOf = (key: string): string => key.replace(/[A-Z]/g, (letter) =
 
 const KINDS: readonly CliFlagKind[] = ['string', 'number', 'integer', 'boolean']
 
-function flagOf(key: string, schema: unknown, required: boolean): CliFlag {
+/** Das Schema eines Felds ohne sein `null`: Ein Flag nennt den Wert, `null` geht nur über die Eingabe als JSON. */
+function withoutNull(schema: unknown): unknown {
+  const options = isRecord(schema) ? schema['anyOf'] : undefined
+  if (!Array.isArray(options)) return schema
+  const [only, ...more] = options.filter((one) => !(isRecord(one) && one['type'] === 'null'))
+  return more.length === 0 ? only : schema
+}
+
+function flagOf(key: string, property: unknown, required: boolean): CliFlag {
+  const schema = withoutNull(property)
   const type = isRecord(schema) ? schema['type'] : undefined
   const kind = KINDS.find((known) => known === type) ?? 'json'
   const choices = isRecord(schema) && Array.isArray(schema['enum']) ? schema['enum'].map(String) : undefined

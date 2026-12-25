@@ -140,6 +140,19 @@ describe('parseCli', () => {
     expect(run('{}', '{}')).toMatchObject({ reason: 'unknown-operation' })
   })
 
+  it('ein Feld, das auch null sein darf, nimmt als Flag den Wert; null geht über die Eingabe als JSON', () => {
+    const words = ['board', 'create-ticket', '--title', 'T', '--type', 'task', '--description', 'D']
+    expect(parseCli(AGENT_OPERATIONS, [...words, '--feature', 'checkout'])).toMatchObject({
+      kind: 'run',
+      input: { feature: 'checkout' }
+    })
+    const loose = { feature: null, title: 'T', type: 'task', description: 'D' }
+    expect(parseCli(AGENT_OPERATIONS, ['board', 'create-ticket', JSON.stringify(loose)])).toMatchObject({
+      kind: 'run',
+      input: loose
+    })
+  })
+
   it('ein unbekannter Befehl ist unknown-operation, eine falsche Eingabe invalid-input', () => {
     expect(parseCli(CATALOG, ['demo', 'weg', '--json'])).toEqual({
       kind: 'refused',

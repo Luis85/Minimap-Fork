@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 98ad45a896c9bfa21bd2fcd6ed6451fcb6400c73320215ea25a768573aa0e164
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 35413c540f5a1019ce349f372ab964a29a1d4fae43ce2aaf188d293012753a4b
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -69,7 +69,7 @@
 // THIS SOFTWARE.
 
 import { createRequire } from "node:module";
-import { readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
+import { lstatSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -125,7 +125,7 @@ function parseWindows(path) {
 	const [whole, server, share] = /^\\\\([^\\]+)\\([^\\]+)(?:\\|$)/.exec(text) ?? [];
 	if (whole !== void 0 && server !== void 0 && share !== void 0 && server !== "?" && server !== ".") return windowsPath(`\\\\${server}\\${share}`, text.slice(whole.length));
 }
-function parse$2(path, platform) {
+function parse$1(path, platform) {
 	if (platform === "win32") return parseWindows(path);
 	const text = platform === "darwin" ? path.normalize("NFC") : path;
 	if (!text.startsWith("/")) return void 0;
@@ -149,8 +149,8 @@ function parse$2(path, platform) {
 * auch wenn APFS meist nicht unterscheidet: Das irrt nur in die sichere Richtung.
 */
 function containsPath(root, candidate, platform) {
-	const outer = parse$2(root, platform);
-	const inner = parse$2(candidate, platform);
+	const outer = parse$1(root, platform);
+	const inner = parse$1(candidate, platform);
 	if (!outer || !inner || outer.root !== inner.root) return false;
 	if (inner.segments.length < outer.segments.length) return false;
 	return outer.segments.every((segment, index) => inner.segments[index] === segment);
@@ -1372,7 +1372,7 @@ function void_(message$1) {
 *
 * @returns The parsed input.
 */
-function parse$1(schema, input, config$1) {
+function parse(schema, input, config$1) {
 	const dataset = schema["~run"]({ value: input }, /* @__PURE__ */ getGlobalConfig(config$1));
 	if (dataset.issues) throw new ValiError(dataset.issues);
 	return dataset.value;
@@ -1575,6 +1575,11 @@ function readCheckPlan(value) {
 	});
 	return result.success ? result.output : void 0;
 }
+
+/** Das Feld in `spec.md`, das das Feature „Ohne Feature“ kennzeichnet, in jeder Sprache der App. */
+const IMPORTED_BUCKET = "imported_bucket";
+/** Der Wert von `imported_bucket` am Feature „Ohne Feature“. */
+const WITHOUT_FEATURE_BUCKET = "without-feature";
 
 /**
 * Bilder an Bug-Tickets (workflow-board/42): was erlaubt ist, wo sie liegen und
@@ -1845,7 +1850,7 @@ function readList(value) {
 	} catch {}
 	return value.replace(/^\[|\]$/g, "").split(",").map((item) => item.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
 }
-/** `**Label:** Wert` oder `Label: Wert` im Text eines Tickets. */
+/** `**Label:** Wert` oder `Label: Wert` im Text eines Tickets, etwa für eine Zeile, die nicht zum Board gehört. */
 function legacyField(body, label) {
 	return new RegExp(`^(?:\\*\\*)?${escapeRegExp(label)}:(?:\\*\\*)?[ \\t]*([^\\n]+)`, "mi").exec(ticketPart(body))?.[1]?.trim();
 }
@@ -1957,6 +1962,8 @@ function readTicket(path, text, hash) {
 		hash
 	};
 }
+/** Ist es das Feature „Ohne Feature“ (releases/09)? Der Wert von `imported_bucket` sagt es, nicht der Titel. */
+const bucketMark = (value) => value.trim() === "without-feature" ? { withoutFeature: true } : {};
 /**
 * `true` in YAML (Kernschema), auch mit einem YAML-Kommentar dahinter (`#` nach Leerraum); alles andere, auch `"true"`,
 * `yes` oder eine Liste, ist aus. Am Anfang verankert, damit viele Leerzeichen den Ausdruck nicht quadratisch bremsen.
@@ -1989,6 +1996,7 @@ function featureInfo(id, spec) {
 		epic,
 		...ideas.length && { ideas },
 		...studioLink(fieldText(frontmatter, "studio")),
+		...bucketMark(fieldText(frontmatter, IMPORTED_BUCKET)),
 		sessions,
 		autopilot: hasMark(frontmatter, "autopilot"),
 		fastlane: hasMark(frontmatter, "fastlane")
@@ -2099,7 +2107,8 @@ function projectFiles(folder) {
 		entries: (path) => inside(path, (target) => statOf(target).isFolder ? visibleEntries(readdirSync(target, { withFileTypes: true }).map((entry) => ({
 			name: entry.name,
 			kind: kindOf(entry)
-		}))) : { reason: "not-folder" })
+		}))) : { reason: "not-folder" }),
+		isLink: (path) => lstatSync(join(root, path), { throwIfNoEntry: false })?.isSymbolicLink() ?? false
 	};
 }
 function statOf(target) {
@@ -2138,64 +2147,8 @@ function readKitHead(text) {
 	};
 }
 
-/** `version` und `hilfe`: über das Kit selbst, ohne das Projekt zu lesen. */
-/** Die Zeilen der Hilfe, auch für einen falschen Aufruf. */
-const helpText = (commands) => {
-	const calls = commands.map(({ name, usage, purpose }) => ({
-		call: `${name} ${usage}`.trim(),
-		purpose
-	}));
-	const width = Math.max(...calls.map(({ call }) => call.length));
-	return [
-		`Aufruf: node ${KIT_FILE} <befehl> [--json]`,
-		"",
-		...calls.map(({ call, purpose }) => `  ${call.padEnd(width)}  ${purpose}`),
-		"",
-		"Exit-Code: 0, 1 bei unlesbaren Dateien oder nach --streng, 2 bei falschem Aufruf. Das Kit liest nur."
-	].join("\n");
-};
-const helpCommand = {
-	name: "hilfe",
-	usage: "",
-	purpose: "Diese Übersicht",
-	arguments: [0, 0],
-	options: {},
-	run: (_call, { commands }) => ({
-		data: { commands: commands.map(({ name, usage, purpose }) => ({
-			name,
-			usage,
-			purpose
-		})) },
-		text: helpText(commands)
-	})
-};
-const versionCommand = {
-	name: "version",
-	usage: "",
-	purpose: "Fassung und Prüfsumme des Kits",
-	arguments: [0, 0],
-	options: {},
-	run(_call, { kit }) {
-		const head = readKitHead(kit);
-		if (!head) return {
-			data: { state: "changed" },
-			text: "Der Kopf der Datei fehlt: Sie ist geändert."
-		};
-		const unchanged = createHash("sha256").update(head.content).digest("hex") === head.checksum;
-		return {
-			data: {
-				version: head.version,
-				checksum: head.checksum,
-				state: unchanged ? "unchanged" : "changed"
-			},
-			text: [
-				`Projekt-Kit, Fassung ${head.version}`,
-				`SHA-256 ab Zeile 2: ${head.checksum}`,
-				`Inhalt: ${unchanged ? "unverändert" : "geändert, passt nicht zur Prüfsumme"}`
-			].join("\n")
-		};
-	}
-};
+/** Wie der Befehl aufgerufen wird, wie in der Hilfe. */
+const callOf = ({ name, usage }) => `${name} ${usage}`.trim();
 
 /**
 * Bausteine des Vertrags zwischen Oberfläche und Hauptprozess. Ein Eintrag
@@ -2597,6 +2550,12 @@ const profileOpenResultSchema = schemaOf()(union([object({
 	version: version$1,
 	profile: optional(agentProfileSchema)
 }), profileRefusalSchema]));
+
+/** Ist der Wert ein Objekt (kein `null`, keine Liste)? Der eine Helfer dafür. */
+const isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** Nach Zeichen, ohne Sprache des Systems: überall dieselbe Reihenfolge. */
+const compareText = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 
 var require_identity = /* @__PURE__ */ __commonJSMin(((exports) => {
 	const ALIAS = Symbol.for("yaml.alias");
@@ -9194,44 +9153,126 @@ var require_dist = /* @__PURE__ */ __commonJSMin(((exports) => {
 }));
 
 var import_dist = require_dist();
-/** Ist der Wert ein Objekt (kein `null`, keine Liste)? Der eine Helfer dafür. */
-const isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
-
-/** Nach Zeichen, ohne Sprache des Systems: überall dieselbe Reihenfolge. */
-const compareText = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+/** Länger liest Minimap keinen Kopf, in Zeichen, wenn der Leser nichts anderes angibt. */
+const MAX_HEAD = 65536;
+/** So viele Schritte darf das Umwandeln der Schlüssel zu Text kosten: je Schlüssel geht `toJS` alle Anker durch. */
+const MAX_KEY_STEPS = 1e6;
+const MERGE = "tag:yaml.org,2002:merge";
+/**
+* So viele Umbrüche, Einrückungen und Kommentare dürfen aufeinander folgen, das sind bis zu 1.000 Leer- oder 500
+* Kommentarzeilen. `yaml` geht eine solche Folge je schließender Ebene und je Kommentar darin wieder durch. Eine
+* Grenze für die Tiefe reicht dafür nicht: Kommentare nach Leerzeilen brauchen keine.
+*/
+const MAX_TRIVIA = 1e3;
+const isTrivia = (lexeme) => /^[ \t\r\n#]/.test(lexeme);
+/**
+* Was der Parser liest, in einem Gang. `undefined` bei einer zu langen Folge von Leer- und Kommentarzeilen und bei
+* einer Direktive (`%TAG`, `%YAML`): Ein Kopf braucht keine, und je Tag und Dokument ginge `yaml` alle `%TAG` durch.
+* Leerzeilen und `%` in einem Wert gehören für den Lexer zum Wert.
+*/
+function tokensOf(yaml) {
+	const parser = new import_dist.Parser();
+	const tokens = [];
+	let trivia = 0;
+	for (const lexeme of new import_dist.Lexer().lex(yaml)) {
+		trivia = isTrivia(lexeme) ? trivia + 1 : 0;
+		if (trivia > MAX_TRIVIA) return void 0;
+		for (const token of parser.next(lexeme)) {
+			if (token.type === "directive") return void 0;
+			tokens.push(token);
+		}
+	}
+	return [...tokens, ...parser.end()];
+}
+const isBare = (node) => !node.tag && !node.anchor;
+const isSimple = (node) => !node || (0, import_dist.isScalar)(node) && isBare(node);
+/**
+* Eine Sammlung nur aus einfachen Werten ohne Tag und Anker, etwa der Schlüssel in `{{path}}`. Erst Sammlungen darin
+* machen `toJS` teuer, je Ebene ein Vielfaches.
+*/
+const isFlat = (key) => isBare(key) && key.items.every((item) => (0, import_dist.isPair)(item) ? isSimple(item.key) && isSimple(item.value) : isSimple(item));
+/** Ein Schlüssel, den kein Kopf braucht: eine Sammlung, die nicht flach ist, oder das Zusammenführen mit `<<`. */
+const isRefused = (key) => (0, import_dist.isCollection)(key) ? !isFlat(key) : (0, import_dist.isScalar)(key) && key.tag === MERGE;
+function hasDuplicates(items) {
+	const keys = items.flatMap((item) => (0, import_dist.isPair)(item) && (0, import_dist.isScalar)(item.key) ? [item.key.value] : []);
+	return new Set(keys).size < keys.length;
+}
+/**
+* Ob sich das Dokument ohne Verweise und abgelehnte Schlüssel umwandeln lässt, und ob es doppelte Schlüssel hat.
+* `undefined` beim ersten abgelehnten Fund. Ein eigener Gang statt `visit`, weil das je Ebene den ganzen Weg kopiert.
+*/
+function inspect(document) {
+	const nodes = [document.contents];
+	let anchors = 0;
+	let written = 0;
+	let duplicates = false;
+	for (const node of nodes) {
+		if ((0, import_dist.isAlias)(node)) return void 0;
+		if (((0, import_dist.isScalar)(node) || (0, import_dist.isCollection)(node)) && node.anchor) anchors++;
+		if ((0, import_dist.isPair)(node)) {
+			if (isRefused(node.key)) return void 0;
+			if ((0, import_dist.isCollection)(node.key)) written++;
+			nodes.push(node.key, node.value);
+		} else if ((0, import_dist.isCollection)(node)) {
+			duplicates ||= hasDuplicates(node.items);
+			for (const item of node.items) nodes.push(item);
+		}
+	}
+	return anchors * written <= MAX_KEY_STEPS ? { duplicates } : void 0;
+}
+/**
+* Das Dokument und seine Daten. `undefined`, wenn der Kopf zu lang oder fehlerhaft ist oder Direktiven, Verweise,
+* `!!merge`, eine zu lange Folge von Leer- und Kommentarzeilen (`MAX_TRIVIA`) oder als Schlüssel eine Sammlung
+* enthält, die nicht flach ist. Tags wie `!!omap`, `!!set` oder `!!binary` gelten als unbekannt: eine Warnung, ihr
+* Wert bleibt Liste, Abschnitt oder Text. `faulty` nennt mit `ignore: 'errors'`, dass der Leser Fehler oder doppelte
+* Schlüssel überging; so liest niemand den Kopf dafür ein zweites Mal.
+*/
+function readYamlHead(yaml, { ignore, schema = "core", maxLength = MAX_HEAD } = {}) {
+	if (yaml.length > maxLength) return void 0;
+	try {
+		const tokens = tokensOf(yaml);
+		if (!tokens) return void 0;
+		const [document, ...more] = new import_dist.Composer({
+			schema,
+			uniqueKeys: false,
+			resolveKnownTags: false,
+			prettyErrors: false,
+			logLevel: "error"
+		}).compose(tokens, true, yaml.length);
+		const found = document && inspect(document);
+		if (!found) return void 0;
+		const faulty = more.length > 0 || document.errors.length > 0 || found.duplicates;
+		if (faulty && ignore !== "errors") return void 0;
+		if (!ignore && document.warnings.length) return void 0;
+		return {
+			document,
+			data: document.toJS({ maxAliasCount: 0 }),
+			faulty
+		};
+	} catch {
+		return;
+	}
+}
 
 /**
-* Liest Markdown mit YAML-Frontmatter sicher (ohne Aliase, Schlüssel einmalig, höchstens 64 KiB) und daraus ein
-* Agentenprofil (erweiterungen/08: zum Kern). Die Inbox liest ihre Gespräche und Nachrichten mit demselben Kopf.
-* Rein und ohne Node, weil das Projekt-Kit dieselben Funktionen bündelt (geteilte-domaene/13).
+* Liest Markdown mit YAML-Frontmatter sicher (ohne Aliase, als Schlüssel höchstens flache Sammlungen, Schlüssel
+* einmalig, höchstens 64 KiB; `readYamlHead`) und daraus ein Agentenprofil (erweiterungen/08: zum Kern). Die Inbox liest
+* ihre Gespräche und Nachrichten mit demselben Kopf. Rein und ohne Node, weil das Projekt-Kit dieselben Funktionen
+* bündelt (geteilte-domaene/13).
 */
 /** `check` prüft die Felder des Kopfs, etwa Version und Schema; ein Grund lehnt das Dokument ab. */
 function readFrontmatter(source, check) {
 	if (new TextEncoder().encode(source).length > 65536) return { reason: "too-large" };
 	const head = splitHead(source);
 	if (!head) return { reason: "invalid-frontmatter" };
-	try {
-		const document = (0, import_dist.parseDocument)(head.yaml, {
-			schema: "core",
-			uniqueKeys: true
-		});
-		if (document.errors.length || document.warnings.length) return { reason: "invalid-frontmatter" };
-		let alias = false;
-		(0, import_dist.visit)(document, { Alias() {
-			alias = true;
-		} });
-		if (alias) return { reason: "invalid-frontmatter" };
-		const data = document.toJS({ maxAliasCount: 0 });
-		if (!isRecord(data)) return { reason: "invalid-frontmatter" };
-		const problem = check(data);
-		if (problem) return problem;
-		return {
-			data,
-			body: head.body.trimEnd()
-		};
-	} catch {
-		return { reason: "invalid-frontmatter" };
-	}
+	const data = readYamlHead(head.yaml)?.data;
+	if (!isRecord(data)) return { reason: "invalid-frontmatter" };
+	const problem = check(data);
+	if (problem) return problem;
+	return {
+		data,
+		body: head.body.trimEnd()
+	};
 }
 function profileVersion(data) {
 	const version = data["schema_version"];
@@ -9338,6 +9379,18 @@ const oneLine = (text) => text.replace(/\s+/gu, " ").trim();
 const heading = (level, text) => `${"#".repeat(level)} ${oneLine(text)}`;
 /** Eine Listenzeile aus Teilen; leere fallen weg. */
 const listLine = (...parts) => `- ${parts.flatMap((part) => part ? oneLine(part) || [] : []).join(" · ")}`;
+/** Bricht einen Satz an Wortgrenzen auf Zeilen von höchstens 80 Zeichen, jede um `indent` eingerückt. */
+function wrapped(text, indent = "") {
+	const lines = [];
+	for (const word of text.split(" ")) {
+		const longer = `${lines.at(-1)} ${word}`;
+		if (lines.length && longer.length <= 80) lines[lines.length - 1] = longer;
+		else lines.push(indent + word);
+	}
+	return lines;
+}
+/** Meint die Angabe diesen angezeigten Namen? Groß und klein zählt nicht. */
+const isNamed = (title, asked) => title.toLowerCase() === asked.toLowerCase();
 
 /** `agenten`: die Agentenprofile unter `.minimap/agents/`, nach derselben Regel wie in der Inbox der App. */
 const RIGHTS = {
@@ -9394,6 +9447,189 @@ const agentsCommand = {
 		};
 	}
 };
+
+/** `version` und `hilfe`: über das Kit selbst, ohne das Projekt zu lesen. */
+/** Die Hilfe für ein Terminal mit 80 Spalten: je Befehl der Aufruf und darunter, was er tut. */
+const helpText = (commands) => [
+	`Aufruf: node ${KIT_FILE} <befehl> [--json]`,
+	"",
+	...commands.flatMap((command) => [`  ${callOf(command)}`, ...wrapped(command.purpose, "      ")]),
+	"",
+	...wrapped("Exit-Code: 0, 1 bei unlesbaren Dateien oder nach --streng, 2 bei falschem Aufruf. Das Kit liest nur.")
+].join("\n");
+const helpCommand = {
+	name: "hilfe",
+	usage: "",
+	purpose: "Diese Übersicht",
+	arguments: [0, 0],
+	options: {},
+	run: (_call, { commands }) => ({
+		data: { commands: commands.map(({ name, usage, purpose }) => ({
+			name,
+			usage,
+			purpose
+		})) },
+		text: helpText(commands),
+		showsNeeds: true
+	})
+};
+const versionCommand = {
+	name: "version",
+	usage: "",
+	purpose: "Fassung und Prüfsumme des Kits",
+	arguments: [0, 0],
+	options: {},
+	run(_call, { kit }) {
+		const head = readKitHead(kit);
+		if (!head) return {
+			data: { state: "changed" },
+			text: "Der Kopf der Datei fehlt: Sie ist geändert."
+		};
+		const unchanged = createHash("sha256").update(head.content).digest("hex") === head.checksum;
+		return {
+			data: {
+				version: head.version,
+				checksum: head.checksum,
+				state: unchanged ? "unchanged" : "changed"
+			},
+			text: [
+				`Projekt-Kit, Fassung ${head.version}`,
+				`SHA-256 ab Zeile 2: ${head.checksum}`,
+				`Inhalt: ${unchanged ? "unverändert" : "geändert, passt nicht zur Prüfsumme"}`
+			].join("\n")
+		};
+	}
+};
+
+/**
+* `ENVIRONMENT.md` beschreibt und konfiguriert die Umgebung eines Projekts (ADR 0038): Frontmatter für das, was
+* Minimap liest, Markdown darunter für Menschen und Agenten. Hier die Felder, ihr Stand und die Gründe.
+*/
+/** Die Datei liegt immer im Wurzelordner der Umgebung. */
+const ENVIRONMENT_FILE = childEntry("", "ENVIRONMENT.md");
+/** Der Ordner der Whiteboards ohne Angabe in der Datei. */
+const DEFAULT_WHITEBOARDS = "Whiteboards";
+/** Die Dokumente, die `docs` nennen kann, in der Folge der Anzeige. */
+const DOC_KEYS = [
+	"product",
+	"glossary",
+	"decisions",
+	"design",
+	"architecture"
+];
+/** Grenzen beim Lesen und Schreiben: Was darüber liegt, gilt als ungültig. */
+const LIMITS = {
+	head: 32768,
+	text: 200,
+	path: 400,
+	setup: 30
+};
+const EMPTY_FIELDS = {
+	name: null,
+	docs: {},
+	backlog: null,
+	whiteboards: null,
+	setup: []
+};
+
+/**
+* Liest die Frontmatter von `ENVIRONMENT.md` (ADR 0038) mit Valibot: Jedes Feld für sich; ein Feld, das nicht
+* taugt, gilt als nicht gesetzt und steht in `invalid`, ohne die übrigen zu verwerfen. Unbekannte Schlüssel bleiben
+* unbeachtet. Rein, ohne Dateizugriff.
+*/
+const text$2 = pipe(string(), trim(), minLength(1), maxLength(LIMITS.text));
+/** Ein Pfad in der Umgebung, relativ, mit `/`; nie nach oben oder absolut. */
+const path = pipe(string(), trim(), minLength(1), maxLength(LIMITS.path), check((value) => !/^([a-zA-Z]:|[\\/])/.test(value) && !value.split(/[\\/]/).includes("..")));
+/** Ein Ordner, in den Minimap schreibt: jeder Name darin so, dass ihn auch Windows kennt. */
+const folder = pipe(path, check((value) => relativePath(value) !== void 0));
+const setup = pipe(array(text$2), maxLength(LIMITS.setup));
+/**
+* Die Daten der Frontmatter als Objekt, oder warum nicht. Aliase und verschachtelte Sammlungen als Schlüssel gelten als
+* unlesbar, eine flache wie in `{{path}}` nicht.
+*/
+function headData(source) {
+	const head = splitHead(source);
+	if (!head) return { problem: "no-head" };
+	if (head.yaml.length > LIMITS.head) return { problem: "too-large" };
+	if (!head.yaml.trim()) return { data: {} };
+	const read = readYamlHead(head.yaml, { ignore: "warnings" });
+	if (!read) return { problem: "unreadable" };
+	const data = read.data ?? {};
+	return isRecord(data) ? { data } : { problem: "unreadable" };
+}
+function docsOf(value) {
+	if (value === void 0) return {
+		docs: {},
+		ok: true
+	};
+	if (!isRecord(value)) return {
+		docs: {},
+		ok: false
+	};
+	const docs = {};
+	let ok = true;
+	for (const key of DOC_KEYS) {
+		if (value[key] === void 0) continue;
+		const parsed = safeParse(path, value[key]);
+		if (parsed.success) docs[key] = parsed.output;
+		else ok = false;
+	}
+	return {
+		docs,
+		ok
+	};
+}
+/** Ein Feld nach seinem Schema; fehlt es, ist es nicht gesetzt und nicht ungültig. */
+function field(schema, value) {
+	if (value === void 0 || value === null) return {
+		value: void 0,
+		ok: true
+	};
+	const parsed = safeParse(schema, value);
+	return parsed.success ? {
+		value: parsed.output,
+		ok: true
+	} : {
+		value: void 0,
+		ok: false
+	};
+}
+/** Liest den Text der Datei. */
+function readEnvironmentText(source) {
+	const head = headData(source);
+	if ("problem" in head) return {
+		kind: "problem",
+		problem: head.problem
+	};
+	const { data } = head;
+	if (data["version"] !== void 0 && data["version"] !== 1) return {
+		kind: "problem",
+		problem: "version"
+	};
+	const name = field(text$2, data["name"]);
+	const backlog = field(path, data["backlog"]);
+	const whiteboards = field(folder, data["whiteboards"]);
+	const steps = field(setup, data["setup"]);
+	const docs = docsOf(data["docs"]);
+	const invalid = [];
+	if (!name.ok) invalid.push("name");
+	if (!docs.ok) invalid.push("docs");
+	if (!backlog.ok) invalid.push("backlog");
+	if (!whiteboards.ok) invalid.push("whiteboards");
+	if (!steps.ok) invalid.push("setup");
+	return {
+		kind: "ok",
+		fields: {
+			name: name.value ?? null,
+			docs: docs.docs,
+			backlog: backlog.value ?? null,
+			whiteboards: whiteboards.value ?? null,
+			setup: steps.value ?? []
+		},
+		invalid,
+		data
+	};
+}
 
 /** Regeln des Boards: Spalte, Blockaden, Zähler und was mit einem Ticket geht. */
 const isClosed = (ticket) => ticket.status === "resolved";
@@ -10031,14 +10267,14 @@ const maxContextBytes = 16777216;
 const extensions = "txt|md|log|csv|tsv|json|xml|html|css|js|ts|vue|py|rs|go|java|yaml|yml|toml|docx|xlsx|png|jpg|jpeg|webp".replace(/[a-z]/g, (letter) => "[" + letter + letter.toUpperCase() + "]");
 const fileName = new RegExp(String.raw`^[^\\/:*?"<>|]+\.(?:${extensions})$`);
 const attachmentName = pipe(string(), maxLength(200), check((name) => Array.from(name).every((char) => char.charCodeAt(0) >= 32)), regex(fileName));
-const text$2 = pipe(string(), maxLength(4 * Math.ceil(maxContextBytes / 3) + 32));
+const text$1 = pipe(string(), maxLength(4 * Math.ceil(maxContextBytes / 3) + 32));
 const attachments = optional(pipe(array(strictObject({
 	name: attachmentName,
-	text: text$2
+	text: text$1
 })), maxLength(8), check((items) => items.reduce((size, item) => size + item.text.length, 0) <= 4 * Math.ceil(maxContextBytes / 3) + 256)));
 const contents = optional(pipe(array(strictObject({
 	index: pipe(number$1(), safeInteger(), minValue(0)),
-	text: text$2
+	text: text$1
 })), maxLength(50)));
 const skillId = pipe(string(), maxLength(128), regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/));
 
@@ -10787,6 +11023,17 @@ function readArea(files, folder, id, board) {
 		if (ticket) board.tickets.push(ticket);
 	}
 }
+/** Könnten die Tickets laut `ENVIRONMENT.md` woanders liegen? Auch eine unlesbare lässt das offen. */
+function mayNameOtherFolder(files, root) {
+	const read = files.text(ENVIRONMENT_FILE);
+	if ("reason" in read) return read.reason !== "missing" || files.isLink(ENVIRONMENT_FILE);
+	const parsed = readEnvironmentText(read.text);
+	if (parsed.kind === "problem" || parsed.invalid.includes("backlog")) return true;
+	const { backlog } = parsed.fields;
+	return backlog !== null && relativePath(backlog) !== root;
+}
+/** Fehlt nur der vorgegebene Basisordner, ist das kein Problem; einer, den das Projekt selbst nennt, müsste da sein. */
+const isFresh = (files, { root, source, problems }, reason) => reason === "missing" && source === "default" && !problems.length && ![root, REPO_CONFIG_PATH].some((path) => files.isLink(path)) && !mayNameOtherFolder(files, root);
 /** Liest das ganze Board; auch für einen Bereich, weil Blocker in anderen stehen können. */
 function readBoard(files) {
 	const read = readConfig(files);
@@ -10796,11 +11043,13 @@ function readBoard(files) {
 		root,
 		areas: [],
 		tickets: [],
+		emptyNote: [],
 		needsMinimap: read.source === "default" ? [LOCAL_COLUMNS] : []
 	};
 	const base = files.entries(root);
 	if ("reason" in base) {
-		board.problems.push({
+		if (isFresh(files, board, base.reason)) board.emptyNote.push(`Keine Tickets gefunden: Der Ordner ${root} fehlt.`);
+		else board.problems.push({
 			file: root,
 			reason: base.reason
 		});
@@ -11128,11 +11377,11 @@ const prInspectionSchema = object({
 	]))
 });
 const short = pipe(string(), nonEmpty(), maxLength(512));
-const text$1 = pipe(string(), maxLength(1e5));
+const text = pipe(string(), maxLength(1e5));
 const tickets = pipe(array(short), maxLength(2e3));
 const fields = {
 	title: short,
-	description: text$1,
+	description: text,
 	tickets,
 	copyPackageTickets: exactOptional(pipe(array(short), maxLength(100)))
 };
@@ -11181,14 +11430,14 @@ const prActionSchema = union([
 		kind: literal("note"),
 		id: short,
 		head: string(),
-		text: pipe(text$1, nonEmpty()),
+		text: pipe(text, nonEmpty()),
 		resolved: exactOptional(boolean())
 	}),
 	object({
 		kind: literal("reply"),
 		id: short,
 		index: pipe(number$1(), integer(), minValue(0)),
-		text: pipe(text$1, nonEmpty())
+		text: pipe(text, nonEmpty())
 	}),
 	object({
 		kind: literal("resolve"),
@@ -11329,22 +11578,15 @@ function claimOf(meta) {
 	return claim.success ? claim.output : null;
 }
 /**
-* Liest eine Akte der Fassung 2 oder 3. Kein Kopf, YAML mit Verweisen oder ein Verstoß gegen das Schema: `undefined`.
-* Fehler im YAML übergeht `logLevel: 'silent'`; dann gilt, was sich lesen ließ.
+* Liest eine Akte der Fassung 2 oder 3. Kein Kopf, einer, den `readYamlHead` ablehnt, oder ein Verstoß gegen das Schema:
+* `undefined`. Fehler im YAML übergeht der Leser; dann gilt, was sich lesen ließ, und `faultyYaml` sagt es.
 */
 function parseRecord(source) {
 	const parts = /^---\n([\s\S]+?)\n---\n([\s\S]*)$/.exec(source.replaceAll("\r\n", "\n"));
 	if (!parts) return;
-	let raw;
-	try {
-		raw = (0, import_dist.parse)(parts[1], {
-			maxAliasCount: 0,
-			logLevel: "silent"
-		});
-	} catch {
-		return;
-	}
-	const parsed = safeParse(recordSchema, raw);
+	const head = readYamlHead(parts[1], { ignore: "errors" });
+	if (!head) return;
+	const parsed = safeParse(recordSchema, head.data);
 	if (!parsed.success) return;
 	const meta = parsed.output;
 	const content = parts[2].trim().replace(/^# [^\n]*(?:\n+|$)/, "").replace(/^`[a-zA-Z0-9._-]+` · [^\n]*\n+/, "");
@@ -11380,8 +11622,9 @@ function parseRecord(source) {
 		},
 		sections,
 		body,
-		blockers: meta.blocked_by.map((blocker) => parse$1(blockerSchema, blocker)),
-		claim: claimOf(meta)
+		blockers: meta.blocked_by.map((blocker) => parse(blockerSchema, blocker)),
+		claim: claimOf(meta),
+		faultyYaml: head.faulty
 	};
 }
 
@@ -11450,7 +11693,11 @@ function infoOf({ item, meta, blockers, claim }, path) {
 	};
 }
 const stageRank = ({ stage }) => stage ? prStages.indexOf(stage) : prStages.length;
-/** Liest jede Akte, nach Stufe und Kennung sortiert. Eine Akte gilt wie in der App nur unter der Kennung, die ihr Dateiname nennt. */
+/**
+* Liest jede Akte, nach Stufe und Kennung sortiert. Eine Akte gilt wie in der App nur unter der Kennung, die ihr
+* Dateiname nennt. Anders als die App nimmt das Kit keine mit Fehlern im YAML: Aus dem lesbaren Rest käme eine falsche
+* Antwort, etwa „nicht bei GitHub“.
+*/
 function readPullRequests(files) {
 	const { found, problems } = folderFiles(files, RECORD_FOLDER, ".md");
 	const pullRequests = [];
@@ -11459,6 +11706,10 @@ function readPullRequests(files) {
 		if ("reason" in record) problems.push({
 			file: file.path,
 			reason: record.reason
+		});
+		else if (record.faultyYaml) problems.push({
+			file: file.path,
+			reason: "invalid-frontmatter"
 		});
 		else if (`${record.item.id}.md` !== file.name) problems.push({
 			file: file.path,
@@ -11477,9 +11728,11 @@ const stateText = ({ state, draft }) => `${stateWords$1[state]}${draft && state 
 const minute = (iso) => `${iso.slice(0, 16).replace("T", " ")} UTC`;
 /** Der Stand der Akte: das Datum des letzten Abgleichs, sonst warum es keins gibt. */
 const syncText = ({ syncedAt, number }) => syncedAt ? `Abgleich ${minute(syncedAt)}` : number === null ? "nur im Projekt, nicht bei GitHub" : "Abgleich ohne Datum";
+/** Die Zeitpunkte der Abgleiche, der älteste zuerst. */
+const syncTimes = (pullRequests) => pullRequests.flatMap((one) => one.syncedAt ?? []).sort();
 /** Der jüngste Abgleich aller Akten. */
 function lastSync(pullRequests) {
-	const syncedAt = pullRequests.flatMap((one) => one.syncedAt ?? []).sort().at(-1) ?? null;
+	const syncedAt = syncTimes(pullRequests).at(-1) ?? null;
 	if (!pullRequests.length) return {
 		syncedAt,
 		text: `Keine Akten unter ${RECORD_FOLDER}. Der lebende Stand von GitHub fehlt.`
@@ -11489,9 +11742,34 @@ function lastSync(pullRequests) {
 		text: `Letzter Abgleich mit GitHub ${syncedAt ? `vom ${minute(syncedAt)}` : "ohne Datum"}. Der lebende Stand von GitHub fehlt.`
 	};
 }
+/**
+* Der jüngste Abgleich aller Akten und der älteste der offenen. Der Text nennt die Spanne der offenen: Ihre Zahlen je
+* Stufe sind so alt wie die älteste, nicht wie die jüngste.
+*/
+function syncSpan(pullRequests) {
+	const last = lastSync(pullRequests);
+	const times = syncTimes(pullRequests.filter(({ state }) => state === "open"));
+	const [from, to] = [times[0], times.at(-1)];
+	if (from === void 0 || to === void 0) return {
+		...last,
+		oldestSyncedAt: null
+	};
+	const [first, latest] = [minute(from), minute(to)];
+	const when = first === latest ? `am ${first}` : `zwischen ${first} und ${latest}`;
+	return {
+		syncedAt: last.syncedAt,
+		oldestSyncedAt: from,
+		text: `Offene Akten mit GitHub abgeglichen ${when}. Der lebende Stand von GitHub fehlt.`
+	};
+}
 /** `#12 Titel`, ohne Nummer nur der Titel. */
 const pullRequestName = ({ number, title }) => number === null ? title : `#${number} ${title}`;
-const blockerLine = ({ ref, kind, reason, since }) => listLine(ref, blockerWords[kind], reason, since && `seit ${since}`);
+/** Der Beginn eines Blockers wie der Abgleich; ohne Uhrzeit oder als freier Text steht er da wie in der Akte. */
+function sinceText(since) {
+	const at = /^\d{4}-\d{2}-\d{2}T/.test(since) ? moment(since) : null;
+	return `seit ${at === null ? since : minute(at)}`;
+}
+const blockerLine = ({ ref, kind, reason, since }) => listLine(ref, blockerWords[kind], reason, since && sinceText(since));
 /** Die offenen Pull Requests, die laut Akte auf etwas warten. */
 const blockedPullRequests = (pullRequests) => pullRequests.filter(({ state, blockers }) => state === "open" && blockers.length > 0);
 
@@ -11525,6 +11803,7 @@ const blockersCommand = {
 			text: [
 				`# Blockierte Tickets (${blocked.length})`,
 				"",
+				...board.emptyNote,
 				...blocked.map((card) => cardLine(card, statusWord(card.status))),
 				...waiting ? [
 					"",
@@ -11549,9 +11828,11 @@ const boardCommand = {
 		const [area] = call.args;
 		return withCards(files, area, (board, cards) => {
 			const wanted = call.text("spalte");
-			const shown = board.config.columns.filter(({ id }) => wanted === void 0 || id === wanted);
+			const all = board.config.columns;
+			const byId = all.filter(({ id }) => wanted === void 0 || id === wanted);
+			const shown = byId.length || wanted === void 0 ? byId : all.filter(({ title }) => isNamed(title, wanted));
 			if (!shown.length) {
-				const known = board.config.columns.map(({ id }) => id).join(", ");
+				const known = all.map(({ id }) => id).join(", ");
 				return notFound$1(board, `die Spalte „${wanted}“`, void 0, ` Spalten: ${known}.`);
 			}
 			const columns = shown.map(({ id, title }) => ({
@@ -11565,150 +11846,22 @@ const boardCommand = {
 					area: area ?? null,
 					columns
 				},
-				text: [`# Board: ${area ?? files.name}`, ...columns.flatMap((column) => [
-					"",
-					`## ${column.title} (${column.tickets.length})`,
-					"",
-					...column.tickets.length ? column.tickets.map((card) => cardLine(card, statusWord(card.status))) : ["leer"]
-				])].join("\n"),
+				text: [
+					`# Board: ${area ?? files.name}`,
+					...board.emptyNote.length ? ["", ...board.emptyNote] : [],
+					...columns.flatMap((column) => [
+						"",
+						`## ${column.title} (${column.tickets.length})`,
+						"",
+						...column.tickets.length ? column.tickets.map((card) => cardLine(card, statusWord(card.status))) : ["leer"]
+					])
+				].join("\n"),
 				problems: board.problems,
 				needsMinimap: board.needsMinimap
 			};
 		});
 	}
 };
-
-/**
-* `ENVIRONMENT.md` beschreibt und konfiguriert die Umgebung eines Projekts (ADR 0038): Frontmatter für das, was
-* Minimap liest, Markdown darunter für Menschen und Agenten. Hier die Felder, ihr Stand und die Gründe.
-*/
-/** Die Datei liegt immer im Wurzelordner der Umgebung. */
-const ENVIRONMENT_FILE = childEntry("", "ENVIRONMENT.md");
-/** Der Ordner der Whiteboards ohne Angabe in der Datei. */
-const DEFAULT_WHITEBOARDS = "Whiteboards";
-/** Die Dokumente, die `docs` nennen kann, in der Folge der Anzeige. */
-const DOC_KEYS = [
-	"product",
-	"glossary",
-	"decisions",
-	"design",
-	"architecture"
-];
-/** Grenzen beim Lesen und Schreiben: Was darüber liegt, gilt als ungültig. */
-const LIMITS = {
-	head: 32768,
-	text: 200,
-	path: 400,
-	setup: 30
-};
-const EMPTY_FIELDS = {
-	name: null,
-	docs: {},
-	backlog: null,
-	whiteboards: null,
-	setup: []
-};
-
-/**
-* Liest die Frontmatter von `ENVIRONMENT.md` (ADR 0038) mit Valibot: Jedes Feld für sich; ein Feld, das nicht
-* taugt, gilt als nicht gesetzt und steht in `invalid`, ohne die übrigen zu verwerfen. Unbekannte Schlüssel bleiben
-* unbeachtet. Rein, ohne Dateizugriff.
-*/
-const text = pipe(string(), trim(), minLength(1), maxLength(LIMITS.text));
-/** Ein Pfad in der Umgebung, relativ, mit `/`; nie nach oben oder absolut. */
-const path = pipe(string(), trim(), minLength(1), maxLength(LIMITS.path), check((value) => !/^([a-zA-Z]:|[\\/])/.test(value) && !value.split(/[\\/]/).includes("..")));
-/** Ein Ordner, in den Minimap schreibt: jeder Name darin so, dass ihn auch Windows kennt. */
-const folder = pipe(path, check((value) => relativePath(value) !== void 0));
-const setup = pipe(array(text), maxLength(LIMITS.setup));
-/** Die Daten der Frontmatter als Objekt, oder warum nicht. Aliase gelten als unlesbar. */
-function headData(source) {
-	const head = splitHead(source);
-	if (!head) return { problem: "no-head" };
-	if (head.yaml.length > LIMITS.head) return { problem: "too-large" };
-	if (!head.yaml.trim()) return { data: {} };
-	try {
-		const document = (0, import_dist.parseDocument)(head.yaml, { uniqueKeys: true });
-		if (document.errors.length) return { problem: "unreadable" };
-		const data = document.toJS({ maxAliasCount: 0 });
-		if (data === null || data === void 0) return { data: {} };
-		return isRecord(data) ? { data } : { problem: "unreadable" };
-	} catch {
-		return { problem: "unreadable" };
-	}
-}
-function docsOf(value) {
-	if (value === void 0) return {
-		docs: {},
-		ok: true
-	};
-	if (!isRecord(value)) return {
-		docs: {},
-		ok: false
-	};
-	const docs = {};
-	let ok = true;
-	for (const key of DOC_KEYS) {
-		if (value[key] === void 0) continue;
-		const parsed = safeParse(path, value[key]);
-		if (parsed.success) docs[key] = parsed.output;
-		else ok = false;
-	}
-	return {
-		docs,
-		ok
-	};
-}
-/** Ein Feld nach seinem Schema; fehlt es, ist es nicht gesetzt und nicht ungültig. */
-function field(schema, value) {
-	if (value === void 0 || value === null) return {
-		value: void 0,
-		ok: true
-	};
-	const parsed = safeParse(schema, value);
-	return parsed.success ? {
-		value: parsed.output,
-		ok: true
-	} : {
-		value: void 0,
-		ok: false
-	};
-}
-/** Liest den Text der Datei. */
-function readEnvironmentText(source) {
-	const head = headData(source);
-	if ("problem" in head) return {
-		kind: "problem",
-		problem: head.problem
-	};
-	const { data } = head;
-	if (data["version"] !== void 0 && data["version"] !== 1) return {
-		kind: "problem",
-		problem: "version"
-	};
-	const name = field(text, data["name"]);
-	const backlog = field(path, data["backlog"]);
-	const whiteboards = field(folder, data["whiteboards"]);
-	const steps = field(setup, data["setup"]);
-	const docs = docsOf(data["docs"]);
-	const invalid = [];
-	if (!name.ok) invalid.push("name");
-	if (!docs.ok) invalid.push("docs");
-	if (!backlog.ok) invalid.push("backlog");
-	if (!whiteboards.ok) invalid.push("whiteboards");
-	if (!steps.ok) invalid.push("setup");
-	return {
-		kind: "ok",
-		fields: {
-			name: name.value ?? null,
-			docs: docs.docs,
-			backlog: backlog.value ?? null,
-			whiteboards: whiteboards.value ?? null,
-			setup: steps.value ?? []
-		},
-		invalid,
-		data
-	};
-}
 
 /** `umgebung`: die Felder von `ENVIRONMENT.md` (ADR 0038). */
 /** Warum die Frontmatter nicht taugt, in den Gründen des Kits; `unreadable` heißt dort: kein gültiges YAML. */
@@ -11808,10 +11961,10 @@ const pullRequestsCommand = {
 	},
 	run(call, { files }) {
 		const wanted = call.text("stufe");
-		const stage = prStages.find((one) => one === wanted);
-		if (wanted !== void 0 && !stage) return { misuse: `Die Stufe „${wanted}“ gibt es nicht. Stufen: ${prStages.join(", ")}.` };
+		const stage = wanted === void 0 ? void 0 : prStages.find((one) => one === wanted) ?? [...prStages, null].find((one) => isNamed(stageTitle(one), wanted));
+		if (wanted !== void 0 && stage === void 0) return { misuse: `Die Stufe „${wanted}“ gibt es nicht. Stufen: ${prStages.join(", ")}.` };
 		const { pullRequests: all, problems } = readPullRequests(files);
-		const shown = all.filter((one) => (!stage || one.stage === stage) && (!call.has("offen") || one.state === "open"));
+		const shown = all.filter((one) => (stage === void 0 || one.stage === stage) && (!call.has("offen") || one.state === "open"));
 		const sync = lastSync(all);
 		return {
 			data: {
@@ -11937,7 +12090,7 @@ const statusCommand = {
 		const records = readPullRequests(files);
 		const open = records.pullRequests.filter(({ state }) => state === "open");
 		const stages = openByStage(open);
-		const sync = lastSync(records.pullRequests);
+		const sync = syncSpan(records.pullRequests);
 		return {
 			data: {
 				project: files.name,
@@ -11950,6 +12103,7 @@ const statusCommand = {
 				pullRequests: {
 					open: open.length,
 					syncedAt: sync.syncedAt,
+					oldestSyncedAt: sync.oldestSyncedAt,
 					stages
 				}
 			},
@@ -11962,6 +12116,7 @@ const statusCommand = {
 				"",
 				"## Tickets je Spalte",
 				"",
+				...board.emptyNote.length ? [...board.emptyNote, ""] : [],
 				...columns.map(({ title, tickets }) => `- ${title}: ${tickets}`),
 				"",
 				`## Offene Pull Requests je Stufe (${open.length})`,
@@ -11971,7 +12126,8 @@ const statusCommand = {
 				sync.text
 			].join("\n"),
 			problems: [...board.problems, ...records.problems],
-			needsMinimap: [...board.needsMinimap, LIVE_GITHUB]
+			needsMinimap: [...board.needsMinimap, LIVE_GITHUB],
+			showsNeeds: true
 		};
 	}
 };
@@ -12055,13 +12211,17 @@ const ticketsCommand = {
 		blockiert: { type: "boolean" }
 	},
 	run: (call, { files }) => withCards(files, call.args[0], (board, all) => {
-		const status = call.text("status")?.toLowerCase();
-		const cards = all.filter((card) => (status === void 0 || card.status === status) && (!call.has("blockiert") || card.blockers.length > 0));
+		const status = call.text("status");
+		const inStatus = all.filter((card) => status === void 0 || isNamed(card.status, status) || isNamed(statusWord(card.status), status));
+		const cards = inStatus.filter(({ blockers }) => !call.has("blockiert") || blockers.length > 0);
+		const known = [...new Set(all.map((card) => statusWord(card.status)))].sort();
 		return {
 			data: { tickets: cards },
 			text: [
 				`# Tickets (${cards.length})`,
 				"",
+				...board.emptyNote,
+				...known.length && !inStatus.length ? [`Den Status „${status}“ hat kein Ticket. Es gibt: ${known.join(", ")}.`] : [],
 				...cards.map((card) => cardLine(card, statusWord(card.status), columnTitle(board, card.column)))
 			].join("\n"),
 			problems: board.problems,
@@ -12402,7 +12562,9 @@ const withTexts = (result) => ({
 		text: words[gap.kind](gap)
 	}))
 });
-const open = ({ criteria }) => criteria.proven < criteria.total ? `Noch ohne Beleg: ${criteria.total - criteria.proven} Kriterien.` : "Alle Kriterien belegt.";
+/** Zahl und Wort, bei genau einem in der Einzahl. */
+const counted = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+const open = ({ criteria }) => criteria.proven < criteria.total ? `Noch ohne Beleg: ${counted(criteria.total - criteria.proven, "Kriterium", "Kriterien")}.` : "Alle Kriterien belegt.";
 /** Die Ausgabe für das Terminal, als Markdown lesbar. */
 function report(result) {
 	const { requirements, gates, coverage, gaps } = result;
@@ -12419,7 +12581,7 @@ function report(result) {
 		`Gates: ${gates.map((g) => `${g.id} ${g.verdict}`).join(", ") || "keine eingetragen"}`,
 		`Wirkung: ${result.outcome ? "eingetragen" : "offen"}`,
 		"",
-		gaps.length ? `## ${gaps.length} Lücken` : `Keine Lücke in der Struktur. ${open(coverage)}`,
+		gaps.length ? `## ${counted(gaps.length, "Lücke", "Lücken")}` : `Keine Lücke in der Struktur. ${open(coverage)}`,
 		...gaps.length ? ["", ...gaps.map((g) => `- ${g.where.startsWith(".scratch/") ? short(g.where) : g.where}: ${g.text}`)] : [],
 		""
 	].join("\n");
@@ -17421,11 +17583,12 @@ const tasks = /* @__PURE__ */ new Map([
 ]);
 const markup = /<!--[^]*?-->|<!\[CDATA\[[^]*?\]\]>|<\?(?!>)[^]*?\?>|<\/([^\p{Cc} "'<>/=]+)[ \t\n]*>|<(?![!?])([^\p{Cc} "'<>/=]+)(?:[ \t\n]+[^\p{Cc} "'<>/=]+[ \t\n]*=[ \t\n]*(?:"[^"<]*"|'[^'<]*'))*[ \t\n]*(\/?)>|[^<&]+|&#?\w+;|([^])/gu;
 const htmlText = /^(?:script|textarea)$/i;
-const foreign = (name, names, depth, top) => names > 256 || depth > 5e3 || top > 1e3 || htmlText.test(name ?? "");
+const foreign = (name, names, depth, top) => names > 256 || depth > 500 || top > 1e3 || htmlText.test(name ?? "");
 /**
 * Lehnt in einem Durchgang ab, woran der Parser quadratisch hängt. `undefined`: kein wohlgeformtes XML.
 * `null`: vielleicht wohlgeformt, aber sicher kein Workflow, denn der kennt gut 20 Elementnamen, hat eine
-* Wurzel und kein `script`; tiefer als 5.000 Ebenen reicht dem Leser der Stapel nicht.
+* Wurzel und kein `script`. Echte Dateien sind rund 5 Ebenen tief; jenseits von 500 sucht der Parser ein Präfix
+* je Element durch alle Ebenen und braucht Sekunden.
 */
 function screen(text) {
 	const open = [];
@@ -17556,10 +17719,16 @@ function diagram(reader, root, processId) {
 		lines
 	};
 }
+/** Kaputtes JSON in `mm:settings` ist ein Fehler im Inhalt, nicht im XML: Der Leser weist ihn als `unsupported` ab. */
 function configuration(reader, e) {
 	const text = reader.attr(e, "mm:settings");
 	if (text === void 0) return {};
-	return { settings: JSON.parse(text) };
+	try {
+		return { settings: JSON.parse(text) };
+	} catch {
+		reader.reject();
+		return {};
+	}
 }
 function readKind(reader, e, kind) {
 	if (kind === "call") return {
@@ -17742,7 +17911,7 @@ function workflowPreview(definition) {
 }
 
 /**
-* Eine Workflow-Datei lesen, ohne Port: aus Dateiname, Text und Prüfsumme wird
+* Eine Workflow-Datei lesen, ohne Port: aus Dateiname, Text und dem SHA-256 des Aufrufers wird
 * das Dokument oder ein Grund. Eine veröffentlichte Fassung ist eingefroren,
 * ihr Name ist die Prüfsumme ihres Textes. Die Bibliothek
 * (`src/main/workflows/library.ts`) liest darüber, und das Projekt-Kit kann es
@@ -17753,11 +17922,17 @@ const frozenName = (file) => file.toLowerCase().endsWith(".published.bpmn");
 const archived = (doc) => doc.settings?.["archived"] === true;
 /** Der einzige gültige Name einer veröffentlichten Fassung mit dieser Prüfsumme. */
 const publicationFile = (digest) => digest + ".published.bpmn";
-/** `digest` ist der SHA-256 von `text` in UTF-8, klein und hex. Er entscheidet nur bei veröffentlichten Fassungen. */
-function readWorkflowFile(file, text, digest) {
+/**
+* Der Text, zu dem der Name einer veröffentlichten Fassung passt: der gelesene oder der mit LF statt CRLF, denn Git für
+* Windows schreibt mit `core.autocrlf` jede Zeile so. `undefined`, wenn keiner passt.
+*/
+const publishedText = (file, text, digestOf) => [text, text.replaceAll("\r\n", "\n")].find((one) => file === publicationFile(digestOf(one)));
+/** `digestOf` gibt den SHA-256 eines Texts in UTF-8, klein und hex. Er entscheidet nur bei veröffentlichten Fassungen. */
+function readWorkflowFile(file, text, digestOf) {
 	const frozen = frozenName(file);
-	if (frozen && file !== publicationFile(digest)) return { reason: "integrity" };
-	const doc = readBpmn(text);
+	const source = frozen ? publishedText(file, text, digestOf) : text;
+	if (source === void 0) return { reason: "integrity" };
+	const doc = readBpmn(source);
 	if ("reason" in doc) return { reason: doc.reason === "xml" || doc.reason === "unsupported" ? doc.reason : "invalid" };
 	if (frozen !== (doc.definition.version !== void 0)) return { reason: "integrity" };
 	return {
@@ -17786,6 +17961,7 @@ const RUNS = {
 	name: "Läufe von Workflows",
 	why: "ihr Zustand liegt nicht im Projektordner"
 };
+const sha256 = (text) => createHash("sha256").update(text).digest("hex");
 const stateWords = {
 	draft: "Entwurf",
 	published: "veröffentlicht",
@@ -17809,15 +17985,14 @@ const workflowsCommand = {
 				refuse(file.path, file);
 				continue;
 			}
-			const revision = createHash("sha256").update(file.text).digest("hex");
-			const read = readWorkflowFile(file.name, file.text, revision);
+			const read = readWorkflowFile(file.name, file.text, sha256);
 			if ("reason" in read) {
 				refuse(file.path, read);
 				continue;
 			}
 			const { id, name, version, archived } = workflowSummary({
 				...read,
-				revision
+				revision: sha256(file.text)
 			});
 			const state = archived ? "archived" : version === void 0 ? "draft" : "published";
 			workflows.push({
@@ -17881,35 +18056,46 @@ const ALWAYS_NEEDS = [
 		why: "sein Zustand liegt nicht im Projektordner"
 	}
 ];
-/** Liest die Angaben hinter dem Befehl nach dessen Optionen. */
+/**
+* Liest die Angaben hinter dem Befehl nach dessen Optionen. `strict` ist aus: Die Sätze von Node sind englisch, darum prüft
+* die Schleife dasselbe an den Teilen und sagt es auf Deutsch.
+*/
 function readCall(command, args) {
-	try {
-		const { values, positionals } = parseArgs({
-			args,
-			options: {
-				...command.options,
-				json: { type: "boolean" }
-			},
-			allowPositionals: true
-		});
-		const [min, max] = command.arguments;
-		if (positionals.length < min || positionals.length > max) return { misuse: `Aufruf: ${command.name} ${command.usage}`.trim() };
-		const given = new Map(Object.entries(values));
-		return {
-			args: positionals,
-			text: (option) => {
-				const value = given.get(option);
-				return typeof value === "string" ? value : void 0;
-			},
-			has: (option) => given.get(option) === true
-		};
-	} catch (error) {
-		return { misuse: `Falsche Option: ${error instanceof Error ? error.message : String(error)}` };
+	const options = {
+		...command.options,
+		json: { type: "boolean" }
+	};
+	const { values, positionals, tokens } = parseArgs({
+		args,
+		options,
+		allowPositionals: true,
+		strict: false,
+		tokens: true
+	});
+	for (const token of tokens) {
+		if (token.kind !== "option") continue;
+		const { name, rawName, value, inlineValue } = token;
+		if (!Object.hasOwn(options, name)) return { misuse: `Die Option ${rawName} gibt es bei ${command.name} nicht.` };
+		const takesText = options[name]?.type === "string";
+		if (!takesText && value !== void 0) return { misuse: `Die Option ${rawName} nimmt keinen Wert.` };
+		if (takesText && (value === void 0 || !inlineValue && /^-./.test(value))) return { misuse: `Die Option ${rawName} braucht einen Wert.` };
 	}
+	const [min, max] = command.arguments;
+	if (positionals.length < min || positionals.length > max) return { misuse: `Aufruf: ${callOf(command)}` };
+	const given = new Map(Object.entries(values));
+	return {
+		args: positionals,
+		text: (option) => {
+			const value = given.get(option);
+			return typeof value === "string" ? value : void 0;
+		},
+		has: (option) => given.get(option) === true
+	};
 }
 function answerOf(argv, files, kit) {
+	if (argv.some((part) => part === "--help" || part === "-h")) return answerOf(["hilfe"], files, kit);
 	const at = argv.findIndex((part) => !part.startsWith("-"));
-	const name = argv[at];
+	const name = argv[at] === "help" ? "hilfe" : argv[at];
 	if (name === void 0) return { misuse: "Der Befehl fehlt." };
 	const command = commands.find((one) => one.name === name);
 	if (!command) {
@@ -17917,11 +18103,15 @@ function answerOf(argv, files, kit) {
 		return { misuse: need ? `${need.name}: Minimap nötig, ${need.why}.` : `Den Befehl „${name}“ gibt es nicht.` };
 	}
 	const call = readCall(command, argv.toSpliced(at, 1));
-	return "misuse" in call ? call : command.run(call, {
+	const answer = "misuse" in call ? call : command.run(call, {
 		files,
 		kit,
 		commands
 	});
+	return "misuse" in answer ? {
+		...answer,
+		call: callOf(command)
+	} : answer;
 }
 /** Steuerzeichen und Zeichen für die Schreibrichtung: Text aus einem fremden Projekt darf das Terminal nicht steuern und keinen anderen vortäuschen. */
 const UNSAFE = /[\p{Cc}\p{Bidi_Control}]/gu;
@@ -17938,7 +18128,13 @@ function runKit(argv, files, kit) {
 	});
 	const answer = answerOf(argv, files, kit);
 	if ("misuse" in answer) {
-		const err = printable(`${answer.misuse}\n\n${helpText(commands)}`);
+		const usage = answer.call === void 0 ? [] : [`Aufruf: ${answer.call}`];
+		const said = usage.includes(answer.misuse) ? [] : [answer.misuse, ""];
+		const err = printable([
+			...said,
+			...usage,
+			`Alle Befehle: node ${KIT_FILE} hilfe`
+		].join("\n"));
 		return {
 			out: json ? print({
 				error: answer.misuse,
@@ -17961,11 +18157,11 @@ function runKit(argv, files, kit) {
 		err: "",
 		exitCode
 	};
-	const unread = problems.map(({ file, reason }) => `- ${file} ${problemWords[reason]}`);
+	const unread = problems.map(({ file, reason }) => listLine(`${file} ${problemWords[reason]}`));
 	const text = [
 		answer.text.trimEnd(),
 		...unread.length ? ["## Nicht lesbar", unread.join("\n")] : [],
-		["Minimap nötig für:", ...needsMinimap.map(({ name, why }) => `- ${name}: ${why}`)].join("\n")
+		...answer.showsNeeds ? [["Minimap nötig für:", ...needsMinimap.map(({ name, why }) => `- ${name}: ${why}`)].join("\n")] : []
 	];
 	return {
 		out: printable(text.join("\n\n")),

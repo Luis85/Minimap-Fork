@@ -154,7 +154,8 @@ await mkdir(artifacts, { recursive: true })
 process.env.MINIMAP_E2E_ARTIFACTS ??= await mkdtemp(join(artifacts, 'run-'))
 console.log(`E2E-Protokolle: ${process.env.MINIMAP_E2E_ARTIFACTS}`)
 process.env.MINIMAP_E2E_NODE = process.execPath
-delete process.env.ELECTRON_RENDERER_URL
+// Nicht `delete`: electron-vite deklariert die Variable `readonly` (über fixtures/serve-cli-entry.mjs in dieser Prüfung).
+Reflect.deleteProperty(process.env, 'ELECTRON_RENDERER_URL')
 // Die Tests prüfen deutsche Texte: Die Sprache des Rechners darf nicht mitspielen.
 process.env.MINIMAP_LANGUAGE = 'de'
 
