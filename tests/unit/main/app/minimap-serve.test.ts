@@ -1,0 +1,185 @@
+/**
+ * `minimap serve` in der CLI (agenten-zugriff/32) mit einem Kern aus dem Test: Wort und Exitcode je Ausgang, Strg+C als
+ * Zeile, und kein Start, wenn schon ein Kern läuft oder ein anderer Befehl kommt.
+ */
+import { EventEmitter } from 'node:events'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { runMinimapCli } from '@src/main/app/minimap-cli'
+import type { ServeParts } from '@src/main/app/minimap-serve'
+import type { AgentDoorClient } from '@src/main/ports/agent-api-door'
+import type { CoreEnd, CoreLauncher } from '@src/main/ports/core-launcher'
+import { coreEventLine } from '@src/shared/agent-api/core-events'
+import { EXAMPLE_OPERATIONS } from '@tests/support/agent-api-example'
+import { deferred } from '@tests/support/deferred'
+
+const closed: AgentDoorClient = { ask: async () => ({ reason: 'app-not-running' }) }
+
+function setup(over: Partial<ServeParts> = {}) {
+  const said: string[] = []
+  const sent: string[] = []
+  const signals = new EventEmitter()
+  const end = deferred<CoreEnd>()
+  const kill = vi.fn(() => end.resolve({ code: null, errors: '' }))
+  let line: (text: string) => void = () => {}
+  const launch = vi.fn<CoreLauncher['launch']>(async (onLine) => {
+    line = onLine
+    return { send: (text) => void sent.push(text), kill, ended: end.promise }
+  })
+  const serve: ServeParts = {
+    launcher: { launch },
+    door: closed,
+    signals,
+    say: { out: (text) => void said.push(`out ${text}`), error: (text) => void said.push(`err ${text}`) },
+    ...over
+  }
+  const run = (argv: string[] = ['serve'], language = 'de') =>
+    runMinimapCli({
+      argv,
+      env: { MINIMAP_LANGUAGE: language },
+      cwd: '/',
+      locale: 'de-DE',
+      door: closed,
+      operations: EXAMPLE_OPERATIONS,
+      serve
+    })
+  const launched = () => vi.waitFor(() => expect(signals.listenerCount('SIGINT')).toBe(1))
+  return { said, sent, signals, kill, launch, run, launched, ended: end.resolve, line: (text: string) => line(text) }
+}
+
+const ready = coreEventLine({ event: 'ready', server: 'on' })
+const nothing = { stdout: '', stderr: '', exitCode: 0 }
+
+afterEach(() => vi.useRealTimers())
+
+describe('minimap serve', () => {
+  it('meldet „bereit“ sofort, bittet den Kern bei Strg+C um sein Ende und endet mit ihm', async () => {
+    const { run, launched, line, said, sent, signals, ended } = setup()
+    const done = run()
+    await launched()
+    line('')
+    line(ready)
+    expect(said).toEqual(['out Kern bereit\n'])
+    expect(sent).toEqual([])
+    signals.emit('SIGINT')
+    expect(sent).toEqual(['stop'])
+    ended({ code: 0, errors: 'Rauschen' })
+    expect(await done).toEqual(nothing)
+    expect(signals.listenerCount('SIGINT') + signals.listenerCount('SIGTERM')).toBe(0)
+  })
+
+  it('sagt, wenn noch etwas läuft, und bleibt mit dem Kern im Vordergrund', async () => {
+    const { run, launched, line, said, sent, signals, ended } = setup()
+    const done = run()
+    await launched()
+    line(ready)
+    signals.emit('SIGINT')
+    line(coreEventLine({ event: 'busy' }))
+    expect(said.at(-1)).toBe('err Es läuft noch etwas, der Kern läuft weiter\n')
+    signals.emit('SIGTERM')
+    expect(sent).toEqual(['stop', 'stop'])
+    ended({ code: 0, errors: '' })
+    expect(await done).toEqual(nothing)
+  })
+
+  it('nennt den ausgeschalteten Server neben „bereit“', async () => {
+    const { run, launched, line, said, ended } = setup()
+    const done = run()
+    await launched()
+    line(coreEventLine({ event: 'ready', server: 'off' }))
+    expect(said).toEqual(['out Kern bereit\n', 'err Server minimap aus\n'])
+    ended({ code: 0, errors: '' })
+    await done
+  })
+
+  it.each(['reply', 'no-answer'])('startet nichts, wenn schon ein Kern läuft (%s)', async (kind) => {
+    const door: AgentDoorClient = {
+      ask: async () => (kind === 'reply' ? { reply: { ok: false } } : { reason: 'no-answer' })
+    }
+    const { run, launch } = setup({ door })
+    expect(await run()).toEqual({ stdout: 'Kern läuft schon\n', stderr: '', exitCode: 0 })
+    expect(launch).not.toHaveBeenCalled()
+  })
+
+  it('war ein anderer Start schneller, läuft der Kern schon', async () => {
+    const ask = vi.fn<AgentDoorClient['ask']>(async () => ({ reply: {} }))
+    ask.mockResolvedValueOnce({ reason: 'app-not-running' })
+    const { run, launched, ended } = setup({ door: { ask } })
+    const done = run()
+    await launched()
+    ended({ code: 0, errors: '' })
+    expect(await done).toMatchObject({ stdout: 'Kern läuft schon\n', exitCode: 0 })
+  })
+
+  it('ohne Programm der App ein Grund und Exitcode 4', async () => {
+    const { run } = setup({ launcher: { launch: async () => ({ reason: 'app-not-found' }) } })
+    expect(await run()).toEqual({
+      stdout: '',
+      stderr: 'Programm der App nicht gefunden (app-not-found)\n',
+      exitCode: 4
+    })
+  })
+
+  it('endet der Kern ohne „bereit“, steht dabei, was das Programm sagte', async () => {
+    const { run, launched, ended } = setup()
+    const done = run(['serve'], 'en')
+    await launched()
+    ended({ code: 1, errors: 'Missing X server\n' })
+    expect(await done).toEqual({
+      stdout: '',
+      stderr: 'core not started (start-failed)\nMissing X server\n',
+      exitCode: 1
+    })
+  })
+
+  it('bleibt die Tür zu, nennt der Befehl ihren Grund, auch wenn der Kern geordnet endet', async () => {
+    const { run, launched, line, ended } = setup()
+    const done = run()
+    await launched()
+    line(coreEventLine({ event: 'closed', reason: 'listen-failed' }))
+    ended({ code: 0, errors: '' })
+    expect(await done).toMatchObject({ stderr: 'lokale Tür nicht geöffnet (listen-failed)\n', exitCode: 1 })
+  })
+
+  it('stürzt der bereite Kern ab, ist das kein Erfolg', async () => {
+    const { run, launched, line, ended } = setup()
+    const done = run()
+    await launched()
+    line(ready)
+    ended({ code: null, errors: '' })
+    expect(await done).toMatchObject({ stderr: 'Kern unerwartet beendet (core-ended)\n', exitCode: 1 })
+  })
+
+  it('wird der Kern nicht rechtzeitig bereit, bittet der Befehl ihn um sein Ende und setzt es dann durch', async () => {
+    const { run, sent, kill } = setup({ readyWithinMs: 5, endWithinMs: 5 })
+    expect(await run()).toMatchObject({ stderr: 'Kern nicht rechtzeitig bereit (start-timeout)\n', exitCode: 1 })
+    expect(sent).toEqual(['stop'])
+    expect(kill).toHaveBeenCalledOnce()
+  })
+
+  it('nimmt keine Angaben an, und --help startet nichts', async () => {
+    const { run, launch } = setup()
+    expect((await run(['serve', '--json'])).exitCode).toBe(2)
+    expect((await run(['serve', 'x'])).exitCode).toBe(2)
+    expect(await run(['serve', '--help'])).toMatchObject({
+      stdout: 'Aufruf: minimap serve\n\nMinimap ohne Fenster starten, Ende mit Strg+C\n',
+      exitCode: 0
+    })
+    expect(launch).not.toHaveBeenCalled()
+  })
+})
+
+describe('die übrigen Befehle ohne laufenden Kern', () => {
+  it.each([
+    ['de', 'Minimap läuft nicht, Start mit „minimap serve“ (app-not-running)\n'],
+    ['en', 'Minimap is not running, start it with "minimap serve" (app-not-running)\n']
+  ])('nennen minimap serve (%s) und starten nichts', async (language, stderr) => {
+    const { run, launch } = setup()
+    expect(await run(['demo', 'peek'], language)).toEqual({ stdout: '', stderr, exitCode: 5 })
+    expect(launch).not.toHaveBeenCalled()
+  })
+
+  it('die Hilfe nennt serve', async () => {
+    const { run } = setup()
+    expect((await run(['--help'])).stdout).toContain('\n  serve      Minimap ohne Fenster starten')
+  })
+})

@@ -14,6 +14,8 @@
  *   es nicht an; beides ist `invalid-input` vor jeder Frage an die App. Geschrieben wird in `minimap-cli.ts`.
  * - **Ausgabe:** `--json` gibt eine Zeile `{ apiVersion, ok, result | reason }` auf stdout; ohne die Textfassung auf
  *   stdout, einen Grund als Wort aus dem Katalog `src/shared/i18n/` auf stderr.
+ * - **Eigene Befehle** (`CLI_OWN_COMMANDS`, agenten-zugriff/32): stehen nicht im Katalog, weil sie den Kern selbst starten
+ *   oder beenden (agenten-zugriff/31). `minimap-cli.ts` zweigt für sie vor `parseCli` ab; hier steht nur ihre Hilfe.
  * - **Exitcode:** 0 bei Erfolg, sonst nach der Klasse des Grundes (`REASON_EXIT_CODES`).
  */
 import * as v from 'valibot'
@@ -28,6 +30,10 @@ import type { RefusalDetail } from './refusal-detail'
 
 /** Die festen Flags des Programms; ein Feld einer Eingabe darf nicht so heißen. */
 export const CLI_FIXED_FLAGS = ['json', 'folder', 'out', 'help'] as const
+
+/** Die Befehle neben dem Katalog, in der Reihenfolge der Hilfe. */
+export const CLI_OWN_COMMANDS = ['serve'] as const
+type CliOwnCommand = (typeof CLI_OWN_COMMANDS)[number]
 
 /** Wie ein Flag seinen Wert liest. */
 type CliFlagKind = 'string' | 'number' | 'integer' | 'boolean' | 'json'
@@ -238,6 +244,7 @@ interface CliWords {
   readonly options: string
   readonly none: string
   readonly fixed: { readonly json: string; readonly folder: string; readonly out: string; readonly help: string }
+  readonly serve: { readonly help: string; readonly ready: string; readonly running: string; readonly busy: string }
   readonly reasons: Readonly<Partial<Record<string, string>>>
 }
 
@@ -297,8 +304,17 @@ function fixedLines(words: CliWords, image = false): string[] {
   ]
 }
 
-/** Die Hilfe: alle Befehle, oder ein Befehl mit seinen Flags. */
-export function cliHelp(catalog: OperationCatalog, words: CliWords, command?: CliCommand): string {
+/** Die Hilfe eines eigenen Befehls (`minimap serve --help`). */
+export const cliOwnHelp = (words: CliWords, name: CliOwnCommand): string =>
+  `${words.usage}: minimap ${name}\n\n${words[name].help}\n`
+
+/** Die Hilfe: alle Befehle, oder ein Befehl mit seinen Flags. `own`: die eigenen Befehle, die dieses Programm kann. */
+export function cliHelp(
+  catalog: OperationCatalog,
+  words: CliWords,
+  command?: CliCommand,
+  own: readonly CliOwnCommand[] = []
+): string {
   if (command) {
     const image = command.operation.image === true
     const usage = [
@@ -319,8 +335,12 @@ export function cliHelp(catalog: OperationCatalog, words: CliWords, command?: Cl
       .concat('\n')
   }
   const commands = cliCommands(catalog)
-  const width = Math.max(0, ...commands.map((entry) => entry.words.join(' ').length))
-  const list = commands.map((entry) => `  ${entry.words.join(' ').padEnd(width)}  ${entry.operation.description}`)
+  const width = Math.max(0, ...[...own, ...commands.map((entry) => entry.words.join(' '))].map((name) => name.length))
+  const line = (name: string, description: string) => `  ${name.padEnd(width)}  ${description}`
+  const list = [
+    ...commands.map((entry) => line(entry.words.join(' '), entry.operation.description)),
+    ...own.map((name) => line(name, words[name].help))
+  ]
   return [
     `${words.usage}: minimap <area> <verb> [--json] [--folder <path>]`,
     '',

@@ -14,6 +14,23 @@ export const agentCli = {
     out: 'Bild in diese Datei, - für stdout',
     help: 'Hilfe'
   },
-  /** Das Bild ließ sich nicht in die Datei aus `--out` schreiben. */
-  reasons: { 'out-failed': 'Bild nicht geschrieben' }
+  /** `minimap serve` (agenten-zugriff/32). */
+  serve: {
+    help: 'Minimap ohne Fenster starten, Ende mit Strg+C',
+    ready: 'Kern bereit',
+    running: 'Kern läuft schon',
+    busy: 'Es läuft noch etwas, der Kern läuft weiter'
+  },
+  reasons: {
+    /** Das Bild ließ sich nicht in die Datei aus `--out` schreiben. */
+    'out-failed': 'Bild nicht geschrieben',
+    'app-not-running': 'Minimap läuft nicht, Start mit „minimap serve“',
+    'app-not-found': 'Programm der App nicht gefunden',
+    'start-failed': 'Kern nicht gestartet',
+    'start-timeout': 'Kern nicht rechtzeitig bereit',
+    'core-ended': 'Kern unerwartet beendet',
+    'listen-failed': 'lokale Tür nicht geöffnet',
+    'access-list-failed': 'lokale Tür nicht geschützt',
+    'file-failed': 'Datei der lokalen Tür nicht geschrieben'
+  }
 }

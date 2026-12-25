@@ -1,0 +1,99 @@
+/**
+ * Adapter „Start des Kerns“ (agenten-zugriff/32): findet das Programm der App neben der CLI, die mit ihr ausgeliefert
+ * wird, und startet es mit `serve` über Pipes.
+ *
+ * Die CLI liegt im Paket unter `bin/` in den Ressourcen (`electron-builder.yml`), das Programm der App von dort aus:
+ * - **Windows:** `resources\bin\minimap.exe` → `Minimap.exe`
+ * - **macOS:** `Minimap.app/Contents/Resources/bin/minimap` → `Minimap.app/Contents/MacOS/Minimap`
+ * - **Linux:** `resources/bin/minimap` → `minimap` (entpackter Ordner; aus einem AppImage heraus ungeprüft)
+ */
+import { spawn } from 'node:child_process'
+import { realpath, stat } from 'node:fs/promises'
+import { posix, win32 } from 'node:path'
+import { createInterface } from 'node:readline'
+import { AGENT_DOOR_VARIABLE } from '../../shared/agent-api/server-identity'
+import { AGENT_TOKEN_VARIABLE, CLIENT_TOKEN_VARIABLE } from '../../shared/agent-api/caller-tokens'
+import type { CoreEnd, CoreLauncher, CoreProcess } from '../ports/core-launcher'
+import type { PlatformId } from '../ports/host-platform'
+
+/** So startet die App: ihr Programm und, was vor `serve` steht (beim Entwickeln der Einstieg). */
+interface AppProgram {
+  file: string
+  args?: readonly string[]
+}
+
+type Environment = Readonly<Record<string, string | undefined>>
+
+interface CoreLauncherOptions {
+  system: PlatformId
+  env: Environment
+  /** Wo das Programm der App liegt; `undefined`, wenn es fehlt. */
+  program: () => Promise<AppProgram | undefined>
+}
+
+/** Der Ort des Programms der App zu dem der CLI, je System. */
+export function appProgramPath(cli: string, system: PlatformId): string {
+  if (system === 'win32') return win32.join(win32.dirname(cli), '..', '..', 'Minimap.exe')
+  const up = posix.join(posix.dirname(cli), '..', '..')
+  return system === 'darwin' ? posix.join(up, 'MacOS', 'Minimap') : posix.join(up, 'minimap')
+}
+
+/** Das Programm der App neben der CLI `cli`; ein Verweis im `PATH` zählt nach seinem Ziel. */
+export async function appProgramBeside(cli: string, system: PlatformId): Promise<AppProgram | undefined> {
+  try {
+    const file = appProgramPath(await realpath(cli), system)
+    return (await stat(file)).isFile() ? { file } : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Was der Kern nicht erbt: `ELECTRON_RUN_AS_NODE` (setzen manche Terminals; damit startete kein Electron), dazu Tür und
+ * Tokens der CLI. Sie gehören dem Aufrufer; geerbt bekäme sie jeder Agent, den der Kern startet.
+ */
+const NOT_INHERITED = ['ELECTRON_RUN_AS_NODE', AGENT_DOOR_VARIABLE, AGENT_TOKEN_VARIABLE, CLIENT_TOKEN_VARIABLE]
+
+export const coreEnvironment = (env: Environment): Record<string, string | undefined> =>
+  Object.fromEntries(Object.entries(env).filter(([name]) => !NOT_INHERITED.includes(name.toUpperCase())))
+
+/** Ohne Anzeige startet Electron unter Linux nur mit diesem Schalter; mit Anzeige kann der Kern später Fenster öffnen. */
+export const displaySwitches = (system: PlatformId, env: Environment): string[] =>
+  system === 'linux' && !env['DISPLAY'] && !env['WAYLAND_DISPLAY'] ? ['--ozone-platform=headless'] : []
+
+/** So viel vom Ende seiner Ausgabe auf stderr nennt die CLI, wenn der Kern nicht startet. */
+const ERRORS_KEPT = 4_000
+
+function start({ file, args = [] }: AppProgram, { system, env }: CoreLauncherOptions, onLine: (line: string) => void) {
+  // Unter Unix in einer eigenen Gruppe: Strg+C geht sonst an CLI und Kern zugleich.
+  const child = spawn(file, [...args, 'serve', ...displaySwitches(system, env)], {
+    env: coreEnvironment(env),
+    stdio: ['pipe', 'pipe', 'pipe'],
+    detached: system !== 'win32',
+    windowsHide: true
+  })
+  let errors = ''
+  child.stderr.setEncoding('utf8').on('data', (chunk: string) => void (errors = (errors + chunk).slice(-ERRORS_KEPT)))
+  createInterface({ input: child.stdout }).on('line', onLine)
+  // Der Kern kann enden, während eine Zeile unterwegs ist.
+  child.stdin.on('error', () => {})
+  const ended = new Promise<CoreEnd>((resolve) => {
+    // Kein Start: Dann kommt kein `close`.
+    child.once('error', (error) => resolve({ code: null, errors: error.message }))
+    child.once('close', (code) => resolve({ code, errors }))
+  })
+  return {
+    send: (line) => void child.stdin.write(`${line}\n`),
+    kill: () => void child.kill('SIGKILL'),
+    ended
+  } satisfies CoreProcess
+}
+
+export function coreLauncher(options: CoreLauncherOptions): CoreLauncher {
+  return {
+    async launch(onLine) {
+      const program = await options.program()
+      return program ? start(program, options, onLine) : { reason: 'app-not-found' }
+    }
+  }
+}

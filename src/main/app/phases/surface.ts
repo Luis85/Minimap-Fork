@@ -20,7 +20,7 @@ import type { WindowPhase } from './windows'
 import type { WorkPhase } from './work'
 
 export function composeSurface(
-  { parts, shell, failure, late }: Start,
+  { parts, shell, failure, serve, late }: Start,
   base: Base,
   core: ProviderPhase,
   window: WindowPhase,
@@ -86,6 +86,9 @@ export function composeSurface(
       ...{ hosted, tray, windows, registry, startupStatus, quitting, orphans: sandboxes.orphans },
       schemes: { files, previewTickets, images, userExtensions },
       workflow: { files, board, boardConfig, appFiles, log },
+      ...(serve && {
+        served: () => serve.ready({ stop: quitting.requestIfQuiet, serverOn: settings.get('mcpServerMinimap') })
+      }),
       routeRequests: () => routeRequests({ parts, base, core, window, work, router, preview, hosted, appMenu }),
       menuParts: {
         ...{ menus: parts.menus, platform, appFiles, settings, opener, broadcast, diagnostics, host: system },

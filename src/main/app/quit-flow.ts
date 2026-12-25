@@ -95,6 +95,11 @@ interface QuitFlow {
    * ein vorgemerkter Neustart gilt dann nicht mehr).
    */
   readonly request: (cancelled?: () => void) => void
+  /**
+   * Beendet die App nur, wenn es nichts zu fragen gibt (`quiet`); sonst geschieht nichts, und die Antwort ist `false`.
+   * Für den Kern ohne Fenster, der niemanden fragen kann (agenten-zugriff/32).
+   */
+  readonly requestIfQuiet: () => boolean
   /** Die Rückfrage ist durch: Ein Fenster, das jetzt zugeht, fragt nicht mehr selbst. */
   readonly isQuitting: () => boolean
 }
@@ -264,6 +269,12 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
     request(cancelled) {
       if (cancelled) requesters.push(cancelled)
       quit()
+    },
+    requestIfQuiet() {
+      if (phase !== 'idle') return phase !== 'asking'
+      if (!quiet()) return false
+      quit()
+      return true
     },
     isQuitting: () => phase !== 'idle' && phase !== 'asking'
   }

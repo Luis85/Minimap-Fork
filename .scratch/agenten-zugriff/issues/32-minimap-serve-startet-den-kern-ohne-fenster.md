@@ -32,3 +32,6 @@ Befehle außerhalb des Katalogs zweigen vor `parseCli` ab wie `ecs` (`src/main/a
   - Prüfung: review · Messung im E2E unter Windows, macOS und Linux, Wert im Kommentar des Tickets · manual
 
 ## Comments
+
+- 2026-12-25: Zeit bis „Kern bereit“ unter Linux (4 Kerne, 15 GB, Testbau `out-e2e`, CLI unter Node 24 in einem Pseudo-Terminal, fünf Läufe): 977, 1197, 1296, 1333 und 1408 ms, vom Start der CLI bis zur Zeile. Drei davon ohne Anzeige mit `--ozone-platform=headless`, zwei unter `xvfb-run`. Offen: Windows, macOS und das gebaute Paket. Der Fall `tests/e2e/eigenschaften/kern-ohne-fenster.e2e.mjs` schreibt den Wert auf jedem System ins Protokoll des Laufs.
+- 2026-12-25: Abweichung von „zweigen vor `parseCli` ab wie `ecs`“: `ecs` geht seit studio-ecs/35 durch `parseCli`; nur `serve` zweigt vorher ab. Endet die CLI, beendet sich der Kern, sobald nichts mehr läuft (E256). Läuft beim ersten Strg+C noch etwas, beendet er nichts und meldet das als Wort. Das zweite Strg+C und das geschlossene Terminal bei laufender Session bleiben 33.

@@ -10,7 +10,8 @@ vi.mock('@src/main/app/compose', () => ({ compose }))
 vi.mock('@src/main/app/host-parts', () => ({
   hostParts: () => ({}),
   hostShell: { info: () => ({ packaged: true }), exit },
-  prepareAutopilotProcess: () => {}
+  prepareAutopilotProcess: () => {},
+  prepareServeProcess: () => ({ onLine: () => {}, onEnd: () => {}, onSignal: () => {}, say: () => {} })
 }))
 
 const argv = process.argv
@@ -35,4 +36,14 @@ it('ecs ohne laufende App: der Grund des Tors auf stdout, Exitcode 5, kein Fenst
   expect(exit).toHaveBeenCalledWith(5)
   expect(said.join('')).toContain('"reason":"app-not-running"')
   expect(compose).not.toHaveBeenCalled()
+})
+
+it('serve baut die App zusammen, aber als Kern ohne Fenster (agenten-zugriff/32)', async () => {
+  vi.resetModules()
+  process.argv = ['Minimap', 'serve', '--ozone-platform=headless']
+  await import('@src/main/index')
+  expect(compose).toHaveBeenCalledExactlyOnceWith(expect.anything(), expect.anything(), {
+    doorChanged: expect.any(Function),
+    ready: expect.any(Function)
+  })
 })

@@ -103,7 +103,7 @@ describe('minimap', () => {
     const door = memoryAgentDoor().client
     expect(await run(door, ['demo', 'echo', '--text', 'a'])).toEqual({
       stdout: '',
-      stderr: 'Minimap läuft nicht (app-not-running)\n',
+      stderr: 'Minimap läuft nicht, Start mit „minimap serve“ (app-not-running)\n',
       exitCode: 5
     })
     expect((await run(door, ['demo', 'echo', '--text', 'a', '--json'])).stdout).toBe(
@@ -119,7 +119,10 @@ describe('minimap', () => {
       locale: 'en-US',
       operations: EXAMPLE_OPERATIONS
     })
-    expect(result).toMatchObject({ exitCode: 5, stderr: 'Minimap is not running (app-not-running)\n' })
+    expect(result).toMatchObject({
+      exitCode: 5,
+      stderr: 'Minimap is not running, start it with "minimap serve" (app-not-running)\n'
+    })
   })
 
   it('Exitcode je Klasse: Eingabe 2, Zugriff 3, nicht da 4', async () => {
@@ -323,7 +326,7 @@ describe('minimap ecs (studio-ecs/35)', () => {
     ]) {
       expect(await cli(door, ['ecs', ...argv]), argv.join(' ')).toEqual({
         stdout: '',
-        stderr: 'Minimap läuft nicht (app-not-running)\n',
+        stderr: 'Minimap läuft nicht, Start mit „minimap serve“ (app-not-running)\n',
         exitCode: 5
       })
     }
