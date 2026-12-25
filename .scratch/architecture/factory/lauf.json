@@ -758,7 +758,8 @@
       "text": "Du lässt Minimap ohne Fenster dauerhaft als Dienst des Systems laufen und hältst den Dienst an. Soll Minimap dann auch enden, wenn gerade ein Agent arbeitet oder etwas ungespeichert ist?",
       "recommendation": "Ja. Du hast das Ende ausdrücklich verlangt, und nach einer kurzen Frist beendet das System Minimap ohnehin hart.",
       "why": "Entschieden ist bisher nur das Abmelden und Herunterfahren. Ein geordnetes Ende ist besser als ein hartes.",
-      "blocks": "nichts, bis dahin wartet Minimap auf laufende Arbeit"
+      "blocks": "nichts, bis dahin wartet Minimap auf laufende Arbeit",
+      "answer": "Empfehlung angenommen („ja, beide Empfehlungen annehmen“ im Chat, 25.12.)."
     },
     {
       "id": "beschaedigte-akte",
@@ -766,7 +767,8 @@
       "text": "Die Akte eines Pull Requests ist beschädigt, etwa durch einen Tippfehler, oder eine Angabe steht doppelt darin. Soll Minimap den Pull Request weiter anzeigen, aber nichts daran speichern, bis die Datei repariert ist?",
       "recommendation": "Ja, auch bei doppelten Angaben. Minimap nennt den Grund, und die Datei bleibt, wie sie ist.",
       "why": "Heute speichert Minimap trotzdem und verliert dabei Angaben ohne ein Wort.",
-      "blocks": "nichts, gebaut wird nach der Empfehlung"
+      "blocks": "nichts, gebaut wird nach der Empfehlung",
+      "answer": "Empfehlung angenommen („ja, beide Empfehlungen annehmen“ im Chat, 25.12.)."
     }
   ],
   "summary": {
