@@ -57,7 +57,7 @@ async function computer() {
         link
       }),
       pullHandover: () => ({ hand, asked }),
-      branches: { advance, pushed }
+      branches: { advance, pushed, fetch: async () => undefined }
     }
   })
   const { sources, sessions, provider, chat } = parts
