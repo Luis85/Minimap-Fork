@@ -15,3 +15,5 @@ Entscheidungen zu einzelnen Befunden:
 - **Je Lieferung** steht im Urteil, welche offenen Branches sie enthält.
 - **Alle bestätigten Befunde** stehen in der Datei des Pakets, auch jeder P2; in die Nachricht kommen höchstens fünf P2.
 - `belegung.md` endet mit diesem Stand; offene P0 und P1 stehen in `.scratch/architecture/factory/review.json`.
+- **E279 (Nutzer, 15:24 UTC):** Ein P0 oder P1, der schon in `main` steckt, hält keinen Schnitt auf; er bekommt ein Ticket und steht in der Freigabe als offen. Was der Umbau verursacht oder verschlimmert, hält.
+- **E280 (Nutzer, 15:24 UTC):** Kleine Behebungen und reine Dokumente dürfen mit grünen Prüfungen vor dem Urteil in den Stand, nicht während eines Schnitts und nie bei geänderten Kriterien oder Entscheidungen. Geprüft wird danach.
