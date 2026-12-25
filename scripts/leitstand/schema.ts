@@ -60,8 +60,13 @@ const question = object({
 
 const ticket = v.union([name, object({ id: name, merges: list(text) })], 'Ticket als „bereich/07“ oder Objekt mit id')
 
+/** Was mit einem P0 oder P1 geschieht, der schon in `main` steckt und ein Ticket hat; ohne Angabe hält er auf. */
+export const IN_MAIN_FINDINGS = ['hält auf', 'Hinweis'] as const
+
 /** Warum an einem Paket weder Commit noch Ticket steht; von Hand gesetzt, gelesen von `npm run factory -- schnitt`. */
 export const CUT_NOTES = ['ohne Ticket', 'außerhalb'] as const
+
+const verdict = object({ verdict: v.nullish(v.picklist(['frei', 'hält'], '„frei“ oder „hält“')), commit })
 
 const pack = object({
   id: name,
@@ -71,7 +76,11 @@ const pack = object({
   commit: v.nullish(commit),
   tickets: v.nullish(v.array(ticket, 'Liste')),
   cutNote: v.nullish(v.picklist(CUT_NOTES, CUT_NOTES.map((one) => `„${one}“`).join(' oder '))),
-  review: v.nullish(object({ verdict: v.nullish(v.picklist(['frei', 'hält'], '„frei“ oder „hält“')), commit })),
+  review: v.nullish(verdict),
+  /** Das Urteil des Reviews über den Teil, der in einem Schnitt steckt, wenn das Paket erst später fertig wird. */
+  cutReview: v.nullish(verdict),
+  /** Commits, die ein Ticket des Pakets nennen, es aber nicht bauen. */
+  namedOnly: v.nullish(v.array(commit, 'Liste')),
   release: v.nullish(object({ commit, product: released, ux: released, architecture: released })),
   delivered: v.nullish(commit)
 })
@@ -88,6 +97,8 @@ const finding = object({
   owner: v.nullish(text),
   /** Gegen welche Regel er verstößt: So fällt auf, was sich wiederholt. */
   rule: v.nullish(text),
+  /** Das Ticket zu einem Fehler, der schon in `main` steckt; setzt, wer die Schwere nennt. */
+  inMain: v.nullish(text),
   state: v.nullish(text)
 })
 
@@ -173,6 +184,7 @@ export const runSchema = object({
   pace: v.nullish(v.picklist(PACES, PACES.map((one) => `„${one}“`).join(' oder '))),
   staleHours: v.nullish(v.pipe(v.number('Zahl ab 0'), v.minValue(0, 'Zahl ab 0'))),
   maxUnreviewed: v.nullish(count),
+  inMainFindings: v.nullish(v.picklist(IN_MAIN_FINDINGS, IN_MAIN_FINDINGS.map((one) => `„${one}“`).join(' oder '))),
   /** Ab so viel Prozent der Woche des Abos beginnt nichts Neues; ohne Angabe gilt die Vorgabe in `kontingent-sicht.ts`. */
   quotaLimit: v.nullish(v.pipe(v.number(SHARE), v.minValue(1, SHARE), v.maxValue(100, SHARE))),
   /** Vereinbarte Kosten in US-Dollar: Ab drei Vierteln beginnt nichts Neues, bei der ganzen Summe hält alles an. */

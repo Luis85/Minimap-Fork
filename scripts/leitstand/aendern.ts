@@ -8,7 +8,7 @@ import { Refusal } from './dateien.ts'
 import { safePath, safeRef } from './git.ts'
 import { parseJson } from './json.ts'
 import { questionId } from './fragen.ts'
-import { CUT_NOTES, FINDING_STATES, PACES, SEVERITIES } from './schema.ts'
+import { CUT_NOTES, FINDING_STATES, IN_MAIN_FINDINGS, PACES, SEVERITIES } from './schema.ts'
 
 type Raw = Record<string, unknown>
 export interface Field {
@@ -423,6 +423,11 @@ export const CHANGES: Readonly<Record<string, Change>> = {
       tempo: { key: 'pace', label: 'Tempo', oneOf: PACES },
       'veraltet-nach': { key: 'staleHours', label: 'Stunden bis zur Warnung vor altem Stand', type: 'number' },
       ungeprueft: { key: 'maxUnreviewed', label: 'so viele Pakete dürfen auf Prüfung warten', type: 'number' },
+      'schon-in-main': {
+        key: 'inMainFindings',
+        label: 'was P0 und P1 tun, die schon in main stecken',
+        oneOf: IN_MAIN_FINDINGS
+      },
       wochengrenze: {
         key: 'quotaLimit',
         label: 'Prozent der Woche des Abos, ab denen nichts Neues beginnt',
@@ -493,6 +498,13 @@ export const CHANGES: Readonly<Record<string, Change>> = {
     tickets: { key: 'tickets', label: 'Tickets', type: 'list', example: 'kasse/04,kasse/05' },
     schnitt: { key: 'cutNote', label: 'Eintrag für den Schnitt', oneOf: CUT_NOTES },
     pruefung: { key: 'review', label: 'Prüfung', type: 'json', example: '{"verdict":"frei","commit":"…"}' },
+    teilpruefung: {
+      key: 'cutReview',
+      label: 'Prüfung des Teils im Schnitt',
+      type: 'json',
+      example: '{"verdict":"frei","commit":"…"}'
+    },
+    'nur-genannt': { key: 'namedOnly', label: 'Commits, die es nur nennen', type: 'list' },
     freigabe: {
       key: 'release',
       label: 'Freigabe',
@@ -507,6 +519,7 @@ export const CHANGES: Readonly<Record<string, Change>> = {
     schwere: { key: 'severity', label: 'Schwere', oneOf: SEVERITIES },
     wer: { key: 'owner', label: 'zuständiger Fachbereich' },
     regel: { key: 'rule', label: 'verletzte Regel' },
+    'schon-in-main': { key: 'inMain', label: 'Ticket zum Fehler in main', example: 'kasse/09' },
     zustand: { key: 'state', label: 'Zustand', oneOf: FINDING_STATES }
   }),
   geschafft: {

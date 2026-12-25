@@ -53,6 +53,21 @@ describe('Ein Befund in mehreren Dateien', () => {
   })
 })
 
+it('nennt einen Fehler nur dann schon in main, wenn es jeder sagt, der ihn offen mit einer Schwere nennt', () => {
+  const bug = { id: 'K7', package: 'offline', severity: 'P1', title: 'Bon doppelt', owner: 'bau' }
+  const inMain = (...parts: object[]) =>
+    overview(
+      RUN,
+      parts.map((one, at) => file(`datei-${at}`, { findings: [one] })),
+      { now: NOW }
+    ).findings[0]?.inMain
+  const marked = { ...bug, inMain: 'kasse/09' }
+  expect(inMain(marked, { id: 'K7', state: 'in Arbeit' })).toBe('kasse/09')
+  expect(inMain(marked, bug)).toBeUndefined()
+  expect(inMain(bug, { id: 'K7', state: 'in Arbeit', inMain: 'kasse/09' })).toBeUndefined()
+  expect(inMain(marked, { ...marked, inMain: 'kasse/10' })).toBeUndefined()
+})
+
 it('meldet eine Stufe, die es nicht gibt, statt sie zu übergehen', () => {
   const odd = { findings: [{ id: 'K6', severity: 'p0', owner: 'bau' }] }
   expect(overview(RUN, [file('bau', odd)], { now: NOW }).warnings).toEqual(['Befund K6 hat eine unbekannte Stufe: p0'])

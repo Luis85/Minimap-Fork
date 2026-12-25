@@ -89,6 +89,12 @@ function isClosed(told: Told): boolean {
   return states.includes('erledigt') && states.every((state) => UNDERWAY.includes(state))
 }
 
+/** Dass ein Fehler schon in `main` steckt, zählt nur, wenn es jeder sagt, der den Befund offen mit einer Schwere nennt. */
+function inMainOf(open: readonly Finding[]): string | undefined {
+  const [first, ...others] = open.filter(isRated).map(({ inMain }) => inMain || undefined)
+  return others.every((one) => one === first) ? first : undefined
+}
+
 /**
  * Der offene Befund aus seinen Teilen. Es gilt die schwerste offene Schwere, und wer sie nennt, beschreibt ihn. Ist jede
  * Schwere schon erledigt, gilt die schwerste davon.
@@ -99,7 +105,8 @@ function settled(told: Told): Finding {
   const yields = (one: Finding): boolean => isRated(one) && one.severity !== valid
   // Der spätere Teil gilt: erst Erledigtes, dann die leichteren Schweren, jeweils die schwerste zuletzt.
   const weaker = [done, open.filter(yields)].flatMap((part) => heaviestFirst(part).toReversed())
-  return joined([...weaker.map((one) => ({ ...one, state: undefined })), ...open.filter((one) => !yields(one))])
+  const parts = [...weaker.map((one) => ({ ...one, state: undefined })), ...open.filter((one) => !yields(one))]
+  return { ...joined(parts), inMain: inMainOf(open) }
 }
 
 const titlesIn = (findings: readonly Finding[]): string[] => distinct(findings.map(({ title }) => title))

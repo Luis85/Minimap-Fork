@@ -119,6 +119,21 @@ const cases: Case[] = [
     leaves: { packages: [{ id: 'bon', cutNote: 'ohne Ticket' }] }
   },
   {
+    args: ['paket', 'bon', '--teilpruefung', '{"verdict":"frei","commit":"abc1234"}', '--nur-genannt', 'abc1235'],
+    says: 'Paket „bon“ angelegt: Prüfung des Teils im Schnitt, Commits, die es nur nennen.',
+    leaves: { packages: [{ cutReview: { verdict: 'frei', commit: 'abc1234' }, namedOnly: ['abc1235'] }] }
+  },
+  {
+    args: ['befund', 'K7', '--schwere', 'P1', '--schon-in-main', 'kasse/09'],
+    says: 'Befund „K7“ angelegt: Schwere, Ticket zum Fehler in main.',
+    leaves: { findings: [{ id: 'K7', severity: 'P1', inMain: 'kasse/09' }] }
+  },
+  {
+    args: ['vorhaben', '--schon-in-main', 'Hinweis'],
+    says: 'Vorhaben geändert: was P0 und P1 tun, die schon in main stecken.',
+    leaves: { inMainFindings: 'Hinweis' }
+  },
+  {
     args: ['befund', 'K1', '--titel', 'Bon fehlt', '--schwere', 'P1', '--wer', 'bau', '--zustand', 'in Arbeit'],
     says: 'Befund „K1“ angelegt: Titel, Schwere, zuständiger Fachbereich, Zustand.',
     leaves: { findings: [{ id: 'K1', title: 'Bon fehlt', severity: 'P1', owner: 'bau', state: 'in Arbeit' }] }
@@ -378,6 +393,7 @@ describe('Fehler', () => {
     [['frage', 'weg', '--entfernen'], 1, 'Frage „weg“ gibt es nicht.'],
     [['meilenstein', 'bau/1', '--gebaut', 'viele'], 1, 'gebaut: erwartet eine Zahl'],
     [['vorhaben', '--tempo', 'schnell'], 1, 'tempo: möglich sind weiter, abschliessen, anhalten'],
+    [['vorhaben', '--schon-in-main', 'egal'], 1, 'schon-in-main: möglich sind hält auf, Hinweis'],
     [['aendern'], 1, 'Die Eingabe ist kein gültiges JSON.'],
     [['geschafft'], 1, 'Es fehlt ein Satz'],
     [['frage'], 1, 'Die Kennung (id) fehlt'],
