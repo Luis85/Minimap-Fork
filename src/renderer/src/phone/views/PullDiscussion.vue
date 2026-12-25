@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Die Kommentare aus GitHub, der älteste zuerst, im Wortlaut als reiner Text. */
+/** Die Kommentare der Plattform, der älteste zuerst, im Wortlaut als reiner Text. */
 import type { RemotePullView } from '../../../../shared/remote/pulls'
 import { useRemoteText } from '../composables/use-remote-text'
 import PullComment from './PullComment.vue'
@@ -9,7 +9,7 @@ const t = useRemoteText()
 </script>
 
 <template>
-  <p v-if="!comments?.items.length" class="empty">{{ comments ? t.pulls.noComments : t.pulls.noGithub }}</p>
+  <p v-if="!comments?.items.length" class="empty">{{ comments ? t.pulls.noComments : t.pulls.notRead }}</p>
   <template v-else>
     <p v-if="comments.total > comments.items.length" class="quiet">
       {{ t.pulls.newest(comments.items.length, comments.total) }}

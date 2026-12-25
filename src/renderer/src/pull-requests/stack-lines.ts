@@ -1,6 +1,7 @@
 /** Was eine Zeile des Stapels in Worten sagt (workflows/90). */
 import type { ClaimReason } from '../../../shared/pull-request-claim'
 import { pullRequestClaimTexts, type PullRequestClaimTexts } from '../../../shared/i18n/pull-request-claims'
+import { githubOf } from '../../../shared/pr-platform'
 import type { PullRequest } from '../../../shared/pull-requests'
 import type { StackSubject, StackWork } from '../../../shared/workflows/autopilots/stack-view'
 import { currentLanguage } from '../composables/use-i18n'
@@ -15,7 +16,7 @@ export function titleOf(
   featureName: (row: StackSubject) => string
 ): string {
   if (row.pull === undefined) return featureName(row)
-  const title = row.own && items.find(({ github }) => github?.number === row.pull)?.title
+  const title = row.own && items.find((item) => githubOf(item)?.number === row.pull)?.title
   return [pullRequestClaimTexts[currentLanguage()].pull(row.pull), title].filter(Boolean).join(' · ')
 }
 

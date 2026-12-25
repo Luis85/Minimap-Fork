@@ -50,6 +50,9 @@ export const follow = defineOperation({
 
 export const EXAMPLE_OPERATIONS = [echo, peek] as const
 
+/** Die zwei festen Werkzeuge, die `tools/list` immer zuletzt nennt (agenten-zugriff/41). */
+export const FIXED_TOOLS = ['search-catalog', 'call-operation']
+
 export const U = absolutePath('/u')
 export const agentId = v.parse(agentIdSchema, 'minimap')
 export const clientId = v.parse(clientIdSchema, 'codex-1')

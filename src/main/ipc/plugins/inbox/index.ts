@@ -241,13 +241,16 @@ function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxWithContra
     )
     // Ticketläufe der Umgebung, die auf eine benannte Entscheidung warten (agent-driven-interactions/22).
     const decisions = services.autopilotDecisions?.follow(root)
-    if (inboxCoordinator) void inboxBackground.change(inboxCoordinator, root, () => active)
+    const background =
+      inboxCoordinator &&
+      inboxDelivery.follow(inboxCoordinator, root, (found) => inboxBackground.opened(found, () => active))
     return {
       dispose() {
         active = false
         activity?.dispose()
         attention.dispose()
         decisions?.dispose()
+        background?.dispose()
       }
     }
   }
@@ -267,7 +270,9 @@ function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxWithContra
       writer: services.inboxWriter
     }),
     // Der mitgelieferte Agent antwortet in den Chats der Inbox (agents-actors-and-personas/71).
-    ...(inboxCoordinator && { agentChats: inboxAgentChats({ coordinator: inboxCoordinator, files: core.files }) }),
+    ...(inboxCoordinator && {
+      agentChats: inboxAgentChats({ coordinator: inboxCoordinator, files: core.files, delivery: inboxDelivery })
+    }),
     // Die blockierende Frage eines Autopilot-Laufs meldet den Lauf an (agent-driven-interactions/22, Q94).
     ...(services.autopilotDecisions && {
       decisionWaits: autopilotDecisionWaits({

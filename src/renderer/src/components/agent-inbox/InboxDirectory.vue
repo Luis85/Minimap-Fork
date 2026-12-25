@@ -209,6 +209,7 @@ input[type='search'] {
 .state[data-state='brain-failed'],
 .state[data-state='delivery-failed'],
 .state[data-state='behavior-invalid'],
+.state[data-state='halted'],
 .state[data-state='journal-unavailable'] {
   color: var(--red);
 }

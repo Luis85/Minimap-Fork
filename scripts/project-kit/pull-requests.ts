@@ -10,6 +10,7 @@ import {
   type RecordClaim,
   type RecordContent
 } from '../../src/shared/pull-request-record'
+import { githubOf } from '../../src/shared/pr-platform'
 import { prStages } from '../../src/shared/pull-requests'
 import type { Need } from './command'
 import type { Problem, ProjectFiles } from './files'
@@ -77,18 +78,30 @@ function moment(value: unknown): string | null {
   return Number.isNaN(at) ? null : new Date(at).toISOString()
 }
 
+const stateOf = ({ merged, closed }: RecordContent['item']): PullRequestInfo['state'] =>
+  merged ? 'merged' : closed ? 'closed' : 'open'
+
+/** Was der Abgleich von GitHub eintrug; ohne Pull Request dort die leeren Werte. */
+function githubInfo(item: RecordContent['item']): Pick<PullRequestInfo, 'number' | 'url' | 'draft' | 'markers'> {
+  const github = githubOf(item)
+  if (!github) return { number: null, url: null, draft: false, markers: [] }
+  const { number, url, draft, labels } = github
+  return { number, url: url || null, draft, markers: labels.filter((label) => !label.startsWith('stage:')) }
+}
+
 function infoOf({ item, meta, blockers, claim }: RecordContent, path: string): PullRequestInfo {
+  const { number, url, draft, markers } = githubInfo(item)
   return {
     id: item.id,
     title: item.title,
-    number: item.github?.number ?? null,
-    url: item.github?.url || null,
-    state: item.merged ? 'merged' : item.closed ? 'closed' : 'open',
-    draft: item.github?.draft ?? false,
+    number,
+    url,
+    state: stateOf(item),
+    draft,
     stage: item.stage,
     assignees: item.assignees,
     contributors: item.contributors ?? [],
-    markers: item.github?.labels.filter((label) => !label.startsWith('stage:')) ?? [],
+    markers,
     claim,
     branch: item.branch,
     base: item.base,
@@ -105,7 +118,8 @@ const stageRank = ({ stage }: PullRequestInfo): number => (stage ? prStages.inde
 /**
  * Liest jede Akte, nach Stufe und Kennung sortiert. Eine Akte gilt wie in der App nur unter der Kennung, die ihr
  * Dateiname nennt. Anders als die App nimmt das Kit keine mit Fehlern im YAML: Aus dem lesbaren Rest käme eine falsche
- * Antwort, etwa „nicht bei GitHub“.
+ * Antwort, etwa „nicht bei GitHub“. Aus demselben Grund nimmt es keine der Fassung 4: Sie ist mit Azure DevOps gekoppelt
+ * (ADR 0058), und das Kit kennt nur GitHub.
  */
 export function readPullRequests(files: ProjectFiles): { pullRequests: PullRequestInfo[]; problems: Problem[] } {
   const { found, problems } = folderFiles(files, RECORD_FOLDER, '.md')
@@ -114,6 +128,7 @@ export function readPullRequests(files: ProjectFiles): { pullRequests: PullReque
     const record = 'reason' in file ? file : (parseRecord(file.text) ?? { reason: 'invalid' as const })
     if ('reason' in record) problems.push({ file: file.path, reason: record.reason })
     else if (record.faultyYaml) problems.push({ file: file.path, reason: 'invalid-frontmatter' })
+    else if (record.meta.schema_version === 4) problems.push({ file: file.path, reason: 'unsupported-version' })
     else if (`${record.item.id}.md` !== file.name) problems.push({ file: file.path, reason: 'id-mismatch' })
     else pullRequests.push(infoOf(record, file.path))
   }
