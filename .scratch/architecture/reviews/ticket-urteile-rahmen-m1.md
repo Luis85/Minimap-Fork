@@ -122,3 +122,15 @@ Ein Prüfer und ein Gegenprüfer, Proben in Kopien. **TICKET-4 (P1) ist weg, `fe
 **TICKET-11 (P2, neu).** Zieht eine Datei in einen Ordner ohne Liste um (heute `mcp-server`, `diagrams`), widersprechen sich zwei Prüfungen: Eine verlangt die neue Liste, die andere verbietet sie und rät, Importe zu lösen, obwohl keiner dazukam. Vorschlag: In der Meldung und in `docs/architecture.md` sagen, dass der Name dann in `scripts/lib/app-frame.mjs` gehört und eine Entscheidung braucht; dort auch die Grenze der neu angelegten Liste nennen.
 
 **Nachprüfung TICKET-11:** `e8a11709b` (`pr-357/befunde-listenname-umzug`), am Diff gelesen: **weg, darf gemergt werden.** Meldung und `docs/architecture.md` nennen den Weg beim Umzug und die Grenze der neu angelegten Liste. Nur Text und eine zusätzliche `expect`-Zeile, die Regel ist unverändert.
+
+## Beleg für TICKET-2 auf `68afc9ecd`, 25. Dezember 2026
+
+CI-Lauf 51795536321 „Entwurf grün“ auf `68afc9ecd9849fea345002b5f8a559ef90aae82c` (nur Linux, nur Betroffenes): Unit-Tests 16 047 und 18 481, E2E 254, Typen, Format, oxlint und fallow grün. **TICKET-2 (P1): weg**, der Lauf enthält `c1002a6df`. Unter `src/` ist seit `cda558bca` nichts geändert.
+
+| Kriterium | Haken? | Grund |
+| --- | --- | --- |
+| 07/3 | ja | Beleg wie bei TICKET-1, `src/` unverändert |
+| 07/4 | noch nicht | `quality:change` und der volle `npm run check` auf diesem Commit fehlen noch |
+| 17/3, 17/4 | ja | `rahmen-liste.test.ts`, 112 Tests im Lauf; Grenze zu 17/4 siehe oben |
+| 18/1 | ja | `importeure-der-rahmen-stores.test.ts`, 17 Tests im Lauf |
+| 74/1 bis 74/4 | noch nicht | in Prüfung |
