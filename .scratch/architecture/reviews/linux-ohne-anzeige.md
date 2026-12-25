@@ -28,3 +28,10 @@ Selbst gelesen auf `00dca249b1740cc2e9f71de75f22d0c295f4d012` (Umfang `git diff 
 - **Übersehen:** In der ersten Prüfung stand der Hinweis nicht; dort galt `quality:change` als grün.
 
 **Läufe hier auf diesem Commit:** 1299 Regeltests, alle Typprüfungen, 1448 Tests unter `tests/unit/scripts`, `quality:change` ohne sicheren Befund. Konfliktfrei neben 35.
+
+## Nachprüfung `7e6713a3f67f92c144234f6c72204e784809ab72`
+
+**Urteil: frei.** M2-45 ist weg. Die Urteile des Laufs stehen als reine Funktionen in `scripts/lib/serve-verdict.mjs` mit 15 Tests, der Rest des Skripts ist geteilt; Ablauf, Sätze und Exitcodes sind gleich. `health.ignore` ist unberührt.
+
+- Mit Coverage aus `tests/unit/scripts` gemessen: Keine Funktion von 36 liegt mehr über der Schwelle. Nebenbei: `scripts/lib/pr-record.mjs` auch nicht.
+- **Läufe hier:** 1299 Regeltests, alle Typprüfungen, 1470 Tests zu Skripten, `quality:change` ohne Befund. Den Lauf am neu gebauten Paket hat der Bau gemeldet (Exitcode 0, `core.status` mit `ok: true`), hier nicht wiederholt. Konfliktfrei gegen `stand-m2` `e8b05e8e5`.

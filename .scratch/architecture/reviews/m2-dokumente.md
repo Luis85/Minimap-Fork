@@ -52,3 +52,11 @@ Eine Zeile unter `## Comments` in agenten-zugriff/67, kein Kriterium und keine E
 - **ADR 0059:** Die Sätze zu E270, E274, E284 bis E286, E289, E292 und E294 stimmen mit dem Plan überein. M2-41 ist weg.
 - **Läufe:** 1299 Regeltests, 3153 Tests zu Skripten und Workflow, Formatprüfung grün.
 - **Konflikte beim Merge:** der Kopf von ADR 0059 mit 35 (beide Seiten vereinigen) und eine Zeile in workflow-board/72 mit 67. Dort gilt die Seite von 67, denn „noch in Arbeit“ stimmt nach dem Merge nicht mehr.
+
+## `entscheidungen-295` auf `d946d5a91ca22563541d99c311d66ed96fc31642`
+
+**Urteil: mergebar.** E295 und E296 im Plan, dazu ein Kommentar in native-pull-requests/29. Beide Antworten des Nutzers im Leitstand im Original gelesen (25. Dezember 2026, 21:33 UTC); Fragen, Empfehlungen und Einträge stimmen überein.
+
+## `fehler-aus-main` auf `947ccf603c4b408875dfb1eba795ef80ddee2a66`
+
+**Urteil: mergebar.** Neu sind agent-driven-interactions/83 (M2-48) und eine Ergänzung in releases/27. Die Tabelle deckt sich mit der eigenen Probe an Grilling, Compose und `readGuestState`; die Frage einer eigenen Seite kommt dazu, hier nicht nachgestellt. **Stufe bleibt P1**, wie QUIZ-1: Es braucht eine bestimmte Kennung des Agenten, und keine gespeicherte Datei geht verloren.

@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T21:25:43Z",
+  "updated": "2026-12-25T21:53:38Z",
   "state": "arbeitet",
-  "doing": "prüft agenten-zugriff/43",
+  "doing": "prüft den Notstopp (M2-9, M2-20, M2-29)",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
   "packages": [
     {
@@ -14,8 +14,8 @@
     {
       "id": "agenten-zugriff-36",
       "review": {
-        "verdict": "hält",
-        "commit": "01f4f238e1b56f0b3788e05c680ab75edd2fe30c"
+        "verdict": "frei",
+        "commit": "7e6713a3f67f92c144234f6c72204e784809ab72"
       }
     },
     {
@@ -78,7 +78,7 @@
       "id": "fehler-aus-main",
       "review": {
         "verdict": "frei",
-        "commit": "31a1c8d47be8d3ffdd7fa76a328d8a630ad79065"
+        "commit": "947ccf603c4b408875dfb1eba795ef80ddee2a66"
       }
     },
     {
@@ -112,8 +112,15 @@
     {
       "id": "agenten-zugriff-43",
       "review": {
-        "verdict": "offen",
+        "verdict": "hält",
         "commit": "bc465a0e9420ded2a9be889ce01e5a833fcf4adc"
+      }
+    },
+    {
+      "id": "entscheidungen-295",
+      "review": {
+        "verdict": "frei",
+        "commit": "d946d5a91ca22563541d99c311d66ed96fc31642"
       }
     }
   ],
@@ -893,7 +900,8 @@
         "scripts/package/serve-linux-package.mjs"
       ],
       "owner": "umbau",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "7e6713a3f67f92c144234f6c72204e784809ab72"
     },
     {
       "id": "M2-46",
@@ -932,6 +940,57 @@
       ],
       "owner": "improvement",
       "state": "offen"
+    },
+    {
+      "id": "M2-50",
+      "package": "agenten-zugriff-43",
+      "severity": "P1",
+      "title": "Kein Test hält fest, welche acht Operationen das Fenster nicht rufen darf",
+      "rule": "Kriterium 7 von agenten-zugriff/43 (E268)",
+      "files": [
+        "src/main/agent-api/needs-holder.ts"
+      ],
+      "owner": "rahmen",
+      "state": "offen"
+    },
+    {
+      "id": "M2-51",
+      "package": "agenten-zugriff-43",
+      "severity": "P2",
+      "title": "Ein Ziel könnte die verlangte Stufe im Tor überschreiben",
+      "rule": "Das Tor bestimmt die Stufe, nicht der Handler",
+      "files": [
+        "src/main/agent-api/gate.ts"
+      ],
+      "owner": "rahmen",
+      "state": "offen"
+    },
+    {
+      "id": "M2-52",
+      "package": "agenten-zugriff-43",
+      "severity": "P2",
+      "title": "Hängende Ströme belegen Plätze des Fensters bis zum Neuladen",
+      "rule": "Abbestellen gibt frei",
+      "files": [
+        "src/main/agent-api/gate.ts",
+        "src/main/ipc/routes/agent-operations.ts"
+      ],
+      "owner": "rahmen",
+      "state": "offen"
+    },
+    {
+      "id": "M2-53",
+      "package": "agenten-zugriff-43",
+      "severity": "P2",
+      "title": "Kleinigkeiten am Weg des Fensters: doppelte Hilfsfunktion, offener Grund, Doku",
+      "rule": "AGENTS.md: geschlossene Gründe, keine Doppelung",
+      "files": [
+        "src/main/ipc/routes/agent-operations.ts",
+        "docs/architecture.md",
+        "src/shared/contract/CLAUDE.md"
+      ],
+      "owner": "rahmen",
+      "state": "offen"
     }
   ],
   "questions": [
@@ -940,14 +999,16 @@
       "short": "Zweite Akte neben einer beschädigten",
       "text": "Die Akte eines Pull Requests ist beschädigt. Soll das Skript für denselben Branch eine zweite Akte anlegen dürfen?",
       "recommendation": "Nein, auch nicht auf ausdrücklichen Wunsch. Erst wird die beschädigte repariert.",
-      "why": "Zwei Akten zu einem Branch widersprechen sich, und niemand sieht, welche gilt."
+      "why": "Zwei Akten zu einem Branch widersprechen sich, und niemand sieht, welche gilt.",
+      "answer": "Nutzer im Leitstand, 21:33 UTC: Empfehlung angenommen (E295)"
     },
     {
       "id": "akte-unlesbar-abgleich",
       "short": "Abgleich bei einer unlesbaren Akte",
       "text": "Von einer beschädigten Akte ist nicht einmal der Branch lesbar. Soll der Abgleich mit GitHub dann vorerst gar keine neuen Akten anlegen?",
       "recommendation": "Ja, aber nur dann. Ist der Branch lesbar, bleibt nur dieser gesperrt. Vorhandene Akten gleicht er immer weiter ab.",
-      "why": "Sonst könnte eine zweite Akte zum selben Pull Request entstehen. Eine einzelne kaputte Datei soll aber nicht mehr sperren als nötig."
+      "why": "Sonst könnte eine zweite Akte zum selben Pull Request entstehen. Eine einzelne kaputte Datei soll aber nicht mehr sperren als nötig.",
+      "answer": "Nutzer im Leitstand, 21:33 UTC: Empfehlung angenommen (E296)"
     }
   ],
   "handover": [
@@ -956,9 +1017,8 @@
     "KIT-27, AKTE-1 und AKTE-2 (P0) kommen von Improvement in einem Branch; die gehen vor.",
     "befunde-notstopp e16a0bda72b9e55c7757958f74d327e07c3cebe1 hält wegen M2-9 (m2-notstopp.md); Frage stopp-spaete-antwort beim Art-Director. Bei der Behebung die Probe wiederholen: Anbieter antwortet erst nach dem Abbruch, je für Stoppen, Kette beenden und Notstopp.",
     "befunde-akten b334b0a577ffeb91090a74e82c096d72de635276 (P0) und befunde-azure-lesen 3f5eefffbacc916441d8c47d27278d70cfbaf4d1 sind mergebar gemeldet. Offen: M2-31, Kriterium 4 von azure-devops/20, Tickets für M2-33 bis 35 und M2-43, zwei Fragen zu Akten beim Art-Director.",
-    "agenten-zugriff/33 und 35 (d0e40f1eb87434314a17ec5c03302ebbcf1d94f0) sind frei, stand-m2 e8b05e8e52701381c03068e75332014a76aca70b ohne Befund. agenten-zugriff/36 01f4f238e1b56f0b3788e05c680ab75edd2fe30c hält nur wegen M2-45; danach quality:health mit gemessener Coverage wiederholen (Weg im Bericht linux-ohne-anzeige.md). 43 (95d1fa043) ist ein Zwischenstand.",
     "Für den Schnitt M2 fehlen agenten-zugriff/68 und electron-e2e.yml von Hand auf dem endgültigen stand-m2.",
-    "workflow-board/67 2c4d4ec536fd62b64f1bad71acb7108cdb59459f, befunde-quiz-antworten 1a1247702120eeec4372011cfc3ed9257825aed4 und nachtrag-nach-m1 034b30e73c34f3cd4ccfbe9ecc4fd47fc39a184c sind mergebar gemeldet. In Prüfung: agenten-zugriff/43 bc465a0e9420ded2a9be889ce01e5a833fcf4adc."
+    "Mergebar gemeldet: agenten-zugriff/35, 36 7e6713a3f67f92c144234f6c72204e784809ab72, workflow-board/67, befunde-quiz-antworten, nachtrag-nach-m1, entscheidungen-295, fehler-aus-main. agenten-zugriff/43 bc465a0e9420ded2a9be889ce01e5a833fcf4adc hält nur wegen M2-50 (Test zur Liste aus E268), danach nur den Unterschied prüfen."
   ],
   "checks": [
     {
@@ -1036,6 +1096,14 @@
     {
       "commit": "e8b05e8e52701381c03068e75332014a76aca70b",
       "results": "28 Tests zu gekoppelten Akten grün, gemeldet vom ersten Review mit Git 2.56.1"
+    },
+    {
+      "commit": "7e6713a3f67f92c144234f6c72204e784809ab72",
+      "results": "Regeltests 1299, Typprüfungen, 1470 Tests zu Skripten, quality:change grün; CRAP mit Coverage gemessen, unter der Schwelle; Lauf am Paket vom Bau gemeldet"
+    },
+    {
+      "commit": "bc465a0e9420ded2a9be889ce01e5a833fcf4adc",
+      "results": "Regeltests 1308, Typprüfungen, quality:static und change grün; 6016 Tests grün, 3 rot, bekannt; E2E erweiterungen-vertrauen unter Last einmal rot, allein zweimal grün"
     }
   ]
 }
