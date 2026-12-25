@@ -18,7 +18,7 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
   - Prüfung: standard · Exporte der API gegen A17 abgeglichen; Unit-Tests · test
 - [ ] Die Sperre ist scharf: Der Test aus Ticket 18 scheitert, wenn eine Datei, die nicht auf der Liste steht, einen Rahmen-Store importiert.
   - Prüfung: standard · Probe-Import in einem Wegwerf-Commit ist rot · test
-- [ ] Die Listen aus Ticket 18 können nicht wachsen: Ein neuer Import samt neuer Zeile ist ebenso rot, etwa mit einer Obergrenze wie bei den Listen aus Ticket 17.
+- [ ] Die Listen aus Ticket 18 können nicht wachsen: Ein neuer Import samt neuer Zeile ist ebenso rot, wie bei den Listen aus Ticket 17 über die Zahl in der ersten Zeile jeder Liste (`Zeilen: <n>`).
   - Prüfung: standard · Probe mit Import und Zeile in einem Wegwerf-Commit ist rot · test
 - [ ] Mindestens eine bestehende Datei eines Bereichs ist auf die API umgestellt und von der Liste gestrichen; das Rezept für den Umstieg steht in `docs/howto/`.
   - Prüfung: standard · Diff der Liste zeigt die Streichung · manual
@@ -29,3 +29,4 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
 - 2026-12-25, Kriterium zur Obergrenze ergänzt (Befund IMPORTEURE-3 aus dem Review von Ticket 18): Mit `STORE_IMPORTERS_ENFORCED` allein ließe sich die Sperre mit einer neuen Zeile umgehen, A17 verlangt eine Liste, die nur schrumpft.
+- 2026-12-25, nachgeführt: Die Zahl der Zeilen steht seit TICKET-3 in jeder Liste selbst und wird in `scripts/lib/app-frame.mjs` geprüft; hier bleibt der Schalter `STORE_IMPORTERS_ENFORCED`. Wer Zahl und Zeile zusammen erhöht oder innerhalb einer Liste tauscht, fällt nur im Diff auf (Kommentar in Ticket 17).
