@@ -36,3 +36,4 @@ Befehle außerhalb des Katalogs zweigen vor `parseCli` ab wie `ecs` (`src/main/a
 ## Comments
 
 - 2026-12-25 (Entscheidung des Nutzers): E261: Ein Fenster, das nur noch im Tray liegt, zählt nicht als offen; `minimap stop` und das erste Strg+C beenden den Kern dann. E256 bestätigt das letzte Kriterium: Geht das Terminal zu, endet der Kern. In keinem Kriterium, aber im Plan und im ADR `0059-kern-ohne-fenster-mit-lokaler-tuer`: `minimap stop` verlangt ein interaktives Terminal.
+- 2026-12-25 (Entscheidung des Nutzers): E274: Der Hinweis beim Abmelden unter macOS ist nicht Teil dieses Tickets; ihn baut [64](64-hinweis-wenn-der-kern-das-abmelden-am-mac-aufhaelt.md).
