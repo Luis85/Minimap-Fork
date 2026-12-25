@@ -10,6 +10,8 @@
  * Token je Session für die Agenten-API (agenten-zugriff/15); `sessionVariables` gibt dasselbe den Turns ohne Terminal.
  */
 import { mcpEndpoint as contract } from '../../shared/contract/mcp-endpoint'
+import type { AgentId } from '../../shared/agent-api/caller'
+import { SESSION_AGENT_ID } from '../../shared/agent-api/caller-tokens'
 import type { McpEndpointState } from '../../shared/mcp/endpoint'
 import type { AppFiles } from '../host'
 import { outsideRequests } from '../diagnostics'
@@ -113,6 +115,8 @@ export function composeMcpEndpoint(
   pty: PtyPort
   sessionTokens: SessionTokens
   tokenOfSession: SessionVariables
+  /** Wie `tokenOfSession`, gebunden an einen Minimap-Agenten (agents-actors-and-personas/71). */
+  tokenOfAgent(agentId: AgentId): SessionVariables
   /** Bekäme eine Session in diesem Ordner ein Token (er liegt in einer offenen Umgebung)? */
   inEnvironment(cwd: string): boolean
 } {
@@ -132,17 +136,21 @@ export function composeMcpEndpoint(
   const sessionTokens = createSessionTokens()
   own({ dispose: () => sessionTokens.dispose() })
   const environmentOf = innermostEnvironment(() => later().openEnvironments(), pathPlatformFor(parts.platform.id))
-  const tokens = sessionVariables(sessionTokens, environmentOf)
-  const tokenOfSession: SessionVariables = (session) => {
-    const issued = tokens(session)
-    return issued && { ...issued, variables: { ...later().doorVariables(), ...issued.variables } }
+  const tokenOfAgent = (agentId: AgentId): SessionVariables => {
+    const tokens = sessionVariables(sessionTokens, environmentOf, agentId)
+    return (session) => {
+      const issued = tokens(session)
+      return issued && { ...issued, variables: { ...later().doorVariables(), ...issued.variables } }
+    }
   }
+  const tokenOfSession = tokenOfAgent(SESSION_AGENT_ID)
   const withVariables = withEnvironment(pty, mcpEndpoint.environment)
   return {
     mcpEndpoint,
     pty: withSessionTokens(withVariables, tokenOfSession),
     sessionTokens,
     tokenOfSession,
+    tokenOfAgent,
     inEnvironment: (cwd) => environmentOf(cwd) !== undefined
   }
 }

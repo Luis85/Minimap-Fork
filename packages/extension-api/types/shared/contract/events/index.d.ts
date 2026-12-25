@@ -24,7 +24,7 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
     provider?: (string & v.Brand<"NativeProviderId">) | undefined;
 }>, CoreEventEntry<"session.run-finished", {
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
-    result: "failed" | "unknown" | "interrupted" | "completed";
+    result: "failed" | "interrupted" | "unknown" | "completed";
     sessionId: string & v.Brand<"SessionId">;
     kind: "native" | "cli";
     provider?: (string & v.Brand<"NativeProviderId">) | undefined;
@@ -187,7 +187,7 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
     provider?: (string & v.Brand<"NativeProviderId">) | undefined;
 }> | CoreEventEntry<"session.run-finished", {
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
-    result: "failed" | "unknown" | "interrupted" | "completed";
+    result: "failed" | "interrupted" | "unknown" | "completed";
     sessionId: string & v.Brand<"SessionId">;
     kind: "native" | "cli";
     provider?: (string & v.Brand<"NativeProviderId">) | undefined;

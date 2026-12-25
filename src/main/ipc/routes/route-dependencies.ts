@@ -65,6 +65,7 @@ import type { ClaimTicket } from '../../ports/ticket-claims'
 import type { AgentAccessDependencies } from './agent-access'
 import type { ClientTokensDependencies } from './client-tokens'
 import type { AgentDoorDependencies } from './agent-door'
+import type { MinimapAgentsDependencies } from './minimap-agents'
 
 /**
  * Was der Zusammenbau den Routen gibt (`app/compose.ts`); jede Route nimmt sich ihren Teil.
@@ -77,7 +78,8 @@ export interface RouteDependencies
     InventoryRoutes,
     AgentAccessDependencies,
     ClientTokensDependencies,
-    AgentDoorDependencies {
+    AgentDoorDependencies,
+    MinimapAgentsDependencies {
   /** Die Abos der Ereignisse des Katalogs je Verbindung (erweiterungen/14). */
   liveEvents: Pick<LiveEvents, 'subscribe' | 'ack'>
   /** Das Journal der Ereignisse zum Nachlesen (erweiterungen/15). */

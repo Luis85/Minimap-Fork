@@ -1,0 +1,121 @@
+/** Der mitgelieferte Agent in der Inbox (agents-actors-and-personas/71): Status als Wort, „Warum?“, Angebot und Composer. */
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, type VueWrapper } from '@vue/test-utils'
+import InboxActivation from '@src/renderer/src/components/agent-inbox/InboxActivation.vue'
+import InboxComposer from '@src/renderer/src/components/agent-inbox/InboxComposer.vue'
+import InboxDirectory from '@src/renderer/src/components/agent-inbox/InboxDirectory.vue'
+import { useInboxStore } from '@src/renderer/src/stores/inbox'
+import { SHIPPED_AGENT_ADDRESS, shippedAgentProfile } from '@src/shared/agent-profiles/shipped-agent'
+import { minimapAgents, type AgentOverview } from '@src/shared/contract/minimap-agents'
+import { fakeApi } from '@tests/unit/api-module'
+import { mountWithApp } from '@tests/unit/mount'
+import { message, snapshot } from '@tests/fakes/inbox-snapshot'
+
+let mounted: VueWrapper | undefined
+afterEach(() => mounted?.unmount())
+
+const waiting: AgentOverview = {
+  id: 'assistant',
+  name: 'Minimap',
+  status: 'waiting',
+  brain: false,
+  why: {
+    at: 1,
+    steps: [
+      { kind: 'fact', predicate: 'message-unanswered', holds: true },
+      { kind: 'fact', predicate: 'brain-connected', holds: false },
+      { kind: 'action', action: 'reply', status: 'success' }
+    ]
+  }
+}
+
+async function directory(agent: AgentOverview) {
+  const grants = vi.fn().mockResolvedValue({ value: { trust: 'approval', grants: [] } })
+  const { wrapper, pinia } = mountWithApp(InboxDirectory, { attach: true, api: { inboxAccess: { list: grants } } })
+  mounted = wrapper
+  fakeApi().answer(minimapAgents.list, () => [agent])
+  useInboxStore(pinia).follow()
+  await flushPromises()
+  const row = () => wrapper.findAll('tbody tr').find((entry) => entry.text().includes('Minimap'))!
+  return { wrapper, pinia, row }
+}
+
+describe('Mitgelieferter Agent im Verzeichnis', () => {
+  it('zeigt ohne Big-Brain Status, „Warum?“ und das Angebot, eins zu verbinden, sonst nichts zum Ändern', async () => {
+    const { wrapper, row } = await directory(waiting)
+    expect(row().text()).toContain('Wartet')
+    await row().get('button').trigger('click')
+    const detail = wrapper.get('.agent-detail')
+    expect(detail.get('[data-agent-status]').text()).toBe('Wartet')
+    expect(detail.get('[data-agent-why] summary').text()).toBe('Warum?')
+    expect(detail.findAll('[data-agent-why] li').map((line) => line.text())).toEqual([
+      'Nachricht unbeantwortet: ja',
+      'Big-Brain verbunden: nein',
+      'Antworten: erledigt'
+    ])
+    expect(detail.find('[data-agent-pause]').exists()).toBe(false)
+    expect(detail.text()).not.toContain('Bearbeiten')
+    await detail.get('[data-connect-brain]').trigger('click')
+    expect(wrapper.find('.agent-detail').exists()).toBe(false)
+  })
+
+  it('nennt nach einem Ausfall den Grund und folgt jeder Änderung', async () => {
+    const { wrapper, row } = await directory({ ...waiting, brain: true, status: 'thinking' })
+    expect(row().text()).toContain('Denkt')
+    fakeApi().emit('minimapAgents.changed', [
+      { ...waiting, brain: true, status: 'brain-failed', fault: 'rate-limited' }
+    ])
+    await flushPromises()
+    expect(row().text()).toContain('Big-Brain ausgefallen: Limit erreicht')
+    await row().get('button').trigger('click')
+    expect(wrapper.find('[data-connect-brain]').exists()).toBe(false)
+    await wrapper.get('.agent-detail .primary').trigger('click')
+    expect(wrapper.emitted('write')).toEqual([[SHIPPED_AGENT_ADDRESS]])
+  })
+
+  it('steht hinter einem Profil des Projekts mit derselben Kennung zurück', async () => {
+    const { wrapper, pinia } = await directory(waiting)
+    const store = useInboxStore(pinia)
+    const own = { ...shippedAgentProfile, name: 'Eigener' }
+    store.snapshot = { ...snapshot([message(1)]), profiles: [own] }
+    await flushPromises()
+    expect(store.recipients).toEqual([own])
+    expect(wrapper.text()).toContain('Verfügbar')
+  })
+})
+
+describe('Schreiben an den mitgelieferten Agenten', () => {
+  it('erwartet auch bei einer schlichten Folgenachricht eine Antwort', async () => {
+    const send = vi.fn().mockResolvedValue({ ok: true, id: message(2).id })
+    const thread = {
+      ...snapshot([message(1, { from: SHIPPED_AGENT_ADDRESS, to: ['human:owner'], kind: 'response' })]).threads[0]!,
+      participants: ['human:owner', SHIPPED_AGENT_ADDRESS]
+    }
+    const { wrapper, pinia } = mountWithApp(InboxComposer, {
+      props: { thread } as never,
+      api: { inbox: { sendMessage: send, saveChatDraft: vi.fn().mockResolvedValue({ ok: true }) } }
+    })
+    mounted = wrapper
+    fakeApi().answer(minimapAgents.list, () => [waiting])
+    useInboxStore(pinia).follow()
+    await flushPromises()
+    await wrapper.get('textarea').setValue('Und jetzt?')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({ to: [SHIPPED_AGENT_ADDRESS], kind: 'message', expectsResponse: true })
+    )
+  })
+
+  it('kündigt an, dass er startet', async () => {
+    const { wrapper, pinia } = mountWithApp(InboxActivation, {
+      props: { to: [SHIPPED_AGENT_ADDRESS], expects: true } as never
+    })
+    mounted = wrapper
+    fakeApi().answer(minimapAgents.list, () => [waiting])
+    useInboxStore(pinia).follow()
+    await flushPromises()
+    expect(wrapper.text()).not.toBe('')
+    expect(wrapper.text()).toContain('1')
+  })
+})

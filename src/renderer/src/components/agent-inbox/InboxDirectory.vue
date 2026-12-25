@@ -4,7 +4,9 @@ import { useInboxSearchKey } from '../../composables/use-inbox-search-key'
 import { useInboxProfileMessages } from '../../composables/use-inbox-profile-messages'
 import { useInboxStore } from '../../stores/inbox'
 import { useInboxDelivery } from '../../stores/inbox-delivery'
+import { useInboxAgents } from '../../stores/inbox-agents'
 import { useInboxAccess } from '../../stores/inbox-access'
+import { agentStatusText } from '../../agent-inbox/agent-why'
 import { displayState, providerName } from '../../agent-inbox/profiles'
 import { isOpenDelivery } from '../../agent-inbox/delivery-state'
 import type { InboxGrant } from '../../../../shared/agent-inbox/access'
@@ -24,6 +26,7 @@ const emit = defineEmits<{
 const store = useInboxStore()
 const delivery = useInboxDelivery()
 const access = useInboxAccess()
+const agents = useInboxAgents()
 const t = useInboxProfileMessages()
 const words = computed(() => t.value.inboxProfile)
 const query = ref('')
@@ -42,6 +45,7 @@ function entry(agent: AgentProfile) {
   const temporary = store.snapshot.profiles.some((p) => p.id === agent.id) ? undefined : grant
   const pending = delivery.snapshot.deliveries.filter((d) => d.recipient === agent.id && isOpenDelivery(d))
   const busy = pending.some((d) => d.status === 'running' || d.reason === 'claimed')
+  const own = store.snapshot.profiles.some((p) => p.id === agent.id) ? undefined : agents.of(agent.id)
   const mailbox = agent.provider === 'mailbox'
   const status = displayState(
     agent,
@@ -53,6 +57,11 @@ function entry(agent: AgentProfile) {
     agent,
     temporary,
     status,
+    // Der Status eines Minimap-Agenten kommt aus seiner Laufzeit, nicht aus der Zustellung der Inbox.
+    own,
+    statusText: own
+      ? agentStatusText(own, words.value.minimapAgent, t.value.agentMessages.shipped.faults)
+      : words.value.availability[status],
     mailbox,
     count: pending.length,
     provider: temporary?.requested.provider ?? providerName(agent.provider, t.value)
@@ -131,7 +140,7 @@ function write() {
           </td>
           <td>{{ row.provider }}</td>
           <td>{{ row.mailbox ? words.mailbox : t.inbox.involvement[row.agent.activation] }}</td>
-          <td><span class="state" :data-state="row.status">{{ words.availability[row.status] }}</span></td>
+          <td><span class="state" :data-state="row.own?.status ?? row.status">{{ row.statusText }}</span></td>
         </tr>
       </tbody>
     </InboxDataTable>
@@ -187,10 +196,15 @@ input[type='search'] {
   border-radius: var(--radius-round);
   background: currentColor;
 }
-.state[data-state='busy'] {
+.state[data-state='busy'],
+.state[data-state='thinking'] {
   color: var(--blue);
 }
-.state[data-state='offline'] {
+.state[data-state='offline'],
+.state[data-state='brain-failed'],
+.state[data-state='delivery-failed'],
+.state[data-state='behavior-invalid'],
+.state[data-state='journal-unavailable'] {
   color: var(--red);
 }
 @container inbox (max-width:560px) {

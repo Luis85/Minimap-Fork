@@ -332,6 +332,18 @@ const allowedCalls = {
     in: ['src/main/providers/**', 'src/main/sessions/**', 'src/shared/sessions/**'],
     message: 'Der gemeinsame Zugriff entscheidet über Fähigkeiten. Anbieternamen gehören in den Zusammenbau.'
   },
+  // Das Mini-Brain ist rein (agents-actors-and-personas/71): Uhr und Zufall kommen als Eingabe, sonst ergäbe das
+  // Nachspielen des Journals ein anderes Weltbild. Wen das Modul importiert, prüft fallow (Zone `agents-shared`).
+  agentsPure: {
+    selectors: [
+      "CallExpression[callee.object.name='Date'][callee.property.name='now']",
+      "NewExpression[callee.name='Date'][arguments.length=0]",
+      "CallExpression[callee.object.name='Math'][callee.property.name='random']",
+      "CallExpression[callee.object.name='crypto']"
+    ],
+    in: ['src/shared/agents/**'],
+    message: 'src/shared/agents ist rein: Zeit und Kennungen gibt die Laufzeit (src/main/agents) hinein.'
+  },
   // Nur der Zusammenbau, die IPC-Schicht und die Hülle der App nehmen Anfragen der Oberfläche an.
   ipcMain: {
     selectors: [
