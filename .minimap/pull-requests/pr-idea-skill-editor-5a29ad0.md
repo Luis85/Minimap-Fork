@@ -82,8 +82,7 @@ github:
 ## Offen
 
 1. Unter welchen Regeln ändert Minimap Projekt-Skills, die es nicht selbst erzeugt hat? ADR 0035 erlaubt das bisher nicht, D2 braucht dafür eine neue ADR.
-2. Wo liegen die Notizen zu einem Skill, und wer sieht sie?
-3. Welche Zahlen lassen sich für Codex, Gemini und Ollama zeigen? (Recherche)
+2. Welche Zahlen lassen sich für Codex, Gemini und Ollama zeigen? (Recherche)
 
 ## Änderungen
 
@@ -105,6 +104,7 @@ github:
 - **D10 Workflow-Skills sind im Editor nur lesbar:** Die Übersicht zeigt sie als „aus Workflow“. Man öffnet den Workflow und ändert dort, oder löst den Skill vom Workflow; danach ist er ein normaler Skill, den Minimap nicht mehr aus dem Workflow aktualisiert. Grund: Jeder Skill hat genau einen Ort, an dem man ihn ändert. Folge: Das Lösen entfernt den Marker aus ADR 0035, die neue ADR muss es erlauben.
 - **D11 Eigene Ansicht mit dem vorhandenen Markdown-Editor:** Name, Beschreibung, Agenten, Freigaben und Begleitdateien bekommen eigene Bereiche. Der Anleitungstext nutzt den vorhandenen Editor, ergänzt um das Einfügen von Verweisen. Grund: Eine eigene Ansicht wie gewünscht, ohne etwas doppelt zu bauen. Folge: Änderungen eines Agenten während des Bearbeitens und nicht gespeicherte Entwürfe behandelt Minimap wie bei jeder anderen Datei.
 - **D12 Zahlen plus eigenes Urteil:** Je Skill zeigt Minimap Aufrufe, letzte Nutzung und den zuordenbaren Aufwand. Hakt ein Skill, markiert der Nutzer das in der Session mit einer kurzen Notiz und arbeitet sie im Editor ab. Grund: Session-Daten zeigen ausgelassene Schritte und ausgebliebene Aufrufe nicht zuverlässig. Folge: Präzisiert D1; aus den Notizen können später Testaufgaben werden.
+- **D13 Notizen liegen im Projekt:** Als Markdown unter `.minimap/`, mit Text, Datum, Fassung des Skills und Verweis auf die Session, nie mit Auszügen aus dem Gespräch. Grund: Skills gehören zum Projekt, also auch das Wissen darüber, was an ihnen hakt. Folge: Team und Agent können sie lesen; in einem öffentlichen Repository sind sie nach dem Push für alle sichtbar.
 
 </details>
 
