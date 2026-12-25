@@ -197,8 +197,9 @@ export interface PluginView<M = CatalogPart> {
   readonly params?: v.GenericSchema
   /**
    * Die Endungen der Dateien, die sie zeigt, klein und mit Punkt (`.canvas`), wie `paneKinds`. Sie trägt dann den
-   * gemerkten Namen der allgemeinen Ansicht für Dateien (`name: 'file'`) und gilt vor ihr, ohne `takes`; die Datei
-   * nennt die Angabe `path`. Läuft ihre Erweiterung nicht, zeigt die allgemeine Ansicht die Datei.
+   * gemerkten Namen der allgemeinen Ansicht für Dateien (`name: 'file'`, sonst ein Befund in `pluginProblem`) und gilt
+   * vor ihr, ohne `takes`; die Datei nennt die Angabe `path`. Läuft ihre Erweiterung nicht, zeigt die allgemeine Ansicht
+   * die Datei. Eine leere Liste zählt wie keine.
    */
   readonly files?: readonly `.${string}`[]
   /**
@@ -447,6 +448,8 @@ export function pluginProblem(plugin: Plugin): string | undefined {
   if (badName !== undefined) return `plugin-command-id:${plugin.id}:${badName}`
   const capability = capabilityProblem(plugin)
   if (capability !== undefined) return `plugin-capability:${plugin.id}:${capability}`
+  const unnamed = Object.entries(plugin.views ?? {}).find(([, view]) => view.files?.length && view.name !== 'file')
+  if (unnamed) return `plugin-view-files:${plugin.id}:${unnamed[0]}`
   if (plugin.origin !== 'user') return undefined
   const eager = Object.entries(plugin.views ?? {}).find(([, view]) => view.eager)
   if (eager) return `plugin-view-eager:${plugin.id}:${eager[0]}`

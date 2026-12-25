@@ -50,6 +50,9 @@ interface ViewRegister {
 /** Der gemerkte Name, ohne eigenen die Typ-ID. */
 const nameOf = ({ spec, type }: RegisteredView): string => spec.name ?? type
 
+/** Ob die Ansicht Dateien an ihrer Endung nimmt; eine leere Liste zählt wie keine. */
+const hasFiles = ({ spec }: RegisteredView): boolean => (spec.files ?? []).length > 0
+
 /**
  * Ob `views` sich mit den eingetragenen oder untereinander stoßen: gleiche Typ-ID, oder ein Name ohne `takes`.
  * Ansichten mit `files` teilen einen Namen frei.
@@ -57,7 +60,7 @@ const nameOf = ({ spec, type }: RegisteredView): string => spec.name ?? type
 function clashes(taken: readonly RegisteredView[], views: readonly RegisteredView[]): boolean {
   const all = [...taken, ...views]
   return views.some((view) => {
-    const sharing = all.filter((one) => !one.spec.files && nameOf(one) === nameOf(view))
+    const sharing = all.filter((one) => !hasFiles(one) && nameOf(one) === nameOf(view))
     return (
       all.some((one) => one !== view && one.type === view.type) ||
       (sharing.length > 1 && sharing.some((one) => !one.takes))
@@ -103,7 +106,7 @@ export function registerViews(
       const named = registered.filter((view) => nameOf(view) === name)
       const found =
         named.find((view) => showsFile(view, params) && runs(view.plugin) && takes(view, params)) ??
-        named.find((view) => !view.spec.files && takes(view, params))
+        named.find((view) => !hasFiles(view) && takes(view, params))
       if (found) return { type: found.type }
       return { reason: named.length ? 'invalid-params' : 'unknown-type' }
     },

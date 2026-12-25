@@ -64,7 +64,10 @@ function catalogOf({ messages }: ExtensionManifest): PluginCatalog<CatalogPart> 
   }
 }
 
-/** Eine Endung, wie das Schema sie prüft (`^\.[a-z0-9]{1,16}$`): klein, mit Punkt. */
+/**
+ * Eine Endung beginnt mit einem Punkt. Bei `paneKinds` hat das Schema sie schon geprüft (`^\.[a-z0-9]{1,16}$`); für
+ * `files` einer Ansicht gibt es noch keines, dort fällt eine ohne Punkt hier heraus.
+ */
 const isEnding = (file: string): file is `.${string}` => file.startsWith('.')
 
 /** Die Inhaltsarten mit ihren Endungen (erweiterungen/24). */

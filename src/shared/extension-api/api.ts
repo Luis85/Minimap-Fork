@@ -437,8 +437,9 @@ export interface ExtensionView {
   readonly name?: string
   readonly params?: Readonly<Record<string, ExtensionViewParam>>
   /**
-   * Die Endungen der Dateien, die sie zeigt, klein und mit Punkt, wie bei `contributes.paneKinds`; ihr `name` ist dann
-   * `file`, und die Datei nennt die Angabe `path`.
+   * Die Endungen der Dateien, die sie zeigt, klein und mit Punkt; ihr `name` ist dann `file`, und die Datei nennt die
+   * Angabe `path`. Ob hier mehrteilige gelten (`.stand.json`), ist noch offen; `contributes.paneKinds` erlaubt nur
+   * einteilige.
    */
   readonly files?: readonly string[]
 }

@@ -72,6 +72,26 @@ describe('views in den Daten', () => {
   })
 })
 
+describe('Ansichten mit files', () => {
+  it('ohne den Namen file ist es ein Befund, für Kern und Nutzer: Keine Datei fände sie', () => {
+    const { datei, liste } = core.views
+    const { name, ...unnamed } = datei
+    expect(name).toBe('file')
+    for (const view of [unnamed, { ...datei, name: 'session' }]) {
+      const wrong: Plugin = { ...core, views: { liste, datei: view } }
+      expect(pluginProblem(wrong)).toBe('plugin-view-files:ansichten-probe:datei')
+      const user: Plugin = { ...userProbe(probeManifest('probe')), views: { datei: view } }
+      expect(registerPlugins([], [user]).failed).toEqual(new Map([['probe', 'invalid-manifest']]))
+    }
+    expect(pluginProblem(core)).toBeUndefined()
+  })
+
+  it('eine leere Liste zählt wie keine und braucht den Namen nicht', () => {
+    const empty: Plugin = { ...core, views: { liste: { ...core.views.liste, files: [] } } }
+    expect(pluginProblem(empty)).toBeUndefined()
+  })
+})
+
 describe('gleich geladene Ansichten (eager)', () => {
   it('die Kern-Erweiterungen laden gleich nur, was die Liste nennt', () => {
     expect(eagerOf(corePlugins)).toEqual(EAGER_VIEWS)
@@ -94,8 +114,8 @@ describe('gleich geladene Ansichten (eager)', () => {
 
 describe('views aus einem Manifest', () => {
   /** Das Beispiel ohne `views` liest der Host; `views` reicht nur dieser Test durch (Entscheidungen 54 und 108). */
-  function example() {
-    const { views, ...contributes } = mitAnsichten.contributes
+  function example(views: object = mitAnsichten.contributes.views) {
+    const { views: _locked, ...contributes } = mitAnsichten.contributes
     const read = readManifest({ ...mitAnsichten, contributes })
     if ('reason' in read) throw new Error(read.issues.join(', '))
     return manifestToPlugin({
@@ -122,6 +142,12 @@ describe('views aus einem Manifest', () => {
     expect(plain(plugin)).toEqual(plain(core))
     expect(plain(plugin)[0]?.read.map((one) => one?.ok)).toEqual([true, true, false, false, false])
     expect(pluginProblem(plugin)).toBeUndefined()
+  })
+
+  it('eine Endung ohne Punkt fällt heraus, solange kein Schema sie prüft', () => {
+    const { datei } = mitAnsichten.contributes.views
+    const { views } = example({ datei: { ...datei, files: ['count', '.stand.json'] } })
+    expect(views?.['datei']?.files).toEqual(['.stand.json'])
   })
 
   it('ein Manifest ohne views bekommt keine', () => {

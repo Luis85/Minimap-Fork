@@ -193,6 +193,12 @@ describe('Ansichten mit files', () => {
     expect(typeOf('file', { path: 'a.canvas' })).toEqual({ type: 'zeichnung.own' })
   })
 
+  it('eine leere Liste zählt wie keine: Der geteilte Name braucht takes, allein gilt die Ansicht', () => {
+    const empty = forFiles('leer')
+    expect(register(preview, empty).failed).toEqual(new Map([['leer', 'name-conflict']]))
+    expect(register(empty).typeOf('file', { path: 'a.md' })).toEqual({ type: 'leer.own' })
+  })
+
   it('ohne path in den Angaben und ohne allgemeine Ansicht nimmt keine die Angaben', () => {
     const { typeOf } = register(forFiles('zeichnung', '.canvas'))
     expect(typeOf('file', { path: 'a.md' })).toEqual({ reason: 'invalid-params' })
