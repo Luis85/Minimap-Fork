@@ -4,7 +4,7 @@ stage: verify
 
 # 13: Entwurf zu G5: Ziel je Art von Beitrag und die Importe ohne Stufe
 
-**What to build:** Der Entwurf nennt für jede der 25 Arten von Beiträgen das Ziel (Ansicht, Beitrag einer Region oder Fähigkeit), beschreibt Ansichtsregister und Ansichts-Vertrag als Schnittstelle und beantwortet die Importe des Rahmens, für die der Plan keine Stufe hat.
+**What to build:** Der Entwurf nennt für jede Art von Beitrag das Ziel (Ansicht, Beitrag einer Region oder Fähigkeit), beschreibt Ansichtsregister und Ansichts-Vertrag als Schnittstelle und beantwortet die Importe des Rahmens, für die der Plan keine Stufe hat.
 
 **Type:** task
 
@@ -20,7 +20,7 @@ Skills: `technical-discovery`, danach `target-architecture` in Ticket 14. Grundl
 
 ## Abnahmekriterien
 
-- [x] Eine Tabelle im Plan (Abschnitt „Entwurf“) nennt für jede der 25 Arten von Beiträgen aus `src/renderer/src/plugins/define.ts` und `src/shared/plugins/define.ts` das Ziel: Ansicht, Beitrag einer Region oder Fähigkeit, mit dem Bereich, der sie liest.
+- [x] Eine Tabelle im Plan (Abschnitt „Entwurf“) nennt für jede Art von Beitrag aus `src/renderer/src/plugins/define.ts` und `src/shared/plugins/define.ts` das Ziel: Ansicht, Beitrag einer Region oder Fähigkeit, mit dem Bereich, der sie liest.
   - Prüfung: review · Jede Art genau einmal, keine ohne Ziel · manual
   - Beleg: manuell · Plan, „Ziel je Art von Beitrag“: 25 Zeilen, gegen beide `define.ts` abgeglichen · ba5baa30f
 - [x] Der Ansichts-Vertrag steht als TypeScript-Skizze im Plan: Daten einer Ansicht (Typ-ID, Lader, Schema der Angaben, ersetzbar, Lebensdauer, alter Name) und was die Ansicht vom Rahmen bekommt und ihm meldet (Fokus, Esc, Verlauf, Name im Tab, Ansage, Rückfrage, „braucht dich“).
