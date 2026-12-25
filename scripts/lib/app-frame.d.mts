@@ -26,5 +26,9 @@ export function areaFilesOf(lists: FrameLists): string[]
 export function frameZones(classes: FrameClasses, areaFiles: readonly string[]): { name: string; patterns: string[] }[]
 export function frameConfig(): string
 export function judgeFrameImports(found: readonly string[], lists: FrameLists): Judgement
+export function judgeFrameRun(
+  run: { status: number | null; stdout: string | null },
+  lists: FrameLists
+): { exit: 0 | 1 | 2; message: string }
 export function readStoreImporterLists(): Map<string, FrameList>
 export function judgeStoreImporters(found: readonly string[], lists: FrameLists, enforced?: boolean): Judgement

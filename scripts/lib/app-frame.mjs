@@ -8,6 +8,7 @@
 // Ordner.
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path/posix'
+import { readBoundaryReport } from './app-frame-report.mjs'
 
 const CONFIG = '.fallowrc.frame.jsonc'
 const CLASSES = 'scripts/quality/app-frame/classes.json'
@@ -153,6 +154,18 @@ export function judgeFrameImports(found, lists) {
   const message = [...report(heading, result), `Importe des App-Rahmens in Bereiche: ${counts}`].join('\n')
   const wrong = added.length + orphaned.length + miscounts.length
   return { exit: wrong > 0 ? 1 : 0, added, orphaned, miscounts, message }
+}
+
+/**
+ * Urteil über den Lauf von `fallow architecture --boundaries --format json` mit `FRAME_CONFIG`. Ein gescheiterter Lauf oder
+ * ein unlesbarer Bericht ergibt `exit` 2, sonst gilt `judgeFrameImports` für die gemeldeten Importe.
+ */
+export function judgeFrameRun({ status, stdout }, lists) {
+  if (status !== 0 && status !== 1) {
+    return { exit: 2, message: `fallow architecture ist gescheitert (Exit ${status ?? 'keiner'}): ${stdout}` }
+  }
+  const { found, message } = readBoundaryReport(stdout)
+  return found ? judgeFrameImports(found, lists) : { exit: 2, message }
 }
 
 /**

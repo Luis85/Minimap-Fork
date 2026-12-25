@@ -36,8 +36,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { FRAME_CONFIG, frameConfig, judgeFrameImports, readFrameLists } from '../lib/app-frame.mjs'
-import { readBoundaryReport } from '../lib/app-frame-report.mjs'
+import { FRAME_CONFIG, frameConfig, judgeFrameRun, readFrameLists } from '../lib/app-frame.mjs'
 import { judgeAuditRun } from '../lib/audit-report.mjs'
 import { mainMergeBase, skipsFallow } from '../lib/change-scope.mjs'
 import { gitIn } from '../lib/git-in.mjs'
@@ -157,28 +156,21 @@ const mainFolders = ['architecture', '--boundaries', '--config', '.fallowrc.main
 
 // Der App-Rahmen: Zonen aus .fallowrc.frame.jsonc und classes.json, die heutigen Verstöße aus den Ausgangslisten. fallow
 // kennt für Grenzen nur eine eigene Baseline-Datei; die wäre eine zweite Liste und nennt keine verwaiste Zeile.
-// Gibt den Exit-Status zurück.
+// Das Urteil steht in scripts/lib/app-frame.mjs. Gibt den Exit-Status zurück.
 function frameBoundary() {
   mkdirSync(dirname(FRAME_CONFIG), { recursive: true })
   writeFileSync(FRAME_CONFIG, frameConfig())
   const fallowArgs = ['architecture', '--boundaries', '--config', FRAME_CONFIG, '--format', 'json', '--quiet']
   console.error(`\n> fallow ${fallowArgs.join(' ')}`)
-  const { status, stdout } = spawnSync(process.execPath, [bin, ...fallowArgs], {
-    env,
-    encoding: 'utf8',
-    maxBuffer: 256 * 1024 * 1024,
-    stdio: ['ignore', 'pipe', 'inherit']
-  })
-  if (status !== 0 && status !== 1) {
-    console.error(`fallow architecture ist gescheitert (Exit ${status ?? 'keiner'}): ${stdout}`)
-    return 2
-  }
-  const { found, message } = readBoundaryReport(stdout)
-  if (!found) {
-    console.error(message)
-    return 2
-  }
-  const verdict = judgeFrameImports(found, readFrameLists())
+  const verdict = judgeFrameRun(
+    spawnSync(process.execPath, [bin, ...fallowArgs], {
+      env,
+      encoding: 'utf8',
+      maxBuffer: 256 * 1024 * 1024,
+      stdio: ['ignore', 'pipe', 'inherit']
+    }),
+    readFrameLists()
+  )
   console.error(verdict.message)
   return verdict.exit
 }
