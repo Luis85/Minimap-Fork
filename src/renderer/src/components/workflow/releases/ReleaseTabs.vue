@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="Key extends string">
 /**
  * Die Reiter auf der Seite eines Releases, bedient wie in „Einstellungen › Vorlagen“. Ein weiterer Reiter ist ein
- * Eintrag in `tabs` und ein Zweig im Bereich `release-panel` (`ReleasePage.vue`).
+ * Eintrag in `tabs` und ein Zweig im Bereich `release-panel` (`ReleasePanel.vue`).
  */
 import { useMessages } from '../../../composables/use-i18n'
 import { onTabKeys } from '../../../util/tab-keys'

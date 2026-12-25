@@ -20,15 +20,17 @@ const ReleaseNotesDialog = defineAsyncComponent(() => import('./ReleaseNotesDial
 
 const dialogs = useWorkflowDialogsStore()
 const kind = computed(() => dialogs.current?.kind)
-/** Die Datei des Releases, von dessen Seite oder Bahn der Dialog kommt. */
+/** Die Dialoge zu einem Release, von dessen Seite oder Bahn sie kommen; sie nehmen seine Datei. */
+const forRelease = {
+  'new-release-ticket': NewReleaseTicketDialog,
+  'add-criterion': AddCriterionDialog,
+  'release-notes': ReleaseNotesDialog,
+  'save-release': SaveReleaseDialog,
+  'publish-release': PublishReleaseDialog
+}
 const pageDialog = computed(() => {
   const open = dialogs.current
-  if (open?.kind === 'new-release-ticket') return { is: NewReleaseTicketDialog, fileName: open.fileName }
-  if (open?.kind === 'add-criterion') return { is: AddCriterionDialog, fileName: open.fileName }
-  if (open?.kind === 'release-notes') return { is: ReleaseNotesDialog, fileName: open.fileName }
-  if (open?.kind === 'save-release') return { is: SaveReleaseDialog, fileName: open.fileName }
-  if (open?.kind === 'publish-release') return { is: PublishReleaseDialog, fileName: open.fileName }
-  return undefined
+  return open && 'fileName' in open ? { is: forRelease[open.kind], fileName: open.fileName } : undefined
 })
 </script>
 

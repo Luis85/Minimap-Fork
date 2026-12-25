@@ -22,13 +22,11 @@ import {
 } from '../../../workflow/releases-view'
 import AppIcon from '../../ui/AppIcon.vue'
 import LoadingNotice from '../../ui/LoadingNotice.vue'
-import ReleaseCriteria from './ReleaseCriteria.vue'
 import ReleaseFacts from './ReleaseFacts.vue'
 import ReleaseForm from './ReleaseForm.vue'
-import ReleaseNotes from './ReleaseNotes.vue'
+import ReleasePanel from './ReleasePanel.vue'
 import ReleaseProblems from './ReleaseProblems.vue'
 import ReleaseProgress from './ReleaseProgress.vue'
-import ReleaseScope from './ReleaseScope.vue'
 import ReleaseTabs from './ReleaseTabs.vue'
 
 const props = defineProps<{
@@ -113,16 +111,14 @@ watch(publishable, async (open) => {
         <p><AppIcon name="warning" />{{ words.invalid[invalid.reason] }}</p>
         <button type="button" class="button" @click="openFile(invalid.path)">{{ words.openFile }}</button>
       </div>
-      <div
+      <ReleasePanel
         v-else-if="shown && source && scope && criteria"
-        id="release-panel"
-        role="tabpanel"
-        :aria-labelledby="`release-tab-${tab}`"
-      >
-        <ReleaseScope v-if="tab === 'scope'" :release="shown.release" :source="source" :cards="scope.cards" />
-        <ReleaseCriteria v-else-if="tab === 'criteria'" :entry="shown" :view="criteria" />
-        <ReleaseNotes v-else :entry="shown" />
-      </div>
+        :tab="tab"
+        :entry="shown"
+        :source="source"
+        :cards="scope.cards"
+        :criteria="criteria"
+      />
       <LoadingNotice v-else :label="words.loading" />
     </div>
   </section>
