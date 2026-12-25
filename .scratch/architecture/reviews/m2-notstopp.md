@@ -31,3 +31,21 @@ Geprüft: `e16a0bda72b9e55c7757958f74d327e07c3cebe1` (`pr-369/befunde-notstopp`)
 3. *Entscheidung trotz Stopp:* M2-9.
 
 Der genannte Rest zu Ollama (`permission-required` statt `canceled`) kommt mit AGENT-38, 40 und 41.
+
+## Nachprüfung `4813e030e788357d7c2632fa1c7c7243e36465a4` (`befunde-notstopp-merken`, enthält `9221e6e615821967771043619dbc6c40cc37c18d`)
+
+**Urteil: noch nicht mergebar, nur wegen M2-54, einem wackelnden Test.** M2-9, M2-20 und M2-29 sind im Code weg.
+
+- **M2-9 (E293):** Die alte Probe endet für „Stoppen“, „Kette beenden“ und Notstopp `canceled` ohne Antwort. Was beim Stopp fertig war, schließt gewöhnlich ab. Ein unbestätigtes Ende bleibt unklar.
+- **M2-20, M2-29 (agent-inbox/67):** Der Notstopp steht je Stamm in den App-Daten, bis das Journal die Pause trägt; geschrieben wird vor der Meldung. Ein Journal beginnt erst, wenn es danach gesehen hat; unlesbar gilt als gesetzt. Alle fünf Kriterien haben Tests mit echtem Git. Am Code gelesen, keine eigene Probe über einen Neustart.
+- **Läufe hier:** 1299 Regeltests, alle Typprüfungen, `quality:static` und `quality:change` grün; 6796 Tests grün, 3 rot, alle vorher bekannt; E2E der Inbox 18 von 18. Nicht geprüft: echte CLIs, Windows, macOS.
+
+### M2-54 (P1, owner improvement): Test fällt manchmal um
+
+`delivery-stop-result.test.ts`, „hält das bei einem Stopp zu beliebiger Zeit“, 2 von 6 Läufen rot. Ist der Auftrag beim Stopp schon `completed`, ist `invalid-transition` richtig, der Test verlangt aber `ok`. In 144 nachgestellten Fällen traf das auf alle drei Abweichungen zu. Vorschlag: `invalid-transition` genau dann zulassen.
+
+### P2, owner improvement
+
+- **M2-49 (schon in `main`):** Endet Minimap zwischen Reservieren und Beginn (`begin` in `dispatch.ts`), bleibt der Empfänger bis zur Frist des Turns belegt. Die gemeldete Häufung (5, 12, 21) kommt nicht aus dieser Änderung: Sie fasst die Stelle nicht an.
+- **M2-55:** Hält ein zweiter Minimap-Prozess den Ordner, meldet der Notstopp `ok`; richtig ist `unavailable`. Nur gelesen.
+- **M2-56:** Wartete beim Notstopp ein Fenster auf einen inzwischen gelöschten Ordner, meldet jeder weitere `unavailable` bis zum Neustart. Gemeldet von Improvement.

@@ -43,3 +43,13 @@ Beide trägt der Plan nicht; Ticket 28 führt die erste selbst als offen.
 ## Nachprüfung `b334b0a577ffeb91090a74e82c096d72de635276`
 
 **Mergebar.** Ein Commit auf `efaacb6db`, nur Tests: `PrDamage.ssr.test.ts` ist weg, derselbe Fall steht mit `mountWithApp` in `PrDamage.test.ts`. M2-30 weg, 1296 Regeltests und 137 Tests der Oberfläche grün. M2-31 bleibt offen und kommt getrennt.
+
+## `befunde-akten-gleichzeitig` auf `73df0fcf0075c6d02becfa9114bcfe870856526f`
+
+**Urteil: mergebar.** M2-33 und M2-40 sind weg, dazu Reste zu den Tickets 27 und 28. Diff allein gelesen, eigene Probe.
+
+- **Sperre:** Jeder Aufruf legt eine eigene Datei an und liest danach den Ordner; von zweien sieht darum mindestens einer den anderen. Geschrieben wird in eine Hilfsdatei, nach einem Vergleich der gelesenen Bytes umbenannt. Der Rest zwischen Vergleich und Umbenennen gegenüber Programmen ohne Sperre steht im Kommentar, wie das Ticket es verlangt.
+- **Probe:** je 25 Gruppen aus vier gleichzeitigen `--set --block`. Hier 0 verlorene Änderungen, auch mit 22 harten Abbrüchen, keine halbe Akte, kein Rest im Ordner. Auf `e8b05e8e5` gingen 59 von 100 verloren, alle mit Exit 0.
+- **Erwartungen:** `--migrate` endet mit 1, wenn eine beschädigte Akte bleibt; nur dafür ändern sich zwei Zeilen.
+- **Läufe hier:** 1299 Regeltests, alle Typprüfungen, `quality:static` und `quality:change` grün; 2217 Tests grün, 1 rot (`service.test.ts`, vorher bekannt); `idea.test.mjs` grün. CRAP der Skripte mit Coverage gemessen, unter der Schwelle. Nicht geprüft: Windows, macOS.
+- **Bekannte P2** nennt die Lieferung selbst und behebt sie im nächsten Bündel.

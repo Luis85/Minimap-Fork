@@ -15,3 +15,7 @@
 ## `e8b05e8e52701381c03068e75332014a76aca70b`, 25. Dezember 2026
 
 **Ohne Befund, kein Schnitt.** Sieben Merges seit `21c7251f8`, alle gleich dem automatischen Ergebnis, alles vorher frei oder mergebar. Ein eigener Commit (`f22987ee0`) trägt einen Test der Inbox in `plugin-removal.json` ein, richtig. Keine Laufdatei im Baum. 1299 Regeltests, Typprüfungen und `quality:static` hier grün; Unit-Tests zu App, Pull Requests, Azure, Skripten und Beenden 4067 grün, 30 rot, alle auf dieser Maschine bekannt. E2E auf diesem Commit und CI stehen aus.
+
+## `44192f946f7aa557868116bc084e4772cca665b6`, 25. Dezember 2026
+
+**Ohne Befund, kein Schnitt.** Acht Merges seit `e8b05e8e5`, alles vorher frei oder mergebar. Sieben gleichen dem automatischen Ergebnis. Im Nachtrag (`55a91b315`) sind beide Handkonflikte richtig: ADR 0059 trägt die Sätze beider Seiten, workflow-board/72 die Fassung von 67. Keine Laufdatei im Baum. Typen, `quality:static`, `check:push` und Regeltests laut Merge-Koordinator grün, hier nicht wiederholt. Der erste CI-Lauf (51853755300 auf `55a91b315`) lief beim Schreiben noch.

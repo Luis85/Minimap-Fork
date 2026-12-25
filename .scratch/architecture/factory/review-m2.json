@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T21:53:38Z",
-  "state": "arbeitet",
-  "doing": "prüft den Notstopp (M2-9, M2-20, M2-29)",
+  "updated": "2026-12-25T22:07:53Z",
+  "state": "wartet",
+  "doing": "wartet auf M2-50, M2-54, agenten-zugriff/68 und die CI",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
   "packages": [
     {
@@ -29,7 +29,7 @@
       "id": "stand-m2",
       "review": {
         "verdict": "frei",
-        "commit": "e8b05e8e52701381c03068e75332014a76aca70b"
+        "commit": "44192f946f7aa557868116bc084e4772cca665b6"
       }
     },
     {
@@ -43,7 +43,7 @@
       "id": "befunde-notstopp",
       "review": {
         "verdict": "hält",
-        "commit": "e16a0bda72b9e55c7757958f74d327e07c3cebe1"
+        "commit": "4813e030e788357d7c2632fa1c7c7243e36465a4"
       }
     },
     {
@@ -122,6 +122,13 @@
         "verdict": "frei",
         "commit": "d946d5a91ca22563541d99c311d66ed96fc31642"
       }
+    },
+    {
+      "id": "befunde-akten-gleichzeitig",
+      "review": {
+        "verdict": "frei",
+        "commit": "73df0fcf0075c6d02becfa9114bcfe870856526f"
+      }
     }
   ],
   "findings": [
@@ -141,7 +148,7 @@
       "id": "M2-31",
       "package": "befunde-akten",
       "severity": "P1",
-      "title": "Beschädigte Akte ohne lesbaren Titel verschwindet aus der Liste",
+      "title": "Beschädigte Akte ohne lesbaren Titel verschwindet aus der Liste (schon in main)",
       "files": [
         "src/shared/pull-request-record.ts"
       ],
@@ -157,7 +164,8 @@
         ".claude/skills/claim-pr/pr-record.mjs"
       ],
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "73df0fcf0075c6d02becfa9114bcfe870856526f"
     },
     {
       "id": "M2-34",
@@ -250,7 +258,8 @@
         ".claude/skills/claim-pr/pr-record.mjs"
       ],
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "73df0fcf0075c6d02becfa9114bcfe870856526f"
     },
     {
       "id": "M2-19",
@@ -280,7 +289,7 @@
       "id": "M2-18",
       "package": "stand-m2",
       "severity": "P1",
-      "title": "Ist Claude nicht installiert, halten alte Sessions Minimap ohne Fenster weiter offen",
+      "title": "Ist Claude nicht installiert, halten alte Sessions Minimap ohne Fenster weiter offen (erst in stand-m2, nicht in M1)",
       "files": [
         "src/main/quit/held.ts",
         "src/main/sessions/activity.ts"
@@ -455,13 +464,14 @@
       "id": "M2-9",
       "package": "befunde-notstopp",
       "severity": "P1",
-      "title": "Nach einem Stopp des Nutzers wird eine späte Antwort noch veröffentlicht",
+      "title": "Nach einem Stopp des Nutzers wird eine späte Antwort noch veröffentlicht (nur im Behebungsbranch, nie im Stand)",
       "files": [
         "src/main/agent-inbox/delivery-turn.ts"
       ],
       "owner": "improvement",
-      "state": "offen",
-      "decision": "Nutzer im Leitstand, 18:47 UTC, laut Art-Director (wird E293): späte Antwort verwerfen, Auftrag abgebrochen; was beim Stoppen schon vorlag, bleibt"
+      "state": "erledigt",
+      "decision": "Nutzer im Leitstand, 18:47 UTC, laut Art-Director (wird E293): späte Antwort verwerfen, Auftrag abgebrochen; was beim Stoppen schon vorlag, bleibt",
+      "commit": "4813e030e788357d7c2632fa1c7c7243e36465a4"
     },
     {
       "id": "AGENT-34",
@@ -482,7 +492,8 @@
         "src/main/agent-inbox/delivery-follow.ts"
       ],
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "4813e030e788357d7c2632fa1c7c7243e36465a4"
     },
     {
       "id": "M2-29",
@@ -493,8 +504,9 @@
         "src/main/ipc/routes/inbox.ts"
       ],
       "owner": "improvement",
-      "state": "in Arbeit",
-      "branch": "pr-369/befunde-notstopp"
+      "state": "erledigt",
+      "branch": "pr-369/befunde-notstopp",
+      "commit": "4813e030e788357d7c2632fa1c7c7243e36465a4"
     },
     {
       "id": "M2-21",
@@ -991,6 +1003,54 @@
       ],
       "owner": "rahmen",
       "state": "offen"
+    },
+    {
+      "id": "M2-49",
+      "package": "befunde-notstopp",
+      "severity": "P2",
+      "title": "Neustart mitten im Reservieren belegt den Empfänger bis zur Frist (schon in main)",
+      "rule": "Ein nie begonnener Anspruch gibt frei",
+      "files": [
+        "src/main/agent-inbox/dispatch.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "M2-54",
+      "package": "befunde-notstopp",
+      "severity": "P1",
+      "title": "Ein neuer Test zum Stoppen fällt manchmal um",
+      "rule": "Ein Test hängt nicht am Zufall",
+      "files": [
+        "tests/unit/main/app/delivery-stop-result.test.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "M2-55",
+      "package": "befunde-notstopp",
+      "severity": "P2",
+      "title": "Notstopp meldet Erfolg, obwohl ein zweites Minimap den Ordner hält",
+      "rule": "ok heißt überall angehalten (agent-inbox/67)",
+      "files": [
+        "src/main/agent-inbox/delivery-service.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "M2-56",
+      "package": "befunde-notstopp",
+      "severity": "P2",
+      "title": "Gelöschter Ordner lässt jeden weiteren Notstopp bis zum Neustart einen Fehler melden",
+      "rule": "agent-inbox/67",
+      "files": [
+        "src/main/agent-inbox/delivery-stops.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
     }
   ],
   "questions": [
@@ -1014,11 +1074,11 @@
   "handover": [
     "Übernommen von Sitzung 4: workflow-board/67, agenten-zugriff/33 (18:32 UTC), 35, 36, 41, 43, stand-m2 und die Befunde in dieser Datei.",
     "Offene Belege M2: E2E „Stirbt die CLI“ unter Windows (SERVE-2), SYSTEMD_EXEC_PID nur laut Handbuch.",
-    "KIT-27, AKTE-1 und AKTE-2 (P0) kommen von Improvement in einem Branch; die gehen vor.",
-    "befunde-notstopp e16a0bda72b9e55c7757958f74d327e07c3cebe1 hält wegen M2-9 (m2-notstopp.md); Frage stopp-spaete-antwort beim Art-Director. Bei der Behebung die Probe wiederholen: Anbieter antwortet erst nach dem Abbruch, je für Stoppen, Kette beenden und Notstopp.",
-    "befunde-akten b334b0a577ffeb91090a74e82c096d72de635276 (P0) und befunde-azure-lesen 3f5eefffbacc916441d8c47d27278d70cfbaf4d1 sind mergebar gemeldet. Offen: M2-31, Kriterium 4 von azure-devops/20, Tickets für M2-33 bis 35 und M2-43, zwei Fragen zu Akten beim Art-Director.",
     "Für den Schnitt M2 fehlen agenten-zugriff/68 und electron-e2e.yml von Hand auf dem endgültigen stand-m2.",
-    "Mergebar gemeldet: agenten-zugriff/35, 36 7e6713a3f67f92c144234f6c72204e784809ab72, workflow-board/67, befunde-quiz-antworten, nachtrag-nach-m1, entscheidungen-295, fehler-aus-main. agenten-zugriff/43 bc465a0e9420ded2a9be889ce01e5a833fcf4adc hält nur wegen M2-50 (Test zur Liste aus E268), danach nur den Unterschied prüfen."
+    "Mergebar gemeldet: agenten-zugriff/35, 36 7e6713a3f67f92c144234f6c72204e784809ab72, workflow-board/67, befunde-quiz-antworten, nachtrag-nach-m1, entscheidungen-295, fehler-aus-main. agenten-zugriff/43 bc465a0e9420ded2a9be889ce01e5a833fcf4adc hält nur wegen M2-50 (Test zur Liste aus E268), danach nur den Unterschied prüfen.",
+    "stand-m2 44192f946f7aa557868116bc084e4772cca665b6 ohne Befund, CI-Ergebnis zu 51853755300 und zum Folgelauf nachtragen.",
+    "befunde-notstopp-merken 4813e030e788357d7c2632fa1c7c7243e36465a4 (enthält M2-9) hält nur wegen M2-54; danach nur den Test ansehen und mehrmals fahren.",
+    "Mergebar: befunde-akten-gleichzeitig 73df0fcf0075c6d02becfa9114bcfe870856526f. Beim Schnitt M2 quality:health mit Coverage genau dieses Stands fahren."
   ],
   "checks": [
     {
@@ -1104,6 +1164,18 @@
     {
       "commit": "bc465a0e9420ded2a9be889ce01e5a833fcf4adc",
       "results": "Regeltests 1308, Typprüfungen, quality:static und change grün; 6016 Tests grün, 3 rot, bekannt; E2E erweiterungen-vertrauen unter Last einmal rot, allein zweimal grün"
+    },
+    {
+      "commit": "4813e030e788357d7c2632fa1c7c7243e36465a4",
+      "results": "Regeltests 1299, Typprüfungen, quality:static und change grün; 6796 Tests grün, 3 rot, bekannt; E2E Inbox 18 von 18; Probe zum Stoppen richtig; ein Test wackelt (M2-54)"
+    },
+    {
+      "commit": "73df0fcf0075c6d02becfa9114bcfe870856526f",
+      "results": "Regeltests 1299, Typprüfungen, quality:static und change grün; 2217 Tests grün, 1 rot, bekannt; 50 Gruppen gleichzeitiger Aufrufe ohne Verlust, auf stand-m2 59 verlorene Änderungen in 25"
+    },
+    {
+      "commit": "44192f946f7aa557868116bc084e4772cca665b6",
+      "results": "Merges nachgerechnet; Typen, quality:static, check:push und Regeltests laut Merge-Koordinator grün; CI-Lauf 51853755300 auf 55a91b315 lief noch"
     }
   ]
 }
