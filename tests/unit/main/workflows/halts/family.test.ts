@@ -31,6 +31,15 @@ it('hält Aufrufer und Aufgerufenen zusammen an und setzt beide fort', async () 
   expect(context.sessions.wake).toHaveBeenCalledTimes(1)
 })
 
+it('verschont mit „Fortsetzen“ am aufgerufenen Lauf die ganze Familie', async () => {
+  const context = await calling()
+  await context.halt()
+  const { runId, checkpoints } = context.run('kind')
+  await context.monitor.control({ kind: 'resume', runId, sequence: checkpoints.length }, context.page)
+  expect(context.spare.mock.calls).toEqual([[context.run('def').runId]])
+  expect(context.state('kind')?.status).toBe('waiting')
+})
+
 it('lässt den Aufrufer weiter warten, wenn der Aufgerufene dich braucht', async () => {
   const context = await calling()
   context.sessions.end.mockResolvedValueOnce('failed')

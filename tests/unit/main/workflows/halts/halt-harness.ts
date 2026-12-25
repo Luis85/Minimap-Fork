@@ -85,6 +85,8 @@ export function haltHarness(directory: string, tasks: WorkflowNode[] = [promptNo
     /** Seit wann das Label gesetzt ist; ohne Wert fehlt es. */
     labelled: undefined as number | undefined,
     owns: true,
+    /** Die Anbieter sind nach dem Start der App noch nicht geprüft. */
+    checking: false,
     sessions: new Map<string, SessionStanding>(),
     /** Was in welcher Folge geschah. */
     log: [] as string[]
@@ -102,7 +104,8 @@ export function haltHarness(directory: string, tasks: WorkflowNode[] = [promptNo
       world.sessions.set(id, 'ended')
       return 'ended'
     }),
-    wake: vi.fn<HaltSessions['wake']>(async ({ sessionId }) => {
+    wake: vi.fn<HaltSessions['wake']>(async ({ sessionId, begin }) => {
+      if (!begin()) return 'resume-failed'
       world.log.push('wake ' + sessionId + ' ' + String(state()?.status))
       world.sessions.set(sessionId, 'running')
       return 'woken'
@@ -120,6 +123,17 @@ export function haltHarness(directory: string, tasks: WorkflowNode[] = [promptNo
   const facts = { latest: reading, read: async () => true }
   const events = recordingEvents('test', () => world.now)
   const page = fakePage(1)
+  const spare = vi.fn<(runId: string) => undefined>()
+  const lane = {
+    spare,
+    attach: () => undefined,
+    settle: async () => undefined,
+    turnOf: () => 'free' as const,
+    beside: () => [],
+    leads: () => false,
+    holds: () => false,
+    started: () => undefined
+  }
   const open = () =>
     createRunMonitor({
       claimTicket: freeTickets,
@@ -166,6 +180,8 @@ export function haltHarness(directory: string, tasks: WorkflowNode[] = [promptNo
       facts: () => facts,
       unattended: () => true,
       owns: () => world.owns,
+      checking: () => world.checking,
+      lane,
       haltSessions: sessions,
       sessionActivity: async () => world.activity
     })
@@ -201,6 +217,8 @@ export function haltHarness(directory: string, tasks: WorkflowNode[] = [promptNo
     send,
     message,
     sessions,
+    /** Die Läufe, die die Fastlane bis zum Ende des Halts verschont. */
+    spare,
     events,
     page,
     run,

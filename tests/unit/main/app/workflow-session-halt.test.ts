@@ -81,8 +81,8 @@ function setup() {
     text
   }
   const halt = workflowSessionHalt(parts as unknown as Parts)
-  const wake = () =>
-    halt.wake({ environment: root as AbsolutePath, runId: 'lauf', sessionId: id, stillWanted: () => world.wanted })
+  const begin = vi.fn(() => world.wanted)
+  const wake = () => halt.wake({ environment: root as AbsolutePath, runId: 'lauf', sessionId: id, begin })
   return {
     world,
     cli,
@@ -92,6 +92,7 @@ function setup() {
     holdStarting,
     halt,
     wake,
+    begin,
     sessionIdOf: parts.resume.sessionIdOf
   }
 }
@@ -128,6 +129,27 @@ describe('Beenden', () => {
     expect(context.closeTerminal).not.toHaveBeenCalled()
     expect(context.cli.stop).not.toHaveBeenCalled()
   })
+  it.each([
+    [
+      'ohne Antwort',
+      (context: ReturnType<typeof setup>) =>
+        Object.defineProperty(context.world, 'listed', {
+          get: () => {
+            throw new Error('Liste nicht lesbar')
+          }
+        })
+    ],
+    [
+      'ohne den Ort der Session',
+      (context: ReturnType<typeof setup>) => Object.assign(context.world, { listed: { status: 'running' } })
+    ]
+  ])('ist ungewiss, wenn die Abfrage %s bleibt, und beendet nichts', async (_, change) => {
+    const context = setup()
+    change(context)
+    expect(await context.halt.end(id)).toBe('unknown')
+    expect(context.closeTerminal).not.toHaveBeenCalled()
+    expect(context.cli.stop).not.toHaveBeenCalled()
+  })
   it('meldet ein gescheitertes `claude stop`', async () => {
     const context = setup()
     context.cli.stop.mockResolvedValueOnce({ stdout: '', stderr: 'nein', exitCode: 1 })
@@ -155,6 +177,8 @@ describe('Wecken', () => {
     Object.assign(context.world, changes)
     expect(await context.wake()).toBe(expected)
     expect(context.cli.resumeInBackground).not.toHaveBeenCalled()
+    // Erst wenn alles andere geprüft ist, steht das Wecken im Journal.
+    if (expected === 'later') expect(context.begin).not.toHaveBeenCalled()
   })
   it.each([
     ['unclear-start', 'resume-uncertain'],

@@ -5,8 +5,9 @@
  * - Anhalten: Erst antwortet, was unterwegs ist (ein Start nennt dann seine Session, ein Befehl sein Ergebnis), ohne dass
  *   daraus Neues beginnt. Dann pausiert der Lauf und nennt seine Sessions im selben Prüfpunkt, und danach enden sie. Den
  *   Worktree fasst niemand an.
- * - Fortsetzen: Vor jedem Wecken steht `waking` im Journal. Endet die App dabei, ist ungewiss, ob die Session arbeitet:
- *   Der Lauf braucht dich, und nichts wird wiederholt. Erst wenn alle Sessions arbeiten, läuft der Lauf weiter.
+ *   Lässt sich gerade nicht sagen, ob eine Session noch läuft, bleibt der Halt bei `ending` und fragt mit Abstand wieder.
+ * - Fortsetzen: Unmittelbar vor jedem Wecken steht `waking` im Journal. Endet die App dabei, ist ungewiss, ob die Session
+ *   arbeitet: Der Lauf braucht dich, und nichts wird wiederholt. Erst wenn alle Sessions arbeiten, läuft der Lauf weiter.
  * - Ein Lauf und die Läufe, die er aufruft, halten zusammen an; jede Kennung daraus meint sie alle.
  */
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
@@ -16,9 +17,9 @@ import type { HoldReason, WorkflowRun } from '../../../shared/workflows/journal'
 import type { WindowConnection } from '../../ports/connection'
 import type { createDispatch } from '../monitor/dispatch'
 import type { createWorkflowRuns } from '../runs'
-import { caller, descendants } from '../runs/family'
+import { descendants, rootOf } from '../runs/family'
 import type { FactSources } from '../triggers/facts-wait'
-import type { HaltSessions } from '../../ports/halt-sessions'
+import { END_ATTEMPTS, type HaltSessions } from '../../ports/halt-sessions'
 import { restingFamily, survey, type Survey } from './survey'
 
 interface Parts extends Pick<FactSources, 'sessionActivity'> {
@@ -64,8 +65,10 @@ interface HaltedRun {
 const ENDED: readonly string[] = ['completed', 'stopped', 'cancelled']
 /** So oft liest das Anhalten neu, wenn sich der Lauf währenddessen bewegt; danach wartet es auf den Takt. */
 const ATTEMPTS = 3
-/** So lange wartet das Fortsetzen, wenn eine Session noch nicht starten durfte: Jeder Versuch schreibt ins Journal. */
+/** So lange wartet ein neuer Versuch, eine Session zu beenden oder zu wecken: Jeder fragt die CLI. */
 const PATIENCE = 30_000
+/** Bis hierhin wächst der Abstand, wenn eine Session wiederholt nicht starten darf. */
+const LONGEST = 5 * 60_000
 
 const statusOf = (run: WorkflowRun) => run.checkpoints.at(-1)?.state.status ?? 'completed'
 /** Weder zu Ende noch pausiert: Nur solche Läufe hält ein Halt an, eine Pause von Hand bleibt eine. */
@@ -77,8 +80,10 @@ export function createHalts(parts: Parts) {
   const requested = new Map<string, HaltReason>()
   /** Je Lauf nacheinander; der Takt lässt aus, was gerade geschieht. */
   const queues = new Map<string, Promise<unknown>>()
-  /** Je Familie, ab wann ein neuer Versuch zu wecken lohnt. */
-  const patience = new Map<string, number>()
+  /** Je Familie, wie oft sie schon nicht zu wecken war und ab wann ein neuer Versuch lohnt. */
+  const patience = new Map<string, Later>()
+  /** Je Lauf dasselbe für das Beenden, solange ungewiss ist, ob seine Sessions noch laufen. */
+  const doubts = new Map<string, Later>()
 
   function serially<T>(root: string, work: () => Promise<T>): Promise<T> {
     const next = (queues.get(root) ?? Promise.resolve()).then(work)
@@ -96,19 +101,6 @@ export function createHalts(parts: Parts) {
     return 'reason' in listed ? undefined : listed.runs
   }
 
-  /** Der erste Aufrufer: Ein Halt gilt immer der ganzen Familie. */
-  function rootOf(runId: string, list: WorkflowRun[]): string {
-    const seen = new Set<string>()
-    let current = runId
-    for (;;) {
-      const run = list.find((item) => item.runId === current)
-      const parent = run && caller(run)
-      if (!parent || seen.has(parent)) return current
-      seen.add(current)
-      current = parent
-    }
-  }
-
   function familyOf(root: string, list: WorkflowRun[]): WorkflowRun[] {
     return [...list.filter(({ runId }) => runId === root), ...descendants(root, list)]
   }
@@ -124,6 +116,8 @@ export function createHalts(parts: Parts) {
     const current = halted(runId)
     if (!current) return false
     const next = { ...current.halt, ...change }
+    // Jeder Versuch ohne Ergebnis schriebe sonst zwei Prüfpunkte.
+    if (next.phase === current.halt.phase && sameSessions(next, current.halt)) return true
     return !('reason' in delivery.accept(runs.halt(runId, current.run.checkpoints.length, next), page))
   }
 
@@ -144,19 +138,36 @@ export function createHalts(parts: Parts) {
     }
   }
 
+  /** Ob das Beenden dieses Laufs noch einmal versucht wird; nach `END_ATTEMPTS` nicht mehr. */
+  function doubted(runId: string): boolean {
+    const count = (doubts.get(runId)?.count ?? 0) + 1
+    if (count < END_ATTEMPTS) doubts.set(runId, { count, until: now() + PATIENCE })
+    else doubts.delete(runId)
+    return count < END_ATTEMPTS
+  }
+
   /** Beendet die Sessions eines pausierten Laufs. */
-  async function end(runId: string, page?: WindowConnection): Promise<'halted' | 'taken-over' | 'failed'> {
+  async function end(runId: string, page?: WindowConnection): Promise<Ended> {
     const current = halted(runId)
     if (current?.halt.phase !== 'ending') return 'halted'
+    if (now() < (doubts.get(runId)?.until ?? 0)) return 'unknown'
     const left: HaltedSession[] = []
+    const unknown: HaltedSession[] = []
     for (const session of current.halt.sessions) {
-      const result = await sessions?.end(session.sessionId).catch(() => undefined)
-      if (result === 'ended') left.push(session)
-      else if (result !== 'taken-over') {
-        fail(runId, [...left, session], 'halt-failed', page)
+      const result = (await sessions?.end(session.sessionId).catch(() => undefined)) ?? 'unknown'
+      if (result === 'failed') {
+        fail(runId, [...left, ...unknown, session], 'halt-failed', page)
         return 'failed'
       }
+      if (result === 'ended') left.push(session)
+      if (result === 'unknown') unknown.push(session)
     }
+    if (unknown.length) {
+      if (doubted(runId)) return 'unknown'
+      fail(runId, [...left, ...unknown], 'halt-failed', page)
+      return 'failed'
+    }
+    doubts.delete(runId)
     // Der Nutzer war schneller: Sein Terminal bleibt, und ohne eigene Session geht der Lauf weiter.
     if (current.halt.sessions.length && !left.length) {
       release(runId, page)
@@ -168,8 +179,8 @@ export function createHalts(parts: Parts) {
 
   async function endFamily(root: string, page?: WindowConnection): Promise<HaltResult> {
     const results = await Promise.all(familyOf(root, all() ?? []).map(({ runId }) => end(runId, page)))
-    const problem = results.find((result) => result !== 'halted')
-    if (!problem) return { state: 'halted' }
+    const problem = results.find((result) => result === 'failed' || result === 'taken-over')
+    if (!problem) return { state: results.includes('unknown') ? 'halting' : 'halted' }
     // Hält keiner der übrigen mehr eine Session an, gibt es nichts zu wecken: Sie warten wie vor dem Halt.
     const rest = familyOf(root, all() ?? []).filter((run) => haltOf(run))
     if (!rest.some((run) => haltOf(run)?.sessions.length)) for (const { runId } of rest) release(runId, page)
@@ -254,7 +265,7 @@ export function createHalts(parts: Parts) {
     })
   }
 
-  /** Weckt eine Session, die der Halt beendete; davor steht im Journal, dass es geschieht. */
+  /** Weckt eine Session, die der Halt beendete; unmittelbar vor dem Start steht im Journal, dass es geschieht. */
   async function wake(runId: string, left: HaltedSession[], page?: WindowConnection): Promise<WakeStep> {
     const [session] = left
     if (!session || !sessions) return 'woken'
@@ -262,9 +273,13 @@ export function createHalts(parts: Parts) {
     const standing = await sessions.look(environment, sessionId).catch(() => undefined)
     if (!standing) return 'later'
     if (standing !== 'ended') return 'session-in-use'
-    if (!write(runId, { phase: 'waking', sessions: left }, page)) return halted(runId) ? 'later' : 'gone'
-    const stillWanted = () => halted(runId)?.halt.phase === 'waking'
-    return sessions.wake({ environment, runId, sessionId, stillWanted }).catch(() => 'resume-uncertain' as const)
+    let refused: WakeStep | undefined
+    const begin = () => {
+      if (!write(runId, { phase: 'waking', sessions: left }, page)) refused = halted(runId) ? 'later' : 'gone'
+      return !refused
+    }
+    const step = await sessions.wake({ environment, runId, sessionId, begin }).catch(() => 'resume-uncertain' as const)
+    return refused ?? step
   }
 
   async function resumeRun(runId: string, page?: WindowConnection): Promise<ResumeResult> {
@@ -286,7 +301,7 @@ export function createHalts(parts: Parts) {
     return { state: 'resumed' }
   }
 
-  async function resumeFamily(root: string, page?: WindowConnection): Promise<ResumeResult> {
+  async function resumeFamily(root: string, page?: WindowConnection, byHand = false): Promise<ResumeResult> {
     if (requested.has(root)) {
       abandon(root, 'unavailable')
       return { state: 'resumed' }
@@ -296,21 +311,28 @@ export function createHalts(parts: Parts) {
     const family = familyOf(root, list)
     if (!family.length) return { reason: 'missing' }
     if (!family.some((run) => haltOf(run))) return { reason: 'not-halted' }
-    if (!parts.usable(page) || now() < (patience.get(root) ?? 0)) return { reason: 'later' }
-    patience.delete(root)
+    const before = patience.get(root)
+    if (!parts.usable(page) || (!byHand && now() < (before?.until ?? 0))) return { reason: 'later' }
     await settleLeftovers(root, page)
+    // Ob diese Session endete, ist noch offen: Geweckt wäre sie vielleicht doppelt.
+    if (familyOf(root, all() ?? []).some((run) => haltOf(run)?.phase === 'ending')) return { reason: 'later' }
     let result: ResumeResult = { state: 'resumed' }
     for (const { runId } of family) {
       const own = await resumeRun(runId, page)
       if ('reason' in own && !('reason' in result && result.reason === 'failed')) result = own
     }
-    if ('reason' in result && result.reason === 'later') patience.set(root, now() + PATIENCE)
+    patience.delete(root)
+    if ('reason' in result && result.reason === 'later') {
+      const count = (before?.count ?? 0) + 1
+      patience.set(root, { count, until: now() + Math.min(PATIENCE * 2 ** (count - 1), LONGEST) })
+    }
     return result
   }
 
-  async function resume(runId: string, page?: WindowConnection): Promise<ResumeResult> {
+  /** `byHand`: Ein Mensch will es jetzt; er wartet keinen Abstand ab. */
+  async function resume(runId: string, page?: WindowConnection, byHand = false): Promise<ResumeResult> {
     const root = rootOf(runId, all() ?? [])
-    const result = await serially(root, () => resumeFamily(root, page))
+    const result = await serially(root, () => resumeFamily(root, page, byHand))
     if ('state' in result) await parts.catchUp(page).catch(() => undefined)
     return result
   }
@@ -343,7 +365,8 @@ export function createHalts(parts: Parts) {
         .map((root) =>
           serially(root, async () => {
             if (requested.has(root)) await advance(root, page)
-            else await settleLeftovers(root, page)
+            // Bis die Anbieter geprüft sind, sagt eine Abfrage nichts über die Session.
+            else if (parts.usable(page)) await settleLeftovers(root, page)
           })
         )
     )
@@ -373,7 +396,17 @@ export function createHalts(parts: Parts) {
   return { halt, resume, list, tick, resting }
 }
 
+/** Wie oft etwas schon nicht ging, und ab wann ein neuer Versuch lohnt. */
+interface Later {
+  readonly count: number
+  readonly until: number
+}
+type Ended = 'halted' | 'taken-over' | 'failed' | 'unknown'
 type WakeStep = Awaited<ReturnType<HaltSessions['wake']>> | 'gone'
+
+const sameSessions = (a: RunHalt, b: RunHalt) =>
+  a.sessions.length === b.sessions.length &&
+  a.sessions.every(({ sessionId }, index) => sessionId === b.sessions[index]?.sessionId)
 
 /** Der Stand der Familie: Bewegt sie sich während der Durchsicht, gilt diese nicht mehr. */
 const standOf = (family: WorkflowRun[]) => family.map((run) => run.runId + ':' + String(run.checkpoints.length)).join()

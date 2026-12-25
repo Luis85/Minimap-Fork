@@ -12,8 +12,11 @@ interface WakeRequest {
   environment: AbsolutePath
   runId: string
   sessionId: SessionId
-  /** Ob der Halt den Lauf noch weckt; danach startet nichts mehr. */
-  stillWanted: () => boolean
+  /**
+   * Alles ist geprüft und der Ordner gehalten, als Nächstes startet die CLI: Jetzt merkt sich der Halt, dass er weckt. Falsch:
+   * Er weckt nicht mehr, und nichts startet.
+   */
+  begin: () => boolean
 }
 
 /**
@@ -22,9 +25,16 @@ interface WakeRequest {
  */
 export type WakeOutcome = 'woken' | 'later' | HoldReason
 
+export type EndOutcome = 'ended' | 'taken-over' | 'failed' | 'unknown'
+/** So oft fragt ein Halt bei `unknown` insgesamt; danach zählt es als gescheitert. */
+export const END_ATTEMPTS = 10
+
 export interface HaltSessions {
   look(environment: AbsolutePath, session: SessionId): Promise<SessionStanding>
-  /** Beendet nur die Session, nie eine Arbeitskopie. `ended` auch, wenn sie nicht mehr lief. */
-  end(session: SessionId): Promise<'ended' | 'taken-over' | 'failed'>
+  /**
+   * Beendet nur die Session, nie eine Arbeitskopie. `ended` auch, wenn sie nicht mehr lief. `failed`: Das Beenden selbst
+   * scheiterte. `unknown`: Ob sie läuft, ließ sich nicht sagen; ein neuer Versuch ist sicher.
+   */
+  end(session: SessionId): Promise<EndOutcome>
   wake(request: WakeRequest): Promise<WakeOutcome>
 }

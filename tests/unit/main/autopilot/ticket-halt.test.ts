@@ -82,6 +82,28 @@ describe('Anhalten', () => {
   })
 })
 
+it('fragt später wieder, wenn ungewiss ist, ob die Session endete', async () => {
+  const w = await running()
+  const lane = join(w)
+  lane.sessions.end.mockResolvedValueOnce('unknown').mockRejectedValueOnce(new Error('CLI'))
+  await lane.rest(true)
+  expect(runOf(w)?.halt?.phase).toBe('ending')
+  await after(w, MINUTE)
+  await after(w, MINUTE)
+  expect(runOf(w)?.halt?.phase).toBe('halted')
+})
+
+it('gibt nach einer Grenze auf, solange ungewiss bleibt, ob die Session endete', { timeout: 20_000 }, async () => {
+  const w = await running()
+  const lane = join(w)
+  lane.sessions.end.mockResolvedValue('unknown')
+  await lane.rest(true)
+  for (let minute = 0; minute < 15; minute++) await after(w, MINUTE)
+  expect(lane.sessions.end).toHaveBeenCalledTimes(10)
+  expect(runOf(w)).toMatchObject({ result: 'running', clock: { working: true } })
+  expect(runOf(w)?.halt).toBeUndefined()
+})
+
 describe('Ein angehaltenes Ticket', () => {
   it('ist nicht hängengeblieben und erreicht keine Zeitgrenze', async () => {
     const { w } = await halted()

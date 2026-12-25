@@ -11,7 +11,7 @@ import type { PromptTextOf } from '../../shared/prompts/text-of'
 import { sessionByAnyId } from '../../shared/session'
 import { uncertainLaunch } from '../../shared/sessions/background-writer'
 import type { InstanceId } from '../../shared/sessions/provider-target'
-import type { HaltSessions, SessionStanding, WakeOutcome } from '../ports/halt-sessions'
+import type { EndOutcome, HaltSessions, SessionStanding, WakeOutcome } from '../ports/halt-sessions'
 import type { NativeFolders } from '../ports/native-folders'
 import { runningOf, stopRunning, type StopDependencies } from '../quit'
 import { resumeWithPrompt } from '../sessions'
@@ -58,9 +58,9 @@ export function workflowSessionHalt(parts: Parts): HaltSessions {
     return sessionByAnyId(listed, id)?.kind === 'native' ? 'unsupported' : standing(id)
   }
 
-  const end: HaltSessions['end'] = async (id) => {
+  async function endNow(id: SessionId): Promise<EndOutcome> {
     const before = await standing(id)
-    if (before === 'ended' || before === 'taken-over') return before
+    if (before !== 'running') return before === 'ended' || before === 'taken-over' ? before : 'unknown'
     let typing = false
     const guarded: StopDependencies['terminals'] = {
       ...stop.terminals,
@@ -75,8 +75,10 @@ export function workflowSessionHalt(parts: Parts): HaltSessions {
     if (stopped.ok) return 'ended'
     return typing || stopped.failure.kind === 'elsewhere' ? 'taken-over' : 'failed'
   }
+  // Ein gescheitertes `claude stop` steht im Ergebnis; ein Fehler hier heißt, dass niemand weiß, ob sie noch läuft.
+  const end: HaltSessions['end'] = (id) => endNow(id).catch(() => 'unknown')
 
-  const wake: HaltSessions['wake'] = async ({ environment, runId, sessionId, stillWanted }) => {
+  const wake: HaltSessions['wake'] = async ({ environment, runId, sessionId, begin }) => {
     const account = parts.resume.cli.accountOf?.(sessionId) as InstanceId | undefined
     let launched = false
     const { cli } = parts.resume
@@ -93,7 +95,7 @@ export function workflowSessionHalt(parts: Parts): HaltSessions {
               return cli.resumeInBackground(...call)
             }
           },
-          canLaunch: async () => stillWanted(),
+          canLaunch: async () => begin(),
           async reserveManual(cwd) {
             const owner = { kind: 'workflow', label: runId, reuse: sessionId } as const
             const claim = await parts.claimWriter(environment, cwd, owner)

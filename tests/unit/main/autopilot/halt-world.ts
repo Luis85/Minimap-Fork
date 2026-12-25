@@ -23,8 +23,8 @@ export function join(w: World) {
       show(id, 'ended')
       return 'ended'
     }),
-    wake: vi.fn<HaltSessions['wake']>(async ({ sessionId, stillWanted }) => {
-      if (!stillWanted()) return 'later'
+    wake: vi.fn<HaltSessions['wake']>(async ({ sessionId, begin }) => {
+      if (!begin()) return 'later'
       show(sessionId, 'running')
       return 'woken'
     })

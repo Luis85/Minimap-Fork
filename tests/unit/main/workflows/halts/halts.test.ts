@@ -209,7 +209,7 @@ describe('Fortsetzen', () => {
   it('weckt nach einem Neustart mitten im Wecken nicht noch einmal: Es ist ungewiss', async () => {
     const context = await working()
     await context.halt()
-    context.sessions.wake.mockImplementationOnce(() => new Promise(() => {}))
+    context.sessions.wake.mockImplementationOnce(({ begin }) => new Promise(() => void begin()))
     void context.resume()
     await vi.waitFor(() => expect(context.sessions.wake).toHaveBeenCalledTimes(1))
     context.reopen()

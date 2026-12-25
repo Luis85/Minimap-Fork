@@ -36,6 +36,7 @@ import { createSecretGuard } from '../policy/secret-guard'
 import { sensitive } from '../runs/storage'
 import type { WorkflowAuthority } from '../policy/plan'
 import { createWorkflowRuns, runTrigger } from '../runs'
+import { rootOf } from '../runs/family'
 import { createDispatch } from './dispatch'
 import { createGates, skipped, skippedBefore, type RunSubject } from '../intercept/gate'
 import type { Interceptors } from '../intercept/registry'
@@ -363,8 +364,10 @@ export function createRunMonitor(parts: Parts) {
 
   /** Setzt einen Lauf fort, den Minimap anhielt (workflows/84); ohne Wert hielt es ihn nicht an. */
   async function resumeHalted(runId: string, page?: WindowConnection): Promise<Changed | undefined> {
-    parts.lane?.spare(runId)
-    const resumed = await halts.resume(runId, page)
+    const listed = runs.list()
+    // Angehalten ist immer die ganze Familie; die Fastlane kennt sie unter dem ersten Aufrufer.
+    parts.lane?.spare('reason' in listed ? runId : rootOf(runId, listed.runs))
+    const resumed = await halts.resume(runId, page, true)
     if (!('reason' in resumed) || resumed.reason === 'failed') return { runId }
     return resumed.reason === 'not-halted' ? undefined : { reason: 'unavailable' }
   }

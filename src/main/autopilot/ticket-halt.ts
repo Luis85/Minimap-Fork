@@ -14,7 +14,7 @@ import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { isAccountHold } from '../../shared/cli-calls/types'
 import type { FailureKind } from '../../shared/failure'
 import { isLiveSession, sessionLookup } from '../../shared/workflow/board'
-import type { HaltSessions, WakeOutcome } from '../ports/halt-sessions'
+import { END_ATTEMPTS, type HaltSessions, type WakeOutcome } from '../ports/halt-sessions'
 import type { guardStore } from './guard-store'
 import { heldSessions, type Look } from './start-selection'
 import { laneTicketOf, type ticketLanes } from './ticket-lanes'
@@ -51,6 +51,8 @@ export function ticketHalts(
   const { now, runs } = deps
   /** Wann ein Lauf wieder dran ist; `Infinity`: Diese Session lässt sich nicht anhalten. */
   const retry = new Map<string, number>()
+  /** Wie oft beim Beenden schon ungewiss war, ob die Session noch läuft. */
+  const doubts = new Map<string, number>()
   const keyOf = (root: string, { ticket, start }: AutopilotRun) => JSON.stringify([root, ticket, start])
   const retryAt = (root: string, run: AutopilotRun) => retry.get(keyOf(root, run)) ?? 0
   const wait = (root: string, run: AutopilotRun, ms = PATIENCE) => void retry.set(keyOf(root, run), now() + ms)
@@ -90,9 +92,16 @@ export function ticketHalts(
 
   /** Beendet die Session; nach einem Neustart auch die eines begonnenen Halts. */
   async function end({ root, lane }: Context, run: HeldRun): Promise<void> {
-    const outcome = await lane.sessions.end(run.sessionId).catch(() => 'failed' as const)
+    const outcome = await lane.sessions.end(run.sessionId).catch(() => 'unknown' as const)
+    const key = keyOf(root, run)
+    const count = (doubts.get(key) ?? 0) + 1
+    if (outcome === 'unknown' && count < END_ATTEMPTS) {
+      doubts.set(key, count)
+      return wait(root, run)
+    }
+    doubts.delete(key)
     if (outcome === 'ended') return void change(root, run, phase('halted'))
-    if (outcome === 'failed') wait(root, run, Infinity)
+    if (outcome !== 'taken-over') wait(root, run, Infinity)
     const goesOn = { halt: undefined, ...working(run) }
     change(root, run, { ...goesOn, ...(outcome === 'taken-over' && { takenOver: true }) })
   }
@@ -105,7 +114,7 @@ export function ticketHalts(
     if (!change(root, run, phase('waking'))) return wait(root, run)
     const stillWanted = () => live() && lane.lane.rests(laneTicketOf(run)) === false
     const outcome = await lane.sessions
-      .wake({ environment: root, runId: run.ticket, sessionId: run.sessionId, stillWanted })
+      .wake({ environment: root, runId: run.ticket, sessionId: run.sessionId, begin: stillWanted })
       .catch(() => 'resume-uncertain' as const)
     if (outcome === 'later' || outcome === 'rate-limited') {
       wait(root, run)
