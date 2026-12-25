@@ -17,6 +17,7 @@ import { de } from '@src/shared/i18n/de'
 import { MCP_REPLY_MAX_BYTES } from '@src/shared/mcp/tool-content'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
 import { agentId } from '@tests/support/agent-api-example'
+import { windowlessCore } from '@tests/fakes/core-status'
 import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { fakeViewWindows, noShow } from '@tests/fakes/views'
@@ -47,6 +48,7 @@ function setup(windows: Record<number, FakeWindow> = { 1: hiDpi }) {
     autopilots: noProposals,
     capture: shots.capture,
     ecsModel: noEcsModel,
+    core: windowlessCore(),
     words: () => words,
     now: () => new Date('2026-12-20T10:12:04Z')
   })

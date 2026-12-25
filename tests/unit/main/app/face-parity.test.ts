@@ -23,6 +23,7 @@ import { recordMarking } from '@src/shared/studio/marking-replay'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { oneProposal } from '@tests/fakes/autopilot-proposals'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
+import { windowlessCore } from '@tests/fakes/core-status'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { sid } from '@tests/fakes/session-id'
@@ -61,7 +62,8 @@ const examples: Record<Id, readonly [Input, ...Input[]]> = {
     { name: 'Prüfen', template: 'pruefen' },
     { name: 'Prüfen', workflow: 'pruefen', trigger: { event: 'ticket.moved', where: { to: 'done' } }, parallel: 2 }
   ],
-  'autopilots.withdraw': [{ proposal: 'vorschlag-1' }]
+  'autopilots.withdraw': [{ proposal: 'vorschlag-1' }],
+  'core.status': [{}]
 }
 const cases = KERNEL_OPERATIONS.flatMap(({ id }) => examples[id].map((input) => [id, input] as const))
 
@@ -95,6 +97,7 @@ async function setup() {
       capture: fakeWindowCapture({ 1: { width: 40, height: 20, scale: 1 } }).capture,
       ecsModel: () => ecsModel,
       autopilots: oneProposal('vorschlag-1'),
+      core: windowlessCore(() => access.current()),
       steering: { steer: async () => 'shown' },
       files: memoryFiles({ 'README.md': 'a', [TICKET]: '# A' }),
       nameOf: () => 'Codex',

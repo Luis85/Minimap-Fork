@@ -26,6 +26,8 @@ export const agentCli = {
     running: 'Kern läuft schon',
     busy: 'Es läuft noch etwas, der Kern läuft weiter'
   },
+  /** Das Fenster in der Textfassung von `core.status` (agenten-zugriff/34). */
+  coreWindow: { open: 'Fenster offen', none: 'kein Fenster' },
   reasons: {
     /** Das Bild ließ sich nicht in die Datei aus `--out` schreiben. */
     'out-failed': 'Bild nicht geschrieben',

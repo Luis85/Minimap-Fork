@@ -23,6 +23,7 @@ import { agentId, clientId, codex, ownAgent, U } from '@tests/support/agent-api-
 import { memoryAppData } from '@tests/fakes/app-data'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
 import { noEcsModel } from '@tests/fakes/ecs-model'
+import { windowlessCore } from '@tests/fakes/core-status'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { noShow, noViews } from '@tests/fakes/views'
@@ -50,7 +51,8 @@ function setup(ecsModel?: AgentApiHandlerParts['ecsModel']) {
     views: noViews,
     capture: fakeWindowCapture().capture,
     ecsModel: ecsModel ?? (() => model),
-    autopilots: noProposals
+    autopilots: noProposals,
+    core: windowlessCore()
   })
   const gate = createAgentApiGate({ operations: KERNEL_OPERATIONS, handlers, access })
   const ask = (operation: string, input: unknown = {}, caller: Caller = codex) =>

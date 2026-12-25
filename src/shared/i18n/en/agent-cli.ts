@@ -22,6 +22,7 @@ export const agentCli: Messages['agentCli'] = {
     running: 'Core already running',
     busy: 'Something is still running, the core keeps running'
   },
+  coreWindow: { open: 'window open', none: 'no window' },
   reasons: {
     'out-failed': 'image not written',
     'app-not-running': 'Minimap is not running, start it with "minimap serve"',

@@ -12,6 +12,7 @@ import { settingDefaults, type SettingKey, type SettingValues } from '@src/share
 import { doorRequest } from '@src/shared/agent-api/door-frames'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
+import { windowlessCore } from '@tests/fakes/core-status'
 import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
@@ -54,6 +55,7 @@ async function setup(headless = false) {
       steering: noShow.steering,
       capture: fakeWindowCapture().capture,
       ecsModel: noEcsModel,
+      core: windowlessCore(),
       log: { error: vi.fn() },
       door: headless ? undefined : { host: door.host, userData: '/daten' }
     }

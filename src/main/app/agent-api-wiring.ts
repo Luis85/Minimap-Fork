@@ -54,6 +54,8 @@ interface AgentApiSources {
   ecsModel: Parameters<typeof composeAgentApi>[0]['ecsModel']
   /** Der Weg einer Aktion des Steuerns zu einem Fenster (`AppWindows.steering`, agenten-zugriff/10). */
   steering: ShowParts['steering']
+  /** Fassung der App und ob ein Fenster offen ist, für `core.status` (agenten-zugriff/34). */
+  core: Pick<Parameters<typeof composeAgentApi>[0]['core'], 'appVersion' | 'windowOpen'>
   log: Pick<Logger, 'error'>
   /**
    * Die lokale Tür (`AppParts.agentDoorHost`) und der Ordner der Nutzerdaten, in dem ihre Datei liegt. Ohne Fenster
@@ -145,7 +147,8 @@ export function composeAgentApiWiring(
       capture: api.capture,
       ecsModel: api.ecsModel,
       show: { steering: api.steering, files: sources.files, nameOf },
-      autopilots: { proposals: () => proposals, nameOf }
+      autopilots: { proposals: () => proposals, nameOf },
+      core: { ...api.core, platform, records: () => composed.access.current() }
     })
   )
   const doorAt = api.door
