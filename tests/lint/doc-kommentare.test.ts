@@ -26,7 +26,6 @@ const SILENT = [
   'src/main/ports/personal-git.ts',
   'src/main/ports/provider-instance.ts',
   'src/main/ports/provider-profile.ts',
-  'src/main/ports/pull-request-git.ts',
   'src/main/ports/research-profile.ts',
   'src/main/ports/studio-profile.ts',
   'src/main/ports/workflow-cipher.ts',

@@ -16,6 +16,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useNow } from '../../composables/use-now'
 import { useAutopilotStore } from '../../stores/autopilot'
 import { useSessionsStore } from '../../stores/sessions'
+import { useWorkflowRunsStore } from '../../stores/workflow-runs'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import AutopilotRemoteGroup from './AutopilotRemoteGroup.vue'
 import AutopilotBlockedGroup from './AutopilotBlockedGroup.vue'
@@ -30,6 +31,7 @@ const emit = defineEmits<{ open: [session: Session]; question: [question: RunQue
 const autopilot = useAutopilotStore()
 const board = useWorkflowStateStore()
 const sessions = useSessionsStore()
+const runs = useWorkflowRunsStore()
 const t = useMessages()
 
 /** Die Uhr für „gerade“ unter „In Arbeit“ (Q45): Das Wort geht auch ohne neuen Stand weg. */
@@ -38,6 +40,7 @@ const sections = computed(() =>
   autopilot.view
     ? ticketSections(autopilot.view, board.tickets, sessions.sessions ?? [], {
         now: now.value,
+        halted: runs.stack?.haltedTickets,
         doneInMain: board.snapshot?.doneInMain
       })
     : undefined

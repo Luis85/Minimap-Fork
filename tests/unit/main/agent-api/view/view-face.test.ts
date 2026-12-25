@@ -26,6 +26,7 @@ import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
 import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { fakeViewWindows } from '@tests/fakes/views'
+import { noProposals } from '@tests/fakes/autopilot-proposals'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 
 const U = absolutePath('/u')
@@ -58,6 +59,7 @@ async function setup() {
     operations: AGENT_OPERATIONS,
     handlers: agentApiHandlers({
       views: windows.views,
+      autopilots: noProposals,
       capture: fakeWindowCapture({ 1: { width: 3262, height: 1958, scale: 2 } }).capture,
       ecsModel: noEcsModel,
       words: () => words
@@ -83,7 +85,7 @@ describe('Anwendungsfall 1 über MCP (agenten-zugriff/08)', () => {
   it('nennt view_windows, view_show und view_capture als nur lesend', async () => {
     const { client } = await setup()
     const listed = await client.listTools()
-    const tools = listed.tools.filter(({ name }) => name.startsWith('view_'))
+    const tools = listed.tools.filter((tool) => tool.name.startsWith('view_'))
     expect(tools.map((tool) => tool.name)).toEqual(['view_windows', 'view_show', 'view_capture'])
     for (const tool of tools) expect(tool.annotations).toMatchObject({ readOnlyHint: true, openWorldHint: false })
   })

@@ -72,6 +72,7 @@ function setup() {
   const port = createPromptPort({
     permitted: () => true,
     accepts: async () => true,
+    autoHidden: async () => false,
     dialog,
     platform: 'posix',
     start: async () => ({ ok: true, sessionId }),

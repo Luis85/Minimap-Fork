@@ -8,6 +8,7 @@ import BoardCard from '@src/renderer/src/components/workflow/BoardCard.vue'
 import AutopilotTickets from '@src/renderer/src/components/dialogs/AutopilotTickets.vue'
 import { useAutopilotStore } from '@src/renderer/src/stores/autopilot'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
+import { useWorkflowRunsStore } from '@src/renderer/src/stores/workflow-runs'
 import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { mountWithApp } from '@tests/unit/mount'
@@ -267,6 +268,27 @@ describe('Reiter „Tickets“: die übrigen Abschnitte', () => {
     expect(rows[0]!.get('.status').classes()).toContain('status-running')
     expect(rows[1]!.get('.status').classes()).not.toContain('status-running')
     expect(rows[0]!.get('.open').text()).toBe('Öffnen')
+  })
+
+  it('In Arbeit: Ein für eine Fastlane angehaltener Lauf heißt angehalten und nennt, worauf er wartet (workflows/90)', async () => {
+    const run = (number: string) => ({
+      ticket: path(number),
+      sessionId: sid('a'),
+      start: 1,
+      result: 'running' as const
+    })
+    const { wrapper } = await mountTickets(view({ runs: [run('02'), run('03')] }))
+    useWorkflowRunsStore().stack = {
+      lane: { key: 'org/demo#352', folder: 'demo', own: true, pull: 352 },
+      works: [],
+      haltedTickets: [path('02')]
+    }
+    await flushPromises()
+    const rows = wrapper.get('.working').findAll('li')
+    expect(rows.map((one) => one.get('.status').text())).toEqual(['läuft', 'angehalten'])
+    expect(rows[1]!.text()).toContain('bis PR 352 fertig ist')
+    expect(rows[0]!.text()).not.toContain('PR 352')
+    expect(rows[1]!.get('.status').classes()).toEqual(['status'])
   })
 
   it('In Arbeit: neben „braucht dich“ der Grund, warum die Entscheidung nicht hinausging (cli-aufrufe/53)', async () => {
