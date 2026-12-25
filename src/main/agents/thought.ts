@@ -3,15 +3,15 @@
  * entstehen seine Eingabe und sein Zugang zur Agenten-API; ausgeführt wird er vom Port `AgentTurns`. Er liest nur
  * (`read-only`). Der Umzug an Harness und Session-Register folgt mit agents-actors-and-personas/78.
  */
-import * as v from 'valibot'
 import type { SessionServerCommand } from '../../shared/agent-api/session-server'
-import { turnEventSchema, type TurnDecision, type TurnInput } from '../../shared/agent-provider'
+import type { TurnDecision, TurnInput } from '../../shared/agent-provider'
 import type { AgentFault } from '../../shared/contract/minimap-agents'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import { thoughtPrompt, type ThoughtTurn } from '../../shared/prompts/agent-thought'
 import type { AgentTurns } from '../ports/agent-provider'
 import type { Disposable } from '../ports/disposable'
+import { readTurn } from '../ports/turn-reader'
 
 /** So lange darf ein Gedanke dauern. */
 const THOUGHT_MS = 10 * 60_000
@@ -61,25 +61,14 @@ const answerOf = (decision: TurnDecision): Pick<ThoughtEnd, 'answer' | 'fault'> 
     : { fault: 'invalid-result' }
 
 async function collect(turns: AgentTurns, input: TurnInput, signal: AbortSignal): Promise<ThoughtEnd> {
-  let bound: SessionId | undefined = input.session.kind === 'resume' ? input.session.id : undefined
-  let refused = false
-  try {
-    for await (const candidate of turns.startTurn(input, signal)) {
-      const event = v.safeParse(turnEventSchema, candidate)
-      if (!event.success) return { fault: 'invalid-result' }
-      const { output } = event
-      if (output.kind === 'session-bound') bound = output.sessionId
-      if (output.kind === 'permission-required') refused = true
-      if (output.kind !== 'result' && output.kind !== 'failure') continue
-      const kept = output.sessionEnded || (output.kind === 'failure' && output.reason === 'session-not-found')
-      const session = bound && !kept ? { session: bound } : {}
-      if (output.kind === 'failure') return { fault: output.reason, ...session }
-      return { ...(refused ? { fault: 'permission-required' as const } : answerOf(output.decision)), ...session }
-    }
-  } catch {
-    // Der Prozess könnte begonnen haben: Der Ausgang ist unklar, und niemand wiederholt den Gedanken von selbst.
-  }
-  return { fault: 'unclear', ...(bound && { session: bound }) }
+  let bound = input.session.kind === 'resume' ? input.session.id : undefined
+  const read = await readTurn(turns, input, signal, { onSessionBound: (id) => (bound = id) })
+  const kept = bound && { session: bound }
+  // Nach einem ungültigen Ereignis beginnt der nächste Gedanke eine neue Session; ein unklarer Ausgang behält sie.
+  if ('reason' in read) return { fault: read.reason, ...(read.reason === 'unclear' && kept) }
+  const { end, sessionEnded } = read
+  if ('decision' in end) return { ...answerOf(end.decision), ...(!sessionEnded && kept) }
+  return { fault: end.reason, ...(!sessionEnded && end.reason !== 'session-not-found' && kept) }
 }
 
 export async function runThought(
