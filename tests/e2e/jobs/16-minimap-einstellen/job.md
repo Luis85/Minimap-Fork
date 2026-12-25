@@ -283,7 +283,7 @@ Die Journey setzt Abweichungen und gemerkte Wahl über die App zurück, stellt `
 3. „Freigabemodus“ von „Arbeitsordner freigeben“ auf „Nicht fragen“ → Zustand „geändert · 1“.
 4. „Sessions“, „Mit Optionen“ → der Dialog „Neue Session“ bietet die Profile, nicht die Wörter der CLI.
 5. Profil „Arbeitsordner freigeben“, „Starten“ → Claude Code fragt im Terminal nach dem Vertrauen.
-6. → der Versuch über Pipes und das Terminal starteten `claude --bg --permission-mode=dontAsk` (Q44).
+6. → der Versuch über Pipes und das Terminal starteten `claude --bg --permission-mode=dontAsk` (Q44) mit der Datei für den Server `minimap` (`--mcp-config`).
 7. „j“ → Claude Code hat die Session angelegt (agents.json).
 
 ## 14. Erweiterung messen

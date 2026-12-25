@@ -7,7 +7,7 @@ import { asObject } from '../../../shared/util/as-object'
 import { codexInputs } from './context'
 import { codexSteerText } from '../../../shared/prompts/encode/codex'
 import { createToolStream } from './tool-stream'
-import { approvals } from './approvals'
+import { approvals, isAsked } from './approvals'
 import { codexQuestions } from './questions'
 import { classify, type Message, type Rpc } from './rpc'
 import type { MailToolHandler } from '../../ports/native-agent-provider'
@@ -60,7 +60,7 @@ export function createTurn(
   function processMessage(message: Message) {
     const { method, params, id } = message
     if (id !== undefined) {
-      if (!turnId || params['turnId'] !== turnId) rpc.reject(id)
+      if (!turnId || !isAsked(message, { threadId, turnId })) rpc.reject(id)
       else if (method === 'item/tool/call') void handleMail(id, params)
       else if (!questions.request(message)) decisions.request(message)
       return

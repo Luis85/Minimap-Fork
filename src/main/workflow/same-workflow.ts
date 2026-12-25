@@ -37,7 +37,8 @@ const FEATURE_FIELDS = [
   'sunsetReason',
   'epic',
   'specHash',
-  'autopilot'
+  'autopilot',
+  'fastlane'
 ] as const satisfies readonly (keyof Feature)[]
 
 function sameList<T>(a: readonly T[], b: readonly T[], same: (one: T, other: T) => boolean): boolean {

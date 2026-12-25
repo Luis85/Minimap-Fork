@@ -5,7 +5,7 @@ import type { HandoverOrder } from '@src/main/ports/pull-request-git'
 import { handOver } from '@src/main/adapters/github-cli/handover'
 
 const repository = 'org/demo'
-const claim = 'refs/minimap/claims/12'
+const claim = 'refs/minimap/claims/pr-12'
 
 /** `before`: geschieht, unmittelbar bevor GitHub diesen Aufruf ausführt, etwa durch einen anderen Rechner. */
 function github({ labels = [] as string[], refs = [] as string[], from = repository } = {}) {
@@ -79,7 +79,7 @@ describe('Übergeben', () => {
 
 describe('Zurücknehmen', () => {
   it('entfernt das Label; doppelt schadet nicht', async () => {
-    const { hand, writes, state } = github({ labels: ['autopilot'], refs: ['refs/minimap/claims/120'] })
+    const { hand, writes, state } = github({ labels: ['autopilot'], refs: ['refs/minimap/claims/pr-120'] })
     expect(await hand('take-back')).toMatchObject({ value: { github: { labels: [] } } })
     expect(await hand('take-back')).toMatchObject({ value: {} })
     expect(writes()).toEqual(['DELETE issues/12/labels/autopilot'])

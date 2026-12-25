@@ -259,6 +259,8 @@ export function createWorkflowPolicy(parts: Services) {
   }
   return {
     preview,
+    /** Ob die Ablage der Freigaben lesbar ist; sonst sagt `granted` nichts. */
+    readable: () => ledger.read() !== undefined,
     granted(plan: EffectPlan) {
       const local = ledger.read()
       return (

@@ -43,6 +43,7 @@ function claudeWords(messages: Messages): Words {
 function accountWords(messages: Messages): Words {
   const labels = messages.sessionDialogs.newSession.native
   return {
+    'server-conflict': labels.serverConflict,
     'not-entitled': labels.noAccess,
     'rate-limited': labels.quota,
     expired: labels.expired,

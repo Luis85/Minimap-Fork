@@ -160,6 +160,7 @@ export const pullRequests: PullRequestsMessages = {
     invalid: 'Invalid input or record.',
     busy: 'Another operation is in progress.',
     offline: 'GitHub unavailable.',
+    'rate-limit': 'GitHub rate limit reached.',
     dirty: 'Uncommitted changes prevent this action.',
     blocked: 'This pull request is blocked.',
     'unsafe-config': 'The Git configuration of the project runs its own programs.',

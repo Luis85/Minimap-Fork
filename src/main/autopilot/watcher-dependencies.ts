@@ -1,6 +1,6 @@
 import type { IncrementReader } from '../ports/increment-plan'
 import type { AutopilotProfile } from '../ports/autopilot-profile'
-import type { FeatureAutopilotWrite } from '../../shared/workflow/model'
+import type { FeatureMarkWrite } from '../../shared/workflow/model'
 import type { WorktreeView } from '../../shared/git/worktrees'
 import type { WorkflowConfig, WorkflowSnapshot } from '../../shared/workflow/model'
 import type { FileReason } from '../ports/environment-files'
@@ -73,8 +73,8 @@ export interface AutopilotDependencies extends SyncHooks {
   askedQuestions?(environmentPath: AbsolutePath): Promise<readonly AskedQuestion[]>
   /** Stellt dem Nutzer eine neue Zeile `**Frage:**`; ohne (kein Fenster) endet der Lauf mit *Frage offen*. */
   askQuestion?: AskAutopilotQuestion | undefined
-  /** Markiert Features für den Autopilot in ihrer `spec.md` (`setFeatureAutopilot`), für den Umzug (Q109). */
-  markFeatures(environmentPath: AbsolutePath, features: readonly string[]): Promise<FeatureAutopilotWrite[]>
+  /** Markiert Features für den Autopilot in ihrer `spec.md` (`setFeatureMark`), für den Umzug (Q109). */
+  markFeatures(environmentPath: AbsolutePath, features: readonly string[]): Promise<FeatureMarkWrite[]>
   /** Merkt eine Session als „automatisch“ (`sessions.markAutomatic`), die nach `launched` im Worktree auftauchte. */
   markAutomatic(sessionId: SessionId): void
   /** Schickt einem Fenster den Stand mit den Läufen (`autopilot.changed`). */

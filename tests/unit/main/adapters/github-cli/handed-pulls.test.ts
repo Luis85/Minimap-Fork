@@ -6,7 +6,7 @@ import { handOver } from '@src/main/adapters/github-cli/handover'
 
 const repository = 'org/demo'
 const [mine, theirs] = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222']
-const ref = 'refs/minimap/claims/12'
+const ref = 'refs/minimap/claims/pr-12'
 const head = 'a'.repeat(40)
 
 function github({
@@ -17,7 +17,7 @@ function github({
   draft = true,
   branch = 'csv'
 } = {}) {
-  const state = { labels: new Set(labels), refs: new Map<string, string>(), open: true, online: true }
+  const state = { labels: new Set(labels), refs: new Map<string, string>(), tag: false, open: true, online: true }
   const commits = new Map([[head, 'Anfang']])
   const calls: string[] = []
   /** Läuft einmal, unmittelbar bevor GitHub diesen Aufruf ausführt; `lost`: Die Antwort darauf geht verloren. */
@@ -63,7 +63,7 @@ function github({
         : []
     if (path === 'pulls/12') return pull()
     if (path.startsWith('git/matching-refs/'))
-      return [...state.refs].map(([name, sha]) => ({ ref: name, object: { sha } }))
+      return [...state.refs].map(([name, sha]) => ({ ref: name, object: { sha, type: state.tag ? 'tag' : 'commit' } }))
     if (path.startsWith('git/commits/')) {
       const sha = path.slice(12)
       return { sha, message: commits.get(sha), tree: { sha: 'baum' } }
@@ -126,6 +126,15 @@ describe('Anspruch', () => {
     const [claimed, taken] = await Promise.all([claim(mine), back])
     expect(!!claimed && 'value' in claimed && 'value' in taken).toBe(false)
     if (claimed && 'value' in claimed) expect(state.labels.has('autopilot')).toBe(true)
+  })
+
+  it('weicht dem eines anderen Autopiloten und löst ihn nie (ADR 0052)', async () => {
+    const { claim, pulls, state, writes } = github()
+    Object.assign(state, { tag: true, refs: new Map([[ref, 'c'.repeat(40)]]) })
+    expect(await pulls.waiting(repository)).toEqual([])
+    expect(await claim(mine)).toEqual({ reason: 'taken' })
+    expect(await pulls.release(repository, 12, mine, true)).toBe(true)
+    expect(writes()).toEqual([])
   })
 
   it('bleibt offen, solange GitHub nicht antwortet', async () => {

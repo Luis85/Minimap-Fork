@@ -4,6 +4,7 @@ import { useWorkflowRunsStore } from '../../../stores/workflow-runs'
 import { useMessages } from '../../../composables/use-i18n'
 import type { WorkflowDefinition } from '../../../../../shared/workflows/model'
 import { triggerOf } from '../../../../../shared/workflows/triggers'
+import { activationLine } from '../../../workflows/autopilots/lines'
 import { grantsOf, missingCalls } from '../../../workflows/called-grants'
 import ModalDialog from '../../ui/ModalDialog.vue'
 import RunRights from '../monitor/RunRights.vue'
@@ -22,11 +23,7 @@ const automatic = computed(() => (trigger.value?.kind === 'manual' ? undefined :
 const activeDialog = computed(() => (visible.value ? automatic.value : undefined))
 const status = computed(() => {
   const row = current.value
-  if (!row) return l.value.disabled
-  if (row.reason === 'unwatched-path') return l.value.unwatchedPath
-  if (row.status !== 'active' || !row.notStarted) return l.value[row.status]
-  const { ticketHeld, ticketRemote, ticketUnknown, ticketHeadless } = l.value
-  return { held: ticketHeld, remote: ticketRemote, unknown: ticketUnknown, headless: ticketHeadless }[row.notStarted]
+  return row ? activationLine(row, l.value) : l.value.disabled
 })
 const owner = computed(() => automatic.value?.owner || l.value.personal)
 const missed = computed(() => current.value?.missed && current.value.file === props.file && !props.disabled)

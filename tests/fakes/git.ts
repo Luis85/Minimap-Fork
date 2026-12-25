@@ -18,6 +18,7 @@ const answer = <T>(value: T | null | undefined): GitResult<T> =>
 function emptyWorktrees(): GitWorktrees {
   return {
     rootsOf: () => [],
+    adopt: () => undefined,
     removedOf: () => [],
     reserveShellFolder: () => undefined,
     reserveWorktreeShell: async () => undefined,
@@ -85,6 +86,10 @@ export function fakeGit(scene: GitScene = {}): Git {
       currentBranch: async () =>
         on(scene.branch === undefined || scene.branch === null ? scene.branch : scene.branch + '\n'),
       tip: async () => on(scene.head && scene.head + '\n'),
+      remoteTip: async () => missing,
+      fetchBranch: async () => missing,
+      advanceBranch: async () => missing,
+      fastForward: async () => missing,
       index: async () => missing,
       commit: async () => missing,
       merge: async () => on(conflict),

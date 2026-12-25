@@ -151,6 +151,8 @@ export interface Session {
   title?: string | undefined
   model?: string | undefined
   lastMessage?: string | undefined
+  /** Wann zuletzt jemand sprach, Mensch oder Agent, in Millisekunden seit 1970; eigene Vermerke des Anbieters zählen nicht. */
+  lastMessageAt?: number | undefined
   /** Die letzten Nachrichten, die älteste zuerst. Für Kacheln ohne Terminal. */
   recentMessages?: string[] | undefined
   /** Der letzte Zug im heutigen Transkript endete mit einem Abbruch durch den Nutzer (Esc); für den Ausgang eines Auftrags (N11). */

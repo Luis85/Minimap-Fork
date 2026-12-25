@@ -44,7 +44,7 @@ Entwicklerinnen und Entwickler, die mit lokalen Modellen arbeiten wollen, ohne C
 - **G17 · Systemprompt:** kurzer eingebauter Prompt (Werkzeuge, Arbeitsordner, Sprache) plus `AGENTS.md` des Projekts, falls vorhanden; kein `CLAUDE.md`. In den Session-Details sichtbar.
 - **G18 · Speicherschutz:** Bricht der Server während eines Laufs weg, wiederholt Minimap nichts und zeigt „Ollama abgestürzt (vermutlich zu wenig Speicher)“. `keep_alive` bleibt bei der Vorgabe; mehrere Ollama-Sessions sind erlaubt.
 - **G19 · Fehlende Modelle:** Der Startdialog nennt „Keine Modelle“ oder „Kein Modell mit Werkzeugen“ als Wort mit kopierbarem `ollama pull qwen3:1.7b`. Kein Laden aus der App in der ersten Fassung.
-- **G20 · Denken:** Schalter „Denken“ im Startdialog für Modelle mit `thinking`, aus als Vorgabe; Denkschritte eingeklappt im Chat.
+- **G20 · Denken:** Schalter „Denken“ im Startdialog für Modelle mit `thinking`, aus als Vorgabe; ohne Schalter bei Modellen, die immer denken (Ticket 20); Denkschritte eingeklappt im Chat.
 - **G21 · Verbrauch:** Tokens je Lauf (Prompt, Ausgabe) und Füllung des Kontexts; Kosten als „lokal“ ohne Preis. In den Summen je Ticket zählen Tokens, kein Betrag.
 - **G22 · Fortsetzen und Modell:** Sessions lassen sich nach einem Neustart aus dem eigenen Kontext fortsetzen. Das Modell ist je Session fest; ein anderes Modell heißt neue Session, später über die Übergabe zwischen Anbietern.
 - **G23 · Einstellungen:** Eintrag unter Einstellungen → Anbieter mit Zustand als Wort und Version, Port, Standardmodell und Kontextgröße je Modell. Port und Kontext nur „Für alle Ordner“, das Standardmodell auch „Für diesen Ordner“.

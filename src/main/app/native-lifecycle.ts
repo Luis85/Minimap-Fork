@@ -14,6 +14,8 @@ import type { registeredChat } from './provider-registry'
 import type { WindowProfile } from '../ports/window-profile'
 import type { CheckoutWriter, NativeFolders } from '../ports/native-folders'
 import type { createTerminals } from '../terminal'
+import type { WorkflowProfile } from '../ports/workflow-profile'
+import { settledSessions } from '../workflows'
 import type { AppParts } from './app-parts'
 import { createChatPreview } from '../chat-preview'
 import type { ScopeOf } from '../page/connection-scope'
@@ -190,11 +192,16 @@ export function nativeHistoryGuard(
   }
 }
 
-/** Wer in einem Ordner der Umgebung gerade arbeitet (ADR 0024), für die Gruppe `nativeFolders` des Ports `Git`. */
+/**
+ * Wer in einem Ordner der Umgebung gerade arbeitet (ADR 0024), für die Gruppe `nativeFolders` des Ports `Git`. Nur für
+ * einen Lauf zählen die ruhenden Sessions abgeschlossener Läufe (`settledSessions`) nicht mit (workflows/74).
+ */
 export function nativeOccupancy(
   host: Pick<HostPlatform, 'id'> | PathPlatform,
   sessions: () => Pick<Sessions, 'environmentSessions'>,
-  terminals: Pick<ReturnType<typeof createTerminals>, 'isStartingIn' | 'isResuming' | 'isStopping'>
+  terminals: Pick<ReturnType<typeof createTerminals>, 'isStartingIn' | 'isResuming' | 'isStopping'>,
+  /** Mit den Läufen: ihr Journal belegt, welche Session ein Lauf gestartet und abgeschlossen hat. */
+  workflows?: WorkflowProfile
 ) {
   const platform = typeof host === 'string' ? host : pathPlatformFor(host.id)
   return async (root: AbsolutePath) => {
@@ -207,7 +214,8 @@ export function nativeOccupancy(
         resuming: terminals.isResuming(item.id),
         stopping: terminals.isStopping(item.id)
       }))
-      return terminalOccupancy(platform, path, rows, starting, owner?.reuse)
+      const ended = owner?.kind === 'workflow' && workflows ? settledSessions(workflows, root) : undefined
+      return terminalOccupancy(platform, path, rows, starting, owner?.reuse, ended)
     }
   }
 }

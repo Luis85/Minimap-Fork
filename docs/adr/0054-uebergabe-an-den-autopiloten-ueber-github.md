@@ -7,7 +7,7 @@
 **Entscheidung.**
 
 - **Übergeben ist ein Label am Draft-PR.** `autopilot` sagt: Ein Rechner soll alle offenen Tickets dieses Pull Requests bauen. `autopilot:running` und `autopilot:question` nennen den Stand. Es zählt nur ein Label, das jemand mit Schreibrecht gesetzt hat; Pull Requests aus Forks startet Minimap nie.
-- **Der Anspruch ist eine Referenz.** `refs/minimap/claims/<Nummer>` legt GitHub nur einmal an, also gewinnt genau ein Rechner. Danach liest er das Label noch einmal und löst den Anspruch, wenn es fehlt.
+- **Der Anspruch ist eine Referenz.** `refs/minimap/claims/pr-<Nummer>` legt GitHub nur einmal an, also gewinnt genau ein Rechner. Danach liest er das Label noch einmal und löst den Anspruch, wenn es fehlt. Es ist dieselbe Referenz wie in [ADR 0052](0052-ein-rechner-beansprucht-einen-pull-request.md): Ein Autopilot aus einem Workflow und eine Übergabe arbeiten so nie am selben Pull Request.
 - **Zurücknehmen entfernt erst das Label und liest dann den Anspruch.** Kam der gerade dazu, setzt Minimap das Label wieder und sagt es.
 - **Minimap pusht den Entwurf einer Idee selbst**, nach „Draft-PR anlegen“ und danach bei jeder Änderung: nur Plan und Tickets der Idee, nur in ihren eigenen Branch, nie mit `--force`. Hat der Autopilot den Pull Request, ruht das. Alles andere pushen weiter die Sessions.
 - **Holen beim Antworten.** Beantwortet der Nutzer am Handy eine Frage des Autopiloten, holt Minimap den Branch des Pull Requests und spult dessen Worktree vor, auch einen des Nutzers und auch bei ausgeschaltetem Autopiloten. Nur vorspulen; sonst beginnt nichts.

@@ -26,6 +26,7 @@ import {
 } from './unattended-start'
 import { AUTOPILOT_LIMITS, sameRun, type RunLimit } from './run-limit'
 import { runClockSchema } from './run-clock'
+import { inHalt, runHaltSchema } from './run-halt'
 import type { AutopilotState } from './watch'
 import { askedLines, isWorking, settledWaits, waitOutcome, type RunQuestion, type RunWaits } from './run-waits'
 
@@ -70,6 +71,8 @@ export const MAX_RUNS = 50
  * `waitsSeen`: was er schon gezeigt hat und nicht noch einmal zeigt (`run-waits.ts`). `limit`: welche
  * Grenze ihn stoppte; bleibt auch, wenn `lateReview` das Ergebnis danach ändert.
  * `clock`: seine Arbeitszeit bis zur letzten Änderung (`run-clock.ts`); fehlt in einem Verlauf von vor dieser Regel.
+ * `halt`: Minimap hält ihn für eine Fastlane an (`run-halt.ts`); `takenOver`: Der Nutzer führt seine Session weiter, für
+ * eine Fastlane hält sie nicht mehr an.
  */
 export interface AutopilotRun extends StartFailureFacts {
   /** Der Pfad des Tickets, relativ zur Umgebung. */
@@ -81,6 +84,8 @@ export interface AutopilotRun extends StartFailureFacts {
   result: RunOutcome
   limit?: RunLimit | undefined
   clock?: v.InferOutput<typeof runClockSchema> | undefined
+  halt?: v.InferOutput<typeof runHaltSchema> | undefined
+  takenOver?: true | undefined
   reason?: UnattendedStartReason | undefined
   pullRequest?: PrBinding | undefined
   manual?: true | undefined
@@ -94,7 +99,7 @@ export interface AutopilotRun extends StartFailureFacts {
 /** Ein Lauf, wie die Oberfläche ihn bekommt: ohne die Ausgabe und `affected` (die zeigt „Hängengeblieben“) und ohne das Gedächtnis des Wächters. */
 export type AutopilotRunView = Omit<
   AutopilotRun,
-  'output' | 'affected' | 'checkRedSeen' | 'questionSeen' | 'waitsSeen' | 'clock'
+  'output' | 'affected' | 'checkRedSeen' | 'questionSeen' | 'waitsSeen' | 'clock' | 'halt' | 'takenOver'
 >
 
 /** Der Stand des Wächters mit den Läufen des Ordners, wie `autopilot.state` und `autopilot.changed` ihn liefern. */
@@ -108,6 +113,8 @@ const storedRun = v.object({
   result: v.picklist(RUN_OUTCOMES),
   limit: orUndefined(v.picklist(AUTOPILOT_LIMITS)),
   clock: orUndefined(runClockSchema),
+  halt: orUndefined(runHaltSchema),
+  takenOver: orUndefined(v.literal(true)),
   reason: orUndefined(v.picklist(UNATTENDED_START_REASONS)),
   ...storedFailureFacts,
   pullRequest: orUndefined(prBinding),
@@ -154,6 +161,8 @@ export function runsView(runs: readonly AutopilotRun[]): AutopilotRunView[] {
       questionSeen: _asked,
       waitsSeen: _shown,
       clock: _clock,
+      halt: _halt,
+      takenOver: _taken,
       ...run
     }) => run
   )
@@ -262,7 +271,7 @@ function outcome(
   if (observation.asking?.some(({ sessionId }) => sessionId === run.sessionId)) return undefined
   if (questionCount(ticket.comments) > questions) return { result: 'question-open', end: now }
   if (checkRedCount(ticket.comments) > seen) return { result: 'check-red', end: now }
-  if (pending.includes(run.ticket) || run.sessionId === undefined) return undefined
+  if (pending.includes(run.ticket) || run.sessionId === undefined || inHalt(run)) return undefined
   const session = find(run.sessionId)
   return (
     waitOutcome(run, session, observation) ?? {
@@ -334,7 +343,7 @@ function lateReview(
  * der Status der eigenen Session: *läuft* oder *braucht dich* ohne Ende;
  * beendet oder fort → *hängengeblieben* mit Ende; frei → *hängengeblieben* mit
  * Ende, wenn die Warteschlange das Ticket so sieht, sonst unverändert. Läufe,
- * deren Session die Lesung noch nicht sehen kann, bleiben, wie sie sind. Kennt
+ * deren Session die Lesung noch nicht sehen kann oder für eine Fastlane ruht (`inHalt`), bleiben, wie sie sind. Kennt
  * das Board das Ticket nicht mehr, zählt nur die Session (`withoutTicket`). Ergänzt beim ersten Blick den
  * Titel und die Zahl der Zeilen `**Check rot:**`, die schon da sind.
  * Abgeschlossene Läufe ändern sich nicht, bis auf einen: `lateReview`. Ohne
@@ -364,7 +373,7 @@ function withoutTicket(
   { pending, deciding = [], resumed = [], asking = [], seenSince, now }: RunObservation,
   find: FindSession
 ): AutopilotRun {
-  if (!isOpenRun(run) || run.sessionId === undefined || run.start >= seenSince) return run
+  if (!isOpenRun(run) || run.sessionId === undefined || run.start >= seenSince || inHalt(run)) return run
   const held = [...deciding, ...[...resumed, ...asking].map(({ sessionId }) => sessionId)]
   if (pending.includes(run.ticket) || held.includes(run.sessionId)) return run
   const session = find(run.sessionId)

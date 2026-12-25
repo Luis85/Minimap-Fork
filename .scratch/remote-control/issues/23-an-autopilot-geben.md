@@ -34,7 +34,7 @@ Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 1
 
 - Entwurf: [Clickdummy](../prototype/ausbau/README.md)
 - Gebaut. Die Regel steht einmal in `src/shared/pull-request-handover.ts`. Der Rechner prüft sie vor dem Setzen am frischen Stand auf GitHub; Pull Requests aus einem Fork gehen nie.
-- Ob ein Rechner angefangen hat, sagt neben den Labels sein Anspruch `refs/minimap/claims/<Nummer>` (Ticket 24). „Zurücknehmen“ entfernt erst das Label und sieht dann nach dem Anspruch. Kam der gerade dazu, setzt es das Label wieder und sagt es.
+- Ob ein Rechner angefangen hat, sagt neben den Labels sein Anspruch `refs/minimap/claims/pr-<Nummer>` (Ticket 24). „Zurücknehmen“ entfernt erst das Label und sieht dann nach dem Anspruch. Kam der gerade dazu, setzt es das Label wieder und sagt es.
 - Übergeben steht die Idee bei den Sessions statt unter „Im Gespräch“.
 - 25.12.2026, nach Prüfung des ganzen Vorhabens und Behebung der Befunde: `Entwurf grün` für `c932bac28` ([CI-Lauf 51699601835](https://github.com/MichaelKayos/Minimap/actions/runs/51699601835)). `quality:change` lief wegen des knappen Speichers nicht; Komplexität und CRAP misst der volle Lauf auf dem fertigen Pull Request.
 - Nichts davon lief gegen echtes GitHub; die Tests stellen es nach.

@@ -48,7 +48,7 @@ Aus dem Code, Stand 2026-12-25. „ja“ heißt: wie bei Claude Code.
 | Werkzeuge der Inbox (Version 2) | ja | ja | fehlt: der Turn antwortet, aber ohne sie | ja |
 | Session fortsetzen, verlorene neu aufbauen, Bündel, Abbruch, Fristen, Neustart | ja | ja | ja gegen eine nachgeahmte CLI; ob `agy` `--resume` annimmt, ist nicht gemessen | ja; ab halb vollem Kontextfenster beginnt die nächste Nachricht eine neue Session, im Profil „Lange Gespräche: Neubeginn“ |
 | Sperre des Kontos hält Aufträge zurück | ja | ja | nein, Minimap kennt das Konto nicht | entfällt, kein Konto |
-| Mit einem echten Modell geprüft | nicht Teil dieser Tickets | offen, braucht ein Konto | offen, `agy` fehlt | nur Ablehnung und feste Form, ein Modell mit Werkzeugen fehlt |
+| Mit einem echten Modell geprüft | nicht Teil dieser Tickets | offen, braucht ein Konto | offen, `agy` fehlt | ja, mit `qwen3:4b` am 2026-12-25: Werkzeuge und Grenzen arbeiten, das Modell ist unzuverlässig ([61](61-ollama-als-anbieter-der-inbox.md)) |
 
 Was bei Codex offen bleibt, und warum:
 

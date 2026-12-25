@@ -271,15 +271,19 @@ export function parts(id: PlatformId = 'linux', given: Partial<HostPlatform> = {
     pullRequestGit: {
       inspect: async () => ({ reason: 'unavailable' as const }),
       sync: async () => ({ reason: 'offline' as const }),
+      watched: async () => ({ reason: 'offline' as const }),
+      claims: async () => ({ reason: 'offline' as const }),
+      fastlane: async () => ({ reason: 'offline' as const }),
       run: async () => ({ reason: 'unsupported' as const })
     },
     processMetrics: fakeProcessMetrics(),
     systemProcesses: { list: async () => undefined },
     inboxJournal: () => async () => ({ reason: 'unavailable' as const }),
-    captureStore: () => fakeCaptureStore(),
-    canonicalPath: async (path: string) => path
+    captureStore: () => fakeCaptureStore()
   }
   return {
+    canonicalPath: async (path: string) => path,
+    canonicalPathNow: (path: string) => path,
     system,
     pty: vi.fn(() => pty),
     platform,
@@ -330,6 +334,16 @@ export function parts(id: PlatformId = 'linux', given: Partial<HostPlatform> = {
       remotePulls: async () => new Map<string, string>(),
       nativeAction: async () => ({ reason: 'failed' as const }),
       list: async () => ({ reason: 'offline' as const }),
+      watched: async () => ({ reason: 'offline' as const }),
+      claims: (repository: string) => ({
+        repository,
+        list: async () => ({ reason: 'offline' as const }),
+        read: async () => ({ reason: 'offline' as const }),
+        create: async () => ({ reason: 'offline' as const }),
+        remove: async () => ({ reason: 'offline' as const }),
+        closedAt: async () => ({ reason: 'offline' as const })
+      }),
+      fastlane: async () => ({ reason: 'offline' as const }),
       inspect: async () => ({ reason: 'offline' as const }),
       publish: async () => ({ reason: 'offline' as const }),
       merge: async () => ({ reason: 'offline' as const }),

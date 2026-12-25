@@ -54,11 +54,14 @@ interface ActiveRun {
   runId: string
   definition: { id: string; name: string }
   checkpoints: readonly { state: { status: string } }[]
+  /** Minimap hält ihn für eine Fastlane an (workflows/90). */
+  halted?: boolean | undefined
 }
 
 interface WorkflowListWords {
   /** Das Zustandswort eines Laufs, etwa „Läuft“. */
   state(status: string | undefined): string
+  halted: string
 }
 
 function runRow(run: ActiveRun, depth: number, openRun: string | undefined, words: WorkflowListWords): SideListRow {
@@ -66,7 +69,7 @@ function runRow(run: ActiveRun, depth: number, openRun: string | undefined, word
   return {
     key: RUN + run.runId,
     title: run.definition.name,
-    meta: words.state(status),
+    meta: run.halted ? words.halted : words.state(status),
     ...(status === 'running' && { tone: 'running' as const }),
     depth,
     current: openRun === run.runId
@@ -85,9 +88,11 @@ export function workflowRows(
   open: { definition?: string | undefined; run?: string | undefined } | undefined,
   words: WorkflowListWords
 ): SideListRow[] {
-  const known = new Set(workflows.map(({ id }) => id))
+  // Entwurf und Fassungen eines Workflows teilen die id; seine Läufe stehen nur unter der ersten Zeile.
+  const known = new Set<string>()
   const rows = workflows.flatMap((workflow) => {
-    const own = runs.filter((run) => run.definition.id === workflow.id)
+    const own = known.has(workflow.id) ? [] : runs.filter((run) => run.definition.id === workflow.id)
+    known.add(workflow.id)
     if (workflow.archived && !own.length) return []
     const head: SideListRow = {
       key: WORKFLOW + workflow.file,

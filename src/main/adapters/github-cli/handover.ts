@@ -6,7 +6,7 @@
  */
 import { HANDOVER_LABEL, handoverOf, QUESTION_LABEL, type Handover } from '../../../shared/pull-request-handover'
 import type { HandoverOrder, HandoverReply } from '../../ports/pull-request-git'
-import { claimOf } from './claims'
+import { claimOf } from './handed-claim'
 import type { GitHubCall } from './command'
 import { api, item, readPull, unreachable } from './pr-remote'
 

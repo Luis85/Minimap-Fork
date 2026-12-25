@@ -37,6 +37,8 @@ export const APP_FILES = {
   /** Die Wahl der rechten Seitenleiste je Umgebung (native-agent-sessions/53, D50). */
   rightSidebar: 'right-sidebar.json',
   workspaceLibrary: 'workspace-library.json',
+  /** Der letzte Stand der Pull Requests je Umgebung, solange ein Autopilot auf sie hört (workflows/71, ADR 0050). */
+  pullRequestWatch: 'pull-request-watch.json',
   worktrees: 'worktrees.json',
   worktreeSetup: 'worktree-setup.json',
   extraChoices: 'extra-choices.json',
@@ -47,6 +49,8 @@ export const APP_FILES = {
   providerPolicy: 'provider-policy.json',
   providerSettings: 'provider-settings.json',
   workflowTriggers: 'workflow-triggers.json',
+  /** Vorschläge der Agenten für Autopiloten, bis ein Mensch sie einschaltet oder verwirft (workflows/78). */
+  workflowProposals: 'workflow-proposals.json',
   autopilot: 'autopilot.json',
   autopilotRuns: 'autopilot-runs.json',
   /** Summen der Autopilot-Läufe je Umgebung und Woche (laufgrenzen/04). */
@@ -72,9 +76,11 @@ export const APP_FILES = {
   /** Welche Session welche Datei für `--mcp-config` hat (design-studio/24, S4). */
   studioTool: 'studio-tool.json',
   studioRules: 'studio-rules.json',
-  /** Welche Umgebung den MCP-Server `minimap-interactions` bekommt (agent-driven-interactions/02, Q75). */
+  /** Welche Umgebung die Operationen `interactions.*` bekommt (agent-driven-interactions/02, Q75). */
   interactionSettings: 'interaction-settings.json',
-  /** Welche Session aus `claude --bg` welche Datei für `--mcp-config` des Servers `minimap-interactions` hat (Q96). */
+  /** Welche Session aus `claude --bg` welche Datei für `--mcp-config` mit dem Server `minimap` hat (ADR 0047). */
+  sessionServerFiles: 'session-server-files.json',
+  /** Dasselbe bis Fassung mit `minimap-interactions`; Einträge, die nur hier stehen, zählen weiter (agenten-zugriff/28). */
   interactionSessions: 'interaction-sessions.json',
   recentItems: 'recent-items.json',
   /** Stand, Antwortereignisse und Zustellaufträge der Interaktionen je Umgebung (agent-driven-interactions/06). */

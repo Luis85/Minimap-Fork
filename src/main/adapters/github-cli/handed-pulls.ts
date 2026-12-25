@@ -1,13 +1,13 @@
 /**
  * Der Anspruch des Autopiloten auf einen übergebenen Pull Request (remote-control/24). Die Referenz
- * `refs/minimap/claims/<Nummer>` kann GitHub nur einmal anlegen; sie zeigt auf einen eigenen Commit, dessen Nachricht
+ * `refs/minimap/claims/pr-<Nummer>` kann GitHub nur einmal anlegen; sie zeigt auf einen eigenen Commit, dessen Nachricht
  * den Anspruch nennt. So erkennt ein Rechner nach einer verlorenen Antwort seinen eigenen. Erst danach liest er das
  * Label erneut: Wer zurücknimmt, entfernt es und sieht dann nach dem Anspruch (`handover.ts`).
  */
 import * as v from 'valibot'
 import { HANDOVER_LABEL, handoverOf, QUESTION_LABEL, RUNNING_LABEL } from '../../../shared/pull-request-handover'
 import type { HandedPullsRemote, WaitingPull } from '../../ports/handed-pulls'
-import { claimOf, claimRef } from './claims'
+import { claimOf, claimRef } from './handed-claim'
 import type { GitHubCall } from './command'
 import { api, item, readPull } from './pr-remote'
 
@@ -30,9 +30,10 @@ const messageOf = (claim: string): string => `Minimap ${claim}`
 export function handedPulls(gh: GitHubCall): HandedPullsRemote {
   /** Wem der Anspruch gehört: `null` niemandem, `undefined` ohne Antwort. */
   async function ownerOf(repository: string, number: number) {
-    const sha = await claimOf(gh, repository, number)
-    if (!sha) return sha
-    const read = v.safeParse(commit, await api(gh, `repos/${repository}/git/commits/${sha}`))
+    const claim = await claimOf(gh, repository, number)
+    if (!claim) return claim
+    if (claim.foreign) return 'foreign'
+    const read = v.safeParse(commit, await api(gh, `repos/${repository}/git/commits/${claim.sha}`))
     return read.success ? read.output.message.trim() : undefined
   }
 

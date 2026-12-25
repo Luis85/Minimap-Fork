@@ -10,6 +10,7 @@
   { "name": "autopilot:running", "color": "0E8A9A", "description": "Ein Rechner arbeitet die Tickets gerade ab" },
   { "name": "autopilot:question", "color": "D93F0B", "description": "Der Autopilot braucht eine Antwort, siehe Ticket" },
   { "name": "ready-for-feedback", "color": "C5DEF5", "description": "Zwischenstand: Rückmeldung erwünscht" },
+  { "name": "fastlane", "color": "D93F0B", "description": "Vorrang: Autopiloten nehmen diesen PR zuerst" },
   { "name": "blocked", "color": "B60205", "description": "Wartet auf Blocker, siehe Datensatz und Kommentar" },
   { "name": "done", "color": "1D76DB", "description": "Proven done, ready to merge" }
 ]
