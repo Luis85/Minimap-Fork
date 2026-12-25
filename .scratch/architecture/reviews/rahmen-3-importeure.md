@@ -1,6 +1,6 @@
 # Befunde: Rahmen 3, Listen der Importeure (oberflaechen-architektur/18)
 
-Geprüft und gegengeprüft am 25. Dezember 2026 durch die Review-Sitzung. Merge `938fd3e47`, Branch `pr-357/stand`. Kein P0, ein P1. **Behebung:** offen. W- und A-Nummern im Text sind die Nummern der beiden Prüfer (Wächter, Angreifer).
+Geprüft und gegengeprüft am 25. Dezember 2026 durch die Review-Sitzung. Merge `938fd3e47`, Branch `pr-357/stand`. Kein P0, ein P1. **Behebung:** behoben mit `c4d295ffc`, IMPORTEURE-2 mit `d0f6c1f47`. Nachgeprüft: Ein neuer Import in `use-autopilot-switch.ts` wird gemeldet, der Test bleibt grün. W- und A-Nummern im Text sind die Nummern der beiden Prüfer (Wächter, Angreifer).
 
 **Kriterien:** 3 ist verfehlt (IMPORTEURE-1). Die Zählung stimmt: 500 Importe, 500 Zeilen. Gegenprobe mit verwaister Zeile: rot, wie verlangt.
 

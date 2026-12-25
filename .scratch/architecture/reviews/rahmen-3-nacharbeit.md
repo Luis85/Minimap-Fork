@@ -1,6 +1,6 @@
 # Befunde: Rahmen 3, Nacharbeit zu oberflaechen-architektur/03 und 74
 
-Geprüft und gegengeprüft am 25. Dezember 2026 durch die Review-Sitzung. Merge `3418c964c`, Branch `pr-357/stand`. Kein P0, ein P1. **Behebung:** offen. W- und A-Nummern im Text sind die Nummern der beiden Prüfer (Wächter, Angreifer).
+Geprüft und gegengeprüft am 25. Dezember 2026 durch die Review-Sitzung. Merge `3418c964c`, Branch `pr-357/stand`. Kein P0, ein P1. **Behebung:** NACHARBEIT-1 behoben mit `c4d295ffc`; der Diff der Datei gegen den Stand vor Ticket 03 zeigt nur noch Importe und Store-Namen. NACHARBEIT-2 und 3 offen, 3 bleibt in Ticket 74. W- und A-Nummern im Text sind die Nummern der beiden Prüfer (Wächter, Angreifer).
 
 **Kriterien:** Ticket 03, Kriterium 3 ist im Wortlaut verfehlt (NACHARBEIT-1). Die Läufe zu 03 und 74 stehen aus. Der Rest ist am Code belegt, keine `expect(`-Zeile ist entfernt oder geändert.
 

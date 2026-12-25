@@ -2,7 +2,7 @@
 
 Geprüft und gegengeprüft am 25. Dezember 2026 durch die Review-Sitzung. Merge `26a9b9a3f`, Branch `pr-369/stand`. Kein P0, kein P1. **Behebung:** offen
 
-**Kriterien:** Am Code belegt sind 1, 2b, 3 und 4a. Offen bleiben 2a (grüner Lauf am echten Build) und 4b (Dauer in der CI steht nicht im Ticket). Gegenprobe zu U-A1: Alle üblichen Formen eines Imports von `electron` außerhalb des Adapters scheitern, an sechs Orten nachgestellt. Die sechs Ausnahmen sind genau der heutige Bestand, keine geänderte `expect(`-Zeile schwächt eine Prüfung ab.
+**Kriterien:** Am Code belegt sind 1, 2b, 3 und 4a. 2a ist belegt: `npm run test:kern` am echten Build von `1780e4b0a` grün. Offen bleibt 4b (Dauer in der CI steht nicht im Ticket). Gegenprobe zu U-A1: Alle üblichen Formen eines Imports von `electron` außerhalb des Adapters scheitern, an sechs Orten nachgestellt. Die sechs Ausnahmen sind genau der heutige Bestand, keine geänderte `expect(`-Zeile schwächt eine Prüfung ab.
 
 ## KERN-1. P2 · Zwei Formen des Imports von electron meldet keine Prüfung
 
