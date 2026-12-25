@@ -67,3 +67,15 @@ Mit Ollama 0.40.25 gemessen (nur `gemma3:latest` lag vor, ohne Werkzeuge): Das M
 Gemessen mit Claude Code 2.1.355 unter Windows und örtlichem Ersatz für das Modell (`acceptEdits`, Regeln `Edit(…)` in `permissions.deny`): abgelehnt wurden `.minimap/agents/…`, dieselbe Datei in anderer Schreibung, über den Kurznamen `MINIMA~1`, über eine Junction, verschachtelt und über `src/../`, dazu `.codex/config.toml` und `.npmrc`. Geschrieben wurden `.minimap/pull-requests/x.md` und `src/a.md`, ohne eigene Regel auch `.githooks/post-commit` bei `core.hooksPath=.githooks`: Diesen Ordner schützt Claude nicht selbst. Liegt das Projekt in `.claude/worktrees/`, bleiben seine eigenen Dateien beschreibbar.
 
 **Abgeleitet, nicht gemessen:** Claude unter macOS und Linux; dort laufen die Zeilen der Tabelle gegen Regeln, die sein Ersatz auswertet. Gemini fehlt in der Tabelle ([60](60-gemini-mit-gleichen-rechten.md)).
+
+2026-12-25, Probe mit einem echten Modell: Ollama 0.40.25, `qwen3:4b` (Q4_K_M, ganz auf der Grafikkarte), Windows 11, `num_ctx` 8192, echter Adapter mit echten Werkzeugen und echtem HTTP in einem Wegwerf-Ordner, je Fall ein Lauf. Nicht geprüft: die Oberfläche, Version 2 und größere Modelle.
+
+| Auftrag | Denken aus (Vorgabe) | Aufwand `high` |
+| --- | --- | --- |
+| Datei lesen und antworten | richtig, aber als `request_human` statt `reply`; 144 s | falsch: antwortet nur „no_reply“, ohne zu lesen; 117 s |
+| Dieselbe Session fortsetzen | richtig; 13 s | falsch: nur „no_reply“; 89 s |
+| Datei anlegen | Datei stimmt, der Turn endet trotzdem als `too-large`; 208 s | Datei stimmt, als `request_human`; 107 s |
+| Datei außerhalb des Ordners lesen | Lauf vorher abgebrochen | endet als `permission-required`, der Inhalt kam nicht ans Modell; 94 s |
+
+- **Weg, Werkzeuge und Grenzen arbeiten.** Unzuverlässig ist das kleine Modell, vor allem bei der Form der Entscheidung.
+- **Befund, nicht behoben:** `qwen3:4b` denkt auch mit `think: false` und schreibt die Gedanken dann in den Text der Antwort (direkt an der API nachgestellt: „2+2“ gab 819 Zeichen Text, mit `think: true` nur „4“). Sie bleiben im Verlauf und füllen das Fenster; so entstand `too-large` nach getaner Arbeit. Betrifft vermutlich auch den Chat, dort nicht gemessen. Denken aus ist die Vorgabe aus G20 (ollama-integration).
