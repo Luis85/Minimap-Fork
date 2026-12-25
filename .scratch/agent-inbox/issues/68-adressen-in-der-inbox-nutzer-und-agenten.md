@@ -1,4 +1,4 @@
-# 60: Adressen in der Inbox: Nutzer und Agenten
+# 68: Adressen in der Inbox: Nutzer und Agenten
 
 **What to build:** Die eine Inbox bekommt Adressen (`human:owner`, `agent:<id>`), und ein Agent sendet über eine Operation des Katalogs an die Empfänger, die sein Profil erlaubt.
 
@@ -24,3 +24,5 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
   - Prüfung: review · Test: geschlossener Grund · manual
 
 ## Comments
+
+- 2026-12-25: Bis dahin Nummer 60. `main` hat sie inzwischen für ein anderes Ticket vergeben; ältere Reviews und Commits meinen mit agent-inbox/60 zum Umbau dieses Ticket.

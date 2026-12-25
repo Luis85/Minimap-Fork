@@ -24,6 +24,10 @@ export function readQuickContent(raw: Content): { content: Content } | Refusal<'
   return quick.rules(read.output) ?? { content: read.output }
 }
 
+/** Was an einem geprüften Inhalt nur eine neue Fassung verletzt (82); ein gespeicherter Inhalt fragt nicht danach. */
+export const quickNewProblem = (content: Content): Refusal<'invalid_input'> | undefined =>
+  quickTypeOf(content.type)?.newRules?.(content)
+
 /** Ein eigenes Nutzschema, das eine mögliche Antwort des Bausteins ablehnt: `invalid_input` an `/schema`. */
 export function quickSchemaProblem(content: Content, schema: AnswerSchema): Refusal<'invalid_input'> | undefined {
   const fits = quickTypeOf(content.type)?.fitsSchema?.(content, schema) ?? true
