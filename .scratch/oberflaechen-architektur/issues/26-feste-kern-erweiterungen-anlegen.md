@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 1 · Entscheidungen 1, 8, 32, 34, 35, 46, 47, 56, 58, 67
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 1 · Entscheidungen 1, 8, 32, 34, 35, 46, 47, 56, 58, 67, 132 bis 136
 
 **Anforderungen:** A4, A6, A21
 
@@ -30,9 +30,20 @@ Abgenommener Clickdummy: [feste-erweiterungen](../prototype/feste-erweiterungen/
   - Prüfung: standard · Komponententest oder E2E der Tasten · test
 - [ ] Die Probe schließt feste Erweiterungen nicht mehr pauschal aus (`isFixed` in `scripts/lib/plugin-removal-ids.mjs`, sein Test, die Matrix des CI-Jobs „Probe Entfernen“): `--list` nennt die 15 neuen, und die Probe besteht für jede, solange sie nur Hülle ist. Besteht sie für `git` nicht, bleibt `git` mit Grund die einzige Ausnahme (architecture/130).
   - Prüfung: standard · Ausgabe von `--list` im Kommentar; der Job „Probe Entfernen“ am Pull Request ist grün · test
-- [ ] Gegenüber `main` ist keine `expect(`-Zeile und keine Eingabe eines Falls in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E, außer für die Gruppe „Immer an“; erlaubt sind Importpfade und Mocks der Listen.
-  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile oder Eingabe · manual
+- [ ] Gegenüber `main` ist keine `expect(`-Zeile und keine Eingabe eines Falls in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E, außer für die Gruppe „Immer an“; erlaubt sind Importpfade und Mocks der Listen, dazu die Ausnahmen unten (Entscheidungen 132, 133).
+  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile oder Eingabe außer den genannten · manual
+- [ ] Die Überschrift der Gruppe zeigt mit einem kleinen Dreieck, ob sie offen oder zu ist; ein Vorleseprogramm nennt denselben Zustand (Entscheidung 136).
+  - Prüfung: standard · Komponententest; Bild aus `npm run live`, offen und zu · test
+
+Ausnahmen von der Testregel, vom Nutzer am 25.12.2026 bestätigt:
+
+- `tests/unit/main/ipc/plugins/worktrees.test.ts` ab Zeile 54, Aufzählung aller Haupt-Teile: um die 15 neuen Kennungen ergänzt.
+- `tests/unit/renderer/src/extensions/core-entries.node.test.ts` ab Zeile 185, Einträge der Liste der Erweiterungen: um die 15 festen ergänzt.
+- `tests/unit/shared/plugins/registry.test.ts` ab Zeile 109, Erweiterungen ohne eigenen Vertrag: um die 15 Hüllen ergänzt.
+- `tests/lint/core-glieder-erlaubt.ts`, `ALLOWED`: 15 leere Einträge; sie erlauben kein Glied von `core`.
+- `tests/lint/ereignisse-der-erweiterungen.test.ts`: eine einzelne Ausnahme für die Kennung `terminal` mit Grund (Entscheidung 132); Ticket 48 streicht sie.
 
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-25, nachgezogen mit den Entscheidungen 132 bis 136: Ausnahmen zeilengenau, Kriterium zum Dreieck.
