@@ -28,6 +28,7 @@ export const reviewHandoff = {
   copied: 'Request copied. Nothing was sent.',
   failed: 'Could not prepare the request.',
   blocked: 'Session unavailable. Check your destination.',
+  notEmpty: 'The terminal input is not empty.',
   outdated: 'Feedback is outdated or could not be verified. Review the selection again.',
   pasted: 'Question pasted. Send it yourself in the terminal.',
   inserted: 'Request pasted and still unsent. Save this version for comparison?',

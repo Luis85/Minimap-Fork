@@ -316,14 +316,6 @@ Pull Request #351 ändert die Liste an fünf Stellen; der Lauf von Schritt 10 st
 | interactions | `core.opener` | fällt | – | Operation | entfällt mit #351 (Zeile oben) |
 | interactions | `core.worktrees` | fällt | – | Operation | entfällt mit #351 (Zeile oben) |
 
-### Stand nach #352
-
-Pull Request #352 bringt einen Eintrag dazu. Er zählt in keiner Summe der Tabellen oben.
-
-| Erweiterung | Glied | Stand | Genutzte Methoden | Ziel | Wohin genau |
-| --- | --- | --- | --- | --- | --- |
-| inbox | `core.ports.inboxBundling` | neu | keine; der Wert (`BundlePolicy`) geht an die Zustellung (`inbox/index.ts:205`) und kürzt die Ruhefenster im Testbuild (agent-inbox/55) | eigener Port | eigener Port wie `ports.inboxHost` (E249); baut erweiterungen/71 |
-
 Was #351 sonst an der Fläche der Erweiterungen ändert:
 
 - **Sieben statt neun Ports der Interaktionen:** `InteractionPorts` hat auf #351 `interactionGuests`, `interactionPackages`, `interactionSnapshots`, `interactionFileCopies`, `networkTransport`, `interactionExportRenderer` und `interactionExportFiles` (`interactions/parts.ts:66-98` auf #351); `canonicalPath` und `interactionsTool` gibt es dort nicht mehr (Abschnitt 8).
@@ -331,6 +323,14 @@ Was #351 sonst an der Fläche der Erweiterungen ändert:
 - **`contributions` der Inbox** trägt auf #351 nur noch `workflowDecisions` (`inbox/index.ts:107` auf #351).
 - **Kennungen eigener Operationen:** Eine Operation, die eine Kern-Erweiterung beiträgt, beginnt auf #351 mit der Kennung der Erweiterung (`PluginOperation`, `src/shared/plugins/define.ts:255` auf #351); das ändert drei Kennungen in Abschnitt 9.
 - **`placesOf` im Kern:** `src/main/agent-api/environment-of.ts:67-84` auf #351; `src/main/interaction-mcp/launch.ts` und `session-tool.ts` gibt es dort nicht (Abschnitt 10).
+
+### Stand nach #352
+
+Pull Request #352 bringt einen Eintrag dazu. Er zählt in keiner Summe der Tabellen oben.
+
+| Erweiterung | Glied | Stand | Genutzte Methoden | Ziel | Wohin genau |
+| --- | --- | --- | --- | --- | --- |
+| inbox | `core.ports.inboxBundling` | neu | keine; der Wert (`BundlePolicy`) geht an die Zustellung (`inbox/index.ts:205`) und kürzt die Ruhefenster im Testbuild (agent-inbox/55) | eigener Port | eigener Port wie `ports.inboxHost` (E249); baut erweiterungen/71 |
 
 ## 3 · Der kleinste Satz Host-Dienste
 

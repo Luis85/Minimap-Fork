@@ -6,9 +6,10 @@ import { createRequire, registerHooks } from 'node:module'
 import { fileURLToPath } from 'node:url'
 
 const stub = new URL('./electron-stub.mjs', import.meta.url).href
-// Zwei Module, die es nicht als Datei gibt. Eigene Namen statt einer Abfrage (`?…`): `require` lässt sie weg.
-const members = new URL('./electron-members.mjs', import.meta.url).href
-const whole = new URL('./electron-whole.mjs', import.meta.url).href
+// Zwei Module, die es nicht als Datei gibt; aus `stub` abgeleitet, damit fallow keine Dateien dahinter sucht. Eigene
+// Namen statt einer Abfrage (`?…`): `require` lässt sie weg.
+const members = stub.replace('-stub.', '-members.')
+const whole = stub.replace('-stub.', '-whole.')
 const NAMED_IMPORT = /import\s*\{\s*\w[^}]*\}\s*from\s*["']electron(?:\/[a-z]+)?["']/
 
 /**
@@ -24,11 +25,19 @@ function exportedNames() {
 }
 const exported = exportedNames()
 
+/** Ob die Datei `electron` mit Namen importiert. Ein Anker von `createRequire` muss keine Datei sein: dann nicht. */
+function importsNames(url) {
+  try {
+    return NAMED_IMPORT.test(readFileSync(fileURLToPath(url), 'utf8'))
+  } catch {
+    return false
+  }
+}
+
 registerHooks({
   resolve(specifier, context, next) {
     if (!/^electron(\/[a-z]+)?$/.test(specifier)) return next(specifier, context)
-    const named = NAMED_IMPORT.test(readFileSync(fileURLToPath(context.parentURL), 'utf8'))
-    return { url: named ? members : whole, format: 'module', shortCircuit: true }
+    return { url: importsNames(context.parentURL) ? members : whole, format: 'module', shortCircuit: true }
   },
   load(url, context, next) {
     if (url !== members && url !== whole) return next(url, context)

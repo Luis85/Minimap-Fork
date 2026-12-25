@@ -10,8 +10,8 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { spawn } from 'node-pty'
+import { stopsRecording } from './stop-key.mjs'
 
-const STOP = '\u001d'
 const [cols, rows] = [120, 30]
 const windows = process.platform === 'win32'
 
@@ -51,7 +51,7 @@ terminal.onExit(() => {
 process.stdin.setRawMode?.(true)
 process.stdin.setEncoding('utf8')
 process.stdin.on('data', (data) => {
-  if (!data.includes(STOP)) return terminal.write(data)
+  if (!stopsRecording(data)) return terminal.write(data)
   const recording = { version, recorded: new Date().toISOString().slice(0, 10), platform: process.platform, ...values }
   mkdirSync(dirname(file), { recursive: true })
   // Ohne Überschreiben: Eine Aufnahme gehört zu ihrer Version.

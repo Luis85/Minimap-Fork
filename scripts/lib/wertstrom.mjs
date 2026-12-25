@@ -10,6 +10,7 @@ const words = {
   rang: () => 'hat keinen Rang (muss, soll, kann)',
   ticket: () => 'hat kein Ticket',
   unbekannt: ({ subject }) => `nennt ${subject}, die der Plan nicht kennt`,
+  bereich: ({ subject }) => `nennt den Bereich ${subject}, der sich nicht aufzählen lässt (zu groß oder rückwärts)`,
   ohneBezug: () => 'nennt keine Anforderung',
   kriterien: () => 'hat keine Abnahmekriterien',
   beleg: ({ subject }) => `ohne Beleg: ${subject}`,

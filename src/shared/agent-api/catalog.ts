@@ -8,8 +8,8 @@
  * `docs/howto/neue-operation-der-agenten-api.md`.
  */
 import type { AgentOperation, ReasonOf } from './define-operation'
-import { ecsEdit, ecsInspect, ecsList, ecsSimulate } from './operations/ecs'
-import { ecsExplain, ecsReplay } from './operations/ecs-decision'
+import { ecsEditOperation, ecsInspectOperation, ecsListOperation, ecsSimulateOperation } from './operations/ecs'
+import { ecsExplainOperation, ecsReplayOperation } from './operations/ecs-decision'
 import { viewCapture, viewShow, viewWindows } from './operations/see-what-the-human-sees'
 
 /** Alle Operationen; die Reihenfolge ist die von `tools/list`. */
@@ -17,12 +17,12 @@ export const AGENT_OPERATIONS = [
   viewWindows,
   viewShow,
   viewCapture,
-  ecsList,
-  ecsInspect,
-  ecsEdit,
-  ecsSimulate,
-  ecsExplain,
-  ecsReplay
+  ecsListOperation,
+  ecsInspectOperation,
+  ecsEditOperation,
+  ecsSimulateOperation,
+  ecsExplainOperation,
+  ecsReplayOperation
 ] as const satisfies readonly AgentOperation[]
 
 export type AgentOperations = typeof AGENT_OPERATIONS

@@ -3,8 +3,17 @@ import { absolutePath } from '@src/shared/brands'
 import { fakePage } from '@tests/fakes/connection'
 import { sid } from '@tests/fakes/session-id'
 import type { Session } from '@src/shared/session'
+import type { ListedNow } from '@src/shared/sessions/listed-activity'
 import type { PromptRequest } from '@src/main/workflows'
 import { createPromptPort } from '@src/main/app/workflow-session-delivery'
+
+/** Ein Anbieter nur aus Daten: eigener Anfang für Befehle, seine Sessions stehen als *Terminal* in der Liste. */
+vi.mock('@src/shared/rename/prompt-patterns', async (original) => {
+  const module = await original<typeof import('@src/shared/rename/prompt-patterns')>()
+  const { workflowStarts: _, ...claude } = module.claudePrompt
+  const own = { ...claude, commandStarts: [':', '#'], listedAs: 'terminal' }
+  return { ...module, promptPatterns: { ...module.promptPatterns, eigen: own } }
+})
 
 const environment = absolutePath('/a')
 const tree = absolutePath('/worktree')
@@ -56,7 +65,7 @@ function setup() {
   const list = {
     environmentSessions: async () => all,
     isHiddenSession: async () => false,
-    listedAfresh: async () => ({ status: 'free' as const, location: 'background' as const }),
+    listedAfresh: vi.fn(async (): Promise<ListedNow> => ({ status: 'free', location: 'background' })),
     schedulePush: vi.fn()
   }
   const resume = vi.fn(async () => ({ outcome: 'resumed' as const }))
@@ -79,6 +88,7 @@ function setup() {
     all,
     dialog,
     terminals,
+    list,
     write: connection.write,
     signal,
     resume,
@@ -165,7 +175,34 @@ describe('Einmalige native Freigabe zur Session-Wiederverwendung', () => {
     expect(await send()).toEqual({ sessionId })
     expect(write).toHaveBeenCalledTimes(2)
   })
-  it.each(['codex', 'gemini'])(
+  it('tippt mit dem Muster des Anbieters der Session, nicht mit dem von Claude Code', async () => {
+    const { session, send, list, write } = setup()
+    session.providerId = 'eigen'
+    list.listedAfresh.mockResolvedValue({ status: 'free', location: 'terminal' })
+    expect(await send()).toEqual({ sessionId })
+    expect(write).toHaveBeenCalledTimes(2)
+  })
+  it.each([
+    ['eigen', ':q'],
+    ['eigen', '# Titel'],
+    ['eigen', '/exit'],
+    ['claude', '!ls'],
+    ['claude', ' /exit']
+  ])('schickt an %s keinen Auftrag, der als Befehl gälte: %s', async (providerId, prompt) => {
+    const { session, send, request, dialog, write } = setup()
+    session.providerId = providerId
+    request.prompt = prompt
+    expect(await send()).toEqual({ reason: 'fail' })
+    expect(dialog.message).not.toHaveBeenCalled()
+    expect(write).not.toHaveBeenCalled()
+  })
+  it('schickt an Claude Code auch einen Auftrag mit einer Überschrift am Anfang', async () => {
+    const { send, request, write } = setup()
+    request.prompt = '# Titel'
+    expect(await send()).toEqual({ sessionId })
+    expect(write.mock.calls[0]).toEqual(['\x1b[200~# Titel\x1b[201~'])
+  })
+  it.each(['unbekannt'])(
     'scheitert bei einer Session von %s ohne Muster sofort: keine Nachfrage, kein Wecken, nichts getippt',
     async (id) => {
       const { session, send, write, dialog, resume, terminals } = setup()

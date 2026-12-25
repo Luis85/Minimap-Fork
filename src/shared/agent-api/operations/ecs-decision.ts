@@ -10,7 +10,7 @@ import { ECS_REPLAY_REASONS } from './ecs-reasons'
 
 const useCase = 'understand-and-change-the-product-model'
 
-export const ecsExplain = defineOperation({
+export const ecsExplainOperation = defineOperation({
   id: 'ecs.explain',
   useCase,
   access: 'view',
@@ -24,7 +24,7 @@ export const ecsExplain = defineOperation({
     'standard table or a draft in source. Isolated: reads no project and changes nothing. Works without a window.'
 })
 
-export const ecsReplay = defineOperation({
+export const ecsReplayOperation = defineOperation({
   id: 'ecs.replay',
   useCase,
   access: 'view',

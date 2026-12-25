@@ -1,0 +1,212 @@
+{
+  "title": "Zielarchitektur und App-Rahmen",
+  "goal": "Minimap bekommt klare Türen für Agenten, geteilte Regeln und einen App-Rahmen, der nur noch Hülle ist.",
+  "page": "https://claude.ai/artifact/US3JziPDG9j9X7zVpYBqrA",
+  "milestone": "M1 von 6",
+  "stand": "fork/pr-369/stand",
+  "main": "origin/main",
+  "staleHours": 2,
+  "maxUnreviewed": 4,
+  "departments": [
+    {
+      "id": "art-director",
+      "title": "Art-Director und Bau Umbau (#369)",
+      "session": "https://claude.ai/code/session_012v81oWZc3816m3tsVVBcQk",
+      "updated": "2026-12-25T12:03:00Z",
+      "state": "arbeitet",
+      "doing": "holt die neuen Autopiloten aus main in den Umbau und führt Behebungen zusammen"
+    },
+    {
+      "id": "rahmen",
+      "title": "Bau App-Rahmen (#357)",
+      "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
+      "updated": "2026-12-25T12:03:00Z",
+      "state": "arbeitet",
+      "doing": "behebt kleinere Befunde; neue Tickets warten auf #351"
+    },
+    {
+      "id": "improvement",
+      "title": "Improvement",
+      "session": "https://claude.ai/code/session_012v81oVssNUTYMA7RQveDfx",
+      "updated": "2026-12-25T12:03:00Z",
+      "state": "arbeitet",
+      "doing": "behebt die schweren Befunde an mitgeliefertem Agenten, Projekt-Kit und ECS-Befehlen"
+    },
+    {
+      "id": "review",
+      "title": "Review",
+      "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
+      "updated": "2026-12-25T12:03:00Z",
+      "state": "arbeitet",
+      "doing": "prüft die letzten Behebungen nach"
+    },
+    {
+      "id": "release",
+      "title": "Release Readiness",
+      "session": "https://claude.ai/code/session_012v81oZqh1QauC4D2eqDhdo",
+      "updated": "2026-12-25T12:03:00Z",
+      "state": "arbeitet",
+      "doing": "prüft Produkt, UX und Architektur vorab und bereitet den Übertrag vor"
+    }
+  ],
+  "packages": [
+    {
+      "id": "abfragen",
+      "title": "Projekt ohne Minimap abfragen",
+      "benefit": "Ein Klon beantwortet Fragen zu Board und Tickets nur mit Node.",
+      "commit": "c831562c4",
+      "tickets": [
+        "geteilte-domaene/15",
+        "geteilte-domaene/10"
+      ],
+      "review": {
+        "verdict": "frei",
+        "commit": "c831562c4"
+      }
+    },
+    {
+      "id": "tueren",
+      "title": "Sichere Türen",
+      "benefit": "Fremde Seiten und Geräte kommen nicht an Minimaps Schnittstellen.",
+      "commit": "0ad887390",
+      "tickets": [
+        "mcp-server/18",
+        "agenten-zugriff/58",
+        "kosten/23"
+      ],
+      "review": {
+        "verdict": "frei",
+        "commit": "0ad887390"
+      }
+    },
+    {
+      "id": "kern",
+      "title": "Kern abgesichert",
+      "benefit": "Der Kern läuft nachweislich ohne Electron.",
+      "commit": "b64833644",
+      "tickets": [
+        "agenten-zugriff/37"
+      ],
+      "review": {
+        "verdict": "frei",
+        "commit": "b64833644"
+      }
+    },
+    {
+      "id": "terminal",
+      "title": "Auftrag in jedes Terminal",
+      "benefit": "Minimap tippt nur, wo es die Eingabe sicher erkennt.",
+      "commit": "3f5019993",
+      "tickets": [
+        "sessions/94",
+        "erweiterungen/63"
+      ],
+      "review": {
+        "verdict": "frei",
+        "commit": "3f5019993"
+      }
+    },
+    {
+      "id": "agent",
+      "title": "Mitgelieferter Agent antwortet im Composer",
+      "benefit": "Nachrichten an den Agenten bekommen eine Antwort.",
+      "commit": "3e109580a",
+      "tickets": [
+        "agents-actors-and-personas/71",
+        "agenten-zugriff/22"
+      ],
+      "review": {
+        "verdict": "hält",
+        "commit": "2fa2cd20c"
+      }
+    },
+    {
+      "id": "kit",
+      "title": "Projekt-Kit vollständig",
+      "benefit": "Auch Pull Requests, Agenten, Umgebung, Workflows und Spur ohne App lesen.",
+      "commit": "de3d09fc5",
+      "tickets": [
+        "geteilte-domaene/12",
+        "geteilte-domaene/13",
+        "geteilte-domaene/14",
+        "geteilte-domaene/16",
+        "geteilte-domaene/17"
+      ],
+      "review": {
+        "verdict": "hält",
+        "commit": "58267f116"
+      }
+    },
+    {
+      "id": "ecs",
+      "title": "ECS über den Katalog",
+      "benefit": "Studio-Befehle laufen durch dieselbe Tür wie alles andere.",
+      "commit": "eecbab1fc",
+      "tickets": [
+        "studio-ecs/33",
+        "studio-ecs/35"
+      ],
+      "review": {
+        "verdict": "hält",
+        "commit": "eecbab1fc"
+      }
+    },
+    {
+      "id": "main",
+      "title": "Neue Autopiloten aus main übernehmen",
+      "benefit": "Umbau und Hauptprojekt passen wieder zusammen.",
+      "started": true
+    }
+  ],
+  "findings": [
+    {
+      "id": "AGENT-1",
+      "package": "agent",
+      "severity": "P0",
+      "title": "Agent fällt nach einigen hundert Nachrichten dauerhaft aus",
+      "owner": "improvement",
+      "state": "in Arbeit"
+    },
+    {
+      "id": "AGENT-2/3",
+      "package": "agent",
+      "severity": "P1",
+      "title": "Zwei Fehler im Ablauf des Agenten",
+      "owner": "improvement",
+      "state": "in Arbeit"
+    },
+    {
+      "id": "KIT-1/2",
+      "package": "kit",
+      "severity": "P1",
+      "title": "Kaputte oder präparierte Dateien geben falsche Antworten oder halten auf",
+      "owner": "improvement",
+      "state": "in Arbeit"
+    },
+    {
+      "id": "ECS-1/2",
+      "package": "ecs",
+      "severity": "P1",
+      "title": "Einige ECS-Befehle umgehen noch die gemeinsame Tür",
+      "owner": "improvement",
+      "state": "in Arbeit"
+    }
+  ],
+  "questions": [
+    {
+      "text": "Pull Request #351 mergen? Daran hängen die nächsten Tickets im Umbau und im App-Rahmen.",
+      "recommendation": "Ja. Er ist bereit und passt laut GitHub auch nach dem Merge der Autopiloten ohne Konflikt.",
+      "since": "2026-12-25"
+    },
+    {
+      "text": "App-Rahmen: Wann gehen wir die Tickets 12 bis 14 und dein Urteil zu 15 durch?",
+      "recommendation": "Sobald #351 gemergt ist, in einer kurzen eigenen Sitzung.",
+      "since": "2026-12-25"
+    },
+    {
+      "text": "Darf der Stand mit bekannten offenen Befunden schon auf den Prüfstand im Fork?",
+      "recommendation": "Ja. So sieht die CI den gebauten Code früher; Haken und Übertrag warten trotzdem auf null schwere Befunde.",
+      "since": "2026-12-25"
+    }
+  ]
+}

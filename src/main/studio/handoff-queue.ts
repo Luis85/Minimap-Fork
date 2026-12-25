@@ -166,7 +166,7 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
     { terminal, input }: { terminal: HandoffTerminal; input: PromptReader }
   ): Promise<Typed> {
     const listed = await parts.listedAfresh(sessionId)
-    if (listed?.status !== 'free' || parts.isChanging(sessionId)) return 'wait'
+    if (!input.isFree(listed) || parts.isChanging(sessionId)) return 'wait'
     const before = await terminal.screen()
     if (!before || !input.showsEmptyPrompt(before, listed.name)) return 'wait'
     // „Zurückhalten“ während des Nachsehens bricht ab.

@@ -1,10 +1,10 @@
 export const meta = {
-  name: 'bauen-paket',
+  name: 'factory-build',
   description: 'Ein vertikales Paket bauen: je Ticket ein Schreiber im eigenen Worktree, ohne auf ein Review zu warten',
   phases: [{ title: 'Bauen' }],
 }
 /* global agent, args, log */
-// Workflow-Skript für das Werkzeug Workflow (scriptPath), kein Modul zum Importieren. args:
+// Teil des Skills factory (.claude/skills/factory). Aufruf: Workflow mit name 'factory-build', sonst scriptPath. args:
 //   name         Paket, wie es der Nutzer lesen soll
 //   slots        Schreiber zugleich in diesem Paket
 //   rules        absoluter Pfad zu writer-rules.md

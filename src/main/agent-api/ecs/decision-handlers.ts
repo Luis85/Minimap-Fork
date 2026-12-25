@@ -2,11 +2,11 @@
  * Die Handler von `ecs.explain` und `ecs.replay` (studio-ecs/35): derselbe Auswerter wie am Studio-MCP-Server, nur auf
  * der geprüften Eingabe, ohne Projekt und ohne Fenster.
  */
-import type { ecsExplain, ecsReplay } from '../../../shared/agent-api/operations/ecs-decision'
+import type { ecsExplainOperation, ecsReplayOperation } from '../../../shared/agent-api/operations/ecs-decision'
 import { markingExplain, markingReplay } from '../../../shared/studio/ecs-operations'
 import { callerScope, type OperationHandler } from '../gate'
 
-const explain: OperationHandler<typeof ecsExplain> = {
+const explain: OperationHandler<typeof ecsExplainOperation> = {
   scope: callerScope,
   async run({ input }) {
     const answer = markingExplain.call(input)
@@ -14,7 +14,7 @@ const explain: OperationHandler<typeof ecsExplain> = {
   }
 }
 
-const replay: OperationHandler<typeof ecsReplay> = {
+const replay: OperationHandler<typeof ecsReplayOperation> = {
   scope: callerScope,
   async run({ input }) {
     const answer = markingReplay.call(input)
