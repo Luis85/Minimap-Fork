@@ -4,7 +4,8 @@ import { definePlugin } from '@src/shared/plugins/define'
 import { inPluginOrder } from '@src/shared/plugins/parts-by-id'
 import { pagesOf } from '@src/shared/plugins/registry'
 import { pluginPages, rendererPlugins } from '@src/renderer/src/plugins'
-import { defineRendererPlugin, type RendererPartsById } from '@src/renderer/src/plugins/define'
+import { registerViews } from '@src/renderer/src/frame/view-register'
+import { defineRendererPlugin, slotsByPlugin, type RendererPartsById } from '@src/renderer/src/plugins/define'
 
 // Eine Probe-Erweiterung für die Prüfungen, die die Liste der Kern-Erweiterungen nicht zeigt (erweiterungen/03).
 const probe = definePlugin({
@@ -27,6 +28,11 @@ describe('Renderer-Teile der Erweiterungen (erweiterungen/03)', () => {
     const plugins: readonly { id: string }[] = corePlugins
     expect(parts.map(({ plugin }) => plugin.id)).toEqual(plugins.map(({ id }) => id))
     expect(pluginPages.map(([kind]) => kind)).toEqual(pagesOf(corePlugins))
+  })
+
+  it('keine Kern-Erweiterung scheitert an ihren Ansichten (oberflaechen-architektur/21)', () => {
+    // Ein Konflikt schaltete sie still ab, samt allen, die sie nutzen; der Schalter der Einstellungen behebt es nicht.
+    expect(registerViews(slotsByPlugin(inPluginOrder(corePlugins, rendererPlugins))).failed).toEqual(new Map())
   })
 
   it('eine Seite ist gleich geladen oder lazy', () => {
