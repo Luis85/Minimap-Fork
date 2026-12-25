@@ -33,6 +33,13 @@ const tone = computed(() => (props.state === 'running' || props.state === 'needs
     <button v-if="held" type="button" class="button" :aria-label="t.openRunNamed(name)" @click="$emit('run')">
       {{ t.openRun }}
     </button>
-    <SwitchButton :on="on" :label="on ? t.on : t.off" :name="name" :disabled="busy" @toggle="$emit('toggle', $event)" />
+    <SwitchButton
+      :on="on"
+      :label="on ? t.on : t.off"
+      state-word
+      :name="name"
+      :disabled="busy"
+      @toggle="$emit('toggle', $event)"
+    />
   </AutopilotLine>
 </template>

@@ -36,6 +36,16 @@ describe('Vorlagen', () => {
   })
 })
 
+it('der Schalter einer Zeile heißt in beiden Stellungen gleich', async () => {
+  const { row, click, primary } = await setup([workflow('A', event('ticket.moved'))])
+  const control = () => row('a').get('[role=switch]')
+  expect([control().attributes('aria-label'), control().text()]).toEqual(['A', 'Aus'])
+  await click(control())
+  await click(primary())
+  await vi.waitFor(() => expect(control().attributes('aria-checked')).toBe('true'))
+  expect([control().attributes('aria-label'), control().text()]).toEqual(['A', 'An'])
+})
+
 describe('Mehrere Autopiloten', () => {
   const both = [workflow('A', event('ticket.moved')), workflow('B', event('ticket.created'))]
 

@@ -17,7 +17,7 @@ const list = () => byRole('list', 'Autopiloten')
 const row = () => byRole('button', /^E2E Wache /, list())
 const templateRow = () => byRole('button', /^Umsetzen /, list())
 const templateDialog = () => byRole('dialog', 'Umsetzen')
-const rowSwitch = (word) => byRole('switch', word + ' E2E Wache', list())
+const rowSwitch = () => byRole('switch', 'E2E Wache', list())
 
 nordlicht(({ openProject }) => {
   test.describe('Abläufe für Agenten entwerfen › Autopilot einrichten', () => {
@@ -67,14 +67,14 @@ nordlicht(({ openProject }) => {
       })
 
       await test.step('Schalter aus → „aus“, keine Aktivierung', async () => {
-        await rowSwitch('An').click()
+        await rowSwitch().click()
         await expect(row()).toContainText('aus')
-        await expect(rowSwitch('Aus')).toBeVisible()
+        await expect(rowSwitch()).toHaveAttribute('aria-checked', 'false')
         expect(await activations()).toEqual([])
       })
 
       await test.step('Schalter an → der Dialog zeigt die Rechte, „Einschalten“ aktiviert wieder', async () => {
-        await rowSwitch('Aus').click()
+        await rowSwitch().click()
         await expect(ownDialog()).toContainText('Dich um eine Entscheidung bitten')
         await byRole('button', 'Einschalten', ownDialog()).click()
         await expect(ownDialog()).not.toBeAttached()
