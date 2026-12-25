@@ -6,7 +6,7 @@
 
 **Blocked by:** 49, 40, sessions/71
 
-**Status:** needs-info — die Antworten des Nutzers (E219 bis E224, E234 bis E236) sind eingearbeitet; die schmale Nachprüfung steht aus (E230)
+**Status:** ready-for-agent
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 11 · Entscheidungen 92, 100, 117, 148, 149, 167, 168, 201, 204, 205, 229, 230, 220, 221, 224
 
@@ -26,6 +26,8 @@ Aus der dritten Prüfung ([Bericht](../../architecture/research/einordnung/n-dri
 
 **Runde 21 (25. Dezember 2026):** Die Entscheidungen E219 bis E224 und E234 bis E236 sind eingearbeitet. Stand je Befund der dritten Prüfung: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 19.5. Das Ticket bleibt gesperrt (E229), bis die schmale Nachprüfung gegen B1 bis B5 besteht (E230).
 
+**Schmale Nachprüfung (25. Dezember 2026):** bestanden, kein P0, kein P1; ihre Hinweise der Stufe P2 stehen in den Kriterien ([Bericht](../../architecture/research/einordnung/q-nachpruefung-http-remote-control.md); Stand je Hinweis: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 19.7).
+
 ## Abnahmekriterien
 
 - [ ] `defineOperation` bekommt ein Merkmal „nur diese Arten von Aufrufern“. `catalog.list` zeigt beide Operationen nur `owner`, MCP bietet sie nicht als Werkzeug an, und jede andere Art als `device` wird beim Aufruf abgewiesen.
@@ -42,7 +44,7 @@ Aus der dritten Prüfung ([Bericht](../../architecture/research/einordnung/n-dri
   - Prüfung: standard · Test je Fall · manual
 - [ ] Das Fenster nutzt weiter seinen privaten Vertrag für das Terminal; an einer Terminal-Session ist nichts eingeschränkt.
   - Prüfung: review · Der Diff ändert keinen Eintrag `terminal.*` des Fenstervertrags · manual
-- [ ] `remote.screen` ist eine Operation der Art Strom: Sie antwortet mit einer Momentaufnahme (Zeilen, Cursor, Fassung, ob ein Auftrag geschrieben werden kann) und meldet danach jede Änderung mit einer neuen Fassung. Die Fassung ist die, gegen die `remote.input` prüft. Die Adressen der Handyseite für den Bildschirm und die Änderungen eines Terminals lesen nur daraus; kein Weg von Remote Control ruft danach noch `connection.screen()` oder `terminals.observeOutput` direkt.
+- [ ] `remote.screen` ist eine Operation der Art Strom: Sie antwortet mit einer Momentaufnahme (Zeilen, Cursor, Fassung, ob ein Auftrag geschrieben werden kann) und meldet danach jede Änderung mit einer neuen Fassung. Die Fassung ist die, gegen die `remote.input` prüft. Die Adressen der Handyseite für den Bildschirm und die Änderungen eines Terminals lesen nur daraus; kein Weg von Remote Control ruft danach noch `connection.screen()` oder `terminals.observeOutput` direkt. Das schließt den Schreibweg ein: `/prompt` für ein Terminal und `/action` mit Taste oder Text gehen in diesem Ticket auf `remote.input`, weil Lesen und Schreiben heute dieselbe Fassung teilen (`src/main/remote-control/terminal.ts`).
   - Prüfung: critical · Test: Momentaufnahme, Änderung mit neuer Fassung, Eingabe gegen eine veraltete Fassung; Test: ohne Kopplung kein Rahmen; Suche nach den zwei direkten Aufrufen · manual
 
 ## Comments

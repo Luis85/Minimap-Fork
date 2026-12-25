@@ -6,13 +6,13 @@
 
 **Blocked by:** 51, 49, sessions/72, agent-harness/11, 45, git/14, 60
 
-**Status:** needs-info — die Antworten des Nutzers (E219 bis E224, E234 bis E236) sind eingearbeitet; die schmale Nachprüfung steht aus (E230)
+**Status:** ready-for-agent
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 11 · Entscheidungen 91, 92, 95, 148, 149, 167, 199, 200, 203, 206, 229, 230, 219, 235
 
 **Anforderungen:** A3, A11
 
-Abbildung der Routen: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 13, Tabelle „Adresse der Handyseite → Kennung“ (Teil 6.2 ist überholt). Lesende Aufrufe stehen in keinem Protokoll; sie setzen nur „zuletzt gesehen“ am Gerät (E203, 62). Zu Kriterium 4: Heute schützt die Ströme, dass der Adapter nur „geändert“ weitergibt (`src/main/adapters/remote-control/stream.ts`); am Tor tragen die Rahmen Daten. Zu Kriterium 6, am Code von heute geprüft: `/pull-sessions/<id>` liest die Arbeitsordner des Projekts (`sessions.folders` in `src/main/remote-control/pull-sessions.ts`) und den Ort des Pull Requests über die Fähigkeit `pull-request-sessions` und gibt nur Kennungen von Sessions und zwei Wahrheitswerte heraus; die Ansicht eines Pull Requests trägt Name und Spalte seiner Tickets (`read` in `src/main/ipc/plugins/pull-requests/view.ts`); das Angebot vor einem Start nennt, ob ein neuer Worktree möglich ist (`src/main/remote-control/starts.ts`). E200 nennt keine der drei; E219 gibt ihnen Kennungen (Kriterium 6; dritte Prüfung, P2-8). Stand je Befund der ersten und der zweiten Prüfung: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 18 und 19.
+Abbildung der Routen: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 13, Tabelle „Adresse der Handyseite → Kennung“ (Teil 6.2 ist überholt). Lesende Aufrufe stehen in keinem Protokoll; sie setzen nur „zuletzt gesehen“ am Gerät (E203, 62). Zu Kriterium 4: Heute schützt die Ströme, dass der Adapter nur „geändert“ weitergibt (`src/main/adapters/remote-control/stream.ts`); am Tor tragen die Rahmen Daten. Zu Kriterium 6, am Code von heute geprüft: `/pull-sessions/<id>` liest die Arbeitsordner des Projekts (`sessions.folders` in `src/main/remote-control/pull-sessions.ts`) und den Ort des Pull Requests über die Fähigkeit `pull-request-sessions` und gibt nur Kennungen von Sessions, einen Wahrheitswert (`worktree`) und mit `startIn` die Kennung eines Projekts heraus; die Ansicht eines Pull Requests trägt Name und Spalte seiner Tickets (`read` in `src/main/ipc/plugins/pull-requests/view.ts`); das Angebot vor einem Start nennt, ob ein neuer Worktree möglich ist (`src/main/remote-control/starts.ts`). E200 nennt keine der drei; E219 gibt ihnen Kennungen (Kriterium 6; dritte Prüfung, P2-8). Stand je Befund der ersten und der zweiten Prüfung: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 18 und 19.
 
 **Baut auf:** Pull Request #358 (Remote Control), seit dem 24. Dezember in `main`
 
@@ -26,9 +26,11 @@ Bildschirm und Änderungen eines Terminals kommen aus `remote.screen` (agenten-z
 
 Aus der dritten Prüfung ([Bericht](../../architecture/research/einordnung/n-dritte-pruefung-http-remote-control.md), B2), entschieden mit E235: `/pulls` fasst alle offenen Projekte zusammen und nennt kein Projekt (`src/main/remote-control/pulls.ts`). Die offenen Projekte kommen aus `remote.projects`, das nur die Kopplung verlangt (Kriterium 3); die Operation baut deshalb dieses Ticket, nicht mehr 61, das an diesem hängt.
 
+**Schmale Nachprüfung (25. Dezember 2026):** bestanden, kein P0, kein P1; ihre Hinweise der Stufe P2 stehen in den Kriterien ([Bericht](../../architecture/research/einordnung/q-nachpruefung-http-remote-control.md); Stand je Hinweis: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 19.7).
+
 ## Abnahmekriterien
 
-- [ ] Liste, Zustand, Beiträge, frühere Beiträge und die zwei Ströme der Handyseite kommen aus `sessions.list`, `get`, `read`, `watch` und `timeline`; kein lesender Weg ruft mehr `overview`, `nativeAccess` oder `history()` direkt.
+- [ ] Liste, Zustand, Beiträge, frühere Beiträge und die zwei Ströme der Handyseite kommen aus `sessions.list`, `get`, `read`, `watch` und `timeline`; für eine Terminal-Session kommen Bildschirm und Änderungen aus `remote.screen` (60), und `/events/<id>` meldet für ein Terminal ohne verbundenes Fenster Änderungen aus `sessions.watch`, wie heute aus Liste und Übersicht; kein lesender Weg ruft mehr `overview`, `nativeAccess` oder `history()` direkt.
   - Prüfung: standard · Suche im Code; bestehende Tests von Remote Control laufen · manual
 - [ ] Adressen und Antworten der Handyseite bleiben, wie #358 sie in `src/shared/remote/` festlegt (E149); die Seite braucht keine Änderung. `/pair`, `/health` und die Seite selbst bleiben vor dem Tor (E206).
   - Prüfung: standard · Bestehende Tests der Seite laufen unverändert · manual
@@ -39,6 +41,6 @@ Aus der dritten Prüfung ([Bericht](../../architecture/research/einordnung/n-dri
 - [ ] Liste und Lesen brauchen kein offenes Fenster; nur der Bildschirm eines Terminals braucht eines (60). Remote Control läuft, solange der Kern lebt und sein Schalter an ist, auch nachdem das letzte Fenster geschlossen ist; das Gerät liest dann nur (E203).
   - Prüfung: standard · Test im Zusammenbau ohne Fenster; Test: letztes Fenster schließen, Lesen geht weiter, ein Auftrag antwortet `no-window` · manual
 - [ ] Drei Angaben der heutigen Seite haben seit E219 eine Kennung. Die Sessions eines Pull Requests (`/pull-sessions/<id>`) und Name und Spalte der Tickets in der Ansicht eines Pull Requests sind Felder der Antwort von `pullRequests.inspect`; dieses Ticket ergänzt sie dort, soweit git/14 sie nicht schon trägt. Ob ein Start einen neuen Worktree anlegen kann, ist ein Feld von `remote.projects`, das nur ein Gerät mit „Sessions starten“ sieht (E235); es kommt mit 61. Keine Antwort nennt einem Gerät einen Pfad, und kein Weg liest die drei Angaben am Tor vorbei: `/pull/<id>` und `/pull-sessions/<id>` rufen für ein Gerät weder `native.folders` noch die Fähigkeiten `pull-request-view` und `pull-request-sessions` direkt.
-  - Prüfung: critical · Test: `/pull/<id>` und `/pull-sessions/<id>` antworten einem gekoppelten Gerät wie heute, aus der Antwort von `pullRequests.inspect`; Test: Keine der Antworten enthält den Pfad eines Ordners der Testumgebung; Suche im Code nach `sessions.folders` und den Fähigkeiten `pull-request-view` und `pull-request-sessions` unter `src/main/remote-control/` · manual
+  - Prüfung: critical · Test: `/pull/<id>` und `/pull-sessions/<id>` antworten einem gekoppelten Gerät wie heute, aus der Antwort von `pullRequests.inspect`; Test: Keine der Antworten enthält den Pfad eines Ordners der Testumgebung; Suche im Code, außerhalb des Startwegs (`session-start.ts`, der mit 61 folgt), nach `sessions.folders` und den Fähigkeiten `pull-request-view` und `pull-request-sessions` unter `src/main/remote-control/` · manual
 
 ## Comments

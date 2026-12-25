@@ -29,4 +29,4 @@ ADR `0021-eine-plugin-api-fuer-kern-und-nutzer`. Bestehend: erweiterungen/38 (bl
 
 ## Comments
 
-- 2026-12-24: Entschieden vom Nutzer am 24. Dezember 2026 (E137 bis E140, E161 bis E166, E189 bis E194, E209 bis E218, E225 bis E233 und E237); geschlossen nach E112.
+- 2026-12-25: Entschieden vom Nutzer am 24. und 25. Dezember 2026 (E137 bis E140, E161 bis E166, E189 bis E194, E209 bis E218, E225 bis E233 und E237); nach der bestandenen Nachprüfung geschlossen nach E112.
