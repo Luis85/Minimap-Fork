@@ -2,6 +2,7 @@
 // Programmeinstieg der CLI `minimap` (agenten-zugriff/16). Nur hier stehen `process.argv`, `process.env` und die
 // Ausgabe; das Programm selbst ist `runMinimapCli` und kennt nur, was es hereinbekommt.
 import { runMinimapCli } from '../../src/main/app/minimap-cli.ts'
+import { processOutlet } from '../../src/main/app/minimap-cli-stream.ts'
 import { hostServe } from '../../src/main/app/minimap-serve-host.ts'
 
 void runMinimapCli({
@@ -9,6 +10,7 @@ void runMinimapCli({
   env: process.env,
   cwd: process.cwd(),
   serve: hostServe({ env: process.env }),
+  outlet: processOutlet(process.stdout, process),
   locale: Intl.DateTimeFormat().resolvedOptions().locale
 })
   .then(({ stdout, stderr, exitCode }) => {

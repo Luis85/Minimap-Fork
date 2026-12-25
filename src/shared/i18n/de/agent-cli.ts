@@ -13,6 +13,7 @@ export const agentCli = {
   fixed: {
     body: 'Ganze Eingabe als ein JSON-Objekt statt der Flags',
     json: 'Antwort als eine Zeile JSON',
+    stream: 'Jedes Element als eine Zeile JSON, Ende mit Strg+C',
     folder: 'Ordner des Aufrufs (Vorgabe: Arbeitsordner)',
     out: 'Bild in diese Datei, - für stdout',
     help: 'Hilfe'

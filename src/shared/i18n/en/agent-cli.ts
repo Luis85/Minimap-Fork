@@ -10,6 +10,7 @@ export const agentCli: Messages['agentCli'] = {
   fixed: {
     body: 'Whole input as one JSON object instead of the flags',
     json: 'Answer as one line of JSON',
+    stream: 'Each item as one line of JSON, end with Ctrl+C',
     folder: 'Folder of the call (default: working folder)',
     out: 'Image to this file, - for stdout',
     help: 'Help'

@@ -18,6 +18,8 @@
  * das erste Bild der Antwort in die Datei (relativ zum Arbeitsordner), Text oder Hülle wie sonst auf stdout; `--out -`
  * schreibt die Bytes auf stdout, Text oder Hülle dann auf stderr. Scheitert das Schreiben: `out-failed`. Das Programm
  * schreibt sonst nichts auf die Platte, die App gar nichts.
+ *
+ * Einen Strom (agenten-zugriff/38) gibt es zeilenweise aus, bis Strg+C (`./minimap-cli-stream.ts`).
  */
 import { writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
@@ -32,7 +34,7 @@ import {
   parseCli,
   type CliOutput
 } from '../../shared/agent-api/cli-face'
-import type { OperationCatalog } from '../../shared/agent-api/define-operation'
+import { isStream, type OperationCatalog } from '../../shared/agent-api/define-operation'
 import {
   doorReplyOf,
   doorReplyOfAsked,
@@ -46,7 +48,8 @@ import { AGENT_DOOR_VARIABLE } from '../../shared/agent-api/server-identity'
 import { agentDoorClient, defaultDoorFile } from '../adapters/agent-api-door/client'
 import { platform } from '../adapters/platform'
 import { tokensFromEnvironment } from '../agent-api'
-import type { AgentDoorClient } from '../ports/agent-api-door'
+import type { AgentDoorClient, AgentDoorStreams } from '../ports/agent-api-door'
+import { followStream, type StreamOutlet } from './minimap-cli-stream'
 import { runServe, type ServeParts } from './minimap-serve'
 
 /** Eine Operation, die das Programm ohne App beantwortet (`needsApp: false`). */
@@ -60,17 +63,19 @@ export interface MinimapCliRun {
   /** Die Sprache des Systems (`Intl.DateTimeFormat().resolvedOptions().locale`). */
   locale: string
   /** Ohne: die Tür aus `MINIMAP_AGENT_DOOR` oder der Datei der App. */
-  door?: AgentDoorClient
+  door?: AgentDoorClient & Partial<AgentDoorStreams>
   operations?: OperationCatalog
   local?: Readonly<Record<string, LocalOperation>>
   /** Womit `minimap serve` den Kern startet; ohne Angabe kennt das Programm den Befehl nicht (`Minimap ecs`). */
   serve?: ServeParts
+  /** Wohin ein Strom Zeile für Zeile geht; ohne Angabe kann das Programm keinen abonnieren (`operation-failed`). */
+  outlet?: StreamOutlet
   /** Schreibt das Bild an den Ort aus `--out`; ohne Angabe `fs.writeFile`. */
   writeFile?: (path: string, bytes: Uint8Array) => Promise<void>
 }
 
 /** Die Tür, die das Programm ohne Angabe fragt. */
-function doorOf(env: MinimapCliRun['env']): AgentDoorClient {
+function doorOf(env: MinimapCliRun['env']): AgentDoorClient & AgentDoorStreams {
   return agentDoorClient({ address: env[AGENT_DOOR_VARIABLE], file: defaultDoorFile(platform.id, env) })
 }
 
@@ -134,6 +139,7 @@ export async function runMinimapCli(run: MinimapCliRun): Promise<CliOutput> {
     tokens: presented,
     folder
   })
+  if (isStream(operation)) return followStream(door, frame, run.outlet, { json: request.json, words, operations })
   const reply = await askDoor(door, frame, operation.longestWaitMs)
   if (request.out === undefined) return cliOutput(reply, request.json, words, [], operations)
   const write = run.writeFile ?? ((path: string, bytes: Uint8Array) => writeFile(path, bytes))
