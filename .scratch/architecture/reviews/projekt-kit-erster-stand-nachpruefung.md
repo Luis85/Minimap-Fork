@@ -63,3 +63,13 @@ Ein Prüfer und ein Gegenprüfer auf `283eea90bf145a9c21f660b0ef91800106936a75` 
 **KIT-17 (P2, älter, Rest von KIT-9).** Der Import-Dialog sagt bei losem `&` weiter nur „keine unterstützte BPMN-Definition“. Stelle: `src/main/workflows/packages/format.ts`, `decode()`. Vorschlag: den Grund `xml` durchreichen, zusammen mit KIT-16.
 
 Nicht geprüft: Windows, macOS, die Oberfläche in der App, echte Dateien aus bpmn.io oder Camunda.
+
+## Nachprüfung `pr-369/befunde-kit-alles` auf `ed5a44180d2c7902c6929ceb47e983708fc8f431`, 25. Dezember 2026, 15:58 UTC
+
+**Mergebar; vor dem Schnitt muss KIT-22 festgehalten sein.** KIT-13, 14, 16, 17 sind weg, KIT-15 teilweise, KIT-1 bis 12 und REL-16 bis 23 sind im Merge enthalten. Alle Leser enden an ihrer Grenze linear: Akte, Profil, ENVIRONMENT.md und Import unter 0,7 s, DESIGN.md mit 510.000 Zeichen höchstens rund 4 s. 3713 echte Markdown-Dateien ergeben alt und neu dasselbe, bis auf eine gewollte Ablehnung beim Umbenennen. 1037 Tests und 622 Regeltests grün, das Bündel passt zum Quelltext.
+
+- **KIT-15 Rest (jetzt P1, owner improvement, hält den Schnitt nach E279 nicht):** *Regel: Eine fremde Datei darf den Hauptprozess nicht anhalten, auch nicht beim Schreiben.* `renamedDocument` (`src/main/studio/design-system-text.ts`) und `editedYaml` (`src/shared/environment-file/edit.ts`) schreiben das ganze Dokument neu; die Ausgabe wächst mit Tiefe mal Zeilen. DESIGN.md mit 64.000 Zeichen und 500 Ebenen: 9 bis 11 s, mit 750 Ebenen 21 s; `importDesignSystem` schreibt dabei bis zu 126 Mio. Zeichen ohne Größenprüfung, gelesen werden höchstens 512.000 Bytes. ENVIRONMENT.md an der Grenze: 5 bis 12 s, danach verworfen. Steht so auch auf `origin/main`, braucht eine präparierte Datei und einen Klick. Vorschlag: nur den geänderten Schlüssel im Text ersetzen, die Größe vor dem Schreiben prüfen, Zeittest für beide.
+- **KIT-22 (P1, owner art-director, nur Dokumente):** *Regel: Abweichung 11, eine geänderte Erwartung eines bestehenden Tests wird nicht still geändert.* `tests/unit/shared/workflows/bpmn/exchange.test.ts` auf `origin/main` Zeile 114 erwartet `{ reason: 'xml' }`, jetzt `{ reason: 'unsupported' }` (Commit 14a9b9429, KIT-16). Richtig und gleich streng, aber nirgends festgehalten. Es fehlt der Eintrag im Baubericht mit altem Wert, neuem Wert und Grund, dem Nutzer genannt.
+- **KIT-21 (P2, owner improvement):** Seit KIT-17 rät der Import bei BPMN über 1 Mio. Zeichen und bei DOCTYPE zu `&amp;`. Vorschlag: in `decode` die Länge prüfen und `too-large` geben.
+- **KIT-20 (P2):** hinnehmbar. Die Datei bleibt unverändert, und die Oberfläche nennt die Zahl der nicht lesbaren Datensätze.
+- **KIT-19:** kein Befund mehr; die gemeldeten 7,8 s ließen sich mit 24 Formen nicht erreichen (höchstens 3,3 s, linear).

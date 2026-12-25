@@ -274,3 +274,20 @@ Ein Prüfer und ein Gegenprüfer auf `d1272614b` (`pr-369/befunde-agent-oberflae
 ## AGENT-10, Nachprüfung auf `0f8bc28a2c40a765e48a7b9264dff4066f3c1252`, 25. Dezember 2026
 
 **AGENT-10 ist weg, mergebar nach `pr-369/stand-m2`** (`pr-369/befunde-agent-einordnung`, drei Dokumente auf 2647a1036). Die zwei Einträge und das Ereignis von `minimapAgents` sind eingeordnet, agents-actors-and-personas/78 löst sie mit eigenem Kriterium auf, app-rahmen/132 nennt 78 jetzt im Kopf (damit auch der erste Teil von PLAN79-13). Kein Kriterium gelockert. Der Merge ist richtig: Es gilt die Fassung nach E266, die alte mit „samt ihren Worktrees“ ist nicht zurückgekommen, und `whiteboards/13` blieb Blocker. Ohne Konflikt mit `pr-369/einordnung-79`. 622 Regeltests grün.
+
+## Nachprüfung `pr-369/befunde-agent-alles` auf `0a9e345dfaebfc3bfd31c7ae0dfe64ed531103ec`, 25. Dezember 2026, 15:58 UTC
+
+**Hält wegen AGENT-35 (P1).** Zwei Prüfer, alles Folgende nachgestellt.
+
+Weg: AGENT-3, AGENT-24 (400 Zufallsläufe der Laufzeit, 120 über die echte Zustellung: nichts startet in der Pause, je Nachricht genau eine Antwort, kein falsches „ok“), AGENT-N3, N4, 16 bis 19. Gegenprobe: 33 der neuen Fälle rot ohne die Behebung. AGENT-25 und AGENT-N2 sind im gemeldeten Fall weg; ihr Rest ist AGENT-35. 622 Regeltests grün.
+
+### AGENT-35 (P1, owner improvement): Öffnet das Fenster während eines Commits, antwortet der mitgelieferte Agent nicht mehr, und nichts sagt es
+
+- **Regel:** Der Agent antwortet auf jede Nachricht oder nennt als Wort, warum nicht; ein vorübergehend gesperrter Ordner wird von selbst erneut versucht.
+- **Stelle:** `src/main/ipc/plugins/inbox/agent-chats.ts` (`paused`, `halt`), `src/main/agent-inbox/delivery-service.ts` (`journalFailed`, `EnvironmentDelivery.engine`), die drei Abos der Zustellung: `src/main/ipc/plugins/inbox/parts.ts:214` (`watchInbox`), `background.ts`, `src/main/ipc/routes/inbox.ts:75` (`followDelivery`).
+- **Beleg:** Mit echtem `git commit -am` und einem pre-commit-Hook von 2 s: Das Fenster öffnet währenddessen, `writable()` nennt keinen Stamm, niemand abonniert die Zustellung. Danach zwei Nachrichten: 0 Turns, „wartet“ ohne `halted`, nichts im Protokoll, bis das Fenster neu geladen wird oder eine Aktion `followDelivery` ruft. Auf 4a3d793fd antwortet der Agent in derselben Probe, also durch die Behebung von AGENT-3 neu; E279 greift nicht. Eng ist der Auslöser: das erste Öffnen des Ordners seit dem Start der App, und nur `commit -a` und `commit <pfad>` halten die Sperre über den ganzen Hook. Variante: Kommt die Sperre zwischen `writable` und `openDelivery`, bleibt der Agent mit genanntem Grund bis zum Neustart der App angehalten.
+- **Vorschlag:** Das Abo nach `unavailable` von selbst nachholen (wie `retry.ts` für die Laufzeit), ein vorübergehend nicht geöffnetes Journal erneut öffnen, und „die Zustellung kennt den Ordner nicht“ als eigenen Grund in `AgentHalt` melden. Alle drei Abos prüfen. Test in `agent-lock.real-git.test.ts` mit echter Zustellung; heute setzt er `journalAvailable: true` fest und verdeckt den Fehler.
+
+Offen, P2: AGENT-31 (nicht aufgenommen: Sperre vor oder während `reply` ergibt `answer-unconfirmed`, die Antwort erscheint nie im Chat), AGENT-33, AGENT-34 (als Nächstes: Hängt die Anmeldefrage, beginnt rund 3 s nach dem Notstopp noch ein Turn eines Projektprofils und wird 1 ms später abgebrochen; Vorschlag: in `emergency()` sofort abbrechen, `hasCapacity` und `launch` an `stopping` binden).
+
+Geänderte Erwartungen: keine; ein Argument `first: true` entfiel mit dem Feld im Port.

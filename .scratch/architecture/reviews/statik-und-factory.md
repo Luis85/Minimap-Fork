@@ -122,3 +122,12 @@ Drei Sichten je mit Gegenprüfer. FACTORY-1 bis 20 sind weg, FACTORY-11 nur halb
 | FACTORY-32 | `specs/baubericht.md` | „npm run leitstand -- zeigen“ läuft auf dem Stand nicht, die Laufdatei liegt auf `factory/zielarchitektur/art-director`; Ort dazuschreiben |
 
 Beim Merge gibt es genau einen Konflikt, in `packages/project-kit/kit.mjs.txt`: danach `npm run kit:build`. Nicht geprüft: Typecheck.
+
+## Nachprüfung `pr-369/leitstand` auf `fa59d2a02` und `326faafa779f262b7cfa7c2a14ee56b2ed4e77b1`, 25. Dezember 2026, 15:58 UTC
+
+**Hält wegen FACTORY-33 (P1, Rest von FACTORY-23).** Weg: FACTORY-21, 22, 24 (60.000 Zufallsbelegungen: kein offener P0 oder P1 geht verloren) und 25 bis 32. Echte Laufdateien rechnen alt und neu dasselbe, eingeschleustes HTML bleibt maskiert. `326faafa7` ändert nur `tsconfig.web.json`; alle 14 Testdateien prüft weiter die Node-Konfiguration. 613 Regeltests grün.
+
+- **FACTORY-33 (P1, owner art-director):** *Regel: Eine Antwort gilt nur für den Wortlaut, auf den sie gegeben wurde.* `scripts/leitstand/fragen.ts`, `questionsOf()` nimmt eine geborgte Antwort in `relay` auf. lauf.json führt „Neu?“ mit `asks` „Alt?“, der Bau hat „Alt?“ mit „ja“, ein zweiter Eintrag fragt „Neu?“ ohne Antwort. `pruefen` fordert auf, die Antwort dorthin weiterzugeben; danach meldet es „nichts auffällig“, obwohl der Nutzer „Neu?“ nie beantwortet hat. Geht auch mit nur einem Fachbereich. Vorschlag: Fragt jemand wörtlich den neuen Text ohne Antwort, bleibt die Frage offen; mindestens geborgte Fragen nicht in `relay`. Test dazu.
+- **FACTORY-34 (P2, bald):** `befund K1 --paket b …` überschreibt oder schließt einen offenen P0 K1 in Paket a (`aendern.ts`, `findingAt()`). Bei abweichendem Paket neu anlegen oder nachfragen.
+- **FACTORY-35 (P2):** Bekommt ein Fachbereich einen Branch, zählen seine Befunde in lauf.json wortlos nicht mehr (`dateien.ts`, `readDepartment()`). Warnen.
+- **FACTORY-36 (P2):** Trägt der Bau einen eigenen Titel, bleibt ein vom Review geschlossener Befund offen, und die Meldung nennt den Grund nicht (`befunde.ts`, `conflictOf()`).

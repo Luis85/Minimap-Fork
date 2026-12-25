@@ -68,3 +68,7 @@ Gemessen auf `7b67d62f4a1fb740351e6385447ff826cba43c5d` mit `npx fallow health`,
 Weitere CRAP-Befunde unter `src/` kann nur ein Lauf mit gemessener Coverage zeigen; der folgt auf dem Endstand. Zwei neue Duplikate in `src/main/workflows` nannte der Vergleich mit `main` ebenfalls.
 
 **Vorschlag:** Funktionen und Vorlagen teilen. Keine Schwelle, keine Ausnahme und keine geänderte Messung ohne den Nutzer.
+
+## QUALITAET-2, Nachprüfung `552b703c2e83aac6f789e4e172e772e301e57db1` (`pr-369/befunde-komplex-src`), 25. Dezember 2026
+
+**Mergebar.** `blockedIds`, `RemoteControl.vue` und `WorkflowSession.vue` liegen unter der Schwelle, auch mit gemessener Abdeckung. Verhalten gleich: 140.000 Zufallsmodelle alt gegen neu, beide Komponenten im selben Ablauf verglichen. Keine Ausnahmeliste verlängert, keine Tests geändert, 622 Regeltests grün. **QUALITAET-2 bleibt offen**, bis `komplex-agent` (`collect`, `apply`, `InboxAgentWork.vue`) und `komplex-kit` da sind.

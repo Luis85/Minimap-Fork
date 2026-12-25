@@ -54,7 +54,7 @@
       "severity": "P1",
       "title": "Pause und Notstopp des Agenten greifen noch nicht in jedem Fall",
       "owner": "improvement",
-      "state": "in Arbeit"
+      "state": "erledigt"
     },
     {
       "id": "AGENT-24",
@@ -62,7 +62,7 @@
       "severity": "P1",
       "title": "Der Notstopp erreicht einen laufenden Gedanken des Agenten zu spät, wenn ein Ordner langsam speichert",
       "owner": "improvement",
-      "state": "in Arbeit"
+      "state": "erledigt"
     },
     {
       "id": "AGENT-25",
@@ -70,7 +70,7 @@
       "severity": "P1",
       "title": "Ist sein Zustellprotokoll nicht lesbar, schweigt der Agent, ohne es zu sagen",
       "owner": "improvement",
-      "state": "in Arbeit"
+      "state": "erledigt"
     },
     {
       "id": "QUALITAET-2-agent",
@@ -86,7 +86,7 @@
       "severity": "P1",
       "title": "Tief verschachtelte Listen in fremden Dateien halten Minimap sekundenlang an",
       "owner": "improvement",
-      "state": "in Arbeit"
+      "state": "erledigt"
     },
     {
       "id": "QUALITAET-2-kit",
@@ -110,7 +110,7 @@
       "severity": "P1",
       "title": "Eine Akte mit kaputtem Kopf gilt als richtig gelesen; behoben, wird mit KIT-13 gemergt",
       "owner": "improvement",
-      "state": "geliefert"
+      "state": "erledigt"
     },
     {
       "id": "KIT-14",
@@ -118,7 +118,7 @@
       "severity": "P1",
       "title": "Präparierte Workflow-Dateien halten den Import auf, auch heute schon im Hauptprojekt; hält den Schnitt M1 nicht auf",
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "FACTORY-21",
@@ -126,7 +126,7 @@
       "severity": "P1",
       "title": "Ein offener schwerer Befund kann still aus der Übersicht verschwinden",
       "owner": "art-director",
-      "state": "in Arbeit"
+      "state": "erledigt"
     },
     {
       "id": "FACTORY-22",
@@ -134,7 +134,7 @@
       "severity": "P1",
       "title": "Ein erledigter Befund kann wieder als offen erscheinen",
       "owner": "art-director",
-      "state": "in Arbeit"
+      "state": "erledigt"
     },
     {
       "id": "FACTORY-23",
@@ -142,7 +142,7 @@
       "severity": "P1",
       "title": "Eine nie beantwortete Frage kann ohne Hinweis verborgen bleiben",
       "owner": "art-director",
-      "state": "in Arbeit"
+      "state": "erledigt"
     },
     {
       "id": "FACTORY-24",
@@ -150,7 +150,7 @@
       "severity": "P1",
       "title": "Zehn Funktionen des Leitstands sind zu verschachtelt, der volle Check wäre rot",
       "owner": "art-director",
-      "state": "in Arbeit"
+      "state": "erledigt"
     },
     {
       "id": "FACTORY-25",
@@ -158,7 +158,7 @@
       "severity": "P2",
       "title": "Ein Befund ohne Schwere hält nichts auf und wird nicht gemeldet",
       "owner": "art-director",
-      "state": "in Arbeit"
+      "state": "erledigt"
     },
     {
       "id": "FACTORY-26",
@@ -166,7 +166,7 @@
       "severity": "P2",
       "title": "Falsch benannte Listen verschwinden ohne Meldung",
       "owner": "art-director",
-      "state": "in Arbeit"
+      "state": "erledigt"
     },
     {
       "id": "FACTORY-27",
@@ -174,7 +174,7 @@
       "severity": "P2",
       "title": "Sehr viele Befunde machen die Übersicht langsam",
       "owner": "art-director",
-      "state": "in Arbeit"
+      "state": "erledigt"
     },
     {
       "id": "FACTORY-28",
@@ -182,7 +182,7 @@
       "severity": "P2",
       "title": "Sehr viele kaputte Einträge verhindern die Seite ganz",
       "owner": "art-director",
-      "state": "in Arbeit"
+      "state": "erledigt"
     },
     {
       "id": "FACTORY-29",
@@ -190,7 +190,7 @@
       "severity": "P2",
       "title": "Bei doppelter Ticketnummer geht eine Meldung verloren",
       "owner": "art-director",
-      "state": "in Arbeit"
+      "state": "erledigt"
     },
     {
       "id": "FACTORY-30",
@@ -198,7 +198,7 @@
       "severity": "P2",
       "title": "Eine verlinkte Laufdatei wird durch eine Kopie ersetzt",
       "owner": "art-director",
-      "state": "in Arbeit"
+      "state": "erledigt"
     },
     {
       "id": "FACTORY-31",
@@ -206,7 +206,7 @@
       "severity": "P2",
       "title": "Auf schmalen Bildschirmen ragt eine Zahl aus ihrer Kachel",
       "owner": "art-director",
-      "state": "in Arbeit"
+      "state": "erledigt"
     },
     {
       "id": "FACTORY-32",
@@ -214,7 +214,7 @@
       "severity": "P2",
       "title": "Der Baubericht nennt nicht, wo die Laufdatei liegt",
       "owner": "art-director",
-      "state": "in Arbeit"
+      "state": "erledigt"
     },
     {
       "id": "STATUS-4",
@@ -261,6 +261,38 @@
       "package": "main",
       "severity": "P1",
       "title": "Agenten sähen Name und Pfad eines offenen persönlichen Whiteboards",
+      "owner": "art-director",
+      "state": "offen"
+    },
+    {
+      "id": "AGENT-35",
+      "package": "agent",
+      "severity": "P1",
+      "title": "Agent schweigt ohne ein Wort, wenn das Fenster während eines Commits öffnet",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "KIT-22",
+      "package": "kit",
+      "severity": "P1",
+      "title": "Geänderte Erwartung eines Tests aus main ist nicht als Entscheidung festgehalten",
+      "owner": "art-director",
+      "state": "offen"
+    },
+    {
+      "id": "FACTORY-33",
+      "package": "leitstand",
+      "severity": "P1",
+      "title": "Leitstand lässt eine alte Antwort auf eine neue Frage übertragen",
+      "owner": "art-director",
+      "state": "offen"
+    },
+    {
+      "id": "FACTORY-34",
+      "package": "leitstand",
+      "severity": "P2",
+      "title": "Gleiche Kennung in anderem Paket überschreibt einen offenen P0",
       "owner": "art-director",
       "state": "offen"
     }
