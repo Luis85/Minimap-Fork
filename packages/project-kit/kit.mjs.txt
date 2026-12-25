@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 86e26f90d0babdcc05eff835c5fb66448830fb50369be402dc13731dd9673cd0
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 584a79b1de7771bc1763bb36eb5a1b70c396b6813cb5672e62f687769a100f49
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -9205,23 +9205,33 @@ var import_dist = require_dist();
 const MAX_HEAD = 65536;
 /** So viele Schritte darf das Umwandeln der Schlüssel zu Text kosten: je Schlüssel geht `toJS` alle Anker durch. */
 const MAX_KEY_STEPS = 1e6;
-const isSimple = (node) => !node || (0, import_dist.isScalar)(node);
+const MERGE = "tag:yaml.org,2002:merge";
 /**
-* Eine Sammlung nur aus einfachen Werten, etwa der Schlüssel in `{{path}}`. Erst Sammlungen darin machen `toJS`
-* teuer, je Ebene ein Vielfaches.
+* Ob der Text eine Direktive enthält (`%TAG`, `%YAML`). Ein Kopf braucht keine, und je Tag und Dokument ginge `yaml`
+* alle `%TAG` durch. Nur am Zeilenanfang vor einem Dokument ist `%` eine Direktive, sonst Text oder ein Fehler; das
+* weiß der Parser.
 */
-const isFlat = (key) => key.items.every((item) => (0, import_dist.isPair)(item) ? isSimple(item.key) && isSimple(item.value) : isSimple(item));
-/** Ein Schlüssel, den `toJS` teuer umwandelt: eine verschachtelte Sammlung oder das Zusammenführen mit `<<`. */
-const isCostly = (key) => (0, import_dist.isCollection)(key) ? !isFlat(key) : (0, import_dist.isScalar)(key) && typeof key.value === "symbol";
-/** Ein Schlüssel, den `toJS` zu Text macht: eine Sammlung oder ein Wert wie `!!binary`. */
-const isWritten = (key) => (0, import_dist.isCollection)(key) || (0, import_dist.isScalar)(key) && typeof key.value === "object" && key.value !== null;
+function hasDirective(yaml) {
+	if (!/^\uFEFF?%/m.test(yaml)) return false;
+	for (const token of new import_dist.Parser().parse(yaml)) if (token.type === "directive") return true;
+	return false;
+}
+const isBare = (node) => !node.tag && !node.anchor;
+const isSimple = (node) => !node || (0, import_dist.isScalar)(node) && isBare(node);
+/**
+* Eine Sammlung nur aus einfachen Werten ohne Tag und Anker, etwa der Schlüssel in `{{path}}`. Erst Sammlungen darin
+* machen `toJS` teuer, je Ebene ein Vielfaches.
+*/
+const isFlat = (key) => isBare(key) && key.items.every((item) => (0, import_dist.isPair)(item) ? isSimple(item.key) && isSimple(item.value) : isSimple(item));
+/** Ein Schlüssel, den kein Kopf braucht: eine Sammlung, die nicht flach ist, oder das Zusammenführen mit `<<`. */
+const isRefused = (key) => (0, import_dist.isCollection)(key) ? !isFlat(key) : (0, import_dist.isScalar)(key) && key.tag === MERGE;
 function hasDuplicates(items) {
 	const keys = items.flatMap((item) => (0, import_dist.isPair)(item) && (0, import_dist.isScalar)(item.key) ? [item.key.value] : []);
 	return new Set(keys).size < keys.length;
 }
 /**
-* Ob sich das Dokument ohne Verweise und teure Schlüssel umwandeln lässt. Bricht beim ersten Fund ab. Ein eigener Gang
-* statt `visit`, weil das je Ebene den ganzen Weg kopiert.
+* Ob sich das Dokument ohne Verweise und abgelehnte Schlüssel umwandeln lässt. Bricht beim ersten Fund ab. Ein
+* eigener Gang statt `visit`, weil das je Ebene den ganzen Weg kopiert.
 */
 function isPlain(document, uniqueKeys) {
 	const nodes = [document.contents];
@@ -9231,8 +9241,8 @@ function isPlain(document, uniqueKeys) {
 		if ((0, import_dist.isAlias)(node)) return false;
 		if (((0, import_dist.isScalar)(node) || (0, import_dist.isCollection)(node)) && node.anchor) anchors++;
 		if ((0, import_dist.isPair)(node)) {
-			if (isCostly(node.key)) return false;
-			if (isWritten(node.key)) written++;
+			if (isRefused(node.key)) return false;
+			if ((0, import_dist.isCollection)(node.key)) written++;
 			nodes.push(node.key, node.value);
 		} else if ((0, import_dist.isCollection)(node)) {
 			if (uniqueKeys && hasDuplicates(node.items)) return false;
@@ -9242,18 +9252,21 @@ function isPlain(document, uniqueKeys) {
 	return anchors * written <= MAX_KEY_STEPS;
 }
 /**
-* Das Dokument und seine Daten. `undefined`, wenn der Kopf zu lang oder fehlerhaft ist oder Verweise,
-* verschachtelte Sammlungen als Schlüssel oder `<<` enthält.
+* Das Dokument und seine Daten. `undefined`, wenn der Kopf zu lang oder fehlerhaft ist oder Direktiven, Verweise,
+* `!!merge` oder als Schlüssel eine Sammlung enthält, die nicht flach ist. Tags wie `!!omap`, `!!set` oder `!!binary`
+* gelten als unbekannt: eine Warnung, ihr Wert bleibt Liste, Abschnitt oder Text.
 */
 function readYamlHead(yaml, { schema = "core", ignore, maxLength = MAX_HEAD } = {}) {
 	if (yaml.length > maxLength) return void 0;
 	const lenient = ignore === "errors";
 	try {
+		if (hasDirective(yaml)) return void 0;
 		const document = (0, import_dist.parseDocument)(yaml, {
 			schema,
 			uniqueKeys: false,
+			resolveKnownTags: false,
 			prettyErrors: false,
-			logLevel: lenient ? "silent" : "warn"
+			logLevel: lenient ? "silent" : "error"
 		});
 		if (!lenient && document.errors.length) return void 0;
 		if (!ignore && document.warnings.length) return void 0;
@@ -9268,9 +9281,10 @@ function readYamlHead(yaml, { schema = "core", ignore, maxLength = MAX_HEAD } = 
 }
 
 /**
-* Liest Markdown mit YAML-Frontmatter sicher (ohne Aliase und Sammlungen als Schlüssel, Schlüssel einmalig, höchstens
-* 64 KiB) und daraus ein Agentenprofil (erweiterungen/08: zum Kern). Die Inbox liest ihre Gespräche und Nachrichten
-* mit demselben Kopf. Rein und ohne Node, weil das Projekt-Kit dieselben Funktionen bündelt (geteilte-domaene/13).
+* Liest Markdown mit YAML-Frontmatter sicher (ohne Aliase, als Schlüssel höchstens flache Sammlungen, Schlüssel
+* einmalig, höchstens 64 KiB; `readYamlHead`) und daraus ein Agentenprofil (erweiterungen/08: zum Kern). Die Inbox liest
+* ihre Gespräche und Nachrichten mit demselben Kopf. Rein und ohne Node, weil das Projekt-Kit dieselben Funktionen
+* bündelt (geteilte-domaene/13).
 */
 /** `check` prüft die Felder des Kopfs, etwa Version und Schema; ein Grund lehnt das Dokument ab. */
 function readFrontmatter(source, check) {
@@ -11559,7 +11573,8 @@ function syncSpan(pullRequests) {
 		...last,
 		oldestSyncedAt: null
 	};
-	const when = from === to ? `am ${minute(from)}` : `zwischen ${minute(from)} und ${minute(to)}`;
+	const [first, latest] = [minute(from), minute(to)];
+	const when = first === latest ? `am ${first}` : `zwischen ${first} und ${latest}`;
 	return {
 		syncedAt: last.syncedAt,
 		oldestSyncedAt: from,
@@ -11697,7 +11712,10 @@ const path = pipe(string(), trim(), minLength(1), maxLength(LIMITS.path), check(
 /** Ein Ordner, in den Minimap schreibt: jeder Name darin so, dass ihn auch Windows kennt. */
 const folder = pipe(path, check((value) => relativePath(value) !== void 0));
 const setup = pipe(array(text), maxLength(LIMITS.setup));
-/** Die Daten der Frontmatter als Objekt, oder warum nicht. Aliase und Sammlungen als Schlüssel gelten als unlesbar. */
+/**
+* Die Daten der Frontmatter als Objekt, oder warum nicht. Aliase und verschachtelte Sammlungen als Schlüssel gelten als
+* unlesbar, eine flache wie in `{{path}}` nicht.
+*/
 function headData(source) {
 	const head = splitHead(source);
 	if (!head) return { problem: "no-head" };

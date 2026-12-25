@@ -111,7 +111,8 @@ export function readYamlHead(
       // `!!omap` sucht doppelte Schlüssel schon beim Parsen je Schlüssel in allen vorigen.
       resolveKnownTags: false,
       prettyErrors: false,
-      logLevel: lenient ? 'silent' : 'warn'
+      // `error` statt `warn`: Zu einem Platzhalter wie `{{path}}` schriebe `toJS` sonst eine Warnung auf die Konsole.
+      logLevel: lenient ? 'silent' : 'error'
     })
     if (!lenient && document.errors.length) return undefined
     if (!ignore && document.warnings.length) return undefined
