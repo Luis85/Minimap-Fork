@@ -8,7 +8,7 @@ import { ShieldCheck, Split } from '@lucide/vue'
 import ComposerChoice from '@src/renderer/src/phone/docks/ComposerChoice.vue'
 import PhoneComposer from '@src/renderer/src/phone/docks/PhoneComposer.vue'
 
-defineSlots<{ ab?(): unknown }>()
+const slots = defineSlots<{ ab?(): unknown }>()
 const props = defineProps<{ hinweis: string; laeuft?: boolean; nur?: boolean; ohne?: boolean }>()
 const emit = defineEmits<{ senden: [text: string]; abzweigen: [text: string] }>()
 const text = ref('')
@@ -35,7 +35,7 @@ function ab(art: 'senden' | 'abzweigen'): void {
       rests
       @send="ab('senden')"
     >
-      <template v-if="$slots.ab" #place><slot name="ab" /></template>
+      <template v-if="slots.ab" #place><slot name="ab" /></template>
       <template #options>
         <ComposerChoice
           label="Berechtigungen"

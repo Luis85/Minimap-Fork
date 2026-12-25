@@ -146,6 +146,17 @@ Vom Nutzer am 25.12.2026: „We will have a title bar with a back button top lef
 68. **Kurze Funklöcher:** Beim Lesen meldet die Seite den Abriss erst nach drei Sekunden, bei einem eigenen Auftrag sofort. Lesefehler nennen sich so und lassen sich wiederholen.
 69. **Antwort und Auftrag getrennt:** Eine angefangene Antwort auf eine Frage steht neben dem angefangenen Auftrag, nicht an seiner Stelle.
 
+### Gesprächsbaum statt Hauptchat (Nutzer am 26.12.2026)
+
+70. **Kein Hauptchat als Sonderfall:** Jede Idee beginnt mit der ersten Nachricht im Eingabefeld und hat ihren eigenen Gesprächsbaum. Chat und Sessions sind eine Ansicht; ohne offenen Chat stehen dort die Sessions. Der bisherige Hauptchat bleibt als normaler Chat in der Liste. Ersetzt 20 und die vier Reiter.
+71. **Abzweigen neben Senden:** Die Nachricht beginnt einen eigenen Chat, der das Gespräch bis dahin kennt; der alte bleibt, wie er ist.
+72. **Mindmap aus den Abzweigungen:** Jeder Knoten ist ein Chat, die Linien zeigen, was woraus entstand. Kein Agentenlauf.
+73. **Zweige werden zum Pull Request:** Aus ausgewählten Zweigen entsteht ein Konzept, daraus der Draft-PR. Ein Baum kann mehrere ergeben.
+74. **„Alles erlauben“ hält**, bis man es zurücknimmt, auch über einen Neustart. Ändert 16.
+75. **Lesende Befehle** wie `git status` laufen ohne Rückfrage, wenn sie sicher erkannt sind; im Zweifel wird gefragt. Ändert 12.
+
+Entwurf: [Clickdummy](../prototype/gabeln/README.md), vom Nutzer noch nicht bestätigt.
+
 ## Beim Bau zu klären
 
 - Der unteilbare Anspruch zweier Rechner ist geklärt, siehe Ticket 24.

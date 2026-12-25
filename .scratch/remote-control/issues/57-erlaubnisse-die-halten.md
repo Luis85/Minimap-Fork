@@ -1,14 +1,14 @@
-# 57: Erlaubnisse, die im Hauptchat halten
+# 57: „Alles erlauben“ hält
 
-**What to build:** Im Hauptchat fragt der Agent nicht mehr bei jedem Befehl; was man erlaubt hat, gilt so lange, wie man es erwartet.
+**What to build:** Wer in einem Chat alles erlaubt, wird dort nicht wieder gefragt, bis er es zurücknimmt.
 
 **Type:** task
 
 **Blocked by:** None
 
-**Status:** needs-info: Der Nutzer entscheidet, wie weit eine Erlaubnis reicht (siehe unten).
+**Status:** needs-triage
 
-Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 12, 13, 16, 20, 43
+Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 12, 13, 16, 43, 70, 74
 
 **Anforderungen:** A1
 
@@ -21,14 +21,13 @@ Das ständige Fragen folgt aus den Entscheidungen, es ist kein Fehler einer einz
 - „Für diese Session erlauben“ gilt bei Befehlen nur für genau denselben Text (`native-grants.ts`, Entscheidung 12). Der Agent schreibt fast jeden Befehl neu.
 - „Alles erlauben“ endet mit dem Schließen des Chats und wird nie gespeichert (Entscheidung 16). Der Hauptchat geht nach seinem Ende aber weiter (20), dann wieder mit Rückfragen, etwa nach einem Neustart der App.
 
-## Zu entscheiden
+## Entschieden
 
-1. Gilt „Alles erlauben“ im Hauptchat über sein Ende und einen Neustart hinaus, bis man „Wieder fragen“ wählt? Das ändert Entscheidung 16.
-2. Sollen lesende Befehle im Projekt (etwa `git status`, `ls`) ohne Rückfrage laufen? Das ändert Entscheidung 12 und braucht eine sichere Erkennung, auch bei verketteten Befehlen.
+Vom Nutzer am 26.12.2026: „Alles erlauben“ gilt über das Ende des Chats und einen Neustart hinaus, bis man es zurücknimmt (Entscheidung 74). Gefragt war nach dem Hauptchat; er wird ein normaler Chat (70), deshalb merkt sich jeder Chat seine Wahl selbst. Lesende Befehle stehen in Ticket 66.
 
 ## Abnahmekriterien
 
-- [ ] Die gewählte Reichweite steht als Entscheidung im Plan und ist umgesetzt.
+- [ ] „Alles erlauben“ gilt nach Ende, Fortsetzen und Neustart weiter, nur in diesem Chat, bis man „Wieder fragen“ wählt.
   - Prüfung: critical · Unit-Test mit Ende, Fortsetzen und Neustart · manual
 - [ ] Im Chat ist jederzeit zu sehen, ob er gerade fragt oder alles erlaubt, und es lässt sich dort umschalten. Endet eine Erlaubnis, sagt er es.
   - Prüfung: standard · Komponententest · manual
