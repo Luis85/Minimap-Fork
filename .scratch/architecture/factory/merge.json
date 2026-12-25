@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T13:31:21Z",
-  "state": "wartet",
-  "doing": "wartet auf die Urteile des Reviews zu zwei schweren Fehlern, am mitgelieferten Agenten und am Skript für Pull Requests; der Merge zum Agenten ist vorgeprüft",
+  "updated": "2026-12-25T13:54:32Z",
+  "state": "arbeitet",
+  "doing": "prüft den Umbau zusammen mit #351 aus dem Hauptprojekt; der App-Rahmen läuft mit allen Behebungen auf dem Prüfstand",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
   "packages": [
     {
@@ -30,7 +30,7 @@
     {
       "id": "tueren",
       "started": true,
-      "commit": "4a0d83b60",
+      "commit": "0f41309c5",
       "tickets": [
         {
           "id": "mcp-server/18",
@@ -48,7 +48,8 @@
             "0ad887390",
             "333d473f8",
             "c2d738441",
-            "4a0d83b60"
+            "4a0d83b60",
+            "0f41309c5"
           ]
         },
         {
@@ -80,7 +81,7 @@
     {
       "id": "terminal",
       "started": true,
-      "commit": "870328d8b",
+      "commit": "72fea9733",
       "tickets": [
         {
           "id": "sessions/94",
@@ -89,7 +90,8 @@
             "83dc0f4d7",
             "3f5019993",
             "f8775a86c",
-            "870328d8b"
+            "870328d8b",
+            "72fea9733"
           ]
         },
         {
@@ -130,13 +132,14 @@
     {
       "id": "kit",
       "started": true,
-      "commit": "e1c82e0bf",
+      "commit": "12514c962",
       "tickets": [
         {
           "id": "geteilte-domaene/12",
           "file": ".scratch/geteilte-domaene/issues/12-akten-der-pull-requests-rein-lesen-parser-nach-src-shared.md",
           "merges": [
-            "118e194cd"
+            "118e194cd",
+            "86ed90958"
           ]
         },
         {
@@ -150,7 +153,8 @@
           "id": "geteilte-domaene/14",
           "file": ".scratch/geteilte-domaene/issues/14-workflows-auflisten-ohne-port.md",
           "merges": [
-            "2eb8fb58e"
+            "2eb8fb58e",
+            "def528295"
           ]
         },
         {
@@ -159,7 +163,8 @@
           "merges": [
             "b6d6a0824",
             "de3d09fc5",
-            "e1c82e0bf"
+            "e1c82e0bf",
+            "12514c962"
           ]
         },
         {
@@ -211,6 +216,11 @@
           ]
         }
       ]
+    },
+    {
+      "id": "rahmen-1",
+      "started": true,
+      "commit": "68afc9ecd"
     }
   ],
   "findings": [],
