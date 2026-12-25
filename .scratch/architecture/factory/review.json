@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T16:29:00Z",
+  "updated": "2026-12-25T16:32:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -386,6 +386,14 @@
       "severity": "P1",
       "title": "Einstieg der CLI zu verzweigt, quality:health rot",
       "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "RAHMEN-ST1-1",
+      "package": "rahmen-main",
+      "severity": "P1",
+      "title": "Übergangsregel in Ticket 23 widerspricht dem Kriterium zum Tabwechsel",
+      "owner": "rahmen",
       "state": "offen"
     }
   ],

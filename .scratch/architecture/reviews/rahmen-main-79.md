@@ -30,3 +30,9 @@ Nicht geprüft: E2E lokal, Windows, macOS, Screenreader.
 ## Entwurf nachgezogen: `pr-357/main-79-entwurf` auf `93adfcce9ffc72e2af35d84891df82333088acb1`
 
 **Mergebar** nach 6ea3b2a44. Nur Dokumente, 615 Regeltests grün. Gegen die angenommene Fassung f5520c3c0 sind allein Zahlen nachgemessen und die Nachträge zu #79 aus dem Stand erhalten; keine Entscheidung und kein Kriterium des Nutzers geändert. `boardEditor` ist als `whiteboard.board-editor` ergänzt und als nicht einzeln bestätigt gekennzeichnet: Das braucht noch das Ja des Nutzers, spätestens vor Ticket 62.
+
+## Übergangsregeln: `pr-357/befunde-stufe-1` auf `2fcd45dc39504e642bb133dc45fb340e019b8c2d`
+
+**Mergebar.** Nur Kommentare in acht Tickets und ein Verweis, 615 Regeltests grün, kein Kriterium geändert. Allein gelesen; die Fundstellen nur stichprobenweise am Code geprüft.
+
+- **RAHMEN-ST1-1 (P1, owner rahmen, vor dem Bau von Ticket 23 zu klären):** *Regel A16 und Kriterium 3 von Ticket 23: Ein Wechsel des Tabs fragt nie.* Der neue Kommentar in Ticket 23 sagt, die alten Wächter fragen „auch beim Wechsel des Tabs“ weiter. Ein Kommentar kann ein Kriterium nicht einschränken. Heute melden Workflows, Whiteboard und Design-Studio solche Wächter über `guardPage` an. Entweder gilt das Kriterium nur für umgezogene Bereiche, dann sagt es das selbst und der Nutzer bestätigt es, oder der Übergang fragt beim Wechsel nicht. Dieselbe Frage steht für die Workflows schon beim Nutzer (Ticket 50).
