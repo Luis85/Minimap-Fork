@@ -1,6 +1,6 @@
 # Befunde: Erlaubnisliste der core-Glieder (erweiterungen/63)
 
-Geprüft und gegengeprüft am 25. Dezember 2026 durch die Review-Sitzung. Merge `a730e4c74`, Branch `pr-369/stand`. Kein P0, kein P1. **Behebung:** offen. W- und A-Nummern im Text sind die Nummern der beiden Prüfer (Wächter, Angreifer).
+Geprüft und gegengeprüft am 25. Dezember 2026 durch die Review-Sitzung. Merge `a730e4c74`, Branch `pr-369/stand`. Kein P0, kein P1. **Behebung:** GLIEDER-1 und 2 behoben mit `54c4d87b3`, nachgeprüft und gegengeprüft: alle 15 nachgestellten Umgehungen sind rot. W- und A-Nummern im Text sind die Nummern der beiden Prüfer (Wächter, Angreifer).
 
 **Kriterien:** Am Code belegt; „Das Verhalten im Fenster ist unverändert“ wartet auf die betroffenen Journeys. Bei allen 14 Haupt-Teilen stimmen erklärte Glieder und Liste überein (130).
 
@@ -36,3 +36,9 @@ Schon vorher unsichtbar und vom Ticket nicht verlangt: der ganze Kontext an eine
 ## Zu GLIEDER-1 mitnehmen
 
 Auch Argumente von `CoreContext`, die kein einfacher Name sind (`K & { … }`, `{ … }`), fallen still weg, und von gleichnamigen Schnittstellen zählt nur die erste. Beides ist nachgestellt.
+
+## GLIEDER-N1. P2 · Der Abschnitt „Stand nach #352“ trennt eine Liste von ihrem Abschnitt
+
+**Stelle:** .scratch/architecture/research/einordnung/e-host-dienste.md:319-327, neu mit `54c4d87b3`. Die Liste „Was #351 sonst an der Fläche der Erweiterungen ändert“ steht jetzt unter der Überschrift zu #352.
+
+**Vorschlag:** Den Abschnitt hinter die Liste verschieben, vor „## 3“.

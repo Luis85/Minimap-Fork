@@ -2,7 +2,7 @@
 
 Geprüft und gegengeprüft am 25. Dezember 2026 von der Rahmen-Sitzung auf `18e676a9f`, Branch `pr-357/stand`; hier abgelegt von der Review-Sitzung. V1 und V4 hat die Review-Sitzung selbst nachgesehen, die übrigen sind übernommen. Kein P0.
 
-**Nachprüfung durch die Review-Sitzung:** V1, B1 und B2 sind behoben mit `9c4ade255`. Die Listen haben genau 369 Zeilen; eine neue und eine gestrichene Zeile machen den Test rot.
+**Nachprüfung durch die Review-Sitzung:** V1, B1 und B2 sind behoben mit `9c4ade255`. Die Listen haben genau 369 Zeilen; eine neue und eine gestrichene Zeile machen den Test rot. V4 ist behoben mit `b620a65c8`: Beide Wege in den Composer sind durch Tests gesichert, neue Befunde gibt es nicht.
 
 | Kennung | Stufe | Ticket | Stelle | Befund | Behebung |
 | --- | --- | --- | --- | --- | --- |

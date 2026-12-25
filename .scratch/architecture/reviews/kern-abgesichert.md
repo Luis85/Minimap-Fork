@@ -1,6 +1,6 @@
 # Befunde: Kern abgesichert (agenten-zugriff/37)
 
-Geprüft und gegengeprüft am 25. Dezember 2026 durch die Review-Sitzung. Merge `26a9b9a3f`, Branch `pr-369/stand`. Kein P0, kein P1. **Behebung:** offen
+Geprüft und gegengeprüft am 25. Dezember 2026 durch die Review-Sitzung. Merge `26a9b9a3f`, Branch `pr-369/stand`. Kein P0, kein P1. **Behebung:** KERN-1 bis 3 behoben mit `4ced2cc58`, nachgeprüft und gegengeprüft; KERN-3 nicht auf einem Mac
 
 **Kriterien:** Am Code belegt sind 1, 2b, 3 und 4a. 2a ist belegt: `npm run test:kern` am echten Build von `1780e4b0a` grün. Offen bleibt 4b (Dauer in der CI steht nicht im Ticket). Gegenprobe zu U-A1: Alle üblichen Formen eines Imports von `electron` außerhalb des Adapters scheitern, an sechs Orten nachgestellt. Die sechs Ausnahmen sind genau der heutige Bestand, keine geänderte `expect(`-Zeile schwächt eine Prüfung ab.
 
@@ -31,3 +31,15 @@ Geprüft und gegengeprüft am 25. Dezember 2026 durch die Review-Sitzung. Merge 
 ## Offene Frage an die Umbau-Sitzung
 
 Exportiert eine der sechs Ausnahmedateien oder ein Modul aus `adapters/electron` das Objekt `app` weiter, meldet ESLint einen Import davon in `src/main/app` nicht. Plan (E15) und Ticket sprechen nur vom Import von `electron` selbst. Soll das auch verboten sein?
+
+## KERN-N1. P2 · Lauf kern verschluckt electron, wenn createRequire einen Ordner oder eine fehlende Datei als Anker hat
+
+**Stelle:** tests/node-core/register.mjs:30. Der Hook liest den Importeur und wirft selbst, bevor er etwas notiert; ein `try` mit leerem `catch` schluckt das. Nachgestellt. Älter als die Behebung, im Bestand kommt der Fall nicht vor.
+
+**Vorschlag:** Lässt sich der Importeur nicht lesen, „electron als ganzes Modul“ notieren statt zu werfen. In einer Kopie erprobt.
+
+## KERN-N2. P2 · Die neue Regel meldet in Dateien mit createRequire auch Aufrufe, die nichts laden
+
+**Stelle:** eslint.config.js:640-642. `console.log('electron fehlt')`, `map.get('electron')` und in Tests `vi.mock('chokidar')` ergeben Fehler, sobald die Datei `createRequire` nennt. Nachgestellt, im Bestand ohne Treffer.
+
+**Vorschlag:** `CallExpression[callee.type=/^(Identifier|CallExpression)$/]` verwenden, dazu ein Gegenfall im Test. In einer Kopie erprobt.
