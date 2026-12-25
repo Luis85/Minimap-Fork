@@ -71,7 +71,7 @@ cd ../minimap-uebertrag-369
 git rev-parse HEAD
 git ls-files ".scratch/*/factory/*"
 npm ci
-npm run check:push
+npm run check:push -- --voll
 ```
 
 `git ls-files` gibt nichts aus, sonst anhalten: Laufdateien der Sitzungen gehören nicht ins Hauptprojekt.
@@ -84,7 +84,7 @@ git -C ../minimap-uebertrag-369 switch --detach <COMMIT>
 
 `git rev-parse HEAD` nennt genau `<COMMIT>`. Lehnt `switch` wegen geänderter Dateien ab, anhalten und melden, nichts verwerfen.
 
-Erwartet: Exit 0, kein gescheiterter Schritt. Danach die Punkte aus „Hier nicht prüfbar“, die der eigene Rechner kann.
+Erwartet: Exit 0, kein gescheiterter Schritt. `--voll` nimmt Typen und die statische Prüfung dazu, an denen die CI zuerst scheitert; das braucht mehr als 12 GB Speicher, sonst überspringt der Befehl einen Teil und sagt es. Nichts Schweres daneben laufen lassen: Bei hoher Last scheitern Regeltests an ihrer Zeitgrenze, dann den Schritt allein wiederholen. Danach die Punkte aus „Hier nicht prüfbar“, die der eigene Rechner kann.
 
 **5. Übertragen**, nach dem Ja des Nutzers und nur, wenn auf dem Branch kein Lauf läuft:
 
@@ -152,4 +152,9 @@ Der letzte Punkt ergibt neue Dateien. Sie gehören nicht in den Übertrag, sonde
 
 ## Trockenprobe
 
-Steht aus, folgt mit dem ersten freigegebenen Commit.
+Am 25. Dezember 2026 unter Linux mit dem Commit `263e379c2` geprobt, der wegen eines roten CI-Laufs nicht übertragen wird: frischer Klon des Hauptprojekts, Schritte 1 bis 4, 5 und 8, Push nur in ein lokales, leeres Ziel.
+
+- Schritte 1 bis 3: beide Zählungen `0`. Den Branch `pr-369/freigegeben` gab es noch nicht, geprobt wurde mit `pr-369/stand`.
+- Schritt 4: `npm ci` lief. `check:push` war rot, weil auf der Maschine acht Prüfer daneben liefen (Speicher, Zeitgrenze von zwei Tests); wird mit dem freigegebenen Commit allein wiederholt.
+- Schritt 5: Push ging vorwärts, ohne Gewalt. Schritt 8: beide Arbeitsbäume ließen sich entfernen.
+- Nicht geprobt: `gh`-Befehle in den Schritten 5 bis 7, macOS, Windows, PowerShell.
