@@ -7,6 +7,7 @@
  *   lässt einen anderen schon beim Übersetzen scheitern; dieser Test fängt, was am Typ vorbeikommt.
  * - Die Bereiche des Kerns (`session`, `ticket` …, dazu `workflow` für architecture/128, `ext` der
  *   Nutzer-Erweiterungen und `core`) sind als `id` vergeben. Sie kommen aus dem Katalog des Kerns, keine zweite Liste.
+ *   Eine einzige Ausnahme gilt befristet: `TERMINAL_UNTIL_MOVED`.
  */
 import { describe, expect, it } from 'vitest'
 import * as v from 'valibot'
@@ -18,11 +19,19 @@ import { definePlugin } from '@src/shared/plugins/define'
 /** Was als `id` einer Kern-Erweiterung vergeben ist: die Bereiche des Kerns und die festen Wörter. */
 const RESERVED = [...new Set([...kernelEvents.map(({ name }) => name.split('.')[0]), 'workflow', 'ext', 'core'])]
 
+/**
+ * Die eine vergebene `id`, die eine Kern-Erweiterung trotzdem trägt (oberflaechen-architektur, Entscheidung 132): Die
+ * feste Kern-Erweiterung `terminal` steht schon als Hülle in den Listen (Ticket 26), das Ereignis `terminal.ended`
+ * meldet bis zu ihrem Umzug noch der Kern. Ticket 48 gibt es der Erweiterung und streicht diese Ausnahme; meldet der
+ * Kern kein `terminal.*` mehr, wird der Fall unten rot.
+ */
+const TERMINAL_UNTIL_MOVED = 'terminal'
+
 /** Was gegen die Regeln verstößt, je als Kennung. */
 function problems(plugin: { readonly id: string; readonly events?: readonly { readonly name: string }[] }): string[] {
   if (!Array.isArray(plugin.events)) return [`events-missing:${plugin.id}`]
   return [
-    ...(RESERVED.includes(plugin.id) ? [`reserved-id:${plugin.id}`] : []),
+    ...(RESERVED.includes(plugin.id) && plugin.id !== TERMINAL_UNTIL_MOVED ? [`reserved-id:${plugin.id}`] : []),
     ...plugin.events.flatMap(({ name }) =>
       CORE_EVENT_NAME.test(name) && name.split('.')[0] === plugin.id ? [] : [`event-name:${plugin.id}:${name}`]
     )
@@ -80,5 +89,17 @@ describe('Ereignisse der Kern-Erweiterungen: die Regel fängt Proben', () => {
       'reserved-id:session'
     ])
     expect(problems({ id: 'workflow', events: [] })).toEqual(['reserved-id:workflow'])
+  })
+
+  it.each(RESERVED.filter((id) => id !== 'terminal'))('`%s` als id, auch für eine feste', (id) => {
+    expect(problems(definePlugin({ id, ...base, switch: 'fixed', events: [] }))).toEqual([`reserved-id:${id}`])
+  })
+
+  it('nur `terminal` ist ausgenommen, und nur solange der Kern `terminal.*` meldet (Entscheidung 132)', () => {
+    expect(problems(definePlugin({ id: 'terminal', ...base, switch: 'fixed', events: [] }))).toEqual([])
+    expect(
+      kernelEvents.map(({ name }) => name).filter((name) => name.startsWith(`${TERMINAL_UNTIL_MOVED}.`)),
+      'Der Kern meldet kein `terminal.*` mehr: Die Ausnahme `TERMINAL_UNTIL_MOVED` streichen (Ticket 48).'
+    ).not.toEqual([])
   })
 })
