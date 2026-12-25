@@ -5,7 +5,7 @@
 //
 //   npm run build && npm run test:kern
 import { existsSync } from 'node:fs'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { autopilotProject } from '../autopilot-cli/environment.mjs'
@@ -17,7 +17,8 @@ if (!existsSync(entry)) {
   process.exit(2)
 }
 
-const home = await mkdtemp(join(tmpdir(), 'minimap-kern-unter-node-'))
+// Aufgelöst: Der Kern fragt das Vertrauen unter dem echten Pfad, `tmpdir()` ist unter macOS ein Verweis.
+const home = await realpath(await mkdtemp(join(tmpdir(), 'minimap-kern-unter-node-')))
 try {
   const { root, env } = await autopilotProject(home)
   const started = performance.now()
