@@ -239,6 +239,10 @@
     {
       "id": "einordnung-284",
       "title": "Releases im Plan (aufgegangen in Azure DevOps, Releases und Datenordner)"
+    },
+    {
+      "id": "main-336",
+      "title": "Azure DevOps in den Umbau übernommen"
     }
   ],
   "findings": [
@@ -755,6 +759,14 @@
       "recommendation": "Ja. Du hast das Ende ausdrücklich verlangt, und nach einer kurzen Frist beendet das System Minimap ohnehin hart.",
       "why": "Entschieden ist bisher nur das Abmelden und Herunterfahren. Ein geordnetes Ende ist besser als ein hartes.",
       "blocks": "nichts, bis dahin wartet Minimap auf laufende Arbeit"
+    },
+    {
+      "id": "beschaedigte-akte",
+      "short": "Beschädigte Akte",
+      "text": "Die Akte eines Pull Requests ist beschädigt, etwa durch einen Tippfehler, oder eine Angabe steht doppelt darin. Soll Minimap den Pull Request weiter anzeigen, aber nichts daran speichern, bis die Datei repariert ist?",
+      "recommendation": "Ja, auch bei doppelten Angaben. Minimap nennt den Grund, und die Datei bleibt, wie sie ist.",
+      "why": "Heute speichert Minimap trotzdem und verliert dabei Angaben ohne ein Wort.",
+      "blocks": "nichts, gebaut wird nach der Empfehlung"
     }
   ],
   "summary": {
@@ -1329,12 +1341,12 @@
     }
   ],
   "recent": [
+    "Acht schwere Fehler, die schon im Hauptprojekt stecken, sind nachgestellt und als Tickets beschrieben.",
     "Der neue Text des Skills factory besteht alle 27 Testfälle, der alte bestand 19.",
     "Alle Antworten der letzten Stunde stehen als Entscheidungen im Umbauplan, mit zwei neuen kleinen Tickets.",
     "Die Entscheidungen zu Lebensdauer und Rückfragen im App-Rahmen sind da, die nächsten Schritte sind damit klar beschrieben.",
     "Sieben kleine Fragen sind beantwortet, damit ist im Plan nichts mehr offen, was auf eine Entscheidung wartet.",
-    "Azure DevOps ist in den Umbauplan eingeordnet, mit drei neuen Tickets und geprüft von zwei unabhängigen Prüfern.",
-    "Der Leitstand zeigt jetzt den Weg der Pakete, den Engpass und ob der Prozess gesund ist, geprüft von zwei unabhängigen Prüfern."
+    "Azure DevOps ist in den Umbauplan eingeordnet, mit drei neuen Tickets und geprüft von zwei unabhängigen Prüfern."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
