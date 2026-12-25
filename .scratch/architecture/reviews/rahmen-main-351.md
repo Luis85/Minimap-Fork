@@ -27,3 +27,20 @@ Geprüft: `8ca2230b5e3224dfee2ebaa01138a193d2d5428e` (`pr-357/main-351`), zwei P
 ## Nachprüfung CALM-1, 25. Dezember 2026
 
 Prüfer und Gegenprüfer auf `3cb62b8ef445318851bd765583b15fc076ed7f98` (`pr-369/paket-calm-1`). **CALM-1 ist weg, darf gemergt werden.** Probe über die echte `EnvironmentView`: 13 von 13 grün, ohne die Behebung 8 rot. Keine Lecks, keine doppelten Zuhörer, Kürzel und Esc unverändert, keine `expect`-Zeile geändert, kein neuer Befund. In der laufenden App nicht geprüft.
+
+## Urteil zu `76be9f23983f82d78d4c7bfca602ac6510b0b18f`, 25. Dezember 2026, 15:38 UTC
+
+**Paket „App-Rahmen mit #351“ ist frei**, kein offener P0 oder P1. Der Commit ist der Merge aus `pr-357/stand` (1e693326d) und dem geprüften `f9025cfb1`; gegenüber `f9025cfb1` ändert er nur vier Dokumente zu Page Widgets, der Code ist gleich. Der freigegebene Zwischenstand M1 (1e693326d) gilt weiter.
+
+| Prüfung | Commit | Ergebnis |
+| --- | --- | --- |
+| CI „Prüfungen“, Lauf 51805946763 | 76be9f239 | grün: Schnellprüfung samt Typen, betroffene Unit-Tests 1/2 und 2/2, Build und PTY, E2E Linux 1/2 und 2/2 |
+| Regeltests, die Dokumente lesen | 76be9f239 | 609 grün |
+| ESLint über 1097 geänderte Dateien | 76be9f239 | grün |
+| `quality:change` | f9025cfb1 (gleicher Code) | grün, 187 geerbte Befunde; Befunde nach geschätzter Abdeckung zählt dort nur als Hinweis |
+| `check:fast -- origin/main` | f9025cfb1 | 36051 grün, 13 rot, genau die bekannten Fälle dieser Maschine; dieselben Tests sind in der CI grün |
+| `check:push -- --voll` | f9025cfb1 | zwei Schritte von der Speicherverwaltung beendet (ESLint Teil 1, oxlint), kein Regelverstoß; oxlint war in `check:fast` und CI grün, ESLint oben nachgeholt, alles Übrige grün |
+
+Nicht gefahren: Windows, macOS, volle E2E-Suite, Abdeckung (die CI misst sie auf einem Entwurf nicht).
+
+Offen, P2: RAHMEN351-3, MAIN333-2 (in `pr-357/main-79`).

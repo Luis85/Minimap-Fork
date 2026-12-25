@@ -1,14 +1,14 @@
 {
-  "updated": "2026-12-25T15:28:00Z",
+  "updated": "2026-12-25T15:38:00Z",
   "state": "arbeitet",
-  "doing": "prüft den App-Rahmen mit #351 auf dieser Maschine",
+  "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
   "packages": [
     {
       "id": "rahmen-1",
       "review": {
         "verdict": "frei",
-        "commit": "68afc9ecd"
+        "commit": "76be9f23983f82d78d4c7bfca602ac6510b0b18f"
       }
     },
     {
