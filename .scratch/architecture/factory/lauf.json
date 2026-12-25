@@ -859,6 +859,38 @@
       "id": "stopp-spaete-antwort",
       "text": "Du stoppst einen Agenten, und seine Antwort kommt einen Moment später trotzdem noch an. Soll Minimap sie verwerfen oder veröffentlichen?",
       "answer": "Empfehlung angenommen: Verwerfen und den Auftrag als abgebrochen zeigen. Lag die Antwort beim Stoppen schon vor, bleibt sie."
+    },
+    {
+      "id": "kennung-terminal",
+      "short": "Kennung für das Terminal",
+      "text": "Dein Plan gibt der festen Erweiterung für das Terminal die Kennung „terminal“. Eine Prüfregel sperrt sie, weil der Kern unter diesem Namen schon ein Ereignis meldet. Darf diese eine Kennung eine begründete Ausnahme bekommen, bis die Terminals in Stufe 5 umziehen?",
+      "recommendation": "Ja, nur für „terminal“. Mit dem Umzug fällt die Ausnahme wieder weg.",
+      "why": "Das Ereignis sofort umzuziehen widerspricht dem Ticket: Die Erweiterung soll noch nichts beitragen und sich entfernen lassen.",
+      "blocks": "den Abschluss von Ticket 26, und damit Ticket 23"
+    },
+    {
+      "id": "listen-wachsen-mit",
+      "short": "Testlisten für 15 neue Erweiterungen",
+      "text": "Vier Stellen in den Tests zählen alle Kern-Erweiterungen auf und müssen um die 15 neuen wachsen. Dein Plan verbietet, bestehende Erwartungen zu ändern. Drei Stellen hat der Schreiber schon geändert, bevor du gefragt wurdest. Nimmst du die Änderung als Ausnahme an?",
+      "recommendation": "Ja. Die Listen nennen nur, was es jetzt gibt; die neuen Einträge erlauben nichts.",
+      "why": "Ohne sie bleiben die Tests rot, obwohl das Ticket genau diese 15 Erweiterungen verlangt.",
+      "blocks": "den Abschluss von Ticket 26, und damit Ticket 23"
+    },
+    {
+      "id": "vergebene-namen",
+      "short": "Vergebene Namen",
+      "text": "Heißt eine selbst installierte Erweiterung zum Beispiel „board“ oder „preview“, lädt sie künftig nicht mehr, weil Minimap diese Namen selbst nutzt. Sie steht dann als „Kennung vergeben“ in der Liste. Ist das in Ordnung?",
+      "recommendation": "Ja. Der Ausweg, sie umzubenennen, steht in den Hinweisen zu Änderungen.",
+      "why": "Es folgt aus den Kennungen in deinem Plan; zwei Erweiterungen mit demselben Namen gehen nicht.",
+      "blocks": "nichts, gebaut ist es so"
+    },
+    {
+      "id": "englische-namen",
+      "short": "Englische Schreibweise",
+      "text": "Dein Plan schreibt „Feature backlog“ und „Work contexts“, Ribbon und Menü schreiben „Feature Backlog“ und „Work Contexts“. Welche Schreibweise gilt in der neuen Liste?",
+      "recommendation": "Wie in Ribbon und Menü, mit zwei großen Anfangsbuchstaben.",
+      "why": "Sonst hieße dasselbe an zwei Stellen verschieden.",
+      "blocks": "nichts"
     }
   ],
   "summary": {
