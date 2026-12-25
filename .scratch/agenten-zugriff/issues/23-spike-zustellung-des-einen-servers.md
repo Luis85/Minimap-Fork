@@ -68,10 +68,11 @@ Plan: [ADR 0047](../../../docs/adr/0047-ein-server-minimap-fuer-agenten-api-und-
   4. Mit Anmeldung nicht eigens gemessen: Konnektoren aus claude.ai. In C1 und C2 (eigener Login) stand nur `minimap` im `init`.
   5. Gemessen unter Windows mit `lesen` und `voll`; `freigabe` und `arbeitsordner` unterscheiden sich davon nur in Werkzeugen, Modus und Regeln. macOS und Linux nicht gemessen.
 
-  **Widersprüche, nicht geändert:**
-  - Einstellungen: Die Entscheidung vom 21. Dezember will die Vorgabe „aus“ „with a notice about the consequences“. Der Satz zur Folge ist seit 27 weg (er nannte den fehlenden Server `minimap`, das stimmte nicht mehr); die Zeile hat keinen Hinweis.
-  - Die Vorschau nennt als Folge eines entfernten `--setting-sources` nur „liest Hooks“ (`cliCalls`, `reads-hooks`). Gemessen laufen Hooks dann noch nicht, dafür wirken `CLAUDE.md`, Regeln, Modell und Ausgabestil (S5).
-  - Der Katalog führt `auto-memory` als Eintrag, dessen Änderung nichts lockert (`loosens: false` in `src/shared/cli-calls/claude.ts`). Gemessen ist er der einzige Schutz vor dem Gedächtnis: Ohne ihn kommt `MEMORY.md` ans Modell (S9).
+  **Widersprüche:**
+  - Offen, Frage an den Nutzer: Die Entscheidung vom 21. Dezember will die Vorgabe „aus“ „with a notice about the consequences“. Der Satz zur Folge ist seit 27 weg (er nannte den fehlenden Server `minimap`, das stimmte nicht mehr); die Zeile hat keinen Hinweis.
+  - Behoben am 2026-12-25: Die Vorschau nannte als Folge eines entfernten `--setting-sources` nur „liest Hooks“ (`cliCalls`, `reads-hooks`). Gemessen laufen Hooks dann noch nicht, dafür wirken `CLAUDE.md`, Regeln, Modell und Ausgabestil (S5). Chat, werkzeuglose Prüfung und Agenten-Turn sagen jetzt „liest Claude-Konfiguration“ (`reads-config`); `reads-hooks` bleibt bei Proben und Kontingent, dort steht kein `disableAllHooks`.
+  - Behoben am 2026-12-25: Der Katalog führte `auto-memory` als Eintrag, dessen Änderung nichts lockert (`loosens: false` in `src/shared/cli-calls/claude.ts`). Gemessen ist er der einzige Schutz vor dem Gedächtnis: Ohne ihn kommt `MEMORY.md` ans Modell (S9). Die Folge heißt jetzt „liest Gedächtnis“ (`reads-memory`).
+  - Neu gesehen, nicht geändert: Der Agenten-Turn (`claude.turn`) setzt `autoMemoryEnabled` nicht. Nach S2 hält `--setting-sources ''` das Gedächtnis nicht fern; dort kommt `MEMORY.md` also vermutlich ans Modell. Mit seinen Argumenten nicht gemessen.
   - Kein Widerspruch: ADR 0034 und 0047, `docs/architecture.md`, die Kommentare in `access.ts` und `claude.ts`.
 
   Prüfen: `SPIKE_DIR=<leerer Ordner, nicht im Scratchpad> node .scratch/agenten-zugriff/research/ein-server/ohne-safe-mode.mjs` (je nach Last 5 bis 15 Minuten).

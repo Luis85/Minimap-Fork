@@ -212,6 +212,8 @@ export const cliCalls = {
     /** Die Folge als Wort, nur wo ein Wert die Isolation lockert (Spec „Sicherheit“, Q48: Wörter, keine Sätze). */
     consequences: {
       'reads-hooks': 'liest Hooks',
+      'reads-config': 'liest Claude-Konfiguration',
+      'reads-memory': 'liest Gedächtnis',
       'own-servers': 'eigene MCP-Server',
       'hooks-run': 'Hooks laufen',
       'other-sandbox': 'andere Sandbox',

@@ -103,13 +103,14 @@ const serversLine: CallEntry = {
 
 /**
  * Die Einträge in der Folge der Befehlszeile. `--safe-mode` ist eine Option, Vorgabe aus (agenten-zugriff/11); mit
- * `--setting-sources ''` lädt Claude Code keine CLAUDE.md, Skills, Plugins oder Hooks des Nutzers. `--settings`
+ * `--setting-sources ''` lädt Claude Code keine CLAUDE.md, Skills, Plugins oder Hooks des Nutzers. Fehlt er, wirken
+ * CLAUDE.md und Einstellungen (`reads-config`), Hooks aber nicht, solange `disableAllHooks` steht. `--settings`
  * entsteht aus den Einträgen `settings-key`; die Regeln liegen unter `permissions`.
  */
 function claudePrintEntries(sealed: boolean): CallEntry[] {
   return [
     flag('--safe-mode', policy('safe-mode', false, absent)),
-    flag('--setting-sources', policy('setting-sources', 'reads-hooks', { value: '' })),
+    flag('--setting-sources', policy('setting-sources', 'reads-config', { value: '' })),
     // 2.1.347 lehnt bypassPermissions mit --restricted ab. Die Einstellungen des Nutzers hält --setting-sources fern,
     // die Werkzeuge --tools und die Prüfung beim init.
     flag('--restricted', {
@@ -145,7 +146,8 @@ function claudePrintEntries(sealed: boolean): CallEntry[] {
     flag('--resume', call('resume')),
     flag('--session-id', call('session-id')),
     setting('disable-all-hooks', 'disableAllHooks', 'policy', true, 'hooks-run'),
-    setting('auto-memory', 'autoMemoryEnabled', 'policy', false, false),
+    // Allein dieser Schlüssel hält MEMORY.md fern, `--setting-sources ''` nicht (Messung agenten-zugriff/23, S2 und S9).
+    setting('auto-memory', 'autoMemoryEnabled', 'policy', false, 'reads-memory'),
     setting(
       'settings-env',
       'env',

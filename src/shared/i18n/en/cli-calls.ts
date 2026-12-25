@@ -205,6 +205,8 @@ export const cliCalls: CliCallMessages = {
     },
     consequences: {
       'reads-hooks': 'reads hooks',
+      'reads-config': 'reads Claude configuration',
+      'reads-memory': 'reads memory',
       'own-servers': 'own MCP servers',
       'hooks-run': 'hooks run',
       'other-sandbox': 'other sandbox',

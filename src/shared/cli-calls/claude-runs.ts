@@ -64,7 +64,10 @@ const worktree = [
   variable('worktree-base', 'MINIMAP_WORKTREE_BASE'),
   variable('port-base', 'MINIMAP_PORT_BASE')
 ]
+/** Proben und Kontingent setzen `disableAllHooks` nicht: Ohne `--setting-sources ''` liest die CLI dort auch Hooks. */
 const isolated = flag('--setting-sources', policy('setting-sources', 'reads-hooks', { value: '' }))
+/** Der Turn setzt `disableAllHooks`: Hier laufen auch dann keine Hooks. */
+const isolatedTurn = flag('--setting-sources', policy('setting-sources', 'reads-config', { value: '' }))
 /** `--safe-mode` wie im Chat, Vorgabe aus; der Schalter in den Einstellungen setzt ihn auch auf Proben und Kontingent (Q29). */
 const safeMode = flag('--safe-mode', policy('safe-mode', false, 'absent'))
 
@@ -73,7 +76,7 @@ const safeMode = flag('--safe-mode', policy('safe-mode', false, 'absent'))
  * Studio-Werkzeug und die verwalteten Inbox-Werkzeuge, sonst gar kein MCP-Werkzeug. Kein `--safe-mode`.
  */
 const turnEntries: CallEntry[] = [
-  isolated,
+  isolatedTurn,
   flag('-p', { ...protocol('print'), help: '--print' }),
   flag('--verbose', protocol('verbose')),
   flag('--output-format', protocol('output-format', { value: 'stream-json' })),

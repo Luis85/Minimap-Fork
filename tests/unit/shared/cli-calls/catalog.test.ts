@@ -33,8 +33,17 @@ it('jeder Richtlinieneintrag sagt, ob ein anderer Wert lockert, und nur er (cli-
 it.each<[string, string, CallValue | undefined, string | undefined]>([
   ['claude.chat', 'setting-sources', undefined, undefined],
   ['claude.chat', 'setting-sources', { value: '' }, undefined],
-  ['claude.chat', 'setting-sources', { value: 'user' }, 'reads-hooks'],
-  ['claude.turn', 'setting-sources', 'absent', 'reads-hooks'],
+  // Mit `disableAllHooks` laufen auch dann keine Hooks (Messung agenten-zugriff/23, S5 und S6).
+  ['claude.chat', 'setting-sources', { value: 'user' }, 'reads-config'],
+  ['claude.sealed-review', 'setting-sources', 'absent', 'reads-config'],
+  ['claude.turn', 'setting-sources', 'absent', 'reads-config'],
+  // Ohne `disableAllHooks` im Weg.
+  ['claude.quota', 'setting-sources', 'absent', 'reads-hooks'],
+  ['claude.probe', 'setting-sources', 'absent', 'reads-hooks'],
+  // Allein dieser Eintrag hält MEMORY.md fern (S9).
+  ['claude.chat', 'auto-memory', { value: 'false' }, undefined],
+  ['claude.chat', 'auto-memory', { value: 'true' }, 'reads-memory'],
+  ['claude.sealed-review', 'auto-memory', 'absent', 'reads-memory'],
   ['claude.turn', 'strict-mcp-config', 'present', undefined],
   ['claude.quota', 'strict-mcp-config', 'absent', 'own-servers'],
   ['claude.quota', 'mcp-config', { value: '{"mcpServers":{}}' }, undefined],
