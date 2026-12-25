@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 12: Versuch: das Terminal über den Ansichts-Vertrag
 
 **What to build:** Ein Wegwerf-Versuch zeigt, ob das Terminal über Kachel, Feld und rechte Leiste durch einen Ansichts-Vertrag geht, ohne dass der Rahmen eine Datei oder einen Behälter eigens für das Terminal braucht.
@@ -16,14 +20,18 @@ Der Code wird verworfen; es zählt der Befund. Er steht vor dem Einfrieren der H
 
 ## Abnahmekriterien
 
-- [ ] Auf einem Wegwerf-Branch laufen Session-Terminal und Shell über eine `ViewHost`-Skizze in Kachel, Feld und rechter Leiste; beim Umhängen bleibt dieselbe Instanz bestehen (kein Neuaufbau, der Verlauf im Terminal bleibt).
+- [x] Auf einem Wegwerf-Branch laufen Session-Terminal und Shell über eine `ViewHost`-Skizze in Kachel, Feld und rechter Leiste; beim Umhängen bleibt dieselbe Instanz bestehen (kein Neuaufbau, der Verlauf im Terminal bleibt).
   - Prüfung: review · Film oder Bildfolge aus `npm run live` im Kommentar · manual
-- [ ] Bestanden ist der Versuch, wenn `EnvironmentTerminals.vue` und die vier Bühnen-Props `tileSlots`, `shellSlots`, `paneStages`, `sidebarStage` von `EnvironmentView.vue` entfallen. Der Kommentar nennt bestanden oder widerlegt, mit der Datei, an der es hing.
+  - Beleg: manuell · Bildfolge aus `npm run live` in der Sitzung gezeigt, Messung je Umzug im Kommentar · 0824373bb
+- [x] Bestanden ist der Versuch, wenn `EnvironmentTerminals.vue` und die vier Bühnen-Props `tileSlots`, `shellSlots`, `paneStages`, `sidebarStage` von `EnvironmentView.vue` entfallen. Der Kommentar nennt bestanden oder widerlegt, mit der Datei, an der es hing.
   - Prüfung: standard · Diff des Versuchs gegen die Liste · manual
-- [ ] Der Kommentar hält fest, was der Ansichts-Vertrag dafür braucht: Lebensdauer (verdeckt montiert, Umzug ohne Neuaufbau), was „ein Zuhause je Inhalt“ für das Terminal heißt, und was der Vertrag nicht tragen konnte.
+  - Beleg: manuell · Diff des Versuchs, `git grep` nach Datei und Props ohne Treffer in `src/renderer/src` · 0824373bb
+- [x] Der Kommentar hält fest, was der Ansichts-Vertrag dafür braucht: Lebensdauer (verdeckt montiert, Umzug ohne Neuaufbau), was „ein Zuhause je Inhalt“ für das Terminal heißt, und was der Vertrag nicht tragen konnte.
   - Prüfung: review · Liste der Vertragsteile mit Beleg aus dem Versuch · manual
-- [ ] Nichts aus dem Versuch landet in `main`; der Branch ist im Kommentar genannt.
+  - Beleg: manuell · Liste „Was der Vertrag braucht“ im Kommentar vom 2026-12-25 · 0824373bb
+- [x] Nichts aus dem Versuch landet in `main`; der Branch ist im Kommentar genannt.
   - Prüfung: standard · Kein Commit des Versuchs im Pull Request · manual
+  - Beleg: commit · nur auf `pr-357/versuch-terminal`, nicht in `pr-357/entwurf-g5` · 0824373bb
 
 ## Comments
 
@@ -41,3 +49,4 @@ Der Code wird verworfen; es zählt der Befund. Er steht vor dem Einfrieren der H
     4. *Auskunft an die Ansicht:* Region, Element des Platzes und ob der Platz die Tastatur hat. Das Terminal braucht alle drei (Größe, Ablegen, Fokus).
     5. *Mitlaufender Teil des Bereichs* (`follow`): Das Terminal gleicht seine Liste mit den Sessions ab, auch wenn keine Ansicht offen ist.
   - **Was der Vertrag nicht trug, und welches Ticket es löst:** Am meisten hing an `RightSidebarContent.vue`: Die Leiste kennt weiter Shell und Session, ihren Titel, ihr Statuswort, den Aufbau (`StartOverlay`) und die Tasten davor (`typeAhead`); im Versuch wählt sie auch den Typ der Ansicht (36, 37). `LayoutPane.vue` importiert weiter `PaneTerminal` und `ShellPane` und führt Aufbau und Tasten; `StartingSessionPane.vue` liegt weiter im Rahmen (35). Für Aufbau und vorab getippte Tasten nennt noch kein Ticket einen Weg; das gehört in den Entwurf (13). Das Terminal sucht für den Fokus nach `.fullscreen` und `.shell-pane`, also nach Klassen der Hülle; der Vertrag sollte die Hülle des Platzes nennen (13).
+- 2026-12-25, Person: Versuch gilt als bestanden; in die Prüfspalte gestellt.
