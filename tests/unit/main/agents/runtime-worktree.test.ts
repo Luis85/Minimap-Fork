@@ -296,6 +296,17 @@ describe('Eine Nachricht aus einem geschlossenen Fenster (AGENT-N5)', () => {
     expect(bench.replies).toHaveLength(4)
   })
 
+  it('nennt den fehlenden Ordner auch, wenn der Agent gar nicht denken kann', async () => {
+    const bench = agentBench()
+    bench.state.brain = false
+    bench.state.view = undefined
+    bench.deleted.add(WORKTREE)
+    bench.runtime.environmentOpened(ROOT)
+    bench.write('m1', 'Eins', 'c1', WORKTREE)
+    await settle()
+    expect(texts(bench)).toEqual([['m1', replies.thoughtFailed(faults['folder-missing'])]])
+  })
+
   it('endet auch nach einem Neustart, wenn der Ordner inzwischen fehlt, aber nicht während einer Pause', async () => {
     const bench = await blocked()
     bench.runtime.dispose()

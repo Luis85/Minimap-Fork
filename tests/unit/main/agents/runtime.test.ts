@@ -96,7 +96,7 @@ describe('Ohne Big-Brain', () => {
         chat: 'c1',
         message: 'm1',
         key: 'assistant/view-and-offer:m1',
-        text: words.replies.viewAndOffer('Board')
+        text: words.replies.viewAndOffer('Board', 'signed-out')
       }
     ])
     expect(bench.turns).toEqual([])
@@ -109,7 +109,44 @@ describe('Ohne Big-Brain', () => {
     bench.runtime.environmentOpened(ROOT)
     bench.write('m1')
     await settle()
-    expect(bench.replies.map(({ text }) => text)).toEqual([words.replies.offer])
+    expect(bench.replies.map(({ text }) => text)).toEqual([words.replies.unavailable('signed-out')])
+  })
+
+  it('nennt den Grund in Status und Antwort und bietet dann keine Anmeldung an (AGENT-30, REL-5)', async () => {
+    const bench = agentBench()
+    Object.assign(bench.state, { brain: false, stop: 'account-off' })
+    bench.runtime.environmentOpened(ROOT)
+    bench.write('m1')
+    await settle()
+    expect(bench.replies.map(({ text }) => text)).toEqual([
+      'Du siehst gerade:\nBoard\n\n' +
+        'Claude Code ist in diesem Projekt nicht verfügbar: Konto in diesem Projekt aus. ' +
+        'Ändern: Einstellungen › Anbieter › Konten.'
+    ])
+    expect(await bench.overview()).toMatchObject({ brain: false, brainStop: 'account-off' })
+  })
+
+  it('fragt für die Anzeige nach einer Minute neu, sofort aber auf Wunsch und nach einer Änderung der Anmeldung', async () => {
+    const bench = agentBench()
+    bench.state.brain = false
+    bench.runtime.environmentOpened(ROOT)
+    await settle()
+    const shown = async (recent: boolean) => (await bench.runtime.overview(ROOT, { recent }))[0]?.brainStop
+    expect(await shown(true)).toBe('signed-out')
+    bench.state.stop = 'provider-off'
+    expect(await shown(true)).toBe('signed-out')
+    bench.changed.mockClear()
+    // Wer das Verzeichnis öffnet, fragt neu; die übrigen Fenster erfahren es.
+    expect(await shown(false)).toBe('provider-off')
+    expect(bench.changed).toHaveBeenCalledTimes(1)
+    bench.state.stop = 'not-permitted'
+    bench.state.now += 60_000
+    expect(await shown(true)).toBe('not-permitted')
+    bench.state.brain = true
+    bench.changed.mockClear()
+    bench.runtime.brainChanged()
+    expect(bench.changed).toHaveBeenCalledTimes(1)
+    expect(await shown(true)).toBeUndefined()
   })
 })
 

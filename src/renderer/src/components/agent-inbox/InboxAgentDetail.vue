@@ -3,7 +3,7 @@
  * Das Profil eines Agenten aus dem Agentenverzeichnis. Hier steht auch seine Pause (app-rahmen/88): wie früher nur
  * für Profile, die Minimap startet, nicht für ein Postfach oder einen temporären Zugriff. Ein Minimap-Agent
  * (agents-actors-and-personas/71) zeigt den Status aus seiner Laufzeit und „Warum?“ zum letzten Beschluss; ohne
- * Big-Brain führt „Claude Code anmelden“ zu den Konten. Seine Daten kommen mit der App, darum ohne „Bearbeiten“.
+ * Anmeldung führt „Claude Code anmelden“ zu den Konten, jeder andere Grund steht nur im Status (AGENT-30). Seine Daten kommen mit der App, darum ohne „Bearbeiten“.
  * Pausieren lässt er sich hier nicht. Besteht unter seiner Kennung aber eine Pause, etwa von einem gelöschten Profil
  * des Projekts, hält sie auch ihn an: Nur dann steht „Fortsetzen“ da (AGENT-26).
  */
@@ -101,7 +101,7 @@ function connect(): void {
       >
         {{ agentPaused(row.agent.id) ? t.inbox.view.resume : t.inbox.view.pause }}
       </button>
-      <button v-if="row.own && !row.own.brain" class="button" data-connect-brain @click="connect">
+      <button v-if="row.own?.brainStop === 'signed-out'" class="button" data-connect-brain @click="connect">
         {{ words.minimapAgent.connect }}
       </button>
       <button v-if="!row.own" class="button" @click="emit('edit')">

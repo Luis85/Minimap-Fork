@@ -7,7 +7,7 @@
  */
 import type { ChatWorld, PlannedEffect } from '../../shared/agents/world'
 import type { AbsolutePath } from '../../shared/brands'
-import type { AgentFault } from '../../shared/contract/minimap-agents'
+import type { AgentFault, BrainStop } from '../../shared/contract/minimap-agents'
 import type { AgentChats } from '../ports/agent-chats'
 import { replyText } from './reply-text'
 
@@ -18,18 +18,20 @@ interface Delivering {
   chat: string
   /** Der Stand des Chats. */
   known: ChatWorld | undefined
+  /** Warum der Agent gerade nicht denken kann; nur eine Vorlage ohne Modell nennt es. */
+  stop(): Promise<BrainStop | 'folder-missing'>
   /** Schreibt den Text ins Journal; `false`: Der Agent ruht, und nichts geht hinaus. */
   begun(text: string): Promise<boolean>
 }
 
 /** `text`: Die Antwort war schon begonnen. Ohne Ergebnis ruht der Agent. */
 export async function deliver(
-  { chats, root, agentId, chat, known, begun }: Delivering,
+  { chats, root, agentId, chat, known, stop, begun }: Delivering,
   effect: Extract<PlannedEffect, { kind: 'write-reply' }>,
   text?: string
 ): Promise<{ reason?: AgentFault } | { waits: string } | undefined> {
   const { effectId, message } = effect
-  const body = text ?? replyText(known, effect)
+  const body = text ?? replyText(known, effect, await stop())
   const keyOf = (id: string) => `${agentId}/${id}`
   const earlier = Object.entries(known?.receipts ?? {}).flatMap(([id, { effect: one, state }]) =>
     one.kind === 'write-reply' && one.message === message && id !== effectId && state !== 'planned' ? [keyOf(id)] : []

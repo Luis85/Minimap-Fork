@@ -78,6 +78,24 @@ const workId = v.pipe(v.string(), v.nonEmpty(), v.maxLength(400))
 const thoughtRefSchema = v.object({ agent: profileIdSchema, chat: workId, message: workId })
 export type AgentThoughtRef = v.InferOutput<typeof thoughtRefSchema>
 
+/**
+ * Warum der Agent in dieser Umgebung nicht denken kann, eine geschlossene Menge (REL-5). Nur bei `signed-out` hilft die
+ * Anmeldung. `provider-off`: Der Nutzer hat den Anbieter ausgeschaltet; `account-off` und `project-unknown`: Das Konto gilt
+ * im Projekt nicht (`ProjectStop`); `not-permitted`: Eine Regel des Ordners erlaubt es nicht; `unavailable`: Der Anbieter
+ * antwortet nicht.
+ */
+const brainStopSchema = v.picklist([
+  'signed-out',
+  'provider-off',
+  'account-missing',
+  'account-off',
+  'project-unknown',
+  'not-permitted',
+  'git-unusable',
+  'unavailable'
+])
+export type BrainStop = v.InferOutput<typeof brainStopSchema>
+
 /** Höchstens so viele Einträge trägt ein Stand (`agentWork` in `src/shared/agents/overview.ts`). */
 export const MAX_AGENT_WORK = 1_000
 /** Der Stand einer Nachricht an den Agenten, mit den Wörtern einer Zustellung (`DeliveryStatus`). */
@@ -104,6 +122,8 @@ const agentOverviewSchema = v.object({
   halted: v.optional(agentHaltSchema),
   /** Kann der Agent gerade denken (Anbieter angemeldet und in dieser Umgebung erlaubt)? */
   brain: v.boolean(),
+  /** Nur ohne `brain`: warum nicht. */
+  brainStop: v.optional(brainStopSchema),
   /** Der letzte Beschluss: wann, und welche Schritte des Baums zu ihm führten. */
   why: v.optional(v.object({ at: v.number(), steps: v.pipe(v.array(agentStepSchema), v.maxLength(200)) })),
   /** Der Stand je Nachricht, Offenes zuerst; Beantwortetes fehlt. */
@@ -114,7 +134,7 @@ export type AgentOverview = v.InferOutput<typeof agentOverviewSchema>
 const agentOverviewsSchema = v.pipe(v.array(agentOverviewSchema), v.maxLength(1_000))
 
 export const minimapAgents = {
-  /** Die Agenten der Umgebung dieses Fensters; ohne Umgebung oder ohne Inbox keine. */
+  /** Die Agenten der Umgebung dieses Fensters; ohne Umgebung oder ohne Inbox keine. Fragt neu, ob sie denken können. */
   list: request('minimap-agents.list', { in: none, out: agentOverviewsSchema, reads: true }),
   /** Bricht genau diesen Gedanken ab, einen laufenden oder einen, der `stoppable` wartet; die Nachricht bleibt im Chat, wartende kommen danach an die Reihe. */
   stop: request('minimap-agents.stop', {

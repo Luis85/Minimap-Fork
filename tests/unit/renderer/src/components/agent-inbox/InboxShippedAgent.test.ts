@@ -22,6 +22,7 @@ const waiting: AgentOverview = {
   name: 'Minimap',
   status: 'waiting',
   brain: false,
+  brainStop: 'signed-out',
   why: {
     at: 1,
     steps: [
@@ -76,6 +77,36 @@ describe('Mitgelieferter Agent im Verzeichnis', () => {
     expect(wrapper.find('.agent-detail').exists()).toBe(false)
   })
 
+  it.each([
+    ['provider-off', 'Anbieter deaktiviert. Ändern: Einstellungen › Anbieter › Vorgaben.'],
+    ['account-off', 'Konto in diesem Projekt aus. Ändern: Einstellungen › Anbieter › Konten.'],
+    ['account-missing', 'Konto fehlt. Ändern: Einstellungen › Anbieter › Konten.'],
+    ['project-unknown', 'Projekt dieses Worktrees nicht feststellbar.'],
+    ['not-permitted', 'Eine Regel des Ordners erlaubt es nicht.'],
+    ['git-unusable', 'Git fehlt oder ist zu alt.'],
+    ['unavailable', 'Anbieter antwortet nicht.']
+  ] as const)(
+    'nennt den Grund, statt eine Anmeldung anzubieten, die nichts ändert: %s (AGENT-30)',
+    async (brainStop, reason) => {
+      const { wrapper, row } = await directory({ ...waiting, brainStop })
+      const status = `Claude Code ist in diesem Projekt nicht verfügbar: ${reason}`
+      expect(row().text()).toContain(status)
+      await row().get('button').trigger('click')
+      expect(wrapper.get('.agent-detail [data-agent-status]').text()).toBe(status)
+      expect(wrapper.find('[data-connect-brain]').exists()).toBe(false)
+    }
+  )
+
+  it('fragt beim Öffnen des Verzeichnisses neu, ob der Agent denken kann (REL-5)', async () => {
+    const { wrapper, pinia } = await directory(waiting)
+    wrapper.unmount()
+    const asked = vi.fn(() => [waiting])
+    fakeApi().answer(minimapAgents.list, asked)
+    mounted = mountWithApp(InboxDirectory, { pinia, api: fakeApi() }).wrapper
+    await flushPromises()
+    expect(asked).toHaveBeenCalledTimes(1)
+  })
+
   it('sagt, wofür er da ist, lässt leere Zeilen weg und nennt den Nutzer „dich“ (REL-8)', async () => {
     const { wrapper, row } = await directory(waiting)
     const purpose = 'Beantwortet Fragen zu dem, was du gerade siehst.'
@@ -121,10 +152,10 @@ describe('Mitgelieferter Agent im Verzeichnis', () => {
   })
 
   it('nennt nach einem Ausfall den Grund und folgt jeder Änderung', async () => {
-    const { wrapper, row } = await directory({ ...waiting, brain: true, status: 'thinking' })
+    const { wrapper, row } = await directory({ ...waiting, brain: true, brainStop: undefined, status: 'thinking' })
     expect(row().text()).toContain('Denkt')
     fakeApi().emit('minimapAgents.changed', [
-      { ...waiting, brain: true, status: 'brain-failed', fault: 'rate-limited' }
+      { ...waiting, brain: true, brainStop: undefined, status: 'brain-failed', fault: 'rate-limited' }
     ])
     await flushPromises()
     expect(row().text()).toContain('Claude Code ausgefallen: Limit erreicht')

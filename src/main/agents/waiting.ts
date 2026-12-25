@@ -92,6 +92,7 @@ export function createWaiting({ world, isOpen, halts, files, changed }: WaitingP
     /** Wartet eine Antwort darauf, dass der Chat sie wieder annimmt? */
     replies: (): boolean => rested.some(({ again }) => again),
     waits,
+    messageOf,
     environmentOf,
     /** Gibt es den Ordner ihrer Nachricht nicht mehr? Dann endet sie, ohne zu beginnen; eine Antwort geht hinaus. */
     isLost(due: Due): boolean {

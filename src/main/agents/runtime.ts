@@ -54,6 +54,7 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Logger } from '../ports/logger'
 import type { MinimapAgents } from '../ports/minimap-agents'
 import { deliver } from './deliver'
+import { createBrain, type AgentBrain } from './brain'
 import { createHalts } from './halts'
 import { openAgentJournal } from './journal'
 import { createMemory } from './memory'
@@ -96,13 +97,11 @@ export const revisionOf = (files: Pick<EnvironmentFiles, 'hash'>, { id, profile,
 
 type Instance = ReturnType<typeof createInstance>
 
-/** So lange gilt der Stand des Big-Brains für die Anzeige; vor jedem neuen Beschluss fragt die Laufzeit neu. */
-const BRAIN_SHOWN_MS = 60_000
-
 function createInstance(
   parts: AgentRuntimeParts,
   root: AbsolutePath,
   initial: AgentDefinition,
+  brain: AgentBrain,
   isOpen: (environment: AbsolutePath) => boolean
 ) {
   const { changed } = parts
@@ -129,13 +128,6 @@ function createInstance(
   })
   /** Zählt Weckrufe und Notstopps: Kommt einer, während `perform` fragt, ob es warten muss, fragt es neu. */
   let news = 0
-  let brain = { connected: false, asked: -BRAIN_SHOWN_MS }
-
-  async function askBrain(at: AbsolutePath): Promise<boolean> {
-    const connected = await parts.thoughts.connected(at).catch(() => false)
-    brain = { connected, asked: parts.now() }
-    return connected
-  }
 
   const wakeUp = (): void => void wake().catch((error: unknown) => parts.log.error('agents.runtime', error))
   const retry = createRetry(wakeUp)
@@ -201,11 +193,8 @@ function createInstance(
     what: Pick<Extract<JournalEntry, { kind: 'sent' }>, 'text' | 'session'>
   ) => serially('tick', () => memory.record({ kind: 'sent', at: parts.now(), chat, effectId, ...what }))
 
-  const messageOf = (chat: string, id: string) =>
-    memory.world.chats[chat]?.messages.find((message) => message.id === id)
-
   async function read(chat: string, effect: Extract<PlannedEffect, { kind: 'api-read' }>): Promise<void> {
-    const message = messageOf(chat, effect.message)
+    const message = waiting.messageOf(chat, effect.message)
     const answer = message
       ? await parts.operations
           .read(agent.id, message.environment as AbsolutePath, effect.operation)
@@ -225,8 +214,10 @@ function createInstance(
   async function reply(due: Due, effect: Extract<PlannedEffect, { kind: 'write-reply' }>): Promise<void> {
     const { chat } = due
     const { effectId } = effect
-    const delivering = {
+    const from = waiting.environmentOf(due) ?? root
+    const delivering: Parameters<typeof deliver>[0] = {
       ...{ chats: parts.chats(), root, agentId: agent.id, chat, known: memory.world.chats[chat] },
+      stop: async () => (waiting.isGone(from) ? 'folder-missing' : brain.why(from)),
       begun: (text: string) => begun(chat, effectId, { text })
     }
     const end = await deliver(delivering, effect, due.text)
@@ -344,7 +335,7 @@ function createInstance(
       )
       await waiting.look(fresh.map(({ environment: writtenIn }) => writtenIn))
       for (const { chat, id, text, environment: writtenIn } of waiting.readable(fresh, paused)) {
-        const brainAt = await askBrain(waiting.isGone(writtenIn) ? at : writtenIn)
+        const brainAt = !(await brain.ask(waiting.isGone(writtenIn) ? at : writtenIn))
         // Fand sie keinen Platz, finden ihn auch die nächsten nicht; der nächste Weckruf beginnt wieder bei ihr.
         if (!(await take({ type: 'message', chat, message: id, text, environment: writtenIn, brain: brainAt }))) return
       }
@@ -384,9 +375,9 @@ function createInstance(
       news++
       running.stopAll()
     },
-    async overview(at: AbsolutePath): Promise<AgentOverview> {
+    async overview(at: AbsolutePath, recent = false): Promise<AgentOverview> {
       await start()
-      if (parts.now() - brain.asked >= BRAIN_SHOWN_MS) await askBrain(at)
+      const brainStop = await (recent ? brain.recent(at) : brain.ask(at))
       const held = shownHold()
       const halt = held ? undefined : halted()
       const known = agentWork(memory.world, held, waiting.rests)
@@ -396,7 +387,8 @@ function createInstance(
         name: agent.name,
         ...agentStatus(memory.world, held, waiting.rests, halt),
         ...(halt && { halted: halt }),
-        brain: brain.connected,
+        brain: !brainStop,
+        ...(brainStop && { brainStop }),
         ...(memory.world.why && { why: memory.world.why }),
         ...(work.length > 0 && { work })
       }
@@ -421,6 +413,8 @@ export interface AgentRuntime extends Pick<MinimapAgents, 'overview' | 'stop'>, 
   environmentOpened(environment: AbsolutePath): Disposable
   /** In den Chats unter `root` kam eine Nachricht an. */
   messageReceived(root: AbsolutePath): void
+  /** Die Anmeldung beim Anbieter kann sich geändert haben. */
+  brainChanged(): void
   /** So viele Gedanken laufen gerade. */
   running(): number
   /** Die Sessions der Chats: Die Liste der Sessions zeigt sie nicht, damit niemand sonst in sie schreibt. */
@@ -452,6 +446,7 @@ export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
     return now
   }
   const parts: AgentRuntimeParts = { ...given, chats }
+  const brain = createBrain(given.thoughts, given)
 
   const instanceIn = (environment: AbsolutePath, agentId: string) =>
     [...instances.values()].find(({ id, environments }) => id === agentId && environments.has(environment))
@@ -469,7 +464,7 @@ export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
       const root = typeof answer === 'object' ? known?.root : answer
       if (!root || !isOpen(environment)) continue
       const key = JSON.stringify([root, agent.id])
-      const instance = instances.get(key) ?? createInstance(parts, root, agent, isOpen)
+      const instance = instances.get(key) ?? createInstance(parts, root, agent, brain, isOpen)
       instances.set(key, instance)
       instance.adopt(agent)
       instance.environments.add(environment)
@@ -519,9 +514,10 @@ export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
       }
     },
     messageReceived,
-    async overview(environment) {
+    brainChanged: brain.forget,
+    async overview(environment, { recent } = {}) {
       const found = await instancesFor(environment)
-      return Promise.all(found.map((instance) => instance.overview(environment)))
+      return Promise.all(found.map((instance) => instance.overview(environment, recent)))
     },
     stop(environment: AbsolutePath, { agent, chat, message }: AgentThoughtRef) {
       return instanceIn(environment, agent)?.stopThought(chat, message) ?? false

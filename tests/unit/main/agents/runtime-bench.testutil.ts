@@ -9,6 +9,7 @@ import type { AgentChatMessage, AgentChatReply, AgentChats, AgentPauseListener }
 import type { AgentTurns } from '@src/main/ports/agent-provider'
 import type { TurnEvent, TurnInput } from '@src/shared/agent-provider'
 import type { AgentDefinition } from '@src/shared/agents/model'
+import type { BrainStop } from '@src/shared/contract/minimap-agents'
 import { shippedAgent } from '@src/shared/agents/shipped'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
@@ -49,6 +50,8 @@ export function agentBench({
   const ended: string[] = []
   const state = {
     brain: true,
+    /** Warum er ohne `brain` nicht denken kann. */
+    stop: 'signed-out' as BrainStop,
     view: 'Board' as string | undefined,
     refuse: undefined as 'chat-archived' | 'unavailable' | undefined,
     chats: true,
@@ -64,6 +67,7 @@ export function agentBench({
     unreadable: false,
     /** `open` nennt wie die Inbox nur Nachrichten ohne Antwort; sonst alle, und nur das Journal schützt vor der zweiten. */
     hidesAnswered: false,
+    now: 1_000,
     /** Die Pause der ganzen Inbox und die einzelner Chats; der Test meldet eine Änderung mit `pause` oder `emergency`. */
     paused: false,
     pausedChats: [] as string[]
@@ -112,7 +116,7 @@ export function agentBench({
       journalName: async () => state.journalName,
       operations: { read },
       thoughts: {
-        connected: async () => state.brain,
+        connected: async () => state.brain || { reason: state.stop },
         turns: heldTurns(turns),
         reserve: () => (state.busy ? undefined : { dispose: () => undefined }),
         access: ({ sessionId, agentId }) => ({
@@ -125,7 +129,7 @@ export function agentBench({
       definitions: () => state.agents,
       activation: () => state.activation,
       changed,
-      now: () => 1_000,
+      now: () => state.now,
       uuid: () => `00000000-0000-4000-8000-${String(++ids).padStart(12, '0')}`,
       log: { error: vi.fn() }
     })

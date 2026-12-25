@@ -9,7 +9,8 @@ import { pagesOf, pageTitleOf } from '@src/shared/plugins/registry'
 const answer = (language: Language, subject: ViewSubject, panes: ViewSubject[] = []): string => {
   const m = messagesFor(language)
   return m.agentMessages.shipped.replies.viewAndOffer(
-    viewText(subject, panes, { page: m.sidebar.pageContext, status: m.status })
+    viewText(subject, panes, { page: m.sidebar.pageContext, status: m.status }),
+    'signed-out'
   )
 }
 const page = (name: string): ViewSubject => ({ kind: 'page', page: name })
@@ -58,11 +59,26 @@ describe('Antwort mit der Ansicht', () => {
 describe('Angebot', () => {
   it.each(languages)('nennt den Weg mit den Namen der Einstellungen und den Anbieter, nie das Big-Brain (%s)', (l) => {
     const { sidebar, settingsPage, agentMessages } = messagesFor(l)
-    const { offer } = agentMessages.shipped.replies
+    const offer = agentMessages.shipped.replies.unavailable('signed-out')
     expect(offer).toContain(
       [sidebar.ribbon.settings, settingsPage.groups.providers, settingsPage.sections.accounts].join(' › ')
     )
     expect(offer).toContain('Claude Code')
     expect(offer).not.toMatch(/brain/i)
+  })
+
+  it.each(languages)('nennt für jeden anderen Grund die Einstellung, die ihn aufhebt, nie die Anmeldung (%s)', (l) => {
+    const { sidebar, settingsPage, agentMessages } = messagesFor(l)
+    const { unavailable } = agentMessages.shipped.replies
+    const way = (section: 'providers' | 'accounts') =>
+      [sidebar.ribbon.settings, settingsPage.groups.providers, settingsPage.sections[section]].join(' › ')
+    expect(unavailable('provider-off')).toContain(way('providers'))
+    expect(unavailable('account-off')).toContain(way('accounts'))
+    expect(unavailable('account-missing')).toContain(way('accounts'))
+    for (const stop of ['project-unknown', 'not-permitted', 'git-unusable', 'unavailable'] as const) {
+      expect(unavailable(stop)).toContain('Claude Code')
+      expect(unavailable(stop)).not.toContain('›')
+    }
+    expect(unavailable('not-permitted')).not.toMatch(/anmelden|sign in|brain/i)
   })
 })

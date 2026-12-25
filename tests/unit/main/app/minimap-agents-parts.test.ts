@@ -27,7 +27,8 @@ import type { AppFiles } from '@src/main/host'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 import type { AgentChatReply } from '@src/main/ports/agent-chats'
 import { localEvents } from '@src/main/page/local-events'
-import { createSessionOwnership } from '@src/main/providers'
+import { createStateSource } from '@src/main/page/state-source'
+import { createSessionOwnership, type ProviderPolicy } from '@src/main/providers'
 import type { Logger } from '@src/main/ports/logger'
 import type { AutomaticSessionsStore } from '@src/main/ports/session-origins'
 import type { AccountHold } from '@src/main/ports/unattended-account'
@@ -35,6 +36,7 @@ import * as v from 'valibot'
 import { agentIdSchema, type Caller } from '@src/shared/agent-api/caller'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import type { SessionServerCommand } from '@src/shared/agent-api/session-server'
+import type { ProviderAuthStatus } from '@src/shared/agent-provider'
 import { SHIPPED_AGENT_ID } from '@src/shared/agent-profiles/shipped-agent'
 import { absolutePath, eventIdOf } from '@src/shared/brands'
 import { messages } from '@src/shared/i18n/current'
@@ -90,12 +92,17 @@ const fakeServer: SessionServerCommand = { command: '/opt/minimap', args: ['--mi
 function setup({
   server = fakeServer,
   allowed = true,
+  stop = allowed ? undefined : 'not-permitted',
+  status = 'signed-in',
   held = Promise.resolve(),
   remembered,
   inbox = true
 }: {
   server?: SessionServerCommand | false
   allowed?: boolean
+  /** Warum die Freigabe den Turn ablehnt, und der Stand der Anmeldung. */
+  stop?: ReturnType<ProviderPolicy['turnStop']>
+  status?: ProviderAuthStatus
   held?: Promise<void>
   /** Wo die Sessions der Agenten gemerkt sind; ohne merkt sie niemand. */
   remembered?: AutomaticSessionsStore
@@ -143,6 +150,7 @@ function setup({
     })
   const events = localEvents(vi.fn())
   const ownership = createSessionOwnership()
+  const logins = createStateSource<[]>()
   const agents = composeMinimapAgents({
     files: memoryFiles({}),
     log: { error: vi.fn() },
@@ -156,14 +164,16 @@ function setup({
       of: () => 'claude' as never,
       hold: async (): Promise<AccountHold | undefined> => undefined
     },
-    agentOf: () => ({ turns, authStatus: async () => 'signed-in' }),
-    policy: { turns: (given) => given, allows: () => allowed, accountStop: () => undefined },
+    gitChecked: async () => undefined,
+    loginChanged: [(listener) => logins.on(listener)],
+    agentOf: () => ({ turns, authStatus: async () => status }),
+    policy: { turns: (given) => given, turnStop: () => stop, accountStop: () => undefined },
     ownership: remembered
       ? rememberedAgentSessions({ store: remembered, ownership, contributions, log: { error: vi.fn() } }).ownership
       : ownership,
     gate
   })
-  return { agents, contributions, events, replies, seen, tokens, open, presented, gate, ...api }
+  return { agents, logins, contributions, events, replies, seen, tokens, open, presented, gate, ...api }
 }
 
 describe('Minimap-Agenten im Zusammenbau', () => {
@@ -234,6 +244,35 @@ describe('Minimap-Agenten im Zusammenbau', () => {
     expect(await agents.overview(root)).toMatchObject([{ id: SHIPPED_AGENT_ID, name: 'Minimap', brain: false }])
   })
 
+  it.each([
+    [{ stop: 'provider-off' }, 'provider-off'],
+    [{ stop: 'account-off' }, 'account-off'],
+    [{ stop: 'project-unknown' }, 'project-unknown'],
+    [{ stop: 'git-unusable' }, 'git-unusable'],
+    [{ status: 'signed-out' }, 'signed-out'],
+    [{ status: 'unavailable' }, 'unavailable'],
+    // Eine nicht lesbare Anmeldung prüft der Turn selbst.
+    [{ status: 'unknown' }, undefined]
+  ] as const)('gibt den Grund an Status und Antwort weiter: %j (REL-5)', async (given, brainStop) => {
+    const { agents, contributions, replies } = setup(given)
+    contributions.environmentOpened(root)
+    await vi.waitFor(() => expect(replies).toHaveLength(1))
+    const [agent] = await agents.overview(root)
+    expect(agent?.brainStop).toBe(brainStop)
+    if (brainStop) expect(replies[0]!.text).toBe(messages().agentMessages.shipped.replies.unavailable(brainStop))
+  })
+
+  it('meldet nach einer Änderung der Anmeldung einen neuen Stand, bis zum Abbau', () => {
+    const { agents, logins } = setup()
+    const changed = vi.fn()
+    agents.onChange(changed)
+    logins.emit()
+    expect(changed).toHaveBeenCalledTimes(1)
+    agents.dispose()
+    logins.emit()
+    expect(changed).toHaveBeenCalledTimes(1)
+  })
+
   it('hört auf Nachrichten des Menschen, nicht auf seine eigenen Antworten', async () => {
     const { contributions, events, open, replies } = setup({ allowed: false })
     contributions.environmentOpened(root)
@@ -262,7 +301,7 @@ describe('Das Mini-Brain am Tor der Agenten-API (agenten-zugriff/22)', () => {
     show()
     contributions.environmentOpened(root)
     await vi.waitFor(() => expect(replies).toHaveLength(1))
-    expect(replies[0]!.text).toBe(messages().agentMessages.shipped.replies.viewAndOffer(text))
+    expect(replies[0]!.text).toBe(messages().agentMessages.shipped.replies.viewAndOffer(text, 'not-permitted'))
     expect(answer).toHaveBeenCalledExactlyOnceWith({
       operation: 'view.show',
       caller: { kind: 'minimap-agent', agentId: SHIPPED_AGENT_ID, environment: root },
@@ -283,7 +322,7 @@ describe('Das Mini-Brain am Tor der Agenten-API (agenten-zugriff/22)', () => {
     show(false)
     contributions.environmentOpened(root)
     await vi.waitFor(() => expect(replies).toHaveLength(1))
-    expect(replies[0]!.text).toBe(messages().agentMessages.shipped.replies.offer)
+    expect(replies[0]!.text).toBe(messages().agentMessages.shipped.replies.unavailable('not-permitted'))
     await expect(answer.mock.results[0]!.value).resolves.toEqual({ reason: 'no-access' })
   })
 

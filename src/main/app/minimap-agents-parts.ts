@@ -16,6 +16,7 @@ import { shippedAgent } from '../../shared/agents/shipped'
 import type { SessionServerCommand } from '../../shared/agent-api/session-server'
 import * as v from 'valibot'
 import { absolutePathSchema, type AbsolutePath, type SessionId } from '../../shared/brands'
+import type { BrainStop } from '../../shared/contract/minimap-agents'
 import { messages } from '../../shared/i18n/current'
 import { minimapAgentCaller, type AgentApiGate } from '../agent-api'
 import { createAgentRuntime, type AgentOperations } from '../agents'
@@ -46,8 +47,12 @@ interface MinimapAgentsSources {
   /** Das Token je Session, gebunden an den genannten Agenten; ohne offene Umgebung keins. */
   tokenOfAgent(agentId: AgentId): SessionVariables
   accounts: Pick<UnattendedAccount, 'of' | 'hold'>
+  /** Wartet auf die Prüfung von Git beim Start der App; bis dahin gibt die Freigabe nichts frei. */
+  gitChecked(): Promise<void>
+  /** Meldet, dass sich ein Konto oder seine Anmeldung geändert hat, und dass Git jetzt ein anderes ist. */
+  loginChanged: readonly ((listener: () => void) => Disposable)[]
   agentOf(id: string): Pick<AgentProvider, 'turns' | 'authStatus'> | undefined
-  policy: Pick<ProviderPolicy, 'turns' | 'allows' | 'accountStop'>
+  policy: Pick<ProviderPolicy, 'turns' | 'turnStop' | 'accountStop'>
   ownership: Pick<SessionOwnership, 'reserve'>
   /** Das Tor der Agenten-API für das Mini-Brain, unabhängig vom Schalter `mcpServerMinimap`: Der gilt dem Server. */
   gate: Pick<AgentApiGate, 'answer'>
@@ -110,14 +115,17 @@ export function journalNames(
 export function composeMinimapAgents(sources: MinimapAgentsSources): MinimapAgents & Disposable {
   const { accounts, agentOf, policy, contributions } = sources
 
-  /** Angemeldet, in dieser Umgebung erlaubt und ohne Sperre des Kontos. Eine nicht lesbare Anmeldung prüft der Turn selbst. */
-  async function connected(environment: AbsolutePath): Promise<boolean> {
+  /** Angemeldet und in dieser Umgebung erlaubt, sonst der Grund. Eine nicht lesbare Anmeldung prüft der Turn selbst. */
+  async function connected(environment: AbsolutePath): Promise<true | { reason: BrainStop }> {
     const account = accounts.of(environment)
-    if (!account || !policy.allows(environment, { instanceId: account, kind: 'turn', autonomous: true })) return false
+    if (!account) return { reason: 'account-missing' }
+    await sources.gitChecked()
+    const stop = policy.turnStop(environment, account)
+    if (stop) return { reason: stop }
     const agent = agentOf(account)
-    if (!agent?.turns || policy.accountStop(environment, account)) return false
-    const status = await agent.authStatus()
-    return status === 'signed-in' || status === 'unknown'
+    if (!agent) return { reason: 'account-missing' }
+    const status = agent.turns ? await agent.authStatus() : 'unavailable'
+    return status === 'signed-out' || status === 'unavailable' ? { reason: status } : true
   }
 
   const changes = createStateSource<[]>()
@@ -152,6 +160,7 @@ export function composeMinimapAgents(sources: MinimapAgentsSources): MinimapAgen
   })
 
   const held: Disposable[] = [
+    ...sources.loginChanged.map((follow) => follow(() => runtime.brainChanged())),
     contributions.add('minimap-agents', {
       running: () => runtime.running(),
       closing: (count) => messages().agentMessages.shipped.closing(count),
@@ -166,7 +175,7 @@ export function composeMinimapAgents(sources: MinimapAgentsSources): MinimapAgen
     }
   ]
   return {
-    overview: (environment) => runtime.overview(environment),
+    overview: runtime.overview,
     stop: (environment, thought) => runtime.stop(environment, thought),
     onChange: (listener) => changes.on(listener),
     dispose() {

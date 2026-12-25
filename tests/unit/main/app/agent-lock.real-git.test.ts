@@ -63,7 +63,7 @@ async function setup(created: () => Promise<void> = async () => undefined) {
       journalName: async () => 'j1',
       operations: { read: async () => ({ text: 'Board' }) },
       thoughts: {
-        connected: async () => false,
+        connected: async () => ({ reason: 'signed-out' }),
         turns: { startTurn: () => expect.unreachable('Ohne Modell denkt er nicht') },
         reserve: () => undefined,
         access: () => undefined,
