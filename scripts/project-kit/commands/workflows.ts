@@ -15,6 +15,8 @@ const RUNS: Need = {
   why: 'ihr Zustand liegt nicht im Projektordner'
 }
 
+const sha256 = (text: string): string => createHash('sha256').update(text).digest('hex')
+
 const stateWords = { draft: 'Entwurf', published: 'veröffentlicht', archived: 'archiviert' } as const
 
 interface WorkflowInfo {
@@ -41,13 +43,12 @@ export const workflowsCommand: Command = {
         refuse(file.path, file)
         continue
       }
-      const revision = createHash('sha256').update(file.text).digest('hex')
-      const read = readWorkflowFile(file.name, file.text, revision)
+      const read = readWorkflowFile(file.name, file.text, sha256)
       if ('reason' in read) {
         refuse(file.path, read)
         continue
       }
-      const { id, name, version, archived } = workflowSummary({ ...read, revision })
+      const { id, name, version, archived } = workflowSummary({ ...read, revision: sha256(file.text) })
       const state = archived ? 'archived' : version === undefined ? 'draft' : 'published'
       workflows.push({ id, name, version: version ?? null, state, path: file.path })
     }
