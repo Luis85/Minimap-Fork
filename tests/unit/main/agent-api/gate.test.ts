@@ -1,8 +1,18 @@
 import { describe, expect, it, vi } from 'vitest'
-import { callerScope, createAgentApiGate, type AccessRegister, type OperationHandlers } from '@src/main/agent-api'
+import {
+  callerScope,
+  createAccessRegister,
+  createAgentApiGate,
+  createContributedOperations,
+  type AccessRegister,
+  type AnyOperationHandler,
+  type OperationHandlers
+} from '@src/main/agent-api'
 import type { AccessVerdict } from '@src/shared/agent-api/access'
 import { absolutePath } from '@src/shared/brands'
-import { codex, EXAMPLE_OPERATIONS, owner, ownAgent, U } from '@tests/support/agent-api-example'
+import { counterStream } from '@tests/fakes/agent-stream'
+import { recordingEvents } from '@tests/fakes/event-sink'
+import { codex, echo, EXAMPLE_OPERATIONS, follow, owner, ownAgent, peek, U } from '@tests/support/agent-api-example'
 
 type Example = typeof EXAMPLE_OPERATIONS
 
@@ -142,6 +152,65 @@ describe('Tor der Agenten-API (agenten-zugriff/14)', () => {
     leaving.abort()
     await expect(gate.answer(call)).resolves.toEqual({ reason: 'operation-failed' })
     expect(run).toHaveBeenCalledOnce()
+  })
+
+  describe('eine Operation, die nie anfragt (asksForAccess: false, E184), mit dem echten Register', () => {
+    const missing = async () => ({ reason: 'no-window' }) as const
+    const elsewhere = async () => ({ environment: absolutePath('/v'), pageIncluded: true })
+
+    /** Ein Aufruf und ein Strom mit demselben Ziel, im Kern oder aus einer Erweiterung; keiner hat eine Stufe. */
+    function world(given: { scope: AnyOperationHandler['scope']; contributed?: boolean; quiet: boolean }) {
+      const access = createAccessRegister({
+        now: () => 1_000,
+        timer: () => ({ dispose: () => {} }),
+        events: recordingEvents(),
+        platform: 'posix',
+        preGranted: () => ({})
+      })
+      const trait = given.quiet ? ({ asksForAccess: false } as const) : {}
+      const operations = [
+        { ...peek, ...trait },
+        { ...follow, ...trait }
+      ] as const
+      const scope = vi.fn(given.scope)
+      const begun = vi.fn()
+      const handlers: Record<string, AnyOperationHandler> = {
+        'demo.peek': { scope, run: async () => (begun(), { ok: true, value: { width: 2 } }) },
+        'demo.follow': { scope, open: async () => (begun(), counterStream()) }
+      }
+      const contributed = createContributedOperations(given.contributed ? operations : [])
+      if (given.contributed) contributed.add({ handlers })
+      const echoed = { scope: callerScope, run: async () => ({ ok: true, value: { said: '' } }) as const }
+      const gate = given.contributed
+        ? createAgentApiGate({ operations: [echo], handlers: { 'demo.echo': echoed }, access, contributed })
+        : createAgentApiGate({ operations, handlers: handlers as OperationHandlers<typeof operations>, access })
+      const call = { caller: codex, input: {} }
+      const ways = {
+        Aufruf: () => gate.answer({ ...call, operation: 'demo.peek' }),
+        Strom: () => gate.subscribe({ ...call, operation: 'demo.follow' })
+      }
+      return { access, begun, scope, ways }
+    }
+
+    describe.each(['Aufruf', 'Strom'] as const)('%s', (way) => {
+      it.each([
+        ['das Ziel liegt in der eigenen Umgebung', { scope: callerScope }],
+        ['das Ziel fehlt', { scope: missing }],
+        ['das Ziel liegt in einer anderen Umgebung', { scope: elsewhere }],
+        ['die Operation gehört zu einer Kern-Erweiterung', { scope: callerScope, contributed: true }]
+      ])('%s: no-access ohne Anfrage an den Nutzer; ohne das Merkmal entsteht genau eine', async (_name, target) => {
+        const quiet = world({ ...target, quiet: true })
+        await expect(quiet.ways[way]()).resolves.toEqual({ reason: 'no-access' })
+        expect(quiet.access.overview(U).requests).toEqual([])
+        expect(quiet.begun).not.toHaveBeenCalled()
+        // Eine Kern-Erweiterung startet erst mit Zugriff.
+        expect(quiet.scope).toHaveBeenCalledTimes('contributed' in target ? 0 : 1)
+
+        const asking = world({ ...target, quiet: false })
+        await expect(asking.ways[way]()).resolves.toEqual({ reason: 'access-pending' })
+        expect(asking.access.overview(U).requests).toHaveLength(1)
+      })
+    })
   })
 
   describe('das Fenster (owner, agenten-zugriff/43)', () => {
