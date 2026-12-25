@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T15:52:38Z",
+  "updated": "2026-12-25T15:54:29Z",
   "state": "arbeitet",
   "doing": "Ein Kern je Profil, der laufende Arbeit schützt; Tickets ohne Fenster und die Werkzeuge für MCP sind gebaut und werden geprüft",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
@@ -9,7 +9,7 @@
       "proven": 0
     },
     "M2": {
-      "built": 8,
+      "built": 9,
       "proven": 0
     },
     "M3": {
@@ -79,7 +79,9 @@
         {
           "id": "agenten-zugriff/39",
           "file": ".scratch/agenten-zugriff/issues/39-catalog-list-und-catalog-describe.md",
-          "merges": []
+          "merges": [
+            "8cf1e7e12"
+          ]
         },
         {
           "id": "agenten-zugriff/41",
@@ -296,12 +298,12 @@
     },
     {
       "id": "SERVE-3",
-      "state": "in Arbeit",
+      "state": "behoben, wird geprüft",
       "branch": "pr-369/agenten-zugriff-33"
     },
     {
       "id": "SERVE-4",
-      "state": "in Arbeit",
+      "state": "behoben, wird geprüft",
       "branch": "pr-369/agenten-zugriff-33"
     },
     {
@@ -336,12 +338,12 @@
     },
     {
       "id": "SERVE-7",
-      "state": "in Arbeit",
+      "state": "behoben, wird geprüft",
       "branch": "pr-369/agenten-zugriff-33"
     },
     {
       "id": "STATUS-4",
-      "state": "in Arbeit",
+      "state": "behoben, wird geprüft",
       "branch": "pr-369/agenten-zugriff-33"
     },
     {
@@ -417,17 +419,23 @@
       "id": "MCP41-CODEX",
       "text": "Soll Codex im Terminal jede Operation von Minimap ohne Rückfrage aufrufen dürfen?",
       "recommendation": "Nein. Im Terminal entscheidet der Nutzer in Codex selbst.",
+      "since": "2026-12-25",
+      "answer": "Vorerst nein: Codex fragt im Terminal weiter selbst. Der Nutzer kann es ändern."
+    },
+    {
+      "id": "AZ33-HAELT",
+      "text": "Sollen auch ein Programm in einer Shell und die Arbeit einer Erweiterung den Kern offen halten?",
+      "recommendation": "Ja. Danach fragt die App beim Beenden schon heute; ein zweites Strg+C beendet trotzdem.",
       "since": "2026-12-25"
     }
   ],
   "handover": [
-    "39 frei (aa1d7b9ca), Merge beim Koordinator. 41 hält wegen MCP41-1, die Behebung liegt bei Improvement.",
+    "33 gebaut (lokal 52827561b), Prüfung läuft; danach E2E kern-ohne-fenster einmal selbst, pushen, dem Review melden.",
+    "41 hält wegen MCP41-1; Improvement behebt es. Danach Ticket, Anleitung und Test zu search-catalog ergänzen.",
     "workflow-board/67 geliefert (26e0fadf6), Urteil steht aus.",
-    "Danach: Bericht zu 33 abwarten, STATUS-4 und SERVE-7 darin beheben, stand-m2 hineinmergen, liefern.",
     "35 beginnt nach 33 von pr-369/stand-m2 aus; E270 gilt für token grant. 45 wartet auf 43 und 67.",
-    "Laufender Workflow: 33 wf_2ad79190-8b7.",
-    "Ungepusht: agenten-zugriff-33 nur lokal.",
-    "67: Ein Ticket mit wontfix öffnet kein Agent wieder (pakete-m2, Zeile zu 72).",
+    "Kein Schreiber läuft.",
+    "Ungepusht: agenten-zugriff-33 52827561b.",
     "Gesperrt bis die Tickets ergänzt sind: whiteboards/12, 13, app-whiteboards/08, 09, erweiterungen/57, dateien/93, 94, 96, 97.",
     "Nach workflow-board/68 das Ergebnis melden, bevor M3 beginnt."
   ]
