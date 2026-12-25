@@ -15,6 +15,7 @@
     // Skripte laufen direkt mit node, von Hand oder aus package.json.
     // Nur die Ordner nach Aufgabe, nicht scripts/lib: Dessen Dateien erreichen die Skripte über Importe.
     "scripts/package/*.mjs",
+    "scripts/package/project-kit-entry.ts",
     "scripts/measure/*.mjs",
     "scripts/quality/*.mjs",
     "scripts/install/*.mjs",
