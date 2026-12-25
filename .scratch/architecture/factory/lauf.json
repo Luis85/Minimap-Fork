@@ -40,10 +40,8 @@
     {
       "id": "merge",
       "title": "Merge-Koordinator",
-      "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
-      "updated": "2026-12-25T13:43:03Z",
-      "state": "arbeitet",
-      "doing": "führt #351 mit dem Umbau zusammen, danach die wartenden Behebungen"
+      "branch": "fork/factory/zielarchitektur/merge",
+      "file": ".scratch/architecture/factory/merge.json"
     },
     {
       "id": "review",
@@ -217,6 +215,14 @@
   ],
   "questions": [
     {
+      "id": "stand-m2",
+      "asks": "Der zweite Meilenstein soll sich in einem eigenen Branch sammeln, bis der erste freigegeben ist. Soll der Merge-Koordinator diesen Branch (pr-369/stand-m2 im Fork) anlegen und dorthin pushen dürfen?",
+      "short": "Sammel-Branch für den zweiten Meilenstein",
+      "text": "Darf der Merge-Koordinator im Fork einen zusätzlichen Branch (pr-369/stand-m2) anlegen und dort den zweiten Meilenstein sammeln, bis der erste freigegeben ist?",
+      "recommendation": "Ja. Bitte schreib es ihm direkt in seine Sitzung (7 · Merge-Koordinator); ein Klick hier genügt für Zugriffe nicht.",
+      "why": "Neue Push-Ziele erlaubst nur du. Ohne den Branch bauen die Tickets aufeinander auf und werden erst spät gemeinsam geprüft."
+    },
+    {
       "id": "studio-aus",
       "short": "Befehle des Design-Studios ausblenden",
       "text": "Ist das Design-Studio ausgeschaltet, sollen Agenten dann auch seine sechs Befehle (ecs) nicht mehr sehen?",
@@ -384,7 +390,7 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-25T14:13:59Z",
+    "updated": "2026-12-25T14:19:42Z",
     "headline": "Der erste von sechs Meilensteinen ist gebaut, aber noch nicht freigegeben.",
     "where": [
       "Beide Pull Requests haben ihren ersten Meilenstein gebaut, der zweite hat begonnen: 29 von 304 Tickets.",
@@ -614,7 +620,7 @@
   "recent": [
     "Minimap lässt sich unter Linux im Terminal ohne Fenster starten; das erste Ticket des zweiten Meilensteins ist geliefert und kommt in die Prüfung.",
     "Umbau: erster CI-Lauf mit dem neuen Code grün, samt den betroffenen E2E-Tests.",
-    "#351 aus dem Hauptprojekt liegt im Umbau, vom Review freigegeben; der CI-Lauf dazu läuft.",
+    "#351 aus dem Hauptprojekt liegt im Umbau, vom Review freigegeben und in der CI grün.",
     "Eigene Bau-Sitzung für den Umbau und ein Merge-Koordinator: Gespräche mit dir halten den Bau nicht mehr auf.",
     "App-Rahmen: erster Meilenstein in der CI grün, 34 504 Unit-Tests und alle 254 E2E-Fälle.",
     "Der mitgelieferte Agent antwortet jetzt auch mit angemeldetem Claude, und der Chat zeigt, woran er denkt."
