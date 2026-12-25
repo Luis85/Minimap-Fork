@@ -22,3 +22,17 @@ Geprüft auf `adb76fed7e6bfb889e906684898ddf9b6be6876d` (Umfang `git diff 5b5ff5
 | KERN33-11 | P2 | umbau | Warten ohne Terminal bleibt ruhig | `leaveWhenFree` liest jede Sekunde alle Transkripte neu; gemessen 1,8 s je Aufruf bei 2000 Sessions. Nur mit einem Fenster im Tray | vorhandenen Stand nehmen, vor dem Ende einmal frisch prüfen |
 
 **Fragen an den Nutzer** (über den Art-Director): Nimmt E263 Abmelden und Herunterfahren aus? Hält ein eingeschalteter Autopilot, der gerade nichts startet, den Kern?
+
+## Nachprüfung auf `643b505f5748a45351893dd2768a1e22806865a5`, 25. Dezember 2026
+
+Umfang `git diff f4e253317a 643b505f5`, Prüfer und Gegenprüfer. **Der P0 ist weg. Hält noch wegen KERN33-12 (P1, Rest von KERN33-4).**
+
+- **Weg, je mit roter Gegenprobe:** KERN33-2, 33-3, 33-5, 33-6, 33-10, 33-11. KERN33-7 und 33-8 sind nachgereicht. KERN33-2, 33-5 und 33-6 auch am echten Prozess nachgestellt, 33-3 zusätzlich mit einer Anzeige ohne Berechtigung und wie bei `ssh -X`.
+- **KERN33-12 (P1, owner umbau):** *Regel: Eine laufende Session hält den Kern (Kriterium zu E263); was sich nicht feststellen lässt, hält ihn auch.* `src/main/quit/held.ts:55–62`, `counted.length > 0`. Eine Session im Hintergrund läuft und hat noch kein Transkript, `minimap stop` nennt `session-running`. Dann scheitert `claude agents` fünfmal: `activity.ts` vergisst die Liste, sie ist leer, `minimap stop` meldet „Kern beendet“, Exit 0. Zweimal am echten Prozess und einmal mit echtem `createSessions` nachgestellt. Mit Transkript hält der Kern. Aus dem Code gelesen: Ebenso bei einem einzelnen Konto, das nicht mehr antwortet (`account-gaps.ts`). Der Gegenprüfer hält P2 für genug, weil der Fall selten ist und die Session weiterläuft; das Kriterium sagt es aber ohne Ausnahme, darum bleibt es P1. Vorschlag: „war bekannt und ging verloren“ von „nie bekannt“ trennen; ein Rechner ohne Claude endet weiter wie jetzt. Oder der Nutzer nimmt den Fall aus.
+- **Kriterien:** belegt 1, 2, 4, 5 (bis auf KERN33-12), 6, 10, 11. Teilweise: 3, 7 und 8 („je System“, nur Linux gelaufen), 9 (KERN33-12). Die Prüfungen „manual“ stehen aus.
+- **Bekannte Folge, getragen von E263:** Fehlt `claude` dauerhaft und gibt es alte Sessions, hält der Kern mit `not-checked`; zweimal Strg+C, Tray und Fenster beenden ihn. Der Satz nennt `claude` nicht als Ursache.
+- **Läufe:** 236 Unit-Tests, 1308 Fälle unter `tests/unit/main/app` und der Türen, E2E „Kern ohne Fenster“ 27 von 27 (Linux). Geänderte Erwartungen vollständig genannt, keine gelockert. Regeltests, E2E-Typen und `quality` auf diesem Commit laut Bau grün, nicht von mir wiederholt.
+- **Nicht geprüft:** Windows, macOS, gebautes Paket, echtes `claude`.
+- Offen beim Art-Director: KERN33-9 (Plan ohne E263 an zwei Stellen).
+
+Ab hier führt das zweite Review (`review-m2.json`).
