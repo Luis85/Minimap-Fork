@@ -12,7 +12,7 @@ import { viaOf, type ViewEvent } from '../frame/view-reducer'
 import type { TicketStart } from '../workflow/template-picker'
 import { pendingNotice } from '../workflow/workflow-notices'
 import { useSettingsStore } from './settings'
-import { useViewStore } from './view'
+import { useViewStore, type NavigateHow } from './view'
 import { useWorkflowNoticesStore } from './workflow-notices'
 import { useWorkflowStateStore } from './workflow-state'
 import type { SessionId } from '../../../shared/brands'
@@ -29,6 +29,13 @@ const boardFeatureOf = (via: ReturnType<typeof viaOf>): string | undefined =>
  * nicht mehr sehen.
  */
 type OpenWhenRead = { ticket: string; notice: string; start: TicketStart | undefined } | { feature: string }
+
+/** Ein Ziel des Boards. */
+type WorkflowTarget =
+  | { kind: 'features'; epic?: string | undefined }
+  | { kind: 'board'; feature: string }
+  | { kind: 'ticket'; path: string }
+  | { kind: 'review'; path: string }
 
 export const useWorkflowNavigationStore = defineStore('workflow-navigation', () => {
   const state = useWorkflowStateStore()
@@ -74,17 +81,23 @@ export const useWorkflowNavigationStore = defineStore('workflow-navigation', () 
 
   /**
    * Eine Seite des Boards, auch aus dem Vollbild: Die Anordnung bleibt hinter
-   * dem Board behalten (app-rahmen/43). Ein Wechsel, auch im Verlauf.
+   * dem Board behalten (app-rahmen/43). Ein Wechsel, auch im Verlauf. `settle` zieht den Stand des Boards nach,
+   * erst wenn der Wechsel steht: ohne Rückfrage noch in diesem Aufruf, nach „Abbrechen“ nie.
    */
-  function showPage(event: ViewEvent): void {
-    void mainView.navigate(event)
+  function showPage(event: ViewEvent, how: NavigateHow, settle?: () => void): Promise<boolean> {
+    return mainView.navigate(event, settle ? { ...how, onCommit: settle } : how)
+  }
+
+  /** Geht zu einem Ziel des Boards; `true`: Es steht da. */
+  function open(target: WorkflowTarget, how: NavigateHow = {}): Promise<boolean> {
+    if (target.kind === 'board') return openBoard(target.feature, how)
+    if (target.kind === 'ticket') return openTicketAt(target.path, how)
+    if (target.kind === 'review') return showPage({ type: 'review', path: target.path }, how)
+    return showPage({ type: 'features', epic: target.epic }, how, () => leaveBoard('features'))
   }
 
   /** Die Seite eines Epics: dieselbe Übersicht mit nur seinen Features. */
-  function showEpic(id: string): void {
-    leaveBoard('features')
-    showPage({ type: 'features', epic: id })
-  }
+  const showEpic = (id: string): void => void open({ kind: 'features', epic: id })
 
   /** Dieselbe Ansicht ohne Epic: die Übersicht ganz oben, das Board ohne Rückweg ins Epic. */
   function withoutEpic(): void {
@@ -101,10 +114,7 @@ export const useWorkflowNavigationStore = defineStore('workflow-navigation', () 
   }
 
   /** Das Feature Backlog, ganz oben. */
-  function showFeatures(): void {
-    leaveBoard('features')
-    showPage({ type: 'features' })
-  }
+  const showFeatures = (): void => void open({ kind: 'features' })
 
   function setOpenOnly(value: boolean): void {
     settings.set('workflowOpenOnly', value)
@@ -125,13 +135,17 @@ export const useWorkflowNavigationStore = defineStore('workflow-navigation', () 
     state.featureId = id
   }
 
-  function showBoard(id: string): void {
-    selectFeature(id)
+  function openBoard(id: string, how: NavigateHow, settle?: () => void): Promise<boolean> {
     // Der Rückweg führt nur ins Epic, zu dem das Feature gehört (nicht bei der Suche, nicht aus einer Session).
     const epic =
       state.epicId && state.features.find((one) => one.id === id)?.epic === state.epicId ? state.epicId : undefined
-    showPage({ type: 'board', feature: id, epic })
+    return showPage({ type: 'board', feature: id, epic }, how, () => {
+      selectFeature(id)
+      settle?.()
+    })
   }
+
+  const showBoard = (id: string): void => void open({ kind: 'board', feature: id })
 
   function close(): void {
     leaveBoard(undefined)
@@ -156,21 +170,24 @@ export const useWorkflowNavigationStore = defineStore('workflow-navigation', () 
   function openReview(id: string): void {
     const matches = state.tickets.filter((ticket) => ticket.path === id || ticket.feature + '/' + ticket.number === id)
     const ticket = matches.length === 1 ? matches[0] : undefined
-    if (ticket) showPage({ type: 'review', path: ticket.path })
+    if (ticket) void open({ kind: 'review', path: ticket.path })
     else if (mainView.page === 'review') showFeatures()
   }
 
-  function openTicket(path: string): void {
+  async function openTicketAt(path: string, how: NavigateHow): Promise<boolean> {
     const found = state.tickets.find((one) => one.path === path)
-    if (!found) return
-    showBoard(found.feature)
-    if (state.ticketPath !== path) {
-      // Eine nicht gespeicherte Änderung bleibt beim Ticket stehen und zeigt sich wieder.
-      const waiting = state.pending.get(path)
-      boardNotices.showNotice('ticket', waiting ? pendingNotice(waiting) : undefined)
-    }
-    state.ticketPath = path
+    if (!found) return false
+    return openBoard(found.feature, how, () => {
+      if (state.ticketPath !== path) {
+        // Eine nicht gespeicherte Änderung bleibt beim Ticket stehen und zeigt sich wieder.
+        const waiting = state.pending.get(path)
+        boardNotices.showNotice('ticket', waiting ? pendingNotice(waiting) : undefined)
+      }
+      state.ticketPath = path
+    })
   }
+
+  const openTicket = (path: string): void => void open({ kind: 'ticket', path })
 
   /** Aus einer Session zum Ticket: Das Vollbild weicht dem Board (`showPage`). */
   function openTicketOfSession(sessionId: SessionId): void {
@@ -192,6 +209,7 @@ export const useWorkflowNavigationStore = defineStore('workflow-navigation', () 
 
   return {
     backEpic,
+    open,
     showEpic,
     withoutEpic,
     showParent,

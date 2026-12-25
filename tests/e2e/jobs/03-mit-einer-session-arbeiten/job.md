@@ -256,7 +256,7 @@ Datei: `interaktiv-darstellen.e2e.mjs` (agent-driven-interactions/46, Kriterium 
 
 - **Auslöser:** Im nativen Chat Plus, „Interaktiv darstellen …“, „Anfrage senden“.
 - **Ergebnis:** Die Absicht nennt die offene Frage der Session; die Vorschau zeigt die Bitte mit ID und Fassung. Das Öffnen sendet nichts, der Nachrichtenentwurf bleibt; gesendet wird genau die Bitte.
-- **Grenzen:** Interaktionsspeicher im Profil (`interactions.json`), Ersatzkonto mit dem Server `minimap-interactions` als Fähigkeit (`MINIMAP_E2E_MAIL=1` mit `MINIMAP_E2E_INTERACTIONS=1`, `tests/e2e/build/mail-provider.ts`; nur dann nimmt es auch Dateiverweise an, sonst öffnet das Plus keine Auswahl), Journal der Sessions im Profil (`mail-native-sessions.json`).
+- **Grenzen:** Interaktionsspeicher im Profil (`interactions.json`), Ersatzkonto mit den Interaktionsseiten am Server `minimap` als Fähigkeit (`MINIMAP_E2E_MAIL=1` mit `MINIMAP_E2E_INTERACTIONS=1`, `tests/e2e/build/mail-provider.ts`; nur dann nimmt es auch Dateiverweise an, sonst öffnet das Plus keine Auswahl), Journal der Sessions im Profil (`mail-native-sessions.json`).
 - **Ausgangslage:** eine Session „Gestaltung“ des Ersatzkontos mit der offenen Frage „Navigation vergleichen“; `afterEach` löscht Interaktionsspeicher, Journal und Layouts des Profils.
 
 ### Journey: Die Bitte nennt Frage, ID und Fassung; Öffnen sendet nichts, der Entwurf bleibt

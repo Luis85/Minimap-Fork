@@ -53,7 +53,7 @@ Jeder Aufruf braucht die laufende App und ein Token: ohne App `app-not-running` 
 
 ### Am Server studio
 
-Der Server `studio` bietet gleichnamige Werkzeuge `ecs_*` aus der Operationsliste. Sie rechnen nur auf mitgelieferten Definitionen und übergebenen Werten, ohne Datei, Projekt oder Tor. **`ecs_edit` speichert dort nichts:** Es nimmt `expectedRevision` und gibt eine Kopie als `source` zurück, die der Aufrufer im nächsten Aufruf wieder übergibt; eine falsche Revision ist `conflict`. Gleicher Name, andere Wirkung: Das ist eine bekannte Grenze. Bis PR #351 bleiben die Werkzeuge dort unverändert.
+Der Server `studio` bietet gleichnamige Werkzeuge `ecs_*` aus der Operationsliste. Sie rechnen nur auf mitgelieferten Definitionen und übergebenen Werten, ohne Datei, Projekt oder Tor. **`ecs_edit` speichert dort nichts:** Es nimmt `expectedRevision` und gibt eine Kopie als `source` zurück, die der Aufrufer im nächsten Aufruf wieder übergibt; eine falsche Revision ist `conflict`. Gleicher Name, andere Wirkung: Das ist eine bekannte Grenze. Auch mit dem einen Server `minimap` (agenten-zugriff/28) bleiben die Werkzeuge dort unverändert.
 
 ### Bekannte Grenzen beim Ändern
 

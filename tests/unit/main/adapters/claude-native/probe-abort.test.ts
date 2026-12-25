@@ -67,7 +67,7 @@ it('das Schließen der Session beendet einen Start, der noch auf die Probe warte
   const policy = { available, permissions: async () => ({}) }
   const calls = cliCallsOver(print, () => program)
   const none = undefined
-  const provider = nativeClaudeProvider(place, policy, none, none, none, none, none, calls)
+  const provider = nativeClaudeProvider(place, policy, none, none, none, calls)
   const connected = await provider.connection()
   if (connected.state !== 'ready') throw new Error(connected.state)
   const { accountId } = connected

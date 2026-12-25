@@ -6,7 +6,6 @@ import type { SessionId } from '../../../shared/brands'
 import { isCallStop } from '../../../shared/cli-calls/types'
 import type { NativePrintResult } from './request'
 import type { NativeReason } from '../../../shared/sessions/native-values'
-import { INTERACTIONS_SERVER } from '../../../shared/interactions/mcp'
 import { activities, type OutputHooks } from './activities'
 import { messages } from './messages'
 import { contextUsage } from './context-usage'
@@ -25,12 +24,6 @@ const final = v.object({
   result: v.optional(v.string()),
   permission_denials: v.optional(v.array(v.unknown()), [])
 })
-/** Die Antwort der CLI auf `mcp_set_servers` (`request_id` ist der Name des Servers, `serversRequest`). */
-const serversReply = v.object({
-  response: v.object({ subtype: v.string(), request_id: v.literal(INTERACTIONS_SERVER) })
-})
-/** Das init nennt alle Server; zählt nur unserer mit Status `connected`, ein anderer (etwa `failed`) als fehlend. */
-const initServers = v.object({ mcp_servers: v.array(v.object({ name: v.string(), status: v.string() })) })
 type Outcome =
   | { kind: 'completed' }
   | { kind: 'interrupted' }
@@ -88,21 +81,7 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
   function initialize(data: unknown, key: string | undefined) {
     if (bound || key !== id || !actions.initialize(data)) return invalidate()
     bound = true
-    // Ein vorbereiteter Lauf ohne Server läuft weiter, aber nicht mehr still (Ticket 05, 10).
-    if (extra?.interactions) extra.servers?.(serverOf(data) ? 'connected' : 'missing')
     extra?.initialized()
-  }
-  const serverOf = (data: unknown) => {
-    const read = v.safeParse(initServers, data)
-    return (
-      read.success &&
-      read.output.mcp_servers.some(({ name, status }) => name === INTERACTIONS_SERVER && status === 'connected')
-    )
-  }
-  /** Eine Fehlerantwort auf `mcp_set_servers`; jede andere Antwort ändert nichts. */
-  function reply(data: unknown) {
-    const read = v.safeParse(serversReply, data)
-    if (extra?.interactions && read.success && read.output.response.subtype === 'error') extra.servers?.('refused')
   }
   function finish(data: unknown) {
     const result = v.safeParse(final, data)
@@ -136,7 +115,6 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
     if (session_id !== undefined && session_id !== id) return invalidate()
     if (type === 'control_request' || type === 'control_cancel_request')
       return extra ? extra.control(data) : invalidate()
-    if (type === 'control_response') return reply(data)
     if (type === 'system') return system(data, subtype, session_id)
     if (type === 'rate_limit_event' && bound) return quota(data)
     if (!['stream_event', 'assistant', 'user', 'result'].includes(type)) return

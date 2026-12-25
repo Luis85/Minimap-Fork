@@ -17,7 +17,7 @@ import { refuse, type Refusal } from '../../shared/interactions/reasons'
 import type { InteractionTemplate, UserTemplateScope } from '../../shared/interactions/templates'
 import { checkTemplate, latestOf, MAX_USER_TEMPLATES } from '../../shared/interactions/templates/library'
 import { isRecord } from '../../shared/util/as-object'
-import type { ProfileDocument } from '../ports/interaction-profile'
+import type { ProfileDocument } from '../ports/profile-document'
 import { contentOf, writeFailure } from '../ports/stored-content'
 import type { EnvironmentFiles } from '../ports/environment-files'
 

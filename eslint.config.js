@@ -80,7 +80,9 @@ export const ownWindowKeys = [
   // Die Tasten der Tabs (app-rahmen/98): wie „Neues Terminal“ im Erfassen vor xterm.js, aus dem Register.
   'src/renderer/src/composables/use-tab-keys.ts',
   'src/renderer/src/composables/use-overlay-escape.ts',
-  'src/renderer/src/components/frame/TitleBarShell.vue'
+  'src/renderer/src/components/frame/TitleBarShell.vue',
+  // Kein Kürzel: ob der Nutzer gerade tippt, bevor ein Agent die Ansicht wechselt (agenten-zugriff/10).
+  'src/renderer/src/composables/use-calm-window.ts'
 ]
 const board = ['src/main/workflow/**', 'src/main/setup/**']
 const environmentFilesMessage =

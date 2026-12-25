@@ -51,7 +51,7 @@ function setup(initial: object) {
   } as const
   const policy = { available: async () => true, permissions: async () => ({}) }
   const none = undefined
-  const provider = nativeClaudeProvider(platform, policy, none, none, none, none, none, cliCallsOver(print))
+  const provider = nativeClaudeProvider(platform, policy, none, none, none, cliCallsOver(print))
   const events: NativeEvent[] = []
   async function connect() {
     const connected = await provider.connection()
