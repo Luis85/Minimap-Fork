@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T13:08:49Z",
+  "updated": "2026-12-25T13:10:46Z",
   "state": "arbeitet",
-  "doing": "schreibt die Entscheidung zum Kern ohne Fenster auf und bereitet minimap serve vor",
+  "doing": "repariert die Skripte für Pull Requests, die eine Umbenennung lahmgelegt hat, und schreibt die Entscheidung zum Kern ohne Fenster auf",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
   "progress": {
     "M1": {
@@ -40,6 +40,11 @@
     }
   ],
   "findings": [
+    {
+      "id": "STATIK-N1",
+      "state": "in Arbeit",
+      "branch": "pr-369/geteilte-domaene-12"
+    },
     {
       "id": "SPUR-N1",
       "state": "in Arbeit",
