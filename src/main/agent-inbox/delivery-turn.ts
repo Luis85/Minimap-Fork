@@ -27,6 +27,8 @@ export async function runInboxTurn(
     profile,
     controller: { signal }
   } = turn
+  // Der Notstopp kam zwischen Reservierung und Start: Der Turn endet abgebrochen, ohne dass der Anbieter ihn sieht.
+  if (signal.aborted) return { reason: 'canceled' }
   const bindSession = (sessionId: SessionId) => {
     turn.boundSessionId = sessionId
     callbacks.bound()
@@ -153,6 +155,8 @@ export interface DeliveryRuntime {
     row: Pick<DeliveryRecord, 'threadId' | 'messageId' | 'fingerprint' | 'checkout'>
   ): Promise<boolean>
   sessionBusy?(id: SessionId): Promise<boolean>
+  /** Läuft in diesem Ordner ein Notstopp, dessen Pause noch nicht gespeichert ist? Dann beginnt kein Turn. */
+  stopping?(root: AbsolutePath): boolean
   templateOf?(root: AbsolutePath, id: string): Promise<string | undefined>
   /** Rahmen und Abschnitte des Prompts in der Sprache der App (cli-aufrufe/18); ohne gelten die englischen Vorgaben. */
   promptText?: PromptTextOf

@@ -131,8 +131,13 @@ export function createDeliverySelection({ root, journal, runtime, input, enabled
     return runtime.dispatch?.begin(root, rows, deadline(rows, at).at, live)
   }
 
+  /** Ein Notstopp, dessen Pause noch nicht im Journal steht. */
+  const stopping = (): boolean => runtime.stopping?.(root) ?? false
+  /** Ob überhaupt etwas beginnen darf, noch vor Pause und Grenzen. */
+  const open = (): boolean => enabled() && !stopping()
+
   const kindOf = (row: DeliveryRecord): AgentProfile['provider'] =>
     input().profile(row.recipient)?.provider ?? 'claude-code'
 
-  return { kindOf, refusal, next, refreshed, current, running, expired, deadline, begin }
+  return { open, stopping, kindOf, refusal, next, refreshed, current, running, expired, deadline, begin }
 }

@@ -57,15 +57,18 @@ export function createDeliveryControls(parts: Controls) {
     })
   }
 
+  /**
+   * Der Notstopp bricht ab, bevor er sich in die Warteschlange stellt: Sie kann Sekunden stehen (AGENT-34). Was sie bis
+   * dahin noch startet, hält `stopping` der Zustellung zurück.
+   */
   function manage(command: ManageChain): Promise<DeliveryCommandResult> {
+    if (command.action === 'emergency') for (const turn of turns.values()) cancel(turn)
     return serial(async () => {
       const changes = controlChanges(journal, command, now())
       if (!changes) return { reason: 'invalid-transition' }
       const result = await saveChanges(changes)
-      for (const turn of turns.values()) {
-        if (command.action === 'emergency') cancel(turn)
-        else if (command.action === 'end' && inChain(turn, command.correlationId)) cancel(turn, command.correlationId)
-      }
+      if (command.action === 'end')
+        for (const turn of turns.values()) if (inChain(turn, command.correlationId)) cancel(turn, command.correlationId)
       return result
     })
   }
@@ -84,5 +87,5 @@ export function createDeliveryControls(parts: Controls) {
     })
   }
 
-  return { abort, control, configure, manage, pauseThread }
+  return { abort, cancel, control, configure, manage, pauseThread }
 }

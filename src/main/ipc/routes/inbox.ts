@@ -81,6 +81,17 @@ export function routeInbox(
     return root
   }
 
+  /**
+   * Der Notstopp fragt nicht erst nach dem Stamm: Der steht während eines Commits nicht fest, und Git kann dauern
+   * (AGENT-34). Einen Ordner, den dieses Fenster noch nicht verfolgt, nimmt ein zweiter Griff dazu.
+   */
+  async function stopAll(sender: Connection): Promise<DeliveryCommandResult> {
+    if (!delivery || !registry.environmentOf(sender)) return unavailable
+    const stopped = delivery.emergency()
+    if (deliverySubscriptions.find(scopeOf(sender))) return stopped
+    return (await followDelivery(sender)) ? delivery.emergency() : unavailable
+  }
+
   async function sameEnvironment(sender: Connection, root: AbsolutePath) {
     return !sender.isClosed() && (await rootOf(sender)) === root
   }
@@ -223,6 +234,7 @@ export function routeInbox(
       return root && delivery ? delivery.configure(root, settings) : unavailable
     },
     manageChain: async (command, sender) => {
+      if (command.action === 'emergency') return stopAll(sender)
       const root = await followDelivery(sender)
       return root && delivery ? delivery.manage(root, command) : unavailable
     },
