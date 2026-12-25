@@ -3,46 +3,106 @@ schema_version: 3
 id: "pr-feature-generierte-dateien-f86eddc"
 title: "Generierte Dateien: feste Orte, Aufräumen und eine Übersicht"
 stage: "in-development"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-25T20:54:47.352Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/generierte-dateien"
 base: "main"
 worktree: ".claude/worktrees/feature-generierte-dateien"
 created_at: "2026-12-25T20:54:47.352Z"
-updated_at: "2026-12-25T20:54:47.352Z"
-github: null
+updated_at: "2026-12-25T21:26:33.161Z"
+github:
+  number: 381
+  url: "https://github.com/MichaelKayos/Minimap/pull/381"
+  node_id: "PR_kwDOWAAyNc8AAAABaNVsrA"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-development"
+  milestone: null
+  head_sha: "af67d435c13186df39c76903cfb47ace178c2c65"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "clean"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 10
+    failing: 0
+    pending: 0
+    skipped: 38
+    failing_names: []
+  additions: 414
+  deletions: 33
+  changed_files: 31
+  commits: 2
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-25T21:03:45Z"
+  updated_at: "2026-12-25T21:26:32Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-25T21:26:33.161Z"
 ---
 
 # Generierte Dateien: feste Orte, Aufräumen und eine Übersicht
 
-`pr-feature-generierte-dateien-f86eddc` · noch nicht auf GitHub · Stufe: in-development
+`pr-feature-generierte-dateien-f86eddc` · [#381](https://github.com/MichaelKayos/Minimap/pull/381) · Stufe: in-development
 
 ## Worum es geht
 
-**Was:**
+**Was:** Alles, was unsere Werkzeuge erzeugen, hat einen festen Ort und eine Übersicht. Ein neuer Befehl zeigt, wie viel davon herumliegt, und löscht auf Wunsch das Alte.
 
-**Nutzen:**
+**Nutzen:** Bisher landeten Protokolle und Zwischenergebnisse dort, wo die jeweilige Session sie ablegte, und blieben unbemerkt liegen. Künftig weiß jede Session, wohin sie schreibt, und verirrte Protokolle fallen sofort auf.
 
-**Outcome:**
+**Outcome:** Annahme: In der Wurzel und neben den Worktrees sammeln sich keine Protokolle mehr. Erkennbar daran, dass `git status` dort nach einigen Wochen nichts Fremdes zeigt.
 
-**Vorhaben:**
+| Ort | Inhalt |
+| --- | --- |
+| `dist/` | nur noch Pakete der App |
+| `artifacts/` | Läufe, Berichte, Code-Dokumentation, Metriken |
+| `artifacts/logs/`, `artifacts/tmp/` | Protokolle und Zwischenergebnisse von Hand und von Agenten |
+
+**Vorhaben:** neben der Roadmap
 
 ## Tickets
 
+- `.scratch/infrastructure/issues/40-erzeugte-dateien.md` · im Nachprüfen
+
 ## Von Hand prüfen
 
+nichts
+
 ## Offen
+
+- `out*`, `coverage/`, `reports/` und die Zwischenspeicher bleiben in der Wurzel: CI, Paketbau und Tests hängen daran.
+- `*.log` ist nicht mehr überall ignoriert. Vorhandene Protokolle in einem Checkout erscheinen danach in `git status`.
+- Der Workflow der Metriken lief mit dem neuen Pfad noch nicht; der Befehl selbst schreibt dorthin.
+- Der erste E2E-Lauf nach dem Merge löscht alte `run-*`-Ordner über die letzten 10 hinaus.
 
 ## Änderungen
 
 <details>
 <summary>Für Reviewer</summary>
+
+- `scripts/lib/generated-files.mjs`: Liste der Ordner, Regel für Altes, Ordner je E2E-Lauf. `run.mjs`, `parallel.mjs` und `e2e-impact.mjs` nutzen sie.
+- `npm run clean` zeigt nur an; `-- --apply` löscht Altes unter `artifacts/e2e`, `logs`, `tmp` und `ci`, nie Pakete, Bauten oder Zwischenspeicher.
+- Code-Dokumentation und Metriken ziehen von `dist/` nach `artifacts/`, samt der beiden Workflows.
+- `tests/lint/erzeugte-dateien.test.ts` hält Git, oxlint, oxfmt, ESLint, Stryker und `ENVIRONMENT.md` gleich und verbietet Protokolle im Repository; er läuft in `check:push` mit.
+- `release/` ist aus den Ausschlusslisten entfernt, dorthin schreibt nichts.
+- `AGENTS.md` und die Aufträge für schreibende Unteragenten nennen die Orte.
 
 </details>
 
@@ -51,12 +111,17 @@ github: null
 <details>
 <summary>Checks auf dem letzten Commit</summary>
 
-- [ ] `npm run check:fast`
-- [ ] `node tests/e2e/run.mjs --affected`
-- [ ] `npm run quality:change`
+- [x] `npm run check:push`
+- [x] `npm run check:fast -- origin/main` (zwei Zeitüberschreitungen unter Last, einzeln wiederholt bestanden)
+- [x] `node tests/e2e/run.mjs --affected` (betrifft die ganze erste Stufe, in der CI bestanden)
+- [x] `npm run quality:change`
 - [ ] `CI grün` auf dem letzten Commit
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
 </details>
+
+<!-- minimap-pr: pr-feature-generierte-dateien-f86eddc -->
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 ## Kommentare
