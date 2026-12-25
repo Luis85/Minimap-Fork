@@ -69,6 +69,7 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | MERKMAL-1 (P1, M2), 2 (P2) | siehe `katalog-merkmale.md` | Bau Umbau | `pr-369/agenten-zugriff-40` | weg, `32f5f53b8` |
 | TICKETS96-1, 2 (P2) | siehe `tickets-96-97-und-haken-m1.md` | Rahmen, Art-Director | im Stand | weg |
 | TICKETS96-3 (P2) | erweiterungen/96 | Rahmen | `pr-369/befunde-96` `e72ce4839` | weg, darf gemergt werden |
+| KATALOG-1 (P1), 2, 3 (P2) | agenten-zugriff/39, siehe `katalog-befragen.md` | Umbau | nicht gemeldet | offen, KATALOG-1 hält 39 |
 | Planprüfung Rahmen: F1 mit P-5 (P0), P1 in 16 Themen | siehe `planpruefung-app-rahmen/README.md` | Art-Director | Plan auf `cb93f93a1` | offen |
 | DOKU-1 bis 3 (P2) | siehe `doku-buendel-und-einordnung-79.md` | Bau Umbau | `pr-369/git-21` | nachgeprüft auf `8dcc0b6a3`, darf gemergt werden |
 | DOKU-4 (P2) | agenten-zugriff/43 | Bau Umbau | `pr-369/git-21` | nachgeprüft auf `8dcc0b6a3`, darf gemergt werden |

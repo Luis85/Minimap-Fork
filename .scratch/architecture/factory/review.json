@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T15:05:13Z",
+  "updated": "2026-12-25T15:19:00Z",
   "state": "arbeitet",
   "doing": "prüft den App-Rahmen mit #351 auf dieser Maschine",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -221,6 +221,14 @@
       "package": "eigene-skripte",
       "severity": "P1",
       "title": "Minimap ohne Fenster lässt sich unter Windows und macOS nicht beenden, wenn ein geöffnetes Fenster minimiert ist, und sagt es nicht",
+      "owner": "umbau",
+      "state": "offen"
+    },
+    {
+      "id": "KATALOG-1",
+      "package": "stroeme",
+      "severity": "P1",
+      "title": "catalog.list löst ohne Stufe eine Anfrage an den Nutzer aus",
       "owner": "umbau",
       "state": "offen"
     }
