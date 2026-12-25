@@ -1,14 +1,15 @@
 /**
- * Liest Markdown mit YAML-Frontmatter sicher (ohne Aliase, Schlüssel einmalig, höchstens 64 KiB) und daraus ein
- * Agentenprofil (erweiterungen/08: zum Kern). Die Inbox liest ihre Gespräche und Nachrichten mit demselben Kopf.
- * Rein und ohne Node, weil das Projekt-Kit dieselben Funktionen bündelt (geteilte-domaene/13).
+ * Liest Markdown mit YAML-Frontmatter sicher (ohne Aliase, als Schlüssel höchstens flache Sammlungen, Schlüssel
+ * einmalig, höchstens 64 KiB; `readYamlHead`) und daraus ein Agentenprofil (erweiterungen/08: zum Kern). Die Inbox liest
+ * ihre Gespräche und Nachrichten mit demselben Kopf. Rein und ohne Node, weil das Projekt-Kit dieselben Funktionen
+ * bündelt (geteilte-domaene/13).
  */
 import * as v from 'valibot'
-import { parseDocument, visit } from 'yaml'
 import { renamedCapability } from '../agent-provider'
 import { splitHead } from '../frontmatter'
 import { isRecord } from '../util/as-object'
 import { compareText } from '../util/compare'
+import { readYamlHead } from '../yaml-head'
 import { agentProfileSchema, profileDocumentSchema, profileIdSchema, type AgentProfile } from './model'
 
 /** Warum ein Dokument nicht gelesen wurde. */
@@ -27,24 +28,11 @@ export function readFrontmatter<P extends { reason: string }>(
   if (new TextEncoder().encode(source).length > 65536) return { reason: 'too-large' }
   const head = splitHead(source)
   if (!head) return { reason: 'invalid-frontmatter' }
-  try {
-    const document = parseDocument(head.yaml, { schema: 'core', uniqueKeys: true })
-    if (document.errors.length || document.warnings.length) return { reason: 'invalid-frontmatter' }
-    let alias = false
-    visit(document, {
-      Alias() {
-        alias = true
-      }
-    })
-    if (alias) return { reason: 'invalid-frontmatter' }
-    const data: unknown = document.toJS({ maxAliasCount: 0 })
-    if (!isRecord(data)) return { reason: 'invalid-frontmatter' }
-    const problem = check(data)
-    if (problem) return problem
-    return { data, body: head.body.trimEnd() }
-  } catch {
-    return { reason: 'invalid-frontmatter' }
-  }
+  const data = readYamlHead(head.yaml)?.data
+  if (!isRecord(data)) return { reason: 'invalid-frontmatter' }
+  const problem = check(data)
+  if (problem) return problem
+  return { data, body: head.body.trimEnd() }
 }
 
 function profileVersion(data: Record<string, unknown>): FrontmatterProblem | undefined {
