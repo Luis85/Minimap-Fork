@@ -1,8 +1,9 @@
 /** Die Ansicht „Releases“ im Board, mit Epic, zwei Features, sechs Tickets und einem Stand der Release-Dateien. */
 import { flushPromises } from '@vue/test-utils'
 import { vi } from 'vitest'
-import type { ReleaseFile } from '@src/shared/releases/change'
-import type { ReleaseFolderProblem } from '@src/shared/releases/change'
+import { contract } from '@src/shared/contract'
+import type { ReleaseChange, ReleaseFile, ReleaseFolderProblem } from '@src/shared/releases/change'
+import { lineDiff } from '@src/shared/util/line-diff'
 import type { Language } from '@src/shared/i18n'
 import type { Ticket } from '@src/shared/workflow/model'
 import { feature, snapshot } from '@tests/unit/builders'
@@ -66,4 +67,28 @@ export async function openReleases(
   /** Der sichtbare Text mit einfachen Leerzeichen. */
   const textOf = (selector: string): string => wrapper.get(selector).text().replace(/\s+/g, ' ')
   return { ...mounted, send, showTickets, button, openPage, textOf }
+}
+
+const written = (value: unknown): string =>
+  typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value)
+
+/** Die Vorschau zeigt die geänderten Felder als neue Zeilen, „Speichern“ gelingt; sammelt, was geschrieben würde. */
+export function answerSaves(api: Awaited<ReturnType<typeof openReleases>>['api']): ReleaseChange[][] {
+  const saved: ReleaseChange[][] = []
+  api.answer(contract.releases.preview, (changes) => ({
+    diffs: changes.map((one) => ({
+      fileName: one.fileName,
+      diff: lineDiff(
+        '',
+        Object.entries(one.fields)
+          .map(([key, value]) => `${key}: ${written(value)}\n`)
+          .join('')
+      )
+    }))
+  }))
+  api.answer(contract.releases.save, (changes) => {
+    saved.push(changes)
+    return { ok: true }
+  })
+  return saved
 }

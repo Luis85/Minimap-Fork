@@ -2,6 +2,7 @@
 /** Der Fortschritt eines Releases oder eines Eintrags: ein Balken und dasselbe als Wort, mit den verworfenen (D12). */
 import type { TicketProgress } from '../../../../../shared/releases/scope'
 import { progressText } from '../../../workflow/releases-view'
+import ProgressBar from './ProgressBar.vue'
 
 defineProps<{
   progress: TicketProgress
@@ -12,9 +13,7 @@ defineProps<{
 
 <template>
   <div class="release-progress">
-    <span v-if="progress.total" class="bar" aria-hidden="true">
-      <span class="done" :style="{ width: `${(progress.done / progress.total) * 100}%` }"></span>
-    </span>
+    <ProgressBar v-if="progress.total" :done="progress.done" :total="progress.total" />
     <span class="words" :class="{ none: !progress.total }">{{ progressText(progress, empty) }}</span>
   </div>
 </template>
@@ -25,19 +24,6 @@ defineProps<{
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-}
-
-/* Erledigt in Nebelgrau wie beim Balken eines Features (`EpicStand.vue`): keine Statusfarbe für Tickets. */
-.bar {
-  display: flex;
-  height: 4px;
-  overflow: hidden;
-  background: var(--line);
-  border-radius: var(--radius-round);
-}
-
-.done {
-  background: var(--muted);
 }
 
 .words {

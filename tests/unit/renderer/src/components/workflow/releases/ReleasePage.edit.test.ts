@@ -4,11 +4,11 @@ import { describe, expect, it } from 'vitest'
 import { contract } from '@src/shared/contract'
 import type { ReleaseChange, ReleaseFile } from '@src/shared/releases/change'
 import type { Release } from '@src/shared/releases/model'
-import { lineDiff } from '@src/shared/util/line-diff'
 import { releaseFile } from '@tests/unit/release-builders'
 import { useWorkflowDialogsStore } from '@src/renderer/src/stores/workflow-dialogs'
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
 import { openPlanning } from './planning.testutil'
+import { answerSaves } from './releases.testutil'
 
 const fileOf = (fields: Partial<Release> = {}): ReleaseFile =>
   releaseFile({ version: '0.2.0', name: 'Bauernhof', plannedReleaseDate: '2027-01-15', ...fields })
@@ -18,22 +18,7 @@ const newer = (file: ReleaseFile): ReleaseFile => ({ ...file, hash: `neu-${file.
 async function openEdit(fields: Partial<Release> = {}) {
   const view = await openPlanning([fileOf(fields)])
   const { api, wrapper, button } = view
-  const saved: ReleaseChange[][] = []
-  api.answer(contract.releases.preview, (changes) => ({
-    diffs: changes.map((one) => ({
-      fileName: one.fileName,
-      diff: lineDiff(
-        '',
-        Object.entries(one.fields)
-          .map(([key, value]) => `${key}: ${String(value)}\n`)
-          .join('')
-      )
-    }))
-  }))
-  api.answer(contract.releases.save, (changes) => {
-    saved.push(changes)
-    return { ok: true }
-  })
+  const saved = answerSaves(api)
   await view.openPage(fields.status === 'cancelled')
   const name = () => wrapper.get<HTMLInputElement>('.release-form input[type="text"]')
   const date = () => wrapper.get<HTMLInputElement>('.release-form input[type="date"]')

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** „Speichern …“ auf der Seite eines Releases (D8): der Diff von Name, Zieldatum und Status in seiner Datei. */
+/** „Speichern …“ auf der Seite eines Releases (D8): der Diff seiner Datei mit allen Eingaben. */
 import { computed } from 'vue'
 import { useReleaseEditsStore } from '../../../stores/release-edits'
 import ReleaseDiffDialog from './ReleaseDiffDialog.vue'

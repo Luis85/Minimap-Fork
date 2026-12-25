@@ -1,4 +1,4 @@
-/** Texte der Ansicht „Releases“ im Feature Backlog (releases/04, 05, 07 bis 09). */
+/** Texte der Ansicht „Releases“ im Feature Backlog (releases/04, 05, 07 bis 10). */
 import type { ReleaseFolderProblem, ReleaseWriteReason } from '../../../releases/change'
 import type { ReleaseField, ReleaseInvalidReason, ReleaseStatus, ScopeEntry } from '../../../releases/model'
 
@@ -72,6 +72,16 @@ export const releases = {
     overdue: (days: number) => (days === 1 ? 'überfällig seit 1 Tag' : `überfällig seit ${days} Tagen`),
     blocked: (count: number) => `${count} blockiert`,
     shared: (count: number, releases: number) => `${count} in ${releases} Releases`
+  },
+  criteria: {
+    tab: 'Freigabe',
+    met: 'erfüllt',
+    open: 'offen',
+    sum: (met: number, total: number) => `${met} von ${total} erfüllt`,
+    none: 'Keine Freigabekriterien',
+    add: 'Kriterium hinzufügen …',
+    confirm: 'Kriterium hinzufügen',
+    remove: (title: string) => `${title} entfernen`
   },
   create: {
     title: 'Neues Release',

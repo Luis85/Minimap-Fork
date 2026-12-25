@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
- * Die Seite eines Releases: Kopf mit Version, Name, Status, Daten und Fortschritt, darunter die Risiken und der Umfang
- * mit seinen Tickets. Ein offenes Release lässt sich hier ändern, ein abgesagtes wieder planen (`ReleaseForm`); „Veröffentlichen …“
+ * Die Seite eines Releases: Kopf mit Version, Name, Status, Daten und Fortschritt, darunter die Reiter: „Umfang“ mit
+ * Risiken und Tickets, „Freigabe“ mit den Kriterien. Ein offenes Release lässt sich hier ändern, ein abgesagtes wieder planen (`ReleaseForm`); „Veröffentlichen …“
  * hält ein offenes fest (D9), danach zeigt es die ausgelieferten Tickets. Eine ungültige Datei zeigt nur ihren Grund.
  */
-import { computed, nextTick, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { isOpenRelease } from '../../../../../shared/releases/model'
 import { releaseProgress } from '../../../../../shared/releases/scope'
 import { useMessages } from '../../../composables/use-i18n'
@@ -12,6 +12,7 @@ import { useOpenFile } from '../../../composables/use-open-file'
 import { useReleaseEditsStore } from '../../../stores/release-edits'
 import { useWorkflowDialogsStore } from '../../../stores/workflow-dialogs'
 import { useWorkflowNavigationStore } from '../../../stores/workflow-navigation'
+import { criteriaView } from '../../../workflow/release-criteria'
 import {
   emptyWord,
   scopeCards,
@@ -21,12 +22,13 @@ import {
 } from '../../../workflow/releases-view'
 import AppIcon from '../../ui/AppIcon.vue'
 import LoadingNotice from '../../ui/LoadingNotice.vue'
+import ReleaseCriteria from './ReleaseCriteria.vue'
 import ReleaseFacts from './ReleaseFacts.vue'
 import ReleaseForm from './ReleaseForm.vue'
 import ReleaseProblems from './ReleaseProblems.vue'
 import ReleaseProgress from './ReleaseProgress.vue'
-import ReleaseRisks from './ReleaseRisks.vue'
-import ScopeRows from './ScopeRows.vue'
+import ReleaseScope from './ReleaseScope.vue'
+import ReleaseTabs from './ReleaseTabs.vue'
 
 const props = defineProps<{
   fileName: string
@@ -51,6 +53,17 @@ const scope = computed(() => {
   const cards = scopeCards(release.value, props.source)
   return { cards, progress: releaseProgress(release.value, props.source), empty: emptyWord(cards) }
 })
+const criteria = computed(() =>
+  release.value && props.source
+    ? criteriaView(edits.criteriaOf(props.fileName, release.value), props.source)
+    : undefined
+)
+
+const tab = ref<'scope' | 'criteria'>('scope')
+const tabs = computed(() => [
+  { key: 'scope' as const, label: words.value.page.scope },
+  { key: 'criteria' as const, label: words.value.criteria.tab, open: criteria.value?.open ?? 0 }
+])
 const version = computed(() =>
   invalid.value ? props.fileName : (release.value?.version ?? props.fileName.replace(/\.md$/, ''))
 )
@@ -91,20 +104,23 @@ watch(publishable, async (open) => {
       </template>
       <ReleaseProgress v-if="scope" class="progress" :progress="scope.progress" :empty="scope.empty" />
       <ReleaseProblems v-if="shown" :problems="shown.problems" />
+      <ReleaseTabs v-if="scope" v-model="tab" :tabs="tabs" />
     </header>
     <div class="body">
       <div v-if="invalid" class="invalid">
         <p><AppIcon name="warning" />{{ words.invalid[invalid.reason] }}</p>
         <button type="button" class="button" @click="openFile(invalid.path)">{{ words.openFile }}</button>
       </div>
-      <LoadingNotice v-else-if="!scope" :label="words.loading" />
-      <template v-else>
-        <ReleaseRisks v-if="release && source" :release="release" :source="source" />
-        <section v-if="scope.cards.length" class="scope" aria-labelledby="release-scope">
-          <h2 id="release-scope">{{ words.page.scope }}</h2>
-          <ScopeRows :cards="scope.cards" />
-        </section>
-      </template>
+      <div
+        v-else-if="shown && source && scope && criteria"
+        id="release-panel"
+        role="tabpanel"
+        :aria-labelledby="`release-tab-${tab}`"
+      >
+        <ReleaseScope v-if="tab === 'scope'" :release="shown.release" :source="source" :cards="scope.cards" />
+        <ReleaseCriteria v-else :entry="shown" :view="criteria" />
+      </div>
+      <LoadingNotice v-else :label="words.loading" />
     </div>
   </section>
 </template>
@@ -112,16 +128,6 @@ watch(publishable, async (open) => {
 <style scoped>
 .progress {
   width: min(100%, 520px);
-}
-
-.scope {
-  max-width: 860px;
-}
-
-.scope h2 {
-  margin: 0 0 8px;
-  font-size: var(--text-base);
-  font-weight: 700;
 }
 
 .invalid p {

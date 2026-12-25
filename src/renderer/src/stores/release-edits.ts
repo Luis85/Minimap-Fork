@@ -1,12 +1,12 @@
 /**
- * Die Eingaben auf den Seiten der Releases, je Datei (releases/08, D8): Name, Zieldatum und Status, die vom gelesenen
- * Stand abweichen. Nichts davon ist geschrieben; das tut `releases.save` nach dem Diff. Sie überstehen einen Wechsel
+ * Die Eingaben auf den Seiten der Releases, je Datei (releases/08 und 10, D8): Name, Zieldatum, Status und
+ * Freigabekriterien, die vom gelesenen Stand abweichen. Nichts davon ist geschrieben; das tut `releases.save` nach dem Diff. Sie überstehen einen Wechsel
  * der Ansicht und einen neuen Stand der Datei, nicht den Wechsel der Umgebung.
  */
 import { defineStore } from 'pinia'
 import { shallowRef, watch } from 'vue'
 import type { ReleaseFile } from '../../../shared/releases/change'
-import type { Release } from '../../../shared/releases/model'
+import type { Release, ReleaseCriterion } from '../../../shared/releases/model'
 import {
   detailChange,
   settledEdit,
@@ -31,6 +31,14 @@ export const useReleaseEditsStore = defineStore('release-edits', () => {
   function edit(fileName: string, step: ReleaseEdit, release: Release): void {
     edits.value = new Map(edits.value).set(fileName, withEdit(editOf(fileName), step, release))
   }
+
+  /** Die Freigabekriterien mit den Eingaben. */
+  const criteriaOf = (fileName: string, release: Release): readonly ReleaseCriterion[] =>
+    editOf(fileName).criteria?.to ?? release.criteria
+
+  /** Merkt die geänderte Liste der Freigabekriterien. */
+  const editCriteria = (fileName: string, to: readonly ReleaseCriterion[], release: Release): void =>
+    edit(fileName, { criteria: { from: release.criteria, to } }, release)
 
   /** „Verwerfen“: zurück zum gelesenen Stand. */
   function discard(fileName: string): void {
@@ -68,5 +76,5 @@ export const useReleaseEditsStore = defineStore('release-edits', () => {
     () => (edits.value = new Map())
   )
 
-  return { editOf, isEdited, edit, discard, changesOf }
+  return { editOf, isEdited, edit, criteriaOf, editCriteria, discard, changesOf }
 })
