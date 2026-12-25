@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T18:53:00Z",
+  "updated": "2026-12-25T18:57:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -91,8 +91,8 @@
     {
       "id": "rahmen-main-336",
       "review": {
-        "verdict": "hält",
-        "commit": "345d7c771483ad52b3a1e4e6ed9babae851bec3d"
+        "verdict": "frei",
+        "commit": "0c931073cbbbe1d33c4141b666a27ed2e333ae03"
       }
     },
     {
@@ -710,7 +710,7 @@
       "severity": "P1",
       "title": "Dialoge des Boards geben den Fokus nach dem Schließen nicht mehr zurück",
       "owner": "rahmen",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "RAHMEN336-2",
@@ -718,7 +718,7 @@
       "severity": "P2",
       "title": "Kriterium zu Entscheidung 126 gilt als erfüllt, ist aber gegenstandslos",
       "owner": "rahmen",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "RAHMEN336-3",
@@ -726,7 +726,7 @@
       "severity": "P2",
       "title": "Architektur nennt 29 Glieder je Store, view hat 30",
       "owner": "rahmen",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "RAHMEN336-4",
@@ -734,7 +734,7 @@
       "severity": "P2",
       "title": "Ticket 28 nennt drei statt vier Bereiche im Ribbon",
       "owner": "rahmen",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "QUALITAET-4",

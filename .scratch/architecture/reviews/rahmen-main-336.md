@@ -12,3 +12,12 @@ Geprüft am 25. Dezember 2026 auf `345d7c771483ad52b3a1e4e6ed9babae851bec3d` (`p
 **Hält stand:** Die Release-Seite antwortet wie auf `main` (zwölf Schritte und 7200 zufällige Vergleiche: Neustart, gelöscht, umbenannt, Wechsel der Umgebung, veraltete Antwort). Entscheidungen 125 bis 128 und die Kriterien in 23, 25 und 27 im Wortlaut von `aceba676f`. 357 von 357 Importen, 539 Importe der Rahmen-Stores (498 gelistet, 41 gemeldet), keine Liste durch das Paket gewachsen, keine `expect`-Zeile entfernt. Gegenproben zu den Listen und zu R-A13 werden rot. Nicht bestätigt: fehlender Weg für `answerReleases` in der Tabelle, weitere alte Zahlen (nennen ihren Stand).
 
 **Nicht geprüft:** laufende App, Windows, macOS, mehrere Fenster nur gelesen.
+
+## Nachprüfung auf `0c931073cbbbe1d33c4141b666a27ed2e333ae03`: mergebar
+
+Ein Commit auf `345d7c771`; geändert sind `WorkflowDialog.vue`, sein Test, drei Tickets und eine Zeile in `docs/architecture.md`.
+
+- **RAHMEN336-1 (P1) erledigt:** `WorkflowDialog` hat dieselbe Vorgabe `true` wie `ModalDialog`. Zwei neue Fälle, 22 Tests grün; mit der alten Fassung der Komponente wird der Fall „ohne Angabe“ rot. `returnFocus` als eigene Angabe reicht sonst kein Rahmen weiter; `DocumentRail` gibt `undefined`, dort gilt die Vorgabe.
+- **RAHMEN336-2, 3, 4 erledigt:** Kommentare in 27 und 28 und die Zahl 30 berichtigt. Entscheidung 126 und ihr Kriterium stehen unverändert; ob das Kriterium gegenstandslos ist, entscheidet der Nutzer. Bis dahin ist es nicht erfüllt.
+- **Selbst grün:** alle 1378 Regeltests, `quality:static`, `quality:change` gegen `b26e44f0d` ohne neuen Befund und ohne geschätzte CRAP-Treffer (357 Importe, 357 erlaubt), Typen der Oberfläche und der E2E.
+- **Nicht belegt:** CI auf diesem Commit. Der Lauf 51829941624 gilt für `43b358e91`, ohne diese Behebung. Nach `pr-357/stand` kommt der Stand erst mit grünem Lauf auf dem Prüfstand.
