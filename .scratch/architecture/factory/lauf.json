@@ -56,8 +56,8 @@
       "title": "Release Readiness",
       "session": "https://claude.ai/code/session_012v81oZqh1QauC4D2eqDhdo",
       "updated": "2026-12-25T14:24:46Z",
-      "state": "arbeitet",
-      "doing": "hat den ersten Meilenstein des App-Rahmens freigegeben; wartet auf den Schnitt des Umbaus"
+      "branch": "fork/pr-369/release",
+      "file": ".scratch/architecture/factory/release.json"
     }
   ],
   "packages": [
