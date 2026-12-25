@@ -48,7 +48,7 @@ Die Zahlen sind die des Auftrags; der Leitstand zählt neu. Nach workflow-board/
 | 7 | Merge-Koordinator für beide, CI | [session_012v81oZtAb8MVdqTe6VqRXa](https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa) |
 | 8 | Zweites Review, nur M2 des Umbaus (seit 18:13 UTC, auf „ja“ des Nutzers) | [session_012v81oZgi1TnNqAFCp8jAYm](https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm) |
 
-Dazu: die archivierte Elternsitzung [session_012v81oXLPL48AfY1fkizH6o](https://claude.ai/code/session_012v81oXLPL48AfY1fkizH6o) (erster Auftrag und die Erlaubnisse zum Fork) und die lokale Sitzung des Nutzers für die Übertragung, die auf sein grünes Licht wartet (Abschnitt 7). 2 bis 4 hat der Nutzer mit Prompts der Leitung selbst gestartet, 5 bis 7 die Leitung auf seinen Wunsch.
+Dazu: die archivierte Elternsitzung [session_012v81oXLPL48AfY1fkizH6o](https://claude.ai/code/session_012v81oXLPL48AfY1fkizH6o) (erster Auftrag und die Erlaubnisse zum Fork) und die lokale Sitzung des Nutzers für die Übertragung, die je Übertrag auf sein grünes Licht wartet (Abschnitt 7). 2 bis 4 hat der Nutzer mit Prompts der Leitung selbst gestartet, 5 bis 7 die Leitung auf seinen Wunsch.
 
 ## 3. Push-Ziele
 
@@ -220,7 +220,9 @@ Du bist die einzige Sitzung, die in pr-369/stand, pr-369/stand-m2 und pr-357/sta
 4. Die lokale Sitzung folgt `.scratch/architecture/reviews/uebertrag-369.md` auf `pr-369/release`: Commit an drei Stellen gleich, nichts geht verloren, `check:push`. Vor dem Push und vor dem Ändern der Beschreibung wartet sie auf sein Ja.
 5. Sie löst keinen Konflikt, ändert keinen Code, setzt nichts bereit, mergt nichts und schließt kein Ticket. Weicht etwas ab, hält sie an.
 
-Den Prompt dafür gab die Leitung dem Nutzer um 12:08; er steht im Chat der Sitzung 1, eine Fassung ohne Vorbereitung in `uebertrag-369.md`. Bis jetzt ist kein grünes Licht gegeben und nichts übertragen.
+Den Prompt dafür gab die Leitung dem Nutzer um 12:08; er steht im Chat der Sitzung 1, eine Fassung ohne Vorbereitung in `uebertrag-369.md`.
+
+**Stand 25.12.2026, 20:57 UTC:** M1 des Umbaus ist übertragen. Der Nutzer: „grünes licht wurde erteilt, m1 ist gepushed“. Nachgeprüft: `feature/zielarchitektur-umbau-tickets` im Hauptprojekt steht auf 4576046ce26124dd54c3928e0c73a1d461f89d09, „Entwurf grün“ besteht dort, #369 bleibt Entwurf. Damit endet die Ruhe für `main`, den Branch von #369 und `pr-369/stand`. Für den App-Rahmen und jeden weiteren Schnitt braucht es ein eigenes grünes Licht.
 
 ## 8. Leitstand und Laufdateien
 

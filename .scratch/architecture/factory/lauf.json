@@ -295,6 +295,18 @@
     {
       "id": "befunde-agent-stand",
       "title": "Mitgelieferter Agent nennt den wahren Grund"
+    },
+    {
+      "id": "rahmen-21",
+      "title": "App-Rahmen: Register für Ansichten der Erweiterungen"
+    },
+    {
+      "id": "befunde-akten",
+      "title": "Akten der Pull Requests ohne Datenverlust"
+    },
+    {
+      "id": "befunde-azure-lesen",
+      "title": "Backlog-Dateien halten Minimap nicht mehr an"
     }
   ],
   "findings": [
@@ -316,6 +328,13 @@
     }
   ],
   "questions": [
+    {
+      "id": "tempo-woche",
+      "short": "Tempo bis zum Ende der Woche",
+      "text": "Beim jetzigen Tempo ist die vereinbarte Grenze des Kontingents lange vor dem Zurücksetzen erreicht. Soll die Factory schnell weiterbauen und dann pausieren, oder langsamer über die Woche?",
+      "recommendation": "Schnell weiter, aber nur am zweiten Meilenstein des Umbaus und am App-Rahmen. An der Grenze wird Begonnenes fertig, Neues wartet.",
+      "why": "Die Menge an Arbeit bleibt ungefähr gleich, du bekommst sie nur früher. Der Nachteil: Danach bleibt bis zum Zurücksetzen nur ein kleiner Rest, auch für deine eigene Arbeit."
+    },
     {
       "id": "tabwechsel-ohne-frage",
       "short": "Ab wann fragt der Tabwechsel nicht mehr",
@@ -932,19 +951,21 @@
       "text": "Der erste Stand des Umbaus ist freigegeben. Darf die lokale Sitzung ihn auf den Pull Request #369 übertragen? Das grüne Licht gibst du ihr selbst, mit dem Commit aus dem Chat.",
       "recommendation": "Ja. Ein Klick hier genügt dafür nicht, der Satz gehört in die lokale Sitzung.",
       "why": "CI, Review und die drei Freigaben sind grün; bereit setzen und mergen bleibt später bei dir.",
-      "blocks": "den Übertrag und danach die Freigabe des App-Rahmens"
+      "blocks": "den Übertrag und danach die Freigabe des App-Rahmens",
+      "answer": "Grünes Licht ist erteilt, der Stand ist übertragen."
     }
   ],
   "summary": {
-    "updated": "2026-12-25T19:57:36Z",
-    "headline": "Der erste Stand des Umbaus ist freigegeben und wartet auf das grüne Licht zum Übertragen.",
+    "updated": "2026-12-25T20:58:19Z",
+    "headline": "Der erste Stand des Umbaus ist im Hauptprojekt.",
     "where": [
-      "CI, Review und die drei Freigaben zu Produkt, Bedienung und Architektur sind grün.",
-      "Am zweiten Meilenstein bauen beide Pull Requests weiter.",
-      "Ins Hauptprojekt überträgt die lokale Sitzung, erst nach dem grünen Licht."
+      "Der Pull Request #369 trägt den freigegebenen Stand, seine CI ist als Entwurf grün.",
+      "Der App-Rahmen wird jetzt auf diesen Stand abgeglichen und danach zur Freigabe geprüft.",
+      "Am zweiten Meilenstein bauen beide Pull Requests weiter."
     ],
     "stuck": [
-      "Schwere Fehler, die schon im Hauptprojekt stecken, sind beschrieben, aber noch nicht behoben. Die Freigabe nennt sie, sie halten sie nicht auf."
+      "Das Kontingent der Woche reicht beim jetzigen Tempo nicht bis zum Zurücksetzen.",
+      "Schwere Fehler, die schon im Hauptprojekt stecken, sind beschrieben, aber dort noch nicht behoben."
     ]
   },
   "strands": [
@@ -982,7 +1003,7 @@
         {
           "title": "2 · Minimap läuft ohne Fenster, Board über die Kommandozeile",
           "total": 37,
-          "built": 7,
+          "built": 8,
           "proven": 0,
           "delivered": 0,
           "tickets": [
@@ -1266,7 +1287,7 @@
             "id": "agenten-zugriff",
             "title": "Zugang für Agenten",
             "total": 33,
-            "built": 10
+            "built": 11
           },
           {
             "id": "sessions",
@@ -1506,17 +1527,18 @@
     }
   ],
   "recent": [
+    "Der erste Stand des Umbaus ist ins Hauptprojekt übertragen.",
     "Der erste Stand des Umbaus ist freigegeben: Produkt, Bedienung und Architektur sagen ja.",
     "Das Review hat den ersten Stand des Umbaus als Ganzes freigegeben.",
     "Sieben Antworten sind eingetragen und verteilt, damit ist keine Frage mehr offen.",
     "Der erste Stand des Umbaus ist eingefroren und in der CI grün.",
-    "Eine zweite Review-Sitzung nimmt dem Engpass beim Prüfen die Arbeit am zweiten Meilenstein ab.",
-    "Der erste Stand des Umbaus ist zusammengestellt und eingefroren."
+    "Eine zweite Review-Sitzung nimmt dem Engpass beim Prüfen die Arbeit am zweiten Meilenstein ab."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
     "agenten-zugriff/31": "2026-12-25T13:14:57Z",
     "agenten-zugriff/32": "2026-12-25T15:03:36Z",
+    "agenten-zugriff/33": "2026-12-25T20:17:44Z",
     "agenten-zugriff/34": "2026-12-25T15:07:31Z",
     "agenten-zugriff/37": "2026-12-25T11:09:56Z",
     "agenten-zugriff/38": "2026-12-25T15:07:32Z",
@@ -1586,6 +1608,13 @@
         "minutes": 10080,
         "at": "2026-12-25T18:50:18Z",
         "used": 3,
+        "resets": "2027-01-01T18:00:00Z"
+      },
+      {
+        "account": "Claude",
+        "minutes": 10080,
+        "at": "2026-12-25T20:49:31Z",
+        "used": 10,
         "resets": "2027-01-01T18:00:00Z"
       }
     ],
