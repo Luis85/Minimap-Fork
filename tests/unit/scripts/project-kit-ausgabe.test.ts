@@ -114,3 +114,31 @@ describe('Das Projekt-Kit in einem Projekt ohne Tickets', () => {
     expect((await inProject('stand')).exitCode).toBe(1)
   })
 })
+
+describe('Filter des Projekt-Kits', () => {
+  const data = (...args: string[]) => JSON.parse(run(...args, '--json').out)
+
+  it('board --spalte nimmt auch den angezeigten Namen', () => {
+    expect(data('board', '--spalte', 'bau').columns).toHaveLength(1)
+    for (const name of ['Im Bau', 'im bau'])
+      expect(run('board', '--spalte', name)).toEqual(run('board', '--spalte', 'bau'))
+    expect(run('board', '--spalte', 'Bau!').err).toContain('Spalten: offen, bau, fertig.')
+  })
+
+  it('prs --stufe nimmt auch den angezeigten Namen', () => {
+    expect(data('prs', '--stufe', 'in-development').pullRequests).toHaveLength(1)
+    for (const name of ['Entwicklung', 'entwicklung'])
+      expect(run('prs', '--stufe', name)).toEqual(run('prs', '--stufe', 'in-development'))
+    expect(run('prs', '--stufe', 'ohne Stufe')).toMatchObject({ exitCode: 0, out: expect.stringContaining('(0)') })
+  })
+
+  it('tickets nennt zu einem Status ohne Treffer die vorkommenden', () => {
+    expect(run('tickets', '--status', 'quatsch')).toMatchObject({
+      exitCode: 0,
+      out: '# Tickets (0)\n\nDen Status „quatsch“ hat kein Ticket. Es gibt: archived, claimed, needs-info, ready-for-agent, resolved.'
+    })
+    expect(run('tickets', 'lager', '--status', 'claimed').out).toContain('Es gibt: needs-info, ready-for-agent.')
+    // Den Status gibt es, nur kein blockiertes Ticket damit.
+    expect(run('tickets', '--status', 'claimed', '--blockiert').out).toBe('# Tickets (0)')
+  })
+})

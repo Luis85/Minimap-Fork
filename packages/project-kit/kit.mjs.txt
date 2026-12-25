@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: b16743b9bf23da4183d72dc3f418f75edbf337dfd66ee88211a8460786d48dc8
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 26b7ae2f38cfefb704265a4a476523b6aa5d0d53c4de921df790467970ae6768
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -9345,6 +9345,8 @@ function wrapped(text, indent = "") {
 	}
 	return lines;
 }
+/** Meint die Angabe diesen angezeigten Namen? Groß und klein zählt nicht. */
+const isNamed = (title, asked) => title.toLowerCase() === asked.toLowerCase();
 
 /** `agenten`: die Agentenprofile unter `.minimap/agents/`, nach derselben Regel wie in der Inbox der App. */
 const RIGHTS = {
@@ -11638,9 +11640,11 @@ const boardCommand = {
 		const [area] = call.args;
 		return withCards(files, area, (board, cards) => {
 			const wanted = call.text("spalte");
-			const shown = board.config.columns.filter(({ id }) => wanted === void 0 || id === wanted);
+			const all = board.config.columns;
+			const byId = all.filter(({ id }) => wanted === void 0 || id === wanted);
+			const shown = byId.length || wanted === void 0 ? byId : all.filter(({ title }) => isNamed(title, wanted));
 			if (!shown.length) {
-				const known = board.config.columns.map(({ id }) => id).join(", ");
+				const known = all.map(({ id }) => id).join(", ");
 				return notFound$1(board, `die Spalte „${wanted}“`, void 0, ` Spalten: ${known}.`);
 			}
 			const columns = shown.map(({ id, title }) => ({
@@ -11896,10 +11900,10 @@ const pullRequestsCommand = {
 	},
 	run(call, { files }) {
 		const wanted = call.text("stufe");
-		const stage = prStages.find((one) => one === wanted);
-		if (wanted !== void 0 && !stage) return { misuse: `Die Stufe „${wanted}“ gibt es nicht. Stufen: ${prStages.join(", ")}.` };
+		const stage = wanted === void 0 ? void 0 : prStages.find((one) => one === wanted) ?? [...prStages, null].find((one) => isNamed(stageTitle(one), wanted));
+		if (wanted !== void 0 && stage === void 0) return { misuse: `Die Stufe „${wanted}“ gibt es nicht. Stufen: ${prStages.join(", ")}.` };
 		const { pullRequests: all, problems } = readPullRequests(files);
-		const shown = all.filter((one) => (!stage || one.stage === stage) && (!call.has("offen") || one.state === "open"));
+		const shown = all.filter((one) => (stage === void 0 || one.stage === stage) && (!call.has("offen") || one.state === "open"));
 		const sync = lastSync(all);
 		return {
 			data: {
@@ -12146,14 +12150,17 @@ const ticketsCommand = {
 		blockiert: { type: "boolean" }
 	},
 	run: (call, { files }) => withCards(files, call.args[0], (board, all) => {
-		const status = call.text("status")?.toLowerCase();
-		const cards = all.filter((card) => (status === void 0 || card.status === status) && (!call.has("blockiert") || card.blockers.length > 0));
+		const status = call.text("status");
+		const inStatus = all.filter((card) => status === void 0 || isNamed(card.status, status) || isNamed(statusWord(card.status), status));
+		const cards = inStatus.filter(({ blockers }) => !call.has("blockiert") || blockers.length > 0);
+		const known = [...new Set(all.map((card) => statusWord(card.status)))].sort();
 		return {
 			data: { tickets: cards },
 			text: [
 				`# Tickets (${cards.length})`,
 				"",
 				...board.emptyNote,
+				...known.length && !inStatus.length ? [`Den Status „${status}“ hat kein Ticket. Es gibt: ${known.join(", ")}.`] : [],
 				...cards.map((card) => cardLine(card, statusWord(card.status), columnTitle(board, card.column)))
 			].join("\n"),
 			problems: board.problems,

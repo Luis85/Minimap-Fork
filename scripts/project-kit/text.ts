@@ -19,3 +19,6 @@ export function wrapped(text: string, indent = ''): string[] {
   }
   return lines
 }
+
+/** Meint die Angabe diesen angezeigten Namen? Groß und klein zählt nicht. */
+export const isNamed = (title: string, asked: string): boolean => title.toLowerCase() === asked.toLowerCase()
