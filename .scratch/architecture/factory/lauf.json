@@ -600,19 +600,41 @@
       "why": "Ein bestehender Test erwartet danach etwas anderes, und der Plan regelt das nicht. Es betrifft nur das Skript, nicht die App.",
       "blocks": "nur diese kleine Behebung",
       "answer": "Ja („ok“ im Chat, 25.12.)."
+    },
+    {
+      "id": "vorlagen-zeile-spaeter",
+      "short": "Eine Ausnahme fällt später",
+      "text": "Dein Plan will im ersten Schritt eine Ausnahme streichen: Der Rahmen kennt noch die Vorlagen der Autopiloten. Das geht aber erst, wenn Ticket 62 diese Vorlagen in die Workflows verschiebt. Darf die Ausnahme bis dahin bleiben?",
+      "recommendation": "Ja. Ticket 62 streicht sie dann, Ticket 21 wird ohne diesen Punkt fertig.",
+      "why": "Deine Entscheidung 80 nennt den ersten Schritt, darum fragen wir.",
+      "blocks": "ein Kriterium in Ticket 21, nicht den Bau"
+    },
+    {
+      "id": "leiser-wechsel-im-vertrag",
+      "short": "Leiser Wechsel im Vertrag",
+      "text": "Zeigt dir ein Agent eine Stelle, wechselt Minimap leise dorthin, ohne deinen Fokus zu nehmen. Die Sitzung hat diese Möglichkeit in den Vertrag der Ansichten aufgenommen (quiet). Passt das so?",
+      "recommendation": "Ja. Ohne sie verlöre der neue Rahmen ein Verhalten, das es im Hauptprojekt schon gibt.",
+      "blocks": "nichts, Ticket 25 baut danach"
+    },
+    {
+      "id": "ribbon-ohne-namen",
+      "short": "Ribbon kennt keine Bereiche mehr",
+      "text": "Der Rahmen nennt in der Reihenfolge des Ribbons noch drei Bereiche beim Namen, die Whiteboards kamen gerade dazu. Soll Ticket 28 verlangen, dass dort keiner mehr steht?",
+      "recommendation": "Ja. Sonst muss für jeden neuen Bereich mit eigenem Platz weiter der Rahmen geändert werden.",
+      "why": "Dafür braucht es einen allgemeinen Weg, deine gemerkte Reihenfolge zu übernehmen.",
+      "blocks": "ein Kriterium in Ticket 28"
     }
   ],
   "summary": {
-    "updated": "2026-12-25T16:01:37Z",
-    "headline": "Der erste Meilenstein ist bei beiden Pull Requests gebaut, beim App-Rahmen auch schon freigegeben.",
+    "updated": "2026-12-25T16:18:11Z",
+    "headline": "Der App-Rahmen ist frei zum Weiterbauen, beim Umbau fehlen noch letzte Behebungen zur Freigabe.",
     "where": [
-      "Beim Umbau fehlen zur Freigabe noch letzte Behebungen, danach die CI und die drei Urteile.",
-      "Am zweiten Meilenstein des Umbaus wird schon gebaut: Minimap läuft dann auch ohne Fenster.",
+      "Beim Umbau folgen auf die letzten Behebungen die CI und die drei Urteile.",
+      "Am zweiten Meilenstein bauen jetzt beide Pull Requests.",
       "Ins Hauptprojekt überträgt am Ende deine lokale Sitzung, auf dein grünes Licht."
     ],
     "stuck": [
-      "Der mitgelieferte Agent kann in einem seltenen Fall noch verstummen, ohne es zu sagen. Das hält den ersten Meilenstein auf und ist in Arbeit.",
-      "Beim App-Rahmen wartet alles Weitere auf dein Urteil in Ticket 15. Die Nachträge zu deinem Entwurf entstehen gerade; danach bist du dran."
+      "Der mitgelieferte Agent kann in einem seltenen Fall noch verstummen, ohne es zu sagen. Das hält den ersten Meilenstein des Umbaus auf und ist in Arbeit."
     ]
   },
   "strands": [
@@ -1174,12 +1196,12 @@
     }
   ],
   "recent": [
+    "Du hast den App-Rahmen freigegeben, der Bau der ersten Stufe beginnt.",
     "Der Leitstand zeigt jetzt, wie viel von deinem Kontingent verbraucht ist und wie weit es reicht.",
     "Minimaps Datenordner ist im Plan an einer Stelle für Agenten gesperrt, statt in vielen einzelnen Tickets.",
     "Fünf Lieferungen für den ersten Meilenstein passen im Probelauf zusammen.",
     "Alle sechs Sitzungen arbeiten nach den verbesserten Regeln aus der Recherche.",
-    "Fünf weitere Antworten von dir sind eingetragen.",
-    "Der Plan schützt persönliche Whiteboards jetzt auf allen gefundenen Wegen, auch bei Bildschirmfoto, Git und Suche."
+    "Fünf weitere Antworten von dir sind eingetragen."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
