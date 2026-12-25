@@ -51,16 +51,29 @@ const partsOf = (word: string): string[] =>
     .map((part) => nameIn(part).toLowerCase())
     .filter((part, at, all) => at === all.length - 1 || !/^pr-\d+$/u.test(part))
 
+type Split = (word: string) => string[]
+
+/** Ob es das Ticket `bereich/13` gibt. */
+export type IsTicket = (name: string) => boolean
+
 /** Was in einem Pfad auf den Bereich eines Tickets folgt: `/13`, `/13-ports` oder `/issues/13-ports.md`. */
-const TICKET = /^(?:issues\/)?#?\d{1,4}(?:[-/]|$)/u
+const TICKET = /^(?:issues\/)?#?(\d{1,4})(?:[-/]|$)/u
+/** Die Nummer, die in einem Pfad auf den Teil an dieser Stelle folgt. */
+const numberAfter = (at: number, all: readonly string[]): string | undefined =>
+  TICKET.exec(all.slice(at + 1, at + 3).join('/'))?.[1]
 /**
- * Ob ein Teil eines Pfads nur der Bereich eines Tickets ist, wie in `geteilte-domaene/13`. Endet er selbst auf eine Nummer, zählt der
- * Schrägstrich womöglich auf (`FACTORY-49/50`); dann gilt er weiter als Kennung.
+ * Ob ein Teil eines Pfads nur der Bereich eines Tickets ist, wie in `geteilte-domaene/13`. Das gilt nur, wenn es das Ticket gibt:
+ * `drucker/2` ist sonst eher der zweite Branch des Pakets `drucker`, und `FACTORY-49/50` zählt zwei Kennungen auf.
  */
-const isArea = (name: string, at: number, all: readonly string[]): boolean =>
-  !NUMBERED.test(name) && TICKET.test(all.slice(at + 1, at + 3).join('/'))
+function isArea(isTicket: IsTicket, name: string, at: number, all: readonly string[]): boolean {
+  const number = numberAfter(at, all)
+  return number !== undefined && isTicket(`${name}/${number}`)
+}
 /** Die Teile eines Pfads ohne die Bereiche seiner Tickets. */
-const withoutAreas = (word: string): string[] => partsOf(word).filter((...part) => !isArea(...part))
+const withoutAreas =
+  (isTicket: IsTicket): Split =>
+  (word) =>
+    partsOf(word).filter((...part) => !isArea(isTicket, ...part))
 
 /** Ein bloßes Wort zählt nur als Ende eines Pfads oder mit Bindestrich oder Ziffer. */
 const namesIn = (word: string, parts: readonly string[]): string[] =>
@@ -75,15 +88,15 @@ function spanIn(name: string): string[] {
 }
 
 /** Die Glieder einer Aufzählung in einem Wort: `K2/K3` liest sich wie `K2 / K3`. */
-const membersOf = (word: string): string[] =>
-  JOINING.test(word) ? [word] : partsOf(word).flatMap((part, at) => [...(at ? ['/'] : []), ...spanIn(part)])
+const membersOf = (word: string, split: Split): string[] =>
+  JOINING.test(word) ? [word] : split(word).flatMap((part, at) => [...(at ? ['/'] : []), ...spanIn(part)])
 
 /** `FACTORY 49` meint `FACTORY-49`. */
 const SPACED = /(?<![\p{L}\p{N}_./#-])(\p{Lu}{2,})[ :]+(?=\d)/gu
 
 /** Die Kennungen mit Nummer in einem Absatz; der letzte Vorsatz gilt weiter, auch wenn etwas dazwischensteht. */
-function numberedIn(words: readonly string[]): string[] {
-  const members = words.flatMap(membersOf)
+function numberedIn(words: readonly string[], split: Split): string[] {
+  const members = words.flatMap((word) => membersOf(word, split))
   const all: string[] = []
   let last: Last | undefined
   for (const [at, name] of members.entries()) {
@@ -97,26 +110,37 @@ function numberedIn(words: readonly string[]): string[] {
   return all
 }
 
-const idsOf = (text: string, split: (word: string) => string[]): string[] =>
+const idsOf = (text: string, split: Split): string[] =>
   paragraphsOf(text).flatMap((paragraph) => {
     const words = wordsOf(paragraph.replaceAll(SPACED, '$1-'))
-    return [...words.flatMap((word) => namesIn(word, split(word))), ...numberedIn(words)]
+    return [...words.flatMap((word) => namesIn(word, split(word))), ...numberedIn(words, split)]
   })
 
 /** Jede Kennung im Text, in der Form von `sameId`. */
 export const idsIn = (text: string): string[] => idsOf(text, partsOf)
 
-/** Wie `idsIn`, für die Namen von Paketen: `geteilte-domaene/13` nennt ein Ticket und nicht das Paket `geteilte-domaene`. */
-export const packagesIn = (text: string): string[] => idsOf(text, withoutAreas)
+/**
+ * Wie `idsIn`, für die Namen von Paketen: Gibt es das Ticket `geteilte-domaene/13`, nennt der Text dieses und nicht das Paket
+ * `geteilte-domaene`. Gibt es `drucker/2` nicht, zählt auch ein bloßes Wort davor.
+ */
+export const packagesIn = (text: string, isTicket: IsTicket): string[] => [
+  ...idsOf(text, withoutAreas(isTicket)),
+  ...wordsOf(text)
+    .flatMap((word) =>
+      partsOf(word).filter((name, at, all) => numberAfter(at, all) !== undefined && !isArea(isTicket, name, at, all))
+    )
+    .map(sameId)
+]
 
 /**
  * Jedes ganze Wort im Text außer den Bereichen von Tickets: So steht dort auch ein Paket, dessen Name ein gewöhnliches Wort ist, wie in
  * `drucker gemergt`.
  */
-export const wholeWordsIn = (text: string): string[] => wordsOf(text).flatMap(withoutAreas).map(sameId)
+export const wholeWordsIn = (text: string, isTicket: IsTicket): string[] =>
+  wordsOf(text).flatMap(withoutAreas(isTicket)).map(sameId)
 
 /** Die Bereiche, aus denen der Text Tickets nennt, in der Form von `sameId`. */
-export const areasIn = (text: string): string[] =>
+export const areasIn = (text: string, isTicket: IsTicket): string[] =>
   wordsOf(text)
-    .flatMap((word) => partsOf(word).filter(isArea))
+    .flatMap((word) => partsOf(word).filter((...part) => isArea(isTicket, ...part)))
     .map(sameId)

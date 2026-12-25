@@ -83,6 +83,9 @@ it.each<[string, string[], string[]]>([
   expect(outside.filter((id) => ids.includes(sameId(id)))).toEqual([])
 })
 
+/** Die Tickets, die es gibt. */
+const isTicket = (name: string): boolean => ['geteilte-domaene/13', 'phase-3/13'].includes(name)
+
 it.each([
   'geteilte-domaene/13: Ports',
   'geteilte-domaene/13-ports.',
@@ -94,9 +97,9 @@ it.each([
   '.scratch/geteilte-domaene/issues/13-ports.md',
   "Merge branch 'pr-12/geteilte-domaene/13'"
 ])('liest den Bereich eines Tickets nicht als Paket: „%s“', (text) => {
-  expect(packagesIn(text)).not.toContain('geteilte-domaene')
-  expect(wholeWordsIn(text)).not.toContain('geteilte-domaene')
-  expect(areasIn(text)).toContain('geteilte-domaene')
+  expect(packagesIn(text, isTicket)).not.toContain('geteilte-domaene')
+  expect(wholeWordsIn(text, isTicket)).not.toContain('geteilte-domaene')
+  expect(areasIn(text, isTicket)).toContain('geteilte-domaene')
 })
 
 it.each<[string, string]>([
@@ -104,11 +107,21 @@ it.each<[string, string]>([
   ["Merge branch 'pr-12/geteilte-domaene'", 'geteilte-domaene'],
   ['geteilte-domaene/13 und geteilte-domaene gemergt', 'geteilte-domaene'],
   ['wer/geteilte-domaene/ports', 'geteilte-domaene'],
-  // Endet der Name auf eine Nummer, zählt der Schrägstrich vielleicht zwei Pakete auf.
+  // Ohne ein solches Ticket ist es ein Branch des Pakets, oder der Schrägstrich zählt zwei Pakete auf.
+  ["Merge branch 'pr-12/drucker/2'", 'drucker'],
+  ["Merge branch 'pr-12/bon-druck/2-nachtrag'", 'bon-druck'],
+  ['geteilte-domaene/14 gemergt', 'geteilte-domaene'],
   ['phase-2/13 gemergt', 'phase-2']
 ])('liest eine eigene Nennung weiter als Paket: „%s“', (text, id) => {
-  expect(packagesIn(text)).toContain(id)
-  expect(wholeWordsIn(text)).toContain(id)
+  expect(packagesIn(text, isTicket)).toContain(id)
+  expect(wholeWordsIn(text, isTicket)).toContain(id)
+})
+
+it('liest auch einen Bereich, der auf eine Nummer endet, nicht als Paket', () => {
+  const text = 'phase-3/13 gemergt'
+  expect(packagesIn(text, isTicket)).not.toContain('phase-3')
+  expect(wholeWordsIn(text, isTicket)).not.toContain('phase-3')
+  expect(areasIn(text, isTicket)).toContain('phase-3')
 })
 
 it.each<[string, string[]]>([

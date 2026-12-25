@@ -180,7 +180,8 @@ function judged({ root, git }: CutRequest, commit: string, base: string, run: Ru
   const holding = holdingIn(run)
   const packs = packages.map((pack) => {
     const held = holding.filter((one) => one.package === pack.id).map(({ id }) => id)
-    return { id: pack.id, verdict: packCheck(git, commit, pack, evidence, held) }
+    const found = { held, isExamined: run.examined.has(pack.id) }
+    return { id: pack.id, verdict: packCheck(git, commit, pack, evidence, found) }
   })
   const beyond = packs.filter(({ verdict }) => verdict.place === 'nicht im Schnitt')
   const outside = new Set(beyond.map(({ id }) => id))

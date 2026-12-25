@@ -76,10 +76,10 @@ npm run leitstand -- paket bon --schnitt "ohne Ticket"
 npm run leitstand -- paket bon --schnitt außerhalb
 ```
 
-`ohne Ticket` sagt nicht, wo das Paket steckt. Es gilt darum nur, solange das Paket nicht begonnen ist: Die Laufdateien nennen weder `started` noch Prüfung, Freigabe oder Übertragung. Danach heißt das Paket `nicht geprüft`, bis sein Commit eingetragen ist (`--commit`) oder jemand für diesen Schnitt `außerhalb` setzt. `außerhalb` heißt: nicht in diesem Schnitt. Prüfe den Eintrag vor jedem Schnitt neu; der Hinweis „Nicht in diesem Commit“ nennt jedes Paket, das sich darauf stützt. `--schnitt ""` löscht ihn. Er ersetzt nur fehlende Tickets und zählt nicht, wenn
+`ohne Ticket` sagt nicht, wo das Paket steckt. Es gilt darum nur, solange das Paket nicht begonnen ist: Die Laufdateien nennen weder `started` (es gilt, sobald ein Eintrag es setzt) noch Prüfung, Freigabe, Übertragung oder einen Befund daran, auch keinen leichten oder erledigten. Danach heißt das Paket `nicht geprüft`, bis sein Commit eingetragen ist (`--commit`) oder jemand für diesen Schnitt `außerhalb` setzt. `außerhalb` heißt: nicht in diesem Schnitt. Prüfe den Eintrag vor jedem Schnitt neu; der Hinweis „Nicht in diesem Commit“ nennt jedes Paket, das sich darauf stützt. `--schnitt ""` löscht ihn. Er ersetzt nur fehlende Tickets und zählt nicht, wenn
 
 - das Paket Tickets oder einen Commit hat; der Hinweis sagt es dann dazu,
-- ein Betreff im Schnitt einen Branch nennt, der wie das Paket heißt: Dann gehört der Commit an das Paket. `geteilte-domaene/13` nennt ein Ticket des Bereichs und nicht das Paket `geteilte-domaene`,
+- ein Betreff im Schnitt einen Branch nennt, der wie das Paket heißt: Dann gehört der Commit an das Paket. `geteilte-domaene/13` nennt nicht das Paket `geteilte-domaene`, wenn es dieses Ticket im Stand oder in den Laufdateien gibt; sonst liest der Befehl es als Branch des Pakets, wie `drucker/2`,
 - ein P0 oder P1 dazu offen ist.
 
 Hängt an einem Paket ein offener P0 oder P1 und nennt die Laufdatei keinen Commit davon im Schnitt, heißt es außerdem `nicht geprüft`, sobald ein Commit im Schnitt
@@ -89,7 +89,7 @@ Hängt an einem Paket ein offener P0 oder P1 und nennt die Laufdatei keinen Comm
 - im Betreff den Namen des Pakets als ganzes Wort nennt (`drucker gemergt`),
 - einen Pull Request bringt, dessen Betreff kein Ticket nennt, das es im Stand oder in den Laufdateien gibt (`Bon drucken (#12)`, `Umstieg auf node/24 (#12)`). Das gilt auch, wenn er nur Text ändert; ausgenommen sind Commits, die nur Markdown unter `.scratch/` ändern. Ein Ticket nur im Text darunter genügt nicht.
 
-Heißt ein Paket ohne Tickets wie ein Bereich und nennt ein Betreff ein Ticket daraus, heißt es `nicht geprüft`, bis seine Tickets eingetragen sind oder, ohne offenen P0 oder P1, `außerhalb` gesetzt ist.
+Heißt ein Paket ohne Tickets wie ein Bereich und nennt ein Betreff ein vorhandenes Ticket daraus, heißt es `nicht geprüft`, bis seine Tickets eingetragen sind oder, ohne offenen P0 oder P1, `außerhalb` gesetzt ist.
 
 Das gilt auch, wenn die Laufdatei einen Commit außerhalb des Schnitts nennt: Nach einem Squash oder Rebase ist es der alte. Findet Git nichts davon, steht das Paket mit seinen Befunden im Hinweis.
 

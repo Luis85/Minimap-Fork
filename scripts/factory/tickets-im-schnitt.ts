@@ -25,10 +25,10 @@ export interface Evidence {
   namesFinding: (id: string) => boolean
   /**
    * Ob ein Betreff einen Branch nennt, der wie das Paket heißt; mit `anyWord` genügt der Name als ganzes Wort. Der Bereich eines
-   * Tickets zählt nicht.
+   * Tickets, das es gibt, zählt nicht.
    */
   namesPackage: (id: string, anyWord: boolean) => boolean
-  /** Ob ein Betreff ein Ticket aus einem Bereich nennt, der wie das Paket heißt. */
+  /** Ob ein Betreff ein Ticket nennt, das es gibt, aus einem Bereich, der wie das Paket heißt. */
   namesArea: (id: string) => boolean
   /** Ein Commit, der einen Pull Request bringt und im Betreff kein Ticket nennt, das es gibt. */
   nameless: () => string | undefined
@@ -128,17 +128,21 @@ function meansSame(named: string | undefined, title: string | undefined, titles:
 function boardAt(root: string, commit: string) {
   const repository = repositoryAt(root)
   const areas = grouped(repository.files(commit, '.scratch'), (path) => ticketLocation(path)?.feature.toLowerCase())
+  const placesOf = (id: string) => {
+    const { feature = '', number } = splitBlockerId(id)
+    return (areas.get(feature) ?? []).flatMap((path) => {
+      const at = ticketLocation(path)
+      return at?.number === number ? [{ path, file: at.file }] : []
+    })
+  }
   return {
     hasArea: (area: string): boolean => areas.has(area),
-    filesOf(id: string): TicketFile[] {
-      const { feature = '', number } = splitBlockerId(id)
-      return (areas.get(feature) ?? []).flatMap((path) => {
-        const at = ticketLocation(path)
-        if (at?.number !== number) return []
-        const ticket = readTicket(path as Ticket['path'], repository.read(commit, path) ?? '', '')
-        return [{ title: at.file.replace(/\.md$/iu, '').toLowerCase(), ticket }]
-      })
-    }
+    hasTicket: (id: string): boolean => placesOf(id).length > 0,
+    filesOf: (id: string): TicketFile[] =>
+      placesOf(id).map(({ path, file }) => ({
+        title: file.replace(/\.md$/iu, '').toLowerCase(),
+        ticket: readTicket(path as Ticket['path'], repository.read(commit, path) ?? '', '')
+      }))
   }
 }
 type Board = ReturnType<typeof boardAt>
@@ -185,11 +189,16 @@ function ticketsOf(board: Board, planned: readonly string[]) {
   const areas = new Set([...ids].map((id) => splitBlockerId(id).feature ?? ''))
   return {
     isArea: (area: string): boolean => board.hasArea(area) || areas.has(area),
+    /** Ob genau dieses Ticket im Stand oder in den Laufdateien steht; nur dann ist der Name davor sein Bereich und kein Paket. */
+    isTicket(name: string): boolean {
+      const { id } = nameOf(name) ?? {}
+      return id !== undefined && (ids.has(id) || board.hasTicket(id))
+    },
     /** Kennt der Stand den Bereich nicht, genügt er in den Laufdateien. */
     has(id: string): boolean {
       const area = splitBlockerId(id).feature ?? ''
       if (ids.has(id)) return true
-      return board.hasArea(area) ? board.filesOf(id).length > 0 : areas.has(area)
+      return board.hasArea(area) ? board.hasTicket(id) : areas.has(area)
     }
   }
 }
@@ -214,9 +223,9 @@ export function evidenceIn(
   const inSubjects = (read: (text: string) => string[]) => new Set(changes.flatMap(({ subject }) => read(subject)))
   const [findings, packages, words, areas] = [
     inSubjects(idsIn),
-    inSubjects(packagesIn),
-    inSubjects(wholeWordsIn),
-    inSubjects(areasIn)
+    inSubjects((text) => packagesIn(text, tickets.isTicket)),
+    inSubjects((text) => wholeWordsIn(text, tickets.isTicket)),
+    inSubjects((text) => areasIn(text, tickets.isTicket))
   ]
   const inBodies = new Set(changes.flatMap(({ body }) => idsIn(body)))
   return {

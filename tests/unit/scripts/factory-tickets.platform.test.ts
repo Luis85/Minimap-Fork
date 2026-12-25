@@ -169,6 +169,10 @@ describe.skipIf(process.platform === 'win32')('Pakete ohne eingetragenen Commit'
     ['04, 05 und 06 gemergt', /nennen kasse\/05;/],
     ['K1 bis 3 in den Umbau gemergt', /nennen K2;/],
     ["Merge branch 'pr-12/drucker'", /nennt drucker;/],
+    ["Merge branch 'pr-12/drucker/2'", /nennt drucker;/],
+    ["Merge branch 'pr-12/drucker/2-nachtrag'", /nennt drucker;/],
+    ["Merge branch 'pr-12/drucker/2026-12-25'", /nennt drucker;/],
+    ['drucker/2 gemergt', /nennt drucker;/],
     ['Bon drucken (#12)', /bringt einen Pull Request, der kein Ticket nennt/],
     ['Merge pull request #12 from wer/bon-2', /bringt einen Pull Request, der kein Ticket nennt/],
     ['Umstieg auf node/24 (#12)', /bringt einen Pull Request, der kein Ticket nennt/],
@@ -235,6 +239,7 @@ describe.skipIf(process.platform === 'win32')('Pakete ohne eingetragenen Commit'
     it.each([
       ["Merge branch 'pr-12/drucker'", { cutNote: 'außerhalb' }],
       ["Merge branch 'pr-12/drucker'", { tickets: ['kasse/05'] }],
+      ["Merge branch 'pr-12/drucker/2'", { tickets: ['kasse/05'] }],
       ['Bon drucken (#12)', { tickets: ['kasse/05'] }]
     ])('sucht es bei offenem P0 trotzdem in Git: %s, %j', (message, pack) => {
       expect(stale(message, pack).of('Paket drucker')[0]?.state).toBe('nicht geprüft')
@@ -244,7 +249,8 @@ describe.skipIf(process.platform === 'win32')('Pakete ohne eingetragenen Commit'
       const none = { findings: [] }
       expect(stale('Bon drucken', {}, none).result).toBe('bestanden')
       expect(stale("Merge branch 'pr-12/drucker-2'", {}, none).result).toBe('bestanden')
-      expect(stale("Merge branch 'pr-12/drucker'", {}, none).of('Paket drucker')[0]?.state).toBe('nicht geprüft')
+      for (const branch of ['pr-12/drucker', 'pr-12/drucker/2'])
+        expect(stale(`Merge branch '${branch}'`, {}, none).of('Paket drucker')[0]?.state).toBe('nicht geprüft')
     })
   })
 
@@ -289,15 +295,53 @@ describe.skipIf(process.platform === 'win32')('Pakete ohne eingetragenen Commit'
       })
     })
 
+    it.each([
+      { id: 'K7', severity: 'P1', state: 'erledigt' },
+      { id: 'K7', severity: 'P2', state: 'offen' }
+    ])('glaubt „ohne Ticket“ nicht, wenn es einen Befund daran gibt oder gab: %j', (finding) => {
+      const findings = [{ ...finding, package: 'drucker', title: 'Bon schief' }]
+      expect(after('drucker gemergt', CODE, { cutNote: 'ohne Ticket' }, { findings })).toMatchObject({
+        result: 'unvollständig',
+        pack: { state: 'nicht geprüft', text: expect.stringContaining('das Paket ist begonnen') }
+      })
+      const elsewhere = findings.map((one) => ({ ...one, package: 'offline' }))
+      expect(after('Bon', CODE, { cutNote: 'ohne Ticket' }, { findings: elsewhere }).result).toBe('bestanden')
+    })
+
+    it('hält ein Paket weiter für begonnen, wenn ein späterer Eintrag started:false sagt', () => {
+      const { at, commit } = cutWith(GREEN)
+      const { packages } = withFree(commit, { id: 'drucker', cutNote: 'ohne Ticket', started: true })
+      lead(at, { packages: [...packages, { id: 'drucker', started: false }] })
+      expect(look(at, commit, ['--laufdateien']).of('Paket drucker')[0]?.state).toBe('nicht geprüft')
+    })
+
+    it.each([
+      ['bon-druck', "Merge branch 'pr-12/bon-druck/2'"],
+      ['bon-druck', 'Merge pull request #12 from wer/bon-druck/2'],
+      ['drucker', "Merge branch 'pr-12/drucker/2'"]
+    ])(
+      'zählt er nicht, wenn ein Branch `<paket>/<nummer>` darin steckt und kein solches Ticket: %s, %s',
+      (id, message) => {
+        const { result, of } = after(message, CODE, { id, cutNote: 'außerhalb' }, { findings: [] })
+        expect([result, of(`Paket ${id}`)[0]?.state]).toEqual(['unvollständig', 'nicht geprüft'])
+      }
+    )
+
     describe('an einem Paket, das wie ein Bereich heißt', () => {
       const id = 'geteilte-domaene'
+      /** Mit den Tickets, die die Betreffe nennen. */
+      const AREA = {
+        ...CODE,
+        [`.scratch/${id}/issues/13-ports.md`]: '# Ports\n',
+        [`.scratch/${id}/issues/14-rest.md`]: '# Rest\n'
+      }
       const outside = { id, cutNote: 'außerhalb', started: true }
       const none = { findings: [] }
 
       it.each([`${id}/13: Ports`, `${id}/{13,14} gemergt`, `${id}/13-ports und 14`, `Merge branch 'pr-12/${id}/13'`])(
         'zählt er, wenn nur Tickets des Bereichs genannt sind: %s',
         (message) => {
-          const { exit, beyond } = after(message, CODE, outside, none)
+          const { exit, beyond } = after(message, AREA, outside, none)
           expect([exit, beyond]).toEqual([0, `${id} (laut Eintrag außerhalb)`])
         }
       )
@@ -305,7 +349,7 @@ describe.skipIf(process.platform === 'win32')('Pakete ohne eingetragenen Commit'
       it.each([`Merge branch 'pr-12/${id}'`, `${id}/13 und ${id} gemergt`])(
         'zählt er nicht, wenn das Paket selbst genannt ist: %s',
         (message) => {
-          const { exit, of } = after(message, CODE, outside, none)
+          const { exit, of } = after(message, AREA, outside, none)
           expect([exit, of(`Paket ${id}`)[0]?.state]).toEqual([1, 'nicht geprüft'])
         }
       )
@@ -315,7 +359,7 @@ describe.skipIf(process.platform === 'win32')('Pakete ohne eingetragenen Commit'
         at.git('switch', '-q', '-c', 'pr-12/alt')
         const old = at.commit({ 'src/alt.ts': 'export {}\n' }, 'Ports')
         at.git('switch', '-q', 'pr-12/stand')
-        const commit = at.commit(CODE, `${id}/13: Ports`)
+        const commit = at.commit(AREA, `${id}/13: Ports`)
         greenOn(at, commit)
         const judged = (pack: object, more: object = none) => {
           lead(at, { ...withFree(commit, { id, commit: old, ...pack }), ...more })

@@ -45,6 +45,10 @@ describe('Stufe eines Pakets', () => {
     ['übertragen', [built, file('review', FREE), file('release', pack({ release: RELEASED, delivered: 'abc1234' }))]]
   ])('ist %s', (expected, files) => expect(stage(...files)).toBe(expected))
 
+  it('bleibt „im Bau“, wenn eine spätere Datei started:false sagt', () => {
+    expect(stage(file('bau', pack({ started: true })), file('merge', pack({ started: false })))).toBe('im Bau')
+  })
+
   it('fällt zurück, wenn nach dem Urteil eine Behebung kam', () => {
     const later = see(file('bau', pack({ commit: 'def5678' })), file('review', FREE))
     expect(later.packages[0]).toMatchObject({ stage: 'gebaut', hold: 'neuer Stand, Prüfung steht aus' })

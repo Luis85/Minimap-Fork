@@ -20,9 +20,15 @@ const sameCommit = (a?: string | null, b?: string | null): boolean => !!a && !!b
 type WithFile = Extract<Department, DepartmentFile>
 const readable = (department: Department): department is WithFile => department.problem === undefined
 
+/** Ein Paket aus seinen Teilen. Begonnen bleibt es, sobald ein Teil es sagt: Ein späteres `false` nimmt das nicht zurück. */
+const packOf = (parts: readonly Pack[]): Pack => ({
+  ...joined(parts),
+  ...(parts.some(({ started }) => started) && { started: true })
+})
+
 /** Alle Pakete, jedes aus den Teilen, die die Dateien dazu liefern. */
 const packsOf = (run: Run, files: readonly WithFile[]): Pack[] =>
-  [...grouped([...run.packages, ...files.flatMap((file) => file.packages)], ({ id }) => id).values()].map(joined)
+  [...grouped([...run.packages, ...files.flatMap((file) => file.packages)], ({ id }) => id).values()].map(packOf)
 
 const isApproved = ({ review, commit }: Pack): boolean =>
   review?.verdict === 'frei' && sameCommit(review.commit, commit)
