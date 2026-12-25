@@ -3,6 +3,7 @@
  * hinter `/api/chat` und das Programm der Inbox sind simuliert. `model` antwortet je Anfrage.
  */
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
+import { realFolder } from '@src/main/adapters/node-files/real-folder'
 import { ollamaTurns, type OllamaTurnsDeps } from '@src/main/adapters/ollama/agent-turns'
 import type { ContextStore, OllamaContext } from '@src/main/adapters/ollama/context-store'
 import { ripgrepFolderSearch } from '@src/main/adapters/ripgrep/folder-search'
@@ -22,6 +23,8 @@ export type OllamaStep = OllamaAnswer | 'hang' | OllamaReason
 interface FakeTurnOptions {
   model: (request: OllamaChatRequest) => OllamaStep
   capabilities?: OllamaCapability[]
+  /** Die Ordner aus `core.hooksPath`. */
+  hooks?: string[]
   /** Das Programm der Inbox-Werkzeuge; ohne Angabe eines, das es gibt. */
   program?: string | undefined
 }
@@ -88,6 +91,8 @@ export function fakeOllamaTurns(options: FakeTurnOptions, patch: Partial<OllamaT
     files: environmentFiles,
     tools: turnTools({
       files: environmentFiles,
+      realFolder,
+      hooksFolders: async () => options.hooks ?? [],
       search: ripgrepFolderSearch,
       clients: inbox.clients,
       inboxProgram: async () => program

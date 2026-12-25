@@ -16,6 +16,8 @@ import {
 } from 'valibot'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import type { HostPlatform } from '../../ports/host-platform'
+import type { HooksFolders } from '../../ports/local-tools'
+import { hooksFoldersOn } from '../git-cli/hooks-folders'
 import { savedBackgroundOptions } from './background-options'
 
 const rules = optional(array(pipe(string(), maxLength(2048))))
@@ -34,13 +36,15 @@ const userPolicy = object({
 })
 
 type Places = Pick<HostPlatform, 'claudeDir' | 'managedSettingsDir'> &
-  Partial<Pick<HostPlatform, 'shellVariables' | 'id'>>
+  Partial<Pick<HostPlatform, 'shellVariables' | 'id' | 'runGit'>>
 
 export interface ClaudeTurnSettings {
   available(): Promise<boolean>
   /** Das mitgelieferte Programm für verwaltete MCP-Werkzeuge eines Zugs (`managedMcp`, heute das der Inbox). */
   managedMcpCommand?(): Promise<string | undefined>
   permissions(): Promise<object | undefined>
+  /** Die Ordner aus `core.hooksPath` im Arbeitsordner; dort schreibt kein Turn mit `workspace`. */
+  hooksFolders?: HooksFolders
   /** `modes`: die Modi des wirksamen Aufrufs von `claude.turn`, mit denen die Session gestartet sein darf. */
   savedBackgroundOptions?(attachId: string, sessionId: string, cwd: string, modes: readonly string[]): Promise<boolean>
 }
@@ -85,6 +89,7 @@ export function claudeTurnSettings(platform: Places): ClaudeTurnSettings {
   }
 
   return {
+    ...(platform.runGit && { hooksFolders: hooksFoldersOn({ runGit: platform.runGit }) }),
     managedMcpCommand: () => inboxProgram(platform.id),
     async savedBackgroundOptions(attachId, sessionId, cwd, modes) {
       const folder = await configDir()

@@ -17,7 +17,7 @@ export function codexAgent(
   calls: Pick<CliCalls, 'prepare' | 'programs'>,
   platform: PlatformId,
   promptText: PromptTextOf | undefined,
-  place: Pick<CodexTurnsDeps, 'home' | 'folderServer'>
+  place: Pick<CodexTurnsDeps, 'home' | 'folderServer' | 'hooksFolders'>
 ): CodexAgent {
   const account = codexAccount(calls)
   return {

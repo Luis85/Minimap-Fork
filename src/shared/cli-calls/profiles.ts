@@ -6,6 +6,7 @@
  * (`fixtures/cli-aufrufe/`). Einträge, die in `read-only` Schreiben sperren, sind `protocol` (Q16: nicht einstellbar);
  * die übrigen sind `policy` und lassen sich je Weg in `cli-calls.json` ändern (`profile-overrides.ts`, cli-aufrufe/29).
  */
+import { protectedRules } from '../local-agent/protected-entries'
 import type {
   CallValue,
   CallValues,
@@ -87,7 +88,11 @@ export const CLAUDE_CHAT_PROFILES: readonly ProfileEntry[] = fixedEntries(
 )
 
 /** Nur Arbeitsordner, in jedem Profil außer Turn-`full`. */
-const ownFolder = json({ blockReadsOutsideWorkingDirectories: true, blockWritesOutsideWorkingDirectories: true })
+const insideOnly = { blockReadsOutsideWorkingDirectories: true, blockWritesOutsideWorkingDirectories: true }
+const ownFolder = json(insideOnly)
+/** `workspace` im Turn: dazu die Einträge, die niemand ohne Aufsicht ändert; `hooks`: die aus `core.hooksPath`. */
+export const workspacePermissions = (hooks: readonly string[] = []): CallValue =>
+  json({ ...insideOnly, deny: protectedRules(hooks) })
 
 /**
  * Agenten-Turn Claude (`claude.turn`): `read-only`, `workspace`, `full` (niemand fragt im Turn). `full` nimmt die
@@ -97,7 +102,7 @@ export const CLAUDE_TURN_PROFILES: readonly ProfileEntry[] = [
   ...rows('read-only', { 'permission-mode': text('plan'), permissions: ownFolder, tools: text('Read,Glob,Grep') }),
   ...rows('workspace', {
     'permission-mode': text('acceptEdits'),
-    permissions: ownFolder,
+    permissions: workspacePermissions(),
     tools: text('Read,Glob,Grep,Edit,Write')
   }),
   ...rows('full', { 'permission-mode': text('dontAsk'), permissions: { source: 'user-rules' } })
@@ -217,7 +222,8 @@ export const CODEX_CHAT_PROFILES: readonly ProfileEntry[] = fixed([
  * `read-only` und `workspace` ohne Shell (agent-inbox/17): Erlaubnisregeln des Nutzers führten Befehle außerhalb der
  * Sandbox aus, und die Sandbox von Codex begrenzt das Lesen nicht. Lesen, Finden und Suchen gibt stattdessen der
  * MCP-Server „folder“, nur im Ordner. Auch ab, was Claude in diesen Profilen nicht hat: Unteragenten, Ziele, Bilder
- * erzeugen, Skills (sie liegen außerhalb des Ordners).
+ * erzeugen, Skills (sie liegen außerhalb des Ordners). Auch in `workspace` schreibt nur dieser Server: Die Sandbox ließe
+ * Codex mit `apply_patch` Dateien ändern, die später Code ausführen, und kennt dafür keine eigene Grenze (agent-inbox/61).
  */
 const folderToolsOnly = (profile: ProfileId) =>
   rows(
@@ -254,7 +260,7 @@ const inboxSandbox = (profile: ProfileId, turn: object) =>
 export const CODEX_TURN_PROFILES: readonly ProfileEntry[] = fixed([
   ...inboxSandbox('read-only', readOnlySandbox),
   ...folderToolsOnly('read-only'),
-  ...inboxSandbox('workspace', writeSandbox),
+  ...inboxSandbox('workspace', readOnlySandbox),
   ...folderToolsOnly('workspace'),
   ...inboxSandbox('full', writeSandbox)
 ])

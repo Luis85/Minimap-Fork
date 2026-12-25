@@ -236,7 +236,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       })
       // Eigene MCP-Server nur aus Minimaps Einstellungen (ollama-integration/11, G12); sie enden mit der App.
       const foreign = foreignServers(mcpClientsOn(platform), settings ? ollamaMcpServers(settings) : () => [])
-      const ollama = ollamaParts(platform.id, appFiles, settings, localTools, foreign, promptText)
+      const ollama = ollamaParts(platform, appFiles, settings, localTools, foreign, promptText)
       return {
         accounts,
         agentProvider: claude,
@@ -269,7 +269,7 @@ export function directTerminalOn(
   return {
     directTerminal: (settings, calls) => codexTerminal(settings, calls, platform.id),
     codexAgent: (calls, promptText, appFiles) =>
-      codexAgent(calls, platform.id, promptText, codexTurnPlace(appFiles, platform.id, mainEntry))
+      codexAgent(calls, platform.id, promptText, codexTurnPlace(appFiles, platform, mainEntry))
   }
 }
 

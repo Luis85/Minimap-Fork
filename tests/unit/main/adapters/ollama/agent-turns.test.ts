@@ -83,7 +83,7 @@ describe('Verlauf', () => {
 
   it('behält einen Verlauf nicht, der das Fenster zur Hälfte füllt', async () => {
     const fake = scripted([{ ...(done as object), promptTokens: 5000 }])
-    expect((await run(fake)).at(-1)).toMatchObject({ kind: 'result' })
+    expect((await run(fake)).at(-1)).toMatchObject({ kind: 'result', sessionEnded: true })
     expect(fake.contexts.size).toBe(0)
   })
 
@@ -116,11 +116,11 @@ describe('Rechte', () => {
     else expect(existsSync(join(folder, path))).toBe(false)
   })
 
-  it('bietet in read-only kein Schreiben an; ein Versuch fragt den Menschen', async () => {
+  it('bietet in read-only kein Schreiben an; nach einem Versuch geht der Turn weiter', async () => {
     const fake = scripted([call('write_file', { path: 'neu.md', content: 'Neu' })])
     const events = await run(fake, { capabilityProfile: 'read-only' })
     expect(toolsOf(fake.requests[0])).not.toContain('write_file')
-    expect(events.at(-1)).toEqual(fails('permission-required'))
+    expect(events.at(-1)).toMatchObject({ kind: 'result' })
     expect(existsSync(join(folder, 'neu.md'))).toBe(false)
   })
 
@@ -190,7 +190,68 @@ describe('Gründe', () => {
   })
 })
 
+describe('Fenster', () => {
+  /** Ein Modell, dessen Tokens aus der Länge der Nachrichten kommen, wie bei Quelltext mit Zeilennummern. */
+  const tokensOf = (request: OllamaChatRequest) =>
+    Math.ceil(request.messages.reduce((sum, { content }) => sum + content.length, 0) / 3) + 600
+
+  it('liest eine Datei mit 2000 Zeilen bei num_ctx 8192 in Stücken, ohne den Turn zu verlieren', async () => {
+    const lines = Array.from({ length: 2000 }, (_, index) => `const wert${index + 1} = berechne(${index + 1})`)
+    await writeFile(join(folder, 'lang.ts'), lines.join('\n'))
+    const fake = fakeOllamaTurns({
+      model(request) {
+        const promptTokens = tokensOf(request)
+        const last = request.messages.at(-1)!
+        const next = /offset=(\d+)/.exec(last.content)?.[1]
+        const reads = request.messages.filter(({ role }) => role === 'tool').length
+        if (last.role === 'tool' && reads >= 4) return { ...(done as object), promptTokens }
+        const offset = next === undefined ? {} : { offset: Number(next) }
+        return { calls: [{ name: 'read_file', arguments: { path: 'lang.ts', ...offset } }], promptTokens }
+      }
+    })
+    const events = await run(fake)
+    expect(events.at(-1)).toMatchObject({ kind: 'result' })
+    const results = fake.requests.at(-1)!.messages.filter(({ role }) => role === 'tool')
+    expect(results[0]!.content).toMatch(/^1\tconst wert1 /)
+    expect(results[0]!.content.length).toBeLessThan(8192)
+    expect(Number(/offset=(\d+)/.exec(results[1]!.content)![1])).toBeGreaterThan(
+      Number(/offset=(\d+)/.exec(results[0]!.content)![1])
+    )
+    for (const request of fake.requests) expect(tokensOf(request)).toBeLessThan(8192 * 0.85)
+  })
+
+  it('kürzt auch eine Suche und eine Antwort der Inbox', async () => {
+    await writeFile(join(folder, 'viel.txt'), 'nadel im heuhaufen\n'.repeat(3000))
+    const fake = scripted([call('grep', { pattern: 'nadel' })])
+    expect((await run(fake)).at(-1)).toMatchObject({ kind: 'result' })
+    expect(fake.requests[1]!.messages.at(-1)!.content.length).toBeLessThan(6000)
+  })
+
+  it('meldet nach einem vollen Fenster die Session als beendet', async () => {
+    const fake = scripted([{ ...(call('read_file', { path: 'plan.md' }) as object), promptTokens: 8000 }])
+    expect((await run(fake)).at(-1)).toEqual({ kind: 'failure', reason: 'too-large', sessionEnded: true })
+  })
+})
+
 describe('Entscheidung', () => {
+  it.each<[OllamaStep, TurnFailureReason]>([
+    ['server-gone', 'unclear'],
+    ['rate-limited', 'rate-limited'],
+    ['signed-out', 'signed-out'],
+    [{ text: 'wieder Prosa' }, 'invalid-result'],
+    [{ text: 'wieder Prosa', promptTokens: 8000 }, 'too-large']
+  ])('nennt den Grund, wenn die Nachfrage an %o scheitert', async (step, reason) => {
+    expect((await run(scripted([{ text: 'Prosa.' }, step]))).at(-1)).toEqual(fails(reason))
+  })
+
+  it('zählt die Tokens der Nachfrage mit', async () => {
+    const events = await run(scripted([{ text: 'Prosa.', promptTokens: 50 }]))
+    expect(events.filter(({ kind }) => kind === 'usage')).toEqual([
+      { kind: 'usage', inputTokens: 50, outputTokens: 10 },
+      { kind: 'usage', inputTokens: 100, outputTokens: 10 }
+    ])
+  })
+
   it('fragt nach Prosa einmal in fester Form nach, ohne Werkzeuge', async () => {
     const fake = scripted([{ text: 'Das ist erledigt.' }])
     expect((await run(fake)).at(-1)).toMatchObject({ kind: 'result', decision: { kind: 'reply', body: 'Fertig' } })

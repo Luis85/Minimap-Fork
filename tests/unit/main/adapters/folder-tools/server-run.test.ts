@@ -3,10 +3,10 @@ import { mkdtemp, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
-import { afterAll, beforeAll, expect, it } from 'vitest'
+import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import { runFolderToolsServer } from '@src/main/adapters/folder-tools/server-run'
 import type { ToolListing, ToolRegistry, ToolStep } from '@src/main/ports/local-tools'
-import { FOLDER_SERVER_VARIABLE } from '@src/shared/mcp/folder-server'
+import { FOLDER_SERVER_VARIABLE, FOLDER_SERVER_WRITES } from '@src/shared/mcp/folder-server'
 
 let folder: string
 beforeAll(async () => {
@@ -39,8 +39,10 @@ async function served(env: Record<string, string>, ...calls: { method: string; p
   }
   const stdin = new PassThrough()
   const lines: string[] = []
-  const done = runFolderToolsServer({ env, stdin, write: (text) => void lines.push(text) }, registry)
+  const done = runFolderToolsServer({ env, stdin, write: (text) => void lines.push(text) }, () => registry)
   calls.forEach((message, id) => stdin.write(JSON.stringify({ jsonrpc: '2.0', id, ...message }) + '\n'))
+  // Das Ende der Eingabe bricht ab, was noch läuft; der Client wartet vorher auf seine Antworten.
+  await Promise.race([done, vi.waitFor(() => expect(lines).toHaveLength(calls.length))])
   stdin.end()
   await done
   return { seen, answers: lines.map((line) => JSON.parse(line).result) }
@@ -86,3 +88,77 @@ it.each([{}, { [FOLDER_SERVER_VARIABLE]: join(tmpdir(), 'gibt-es-nicht-4711') }]
     expect((await served(env, { method: 'initialize' })).answers).toEqual([])
   }
 )
+
+it.each([
+  ['[]', []],
+  ['["hooks"]', ['hooks']],
+  [undefined, undefined],
+  ['ja', undefined],
+  ['{}', undefined]
+])('%s schaltet das Schreiben mit %o', async (value, hooks) => {
+  const seen: unknown[] = []
+  const stdin = new PassThrough()
+  const env = { [FOLDER_SERVER_VARIABLE]: folder, ...(value !== undefined && { [FOLDER_SERVER_WRITES]: value }) }
+  const done = runFolderToolsServer({ env, stdin, write: () => {} }, (given) => {
+    seen.push(given)
+    return { list: () => [], call: async () => steps['grep']! }
+  })
+  stdin.end()
+  await done
+  expect(seen).toEqual([hooks])
+})
+
+/** Ein Server mit einem Werkzeug, das erst endet, wenn der Test es sagt; `writes` macht es zum schreibenden. */
+function slow(writes: boolean, callMs?: number) {
+  let finish: (step: ToolStep) => void = () => {}
+  const stdin = new PassThrough()
+  const lines: string[] = []
+  const registry: ToolRegistry = {
+    list: () => [{ ...listing('werkzeug', 'none'), ...(writes && { writes: true as const }) }],
+    call: () => new Promise((resolve) => (finish = resolve))
+  }
+  const env = { [FOLDER_SERVER_VARIABLE]: folder }
+  const done = runFolderToolsServer(
+    { env, stdin, write: (text) => void lines.push(text) },
+    () => registry,
+    ...(callMs === undefined ? [] : [callMs])
+  )
+  const send = (message: object) => stdin.write(JSON.stringify({ jsonrpc: '2.0', ...message }) + '\n')
+  send({ id: 7, ...tool('werkzeug') })
+  return { stdin, lines, done, send, finish: () => finish(steps['read_file']!) }
+}
+
+it('beendet einen Aufruf mit seiner Frist und nennt den Grund', async () => {
+  const { lines, stdin, done } = slow(false, 30)
+  await expect.poll(() => lines.join('')).toContain('"reason":"timeout"')
+  stdin.end()
+  await done
+})
+
+it('bricht einen Aufruf ab, den der Client absagt', async () => {
+  const { lines, stdin, done, send } = slow(false)
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  send({ method: 'notifications/cancelled', params: { requestId: 7 } })
+  await expect.poll(() => lines.join('')).toContain('"reason":"aborted"')
+  stdin.end()
+  await done
+})
+
+it('endet mit der Eingabe, auch wenn ein Aufruf noch läuft', async () => {
+  const { stdin, done } = slow(false)
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  stdin.end()
+  await done
+})
+
+it('meldet ein begonnenes Schreiben mit seinem Ergebnis, nicht als abgebrochen', async () => {
+  const { lines, stdin, done, send, finish } = slow(true)
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  send({ method: 'notifications/cancelled', params: { requestId: 7 } })
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  expect(lines).toEqual([])
+  finish()
+  stdin.end()
+  await done
+  expect(lines.join('')).toContain('eins')
+})

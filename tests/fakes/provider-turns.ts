@@ -7,6 +7,7 @@
 import { randomUUID } from 'node:crypto'
 import { claudeTurns } from '@src/main/adapters/claude-provider/turns'
 import { geminiTurns } from '@src/main/adapters/gemini-provider/turns'
+import { turnStore } from '@src/main/adapters/ollama/context-store'
 import type { AgentTurns } from '@src/main/ports/agent-provider'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 import { cliCallsOver } from './cli-calls'
@@ -113,25 +114,29 @@ function codexBench(model: Model): ProviderBench {
   }
 }
 
-function ollamaBench(model: Model): ProviderBench {
+/** `folder`: Die Verläufe liegen dort in echten Dateien statt im Speicher und überleben einen Absturz. */
+function ollamaBench(model: Model, folder?: string): ProviderBench {
   const seen: SeenTurn[] = []
   /** Der laufende Turn und was sein Modell tut; jede weitere Anfrage desselben Turns antwortet gleich. */
   let turn: SeenTurn | undefined
   let step: ModelStep = 'crash'
-  const ollama = fakeOllamaTurns({
-    model({ messages }): OllamaStep {
-      const last = messages.at(-1)!
-      if (turn && !seen.includes(turn)) {
-        turn.text = last.content
-        seen.push(turn)
-        step = model(turn)
-        if (step === 'permission') return { calls: [{ name: 'read_file', arguments: { path: '../geheim.txt' } }] }
+  const ollama = fakeOllamaTurns(
+    {
+      model({ messages }): OllamaStep {
+        const last = messages.at(-1)!
+        if (turn && !seen.includes(turn)) {
+          turn.text = last.content
+          seen.push(turn)
+          step = model(turn)
+          if (step === 'permission') return { calls: [{ name: 'read_file', arguments: { path: '../geheim.txt' } }] }
+        }
+        if (step === 'permission') return { text: '{"kind":"no_reply"}' }
+        if (step === 'crash') return 'server-gone'
+        return typeof step === 'string' ? step : { text: JSON.stringify(step) }
       }
-      if (step === 'permission') return { text: '{"kind":"no_reply"}' }
-      if (step === 'crash') return 'server-gone'
-      return typeof step === 'string' ? step : { text: JSON.stringify(step) }
-    }
-  })
+    },
+    folder === undefined ? {} : { store: turnStore(folder) }
+  )
   return {
     turns: {
       startTurn(input, signal) {

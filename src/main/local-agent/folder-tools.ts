@@ -11,7 +11,7 @@ import { sniffImageType } from '../../shared/workflow/images'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { FolderSearch, FolderSearchEnd } from '../ports/folder-search'
 import { ownTool } from './own-tool'
-import { entryOf } from './paths'
+import { entryIn } from './paths'
 import { listDirTool, readFileTool } from './read-tools'
 import { refusedStep, resultStep, type LocalTool } from './registry'
 import { collect, foundStep, matchLine, searchPlace } from './search-place'
@@ -29,7 +29,7 @@ const SEARCH_REASONS = {
 
 const findFilesTool = ({ files, search }: FolderPorts): LocalTool =>
   ownTool('find_files', 'none', async ({ pattern, path = '' }, context) => {
-    const place = await searchPlace(files, context.folder, path)
+    const place = await searchPlace(files, context, path)
     if ('reason' in place) return refusedStep(place.reason)
     const { end, kept, more } = await collect<{ path: string }, FolderSearchEnd>(
       { place, signal: context.signal, most: FOLDER_TOOL_LIMITS.files },
@@ -49,7 +49,7 @@ const findFilesTool = ({ files, search }: FolderPorts): LocalTool =>
 
 const grepTool = ({ files, search }: FolderPorts): LocalTool =>
   ownTool('grep', 'none', async ({ pattern, path = '', glob, ignore_case: ignoreCase = false }, context) => {
-    const place = await searchPlace(files, context.folder, path)
+    const place = await searchPlace(files, context, path)
     if ('reason' in place) return refusedStep(place.reason)
     const { end, kept, more } = await collect<TextLineMatch, FolderSearchEnd>(
       { place, signal: context.signal, most: FOLDER_TOOL_LIMITS.matches },
@@ -74,8 +74,9 @@ const grepTool = ({ files, search }: FolderPorts): LocalTool =>
 
 /** Der Typ kommt aus den ersten Bytes, nicht aus der Endung. */
 const viewImageTool = ({ files }: FolderPorts): LocalTool =>
-  ownTool('view_image', 'none', async ({ path }, { folder }) => {
-    const entry = entryOf(folder, path, false)
+  ownTool('view_image', 'none', async ({ path }, context) => {
+    const { folder } = context
+    const entry = entryIn(context, path)
     if (typeof entry !== 'string') return refusedStep(entry.reason)
     const read = await files.readBytes(folder, entry, FOLDER_TOOL_LIMITS.imageBytes)
     if ('reason' in read) return refusedStep(read.reason)

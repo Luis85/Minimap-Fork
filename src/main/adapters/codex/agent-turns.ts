@@ -15,22 +15,25 @@ import {
   type TurnFailureReason,
   type TurnInput
 } from '../../../shared/agent-provider'
+import type { AbsolutePath } from '../../../shared/brands'
 import { identifier } from '../../../shared/sessions/native-values'
 import {
   codexInboxPolicy,
   codexNeedsFolderTools,
+  codexWritesWithTools,
   codexTurnValues,
   type CodexTurnServer,
   type CodexTurnServers
 } from '../../../shared/cli-calls/codex-turn'
-import { FOLDER_SERVER_VARIABLE } from '../../../shared/mcp/folder-server'
+import { FOLDER_SERVER_VARIABLE, FOLDER_SERVER_WRITES } from '../../../shared/mcp/folder-server'
 import type { Refused } from '../../../shared/file-problem'
 import { inboxServerEntry } from '../../../shared/mcp/inbox-server'
 import { CODEX_DECISION_SCHEMA, composeTurnPrompt, turnRefusal } from '../../../shared/prompts/compose'
-import { catalogueTexts, type PromptTextOf } from '../../../shared/prompts/text-of'
+import { catalogueTexts, fillPlaceholders, type PromptTextOf } from '../../../shared/prompts/text-of'
 import type { CliCalls } from '../../ports/agent-cli'
 import type { AgentTurns } from '../../ports/agent-provider'
 import type { PlatformId } from '../../ports/host-platform'
+import type { HooksFolders } from '../../ports/local-tools'
 import { failure, turnEvents, type TurnEvents } from '../turn-events'
 import { openThread, turnReason } from './agent-thread'
 import { watchTurn } from './agent-watch'
@@ -45,6 +48,8 @@ export interface CodexTurnsDeps {
   home: string
   /** Der Server der Ordnerwerkzeuge (`--minimap-mcp-server=folder`) für Profile ohne Shell. */
   folderServer: CodexTurnServer
+  /** Die Ordner aus `core.hooksPath` im Arbeitsordner; dort schreibt kein Turn ohne Aufsicht. */
+  hooksFolders?: HooksFolders | undefined
   /** Das Programm der Inbox-Werkzeuge für Turns in V2. */
   inboxProgram?: (() => Promise<string | undefined>) | undefined
   /** Die Texte des Katalogs in der Sprache der App (cli-aufrufe/17); ohne sie die englischen Vorgaben. */
@@ -67,6 +72,8 @@ interface Prepared {
   text: string
   start: ServerStart
   own: CodexTurnServers
+  /** Womit der Turn schreibt, wenn Codex es mit `apply_patch` versucht; nur in `workspace`. */
+  writeTools?: ((server: string) => string) | undefined
 }
 
 /** Schickt den Turn ab; danach kann das Modell schon arbeiten. */
@@ -96,8 +103,10 @@ async function runTurn(
   signal: AbortSignal
 ): Promise<TurnEvent> {
   const { input } = prepared
-  const { type: sandbox } = codexInboxPolicy(input.capabilityProfile, input.cwd).turn.sandboxPolicy
-  const watch = watchTurn(events, now, sandbox === 'workspaceWrite')
+  const watch = watchTurn(events, now, {
+    shell: !codexNeedsFolderTools(input.capabilityProfile),
+    writeTools: prepared.writeTools
+  })
   const rpc = createRpc(open(prepared.start), watch.observe)
   let running: { threadId: string; turnId: string } | undefined
   let stopped: 'canceled' | 'timeout' | undefined
@@ -130,7 +139,12 @@ async function runTurn(
     const sent = await sendTurn(rpc, prepared, threadId)
     if ('reason' in sent) return failure(sent.reason)
     running = { threadId, turnId: sent.turnId }
-    if ((await watch.ended) === 'lost') return failure('unclear')
+    const end = await watch.ended
+    if (end === 'lost') return failure('unclear')
+    if (end === 'shell') {
+      await interrupt()
+      return failure('program-incompatible')
+    }
     return watch.outcome() ?? failure('unclear')
   }
 
@@ -161,11 +175,15 @@ export function codexTurns(deps: CodexTurnsDeps): AgentTurns {
     return program && session.kind === 'new' ? inboxServerEntry(program, cwd) : undefined
   }
 
-  /** Der Server der Ordnerwerkzeuge, auf diesen Arbeitsordner begrenzt. */
-  const folderServer = (cwd: string): CodexTurnServer => ({
-    ...deps.folderServer,
-    env: { ...deps.folderServer.env, [FOLDER_SERVER_VARIABLE]: cwd }
-  })
+  /** Der Server der Ordnerwerkzeuge, auf diesen Arbeitsordner begrenzt; schreiben darf er nur mit `writes`. */
+  async function folderServer(cwd: AbsolutePath, writes: boolean): Promise<CodexTurnServer> {
+    const hooks = writes ? await deps.hooksFolders?.(cwd) : undefined
+    const env = {
+      [FOLDER_SERVER_VARIABLE]: cwd,
+      ...(writes && { [FOLDER_SERVER_WRITES]: JSON.stringify(hooks ?? []) })
+    }
+    return { ...deps.folderServer, env: { ...deps.folderServer.env, ...env } }
+  }
 
   async function prepare(candidate: TurnInput): Promise<Prepared | Refused<TurnFailureReason>> {
     const read = v.safeParse(turnInputSchema, candidate)
@@ -198,8 +216,17 @@ export function codexTurns(deps: CodexTurnsDeps): AgentTurns {
       () => false
     )
     if (!made) return { reason: 'failed' }
-    const folder = codexNeedsFolderTools(input.capabilityProfile) ? folderServer(cwd) : undefined
-    return { input, text: composed.value, start: { plan, file: plan.program, home, platform }, own: { inbox, folder } }
+    const writes = codexWritesWithTools(input.capabilityProfile)
+    const folder = codexNeedsFolderTools(input.capabilityProfile) ? await folderServer(cwd, writes) : undefined
+    return {
+      input,
+      text: composed.value,
+      start: { plan, file: plan.program, home, platform },
+      own: { inbox, folder },
+      ...(writes && {
+        writeTools: (server: string) => fillPlaceholders(promptText('turn.write-tools'), { server })
+      })
+    }
   }
 
   return {

@@ -127,7 +127,7 @@ const boundaries: {
   { boundary: 'torn-completed', status: 'completed', starts: 0, answers: 1 },
   { boundary: 'after-completed', status: 'completed', starts: 0, answers: 1 }
 ]
-/** Nur wo der Anbieter die ID seiner Session selbst vergibt, hält das Journal sie in einer eigenen Zeile fest. */
+/** Das Journal hält in einer eigenen Zeile fest, dass der Anbieter die Session bestätigt hat. */
 const ownSession: typeof boundaries = ['before-session', 'torn-session', 'after-session'].map((boundary) => ({
   boundary,
   status: 'uncertain',
@@ -135,9 +135,9 @@ const ownSession: typeof boundaries = ['before-session', 'torn-session', 'after-
   answers: 0
 }))
 const kills: ({ provider: CrashProvider } & (typeof boundaries)[number])[] = [
-  ...boundaries.map((entry) => ({ provider: 'claude-code' as const, ...entry })),
+  ...[...boundaries, ...ownSession].map((entry) => ({ provider: 'claude-code' as const, ...entry })),
   ...[...boundaries, ...ownSession].map((entry) => ({ provider: 'codex' as const, ...entry })),
-  ...boundaries.map((entry) => ({ provider: 'ollama' as const, ...entry })),
+  ...[...boundaries, ...ownSession].map((entry) => ({ provider: 'ollama' as const, ...entry })),
   // Was `agy` bei einer abgelehnten Berechtigung meldet, ist nicht gemessen (agent-inbox/60).
   ...[...boundaries, ...ownSession]
     .filter(({ boundary }) => !boundary.startsWith('permission:'))

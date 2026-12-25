@@ -5,6 +5,7 @@
 import * as v from 'valibot'
 import type { TurnEvent, TurnFailureReason } from '../../../shared/agent-provider'
 import type { LimitReport } from '../../../shared/provider-quota'
+import { FORBIDDEN_REASONS } from '../../../shared/local-agent/tools'
 import { asObject } from '../../../shared/util/as-object'
 import { failure, type TurnEvents } from '../turn-events'
 import { turnReason } from './agent-thread'
@@ -25,22 +26,33 @@ const usedUp = v.object({
 })
 
 const FILE_CHANGE = 'item/fileChange/requestApproval'
+const COMMAND = 'item/commandExecution/requestApproval'
 const decision = { decision: 'decline' }
 /** Anfragen mit ihrer Ablehnung; die nach weiteren Rechten kennt keine und wird zurückgewiesen. */
 const DECLINED: Readonly<Record<string, object>> = {
-  'item/commandExecution/requestApproval': decision,
+  [COMMAND]: decision,
   [FILE_CHANGE]: decision,
   'mcpServer/elicitation/request': { action: 'decline', content: null, _meta: null }
 }
-/** Ein Ordnerwerkzeug wies einen Pfad außerhalb ab: dasselbe, was Claude als verweigerte Berechtigung meldet. */
-const outsideCall = v.object({
+/** Ein Ordnerwerkzeug wies etwas ab, das das Profil nicht deckt: dasselbe wie bei Claude eine verweigerte Berechtigung. */
+const forbiddenCall = v.object({
   type: v.literal('mcpToolCall'),
   server: v.string(),
-  result: v.object({ structuredContent: v.object({ reason: v.literal('outside') }) })
+  result: v.object({ structuredContent: v.object({ reason: v.picklist(FORBIDDEN_REASONS) }) })
 })
+const command = v.object({ type: v.literal('commandExecution') })
+const turnRef = v.object({ threadId: v.string(), turnId: v.string() })
 
-/** Der Turn ist zu Ende (`turn`) oder die Verbindung (`lost`). */
-type WatchedEnd = 'turn' | 'lost'
+/** Der Turn ist zu Ende (`turn`), die Verbindung (`lost`), oder Codex nahm eine Shell, die das Profil nicht hat (`shell`). */
+type WatchedEnd = 'turn' | 'lost' | 'shell'
+type Connection = Pick<Rpc, 'send' | 'call'>
+
+interface WatchedRights {
+  /** Das Profil hat Codex' eigene Shell und schreibt in seiner Sandbox (`full`). */
+  shell: boolean
+  /** Nennt die Werkzeuge, mit denen der Turn schreibt, für den Namen ihres Servers; ohne sie liest er nur. */
+  writeTools?: ((server: string) => string) | undefined
+}
 
 /** Codex erreichte den Dienst nicht: Verbindungsfehler ohne Antwort eines Servers. */
 function offline(error: unknown): boolean {
@@ -51,11 +63,17 @@ function offline(error: unknown): boolean {
 const failureOf = (error: unknown): TurnFailureReason => (offline(error) ? 'offline' : turnReason(classify(error)))
 
 /**
- * `writes`: Das Profil darf Dateien ändern. Sonst gilt eine Änderung wie ein Werkzeug, das es nicht gibt: abgelehnt, und
- * der Turn antwortet weiter, wie Claude ohne Edit und Write (Codex kann `apply_patch` nicht abschalten).
+ * Ohne Shell gilt eine Änderung mit `apply_patch` wie ein Werkzeug, das es nicht gibt: abgelehnt, und der Turn geht
+ * weiter, wie bei Claude ohne Edit und Write (Codex kann `apply_patch` nicht abschalten). Einen Grund nimmt die Ablehnung
+ * nicht an; darf der Turn schreiben, nennt darum vorher eine Nachricht an ihn die richtigen Werkzeuge (`turn/steer`).
  */
-export function watchTurn(events: Pick<TurnEvents, 'emit' | 'text'>, now: () => number, writes: boolean) {
-  let rpc: Pick<Rpc, 'send'> | undefined
+export function watchTurn(
+  events: Pick<TurnEvents, 'emit' | 'text'>,
+  now: () => number,
+  { shell, writeTools }: WatchedRights
+) {
+  let rpc: Connection | undefined
+  let told = false
   let threadId: string | undefined
   let folderServer: string | undefined
   let denied = false
@@ -70,11 +88,21 @@ export function watchTurn(events: Pick<TurnEvents, 'emit' | 'text'>, now: () => 
   const readers = new Map<string, (delta: string) => string>()
 
   /** Auch Anfragen von Unteragenten des Turns, die einen eigenen Thread haben. */
-  function decline({ id, method }: Message): boolean {
+  function decline({ id, method, params }: Message): boolean {
     const result = DECLINED[method]
     if (!result && !method.endsWith('/requestApproval')) return false
-    if (writes || method !== FILE_CHANGE) deny()
+    if (shell || method !== FILE_CHANGE) deny()
+    else tell(params)
     return !!result && !!rpc?.send({ id, result })
+  }
+  /** Einmal je Turn; lehnt Codex die Nachricht ab, bleibt es bei der Ablehnung der Änderung. */
+  function tell(params: unknown) {
+    const turnOf = v.safeParse(turnRef, params)
+    if (told || !turnOf.success || !writeTools || !folderServer) return
+    told = true
+    const input = [{ type: 'text', text: writeTools(folderServer) }]
+    const { threadId: thread, turnId: expectedTurnId } = turnOf.output
+    void rpc?.call('turn/steer', { threadId: thread, expectedTurnId, input }, true)
   }
   function deny() {
     if (!denied) events.emit({ kind: 'permission-required' })
@@ -103,7 +131,7 @@ export function watchTurn(events: Pick<TurnEvents, 'emit' | 'text'>, now: () => 
     if (method === 'item/completed') {
       const { item } = params
       if (v.is(answer, item)) last = item.text
-      else if (v.is(outsideCall, item) && item.server === folderServer) deny()
+      else if (v.is(forbiddenCall, item) && item.server === folderServer) deny()
     } else if (method === 'thread/tokenUsage/updated') {
       const read = v.safeParse(usage, params['tokenUsage'])
       if (!read.success) return
@@ -134,13 +162,14 @@ export function watchTurn(events: Pick<TurnEvents, 'emit' | 'text'>, now: () => 
       }
       const { id, method, params } = message
       // Was hier niemand beantwortet, weist `rpc.ts` zurück; sonst wartete der Turn bis zu seiner Frist.
+      if (!shell && (method === COMMAND || v.is(command, params['item']))) settle('shell')
       if (id !== undefined) return decline(message)
       if (method === 'account/rateLimits/updated') limits(params)
       else if (threadId !== undefined && params['threadId'] === threadId) notice(method, params)
       return true
     },
     /** Ab jetzt zählt nur dieser Thread; `folder` ist der Name des Servers der Ordnerwerkzeuge. */
-    follow(thread: string, connection: Pick<Rpc, 'send'>, folder: string | undefined) {
+    follow(thread: string, connection: Connection, folder: string | undefined) {
       threadId = thread
       folderServer = folder
       rpc = connection

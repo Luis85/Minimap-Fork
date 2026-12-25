@@ -20,9 +20,10 @@ async function composed(port: number) {
   const values: Record<string, unknown> = { ollamaPort: port, ollamaContexts: {} }
   const settings = () => ({ get: (key: string) => values[key] }) as never
   const foreign = { tools: async () => [], end: async () => {}, dispose: async () => {} } as never
+  const runGit = async () => ({ exitCode: 1, stdout: '', stderr: '' }) as never
   const appFiles = { file: (...parts: string[]) => join(base, 'daten', ...parts) }
   const registry = createProviderRegistry()
-  registry.register(ollamaParts('linux', appFiles, settings, undefined, foreign).instance)
+  registry.register(ollamaParts({ id: 'linux', runGit }, appFiles, settings, undefined, foreign).instance)
   return { cwd: absolutePath(base), agent: registry.agent(inboxProviderId('ollama')!)! }
 }
 
