@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import { reasonClass } from '@src/shared/agent-api/define-operation'
 import { agentApiTools } from '@src/shared/agent-api/mcp-face'
+import { ecsSimulate, markingExplain } from '@src/shared/studio/ecs-operations'
 
 const ecs = AGENT_OPERATIONS.filter(({ id }) => id.startsWith('ecs.'))
 const VALID: Readonly<Record<string, object>> = {
@@ -55,6 +56,23 @@ describe('ecs.* im Katalog', () => {
     const edit = ecs.find(({ id }) => id === 'ecs.edit')
     expect(edit!.description).toContain('model-full')
     expect(edit!.description).toContain('ecs_simulate')
+  })
+
+  it.each([ecsSimulate, markingExplain])('$id nennt die Grenzen, die nicht im Schema stehen (ECS-N4)', (entry) => {
+    const description = ecs.find(({ id }) => id === entry.id)!.description
+    expect(description).toContain('second must not be greater than top')
+    expect(description).toContain('at most one decimal place')
+    // Genau diese beiden Regeln gelten, obwohl das Schema die Werte annimmt.
+    for (const [top, second, fits] of [
+      [95.5, 95.5, true],
+      [64, 95, false],
+      [95.55, null, false],
+      [95, 64.25, false]
+    ] as const) {
+      const input = { top, second, keyed: true }
+      expect(v.is(entry.input, input)).toBe(true)
+      expect('ok' in entry.call(input), `${top}, ${second}`).toBe(fits)
+    }
   })
 
   it('als Werkzeug ist nur ecs_edit schreibend', () => {
