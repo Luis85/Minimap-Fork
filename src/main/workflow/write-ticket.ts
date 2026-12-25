@@ -15,13 +15,7 @@ import {
 import { featureInfo, readTicket } from '../../shared/workflow/markdown'
 import { bugMarkdown, type BugOrigin } from '../../shared/workflow/review-bug'
 import { folderSlug } from '../../shared/workflow/new-markdown'
-import {
-  type CreateResult,
-  type Ticket,
-  type TicketImage,
-  type TicketWriteResult,
-  type WorkflowConfig
-} from '../../shared/workflow/model'
+import { type CreateResult, type Ticket, type TicketImage, type TicketWriteResult } from '../../shared/workflow/model'
 import { relativePath } from '../../shared/workflow/paths'
 import { isFolderName, ticketTarget } from '../../shared/workflow/board-folders'
 import { assetsFolder, imagesValid, newTicketFiles } from '../../shared/workflow/write-plan'
@@ -185,6 +179,13 @@ export async function writeTicket(
   }
 }
 
+/**
+ * Ein eingestelltes Feature bekommt keine neue Arbeit, ob das Board es so zeigt (auch nur aus einem Worktree) oder die
+ * `spec.md` unter `base`, wo das Ticket entstünde.
+ */
+const takesNoWork = async (write: BoardWrite, base: AbsolutePath, feature: string): Promise<boolean> =>
+  !!(await specSunset(write, base, feature)) || !!(await boardFacts(write, feature, false)).featureSunset
+
 /** Warum sich die Eingabe nicht anlegen lässt; `undefined`, wenn sie passt. */
 function inputProblem(input: NewTicket): 'name' | 'image' | undefined {
   if ((input.feature !== null && !isFolderName(input.feature)) || !input.title.trim()) return 'name'
@@ -218,9 +219,8 @@ export async function createTicket(write: BoardWrite, input: NewTicket, review?:
   if ('reason' in home) return { kind: 'failed', ...home, created }
   const feature = childEntry(root.root, home.folder)
   if (feature === undefined) return { kind: 'invalid', reason: 'name' }
+  if (await takesNoWork(write, environmentPath, home.folder)) return { kind: 'invalid', reason: 'sunset' }
   if (typeof (await files.kind(environmentPath, feature)) === 'object') return { kind: 'invalid', reason: 'root' }
-  // Ein eingestelltes Feature bekommt keine neue Arbeit.
-  if (await specSunset(write, environmentPath, home.folder)) return { kind: 'invalid', reason: 'sunset' }
   const issues = childEntry(feature, 'issues')
   const made = await files.makeFolder(environmentPath, issues)
   if (typeof made === 'object') return { kind: 'failed', ...fileProblem(made.reason, issues), created }

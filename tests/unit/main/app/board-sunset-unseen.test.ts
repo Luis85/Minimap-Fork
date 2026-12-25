@@ -2,7 +2,8 @@
  * Ein eingestelltes Feature bleibt geschützt, auch wenn das Board es nicht zeigt (workflow-board/67, M2-4): Eine
  * Auflistung scheitert, das Feature liegt über der Grenze, in einem Ordner, der kein Feature ist, oder heißt auf der
  * Platte anders geschrieben. Dann entscheidet die `spec.md` im Ordner des Tickets. Echte Dateien; was sich als root
- * nicht nachstellen lässt, stellt ein Port darüber nach.
+ * nicht nachstellen lässt, stellt ein Port darüber nach. Ein neues Ticket nimmt ein Feature ebenso wenig an, wenn nur ein
+ * Worktree es einstellt (M2-2).
  */
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -12,7 +13,7 @@ import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import { createSerially, type BoardWrite } from '@src/main/workflow/board'
 import { createWorkflowReader } from '@src/main/workflow/read'
-import { updateTicket, writeTicket } from '@src/main/workflow/write-ticket'
+import { createTicket, updateTicket, writeTicket } from '@src/main/workflow/write-ticket'
 import { absolutePath, sessionIdFrom, type AbsolutePath, type EntryPath } from '@src/shared/brands'
 import { workflow } from '@src/shared/contract/workflow'
 import type { Change } from '@src/shared/workflow/apply-change'
@@ -221,5 +222,55 @@ describe('der Schutz sperrt nicht mehr als vorher (M2-4)', () => {
     await putFeature('f', ACTIVE, OPEN, join(temp, 'w1'))
     const write = writeWith(environmentFiles, [worktreeAt('w1')])
     expect(await updateTicket(write, ticketOf('f'), hash, change)).toMatchObject({ kind: 'saved' })
+  })
+})
+
+describe('kein neues Ticket in ein Feature, das das Board als eingestellt zeigt (M2-2)', () => {
+  const input = { feature: 'f', title: 'Neu', type: 'task', description: 'Etwas.' }
+  const reported = { branch: null, base: null, state: null, since: 0 }
+
+  /** Legt über Operation und Fenster an und gibt beide Antworten. */
+  async function createBoth() {
+    const worktrees = [{ ...reported, ...worktreeAt('w1') }]
+    const { ask, route, page } = boardGate(environment, { files: environmentFiles, worktrees })
+    return [await ask('board.create-ticket', input), await route.call(workflow.createTicket, input, page)]
+  }
+
+  it.each([
+    ['ein Ordner ohne spec.md, map.md und issues/', true],
+    ['gar nicht da', false]
+  ])('nur der Worktree stellt es ein, im Hauptordner ist es %s: feature-sunset, nichts entsteht', async (_, folder) => {
+    await mkdir(join(environment, folder ? '.scratch/f' : '.scratch'), { recursive: true })
+    await putFeature('f', SUNSET, OPEN, join(temp, 'w1'))
+    expect(await createBoth()).toEqual([{ reason: 'feature-sunset' }, { kind: 'invalid', reason: 'sunset' }])
+    expect(await environmentFiles.kind(environment, entry('.scratch/f/issues'))).toEqual({ reason: 'missing' })
+  })
+
+  it('nur im Worktree und dort aktiv: weiter not-found (BOARD67-7)', async () => {
+    await mkdir(join(environment, '.scratch'), { recursive: true })
+    await putFeature('f', ACTIVE, OPEN, join(temp, 'w1'))
+    expect(await createBoth()).toEqual([{ reason: 'not-found' }, { kind: 'invalid', reason: 'root' }])
+  })
+
+  it.each([
+    ['das Auflisten scheitert', () => withoutList('.scratch'), 'f', 'f'],
+    ['ideen ist kein Feature', () => environmentFiles, 'ideen', 'ideen'],
+    ['der Ordner heißt anders geschrieben', caseless, 'f', 'F']
+  ])('das Board zeigt es nicht, %s: Die spec.md entscheidet', async (_, files, onDisk, feature) => {
+    await putFeature(onDisk, SUNSET)
+    const made = await createTicket(writeWith(files()), { ...input, feature })
+    expect(made).toEqual({ kind: 'invalid', reason: 'sunset' })
+  })
+
+  it('ein Bug aus einer Review kommt in kein Feature, das Board oder Worktree einstellt', async () => {
+    const base = absolutePath(join(temp, 'w1'))
+    const source = { base, origin: {} as never, current: async () => true }
+    const write = writeWith(environmentFiles, [worktreeAt('w1')])
+    await putFeature('f', SUNSET)
+    await putFeature('f', ACTIVE, OPEN, base)
+    expect(await createTicket(write, input, source)).toEqual({ kind: 'invalid', reason: 'sunset' })
+    await putFeature('f', ACTIVE)
+    await putFeature('f', SUNSET, OPEN, base)
+    expect(await createTicket(write, input, source)).toEqual({ kind: 'invalid', reason: 'sunset' })
   })
 })
