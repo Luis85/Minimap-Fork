@@ -71,7 +71,7 @@ describe('Reiter „Text“ der Suche (suche/06)', () => {
 
   it('Enter öffnet die Datei an Zeile und Spalte; eine neue Eingabe beendet die alte Suche', async () => {
     const mounted = mountText()
-    const showFile = vi.spyOn(useViewOpenStore(), 'showFile').mockResolvedValue()
+    const showFile = vi.spyOn(useViewOpenStore(), 'showFile').mockResolvedValue(true)
     const searchId = await search(mounted, 'suche')
     await search(mounted, 'suchen')
     expect(mounted.api.search.textStop).toHaveBeenCalled()

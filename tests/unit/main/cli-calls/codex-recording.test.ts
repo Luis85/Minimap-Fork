@@ -138,7 +138,7 @@ async function server(release = '0.175.0', session = false) {
   })
   mkdtemp.mockResolvedValue(schema)
   readFile.mockImplementation(async (path: string) => JSON.stringify(protocolDocument(path)))
-  const agentApi = () => ({ server: minimap, variables: agentVariables, end: vi.fn() })
+  const agentApi = { issue: () => ({ server: minimap, variables: agentVariables, end: vi.fn() }) }
   const platform = {
     id: 'win32' as const,
     shellVariables: async () => ({}),
@@ -278,17 +278,22 @@ it.each(['read-only', 'workspace', 'full'] as const)(
 )
 
 it.each([
-  ['ohne-prompt', ''],
-  ['mit-prompt', ' Bitte ändere -c x=y 🛠️ ']
-])('Terminal %s wie aufgezeichnet', async (name, prompt) => {
+  ['ohne-prompt', '', false],
+  ['mit-prompt', ' Bitte ändere -c x=y 🛠️ ', false],
+  ['server', 'Los jetzt', true]
+])('Terminal %s wie aufgezeichnet', async (name, prompt, withServer) => {
   const terminal = codexTerminal(
     () => ({ enabled: true }),
     calls({ environment: () => ({ ...inherited, CODEX_HOME: 'C:\\Nutzer\\.codex' }) }),
-    'win32'
+    'win32',
+    () => (withServer ? { server: minimap, door: 'TUER' } : undefined)
   )
-  const launched = await terminal.launch(resolve('projekt') as never, {}, prompt)
+  const folder = resolve('projekt')
+  const launched = await terminal.launch(folder as never, {}, prompt)
   if ('reason' in launched) throw new Error(launched.reason)
-  const { file, args, env } = launched.value
+  const { file, env } = launched.value
+  // Der Ordner der Session hängt vom Rechner ab.
+  const args = launched.value.args.map((arg) => arg.replace(JSON.stringify(folder), '"PROJEKT"'))
   expectRecorded('codex-terminal/' + name, { file, args, env: sorted(env) })
 })
 

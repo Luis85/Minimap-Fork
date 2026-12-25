@@ -14,7 +14,7 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { Refused } from '../../shared/file-problem'
 import type { AutopilotProposal } from '../../shared/workflows/autopilots/proposal'
 
-export type ProposalReason = (typeof AUTOPILOT_REASONS)[number]
+export type ProposalReason = keyof typeof AUTOPILOT_REASONS
 export type ProposalInput = v.InferOutput<typeof autopilotPropose.input>
 type EventList = v.InferOutput<typeof autopilotEvents.output>
 export type AutopilotOverview = v.InferOutput<typeof autopilotList.output>

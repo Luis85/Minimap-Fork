@@ -10,7 +10,7 @@ import type { AutopilotProposals } from '@src/main/ports/autopilot-proposals'
 import type { Connection } from '@src/main/ports/connection'
 import { createRunMonitor, createWorkflowLibrary } from '@src/main/workflows'
 import { agentIdSchema, clientIdSchema, holderKey, type AccessHolder, type Caller } from '@src/shared/agent-api/caller'
-import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
+import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import { absolutePath } from '@src/shared/brands'
 import { autopilotProposals as contract } from '@src/shared/contract/autopilot-proposals'
 import type { CoreEventName } from '@src/shared/contract/events'
@@ -23,7 +23,7 @@ import { noEcsModel } from '@tests/fakes/ecs-model'
 import { memoryJournal } from '@tests/fakes/event-journal'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
-import { fakeViewWindows } from '@tests/fakes/views'
+import { fakeViewWindows, noShow } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 import { workflowStores } from '@tests/fakes/workflow-profile'
 import { done, workflow } from '@tests/support/autopilot-world'
@@ -91,8 +91,9 @@ export function proposalHarness({
   })
   const nameOf = (holder: AccessHolder) => names[holderKey(holder)] ?? '?'
   const gate = createAgentApiGate({
-    operations: AGENT_OPERATIONS,
+    operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
+      ...noShow,
       views: fakeViewWindows().views,
       capture: fakeWindowCapture().capture,
       ecsModel: noEcsModel,

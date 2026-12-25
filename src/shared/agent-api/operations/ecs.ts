@@ -39,7 +39,7 @@ export const ecsListOperation = defineOperation({
   needsApp: false,
   input: publicList.input,
   output: publicList.output,
-  reasons: [],
+  reasons: {},
   description:
     'Lists the registered component and system definitions with their versions. Use an id with ecs_inspect. ' +
     'Works without a window.'
@@ -92,7 +92,7 @@ export const ecsSimulateOperation = defineOperation({
   needsApp: false,
   input: publicSimulate.input,
   output: publicSimulate.output,
-  reasons: [],
+  reasons: {},
   example: { top: 95, second: 64, keyed: true },
   description:
     'Simulates the marking decision on the scores you pass, with the standard table or a draft in source, and ' +

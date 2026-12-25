@@ -11,7 +11,11 @@ import { randomUUID } from 'node:crypto'
 import { createServer, type IncomingHttpHeaders, type IncomingMessage, type ServerResponse } from 'node:http'
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
-import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
+import {
+  CallToolRequestSchema,
+  ListToolsRequestSchema,
+  type IsomorphicHeaders
+} from '@modelcontextprotocol/sdk/types.js'
 import {
   MCP_ENDPOINT_HOST,
   MCP_REQUEST_STATUS,
@@ -28,8 +32,10 @@ import type {
   McpHttpHandlers,
   McpHttpHost,
   McpListening,
+  McpToolAsker,
   McpToolServer
 } from '../../ports/mcp-endpoint'
+import { toldTools } from './told-tools'
 
 /** Die Kopfzeile, mit der ein Client seinen Ordner nennt (Q18). */
 const FOLDER_HEADER = 'x-minimap-folder'
@@ -105,22 +111,34 @@ function mcpResult(reply: ToolReply) {
 
 /** Ein SDK-Server für eine Sitzung, der Werkzeugliste und Aufrufe an den Server des Kerns gibt. */
 function sessionServer(handler: McpToolServer, handlers: McpHttpHandlers, client: () => McpClient) {
-  const sdk = new Server({ name: handler.name, version: handler.version }, { capabilities: { tools: {} } })
-  sdk.setRequestHandler(ListToolsRequestSchema, () => ({ tools: handler.tools().map(listedTool) }))
+  const sdk = new Server(
+    { name: handler.name, version: handler.version },
+    {
+      capabilities: { tools: handler.onToolsChanged ? { listChanged: true } : {} }
+    }
+  )
+  // Ohne offenen Strom (GET) des Clients verfällt die Meldung; er liest die Liste beim nächsten `tools/list`.
+  const told = toldTools(handler, () => void sdk.sendToolListChanged().catch(() => undefined))
+  const askerOf = (headers: IsomorphicHeaders = {}): McpToolAsker => ({
+    client: client(),
+    folder: header(headers, FOLDER_HEADER),
+    agentToken: header(headers, AGENT_HEADER),
+    clientToken: header(headers, CLIENT_HEADER)
+  })
+  sdk.setRequestHandler(ListToolsRequestSchema, (_request, extra) => ({
+    tools: told.list(askerOf(extra.requestInfo?.headers)).map(listedTool)
+  }))
   sdk.setRequestHandler(CallToolRequestSchema, async ({ params }, extra) => {
-    const headers = extra.requestInfo?.headers ?? {}
     const result = await handler.call({
+      ...askerOf(extra.requestInfo?.headers),
       tool: params.name,
       arguments: params.arguments ?? {},
-      client: client(),
-      folder: header(headers, FOLDER_HEADER),
-      agentToken: header(headers, AGENT_HEADER),
-      clientToken: header(headers, CLIENT_HEADER)
+      signal: extra.signal
     })
     return mcpResult(result)
   })
   sdk.oninitialized = () => handlers.sessionOpened?.(client())
-  return sdk
+  return { sdk, told }
 }
 
 async function listen(
@@ -148,10 +166,11 @@ async function listen(
         busy(session, response)
       }
     })
-    const sdk = sessionServer(handler, handlers, client)
+    const { sdk, told } = sessionServer(handler, handlers, client)
     const session: Session = { server, sdk, transport, active: 0, idle: undefined, ended: false }
     sdk.onclose = () => {
       session.ended = true
+      told.dispose()
       clearTimeout(session.idle)
       if (id === undefined || !sessions.delete(id)) return
       handlers.sessionClosed?.(client())

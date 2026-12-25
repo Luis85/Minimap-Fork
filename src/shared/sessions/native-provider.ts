@@ -47,7 +47,7 @@ const feature = v.picklist([
   'diff',
   'output',
   'exit-code',
-  // Der MCP-Server `minimap-interactions` (agent-driven-interactions/10); nur der native Claude-Adapter.
+  // Die Interaktionsseiten über den Server `minimap` (agenten-zugriff/27); Claude und Codex.
   'interactions',
   // Werkzeuge für Arbeitsstände im laufenden Auftrag (M15, Ticket 66); fehlt der Nachweis, bleibt der Textweg.
   'work-context-tools',

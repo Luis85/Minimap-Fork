@@ -27,7 +27,7 @@ function savedFlags(recording: string): string[] {
   // Claude ergänzt das Modell, das die Session bekam (gesehen mit 2.1.355).
   return [...args.slice(0, end < 0 ? undefined : end).filter((flag) => flag !== '--bg'), '--model', 'haiku']
 }
-const dialogFlags = savedFlags('claude-background/start-entscheidungen')
+const dialogFlags = savedFlags('claude-background/start-server')
 const fakeCli = String.raw`
 const args = process.argv.slice(1)
 if (args.includes('auth')) {
@@ -164,10 +164,10 @@ describe('Fortsetzen der Claude-Hintergrundsession mit Ersatz-CLI', () => {
   describe('Optionen, mit denen Minimap Sessions startet (agent-inbox/62)', () => {
     it.each([
       'claude-autopilot/konto',
-      'claude-autopilot/start-entscheidungen',
+      'claude-autopilot/start-server',
       'claude-autopilot/start-werkzeugsaetze',
       'claude-background/start',
-      'claude-background/start-entscheidungen',
+      'claude-background/start-server',
       'claude-background/start-erweiterung',
       'claude-background/start-studio',
       'claude-background/start-werte',
@@ -209,7 +209,7 @@ describe('Fortsetzen der Claude-Hintergrundsession mit Ersatz-CLI', () => {
       await save()
       expect(await turns('bypassPermissions').resumable(sessionId, attachId, cwd)).toEqual({ reason: 'session-bypass' })
       expect(await turns('acceptEdits').resumable(sessionId, attachId, cwd)).toEqual({ value: true })
-      await save({ respawnFlags: savedFlags('claude-autopilot/start-entscheidungen') })
+      await save({ respawnFlags: savedFlags('claude-autopilot/start-server') })
       expect(await turns('bypassPermissions').resumable(sessionId, attachId, cwd)).toEqual({ value: true })
     })
   })

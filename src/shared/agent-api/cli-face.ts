@@ -22,11 +22,14 @@
  */
 import * as v from 'valibot'
 import { toJsonSchema } from '@valibot/to-json-schema'
-import { systemLanguage, type Language } from '../i18n'
+import { messagesFor, systemLanguage, type Language } from '../i18n'
 import { isRecord } from '../util/as-object'
+import { AGENT_OPERATIONS } from './catalog'
 import { REASON_EXIT_CODES, reasonClass, type AgentOperation, type OperationCatalog } from './define-operation'
 import { envelopeOfReply, type DoorReply } from './door-frames'
 import { operationOfTool } from './mcp-face'
+import { reasonWords } from './reason-words'
+import type { RefusalDetail } from './refusal-detail'
 
 /** Die festen Flags des Programms; ein Feld einer Eingabe darf nicht so heißen. */
 export const CLI_FIXED_FLAGS = ['json', 'folder', 'out', 'help'] as const
@@ -262,7 +265,7 @@ export function parseCli(catalog: OperationCatalog, argv: readonly string[]): Cl
   return { kind: 'run', command, input, json, ...(folder && { folder }), ...(out && { out }) }
 }
 
-/** Die Wörter der CLI aus dem Katalog `src/shared/i18n/` (`agentCli`). */
+/** Die Wörter der CLI: Hilfe aus `agentCli`, Gründe aus der einen Tabelle (`./reason-words.ts`). */
 interface CliWords {
   readonly usage: string
   readonly commands: string
@@ -274,9 +277,14 @@ interface CliWords {
   readonly reasons: Readonly<Partial<Record<string, string>>>
 }
 
+export function cliWordsOf(language: Language): CliWords {
+  const messages = messagesFor(language)
+  return { ...messages.agentCli, reasons: { ...reasonWords(messages), ...messages.agentCli.reasons } }
+}
+
 /** Der Exitcode einer Antwort: 0, sonst nach der Klasse des Grundes. */
-export function exitCodeOf(reply: DoorReply): number {
-  return reply.ok ? 0 : REASON_EXIT_CODES[reasonClass(reply.reason)]
+export function exitCodeOf(reply: DoorReply, catalog: OperationCatalog = AGENT_OPERATIONS): number {
+  return reply.ok ? 0 : REASON_EXIT_CODES[reasonClass(catalog, reply.reason)]
 }
 
 /** Was das Programm ausgibt; mit `--out -` stehen auf stdout die Bytes des Bildes. */
@@ -289,16 +297,29 @@ export interface CliOutput {
 /** Ein Grund als Wort; fehlt eines im Katalog, die Kennung selbst. */
 const reasonWord = (words: CliWords, reason: string): string => words.reasons[reason] ?? reason
 
+/** Die Einzelheit, je Feld eine Zeile mit seinem Namen; der Bericht als JSON. */
+const detailLines = (detail: RefusalDetail = {}): string[] =>
+  Object.entries(detail).map(
+    ([name, value]) => `  ${name}: ${typeof value === 'string' ? value : JSON.stringify(value)}`
+  )
+
 /**
  * Die Ausgabe einer Antwort: mit `--json` die Hülle als eine Zeile, sonst die Textfassung oder das Wort, dahinter die
- * Felder, die nicht passen (`fields` aus `parseCli`).
+ * Felder, die nicht passen (`fields` aus `parseCli`), darunter die Einzelheit.
  */
-export function cliOutput(reply: DoorReply, json: boolean, words: CliWords, fields: readonly string[] = []): CliOutput {
-  const exitCode = exitCodeOf(reply)
+export function cliOutput(
+  reply: DoorReply,
+  json: boolean,
+  words: CliWords,
+  fields: readonly string[] = [],
+  catalog: OperationCatalog = AGENT_OPERATIONS
+): CliOutput {
+  const exitCode = exitCodeOf(reply, catalog)
   if (json) return { stdout: `${JSON.stringify(envelopeOfReply(reply))}\n`, stderr: '', exitCode }
   if (!reply.ok) {
     const word = [reasonWord(words, reply.reason), ...(fields.length > 0 ? [fields.join(', ')] : [])].join(': ')
-    return { stdout: '', stderr: `${word} (${reply.reason})\n`, exitCode }
+    const lines = [`${word} (${reply.reason})`, ...detailLines(reply.detail)]
+    return { stdout: '', stderr: `${lines.join('\n')}\n`, exitCode }
   }
   return { stdout: `${reply.text ?? JSON.stringify(reply.result)}\n`, stderr: '', exitCode }
 }

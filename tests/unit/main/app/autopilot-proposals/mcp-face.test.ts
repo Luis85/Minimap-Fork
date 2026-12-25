@@ -4,7 +4,6 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { nodeMcpHttpHost } from '@src/main/adapters/mcp-http/http-host'
 import { minimapMcpServer } from '@src/main/agent-api'
-import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import { codex, proposalHarness } from './harness'
 
 const closing: { close(): Promise<void> }[] = []
@@ -14,7 +13,7 @@ afterEach(async () => {
 
 it('schlägt mit einem Aufruf vor; das Fenster hat ihn in der Liste, eingeschaltet ist nichts', async () => {
   const all = proposalHarness()
-  const server = minimapMcpServer({ operations: AGENT_OPERATIONS, gate: all.gate, callerOf: () => codex })
+  const server = minimapMcpServer({ gate: all.gate, callerOf: () => codex })
   const bound = await nodeMcpHttpHost().listen(0, { admit: () => ({ server: 'minimap', handler: server }) })
   if ('reason' in bound) throw new Error(bound.reason)
   closing.push(bound)
