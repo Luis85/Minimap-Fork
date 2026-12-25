@@ -76,7 +76,7 @@ async function computer() {
     const found = sessions.list(root)
     return 'value' in found ? found.value : []
   }
-  return { ...parts, folders, rows, place, link, state, pull, pulls, startIn, order, begin, chats }
+  return { ...parts, folders, rows, place, places, link, state, pull, pulls, startIn, order, begin, chats }
 }
 
 describe('Laufende Sessions', () => {
@@ -118,6 +118,16 @@ describe('Laufende Sessions', () => {
     expect(await linked()).toEqual({ darin: pull, nachbar: undefined, haupt: undefined })
     state.on = false
     expect((await linked())['darin']).toBeUndefined()
+  })
+
+  it('halten die Liste nicht auf: Dauert es, gilt der letzte Stand weiter', async () => {
+    const { rows, chat, pull, places, clock } = await computer()
+    rows.push(at('darin', one, { worktree: one }))
+    clock.advance(20_000)
+    expect((await chat.list())[0]?.pull?.id).toBe(pull)
+    clock.advance(20_000)
+    places.mockReturnValue(new Promise(() => {}))
+    expect((await chat.list())[0]?.pull?.id).toBe(pull)
   })
 
   it('zählen im Hauptordner nicht mit, was in einem Worktree darunter läuft', async () => {

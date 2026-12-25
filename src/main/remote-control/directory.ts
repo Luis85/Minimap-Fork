@@ -15,6 +15,7 @@ import { remoteContinuation } from './continuation'
 import { goesOn } from './main-chat'
 import { nativeAccess } from './native-chat'
 import { openProjectIds, sessionIds } from './phone-ids'
+import { pullLinks } from './pull-links'
 import { pullSessionAccess } from './pull-sessions'
 import { remotePulls } from './pulls'
 import { remoteReading } from './reading'
@@ -58,7 +59,7 @@ export function directory(
     if (!current()) return []
     forgetMissing(found)
     const targets = inOrder([...found.values()])
-    const linked = await pullSessions.pullsOf(targets)
+    const linked = await pullsOf(targets)
     if (!current()) return []
     return targets.map((target) => {
       const pull = linked.get(target)
@@ -122,6 +123,13 @@ export function directory(
     current,
     now
   })
+  const pullsOf = pullLinks({
+    source: () => sources.pullSessions(),
+    sessions,
+    rowsIn: pulls.rowsIn,
+    platform: sources.pathPlatform,
+    now
+  })
   const pullSessions = pullSessionAccess({
     sources,
     sessions,
@@ -129,7 +137,6 @@ export function directory(
     targetOf: pulls.targetOf,
     at: pulls.at,
     handedIn: pulls.handedIn,
-    rowsIn: pulls.rowsIn,
     idOf,
     projectOf: projects.idOf
   })

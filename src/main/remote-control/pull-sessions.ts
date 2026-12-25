@@ -13,7 +13,7 @@ import { sameFolder } from '../../shared/path-containment'
 import { composeAnswer } from '../../shared/prompts/idea'
 import type { HandoverRefusal } from '../../shared/pull-request-handover'
 import type { RemoteStartRefusal } from '../../shared/remote'
-import type { RemoteHanded, RemotePull, RemotePullSessions } from '../../shared/remote/pulls'
+import type { RemoteHanded, RemotePullSessions } from '../../shared/remote/pulls'
 import { shortMemory } from '../../shared/util/short-memory'
 import { worksIn } from '../../shared/remote/pull-rows'
 import type { Session } from '../../shared/session'
@@ -35,7 +35,6 @@ interface PullSessionsParts {
   at: ReturnType<typeof remotePulls>['at']
   /** Die Pull Requests eines Projekts, die der Autopilot gerade hat. */
   handedIn: ReturnType<typeof remotePulls>['handedIn']
-  rowsIn: ReturnType<typeof remotePulls>['rowsIn']
   /** Die Kennung, unter der das Handy eine Session kennt. */
   idOf: (target: RemoteTarget) => string
   /** Die Kennung des Projekts für einen Start. */
@@ -61,12 +60,11 @@ const unavailable = { reason: 'unavailable' } as const
 const PLACE_FRESH_MS = 5_000
 
 export function pullSessionAccess(parts: PullSessionsParts) {
-  const { sources, sessions, remote, targetOf, at, handedIn, rowsIn, idOf, projectOf } = parts
+  const { sources, sessions, remote, targetOf, at, handedIn, idOf, projectOf } = parts
   const platform = sources.pathPlatform
   const { now } = sources.clock
   const source = () => sources.pullSessions()
   const places = shortMemory<Place>(() => PLACE_FRESH_MS, now)
-  const allPlaces = shortMemory<Awaited<ReturnType<PullSessions['places']>>>(() => PLACE_FRESH_MS, now)
   /** Je Projekt: Jedes Lesen der Ordner liest auch alle Sessions neu, wegen der Belegung. Ein Fehlschlag gilt nicht weiter. */
   const folders = shortMemory<Folders>((read) => ('value' in read ? PLACE_FRESH_MS : 0), now)
   const placeOf = async ({ root, pull }: Pick<PullTarget, 'root' | 'pull'>): Promise<Place> =>
@@ -172,34 +170,7 @@ export function pullSessionAccess(parts: PullSessionsParts) {
     return now.reason === 'signed-out' ? undefined : { reason: now.reason === 'missing' ? 'no-pull' : 'github' }
   }
 
-  /** Welche dieser Sessions zu welchem Pull Request gehören. Der Hauptchat gehört zu keinem. */
-  async function pullsOf(targets: readonly RemoteTarget[]): Promise<Map<RemoteTarget, RemotePull>> {
-    const found = new Map<RemoteTarget, RemotePull>()
-    const offer = source()
-    const mine = targets.filter(({ open, main }) => open && !main)
-    const roots = new Map(mine.map(({ environment }) => [environment.path, environment]))
-    if (!offer) return found
-    await Promise.all(
-      [...roots].map(async ([root, environment]) => {
-        const read = await allPlaces(root, () => offer.places({ root }).catch(() => unavailable))
-        if ('reason' in read) return
-        const rows = await rowsIn(environment)
-        for (const target of mine) {
-          const { id, replaces = [], worktree } = target.session
-          if (target.environment.path !== root) continue
-          const place =
-            read.value.find(({ sessions: linked }) => [id, ...replaces].some((one) => linked.includes(one))) ??
-            read.value.find((one) => worktree && one.worktree && sameFolder(one.worktree, worktree, platform))
-          const row = place && rows.get(place.id)
-          if (row) found.set(target, row)
-        }
-      })
-    )
-    return found
-  }
-
   return {
-    pullsOf,
     /** Führt `work` aus, wenn hier niemand mehr arbeitet und alles auf GitHub liegt; solange beginnt hier keine Session. */
     async handToAutopilot(target: PullTarget, work: () => Promise<RemoteHanded>): Promise<RemoteHanded> {
       const key = keyOf(target)
