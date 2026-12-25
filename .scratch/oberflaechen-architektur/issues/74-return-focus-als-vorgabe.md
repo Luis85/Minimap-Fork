@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 74: `return-focus` als Vorgabe in `ModalDialog`
 
 **What to build:** Ein Dialog gibt den Fokus nach dem Schließen an das Element zurück, das ihn beim Öffnen hatte, ohne dass der Aufrufer es angibt; vorher steht fest, ob der Fokus heute wirklich verloren geht.
@@ -14,14 +18,18 @@ Befund 7 der [Prüfung](../../../docs/review/plan-komponenten-bibliothek-2026-12
 
 ## Abnahmekriterien
 
-- [ ] Zuerst der Befund: Für mindestens fünf der Dialoge ohne `return-focus` steht fest, wo der Fokus nach dem Schließen in der laufenden App liegt.
+- [x] Zuerst der Befund: Für mindestens fünf der Dialoge ohne `return-focus` steht fest, wo der Fokus nach dem Schließen in der laufenden App liegt.
   - Prüfung: review · Kommentar nennt je Dialog Auslöser und Fokus danach · manual
-- [ ] Geht der Fokus verloren, gibt `ui/ModalDialog.vue` ihn ohne Angabe an das Element zurück, das ihn beim Öffnen hatte; ein Dialog kann das abwählen. Geht er nirgends verloren, endet das Ticket mit dem Befund und ohne Änderung am Code.
+  - Beleg: review · sechs Dialoge mit Auslöser und Fokus danach im Kommentar; das Review hat die Messung in der App nicht wiederholt · 68afc9ecd
+- [x] Geht der Fokus verloren, gibt `ui/ModalDialog.vue` ihn ohne Angabe an das Element zurück, das ihn beim Öffnen hatte; ein Dialog kann das abwählen. Geht er nirgends verloren, endet das Ticket mit dem Befund und ohne Änderung am Code.
   - Prüfung: standard · Komponententest: Fokus nach dem Schließen auf dem Auslöser, mit und ohne Angabe · test
-- [ ] Die Dialoge, die `return-focus` heute setzen, verhalten sich wie vorher.
+  - Beleg: test · ModalDialog.test.ts im CI-Lauf 51795536321 „Entwurf grün“; Gegenprobe des Reviews rot · 68afc9ecd
+- [x] Die Dialoge, die `return-focus` heute setzen, verhalten sich wie vorher.
   - Prüfung: standard · Bestehende Tests der Dialoge grün · test
-- [ ] `docs/howto/dialog.md` nennt die Vorgabe.
+  - Beleg: test · bestehende Tests der Dialoge im CI-Lauf 51795536321 „Entwurf grün“, keine Erwartung geändert; Terminal- und Shell-Feld mit Gegenprobe · 68afc9ecd
+- [x] `docs/howto/dialog.md` nennt die Vorgabe.
   - Prüfung: standard · Rezept gegen den Diff abgeglichen · manual
+  - Beleg: manual · docs/howto/dialog.md gegen den Diff, vom Review bestätigt · 68afc9ecd
 
 ## Comments
 
@@ -51,7 +59,8 @@ Befund 7 der [Prüfung](../../../docs/review/plan-komponenten-bibliothek-2026-12
   `use-session-terminal-focus.ts` gibt nach diesen beiden Dialogen den Fokus von ⋯ des eigenen Feldes ab, dann entscheidet `focusStep` wie vorher. Die Vorgabe in `ModalDialog.vue` bleibt. Festgehalten in `TerminalPane.dialog-focus.test.ts`; der Ersatz für den Fokus des Browsers liegt dafür in `tests/unit/browser-focus.ts`.
   Offen: Im Feld einer Shell bleibt der Fokus nach „Close terminal“ und Esc ebenso auf ⋯ (`AskDialog.vue`, in der App gesehen). Das ist nicht geändert.
   `docs/howto/dialog.md` nennt jetzt auch den Auslöser, der schon beim Öffnen weg, gesperrt oder ohne Fokus ist.
-- 2026-12-25, das Feld einer Shell bleibt in diesem Ticket: Das Review hat den Fokusverlust nach „Terminal schließen“ und Abbrechen nachgestellt und als Rückschritt aus diesem Ticket bestätigt (vorher lag der Fokus danach im Terminal). Er wird hier behoben, bevor das Ticket in die Prüfspalte geht. Der Sprung in eine andere Session aus der rechten Leiste ist älter und hat ein eigenes Ticket (terminal/74).
+- 2026-12-25, das Feld einer Shell bleibt in diesem Ticket: Das Review hat den Fokusverlust nach „Terminal schließen“ und Abbrechen nachgestellt und als Rückschritt aus diesem Ticket bestätigt (vorher lag der Fokus danach im Terminal). Er wird hier behoben, bevor das Ticket in die Prüfspalte geht. Der Sprung in eine andere Session aus der rechten Leiste ist älter und hat ein eigenes Ticket (terminal/83).
 - 2026-12-25, Fokus im Feld einer Shell behoben (NACHARBEIT-3) und die Entscheidung ins reine Modul gezogen (NACHARBEIT-2): `menuToRelease` in `terminal/terminal-focus.ts` sagt für Session und Shell, ob ⋯ des Feldes nach dem Dialog den Fokus abgibt; bei der Shell nach der Rückfrage von „Terminal schließen“. Neuer Test `ShellTerminal.dialog-focus.test.ts`, vorher rot. „Umbenennen“ einer Shell bleibt wie vor diesem Ticket: Der Fokus liegt danach auf ⋯. In der App nicht geprüft.
 - 2026-12-25, Nachbefunde NACHARBEIT-N1 und N2 behoben: `terminal-focus.node.test.ts` prüft jede Bedingung von `menuToRelease`. Test und Kommentar sagen für die Shell nicht mehr zu, dass ein Knopf außerhalb des Feldes den Fokus behält; das Terminal nimmt ihn dort wie vor diesem Ticket.
 - 2026-12-25, Nachbefund NACHARBEIT-N3 behoben: Der Fall „anderer Knopf des Feldes“ in `ShellTerminal.dialog-focus.test.ts` prüft auch das Terminal. Probe: Mit `paneHolds: () => false` in `use-shell-terminal.ts` wird er rot.
+- 2026-12-25, Kriterien belegt auf `68afc9ecd` (Prüfstand, Pull Request #3 im Fork, CI-Lauf 51795536321 „Entwurf grün“), vom Review bestätigt, und in die Prüfspalte gestellt. Nicht geprüft: macOS, Windows, Abdeckung und CRAP in der CI; der Lauf fährt nur das Betroffene unter Linux. `Entwurf grün` gibt keinen Merge frei.

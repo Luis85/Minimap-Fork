@@ -30,4 +30,4 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
-- 2026-12-25, seit #351 steht im Stapel auch der leise Vorschlag eines Agenten (agenten-zugriff/10). Ihn zeigt `AccessRequests.vue`; ob etwas wartet, sagt `waiting` in `stores/agent-access`. Der Beitrag muss also Vorschlag und Anfrage tragen.
+- 2026-12-25, seit #351 steht im Stapel auch der leise Vorschlag eines Agenten (agenten-zugriff/10). Ihn zeigt `AccessRequests.vue`; ob etwas wartet, sagt `waiting` in `stores/agent-access`. Der Beitrag muss also Vorschlag und Anfrage tragen, angenommen mit Entscheidung 93.
