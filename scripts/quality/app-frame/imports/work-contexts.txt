@@ -1,0 +1,1 @@
+src/renderer/src/components/search/AppSearch.vue → src/renderer/src/composables/use-investigation.ts
