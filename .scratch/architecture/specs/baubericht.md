@@ -23,8 +23,8 @@ Zahl der CI-Läufe: 2 (je einer pro Prüfstand, Stand von `main` und Doku).
 
 | Paket | Tickets | Review |
 | --- | --- | --- |
-| Projekt ohne Minimap abfragen, erster nutzbarer Stand | geteilte-domaene/15, 10 | ein P1, sechs P2; behoben, Nachprüfung läuft |
-| Projekt-Kit vollständig, die Leser | geteilte-domaene/12, 13, 14 | drei P1, zwei P2 bestätigt; Behebung in der dritten Sitzung |
+| Projekt ohne Minimap abfragen, erster nutzbarer Stand | geteilte-domaene/15, 10 | ein P1, sechs P2; behoben und nachgeprüft, ein neuer P2 (KIT-N1) |
+| Projekt-Kit vollständig, die Leser | geteilte-domaene/12, 13, 14, 16 | drei P1, zwei P2 bestätigt; Behebung in der dritten Sitzung |
 | Sichere Türen | mcp-server/18, agenten-zugriff/58, kosten/23 | zwei P1, vier P2 bestätigt; Behebung in der dritten Sitzung |
 | Rahmen: Regel und Liste | oberflaechen-architektur/16 | drei P1, vier P2 bestätigt; Behebung in der zweiten Sitzung |
 | Rahmen-Module mit einer Aufgabe | oberflaechen-architektur/04, 03 | sechs P2; Behebung in der zweiten Sitzung |
@@ -44,3 +44,6 @@ Zahl der CI-Läufe: 2 (je einer pro Prüfstand, Stand von `main` und Doku).
 - **Nebenfragen:** Workflows sperren Aufträge mit `!` und `/`, Remote Control auch `#`; unverändert gelassen, weil sonst jeder Auftrag mit einer Markdown-Überschrift ausfiele. ADR `0033` (Zeile 37) widerspricht der Freigabe je Lauf aus ADR `0040`; ein Verweis fehlt.
 - **Offen beim Nutzer:** wann das Sprachmodell des mitgelieferten Agenten als verbunden gilt; ob er die Ansicht bei ausgeschaltetem `mcpServerMinimap` liest; Ziel von `inbox` `ports.inboxBundling` (hält sonst erweiterungen/71 an, E209).
 - **Tore, 25. Dezember, 11:08 UTC:** #351 und #333 sind offen, beide ohne Konflikt mit `main`. `main` hat seit dem Vorflug nichts Neues.
+- **Rahmen, M1 gebaut (`pr-357/stand` `938fd3e47`):** 03, 04, 07, 16 bis 20, 73 bis 75. Paket 2 (19, 20) ohne P0 und P1; Paket 1 hält ein P1 zum Deckel der Listen, Paket 3 (18, Nacharbeit zu 03 und 74) wartet auf sein Review. Weiter geht es erst mit #351 und den Tickets 12 bis 15.
+- **agenten-zugriff/37:** Review ohne P0 und P1. Kriterium 4 braucht die Dauer aus dem ersten Lauf auf dem Prüfstand. Bekannte Grenze der Regel: Sie meldet den Import von `electron` selbst, nicht den eines Moduls, das `app` weiterexportiert (Wortlaut von E15).
+- **Git-Tests:** Die vier in dieser VM roten Dateien laufen mit Git 2.56 auf `main` und auf `26a9b9a3f` grün (vierte Sitzung).
