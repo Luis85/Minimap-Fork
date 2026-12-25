@@ -1,13 +1,13 @@
 {
-  "updated": "2026-12-25T17:09:45Z",
+  "updated": "2026-12-25T18:04:09Z",
   "state": "wartet",
-  "doing": "gleicht das neue main (Azure DevOps) mit dem Umbau ab, die letzte große Zutat für das erste Meilenstein-Paket",
+  "doing": "hat den Schnitt für das erste Meilenstein-Paket des Umbaus auf den Prüfstand gelegt und wartet auf das Ergebnis der CI",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
   "packages": [
     {
       "id": "abfragen",
       "started": true,
-      "commit": "704b591b3",
+      "commit": "945304cd9",
       "tickets": [
         {
           "id": "geteilte-domaene/15",
@@ -67,7 +67,7 @@
     {
       "id": "kern",
       "started": true,
-      "commit": "f8775a86c",
+      "commit": "489728563",
       "tickets": [
         {
           "id": "agenten-zugriff/37",
@@ -76,7 +76,8 @@
             "26a9b9a3f",
             "b64833644",
             "a7224967b",
-            "f8775a86c"
+            "f8775a86c",
+            "489728563"
           ]
         }
       ],
@@ -113,7 +114,7 @@
     {
       "id": "agent",
       "started": true,
-      "commit": "728804936",
+      "commit": "052729db9",
       "tickets": [
         {
           "id": "agents-actors-and-personas/71",
@@ -124,7 +125,8 @@
             "56e81c72e",
             "94a3b0b9e",
             "2d25f322d",
-            "728804936"
+            "728804936",
+            "052729db9"
           ]
         },
         {
@@ -140,7 +142,7 @@
     {
       "id": "kit",
       "started": true,
-      "commit": "704b591b3",
+      "commit": "945304cd9",
       "tickets": [
         {
           "id": "geteilte-domaene/12",
@@ -149,7 +151,8 @@
             "118e194cd",
             "86ed90958",
             "1d84e3ee5",
-            "704b591b3"
+            "704b591b3",
+            "945304cd9"
           ]
         },
         {
@@ -157,7 +160,8 @@
           "file": ".scratch/geteilte-domaene/issues/13-agentenprofile-rein-lesen-und-auflisten.md",
           "merges": [
             "3c6b97e67",
-            "704b591b3"
+            "704b591b3",
+            "945304cd9"
           ]
         },
         {
@@ -166,7 +170,8 @@
           "merges": [
             "2eb8fb58e",
             "def528295",
-            "704b591b3"
+            "704b591b3",
+            "945304cd9"
           ]
         },
         {
@@ -177,7 +182,8 @@
             "de3d09fc5",
             "e1c82e0bf",
             "12514c962",
-            "704b591b3"
+            "704b591b3",
+            "945304cd9"
           ]
         },
         {
@@ -186,7 +192,8 @@
           "merges": [
             "58267f116",
             "de3d09fc5",
-            "704b591b3"
+            "704b591b3",
+            "945304cd9"
           ]
         }
       ],
@@ -271,11 +278,12 @@
             "0566cb374",
             "9134751b9",
             "82aed5d8e",
-            "d26c234ad"
+            "d26c234ad",
+            "35d20d6d3"
           ]
         }
       ],
-      "commit": "d26c234ad",
+      "commit": "35d20d6d3",
       "branch": "pr-369/stand"
     },
     {
@@ -306,6 +314,14 @@
           "file": ".scratch/agenten-zugriff/issues/39-catalog-list-und-catalog-describe.md",
           "merges": [
             "8cf1e7e12"
+          ],
+          "branch": "pr-369/stand-m2"
+        },
+        {
+          "id": "agenten-zugriff/41",
+          "file": ".scratch/agenten-zugriff/issues/41-mcp-zeigt-eine-auswahl-und-zwei-feste-werkzeuge.md",
+          "merges": [
+            "ba35caaad"
           ],
           "branch": "pr-369/stand-m2"
         }
@@ -343,13 +359,12 @@
   "cut": {
     "milestone": "M1",
     "commit": null,
-    "state": "offen: wartet auf main-336, komplex-agent (AGENT-35, 36) und den eigenen Lauf; Bezug ist main b26e44f0d"
+    "state": "Kandidat 263e379c2710a5b6a906a3d6a2d6bff553e7f752 auf Prüfstand #2, Lauf 51826184512; gilt erst nach grüner CI"
   },
   "benches": {
     "#2": {
-      "commit": "d26c234ad",
-      "run": 51816822153,
-      "result": "Entwurf grün"
+      "commit": "263e379c2",
+      "run": 51826184512
     },
     "#3": {
       "commit": "7e6ae43cb",
@@ -358,18 +373,18 @@
     }
   },
   "main": {
-    "fetched": "2026-12-25T17:05Z",
-    "contained": "2aa834abd",
-    "missing": [
-      "b26e44f0d (#336), liegt auf pr-369/main-336 f928c4b57"
-    ]
+    "fetched": "2026-12-25T18:03Z",
+    "contained": "b26e44f0d",
+    "missing": []
   },
   "handover": [
-    "Lokal, ungepusht: pr-369/stand 945304cd9 (KIT-26 gemergt); ist in main-336 f928c4b57 enthalten.",
-    "Nächster Schritt: volle Prüfung von main-336 ansehen (scratchpad k16), Ja des Reviews abwarten, dann main-336 und komplex-agent mergen, einmal prüfen, einmal auf Prüfstand #2.",
-    "Danach Baubericht (Fassung 7 in pr-record-app.test.ts, Tabelle), Proben „Entfernen“ für interactions und inbox, main nachsehen, cut nach grüner CI.",
-    "stand-m2 3ea4f1665 bekommt den Stand danach; main-336 mergt dort ohne Konflikt. Bezug für M1 bleibt main b26e44f0d, neues main nur melden.",
-    "Hält: agenten-zugriff/33 (KERN33-2, P0), 36 (enthält 33, braucht einen Lauf von Hand), 41, workflow-board/67, einordnung-284, plan-e278.",
-    "Rahmen: pr-357/stand dc9ed45f5; pr-357/main-284 folgt von der Rahmen-Sitzung."
+    "pr-369/stand ist eingefroren auf 263e379c2, bis das Review freigibt; nur was den Schnitt hält, darf hinein.",
+    "Nächster Schritt: Lauf 51826184512 grün → cut.commit eintragen, Review, Release und Art-Director den vollen Commit nennen. Rot → Ursache, main vergleichen, Zuständigen.",
+    "Proben „Entfernen“ grün: interactions auf 847ba1a16, inbox auf 263e379c2.",
+    "Lokal, in Prüfung (scratchpad k19): stand-m2 mit Schnitt, QUALITAET-3, 41, Einordnungen bis 289, acht Tickets; danach pushen und Review nennen.",
+    "Testlauf electron-e2e.yml (Linux) vom Nutzer erlaubt; erst wenn KERN33-2 behoben ist und 36 den neuen Stand von 33 enthält. Link an Bau Umbau und Review.",
+    "Hält: 33, 36, workflow-board/67. In Prüfung: factory-skill-text 04b2d6943. Kommt noch: KIT-27, KIT-18 nach stand-m2.",
+    "Rahmen: main-336-entwurf folgt von der Rahmen-Sitzung; entwurf-g5 nicht einzeln mergen.",
+    "Maschine: nie zwei schwere Prüfungen zugleich, oxlint fällt sonst dem Speicher zum Opfer."
   ]
 }
