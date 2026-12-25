@@ -8,7 +8,7 @@ import { Refusal } from './dateien.ts'
 import { safePath, safeRef } from './git.ts'
 import { parseJson } from './json.ts'
 import { questionId } from './fragen.ts'
-import { FINDING_STATES, PACES, SEVERITIES } from './schema.ts'
+import { CUT_NOTES, FINDING_STATES, PACES, SEVERITIES } from './schema.ts'
 
 type Raw = Record<string, unknown>
 export interface Field {
@@ -339,6 +339,17 @@ function part(raw: Raw, key: string): Raw {
   return fresh
 }
 
+/** Was jede Laufdatei über sich sagen kann, auch `lauf.json` selbst. */
+const SHARED = {
+  freigabestand: {
+    key: 'cut',
+    label: 'Stand zur Freigabe',
+    type: 'merge',
+    example: '{"milestone":"M1","commit":"…","state":"wartet auf die CI"}'
+  },
+  uebergabe: { key: 'handover', label: 'Übergabe', type: 'list', example: '"Als Nächstes: …", höchstens zehn Zeilen' }
+} satisfies Fields
+
 /** Was ein Fachbereich ohne Branch hier über sich sagt; mit Branch steht es in seiner eigenen Datei. */
 const OWN: Fields = {
   zustand: { key: 'state', label: 'Zustand' },
@@ -347,7 +358,8 @@ const OWN: Fields = {
   pakete: { key: 'packages', label: 'Pakete', type: 'json' },
   befunde: { key: 'findings', label: 'Befunde', type: 'json' },
   fragen: { key: 'questions', label: 'Fragen', type: 'json' },
-  fortschritt: { key: 'progress', label: 'Fortschritt', type: 'json' }
+  fortschritt: { key: 'progress', label: 'Fortschritt', type: 'json' },
+  ...SHARED
 }
 
 /** Eigene Angaben eines Fachbereichs ohne Branch gelten ab jetzt. */
@@ -410,7 +422,20 @@ export const CHANGES: Readonly<Record<string, Change>> = {
       haupt: { key: 'main', label: 'Haupt-Branch', type: 'branch' },
       tempo: { key: 'pace', label: 'Tempo', oneOf: PACES },
       'veraltet-nach': { key: 'staleHours', label: 'Stunden bis zur Warnung vor altem Stand', type: 'number' },
-      ungeprueft: { key: 'maxUnreviewed', label: 'so viele Pakete dürfen auf Prüfung warten', type: 'number' }
+      ungeprueft: { key: 'maxUnreviewed', label: 'so viele Pakete dürfen auf Prüfung warten', type: 'number' },
+      wochengrenze: {
+        key: 'quotaLimit',
+        label: 'Prozent der Woche des Abos, ab denen nichts Neues beginnt',
+        type: 'number'
+      },
+      kostengrenze: { key: 'costLimit', label: 'vereinbarte Kosten in US-Dollar', type: 'number' },
+      schwellen: {
+        key: 'processLimits',
+        label: 'Schwellen der Prozessgesundheit',
+        type: 'merge',
+        example: '{"review":{"slow":3,"stop":10}}; null nimmt eine heraus'
+      },
+      ...SHARED
     },
     (raw) => raw
   ),
@@ -466,6 +491,7 @@ export const CHANGES: Readonly<Record<string, Change>> = {
     begonnen: { key: 'started', label: 'begonnen', type: 'flag' },
     commit: { key: 'commit', label: 'Commit' },
     tickets: { key: 'tickets', label: 'Tickets', type: 'list', example: 'kasse/04,kasse/05' },
+    schnitt: { key: 'cutNote', label: 'Eintrag für den Schnitt', oneOf: CUT_NOTES },
     pruefung: { key: 'review', label: 'Prüfung', type: 'json', example: '{"verdict":"frei","commit":"…"}' },
     freigabe: {
       key: 'release',
@@ -480,6 +506,7 @@ export const CHANGES: Readonly<Record<string, Change>> = {
     paket: { key: 'package', label: 'Paket' },
     schwere: { key: 'severity', label: 'Schwere', oneOf: SEVERITIES },
     wer: { key: 'owner', label: 'zuständiger Fachbereich' },
+    regel: { key: 'rule', label: 'verletzte Regel' },
     zustand: { key: 'state', label: 'Zustand', oneOf: FINDING_STATES }
   }),
   geschafft: {

@@ -11,6 +11,7 @@ import config from '@fixtures/workflow-changes/config.json'
 import { readTicket } from '@src/shared/workflow/markdown'
 import type { Ticket, WorkflowConfig } from '@src/shared/workflow/model'
 import { entryPath } from '@src/shared/brands'
+import { sid } from '@tests/fakes/session-id'
 
 /**
  * Ein Fall: Ticket-Text, Änderung und Fakten, dazu das erwartete Ergebnis.
@@ -117,6 +118,9 @@ describe('factsNeeded', () => {
     expect(factsNeeded({ kind: 'addReference', path: entryPath('../a.ts') })).toEqual({})
     expect(factsNeeded({ kind: 'resolve' })).toEqual({ board: true })
     expect(factsNeeded({ kind: 'status', status: 'needs-info' })).toEqual({ sunset: true })
+    expect(factsNeeded({ kind: 'stage', stage: 'build' })).toEqual({ sunset: true })
+    expect(factsNeeded({ kind: 'linkSession', sessionId: sid('s1'), stage: 'build' })).toEqual({ sunset: true })
+    expect(factsNeeded({ kind: 'linkSession', sessionId: sid('s1') })).toEqual({})
     expect(factsNeeded({ kind: 'archive' })).toEqual({})
     expect(factsNeeded({ kind: 'revive', date: '2026-12-08' })).toEqual({})
   })

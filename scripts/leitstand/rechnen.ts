@@ -2,12 +2,14 @@
 import { maskText } from '../../src/shared/util/mask-secrets.ts'
 import { findingsOf, findingWarnings, holding, severe } from './befunde.ts'
 import { STAGES, type Stage, type Status, TEXT } from './beschriftung.ts'
-import { misnamedInRun } from './feldnamen.ts'
-import { type QuestionView, questionsOf } from './fragen.ts'
-import type { Department, DepartmentFile, Finding, Pack, Run, Strand } from './schema.ts'
+import { hidesFindings, misnamedInRun } from './feldnamen.ts'
+import { holdsUp, type QuestionView, questionsOf } from './fragen.ts'
+import { costsByDepartment, quotaView, type QuotaView } from './kontingent-sicht.ts'
+import { computedSentences } from './kurzfassung.ts'
+import type { Cut, Department, DepartmentFile, Finding, Pack, Run, Strand } from './schema.ts'
 import { grouped, joined } from './vereinen.ts'
+import { byText, HOUR, isAhead } from './zahlen.ts'
 
-const HOUR = 3_600_000
 const STALE_HOURS = 2
 const MAX_UNREVIEWED = 4
 const MOST_STUCK = 3
@@ -18,14 +20,29 @@ const sameCommit = (a?: string | null, b?: string | null): boolean => !!a && !!b
 type WithFile = Extract<Department, DepartmentFile>
 const readable = (department: Department): department is WithFile => department.problem === undefined
 
+/** Ein Paket aus seinen Teilen. Begonnen bleibt es, sobald ein Teil es sagt: Ein späteres `false` nimmt das nicht zurück. */
+const packOf = (parts: readonly Pack[]): Pack => ({
+  ...joined(parts),
+  ...(parts.some(({ started }) => started) && { started: true })
+})
+
 /** Alle Pakete, jedes aus den Teilen, die die Dateien dazu liefern. */
 const packsOf = (run: Run, files: readonly WithFile[]): Pack[] =>
-  [...grouped([...run.packages, ...files.flatMap((file) => file.packages)], ({ id }) => id).values()].map(joined)
+  [...grouped([...run.packages, ...files.flatMap((file) => file.packages)], ({ id }) => id).values()].map(packOf)
 
 const isApproved = ({ review, commit }: Pack): boolean =>
   review?.verdict === 'frei' && sameCommit(review.commit, commit)
 const isReleased = ({ release, commit }: Pack): boolean =>
   sameCommit(release?.commit, commit) && RELEASES.every((who) => release?.[who] === 'frei')
+
+/** Je Meilenstein der Stand zur Freigabe; nennen ihn mehrere Dateien, gilt je Feld die spätere. */
+const cutsOf = (run: Run, files: readonly WithFile[]): Cut[] =>
+  [
+    ...grouped(
+      [run, ...files].flatMap(({ cut }) => cut ?? []),
+      ({ milestone }) => milestone
+    ).values()
+  ].map(joined)
 
 /** Die Stufe rechnet sich aus Belegen; ein Urteil gilt nur für den Commit, zu dem es gefällt wurde. */
 function stageOf(pack: Pack, blocked: boolean): Stage {
@@ -82,6 +99,8 @@ function packagesOf(
 interface Warning {
   text: string
   printed?: string
+  /** Der Satz für den Bericht sagt nicht, was zu tun ist: Dann steht `text` auch unter den Hinweisen zur Pflege. */
+  isTask?: boolean
 }
 
 /** Wie weit ein Stand-Branch hinter dem Haupt-Branch liegt. */
@@ -104,10 +123,13 @@ interface Situation {
   now: number
   behind: readonly Distance[]
   shallow: boolean
+  quota: QuotaView
 }
 
+const isFuture = (updated: string | null | undefined, now: number): boolean => isAhead(Date.parse(updated ?? ''), now)
+/** Eine Uhrzeit aus der Zukunft belegt nicht, dass etwas frisch ist. */
 const isStale = (run: Run, updated: string | null | undefined, now: number): boolean =>
-  !(Date.parse(updated ?? '') >= now - (run.staleHours ?? STALE_HOURS) * HOUR)
+  isFuture(updated, now) || !(Date.parse(updated ?? '') >= now - (run.staleHours ?? STALE_HOURS) * HOUR)
 const same = (text: string): Warning => ({ text, printed: text })
 
 function departmentWarnings({ run, departments, now }: Situation): Warning[] {
@@ -116,13 +138,15 @@ function departmentWarnings({ run, departments, now }: Situation): Warning[] {
   const mayRest = ({ state }: WithFile): boolean =>
     state === 'fertig' || (state === 'angehalten' && run.pace !== 'weiter')
   const silent = files.filter((one) => !mayRest(one) && one.updated && isStale(run, one.updated, now))
-  const hours = (updated: string | null | undefined): number => Math.floor((now - Date.parse(updated ?? '')) / HOUR)
+  const { silent: since, ahead } = TEXT.warnings
+  const age = (updated: string | null | undefined): string =>
+    isFuture(updated, now) ? ahead : since(Math.floor((now - Date.parse(updated ?? '')) / HOUR))
   return [
     ...departments
       .filter((one) => !readable(one))
       .map(({ title, problem }) => ({ text: `${title}: ${problem ?? ''}`, printed: `${title}: ${TEXT.print.unread}` })),
-    ...files.flatMap(({ title, warnings = [] }) => warnings.map((warning) => ({ text: `${title}: ${warning}` }))),
-    ...silent.map((one) => same(`${one.title}: ${TEXT.warnings.silent(hours(one.updated))}`))
+    ...departments.flatMap(({ title, warnings = [] }) => warnings.map((warning) => ({ text: `${title}: ${warning}` }))),
+    ...silent.map((one) => same(`${one.title}: ${age(one.updated)}`))
   ]
 }
 
@@ -138,14 +162,14 @@ const behindWarnings = (behind: readonly Distance[]): Warning[] =>
 function answerWarnings({ relay, borrowed }: Situation['questions']): Warning[] {
   const { relay: tell, borrowed: hint, borrowedPrinted } = TEXT.warnings
   return [
-    ...borrowed.map(({ id, text, from }) => ({ text: hint(id, from), printed: borrowedPrinted(text) })),
+    ...borrowed.map(({ id, text, from }) => ({ text: hint(id, from), printed: borrowedPrinted(text), isTask: true })),
     ...relay.map(({ id, to }) => ({ text: tell(id, to.join(', ')) }))
   ]
 }
 
 function warningsOf(situation: Situation): Warning[] {
-  const { run, departments, found, packages, questions, lost, now, behind, shallow } = situation
-  const { summary, clash, waiting, waitingPrinted } = TEXT.warnings
+  const { run, departments, found, packages, questions, lost, now, behind, shallow, quota } = situation
+  const { summary, summaryAhead, clash, waiting, waitingPrinted } = TEXT.warnings
   const idsOf = (items: readonly { id: string }[]) => new Set(items.map(({ id }) => id))
   const { length: unreviewed } = packages.filter(
     (p) => p.stage === 'gebaut' && !(p.review?.verdict && !outdated(p.review, p.commit))
@@ -153,13 +177,16 @@ function warningsOf(situation: Situation): Warning[] {
   return [
     ...misnamedInRun(run).map((text) => ({ text })),
     ...departmentWarnings(situation),
-    ...(isStale(run, run.summary?.updated, now) ? [{ text: summary }] : []),
+    ...(isStale(run, run.summary?.updated, now)
+      ? [{ text: isFuture(run.summary?.updated, now) ? summaryAhead : summary }]
+      : []),
     ...questions.clashes.map((id) => ({ text: clash(id) })),
     ...answerWarnings(questions),
     ...findingWarnings(found, idsOf(departments), idsOf(packages)),
     ...(unreviewed > (run.maxUnreviewed ?? MAX_UNREVIEWED)
       ? [{ text: waiting(unreviewed), printed: waitingPrinted(unreviewed) }]
       : []),
+    ...quota.warnings.map(same),
     ...behindWarnings(behind),
     ...(shallow ? [{ text: TEXT.warnings.shallow }] : []),
     ...lost.map((text) => ({ text }))
@@ -193,7 +220,7 @@ const sums = (parts: readonly Tally[]): Tally => {
 function milestoneAt(key: string, place: number, milestones: readonly Milestone[]): number {
   const byId = milestones.findIndex(({ id }) => id === key)
   if (byId >= 0) return byId
-  const number = /(\d+)$/.exec(key)?.[1]
+  const number = /(?<!\d)(\d+)$/.exec(key)?.[1]
   return number === undefined ? place : Number(number) - 1
 }
 
@@ -236,19 +263,50 @@ function progressOf(run: Run, departments: readonly Department[]) {
   return { progress: { strands, ...sums(strands) }, lost: read.flatMap(({ own }) => own.lost) }
 }
 
-/** Ein Wort für den Zustand: Wartet etwas nur auf den Nutzer, geht das vor, dann sein Halt. */
-function statusOf({ pace }: Run, questions: readonly QuestionView[], findings: readonly Finding[]): Status {
-  if (questions.some(({ blocks }) => blocks)) return 'Braucht dich'
+/** Ein Wort für den Zustand: Wartet etwas nur auf den Nutzer, geht das vor, dann sein Halt. „Läuft“ heißt, dass nichts hakt. */
+function statusOf(
+  { pace, strands }: Run,
+  questions: readonly QuestionView[],
+  findings: readonly Finding[],
+  stuck: readonly string[]
+): Status {
+  // Ein Ticket für den Nutzer hält Bautickets auf, wie eine Frage.
+  if (questions.some(holdsUp) || strands.some(({ metrics }) => metrics?.yours)) return 'Braucht dich'
   if (pace === 'anhalten') return 'Angehalten'
-  return findings.some(({ severity }) => severity === 'P0') ? 'Hakt' : 'Läuft'
+  return stuck.length || findings.some(({ severity }) => severity === 'P0') ? 'Hakt' : 'Läuft'
 }
 
-/** Was der Art-Director unter „Wo es hakt“ schreibt. Schweigt er, stehen dort die schweren Befunde, die schwersten zuerst. */
-function stuckOf(run: Run, findings: readonly Finding[]): string[] {
-  if (run.summary?.stuck.length) return run.summary.stuck
-  const heavy = findings.filter(severe).toSorted((a, b) => (a.severity ?? '').localeCompare(b.severity ?? ''))
+/**
+ * Was der Art-Director unter „Wo es hakt“ schreibt, dazu die Zahl der schweren Befunde, falls er welche auslässt. Schweigt
+ * er, stehen dort die Befunde selbst, die schwersten zuerst.
+ */
+function heavyOf(run: Run, findings: readonly Finding[]): string[] {
+  const heavy = findings.filter(severe).toSorted((a, b) => byText(a.severity ?? '', b.severity ?? ''))
+  if (run.summary?.stuck.length) {
+    const worst = heavy.filter(({ severity }) => severity === 'P0').length
+    return [...run.summary.stuck, ...(heavy.length ? [TEXT.computed.severe(heavy.length, worst)] : [])]
+  }
   const named = heavy.slice(0, MOST_STUCK).map(({ id, title }) => title || id)
   return heavy.length > named.length ? [...named, TEXT.warnings.moreStuck(heavy.length - named.length)] : named
+}
+
+/**
+ * Ohne die Datei eines Fachbereichs fehlen auch seine Befunde; „hakt nirgends“ wäre dann nur ungesehen. Dasselbe gilt für einen
+ * Befund, dessen Schwere sich nicht lesen lässt.
+ */
+function stuckOf(run: Run, findings: readonly Finding[], departments: readonly Department[]): string[] {
+  const unread = departments.flatMap((one) => (readable(one) ? [] : [one.title]))
+  const { length: unrated } = findings.filter((one) => holding(one) && !severe(one))
+  const hidden = [
+    ...(hidesFindings(run) ? [TEXT.lead] : []),
+    ...departments.flatMap((one) => (one.hidesFindings ? [one.title] : []))
+  ]
+  return [
+    ...heavyOf(run, findings),
+    ...(unrated ? [TEXT.computed.unrated(unrated)] : []),
+    ...(hidden.length ? [TEXT.computed.hidden(hidden)] : []),
+    ...(unread.length ? [TEXT.computed.unread(unread)] : [])
+  ]
 }
 
 /** Zugangsdaten verlassen die Laufdateien nicht, egal wer sie hineingeschrieben hat. */
@@ -259,63 +317,91 @@ function safe<T>(value: T): T {
   return Object.fromEntries(Object.entries(value).map(([key, part]) => [key, safe(part)])) as T
 }
 
-/** Die Sätze ganz oben. Schweigt der Art-Director, steht dort, was sich aus dem Übrigen ergibt. */
-function summaryOf(run: Run, questions: readonly QuestionView[], findings: readonly Finding[], now: number) {
+/**
+ * Die Sätze ganz oben: erst die gerechneten, dann die Worte des Art-Directors. Schweigt er, steht dort, was sich aus dem
+ * Übrigen ergibt.
+ */
+function summaryOf(
+  run: Run,
+  {
+    questions,
+    findings,
+    departments,
+    now,
+    quota,
+    progress
+  }: {
+    questions: readonly QuestionView[]
+    findings: readonly Finding[]
+    departments: readonly Department[]
+    now: number
+    quota: QuotaView
+    progress: Parameters<typeof computedSentences>[0]
+  }
+) {
   const { headline, where = [], updated } = run.summary ?? {}
+  const said = stuckOf(run, findings, departments)
+  const stuck = [...said, ...quota.stuck.page]
   return {
     headline: headline || run.goal || run.title,
-    where,
-    stuck: stuckOf(run, findings),
-    status: statusOf(run, questions, findings),
+    where: [...computedSentences(progress, quota.brief), ...where],
+    stuck,
+    /** Dasselbe für den Bericht, ohne Anrede. */
+    stuckPrinted: [...said, ...quota.stuck.print],
+    status: statusOf(run, questions, findings, stuck),
     /** Nur wenn sie zu alt ist: von wann die Sätze stammen. */
     outdated: isStale(run, updated, now) ? (updated ?? '') : ''
   }
 }
 
-const departmentView = (one: Department) => ({
+const departmentView = (one: Department, costs: ReturnType<typeof costsByDepartment>) => ({
   title: one.title,
   problem: one.problem,
+  /** Gemessener Verbrauch seiner Sitzungen in US-Dollar. */
+  usd: costs.get(one.id)?.usd,
   ...(readable(one) && { state: one.state, doing: one.doing, updated: one.updated, session: one.session })
 })
 
 interface Around {
-  now?: number
+  /** Jetzt, in Millisekunden; eine andere Uhr gibt es hier nicht. */
+  now: number
   behind?: readonly Distance[]
   shallow?: boolean
 }
 
 /** Der ganze Stand aus der Laufdatei und den gelesenen Fachbereichen. */
-export function overview(
-  run: Run,
-  departments: readonly Department[],
-  { now = Date.now(), behind = [], shallow = false }: Around = {}
-) {
+export function overview(run: Run, departments: readonly Department[], { now, behind = [], shallow = false }: Around) {
   const files = departments.filter(readable)
   const found = findingsOf(run, files)
   const { findings } = found
   const packages = packagesOf(run, files, findings, new Map(departments.map(({ id, title }) => [id, title])))
   const questions = questionsOf(run, files)
   const { progress, lost } = progressOf(run, departments)
-  const warnings = warningsOf({ run, departments, found, packages, questions, lost, now, behind, shallow })
+  const quota = quotaView(run, now, progress)
+  const costs = costsByDepartment((run.quota?.costs ?? []).filter(({ at }) => Date.parse(at) <= now))
+  const warnings = warningsOf({ run, departments, found, packages, questions, lost, now, behind, shallow, quota })
   return safe({
     title: run.title,
     goal: run.goal ?? '',
     page: run.page ?? '',
-    summary: summaryOf(run, questions.open, findings, now),
+    summary: summaryOf(run, { questions: questions.open, findings, departments, now, quota, progress }),
     progress,
-    cost: run.cost,
+    quota,
     recent: run.recent,
     updated: new Date(now).toISOString(),
     counts: STAGES.map((stage) => ({ stage, count: packages.filter((pack) => pack.stage === stage).length })),
     packages,
+    cuts: cutsOf(run, files),
     questions: questions.open,
     relay: questions.relay,
     pace: run.pace,
-    departments: departments.map(departmentView),
+    departments: departments.map((one) => departmentView(one, costs)),
     findings,
     warnings: warnings.map(({ text }) => text),
     /** Was davon auch jemanden angeht, der nur den Bericht liest. */
-    warningsPrinted: warnings.flatMap(({ printed }) => printed ?? [])
+    warningsPrinted: warnings.flatMap(({ printed }) => printed ?? []),
+    /** Was nur angeht, wer die Laufdateien pflegt. */
+    upkeep: warnings.flatMap(({ text, printed, isTask }) => (printed && !isTask ? [] : text))
   })
 }
 export type Overview = ReturnType<typeof overview>
