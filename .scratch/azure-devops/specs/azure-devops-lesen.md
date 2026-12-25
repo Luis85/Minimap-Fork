@@ -34,6 +34,7 @@ Nicht enthalten: Work Items ändern oder anlegen; Pipelines starten oder wiederh
 - **A10** · soll · Abrufe beginnen nur mit einem Klick, bei einem PR auch mit seinem Öffnen wie bei GitHub, und lassen sich abbrechen. Während eines lesenden Abrufs bleiben Minimap und alle PRs bedienbar, und der letzte Stand bleibt mit Uhrzeit sichtbar. · Quelle: Messung im Dossier, [ADR 0036](../../../docs/adr/0036-ideen-und-pull-requests-in-markdown.md)
 - **A11** · muss · Minimap übergibt az als Organisation nur `https://dev.azure.com/<name>`, und nur für eine Verbindung, die der Nutzer auf diesem Rechner bestätigt hat. · Quelle: Review 23.12.2026, Befund 2; Wortlaut nach dem zweiten Review, weil az selbst weitere Microsoft-Dienste anspricht
 - **A12** · muss · Ein Pull Request verhält sich gleich, ob er von GitHub oder Azure DevOps kommt: dieselben Reiter, Aktionen, Rückfragen, Sperren und Filter. Eine Kennung nennt die Plattform als Wort. · Quelle: Nutzer, 24.12.2026 (Entscheidung 26)
+- **A13** · muss · Hat das Projekt mehrere Teams, wechselt ein Umschalter in der Backlog-Ansicht zwischen ihren Backlogs. · Quelle: Nutzer, 25.12.2026
 
 ## Entwurf
 
