@@ -63,8 +63,6 @@ function setup(
     undefined,
     owners,
     undefined,
-    undefined,
-    undefined,
     // Eine andere Version oder Hilfe heißt: Das Programm wurde ausgetauscht (cli-aufrufe/49).
     cliCallsOver(print, () => JSON.stringify(cli))
   )

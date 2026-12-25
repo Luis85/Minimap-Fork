@@ -114,6 +114,7 @@ export async function startDirect(
     const reply = await launch()
     if ('reason' in reply) return reply
     if (!allowed()) return denied
+    const { agentRun, ...command } = reply.value
     let taken = false
     parts.terminals.openShell(
       page,
@@ -122,7 +123,9 @@ export async function startDirect(
       {
         cwd,
         agent,
-        command: { ...reply.value, name: agent },
+        command: { ...command, name: agent },
+        // Die Kennung steht vor dem Start fest: Das Token ist damit gleich gebunden (agenten-zugriff/29).
+        ...(agentRun && { agentRun: { sessionId: id, provider: agentRun } }),
         takeFolderUse: () => {
           taken = true
           if (handoff) use = handoff.takeWriter(owner)

@@ -65,6 +65,22 @@ describe('Verlauf', () => {
     expect(contents).toContain('Und jetzt?')
   })
 
+  it('lässt nur ein Modell ohne Aus von selbst denken; die erzwungene Entscheidung kommt immer ohne', async () => {
+    const thinks = async (thinksAlways?: true) => {
+      const fake = scripted([{ text: 'Es ist Petrol.' }], thinksAlways && { thinksAlways })
+      await run(fake)
+      return fake.requests.map(({ think, format }) => [think, format !== undefined])
+    }
+    expect(await thinks()).toEqual([
+      [false, false],
+      [false, true]
+    ])
+    expect(await thinks(true)).toEqual([
+      [true, false],
+      [false, true]
+    ])
+  })
+
   it('meldet eine Session ohne Verlauf als verloren, ohne das Modell zu fragen', async () => {
     const fake = scripted([])
     expect(await run(fake, { session: { kind: 'resume', id } })).toEqual([fails('session-not-found')])

@@ -11,6 +11,7 @@ import { entryMention } from '../../terminal/mention'
 import { isWithin } from '../../../../shared/explorer-delete'
 import { useDeletingStore } from '../../stores/deleting'
 import { useExplorerStore } from '../../stores/explorer'
+import { useAgentMarksStore } from '../../stores/agent-marks'
 import { useStartReportStore } from '../../stores/start-report'
 import { useDragStore } from '../../stores/drag'
 import { useEntryMenuStore } from '../../stores/entry-menu'
@@ -38,6 +39,7 @@ const mainView = useViewStore()
 const mainViewOpen = useViewOpenStore()
 const mainViewTabs = useViewTabsStore()
 const deleting = useDeletingStore()
+const marks = useAgentMarksStore()
 const t = useMessages()
 /** macOS wählt mit Cmd einzeln dazu und löscht mit Cmd+Rücktaste, die anderen mit Strg und Entf. */
 const isMac = api.host.id === 'darwin'
@@ -205,6 +207,7 @@ defineExpose({ focusTree: () => tree.value?.focus() })
             :aria-expanded="expandedState(row)"
             :aria-description="inField(row) ? t.files.explorer.inFieldHint : undefined"
             :title="titleOf(row)"
+            :data-agent-mark="marks.file(row.path)"
             :style="{ height: `${ROW_HEIGHT}px`, '--depth': row.depth }"
             :draggable="isDraggable(row)"
             :name="row.name"

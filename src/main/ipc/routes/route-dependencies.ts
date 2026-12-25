@@ -39,6 +39,8 @@ import type { AgentProvider } from '../../ports/agent-provider'
 import type { Capabilities } from '../plugins/capabilities'
 import type { SessionToolsRegister } from '../../sessions'
 import type { CoreContributions } from '../plugins/contributions'
+import type { LiveRun } from '../../agent-api'
+import type { SessionServerFiles } from '../../ports/session-server-files'
 import type { ExtensionToolAnswers } from '../plugins/extension-tool-answers'
 import type { CoreApiClient } from '../plugins/core-context'
 import type { ProviderRegistry, ProviderPolicy, ProviderPreferencesPort } from '../../providers'
@@ -230,4 +232,8 @@ export interface RouteDependencies
    * Fähigkeiten. Start, Inbox und Autopilot lesen nur diese.
    */
   sessionTools: SessionToolsRegister
+  /** Der Server `minimap` für Sessions aus `claude --bg` (agenten-zugriff/27): beim ersten Start und vor jedem Wecken. */
+  sessionServerFiles?: SessionServerFiles | undefined
+  /** Die Läufe mit gültigem Token der Agenten-API (`SessionTokens.runs`). */
+  agentRuns?: () => readonly LiveRun[]
 }
