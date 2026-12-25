@@ -146,9 +146,22 @@ function prHistory(pr) {
   }
 }
 
-/** Der Block `github` aus `gh pr view --json`. */
-function githubBlock(pr, now) {
-  return { ...prIdentity(pr), ...prReview(pr), ...prHistory(pr), synced_at: now }
+/**
+ * Der Block `github` aus `gh pr view --json`, über dem vorhandenen: Was darin, in `checks` oder an einer wiedergefundenen
+ * Review steht und nicht von hier kommt, bleibt.
+ */
+function githubBlock(pr, now, previous) {
+  const { checks, reviews, ...review } = prReview(pr)
+  const known = previous?.reviews ?? []
+  return {
+    ...previous,
+    ...prIdentity(pr),
+    ...review,
+    reviews: reviews.map((r) => ({ ...known.find((k) => k.by === r.by && k.at === r.at), ...r })),
+    checks: { ...previous?.checks, ...checks },
+    ...prHistory(pr),
+    synced_at: now
+  }
 }
 
 /** Ein neuer Datensatz ohne GitHub. */
@@ -187,42 +200,61 @@ const union = (...lists) => [...new Set(lists.flat().filter(Boolean))]
 /** Frühere Ansprüche getrennt von den auf GitHub bestätigten Zuweisungen aufbewahren. */
 function migrateAssignments({ owner, ...rest }) {
   const next = { ...rest, schema_version: SCHEMA_VERSION }
-  if (!rest.github) return { ...next, assignees: owner ? [owner] : [] }
+  // Minimap schreibt in Fassung 2 auch `assignees` und lässt `owner` stehen.
+  if (!rest.github) return { ...next, assignees: union(owner, rest.assignees ?? []) }
   const assignees = rest.github.assignees ?? []
   const github = { ...rest.github, assignees }
   if (!owner || assignees.some((name) => lower(name) === lower(owner))) return { ...next, github }
-  return { ...next, github, claim: { ...rest.claim, pending_assignees: [owner] } }
+  const pending_assignees = union(owner, rest.claim?.pending_assignees ?? [])
+  return { ...next, github, claim: { ...rest.claim, pending_assignees } }
 }
 
-/** Fassung 1 bündelt zuerst die GitHub-Felder wie Fassung 2. Beide übernehmen danach die Zuweisungen. */
+/**
+ * Fassung 1 bündelt zuerst die GitHub-Felder wie Fassung 2. Beide übernehmen danach die Zuweisungen. Felder, die
+ * Fassung 1 nicht kannte, bleiben oben und gehen einer Vorgabe vor.
+ */
 export function migrate(meta, body = '') {
   if (meta.schema_version === SCHEMA_VERSION) return meta
   if (meta.schema_version === 2) return migrateAssignments(meta)
+  const { schema_version: _version, title, head, base, created_at, synced_at, claim, ...others } = meta
+  const { owner, worktree = null, ...claimed } = claim ?? {}
+  const { github, collaborators, ...unknown } = omit(others, [...GITHUB_HEAD, ...GITHUB_TAIL])
   const labels = meta.labels ?? []
-  const { number, url, node_id, state, draft, author, assignees, milestone, head_sha, synced_at } = meta
-  const rest = { head_repository: meta.head_repository, cross_repository: meta.cross_repository }
   return migrateAssignments({
     schema_version: 2,
-    id: idFromBody(body) ?? idFor(meta.head ?? meta.title, node_id ?? number),
-    title: meta.title,
+    id: idFromBody(body) ?? idFor(head ?? title, meta.node_id ?? meta.number),
+    title,
     stage: stageOf(labels),
-    owner: meta.claim?.owner ?? null,
-    collaborators: contributors(labels),
-    claim: { status: meta.claim?.status ?? 'open', since: meta.claim?.since ?? null },
+    collaborators: union(collaborators, contributors(labels)),
+    claim: { ...claimed, status: claimed.status ?? 'open', since: claimed.since ?? null },
     blocked_by: [],
     arbeitsstand: null,
-    branch: meta.head,
-    base: meta.base,
-    worktree: meta.claim?.worktree ?? null,
-    created_at: meta.created_at,
+    branch: head,
+    base,
+    worktree,
+    created_at,
     updated_at: synced_at,
-    github: {
-      ...{ number, url, node_id, state, draft, author, assignees, labels, milestone, head_sha, ...rest },
-      ...pick(meta, GITHUB_TAIL),
-      synced_at
-    }
+    ...unknown,
+    ...(owner && { owner }),
+    github: { ...github, ...pick(meta, GITHUB_HEAD), labels, ...pick(meta, GITHUB_TAIL), synced_at }
   })
 }
+
+/** Was Fassung 1 oben führte und seit Fassung 2 unter `github` steht. */
+const GITHUB_HEAD = [
+  'number',
+  'url',
+  'node_id',
+  'state',
+  'draft',
+  'author',
+  'assignees',
+  'labels',
+  'milestone',
+  'head_sha',
+  'head_repository',
+  'cross_repository'
+]
 
 const GITHUB_TAIL = [
   'maintainer_can_modify',
@@ -248,6 +280,10 @@ function pick(object, keys) {
   return Object.fromEntries(keys.filter((k) => k in object).map((k) => [k, object[k]]))
 }
 
+function omit(object, keys) {
+  return Object.fromEntries(Object.entries(object).filter(([k]) => !keys.includes(k)))
+}
+
 function claimSince(previous, active, assignee, now) {
   const before = previous?.github?.assignees ?? previous?.assignees ?? []
   const old = union(before, previous?.claim?.pending_assignees ?? []).map(lower)
@@ -257,18 +293,18 @@ function claimSince(previous, active, assignee, now) {
   return assignee && active.includes(assignee) ? now : null
 }
 
-/** Ausstehende Übernahmen bleiben erhalten, bis GitHub die Zuweisung bestätigt. */
+/** Ausstehende Übernahmen bleiben erhalten, bis GitHub die Zuweisung bestätigt; andere Felder des Anspruchs immer. */
 export function claimOf(previous, { event = undefined, assignee = undefined, assignees, now }) {
-  const prior = previous?.claim
+  const { pending_assignees, ...prior } = previous?.claim ?? {}
   const confirmed = assignees.map(lower)
-  const pending = (prior?.pending_assignees ?? []).filter((name) => !confirmed.includes(lower(name)))
+  const pending = (pending_assignees ?? []).filter((name) => !confirmed.includes(lower(name)))
   const active = union(assignees, pending)
   if (!active.length) {
-    const released = event === 'released' || prior?.status === 'released'
-    return { status: released ? 'released' : 'open', since: null }
+    const released = event === 'released' || prior.status === 'released'
+    return { ...prior, status: released ? 'released' : 'open', since: null }
   }
   const since = claimSince(previous, active, assignee, now)
-  return { status: 'claimed', since, ...(pending.length ? { pending_assignees: pending } : {}) }
+  return { ...prior, status: 'claimed', since, ...(pending.length ? { pending_assignees: pending } : {}) }
 }
 
 /** Kleiner Abgleich aus der PR-Liste. Alle übrigen Felder bleiben beim letzten vollständigen Stand. */
@@ -298,23 +334,24 @@ export function blockerKind(ref) {
 }
 
 /**
- * Blocker nach einem Schritt: `block` fügt einen Verweis hinzu (derselbe Verweis bekommt nur den neuen Grund),
+ * Blocker nach einem Schritt: `block` fügt einen Verweis hinzu (derselbe Verweis bekommt nur einen neuen Grund),
  * `unblock` nimmt einen weg, `all` alle.
  */
 export function blockersOf(previous, { block, reason, unblock, now }) {
-  let list = (previous ?? []).filter((b) => unblock !== 'all' && b.ref !== unblock)
-  if (block) {
-    const since = list.find((b) => b.ref === block)?.since ?? now
-    list = [
-      ...list.filter((b) => b.ref !== block),
-      { ref: block, kind: blockerKind(block), reason: reason ?? null, since }
-    ]
-  }
-  return list
+  if (unblock === 'all') return withBlock([], { block, reason, now })
+  const left = (previous ?? []).filter((b) => !unblock || b?.ref !== unblock)
+  return withBlock(left, { block, reason, now })
 }
 
-/** Was ein Schritt von GitHub übernimmt; ohne `pr` nichts. */
-function fromGitHub(pr, now) {
+function withBlock(list, { block, reason, now }) {
+  if (!block) return list
+  const known = list.find((b) => b?.ref === block)
+  const fresh = { ref: block, kind: blockerKind(block), reason: null, since: now }
+  return [...list.filter((b) => b?.ref !== block), { ...fresh, ...known, ...(reason && { reason }) }]
+}
+
+/** Was ein Schritt von GitHub übernimmt, über dem vorhandenen Block `github`; ohne `pr` nichts. */
+function fromGitHub(pr, now, previous) {
   if (!pr) return {}
   return {
     labels: (pr.labels ?? []).map((l) => l.name),
@@ -323,28 +360,30 @@ function fromGitHub(pr, now) {
     branch: pr.headRefName,
     base: pr.baseRefName,
     created_at: pr.createdAt,
-    github: githubBlock(pr, now)
+    github: githubBlock(pr, now, previous)
   }
 }
 
 /**
- * Fassung 3 nach einem Schritt. `pr`: die Ausgabe von `gh pr view --json` oder null (nur lokal). `options`: `assignee`,
+ * Fassung 3 nach einem Schritt: die vorhandenen Felder, auch unbekannte, und darüber nur, was der Schritt setzt oder
+ * berechnet. `pr`: die Ausgabe von `gh pr view --json` oder null (nur lokal). `options`: `assignee`,
  * `event`, `contributor`, `worktree`, `stage` (ausdrücklich gesetzt), `block`, `reason`, `unblock`, `now`. Die ID und das Erstelldatum bleiben.
  */
 export function updateMeta(previous, pr, options) {
   const { now } = options
-  const remote = fromGitHub(pr, now)
   const kept = previous ?? {}
+  const remote = fromGitHub(pr, now, kept.github)
   const latest = (key) => remote[key] ?? kept[key] ?? null
   const github = latest('github')
   const local = options.assignee ? [options.assignee] : (kept.assignees ?? [])
   const assignees = github?.assignees ?? (options.event === 'released' ? [] : local)
-  return {
+  const next = {
+    ...kept,
     schema_version: SCHEMA_VERSION,
     id: kept.id ?? remote.id,
     title: latest('title'),
     stage: options.stage ?? (remote.labels && stageOf(remote.labels)) ?? kept.stage ?? null,
-    ...(github ? {} : { assignees }),
+    assignees,
     claim: claimOf(previous, { ...options, assignees }),
     collaborators: union(kept.collaborators ?? [], contributors(remote.labels ?? []), options.contributor),
     blocked_by: blockersOf(kept.blocked_by, options),
@@ -356,6 +395,9 @@ export function updateMeta(previous, pr, options) {
     updated_at: now,
     github
   }
+  // Mit GitHub verknüpft stehen die Zuweisungen nur noch unter `github`.
+  if (github) delete next.assignees
+  return next
 }
 
 /** Die Fassung, wenn sie neuer ist, als dieses Skript kennt; sonst null. */
@@ -418,11 +460,21 @@ export function mirrorOf(comments) {
   return `${MIRROR}\n\n${comments.map(line).join('\n')}`
 }
 
-/** Frontmatter als YAML; Zeichenketten als JSON-Zeichenketten, die gültiges YAML sind. */
-function yaml(value, indent = '') {
+/** Die Zahlen, die YAML anders schreibt als JavaScript. */
+const SPECIAL_NUMBERS = { Infinity: '.inf', '-Infinity': '-.inf', NaN: '.nan' }
+
+function yamlScalar(value) {
   if (value === null || value === undefined) return 'null'
   if (typeof value === 'string') return JSON.stringify(value)
-  if (typeof value !== 'object') return String(value)
+  return SPECIAL_NUMBERS[value] ?? String(value)
+}
+
+/** Ein Schlüssel, in Anführungszeichen, wenn YAML ihn sonst anders läse. */
+const yamlKey = (key) => (/^(?!(?:null|true|false)$)[a-z_][\w-]*$/i.test(key) ? key : JSON.stringify(key))
+
+/** Frontmatter als YAML; Zeichenketten als JSON-Zeichenketten, die gültiges YAML sind. */
+function yaml(value, indent = '') {
+  if (typeof value !== 'object' || value === null) return yamlScalar(value)
   if (Array.isArray(value)) {
     if (!value.length) return '[]'
     return value
@@ -435,7 +487,7 @@ function yaml(value, indent = '') {
     .map((k, i) => {
       const v = value[k]
       const nested = v && typeof v === 'object' && (Array.isArray(v) ? v.length : Object.keys(v).length)
-      return `${i || indent ? '\n' + indent : ''}${k}:${nested ? yaml(v, indent + '  ') : ' ' + yaml(v)}`
+      return `${i || indent ? '\n' + indent : ''}${yamlKey(k)}:${nested ? yaml(v, indent + '  ') : ' ' + yaml(v)}`
     })
     .join('')
 }
