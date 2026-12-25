@@ -1,5 +1,5 @@
 // Pull Requests, Workflows, Agenten, Spur und Umgebung im Projekt-Kit (geteilte-domaene/17): Text, `--json` und Unlesbares.
-import { mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rename, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -200,6 +200,14 @@ describe('Workflows und Agenten im Projekt-Kit', () => {
     const { out } = await start(root, 'workflows')
     expect(out).toContain('- Kassenabschluss · Fassung 1.0.0 · veröffentlicht · kasse-abschluss · ')
     expect(out).toContain('- Inventur · archiviert · inventur · .minimap/workflows/inventur.bpmn\n')
+  })
+
+  it('workflows liest eine veröffentlichte Fassung auch mit den Zeilenenden eines Windows-Klons', async () => {
+    const root = await project('workflows-windows')
+    const at = join(root, '.minimap/workflows')
+    for (const name of await readdir(at))
+      await writeFile(join(at, name), (await readFile(join(at, name), 'utf8')).replaceAll('\n', '\r\n'))
+    expect(json(root, 'workflows')).toEqual(json(FIXTURE, 'workflows'))
   })
 
   it('workflows nennt unlesbare Dateien und geänderte Fassungen mit Grund', async () => {
