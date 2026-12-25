@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T19:43:35Z",
-  "state": "wartet",
-  "doing": "wartet auf die nächsten Lieferungen von Bau und Improvement",
+  "updated": "2026-12-25T19:44:45Z",
+  "state": "arbeitet",
+  "doing": "prüft die Behebung der drei schwersten Fehler: Akten von Pull Requests verlieren keine Felder mehr",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
   "packages": [
     {
@@ -649,7 +649,8 @@
     "befunde-notstopp e16a0bda72b9e55c7757958f74d327e07c3cebe1 hält wegen M2-9 (m2-notstopp.md); Frage stopp-spaete-antwort beim Art-Director. Bei der Behebung die Probe wiederholen: Anbieter antwortet erst nach dem Abbruch, je für Stoppen, Kette beenden und Notstopp.",
     "agenten-zugriff/33 hält auf 643b505f5748a45351893dd2768a1e22806865a5 wegen KERN33-12 (kern-je-profil.md, letzter Abschnitt). agenten-zugriff/35 db3cc9f2bbcb640d143354aa6feb5a54cc870356 hält wegen M2-10 und M2-11 (m2-client-tokens.md). stand-m2 a676482a21dc210f73adba33b570a59ed44e9e7d ohne Befund (m2-stand.md).",
     "agenten-zugriff/36: Kriterium 1 durch Lauf 51830089495 belegt, Link fehlt noch im Ticket; wartet auf 33. Vor dem Schnitt M2 einmal electron-e2e.yml von Hand auf dem endgültigen stand-m2. 43 (95d1fa043) ist ein Zwischenstand. Bau nennt für 33, 35, 36 und 67 neue Commits, die alten nicht mehr prüfen.",
-    "agenten-zugriff/33 404fecac961d5c8bd41243501a097513dc30ac7d hält wegen M2-19 (m2-kern-je-profil.md). befunde-agent-stand 186f60f1ca59c2d0c9ddcbcddc7042f76ae8bf4b ist mergebar (m2-agent-stand.md); M2-20 braucht ein Ticket, AGENT-33 eine Beschreibung."
+    "agenten-zugriff/33 404fecac961d5c8bd41243501a097513dc30ac7d hält wegen M2-19 (m2-kern-je-profil.md). befunde-agent-stand 186f60f1ca59c2d0c9ddcbcddc7042f76ae8bf4b ist mergebar (m2-agent-stand.md); M2-20 braucht ein Ticket, AGENT-33 eine Beschreibung.",
+    "befunde-akten efaacb6db89f8bbdcc97775353164357b3e1d174 (KIT-27, AKTE-1, 2, 3; P0) in Prüfung, zwei Prüfer und lokale Läufe. Improvement will vier Festlegungen bestätigt haben: keine zweite Akte je gesperrtem Branch; --sync legt nichts Neues an, solange eine Akte unlesbar ist; --migrate endet mit 0; Hinweis fehlt in Warteschlange und Telefon."
   ],
   "checks": [
     {
