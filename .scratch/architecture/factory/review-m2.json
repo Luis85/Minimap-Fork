@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T18:44:02Z",
-  "state": "arbeitet",
-  "doing": "prüft Tokens an der Befehlszeile und den neuen Stand des zweiten Meilensteins",
+  "updated": "2026-12-25T18:45:02Z",
+  "state": "wartet",
+  "doing": "wartet auf Behebungen zu Tokens, Kern ohne Fenster, Board und Notstopp",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
   "packages": [
     {
@@ -520,7 +520,7 @@
     },
     {
       "commit": "db3cc9f2bbcb640d143354aa6feb5a54cc870356",
-      "results": "Regeltests 1292 grün; übrige Läufe laufen noch"
+      "results": "Regeltests 1292, Typprüfungen, quality:static, quality:health und quality:change grün; Unit-Tests 1866 grün, 1 rot (ssh-keygen fehlt hier); geschätzte CRAP über der Schwelle nur src/main/app/minimap-token.ts readLine, misst die volle CI; E2E nicht gefahren"
     }
   ]
 }

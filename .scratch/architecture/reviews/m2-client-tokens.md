@@ -41,4 +41,4 @@ Geprüft: `git diff 643b505f5 db3cc9f2b` auf `db3cc9f2bbcb640d143354aa6feb5a54cc
 
 ## Läufe
 
-Regeltests 1292 grün. Typprüfung, `quality:static`, `quality:health`, `quality:change` und die Unit-Tests laufen beim Schreiben dieses Berichts noch; das Ergebnis steht unter `checks` in `review-m2.json`. Keine bestehende `expect`-Zeile geändert, keine Regel gelockert. Nicht geprüft: Windows, macOS, gebautes Paket.
+Regeltests 1292, Typprüfungen, quality:static, quality:health und quality:change grün; Unit-Tests 1866 grün, 1 rot (ssh-keygen fehlt hier); geschätzte CRAP über der Schwelle nur src/main/app/minimap-token.ts readLine, misst die volle CI; E2E nicht gefahren. Keine bestehende `expect`-Zeile geändert, keine Regel gelockert. Nicht geprüft: Windows, macOS, gebautes Paket.
