@@ -2,6 +2,7 @@
 /** „Kriterium hinzufügen …“ (D23): Titel und wahlweise ein Ticket. Geschrieben wird erst nach dem Diff der Seite (D8). */
 import { computed, ref, useTemplateRef } from 'vue'
 import { withCriterion } from '../../../../../shared/releases/criteria'
+import { plannable } from '../../../../../shared/releases/planning'
 import { useMessages } from '../../../composables/use-i18n'
 import { useReleaseSource } from '../../../composables/use-release-source'
 import { useReleaseEditsStore } from '../../../stores/release-edits'
@@ -22,7 +23,7 @@ const title = ref('')
 const ticket = ref<string>()
 const search = useTemplateRef('search')
 /** Nur ein offenes Release nimmt Kriterien auf (D9). */
-const release = computed(() => releases.lists.open.find(({ fileName }) => fileName === props.fileName)?.release)
+const release = computed(() => plannable(releases.fileOf(props.fileName))?.release)
 const ready = computed(() => !!release.value && !!title.value.trim())
 
 function submit(): void {

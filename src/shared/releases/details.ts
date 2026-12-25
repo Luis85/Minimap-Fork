@@ -2,9 +2,9 @@
  * Was die Seite eines Releases an Name, Zieldatum, Status und Freigabekriterien ändert (D4, D8, D13, D23): welche
  * Eingaben gelten, was von ihnen nach einem neuen Stand der Datei bleibt und welche Änderung daraus wird. Rein.
  */
-import type { ReleaseChange, ReleaseFile } from './change'
+import { writable, type ReleaseChange, type ReleaseFile } from './change'
 import { rebasedCriteria, sameCriteria, type CriteriaEdit } from './criteria'
-import { isOpenRelease, type Release, type ReleaseCriterion, type ReleaseStatus } from './model'
+import { isOpenRelease, type Release, type ReleaseStatus } from './model'
 
 /** Die Eingaben, die vom gelesenen Stand abweichen; ein leeres Feld ist `''`. */
 export interface ReleaseEdit {
@@ -12,13 +12,6 @@ export interface ReleaseEdit {
   readonly plannedReleaseDate?: string
   readonly status?: ReleaseStatus
   readonly criteria?: CriteriaEdit
-}
-
-/** Eine Änderung nur an diesen Feldern; die Liste ist eine eigene Kopie, wie der Vertrag sie nimmt. */
-export interface DetailChange extends ReleaseChange {
-  readonly fields: Pick<ReleaseChange['fields'], 'name' | 'plannedReleaseDate' | 'status'> & {
-    readonly criteria?: ReleaseCriterion[]
-  }
 }
 
 /**
@@ -62,9 +55,11 @@ export function settledEdit(edit: ReleaseEdit, release: Release): ReleaseEdit {
 }
 
 /** Die Änderung an der Datei mit genau den abweichenden Feldern; ohne eines `undefined`. */
-export function detailChange({ fileName, hash, read }: ReleaseFile, edit: ReleaseEdit): DetailChange | undefined {
-  if (hash === null || read.state === 'invalid') return undefined
-  const { name, plannedReleaseDate, status, criteria } = settledEdit(edit, read.release)
+export function detailChange(file: ReleaseFile | undefined, edit: ReleaseEdit): ReleaseChange | undefined {
+  const found = writable(file)
+  if (!found) return undefined
+  const { fileName, hash, release } = found
+  const { name, plannedReleaseDate, status, criteria } = settledEdit(edit, release)
   const fields = {
     ...(name !== undefined && { name: name.trim() || null }),
     ...(plannedReleaseDate !== undefined && { plannedReleaseDate: plannedReleaseDate || null }),

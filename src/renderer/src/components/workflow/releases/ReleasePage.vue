@@ -8,6 +8,7 @@
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { isOpenRelease } from '../../../../../shared/releases/model'
 import { releaseProgress } from '../../../../../shared/releases/scope'
+import { versionOfFile } from '../../../../../shared/releases/version'
 import { useMessages } from '../../../composables/use-i18n'
 import { useOpenFile } from '../../../composables/use-open-file'
 import { useReleaseEditsStore } from '../../../stores/release-edits'
@@ -87,7 +88,7 @@ const tabs = computed(() => [
 /** Der gewählte Reiter, solange es ihn gibt: Nur ein veröffentlichtes Release hat „Meldungen“. */
 const tab = computed(() => (tabs.value.some(({ key }) => key === chosenTab.value) ? chosenTab.value : 'scope'))
 const version = computed(() =>
-  invalid.value ? props.fileName : (release.value?.version ?? props.fileName.replace(/\.md$/, ''))
+  invalid.value ? props.fileName : (release.value?.version ?? versionOfFile(props.fileName))
 )
 
 const publishable = computed(() => !!release.value && isOpenRelease(release.value))

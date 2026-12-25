@@ -8,15 +8,15 @@
  */
 import { computed, ref, shallowRef, watch } from 'vue'
 import type { DiffView } from '../../../../../shared/git/diff-lines'
-import type { ReleaseWriteReason } from '../../../../../shared/releases/change'
+import type { ReleaseChange, ReleaseWriteReason } from '../../../../../shared/releases/change'
 import { useMessages } from '../../../composables/use-i18n'
-import { useReleasesStore, type ReleaseChangeInput } from '../../../stores/releases'
+import { useReleasesStore } from '../../../stores/releases'
 import DiffBody from '../../ui/DiffBody.vue'
 import WorkflowDialog from '../WorkflowDialog.vue'
 
 const props = defineProps<{
   /** Die Änderungen am gelesenen Stand; dieselbe Liste, solange sich nichts ändert. */
-  changes: readonly ReleaseChangeInput[]
+  changes: readonly ReleaseChange[]
   /** Statt „Änderungen speichern“ und „Speichern“. */
   title?: string
   confirm?: string
@@ -39,7 +39,7 @@ const words = computed(() => t.value.workflow.releases.save)
 
 const busy = ref(false)
 /** Die gezeigten Diffs mit genau den Änderungen, zu denen sie gehören. */
-const shown = shallowRef<{ changes: readonly ReleaseChangeInput[]; diffs: { fileName: string; diff: DiffView }[] }>()
+const shown = shallowRef<{ changes: readonly ReleaseChange[]; diffs: { fileName: string; diff: DiffView }[] }>()
 /** Warum sich kein Diff zeigen ließ, und warum das letzte „Speichern“ nicht ging. */
 const unread = shallowRef<Refusal>()
 const unsaved = shallowRef<Refusal>()
@@ -57,7 +57,7 @@ const refusalText = computed(() => {
 /** Nur ein Diff der jetzigen Änderungen auf den jetzigen Stand lässt sich speichern. */
 const current = computed(() => (shown.value?.changes === props.changes ? shown.value : undefined))
 
-async function showDiffs(changes: readonly ReleaseChangeInput[]): Promise<void> {
+async function showDiffs(changes: readonly ReleaseChange[]): Promise<void> {
   unread.value = undefined
   if (!changes.length) return void (shown.value = undefined)
   const found = await releases.preview(changes)

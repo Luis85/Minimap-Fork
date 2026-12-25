@@ -15,66 +15,20 @@ import {
   type ReleaseCriterion,
   type ReleaseField,
   type ReleaseInvalidReason,
-  type ReleaseProblem,
-  type ScopeEntry
+  type ReleaseProblem
 } from './model'
+import { releaseDay, releaseText, scopeEntry, ticketId } from './values'
+import { isReleaseVersion, versionOfFile } from './version'
 
 /** So viele Zeichen darf die Frontmatter haben; darüber gilt die Datei als nicht lesbar. */
 export const MAX_RELEASE_HEAD = 256 * 1024
 
-const MAX_VERSION = 100
-const MAX_TEXT = 200
-
-/** Ein Teil der Vorab-Kennung: eine Zahl ohne führende Null oder ein Wort mit mindestens einem Buchstaben oder `-`. */
-const PRERELEASE_PART = String.raw`(?:0|[1-9]\d*|\d*[A-Za-z-][\dA-Za-z-]*)`
-const VERSION = new RegExp(
-  String.raw`^(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}(?:-${PRERELEASE_PART}(?:\.${PRERELEASE_PART})*)?$`
-)
-
-/** Ob `value` eine Version nach SemVer 2.0.0 ist, ohne `v` und ohne Build-Metadaten (Festlegung 5). */
-export const isReleaseVersion = (value: unknown): value is string =>
-  typeof value === 'string' && value.length <= MAX_VERSION && VERSION.test(value)
-
-/** Gibt es den Tag im Kalender? `v.isoDate` prüft nur die Form und nähme den 30. Februar. */
-function isCalendarDay(value: string): boolean {
-  const time = Date.parse(`${value}T00:00:00Z`)
-  return !Number.isNaN(time) && new Date(time).toISOString().startsWith(value)
-}
-
-const text = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(MAX_TEXT))
-const date = v.pipe(v.string(), v.isoDate(), v.check(isCalendarDay))
-/** Ob `value` ein Tag `JJJJ-MM-TT` ist, den es im Kalender gibt (Festlegung 6). */
-export const isReleaseDay = (value: string): boolean => v.is(date, value)
-
 const status = v.picklist(RELEASE_STATUSES)
 const list = v.array(v.unknown())
 
-/** Ein Ordnername oder die ID eines Epics: großzügig, denn beide kommen auch von Hand. */
-const areaOrEpic = v.pipe(v.string(), v.maxLength(MAX_TEXT), v.regex(/^[^\s/\\](?:[^/\\]*[^\s/\\])?$/))
-const ticketId = v.pipe(v.string(), v.maxLength(MAX_TEXT), v.regex(/^[^\s/\\](?:[^/\\]*[^\s/\\])?\/\d{2,}$/))
-
-/** Genau ein bekannter Schlüssel je Eintrag. */
-const scopeEntry = v.union([
-  v.pipe(
-    v.strictObject({ epic: areaOrEpic }),
-    v.transform(({ epic }): ScopeEntry => ({ kind: 'epic', id: epic }))
-  ),
-  v.pipe(
-    v.strictObject({ feature: areaOrEpic }),
-    v.transform(({ feature }): ScopeEntry => ({ kind: 'feature', id: feature }))
-  ),
-  v.pipe(
-    v.strictObject({ ticket: ticketId }),
-    v.transform(({ ticket }): ScopeEntry => ({ kind: 'ticket', id: ticket }))
-  )
-])
-
-/** Ob der Eintrag so in einer Datei stehen kann, dass ihn das Lesen wieder annimmt. */
-export const isScopeEntry = ({ kind, id }: ScopeEntry): boolean => v.is(scopeEntry, { [kind]: id })
-
 /** Mit `ticket` oder `done`, nie mit beiden; ohne beide ist das Kriterium offen (Festlegung 10). */
 const criterion = v.pipe(
-  v.object({ title: text, ticket: v.nullish(ticketId), done: v.nullish(v.boolean()) }),
+  v.object({ title: releaseText, ticket: v.nullish(ticketId), done: v.nullish(v.boolean()) }),
   v.check(({ ticket, done }) => typeof ticket !== 'string' || typeof done !== 'boolean'),
   v.transform(({ title, ticket, done }): ReleaseCriterion =>
     typeof ticket === 'string' ? { title, ticket } : { title, done: done ?? false }
@@ -134,9 +88,9 @@ function fieldsOf(data: Record<string, unknown>, version: string, body: string) 
   field('schema_version', schemaVersion)
   const release: Release = {
     version,
-    name: field('name', text),
-    plannedReleaseDate: field('planned_release_date', date),
-    releaseDate: field('release_date', date),
+    name: field('name', releaseText),
+    plannedReleaseDate: field('planned_release_date', releaseDay),
+    releaseDate: field('release_date', releaseDay),
     status: field('status', status) ?? 'planned',
     scope: entries('scope', scopeEntry),
     shipped: entries('shipped', ticketId),
@@ -164,7 +118,7 @@ export function readRelease(fileName: string, source: string | undefined): ReadR
   if (v.is(newerSchema, data['schema_version'])) return { state: 'invalid', reason: 'newer-schema' }
   const version = data['version']
   if (!isReleaseVersion(version)) return { state: 'invalid', reason: 'invalid-version' }
-  if (version !== fileName.replace(/\.md$/i, '')) return { state: 'invalid', reason: 'version-mismatch' }
+  if (version !== versionOfFile(fileName)) return { state: 'invalid', reason: 'version-mismatch' }
   const { release, problems } = fieldsOf(data, version, body)
   return problems.length ? { state: 'partly-invalid', release, problems } : { state: 'valid', release }
 }

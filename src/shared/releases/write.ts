@@ -13,7 +13,8 @@ import {
 import { withHeadValue, type HeadValue } from './edit'
 import { RELEASE_SCHEMA, type ReadRelease, type ReleaseField, type ReleaseProblem } from './model'
 import { fitsReleaseNotes, withReleaseNotes } from './notes'
-import { isReleaseVersion, readRelease } from './read'
+import { readRelease } from './read'
+import { isReleaseVersion, releaseFileName } from './version'
 
 type Written = { readonly text: string } | { readonly reason: ReleaseWriteReason }
 
@@ -90,9 +91,6 @@ export function changedRelease(current: string, change: Omit<ReleaseChange, 'has
   }
   return fits(text) ? { text } : { reason: 'invalid-fields' }
 }
-
-/** Der Name der Datei zu einer Version (D4). */
-export const releaseFileName = (version: string): string => `${version}.md`
 
 /** Der Text eines neuen Releases: geplant, mit leerem Umfang und einer Überschrift. */
 export function newRelease({ version, name, plannedReleaseDate }: NewRelease): Written {

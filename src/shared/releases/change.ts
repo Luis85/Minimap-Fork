@@ -3,7 +3,7 @@
  * eine Änderung an einer Datei und warum ein Schreiben nicht geschah (D8, Festlegungen 8 bis 12).
  */
 import type { EntryPath } from '../brands'
-import type { ReadRelease, ReleaseCriterion } from './model'
+import type { ReadRelease, Release, ReleaseCriterion } from './model'
 
 /** So viele Bytes darf eine Release-Datei haben, beim Lesen und nach dem Schreiben. */
 export const MAX_RELEASE_BYTES = 1_000_000
@@ -31,6 +31,19 @@ export interface ReleaseFolder {
   readonly problem: ReleaseFolderProblem | null
 }
 
+/** Eine Datei, die sich schreiben lässt, mit dem Stand, auf dem die Änderung beruht. */
+export interface WritableFile {
+  readonly fileName: string
+  readonly hash: string
+  readonly release: Release
+}
+
+/** Die Datei zum Schreiben; `undefined`, wenn es sie nicht gibt, sie ungültig ist oder sich nicht lesen ließ. */
+export const writable = (file: ReleaseFile | undefined): WritableFile | undefined =>
+  file && file.hash !== null && file.read.state !== 'invalid'
+    ? { fileName: file.fileName, hash: file.hash, release: file.read.release }
+    : undefined
+
 /** Ob `files` gilt; sonst ist der Ordner nicht gelesen, und was es gibt, bleibt offen. */
 export const isFolderRead = ({ problem }: ReleaseFolder): boolean => problem === null || problem === 'truncated'
 
@@ -44,17 +57,18 @@ export interface NewRelease {
 
 /**
  * Die Felder, die Minimap schreibt. `status` und `kind` sind hier nur Text: Ob ein Wert taugt, sagt `changedRelease`
- * mit einem Grund, nicht der Vertrag mit einer Ablehnung.
+ * mit einem Grund, nicht der Vertrag mit einer Ablehnung. Die Listen sind veränderlich, wie der Vertrag sie nimmt: Eine
+ * Änderung trägt eigene Kopien, nie die Listen des gelesenen Releases.
  */
 export interface ReleaseFields {
   readonly name: string | null
   readonly plannedReleaseDate: string | null
   readonly releaseDate: string | null
   readonly status: string
-  readonly scope: readonly { readonly kind: string; readonly id: string }[]
-  readonly shipped: readonly string[]
-  readonly criteria: readonly ReleaseCriterion[]
-  readonly followUps: readonly string[]
+  readonly scope: { readonly kind: string; readonly id: string }[]
+  readonly shipped: string[]
+  readonly criteria: ReleaseCriterion[]
+  readonly followUps: string[]
 }
 
 /** Eine Änderung an einer Datei. Jedes genannte Feld trägt seinen ganzen neuen Wert, eine Liste also alle Einträge. */
@@ -69,6 +83,7 @@ export interface ReleaseChange {
 
 /**
  * Warum ein Schreiben (oder seine Vorschau) nicht ging:
+ * - `folder-not-open`: Im Fenster ist keine Umgebung geöffnet.
  * - `invalid-version`: beim Anlegen, kein SemVer nach Festlegung 5.
  * - `invalid-fields`: Ein Wert taugt nicht, oder eine Datei steht zweimal in den Änderungen.
  * - `invalid-file`: Die Datei ist ungültig; Minimap schreibt sie nicht.
@@ -76,6 +91,7 @@ export interface ReleaseChange {
  * - `changed`: Die Datei hat nicht mehr den gelesenen Stand.
  * - `exists`: Die Version gibt es schon.
  * - `refused`: Der Ordner führt aus der Umgebung hinaus.
+ * - `failed`: Lesen oder Schreiben auf der Platte scheiterte, oder der Hauptprozess antwortete nicht.
  */
 export const RELEASE_WRITE_REASONS = [
   'folder-not-open',

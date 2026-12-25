@@ -9,6 +9,8 @@ import type { DiffView } from '../../../shared/git/diff-lines'
 import {
   isFolderRead,
   type NewRelease,
+  type ReleaseChange,
+  type ReleaseFile,
   type ReleaseFolder,
   type ReleaseWriteReason
 } from '../../../shared/releases/change'
@@ -18,8 +20,6 @@ import { releaseLists } from '../workflow/releases-view'
 import { useEnvironmentStore } from './environment'
 
 type Refused = { reason: ReleaseWriteReason }
-/** Eine Änderung, wie der Vertrag sie nimmt: `ReleaseChange` mit eigenen, veränderlichen Listen. */
-export type ReleaseChangeInput = Parameters<typeof api.releases.save>[0][number]
 /** `fileName`: die Datei, an der es lag; `null`, wenn es an keiner einzelnen lag. */
 type FileRefused = Refused & { fileName: string | null }
 
@@ -54,6 +54,10 @@ export const useReleasesStore = defineStore('releases', () => {
     }
   }
 
+  /** Die gelesene Datei; `undefined`, wenn es sie nicht gibt oder der Stand noch fehlt. */
+  const fileOf = (fileName: string): ReleaseFile | undefined =>
+    folder.value?.files.find((file) => file.fileName === fileName)
+
   // Der Hauptprozess beobachtet den Ordner, der beim `watch` offen war.
   observe(
     () => environment.environment?.path,
@@ -64,8 +68,7 @@ export const useReleasesStore = defineStore('releases', () => {
   )
 
   /** Ob es die Datei noch gibt; solange der Stand fehlt oder der Ordner sich nicht lesen lässt, gilt sie. */
-  const exists = (fileName: string): boolean =>
-    !folder.value || !isFolderRead(folder.value) || folder.value.files.some((file) => file.fileName === fileName)
+  const exists = (fileName: string): boolean => !folder.value || !isFolderRead(folder.value) || !!fileOf(fileName)
 
   /** Der Diff eines neuen Releases; schreibt nichts. */
   async function previewCreate(release: NewRelease): Promise<{ fileName: string; diff: DiffView } | Refused> {
@@ -89,7 +92,7 @@ export const useReleasesStore = defineStore('releases', () => {
 
   /** Je Datei der Diff, wenn diese Änderungen geschrieben würden; schreibt nichts. */
   async function preview(
-    changes: readonly ReleaseChangeInput[]
+    changes: readonly ReleaseChange[]
   ): Promise<{ diffs: { fileName: string; diff: DiffView }[] } | FileRefused> {
     try {
       return await api.releases.preview([...changes])
@@ -101,7 +104,7 @@ export const useReleasesStore = defineStore('releases', () => {
 
   /** Schreibt nach dem gezeigten Diff alle Dateien, oder keine. `written`: was nach einem Abbruch geschrieben blieb. */
   async function save(
-    changes: readonly ReleaseChangeInput[]
+    changes: readonly ReleaseChange[]
   ): Promise<{ ok: true } | (FileRefused & { written: string[] })> {
     try {
       return await api.releases.save([...changes])
@@ -111,5 +114,5 @@ export const useReleasesStore = defineStore('releases', () => {
     }
   }
 
-  return { folder, lists, watch, exists, previewCreate, create, preview, save }
+  return { folder, lists, fileOf, watch, exists, previewCreate, create, preview, save }
 })

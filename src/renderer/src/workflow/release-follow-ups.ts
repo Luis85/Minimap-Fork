@@ -4,7 +4,7 @@
  */
 import type { Release } from '../../../shared/releases/model'
 import { countProgress, resolveTickets, ticketsOf } from '../../../shared/releases/scope'
-import { referenceOf } from './release-criteria'
+import { referenceOf } from './release-tickets'
 import { ticketWord, type ReleaseSource, type TicketWord } from './releases-view'
 
 interface FollowUpRow {

@@ -132,7 +132,7 @@ describe('changedRelease: Felder', () => {
     const { name, plannedReleaseDate, status, scope, shipped, criteria, followUps } = read.release
     const same = {
       ...{ name: name ?? null, plannedReleaseDate: plannedReleaseDate ?? null, releaseDate: null, status },
-      ...{ scope, shipped, criteria, followUps }
+      ...{ scope: [...scope], shipped: [...shipped], criteria: [...criteria], followUps: [...followUps] }
     }
     expect(written(CRLF, same)).toBe(CRLF)
     expect(written(CRLF, {})).toBe(CRLF)

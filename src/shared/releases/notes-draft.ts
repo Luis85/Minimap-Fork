@@ -3,7 +3,7 @@
  * den Abschnitt `## Release Notes` schreibt. Rein; geschrieben wird mit `releases.save` nach dem Diff (D8).
  */
 import { isDone } from '../workflow/board'
-import type { ReleaseChange, ReleaseFile } from './change'
+import { writable, type ReleaseChange, type ReleaseFile } from './change'
 import type { Release } from './model'
 import { releaseNotesOf } from './notes'
 import { releaseEntries, ticketsOf, type ReleaseBoard } from './scope'
@@ -12,12 +12,6 @@ import { releaseEntries, ticketsOf, type ReleaseBoard } from './scope'
 interface NotesWords {
   readonly added: string
   readonly fixed: string
-}
-
-/** Eine Änderung, die nur den Abschnitt schreibt. */
-interface NotesChange extends ReleaseChange {
-  readonly fields: Record<string, never>
-  readonly releaseNotes: string
 }
 
 /**
@@ -43,10 +37,15 @@ export function releaseNotesDraft(
  * Die Änderung an der Datei; keine, wenn sie ungültig ist, der Entwurf leer ist oder schon so dasteht. Ein leerer
  * Entwurf löscht also nie Text von Hand.
  */
-export function releaseNotesChange(file: ReleaseFile, board: ReleaseBoard, words: NotesWords): NotesChange[] {
-  const { fileName, hash, read } = file
-  if (read.state === 'invalid' || hash === null) return []
-  const releaseNotes = releaseNotesDraft(read.release, board, words)
-  if (!releaseNotes || releaseNotes === releaseNotesOf(read.release.body)) return []
+export function releaseNotesChange(
+  file: ReleaseFile | undefined,
+  board: ReleaseBoard,
+  words: NotesWords
+): ReleaseChange[] {
+  const found = writable(file)
+  if (!found) return []
+  const { fileName, hash, release } = found
+  const releaseNotes = releaseNotesDraft(release, board, words)
+  if (!releaseNotes || releaseNotes === releaseNotesOf(release.body)) return []
   return [{ fileName, hash, fields: {}, releaseNotes }]
 }

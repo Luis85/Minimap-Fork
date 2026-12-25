@@ -4,10 +4,11 @@
  * veröffentlichten Release (Festlegung 12). Schreibt nur ihn; Eingaben auf der Seite bleiben ungespeichert.
  */
 import { computed } from 'vue'
+import type { ReleaseChange } from '../../../../../shared/releases/change'
 import { releaseNotesChange } from '../../../../../shared/releases/notes-draft'
 import { useMessages } from '../../../composables/use-i18n'
 import { useReleaseSource } from '../../../composables/use-release-source'
-import { useReleasesStore, type ReleaseChangeInput } from '../../../stores/releases'
+import { useReleasesStore } from '../../../stores/releases'
 import ReleaseDiffDialog from './ReleaseDiffDialog.vue'
 
 const props = defineProps<{ fileName: string }>()
@@ -19,9 +20,8 @@ const t = useMessages()
 const words = computed(() => t.value.workflow.releases.notes)
 
 /** Dieselbe Liste, solange sich am Entwurf nichts ändert: Das Board meldet sich auch ohne Änderung neu. */
-const changes = computed<readonly ReleaseChangeInput[]>((before) => {
-  const file = releases.folder?.files.find(({ fileName }) => fileName === props.fileName)
-  const next = file && source.value ? releaseNotesChange(file, source.value, words.value) : []
+const changes = computed<readonly ReleaseChange[]>((before) => {
+  const next = source.value ? releaseNotesChange(releases.fileOf(props.fileName), source.value, words.value) : []
   return before && JSON.stringify(before) === JSON.stringify(next) ? before : next
 })
 </script>

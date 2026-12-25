@@ -12,7 +12,6 @@ import {
   type ReleaseProblem,
   type ScopeEntry
 } from '../../../shared/releases/model'
-import { isReleaseVersion } from '../../../shared/releases/read'
 import {
   countedTickets,
   countProgress,
@@ -21,7 +20,7 @@ import {
   ticketsOf,
   type TicketProgress
 } from '../../../shared/releases/scope'
-import { releaseFileName } from '../../../shared/releases/write'
+import { isReleaseVersion, releaseFileName } from '../../../shared/releases/version'
 import { compareVersions } from '../../../shared/util/semver'
 import {
   attentionCounts,

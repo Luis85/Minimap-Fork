@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** „Meldung zuordnen …“ (D27): erst das Ticket suchen, dann der Diff. Schon zugeordnete stehen nicht zur Wahl. */
 import { computed, ref, useTemplateRef } from 'vue'
+import { writable } from '../../../../../shared/releases/change'
 import { useMessages } from '../../../composables/use-i18n'
 import { useReleaseSource } from '../../../composables/use-release-source'
 import { useReleasesStore } from '../../../stores/releases'
@@ -16,9 +17,7 @@ const source = useReleaseSource()
 const t = useMessages()
 const words = computed(() => t.value.workflow.releases)
 
-const assigned = computed(
-  () => releases.lists.closed.find(({ fileName }) => fileName === props.fileName)?.release.followUps
-)
+const assigned = computed(() => writable(releases.fileOf(props.fileName))?.release.followUps)
 const ticket = ref<string>()
 const search = useTemplateRef('search')
 /** Ob der Diff zu sehen ist, sonst die Suche. */

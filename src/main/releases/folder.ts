@@ -1,7 +1,8 @@
 /** Der Ordner der Release-Dateien, `<Basisordner>/releases/plan/` (Festlegung 4), und das Lesen seiner Dateien. */
 import { childEntry, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import { MAX_RELEASE_BYTES, type ReleaseFile, type ReleaseFolder } from '../../shared/releases/change'
-import { isReleaseVersion, readRelease } from '../../shared/releases/read'
+import { readRelease } from '../../shared/releases/read'
+import { isReleaseVersion, versionOfFile } from '../../shared/releases/version'
 import { compareText } from '../../shared/util/compare'
 import { compareVersions } from '../../shared/util/semver'
 import { relativePath } from '../../shared/workflow/paths'
@@ -20,13 +21,11 @@ export function planFolder(root: string): EntryPath | undefined {
   return base === undefined ? undefined : childEntry(base, 'releases', 'plan')
 }
 
-const versionIn = (name: string): string => name.slice(0, -SUFFIX.length)
-
 /** Die Dateien, die gelesen werden, nach SemVer; was keine Version im Namen trägt, steht danach. */
 function chosen(names: readonly string[]): string[] {
-  const versions = names.filter((name) => isReleaseVersion(versionIn(name)))
+  const versions = names.filter((name) => isReleaseVersion(versionOfFile(name)))
   const others = names.filter((name) => !versions.includes(name)).sort(compareText)
-  const kept = versions.sort((a, b) => compareVersions(versionIn(a), versionIn(b))).slice(-MAX_RELEASES)
+  const kept = versions.sort((a, b) => compareVersions(versionOfFile(a), versionOfFile(b))).slice(-MAX_RELEASES)
   return [...kept, ...others.slice(0, MAX_RELEASES - kept.length)]
 }
 

@@ -11,7 +11,8 @@ import {
   type ReleaseChange,
   type ReleaseWriteReason
 } from '../../shared/releases/change'
-import { changedRelease, newRelease, releaseFileName } from '../../shared/releases/write'
+import { releaseFileName } from '../../shared/releases/version'
+import { changedRelease, newRelease } from '../../shared/releases/write'
 import { lineDiff } from '../../shared/util/line-diff'
 import { createSerially } from '../../shared/util/serially'
 import { WindowPart, type ScopeOf } from '../page/connection-scope'

@@ -4,11 +4,12 @@
  * ein veröffentlichtes Release noch nimmt (Festlegung 12).
  */
 import { computed } from 'vue'
+import type { ReleaseChange } from '../../../../../shared/releases/change'
 import { followUpChange, type FollowUpStep } from '../../../../../shared/releases/follow-ups'
 import { useMessages } from '../../../composables/use-i18n'
 import { useReleaseSource } from '../../../composables/use-release-source'
-import { useReleasesStore, type ReleaseChangeInput } from '../../../stores/releases'
-import { chosenLabel } from '../../../workflow/release-criteria'
+import { useReleasesStore } from '../../../stores/releases'
+import { chosenLabel } from '../../../workflow/release-tickets'
 import ReleaseDiffDialog from './ReleaseDiffDialog.vue'
 
 const props = withDefaults(
@@ -34,10 +35,9 @@ const title = computed(() =>
     : words.value.criteria.remove(source.value ? chosenLabel(props.ticket, source.value) : props.ticket)
 )
 /** Hängt nur am gelesenen Stand der Dateien: Meldet sich das Board, bleibt es dieselbe Liste. */
-const changes = computed<readonly ReleaseChangeInput[]>(() => {
-  const file = releases.folder?.files.find(({ fileName }) => fileName === props.fileName)
-  return file ? followUpChange(file, { ticket: props.ticket, action: props.action }) : []
-})
+const changes = computed<readonly ReleaseChange[]>(() =>
+  followUpChange(releases.fileOf(props.fileName), { ticket: props.ticket, action: props.action })
+)
 </script>
 
 <template>

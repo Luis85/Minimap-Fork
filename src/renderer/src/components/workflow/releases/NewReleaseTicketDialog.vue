@@ -4,6 +4,7 @@
  * die entsteht. Das Ticket entsteht sofort; in den Umfang kommt es als gesammelte Änderung (`planCreated`, D16).
  */
 import { computed, ref } from 'vue'
+import { versionOfFile } from '../../../../../shared/releases/version'
 import { useMessages } from '../../../composables/use-i18n'
 import { useTicketWrite } from '../../../composables/use-ticket-create'
 import { useReleasePlanningStore } from '../../../stores/release-planning'
@@ -60,7 +61,7 @@ const submit = (): Promise<void> =>
 
 <template>
   <WorkflowDialog
-    :title="t.workflow.releases.newTicketIn(fileName.replace(/\.md$/, ''))"
+    :title="t.workflow.releases.newTicketIn(versionOfFile(fileName))"
     :busy="busy"
     return-focus
     @close="emit('close')"

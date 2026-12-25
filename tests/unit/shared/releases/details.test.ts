@@ -1,7 +1,7 @@
 /** Name, Zieldatum und Status auf der Seite eines Releases (releases/08). */
 import { describe, expect, it } from 'vitest'
 import { detailChange, settledEdit, statusChoices, withEdit } from '@src/shared/releases/details'
-import { isReleaseDay } from '@src/shared/releases/read'
+import { isReleaseDay } from '@src/shared/releases/values'
 import { readFile, release, releaseFile } from '../../release-builders'
 
 const one = release({ name: 'Anfang', plannedReleaseDate: '2027-01-15' })

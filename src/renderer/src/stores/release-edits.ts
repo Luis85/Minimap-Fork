@@ -1,19 +1,13 @@
 /**
  * Die Eingaben auf den Seiten der Releases, je Datei (releases/08 und 10, D8): Name, Zieldatum, Status und
- * Freigabekriterien, die vom gelesenen Stand abweichen. Nichts davon ist geschrieben; das tut `releases.save` nach dem Diff. Sie überstehen einen Wechsel
- * der Ansicht und einen neuen Stand der Datei, nicht den Wechsel der Umgebung.
+ * Freigabekriterien, die vom gelesenen Stand abweichen. Nichts davon ist geschrieben; das tut `releases.save` nach dem
+ * Diff. Sie überstehen einen Wechsel der Ansicht und einen neuen Stand der Datei, nicht den Wechsel der Umgebung.
  */
 import { defineStore } from 'pinia'
 import { shallowRef, watch } from 'vue'
-import { isFolderRead, type ReleaseFile } from '../../../shared/releases/change'
+import { isFolderRead, type ReleaseChange, type ReleaseFile } from '../../../shared/releases/change'
 import type { Release, ReleaseCriterion } from '../../../shared/releases/model'
-import {
-  detailChange,
-  settledEdit,
-  withEdit,
-  type DetailChange,
-  type ReleaseEdit
-} from '../../../shared/releases/details'
+import { detailChange, settledEdit, withEdit, type ReleaseEdit } from '../../../shared/releases/details'
 import { useEnvironmentStore } from './environment'
 import { useReleasesStore } from './releases'
 
@@ -45,9 +39,8 @@ export const useReleaseEditsStore = defineStore('release-edits', () => {
   }
 
   /** Was „Speichern …“ schreibt, gegen den Stand, der jetzt gelesen ist; ohne Abweichung leer. */
-  function changesOf(fileName: string): DetailChange[] {
-    const file = releases.folder?.files.find((one) => one.fileName === fileName)
-    const change = file && detailChange(file, editOf(fileName))
+  function changesOf(fileName: string): ReleaseChange[] {
+    const change = detailChange(releases.fileOf(fileName), editOf(fileName))
     return change ? [change] : []
   }
 

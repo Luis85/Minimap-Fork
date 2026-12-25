@@ -14,6 +14,7 @@ import {
 } from '../releases/change'
 import {
   RELEASE_FIELDS,
+  RELEASE_INVALID_REASONS,
   RELEASE_STATUSES,
   type ReadRelease,
   type Release,
@@ -31,8 +32,8 @@ const MAX_FILES = 200
 
 const fixed = <const E extends v.ObjectEntries>(entries: E) => v.pipe(v.object(entries), v.readonly())
 const list = <const S extends v.GenericSchema>(item: S) => v.pipe(v.array(item), v.readonly())
-const bounded = <const S extends v.GenericSchema>(item: S) =>
-  v.pipe(v.array(item), v.maxLength(MAX_ENTRIES), v.readonly())
+/** Eine Liste einer Änderung, veränderlich wie in `ReleaseFields`. */
+const bounded = <const S extends v.GenericSchema>(item: S) => v.pipe(v.array(item), v.maxLength(MAX_ENTRIES))
 
 const text = v.pipe(v.string(), v.maxLength(MAX_NAME))
 const maybe = v.undefinedable(v.string())
@@ -70,14 +71,7 @@ const read = schemaOf<ReadRelease>()(
     fixed({ state: v.literal('partly-invalid'), release, problems: list(problem) }),
     fixed({
       state: v.literal('invalid'),
-      reason: v.picklist([
-        'unreadable',
-        'no-frontmatter',
-        'invalid-yaml',
-        'newer-schema',
-        'invalid-version',
-        'version-mismatch'
-      ])
+      reason: v.picklist(RELEASE_INVALID_REASONS)
     })
   ])
 )

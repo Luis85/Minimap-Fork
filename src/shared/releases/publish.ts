@@ -19,13 +19,6 @@ interface Publication {
   readonly targets: ReadonlyMap<string, string | null>
 }
 
-/** Eine Änderung beim Veröffentlichen: neue Einträge in einem Ziel oder die drei Felder des veröffentlichten Releases. */
-interface PublishChange extends ReleaseChange {
-  readonly fields:
-    | { readonly scope: ScopeEntry[] }
-    | { readonly status: 'released'; readonly releaseDate: string; readonly shipped: string[] }
-}
-
 const scopeTickets = ({ scope }: Pick<Release, 'scope'>, board: ReleaseBoard): Ticket[] =>
   ticketsOf(resolveEntries(scope, board))
 
@@ -39,8 +32,8 @@ export const publishTargets = (
   fileName: string
 ): { fileName: string; version: string }[] =>
   files.flatMap((file) => {
-    const release = file.fileName === fileName ? undefined : plannable(file)
-    return release ? [{ fileName: file.fileName, version: release.version }] : []
+    const target = file.fileName === fileName ? undefined : plannable(file)
+    return target ? [{ fileName: file.fileName, version: target.release.version }] : []
   })
 
 /**
@@ -53,28 +46,25 @@ export function publishChanges(
   files: readonly ReleaseFile[],
   { fileName, releaseDate, targets }: Publication,
   board: ReleaseBoard
-): PublishChange[] {
-  const file = files.find((one) => one.fileName === fileName)
-  const release = file && plannable(file)
-  if (!release || file.hash === null) return []
+): ReleaseChange[] {
+  const published = plannable(files.find((one) => one.fileName === fileName))
+  if (!published) return []
+  const { hash, release } = published
   // Von Hand können zwei Dateien dieselbe Nummer tragen: ein Eintrag.
   const moved = [
     ...new Map(unfinishedTickets(release, board).map((one) => [ticketEntry(one).id, ticketEntry(one)])).values()
   ]
 
-  const received = files.flatMap((target): PublishChange[] => {
-    const other = target.fileName === fileName ? undefined : plannable(target)
-    if (!other || target.hash === null) return []
-    const there = new Set(scopeTickets(other, board).map((ticket) => ticketEntry(ticket).id))
+  const received = files.flatMap((file): ReleaseChange[] => {
+    const target = file.fileName === fileName ? undefined : plannable(file)
+    if (!target) return []
+    const there = new Set(scopeTickets(target.release, board).map((ticket) => ticketEntry(ticket).id))
     const added = moved.filter(({ id }) => targets.get(id) === target.fileName && !there.has(id))
     if (!added.length) return []
-    return [{ fileName: target.fileName, hash: target.hash, fields: { scope: [...other.scope, ...added] } }]
+    return [{ fileName: target.fileName, hash: target.hash, fields: { scope: [...target.release.scope, ...added] } }]
   })
   const shipped = scopeTickets(release, board)
     .filter(isDone)
     .map((ticket) => ticketEntry(ticket).id)
-  return [
-    ...received,
-    { fileName, hash: file.hash, fields: { status: 'released', releaseDate, shipped: [...new Set(shipped)] } }
-  ]
+  return [...received, { fileName, hash, fields: { status: 'released', releaseDate, shipped: [...new Set(shipped)] } }]
 }

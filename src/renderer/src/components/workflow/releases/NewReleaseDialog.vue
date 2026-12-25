@@ -6,7 +6,7 @@
 import { computed, nextTick, ref, shallowRef, useTemplateRef } from 'vue'
 import type { DiffView } from '../../../../../shared/git/diff-lines'
 import type { NewRelease, ReleaseWriteReason } from '../../../../../shared/releases/change'
-import { releaseFileName } from '../../../../../shared/releases/write'
+import { releaseFileName } from '../../../../../shared/releases/version'
 import { useMessages } from '../../../composables/use-i18n'
 import { useReleasesStore } from '../../../stores/releases'
 import { useWorkflowNavigationStore } from '../../../stores/workflow-navigation'

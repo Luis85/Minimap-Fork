@@ -64,13 +64,15 @@ export type ReleaseProblem =
   | { readonly field: 'release_date'; readonly problem: 'missing' }
 
 /** Warum eine Datei als Ganzes nicht taugt. `unreadable`: nicht lesbar oder zu groß. */
-export type ReleaseInvalidReason =
-  | 'unreadable'
-  | 'no-frontmatter'
-  | 'invalid-yaml'
-  | 'newer-schema'
-  | 'invalid-version'
-  | 'version-mismatch'
+export const RELEASE_INVALID_REASONS = [
+  'unreadable',
+  'no-frontmatter',
+  'invalid-yaml',
+  'newer-schema',
+  'invalid-version',
+  'version-mismatch'
+] as const
+export type ReleaseInvalidReason = (typeof RELEASE_INVALID_REASONS)[number]
 
 /** Der Stand einer Release-Datei. */
 export type ReadRelease =

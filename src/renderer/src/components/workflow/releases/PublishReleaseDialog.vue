@@ -6,13 +6,16 @@
  * Wahl, die noch keiner getroffen hat, steht wieder die Auswahl da.
  */
 import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import type { ReleaseChange } from '../../../../../shared/releases/change'
+import { plannable } from '../../../../../shared/releases/planning'
 import { publishChanges, publishTargets, unfinishedTickets } from '../../../../../shared/releases/publish'
-import { isReleaseDay } from '../../../../../shared/releases/read'
 import { releaseProgress, ticketEntry } from '../../../../../shared/releases/scope'
+import { isReleaseDay } from '../../../../../shared/releases/values'
+import { versionOfFile } from '../../../../../shared/releases/version'
 import { useMessages } from '../../../composables/use-i18n'
 import { useReleaseSource } from '../../../composables/use-release-source'
 import { useToday } from '../../../composables/use-today'
-import { useReleasesStore, type ReleaseChangeInput } from '../../../stores/releases'
+import { useReleasesStore } from '../../../stores/releases'
 import { ticketReference, ticketWord } from '../../../workflow/releases-view'
 import WorkflowDialog from '../WorkflowDialog.vue'
 import PublishTickets from './PublishTickets.vue'
@@ -28,8 +31,8 @@ const t = useMessages()
 const words = computed(() => t.value.workflow.releases)
 
 const files = computed(() => releases.folder?.files ?? [])
-const release = computed(() => releases.lists.open.find((one) => one.fileName === props.fileName)?.release)
-const title = computed(() => words.value.publish.title(props.fileName.replace(/\.md$/, '')))
+const release = computed(() => plannable(releases.fileOf(props.fileName))?.release)
+const title = computed(() => words.value.publish.title(versionOfFile(props.fileName)))
 const progress = computed(() => release.value && source.value && releaseProgress(release.value, source.value))
 const empty = computed(() => (release.value?.scope.length ? words.value.noTickets : words.value.noScope))
 
@@ -68,7 +71,7 @@ const validDate = computed(() => !unfinished.value && isReleaseDay(date.value))
 const ready = computed(() => !!release.value && !!source.value && validDate.value)
 
 /** Dieselbe Liste, solange sich an den Dateien nichts anderes ergibt: Das Board meldet sich auch ohne Änderung neu. */
-const changes = computed<readonly ReleaseChangeInput[]>((before) => {
+const changes = computed<readonly ReleaseChange[]>((before) => {
   const publication = { fileName: props.fileName, releaseDate: date.value, targets: choices.value }
   const next = source.value ? publishChanges(files.value, publication, source.value) : []
   return before && JSON.stringify(before) === JSON.stringify(next) ? before : next

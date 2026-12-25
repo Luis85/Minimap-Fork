@@ -6,7 +6,7 @@
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { statusChoices, type ReleaseEdit } from '../../../../../shared/releases/details'
 import { isOpenRelease } from '../../../../../shared/releases/model'
-import { isReleaseDay } from '../../../../../shared/releases/read'
+import { isReleaseDay } from '../../../../../shared/releases/values'
 import { useMessages } from '../../../composables/use-i18n'
 import { useReleaseEditsStore } from '../../../stores/release-edits'
 import { useReleasePlanningStore } from '../../../stores/release-planning'

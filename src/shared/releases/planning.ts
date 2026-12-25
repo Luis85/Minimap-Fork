@@ -5,10 +5,10 @@
  * Ein Zug hält den Unterschied zum gelesenen Stand fest, nicht den Weg dorthin: Wer eine Karte weiter- oder
  * zurückzieht, ändert den Zug, den es für sie schon gibt.
  */
-import type { ReleaseChange, ReleaseFile } from './change'
+import { writable, type ReleaseChange, type ReleaseFile, type WritableFile } from './change'
 import { isOpenRelease, type Release, type ScopeEntry } from './model'
-import { isScopeEntry } from './read'
 import { resolveEntries, scopeKey, type ReleaseBoard } from './scope'
+import { isScopeEntry } from './values'
 
 /** Ein Zug: Der Eintrag verlässt das Release `from` und kommt in das Release `to`; eins von beiden darf fehlen. */
 export interface PlanMove {
@@ -46,19 +46,20 @@ function withSide(
 export const withMove = (moves: readonly PlanMove[], step: PlanMove): readonly PlanMove[] =>
   withSide(withSide(moves, step.entry, 'from', step.from), step.entry, 'to', step.to)
 
-/** Das Release einer Datei, wenn sich sein Umfang planen lässt: lesbar und offen (Festlegung 2). */
-export const plannable = ({ hash, read }: ReleaseFile): Release | undefined =>
-  hash !== null && read.state !== 'invalid' && isOpenRelease(read.release) ? read.release : undefined
-
-/** Ob sich die Datei gerade nicht lesen lässt oder ungültig ist. */
-const isBroken = ({ hash, read }: ReleaseFile): boolean => hash === null || read.state === 'invalid'
+/** Die Datei, wenn sich der Umfang ihres Releases planen lässt: schreibbar und offen (Festlegung 2). */
+export function plannable(file: ReleaseFile | undefined): WritableFile | undefined {
+  const found = writable(file)
+  return found && isOpenRelease(found.release) ? found : undefined
+}
 
 /** Ob das Release Einträge aufnimmt, jetzt oder sobald seine Datei wieder gültig ist. */
-export const mayTake = (file: ReleaseFile): boolean => isBroken(file) || !!plannable(file)
+export const mayTake = (file: ReleaseFile): boolean => !writable(file) || !!plannable(file)
 
 /** Eine Datei, an der Züge warten: Sie ist ungültig, oder das Release ist abgesagt und lässt sich wieder planen (D13). */
-const isHeld = (file: ReleaseFile): boolean =>
-  isBroken(file) || (file.read.state !== 'invalid' && file.read.release.status === 'cancelled')
+function isHeld(file: ReleaseFile): boolean {
+  const found = writable(file)
+  return !found || found.release.status === 'cancelled'
+}
 
 const contains = (release: Release, entry: ScopeEntry): boolean =>
   release.scope.some((one) => scopeKey(one) === scopeKey(entry))
@@ -74,8 +75,8 @@ const isPlannableEntry = (entry: ScopeEntry, board: ReleaseBoard): boolean =>
 export const planTargets = (files: readonly ReleaseFile[], entry: ScopeEntry, board: ReleaseBoard): ReleaseFile[] =>
   isPlannableEntry(entry, board)
     ? files.filter((file) => {
-        const release = plannable(file)
-        return !!release && !contains(release, entry)
+        const target = plannable(file)
+        return !!target && !contains(target.release, entry)
       })
     : []
 
@@ -100,9 +101,8 @@ export function settledMoves(
 ): readonly PlanMove[] {
   const known = new Map(files.map((file) => [file.fileName, file]))
   const holds = (fileName: string, entry: ScopeEntry): boolean | undefined => {
-    const file = known.get(fileName)
-    const release = file && plannable(file)
-    return release && contains(release, entry)
+    const target = plannable(known.get(fileName))
+    return target && contains(target.release, entry)
   }
   const waits = ({ from, to }: PlanMove): boolean => {
     const sides = [from, to].filter((one) => one !== null).map((one) => known.get(one))
@@ -146,23 +146,18 @@ function writeRank(moves: readonly PlanMove[], fileName: string): number {
   return moves.some(({ from }) => from === fileName) ? 1 : 0
 }
 
-/** Eine Änderung nur am Umfang; die Liste ist eine eigene Kopie, wie der Vertrag sie nimmt. */
-interface ScopeChange extends ReleaseChange {
-  readonly fields: { readonly scope: ScopeEntry[] }
-}
-
 /**
  * Je betroffener Datei die Änderung am gelesenen Stand, in der Folge zum Schreiben: erst die Releases, die nur
  * aufnehmen, zuletzt die, die nur abgeben. Bricht das Schreiben ab, steht ein Eintrag eher in zwei als in keinem
  * (Festlegung 8). Ein Zug an einer Datei aus `heldFiles` fehlt ganz, nie steht nur seine andere Hälfte da.
  */
-export function releaseChanges(files: readonly ReleaseFile[], all: readonly PlanMove[]): ScopeChange[] {
+export function releaseChanges(files: readonly ReleaseFile[], all: readonly PlanMove[]): ReleaseChange[] {
   const held = new Set(heldFiles(files, all).map(({ fileName }) => fileName))
   const moves = all.filter(({ from, to }) => ![from, to].some((one) => one !== null && held.has(one)))
-  const changes = files.flatMap((file): ScopeChange[] => {
-    const release = plannable(file)
-    if (!release || file.hash === null || !touches(moves, file.fileName)) return []
-    const { fileName, hash } = file
+  const changes = files.flatMap((file): ReleaseChange[] => {
+    const target = plannable(file)
+    if (!target || !touches(moves, file.fileName)) return []
+    const { fileName, hash, release } = target
     return [{ fileName, hash, fields: { scope: plannedScope(release, fileName, moves) } }]
   })
   return changes.sort((a, b) => writeRank(moves, a.fileName) - writeRank(moves, b.fileName))

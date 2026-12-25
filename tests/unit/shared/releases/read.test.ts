@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { isOpenRelease, RELEASE_FIELDS, type ReleaseField } from '@src/shared/releases/model'
-import { isReleaseVersion, MAX_RELEASE_HEAD, readRelease } from '@src/shared/releases/read'
+import { MAX_RELEASE_HEAD, readRelease } from '@src/shared/releases/read'
+import { isReleaseVersion } from '@src/shared/releases/version'
 
 const FILE = '0.2.0-beta.1.md'
 
