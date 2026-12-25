@@ -230,7 +230,7 @@
       "id": "einordnung-336",
       "title": "Azure DevOps, Releases und Datenordner im Plan",
       "started": true,
-      "commit": "b03b8181c7eb8dce8250aef7953503124050c847"
+      "commit": "ab8f83b52128aa62dfdc2b1c21eee82632d4cb06"
     },
     {
       "id": "agenten-zugriff-36",
@@ -747,6 +747,14 @@
       "why": "Alles liefe mit deiner Anmeldung. Die Regel für GitHub entstand, bevor es Azure DevOps gab; dort verlangt Minimap bisher jedes Mal einen Klick.",
       "blocks": "nichts, bis dahin darf es nur der Mensch",
       "answer": "Empfehlung angenommen („alles akzeptiert“ im Chat, 25.12.)."
+    },
+    {
+      "id": "kern-als-dienst",
+      "short": "Dienst anhalten",
+      "text": "Du lässt Minimap ohne Fenster dauerhaft als Dienst des Systems laufen und hältst den Dienst an. Soll Minimap dann auch enden, wenn gerade ein Agent arbeitet oder etwas ungespeichert ist?",
+      "recommendation": "Ja. Du hast das Ende ausdrücklich verlangt, und nach einer kurzen Frist beendet das System Minimap ohnehin hart.",
+      "why": "Entschieden ist bisher nur das Abmelden und Herunterfahren. Ein geordnetes Ende ist besser als ein hartes.",
+      "blocks": "nichts, bis dahin wartet Minimap auf laufende Arbeit"
     }
   ],
   "summary": {
