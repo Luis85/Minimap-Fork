@@ -1,0 +1,74 @@
+/**
+ * Liest das YAML im Kopf einer fremden Datei, ohne dass sie den Leser aufhalten kann: Rund 1 KB verschachtelter
+ * Sammlungen als Schlüssel hielt `toJS` von `yaml` minutenlang fest, viele Schlüssel dessen Suche nach doppelten.
+ * Rein, ohne Node und ohne Texte, weil das Projekt-Kit die Leser bündelt (ADR 0055).
+ */
+import { isAlias, isCollection, isPair, isScalar, parseDocument, type Document } from 'yaml'
+
+/** Länger liest Minimap keinen Kopf, in Zeichen. */
+const MAX_HEAD = 65_536
+
+interface YamlHeadOptions {
+  /** `failsafe` lässt jeden Wert Text; ohne Angabe `core`. */
+  schema?: 'core' | 'failsafe'
+  /**
+   * Was der Leser übergeht: ohne Angabe nichts, `warnings` etwa unbekannte Tags, `errors` dazu jeden Fehler im YAML
+   * und doppelte Schlüssel; dann gilt, was sich lesen ließ.
+   */
+  ignore?: 'warnings' | 'errors'
+}
+
+/** Ein Schlüssel, den `toJS` teuer umwandelt: eine Sammlung oder das Zusammenführen mit `<<`. */
+const isCostly = (key: unknown): boolean => isCollection(key) || (isScalar(key) && typeof key.value === 'symbol')
+
+function hasDuplicates(items: readonly unknown[]): boolean {
+  const keys = items.flatMap((item) => (isPair(item) && isScalar(item.key) ? [item.key.value] : []))
+  return new Set(keys).size < keys.length
+}
+
+/**
+ * Ob sich das Dokument ohne Verweise und teure Schlüssel umwandeln lässt. Bricht beim ersten Fund ab. Ein eigener Gang
+ * statt `visit`, weil das je Ebene den ganzen Weg kopiert.
+ */
+function isPlain(document: Document, uniqueKeys: boolean): boolean {
+  const nodes: unknown[] = [document.contents]
+  for (const node of nodes) {
+    if (isAlias(node)) return false
+    if (isPair(node)) {
+      if (isCostly(node.key)) return false
+      nodes.push(node.key, node.value)
+    } else if (isCollection(node)) {
+      if (uniqueKeys && hasDuplicates(node.items)) return false
+      for (const item of node.items) nodes.push(item)
+    }
+  }
+  return true
+}
+
+/**
+ * Das Dokument und seine Daten. `undefined`, wenn der Kopf zu lang oder fehlerhaft ist oder Verweise, Sammlungen als
+ * Schlüssel oder `<<` enthält.
+ */
+export function readYamlHead(
+  yaml: string,
+  { schema = 'core', ignore }: YamlHeadOptions = {}
+): { document: Document; data: unknown } | undefined {
+  if (yaml.length > MAX_HEAD) return undefined
+  const lenient = ignore === 'errors'
+  try {
+    // `yaml` sucht doppelte Schlüssel je Schlüssel in allen vorigen; das prüft `isPlain` in einem Gang.
+    const document = parseDocument(yaml, {
+      schema,
+      uniqueKeys: false,
+      prettyErrors: false,
+      logLevel: lenient ? 'silent' : 'warn'
+    })
+    if (!lenient && document.errors.length) return undefined
+    if (!ignore && document.warnings.length) return undefined
+    if (!isPlain(document, !lenient)) return undefined
+    return { document, data: document.toJS({ maxAliasCount: 0 }) }
+  } catch {
+    // Zu tief verschachtelt für den Aufrufstapel.
+    return undefined
+  }
+}
