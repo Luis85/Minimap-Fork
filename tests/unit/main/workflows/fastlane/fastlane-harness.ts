@@ -5,6 +5,7 @@
  */
 import { vi } from 'vitest'
 import { createFastlane } from '@src/main/workflows'
+import type { LaneForTickets, TicketLane, TicketRun, TicketWork } from '@src/main/ports/ticket-lane'
 import type { FactsReading } from '@src/main/ports/pull-request-facts'
 import type { WatchedPull } from '@src/main/ports/pull-request-watch'
 import { absolutePath } from '@src/shared/brands'
@@ -19,6 +20,16 @@ type Item = Parameters<Seat['turnOf']>[1]
 
 const settled = () => new Promise<void>((done) => setImmediate(done))
 const halt = { reason: 'fastlane', phase: 'halted', sessions: [] }
+
+/** Ein Lauf des Ticket-Autopiloten am Ticket `number` des Features. */
+export const ticketRun = (
+  feature: string,
+  number: string,
+  standing: TicketRun['standing'],
+  at: number,
+  more: Partial<TicketRun> = {}
+): TicketRun => ({ ...ticketAt(feature, number), standing, at, since: at, ...more })
+export const ticketAt = (feature: string, number: string) => ({ ticket: `.scratch/${feature}/issues/${number}-a.md` })
 
 export function rechner() {
   const world = { now: 1000 * MINUTE, unreadable: false }
@@ -43,14 +54,18 @@ export function rechner() {
     entry.run = { ...entry.run, checkpoints: [...entry.run.checkpoints, point as never] }
   }
 
-  /** Eine Umgebung am Repository `org/<name>`, sofern `repository` nichts anderes sagt. */
-  function place(name: string, repository = 'org/' + name) {
+  /** Eine Umgebung am Repository `org/<name>`, sofern `repository` nichts anderes sagt; `lane`: ihr echter Ticket-Autopilot. */
+  function place(name: string, repository = 'org/' + name, lane?: TicketLane) {
     const environment = absolutePath('/projects/' + name)
     const state = {
       open: true,
       pulls: [] as WatchedPull[],
       offline: false,
       feature: undefined as boolean | undefined,
+      /** Je Ordner; sonst gilt `feature`. */
+      features: new Map<string, boolean | undefined>(),
+      /** Woran der Ticket-Autopilot der Umgebung arbeitet (workflows/89). */
+      tickets: { runs: [], ready: [] } as TicketWork,
       resting: new Set<string>()
     }
     const controls = {
@@ -68,6 +83,8 @@ export function rechner() {
       }
     }
     const page = fakePage(1)
+    const touch = vi.fn()
+    let asked: LaneForTickets | undefined
     const reading = (): FactsReading =>
       state.offline
         ? { at: world.now, reason: 'offline' }
@@ -78,7 +95,8 @@ export function rechner() {
         page: () => (state.open ? page : undefined),
         facts: () => ({ latest: reading, read: async () => true }),
         claims: () => ({ keyOf: (_: string, number: number) => `${repository}#${number}` }) as never,
-        feature: async () => state.feature
+        feature: async (folder) => (state.features.has(folder) ? state.features.get(folder) : state.feature),
+        tickets: lane ?? { join: (lane) => void (asked = lane), read: () => state.tickets, touch }
       })
       seat.attach(controls)
       return seat
@@ -104,6 +122,12 @@ export function rechner() {
     return {
       state,
       controls,
+      touch,
+      /** Was die Fastlane dem Ticket-Autopiloten dieser Umgebung sagt. */
+      get lane() {
+        if (!asked) throw new Error('Fastlane fehlt')
+        return asked
+      },
       autopilot,
       get seat() {
         return seat
@@ -121,6 +145,7 @@ export function rechner() {
       await seat.settle()
       await settled()
     },
+    overview: () => fastlane.overview(),
     /** Neustart der App: Danach nimmt jede Umgebung mit `sit` ihren Platz wieder ein. */
     restart: () => void (fastlane = create())
   }

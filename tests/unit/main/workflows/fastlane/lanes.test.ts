@@ -14,12 +14,32 @@ const lane = (changes: Partial<Lane> = {}): Lane => ({
   marked: true,
   runs: [run('completed')],
   waiting: [],
+  ready: [],
   github: read(0),
   ...changes
 })
 /** Ob sie so viele Minuten nach dem Ende ihres letzten Laufs noch hält. */
 const after = (minutes: number, changes: Partial<Lane> = {}, held = true) =>
   holding(lane(changes), held, END + minutes * MINUTE)
+
+describe('Ein Ticket, das gleich starten kann', () => {
+  const ready = [END - 60 * MINUTE]
+  it('hält die Lücke auch neben einem, das dich braucht, aber nicht für immer', () => {
+    const runs = [run('human'), run('left')]
+    expect(after(29, { runs, ready, github: undefined })).toBe(true)
+    expect(after(31, { runs, ready, github: undefined })).toBe(false)
+  })
+
+  it('beginnt keinen Halt', () => {
+    expect(after(1, { ready }, false)).toBe(false)
+  })
+
+  it('bekommt seine halbe Stunde, sobald die Fastlane dran ist', () => {
+    const next = lane({ runs: [], ready, github: undefined })
+    expect(holding(next, true, END + 60 * MINUTE, END + 45 * MINUTE)).toBe(true)
+    expect(holding(next, true, END + 76 * MINUTE, END + 45 * MINUTE)).toBe(false)
+  })
+})
 
 describe('Ein Lauf an der Fastlane', () => {
   it.each([

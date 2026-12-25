@@ -9,6 +9,7 @@ import type { WorkflowRun } from '../../../shared/workflows/journal'
 import type { PullOrigin } from '../../../shared/workflows/pull-origin'
 import { triggerOf } from '../../../shared/workflows/triggers'
 import type { WindowConnection } from '../../ports/connection'
+import type { LaneTicket, TicketLane, TicketWork } from '../../ports/ticket-lane'
 import type { WatchedPull } from '../../ports/pull-request-watch'
 import type { WorkflowProfile } from '../../ports/workflow-profile'
 import type { createHalts } from '../halts'
@@ -26,6 +27,8 @@ export interface Place extends Pick<FactSources, 'facts'>, ClaimSource {
   page(): WindowConnection | undefined
   /** Ob das Feature in diesem Ordner Vorrang hat und noch nicht abgenommen ist; ohne Wert ist es gerade nicht lesbar. */
   feature?: ((folder: string) => Promise<boolean | undefined>) | undefined
+  /** Der Ticket-Autopilot dieser Umgebung (workflows/89). */
+  tickets?: TicketLane | undefined
 }
 
 /** Was die Fastlane vom Laufmonitor der Umgebung braucht. */
@@ -38,6 +41,11 @@ export interface Controls {
 export interface Member {
   readonly place: Place
   controls?: Controls | undefined
+  /** Seit wann sie ihren Platz hat, und ob sie seitdem schon einmal durchgesehen ist. */
+  readonly since: number
+  looked: boolean
+  /** Woran ihr Ticket-Autopilot zuletzt arbeitete. */
+  work: TicketWork
 }
 
 /** Woran ein Lauf arbeitet oder ein Wartendes arbeiten will: ein offener Pull Request oder ein Feature. */
@@ -66,14 +74,19 @@ function featureOf(trigger: ReturnType<typeof triggerOf>): string | undefined {
   if (trigger?.kind === 'ticket') return trigger.path.split('/').slice(0, -2).join('/')
   return trigger?.kind === 'feature' ? trigger.path.split('/').slice(0, -1).join('/') : undefined
 }
+export const featureOfTicket = (path: string) => featureOf({ kind: 'ticket', path }) ?? ''
 export const featureOfRun = (run: WorkflowRun) => featureOf(triggerOf(run.definition))
 const featureKey = ({ place }: Member, folder: string) => `${place.environment}:${folder}`
 
-export function createSurvey(data: Stored) {
+const NO_WORK: TicketWork = { runs: [], ready: [] }
+
+export function createSurvey(data: Stored, now: () => number) {
   const members = new Map<AbsolutePath, Member>()
   /** Der zuletzt gelesene Stand je Umgebung: Ein gescheitertes Lesen nimmt niemandem den Vorrang. */
   const known = new Map<AbsolutePath, readonly WatchedPull[]>()
   const features = new Map<string, boolean>()
+  /** Features, nach deren Marke schon einmal gefragt ist, auch ohne lesbare Antwort. */
+  const asked = new Set<string>()
   /** Läufe, die nur auf einen Menschen warten, mit ihrem Prüfpunkt: Bewegt sich einer, arbeitet er wieder. */
   let resting: ReadonlySet<string> = new Set()
   let seen: Seen[] = []
@@ -81,17 +94,21 @@ export function createSurvey(data: Stored) {
 
   const isOpen = ({ place, controls }: Member) => !!controls && !!place.page()
 
-  function keyOf({ place }: Member, pull: PullOrigin): string {
+  function keyOf({ place }: Member, pull: { number: string }): string {
     const { environment, claims } = place
     return claims?.()?.keyOf(environment, Number(pull.number)) ?? `${environment}#${pull.number}`
   }
 
-  function pullWork(member: Member, pull: PullOrigin): Work {
-    const { environment, facts } = member.place
+  /** Das letzte gelungene Lesen auf GitHub und die zuletzt gelesenen Pull Requests. */
+  function pullsOf({ place: { environment, facts } }: Member) {
     const latest = facts?.()?.latest(environment)
     const current = latest && !('reason' in latest) ? latest : undefined
     if (current) known.set(environment, current.pulls)
-    const pulls = known.get(environment)
+    return { current, pulls: known.get(environment) }
+  }
+
+  function pullWork(member: Member, pull: { number: string }): Work {
+    const { current, pulls } = pullsOf(member)
     const found = pulls?.find(({ number }) => String(number) === pull.number)
     // Ein geschlossener fehlt im nächsten Lesen ganz.
     const marked = pulls && !!found?.open && isFastlane(found.labels) && !isDone(found.labels)
@@ -115,6 +132,13 @@ export function createSurvey(data: Stored) {
   const workOfItem = (member: Member, { trigger }: Row, pull: PullOrigin | undefined) =>
     workOf(member, pull, featureOf(trigger))
 
+  /** Woran ein Ticket arbeitet: an seinem Feature und, wenn es an einen Pull Request gebunden ist, auch an dem. */
+  function worksOfTicket(member: Member, { ticket, branch }: LaneTicket): Work[] {
+    const own = pullsOf(member).pulls?.find((pull) => pull.branch === branch && pull.open && !pull.fork)
+    const bound = own && pullWork(member, { number: String(own.number) })
+    return [workOf(member, undefined, featureOfTicket(ticket)), bound].filter((work) => work !== undefined)
+  }
+
   function laneRun({ run, halted }: Seen): LaneRun {
     const last = run.checkpoints.at(-1)
     const times = { since: firstAt(run), at: last?.at ?? 0 }
@@ -125,9 +149,9 @@ export function createSurvey(data: Stored) {
 
   /** Woran gearbeitet wird oder etwas wartet, außer dem, was sicher keinen Vorrang hat. */
   function lanes(): Lane[] {
-    const found = new Map<string, { work: Work; runs: LaneRun[]; waiting: number[] }>()
+    const found = new Map<string, { work: Work; runs: LaneRun[]; waiting: number[]; ready: number[] }>()
     function at(work: Work) {
-      const lane = found.get(work.key) ?? { work, runs: [], waiting: [] }
+      const lane = found.get(work.key) ?? { work, runs: [], waiting: [], ready: [] }
       // Zeigen zwei Umgebungen dasselbe Repository, zählt das jüngere Lesen.
       if ((work.github?.reading?.at ?? -1) > (lane.work.github?.reading?.at ?? -1)) lane.work = work
       found.set(work.key, lane)
@@ -142,9 +166,18 @@ export function createSurvey(data: Stored) {
         const work = workOfItem(member, row, pull)
         if (work) at(work).waiting.push(since)
       }
+    for (const member of members.values()) {
+      for (const run of member.work.runs) for (const work of worksOfTicket(member, run)) at(work).runs.push(run)
+      for (const one of member.work.ready) for (const work of worksOfTicket(member, one)) at(work).ready.push(one.since)
+    }
     return [...found.values()]
       .filter(({ work }) => work.marked !== false)
-      .map(({ work, runs, waiting }) => ({ ...work, runs, waiting }))
+      .map(({ work, ...facts }) => ({ ...work, ...facts }))
+  }
+
+  function readTickets(member: Member): void {
+    const { page, tickets } = member.place
+    member.work = (page() && tickets?.read()) || NO_WORK
   }
 
   /** Liest Laufjournal und Stapel neu; falsch, wenn eines gerade nicht lesbar ist: Dann gilt der alte Stand. */
@@ -152,6 +185,7 @@ export function createSurvey(data: Stored) {
     const journal = data.runs.read()
     const triggers = data.triggers.read()
     if ('reason' in journal || 'reason' in triggers) return false
+    for (const member of members.values()) readTickets(member)
     const open = [...members.values()].filter(isOpen)
     seen = open.flatMap((member) => {
       const { environment } = member.place
@@ -174,8 +208,11 @@ export function createSurvey(data: Stored) {
     }
     for (const { member, row } of rows) add(member, featureOf(row.trigger))
     for (const { member, run } of seen) if (ongoing(run)) add(member, featureOfRun(run))
+    for (const member of members.values())
+      for (const { ticket } of [...member.work.runs, ...member.work.ready]) add(member, featureOfTicket(ticket))
     for (const [key, ask] of asks) {
       const marked = await ask()?.catch(() => undefined)
+      asked.add(key)
       if (marked !== undefined) features.set(key, marked)
     }
   }
@@ -193,7 +230,7 @@ export function createSurvey(data: Stored) {
   return {
     /** Eine Umgebung, auch wieder nach dem Schließen; ihr Laufmonitor kommt mit `attach`. */
     join(place: Place): Member {
-      const member: Member = { place }
+      const member: Member = { place, since: now(), looked: false, work: NO_WORK }
       members.set(place.environment, member)
       return member
     },
@@ -201,13 +238,27 @@ export function createSurvey(data: Stored) {
     /** Sieht alles neu durch. Das letzte Lesen läuft ohne Unterbrechung: Was unterdessen startete, fehlt nicht. */
     async look(): Promise<boolean> {
       if (!read()) return false
+      const all = [...members.values()].filter(({ place }) => place.page())
       await readFeatures()
       await readResting()
-      return read()
+      if (!read()) return false
+      for (const member of all) member.looked = true
+      return true
     },
     /** Ein Lauf, der eben im Journal steht. */
     add: (member: Member, run: WorkflowRun) => void seen.push({ member, run, halted: false }),
     seen: (): readonly Seen[] => seen,
+    readTickets,
+    /** Die Tickets im Halt, über alle offenen Umgebungen. */
+    haltedTickets: () =>
+      [...members.values()].flatMap((member) =>
+        member.work.runs.filter(({ standing }) => standing === 'halted').map((run) => ({ member, run }))
+      ),
+    members: (): readonly Member[] => [...members.values()],
+    /** Ob feststeht, woran das Ticket arbeitet und ob das Vorrang hat. */
+    knows: (member: Member, { ticket }: LaneTicket) =>
+      member.looked && asked.has(featureKey(member, featureOfTicket(ticket))),
+    worksOfTicket,
     rows: () => rows,
     lanes,
     keyOf,

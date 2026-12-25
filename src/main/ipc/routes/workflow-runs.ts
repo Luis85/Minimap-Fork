@@ -9,6 +9,7 @@ import type { WorkflowProfile } from '../../ports/workflow-profile'
 import type { EventSink } from '../../ports/event-sink'
 import type { Disposable } from '../../ports/disposable'
 import type { EnvironmentFiles } from '../../ports/environment-files'
+import type { HaltSessions } from '../../ports/halt-sessions'
 import type { ClaimTicket } from '../../ports/ticket-claims'
 import type { WorkflowCipher } from '../../ports/workflow-cipher'
 import type { WorkflowDecisions } from '../../ports/workflow-decisions'
@@ -26,9 +27,9 @@ import {
   type WorkflowAuthority,
   type PrepareWorkspace,
   type SessionActivity,
-  type HaltSessions,
   type TriggerSources
 } from '../../workflows'
+import type { Autopilot } from '../../autopilot'
 import type { AppRouter } from '../sender'
 import { environmentPathIn, windowStillIn } from './window'
 import { createBackgroundChecks, fastlaneFeature, workflowConfigOf, type Board } from '../../workflow'
@@ -67,6 +68,8 @@ interface Options {
   registry: WindowRegistry
   workflowCipher?: WorkflowCipher | undefined
   workflowActors?: RunActors | undefined
+  /** Der Ticket-Autopilot hält ebenso für eine Fastlane an (workflows/89). */
+  autopilot?: Pick<Autopilot, 'ticketLane'> | undefined
   /**
    * Benannte Entscheidungen der Interaktionsseiten für wartende Zweige (agent-driven-interactions/22), aus dem Behälter
    * der Beiträge; fehlt er, startet kein Workflow mit einem Entscheidungsschritt. Der Stand der Pull Requests für
@@ -173,13 +176,15 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
       facts: () => parts.contributions?.pullRequestFacts(),
       claims: () => parts.contributions?.pullRequestClaims()
     }
+    const halting = parts.workflowActors?.haltSessions
     const local = createRunMonitor({
       ...sources,
       lane: fastlane.seat({
         ...sources,
         environment,
         page: () => pageOf(environment),
-        feature: (folder) => fastlaneFeature(parts, environment, folder)
+        feature: (folder) => fastlaneFeature(parts, environment, folder),
+        tickets: halting && parts.autopilot?.ticketLane(environment, halting, () => !parts.workflowActors?.checking?.())
       }),
       manualRepeat: (ticket) => parts.board?.state.reviewHistory?.record(environment, ticket, 'repeat'),
       environment,
@@ -198,7 +203,7 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
       },
       decisions: () => parts.contributions?.workflowDecisions(),
       sessionActivity: parts.workflowActors?.sessionActivity,
-      haltSessions: parts.workflowActors?.haltSessions,
+      haltSessions: halting,
       unattended: (definitions) => parts.workflowActors?.unattended?.(environment, definitions) === true,
       checking: parts.workflowActors?.checking,
       owns: (page) => !closed && !!page && windowStillIn(parts.registry, page, environment),

@@ -4,6 +4,8 @@
  * - Solange einer ihrer Läufe arbeitet, hält sie. Braucht einer einen Menschen und arbeitet keiner, hält sie nicht.
  * - Zwischen zwei Läufen, etwa nach „Umsetzen“ und vor „Review“, hält sie weiter, bis ein Lesen, das nach dem Ende des
  *   letzten Laufs begann, nichts Neues brachte. Diese Lücke verlängert einen Halt nur, sie beginnt keinen.
+ * - Kann der Ticket-Autopilot an ihr gleich ein Ticket starten (workflows/89), hält sie auch dann weiter, wenn ein anderes
+ *   auf einen Menschen wartet oder ohne Ergebnis endete.
  * - Jede Lücke hat eine Grenze. Darum bleibt auch ohne GitHub nichts für immer angehalten: Der Lauf endet oder braucht mit
  *   seiner Frist einen Menschen.
  */
@@ -39,6 +41,8 @@ export interface Lane {
   readonly runs: readonly LaneRun[]
   /** Seit wann etwas an ihr auf seinen Start wartet. */
   readonly waiting: readonly number[]
+  /** Seit wann Tickets an ihr starten könnten. */
+  readonly ready: readonly number[]
   /** Nur an einem Pull Request; ein Feature liegt im Projekt. */
   readonly github?: { readonly reading: LaneReading | undefined } | undefined
 }
@@ -54,18 +58,20 @@ function between({ waiting, github }: Lane, end: number, now: number): boolean {
   return reading.at < end + QUIET || (reading.checking && gone < CHECKS)
 }
 
-/** Ob die Fastlane jetzt hält; `held`: Sie hielt bis eben. */
-export function holding(lane: Lane, held: boolean, now: number): boolean {
+/** Ob die Fastlane jetzt hält; `held`: Sie hielt bis eben. `given`: seit wann sie dran ist. */
+export function holding(lane: Lane, held: boolean, now: number, given = 0): boolean {
   const has = (standing: Standing) => lane.runs.some((run) => run.standing === standing)
   // Ohne lesbare Marke gilt nur, was schon hielt, und nie etwas, das selbst angehalten ist.
   if (!(lane.marked ?? (held && !has('halted')))) return false
   if (has('working')) return true
-  if (!held || has('human')) return false
+  if (!held) return false
   const [last] = lane.runs.toSorted((a, b) => b.at - a.at)
+  if (lane.ready.length && now - Math.max(last?.at ?? 0, given) < UNREAD) return true
+  if (has('human')) return false
   return last?.standing === 'completed' && between(lane, last.at, now)
 }
 
-const entered = ({ runs, waiting }: Lane) => Math.min(...runs.map(({ since }) => since), ...waiting)
+const entered = ({ runs, waiting, ready }: Lane) => Math.min(...runs.map(({ since }) => since), ...waiting, ...ready)
 
 /** Der ältere Eintrag zuerst. */
 export const byEntry = (a: Lane, b: Lane): number => entered(a) - entered(b) || (a.key < b.key ? -1 : 1)

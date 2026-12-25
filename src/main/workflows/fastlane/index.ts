@@ -1,6 +1,7 @@
 /**
  * Die Fastlane dieses Rechners über alle offenen Umgebungen (workflows/88): Arbeitet ein Autopilot an ihr, ruhen die Läufe
- * aller übrigen, und nur an ihr startet noch etwas.
+ * aller übrigen, und nur an ihr startet noch etwas. Der Ticket-Autopilot jeder Umgebung zählt ebenso (workflows/89): Ein
+ * Ticket ist Arbeit an seinem Feature, und was er anhält, sagt ihm `tickets.ts`.
  *
  * Der gewünschte Stand folgt in jedem Takt neu aus Laufjournal, Stapel und gelesenem Stand (`survey.ts`, `lanes.ts`);
  * `act` gleicht nur die Differenz aus. Darum gibt es kein Ereignis, das jemand verpassen könnte, und nach einem Neustart
@@ -17,6 +18,7 @@ import type { LaneSource, Turn } from '../triggers/lane'
 import { createStack } from '../triggers/stack'
 import type { Activation } from '../triggers/storage'
 import { byEntry, holding, type Lane } from './lanes'
+import { ticketTurns } from './tickets'
 import { createSurvey, featureOfRun, firstAt, type Controls, type Member, type Place, type Seen } from './survey'
 
 /** So lange nach dem Start der App bleibt Angehaltenes, bis sich zeigt, ob seine Fastlane noch arbeitet. */
@@ -32,7 +34,7 @@ const FINAL: readonly string[] = ['failed', 'unsupported', 'not-autopilot', 'end
 export type Seat = ReturnType<ReturnType<typeof createFastlane>['seat']>
 
 export function createFastlane(data: Pick<WorkflowProfile, 'runs' | 'triggers'>, now: () => number = Date.now) {
-  const survey = createSurvey(data)
+  const survey = createSurvey(data, now)
   const born = now()
   /** Wer zuletzt hielt oder als Nächstes dran ist, und seit wann. */
   let turn: string | undefined
@@ -48,7 +50,7 @@ export function createFastlane(data: Pick<WorkflowProfile, 'runs' | 'triggers'>,
   const asked = new Set<string>()
   const busy = new Set<string>()
 
-  const someHalted = () => survey.seen().some(({ halted }) => halted)
+  const someHalted = () => survey.seen().some(({ halted }) => halted) || survey.haltedTickets().length > 0
   /** Etwas ist angehalten, und seit dem Start der App ist offen, wofür. */
   const lost = () => !decided && someHalted()
   const starting = () => lost() && now() - born < STARTING
@@ -59,7 +61,7 @@ export function createFastlane(data: Pick<WorkflowProfile, 'runs' | 'triggers'>,
    */
   function first(): Lane | undefined {
     const unknown = lost()
-    const all = survey.lanes().filter((lane) => holding(lane, unknown || lane.key === turn, now()))
+    const all = survey.lanes().filter((lane) => holding(lane, unknown || lane.key === turn, now(), given))
     return all.toSorted(byEntry)[0]
   }
   const holder = () => first()?.key ?? turn
@@ -79,10 +81,10 @@ export function createFastlane(data: Pick<WorkflowProfile, 'runs' | 'triggers'>,
     give(undefined)
   }
 
-  /** Ob es an dieser Fastlane weitergeht: Ihr Angehaltenes wird geweckt, oder etwas Wartendes beginnt. */
-  async function takesOver({ key, marked, runs, waiting }: Lane): Promise<boolean> {
+  /** Ob es an dieser Fastlane weitergeht: Ihr Angehaltenes wird geweckt, ein Ticket startet, oder etwas Wartendes beginnt. */
+  async function takesOver({ key, marked, runs, waiting, ready }: Lane): Promise<boolean> {
     if (!marked || stuck.has(key)) return false
-    if (runs.some(({ standing }) => standing === 'halted')) {
+    if (ready.length || runs.some(({ standing }) => standing === 'halted')) {
       if (turn !== key || now() - given <= STUCK) {
         give(key)
         return true
@@ -152,6 +154,22 @@ export function createFastlane(data: Pick<WorkflowProfile, 'runs' | 'triggers'>,
     act()
   }
 
+  const tickets = ticketTurns(
+    survey,
+    {
+      first,
+      holder,
+      starting,
+      stuck,
+      next: () =>
+        survey
+          .lanes()
+          .filter(({ key, marked, ready }) => marked && ready.length && !stuck.has(key))
+          .toSorted(byEntry)[0]?.key
+    },
+    now
+  )
+
   let settling: Promise<void> | undefined
   let again = false
   /** Gleicht alle offenen Umgebungen ab; läuft es schon, folgt genau ein weiterer Durchgang. */
@@ -161,6 +179,7 @@ export function createFastlane(data: Pick<WorkflowProfile, 'runs' | 'triggers'>,
       while (again) {
         again = false
         await pass()
+        tickets.tell()
       }
     })().finally(() => (settling = undefined))
     return settling
@@ -213,6 +232,14 @@ export function createFastlane(data: Pick<WorkflowProfile, 'runs' | 'triggers'>,
   return {
     seat(place: Place) {
       const member = survey.join(place)
+      place.tickets?.join({
+        turnOf: (ticket) => tickets.turnOf(member, ticket),
+        rests: (ticket) => tickets.rests(member, ticket),
+        changed() {
+          survey.readTickets(member)
+          void settle().catch(() => undefined)
+        }
+      })
       return {
         /** Der Laufmonitor der Umgebung ist bereit. */
         attach(controls: Controls) {
@@ -225,7 +252,10 @@ export function createFastlane(data: Pick<WorkflowProfile, 'runs' | 'triggers'>,
         settle
       }
     },
-    /** Für die Ansicht (workflows/90): die Fastlane, was für sie ruht, und der Stapel über alle offenen Umgebungen. */
+    /**
+     * Für die Ansicht (workflows/90): die Fastlane, was für sie ruht, und der Stapel über alle offenen Umgebungen; `tickets`
+     * nennt dasselbe für die Ticket-Autopiloten. Hält nur ein Ticket, fehlt `fastlane` und steht dort.
+     */
     overview() {
       const key = holder()
       const entry = (member: Member, id: string, pull: Deferred['pull']) => ({
@@ -245,7 +275,8 @@ export function createFastlane(data: Pick<WorkflowProfile, 'runs' | 'triggers'>,
         halted: survey
           .seen()
           .flatMap(({ member, run, halted }) => (halted ? [entry(member, run.runId, run.pull)] : [])),
-        waiting: waiting.toSorted((a, b) => byRank(a.rank, b.rank)).map((one) => one.entry)
+        waiting: waiting.toSorted((a, b) => byRank(a.rank, b.rank)).map((one) => one.entry),
+        tickets: tickets.overview()
       }
     }
   }
