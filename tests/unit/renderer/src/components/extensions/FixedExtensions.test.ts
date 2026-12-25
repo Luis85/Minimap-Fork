@@ -126,12 +126,13 @@ describe('Gruppe „Immer an“ (oberflaechen-architektur/26)', () => {
     wrapper.unmount()
   })
 
-  it('die Überschrift ist der native Umschalter (Tab, Enter); offen hat keine Zeile ohne Einstellungen einen Halt', async () => {
+  it('die Überschrift ist ein `summary` ohne eigenen `tabindex`, ein Klick öffnet; offen hat keine Zeile ohne Einstellungen einen Halt', async () => {
     const wrapper = show([fixed('board')])
     const toggle = group(wrapper).get('summary')
     expect(group(wrapper).element.firstElementChild).toBe(toggle.element)
     expect(toggle.attributes('tabindex')).toBeUndefined()
-    // Enter löst im Browser den Klick des `summary` aus; die Taste selbst prüft die Live-App (Ticket 26).
+    // Tab und Enter kennt happy-dom am `summary` nicht; die Tasten prüft die Journey „Tab erreicht „Immer an““ in
+    // tests/e2e/jobs/16-minimap-einstellen/erweiterung-abschalten.e2e.mjs.
     await toggle.trigger('click')
     expect(group(wrapper).element.open).toBe(true)
     expect(group(wrapper).findAll('button, input, a, [tabindex]')).toHaveLength(0)
