@@ -97,6 +97,18 @@ test.describe('Eigenschaft › Kern ohne Fenster', () => {
       }
       const endWork = () => profile.inCore('setTimeout(() => windows()[0].destroy(), 0)')
 
+      test('Stirbt die CLI, läuft sie weiter, und erst danach endet der Kern', async () => {
+        const terminal = profile.serve()
+        await expect.poll(terminal.text, ready).toContain('Kern bereit')
+        await profile.hiddenWork()
+        terminal.kill()
+        await expect.poll(terminal.exitCode, ready).toBeDefined()
+        await goesOn()
+        await endWork()
+        await expect.poll(profile.doorOpen, ready).toBe(false)
+        await expect.poll(() => profile.pages().catch(() => 'fort'), ready).toBe('fort')
+      })
+
       test('Kein Signal und kein Beenden von anderer Seite beendet sie', async () => {
         const terminal = profile.serve()
         /** Wie oft die CLI schon sagte, dass noch etwas läuft. */

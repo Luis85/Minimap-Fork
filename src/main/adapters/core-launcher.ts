@@ -65,12 +65,15 @@ export const displaySwitches = (system: PlatformId, env: Environment): string[] 
 const ERRORS_KEPT = 4_000
 
 function start({ file, args = [] }: AppProgram, { system, env }: CoreLauncherOptions, onLine: (line: string) => void) {
-  // Unter Unix in einer eigenen Gruppe: Strg+C geht sonst an CLI und Kern zugleich.
+  // Abgelöst auf jedem System: Der Kern überlebt die CLI, solange noch etwas läuft (E263), und Strg+C geht nur an sie.
+  // Unter Unix ist er dafür in einer eigenen Session. Unter Windows steckte er sonst im Job-Objekt von libuv, das mit
+  // der CLI alles darin beendet (`KILL_ON_JOB_CLOSE`, deps/uv/src/win/process.c). Die Pipes bleiben ihm auch dort, und
+  // ein Konsolenfenster gibt es nicht: `Minimap.exe` ist kein Konsolenprogramm, und abgelöst startet es ohne Konsole.
+  // Darum auch kein `windowsHide`: Es verbärge nur das erste Fenster, das der Kern später öffnet (`SW_HIDE`).
   const child = spawn(file, [...args, 'serve', ...displaySwitches(system, env)], {
     env: coreEnvironment(env),
     stdio: ['pipe', 'pipe', 'pipe'],
-    detached: system !== 'win32',
-    windowsHide: true
+    detached: true
   })
   let errors = ''
   child.stderr.setEncoding('utf8').on('data', (chunk: string) => void (errors = (errors + chunk).slice(-ERRORS_KEPT)))
