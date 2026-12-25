@@ -38,3 +38,4 @@ Einträge (3): `whiteboards.list`, `whiteboards.listProject` (seit Pull Request 
 ## Comments
 
 - 2026-12-25 (Prüfung der Einordnung, PLAN79-3): Der Fall „die Umgebung liegt selbst im Profil“ kam als letztes Kriterium dazu. Die Sandbox ist genannt, weil ihr Ordner unter macOS und mit eigenem `--user-data-dir` im Profil liegt (`src/main/sandbox/place.ts`).
+- 2026-12-25 (zweite Prüfung der Einordnung von #79): Ob ein Ziel zu den persönlichen Whiteboards gehört, beantwortet dieselbe Funktion wie in dateien/96 (letztes Kriterium dort). Wer zuerst drankommt, baut sie; 09 ruft sie.

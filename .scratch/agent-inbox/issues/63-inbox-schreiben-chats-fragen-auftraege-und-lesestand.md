@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 99, 116, 122, 125, 97, 107, 172, 173
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 99, 116, 122, 125, 97, 107, 172, 173, 267
 
 **Anforderungen:** A2, A4, A11
 
@@ -32,5 +32,9 @@ Einträge (12): `inbox.askReview`, `inbox.discardReview`, `inbox.defer`, `inbox.
   - Prüfung: critical · Test je Art von Aufrufer, auch mit einer Freigabe (`approval`) als Rückfrage · manual
 - [ ] `inbox.updateView` wird geteilt (E122): Lesestand, Anheftung, Labels und gespeicherte Ansichten (`read`, `pin`, `labels`, `saved`) sind Operationen: schreiben mit `control`, lesen ab `see`, wirksam für alle Fenster und Aufrufer. `preferences` und `position` bleiben beim Fenster; `archiveDays` und `notices` bleiben in diesem Ticket beim Eintrag des Fensters.
   - Prüfung: standard · Test je Art: Änderung über die CLI erscheint im Fenster und ist über die CLI lesbar; `preferences` ist keine Operation · manual
+- [ ] Enthält die Umgebung das Profil von Minimap oder liegt sie darin, kopiert nur `owner` persönliche Whiteboards mit `inboxArtifacts.copy` in einen Chat (E267). Jedem anderen Aufrufer, auch mit `control`, antwortet die Operation auf eine solche Quelle mit `outside` und legt keine Datei an. Die Prüfung ist die Funktion aus dateien/96; wer zuerst drankommt, baut sie.
+  - Prüfung: critical · Test je Art von Aufrufer, die es beim Bau gibt, mit einer Umgebung, die das Profil enthält, und mit dem Ordner `whiteboards/` des Profils als Umgebung; Vergleich des Chat-Ordners vorher und nachher · manual
 
 ## Comments
+
+- 2026-12-25 (zweite Prüfung der Einordnung von #79): Letztes Kriterium neu. `inboxArtifacts.copy` nimmt jede Datei der Umgebung über ihren Pfad (`src/main/agent-inbox/artifacts.ts`), und `inboxArtifacts.preview` (62) gibt ihren Text zurück. 62 braucht nichts Eigenes: Es liest nur Kopien im Chat-Ordner.

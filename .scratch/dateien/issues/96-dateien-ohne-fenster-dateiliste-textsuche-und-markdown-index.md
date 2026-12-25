@@ -32,3 +32,4 @@ Bindung laut [Tabelle](../../architecture/research/einordnung/a-dateien.md), Abs
 ## Comments
 
 - 2026-12-25 (Prüfung der Einordnung von #79, PLAN79-2): Das letzte Kriterium kam dazu. Bisher wies das Ticket nur Pfade außerhalb des Ordners ab; persönliche Whiteboards wären über ihren Pfad lesbar oder änderbar gewesen, sobald das Profil in der Umgebung liegt oder umgekehrt. Geschützt ist nur, was E267 nennt, nicht das übrige Profil. Die Prüfung baut 96, das vor 93, 97 und 94 kommt.
+- 2026-12-25 (zweite Prüfung der Einordnung von #79): Dieselbe Frage stellen auch app-whiteboards/08, git/08, 09 und 12, sessions/81, agent-inbox/63 und agent-harness/11. Keines davon ist hier Blocker oder umgekehrt: Wer zuerst drankommt, baut die Funktion nach dem letzten Kriterium dieses Tickets, die übrigen rufen sie.
