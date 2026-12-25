@@ -137,8 +137,8 @@ describe('Was daneben steht', () => {
 
   it('meldet nur Kontingente, die nicht reichen, mit und ohne Anrede', () => {
     expect(stuckSentences(states, NOW, 'du').map(plain)).toEqual([
-      'Dein Kontingent „Claude, 7 Tage“ reicht voraussichtlich nur bis zwischen 13:54 und 14:07 UTC, zurückgesetzt wird es um 18:00 UTC.',
-      'Dein Kontingent „Codex, 7 Tage“ ist leer, zurückgesetzt wird es am 6.1. um 18:00 UTC.'
+      'Dein Kontingent „Claude, 7 Tage“ ist voraussichtlich zwischen 13:54 und 14:07 UTC leer, zurückgesetzt wird es erst um 18:00 UTC.',
+      'Dein Kontingent „Codex, 7 Tage“ ist leer, zurückgesetzt wird es erst am 6.1. um 18:00 UTC.'
     ])
     expect(stuckSentences(states, NOW, 'neutral')[0]).toMatch(/^Das Kontingent/u)
   })

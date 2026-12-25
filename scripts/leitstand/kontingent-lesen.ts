@@ -122,30 +122,30 @@ function windowsIn(info: Record<string, unknown>): [string, unknown][] {
   return typeof info['rateLimitType'] === 'string' ? [[info['rateLimitType'], info]] : []
 }
 
+function readEventWindow(name: string, raw: unknown, common: { at: string; overage?: true }, found: Found): void {
+  const window = WINDOWS.get(name)
+  if (!window) return found.notice('unknown-window', shown(name))
+  const read = v.safeParse(eventWindow, raw)
+  if (!read.success) return found.notice('bad-value', name)
+  const { utilization, resetsAt, status } = read.output
+  if (!STATUS.includes(status)) found.notice('unknown-status')
+  found.measure('Claude', {
+    ...window,
+    ...common,
+    used: whole(utilization * 100),
+    ...(resetsAt && { resets: minuteOf(resetsAt * 1000) }),
+    ...(status === 'rejected' && { limited: true })
+  })
+}
+
 function readEvent(info: Record<string, unknown>, time: unknown, found: Found): void {
   const moment = momentOf(time)
   if (moment === undefined) return found.notice('no-time')
   const windows = windowsIn(info)
   if (!windows.length) return found.notice('no-windows')
-  const overage = info['isUsingOverage'] === true || info['overageInUse'] === true
-  for (const [name, raw] of windows) {
-    const window = WINDOWS.get(name)
-    const read = v.safeParse(eventWindow, raw)
-    if (!window) found.notice('unknown-window', shown(name))
-    else if (!read.success) found.notice('bad-value', name)
-    else {
-      const { utilization, resetsAt, status } = read.output
-      if (!STATUS.includes(status)) found.notice('unknown-status')
-      found.measure('Claude', {
-        ...window,
-        at: isoOf(moment),
-        used: whole(utilization * 100),
-        ...(resetsAt && { resets: minuteOf(resetsAt * 1000) }),
-        ...(status === 'rejected' && { limited: true }),
-        ...(overage && { overage })
-      })
-    }
-  }
+  const extra = info['isUsingOverage'] === true || info['overageInUse'] === true
+  const common = { at: isoOf(moment), ...(extra && { overage: true as const }) }
+  for (const [name, raw] of windows) readEventWindow(name, raw, common, found)
 }
 
 /** Fenster aus den Lesern der App; deren `reportedAt` kommt von der Uhr und zählt hier nicht. */
@@ -230,21 +230,34 @@ function readSession(record: Record<string, unknown>, found: Found): void {
 const isOtherKind = (record: Record<string, unknown>): boolean =>
   ['type', 'created_at', 'method'].some((name) => typeof record[name] === 'string') || typeof record['id'] === 'number'
 
-/** Erkennt die Quelle an der Form des Datensatzes. */
+type Fields = Record<string, unknown>
+const timeOf = (record: Fields): unknown => record['created_at'] ?? record['timestamp']
+
+/** Woran der Leser eine Quelle erkennt, und wer sie liest; der erste Treffer zählt. */
+const SOURCES: [is: (record: Fields) => boolean, read: (record: Fields, found: Found) => void][] = [
+  [
+    (record) => isRecord(record['rate_limit_event']),
+    (record, found) => {
+      const event = asObject(record['rate_limit_event'])
+      const body = asObject(event['internal_anthropic_catchall'] ?? event)
+      readEvent(asObject(body['rate_limit_info']), timeOf(record), found)
+    }
+  ],
+  [
+    (record) => record['type'] === 'rate_limit_event',
+    (record, found) => readEvent(asObject(record['rate_limit_info']), timeOf(record), found)
+  ],
+  [(record) => record['type'] === 'control_response', readClaudeUsage],
+  [(record) => record['id'] === 2 && 'result' in record, (record, found) => readCodex(record['result'], found)],
+  [(record) => isRecord(record['command']), readGemini],
+  [(record) => isRecord(record['external_metadata']), readSession]
+]
+
 function readRecord(record: unknown, found: Found): void {
   if (!isRecord(record)) return found.notice('unknown-shape')
-  const time = record['created_at'] ?? record['timestamp']
-  if (isRecord(record['rate_limit_event'])) {
-    const event = record['rate_limit_event']
-    const body = asObject(event['internal_anthropic_catchall'] ?? event)
-    return readEvent(asObject(body['rate_limit_info']), time, found)
-  }
-  if (record['type'] === 'rate_limit_event') return readEvent(asObject(record['rate_limit_info']), time, found)
-  if (record['type'] === 'control_response') return readClaudeUsage(record, found)
-  if (record['id'] === 2 && 'result' in record) return readCodex(record['result'], found)
-  if (isRecord(record['command'])) return readGemini(record, found)
-  if (isRecord(record['external_metadata'])) return readSession(record, found)
-  found.notice(isOtherKind(record) ? 'other-kind' : 'unknown-shape')
+  const source = SOURCES.find(([is]) => is(record))
+  if (source) source[1](record, found)
+  else found.notice(isOtherKind(record) ? 'other-kind' : 'unknown-shape')
 }
 
 /** Liest jede Datei für sich; die Art der Antwort erkennt der Leser selbst, auch gemischt in einer Datei. */

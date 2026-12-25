@@ -155,16 +155,22 @@ export function quotaTexts(state: QuotaState, now: number): QuotaTexts {
   }
 }
 
+/** Wie es hakt; `undefined`, solange das Kontingent wenigstens beim langsameren Tempo reicht. */
+function shortage(forecast: Forecast, now: number): string | undefined {
+  if ('reason' in forecast) return undefined
+  if (forecast.outcome === 'empty') return 'ist leer'
+  const { from, to } = forecast.empty ?? {}
+  return from && to ? `ist voraussichtlich ${between(from, to, now)} leer` : undefined
+}
+
 /** Für „Wo es hakt“: jedes Fenster, das leer ist oder auch beim langsameren Tempo nicht bis zum Zurücksetzen reicht. */
 export function stuckSentences(states: readonly QuotaState[], now: number, voice: Voice): string[] {
+  const whose = voice === 'du' ? 'Dein' : 'Das'
   return states.flatMap((state) => {
-    const { forecast, resets } = state
-    if ('reason' in forecast) return []
-    const empty = 'empty' in forecast ? forecast.empty : undefined
-    if (forecast.outcome !== 'empty' && !empty?.to) return []
-    const until = empty?.to ? `reicht voraussichtlich nur bis ${between(empty.from, empty.to, now)}` : 'ist leer'
-    const reset = resets ? `, zurückgesetzt wird es ${moment(resets, now)}` : ''
-    return [`${voice === 'du' ? 'Dein' : 'Das'} Kontingent „${titleOf(state)}“ ${until}${reset}.`]
+    const what = shortage(state.forecast, now)
+    if (!what) return []
+    const reset = state.resets ? `, zurückgesetzt wird es erst ${moment(state.resets, now)}` : ''
+    return [`${whose} Kontingent „${titleOf(state)}“ ${what}${reset}.`]
   })
 }
 
