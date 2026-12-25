@@ -813,6 +813,14 @@
       "recommendation": "Ja, in Antworten und Knöpfen steht der Anbieter. „Big-Brain“ bleibt ein Wort für Glossar und Entwickler.",
       "why": "Wer das Wort nicht kennt, weiß sonst nicht, was zu tun ist.",
       "blocks": "nichts, es käme mit dem zweiten Meilenstein"
+    },
+    {
+      "id": "ausnahme-126-unnoetig",
+      "short": "Ausnahme für die Releases",
+      "text": "Deine Entscheidung 126 im App-Rahmen erlaubt einmalig eine Ausnahme für die Releases, bis Ticket 27 sie streicht. Die Bausitzung hat den Import gleich gelöst und braucht die Ausnahme nicht. Soll das so bleiben, und entfällt damit das Kriterium dazu in Ticket 27?",
+      "recommendation": "Ja. Der strengere Weg ist schon gebaut, und das Verhalten ist laut Review gleich.",
+      "why": "Sonst müsste die Ausnahme erst eingetragen werden, um später wieder zu verschwinden.",
+      "blocks": "nur ein Kriterium in Ticket 27, keinen Bau"
     }
   ],
   "summary": {
