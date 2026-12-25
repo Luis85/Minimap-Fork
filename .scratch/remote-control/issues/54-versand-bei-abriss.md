@@ -1,4 +1,4 @@
-# 52: Eine Nachricht kommt genau einmal an
+# 54: Eine Nachricht kommt genau einmal an
 
 **What to build:** Reißt die Verbindung beim Senden ab, klärt das Handy selbst, ob die Nachricht ankam, und schickt sie nur dann noch einmal, wenn der Rechner sie nicht kennt. Dazu die übrigen Befunde aus Critique und Qualitätsreview.
 

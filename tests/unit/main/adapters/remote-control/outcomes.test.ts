@@ -1,4 +1,4 @@
-/** Wie ein Auftrag ausging, lässt sich mit seiner Kennung nachfragen; er geschieht nur einmal (remote-control/52). */
+/** Wie ein Auftrag ausging, lässt sich mit seiner Kennung nachfragen; er geschieht nur einmal (remote-control/54). */
 import { afterEach, expect, it, vi } from 'vitest'
 import { outcomes } from '@src/main/adapters/remote-control/outcomes'
 import type { RemoteChat } from '@src/main/ports/remote-control'

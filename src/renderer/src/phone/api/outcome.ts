@@ -1,5 +1,5 @@
 /**
- * Ein Auftrag mit Kennung, bis feststeht, wie er ausging (remote-control/52): Solange der Rechner daran arbeitet oder die
+ * Ein Auftrag mit Kennung, bis feststeht, wie er ausging (remote-control/54): Solange der Rechner daran arbeitet oder die
  * Verbindung abriss, geht nur die Kennung noch einmal hinaus. Erst wenn er sie nicht kennt, der ganze Auftrag.
  */
 import { remotePaths } from '../../../../shared/remote'

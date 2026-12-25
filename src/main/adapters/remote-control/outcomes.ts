@@ -1,5 +1,5 @@
 /**
- * Wie die Aufträge der Geräte ausgingen (remote-control/52). Reißt die Verbindung ab oder dauert es länger, fragt das
+ * Wie die Aufträge der Geräte ausgingen (remote-control/54). Reißt die Verbindung ab oder dauert es länger, fragt das
  * Handy mit der Kennung des Auftrags nach, statt ihn samt Bildern noch einmal zu schicken; kommt er doch ein zweites Mal
  * an, gilt der erste.
  */
