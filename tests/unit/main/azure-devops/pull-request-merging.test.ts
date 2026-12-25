@@ -1,5 +1,6 @@
 /** Merge bei Azure DevOps (azure-devops/11): Sperren, der bestätigte Commit, und gemergt erst bei `completed`. */
 import { describe, expect, it } from 'vitest'
+import type { AzurePullRequest } from '@src/main/ports/azure-devops'
 import { connection, head, other, row, setup } from './pull-request-writing.testutil'
 
 const merged = { value: null }
@@ -17,7 +18,7 @@ describe('Merge', () => {
     const how = { head, strategy: 'merge' }
     expect(writes.complete).toHaveBeenCalledExactlyOnceWith(at, how, expect.any(AbortSignal))
   })
-  it.each([
+  it.each<[string, Partial<AzurePullRequest>, string]>([
     ['ein Entwurf', { draft: true }, 'blocked'],
     ['das Label blocked', { labels: ['blocked'] }, 'blocked'],
     ['ein verworfener PR', { status: 'abandoned' }, 'blocked'],
@@ -29,7 +30,7 @@ describe('Merge', () => {
     ['eine nicht erfüllte Policy', { mergeStatus: 'rejectedByPolicy' }, 'blocked'],
     ['ein unbekanntes Wort', { mergeStatus: 'neu' }, 'blocked'],
     ['ein anderes Repository', { repository: 'anderes' }, 'not-found-or-denied']
-  ] as const)('sperrt: %s', async (_name, more, reason) => {
+  ])('sperrt: %s', async (_name, more, reason) => {
     const { writes, merge } = setup(more)
     expect(await merge()).toEqual({ reason })
     expect(writes.complete).not.toHaveBeenCalled()

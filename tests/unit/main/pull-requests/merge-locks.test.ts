@@ -162,6 +162,8 @@ describe.each(['github', 'azure-devops'] as const)('Merge bei %s', (kind) => {
     await approve()
     at.labels = ['blocked']
     expect((await sync()).items[0]?.blockers).toEqual(['blocked'])
+    // Beim Dienst ist er schon weg: Hier hält ihn nur, was Minimap zuletzt gelesen und gezeigt hat.
+    at.labels = []
     expect(await merge()).toEqual({ reason: 'blocked' })
     expect(merged).not.toHaveBeenCalled()
   })
