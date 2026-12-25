@@ -6,8 +6,15 @@
 
 In einer eigenen Editor-Ansicht einen Skill anlegen oder bearbeiten und dabei Dateien, Tools und Workflows referenzieren. In einer Übersicht die eigenen Skills verwalten.
 
+## Situation (Antwort vom 25.12.2026)
+
+Während der Arbeit fallen dem Nutzer Skills ein, die Aufgaben automatisieren. Der Agent legt sie an. Über die Zeit möchte der Nutzer gezielt an ihnen arbeiten, sie verfeinern und testen. Der übliche Weg ist also: Der Agent erstellt, der Mensch verbessert.
+
+Folge (Annahme): Der Schwerpunkt liegt auf dem Verbessern vorhandener Skills. Anlegen von Grund auf ist der seltenere Fall.
+
 ## Was es schon gibt
 
+- [workflows/36](../../.scratch/workflows/issues/36-evals-fuer-workflow-skills.md): Testanfragen für Workflow-Skills, zurückgestellt.
 - [Workflows als Skills](../../.scratch/workflows/specs/workflows-als-skills.md): Ein veröffentlichter Workflow wird zum Skill.
 - [ADR 0035](../../docs/adr/0035-eigene-skill-ordner-fuer-workflows.md): Minimap schreibt nur selbst erzeugte Skill-Ordner mit Marker.
 - [workflows/47](../../.scratch/workflows/issues/47-skill-bezug-in-beide-richtungen.md) und [workflows/38](../../.scratch/workflows/issues/38-aufruf-anderer-workflows-und-skills.md): Workflows verweisen auf Skills, beide offen.

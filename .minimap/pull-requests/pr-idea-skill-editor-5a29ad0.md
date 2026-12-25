@@ -27,9 +27,9 @@ github: null
 
 **Was:** Skills in Minimap in einer eigenen Editor-Ansicht anlegen und bearbeiten und dabei Dateien, Tools und Workflows referenzieren. Eine Übersicht dient zum Verwalten der eigenen Skills.
 
-**Nutzen:** Noch offen: für wen und welches Problem heute besteht.
+**Nutzen:** Wer mit Agenten arbeitet, lässt sich Skills nebenbei vom Agenten anlegen, sobald sich eine Aufgabe zum Automatisieren anbietet. Später möchte die Person diese Skills gezielt verfeinern und testen. Dafür gibt es in Minimap heute keinen eigenen Ort.
 
-**Outcome:** Noch offen: woran man die Verbesserung erkennt.
+**Outcome:** Annahme: Vom Agenten angelegte Skills werden über die Zeit nachweislich besser, statt im ersten Entwurf stehen zu bleiben. Woran man das erkennt, ist noch offen.
 
 **Vorhaben:** neben der Roadmap
 
@@ -39,7 +39,7 @@ github: null
 
 ## Offen
 
-1. Wer will gerade was mit einem Skill erreichen, und woran hakt es heute?
+1. Woran merkt die Person, dass ein Skill besser geworden ist, und was heißt „testen“?
 2. Was heißt „verwalten“ in der ersten Version?
 3. Welche Skills gehören dazu: nur die des Projekts oder auch persönliche und mitgelieferte?
 4. Was bewirkt eine Referenz auf Datei, Tool oder Workflow in der `SKILL.md`?
