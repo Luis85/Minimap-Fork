@@ -26,3 +26,5 @@ Unabhängig vom Ausgang der Bibliothek (Entscheidung 11). Nur Doku: Bestehende S
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „Komponenten-Bibliothek des Rahmens“.
+- 2026-12-25, Ausgangswert am Stand `9b82e546e`, gezählt mit `node .scratch/oberflaechen-architektur/research/fehlertext-rollen.cjs`: 342 Fehlertexte in 301 Dateien, davon `alert` 198, `status` 61, ohne Rolle 82, gebunden (`:role`) 1. Von den 82 stehen 16 in einem Element, das eine Rolle trägt. Dasselbe Skript trifft am Stand der Bestandsaufnahme (`73768dd24`) deren Zahlen: 193, 60, 76. Erkannt wird ein Fehlertext am Namen im Ausdruck (Heuristik, Größenordnung).
+- 2026-12-25, Ort der Regel: „The Error Announcement Rule“ unter „Rules“ in `DESIGN.md`, gleichlautend in der Langfassung `.impeccable/design-full.md`. Sie sagt dazu, dass die Rolle auch am Element stehen darf, das die ganze Meldung hält (wie in `start/FolderFailure.vue`); das steht so nicht in Entscheidung 11.
