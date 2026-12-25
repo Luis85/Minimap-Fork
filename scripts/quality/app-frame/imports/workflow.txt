@@ -1,0 +1,8 @@
+src/renderer/src/components/frame/EnvironmentRightSidebar.vue → src/renderer/src/stores/review-chat.ts
+src/renderer/src/components/frame/SidebarFeatureList.vue → src/renderer/src/stores/workflow-navigation.ts
+src/renderer/src/components/frame/SidebarFeatureList.vue → src/renderer/src/stores/workflow-sessions.ts
+src/renderer/src/components/frame/SidebarFeatureList.vue → src/renderer/src/stores/workflow-state.ts
+src/renderer/src/components/frame/SidebarReviewList.vue → src/renderer/src/stores/guide.ts
+src/renderer/src/components/frame/SidebarReviewList.vue → src/renderer/src/stores/review-actions.ts
+src/renderer/src/components/frame/SidebarReviewList.vue → src/renderer/src/stores/workflow-state.ts
+src/renderer/src/components/setup/SetupDialog.vue → src/renderer/src/stores/workflow-board.ts
