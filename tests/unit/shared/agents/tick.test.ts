@@ -242,7 +242,8 @@ describe('Verbindung je Umgebung', () => {
 
   it('gilt in einem älteren Journal, das sie nicht je Umgebung kennt, wie zuletzt gelesen', () => {
     const { brains: _brains, ...older } = world
-    expect(tick(behavior, older, viewed('c1', 'context-view')).effects).toMatchObject([{ kind: 'write-reply' }])
+    // Ohne Verbindung liest er die Ansicht für die Vorlage, statt zu denken.
+    expect(tick(behavior, older, viewed('c1', 'context-view')).effects).toMatchObject([{ effectId: 'view:m-c1' }])
   })
 
   it('behält beim Kürzen nur Umgebungen mit einer behaltenen Nachricht', () => {
