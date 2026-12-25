@@ -8,7 +8,7 @@ epic: "agentic-development"
 
 Während der Arbeit legt der Agent Skills an, um Aufgaben zu automatisieren. Verbessert werden sie später gezielt vom Menschen. Dafür bekommt Minimap eine eigene Editor-Ansicht und eine Übersicht.
 
-**Stand 25. Dezember 2026.** Ideation abgeschlossen, Grilling offen. Ausgangsidee und Situation: [Ideennotiz](../../.minimap/ideas/pr-idea-skill-editor-5a29ad0.md).
+**Stand 25. Dezember 2026.** Ideation abgeschlossen, Clickdummy in der ersten Runde. Ausgangsidee und Situation: [Ideennotiz](../../.minimap/ideas/pr-idea-skill-editor-5a29ad0.md).
 
 ## Woran ein Skill gemessen wird
 
@@ -34,10 +34,20 @@ Während der Arbeit legt der Agent Skills an, um Aufgaben zu automatisieren. Ver
 
 ## Entwurf
 
-[Nutzerweg, Platz in der App und Story Map](research/nutzerweg/nutzerweg.md): vom Haken in der Session über die Notiz zur Verbesserung im Editor. Der Clickdummy folgt.
+[Nutzerweg, Platz in der App und Story Map](research/nutzerweg/nutzerweg.md): vom Haken in der Session über die Notiz zur Verbesserung im Editor. Dazu der [Clickdummy](prototype/skills/README.md), erste Runde, noch nicht vom Nutzer durchgesehen.
+
+## Umsetzung
+
+1. **Finden und verfeinern:** [05 Übersicht](issues/05-uebersicht.md), [06 Editor](issues/06-editor.md), [13 Notizen](issues/13-notizen.md), [12 Nutzung](issues/12-nutzung.md)
+2. **Sicher verfeinern:** [07 Verweise](issues/07-verweise.md), [08 Freigaben](issues/08-freigaben.md)
+3. **Abgleichen und aufräumen:** [09 Abgleich](issues/09-abgleich.md), [10 Umbenennen, duplizieren, löschen](issues/10-aufraeumen.md)
+4. **Workflow-Skills:** [11 Vom Workflow lösen](issues/11-vom-workflow-loesen.md)
+
+Vorher: [04 Clickdummy](issues/04-clickdummy.md) abnehmen.
 
 ## Offen
 
+- Fragen an den Clickdummy aus dem [Nutzerweg](research/nutzerweg/nutzerweg.md)
 - Platz der Übersicht: eigener Ribbon-Bereich oder im Bereich „Workflows“
 - Erkennbare Mängel aus Session-Daten: [03](issues/03-maengel-aus-sessions-erkennen.md), [Zwischenstand](research/maengel/session-daten.md) für Claude Code
 

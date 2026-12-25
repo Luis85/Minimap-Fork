@@ -69,6 +69,10 @@ github:
 
 **Outcome:** Annahme: Vom Agenten angelegte Skills werden über die Zeit nachweislich besser, statt im ersten Entwurf stehen zu bleiben. Man erkennt es an drei Dingen: Der Skill springt zur richtigen Zeit an, der Agent führt alle Schritte richtig aus, und der Weg zum Ergebnis ist nicht unnötig lang oder teuer.
 
+![Clickdummy: Editor mit Anleitung, Notizen, Verweisen und Freigaben eines Skills](https://github.com/Luis85/Minimap-Fork/raw/idea/skill-editor/.scratch/skills/prototype/skills/assets/editor.png)
+
+![Clickdummy: Übersicht der Skills mit offenen Notizen und Abweichungen](https://github.com/Luis85/Minimap-Fork/raw/idea/skill-editor/.scratch/skills/prototype/skills/assets/uebersicht.png)
+
 **Vorhaben:** neben der Roadmap
 
 ## Tickets
@@ -76,13 +80,25 @@ github:
 - `.scratch/skills/issues/01-abgleich-zwischen-agenten.md` · Fragen geklärt (D6 bis D9)
 - `.scratch/skills/issues/02-schreibregeln-und-freigaben.md` · Fragen geklärt (ADR 0056)
 - `.scratch/skills/issues/03-maengel-aus-sessions-erkennen.md` · Claude Code untersucht, andere Anbieter offen
+- `.scratch/skills/issues/04-clickdummy.md` · wartet auf Durchsicht
+- `.scratch/skills/issues/05-uebersicht.md` · offen
+- `.scratch/skills/issues/06-editor.md` · offen
+- `.scratch/skills/issues/07-verweise.md` · offen
+- `.scratch/skills/issues/08-freigaben.md` · offen
+- `.scratch/skills/issues/09-abgleich.md` · offen
+- `.scratch/skills/issues/10-aufraeumen.md` · offen
+- `.scratch/skills/issues/11-vom-workflow-loesen.md` · offen
+- `.scratch/skills/issues/12-nutzung.md` · offen
+- `.scratch/skills/issues/13-notizen.md` · offen
 
 ## Von Hand prüfen
 
+- [ ] Clickdummy durchklicken: `npm run clickdummy -- skills/skills`, Anleitung in `.scratch/skills/prototype/skills/README.md`
+
 ## Offen
 
-1. Wo liegt die Übersicht: eigener Ribbon-Bereich oder im Bereich „Workflows“?
-2. Clickdummy für Übersicht, Editor und Notiz, danach Schnitt in Tickets
+1. Passt der Clickdummy? Fragen dazu im Nutzerweg
+2. Wo liegt die Übersicht: eigener Ribbon-Bereich oder im Bereich „Workflows“?
 3. Welche Zahlen lassen sich für Codex, Gemini und Ollama zeigen? (Recherche)
 
 ## Änderungen
