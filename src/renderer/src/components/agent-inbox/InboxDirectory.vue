@@ -11,6 +11,7 @@ import { agentStatusText } from '../../agent-inbox/agent-why'
 import { displayState, providerName } from '../../agent-inbox/profiles'
 import { isOpenDelivery } from '../../agent-inbox/delivery-state'
 import type { InboxGrant } from '../../../../shared/agent-inbox/access'
+import { SHIPPED_AGENT_ID } from '../../../../shared/agent-profiles/shipped-agent'
 import type { AgentProfile } from '../../../../shared/agent-profiles/model'
 import InboxTeamDialog from './InboxTeamDialog.vue'
 import InboxDataTable from './InboxDataTable.vue'
@@ -40,6 +41,9 @@ const selected = ref('')
 const details = computed(() => rows.value.find((row) => row.agent.id === selected.value))
 
 onMounted(() => void access.load())
+/** Wofür der mitgelieferte Agent da ist, sagt der Katalog, in der Sprache des Fensters und nur in der Anzeige (REL-8). */
+const described = (agent: AgentProfile): AgentProfile =>
+  agent.id === SHIPPED_AGENT_ID ? { ...agent, description: words.value.minimapAgent.description } : agent
 function entry(agent: AgentProfile) {
   const actor = 'agent:' + agent.id
   const grant = access.snapshot?.grants.find((g) => g.requested.actor === actor && g.state === 'approved')
@@ -55,7 +59,7 @@ function entry(agent: AgentProfile) {
     ['unavailable', 'signed-out'].includes(delivery.snapshot.authStatus)
   )
   return {
-    agent,
+    agent: own ? described(agent) : agent,
     temporary,
     status,
     // Der Status eines Minimap-Agenten kommt aus seiner Laufzeit, nicht aus der Zustellung der Inbox.

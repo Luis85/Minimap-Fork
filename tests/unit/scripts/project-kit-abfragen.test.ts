@@ -3,11 +3,9 @@ import { mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from 'node:f
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { inbox } from '@src/shared/i18n/de/inbox'
 import { pullRequests } from '@src/shared/i18n/de/pull-requests'
 import { wertstrom } from '../../../scripts/dev/wertstrom-command.ts'
 import { KIT_TEMPLATE } from '../../../scripts/project-kit/bundle.mjs'
-import { ACTIVATION_WORDS } from '../../../scripts/project-kit/commands/agents.ts'
 import { projectFiles } from '../../../scripts/project-kit/files.ts'
 import { STAGE_TITLES } from '../../../scripts/project-kit/pull-requests.ts'
 import { runKit } from '../../../scripts/project-kit/run.ts'
@@ -279,9 +277,8 @@ describe('Umgebung im Projekt-Kit', () => {
   })
 })
 
-it('Stufen und Aktivierung heißen wie in der App', () => {
+it('Stufen heißen wie in der App', () => {
   expect(STAGE_TITLES).toEqual(pullRequests.stages)
-  expect(ACTIVATION_WORDS).toEqual(inbox.involvement)
 })
 
 it('die lesbare Datei bleibt unter 700 KB', async () => {

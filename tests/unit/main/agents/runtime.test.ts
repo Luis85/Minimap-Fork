@@ -283,7 +283,7 @@ describe('Stand je Nachricht und Stoppen (REL-4)', () => {
 })
 
 describe('Journal und Neustart', () => {
-  it('legt den Ordner erst mit dem ersten Takt an, mit einer .gitignore für Journal und Arbeitsdateien', async () => {
+  it('legt den Ordner erst mit dem ersten Takt an, mit einer .gitignore, die den ganzen Ordner ausnimmt', async () => {
     const bench = agentBench()
     bench.runtime.environmentOpened(ROOT)
     await settle()
@@ -292,7 +292,7 @@ describe('Journal und Neustart', () => {
     await settle()
     expect(bench.journal().map(({ path }) => path)).toEqual(['.minimap/agents/assistant/journal/j1.jsonl'])
     const ignore = bench.files.contents().get('.minimap/agents/assistant/.gitignore')
-    expect(new TextDecoder().decode(ignore)).toBe('journal/\nwork/\n')
+    expect(new TextDecoder().decode(ignore)).toBe('*\n')
   })
 
   it('spielt nach einem beantworteten Gedanken nach, ohne Gedanken oder Antwort zu wiederholen', async () => {
