@@ -120,7 +120,7 @@ Klicks im Leitstand (13:08 bis 15:07) stehen mit Frage und Empfehlung in `lauf.j
 
 **Testlauf von Hand (Nutzer, „ja, testlauf im fork erlauben“ im Chat, gegen 17:12 UTC):** Sitzung 7 darf `electron-e2e.yml` im Fork von Hand starten, nur unter Linux, immer nur einen Lauf zur gleichen Zeit. Andere Workflows, Systeme und das Hauptprojekt sind nicht erlaubt.
 
-**Sieben Fragen („alles akzeptiert“ im Chat, nach 17:15 UTC), E282 bis E288, nächste freie Nummer E294:** Ein Release absagen und ein veröffentlichtes nachträglich ändern darf nur der Mensch. Der Ordner einer installierten Erweiterung bleibt für Agenten zu, auch als Projekt geöffnet. Abmelden und Herunterfahren beenden Minimap ohne Fenster wie heute mit Fenster. Ein Autopilot ohne laufende Arbeit hält Minimap nicht wach. Start als root unter Linux wird abgelehnt, künftig mit eigenem Grund. Ein Agent mit „Steuern“ darf das Backlog aus Azure DevOps über die bestätigte Verbindung abrufen; von Hand geänderte Dateien bleiben. Bei Pull Requests gilt für Azure DevOps dasselbe wie für GitHub; Genehmigen und Mergen bleiben beim Menschen.
+**Sieben Fragen („alles akzeptiert“ im Chat, nach 17:15 UTC), E282 bis E288, nächste freie Nummer E295:** Ein Release absagen und ein veröffentlichtes nachträglich ändern darf nur der Mensch. Der Ordner einer installierten Erweiterung bleibt für Agenten zu, auch als Projekt geöffnet. Abmelden und Herunterfahren beenden Minimap ohne Fenster wie heute mit Fenster. Ein Autopilot ohne laufende Arbeit hält Minimap nicht wach. Start als root unter Linux wird abgelehnt, künftig mit eigenem Grund. Ein Agent mit „Steuern“ darf das Backlog aus Azure DevOps über die bestätigte Verbindung abrufen; von Hand geänderte Dateien bleiben. Bei Pull Requests gilt für Azure DevOps dasselbe wie für GitHub; Genehmigen und Mergen bleiben beim Menschen.
 
 **Zwei Fragen („ja, beide Empfehlungen annehmen“ im Chat, gegen 18:00 UTC):** E289, wer den Dienst anhält, in dem Minimap ohne Fenster läuft, beendet es auch bei laufender Arbeit. E290, eine beschädigte Akte eines Pull Requests zeigt Minimap an, speichert aber nichts daran, auch bei doppelten Angaben.
 
@@ -130,7 +130,7 @@ Klicks im Leitstand (13:08 bis 15:07) stehen mit Frage und Empfehlung in `lauf.j
 
 **M1 des Umbaus freigegeben (19:56 UTC):** `4576046ce26124dd54c3928e0c73a1d461f89d09`, Lauf 51837270091, `pr-369/freigegeben`. Dem Nutzer vorgelegt; das grüne Licht gibt er der lokalen Sitzung selbst.
 
-**Rahmen, Entscheidungen 125 bis 128 (Nutzer, auf `pr-357/entwurf-g5`, `aceba676f`; den Commit nannte der Nutzer laut Sitzung 2 dort selbst):** Abschalten einer Erweiterung fragt wie heute; der Import der Releases und die Importe aus `main` dürfen einmalig auf die Listen; `back` kennt `quiet`, dazu `onCommit`. Nächste freie Nummer: 132.
+**Rahmen, Entscheidungen 125 bis 128 (Nutzer, auf `pr-357/entwurf-g5`, `aceba676f`; den Commit nannte der Nutzer laut Sitzung 2 dort selbst):** Abschalten einer Erweiterung fragt wie heute; der Import der Releases und die Importe aus `main` dürfen einmalig auf die Listen; `back` kennt `quiet`, dazu `onCommit`. Nächste freie Nummer: 137.
 
 ## 6. Prompts in der geltenden Fassung
 

@@ -287,6 +287,14 @@
     {
       "id": "entscheidungen-291",
       "title": "Drei Entscheidungen und ein kleines Ticket zum Kern"
+    },
+    {
+      "id": "rahmen-26",
+      "title": "App-Rahmen: Gruppe „Immer an“"
+    },
+    {
+      "id": "befunde-agent-stand",
+      "title": "Mitgelieferter Agent nennt den wahren Grund"
     }
   ],
   "findings": [
@@ -870,7 +878,8 @@
       "text": "Dein Plan gibt der festen Erweiterung für das Terminal die Kennung „terminal“. Eine Prüfregel sperrt sie, weil der Kern unter diesem Namen schon ein Ereignis meldet. Darf diese eine Kennung eine begründete Ausnahme bekommen, bis die Terminals in Stufe 5 umziehen?",
       "recommendation": "Ja, nur für „terminal“. Mit dem Umzug fällt die Ausnahme wieder weg.",
       "why": "Das Ereignis sofort umzuziehen widerspricht dem Ticket: Die Erweiterung soll noch nichts beitragen und sich entfernen lassen.",
-      "blocks": "den Abschluss von Ticket 26, und damit Ticket 23"
+      "blocks": "den Abschluss von Ticket 26, und damit Ticket 23",
+      "answer": "Empfehlung angenommen: Ja, nur für „terminal“. Mit dem Umzug fällt die Ausnahme wieder weg."
     },
     {
       "id": "listen-wachsen-mit",
@@ -878,7 +887,8 @@
       "text": "Vier Stellen in den Tests zählen alle Kern-Erweiterungen auf und müssen um die 15 neuen wachsen. Dein Plan verbietet, bestehende Erwartungen zu ändern. Drei Stellen hat der Schreiber schon geändert, bevor du gefragt wurdest. Nimmst du die Änderung als Ausnahme an?",
       "recommendation": "Ja. Die Listen nennen nur, was es jetzt gibt; die neuen Einträge erlauben nichts.",
       "why": "Ohne sie bleiben die Tests rot, obwohl das Ticket genau diese 15 Erweiterungen verlangt.",
-      "blocks": "den Abschluss von Ticket 26, und damit Ticket 23"
+      "blocks": "den Abschluss von Ticket 26, und damit Ticket 23",
+      "answer": "Empfehlung angenommen: Ja. Die Listen nennen nur, was es jetzt gibt; die neuen Einträge erlauben nichts."
     },
     {
       "id": "vergebene-namen",
@@ -886,7 +896,8 @@
       "text": "Heißt eine selbst installierte Erweiterung zum Beispiel „board“ oder „preview“, lädt sie künftig nicht mehr, weil Minimap diese Namen selbst nutzt. Sie steht dann als „Kennung vergeben“ in der Liste. Ist das in Ordnung?",
       "recommendation": "Ja. Der Ausweg, sie umzubenennen, steht in den Hinweisen zu Änderungen.",
       "why": "Es folgt aus den Kennungen in deinem Plan; zwei Erweiterungen mit demselben Namen gehen nicht.",
-      "blocks": "nichts, gebaut ist es so"
+      "blocks": "nichts, gebaut ist es so",
+      "answer": "Empfehlung angenommen: Ja. Der Ausweg, sie umzubenennen, steht in den Hinweisen zu Änderungen."
     },
     {
       "id": "englische-namen",
@@ -894,7 +905,8 @@
       "text": "Dein Plan schreibt „Feature backlog“ und „Work contexts“, Ribbon und Menü schreiben „Feature Backlog“ und „Work Contexts“. Welche Schreibweise gilt in der neuen Liste?",
       "recommendation": "Wie in Ribbon und Menü, mit zwei großen Anfangsbuchstaben.",
       "why": "Sonst hieße dasselbe an zwei Stellen verschieden.",
-      "blocks": "nichts"
+      "blocks": "nichts",
+      "answer": "Empfehlung angenommen: Wie in Ribbon und Menü, mit zwei großen Anfangsbuchstaben."
     },
     {
       "id": "claude-nie-geantwortet",
@@ -902,7 +914,8 @@
       "text": "Minimap ohne Fenster kennt im Projekt keine Session, und Claude hat auf Nachfrage noch nie geantwortet. Soll es sich dann beenden dürfen, statt vorsichtshalber an zu bleiben?",
       "recommendation": "Ja, so ist es schon gebaut.",
       "why": "Sonst bliebe Minimap auf einem Rechner, auf dem Claude nie antwortet, immer an. Der Preis: Startet dort gerade eine Session, die Minimap noch nicht kennt, endet Minimap trotzdem; die Session läuft in Claude Code weiter.",
-      "blocks": "nichts"
+      "blocks": "nichts",
+      "answer": "Empfehlung angenommen: Ja, so ist es schon gebaut."
     },
     {
       "id": "immer-an-dreieck",
@@ -910,11 +923,20 @@
       "text": "Der zugeklappten Gruppe „Immer an“ in der Liste der Erweiterungen sieht man nicht an, dass sie sich öffnen lässt. Dort steht nur „Immer an 16“, so auch in deinem abgenommenen Clickdummy. Soll die Überschrift ein kleines Dreieck bekommen, das offen oder zu zeigt?",
       "recommendation": "Ja.",
       "why": "Review und Bau sind unabhängig voneinander darauf gestoßen. Ohne Zeichen findet kaum jemand die 16 Zeilen.",
-      "blocks": "nichts"
+      "blocks": "nichts",
+      "answer": "Empfehlung angenommen: Ja."
+    },
+    {
+      "id": "gruenes-licht-m1",
+      "short": "Grünes Licht für den Umbau",
+      "text": "Der erste Stand des Umbaus ist freigegeben. Darf die lokale Sitzung ihn auf den Pull Request #369 übertragen? Das grüne Licht gibst du ihr selbst, mit dem Commit aus dem Chat.",
+      "recommendation": "Ja. Ein Klick hier genügt dafür nicht, der Satz gehört in die lokale Sitzung.",
+      "why": "CI, Review und die drei Freigaben sind grün; bereit setzen und mergen bleibt später bei dir.",
+      "blocks": "den Übertrag und danach die Freigabe des App-Rahmens"
     }
   ],
   "summary": {
-    "updated": "2026-12-25T19:56:56Z",
+    "updated": "2026-12-25T19:57:36Z",
     "headline": "Der erste Stand des Umbaus ist freigegeben und wartet auf das grüne Licht zum Übertragen.",
     "where": [
       "CI, Review und die drei Freigaben zu Produkt, Bedienung und Architektur sind grün.",
@@ -922,8 +944,7 @@
       "Ins Hauptprojekt überträgt die lokale Sitzung, erst nach dem grünen Licht."
     ],
     "stuck": [
-      "Schwere Fehler, die schon im Hauptprojekt stecken, sind beschrieben, aber noch nicht behoben. Die Freigabe nennt sie, sie halten sie nicht auf.",
-      "Zwei offene Fragen halten den Abschluss des Tickets zur Gruppe „Immer an“ im App-Rahmen auf."
+      "Schwere Fehler, die schon im Hauptprojekt stecken, sind beschrieben, aber noch nicht behoben. Die Freigabe nennt sie, sie halten sie nicht auf."
     ]
   },
   "strands": [
