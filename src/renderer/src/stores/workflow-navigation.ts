@@ -131,14 +131,14 @@ export const useWorkflowNavigationStore = defineStore('workflow-navigation', () 
 
   /** Die Ansicht „Releases“ (releases/04): offene als Bahnen oder abgeschlossene als Liste; ohne Angabe wie zuletzt. */
   function showReleases(list: ReleaseList = mainView.releasePlace?.list ?? 'open'): void {
-    leaveBoard('features')
-    showPage({ type: 'features', releases: list })
+    void showPage({ type: 'features', releases: list }, {}, () => leaveBoard('features'))
   }
 
   /** Die Seite eines Releases, benannt nach seiner Datei. Der Weg zurück führt in die Liste, aus der sie geöffnet wurde. */
   function showRelease(fileName: string): void {
-    leaveBoard('features')
-    showPage({ type: 'features', releases: mainView.releasePlace?.list ?? 'open', release: fileName })
+    void showPage({ type: 'features', releases: mainView.releasePlace?.list ?? 'open', release: fileName }, {}, () =>
+      leaveBoard('features')
+    )
   }
 
   function setOpenOnly(value: boolean): void {
