@@ -1,5 +1,5 @@
 /** Merge bei Azure DevOps (azure-devops/11): Sperren, der bestätigte Commit, und gemergt erst bei `completed`. */
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AzurePullRequest } from '@src/main/ports/azure-devops'
 import { connection, head, other, row, setup } from './pull-request-writing.testutil'
 
@@ -7,12 +7,12 @@ const merged = { value: null }
 const pending = { reason: 'merge-pending' }
 
 describe('Merge', () => {
-  it('liest nach den Checks PR, beide Spitzen und Konto noch einmal, schreibt und liest den Abschluss nach', async () => {
+  it('liest nach den Checks PR, Quelle und Konto noch einmal, zuletzt und allein das Ziel, schreibt und liest den Abschluss nach', async () => {
     const { writes, order, pause, merge } = setup()
     expect(await merge({ strategy: 'merge' } as never)).toEqual(merged)
     expect(order.slice(0, 2)).toEqual(['pr', 'checks'])
-    expect(order.slice(2, 6).toSorted()).toEqual(['account', 'pr', 'tip', 'tip'])
-    expect(order.slice(6)).toEqual(['complete', 'pr'])
+    expect(order.slice(2, 5).toSorted()).toEqual(['account', 'pr', 'tip feature/csv'])
+    expect(order.slice(5)).toEqual(['tip main', 'complete', 'pr'])
     expect(pause).toHaveBeenCalledOnce()
     const at = { connection: { ...connection, repository: 'app' }, repository: 'app', number: 12 }
     const how = { head, strategy: 'merge' }
@@ -26,8 +26,6 @@ describe('Merge', () => {
     ['ein anderes Ziel', { target: 'refs/heads/release' }, 'stale'],
     ['ein anderer Commit, schon gemergt', { status: 'completed', head: other }, 'stale'],
     ['ein Konflikt', { mergeStatus: 'conflicts' }, 'conflict'],
-    ['ein gescheiterter Merge', { mergeStatus: 'failure' }, 'conflict'],
-    ['eine nicht erfüllte Policy', { mergeStatus: 'rejectedByPolicy' }, 'blocked'],
     ['ein unbekanntes Wort', { mergeStatus: 'neu' }, 'blocked'],
     ['ein anderes Repository', { repository: 'anderes' }, 'not-found-or-denied']
   ])('sperrt: %s', async (_name, more, reason) => {
@@ -69,6 +67,29 @@ describe('Merge', () => {
     expect(await merge()).toEqual({ reason: 'stale' })
     expect(writes.complete).not.toHaveBeenCalled()
   })
+  it('mergt nicht, wenn sich das Ziel erst beim letzten Nachlesen bewegt', async () => {
+    const { azure, service, writes, merge } = setup()
+    azure.account.mockImplementation(async () => {
+      await Promise.resolve()
+      service.tips.main = other
+      return { value: { id: 'ich', name: 'Kim' } }
+    })
+    expect(await merge()).toEqual({ reason: 'stale' })
+    expect(writes.complete).not.toHaveBeenCalled()
+  })
+  it.each(['rejectedByPolicy', 'failure'])(
+    'versucht es nach einem früheren %s neu, mit allen Prüfungen',
+    async (mergeStatus) => {
+      const { azure, writes, merge } = setup({ mergeStatus })
+      azure.pullRequestPolicies.mockResolvedValueOnce({
+        value: [{ name: 'Build', status: 'rejected', required: true }]
+      })
+      expect(await merge()).toEqual({ reason: 'blocked' })
+      expect(writes.complete).not.toHaveBeenCalled()
+      expect(await merge()).toEqual(merged)
+      expect(writes.complete).toHaveBeenCalledOnce()
+    }
+  )
   it('mergt nicht, wenn der PR während der Prüfung zum Entwurf wird oder das Konto wechselt', async () => {
     const { azure, service, writes, merge } = setup()
     azure.account.mockResolvedValueOnce({ value: { id: 'jemand', name: 'Kim' } })
@@ -173,11 +194,80 @@ describe('Der Abschluss', () => {
     // Kam er nie an, geht er nach denselben Prüfungen noch einmal hinaus.
     expect(await merge()).toEqual(merged)
   })
-  it('gilt auch, wenn der wartende Merge ohne Abschluss endet: kein zweiter im selben Klick', async () => {
+})
+
+describe('Das Warten vor dem Schreiben', () => {
+  it('geht im selben Klick weiter, sobald der probeweise Merge fertig ist, mit Checks zu dessen Commit', async () => {
+    const { azure, service, writes, order, pause, merge } = setup({ mergeStatus: 'queued', mergeCommit: other })
+    pause.mockImplementationOnce(async () => void (service.row = { ...row }))
+    const run = { id: 1, pipeline: { id: 3, name: 'CI' }, status: 'completed', result: 'succeeded' }
+    azure.pullRequestRuns.mockResolvedValue({ value: [{ ...run, commit: row.mergeCommit }] })
+    expect(await merge()).toEqual(merged)
+    expect(order.slice(0, 3)).toEqual(['pr', 'pr', 'checks'])
+    expect(writes.complete).toHaveBeenCalledOnce()
+  })
+  it.each<[string, Partial<AzurePullRequest>, object]>([
+    ['abgeschlossen', { status: 'completed' }, merged],
+    ['zum Entwurf geworden', { draft: true }, { reason: 'blocked' }],
+    ['bei einem anderen Commit', { head: other, mergeStatus: 'succeeded' }, { reason: 'stale' }],
+    ['mit Konflikt', { mergeStatus: 'conflicts' }, { reason: 'conflict' }]
+  ])('schreibt nichts, wenn der PR danach %s ist', async (_name, more, expected) => {
     const { service, writes, pause, merge } = setup({ mergeStatus: 'queued' })
+    pause.mockImplementationOnce(async () => void (service.row = { ...service.row, ...more }))
+    expect(await merge()).toEqual(expected)
+    expect(writes.complete).not.toHaveBeenCalled()
+  })
+  it('schreibt nichts, solange der Merge wartet oder erst beim letzten Nachlesen wieder anläuft', async () => {
+    const waiting = setup({ mergeStatus: 'notSet' })
+    expect(await waiting.merge()).toEqual(pending)
+    expect(waiting.writes.complete).not.toHaveBeenCalled()
+    const { azure, service, writes, pause, merge } = setup()
+    azure.pullRequestStatuses.mockImplementationOnce(async () => {
+      service.row.mergeStatus = 'queued'
+      return { value: [] }
+    })
     pause.mockImplementation(async () => void (service.row = { ...row }))
     expect(await merge()).toEqual(pending)
     expect(writes.complete).not.toHaveBeenCalled()
-    expect(pause).toHaveBeenCalledOnce()
+  })
+})
+
+describe('Die Frist', () => {
+  afterEach(() => void vi.useRealTimers())
+  it('gilt für alles Warten eines Klicks zusammen, auch bei langsamen Abrufen', async () => {
+    const { azure, clock, service, writes, pause, merge } = setup({ mergeStatus: 'queued' })
+    const read = azure.pullRequest.getMockImplementation()!
+    azure.pullRequest.mockImplementation(async (...input) => {
+      clock.now += 4000
+      return read(...input)
+    })
+    // Zwei Runden vor dem Schreiben, danach reicht die Zeit nur noch für eine.
+    pause.mockImplementation(async () => void (pause.mock.calls.length === 2 && (service.row = { ...row })))
+    writes.complete.mockImplementation(async () => {
+      service.row = { ...row, mergeStatus: 'queued' }
+      return { value: service.row }
+    })
+    expect(await merge()).toEqual(pending)
+    expect(writes.complete).toHaveBeenCalledOnce()
+    expect(pause).toHaveBeenCalledTimes(3)
+  })
+  it('beendet einen hängenden Abruf, nie den Merge selbst', async () => {
+    vi.useFakeTimers()
+    const { azure, writes, merge } = setup()
+    const signals: AbortSignal[] = []
+    writes.complete.mockImplementation(async (_at, _how, signal) => {
+      signals.push(signal)
+      azure.pullRequest.mockImplementation((_origin, _number, until) => {
+        signals.push(until)
+        return new Promise((resolve) => until.addEventListener('abort', () => resolve({ reason: 'cancelled' })))
+      })
+      return { value: { ...row, mergeStatus: 'queued' } }
+    })
+    const done = merge()
+    await vi.advanceTimersByTimeAsync(13_400)
+    expect(signals.map(({ aborted }) => aborted)).toEqual([false, false])
+    await vi.advanceTimersByTimeAsync(200)
+    expect(await done).toEqual(pending)
+    expect(signals.map(({ aborted }) => aborted)).toEqual([false, true])
   })
 })

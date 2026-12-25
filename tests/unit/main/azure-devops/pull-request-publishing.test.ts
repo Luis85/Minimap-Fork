@@ -8,7 +8,7 @@ describe('Veröffentlichen', () => {
   it('vergleicht Spitzen, sucht einen offenen PR, prüft zuletzt das Konto und legt dann an', async () => {
     const { azure, writes, order, publish } = setup()
     expect(await publish()).toMatchObject(published)
-    expect(order).toEqual(['tip', 'tip', 'search', 'account', 'create'])
+    expect(order).toEqual(['tip feature/csv', 'tip main', 'search', 'account', 'create'])
     const page = { status: 'active', skip: 0, between: { source: 'feature/csv', target: 'main' } }
     const signal = expect.any(AbortSignal)
     const at = { connection: { ...connection, repository: 'app' }, repository: 'app' }

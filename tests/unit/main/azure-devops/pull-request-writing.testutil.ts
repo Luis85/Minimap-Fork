@@ -45,11 +45,13 @@ export function setup(more: Partial<AzurePullRequest> = {}) {
   }
   const order: string[] = []
   const pause = vi.fn(async () => undefined)
+  /** Die Uhr des Nachlesens; nur Warten und langsame Abrufe rücken sie vor. */
+  const clock = { now: 0 }
   const log = (name: string) => void order.push(name)
   azure.pullRequest.mockImplementation(async () => (log('pr'), { value: { ...service.row } }))
   azure.pullRequests.mockImplementation(async () => (log('search'), { value: service.open }))
   azure.branchTip.mockImplementation(async (_at, _repository, branch) => {
-    log('tip')
+    log('tip ' + branch)
     return { value: Object.entries(service.tips).find(([name]) => name === branch)?.[1] ?? null }
   })
   azure.account.mockImplementation(async () => (log('account'), { value: { id: 'ich', name: 'Kim' } }))
@@ -73,7 +75,11 @@ export function setup(more: Partial<AzurePullRequest> = {}) {
   const source = createAzurePullRequests({
     azure,
     writes,
-    pause,
+    pause: async (ms) => {
+      clock.now += ms
+      await pause()
+    },
+    now: () => clock.now,
     readOrigin: async () => place.origin,
     confirmed: async () => place.confirmed && { connection: place.confirmed }
   })
@@ -81,5 +87,5 @@ export function setup(more: Partial<AzurePullRequest> = {}) {
     source.publish({ environment, call: 'c', request: { ...publishing, ...input } })
   const merge = (input: Partial<typeof merging> = {}) =>
     source.merge({ environment, call: 'c', request: { ...merging, ...input } })
-  return { azure, writes, service, order, pause, place, source, publish, merge }
+  return { azure, writes, service, order, pause, clock, place, source, publish, merge }
 }

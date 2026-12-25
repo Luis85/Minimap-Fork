@@ -40,7 +40,10 @@ interface Parts {
   confirmed: (root: AbsolutePath) => Promise<{ connection: AzureConnection } | undefined>
   /** Nur für Tests: wartet zwischen zwei Abrufen, ob ein Merge abgeschlossen ist. */
   pause?: (ms: number) => Promise<unknown>
+  /** Nur für Tests: die Uhr dazu. */
+  now?: () => number
 }
+const clock = () => performance.now()
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const closedLast = (one: AzurePullRequest, other: AzurePullRequest): number =>
@@ -74,7 +77,8 @@ function discussionOf(
   return v.is(prDiscussionSchema, discussion) ? discussion : undefined
 }
 
-export function createAzurePullRequests({ azure, writes, readOrigin, confirmed, pause = sleep }: Parts) {
+export function createAzurePullRequests(parts: Parts) {
+  const { azure, writes, readOrigin, confirmed, pause = sleep, now = clock } = parts
   const interactions = createInteractions(azure, writes)
   const running = new Map<string, AbortController>()
 
@@ -219,7 +223,7 @@ export function createAzurePullRequests({ azure, writes, readOrigin, confirmed, 
       ),
     merge: ({ environment, call, request }) =>
       changing(() =>
-        started(environment, call, (origin, signal) => merge({ azure, writes, pause }, origin, request, signal))
+        started(environment, call, (origin, signal) => merge({ azure, writes, pause, now }, origin, request, signal))
       ),
     async cancel({ call }) {
       running.get(call)?.abort()
