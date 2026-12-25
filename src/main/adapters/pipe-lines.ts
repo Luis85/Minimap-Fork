@@ -3,7 +3,8 @@
  * lokale Tür der Agenten-API (`agent-api-door/host.ts`). Je Zeile eine JSON-Nachricht, je Antwort eine Zeile zurück,
  * in der Reihenfolge der Anfragen oder, mit `ordered: false`, sobald sie da ist. Liefert die Gegenseite mehrere
  * Antworten (`AsyncIterable`, ein Strom der Tür, agenten-zugriff/38), zieht die Pipe die nächste erst, wenn der Socket
- * wieder Platz hat: Wer langsam liest, bremst seinen Strom, statt den Speicher der App zu füllen.
+ * wieder Platz hat, und schreibt sie erst dann: Wer langsam liest, bremst seinen Strom, statt den Speicher der App zu
+ * füllen. Viele Ströme einer Verbindung teilen sich den Platz der Reihe nach.
  *
  * - **Windows:** eine benannte Pipe `\\.\pipe\<name>-<uuid>`, je Öffnen ein neuer zufälliger Name. Es gilt die
  *   Zugriffsliste, die Windows vorgibt (Lesen für Everyone), außer `secure` setzt eine eigene (die lokale Tür,
@@ -73,9 +74,8 @@ interface ServeOptions {
 function streamWriter(socket: Socket): (lines: AsyncIterable<unknown>) => Promise<void> {
   // Ein Warten für alle Ströme der Verbindung, sonst sammelte der Socket je Strom eigene Zuhörer.
   let room: Promise<void> | undefined
-  const hasRoom = (): Promise<void> | undefined => {
-    if (socket.destroyed || !socket.writableNeedDrain) return undefined
-    room ??= new Promise<void>((resolve) => {
+  const drained = (): Promise<void> =>
+    (room ??= new Promise<void>((resolve) => {
       const done = () => {
         socket.off('drain', done)
         socket.off('close', done)
@@ -84,17 +84,20 @@ function streamWriter(socket: Socket): (lines: AsyncIterable<unknown>) => Promis
       }
       socket.on('drain', done)
       socket.on('close', done)
-    })
-    return room
-  }
+    }))
+  const isFull = (): boolean => !socket.destroyed && socket.writableNeedDrain
   return async (lines) => {
     const iterator = lines[Symbol.asyncIterator]()
     try {
       for (;;) {
-        await hasRoom()
+        while (isFull()) await drained()
         if (socket.destroyed) return
         const next = await iterator.next()
-        if (next.done || socket.destroyed) return
+        if (next.done) return
+        // Während er auf das Element wartete, schrieben vielleicht andere Ströme der Verbindung (STROM-4). Zwischen
+        // der letzten Frage und dem Schreiben darf kein `await` stehen, sonst nehmen alle denselben Platz.
+        while (isFull()) await drained()
+        if (socket.destroyed) return
         socket.write(`${JSON.stringify(next.value)}\n`)
       }
     } finally {

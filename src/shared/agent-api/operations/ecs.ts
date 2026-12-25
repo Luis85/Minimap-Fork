@@ -100,6 +100,7 @@ export const ecsSimulateOperation = defineOperation({
   example: { top: 95, second: 64, keyed: true },
   description:
     'Simulates the marking decision on the scores you pass, with the standard table or a draft in source, and ' +
-    'returns the matching row with the ordered checks. Isolated: reads no project and changes nothing. ' +
-    'Works without a window.'
+    'returns the matching row with the ordered checks. ' +
+    'second must not be greater than top; both take at most one decimal place. ' +
+    'Isolated: reads no project and changes nothing. Works without a window.'
 })

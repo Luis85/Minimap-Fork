@@ -78,6 +78,8 @@ describe('defineOperation (agenten-zugriff/14)', () => {
     expect(reasonClass(AGENT_OPERATIONS, 'api-version-mismatch')).toBe('app')
     expect(reasonClass(AGENT_OPERATIONS, 'extension-off')).toBe('app')
     expect(reasonClass(AGENT_OPERATIONS, 'reply-too-large')).toBe('other')
+    expect(AGENT_API_REASONS).toContain('too-many-streams')
+    expect(reasonClass(AGENT_OPERATIONS, 'too-many-streams')).toBe('other')
     expect(reasonClass(AGENT_OPERATIONS, 'operation-failed')).toBe('other')
     expect(AGENT_API_REASONS.map((reason) => REASON_EXIT_CODES[reasonClass(AGENT_OPERATIONS, reason)])).not.toContain(0)
   })

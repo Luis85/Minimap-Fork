@@ -183,9 +183,10 @@ export function createAccessRegister(parts: AccessRegisterParts) {
       return
     }
     slot.preGrantRevoked = true
-    parts.writePreGrant?.(slot.environment, holder, undefined)
     end(slot, 'revoked', preGranted.level)
     if (fromGrant && covers(fromGrant.level, preGranted.level)) slot.ended = fromGrant
+    // Zuletzt: Das Schreiben sagt die Änderung gleich weiter, und ein Strom soll dann schon das Ende finden (STROM-3).
+    parts.writePreGrant?.(slot.environment, holder, undefined)
   }
 
   /**

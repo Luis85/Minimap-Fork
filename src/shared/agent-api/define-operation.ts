@@ -32,6 +32,7 @@ export type OperationEffect = 'read' | 'navigate' | 'write'
  *   Schalter `mcpServerMinimap` ist aus, auch für laufende Sessions (Ticket 14).
  * - `extension-off`: Die Kern-Erweiterung der Operation ist aus, global oder für die Umgebung des Aufrufers (Ticket 24).
  * - `reply-too-large`: Die Antwort wäre größer als `MCP_REPLY_MAX_BYTES`.
+ * - `too-many-streams`: Die Verbindung zur lokalen Tür hält schon so viele Ströme offen, wie sie darf (Ticket 38).
  * - `operation-failed`: Der Handler warf, oder sein Wert passt nicht zum Ausgabeschema.
  */
 export const AGENT_API_REASONS = [
@@ -44,6 +45,7 @@ export const AGENT_API_REASONS = [
   'extension-off',
   'api-version-mismatch',
   'reply-too-large',
+  'too-many-streams',
   'operation-failed'
 ] as const
 export type AgentApiReason = (typeof AGENT_API_REASONS)[number]
@@ -71,6 +73,7 @@ const GENERAL_CLASSES: Readonly<Record<AgentApiReason, ReasonClass>> = {
   'extension-off': 'app',
   'api-version-mismatch': 'app',
   'reply-too-large': 'other',
+  'too-many-streams': 'other',
   'operation-failed': 'other'
 }
 
