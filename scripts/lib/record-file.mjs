@@ -6,12 +6,14 @@
 // und der jüngere zieht zurück. Eine verwaiste zählt nicht mehr und darf jeder löschen: Sie kommt unter ihrem Namen nie
 // wieder, darum trifft das Aufräumen nie die Sperre eines anderen.
 //
-// Hilfsdateien sind versteckt und enden auf `.log`: Akten enden auf `.md`, und Git übergeht `*.log` schon.
+// Hilfsdateien sind versteckt und enden auf `.log`: Akten enden auf `.md`, und Git übergeht `*.log` schon. Ist eine Akte
+// ein Verweis, liegt ihre neben dem Ziel, denn über die Grenze eines Dateisystems lässt sich nichts umbenennen. Dort nennt
+// ihr Name den Ordner der Akten: Für den Ordner des Ziels gilt eine andere Sperre, und keiner räumt die des anderen weg.
 import { createHash, randomUUID } from 'node:crypto'
 import { accessSync, chmodSync, constants, lstatSync, readFileSync, readdirSync, readlinkSync } from 'node:fs'
 import { realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { hostname } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { processAlive } from './file-lock.mjs'
 
 /** Ein Aufruf, den ein Skript ablehnt; die Meldung ist für den Aufrufer. */
@@ -32,6 +34,7 @@ const CLAIM = /^\.sperre-(\d+)-(\d+)-([0-9a-f]{8})-[0-9a-f-]{36}\.log$/
 const DRAFT = /^\.akte-[0-9a-f-]{36}\.log$/
 
 const sleep = (/** @type {number} */ ms) => void Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+const shortHash = (/** @type {string} */ text) => createHash('sha1').update(text).digest('hex').slice(0, 8)
 const codeOf = (/** @type {unknown} */ error) => /** @type {NodeJS.ErrnoException} */ (error).code
 
 /**
@@ -45,7 +48,7 @@ function placeOfPids() {
   } catch {
     // Kein Linux.
   }
-  return createHash('sha1').update(`${hostname()} ${space}`).digest('hex').slice(0, 8)
+  return shortHash(`${hostname()} ${space}`)
 }
 
 /**
@@ -72,6 +75,47 @@ function discard(path) {
     patiently(() => rmSync(path, { force: true }))
   } catch {
     // Was schon geschrieben ist, gilt; eine liegende Hilfsdatei stört niemanden.
+  }
+}
+
+/** Der Ordner, in dem eine Akte wirklich liegt; ohne sie `folder`. @param {string} file @param {string} folder */
+function homeOf(file, folder) {
+  try {
+    return dirname(realpathSync(file))
+  } catch {
+    return folder
+  }
+}
+
+/** Beginnt den Namen jeder Hilfsdatei, die für Akten aus `folder` in einem anderen Ordner liegt. @param {string} folder */
+const farPrefix = (folder) => `.akte-${shortHash(realpathSync(folder))}-`
+
+/** Wo die Hilfsdatei zu einer Akte liegt: im selben Ordner wie die Datei, die sie ersetzt. @param {string} folder @param {string} file */
+function draftFor(folder, file) {
+  const home = realpathSync(folder)
+  const target = homeOf(file, home)
+  return target === home
+    ? join(folder, `.akte-${randomUUID()}.log`)
+    : join(target, `${farPrefix(folder)}${randomUUID()}.log`)
+}
+
+/** Löscht, was ein abgebrochener Aufruf zurückließ, auch neben den Zielen von Verweisen. @param {string} folder */
+function discardDrafts(folder) {
+  const entries = readdirSync(folder, { withFileTypes: true })
+  for (const { name } of entries) if (DRAFT.test(name)) discard(join(folder, name))
+  const links = entries.filter((entry) => entry.isSymbolicLink() && entry.name.endsWith('.md'))
+  const prefix = farPrefix(folder)
+  for (const target of new Set(links.map(({ name }) => homeOf(join(folder, name), folder))))
+    for (const name of namesIn(target)) if (name.startsWith(prefix)) discard(join(target, name))
+}
+
+/** @param {string} folder */
+function namesIn(folder) {
+  try {
+    return readdirSync(folder)
+  } catch {
+    // Wer den Ordner nicht lesen darf, hat dort auch nichts angelegt.
+    return []
   }
 }
 
@@ -191,15 +235,17 @@ export function withRecordLock(folder, step) {
   try {
     reported(folder, () => {
       acquire(folder, own, place)
-      // Was hier noch liegt, hat ein abgebrochener Aufruf zurückgelassen.
-      for (const name of readdirSync(folder)) if (DRAFT.test(name)) discard(join(folder, name))
+      discardDrafts(folder)
     })
     return step((change) => {
-      const draft = join(folder, `.akte-${randomUUID()}.log`)
+      let draft = ''
       try {
-        reported(change.from ?? change.file, () => replace(join(folder, own), draft, change))
+        reported(change.from ?? change.file, () => {
+          draft = draftFor(folder, change.from ?? change.file)
+          replace(join(folder, own), draft, change)
+        })
       } finally {
-        discard(draft)
+        if (draft) discard(draft)
       }
     })
   } finally {
