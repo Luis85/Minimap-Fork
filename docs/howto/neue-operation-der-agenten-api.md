@@ -18,7 +18,7 @@ Beispiel: `view.show` (agenten-zugriff/08), Stufe Ansicht, Wirkung `read`, eigen
      output: viewSnapshotSchema,
      reasons: { 'no-window': 'absent', 'window-hidden': 'absent' }, // nur die eigenen, je mit Klasse; die allgemeinen kommen von selbst
      description: 'What the human sees in Minimap right now: …', // englisch, für das Modell
-     mcpTool: true,                    // Merkmal: ein eigenes Werkzeug in `tools/list`; ohne nur über CLI und Tür
+     mcpTool: true,                    // Merkmal: ein eigenes Werkzeug in `tools/list`; ohne nur über CLI, Tür und `call-operation`
      // weitere Merkmale, alle freiwillig: stability: 'stable', destructive: true, callers: 'human' (siehe unten)
      // example: { … } // freiwillig: gültige Eingabe, die `minimap <bereich> <verb> --help` als Aufruf zeigt
    })
@@ -26,7 +26,7 @@ Beispiel: `view.show` (agenten-zugriff/08), Stufe Ansicht, Wirkung `read`, eigen
    Dann der Eintrag in `KERNEL_OPERATIONS` (`src/shared/agent-api/kernel-operations.ts`); seine Stelle ist die in `tools/list`. Eine Operation einer Kern-Erweiterung steht dort nicht, siehe unten. Eine neue Operation erhöht die Nebennummer von `AGENT_API_VERSION`; Entfernen oder Umbenennen die Hauptnummer, mit ADR.
    - **Klasse eines Grundes:** `absent` (nicht da, Exitcode 4), `conflict` (der Stand hat sich geändert, 6) oder `other` (1). Exitcode, Schema der Antwort und die Gründe der Überwachung folgen daraus. Derselbe Grund hat im ganzen Katalog eine Klasse, sonst scheitert das Laden. `not-found` und `revision-changed` nimmst du aus `COMMON_REASONS`.
    - **Merkmale** (agenten-zugriff/40); ohne Angabe gilt keines, `traitsOf` nennt alle mit Vorgabe:
-     - `mcpTool: true`: Sie erscheint als eigenes Werkzeug in `tools/list`. Ohne ist sie über CLI und Tür erreichbar, nicht über MCP. Die Werkzeuge stehen wörtlich in `tests/unit/main/agent-api/tools-offered.test.ts`, ebenso jeder Aufruf ohne das Merkmal (`WITHOUT_TOOL`).
+     - `mcpTool: true`: Sie erscheint als eigenes Werkzeug in `tools/list`. Ohne ist sie über CLI und Tür erreichbar und über MCP mit dem festen Werkzeug `call-operation` (siehe unten); das ist die Vorgabe. Höchstens 40 Operationen dürfen es tragen (A26). Die Werkzeuge stehen wörtlich in `tests/unit/main/agent-api/tools-offered.test.ts`, ebenso jeder Aufruf ohne das Merkmal (`WITHOUT_TOOL`).
      - `stability: 'stable'`: Schemas und eigene Gründe bleiben, sonst neue Hauptnummer mit ADR. Nimm sie auf mit `MINIMAP_STABLE_OPERATIONS=write npx vitest run tests/unit/shared/agent-api/stable-operations.test.ts`; danach scheitert derselbe Test an jeder Änderung. Ohne Angabe ist sie experimentell.
      - `destructive: true`: Sie löscht Daten endgültig (E186). Nur daraus folgt `destructiveHint`, nicht aus der Wirkung `write`.
      - `callers: 'human'`: Nur der Mensch löst sie aus. Das Tor weist damit noch niemanden ab (agenten-zugriff/44). Schließt `callers: 'own-runs'` aus.
@@ -64,6 +64,15 @@ Ein Strom schickt erst den Stand, dann jede Änderung, bis er endet. Es gibt ihn
 4. **Nur beim Abonnieren geprüft** werden das Ziel, „Seite mitsenden“ und die Eingabe des Nutzers. Hängt der Inhalt davon ab, prüft ihn die Quelle selbst.
 
 An der lokalen Tür läuft er als Aufruf mit `id`, `{ cancel: <id> }` bestellt ihn ab. Eine Verbindung hält höchstens 64 Ströme zugleich offen (`STREAMS_PER_CONNECTION` in `src/shared/agent-api/door-connection.ts`); der nächste bekommt `too-many-streams` (Klasse `other`, Exitcode 1). Die CLI gibt je Element eine Zeile aus; Strg+C beendet sie mit Exitcode 0, auch wenn niemand die Ausgabe liest. Geht der Leser (`| head -1`), endet sie erst an der nächsten Zeile; bis dahin bleibt der Strom abonniert. MCP bietet Ströme nicht als Werkzeug an, und das Verhalten eines Minimap-Agenten kann sie nicht mit `read` lesen.
+
+## Die zwei festen Werkzeuge (agenten-zugriff/41)
+
+Der Server `minimap` nennt nach den Operationen mit `mcpTool` immer `search-catalog` und `call-operation` (`src/shared/agent-api/fixed-tools.ts`, für Endpunkt und stdio). Für eine neue Operation ist dort nichts zu tun:
+
+- `search-catalog` sucht mit einem oder mehreren Wörtern in Kennung und Beschreibung dessen, was der Aufrufer sieht. Bis zu zehn Treffer kommen mit Schemas wie bei `catalog.describe`, die übrigen stehen mit Kennung in `more`. Es fragt nie nach dem Zugriff. Damit ein Agent die Operation findet, gehören die Wörter, nach denen er sucht, in `description`.
+- `call-operation` ruft mit `operation` und `input` durch dasselbe Tor: Gründe, Einzelheit, Bilder, `longestWaitMs` und Abbruch sind wie beim eigenen Werkzeug. Einen Strom weist es mit `unknown-operation` ab. Weil es jede Operation rufen kann, trägt es `destructiveHint`, nie `readOnlyHint`.
+
+In den Aktivitäten von Claude, im Verlauf und in Einstellungen › MCP-Server steht statt `call-operation` die gerufene Operation (`shownTool`).
 
 ## Ohne Fenster
 
