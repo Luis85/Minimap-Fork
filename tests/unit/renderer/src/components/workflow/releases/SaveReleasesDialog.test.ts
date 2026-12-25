@@ -2,7 +2,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { contract } from '@src/shared/contract'
-import type { ReleaseChange, ReleaseFile } from '@src/shared/releases/change'
+import type { ReleaseChange } from '@src/shared/releases/change'
 import type { ScopeEntry } from '@src/shared/releases/model'
 import { lineDiff } from '@src/shared/util/line-diff'
 import { newer, readFile, releaseFile } from '@tests/unit/release-builders'

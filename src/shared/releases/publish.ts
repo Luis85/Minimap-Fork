@@ -5,7 +5,7 @@
 import { isDone } from '../workflow/board'
 import type { Ticket } from '../workflow/model'
 import type { ReleaseChange, ReleaseFile } from './change'
-import type { Release, ScopeEntry } from './model'
+import type { Release } from './model'
 import { plannable } from './planning'
 import { countedTickets, resolveEntries, ticketEntry, ticketsOf, type ReleaseBoard } from './scope'
 
