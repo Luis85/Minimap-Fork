@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T16:04:44Z",
+  "updated": "2026-12-25T16:29:25Z",
   "state": "arbeitet",
-  "doing": "bereitet die Nachträge zu deinem Rahmen-Entwurf vor; die Whiteboards im App-Rahmen sind gebaut und werden geprüft; das Fenster bekommt dieselbe Tür wie die Agenten",
+  "doing": "baut Stufe 1 deines App-Rahmens: das Verzeichnis der Ansichten und die 15 festen Erweiterungen mit der Gruppe „Immer an“",
   "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
   "packages": [
     {
@@ -84,9 +84,20 @@
       ]
     },
     {
-      "id": "nachtraege-g5",
-      "title": "Nachträge zum Rahmen-Entwurf",
-      "started": true
+      "id": "rahmen-stufe-1",
+      "started": true,
+      "tickets": [
+        {
+          "id": "oberflaechen-architektur/21",
+          "file": ".scratch/oberflaechen-architektur/issues/21-ansichtsregister-und-views.md",
+          "merges": []
+        },
+        {
+          "id": "oberflaechen-architektur/26",
+          "file": ".scratch/oberflaechen-architektur/issues/26-feste-kern-erweiterungen-anlegen.md",
+          "merges": []
+        }
+      ]
     }
   ],
   "findings": [
@@ -99,12 +110,12 @@
   ],
   "questions": [],
   "handover": [
-    "Nächster Schritt: Nachträge zum Entwurf und 43 abwarten, Ergebnis lesen, liefern.",
-    "wf_4feecc2b-a4b: Nachträge zum Entwurf auf pr-357/nachtraege-g5 (Basis a82b1954c, ungepusht). Danach an Art-Director und Review.",
-    "pr-357/main-79 9f2e3c043 (#79 samt Fokus) ist gepusht, wartet auf das Review, danach merged der Merge-Koordinator.",
-    "wf_78f0487f-983: agenten-zugriff/43 mit 38, 39, 40 zusammenführen, E268 und kleine Befunde (ungepusht).",
-    "43 danach: pushen, Commit an Review und Bau Umbau; Schritt 6 (Blick) erst auf dem Commit von 33.",
-    "Danach agenten-zugriff/50 von derselben Spitze, später 36 (braucht 32 und 34 mit Urteil).",
-    "entwurf-g5 geht erst in pr-357/stand, wenn der Nutzer es sagt; Stufe 1 des Rahmens erst nach dem Urteil zu Ticket 15."
+    "Nächster Schritt: 21 und 26 abwarten, dann 22, danach 23, 24, 25, dann 34 bis 38, 27, 28 nach Blockern. Halt vor Ticket 39 (Urteil des Nutzers).",
+    "wf_25029ee6-173: Ticket 21. wf_6a1176b1-0bb: Ticket 26. Basis pr-357/main-284 (523b014f8, ungepusht, Prüfungen laufen).",
+    "pr-357/main-79-entwurf 93adfcce9 gepusht, wartet auf Review; darauf pr-357/main-284 (#284, Abhängigkeit zu releases umgekehrt).",
+    "wf_78f0487f-983: agenten-zugriff/43 mit 38, 39, 40 (ungepusht). Schritt 6 erst auf dem Commit von 33, danach 50.",
+    "Übergangsregeln für 22 bis 36 (altes Verhalten gilt, A6): Fokus, alte Wächter neben leave, Kopf der Vorschau, Merken beim Start, Vorrang rechts. Quelle: wf_368fdba0-c5d.",
+    "Fragen beim Nutzer: Zeile autopilot-template in 21, quiet in navigate, ribbon-order in 28, Entwurf der Workflows beim Tabwechsel (50).",
+    "pr-357/nachtraege-g5 ist überholt und wird nicht gepusht; der Plan des Nutzers gilt."
   ]
 }
