@@ -243,17 +243,18 @@ export const allowedModules = {
     message:
       'Den Stand des Hauptbereichs lesen und ändern die Stores view, viewTabs, viewPanes und viewOpen (stores/view*.ts), nicht viewFrame.'
   },
-  // Tests importieren über @src, @tests und @fixtures (tsconfig.base.json), nicht über vier oder mehr ../ (quality/35).
+  // Tests importieren über @src, @tests, @fixtures und @scripts (tsconfig.base.json), nicht über vier oder mehr ../ (quality/35).
   deepRelative: {
     patterns: { regex: String.raw`^(\.\./){4}` },
     tests: 'only',
-    message: 'Kein Import mit vier oder mehr ../ in Tests: @src/…, @tests/… oder @fixtures/…'
+    message: 'Kein Import mit vier oder mehr ../ in Tests: @src/…, @tests/…, @fixtures/… oder @scripts/…'
   },
   // Die Aliase kennen nur Vitest und die Test-tsconfigs; electron-vite baut src/ ohne sie (quality/35).
   testAliases: {
-    patterns: { regex: '^@(src|tests|fixtures)/' },
-    source: '^@(src|tests|fixtures)[^\\w-]',
-    message: 'Die Aliase @src, @tests und @fixtures gelten nur in Tests: Der Quelltext importiert relativ.'
+    patterns: { regex: '^@(src|tests|fixtures|scripts)/' },
+    source: '^@(src|tests|fixtures|scripts)[^\\w-]',
+    message:
+      'Die Aliase @src, @tests und @fixtures gelten nur in Tests: Der Quelltext importiert relativ. Ebenso @scripts.'
   },
   // Die Clickdummy-Werkbank (user-interface/14) ist kein Teil der App, auch nicht über ihren Alias @clickdummy. Eine Zeile
   // hier statt einer Zone in fallow, weil fallow .scratch/ nicht liest (ignorePatterns in .fallowrc.jsonc).

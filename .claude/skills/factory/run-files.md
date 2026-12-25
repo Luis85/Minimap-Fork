@@ -1,8 +1,8 @@
 # Run files
 
-The state of a run lives in small JSON files, not in messages. **One file, one writer, one branch**, so nobody waits and nothing collides. `leitstand.mjs` reads them all and computes the overview; nobody maintains the overview by hand.
+The state of a run lives in small JSON files, not in messages. **One file, one writer, one branch**, so nobody waits and nothing collides. `npm run leitstand -- zeigen` reads them all and computes the overview; `pruefen` names every broken field.
 
-`lauf.json` belongs to the Art-Director, on the branch `factory/<undertaking>/art-director`, committed and pushed after every change like any run file. Beside it lies `absprache.md`: releases, stops, cost limit, push targets and test bench as agreed, and the filled-in prompt of every department.
+`lauf.json` belongs to the Art-Director, on the branch `factory/<undertaking>/art-director`, committed and pushed after every change. `npm run leitstand -- neu <file>` creates it, the other commands change it (`hilfe`). Beside it lies `absprache.md`: releases, stops, cost limit, push targets and test bench as agreed, and the filled-in prompt of every department.
 
 ```json
 {
@@ -20,7 +20,9 @@ The state of a run lives in small JSON files, not in messages. **One file, one w
       "id": "kasse",
       "title": "Kasse (#12)",
       "benefit": "Verkaufen geht immer.",
-      "milestones": [{ "title": "1 · Ohne Netz bestellen", "total": 12, "built": 12, "proven": 4, "delivered": 0 }]
+      "milestones": [
+        { "title": "1 · Ohne Netz bestellen", "tickets": ["kasse/04", "kasse/05"], "total": 2, "built": 2, "proven": 1, "delivered": 0 }
+      ]
     }
   ],
   "cost": { "usd": 120, "note": "Verbrauch bisher zu Listenpreisen" },
@@ -46,8 +48,7 @@ The state of a run lives in small JSON files, not in messages. **One file, one w
 }
 ```
 
-- `summary` and `recent` are for someone who has not followed the run: plain sentences, no finding numbers, no commits. `stuck` says what is being done about it.
-- `strands` holds **every** milestone of the whole undertaking in tickets, also those not begun. `built` is merged, `proven` has every criterion ticked, `delivered` is in the real pull request. Take the numbers from the build report.
+- `strands` holds **every** milestone of the whole undertaking, also those not begun. Name all `tickets` of a milestone and `zaehlen` computes its numbers: `stage: build` on `stand` is built, `verify` is proven, closed on `main` is delivered; tickets a package reports as merged are built. Without `tickets` set the numbers yourself.
 - `cost` is the sum of `usage.cost_usd` from `get_session` over all departments.
 - A question with `blocks` turns the state to „Braucht dich“; without one an open P0 turns it to „Hakt“, else it reads „Läuft“.
 
@@ -66,6 +67,8 @@ A department's file, on the branch `factory/<undertaking>/<department>`:
   "questions": []
 }
 ```
+
+`progress` is optional: `{ "M1": { "built": 17, "proven": 2 } }` for the strand whose `id` is the department's, milestones in order. It wins over the numbers in `lauf.json`. A broken part of the file becomes a warning on the page, the rest still counts.
 
 `state`: `arbeitet`, `wartet`, `angehalten`, `fertig`. `doing` is one sentence the user understands.
 
@@ -98,6 +101,4 @@ The control room keeps orders in the database of its artifact, readable and writ
 | `steuerung/tempo` | `{ value: "weiter", "abschliessen" or "anhalten", text, at }` |
 | `nachrichten/<time>` | `{ text, at }` |
 
-The Art-Director reads them with `db_list`, compares `question` with the question as it stands, acts, and merges `{ gelesen: <time>, ergebnis: "<one sentence>" }` into the document, which the page then shows. `abschliessen`: no new packages, what is begun ends. `anhalten`: every department pushes its state and ends its turn. Opened as a file, the page has no database and prints the sentence to paste into the chat.
-
-Declare it once, after the first publish: `{"db":{"rules":[{"path":"answers","read":"owner","write":"owner"},{"path":"steuerung","read":"owner","write":"owner"},{"path":"nachrichten","read":"owner","write":"owner"}]}}`.
+`npm run leitstand -- antworten` enters the answers that fit the question as it stands and prints the receipts (`gelesen`, `ergebnis`) the page shows. `abschliessen`: no new packages, what is begun ends. `anhalten`: every department pushes its state and ends its turn.

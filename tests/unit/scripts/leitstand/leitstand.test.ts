@@ -1,14 +1,17 @@
-// Der Leitstand des Skills `factory`: Stufen und Warnungen aus den Laufdateien, dazu die Seite.
+// Rechnen und Seite des Leitstands: Stufen, Warnungen, Fortschritt und was die Seite daraus macht.
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { toHtml } from '../../../.claude/skills/factory/leitstand-page.mjs'
-import { overview, readDepartment, toText } from '../../../.claude/skills/factory/leitstand.mjs'
+import { readDepartment } from '@scripts/leitstand/dateien.ts'
+import { overview as compute } from '@scripts/leitstand/rechnen.ts'
+import type { Department } from '@scripts/leitstand/schema.ts'
+import { toHtml } from '@scripts/leitstand/seite.ts'
+import { toText } from '@scripts/leitstand/text.ts'
+import { file, NOW, runOf, tempFolder, updated } from './leitstand.testutil.ts'
 
-const NOW = Date.parse('2026-01-05T12:00:00Z')
-const updated = '2026-01-05T11:30:00Z'
+const overview = (run: object, departments: Department[], options: { now: number; behind?: number }) =>
+  compute(runOf(run), departments, options)
 const summary = {
   updated,
   headline: 'Der erste Meilenstein ist gebaut.',
@@ -21,12 +24,11 @@ const RUN = {
   summary,
   packages: [{ id: 'offline', title: 'Bestellen ohne Netz' }]
 }
-const file = (id: string, part: object) => ({ id, title: id, updated, state: 'arbeitet', doing: 'baut', ...part })
 const pack = (part: object) => ({ packages: [{ id: 'offline', ...part }] })
 const FREE = pack({ review: { verdict: 'frei', commit: 'abc1234' } })
 const RELEASED = { commit: 'abc1234', product: 'frei', ux: 'frei', architecture: 'frei' }
-const see = (...files: object[]) => overview(RUN, files, { now: NOW })
-const stage = (...files: object[]) => see(...files).packages[0]?.stage
+const see = (...files: Department[]) => overview(RUN, files, { now: NOW })
+const stage = (...files: Department[]) => see(...files).packages[0]?.stage
 
 describe('Stufe eines Pakets', () => {
   const built = file('bau', pack({ commit: 'abc1234' }))
@@ -86,7 +88,7 @@ describe('Auffälliges', () => {
         file('review', { findings: [{ id: 'K1', severity: 'P2' }] }),
         { id: 'release', title: 'release', problem: 'keine Laufdatei auf origin/x' }
       ],
-      { now: NOW, git: { behind: 3 } }
+      { now: NOW, behind: 3 }
     )
     expect(warnings).toEqual([
       'release: keine Laufdatei auf origin/x',
@@ -98,14 +100,23 @@ describe('Auffälliges', () => {
   })
 
   it('liest eine kaputte Laufdatei als Problem, statt abzubrechen', () => {
-    const at = { id: 'bau', branch: 'origin/x', file: 'bau.json' }
-    for (const text of ['{', 'null', '[]', '{"updated":"gestern"}'])
-      expect(readDepartment(at, () => text)).toEqual({
+    const [entry, own] = runOf({
+      title: 'Kasse',
+      departments: [{ id: 'bau', branch: 'origin/x', file: 'x/bau.json' }, { id: 'bau' }]
+    }).departments
+    const wrong = {
+      '{': 'kein gültiges JSON',
+      null: 'erwartet Objekt, da steht nichts',
+      '[]': 'updated: fehlt, ist aber nötig',
+      '{"updated":"gestern"}': 'updated: erwartet Zeitpunkt wie 2026-01-05T10:30:00Z, da steht ein anderer Text'
+    }
+    for (const [text, why] of Object.entries(wrong))
+      expect(readDepartment(entry!, () => text)).toEqual({
         id: 'bau',
         title: 'bau',
-        problem: 'Laufdatei auf origin/x ist nicht lesbar'
+        problem: `Laufdatei auf origin/x ist nicht lesbar. bau.json: ${why}`
       })
-    expect(readDepartment({ id: 'bau' }, () => '')).toMatchObject({ problem: 'ohne Branch und ohne Stand' })
+    expect(readDepartment(own!, () => '')).toMatchObject({ problem: 'ohne Branch und ohne Stand' })
   })
 })
 
@@ -139,7 +150,7 @@ describe('Das ganze Vorhaben', () => {
     { title: 'M1', total: 10, built: 6, proven: 2 },
     { title: 'M2', total: 30 }
   ]
-  const whole = (run: object, ...files: object[]) => overview({ ...RUN, ...run }, files, { now: NOW })
+  const whole = (run: object, ...files: Department[]) => overview({ ...RUN, ...run }, files, { now: NOW })
 
   it('zählt Tickets über alle Stränge; belegt gilt auch als gebaut, mehr als alle gibt es nicht', () => {
     const strands = [
@@ -188,18 +199,117 @@ it('maskiert fremde Werte in der Seite und verlinkt nur https', () => {
   expect(html).not.toContain('javascript:')
 })
 
-it('läuft als Befehl: Text auf der Ausgabe, Seite in die Datei, Exit 1 bei fehlender Laufdatei', () => {
-  const folder = mkdtempSync(join(tmpdir(), 'minimap-leitstand-'))
-  try {
-    const run = join(folder, 'lauf.json')
-    const page = join(folder, 'seite.html')
-    const command = [resolve('.claude/skills/factory/leitstand.mjs'), run, '--html', page, '--ohne-git']
-    writeFileSync(run, JSON.stringify({ ...RUN, departments: [file('bau', {})] }))
-    expect(execFileSync(process.execPath, command, { encoding: 'utf8' })).toContain('1 Pakete: 1 geplant')
-    expect(readFileSync(page, 'utf8')).toMatch(/^<!DOCTYPE html>/u)
-    writeFileSync(run, JSON.stringify({ ...RUN, departments: [{ id: 'bau', branch: '--output=x', file: 'x' }] }))
-    expect(() => execFileSync(process.execPath, command, { stdio: 'pipe' })).toThrow()
-  } finally {
-    rmSync(folder, { recursive: true, force: true })
-  }
+describe('Ein winziges Vorhaben', () => {
+  it('ergibt ohne Stränge, Kosten, Fragen, Pakete und Fachbereiche eine Seite ohne leere Abschnitte', () => {
+    const html = toHtml(overview({ title: 'Garten' }, [], { now: NOW }))
+    const headings = [...html.matchAll(/<h[123][^>]*>([^<]*)</gu)].map(([, text]) => text)
+    expect(headings).toEqual([
+      'Garten',
+      'Wo wir stehen',
+      'Wo es hakt',
+      'Wo du eingreifen musst',
+      'Deine Entscheidungen',
+      'Steuern',
+      'Auffällig'
+    ])
+    expect(html.split('<script>')[0]).not.toMatch(/undefined|null|NaN|\[object/u)
+  })
+
+  it('zeigt einen Meilenstein ohne Zahlen als noch nicht begonnen', () => {
+    const strands = [{ title: 'Beet', milestones: [{ title: 'Säen' }] }]
+    const html = toHtml(overview({ title: 'Garten', strands }, [], { now: NOW }))
+    expect(html).toContain('<span>Säen</span><span>0 von 0 Tickets</span><span>kommt noch</span>')
+  })
 })
+
+describe('Fortschritt aus der Datei des Fachbereichs', () => {
+  const strands = [
+    {
+      id: 'bau',
+      title: 'Bau',
+      milestones: [
+        { title: 'Eins', total: 17, built: 3, delivered: 1 },
+        { title: 'Zwei', total: 5, built: 4 }
+      ]
+    }
+  ]
+  const see = (progress: object, id = 'bau') => overview({ ...RUN, strands }, [file(id, { progress })], { now: NOW })
+
+  it('geht den Zahlen in lauf.json vor, Meilenstein für Meilenstein', () => {
+    const { progress } = see({ M1: { built: 17, proven: 2 }, M2: { built: 0, proven: 0 } })
+    expect(progress.strands[0]?.milestones).toMatchObject([
+      { built: 17, proven: 2, delivered: 1 },
+      { built: 0, proven: 0 }
+    ])
+  })
+
+  it('trifft auch allein den richtigen Meilenstein und meldet einen, den es nicht gibt', () => {
+    const { progress, warnings } = see({ M2: { built: 5 }, M9: { built: 1 } })
+    expect(progress.strands[0]?.milestones.map(({ built }) => built)).toEqual([3, 5])
+    expect(warnings).toEqual(['bau: Fortschritt „M9“ passt zu keinem Meilenstein'])
+  })
+
+  it('gilt nur für den Strang mit der Kennung des Fachbereichs', () => {
+    expect(see({ M1: { built: 17 } }, 'review').progress.built).toBe(7)
+  })
+})
+
+it('zeigt eine in lauf.json beantwortete Frage nicht mehr, auch wenn der Fachbereich sie noch stellt', () => {
+  const run = { ...RUN, questions: [{ id: 'dauer', text: 'Wie lange?', answer: '30 Tage' }] }
+  const asked = file('bau', { questions: [{ id: 'dauer', text: 'Wie lange genau?' }] })
+  expect(overview(run, [asked], { now: NOW }).questions).toEqual([])
+})
+
+it('blendet Zugangsdaten aus, egal in welcher Datei sie stehen', () => {
+  const secret = 'ghp_abcdefghij0123456789abcdefghij012345'
+  const state = see(file('bau', { doing: `baut mit ${secret}` }))
+  expect(JSON.stringify(state) + toHtml(state) + toText(state)).not.toContain(secret)
+})
+
+describe('Druckfassung', () => {
+  const questions = [{ text: 'Wie lange?', recommendation: '30 Tage', blocks: 'zwei Tickets' }]
+  const state = overview({ ...RUN, questions }, [file('bau', { session: 'https://claude.ai/x' })], { now: NOW })
+  const print = toHtml(state, { print: true, pdf: true })
+
+  it('kommt ohne Skript, Steuerung, Verweise nach außen und fremde Quellen aus', () => {
+    expect(print).not.toMatch(/<script|<link|https:|Steuern<|class="pdf"/u)
+  })
+
+  it('nennt Ziel, Frage und Empfehlung und spricht niemanden an', () => {
+    for (const text of [
+      'Ziel: Läuft ohne Netz.',
+      'Wie lange?',
+      '30 Tage',
+      'Hält auf: zwei Tickets',
+      'Braucht eine Entscheidung'
+    ])
+      expect(print).toContain(text)
+    expect(print.replace(/<(?:style|meta)[\s\S]*?>|<button[\s\S]*?<\/button>/gu, '')).not.toMatch(/\b(?:du|dich)\b/u)
+  })
+
+  it('schreibt den Titel in den Seitenrand, ohne dass er das Aussehen ändern kann', () => {
+    const html = toHtml(overview({ title: 'A"}</style><b>' }, [], { now: NOW }), { print: true })
+    expect(html.match(/<\/style>/gu)).toHaveLength(1)
+    expect(html).toContain('@top-left{content:"A\\22 \\7d \\3c \\2f style\\3e \\3c b\\3e "')
+  })
+
+  it('bietet den Knopf nur an, wenn ein PDF danebenliegt', () => {
+    expect(toHtml(state, { pdf: true })).toContain('href="leitstand.pdf" download="leitstand-kasse-2026-01-05.pdf"')
+    expect(toHtml(state)).not.toContain('class="pdf"')
+  })
+})
+
+it('läuft als Befehl: Text auf der Ausgabe, Seite in den Ordner, Exit 1 bei fehlender Laufdatei', () => {
+  const folder = tempFolder()
+  const run = join(folder, 'lauf.json')
+  const page = join(folder, 'seite', 'index.html')
+  const command = (...args: string[]) => [resolve('scripts/dev/leitstand.mjs'), ...args, '--lauf', run]
+  writeFileSync(run, JSON.stringify({ ...RUN, departments: [{ updated, id: 'bau' }] }))
+  expect(execFileSync(process.execPath, command('zeigen'), { encoding: 'utf8' })).toContain('1 Pakete: 1 geplant')
+  const env = { ...process.env, PATH: '', PLAYWRIGHT_BROWSERS_PATH: '', MINIMAP_DIAGRAM_BROWSER: '' }
+  execFileSync(process.execPath, command('bauen', join(folder, 'seite')), { env })
+  expect(readFileSync(page, 'utf8')).toMatch(/^<!DOCTYPE html>/u)
+  writeFileSync(run, JSON.stringify({ ...RUN, departments: [{ id: 'bau', branch: '--output=x', file: 'x' }] }))
+  expect(() => execFileSync(process.execPath, command('zeigen'), { stdio: 'pipe' })).toThrow()
+  expect(existsSync('x')).toBe(false)
+}, 60_000)
