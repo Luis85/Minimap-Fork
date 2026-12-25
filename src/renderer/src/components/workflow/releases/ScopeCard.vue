@@ -15,6 +15,7 @@ import PlanMoreButton from './PlanMoreButton.vue'
 import ReleaseProgress from './ReleaseProgress.vue'
 import ScopeCardFacts from './ScopeCardFacts.vue'
 import ScopeCardHead from './ScopeCardHead.vue'
+import ScopeTitle from './ScopeTitle.vue'
 
 const props = defineProps<{
   card: ScopeCard
@@ -53,13 +54,14 @@ const lifted = computed(() => {
     <ReleaseProgress
       v-if="card.found && card.kind !== 'ticket'"
       :progress="card.progress"
+      :states="card.states"
       :empty="t.workflow.releases.noTickets"
     />
     <ScopeCardFacts :card="card" :unsaved="unsaved" />
     <ul v-if="open && card.members.length" class="members">
       <li v-for="member in card.members" :key="member.id">
-        <strong>{{ member.title }}</strong>
-        <ReleaseProgress :progress="member.progress" :empty="t.workflow.releases.noTickets" />
+        <ScopeTitle kind="feature" :id="member.id" :title="member.title" />
+        <ReleaseProgress :progress="member.progress" :states="member.states" :empty="t.workflow.releases.noTickets" />
       </li>
     </ul>
   </li>
@@ -109,9 +111,7 @@ const lifted = computed(() => {
   border-top: 1px solid var(--line);
 }
 
-.members strong {
+.members .scope-title {
   font-size: var(--text-m);
-  font-weight: 600;
-  overflow-wrap: anywhere;
 }
 </style>

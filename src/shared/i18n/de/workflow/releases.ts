@@ -84,6 +84,7 @@ export const releases = {
   },
   notes: {
     tab: 'Release Notes',
+    none: 'Keine Release Notes',
     generate: 'Entwurf erzeugen',
     regenerate: 'Neu erzeugen …',
     added: 'Neu',

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { TicketSessionState } from '@src/shared/workflow/board'
 import type { Ticket } from '@src/shared/workflow/model'
 import {
+  countStates,
   emptyWord,
   problemText,
   progressText,
@@ -40,6 +41,21 @@ describe('releaseLists', () => {
     expect(lists.open.map((one) => one.release.version)).toEqual(['0.2.0', '0.10.0'])
     expect(lists.closed.map((one) => one.release.version)).toEqual(['0.1.5', '0.1.0'])
     expect(lists.invalid.map(({ fileName, reason }) => [fileName, reason])).toEqual([['0.3.0.md', 'version-mismatch']])
+  })
+})
+
+describe('countStates', () => {
+  it('zählt offene Tickets je Zustand; erledigte und verworfene zählen nicht, ein blockiertes mit Session in beidem', () => {
+    const tickets = [
+      numbered('updates/01', { blockedBy: ['02'] }),
+      numbered('updates/02'),
+      numbered('updates/03', { status: 'resolved' }),
+      numbered('updates/04', { status: 'wontfix' }),
+      numbered('updates/05')
+    ]
+    const running = Object.fromEntries(tickets.map(({ path }) => [path, 'running' as const]))
+    const states = { ...running, [tickets[1]!.path]: 'needs-you' as const, [tickets[4]!.path]: 'none' as const }
+    expect(countStates(tickets, source(tickets, states))).toEqual({ needsYou: 1, running: 1, blocked: 1 })
   })
 })
 

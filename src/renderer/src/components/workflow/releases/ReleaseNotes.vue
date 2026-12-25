@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * Der Reiter „Release Notes“ (D20): der Abschnitt der Release-Datei als Markdown, dargestellt im Arbeits-Thread der
- * Vorschau; scheitert das, als reiner Text. „Entwurf erzeugen“ oder „Neu erzeugen …“ zeigt den Diff (D8).
+ * Vorschau; scheitert das, als reiner Text. „Entwurf erzeugen“ oder „Neu erzeugen …“ zeigt den Diff (D8);
+ * ein abgesagtes Release lässt sich nur lesen (D13).
  */
 import { computed, ref, shallowRef, watch } from 'vue'
 import { releaseNotesOf } from '../../../../../shared/releases/notes'
@@ -32,7 +33,10 @@ const generate = (): void => void dialogs.show({ kind: 'release-notes', fileName
       <MarkdownView v-if="html !== undefined" :html="html" :context="{ profile: 'ticket', path: entry.path }" />
       <p v-else-if="!pending" class="plain">{{ notes }}</p>
     </div>
-    <button type="button" class="button" @click="generate">{{ notes ? words.regenerate : words.generate }}</button>
+    <button v-if="entry.release.status !== 'cancelled'" type="button" class="button" @click="generate">
+      {{ notes ? words.regenerate : words.generate }}
+    </button>
+    <p v-else-if="!notes" class="none">{{ words.none }}</p>
   </div>
 </template>
 
@@ -68,6 +72,11 @@ const generate = (): void => void dialogs.show({ kind: 'release-notes', fileName
 .notes :deep(:is(ul, ol)) {
   margin: 0 0 8px;
   padding-left: 18px;
+}
+
+.none {
+  margin: 0;
+  color: var(--muted);
 }
 
 .plain {

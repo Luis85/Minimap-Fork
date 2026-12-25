@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Die Bahn eines offenen Releases (D14): Version, Name, Status, Zieldatum, Fortschritt und die Risiken an Datum und
- * Blockern als Wort (D18), darunter die Einträge des Umfangs als Karten. Die Version öffnet die Seite des Releases. Eine Karte hier ablegen plant sie ein oder
+ * Die Bahn eines offenen Releases (D14): Version, Name, Status, Zieldatum mit seinem Risiko (D18), Fortschritt und
+ * die Zustände der Tickets als Wort, darunter die Einträge des Umfangs als Karten. Die Version öffnet die Seite des Releases. Eine Karte hier ablegen plant sie ein oder
  * verschiebt sie hierher (D15); „Neues Ticket …“ legt eines an und plant es hier ein (D17).
  */
 import { computed, useTemplateRef } from 'vue'
@@ -14,8 +14,14 @@ import { formatDay } from '../../../costs/format'
 import { useReleasePlanningStore } from '../../../stores/release-planning'
 import { useWorkflowDialogsStore } from '../../../stores/workflow-dialogs'
 import { useWorkflowNavigationStore } from '../../../stores/workflow-navigation'
-import { emptyWord, scopeCards, type ReleaseSource, type ShownRelease } from '../../../workflow/releases-view'
-import { dateRisk, blockedRisk } from '../../../workflow/release-risks'
+import {
+  emptyWord,
+  releaseStates,
+  scopeCards,
+  type ReleaseSource,
+  type ShownRelease
+} from '../../../workflow/releases-view'
+import { dateRisk } from '../../../workflow/release-risks'
 import AppIcon from '../../ui/AppIcon.vue'
 import ContextMenu from '../../ui/ContextMenu.vue'
 import ReleaseProblems from './ReleaseProblems.vue'
@@ -39,7 +45,7 @@ const date = computed(() =>
 )
 const today = useToday()
 const overdue = computed(() => dateRisk(release.value, today.value))
-const blocked = computed(() => blockedRisk(release.value, props.source))
+const states = computed(() => releaseStates(release.value, props.source))
 const version = useTemplateRef('version')
 const drop = usePlanDrop(() => props.entry.fileName)
 /** Die Karte, die hier landet, solange sie über der Bahn schwebt. */
@@ -72,8 +78,7 @@ const { menu, row, items, label, open, close } = usePlanMenu({
         <span>{{ date }}</span>
         <RiskWord v-if="overdue" class="overdue" :risk="overdue" />
       </p>
-      <ReleaseProgress :progress="progress" :empty="emptyWord(cards)" />
-      <p v-if="blocked" class="blocked"><RiskWord :risk="blocked" /></p>
+      <ReleaseProgress :progress="progress" :states="states" :empty="emptyWord(cards)" />
       <ReleaseProblems :problems="entry.problems" />
     </header>
     <ul v-if="cards.length || landing" class="cards">
@@ -170,8 +175,7 @@ header p {
 }
 
 .status,
-.date,
-.blocked {
+.date {
   color: var(--muted);
   font-size: var(--text-s);
 }

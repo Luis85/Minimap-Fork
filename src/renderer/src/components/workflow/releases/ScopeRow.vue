@@ -12,7 +12,11 @@ defineProps<{
   /** Statt eines Titels steht die Kennung da, weil es das Ziel nicht gibt. */
   missing?: boolean
 }>()
-defineSlots<{ default(): unknown }>()
+defineSlots<{
+  default(): unknown
+  /** Statt des Titels als Text, etwa ein Weg zum Ziel. */
+  title?(): unknown
+}>()
 </script>
 
 <template>
@@ -20,8 +24,10 @@ defineSlots<{ default(): unknown }>()
     <AppIcon v-if="icon" :name="icon" class="kind-icon" />
     <span class="title">
       <span v-if="reference" class="reference">{{ reference }}</span>
-      <strong v-if="kind" :class="{ id: missing }">{{ title }}</strong>
-      <span v-else>{{ title }}</span>
+      <slot name="title">
+        <strong v-if="kind" :class="{ id: missing }">{{ title }}</strong>
+        <span v-else>{{ title }}</span>
+      </slot>
       <span v-if="kind" class="kind">{{ kind }}</span>
     </span>
     <slot />

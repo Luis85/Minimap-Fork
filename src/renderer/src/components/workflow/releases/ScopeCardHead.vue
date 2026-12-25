@@ -1,9 +1,13 @@
 <script setup lang="ts">
-/** Der Kopf einer Karte im Umfang: Symbol, Kennung und Titel; ein Epic klappt damit seine Features auf. */
+/**
+ * Der Kopf einer Karte im Umfang: Symbol, Kennung und Titel, der bei Epic und Feature zu seinem Board führt; der Pfeil
+ * eines Epics klappt seine Features auf.
+ */
 import { computed } from 'vue'
 import { useMessages } from '../../../composables/use-i18n'
 import type { ScopeCard } from '../../../workflow/releases-view'
 import AppIcon from '../../ui/AppIcon.vue'
+import ScopeTitle from './ScopeTitle.vue'
 
 const props = defineProps<{ card: ScopeCard }>()
 const open = defineModel<boolean>('open', { required: true })
@@ -11,31 +15,31 @@ const open = defineModel<boolean>('open', { required: true })
 const t = useMessages()
 const words = computed(() => t.value.workflow.releases)
 const reference = computed(() => (props.card.kind === 'ticket' ? props.card.tickets[0]?.reference : undefined))
-const icon = computed(() => (!props.card.found ? 'warning' : props.card.kind === 'ticket' ? 'ticket' : 'board'))
+const icons = { epic: 'layers', feature: 'board', ticket: 'ticket' } as const
+const icon = computed(() => (props.card.found ? icons[props.card.kind] : 'warning'))
+const features = computed(() => words.value.featureCount(props.card.members.length))
 </script>
 
 <template>
-  <button
-    v-if="card.kind === 'epic' && card.found"
-    type="button"
-    class="top"
-    :aria-expanded="open"
-    @click="open = !open"
-  >
-    <AppIcon name="layers" class="kind-icon" />
-    <span class="name">
-      <strong>{{ card.title }}</strong>
-      <span class="kind">{{ words.kind.epic }} · {{ words.featureCount(card.members.length) }}</span>
-    </span>
-    <AppIcon name="down" class="chevron" :class="{ open }" />
-  </button>
-  <div v-else class="top">
+  <div class="top">
     <AppIcon :name="icon" class="kind-icon" />
     <span class="name">
       <span v-if="reference" class="reference">{{ reference }}</span>
-      <strong :class="{ id: !card.found }">{{ card.title }}</strong>
+      <ScopeTitle v-if="card.found && card.kind !== 'ticket'" :kind="card.kind" :id="card.id" :title="card.title" />
+      <strong v-else :class="{ id: !card.found }">{{ card.title }}</strong>
       <span v-if="!card.found" class="kind">{{ words.kind[card.kind] }}</span>
+      <span v-else-if="card.kind === 'epic'" class="kind">{{ words.kind.epic }} · {{ features }}</span>
     </span>
+    <button
+      v-if="card.found && card.kind === 'epic'"
+      type="button"
+      class="icon-button fold"
+      :aria-expanded="open"
+      :aria-label="features"
+      @click="open = !open"
+    >
+      <AppIcon name="down" class="chevron" :class="{ open }" />
+    </button>
   </div>
 </template>
 
@@ -46,16 +50,6 @@ const icon = computed(() => (!props.card.found ? 'warning' : props.card.kind ===
   align-items: flex-start;
   gap: 8px;
   min-width: 0;
-  padding: 0;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  background: none;
-  border: 0;
-}
-
-button.top {
-  cursor: pointer;
 }
 
 .kind-icon {
@@ -70,10 +64,11 @@ button.top {
   display: flex;
   flex: 1;
   flex-direction: column;
+  align-items: flex-start;
   min-width: 0;
 }
 
-.name strong {
+.name :is(strong, .scope-title) {
   font-size: var(--text-base);
   font-weight: 600;
   line-height: 1.35;
@@ -94,11 +89,16 @@ button.top {
   overflow-wrap: anywhere;
 }
 
+.fold {
+  width: 24px;
+  height: 24px;
+  margin-top: -2px;
+}
+
 .chevron {
   flex: none;
   width: 14px;
   height: 14px;
-  margin-top: 3px;
   color: var(--muted);
   transform: rotate(-90deg);
 }

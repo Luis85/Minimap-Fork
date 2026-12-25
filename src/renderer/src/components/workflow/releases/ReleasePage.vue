@@ -18,6 +18,7 @@ import { criteriaView } from '../../../workflow/release-criteria'
 import { followUpsView } from '../../../workflow/release-follow-ups'
 import {
   emptyWord,
+  releaseStates,
   scopeCards,
   type InvalidRelease,
   type ReleaseSource,
@@ -57,7 +58,12 @@ const release = computed(() => shown.value?.release)
 const scope = computed(() => {
   if (!release.value || !props.source) return undefined
   const cards = scopeCards(release.value, props.source)
-  return { cards, progress: releaseProgress(release.value, props.source), empty: emptyWord(cards) }
+  return {
+    cards,
+    progress: releaseProgress(release.value, props.source),
+    states: releaseStates(release.value, props.source),
+    empty: emptyWord(cards)
+  }
 })
 const criteria = computed(() =>
   release.value && props.source
@@ -121,7 +127,13 @@ watch(
         <ReleaseForm v-if="shown.release.status !== 'released'" :entry="shown" />
         <ReleaseFacts :release="shown.release" />
       </template>
-      <ReleaseProgress v-if="scope" class="progress" :progress="scope.progress" :empty="scope.empty" />
+      <ReleaseProgress
+        v-if="scope"
+        class="progress"
+        :progress="scope.progress"
+        :states="scope.states"
+        :empty="scope.empty"
+      />
       <ReleaseProblems v-if="shown" :problems="shown.problems" />
       <ReleaseTabs v-if="scope" :model-value="tab" :tabs="tabs" @update:model-value="(key) => (chosenTab = key)" />
     </header>

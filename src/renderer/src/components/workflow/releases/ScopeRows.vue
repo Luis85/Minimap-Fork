@@ -1,11 +1,12 @@
 <script setup lang="ts">
-/** Der aufgelöste Umfang auf der Seite eines Releases: je Eintrag eine Zeile, unter Epic und Feature ihre Tickets. */
+/** Der aufgelöste Umfang auf der Seite eines Releases: je Eintrag eine Zeile, unter Epic und Feature ihre Tickets; deren Titel führt zu ihrem Board. */
 import { computed } from 'vue'
 import { useMessages } from '../../../composables/use-i18n'
 import type { ScopeCard } from '../../../workflow/releases-view'
 import ReleaseProgress from './ReleaseProgress.vue'
 import ScopeRow from './ScopeRow.vue'
 import ScopeTicketState from './ScopeTicketState.vue'
+import ScopeTitle from './ScopeTitle.vue'
 
 defineProps<{ cards: readonly ScopeCard[] }>()
 
@@ -26,7 +27,8 @@ const icons = { epic: 'layers', feature: 'board', ticket: 'ticket' } as const
         :title="card.title"
         :kind="words.kind[card.kind]"
       >
-        <ReleaseProgress class="stand" :progress="card.progress" :empty="words.noTickets" />
+        <template #title><ScopeTitle :kind="card.kind" :id="card.id" :title="card.title" /></template>
+        <ReleaseProgress class="stand" :progress="card.progress" :states="card.states" :empty="words.noTickets" />
       </ScopeRow>
       <ul v-if="card.tickets.length" class="tickets" :class="{ nested: card.kind !== 'ticket' }">
         <li v-for="ticket in card.tickets" :key="ticket.path">

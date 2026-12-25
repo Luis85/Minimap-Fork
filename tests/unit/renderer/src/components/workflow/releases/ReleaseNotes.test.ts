@@ -8,7 +8,7 @@ import { runJob } from '@src/renderer/src/preview/run-job'
 import { numbered, readFile, releaseFile } from '@tests/unit/release-builders'
 import { contract } from '@src/shared/contract'
 import { lineDiff } from '@src/shared/util/line-diff'
-import { answerSaves, boardTickets, openReleases } from './releases.testutil'
+import { answerSaves, boardTickets, openReleases, wordsOf } from './releases.testutil'
 
 /** Rechnet wie der Arbeits-Thread der Vorschau, nur ohne eigenen Thread. */
 class DirectWorker {
@@ -162,6 +162,15 @@ describe('Stand des Releases', () => {
     await openDiff('Entwurf erzeugen')
     await confirm()
     expect(saved).toEqual(written('### Behoben\n\n- Zaun fehlt'))
+  })
+
+  it.each([
+    ['', 'Keine Release Notes'],
+    [BODY, 'Neu Alt']
+  ])('abgesagt: nur lesen, kein Knopf (%#)', async (body, shown) => {
+    const { panel } = await openNotes({ status: 'cancelled', body })
+    await vi.waitFor(() => expect(wordsOf(panel().element)).toBe(shown))
+    expect(panel().find('button').exists()).toBe(false)
   })
 
   it('ungültig: kein Reiter und kein Knopf', async () => {

@@ -1,10 +1,13 @@
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
+import { useSessionsStore } from '@src/renderer/src/stores/sessions'
+import { sids } from '@tests/fakes/session-id'
+import { session } from '@tests/unit/builders'
 import { numbered, readFile, releaseFile } from '@tests/unit/release-builders'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useViewOpenStore } from '@src/renderer/src/stores/view-open'
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
-import { boardTickets, openReleases } from './releases.testutil'
+import { boardTickets, openReleases, wordsOf } from './releases.testutil'
 
 const planned = releaseFile({
   version: '0.2.0',
@@ -109,7 +112,7 @@ describe('Bahnen', () => {
 
   it('klappt ein Epic auf seine Features auf', async () => {
     const { wrapper } = await openReleases([planned])
-    const fold = wrapper.get('.scope-card.epic button')
+    const fold = wrapper.get('.scope-card.epic button[aria-expanded]')
     expect(fold.attributes('aria-expanded')).toBe('false')
     await fold.trigger('click')
     expect(fold.attributes('aria-expanded')).toBe('true')
@@ -119,12 +122,61 @@ describe('Bahnen', () => {
     ])
   })
 
+  it('der Titel eines Epics oder Features führt zu seinem Board, auch der eines Features im Epic', async () => {
+    const both = releaseFile({
+      scope: [
+        { kind: 'epic', id: 'launch' },
+        { kind: 'feature', id: 'farm' }
+      ]
+    })
+    const { wrapper, send } = await openReleases([both])
+    const follow = async (selector: string, at = 0): Promise<unknown> => {
+      useWorkflowNavigationStore().showReleases('open')
+      await flushPromises()
+      await send([both])
+      if (selector.includes('.members')) await wrapper.get('.scope-card.epic button[aria-expanded]').trigger('click')
+      await wrapper.findAll(selector)[at]!.trigger('click')
+      await flushPromises()
+      return useViewStore().view
+    }
+    expect(await follow('.scope-card.epic .scope-title')).toMatchObject({ kind: 'features', epic: 'launch' })
+    expect(await follow('.scope-card.feature .scope-title')).toMatchObject({ kind: 'board', feature: 'farm' })
+    expect(await follow('.members .scope-title', 0)).toMatchObject({ kind: 'board', feature: 'updates' })
+  })
+
   it('zeigt eine Änderung an Dateien und Tickets von außen ohne neues Öffnen', async () => {
     const { wrapper, send, showTickets, textOf } = await openReleases([planned])
     await showTickets(boardTickets().map((one) => (one.title === 'Tiere' ? { ...one, status: 'resolved' } : one)))
     expect(textOf('.release-lane header')).toContain('3 von 4 Tickets erledigt')
     await send([planned, releaseFile({ version: '0.4.0' })])
     expect(wrapper.findAll('.release-lane')).toHaveLength(2)
+  })
+})
+
+describe('Was läuft, dich braucht und blockiert ist (UC4)', () => {
+  const states = () => {
+    useSessionsStore().sessions = [session({ id: 's1', status: 'running' }), session({ id: 's2', status: 'needs-you' })]
+    return [
+      ...boardTickets().map((one) => (one.title === 'Updates laden' ? { ...one, sessions: sids('s1') } : one)),
+      { ...numbered('farm/04', { title: 'Zaun' }), sessions: sids('s2') }
+    ]
+  }
+
+  it('nennt die Summen als Wort je Release, Epic und Feature, ohne eine Null', async () => {
+    const { wrapper, showTickets, textOf, openPage } = await openReleases([
+      releaseFile({ scope: [{ kind: 'epic', id: 'launch' }] })
+    ])
+    expect(textOf('.release-lane header')).not.toMatch(/läuft|braucht dich/)
+    await showTickets(states())
+    const all = '1 braucht dich 1 läuft 1 blockiert'
+    const statesIn = (selector: string) => wrapper.findAll(`${selector} .states`).map((one) => wordsOf(one.element))
+    expect(statesIn('.release-lane header')).toEqual([all])
+    expect(statesIn('.scope-card')).toEqual([all])
+    await wrapper.get('.scope-card.epic button[aria-expanded]').trigger('click')
+    expect(statesIn('.members')).toEqual(['1 läuft', '1 braucht dich 1 blockiert'])
+    await openPage()
+    expect(statesIn('.release-page > header')).toEqual([all])
+    expect(statesIn('.scope-rows')).toEqual([all])
   })
 })
 
@@ -196,6 +248,16 @@ describe('Seite eines Releases', () => {
     expect(scope).toMatch(/farm #02 ?Tiere.*blockiert/)
     expect(scope).toMatch(/weg.*nicht gefunden/)
     expect(wrapper.findAll('.scope-rows .tickets')).toHaveLength(2)
+  })
+
+  it('führt vom Titel eines Epics und Features im Umfang zu seinem Board; ein fehlendes Ziel hat keinen Weg', async () => {
+    const { wrapper, openPage } = await openReleases([planned])
+    await openPage()
+    const titles = wrapper.findAll('.scope-rows .scope-title')
+    expect(titles.map((one) => one.text())).toEqual(['Launch'])
+    await titles[0]!.trigger('click')
+    await flushPromises()
+    expect(useViewStore().view).toMatchObject({ kind: 'features', epic: 'launch' })
   })
 
   it('zählt veröffentlicht die ausgelieferten Tickets, verworfene nicht im Nenner; zurück geht es in die Liste', async () => {

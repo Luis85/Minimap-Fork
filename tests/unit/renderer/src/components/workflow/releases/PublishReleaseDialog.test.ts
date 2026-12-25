@@ -248,9 +248,9 @@ describe('Nach dem Veröffentlichen', () => {
     await submit()
     const more = [...boardTickets(), numbered('farm/04', { title: 'Zäune' })]
     await showTickets(more)
-    expect(textOf('.release-page > header .release-progress')).toBe('2 von 5 Tickets erledigt · 2 verworfen')
+    expect(textOf('.release-page > header .release-progress .words')).toBe('2 von 5 Tickets erledigt · 2 verworfen')
     await send([done(), second()])
-    expect(textOf('.release-page > header .release-progress')).toBe('2 von 2 Tickets erledigt')
+    expect(textOf('.release-page > header .release-progress .words')).toBe('2 von 2 Tickets erledigt')
     expect(textOf('.scope')).not.toContain('Zäune')
   })
 

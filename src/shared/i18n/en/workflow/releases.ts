@@ -77,6 +77,7 @@ export const releases: Messages['workflow']['releases'] = {
   },
   notes: {
     tab: 'Release notes',
+    none: 'No release notes',
     generate: 'Create draft',
     regenerate: 'Create again …',
     added: 'New',

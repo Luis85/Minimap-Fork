@@ -13,10 +13,25 @@ import {
   type ScopeEntry
 } from '../../../shared/releases/model'
 import { isReleaseVersion } from '../../../shared/releases/read'
-import { countProgress, releaseEntries, scopeKey, type TicketProgress } from '../../../shared/releases/scope'
+import {
+  countedTickets,
+  countProgress,
+  releaseEntries,
+  scopeKey,
+  ticketsOf,
+  type TicketProgress
+} from '../../../shared/releases/scope'
 import { releaseFileName } from '../../../shared/releases/write'
 import { compareVersions } from '../../../shared/util/semver'
-import { isArchived, isDone, isOpenWork, openBlockers, type TicketSessionState } from '../../../shared/workflow/board'
+import {
+  attentionCounts,
+  isArchived,
+  isDone,
+  isOpenWork,
+  openBlockers,
+  type AttentionCounts,
+  type TicketSessionState
+} from '../../../shared/workflow/board'
 import type { Feature, Ticket, WorkflowEpic } from '../../../shared/workflow/model'
 import { m } from '../composables/use-i18n'
 import { sessionStatusWord } from '../sessions/status'
@@ -101,6 +116,24 @@ export function ticketWord(ticket: Ticket, source: ReleaseSource): TicketWord {
   return { word: ticket.status ? statusLabel(ticket.status) : words.none }
 }
 
+/** Wie viele offene Tickets dich brauchen, laufen und blockiert sind (UC4); ein blockiertes mit Session zählt in beidem. */
+export interface ScopeStates extends AttentionCounts {
+  readonly blocked: number
+}
+
+/** Zählt die Zustände der Tickets, die im Fortschritt zählen, blockierte nach derselben Regel wie `blockedTickets`. */
+export function countStates(tickets: readonly Ticket[], source: ReleaseSource): ScopeStates {
+  const open = countedTickets(tickets, source).filter(isOpenWork)
+  return {
+    ...attentionCounts(open, (ticket) => source.sessionState(ticket)),
+    blocked: open.filter((ticket) => openBlockers(ticket, source.tickets, source.doneInMain).length > 0).length
+  }
+}
+
+/** Dasselbe über alle Einträge, die für das Release gelten, jedes Ticket einmal. */
+export const releaseStates = (release: Release, source: ReleaseSource): ScopeStates =>
+  countStates(ticketsOf(releaseEntries(release, source)), source)
+
 /** Ein Ticket im Umfang. */
 interface ScopeTicket {
   readonly path: EntryPath
@@ -110,15 +143,24 @@ interface ScopeTicket {
   readonly state: TicketWord
 }
 
+/** Ein Feature eines Epics im Umfang. */
+interface ScopeMember {
+  readonly id: string
+  readonly title: string
+  readonly progress: TicketProgress
+  readonly states: ScopeStates
+}
+
 /** Ein Eintrag im Umfang mit seinem Ziel. Ohne `found` ist `title` die Kennung aus der Datei. */
 export interface ScopeCard extends ScopeEntry {
   readonly key: string
   readonly title: string
   readonly found: boolean
   readonly progress: TicketProgress
+  readonly states: ScopeStates
   readonly tickets: readonly ScopeTicket[]
   /** Die Features eines Epics. */
-  readonly members: readonly { readonly id: string; readonly title: string; readonly progress: TicketProgress }[]
+  readonly members: readonly ScopeMember[]
 }
 
 /** „alpha #04“; aus dem Feature „Ohne Feature“ „ohne Feature #04“ (D26). */
@@ -159,15 +201,12 @@ export function scopeCards(release: Release, source: ReleaseSource): ScopeCard[]
       title: titleOf(entry, entry.tickets, source),
       found,
       progress: countProgress(entry.tickets, source),
+      states: countStates(entry.tickets, source),
       tickets: entry.tickets.map((ticket) => scopeTicket(ticket, source)),
-      members: members.map(({ id, title }) => ({
-        id,
-        title,
-        progress: countProgress(
-          entry.tickets.filter((ticket) => ticket.feature === id),
-          source
-        )
-      }))
+      members: members.map(({ id, title }) => {
+        const own = entry.tickets.filter((ticket) => ticket.feature === id)
+        return { id, title, progress: countProgress(own, source), states: countStates(own, source) }
+      })
     }
   })
 }
