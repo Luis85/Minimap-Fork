@@ -9,6 +9,7 @@ Der Umbau der Zielarchitektur entsteht im Fork `Luis85/Minimap-Fork`, weil die C
 | Quelle | `Luis85/Minimap-Fork`, Branch `pr-369/freigegeben` |
 | Freigegebener Commit | `<COMMIT>` |
 | Ziel | `MichaelKayos/Minimap`, Branch `feature/zielarchitektur-umbau-tickets` (#369) |
+| Enthaltenes `main` | `b26e44f0d50cc3a9063ae69d25b791922f88ae05` (#336), vor der Freigabe erneut geprüft; Schritt 3 prüft es vor dem Push |
 | Freigaben | [Übersicht](release-uebersicht.md) |
 | Beschreibung | [pr-369-beschreibung.md](pr-369-beschreibung.md) |
 

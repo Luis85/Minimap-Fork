@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T16:03:10Z",
+  "updated": "2026-12-25T16:57:33Z",
   "state": "wartet",
   "doing": "wartet auf den gemeinsamen Commit für den ersten Meilenstein des Umbaus; der des App-Rahmens ist freigegeben",
   "packages": [
@@ -87,8 +87,8 @@
   "findings": [],
   "questions": [],
   "handover": [
-    "M1 App-Rahmen: freigegeben auf 1e693326d; Übergabe erst nach #369 und Abgleich mit main (REL-63, REL-77).",
-    "M1 Umbau: 15 Urteile auf 683a70344 sind überholt; neu prüfen auf dem Commit unter cut in merge.json, am Unterschied zu 683a70344.",
+    "M1 App-Rahmen: freigegeben auf 1e693326d; Übergabe erst nach #369 und Abgleich mit main (REL-63, REL-77; dazu #284 und #336).",
+    "M1 Umbau: 15 Urteile auf 683a70344 sind überholt; neu prüfen auf dem Commit unter cut in merge.json (nach dem Merge von #336, nicht d26c234ad), am Unterschied zu 683a70344.",
     "Vor der Übergabe auf genau diesem Commit: check:push, Tests zu den Dokumenten, main enthalten, keine Laufdateien, API-Fassung und ADR-Nummern nicht doppelt.",
     "Kein Push ins Hauptprojekt (Nutzer, 25.12.): Eine lokale Sitzung überträgt nach uebertrag-369.md.",
     "Danach: pr-369/freigegeben anlegen, Commit und Prüfergebnisse eintragen, Trockenprobe mit frischem Klon.",
