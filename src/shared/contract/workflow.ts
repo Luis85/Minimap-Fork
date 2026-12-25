@@ -317,6 +317,8 @@ export const workflow = {
   createTicket: request('workflow.create-ticket', {
     in: v.object({
       ...newTicketFields,
+      /** `null`: ohne Feature, dann im Feature „Ohne Feature“ (releases/09). */
+      feature: v.nullable(newTicketFields.feature),
       /** Die Angaben eines Bugs: je ein Abschnitt im Ticket, dazu Kriterien für die Behebung. */
       bug: v.optional(v.object({ actual: text(5_000), expected: text(5_000), steps: text(5_000) })),
       /** Nur mit `bug`: Bilder für „Was passiert“, etwa Screenshots (workflow-board/42). */

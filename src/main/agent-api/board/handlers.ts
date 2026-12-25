@@ -133,19 +133,17 @@ export function boardHandlers({ board }: BoardHandlerParts) {
   const create: OperationHandler<typeof boardCreateTicket> = {
     scope: callerScope,
     async run({ caller: { environment }, input }) {
-      // Nur in ein Feature des Boards: In einem anderen Ordner (etwa dem der Ideen) sähe das Ticket niemand. Ohne
-      // Angabe findet der Dienst das Feature „Ohne Feature“ oder legt es an (`null`, wie im Fenster).
+      // Nur in ein Feature des Boards: In einem anderen Ordner (etwa dem der Ideen) sähe das Ticket niemand.
       const { snapshot, worktreesKnown } = await board.read(environment)
       if (snapshot.problem) return { reason: 'board-unavailable' }
-      const { feature: named = null } = input
-      if (named !== null && !snapshot.features.some(({ id }) => id === named)) return { reason: 'not-found' }
-      const made = await board.create(environment, { ...input, feature: named })
+      if (!snapshot.features.some(({ id }) => id === input.feature)) return { reason: 'not-found' }
+      const made = await board.create(environment, input)
       const read = () => board.read(environment)
       if (made.kind !== 'created') return { reason: await creationRefusal(made, read) }
       const after = await read()
       const ticket = after.snapshot.tickets.find(({ path }) => path === made.path)
-      const { feature = '', number = '' } = ticketLocation(made.path) ?? {}
-      const value = { ticket: made.path, feature, number, worktreesKnown }
+      const number = ticketLocation(made.path)?.number ?? ''
+      const value = { ticket: made.path, feature: input.feature, number, worktreesKnown }
       return { ok: true, value: { ...value, ...(ticket && { revision: ticket.hash }) } }
     }
   }

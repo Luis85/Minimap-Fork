@@ -6,13 +6,10 @@
 import * as v from 'valibot'
 import { oneLine } from '../text-shape'
 
-/** Der Ordnername eines Features. */
-export const featureName = v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))
-
 /** Die Felder, die jedes neue Ticket trägt. Als Felder, nicht als Objekt: Wer sie nutzt, wählt `object` oder `strictObject`. */
 export const newTicketFields = {
-  /** `null`: ohne Feature, dann im Feature „Ohne Feature“ (releases/09). */
-  feature: v.nullable(featureName),
+  /** Der Ordnername des Features. „Ohne Feature“ kennt bisher nur der Vertrag des Fensters. */
+  feature: v.pipe(v.string(), v.nonEmpty(), v.maxLength(200)),
   title: v.pipe(
     v.string(),
     v.trim(),

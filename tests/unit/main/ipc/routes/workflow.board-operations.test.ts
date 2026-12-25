@@ -18,8 +18,6 @@ const READY = '.scratch/terminal/issues/04-grundlage.md'
 const UNCLEAR = '.scratch/agent-inbox/issues/03-spike.md'
 const CLOSED = '.scratch/sessions/issues/28-uebergaenge.md'
 const NEW = { feature: 'terminal', title: '  Größe & Maß  ', type: 'task', description: 'Eine Zeile.\n\n- Punkt ä' }
-/** Ohne Feature; im Fenster heißt das `feature: null`. */
-const { feature: _feature, ...LOOSE } = NEW
 
 let temp: string
 beforeEach(async () => {
@@ -153,45 +151,23 @@ describe('board.create-ticket', () => {
     expect((await readFile(join(a, path))).equals(await readFile(join(b, path)))).toBe(true)
   })
 
-  it('ohne feature geht es ins Feature „Ohne Feature“: dieselben Dateien wie das Fenster, lesbar und verschiebbar', async () => {
-    const [a, b] = [await project('a'), await project('b')]
-    const operation = setup(a)
-    const window = setup(b)
-    const spec = '.scratch/ohne-feature/spec.md'
-    for (const number of ['01', '02']) {
-      const path = `.scratch/ohne-feature/issues/${number}-groesse-mass.md`
-      expect(await window.route.call(workflow.createTicket, { ...NEW, feature: null }, window.page)).toEqual({
-        kind: 'created',
-        path
-      })
-      expect(await operation.ask('board.create-ticket', LOOSE)).toEqual({
-        ok: true,
-        value: {
-          ticket: path,
-          feature: 'ohne-feature',
-          number,
-          revision: await window.revisionOf(path),
-          worktreesKnown: false
-        }
-      })
-      for (const file of [spec, path])
-        expect((await readFile(join(a, file))).equals(await readFile(join(b, file))), file).toBe(true)
-    }
-    const { features, tickets } = await operation.show({ feature: 'ohne-feature' })
-    expect(features.map(({ id }) => id)).toEqual(['ohne-feature'])
-    expect(tickets).toHaveLength(2)
-    expect(await operation.move(tickets[0]!.ticket, { status: 'ready-for-human' })).toMatchObject({ ok: true })
+  it('verlangt ein Feature: „Ohne Feature“ kennt vorerst nur das Fenster', async () => {
+    const { ask, show } = setup(await project())
+    const { feature: _feature, ...without } = NEW
+    for (const input of [without, { ...NEW, feature: null }])
+      expect(await ask('board.create-ticket', input)).toMatchObject({ reason: 'invalid-input' })
+    expect((await show()).features.map(({ id }) => id)).not.toContain('ohne-feature')
   })
 
-  it('ohne feature nennt es denselben Grund, wenn der Ordner der Tickets fehlt oder nichts zu schreiben ist', async () => {
-    const empty = absolutePath('/leer')
-    expect(await setup(empty, { files: memoryFiles({}) }).ask('board.create-ticket', LOOSE)).toEqual({
-      reason: 'board-unavailable'
-    })
-    const files = memoryFiles({ [READY]: '# 04: A' })
-    files.createExclusive = async () => ({ reason: 'no-space' })
-    expect(await setup(absolutePath('/voll'), { files }).ask('board.create-ticket', LOOSE)).toEqual({
-      reason: 'write-failed'
+  it('liest und verschiebt ein Ticket ohne Feature aus dem Fenster wie jedes andere und legt weitere daneben an', async () => {
+    const { ask, route, page, show, move } = setup(await project())
+    const path = '.scratch/ohne-feature/issues/01-groesse-mass.md'
+    expect(await route.call(workflow.createTicket, { ...NEW, feature: null }, page)).toEqual({ kind: 'created', path })
+    expect((await show({ feature: 'ohne-feature' })).tickets.map(({ ticket }) => ticket)).toEqual([path])
+    expect(await move(path, { status: 'ready-for-human' })).toMatchObject({ ok: true })
+    expect(await ask('board.create-ticket', { ...NEW, feature: 'ohne-feature' })).toMatchObject({
+      ok: true,
+      value: { feature: 'ohne-feature', number: '02' }
     })
   })
 
