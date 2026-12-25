@@ -26,7 +26,7 @@ import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
 import { WindowPart, type ConnectionScopes } from '../../page/connection-scope'
 import type { EnvironmentFiles } from '../../ports/environment-files'
-import type { AgentOperationParts } from './agent-operations'
+import { routeOperationStreams, type AgentOperationParts } from './agent-operations'
 import { routeView } from './view'
 
 /**
@@ -85,14 +85,16 @@ export function routeApp(router: AppRouter, dependencies: AppRouteDependencies):
   const layoutWriters = new WindowPart<LayoutWriter>()
   const { layouts, files, workspaceLibrary } = dependencies
   // Was das Fenster zeigt (agenten-zugriff/05): ein eigener Bereich des Vertrags, aber eine Sache des Fensters.
+  const operations = { gate: dependencies.agentGate, registry, scopeOf: dependencies.scopes.scopeOf }
   const view = routeView(
     router,
     {
       changed: (sender, report) => registry.reportView(sender, report),
       steered: (sender, answer) => registry.answerSteering(sender, answer)
     },
-    { gate: dependencies.agentGate, registry, scopeOf: dependencies.scopes.scopeOf }
+    operations
   )
+  const streams = routeOperationStreams(router, operations)
 
   const area = router.area(app, {
     claudeStatus: () => claude.status(),
@@ -170,6 +172,7 @@ export function routeApp(router: AppRouter, dependencies: AppRouteDependencies):
     dispose: () => {
       area.dispose()
       view.dispose()
+      streams.dispose()
     }
   }
 }

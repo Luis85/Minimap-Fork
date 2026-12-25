@@ -35,6 +35,7 @@ import { prompts } from './prompts'
 import { cliCalls } from './cli-calls'
 import { templateVariables } from './template-variables'
 import { providers } from './providers'
+import { operationStreams } from './operation-streams'
 import { outsideImport } from './outside-import'
 import { recent } from './recent'
 import { sandbox } from './sandbox'
@@ -104,6 +105,7 @@ const coreContract = {
   outsideImport,
   recent,
   view,
+  operationStreams,
   whiteboards,
   agentAccess,
   agentDoor,

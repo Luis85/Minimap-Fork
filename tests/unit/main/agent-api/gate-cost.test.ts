@@ -38,7 +38,7 @@ it('das Tor kostet einen Aufruf aus dem Fenster im Median höchstens 5 ms', asyn
     const request = { caller: owner, input: {}, signal }
     const target = await scope(request)
     if ('reason' in target) return target
-    return run(request)
+    return run({ ...request, scope: target })
   }
   const throughGate = () => gate.forWindow.answer({ operation: 'view.show', caller: owner, input: {} })
   const timed = async (call: () => Promise<object>) => {

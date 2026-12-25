@@ -1,6 +1,7 @@
 /**
  * Das Fenster als Aufrufer der Agenten-API (agenten-zugriff/43, E84, E86): Ein Eintrag des Vertrags, der auf eine
  * Operation des Katalogs zeigt (`operationRequest`), geht durch dasselbe Tor und zum selben Handler wie CLI und MCP.
+ * Einen Strom abonniert es über `routeOperationStreams`.
  *
  * Nur hier entsteht ein `owner`, aus der Verbindung des Fensters und seiner Umgebung im Register der Fenster, nie aus
  * einer Eingabe (`tests/lint/besitzer-nur-aus-dem-fenster.test.ts`). Das ganze Fenster ist der Nutzer, samt dem Code der
@@ -11,11 +12,15 @@ import * as v from 'valibot'
 import type { AgentCall } from '../../../shared/agent-api/define-operation'
 import type { Owner } from '../../../shared/agent-api/caller'
 import type { OperationAnswer, OperationRequestEntry } from '../../../shared/contract/operation-request'
-import type { AgentApiGate } from '../../agent-api'
-import type { ConnectionScope, ScopeOf } from '../../page/connection-scope'
+import { operationStreams } from '../../../shared/contract/operation-streams'
+import { untilAborted } from '../../../shared/util/until-aborted'
+import type { AgentApiGate, StreamElement } from '../../agent-api'
+import { WindowPart, type ConnectionScope, type ScopeOf } from '../../page/connection-scope'
+import { publish } from '../../page/publish'
 import type { WindowConnection } from '../../ports/connection'
 import type { Disposable } from '../../ports/disposable'
 import type { WindowRegistry } from '../../ports/window-registry'
+import type { AppRouter } from '../sender'
 
 export interface AgentOperationParts {
   /** Das Tor für ein Fenster; der Schalter `mcpServerMinimap` gilt ihm nicht, er gilt Tür und Server. */
@@ -53,6 +58,112 @@ export function askGate<Op extends AgentCall>(parts: AgentOperationParts, entry:
       return read.success ? read.output : failed
     } finally {
       open.dispose()
+    }
+  }
+}
+
+/** So viele Ströme hat ein Fenster höchstens zugleich, auch solche, die gerade erst öffnen. */
+const MOST_STREAMS = 32
+
+/** Ein Abonnement eines Fensters, vom Eintreffen der Anfrage bis zu seinem letzten Element. */
+interface WindowStream {
+  /** Bricht ab, sobald das Fenster abbestellt oder weg ist. */
+  readonly signal: AbortSignal
+  /** Wartet auf das nächste `taken`, höchstens bis zum Abbruch. */
+  whenTaken(): Promise<void>
+  taken(): void
+  /** Bestellt ab; es zählt noch, bis sein letztes Element hinaus ist. */
+  cancel(): void
+  /** Zu Ende: Die Kennung ist wieder frei. */
+  release(): void
+}
+
+/** Die Abonnements eines Fensters; mit ihm brechen alle ab. */
+class WindowStreams implements Disposable {
+  private readonly open = new Map<string, WindowStream>()
+
+  find(subscription: string): WindowStream | undefined {
+    return this.open.get(subscription)
+  }
+
+  /** Belegt die Kennung, bevor das Tor antwortet: Was währenddessen endet oder abbestellt, findet sie schon. */
+  start(subscription: string): WindowStream | { reason: 'invalid-input' | 'too-many-streams' } {
+    if (this.open.has(subscription)) return { reason: 'invalid-input' }
+    if (this.open.size >= MOST_STREAMS) return { reason: 'too-many-streams' }
+    const gone = new AbortController()
+    let taken = (): void => undefined
+    const stream: WindowStream = {
+      signal: gone.signal,
+      whenTaken: () => untilAborted(new Promise<void>((resolve) => (taken = resolve)), gone.signal, undefined),
+      taken: () => taken(),
+      cancel: () => gone.abort(),
+      release: () => {
+        gone.abort()
+        this.open.delete(subscription)
+      }
+    }
+    this.open.set(subscription, stream)
+    return stream
+  }
+
+  dispose(): void {
+    for (const stream of this.open.values()) stream.cancel()
+  }
+}
+
+/** Gibt einen Strom an sein Fenster weiter, ein Element nach dem anderen; an eine neu geladene Seite geht nichts. */
+async function passOn(
+  elements: AsyncIterable<StreamElement>,
+  stream: WindowStream,
+  emit: (element: StreamElement) => void
+): Promise<void> {
+  try {
+    for await (const element of elements) {
+      const taken = stream.whenTaken()
+      emit(element)
+      if ('ended' in element || 'reason' in element) return
+      await taken
+    }
+  } catch {
+    emit(failed)
+  } finally {
+    stream.release()
+  }
+}
+
+/** Die Ströme des Katalogs für Fenster (`operationStreams`), jeder als `owner` am Tor. */
+export function routeOperationStreams(router: AppRouter, parts: AgentOperationParts): Disposable {
+  const windows = new WindowPart<WindowStreams>()
+  /** Nur unter den Abonnements des Absenders: Das eines anderen Fensters findet es nie. */
+  const streamOf = (sender: WindowConnection, subscription: string) =>
+    windows.find(parts.scopeOf(sender))?.find(subscription)
+
+  const area = router.area(operationStreams, {
+    async subscribe({ subscription, operation, input }, sender) {
+      const caller = windowCaller(parts, sender)
+      if ('reason' in caller) return caller
+      const scope = parts.scopeOf(sender)
+      const stream = windows.of(scope, () => new WindowStreams()).start(subscription)
+      if ('reason' in stream) return stream
+      // Die Seite kann schon weg sein, bevor es ihren Bereich gab; dann bräche sonst niemand ab.
+      if (!scope.alive) stream.cancel()
+      const elements = await parts.gate.subscribe({ operation, caller, input, signal: stream.signal })
+      if ('reason' in elements) {
+        stream.release()
+        return { reason: elements.reason }
+      }
+      void passOn(elements, stream, (element) => {
+        if (scope.alive) publish(sender, operationStreams.element, { subscription, element })
+      })
+      return { ok: true }
+    },
+    taken: ({ subscription }, sender) => streamOf(sender, subscription)?.taken(),
+    unsubscribe: ({ subscription }, sender) => streamOf(sender, subscription)?.cancel()
+  })
+  return {
+    dispose: () => {
+      area.dispose()
+      windows.dispose()
     }
   }
 }
