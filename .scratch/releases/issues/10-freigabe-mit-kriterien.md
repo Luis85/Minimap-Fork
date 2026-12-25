@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 10: Freigabe mit Kriterien
@@ -46,10 +46,15 @@ Wartet auf 08 nur wegen der gemeinsamen Seite eines Releases.
   - Beleg: test · tests/unit/shared/i18n/i18n.test.ts › Katalog › Englisch hat dieselben Einträge wie Deutsch · 64486a380
   - Beleg: test · tests/lint/feste-texte.test.ts › Fester Text an der Oberfläche › kommt nur aus dem Katalog · 64486a380
   - Beleg: manuell · Katalogdateien `releases.ts` (de, en) gelesen: keine Erklärtexte · 64486a380
-- [ ] „Veröffentlichen …“ nennt die Summe der Freigabekriterien („2 von 5 Kriterien erfüllt“) und listet die nicht erfüllten mit Stand als Wort; es sperrt nicht, und ohne Kriterien steht nichts da (D29).
+- [x] „Veröffentlichen …“ nennt die Summe der Freigabekriterien („2 von 5 Kriterien erfüllt“) und listet die nicht erfüllten mit Stand als Wort; es sperrt nicht, und ohne Kriterien steht nichts da (D29).
   - Prüfung: standard · Komponententest des Dialogs mit offenen, mit nur erfüllten und ohne Kriterien; Bild des Dialogs · manual
-- [ ] Der Reiter ist in der echten App gegen den Clickdummy geprüft.
+  - Beleg: test · tests/unit/renderer/src/components/workflow/releases/PublishReleaseDialog.test.ts › Die Freigabekriterien (D29) › nennt die Summe und nur die nicht erfüllten, je mit Ticket und Stand als Wort, nur zu lesen · f8a61044f
+  - Beleg: test · tests/unit/renderer/src/components/workflow/releases/PublishReleaseDialog.test.ts › Die Freigabekriterien (D29) › sperrt nicht: Mit offenen Kriterien wird genauso veröffentlicht · f8a61044f
+  - Beleg: screenshot · ![Dialog Veröffentlichen mit offenen Freigabekriterien](assets/10-freigabe-mit-kriterien-3.png) · f8a61044f
+- [x] Der Reiter ist in der echten App gegen den Clickdummy geprüft.
   - Prüfung: review · Screenshot unter `## Comments` · manual
+  - Beleg: screenshot · ![Reiter Freigabe bei 1280 px](assets/10-freigabe-mit-kriterien-1.png) · 129982e1b
+  - Beleg: screenshot · ![Reiter Freigabe bei 1030 px](assets/10-freigabe-mit-kriterien-2.png) · 129982e1b
 - [x] `npm run check:fast`, `npm run quality:change` und die CI des Pull Requests sind grün.
   - Prüfung: standard · grüner CI-Lauf des Commits unter `## Comments` · manual
   - Beleg: befehl · `npm run check:fast -- 893375eb1`: 250 Tests bestanden · 129982e1b
@@ -62,3 +67,4 @@ Wartet auf 08 nur wegen der gemeinsamen Seite eines Releases.
 - 2026-12-25 · gebaut in Welle 8 (Commits 6152cc6b2, 868821069, 8a340d99f, 780600de4), Prüfung am Ende. Auf 780600de4 grün: `quality:change`, `check:push -- --voll`; `check:fast -- 60d64557c` grün auf 8a340d99f (danach nur ein Katalogtext), auf 780600de4 vier rote Tests in `ollama/loop.test.ts` und `agent-inbox/mcp.test.ts` (fremd, allein wiederholt grün). Live geprüft bei 1280 und 1030 px (abhaken, entfernen, hinzufügen, Diff, speichern), Bilder noch nicht im Ticket. Reiterleiste `ReleaseTabs` (Schlüssel, Text, Zahl der offenen), Dialogart `add-criterion`. Abweichungen vom Clickdummy: am Reiter die Zahl der offenen statt „5/7“; „Freigabe“ auch an abgeschlossenen Releases, nur zu lesen; je Kriterium ein Knopf zum Entfernen; Kennung vor dem Titel; „nicht gefunden“ mit Warnsymbol. Entscheidungen: ein Diff je Seite (Name, Datum, Status, Kriterien); abgesagt nur zu lesen; bei Änderung von außen bleiben fremde Änderungen an `criteria`; gleiches Kriterium nicht doppelt; Ticketsuche höchstens 50 Treffer. Zu wissen: von Hand geschriebene ungültige Einträge in `criteria` fallen beim Speichern weg (der Diff zeigt es). Offen: keine Journey, Bilder ins Ticket, CI.
 - 2026-12-25 · Übrige Kriterien auf 64486a380 belegt (CI-Lauf [51798102963](https://github.com/MichaelKayos/Minimap/actions/runs/51798102963) des Entwurfs-PR 284, „Entwurf grün“). Offen, wartet auf die Entscheidung des Nutzers: Kriterium 7 (der Reiter trägt die Zahl der offenen, der Clickdummy „5/7“).
 - 2026-12-25 · Der Nutzer hat entschieden (D29, D31): Der Dialog „Veröffentlichen …“ nennt die Kriterien, ohne zu sperren (neues Kriterium); der Reiter trägt die Zahl der offenen, nicht „5/7“ wie im Clickdummy.
+- 2026-12-25 · D29 gebaut (f8a61044f), beide offenen Kriterien belegt (CI-Lauf des Entwurfs „Entwurf grün“ auf 77966729a). Weitere Tests zu D29: „nennt nur die Summe, wenn alle erfüllt sind“, „schweigt ohne Kriterien“. Abweichungen vom Clickdummy: Zahl der offenen am Reiter (D31), „2 von 5 erfüllt“ als Summe, ein Knopf zum Entfernen je Zeile. Die Reiter „Freigabe“ und „Meldungen“ eines veröffentlichten Releases zeigen weiter den lebendigen Stand der Tickets; D30 betrifft nur den Fortschritt.

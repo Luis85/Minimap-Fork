@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 11: Release Notes
@@ -40,8 +40,11 @@ Wartet auf 10 nur wegen der gemeinsamen Seite eines Releases.
   - Beleg: test · tests/unit/shared/i18n/i18n.test.ts › Katalog › Englisch hat dieselben Einträge wie Deutsch · 64486a380
   - Beleg: test · tests/lint/feste-texte.test.ts › Fester Text an der Oberfläche › kommt nur aus dem Katalog · 64486a380
   - Beleg: manuell · Katalogdateien `releases.ts` (de, en) gelesen: keine Erklärtexte · 64486a380
-- [ ] Der Reiter ist in der echten App gegen den Clickdummy geprüft.
+- [x] Der Reiter ist in der echten App gegen den Clickdummy geprüft.
   - Prüfung: review · Screenshot unter `## Comments` · manual
+  - Beleg: screenshot · ![Release Notes mit Text bei 1280 px](assets/11-release-notes-1.png) · f8a61044f
+  - Beleg: screenshot · ![Release Notes ohne Text bei 1280 px](assets/11-release-notes-2.png) · 129982e1b
+  - Beleg: screenshot · ![Release Notes mit Text bei 1030 px](assets/11-release-notes-3.png) · f8a61044f
 - [x] `npm run check:fast`, `npm run quality:change` und die CI des Pull Requests sind grün.
   - Prüfung: standard · grüner CI-Lauf des Commits unter `## Comments` · manual
   - Beleg: befehl · `npm run check:fast -- 893375eb1`: 250 Tests bestanden · 129982e1b
@@ -53,3 +56,4 @@ Wartet auf 10 nur wegen der gemeinsamen Seite eines Releases.
 - 2026-12-24 · Geschnitten nach Runde 1 des Clickdummys (D14 bis D28); vom Nutzer zum Bau freigegeben („Alles Baubare“).
 - 2026-12-25 · gebaut in Welle 9 (Commits f6ea48d15, 691655649, 6ccebbb70), Prüfung am Ende. Auf 6ccebbb70 grün: `check:fast -- 5ed53d00c` (23068 bestanden), `quality:change`, `check:push -- --voll` (Einstieg unverändert 362.246 Bytes). Live geprüft auf 691655649 bei 1280 und 1030 px an einem offenen und einem veröffentlichten Release (`git diff` im Beispielordner zeigt nur den Abschnitt), Bilder noch nicht im Ticket. Dialogart `release-notes`; der Bereich der Reiter liegt jetzt in `ReleasePanel.vue`. Nebenbei: `ReleaseDiffDialog` faltet lange Dateien auf die Änderung (gilt auch für Speichern, Planungsfläche, Veröffentlichen). Abweichungen vom Clickdummy: kein „Entwurf“, kein „aus n erledigten Tickets“, kein „Noch keine Release Notes“ (ohne Abschnitt nur der Knopf); „Neu erzeugen …“ auch am veröffentlichten Release. Entscheidungen: nach dem Veröffentlichen zählt jedes auffindbare Ticket aus `shipped`, auch ein wieder offenes; leerer oder gleicher Entwurf zeigt „Keine Änderung“ und schreibt nichts; ein Abschnitt ohne Text gilt als fehlend; auch am abgesagten Release möglich; Tickettitel unverändert (Markdown darin wirkt). Offen: 6ccebbb70 nicht noch einmal live angesehen, Bilder ins Ticket, CI.
 - 2026-12-25 · Übrige Kriterien auf 64486a380 belegt (CI-Lauf [51798102963](https://github.com/MichaelKayos/Minimap/actions/runs/51798102963) des Entwurfs-PR 284, „Entwurf grün“). Offen, wartet auf die Entscheidung des Nutzers: Kriterium 6 (ohne Abschnitt steht nur der Knopf, anders als im Clickdummy). Ein abgesagtes Release ohne Abschnitt zeigt „Keine Release Notes“ statt des Knopfs.
+- 2026-12-25 · Gegen den Clickdummy geprüft (CI-Lauf des Entwurfs „Entwurf grün“ auf 77966729a), mit zwei Abweichungen, die der Nutzer nicht eigens entschieden hat: Die Zeile „Entwurf · aus n erledigten Tickets · Datei“ über dem Text fehlt, und ohne Abschnitt steht nur der Knopf (so verlangt es das zweite Kriterium). Weiteres Bild: `assets/11-release-notes-4.png` (ohne Text, 1030 px). Ein abgesagtes Release ohne Abschnitt zeigt „Keine Release Notes“ statt des Knopfs.
