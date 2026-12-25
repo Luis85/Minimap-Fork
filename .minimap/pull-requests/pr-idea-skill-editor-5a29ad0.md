@@ -97,7 +97,11 @@ github:
 
 ## Offen
 
-1. Was protokolliert die Antigravity CLI (Gemini) über Skills? Braucht einen Lauf mit Google-Konto; blockiert kein Ticket.
+Pausiert am 25.12.2026, Umsetzung noch nicht begonnen. Wiedereinstieg: `.scratch/skills/spec.md`, Abschnitt „Wieder einsteigen“.
+
+1. Wie geht es weiter? Vorschlag: zuerst Übersicht, Editor, Notizen und Nutzung bauen (05, 06, 13, 12), dann in der App ausprobieren.
+2. Den Branch auf den Stand des Ursprungsprojekts bringen, bevor Code entsteht (316 Commits zurück).
+3. Was protokolliert die Antigravity CLI (Gemini) über Skills? Braucht einen Lauf mit Google-Konto; blockiert kein Ticket.
 
 ## Änderungen
 

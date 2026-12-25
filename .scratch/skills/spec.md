@@ -8,7 +8,7 @@ epic: "agentic-development"
 
 Während der Arbeit legt der Agent Skills an, um Aufgaben zu automatisieren. Verbessert werden sie später gezielt vom Menschen. Dafür bekommt Minimap eine eigene Editor-Ansicht und eine Übersicht.
 
-**Stand 25. Dezember 2026.** Ideation abgeschlossen, Clickdummy abgenommen. Ausgangsidee und Situation: [Ideennotiz](../../.minimap/ideas/pr-idea-skill-editor-5a29ad0.md).
+**Stand 25. Dezember 2026.** Ideation abgeschlossen, Clickdummy abgenommen, Umsetzung noch nicht begonnen. Ausgangsidee und Situation: [Ideennotiz](../../.minimap/ideas/pr-idea-skill-editor-5a29ad0.md).
 
 ## Woran ein Skill gemessen wird
 
@@ -53,6 +53,12 @@ Während der Arbeit legt der Agent Skills an, um Aufgaben zu automatisieren. Ver
 4. **Workflow-Skills:** [11 Vom Workflow lösen](issues/11-vom-workflow-loesen.md)
 
 Vorlage: [04 Clickdummy](issues/04-clickdummy.md).
+
+### Wieder einsteigen
+
+1. Über das Vorgehen entscheiden. Vorschlag: zuerst nur Schritt 1 mit `/implement-feature`, dann in der App ausprobieren. Andere Wege: alles am Stück oder Übergabe mit `/ready-for-orchestrator`.
+2. Den Fork und den Branch auf den Stand des Ursprungsprojekts bringen; am 25. Dezember 2026 lag er 316 Commits zurück.
+3. Die Tickets 01, 02 und 04 schließen (nur der Nutzer); 05 wartet auf 04.
 
 ## Offen
 
