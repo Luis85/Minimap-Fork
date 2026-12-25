@@ -24,8 +24,8 @@ import { localEvents } from '@src/main/page/local-events'
 import { createSessionOwnership } from '@src/main/providers'
 import type { AccountHold } from '@src/main/ports/unattended-account'
 import * as v from 'valibot'
-import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import { agentIdSchema, type Caller } from '@src/shared/agent-api/caller'
+import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import type { SessionServerCommand } from '@src/shared/agent-api/session-server'
 import { SHIPPED_AGENT_ID } from '@src/shared/agent-profiles/shipped-agent'
 import { absolutePath, eventIdOf } from '@src/shared/brands'
@@ -37,7 +37,7 @@ import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { memoryTokenFile } from '@tests/fakes/mcp-endpoint'
-import { fakeViewWindows } from '@tests/fakes/views'
+import { fakeViewWindows, noShow } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 
 const root = absolutePath('/projects/demo')
@@ -56,8 +56,11 @@ function door() {
     preGranted: () => ({})
   })
   const gate = createAgentApiGate({
-    operations: AGENT_OPERATIONS,
-    handlers: agentApiHandlers({ views: windows.views, capture, ecsModel: noEcsModel, autopilots: noProposals }),
+    operations: KERNEL_OPERATIONS,
+    handlers: agentApiHandlers({
+      ...noShow,
+      ...{ views: windows.views, capture, ecsModel: noEcsModel, autopilots: noProposals }
+    }),
     access
   })
   const answer = vi.spyOn(gate, 'answer')

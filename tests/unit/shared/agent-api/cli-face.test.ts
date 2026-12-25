@@ -11,6 +11,7 @@ import {
   cliHelp,
   cliLanguage,
   cliOutput,
+  cliWordsOf,
   exitCodeOf,
   kebabOf,
   parseCli
@@ -19,15 +20,14 @@ import {
   AGENT_API_REASONS,
   AGENT_API_VERSION,
   defineOperation,
+  toolNameOf,
   type AgentOperation
 } from '@src/shared/agent-api/define-operation'
 import { refusedReply } from '@src/shared/agent-api/door-frames'
-import { toolNameOf } from '@src/shared/agent-api/mcp-face'
-import { messagesFor } from '@src/shared/i18n'
 import { EXAMPLE_OPERATIONS } from '@tests/support/agent-api-example'
 
-const de = messagesFor('de').agentCli
-const en = messagesFor('en').agentCli
+const de = cliWordsOf('de')
+const en = cliWordsOf('en')
 
 const shown = defineOperation({
   id: 'view.show-more',
@@ -42,7 +42,7 @@ const shown = defineOperation({
     pick: v.optional(v.array(v.string()))
   }),
   output: v.object({}),
-  reasons: [],
+  reasons: {},
   description: 'Shows more.'
 })
 const CATALOG = [...EXAMPLE_OPERATIONS, shown] as const
@@ -55,7 +55,7 @@ const snap = defineOperation({
   image: true,
   input: v.object({}),
   output: v.object({}),
-  reasons: [],
+  reasons: {},
   description: 'Takes a picture.'
 })
 const REAL: readonly AgentOperation[] = AGENT_OPERATIONS
@@ -207,7 +207,7 @@ describe('Ausgabe', () => {
       {
         "exitCode": 0,
         "stderr": "",
-        "stdout": "{"apiVersion":"1.3","ok":true,"result":{"said":"hi"}}
+        "stdout": "{"apiVersion":"1.6","ok":true,"result":{"said":"hi"}}
       ",
       }
     `)
@@ -215,7 +215,7 @@ describe('Ausgabe', () => {
       {
         "exitCode": 4,
         "stderr": "",
-        "stdout": "{"apiVersion":"1.3","ok":false,"reason":"window-hidden"}
+        "stdout": "{"apiVersion":"1.6","ok":false,"reason":"window-hidden"}
       ",
       }
     `)
@@ -277,7 +277,10 @@ describe('Ausgabe', () => {
   })
 
   it('jeder allgemeine Grund und jeder Grund einer Operation hat ein Wort in beiden Sprachen', () => {
-    const reasons = new Set<string>([...AGENT_API_REASONS, ...REAL.flatMap((operation) => [...operation.reasons])])
+    const reasons = new Set<string>([
+      ...AGENT_API_REASONS,
+      ...REAL.flatMap((operation) => Object.keys(operation.reasons))
+    ])
     const words: readonly Readonly<Partial<Record<string, string>>>[] = [de.reasons, en.reasons]
     for (const reason of reasons) for (const language of words) expect(language[reason], reason).toBeTruthy()
     expect(Object.keys(en.reasons).sort()).toEqual(Object.keys(de.reasons).sort())

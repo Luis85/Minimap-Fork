@@ -115,8 +115,6 @@ it('sendet Anweisungen als Text über stdin, lässt die CLI-Rechte unverändert 
     environmentFiles,
     undefined,
     undefined,
-    undefined,
-    undefined,
     cliCallsOver(print)
   )
   const auth = await provider.connection()

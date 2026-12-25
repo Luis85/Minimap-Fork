@@ -164,12 +164,12 @@ Regeln (Vorbild Prüftab, design-studio/20):
 - **Name des Clients ist unbelegt:** `clientInfo` nennt der Client selbst. Jedes Programm mit dem Token kann sich „Claude Code“ nennen. Die Rückfrage zeigt deshalb auch Ordner und Zeit des Verbindens und bindet den Zugriff an die eine MCP-Sitzung, nicht an den Namen.
 - **Läuft ab:** Vorgabe 15 Minuten für Sehen und Steuern, Ansicht bis zum Ende der Identität (E4).
 - **Sichtbar und widerrufbar:** In der Statusleiste steht als Wort, wer gerade sieht oder steuert („Claude Code sieht mit“, „Codex steuert“). Ein Klick zeigt die Liste mit „Beenden“. Dieselbe Liste steht in der Überwachung der Gruppe „MCP-Server“. Jeder Blick und jede Aktion steht im Verlauf der Aufrufe.
-- **Nutzer hat Vorrang:** Während Steuern unterbricht jede Eingabe des Nutzers im Fenster den Zugriff für eine kurze Zeit (Grund `user-active`), wie die Übernahme bei Skydive. Der Agent wartet oder fragt erneut.
+- **Nutzer hat Vorrang:** Während Steuern unterbricht jede Eingabe des Nutzers im Fenster den Zugriff für eine kurze Zeit (Grund `user-active`), wie die Übernahme bei Skydive. Der Agent wartet oder fragt erneut. Gebaut mit Ticket 10 ist der leise Vorschlag nach E5 statt `user-active`; der Grund bleibt im Katalog, kein Handler meldet ihn.
 - **Geschlossene Gründe:** `no-access`, `access-pending`, `access-expired`, `access-revoked`, `outside-scope` (Datei außerhalb, Fenster einer anderen Umgebung), `no-window`, `window-hidden`, `capture-failed`, `user-active`, `app-not-running`.
 
 ### Ruhige Oberfläche
 
-- Eine Aktion des Agenten wechselt die Ansicht nur, wenn das Fenster nicht gerade den Fokus mit Eingabe hat (E5). Sonst erscheint sie als leiser Vorschlag („Codex möchte öffnen: Board · sessions“) mit „Öffnen“.
+- Eine Aktion des Agenten wechselt die Ansicht nur, wenn das Fenster nicht gerade den Fokus mit Eingabe hat (E5). Sonst erscheint sie als leiser Vorschlag („Codex möchte öffnen: Board · sessions“) mit „Öffnen“. Als Eingabe zählt auch, was der Nutzer in den letzten zwei Sekunden mit Zeiger, Rad oder Tasten tat.
 - Keine Systemmeldung, kein Ton, kein Blinken. Der Zustand steht als Wort in der Statusleiste.
 - Ein Rahmen um das Fenster beim Steuern (wie bei Skydive) ist eine Option für den Clickdummy (04), keine Vorgabe.
 

@@ -1,17 +1,20 @@
 // Der Bericht zur Spur eines Plans: gibt jeder Lücke ihre Wörter und schreibt alles für das Terminal. Gelesen und geprüft
 // wird mit den Modulen der App (`plan-trace.ts` und `plan-gaps.ts` in src/shared/workflow/). Schreibt nichts.
 
+/** Eine einzelne Kennung; sonst ist `subject` ein Bereich, wie er im Ticket steht, und trifft vielleicht nur zum Teil zu. */
+const isSingleId = (subject) => /^A\d+$/u.test(subject)
+
 /** Je Art einer Lücke, was dem Ort fehlt. */
 const words = {
   abschnitt: ({ subject }) => `${subject} ${subject === 'Anforderungen' ? 'fehlen' : 'fehlt'}`,
   doppelt: () => 'kommt mehrfach vor',
-  gestrichen: ({ subject }) => `nennt die gestrichene ${subject}`,
+  gestrichen: ({ subject }) =>
+    isSingleId(subject) ? `nennt die gestrichene ${subject}` : `nennt im Bereich ${subject} gestrichene Kennungen`,
   quelle: () => 'hat keine Quelle',
   rang: () => 'hat keinen Rang (muss, soll, kann)',
   ticket: () => 'hat kein Ticket',
-  // Ein Bereich steht da wie im Ticket; der Plan kennt vielleicht einen Teil davon.
   unbekannt: ({ subject }) =>
-    /^A\d+$/u.test(subject)
+    isSingleId(subject)
       ? `nennt ${subject}, die der Plan nicht kennt`
       : `nennt im Bereich ${subject} Kennungen, die der Plan nicht kennt`,
   bereich: ({ subject }) => `nennt den Bereich ${subject}, der sich nicht aufzählen lässt (zu groß oder rückwärts)`,

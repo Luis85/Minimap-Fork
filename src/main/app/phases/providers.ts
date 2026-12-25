@@ -13,6 +13,7 @@ import { composeContributions } from '../contribution-parts'
 import { environmentEventSources } from '../event-sources'
 import { createGuests } from '../guest-parts'
 import { composeProviders } from '../provider-registry'
+import { sessionServerWiring } from '../session-servers'
 import { schemeParts } from '../scheme-parts'
 import { studioRuntimes } from '../studio-parts'
 import { createReviewBoard } from '../wire-reviews'
@@ -35,8 +36,12 @@ export function composeProviderPhase({ parts, late }: Start, base: Base) {
       autopilot: () => late.get('autopilot'),
       folders: () => late.get('hosted')
     },
-    broadcast,
-    { host: parts.interactionsTool?.(appFiles), sessionFiles: profile.interactions.sessions }
+    broadcast
+  )
+  // Jede eigene Session bekommt den Server `minimap`: je Turn oder Thread, `claude --bg` als Datei je Session (27).
+  const { sessionServerFiles, endpoint } = sessionServerWiring(
+    { parts, appFiles, endpoint: endpointParts, profile, log, sessions: () => late.get('sessions') },
+    () => settings.get('mcpServerMinimap')
   )
   const { session: ofProvider, ...provided } = composeProviders(
     parts,
@@ -47,15 +52,9 @@ export function composeProviderPhase({ parts, late }: Start, base: Base) {
     own,
     () => settings,
     () => late.get('claudeStatus').status(),
-    // Den MCP-Server `minimap-interactions` bereitet die Erweiterung Interaktionsseiten vor; ohne sie keiner. Turns
-    // ohne `claudeSafeMode` bekommen `minimap`; fehlt er im init trotzdem, steht das im Protokoll.
     {
       environment: endpointParts.mcpEndpoint.environment,
-      interactions: { prepare: contributions.interactionLaunch },
-      endpoint: {
-        ...endpointParts,
-        serverMissing: () => log.warn('agent-api.session-server', { reason: 'agent-api-server-missing' })
-      },
+      endpoint,
       claudeCalls: plainCalls,
       programs,
       overrides: callOverrides
@@ -127,7 +126,7 @@ export function composeProviderPhase({ parts, late }: Start, base: Base) {
     ...{ preferences, providers, agentProvider, nativeProvider, previousWriter, ownership, session, policy },
     ...{ scopes, scopeOf, eventJournal, events, ownEvents, liveEvents, localEvents, runtimes, guests, terminals },
     ...{ accounts, claudeCalls, unattendedAccount, startReport, leave, quit, board, sources },
-    ...{ previewTickets, userExtensions }
+    ...{ previewTickets, userExtensions, sessionServerFiles }
   }
 }
 

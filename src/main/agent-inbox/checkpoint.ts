@@ -113,6 +113,7 @@ type Source = InboxScan['threads'][number]['messages'][number]
  * Der mitgelieferte Agent antwortet auf jede Nachricht des Menschen, auch auf eine schlichte. Vorgemerkt
  * startet sie sonst niemanden: Die Zustellung an Profile verlangt weiter `expectsResponse` (`dispatch-plan.ts`).
  * Gehört seine Kennung einem Profil des Projekts, auch einem unlesbaren, gilt für dieses die Wahl des Nutzers.
+ * Was vorher vorgemerkt war, bleibt es: Fehlt das Profil wieder, antwortet der Agent darauf.
  */
 function forShippedAgent({ from, to }: Source, shippedRests: boolean) {
   return !shippedRests && from === INBOX_OWNER && to.includes(SHIPPED_AGENT_ADDRESS)
@@ -148,7 +149,8 @@ function inventory(root: InboxRoot, tracked: ReadonlySet<string>, shippedRests: 
     const receipt = receipts.get(row.id)
     receipts.delete(row.id)
     if (!seen) known.set(row.id, row)
-    if (!prior || (prior.initial && !receipt) || !eligible(thread, message, tracked, shippedRests)) return
+    const rests = shippedRests && !waiting.has(row.id)
+    if (!prior || (prior.initial && !receipt) || !eligible(thread, message, tracked, rests)) return
     const status = classify(row, seen, receipt, waiting.get(row.id))
     if (prior.checkout !== root.checkout && status !== 'verified') return
     if (status) pending.push({ ...row, origin: status })

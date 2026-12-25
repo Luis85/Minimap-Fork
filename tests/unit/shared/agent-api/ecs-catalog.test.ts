@@ -30,8 +30,11 @@ describe('ecs.* im Katalog', () => {
     ])
   })
 
-  it('jede schreibende Operation des Katalogs verlangt „Steuern“', () => {
-    const writing = AGENT_OPERATIONS.filter(({ effect }) => effect === 'write')
+  // Die benannte Ausnahme (E145): Interaktionsseiten rufen nur Läufe, die Minimap führt; frei gibt sie die Wahl je Umgebung.
+  it('jede schreibende Operation des Katalogs verlangt „Steuern“, außer den Interaktionsseiten eigener Läufe', () => {
+    const own = AGENT_OPERATIONS.filter(({ callers }) => callers === 'own-runs')
+    for (const { id } of own) expect(id).toMatch(/^interactions\./)
+    const writing = AGENT_OPERATIONS.filter((operation) => operation.effect === 'write' && !own.includes(operation))
     expect(writing.map(({ id }) => id)).toContain('ecs.edit')
     for (const { access, id } of writing) expect(access, id).toBe('control')
   })
@@ -47,8 +50,8 @@ describe('ecs.* im Katalog', () => {
   it('ecs.edit verlangt den erwarteten Stand; ein veralteter ist ein Konflikt', () => {
     const edit = ecs.find(({ id }) => id === 'ecs.edit')
     expect(v.is(edit!.input, { gap: 32 })).toBe(false)
-    expect(edit!.reasons).toContain('revision-changed')
-    expect(reasonClass('revision-changed')).toBe('conflict')
+    expect(Object.keys(edit!.reasons)).toContain('revision-changed')
+    expect(reasonClass(AGENT_OPERATIONS, 'revision-changed')).toBe('conflict')
   })
 
   it('ecs.edit nennt die Grenze der Historie und empfiehlt ecs_simulate zum Ausprobieren', () => {

@@ -1,37 +1,25 @@
 /**
  * Dieselbe Antwort über alle Zugänge der Agenten-API (studio-ecs/35): Tor, CLI `minimap` und der Server `minimap` über
- * HTTP und stdio, mit echten Tokens, echtem Register und dem echten Katalog. `examples` verlangt je Operation eine
- * Eingabe; eine neue ohne Beispiel scheitert beim Übersetzen. Fenster gibt es nur, wo ein Test eines öffnet.
+ * HTTP und stdio, mit echten Tokens, echtem Register und dem echten Katalog. `examples` verlangt je Operation des Kerns
+ * eine Eingabe, `pageInputs` je Operation der Interaktionsseiten; eine neue ohne Beispiel scheitert beim Übersetzen.
+ * Fenster gibt es nur, wo ein Test eines öffnet.
  */
-import { PassThrough } from 'node:stream'
 import { afterEach, describe, expect, it } from 'vitest'
-import { Client } from '@modelcontextprotocol/sdk/client/index.js'
-import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import { runAgentApiStdio } from '@src/main/adapters/agent-api-stdio/serve'
 import { jsonStudio } from '@src/main/adapters/app-data/studio-profile'
-import { nodeMcpHttpHost } from '@src/main/adapters/mcp-http/http-host'
 import {
   agentApiHandlers,
-  callerOfTokens,
   createAccessRegister,
   createAgentApiGate,
-  createAgentDoor,
-  createCallerOf,
   createClientTokens,
-  createSessionTokens,
-  minimapMcpServer
+  createSessionTokens
 } from '@src/main/agent-api'
-import { runMinimapCli } from '@src/main/app/minimap-cli'
 import { createEcsModel } from '@src/main/studio'
 import type { GrantLevel } from '@src/shared/agent-api/access'
-import { AGENT_TOKEN_HEADER, CLIENT_TOKEN_HEADER, SESSION_AGENT_ID } from '@src/shared/agent-api/caller-tokens'
-import { AGENT_OPERATIONS, type AgentOperations } from '@src/shared/agent-api/catalog'
-import { kebabOf } from '@src/shared/agent-api/cli-face'
+import { SESSION_AGENT_ID } from '@src/shared/agent-api/caller-tokens'
 import { AGENT_API_VERSION, type OperationIdOf } from '@src/shared/agent-api/define-operation'
-import { agentApiReply, toolNameOf } from '@src/shared/agent-api/mcp-face'
+import { KERNEL_OPERATIONS, type KernelOperations } from '@src/shared/agent-api/kernel-operations'
 import { absolutePath } from '@src/shared/brands'
 import { recordMarking } from '@src/shared/studio/marking-replay'
-import { memoryAgentDoor } from '@tests/fakes/agent-door'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { oneProposal } from '@tests/fakes/autopilot-proposals'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
@@ -40,12 +28,13 @@ import { memoryFiles } from '@tests/fakes/memory-files'
 import { sid } from '@tests/fakes/session-id'
 import { fakeViewWindows } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
+import { app as pagesApp, content, IDS, P, type Id as PageId } from '../ipc/plugins/interactions/operations.testutil'
+import { allRefuse, FACES, facesOver, flagsOf, refused, type Input } from './faces.testutil'
 
-type Id = OperationIdOf<AgentOperations>
-type Input = Record<string, unknown>
-type Tokens = Parameters<typeof callerOfTokens>[1]
+type Id = OperationIdOf<KernelOperations>
 
 const U = absolutePath('/u')
+const TICKET = '.scratch/alpha/issues/01-a.md'
 const probe = { top: 95, second: null, keyed: true }
 const model = { id: 'studio:model' }
 /** Eine aufgezeichnete Entscheidung, wie das Studio sie ausgibt. */
@@ -55,6 +44,12 @@ const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'view.windows': [{}],
   'view.show': [{}, { window: 'window-1' }],
   'view.capture': [{}],
+  'open.view': [{ view: 'grid' }, { view: 'board', feature: 'alpha' }],
+  'open.file': [{ file: 'README.md', line: 2 }],
+  'open.session': [{ session: sid('s1') }],
+  'open.ticket': [{ ticket: TICKET }],
+  'go.back': [{}],
+  'view.highlight': [{ file: 'README.md', line: 2 }, { ticket: TICKET }],
   'ecs.list': [{}, { version: 1 }],
   'ecs.inspect': [{}, { id: 'studio:candidate' }, model],
   'ecs.edit': [{ expected: null, gap: 32 }],
@@ -69,20 +64,14 @@ const examples: Record<Id, readonly [Input, ...Input[]]> = {
   ],
   'autopilots.withdraw': [{ proposal: 'vorschlag-1' }]
 }
-const cases = AGENT_OPERATIONS.flatMap(({ id }) => examples[id].map((input) => [id, input] as const))
+const cases = KERNEL_OPERATIONS.flatMap(({ id }) => examples[id].map((input) => [id, input] as const))
 
 const ending: (() => unknown)[] = []
 afterEach(async () => {
   for (const end of ending.splice(0).reverse()) await end()
 })
 
-/** Eine Eingabe als Flags der CLI. */
-const flagsOf = (input: Input): string[] =>
-  Object.entries(input).map(([key, value]) => {
-    return `--${kebabOf(key)}=${typeof value === 'string' ? value : JSON.stringify(value)}`
-  })
-
-/** Eine App mit Tür und Endpunkt; jeder Zugang antwortet mit der Hülle `{ apiVersion, ok, result | reason }`. */
+/** Eine App mit dem Tor des Kerns und seinen vier Zugängen. */
 async function setup() {
   const windows = fakeViewWindows()
   const access = createAccessRegister({
@@ -101,62 +90,20 @@ async function setup() {
   await clients.load()
   const ecsModel = createEcsModel(memoryFiles({}), jsonStudio(memoryAppData().appData))
   const gate = createAgentApiGate({
-    operations: AGENT_OPERATIONS,
+    operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
       views: windows.views,
       capture: fakeWindowCapture({ 1: { width: 40, height: 20, scale: 1 } }).capture,
       ecsModel: () => ecsModel,
       autopilots: oneProposal('vorschlag-1'),
+      steering: { steer: async () => 'shown' },
+      files: memoryFiles({ 'README.md': 'a', [TICKET]: '# A' }),
+      nameOf: () => 'Codex',
       now: () => new Date('2026-12-25T10:00:00Z')
     }),
     access
   })
-  const known = { sessions, clients }
-  const door = memoryAgentDoor()
-  await door.host.open(createAgentDoor({ gate, callerOf: (tokens) => callerOfTokens(known, tokens, 'cli') }))
-  const server = minimapMcpServer({ operations: AGENT_OPERATIONS, gate, callerOf: createCallerOf(known) })
-  const bound = await nodeMcpHttpHost().listen(0, { admit: () => ({ server: 'minimap', handler: server }) })
-  if ('reason' in bound) throw new Error(bound.reason)
-  const { port } = bound
-  ending.push(() => bound.close())
-
-  const cli = (args: string[], env: Record<string, string>) =>
-    runMinimapCli({ argv: args, env, cwd: '/u', locale: 'de', door: door.client, writeFile: async () => {} })
-
-  /** Die vier Zugänge eines Aufrufers; die MCP-Verbindungen bleiben über Aufrufe hinweg offen. */
-  async function facesOf(tokens: Tokens) {
-    const env: Record<string, string> = {
-      ...(tokens.agentToken !== undefined && { MINIMAP_AGENT_TOKEN: tokens.agentToken }),
-      ...(tokens.clientToken !== undefined && { MINIMAP_CLIENT_TOKEN: tokens.clientToken })
-    }
-    const http = new Client({ name: 'test', version: '1.0.0' })
-    const headers = {
-      authorization: 'Bearer t',
-      ...(tokens.agentToken !== undefined && { [AGENT_TOKEN_HEADER]: tokens.agentToken }),
-      ...(tokens.clientToken !== undefined && { [CLIENT_TOKEN_HEADER]: tokens.clientToken })
-    }
-    await http.connect(
-      new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp/minimap`), {
-        requestInit: { headers }
-      })
-    )
-    ending.push(() => http.close())
-    const stdio = stdioClient(door.client, env)
-    return {
-      gate: async (id: Id, input: Input) => {
-        const caller = callerOfTokens(known, tokens, 'test')
-        return agentApiReply(await gate.answer({ operation: id, caller, input })).structured
-      },
-      cli: async (id: Id, input: Input) => {
-        const image = AGENT_OPERATIONS.some((operation) => operation.id === id && operation.image)
-        const args = [...id.split('.'), ...flagsOf(input), ...(image ? ['--out', 'blick.png'] : []), '--json']
-        return JSON.parse(String((await cli(args, env)).stdout)) as unknown
-      },
-      http: async (id: Id, input: Input) =>
-        (await http.callTool({ name: toolNameOf(id), arguments: input })).structuredContent,
-      stdio: (id: Id, input: Input) => stdio(toolNameOf(id), input)
-    }
-  }
+  const { cli, facesOf } = await facesOver(gate, { sessions, clients }, U, ending)
 
   async function client(level?: GrantLevel) {
     const created = await clients.create('Codex', U)
@@ -174,39 +121,6 @@ async function setup() {
   return { access, cli, client, clients, ecsModel, facesOf, openWindow, sessions }
 }
 
-/** Der Server `minimap` über stdio, wie ihn ein Client startet: Zeilen hinein, Zeilen heraus. */
-function stdioClient(door: ReturnType<typeof memoryAgentDoor>['client'], env: Record<string, string>) {
-  const stdin = new PassThrough()
-  const waiting = new Map<number, (result: { structuredContent: unknown }) => void>()
-  const write = (text: string) => {
-    for (const line of text.split('\n').filter(Boolean)) {
-      const { id, result } = JSON.parse(line) as { id: number; result: { structuredContent: unknown } }
-      waiting.get(id)?.(result)
-    }
-  }
-  const done = runAgentApiStdio({ env, cwd: '/u', stdin, write, door })
-  ending.push(() => (stdin.end(), done))
-  let last = 0
-  return async (name: string, input: Input) => {
-    last += 1
-    const id = last
-    const answered = new Promise<{ structuredContent: unknown }>((resolve) => waiting.set(id, resolve))
-    const call = { jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: input } }
-    stdin.write(`${JSON.stringify(call)}\n`)
-    return (await answered).structuredContent
-  }
-}
-
-type Faces = Awaited<ReturnType<Awaited<ReturnType<typeof setup>>['facesOf']>>
-const FACES = ['gate', 'cli', 'http', 'stdio'] as const satisfies readonly (keyof Faces)[]
-
-const refused = (reason: string) => ({ apiVersion: AGENT_API_VERSION, ok: false, reason })
-
-/** Fragt alle Zugänge nacheinander und verlangt von jedem denselben Grund. */
-async function allRefuse(faces: Faces, id: Id, input: Input, reason: string) {
-  for (const face of FACES) expect(await faces[face](id, input), `${face} ${id}`).toEqual(refused(reason))
-}
-
 describe('Parität über Tor, CLI, HTTP-MCP und stdio-MCP', () => {
   it.each(cases)('%s %j: derselbe Wert für denselben Aufrufer', async (id, input) => {
     const answers = await Promise.all(
@@ -222,7 +136,7 @@ describe('Parität über Tor, CLI, HTTP-MCP und stdio-MCP', () => {
   })
 
   it.each(cases)('%s %j: als JSON-Argument dieselbe Antwort wie mit Flags', async (id, input) => {
-    const image = AGENT_OPERATIONS.some((operation) => operation.id === id && operation.image)
+    const image = KERNEL_OPERATIONS.some((operation) => operation.id === id && operation.image)
     const fixed = [...(image ? ['--out', 'blick.png'] : []), '--json']
     const answers = await Promise.all(
       [flagsOf(input), [JSON.stringify(input)]].map(async (said) => {
@@ -252,6 +166,57 @@ describe('Parität über Tor, CLI, HTTP-MCP und stdio-MCP', () => {
       for (const face of FACES) expect(await faces[face](id, input), `${face} ${id}`).toEqual(first)
     }
     await allRefuse(faces, 'ecs.inspect', model, 'access-pending')
+  })
+})
+
+/** Je Operation der Interaktionsseiten eine Eingabe, in dieser Folge an derselben Frage; `requestKey` macht sie wiederholbar. */
+const pageInputs = (interactionId: string): Record<PageId, Input> => ({
+  'interactions.capabilities': {},
+  'interactions.create': { requestKey: 'k1', content },
+  'interactions.update': {
+    ...{ requestKey: 'u1', interactionId, baseVersion: 1 },
+    content: { ...content, question: 'Wer?' }
+  },
+  'interactions.wait': { interactionId, afterSequence: 0 },
+  'interactions.responses': { interactionId, afterSequence: 0 },
+  'interactions.state': { interactionId },
+  'interactions.list': {},
+  'interactions.close': { requestKey: 'c1', interactionId, revision: 2, reason: 'cancelled' },
+  'interactions.templates': { kind: 'component' },
+  'interactions.template': { id: 'gibt-es-nicht', version: 1 },
+  'interactions.create-from-template': { requestKey: 't1', id: 'gibt-es-nicht', version: 1 },
+  'interactions.docs': { path: 'index' },
+  'interactions.define-component': {
+    ...{ requestKey: 'd1', action: 'validate' },
+    definition: {
+      ...{ id: 'temperatur', version: 1, title: 'Temperatur' },
+      fields: [{ id: 'wert', kind: 'number', label: 'Wert' }]
+    }
+  }
+})
+
+describe('Operationen der Interaktionsseiten, nur für eigene Läufe (agenten-zugriff/26)', () => {
+  it('derselbe Lauf bekommt über alle Zugänge dieselbe Antwort, auch einen Grund mit Einzelheit', async () => {
+    const { gate, tokens, run } = pagesApp()
+    const lauf = run()
+    const { facesOf } = await facesOver(gate, { sessions: tokens, clients: { recognize: () => undefined } }, P, ending)
+    const faces = await facesOf({ agentToken: lauf.agentToken })
+    const { interactionId } = await lauf.value('interactions.create', { requestKey: 'k1', content })
+    const inputs = pageInputs(String(interactionId))
+    for (const id of IDS) {
+      const first = await faces.gate(id, inputs[id])
+      const unknown = 'id' in inputs[id]
+      expect(first, id).toMatchObject(unknown ? { ok: false, detail: { path: '/id' } } : { ok: true })
+      for (const face of FACES) expect(await faces[face](id, inputs[id]), `${face} ${id}`).toEqual(first)
+    }
+  })
+
+  it('eine Session ohne Lauf bekommt überall no-access', async () => {
+    const { gate, tokens, run } = pagesApp()
+    const { facesOf } = await facesOver(gate, { sessions: tokens, clients: { recognize: () => undefined } }, P, ending)
+    const faces = await facesOf({ agentToken: run(undefined, null).agentToken })
+    const inputs = pageInputs('i1')
+    for (const id of IDS) await allRefuse(faces, id, inputs[id], 'no-access')
   })
 })
 

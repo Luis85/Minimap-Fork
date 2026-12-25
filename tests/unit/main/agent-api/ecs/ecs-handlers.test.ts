@@ -13,8 +13,8 @@ import {
   type OperationHandlers
 } from '@src/main/agent-api'
 import { createEcsModel } from '@src/main/studio'
-import { AGENT_OPERATIONS, type AgentOperations } from '@src/shared/agent-api/catalog'
 import type { Caller } from '@src/shared/agent-api/caller'
+import { KERNEL_OPERATIONS, type KernelOperations } from '@src/shared/agent-api/kernel-operations'
 import { agentApiReply, envelopeOf } from '@src/shared/agent-api/mcp-face'
 import { absolutePath } from '@src/shared/brands'
 import { callEcs } from '@src/shared/studio/ecs-operations'
@@ -25,7 +25,7 @@ import { noProposals } from '@tests/fakes/autopilot-proposals'
 import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
-import { noViews } from '@tests/fakes/views'
+import { noShow, noViews } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 
 const V = absolutePath('/v')
@@ -46,12 +46,13 @@ function setup(ecsModel?: AgentApiHandlerParts['ecsModel']) {
   })
   // `noViews`: Kein Fenster ist offen.
   const handlers = agentApiHandlers({
+    ...noShow,
     views: noViews,
     capture: fakeWindowCapture().capture,
     ecsModel: ecsModel ?? (() => model),
     autopilots: noProposals
   })
-  const gate = createAgentApiGate({ operations: AGENT_OPERATIONS, handlers, access })
+  const gate = createAgentApiGate({ operations: KERNEL_OPERATIONS, handlers, access })
   const ask = (operation: string, input: unknown = {}, caller: Caller = codex) =>
     gate.answer({ operation, caller, input })
   const stand = async () => {
@@ -63,15 +64,15 @@ function setup(ecsModel?: AgentApiHandlerParts['ecsModel']) {
 }
 
 describe('Vollständigkeit', () => {
-  it('jede Operation des Katalogs hat genau einen Handler, keiner ist übrig', () => {
+  it('jede Operation des Kerns hat genau einen Handler, keiner ist übrig', () => {
     const { handlers } = setup()
-    expect(Object.keys(handlers).sort()).toEqual(AGENT_OPERATIONS.map(({ id }) => id).sort())
+    expect(Object.keys(handlers).sort()).toEqual(KERNEL_OPERATIONS.map(({ id }) => id).sort())
   })
 
   it('Typ: fehlt ein Handler des echten Katalogs, scheitert das Übersetzen', () => {
     const { 'ecs.edit': _edit, ...rest } = setup().handlers
     // @ts-expect-error `ecs.edit` fehlt
-    const missing: OperationHandlers<AgentOperations> = rest
+    const missing: OperationHandlers<KernelOperations> = rest
     expect(Object.keys(missing)).not.toContain('ecs.edit')
   })
 
@@ -202,7 +203,7 @@ describe('Dieselbe Fachlogik wie die öffentlichen Zugänge, ohne Fenster', () =
     if ('reason' in direct) throw new Error(direct.reason)
     const answer = await ask(id, input)
     expect(answer).toEqual({ ok: true, value: direct.result })
-    const operation = AGENT_OPERATIONS.find((one) => one.id === id)!
+    const operation = KERNEL_OPERATIONS.find((one) => one.id === id)!
     expect(v.is(envelopeOf(operation), agentApiReply(answer).structured)).toBe(true)
     expect(read).not.toHaveBeenCalled()
     expect(update).not.toHaveBeenCalled()

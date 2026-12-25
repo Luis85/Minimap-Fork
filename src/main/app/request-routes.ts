@@ -93,6 +93,8 @@ export function routeRequests(built: Built): void {
     cli: core.session.cli,
     data: core.session.data,
     directTerminalFor: core.session.directTerminalFor,
+    sessionServerFiles: core.sessionServerFiles,
+    agentRuns: base.sessionTokens.runs,
     ollama: base.loggedParts.ollama,
     trackActivity: core.runtimes.trackActivity,
     studioInventory: core.runtimes.read,

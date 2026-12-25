@@ -66,7 +66,10 @@ const worktree = [
   variable('worktree-base', 'MINIMAP_WORKTREE_BASE'),
   variable('port-base', 'MINIMAP_PORT_BASE')
 ]
+/** Proben und Kontingent setzen `disableAllHooks` nicht: Ohne `--setting-sources ''` liest die CLI dort auch Hooks. */
 const isolated = flag('--setting-sources', policy('setting-sources', 'reads-hooks', { value: '' }))
+/** Der Turn setzt `disableAllHooks`: Hier laufen auch dann keine Hooks. */
+const isolatedTurn = flag('--setting-sources', policy('setting-sources', 'reads-config', { value: '' }))
 /** `--safe-mode` wie im Chat, Vorgabe aus; der Schalter in den Einstellungen setzt ihn auch auf Proben und Kontingent (Q29). */
 const safeMode = flag('--safe-mode', policy('safe-mode', false, 'absent'))
 
@@ -75,7 +78,7 @@ const safeMode = flag('--safe-mode', policy('safe-mode', false, 'absent'))
  * Studio-Werkzeug, die verwalteten Inbox-Werkzeuge und der Server `minimap` eines Gedankens, sonst gar kein MCP-Werkzeug. Kein `--safe-mode`.
  */
 const turnEntries: CallEntry[] = [
-  isolated,
+  isolatedTurn,
   flag('-p', { ...protocol('print'), help: '--print' }),
   flag('--verbose', protocol('verbose')),
   flag('--output-format', protocol('output-format', { value: 'stream-json' })),
@@ -94,6 +97,8 @@ const turnEntries: CallEntry[] = [
   flag('--model', call('model')),
   flag('--effort', call('effort')),
   setting('disable-all-hooks', 'disableAllHooks', 'policy', true, 'hooks-run'),
+  // Wie im Chat: `--setting-sources ''` hält MEMORY.md nicht fern, nur dieser Schlüssel (agenten-zugriff/23).
+  setting('auto-memory', 'autoMemoryEnabled', 'policy', false, 'reads-memory'),
   setting('permissions', 'permissions', 'call', undefined),
   allowlist,
   ...endpoint,
@@ -109,7 +114,7 @@ const turnEntries: CallEntry[] = [
  * `claude --bg`: Ohne Wahl fehlt der Schalter; `=` hält auch einen Namen mit „-“ am Anfang als Wert. Mit `mcp-config`
  * nur die Server der Werkzeugsätze („studio“, „extensions“; Spike 06 §2.3, erweiterungen/17, 32, 36), nur beim ersten
  * Start: beim Fortsetzen entstünde mit ihnen eine Kopie. Der Zugang der Arbeitsstände (Ticket 69) und, ohne
- * Werkzeugsatz, der Server `minimap-interactions` (Q96) kommen ohne `--strict-mcp-config` nur dazu.
+ * Werkzeugsatz, der Server `minimap` (agenten-zugriff/27) kommen ohne `--strict-mcp-config` nur dazu.
  */
 const startEntries = (background: CallEntry, ...resume: CallEntry[]): CallEntry[] => [
   background,
@@ -122,7 +127,7 @@ const startEntries = (background: CallEntry, ...resume: CallEntry[]): CallEntry[
   flag('--strict-mcp-config', call('strict-mcp-config')),
   flag('--allowedTools', call('allowed-tools')),
   flag('--mcp-config', joined('work-context-config')),
-  flag('--mcp-config', joined('interactions-config'))
+  flag('--mcp-config', joined('session-server-config'))
 ]
 
 const present = 'present'
@@ -411,7 +416,7 @@ export function backgroundStartCall(
     ...(start.unattended?.denied && { 'disallowed-tools': { value: start.unattended.denied } }),
     ...option('work-context-config', start.workContextConfig),
     // Rein additiv, nicht neben einem Werkzeugsatz: Terminal-Sessions bleiben ohne Einschränkungen (Q96).
-    ...(!tools.length && option('interactions-config', start.interactionsConfig))
+    ...(!tools.length && option('session-server-config', start.sessionServerConfig))
   }
   // Der Kontext des Starts füllt Zusatzargumente und Zusatzvariablen (cli-aufrufe/35).
   return {

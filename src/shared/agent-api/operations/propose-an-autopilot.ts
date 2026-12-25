@@ -5,7 +5,9 @@
  *
  * Ein Vorschlag wirkt nicht: Einschalten kann nur ein Mensch im Dialog. Darum nimmt keine Eingabe eine Definition,
  * einen Zustand oder Rechte an, und keine Operation schaltet ein, aus oder veröffentlicht. Vorschlagen und Zurückziehen
- * verlangen die Stufe Steuern, weil sie etwas ins Fenster des Menschen legen. Rein, ohne den Ereigniskatalog.
+ * verlangen die Stufe Steuern, weil sie etwas ins Fenster des Menschen legen. Die Liste verlangt Sehen wie andere
+ * Projektinhalte, die Ereignisse nur Ansicht: Sie nennen den öffentlichen Katalog (Zielarchitektur, E259). Rein, ohne
+ * den Ereigniskatalog.
  */
 import * as v from 'valibot'
 import {
@@ -15,28 +17,28 @@ import {
   PROPOSAL_SIZE,
   STARTS_PER_DAY
 } from '../../workflows/autopilots/limits'
-import { defineOperation } from '../define-operation'
+import { COMMON_REASONS, defineOperation } from '../define-operation'
 
 /** Die eigenen Gründe des Anwendungsfalls; wie der Agent sie behebt, steht in der Beschreibung von `propose`. */
-export const AUTOPILOT_REASONS = [
-  'unknown-source',
-  'unknown-event',
-  'invalid-filter',
-  'invalid-inputs',
-  'missing-inputs',
-  'invalid-pull-options',
-  'invalid-workflow',
-  'not-unattended',
-  'could-loop',
-  'sensitive',
-  'invalid-name',
-  'name-taken',
-  'too-many-proposals',
-  'proposal-too-large',
-  'not-found',
-  'not-own',
-  'unavailable'
-] as const
+export const AUTOPILOT_REASONS = {
+  'unknown-source': 'other',
+  'unknown-event': 'other',
+  'invalid-filter': 'other',
+  'invalid-inputs': 'other',
+  'missing-inputs': 'other',
+  'invalid-pull-options': 'other',
+  'invalid-workflow': 'other',
+  'not-unattended': 'other',
+  'could-loop': 'other',
+  sensitive: 'other',
+  'invalid-name': 'other',
+  'name-taken': 'other',
+  'too-many-proposals': 'other',
+  'proposal-too-large': 'other',
+  'not-own': 'other',
+  unavailable: 'other',
+  'not-found': COMMON_REASONS['not-found']
+} as const
 
 const useCase = 'propose-an-autopilot'
 const short = v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))
@@ -82,7 +84,7 @@ export const autopilotEvents = defineOperation({
       })
     )
   }),
-  reasons: ['unavailable'],
+  reasons: { unavailable: AUTOPILOT_REASONS.unavailable },
   description:
     'Lists the events an autopilot can start on, with one sentence each and the payload fields you can filter by. ' +
     '"values" are the only words a field takes; "valuesFrom" says that the project defines them (columns of the ' +
@@ -93,7 +95,7 @@ export const autopilotEvents = defineOperation({
 export const autopilotList = defineOperation({
   id: 'autopilots.list',
   useCase,
-  access: 'view',
+  access: 'see',
   effect: 'read',
   needsApp: true,
   input: v.object({}),
@@ -127,7 +129,7 @@ export const autopilotList = defineOperation({
       })
     )
   }),
-  reasons: ['unavailable'],
+  reasons: { unavailable: AUTOPILOT_REASONS.unavailable },
   description:
     'Lists the autopilots of your environment (trigger with filter, state, what ends a run), the templates and ' +
     'published workflows a new one can be made from, and the open proposals that wait for the human. "startFields" ' +
@@ -187,7 +189,11 @@ export const autopilotWithdraw = defineOperation({
   needsApp: true,
   input: v.strictObject({ proposal: short }),
   output: v.strictObject({ proposal: v.string() }),
-  reasons: ['not-found', 'not-own', 'unavailable'],
+  reasons: {
+    'not-found': AUTOPILOT_REASONS['not-found'],
+    'not-own': AUTOPILOT_REASONS['not-own'],
+    unavailable: AUTOPILOT_REASONS.unavailable
+  },
   description:
     'Withdraws an open proposal of yours (its id from autopilots_list). An autopilot the human already switched on ' +
     'stays as it is. not-found: no such proposal. not-own: another agent made it.'

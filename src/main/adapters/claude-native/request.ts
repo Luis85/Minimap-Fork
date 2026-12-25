@@ -4,7 +4,6 @@ import { imageNameOf, maxContextBytes } from '../../../shared/sessions/native-co
 import type { ComposedInput } from '../../../shared/prompts/compose'
 import { claudeMessage } from '../../../shared/prompts/encode/claude'
 import { imageKindOf, readPromptInput, type PromptInput } from '../../../shared/prompts/input'
-import { INTERACTIONS_SERVER, type InteractionsMcpServers } from '../../../shared/interactions/mcp'
 import type { ClaudeModes } from './protocol'
 import type { SessionServerCommand } from '../../../shared/agent-api/session-server'
 import { claudeChatProfile, claudePrintValues } from '../../../shared/cli-calls/claude'
@@ -20,9 +19,9 @@ const none: ClaudeModes = { workspace: false, bypass: false }
 type Support = NonNullable<NativeCapabilities['features']['interactions']>
 
 /**
- * Die Fähigkeit „Interaktionen“ (Ticket 10): ohne `--allowedTools` oder ohne Server dieses Builds nicht
- * unterstützt; sonst unbestätigt, bis ein init den Server nennt. Zeigte der letzte Lauf keinen Server oder lehnte
- * die CLI `mcp_set_servers` ab, gilt sie als nicht unterstützt, bis ein späterer Lauf ihn wieder bekommt.
+ * Die Fähigkeit „Interaktionen“ (agenten-zugriff/27): ohne den Server `minimap` nicht unterstützt; sonst unbestätigt,
+ * bis ein init ihn mit den Werkzeugen der Interaktionsseiten nennt. Fehlten sie im letzten Lauf, der sie bekommen
+ * sollte, gilt sie als nicht unterstützt, bis ein späterer sie wieder bekommt.
  */
 export function interactionsFeature(offered: boolean, seen: 'connected' | 'missing' | undefined): Support {
   if (!offered || seen === 'missing') return 'unsupported'
@@ -70,48 +69,25 @@ export function capabilities(
   }
 }
 
-/** Was ein Turn über die Werkzeuge der CLI hinaus bekommt. */
-interface TurnServers {
-  /** Der Server `minimap-interactions` dieses Laufs: `--allowedTools` im Aufruf, der Server über stdin. */
-  interactions?: { servers: InteractionsMcpServers } | undefined
-  /**
-   * Der Server `minimap` der Agenten-API für diesen Turn (agenten-zugriff/11); seine Werkzeuge ohne Rückfrage, denn
-   * ob sie etwas dürfen, entscheidet das Tor. Im abgesicherten Modus gibt der Aufrufer keinen: `--safe-mode` nähme
-   * ihn aus `--mcp-config`.
-   */
-  server?: SessionServerCommand | undefined
-}
-
 /**
- * Die erste Zeile auf stdin eines Laufs mit Interaktionen: die Steueranfrage `mcp_set_servers` mit genau dem Server
- * `minimap-interactions`. Sie wirkt auch unter `--safe-mode`; das Token steht so in keiner Befehlszeile und, weil die
- * Vorschau die Eingabe nur als Platzhalter zeigt, auch in keiner Vorschau (wie die Abfrage von `claude.quota`).
- */
-export function serversRequest(servers: InteractionsMcpServers): string {
-  const request = { subtype: 'mcp_set_servers', servers }
-  return JSON.stringify({ type: 'control_request', request_id: INTERACTIONS_SERVER, request }) + '\n'
-}
-
-/**
- * Weg und Werte eines Turns (`sealed`: die werkzeuglose Prüfung, nie mit `minimap-interactions` oder `minimap`); die
- * Argumente setzt der Startdienst aus dem Aufrufkatalog zusammen (cli-aufrufe/02). Mit `interactions` bekommt der
- * Lauf genau die Werkzeuge von `minimap-interactions` (`--allowedTools`) und den Server als erste Zeile der Eingabe
- * (`serversRequest`). Die Abweichungen, auch `--safe-mode`, legt der Startdienst darüber.
+ * Weg und Werte eines Turns (`sealed`: die werkzeuglose Prüfung, nie mit `minimap`); die Argumente und die erste Zeile
+ * auf stdin setzt der Startdienst aus dem Aufrufkatalog zusammen (cli-aufrufe/02). `server`: der Server `minimap` der
+ * Agenten-API für diesen Turn (agenten-zugriff/11, 27). Die Abweichungen, auch `--safe-mode`, legt der Startdienst
+ * darüber.
  */
 export function printCall(
   start: NativeStart,
   resume: boolean,
   sealed = false,
-  { interactions, server }: TurnServers = {},
+  server?: SessionServerCommand,
   input: ComposedInput = { kind: 'stream-json', value: '' }
 ): { path: string; request: PerCall } {
-  const servers = sealed ? undefined : interactions?.servers
   return {
     path: sealed ? 'claude.sealed-review' : 'claude.chat',
     request: {
-      values: claudePrintValues(start, resume, sealed, { server, interactions: !!servers }),
+      values: claudePrintValues(start, resume, sealed, server),
       ...(!sealed && { profile: claudeChatProfile(start.config) }),
-      input: servers ? { ...input, value: serversRequest(servers) + input.value } : input
+      input
     }
   }
 }

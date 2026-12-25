@@ -279,10 +279,11 @@ export function parts(id: PlatformId = 'linux', given: Partial<HostPlatform> = {
     processMetrics: fakeProcessMetrics(),
     systemProcesses: { list: async () => undefined },
     inboxJournal: () => async () => ({ reason: 'unavailable' as const }),
-    captureStore: () => fakeCaptureStore(),
-    canonicalPath: async (path: string) => path
+    captureStore: () => fakeCaptureStore()
   }
   return {
+    canonicalPath: async (path: string) => path,
+    canonicalPathNow: (path: string) => path,
     system,
     pty: vi.fn(() => pty),
     platform,

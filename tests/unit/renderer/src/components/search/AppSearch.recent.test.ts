@@ -75,7 +75,7 @@ describe('AppSearch: zuletzt verwendet (suche/05)', () => {
 
   it('öffnet einen Eintrag wie ein Klick auf das Element', async () => {
     const mounted = await mountSearch({ items: [opened('file', 'docs/plan.md', 1)] })
-    const showFile = vi.spyOn(useViewOpenStore(), 'showFile').mockResolvedValue()
+    const showFile = vi.spyOn(useViewOpenStore(), 'showFile').mockResolvedValue(true)
     await option(mounted, 'files:docs/plan.md').trigger('click')
     await flushPromises()
     expect(showFile).toHaveBeenCalledWith('docs/plan.md', undefined)
@@ -91,7 +91,7 @@ describe('AppSearch: zuletzt verwendet (suche/05)', () => {
     const viewOpen = useViewOpenStore()
     expect(view.restorations).toBe(target.owner)
     const fillPane = vi.spyOn(viewPanes, 'fillPane').mockResolvedValue(true)
-    const showFile = vi.spyOn(viewOpen, 'showFile').mockResolvedValue()
+    const showFile = vi.spyOn(viewOpen, 'showFile').mockResolvedValue(true)
     await option(mounted, 'files:docs/plan.md').trigger('click')
     await flushPromises()
     expect(fillPane).toHaveBeenCalledExactlyOnceWith('p2', { kind: 'file', path: 'docs/plan.md' })

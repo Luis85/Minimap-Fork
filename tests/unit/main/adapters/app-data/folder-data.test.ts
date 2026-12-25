@@ -118,6 +118,7 @@ function fillShapes({ data }: Stores, root: AbsolutePath, name: string) {
   record(f.interactions, 'environments', root, { a: 1 })
   record(f.interactionTemplates, 'projects', root, [])
   record(f.interactionComponents, 'environments', root, [])
+  data.setKey(f.sessionServerFiles, `session-${name}`, { key: 'a', cwd: root })
   data.setKey(f.interactionSessions, `session-${name}`, { key: 'a', cwd: root })
   data.update('extension-data/probe/data.json', (current) => ({
     data: { ...asObject(asObject(current)['data']), [root]: 1 }
@@ -131,7 +132,7 @@ function fillShapes({ data }: Stores, root: AbsolutePath, name: string) {
 async function fillFiles(root: AbsolutePath, name: string) {
   for (const open of [
     inboxJournal(file),
-    ...['claims', 'publication', 'checkpoint'].map((kind) =>
+    ...['claims', 'publication', 'checkpoint', 'environment'].map((kind) =>
       inboxJournal((...parts) => file(`inbox-${kind}`, ...parts))
     )
   ]) {

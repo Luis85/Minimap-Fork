@@ -38,7 +38,7 @@ describe('Vorschau (cli-aufrufe/08)', () => {
     expect(preview.args).toContain('--safe-mode')
     expect(preview.args).not.toContain('--no-chrome')
     expect(preview.args).toEqual(expect.arrayContaining(['--add-dir', '../docs', '--model', '<model>']))
-    expect(preview.stdin).toBe('<prompt>')
+    expect(preview.stdin).toBe('<mcp-set-servers>\n<prompt>')
   })
 
   it('verbirgt geheime Zusatzvariablen und Tokens ganz, zeigt Minimaps eigene als fest (Q22)', () => {

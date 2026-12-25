@@ -13,7 +13,7 @@ import { useDragStore } from '../stores/drag'
 import { useSessionsStore } from '../stores/sessions'
 import { useShellsStore } from '../stores/shells'
 import { isReadOnly, useTerminalsStore } from '../stores/terminals'
-import { useViewStore, type ViewChange } from '../stores/view'
+import { useViewStore, type NavigateHow, type ViewChange } from '../stores/view'
 import { useViewTabsStore } from '../stores/view-tabs'
 import { useViewPanesStore } from '../stores/view-panes'
 import { useViewHistoryStore } from '../stores/view-history'
@@ -98,15 +98,18 @@ export function useViewHistory(): void {
    * dabei sein Feld verlässt, verlässt es wirklich; eine Datei mit Änderungen
    * darunter fragt vorher, und „Abbrechen“ lässt alles, wie es war (`false`).
    * Führt der Schritt aus der Anordnung heraus, bleibt sie behalten wie bei
-   * Zurück zum Raster und fragt nichts.
+   * Zurück zum Raster und fragt nichts. Ein Schritt ohne den Nutzer (`quiet`) geht in kein anderes Fenster und
+   * verdrängt keinen Fensterwunsch, der noch läuft.
    */
-  async function show({ reading, ...view }: ViewHistoryEntry): Promise<boolean> {
+  async function show({ reading, ...view }: ViewHistoryEntry, { quiet }: NavigateHow = {}): Promise<boolean> {
     drag.closePicker()
     if (reading && viewKey(view) === viewKey(shown.view)) return true
     // Beim letzten Schritt gibt der nun deaktivierte Knopf die Tastatur ab.
-    const stillWanted = terminals.newFocusIntent(true, (focused) =>
-      focused.matches('button.history-back:disabled, button.history-forward:disabled')
-    )
+    const stillWanted = quiet
+      ? () => true
+      : terminals.newFocusIntent(true, (focused) =>
+          focused.matches('button.history-back:disabled, button.history-forward:disabled')
+        )
     const origin = shown.view
     const tabs = shownTabs.tabs
     const zoom = shownPanes.maximized
@@ -115,9 +118,9 @@ export function useViewHistory(): void {
     const target = await restored(view)
     // Fällt das einzige Leseziel weg, bleibt die aktuelle Ansicht. Andere Felder dürfen weiter aufgehen.
     if (reading && target.kind !== 'open') return false
-    if (!valid() || (await shownElsewhere(target, valid))) return false
+    if (!valid() || (!quiet && (await shownElsewhere(target, valid)))) return false
     if (!valid()) return false
-    return shown.navigate({ type: 'restore', view: target }, { valid })
+    return shown.navigate({ type: 'restore', view: target }, { valid, ...(quiet && { quiet }) })
   }
 
   // Jeder Wechsel kommt in den Verlauf seines Tabs, sobald er steht: Ein Weg über mehrere

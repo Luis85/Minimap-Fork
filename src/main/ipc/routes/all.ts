@@ -86,9 +86,7 @@ function sessionRouteParts(
     ...parts,
     holdBackground: parts.list?.holdBackground,
     chatAllowed: setupAllowed,
-    terminalAllowed: parts.policy?.terminal,
-    // Der Server `minimap-interactions` für Starts aus dem Dialog im Terminal und Hintergrund (Q96).
-    interactionsTool: parts.contributions?.interactionSessions
+    terminalAllowed: parts.policy?.terminal
   }
 }
 /** Meldet alle Routen an. Der Abbau meldet sie wieder ab (architecture/64). */
@@ -159,6 +157,7 @@ export function routeAll(
   const plugins = switchMainPlugins(mainPlugins(traces, gitMain), router, pluginParts, log, {
     contributions,
     capabilities,
+    operations: contributions?.operations,
     settings,
     coreApi,
     interceptors,

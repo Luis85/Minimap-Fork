@@ -41,11 +41,10 @@ const fixed = computed(() => entries.value.filter((entry) => entry.role !== 'pol
 const label = (entry: CallEntry) => t.value.cliCalls.entries[entry.label]
 const effective = (entry: CallEntry): CallValue => props.overrides[entry.id] ?? entry.default
 
-/** Die Folge einer Lockerung, sonst beim abgesicherten Modus der Satz, den die App schon hat. */
-function noteOf(entry: CallEntry, value: CallValue): string | undefined {
+/** Die Folge einer Lockerung. */
+function noteOf(entry: CallEntry): string | undefined {
   const key = callLoosening(entry, props.overrides[entry.id])
-  if (key) return words.value.consequences[key]
-  return entry.label === 'safe-mode' && value === 'present' ? t.value.providerSettings.claudeSafeModeNote : undefined
+  return key && words.value.consequences[key]
 }
 
 /** Alles, was eine Zeile zeigt, vorab: die Vorlage bindet nur noch. */
@@ -58,7 +57,7 @@ const rows = computed(() =>
       entry,
       label: label(entry),
       name: entryName(entry),
-      note: noteOf(entry, value),
+      note: noteOf(entry),
       state,
       word: reason ? words.value.reasons[reason] : words.value.states[state],
       error: reason !== undefined,
