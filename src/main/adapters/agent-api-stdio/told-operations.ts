@@ -20,6 +20,19 @@ export interface OperationList {
   ended: AbortSignal
 }
 
+/** Die Antwort der App auf die Frage ohne `known`, oder `undefined` nach `LIST_WITHIN_MS`. */
+const toldNow = (list: OperationList) =>
+  list.ask(undefined, AbortSignal.any([list.ended, AbortSignal.timeout(LIST_WITHIN_MS)]))
+
+/**
+ * Was der Aufrufer jetzt sieht, einmal gefragt (agenten-zugriff/41). Zählt nicht als gelesene Liste: Ändert sie sich,
+ * bekommt der Client die Meldung trotzdem.
+ */
+export async function seenNow(catalog: OperationCatalog, list: OperationList): Promise<OperationCatalog> {
+  const now = await toldNow(list)
+  return now ? catalog.filter(({ id }) => now.includes(id)) : catalog
+}
+
 export function toldOperations(catalog: OperationCatalog, list: OperationList, changed: () => Promise<void>) {
   let told: readonly string[] = idsOf(catalog)
   let watching = false
@@ -38,8 +51,7 @@ export function toldOperations(catalog: OperationCatalog, list: OperationList, c
   }
 
   return async (): Promise<OperationCatalog> => {
-    const within = AbortSignal.any([list.ended, AbortSignal.timeout(LIST_WITHIN_MS)])
-    told = (await list.ask(undefined, within)) ?? idsOf(catalog)
+    told = (await toldNow(list)) ?? idsOf(catalog)
     if (!watching) {
       watching = true
       // Endet der Server, bricht die Pause ab; das ist kein Fehler.

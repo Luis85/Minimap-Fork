@@ -9,11 +9,10 @@ import {
   AGENT_API_REASONS,
   findOperation,
   reasonClass,
-  traitsOf,
   type AgentOperation,
   type OperationCatalog
 } from '../../../shared/agent-api/define-operation'
-import { publishedSchemasOf } from '../../../shared/agent-api/mcp-face'
+import { catalogEntryOf, publishedSchemasOf } from '../../../shared/agent-api/mcp-face'
 import type { catalogDescribe, catalogList } from '../../../shared/agent-api/operations/find-out-what-minimap-can-do'
 import { reasonWords } from '../../../shared/agent-api/reason-words'
 import { messages } from '../../../shared/i18n/current'
@@ -26,15 +25,7 @@ export interface CatalogHandlerParts {
   }
 }
 
-const entryOf = (operation: AgentOperation) => ({
-  id: operation.id,
-  description: operation.description,
-  kind: operation.kind ?? 'call',
-  effect: operation.effect,
-  access: operation.access,
-  ...traitsOf(operation)
-})
-type Entry = ReturnType<typeof entryOf>
+type Entry = ReturnType<typeof catalogEntryOf>
 
 /** Eine Operation als Text: Kennung, Art, Wirkung, Stufe und die Merkmale, die sie hat, darunter die Beschreibung. */
 function textOf(entry: Entry): string {
@@ -66,7 +57,7 @@ export function catalogHandlers({ catalog }: CatalogHandlerParts) {
   const list: OperationHandler<typeof catalogList> = {
     scope: callerScope,
     async run({ caller }) {
-      const operations = catalog.available(caller).map(entryOf)
+      const operations = catalog.available(caller).map(catalogEntryOf)
       return { ok: true, value: { operations }, text: operations.map(textOf).join('\n') }
     }
   }
@@ -75,7 +66,7 @@ export function catalogHandlers({ catalog }: CatalogHandlerParts) {
     async run({ caller, input }) {
       const operation = findOperation(catalog.available(caller), input.operation)
       if (!operation) return { reason: 'not-found' }
-      const entry = entryOf(operation)
+      const entry = catalogEntryOf(operation)
       const schemas = publishedSchemasOf(operation)
       const reasons = reasonsOf(operation)
       const words = reasonWords(messages())
