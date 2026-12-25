@@ -8,13 +8,13 @@
 
 **Status:** ready-for-agent
 
-Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 1 · Entscheidungen 17, 31, 53, 97
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 1 · Entscheidungen 17, 31, 53, 97, 123
 
 **Anforderungen:** A17, A21
 
 ## Abnahmekriterien
 
-- [ ] Eine API des Rahmens bietet Lesen (was gezeigt wird) und `navigate`; sie gibt keinen Zugriff auf Fokus, Esc, Verlauf oder Tabs. Ansichten bekommen sie als Prop, Stores über den Store `frame-api`; Typ und reine Rechnung liegen in `src/renderer/src/frame/frame-api.ts`, reine Module bekommen sie als Argument.
+- [ ] Eine API des Rahmens bietet Lesen (was gezeigt wird) und `navigate`, dessen Vertrag den leisen Wechsel `quiet` kennt (Entscheidung 123); sie gibt keinen Zugriff auf Fokus, Esc, Verlauf oder Tabs. Ansichten bekommen sie als Prop, Stores über den Store `frame-api`; Typ und reine Rechnung liegen in `src/renderer/src/frame/frame-api.ts`, reine Module bekommen sie als Argument.
   - Prüfung: standard · Exporte der API gegen A17 abgeglichen; Unit-Tests · test
 - [ ] Die Sperre ist scharf: Der Test aus Ticket 18 scheitert, wenn eine Datei, die nicht auf der Liste steht, einen Rahmen-Store importiert. Frei bleiben `environment`, `settings`, `dialogs` und `notices` als gemeinsame Dienste, benannt an einer Stelle in `scripts/lib/app-frame.mjs`; ihre 217 Zeilen entfallen aus den Listen.
   - Prüfung: standard · Probe-Import in einem Wegwerf-Commit ist rot, ein Import eines Dienstes grün · test
@@ -41,3 +41,4 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 - 2026-12-25, nachgezogen mit den Entscheidungen 95 bis 110 (dritte Prüfung, Ticket 15).
 - 2026-12-25, nachgezogen mit den Entscheidungen 112 bis 118 (Nachprüfung, Ticket 15).
 - 2026-12-25, vor dem Bau von Stufe 1 nachgelesen: Die schmale API nimmt keinen Fokus, wo es heute keiner tut (Fälle in Ticket 22), und `showRight` ändert die Spalte rechts nur so wie heute (Ticket 36); bis zu einer anderen Entscheidung gilt das heutige Verhalten, A6. Test je Fall.
+- 2026-12-25, Entscheidung 123: `quiet` steht im ersten Kriterium. Alter Wortlaut des ersten Satzes: „Eine API des Rahmens bietet Lesen (was gezeigt wird) und `navigate`; sie gibt keinen Zugriff auf Fokus, Esc, Verlauf oder Tabs.“

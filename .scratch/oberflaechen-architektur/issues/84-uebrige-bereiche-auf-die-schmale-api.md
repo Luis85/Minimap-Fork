@@ -8,9 +8,9 @@
 
 **Status:** ready-for-agent
 
-Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 5 · Entscheidungen 97, 117, 118
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 5 · Entscheidungen 97, 117, 118, 121
 
-**Anforderungen:** A17, A21
+**Anforderungen:** A16, A17, A21
 
 **Umfang** (Importe ohne die vier Dienste, Stand `9778abb16`): `studio` 13, `interactions` 9, `agent-inbox` 8, `browser` 5, `host` 5, `studio-assistants` 4, `common` 3, `pull-requests` 2, je 1 `canvas`, `extension-development`, `git-review`, `system-monitor` und `ohne-bereich`. Den Weg je Import nennt [die Tabelle](../research/wege-rahmen-stores.md). Zieht ein anderes Ticket einen dieser Bereiche vorher um, streicht es dessen Zeilen mit.
 
@@ -20,6 +20,8 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 
 - [ ] Die Listen der genannten Bereiche enthalten nur noch Zeilen zu `plugin-slots`; diese fallen mit den Tickets 62 und 79 bis 82.
   - Prüfung: standard · Diff der Listen zeigt nur Streichungen · test
+- [ ] Whiteboard-Seite (`canvas`, `composables/use-whiteboard-sync.ts`) und Design-Studio (`studio`, `composables/use-studio-draft.ts`) behalten ihre Entwürfe selbst: Ein Wechsel des Tabs fragt nicht und verwirft nichts, Schließen fragt weiter. Erst dann fällt ihr `guardPage` weg (Entscheidung 121).
+  - Prüfung: critical · Unit-Test je Seite mit ungespeichertem Entwurf: Tab wechseln und zurück, Entwurf unverändert und keine Frage; auch zwei Whiteboards in zwei Tabs; Schließen des Tabs und des Fensters fragt · test
 - [ ] Für jede Datei aus `host`, `common` und `ohne-bereich` steht fest, ob sie zum Rahmen gehört oder die API nutzt; die Zuordnung aus Ticket 16 ist nachgeführt.
   - Prüfung: review · Begründung je Datei im Kommentar, vom Nutzer bestätigt · manual
 - [ ] Gegenüber `main` ist keine `expect(`-Zeile und keine Eingabe eines Falls in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
@@ -30,3 +32,4 @@ Ausnahmen von der Testregel: Prüft ein bestehender Test den Weg über `editing.
 ## Comments
 
 - 2026-12-25, angelegt aus der Nachprüfung zu G3 (Entscheidung 118).
+- 2026-12-25, Befund RAHMEN121-1 aus dem Review: Kriterium zu den Entwürfen ergänzt. Es folgt aus Entscheidung 121; neben den Workflows (Ticket 50) fragen heute nur diese zwei Seiten über `guardPage`.
