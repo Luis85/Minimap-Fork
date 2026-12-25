@@ -1,0 +1,69 @@
+# Einordnung des Fenstervertrags: Releases
+
+Stand: 25.12.2026, gelesen auf `e8add5436` (Umbau mit `main` bis `2aa834abd`, Pull Request #284). Grundlage: Plan `.scratch/architecture/specs/zielarchitektur.md` (A2, A4, A5, A11, A23, E76, E116, E121, E126, E146, E278) und die Spec [Releases](../../../releases/spec.md) (D1 bis D32). Keine andere Tabelle unter `einordnung/` führt diesen Bereich.
+
+## Vertragsdateien
+
+`src/shared/contract/releases.ts` (4 Anfragen, 2 Nachrichten, 1 Ereignis); Route `src/main/ipc/routes/releases.ts`; Dienst `src/main/releases/` (`releases.ts`, `watch.ts`, `folder.ts`); reine Regeln `src/shared/releases/`. Der Kern registriert die Route (`routeReleases` in `src/main/ipc/routes/all.ts`). Aufrufer in der Oberfläche ist nur der Store `src/renderer/src/stores/releases.ts`.
+
+**Wie gelesen:** Vertrag, Route, Dienst, Store und aus `src/shared/releases/` `change.ts`, `write.ts`, `publish.ts` und `scope.ts` sind gelesen, der Rest in Auszügen. Der ganze Vertrag hat auf diesem Stand 740 aufrufbare Einträge (663 Anfragen, 77 Nachrichten) und 130 Ereignisse, in Node geladen und nach `kind` gezählt.
+
+## Zusammenfassung
+
+Aufrufbare Einträge: **6**; dazu 1 Ereignis. Fensterprivat ist keiner, zum Protokoll des Erweiterungs-Hosts gehört keiner.
+
+| Einordnung | Einträge |
+| --- | --- |
+| lesend | 3 |
+| schreibend | 2 |
+| Strom-Ende | 1 |
+| **Summe** | **6** |
+
+Daraus werden acht Operationen: fünf lesende, davon eine ein Strom, und drei schreibende.
+
+## Offene Einträge mit Frage und Empfehlung
+
+Keiner der Einträge ist offen. Offen ist, wer zwei der Handlungen auslösen darf; der Plan sagt es nicht, und hier wird es nicht entschieden.
+
+- **R1 Wer ein Release veröffentlicht.** E124 behält dem Menschen Abnahme und Merge vor; E159 lässt das Schließen eines Tickets bei `control`. Ein Release nennen beide nicht. Für den Menschen spricht: „Ein veröffentlichtes Release öffnet die Oberfläche nicht wieder; das geht nur von Hand in der Datei“ (D9). Dagegen: „Veröffentlichen …“ schreibt nur Markdown und startet nichts (D25). **Empfehlung:** nur der Mensch. Bis zur Antwort gilt das Engere: Die Operation trägt das Merkmal; es fällt mit einer Zeile weg, falls der Nutzer anders entscheidet.
+- **R2 Ob ein Agent mit `control` Releases anlegt, umplant, absagt und Freigabekriterien ohne Ticket abhakt.** Nach dem Wortlaut von A11 ja: Es sind Operationen mit Wirkung `write` im Ordner der Wirkung; ein Merkmal nach A23 nennt der Plan dafür nicht. Abhaken heißt in D23 „von Hand“, was auch „durch den Menschen“ meinen kann; bei Ticketkriterien genügt `control` (`workflow.update`, Art `criterion`). **Empfehlung:** ja. So steht es in der Tabelle; der Nutzer bestätigt es.
+
+## Eingeordnet, aber zu bestätigen
+
+- **R3 Veröffentlichen als eigene Operation:** Der Eintrag `releases.save` schreibt heute alles: Felder, Umfang, Kriterien, Release Notes, Meldungen und auch das Veröffentlichen (`publishChanges` in `src/shared/releases/publish.ts`, gerufen in `PublishReleaseDialog.vue`). Veröffentlichen ist eine eigene Handlung mit eigenen Regeln (D5, D9) und wird darum nach E116 (2) eine eigene Operation, dazu ihre Vorschau.
+- **R4 Regeln, die nur die Oberfläche hält:** Drei Regeln prüft der Hauptprozess heute nicht. (a) `shipped` rechnet der Dialog aus dem Board des Fensters; der Dienst schreibt jede Liste. (b) Ein abgesagtes Release wird nur wieder „geplant“ (`statusChoices` in `details.ts`). (c) Ein abgesagtes nimmt nichts auf (`plannable` in `planning.ts`, D15). `changedRelease` weist nur Änderungen an einem veröffentlichten ab. Für einen Aufrufer ohne Fenster gälten sie sonst nicht, darum ziehen sie in den Handler (A3).
+- **R5 Lesen als Ergebnis und als Strom:** `watch` antwortet heute nur über das Ereignis `state`. MCP bietet einen Strom nicht als Werkzeug an (agenten-zugriff/38); damit ein Agent Releases lesen kann (A5), gibt es das Lesen auch als Ergebnis, wie `board.show` neben dem Strom des Boards (workflow-board/67, 71).
+- **R6 Präfix `releases.`:** Der Bereich hat einen eigenen Dienst und eine eigene Datei im Vertrag; E146 verlangt ein Präfix je Bereich. Eine Kern-Erweiterung `releases` gibt es nicht, die Operationen liegen im Katalog des Kerns.
+
+## Anmerkungen
+
+- **Bindung ans Fenster:** Die Umgebung kommt aus `registry.environmentOf(sender)`; ohne sie antworten die vier Anfragen `folder-not-open`, `watch` tut nichts. Der Wächter hängt je Verbindung an einem `WindowPart` (`ReleasesOfWindow`). Den Basisordner liest der Dienst bei jedem Lesen aus der Konfiguration des Boards; dass er wechselt, erfährt er aus `board.watch.onSnapshot`, also nur, solange ein Fenster das Board zeigt. Das löst workflow-board/71 für das Board; der Dienst der Releases zieht danach um.
+- **Pfade:** Ein Aufrufer nennt nur `fileName`. `childEntry` weist Trenner und `..` ab, und der Ordner ist immer `<Basisordner>/releases/plan/`. Ein Verweis nach außen antwortet `refused`. Liegt der Ordner in Minimaps Datenordner, gilt E278 (agenten-zugriff/65).
+- **Gleichzeitige Schreiber:** Der Dienst schreibt je Umgebung nacheinander (`createSerially`) und nur gegen den gelesenen Stand (`hash`). Mehrere Dateien schreibt er ganz oder gar nicht; was sich nach einem Abbruch nicht zurücknehmen ließ, nennt `written`.
+- **Größe:** Ein Stand trägt bis zu 500 Dateien von je höchstens 1 MB samt Text; eine Antwort an CLI oder MCP kann das nicht immer fassen.
+- **Worktrees:** Ohne Fenster kennt das Board nur den Hauptordner (Grenze aus workflow-board/67). Was als erledigt zählt, kann darum ohne Fenster weniger sein als mit.
+- **Host-Dienste und `core`:** nichts Neues. `src/main/releases/` gehört dem Kern; `tests/lint/core-glieder-erlaubt.ts` hat weiter 133 Einträge (E137, E138 und E165 greifen nicht).
+- **Einstellungen und Profil:** keine neue Einstellung und kein neues Dokument. Die gemerkten Tabs des Fensters tragen zwei Felder mehr (`releases` und `release` in `src/shared/contract/stored-tabs.ts`); das ist Layout und bleibt fensterprivat (A2). Ungespeicherte Züge und Eingaben (`release-planning.ts`, `release-edits.ts`) leben nur im Fenster.
+- **Ereigniskatalog:** nichts Neues; „Release veröffentlicht“ meldet niemand.
+- **Blick auf das Fenster:** `view.show` nennt für Ansicht und Seite eines Releases nur `features` (`placeSubject` in `page-context.ts`), und `open.view` öffnet sie nicht. Das ist eine Lücke der Ansicht, kein Eintrag dieses Vertrags; ein Ticket gibt es dafür nicht.
+- **`workflow.createTicket` mit `feature: null`** ist kein neuer Eintrag. Er bleibt in Gruppe B3 der [Tabelle des Boards](a-board-workflows.md); was sich ändert, trägt workflow-board/72.
+
+## Tabelle
+
+Die Kennungen der Operationen sind Vorschläge; entschieden ist nur, dass jeder Bereich ein Präfix hat (E146).
+
+| Kennung | Zweck | Einordnung | Stufe | Antwortform | Wer darf | Operation | Bemerkung |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `releases.watch` | Stand der Release-Dateien beobachten | lesend | see | Strom (heute `releases.state`), dazu Ergebnis (R5) | jeder mit Stufe | `releases.watch` und `releases.show` | Nachricht. Je Datei Name, Pfad, `hash` und Inhalt oder der Grund, warum sie ungültig ist; `problem` für den Ordner (`outside`, `unreadable`, `truncated`). Fehlt der Ordner, ist die Liste leer |
+| `releases.unwatch` | Beobachtung beenden | Strom-Ende | – | – | – | das Abmelden vom Strom (E126) | Nachricht |
+| `releases.previewCreate` | Diff eines neuen Releases zeigen | lesend | see | Ergebnis | jeder mit Stufe | `releases.preview-create` | Schreibt nichts |
+| `releases.create` | Release als neue Datei anlegen, samt Ordner | schreibend | control | Ergebnis | jeder mit Stufe (R2) | `releases.create` | Überschreibt nie (`exists`); der Aufrufer nennt Version, Name und Zieldatum, nie einen Pfad |
+| `releases.preview` | Diffs mehrerer Änderungen zeigen | lesend | see | Ergebnis | jeder mit Stufe | `releases.preview`; fürs Veröffentlichen `releases.preview-publish` (R3) | Schreibt nichts |
+| `releases.save` | Änderungen an mehreren Dateien gegen den gelesenen Stand schreiben | schreibend | control | Ergebnis | `releases.save`: jeder mit Stufe (R2); `releases.publish`: R1, bis zur Antwort nur der Mensch | `releases.save` und `releases.publish` (R3) | Höchstens 200 Dateien je Aufruf. Gründe: `changed`, `released`, `invalid-file`, `invalid-fields`, `refused`, `failed`. Löscht nichts, trägt „zerstörend“ nicht (E186) |
+
+Das Ereignis `releases.state` ist keine Operation: Es wird das Element des Stroms.
+
+## Vorschlag zur Teilung in Tickets
+
+- **RE-1 Releases lesen** (4 Einträge, 4 Operationen): `releases.watch`, `releases.unwatch`, `releases.previewCreate`, `releases.preview` · releases/14
+- **RE-2 Releases schreiben** (2 Einträge, 4 Operationen, darunter die Vorschau zum Veröffentlichen): `releases.create`, `releases.save` · releases/15
