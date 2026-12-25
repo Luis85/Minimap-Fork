@@ -397,9 +397,15 @@ describe.each(inboxProviders)('Stopp eines koordinierten Turns mit $provider', (
       const order = post()
       await vi.waitFor(async () => expect(await states()).toEqual(['running']), { ...wait, interval: 1 }).catch(() => 0)
       await new Promise((resolve) => setTimeout(resolve, random(160)))
-      expect(await stop(ways[random(3)]!)).toEqual({ ok: true })
+      const way = ways[random(3)]!
+      const [before] = await states()
+      const stopped = await stop(way)
+      // Einen Turn, der schon abgeschlossen ist, kann „Stoppen“ nicht mehr stoppen, und es sagt das auch (M2-54).
+      if (way !== 'stop' || before !== 'completed') expect(stopped).toEqual({ ok: true })
+      else expect([{ ok: true }, { reason: 'invalid-transition' }]).toContainEqual(stopped)
       await order
       await endsCleanly()
+      if (before === 'completed') expect((await states())[0]).toBe('completed')
     },
     60_000
   )
