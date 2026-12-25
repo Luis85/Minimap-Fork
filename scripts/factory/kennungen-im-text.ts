@@ -51,9 +51,20 @@ const partsOf = (word: string): string[] =>
     .map((part) => nameIn(part).toLowerCase())
     .filter((part, at, all) => at === all.length - 1 || !/^pr-\d+$/u.test(part))
 
+/** Was in einem Pfad auf den Bereich eines Tickets folgt: `/13`, `/13-ports` oder `/issues/13-ports.md`. */
+const TICKET = /^(?:issues\/)?#?\d{1,4}(?:[-/]|$)/u
+/**
+ * Ob ein Teil eines Pfads nur der Bereich eines Tickets ist, wie in `geteilte-domaene/13`. Endet er selbst auf eine Nummer, zählt der
+ * Schrägstrich womöglich auf (`FACTORY-49/50`); dann gilt er weiter als Kennung.
+ */
+const isArea = (name: string, at: number, all: readonly string[]): boolean =>
+  !NUMBERED.test(name) && TICKET.test(all.slice(at + 1, at + 3).join('/'))
+/** Die Teile eines Pfads ohne die Bereiche seiner Tickets. */
+const withoutAreas = (word: string): string[] => partsOf(word).filter((...part) => !isArea(...part))
+
 /** Ein bloßes Wort zählt nur als Ende eines Pfads oder mit Bindestrich oder Ziffer. */
-const namesIn = (word: string): string[] =>
-  partsOf(word)
+const namesIn = (word: string, parts: readonly string[]): string[] =>
+  parts
     .filter((name, at, all) => /[\d-]/u.test(name) || (word.includes('/') && at === all.length - 1))
     .flatMap((name) => [name, sameId(name)])
 
@@ -86,12 +97,26 @@ function numberedIn(words: readonly string[]): string[] {
   return all
 }
 
-/** Jede Kennung im Text, in der Form von `sameId`. */
-export const idsIn = (text: string): string[] =>
+const idsOf = (text: string, split: (word: string) => string[]): string[] =>
   paragraphsOf(text).flatMap((paragraph) => {
     const words = wordsOf(paragraph.replaceAll(SPACED, '$1-'))
-    return [...words.flatMap(namesIn), ...numberedIn(words)]
+    return [...words.flatMap((word) => namesIn(word, split(word))), ...numberedIn(words)]
   })
 
-/** Jedes ganze Wort im Text: So steht dort auch ein Paket, dessen Name ein gewöhnliches Wort ist, wie in `drucker gemergt`. */
-export const wholeWordsIn = (text: string): string[] => wordsOf(text).flatMap(partsOf).map(sameId)
+/** Jede Kennung im Text, in der Form von `sameId`. */
+export const idsIn = (text: string): string[] => idsOf(text, partsOf)
+
+/** Wie `idsIn`, für die Namen von Paketen: `geteilte-domaene/13` nennt ein Ticket und nicht das Paket `geteilte-domaene`. */
+export const packagesIn = (text: string): string[] => idsOf(text, withoutAreas)
+
+/**
+ * Jedes ganze Wort im Text außer den Bereichen von Tickets: So steht dort auch ein Paket, dessen Name ein gewöhnliches Wort ist, wie in
+ * `drucker gemergt`.
+ */
+export const wholeWordsIn = (text: string): string[] => wordsOf(text).flatMap(withoutAreas).map(sameId)
+
+/** Die Bereiche, aus denen der Text Tickets nennt, in der Form von `sameId`. */
+export const areasIn = (text: string): string[] =>
+  wordsOf(text)
+    .flatMap((word) => partsOf(word).filter(isArea))
+    .map(sameId)

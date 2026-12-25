@@ -49,15 +49,25 @@ interface Placed extends Finding {
 const unplaced = (text: string): Placed => ({ place: 'unbekannt', ...unknown(text) })
 
 /**
- * Ein Paket ohne Ticket braucht einen Eintrag von Hand. Er ist nur eine Aussage: Gegen einen offenen P0 oder P1 (`held`) zählt er
- * nicht.
+ * Ob schon jemand an dem Paket gearbeitet hat. `started` fehlt auch, wenn der Bau es zu setzen vergaß; dann verraten es Urteil,
+ * Freigabe und Übertragung, die erst nach dem Bau kommen.
  */
-function doubtAboutNote({ tickets, cutNote }: Pack, held: readonly string[]): string | undefined {
+const hasBegun = ({ started, review, release, delivered }: Pack): boolean =>
+  !!(started || review || release || delivered)
+
+/**
+ * Ein Paket ohne Ticket braucht einen Eintrag von Hand. Er ist nur eine Aussage: Gegen einen offenen P0 oder P1 (`held`) zählt er
+ * nicht. „Ohne Ticket“ sagt nichts darüber, wo das Paket steckt, und gilt darum nur vor seinem Beginn.
+ */
+function doubtAboutNote(pack: Pack, held: readonly string[]): string | undefined {
+  const { tickets, cutNote } = pack
   if (tickets?.length) return undefined
   if (!cutNote)
     return 'ohne Commit und ohne Ticket; ob es im Schnitt steckt, ist nicht zu sehen. Trag seine Tickets ein, oder setz mit „paket --schnitt“ einen Eintrag'
-  if (!held.length) return undefined
-  return `der Eintrag „${cutNote}“ zählt nicht, solange ein P0 oder P1 offen ist (${held.join(', ')}); ob es im Schnitt steckt, ist nicht zu sehen`
+  if (held.length)
+    return `der Eintrag „${cutNote}“ zählt nicht, solange ein P0 oder P1 offen ist (${held.join(', ')}); ob es im Schnitt steckt, ist nicht zu sehen`
+  if (cutNote === 'außerhalb' || !hasBegun(pack)) return undefined
+  return `der Eintrag „${cutNote}“ zählt nicht mehr, das Paket ist begonnen; ob es im Schnitt steckt, ist nicht zu sehen. Trag seinen Commit ein, oder setz „paket --schnitt außerhalb“, wenn es nicht in diesem Schnitt steckt`
 }
 
 /** Was ohne einen Commit in der Laufdatei fehlt, um das Paket in Git zu suchen. */
@@ -70,6 +80,16 @@ function doubtByEntry(pack: Pack, strange: string, held: readonly string[]): str
 const needsName = ({ tickets, cutNote }: Pack, isHeld: boolean): boolean => isHeld || !!cutNote || !tickets?.length
 
 /**
+ * Ein Ticket aus einem Bereich, der wie das Paket heißt, nennt das Paket nicht. Weiß aber niemand, welche Tickets es hat, könnte es
+ * eines davon sein, außer jemand setzt es für diesen Schnitt „außerhalb“; gegen einen offenen P0 oder P1 zählt auch das nicht.
+ */
+function doubtByArea({ id, tickets, cutNote }: Pack, evidence: Evidence, isHeld: boolean): string | undefined {
+  if (tickets?.length || (cutNote === 'außerhalb' && !isHeld) || !evidence.namesArea(id)) return undefined
+  const way = isHeld ? '' : ', oder setz „paket --schnitt außerhalb“'
+  return `ein Commit im Schnitt nennt Tickets aus ${id}; ob sie zum Paket gehören, ist nicht zu sehen. Trag seine Tickets ein${way}`
+}
+
+/**
  * Spuren in Git, die auf das Paket deuten, ohne eines seiner Tickets zu nennen. Sie zählen auch, wenn die Laufdatei einen Commit
  * außerhalb des Schnitts nennt: Nach einem Squash oder Rebase ist das der alte.
  */
@@ -77,6 +97,8 @@ function doubtByGit(pack: Pack, evidence: Evidence, isHeld: boolean): string | u
   const { id } = pack
   if (needsName(pack, isHeld) && evidence.namesPackage(id, isHeld))
     return `ein Commit im Schnitt nennt ${id}; ob das Paket darin steckt, ist nicht zu sehen`
+  const byArea = doubtByArea(pack, evidence, isHeld)
+  if (byArea) return byArea
   const nameless = isHeld ? evidence.nameless() : undefined
   return (
     nameless &&
@@ -102,7 +124,8 @@ function doubtOf(
 /** Der Eintrag trägt nur, wo Ticket und Commit fehlen; sonst steht dabei, dass er nichts zur Sache tut. */
 function noteText({ cutNote, commit, tickets }: Pack): string | undefined {
   if (!cutNote) return undefined
-  if (!commit && !tickets?.length) return `laut Eintrag ${cutNote}`
+  if (!commit && !tickets?.length)
+    return `laut Eintrag ${cutNote}${cutNote === 'ohne Ticket' ? '; laut Laufdatei nicht begonnen' : ''}`
   return `der Eintrag „${cutNote}“ zählt nicht, das Paket hat ${commit ? 'einen Commit' : 'Tickets'}`
 }
 

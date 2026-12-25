@@ -1,6 +1,6 @@
 // Welche Tickets ein Commit nennt, und welche davon er bringt.
 import { expect, it } from 'vitest'
-import { idsIn, sameId } from '@scripts/factory/kennungen-im-text.ts'
+import { areasIn, idsIn, packagesIn, sameId, wholeWordsIn } from '@scripts/factory/kennungen-im-text.ts'
 import { ANY_AREA, looselyNamed, namedTickets } from '@scripts/factory/tickets-im-betreff.ts'
 
 /** Was der Betreff bringt, und was er nur nennt; Lesarten ohne den Bereich `kasse` oder `bon-druck` passen auf kein Paket. */
@@ -81,6 +81,34 @@ it.each<[string, string[], string[]]>([
   const ids = idsIn(text)
   expect(inside.filter((id) => !ids.includes(sameId(id)))).toEqual([])
   expect(outside.filter((id) => ids.includes(sameId(id)))).toEqual([])
+})
+
+it.each([
+  'geteilte-domaene/13: Ports',
+  'geteilte-domaene/13-ports.',
+  'geteilte-domaene/13, 14 und 15 gemergt',
+  'geteilte-domaene/13–15 gemergt',
+  'geteilte-domaene/13/14 gemergt',
+  'geteilte-domaene/{13,14} und kasse/(05, 06)',
+  'geteilte-domaene/#13',
+  '.scratch/geteilte-domaene/issues/13-ports.md',
+  "Merge branch 'pr-12/geteilte-domaene/13'"
+])('liest den Bereich eines Tickets nicht als Paket: „%s“', (text) => {
+  expect(packagesIn(text)).not.toContain('geteilte-domaene')
+  expect(wholeWordsIn(text)).not.toContain('geteilte-domaene')
+  expect(areasIn(text)).toContain('geteilte-domaene')
+})
+
+it.each<[string, string]>([
+  ['geteilte-domaene gemergt', 'geteilte-domaene'],
+  ["Merge branch 'pr-12/geteilte-domaene'", 'geteilte-domaene'],
+  ['geteilte-domaene/13 und geteilte-domaene gemergt', 'geteilte-domaene'],
+  ['wer/geteilte-domaene/ports', 'geteilte-domaene'],
+  // Endet der Name auf eine Nummer, zählt der Schrägstrich vielleicht zwei Pakete auf.
+  ['phase-2/13 gemergt', 'phase-2']
+])('liest eine eigene Nennung weiter als Paket: „%s“', (text, id) => {
+  expect(packagesIn(text)).toContain(id)
+  expect(wholeWordsIn(text)).toContain(id)
 })
 
 it.each<[string, string[]]>([

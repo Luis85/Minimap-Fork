@@ -77,18 +77,29 @@ function moment(value: unknown): string | null {
   return Number.isNaN(at) ? null : new Date(at).toISOString()
 }
 
+/** Was nur GitHub weiß; ohne den Pull Request dort die leeren Werte. */
+const onGitHub = ({
+  github
+}: RecordContent['item']): Pick<PullRequestInfo, 'number' | 'url' | 'draft' | 'markers'> => ({
+  number: github?.number ?? null,
+  url: github?.url || null,
+  draft: github?.draft ?? false,
+  markers: github?.labels.filter((label) => !label.startsWith('stage:')) ?? []
+})
+
 function infoOf({ item, meta, blockers, claim }: RecordContent, path: string): PullRequestInfo {
+  const { number, url, draft, markers } = onGitHub(item)
   return {
     id: item.id,
     title: item.title,
-    number: item.github?.number ?? null,
-    url: item.github?.url || null,
+    number,
+    url,
     state: item.merged ? 'merged' : item.closed ? 'closed' : 'open',
-    draft: item.github?.draft ?? false,
+    draft,
     stage: item.stage,
     assignees: item.assignees,
     contributors: item.contributors ?? [],
-    markers: item.github?.labels.filter((label) => !label.startsWith('stage:')) ?? [],
+    markers,
     claim,
     branch: item.branch,
     base: item.base,

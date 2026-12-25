@@ -8,7 +8,7 @@ import { readTicket, splitBlockerId, ticketLocation } from '../../src/shared/wor
 import type { Ticket } from '../../src/shared/workflow/model.ts'
 import { grouped } from '../leitstand/vereinen.ts'
 import type { Git } from './git.ts'
-import { idsIn, sameId, wholeWordsIn } from './kennungen-im-text.ts'
+import { areasIn, idsIn, packagesIn, sameId, wholeWordsIn } from './kennungen-im-text.ts'
 import { ANY_AREA, looselyNamed, type Named, namedTickets } from './tickets-im-betreff.ts'
 
 /**
@@ -23,8 +23,13 @@ export interface Evidence {
   traceOf: (name: string) => Trace
   /** Ob ein Commit diesen Befund nennt. */
   namesFinding: (id: string) => boolean
-  /** Ob ein Betreff einen Branch nennt, der wie das Paket heißt; mit `anyWord` genügt der Name als ganzes Wort. */
+  /**
+   * Ob ein Betreff einen Branch nennt, der wie das Paket heißt; mit `anyWord` genügt der Name als ganzes Wort. Der Bereich eines
+   * Tickets zählt nicht.
+   */
   namesPackage: (id: string, anyWord: boolean) => boolean
+  /** Ob ein Betreff ein Ticket aus einem Bereich nennt, der wie das Paket heißt. */
+  namesArea: (id: string) => boolean
   /** Ein Commit, der einen Pull Request bringt und im Betreff kein Ticket nennt, das es gibt. */
   nameless: () => string | undefined
 }
@@ -206,13 +211,19 @@ export function evidenceIn(
   const board = boardAt(root, commit)
   const tickets = ticketsOf(board, planned)
   const [mentions, written] = [changes, upkeep].map((all) => mentionsIn(all, tickets.isArea).map(lowered))
-  const inSubjects = new Set(changes.flatMap(({ subject }) => idsIn(subject)))
-  const wordsInSubjects = new Set(changes.flatMap(({ subject }) => wholeWordsIn(subject)))
+  const inSubjects = (read: (text: string) => string[]) => new Set(changes.flatMap(({ subject }) => read(subject)))
+  const [findings, packages, words, areas] = [
+    inSubjects(idsIn),
+    inSubjects(packagesIn),
+    inSubjects(wholeWordsIn),
+    inSubjects(areasIn)
+  ]
   const inBodies = new Set(changes.flatMap(({ body }) => idsIn(body)))
   return {
     traceOf: (name) => traceOf(name, mentions ?? [], written ?? [], board),
-    namesFinding: (id) => inSubjects.has(sameId(id)) || inBodies.has(sameId(id)),
-    namesPackage: (id, anyWord) => (anyWord ? wordsInSubjects : inSubjects).has(sameId(id)),
+    namesFinding: (id) => findings.has(sameId(id)) || inBodies.has(sameId(id)),
+    namesPackage: (id, anyWord) => (anyWord ? words : packages).has(sameId(id)),
+    namesArea: (id) => areas.has(sameId(id)),
     nameless: () => changes.find((one) => PULL_REQUEST.test(one.subject) && !namesTicket(one, tickets))?.hash
   }
 }

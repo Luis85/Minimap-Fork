@@ -255,9 +255,84 @@ describe.skipIf(process.platform === 'win32')('Pakete ohne eingetragenen Commit'
       )
     })
 
-    it.each(['ohne Ticket', 'außerhalb'])('glaubt „%s“ und nennt es im Hinweis', (cutNote) => {
-      const { exit, beyond } = after('Bon', CODE, { cutNote }, { findings: [] })
-      expect([exit, beyond]).toEqual([0, `drucker (laut Eintrag ${cutNote})`])
+    it.each([
+      [{ cutNote: 'ohne Ticket' }, 'laut Eintrag ohne Ticket; laut Laufdatei nicht begonnen'],
+      [{ cutNote: 'ohne Ticket', started: false }, 'laut Eintrag ohne Ticket; laut Laufdatei nicht begonnen'],
+      [{ cutNote: 'außerhalb' }, 'laut Eintrag außerhalb'],
+      [{ cutNote: 'außerhalb', started: true }, 'laut Eintrag außerhalb']
+    ])('glaubt ihn und nennt es im Hinweis: %j', (pack, text) => {
+      const { exit, beyond } = after('Bon', CODE, pack, { findings: [] })
+      expect([exit, beyond]).toEqual([0, `drucker (${text})`])
+    })
+
+    it.each([
+      { started: true },
+      { review: { verdict: 'hält', commit: 'abc1234' } },
+      { release: { commit: 'abc1234', product: 'frei' } },
+      { delivered: 'abc1234' }
+    ])('glaubt „ohne Ticket“ nicht mehr, sobald das Paket begonnen ist: %j', (sign) => {
+      const { at } = cutWith(GREEN)
+      at.git('switch', '-q', '-c', 'pr-12/alt')
+      const old = at.commit({ 'src/alt.ts': 'export {}\n' }, 'Bon')
+      at.git('switch', '-q', 'pr-12/stand')
+      const commit = at.commit(CODE, 'Bon')
+      greenOn(at, commit)
+      const pack = JSON.parse(
+        JSON.stringify({ id: 'drucker', cutNote: 'ohne Ticket', ...sign }).replace('abc1234', old)
+      )
+      lead(at, { ...withFree(commit, pack), findings: [] })
+      const { exit, result, of } = look(at, commit, ['--laufdateien'])
+      expect([exit, result]).toEqual([1, 'unvollständig'])
+      expect(of('Paket drucker')[0]).toMatchObject({
+        state: 'nicht geprüft',
+        text: expect.stringMatching(/begonnen.*Trag seinen Commit ein.*außerhalb/)
+      })
+    })
+
+    describe('an einem Paket, das wie ein Bereich heißt', () => {
+      const id = 'geteilte-domaene'
+      const outside = { id, cutNote: 'außerhalb', started: true }
+      const none = { findings: [] }
+
+      it.each([`${id}/13: Ports`, `${id}/{13,14} gemergt`, `${id}/13-ports und 14`, `Merge branch 'pr-12/${id}/13'`])(
+        'zählt er, wenn nur Tickets des Bereichs genannt sind: %s',
+        (message) => {
+          const { exit, beyond } = after(message, CODE, outside, none)
+          expect([exit, beyond]).toEqual([0, `${id} (laut Eintrag außerhalb)`])
+        }
+      )
+
+      it.each([`Merge branch 'pr-12/${id}'`, `${id}/13 und ${id} gemergt`])(
+        'zählt er nicht, wenn das Paket selbst genannt ist: %s',
+        (message) => {
+          const { exit, of } = after(message, CODE, outside, none)
+          expect([exit, of(`Paket ${id}`)[0]?.state]).toEqual([1, 'nicht geprüft'])
+        }
+      )
+
+      it('rutscht ohne Tickets und ohne Eintrag nicht durch, wenn sein Commit außerhalb liegt', () => {
+        const { at } = cutWith(GREEN)
+        at.git('switch', '-q', '-c', 'pr-12/alt')
+        const old = at.commit({ 'src/alt.ts': 'export {}\n' }, 'Ports')
+        at.git('switch', '-q', 'pr-12/stand')
+        const commit = at.commit(CODE, `${id}/13: Ports`)
+        greenOn(at, commit)
+        const judged = (pack: object, more: object = none) => {
+          lead(at, { ...withFree(commit, { id, commit: old, ...pack }), ...more })
+          const [found] = look(at, commit, ['--laufdateien']).of(`Paket ${id}`)
+          at.git('branch', '-D', 'factory/kasse/art-director')
+          return found
+        }
+        expect(judged({})).toMatchObject({
+          state: 'nicht geprüft',
+          text: expect.stringMatching(/nennt Tickets aus geteilte-domaene.*Trag seine Tickets ein/)
+        })
+        expect(judged({ cutNote: 'ohne Ticket' })?.state).toBe('nicht geprüft')
+        expect(judged({ cutNote: 'außerhalb' })).toBeUndefined()
+        expect(judged({ cutNote: 'außerhalb' }, {})?.state).toBe('nicht geprüft')
+        expect(judged({ tickets: [`${id}/12`] }, {})).toBeUndefined()
+        expect(judged({ tickets: [`${id}/13`] })?.state).toBe('nicht bestanden')
+      })
     })
 
     it('verdeckt damit keinen offenen P0', () => {

@@ -63,6 +63,21 @@ const signalOf = ({ code, signal }: Ending): string | undefined => {
   return code !== null && code >= 128 ? `Exit ${code}` : undefined
 }
 
+/** Vitest endet mit `--passWithNoTests` auch dann mit 0, wenn es keine einzige Datei fand. */
+const passedWith = (out: string): Omit<Check, 'name' | 'seconds'> =>
+  /^No (?:affected )?test files found/m.test(out)
+    ? { state: 'ausgelassen', why: 'Vitest fand keinen Test dazu' }
+    : { state: 'bestanden' }
+
+/** Warum ein Schritt abbrach, statt zu urteilen; sonst `undefined`. Ein roter Test (`hasFailed`) ist ein Urteil. */
+function whyAborted(ending: Ending, out: string, hasFailed: boolean, toolError?: number): string | undefined {
+  const taken = signalOf(ending)
+  if (taken && !hasFailed) return `vom System beendet (${taken})`
+  if (ending.code === null) return 'startet nicht'
+  if (!hasFailed && TAKEN.test(out)) return 'ein Teil wurde vom System beendet'
+  return ending.code === toolError ? `das Werkzeug lief nicht (Exit ${toolError})` : undefined
+}
+
 /**
  * Das Urteil über einen Schritt. „Abgebrochen“ ist nie grün, aber auch kein Befund: Fehlte nur der Speicher, sucht sonst
  * jemand einen Fehler, den es nicht gibt. Steht ein roter Test in der Ausgabe, bleibt es rot. `toolError` ist der Exit-Code,
@@ -70,19 +85,10 @@ const signalOf = ({ code, signal }: Ending): string | undefined => {
  */
 export function judge(ending: Ending, toolError?: number): Omit<Check, 'name' | 'seconds'> {
   const out = plain(ending.out)
-  if (ending.code === 0) {
-    // Vitest endet mit `--passWithNoTests` auch dann mit 0, wenn es keine einzige Datei fand.
-    const empty = /^No (?:affected )?test files found/m.test(out)
-    return empty ? { state: 'ausgelassen', why: 'Vitest fand keinen Test dazu' } : { state: 'bestanden' }
-  }
+  if (ending.code === 0) return passedWith(out)
   const failed = failedIn(out)
   const output = tail(out)
-  const taken = signalOf(ending)
-  if (taken && !failed.length) return { state: 'abgebrochen', why: `vom System beendet (${taken})`, output }
-  if (ending.code === null) return { state: 'abgebrochen', why: 'startet nicht', output }
-  if (!failed.length && TAKEN.test(out))
-    return { state: 'abgebrochen', why: 'ein Teil wurde vom System beendet', output }
-  if (ending.code === toolError)
-    return { state: 'abgebrochen', why: `das Werkzeug lief nicht (Exit ${toolError})`, output }
+  const why = whyAborted(ending, out, failed.length > 0, toolError)
+  if (why) return { state: 'abgebrochen', why, output }
   return { state: 'rot', ...(failed.length && { failed }), output }
 }

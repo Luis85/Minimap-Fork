@@ -94,7 +94,7 @@ Each writes only its part; the parts of a package are joined by `id`.
 | Release readiness | `release: { commit, product, ux, architecture }`, each `frei` or `nicht frei`; `delivered` once the package reached the pull request or the user confirmed the transfer |
 
 - **Commits** are full hashes; those in `review`, `release` and `delivered` repeat the package's own `commit`, never the head of `stand`.
-- **`cutNote`** (`paket --schnitt`), by hand: `ohne Ticket` or `außerhalb` (of this cut). Without it, tickets or commit `schnitt` fails. Check it at every cut; it hides no open P0 or P1.
+- **`cutNote`** (`paket --schnitt`), by hand: `ohne Ticket` (until begun) or `außerhalb` (of this cut). Without it, tickets or commit `schnitt` fails. Check at every cut; hides no P0 or P1.
 - **`cut`:** `{ milestone, commit, state }`, `commit` only after `schnitt` passed; `state` in words for the user.
 - **Findings:** `{ id, package, severity, title, owner, rule, state }`, and `decision` where one was taken for it. `severity` is `P0` to `P3`, `owner` a department's id, `rule` the broken rule, short. One finding, one `package`, one `id`; hits it several, write it once for each. Only review sets `erledigt`; an owner leaves `title` and `severity` out.
 - **Stages** follow: `geplant` → `im Bau` → `gebaut` (merged) → `geprüft` („frei“ for this commit, no open P0 or P1) → `freigegeben` (three releases for this commit) → `übertragen`. A later fix makes the old verdict stale by itself.
