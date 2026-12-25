@@ -8,6 +8,7 @@
  */
 import { watch } from 'vue'
 import type { Plugin } from '../../../shared/plugins/define'
+import { messagesOfPlugin } from '../../../shared/plugins/messages'
 import { paneKindOf } from '../../../shared/plugins/registry'
 import { useNoticesStore } from '../stores/notices'
 import { usePluginRegisterStore } from '../stores/plugin-register'
@@ -38,7 +39,7 @@ export function useClosingUserPanes(): void {
         // Noch im Register, aber nicht mehr laufend: aus oder „braucht X“; ein Fehlschlag fiel aus dem Register.
         const off = !running.has(plugin.id) && plugins.some(({ id }) => id === plugin.id)
         if (plugin.origin !== 'user' || !off) continue
-        closePaneKindPanes(shown, plugin.id, plugin.title?.(plugin.messages[currentLanguage()]) ?? plugin.id)
+        closePaneKindPanes(shown, plugin.id, plugin.title?.(messagesOfPlugin(plugin)[currentLanguage()]) ?? plugin.id)
       }
     }
   )

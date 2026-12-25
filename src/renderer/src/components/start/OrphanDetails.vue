@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { SandboxChangesReply } from '../../../../shared/sandbox/changes'
 import type { OrphanedSandbox } from '../../../../shared/sandbox/orphan'
-import { useMessages } from '../../composables/use-i18n'
+import { useStartMessages } from '../../composables/use-start-i18n'
 import { lossTexts } from '../../start/sandbox-texts'
 
 /** Die Angaben einer verwaisten Sandbox in `StartCardDetails.vue`: Zustand, Grund, Änderungen und Worktrees. */
@@ -11,7 +11,7 @@ defineProps<{
   /** Dort arbeitet Fremdes, oder es lässt sich nicht nachsehen. */
   foreign?: boolean
 }>()
-const t = useMessages()
+const t = useStartMessages()
 </script>
 
 <template>

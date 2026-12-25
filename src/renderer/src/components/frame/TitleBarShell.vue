@@ -6,14 +6,14 @@ import { altAlone } from '../../terminal/alt-alone'
 import { api } from '../../app/api'
 import { useDomEvent } from '../../composables/use-dom-event'
 import { useWindowKey } from '../../composables/use-window-key'
-import { useMessages } from '../../composables/use-i18n'
+import { useStartMessages } from '../../composables/use-start-i18n'
 import { useDialogsStore } from '../../stores/dialogs'
 import { useWhiteboardStore } from '../../stores/whiteboard'
 import { keyLabel } from '../../../../shared/command-keys'
 import { commandKeys } from '../../../../shared/commands'
 import AppIcon from '../ui/AppIcon.vue'
 defineProps<{ environment?: Environment | undefined; drawerOpen?: boolean; sidebarClosed?: boolean }>()
-const t = useMessages()
+const t = useStartMessages()
 const dialogs = useDialogsStore()
 const whiteboard = useWhiteboardStore()
 /** Die Lupe: nur der Name und das Kürzel, keine Erklärung (suche/02). */
