@@ -64,6 +64,20 @@ export async function entriesOf(folder) {
 }
 
 /**
+ * Größe in Bytes, Ordner samt Inhalt; 0, wenn es den Pfad nicht gibt. Verknüpfungen zählen nicht mit, ihr Ziel liegt
+ * woanders.
+ * @param {string} path
+ * @returns {Promise<number>}
+ */
+export async function sizeOf(path) {
+  const stat = await lstat(path).catch(() => undefined)
+  if (!stat?.isDirectory()) return stat?.isFile() ? stat.size : 0
+  let sum = 0
+  for (const name of await readdir(path)) sum += await sizeOf(join(path, name))
+  return sum
+}
+
+/**
  * Legt den Ordner für einen E2E-Lauf an und löscht vorher ältere Läufe über `KEPT_RUNS` hinaus. Was sich nicht löschen
  * lässt (etwa in einem Betrachter offen), bleibt liegen und hält den Lauf nicht auf.
  * @param {string} artifacts der Ordner artifacts/e2e

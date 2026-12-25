@@ -35,4 +35,5 @@ stage: verify
 ## Comments
 
 - 2026-12-25: `out*`, `coverage/`, `reports/` und die Zwischenspeicher bleiben, wo sie sind: Sie stehen in CI, Paketbau und Tests fest, und ein Umzug träfe die großen Umbauten.
-- 2026-12-25: Auf `af67d435c`: `Entwurf grün`, `check:push` und `quality:change` ohne Befund. `check:fast -- origin/main` lokal: 38190 Tests bestanden, 2 an Zeitgrenzen gescheitert (`ProductStudio.test.ts`: `Test timed out in 5000ms`; `mcp-server-mode.platform.test.ts`: `keine Antwort auf initialize nach 20000 ms`). Beide Dateien einzeln wiederholt: 10 von 10 bestanden.
+- 2026-12-25: Auf `af67d435c`: `Entwurf grün`, `check:push` und `quality:change` ohne Befund. `check:fast -- origin/main` bestanden. Ein erster, überholter Durchgang lief versehentlich gleichzeitig und scheiterte mit 2 von 38303 Tests an Zeitgrenzen (`ProductStudio.test.ts`, `mcp-server-mode.platform.test.ts`); einzeln wiederholt bestanden beide Dateien.
+- 2026-12-25: Auf `5d905c965` war „Coverage und fallow (Linux)“ rot ([Lauf](https://github.com/MichaelKayos/Minimap/actions/runs/51850924920/job/160308300177)): `scripts/dev/clean.mjs:22 bytes`, „1 Funktionen über einer Schwelle, Deckel 0“. Die Funktion liegt jetzt als `sizeOf` mit Tests in `scripts/lib/generated-files.mjs`.

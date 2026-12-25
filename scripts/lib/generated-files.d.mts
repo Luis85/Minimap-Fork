@@ -7,4 +7,5 @@ export declare function expired<T extends { name: string; modified: number }>(
   now: number
 ): T[]
 export declare function entriesOf(folder: string): Promise<{ name: string; modified: number }[]>
+export declare function sizeOf(path: string): Promise<number>
 export declare function newRunFolder(artifacts: string, prefix?: string): Promise<string>

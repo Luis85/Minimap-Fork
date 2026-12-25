@@ -1,9 +1,9 @@
 // Welche erzeugten Dateien weg können und wie viele E2E-Läufe liegen bleiben (infrastructure/40).
-import { mkdir, mkdtemp, readdir, rm, utimes, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, rm, symlink, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { KEPT_RUNS, entriesOf, expired, newRunFolder } from '../../../scripts/lib/generated-files.mjs'
+import { KEPT_RUNS, entriesOf, expired, newRunFolder, sizeOf } from '../../../scripts/lib/generated-files.mjs'
 
 const DAY = 24 * 60 * 60 * 1000
 const now = Date.now()
@@ -17,6 +17,30 @@ describe('expired', () => {
 
   it('nennt nichts, was jünger ist als die Frist, auch über die Zahl hinaus', () => {
     expect(expired([entry('a', 0.5), entry('b', 0.2)], { keep: 0, days: 1 }, now)).toEqual([])
+  })
+})
+
+describe('sizeOf', () => {
+  let root: string
+  beforeEach(async () => {
+    root = await mkdtemp(join(tmpdir(), 'minimap-groesse-'))
+  })
+  afterEach(() => rm(root, { recursive: true, force: true }))
+
+  it('zählt Dateien samt Unterordnern, aber nicht das Ziel einer Verknüpfung', async () => {
+    await mkdir(join(root, 'lauf', 'bilder'), { recursive: true })
+    await mkdir(join(root, 'woanders'))
+    await writeFile(join(root, 'lauf', 'a.log'), '12345')
+    await writeFile(join(root, 'lauf', 'bilder', 'b.png'), '123')
+    await writeFile(join(root, 'woanders', 'gross.bin'), '1234567890')
+    await symlink(join(root, 'woanders'), join(root, 'lauf', 'verknuepft'), 'junction')
+
+    expect(await sizeOf(join(root, 'lauf'))).toBe(8)
+    expect(await sizeOf(join(root, 'lauf', 'a.log'))).toBe(5)
+  })
+
+  it('ist ohne Pfad 0', async () => {
+    expect(await sizeOf(join(root, 'fehlt'))).toBe(0)
   })
 })
 
