@@ -217,6 +217,27 @@
   ],
   "questions": [
     {
+      "id": "serve-door-off",
+      "short": "Start ohne Fenster, Agenten-Zugang aus",
+      "text": "Du startest Minimap ohne Fenster, hast den Zugang für Agenten in den Einstellungen aber ausgeschaltet. Was soll passieren?",
+      "recommendation": "Starten und deutlich sagen, dass der Zugang aus ist. Deine Einstellung bleibt, wie sie ist.",
+      "why": "Ein Startbefehl soll nichts heimlich einschalten, was du ausgeschaltet hast."
+    },
+    {
+      "id": "tray-window",
+      "short": "Beenden mit Fenster im Infobereich",
+      "text": "Das Fenster liegt nur noch als Symbol im Infobereich (Tray). Darf „minimap stop“ Minimap dann beenden?",
+      "recommendation": "Ja, ein Fenster im Infobereich zählt nicht als offen.",
+      "why": "Sonst ließe sich Minimap nach dem Schließen des Fensters am Terminal nie einfach beenden."
+    },
+    {
+      "id": "token-grant-running",
+      "short": "Zugang am Terminal vergeben",
+      "text": "Du gibst einem Programm am Terminal Zugang, aber es darf schon mehr, eine Anfrage ist noch offen oder der Zugriff steht auf „Aus“. Was soll der Befehl tun?",
+      "recommendation": "Nichts ändern und den Grund nennen.",
+      "why": "So nimmt der Befehl nie still Rechte weg und hebt kein „Aus“ auf."
+    },
+    {
       "id": "rahmen-12-15",
       "short": "App-Rahmen: Tickets 12 bis 15 mit mir durchgehen",
       "text": "App-Rahmen: Gehst du die Tickets 12 bis 14 und dein Urteil zu 15 in einer eigenen Sitzung durch?",
