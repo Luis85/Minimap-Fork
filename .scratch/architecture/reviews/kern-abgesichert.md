@@ -43,3 +43,13 @@ Exportiert eine der sechs Ausnahmedateien oder ein Modul aus `adapters/electron`
 **Stelle:** eslint.config.js:640-642. `console.log('electron fehlt')`, `map.get('electron')` und in Tests `vi.mock('chokidar')` ergeben Fehler, sobald die Datei `createRequire` nennt. Nachgestellt, im Bestand ohne Treffer.
 
 **Vorschlag:** `CallExpression[callee.type=/^(Identifier|CallExpression)$/]` verwenden, dazu ein Gegenfall im Test. In einer Kopie erprobt.
+
+**Behebung von KERN-N1 und KERN-N2:** behoben mit `ca6163cff` (gemergt `a7224967b`), nachgeprüft und gegengeprüft. Der Umbau von register.mjs ändert kein Verhalten.
+
+## KERN-N3. P2 · Der engere Selektor lässt ladende Aufrufe durch, die vorher rot waren
+
+**Stelle:** eslint.config.js:643, Kommentar :633-634. Gilt für alle Module mit `source`, also auch node-pty, chokidar und ripgrep.
+
+**Befund:** Neben `createRequire` meldet ESLint nicht mehr: `(createRequire(…) as …)('electron')`, `load!('electron')`, `m.load('electron')`, `this.load('electron')`. Keine andere Regel fängt sie auf. Der Lauf `kern` sieht sie nur, wenn der Code dort durchlaufen wird, und nur für electron. Im Bestand kommt keine der Formen vor.
+
+**Vorschlag:** `TSAsExpression` und `TSNonNullExpression` in `callee.type` ergänzen, je mit einem Fall in luecken-der-regeln.test.ts (erprobt, die Fehlmeldungen aus KERN-N2 kommen nicht zurück). Für einen Lader als Eigenschaft: im Kommentar und im Ticket als nicht erkannt nennen.

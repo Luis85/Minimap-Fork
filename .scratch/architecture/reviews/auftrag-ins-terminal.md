@@ -1,6 +1,6 @@
 # Befunde: Auftrag in jedes Terminal (sessions/94)
 
-Geprüft und gegengeprüft am 25. Dezember 2026 durch die Review-Sitzung. Merge `83dc0f4d7`, Branch `pr-369/stand`. Ein P1. **Behebung:** offen. W- und A-Nummern im Text sind die Nummern der beiden Prüfer (Wächter, Angreifer).
+Geprüft und gegengeprüft am 25. Dezember 2026 durch die Review-Sitzung. Merge `83dc0f4d7`, Branch `pr-369/stand`. Ein P1. **Behebung:** TERMINAL-1 bis 5 behoben mit `48a4d9c1e` (gemergt `3f5019993`), nachgeprüft und gegengeprüft. Nicht geprüft: echte CLIs, Windows. Neu sind TERMINAL-N1 bis N3 (P2). W- und A-Nummern im Text sind die Nummern der beiden Prüfer (Wächter, Angreifer).
 
 **Kriterien:** 3 ist verfehlt (TERMINAL-1), für Workflow, Studio und Remote Control aber erfüllt und getestet. 2 (Aufnahmen von Codex und Gemini) ist offen; das Ticket nennt den Grund, die CLIs fehlen.
 
@@ -63,3 +63,31 @@ Geprüft und gegengeprüft am 25. Dezember 2026 durch die Review-Sitzung. Merge 
 1. Prüfnotizen: keine Ausnahme, TERMINAL-1 gilt nach dem Wortlaut. Die Frage liegt beim Nutzer, bis dahin wird nach dem Kriterium gebaut.
 2. `#` am Anfang bleibt bei Workflows für Claude Code frei.
 3. Kein eigenes Ticket für die Aufnahmen: Kriterium 2 bleibt offen, bis sie da sind.
+
+## TERMINAL-N1. P2 · Die Nutzerdoku nennt die neuen Bedingungen nicht
+
+**Stelle:** docs/markdown-vergleich.md:42; docs/breaking-changes.md, Liste der Brüche.
+
+**Befund:** Für „Im Terminal einfügen“ stehen dort nur freie, geöffnete Sessions und mehrzeiliges Einfügen. Dass die Eingabe leer sein muss, der Anbieter ein Muster braucht und Gemini damit wegfällt (E251), fehlt.
+
+**Vorschlag:** Beides ergänzen, für Gemini mit dem Weg „Auftrag kopieren“.
+
+## TERMINAL-N2. P2 · Eine freie, geöffnete Session ohne Muster fehlt in der Auswahl ohne Grund
+
+**Stelle:** src/shared/i18n/de/review-handoff.ts und en/review-handoff.ts (`insertHint`); src/renderer/src/stores/entry-menu.ts:70-81.
+
+**Befund:** Der Hinweis sagt weiter „Nur freie, geöffnete Sessions sind verfügbar.“ Eine Gemini-Session erfüllt das und fehlt trotzdem. Nachgestellt.
+
+**Vorschlag:** „Nur freie, geöffnete Sessions, deren Eingabe Minimap erkennt (heute Claude Code).“, englisch entsprechend.
+
+## TERMINAL-N3. P2 · „Die Eingabe im Terminal ist nicht leer“ stimmt bei Rückfrage, Menü oder sehr schmalem Terminal nicht
+
+**Stelle:** src/renderer/src/composables/use-session-terminal.ts:201; `notEmpty` in review-handoff.ts (de und en).
+
+**Befund:** Die Meldung kommt für jeden nicht erkannten Bildschirm und nennt keinen Ausweg. Nachgestellt. Der Auftrag geht nicht verloren, der Dialog bleibt offen.
+
+**Vorschlag:** Wortlaut an `rename.notReady` in failures.ts angleichen.
+
+## Grenze mit eigenem Ticket
+
+Geprüft wird die leere Eingabe, nicht, ob sie zur gewählten Session gehört: Wer im selben Terminal über die Agent-Ansicht eine andere Session geöffnet hat, bekommt den Text dort, ohne Enter. Das war vorher auch so und hält das Paket nicht auf. Die Umbau-Sitzung sieht dafür ein eigenes Ticket vor.
