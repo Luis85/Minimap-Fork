@@ -38,10 +38,11 @@ Die Schleife für lokale Modelle und die Werkzeuge gibt es im Chat. Es fehlen da
   - Beleg: test · `provider-profiles.test.ts`: Version 2 · 105ed8e26
 - [x] Der Verlauf geht nur an die Adresse von Ollama, die der Nutzer eingestellt hat.
   - Beleg: code · `ollamaTurns` ruft das Modell nur über `OllamaApi`, die `ollamaOn` an `127.0.0.1` und den eingestellten Port bindet · 105ed8e26
-- [ ] Was danach anders bleibt, steht in der Tabelle in 17 und als kurzes Wort im Profil. (Offen: Im Profil stehen „Cloud“ und das fehlende „eigene Einstellungen“; dass Ollama kein PDF liest und ein langes Gespräch neu beginnt, steht nur in der Tabelle.)
+- [x] Was danach anders bleibt, steht in der Tabelle in 17 und als kurzes Wort im Profil.
   - Beleg: doc · Tabelle in 17 · 105ed8e26
   - Beleg: test · `InboxOllama.test.ts`: „eigene Einstellungen“ steht nicht zur Wahl · 105ed8e26
   - Beleg: test · `InboxOllama.test.ts`: „Cloud“ neben dem Modell und bei den Rechten, kein Modell vorgewählt · 6e6726439
+  - Beleg: test · `InboxOllama.test.ts`, `InboxCodex.test.ts`: „Ohne PDF“ bei Ollama und Codex ohne Shell, „Lange Gespräche: Neubeginn“ bei Ollama, im Profil und in den Zustelldetails · 711aae2b0
 
 ## Comments
 

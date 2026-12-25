@@ -36,7 +36,7 @@ Aus dem Code, Stand 2026-12-25. „ja“ heißt: wie bei Claude Code.
 | Profil und Fähigkeit | Claude Code | Codex | Gemini (`agy`) | Ollama |
 |---|---|---|---|---|
 | „nur lesen“: lesen, finden, suchen, Bilder | ja (Read, Glob, Grep) | ja, Minimaps Ordnerwerkzeuge | Werkzeuge von `agy --mode plan`, nicht gemessen ([60](60-gemini-mit-gleichen-rechten.md)) | ja, Minimaps Ordnerwerkzeuge; Bilder nur mit einem Modell, das sieht |
-| „nur lesen“: PDF lesen | ja | fehlt: `read_file` liest nur Text | nicht gemessen | fehlt wie bei Codex |
+| PDF lesen | ja | „nur lesen“, „bearbeiten“: fehlt, `read_file` liest nur Text, im Profil „Ohne PDF“; „eigene Einstellungen“: nur mit Programmen der Shell, nicht gemessen | nicht gemessen | fehlt, im Profil „Ohne PDF“ |
 | „nur lesen“, „bearbeiten“: nur im Ordner, auch hinter Verweisen | ja | ja | nicht gemessen | ja |
 | „bearbeiten“: Dateien ändern, ohne Shell | ja (Edit, Write) | ja, Minimaps Ordnerwerkzeuge (`edit_file`, `write_file`) | `--mode accept-edits`, Grenze nicht gemessen | ja (`edit_file`, `write_file`) |
 | „bearbeiten“: geschützte Dateien (Hooks, Einstellungen, Paketmanager, Shell, `.minimap/agents`, `chats`, `templates`, `core.hooksPath`) enden als Frage an den Menschen | ja, als Regeln je Aufruf | ja | nicht gemessen | ja |
@@ -46,7 +46,7 @@ Aus dem Code, Stand 2026-12-25. „ja“ heißt: wie bei Claude Code.
 | „eigene Einstellungen“: Lesen außerhalb sperren | nach den Regeln | nein, die Sandbox begrenzt das Lesen nicht | nicht gemessen | entfällt |
 | Nicht erlaubt endet als Frage an den Menschen | ja | ja; bei „eigene Einstellungen“ meldet eine Sperre der Sandbox nur dem Modell einen Fehler | nein: laut Dokumentation nur ein Hinweis auf stderr, der Turn gilt als gelungen | ja |
 | Werkzeuge der Inbox (Version 2) | ja | ja | fehlt: der Turn antwortet, aber ohne sie | ja |
-| Session fortsetzen, verlorene neu aufbauen, Bündel, Abbruch, Fristen, Neustart | ja | ja | ja gegen eine nachgeahmte CLI; ob `agy` `--resume` annimmt, ist nicht gemessen | ja; ab halb vollem Kontextfenster beginnt die nächste Nachricht eine neue Session |
+| Session fortsetzen, verlorene neu aufbauen, Bündel, Abbruch, Fristen, Neustart | ja | ja | ja gegen eine nachgeahmte CLI; ob `agy` `--resume` annimmt, ist nicht gemessen | ja; ab halb vollem Kontextfenster beginnt die nächste Nachricht eine neue Session, im Profil „Lange Gespräche: Neubeginn“ |
 | Sperre des Kontos hält Aufträge zurück | ja | ja | nein, Minimap kennt das Konto nicht | entfällt, kein Konto |
 | Mit einem echten Modell geprüft | nicht Teil dieser Tickets | offen, braucht ein Konto | offen, `agy` fehlt | nur Ablehnung und feste Form, ein Modell mit Werkzeugen fehlt |
 
