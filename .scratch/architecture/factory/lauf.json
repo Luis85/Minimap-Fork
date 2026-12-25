@@ -505,6 +505,19 @@
       "short": "Erweiterung ausgeschaltet: Fenster neu laden",
       "text": "Soll Minimap das Fenster auch neu laden, wenn du eine Erweiterung nur ausschaltest?",
       "recommendation": "Nein. Ein Hinweis mit einem Knopf zum Neuladen genügt, denn du vertraust ihr ja weiter."
+    },
+    {
+      "id": "page-widgets-hauptprojekt",
+      "short": "Page Widgets: Idee mit ins Hauptprojekt",
+      "text": "Die Idee „Page Widgets“ liegt als Dokument in beiden Arbeitsständen. Soll sie mit dem Umbau (#369) auch ins Hauptprojekt kommen?",
+      "recommendation": "Ja, als Idee, ohne Code. Die Beschreibung des Pull Requests nennt sie eigens. Sonst nehmen wir sie vor der Übertragung heraus.",
+      "blocks": "nichts im Bau, nur die Übertragung"
+    },
+    {
+      "id": "mac-abmelden-hinweis",
+      "short": "Mac abmelden, während etwas läuft",
+      "text": "Minimap läuft ohne Fenster, ein Agent arbeitet noch, und du meldest dich am Mac ab. Minimap hält das Abmelden dann ohne ein Wort auf. Soll ein Hinweis den Grund nennen?",
+      "recommendation": "Ja, als eigenes kleines Ticket nach dem zweiten Meilenstein. Sonst weißt du nicht, warum das Abmelden nicht klappt."
     }
   ],
   "summary": {
