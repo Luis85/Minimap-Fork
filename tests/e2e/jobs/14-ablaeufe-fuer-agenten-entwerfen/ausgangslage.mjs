@@ -120,6 +120,31 @@ export function useActivations() {
   test.afterEach(async () => rm(await triggersFile(), { force: true }))
 }
 
+const featureFolder = join(project, '.scratch', 'wegenetz')
+export const readSpec = () => readFile(join(featureFolder, 'spec.md'), 'utf8')
+/** Das Ticket von außen; „E2E Ticket-Review“ startet, sobald es „ready-for-agent“ wird. */
+export const writeTicket = (status) =>
+  writeFile(join(featureFolder, 'issues', '01-karte.md'), `# 01: Karte\n\n**Status:** ${status}\n`)
+
+/**
+ * Für Use Case 6: das Feature „Wegenetz“ mit einem Ticket und „E2E Ticket-Review“, das auf dieses Ticket startet (die
+ * Aufgabe „Review“ für einen Menschen). `afterEach` löscht das Feature; Aktivierungen löscht `useActivations`.
+ */
+export function useTicketReview() {
+  test.afterEach(async () => {
+    await rm(featureFolder, { recursive: true, force: true })
+    await rmdir(join(project, '.scratch')).catch(() => {})
+  })
+
+  return async function placeTicketReview() {
+    await mkdir(join(featureFolder, 'issues'), { recursive: true })
+    await writeFile(join(featureFolder, 'spec.md'), '---\ndescription: "Wege."\n---\n# Wegenetz\n')
+    await writeTicket('needs-triage')
+    await mkdir(workflowFolder, { recursive: true })
+    await copyFile(fixture('workflows/ticket-review.bpmn'), workflowFile('E2E-Ticket-Review.bpmn'))
+  }
+}
+
 /**
  * Hängt die Hooks für Use Case 4 an: `afterEach` löscht die Aktivierung, die Probe, Repo und Antworten und stellt die
  * Inbox im Profil zurück (wie Job 13). Die Läufe bleiben im Journal, beide abgeschlossen.

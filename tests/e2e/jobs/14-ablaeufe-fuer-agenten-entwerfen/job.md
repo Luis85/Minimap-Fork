@@ -130,3 +130,26 @@ Die Vorlage bringt die Erweiterung Pull Requests mit, den Anbieter der Fake Clau
 2. „Umsetzen einrichten“ → „Fertig, wenn“ mit „CI grün“ und „Darf ohne Rückfrage“ mit den Rechten; im Profil keine Aktivierung.
 3. „Einschalten“ → Zeile „Umsetzen“ „wartet“; im Projekt `Umsetzen.bpmn` und eine Fassung, im Profil eine aktive Aktivierung.
 4. Zeile öffnen, „Entfernen“ → Zeile weg, keine Aktivierung, der Entwurf ist archiviert.
+
+## 6. Feature Vorrang geben
+
+Datei: `feature-vorrang-geben.e2e.mjs` (workflows/87, workflows/90)
+
+- **Auslöser:** Im Feature Backlog „Als Fastlane markieren“ am Feature; im Stapel unter „Autopiloten“ der Schalter „Fastlane“.
+- **Ergebnis:** Die `spec.md` des Features trägt `fastlane: true`; das Feature steht mit seinem Lauf im Stapel des Rechners. Der Schalter nimmt beides zurück.
+- **Grenzen:** Menü im Fenster, IPC, `spec.md` auf der Platte und ihr Wächter, Durchsicht der Fastlane im Hauptprozess.
+
+`useTicketReview()` aus `ausgangslage.mjs` legt das Feature „Wegenetz“ mit einem Ticket und „E2E Ticket-Review“ aus `fixtures/workflows/ticket-review.bpmn` an (Start, sobald dieses Ticket „ready-for-agent“ wird, Aufgabe „Review“ für einen Menschen, Ende); `afterEach` löscht das Feature, `useActivations()` die Aktivierung. Der Lauf bleibt abgeschlossen im Journal.
+
+Kein Fall hier: einen Anspruch freigeben. Ihn trägt ein Pull Request auf GitHub, und im E2E gibt es kein GitHub; Rückfrage, Fokus und Fehler prüfen die Komponententests `tests/unit/renderer/src/components/pull-requests/PrStack.test.ts` und `PrClaim.test.ts`, den Schreibweg `tests/unit/main/pull-requests/`.
+
+### Journey: Ein Feature mit Fastlane steht mit seinem Lauf im Stapel, und seine spec.md trägt die Markierung
+
+1. Feature „Wegenetz“ und „E2E Ticket-Review“ von außen, Nordlicht öffnen, Workflows, den Entwurf veröffentlichen.
+2. „Automatik · Nicht aktiviert“, Recht „Mensch · …“ ankreuzen, „Lokal aktivieren“ → „Automatik · Aktiv“.
+3. Ticket von außen auf „ready-for-agent“ setzen → ein Lauf im Journal.
+4. Feature Backlog, „Aktionen für Wegenetz“, „Als Fastlane markieren“ → „Fastlane“ in der Zeile.
+5. `spec.md` → `fastlane: true`, der übrige Text bleibt.
+6. Workflows, Reiter „Autopiloten“ → im Stapel „Wegenetz“ mit „braucht dich“, Schalter „Fastlane“ an.
+7. Schalter aus → die Zeile ist weg, die `spec.md` ohne `fastlane`.
+8. Den wartenden Lauf aus „Läufe“ bestätigen → „Abgeschlossen“.
