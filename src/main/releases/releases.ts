@@ -1,7 +1,7 @@
 /**
  * Die Release-Dateien der Umgebung (ADR 0042): je Fenster beobachten, anlegen und nach dem gezeigten Diff schreiben, nur
  * auf den gelesenen Stand (D8). Mehrere Dateien gehen in einem Schritt: Hat sich eine geändert, schreibt es keine;
- * sonst schreibt es in der Reihenfolge des Aufrufers (Festlegung 8).
+ * sonst schreibt es in der Reihenfolge des Aufrufers (Festlegung 8) und nimmt Geschriebenes zurück, wenn es abbricht.
  */
 import { childEntry, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import type { DiffView } from '../../shared/git/diff-lines'
@@ -100,6 +100,19 @@ export function createReleases(parts: ReleaseParts) {
     return { steps }
   }
 
+  /**
+   * Schreibt geschriebene Dateien auf ihren Text davor zurück, die letzte zuerst: So steht ein verschobener Eintrag nie
+   * in keinem Release. Eine, die nicht mehr so dasteht, wie wir sie schrieben, bleibt; die Namen dieser kommen zurück.
+   */
+  async function undo(environment: AbsolutePath, done: readonly { step: Step; version: string }[]): Promise<string[]> {
+    const left: string[] = []
+    for (const { step, version } of done.toReversed()) {
+      const result = await files.update(environment, step.entry, () => step.before, { expect: { version } })
+      if ('reason' in result) left.unshift(step.fileName)
+    }
+    return left
+  }
+
   /** Wo ein neues Release liegt und was darin steht, oder warum es nicht geht; schreibt nichts. */
   async function plannedNew(
     environment: AbsolutePath,
@@ -154,7 +167,10 @@ export function createReleases(parts: ReleaseParts) {
       return { diffs: plan.steps.map(({ fileName, before, after }) => ({ fileName, diff: lineDiff(before, after) })) }
     },
 
-    /** Schreibt alle Dateien oder keine; bricht es mittendrin ab, nennt `written` die schon geschriebenen. */
+    /**
+     * Schreibt alle Dateien oder keine: Bricht es mittendrin ab, nimmt es die schon geschriebenen zurück. `written`
+     * nennt nur, was sich nicht zurücknehmen ließ.
+     */
     save: (
       environment: AbsolutePath,
       changes: readonly ReleaseChange[]
@@ -162,11 +178,12 @@ export function createReleases(parts: ReleaseParts) {
       serially(environment, async () => {
         const plan = await planned(environment, changes)
         if ('reason' in plan) return { ...plan, written: [] }
-        const written: string[] = []
-        for (const { fileName, entry, hash, after } of plan.steps) {
+        const done: { step: Step; version: string }[] = []
+        for (const step of plan.steps) {
+          const { fileName, entry, hash, after } = step
           const result = await files.update(environment, entry, () => after, { expect: { version: hash } })
-          if ('reason' in result) return { ...refusal(result), fileName, written }
-          written.push(fileName)
+          if ('reason' in result) return { ...refusal(result), fileName, written: await undo(environment, done) }
+          done.push({ step, version: result.version })
         }
         return { ok: true }
       }),

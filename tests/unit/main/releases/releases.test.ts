@@ -276,19 +276,43 @@ describe('Releases schreiben', () => {
     expect(await reason(third)).toBe('refused')
   })
 
-  it('scheitert das Schreiben mittendrin, nennt es die Datei und was schon geschrieben ist', async () => {
+  /** Das Schreiben von 0.2.0 scheitert; `meanwhile` läuft davor. */
+  function failSecond(
+    parts: ReturnType<typeof setUp>,
+    meanwhile: () => Promise<unknown> = async () => undefined
+  ): void {
+    const { update } = parts.files
+    vi.spyOn(parts.files, 'update').mockImplementation(async (environment, entry, ...rest) => {
+      if (!entry.endsWith('0.2.0.md')) return update(environment, entry, ...(rest as unknown as [never, never]))
+      await meanwhile()
+      return { reason: 'locked' }
+    })
+  }
+
+  it('scheitert bei einem Tausch die zweite Datei, steht die erste wieder da wie zuvor, und kein Eintrag fehlt', async () => {
+    const scope = (id: string): string => `scope:\n  - ticket: "${id}"\n`
+    const before = { a: file('0.1.0', scope('farm/01')), b: file('0.2.0', scope('farm/02')) }
+    const parts = setUp({ [`${PLAN}/0.1.0.md`]: before.a, [`${PLAN}/0.2.0.md`]: before.b })
+    const swapped = [
+      await parts.change('0.1.0', { scope: [{ kind: 'ticket', id: 'farm/02' }] }),
+      await parts.change('0.2.0', { scope: [{ kind: 'ticket', id: 'farm/01' }] })
+    ]
+    failSecond(parts)
+    expect(await parts.releases.save(ROOT, swapped)).toEqual({ reason: 'failed', fileName: '0.2.0.md', written: [] })
+    expect(parts.text(`${PLAN}/0.1.0.md`)).toBe(before.a)
+    expect(parts.text(`${PLAN}/0.2.0.md`)).toBe(before.b)
+  })
+
+  it('nennt eine geschriebene Datei, die sich nicht zurücknehmen lässt, und überschreibt sie nicht', async () => {
     const parts = setUp(two)
     const changes = [await parts.change('0.1.0', { name: 'Eins' }), await parts.change('0.2.0', { name: 'Zwei' })]
-    const { update } = parts.files
-    vi.spyOn(parts.files, 'update').mockImplementation(async (environment, entry, ...rest) =>
-      entry.endsWith('0.2.0.md')
-        ? { reason: 'locked' }
-        : update(environment, entry, ...(rest as unknown as [never, never]))
-    )
+    const foreign = file('0.1.0', 'wiki: eigen\n')
+    failSecond(parts, () => parts.put(`${PLAN}/0.1.0.md`, foreign))
     expect(await parts.releases.save(ROOT, changes)).toEqual({
       reason: 'failed',
       fileName: '0.2.0.md',
       written: ['0.1.0.md']
     })
+    expect(parts.text(`${PLAN}/0.1.0.md`)).toBe(foreign)
   })
 })

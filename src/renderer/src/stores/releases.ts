@@ -94,7 +94,7 @@ export const useReleasesStore = defineStore('releases', () => {
     }
   }
 
-  /** Schreibt nach dem gezeigten Diff alle Dateien, oder keine, wenn sich eine geändert hat. */
+  /** Schreibt nach dem gezeigten Diff alle Dateien, oder keine. `written`: was nach einem Abbruch geschrieben blieb. */
   async function save(
     changes: readonly ReleaseChangeInput[]
   ): Promise<{ ok: true } | (FileRefused & { written: string[] })> {

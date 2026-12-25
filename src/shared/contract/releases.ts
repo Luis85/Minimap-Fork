@@ -144,7 +144,7 @@ export const releases = {
   }),
   /**
    * Schreibt nach dem gezeigten Diff in der Reihenfolge der Änderungen, oder nichts, wenn sich eine Datei geändert hat.
-   * Bricht es beim Schreiben ab, nennt `written` die Dateien, die schon geschrieben sind.
+   * Bricht es beim Schreiben ab, nimmt es Geschriebenes zurück; `written` nennt die Dateien, bei denen das nicht ging.
    */
   save: request('releases.save', {
     in: changes,
