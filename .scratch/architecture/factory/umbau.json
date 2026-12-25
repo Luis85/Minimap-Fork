@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T15:49:08Z",
+  "updated": "2026-12-25T15:52:38Z",
   "state": "arbeitet",
   "doing": "Ein Kern je Profil, der laufende Arbeit schützt; Tickets ohne Fenster und die Werkzeuge für MCP sind gebaut und werden geprüft",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
@@ -412,10 +412,16 @@
       "recommendation": "Ja. Die Stufe erteilt der Mensch, und den Autopiloten schaltet weiter nur er ein.",
       "since": "2026-12-25",
       "answer": "Empfehlung angenommen"
+    },
+    {
+      "id": "MCP41-CODEX",
+      "text": "Soll Codex im Terminal jede Operation von Minimap ohne Rückfrage aufrufen dürfen?",
+      "recommendation": "Nein. Im Terminal entscheidet der Nutzer in Codex selbst.",
+      "since": "2026-12-25"
     }
   ],
   "handover": [
-    "39 frei (aa1d7b9ca), Merge beim Koordinator. 41 geliefert (4f770aacc), Urteil steht aus.",
+    "39 frei (aa1d7b9ca), Merge beim Koordinator. 41 hält wegen MCP41-1, die Behebung liegt bei Improvement.",
     "workflow-board/67 geliefert (26e0fadf6), Urteil steht aus.",
     "Danach: Bericht zu 33 abwarten, STATUS-4 und SERVE-7 darin beheben, stand-m2 hineinmergen, liefern.",
     "35 beginnt nach 33 von pr-369/stand-m2 aus; E270 gilt für token grant. 45 wartet auf 43 und 67.",
