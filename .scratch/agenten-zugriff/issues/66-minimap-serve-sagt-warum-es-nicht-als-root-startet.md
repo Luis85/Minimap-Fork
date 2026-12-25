@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Meilenstein M3; das Ticket hält M2 nicht auf (E286). Als root ginge es nur ohne die Sandbox von Chromium: Jede geöffnete Seite liefe dann mit vollen Rechten auf dem Rechner. Gemessen in [36](36-linux-ohne-anzeige.md): `minimap serve` endet als root mit `start-failed` und „Running as root without --no-sandbox is not supported“.
 
-Stellen, Stand `pr-369/agenten-zugriff-33`: `runServe` in `src/main/app/minimap-serve.ts`, die geschlossene Menge `ServeReason` in `src/shared/agent-api/own-commands.ts`, die Wörter unter `agentCli.reasons` in `src/shared/i18n/de/agent-cli.ts` und `en/agent-cli.ts`. `minimap autopilot` geht heute einen eigenen Weg; startet es den Kern wie `serve` (always-on-agents/30), gilt der Grund auch dort.
+Stellen, Stand `pr-369/agenten-zugriff-33`: `runServe` in `src/main/app/minimap-serve.ts`, die geschlossene Menge `ServeReason` in `src/shared/agent-api/own-commands.ts`, die Wörter unter `agentCli.reasons` in `src/shared/i18n/de/agent-cli.ts` und `en/agent-cli.ts`. `minimap autopilot` geht heute einen eigenen Weg; startet es den Kern wie `serve`, gilt der Grund auch dort; das ist ein Kriterium von always-on-agents/30.
 
 ## Abnahmekriterien
 
