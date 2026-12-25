@@ -4,11 +4,11 @@
 
 **Type:** task
 
-**Blocked by:** 57, 65, 66, 67, 68, 52, agenten-zugriff/48, 95
+**Blocked by:** 57, 65, 66, 67, 68, 52, agenten-zugriff/48, 95, 97
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 128, 137, 138, 162, 163, 164, 183, 190, 212, 213, 189, 191, 227, 237
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 128, 137, 138, 162, 163, 164, 183, 190, 212, 213, 189, 191, 227, 237, 269
 
 **Anforderungen:** A10
 
@@ -32,7 +32,7 @@ Aus der dritten Prüfung (Befund 8): Die zwei Sätze zum Pfad in einem Worktree 
   - Prüfung: review · Komponententest; Regeltest der Wörter; Live-Prüfung in der laufenden App in beiden Sprachen, kein Hinweissatz · manual
 - [ ] Ändern sich `services` oder `calls` eines Manifests, ändert sich der Inhalts-Hash, und die Vertrauensfrage kommt erneut; bis dahin läuft die Erweiterung nicht.
   - Prüfung: critical · Test: Manifest ändern, Erweiterung startet erst nach neuem Vertrauen · manual
-- [ ] Eine Erweiterung aus den Nutzerdaten, die `services` oder `calls` nennt, startet erst nach der Vertrauensfrage; der Entwicklungsordner bleibt ausgenommen, solange `extension-development` an ist (E164, E213). Dieses Vertrauen gilt profilweit je Kennung und Hash des Inhalts; ohne Fenster lädt eine unvertraute Erweiterung nicht (E227).
+- [ ] Eine Erweiterung aus den Nutzerdaten startet erst nach der Vertrauensfrage, mit und ohne `services` und `calls` (E269, gebaut in 97); der Entwicklungsordner bleibt ausgenommen, solange `extension-development` an ist (E164, E213). Dieses Vertrauen gilt profilweit je Kennung und Hash des Inhalts; ohne Fenster lädt eine unvertraute Erweiterung nicht (E227).
   - Prüfung: critical · Test je Herkunft: Umgebung, Nutzerdaten, Entwicklungsordner mit ein- und ausgeschalteter Erweiterung; Test: Vertrauen aus einem Fenster gilt in einer zweiten Umgebung; Test ohne Fenster: Eine unvertraute lädt nicht, eine vertraute lädt · manual
 - [ ] Die generierten Typen von `packages/extension-api`, `docs/erweiterungs-api.md` und `docs/breaking-changes.md` sind nachgezogen.
   - Prüfung: standard · Regeltest der generierten Typen; Dokumente im Diff · manual
