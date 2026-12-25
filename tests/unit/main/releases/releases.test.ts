@@ -28,9 +28,10 @@ afterEach(() => {
 
 type State = ReleaseFolder & { revision: number }
 
-function setUp(entries: Record<string, string | Uint8Array>) {
+/** Ohne `ready` schweigt der Wächter, bis der Test ihn meldet. */
+function setUp(entries: Record<string, string | Uint8Array>, { ready = true } = {}) {
   const files = memoryFiles(entries)
-  const watcher = fakeFileWatcher()
+  const watcher = fakeFileWatcher({ ready })
   const log = { error: vi.fn() }
   const boards = createStateSource<[AbsolutePath, Connection, { root: string }]>()
   const board = { root: '.scratch' }
@@ -63,7 +64,7 @@ function setUp(entries: Record<string, string | Uint8Array>) {
     await vi.waitFor(() => expect(states()).toHaveLength(1), settle)
     return states()[0]!
   }
-  return { files, watcher, log, boards, board, releases, states, text, put, change, watched }
+  return { files, watcher, log, boards, board, releases, states, text, put, hashOf, change, watched }
 }
 
 describe('Release-Dateien lesen', () => {
@@ -161,6 +162,45 @@ describe('Release-Dateien beobachten', () => {
     await parts.watched()
     parts.watcher.watches[0]?.emit({ kind: 'error', message: 'kaputt' })
     expect(parts.log.error).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('Nach eigenem Schreiben', () => {
+  const release = { version: '0.1.0', name: 'Erstes', plannedReleaseDate: null }
+
+  it('meldet jedes Fenster dieser Umgebung den neuen Stand, ohne auf den Wächter zu warten', async () => {
+    const parts = setUp({}, { ready: false })
+    const [second, other] = [fakePage(2), fakePage(3)]
+    parts.releases.watch(ROOT, page)
+    parts.releases.watch(ROOT, second)
+    parts.releases.watch(absolutePath('/projekte/suedlicht'), other)
+    await vi.waitFor(() => {
+      for (const one of [page, second, other]) expect(one.send).toHaveBeenCalledTimes(1)
+    }, settle)
+    await parts.releases.create(ROOT, release)
+    const names = (one: FakePage) => (one.send.mock.lastCall?.[1] as State).files.map(({ fileName }) => fileName)
+    await vi.waitFor(() => expect([names(page), names(second)]).toEqual([['0.1.0.md'], ['0.1.0.md']]), settle)
+
+    await parts.releases.save(ROOT, [await parts.change('0.1.0', { name: 'Zweites' })])
+    const renamed = { read: { release: { name: 'Zweites' } } }
+    await vi.waitFor(() => expect(parts.states().at(-1)?.files[0]).toMatchObject(renamed), settle)
+    expect(other.send).toHaveBeenCalledTimes(1)
+    for (const one of [second, other]) scopes.endScopeOf(one)
+  })
+
+  it('liest auch nach `changed` neu; das Echo des Wächters meldet nichts Weiteres', async () => {
+    const parts = setUp({ [`${PLAN}/0.1.0.md`]: file('0.1.0') }, { ready: false })
+    await parts.watched()
+    const change = await parts.change('0.1.0', { name: 'Eins' })
+    await parts.put(`${PLAN}/0.1.0.md`, file('0.1.0', 'wiki: eigen\n'))
+    expect(await parts.releases.save(ROOT, [change])).toMatchObject({ reason: 'changed' })
+    const hash = await parts.hashOf('0.1.0')
+    await vi.waitFor(() => expect(parts.states().at(-1)?.files[0]?.hash).toBe(hash), settle)
+    const [count, list] = [parts.states().length, vi.spyOn(parts.files, 'list')]
+    parts.watcher.at(`${ROOT}/${PLAN}`)?.touch('0.1.0.md')
+    await vi.waitFor(() => expect(list).toHaveBeenCalled(), settle)
+    await new Promise((done) => setTimeout(done, 20))
+    expect(parts.states()).toHaveLength(count)
   })
 })
 

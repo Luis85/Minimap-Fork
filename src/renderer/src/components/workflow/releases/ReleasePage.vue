@@ -5,7 +5,7 @@
  * Veröffentlichen „Meldungen“. Ein offenes Release lässt sich hier ändern, ein abgesagtes wieder planen (`ReleaseForm`); „Veröffentlichen …“
  * hält ein offenes fest (D9), sobald weder Eingaben noch Züge der Planungsfläche an ihm warten, danach zeigt es die ausgelieferten Tickets. Eine ungültige Datei zeigt nur ihren Grund, ein Ordner, der sich nicht lesen lässt, den seinen.
  */
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { isOpenRelease } from '../../../../../shared/releases/model'
 import { releaseProgress } from '../../../../../shared/releases/scope'
 import { useMessages } from '../../../composables/use-i18n'
@@ -89,12 +89,20 @@ const publishable = computed(() => !!release.value && isOpenRelease(release.valu
 const unsaved = computed(() => edits.isEdited(props.fileName) || planning.touches(props.fileName))
 const publish = (): void => void dialogs.show({ kind: 'publish-release', fileName: props.fileName })
 
-// Nach dem Veröffentlichen gibt es den Knopf nicht mehr, von dem der Dialog kam: Der Fokus geht auf die Überschrift.
+// Nach dem Veröffentlichen gibt es den Knopf nicht mehr, von dem der Dialog kam: Der Fokus geht auf die Überschrift,
+// ob der neue Stand vor oder nach dem Schließen des Dialogs kommt.
 const heading = useTemplateRef('heading')
-watch(publishable, async (open) => {
-  await nextTick()
-  if (!open && document.activeElement === document.body) heading.value?.focus({ preventScroll: true })
-})
+let closed = false
+watch(
+  [publishable, () => dialogs.current],
+  ([open, dialog], [wasOpen]) => {
+    closed = !open && (closed || wasOpen)
+    if (!closed || dialog) return
+    closed = false
+    if (document.activeElement === document.body) heading.value?.focus({ preventScroll: true })
+  },
+  { flush: 'post' }
+)
 </script>
 
 <template>

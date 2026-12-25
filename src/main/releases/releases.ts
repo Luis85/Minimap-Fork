@@ -58,6 +58,17 @@ export function createReleases(parts: ReleaseParts) {
   const windows = new WindowPart<ReleasesOfWindow>()
   /** Ein Schreiben je Umgebung zur Zeit: Sonst könnten zwei Fenster einander nach der Prüfung überholen. */
   const serially = createSerially()
+  /**
+   * Schreibt in der Warteschlange der Umgebung und lässt danach ihre Fenster neu lesen, auch wenn es ablehnte: Dann
+   * steht meist ein anderer Stand da als der gezeigte. Das Echo des Wächters liest noch einmal und meldet nichts.
+   */
+  async function writing<T>(environment: AbsolutePath, run: () => Promise<T>): Promise<T> {
+    try {
+      return await serially(environment, run)
+    } finally {
+      for (const window of windows.all()) window.written(environment)
+    }
+  }
   const board = parts.onBoard((environment, connection, { root }) =>
     windows.find(scopeOf(connection))?.rootShown(environment, root)
   )
@@ -148,7 +159,7 @@ export function createReleases(parts: ReleaseParts) {
 
     /** Legt das Release an, samt Ordner; überschreibt nie. */
     create: (environment: AbsolutePath, release: NewRelease): Promise<{ ok: true; fileName: string } | WriteRefusal> =>
-      serially(environment, async () => {
+      writing(environment, async () => {
         const next = await plannedNew(environment, release)
         if ('reason' in next) return next
         const folder = await files.makeFolder(environment, next.folder, { parents: true })
@@ -175,7 +186,7 @@ export function createReleases(parts: ReleaseParts) {
       environment: AbsolutePath,
       changes: readonly ReleaseChange[]
     ): Promise<{ ok: true } | (FileRefusal & { written: string[] })> =>
-      serially(environment, async () => {
+      writing(environment, async () => {
         const plan = await planned(environment, changes)
         if ('reason' in plan) return { ...plan, written: [] }
         const done: { step: Step; version: string }[] = []

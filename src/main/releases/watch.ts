@@ -55,6 +55,11 @@ class ReleaseWatch implements Disposable {
     if (environment === this.environment && planFolder(root) !== this.folder) this.follower.touch()
   }
 
+  /** Die App hat in dieser Umgebung geschrieben: sofort lesen, statt auf den Wächter zu warten. */
+  written(environment: AbsolutePath): void {
+    if (environment === this.environment) void this.follower.now()
+  }
+
   private async read(): Promise<ReleaseFolder> {
     const folder = planFolder(await this.parts.rootOf(this.environment))
     if (folder !== this.folder) await this.watch(folder)
@@ -115,6 +120,10 @@ export class ReleasesOfWindow implements Disposable {
 
   rootShown(environment: AbsolutePath, root: string): void {
     this.current?.rootShown(environment, root)
+  }
+
+  written(environment: AbsolutePath): void {
+    this.current?.written(environment)
   }
 
   dispose(): void {

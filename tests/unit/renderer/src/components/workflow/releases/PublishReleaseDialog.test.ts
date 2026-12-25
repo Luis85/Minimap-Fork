@@ -231,6 +231,17 @@ describe('Nach dem Veröffentlichen', () => {
     expect(document.activeElement?.id).toBe('features-title')
   })
 
+  it('geht der Fokus auch auf die Überschrift, wenn der neue Stand vor dem Schließen des Dialogs kommt', async () => {
+    const { submit, send, inDialog, isOpen } = await openPublish()
+    await submit()
+    await send([done(), second()])
+    await inDialog('Zurück').trigger('click')
+    await inDialog('Abbrechen').trigger('click')
+    await flushPromises()
+    expect(isOpen()).toBe(false)
+    expect(document.activeElement?.id).toBe('features-title')
+  })
+
   it('zählt ein neues Ticket im Feature nicht mehr mit; davor schon (D5)', async () => {
     const { submit, send, showTickets, textOf } = await openPublish()
     await submit()
