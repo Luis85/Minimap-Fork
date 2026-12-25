@@ -11,12 +11,14 @@
  * - **Ende:** Ab dem Moment, in dem Token, Erteilung, Erweiterung oder der Zuhörer enden, ist die Quelle abgemeldet und
  *   der Puffer leer; heraus kommt noch genau ein Element, der Grund (`{ reason }`) oder nach dem Abbestellen
  *   `{ ended: true }`. Vor jedem Element fragt der Strom noch einmal selbst (`verdict`): Ein Zeitgeber kann zu spät
- *   kommen, etwa nach dem Ruhezustand. Er fragt nie neu um Zugriff an.
+ *   kommen, etwa nach dem Ruhezustand. Er fragt nie neu um Zugriff an. Hält der Leser ein Element zurück, weil die
+ *   Verbindung voll ist, fragt er vor dem Schreiben `holds`: Nach dem Ende gilt nur noch das letzte Element.
  */
 import * as v from 'valibot'
 import type { AgentApiReason, AgentStream } from '../../shared/agent-api/define-operation'
 import type { RefusalDetail } from '../../shared/agent-api/refusal-detail'
 import { MCP_REPLY_MAX_BYTES } from '../../shared/mcp/tool-content'
+import type { HeldLines } from '../../shared/util/async-iterable'
 import { untilAborted } from '../../shared/util/until-aborted'
 import type { Disposable } from '../ports/disposable'
 
@@ -80,7 +82,7 @@ function bytesOf(element: StreamElement): number | undefined {
  */
 export async function openStream<Refused extends { reason: string; detail?: RefusalDetail }>(
   parts: StreamParts<Refused>
-): Promise<AsyncIterable<StreamElement> | Refused | { reason: AgentApiReason }> {
+): Promise<HeldLines<StreamElement> | Refused | { reason: AgentApiReason }> {
   const { operation, signal, bufferBytes } = parts
   const life = new AbortController()
   const watched: Disposable[] = []
@@ -90,7 +92,8 @@ export async function openStream<Refused extends { reason: string; detail?: Refu
   /** Vor dem nächsten Element fehlt eine Momentaufnahme: am Anfang, oder weil Änderungen wegfielen. */
   let behind: 'start' | 'missed' | undefined = 'start'
   let wake = (): void => undefined
-  const state: { end?: StreamEnd } = {}
+  /** `told`: Das letzte Element ist abgeholt; nur dieses gilt nach dem Ende noch. */
+  const state: { end?: StreamEnd; told?: true } = {}
 
   function end(how: StreamEnd): void {
     if (state.end) return
@@ -167,7 +170,10 @@ export async function openStream<Refused extends { reason: string; detail?: Refu
       const element = behind ? await nextSnapshot(source) : nextChange()
       if (!element && !state.end) await new Promise<void>((resolve) => (wake = resolve))
       check()
-      if (state.end) return yield state.end
+      if (state.end) {
+        state.told = true
+        return yield state.end
+      }
       if (element) yield element
     }
   }
@@ -196,6 +202,10 @@ export async function openStream<Refused extends { reason: string; detail?: Refu
   }
   const lines = elements(source)
   return {
+    holds() {
+      check()
+      return !state.end || state.told === true
+    },
     [Symbol.asyncIterator]: () => ({
       next: () => lines.next(),
       return() {
