@@ -174,6 +174,10 @@ const marksOf = ({ state, development, manifest }: LoadedExtension) => ({
   ...(manifest?.contributes.settingsSection && { section: true as const })
 })
 
+/** Läuft sie nicht, blieb ihr Code aber im Fenster (erweiterungen/96)? */
+const codeStaysOf = (id: string, state: ExtensionState, loaded: ReadonlySet<string> | undefined) =>
+  state.kind !== 'on' && loaded?.has(id) ? { codeStays: true as const } : {}
+
 export function userEntries(list: readonly LoadedExtension[], input: EntryInput): ExtensionEntry[] {
   const order = orderOf(list, input)
   const name = (id: string): string => {
@@ -196,7 +200,7 @@ export function userEntries(list: readonly LoadedExtension[], input: EntryInput)
       parts: partsOf(manifest),
       ...marksOf(extension),
       ...(taken?.length && { keysTaken: taken }),
-      ...(state.kind !== 'on' && input.loadedCode?.has(id) && { codeStays: true as const }),
+      ...codeStaysOf(id, state, input.loadedCode),
       ...(settings.length > 0 && { settings })
     }
   })

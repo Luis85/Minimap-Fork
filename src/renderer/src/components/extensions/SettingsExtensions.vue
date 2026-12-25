@@ -21,6 +21,7 @@ import {
   type ExtensionOrigin
 } from '../../extensions/extension-view'
 import ExtensionRow from './ExtensionRow.vue'
+import ExtensionTrustButton from './ExtensionTrustButton.vue'
 
 const props = defineProps<{
   entries: readonly ExtensionEntry[]
@@ -84,19 +85,13 @@ watch(
 
 const failed = computed(() => failedCount(props.entries))
 const untrusted = computed(() => awaitingTrust(props.entries).length > 0)
-/** Der Knopf im Kopf des Abschnitts „Aus diesem Ordner“ (Ticket 11): Vertrauen erfragen oder zurücknehmen. */
-const folderTrust = (origin: ExtensionOrigin, count: number): 'trust' | 'revokeTrust' | undefined => {
-  if (origin !== 'folder' || props.safeMode || !count) return undefined
-  return untrusted.value ? 'trust' : 'revokeTrust'
-}
-const TRUST_BUTTONS = {
-  trust: { class: 'button', popup: 'dialog', press: () => emit('trust') },
-  revokeTrust: { class: 'button quiet', popup: undefined, press: () => emit('revokeTrust') }
-} as const
+/** Der Knopf im Kopf des Abschnitts „Aus diesem Ordner“ (Ticket 11), im abgesicherten Start keiner. */
+const hasTrust = (origin: ExtensionOrigin, count: number): boolean =>
+  origin === 'folder' && !props.safeMode && count > 0
 const sections = computed(() =>
   (props.origins ?? EXTENSION_ORIGINS).map((origin) => {
     const entries = ofOrigin(props.entries, origin)
-    return { origin, entries, trust: folderTrust(origin, entries.length) }
+    return { origin, entries, trust: hasTrust(origin, entries.length) }
   })
 )
 </script>
@@ -116,19 +111,13 @@ const sections = computed(() =>
     >
       <div class="section-head">
         <h3 :id="`${headingId}-${origin}`">{{ t.origins[origin] }}</h3>
-        <button
+        <ExtensionTrustButton
           v-if="trust"
-          type="button"
-          :class="TRUST_BUTTONS[trust].class"
-          :aria-haspopup="TRUST_BUTTONS[trust].popup"
-          :aria-describedby="trust === 'revokeTrust' ? `${headingId}-revoke` : undefined"
-          @click="TRUST_BUTTONS[trust].press()"
-        >
-          {{ t[trust] }}
-        </button>
+          :untrusted="untrusted"
+          @trust="emit('trust')"
+          @revoke-trust="emit('revokeTrust')"
+        />
       </div>
-      <!-- Vorher gesagt (erweiterungen/96): Zurücknehmen lädt das Fenster neu. -->
-      <p v-if="trust === 'revokeTrust'" :id="`${headingId}-revoke`" class="revoke-hint">{{ t.revokeHint }}</p>
       <ul v-if="list.length" class="switch-list">
         <ExtensionRow
           v-for="entry in list"
@@ -187,11 +176,6 @@ const sections = computed(() =>
 /* Der Abstand steht am Kopf; `h3` bringt aus settings-page.css eigene Ränder mit. */
 .section-head h3 {
   margin: 0;
-}
-
-.revoke-hint {
-  margin: 0 0 4px;
-  color: var(--muted);
 }
 
 .fixed {
