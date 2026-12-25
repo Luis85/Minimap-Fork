@@ -170,11 +170,11 @@ describe('Tor der Agenten-API (agenten-zugriff/14)', () => {
     })
 
     it('Typ: `answer` und `subscribe` für Tür, MCP und Mini-Brain nehmen keinen `owner`', () => {
-      const { gate } = setup()
+      type Gate = ReturnType<typeof setup>['gate']
       // @ts-expect-error nur `forWindow` nimmt das Fenster an
-      const wrong: Parameters<typeof gate.answer>[0] = { operation: 'demo.echo', caller: owner, input: {} }
+      const wrong: Parameters<Gate['answer']>[0] = { operation: 'demo.echo', caller: owner, input: {} }
       // @ts-expect-error ebenso beim Abonnieren
-      const wrongStream: Parameters<typeof gate.subscribe>[0] = { operation: 'demo.echo', caller: owner, input: {} }
+      const wrongStream: Parameters<Gate['subscribe']>[0] = { operation: 'demo.echo', caller: owner, input: {} }
       expect([wrong, wrongStream]).toHaveLength(2)
     })
   })
