@@ -107,7 +107,10 @@ Der Export enthält **alle** Rechnungen.
     expect(head).toMatchObject({ area: line, assigned: 'A --- &lt;b>' })
     const shown = 'x --- source: anders <img src=x onerror=alert(1)> ![b](https://evil.example/p.png) &lt;b&gt;'
     expect(readBacklogFile(file, sha256)).toEqual({
-      item: { id: 7, title: shown, type: shown, state: shown, parent: 2, assigned: 'A --- <b>', edited: false },
+      item: {
+        ...{ id: 7, title: shown, type: shown, state: shown, parent: 2, assigned: 'A --- <b>', edited: false },
+        ...{ iteration: shown, area: shown }
+      },
       connection: nord,
       revision: 3
     })
@@ -131,6 +134,8 @@ describe('Zuordnen', () => {
         state: 'Active',
         parent: 2,
         assigned: 'Kim Beispiel',
+        iteration: String.raw`Nordlicht App\Sprint 24`,
+        area: 'Nordlicht App',
         edited: false
       },
       connection: nord,

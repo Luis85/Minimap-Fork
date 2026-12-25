@@ -7,6 +7,7 @@ import * as v from 'valibot'
 import { checkedConnection, organizationUrl, type AzureConnection } from '../../../shared/azure-devops/connection'
 import { isSafeRefName } from '../../../shared/git/ref-name'
 import { isRepository } from '../../../shared/azure-devops/origin'
+import { teamIdSchema } from '../../../shared/azure-devops/teams'
 import {
   POLICIES_AT_ONCE,
   PULL_REQUESTS_AT_ONCE,
@@ -19,6 +20,7 @@ import * as answers from './pull-requests'
 import { refusalOf } from './refusal'
 import { API_VERSION, AZURE_DEVOPS_RESOURCE, createAzRunner, parsedJson } from './runner'
 import type { AzRunner, AzureCliOptions } from './runner'
+import { teamAreasAnswer, teamIterationAnswer, teamsAnswer } from './teams'
 import {
   batchBody,
   idsAnswer,
@@ -95,6 +97,21 @@ export function azureCliWith(runner: AzRunner): AzureDevOps {
     return (await withBody(call.body, post)) ?? { reason: 'unavailable' }
   }
 
+  /** Was zu einem Team gehört, über `invoke`; an `az` geht nur seine Kennung. */
+  async function ofTeam<S extends v.GenericSchema>(
+    connection: AzureConnection,
+    team: string,
+    resource: 'teamfieldvalues' | 'teamsettings',
+    answer: S,
+    signal: AbortSignal
+  ): Promise<AzureAnswer<v.InferOutput<S>>> {
+    const at = target(connection)
+    if (!at || !v.is(teamIdSchema, team)) return { reason: 'unavailable' }
+    const route = ['--route-parameters', `project=${at.project}`, `team=${team}`]
+    const args = ['devops', 'invoke', at.org, '--area=work', `--resource=${resource}`, ...route]
+    return read([...args, `--api-version=${API_VERSION}`, ...NO_DETECT], answer, signal)
+  }
+
   /** Ein GET mit der Anmeldung von `az login`; der Pfad steht fest im Adapter, die Adresse entsteht aus dem geprüften Namen. */
   function rest<S extends v.GenericSchema>(
     organization: string,
@@ -149,6 +166,22 @@ export function azureCliWith(runner: AzRunner): AzureDevOps {
       workItemCall(connection, 'workItemsBatch', { body: batchBody(ids, texts) }, itemsAnswer, signal),
     workItemStandings: (connection, ids, signal) =>
       workItemCall(connection, 'workItemsBatch', { body: standingsBody(ids) }, standingsAnswer, signal),
+    async teams(connection, limit, signal) {
+      const at = target(connection)
+      if (!at) return { reason: 'unavailable' }
+      // Nicht über `invoke`: Dort nennt der Dienst die Teams aller Projekte der Organisation.
+      const args = ['devops', 'team', 'list', at.org, `--project=${at.project}`, `--top=${limit}`, ...NO_DETECT]
+      return read(args, teamsAnswer, signal)
+    },
+    async teamScope(connection, team, signal) {
+      const [areas, iteration] = await Promise.all([
+        ofTeam(connection, team, 'teamfieldvalues', teamAreasAnswer, signal),
+        ofTeam(connection, team, 'teamsettings', teamIterationAnswer, signal)
+      ])
+      if ('reason' in areas) return areas
+      if ('reason' in iteration) return iteration
+      return { value: areas.value && { areas: areas.value, iteration: iteration.value } }
+    },
     async pullRequests(connection, repository, { status, skip, between }, signal) {
       const at = repositoryArgs(connection, repository)
       if (!at) return { reason: 'unavailable' }

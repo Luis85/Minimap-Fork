@@ -5,6 +5,7 @@ import type { AzureConnection } from '../../../../shared/azure-devops/connection
 import { currentLocale } from '../../composables/use-i18n'
 import { useAzureMessages } from '../../composables/use-azure-messages'
 import { useAzureBacklogStore } from '../../stores/azure-backlog'
+import { useAzureBacklogListStore } from '../../stores/azure-backlog-list'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 import AzureReason from './AzureReason.vue'
 
@@ -12,8 +13,15 @@ import AzureReason from './AzureReason.vue'
 defineProps<{ connection?: AzureConnection }>()
 const t = useAzureMessages()
 const store = useAzureBacklogStore()
+const list = useAzureBacklogListStore()
 
 const number = (value: number): string => value.toLocaleString(currentLocale())
+/** Mit gewähltem Team zählt nur, was zu ihm gehört. */
+const counted = computed(() => {
+  if (!list.team) return store.state
+  const { items } = list.tree
+  return { items: items.length, edited: items.filter(({ edited }) => edited).length }
+})
 const fetched = computed(() => {
   const { state } = store
   if (!state) return undefined
@@ -35,9 +43,9 @@ const progress = computed(() => {
     <span v-if="fetched">{{ fetched }}</span>
     <span v-if="store.state?.fetched?.incomplete" class="incomplete">{{ t.azureDevOps.incomplete }}</span>
     <span v-if="store.state && (store.state.fetched || store.state.items)"
-      >{{ number(store.state.items) }} {{ t.azureDevOps.open }}</span
+      >{{ number(counted?.items ?? 0) }} {{ t.azureDevOps.open }}</span
     >
-    <span v-if="store.state?.edited">{{ number(store.state.edited) }} {{ t.azureDevOps.keptReasons.edited }}</span>
+    <span v-if="counted?.edited">{{ number(counted.edited) }} {{ t.azureDevOps.keptReasons.edited }}</span>
   </p>
   <LoadingNotice v-if="store.running" :label="progress" />
   <AzureReason v-if="store.reason" :reason="store.reason" />

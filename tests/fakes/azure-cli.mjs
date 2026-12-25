@@ -6,6 +6,7 @@
  * Argument. `items` antwortet mit den
  * Work Items, deren Nummern im Body stehen, mit `errorPolicy: 'omit'` steht `null` für jede fehlende Nummer; der Body
  * steht mit im Aufruf.
+ * `byTeam` antwortet mit dem Eintrag zu `team=<Kennung>` aus den Argumenten.
  * `hang` startet ein Kind, nennt dessen Nummer in `child.pid` und endet nicht von selbst.
  */
 import { spawn } from 'node:child_process'
@@ -22,7 +23,10 @@ const words = valueOf('url')
   .split('/')
   .filter((word) => /^[a-z]+$/i.test(word))
 const restName = words?.[0] === 'git' ? words.at(-1) : words?.[0]
-const answer = answers[restName ?? valueOf('resource') ?? args[0]] ?? {}
+const isTeams = args[0] === 'devops' && args[1] === 'team'
+const named = answers[restName ?? valueOf('resource') ?? (isTeams && 'teams' in answers ? 'teams' : args[0])] ?? {}
+const team = args.find((arg) => arg.startsWith('team='))?.slice('team='.length)
+const answer = named.byTeam ? (named.byTeam[team] ?? {}) : named
 
 if (answer.hang) {
   const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'inherit' })

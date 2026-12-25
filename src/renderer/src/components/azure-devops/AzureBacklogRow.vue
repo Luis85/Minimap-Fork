@@ -30,6 +30,7 @@ const t = useAzureMessages()
       <small v-if="row.expanded === false">{{ row.count }}</small></span
     >
     <span class="side"
+      ><span v-if="row.outside">{{ t.azureDevOps.outside }}</span
       ><span v-if="row.item.edited">{{ t.azureDevOps.edited }}</span
       ><span v-if="row.item.assigned">{{ row.item.assigned }}</span
       ><span class="state">{{ row.item.state }}</span></span

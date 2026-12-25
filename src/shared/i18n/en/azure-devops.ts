@@ -38,6 +38,16 @@ export const azureDevOps: typeof de = {
   none: 'No open work items',
   workItems: 'Work items',
   search: 'Title or number',
+  team: 'Team',
+  teamUnread: 'not readable',
+  teamGone: 'Selected team no longer exists',
+  teamsUnread: 'Teams not fetched',
+  outside: 'Not in team',
+  /** Was bei Teams anders heißt als in `reasons`. */
+  teamReasons: {
+    'too-many': 'Too many teams',
+    'too-many-teams': 'Too many teams · 50 at most'
+  },
   type: 'Type',
   status: 'State',
   all: 'All',

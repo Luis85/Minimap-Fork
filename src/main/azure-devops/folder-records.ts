@@ -13,8 +13,11 @@ export interface ExtensionData {
   saveData(data: Readonly<Record<string, unknown>>): Promise<{ readonly saved: true } | { readonly reason: string }>
 }
 
-/** Die bestätigte Verbindung, der letzte Abruf und zu welchem Stand der Nutzer Dateien behalten hat. */
-type FolderKey = 'connection' | 'fetch' | 'kept'
+/**
+ * Die bestätigte Verbindung, der letzte Abruf, zu welchem Stand der Nutzer Dateien behalten hat, die Teams des Projekts
+ * und das gewählte.
+ */
+type FolderKey = 'connection' | 'fetch' | 'kept' | 'teams' | 'team'
 
 export type FolderRecords = ReturnType<typeof createFolderRecords>
 

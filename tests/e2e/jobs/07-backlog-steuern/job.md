@@ -336,7 +336,7 @@ Datei: `inkrement-planen.e2e.mjs`
 
 ## 15. Backlog aus Azure DevOps abrufen
 
-Datei: `backlog-aus-azure-devops-abrufen.e2e.mjs` (azure-devops/03, 04, 05)
+Datei: `backlog-aus-azure-devops-abrufen.e2e.mjs` (azure-devops/03, 04, 05, 14)
 
 - **Auslöser:** „Azure DevOps“ im Ribbon, „Verbinden“, dann „Abrufen“.
 - **Ergebnis:** Jedes offene Work Item liegt als `.minimap/azure-devops/backlog/<id>.md` im Projekt, erledigte sind weg, und von Hand Geändertes bleibt auf Wunsch.
@@ -347,7 +347,7 @@ Datei: `backlog-aus-azure-devops-abrufen.e2e.mjs` (azure-devops/03, 04, 05)
 1. Umgebung Nordlicht öffnen, „Azure DevOps“ im Ribbon → Formular mit „Verbinden“.
 2. Organisation und Projekt eintragen, verbinden, Rückfrage bestätigen → „Noch nicht abgerufen“.
 3. „Abrufen“ → „2 offen“; 8 steht unter 7, mit Typ und Status als Wort.
-4. `7.md` und `8.md` liegen im Projekt, mit Herkunft, als Markdown und ohne Mailadresse; `az` bekam nur lesende Aufrufe.
+4. `7.md` und `8.md` liegen im Projekt, mit Herkunft, als Markdown und ohne Mailadresse; `az` bekam nur lesende Aufrufe. Das Team „Portal“ wählen → „1 offen“, 7 steht als „Nicht im Team“ darüber; „Alle“ → „2 offen“, ohne Aufruf von `az`.
 5. `7.md` außerhalb ergänzen → die Liste nennt sie „Von Hand geändert“, ohne Abruf.
 6. Nach „Import“ filtern, mit den Tasten zu 8, Enter → `8.md` ist offen; „Zurück“ → der Fokus steht wieder auf 8.
 7. „Abrufen“, dann „Abbrechen“ → „Abruf abgebrochen“; `az` ist beendet, und keine Datei ist geändert.

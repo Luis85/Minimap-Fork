@@ -5,6 +5,7 @@
  */
 import type { AzureConnection } from '../../shared/azure-devops/connection'
 import type { AzureReason } from '../../shared/azure-devops/reasons'
+import type { AzureTeam, TeamScope } from '../../shared/azure-devops/teams'
 
 export type AzureAnswer<T> = { value: T } | { reason: AzureReason }
 
@@ -179,6 +180,14 @@ export interface AzureDevOps {
     ids: readonly number[],
     signal: AbortSignal
   ): Promise<AzureAnswer<WorkItemStanding[]>>
+  /** Die Teams des Projekts, höchstens `limit`; kommen `limit` zurück, kann es mehr geben. */
+  teams(
+    connection: AzureConnection,
+    limit: number,
+    signal: AbortSignal
+  ): Promise<AzureAnswer<Pick<AzureTeam, 'id' | 'name'>[]>>
+  /** Was zum Backlog eines Teams gehört; `null`, wenn das Projekt seine Teams nicht nach Bereichen trennt. */
+  teamScope(connection: AzureConnection, team: string, signal: AbortSignal): Promise<AzureAnswer<TeamScope | null>>
   /** Eine Seite mit höchstens `PULL_REQUESTS_AT_ONCE`, ab `skip`; mit `between` nur von diesem Branch in jenen. */
   pullRequests(
     connection: AzureConnection,

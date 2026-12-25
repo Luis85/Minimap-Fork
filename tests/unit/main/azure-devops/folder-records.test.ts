@@ -9,7 +9,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
 import { jsonExtensions } from '@src/main/adapters/app-data/extension-profile'
 import { jsonFolderData } from '@src/main/adapters/app-data/folder-data'
-import { createConfirmations, createFetchLog, createFolderRecords, createKeptAnswers } from '@src/main/azure-devops'
+import {
+  createConfirmations,
+  createFetchLog,
+  createFolderRecords,
+  createKeptAnswers,
+  createTeamRecords
+} from '@src/main/azure-devops'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { pathPlatformFor } from '@src/shared/path-containment'
 
@@ -51,6 +57,27 @@ async function setUp() {
   const stored = () => JSON.stringify(data.read(FILE))
   return { box, kept, other, confirmations, fetches, answers, folders, stored }
 }
+
+it('Teams und das gewählte überstehen einen Neustart (azure-devops/14)', async () => {
+  const start = () => {
+    const extensions = jsonExtensions(
+      createAppData((name) => absolutePath(join(temp, name))),
+      { error: vi.fn(), info: vi.fn(), warn: vi.fn() }
+    )
+    return createTeamRecords(
+      createFolderRecords({
+        loadData: async () => extensions.loadData('azure-devops'),
+        saveData: async (next) => extensions.saveData('azure-devops', { ...next })
+      })
+    )
+  }
+  const id = '7f0c1a52-93a5-4c7e-8d5e-0b8f7a1c2d3e'
+  const teams = [{ id, name: 'Portal', scope: { areas: [{ path: 'Nord', children: true }], iteration: '' } }]
+  const before = start()
+  await before.save('/repo', nord, { value: teams })
+  await before.choose('/repo', nord, id)
+  expect(await start().of('/repo', nord)).toEqual({ teams, chosen: id })
+})
 
 describe('Gemerktes je Ordner und die Regel für Ordner (ADR 0048)', () => {
   it('geht mit einem gelöschten Ordner; das der anderen bleibt', async () => {

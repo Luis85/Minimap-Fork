@@ -8,6 +8,7 @@ import { useViewOpenStore } from '@src/renderer/src/stores/view-open'
 import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
 import type { BacklogItem } from '@src/shared/azure-devops/backlog'
 import type { ConnectionState } from '@src/shared/azure-devops/state'
+import type { TeamsState } from '@src/shared/azure-devops/teams'
 import { azureDevOps } from '@src/shared/contract/azure-devops'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { mountWithApp } from '@tests/unit/mount'
@@ -34,10 +35,13 @@ const Frame = defineComponent({
 })
 
 async function page(state: ConnectionState = connected, items = backlog, language: 'de' | 'en' = 'de') {
-  const service = { state, items, fetched: true }
+  const service: { state: ConnectionState; items: BacklogItem[]; fetched: boolean; teams: TeamsState } = {
+    ...{ state, items, fetched: true, teams: { teams: [] } }
+  }
   const api = createFakeApi()
   api.answer(azureDevOps.state, () => service.state)
   api.answer(azureDevOps.items, () => service.items)
+  api.answer(azureDevOps.teams, () => service.teams)
   api.answer(azureDevOps.disconnect, () => ({ value: { kind: 'none' } }))
   api.answer(azureDevOps.backlog, () => ({
     items: service.items.length,
@@ -176,6 +180,83 @@ describe('Filter', () => {
     expect(wrapper.get('[role="status"]').text()).toBe('Keine Treffer')
     await button('Filter zurücksetzen')?.trigger('click')
     expect(ids()).toEqual([1, 2, 3, 4])
+  })
+})
+
+describe('Umschalter der Teams (azure-devops/14)', () => {
+  const [a, b, c] = ['a', 'b', 'c'].map((end) => `7f0c1a52-93a5-4c7e-8d5e-0b8f7a1c2d3${end}`) as [
+    string,
+    string,
+    string
+  ]
+  const area = (path: string) => ({ areas: [{ path, children: true }], iteration: '' })
+  const teams = [
+    { id: a, name: 'Abrechnung', scope: area('Nord\\Abrechnung') },
+    { id: b, name: 'Portal', scope: area('Nord\\Portal') },
+    { id: c, name: 'Vertrieb' }
+  ]
+  const items = backlog.map((one) => ({
+    ...one,
+    iteration: 'Nord',
+    area: one.id === 1 ? 'Nord\\Abrechnung' : 'Nord\\Portal'
+  }))
+  const withTeams = async (state: TeamsState, language: 'de' | 'en' = 'de') => {
+    const mounted = await page(connected, items, language)
+    mounted.service.teams = state
+    await mounted.changed()
+    const select = () => mounted.wrapper.find('select[aria-label="Team"]')
+    const stand = () => mounted.wrapper.get('.stand').text()
+    return { ...mounted, select, stand }
+  }
+
+  it.each([[[]], [teams.slice(0, 1)]])('fehlt ohne mehrere Teams: %o', async (some) => {
+    expect((await withTeams({ teams: some })).select().exists()).toBe(false)
+  })
+
+  it('steht vor Typ und Status; ein Team zeigt sein Backlog, Eltern anderer Teams als „Nicht im Team“', async () => {
+    const { select, stand, wrapper, ids, row, api } = await withTeams({ teams })
+    expect(wrapper.findAll('select').map((one) => one.attributes('aria-label'))).toEqual(['Team', 'Typ', 'Status'])
+    const options = select().findAll('option')
+    expect(options.map((one) => one.text())).toEqual(['Team · Alle', 'Abrechnung', 'Portal', 'Vertrieb · nicht lesbar'])
+    expect(options.map((one) => one.attributes('disabled') !== undefined)).toEqual([false, false, false, true])
+    expect(stand()).toContain('4 offen')
+    await select().setValue(b)
+    expect(ids()).toEqual([1, 2, 3, 4])
+    expect([1, 2].map((id) => row(id).text().includes('Nicht im Team'))).toEqual([true, false])
+    expect(stand()).toContain('3 offen')
+    expect(stand()).toContain('1 von Hand geändert')
+    expect(wrapper.findAll('select')[1]?.findAll('option')).toHaveLength(3)
+    await select().setValue(a)
+    expect(ids()).toEqual([1])
+    expect(stand()).not.toContain('von Hand geändert')
+    expect(api.azureDevOps.fetch).not.toHaveBeenCalled()
+    await select().setValue('')
+    expect(stand()).toContain('4 offen')
+  })
+
+  it('ein Team ohne offene Work Items sagt das; der Umschalter bleibt', async () => {
+    const none = { id: c, name: 'Vertrieb', scope: area('Nord\\Vertrieb') }
+    const { wrapper, select, button } = await withTeams({ teams: [...teams.slice(0, 2), none], chosen: c })
+    expect(wrapper.get('.body [role="status"]').text()).toBe('Keine offenen Work Items')
+    expect(button('Filter zurücksetzen')).toBeUndefined()
+    expect(select().exists()).toBe(true)
+  })
+
+  it.each([
+    [{ teams: [], reason: 'timeout' as const }, 'Teams nicht abgerufen · Zeitüberschreitung'],
+    [{ teams: [], reason: 'too-many-teams' as const }, 'Teams nicht abgerufen · Zu viele Teams · höchstens 50'],
+    [{ teams: teams.slice(0, 2), chosen: c }, 'Gewähltes Team nicht mehr vorhanden'],
+    [{ teams, chosen: c }, 'Vertrieb · nicht lesbar']
+  ])('gilt die Wahl nicht, stehen alle da und der Grund als Wort: %o', async (state, text) => {
+    const { wrapper, ids } = await withTeams(state)
+    expect(wrapper.get('.body [role="status"]').text()).toBe(text)
+    expect(ids()).toEqual([1, 2, 3, 4])
+  })
+
+  it('auf Englisch', async () => {
+    const { select, row } = await withTeams({ teams, chosen: b }, 'en')
+    expect(select().findAll('option')[3]?.text()).toBe('Vertrieb · not readable')
+    expect(row(1).text()).toContain('Not in team')
   })
 })
 

@@ -77,5 +77,7 @@ Gelesen an einem privaten Testprojekt mit `az rest` und REST 7.1, unter Windows.
 - **Adressen:** Bei gleichem Namen von Projekt und Repository nennt der Dienst für `origin` die lange Form `https://{org}@dev.azure.com/{org}/{projekt}/_git/{repo}` und `git@ssh.dev.azure.com:v3/{org}/{projekt}/{repo}`.
 - **Konto:** `az rest` auf `connectionData` nennt es (Entscheidung 34).
 - **Merge:** Einen veralteten Commit lehnt der Dienst mit `GitPullRequestStaleException` ab, eine fehlende Pflicht-Freigabe mit `GitPullRequestUpdateRejectedByPolicyException`. Angenommen antwortet er mit `active` und `queued`, `completed` folgt beim Nachlesen.
+- **Teams:** `az devops team list --project` nennt nur die Teams des Projekts. `az devops invoke` mit `core`/`teams` ignoriert `projectId` und nennt die der ganzen Organisation. `work`/`teamfieldvalues` liefert Bereiche mit vollem Pfad und `includeChildren`, `work`/`teamsettings` die Backlog-Iteration ohne das Projekt davor (`""` oder `\Iteration 1`); beide nehmen die Kennung des Teams. Je Aufruf rund 5 s, drei Teams mit zwei Aufrufen zugleich 15 s.
+- **Namen von Teams** dürfen Umlaute und Leerzeichen enthalten, aber kein `&`, `/` oder `\`.
 
 Weiter offen: Verhalten ohne Leserecht (die Prüfung lief mit einem Konto mit vollen Rechten), Markdown-Felder, Build-Policy.

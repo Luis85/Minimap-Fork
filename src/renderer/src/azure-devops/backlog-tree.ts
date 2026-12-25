@@ -27,10 +27,15 @@ export interface BacklogRow {
   expanded: boolean | undefined
   /** Kein Treffer des Filters, nur Elternteil eines Treffers. */
   context: boolean
+  /** Gehört nicht zum gewählten Team, nur als Elternteil eines seiner Work Items da. */
+  outside: boolean
 }
 
 interface BacklogTree {
+  /** Ohne die in `outside`. */
   items: readonly BacklogItem[]
+  /** Work Items außerhalb des Teams, unter denen eines des Teams steht. */
+  outside: ReadonlySet<number>
   /** Nur Eltern aus der Liste, ohne Kreise. */
   parents: ReadonlyMap<number, number>
   children: ReadonlyMap<number | undefined, readonly BacklogItem[]>
@@ -52,19 +57,33 @@ function cutCycles(items: readonly BacklogItem[], parents: Map<number, number>):
   }
 }
 
-export function backlogTree(items: readonly BacklogItem[]): BacklogTree {
-  const known = new Set(items.map(({ id }) => id))
-  const parents = new Map<number, number>()
-  for (const { id, parent } of items) if (parent !== undefined && known.has(parent)) parents.set(id, parent)
-  cutCycles(items, parents)
+/** Mit `belongs` nur, was zum Team gehört, und alles darüber. */
+export function backlogTree(
+  all: readonly BacklogItem[],
+  belongs: (item: BacklogItem) => boolean = () => true
+): BacklogTree {
+  const allParents = parentsOf(all)
+  const items = all.filter(belongs)
+  const own = new Set(items.map(({ id }) => id))
+  const shown = withParents(own, allParents)
+  const parents = new Map(Array.from(allParents).filter(([id]) => shown.has(id)))
   const children = new Map<number | undefined, BacklogItem[]>()
-  for (const item of items) {
+  for (const item of all) {
+    if (!shown.has(item.id)) continue
     const parent = parents.get(item.id)
     const group = children.get(parent)
     if (group) group.push(item)
     else children.set(parent, [item])
   }
-  return { items, parents, children }
+  return { items, outside: new Set(Array.from(shown).filter((id) => !own.has(id))), parents, children }
+}
+
+function parentsOf(items: readonly BacklogItem[]): Map<number, number> {
+  const known = new Set(items.map(({ id }) => id))
+  const parents = new Map<number, number>()
+  for (const { id, parent } of items) if (parent !== undefined && known.has(parent)) parents.set(id, parent)
+  cutCycles(items, parents)
+  return parents
 }
 
 export const isFiltering = ({ query, type, state }: BacklogFilter): boolean => !!(query.trim() || type || state)
@@ -110,7 +129,8 @@ export function backlogRows(tree: BacklogTree, filter: BacklogFilter, closed: Re
         size: items.length,
         count,
         expanded: count ? filtering || !closed.has(item.id) : undefined,
-        context: !hits.has(item.id)
+        context: !hits.has(item.id),
+        outside: tree.outside.has(item.id)
       }
     })
   }

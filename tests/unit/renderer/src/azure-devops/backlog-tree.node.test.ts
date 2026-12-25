@@ -65,6 +65,24 @@ describe('Einordnung', () => {
   })
 })
 
+describe('Backlog eines Teams (azure-devops/14)', () => {
+  const items = [item(1), item(2, 1), item(3, 2), item(4, 2), item(5), item(6, 5)]
+  const team = backlogTree(items, ({ id }) => id === 3 || id === 6)
+
+  it('zeigt seine Work Items und darüber die Eltern anderer Teams, die nicht mitzählen', () => {
+    const list = backlogRows(team, all, new Set())
+    expect(shape(list)).toEqual(['1', '-2', '--3', '5', '-6'])
+    expect(list.filter(({ outside }) => outside).map((row) => row.item.id)).toEqual([1, 2, 5])
+    expect(team.items.map(({ id }) => id)).toEqual([3, 6])
+    expect(list.map(({ count }) => count)).toEqual([1, 1, 0, 1, 0])
+  })
+
+  it('Eltern anderer Teams sind keine Treffer; zuklappen lassen sie sich ohne Filter', () => {
+    expect(shape(backlogRows(team, { ...all, query: 'Eintrag 5' }, new Set()))).toEqual([])
+    expect(shape(backlogRows(team, all, new Set([1])))).toEqual(['1', '5', '-6'])
+  })
+})
+
 describe('Zuklappen', () => {
   const items = [item(1), item(2, 1), item(3, 2), item(4)]
 

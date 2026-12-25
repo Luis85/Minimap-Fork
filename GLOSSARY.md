@@ -269,7 +269,7 @@ _Avoid_: Verbindung (allein, außerhalb der Seite „Azure DevOps“), Konto, Lo
 _English_: Azure DevOps connection
 
 **Backlog-Abbild**:
-Die offenen Work Items eines Projekts in Azure DevOps als Dateien im Ordner, je Work Item eine: `.minimap/azure-devops/backlog/<id>.md`. *Abrufen* bringt sie auf den Stand von Azure DevOps und entfernt, was dort erledigt ist; geschrieben wird nur in diese Richtung. Eine *von Hand geänderte* Datei überschreibt der Abruf nur nach einer Rückfrage. Work Items sind keine **Tickets** und erscheinen nicht auf dem Board. Siehe ADR 0050.
+Die offenen Work Items eines Projekts in Azure DevOps als Dateien im Ordner, je Work Item eine: `.minimap/azure-devops/backlog/<id>.md`. *Abrufen* bringt sie auf den Stand von Azure DevOps und entfernt, was dort erledigt ist; geschrieben wird nur in diese Richtung. Eine *von Hand geänderte* Datei überschreibt der Abruf nur nach einer Rückfrage. Hat das Projekt mehrere Teams, zeigt der Umschalter „Team“ davon das *Backlog eines Teams*: die Work Items aus dessen Bereichen und Backlog-Iteration. Work Items sind keine **Tickets** und erscheinen nicht auf dem Board. Siehe ADR 0050.
 _Avoid_: Backlog (allein), Synchronisation, Import (der übernimmt einmal in Tickets), Feature Backlog
 _English_: backlog mirror
 

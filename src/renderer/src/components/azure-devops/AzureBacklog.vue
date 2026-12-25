@@ -14,6 +14,7 @@ import { treeKey } from '../../util/tree-keys'
 import { useAzureBacklogListStore } from '../../stores/azure-backlog-list'
 import { useViewTabsStore } from '../../stores/view-tabs'
 import AzureBacklogRow from './AzureBacklogRow.vue'
+import AzureTeams from './AzureTeams.vue'
 
 const t = useAzureMessages()
 const list = useAzureBacklogListStore()
@@ -25,11 +26,21 @@ const search = useTemplateRef('search')
 
 /** Was vorkommt, dazu der gewählte Wert, auch wenn ihn inzwischen kein Work Item mehr hat. */
 function options(key: 'type' | 'state'): string[] {
-  const values = (list.items ?? []).map((item: BacklogItem) => item[key])
+  const values = list.tree.items.map((item: BacklogItem) => item[key])
   return [...new Set([...values, list.filter[key]])].filter((value) => !!value).sort() as string[]
 }
 const types = computed(() => options('type'))
 const states = computed(() => options('state'))
+
+/** Warum der Umschalter fehlt oder nicht stimmt. */
+const teamsNotice = computed(() => {
+  const { teamsUnread, teamGone, teamReasons, reasons } = t.value.azureDevOps
+  const { teams, reason, chosen } = list.teams
+  if (reason) return `${teamsUnread} · ${{ ...reasons, ...teamReasons }[reason]}`
+  if (chosen === undefined || list.team) return undefined
+  const unread = teams.find(({ id }) => id === chosen)
+  return unread ? `${unread.name} · ${t.value.azureDevOps.teamUnread}` : teamGone
+})
 
 const tabStop = computed(() =>
   list.rows.some(({ node }) => node.key === list.current) ? list.current : list.rows[0]?.node.key
@@ -124,6 +135,7 @@ onMounted(() => {
         :placeholder="t.azureDevOps.search"
         :aria-label="t.azureDevOps.search"
       />
+      <AzureTeams />
       <select v-model="list.filter.type" :aria-label="t.azureDevOps.type">
         <option value="">{{ t.azureDevOps.type }} · {{ t.azureDevOps.all }}</option>
         <option v-for="name in types" :key="name" :value="name">{{ name }}</option>
@@ -136,7 +148,9 @@ onMounted(() => {
         {{ list.closed.size ? t.azureDevOps.expandAll : t.azureDevOps.collapseAll }}
       </button>
     </div>
-    <div v-if="!list.rows.length" class="filters">
+    <p v-if="teamsNotice" class="notice" role="status">{{ teamsNotice }}</p>
+    <p v-if="!list.rows.length && !list.filtering" role="status">{{ t.azureDevOps.none }}</p>
+    <div v-else-if="!list.rows.length" class="filters">
       <p role="status">{{ t.azureDevOps.noHits }}</p>
       <button type="button" class="button" @click="list.resetFilter()">{{ t.azureDevOps.resetFilter }}</button>
     </div>
@@ -169,6 +183,10 @@ onMounted(() => {
 }
 .filters select {
   max-width: min(100%, 200px);
+}
+.notice {
+  margin: 0 0 12px;
+  color: var(--muted);
 }
 ul {
   margin: 0;

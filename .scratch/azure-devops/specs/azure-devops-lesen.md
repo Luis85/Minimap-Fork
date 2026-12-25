@@ -57,6 +57,7 @@ Grundlage: [ADR 0050](../../../docs/adr/0050-azure-devops-lesen-ueber-die-az-cli
 - Reihenfolge: neue und geänderte Dateien schreiben, danach erledigte entfernen. Nach einem Abbruch stellt der nächste Abruf den Stand her.
 - Je Ordner läuft ein Abruf, über alle Fenster. Direkt vor dem Schreiben prüft Minimap die Verbindung erneut; jedes Schreiben und Entfernen nutzt `expect` mit dem gelesenen Stand der Datei. Hat sich etwas geändert, wird die Datei nicht angefasst und genannt.
 - Von Hand geändert ist eine Datei, deren Prüfsumme abweicht: über die ganze Datei ohne die Zeile der Prüfsumme, mit `\n` als Zeilenende. Minimap nennt diese Dateien und fragt, bevor es sie überschreibt oder entfernt.
+- Teams (A13): Neben den Work Items liest der Abruf die Teams des Projekts, je Team Bereiche und Backlog-Iteration. Scheitert das, gelingt der Abruf trotzdem; der letzte Stand der Teams bleibt, und der Grund steht über der Liste. Ein einzelnes Team, das sich nicht lesen lässt oder nicht über Bereiche getrennt ist, steht als „nicht lesbar“ in der Auswahl. Eltern aus anderen Teams bleiben sichtbar, mit „Nicht im Team“, und zählen nicht mit.
 - Der Index für Markdown-Verweise (`src/main/explorer/markdown-index.ts`, höchstens 5000 Dokumente) lässt `.minimap/azure-devops/backlog/` aus. Textsuche und Dateiliste zeigen die Dateien.
 - Ein Abruf ändert die Arbeitskopie des offenen Ordners. Wie bei jeder Änderung gilt sie bis zum Commit als geändert, und Freigabe oder lokaler Merge eines PRs aus dieser Arbeitskopie warten so lange.
 - HTML wird im Hauptprozess ohne neues Paket in einfaches Markdown gewandelt (Absätze, Überschriften, Listen, Links mit `http(s)`, Code, fett, kursiv; alles andere als Text). Bilder werden Links, nichts wird nachgeladen. Auch vorhandenes Markdown geht durch denselben Filter für rohes HTML. Ist das Format eines Feldes unbekannt, entscheidet, ob der Text HTML-Tags enthält. Die API-Version steht fest im Adapter (7.1). Titel, Bereich, Iteration und Name sind ebenso fremd: Sie gehen durch denselben Filter und nur über den YAML-Serialisierer ins Frontmatter. Eine Zeile über dem Text kennzeichnet den Inhalt als aus Azure DevOps übernommen.
@@ -113,7 +114,7 @@ Nennt eine Policy den Build eines Laufs, erscheint beides als ein Check.
 2. Pull Requests lesen, dazu CI und Status; Veröffentlichen und Abschließen folgen später · Nutzer, 23.12.2026 · betrifft A5, A6, A7 · **ersetzt durch 26 und 27**
 3. Das Backlog liegt versioniert unter `.minimap/azure-devops/` · getrennt vom Board, im Team geteilt · Nutzer, 23.12.2026 · betrifft A4. Folge: Inhalte der Work Items landen im Git-Repository, bei einem öffentlichen Repository öffentlich.
 4. Start von `main`, nicht auf #324 · unabhängig vom Ausgang dort · Nutzer, 23.12.2026 · betrifft A5
-5. Der Abruf holt zuerst alle offenen Work Items des Projekts; Team-Backlogs und gespeicherte Abfragen folgen später · kleinster nützlicher Umfang · Nutzer, 23.12.2026 (F1) · betrifft A4
+5. Der Abruf holt zuerst alle offenen Work Items des Projekts; Team-Backlogs und gespeicherte Abfragen folgen später · kleinster nützlicher Umfang · Nutzer, 23.12.2026 (F1) · betrifft A4 · **Team-Backlogs seit 38; der Abruf holt weiter das ganze Projekt**
 6. Vor dem ersten Abruf fragt Minimap nach und nennt die Folge: Work Items kommen als Dateien ins Repository · Inhalte können vertraulich sein · Nutzer, 23.12.2026 (F2) · betrifft A4
 7. Das Backlog bekommt eine einfache Listenseite mit Hierarchie und Status · in Dateien allein schlecht zu sehen · Nutzer, 23.12.2026 (F3) · betrifft A4
 8. Ein Ordner darf ein GitHub-Repository und zugleich ein Azure-DevOps-Projekt haben · Nutzer, 23.12.2026 (F4) · betrifft A2, A5
@@ -146,6 +147,10 @@ Nennt eine Policy den Build eines Laufs, erscheint beides als ein Check.
 35. Zum Prüfen gibt es ein privates Testprojekt mit Beispieldaten · ersetzt „vorerst kein Testprojekt“ in 9 · Nutzer, 24.12.2026 · betrifft A3 bis A9
 36. Geschrieben wird mit `az rest`, nicht mit `az devops invoke`: So schreibt immer das Konto, das Minimap direkt davor gelesen hat · am Testprojekt geprüft mit Thread, Antwort und Beschreibung · 24.12.2026 · betrifft A7
 37. Vor jedem Schreiben liest Minimap nach, ob der Text schon beim Dienst steht, wie bei GitHub; ein eigener Merker im Profil entfällt · gilt so auch nach einem Absturz · ändert ADR 0052 · Nutzer, 24.12.2026 · betrifft A7
+38. Die Backlog-Ansicht bekommt einen Umschalter für die Backlogs der Teams, als Auswahlliste „Team · Alle“ vor Typ und Status; „Abrufen“ holt weiter alle offenen Work Items des Projekts, höchstens 2000 · Umschalten geht so sofort und ohne az · Nutzer, 25.12.2026 · betrifft A4, A13 · Teil dieses Pull Requests
+39. Zum Backlog eines Teams gehört jedes offene Work Item aus seinen Bereichen und unter seiner Backlog-Iteration, gleich welcher Art. Azure DevOps blendet auf seiner Backlog-Seite zusätzlich Ebenen und Aufgaben aus; das macht Minimap nicht nach · sonst fehlten Work Items, die „Alle“ zeigt · Vorschlag, 25.12.2026 · betrifft A13
+40. Der Abruf liest höchstens 50 Teams, darüber nur „Alle“ mit dem Grund · jedes Team kostet zwei Aufrufe, drei Teams dauerten am Testprojekt 15 s · Vorschlag, 25.12.2026 · betrifft A13
+41. Teams und Wahl merkt sich Minimap je Ordner auf diesem Rechner, nicht im Repository. Wer das Backlog nur über Git bekommt, sieht den Umschalter nach dem ersten eigenen Abruf · Vorschlag, 25.12.2026 · betrifft A13
 
 ## Gates
 

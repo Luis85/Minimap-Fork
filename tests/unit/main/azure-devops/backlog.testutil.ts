@@ -7,6 +7,7 @@ import {
   createFetchLog,
   createFolderRecords,
   createKeptAnswers,
+  createTeamRecords,
   type FetchWindow
 } from '@src/main/azure-devops'
 import type { WorkItem, WorkItemType } from '@src/main/ports/azure-devops'
@@ -83,6 +84,7 @@ export async function setUp(project: WorkItem[] = [itemOf(1), itemOf(2)], types 
       .filter(({ id }) => ids.includes(id))
       .map(({ id, revision, type, state }) => ({ id, revision, type, state, project: nord.project }))
   }))
+  azure.teams.mockResolvedValue({ value: [] })
   const records = createFolderRecords(data.api)
   const connections = createAzureConnections({
     azure,
@@ -98,6 +100,7 @@ export async function setUp(project: WorkItem[] = [itemOf(1), itemOf(2)], types 
     confirmed: (path: AbsolutePath) => connections.confirmed(path),
     log: createFetchLog(records),
     answers: createKeptAnswers(records),
+    teams: createTeamRecords(records),
     now: () => clock.now,
     announce
   }

@@ -13,6 +13,8 @@ export function fakeAzureDevOps() {
     workItemTextFields: vi.fn<AzureDevOps['workItemTextFields']>(missing),
     workItems: vi.fn<AzureDevOps['workItems']>(missing),
     workItemStandings: vi.fn<AzureDevOps['workItemStandings']>(missing),
+    teams: vi.fn<AzureDevOps['teams']>(missing),
+    teamScope: vi.fn<AzureDevOps['teamScope']>(missing),
     pullRequests: vi.fn<AzureDevOps['pullRequests']>(missing),
     pullRequest: vi.fn<AzureDevOps['pullRequest']>(missing),
     pullRequestThreads: vi.fn<AzureDevOps['pullRequestThreads']>(missing),

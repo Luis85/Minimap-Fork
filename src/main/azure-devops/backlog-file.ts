@@ -118,6 +118,8 @@ const headSchema = v.object({
   state: shown,
   parent: v.fallback(v.optional(idSchema), undefined),
   assigned: shown,
+  iteration: shown,
+  area: shown,
   revision: v.fallback(v.optional(v.pipe(v.number(), v.integer())), undefined),
   schema_version: v.literal(SCHEMA_VERSION)
 })

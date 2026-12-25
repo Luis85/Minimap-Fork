@@ -6,8 +6,15 @@ import { e2eRoot } from './harness.mjs'
 const home = join(e2eRoot, 'azure-cli')
 const json = (value) => ({ stdout: JSON.stringify(value) })
 
-/** Ein Projekt mit diesen Work Items, wie der Dienst sie liefert; die Abfrage nennt nur die offenen. */
-export async function azureProject(name, items) {
+/**
+ * Ein Projekt mit diesen Work Items, wie der Dienst sie liefert; die Abfrage nennt nur die offenen. `teams`: der Name des
+ * Teams und sein Bereich.
+ */
+export async function azureProject(name, items, teams = {}) {
+  const known = Object.entries(teams).map(([team, area], index) => ({
+    ...{ id: `7f0c1a52-93a5-4c7e-8d5e-0b8f7a1c2d3${index}`, name: team, area }
+  }))
+  const byTeam = (answer) => ({ byTeam: Object.fromEntries(known.map((team) => [team.id, json(answer(team))])) })
   await mkdir(home, { recursive: true })
   const states = [
     { name: 'New', category: 'Proposed' },
@@ -25,7 +32,13 @@ export async function azureProject(name, items) {
         referenceName
       }))
     }),
-    workItemsBatch: { items }
+    workItemsBatch: { items },
+    teams: json(known.map(({ id, name }) => ({ id, name }))),
+    teamfieldvalues: byTeam(({ area }) => ({
+      field: { referenceName: 'System.AreaPath' },
+      values: [{ value: area, includeChildren: false }]
+    })),
+    teamsettings: byTeam(() => ({ backlogIteration: { path: '' } }))
   }
   await writeFile(join(home, 'az.json'), JSON.stringify(answers))
 }

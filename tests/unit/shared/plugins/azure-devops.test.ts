@@ -21,6 +21,8 @@ describe('Daten der Kern-Erweiterung Azure DevOps (azure-devops/02)', () => {
       'azure-devops.disconnect',
       'azure-devops.backlog',
       'azure-devops.items',
+      'azure-devops.teams',
+      'azure-devops.choose-team',
       'azure-devops.watch',
       'azure-devops.unwatch',
       'azure-devops.fetch',

@@ -37,6 +37,16 @@ export const azureDevOps = {
   none: 'Keine offenen Work Items',
   workItems: 'Work Items',
   search: 'Titel oder Nummer',
+  team: 'Team',
+  teamUnread: 'nicht lesbar',
+  teamGone: 'Gewähltes Team nicht mehr vorhanden',
+  teamsUnread: 'Teams nicht abgerufen',
+  outside: 'Nicht im Team',
+  /** Was bei Teams anders heißt als in `reasons`. */
+  teamReasons: {
+    'too-many': 'Zu viele Teams',
+    'too-many-teams': 'Zu viele Teams · höchstens 50'
+  },
   type: 'Typ',
   status: 'Status',
   all: 'Alle',

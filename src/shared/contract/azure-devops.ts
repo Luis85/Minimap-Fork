@@ -12,6 +12,7 @@ import {
 } from '../azure-devops/backlog'
 import { connectionReasons } from '../azure-devops/reasons'
 import { connectionStateSchema } from '../azure-devops/state'
+import { teamIdSchema, teamsStateSchema } from '../azure-devops/teams'
 import { event, message, none, nothing, request } from './define'
 
 /** Roh: Ob die Namen gelten, entscheidet der Dienst und antwortet mit `invalid`. */
@@ -35,6 +36,10 @@ export const azureDevOps = {
   backlog: request('azure-devops.backlog', { in: none, out: backlogStateSchema, reads: true }),
   /** Die Liste dazu, nach Nummer; getrennt vom Stand, weil der bei jedem Schritt eines Abrufs an alle Fenster geht. */
   items: request('azure-devops.items', { in: none, out: v.array(backlogItemSchema), reads: true }),
+  /** Die Teams aus dem letzten Abruf auf diesem Rechner und das gewählte; ohne Netz und ohne `az`. */
+  teams: request('azure-devops.teams', { in: none, out: teamsStateSchema, reads: true }),
+  /** Merkt sich die Wahl für den Ordner auf diesem Rechner; ohne `team` alle Teams. */
+  chooseTeam: request('azure-devops.choose-team', { in: v.object({ team: v.optional(teamIdSchema) }), out: nothing }),
   /** Solange die Seite steht, kommt nach jeder Änderung der Dateien `backlogChanged`. */
   watch: message('azure-devops.watch', { in: none, reads: true }),
   unwatch: message('azure-devops.unwatch', { in: none, reads: true }),

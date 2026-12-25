@@ -10,6 +10,7 @@ import { project, ribbonArea } from '../../support/shared.mjs'
 
 const nord = { organization: 'nordlicht', project: 'Nordlicht App' }
 const folder = join(project, '.minimap', 'azure-devops')
+const teams = { Abrechnung: nord.project, Portal: `${nord.project}\\Portal` }
 const page = () => byRole('region', 'Azure DevOps')
 const question = () => byRole('alertdialog', 'Von Hand geänderte Dateien überschreiben?')
 const row = (name) => byRole('treeitem', name, page())
@@ -21,6 +22,8 @@ const item = (id, title, more = {}) => ({
     'System.TeamProject': nord.project,
     'System.WorkItemType': 'User Story',
     'System.State': 'New',
+    'System.AreaPath': nord.project,
+    'System.IterationPath': nord.project,
     ...more
   }
 })
@@ -28,13 +31,17 @@ const item = (id, title, more = {}) => ({
 nordlicht(({ openProject }) => {
   test.describe('Backlog steuern › Backlog aus Azure DevOps abrufen', () => {
     test.beforeEach(() =>
-      azureProject(nord.project, [
-        item(7, 'Export prüfen', {
-          'System.AssignedTo': { displayName: 'Kim Beispiel', uniqueName: 'kim@example.org' },
-          'System.Description': '<p>Alle <b>Rechnungen</b></p><img src=x onerror=alert(1) alt="Skizze">'
-        }),
-        item(8, 'Import prüfen', { 'System.Parent': 7 })
-      ])
+      azureProject(
+        nord.project,
+        [
+          item(7, 'Export prüfen', {
+            'System.AssignedTo': { displayName: 'Kim Beispiel', uniqueName: 'kim@example.org' },
+            'System.Description': '<p>Alle <b>Rechnungen</b></p><img src=x onerror=alert(1) alt="Skizze">'
+          }),
+          item(8, 'Import prüfen', { 'System.Parent': 7, 'System.AreaPath': teams.Portal })
+        ],
+        teams
+      )
     )
     test.afterEach(async () => {
       // Vergisst auch die Bestätigung im Profil.
@@ -47,6 +54,7 @@ nordlicht(({ openProject }) => {
     // 2. Organisation und Projekt eintragen, verbinden, Rückfrage bestätigen → „Noch nicht abgerufen“.
     // 3. „Abrufen“ → „2 offen“; 8 steht unter 7, mit Typ und Status als Wort.
     // 4. `7.md` und `8.md` liegen im Projekt, mit Herkunft, als Markdown und ohne Mailadresse; `az` bekam nur Lesendes.
+    //    Das Team „Portal“ wählen → „1 offen“; 7 steht als „Nicht im Team“ darüber. „Alle“ → „2 offen“, ohne Aufruf von `az`.
     // 5. `7.md` außerhalb ergänzen → die Liste nennt sie „Von Hand geändert“, ohne Abruf.
     // 6. Nach „Import“ filtern, mit den Tasten zu 8, Enter → `8.md` ist offen; „Zurück“ → der Fokus steht wieder auf 8.
     // 7. „Abrufen“, dann „Abbrechen“ → „Abruf abgebrochen“; `az` ist beendet, und keine Datei ist geändert.
@@ -86,14 +94,32 @@ nordlicht(({ openProject }) => {
         const resources = (await azureCalls()).map(
           (args) => args.find((arg) => arg.startsWith('--resource=')) ?? args[0]
         )
-        expect(resources).toEqual([
-          'version',
-          'devops',
-          '--resource=workItemTypes',
-          '--resource=wiql',
+        // Die Teams liest der Abruf neben den Work Items.
+        expect(resources.sort()).toEqual([
           '--resource=fields',
-          '--resource=workItemsBatch'
+          '--resource=teamfieldvalues',
+          '--resource=teamfieldvalues',
+          '--resource=teamsettings',
+          '--resource=teamsettings',
+          '--resource=wiql',
+          '--resource=workItemTypes',
+          '--resource=workItemsBatch',
+          'devops',
+          'devops',
+          'version'
         ])
+      })
+
+      await test.step('Zum Backlog eines Teams umschalten und zurück', async () => {
+        const calls = (await azureCalls()).length
+        const team = byRole('combobox', 'Team', page())
+        await team.selectOption('Portal')
+        await expect(page()).toContainText('1 offen')
+        await expect(row(/7 Export prüfen/)).toContainText('Nicht im Team')
+        await expect(row(/8 Import prüfen/)).not.toContainText('Nicht im Team')
+        await team.selectOption('Team · Alle')
+        await expect(page()).toContainText('2 offen')
+        expect(await azureCalls()).toHaveLength(calls)
       })
 
       const edited = join(folder, 'backlog', '7.md')

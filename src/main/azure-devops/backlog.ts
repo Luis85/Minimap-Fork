@@ -16,6 +16,7 @@ import type {
   KeptFile,
   OverwriteAnswer
 } from '../../shared/azure-devops/backlog'
+import type { TeamsState } from '../../shared/azure-devops/teams'
 import type { AzureDevOps } from '../ports/azure-devops'
 import type { Disposable } from '../ports/disposable'
 import { backlogText } from './backlog-file'
@@ -27,6 +28,7 @@ import type { FetchLog } from './fetch-log'
 import { createFolderTasks } from './folder-tasks'
 import { createFieldMarkdown } from './markdown-text'
 import { readWorkItems } from './read-work-items'
+import { readTeams, type TeamRecords, type TeamsRead } from './teams'
 
 type FetchOutcome = { value: FetchReport } | { reason: FetchReason }
 
@@ -37,6 +39,7 @@ interface BacklogParts {
   confirmed(root: AbsolutePath): Promise<Confirmation | undefined>
   log: FetchLog
   answers: KeptAnswers
+  teams: TeamRecords
   now(): number
   /** Ein Abruf des Ordners begann, kam voran oder ist zu Ende: der neue Stand. */
   announce(root: AbsolutePath, state: BacklogState): void
@@ -72,6 +75,10 @@ interface AzureBacklog extends Disposable {
   state(root: AbsolutePath): Promise<BacklogState>
   /** Die Work Items aus den Dateien der Verbindung, nach Nummer; ohne Verbindung keine. */
   items(root: AbsolutePath): Promise<BacklogItem[]>
+  /** Die Teams aus dem letzten Abruf auf diesem Rechner und das gewählte; ohne Verbindung keine. */
+  teams(root: AbsolutePath): Promise<TeamsState>
+  /** Merkt sich das Team; ohne `id` alle. */
+  chooseTeam(root: AbsolutePath, id: string | undefined): Promise<void>
   /** Ob im Ordner ein Abruf läuft. */
   busy(root: AbsolutePath): boolean
   fetch(root: AbsolutePath, window: FetchWindow): Promise<FetchOutcome>
@@ -80,7 +87,7 @@ interface AzureBacklog extends Disposable {
 }
 
 export function createAzureBacklog(parts: BacklogParts): AzureBacklog {
-  const { azure, files, confirmed, log, answers, now, announce } = parts
+  const { azure, files, confirmed, log, answers, teams, now, announce } = parts
   const tasks = createFolderTasks<{ progress: FetchProgress }>()
   const folder = createBacklogFolder(files)
   const tools = { sha256: files.hash.sha256OfText, markdown: createFieldMarkdown() }
@@ -239,15 +246,40 @@ export function createAzureBacklog(parts: BacklogParts): AzureBacklog {
     return { value: kept.sort((one, other) => Number.parseInt(one.file, 10) - Number.parseInt(other.file, 10)) }
   }
 
+  /** Liest die Teams neben den Work Items. Endet der Abruf vorher, enden auch die Aufrufe dafür. */
   async function run(
     root: AbsolutePath,
     task: { progress: FetchProgress },
-    { ask, signal }: FetchWindow
+    window: FetchWindow
   ): Promise<FetchOutcome> {
     const confirmation = await confirmed(root)
     if (!confirmation) return { reason: 'changed' }
-    const { connection, projectName } = confirmation
+    const { connection } = confirmation
     const allowed = async () => sameConnection(connection, (await confirmed(root))?.connection)
+    const ended = new AbortController()
+    const signal = AbortSignal.any([window.signal, ended.signal])
+    const reading = readTeams({ azure, connection, signal, allowed }).catch((): TeamsRead => ({
+      reason: 'unavailable'
+    }))
+    try {
+      const outcome = await runItems(root, task, window, confirmation, allowed)
+      if ('reason' in outcome) return outcome
+      const read = await reading
+      if (read && (await allowed())) await teams.save(root, connection, read)
+      return outcome
+    } finally {
+      ended.abort()
+      await reading
+    }
+  }
+
+  async function runItems(
+    root: AbsolutePath,
+    task: { progress: FetchProgress },
+    { ask, signal }: FetchWindow,
+    { connection, projectName }: Confirmation,
+    allowed: () => Promise<boolean>
+  ): Promise<FetchOutcome> {
     const before = await state(root)
     announce(root, before)
     const progress = (next: FetchProgress): void => {
@@ -292,6 +324,16 @@ export function createAzureBacklog(parts: BacklogParts): AzureBacklog {
     async items(root) {
       const connection = await connectionOf(root)
       return connection ? folder.all(root, connection) : []
+    },
+
+    async teams(root) {
+      const connection = await connectionOf(root)
+      return connection ? teams.of(root, connection) : { teams: [] }
+    },
+
+    async chooseTeam(root, id) {
+      const connection = await connectionOf(root)
+      if (connection) await teams.choose(root, connection, id)
     },
 
     async fetch(root, { signal, ask }) {

@@ -13,6 +13,7 @@ import type {
   OverwriteAnswer,
   OverwriteQuestion
 } from '../../../src/shared/azure-devops/backlog'
+import type { TeamsState } from '../../../src/shared/azure-devops/teams'
 import type { ConnectionState } from '../../../src/shared/azure-devops/state'
 import { azureDevOps } from '../../../src/shared/contract/azure-devops'
 import type { FakeTransport } from '../../support/fake-transport'
@@ -32,6 +33,10 @@ const item = (
   more: Partial<BacklogItem> = {}
 ): BacklogItem => ({
   ...{ id, type, title, state, edited: false },
+  ...{
+    iteration: 'Nordlicht App',
+    area: id < 1300 ? String.raw`Nordlicht App\Abrechnung` : String.raw`Nordlicht App\Portal`
+  },
   ...more
 })
 const examples: BacklogItem[] = [
@@ -53,6 +58,14 @@ const examples: BacklogItem[] = [
     ...{ parent: 1100, assigned: 'Jo Lindner' }
   })
 ]
+const teamId = (end: number) => `7f0c1a52-93a5-4c7e-8d5e-0b8f7a1c2d3${end}`
+const team = (end: number, name: string) => ({
+  ...{ id: teamId(end), name },
+  scope: { areas: [{ path: `Nordlicht App\\${name}`, children: true }], iteration: '' }
+})
+const sampleTeams: TeamsState = {
+  teams: [team(1, 'Abrechnung'), team(2, 'Portal'), { id: teamId(3), name: 'Vertrieb' }]
+}
 const longNames = item(
   1500,
   'Product Backlog Item',
@@ -103,6 +116,7 @@ const stateOf = (items: readonly BacklogItem[]): BacklogState => ({
 function sampleBacklog({ answer, emit }: FakeTransport): void {
   let items = given ? sampleItems() : []
   let state: BacklogState = given ? stateOf(items) : { items: 0, edited: 0 }
+  let teams: TeamsState = given ? sampleTeams : { teams: [] }
   let cancelled = false
   let settle: ((answer?: OverwriteAnswer) => void) | undefined
   const show = (next: BacklogState): void => {
@@ -111,6 +125,10 @@ function sampleBacklog({ answer, emit }: FakeTransport): void {
   }
   answer(azureDevOps.backlog, () => state)
   answer(azureDevOps.items, () => items)
+  answer(azureDevOps.teams, () => teams)
+  answer(azureDevOps.chooseTeam, ({ team: chosen }) => {
+    teams = { teams: teams.teams, ...(chosen && { chosen }) }
+  })
   answer(azureDevOps.cancelFetch, () => {
     cancelled = true
     settle?.()
@@ -135,6 +153,7 @@ function sampleBacklog({ answer, emit }: FakeTransport): void {
     }
     const edited = answered === 'keep' ? question.files.length : 0
     items = sampleItems()
+    teams = { ...sampleTeams, ...teams, teams: sampleTeams.teams }
     show({ items: items.length, edited, fetched: { at: Date.now(), incomplete: false } })
     return { value: before.fetched ? report(answered) : { incomplete: false, kept: [] } }
   })
@@ -181,5 +200,6 @@ export const sample: PluginSample = {
     answer(azureDevOps.state, () => ({ kind: 'none' }))
     answer(azureDevOps.backlog, () => ({ items: 0, edited: 0 }))
     answer(azureDevOps.items, () => [])
+    answer(azureDevOps.teams, () => ({ teams: [] }))
   }
 }

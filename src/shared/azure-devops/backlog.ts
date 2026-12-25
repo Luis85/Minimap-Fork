@@ -43,6 +43,9 @@ export const backlogItemSchema = v.object({
   state: v.optional(v.string()),
   parent: v.optional(count),
   assigned: v.optional(v.string()),
+  /** Volle Pfade mit dem Projekt vorn, etwa `Projekt\Portal`. */
+  iteration: v.optional(v.string()),
+  area: v.optional(v.string()),
   /** Seit dem Abruf von Hand geändert. */
   edited: v.boolean()
 })

@@ -327,7 +327,8 @@ describe('Stand', () => {
       [root]: {
         folder: root,
         connection: { ...nord, name: nord.project },
-        fetch: { connection: nord, at: 1_000, incomplete: false }
+        fetch: { connection: nord, at: 1_000, incomplete: false },
+        teams: { connection: nord, teams: [] }
       }
     })
     const before = structuredClone(data.read())

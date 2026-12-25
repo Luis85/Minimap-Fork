@@ -19,6 +19,7 @@ import {
   createKeptAnswers,
   createFolderRecords,
   createOverwriteQuestions,
+  createTeamRecords,
   type AzureConnectionsParts,
   type BacklogFiles,
   type FetchWindow,
@@ -90,6 +91,7 @@ export const azureDevOpsMain = defineMainPlugin(azureDevOpsWithContract, {
         confirmed: (root) => connections.confirmed(root),
         log: createFetchLog(records),
         answers: createKeptAnswers(records),
+        teams: createTeamRecords(records),
         now: () => Date.now(),
         announce(root, state) {
           for (const { environment, page } of core.registry.environmentPages())
@@ -147,6 +149,14 @@ export const azureDevOpsMain = defineMainPlugin(azureDevOpsWithContract, {
         items: async (_, sender) => {
           const path = root(sender)
           return path ? backlog.items(path) : []
+        },
+        teams: async (_, sender) => {
+          const path = root(sender)
+          return path ? backlog.teams(path) : { teams: [] }
+        },
+        chooseTeam: async ({ team }, sender) => {
+          const path = root(sender)
+          if (path) await backlog.chooseTeam(path, team)
         },
         watch: (_, sender) => {
           const path = root(sender)
