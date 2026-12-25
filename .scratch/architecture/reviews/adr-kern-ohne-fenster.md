@@ -56,3 +56,7 @@ Widerlegt: Der Grund gegen „Tokens nur über Fenster oder Handy“ trägt (Kop
 `838b88fab`, von mir am Diff gelesen und gegen E13, E17, E22, E23, E70, E84, E85, E87, E97, E98, E105, E256, A3, A24 und A25 gehalten. Beide P1 sind weg: Die Frage nach der offenen Anfrage steht nicht mehr als offen da, und die Rahmen der Tür sind vollständig und ohne „nur“ genannt. Die Gründe sind als abgeleitet gekennzeichnet. Kein Kriterium geändert, kein Haken gesetzt.
 
 Rest für die Tickets, nicht für diesen Commit: Dass `minimap stop` ein interaktives Terminal verlangt, steht in keinem Kriterium von agenten-zugriff/33; `minimap token grant` steht in agenten-zugriff/45 nur im Kommentar. Kriterium 2 bis 4 bleiben offen bis zum Abgleich mit #351.
+
+## Die drei Nutzerfragen sind entschieden, 25. Dezember 2026
+
+E260 (`minimap serve` bei ausgeschaltetem Server), E261 (Fenster im Infobereich zählt nicht als offen) und E262 (`minimap token grant` ändert nichts und nennt den Grund) stehen seit `64033fb07` im Plan. Mit den Antworten des Nutzers im Leitstand (13:21 bis 13:22 UTC) verglichen: Sie stimmen überein. Der Merge ändert nur diese drei Zeilen. Ob ADR 0059 und die Tickets 32 bis 35 sie schon tragen, ist noch zu prüfen.
