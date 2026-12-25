@@ -1,10 +1,10 @@
 export const meta = {
-  name: 'review-paket',
+  name: 'factory-review',
   description: 'Ein fertiges Paket prüfen, neben der Entwicklung: zwei Blickwinkel, dann eine Gegenprüfung der Befunde',
   phases: [{ title: 'Prüfen' }, { title: 'Gegenprüfen' }],
 }
 /* global agent, args, parallel */
-// Workflow-Skript für das Werkzeug Workflow (scriptPath), kein Modul zum Importieren. args:
+// Teil des Skills factory (.claude/skills/factory). Aufruf: Workflow mit name 'factory-review', sonst scriptPath. args:
 //   name      Paket
 //   repo      absoluter Pfad des Klons
 //   tree      eigener Arbeitsbaum auf dem Stand des Pakets, node_modules verlinkt; dort dürfen Prüfer Tests fahren
