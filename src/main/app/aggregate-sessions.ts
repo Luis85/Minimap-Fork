@@ -4,8 +4,11 @@
  * Transkript-Beobachtung und Verlauf für die Leseansicht.
  *
  * Fehler einzelner Zusatz-Anbieter werden abgefangen, damit der Standardanbieter
- * unabhängig arbeitsfähig bleibt.
+ * unabhängig arbeitsfähig bleibt. Fällt der Standardanbieter bei der
+ * Aktivitätsabfrage aus, hört es `onUnreadAccount`: Sonst sähe die Liste der
+ * übrigen vollständig aus, und eine laufende Session gälte als beendet (M2-19).
  */
+import { FIRST_ACCOUNT } from '../../shared/accounts/account'
 import { refusalFailure } from '../../shared/cli-calls/refusal'
 import { isCallRefusal } from '../../shared/cli-calls/types'
 import { messages } from '../../shared/i18n/current'
@@ -94,12 +97,17 @@ export function aggregateSessionProviders(
   return {
     ...primary,
     async listAgents(options?: SessionListingOptions) {
+      const heard = options?.onUnreadAccount
+      const unread = new Set<string>()
       const [primaryResult, ...extraResults] = await Promise.all([
-        primary.listAgents(options),
+        primary.listAgents(heard ? { ...options, onUnreadAccount: (account) => void unread.add(account) } : options),
         ...additional.map((sessions) => sessions.listAgents(options).catch(() => undefined))
       ])
       const okExtras = extraResults.filter((extra): extra is { ok: true; value: ListedAgent[] } => extra?.ok === true)
       if (!primaryResult.ok && okExtras.length === 0) return primaryResult
+      // Mit nur einem Konto nennt der Fehler keines.
+      if (!primaryResult.ok && !unread.size) unread.add(FIRST_ACCOUNT.id)
+      for (const account of unread) heard?.(account)
       const combined = primaryResult.ok ? [...primaryResult.value] : []
       for (const extra of okExtras) combined.push(...extra.value)
       return { ok: true, value: combined }

@@ -1,6 +1,7 @@
 /** Ein beschädigter Datensatz (native-pull-requests/29): lesbar in Liste und Einzelansicht, mit Hinweis und Grund. */
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import PrDamage from '@src/renderer/src/components/pull-requests/PrDamage.vue'
 import PullRequestsPage from '@src/renderer/src/components/pull-requests/PullRequestsPage.vue'
 import { pullRequests } from '@src/shared/contract/pull-requests'
 import type { Language } from '@src/shared/i18n'
@@ -73,6 +74,15 @@ describe('beschädigter Datensatz', () => {
     const { wrapper, press } = await page({ kind, file, folder: '/csv' })
     await press('CSV')
     expect(wrapper.get('[role=note]').text()).toContain(`${reason}: ${file} · /csv`)
+  })
+
+  it('nennt Wirkung, Art, Zeile und Ort, die Datei als reinen Text', () => {
+    const damage: Damage = { kind: 'duplicate-key', file: '<b>.md', folder: '/csv', line: 4 }
+    const { wrapper } = mountWithApp(PrDamage, { props: { damage } })
+    const note = wrapper.get('[role=note]')
+    expect(note.attributes('aria-label')).toBe('Datensatz beschädigt')
+    expect(note.text()).toContain('Schlüssel im Kopf doppelt, gemeldet in Zeile 4: <b>.md · /csv')
+    expect(note.get('code').element.innerHTML).toBe('&lt;b&gt;.md')
   })
 
   it('nennt beim Speichern den Grund, und nach Reparatur und Neuladen geht es', async () => {
