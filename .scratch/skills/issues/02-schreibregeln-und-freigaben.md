@@ -12,6 +12,7 @@
 - [ ] Die ADR regelt Freigaben in allowed-tools, auch die Bestätigung für breite Freigaben.
 - [x] Festgelegt ist, wie der Editor mit Workflow-Skills umgeht, die den Marker von Minimap tragen.
   - Beleg: manuell · D10 in der Spezifikation, vom Nutzer am 25.12.2026 entschieden
-- [ ] Festgelegt ist, was geschieht, wenn ein Agent die Datei während des Bearbeitens ändert.
+- [x] Festgelegt ist, was geschieht, wenn ein Agent die Datei während des Bearbeitens ändert.
+  - Beleg: manuell · D11 in der Spezifikation, vom Nutzer am 25.12.2026 entschieden
 
 ## Comments
