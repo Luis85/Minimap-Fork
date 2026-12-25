@@ -1,6 +1,6 @@
 /** Lange Shell-Befehle in der Ausgabe (remote-control/55). */
 import { expect, it } from 'vitest'
-import { editInit, terminal, assistant, toolUse, toolResult, exit, read, line, setup } from './output-run'
+import { editInit, terminal, assistant, toolUse, toolResult, exit, line, setup } from './output-run'
 
 // remote-control/55: Ein Agent schrieb eine Datei mit einem langen Shell-Befehl; Minimap beendete darauf den Lauf.
 it.each([

@@ -163,8 +163,7 @@ export function createNativeConversation(
       return
     }
     if (state.phase === 'active' && state.control === 'interrupting' && event.kind === 'completed') {
-      lost()
-      return
+      return lost()
     }
     advance(event, next)
   }
