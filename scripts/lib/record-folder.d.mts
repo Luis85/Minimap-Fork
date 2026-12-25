@@ -35,5 +35,10 @@ export declare function identityIn(text: string): Identity
 export declare function mentionsBranch(text: string, branch: string): boolean
 export declare function readRecordFile(file: string): RecordFile
 export declare function readRecordFolder(folder: string): RecordFiles
-export declare function refuseSecond(files: RecordFiles, branch: string | undefined): void
+export declare function refuseSynced(files: RecordFiles, branch: string | undefined): void
+export declare function refuseNamed(
+  locked: LockedFile[],
+  key: { id?: string; marker?: string | null; number?: number },
+  found: { meta: PrMeta } | null
+): void
 export declare function refuseNew(files: RecordFiles, branch: string): string[]

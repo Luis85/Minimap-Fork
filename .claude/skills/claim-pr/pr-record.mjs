@@ -20,11 +20,12 @@
 // Eine Datei, die sich nicht lesen lässt oder deren Fassung das Skript nicht kennt (4 schreibt nur Minimap), bleibt, wie
 // sie ist; stderr nennt sie mit Grund. Meint der Aufruf sie, scheitert er und legt keine zweite Akte daneben an, für ihren
 // Branch auch mit --new nicht. Ist ihr Branch nicht lesbar, legt --new trotzdem an und nennt sie, außer der gewünschte
-// steht darin oder ihre GitHub-Nummer gehört in einer anderen Akte zu ihm (scripts/lib/record-folder.mjs).
+// steht darin oder ihre GitHub-Nummer gehört in einer anderen Akte zu ihm (scripts/lib/record-folder.mjs). Der Abgleich mit
+// GitHub legt dann gar keine neue Akte an; vorhandene, unbeschädigte gleicht er immer weiter ab.
 // Lesen und Schreiben einer Akte laufen unter einer Sperre für den Ordner (scripts/lib/record-file.mjs): Zwei Aufrufe
 // warten aufeinander. Ändert ein anderes Programm die Akte dazwischen, scheitert der Aufruf und lässt sie, wie sie ist.
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
-import { basename, join } from 'node:path'
+import { join } from 'node:path'
 import {
   FIELDS,
   STAGES,
@@ -42,7 +43,13 @@ import {
   updateMeta
 } from '../../../scripts/lib/pr-record.mjs'
 import { Refused, withRecordLock } from '../../../scripts/lib/record-file.mjs'
-import { readRecordFile, readRecordFolder, refuseNew, refuseSecond } from '../../../scripts/lib/record-folder.mjs'
+import {
+  readRecordFile,
+  readRecordFolder,
+  refuseNamed,
+  refuseNew,
+  refuseSynced
+} from '../../../scripts/lib/record-folder.mjs'
 
 const FLAGS = ['new', 'set', 'migrate', 'sync', 'fields', 'triage']
 const argv = process.argv.slice(2)
@@ -117,26 +124,6 @@ function readRecords() {
   return files
 }
 
-/** Scheitert, wenn --id, die Markierung oder die GitHub-Nummer eine Akte nennt, die das Skript nicht schreibt. */
-function refuseNamed(locked, { id, marker, number }) {
-  const names = [id, marker].filter(Boolean)
-  const named = ({ file, ids, numbers }) =>
-    names.some((name) => name === basename(file, '.md') || ids.includes(name)) || numbers.includes(number)
-  const hit = locked.find(named)
-  if (hit) fail(`${hit.file}: ${hit.reason}`)
-}
-
-/** Ob der Kopf nicht sagt, zu welchem Pull Request er gehört. In Fassung 4 heißt kein Branch: Sie hat keinen. */
-const isSilent = ({ head, branch, numbers }) =>
-  !head || (head.schema_version !== 4 && branch === undefined && head.branch !== null && !numbers.length)
-
-/** Dasselbe, wenn eine solche Akte keinen Branch verrät. */
-function refuseUnknown(locked, branch) {
-  const silent = (one) => isSilent(one) && one.possible
-  const hit = locked.find(silent)
-  if (hit) fail(`${hit.file}: ${hit.reason}; sie könnte die Akte für den Branch ${branch} sein, erst reparieren`)
-}
-
 /**
  * Schreibt unter <id>.md; eine Datei unter altem Namen (Fassung 1) wird umbenannt, damit Git die Spur behält. Ersetzt nur
  * die Datei, aus der die Akte stammt (`previous`).
@@ -181,8 +168,8 @@ function create() {
 
 function update() {
   const { records, locked } = readRecords()
-  refuseNamed(locked, { id: args.id })
   const found = findRecord(records, { id: args.id })
+  refuseNamed(locked, { id: args.id }, found)
   if (!found) fail(`Kein Datensatz mit der ID ${args.id}`)
   return onRecord(found.file, () => {
     const meta = updateMeta(found.meta, null, options())
@@ -229,12 +216,9 @@ function fromGitHub(pr) {
   const files = readRecords()
   const { records, locked } = files
   const key = { id: args.id, number: pr.number, branch: pr.headRefName, marker: idFromBody(pr.body) }
-  refuseNamed(locked, key)
   const found = findRecord(records, key)
-  if (!found) {
-    refuseSecond(files, key.branch)
-    refuseUnknown(locked, key.branch)
-  }
+  refuseNamed(locked, key, found)
+  if (!found) refuseSynced(files, key.branch)
   return onRecord(found?.file ?? `#${pr.number}`, () => {
     const meta = updateMeta(found?.meta ?? null, pr, options())
     const description = (pr.body ?? '').trim()

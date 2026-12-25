@@ -227,13 +227,59 @@ function refuse({ file, reason }, why) {
  * @param {RecordFiles} files
  * @param {string | undefined} branch
  */
-export function refuseSecond(files, branch) {
+function refuseSecond(files, branch) {
   if (!branch) return
   const second = `für den Branch ${branch} entsteht keine zweite Akte`
   const damaged = damagedIn(files).find((one) => one.branch === branch)
   if (damaged) refuse(damaged, `${second}, die beschädigte erst reparieren`)
   const other = files.locked.find((one) => !one.damaged && !numberOf(one.head) && branchOf(one.head) === branch)
   if (other) refuse(other, second)
+}
+
+const UNREAD = 'ihr Branch ist nicht lesbar'
+
+/**
+ * Wie `refuseSecond`, für eine neue Akte aus dem Abgleich mit GitHub: Er legt keine an, solange von einer beschädigten
+ * der Branch nicht lesbar ist (E296). Dasselbe gilt neben einer neueren Fassung, die weder Branch noch Nummer nennt; in
+ * Fassung 4 heißt kein Branch: Sie hat keinen.
+ * @param {RecordFiles} files
+ * @param {string | undefined} branch
+ */
+export function refuseSynced(files, branch) {
+  refuseSecond(files, branch)
+  const damaged = damagedIn(files).find((one) => one.branch === undefined)
+  if (damaged)
+    refuse(damaged, `${UNREAD}. Der Abgleich legt keine neue Akte an, auch nicht für ${branch}: erst reparieren`)
+  const silent = files.locked.find(({ possible, damaged: broken, head, numbers }) => {
+    const known = broken || head?.['schema_version'] === 4 || branchOf(head) !== undefined
+    return possible && !known && !numbers.length
+  })
+  if (silent) refuse(silent, `sie könnte die Akte für den Branch ${branch} sein, erst reparieren`)
+}
+
+/** @typedef {{ id?: string, marker?: string | null, number?: number }} Key */
+/** @typedef {{ meta: import('./pr-record.d.mts').PrMeta } | null} Found */
+
+/** Ob der Aufruf diese Akte meint, auch wenn es `found` gibt. @param {LockedFile} one @param {Key} key @param {Found} found */
+function isMeant(one, { id, marker, number }, found) {
+  const own = [basename(one.file, '.md'), ...one.ids]
+  const names = (/** @type {(string | null | undefined)[]} */ list) => list.some((name) => name && own.includes(name))
+  if (!one.damaged || !found) return names([id, marker]) || one.numbers.some((known) => known === number)
+  const { github, id: healthy } = found.meta
+  return names([id, github?.number === number ? null : marker].filter((name) => name !== healthy))
+}
+
+/**
+ * Scheitert, wenn --id, die Markierung oder die GitHub-Nummer eine Akte nennt, die das Skript nicht schreibt. `found` ist
+ * die Akte, die es stattdessen nähme: Eine beschädigte hält sie nur auf, wenn --id oder die Markierung die beschädigte
+ * meint, und ist `found` schon mit dem Pull Request gekoppelt, nur --id.
+ * @param {LockedFile[]} locked
+ * @param {Key} key
+ * @param {Found} found
+ */
+export function refuseNamed(locked, key, found) {
+  const meant = locked.find((one) => isMeant(one, key, found))
+  if (meant) refuse(meant, `der Aufruf meint diese Akte${meant.damaged ? ', erst reparieren' : ''}`)
 }
 
 /** Ob der Branch irgendwo in der Datei steht, auch wenn sie kein UTF-8 ist. */
@@ -253,16 +299,15 @@ export function refuseNew(files, branch) {
   const linked = [...files.records.map(({ file, meta }) => ({ file, ...identityOf(meta) })), ...files.locked]
   return damagedIn(files).flatMap((one) => {
     if (one.branch !== undefined) return []
-    const unread = 'ihr Branch ist nicht lesbar'
     if (mentions(one, branch))
-      refuse(one, `${unread}, und ${branch} steht darin: Es kann seine Akte sein, erst reparieren`)
+      refuse(one, `${UNREAD}, und ${branch} steht darin: Es kann seine Akte sein, erst reparieren`)
     const number = one.numbers.find((known) =>
       linked.some((other) => other.file !== one.file && other.branch === branch && other.numbers.includes(known))
     )
     if (number !== undefined)
-      refuse(one, `${unread}, aber #${number} gehört zum Branch ${branch}: Es kann seine Akte sein, erst reparieren`)
+      refuse(one, `${UNREAD}, aber #${number} gehört zum Branch ${branch}: Es kann seine Akte sein, erst reparieren`)
     return [
-      `${one.file}: ${one.reason}; ${unread}, ${branch} steht nicht darin. Die neue Akte entsteht, diese reparieren`
+      `${one.file}: ${one.reason}; ${UNREAD}, ${branch} steht nicht darin. Die neue Akte entsteht, diese reparieren`
     ]
   })
 }
