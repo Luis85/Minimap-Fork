@@ -59,6 +59,9 @@ Zahl der CI-Läufe: 2 (je einer pro Prüfstand, Stand von `main` und Doku).
 - **SPUR-1 bis 3, KIT-3, KIT-4 gemergt (`de3d09fc5`):** `spur` liest präparierte Tickets in linearer Zeit; Bereiche über 1000 Kennungen je Ticket oder rückwärts sind die Lücke `bereich`. Die Nachprüfung steht aus. Offene Frage: Soll auch das Board einen Beleg mit stehen gebliebenem Platzhalter nicht zählen?
 - **Skill (Nutzer, 25. Dezember):** Er heißt künftig `factory`, die ausführende Sitzung Art-Director, jede Untersitzung ist der Orchestrator eines Fachbereichs. Gedacht nur für größere Vorhaben, nicht für einzelne Tickets.
 
+- **Übertrag ins Hauptprojekt (Nutzer, 25. Dezember):** Aus der Cloud gibt es keinen Zugriff. Die Release-Sitzung legt je freigegebenem Stand ein Übergabepaket im Fork ab: Branch `pr-<n>/freigegeben`, dazu auf `pr-369/release` Anleitung mit Prompt, fertige Beschreibung und die Liste der Prüfungen, die nur lokal gehen. Eine lokale Sitzung pusht danach.
+- **TERMINAL-1 bis 5 (`3f5019993`), KERN-N1 und N2 (`a7224967b`) gemergt:** 3042 von 3043 Tests der berührten Ordner grün, einer rot, weil dieser VM `ssh-keygen` fehlt. Nachprüfung steht aus. Folgeticket: sessions/96 (falsche Session im selben Terminal). `quality:static` meldet noch 9 Befunde, alle bei der Improvement-Sitzung.
+
 ### Was der Skill unterwegs gelernt hat
 
 | Anlass | Änderung in `implement-large-pr` |
@@ -74,3 +77,6 @@ Zahl der CI-Läufe: 2 (je einer pro Prüfstand, Stand von `main` und Doku).
 | Befunde ließen mehrere Wege offen (Rückmeldung Improvement) | Die Entscheidung steht im Befund, bevor er zugeteilt wird |
 | Automatische Folgerunden hätten das Schreiberlimit gesprengt | Funde des zweiten Blicks gehen in den Eingang zurück |
 | `vue-tsc` brach nach dem Zusammenführen am Speicher ab | Reicht der Speicher nicht, belegt es die CI des Prüfstands |
+| Befunde liefen durch drei Sitzungen, bevor ein Besitzer feststand (Rückmeldung Rahmen) | bestätigt die Belegungsliste |
+| Der Bauende prüfte seine Befunde noch einmal, obwohl das Review es schon tat (Rückmeldung Rahmen) | im neuen Skill `factory` entfällt diese Prüfung |
+| Kein Zugriff aufs Hauptprojekt | im neuen Skill endet die Freigabe wahlweise in einem Übergabepaket |
