@@ -327,7 +327,10 @@ function createInstance(
     serially('wake', async () => {
       await start()
       const at = environment()
-      if (!at || hold() || !memory.opened() || !(await addressed())) return
+      if (!at || hold() || !memory.opened()) return
+      // Auch wenn er gerade nichts lesen darf: Was der Nutzer inzwischen fortsetzte, nennt er nicht mehr als Grund.
+      halted()
+      if (!(await addressed())) return
       const paused = await pauses()
       await waiting.look()
       resume(paused)

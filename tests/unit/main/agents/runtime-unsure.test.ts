@@ -138,6 +138,20 @@ describe('Adresse gerade nicht feststellbar', () => {
       expect(vi.getTimerCount()).toBe(0)
     }
   })
+
+  it('nennt eine Pause nicht mehr, die der Nutzer währenddessen aufhob', async () => {
+    const { bench } = await opened()
+    bench.pause(true)
+    await settle()
+    expect(await bench.overview()).toMatchObject({ status: 'halted', halted: 'inbox-paused' })
+    await settle()
+    bench.state.unsure = true
+    bench.changed.mockClear()
+    bench.pause(false)
+    await settle()
+    expect(bench.changed).toHaveBeenCalled()
+    expect(await bench.overview()).not.toHaveProperty('halted')
+  })
 })
 
 describe('Fenster öffnet, während der Ordner schon gesperrt ist (AGENT-35)', () => {
