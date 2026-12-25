@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T14:00:51Z",
+  "updated": "2026-12-25T14:08:13Z",
   "state": "arbeitet",
-  "doing": "minimap serve ist gebaut: Minimap läuft im Terminal ohne Fenster; jetzt folgt die Abfrage, wie es dem Kern geht",
+  "doing": "Minimap läuft ohne Fenster und sagt, wie es ihm geht; jetzt kommt minimap stop, das laufende und ungespeicherte Arbeit schützt",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
   "progress": {
     "M1": {
@@ -9,7 +9,7 @@
       "proven": 0
     },
     "M2": {
-      "built": 2,
+      "built": 3,
       "proven": 0
     },
     "M3": {
@@ -60,6 +60,18 @@
         {
           "id": "agenten-zugriff/38",
           "file": ".scratch/agenten-zugriff/issues/38-stroeme-als-operationsart-im-katalog.md",
+          "merges": []
+        }
+      ]
+    },
+    {
+      "id": "eigene-skripte",
+      "title": "Eigene Skripte rufen den Kern mit eigenem Token",
+      "started": true,
+      "tickets": [
+        {
+          "id": "agenten-zugriff/33",
+          "file": ".scratch/agenten-zugriff/issues/33-ein-kern-je-profil.md",
           "merges": []
         }
       ]
@@ -119,6 +131,46 @@
       "state": "geliefert",
       "branch": "pr-369/geteilte-domaene-12",
       "commit": "6ec3d18d8"
+    },
+    {
+      "id": "ABGLEICH-2",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-31"
+    },
+    {
+      "id": "ABGLEICH-3",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-31"
+    },
+    {
+      "id": "ABGLEICH-4",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-31"
+    },
+    {
+      "id": "ABGLEICH-5",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-31"
+    },
+    {
+      "id": "ABGLEICH-7",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-31"
+    },
+    {
+      "id": "ABGLEICH-8",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-31"
+    },
+    {
+      "id": "ABGLEICH-9",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-31"
+    },
+    {
+      "id": "ABGLEICH-6",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-38"
     }
   ],
   "questions": [
