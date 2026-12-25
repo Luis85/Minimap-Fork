@@ -31,18 +31,31 @@ const advanced = ref(false)
 const expanded = ref(false)
 const mention = ref<number>()
 const emit = defineEmits<{ jump: [id: string] }>()
-const { busy, failed, all, options, draft, receivers, canSend, patch, removeRecipient, send, saveDraft, ...composer } =
-  useInboxComposer(
-    () => props.thread,
-    () => inbox.recipients,
-    {
-      get: (threadId) => store.values.get(threadId),
-      set: (threadId, value) => store.set(threadId, value),
-      save: (threadId) => store.save(threadId),
-      clear: (threadId) => store.clear(threadId),
-      send: (input) => writes.send(input)
-    }
-  )
+const {
+  busy,
+  failed,
+  all,
+  options,
+  draft,
+  receivers,
+  expectsReply,
+  canSend,
+  patch,
+  removeRecipient,
+  send,
+  saveDraft,
+  ...composer
+} = useInboxComposer(
+  () => props.thread,
+  () => inbox.recipients,
+  {
+    get: (threadId) => store.values.get(threadId),
+    set: (threadId, value) => store.set(threadId, value),
+    save: (threadId) => store.save(threadId),
+    clear: (threadId) => store.clear(threadId),
+    send: (input) => writes.send(input)
+  }
+)
 const quote = computed(() => props.thread.messages.find((m) => m.id === draft.value.replyTo))
 
 const name = (id: string) => nameOf(id, inbox.recipients, t.value.inbox.owner)
@@ -203,7 +216,7 @@ const sendLabel = computed(() =>
       />
       <InboxReferencePicker :model-value="draft.references" @update:model-value="patch({ references: $event })" />
       <span class="spacer"></span>
-      <InboxActivation :to="receivers" :expects="expects" :thread-id="thread.id" />
+      <InboxActivation :to="receivers" :expects="expectsReply" :thread-id="thread.id" />
       <button class="button primary" :disabled="!canSend" type="submit">
         {{ sendLabel }} <kbd>{{ shortcut }}</kbd>
       </button>

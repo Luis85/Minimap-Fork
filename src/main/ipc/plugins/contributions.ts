@@ -13,6 +13,7 @@
  */
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import { disposeAll } from '../../lifecycle'
+import type { AgentChats } from '../../ports/agent-chats'
 import type { AppTraySection } from '../../ports/app-tray'
 import type { AskAutopilotQuestion } from '../../ports/autopilot-questions'
 import type { WindowConnection } from '../../ports/connection'
@@ -56,6 +57,8 @@ export interface MainContributions {
   trayArrived?(): void
   /** Empfänger und Zustellung einer Übergabe der Interaktionsseiten (Inbox, agent-driven-interactions/21). */
   handoverInbox?: HandoverInbox
+  /** Die Chats eines Minimap-Agenten mit dem Menschen (Inbox, agents-actors-and-personas/71). */
+  agentChats?: AgentChats
   /** Der Stand benannter Entscheidungen für wartende Workflow-Zweige (Interaktionsseiten, agent-driven-interactions/22). */
   workflowDecisions?: WorkflowDecisions
   /** Erfährt jedes Warten einer Session auf ihre Seite (Inbox: Autopilot-Läufe, agent-driven-interactions/22, Q94). */
@@ -164,6 +167,8 @@ export function createPluginContributions(log: Pick<Logger, 'error'>, fallbacks:
     trayArrived: (): void => each().forEach((one) => one.trayArrived?.()),
     /** Die Übergabe über die Inbox der ersten Erweiterung, die sie bietet; ohne eine `undefined`. */
     handoverInbox: (): HandoverInbox | undefined => each().find((one) => one.handoverInbox)?.handoverInbox,
+    /** Die Chats der Minimap-Agenten der ersten Erweiterung, die sie bietet; ohne eine `undefined`: kein Chat. */
+    agentChats: (): AgentChats | undefined => each().find((one) => one.agentChats)?.agentChats,
     /** Die Entscheidungen der ersten Erweiterung, die sie bietet; ohne eine `undefined`: Kein Zweig rückt vor. */
     workflowDecisions: (): WorkflowDecisions | undefined =>
       each().find((one) => one.workflowDecisions)?.workflowDecisions,
