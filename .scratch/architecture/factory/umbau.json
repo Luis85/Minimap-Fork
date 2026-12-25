@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T14:08:13Z",
+  "updated": "2026-12-25T14:10:32Z",
   "state": "arbeitet",
   "doing": "Minimap läuft ohne Fenster und sagt, wie es ihm geht; jetzt kommt minimap stop, das laufende und ungespeicherte Arbeit schützt",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
@@ -112,7 +112,7 @@
       "id": "ABGLEICH-1",
       "state": "geliefert",
       "branch": "pr-369/workflows-78",
-      "commit": "79a04c6f1"
+      "commit": "0566cb374"
     },
     {
       "id": "SPUR-N2",
