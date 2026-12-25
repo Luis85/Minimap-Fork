@@ -147,6 +147,18 @@ export function createSurvey(data: Stored, now: () => number) {
     return { ...times, standing: resting.has(stampOf(run)) ? 'human' : 'working' }
   }
 
+  /** Was an Fastlanes arbeitet und wartet, je Stück mit dem, woran es ist. */
+  function parts(): { work: Work | undefined; run?: LaneRun; waiting?: number; ready?: number }[] {
+    const deferred = rows.flatMap(({ member, row }) =>
+      (row.deferred ?? []).map(({ pull, at = 0 }) => ({ work: workOfItem(member, row, pull), waiting: at }))
+    )
+    const tickets = [...members.values()].flatMap((member) => [
+      ...member.work.runs.flatMap((run) => worksOfTicket(member, run).map((work) => ({ work, run }))),
+      ...member.work.ready.flatMap((one) => worksOfTicket(member, one).map((work) => ({ work, ready: one.since })))
+    ])
+    return [...seen.map((one) => ({ work: workOfRun(one), run: laneRun(one) })), ...deferred, ...tickets]
+  }
+
   /** Woran gearbeitet wird oder etwas wartet, außer dem, was sicher keinen Vorrang hat. */
   function lanes(): Lane[] {
     const found = new Map<string, { work: Work; runs: LaneRun[]; waiting: number[]; ready: number[] }>()
@@ -157,18 +169,12 @@ export function createSurvey(data: Stored, now: () => number) {
       found.set(work.key, lane)
       return lane
     }
-    for (const one of seen) {
-      const work = workOfRun(one)
-      if (work) at(work).runs.push(laneRun(one))
-    }
-    for (const { member, row } of rows)
-      for (const { pull, at: since = 0 } of row.deferred ?? []) {
-        const work = workOfItem(member, row, pull)
-        if (work) at(work).waiting.push(since)
-      }
-    for (const member of members.values()) {
-      for (const run of member.work.runs) for (const work of worksOfTicket(member, run)) at(work).runs.push(run)
-      for (const one of member.work.ready) for (const work of worksOfTicket(member, one)) at(work).ready.push(one.since)
+    for (const { work, run, waiting, ready } of parts()) {
+      if (!work) continue
+      const lane = at(work)
+      if (run) lane.runs.push(run)
+      if (waiting !== undefined) lane.waiting.push(waiting)
+      if (ready !== undefined) lane.ready.push(ready)
     }
     return [...found.values()]
       .filter(({ work }) => work.marked !== false)
