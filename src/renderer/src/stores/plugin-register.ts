@@ -55,7 +55,7 @@ export const usePluginRegisterStore = defineStore('plugin-register', () => {
     connectUsers(read: () => readonly Plugin[]): void {
       users.value = read
     },
-    /** Meldet die Quelle der Ansichten an; gelesen wird sie reaktiv. */
+    /** Meldet die Quelle der Ansichten an, nur die Teile des Kerns; gelesen wird sie reaktiv. */
     connectViews(read: () => readonly PluginPart[]): void {
       viewParts.value = read
     },

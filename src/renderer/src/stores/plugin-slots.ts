@@ -41,9 +41,10 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
   const userParts = shallowRef<readonly PluginPart[]>([])
   /** Die Teile der Nutzer-Erweiterungen, die das Register eintrug. */
   const registered = computed(() => userParts.value.filter(({ id }) => !register.failed.has(id)))
-  const known = computed(() => [...parts.value, ...registered.value])
-  register.connectViews(() => known.value)
-  const active = computed(() => known.value.filter(({ id }) => running.value.has(id)))
+  // Nur der Kern hat Ansichten. `userParts` setzt der Store `user-extensions` neu, sobald sich ändert, was läuft; läse
+  // das Register auch sie, hinge das Laufende an sich selbst.
+  register.connectViews(() => parts.value)
+  const active = computed(() => [...parts.value, ...registered.value].filter(({ id }) => running.value.has(id)))
   const slots = computed(() => mergeSlots(active.value.map((part) => part.slots)))
   /** Je Lader eine Komponente, einmal gebaut: So bleibt ein offenes Feld stehen, wenn sich die Liste ändert. */
   const loaded = new WeakMap<PaneLoader, Component>()
@@ -92,7 +93,7 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
       return found && asideOf(found)
     },
     /** Kern- und eingetragene Nutzer-Teile, ob sie laufen oder nicht (für die Fähigkeiten). */
-    known,
+    known: computed(() => [...parts.value, ...registered.value]),
     /** Je laufender Erweiterung die Fabrik ihrer Stores; `useEnvironmentFollowers` lässt sie folgen. */
     followers: computed(() =>
       active.value.flatMap(({ id, slots: one }) =>
