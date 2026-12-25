@@ -24,20 +24,25 @@ export const pullRequestEvents = [
     'pull-requests.label-added',
     'A pull request has a label it did not have before, or one that was removed and added again.',
     { ...pull, label: labelName },
-    { ...example, label: 'ready-for-dev' }
+    { ...example, label: 'ready-for-dev' },
+    { standing: ({ labels }) => labels.map((label) => ({ label })) }
   ),
-  coreEvent('pull-requests.opened', 'A new pull request was opened, as a draft or not.', pull, example),
+  coreEvent('pull-requests.opened', 'A new pull request was opened, as a draft or not.', pull, example, {
+    standing: () => [{}]
+  }),
   coreEvent(
     'pull-requests.ready-for-review',
     'A pull request is no longer a draft, or was opened without draft status.',
     pull,
-    example
+    example,
+    { standing: ({ draft }) => (draft ? [] : [{}]) }
   ),
   coreEvent(
     'pull-requests.checks-finished',
     'All checks on the head commit of a pull request finished.',
     { ...pull, result: v.picklist(CHECK_RESULTS) },
-    { ...example, result: 'passed' }
+    { ...example, result: 'passed' },
+    { standing: ({ checks }) => (checks && checks !== 'running' ? [{ result: checks }] : []) }
   ),
   coreEvent(
     'pull-requests.review-submitted',

@@ -26,6 +26,13 @@ export interface CoreEvent<Name extends string = string, Payload = unknown> {
   readonly origin?: { readonly version: 1; readonly environment: AbsolutePath | null }
 }
 
+/** Ein offener Pull Request, soweit sein Stand ein Ereignis noch erkennen lässt. */
+export interface PullStanding {
+  readonly draft: boolean
+  readonly labels: readonly string[]
+  readonly checks: 'running' | 'passed' | 'failed' | null
+}
+
 /** Ein Eintrag des Katalogs: ein Ereignis des Vertrags mit Name, Satz und Schema der Nutzlast. */
 export interface CoreEventEntry<Name extends string = string, Payload = unknown> extends EventEntry<
   CoreEvent<Name, Payload>
@@ -44,6 +51,12 @@ export interface CoreEventEntry<Name extends string = string, Payload = unknown>
    * Lauf dazu arbeitet darum vom Zielbranch aus.
    */
   readonly merged?: true
+  /**
+   * „Vorhandene aufnehmen“ (workflows/86): Was die Nutzlast über die Kennungen eines Pull Requests hinaus trüge, meldete das
+   * Ereignis seinen Stand von jetzt; leer: Er passt nicht. Fehlt es, lässt sich das Ereignis am Stand nicht erkennen, etwa
+   * ein Merge oder eine abgegebene Review.
+   */
+  readonly standing?: (pull: PullStanding) => readonly Readonly<Record<string, string>>[]
 }
 
 /** Ein Name `<bereich>.<was-geschah>`, beide Teile in kebab-case. */
@@ -87,7 +100,7 @@ export function coreEvent<const Name extends string, const Entries extends v.Obj
   summary: string,
   entries: Entries,
   example: v.InferInput<v.ObjectSchema<Entries, undefined>>,
-  traits: Pick<CoreEventEntry, 'merged'> = {}
+  traits: Pick<CoreEventEntry, 'merged' | 'standing'> = {}
 ): CoreEventEntry<Name, v.InferOutput<v.ObjectSchema<Entries, undefined>>> {
   const payload = v.object(entries)
   const value = v.pipe(
