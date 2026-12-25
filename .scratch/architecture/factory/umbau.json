@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T14:12:24Z",
+  "updated": "2026-12-25T14:12:45Z",
   "state": "arbeitet",
   "doing": "sorgt dafür, dass minimap serve auch bei einem Signal des Systems laufende Arbeit schützt; danach kommt minimap stop",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
@@ -191,6 +191,11 @@
       "id": "SERVE-6",
       "state": "in Arbeit",
       "branch": "pr-369/agenten-zugriff-32"
+    },
+    {
+      "id": "STATUS-1",
+      "state": "offen",
+      "branch": "pr-369/agenten-zugriff-34"
     }
   ],
   "questions": [
@@ -221,6 +226,12 @@
       "recommendation": "Ja, überall nur der Mensch.",
       "since": "2026-12-25",
       "answer": "Ja, Vorrang bei Pull Requests vergibt nur der Mensch (E264)"
+    },
+    {
+      "id": "mac-ausgeblendet",
+      "text": "Zählt Minimap auf dem Mac als offen, wenn du die App mit Cmd+H ausblendest?",
+      "recommendation": "Ja. Nur ein in den Tray gelegtes Fenster zählt nicht als offen.",
+      "since": "2026-12-25"
     }
   ]
 }
