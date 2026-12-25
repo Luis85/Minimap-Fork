@@ -159,3 +159,14 @@ describe('ok heißt ein lesbares Ticket (BOARD67-9)', () => {
       })
   })
 })
+
+describe('die eigene Spalte (BOARD67-6)', () => {
+  it('schreibt kein stage: Das Ticket folgt weiter seinem Status', async () => {
+    const { move } = setup()
+    const before = await text(READY)
+    expect(await move(READY, { column: 'ready' })).toMatchObject({ ok: true, value: { column: 'ready' } })
+    expect(await text(READY)).toBe(before)
+    expect(await move(READY, { column: 'build' })).toMatchObject({ ok: true, value: { column: 'build' } })
+    expect(await move(READY, { column: 'build' })).toMatchObject({ ok: true, value: { column: 'build' } })
+  })
+})

@@ -7,7 +7,7 @@
  */
 import { reviewWrite, type ReviewChange } from './review-write'
 import type { Language } from '../i18n'
-import { canMove, closeRefusal, isArchived, isClosed, isOpenWork, moveRefusal } from './board'
+import { canMove, closeRefusal, columnOf, isArchived, isClosed, isOpenWork, moveRefusal } from './board'
 import { TICKET_ASSETS } from './images'
 import {
   addCriterion,
@@ -193,6 +193,8 @@ function moveToStage({ config, ticket, text, facts }: ChangeContext, stage: stri
   if (facts.featureSunset && refusal !== 'closed') return { refused: 'sunset' }
   // Geschlossene und archivierte wie bisher als `column`; `triage` mit eigenem Grund.
   if (refusal) return { refused: refusal === 'triage' ? 'triage' : 'column' }
+  // Wie beim Ziehen: Die eigene Spalte ist kein Wechsel. Mit `stage` folgte das Ticket seinem Status nicht mehr.
+  if (columnOf(ticket, config) === stage) return { text }
   return { text: setField(text, 'stage', stage) }
 }
 
