@@ -8,7 +8,7 @@
       "id": "rahmen-1",
       "review": {
         "verdict": "frei",
-        "commit": "76be9f23983f82d78d4c7bfca602ac6510b0b18f"
+        "commit": "1e693326ddcdea2cac214b92d387f2ffd2b2636b"
       }
     },
     {
@@ -58,6 +58,13 @@
       "review": {
         "verdict": "hält",
         "commit": "364ea44b07ec18792d52aa43a4df4d2738529897"
+      }
+    },
+    {
+      "id": "rahmen-main",
+      "review": {
+        "verdict": "frei",
+        "commit": "76be9f23983f82d78d4c7bfca602ac6510b0b18f"
       }
     }
   ],
@@ -248,7 +255,7 @@
     },
     {
       "id": "PLAN79-7",
-      "package": "main",
+      "package": "einordnung-79",
       "severity": "P1",
       "title": "Zwei Tickets prüfen persönliche Whiteboards verschieden, die einer Sandbox wären gesperrt",
       "owner": "art-director",
@@ -256,7 +263,7 @@
     },
     {
       "id": "PLAN79-8",
-      "package": "main",
+      "package": "einordnung-79",
       "severity": "P1",
       "title": "Agenten könnten persönliche Whiteboards über Sitzungen lesen, sobald sessions/82, 86, 88 gebaut sind",
       "owner": "art-director",
@@ -264,7 +271,7 @@
     },
     {
       "id": "PLAN79-9",
-      "package": "main",
+      "package": "einordnung-79",
       "severity": "P1",
       "title": "Git-Befehle könnten persönliche Whiteboards kopieren oder überschreiben, sobald git/15, 16, 18 gebaut sind",
       "owner": "art-director",
@@ -272,7 +279,7 @@
     },
     {
       "id": "PLAN79-10",
-      "package": "main",
+      "package": "einordnung-79",
       "severity": "P1",
       "title": "Agenten sähen Name und Pfad eines offenen persönlichen Whiteboards",
       "owner": "art-director",
