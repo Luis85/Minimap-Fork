@@ -32,4 +32,5 @@ Größe: 16 Dateien im Bereich; 1 Store unter den Importen des Rahmens. Muster: 
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-25, seit #79 gibt es daneben die Whiteboard-Bibliothek (`components/whiteboards/`, `renderer/src/whiteboards/`, Seite und Ribbon-Bereich `whiteboards`). Sie gehört zur Kern-Erweiterung `canvas`, nicht zu `whiteboard`. Zwei Wege verbinden beide: der Beitrag `boardEditor`, den `WhiteboardHost.vue` und `use-whiteboard-to-editor` aus dem Rahmen-Store `plugin-slots` lesen (Ticket 62), und sechs direkte Importe der Canvas in den Bereich `whiteboard`: in `WhiteboardPreviewDrawing.vue`, `CanvasInkLayer.vue`, `CanvasPenPanel.vue` und `stores/whiteboard-library.ts` je einer, in `use-whiteboard-settled.ts` zwei (RAHMEN79-2). Ohne eigenen Weg dafür würde die Probe „Entfernen“ für `whiteboard` scheitern (gelesen, nicht gefahren).
 - 2026-12-25, Weg für `WhiteboardHost` nach Entscheidung 83 nachgetragen (Ticket 13).

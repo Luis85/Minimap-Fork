@@ -29,7 +29,8 @@ const props = withDefaults(
     required?: boolean
     /**
      * Beim Verschwinden bekommt das Element den Fokus zurück, das ihn beim Öffnen hatte. Das ist die Vorgabe;
-     * `false` nur, wenn der Aufrufer den Fokus selbst an eine andere Stelle setzt.
+     * `false` nur, wenn der Aufrufer den Fokus selbst an eine andere Stelle setzt oder der Dialog eine Ansicht
+     * mit eigenen Tasten öffnet, während sein Auslöser sichtbar bleibt. Gelesen wird die Angabe erst beim Abbau.
      */
     returnFocus?: boolean
   }>(),

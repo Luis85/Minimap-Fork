@@ -41,5 +41,11 @@ Ausnahmen von der Testregel (Zeilen nach dem Stand `76be9f239`, beim Bau neu abg
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-25, berichtigt nach dem Merge von #79 (MAIN333-2), gezählt auf `a8a312c26`: `plugins/define.ts` hat 28 Arten von Beiträgen statt 25, 14 davon nach Maß statt 11. Neu sind drei; jede liest genau ein Bereich, der Rahmen reicht sie nur durch (Entscheidung 20, A7):
+  - `autopilotTemplates` (#333): bietet Pull Requests an, liest nur Workflows (`composables/use-autopilot-templates.ts` für `AutopilotList.vue`).
+  - `autopilotStack` (#333): bietet Pull Requests an, liest nur Workflows (`components/workflows/autopilots/AutopilotList.vue`).
+  - `boardEditor` (#79): bietet die Canvas an, liest nur das Whiteboard (`components/whiteboard/WhiteboardHost.vue`, `composables/use-whiteboard-to-editor.ts`, „Im Editor öffnen“).
+  - Kriterien sagen „jede Art aus `define.ts`“ statt einer Zahl (Entscheidung 94). Der Entwurf entstand vor #79; `boardEditor` ist dort nachgetragen als Fähigkeit `whiteboard.board-editor`, einer (von der Sitzung, noch nicht einzeln bestätigt).
+  - **Aufgefallen, nicht geändert:** Drei der bisherigen elf haben mehr als einen Leser: `ticketHints` (Board und Vorschau), `terminalSession` (`SessionPluginEntry.vue` und `use-session-terminal.ts`) und `studioFrame` (Design-Studio, Interaktionen und Browser, dazu `composables/use-right-draft.ts` und der Rahmen in `stores/right-sidebar.ts`). `settingsGroup` liest nur `SettingsSection.vue`, steht aber nicht bei den nach Maß. Ob sie nach A7 dazugehören, sagt der Entwurf unter „Ziel je Art von Beitrag“.
 - 2026-12-25, nach Ticket 13 auf den Rest beschränkt, `needs-info` aufgehoben; Kriterium 3 nach Entscheidung 88 neu gefasst, weil fünf Fähigkeiten Nutzern schon offenstehen.
 - 2026-12-25, nachgezogen mit den Entscheidungen 112 bis 118 (Nachprüfung, Ticket 15).

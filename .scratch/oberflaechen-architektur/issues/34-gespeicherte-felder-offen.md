@@ -46,3 +46,4 @@ Ausnahmen von der Testregel:
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
 - 2026-12-25, nachgezogen mit den Entscheidungen 95 bis 110 (dritte Prüfung, Ticket 15).
 - 2026-12-25, nachgezogen mit den Entscheidungen 112 bis 118 (Nachprüfung, Ticket 15).
+- 2026-12-25, vor dem Bau von Stufe 1 nachgelesen: Gemerkter Stand beim Start: Solange ein Inhalt noch lädt oder beim Laden von selbst wegfiel, wird nichts gespeichert, bis der Nutzer etwas ändert; bis zu einer anderen Entscheidung gilt das heutige Verhalten, A6 (`stores/layout-memory.ts`). Test (critical, gemerkte Stände): Neustart mit spät gelesener Session-Liste und mit gescheitertem Lesen, `layouts.json` bleibt unverändert.

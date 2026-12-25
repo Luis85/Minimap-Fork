@@ -40,6 +40,7 @@
     "src/renderer/src/composables/use-pane-kind-view.ts",
     "src/renderer/src/composables/use-pane-tab-drop.ts",
     "src/renderer/src/composables/use-picker-opener.ts",
+    "src/renderer/src/composables/use-plugin-lists.ts",
     "src/renderer/src/composables/use-plugin-scopes.ts",
     "src/renderer/src/composables/use-plugin-states.ts",
     "src/renderer/src/composables/use-project-start.ts",
