@@ -34,3 +34,10 @@ Was #358 schon bringt und was bleibt: [Erhebung](../../architecture/research/ein
   - Prüfung: standard · Test: acht offene Verbindungen einer Adresse, die neunte wird geschlossen, eine zweite Adresse wird bedient · manual
 
 ## Comments
+
+**Umsetzung (25. Dezember 2026), was die Kriterien nicht nennen:**
+
+- Ein Entzug, der sich nicht speichern lässt, übersteht das Aus- und Einschalten der Freigabe und wird dabei nachgeholt. Endet Minimap vorher, liest der nächste Start die alte Datei. Diese Lücke schließt erst der Abgleich mit dem Journal (59).
+- Das Protokoll nennt das Ende einer Einladung durch fünf falsche Codes und durch eine Kopplung. Läuft sie ab oder ersetzt der Nutzer sie, gibt es keinen Absender und keine Zeile.
+- Sind schon 16 Geräte gekoppelt, zählen falsche Codes jetzt auch; vorher wies der Server ab, ohne zu vergleichen.
+- Eine Anfrage ohne Code in gültiger Form zählt wie bisher nicht als falscher Code; sie steht höchstens einmal je Absender und Minute im Protokoll.
