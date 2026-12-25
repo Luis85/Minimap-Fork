@@ -115,6 +115,8 @@ async function expectCounting() {
 /** Diese Seite trägt eine Marke; nach dem Neuladen fehlt sie. */
 const markPage = () => inPage(() => void (window.probeSeite = true))
 const pageMarked = () => inPage(() => window.probeSeite === true).catch(() => undefined)
+/** Auf einem ausgelasteten Rechner dauerte das Neuladen einmal 15 s; hielte die Probe es auf, käme es nie. */
+const pageReloaded = () => expect.poll(pageMarked, { timeout: 30_000 }).toBe(false)
 
 // ohne Namen: Die Zeile der Liste hat keine Rolle mit Namen; sie trägt die Kennung als `data-extension`.
 const row = () => group('Erweiterungen').locator('[data-origin="folder"] [data-extension="dauer-probe"]')
@@ -155,7 +157,7 @@ async function trustAndRun() {
 
 /** Die neue Seite steht, die Vertrauensfrage kommt wie beim Öffnen des Ordners; „Nicht starten“. */
 async function reloadedUntrusted() {
-  await expect.poll(pageMarked).toBe(false)
+  await pageReloaded()
   await expect(trustQuestion()).toBeVisible()
   await byRole('button', /^Nicht starten/, trustQuestion()).click()
 }
@@ -368,7 +370,7 @@ nordlicht(({ openProject }) => {
 
       await test.step('„Fenster neu laden“: Der Zähler steht, der Hinweis ist weg', async () => {
         await reloadButton().click()
-        await expect.poll(pageMarked).toBe(false)
+        await pageReloaded()
         await openExtensions()
         await expect(probeSwitch()).toHaveAccessibleDescription('aus')
         await expect(reloadButton()).toBeHidden()
