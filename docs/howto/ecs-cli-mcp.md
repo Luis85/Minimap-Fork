@@ -45,7 +45,7 @@ minimap ecs simulate --top 95 --second null --keyed=true
 minimap ecs explain '{"top":95,"second":64,"keyed":true}'
 ```
 
-Die Anführungszeichen gelten so für POSIX-Shells, ebenso die Beispiele der Hilfe. Unter Windows geben `cmd.exe` und Windows PowerShell 5.1 die `"` im JSON sonst nicht weiter, der Aufruf endet mit `invalid-input`. Dort steht im JSON `\"` statt `"`, in `cmd.exe` außen dazu `"` statt `'`:
+Die Anführungszeichen gelten so für POSIX-Shells, ebenso die Beispiele der Hilfe. Unter Windows geben `cmd.exe` und Windows PowerShell 5.1 die `"` im JSON sonst nicht weiter, der Aufruf endet mit `invalid-input` oder, bei der ganzen Eingabe als JSON in `cmd.exe`, mit `unknown-operation`. Dort steht im JSON `\"` statt `"`, in `cmd.exe` außen dazu `"` statt `'`:
 
 ```bat
 minimap ecs edit --expected "{\"revision\":3,\"version\":\"VERSION\"}" --gap 32 --json
