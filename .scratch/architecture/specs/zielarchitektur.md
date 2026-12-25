@@ -402,6 +402,8 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E292 | Findet der Kern `claude` auf dem Rechner wirklich nicht, gilt das als keine laufende Session und hält ihn nicht. Scheitert die Abfrage aus einem anderen Grund, hält er weiter. Gebaut in agenten-zugriff/68. | Nutzer, 25.12. (`claude-fehlt-haelt`; „Empfehlung angenommen“ im Leitstand) | ergänzt E263 |
 | E293 | Kommt die Antwort eines Agenten erst nach dem Stoppen an, verwirft Minimap sie, und der Auftrag gilt als abgebrochen. Lag sie beim Stoppen schon vor, bleibt sie. | Nutzer, 25.12. (`stopp-spaete-antwort`; „Empfehlung angenommen“ im Leitstand) | ergänzt MI-10 der Spec [Agent Inbox](../../agent-inbox/spec.md) |
 | E294 | Kennt Minimap in den offenen Ordnern keine Session und hat `claude agents` nie geantwortet, hält eine gescheiterte Abfrage den Kern nicht. | Nutzer, 25.12. (`claude-nie-geantwortet`; „Empfehlung angenommen“ im Leitstand) | schränkt E292 ein |
+| E295 | Ist die Akte eines Pull Requests beschädigt, legt das Skript für denselben Branch keine zweite an, auch nicht auf ausdrücklichen Wunsch. Erst wird die beschädigte repariert. | Nutzer, 25.12. (`akte-gesperrter-branch`; „Empfehlung angenommen“ im Leitstand) | ergänzt E290 |
+| E296 | Ist von einer beschädigten Akte nicht einmal der Branch lesbar, legt der Abgleich mit GitHub vorerst gar keine neuen Akten an. Ist der Branch lesbar, bleibt nur dieser gesperrt. Vorhandene, unbeschädigte Akten gleicht er immer weiter ab. | Nutzer, 25.12. (`akte-unlesbar-abgleich`; „Empfehlung angenommen“ im Leitstand) | ergänzt E290 und E295 |
 
 ## Schichten
 
