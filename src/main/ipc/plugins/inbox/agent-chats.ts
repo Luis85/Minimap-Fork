@@ -21,7 +21,7 @@
 import type { InboxMessage } from '../../../../shared/agent-inbox/model'
 import { INBOX_OWNER } from '../../../../shared/agent-inbox/questions'
 import type { AbsolutePath } from '../../../../shared/brands'
-import { measure } from '../../../../shared/prompts/clip'
+import { CLIP_MARK, measure } from '../../../../shared/prompts/clip'
 import type { InboxCoordinator, InboxDelivery } from '../../../agent-inbox'
 import { readAgentProfile } from '../../../agent-profiles'
 import type { AgentChatMessage, AgentChatReply, AgentChats } from '../../../ports/agent-chats'
@@ -104,16 +104,25 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
     return !answers.some((id) => current.value.has(id)) && !answers.every((id) => before.value.has(id))
   }
 
-  /** Steht eine der Nachrichten `ids` im Chat unter genau diesem Schlüssel des Agenten? Ein Grund heißt nein. */
-  async function isThere(
+  /**
+   * Steht die Antwort unter `key` schon ganz im Chat, obwohl der Agent sie nach einem Absturz nur gekürzt kennt? Das
+   * Ende blieb beim Kürzen erhalten: Endet auch der letzte Teil im Chat damit, fehlt keiner.
+   */
+  async function isWhole(
     inbox: Parameters<typeof coordinator.published>[0],
     agentId: string,
-    key: string,
-    ids: readonly string[]
-  ): Promise<{ reason?: string }> {
-    const own = await coordinator.published(inbox, address(agentId), [key])
-    if ('reason' in own) return own
-    return ids.some((id) => own.value.has(id)) ? {} : { reason: 'conflict' }
+    { key, text }: Pick<AgentChatReply, 'key' | 'text'>,
+    answers: readonly Message[]
+  ): Promise<boolean | { reason: string }> {
+    let there = ''
+    for (let index = 0; index < answers.length; index++) {
+      const own = await coordinator.published(inbox, address(agentId), [partKey(key, index)])
+      if ('reason' in own) return own
+      there += answers.find(({ id }) => own.value.has(id))?.body ?? ''
+    }
+    // Beim Teilen und Schreiben kann Leerraum am Rand eines Teils entfallen.
+    const bare = (value: string) => value.replaceAll(/\s/g, '')
+    return bare(there).endsWith(bare(text.split(CLIP_MARK).at(-1)!))
   }
 
   /** Schreibt die Antwort in Teilen in den Chat, in dem `answers` schon stehen; das Ergebnis sagt, warum es nicht ging. */
@@ -122,7 +131,7 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
     agentId: string,
     inbox: Parameters<typeof coordinator.published>[0],
     { chat, message, key, text, correlationId }: AgentChatReply & Pick<Message, 'correlationId'>,
-    answers: readonly string[]
+    answers: readonly Message[]
   ): Promise<{ reason: 'chat-archived' } | ReturnType<typeof refusalOf> | undefined> {
     for (const [index, body] of partsOf(text).entries()) {
       const receipt = await coordinator.publish(
@@ -143,11 +152,12 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
         always
       )
       if (!('reason' in receipt)) continue
-      // Nach einem Absturz kennt der Agent eine sehr lange Antwort nur gekürzt: Ein Teil, der schon im Chat steht,
-      // bleibt, wie er ist. Der erste sagt, ob sie überhaupt hinausging; ihn belegt nur der Chat.
-      const { reason } =
-        receipt.reason === 'conflict' ? (index ? {} : await isThere(inbox, agentId, key, answers)) : receipt
-      if (reason) return reason === 'archived' ? { reason: 'chat-archived' } : refusalOf(reason)
+      if (receipt.reason === 'archived') return { reason: 'chat-archived' }
+      if (receipt.reason !== 'conflict') return refusalOf(receipt.reason)
+      // Dieser Teil steht mit anderem Text da: Was im Chat ist, bleibt, wie es ist, und nichts kommt dazu.
+      const whole = await isWhole(inbox, agentId, { key, text }, answers)
+      if (typeof whole === 'object') return refusalOf(whole.reason)
+      return whole ? undefined : unconfirmed
     }
     return undefined
   }
@@ -188,12 +198,13 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
       const thread = state.inventory.threads.find(({ id }) => id === chat)
       const source = thread?.messages.find(({ id }: Message) => id === message)
       if (!source) return { reason: 'chat-missing' }
-      const answers = thread?.messages.filter(({ from, replyTo }) => from === address(agentId) && replyTo === message)
-      const ids = (answers ?? []).map(({ id }) => id)
+      const answers =
+        thread?.messages.filter(({ from, replyTo }) => from === address(agentId) && replyTo === message) ?? []
+      const ids = answers.map(({ id }) => id)
       const other = await answeredByOther(state.inbox, agentId, { key, earlier }, ids)
       if (typeof other === 'object') return other
       if (other) return { ok: true }
-      const refused = await send(root, agentId, state.inbox, { ...reply, correlationId: source.correlationId }, ids)
+      const refused = await send(root, agentId, state.inbox, { ...reply, correlationId: source.correlationId }, answers)
       if (refused) return refused
       // Beantwortet: Ein Profil mit seiner Kennung, das später entsteht, startet auf diese Nachricht nicht mehr. Ging
       // sie auch an andere, bleibt sie für deren Zustellung vorgemerkt.

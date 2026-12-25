@@ -215,6 +215,32 @@ describe('Eine Adresse, zwei Schreiber', () => {
     expect(await answers()).toEqual(before)
   })
 
+  it.each([
+    { chars: 128, delivered: 1 },
+    { chars: 16_384, delivered: 1 },
+    // Kopf und Ende füllen selbst mehrere Teile: Der erste gleicht dem im Chat, ein späterer nicht mehr.
+    { chars: 75_000, delivered: 2 }
+  ])(
+    'nennt eine Antwort in Teilen nicht bestätigt, wenn der Rest fehlt und nur $chars Zeichen je Ende bekannt sind',
+    async ({ chars, delivered }) => {
+      const asked = await ask([SHIPPED_AGENT_ADDRESS])
+      const text = Array.from({ length: 12_000 }, (_, line) => `Satz ${line} der Antwort.`).join('\n')
+      const reply = { ...asked, key: 'assistant/answer:m', text }
+      const { publish: real } = coordinator
+      let parts = 0
+      coordinator.publish = async (...given) => (++parts > delivered ? { reason: 'unavailable' } : real(...given))
+      expect(await chats.reply(root, SHIPPED_AGENT_ID, reply)).toEqual({ reason: 'unavailable' })
+      coordinator.publish = real
+      const before = await answers()
+      expect(before).toHaveLength(delivered)
+      const short = `${text.slice(0, chars)}\n[…]\n${text.slice(-chars)}`
+      expect(await chats.reply(root, SHIPPED_AGENT_ID, { ...reply, text: short })).toEqual({
+        reason: 'answer-unconfirmed'
+      })
+      expect(await answers()).toEqual(before)
+    }
+  )
+
   it('nennt eine nur vorgemerkte Antwort nicht zugestellt, wenn ihr Text jetzt ein anderer ist', async () => {
     const asked = await ask([SHIPPED_AGENT_ADDRESS])
     const reply = { ...asked, key: 'assistant/answer:m', text: 'Die ganze Antwort' }

@@ -39,6 +39,7 @@ import {
   type JournalEntry,
   type World
 } from '../../shared/agents/world'
+import { CLIP_MARK } from '../../shared/prompts/clip'
 import { parsedJson } from '../../shared/workflow/repo-config'
 import type { EnvironmentFiles, FileReason, Refused } from '../ports/environment-files'
 
@@ -84,7 +85,7 @@ function shortened(text: string, chars: number): string {
   const end = Math.floor(chars / 4)
   // Ein zerschnittenes Ersatzpaar fällt ganz weg.
   const head = text.slice(0, chars - end - 5).replace(/[\uD800-\uDBFF]$/u, '')
-  return `${head}\n[…]\n${text.slice(-end).replace(/^[\uDC00-\uDFFF]/u, '')}`
+  return `${head}${CLIP_MARK}${text.slice(-end).replace(/^[\uDC00-\uDFFF]/u, '')}`
 }
 
 /**
