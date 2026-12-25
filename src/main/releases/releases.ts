@@ -66,7 +66,7 @@ export function createReleases(parts: ReleaseParts) {
     try {
       return await serially(environment, run)
     } finally {
-      for (const window of windows.all()) window.written(environment)
+      windows.all().forEach((window: ReleasesOfWindow) => window.written(environment))
     }
   }
   const board = parts.onBoard((environment, connection, { root }) =>

@@ -80,10 +80,12 @@ function setText(document: Document, key: string, value: string): void {
   if (now.type !== 'QUOTE_SINGLE') now.type = 'QUOTE_DOUBLE'
 }
 
+/** Ein leerer Wert und ein fehlender Schlüssel. */
+const isEmpty = (now: unknown): boolean => (now ?? '') === '' || (Array.isArray(now) && now.length === 0)
+
 /** Steht `value` schon da? Ein leerer Wert und ein fehlender Schlüssel sind gleich, außer mit `explicit`. */
 function isSet(now: unknown, value: HeadValue, explicit: boolean): boolean {
-  if (value.length === 0 && !explicit)
-    return now === undefined || now === null || now === '' || (Array.isArray(now) && !now.length)
+  if (value.length === 0 && !explicit) return isEmpty(now)
   if (typeof value === 'string') return now === value
   return Array.isArray(now) && now.length === value.length && value.every((next, at) => sameEntry(now[at], next))
 }
