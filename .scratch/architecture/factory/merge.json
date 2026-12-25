@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T18:31:35Z",
+  "updated": "2026-12-25T18:35:11Z",
   "state": "wartet",
-  "doing": "hat den Schnitt für das erste Meilenstein-Paket des Umbaus auf den Prüfstand gelegt und wartet auf das Ergebnis der CI",
+  "doing": "hat den Schnitt für das erste Meilenstein-Paket des Umbaus eingetragen; Review und Release geben ihn jetzt frei",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
   "packages": [
     {
@@ -358,17 +358,22 @@
   ],
   "cut": {
     "milestone": "M1",
-    "commit": null,
-    "state": "Kandidat d8695a76f9fe8188ac6ff147e421ca45c2f9df2f auf Prüfstand #2, Lauf 51828361282; gilt erst nach grüner CI"
+    "commit": "d8695a76f9fe8188ac6ff147e421ca45c2f9df2f",
+    "state": "CI grün (Lauf 51828361282, Entwurf grün), wartet auf die Freigabe von Review und Release"
   },
   "benches": {
     "#2": {
       "commit": "d8695a76f",
-      "run": 51828361282
+      "run": 51828361282,
+      "result": "Entwurf grün"
     },
     "#3": {
       "commit": "43b358e91",
       "run": 51829941624
+    },
+    "testlauf-36": {
+      "commit": "a167a07dc",
+      "run": "51830089495"
     }
   },
   "main": {
@@ -377,12 +382,12 @@
     "missing": []
   },
   "handover": [
-    "pr-369/stand ist eingefroren auf d8695a76f, bis Review und Release freigeben. 263e379c2 war rot (Zonen von fallow) und ist ersetzt.",
-    "Nächster Schritt: Lauf 51828361282 grün → offene Befunde je Paket in review.json von Hand ansehen, main nachsehen, cut.commit eintragen, Review, Release, Art-Director melden.",
+    "cut M1 steht: d8695a76f9fe8188ac6ff147e421ca45c2f9df2f, CI grün. pr-369/stand bleibt eingefroren, bis Review und Release freigeben; danach geht stand-m2 als ein Merge hinein.",
+    "Bei der Release-Freigabe main noch einmal nachsehen (Bezug b26e44f0d); Abweichung nur melden.",
     "Proben „Entfernen“ für interactions und inbox auf d8695a76f grün.",
     "stand-m2 a676482a2 ist gepusht. Urteile zu M2 gibt Sitzung 8 (session_012v81oZgi1TnNqAFCp8jAYm).",
     "Rahmen: 43b358e91 (dc9ed45f5 mit main-336-entwurf 345d7c771) auf Prüfstand #3; nach pr-357/stand erst nach dem Ja des Reviews, genau dieser Commit.",
-    "Testlauf electron-e2e.yml (Linux) vom Nutzer erlaubt; erst mit neuem Commit von 36 auf 33 (643b505f5). Link an Bau Umbau und Review.",
+    "Testlauf electron-e2e.yml (Linux) für 36 läuft: 51830089495 auf a167a07dc. Danach Link, Ergebnis und Dauer des Schritts „Starte den Kern ohne Anzeige“ an Bau Umbau und Review M2. Nie zwei zugleich.",
     "Hält: 33 bis zum Ja, 36, workflow-board/67. Kommt noch: factory-skill-text, KIT-27, KIT-18 nach stand-m2.",
     "Nach dem letzten Commit immer quality:static und check:push auf genau diesem Commit; nie zwei schwere Prüfungen zugleich."
   ]
