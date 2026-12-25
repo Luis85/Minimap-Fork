@@ -45,6 +45,13 @@ export const agentCli = {
   },
   /** Das Fenster in der Textfassung von `core.status` (agenten-zugriff/34). */
   coreWindow: { open: 'Fenster offen', none: 'kein Fenster' },
+  /** Woran es bei `not-checked` liegt, neben dem Grund (agenten-zugriff/68). */
+  causes: {
+    'claude-not-started': 'Claude Code startet nicht',
+    'claude-no-answer': 'Claude Code antwortet nicht',
+    'claude-unreadable': 'Antwort von Claude Code nicht lesbar',
+    'sessions-unknown': 'Sessions nicht feststellbar'
+  },
   reasons: {
     /** Das Bild ließ sich nicht in die Datei aus `--out` schreiben. */
     'out-failed': 'Bild nicht geschrieben',
