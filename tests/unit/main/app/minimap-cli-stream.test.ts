@@ -51,6 +51,7 @@ function cli(door: MinimapCliRun['door'], argv: string[], write?: StreamOutlet['
   const lines: string[] = []
   const outlet: StreamOutlet = {
     signals,
+    leave() {},
     write:
       write ??
       (async (text) => {
@@ -153,7 +154,7 @@ describe('Ausgang am Prozess', () => {
         done(open ? null : Object.assign(new Error('EPIPE'), { code: 'EPIPE' }))
       }
     })
-    const outlet = processOutlet(stdout, new EventEmitter())
+    const outlet = processOutlet(stdout, new EventEmitter(), () => {})
     expect(await outlet.write('a\n')).toBe(true)
     open = false
     expect(await outlet.write('b\n')).toBe(false)

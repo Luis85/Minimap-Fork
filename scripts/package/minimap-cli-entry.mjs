@@ -10,7 +10,7 @@ void runMinimapCli({
   env: process.env,
   cwd: process.cwd(),
   serve: hostServe({ env: process.env }),
-  outlet: processOutlet(process.stdout, process),
+  outlet: processOutlet(process.stdout, process, () => process.exit()),
   locale: Intl.DateTimeFormat().resolvedOptions().locale
 })
   .then(({ stdout, stderr, exitCode }) => {

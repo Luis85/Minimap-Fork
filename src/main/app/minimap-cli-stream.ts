@@ -3,8 +3,9 @@
  * `--json` als Hülle, sonst als Wert. Die nächste holt sie erst, wenn die letzte geschrieben ist: Wer langsam liest,
  * bremst so den Strom bis in die App, statt dass sich Zeilen im Programm stauen.
  *
- * - **Strg+C** (und SIGTERM) bestellt ab: Die Verbindung schließt, der Kern meldet den Abonnenten ab, Exitcode 0. Ein
- *   zweites Strg+C beendet das Programm wie jedes andere.
+ * - **Strg+C** (und SIGTERM) bestellt ab: Die Verbindung schließt, der Kern meldet den Abonnenten ab, Exitcode 0. Liest
+ *   gerade niemand (etwa ein Pager), hielte die angefangene Zeile den Prozess fest: Nach `LEAVE_WITHIN_MS` endet er
+ *   trotzdem (STROM-1). Ein zweites Strg+C beendet das Programm wie jedes andere.
  * - **Liest niemand mehr** (`minimap … | head -1`): ebenso abbestellt, Exitcode 0.
  * - **Endet der Strom von selbst**, ist der Grund die letzte Ausgabe, mit seinem Exitcode wie bei einem Aufruf.
  */
@@ -20,16 +21,41 @@ export interface StreamOutlet {
   /** Schreibt sofort nach stdout und wartet, bis es hinaus ist; `false`, wenn niemand mehr liest. */
   write(text: string): Promise<boolean>
   signals: Pick<NodeJS.EventEmitter, 'on' | 'off'>
+  /** Der Nutzer geht: Was noch nicht hinaus ist, hält das Programm nur noch kurz auf. */
+  leave(): void
 }
 
-/** Der Ausgang am laufenden Prozess. */
-export function processOutlet(stdout: Pick<Writable, 'write' | 'on'>, signals: StreamOutlet['signals']): StreamOutlet {
+/** So lange hat ein Leser nach Strg+C noch Zeit, die angefangene Zeile abzuholen. */
+const LEAVE_WITHIN_MS = 500
+
+/**
+ * Windows schreibt nach stdout in eine Pipe sonst blockierend: Liest niemand, stünde das ganze Programm und hörte auch
+ * Strg+C nicht. Den Griff gibt Node nicht öffentlich heraus; fehlt er oder die Funktion, bleibt es dabei.
+ */
+function writeWithoutBlocking(stdout: object): void {
+  const { _handle: handle } = stdout as { _handle?: { setBlocking?: (blocking: boolean) => unknown } | null }
+  handle?.setBlocking?.(false)
+}
+
+/** Der Ausgang am laufenden Prozess; `exit` beendet ihn sofort, mit dem Exitcode, der schon feststeht. */
+export function processOutlet(
+  stdout: Pick<Writable, 'write' | 'on'>,
+  signals: StreamOutlet['signals'],
+  exit: () => void
+): StreamOutlet {
   let heard = false
   return {
     signals,
+    leave() {
+      // Ohne `ref`: Ist alles geschrieben, endet das Programm von selbst und wartet nicht auf diese Frist.
+      setTimeout(exit, LEAVE_WITHIN_MS).unref()
+    },
     write(text) {
-      // Ein geschlossener Leser (EPIPE) meldet sich auch als Ereignis; ungehört endete das Programm mit einem Wurf.
-      if (!heard) stdout.on('error', () => {})
+      if (!heard) {
+        // Ein geschlossener Leser (EPIPE) meldet sich auch als Ereignis; ungehört endete das Programm mit einem Wurf.
+        stdout.on('error', () => {})
+        writeWithoutBlocking(stdout)
+      }
       heard = true
       return new Promise((resolve) => stdout.write(text, (error) => resolve(!error)))
     }
@@ -52,7 +78,10 @@ export async function followStream(
   const quiet: CliOutput = { stdout: '', stderr: '', exitCode: 0 }
   if (!door.subscribe || !outlet) return cliOutput(refusedReply('operation-failed'), json, words, [], operations)
   const stop = new AbortController()
-  const leave = () => stop.abort()
+  const leave = () => {
+    stop.abort()
+    outlet.leave()
+  }
   outlet.signals.on('SIGINT', leave)
   outlet.signals.on('SIGTERM', leave)
   try {
