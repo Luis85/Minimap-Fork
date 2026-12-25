@@ -1,0 +1,29 @@
+# Paket agenten-zugriff/41: Auswahl der MCP-Werkzeuge, `search-catalog` und `call-operation`
+
+Geprüft: `git diff ad0b51aed..eab512fce` und Merge c9935769b auf `4f770aacc5c865b5102116da5635ac18e9ccaf44` (`pr-369/agenten-zugriff-41`, enthält stand-m2 6195ca05c und 39 aa1d7b9ca), 25. Dezember 2026. Zwei Prüfer, ein Gegenprüfer.
+
+**Urteil: hält wegen MCP41-1 (P1).** Alle fünf Kriterien sind im Normalfall belegt: Gegenproben zu 2, 3 und 4 werden rot, 622 Regeltests grün. `call-operation` umgeht das Tor nicht (Stufe, own-runs, Halt, Abbruch, Schalter, Ströme, Verschachtelung), und ein Minimap-Agent bekommt damit keine Schreibrechte dazu. KATALOG-1 bis 3 sind im Merge erhalten.
+
+## MCP41-1 (P1, owner improvement): `search-catalog` meldet Erfolg mit falschem Inhalt, wenn der Server aus ist oder die App nicht antwortet
+
+- **Regel:** Jeder Werkzeugaufruf nennt den Grund, wenn Minimap ihn nicht beantworten kann (`server-disabled`, `app-not-running`); durchsucht wird nur, was der Aufrufer sieht (Kriterium 3).
+- **Stelle:** `src/shared/agent-api/fixed-tools.ts:153-157`, `src/main/adapters/agent-api-stdio/told-operations.ts:31-38` (`seenNow`), `src/main/app/agent-api-parts.ts:114-122` (`gateWhileOn`).
+- **Beleg, nachgestellt über stdio:** Schalter aus: `search-catalog` ergibt `ok: true` mit leerer Liste, `call-operation` und das direkte Werkzeug `server-disabled`. App aus oder hängend (5 s): `ok: true` mit allen 13 `interactions.*`, obwohl sie `own-runs` sind und der Aufrufer kein Token hat. Der Agent liest daraus „kann Minimap nicht“ oder „ist da“, beides falsch. Der Rückfall auf den ganzen Katalog ist nur für `tools/list` gewollt, das keinen Grund nennen kann. Der HTTP-Endpunkt ist nicht betroffen. Kein Test deckt die Zustände ab.
+- **Vorschlag:** `ToolFace.available` darf einen Grund ergeben, die Suche reicht ihn durch. Tests über stdio für Schalter aus, App aus und hängende Tür. `docs/architecture.md:457` nachziehen (`tools/list` nennt bei ausgeschaltetem Schalter die zwei festen Werkzeuge).
+
+## MCP41-2 (P2, owner improvement): `call-operation` lässt drei Feldnamen still fallen
+
+- **Regel:** Kriterium 2, dieselben Gründe wie beim direkten Aufruf.
+- **Stelle:** `src/shared/agent-api/fixed-tools.ts:60-66`, `:166-171`. `v.record` verwirft `__proto__`, `prototype` und `constructor`; direkt ergibt das `invalid-input`, über das feste Werkzeug läuft der Handler. 21 von 35 Operationen. Keine Umgehung von Rechten.
+- **Vorschlag:** `input` nur auf seine Form prüfen und roh ans Tor geben; Test, der beide Wege vergleicht.
+
+## Fragen, die Plan und Ticket nicht tragen
+
+1. Darf ein Aufrufer ohne Stufe oder mit widerrufenem Token den Katalog über `search-catalog` lesen? `catalog.list` sagt ihm `no-access` (KATALOG-1), Kriterium 3 von 41 trägt die Suche ohne Anfrage. Verraten werden nur feste Texte.
+2. Soll eine Codex-Session im Terminal `call-operation` ohne Rückfrage rufen dürfen? Der Hinweis `destructiveHint` lässt Codex dort fragen oder, unter `never`, ablehnen (nicht gemessen). Der eigene Chat setzt `approve`.
+3. Soll die Dokumentation für fremde Clients nennen, dass eine Sperre oder dauerhafte Zusage auf einzelne Werkzeuge über `call-operation` nicht greift?
+4. Zählt die Grenze von 40 die zwei festen Werkzeuge mit? Heute 33 + 2, also ohne Wirkung.
+
+Abweichung 11, zu nennen: Listen der Werkzeuge in `mcp-server.test.ts`, `agent-api-parts.test.ts` (beide auch auf main), `contributed-operations.test.ts`, `tools-offered.test.ts` um die zwei festen Namen länger, `view-face.test.ts` filtert sie heraus. Kriterium 1 trägt das.
+
+Nicht geprüft: echte Sessions mit Claude Code und Codex, E2E, Windows, macOS.

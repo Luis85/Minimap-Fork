@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T15:38:00Z",
+  "updated": "2026-12-25T15:55:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -294,6 +294,14 @@
       "severity": "P2",
       "title": "Gleiche Kennung in anderem Paket überschreibt einen offenen P0",
       "owner": "art-director",
+      "state": "offen"
+    },
+    {
+      "id": "MCP41-1",
+      "package": "agenten-zugriff-41",
+      "severity": "P1",
+      "title": "Katalogsuche meldet Erfolg, obwohl der Server aus ist oder die App nicht antwortet",
+      "owner": "improvement",
       "state": "offen"
     }
   ],
