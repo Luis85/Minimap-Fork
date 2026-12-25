@@ -112,7 +112,7 @@ const recorded = v.strictObject({
 })
 
 // Diese fünf nimmt der Katalog der Agenten-API auf (`agent-api/operations/ecs.ts`, `ecs-decision.ts`), mit demselben
-// Handler; `edit` ist dort eine andere Operation.
+// Handler. `draft` gibt es nur am Server `studio`: `ecs.edit` im Katalog speichert, diese gibt nur eine Kopie zurück.
 export const ecsList = define(
   'list',
   'List the public Studio marking definitions.',
@@ -167,7 +167,7 @@ export const ecsOperations = [
   ecsList,
   ecsInspect,
   define(
-    'edit',
+    'draft',
     'Return a revised draft with a new minimum gap. Does not write or activate it.',
     edit,
     v.strictObject({ ...meta, source: snapshot }),

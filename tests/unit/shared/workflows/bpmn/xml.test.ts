@@ -25,6 +25,11 @@ describe('Bösartiges XML hält den Leser nicht auf', () => {
       () => `<a>${count(28_000, (i) => `<b${i}></b${i}>`).join('')}</a>`
     ],
     ['Namensräume in jeder Ebene', 'unsupported', () => '<a xmlns:b="c">'.repeat(25_000) + '</a>'.repeat(25_000)],
+    [
+      'ein weit oben erklärtes Präfix in tiefer Ebene',
+      'unsupported',
+      () => count(4_999, (i) => `<a xmlns:b${i}="c">`).join('') + '<b0:a/>'.repeat(120_000) + '</a>'.repeat(4_999)
+    ],
     ['Endtags ohne Anfang zwischen Text', 'xml', () => '<a>' + 'x</c>x<d/>'.repeat(20_000) + '</a>'],
     ['Endtags ohne Anfang vor Kommentaren', 'xml', () => '<a>' + 'x</c>x<!---->'.repeat(20_000) + '</a>'],
     ['leere Endtags zwischen Text', 'xml', () => '<a>' + 'x</>x<d/>'.repeat(20_000) + '</a>'],
@@ -58,6 +63,13 @@ describe('Bösartiges XML hält den Leser nicht auf', () => {
 })
 
 describe('Gültiges XML', () => {
+  it('ist bis 500 Ebenen lesbar, tiefer sicher kein Workflow', () => {
+    const nested = (depth: number) => '<a>'.repeat(depth) + '</a>'.repeat(depth)
+    expect(parseDocument(nested(500))?.documentElement.nodeName).toBe('a')
+    expect(parseDocument(nested(501))).toBeNull()
+    expect(readBpmn(nested(501))).toEqual({ reason: 'unsupported' })
+  })
+
   it.each([
     ['ein Kommentar', '<a><!-- <! <?x <b " \' --></a>'],
     ['CDATA', '<a><![CDATA[ <!   <?x <!-- <b " ]]></a>'],

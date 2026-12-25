@@ -194,6 +194,7 @@ const snapshot = schemaOf<PublishedWorkflowSnapshot>()(
         epic: v.string(),
         ideas: v.exactOptional(v.array(v.string())),
         studio: v.exactOptional(v.string()),
+        withoutFeature: v.exactOptional(v.literal(true)),
         sessions: v.array(sessionId),
         specHash: v.string(),
         autopilot: v.boolean(),

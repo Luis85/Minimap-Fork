@@ -7,7 +7,7 @@
 **Entscheidung.**
 
 - **Eine Datei.** Das Projekt-Kit ist `.minimap/kit.mjs`: ein Skript für Node ohne Abhängigkeiten, gebündelt aus den reinen Lesefunktionen in `src/shared`.
-- **Nur lesen.** Es beantwortet zwölf Befehle (Stand, Board, Tickets, Blocker, Pull Requests, Workflows, Agenten, Spur, Umgebung), als Text und mit `--json`. Es schreibt nichts, startet nichts und öffnet keine Verbindung. Was Zustand außerhalb des Ordners braucht, nennt es als Wort: „Minimap nötig“.
+- **Nur lesen.** Es beantwortet zwölf Befehle (Stand, Board, Tickets, Blocker, Pull Requests, Workflows, Agenten, Spur, Umgebung), als Text und mit `--json`. Es schreibt nichts, startet nichts und öffnet keine Verbindung. Was Zustand außerhalb des Ordners braucht, nennt es als Wort: „Minimap nötig“, im Text in `hilfe` und `stand`, in `--json` bei jedem Befehl (E254).
 - **Deutsch.** Das Kit antwortet auf Deutsch, passend zu den Namen seiner Befehle; die Schlüssel in `--json` bleiben englisch (E246).
 - **Lesbar, mit Kopf.** Die Datei ist nicht minifiziert. Ihr Kopf trägt Fassung, Prüfsumme und die Lizenzen der gebündelten Pakete. Sie enthält keinen Pfad des Baurechners.
 - **Nur auf Klick, mit Diff.** Minimap schreibt und aktualisiert die Datei nur, wenn der Mensch es im Fenster auslöst, nach einem Diff. Es kennt vier Zustände, je als Wort: nicht eingerichtet, aktuell, veraltet, abweichend. Eine abweichende Datei überschreibt es nie still; „Entfernen“ löscht nur eine Datei mit dem Marker des Kits.

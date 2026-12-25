@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 116, 126, 97, 107
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 116, 126, 97, 107, 267
 
 **Anforderungen:** A2, A4, A5
 
@@ -30,5 +30,10 @@ Einträge (11): `explorer.linkTarget`, `explorer.existingFiles`, `preview.review
   - Prüfung: critical · Test je Art von Aufrufer mit `once: true` · manual
 - [ ] `search.markdownLinks` und `search.markdownSuggestions` lesen den Index der Umgebung aus 96; zwei Aufrufer bekommen dieselbe Antwort.
   - Prüfung: standard · Test mit Fenster und CLI gegen einen Ordner unter `fixtures/` · manual
+- [ ] Enthält die Umgebung das Profil von Minimap oder liegt sie darin, liest nur `owner` darin persönliche Whiteboards (E267). Jedem anderen Aufrufer, auch `plugin` und gleich mit welcher Stufe, antwortet jede Operation der Gruppe auf einen Pfad dorthin wie auf einen Pfad außerhalb des Ordners, auch hinter einem Verweis; `explorer.existingFiles`, `search.linkExcerpt`, `search.markdownLinks` und `search.markdownSuggestions` nennen keinen Namen und keinen Pfad daraus. Die Prüfung ist die Funktion aus 96. Nur darin dürfen sich die Antworten zweier Aufrufer unterscheiden.
+  - Prüfung: critical · Test je Operation und je Art von Aufrufer, die es beim Bau gibt, mit einer Umgebung, die das Profil enthält, mit dem Ordner `whiteboards/` des Profils als Umgebung und mit einem Verweis · manual
 
 ## Comments
+
+- 2026-12-25 (Prüfung der Einordnung von #79, PLAN79-2): Das letzte Kriterium kam dazu. Bisher wies das Ticket nur Pfade außerhalb des Ordners ab; persönliche Whiteboards wären über ihren Pfad lesbar oder änderbar gewesen, sobald das Profil in der Umgebung liegt oder umgekehrt. Geschützt ist nur, was E267 nennt, nicht das übrige Profil. Die Prüfung baut 96, das vor 93, 97 und 94 kommt.
+- 2026-12-25 (zweite Prüfung der Einordnung von #79): Die Art `plugin` bringt erst agenten-zugriff/48, das hier kein Blocker ist. Die Regel fragt darum nur, ob der Aufrufer `owner` ist: Jede spätere Art ist ohne weitere Änderung ausgeschlossen, und der Test umfasst die Arten, die es beim Bau gibt.
