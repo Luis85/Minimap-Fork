@@ -78,7 +78,7 @@ Der Plan trug drei Antworten nicht. Der Nutzer hat sie am 25. Dezember gegeben (
 - **Host-Dienste und `core`:** elf neue Einträge in `tests/lint/core-glieder-erlaubt.ts`, neun für `azure-devops`, zwei für `pull-requests`. Ihre Ziele stehen in [e-host-dienste.md](e-host-dienste.md#stand-nach-336).
 - **Ports und Fähigkeit:** neu sind `AzureDevOps` (nur lesend), `AzurePullRequestWrites` (die feste Liste aus ADR `0058`) und `PullRequestPlatform`. Die Fähigkeit `pull-request-source` bietet nur der Kern an; sie geht nicht durchs Tor. Eine Regel darüber, wer schreiben darf, gehört darum an die Operationen `pullRequests.*`, nicht an die Fähigkeit.
 - **Einstellungen, Ereigniskatalog, Glossar:** keine neue Einstellung und kein Ereignis des Katalogs. `.minimap/azure-devops/` ist neu im Projekt.
-- **Projekt-Kit:** Es zeigt Pull Requests aus Azure DevOps mit ihrer Plattform (geteilte-domaene/12 und 17). Das abgerufene Backlog nennt es nicht: E141 zählt zwölf Befehle auf, und jede Datei ist auch ohne Minimap lesbar.
+- **Projekt-Kit:** In M1 nennt es Akten mit Azure DevOps als nicht lesbar (geteilte-domaene/17), ab M4 zeigt es sie mit ihrer Plattform (geteilte-domaene/18; der Parser aus geteilte-domaene/12 liest sie schon). Das abgerufene Backlog nennt es nicht: E141 zählt zwölf Befehle auf, und jede Datei ist auch ohne Minimap lesbar.
 
 ## Tabelle
 
