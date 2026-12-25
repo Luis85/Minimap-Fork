@@ -58,7 +58,8 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | ABGLEICH-1 (P2, E259) | siehe `abgleich-main-333.md` | Bau Umbau | `pr-369/workflows-78` | nachgeprüft auf `79a04c6f1`, gemergt `0566cb374` |
 | ABGLEICH-2 bis 5 (P2) | siehe `doku-buendel-und-einordnung-79.md` | Bau Umbau | `pr-369/agenten-zugriff-31` | nachgeprüft auf `654e9eefd`, darf gemergt werden |
 | ABGLEICH-7 bis 9 (P2) | siehe `doku-buendel-und-einordnung-79.md` | Bau Umbau | `pr-369/agenten-zugriff-31` | nachgeprüft auf `654e9eefd`, darf gemergt werden |
-| ABGLEICH-6 (P2) | siehe `abgleich-main-351.md` | Bau Umbau | `pr-369/agenten-zugriff-38` | in Prüfung auf `e12eb6acc` |
+| ABGLEICH-6 (P2) | siehe `stroeme.md` | Bau Umbau | `pr-369/agenten-zugriff-38` | weg auf `e12eb6acc`, Merge mit dem Ticket nach M1 |
+| STROM-1 (P1, M2), STROM-2 bis 4 (P2) | siehe `stroeme.md` | Bau Umbau | `pr-369/agenten-zugriff-38` | offen |
 | DOKU-1 bis 3 (P2) | siehe `doku-buendel-und-einordnung-79.md` | Bau Umbau; Frage zu DOKU-1 beim Art-Director | nicht gemeldet | offen |
 | EINORDNUNG79-1 bis 3 | siehe `doku-buendel-und-einordnung-79.md` | Art-Director | nicht gemeldet | offen, vor erweiterungen/57 |
 | vier P2 zum Abgleich mit #351 (Probe „Entfernen“, Aufzeichnung, `ecs.*`, Halt ohne Lauf), ABGLEICH-10 | siehe `abgleich-main-351.md` | Rahmen (Schreiber) | `pr-369/befunde-main-351`, `-nachtrag` | nachgeprüft auf `eb7704278` und `4cefb6702`, darf gemergt werden |
