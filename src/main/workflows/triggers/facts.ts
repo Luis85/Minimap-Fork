@@ -6,6 +6,7 @@
  */
 import * as v from 'valibot'
 import { branchName } from '../../../shared/git/checkout-ids'
+import { hasLabel, labeledTime } from '../../../shared/pr-labels'
 import { pullRequestNumber } from '../../../shared/pull-request-watch'
 import { fillReferences } from '../../../shared/workflows/bindings'
 import type { EngineValues } from '../../../shared/workflows/engine'
@@ -69,9 +70,9 @@ type Start = Pick<FactsMarker, 'since' | 'commit'>
 
 /** Ein Label von vor dem Schritt oder zu einem anderen Commit ist kein Ergebnis dieses Schritts. */
 function labelled({ label, fresh }: Extract<Fact, { kind: 'label' }>, pull: WatchedPull, start: Start) {
-  if (!pull.labels.includes(label)) return false
+  if (!hasLabel(pull.labels, label)) return false
   if (!fresh) return true
-  return (pull.labeledAt.get(label) ?? -1) >= start.since && pull.commit === start.commit
+  return (labeledTime(pull.labeledAt, label) ?? -1) >= start.since && pull.commit === start.commit
 }
 
 /** Wie `fact` am Pull Request steht; `opened` prüft `standingOf` selbst. */

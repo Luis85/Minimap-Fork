@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import * as v from 'valibot'
 import { expect, it, onTestFinished } from 'vitest'
 import type { WatchedPull } from '@src/main/ports/pull-request-watch'
-import { admission, claimOf } from '@src/main/workflows/triggers/admission'
+import { admission, assignmentOf } from '@src/main/workflows/triggers/admission'
 import { queued, type Deferred } from '@src/main/workflows/triggers/deferred'
 import type { Activation } from '@src/main/workflows/triggers/storage'
 import type { WorkflowRun } from '@src/shared/workflows/journal'
@@ -16,8 +16,8 @@ import { definition, environment, harness, ok, shape } from './trigger-harness'
 const MINUTE = 60_000
 const originOf = (number: string) => v.parse(pullOriginSchema, { number, branch: 'feature/' + number })
 const origin = originOf('2')
-const claim = (changes: Partial<WatchedPull>, login: string | null = 'kim', now = 0) =>
-  claimOf(
+const assignment = (changes: Partial<WatchedPull>, login: string | null = 'kim', now = 0) =>
+  assignmentOf(
     origin,
     { latest: () => ({ at: 0, until: 10 * MINUTE, login, pulls: [pull(2, changes)] }), read: async () => true },
     environment,
@@ -33,26 +33,26 @@ it.each([
   ['drop', { open: false, merged: true }],
   ['drop', { open: false, assignees: ['alex'] }]
 ] as const)('ein Vorkommnis ergibt %s bei %j', (expected, changes) => {
-  expect(claim(changes as Partial<WatchedPull>)).toBe(expected)
+  expect(assignment(changes as Partial<WatchedPull>)).toBe(expected)
 })
 
-it('prüft nach dem Merge denselben Anspruch und wartet, bis der Pull Request gelesen ist', () => {
+it('prüft nach dem Merge dieselbe Zuweisung und wartet, bis der Pull Request gelesen ist', () => {
   const merged = v.parse(pullOriginSchema, { number: '2', branch: 'feature/2', mergedInto: 'main' })
   const facts = (...pulls: WatchedPull[]) => ({
     latest: () => ({ at: 0, until: 10 * MINUTE, login: 'kim', pulls }),
     read: async () => true
   })
   const closed = { open: false, merged: true }
-  expect(claimOf(merged, facts(pull(2, closed)), environment, 0)).toBe('start')
-  expect(claimOf(merged, facts(pull(2, { ...closed, assignees: ['alex'] })), environment, 0)).toBe('drop')
-  expect(claimOf(merged, facts(), environment, 0)).toBe('wait')
-  expect(claimOf(origin, facts(), environment, 0)).toBe('drop')
+  expect(assignmentOf(merged, facts(pull(2, closed)), environment, 0)).toBe('start')
+  expect(assignmentOf(merged, facts(pull(2, { ...closed, assignees: ['alex'] })), environment, 0)).toBe('drop')
+  expect(assignmentOf(merged, facts(), environment, 0)).toBe('wait')
+  expect(assignmentOf(origin, facts(), environment, 0)).toBe('drop')
 })
 
 it('wartet ohne Login, ohne die Erweiterung und bei einem alten Lesen', () => {
-  expect(claim({}, null)).toBe('wait')
-  expect(claim({}, 'kim', 11 * MINUTE)).toBe('wait')
-  expect(claimOf(origin, undefined, environment, 0)).toBe('wait')
+  expect(assignment({}, null)).toBe('wait')
+  expect(assignment({}, 'kim', 11 * MINUTE)).toBe('wait')
+  expect(assignmentOf(origin, undefined, environment, 0)).toBe('wait')
 })
 
 it('behält je Pull Request das jüngste und lässt nichts still fallen', () => {

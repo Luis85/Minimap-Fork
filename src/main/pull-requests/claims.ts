@@ -13,7 +13,7 @@
 import type { AbsolutePath } from '../../shared/brands'
 import type { MachineLabel } from '../../shared/costs/team-snapshot'
 import type { ClaimReason, ClaimRelease, ClaimTarget, PullClaim } from '../../shared/pull-request-claim'
-import { isDone, isFastlane } from '../../shared/pr-labels'
+import { isAccepted, isFastlane } from '../../shared/pr-labels'
 import type { StackRank } from '../../shared/workflows/autopilots/stack'
 import type {
   ClaimRemote,
@@ -92,7 +92,7 @@ export function createPullRequestClaims({ remote, machine, readings, limit, chan
   const keyOf = (root: AbsolutePath, number: number) => `${known.get(root)?.repository ?? root}#${number}`
 
   /** Nur woran noch zu arbeiten ist, belegt einen Platz: weder nach dem Merge noch nach der Abnahme. */
-  const counts = ({ open, labels }: WatchedPull) => open && !isDone(labels)
+  const counts = (pull: WatchedPull) => pull.open && !isAccepted(pull)
 
   function held(): Set<string> | undefined {
     const keys = new Set<string>()

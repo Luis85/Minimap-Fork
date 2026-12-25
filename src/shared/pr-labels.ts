@@ -1,28 +1,57 @@
 /**
  * Die Labels der Pull Requests: was `.minimap/pr-labels.json` definiert, und „Fastlane“ (workflows/87), das einzige Label,
  * das Minimap selbst setzt, nur auf einen Klick. Ob ein Pull Request Vorrang hat, sagt allein `isFastlane`; seine Priorität
- * nennt `priorityOf`, und ob er abgenommen ist, `isDone` (workflows/86).
+ * nennt `priorityOf`, und ob er abgenommen ist, `isAccepted` (workflows/86).
+ *
+ * GitHub unterscheidet bei Labels keine Groß- und Kleinschreibung: `Fastlane` ist dasselbe Label wie `fastlane`. Wer zwei
+ * Namen vergleicht, nimmt darum `labelKey` oder `hasLabel`.
  */
 import * as v from 'valibot'
 import { labelName } from './pull-request-watch'
 
 export const FASTLANE_LABEL = 'fastlane'
 
-/** GitHub unterscheidet bei Labels keine Groß- und Kleinschreibung: `Fastlane` ist dasselbe Label. */
-const isFastlaneLabel = (name: string): boolean => name.toLowerCase() === FASTLANE_LABEL
+/** Zwei Labels sind dasselbe, wenn ihr Schlüssel gleich ist. */
+export const labelKey = (name: string): string => name.toLowerCase()
+
+export const hasLabel = (labels: readonly string[], label: string): boolean =>
+  labels.some((name) => labelKey(name) === labelKey(label))
+
+/** Wann ein Label zuletzt gesetzt wurde, wenn GitHub es nennt. */
+export function labeledTime(times: ReadonlyMap<string, number>, label: string): number | undefined {
+  const found = [...times].flatMap(([name, at]) => (labelKey(name) === labelKey(label) ? [at] : []))
+  return found.length ? Math.max(...found) : undefined
+}
 
 /** Trägt ein Pull Request mit diesen Labels die Fastlane? */
-export const isFastlane = (labels: readonly string[]): boolean => labels.some(isFastlaneLabel)
+export const isFastlane = (labels: readonly string[]): boolean => hasLabel(labels, FASTLANE_LABEL)
 
 /** Die Labels mit oder ohne Fastlane; die übrigen bleiben. */
 export function withFastlane(labels: readonly string[], on: boolean): string[] {
-  const others = labels.filter((name) => !isFastlaneLabel(name))
+  const others = labels.filter((name) => labelKey(name) !== FASTLANE_LABEL)
   return on ? [...others, FASTLANE_LABEL] : others
 }
 
 /** „Bereit zum Merge“ (Entscheidung 2 im Plan der Autopiloten). */
 export const DONE_LABEL = 'done'
-export const isDone = (labels: readonly string[]): boolean => labels.some((name) => name.toLowerCase() === DONE_LABEL)
+export const isDone = (labels: readonly string[]): boolean => hasLabel(labels, DONE_LABEL)
+
+/** Die Labels eines Pull Requests mit den Zeiten, zu denen GitHub sie zuletzt gesetzt sah. */
+interface LabelTimes {
+  readonly labels: readonly string[]
+  readonly labeledAt: ReadonlyMap<string, number>
+}
+
+/**
+ * Ob an dem Pull Request nichts mehr zu tun ist: Er trägt `done`. Steht `fastlane` erst seitdem daran, gilt das `done` einer
+ * früheren Abnahme nicht mehr, bis es neu gesetzt ist. Ohne beide Zeiten zählt `done`.
+ */
+export function isAccepted({ labels, labeledAt }: LabelTimes): boolean {
+  if (!isDone(labels)) return false
+  if (!isFastlane(labels)) return true
+  const [done, fastlane] = [labeledTime(labeledAt, DONE_LABEL), labeledTime(labeledAt, FASTLANE_LABEL)]
+  return done === undefined || fastlane === undefined || !(fastlane > done)
+}
 
 /** Ohne Label steht ein Pull Request hinter `P3`. */
 const NO_PRIORITY = 4
@@ -51,6 +80,6 @@ export function projectLabels(text: string): string[] {
 /** Wie das Projekt das Label der Fastlane in `.minimap/pr-labels.json` definiert; ohne Eintrag leer. */
 export function fastlaneLooks(text: string): LabelLooks {
   const parsed = v.safeParse(labels, text)
-  const entry = parsed.success ? parsed.output.find(({ name }) => isFastlaneLabel(name)) : undefined
+  const entry = parsed.success ? parsed.output.find(({ name }) => labelKey(name) === FASTLANE_LABEL) : undefined
   return v.parse(looks, entry ?? {})
 }

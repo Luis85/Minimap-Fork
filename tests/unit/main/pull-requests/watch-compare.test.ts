@@ -74,7 +74,9 @@ describe('Vergleich der Pull Requests', () => {
       })
     }
 
+    const renamed = (time: number) => pull(3, { labels: labels('A'), labeledAt: new Map([['A', time]]) })
     it.each<[string, WatchedPull[], number[]]>([
+      ['hält eine andere Schreibweise für dasselbe Label', [labeled(1), renamed(1), renamed(2)], [0, 0, 1]],
       ['meldet ein entferntes und neu gesetztes Label einmal', [labeled(1), labeled(2), labeled(2)], [0, 1, 0]],
       ['meldet jedes weitere Setzen', [labeled(1), labeled(2), labeled(3)], [0, 1, 1]],
       [

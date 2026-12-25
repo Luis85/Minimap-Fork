@@ -6,7 +6,7 @@ import type { MachineLabel } from '@src/shared/costs/team-snapshot'
 import type { PullClaim } from '@src/shared/pull-request-claim'
 import { stackRank } from '@src/shared/workflows/autopilots/stack'
 import { fakeGitHubClaims } from '@tests/fakes/github-claims'
-import { pull, repository } from '@tests/fakes/watched-pulls'
+import { labels, pull, repository } from '@tests/fakes/watched-pulls'
 
 const root = absolutePath('/projects/demo')
 const now = 100 * 24 * 60 * 60_000
@@ -190,6 +190,29 @@ describe('Die Grenze des Rechners', () => {
     world.second = 'offline'
     await refresh(other)
     expect(port.place(root, 1, rank)).toBe('free')
+  })
+
+  it('zählt einen eigenen nach `done` wieder, sobald `fastlane` neu gesetzt ist', async () => {
+    const github = fakeGitHubClaims()
+    const remote = github.remote()
+    const world = { fastlane: 1 }
+    const { port, stands } = createPullRequestClaims({
+      remote: async () => ({ value: remote }),
+      machine: () => ({ machineId: 'id-1', label: 'Büro' }),
+      readings: () => {
+        const labeledAt = new Map([
+          ['done', 2],
+          ['fastlane', world.fastlane]
+        ])
+        return [[root, [pull(1, { labels: labels('done', 'fastlane'), labeledAt })]] as const]
+      },
+      limit: () => 5,
+      now: () => now
+    })
+    await port.take(root, 1, rank)
+    expect(stands()).toMatchObject([{ claims: [], fastlane: [] }])
+    world.fastlane = 3
+    expect(stands()).toMatchObject([{ claims: [{ number: 1 }], fastlane: [repository + '#1'] }])
   })
 
   it('wartet nicht auf eine Umgebung ohne Repository: Sie hat keine Ansprüche', async () => {

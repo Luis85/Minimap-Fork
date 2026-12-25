@@ -87,6 +87,26 @@ it('nennt ein Feature nur als Fastlane, auch wenn nur sein Ticket hält', async 
   ])
 })
 
+it('zählt eine nach `done` neu gesetzte Fastlane, bis `done` neu gesetzt ist', async () => {
+  const { overview, status, left, right, tick } = await world()
+  const both = (done: number, fastlane: number) =>
+    pull(2, {
+      labels: labels('fastlane', 'done'),
+      labeledAt: new Map([
+        ['done', done],
+        ['fastlane', fastlane]
+      ])
+    })
+  right.state.pulls = [both(1, 2)]
+  await tick(left)
+  expect(status('alt')).toBe('paused')
+  expect(overview().lane).toMatchObject({ pull: 2 })
+  right.state.pulls = [both(3, 2)]
+  await tick(left)
+  await tick(left)
+  expect(status('alt')).toBe('running')
+})
+
 it('nennt die Fastlane auch, solange an ihr nur etwas wartet', async () => {
   const { overview, right, step, tick } = await world()
   step('eilig', 'completed')

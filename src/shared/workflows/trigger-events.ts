@@ -19,6 +19,7 @@ import * as v from 'valibot'
 import { coreEventEntry, coreEventNames, type CoreEvent, type CoreEventName } from '../contract/events'
 import { isExtEventName } from '../contract/events/extension'
 import { matchesWhere, type WhereData } from '../contract/events/where'
+import { labelKey } from '../pr-labels'
 import { watchedEntry } from '../environment/watch-scope'
 import { asObject } from '../util/as-object'
 import { pullOriginSchema, type PullOrigin } from './pull-origin'
@@ -164,6 +165,31 @@ export function wakesOf(trigger: Trigger | ObservedWait, environment: string): W
   }
 }
 
+/** Wie `matchesWhere`, nur Labels vergleicht es wie GitHub, ohne Groß- und Kleinschreibung. */
+function matchesEvent(name: string, payload: unknown, where: WhereData): boolean {
+  const names = filterFields(name).flatMap((field) => (field.project === 'labels' ? [field.name] : []))
+  const given = { ...asObject(payload) }
+  const wanted: Record<string, WhereData[string]> = { ...where }
+  for (const field of names) {
+    const [value, filter] = [given[field], wanted[field]]
+    if (typeof value !== 'string' || filter === undefined) continue
+    given[field] = labelKey(value)
+    wanted[field] = typeof filter === 'string' ? labelKey(filter) : { prefix: labelKey(filter.prefix) }
+  }
+  return matchesWhere(given, wanted)
+}
+
+/** Ob unter `labels` noch eines ist, auf das der Auslöser hört; ohne Filter nach einem Label immer. */
+export function stillLabelled(trigger: Trigger, labels: readonly string[]): boolean {
+  if (trigger.kind !== 'event') return true
+  const { event, where = {} } = trigger
+  return filterFields(event).every(({ name, project }) => {
+    const wanted = where[name]
+    if (project !== 'labels' || wanted === undefined) return true
+    return labels.some((label) => matchesEvent(event, { [name]: label }, { [name]: wanted }))
+  })
+}
+
 /** Ob das Ereignis einen der Filter trifft. */
 export function wakes(event: Pick<CoreEvent, 'name' | 'payload' | 'origin'>, list: readonly Wake[]): boolean {
   return list.some((wake) => {
@@ -172,7 +198,7 @@ export function wakes(event: Pick<CoreEvent, 'name' | 'payload' | 'origin'>, lis
       const origin = event.origin
       if (origin?.version !== 1 || (origin.environment !== null && origin.environment !== wake.project)) return false
     }
-    return matchesWhere(event.payload, wake.where)
+    return matchesEvent(event.name, event.payload, wake.where)
   })
 }
 

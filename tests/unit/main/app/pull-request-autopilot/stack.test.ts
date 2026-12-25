@@ -35,6 +35,25 @@ describe('Reihenfolge', () => {
     expect(started(context)).toEqual(['2', '4'])
   })
 
+  it('verwirft einen wartenden Pull Request, dem jemand das Label des Auslösers wieder nimmt', async () => {
+    const context = await setUp()
+    await context.read(ready(2), ready(3))
+    expect(context.row()).toMatchObject({ queued: 1 })
+    await context.read(ready(2), pull(3, { labels: labels('Ready-For-Dev') }))
+    await context.tick()
+    expect(context.row()).toMatchObject({ queued: 1 })
+    context.watched.mockResolvedValueOnce({ reason: 'offline' })
+    await context.read(ready(2), pull(3))
+    await context.tick()
+    expect(context.row()).toMatchObject({ queued: 1 })
+    await context.read(ready(2), pull(3))
+    await context.tick()
+    expect(context.row()?.queued ?? 0).toBe(0)
+    context.cancel()
+    await context.tick()
+    expect(started(context)).toEqual(['2'])
+  })
+
   it('gilt über alle Autopiloten der Umgebung', async () => {
     const context = await setUp({ definitions: two(), settings: { pullRequestsAtOnce: 1 } })
     await context.read(ready(2), ready(3, 'P1'))

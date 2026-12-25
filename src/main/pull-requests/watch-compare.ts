@@ -5,6 +5,7 @@
  */
 import * as v from 'valibot'
 import { branchName, commitHash } from '../../shared/git/checkout-ids'
+import { hasLabel, labelKey } from '../../shared/pr-labels'
 import { CHECK_RESULTS, labelName, pullRequestNumber, REVIEW_VERDICTS } from '../../shared/pull-request-watch'
 import type { PullsRead, WatchedPull } from '../ports/pull-request-watch'
 
@@ -50,19 +51,25 @@ export function readWatchedState(value: unknown): WatchedState | undefined {
   return parsed.success ? parsed.output : undefined
 }
 
+type Times = ReadonlyMap<string, number>
+/** Je Label unter seinem Schlüssel, damit eine andere Schreibweise kein neues Label ist. */
+const timesOf = (times: Iterable<readonly [string, number]> = []) =>
+  new Map([...times].map(([label, at]) => [labelKey(label), at]))
+
 /** Ob GitHub ein späteres Setzen nennt als der vorige Stand; ohne beide Zeiten nicht. */
-const setAgain = (known: ReadonlyMap<string, number>, { labeledAt }: WatchedPull, label: string) =>
-  (labeledAt.get(label) ?? 0) > (known.get(label) ?? Infinity)
+const setAgain = (known: Times, latest: Times, label: string) =>
+  (latest.get(labelKey(label)) ?? 0) > (known.get(labelKey(label)) ?? Infinity)
 
 /**
  * Die Zeiten für den nächsten Vergleich. Eine fehlende oder ältere überschreibt keine bekannte. Nennt GitHub ein neues
  * Label noch mit seiner alten Zeit, bleibt diese weg: Sonst meldete die nachgereichte dasselbe Setzen ein zweites Mal.
  */
 function labelTimes(before: Stored | undefined, now: WatchedPull): [string, number][] {
-  const times = new Map(before?.labeledAt)
-  const added = now.labels.filter((label) => before && !before.labels.includes(label))
-  const late = added.filter((label) => times.has(label) && !setAgain(times, now, label))
-  for (const [label, at] of now.labeledAt) if (at > (times.get(label) ?? -1)) times.set(label, at)
+  const times = timesOf(before?.labeledAt)
+  const latest = timesOf(now.labeledAt)
+  const added = now.labels.filter((label) => before && !hasLabel(before.labels, label)).map(labelKey)
+  const late = added.filter((label) => times.has(label) && !setAgain(times, latest, label))
+  for (const [label, at] of latest) if (at > (times.get(label) ?? -1)) times.set(label, at)
   for (const label of late) times.delete(label)
   return [...times]
 }
@@ -90,9 +97,9 @@ function reviewChanges(pull: PullIds, before: Stored | undefined, { reviews }: W
 function changesOf(before: Stored | undefined, now: WatchedPull): PullChange[] {
   const { branch, base, commit } = now
   const pull = { number: v.parse(pullRequestNumber, String(now.number)), branch, base, commit }
-  const labels = new Set(before?.labels)
-  const times = new Map(before?.labeledAt)
-  const added = now.labels.filter((label) => !labels.has(label) || setAgain(times, now, label))
+  const times = timesOf(before?.labeledAt)
+  const latest = timesOf(now.labeledAt)
+  const added = now.labels.filter((label) => !hasLabel(before?.labels ?? [], label) || setAgain(times, latest, label))
   return [
     ...(before ? [] : [{ kind: 'opened' as const, pull }]),
     ...(!now.draft && before?.draft !== false ? [{ kind: 'ready-for-review' as const, pull }] : []),

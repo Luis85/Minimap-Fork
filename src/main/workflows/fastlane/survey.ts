@@ -3,7 +3,7 @@
  * woran sie arbeiten. Zwischen zwei Durchsichten gilt der gemerkte Stand; was seitdem startete, steht schon darin (`add`).
  */
 import type { AbsolutePath } from '../../../shared/brands'
-import { isDone, isFastlane } from '../../../shared/pr-labels'
+import { isAccepted, isFastlane } from '../../../shared/pr-labels'
 import { haltOf } from '../../../shared/workflows/halt'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
 import type { PullOrigin } from '../../../shared/workflows/pull-origin'
@@ -123,7 +123,7 @@ export function createSurvey(data: Stored, now: () => number) {
     const { current, pulls } = pullsOf(member)
     const found = pulls?.find(({ number }) => String(number) === pull.number)
     // Ein geschlossener fehlt im nächsten Lesen ganz.
-    const marked = pulls && !!found?.open && isFastlane(found.labels) && !isDone(found.labels)
+    const marked = pulls && !!found?.open && isFastlane(found.labels) && !isAccepted(found)
     const reading: LaneReading | undefined = current && {
       at: current.at,
       until: current.until,
@@ -131,7 +131,7 @@ export function createSurvey(data: Stored, now: () => number) {
     }
     const number = Number(pull.number)
     const { environment, facts } = member.place
-    const named = found?.open && !isDone(found.labels) ? facts?.()?.featuresOf?.(environment, number) : undefined
+    const named = found?.open && !isAccepted(found) ? facts?.()?.featuresOf?.(environment, number) : undefined
     const github = { reading }
     return [
       { key: keyOf(member, pull), pull: number, marked, github },

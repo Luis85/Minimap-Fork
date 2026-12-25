@@ -8,7 +8,7 @@ import type { WorkflowRun } from '../../../shared/workflows/journal'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import type { PullOrigin } from '../../../shared/workflows/pull-origin'
 import { inputs } from '../monitor/inputs'
-import { claimOf } from './admission'
+import { assignmentOf } from './admission'
 import { deferredOf, type Deferred } from './deferred'
 import { valuesOf } from './event-inputs'
 import type { Update } from './events'
@@ -23,11 +23,11 @@ interface Parts extends Pick<FactSources, 'facts'> {
 
 export function createCollector({ facts, environment, secret, now }: Parts) {
   /** Das Vorkommnis an einem Pull Request, wenn es zählt; `closed`, sobald sein Merge gelesen ist. */
-  function claimed(item: Deferred, pull: PullOrigin, definition: WorkflowDefinition, all: readonly WorkflowRun[]) {
+  function assigned(item: Deferred, pull: PullOrigin, definition: WorkflowDefinition, all: readonly WorkflowRun[]) {
     if (opensPull(definition, all, pull)) return undefined
-    const claim = claimOf(pull, facts?.(), environment, now())
-    if (claim === 'drop') return undefined
-    return claim === 'start' && pull.mergedInto ? { ...item, closed: true as const } : item
+    const assignment = assignmentOf(pull, facts?.(), environment, now())
+    if (assignment === 'drop') return undefined
+    return assignment === 'start' && pull.mergedInto ? { ...item, closed: true as const } : item
   }
 
   /**
@@ -46,7 +46,7 @@ export function createCollector({ facts, environment, secret, now }: Parts) {
       if (!fields) return { paused: 'event-inputs' }
       if (secret(fields)) return { paused: 'sensitive' }
       const item = deferredOf(event, values, now())
-      const kept = item.pull ? claimed(item, item.pull, definition, all) : item
+      const kept = item.pull ? assigned(item, item.pull, definition, all) : item
       if (kept) items.push(kept)
     }
     return items

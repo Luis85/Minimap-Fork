@@ -1,6 +1,16 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { fastlaneLooks, isDone, isFastlane, priorityOf, projectLabels, withFastlane } from '@src/shared/pr-labels'
+import {
+  fastlaneLooks,
+  hasLabel,
+  isAccepted,
+  isDone,
+  labeledTime,
+  isFastlane,
+  priorityOf,
+  projectLabels,
+  withFastlane
+} from '@src/shared/pr-labels'
 
 it('liest die Namen aus der Datei des Projekts', () => {
   expect(projectLabels(readFileSync('.minimap/pr-labels.json', 'utf8'))).toContain('ready-for-dev')
@@ -24,6 +34,39 @@ it.each([
 it('erkennt die Abnahme unabhängig von Groß- und Kleinschreibung', () => {
   expect(isDone(['ui', 'Done'])).toBe(true)
   expect(isDone(['done-soon'])).toBe(false)
+})
+
+it('vergleicht jedes Label und seine Zeit nach derselben Regel', () => {
+  expect(hasLabel(['ui', 'Ready-For-Dev'], 'ready-for-dev')).toBe(true)
+  expect(hasLabel(['ready-for-dev-later'], 'ready-for-dev')).toBe(false)
+  expect(labeledTime(new Map([['Done', 5]]), 'done')).toBe(5)
+  expect(labeledTime(new Map(), 'done')).toBeUndefined()
+})
+
+it.each([
+  [true, 'done allein', ['done'], []],
+  [
+    true,
+    'done nach fastlane',
+    ['fastlane', 'done'],
+    [
+      ['fastlane', 1],
+      ['Done', 2]
+    ]
+  ],
+  [
+    false,
+    'fastlane nach done',
+    ['Fastlane', 'done'],
+    [
+      ['done', 1],
+      ['fastlane', 2]
+    ]
+  ],
+  [true, 'ohne die Zeit von done', ['fastlane', 'done'], [['fastlane', 2]]],
+  [false, 'ohne done', ['fastlane'], [['done', 9]]]
+] as const)('gilt als abgenommen (%s): %s', (expected, _, names, times) => {
+  expect(isAccepted({ labels: names, labeledAt: new Map(times) })).toBe(expected)
 })
 
 describe('Fastlane (workflows/87)', () => {

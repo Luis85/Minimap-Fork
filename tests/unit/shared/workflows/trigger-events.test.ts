@@ -97,6 +97,16 @@ describe('Auslöser kind: event', () => {
     expect(wakes(global, wakesOf({ ...trigger, where: { environment: '/a' } }, '/b'))).toBe(false)
   })
 
+  it('vergleicht ein Label wie GitHub ohne Groß- und Kleinschreibung, jedes andere Feld genau', () => {
+    const list = (where: Record<string, string | { prefix: string }>) =>
+      wakesOf({ kind: 'event', event: 'pull-requests.label-added', where }, env)
+    const added = event('pull-requests.label-added', { environment: env, label: 'Ready-For-Dev', branch: 'Feature/a' })
+    expect(wakes(added, list({ label: 'ready-for-dev' }))).toBe(true)
+    expect(wakes(added, list({ label: { prefix: 'READY-' } }))).toBe(true)
+    expect(wakes(added, list({ label: 'ready' }))).toBe(false)
+    expect(wakes(added, list({ branch: 'feature/a' }))).toBe(false)
+  })
+
   it('setzt die eigene Umgebung dazu, wenn die Nutzlast sie trägt', () => {
     expect(wakesOf({ kind: 'event', event: 'ticket.moved', where: { to: 'done' } }, env)).toEqual([
       { name: 'ticket.moved', where: { to: 'done', environment: env } }

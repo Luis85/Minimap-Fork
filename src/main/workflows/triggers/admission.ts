@@ -3,11 +3,12 @@
  * bleiben. Die Antwort:
  * - `start`.
  * - `wait`: Der Autopilot hat schon so viele arbeitende Läufe, wie zugleich erlaubt sind, am selben Pull Request schreibt noch
- *   einer, oder wem der Pull Request gehört, lässt sich gerade nicht lesen. Das Vorkommnis bleibt und startet später,
- *   höchstens einmal.
+ *   einer, eine Fastlane ist dran (workflows/88), oder wem der Pull Request gehört, lässt sich gerade nicht lesen. Das
+ *   Vorkommnis bleibt und startet später, höchstens einmal.
  * - `drop`: Der Pull Request ist jemand anderem zugewiesen, kommt aus einem Fork oder ist nicht mehr offen. Ein gemergter
  *   ist nie offen: Fehlt er im Stand, wartet das Vorkommnis, bis er gelesen ist (`awaitedPulls`, workflows/77).
- *   Ebenso wartet es, solange eine Fastlane dran ist (workflows/88).
+ *   Ebenso fällt es weg, wenn der Pull Request das Label nicht mehr trägt, auf das der Autopilot hört: Wer es wegnimmt,
+ *   zieht ihn zurück.
  * - `loop`: Der Autopilot lief in kurzer Zeit zu oft. Ob ein Label von einem Menschen oder von seiner eigenen Session
  *   kam, sagt GitHub nicht, denn beide sind derselbe Login; darum begrenzt die Zahl einen Kreis.
  */
@@ -15,6 +16,7 @@ import type { AbsolutePath } from '../../../shared/brands'
 import { taskEffect } from '../../../shared/workflows/effects'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
+import { stillLabelled } from '../../../shared/workflows/trigger-events'
 import { STARTS_PER_DAY } from '../../../shared/workflows/autopilots/limits'
 import type { FactsReading, PullRequestFacts } from '../../ports/pull-request-facts'
 import type { Deferred } from './deferred'
@@ -79,7 +81,7 @@ export function currentReading(
 }
 
 /** Wem der Pull Request gehört, nach dem letzten Lesen; ohne Zuweisung und Login startet nichts. */
-export function claimOf(
+export function assignmentOf(
   pull: NonNullable<Deferred['pull']>,
   facts: PullRequestFacts | undefined,
   environment: AbsolutePath,
@@ -96,10 +98,14 @@ export function claimOf(
   return found.open || pull.mergedInto ? 'start' : 'drop'
 }
 
-/** `closed` am Vorkommnis: Der Pull Request ist gemergt und der eigene Anspruch geprüft; beides ändert sich nicht mehr. */
-function claimed({ item, facts, environment, now }: Asked): Admission {
-  if (!item.pull || item.closed) return 'start'
-  return claimOf(item.pull, facts, environment, now)
+/** `closed` am Vorkommnis: Der Pull Request ist gemergt und seine Zuweisung geprüft; beides ändert sich nicht mehr. */
+function assigned({ row, item, facts, environment, now }: Asked): Admission {
+  const { pull, closed } = item
+  if (!pull || closed) return 'start'
+  const own = assignmentOf(pull, facts, environment, now)
+  if (own !== 'start') return own
+  const found = currentReading(facts, environment, now)?.pulls.find(({ number }) => String(number) === pull.number)
+  return !found || stillLabelled(row.trigger, found.labels) ? 'start' : 'drop'
 }
 
 function looping({ row, item, runs, now }: Asked): boolean {
@@ -116,8 +122,8 @@ function looping({ row, item, runs, now }: Asked): boolean {
 
 export function admission(asked: Asked): Admission {
   const { row, item, runs, idle, definition, turn } = asked
-  const claim = claimed(asked)
-  if (claim !== 'start') return claim
+  const assignment = assigned(asked)
+  if (assignment !== 'start') return assignment
   if (turn === 'done') return 'drop'
   if (turn === 'later') return 'wait'
   const active = runs.filter(ongoing)

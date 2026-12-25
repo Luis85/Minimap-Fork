@@ -34,7 +34,8 @@ describe('Bedingungen am Pull Request', () => {
     expect(standing([{ kind: 'draft', draft: true }], [pull(7)])).toBe('met')
     expect(standing([{ kind: 'draft', draft: false }], [pull(7)])).toBe('open')
     expect(standing([{ kind: 'label', label: 'done' }], [pull(7, { labels: labels('done') })])).toBe('met')
-    expect(standing([{ kind: 'label', label: 'done' }], [pull(7, { labels: labels('Done') })])).toBe('open')
+    expect(standing([{ kind: 'label', label: 'done' }], [pull(7, { labels: labels('Done') })])).toBe('met')
+    expect(standing([{ kind: 'label', label: 'done' }], [pull(7, { labels: labels('done-soon') })])).toBe('open')
   })
 
   it('zählt ein frisches Label nur seit dem Beginn des Schritts und auf dessen Commit', () => {
@@ -44,6 +45,7 @@ describe('Bedingungen am Pull Request', () => {
     ]
     expect(standing(fresh, at(SINCE))).toBe('met')
     expect(standing(fresh, at(SINCE - 1))).toBe('open')
+    expect(standing(fresh, at(SINCE, { labels: labels('Done'), labeledAt: new Map([['Done', SINCE]]) }))).toBe('met')
     expect(standing(fresh, at(SINCE, { labeledAt: new Map() }))).toBe('open')
     expect(standing(fresh, at(SINCE, { labels: [] }))).toBe('open')
     expect(standing(fresh, at(SINCE, { commit: commitOf('b') }))).toBe('open')
