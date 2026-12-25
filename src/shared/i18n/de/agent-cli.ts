@@ -25,7 +25,12 @@ export const agentCli = {
     help: 'Minimap ohne Fenster starten, Ende mit Strg+C',
     ready: 'Kern bereit',
     running: 'Kern läuft schon',
-    busy: 'Es läuft noch etwas, der Kern läuft weiter'
+    busy: (reason: string) => `Kern läuft weiter: ${reason}. Noch einmal Strg+C beendet ihn trotzdem`
+  },
+  /** `minimap stop` (agenten-zugriff/33). */
+  stop: {
+    help: 'Kern aus „minimap serve“ beenden, wenn ihn nichts hält',
+    done: 'Kern beendet'
   },
   /** Das Fenster in der Textfassung von `core.status` (agenten-zugriff/34). */
   coreWindow: { open: 'Fenster offen', none: 'kein Fenster' },
@@ -39,6 +44,17 @@ export const agentCli = {
     'core-ended': 'Kern unerwartet beendet',
     'listen-failed': 'lokale Tür nicht geöffnet',
     'access-list-failed': 'lokale Tür nicht geschützt',
-    'file-failed': 'Datei der lokalen Tür nicht geschrieben'
+    'file-failed': 'Datei der lokalen Tür nicht geschrieben',
+    'session-running': 'eine Session läuft',
+    'program-running': 'in einem Terminal läuft ein Programm',
+    'work-running': 'eine Erweiterung arbeitet noch',
+    'unsaved-changes': 'ungespeicherte Änderungen',
+    'not-checked': 'nicht feststellbar, ob noch etwas läuft',
+    'window-open': 'ein Fenster ist offen',
+    'start-pending': 'Kern startet noch',
+    'not-served': 'Kern nicht mit „minimap serve“ gestartet, Ende in der App',
+    'stop-timeout': 'Kern noch nicht beendet',
+    'no-terminal': 'nur an einem Terminal möglich',
+    'session-token': 'in einer Session von Minimap nicht möglich'
   }
 }

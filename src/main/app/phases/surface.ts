@@ -4,6 +4,7 @@
  */
 import { guardPreviewFrames } from '../../explorer'
 import { createRouter } from '../../ipc/router'
+import { coreHeld } from '../../quit'
 import { fromAppWindow } from '../../ipc/sender'
 import { anyGuest, guardEveryPage } from '../../page/page-guards'
 import { messageFailedNotice } from '../../page/window-notice'
@@ -13,6 +14,7 @@ import { ownQuitDrain } from '../quit-drain'
 import { appQuitFlow } from '../quit-parts'
 import { startWhenReady } from '../ready-parts'
 import { routeRequests } from '../request-routes'
+import { windowSurroundings } from '../serve-windows'
 import { quitsWhenAllClosed } from '../window-lifecycle'
 import type { Base, Start } from './base'
 import type { ProviderPhase } from './providers'
@@ -69,14 +71,29 @@ export function composeSurface(
     {
       ...{ quit, historyGuard, stop: actions.stop, sessions, terminals, nativeSessions, contributions },
       ...{ sandboxes: sandboxes.atQuit, dialog, registry, log, steps: lifecycle.quitSteps },
-      ...(serve && { takes: (quiet) => serve.quitAsked({ quiet, visible: windows.hasVisibleWindow() }) })
+      ...(serve && { takes: (quiet) => serve.quitAsked({ quiet, visible: windows.hasOpenWindow() }) })
     }
   )
   late.bind({ quitting })
+  // Was den Kern aus `minimap serve` hält, für jeden Weg dieselbe Prüfung (E263).
+  const held = coreHeld({
+    ...{ sessions, terminals, nativeSessions, contributions, log, hasOpenWindow: windows.hasOpenWindow },
+    environmentOpen: () => registry.environmentPages().length > 0,
+    unsaved: () =>
+      core.leave.hasUnsaved(
+        registry.environmentPages().map(({ page }) => page),
+        scopeOf
+      )
+  })
+  const surroundings = serve && windowSurroundings(shell, () => own(tray.start()))
 
-  // Ein zweiter Start holt das vorhandene Fenster nach vorn (F-2), nicht während des Beendens.
-  on('second-instance', () => {
-    if (shell.isReady() && !quitting.isQuitting()) windows.bringAppToFront()
+  // Ein zweiter Start der App holt das vorhandene Fenster nach vorn (F-2), nicht während des Beendens. Ein `minimap
+  // serve` wollte keins, und ohne Anzeige ginge keins auf: Dann sagt es der zweite Start selbst (`second-start.ts`).
+  on('second-instance', (start) => {
+    if (start === 'serve' || !shell.canShowWindows()) return
+    if (!shell.isReady() || quitting.isQuitting()) return
+    surroundings?.opening()
+    windows.bringAppToFront()
   })
 
   const appMenu = () => late.get('menu')
@@ -88,7 +105,13 @@ export function composeSurface(
       schemes: { files, previewTickets, images, userExtensions },
       workflow: { files, board, boardConfig, appFiles, log },
       ...(serve && {
-        served: () => serve.ready({ stop: quitting.requestIfQuiet, serverOn: settings.get('mcpServerMinimap') })
+        served: () => serve.ready({ held, end: quitting.end, serverOn: settings.get('mcpServerMinimap') }),
+        // macOS meldet `activate` auch beim Start selbst: Vor „bereit“ wollte niemand ein Fenster.
+        activating() {
+          if (!serve.isReady()) return false
+          surroundings?.opening()
+          return true
+        }
       }),
       routeRequests: () => routeRequests({ parts, base, core, window, work, router, preview, hosted, appMenu }),
       menuParts: {
@@ -101,8 +124,10 @@ export function composeSurface(
 
   // Mit bestätigter Hintergrundzustellung bleibt die App im Statusbereich, auf macOS sonst im Dock.
   // Verbirgt Schließen, hält der Tray die App: Alle Fenster zu ist dann nur nach einem Absturz.
+  // Der Kern aus `minimap serve` gehört seinem Terminal, nicht dem Fenster: Er läuft weiter (E18).
   on('window-all-closed', () => {
-    const quitNow = !contributions.keepsAlive() && quitsWhenAllClosed(platform.id, windows.hidesOnClose())
+    surroundings?.allClosed()
+    const quitNow = !serve && !contributions.keepsAlive() && quitsWhenAllClosed(platform.id, windows.hidesOnClose())
     historyGuard.lastWindowClosed(quitNow ? quitting.request : undefined)
   })
 }

@@ -85,6 +85,7 @@ const status = computed(() => {
       <button v-if="pr.contextId" class="pr-source" @click="actions.openWorkContext(pr.contextId)">
         {{ subtitle }}</button
       ><small v-else>{{ subtitle }}</small>
+      <small v-if="pr.damage" class="pr-warning">{{ m.damage.short }}</small>
     </div>
     <PrSchedule :pr="pr" compact />
     <div class="state">{{ stage }}<small>{{ status }}</small></div>

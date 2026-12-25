@@ -13,6 +13,8 @@ export const prReasons = [
   'conflict',
   'missing',
   'invalid',
+  /** Der Datensatz hat Fehler im Kopf: Bis die Datei repariert ist, speichert Minimap nichts daran (E290). */
+  'damaged',
   'busy',
   'offline',
   'signed-out',
@@ -51,6 +53,17 @@ const noteSchema = v.object({
 })
 
 const optionalText = v.nullable(v.string())
+/**
+ * Warum sich am Datensatz nichts speichern lässt: ein Fehler im YAML, ein doppelter Schlüssel, ein zweites Dokument oder
+ * eine Angabe, die beim Schreiben fehlte oder anders dastünde. `folder` nur, wenn die Datei nicht im geöffneten Ordner
+ * liegt, sondern in einer anderen Arbeitskopie.
+ */
+const damageSchema = v.object({
+  kind: v.picklist(['syntax', 'duplicate-key', 'second-document', 'not-kept']),
+  file: v.string(),
+  folder: v.exactOptional(v.string()),
+  line: v.exactOptional(v.number())
+})
 export const pullRequestSchema = v.object({
   id: v.string(),
   title: v.string(),
@@ -77,6 +90,8 @@ export const pullRequestSchema = v.object({
   approvedAt: v.exactOptional(v.nullable(v.number())),
   assignments: v.exactOptional(v.array(v.object({ from: optionalText, to: optionalText, at: v.number() }))),
   local: v.boolean(),
+  /** Nur aus dem gelesenen Datensatz; im gemerkten Stand der Plattform steht es nie. */
+  damage: v.exactOptional(damageSchema),
   /** Letzte bekannte Änderung (ms seit 1970), aus dem Datensatz oder von der Plattform. */
   updatedAt: v.exactOptional(v.number())
 })

@@ -13,6 +13,7 @@ void runMinimapCli({
   cwd: process.cwd(),
   locale: 'de-DE',
   door: agentDoorClient({ file: doorFile }),
+  interactive: process.stdin.isTTY === true,
   serve: hostServe({ env: process.env, program: async () => program, doorFile })
 }).then(({ stdout, stderr, exitCode }) => {
   process.stdout.write(stdout)
