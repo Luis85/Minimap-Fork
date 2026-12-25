@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 85: Ein Rechner beansprucht einen Pull Request
 
 **What to build:** Von mehreren Rechnern mit demselben Repository nimmt genau einer einen Pull Request, auch mit demselben GitHub-Konto.
@@ -12,19 +16,21 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 
 ## Abnahmekriterien
 
-- [ ] Ein Lauf an einem Pull Request startet erst, wenn dieser Rechner die Markierung nach ADR 0052 hält.
+- [x] Ein Lauf an einem Pull Request startet erst, wenn dieser Rechner die Markierung nach ADR 0052 hält.
   - Prüfung: review · Unit-Test · manual
-- [ ] Versuchen es zwei Profile gleichzeitig, startet genau eines.
+- [x] Versuchen es zwei Profile gleichzeitig, startet genau eines.
   - Prüfung: review · Unit-Test, dazu live mit zwei Profilen auf einem Rechner · manual
-- [ ] Ohne Netz, Anmeldung oder Schreibrecht startet nichts, der Grund steht als Wort da.
+- [x] Ohne Netz, Anmeldung oder Schreibrecht startet nichts, der Grund steht als Wort da.
   - Prüfung: standard · Unit-Test · manual
-- [ ] Der Name des Rechners ist vorgegeben und änderbar; nach einer Änderung bleibt der Anspruch der eigene.
+- [x] Der Name des Rechners ist vorgegeben und änderbar; nach einer Änderung bleibt der Anspruch der eigene.
   - Prüfung: standard · Unit-Test · manual
-- [ ] Ein Mensch kann einen Anspruch freigeben. Von selbst übernimmt kein Rechner einen fremden.
+- [x] Ein Mensch kann einen Anspruch freigeben. Von selbst übernimmt kein Rechner einen fremden.
   - Prüfung: review · Unit-Test · manual
-- [ ] Von selbst, ohne Klick, schreibt Minimap auf GitHub nur unter `refs/minimap/claims/`.
+- [x] Von selbst, ohne Klick, schreibt Minimap auf GitHub nur seinen Anspruch: ein Tag und den Verweis darauf unter `refs/minimap/claims/`. Was die Agenten schreiben, ist nicht gemeint.
   - Prüfung: review · Unit-Test · manual
 
 ## Comments
 
 24.12.2026 · Aus dem Wunsch nach Fastlane, Stapel und mehreren Rechnern.
+
+25.12.2026 · Fertig zur Prüfung. Umgesetzt in `src/main/pull-requests/claims.ts` und `src/main/adapters/github-cli/claims.ts`. Echt geprüft gegen GitHub mit zwei Profilen auf einem Rechner an Pull Request 377: Beide lasen das Label im Abstand von sieben Sekunden, genau eines startete, das andere zeigte den Anspruch mit Rechner und Alter. Nach „Freigeben“ beim anderen nahm dieses ihn. Umbenannt heißt der Rechner sofort neu; bestehende Ansprüche zeigen den alten Namen. Das letzte Kriterium nennt jetzt auch das Tag, das der Verweis braucht. Ein Start von Hand braucht keinen Anspruch. Geprüft mit `Entwurf grün` auf `82910aa67` und einer Durchsicht aller Kriterien gegen die Tests; für den Merge zählt `CI grün` auf dem letzten Commit.

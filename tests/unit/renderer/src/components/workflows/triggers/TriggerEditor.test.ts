@@ -167,3 +167,13 @@ it.each([
   expect(wrapper.emitted('change')).toEqual([[{ ...value, owner: '' }]])
   wrapper.unmount()
 })
+
+it('behält am Warteknoten beim Öffnen und Verlassen der Felder die gespeicherten Werte (workflows/75)', async () => {
+  const value = { kind: 'event', event: 'ticket.moved', where: { ticket: { prefix: '.scratch/' }, to: 'gone' } }
+  const { wrapper } = mountWithApp(TriggerEditor, { props: { wait: true, value } })
+  await wrapper.get('[data-trigger=event]').trigger('click')
+  await wrapper.get('[data-trigger=event]').trigger('click')
+  for (const field of wrapper.findAll('[data-where]')) await field.trigger('change')
+  expect(wrapper.emitted('change')).toBeUndefined()
+  wrapper.unmount()
+})

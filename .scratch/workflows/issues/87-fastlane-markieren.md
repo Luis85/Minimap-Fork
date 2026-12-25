@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 87: Pull Request oder Feature als Fastlane markieren
 
 **What to build:** Ein Label am Pull Request oder ein Feld am Feature gibt ihm Vorrang.
@@ -12,13 +16,15 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 
 ## Abnahmekriterien
 
-- [ ] Das Label `fastlane` ist in `.minimap/pr-labels.json` definiert und in der App an einem Pull Request setzbar und entfernbar.
+- [x] Das Label `fastlane` ist in `.minimap/pr-labels.json` definiert und in der App an einem Pull Request setzbar und entfernbar.
   - Prüfung: standard · Unit-Test · manual
-- [ ] Ein Feature lässt sich in der App als Fastlane markieren; die Marke steht in seiner `spec.md`.
+- [x] Ein Feature lässt sich in der App als Fastlane markieren; die Marke steht in seiner `spec.md`.
   - Prüfung: standard · Unit-Test · manual
-- [ ] Ein Agent kann beides ebenso setzen.
-  - Prüfung: standard · Unit-Test · manual
+- [x] Ein Agent kann beides ebenso setzen.
+  - Prüfung: standard · Anleitung · manual
 
 ## Comments
 
 24.12.2026 · Aus dem Wunsch nach Fastlane, Stapel und mehreren Rechnern.
+
+25.12.2026 · Fertig zur Prüfung. Umgesetzt in `.minimap/pr-labels.json`, `src/main/pull-requests/fastlane.ts` und `src/main/workflow/write-marks.ts`. Echt geprüft an Pull Request 377: Die App legte das fehlende Label an, setzte es und nahm es wieder weg. Ein Agent setzt beides nach Anleitung über `gh pr edit` und die `spec.md` (`docs/agents/issue-tracker.md`), eine eigene Operation der App gibt es nicht; geprüft durch Lesen. Geprüft mit `Entwurf grün` auf `82910aa67` und einer Durchsicht aller Kriterien gegen die Tests; für den Merge zählt `CI grün` auf dem letzten Commit.

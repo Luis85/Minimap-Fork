@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 # 74: Unbeaufsichtigter Agentenschritt im Worktree des Pull Requests
 
@@ -15,13 +15,13 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 
 ## Abnahmekriterien
 
-- [ ] Fehlt der Worktree, legt Minimap ihn vom Branch des Pull Requests an; ein vorhandener mit fremden Änderungen bleibt unberührt.
+- [x] Fehlt der Worktree, legt Minimap ihn vom Branch des Pull Requests an; ein vorhandener mit fremden Änderungen bleibt unberührt.
   - Prüfung: review · Unit-Test · manual
-- [ ] Je Pull Request arbeitet höchstens ein schreibender Lauf; ein von anderen beanspruchter startet nichts.
+- [x] Je Pull Request arbeitet höchstens ein schreibender Lauf; ein von anderen beanspruchter startet nichts.
   - Prüfung: review · Unit-Test · manual
-- [ ] Die Session hat nur die beim Einschalten gezeigten Rechte. `gh pr merge` und das Merge-Werkzeug von GitHub sind gesperrt, andere Wege untersagt ihr Auftrag.
+- [x] Die Session hat nur die beim Einschalten gezeigten Rechte. `gh pr merge` und das Merge-Werkzeug von GitHub sind gesperrt, andere Wege untersagen die Aufträge der Vorlagen.
   - Prüfung: review · Unit-Test · manual
-- [ ] Ausschalten startet nichts Neues und lässt laufende Sessions bestehen.
+- [x] Ausschalten startet nichts Neues und lässt laufende Sessions bestehen.
   - Prüfung: standard · Unit-Test · manual
 
 ## Comments
@@ -35,3 +35,5 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 24.12.2026 · Echter Lauf an Pull Request 349: Ohne Worktree legte Minimap ihn vom geholten Stand des Pull Requests an. Einen vorhandenen, den es nicht selbst angelegt hatte, ließ es unberührt und meldete „Der Branch liegt in deinem Worktree hinter GitHub zurück“.
 
 25.12.2026 · Das Kriterium zum Merge ist mit dem Nutzer eingegrenzt. Vorher hieß es „kann nicht mergen“. Gesperrt sind nur zwei Wege; `gh api` oder ein Push auf den Zielbranch blieben technisch möglich, und weitere Sperren einzelner Befehle ließen sich ebenso umgehen. Den sicheren Schutz geben die Regeln des Zielbranches auf GitHub.
+
+25.12.2026 · Fertig zur Prüfung. Das Verbot im Auftrag gilt für die drei Vorlagen; ein eigener Autopilot sendet nur den Text des Nutzers. „Höchstens ein schreibender Lauf“ gilt für Starts durch Ereignisse, ein Start von Hand braucht keinen Anspruch. Im Betrieb muss der geöffnete Ordner der Hauptordner des Repos sein; ist er selbst ein Worktree, steht das jetzt als eigener Grund da (`871a779e9`). Geprüft mit `Entwurf grün` auf `82910aa67` und einer Durchsicht aller Kriterien gegen die Tests; für den Merge zählt `CI grün` auf dem letzten Commit.

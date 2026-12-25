@@ -91,7 +91,8 @@ describe('Ohne Zeilen', () => {
     ['Leer', { github: on }],
     ['Wird gelesen …', { github: { on: true, at: null }, stands: [stand({ repository: undefined })] }],
     ['GitHub · offline', { github: { ...on, reason: 'offline' } }],
-    ['GitHub · nicht angemeldet', { github: { ...on, reason: 'signed-out' } }]
+    ['GitHub · nicht angemeldet', { github: { ...on, reason: 'signed-out' } }],
+    ['GitHub · Anfragegrenze erreicht', { github: { ...on, reason: 'rate-limit' } }]
   ])('steht „%s“', async (word, world) => {
     const { wrapper } = await show(world)
     expect(wrapper.get('.empty').text()).toBe(word)
@@ -200,6 +201,21 @@ describe('Fastlane', () => {
     await flushPromises()
     expect(control.attributes('disabled')).toBeUndefined()
     expect(wrapper.get('[role=alert]').text()).toBe('PR 352 · Berechtigung fehlt.')
+  })
+
+  it('steht nach dem Aufheben aus, sobald der neue Stand da ist', async () => {
+    const { api, wrapper } = await show({
+      works: [work(352, 'running')],
+      stands: [stand({ fastlane: ['org/demo#352'] })]
+    })
+    api.answer(pullRequests.setFastlane, () => ({ value: null }))
+    const control = wrapper.get('[role=switch]')
+    expect(control.attributes('aria-checked')).toBe('true')
+    await control.trigger('click')
+    api.emit('pullRequests.claimsChanged', [stand({})])
+    await flushPromises()
+    expect(control.attributes('aria-checked')).toBe('false')
+    expect(wrapper.find('[role=alert]').exists()).toBe(false)
   })
 
   it('eines Features hebt der Schalter in seiner Datei auf', async () => {

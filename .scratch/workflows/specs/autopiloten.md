@@ -61,6 +61,7 @@ Vom Nutzer am 24.12.2026 entschieden (Fastlane und mehrere Rechner):
 22. Wartet der Pull Request der Fastlane auf einen Menschen, geht die angehaltene Arbeit weiter. Nimmt ein Autopilot ihn wieder auf, hält sie erneut an.
 23. Ein Feature der Fastlane gilt als abgenommen, wenn alle seine Tickets in der Prüfspalte stehen.
 24. Die Vorlage „Review“ prüft streng nach `DEFINITION_OF_DONE.md`: Liegt der Branch hinter seiner Basis, geht der Pull Request zurück in den Entwurf.
+25. Gesperrt sind `gh pr merge` und das Merge-Werkzeug von GitHub; andere Wege untersagen die Aufträge der Vorlagen. Den sicheren Schutz geben die Regeln des Zielbranches.
 
 ## Reihenfolge
 

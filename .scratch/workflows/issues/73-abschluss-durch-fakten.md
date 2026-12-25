@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 # 73: Agentenschritt endet durch geprüfte Fakten
 
@@ -15,11 +15,11 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 
 ## Abnahmekriterien
 
-- [ ] Die Bedingung wird am Pull Request und am aktuellen Commit geprüft, nie aus dem Text des Agenten gelesen.
+- [x] Die Bedingung wird am Pull Request und am aktuellen Commit geprüft, nie aus dem Text des Agenten gelesen.
   - Prüfung: review · Unit-Test · manual
-- [ ] Endet die Session ohne erfüllte Bedingung oder läuft die Frist ab, wartet der Lauf mit „braucht dich“.
+- [x] Endet die Session ohne erfüllte Bedingung oder läuft die Frist ab, wartet der Lauf mit „braucht dich“.
   - Prüfung: standard · Unit-Test · manual
-- [ ] Nach einem Neustart der App wird weiter geprüft, ohne den Auftrag erneut zu senden.
+- [x] Nach einem Neustart der App wird weiter geprüft, ohne den Auftrag erneut zu senden.
   - Prüfung: review · Unit-Test · manual
 
 ## Comments
@@ -27,3 +27,5 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 23.12.2026 · Aus dem Wunsch nach mehreren Autopiloten je Projekt.
 
 23.12.2026 · Gebaut (932e6d34c bis zu diesem Commit), Prüfung am Ende. Ein Promptschritt endet mit Bestätigung oder mit geprüften Bedingungen (CI grün, Entwurfsstatus, Label, Review, neuer Pull Request) und Frist; die Regel für Sessionende, Frist und Neustart steht in `docs/workflows.md` und in `src/main/workflows/triggers/facts-wait.ts`. Belegt durch Unit-Tests mit einem Ersatz für GitHub. Offen: die Prüfung an einem echten Pull Request in der laufenden App (`manual` bei jedem Kriterium).
+
+25.12.2026 · Fertig zur Prüfung. Echt gelaufen an Pull Request 349: „Umsetzen“ endete durch geprüfte Bedingungen. Läuft nach dem Ende der Session nur noch die CI, „braucht dich“ der Lauf erst bei Fehlschlag oder Frist. Geprüft mit `Entwurf grün` auf `82910aa67` und einer Durchsicht aller Kriterien gegen die Tests; für den Merge zählt `CI grün` auf dem letzten Commit.

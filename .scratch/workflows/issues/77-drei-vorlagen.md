@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 # 77: Vorlagen „Umsetzen“, „Review“ und „Retro“
 
@@ -15,13 +15,13 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 
 ## Abnahmekriterien
 
-- [ ] Die Kette von `ready-for-dev` bis `done` läuft im Test mit gestelltem GitHub ohne Klick, nach dem Merge entsteht der Entwurf der Retro. Jeder Teil lief einmal echt.
+- [x] Die Kette von `ready-for-dev` bis `done` läuft im Test mit gestelltem GitHub ohne Klick, nach dem Merge entsteht der Entwurf der Retro. Jeder Teil lief einmal echt.
   - Prüfung: review · Lauf mit gestelltem GitHub, danach einmal echt · manual
-- [ ] Ein Befund im Review führt zurück in den Entwurf mit Kommentar und „braucht dich“, ohne neuen Start.
+- [x] Ein Befund im Review führt zurück in den Entwurf mit Kommentar und „braucht dich“, ohne neuen Start.
   - Prüfung: standard · Unit-Test · manual
-- [ ] Der Pull Request der Retro löst keine weitere Retro aus.
+- [x] Der Pull Request der Retro löst keine weitere Retro aus.
   - Prüfung: standard · Unit-Test · manual
-- [ ] Keine Vorlage enthält einen Schritt, der mergt oder Tickets schließt, und jeder Auftrag untersagt beides.
+- [x] Keine Vorlage enthält einen Schritt, der mergt oder Tickets schließt, und jeder Auftrag untersagt beides.
   - Prüfung: review · Unit-Test · manual
 
 ## Comments
@@ -35,3 +35,5 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 24.12.2026 · Dass die Retro keine weitere auslöst, belegt nur der Unit-Test: Im echten Lauf hörte „Retro“ allein auf den Branch von Pull Request 349.
 
 25.12.2026 · Zwei Kriterien sind mit dem Nutzer eingegrenzt. Die Kette in einem Zug mit echten Agenten ist nicht belegt: Claude Code ist auf diesem Rechner zurzeit nicht nutzbar, und der Lauf an Pull Request 349 brauchte einen Klick auf „Wiederholen“. Zum Merge gilt dieselbe Grenze wie in [74](74-unbeaufsichtigter-agentenschritt.md).
+
+25.12.2026 · Fertig zur Prüfung. Alle Kriterien in der eingegrenzten Fassung belegt; die Belege stehen oben und in `tests/unit/main/app/pull-request-autopilot/chain.test.ts`. Geprüft mit `Entwurf grün` auf `82910aa67` und einer Durchsicht aller Kriterien gegen die Tests; für den Merge zählt `CI grün` auf dem letzten Commit.

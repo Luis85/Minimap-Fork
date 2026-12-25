@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 84: Lauf anhalten und in derselben Session fortsetzen
 
 **What to build:** Minimap hält einen Lauf eines Autopiloten mitten in der Arbeit an und setzt ihn später ohne Klick in derselben Session fort.
@@ -12,15 +16,15 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 
 ## Abnahmekriterien
 
-- [ ] Anhalten pausiert zuerst den Lauf, speichert den Halt und beendet dann die Session; der Worktree bleibt unverändert.
+- [x] Anhalten pausiert zuerst den Lauf, speichert den Halt und beendet dann die Session; der Worktree bleibt unverändert.
   - Prüfung: review · Unit-Test · manual
-- [ ] Fortsetzen weckt dieselbe Session mit ihren Rechten und einem Auftrag, der zuerst den Stand des Worktrees prüfen lässt. Nie schreiben zwei Prozesse in eine Session.
-  - Prüfung: review · Unit-Test, dazu live mit laufendem Subagenten und mitten in einem Merge · manual
-- [ ] Der Halt übersteht einen Neustart der App. Von Hand Pausiertes wird nicht geweckt.
+- [x] Fortsetzen weckt dieselbe Session mit ihren Rechten und einem Auftrag, der zuerst den Stand des Worktrees prüfen lässt. Nie schreiben zwei Prozesse in eine Session.
+  - Prüfung: review · Unit-Test, dazu einmal von Hand mit laufendem Subagenten und mitten in einem Merge · manual
+- [x] Der Halt übersteht einen Neustart der App. Von Hand Pausiertes wird nicht geweckt.
   - Prüfung: review · Unit-Test · manual
-- [ ] Fristen verschieben sich um die Dauer des Halts.
+- [x] Fristen verschieben sich um die Dauer des Halts.
   - Prüfung: standard · Unit-Test · manual
-- [ ] Scheitert Beenden oder Fortsetzen, „braucht dich“ der Lauf und nennt den Grund.
+- [x] Scheitert Beenden oder Fortsetzen, „braucht dich“ der Lauf und nennt den Grund.
   - Prüfung: standard · Unit-Test · manual
 
 ## Comments
@@ -35,3 +39,5 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 - Geweckt wurde dieselbe Session mit ihren gespeicherten Rechten. Sie prüfte zuerst `git status`, löste den Konflikt und schloss den Merge ab; der Merge begann nur einmal.
 - Schwäche: Sie nahm die Meldung ihres abgebrochenen Subagenten als Ergebnis. Der Auftrag sagt jetzt, dass solche Meldungen nur den Abbruch nennen. Mit dem neuen Text ist nicht erneut geprobt.
 - Offen: derselbe Weg durch die App, mit Ticket 88.
+
+25.12.2026 · Fertig zur Prüfung. Der Prüfweg zum Wecken ist mit dem Nutzer eingegrenzt: Durch die App ist es nur mit gestellten Sessions geprüft, der geänderte Auftrag nicht erneut echt. Minimap gibt beim Wecken keine Rechte mit; die Session behält ihre gespeicherten. Geprüft mit `Entwurf grün` auf `82910aa67` und einer Durchsicht aller Kriterien gegen die Tests; für den Merge zählt `CI grün` auf dem letzten Commit.

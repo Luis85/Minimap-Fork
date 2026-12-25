@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 # 72: Daten des Ereignisses als Eingaben des Laufs
 
@@ -15,11 +15,11 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 
 ## Abnahmekriterien
 
-- [ ] Eine Pflichteingabe, die der Auslöser liefert, verhindert die Aktivierung nicht mehr; jede andere weiterhin.
+- [x] Eine Pflichteingabe, die der Auslöser liefert, verhindert die Aktivierung nicht mehr; jede andere weiterhin.
   - Prüfung: standard · Unit-Test · manual
-- [ ] Eine Eingabe nimmt nur ein Feld mit passendem Typ; „Prüfen“ meldet andere.
+- [x] Eine Eingabe nimmt nur ein Feld mit passendem Typ; „Prüfen“ meldet andere.
   - Prüfung: standard · Unit-Test · manual
-- [ ] Nachgeholte Ereignisse liefern dieselben Eingaben wie sofort empfangene.
+- [x] Nachgeholte Ereignisse liefern dieselben Eingaben wie sofort empfangene.
   - Prüfung: standard · Unit-Test · manual
 
 ## Comments
@@ -27,3 +27,5 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 23.12.2026 · Aus dem Wunsch nach mehreren Autopiloten je Projekt.
 
 23.12.2026 · Gebaut (491f13432 bis c727e36d6), Prüfung am Ende. Umgerechnet wird nichts: Die Nummer eines Pull Requests ist Text und passt nur in ein Textfeld. Fehlt beim Start ein nötiger Wert oder passt er nicht, setzt die Aktivierung mit `event-inputs` aus.
+
+25.12.2026 · Fertig zur Prüfung. Echt gelaufen an Pull Request 349: Nummer und Branch kamen aus dem Ereignis. Geprüft mit `Entwurf grün` auf `82910aa67` und einer Durchsicht aller Kriterien gegen die Tests; für den Merge zählt `CI grün` auf dem letzten Commit.

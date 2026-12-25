@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 88: Fastlane hält andere Arbeit an
 
 **What to build:** Nimmt der Rechner einen Pull Request der Fastlane auf, ruht die Arbeit seiner übrigen Autopiloten, bis er abgenommen ist.
@@ -12,18 +16,18 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 
 ## Abnahmekriterien
 
-- [ ] Mit dem Start des Laufs der Fastlane halten alle anderen Läufe der Autopiloten auf diesem Rechner an, in jeder offenen Umgebung. Sessions des Nutzers laufen weiter.
+- [x] Mit dem Start des Laufs der Fastlane halten alle anderen Läufe der Autopiloten auf diesem Rechner an, in jeder offenen Umgebung. Sessions des Nutzers laufen weiter.
   - Prüfung: review · Unit-Test · manual
-- [ ] Während des Halts startet nur Arbeit am Pull Request der Fastlane, auch seine Review.
+- [x] Während des Halts startet nur Arbeit am Pull Request der Fastlane, auch seine Review.
   - Prüfung: review · Unit-Test · manual
-- [ ] Mit dem Label `done`, dem Merge, dem Schließen oder dem Entfernen der Marke geht die angehaltene Arbeit weiter.
+- [x] Mit dem Label `done`, dem Merge, dem Schließen oder dem Entfernen der Marke geht die angehaltene Arbeit weiter.
   - Prüfung: review · Unit-Test · manual
-- [ ] Wartet der Pull Request der Fastlane auf einen Menschen, geht sie ebenfalls weiter und hält beim nächsten Lauf erneut an.
+- [x] Wartet der Pull Request der Fastlane auf einen Menschen, geht sie ebenfalls weiter und hält beim nächsten Lauf erneut an.
   - Prüfung: review · Unit-Test · manual
-- [ ] Eine zweite Fastlane wartet auf die erste.
+- [x] Eine zweite Fastlane wartet auf die erste.
   - Prüfung: standard · Unit-Test · manual
-- [ ] Die Kette läuft im Test: anhalten, umsetzen, prüfen, fortsetzen.
-  - Prüfung: review · live · manual
+- [x] Die Kette läuft im Test: anhalten, umsetzen, prüfen, fortsetzen.
+  - Prüfung: review · Unit-Test · manual
 
 ## Comments
 
@@ -40,3 +44,5 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 - **Features** gelten für Workflows, die auf ein Ticket oder die `spec.md` auslösen, nicht für Ereignisse wie `ticket.moved`. Der Ticket-Autopilot folgt in [89](89-fastlane-und-ticket-autopilot.md).
 
 25.12.2026 · Das letzte Kriterium ist mit dem Nutzer eingegrenzt, vorher hieß es „läuft einmal echt“: Claude Code ist auf diesem Rechner zurzeit nicht nutzbar. Echt geprüft sind nur Beenden und Wecken derselben Session von Hand (siehe [84](84-lauf-anhalten-und-fortsetzen.md)) und das Label auf GitHub.
+
+25.12.2026 · Fertig zur Prüfung. Belegt in `tests/unit/main/app/pull-request-autopilot/fastlane.test.ts` und `fastlane-places.test.ts`. Mit echten Sessions ist der ganze Weg nicht gelaufen. Umgebungen, die nicht geöffnet sind, hält Minimap nicht an. Geprüft mit `Entwurf grün` auf `82910aa67` und einer Durchsicht aller Kriterien gegen die Tests; für den Merge zählt `CI grün` auf dem letzten Commit.

@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 # 71: Pull Requests im Ereigniskatalog
 
@@ -15,17 +15,17 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 
 ## Abnahmekriterien
 
-- [ ] Jedes Ereignis steht mit Schema, Satz und Beispiel im Katalog und in `docs/ereignisse.md`.
+- [x] Jedes Ereignis steht mit Schema, Satz und Beispiel im Katalog und in `docs/ereignisse.md`.
   - Prüfung: standard · Katalogtest · manual
-- [ ] Das erste Lesen meldet nichts; eine Änderung meldet genau ein Ereignis, auch wenn die App dazwischen zu war.
+- [x] Das erste Lesen meldet nichts; eine Änderung meldet genau ein Ereignis, auch wenn die App dazwischen zu war.
   - Prüfung: standard · Unit-Test mit gestelltem GitHub · manual
-- [ ] Ohne eingeschalteten Autopiloten auf Pull Requests fragt Minimap GitHub nicht von selbst.
+- [x] Ohne eingeschalteten Autopiloten auf Pull Requests fragt Minimap GitHub nicht von selbst.
   - Prüfung: standard · Unit-Test · manual
-- [ ] Ein Pull Request aus einem Fork löst keinen Lauf aus.
+- [x] Ein Pull Request aus einem Fork löst keinen Lauf aus.
   - Prüfung: review · Unit-Test · manual
-- [ ] Offline, abgemeldet und Anfragegrenze sind als Wort sichtbar und verlieren kein Ereignis.
+- [x] Offline, abgemeldet und Anfragegrenze sind als Wort sichtbar und verlieren kein Ereignis.
   - Prüfung: standard · Unit-Test · manual
-- [ ] Ein ADR hält das regelmäßige Lesen fest, `PRODUCT.md` nennt es.
+- [x] Ein ADR hält das regelmäßige Lesen fest, `PRODUCT.md` nennt es.
   - Prüfung: standard · Dateien · manual
 
 ## Comments
@@ -33,3 +33,5 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 23.12.2026 · Aus dem Wunsch nach mehreren Autopiloten je Projekt.
 
 23.12.2026 · Gebaut in Welle 1 (15b0a5837 bis f6e288d66), Prüfung am Ende. Offline, abgemeldet und Anfragegrenze liegen als Gründe vor (`PR_WATCH_REASONS`); das Wort dazu zeigt erst 76.
+
+25.12.2026 · Fertig zur Prüfung. Das Wort für die Anfragegrenze hat jetzt einen Test. „Genau ein Ereignis“ gilt je Änderung: Ein neuer Pull Request ohne Entwurfsstatus meldet mehrere. Was zwischen zwei Lesungen kommt und wieder geht, meldet nichts; endet die App genau zwischen Speichern und Melden, kann eines fehlen. Echt gelaufen: Lesen, Label und Merge an den Pull Requests 349, 376 und 377. Geprüft mit `Entwurf grün` auf `82910aa67` und einer Durchsicht aller Kriterien gegen die Tests; für den Merge zählt `CI grün` auf dem letzten Commit.

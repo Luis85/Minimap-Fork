@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 89: Fastlane und Ticket-Autopilot
 
 **What to build:** Der Ticket-Autopilot hält für eine Fastlane an und arbeitet ein Feature der Fastlane zuerst ab.
@@ -12,11 +16,11 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 
 ## Abnahmekriterien
 
-- [ ] Eine angehaltene Session eines Tickets gilt nicht als hängengeblieben und läuft danach weiter.
+- [x] Eine angehaltene Session eines Tickets gilt nicht als hängengeblieben und läuft danach weiter.
   - Prüfung: review · Unit-Test · manual
-- [ ] Tickets eines Features der Fastlane kommen zuerst; solange eines davon in Arbeit ist, ruht die übrige Arbeit.
+- [x] Tickets eines Features der Fastlane kommen zuerst; solange eines davon in Arbeit ist, ruht die übrige Arbeit.
   - Prüfung: review · Unit-Test · manual
-- [ ] Stehen alle Tickets des Features in der Prüfspalte, geht sie weiter; ebenso, wenn keines mehr ohne Menschen weiterkommt.
+- [x] Stehen alle Tickets des Features in der Prüfspalte, geht sie weiter; ebenso, wenn keines mehr ohne Menschen weiterkommt.
   - Prüfung: review · Unit-Test · manual
 
 ## Comments
@@ -35,3 +39,5 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 - **Ende:** Kann an der Fastlane noch ein Ticket starten, gilt die Lücke von 30 Minuten, auch wenn ein anderes auf einen Menschen wartet; sonst die zwei Minuten aus 88.
 - **Plätze:** Für ein Ticket der Fastlane zählt nur Arbeit an ihr. Kurz darüber hinaus arbeiten Sessions, bis die übrigen beendet sind.
 - **Lücken:** `minimap autopilot` kennt keine Fastlane. Einen Pull Request mit Fastlane erkennt der Ticket-Autopilot nur, wenn Minimap GitHub für die Umgebung liest. Das Wort am Lauf bleibt während des Halts „läuft“, bis [90](90-ansicht-stapel-und-fastlane.md) ihn zeigt.
+
+25.12.2026 · Fertig zur Prüfung. Belegt in `tests/unit/main/autopilot/` und `tests/unit/main/app/ticket-fastlane.test.ts`. Mit echten Sessions nicht gelaufen. Geprüft mit `Entwurf grün` auf `82910aa67` und einer Durchsicht aller Kriterien gegen die Tests; für den Merge zählt `CI grün` auf dem letzten Commit.

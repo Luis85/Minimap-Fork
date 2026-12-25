@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 # 76: Ansicht „Autopiloten“
 
@@ -15,13 +15,13 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 
 ## Abnahmekriterien
 
-- [ ] Vom leeren Zustand ist eine Vorlage mit zwei Klicks eingeschaltet; der Dialog zeigt vorher Bedingungen und Rechte.
+- [x] Vom leeren Zustand ist eine Vorlage mit zwei Klicks eingeschaltet; der Dialog zeigt vorher Bedingungen und Rechte.
   - Prüfung: standard · E2E-Journey · manual
-- [ ] Zwei Autopiloten laufen unabhängig nebeneinander; ein Schalter ändert nur den eigenen.
+- [x] Zwei Autopiloten laufen unabhängig nebeneinander; ein Schalter ändert nur den eigenen.
   - Prüfung: standard · Komponententest · manual
-- [ ] Geänderte Fassung oder mehr Rechte schalten aus, bis ein Mensch zustimmt.
+- [x] Geänderte Fassung oder mehr Rechte schalten aus, bis ein Mensch zustimmt.
   - Prüfung: review · Unit-Test · manual
-- [ ] Die Ansicht entspricht dem abgenommenen Entwurf.
+- [x] Die Ansicht entspricht dem abgenommenen Entwurf.
   - Prüfung: review · Bildvergleich · manual
 
 ## Comments
@@ -29,3 +29,5 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 23.12.2026 · Aus dem Wunsch nach mehreren Autopiloten je Projekt.
 
 23.12.2026 · Gebaut (63d6123cf bis zu diesem Commit), Prüfung am Ende. Reiter, Dialog, Ereigniswahl mit Labels aus `.minimap/pr-labels.json`, Einschalten und Ausschalten in der laufenden App durchgespielt; E2E-Job 14 mit 5 von 5 Fällen grün. Ein erster Lauf scheiterte bei „Ablauf als Skill speichern“ am Start von Electron (30 s, unter Last), die Wiederholung ohne Last nicht. Offen: Vorlagen kommen mit 77, „Fertig, wenn“ mit 73, „Gleichzeitig“ mit 74; Vergleich mit dem Entwurf bei 1280 und 1030 px am Ende.
+
+25.12.2026 · Fertig zur Prüfung. Bildvergleich: Die Ansicht in der echten App (Fensterbreite 1200 px, im Projekt, mit laufendem, wartendem und blockiertem Lauf) entspricht dem Entwurf in Aufbau, Reihenfolge und Wörtern. Schmalere Breiten sind nur im Clickdummy mit denselben Komponenten angesehen. Bekannt: In einem großen Projekt dauert das Einschalten einer Vorlage 1 bis gut 2 Minuten. Geprüft mit `Entwurf grün` auf `82910aa67` und einer Durchsicht aller Kriterien gegen die Tests; für den Merge zählt `CI grün` auf dem letzten Commit.

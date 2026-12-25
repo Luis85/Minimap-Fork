@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 # 78: Agent schlägt einen Autopiloten vor
 
@@ -15,11 +15,11 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 
 ## Abnahmekriterien
 
-- [ ] Der Agent kann Ereignisse, Vorlagen und Autopiloten lesen und einen Vorschlag anlegen, ändern und zurückziehen.
+- [x] Der Agent kann Ereignisse, Vorlagen und Autopiloten lesen und einen Vorschlag anlegen, ändern und zurückziehen.
   - Prüfung: standard · Katalogtest · manual
-- [ ] Es gibt keine Operation zum Einschalten oder zum Erweitern von Rechten.
+- [x] Es gibt keine Operation zum Einschalten oder zum Erweitern von Rechten.
   - Prüfung: review · Katalogtest · manual
-- [ ] Der Vorschlag zeigt in der Ansicht den Namen des Agenten und wirkt erst nach „Einschalten“.
+- [x] Der Vorschlag zeigt in der Ansicht den Namen des Agenten und wirkt erst nach „Einschalten“.
   - Prüfung: standard · Komponententest · manual
 
 ## Comments
@@ -27,3 +27,5 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 23.12.2026 · Aus dem Wunsch nach mehreren Autopiloten je Projekt.
 
 24.12.2026 · Gebaut: vier Operationen `autopilots.*`, Vorschlag in der Ansicht mit „Prüfen“ und „Verwerfen“, eingeschaltet wird nur im Dialog. Offen: CI, Blick in der echten App und mit einem echten Agenten, Review.
+
+25.12.2026 · Fertig zur Prüfung. Belegt durch Tests. Mit einem echten Agenten ist der Vorschlag nicht probiert, weil Claude Code auf diesem Rechner zurzeit nicht nutzbar ist. Vorschlagen lassen sich nur Auslöser durch Ereignisse. Geprüft mit `Entwurf grün` auf `82910aa67` und einer Durchsicht aller Kriterien gegen die Tests; für den Merge zählt `CI grün` auf dem letzten Commit.
