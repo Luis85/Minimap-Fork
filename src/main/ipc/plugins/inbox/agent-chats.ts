@@ -12,8 +12,8 @@
  *   Antwortete inzwischen ein Profil des Projekts unter seiner Adresse, bleibt es bei dessen Antwort. Wessen eine ist,
  *   sagt das Journal der Veröffentlichungen, nicht der Agent.
  * - **Pause:** Pausen und Notstopp kommen aus der Zustellung der Inbox (`read`, `observe`); der Agent hält sich daran,
- *   auch an eine Pause unter seiner Kennung, obwohl ihm die Oberfläche keine anbietet. Ein Notstopp gilt sofort; bis
- *   seine Pause gespeichert ist, hält die Sperre im Speicher (`stopping`).
+ *   auch an eine Pause unter seiner Kennung; die Oberfläche bietet ihm keine an, hebt eine bestehende aber auf. Ein
+ *   Notstopp gilt sofort; bis seine Pause gespeichert ist, hält die Sperre im Speicher (`stopping`).
  * - **Ganz:** Was nicht in eine Datei der Inbox passt, geht in mehreren Nachrichten in den Chat (`partsOf`).
  */
 import type { InboxMessage } from '../../../../shared/agent-inbox/model'
