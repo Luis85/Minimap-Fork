@@ -1,0 +1,96 @@
+{
+  "updated": "2026-12-25T15:02:54Z",
+  "state": "arbeitet",
+  "doing": "holt die Whiteboards aus dem Hauptprojekt in den App-Rahmen und lässt das Fenster dieselbe Tür benutzen wie die Agenten",
+  "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
+  "packages": [
+    {
+      "id": "rahmen-1",
+      "started": true,
+      "commit": "68afc9ecd",
+      "tickets": [
+        {
+          "id": "oberflaechen-architektur/03",
+          "file": ".scratch/oberflaechen-architektur/issues/03-terminals-store-platzieren-abtrennen.md",
+          "merges": []
+        },
+        {
+          "id": "oberflaechen-architektur/04",
+          "file": ".scratch/oberflaechen-architektur/issues/04-abfragen-aus-main-view-loesen.md",
+          "merges": []
+        },
+        {
+          "id": "oberflaechen-architektur/07",
+          "file": ".scratch/oberflaechen-architektur/issues/07-zugdaten-in-den-rahmen.md",
+          "merges": []
+        },
+        {
+          "id": "oberflaechen-architektur/16",
+          "file": ".scratch/oberflaechen-architektur/issues/16-liste-rahmen-und-gemeinsam.md",
+          "merges": []
+        },
+        {
+          "id": "oberflaechen-architektur/17",
+          "file": ".scratch/oberflaechen-architektur/issues/17-zone-des-rahmens-mit-erlaubnisliste.md",
+          "merges": []
+        },
+        {
+          "id": "oberflaechen-architektur/18",
+          "file": ".scratch/oberflaechen-architektur/issues/18-importeure-der-rahmen-stores.md",
+          "merges": []
+        },
+        {
+          "id": "oberflaechen-architektur/19",
+          "file": ".scratch/oberflaechen-architektur/issues/19-module-des-rahmens-aus-fachordnern.md",
+          "merges": []
+        },
+        {
+          "id": "oberflaechen-architektur/20",
+          "file": ".scratch/oberflaechen-architektur/issues/20-fachdateien-ohne-region-aus-dem-rahmen.md",
+          "merges": []
+        },
+        {
+          "id": "oberflaechen-architektur/73",
+          "file": ".scratch/oberflaechen-architektur/issues/73-regel-fuer-die-ansage-von-fehlern.md",
+          "merges": []
+        },
+        {
+          "id": "oberflaechen-architektur/74",
+          "file": ".scratch/oberflaechen-architektur/issues/74-return-focus-als-vorgabe.md",
+          "merges": []
+        },
+        {
+          "id": "oberflaechen-architektur/75",
+          "file": ".scratch/oberflaechen-architektur/issues/75-loadingnotice-ins-rezept.md",
+          "merges": []
+        }
+      ]
+    },
+    {
+      "id": "rahmen-main",
+      "title": "App-Rahmen: #333, #351 und #79 aus dem Hauptprojekt",
+      "started": true
+    },
+    {
+      "id": "fenster-tuer",
+      "title": "Das Fenster ruft Operationen durch dieselbe Tür wie Agenten",
+      "started": true,
+      "tickets": [
+        {
+          "id": "agenten-zugriff/43",
+          "file": ".scratch/agenten-zugriff/issues/43-das-fenster-ruft-operationen-durch-das-tor-art-owner.md",
+          "merges": []
+        }
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "CALM-1",
+      "state": "geliefert",
+      "branch": "pr-369/paket-calm-1",
+      "commit": "3cb62b8ef"
+    }
+  ],
+  "questions": []
+}
