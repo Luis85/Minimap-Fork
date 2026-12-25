@@ -1,4 +1,4 @@
-/** Beenden nur, wenn es nichts zu fragen gibt: für den Kern ohne Fenster (agenten-zugriff/32). */
+/** Beenden im Kern ohne Fenster (agenten-zugriff/32, 33): ohne Rückfrage, und wer ein fremdes Beenden übernimmt. */
 import { expect, it, vi } from 'vitest'
 import { setup } from './quit-flow.testutil'
 
@@ -6,26 +6,34 @@ const step = (log: string[]) => [{ name: 'Schritt', run: () => void log.push('Sc
 
 it('ist nichts offen, laufen die Schritte ohne Rückfrage', () => {
   const { flow, options, quitted, log } = setup(step, undefined, () => true)
-  expect(flow.requestIfQuiet()).toBe(true)
+  flow.end()
   expect(quitted()).toBe(true)
   expect(log).toContain('Schritt')
   expect(options.ask).not.toHaveBeenCalled()
-  expect(flow.requestIfQuiet()).toBe(true)
 })
 
-it('ist etwas offen, geschieht nichts, auch keine Rückfrage', () => {
-  const { flow, options, app } = setup(step)
-  expect(flow.requestIfQuiet()).toBe(false)
-  expect(app.quit).not.toHaveBeenCalled()
+it('ist etwas offen, laufen die Schritte trotzdem, und niemand fragt', () => {
+  const { flow, options, quitted, log } = setup(step)
+  Object.assign(options, { takes: () => true })
+  flow.end()
+  expect(quitted()).toBe(true)
+  expect(log).toContain('Schritt')
   expect(options.ask).not.toHaveBeenCalled()
+  expect(options.sessionEnds).not.toHaveBeenCalled()
 })
 
-it('läuft schon eine Rückfrage, etwa aus einem Fenster, bleibt sie die eine', () => {
-  const { flow, options, requestQuit, app } = setup(step, () => new Promise(() => {}))
+it('überholt eine offene Rückfrage; ihre Antwort gilt nicht mehr, und die Schritte laufen einmal', async () => {
+  let answer: (allowed: boolean) => void = () => {}
+  const { flow, options, requestQuit, quitted, log } = setup(step, () => new Promise((resolve) => (answer = resolve)))
   requestQuit()
-  expect(flow.requestIfQuiet()).toBe(false)
-  expect(app.quit).not.toHaveBeenCalled()
   expect(options.ask).toHaveBeenCalledOnce()
+  flow.end()
+  expect(options.sessionEnds).toHaveBeenCalledOnce()
+  expect(quitted()).toBe(true)
+  answer(true)
+  await Promise.resolve()
+  flow.end()
+  expect(log.filter((line) => line === 'Schritt')).toHaveLength(1)
 })
 
 it('übernimmt ein anderer das Beenden, hält der Ablauf es an, fragt nicht und bleibt bereit', () => {
@@ -43,7 +51,19 @@ it('übernimmt ein anderer das Beenden, hält der Ablauf es an, fragt nicht und 
   expect(takes).toHaveBeenLastCalledWith(false)
   expect(options.ask).not.toHaveBeenCalled()
   // Das eigene Beenden ist schon beschlossen, wenn Electron es meldet.
-  options.quiet.mockReturnValue(true)
-  expect(flow.requestIfQuiet()).toBe(true)
+  flow.end()
   expect(quitted()).toBe(true)
+})
+
+it('„Beenden“ in der App, etwa im Tray, fragt wie immer; danach übernimmt der Kern wieder', async () => {
+  const { flow, options, requestQuit } = setup(step, async () => false)
+  const takes = vi.fn(() => true)
+  Object.assign(options, { takes })
+  flow.request()
+  expect(takes).not.toHaveBeenCalled()
+  await vi.waitFor(() => expect(options.cancelled).toHaveBeenCalledOnce())
+  expect(options.ask).toHaveBeenCalledOnce()
+  requestQuit()
+  expect(takes).toHaveBeenCalledOnce()
+  expect(options.ask).toHaveBeenCalledOnce()
 })

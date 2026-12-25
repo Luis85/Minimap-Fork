@@ -73,7 +73,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       ecsModel: core.contributions.ecsModel,
       log,
       door,
-      ...(serve && { doorChanged: (state) => serve.doorChanged(state) })
+      ...(serve && { doorChanged: (state) => serve.doorChanged(state), stop: (gone) => serve.stopAsked(gone) })
     }
   )
   late.bind({ agentApi })

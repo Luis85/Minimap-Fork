@@ -73,8 +73,8 @@ describe('minimap serve', () => {
     await launched()
     line(ready)
     signals.emit('SIGINT')
-    line(coreEventLine({ event: 'busy' }))
-    expect(said.at(-1)).toBe('err Es läuft noch etwas, der Kern läuft weiter\n')
+    line(coreEventLine({ event: 'busy', reason: 'session-running' }))
+    expect(said.at(-1)).toBe('err Kern läuft weiter: eine Session läuft. Noch einmal Strg+C beendet ihn trotzdem\n')
     signals.emit('SIGTERM')
     expect(sent).toEqual(['stop', 'stop'])
     ended({ code: 0, errors: '' })
@@ -108,6 +108,45 @@ describe('minimap serve', () => {
     await launched()
     ended({ code: 0, errors: '' })
     expect(await done).toMatchObject({ stdout: 'Kern läuft schon\n', exitCode: 0 })
+  })
+
+  it('startet der andere Kern noch, wartet der Befehl auf dessen Tür, statt zu scheitern (SERVE-3)', async () => {
+    let asked = 0
+    const door: AgentDoorClient = { ask: async () => (++asked < 5 ? { reason: 'app-not-running' } : { reply: {} }) }
+    const { run, launch, launched, ended } = setup({ door })
+    const done = run()
+    await launched()
+    ended({ code: 0, errors: '' })
+    expect(await done).toEqual({ stdout: 'Kern läuft schon\n', stderr: '', exitCode: 0 })
+    expect(launch).toHaveBeenCalledOnce()
+  })
+
+  it('endet der andere Kern gerade, startet der Befehl danach selbst', async () => {
+    vi.useFakeTimers()
+    const { run, launch, said } = setup()
+    const core = (code: number) => ({ send: () => {}, kill: () => {}, ended: Promise.resolve({ code, errors: '' }) })
+    launch.mockResolvedValueOnce(core(0)).mockImplementationOnce(async (onLine) => {
+      onLine(ready)
+      return core(0)
+    })
+    const done = run()
+    await vi.advanceTimersByTimeAsync(5_000)
+    expect(await done).toEqual(nothing)
+    expect(said).toEqual(['out Kern bereit\n'])
+    expect(launch).toHaveBeenCalledTimes(2)
+  })
+
+  it('hält jemand die Instanz und öffnet nie eine Tür, gibt der Befehl auf', async () => {
+    vi.useFakeTimers()
+    const { run, launch } = setup()
+    launch.mockImplementation(async () => ({
+      send: () => {},
+      kill: () => {},
+      ended: Promise.resolve({ code: 0, errors: '' })
+    }))
+    const done = run()
+    await vi.advanceTimersByTimeAsync(40_000)
+    expect(await done).toMatchObject({ stderr: 'Kern nicht gestartet (start-failed)\n', exitCode: 1 })
   })
 
   it('ohne Programm der App ein Grund und Exitcode 4', async () => {

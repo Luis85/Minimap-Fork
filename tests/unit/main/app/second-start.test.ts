@@ -51,11 +51,11 @@ it.each([true, false])('hat der Kern keine Anzeige, nennt der Start es als Wort 
 })
 
 it('startet der Kern noch, wartet der Start auf dessen Tür, aber nicht ewig', async () => {
-  let known: Windows
-  const waiting = start(() => known)
+  const core: { windows: Windows } = { windows: undefined }
+  const waiting = start(() => core.windows)
   await vi.advanceTimersByTimeAsync(1_000)
   expect(waiting.exit).not.toHaveBeenCalled()
-  known = 'none'
+  core.windows = 'none'
   await vi.advanceTimersByTimeAsync(200)
   expect(waiting.exit).toHaveBeenCalledExactlyOnceWith(1)
   const never = start(() => undefined)

@@ -6,7 +6,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { execFile, spawn } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -32,8 +32,12 @@ export const coreSignals = process.platform === 'win32' ? [] : ['SIGTERM', 'SIGI
  */
 export const canOpenWindows = process.platform !== 'linux' || !!process.env.DISPLAY || !!process.env.WAYLAND_DISPLAY
 
-/** Ein eigenes Profil mit der gebündelten CLI darin; `close` räumt es weg. */
-export async function serveProfile() {
+/**
+ * Ein eigenes Profil mit der gebündelten CLI darin; `close` räumt es weg. `tray`: Schließen legt ein Fenster in den
+ * Tray, wie ab Werk; ohne schließt es wirklich.
+ * @param {{ tray?: boolean }} [options]
+ */
+export async function serveProfile({ tray = false } = {}) {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'minimap-serve-')))
   const cli = join(root, 'minimap.cjs')
   await bundleProgram(resolve(import.meta.dirname, '../fixtures/serve-cli-entry.mjs'), cli)
@@ -50,6 +54,7 @@ export async function serveProfile() {
   const env = {
     ...inherited,
     MINIMAP_LANGUAGE: 'de',
+    ...(tray && { MINIMAP_E2E_TRAY: '1' }),
     MINIMAP_E2E_ROOT: root,
     MINIMAP_E2E_SERVE: JSON.stringify({ program, doorFile })
   }
@@ -128,15 +133,13 @@ export async function serveProfile() {
   /** @param {string} code */
   const inPage = (code) => inCore(`return inWindow(${JSON.stringify(code)})`)
 
-  /**
-   * Startet die App ein zweites Mal im selben Profil: Der Kern öffnet dafür ein Fenster. Darin eine Umgebung mit einer
-   * Shell, in der ein Programm läuft (`warten`, fixtures/fake-shell.cjs); danach ist das Fenster verborgen.
-   */
-  async function hiddenWork() {
-    const project = join(root, 'projekt')
+  const project = join(root, 'projekt')
+
+  /** Startet die App neben dem Kern, bis dessen Fenster offen ist, und öffnet darin eine Umgebung. */
+  async function openProject() {
     await mkdir(project)
-    const [entry] = program.args
-    await new Promise((done) => execFile(program.file, [String(entry)], { env }, done))
+    await writeFile(join(project, 'notiz.txt'), 'Notiz')
+    await openApp()
     await expect.poll(() => inCore('return windows().length')).toBe(1)
     await inCore(`
       globalThis.__minimapHost.dialog.chooseFolder = async () => ${JSON.stringify(project)}
@@ -145,6 +148,38 @@ export async function serveProfile() {
     const titles = () => inCore('return windows().map((window) => window.getTitle())')
     await expect.poll(titles).toEqual([expect.stringContaining('projekt')])
     await expect.poll(() => inPage('typeof window.minimap')).toBe('object')
+  }
+
+  const field = `document.querySelector('textarea[aria-label="Text der Datei"]')`
+  /** Der Text im Editor, wie nach einer Eingabe; gespeichert wird nichts. @param {string} text */
+  const typeInFile = (text) =>
+    inPage(`(() => {
+      ${field}.value = ${JSON.stringify(text)}
+      ${field}.dispatchEvent(new Event('input', { bubbles: true }))
+    })()`)
+  /** Öffnet die Datei der Umgebung (`Notiz`) im Editor. */
+  async function openFile() {
+    const opened = () =>
+      inPage(`(() => {
+        const area = document.querySelector('#ribbon-explorer')
+        if (area && area.getAttribute('aria-current') !== 'true') area.click()
+        const rows = [...document.querySelectorAll('[role=treeitem]')]
+        if (!${field}) rows.find((row) => row.textContent.includes('notiz.txt'))?.click()
+        return ${field}?.value
+      })()`)
+    await expect.poll(opened, { timeout: 15_000, intervals: [500] }).toBe('Notiz')
+  }
+
+  /** Schließt das Fenster wie der Nutzer: Mit Tray (`serveProfile({ tray: true })`) liegt es danach darin. */
+  const closeWindow = () => inCore('setTimeout(() => windows()[0].close(), 0)')
+  const windowsShown = () => inCore('return windows().filter((window) => window.isVisible()).length')
+
+  /**
+   * Eine Umgebung mit einer Shell, in der ein Programm läuft (`warten`, fixtures/fake-shell.cjs), hinter einem Fenster
+   * im Tray; das Profil braucht `tray`.
+   */
+  async function hiddenWork() {
+    await openProject()
     await inPage(`window.minimap.shell.open({ shellId: 'arbeit', size: { cols: 80, rows: 24 } })`)
     // Eine Eingabe, bevor die Shell liest, geht verloren: tippen, bis das Programm läuft.
     const started = async () => {
@@ -154,15 +189,74 @@ export async function serveProfile() {
       return false
     }
     await expect.poll(started, { intervals: [500, 1_000] }).toBe(true)
-    await inCore('windows()[0].hide()')
+    await closeWindow()
+    await expect.poll(windowsShown).toBe(0)
   }
+
+  /** Die Liste, aus der die nachgebaute CLI von Claude ihre Sessions liest; die Session gehört zur Umgebung. */
+  const setSession = (/** @type {'busy' | 'idle'} */ status) =>
+    writeFile(
+      join(root, 'agents.json'),
+      JSON.stringify([
+        {
+          sessionId: '0d9f7d1e-4b1c-4c53-9a53-2f0f6b8f7a11',
+          id: 'a1b2c3d4',
+          name: 'Laufend',
+          kind: 'background',
+          status,
+          cwd: project,
+          startedAt: Date.now()
+        }
+      ])
+    )
 
   /** Läuft das Programm in der Shell von `hiddenWork` noch? */
   const workRuns = () => inPage(`window.minimap.shell.program({ shellId: 'arbeit' }).then(({ running }) => running)`)
 
-  /** Startet `minimap serve` im Terminal. */
-  function serve() {
-    const terminal = require('node-pty').spawn(process.execPath, [cli, 'serve'], { env, cols: 200, rows: 30 })
+  /**
+   * Ein Befehl der CLI in einem eigenen Terminal, mit dem er endet: `minimap stop` verlangt eins an der Eingabe.
+   * @param {...string} args
+   * @returns {Promise<{ text: string, exitCode: number }>}
+   */
+  function runInTerminal(...args) {
+    const terminal = require('node-pty').spawn(process.execPath, [cli, ...args], { env, cols: 200, rows: 30 })
+    terminals.push(terminal)
+    let text = ''
+    terminal.onData((/** @type {string} */ chunk) => void (text += chunk))
+    return new Promise((done) =>
+      terminal.onExit((/** @type {{ exitCode: number }} */ { exitCode }) => done({ text, exitCode }))
+    )
+  }
+
+  /** Die Prozesse mit diesem Profil, ohne ihre Hilfsprozesse. */
+  async function cores() {
+    const found = []
+    for (const name of await readdir('/proc')) {
+      if (!/^\d+$/.test(name)) continue
+      const environ = await readFile(`/proc/${name}/environ`, 'utf8').catch(() => '')
+      if (!environ.includes(`MINIMAP_E2E_ROOT=${root}`)) continue
+      const args = (await readFile(`/proc/${name}/cmdline`, 'utf8').catch(() => '')).split('\0')
+      if (args[1] === program.args[0] && !args.some((arg) => arg.startsWith('--minimap-mcp-server')))
+        found.push(Number(name))
+    }
+    return found
+  }
+  /** Genau ein Kern je Profil. Gezählt wird nur unter Linux (`/proc`); sonst sagt es die Datei der Tür allein. */
+  async function expectOneCore() {
+    if (process.platform === 'linux') await expect.poll(cores, { timeout: 30_000 }).toHaveLength(1)
+  }
+
+  /**
+   * Startet `minimap serve` im Terminal. `watched: false`: der Kern ohne die Ports, über die der Test in ihn sieht; zwei
+   * Starts zugleich stritten sich sonst um sie, und einer endete daran statt an der Einzelinstanz.
+   */
+  function serve({ watched = true } = {}) {
+    const bare = JSON.stringify({ program: { ...program, args: program.args.slice(0, 1) }, doorFile })
+    const terminal = require('node-pty').spawn(process.execPath, [cli, 'serve'], {
+      env: watched ? env : { ...env, MINIMAP_E2E_SERVE: bare },
+      cols: 200,
+      rows: 30
+    })
     terminals.push(terminal)
     let text = ''
     terminal.onData((/** @type {string} */ chunk) => void (text += chunk))
@@ -175,6 +269,8 @@ export async function serveProfile() {
       interrupt: () => terminal.write('\x03'),
       /** Ein Signal an den Kern selbst, wie `kill` oder `systemctl stop`. @param {NodeJS.Signals} name */
       signalCore: async (name) => void process.kill(await inCore('return process.pid'), name),
+      /** Schließt das Terminal samt der CLI darin, wie der Nutzer das Fenster des Terminals. */
+      close: () => terminal.kill(),
       /** Das Ende der CLI ohne jeden Abbau, wie nach einem Absturz. */
       kill: () => process.kill(terminal.pid, 'SIGKILL')
     }
@@ -182,13 +278,24 @@ export async function serveProfile() {
 
   return {
     run,
+    runInTerminal,
     serve,
     grant,
     openApp,
+    openProject,
+    closeWindow,
+    windowsShown,
+    openFile,
+    typeInFile,
+    setSession,
     inCore,
+    inPage,
     hiddenWork,
     workRuns,
     doorOpen: () => existsSync(doorFile),
+    /** Was in der Datei der Tür steht: Ein zweiter Kern schriebe eine andere Adresse. */
+    door: () => readFile(doorFile, 'utf8'),
+    expectOneCore,
     /** Die Seiten, die der Kern offen hat, Fenster wie verborgene. */
     async pages() {
       const answer = await fetch(`http://127.0.0.1:${port}/json/list`)

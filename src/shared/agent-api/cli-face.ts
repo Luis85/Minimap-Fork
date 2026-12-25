@@ -44,8 +44,8 @@ import type { RefusalDetail } from './refusal-detail'
 export const CLI_FIXED_FLAGS = ['json', 'folder', 'out', 'help'] as const
 
 /** Die Befehle neben dem Katalog, in der Reihenfolge der Hilfe. */
-export const CLI_OWN_COMMANDS = ['serve'] as const
-type CliOwnCommand = (typeof CLI_OWN_COMMANDS)[number]
+export const CLI_OWN_COMMANDS = ['serve', 'stop'] as const
+export type CliOwnCommand = (typeof CLI_OWN_COMMANDS)[number]
 
 /** Wie ein Flag seinen Wert liest. */
 type CliFlagKind = 'string' | 'number' | 'integer' | 'boolean' | 'json'
@@ -289,7 +289,13 @@ interface CliWords {
   /** Für welche Shell die Anführungszeichen im Beispiel gelten und wie sie unter Windows heißen. */
   readonly quoting: string
   readonly fixed: Readonly<Record<'body' | 'json' | 'stream' | 'folder' | 'out' | 'help', string>>
-  readonly serve: { readonly help: string; readonly ready: string; readonly running: string; readonly busy: string }
+  readonly serve: {
+    readonly help: string
+    readonly ready: string
+    readonly running: string
+    readonly busy: (reason: string) => string
+  }
+  readonly stop: { readonly help: string; readonly done: string }
   readonly reasons: Readonly<Partial<Record<string, string>>>
 }
 

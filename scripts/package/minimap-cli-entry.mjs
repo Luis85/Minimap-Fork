@@ -9,6 +9,7 @@ void runMinimapCli({
   argv: process.argv.slice(2),
   env: process.env,
   cwd: process.cwd(),
+  interactive: process.stdin.isTTY === true,
   serve: hostServe({ env: process.env }),
   outlet: processOutlet(process.stdout, process, () => process.exit()),
   locale: Intl.DateTimeFormat().resolvedOptions().locale
