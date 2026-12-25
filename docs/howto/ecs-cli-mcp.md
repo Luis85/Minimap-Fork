@@ -18,15 +18,16 @@ Die [Operationsliste](../../src/shared/studio/ecs-operations.ts) definiert Namen
 
 Seit studio-ecs/33 und 35 stehen alle sechs Operationen im gemeinsamen Katalog (Definitionen in [ecs.ts](../../src/shared/agent-api/operations/ecs.ts) und [ecs-decision.ts](../../src/shared/agent-api/operations/ecs-decision.ts), Handler in [handlers.ts](../../src/main/agent-api/ecs/handlers.ts) und [decision-handlers.ts](../../src/main/agent-api/ecs/decision-handlers.ts)). Der Server `minimap` bietet sie als Werkzeuge an, jeder Aufruf geht durch das Tor. Die Umgebung kommt aus dem Token, nie aus der Eingabe. Kein Aufruf braucht ein Fenster.
 
-| Kennung | Stufe | Wirkung | Ohne App möglich | Eigene Gründe |
+| Kennung | Stufe | Wirkung | Liest aus der App | Eigene Gründe |
 | --- | --- | --- | --- | --- |
-| ecs.list | Ansicht | lesend | ja | keine |
-| ecs.inspect | Sehen | lesend | nein | `unavailable`, `model-invalid` |
-| ecs.edit | Steuern | schreibend | nein | dazu `revision-changed`, `incompatible-version`, `model-full` |
-| ecs.simulate | Ansicht | lesend | ja | keine |
-| ecs.explain | Ansicht | lesend | ja | keine |
-| ecs.replay | Ansicht | lesend | ja | `record-mismatch` |
+| ecs.list | Ansicht | lesend | nein | keine |
+| ecs.inspect | Sehen | lesend | nur mit `studio:model` | `unavailable`, `model-invalid` |
+| ecs.edit | Steuern | schreibend | ja | dazu `revision-changed`, `incompatible-version`, `model-full` |
+| ecs.simulate | Ansicht | lesend | nein | keine |
+| ecs.explain | Ansicht | lesend | nein | keine |
+| ecs.replay | Ansicht | lesend | nein | `record-mismatch` |
 
+- **Ohne laufende App antwortet heute keine Operation:** Das Programm fragt immer die App und gibt sonst `app-not-running`. Dass vier Operationen nichts aus der App lesen (`needsApp: false` im Katalog), ändert daran nichts.
 - `ecs.list`, `ecs.simulate`, `ecs.explain`, `ecs.replay` und die öffentlichen Definitionen von `ecs.inspect` antworten mit demselben Auswerter wie der Server `studio`. `ecs.inspect` mit `id: "studio:model"` liest dazu das Produktmodell der Umgebung samt `expected` und aktiver Kopie.
 - **`ecs.edit` ist im Katalog eine andere Operation als `ecs_edit` am Server `studio`:** Sie speichert den Mindestabstand der Kopie als neue Revision im Produktmodell, über denselben Schreibweg wie das Studio. `expected` stammt aus `ecs.inspect` (`null`, solange es kein Modell gibt). Ein wiederholter oder veralteter Auftrag endet mit `revision-changed`, ein schon gespeicherter Wert mit `changed: false`. Beide schreiben nichts. Aktiviert wird nie.
 - `ecs.replay` nimmt in `record` die Studio-Prüfspur als JSON-Text. Fällt die Entscheidung heute anders aus, ist der Grund `record-mismatch`.
@@ -53,6 +54,11 @@ Jeder Aufruf braucht die laufende App und ein Token: ohne App `app-not-running` 
 ### Am Server studio
 
 Der Server `studio` bietet gleichnamige Werkzeuge `ecs_*` aus der Operationsliste. Sie rechnen nur auf mitgelieferten Definitionen und übergebenen Werten, ohne Datei, Projekt oder Tor. **`ecs_edit` speichert dort nichts:** Es nimmt `expectedRevision` und gibt eine Kopie als `source` zurück, die der Aufrufer im nächsten Aufruf wieder übergibt; eine falsche Revision ist `conflict`. Gleicher Name, andere Wirkung: Das ist eine bekannte Grenze. Bis PR #351 bleiben die Werkzeuge dort unverändert.
+
+### Bekannte Grenzen beim Ändern
+
+- **Die Historie füllt sich dauerhaft.** Jede Änderung hängt das ganze Modell als Revision an, alte fallen nie weg, und die Datei ist auf 1 MB begrenzt. Gemessen reichte das bei leerem Modell für 2071 Änderungen, bei 20 kB Inhalt für 49, bei 100 kB für 10 und bei 300 kB für 4. Danach endet jede Änderung mit `model-full`, auch das Speichern im Studio. Abstände darum mit `ecs_simulate` ausprobieren und nur den endgültigen mit `ecs.edit` speichern. Der Entwurf dafür steht in `source` als `{ "revision": 0, "draft": "…" }`; `draft` ist der JSON-Text von `{ "version": 1, "operators": 1, "table": … }`, mit `operators` und `table` aus `ecs.inspect` und dem neuen Abstand in `table.parameters.gap`.
+- **Ein offenes Studio erfährt nichts von der Änderung.** Hat der Nutzer dort einen ungespeicherten Entwurf, endet sein nächstes Speichern mit einem Konflikt, auch wenn er etwas anderes geändert hat. Still überschrieben wird nichts, aber der Entwurf lässt sich dann nicht mehr speichern: „Gespeicherten Stand laden“ ersetzt ihn und leert den Rückgängig-Stapel. Vor `ecs.edit` also klären, ob im Studio gerade jemand arbeitet.
 
 ## Prüfweg
 

@@ -51,6 +51,12 @@ describe('ecs.* im Katalog', () => {
     expect(reasonClass('revision-changed')).toBe('conflict')
   })
 
+  it('ecs.edit nennt die Grenze der Historie und empfiehlt ecs_simulate zum Ausprobieren', () => {
+    const edit = ecs.find(({ id }) => id === 'ecs.edit')
+    expect(edit!.description).toContain('model-full')
+    expect(edit!.description).toContain('ecs_simulate')
+  })
+
   it('als Werkzeug ist nur ecs_edit schreibend', () => {
     const tools = agentApiTools(ecs)
     expect(tools.filter(({ annotations }) => !annotations.readOnlyHint).map(({ name }) => name)).toEqual(['ecs_edit'])

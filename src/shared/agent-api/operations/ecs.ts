@@ -77,6 +77,8 @@ export const ecsEdit = defineOperation({
     'Saves a new minimum gap in the copy of the marking rule in the product model of your environment, as a new ' +
     'revision. Pass expected from ecs_inspect with id "studio:model" (null if there is no model yet); if the model ' +
     'changed since, nothing is written and the reason is revision-changed. Does not activate the copy. ' +
+    'Every change keeps the whole model as a revision forever; once the history is full, nobody can save any more, ' +
+    'not even the user (model-full). So try values with ecs_simulate and save only the final one. ' +
     'Works without a window.'
 })
 

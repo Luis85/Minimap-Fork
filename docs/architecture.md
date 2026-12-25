@@ -250,7 +250,7 @@ Die Markierungsregel hat drei [bekannte Quellen](../src/main/studio/model-eviden
 
 Die [Messungen der Nutzer-Erweiterungen](howto/erweiterung-messen.md) laufen über den bestehenden Host und den Zeitgeber des Hauptprozesses. Nur deklarierte Vorgänge werden zu Messspannen. Die Leseansicht wird beim Senden an das jeweilige Monitorfenster nach Ordner gefiltert. Ein Plugin kann über diesen Zugang keine fremde Messung lesen.
 
-Der [öffentliche ECS-Katalog](howto/ecs-cli-mcp.md) verbindet den CLI-Einstieg und den Studio-MCP-Server. Er verwendet den fachlichen Auswerter für explizite Eingaben. Die API hat weder Datei- noch Fensterzugriff. Für die spätere Projektintegration über #280 muss die Zugriffsprüfung vor dem Handler liegen. Ein an die CLI übergebener Projektpfad ist keine Autorisierung.
+Die [Operationen des ECS](howto/ecs-cli-mcp.md) stehen im Katalog der Agenten-API: `minimap ecs …` und der Server `minimap` gehen durch das Tor, das den Zugriff vor dem Handler prüft (siehe „Katalog, Register und Gesichter der Agenten-API“ weiter unten). `ecs.inspect` liest und `ecs.edit` ändert dort das Produktmodell der Umgebung; die übrigen rechnen mit dem fachlichen Auswerter nur auf mitgelieferten Definitionen und übergebenen Werten. Keine braucht ein Fenster. Die gleichnamigen Werkzeuge am Studio-MCP-Server verwenden denselben Auswerter ohne Projektzugriff. Ein an die CLI übergebener Projektpfad ist keine Autorisierung.
 
 ## Einstieg über eine Änderung
 
