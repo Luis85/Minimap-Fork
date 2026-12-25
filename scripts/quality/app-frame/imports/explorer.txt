@@ -1,9 +1,7 @@
 src/renderer/src/components/frame/SidePanel.vue → src/renderer/src/components/explorer/FileExplorer.vue
 src/renderer/src/components/frame/SidePanel.vue → src/renderer/src/stores/explorer.ts
 src/renderer/src/components/search/FileSearch.vue → src/renderer/src/components/explorer/FileGlyph.vue
-src/renderer/src/components/search/FileSearch.vue → src/renderer/src/explorer/fuzzy.ts
 src/renderer/src/components/search/FileSearch.vue → src/shared/explorer.ts
-src/renderer/src/components/search/FolderSearch.vue → src/renderer/src/explorer/fuzzy.ts
 src/renderer/src/components/search/SearchGroupHead.vue → src/renderer/src/components/explorer/FileGlyph.vue
 src/renderer/src/components/search/SearchHitRow.vue → src/renderer/src/components/explorer/FileGlyph.vue
 src/renderer/src/composables/use-environment-followers.ts → src/renderer/src/stores/deleting.ts

@@ -9,7 +9,7 @@ import { useViewOpenStore } from '@src/renderer/src/stores/view-open'
 import EdgeDropZones from '@src/renderer/src/components/frame/EdgeDropZones.vue'
 import PaneDropZones from '@src/renderer/src/components/frame/PaneDropZones.vue'
 import { sid } from '@tests/fakes/session-id'
-import { arrange, boxStyle } from '@src/renderer/src/sessions/split-view'
+import { arrange, boxStyle } from '@src/renderer/src/frame/split-view'
 
 function mountZones(component: typeof EdgeDropZones | typeof PaneDropZones) {
   const pinia = createPinia()

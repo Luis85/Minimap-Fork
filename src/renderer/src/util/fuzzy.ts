@@ -1,7 +1,8 @@
 /**
  * Unscharfe Suche in Pfaden, wie in VS Code: Die Zeichen der Eingabe kommen in
  * dieser Reihenfolge vor, nicht unbedingt nebeneinander. Durch Leerzeichen
- * getrennte Teile dürfen in beliebiger Reihenfolge vorkommen.
+ * getrennte Teile dürfen in beliebiger Reihenfolge vorkommen. Gehört keinem
+ * Bereich: Suche und Vorschau nutzen es.
  */
 
 /** Nach diesen Zeichen beginnt ein Wort. */

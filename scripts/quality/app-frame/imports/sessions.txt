@@ -1,4 +1,3 @@
-src/renderer/src/components/frame/EdgeDropZones.vue → src/renderer/src/sessions/split-view.ts
 src/renderer/src/components/frame/EmptyPane.vue → src/renderer/src/stores/new-session.ts
 src/renderer/src/components/frame/EmptyPaneChoices.vue → src/renderer/src/stores/new-session.ts
 src/renderer/src/components/frame/EnvironmentTerminals.vue → src/renderer/src/stores/terminals.ts
@@ -7,14 +6,12 @@ src/renderer/src/components/frame/EnvironmentView.vue → src/renderer/src/compo
 src/renderer/src/components/frame/EnvironmentView.vue → src/renderer/src/components/sessions/SessionPicker.vue
 src/renderer/src/components/frame/EnvironmentView.vue → src/renderer/src/stores/sessions.ts
 src/renderer/src/components/frame/EnvironmentView.vue → src/renderer/src/stores/terminals.ts
-src/renderer/src/components/frame/LayoutArea.vue → src/renderer/src/sessions/split-view.ts
 src/renderer/src/components/frame/LayoutArea.vue → src/renderer/src/stores/terminals.ts
 src/renderer/src/components/frame/LayoutArea.vue → src/shared/session.ts
 src/renderer/src/components/frame/LayoutPane.vue → src/renderer/src/components/sessions/NativeChat.vue
 src/renderer/src/components/frame/LayoutPane.vue → src/renderer/src/components/sessions/ReadingView.vue
 src/renderer/src/components/frame/LayoutPane.vue → src/renderer/src/components/sessions/WorktreeDiffPane.vue
 src/renderer/src/components/frame/LayoutPane.vue → src/renderer/src/composables/use-shown-build.ts
-src/renderer/src/components/frame/LayoutPane.vue → src/renderer/src/sessions/split-view.ts
 src/renderer/src/components/frame/LayoutPane.vue → src/renderer/src/stores/terminals.ts
 src/renderer/src/components/frame/LayoutPane.vue → src/shared/session.ts
 src/renderer/src/components/frame/MainPages.vue → src/renderer/src/components/sessions/ArchiveList.vue
@@ -55,7 +52,6 @@ src/renderer/src/components/frame/SidePanel.vue → src/renderer/src/stores/sess
 src/renderer/src/components/frame/SidebarHeading.vue → src/renderer/src/components/sessions/SessionFilterMenu.vue
 src/renderer/src/components/frame/SidebarWorkspaceList.vue → src/renderer/src/sessions/status.ts
 src/renderer/src/components/frame/SidebarWorkspaceList.vue → src/renderer/src/stores/sessions.ts
-src/renderer/src/components/frame/SplitDivider.vue → src/renderer/src/sessions/split-view.ts
 src/renderer/src/components/frame/StartingSessionPane.vue
 src/renderer/src/components/frame/StartingSessionPane.vue → src/renderer/src/sessions/build-announcement.ts
 src/renderer/src/components/frame/StartingSessionPane.vue → src/renderer/src/stores/new-session.ts
@@ -106,7 +102,6 @@ src/renderer/src/composables/use-view-history.ts → src/renderer/src/stores/ter
 src/renderer/src/composables/use-workspace-restore.ts → src/renderer/src/stores/sessions.ts
 src/renderer/src/composables/use-workspace-restore.ts → src/renderer/src/stores/terminals.ts
 src/renderer/src/composables/use-workspace-restore.ts → src/shared/session.ts
-src/renderer/src/frame/edge-drop.ts → src/renderer/src/sessions/split-view.ts
 src/renderer/src/frame/go-commands.ts → src/shared/session.ts
 src/renderer/src/frame/layout-memory.ts → src/shared/session.ts
 src/renderer/src/frame/pane-announcement.ts → src/renderer/src/sessions/session-facts.ts
@@ -133,4 +128,3 @@ src/renderer/src/stores/right-sidebar.ts → src/renderer/src/stores/session-pan
 src/renderer/src/stores/right-sidebar.ts → src/renderer/src/stores/sessions.ts
 src/renderer/src/stores/right-sidebar.ts → src/renderer/src/stores/terminals.ts
 src/renderer/src/stores/right-sidebar.ts → src/shared/session.ts
-src/renderer/src/stores/view-panes.ts → src/renderer/src/sessions/split-view.ts

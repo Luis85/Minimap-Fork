@@ -23,7 +23,7 @@ import {
 import { mountedLayoutsOf, type NavigationStep } from '../frame/main-view'
 import { paneShowing } from '../frame/pane-showing'
 import { layoutOf } from '../frame/view-reducer'
-import { arrange, sideFor } from '../sessions/split-view'
+import { arrange, sideFor } from '../frame/split-view'
 import { useViewStore } from './view'
 import { useViewFrameStore } from './view-frame'
 import { useViewTabsStore } from './view-tabs'
