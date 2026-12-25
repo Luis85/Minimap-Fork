@@ -5,6 +5,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { AppParts } from '@src/main/app/app-parts'
 import { serveCore } from '@src/main/app/serve-core'
+import { QUESTION_TIMEOUT_MS } from '@src/main/page/window-question'
 import { app as appContract } from '@src/shared/contract/app'
 import { readCoreEvent } from '@src/shared/agent-api/core-events'
 import { doorStopRequest } from '@src/shared/agent-api/door-frames'
@@ -145,7 +146,7 @@ describe('Kern ohne Fenster', () => {
 
   describe('mit ungespeicherten Änderungen', () => {
     /** Die Seite einer Umgebung hat Ungespeichertes; ihr Fenster ist offen oder liegt im Tray. */
-    async function working(visible: boolean, door = memoryAgentDoor()) {
+    async function working(visible: boolean, door = memoryAgentDoor(), shell = fakeShell(), tray = fakeAppTray()) {
       const given = parts()
       const page = {
         ...{ kind: 'window', id: 'seite', pageId: 1 },
@@ -157,15 +158,17 @@ describe('Kern ohne Fenster', () => {
         }
       }
       const environment = { page, environment: { path: run.folder, name: 'Projekt' } }
-      const core = serve({
+      const over: Partial<AppParts> = {
         ...given,
+        appTray: tray.port,
         agentDoorHost: () => door.host,
         windows: (windowParts) => {
           const windows = given.windows(windowParts)
           const registry = { ...windows.registry, environmentPages: () => [environment] }
           return { ...windows, registry } as unknown as typeof windows
         }
-      })
+      }
+      const core = serve(over, shell)
       started.visible = visible
       await settle()
       core.events.length = 0
@@ -211,6 +214,32 @@ describe('Kern ohne Fenster', () => {
         reply: { ok: false, reason: 'unsaved-changes' }
       })
       expect(spy.quit).not.toHaveBeenCalled()
+      app.dispose()
+    })
+
+    it.each([
+      ['mit Anzeige fragt der Ablauf, obwohl kein Fenster offen ist', true, 1],
+      ['ohne Anzeige bleibt es beim Kern, der weiterläuft', false, 0]
+    ])('„Beenden“ im Tray, %s (KERN33-6)', async (_what, display, asked) => {
+      const tray = fakeAppTray()
+      const { app, emit, spy, dialog } = await working(false, undefined, fakeShell({ display }), tray)
+      // Der Tray kommt mit dem ersten Fenster; ohne Anzeige gibt es keins, dann verlangt es `activate`.
+      emit(display ? 'second-instance' : 'activate', 'app')
+      vi.useFakeTimers()
+      try {
+        vi.mocked(dialog.message).mockResolvedValue(1)
+        tray.actions?.quit()
+        // Die Seite antwortet nicht auf die Frage nach ihren Änderungen: Dann fragt das System.
+        await vi.advanceTimersByTimeAsync(QUESTION_TIMEOUT_MS)
+        expect(tray.created).toBe(1)
+        expect(dialog.message).toHaveBeenCalledTimes(asked)
+        expect(spy.quit).toHaveBeenCalledOnce()
+        // Danach bleibt ein Dialog ohne Fenster wieder zu.
+        await host.windowParts.at(-1)?.dialog.message(null, { kind: 'question', message: '?', buttons: ['Ja', 'Nein'] })
+        expect(dialog.message).toHaveBeenCalledTimes(asked)
+      } finally {
+        vi.useRealTimers()
+      }
       app.dispose()
     })
 

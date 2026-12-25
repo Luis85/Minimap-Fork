@@ -65,6 +65,8 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
     ...inherited,
     MINIMAP_LANGUAGE: 'de',
     ...(tray && { MINIMAP_E2E_TRAY: '1' }),
+    // Wie in der App ist neben Claude immer ein Anbieter dabei, der auch ohne sein Programm antwortet.
+    MINIMAP_E2E_LEERER_ANBIETER: '1',
     MINIMAP_E2E_ROOT: root,
     MINIMAP_E2E_SERVE: JSON.stringify({ program, doorFile })
   }
@@ -113,12 +115,16 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
 
   /**
    * Startet die App noch einmal im selben Profil, wie der Nutzer über ihr Symbol. Läuft schon ein Kern, öffnet er sein
-   * Fenster, und dieser Start endet; ergibt dessen Exitcode und Fehlerausgabe.
+   * Fenster, und dieser Start endet; ergibt dessen Exitcode und Fehlerausgabe. `ownDisplay`: genau dieses `DISPLAY` und
+   * kein Schalter, wie beim Nutzer; `undefined` darin: Die Variable fehlt.
+   * @param {{ ownDisplay?: { DISPLAY: string | undefined } }} [options]
    * @returns {Promise<{ exitCode: number | null, stderr: string }>}
    */
-  function openApp() {
-    const child = spawn(program.file, [join(out, 'main', 'index.js'), ...headless], {
-      env,
+  function openApp({ ownDisplay } = {}) {
+    const { DISPLAY: _display, ...blind } = env
+    const own = ownDisplay?.DISPLAY === undefined ? blind : { ...blind, DISPLAY: ownDisplay.DISPLAY }
+    const child = spawn(program.file, [join(out, 'main', 'index.js'), ...(ownDisplay ? [] : headless)], {
+      env: ownDisplay ? own : env,
       stdio: ['ignore', 'ignore', 'pipe']
     })
     children.push(child)
@@ -181,6 +187,26 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
     await expect.poll(opened, { timeout: 15_000, intervals: [500] }).toBe('Notiz')
   }
 
+  /** Zeigt neben der offenen Datei eine HTML-Vorschau, die nie fertig lädt: Ihr Skript hängt. */
+  async function hangFrame() {
+    await writeFile(join(project, 'haengt.html'), '<p>Hängt</p><script>for (;;);</script>')
+    // Rahmen und Adresse wie in HtmlView.vue; ein eigenes Feld, damit die Datei in ihrem offen bleibt.
+    await inPage(`new Promise((done) => {
+      window.minimap.preview.onUpdate(({ slot, preview }) => {
+        if (slot !== 'p99' || !preview.frameUrl) return
+        const frame = Object.assign(document.createElement('iframe'), { src: preview.frameUrl })
+        frame.sandbox = 'allow-scripts allow-forms'
+        document.body.append(frame)
+        done()
+      })
+      void window.minimap.preview.show({ slot: 'p99', path: 'haengt.html' })
+    })`)
+    const loading = () =>
+      inCore(`const [{ webContents }] = windows()
+        return [webContents.isLoading(), webContents.isLoadingMainFrame()]`)
+    await expect.poll(loading).toEqual([true, false])
+  }
+
   /** Schließt das Fenster wie der Nutzer: Mit Tray (`serveProfile({ tray: true })`) liegt es danach darin. */
   const closeWindow = () => inCore('setTimeout(() => windows()[0].close(), 0)')
   const windowsShown = () => inCore('return windows().filter((window) => window.isVisible()).length')
@@ -220,6 +246,9 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
         }
       ])
     )
+
+  /** Die Liste der Sessions von Claude ist nicht mehr lesbar: `claude agents` scheitert. */
+  const breakSessions = () => writeFile(join(root, 'agents.json'), 'kein JSON')
 
   /** Läuft das Programm in der Shell von `hiddenWork` noch? */
   const workRuns = () => inPage(`window.minimap.shell.program({ shellId: 'arbeit' }).then(({ running }) => running)`)
@@ -298,7 +327,10 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
     windowsShown,
     openFile,
     typeInFile,
+    fileText: () => inPage(`${field}.value`),
+    hangFrame,
     setSession,
+    breakSessions,
     inCore,
     inPage,
     hiddenWork,
@@ -306,6 +338,11 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
     doorOpen: () => existsSync(doorFile),
     /** Was in der Datei der Tür steht: Ein zweiter Kern schriebe eine andere Adresse. */
     door: () => readFile(doorFile, 'utf8'),
+    /** Legt eine Datei der Tür an, wie sie nach einem Absturz liegen bleibt. @param {object} content */
+    async leaveDoor(content) {
+      await mkdir(join(root, 'profile', 'agent-api'), { recursive: true })
+      await writeFile(doorFile, JSON.stringify(content))
+    },
     expectOneCore,
     /** Die Seiten, die der Kern offen hat, Fenster wie verborgene. */
     async pages() {

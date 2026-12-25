@@ -67,12 +67,15 @@ export interface CountedSessions {
   terminals: Pick<QuitDependencies['terminals'], 'isDirectTerminal'>
 }
 
-/** Nach der ID, auch wenn zwei Fenster dieselbe Session zeigen. */
-export async function runningSessions(deps: CountedSessions): Promise<Session[]> {
-  const isDirect = (sessionId: SessionId): boolean => deps.terminals.isDirectTerminal?.(sessionId) ?? false
-  const counted = (await deps.openSessions()).filter((session) => countsForQuit(session, isDirect))
+/** Die laufenden unter `sessions`, je ID eine, auch wenn zwei Fenster dieselbe Session zeigen. */
+export function runningAmong(sessions: readonly Session[], terminals: CountedSessions['terminals']): Session[] {
+  const isDirect = (sessionId: SessionId): boolean => terminals.isDirectTerminal?.(sessionId) ?? false
+  const counted = sessions.filter((session) => countsForQuit(session, isDirect))
   return [...new Map(counted.map((session) => [session.id, session])).values()]
 }
+
+const runningSessions = async ({ openSessions, terminals }: CountedSessions): Promise<Session[]> =>
+  runningAmong(await openSessions(), terminals)
 
 /**
  * Fortschritt, solange Sessions enden: in der Taskleiste (unter macOS im Dock)

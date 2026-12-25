@@ -6,6 +6,7 @@ import './impact'
 import './profile'
 import { azurePortsE2E } from './azure-cli'
 import { observableBrowserHost } from './browser-host'
+import { emptyProviders } from './empty-provider'
 import { isolatedRemote } from './remote-host'
 import { accountChat } from './account-chat'
 import { mailProvider } from './mail-provider'
@@ -132,7 +133,7 @@ else
         const fakeClaude = { ...services.agentProvider, turns }
         const local = ollamaE2E
           ? (services.additionalProviders ?? []).filter((item) => item.instanceId === 'ollama')
-          : []
+          : emptyProviders
         return {
           ...services,
           ...system,

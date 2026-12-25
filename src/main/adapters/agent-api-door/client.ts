@@ -12,6 +12,7 @@
  * Ein Strom (`subscribe`, agenten-zugriff/38) liest Zeile für Zeile, und die nächste erst, wenn der Aufrufer sie holt: So
  * reicht sein Tempo bis in die App.
  */
+import { readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { connect, type Socket } from 'node:net'
 import { homedir } from 'node:os'
@@ -43,9 +44,7 @@ export function defaultDoorFile(system: PlatformId, env: Readonly<Record<string,
   return base === undefined ? undefined : join(base, 'Minimap', ...AGENT_DOOR_FILE)
 }
 
-async function readDoorFile(file: string): Promise<v.InferOutput<typeof doorFileSchema> | undefined> {
-  const text = await readFile(file, 'utf8').catch(() => undefined)
-  if (text === undefined) return undefined
+function doorFileOf(text: string): v.InferOutput<typeof doorFileSchema> | undefined {
   try {
     const read = v.safeParse(doorFileSchema, JSON.parse(text))
     return read.success ? read.output : undefined
@@ -55,12 +54,23 @@ async function readDoorFile(file: string): Promise<v.InferOutput<typeof doorFile
 }
 
 /** Die Adresse aus der Datei der Tür, oder `undefined`. */
-export const doorAddressOf = async (file: string): Promise<string | undefined> => (await readDoorFile(file))?.address
+export async function doorAddressOf(file: string): Promise<string | undefined> {
+  const text = await readFile(file, 'utf8').catch(() => undefined)
+  return text === undefined ? undefined : doorFileOf(text)?.address
+}
 
-/** Kann der Kern hinter dieser Datei Fenster öffnen? Ohne lesbare Datei `undefined`: Seine Tür ist noch zu. */
-export async function coreWindows(file: string): Promise<'any' | 'none' | undefined> {
-  const read = await readDoorFile(file)
-  return read && (read.windows ?? 'any')
+/**
+ * Kann der Kern hinter dieser Datei Fenster öffnen? `undefined`: Seine Tür ist noch zu, denn es gibt keine lesbare Datei,
+ * oder sie blieb nach einem Absturz liegen (`lives` sagt, ob an der Adresse jemand lauscht). Synchron, für einen zweiten
+ * Start der App, bevor Electron die Anzeige öffnet (`second-start.ts`).
+ */
+export function coreWindows(file: string, lives: (address: string) => boolean): 'any' | 'none' | undefined {
+  try {
+    const read = doorFileOf(readFileSync(file, 'utf8'))
+    return read && lives(read.address) ? (read.windows ?? 'any') : undefined
+  } catch {
+    return undefined
+  }
 }
 
 interface AgentDoorClientOptions {

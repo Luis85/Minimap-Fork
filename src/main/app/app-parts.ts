@@ -189,9 +189,11 @@ export interface AppParts {
   startTurn?<Result>(userData: string, run: () => Result): Result
   /** Nur unter Linux: was ein Start der App über den Kern erfährt, der ihr Profil schon hält (`second-start.ts`). */
   runningCore?: {
-    /** Kann er Fenster öffnen? `undefined`: Seine Tür ist noch zu. */
-    windows(userData: string): Promise<'any' | 'none' | undefined>
-    /** Sagt es dem Nutzer am Bildschirm. */
+    /** Kann er Fenster öffnen? `undefined`: Seine Tür ist noch zu. Synchron, denn Electron öffnet gleich die Anzeige. */
+    windows(userData: string): 'any' | 'none' | undefined
+    /** Antwortet die Anzeige dieses Starts? Ohne beendet Electron ihn, sobald es sie öffnet. */
+    seesDisplay(): boolean
+    /** Sagt es dem Nutzer am Bildschirm, erst nach „bereit“. */
     tell(message: string, detail: string): void
   }
   /** Die Aufnahme eines Fensters für den Blick der Agenten-API (agenten-zugriff/09); speichert nichts. */
