@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T15:03:54Z",
+  "updated": "2026-12-25T15:05:13Z",
   "state": "arbeitet",
   "doing": "prüft den App-Rahmen mit #351 auf dieser Maschine",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -102,7 +102,7 @@
       "severity": "P1",
       "title": "Ein Agent wechselt die Ansicht, obwohl du gerade getippt hast; steckt auch im Hauptprojekt",
       "owner": "rahmen",
-      "state": "geliefert"
+      "state": "erledigt"
     },
     {
       "id": "KIT-1",
@@ -215,6 +215,14 @@
       "title": "Der Baubericht nennt nicht, wo die Laufdatei liegt",
       "owner": "art-director",
       "state": "in Arbeit"
+    },
+    {
+      "id": "STATUS-4",
+      "package": "eigene-skripte",
+      "severity": "P1",
+      "title": "Minimap ohne Fenster lässt sich unter Windows und macOS nicht beenden, wenn ein geöffnetes Fenster minimiert ist, und sagt es nicht",
+      "owner": "umbau",
+      "state": "offen"
     }
   ],
   "questions": []

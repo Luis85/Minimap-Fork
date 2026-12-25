@@ -40,6 +40,7 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | STATUS-1 (P1) | siehe `core-status.md` | Bau Umbau | `pr-369/agenten-zugriff-34` | weg, nachgeprüft auf `99172a3e2`, Merge nach M1 |
 | STATUS-2, 3 weg; STATUS-4 (P1, hält Schnitt M2) | siehe `core-status.md` | Bau Umbau | `pr-369/agenten-zugriff-34` `8bde9de70`, STATUS-4 in 33 | 34 darf nach `stand-m2`; STATUS-4 offen |
 | ANTWORT-1 (P1), 2 (P2) | siehe `entscheidungen-nutzer-1435.md` | Rahmen | `pr-369/befunde-tickets-265` | ANTWORT-1 weg auf `ed515c50c`, darf gemergt werden; ANTWORT-2 offen |
+| ANTWORT-3 (P2) | agenten-zugriff/35, siehe `entscheidungen-nutzer-1435.md` | Art-Director | nicht gemeldet | offen, vor dem Bau von 35 |
 | STATIK-1, Rest | `src/shared/agents/thought.ts`, `src/shared/agents/world.ts`, Exporte der Agenten-Dateien, `parseRecord` | Umbau (von Improvement übernommen) | `pr-369/befunde-agent-pause`, eigener Commit; `collect` erst nach REL-3 | erledigt, gemergt `e1c750d84`, `f093c737e`; neu ist STATIK-N1 |
 
 ## Offen: halten den App-Rahmen (P1)

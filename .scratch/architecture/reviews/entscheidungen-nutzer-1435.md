@@ -10,3 +10,9 @@ Neun Antworten habe ich im Leitstand im Original gelesen (14:28 bis 14:30 UTC, j
 
 - **ANTWORT-1 (P1).** Der Nutzer hat zugestimmt: „sein Zugang gilt nur im Projektordner“, und E266 sagt dasselbe. Das Kriterium in agents-actors-and-personas/78 lässt weiter „die Umgebung des Gedankens samt ihren Worktrees“ zu. Das ist mehr. Vorschlag: „samt ihren Worktrees“ streichen oder den Nutzer danach fragen. Zeile 27.
 - **ANTWORT-2 (P2).** Die Antwort lautete „**Vorerst** nein“. In E266 fehlt „vorerst“.
+
+## E270 bis E274, geprüft am 25. Dezember 2026
+
+`8445842e3fd5e55388f0a063726bffef147bf3ca` (`pr-369/entscheidungen-270`), nur Dokumente. **Darf gemergt werden.** Alle fünf decken sich mit Frage, Empfehlung und Klick im Leitstand (14:51 bis 15:01 UTC). Kein Kriterium geändert; die Kriterien von erweiterungen/96 tragen E272 und E273. 18 Regeltests zu Dokumenten grün (622 Tests).
+
+- **ANTWORT-3 (P2).** agenten-zugriff/35 nennt E262 und E270 nur unter `## Comments`. Kein Kriterium prüft, was `minimap token grant` bei offener Anfrage, höherer Stufe oder Zugriff „Aus“ tut. Vor dem Bau ein Kriterium mit einem Test je Fall ergänzen.
