@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T18:37:00Z",
+  "updated": "2026-12-25T18:38:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -51,13 +51,6 @@
       "review": {
         "verdict": "frei",
         "commit": "7e6ae43cbb9c89f503b57202ea46984d5e89a7b3"
-      }
-    },
-    {
-      "id": "agenten-zugriff-33",
-      "review": {
-        "verdict": "hält",
-        "commit": "643b505f5748a45351893dd2768a1e22806865a5"
       }
     },
     {
@@ -712,14 +705,6 @@
       "state": "offen"
     },
     {
-      "id": "KERN33-12",
-      "package": "agenten-zugriff-33",
-      "severity": "P1",
-      "title": "Laufende Session ohne Transkript hält den Kern nicht, wenn die Abfrage ausfällt",
-      "owner": "umbau",
-      "state": "offen"
-    },
-    {
       "id": "RAHMEN336-1",
       "package": "rahmen-main-336",
       "severity": "P1",
@@ -752,7 +737,7 @@
       "state": "offen"
     },
     {
-      "id": "QUALITAET-3",
+      "id": "QUALITAET-4",
       "package": "schnitt-m1",
       "severity": "P1",
       "title": "Zwei neue Skriptfunktionen über der CRAP-Grenze, die volle CI würde rot",
@@ -763,8 +748,8 @@
   "questions": [],
   "handover": [
     "M2 des Umbaus führt seit 25.12., 18:15 UTC die zweite Review-Sitzung (review-m2.json auf pr-369/reviews-m2, übernommen in 31a3a2639). Bei mir: M1, App-Rahmen, Factory-Skill, Leitstand, Gesamt-Review.",
-    "agenten-zugriff/33 ist beurteilt (hält auf 643b505f5748a45351893dd2768a1e22806865a5 wegen KERN33-12); der Eintrag geht an M2, sobald die zweite Sitzung ihn bestätigt.",
+    "agenten-zugriff/33 ist mit Urteil an M2 übergeben (b3de201a5 auf pr-369/reviews-m2).",
     "Bei der Freigabe von M1 als offen aus main zu nennen (E279, Behebung bei M2): KIT-27, AKTE-1, AKTE-2 (P0), KIT-15, KIT-23, KIT-24, AZURE-1, QUIZ-1 (P1).",
-    "Schnitt M1 d8695a76f hält wegen QUALITAET-3 (CRAP in run.ts und wertstrom-command.ts). CI und volle Tests sonst grün, E2E --affected läuft. App-Rahmen: pr-357/main-336-entwurf hält wegen RAHMEN336-1."
+    "Schnitt M1 d8695a76f hält wegen QUALITAET-4 (CRAP in run.ts und wertstrom-command.ts). CI, E2E und volle Tests sonst grün. App-Rahmen: pr-357/main-336-entwurf hält wegen RAHMEN336-1."
   ]
 }
