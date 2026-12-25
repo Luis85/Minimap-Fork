@@ -8,3 +8,9 @@ Vorher: [board-operationen.md](board-operationen.md), Urteil auf `26e0fadf6303dd
 - **Beleg:** `4ff1d3559824c701df35ff423d6d8dc55e6967ec` fügt in `cli-face.ts` `flagSchemaOf` ein. Anlass ist `feature: v.nullable(featureName)` in `src/shared/workflow/new-ticket.ts`; keine andere Operation des Katalogs unter `src/shared/agent-api/operations/` nutzt `nullable`. Ohne die Änderung gälte `--feature` als JSON, und `--feature checkout` wäre `invalid-input` (am Code gelesen, nicht nachgestellt). Die übrigen Gesichter aus dem Kriterium sind unverändert.
 - **Einordnung:** Die Funktion ist allgemein und nennt das Board nicht. Nach dem Wortlaut verfehlt sie das Kriterium trotzdem, und das Ergebnis des Hypothesentests (workflow-board/68) hängt daran.
 - **Vorschlag:** `cli-face.ts` zurücknehmen. Im Katalogeintrag wird `feature` ein optionaler Text; fehlt er, legt der Handler das Ticket mit `feature: null` an, und die Beschreibung sagt es. Der Vertrag des Fensters bleibt, wie er ist. Dann geht „Ohne Feature“ auch mit Flags statt nur über JSON.
+
+## M2-2 (P2, owner improvement): Neues Ticket in ein nur im Worktree eingestelltes Feature
+
+- **Regel:** Ein eingestelltes Feature nimmt keine neue Arbeit an, so wie das Board es zeigt (BOARD67-1).
+- **Beleg:** gemeldet von Improvement, am Code bestätigt, nicht nachgestellt: `src/main/workflow/write-ticket.ts:200` liest nur die `spec.md` des Ordners, in den geschrieben wird. Liegt das Feature im Hauptordner ohne `spec.md`, `map.md` und `issues/`, zeigt das Board es aus einem Worktree als eingestellt, und das Ticket entsteht trotzdem.
+- **Entscheidung:** ablehnen mit `feature-sunset`. Hält das Paket nicht auf.
