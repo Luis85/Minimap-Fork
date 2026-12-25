@@ -79,10 +79,7 @@ export interface AgentOperations {
 interface AgentRuntimeParts {
   /** Die Chats der Inbox; abgeschaltet keine. */
   chats(): AgentChats | undefined
-  files: Pick<
-    EnvironmentFiles,
-    'kind' | 'makeFolder' | 'readText' | 'update' | 'createExclusive' | 'hash' | 'dataFolder'
-  >
+  files: Parameters<typeof openAgentJournal>[0] & Pick<EnvironmentFiles, 'hash'>
   /** Der Name des Journals auf diesem Rechner, für niemanden sonst zu erraten; ohne ihn ruht der Agent. */
   journalName(root: AbsolutePath, agentId: string): Promise<string | undefined>
   operations: AgentOperations

@@ -19,7 +19,7 @@ import { useExplorerStore } from './explorer'
 import { useOverlaysStore } from './overlays'
 import { useSidebarStore } from './sidebar'
 import { useViewStore } from './view'
-import { useViewFrameStore } from './view-frame'
+import { useViewTabsStore } from './view-tabs'
 import { useWorkflowStateStore } from './workflow-state'
 
 /** Seiten, die keine Dateien nennen, oder deren Dateien unten stehen. */
@@ -54,7 +54,7 @@ const painted = (): Promise<void> =>
 
 export const useShownFilesStore = defineStore('shownFiles', () => {
   const view = useViewStore()
-  const frame = useViewFrameStore()
+  const viewTabs = useViewTabsStore()
   const explorer = useExplorerStore()
   const environment = useEnvironmentStore()
   const sidebar = useSidebarStore()
@@ -70,7 +70,7 @@ export const useShownFilesStore = defineStore('shownFiles', () => {
   const boardShown = computed(() => ['board', 'features', 'review'].includes(view.view.kind))
 
   const shown = computed<ShownFiles>(() => {
-    const tabs = frame.tabs.list.flatMap((tab) => contentsOf(tab.view).flatMap(filesOf))
+    const tabs = viewTabs.tabs.list.flatMap((tab) => contentsOf(tab.view).flatMap(filesOf))
     const rows = explorerShown.value ? explorer.rows.map(({ path }) => path) : []
     const tickets = boardShown.value ? board.tickets.map(({ path }) => path) : []
     const covered = overlays.has('dialog', 'search', 'picker')

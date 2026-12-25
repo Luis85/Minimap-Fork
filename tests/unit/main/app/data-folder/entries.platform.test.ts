@@ -29,7 +29,6 @@ import { callEcs, ecsOperations } from '@src/shared/studio/ecs-operations'
 import { REPORT_RESULT } from '@src/shared/studio/studio-tool'
 import { asObject } from '@src/shared/util/as-object'
 import { sid } from '@tests/fakes/session-id'
-import { SECRET_NAME, SECRET_TEXT } from '@tests/files/data-folder-world'
 import {
   ANSWERED,
   EXTENSION_API_ROWS,
