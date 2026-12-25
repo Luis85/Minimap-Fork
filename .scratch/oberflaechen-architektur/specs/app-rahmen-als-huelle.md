@@ -269,7 +269,7 @@ Stand 25.12.2026, gelesen auf `52da713dd` (Ticket 13). „Leser“ ist, wer den 
 | `worktreeGroup` | Arbeitsstände | Fähigkeit `work-contexts.worktree-group`, einer |
 | `inboxSettings`, `inboxExchange` | Einstellungen | Teile der Fähigkeit `settings.groups` |
 
-#369 bringt zwei weitere Arten nach Maß mit, beide liest nur `workflows` (`AutopilotList.vue`): `autopilotTemplates` und `autopilotStack` werden die Fähigkeit `workflows.autopilots`, viele, mit den Teilen `templates` und `stack` (Ticket 62).
+#369 bringt zwei weitere Arten nach Maß mit, beide liest nur `workflows` (`AutopilotList.vue`): `autopilotTemplates` und `autopilotStack` werden die Fähigkeit `workflows.autopilots`, viele, mit den Teilen `templates` und `stack` (Ticket 62). #79 bringt eine dritte: `boardEditor` bietet nur die Canvas an, und nur das Whiteboard liest sie (`WhiteboardHost.vue`, `use-whiteboard-to-editor.ts`). Nach derselben Regel wird sie die Fähigkeit `whiteboard.board-editor`, einer (Ticket 62); von der Sitzung ergänzt, noch nicht einzeln bestätigt.
 
 Was nur Daten sind (`ribbonAreas`, `menuCommands`, `uiCommands`, `settings`, `events`, `intercepts`, `uses`, `contract` in `src/shared/plugins/define.ts`), bleibt. Neu kommen dort `views` und `replaces` dazu.
 
