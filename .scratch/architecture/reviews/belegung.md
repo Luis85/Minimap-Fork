@@ -29,7 +29,7 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | AGENT-6 (P1 wegen E250) | siehe `agent-im-composer.md` | Improvement | `pr-369/befunde-agent-fenster` | nachgeprüft auf `a8a26082f`, gemergt `2d25f322d` |
 | REL-9 und REL-53, REL-10 (auch REL-24, 45, 54), REL-48 | Abgleich mit `main`, Typenpaket, Fassung 1.3 | Umbau | Abgleich mit `main` | #333 und #378 erledigt, `a3f19d531` nachgeprüft (`abgleich-main-333.md`); #351 nachgeprüft (`abgleich-main-351.md`), gemergt `84c76d0be` |
 | REL-26, REL-46 | Belege aus der CI: Lauf mit `::1`, Lauf `kern` samt Dauer | Umbau | Prüfstand #2 | erledigt: Lauf 51788858817 auf `f093c737e`; `loopback.platform.test.ts` 7 von 7, keiner übersprungen (die drei Fälle mit `::1` überspringen sich ohne IPv6 sichtbar); `kern` bereit nach 638 ms, Lauf 5666 ms |
-| REL-14 | `specs/baubericht.md` | Umbau | nicht gemeldet | offen |
+| REL-14 | `specs/baubericht.md` | Merge-Koordinator | `pr-369/stand` | **weg**, nachgesehen auf `16ecd6b19` |
 | TUEREN-1 (Rest von REL-29), dazu TUEREN-2 (P2) | `RemoteControl.vue`, `src/main/remote-control/shares.ts`, `identity.ts` | Rahmen | `pr-369/paket-rel-tueren` | nachgeprüft auf `10bc73259`, gemergt `0f41309c5` |
 | AZ31-1, 2 (P1), 3 bis 10 (P2) | ADR 0059, `docs/architecture.md`, Glossar, siehe `adr-kern-ohne-fenster.md` | Bau Umbau | `pr-369/agenten-zugriff-31` | 1 bis 9 erledigt: `a8a555d4e` gemergt, AZ31-6 mit `960edace9` nachgeprüft, darf gemergt werden; AZ31-10 wartet auf #351 |
 | STATIK-N1 (P0) | `.claude/skills/claim-pr/pr-record.mjs`, siehe `statik-und-factory.md` | Bau Umbau | `pr-369/geteilte-domaene-12` | **weg**, gemergt `86ed90958` |
