@@ -17,8 +17,8 @@ const hashed = (base: string, of: string): string =>
   `${base.slice(0, LONGEST - HASH - 1).replace(/-+$/u, '') || 'frage'}-${textDigest(of).slice(0, HASH)}`
 
 /**
- * Die Kennung einer Frage aus ihrer eigenen oder ihrem Text. Ginge dabei ein Buchstabe oder das Ende verloren, hängt ein
- * Hash daran, damit zwei Fragen nie dieselbe bekommen.
+ * Die Kennung einer Frage aus ihrer eigenen oder ihrem Text. Ginge dabei mehr verloren als Leerraum und das Fragezeichen am
+ * Ende, hängt ein Hash daran, damit zwei Fragen nie dieselbe bekommen („C++“ und „C#“).
  */
 export function questionId({ id, text }: { id?: string | null | undefined; text?: string }): string {
   const given = (id ?? text ?? '').toLowerCase().normalize('NFC')
@@ -28,7 +28,7 @@ export function questionId({ id, text }: { id?: string | null | undefined; text?
     .normalize('NFKD')
     .replace(/\p{M}/gu, '')
   const plain = spelled.replace(/[^a-z0-9]+/gu, '-')
-  const complete = /[a-z0-9]/u.test(plain) && !/[^\P{L}a-z]|[^\P{N}0-9]/u.test(spelled)
+  const complete = /[a-z0-9]/u.test(plain) && !/[^a-z0-9\s-]/u.test(spelled.replace(/\?$/u, ''))
   return complete && plain.length <= LONGEST ? plain : hashed(plain, given)
 }
 
@@ -62,14 +62,14 @@ interface Asked {
   by?: string
 }
 
+const FILLED = ['short', 'recommendation', 'why', 'blocks', 'answer'] as const
 /** Nimmt die Frage auf. Steht sie schon da, gilt die erste Fassung; was nur die zweite weiß, kommt dazu. */
 function add(questions: Questions, id: string, { question, by }: Asked): void {
   const askedBy = by && !question.answer ? [by] : []
   const held = questions.get(id)
   if (!held) questions.set(id, { ...question, id, from: by ?? TEXT.lead, askedBy })
   else {
-    held.blocks ||= question.blocks
-    held.answer ||= question.answer
+    for (const key of FILLED) held[key] ||= question[key]
     held.askedBy.push(...askedBy)
   }
 }

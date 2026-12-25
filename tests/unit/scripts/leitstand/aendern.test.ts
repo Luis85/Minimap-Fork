@@ -205,10 +205,31 @@ describe('Fragen', () => {
     expect(read().questions[0]).toMatchObject({ text: 'Und jetzt?', answer: 'ja' })
   })
 
+  it('verlieren mit der Antwort den Wortlaut des Fachbereichs, sonst erbten sie dessen alte Antwort', async () => {
+    const theirs = { id: 'dauer', text: 'Kriterium 8?', answer: '30 Tage' }
+    const departments = [{ id: 'bau', updated: now, questions: [theirs] }]
+    const held = { id: 'dauer', text: 'Wie lange?', asks: 'Kriterium 8?', answer: '30 Tage' }
+    const { call, read } = workshop({ title: 'K', departments, questions: [held] })
+    const { out } = await call(['frage', 'dauer', '--text', 'Im Netzwerk?', '--haelt-auf', 'alles'])
+    expect(out).toBe('Frage „dauer“ geändert: Text, Hält auf, alte Antwort und Wortlaut des Fachbereichs entfernt.')
+    expect(read().questions).toEqual([{ id: 'dauer', text: 'Im Netzwerk?', blocks: 'alles' }])
+    expect((await call(['zeigen'])).out).toContain('- Im Netzwerk? [dauer]')
+    // Eine offene Frage behält ihn, und wer ihn selbst nennt, auch.
+    await call(['frage', 'dauer', '--wortlaut', 'Alt?'])
+    await call(['frage', 'dauer', '--text', 'Anders?'])
+    expect(read().questions[0].asks).toBe('Alt?')
+    await call(['frage', 'dauer', '--antwort', 'ja'])
+    await call(['frage', 'dauer', '--text', 'Noch anders?', '--wortlaut', 'Neu?'])
+    expect(read().questions).toEqual([{ id: 'dauer', text: 'Noch anders?', blocks: 'alles', asks: 'Neu?' }])
+  })
+
   it('mit Zeichen, die aus der Kennung fallen, überschreiben einander nicht', async () => {
     const { call, read } = workshop({ title: 'K' })
-    for (const id of ['质量', '价格', 'größe', 'grüße']) await call(['frage', id, '--text', id])
-    expect(read().questions.map(({ text }: { text: string }) => text)).toEqual(['质量', '价格', 'größe', 'grüße'])
+    const ids = ['质量', '价格', 'größe', 'grüße', 'c++', 'c#', 'temp-5', 'temp.5']
+    for (const id of ids) await call(['frage', id, '--text', id])
+    expect(read().questions.map(({ text }: { text: string }) => text)).toEqual(ids)
+    expect((await call(['frage', 'c#', '--antwort', 'nein'])).out).toMatch(/^Frage „c-[0-9a-f]{8}“ geändert: Antwort/u)
+    expect(read().questions[5]).toMatchObject({ text: 'c#', answer: 'nein' })
   })
 })
 

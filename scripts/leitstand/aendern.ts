@@ -311,13 +311,18 @@ function stampOwn(target: Raw, { item, now }: { item: Raw; now: string }): strin
   return []
 }
 
-/** Eine Antwort gilt nur für den Wortlaut, zu dem sie gegeben wurde. */
+/**
+ * Eine Antwort gilt nur für den Wortlaut, zu dem sie gegeben wurde. Mit ihr geht der Wortlaut des Fachbereichs: Über ihn
+ * erbte die neue Frage sonst die alte Antwort aus dessen Datei.
+ */
 function dropOldAnswer(target: Raw, { item, changed }: { item: Raw; changed: readonly string[] }): string[] {
-  const { text, antwort } = QUESTION
+  const { text, antwort, wortlaut } = QUESTION
   if (!changed.includes(text.label) || !target[antwort.key]) return []
   if (!empty(item['antwort'] ?? item[antwort.key])) return []
   delete target[antwort.key]
-  return ['alte Antwort entfernt']
+  if (!target[wortlaut.key] || !empty(item['wortlaut'] ?? item[wortlaut.key])) return ['alte Antwort entfernt']
+  delete target[wortlaut.key]
+  return ['alte Antwort und Wortlaut des Fachbereichs entfernt']
 }
 
 const QUESTION = {

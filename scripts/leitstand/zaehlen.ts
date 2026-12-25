@@ -2,7 +2,8 @@
  * Rechnet die Zahlen der Stränge und Meilensteine aus ihren Tickets, wie sie auf dem Stand-Branch stehen. Gebaut heißt: Die
  * Stufe ist `build`, ein Paket nennt den Merge, oder ein Merge auf dem Stand-Branch beginnt mit dem Ticket. Belegt heißt
  * `verify` oder geschlossen, übertragen heißt im Haupt-Branch geschlossen. Was kein Ticket nennt, behält seine Zahlen;
- * was sich nicht belegen lässt, fehlt.
+ * was sich nicht belegen lässt, fehlt. Ein Ticket heißt hier `bereich/07`, und nur wo die Laufdateien zwei Dateien zu einer
+ * Nummer nennen, `bereich/07-titel`.
  */
 import { isDone, openBlockers } from '../../src/shared/workflow/board.ts'
 import {
@@ -13,6 +14,7 @@ import {
   ticketLocation
 } from '../../src/shared/workflow/markdown.ts'
 import type { Ticket } from '../../src/shared/workflow/model.ts'
+import { TEXT } from './beschriftung.ts'
 import type { Repository } from './git.ts'
 import type { Department, Pack, Run, Strand } from './schema.ts'
 
@@ -33,14 +35,41 @@ function nameOf(text: string): Name | undefined {
   return rest === number ? { id } : { id, file: `${rest}.md` }
 }
 export const ticketId = (text: string): string | undefined => nameOf(text)?.id
+/** Der Name, unter dem ein Ticket zählt; was kein Ticket ist, behält seinen Text. */
+type KeyOf = (text: string) => string
+/** Nennen Einträge zu einer Nummer mehrere Dateien, sind es mehrere Tickets, und jedes zählt unter seinem Dateinamen. */
+function keysOf(texts: readonly string[]): { keyOf: KeyOf; fileOf: (key: string) => string | undefined } {
+  const files = new Map<string, Set<string>>()
+  for (const { id, file } of texts.flatMap((text) => nameOf(text) ?? []))
+    if (file) files.set(id, (files.get(id) ?? new Set()).add(file))
+  return {
+    keyOf(text) {
+      const name = nameOf(text)
+      if (!name) return text
+      const shared = (files.get(name.id)?.size ?? 0) > 1
+      return shared && name.file ? `${splitBlockerId(name.id).feature}/${name.file.replace(/\.md$/, '')}` : name.id
+    },
+    fileOf(key) {
+      const { id = key, file } = nameOf(key) ?? {}
+      const [only, ...more] = files.get(id) ?? []
+      return file ?? (more.length ? undefined : only)
+    }
+  }
+}
 const idOf = ({ feature, number }: Pick<Ticket, 'feature' | 'number'>): string => `${feature}/${number}`
 
+/** Alles, was die Stränge an Tickets nennen. */
+const namedIn = ({ strands }: Run): string[] =>
+  strands.flatMap(({ tickets, milestones }) => [...(tickets ?? []), ...milestones.flatMap((one) => one.tickets ?? [])])
+
 const BRANCH = /^Merge (?:remote-tracking )?branch '([^']+)'|^Merge pull request #\d+ from (\S+)/
+function mergedName(subject: string): string {
+  const branch = BRANCH.exec(subject)
+  return branch ? (branch[1] ?? branch[2] ?? '') : (/^[\w./-]+/.exec(subject)?.[0] ?? '')
+}
 /** Das Ticket, mit dem der Betreff eines Merges beginnt oder das der gemergte Branch im Namen trägt (`pr-12/kasse-04`). */
 export function mergedTicket(subject: string): string | undefined {
-  const branch = BRANCH.exec(subject)
-  const name = branch ? (branch[1] ?? branch[2] ?? '') : (/^[\w./-]+/.exec(subject)?.[0] ?? '')
-  const parts = /(?:^|\/)([\w.-]+)[/-](\d+)$/.exec(name)
+  const parts = /(?:^|\/)([\w.-]+)[/-](\d+)$/.exec(mergedName(subject))
   return parts ? ticketId(`${parts[1]}/${parts[2]}`) : undefined
 }
 
@@ -72,18 +101,23 @@ function once<T>(read: (key: string) => T): (key: string) => T {
   }
 }
 
-/** `named`: die Dateinamen aus der Laufdatei je Ticket. */
-function branchOf(repository: Repository, ref: string, main: string, named: ReadonlyMap<string, string>): Branch {
+type FileOf = ReturnType<typeof keysOf>['fileOf']
+function branchOf(repository: Repository, ref: string, main: string, fileOf: FileOf): Branch {
   const listed = once((area) => repository.files(ref, `${FOLDER}/${area}/issues`))
-  const filesOf = (id: string): string[] => {
-    const { feature = '', number } = splitBlockerId(id)
-    const file = named.get(id)
+  const filesOf = (key: string): string[] => {
+    const { feature = '', number } = splitBlockerId(ticketId(key) ?? key)
+    const file = fileOf(key)
     return listed(feature).filter((path) => {
       const at = ticketLocation(path)
       return at?.number === number && (!file || at.file === file)
     })
   }
-  const merged = once(() => new Set(repository.merges(ref).map(mergedTicket)))
+  const merged = once(() => {
+    const subjects = repository.merges(ref)
+    // Bei doppelter Nummer zählt der ganze Name: `kasse/04-bon gemergt`.
+    const names = subjects.map((subject) => mergedName(subject).split('/').slice(-2).join('/'))
+    return new Set([...subjects.map(mergedTicket), ...names])
+  })
   const arrived = once(() => pullRequestsIn(repository.arrived(ref, main)))
   return {
     ticket: once((id) => {
@@ -98,15 +132,24 @@ function branchOf(repository: Repository, ref: string, main: string, named: Read
   }
 }
 
-/** Die Tickets, die ein Paket als gemergt meldet: einzeln mit ihren Merges, oder alle, sobald das Paket seinen Commit hat. */
-function reportedTickets(packages: readonly Pack[]): Set<string> {
-  const ids = packages.flatMap(({ commit, tickets }) =>
-    (tickets ?? []).flatMap((ticket) => {
+interface Reported {
+  /** Gemergt: einzeln mit ihren Merges, oder alle, sobald das Paket seinen Commit hat. */
+  merged: ReadonlySet<string>
+  /** In einem begonnenen Paket; wer es begann und wer die Tickets nennt, steht oft in verschiedenen Dateien. */
+  begun: ReadonlySet<string>
+}
+
+/** Was die Pakete aller Dateien über ihre Tickets melden. */
+function reportedTickets(packages: readonly Pack[], keyOf: KeyOf): Reported {
+  const started = new Set(packages.filter((one) => one.started).map(({ id }) => id))
+  const tickets = packages.flatMap(({ id: pack, commit, tickets: all }) =>
+    (all ?? []).map((ticket) => {
       const { id, merges } = typeof ticket === 'string' ? { id: ticket, merges: [] } : ticket
-      return commit || merges.length ? [ticketId(id)] : []
+      return { key: keyOf(id), merged: !!commit || merges.length > 0, begun: started.has(pack) }
     })
   )
-  return new Set(ids.filter((id) => id !== undefined))
+  const keys = (which: 'merged' | 'begun') => new Set(tickets.filter((one) => one[which]).map(({ key }) => key))
+  return { merged: keys('merged'), begun: keys('begun') }
 }
 
 const IN_REVIEW: ReadonlySet<string> = new Set(['verify', 'closed'])
@@ -118,6 +161,8 @@ interface Fact {
   branch: Branch
   ticket: Ticket | undefined
   built: boolean
+  /** Noch nicht gebaut, aber in einem begonnenen Paket. */
+  begun: boolean
   proven: boolean
   delivered: boolean
 }
@@ -157,7 +202,7 @@ const FOR_USER: ReadonlySet<string> = new Set(['ready-for-human', 'needs-info'])
 
 /** Tickets außerhalb des Strangs, die nur der Nutzer lösen kann und an denen offene Tickets des Strangs hängen. */
 function yoursOf(facts: readonly Fact[], builtOn: (branch: Branch) => ReadonlySet<string>): string[] {
-  const inside = new Set(facts.map(({ id }) => id))
+  const inside = new Set(facts.flatMap(({ id }) => [id, ticketId(id)]))
   const seen = new Set<string>()
   const yours = new Set<string>()
   const queue = facts.filter(({ built }) => !built).map(({ id, branch }) => ({ id, branch }))
@@ -185,6 +230,8 @@ function areasOf(facts: readonly Fact[]) {
 /** Die Zahlen eines Strangs neben dem Balken, dazu die Tickets dahinter für den, der ihn führt. */
 interface StrandMetrics {
   ready: string[]
+  /** Wären baubar, aber jemand baut sie schon. */
+  building: string[]
   /** Baubar bis auf einen fremden Pull Request oder ein Wort des Nutzers. */
   held: string[]
   yours: string[]
@@ -195,17 +242,25 @@ interface StrandMetrics {
 }
 
 function metricsOf(facts: readonly Fact[]): StrandMetrics {
-  const builtOn = (branch: Branch): Set<string> =>
-    new Set(facts.filter((fact) => fact.built && fact.branch === branch).map(({ id }) => id))
-  const free = facts.flatMap(({ id, ticket, branch, built }) =>
-    ticket && !built && !holders(ticket, branch, builtOn(branch)).length ? [{ id, ticket, branch }] : []
+  // Blocker nennen nur die Nummer: Tragen sie mehrere Tickets, müssen alle gebaut sein.
+  const builtOn = (branch: Branch): Set<string> => {
+    const here = facts
+      .filter((fact) => fact.branch === branch)
+      .map(({ id, built }) => ({ id: ticketId(id) ?? id, built }))
+    const open = new Set(here.filter(({ built }) => !built).map(({ id }) => id))
+    return new Set(here.map(({ id }) => id).filter((id) => !open.has(id)))
+  }
+  const unblocked = facts.flatMap(({ id, ticket, branch, built, begun }) =>
+    ticket && !built && !holders(ticket, branch, builtOn(branch)).length ? [{ id, ticket, branch, begun }] : []
   )
+  const free = unblocked.filter(({ begun }) => !begun)
   const isReady = ({ ticket, branch }: (typeof free)[number]): boolean =>
     ticket.status === 'ready-for-agent' && !waitsOutside(ticket, branch)
   const criteria = facts.flatMap(({ ticket }) => ticket?.criteria ?? [])
   const areas = areasOf(facts)
   return {
     ready: free.filter(isReady).map(({ id }) => id),
+    building: unblocked.filter(({ begun }) => begun).map(({ id }) => id),
     held: free.filter((one) => !isReady(one) && one.ticket.status !== 'claimed').map(({ id }) => id),
     yours: yoursOf(facts, builtOn),
     ...(facts.every(({ ticket }) => ticket) && {
@@ -248,33 +303,56 @@ export function standsOf(run: Run): { stand: string; strand?: string }[] {
   return [...(run.stand ? [{ stand: run.stand }] : []), ...first]
 }
 
+/** Tickets, die in mehreren Meilensteinen oder Strängen stehen, mit den Stellen: Die Summe zählt sie womöglich doppelt. */
+export function repeatedTickets(run: Run): string[] {
+  const { keyOf } = keysOf(namedIn(run))
+  const places = new Map<string, string[]>()
+  for (const [at, { id, tickets, milestones }] of run.strands.entries()) {
+    const strand = `${id ?? at + 1}`
+    const parts = milestones.map((one) => new Set((one.tickets ?? []).map(keyOf)))
+    // Der Strang nennt seine Tickets und die seiner Meilensteine; das ist nicht doppelt.
+    const rest = new Set((tickets ?? []).map(keyOf).filter((key) => !parts.some((part) => part.has(key))))
+    const named = [
+      ...parts.map((keys, number) => ({ keys, place: `${strand}/${number + 1}` })),
+      { keys: rest, place: strand }
+    ]
+    for (const { keys, place } of named) for (const key of keys) places.set(key, [...(places.get(key) ?? []), place])
+  }
+  return [...places].flatMap(([key, where]) => (where.length > 1 ? [`${key} (${where.join(' und ')})`] : []))
+}
+
 export function countStrands(run: Run, departments: readonly Department[], repository: Repository): StrandCount[] {
   const main = run.main ?? ''
   const packages = departments.flatMap((one) => (one.problem === undefined ? one.packages : []))
-  const reported = reportedTickets([...run.packages, ...packages])
-  const names = run.strands.flatMap(({ tickets, milestones }) =>
-    [...(tickets ?? []), ...milestones.flatMap((one) => one.tickets ?? [])].map(nameOf)
-  )
-  const named = new Map(names.flatMap((name) => (name?.file ? [[name.id, name.file] as const] : [])))
-  const branch = once((ref) => branchOf(repository, ref, main, named))
+  const { keyOf, fileOf } = keysOf(namedIn(run))
+  const reported = reportedTickets([...run.packages, ...packages], keyOf)
+  const branch = once((ref) => branchOf(repository, ref, main, fileOf))
   const factsOf = (tickets: readonly string[], stand: string): Fact[] =>
-    [...new Set(tickets.map((ticket) => ticketId(ticket) ?? ticket))].map((id) => {
+    [...new Set(tickets.map(keyOf))].map((id) => {
       const on = branch(stand)
       const ticket = on.ticket(id)
       const inMain = branch(main).ticket(id)
       const delivered = !!inMain && (isDone(inMain) || inMain.stage === 'closed')
       const proven = isProven(ticket) || delivered
-      const built = proven || ticket?.stage === 'build' || reported.has(id) || on.isMerged(id)
-      return { id, branch: on, ticket, built, proven, delivered }
+      const built = proven || ticket?.stage === 'build' || reported.merged.has(id) || on.isMerged(id)
+      return { id, branch: on, ticket, built, begun: !built && reported.begun.has(id), proven, delivered }
     })
   const counted = (facts: readonly Fact[]): Counted => {
     const unread = facts.filter(({ ticket }) => !ticket).map(({ id, branch: on }) => ({ id, files: on.files(id) }))
+    // Ein Merge, der bei doppelter Nummer nur diese nennt, belegt keines der Tickets.
+    const byNumber = facts.flatMap(({ id, built, branch: on }) => {
+      const number = ticketId(id)
+      return !built && number && number !== id && on.isMerged(number) ? [TEXT.counting.mergeByNumber(id, number)] : []
+    })
     return {
       counts: countsOf(facts),
       unknown: unread.filter(({ files }) => files.length < 2).map(({ id }) => id),
-      ambiguous: unread
-        .filter(({ files }) => files.length > 1)
-        .map(({ id, files }) => `${id} (${files.map((file) => ticketLocation(file)?.file).join(', ')})`)
+      ambiguous: [
+        ...unread
+          .filter(({ files }) => files.length > 1)
+          .map(({ id, files }) => `${id} (${files.map((file) => ticketLocation(file)?.file).join(', ')})`),
+        ...byNumber
+      ]
     }
   }
   return run.strands.flatMap((strand, at) => {

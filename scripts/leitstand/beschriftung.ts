@@ -7,7 +7,7 @@
 export const STAGES = ['geplant', 'im Bau', 'gebaut', 'geprüft', 'freigegeben', 'übertragen'] as const
 export type Stage = (typeof STAGES)[number]
 
-export type Status = 'Braucht dich' | 'Hakt' | 'Läuft'
+export type Status = 'Braucht dich' | 'Angehalten' | 'Hakt' | 'Läuft'
 
 const number = new Intl.NumberFormat('de-DE')
 /** `1.448` */
@@ -35,6 +35,8 @@ const PAGE = {
   search:
     'Leitstand eines großen Bauvorhabens: Kurzfassung mit Stand, Hindernissen und offenen Entscheidungen, Fortschritt je Pull Request in Zahlen, als Balken und als Tabelle je Meilenstein, Fragen mit Knöpfen zum Antworten und Schalter zum Steuern. Weiß, schwarz und ein gelbes Feld für das, was der Nutzer tun muss.',
   status: (status: Status): string => status,
+  /** Steht neben dem Zustand, wenn das Tempo nicht „weiter“ ist und der Zustand es nicht schon sagt. */
+  slowed: { weiter: '', abschliessen: 'nur Begonnenes wird fertig', anhalten: 'alles angehalten' },
   updated: (when: string) => `Stand ${when}`,
   /** Steht neben dem Stand, wenn die Sätze oben älter sind als erlaubt. */
   written: (when: string) => `Kurzfassung vom ${when}`,
@@ -123,6 +125,7 @@ export type PageText = typeof PAGE
 
 const PRINT_STATUS: Record<Status, string> = {
   'Braucht dich': 'Braucht eine Entscheidung',
+  Angehalten: 'Angehalten',
   Hakt: 'Hakt',
   Läuft: 'Läuft'
 }
@@ -188,10 +191,15 @@ export const TEXT = {
     strand: (title: string, parts: readonly string[]) => `Strang „${title}“: ${parts.join(', ')}.`,
     ready: 'jetzt baubar',
     yours: 'für den Nutzer',
+    building: 'schon im Bau, darum nicht mitgezählt',
     held: 'Blocker erfüllt, wartet aber auf einen Pull Request oder den Nutzer',
     missing: (stand: string) => `nicht auf ${stand}`,
     ambiguous: 'Nummer mehrfach vergeben, nenne den Dateinamen (<bereich>/<nummer>-<titel>)',
+    mergeByNumber: (ticket: string, id: string) => `${ticket} (ein Merge nennt nur ${id})`,
     outside: 'in keinem Meilenstein',
+    repeated: 'Mehrfach genannt, lass jedes Ticket nur an einer Stelle stehen',
+    shallow:
+      'Der Klon ist flach, ihm fehlen ältere Commits: Gebaute Tickets blieben unerkannt. Erst git fetch --unshallow, dann noch einmal.',
     next: `Der Satz unter „jetzt baubar“ ist älter als diese Zahl. Neu setzen: strang <id> --metriken '{"next":"…"}'`,
     partial: 'nur ein Teil der Meilensteine nennt Tickets, darum ohne Zahlen zum ganzen Strang'
   },
@@ -209,6 +217,8 @@ export const TEXT = {
     unowned: (id: string) => `Befund ${id} hat keinen zuständigen Fachbereich`,
     lost: (title: string, severity: string) => `Schwerer Befund ohne bekanntes Paket: ${title} (${severity})`,
     lostPrinted: (title: string) => `Schwerer Fehler offen: ${title}`,
+    disputed: (id: string, named: readonly string[]) =>
+      `Befund ${id} steht mit verschiedenen Schweren in den Laufdateien: ${named.join(', ')}. Es gilt ${named[0]}; meinen die Dateien Verschiedenes, braucht jeder Befund eine eigene Kennung`,
     severity: (id: string, severity: string) => `Befund ${id} hat eine unbekannte Stufe: ${severity}`,
     state: (id: string, state: string, known: string) =>
       `Befund ${id} hat einen unbekannten Zustand: ${state}. Er gilt als offen; möglich: ${known}`,
@@ -225,6 +235,8 @@ export const TEXT = {
         : `${count(n)} neue Änderungen aus dem Hauptprojekt sind noch nicht übernommen`),
     unknownBranch: (stand: string, main: string) =>
       `Ob dem Stand Commits aus main fehlen, ist unbekannt: Git kennt ${stand} oder ${main} hier nicht`,
+    shallow:
+      'Was dem Stand aus main fehlt, ist unbekannt: Der Klon ist flach, ihm fehlen ältere Commits. Erst git fetch --unshallow',
     progress: (key: string) => `Fortschritt „${key}“ passt zu keinem Meilenstein`,
     moreStuck: (n: number) => (n === 1 ? 'und ein weiterer schwerer Befund' : `und ${n} weitere schwere Befunde`),
     more: (n: number) => `und ${n} weitere kaputte Angaben`
@@ -235,6 +247,7 @@ export const TEXT = {
     known: 'Schon eingetragen.',
     outdated: 'Die Frage lautet inzwischen anders, bitte noch einmal antworten.',
     gone: 'Diese Frage gibt es nicht mehr.',
+    superseded: 'Überholt, es gilt die spätere Antwort.',
     read: 'Gelesen.',
     kept: (answer: string) => `Nicht eingetragen, es gilt schon: ${answer}`,
     conflict: (id: string, held: string) =>

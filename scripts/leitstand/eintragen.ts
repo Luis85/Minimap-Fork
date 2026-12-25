@@ -13,7 +13,7 @@ const named = (what: string, ids: readonly string[]): string[] => (ids.length ? 
 function enterMetrics(strand: Record<string, unknown>, { metrics }: StrandCount): string[] {
   if (!metrics) return [`  ${counting.partial}`]
   const { ready: before, criteria: _, areas: old, ...rest } = asObject(strand['metrics'])
-  const { ready, held, yours, criteria, areas } = metrics
+  const { ready, building, held, yours, criteria, areas } = metrics
   const titles = new Map(asList(old).map((one) => [asObject(one)['id'], asObject(one)['title']]))
   strand['metrics'] = {
     ...rest,
@@ -27,6 +27,7 @@ function enterMetrics(strand: Record<string, unknown>, { metrics }: StrandCount)
   return [
     counting.strand(String(strand['title']), parts),
     ...named(counting.ready, ready),
+    ...named(counting.building, building),
     ...named(counting.held, held),
     ...named(counting.yours, yours),
     ...(rest['next'] && before !== ready.length ? [`  ${counting.next}`] : [])

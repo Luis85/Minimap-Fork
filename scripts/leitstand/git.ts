@@ -5,6 +5,8 @@
 import { execFileSync } from 'node:child_process'
 
 export interface Repository {
+  /** Ob dem Klon ältere Commits fehlen: Dann sind Merges und Abstände zwischen Branches nicht zu zählen. */
+  isShallow(): boolean
   /** Der Text der Datei auf dem Branch; `undefined`, wenn es Branch oder Datei nicht gibt oder der Name nicht erlaubt ist. */
   read(ref: string, file: string): string | undefined
   /** Ob es den Branch hier gibt. */
@@ -42,6 +44,7 @@ export function repositoryAt(folder: string): Repository {
   }
   const lines = (...args: string[]): string[] => (git(...args) ?? '').split('\n').filter(Boolean)
   return {
+    isShallow: () => git('rev-parse', '--is-shallow-repository')?.trim() === 'true',
     read: (ref, file) => (safeRef(ref) && safePath(file) ? git('cat-file', 'blob', `${ref}:${file}`) : undefined),
     knows: (ref) => safeRef(ref) && git('rev-parse', '--verify', '--quiet', `${ref}^{commit}`) !== undefined,
     files: (ref, path) =>

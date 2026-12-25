@@ -1,6 +1,6 @@
 # Leitstand eines großen Vorhabens
 
-Der **Leitstand** (`GLOSSARY.md`) sagt auf einer Seite, wo ein Vorhaben steht, wo es hakt und was zu entscheiden ist. `npm run leitstand` baut ihn aus Laufdateien, als Seite für ein Artefakt oder den Browser und als PDF für einen Bericht. Das Werkzeug braucht Node, Git und den Klon: keine laufende Minimap, kein GitHub, kein Netz. Für das PDF muss Chrome, Edge oder Chromium auf dem Rechner sein (eigener Pfad in `MINIMAP_DIAGRAM_BROWSER`); ohne ihn entsteht nur die Seite.
+Der **Leitstand** (`GLOSSARY.md`) sagt auf einer Seite, wo ein Vorhaben steht, wo es hakt und was zu entscheiden ist. `npm run leitstand` baut ihn aus Laufdateien, als Seite für ein Artefakt oder den Browser und als PDF für einen Bericht. Das Werkzeug braucht Node, Git, den Klon und einmal `npm ci`: keine laufende Minimap, kein GitHub, kein Netz. Für das PDF muss Chrome, Edge oder Chromium auf dem Rechner sein (eigener Pfad in `MINIMAP_DIAGRAM_BROWSER`); ohne ihn entsteht nur die Seite.
 
 Der Skill `factory` nutzt es für seine Läufe. Es geht auch ohne ihn.
 
@@ -49,7 +49,7 @@ Ist eine Angabe falsch, bleibt `lauf.json` ganz, wie sie war. Zwei Befehle zugle
 
 ## Zahlen aus Tickets
 
-Wie groß ein Pull Request ist, sagt der Balken allein nicht. Darum steht je Strang daneben: Tickets, gebaut, belegt, offen, jetzt baubar, abgehakte Kriterien und eine Tabelle je Meilenstein. `zaehlen` rechnet das aus den Tickets, vorher `git fetch`:
+Wie groß ein Pull Request ist, sagt der Balken allein nicht. Darum steht je Strang daneben: Tickets, gebaut, belegt, offen, jetzt baubar, abgehakte Kriterien und eine Tabelle je Meilenstein. `zaehlen` rechnet das aus den Tickets, vorher `git fetch`. In einem flachen Klon, wie ihn Cloud-Sitzungen haben, fehlen die Merges: Dort bricht `zaehlen` ab, bis `git fetch --unshallow` gelaufen ist, und `bauen` und `pruefen` warnen.
 
 ```sh
 npm run leitstand -- vorhaben --stand origin/pr-12/stand --haupt origin/main
@@ -58,9 +58,9 @@ npm run leitstand -- strang lager --stand origin/pr-13/stand --tickets lager/01,
 npm run leitstand -- zaehlen
 ```
 
-- **Woher:** Ein Meilenstein nennt seine Tickets, oder der Strang alle auf einmal. Jeder Strang und jeder Meilenstein kann einen eigenen Stand-Branch haben; sonst gilt der des Strangs, dann der des Vorhabens. Tragen zwei Tickets eines Bereichs dieselbe Nummer, nennt die Laufdatei den Dateinamen: `kasse/04-bon-drucken`.
+- **Woher:** Ein Meilenstein nennt seine Tickets, oder der Strang alle auf einmal. Jeder Strang und jeder Meilenstein kann einen eigenen Stand-Branch haben; sonst gilt der des Strangs, dann der des Vorhabens. Tragen zwei Tickets eines Bereichs dieselbe Nummer, nennt die Laufdatei den Dateinamen: `kasse/04-bon-drucken`. Nennt sie beide, zählt jedes für sich, und ein Merge muss den ganzen Namen tragen (`kasse/04-bon-drucken gemergt`). Jedes Ticket steht nur an einer Stelle; `zaehlen` nennt die anderen.
 - **Gebaut** ist ein Ticket mit einem Merge auf dem Stand-Branch, dessen Betreff mit ihm beginnt (`kasse/04 gemergt`) oder dessen Branch so heißt (`pr-12/kasse-04`), mit dem gemeldeten Merge eines Pakets oder mit `stage: build`. **Belegt** heißt `stage: verify` oder geschlossen, **im Hauptprojekt** heißt im Haupt-Branch geschlossen.
-- **Jetzt baubar** ist ein offenes Ticket mit `ready-for-agent`, dessen Blocker erfüllt sind: im selben Strang gebaut, sonst geschlossen oder in der Prüfspalte. Eine Zeile `**Wartet auf:**` hält es, bis der Stand-Branch jeden genannten Pull Request enthält.
+- **Jetzt baubar** ist ein offenes Ticket mit `ready-for-agent`, dessen Blocker erfüllt sind: im selben Strang gebaut, sonst geschlossen oder in der Prüfspalte. Eine Zeile `**Wartet auf:**` hält es, bis der Stand-Branch jeden genannten Pull Request enthält. Steht es in einem begonnenen Paket, ist es schon im Bau und zählt hier nicht.
 - **Tickets für dich** sind Tickets außerhalb des Strangs mit `ready-for-human` oder `needs-info`, an denen offene Tickets des Strangs hängen.
 - **Bereiche** heißen wie in ihrer `spec.md`. Ein in `lauf.json` geänderter `title` bleibt beim nächsten Zählen stehen.
 
@@ -68,7 +68,7 @@ npm run leitstand -- zaehlen
 
 ## Als Artefakt
 
-`bauen` schreibt `index.html` und `leitstand.pdf` und nennt Adresse und Fähigkeiten. Beide Dateien gehen zusammen mit `publish_files` hinaus; die Adresse kommt einmal mit `vorhaben --seite <adresse>` in die Laufdatei. Der Nutzer antwortet mit Knöpfen, die Antworten liegen in der Datenbank des Artefakts: `db_list` mit `as_file` für `answers`, `steuerung` und `nachrichten`, dann `antworten <dateien>` (trägt Antworten und Tempo ein), zuletzt die ausgegebenen Quittungen mit `db_write`. Von mehreren Fassungen einer Antwort zählt die neueste. Steht in `lauf.json` schon eine andere, bleibt sie, und der Befehl nennt beide.
+`bauen` schreibt `index.html` und `leitstand.pdf` und nennt Adresse und Fähigkeiten. Beide Dateien gehen zusammen mit `publish_files` hinaus; die Adresse kommt einmal mit `vorhaben --seite <adresse>` in die Laufdatei. Der Nutzer antwortet mit Knöpfen, die Antworten liegen in der Datenbank des Artefakts: `db_list` mit `as_file` für `answers`, `steuerung` und `nachrichten`, dann `antworten <dateien>` (trägt Antworten und Tempo ein), zuletzt die ausgegebenen Quittungen mit `db_write`. Von mehreren Antworten auf eine Frage zählt die späteste. Eine Zeile, die der Befehl nicht versteht, nennt er mit ihrer Nummer. Steht in `lauf.json` schon eine andere, bleibt sie, und der Befehl nennt beide.
 
 ## PDF im Bericht
 

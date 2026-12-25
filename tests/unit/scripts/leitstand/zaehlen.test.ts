@@ -1,6 +1,7 @@
 // `zaehlen` an einem kleinen Repository: Tickets auf dem Stand-Branch, geschlossene im Haupt-Branch, Merges aus Paketen.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { mergedTicket, ticketId } from '@scripts/leitstand/zaehlen.ts'
 import { gitIn, workshop } from './leitstand.testutil.ts'
@@ -256,4 +257,105 @@ describe('Zahlen eines Strangs', () => {
     await call(['zaehlen'])
     expect(text()).toBe(before)
   }, 30_000)
+
+  it('trennen zwei Tickets mit gleicher Nummer, wenn beide mit Dateinamen genannt sind', async () => {
+    const both = ['k/01-eins', 'k/01-zwei']
+    const apart = both.map((ticket) => ({ title: ticket, tickets: [ticket] }))
+    const { call, read, put, commit, merge, git } = strandRepository(
+      plan(
+        strand([], { milestones: [{ title: 'M', tickets: [...both, 'k/02'] }] }),
+        strand([], { id: 't', milestones: [...apart, { title: 'Rest', tickets: ['k/2'] }] })
+      )
+    )
+    put('k/01-eins', ready, 'build')
+    put('k/01-zwei', ready)
+    put('k/02-c', by('01'))
+    commit('Anfang')
+    git('switch', '-q', '-c', 'stand')
+    merge('x', 'k/01 gemergt')
+    const { out } = await call(['zaehlen'])
+    // Der Merge nennt nur die Nummer: Welches Ticket er bringt, weiß niemand, und wer auf 01 wartet, wartet weiter.
+    expect(out).toContain('<bereich>/<nummer>-<titel>): k/01-zwei (ein Merge nennt nur k/01)')
+    const [one, two] = read().strands
+    expect(one.milestones).toMatchObject([{ total: 3, built: 1 }])
+    expect(two.milestones).toMatchObject([{ built: 1 }, { built: 0 }, { built: 0 }])
+    expect(one.metrics).toMatchObject({ ready: 1, criteria: { done: 3, total: 6 } })
+    merge('y', 'k/01-zwei gemergt')
+    expect((await call(['zaehlen'])).out).toContain('  jetzt baubar: k/02\n')
+    expect(read().strands[0].milestones).toMatchObject([{ total: 3, built: 2 }])
+  }, 30_000)
+
+  it('nennen ein Ticket aus einem begonnenen Paket nicht baubar, sondern im Bau', async () => {
+    const departments = [
+      { id: 'bau', updated: '2026-01-05T11:30:00Z', packages: [{ id: 'p', started: true }] },
+      { id: 'merge', updated: '2026-01-05T11:30:00Z', packages: [{ id: 'p', tickets: [{ id: 'k/1' }] }] }
+    ]
+    const packages = [{ id: 'spaeter', tickets: ['k/02'] }]
+    const { call, read, put, commit, git } = strandRepository({
+      ...plan(strand(['k/01', 'k/02'])),
+      departments,
+      packages
+    })
+    put('k/01-a', ready)
+    put('k/02-b', ready)
+    commit('Anfang')
+    git('branch', 'stand')
+    expect((await call(['zaehlen'])).out.split('\n').slice(1)).toEqual([
+      '  jetzt baubar: k/02',
+      '  schon im Bau, darum nicht mitgezählt: k/01'
+    ])
+    expect(read().strands[0].metrics.ready).toBe(1)
+  }, 30_000)
+
+  it('melden ein Ticket, das in mehreren Meilensteinen oder Strängen steht', async () => {
+    const milestones = [
+      { title: 'Eins', tickets: ['k/01'] },
+      { title: 'Zwei', tickets: ['k/1', 'k/02', 'k/2'] }
+    ]
+    const { call, put, commit, git } = strandRepository(
+      plan(strand(['k/01', 'k/02', 'k/03'], { milestones }), { ...strand(['k/03']), id: undefined })
+    )
+    put('k/01-a', ready)
+    commit('Anfang')
+    git('branch', 'stand')
+    expect((await call(['zaehlen'])).out.split('\n').at(-1)).toBe(
+      'Mehrfach genannt, lass jedes Ticket nur an einer Stelle stehen: k/01 (s/1 und s/2), k/03 (s und 2)'
+    )
+  }, 30_000)
 })
+
+it('zählt in einem flachen Klon nichts, sondern nennt den Befehl, der ihn auffüllt', async () => {
+  const { root, git, put, commit, merge } = strandRepository({})
+  put('k/01-a', ready)
+  commit('Anfang')
+  git('switch', '-q', '-c', 'stand')
+  merge('x', 'k/01 gemergt')
+  commit('danach')
+  const strands = [{ title: 'S', tickets: ['k/01'] }]
+  const {
+    root: clone,
+    call,
+    text
+  } = workshop({
+    title: 'K',
+    summary: { updated: '2026-01-05T11:30:00Z' },
+    stand: 'origin/stand',
+    main: 'origin/main',
+    strands
+  })
+  gitIn(clone, 'init', '-q')
+  gitIn(clone, 'remote', 'add', 'origin', pathToFileURL(root).href)
+  gitIn(clone, 'fetch', '-q', '--depth', '1', 'origin')
+  const before = text()
+  expect(await call(['zaehlen'])).toMatchObject({ err: expect.stringContaining('git fetch --unshallow'), exitCode: 1 })
+  expect(text()).toBe(before)
+  for (const args of [['pruefen'], ['bauen', 'seite']]) {
+    const { out } = await call(args)
+    expect(out).toContain('Was dem Stand aus main fehlt, ist unbekannt: Der Klon ist flach')
+    expect(out).not.toContain('neue Commits')
+  }
+  gitIn(clone, 'fetch', '-q', '--unshallow', 'origin')
+  expect((await call(['pruefen'])).out).toBe('Alles lesbar, nichts auffällig.')
+  expect((await call(['zaehlen'])).exitCode).toBe(0)
+  expect(JSON.parse(text()).strands[0]).toMatchObject({ total: 1, built: 1 })
+}, 30_000)

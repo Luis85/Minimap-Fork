@@ -28,6 +28,13 @@ describe('Fragen mit gleicher Kennung', () => {
     expect(summary.status).toBe('Braucht dich')
   })
 
+  it('übernehmen auch Kurzform, Empfehlung und Grund aus der Fassung, die sie nennt', () => {
+    const more = { short: 'Dauer', recommendation: '30 Tage', why: 'Mehr braucht Platz.' }
+    expect(both({ text: 'Wie lange?' }, { text: 'Wie lange?', ...more }).questions).toMatchObject([more])
+    const own = { text: 'Wie lange?', recommendation: '60 Tage' }
+    expect(both(own, { text: 'Wie lange?', ...more }).questions).toMatchObject([{ ...more, recommendation: '60 Tage' }])
+  })
+
   it('bleiben beantwortet, egal auf welcher Seite die Antwort steht', () => {
     expect(both({ ...reworded, answer: '30 Tage' }, { text: 'Kriterium 8?' }).questions).toEqual([])
     expect(both(reworded, { text: 'Kriterium 8?', answer: '30 Tage' }).questions).toEqual([])
@@ -74,7 +81,7 @@ describe('Lange Kennungen', () => {
   it('bleiben gleich, wenn man die Kennung selbst wieder als Kennung nimmt', () => {
     const id = questionId({ text: one })
     expect(questionId({ id })).toBe(id)
-    expect(questionId({ id: 'Bon!' })).toBe('bon-')
+    expect(questionId({ id: 'Bon?' })).toBe('bon-')
   })
 })
 

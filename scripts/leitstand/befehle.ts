@@ -14,7 +14,7 @@ import { type Repository, repositoryAt } from './git.ts'
 import { parseJson } from './json.ts'
 import { overview } from './rechnen.ts'
 import { toText } from './text.ts'
-import { countStrands, standsOf } from './zaehlen.ts'
+import { countStrands, repeatedTickets, standsOf } from './zaehlen.ts'
 
 interface Result {
   out: string
@@ -63,10 +63,12 @@ function look(context: Context) {
   const file = readRun(runPath(context))
   const { repository, departments } = readAll(file)
   const { main } = file.run
-  const behind = main
-    ? standsOf(file.run).map((one) => ({ ...one, main, commits: repository.behind(one.stand, main) }))
-    : []
-  return { file, repository, departments, state: overview(file.run, departments, { now: context.now, behind }) }
+  const shallow = !!main && repository.isShallow()
+  const behind =
+    main && !shallow
+      ? standsOf(file.run).map((one) => ({ ...one, main, commits: repository.behind(one.stand, main) }))
+      : []
+  return { file, departments, state: overview(file.run, departments, { now: context.now, behind, shallow }) }
 }
 
 function parsedInput(text: string): unknown {
@@ -141,9 +143,15 @@ function count(context: Context): string {
     const { repository, departments } = readAll(file)
     const { run } = file
     const stands = standsOf(run).map(({ stand }) => stand)
+    if (repository.isShallow()) throw new Refusal(TEXT.counting.shallow)
     requireBranches(repository, [...(stands.length ? stands : [run.stand]), run.main])
     const counted = countStrands(run, departments, repository)
-    return counted.length ? counted.flatMap((one) => enterCounts(file, one)) : [TEXT.counting.none]
+    if (!counted.length) return [TEXT.counting.none]
+    const repeated = repeatedTickets(run)
+    return [
+      ...counted.flatMap((one) => enterCounts(file, one)),
+      ...(repeated.length ? [`${TEXT.counting.repeated}: ${repeated.join(', ')}`] : [])
+    ]
   })
 }
 
@@ -166,20 +174,20 @@ function readExportFile(file: string, word: string): string {
 
 function exportsOf({ root, words }: Context) {
   if (!words.length) throw new Misuse('Es fehlt die Datei mit dem Export der Datenbank.')
-  const texts = words.map((word) => {
+  const read = words.map((word) => {
     const file = resolve(root, word)
     if (!existsSync(file)) throw new Refusal(`${word} gibt es nicht.`)
     const text = readExportFile(file, word)
     if (!isExport(text))
       throw new Refusal(`${word} enthält kein Dokument der Datenbank. Erwartet: db_list mit as_file.`)
-    return text
+    return { text, strange: strangeIn(text).map((place) => (words.length > 1 ? `${word} ${place}` : place)) }
   })
-  return { documents: texts.flatMap(readExport), strange: texts.flatMap(strangeIn) }
+  return { documents: read.flatMap(({ text }) => readExport(text)), strange: read.flatMap(({ strange }) => strange) }
 }
 
-const strangeLine = (ids: readonly string[]): string[] =>
-  ids.length
-    ? [`${ids.length === 1 ? '1 Dokument' : `${ids.length} Dokumente`} nicht verstanden: ${ids.join(', ')}`]
+const strangeLine = (places: readonly string[]): string[] =>
+  places.length
+    ? [`${places.length === 1 ? '1 Dokument' : `${places.length} Dokumente`} nicht verstanden: ${places.join(', ')}`]
     : []
 
 function answers(context: Context): string {

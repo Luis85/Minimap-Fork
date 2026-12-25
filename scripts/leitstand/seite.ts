@@ -168,6 +168,11 @@ const fileName = ({ title, updated }: Overview): string => {
   return `${['leitstand', slug, updated.slice(0, 10)].filter(Boolean).join('-').replace(/-{2,}/gu, '-')}.pdf`
 }
 
+function status({ summary, pace }: Overview, t: PageText): string {
+  const slowed = pace && summary.status !== 'Angehalten' ? t.slowed[pace] : ''
+  return `<span class="state">${esc(t.status(summary.status))}</span>${slowed && ` · ${esc(slowed)}`}`
+}
+
 /**
  * Die Seite. `print` ist die Fassung für das PDF: ohne Skript und Steuerung und mit Worten für jemanden,
  * der nur den Bericht liest. `pdf` sagt, ob neben der Seite ein PDF liegt; nur dann gibt es den Knopf dafür.
@@ -184,7 +189,7 @@ export function toHtml(state: Overview, { print = false, pdf = false } = {}): st
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(t.documentTitle(state.title))}</title>
 <meta name="claude:search" content="${esc(t.search)}">
 <style>${css(state.title, updated)}</style></head><body><main>
-<header><div class="top"><span>${esc(state.title)}</span><span><span class="state">${esc(t.status(summary.status))}</span> · ${esc(updated)}${save}</span></div>
+<header><div class="top"><span>${esc(state.title)}</span><span>${status(state, t)} · ${esc(updated)}${save}</span></div>
 <h1>${esc(summary.headline)}</h1>${state.goal && state.goal !== summary.headline ? paragraph(`${t.goal} ${state.goal}`, 'paper') : ''}</header>
 ${brief(state, t)}
 ${progress(state, t)}

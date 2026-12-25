@@ -30,19 +30,53 @@ const sameCommit = (a?: string | null, b?: string | null): boolean => !!a && !!b
 type WithFile = Extract<Department, DepartmentFile>
 const readable = (department: Department): department is WithFile => department.problem === undefined
 
-/** Alle Angaben zu einer Kennung aus allen Dateien; jede Datei liefert nur ihren Teil. */
+const isEmpty = (value: unknown): boolean => value === undefined || value === null || value === ''
+
+/** Alle Angaben zu einer Kennung aus allen Dateien; jede Datei liefert nur ihren Teil, eine leere Angabe löscht keine. */
 function merged<T extends { id: string }>(parts: readonly T[]): T[] {
   const byId = new Map<string, T>()
-  for (const part of parts) byId.set(part.id, { ...byId.get(part.id), ...part })
+  for (const part of parts) {
+    const told = Object.fromEntries(Object.entries(part).filter(([, value]) => !isEmpty(value))) as T
+    byId.set(part.id, { ...byId.get(part.id), ...told })
+  }
   return [...byId.values()]
 }
 
-/** Die Befunde aller Dateien. Führt ein Fachbereich den Befund, schließt nur er ihn, nicht `lauf.json`. */
-function findingsOf(run: Run, files: readonly WithFile[]): Finding[] {
+/** Je kleiner, desto schwerer; ein unbekanntes Wort hält auf wie ein P1 und steht darum gleich dahinter. */
+const weight = ({ severity }: Finding): number => {
+  const at = SEVERITIES.findIndex((one) => one === severity)
+  return at < 0 ? 1.5 : at
+}
+
+/**
+ * Nennen Dateien zu einer Kennung verschiedene Schweren, meinen sie womöglich Verschiedenes: Dann gilt, was der schwerste
+ * offene Befund sagt, und keine andere Angabe mit Schwere schließt ihn. `named` nennt dann alle Schweren, die geltende
+ * zuerst.
+ */
+function settled(parts: readonly Finding[]): { parts: readonly Finding[]; named: string[] } {
+  const rated = parts.filter(({ severity }) => severity).toSorted((a, b) => weight(a) - weight(b))
+  const words = new Set(rated.map(({ severity }) => severity ?? ''))
+  const valid = rated.find(isOpen)?.severity
+  if (words.size < 2 || !valid) return { parts, named: [] }
+  const isOther = ({ severity }: Finding): boolean => !!severity && severity !== valid
+  const others = parts.filter(isOther).map((one) => ({ ...one, state: undefined }))
+  return { parts: [...others, ...parts.filter((one) => !isOther(one))], named: [...new Set([valid, ...words])] }
+}
+
+/** Die offenen Befunde aller Dateien. Führt ein Fachbereich den Befund, schließt nur er ihn, nicht `lauf.json`. */
+function findingsOf(run: Run, files: readonly WithFile[]) {
   const theirs = files.flatMap((file) => file.findings)
   const ids = new Set(theirs.map(({ id }) => id))
   const own = run.findings.map((one) => (isOpen(one) || !ids.has(one.id) ? one : { ...one, state: undefined }))
-  return merged([...own, ...theirs]).filter(isOpen)
+  const all = [...own, ...theirs]
+  const groups = [...new Set(all.map(({ id }) => id))].map((id) => settled(all.filter((one) => one.id === id)))
+  const findings = merged(groups.flatMap(({ parts }) => parts)).filter(isOpen)
+  /** Je offenem Befund, zu dem die Dateien verschiedene Schweren nennen: diese, die geltende zuerst. */
+  const disputed = groups.flatMap(({ parts, named }) => {
+    const id = parts[0]?.id
+    return id !== undefined && named.length && findings.some((one) => one.id === id) ? [{ id, named }] : []
+  })
+  return { findings, disputed }
 }
 
 /** Die Stufe rechnet sich aus Belegen; ein Urteil gilt nur für den Commit, zu dem es gefällt wurde. */
@@ -117,11 +151,13 @@ interface Situation {
   run: Run
   departments: readonly Department[]
   findings: readonly Finding[]
+  disputed: ReturnType<typeof findingsOf>['disputed']
   packages: readonly PackView[]
   questions: ReturnType<typeof questionsOf>
   lost: readonly string[]
   now: number
   behind: readonly Distance[]
+  shallow: boolean
 }
 
 const isStale = (run: Run, updated: string | null | undefined, now: number): boolean =>
@@ -144,11 +180,12 @@ function departmentWarnings({ run, departments, now }: Situation): Warning[] {
   ]
 }
 
-function findingWarnings({ departments, findings, packages }: Situation): Warning[] {
+function findingWarnings({ departments, findings, disputed, packages }: Situation): Warning[] {
   const { severity: strange, state, unowned, lost, lostPrinted } = TEXT.warnings
   const known = new Set<unknown>(departments.map(({ id }) => id))
   const ids = new Set<unknown>(packages.map(({ id }) => id))
   return [
+    ...disputed.map(({ id, named }) => ({ text: TEXT.warnings.disputed(id, named) })),
     ...findings
       .filter((f) => !among(SEVERITIES, f.severity))
       .map(({ id, severity }) => ({ text: strange(id, severity ?? '') })),
@@ -171,7 +208,7 @@ const behindWarnings = (behind: readonly Distance[]): Warning[] =>
   })
 
 function warningsOf(situation: Situation): Warning[] {
-  const { run, packages, questions, lost, now, behind } = situation
+  const { run, packages, questions, lost, now, behind, shallow } = situation
   const { summary, clash, relay, waiting, waitingPrinted } = TEXT.warnings
   const { length: unreviewed } = packages.filter(
     (p) => p.stage === 'gebaut' && !(p.review?.verdict && !outdated(p.review, p.commit))
@@ -186,6 +223,7 @@ function warningsOf(situation: Situation): Warning[] {
       ? [{ text: waiting(unreviewed), printed: waitingPrinted(unreviewed) }]
       : []),
     ...behindWarnings(behind),
+    ...(shallow ? [{ text: TEXT.warnings.shallow }] : []),
     ...lost.map((text) => ({ text }))
   ]
 }
@@ -260,9 +298,10 @@ function progressOf(run: Run, departments: readonly Department[]) {
   return { progress: { strands, ...sums(strands) }, lost: read.flatMap(({ own }) => own.lost) }
 }
 
-/** Ein Wort für den Zustand: Wartet etwas nur auf den Nutzer, geht das vor. */
-function statusOf(questions: readonly QuestionView[], findings: readonly Finding[]): Status {
+/** Ein Wort für den Zustand: Wartet etwas nur auf den Nutzer, geht das vor, dann sein Halt. */
+function statusOf({ pace }: Run, questions: readonly QuestionView[], findings: readonly Finding[]): Status {
   if (questions.some(({ blocks }) => blocks)) return 'Braucht dich'
+  if (pace === 'anhalten') return 'Angehalten'
   return findings.some(({ severity }) => severity === 'P0') ? 'Hakt' : 'Läuft'
 }
 
@@ -286,14 +325,18 @@ function safe<T>(value: T): T {
 export function overview(
   run: Run,
   departments: readonly Department[],
-  { now = Date.now(), behind = [] }: { now?: number; behind?: readonly Distance[] } = {}
+  {
+    now = Date.now(),
+    behind = [],
+    shallow = false
+  }: { now?: number; behind?: readonly Distance[]; shallow?: boolean } = {}
 ) {
   const files = departments.filter(readable)
-  const findings = findingsOf(run, files)
+  const { findings, disputed } = findingsOf(run, files)
   const packages = packagesOf(run, files, findings, new Map(departments.map(({ id, title }) => [id, title])))
   const questions = questionsOf(run, files)
   const { progress, lost } = progressOf(run, departments)
-  const warnings = warningsOf({ run, departments, findings, packages, questions, lost, now, behind })
+  const warnings = warningsOf({ run, departments, findings, disputed, packages, questions, lost, now, behind, shallow })
   return safe({
     title: run.title,
     goal: run.goal ?? '',
@@ -302,7 +345,7 @@ export function overview(
       headline: run.summary?.headline || run.goal || run.title,
       where: run.summary?.where ?? [],
       stuck: stuckOf(run, findings),
-      status: statusOf(questions.open, findings),
+      status: statusOf(run, questions.open, findings),
       /** Nur wenn sie zu alt ist: von wann die Sätze stammen. */
       outdated: isStale(run, run.summary?.updated, now) ? (run.summary?.updated ?? '') : ''
     },

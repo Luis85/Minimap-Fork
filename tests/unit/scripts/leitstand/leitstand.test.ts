@@ -1,6 +1,6 @@
 // Rechnen und Seite des Leitstands: Stufen, Warnungen, Fortschritt und was die Seite daraus macht.
-import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { readDepartment } from '@scripts/leitstand/dateien.ts'
@@ -10,8 +10,11 @@ import { toHtml } from '@scripts/leitstand/seite.ts'
 import { toText } from '@scripts/leitstand/text.ts'
 import { file, NOW, runOf, tempFolder, updated } from './leitstand.testutil.ts'
 
-const overview = (run: object, departments: Department[], options: { now: number; behind?: Distance[] }) =>
-  compute(runOf(run), departments, options)
+const overview = (
+  run: object,
+  departments: Department[],
+  options: { now: number; behind?: Distance[]; shallow?: boolean }
+) => compute(runOf(run), departments, options)
 const summary = {
   updated,
   headline: 'Der erste Meilenstein ist gebaut.',
@@ -149,11 +152,6 @@ it('schließt einen Befund nicht aus lauf.json, solange ein Fachbereich ihn offe
   expect(overview({ ...RUN, findings: [{ ...lost, state: 'erledigt' }] }, [], { now: NOW }).findings).toEqual([])
 })
 
-it('meldet eine Stufe, die es nicht gibt, statt sie zu übergehen', () => {
-  const odd = { findings: [{ id: 'K6', severity: 'p0', owner: 'bau' }] }
-  expect(see(file('bau', odd)).warnings).toEqual(['Befund K6 hat eine unbekannte Stufe: p0'])
-})
-
 it.each(['p1', 'hoch'])('hält ein Paket mit einem Befund der unlesbaren Schwere %s auf und meldet sie', (severity) => {
   const findings = [{ id: 'K7', package: 'offline', severity, title: 'Bon fehlt', owner: 'bau', state: 'erledgt' }]
   const { packages, warnings } = see(file('bau', { ...pack({ commit: 'abc1234' }), findings }), file('review', FREE))
@@ -190,6 +188,24 @@ describe('Tempo', () => {
     expect(at('anhalten').warnings).toEqual([])
     expect(at().warnings).toEqual([])
     expect(at('weiter').warnings).toEqual(['bau: seit 4 Stunden kein neuer Stand'])
+  })
+
+  it('nennt den Halt oben, auch im Bericht; nur eine wartende Entscheidung geht vor', () => {
+    const questions = [{ text: 'Was?', blocks: 'alles' }]
+    const heads = (run: object) => {
+      const state = overview({ ...RUN, ...run }, [], { now: NOW })
+      const head = (html: string) => /class="state">(.*?) · Stand/u.exec(html)?.[1]?.replace('</span>', '')
+      return [head(toHtml(state)), head(toHtml(state, { print: true }))]
+    }
+    expect(heads({ pace: 'anhalten' })).toEqual(['Angehalten', 'Angehalten'])
+    expect(toText(at('anhalten'))).toContain('\nAngehalten. Der erste')
+    expect(heads({ pace: 'anhalten', questions })).toEqual([
+      'Braucht dich · alles angehalten',
+      'Braucht eine Entscheidung · alles angehalten'
+    ])
+    const slowed = 'Läuft · nur Begonnenes wird fertig'
+    expect(heads({ pace: 'abschliessen' })).toEqual([slowed, slowed])
+    expect(heads({ pace: 'weiter' })).toEqual(['Läuft', 'Läuft'])
   })
 
   it('steht als gedrückter Knopf auf der Seite und im Text', () => {
@@ -278,7 +294,7 @@ describe('Das ganze Vorhaben', () => {
   })
 
   it('stellt Kurzfassung und Eingriffe des Nutzers vor alles andere', () => {
-    const questions = [{ id: 'Bon!', text: 'Welcher Drucker?', recommendation: 'Der alte', blocks: 'zwei Tickets' }]
+    const questions = [{ id: 'Bon?', text: 'Welcher Drucker?', recommendation: 'Der alte', blocks: 'zwei Tickets' }]
     const html = toHtml(whole({ questions }))
     const order = [
       'Der erste Meilenstein ist gebaut.',
@@ -455,6 +471,16 @@ describe('Druckfassung', () => {
     expect(toHtml(state, { pdf: true })).toContain('href="leitstand.pdf" download="leitstand-kasse-2026-01-05.pdf"')
     expect(toHtml(state)).not.toContain('class="pdf"')
   })
+})
+
+it('sagt ohne installierte Pakete, was fehlt, statt mit einem Stapel abzubrechen', () => {
+  const folder = tempFolder()
+  for (const name of ['dev/leitstand.mjs', 'lib/bundled-command.mjs', 'lib/node-sea.mjs'])
+    cpSync(resolve('scripts', name), join(folder, 'scripts', name))
+  const { status, stderr } = spawnSync(process.execPath, [join(folder, 'scripts/dev/leitstand.mjs')], {
+    encoding: 'utf8'
+  })
+  expect([status, stderr.trim()]).toEqual([1, 'Die Pakete des Projekts fehlen. Erst npm ci, dann noch einmal.'])
 })
 
 it('läuft als Befehl: Text auf der Ausgabe, Seite in den Ordner, Exit 1 bei fehlender Laufdatei', () => {

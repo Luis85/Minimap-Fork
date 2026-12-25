@@ -117,6 +117,33 @@ it('findet die Frage am Text wieder, wenn sie seit dem Klick eine andere Kennung
   expect(questions.map(({ text }: { text: string }) => text)).toEqual(['Wie lange?', 'Neue Fassung?', 'Wie viele?'])
 })
 
+describe('Zwei Antworten, zwischen denen die Kennung der Frage wechselte', () => {
+  const click = (id: string, text: string, hour: number, more: object = {}) =>
+    line(id, 1, { question: 'Wie lange?', text, at: `2026-01-05T${hour}:00:00.000Z`, ...more })
+  const [old, young] = [click('dauer-61086494', '10 Tage', 10), click('dauer', '60 Tage', 11)]
+
+  it.each([
+    ['alt zuerst', [old, young]],
+    ['neu zuerst', [young, old]]
+  ])('trägt nur die spätere ein und quittiert die andere als überholt: %s', async (_, lines) => {
+    const { answer, read } = inbox(lines.join('\n'))
+    const { out } = await answer()
+    expect(read().questions[0].answer).toBe('60 Tage')
+    expect(out).toContain('Antwort „dauer“: 60 Tage (Eingetragen.)')
+    expect(out).toContain('Antwort „dauer“: 10 Tage (Überholt, es gilt die spätere Antwort.)')
+    const receipts = JSON.parse(out.split('\n').at(-1) ?? '')
+    expect(receipts.find(({ path }: { path: string }) => path === 'answers/dauer-61086494').data.ergebnis).toContain(
+      'Überholt'
+    )
+  })
+
+  it('holt die ältere auch dann nicht nach, wenn die spätere schon quittiert ist', async () => {
+    const { answer, read } = inbox([old, click('dauer', '60 Tage', 11, { gelesen })].join('\n'))
+    expect((await answer()).out).toContain('10 Tage (Überholt')
+    expect(read().questions[0]).not.toHaveProperty('answer')
+  })
+})
+
 it('gibt die Quittungen als fertige ops für db_write aus, mit der gelesenen Version', async () => {
   const { answer } = inbox(ANSWERS, STEER)
   const ops = JSON.parse((await answer()).out.split('\n').at(-1) ?? '')
@@ -160,7 +187,19 @@ describe('Export', () => {
     const noText = JSON.stringify({ id: 'dauer', data: { question: 'Wie lange?', at } })
     const { out } = await inbox(`${STEER}${noText}\n${line('kaputt!', 1, { text: 'x' })}`).answer()
     expect(out).toContain('Tempo: Alles anhalten')
-    expect(out).toContain('2 Dokumente nicht verstanden: dauer, kaputt!')
+    expect(out).toContain('2 Dokumente nicht verstanden: Zeile 3 (dauer), Zeile 4 (kaputt!)')
+  })
+
+  it('nennt jede kaputte oder abgeschnittene Zeile mit ihrer Nummer, aber nicht die Zusammenfassung', async () => {
+    const cut = '{"id":"b","data":{"question":"X","te'
+    const lines = [line('1', 1, { text: 'Erst der Bon' }), cut, '', 'kaputt!', '{"id":"c"}', '{"count":3}']
+    const strange = 'Zeile 2, Zeile 4, Zeile 5 (c)'
+    expect((await inbox(lines.join('\n')).answer()).out).toContain(`3 Dokumente nicht verstanden: ${strange}\n`)
+    expect((await inbox(lines.join('\r\n'), STEER).answer()).out).toContain(
+      'export-0.txt Zeile 2, export-0.txt Zeile 4'
+    )
+    const list = JSON.stringify([JSON.parse(line('1', 1, { text: 'x' })), 7])
+    expect((await inbox(list).answer()).out).toContain('1 Dokument nicht verstanden: Eintrag 2')
   })
 
   it('lehnt eine Datei ab, die nicht aus der Datenbank kommt, aber keine leere Sammlung', async () => {

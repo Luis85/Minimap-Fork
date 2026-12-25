@@ -35,33 +35,49 @@ const parsed = (part: string): unknown => {
   return read.problem === undefined ? read.value : undefined
 }
 
-function linesOf(text: string): unknown[] {
-  const whole = parsed(text)
-  const found =
-    whole === undefined ? text.split('\n').map(parsed) : isRecord(whole) && 'docs' in whole ? whole['docs'] : whole
-  return Array.isArray(found) ? found : [found]
+interface Item {
+  /** Wo es steht, für die Meldung. */
+  place: string
+  value: unknown
 }
 
-/** Alle Dokumente der Datei. Zeilen, die keines sind (eine Zusammenfassung, eine Hülle), fallen heraus. */
+/** Was in der Datei steht: je Zeile ein Teil oder die Einträge einer Liste; leere Zeilen zählen nur für den Platz. */
+function itemsOf(text: string): Item[] {
+  const whole = parsed(text)
+  if (whole === undefined)
+    return text
+      .split('\n')
+      .flatMap((line, at) => (line.trim() ? [{ place: `Zeile ${at + 1}`, value: parsed(line) }] : []))
+  const found = isRecord(whole) && 'docs' in whole ? whole['docs'] : whole
+  return Array.isArray(found)
+    ? found.map((value, at) => ({ place: `Eintrag ${at + 1}`, value }))
+    : [{ place: 'Zeile 1', value: found }]
+}
+
+/** Alle Dokumente der Datei; was keines ist, nennt `strangeIn`. */
 export const readExport = (text: string): Document[] =>
-  linesOf(text).flatMap((one) => {
-    const read = v.safeParse(document, one)
+  itemsOf(text).flatMap(({ value }) => {
+    const read = v.safeParse(document, value)
     return read.success ? [read.output] : []
   })
 
-/** Die Kennungen der Dokumente, die nicht passen: Sie sehen sonst aus, als hätte der Nutzer nichts geklickt. */
+/** `db_list` schreibt unter die Dokumente, wie viele es sind. */
+const isSummary = (value: unknown): value is Record<string, unknown> =>
+  isRecord(value) && typeof value['count'] === 'number' && !('id' in value) && !('data' in value)
+
+/** Der Platz und, wo es eine gibt, die Kennung von allem, was nicht passt: Es sieht sonst aus, als wäre nichts geklickt. */
 export const strangeIn = (text: string): string[] =>
-  linesOf(text).flatMap((one) =>
-    isRecord(one) && 'id' in one && 'data' in one && !v.is(document, one)
-      ? [maskText(String(one['id']).slice(0, 80))]
-      : []
-  )
+  itemsOf(text).flatMap(({ place, value }) => {
+    if (isSummary(value) || v.is(document, value)) return []
+    const id = isRecord(value) ? value['id'] : undefined
+    return [typeof id === 'string' ? `${place} (${maskText(id.slice(0, 80))})` : place]
+  })
 
 /** Ob die Datei aus der Datenbank stammt: Dokumente, eine leere Sammlung oder gar nichts. */
 export const isExport = (text: string): boolean =>
   !text.trim() ||
-  readExport(text).length + strangeIn(text).length > 0 ||
-  linesOf(text).every((one) => isRecord(one) && one['count'] === 0)
+  itemsOf(text).some(({ value }) => isRecord(value) && 'id' in value && 'data' in value) ||
+  itemsOf(text).every(({ value }) => isSummary(value) && value['count'] === 0)
 
 const collectionOf = ({ data }: Document): string =>
   'question' in data ? 'answers' : 'value' in data ? 'steuerung' : 'nachrichten'
@@ -107,6 +123,35 @@ function askedOf(id: string, text: string, all: readonly Question[]): Question |
   return new Set(same.map(questionId)).size === 1 ? same[0] : here
 }
 
+interface Assigned {
+  id: string
+  asked: Question | undefined
+  /** Ob der Nutzer genau diese Frage vor sich hatte. */
+  matches: boolean
+}
+
+function assign({ id: clicked }: Document, { question }: Answer, all: readonly Question[]): Assigned {
+  const asked = askedOf(clicked, question, all)
+  return { id: asked ? questionId(asked) : clicked, asked, matches: !!asked && sameText(question, asked.text) }
+}
+
+const timeOf = ({ data }: Document): number => Date.parse(data.at ?? '') || 0
+
+/**
+ * Je Frage das Dokument mit dem spätesten Klick, auch ein schon quittiertes: Wechselte ihre Kennung zwischen zwei Klicks,
+ * liegen zwei Antworten unter verschiedenen Pfaden, und `version` zählt nur innerhalb eines Pfads.
+ */
+function latestAnswers(documents: readonly Document[], all: readonly Question[]): Set<Document> {
+  const latest = new Map<string, Document>()
+  // Bei gleicher Zeit entscheidet der Pfad, nicht die Reihenfolge im Export.
+  for (const doc of documents.toSorted((a, b) => timeOf(b) - timeOf(a) || (a.id < b.id ? -1 : 1))) {
+    if (!('question' in doc.data)) continue
+    const { id, matches } = assign(doc, doc.data, all)
+    if (matches && !latest.has(id)) latest.set(id, doc)
+  }
+  return new Set(latest.values())
+}
+
 /** Ordnet neue Dokumente den offenen Fragen zu. Was schon quittiert ist, kommt nicht noch einmal. */
 export function sortInbox(
   documents: readonly Document[],
@@ -124,18 +169,21 @@ export function sortInbox(
       data: { gelesen: at, ergebnis }
     })
   }
-  const { entered, known, outdated, gone, kept, conflict } = TEXT.answers
+  const { entered, known, outdated, gone, kept, conflict, superseded } = TEXT.answers
+  const all = [...open, ...run.questions]
+  const newestDocuments = newest(documents)
+  const latest = latestAnswers(newestDocuments, all)
   const answered = (doc: Document, data: Answer): void => {
     const answer = answerText(data)
-    const asked = askedOf(doc.id, data.question, [...open, ...run.questions])
-    const id = asked ? questionId(asked) : doc.id
+    const { id, asked, matches } = assign(doc, data, all)
     const own = run.questions.find((one) => questionId(one) === id)
-    const matches = !!asked && sameText(data.question, asked.text)
     const said = (result: string): void => {
       inbox.lines.push(`Antwort „${id}“: ${maskText(answer)} (${result})`)
       receipt(doc, result)
     }
-    if (!matches) return said(asked ? outdated : gone)
+    if (!asked) return said(gone)
+    if (!matches) return said(outdated)
+    if (!latest.has(doc)) return said(superseded)
     const to = [
       ...(open.find((one) => one.id === id)?.askedBy ?? []),
       ...relay.flatMap((one) => (one.id === id ? one.to : []))
@@ -150,7 +198,7 @@ export function sortInbox(
     inbox.answers.push({ id, ...(own ? {} : { text: asked.text }), answer })
     said(entered)
   }
-  for (const doc of newest(documents).filter(({ data }) => !data.gelesen)) {
+  for (const doc of newestDocuments.filter(({ data }) => !data.gelesen)) {
     const { data } = doc
     if ('question' in data) answered(doc, data)
     else {
