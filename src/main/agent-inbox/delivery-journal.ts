@@ -21,6 +21,11 @@ const checkout = v.nullable(v.string())
 const seed = v.object({ id: inboxIdSchema, checkout })
 const recordSchema = v.object({
   ...deliverySchema.entries,
+  /**
+   * Einen Grund einer neueren Fassung liest diese als „Ausgang unklar“, statt das ganze Journal abzulehnen (M2-22). Kein
+   * fehlender: Der reihte einen angehaltenen Auftrag beim nächsten Abgleich wieder ein.
+   */
+  reason: v.optional(v.fallback(deliverySchema.entries.reason.wrapped, 'unclear')),
   correlationId: inboxIdSchema,
   responseId: inboxIdSchema,
   task: v.optional(v.string()),

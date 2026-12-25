@@ -31,6 +31,7 @@
 import * as v from 'valibot'
 import type { AgentDefinition } from '../../shared/agents/model'
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
+import { exactWords, journalWords } from '../../shared/agents/journal-words'
 import {
   journalEntrySchema,
   openMessages,
@@ -40,7 +41,6 @@ import {
   type World
 } from '../../shared/agents/world'
 import { CLIP_MARK } from '../../shared/prompts/clip'
-import { parsedJson } from '../../shared/workflow/repo-config'
 import type { EnvironmentFiles, FileReason, Refused } from '../ports/environment-files'
 
 type JournalFiles = Pick<EnvironmentFiles, 'kind' | 'makeFolder' | 'readText' | 'update' | 'createExclusive'>
@@ -105,11 +105,10 @@ const lengthsOf = (holder: object): number[] =>
 
 /** Die Zeile zu einem geprüften Eintrag, Antworten und Ansichten auf `chars` gekürzt. */
 function lineOf(entry: JournalEntry, chars = Infinity): string {
-  if (chars === Infinity) return `${JSON.stringify(entry)}\n`
-  const shorter = function (this: object, key: string, value: unknown): unknown {
-    return isShortenable(this, key, value) ? shortened(value, chars) : value
+  const written = function (this: object, key: string, value: unknown): unknown {
+    return isShortenable(this, key, value) ? shortened(value, chars) : journalWords(value)
   }
-  return `${JSON.stringify(entry, shorter)}\n`
+  return `${JSON.stringify(entry, written)}\n`
 }
 
 /** Beide Zeilen, so wenig gekürzt, dass sie in `limit` passen; eine neue Nachricht kürzt dafür nichts. */
@@ -130,12 +129,14 @@ function checked(entry: JournalEntry): JournalEntry | undefined {
   return parsed.success ? parsed.output : undefined
 }
 
+const lineSchema = v.pipe(v.string(), v.parseJson({ reviver: exactWords }), journalEntrySchema)
+
 /** Die Zeilen der Datei; eine, die niemand hier geschrieben hat, macht das Journal unlesbar. */
 function entriesOf(text: string): JournalEntry[] | undefined {
   const entries: JournalEntry[] = []
   for (const raw of text.split('\n')) {
     if (!raw) continue
-    const parsed = v.safeParse(journalEntrySchema, parsedJson(raw))
+    const parsed = v.safeParse(lineSchema, raw)
     if (!parsed.success) return undefined
     entries.push(parsed.output)
   }

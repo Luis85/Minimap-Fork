@@ -14,13 +14,15 @@
  * - **Verbindung je Umgebung:** Ob der Agent denken kann, hängt an der Umgebung einer Nachricht, nicht an der zuletzt
  *   gelesenen (`connectionOf`); ohne Verbindung trägt die Antwort den Grund, der beim Beschluss galt.
  * - **Größe:** Lesen und Schreiben des Journals gehen durch dasselbe Schema (`journalEntrySchema`); es kürzt einen zu
- *   langen Text, statt die Zeile abzulehnen. Wie viel vom Erledigten bleibt, bestimmt `pruned`; Offenes bleibt immer
+ *   langen Text, statt die Zeile abzulehnen, und liest einen Grund einer neueren Fassung als allgemeinen
+ *   (`journal-words.ts`). Wie viel vom Erledigten bleibt, bestimmt `pruned`; Offenes bleibt immer
  *   und nimmt dem Erledigten keinen Platz.
  */
 import * as v from 'valibot'
 import { sessionIdSchema } from '../brands'
-import { agentFaultSchema, agentStepSchema, brainStopSchema, type AgentFault } from '../contract/minimap-agents'
+import type { AgentFault } from '../contract/minimap-agents'
 import { clip } from '../prompts/clip'
+import { journalFault, journalSteps, journalStop } from './journal-words'
 import { REPLY_TEMPLATES } from './model'
 
 const id = v.pipe(v.string(), v.nonEmpty(), v.maxLength(400))
@@ -56,7 +58,7 @@ const thoughtSchema = v.object({
   message: id,
   state: v.picklist(['running', 'ended']),
   answer: v.optional(text),
-  fault: v.optional(agentFaultSchema),
+  fault: v.optional(journalFault),
   /** Eine Antwort dazu ist beschlossen. */
   delivered: v.boolean()
 })
@@ -73,7 +75,7 @@ const effectSchema = v.variant('kind', [
     /** Die gelesene Ansicht für die Vorlage. */
     view: v.optional(text),
     /** Warum der Agent beim Beschluss nicht denken konnte, für die Vorlagen ohne Modell. */
-    stop: v.optional(brainStopSchema)
+    stop: journalStop
   }),
   v.object({ kind: v.literal('start-thought'), effectId: id, message: id, view: v.optional(text) })
 ])
@@ -88,7 +90,7 @@ const receiptSchema = v.object({
   /** Was `read` las. */
   value: v.optional(text),
   /** Warum die Wirkung scheiterte; Zeilen vor REL-4 haben keinen Grund. */
-  reason: v.optional(agentFaultSchema)
+  reason: v.optional(journalFault)
 })
 
 const chatSchema = v.object({
@@ -104,20 +106,20 @@ const chatSchema = v.object({
    * Warum erledigte Nachrichten ohne Ergebnis endeten (gescheitert, abgebrochen, nicht zugestellt), seit ihre Gedanken
    * und Quittungen weggekürzt sind: Kennung und Grund ohne Texte, für den Stand im Chat (`faultOf`).
    */
-  faults: v.optional(v.array(v.object({ message: id, fault: agentFaultSchema })), [])
+  faults: v.optional(v.array(v.object({ message: id, fault: journalFault })), [])
 })
 export type ChatWorld = v.InferOutput<typeof chatSchema>
 
-const whySchema = v.object({ at: v.number(), steps: v.array(agentStepSchema) })
+const whySchema = v.object({ at: v.number(), steps: journalSteps })
 /** Kann der Agent in einer Umgebung denken, und wenn nicht, warum? */
-const connectionSchema = v.object({ brain: v.boolean(), stop: v.optional(brainStopSchema) })
+const connectionSchema = v.object({ brain: v.boolean(), stop: journalStop })
 const worldSchema = v.object({
   /** Der Stand der zuletzt gelesenen Nachricht; er zählt nur, wo `brains` nichts sagt (ältere Journale). */
   brain: v.boolean(),
   /** Je Umgebung der Stand ihrer zuletzt gelesenen Nachricht. */
   brains: v.optional(v.record(v.string(), connectionSchema)),
   chats: v.record(v.string(), chatSchema),
-  fault: v.optional(v.object({ kind: v.picklist(['brain', 'delivery']), reason: agentFaultSchema })),
+  fault: v.optional(v.object({ kind: v.picklist(['brain', 'delivery']), reason: journalFault })),
   why: v.optional(whySchema)
 })
 export type World = v.InferOutput<typeof worldSchema>
@@ -138,7 +140,7 @@ const inputSchema = v.variant('type', [
     chat: id,
     effectId: id,
     value: v.optional(text),
-    reason: v.optional(agentFaultSchema)
+    reason: v.optional(journalFault)
   }),
   /** Das Ende eines Gedankens: seine Antwort oder der Grund. `session`: die Session des Chats danach, wenn es sie gibt. */
   v.object({
@@ -146,7 +148,7 @@ const inputSchema = v.variant('type', [
     chat: id,
     effectId: id,
     answer: v.optional(text),
-    fault: v.optional(agentFaultSchema),
+    fault: v.optional(journalFault),
     session: v.optional(sessionSchema)
   })
 ])
@@ -160,7 +162,7 @@ export const journalEntrySchema = v.variant('kind', [
     at,
     input: inputSchema,
     effects: v.array(effectSchema),
-    steps: v.array(agentStepSchema)
+    steps: journalSteps
   }),
   /**
    * Vor dem Versand einer Antwort (mit `text`) oder eines Gedankens (mit `session`). Für einen Gedanken ohne `session`:
