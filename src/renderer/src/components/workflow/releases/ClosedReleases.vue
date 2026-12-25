@@ -3,9 +3,8 @@
 import { computed } from 'vue'
 import { releaseProgress } from '../../../../../shared/releases/scope'
 import { useMessages } from '../../../composables/use-i18n'
-import { formatDay } from '../../../costs/format'
 import { useWorkflowNavigationStore } from '../../../stores/workflow-navigation'
-import { emptyWord, scopeCards, type ReleaseSource, type ShownRelease } from '../../../workflow/releases-view'
+import { dayText, emptyWord, type ReleaseSource, type ShownRelease } from '../../../workflow/releases-view'
 import ReleaseProblems from './ReleaseProblems.vue'
 import ReleaseProgress from './ReleaseProgress.vue'
 
@@ -15,14 +14,13 @@ const navigation = useWorkflowNavigationStore()
 const t = useMessages()
 const words = computed(() => t.value.workflow.releases)
 
-const day = (value: string | undefined): string => (value ? formatDay(value, 'long') : words.value.common.noDate)
 const rows = computed(() =>
   props.releases.map(({ fileName, release, problems }) => ({
     fileName,
     release,
     problems,
     progress: releaseProgress(release, props.source),
-    empty: emptyWord(release, scopeCards(release, props.source))
+    empty: emptyWord(release)
   }))
 )
 </script>
@@ -48,8 +46,8 @@ const rows = computed(() =>
         </td>
         <td class="name">{{ row.release.name }}<ReleaseProblems :problems="row.problems" /></td>
         <td>{{ words.common.status[row.release.status] }}</td>
-        <td>{{ day(row.release.plannedReleaseDate) }}</td>
-        <td>{{ row.release.status === 'released' ? day(row.release.releaseDate) : '' }}</td>
+        <td>{{ dayText(row.release.plannedReleaseDate) }}</td>
+        <td>{{ row.release.status === 'released' ? dayText(row.release.releaseDate) : '' }}</td>
         <td><ReleaseProgress :progress="row.progress" :empty="row.empty" /></td>
       </tr>
     </tbody>

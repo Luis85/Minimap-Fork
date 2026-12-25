@@ -9,6 +9,7 @@ import { releaseRisks } from '../../../workflow/release-risks'
 import type { ReleaseSource } from '../../../workflow/releases-view'
 import RiskWord from './RiskWord.vue'
 import ScopeRow from './ScopeRow.vue'
+import './framed-list.css'
 
 const props = defineProps<{ release: Release; source: ReleaseSource }>()
 
@@ -31,7 +32,7 @@ const risks = computed(() =>
     <ul class="risks">
       <li v-for="risk in risks" :key="risk.key">
         <RiskWord class="word" :risk="risk" />
-        <ul v-if="risk.tickets.length" class="tickets">
+        <ul v-if="risk.tickets.length" class="framed-list tickets">
           <li v-for="ticket in risk.tickets" :key="ticket.path">
             <ScopeRow :reference="ticket.reference" :title="ticket.title">
               <span class="detail">{{ ticket.detail }}</span>
@@ -45,7 +46,6 @@ const risks = computed(() =>
 
 <style scoped>
 .release-risks {
-  max-width: 860px;
   margin-bottom: 24px;
 }
 
@@ -55,17 +55,13 @@ h2 {
   font-weight: 700;
 }
 
-.risks,
-.tickets {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
 .risks {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .word {
@@ -73,14 +69,8 @@ h2 {
   font-weight: 600;
 }
 
-.tickets {
+.risks .tickets {
   margin-top: 6px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-m);
-}
-
-.tickets > li + li {
-  border-top: 1px solid var(--line);
 }
 
 .detail {

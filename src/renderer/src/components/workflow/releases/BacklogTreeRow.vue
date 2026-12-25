@@ -10,7 +10,7 @@ import { usePlanDrag } from '../../../composables/use-plan-drag'
 import type { PlanMenuPlace } from '../../../composables/use-plan-menu'
 import { useReleasePlanningStore } from '../../../stores/release-planning'
 import type { BacklogRow } from '../../../workflow/release-backlog'
-import { progressText } from '../../../workflow/releases-view'
+import { kindIcons, progressText } from '../../../workflow/releases-view'
 import AppIcon from '../../ui/AppIcon.vue'
 import PlanMoreButton from './PlanMoreButton.vue'
 import ScopeTicketState from './ScopeTicketState.vue'
@@ -24,7 +24,6 @@ const words = computed(() => t.value.workflow.releases)
 const drag = usePlanDrag(() => null)
 const more = useTemplateRef('more')
 
-const icons = { epic: 'layers', feature: 'board', ticket: 'ticket' } as const
 const badge = computed(() => {
   const [first, ...others] = props.row.versions
   return first === undefined ? '' : words.value.planning.badge(first, others.length)
@@ -57,7 +56,7 @@ const plannable = computed(() => planning.targetsOf(props.row.entry).length > 0)
       <AppIcon name="down" :class="{ open: row.open }" />
     </button>
     <span v-else class="fold" aria-hidden="true"></span>
-    <AppIcon :name="icons[row.entry.kind]" class="kind-icon" />
+    <AppIcon :name="kindIcons[row.entry.kind]" class="kind-icon" />
     <span class="text">
       <span class="title" :title="row.title">{{ row.title }}</span>
       <span class="stand">

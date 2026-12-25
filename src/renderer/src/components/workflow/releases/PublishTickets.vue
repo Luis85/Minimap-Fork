@@ -6,6 +6,7 @@ import { useMessages } from '../../../composables/use-i18n'
 import type { TicketWord } from '../../../workflow/releases-view'
 import ScopeRow from './ScopeRow.vue'
 import ScopeTicketState from './ScopeTicketState.vue'
+import './framed-list.css'
 
 defineProps<{
   rows: readonly {
@@ -44,7 +45,7 @@ const picked = (event: Event): string | null => (event.target as HTMLSelectEleme
       </button>
       <button type="button" class="button small" @click="emit('chooseAll', null)">{{ words.publish.drop }}</button>
     </div>
-    <ul>
+    <ul class="framed-list">
       <li v-for="row in rows" :key="row.path">
         <ScopeRow :reference="row.reference" :title="row.title">
           <ScopeTicketState :state="row.state" />
@@ -78,17 +79,5 @@ const picked = (event: Event): string | null => (event.target as HTMLSelectEleme
   gap: 6px;
   color: var(--muted);
   font-size: var(--text-s);
-}
-
-ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-m);
-}
-
-li + li {
-  border-top: 1px solid var(--line);
 }
 </style>

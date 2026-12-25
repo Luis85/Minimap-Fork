@@ -14,7 +14,7 @@ import { useMessages } from '../../../composables/use-i18n'
 import { useReleaseSource } from '../../../composables/use-release-source'
 import { useToday } from '../../../composables/use-today'
 import { useReleasesStore } from '../../../stores/releases'
-import { ticketReference, ticketWord } from '../../../workflow/releases-view'
+import { emptyWord, ticketReference, ticketWord } from '../../../workflow/releases-view'
 import PublishTickets from './PublishTickets.vue'
 import ReleaseDateField from './ReleaseDateField.vue'
 import ReleaseProgress from './ReleaseProgress.vue'
@@ -32,9 +32,6 @@ const files = computed(() => releases.folder?.files ?? [])
 const release = computed(() => plannable(releases.fileOf(props.fileName))?.release)
 const title = computed(() => words.value.publish.title(versionOfFile(props.fileName)))
 const progress = computed(() => release.value && source.value && releaseProgress(release.value, source.value))
-const empty = computed(() =>
-  release.value?.scope.length ? t.value.workflow.features.noTickets : words.value.common.noScope
-)
 
 const targets = computed(() => publishTargets(files.value, props.fileName))
 /** Je Ticket `<bereich>/NN` die gewählte Datei; `null`: weglassen. Ohne Wahl gilt das erste andere Release. */
@@ -94,7 +91,7 @@ watch(
     @review="showDiff"
     @close="emit('close')"
   >
-    <ReleaseProgress v-if="progress" :progress="progress" :empty="empty" />
+    <ReleaseProgress v-if="release && progress" :progress="progress" :empty="emptyWord(release)" />
     <ReleaseDateField
       ref="dateField"
       v-model="date"

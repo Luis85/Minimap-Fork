@@ -5,7 +5,7 @@
  */
 import { computed } from 'vue'
 import { useMessages } from '../../../composables/use-i18n'
-import type { ScopeCard } from '../../../workflow/releases-view'
+import { kindIcons, type ScopeCard } from '../../../workflow/releases-view'
 import AppIcon from '../../ui/AppIcon.vue'
 import ScopeTitle from './ScopeTitle.vue'
 
@@ -15,8 +15,7 @@ const open = defineModel<boolean>('open', { required: true })
 const t = useMessages()
 const words = computed(() => t.value.workflow.releases)
 const reference = computed(() => (props.card.kind === 'ticket' ? props.card.tickets[0]?.reference : undefined))
-const icons = { epic: 'layers', feature: 'board', ticket: 'ticket' } as const
-const icon = computed(() => (props.card.found ? icons[props.card.kind] : 'warning'))
+const icon = computed(() => (props.card.found ? kindIcons[props.card.kind] : 'warning'))
 const features = computed(() => t.value.workflow.features.count(props.card.members.length))
 </script>
 

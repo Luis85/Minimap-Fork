@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
  * Die Bahn eines offenen Releases (D14): Version, Name, Status, Zieldatum mit seinem Risiko (D18), Fortschritt und
- * die Zustände der Tickets als Wort, darunter die Einträge des Umfangs als Karten. Die Version öffnet die Seite des Releases. Eine Karte hier ablegen plant sie ein oder
- * verschiebt sie hierher (D15); „Neues Ticket …“ legt eines an und plant es hier ein (D17).
+ * die Zustände der Tickets als Wort, darunter die Einträge des Umfangs als Karten. Die Version öffnet die Seite des
+ * Releases. Eine Karte hier ablegen plant sie ein oder verschiebt sie hierher (D15); „Neues Ticket …“ legt eines an und
+ * plant es hier ein (D17).
  */
 import { computed, useTemplateRef } from 'vue'
 import { releaseProgress } from '../../../../../shared/releases/scope'
@@ -10,11 +11,11 @@ import { useMessages } from '../../../composables/use-i18n'
 import { usePlanDrop } from '../../../composables/use-plan-drag'
 import { usePlanMenu } from '../../../composables/use-plan-menu'
 import { useToday } from '../../../composables/use-today'
-import { formatDay } from '../../../costs/format'
 import { useReleasePlanningStore } from '../../../stores/release-planning'
 import { useWorkflowDialogsStore } from '../../../stores/workflow-dialogs'
 import { useWorkflowNavigationStore } from '../../../stores/workflow-navigation'
 import {
+  dayText,
   emptyWord,
   releaseStates,
   scopeCards,
@@ -38,11 +39,6 @@ const t = useMessages()
 const release = computed(() => props.entry.release)
 const cards = computed(() => scopeCards(release.value, props.source))
 const progress = computed(() => releaseProgress(release.value, props.source))
-const date = computed(() =>
-  release.value.plannedReleaseDate
-    ? formatDay(release.value.plannedReleaseDate, 'long')
-    : t.value.workflow.releases.common.noDate
-)
 const today = useToday()
 const overdue = computed(() => dateRisk(release.value, today.value))
 const states = computed(() => releaseStates(release.value, props.source))
@@ -75,10 +71,10 @@ const { menu, row, items, label, open, close } = usePlanMenu({
       </div>
       <p v-if="release.name" class="name">{{ release.name }}</p>
       <p class="date">
-        <span>{{ date }}</span>
+        <span>{{ dayText(release.plannedReleaseDate) }}</span>
         <RiskWord v-if="overdue" class="overdue" :risk="overdue" />
       </p>
-      <ReleaseProgress :progress="progress" :states="states" :empty="emptyWord(release, cards)" />
+      <ReleaseProgress :progress="progress" :states="states" :empty="emptyWord(release)" />
       <ReleaseProblems :problems="entry.problems" />
     </header>
     <ul v-if="cards.length || landing" class="cards">

@@ -3,7 +3,7 @@
 import { computed } from 'vue'
 import { isOpenRelease, type Release } from '../../../../../shared/releases/model'
 import { useMessages } from '../../../composables/use-i18n'
-import { formatDay } from '../../../costs/format'
+import { dayText } from '../../../workflow/releases-view'
 
 const props = defineProps<{ release: Release }>()
 
@@ -12,13 +12,12 @@ const facts = computed(() => {
   const { fields, common } = t.value.workflow.releases
   const { status, plannedReleaseDate, releaseDate } = props.release
   if (isOpenRelease(props.release)) return []
-  const day = (value: string | undefined): string => (value ? formatDay(value, 'long') : common.noDate)
-  const planned = { term: fields.planned_release_date, text: day(plannedReleaseDate) }
+  const planned = { term: fields.planned_release_date, text: dayText(plannedReleaseDate) }
   if (status !== 'released') return [planned]
   return [
     { term: fields.status, text: common.status[status] },
     planned,
-    { term: fields.release_date, text: day(releaseDate) }
+    { term: fields.release_date, text: dayText(releaseDate) }
   ]
 })
 </script>

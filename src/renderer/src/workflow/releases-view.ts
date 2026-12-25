@@ -33,8 +33,15 @@ import {
 } from '../../../shared/workflow/board'
 import type { Feature, Ticket, WorkflowEpic } from '../../../shared/workflow/model'
 import { m } from '../composables/use-i18n'
+import { formatDay } from '../costs/format'
 import { sessionStatusWord } from '../sessions/status'
 import { statusLabel } from './ticket-words'
+
+/** Die Reiter auf der Seite eines Releases. */
+export type ReleaseTab = 'scope' | 'criteria' | 'notes' | 'followUps'
+
+/** Das Symbol je Art eines Eintrags im Umfang. */
+export const kindIcons = { epic: 'layers', feature: 'board', ticket: 'ticket' } as const
 
 /** Eine lesbare Datei; `problems` nennt, was an ihr nicht taugt. */
 export interface ShownRelease {
@@ -223,8 +230,12 @@ export function progressText({ done, total, discarded }: TicketProgress, empty: 
 }
 
 /** Was da steht, wenn ein Release keine Tickets zählt: ohne Einträge „Kein Umfang“, veröffentlicht „Keine Tickets“. */
-export const emptyWord = ({ status }: Pick<Release, 'status'>, cards: readonly ScopeCard[]): string =>
-  cards.length || status === 'released' ? m().workflow.features.noTickets : m().workflow.releases.common.noScope
+export const emptyWord = ({ status, scope }: Pick<Release, 'status' | 'scope'>): string =>
+  scope.length || status === 'released' ? m().workflow.features.noTickets : m().workflow.releases.common.noScope
+
+/** Ein Tag eines Releases ausgeschrieben, sonst „ohne Datum“. */
+export const dayText = (day: string | undefined): string =>
+  day ? formatDay(day, 'long') : m().workflow.releases.common.noDate
 
 /** Die Felder, die an einer lesbaren Datei nicht taugen: „Ungültig: Zieldatum, Umfang (Eintrag 2)“. */
 export function problemText(problems: readonly ReleaseProblem[]): string {

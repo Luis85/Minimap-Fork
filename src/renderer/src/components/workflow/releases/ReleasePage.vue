@@ -23,6 +23,7 @@ import {
   scopeCards,
   type InvalidRelease,
   type ReleaseSource,
+  type ReleaseTab,
   type ShownRelease
 } from '../../../workflow/releases-view'
 import AppIcon from '../../ui/AppIcon.vue'
@@ -63,7 +64,7 @@ const scope = computed(() => {
     cards,
     progress: releaseProgress(release.value, props.source),
     states: releaseStates(release.value, props.source),
-    empty: emptyWord(release.value, cards)
+    empty: emptyWord(release.value)
   }
 })
 const criteria = computed(() =>
@@ -76,11 +77,11 @@ const followUps = computed(() =>
   release.value && props.source ? followUpsView(release.value, props.source) : undefined
 )
 
-const chosenTab = ref<'scope' | 'criteria' | 'notes' | 'followUps'>('scope')
-const tabs = computed(() => [
-  { key: 'scope' as const, label: words.value.fields.scope },
-  { key: 'criteria' as const, label: words.value.criteria.tab, open: criteria.value?.open ?? 0 },
-  { key: 'notes' as const, label: words.value.notes.tab },
+const chosenTab = ref<ReleaseTab>('scope')
+const tabs = computed((): { key: ReleaseTab; label: string; open?: number }[] => [
+  { key: 'scope', label: words.value.fields.scope },
+  { key: 'criteria', label: words.value.criteria.tab, open: criteria.value?.open ?? 0 },
+  { key: 'notes', label: words.value.notes.tab },
   ...(release.value?.status === 'released'
     ? [{ key: 'followUps' as const, label: words.value.fields.follow_ups, open: followUps.value?.open ?? 0 }]
     : [])

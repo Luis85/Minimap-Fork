@@ -46,7 +46,6 @@ const generate = (): void => void dialogs.show({ kind: 'release-notes', fileName
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
-  max-width: 860px;
 }
 
 .notes {

@@ -132,8 +132,8 @@ describe('Wörter', () => {
     expect(progressText({ done: 12, total: 30, discarded: 2 }, 'x')).toBe('12 von 30 Tickets erledigt · 2 verworfen')
     expect(progressText({ done: 0, total: 1, discarded: 0 }, 'x')).toBe('0 von 1 Ticket erledigt')
     expect(progressText({ done: 0, total: 0, discarded: 1 }, 'x')).toBe('1 verworfen')
-    expect(progressText({ done: 0, total: 0, discarded: 0 }, emptyWord(release(), []))).toBe('Kein Umfang')
-    expect(emptyWord(release({ status: 'released' }), [])).toBe('Keine Tickets')
+    expect(progressText({ done: 0, total: 0, discarded: 0 }, emptyWord(release()))).toBe('Kein Umfang')
+    expect(emptyWord(release({ status: 'released' }))).toBe('Keine Tickets')
   })
 
   it('nennt die Felder einer teilweise ungültigen Datei', () => {

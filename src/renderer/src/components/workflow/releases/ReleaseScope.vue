@@ -20,10 +20,6 @@ const t = useMessages()
 </template>
 
 <style scoped>
-.scope {
-  max-width: 860px;
-}
-
 .scope h2 {
   margin: 0 0 8px;
   font-size: var(--text-base);
