@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T17:49:00Z",
+  "updated": "2026-12-25T17:58:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -106,7 +106,14 @@
       "id": "einordnung-336",
       "review": {
         "verdict": "frei",
-        "commit": "b03b8181c7eb8dce8250aef7953503124050c847"
+        "commit": "ab8f83b52128aa62dfdc2b1c21eee82632d4cb06"
+      }
+    },
+    {
+      "id": "fehler-aus-main",
+      "review": {
+        "verdict": "frei",
+        "commit": "524ce2bf2eebd836784f3df7588f96e0750dafbc"
       }
     }
   ],
@@ -443,7 +450,7 @@
       "id": "KIT-27",
       "package": "kit",
       "severity": "P0",
-      "title": "Speichern einer fehlerhaften Akte verliert Felder (schon in main)",
+      "title": "Speichern einer fehlerhaften Akte verliert Felder (schon in main, Ticket native-pull-requests/29)",
       "owner": "improvement",
       "state": "offen"
     },
@@ -659,7 +666,7 @@
       "id": "QUIZ-1",
       "package": "agenten-zugriff-41",
       "severity": "P1",
-      "title": "Quiz verliert Antworten zu Kennungen wie constructor (schon in main)",
+      "title": "Quiz verliert Antworten zu Kennungen wie constructor (schon in main, Ticket agent-driven-interactions/82)",
       "owner": "improvement",
       "state": "offen"
     },
@@ -675,7 +682,7 @@
       "id": "AKTE-1",
       "package": "main-336",
       "severity": "P0",
-      "title": "Skript für PR-Akten verliert Felder und den Vermerk zum lokalen Merge (schon in main)",
+      "title": "Skript für PR-Akten verliert Felder und den Vermerk zum lokalen Merge (schon in main, Ticket native-pull-requests/27)",
       "owner": "improvement",
       "state": "offen"
     },
@@ -683,7 +690,7 @@
       "id": "AKTE-2",
       "package": "main-336",
       "severity": "P0",
-      "title": "Skript stuft umgeschriebene Akten der Fassung 4 zurück (schon in main)",
+      "title": "Skript stuft umgeschriebene Akten der Fassung 4 zurück (schon in main, Ticket native-pull-requests/28)",
       "owner": "improvement",
       "state": "offen"
     },
@@ -691,7 +698,7 @@
       "id": "AZURE-1",
       "package": "main-336",
       "severity": "P1",
-      "title": "Backlog-Datei hält den Hauptprozess an (schon in main)",
+      "title": "Backlog-Datei hält den Hauptprozess an (schon in main, Ticket azure-devops/20)",
       "owner": "improvement",
       "state": "offen"
     },
@@ -715,7 +722,7 @@
       "id": "KIT-15",
       "package": "kit",
       "severity": "P1",
-      "title": "DESIGN.md und ENVIRONMENT.md schreiben hält den Hauptprozess an (schon in main)",
+      "title": "DESIGN.md und ENVIRONMENT.md schreiben hält den Hauptprozess an (schon in main, Ticket reliability/17)",
       "owner": "improvement",
       "state": "offen"
     },
@@ -723,7 +730,7 @@
       "id": "KIT-23",
       "package": "kit",
       "severity": "P1",
-      "title": "Notiz mit tiefem Kopf speichern hält den Hauptprozess an (schon in main)",
+      "title": "Notiz mit tiefem Kopf speichern hält den Hauptprozess an (schon in main, Ticket design-studio/41)",
       "owner": "improvement",
       "state": "offen"
     },
@@ -731,7 +738,7 @@
       "id": "KIT-24",
       "package": "kit",
       "severity": "P1",
-      "title": "Titel eines Gesprächs mit tiefem Kopf ändern hält den Hauptprozess an (schon in main)",
+      "title": "Titel eines Gesprächs mit tiefem Kopf ändern hält den Hauptprozess an (schon in main, Ticket agent-inbox/66)",
       "owner": "improvement",
       "state": "offen"
     },
@@ -741,7 +748,7 @@
       "severity": "P2",
       "title": "Ende beim Herunterfahren unter Linux braucht einen Aufschub, Ticket nennt ihn nicht",
       "owner": "art-director",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "EIN336-2",
@@ -749,7 +756,7 @@
       "severity": "P2",
       "title": "Als Dienst gestarteter Kern endet anders, als das Ticket sagt",
       "owner": "art-director",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "EIN336-3",
@@ -757,7 +764,7 @@
       "severity": "P2",
       "title": "Folgerung zur SSH-Sitzung ist im Plan nicht gekennzeichnet",
       "owner": "art-director",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "EIN336-4",
@@ -765,7 +772,7 @@
       "severity": "P2",
       "title": "Herunterfahren am Mac fehlt in den Kriterien",
       "owner": "art-director",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "EIN336-5",
@@ -773,7 +780,7 @@
       "severity": "P2",
       "title": "Projekt-Kit liest Akten zu Azure DevOps nicht, niemand ist eingeteilt",
       "owner": "art-director",
-      "state": "offen"
+      "state": "erledigt"
     }
   ],
   "questions": []
