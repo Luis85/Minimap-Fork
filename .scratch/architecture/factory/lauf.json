@@ -518,6 +518,14 @@
       "short": "Mac abmelden, während etwas läuft",
       "text": "Minimap läuft ohne Fenster, ein Agent arbeitet noch, und du meldest dich am Mac ab. Minimap hält das Abmelden dann ohne ein Wort auf. Soll ein Hinweis den Grund nennen?",
       "recommendation": "Ja, als eigenes kleines Ticket nach dem zweiten Meilenstein. Sonst weißt du nicht, warum das Abmelden nicht klappt."
+    },
+    {
+      "id": "agent-setzt-bereit",
+      "short": "Agent setzt Ticket auf „bereit für Agent“",
+      "text": "Darf ein Agent, dem du „Steuern“ erlaubt hast, ein Ticket selbst auf „bereit für Agent“ setzen? Hast du dort einen Autopiloten eingeschaltet, kann der daraufhin mit der Arbeit beginnen.",
+      "recommendation": "Ja. „Steuern“ gibst nur du, und einschalten kannst nur du den Autopiloten, mit seinen Grenzen. Der Befehl nennt die Folge.",
+      "why": "Ein neues Ticket ist zuerst ungeprüft und lässt sich so nicht verschieben. Ohne dein Ja darf ein Agent es nur auf „braucht Info“ oder „für Menschen“ setzen.",
+      "blocks": "einen kleinen Teil des Tickets, mit dem Agenten Tickets verschieben"
     }
   ],
   "summary": {
