@@ -3,8 +3,9 @@
  * Entscheidungen (`autopilot-decisions.ts`) dieselben Schritte:
  *
  * - `holdFree` merkt den Halt vor (`holding`) und stoppt nur eine noch freie Session, in der kein Entwurf des Nutzers
- *   steht und die sich danach fortsetzen ließe (`resumable`, vor dem Trennen eines Terminals); sonst bliebe sie stehen. Scheitert der Stopp, bleibt es bei `holding`: Was wirklich gilt, zeigt die nächste Abfrage. Ging schon der
- *   Aufruf nicht, merkt es sich den Grund (`gaveUp`, cli-aufrufe/65).
+ *   steht und die sich danach fortsetzen ließe (`resumable`, vor dem Trennen eines Terminals); sonst bliebe sie stehen.
+ *   Scheitert der Stopp, bleibt es bei `holding`: Was wirklich gilt, zeigt die nächste Abfrage. Ging schon der Aufruf
+ *   nicht, merkt es sich den Grund (`gaveUp`, cli-aufrufe/65).
  * - `takeOver` trennt dafür ein Terminal der App, aber nie, während der Nutzer darin tippt.
  * - `revived` führt eine wieder laufende Session zurück nach `active`.
  *

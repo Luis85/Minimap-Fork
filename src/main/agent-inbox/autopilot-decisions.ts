@@ -179,6 +179,7 @@ export function createAutopilotDecisions(deps: Dependencies) {
     const observed = await sessions.inspect(root, asQuestion(run))
     if (!live()) return
     if (!confirmedStop(run, observed)) return unconfirmed(root, run, observed)
+    hold.seen(run, observed)
     if (run.phase === 'holding') await runs.update(root, run, { phase: 'waiting' })
     else if (run.phase === 'waiting') await decide(root, run, live)
   }

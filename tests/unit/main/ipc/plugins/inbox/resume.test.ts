@@ -6,6 +6,11 @@ import type { BackgroundTurnControl } from '@src/main/ports/agent-provider'
 import { absolutePath } from '@src/shared/brands'
 import { aid, sid } from '@tests/fakes/session-id'
 
+// Vitest stellt die Uhr von `node:timers/promises` nicht; die globale schon.
+vi.mock('node:timers/promises', () => ({
+  setTimeout: (ms: number) => new Promise((resolve) => globalThis.setTimeout(resolve, ms))
+}))
+
 const root = absolutePath('/a')
 const stoppedId = aid('stopped')
 const sessionId = sid('run')

@@ -175,6 +175,13 @@ describe('Die Session ließe sich nicht fortsetzen (agent-inbox/62)', () => {
     expect(world.sessions.stop).not.toHaveBeenCalled()
   })
 
+  it('nicht erreichbar, aber ohne Antwort: wartet weiter', async () => {
+    const world = fixture(snapshot([question], 2), 'active')
+    world.state({ state: 'unknown' })
+    await ticks(world, 400)
+    expect(world.read().phase).toBe('active')
+  })
+
   it('ohne einen Zug: endet mit „Session ohne Verlauf“', async () => {
     const world = fixture(answered(), 'active', { answer })
     world.state({ state: 'unknown', cause: 'session-empty' })

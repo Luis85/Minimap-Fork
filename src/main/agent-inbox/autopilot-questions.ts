@@ -99,7 +99,7 @@ export function createAutopilotQuestions({ runs, sessions, inbox, ended = () => 
   async function advance(root: AbsolutePath, run: AutopilotQuestionRun, live: () => boolean): Promise<boolean> {
     const observed = await sessions.inspect(root, run)
     if (!live()) return true
-    if (run.phase === 'active' || !confirmedStop(run, observed)) hold.seen(run, observed)
+    hold.seen(run, observed)
     if (run.phase === 'active') {
       if (observed.state === 'free') await hold.holdFree(root, run, observed.attachId, live)
       if (observed.state === 'stopped') await runs.update(root, run, { phase: 'waiting', stoppedId: observed.attachId })

@@ -76,19 +76,20 @@ async function knownRun(cwd) {
  * stuft den letzten Zug als `done` oder, bei offener Frage, als `blocked` ein (agent-inbox/62).
  */
 async function askInTicket(cwd, state) {
-  await writeFile(join(project, ticket), ticketText('\n**Frage:** Darf ich weitermachen?\n\nDer Rest steht im Code.\n'))
-  const done = (entry) => ({ ...entry, status: 'idle', state })
-  await writeFile(
-    agentsFile,
-    JSON.stringify((await agents()).map((entry) => (entry.sessionId === sessionId ? done(entry) : entry)))
-  )
   await mkdir(join(jobFile, '..'), { recursive: true })
+  // Claude schreibt den Datensatz schon beim Start; Minimap liest ihn, bevor es die Session anhält.
   // Wie der Autopilot startet (fixtures/cli-aufrufe/claude-autopilot/start-entscheidungen.json); das Modell ergänzt Claude.
   const mcpFile = join(e2eRoot, 'interactions-mcp', 'session.json')
   const respawnFlags = ['--permission-mode=acceptEdits', `--mcp-config=${mcpFile}`, '--model', 'haiku']
   await writeFile(
     jobFile,
     JSON.stringify({ backend: 'daemon', cwd, sessionId, state: state === 'done' ? state : 'stopped', respawnFlags })
+  )
+  await writeFile(join(project, ticket), ticketText('\n**Frage:** Darf ich weitermachen?\n\nDer Rest steht im Code.\n'))
+  const done = (entry) => ({ ...entry, status: 'idle', state })
+  await writeFile(
+    agentsFile,
+    JSON.stringify((await agents()).map((entry) => (entry.sessionId === sessionId ? done(entry) : entry)))
   )
 }
 
