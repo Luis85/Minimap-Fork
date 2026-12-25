@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T23:12:40Z",
+  "updated": "2026-12-25T23:57:08Z",
   "state": "wartet",
-  "doing": "App-Rahmen M1 freigegeben, wartet auf das grüne Licht des Nutzers für den Übertrag",
+  "doing": "App-Rahmen M1 ist übertragen; wartet auf die CI im Hauptprojekt und den zweiten Schnitt des Umbaus",
   "packages": [
     {
       "id": "rahmen-1",
@@ -10,7 +10,8 @@
         "product": "frei",
         "ux": "frei",
         "architecture": "frei"
-      }
+      },
+      "delivered": "bee4e796d27995f3b5687cf65bb4d0de10d498bd"
     },
     {
       "id": "abfragen",
@@ -107,10 +108,9 @@
   "questions": [],
   "handover": [
     "M1 Umbau: übertragen, 4576046ce26124dd54c3928e0c73a1d461f89d09, Entwurf grün auf #369. Basis für den Schnitt M2.",
-    "M1 App-Rahmen: freigegeben, bee4e796d27995f3b5687cf65bb4d0de10d498bd (4881e884f überholt), Branch pr-357/freigegeben. Braucht ein neues Ja des Nutzers; Anleitung uebertrag-357.md. main ruht auf b7c74b58d.",
+    "M1 App-Rahmen: übertragen, bee4e796d27995f3b5687cf65bb4d0de10d498bd. Offen: CI-Lauf 51867247184 im Hauptprojekt melden, Beschreibung von #357 setzt die lokale Sitzung (Schritt 7).",
     "Seit 22:03 UTC gelten shared-rules.md, run-files.md und departments.md auf stand-m2 (44192f946). Nach jedem Verdichten neu lesen.",
     "Nächste UX-Prüfung zusätzlich hell und dunkel mit Bildern; am Schnitt des Rahmens nicht eigens belegt.",
-    "Nach dem Übertrag von #357: Commit im Hauptprojekt selbst nachsehen, delivered setzen, Merge und Art-Director Bescheid geben (pr-357/stand und #3 warten darauf).",
     "Vor jeder Übergabe auf genau dem Commit: check:push -- --voll (oxlint notfalls allein), Tests zu den Dokumenten, main und Branch im Hauptprojekt enthalten, keine Laufdateien, Nummern nicht doppelt.",
     "Kein Push ins Hauptprojekt; lokale Sitzung, je Übertrag eigenes grünes Licht des Nutzers."
   ]

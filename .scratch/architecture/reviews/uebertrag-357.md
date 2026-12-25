@@ -1,6 +1,6 @@
 # Übertrag von #357 ins Hauptprojekt
 
-**Stand:** M1 ist freigegeben und wartet auf den Übertrag. Überholt und nie übertragen: `4881e884f`; danach kam #381 nach `main`. Jeder Übertrag braucht ein eigenes grünes Licht des Nutzers mit dem vollen Commit.
+**Stand:** M1 ist übertragen (25. Dezember 2026, 23:55 UTC, `bee4e796d27995f3b5687cf65bb4d0de10d498bd`). Für den nächsten Meilenstein kommt hier ein neuer Commit; bis dahin nichts übertragen. Überholt und nie übertragen: `4881e884f`; danach kam #381 nach `main`. Jeder Übertrag braucht ein eigenes grünes Licht des Nutzers mit dem vollen Commit.
 
 Der App-Rahmen entsteht im Fork `Luis85/Minimap-Fork`, weil die Cloud-Sitzungen nicht nach `MichaelKayos/Minimap` pushen dürfen. Eine lokale Sitzung überträgt je Meilenstein einen freigegebenen Commit auf den Branch von Pull Request #357. Der Stand enthält den ersten Meilenstein von #369 (`4576046ce26124dd54c3928e0c73a1d461f89d09`), der dort schon liegt. Nach `main` geht #369 zuerst, #357 danach (Entscheidung 76 des Plans).
 
