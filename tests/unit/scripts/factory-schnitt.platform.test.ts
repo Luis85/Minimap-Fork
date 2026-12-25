@@ -53,7 +53,7 @@ describe.skipIf(process.platform === 'win32')('npm run factory -- schnitt', { ti
   it('nennt nach einem Entwurf, welche Regeltests liefen, und behauptet es nur nach „CI grün“ von allen', () => {
     const { at, commit } = cutWith({ runs: (c) => [run(c)], jobs: [job('Entwurf grün')] })
     const draft = look(at, commit)
-    expect(draft.of('Regeltests')[0]?.text).toMatch(/nur feste-texte, .*adr-nummern$/)
+    expect(draft.of('Regeltests')[0]?.text).toMatch(/nur feste-texte, .*adr-nummern, erzeugte-dateien$/)
     expect(draft.of('Übrige Regeltests')).toMatchObject([
       { state: 'Hinweis', text: expect.stringContaining('nicht gefahren') }
     ])
