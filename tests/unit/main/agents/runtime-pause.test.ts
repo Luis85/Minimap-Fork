@@ -133,14 +133,16 @@ describe('Pause, während der Beginn eines Gedankens ins Journal geht', () => {
   /** Ruft `then`, sobald der nächste Beginn geschrieben ist, bevor die Laufzeit davon weiß. */
   function onBegun(bench: Bench, then: () => void): void {
     const { update } = bench.files
-    bench.files.update = async (...given) => {
-      const result = await update(...given)
-      if (bench.journal()[0]?.lines.at(-1)?.includes('"kind":"sent"')) {
-        bench.files.update = update
-        then()
+    Object.assign(bench.files, {
+      async update(...given: unknown[]): Promise<unknown> {
+        const result: unknown = await Reflect.apply(update, bench.files, given)
+        if (bench.journal()[0]?.lines.at(-1)?.includes('"kind":"sent"')) {
+          Object.assign(bench.files, { update })
+          then()
+        }
+        return result
       }
-      return result
-    }
+    })
   }
 
   it('startet ihn nicht und lässt ihn nach dem Fortsetzen genau einmal laufen', async () => {

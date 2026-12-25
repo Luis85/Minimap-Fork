@@ -115,7 +115,8 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
     app.runtime.dispose()
     await app.delivery.shutdown()
     await coordinator.dispose()
-    await rm(base, { recursive: true, force: true })
+    // Das Journal des Agenten schreibt seine letzte Zeile vielleicht noch.
+    await rm(base, { recursive: true, force: true, maxRetries: 5 })
   })
 
   /** Ein offenes Fenster: Die Zustellung verfolgt den Ordner, und der Agent liest seine Chats. */
@@ -181,6 +182,7 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
     release()
     expect(await result).toEqual({ ok: true })
     expect(running()).toEqual([])
+    await vi.waitFor(async () => expect(await answers(there)).toHaveLength(1))
   })
 
   it('stoppt auch dort, wo sich die Pause nicht speichern lässt', async () => {
@@ -190,6 +192,7 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
     saving.set(root, () => Promise.reject(new Error('Kein Platz')))
     expect(await app.delivery.emergency()).toEqual({ reason: 'unavailable' })
     expect(app.turns[0]!.signal.aborted).toBe(true)
+    await vi.waitFor(async () => expect(await answers(root)).toHaveLength(1))
   })
 
   it('bleibt nach einem Neustart pausiert, auch bevor die Zustellung den Ordner kennt, und setzt von selbst fort', async () => {
