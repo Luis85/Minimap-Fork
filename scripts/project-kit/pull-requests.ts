@@ -77,18 +77,29 @@ function moment(value: unknown): string | null {
   return Number.isNaN(at) ? null : new Date(at).toISOString()
 }
 
+const stateOf = ({ merged, closed }: RecordContent['item']): PullRequestInfo['state'] =>
+  merged ? 'merged' : closed ? 'closed' : 'open'
+
+/** Was der Abgleich von GitHub eintrug; ohne Pull Request dort die leeren Werte. */
+function githubInfo({ github }: RecordContent['item']): Pick<PullRequestInfo, 'number' | 'url' | 'draft' | 'markers'> {
+  if (!github) return { number: null, url: null, draft: false, markers: [] }
+  const { number, url, draft, labels } = github
+  return { number, url: url || null, draft, markers: labels.filter((label) => !label.startsWith('stage:')) }
+}
+
 function infoOf({ item, meta, blockers, claim }: RecordContent, path: string): PullRequestInfo {
+  const { number, url, draft, markers } = githubInfo(item)
   return {
     id: item.id,
     title: item.title,
-    number: item.github?.number ?? null,
-    url: item.github?.url || null,
-    state: item.merged ? 'merged' : item.closed ? 'closed' : 'open',
-    draft: item.github?.draft ?? false,
+    number,
+    url,
+    state: stateOf(item),
+    draft,
     stage: item.stage,
     assignees: item.assignees,
     contributors: item.contributors ?? [],
-    markers: item.github?.labels.filter((label) => !label.startsWith('stage:')) ?? [],
+    markers,
     claim,
     branch: item.branch,
     base: item.base,
