@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T20:26:00Z",
+  "updated": "2026-12-25T20:29:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -107,6 +107,13 @@
       "review": {
         "verdict": "hält",
         "commit": "e239607bc78d814b598086dae6c278d34cfb0547"
+      }
+    },
+    {
+      "id": "rahmen-21",
+      "review": {
+        "verdict": "hält",
+        "commit": "9e442ca491cc2218f669055c0e81e9175877a439"
       }
     }
   ],
@@ -862,6 +869,30 @@
       "title": "„außerhalb“ zählt nie, wenn das Paket wie ein Bereich heißt",
       "owner": "art-director",
       "state": "offen"
+    },
+    {
+      "id": "RAHMEN21-1",
+      "package": "rahmen-21",
+      "severity": "P1",
+      "title": "Zweite Erweiterung mit gleicher Typ-ID läuft bis auf ihre Ansichten weiter, ohne Grund",
+      "owner": "rahmen",
+      "state": "offen"
+    },
+    {
+      "id": "RAHMEN21-2",
+      "package": "rahmen-21",
+      "severity": "P2",
+      "title": "Im Fenster gescheiterte Erweiterung läuft im Hauptprozess weiter",
+      "owner": "rahmen",
+      "state": "offen"
+    },
+    {
+      "id": "RAHMEN21-3",
+      "package": "rahmen-21",
+      "severity": "P2",
+      "title": "Unbrauchbare Endungen in files wirken still",
+      "owner": "rahmen",
+      "state": "offen"
     }
   ],
   "questions": [],
@@ -869,6 +900,6 @@
     "M2 des Umbaus führt seit 25.12., 18:15 UTC die zweite Review-Sitzung (review-m2.json auf pr-369/reviews-m2, übernommen in 31a3a2639). Bei mir: M1, App-Rahmen, Factory-Skill, Leitstand, Gesamt-Review.",
     "agenten-zugriff/33 ist mit Urteil an M2 übergeben (b3de201a5 auf pr-369/reviews-m2).",
     "M1 des Umbaus ist frei: 4576046ce, Lauf 51837270091. Offen aus main (E279, Behebung bei M2): KIT-27, AKTE-1, AKTE-2 (P0), KIT-15, KIT-23, KIT-24, AZURE-1, QUIZ-1 (P1).",
-    "App-Rahmen: pr-357/stand cbddabf52 geprüft. Ticket 26 hält (RAHMEN26-1 bis 3, Belege). Ticket 21 (9e442ca49) in Prüfung. Factory-Skill 120e82379 hält wegen QUALITAET-5 (Rest) und FACTORY-56."
+    "App-Rahmen: pr-357/stand cbddabf52 geprüft. Ticket 26 hält (RAHMEN26-1 bis 3, Belege). Ticket 21 (9e442ca49) hält wegen RAHMEN21-1. Factory-Skill 120e82379 hält wegen QUALITAET-5 (Rest) und FACTORY-56."
   ]
 }
