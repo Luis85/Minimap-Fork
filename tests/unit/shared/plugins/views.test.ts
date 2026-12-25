@@ -86,6 +86,17 @@ describe('Ansichten mit files', () => {
     expect(pluginProblem(core)).toBeUndefined()
   })
 
+  it.each([
+    ['ohne Punkt', 'canvas'],
+    ['mit Großbuchstaben', '.Canvas'],
+    ['nur ein Punkt', '.'],
+    ['mit Ordner', '.a/b']
+  ])('eine Endung %s ist ein Befund, auch neben einer guten: Sie fände still nie eine Datei', (_what, ending) => {
+    const { datei } = core.views
+    const wrong: Plugin = { ...core, views: { datei: { ...datei, files: ['.count', ending as `.${string}`] } } }
+    expect(pluginProblem(wrong)).toBe('plugin-view-files:ansichten-probe:datei')
+  })
+
   it('eine leere Liste zählt wie keine und braucht den Namen nicht', () => {
     const empty: Plugin = { ...core, views: { liste: { ...core.views.liste, files: [] } } }
     expect(pluginProblem(empty)).toBeUndefined()
@@ -144,10 +155,11 @@ describe('views aus einem Manifest', () => {
     expect(pluginProblem(plugin)).toBeUndefined()
   })
 
-  it('eine Endung ohne Punkt fällt heraus, solange kein Schema sie prüft', () => {
+  it('eine Endung ohne Punkt fällt nicht still heraus: Die Erweiterung ist ungültig', () => {
     const { datei } = mitAnsichten.contributes.views
-    const { views } = example({ datei: { ...datei, files: ['count', '.stand.json'] } })
-    expect(views?.['datei']?.files).toEqual(['.stand.json'])
+    const plugin = example({ datei: { ...datei, files: ['count'] } })
+    expect(plugin.views?.['datei']?.files).toEqual(['count'])
+    expect(registerPlugins([], [plugin]).failed).toEqual(new Map([[plugin.id, 'invalid-manifest']]))
   })
 
   it('ein Manifest ohne views bekommt keine', () => {

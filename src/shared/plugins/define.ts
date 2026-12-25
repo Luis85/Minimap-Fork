@@ -448,8 +448,8 @@ export function pluginProblem(plugin: Plugin): string | undefined {
   if (badName !== undefined) return `plugin-command-id:${plugin.id}:${badName}`
   const capability = capabilityProblem(plugin)
   if (capability !== undefined) return `plugin-capability:${plugin.id}:${capability}`
-  const unnamed = Object.entries(plugin.views ?? {}).find(([, view]) => view.files?.length && view.name !== 'file')
-  if (unnamed) return `plugin-view-files:${plugin.id}:${unnamed[0]}`
+  const badFiles = Object.entries(plugin.views ?? {}).find(([, view]) => !filesFit(view))
+  if (badFiles) return `plugin-view-files:${plugin.id}:${badFiles[0]}`
   if (plugin.origin !== 'user') return undefined
   const eager = Object.entries(plugin.views ?? {}).find(([, view]) => view.eager)
   if (eager) return `plugin-view-eager:${plugin.id}:${eager[0]}`
@@ -459,6 +459,16 @@ export function pluginProblem(plugin: Plugin): string | undefined {
   const foreign = channels.find((channel) => !channel.startsWith(`ext.${plugin.id}.`))
   return foreign === undefined ? undefined : `plugin-channel:${plugin.id}:${foreign}`
 }
+
+/** Eine Endung, wie `hasEnding` sie findet: mit Punkt und klein, auch mehrteilig (`.diagrams.json`). */
+const ENDING = /^(\.[a-z0-9]+)+$/
+
+/**
+ * Ob `files` einer Ansicht wirken kann: nur unter dem Namen `file`, und jede Endung in der Form, die `hasEnding`
+ * findet. Sonst zeigte die Ansicht still nie eine Datei. Eine leere Liste zählt wie keine.
+ */
+const filesFit = ({ files = [], name }: PluginView): boolean =>
+  files.length === 0 || (name === 'file' && files.every((file) => ENDING.test(file)))
 
 /**
  * Eine Fähigkeit, die die Erweiterung nicht anbieten darf (erweiterungen/26): ein Name außerhalb des Katalogs, und für

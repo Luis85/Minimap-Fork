@@ -44,7 +44,15 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
   // Nur der Kern hat Ansichten. `userParts` setzt der Store `user-extensions` neu, sobald sich ändert, was läuft; läse
   // das Register auch sie, hinge das Laufende an sich selbst.
   register.connectViews(() => parts.value)
-  const active = computed(() => [...parts.value, ...registered.value].filter(({ id }) => running.value.has(id)))
+  /**
+   * Alle eingetragenen Teile, Kern vor Nutzern. Beim Kern zählt der Teil, nicht seine `id`: Die zweite Erweiterung
+   * einer `id` scheitert ganz und nicht nur mit ihren Ansichten (oberflaechen-architektur/21).
+   */
+  const known = computed(() => [
+    ...parts.value.filter((part) => register.views.enteredParts.has(part)),
+    ...registered.value
+  ])
+  const active = computed(() => known.value.filter(({ id }) => running.value.has(id)))
   const slots = computed(() => mergeSlots(active.value.map((part) => part.slots)))
   /** Je Lader eine Komponente, einmal gebaut: So bleibt ein offenes Feld stehen, wenn sich die Liste ändert. */
   const loaded = new WeakMap<PaneLoader, Component>()
@@ -93,7 +101,7 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
       return found && asideOf(found)
     },
     /** Kern- und eingetragene Nutzer-Teile, ob sie laufen oder nicht (für die Fähigkeiten). */
-    known: computed(() => [...parts.value, ...registered.value]),
+    known,
     /** Je laufender Erweiterung die Fabrik ihrer Stores; `useEnvironmentFollowers` lässt sie folgen. */
     followers: computed(() =>
       active.value.flatMap(({ id, slots: one }) =>

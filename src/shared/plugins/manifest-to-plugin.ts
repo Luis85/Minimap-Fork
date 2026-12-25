@@ -64,10 +64,7 @@ function catalogOf({ messages }: ExtensionManifest): PluginCatalog<CatalogPart> 
   }
 }
 
-/**
- * Eine Endung beginnt mit einem Punkt. Bei `paneKinds` hat das Schema sie schon geprüft (`^\.[a-z0-9]{1,16}$`); für
- * `files` einer Ansicht gibt es noch keines, dort fällt eine ohne Punkt hier heraus.
- */
+/** Eine Endung beginnt mit einem Punkt; das Schema von `paneKinds` hat sie schon geprüft (`^\.[a-z0-9]{1,16}$`). */
 const isEnding = (file: string): file is `.${string}` => file.startsWith('.')
 
 /** Die Inhaltsarten mit ihren Endungen (erweiterungen/24). */
@@ -158,12 +155,15 @@ function ribbonAreasOf({ contributes }: ExtensionManifest): NonNullable<Plugin['
   )
 }
 
-/** Eine Ansicht: Titel aus dem eigenen Katalog, die Feldliste der Angaben als Schema, die Endungen wie `paneKinds`. */
+/**
+ * Eine Ansicht: Titel aus dem eigenen Katalog, die Feldliste der Angaben als Schema. Die Endungen gehen ungeprüft
+ * weiter; eine unbrauchbare lehnt `pluginProblem` ab, statt dass sie hier still herausfällt.
+ */
 const viewOf = (name: string, { title, params, files, ...view }: ExtensionView): PluginView => ({
   ...view,
   title: titled(title, name),
   ...(params && { params: viewParamsSchemaOf(params) }),
-  ...(files && { files: files.filter(isEnding) })
+  ...(files && { files: files as NonNullable<PluginView['files']> })
 })
 
 export function manifestToPlugin(manifest: ManifestWithViews): UserPlugin {

@@ -9,7 +9,9 @@
  * `Plugin` aus dem Manifest (`manifestToPlugin`). Dieser Store importiert ihn nicht, sonst gäbe es einen Kreis (der
  * Store `user-extensions` liest hier, welche laufen). Ebenso gibt der Store `plugin-slots` die Ansichten der
  * Renderer-Teile (`connectViews`, oberflaechen-architektur/21): Eine Erweiterung, deren Ansichten sich mit früheren
- * stoßen, zählt wie fehlgeschlagen (`viewFailures`). Die Schnittstelle für Aufrufer bleibt `usePluginStates`.
+ * stoßen, zählt wie fehlgeschlagen (`viewFailures`). Das gilt nur im Fenster: Der Hauptprozess erfährt davon nichts,
+ * ihre Routen und Operationen laufen dort weiter. Im Kern hält ein Test solche Stöße aus der ausgelieferten Liste
+ * fern; bevor Nutzer-Erweiterungen Ansichten bringen, muss der Hauptprozess es wissen. Die Schnittstelle für Aufrufer bleibt `usePluginStates`.
  */
 import { defineStore } from 'pinia'
 import { computed, shallowRef } from 'vue'

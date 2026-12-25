@@ -45,6 +45,11 @@ interface ViewRegister {
    * zweite Erweiterung sie: Diese scheitert, die eingetragene läuft weiter.
    */
   readonly entered: ReadonlySet<string>
+  /**
+   * Die eingetragenen Teile selbst: Tragen zwei dieselbe `id`, unterscheidet nur das sie. Von einem Teil, der hier
+   * fehlt, gilt kein Beitrag (Store `plugin-slots`).
+   */
+  readonly enteredParts: ReadonlySet<object>
 }
 
 /** Der gemerkte Name, ohne eigenen die Typ-ID. */
@@ -93,10 +98,13 @@ export function registerViews(
   const registered: RegisteredView[] = []
   const failed = new Map<string, FailureReason>()
   const entered = new Set<string>()
-  for (const { id, views = [] } of parts) {
+  const enteredParts = new Set<object>()
+  for (const part of parts) {
+    const { id, views = [] } = part
     if (clashes(registered, views)) failed.set(id, 'name-conflict')
     else {
       entered.add(id)
+      enteredParts.add(part)
       registered.push(...views)
     }
   }
@@ -111,6 +119,7 @@ export function registerViews(
       return { reason: named.length ? 'invalid-params' : 'unknown-type' }
     },
     failed,
-    entered
+    entered,
+    enteredParts
   }
 }

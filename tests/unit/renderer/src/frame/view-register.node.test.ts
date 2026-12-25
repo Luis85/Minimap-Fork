@@ -281,4 +281,21 @@ describe('das Register im Fenster', () => {
     expect(states.value.get('canvas')).toEqual({ state: 'ready' })
     expect(failures.value).toEqual(new Map())
   })
+
+  it('teilen zwei Erweiterungen ihre ID, trägt die zweite gar nichts bei, auch keine Fähigkeit', () => {
+    const canvasPlugin = definePlugin({ ...base, id: 'canvas', views: { terminal: terminalPlugin.views.terminal } })
+    const [one, two] = [{ name: 'eins' }, { name: 'zwei' }]
+    const part = (item: object) =>
+      defineRendererPlugin(canvasPlugin, {
+        pages: {},
+        views: { terminal: { load } },
+        statusItems: [item],
+        followers: () => []
+      })
+    const slots = usePluginSlotsStore()
+    slots.parts = slotsByPlugin([part(one), part(two)])
+    expect(slots.statusItems).toEqual([one])
+    expect(slots.followers.map(([id]) => id)).toEqual(['canvas'])
+    expect(slots.known).toEqual([slots.parts[0]])
+  })
 })
