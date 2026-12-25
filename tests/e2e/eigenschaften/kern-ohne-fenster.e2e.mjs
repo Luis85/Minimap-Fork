@@ -7,7 +7,7 @@
 // mit: Der Kern hat ein eigenes Profil. Reihenfolge, Gründe und Wörter prüfen tests/unit/main/app/serve-core.test.ts
 // und minimap-serve.test.ts.
 import { expect, test as base } from '@playwright/test'
-import { canOpenWindows, coreSignals, serveProfile } from '../support/serve-terminal.mjs'
+import { canLackDisplay, canOpenWindows, coreSignals, serveProfile } from '../support/serve-terminal.mjs'
 
 /** `tray`: Schließen legt ein Fenster in den Tray, wie ab Werk. `display: false`: Der Kern sieht keine Anzeige. */
 const test = base.extend({ tray: [false, { option: true }], display: [canOpenWindows, { option: true }] })
@@ -162,8 +162,8 @@ test.describe('Eigenschaft › Kern ohne Fenster', () => {
       expect(profile.doorOpen()).toBe(false)
     })
 
-  // Nur Linux kennt einen Rechner ohne Anzeige; der Fall nimmt sie sich selbst weg und läuft so auch unter xvfb-run.
-  if (process.platform === 'linux')
+  // Der Fall nimmt sich die Anzeige selbst weg und läuft so auch unter xvfb-run.
+  if (canLackDisplay)
     test.describe('ohne Anzeige', () => {
       test.use({ display: false })
 

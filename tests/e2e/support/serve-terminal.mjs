@@ -37,6 +37,9 @@ export const canOpenWindows =
   !!process.env.WAYLAND_DISPLAY ||
   !!process.env.MINIMAP_E2E_VIRTUAL_DISPLAY
 
+/** Ob es Rechner ohne Anzeige gibt: nur unter Linux. Ein Fall nimmt sie sich dort mit `display: false` selbst weg. */
+export const canLackDisplay = process.platform === 'linux'
+
 /**
  * Ein eigenes Profil mit der gebündelten CLI darin; `close` räumt es weg. `tray`: Schließen legt ein Fenster in den
  * Tray, wie ab Werk; ohne schließt es wirklich. `display: false`: Kern und jeder weitere Start sehen keine Anzeige,
