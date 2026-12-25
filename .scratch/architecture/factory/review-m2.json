@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T19:02:01Z",
-  "state": "wartet",
-  "doing": "wartet auf Behebungen zu Tokens, Kern ohne Fenster, Board und Notstopp",
+  "updated": "2026-12-25T19:13:33Z",
+  "state": "arbeitet",
+  "doing": "prüft den Kern ohne Fenster auf dem neuen Stand nach",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
   "packages": [
     {
@@ -106,7 +106,7 @@
         "src/main/agent-api/token-desk.ts"
       ],
       "owner": "umbau",
-      "decision": "Art-Director, 18:43 UTC: --level view streichen (E13, E85); zusammen mit M2-10 und M2-11 liefern",
+      "decision": "Nutzer im Leitstand, 18:47 UTC, laut Art-Director: --level view streichen; zusammen mit M2-10 und M2-11",
       "state": "offen"
     },
     {
@@ -223,7 +223,7 @@
       ],
       "owner": "improvement",
       "state": "offen",
-      "decision": "Art-Director, 18:41 UTC, bis zur Antwort des Nutzers: Nach einem Stopp wird nichts Neues veröffentlicht; eine schon fertige Antwort bleibt."
+      "decision": "Nutzer im Leitstand, 18:47 UTC, laut Art-Director (wird E293): späte Antwort verwerfen, Auftrag abgebrochen; was beim Stoppen schon vorlag, bleibt"
     },
     {
       "id": "AGENT-34",
@@ -487,15 +487,7 @@
       "commit": "e17a6c971d955871fec1349cc9adc14da3867c6f"
     }
   ],
-  "questions": [
-    {
-      "id": "stopp-spaete-antwort",
-      "short": "Späte Antwort nach „Stoppen“",
-      "text": "Du stoppst einen Agenten, und seine Antwort kommt einen Moment später trotzdem noch an. Soll Minimap sie verwerfen oder veröffentlichen?",
-      "recommendation": "Verwerfen und den Auftrag als abgebrochen zeigen. Lag die Antwort beim Stoppen schon vor, bleibt sie.",
-      "why": "Sonst erscheint nach dem Stoppen noch etwas, und eine Weitergabe könnte den nächsten Agenten starten."
-    }
-  ],
+  "questions": [],
   "handover": [
     "Übernommen von Sitzung 4: workflow-board/67, agenten-zugriff/33 (18:32 UTC), 35, 36, 41, 43, stand-m2 und die Befunde in dieser Datei.",
     "workflow-board/67 hält auf e17a6c971d955871fec1349cc9adc14da3867c6f: M2-1 und M2-3 (Bau), M2-4 (Improvement). BOARD67-1 bis 10 sind dort weg. Nächster Schritt: nur den Unterschied dazu prüfen, samt Regeltests; Proben liegen im Scratchpad und sind nach dem Ende der Maschine weg, der Bericht nennt den Aufbau.",
@@ -503,7 +495,8 @@
     "KIT-27, AKTE-1 und AKTE-2 (P0) kommen von Improvement in einem Branch; die gehen vor.",
     "befunde-notstopp e16a0bda72b9e55c7757958f74d327e07c3cebe1 hält wegen M2-9 (m2-notstopp.md); Frage stopp-spaete-antwort beim Art-Director. Bei der Behebung die Probe wiederholen: Anbieter antwortet erst nach dem Abbruch, je für Stoppen, Kette beenden und Notstopp.",
     "agenten-zugriff/33 hält auf 643b505f5748a45351893dd2768a1e22806865a5 wegen KERN33-12 (kern-je-profil.md, letzter Abschnitt). agenten-zugriff/35 db3cc9f2bbcb640d143354aa6feb5a54cc870356 hält wegen M2-10 und M2-11 (m2-client-tokens.md). stand-m2 a676482a21dc210f73adba33b570a59ed44e9e7d ohne Befund (m2-stand.md).",
-    "agenten-zugriff/36: Kriterium 1 durch Lauf 51830089495 belegt, Link fehlt noch im Ticket; wartet auf 33. Vor dem Schnitt M2 einmal electron-e2e.yml von Hand auf dem endgültigen stand-m2. 43 (95d1fa043) ist ein Zwischenstand. Bau nennt für 33, 35, 36 und 67 neue Commits, die alten nicht mehr prüfen."
+    "agenten-zugriff/36: Kriterium 1 durch Lauf 51830089495 belegt, Link fehlt noch im Ticket; wartet auf 33. Vor dem Schnitt M2 einmal electron-e2e.yml von Hand auf dem endgültigen stand-m2. 43 (95d1fa043) ist ein Zwischenstand. Bau nennt für 33, 35, 36 und 67 neue Commits, die alten nicht mehr prüfen.",
+    "agenten-zugriff/33 404fecac961d5c8bd41243501a097513dc30ac7d in Nachprüfung: KERN33-12 gelesen und behoben, Läufe samt zwei E2E-Dateien laufen. Offen ist, ob E292 (nicht gefundenes claude hält den Kern nicht) in 33 oder ein eigenes Ticket gehört."
   ],
   "checks": [
     {
