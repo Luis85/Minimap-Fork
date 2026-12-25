@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T13:54:32Z",
+  "updated": "2026-12-25T14:08:52Z",
   "state": "arbeitet",
-  "doing": "prüft den Umbau zusammen mit #351 aus dem Hauptprojekt; der App-Rahmen läuft mit allen Behebungen auf dem Prüfstand",
+  "doing": "hat den Ausfall des Agenten behoben und #351 übernommen; führt jetzt die Whiteboards aus dem Hauptprojekt (#79) in den Umbau",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
   "packages": [
     {
@@ -108,7 +108,7 @@
     {
       "id": "agent",
       "started": true,
-      "commit": "94a3b0b9e",
+      "commit": "728804936",
       "tickets": [
         {
           "id": "agents-actors-and-personas/71",
@@ -117,7 +117,9 @@
             "2fa2cd20c",
             "3e109580a",
             "56e81c72e",
-            "94a3b0b9e"
+            "94a3b0b9e",
+            "2d25f322d",
+            "728804936"
           ]
         },
         {
@@ -132,14 +134,15 @@
     {
       "id": "kit",
       "started": true,
-      "commit": "12514c962",
+      "commit": "1d84e3ee5",
       "tickets": [
         {
           "id": "geteilte-domaene/12",
           "file": ".scratch/geteilte-domaene/issues/12-akten-der-pull-requests-rein-lesen-parser-nach-src-shared.md",
           "merges": [
             "118e194cd",
-            "86ed90958"
+            "86ed90958",
+            "1d84e3ee5"
           ]
         },
         {
@@ -221,6 +224,21 @@
       "id": "rahmen-1",
       "started": true,
       "commit": "68afc9ecd"
+    },
+    {
+      "id": "main",
+      "started": true,
+      "tickets": [
+        {
+          "id": "main",
+          "file": ".scratch/architecture/specs/baubericht.md",
+          "merges": [
+            "a3f19d531",
+            "84c76d0be",
+            "0566cb374"
+          ]
+        }
+      ]
     }
   ],
   "findings": [],
