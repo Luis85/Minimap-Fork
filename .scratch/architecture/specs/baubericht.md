@@ -66,6 +66,9 @@ Zahl der CI-Läufe: 2 (je einer pro Prüfstand, Stand von `main` und Doku).
 - **#333 und #378 liegen in `main`** (Autopiloten, Ollama): Der Abgleich hat 23 Konflikte und läuft als eigenes Paket. #333 öffnet ein Tor für M3.
 - **Leitstand:** `node .claude/skills/factory/leitstand.mjs .scratch/architecture/factory/lauf.json` rechnet den Stand; die Seite dazu ist ein privates Artefakt.
 
+- **Vorabprüfung der Release-Sitzung (15 Prüfer, Stand `683a70344`):** kein Paket frei. Neu gefunden: REL-3 (P0, mit angemeldetem Claude scheitert jede Nachricht an den mitgelieferten Agenten) und REL-4 (P1, kein Stand im Chat); beide baut die Umbau-Sitzung. AGENT-6 gilt wegen E250 als P1. Übersicht: `release-uebersicht.md` auf `pr-369/release`.
+- **ADR `0033`:** Der oben genannte Widerspruch ist laut Release-Sitzung überholt (REL-37).
+
 ### Was der Skill unterwegs gelernt hat
 
 | Anlass | Änderung in `implement-large-pr` |
