@@ -345,6 +345,14 @@
   ],
   "questions": [
     {
+      "id": "gruenes-licht-m1-rahmen",
+      "short": "Grünes Licht für den App-Rahmen",
+      "text": "Der erste Stand des App-Rahmens ist freigegeben. Darf die lokale Sitzung ihn auf den Pull Request #357 übertragen? Das grüne Licht gibst du ihr selbst, mit dem Commit aus dem Chat.",
+      "recommendation": "Ja. Ein Klick hier genügt dafür nicht, der Satz gehört in die lokale Sitzung.",
+      "why": "CI, Review und die drei Freigaben sind grün; bereit setzen und mergen bleibt später bei dir.",
+      "blocks": "den Übertrag und danach die nächsten Tickets des App-Rahmens"
+    },
+    {
       "id": "main-ruht-rahmen",
       "short": "Merges nach main kurz anhalten",
       "text": "Der erste Stand des App-Rahmens wird gerade zur Freigabe geprüft. Soll main bis zu seiner Übertragung noch einmal ruhen?",
@@ -991,11 +999,11 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-25T21:47:33Z",
-    "headline": "Der erste Stand des Umbaus ist im Hauptprojekt, der App-Rahmen ist als Nächstes dran.",
+    "updated": "2026-12-25T22:01:21Z",
+    "headline": "Der erste Stand des App-Rahmens ist freigegeben und wartet auf das grüne Licht zum Übertragen.",
     "where": [
-      "Der Pull Request #369 trägt den freigegebenen Stand, seine CI ist als Entwurf grün.",
-      "Der erste Stand des App-Rahmens ist eingefroren, seine CI ist grün und das Review sagt ja. Es fehlen die Freigaben zu Produkt, Bedienung und Architektur.",
+      "Der Umbau ist mit seinem ersten Stand im Hauptprojekt.",
+      "Beim App-Rahmen sind CI, Review und die drei Freigaben zu Produkt, Bedienung und Architektur grün.",
       "Am zweiten Meilenstein bauen beide Pull Requests weiter."
     ],
     "stuck": [
@@ -1562,12 +1570,12 @@
     }
   ],
   "recent": [
+    "Der erste Stand des App-Rahmens ist freigegeben: Produkt, Bedienung und Architektur sagen ja.",
     "Der erste Stand des App-Rahmens ist eingefroren, CI und Review sind grün.",
     "Der überarbeitete Skill factory ist vom Review freigegeben.",
     "Der erste Stand des Umbaus ist ins Hauptprojekt übertragen.",
     "Der erste Stand des Umbaus ist freigegeben: Produkt, Bedienung und Architektur sagen ja.",
-    "Das Review hat den ersten Stand des Umbaus als Ganzes freigegeben.",
-    "Sieben Antworten sind eingetragen und verteilt, damit ist keine Frage mehr offen."
+    "Das Review hat den ersten Stand des Umbaus als Ganzes freigegeben."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
