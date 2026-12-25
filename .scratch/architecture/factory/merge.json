@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T18:04:09Z",
+  "updated": "2026-12-25T18:31:35Z",
   "state": "wartet",
   "doing": "hat den Schnitt für das erste Meilenstein-Paket des Umbaus auf den Prüfstand gelegt und wartet auf das Ergebnis der CI",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
@@ -359,17 +359,15 @@
   "cut": {
     "milestone": "M1",
     "commit": null,
-    "state": "Kandidat 263e379c2710a5b6a906a3d6a2d6bff553e7f752 auf Prüfstand #2, Lauf 51826184512; gilt erst nach grüner CI"
+    "state": "Kandidat d8695a76f9fe8188ac6ff147e421ca45c2f9df2f auf Prüfstand #2, Lauf 51828361282; gilt erst nach grüner CI"
   },
   "benches": {
     "#2": {
-      "commit": "263e379c2",
-      "run": 51826184512
+      "commit": "d8695a76f",
+      "run": 51828361282
     },
     "#3": {
-      "commit": "7e6ae43cb",
-      "run": 51811967563,
-      "result": "Entwurf grün"
+      "commit": "158eec4c8"
     }
   },
   "main": {
@@ -378,13 +376,13 @@
     "missing": []
   },
   "handover": [
-    "pr-369/stand ist eingefroren auf 263e379c2, bis das Review freigibt; nur was den Schnitt hält, darf hinein.",
-    "Nächster Schritt: Lauf 51826184512 grün → cut.commit eintragen, Review, Release und Art-Director den vollen Commit nennen. Rot → Ursache, main vergleichen, Zuständigen.",
-    "Proben „Entfernen“ grün: interactions auf 847ba1a16, inbox auf 263e379c2.",
-    "Lokal, in Prüfung (scratchpad k19): stand-m2 mit Schnitt, QUALITAET-3, 41, Einordnungen bis 289, acht Tickets; danach pushen und Review nennen.",
-    "Testlauf electron-e2e.yml (Linux) vom Nutzer erlaubt; erst wenn KERN33-2 behoben ist und 36 den neuen Stand von 33 enthält. Link an Bau Umbau und Review.",
-    "Hält: 33, 36, workflow-board/67. In Prüfung: factory-skill-text 04b2d6943. Kommt noch: KIT-27, KIT-18 nach stand-m2.",
-    "Rahmen: main-336-entwurf folgt von der Rahmen-Sitzung; entwurf-g5 nicht einzeln mergen.",
-    "Maschine: nie zwei schwere Prüfungen zugleich, oxlint fällt sonst dem Speicher zum Opfer."
+    "pr-369/stand ist eingefroren auf d8695a76f, bis Review und Release freigeben. 263e379c2 war rot (Zonen von fallow) und ist ersetzt.",
+    "Nächster Schritt: Lauf 51828361282 grün → offene Befunde je Paket in review.json von Hand ansehen, main nachsehen, cut.commit eintragen, Review, Release, Art-Director melden.",
+    "Proben „Entfernen“ für interactions und inbox auf d8695a76f grün.",
+    "stand-m2 a676482a2 ist gepusht. Urteile zu M2 gibt Sitzung 8 (session_012v81oZgi1TnNqAFCp8jAYm).",
+    "Rahmen: 158eec4c8 (dc9ed45f5 mit main-336-entwurf 345d7c771) auf Prüfstand #3; nach pr-357/stand erst nach dem Ja des Reviews, genau dieser Commit.",
+    "Testlauf electron-e2e.yml (Linux) vom Nutzer erlaubt; erst mit neuem Commit von 36 auf 33 (643b505f5). Link an Bau Umbau und Review.",
+    "Hält: 33 bis zum Ja, 36, workflow-board/67. Kommt noch: factory-skill-text, KIT-27, KIT-18 nach stand-m2.",
+    "Nach dem letzten Commit immer quality:static und check:push auf genau diesem Commit; nie zwei schwere Prüfungen zugleich."
   ]
 }
