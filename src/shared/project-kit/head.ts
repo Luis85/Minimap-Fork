@@ -4,7 +4,10 @@
  * Importe: Node lädt die Datei beim Bau direkt. Den SHA-256 rechnet der Aufrufer.
  */
 
-/** Die Fassung des Kits. Sie steigt mit jeder Änderung an Befehlen oder Ausgabe. */
+/**
+ * Die Fassung des Kits. Sie steigt mit jeder Änderung an Befehlen oder Ausgabe, sobald eine Fassung in Projekten liegen
+ * kann.
+ */
 export const KIT_VERSION = 1
 
 /** Wo das Kit im Projekt liegt. */
