@@ -156,3 +156,5 @@ Geprüft von zwei Prüfern und einem Gegenprüfer auf `777934b7318d839848a756a01
 - **FACTORY-48 (P2):** *E279 im vollen Wortlaut.* `start.md:32` lässt weg: „Was der Umbau verursacht oder verschlimmert, hält weiter auf; der Befund belegt das am Stand von `main`.“
 
 Nicht bestätigt: abweichender Ort des Bauberichts (der Bauauftrag geht für dieses Vorhaben vor). Nicht geprüft: Windows, macOS, CRAP mit echter Coverage.
+
+**Offen beim Nutzer (Stand 18:12 UTC, laut Art-Director):** die Zeichengrenzen statt „under 130 lines“ in `improve.md`, Abschnitt „Only the user changes“, und die geänderten Lagen der Evals `same-bundle`, `summary` und `ticket-during-cut`. Dafür gibt es noch keine Zusage. Auch nach der Behebung von FACTORY-37 und 38 wartet der Merge darauf. Bis FACTORY-37 behoben ist, belegt `schnitt` nicht, dass kein P0 oder P1 offen ist, auch nicht für M1.
