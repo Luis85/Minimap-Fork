@@ -1,6 +1,6 @@
 # 08: Whiteboards lesen: Liste und Zeichnung
 
-**What to build:** Die gespeicherten Whiteboards einer Umgebung und die Zeichnung eines Whiteboards sind über Fenster, CLI und MCP lesbar.
+**What to build:** Die gespeicherten Whiteboards einer Umgebung, am Speicherort und im ganzen Projekt, und die Zeichnung eines Whiteboards sind über Fenster, CLI und MCP lesbar.
 
 **Type:** task
 
@@ -8,11 +8,11 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 97, 107
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 97, 107, 267
 
 **Anforderungen:** A2, A4, A5
 
-Einträge (2): `whiteboards.list`, `whiteboards.open`. Einordnung je Eintrag: [Tabelle](../../architecture/research/einordnung/c-whiteboards.md), Gruppe WH-1.
+Einträge (3): `whiteboards.list`, `whiteboards.listProject` (seit Pull Request #79), `whiteboards.open`. Einordnung je Eintrag: [Tabelle](../../architecture/research/einordnung/c-whiteboards.md), Gruppe WH-1.
 
 ## Abnahmekriterien
 
@@ -28,5 +28,9 @@ Einträge (2): `whiteboards.list`, `whiteboards.open`. Einordnung je Eintrag: [T
   - Prüfung: critical · Test mit Pfaden nach außen und einer Datei anderer Endung · manual
 - [ ] `whiteboards.list` nennt eine `.canvas`, die sich nicht als Whiteboard lesen lässt, mit ihrem Grund daneben, statt die Liste scheitern zu lassen.
   - Prüfung: standard · Test gegen einen Ordner unter `fixtures/` mit einer unlesbaren Datei · manual
+- [ ] `whiteboards.listProject` nennt die Whiteboards des ganzen Projekts ohne Vorlagen, mit `folder` nur für eine Datei außerhalb des Speicherorts, und meldet mit `truncated`, wenn die Suche an ihre Grenze stieß. Was sich nicht lesen lässt, steht mit seinem Grund daneben.
+  - Prüfung: standard · Test mit Dateien am Speicherort, in einem anderen Ordner und im Ordner der Vorlagen und mit einer unlesbaren Datei; Test an der Grenze der Suche · manual
+- [ ] Enthält die Umgebung das Profil von Minimap, nennen `whiteboards.list` und `whiteboards.listProject` keine Datei aus dem Profil, und `whiteboards.open` antwortet darauf mit `outside`, auch hinter einem Verweis: Persönliche Whiteboards liest nur der Besitzer über die Bibliothek (E267, whiteboards/12).
+  - Prüfung: critical · Test mit einer Umgebung, die das Profil enthält, und mit einem Verweis ins Profil · manual
 
 ## Comments

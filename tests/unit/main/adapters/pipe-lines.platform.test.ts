@@ -157,6 +157,55 @@ describe('listenForLines', () => {
     }
   })
 
+  it('endet ein Strom, während seine Zeile auf Platz wartet, kommt nur noch sein Ende an (STROM-5)', async () => {
+    const pad = 'x'.repeat(64 * 1024)
+    let revoked = false
+    let waiting = 0
+    function revocable(name: unknown) {
+      let told = false
+      async function* elements(): AsyncGenerator<object> {
+        for (let n = 1; ; n += 1) {
+          if (revoked) {
+            told = true
+            return yield { name, end: true }
+          }
+          waiting += 1
+          yield { name, n, pad }
+        }
+      }
+      return { [Symbol.asyncIterator]: elements, holds: () => !revoked || told }
+    }
+    const pipe = await open(revocable, 1_000, false)
+    const socket = await client(pipe.address)
+    socket.pause()
+    const written: string[] = []
+    const original = Reflect.get(Socket.prototype, 'write')
+    const write = vi.spyOn(Socket.prototype, 'write').mockImplementation(function (this: Socket, ...args: unknown[]) {
+      if (revoked) written.push(String(args[0]))
+      return Reflect.apply(original, this, args)
+    })
+    try {
+      const count = 20
+      socket.write(Array.from({ length: count }, (_, name) => `${name}\n`).join(''))
+      // Jeder Strom hält eine abgeholte Zeile, für die kein Platz ist.
+      let before = 0
+      await vi.waitFor(
+        () => {
+          const still = waiting >= count && waiting === before
+          before = waiting
+          expect(still).toBe(true)
+        },
+        { interval: 100, timeout: 5_000 }
+      )
+      revoked = true
+      socket.resume()
+      await vi.waitFor(() => expect(written).toHaveLength(count), { timeout: 5_000 })
+      expect(written.filter((line) => !line.includes('"end":true'))).toEqual([])
+    } finally {
+      write.mockRestore()
+    }
+  })
+
   it('mit secure beantwortet die Pipe erst, wenn die Zugriffsliste steht (agenten-zugriff/16.4)', async () => {
     let secured!: (ok: boolean) => void
     const seen: unknown[] = []

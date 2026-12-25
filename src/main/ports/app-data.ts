@@ -106,7 +106,11 @@ export const APP_FILES = {
   /** Die Konten der Anbieter: Name, Ordner und gehashte Kontokennung (mehrere-konten/02, ADR 0037). */
   accounts: 'accounts.json',
   /** Welche Session Minimap in welchem weiteren Konto startete (mehrere-konten/04). */
-  sessionAccounts: 'session-accounts.json'
+  sessionAccounts: 'session-accounts.json',
+  /** Der Index der persönlichen Whiteboards: Gruppen, Archiv, Vorlagen (whiteboards/06). */
+  whiteboardsPersonal: 'whiteboards-personal.json',
+  /** Anheftungen und Reihenfolge der Whiteboards je Bereich und Umgebung, nur lokal (whiteboards/06). */
+  whiteboardViews: 'whiteboard-views.json'
 } as const
 
 // Verschiedene Koordinatoren dürfen die Freigaben anderer Inboxen auch beim gleichzeitigen Schreiben nicht ersetzen.

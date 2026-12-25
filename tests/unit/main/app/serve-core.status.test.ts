@@ -11,6 +11,7 @@ import { createClientTokens } from '@src/main/agent-api'
 import { runMinimapCli } from '@src/main/app/minimap-cli'
 import { serveCore } from '@src/main/app/serve-core'
 import { createWindows } from '@src/main/windows'
+import type { WindowHost } from '@src/main/ports/app-windows'
 import type { GrantLevel } from '@src/shared/agent-api/access'
 import { AGENT_API_VERSION } from '@src/shared/agent-api/define-operation'
 import { absolutePath } from '@src/shared/brands'
@@ -47,13 +48,17 @@ async function served(level?: GrantLevel) {
   const door = memoryAgentDoor()
   const http = fakeMcpHttpHost()
   const shell = fakeShell()
+  let native: WindowHost | undefined
   const app = serveCore(
     {
       ...parts(),
       agentDoorHost: () => door.host,
       clientTokenFile: () => clientTokenFile,
       mcpEndpoint: () => ({ http, tokenFile: memoryTokenFile() }),
-      windows: (given) => createWindows(electronWindowHost({ host: given.host, packaged: true, log: given.log }), given)
+      windows: (given) => {
+        native = electronWindowHost({ host: given.host, packaged: true, log: given.log })
+        return createWindows(native, given)
+      }
     },
     shell.shell,
     { onLine: () => {}, onEnd: () => {}, onSignal: () => {}, say: () => {} }
@@ -71,7 +76,9 @@ async function served(level?: GrantLevel) {
     })
     return JSON.parse(String(said.stdout)) as unknown
   }
-  return { ...shell, ask, http }
+  /** Legt jedes Fenster in den Tray, wie das Schließen es tut (`windows/close-hides.ts`). */
+  const toTray = () => native?.all().forEach((window) => window.hide())
+  return { ...shell, ask, http, toTray }
 }
 
 const answered = (window: 'open' | 'none', access: GrantLevel) => ({
@@ -94,20 +101,20 @@ const NEEDS_WINDOW = [
 ]
 
 describe('Agenten-API gegen den Kern ohne Fenster (agenten-zugriff/34)', () => {
-  it('core.status: kein Fenster, dann ein Fenster, im Tray wieder keins (E261), minimiert eins', async () => {
-    const { ask, emit } = await served('see')
+  it('core.status: kein Fenster, dann ein Fenster, minimiert auch, im Tray wieder keins (E261)', async () => {
+    const { ask, emit, toTray } = await served('see')
     expect(electron.created).toHaveLength(0)
     expect(await ask('core', 'status')).toEqual(answered('none', 'see'))
     // Ein zweiter Start der App öffnet im laufenden Kern das Fenster.
     emit('second-instance')
-    const [window] = electron.created as (FakeWindow & { minimized: boolean })[]
+    const [window] = electron.created as FakeWindow[]
     if (!window) throw new Error('kein Fenster geöffnet')
     window.show()
     expect(await ask('core', 'status')).toEqual(answered('open', 'see'))
     window.minimized = true
     expect(await ask('core', 'status')).toEqual(answered('open', 'see'))
     window.minimized = false
-    window.hide()
+    toTray()
     expect(await ask('core', 'status')).toEqual(answered('none', 'see'))
   })
 

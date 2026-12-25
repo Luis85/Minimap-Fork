@@ -7,6 +7,7 @@
  * als Teile herein. Ohne Erkennung gilt `nobodyCalls`: Jeder Aufruf antwortet `no-caller`, kein Handler läuft.
  */
 import { KERNEL_OPERATIONS } from '../../shared/agent-api/kernel-operations'
+import { holds, type HeldLines } from '../../shared/util/async-iterable'
 import {
   agentApiHandlers,
   createAgentApiGate,
@@ -76,11 +77,13 @@ function streamUntil(
   stream: AsyncIterable<StreamElement>,
   gone: AbortSignal,
   release: () => void
-): AsyncIterable<StreamElement> {
+): HeldLines<StreamElement> {
+  let over = false
   return {
+    // Das letzte Element geht immer hinaus, auch wenn das Tor hier noch ein anderes gab.
+    holds: () => over || holds(stream),
     [Symbol.asyncIterator]() {
       const elements = stream[Symbol.asyncIterator]()
-      let over = false
       const end = () => {
         over = true
         release()

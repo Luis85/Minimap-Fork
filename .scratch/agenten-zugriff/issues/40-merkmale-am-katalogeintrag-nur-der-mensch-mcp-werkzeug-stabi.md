@@ -32,3 +32,4 @@ Die Namen der Felder legt das Ticket fest; der Plan nennt keine. Stand nach Pull
   - Prüfung: review · Typtest: ein Eintrag mit beiden übersetzt nicht · manual
 
 ## Comments
+- 2026-12-25 (Entscheidung des Nutzers): E271: `autopilots.withdraw` trägt das Merkmal „zerstörend“ nicht.
