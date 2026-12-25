@@ -6,6 +6,7 @@ describe('Einträge, die das Menü der App nachschaltet (user-interface/05)', ()
     expect([...ENVIRONMENT_ONLY].sort()).toEqual([
       'file-search',
       'git-bar-toggle',
+      'go-azure-devops',
       'go-backToGrid',
       'go-closePane',
       'go-explorer',

@@ -5,7 +5,7 @@
  */
 import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import type { PullClaim } from '../../../../shared/pull-request-claim'
-import type { PrGithub } from '../../../../shared/pull-requests'
+import type { PrPlatform } from '../../../../shared/pr-platform'
 import { pullRequestClaimTexts } from '../../../../shared/i18n/pull-request-claims'
 import { api } from '../../app/api'
 import { useClaimRelease } from '../../composables/use-claim-release'
@@ -15,7 +15,7 @@ import { usePullRequestStackStore } from '../../stores/pull-request-stack'
 import { claimProblem } from '../../pull-requests/stack-lines'
 import { formatTime, formatWhen } from '../../util/format'
 
-const props = defineProps<{ github: PrGithub }>()
+const props = defineProps<{ github: PrPlatform }>()
 const store = usePullRequestStackStore()
 const sure = useClaimRelease()
 const t = computed(() => pullRequestClaimTexts[currentLanguage()])

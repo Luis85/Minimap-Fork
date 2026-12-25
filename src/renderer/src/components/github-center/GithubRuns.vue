@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, onBeforeUnmount } from 'vue'
-import type { PrGithub } from '../../../../shared/pull-requests'
+import type { PrPlatform } from '../../../../shared/pr-platform'
 import type { WorkflowRequest, WorkflowRun } from '../../../../shared/pr-actions'
 import { useGithubMessages } from '../../composables/use-github-messages'
 import { useDialogsStore } from '../../stores/dialogs'
 import { requestClient } from '../../pull-requests/client'
 import { api } from '../../app/api'
-const props = defineProps<{ remote: PrGithub; login: string }>()
+const props = defineProps<{ remote: PrPlatform; login: string }>()
 const dialogs = useDialogsStore()
 const messages = useGithubMessages()
 const c = computed(() => messages.value.githubCenter)

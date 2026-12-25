@@ -63,6 +63,8 @@ import { electronWindowHost, windowOfPage } from '../adapters/electron/windows'
 import { usageTranscripts } from '../adapters/claude-data'
 import { fileWatcher, realPathOf } from '../adapters/chokidar/file-watcher'
 import { createWatchHubs } from '../environment'
+import { azureCliPorts } from '../adapters/azure-cli/ports'
+import { originUrl } from '../adapters/azure-cli/origin'
 import { createGitHubClient } from '../adapters/github-cli'
 import type { GitHubClient } from '../ports/github-client'
 import { createPersonalGit } from '../adapters/git-cli/personal'
@@ -328,6 +330,9 @@ function pluginPortsOn(
       }),
     pullRequestGit: createPullRequestGit(platform, github),
     ...(personal && { prPersonalGit: createPersonalGit(platform, () => github.login()) }),
+    // Azure DevOps über `az` (azure-devops/02): mit einem Ersatz der Plattform (E2E) startet nie das echte Programm.
+    ...azureCliPorts(system, personal ? {} : { program: () => undefined }),
+    azureOrigin: originUrl(gitCliOn(platform)),
     processMetrics: electronProcessMetrics(system),
     systemProcesses: systemProcessesOn(system, processList),
     inboxJournal,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Die Prüfungen auf GitHub mit Ergebnis und Dauer. */
+/** Die Prüfungen der Plattform mit Ergebnis und Dauer. */
 import type { RemotePullView } from '../../../../shared/remote/pulls'
 import { useRemoteText } from '../composables/use-remote-text'
 import { durationWord } from '../pull-words'
@@ -9,7 +9,7 @@ const t = useRemoteText()
 </script>
 
 <template>
-  <p v-if="!checks?.length" class="empty">{{ checks ? t.pulls.noChecks : t.pulls.noGithub }}</p>
+  <p v-if="!checks?.length" class="empty">{{ checks ? t.pulls.noChecks : t.pulls.notRead }}</p>
   <ul v-else class="rows">
     <li v-for="(check, index) in checks" :key="index">
       <span class="name">{{ check.name }}</span>
