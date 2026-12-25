@@ -96,7 +96,7 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | REL-78, 85, 86 | Ticket 17; terminal/82; app-rahmen/144 | Rahmen | `pr-357/befunde-rel-78` `dc384e555` | gelesen, darf mit `8ca2230b5` gemergt werden. REL-78 ist eine Frage an den Nutzer (A21, zwei erwartete Texte in `check-push.test.ts`), hält M1 nicht auf: keine `expect(`-Zeile ist geändert |
 | REL-63, 77 (P1) | Abgleich mit #351 | Rahmen | nach dem abgeglichenen Umbau | wartet |
 | REL-13, 15, 25, 34, 47 | siehe `doku-buendel-und-einordnung-79.md` | Bau Umbau | `pr-369/agenten-zugriff-31` | nachgeprüft auf `654e9eefd`, darf gemergt werden |
-| REL-35, 37 | `specs/baubericht.md`, ADR 0033 | Umbau | nicht gemeldet | offen |
+| REL-35, 37 | `specs/baubericht.md`, ADR 0033 | Umbau | `pr-369/stand` | weg, nachgeprüft auf `f4e79f6cb` |
 | REL-1 (E252) | `src/main/agents/journal.ts` | Improvement | `pr-369/befunde-agent-fenster` | nachgeprüft auf `a8a26082f`, gemergt `2d25f322d` |
 | REL-6 (E253), REL-8 | `src/shared/i18n/*/page-context.ts`, `src/shared/i18n/*/agent-messages.ts` | Improvement | `pr-369/befunde-agent-texte` | nachgeprüft auf `6457903c8`, gemergt `728804936` |
 | REL-17 (E254) | `scripts/project-kit/run.ts` | Improvement | `pr-369/befunde-kit-akte` | nachgeprüft auf `f3f547150`, Merge mit KIT-13 |
