@@ -6,6 +6,7 @@
 import * as v from 'valibot'
 import { isRecord } from '../../src/shared/util/as-object.ts'
 import { quotaSchema } from './kontingent.ts'
+import { limitsSchema } from './prozess-schwellen.ts'
 
 const TIME = 'Zeitpunkt wie 2026-01-05T10:30:00Z'
 const COUNT = 'ganze Zahl ab 0'
@@ -25,6 +26,16 @@ const object = <const T extends v.ObjectEntries>(entries: T) => v.looseObject(en
 const list = <const T extends v.GenericSchema>(item: T) => v.nullish(v.array(item, 'Liste'), [])
 /** Kürzer passte ein Commit auf viele; die Meldung kommt beim Lesen, nicht erst beim Vergleich. */
 const commit = v.pipe(v.string(COMMIT), v.regex(/^[0-9a-f]{7,64}$/, COMMIT))
+/** Die Übergabe an die nächste Sitzung: Text oder eine Liste von Zeilen. Länger liest sie niemand. */
+const HANDOVER = 'höchstens zehn Zeilen, als Text oder Liste von Texten'
+const LONGEST_HANDOVER = 10
+const isHandover = (value: unknown): value is string | string[] => {
+  const parts: unknown[] = Array.isArray(value) ? value : [value]
+  return (
+    parts.every((part) => typeof part === 'string') && parts.join('\n').trim().split('\n').length <= LONGEST_HANDOVER
+  )
+}
+const handover = v.nullish(v.custom<string | string[]>(isHandover, HANDOVER))
 const released = v.nullish(v.picklist(['frei', 'nicht frei'], FREE))
 
 const question = object({
@@ -69,10 +80,15 @@ const finding = object({
   severity: v.nullish(text),
   title: v.nullish(text),
   owner: v.nullish(text),
+  /** Gegen welche Regel er verstößt: So fällt auf, was sich wiederholt. */
+  rule: v.nullish(text),
   state: v.nullish(text)
 })
 
 const counts = { built: v.nullish(count), proven: v.nullish(count), delivered: v.nullish(count) }
+
+/** Der Stand, der zur Freigabe ansteht; der Commit fehlt, bis er feststeht. */
+const cut = v.nullish(object({ milestone: name, commit: v.nullish(commit), state: v.nullish(text) }))
 
 /** Was ein Fachbereich über sich schreibt, in seiner Datei oder direkt in `lauf.json`. */
 const own = {
@@ -82,7 +98,9 @@ const own = {
   packages: list(pack),
   findings: list(finding),
   questions: list(question),
-  progress: v.nullish(v.record(v.string(), object(counts), 'Objekt'))
+  progress: v.nullish(v.record(v.string(), object(counts), 'Objekt')),
+  cut,
+  handover
 }
 
 /** Zahlen in Tickets; mit `tickets` rechnet sie `zaehlen` von `stand` oder dem Stand-Branch darüber. */
@@ -149,14 +167,19 @@ export const runSchema = object({
   pace: v.nullish(v.picklist(PACES, PACES.map((one) => `„${one}“`).join(' oder '))),
   staleHours: v.nullish(v.pipe(v.number('Zahl ab 0'), v.minValue(0, 'Zahl ab 0'))),
   maxUnreviewed: v.nullish(count),
+  /** Geänderte Schwellen der Prozessgesundheit; ohne sie gilt die Tabelle in `prozess-schwellen.ts`. */
+  processLimits: v.nullish(limitsSchema),
   departments: list(entry),
   packages: list(pack),
   findings: list(finding),
-  questions: list(question)
+  questions: list(question),
+  cut,
+  handover
 })
 
 export type Run = v.InferOutput<typeof runSchema>
 export type Question = v.InferOutput<typeof question>
+export type Cut = NonNullable<Run['cut']>
 export type Pack = v.InferOutput<typeof pack>
 export type Finding = v.InferOutput<typeof finding>
 export type Strand = v.InferOutput<typeof strand>

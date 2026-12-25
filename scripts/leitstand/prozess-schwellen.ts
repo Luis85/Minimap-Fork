@@ -78,10 +78,17 @@ export const RULES = {
   fewestValues: 3
 } as const
 
-const positive = v.pipe(v.number(), v.finite(), v.minValue(0))
+const POSITIVE = 'Zahl ab 0'
+const positive = v.pipe(v.number(POSITIVE), v.finite(POSITIVE), v.minValue(0, POSITIVE))
 const limit = v.pipe(
-  v.object({ slow: positive, stop: positive }),
-  v.check(({ slow, stop }) => slow <= stop)
+  v.object({ slow: positive, stop: positive }, 'Objekt mit slow und stop'),
+  v.check(({ slow, stop }) => slow <= stop, 'slow höchstens so groß wie stop')
+)
+type LimitEntries = Record<LimitId, v.NullishSchema<typeof limit, undefined>>
+/** `processLimits` in `lauf.json`: je Schwelle beide Grenzen. Eine unbekannte bleibt stehen, und die Seite nennt sie. */
+export const limitsSchema = v.looseObject(
+  Object.fromEntries(LIMIT_IDS.map((id) => [id, v.nullish(limit)])) as LimitEntries,
+  'Objekt'
 )
 const isLimitId = (key: string): key is LimitId => LIMIT_IDS.some((id) => id === key)
 
@@ -94,6 +101,7 @@ export function limitsFrom(value: unknown): { limits: Limits; ignored: string[] 
   if (value === undefined || value === null) return { limits, ignored: [] }
   if (!isRecord(value)) return { limits, ignored: ['processLimits'] }
   const ignored = Object.keys(value).filter((key) => {
+    if (value[key] === null || value[key] === undefined) return false
     const read = v.safeParse(limit, value[key])
     if (!read.success || !isLimitId(key)) return true
     limits[key] = read.output

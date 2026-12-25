@@ -73,4 +73,6 @@ const margins = (title: string, updated: string): string => {
 @page:first{margin-top:14mm;@top-left{content:none}@top-right{content:none}}`
 }
 
-export const css = (title: string, updated: string): string => SCREEN + margins(title, updated) + PRINT
+/** `more` ist das CSS eines Blocks, der nur auf manchen Seiten steht; es kommt zuletzt. */
+export const css = (title: string, updated: string, more = ''): string =>
+  SCREEN + margins(title, updated) + PRINT + more

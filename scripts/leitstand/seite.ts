@@ -1,11 +1,15 @@
 /**
  * Der Leitstand als eine HTML-Datei, für ein Artefakt oder den Browser. Oben steht immer die Antwort auf drei Fragen: Wo
- * stehen wir, wo hakt es, wo muss der Nutzer eingreifen. Darunter der Fortschritt des ganzen Vorhabens, dann die Fragen
- * mit Knöpfen, zuletzt die Einzelheiten. Von außen lädt sie nichts nach; die Schrift gibt `bauen.ts` als CSS mit.
+ * stehen wir, wo hakt es, wo muss der Nutzer eingreifen. Darunter der Prozess und der Fortschritt des ganzen Vorhabens,
+ * dann die Fragen mit Knöpfen, zuletzt die Einzelheiten. Von außen lädt sie nichts nach; die Schrift gibt `bauen.ts` als CSS mit.
  */
 import { type PageText, STAGES, TEXT } from './beschriftung.ts'
 import { bullets, each, esc, paragraph, type Value } from './html.ts'
 import { quotaBlock } from './kontingent-seite.ts'
+import type { Process } from './prozess.ts'
+import { viewOf } from './prozess-saetze.ts'
+import { processHtml } from './prozess-seite.ts'
+import { processCss } from './prozess-stil.ts'
 import type { MilestoneView, Overview, StrandView, Tally } from './rechnen.ts'
 import { script } from './seite-skript.mjs'
 import { css } from './seite-stil.ts'
@@ -147,6 +151,17 @@ function packages({ packages: all }: Overview, print: boolean, t: PageText): str
   )
 }
 
+/** Was als Nächstes zur Freigabe steht; den Commit legt fest, wer zusammenführt. */
+const cuts = ({ cuts: all }: Overview, t: PageText): string =>
+  section(
+    t.cut,
+    each(
+      all,
+      ({ milestone, commit, state }) =>
+        `<div class="pack"><div><strong>${esc(milestone)}</strong>${paragraph(state)}</div><span>${esc(commit ? t.cutCommit(commit) : t.cutOpen)}</span></div>`
+    )
+  )
+
 function department(one: Overview['departments'][number], print: boolean, t: PageText): string {
   const url = !print && /^https:\/\/[\w.-]+\//u.test(one.session ?? '') ? one.session : undefined
   const title = url ? `<a href="${esc(url)}">${esc(one.title)}</a>` : esc(one.title)
@@ -191,26 +206,35 @@ function details(state: Overview, print: boolean, t: PageText): string {
   const warnings = print ? state.warningsPrinted : state.warnings
   const cards = each(departments, (one) => department(one, print, t))
   return `${section(t.recent, recent.length ? bullets(recent) : '')}
+${cuts(state, t)}
 ${packages(state, print, t)}
 ${section(t.departments, cards && `<div class="areas">${cards}</div>`)}
 ${section(t.warnings, warnings.length ? bullets(warnings) : '')}`
 }
 
+interface PageOptions {
+  print?: boolean
+  pdf?: boolean
+  fonts?: string
+  process?: Process | undefined
+}
+
 /**
  * Die Seite. `print` ist die Fassung für das PDF: ohne Skript und Steuerung und mit Worten für jemanden,
  * der nur den Bericht liest. `pdf` sagt, ob neben der Seite ein PDF liegt; nur dann gibt es den Knopf dafür. `fonts` ist
- * das CSS der eingebetteten Schrift; ohne sie nimmt der Browser eine des Rechners.
+ * das CSS der eingebetteten Schrift; ohne sie nimmt der Browser eine des Rechners. Ohne `process` fehlt der Block „Prozess“.
  */
-export function toHtml(state: Overview, { print = false, pdf = false, fonts = '' } = {}): string {
+export function toHtml(state: Overview, { print = false, pdf = false, fonts = '', process }: PageOptions = {}): string {
   const t = print ? TEXT.print : TEXT.page
   const { outdated } = state.summary
   const updated = t.updated(dayAndTime(state.updated)) + (outdated && ` · ${t.written(dayAndTime(outdated))}`)
   return `<!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(t.documentTitle(state.title))}</title>
 <meta name="claude:search" content="${esc(t.search)}">
-<style>${fonts}${css(state.title, updated)}</style></head><body><main>
+<style>${fonts}${css(state.title, updated, process && processCss)}</style></head><body><main>
 ${header(state, updated, pdf && !print, t)}
 ${brief(state, print, t)}
+${process ? processHtml(viewOf(process, { print }), { print }) : ''}
 ${progress(state, print, t)}
 ${decisions(state, t)}
 ${print ? '' : steering(state.pace, t)}

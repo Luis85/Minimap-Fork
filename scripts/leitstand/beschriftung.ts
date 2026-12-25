@@ -20,6 +20,7 @@ const tickets = (n: number): string => `${count(n)} ${noun(n)}`
 const MOST_NAMES = 5
 const listed = (names: readonly string[]): string =>
   names.slice(0, MOST_NAMES).join(', ') + (names.length > MOST_NAMES ? ` und ${names.length - MOST_NAMES} weitere` : '')
+const quoted = (titles: readonly string[]): string => listed(titles.map((title) => `„${title}“`))
 const percent = (n: number): string => `${n} %`
 
 /** Was eine Stufe heißt, für jemanden, der den Ablauf nicht kennt. */
@@ -133,6 +134,9 @@ const PAGE = {
   messageHint: 'Nachricht an den Art-Director, etwa was zuerst kommen soll',
   sendMessage: 'Nachricht speichern',
   recent: 'Zuletzt geschafft',
+  cut: 'Stand zur Freigabe',
+  cutCommit: (commit: string) => `Commit ${commit.slice(0, 9)}`,
+  cutOpen: 'Commit noch offen',
   packages: 'Woran gerade gearbeitet wird',
   packagesMore: `Ein Paket durchläuft sechs Stufen: ${STAGES.map((stage) => stage + STAGE_MEANS[stage]).join(', ')}.`,
   hold: (what: string) => `Hält: ${what}`,
@@ -250,6 +254,7 @@ export const TEXT = {
     ambiguous: 'Nummer mehrfach vergeben, nenne den Dateinamen (<bereich>/<nummer>-<titel>)',
     mergeByNumber: (ticket: string, id: string) => `${ticket} (ein Merge nennt nur ${id})`,
     packageByNumber: (ticket: string, id: string) => `${ticket} (ein Paket nennt nur ${id})`,
+    onlyWritten: 'nur Text gemergt, darum nicht gebaut',
     outside: 'in keinem Meilenstein',
     repeated: 'Mehrfach genannt, lass jedes Ticket nur an einer Stelle stehen',
     shallow:
@@ -278,7 +283,12 @@ export const TEXT = {
     several: (id: string, packages: readonly string[]) =>
       `Unter der Kennung ${id} stehen Befunde in mehreren Paketen: ${listed(packages)}. Jeder zählt für sich; gib jedem eine eigene Kennung`,
     titles: (id: string, titles: readonly string[]) =>
-      `Befund ${id} heißt in den Laufdateien verschieden: ${listed(titles.map((title) => `„${title}“`))}. Er zählt als einer; meinen die Dateien Verschiedenes, braucht jeder Befund eine eigene Kennung`,
+      `Befund ${id} heißt in den Laufdateien verschieden: ${quoted(titles)}. Er zählt als einer; meinen die Dateien Verschiedenes, braucht jeder Befund eine eigene Kennung`,
+    /** Hängt hinter einem Widerspruch, wenn eine Datei den Befund schon geschlossen hat. */
+    keptOpen: (titles: readonly string[]) =>
+      `. Offen bleibt er trotz „erledigt“, weil ihn eine Laufdatei als ${quoted(titles)} noch nicht erledigt nennt`,
+    left: (what: readonly string[]) =>
+      `In lauf.json stehen unter diesem Fachbereich noch ${what.join(', ')}. Sie zählen nicht, weil er eine eigene Laufdatei hat: dorthin übertragen, dann hier herausnehmen`,
     unclosed: (id: string) =>
       `Befund ${id} ist in einer Laufdatei erledigt, in einer anderen nicht. Er gilt als offen, bis ihn alle erledigt nennen`,
     unrated: (id: string) => `Befund ${id} hat keine Stufe und hält sein Paket auf, bis er eine hat`,

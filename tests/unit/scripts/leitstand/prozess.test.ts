@@ -126,13 +126,19 @@ describe('Nacharbeit', () => {
     const long = { ...reviewed('a'), commit: `${commit(1)}99` }
     expect(rounds(reviewed('a'), long)).toBe(0)
   })
-  it('nennt das Paket in Arbeit mit den meisten Runden, bei Gleichstand nach Kennung', () => {
+  it('nennt das Paket in Arbeit mit den meisten Runden wegen eines Befunds, bei Gleichstand nach Kennung', () => {
     const lead = packs(
-      [1, [reviewed('b'), reviewed('a'), reviewed('c')]],
+      [1, [reviewed('b', 1, 'hält'), reviewed('a', 1, 'hält'), reviewed('c', 1, 'hält')]],
       [2, [delivered('b', 2), delivered('a', 2), delivered('c', 2)]],
       [3, [delivered('b', 2), delivered('a', 2), { ...released('c', 2), delivered: commit(2) }]]
     )
-    expect(processIn({ now: at(4), lead }).rework).toMatchObject({ rounds: 3, most: { id: 'a', rounds: 1 } })
+    expect(processIn({ now: at(4), lead }).rework).toMatchObject({ rounds: 3, most: { id: 'a', held: 1 } })
+  })
+  it('richtet das Wort nicht nach neuen Ständen, die auf eine bestandene Prüfung folgen', () => {
+    const passed = [1, 2, 3, 4, 5, 6].map((n): [number, object[]] => [n, [reviewed('a', n)]])
+    const process = processIn({ now: at(7), lead: packs([0, []], ...passed) })
+    expect(process.rework).toMatchObject({ rounds: 5, held: 0, most: undefined })
+    expect(metric(process, 'rework')).toBe('läuft')
   })
 })
 

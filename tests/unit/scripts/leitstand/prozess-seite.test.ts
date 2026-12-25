@@ -124,6 +124,26 @@ describe('Die Seite', () => {
     )
     expect(page({ now: at(1), lead: [shot(0, {})] })).toContain('Gerade ist nichts in Arbeit.')
   })
+  it('nennt neben „läuft“ die schweren Befunde und misst sie am Alter, nicht an der Zahl', () => {
+    const finding = (id: string, severity: string) => ({ id, severity, title: id, package: 'a', owner: 'bau' })
+    const said = (...findings: object[]) => {
+      const now = { packages: [building('a')], findings }
+      return page({ now: at(2), lead: [shot(0, {}), shot(1.5, now), shot(1.6, now)] })
+    }
+    const many = said(finding('F1', 'P1'), finding('F2', 'P1'), finding('F3', 'P0'))
+    expect(many).toContain(
+      '<strong>Läuft.</strong> Nichts wartet länger, als es soll. 3 schwere Befunde sind offen, davon 1 sehr schwer, seit 30 Min. der älteste.'
+    )
+    expect(many).toContain('<dt>Alter schwerer Befunde</dt><dd>der älteste sehr schwere: 30 Min.')
+    expect(many).toContain('<small>offen: 1 sehr schwer, 2 schwer</small>')
+    expect(said(finding('F1', 'P1'))).toContain('1 schwerer Befund ist seit 30 Min. offen.')
+    expect(said()).not.toMatch(/schwere Befunde sind|schwerer Befund ist/u)
+  })
+  it('färbt „Warten auf dich“ nur, wenn eine Frage etwas aufhält', () => {
+    const asked = (part: object) => page({ now: at(2), lead: [shot(1, { questions: [{ text: 'Was?', ...part }] })] })
+    expect(asked({})).toContain('class="turn"')
+    expect(asked({ blocks: 'alles' })).toContain('class="turn you"')
+  })
   it('schreibt keine Steuerzeichen ins Terminal', () => {
     const packages = [{ ...building('a'), title: 'Rot \u001b[31m' }]
     expect(lines({ now: at(9), lead: [shot(0, {}), shot(1, { packages }), shot(2, { packages })] })).toMatch(

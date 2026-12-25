@@ -3,12 +3,9 @@
  * in die Behebung, dann die Kennzahlen. Zeichen und Kästchen wiederholen nur, was daneben als Text steht; ein
  * Vorleseprogramm überspringt sie. Alle Werte stammen aus fremden Dateien und werden maskiert.
  */
+import { each, esc } from './html.ts'
 import type { MetricLine, ProcessView, Station } from './prozess-saetze.ts'
 import type { Word } from './prozess-schwellen.ts'
-
-const MARKS: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
-const esc = (value: string | number): string => String(value).replace(/[&<>"']/gu, (mark) => MARKS[mark] ?? '')
-const each = <T>(items: readonly T[], write: (item: T) => string): string => items.map(write).join('')
 
 /** Jedes Wort hat seine Form, damit es ohne Farbe zu erkennen ist. */
 const SHAPES: Record<Word | 'neck', string> = {

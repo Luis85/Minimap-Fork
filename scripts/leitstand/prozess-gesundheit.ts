@@ -89,7 +89,7 @@ function voices({ departments, limits, staleHours }: Facts): Said {
 
 function rounds({ rework, limits, start }: Facts): Said {
   if (start === undefined) return { word: 'noch keine Aussage', doubt: 'no-history' }
-  return { word: wordFor(rework.most?.rounds ?? 0, limits.rework) }
+  return { word: wordFor(rework.most?.held ?? 0, limits.rework) }
 }
 
 /** Alle Kennzahlen in der Reihenfolge, in der die Seite sie zeigt; die erste ist das Warten auf den Nutzer. */

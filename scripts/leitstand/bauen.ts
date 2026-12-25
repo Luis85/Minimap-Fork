@@ -2,6 +2,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { writePdf } from '../diagrams/browser.mjs'
+import type { Process } from './prozess.ts'
 import type { Overview } from './rechnen.ts'
 import { fontFaces } from './schrift.ts'
 import { PDF, toHtml } from './seite.ts'
@@ -29,14 +30,14 @@ function stampPdf(file: string, updated: string): void {
 
 async function pdfProblem(
   state: Overview,
-  fonts: string,
+  shared: Parameters<typeof toHtml>[1],
   file: string,
   browser: string | undefined
 ): Promise<string | undefined> {
   // Ein PDF vom letzten Mal gäbe einen alten Stand als neuen aus.
   rmSync(file, { force: true })
   if (!browser) return NO_BROWSER
-  if (!(await writePdf(browser, toHtml(state, { print: true, fonts }), file))) return NO_PDF
+  if (!(await writePdf(browser, toHtml(state, { ...shared, print: true }), file))) return NO_PDF
   stampPdf(file, state.updated)
   return undefined
 }
@@ -44,13 +45,18 @@ async function pdfProblem(
 /** `folder` und `browser` sind absolute Pfade, `source` ist der Ordner dieses Moduls. */
 export async function build(
   state: Overview,
-  { folder, browser, source }: { folder: string; browser: string | undefined; source: string }
+  {
+    folder,
+    browser,
+    source,
+    process
+  }: { folder: string; browser: string | undefined; source: string; process: Process | undefined }
 ): Promise<string> {
-  const fonts = fontFaces(source)
+  const shared = { fonts: fontFaces(source), process }
   mkdirSync(folder, { recursive: true })
   const [page, pdf] = [join(folder, 'index.html'), join(folder, PDF)]
-  const problem = await pdfProblem(state, fonts, pdf, browser)
-  writeFileSync(page, toHtml(state, { pdf: !problem, fonts }))
+  const problem = await pdfProblem(state, shared, pdf, browser)
+  writeFileSync(page, toHtml(state, { ...shared, pdf: !problem }))
   const files = problem ? [page] : [page, pdf]
   const names = problem ? 'index.html' : `index.html, ${PDF}`
   const again = `Adresse: ${state.page}\nVeröffentlichen: publish_files auf dieselbe Adresse mit ${names}${problem ? `; remove: ["${PDF}"]` : ''}`

@@ -162,6 +162,20 @@ it('meldet zwei Titel unter einer Kennung im selben Paket, denn nur einer ist zu
   ])
 })
 
+it('sagt, unter welchem Titel ein Befund offen bleibt, den das Review schon geschlossen hat', () => {
+  const done = { ...P0, package: 'offline', title: 'Datenverlust', state: 'erledigt' }
+  const own = { id: 'K1', title: 'Bon fehlt', state: 'geliefert' }
+  const reason = 'Offen bleibt er trotz „erledigt“, weil ihn eine Laufdatei als „Bon fehlt“ noch nicht erledigt nennt'
+  expect(see([], { review: [done], bau: [own] }).warnings).toEqual([expect.stringContaining(reason)])
+  const lighter = { ...own, severity: 'P1', package: 'offline', owner: 'bau' }
+  expect(see([], { review: [done], bau: [lighter] }).warnings[0]).toContain(reason)
+  expect(see([], { review: [done], bau: [{ ...own, state: 'erledigt' }] })).toMatchObject({
+    findings: [],
+    warnings: []
+  })
+  expect(see([], { review: [{ ...done, state: 'offen' }], bau: [own] }).warnings[0]).not.toContain('Offen bleibt er')
+})
+
 it('meldet zwei Titel im selben Paket auch, wenn die Kennung noch in einem anderen steht oder die Schweren verschieden sind', () => {
   const [one, two] = ['Datenverlust', 'Bon fehlt'].map((title) => ({ ...P0, package: 'offline', title }))
   const titles = expect.stringContaining('heißt in den Laufdateien verschieden: „Datenverlust“, „Bon fehlt“')

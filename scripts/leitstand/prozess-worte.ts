@@ -157,13 +157,14 @@ const METRICS: Record<MetricId, { label: string; means: string }> = {
     means: 'Gelieferte Pakete ohne Urteil zu ihrem jetzigen Commit, gezählt gegen die erlaubte Zahl.'
   },
   severe: {
-    label: 'Schwere Befunde',
-    means: 'Sehr schwere (P0) und schwere (P1) Befunde, die noch nicht erledigt sind, seit sie zuletzt offen wurden.'
+    label: 'Alter schwerer Befunde',
+    means:
+      'Wie lange sehr schwere (P0) und schwere (P1) Befunde offen sind, seit sie zuletzt offen wurden. Das Wort richtet sich nach dem ältesten, nicht nach der Zahl.'
   },
   rework: {
     label: 'Nacharbeit',
     means:
-      'Eine Runde ist ein neuer Commit, nachdem über den alten geurteilt war, oder ein Rückfall in eine frühere Stufe. Das Wort richtet sich nach dem Paket in Arbeit mit den meisten Runden.'
+      'Eine Runde ist ein neuer Commit, nachdem über den alten geurteilt war, oder ein Rückfall in eine frühere Stufe. Das Wort richtet sich nach dem Paket in Arbeit mit den meisten Runden wegen eines Befunds oder Urteils; ein neuer Stand nach bestandener Prüfung zählt dafür nicht.'
   },
   lead: {
     label: 'Im Bau bis geprüft',
@@ -198,6 +199,12 @@ const SCREEN = {
     fine: 'Nichts wartet länger, als es soll.',
     /** Solange etwas noch keine Aussage hat. */
     soFar: 'Soweit zu sehen, wartet nichts länger, als es soll.',
+    severe: (all: number, worst: number, since: string) => {
+      const worse = worst ? `, davon ${worst} sehr schwer` : ''
+      return all === 1
+        ? `1 ${worst ? 'sehr ' : ''}schwerer Befund ist seit ${since} offen.`
+        : `${all} schwere Befunde sind offen${worse}, seit ${since} der älteste.`
+    },
     holds: (what: readonly string[]) => `Es hält auf: ${what.join(', ')}.`,
     none: 'Dafür reicht die Beobachtung noch nicht.',
     idle: 'Gerade ist nichts in Arbeit.',
@@ -240,6 +247,7 @@ const SCREEN = {
     none: 'keine',
     review: (n: number, allowed: number) => `${packs(n)}, erlaubt ${allowed === 1 ? 'ist' : 'sind'} ${allowed}`,
     severe: { p0: (n: number) => `${n} sehr schwer`, p1: (n: number) => `${n} schwer` },
+    severeOpen: (counts: string) => `offen: ${counts}`,
     severeOldest: {
       p0: (since: string) => `der älteste sehr schwere: ${since}`,
       p1: (since: string) => `der älteste schwere: ${since}`
@@ -250,7 +258,7 @@ const SCREEN = {
         ...(renewed ? [`${renewed} durch einen neuen Stand nach bestandener Prüfung`] : [])
       ].join(', '),
     rounds: (n: number) => many(n, 'Runde', 'Runden'),
-    most: (title: string, n: number) => `die meisten bei „${title}“: ${n}`,
+    most: (title: string, n: number) => `am häufigsten zurück in die Behebung: „${title}“, ${n}\u00A0Mal`,
     perPackage: (median: number) => `Median je Paket ${String(median).replace('.', ',')}`,
     unknownStart: (n: number) =>
       n === 1 ? 'dazu 1 Paket ohne sichtbaren Baubeginn' : `dazu ${n} Pakete ohne sichtbaren Baubeginn`,

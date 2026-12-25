@@ -1,9 +1,11 @@
 /**
- * Falsch benannte Felder in den Laufdateien: Listen und was einen Befund oder eine Frage schwer macht. Unbekannte Felder bleiben erlaubt; heißt aber eines fast wie eine Liste, die
- * der Leitstand liest, oder wie ihre Option auf der Kommandozeile, zählte sein Inhalt sonst wortlos nicht. Ohne Node.
+ * Falsch benannte Felder in den Laufdateien: Listen, Objekte und was einen Befund oder eine Frage schwer macht. Unbekannte
+ * Felder bleiben erlaubt; heißt aber eines fast wie eines, das der Leitstand liest, oder wie seine Option auf der
+ * Kommandozeile, zählte sein Inhalt sonst wortlos nicht. Ohne Node.
  */
 import { asObject } from '../../src/shared/util/as-object.ts'
 import { TEXT } from './beschriftung.ts'
+import type { LimitId } from './prozess-schwellen.ts'
 import type { Run } from './schema.ts'
 
 /** Je Feld die Wörter, unter denen `aendern` oder ein Leser es nennt. */
@@ -11,10 +13,19 @@ const DEPARTMENT = {
   packages: ['pakete', 'paket'],
   findings: ['befunde', 'befund'],
   questions: ['fragen', 'frage'],
-  progress: ['fortschritt']
+  progress: ['fortschritt'],
+  cut: ['schnitt'],
+  handover: ['übergabe', 'uebergabe']
 }
 /** Ohne sie hielte ein Befund nichts auf, und eine Frage stünde da, als eilte sie nicht. */
-const FINDING = { severity: ['schwere'], title: ['titel'], package: ['paket'], state: ['zustand'] }
+const FINDING = {
+  severity: ['schwere'],
+  title: ['titel'],
+  package: ['paket'],
+  state: ['zustand'],
+  owner: ['wer'],
+  rule: ['regel']
+}
 const QUESTION = { blocks: ['haelt-auf', 'hält-auf'], answer: ['antwort'] }
 const TICKETS = { tickets: [] }
 const STRAND = { ...TICKETS, milestones: ['meilensteine', 'meilenstein'] }
@@ -24,7 +35,26 @@ const RUN = {
   questions: DEPARTMENT.questions,
   strands: ['stränge', 'straenge', 'strang'],
   departments: ['fachbereiche', 'fachbereich'],
-  recent: ['geschafft']
+  recent: ['geschafft'],
+  cut: DEPARTMENT.cut,
+  handover: DEPARTMENT.handover,
+  processLimits: ['prozessschwellen', 'schwellen']
+}
+const LIMITS: Record<LimitId, readonly string[]> = {
+  user: ['nutzer', 'antworten'],
+  review: ['prüfung', 'pruefung'],
+  load: [],
+  p0: [],
+  p1: [],
+  rework: ['nacharbeit'],
+  lead: [],
+  departments: RUN.departments,
+  build: ['bau'],
+  fix: ['behebung'],
+  release: ['freigabe'],
+  transfer: ['übertragung', 'uebertragung'],
+  released: [],
+  recheck: ['nachprüfung', 'nachpruefung']
 }
 
 /** Höchstens ein Zeichen zu viel, zu wenig oder falsch, wie bei `finding`. */
@@ -51,7 +81,7 @@ function misnamed(
   return Object.entries(asObject(holder)).flatMap(([key, value]) => {
     if (Object.hasOwn(fields, key) || !counts(value)) return []
     const word = key.toLowerCase()
-    const meant = Object.keys(fields).find((name) => fields[name]?.includes(word) || isNear(word, name))
+    const meant = Object.keys(fields).find((name) => fields[name]?.includes(word) || isNear(word, name.toLowerCase()))
     return meant ? [TEXT.warnings.misnamed(`${place}${key}`, meant)] : []
   })
 }
@@ -75,6 +105,7 @@ export const misnamedInDepartment = (json: unknown, file: string): string[] => [
 /** In `lauf.json`, ohne die Angaben, die ein Fachbereich dort über sich selbst macht. */
 export const misnamedInRun = (run: Run): string[] => [
   ...misnamed(run, RUN, 'lauf.json: '),
+  ...misnamed(run.processLimits, LIMITS, 'lauf.json: processLimits.'),
   ...misnamedInItems(run, 'lauf.json'),
   ...run.strands.flatMap((strand, at) => [
     ...misnamed(strand, STRAND, `lauf.json: strands[${at}].`),

@@ -13,10 +13,11 @@ Der Skill `factory` nutzt es für seine Läufe. Es geht auch ohne ihn.
 | Lesen und Schreiben | `dateien.ts`, `git.ts`, `json.ts` |
 | Rechnen | `rechnen.ts` (Stufen, Fortschritt, Warnungen), `befunde.ts` (offene Befunde und Widersprüche), `fragen.ts` (Fragen und ihre Kennungen), `vereinen.ts` (Teile aus mehreren Dateien), `feldnamen.ts` (falsch benannte Felder), `zaehlen.ts` (Zahlen aus Tickets), `eintragen.ts` (schreibt sie nach `lauf.json`), `kurzfassung.ts` (Sätze mit Zahlen), `zahlen.ts` (Schreibweise und Reihenfolge) |
 | Kontingent | `kontingent-lesen.ts` (Exporte), `kontingent.ts` (Schema, Verdichten), `kontingent-eintragen.ts`, `prognose.ts` (Rechnung), `kontingent-text.ts` (Sätze), `kontingent-sicht.ts` und `kontingent-seite.ts` (Anzeige) |
+| Prozess | `verlauf-git.ts` und `verlauf.ts` (Schnappschüsse aus Git), `prozess.ts` mit `prozess-spuren.ts` und `prozess-zustaende.ts` (Rechnung), `prozess-schwellen.ts` (die eine Tabelle der Schwellen), `prozess-gesundheit.ts` und `prozess-engpass.ts`, `prozess-worte.ts` und `prozess-saetze.ts` (Sätze), `prozess-seite.ts` und `prozess-stil.ts` (Anzeige) |
 | Ändern | `aendern.ts` (eine Tabelle der Felder je Befehl), `antworten.ts` (Klicks des Nutzers) |
 | Ausgabe | `seite.ts`, `html.ts`, `schrift.ts` mit `schrift/` (Hanken Grotesk, OFL-1.1, samt Lizenz), `seite-stil.ts`, `seite-skript.mjs`, `text.ts`, `bauen.ts` (Seite und PDF) |
 
-Ein neues Feld steht im Schema, in der Tabelle seines Befehls und dort, wo es erscheint. `lauf.json` wird streng gelesen: Ein Fehler nennt Datei, Feld und was dort stehen soll. Die Datei eines Fachbereichs verliert nur den kaputten Teil; er steht als Warnung auf der Seite. Unbekannte Felder sind erlaubt; heißt eines fast wie eine bekannte Liste (`fragen`, `finding`) oder in einem Befund oder einer Frage wie die Option statt wie das Feld (`schwere` statt `severity`), melden es Seite und `pruefen`.
+Ein neues Feld steht im Schema, in der Tabelle seines Befehls und dort, wo es erscheint. `lauf.json` wird streng gelesen: Ein Fehler nennt Datei, Feld und was dort stehen soll. Die Datei eines Fachbereichs verliert nur den kaputten Teil; er steht als Warnung auf der Seite. Unbekannte Felder sind erlaubt; heißt eines fast wie ein bekanntes (`fragen`, `finding`, `schnitt`, `processLimit`) oder in einem Befund oder einer Frage wie die Option statt wie das Feld (`schwere` statt `severity`), melden es Seite und `pruefen`.
 
 ## Eigenes Vorhaben ohne Factory
 
@@ -46,7 +47,7 @@ EOF
 
 Ist eine Angabe falsch, bleibt `lauf.json` ganz, wie sie war. Zwei Befehle zugleich kommen nacheinander dran. Nummern von Meilensteinen meinen den Stand vor dem Aufruf; `--zuerst` und `--nach <id>` ordnen um.
 
-`befund` führt einen Befund, den kein Fachbereich führt. Eine Kennung gilt zusammen mit ihrem Paket, und geschlossen ist ein Befund erst, wenn ihn jede Datei erledigt nennt, die seine Schwere kennt oder unter der Kennung etwas anderes beschreibt; Widersprüche nennt `pruefen`. Führt `lauf.json` eine Kennung in mehreren Paketen, sagt `--paket`, welcher Befund gemeint ist. `vorhaben --veraltet-nach 24` ändert, ab wann ein Stand als alt gilt. Ohne Tickets setzt `strang kasse --metriken '{"ready":3,"criteria":{"done":4,"total":90}}'` die Zahlenfelder eines Strangs von Hand.
+`befund` führt einen Befund, den kein Fachbereich führt. Eine Kennung gilt zusammen mit ihrem Paket, und geschlossen ist ein Befund erst, wenn ihn jede Datei erledigt nennt, die seine Schwere kennt oder unter der Kennung etwas anderes beschreibt; Widersprüche nennt `pruefen`, auch unter welchem Titel ein schon geschlossener Befund offen bleibt. Hat ein Fachbereich einen eigenen Branch, zählen seine Befunde, Fragen, Pakete und sein Fortschritt in `lauf.json` nicht mehr; stehen dort noch welche, warnen Seite und `pruefen`. Führt `lauf.json` eine Kennung in mehreren Paketen, sagt `--paket`, welcher Befund gemeint ist. `vorhaben --veraltet-nach 24` ändert, ab wann ein Stand als alt gilt. Ohne Tickets setzt `strang kasse --metriken '{"ready":3,"criteria":{"done":4,"total":90}}'` die Zahlenfelder eines Strangs von Hand.
 
 ## Zahlen aus Tickets
 
@@ -60,7 +61,7 @@ npm run leitstand -- zaehlen
 ```
 
 - **Woher:** Ein Meilenstein nennt seine Tickets, oder der Strang alle auf einmal. Jeder Strang und jeder Meilenstein kann einen eigenen Stand-Branch haben; sonst gilt der des Strangs, dann der des Vorhabens. Tragen zwei Tickets eines Bereichs dieselbe Nummer, nennt die Laufdatei den Dateinamen: `kasse/04-bon-drucken`. Nennt sie beide, zählt jedes für sich, und ein Merge oder Paket muss den ganzen Namen tragen (`kasse/04-bon-drucken gemergt`); eines, das nur die Nummer nennt, meldet `zaehlen`. Jedes Ticket steht nur an einer Stelle; `zaehlen` nennt die anderen.
-- **Gebaut** ist ein Ticket mit einem Merge auf dem Stand-Branch, dessen Betreff mit ihm beginnt (`kasse/04 gemergt`) oder dessen Branch so heißt (`pr-12/kasse-04`), mit dem gemeldeten Merge eines Pakets oder mit `stage: build`. **Belegt** heißt `stage: verify` oder geschlossen, **im Hauptprojekt** heißt im Haupt-Branch geschlossen.
+- **Gebaut** ist ein Ticket mit einem Merge auf dem Stand-Branch, dessen Betreff mit ihm beginnt (`kasse/04 gemergt`) oder dessen Branch so heißt (`pr-12/kasse-04`), mit dem gemeldeten Merge eines Pakets oder mit `stage: build`. Ein Merge, der nur Markdown ändert, baut nichts, auch wenn ein Paket ihn nennt: Oft trägt er nur den Text des Tickets nach. `zaehlen` nennt solche Tickets. Ausgenommen sind Tickets, die selbst nur Text bringen: `**Type:**` `research`, `grilling` oder `review`, oder ein Titel, der mit `ADR`, `Doku`, `Dokumentation`, `Anleitung` oder `Glossar` beginnt. Hat das ganze Paket seinen `commit`, gelten alle seine Tickets als gebaut. **Belegt** heißt `stage: verify` oder geschlossen, **im Hauptprojekt** heißt im Haupt-Branch geschlossen.
 - **Jetzt baubar** ist ein offenes Ticket mit `ready-for-agent`, dessen Blocker erfüllt sind: im selben Strang gebaut, sonst geschlossen oder in der Prüfspalte. Eine Zeile `**Wartet auf:**` hält es, bis der Stand-Branch jeden genannten Pull Request enthält. Steht es in einem begonnenen Paket, ist es schon im Bau und zählt hier nicht.
 - **Tickets für dich** sind Tickets außerhalb des Strangs mit `ready-for-human` oder `needs-info`, an denen offene Tickets des Strangs hängen.
 - **Bereiche** heißen wie in ihrer `spec.md`. Ein in `lauf.json` geänderter `title` bleibt beim nächsten Zählen stehen.
@@ -91,13 +92,37 @@ Die Antworten speicherst du unverändert als Dateien außerhalb des Repositorys.
 - **Prognose:** aus mindestens zwei Messungen mit 30 Minuten Abstand; eine Reichweite ab fünf gebauten Tickets im gemessenen Zeitraum. Ist die letzte Messung älter als zwei Stunden, rechnet nichts weiter.
 - Das Kontingent gilt für das ganze Konto, auch für Arbeit außerhalb des Vorhabens.
 
+## Prozess und Gesundheit
+
+Unter der Kurzfassung zeigt der Block „Prozess“, wie Arbeit fließt: ein Wort für das Ganze, der eine Engpass und wer am Zug ist, der Weg der Pakete durch die sechs Stufen mit der Schleife zurück in die Behebung, dann fünf Kennzahlen; der Rest und alle Definitionen sind eingeklappt, im PDF offen. `zeigen` und `bauen` rechnen ihn, niemand pflegt ihn. Ohne Pakete fehlt er.
+
+Grundlage ist die Git-Geschichte: Jeder Commit von `lauf.json` auf dem Branch, der hier ausgecheckt ist, und jeder Commit der Dateien der Fachbereiche ist ein Schnappschuss. Wer selten eincheckt, bekommt gröbere Zeiten; vorher `git fetch`. Was schon vor dem ersten Schnappschuss so war, heißt „mindestens“. Fehlt ein Branch, ist der Klon flach oder ein Stand nicht zu lesen, steht das als Satz darunter.
+
+| Kennzahl | Was sie misst |
+| --- | --- |
+| Warten auf dich | Fragen, die etwas aufhalten, und wie lange die älteste wartet; gelb nur, solange eine wartet |
+| Warten auf das Review | gelieferte Pakete ohne Urteil zu ihrem Commit, gegen `maxUnreviewed` und nach Zeit |
+| Alter schwerer Befunde | wie lange der älteste offene P0 und P1 offen ist, nicht wie viele es sind |
+| Nacharbeit | Runden je Paket. Das Wort zählt nur Runden wegen eines Befunds oder Urteils; neue Stände nach bestandener Prüfung stehen als Zahl daneben |
+| Im Bau bis geprüft, bis freigegeben | Median und Spanne; unter drei Paketen nur die Werte |
+| Fachbereiche | Alter der letzten Meldung gegen `staleHours`; ohne eigene Datei „meldet nicht selbst“ |
+| Im Bau, In Behebung, Freigabe, Übertragung, Alle Befunde | was dort liegt und am längsten wartet |
+
+- **Worte:** „läuft“, „stockt“, „steht“ nach festen Schwellen, ohne genug Daten „noch keine Aussage“. Das Ganze ist das schlechteste Wort unter dem, was Arbeit aufhält: Antworten, Prüfung, schwere Befunde, Bau, Behebung, Freigabe, Übertragung.
+- **Schwellen** stehen mit Grund in `prozess-schwellen.ts` und auf der Seite. Je Vorhaben ändert sie `vorhaben --schwellen '{"review":{"slow":3,"stop":10}}'` (`processLimits`): ab `slow` stockt es, ab `stop` steht es, in Stunden, bei `rework` in Runden, bei `load` und `departments` als Vielfaches von `maxUnreviewed` und `staleHours`. Namen: `user`, `review`, `load`, `p0`, `p1`, `rework`, `lead`, `released`, `departments`, `build`, `fix`, `release`, `transfer`, `recheck`.
+- **Engpass** ist die Stelle, an der zusammen am längsten gewartet wird, wenn dort mehr kam als ging. „Kein Engpass“ ist eine gültige Antwort.
+
+## Stand zur Freigabe und Übergabe
+
+`cut` nennt den Stand, der zur Freigabe ansteht: `{ "milestone": "M1", "commit": "…", "state": "wartet auf die CI" }`, ohne `commit`, solange er nicht feststeht. Die Seite zeigt ihn als „Stand zur Freigabe“, je Meilenstein einmal; nennen ihn mehrere Dateien, gilt je Feld die spätere. `handover` ist die Übergabe an die nächste Sitzung, höchstens zehn Zeilen; sie erscheint nirgends. Beide stehen in der Datei eines Fachbereichs oder in `lauf.json`: `vorhaben` und `fachbereich` nehmen sie als `--freigabestand` und `--uebergabe`.
+
 ## Sätze mit Zahlen
 
 Fortschritt, Übertragenes und Kontingent schreibt das Werkzeug selbst an den Anfang von „Wo wir stehen“. In `kurz` stehen darum nur Worte: `pruefen` und `bauen` melden Tickets, Meilensteine, Kriterien, Prozente und Dollar, die jemand von Hand nennt.
 
 ## Dieselbe Ausgabe noch einmal
 
-`zeigen`, `bauen` und `pruefen` nehmen mit `--jetzt 2026-01-05T12:00:00Z` diesen Zeitpunkt statt der Uhr. Gleiche Laufdateien, gleiche Commits und derselbe Zeitpunkt ergeben byteweise dieselbe `index.html` und denselben Text, auch mit anderer Zeitzone und Sprache. Das PDF gleicht Seite für Seite und in seinen Metadaten, solange es derselbe Browser schreibt. Zeitpunkte in den Laufdateien brauchen darum eine Zone (`Z` oder `+01:00`).
+`zeigen`, `bauen` und `pruefen` nehmen mit `--jetzt 2026-01-05T12:00:00Z` diesen Zeitpunkt statt der Uhr. Er gilt auch für Prozess und Kontingent. Gleiche Laufdateien, gleiche Commits und derselbe Zeitpunkt ergeben byteweise dieselbe `index.html` und denselben Text, auch mit anderer Zeitzone und Sprache. Das PDF gleicht Seite für Seite und in seinen Metadaten, solange es derselbe Browser schreibt. Zeitpunkte in den Laufdateien brauchen darum eine Zone (`Z` oder `+01:00`).
 
 ## Als Artefakt
 

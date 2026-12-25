@@ -48,8 +48,11 @@ export interface Process {
   maxUnreviewed: number
   staleHours: number
   lead: { checked: Lead; released: Lead }
-  /** `held` sind die Runden wegen eines Befunds oder Urteils; die übrigen brachten nur einen neuen Stand. */
-  rework: { rounds: number; held: number; perPackage: Spread; most?: { id: string; rounds: number } | undefined }
+  /**
+   * `held` sind die Runden wegen eines Befunds oder Urteils; die übrigen brachten nur einen neuen Stand. `most` nennt das
+   * Paket in Arbeit mit den meisten Runden der ersten Art.
+   */
+  rework: { rounds: number; held: number; perPackage: Spread; most?: { id: string; held: number } | undefined }
   findings: { open: Spot; inWork: Spot; delivered: Spot; all: Spot; done: number; p0: Spot; p1: Spot }
   departments: Voice[]
   /** Auf Wunsch des Nutzers steht gerade alles. */
@@ -101,13 +104,13 @@ function reworkOf(sights: readonly Sight[]): Process['rework'] {
   const rounds = roundsOf(sights)
   const waiting = sights.at(-1)?.waits
   const atWork = [...rounds].filter(([id]) => (waiting?.get(id) ?? 'none') !== 'none')
-  const [most] = atWork.toSorted(([a, x], [b, y]) => y.count - x.count || (a < b ? -1 : 1))
+  const [most] = atWork.toSorted(([a, x], [b, y]) => y.held - x.held || (a < b ? -1 : 1))
   const all = [...rounds.values()]
   return {
     rounds: all.reduce((sum, { count }) => sum + count, 0),
     held: all.reduce((sum, { held }) => sum + held, 0),
     perPackage: spreadOf(all.map(({ count }) => count)),
-    most: most?.[1].count ? { id: most[0], rounds: most[1].count } : undefined
+    most: most?.[1].held ? { id: most[0], held: most[1].held } : undefined
   }
 }
 
@@ -159,7 +162,7 @@ export function processOf(course: Course, run: Run, departments: readonly Depart
   const sights = sightsOf([...past, current])
   const since = now - RULES.windowHours * HOUR
   const stages = tracked(sights, (sight) => sight.stages)
-  const { limits, ignored } = limitsFrom(run['processLimits'])
+  const { limits, ignored } = limitsFrom(run.processLimits)
   const facts = {
     now,
     start: past[0]?.at,

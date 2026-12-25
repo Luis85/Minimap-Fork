@@ -82,20 +82,28 @@ type Values = Pick<MetricLine, 'value' | 'details'>
 
 function severeOf({ findings, now }: Process, t: Phrases): Values {
   const some = (['p0', 'p1'] as const).filter((id) => findings[id].waiting.length)
-  return {
-    value: some.map((id) => t.values.severe[id](findings[id].waiting.length)).join(', ') || t.values.none,
-    details: some.flatMap((id) => {
-      const [oldest] = findings[id].waiting
-      return oldest ? [t.values.severeOldest[id](waitedFor(oldest, now))] : []
-    })
-  }
+  const ages = some.flatMap((id) => {
+    const [oldest] = findings[id].waiting
+    return oldest ? [t.values.severeOldest[id](waitedFor(oldest, now))] : []
+  })
+  // Erst das Alter, denn danach richtet sich das Wort; „14 schwer, läuft“ läse sich wie ein Widerspruch.
+  const counts = some.map((id) => t.values.severe[id](findings[id].waiting.length)).join(', ')
+  return { value: ages.join(', ') || t.values.none, details: counts ? [t.values.severeOpen(counts)] : [] }
+}
+
+/** Dass nichts zu lange wartet, heißt nicht, dass nichts Schweres offen ist: Das steht daneben, ohne Alarm. */
+function severeSentence({ findings: { p0, p1 }, now }: Process, t: Phrases): string[] {
+  const [oldest] = [...p0.waiting, ...p1.waiting].toSorted((a, b) => a.since - b.since)
+  return oldest
+    ? [t.health.severe(p0.waiting.length + p1.waiting.length, p0.waiting.length, dative(waitedFor(oldest, now)))]
+    : []
 }
 
 function reworkOf({ rework, names }: Process, t: Phrases): Values {
   const { rounds, held, perPackage, most } = rework
   if (!rounds) return { value: t.values.none, details: [] }
   const middle = !perPackage.median ? [] : [t.values.perPackage(perPackage.median)]
-  const top = most ? [t.values.most(nameIn(names.packages, most.id), most.rounds)] : []
+  const top = most ? [t.values.most(nameIn(names.packages, most.id), most.held)] : []
   return { value: t.values.rounds(rounds), details: [t.values.because(held, rounds - held), ...middle, ...top] }
 }
 
@@ -237,11 +245,8 @@ function neckOf({ bottleneck, names, now }: Process, t: Phrases): ProcessView['n
   return { name: t.neck.found(name), text }
 }
 
-function healthSentence(
-  { health, paused, departments, now, last = now }: Process,
-  lines: readonly MetricLine[],
-  t: Phrases
-): string {
+function healthSentence(process: Process, lines: readonly MetricLine[], t: Phrases): string {
+  const { health, paused, departments, now, last = now } = process
   const { word, because, open, doubt, silent } = health
   const of = (ids: readonly MetricId[]): MetricLine[] => lines.filter(({ id }) => ids.includes(id))
   const holds = of(because).map(({ label }) => label)
@@ -252,6 +257,7 @@ function healthSentence(
   const main = word === 'läuft' ? fine : doubt ? unknown[doubt] : t.health.none
   return [
     holds.length ? t.health.holds(holds) : main,
+    ...(word === 'läuft' ? severeSentence(process, t) : []),
     ...(open.length && isKnown(word) ? [t.health.open(of(open).map(({ label }) => label))] : []),
     // Bei einem anderen Wort genügt die Zeile der Fachbereiche; „läuft“ allein wäre zu viel gesagt.
     ...(silent.length && word === 'läuft' ? [t.health.silent(silent)] : []),

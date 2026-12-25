@@ -6,7 +6,7 @@ import { misnamedInRun } from './feldnamen.ts'
 import { type QuestionView, questionsOf } from './fragen.ts'
 import { costsByDepartment, quotaView, type QuotaView } from './kontingent-sicht.ts'
 import { computedSentences } from './kurzfassung.ts'
-import type { Department, DepartmentFile, Finding, Pack, Run, Strand } from './schema.ts'
+import type { Cut, Department, DepartmentFile, Finding, Pack, Run, Strand } from './schema.ts'
 import { grouped, joined } from './vereinen.ts'
 import { byText } from './zahlen.ts'
 
@@ -29,6 +29,15 @@ const isApproved = ({ review, commit }: Pack): boolean =>
   review?.verdict === 'frei' && sameCommit(review.commit, commit)
 const isReleased = ({ release, commit }: Pack): boolean =>
   sameCommit(release?.commit, commit) && RELEASES.every((who) => release?.[who] === 'frei')
+
+/** Je Meilenstein der Stand zur Freigabe; nennen ihn mehrere Dateien, gilt je Feld die spätere. */
+const cutsOf = (run: Run, files: readonly WithFile[]): Cut[] =>
+  [
+    ...grouped(
+      [run, ...files].flatMap(({ cut }) => cut ?? []),
+      ({ milestone }) => milestone
+    ).values()
+  ].map(joined)
 
 /** Die Stufe rechnet sich aus Belegen; ein Urteil gilt nur für den Commit, zu dem es gefällt wurde. */
 function stageOf(pack: Pack, blocked: boolean): Stage {
@@ -124,7 +133,7 @@ function departmentWarnings({ run, departments, now }: Situation): Warning[] {
     ...departments
       .filter((one) => !readable(one))
       .map(({ title, problem }) => ({ text: `${title}: ${problem ?? ''}`, printed: `${title}: ${TEXT.print.unread}` })),
-    ...files.flatMap(({ title, warnings = [] }) => warnings.map((warning) => ({ text: `${title}: ${warning}` }))),
+    ...departments.flatMap(({ title, warnings = [] }) => warnings.map((warning) => ({ text: `${title}: ${warning}` }))),
     ...silent.map((one) => same(`${one.title}: ${TEXT.warnings.silent(hours(one.updated))}`))
   ]
 }
@@ -332,6 +341,7 @@ export function overview(run: Run, departments: readonly Department[], { now, be
     updated: new Date(now).toISOString(),
     counts: STAGES.map((stage) => ({ stage, count: packages.filter((pack) => pack.stage === stage).length })),
     packages,
+    cuts: cutsOf(run, files),
     questions: questions.open,
     relay: questions.relay,
     pace: run.pace,

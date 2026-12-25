@@ -1,12 +1,14 @@
 /** Der Leitstand als Text für das Terminal, in derselben Reihenfolge wie die Seite. */
 import { TEXT } from './beschriftung.ts'
 import { quotaLines } from './kontingent-seite.ts'
+import type { Process } from './prozess.ts'
+import { processLines, viewOf } from './prozess-saetze.ts'
 import type { Overview } from './rechnen.ts'
 
 const line = (value: string | null | undefined): string => (value ?? '').replace(/\s+/gu, ' ').trim()
 const sentences = (...parts: (string | undefined)[]): string => parts.filter(Boolean).join(' ')
 
-export function toText(state: Overview): string {
+export function toText(state: Overview, process?: Process): string {
   const { page, text } = TEXT
   const { summary, progress: p } = state
   const rows = <T>(items: readonly T[], empty: string, write: (item: T) => string): string[] =>
@@ -39,7 +41,15 @@ export function toText(state: Overview): string {
         )
       )
     ),
+    ...(process ? ['', ...processLines(viewOf(process))] : []),
     ...section(page.quota.title, quotaLines(state.quota)),
+    ...section(
+      page.cut,
+      state.cuts.map(
+        ({ milestone, commit, state: said }) =>
+          `- ${[line(milestone), line(said)].filter(Boolean).join(': ')} (${commit ? page.cutCommit(commit) : page.cutOpen})`
+      )
+    ),
     ...section(text.packageList, [
       text.packages(state.packages.length, stages),
       ...rows(state.packages, text.noPackages, (one) =>
