@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T18:43:22Z",
+  "updated": "2026-12-25T18:44:02Z",
   "state": "arbeitet",
   "doing": "prüft Tokens an der Befehlszeile und den neuen Stand des zweiten Meilensteins",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
@@ -94,6 +94,19 @@
         "tests/unit/main/app/serve-core.tokens.test.ts"
       ],
       "owner": "umbau",
+      "state": "offen"
+    },
+    {
+      "id": "M2-16",
+      "package": "agenten-zugriff-35",
+      "severity": "P1",
+      "title": "Tokens lassen sich mit einer Stufe erteilen, die der Plan nicht vorsieht",
+      "files": [
+        "src/main/app/minimap-token.ts",
+        "src/main/agent-api/token-desk.ts"
+      ],
+      "owner": "umbau",
+      "decision": "Art-Director, 18:43 UTC: --level view streichen (E13, E85); zusammen mit M2-10 und M2-11 liefern",
       "state": "offen"
     },
     {
@@ -481,13 +494,6 @@
       "text": "Du stoppst einen Agenten, und seine Antwort kommt einen Moment später trotzdem noch an. Soll Minimap sie verwerfen oder veröffentlichen?",
       "recommendation": "Verwerfen und den Auftrag als abgebrochen zeigen. Lag die Antwort beim Stoppen schon vor, bleibt sie.",
       "why": "Sonst erscheint nach dem Stoppen noch etwas, und eine Weitergabe könnte den nächsten Agenten starten."
-    },
-    {
-      "id": "token-stufe-view",
-      "short": "Stufe unter „Sehen“ für Tokens",
-      "text": "Der Bau erlaubt beim Erteilen eines Tokens auch eine Stufe unter „Sehen“, dein Plan nennt nur „Sehen“. Soll es diese zweite Stufe an der Befehlszeile geben?",
-      "recommendation": "Nein, streichen.",
-      "why": "Dann gilt deine Entscheidung zu offenen Anfragen im Wortlaut, und ein Sonderfall entfällt."
     }
   ],
   "handover": [

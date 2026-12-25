@@ -2,7 +2,7 @@
 
 Geprüft: `git diff 643b505f5 db3cc9f2b` auf `db3cc9f2bbcb640d143354aa6feb5a54cc870356` (`pr-369/agenten-zugriff-35`, enthält agenten-zugriff/33), 25. Dezember 2026. Zwei Prüfer, einer davon für Sicherheit und Fehlerfälle; Gegenprüfung durch die leitende Sitzung mit wiederholten Proben.
 
-**Urteil: hält** wegen M2-10 und M2-11, dazu wegen agenten-zugriff/33 (KERN33-12), das der Branch enthält. Kein P0.
+**Urteil: hält** wegen M2-10, M2-11 und M2-16, dazu wegen agenten-zugriff/33 (KERN33-12), das der Branch enthält. Kein P0.
 
 **Was standhielt (nachgestellt):** `control` kommt auf keinem geprüften Weg durch, auch nicht als Rahmen direkt an der Tür. Die Verwaltung ist über Katalog, Tor, HTTP und stdio nicht als Operation da. Kein Token im Klartext in Bestand, Türdatei, Protokoll oder Antworten von `list`, `grant` und `revoke`. 20 gleichzeitige `create` ergeben 20 gespeicherte Tokens.
 
@@ -33,9 +33,11 @@ Geprüft: `git diff 643b505f5 db3cc9f2b` auf `db3cc9f2bbcb640d143354aa6feb5a54cc
 - **M2-14:** `list --json` gibt Bidi-Zeichen aus Namen und Ordnern roh aus; die Textausgabe ersetzt sie.
 - **M2-15:** ADR 0059 und der Kopf von `token-desk.ts` sagen, die CLI schreibe `agentApiAccess` nie; `revoke` nimmt dort Einträge heraus, richtig wie im Fenster. Dazu schreibt der ADR E270 „bis zur erteilten Stufe“ zu, die Entscheidung sagt „nicht mehr als Sehen“.
 
-## Offene Frage
+## M2-16 (P1, owner umbau): `--level view` steht nicht im Plan
 
-`--level view` nennt der Plan nicht (E13, E85: nur `see`). Bei offener Anfrage „Sehen“ antwortet `grant --level view` mit `request-higher` und ändert nichts. Empfehlung: `--level view` streichen, dann gilt E270 im Wortlaut. Hält das Paket nicht auf.
+- **Regel:** E13 und E85 nennen für die CLI nur `see`; E270 lässt `grant` jede Anfrage bis „Sehen“ erfüllen.
+- **Beleg:** `--level view` wird angenommen, und `grant --level view` antwortet bei offener Anfrage „Sehen“ mit `request-higher`.
+- **Entscheidung (Art-Director, 25. Dezember 2026, 18:43 UTC):** `--level view` streichen, zusammen mit M2-10 und M2-11.
 
 ## Läufe
 
