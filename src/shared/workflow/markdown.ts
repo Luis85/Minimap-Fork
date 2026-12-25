@@ -10,6 +10,7 @@ import { splitHead } from '../frontmatter'
 import { markdownShape, stripBom, toLf } from '../text-shape'
 import { FEATURE_MARKS, sessionIdsIn, type Feature, type FeatureMark, type Ticket } from './model'
 import type { CheckPlan } from './check-plan'
+import { IMPORTED_BUCKET, WITHOUT_FEATURE_BUCKET } from './import/bucket'
 import { criterionMarkdown, headingText } from './new-markdown'
 import {
   COMMENTS_HEADING,
@@ -213,6 +214,9 @@ export function readTicket(path: Ticket['path'], text: string, hash: string): Ti
   }
 }
 
+/** Ist es das Feature „Ohne Feature“ (releases/09)? Der Wert von `imported_bucket` sagt es, nicht der Titel. */
+const bucketMark = (value: string) => (value.trim() === WITHOUT_FEATURE_BUCKET ? { withoutFeature: true as const } : {})
+
 /** `true` in YAML (Kernschema); alles andere, auch `"true"`, `yes` oder eine Liste, ist aus. */
 const MARK_ON = v.picklist(['true', 'True', 'TRUE'])
 
@@ -231,7 +235,16 @@ export function featureInfo(
   spec: string | undefined
 ): Pick<
   Feature,
-  'title' | 'description' | 'sunset' | 'sunsetReason' | 'epic' | 'ideas' | 'studio' | 'sessions' | FeatureMark
+  | 'title'
+  | 'description'
+  | 'sunset'
+  | 'sunsetReason'
+  | 'epic'
+  | 'ideas'
+  | 'studio'
+  | 'withoutFeature'
+  | 'sessions'
+  | FeatureMark
 > {
   const { frontmatter, body } = splitMarkdown(normalize(spec ?? ''))
   const sunset = statusLineWord(fieldText(frontmatter, 'status') || legacyField(body, 'Status') || '') === 'sunset'
@@ -255,6 +268,7 @@ export function featureInfo(
     epic,
     ...(ideas.length && { ideas }),
     ...studioLink(fieldText(frontmatter, 'studio')),
+    ...bucketMark(fieldText(frontmatter, IMPORTED_BUCKET)),
     sessions,
     autopilot: hasMark(frontmatter, 'autopilot'),
     fastlane: hasMark(frontmatter, 'fastlane')
