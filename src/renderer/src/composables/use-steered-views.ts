@@ -1,12 +1,13 @@
 /**
  * Was ein Agent dem Nutzer zeigen darf, auf denselben Wegen wie der Nutzer selbst (agenten-zugriff/10): Ziel prüfen,
- * nennen und öffnen. `quietly` ist der Wechsel ohne den Nutzer: Er hängt nichts an, geht in kein anderes Fenster und
- * nimmt keine Tastatur; mit `byUser` (Klick auf „Öffnen“) gilt der volle Weg des Nutzers.
+ * nennen und öffnen. `show` ist der Wechsel ohne den Nutzer: Er fragt nichts, hängt nichts an, geht in kein anderes
+ * Fenster und nimmt keine Tastatur; `open` (Klick auf „Öffnen“) ist der volle Weg des Nutzers.
  */
 import type { OpeningAction, SteerAnswer } from '../../../shared/agent-api/steering'
 import type { SessionId } from '../../../shared/brands'
 import { sameWorktree, showsPage, steeredPage, viewLabel, type BoardTitles } from '../agent-access/steering-view'
 import { terminalOf } from '../frame/main-view'
+import type { Content } from '../frame/layout'
 import { contentsOf, type View } from '../frame/view-history'
 import { titleOf } from '../sessions/status'
 import { useNativeChatStore } from '../stores/native-chat'
@@ -15,7 +16,7 @@ import { useSessionsStore } from '../stores/sessions'
 import { isReadOnly, useTerminalsStore } from '../stores/terminals'
 import { useViewHistoryStore } from '../stores/view-history'
 import { useViewOpenStore } from '../stores/view-open'
-import { useViewStore } from '../stores/view'
+import { useViewStore, type NavigateHow } from '../stores/view'
 import { useWorkflowNavigationStore } from '../stores/workflow-navigation'
 import { useWorkflowStateStore } from '../stores/workflow-state'
 import { useWorktreesStore } from '../stores/worktrees'
@@ -46,9 +47,10 @@ interface Opener<A extends OpeningAction> {
   exists(action: A): boolean
   shown(action: A): boolean
   label(action: A): string
-  /** Zeigen hieße mehr als zeigen: Es hinge eine Session an, ginge in ein anderes Fenster oder schickte etwas ab. */
-  needsUser?(action: A): boolean
-  open(action: A, byUser: boolean): Promise<unknown>
+  /** Der Weg des Nutzers. */
+  open(action: A): Promise<unknown>
+  /** Der Weg ohne ihn; `true`: Der Wechsel steht. */
+  show(action: A, how: NavigateHow): Promise<boolean>
 }
 
 function usePageOpener(): Opener<Of<'view'>> {
@@ -68,14 +70,23 @@ function usePageOpener(): Opener<Of<'view'>> {
     const known = worktrees.worktrees.find(({ path }) => sameWorktree(path, named))
     return known && { kind: 'worktree', path: known.path }
   }
-  const go: { [K in Page['kind']]?: (page: Extract<Page, { kind: K }>) => unknown } = {
-    board: ({ feature }) => navigation.showBoard(feature),
-    features: ({ epic }) => (epic === undefined ? navigation.showFeatures() : navigation.showEpic(epic)),
-    review: ({ path }) => navigation.openReview(path),
-    worktree: ({ path }) => view.navigate({ type: 'worktree', path }),
-    grid: () => view.navigate({ type: 'grid' }),
-    costs: () => view.navigate({ type: 'costs' }),
-    workflows: () => view.navigate({ type: 'workflows' })
+  type Go = { [K in Page['kind']]?: (page: Extract<Page, { kind: K }>, how?: NavigateHow) => Promise<boolean> }
+  const go: Go = {
+    board: ({ feature }, how) => navigation.open({ kind: 'board', feature }, how),
+    features: ({ epic }, how) => navigation.open({ kind: 'features', epic }, how),
+    review: ({ path }, how) => navigation.open({ kind: 'review', path }, how),
+    worktree: ({ path }, how) => view.navigate({ type: 'worktree', path }, how),
+    grid: (_page, how) => view.navigate({ type: 'grid' }, how),
+    costs: (_page, how) => view.navigate({ type: 'costs' }, how),
+    workflows: (_page, how) => view.navigate({ type: 'workflows' }, how)
+  }
+  async function show(action: Of<'view'>, how?: NavigateHow): Promise<boolean> {
+    const page = pageFor(action)
+    if (!page) return false
+    const step = go[page.kind] as ((page: Page, how?: NavigateHow) => Promise<boolean>) | undefined
+    if (step) return step(page, how)
+    if (action.view === 'page') return view.navigatePluginPage(page.kind, how)
+    return view.navigate({ type: 'page', kind: action.view as 'archive' }, how)
   }
   return {
     exists(action) {
@@ -93,14 +104,8 @@ function usePageOpener(): Opener<Of<'view'>> {
       const page = pageFor(action)
       return page ? labelOf(page) : ''
     },
-    async open(action) {
-      const page = pageFor(action)
-      if (!page) return false
-      const step = go[page.kind] as ((page: Page) => unknown) | undefined
-      if (step) return step(page)
-      if (action.view === 'page') return view.navigatePluginPage(page.kind)
-      return view.navigate({ type: 'page', kind: action.view as 'archive' })
-    }
+    open: (action) => show(action),
+    show
   }
 }
 
@@ -110,28 +115,20 @@ function useContentOpeners() {
   const board = useWorkflowStateStore()
   const navigation = useWorkflowNavigationStore()
   const sessions = useSessionsStore()
-  const terminals = useTerminalsStore()
-  const chats = useNativeChatStore()
   const openFile = useOpenFile()
   const { openSession } = useShowAlone()
   const t = useMessages()
 
   const sessionOf = (id: SessionId) => sessions.sessions?.find((one) => one.id === id)
-  /** Ihr Terminal hängt in diesem Fenster noch nicht; ein Feld mit ihr hinge es an oder ginge in ein anderes Fenster. */
-  function attaches(id: SessionId): boolean {
-    const session = sessionOf(id)
-    return !session || (!isReadOnly(session) && !terminals.openIds.includes(id))
-  }
 
   const file: Opener<Of<'file'>> = {
     // Dass es die Datei gibt, hat der Hauptprozess geprüft.
     exists: () => true,
     shown: ({ file: path, line }) => line === undefined && view.activeFile === path,
     label: ({ file: path }) => `${t.value.sidebar.pageContext.pages.file} · ${path}`,
-    open: ({ file: path, line }, byUser) =>
-      byUser
-        ? openFile(path, line === undefined ? undefined : { line })
-        : viewOpen.showFile(path, line === undefined ? undefined : { line, background: true })
+    open: ({ file: path, line }) => openFile(path, line === undefined ? undefined : { line }),
+    show: ({ file: path, line }, how) =>
+      viewOpen.showFile(path, line === undefined ? undefined : { line, background: true }, how)
   }
   const session: Opener<Of<'session'>> = {
     exists: ({ session: id }) => sessionOf(id) !== undefined,
@@ -140,12 +137,13 @@ function useContentOpeners() {
       const found = sessionOf(id)
       return `${t.value.sidebar.pageContext.pages.session}${found ? ` · ${titleOf(found)}` : ''}`
     },
-    needsUser: ({ session: id }) => attaches(id) || chats.sendsOnOpen(id),
-    async open({ session: id }, byUser) {
+    async open({ session: id }) {
       const found = sessionOf(id)
-      if (!found) return false
-      if (byUser) return openSession(found)
-      return viewOpen.showAlone({ kind: 'session', id, reading: isReadOnly(found) })
+      if (found) await openSession(found)
+    },
+    async show({ session: id }, how) {
+      const found = sessionOf(id)
+      return !!found && viewOpen.showAlone({ kind: 'session', id, reading: isReadOnly(found) }, how)
     }
   }
   const ticket: Opener<Of<'ticket'>> = {
@@ -155,13 +153,14 @@ function useContentOpeners() {
       const found = board.tickets.find((one) => one.path === path)
       return `${t.value.agentAccess.suggestion.ticket} · ${found?.title ?? path}`
     },
-    open: async ({ ticket: path }) => navigation.openTicket(path)
+    open: ({ ticket: path }) => navigation.open({ kind: 'ticket', path }),
+    show: ({ ticket: path }, how) => navigation.open({ kind: 'ticket', path }, how)
   }
-  return { file, session, ticket, attaches }
+  return { file, session, ticket }
 }
 
 /** Zurück wie der Knopf der Titelzeile; die Einstellungen davor zählen nicht, ein Aufrufer öffnet sie nie. */
-function useBackOpener(attaches: (id: SessionId) => boolean): Opener<Of<'back'>> {
+function useBackOpener(): Opener<Of<'back'>> {
   const history = useViewHistoryStore()
   const labelOf = useViewLabel()
   const target = (): View | undefined => (history.previous?.kind === 'settings' ? undefined : history.previous)
@@ -172,38 +171,51 @@ function useBackOpener(attaches: (id: SessionId) => boolean): Opener<Of<'back'>>
       const view = target()
       return view ? labelOf(view) : ''
     },
-    needsUser() {
-      const view = target()
-      return (
-        !!view &&
-        contentsOf(view).some((content) => {
-          const id = terminalOf(content)
-          return id !== undefined && attaches(id)
-        })
-      )
-    },
-    open: () => history.back()
+    open: () => history.back(),
+    show: (_action, how) => history.back(how)
   }
 }
 
+/**
+ * Brächte die Ansicht mehr nach vorn, als zu zeigen ist? Ein Terminal, das in diesem Fenster noch nicht hängt, hinge
+ * sich an (`terminals.ts`), auch in einem Tab, der nur wieder nach vorn kommt; ein Chat mit wartender Nachricht
+ * schickte sie ab.
+ */
+function useSideEffects(): (view: View) => boolean {
+  const terminals = useTerminalsStore()
+  const chats = useNativeChatStore()
+  function acts(content: Content): boolean {
+    if (content.kind !== 'session') return false
+    if (chats.sendsOnOpen(content.id)) return true
+    const id = terminalOf(content)
+    return id !== undefined && !terminals.openIds.includes(id)
+  }
+  return (view) => contentsOf(view).some(acts)
+}
+
 export function useSteeredViews() {
-  const { attaches, ...contents } = useContentOpeners()
-  const openers = { view: usePageOpener(), ...contents, back: useBackOpener(attaches) }
+  const openers = { view: usePageOpener(), ...useContentOpeners(), back: useBackOpener() }
+  const acts = useSideEffects()
   const opener = (action: OpeningAction) => openers[action.kind] as Opener<OpeningAction>
 
-  /** Öffnet das Ziel; kam der Wechsel nicht zustande, etwa weil es gerade verschwand, gilt es als nicht gefunden. */
-  async function open(action: OpeningAction, byUser: boolean): Promise<SteerAnswer> {
-    if (!opener(action).exists(action)) return missing(action)
-    return (await opener(action).open(action, byUser)) === false ? missing(action) : 'shown'
+  /**
+   * Zeigt das Ziel ohne den Nutzer; `needs-user`: Dabei fragte oder täte die App etwas, oder er ist nicht mehr `free`,
+   * alles blieb. Kam der Wechsel sonst nicht zustande, etwa weil das Ziel gerade verschwand, gilt es als nicht gefunden.
+   */
+  async function show(action: OpeningAction, free: () => boolean): Promise<SteerAnswer | 'needs-user'> {
+    let refused = false
+    const quiet = { mayShow: (next: View) => free() && !acts(next), refused: () => void (refused = true) }
+    if (await opener(action).show(action, { quiet })) return 'shown'
+    return refused ? 'needs-user' : missing(action)
   }
   const missing = (action: OpeningAction): SteerAnswer => (action.kind === 'back' ? 'no-previous-view' : 'not-found')
 
   return {
-    open,
+    open: (action: OpeningAction) => opener(action).open(action),
+    show,
     missing,
     exists: (action: OpeningAction) => opener(action).exists(action),
     shown: (action: OpeningAction) => opener(action).shown(action),
-    label: (action: OpeningAction) => opener(action).label(action),
-    needsUser: (action: OpeningAction) => opener(action).needsUser?.(action) ?? false
+    label: (action: OpeningAction) => opener(action).label(action)
   }
 }

@@ -1,84 +1,22 @@
 /**
  * Was das Fenster aus einer Aktion des Steuerns macht (agenten-zugriff/10, E5): Hat der Nutzer die Hände frei, wechselt
  * die Ansicht mit einem Schritt im Verlauf; sonst ein leiser Vorschlag. Nie tippt, sendet, hängt an, setzt fort oder
- * erteilt etwas.
+ * erteilt etwas. Wann er die Hände frei hat, steht in `agent-steering.hands.test.ts`.
  */
 import { flushPromises } from '@vue/test-utils'
-import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h } from 'vue'
-import { mountWithApp } from '@tests/unit/mount'
-import { createFakeApi } from '@tests/unit/fake-api'
-import { session, snapshot, feature, ticket } from '@tests/unit/builders'
+import { describe, expect, it, vi } from 'vitest'
+import { session, snapshot, feature } from '@tests/unit/builders'
 import { sid } from '@tests/fakes/session-id'
-import { agentAccess } from '@src/shared/contract/agent-access'
-import type { SteerAction, SteerAnswer } from '@src/shared/agent-api/steering'
-import type { WindowRequest } from '@src/shared/agent-api/access-overview'
-import OperationStack from '@src/renderer/src/components/frame/OperationStack.vue'
-import { useViewHistory } from '@src/renderer/src/composables/use-view-history'
-import { useAgentAccessStore } from '@src/renderer/src/stores/agent-access'
-import { useAgentSteeringStore } from '@src/renderer/src/stores/agent-steering'
+import type { SteerAction } from '@src/shared/agent-api/steering'
 import { useLeaveGuardsStore } from '@src/renderer/src/stores/leave-guards'
+import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
-import { useViewStore } from '@src/renderer/src/stores/view'
-import { useViewHistoryStore } from '@src/renderer/src/stores/view-history'
 import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
-import { codex, grantOf, requestOf } from '../components/agent-access/access-builders'
+import { grantOf, requestOf } from '../components/agent-access/access-builders'
+import { board, PATH, start, useSteeredWindow, wait } from './agent-steering.testutil'
 
-const PATH = '.scratch/alpha/issues/01-a.md'
-const Host = defineComponent({
-  setup() {
-    useViewHistory()
-    useAgentSteeringStore().follow()
-    useAgentAccessStore().follow()
-    return () => [h('textarea', { id: 'feld' }), h('button', { id: 'knopf' }), h(OperationStack)]
-  }
-})
-
-afterEach(() => {
-  // Beendet das Fernhalten der Tastatur nach einem Wechsel, das sonst 500 ms in den nächsten Test reicht.
-  document.dispatchEvent(new Event('pointerdown'))
-  vi.restoreAllMocks()
-  // Das Fenster des Falls bleibt bis zum Ende der Datei eingehängt (`mounted.ts`), sein Fokus soll es nicht.
-  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
-})
-
-async function start({ requests = [] as WindowRequest[] } = {}) {
-  const pinia = createPinia()
-  setActivePinia(pinia)
-  const api = createFakeApi({ app: { missingFiles: async () => [] } })
-  let access = { grants: [grantOf({ level: 'control' })], requests }
-  api.answer(agentAccess.list, () => access)
-  const grant = vi.fn(() => ({ ok: true as const }))
-  api.answer(agentAccess.grant, grant)
-  const workflow = useWorkflowStateStore()
-  const { wrapper } = mountWithApp(Host, { api, pinia, attach: true })
-  workflow.snapshot = snapshot({
-    features: [feature({ id: 'alpha', title: 'Alpha' }), feature({ id: 'beta', title: 'Beta', path: '.scratch/beta' })],
-    tickets: [ticket({ feature: 'alpha', number: '01', title: 'Erstes', path: PATH })]
-  })
-  vi.spyOn(document, 'hasFocus').mockReturnValue(true)
-  await flushPromises()
-  let requestId = 0
-  async function steer(action: SteerAction, focused = true): Promise<SteerAnswer | undefined> {
-    requestId += 1
-    const id = requestId
-    api.emit('view.steer', { requestId: id, action, caller: { holder: codex, name: 'Codex' }, focused })
-    await flushPromises()
-    return api.view.steered.mock.calls.find(([sent]) => sent.requestId === id)?.[0].answer
-  }
-  async function setAccess(next: typeof access) {
-    access = next
-    api.emit('agentAccess.changed', next)
-    await flushPromises()
-  }
-  const card = () => wrapper.find('[data-access-suggestion]')
-  const focus = (id: string) => document.querySelector<HTMLElement>(`#${id}`)!.focus()
-  return { api, wrapper, steer, card, focus, grant, setAccess, view: useViewStore(), history: useViewHistoryStore() }
-}
-
-const board = (id: string): SteerAction => ({ kind: 'view', view: 'board', feature: id })
+useSteeredWindow()
 
 describe('der Wechsel', () => {
   it('öffnet das Board mit einem Schritt im Verlauf; der Nutzer geht zurück', async () => {
@@ -95,8 +33,7 @@ describe('der Wechsel', () => {
     const { steer, focus, view } = await start()
     focus('knopf')
     expect(await steer(board('alpha'))).toBe('shown')
-    focus('feld')
-    expect(await steer(board('beta'), false)).toBe('shown')
+    expect(await steer(board('beta'), { focused: false })).toBe('shown')
     expect(view.view).toMatchObject({ feature: 'beta' })
   })
 
@@ -139,16 +76,6 @@ describe('der Wechsel', () => {
     expect(view.page).toBe('archive')
   })
 
-  it('danach nimmt kurz kein Feld von selbst die Tastatur; nach einem Klick wieder', async () => {
-    const { steer, focus } = await start()
-    expect(await steer(board('alpha'))).toBe('shown')
-    focus('feld')
-    expect(document.activeElement?.id).not.toBe('feld')
-    document.dispatchEvent(new Event('pointerdown'))
-    focus('feld')
-    expect(document.activeElement?.id).toBe('feld')
-  })
-
   it('ruft im Hauptprozess nichts auf, was etwas ändert', async () => {
     const { steer, api } = await start()
     const calls = () =>
@@ -177,6 +104,7 @@ describe('der Vorschlag (E5)', () => {
     expect(card().attributes('role')).toBe('status')
     expect(card().text()).toContain('Codex möchte öffnen: Board · Alpha')
     expect(document.activeElement?.id).toBe('feld')
+    wait(1_000)
     await card().get('button:last-child').trigger('click')
     await flushPromises()
     expect(view.view).toMatchObject({ kind: 'board', feature: 'alpha' })
@@ -272,8 +200,21 @@ describe('mehr Zugriff', () => {
     const give = wrapper.get('[data-access-request] button.primary')
     await give.trigger('click')
     expect(grant).not.toHaveBeenCalled()
-    const now = performance.now()
-    vi.spyOn(performance, 'now').mockReturnValue(now + 1_000)
+    wait(1_000)
+    await give.trigger('click')
+    expect(grant).toHaveBeenCalledTimes(1)
+  })
+
+  it('auch nicht, wenn ein Hinweis darunter die Karte dorthin schiebt', async () => {
+    const { steer, focus, wrapper, grant } = await start({ requests: [requestOf()] })
+    focus('feld')
+    await steer(board('alpha'))
+    useNoticesStore().showNotice('Gespeichert')
+    await flushPromises()
+    const give = wrapper.get('[data-access-request] button.primary')
+    await give.trigger('click')
+    expect(grant).not.toHaveBeenCalled()
+    wait(1_000)
     await give.trigger('click')
     expect(grant).toHaveBeenCalledTimes(1)
   })

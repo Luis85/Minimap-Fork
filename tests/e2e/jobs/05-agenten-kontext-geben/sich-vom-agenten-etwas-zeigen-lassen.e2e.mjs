@@ -42,6 +42,11 @@ nordlicht(({ openProject }) => {
       let token = ''
       const call = (name, input) => foreignCall(port, token, name, input)
       const openBoard = { view: 'board', feature: 'zeigen' }
+      // Kurz nach einem Klick kommt nur ein Vorschlag; ruht der Nutzer, wechselt die Ansicht.
+      const boardShows = () =>
+        expect
+          .poll(() => call('open_view', openBoard), { timeout: 15_000 })
+          .toMatchObject({ isError: false, structured: { ok: true, result: { outcome: 'shown' } } })
 
       await test.step('Nordlicht öffnen, Endpunkt starten, README.md öffnen, Client-Token anlegen', async () => {
         await openProject()
@@ -66,10 +71,7 @@ nordlicht(({ openProject }) => {
       })
 
       await test.step('open_view: das Board steht da', async () => {
-        expect(await call('open_view', openBoard)).toMatchObject({
-          isError: false,
-          structured: { ok: true, result: { outcome: 'shown' } }
-        })
+        await boardShows()
         await expect(board()).toBeVisible()
         await expect(suggestion()).toHaveCount(0)
       })
@@ -80,8 +82,12 @@ nordlicht(({ openProject }) => {
       })
 
       await test.step('Wieder im Board, Fokus im Suchfeld, open_file: das Board bleibt, ein Vorschlag steht da', async () => {
-        expect(await call('open_view', openBoard)).toMatchObject({ structured: { result: { outcome: 'shown' } } })
-        await boardSearch().click()
+        await boardShows()
+        // Gleich nach dem Wechsel gilt ein Klick noch der Ansicht davor.
+        await expect(async () => {
+          await boardSearch().click()
+          await expect(boardSearch()).toBeFocused({ timeout: 200 })
+        }).toPass()
         expect(await call('open_file', { file: 'README.md' })).toMatchObject({
           structured: { result: { outcome: 'suggested' } }
         })
@@ -90,7 +96,11 @@ nordlicht(({ openProject }) => {
       })
 
       await test.step('„Öffnen“: die Datei, der Vorschlag ist weg', async () => {
-        await byRole('button', 'Öffnen', suggestion()).click()
+        // Ein Vorschlag, der eben erst erschien, nimmt noch keinen Klick an.
+        await expect(async () => {
+          await byRole('button', 'Öffnen', suggestion()).click({ timeout: 500 })
+          await expect(suggestion()).toHaveCount(0, { timeout: 300 })
+        }).toPass()
         await expect(content()).toContainText('Nordlicht')
         await expect(suggestion()).toHaveCount(0)
       })

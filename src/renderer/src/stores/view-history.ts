@@ -2,6 +2,7 @@ import { useReadingPositionsStore } from './reading-positions'
 import { defineStore } from 'pinia'
 import { computed, shallowRef } from 'vue'
 import { historyOf, keepTabs, withHistory, type TabHistories, type TabStep } from '../frame/tab-history'
+import type { NavigateHow } from '../frame/view-transitions'
 import {
   remember,
   restoredReading,
@@ -29,7 +30,7 @@ export interface ViewHistoryHost {
    * Zeigt die Ansicht, so wie es sie heute noch gibt. `true`: Der Wechsel ist
    * durch; `false`: Er kam nicht zustande, etwa nach „Abbrechen“ in der Rückfrage.
    */
-  show(view: ViewHistoryEntry): Promise<boolean>
+  show(view: ViewHistoryEntry, how?: NavigateHow): Promise<boolean>
   /** Die Ansicht, die jetzt zu sehen ist. */
   current(): View | undefined
 }
@@ -119,7 +120,7 @@ export const useViewHistoryStore = defineStore('viewHistory', () => {
   }
 
   /** `false`: Es gab keinen Schritt, oder er kam nicht zustande. */
-  async function step(direction: -1 | 1): Promise<boolean> {
+  async function step(direction: -1 | 1, how?: NavigateHow): Promise<boolean> {
     const attached = host.value
     if (!attached || restoring) return false
     const tab = front.value
@@ -132,7 +133,7 @@ export const useViewHistoryStore = defineStore('viewHistory', () => {
     let shown = false
     let current: boolean
     try {
-      shown = await attached.show(target.view)
+      shown = await (how ? attached.show(target.view, how) : attached.show(target.view))
     } finally {
       current = restoring === pending
       if (current) restoring = undefined
@@ -165,7 +166,7 @@ export const useViewHistoryStore = defineStore('viewHistory', () => {
   }
 
   /** Ein Schritt zurück. */
-  const back = (): Promise<boolean> => step(-1)
+  const back = (how?: NavigateHow): Promise<boolean> => step(-1, how)
   /** Ein Schritt vor. */
   const forward = (): Promise<boolean> => step(1)
 

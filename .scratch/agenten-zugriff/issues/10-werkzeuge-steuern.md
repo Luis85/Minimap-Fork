@@ -51,3 +51,12 @@ stage: verify
   4. Je Fall aus `runs/<label>`: kam `mcpServer/elicitation/request` (`serverRequests`), Status und Fehler von `probe_navigate` (`mcpCalls`). Erwartet: mit `approve` läuft es in beiden Modi ohne Rückfrage; ohne Zusatz scheitert es unter `never`.
   5. Danach in Minimap: Codex-Chat, Profil mit Freigaben, Zugriff Steuern erteilt, „Öffne das Board <feature>“ → das Board steht da, keine hängende Rückfrage. Dasselbe in einer Codex-Session im Terminal.
   6. Tabelle mit Version hier und in `ergebnis.md` eintragen, Kriterium 5 abhaken.
+- 2026-12-25 (Nacharbeit zur Review von `256db9c39`): Wann ein Agent wechselt, ist enger gefasst; das ersetzt oben „Vorschlag statt Wechsel“, „Tastatur“ und die Zusage an Codex.
+  - **Ruhe:** Zeiger (Druck, Bewegung), Rad oder Taste in den letzten 2 s oder eine gedrückte Maustaste → Vorschlag. Ebenso die Einstellungen und ein Feld, Terminal oder Rahmen mit dem Fokus, auch in einem Fenster ohne Fokus.
+  - **Abstand:** Tat der Nutzer seit dem letzten Wechsel nichts, wechselt frühestens nach 5 s wieder ein Agent.
+  - **Nie fragen:** Der Wechsel wird erst geplant. Ginge dabei Ungespeichertes in irgendeinem Tab, fragte eine Seite oder käme ein Terminal nach vorn, das hier nicht hängt (auch über einen Tab dahinter), bleibt alles und es steht ein Vorschlag da. `shown` heißt: Der Wechsel steht.
+  - **Klick und Taste unterwegs:** Eine Geste, die in den 500 ms nach einem Wechsel im Hauptbereich beginnt, zählt nicht. Kein Feld nimmt 3 s lang von selbst die Tastatur; ein Klick beendet das, eine Taste erst nach 500 ms. Klicks in den Rahmen einer HTML-Vorschau sieht die Seite nicht, dort greift der Schutz nicht.
+  - **„Öffnen“** gilt dem Ziel beim Drücken und nimmt 600 ms nach einem Austausch nichts an. „Erteilen“ ist auch gesperrt, wenn ein Hinweis darunter die Karte an die Stelle eines Vorschlags schiebt.
+  - **Frist:** `view.steer` nennt `until`; danach lässt das Fenster die Aktion fallen.
+  - **Codex:** Zusage nur, wenn die App diesem App Server ihren Server gab und der Thread ihn mit genau den Werkzeugen der Agenten-API meldet. Ein eigener Server `minimap` eines Projekts wird abgelehnt wie jeder andere.
+  - **Folge:** Bleibt der Cursor in einem Terminal oder Chatfeld stehen, was in Minimap oft so ist, kommt immer ein Vorschlag, auch in einem Fenster im Hintergrund.

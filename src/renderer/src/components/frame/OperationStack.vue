@@ -34,6 +34,10 @@ const windowNotices = computed(() =>
     return item ? [item] : []
   })
 )
+/** Was unter den Karten steht. */
+const below = computed(() =>
+  JSON.stringify([windowNotices.value, [...notices.pendingStops.keys()], notices.stopNotice?.title])
+)
 const access = useAgentAccessStore()
 const steering = useAgentSteeringStore()
 useFollowers([{ follow: () => access.follow() }])
@@ -54,7 +58,7 @@ const stopResult = computed(() =>
     @focusout="notices.hold('focus', false)"
   >
     <AccessSuggestion />
-    <AccessRequests />
+    <AccessRequests :below />
     <section v-for="item in windowNotices" :key="item.id" class="operation window-notice" role="status">
       <p>{{ item.text }}</p>
       <p v-if="item.detail" class="notice-detail">{{ item.detail }}</p>

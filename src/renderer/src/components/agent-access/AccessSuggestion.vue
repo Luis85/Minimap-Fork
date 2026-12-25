@@ -3,12 +3,24 @@
  * Der leise Vorschlag eines Agenten (agenten-zugriff/10, Q8, E5, Clickdummy 04): Arbeitet der Nutzer gerade, wechselt
  * die Ansicht nicht, sondern steht hier mit „Öffnen“. Kein Dialog, nimmt keinen Fokus, keine Systemmeldung. Er steht im
  * Stapel über der Karte der Anfrage: Der Stapel wächst nach oben, also verschiebt er sie nie unter den Zeiger.
+ * „Öffnen“ gilt dem Ziel, das beim Drücken dastand, auch wenn vor dem Loslassen ein neues kam.
  */
 import { useMessages } from '../../composables/use-i18n'
 import { useAgentSteeringStore } from '../../stores/agent-steering'
 
 const store = useAgentSteeringStore()
 const t = useMessages()
+
+let pressed: ReturnType<typeof store.pressable>
+function press(): void {
+  pressed = store.pressable()
+}
+function open({ detail }: MouseEvent): void {
+  // Mit der Tastatur gibt es keinen Druck davor.
+  if (detail === 0) press()
+  void store.accept(pressed)
+  pressed = undefined
+}
 </script>
 
 <template>
@@ -18,7 +30,9 @@ const t = useMessages()
       <button type="button" class="button quiet small" @click="store.dismiss()">
         {{ t.agentAccess.suggestion.dismiss }}
       </button>
-      <button type="button" class="button small" @click="store.accept()">{{ t.agentAccess.suggestion.open }}</button>
+      <button type="button" class="button small" @pointerdown="press" @click="open">
+        {{ t.agentAccess.suggestion.open }}
+      </button>
     </div>
   </section>
 </template>

@@ -169,7 +169,7 @@ Regeln (Vorbild Prüftab, design-studio/20):
 
 ### Ruhige Oberfläche
 
-- Eine Aktion des Agenten wechselt die Ansicht nur, wenn das Fenster nicht gerade den Fokus mit Eingabe hat (E5). Sonst erscheint sie als leiser Vorschlag („Codex möchte öffnen: Board · sessions“) mit „Öffnen“.
+- Eine Aktion des Agenten wechselt die Ansicht nur, wenn das Fenster nicht gerade den Fokus mit Eingabe hat (E5). Sonst erscheint sie als leiser Vorschlag („Codex möchte öffnen: Board · sessions“) mit „Öffnen“. Als Eingabe zählt auch, was der Nutzer in den letzten zwei Sekunden mit Zeiger, Rad oder Tasten tat.
 - Keine Systemmeldung, kein Ton, kein Blinken. Der Zustand steht als Wort in der Statusleiste.
 - Ein Rahmen um das Fenster beim Steuern (wie bei Skydive) ist eine Option für den Clickdummy (04), keine Vorgabe.
 

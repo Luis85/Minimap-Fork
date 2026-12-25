@@ -121,6 +121,7 @@ export function useNavigationGuards() {
     hasUnsaved: guards.hasUnsaved,
     confirm: guards.confirm,
     prepare: guards.prepare,
-    confirmPage: guards.confirmPage
+    confirmPage: guards.confirmPage,
+    pageGuarded: guards.pageGuarded
   }
 }
