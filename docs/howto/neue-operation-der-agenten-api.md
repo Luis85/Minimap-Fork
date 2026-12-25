@@ -57,7 +57,7 @@ Der Kern läuft auch ohne Fenster (`minimap serve`), und dieselben Operationen s
 
 Ein Aufrufer ohne die Stufe bekommt in jedem Fall den Grund des Registers, etwa `access-pending`, und erfährt so nicht, ob es ein Fenster gibt. Eine neue Operation nimmt ohne Fenster `callerScope`, wenn sie keins braucht, sonst den Grund `no-window`; `tests/unit/main/app/serve-core.status.test.ts` prüft sie gegen den Kern ohne Fenster.
 
-`core.status` (`src/shared/agent-api/operations/see-how-the-core-is.ts`, Stufe Sehen) nennt `appVersion`, `apiVersion`, `window` (`open` oder `none`) und `access`, die Stufe des Aufrufers. `open` heißt: Irgendein Fenster der App ist offen, gleich mit welcher Umgebung, auch ein minimiertes oder unter macOS mit Cmd+H ausgeblendetes. Eins, das nur noch im Tray liegt, zählt nicht. `view.show` kann darum `no-window` antworten, obwohl `core.status` `open` nennt: Es zählt nur Fenster der Umgebung des Aufrufers.
+`core.status` (`src/shared/agent-api/operations/see-how-the-core-is.ts`, Stufe Sehen) nennt `appVersion`, `apiVersion`, `window` (`open` oder `none`) und `access`, die Stufe des Aufrufers. `open` heißt: Irgendein Fenster der App ist offen, gleich mit welcher Umgebung, auch ein minimiertes oder unter macOS mit Cmd+H ausgeblendetes. Eins, das nur noch im Tray liegt, zählt nicht. `view.show` kann darum `no-window` antworten, obwohl `core.status` `open` nennt: Es zählt nur Fenster der Umgebung des Aufrufers. `view.windows` nennt ein unter macOS mit Cmd+H ausgeblendetes Fenster `unfocused`, nicht `tray`; `view.capture` antwortet dafür trotzdem `window-hidden`.
 
 ## Tests
 

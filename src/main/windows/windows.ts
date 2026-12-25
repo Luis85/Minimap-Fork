@@ -328,10 +328,8 @@ export function createWindows(
     windowPresence(pageId) {
       const window = native.ofPage({ pageId })
       if (!window) return null
-      const minimized = window.isMinimized()
-      // Minimiert ist unter Windows und macOS für das System nicht sichtbar, aber nicht im Tray.
-      const visible = window.isVisible() || (minimized && !window.isInTray())
-      return { visible, minimized, focused: window.isFocused() }
+      // Nicht `isVisible`: Minimiert (Windows, macOS) oder mit Cmd+H ausgeblendet meldet das System `false`.
+      return { visible: !window.isInTray(), minimized: window.isMinimized(), focused: window.isFocused() }
     },
 
     pages() {
