@@ -914,8 +914,8 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-25T19:47:06Z",
-    "headline": "Der erste Stand des Umbaus bekommt einen letzten CI-Lauf, danach folgen die drei Freigaben.",
+    "updated": "2026-12-25T19:55:50Z",
+    "headline": "Der erste Stand des Umbaus ist geprüft und in der CI grün, jetzt fehlen nur noch die drei Freigaben.",
     "where": [
       "Azure DevOps aus dem Hauptprojekt ist im Umbau enthalten.",
       "Am zweiten Meilenstein bauen beide Pull Requests weiter.",
@@ -1484,12 +1484,12 @@
     }
   ],
   "recent": [
+    "Das Review hat den ersten Stand des Umbaus als Ganzes freigegeben.",
     "Sieben Antworten sind eingetragen und verteilt, damit ist keine Frage mehr offen.",
     "Der erste Stand des Umbaus ist eingefroren und in der CI grün.",
     "Eine zweite Review-Sitzung nimmt dem Engpass beim Prüfen die Arbeit am zweiten Meilenstein ab.",
     "Der erste Stand des Umbaus ist zusammengestellt und eingefroren.",
-    "Acht schwere Fehler, die schon im Hauptprojekt stecken, sind nachgestellt und als Tickets beschrieben.",
-    "Der neue Text des Skills factory besteht alle 27 Testfälle, der alte bestand 19."
+    "Acht schwere Fehler, die schon im Hauptprojekt stecken, sind nachgestellt und als Tickets beschrieben."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
