@@ -642,7 +642,7 @@
         {
           "title": "2 · Minimap läuft ohne Fenster, Board über die Kommandozeile",
           "total": 37,
-          "built": 2,
+          "built": 6,
           "proven": 0,
           "delivered": 0,
           "tickets": [
@@ -910,10 +910,10 @@
       "metrics": {
         "next": "zwei sind im Bau und geben die nächsten vier frei",
         "yours": 0,
-        "ready": 0,
+        "ready": 2,
         "criteria": {
           "done": 0,
-          "total": 1456
+          "total": 1470
         },
         "areas": [
           {
@@ -926,7 +926,7 @@
             "id": "agenten-zugriff",
             "title": "Zugang für Agenten",
             "total": 33,
-            "built": 5
+            "built": 9
           },
           {
             "id": "sessions",
@@ -1159,7 +1159,7 @@
         "ready": 0,
         "criteria": {
           "done": 45,
-          "total": 262
+          "total": 263
         }
       },
       "stand": "fork/pr-357/stand"
@@ -1170,11 +1170,11 @@
     "note": "Verbrauch bisher, sieben Sitzungen, zu Listenpreisen"
   },
   "recent": [
+    "Minimaps Datenordner ist im Plan an einer Stelle für Agenten gesperrt, statt in vielen einzelnen Tickets.",
+    "Fünf Lieferungen für den ersten Meilenstein passen im Probelauf zusammen.",
     "Alle sechs Sitzungen arbeiten nach den verbesserten Regeln aus der Recherche.",
     "Fünf weitere Antworten von dir sind eingetragen.",
     "Der Plan schützt persönliche Whiteboards jetzt auf allen gefundenen Wegen, auch bei Bildschirmfoto, Git und Suche.",
-    "Das Review nimmt grüne CI-Läufe jetzt als Beleg und prüft nichts mehr doppelt.",
-    "Elf Antworten von dir sind im Plan eingetragen und an die Sitzungen gegeben.",
-    "Der Sammel-Branch für den zweiten Meilenstein steht, das Zusammenführen kann beginnen."
+    "Das Review nimmt grüne CI-Läufe jetzt als Beleg und prüft nichts mehr doppelt."
   ]
 }
