@@ -47,3 +47,7 @@ Geprüft und gegengeprüft am 25. Dezember 2026 auf `pr-369/stand`, `6e0c2ec4f`.
 | FACTORY-6 | `leitstand.mjs`, `sameCommit()` | `commit: 123` neben einem Urteil bricht die Seite ab; `commit: 'a'` passt auf jeden Hash mit a | mindestens sieben Hex-Zeichen verlangen, sonst als Problem melden |
 | FACTORY-7 | `leitstand.mjs`, `behindMain()` | Fehlt ein Ref, zählt es still als 0 Commits Abstand | Warnung ausgeben |
 | FACTORY-8 | `leitstand-page.d.mts:1`, `leitstand-page.mjs:115` | „ohne fremde Quellen“, lädt aber Google Fonts | Link streichen |
+
+## Nachtrag, 25. Dezember 2026, 13:20 UTC
+
+`c3b836332` nimmt die Laufdatei `.scratch/architecture/factory/lauf.json` aus dem Branch und streicht die Kostenangabe aus `SKILL.md`; der Code ist gegenüber `15831455a` gleich. In der Historie bleiben beide: fünf Commits auf `pr-369/stand` (`2c001753d` bis `6e0c2ec4f`) enthalten die Laufdatei mit Adressen der Sitzungen, der Adresse des Leitstands und Verbrauch in USD. Keine Zugangsdaten, keine E-Mail-Adresse; die Adressen öffnen nur für den Nutzer. Der Fork ist öffentlich, die Angaben sind es also schon. Mit einem gewöhnlichen Merge kämen sie auch in die Historie des Hauptprojekts. Ob der Übertrag das vermeiden soll, entscheidet der Nutzer.

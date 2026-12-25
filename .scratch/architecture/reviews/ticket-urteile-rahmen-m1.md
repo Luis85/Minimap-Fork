@@ -90,3 +90,5 @@ Neu, alle P2:
 | TICKET-5 | `scripts/lib/app-frame.mjs`, `judgeStoreImporters` | Eine gelöschte Liste unter `store-importers/` bleibt grün, obwohl ihre Importe noch da sind (bis zur Sperre aus Ticket 25) | mit den festen Namen melden, sonst die Grenze in Ticket 18 nennen |
 | TICKET-6 | ebenda, `readLists` | Ist die letzte Liste gelöscht, fehlt der Ordner in Git und die Prüfung stürzt mit `ENOENT` ab | fehlenden Ordner als leer lesen, mit Test |
 | TICKET-7 | ebenda, `parseList` | Eine zweite Zeile `Zeilen: <n>` zählt als Eintrag; der Rahmen-Schritt bleibt grün, nur der Regeltest ist rot, mit irreführender Meldung | als eigenen Fehler melden |
+
+**`pr-357/befunde-composer`, `fbbdf8228`:** nur Tickets, am Diff gelesen. Der Beleg der zwei Züge steht in Ticket 07 und nennt ehrlich, dass es der E2E-Bau war und wer geprüft hat. REL-80 bis 83 haben Folgetickets (native-agent-sessions/113 bis 116, Nummern in allen Refs frei, `needs-triage`). Kein Kriterium geändert, kein Haken gesetzt. Darf nach `pr-357/stand`. 115 enthält eine Frage an den Nutzer (Randzonen über dem aktiven Chat).
