@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T15:26:00Z",
+  "updated": "2026-12-25T15:28:00Z",
   "state": "arbeitet",
   "doing": "prüft den App-Rahmen mit #351 auf dieser Maschine",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -230,7 +230,7 @@
       "severity": "P1",
       "title": "catalog.list löst ohne Stufe eine Anfrage an den Nutzer aus",
       "owner": "umbau",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "PLAN79-7",
