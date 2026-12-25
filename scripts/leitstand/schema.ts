@@ -11,6 +11,8 @@ import { limitsSchema } from './prozess-schwellen.ts'
 const TIME = 'Zeitpunkt wie 2026-01-05T10:30:00Z'
 const COUNT = 'ganze Zahl ab 0'
 const FREE = '„frei“ oder „nicht frei“'
+const SHARE = 'Prozent von 1 bis 100'
+const SUM = 'Zahl über 0'
 const COMMIT = 'Commit mit mindestens sieben Hexzeichen'
 
 const text = v.string('Text')
@@ -167,6 +169,10 @@ export const runSchema = object({
   pace: v.nullish(v.picklist(PACES, PACES.map((one) => `„${one}“`).join(' oder '))),
   staleHours: v.nullish(v.pipe(v.number('Zahl ab 0'), v.minValue(0, 'Zahl ab 0'))),
   maxUnreviewed: v.nullish(count),
+  /** Ab so viel Prozent der Woche des Abos beginnt nichts Neues; ohne Angabe gilt die Vorgabe in `kontingent-sicht.ts`. */
+  quotaLimit: v.nullish(v.pipe(v.number(SHARE), v.minValue(1, SHARE), v.maxValue(100, SHARE))),
+  /** Vereinbarte Kosten in US-Dollar: Ab drei Vierteln beginnt nichts Neues, bei der ganzen Summe hält alles an. */
+  costLimit: v.nullish(v.pipe(v.number(SUM), v.finite(SUM), v.gtValue(0, SUM))),
   /** Geänderte Schwellen der Prozessgesundheit; ohne sie gilt die Tabelle in `prozess-schwellen.ts`. */
   processLimits: v.nullish(limitsSchema),
   departments: list(entry),
@@ -187,10 +193,13 @@ export type Entry = v.InferOutput<typeof entry>
 export type DepartmentFile = v.InferOutput<typeof undatedSchema>
 
 /** Ein Fachbereich, wie der Leitstand ihn zeigt: seine Datei oder das, was sie unlesbar macht. */
-export type Department = { id: string; title: string; warnings?: string[] } & (
-  | ({ problem?: undefined } & DepartmentFile)
-  | { problem: string }
-)
+export type Department = {
+  id: string
+  title: string
+  warnings?: string[]
+  /** In seiner Datei ist ein Befund nicht ganz zu lesen: Er könnte schwer sein. */
+  hidesFindings?: boolean
+} & (({ problem?: undefined } & DepartmentFile) | { problem: string })
 
 const kindOf = (value: unknown): string => {
   if (value === undefined || value === null) return 'nichts'

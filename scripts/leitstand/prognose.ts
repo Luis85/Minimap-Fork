@@ -17,7 +17,11 @@ export interface Span {
 export type NoForecast = 'stale' | 'expired' | 'mixed' | 'one-measurement' | 'too-short' | 'no-reset'
 
 export type Forecast =
-  | { reason: NoForecast }
+  | {
+      reason: NoForecast
+      /** Bis zur letzten Messung reichte es nicht; ohne eine neuere gilt das weiter. */
+      before?: 'runs-out'
+    }
   /** Nichts mehr übrig, bis es sich zurücksetzt; bei `used` unter 100 lehnt der Anbieter schon vorher ab. */
   | { outcome: 'empty' }
   | {
@@ -53,6 +57,20 @@ export type Reach =
       windows?: Span
     }
 
+/** Wie es um die Grenze steht, ab der nichts Neues beginnt. */
+interface QuotaLimit {
+  /** In Prozent des Fensters. */
+  share: number
+  /**
+   * `reached`: schon erreicht; `ahead`: auch beim langsameren Tempo vor dem Zurücksetzen; `possible`: nur beim schnelleren;
+   * `clear`: bis zum Zurücksetzen nicht; `unknown`: ohne Prognose nicht zu sagen; `unmeasured`: Seit dem Zurücksetzen hat niemand
+   * gemessen.
+   */
+  state: 'reached' | 'ahead' | 'possible' | 'clear' | 'unknown' | 'unmeasured'
+  /** Wann sie frühestens erreicht ist, auf Minuten abgerundet; nur bei `ahead` und `possible`. */
+  from?: string
+}
+
 /** Stand und Prognose eines Fensters eines Abos. */
 export interface QuotaState {
   account: string
@@ -68,6 +86,8 @@ export interface QuotaState {
   dropped: boolean
   forecast: Forecast
   reach: Reach
+  /** Nur bei Fenstern einer Woche. */
+  limit?: QuotaLimit
 }
 
 interface Work {
@@ -77,7 +97,11 @@ interface Work {
   built: readonly string[]
   /** Noch offene Tickets; ohne die Zahl fehlen die vollen Fenster. */
   open?: number
+  /** Ab so viel Prozent der Woche beginnt nichts Neues. */
+  weekLimit?: number
 }
+
+const WEEK = 10_080
 
 /** Älter gilt eine Messung als veraltet; zugleich die Länge des jüngsten Tempos. */
 const RECENT = 2 * HOUR
@@ -134,35 +158,46 @@ const emptyAt = (last: Measurement, rest: number, rate: number): number | undefi
 
 const onMinute = (moment: number, round: (value: number) => number): string => isoOf(round(moment / MINUTE) * MINUTE)
 
-function projected(stretch: Stretch, resets: number): Forecast {
+/** Das langsamere und das schnellere Tempo, aus allen Messungen und den jüngsten. */
+function paces({ overall, recent }: { overall: Span; recent: Span | { reason: string } }) {
+  const other = 'from' in recent ? recent : overall
+  return { slow: Math.min(overall.from, other.from), fast: Math.max(overall.to, other.to) }
+}
+
+function projected(stretch: Stretch, resets: number): Exclude<Forecast, { reason: NoForecast }> {
   const { last } = stretch
   const overall = pace(stretch)
   const recent = recentPace(stretch)
-  const other = 'from' in recent ? recent : overall
-  const slow = Math.min(overall.from, other.from)
-  const fast = Math.max(overall.to, other.to)
+  const { slow, fast } = paces({ overall, recent })
   const hours = (resets - atOf(last)) / HOUR
   const least = Math.max(last.used, last.used - ROUNDING + slow * hours)
   const most = last.used + above(last) + fast * hours
   const until = (moment: number) => ({ measured: length(stretch) / HOUR, ahead: (moment - atOf(last)) / HOUR })
-  const paces = { overall, recent, hours: until(resets) }
+  const base = { overall, recent, hours: until(resets) }
   if (most < 100) {
     // „Reicht“ und „100 %“ widersprächen sich.
-    return { outcome: 'lasts', ...paces, atReset: { from: down(least), to: Math.min(99, up(most)) } }
+    return { outcome: 'lasts', ...base, atReset: { from: down(least), to: Math.min(99, up(most)) } }
   }
   const from = onMinute(emptyAt(last, 100 - last.used - above(last), fast) ?? resets, down)
-  if (least < 100) return { outcome: 'may-run-out', ...paces, atReset: { from: down(least), to: 100 }, empty: { from } }
+  if (least < 100) return { outcome: 'may-run-out', ...base, atReset: { from: down(least), to: 100 }, empty: { from } }
   const to = onMinute(emptyAt(last, 100 - last.used + ROUNDING, slow) ?? resets, up)
   return {
     outcome: 'runs-out',
-    ...paces,
+    ...base,
     hours: until(Date.parse(to)),
     atReset: { from: 100, to: 100 },
     empty: { from, to }
   }
 }
 
-/** Was jede Fortschreibung verbietet, auch wenn das Kontingent leer war. */
+/**
+ * Ob sich das Fenster seit der letzten Messung zurückgesetzt hat. Nennt die Quelle keinen Zeitpunkt, ist es spätestens nach
+ * seiner ganzen Länge geschehen.
+ */
+const isOver = (last: Measurement, now: number): boolean =>
+  now >= (last.resets ? Date.parse(last.resets) : atOf(last) + last.minutes * MINUTE)
+
+/** Was jede Fortschreibung verbietet. */
 function outdated(last: Measurement, now: number): 'expired' | 'stale' | undefined {
   if (last.resets && now >= Date.parse(last.resets)) return 'expired'
   return now - atOf(last) > RECENT ? 'stale' : undefined
@@ -189,13 +224,42 @@ function isMixed(periods: readonly (readonly Measurement[])[]): boolean {
 
 function forecastOf(stretch: Stretch, mixed: boolean, now: number): Forecast {
   const { last } = stretch
+  // Leer bleibt leer, bis es sich zurücksetzt: Dann misst oft niemand mehr, und das Schweigen wäre sonst Entwarnung.
+  if (isEmpty(last) && !isOver(last, now)) return { outcome: 'empty' }
   const old = outdated(last, now)
-  if (old) return { reason: old }
-  if (isEmpty(last)) return { outcome: 'empty' }
-  if (mixed) return { reason: 'mixed' }
+  if (old === 'expired') return { reason: old }
+  const known = mixed ? { reason: 'mixed' as const } : fromPace(stretch)
+  if (!old) return known
+  return { reason: old, ...('outcome' in known && known.outcome === 'runs-out' && { before: known.outcome }) }
+}
+
+function fromPace(stretch: Stretch): Forecast {
+  const { last } = stretch
   const few = tooFew(stretch)
   if (few) return { reason: few }
   return last.resets ? projected(stretch, Date.parse(last.resets)) : { reason: 'no-reset' }
+}
+
+/**
+ * Wie das Fenster zur Grenze steht. Verbrauch fällt nicht: Einmal erreicht, gilt sie bis zum Zurücksetzen, auch ohne neue Messung.
+ * Ebenso eine Warnung: Dass niemand mehr misst, entkräftet sie nicht. Nur „bis dahin nicht“ gilt bei alter Messung nicht mehr.
+ */
+function limitOf(stretch: Stretch, mixed: boolean, share: number, now: number): QuotaLimit {
+  const { last } = stretch
+  if (isOver(last, now)) return { share, state: 'unmeasured' }
+  if (last.used >= share || isEmpty(last)) return { share, state: 'reached' }
+  const forecast = fromPace(stretch)
+  if (mixed || !('atReset' in forecast)) return { share, state: 'unknown' }
+  const limit = aheadOf(last, forecast, share)
+  return limit.state === 'clear' && outdated(last, now) ? { share, state: 'unknown' } : limit
+}
+
+/** Ob und wann die Prognose die Grenze vor dem Zurücksetzen erreicht. */
+function aheadOf(last: Measurement, forecast: ReturnType<typeof projected>, share: number): QuotaLimit {
+  if (!('atReset' in forecast) || forecast.atReset.to < share) return { share, state: 'clear' }
+  const { atReset } = forecast
+  const first = emptyAt(last, Math.max(0, share - last.used - above(last)), paces(forecast).fast) ?? atOf(last)
+  return { share, state: atReset.from >= share ? 'ahead' : 'possible', from: onMinute(first, down) }
 }
 
 function leftOf(last: Measurement, perTicket: Span): { from: number; to?: number } {
@@ -245,6 +309,8 @@ function stateOf(all: readonly Measurement[], work: Work): QuotaState[] {
   const [first, last] = [current[0], current.at(-1)]
   if (!first || !last) return []
   const stretch = { all: current, first, last }
+  const forecast = forecastOf(stretch, mixed, work.now)
+  const { weekLimit } = work
   return [
     {
       account: last.account,
@@ -256,8 +322,9 @@ function stateOf(all: readonly Measurement[], work: Work): QuotaState[] {
       overage: last.overage === true,
       basis: { count: current.length, from: first.at, to: last.at },
       dropped: stretches.length > 1,
-      forecast: forecastOf(stretch, mixed, work.now),
-      reach: reachOf(stretch, mixed, work)
+      forecast,
+      reach: reachOf(stretch, mixed, work),
+      ...(weekLimit !== undefined && last.minutes === WEEK && { limit: limitOf(stretch, mixed, weekLimit, work.now) })
     }
   ]
 }

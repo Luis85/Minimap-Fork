@@ -28,6 +28,9 @@ export type Doubt =
   /** Kein Fachbereich schreibt eine eigene Datei. */
   | 'none-reporting'
   | 'unreadable-report'
+  /** Zu sehen ist nichts, aber nicht jede Laufdatei ist zu lesen: Dort könnte es stehen. */
+  | 'missing-source'
+  | 'future-report'
 
 export interface Metric {
   id: MetricId
@@ -66,6 +69,10 @@ function waited({ waiting }: Spot, limit: Limit, { now, start }: Facts): Said {
   return { word: 'noch keine Aussage', doubt: start === undefined ? 'no-history' : 'before-start' }
 }
 
+/** Ohne Quelle keine Null: Fehlt eine Laufdatei, ist „es wartet nichts“ nur ungesehen. */
+const sourced = (said: Said, isMissing: boolean): Said =>
+  isMissing && said.empty ? { word: 'noch keine Aussage', doubt: 'missing-source' } : said
+
 /** Das schlechteste Wort; „läuft“ nur, wenn alle es sagen. */
 function together(...said: Said[]): Said {
   const word = worst(said.map((one) => one.word))
@@ -83,27 +90,37 @@ function voices({ departments, limits, staleHours }: Facts): Said {
   const said = departments.flatMap((one): Said[] => {
     if (one.kind === 'reports') return [{ word: wordAbove(one.age / HOUR, limit) }]
     if (one.kind === 'unreadable') return [{ word: 'noch keine Aussage', doubt: 'unreadable-report' }]
+    if (one.kind === 'misdated') return [{ word: 'noch keine Aussage', doubt: 'future-report' }]
     return one.kind === 'rests' ? [{ word: 'läuft' }] : []
   })
   return said.length ? together(...said) : { word: 'noch keine Aussage', doubt: 'none-reporting' }
 }
 
-function rounds({ rework, limits, start }: Facts): Said {
+function rounds({ rework, limits, start, missing }: Facts): Said {
   if (start === undefined) return { word: 'noch keine Aussage', doubt: 'no-history' }
+  if (missing.files && !rework.rounds) return { word: 'noch keine Aussage', doubt: 'missing-source' }
   return { word: wordFor(rework.most?.held ?? 0, limits.rework) }
 }
 
 /** Alle Kennzahlen in der Reihenfolge, in der die Seite sie zeigt; die erste ist das Warten auf den Nutzer. */
 export function metricsOf(facts: Facts): Metrics {
-  const { waits, limits, findings, lead, maxUnreviewed } = facts
+  const { waits, limits, findings, lead, maxUnreviewed, missing } = facts
   const { length } = waits.review.waiting
   const load = { word: wordAbove(length, times(limits.load, maxUnreviewed)), empty: !length }
-  const flow = (id: MetricId, said: Said): Metric => ({ id, flow: true, ...said })
+  const flow = (id: MetricId, said: Said, isMissing = missing.files): Metric => ({
+    id,
+    flow: true,
+    ...sourced(said, isMissing)
+  })
   const beside = (id: MetricId, said: Said): Metric => ({ id, flow: false, ...said })
   return [
     flow('user', waited(waits.user, limits.user, facts)),
     flow('review', together(load, waited(waits.review, limits.review, facts))),
-    flow('severe', together(waited(findings.p0, limits.p0, facts), waited(findings.p1, limits.p1, facts))),
+    flow(
+      'severe',
+      together(waited(findings.p0, limits.p0, facts), waited(findings.p1, limits.p1, facts)),
+      missing.findings
+    ),
     beside('rework', rounds(facts)),
     beside('lead', middle(lead.checked, limits.lead)),
     beside('departments', voices(facts)),
@@ -112,7 +129,7 @@ export function metricsOf(facts: Facts): Metrics {
     flow('release', waited(waits.release, limits.release, facts)),
     flow('transfer', waited(waits.transfer, limits.transfer, facts)),
     beside('released', middle(lead.released, limits.released)),
-    beside('recheck', waited(findings.delivered, limits.recheck, facts))
+    beside('recheck', sourced(waited(findings.delivered, limits.recheck, facts), missing.findings))
   ]
 }
 

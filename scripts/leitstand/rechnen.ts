@@ -2,13 +2,13 @@
 import { maskText } from '../../src/shared/util/mask-secrets.ts'
 import { findingsOf, findingWarnings, holding, severe } from './befunde.ts'
 import { STAGES, type Stage, type Status, TEXT } from './beschriftung.ts'
-import { misnamedInRun } from './feldnamen.ts'
+import { hidesFindings, misnamedInRun } from './feldnamen.ts'
 import { holdsUp, type QuestionView, questionsOf } from './fragen.ts'
 import { costsByDepartment, quotaView, type QuotaView } from './kontingent-sicht.ts'
 import { computedSentences } from './kurzfassung.ts'
 import type { Cut, Department, DepartmentFile, Finding, Pack, Run, Strand } from './schema.ts'
 import { grouped, joined } from './vereinen.ts'
-import { byText, HOUR } from './zahlen.ts'
+import { byText, HOUR, isAhead } from './zahlen.ts'
 
 const STALE_HOURS = 2
 const MAX_UNREVIEWED = 4
@@ -117,10 +117,13 @@ interface Situation {
   now: number
   behind: readonly Distance[]
   shallow: boolean
+  quota: QuotaView
 }
 
+const isFuture = (updated: string | null | undefined, now: number): boolean => isAhead(Date.parse(updated ?? ''), now)
+/** Eine Uhrzeit aus der Zukunft belegt nicht, dass etwas frisch ist. */
 const isStale = (run: Run, updated: string | null | undefined, now: number): boolean =>
-  !(Date.parse(updated ?? '') >= now - (run.staleHours ?? STALE_HOURS) * HOUR)
+  isFuture(updated, now) || !(Date.parse(updated ?? '') >= now - (run.staleHours ?? STALE_HOURS) * HOUR)
 const same = (text: string): Warning => ({ text, printed: text })
 
 function departmentWarnings({ run, departments, now }: Situation): Warning[] {
@@ -129,13 +132,15 @@ function departmentWarnings({ run, departments, now }: Situation): Warning[] {
   const mayRest = ({ state }: WithFile): boolean =>
     state === 'fertig' || (state === 'angehalten' && run.pace !== 'weiter')
   const silent = files.filter((one) => !mayRest(one) && one.updated && isStale(run, one.updated, now))
-  const hours = (updated: string | null | undefined): number => Math.floor((now - Date.parse(updated ?? '')) / HOUR)
+  const { silent: since, ahead } = TEXT.warnings
+  const age = (updated: string | null | undefined): string =>
+    isFuture(updated, now) ? ahead : since(Math.floor((now - Date.parse(updated ?? '')) / HOUR))
   return [
     ...departments
       .filter((one) => !readable(one))
       .map(({ title, problem }) => ({ text: `${title}: ${problem ?? ''}`, printed: `${title}: ${TEXT.print.unread}` })),
     ...departments.flatMap(({ title, warnings = [] }) => warnings.map((warning) => ({ text: `${title}: ${warning}` }))),
-    ...silent.map((one) => same(`${one.title}: ${TEXT.warnings.silent(hours(one.updated))}`))
+    ...silent.map((one) => same(`${one.title}: ${age(one.updated)}`))
   ]
 }
 
@@ -157,8 +162,8 @@ function answerWarnings({ relay, borrowed }: Situation['questions']): Warning[] 
 }
 
 function warningsOf(situation: Situation): Warning[] {
-  const { run, departments, found, packages, questions, lost, now, behind, shallow } = situation
-  const { summary, clash, waiting, waitingPrinted } = TEXT.warnings
+  const { run, departments, found, packages, questions, lost, now, behind, shallow, quota } = situation
+  const { summary, summaryAhead, clash, waiting, waitingPrinted } = TEXT.warnings
   const idsOf = (items: readonly { id: string }[]) => new Set(items.map(({ id }) => id))
   const { length: unreviewed } = packages.filter(
     (p) => p.stage === 'gebaut' && !(p.review?.verdict && !outdated(p.review, p.commit))
@@ -166,13 +171,16 @@ function warningsOf(situation: Situation): Warning[] {
   return [
     ...misnamedInRun(run).map((text) => ({ text })),
     ...departmentWarnings(situation),
-    ...(isStale(run, run.summary?.updated, now) ? [{ text: summary }] : []),
+    ...(isStale(run, run.summary?.updated, now)
+      ? [{ text: isFuture(run.summary?.updated, now) ? summaryAhead : summary }]
+      : []),
     ...questions.clashes.map((id) => ({ text: clash(id) })),
     ...answerWarnings(questions),
     ...findingWarnings(found, idsOf(departments), idsOf(packages)),
     ...(unreviewed > (run.maxUnreviewed ?? MAX_UNREVIEWED)
       ? [{ text: waiting(unreviewed), printed: waitingPrinted(unreviewed) }]
       : []),
+    ...quota.warnings.map(same),
     ...behindWarnings(behind),
     ...(shallow ? [{ text: TEXT.warnings.shallow }] : []),
     ...lost.map((text) => ({ text }))
@@ -206,7 +214,7 @@ const sums = (parts: readonly Tally[]): Tally => {
 function milestoneAt(key: string, place: number, milestones: readonly Milestone[]): number {
   const byId = milestones.findIndex(({ id }) => id === key)
   if (byId >= 0) return byId
-  const number = /(\d+)$/.exec(key)?.[1]
+  const number = /(?<!\d)(\d+)$/.exec(key)?.[1]
   return number === undefined ? place : Number(number) - 1
 }
 
@@ -276,10 +284,23 @@ function heavyOf(run: Run, findings: readonly Finding[]): string[] {
   return heavy.length > named.length ? [...named, TEXT.warnings.moreStuck(heavy.length - named.length)] : named
 }
 
-/** Ohne die Datei eines Fachbereichs fehlen auch seine Befunde; „hakt nirgends“ wäre dann nur ungesehen. */
+/**
+ * Ohne die Datei eines Fachbereichs fehlen auch seine Befunde; „hakt nirgends“ wäre dann nur ungesehen. Dasselbe gilt für einen
+ * Befund, dessen Schwere sich nicht lesen lässt.
+ */
 function stuckOf(run: Run, findings: readonly Finding[], departments: readonly Department[]): string[] {
   const unread = departments.flatMap((one) => (readable(one) ? [] : [one.title]))
-  return [...heavyOf(run, findings), ...(unread.length ? [TEXT.computed.unread(unread)] : [])]
+  const { length: unrated } = findings.filter((one) => holding(one) && !severe(one))
+  const hidden = [
+    ...(hidesFindings(run) ? [TEXT.lead] : []),
+    ...departments.flatMap((one) => (one.hidesFindings ? [one.title] : []))
+  ]
+  return [
+    ...heavyOf(run, findings),
+    ...(unrated ? [TEXT.computed.unrated(unrated)] : []),
+    ...(hidden.length ? [TEXT.computed.hidden(hidden)] : []),
+    ...(unread.length ? [TEXT.computed.unread(unread)] : [])
+  ]
 }
 
 /** Zugangsdaten verlassen die Laufdateien nicht, egal wer sie hineingeschrieben hat. */
@@ -352,7 +373,7 @@ export function overview(run: Run, departments: readonly Department[], { now, be
   const { progress, lost } = progressOf(run, departments)
   const quota = quotaView(run, now, progress)
   const costs = costsByDepartment((run.quota?.costs ?? []).filter(({ at }) => Date.parse(at) <= now))
-  const warnings = warningsOf({ run, departments, found, packages, questions, lost, now, behind, shallow })
+  const warnings = warningsOf({ run, departments, found, packages, questions, lost, now, behind, shallow, quota })
   return safe({
     title: run.title,
     goal: run.goal ?? '',

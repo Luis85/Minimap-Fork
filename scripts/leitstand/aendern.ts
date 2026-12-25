@@ -423,6 +423,12 @@ export const CHANGES: Readonly<Record<string, Change>> = {
       tempo: { key: 'pace', label: 'Tempo', oneOf: PACES },
       'veraltet-nach': { key: 'staleHours', label: 'Stunden bis zur Warnung vor altem Stand', type: 'number' },
       ungeprueft: { key: 'maxUnreviewed', label: 'so viele Pakete dürfen auf Prüfung warten', type: 'number' },
+      wochengrenze: {
+        key: 'quotaLimit',
+        label: 'Prozent der Woche des Abos, ab denen nichts Neues beginnt',
+        type: 'number'
+      },
+      kostengrenze: { key: 'costLimit', label: 'vereinbarte Kosten in US-Dollar', type: 'number' },
       schwellen: {
         key: 'processLimits',
         label: 'Schwellen der Prozessgesundheit',

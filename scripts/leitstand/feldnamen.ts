@@ -72,24 +72,43 @@ const holdsSomething = (value: unknown): boolean =>
 /** Sätze und Zahlen unter einem fremden Namen sind bei der Datei selbst erlaubt; eine Liste ist dort immer eine Liste. */
 const holdsList = (value: unknown): boolean => typeof value === 'object' && holdsSomething(value)
 
-function misnamed(
+type Fields = Readonly<Record<string, readonly string[]>>
+
+/** Die falsch benannten Felder mit dem, was wohl gemeint ist. */
+function meantIn(
   holder: unknown,
-  fields: Readonly<Record<string, readonly string[]>>,
-  place: string,
-  counts = holdsList
-): string[] {
+  fields: Fields,
+  counts: (value: unknown) => boolean
+): { key: string; meant: string }[] {
   return Object.entries(asObject(holder)).flatMap(([key, value]) => {
     if (Object.hasOwn(fields, key) || !counts(value)) return []
     const word = key.toLowerCase()
     const meant = Object.keys(fields).find((name) => fields[name]?.includes(word) || isNear(word, name.toLowerCase()))
-    return meant ? [TEXT.warnings.misnamed(`${place}${key}`, meant)] : []
+    return meant ? [{ key, meant }] : []
   })
+}
+
+const misnamed = (holder: unknown, fields: Fields, place: string, counts = holdsList): string[] =>
+  meantIn(holder, fields, counts).map(({ key, meant }) => TEXT.warnings.misnamed(`${place}${key}`, meant))
+
+/**
+ * Ob wegen eines falschen Namens ein schwerer Befund nicht zählen könnte: die ganze Liste, oder an einem Befund ohne lesbare
+ * Schwere gerade das Feld, das ihn schwer macht.
+ */
+export function hidesFindings(json: unknown): boolean {
+  const { findings } = asObject(json)
+  const isHidden = (one: unknown): boolean =>
+    !asObject(one)['severity'] &&
+    !asObject(one)['title'] &&
+    meantIn(one, FINDING, holdsSomething).some(({ meant }) => meant === 'severity' || meant === 'title')
+  const list = meantIn(json, { findings: DEPARTMENT.findings }, holdsList)
+  return list.length > 0 || (Array.isArray(findings) && findings.some(isHidden))
 }
 
 /** In den Befunden und Fragen einer Datei; was keine Liste ist, meldet schon das Schema. */
 function misnamedInItems(holder: unknown, file: string): string[] {
   const { findings, questions } = asObject(holder)
-  const inside = (list: unknown, name: string, fields: Readonly<Record<string, readonly string[]>>): string[] =>
+  const inside = (list: unknown, name: string, fields: Fields): string[] =>
     Array.isArray(list)
       ? list.flatMap((one, at) => misnamed(one, fields, `${file}: ${name}[${at}].`, holdsSomething))
       : []

@@ -34,9 +34,9 @@ function key(bars: readonly QuotaBar[], words: Words): string {
 
 export function quotaBlock({ windows, note }: QuotaView, print: boolean, words: Words): string {
   if (!windows.length) return ''
-  const one = ({ title, verdict, figures, forecast, need, bar }: QuotaView['windows'][number]): string =>
+  const one = ({ title, verdict, figures, forecast, limit, need, bar }: QuotaView['windows'][number]): string =>
     `<div class="window"><h4>${esc(title)}</h4><p class="verdict"><strong>${esc(verdict)}</strong> ${esc(need)}</p>
-${gauge(title, bar, bar.from !== undefined, words)}<p>${esc(figures)} ${esc(forecast)}</p></div>`
+${gauge(title, bar, bar.from !== undefined, words)}<p>${esc(figures)} ${esc(forecast)}${limit ? ` ${esc(limit)}` : ''}</p></div>`
   return `<div class="quota"><h3>${esc(words.title)}</h3>${each(windows, one)}
 ${key(
   windows.map(({ bar }) => bar),
@@ -55,8 +55,8 @@ export const quotaAppendix = ({ windows, note }: QuotaView, words: Words): strin
 
 /** Dieselben Sätze für das Terminal. */
 export const quotaLines = ({ windows, note, sentence }: QuotaView): string[] => [
-  ...windows.flatMap(({ title, verdict, figures, forecast, basis, reach, need }) => [
-    `- ${title}: ${figures} ${forecast}`,
+  ...windows.flatMap(({ title, verdict, figures, forecast, limit, basis, reach, need }) => [
+    `- ${[`${title}: ${figures}`, forecast, limit].filter(Boolean).join(' ')}`,
     ...[[verdict, need].filter(Boolean).join(' '), reach, basis].flatMap((line) => (line ? [`  ${line}`] : []))
   ]),
   ...(windows.length ? [note.page] : []),

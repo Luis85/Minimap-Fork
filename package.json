@@ -22,6 +22,7 @@
     "wertstrom:spur": "node scripts/dev/wertstrom.mjs",
     "ueberblick": "node scripts/dev/ueberblick.mjs",
     "leitstand": "node scripts/dev/leitstand.mjs",
+    "factory": "node scripts/factory/factory.mjs",
     "workflows": "node scripts/dev/workflows.mjs",
     "worktree:add": "node scripts/dev/worktree.mjs add",
     "worktree:list": "node scripts/dev/worktree.mjs list",
