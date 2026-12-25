@@ -151,6 +151,21 @@ export const mcpServer: McpServerMessages = {
       'operation-failed': 'failed',
       'no-window': 'no window',
       'window-hidden': 'window hidden',
+      'unknown-source': 'unknown source',
+      'unknown-event': 'unknown event',
+      'invalid-filter': 'invalid filter',
+      'invalid-inputs': 'invalid mapping',
+      'missing-inputs': 'input missing',
+      'invalid-pull-options': 'option does not fit the event',
+      'invalid-workflow': 'invalid workflow',
+      'not-unattended': 'does not start unattended',
+      'could-loop': 'could trigger itself',
+      sensitive: 'contains a secret',
+      'invalid-name': 'name not possible',
+      'name-taken': 'name already taken',
+      'too-many-proposals': 'too many proposals',
+      'proposal-too-large': 'proposal too large',
+      'not-own': 'proposal of another agent',
       'capture-failed': 'capture failed'
     }
   }

@@ -70,6 +70,8 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       agentApiAccess: {},
       interactionsDefault: false,
       interactionsSkill: false,
+      pullRequestsAtOnce: 3,
+      pullRequestsInterval: 5,
       ollamaPort: 11434,
       ollamaModel: null,
       ollamaFolderModels: {},

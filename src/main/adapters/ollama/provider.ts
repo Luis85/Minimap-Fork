@@ -102,10 +102,10 @@ export function ollamaProvider({ api, installed, chat, turns }: OllamaDeps) {
       const listed = found.value.map((model) => ({ id: model.name, efforts: [], defaultEffort: null }))
       return { value: { version: state.version, models: listed, profiles: [], features: {} } }
     }
-    // „Denken“ (G20) als Aufwand `high`, nur bei Modellen mit `thinking`; aus ist die Vorgabe.
+    // „Denken“ (G20) als Aufwand `high`, nur bei Modellen, die mit und ohne können; aus ist die Vorgabe.
     const listed = found.value.map((model) => ({
       id: model.name,
-      efforts: model.thinking ? ['high'] : [],
+      efforts: model.thinking && !model.thinksAlways ? ['high'] : [],
       defaultEffort: null
     }))
     return { value: { version: state.version, models: listed, profiles: offeredProfiles(OLLAMA_PROFILES), features } }

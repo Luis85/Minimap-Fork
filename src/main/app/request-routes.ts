@@ -76,6 +76,7 @@ export function routeRequests(built: Built): void {
     sandboxes: window.sandboxes.routes,
     agentAccess: window.agentApi.agentAccess,
     clientTokens: window.agentApi.clientTokens,
+    connectProposals: window.agentApi.connectProposals,
     agentDoor: window.agentApi.agentDoor,
     ...(parts.imports && { imports: own(createImports(parts.imports(direct.appFiles.file('outside-file-sync')))) }),
     automaticReview: own(

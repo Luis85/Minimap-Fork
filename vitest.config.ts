@@ -94,7 +94,8 @@ const ioSuites = [
   'workflow/import-existing',
   'workflow/templates',
   'workflows/monitor/wertstrom',
-  'workflows/project-workflows'
+  'workflows/project-workflows',
+  'workflows/pull-workspace.real-git'
 ].map((suite) => `tests/unit/${suite.startsWith('scripts/') ? '' : 'main/'}${suite}.test.ts`)
 
 // Ohne MINIMAP_TEST_WORKERS lokal höchstens die Hälfte der Kerne (infrastructure/24): Mit der Vorgabe von Vitest (alle Kerne
