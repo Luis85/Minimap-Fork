@@ -105,6 +105,11 @@ defineExpose({ settle })
   transform: translateY(-50%);
 }
 
+/* Im Fluss statt darüber: Der Dialog ist niedrig und schnitte die Liste ab, so wächst er mit. */
+.combobox-results {
+  position: static;
+}
+
 [role='option'] {
   border-radius: var(--radius-s);
   cursor: pointer;
