@@ -80,6 +80,20 @@ export const personalTargetSchema = v.object({
   username: v.string(),
   sync: v.picklist(['current', 'advanced', 'ahead', 'diverged', 'dirty', 'busy'])
 })
+/** Was die Labels der Plattform sagen, und was ein PR von dort erst durch einen lokalen Datensatz bekommt. */
+export function fromPlatform(labels: readonly string[]) {
+  return {
+    stage: prStages.find((stage) => labels.includes('stage:' + stage)) ?? null,
+    blockers: labels.includes('blocked') ? ['blocked'] : [],
+    contextId: null,
+    worktree: null,
+    tickets: [],
+    favorite: false,
+    notes: [],
+    approval: null,
+    local: false
+  } satisfies Partial<PullRequest>
+}
 export type PersonalTarget = v.InferOutput<typeof personalTargetSchema>
 export const prSnapshotSchema = v.object({
   items: v.array(pullRequestSchema),
@@ -156,6 +170,12 @@ export const prInspectionSchema = v.object({
   remoteProblem: v.exactOptional(remoteProblems)
 })
 export type PrInspection = v.InferOutput<typeof prInspectionSchema>
+/** Fehlt die Plattform oder weicht sie ab, bleibt der lokale Vergleich sichtbar und nennt den Grund. */
+export function onlyLocal(problem: PrReason | 'differs', local?: PrInspection): PrResult<PrInspection> {
+  if (local && problem !== 'cancelled')
+    return { value: { ...local, remoteProblem: v.is(remoteProblems, problem) ? problem : 'unavailable' } }
+  return { reason: problem === 'differs' ? 'stale' : problem }
+}
 
 const short = v.pipe(v.string(), v.nonEmpty(), v.maxLength(512))
 const text = v.pipe(v.string(), v.maxLength(100000))

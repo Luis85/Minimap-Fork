@@ -3,7 +3,7 @@
  * nicht oder unvollständig nennt, gilt nie als bestanden: `complete` ist dann `false`.
  */
 import type { PlatformCheck } from '../../shared/pr-checks'
-import type { AzureConnection } from '../../shared/azure-devops/connection'
+import type { AzureOrigin } from '../../shared/azure-devops/origin'
 import {
   POLICIES_AT_ONCE,
   RUNS_AT_ONCE,
@@ -110,28 +110,31 @@ const whole = (answer: AzureAnswer<unknown[]>, limit = Infinity): boolean =>
 
 export async function readChecks(
   azure: AzureDevOps,
-  connection: AzureConnection,
-  repository: string,
+  origin: AzureOrigin,
   pr: AzurePullRequest,
   signal: AbortSignal
 ): Promise<AzureChecks> {
-  const [policies, runs, statuses] = await Promise.all([
-    azure.pullRequestPolicies(connection, pr.number, signal),
-    azure.pullRequestRuns(connection, pr.number, signal),
-    azure.pullRequestStatuses(connection, repository, pr.number, signal)
+  /** Die Nummer des letzten Pushs ist nur zu lesen, wenn ein Status eine nennt. */
+  async function external() {
+    const statuses = await azure.pullRequestStatuses(origin, origin.repository, pr.number, signal)
+    const bound = rowsOf(statuses).some(({ iteration }) => iteration !== undefined)
+    const iteration = bound
+      ? await azure.pullRequestIteration(origin, origin.repository, pr.number, signal)
+      : { value: null }
+    return { statuses, iteration }
+  }
+  const [{ statuses, iteration }, policies, runs] = await Promise.all([
+    external(),
+    azure.pullRequestPolicies(origin, pr.number, signal),
+    azure.pullRequestRuns(origin, pr.number, signal)
   ])
-  const external = rowsOf(statuses)
-  const bound = external.some(({ iteration }) => iteration !== undefined)
-  const iteration = bound
-    ? await azure.pullRequestIteration(connection, repository, pr.number, signal)
-    : { value: null }
   // Die Nummer eines PRs kann in einem anderen Repository noch einmal vorkommen, etwa bei Pipelines für GitHub.
   const own = rowsOf(runs).filter(
     ({ repositoryId }) => !repositoryId || !pr.repositoryId || repositoryId === pr.repositoryId
   )
   const items = [
     ...withPolicies(rowsOf(policies), pipelinesOf(own, pr.mergeCommit)),
-    ...statusChecks(external, 'value' in iteration ? iteration.value : undefined)
+    ...statusChecks(rowsOf(statuses), 'value' in iteration ? iteration.value : undefined)
   ]
   const complete =
     whole(policies, POLICIES_AT_ONCE) && whole(runs, RUNS_AT_ONCE) && whole(statuses) && 'value' in iteration

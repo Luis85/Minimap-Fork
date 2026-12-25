@@ -26,7 +26,16 @@ import { readChecks } from './pull-request-checks'
 import { createInteractions } from './pull-request-interactions'
 import { merge } from './pull-request-merging'
 import { publish } from './pull-request-publishing'
-import { accountName, baseOf, belongs, loginOf, refused, shownPullRequest, type Answer } from './pull-request-shape'
+import {
+  accountName,
+  baseOf,
+  belongs,
+  loginOf,
+  ownPullRequest,
+  refused,
+  shownPullRequest,
+  type Answer
+} from './pull-request-shape'
 
 /** So viele abgeschlossene und verworfene PRs stehen in der Liste. */
 const CLOSED_LIMIT = 200
@@ -120,11 +129,15 @@ export function createAzurePullRequests(parts: Parts) {
     })
 
   /** Was außerhalb des schreibenden Aufrufs wirft, hat nichts geschrieben; der fängt seine Fehler selbst. */
-  const changing = async <T>(work: () => Promise<T>): Promise<T | { reason: 'unavailable' }> => {
+  async function writing<T>(
+    environment: AbsolutePath,
+    call: string,
+    work: (origin: AzureOrigin, signal: AbortSignal) => Promise<T>
+  ) {
     try {
-      return await work()
+      return await started(environment, call, work)
     } catch {
-      return { reason: 'unavailable' }
+      return { reason: 'unavailable' as const }
     }
   }
 
@@ -175,14 +188,16 @@ export function createAzurePullRequests(parts: Parts) {
   }
 
   async function inspect(origin: AzureOrigin, number: number, signal: AbortSignal) {
-    const row = await azure.pullRequest(origin, number, signal)
-    if ('reason' in row) return refused(row.reason)
-    if (!belongs(row.value, origin)) return { reason: 'not-found-or-denied' as const }
-    const [base, threads, account, checks] = await Promise.all([
-      baseOf(azure, origin, row.value, signal),
+    const [row, threads, account] = await Promise.all([
+      ownPullRequest(azure, origin, number, signal),
       azure.pullRequestThreads(origin, origin.repository, number, signal),
-      azure.account(origin, signal),
-      readChecks(azure, origin, origin.repository, row.value, signal)
+      azure.account(origin, signal)
+    ])
+    if ('reason' in row) return row
+    // Nach dem PR gelesen: So sind die Checks nie älter als der Stand, zu dem sie gehören.
+    const [base, checks] = await Promise.all([
+      baseOf(azure, origin, row.value, signal),
+      readChecks(azure, origin, row.value, signal)
     ])
     if ('reason' in base) return base
     if ('reason' in threads) return refused(threads.reason)
@@ -207,24 +222,18 @@ export function createAzurePullRequests(parts: Parts) {
     inspect: ({ environment, call, number }) =>
       reading(environment, call, (origin, signal) => inspect(origin, number, signal)),
     pair: ({ environment, call, request, branch, base }) =>
-      changing(() =>
-        started(environment, call, (origin, signal) => interactions.pair(origin, request, { branch, base }, signal))
-      ),
+      writing(environment, call, (origin, signal) => interactions.pair(origin, request, { branch, base }, signal)),
     interact: ({ environment, call, request }) =>
-      changing(() => started(environment, call, (origin, signal) => interactions.interact(origin, request, signal))),
+      writing(environment, call, (origin, signal) => interactions.interact(origin, request, signal)),
     account: ({ environment, call }) =>
       reading(environment, call, async (origin, signal) => {
         const me = await azure.account(origin, signal)
         return 'reason' in me ? refused(me.reason) : { value: { login: accountName(me.value), account: me.value.id } }
       }),
     publish: ({ environment, call, request }) =>
-      changing(() =>
-        started(environment, call, (origin, signal) => publish({ azure, writes }, origin, request, signal))
-      ),
+      writing(environment, call, (origin, signal) => publish({ azure, writes }, origin, request, signal)),
     merge: ({ environment, call, request }) =>
-      changing(() =>
-        started(environment, call, (origin, signal) => merge({ azure, writes, pause, now }, origin, request, signal))
-      ),
+      writing(environment, call, (origin, signal) => merge({ azure, writes, pause, now }, origin, request, signal)),
     async cancel({ call }) {
       running.get(call)?.abort()
       return { value: undefined }

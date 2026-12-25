@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { createGitHubClient } from '@src/main/adapters/github-cli'
+import { fromPlatform } from '@src/shared/pull-requests'
 
 const sha = 'a'.repeat(40)
 
@@ -14,19 +15,29 @@ it.each([
 ])('erkennt das Repository aus %s', (url, repository) => {
   expect(createGitHubClient(async () => undefined).repositoryOf(url)).toBe(repository)
 })
-it('liest Konto und Spitze eines Branches beim Dienst', async () => {
-  const gh = vi.fn(async (args: string[]): Promise<unknown> =>
-    args.includes('user') ? { login: 'Kim' } : { object: { sha } }
-  )
-  const client = createGitHubClient(gh)
-  expect(await client.account('org/example')).toEqual({ value: { login: 'Kim' } })
-  expect(await client.tip('org/example', 'feature/a b')).toBe(sha)
-  expect(gh.mock.calls.at(-1)?.[0]).toContain('repos/org/example/git/ref/heads/feature/a%20b')
+it('liest das Konto beim Dienst', async () => {
+  const client = createGitHubClient(async () => ({ login: 'Kim' }))
+  expect(await client.account()).toEqual({ value: { login: 'Kim' } })
 })
-it('nennt ohne Antwort weder Konto noch Spitze', async () => {
+it('kodiert den Branch in der Adresse seiner Spitze', async () => {
+  const gh = vi.fn(async (): Promise<unknown> => ({ object: { sha } }))
+  const pr = {
+    ...fromPlatform([]),
+    id: 'eins',
+    title: 'Eins',
+    description: '',
+    assignees: [],
+    merged: false,
+    closed: false
+  }
+  const local = { ...pr, branch: 'feature/a b', base: 'main', platform: null, local: true }
+  const action = { kind: 'publish' as const, id: 'eins', head: 'anders', base: sha, login: 'Kim' }
+  expect(await createGitHubClient(gh).publish('org/example', local, action)).toEqual({ reason: 'stale' })
+  expect(gh).toHaveBeenCalledWith(expect.arrayContaining(['repos/org/example/git/ref/heads/feature/a%20b']))
+})
+it('nennt ohne Antwort kein Konto', async () => {
   const client = createGitHubClient(async () => undefined)
-  expect(await client.account('org/example')).toEqual({ reason: 'forbidden' })
-  expect(await client.tip('org/example', 'main')).toBeUndefined()
+  expect(await client.account()).toEqual({ reason: 'forbidden' })
 })
 
 it('reicht den Abbruch bis an gh weiter und beginnt danach keinen Aufruf mehr', async () => {

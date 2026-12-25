@@ -6,7 +6,7 @@ import { azurePullRequestUrl, azureRepository, type AzureOrigin } from '../../sh
 import type { AzureReason } from '../../shared/azure-devops/reasons'
 import { sameRepository } from '../../shared/pr-platform'
 import type { prMergeReasons, prSourceReasons } from '../../shared/pr-source'
-import { prStages, type PullRequest } from '../../shared/pull-requests'
+import { fromPlatform, type PullRequest } from '../../shared/pull-requests'
 import type { AzureDevOps, AzurePerson, AzurePullRequest, AzureThread } from '../ports/azure-devops'
 import type { AzureRejection } from '../ports/azure-pull-request-writes'
 import { cleaned, oneLine, plainName } from './outside-text'
@@ -35,6 +35,27 @@ export const belongs = (row: AzurePullRequest, { project, repository }: AzureOri
 /** Ob die Anfrage das Repository aus `origin` meint; die Schreibweise zählt nicht. */
 export const sameOrigin = (origin: AzureOrigin, request: { repository: string }): boolean =>
   sameRepository({ repository: azureRepository(origin) }, request)
+
+/** Der PR mit dieser Nummer, wenn er im Repository aus `origin` liegt. */
+export async function ownPullRequest(
+  azure: Pick<AzureDevOps, 'pullRequest'>,
+  origin: AzureOrigin,
+  number: number,
+  signal: AbortSignal
+): Promise<Answer<AzurePullRequest>> {
+  const row = await azure.pullRequest(origin, number, signal)
+  if ('reason' in row) return refused(row.reason)
+  return belongs(row.value, origin) ? row : { reason: 'not-found-or-denied' }
+}
+
+/** Der Aufruf, der schreibt: Wirft er, ist der Ausgang unbekannt. */
+export async function sent<T>(call: () => Promise<T>): Promise<T | { reason: 'maybe-written' }> {
+  try {
+    return await call()
+  } catch {
+    return { reason: 'maybe-written' }
+  }
+}
 
 /** `undefined`, wenn das angemeldete Konto das bestätigte ist. */
 export async function accountProblem(
@@ -67,18 +88,16 @@ export function shownPullRequest(
 ): PullRequest {
   const labels = row.labels.map(oneLine)
   return {
+    ...fromPlatform(labels),
     id: ['azure-devops', ...azureRepository(origin).toLowerCase().split('/').map(encodeURIComponent), row.number].join(
       '--'
     ),
     title: oneLine(row.title),
     description: cleaned(row.description),
-    stage: prStages.find((stage) => labels.includes('stage:' + stage)) ?? null,
     // Azure DevOps kennt keine Zuweisungen.
     assignees: [],
     branch: branchOf(row.source),
     base: branchOf(row.target),
-    contextId: null,
-    worktree: null,
     platform: {
       kind: 'azure-devops',
       repository: azureRepository(origin),
@@ -92,13 +111,7 @@ export function shownPullRequest(
       ...(row.status === 'active' && { signals: signalsOf(row, me, threads) })
     },
     merged: row.status === 'completed',
-    closed: row.status !== 'active',
-    blockers: labels.includes('blocked') ? ['blocked'] : [],
-    tickets: [],
-    favorite: false,
-    notes: [],
-    approval: null,
-    local: false
+    closed: row.status !== 'active'
   }
 }
 

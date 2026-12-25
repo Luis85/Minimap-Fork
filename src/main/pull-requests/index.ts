@@ -6,7 +6,7 @@ import type { PrRemote } from '../../shared/pr-remote'
 import { changeDependencies } from './dependencies'
 import { prChecks } from './checks'
 import { passed } from '../../shared/pr-checks'
-import { sameRepository, type PrPlatform } from '../../shared/pr-platform'
+import { samePullRequest, type PrPlatform } from '../../shared/pr-platform'
 import {
   checksBeforeResend,
   type PrAction,
@@ -196,9 +196,7 @@ export function createPullRequests(parts: PrParts) {
   }
 
   function alreadyLinked(w: Workspace, id: string, at: Pick<PrPlatform, 'repository' | 'number'>) {
-    return w.view.items.some(
-      (row) => row.local && row.id !== id && row.platform?.number === at.number && sameRepository(row.platform, at)
-    )
+    return w.view.items.some((row) => row.local && row.id !== id && row.platform && samePullRequest(row.platform, at))
   }
   async function interaction(w: Workspace, p: PullRequest, request: PrRemote): Promise<PrReason | undefined> {
     if (!remote.interact) return 'unsupported'

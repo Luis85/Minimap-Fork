@@ -11,10 +11,11 @@ import type { AzurePullRequestWrites } from '../ports/azure-pull-request-writes'
 import { readChecks } from './pull-request-checks'
 import {
   accountProblem,
-  belongs,
   branchOf,
+  ownPullRequest,
   refused,
   sameOrigin,
+  sent,
   writeProblem,
   type Written
 } from './pull-request-shape'
@@ -116,35 +117,28 @@ export async function merge(
   const { repository } = origin
 
   const reread = createRereading({ pause, now }, signal)
+  const read = (until: AbortSignal): Promise<Read> => ownPullRequest(azure, origin, number, until)
 
-  async function read(until: AbortSignal): Promise<Read> {
-    const row = await azure.pullRequest(origin, number, until)
-    if ('reason' in row) return refused(row.reason)
-    return belongs(row.value, origin) ? row : { reason: 'not-found-or-denied' }
+  /** Liest nach, bis `decide` etwas weiß oder die Frist um ist. */
+  async function settled<T>(
+    first: AzurePullRequest,
+    decide: (row: AzurePullRequest) => T | undefined
+  ): Promise<T | { reason: 'merge-pending' }> {
+    let row: AzurePullRequest | undefined = first
+    while (row) {
+      const known = decide(row)
+      if (known) return known
+      row = await reread(read)
+    }
+    return { reason: 'merge-pending' }
   }
 
   /** Der PR, sobald ein Merge hinausgehen darf; sonst, was dagegen spricht oder dass er schon gemergt ist. */
-  async function ready(first: AzurePullRequest): Promise<Merged | { row: AzurePullRequest }> {
-    let row: AzurePullRequest | undefined = first
-    while (row) {
-      const known = refusalOf(row, request)
-      if (known) return known
-      if (!running(row)) return { row }
-      row = await reread(read)
-    }
-    return { reason: 'merge-pending' }
-  }
+  const ready = (first: AzurePullRequest): Promise<Merged | { row: AzurePullRequest }> =>
+    settled(first, (row) => refusalOf(row, request) ?? (running(row) ? undefined : { row }))
 
   /** Nach dem Schreiben: wie der Merge ausging, oder dass er noch läuft. */
-  async function finished(first: AzurePullRequest): Promise<Merged> {
-    let row: AzurePullRequest | undefined = first
-    while (row) {
-      const outcome = outcomeOf(row, request)
-      if (outcome) return outcome
-      row = await reread(read)
-    }
-    return { reason: 'merge-pending' }
-  }
+  const finished = (first: AzurePullRequest): Promise<Merged> => settled(first, (row) => outcomeOf(row, request))
 
   /** Direkt vor dem Schreiben: Beide Spitzen und das Konto sind noch die bestätigten, die des Ziels zuletzt. */
   async function moved(row: AzurePullRequest): Promise<Merged | undefined> {
@@ -167,23 +161,16 @@ export async function merge(
     return into.value === base ? undefined : { reason: 'stale' }
   }
 
-  async function complete() {
-    try {
-      return await writes.complete({ connection: origin, repository, number }, { head, strategy }, signal)
-    } catch {
-      return { reason: 'maybe-written' as const }
-    }
-  }
-
   if (!sameOrigin(origin, request) || !account) return { reason: 'forbidden' }
   const row = await read(signal)
   if ('reason' in row) return row
   const first = await ready(row.value)
   if (!('row' in first)) return first
-  const checks = await readChecks(azure, origin, repository, first.row, signal)
+  const checks = await readChecks(azure, origin, first.row, signal)
   if (!checks.complete || !allPassed(checks.items)) return { reason: 'blocked' }
   const late = await moved(first.row)
   if (late) return late
-  const answer = await complete()
+  const at = { connection: origin, repository, number }
+  const answer = await sent(() => writes.complete(at, { head, strategy }, signal))
   return 'reason' in answer ? writeProblem(answer.reason) : finished(answer.value)
 }

@@ -5,14 +5,13 @@
  * bestätigten Kontos hinaus; der Anbieter vergleicht sie direkt vor dem Schreiben.
  */
 import { randomUUID } from 'node:crypto'
-import * as v from 'valibot'
 import { azureOrigin, azureRepository } from '../../shared/azure-devops/origin'
 import { writesRemote } from '../../shared/pr-remote'
 import { allPassed } from '../../shared/pr-checks'
 import { sameRepository } from '../../shared/pr-platform'
 import type { AbsolutePath } from '../../shared/brands'
 import type { ImplOf } from '../../shared/capabilities'
-import { remoteProblems, type PrInspection, type PrReason, type PullRequest } from '../../shared/pull-requests'
+import { onlyLocal, type PrInspection, type PrReason, type PullRequest } from '../../shared/pull-requests'
 import type { PrSourceDetails } from '../../shared/capabilities/pull-request-source'
 import type { PullRequestPlatform } from '../ports/pull-request-platform'
 import { DESCRIPTION_LIMIT, TITLE_LIMIT } from '../ports/azure-pull-request-writes'
@@ -26,11 +25,11 @@ function ciOf({ items, complete }: PrSourceDetails['checks']) {
   return allPassed(items) ? 'passed' : 'pending'
 }
 
-/** Den Diff kennt nur Git; bis der Git-Adapter ihn ergänzt, fehlt er. */
+/** Was die Plattform nennt. Diff und Commits kennt nur Git. */
 function inspectionOf(
   { pr, base, messages, login, checks, discussion }: PrSourceDetails,
   repository: string
-): PrInspection {
+): Omit<PrInspection, 'diff' | 'diffMissing' | 'commits' | 'dirty'> {
   return {
     head: pr.platform?.head ?? '',
     base,
@@ -39,26 +38,14 @@ function inspectionOf(
     comments: messages.map(({ author, body }) => author + ' · ' + body),
     messages,
     ...(login !== null && { login }),
-    // Die Rückfrage nennt das Konto, das direkt vor dem Schreiben wieder gelesen wird.
-    ...(discussion && { login: discussion.login }),
+    // Die Rückfrage nennt das Konto, das direkt vor dem Schreiben wieder gelesen wird. Der Git-Adapter vergleicht das
+    // Repository mit der Schreibweise in `origin`, nicht mit der in der Verbindung.
+    ...(discussion && { login: discussion.login, discussion: { ...discussion, repository } }),
     ...(discussion?.account !== undefined && { account: discussion.account }),
-    // Der Git-Adapter vergleicht mit der Schreibweise in `origin`, nicht mit der in der Verbindung.
-    ...(discussion && { discussion: { ...discussion, repository } }),
-    diff: '',
-    diffMissing: true,
-    commits: [],
     checks: checks.items,
     ...(pr.platform?.signals && { signals: { ...pr.platform.signals, ci: ciOf(checks) } }),
-    ...(checks.complete && { checksPassed: allPassed(checks.items) }),
-    dirty: false
+    ...(checks.complete && { checksPassed: allPassed(checks.items) })
   }
-}
-
-/** Wie bei GitHub: Fehlt die Plattform oder weicht sie ab, bleibt der lokale Vergleich sichtbar und nennt den Grund. */
-function onlyLocal(problem: PrReason | 'differs', local?: PrInspection): PrReply<PrInspection> {
-  if (local && problem !== 'cancelled')
-    return { value: { ...local, remoteProblem: v.is(remoteProblems, problem) ? problem : 'unavailable' } }
-  return { reason: problem === 'differs' ? 'stale' : problem }
 }
 
 /** Was die Rückfrage bestätigt hat; ohne Branches oder Kennung des Kontos gibt es nichts zu bestätigen. */
@@ -103,8 +90,7 @@ export function sourcePlatform(source: () => Source | undefined, environment: Ab
     },
     descriptionLimit: DESCRIPTION_LIMIT,
     titleLimit: TITLE_LIMIT,
-    account: (_repository, signal) => called(signal, (provider, call) => provider.account({ environment, call })),
-    tip: async () => undefined,
+    account: (signal) => called(signal, (provider, call) => provider.account({ environment, call })),
     list: (_repository, signal, numbers = []) =>
       called(signal, (provider, call) => provider.list({ environment, call, numbers: [...numbers] })),
     async inspect(repository, pr, local, signal) {
@@ -115,10 +101,9 @@ export function sourcePlatform(source: () => Source | undefined, environment: Ab
       const read = await called(signal, (provider, call) => provider.inspect({ environment, call, number }))
       if ('reason' in read) return onlyLocal(read.reason, local)
       const online = inspectionOf(read.value, repository)
-      if (!local) return { value: online }
+      if (!local) return { value: { ...online, diff: '', diffMissing: true, commits: [], dirty: false } }
       if (local.head !== online.head || local.base !== online.base) return onlyLocal('differs', local)
-      const { diffMissing: _missing, diff: _diff, commits: _commits, dirty: _dirty, ...rest } = online
-      return { value: { ...local, ...rest } }
+      return { value: { ...local, ...online } }
     },
     async publish(repository, pr, action) {
       if (pr.platform || !pr.branch || !pr.base) return { reason: 'invalid' }

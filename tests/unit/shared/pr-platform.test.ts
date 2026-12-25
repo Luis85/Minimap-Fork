@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { githubOf, prReference, type PrPlatform } from '@src/shared/pr-platform'
+import { githubOf, prReference, samePullRequest, type PrPlatform } from '@src/shared/pr-platform'
 import { validDependencies } from '@src/shared/pr-dependencies'
 
 const github: PrPlatform = {
@@ -28,4 +28,9 @@ it('findet Blocker nur unter der Form ihrer Plattform', () => {
   const two = { id: 'two', base: null, branch: 'two', blockers: ['one'], platform: azure }
   expect(validDependencies(two, [one, two], { op: 'blockers', refs: ['one'] })).toBe(false)
   expect(validDependencies(two, [{ ...one, blockers: ['#12'] }, two], { op: 'blockers', refs: ['one'] })).toBe(true)
+})
+it('erkennt denselben PR an Nummer und Repository, ohne auf die Schreibweise zu achten', () => {
+  expect(samePullRequest(github, { repository: 'X/Y', number: 12 })).toBe(true)
+  expect(samePullRequest(github, { repository: 'x/y', number: 13 })).toBe(false)
+  expect(samePullRequest(github, { repository: 'x/z', number: 12 })).toBe(false)
 })

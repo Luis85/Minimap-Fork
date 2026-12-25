@@ -114,6 +114,7 @@ async function confirm() {
       <PrRemoteDiscussion
         v-if="remote"
         :pr="pr"
+        :platform="name"
         :remote="remote"
         :busy="busy"
         v-model:draft="draft"

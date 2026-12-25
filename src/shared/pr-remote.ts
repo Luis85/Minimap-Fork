@@ -55,3 +55,7 @@ export interface PrMerging extends PrConfirmed {
 
 /** Ob die Anfrage bei der Plattform schreibt: Bleibt dann die Antwort aus, ist der Ausgang unbekannt. */
 export const writesRemote = ({ op }: PrRemote): boolean => op === 'comment' || op === 'push'
+
+const unix = (text: string): string => text.replaceAll('\r\n', '\n')
+/** Derselbe Text bis auf die Zeilenenden: So gilt ein Kommentar beim Dienst als schon zugestellt. */
+export const sameText = (one: string, other: string): boolean => unix(one) === unix(other)

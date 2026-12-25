@@ -57,7 +57,12 @@ function setup({ policies = [], runs = [], statuses = [], iteration = null }: Gi
   azure.pullRequestStatuses.mockResolvedValue({ value: statuses })
   azure.pullRequestIteration.mockResolvedValue({ value: iteration })
   const read = (of = pr) =>
-    readChecks(azure, { organization: 'nordlicht', project: 'App' }, 'app', of, new AbortController().signal)
+    readChecks(
+      azure,
+      { organization: 'nordlicht', project: 'App', repository: 'app' },
+      of,
+      new AbortController().signal
+    )
   return { azure, read }
 }
 const states = async (given: Given, of = pr) => (await setup(given).read(of)).items.map(({ state }) => state)

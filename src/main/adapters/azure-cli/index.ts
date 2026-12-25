@@ -88,8 +88,7 @@ export function azureCliWith(runner: AzRunner): AzureDevOps {
       `--route-parameters=project=${at.project}`,
       ...(call.extra ?? []),
       `--api-version=${API_VERSION}`,
-      '--detect',
-      'false'
+      ...NO_DETECT
     ]
     if (call.body === undefined) return read(args, answer, signal)
     const post = (file: string) => read([...args, '--http-method=POST', `--in-file=${file}`], answer, signal)
@@ -137,7 +136,7 @@ export function azureCliWith(runner: AzRunner): AzureDevOps {
       const version = await read(['version'], versionSchema, signal)
       if ('reason' in version) return version
       if (!('azure-devops' in version.value.extensions)) return { reason: 'extension-missing' }
-      const args = ['devops', 'project', 'show', at.org, `--project=${at.project}`, '--detect', 'false']
+      const args = ['devops', 'project', 'show', at.org, `--project=${at.project}`, ...NO_DETECT]
       return read(args, projectAnswer, signal)
     },
     workItemTypes: (connection, signal) => workItemCall(connection, 'workItemTypes', {}, typesAnswer, signal),

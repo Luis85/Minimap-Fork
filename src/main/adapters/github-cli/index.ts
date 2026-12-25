@@ -2,7 +2,7 @@ import { workflows } from './actions'
 import type { GitHubClient } from '../../ports/github-client'
 import { systemGh, type GitHubCall } from './command'
 import { authenticatedInteraction, pairRemote } from './pr-interact'
-import { loginOf, list, online, publish, mergeRemote, repositoryOf, tipOf } from './pr-remote'
+import { loginOf, list, online, publish, mergeRemote, repositoryOf } from './pr-remote'
 import { githubAction, remotePulls } from './publish'
 
 /** Jeder Aufruf eines Abrufs endet mit ihm; nach dem Abbruch beginnt keiner mehr. */
@@ -15,11 +15,10 @@ export function createGitHubClient(gh: GitHubCall = systemGh): GitHubClient {
   return {
     kind: 'github',
     repositoryOf,
-    async account(_repository, signal) {
+    async account(signal) {
       const login = await loginOf(until(gh, signal))
       return login ? { value: { login } } : { reason: 'forbidden' }
     },
-    tip: (repository, branch) => tipOf(gh, repository, branch),
     workflows: (repository, input) => workflows(gh, repository, input),
     login: () => loginOf(gh),
     remotePulls: (url, base) => remotePulls(url, base, gh),

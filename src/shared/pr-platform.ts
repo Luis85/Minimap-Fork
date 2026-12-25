@@ -40,3 +40,8 @@ export function githubOf({ platform }: OnPlatform) {
 /** Beide Plattformen unterscheiden bei Namen von Repositorys keine Groß- und Kleinschreibung. */
 export const sameRepository = (one: { repository: string }, other: { repository: string }): boolean =>
   one.repository.toLowerCase() === other.repository.toLowerCase()
+
+type PrAddress = Pick<PrPlatform, 'repository' | 'number'>
+/** Derselbe PR auf einer Plattform; welche es ist, vergleicht der Aufrufer. */
+export const samePullRequest = (one: PrAddress, other: PrAddress): boolean =>
+  one.number === other.number && sameRepository(one, other)

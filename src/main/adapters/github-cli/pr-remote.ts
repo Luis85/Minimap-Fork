@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { enrichReviews } from './review-signals'
-import { prStages, type PullRequest, type PrInspection } from '../../../shared/pull-requests'
+import { sameRepository } from '../../../shared/pr-platform'
+import { fromPlatform, onlyLocal, type PullRequest, type PrInspection } from '../../../shared/pull-requests'
 import type { PrReply, PrWrite } from '../../ports/pull-request-git'
 import type { GitHubCall } from './command'
 import { ciState, remoteDiff, reviewNotes, timeOf } from './pr-pages'
@@ -43,17 +44,14 @@ export function api(gh: GitHubCall, path: string, ...args: string[]) {
 export function item(repository: string, p: Entry): PullRequest {
   const labels = p.labels.map((l) => l.name)
   const updatedAt = timeOf(p.updated_at)
-  const stage = prStages.find((s) => labels.includes('stage:' + s)) ?? null
   return {
+    ...fromPlatform(labels),
     id: 'github-' + repository.toLowerCase().replace('/', '--') + '-' + p.number,
     title: p.title,
     description: p.body ?? '',
-    stage,
     assignees: p.assignees.map((person) => person.login),
     branch: p.head.ref,
     base: p.base.ref,
-    contextId: null,
-    worktree: null,
     platform: {
       kind: 'github',
       repository,
@@ -66,12 +64,6 @@ export function item(repository: string, p: Entry): PullRequest {
     },
     merged: p.merged_at !== null,
     closed: p.state === 'closed',
-    blockers: labels.includes('blocked') ? ['blocked'] : [],
-    tickets: [],
-    favorite: false,
-    notes: [],
-    approval: null,
-    local: false,
     ...(updatedAt !== undefined && { updatedAt })
   }
 }
@@ -107,14 +99,9 @@ export async function list(
 }
 
 async function current(gh: GitHubCall, repository: string, pr: PullRequest) {
-  const number = pr.platform?.number
-  if (
-    !number ||
-    !Number.isSafeInteger(number) ||
-    number < 1 ||
-    pr.platform?.repository.toLowerCase() !== repository.toLowerCase()
-  )
-    return
+  if (!pr.platform || !sameRepository(pr.platform, { repository })) return
+  const { number } = pr.platform
+  if (!Number.isSafeInteger(number) || number < 1) return
   return readPull(gh, repository, number)
 }
 
@@ -166,12 +153,6 @@ export async function online(
   if (local && (local.head !== row.head.sha || local.base !== row.base.sha)) return onlyLocal('differs', local)
   const result = await reviewData(gh, repository, row, local)
   return 'reason' in result ? onlyLocal(result.reason, local) : result
-}
-type RemoteProblem = NonNullable<PrInspection['remoteProblem']>
-/** Fehlt GitHub, bleibt der lokale Vergleich sichtbar und nennt den Grund. */
-function onlyLocal(remoteProblem: RemoteProblem, local?: PrInspection): PrReply<PrInspection> {
-  if (local) return { value: { ...local, remoteProblem } }
-  return { reason: remoteProblem === 'differs' ? 'stale' : remoteProblem }
 }
 /** Der Exit-Code sagt ohne Netz, ob ein Zugang hinterlegt ist; das Token selbst verlässt `command.ts` nicht. */
 async function unreachable(gh: GitHubCall) {

@@ -1,7 +1,7 @@
 /**
  * Haupt-Teil der Kern-Erweiterung Azure DevOps: baut beim ersten Gebrauch die Dienste der Verbindungen (azure-devops/02)
  * und des Backlogs (azure-devops/03, 04, 05) aus den Ports `azureDevOps` und `azureOrigin`, dazu die Pull Requests
- * (azure-devops/06, 10) mit dem schreibenden Port `azurePullRequestWrites`. Bestätigungen und Zeit des letzten
+ * (azure-devops/06, 10, 11) mit dem schreibenden Port `azurePullRequestWrites`. Bestätigungen und Zeit des letzten
  * Abrufs liegen in den Daten der Erweiterung (`api.data`). Prüfung und Abruf enden mit dem Fenster, das sie begann, und
  * mit der Erweiterung; der Fortschritt geht an alle Fenster des Ordners, eine Rückfrage nur an das, das abruft.
  */

@@ -1,14 +1,13 @@
 import type { PrRemote } from '../../../shared/pr-remote'
+import { samePullRequest } from '../../../shared/pr-platform'
 import type { PullRequest } from '../../../shared/pull-requests'
 import type { PrReply } from '../../ports/pull-request-git'
 import type { PullRequestPlatform } from '../../ports/pull-request-platform'
 import type { GitCall } from './publish-status'
 import { remote, paired, compare } from './pr-local'
-function matches(pr: PullRequest, request: PrRemote) {
-  return (
-    pr.platform?.number === request.number && pr.platform.repository.toLowerCase() === request.repository.toLowerCase()
-  )
-}
+
+const matches = ({ platform }: PullRequest, request: PrRemote): boolean =>
+  !!platform && samePullRequest(platform, request)
 
 async function pair(
   run: GitCall,

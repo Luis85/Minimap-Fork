@@ -236,11 +236,11 @@ it('nennt den Ausgang auch beim Veröffentlichen und beim Merge unbekannt, wenn 
   current.source = undefined
   expect(await platform.publish(repository, own, publish)).toEqual({ reason: 'switched-off' })
   expect(await platform.merge(repository, pr, merge)).toEqual({ reason: 'switched-off' })
-  expect(await platform.account(repository)).toEqual({ reason: 'switched-off' })
+  expect(await platform.account()).toEqual({ reason: 'switched-off' })
 })
 it('nennt Konto und Kennung, auch in den Einzelheiten eines gekoppelten PRs', async () => {
   const { provider, platform } = setup()
-  expect(await platform.account(repository)).toEqual({ value: { login: 'Kim', account: 'ich' } })
+  expect(await platform.account()).toEqual({ value: { login: 'Kim', account: 'ich' } })
   const discussion = { ...version, login: '0123…', description: '', threads: [] }
   provider.inspect.mockResolvedValueOnce({ value: { pr, base, messages: [], login: '–', checks, discussion } })
   expect(await platform.inspect(repository, pr)).toMatchObject({ value: { login: '0123…', account: 'ich' } })

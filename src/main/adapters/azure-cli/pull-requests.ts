@@ -14,6 +14,7 @@ import type {
 
 const commit = v.optional(v.nullable(v.object({ commitId: v.optional(v.string()) })))
 const text = v.nullish(v.string(), '')
+const id = v.pipe(v.number(), v.safeInteger())
 const person = v.pipe(
   v.object({ id: v.string(), displayName: text }),
   v.transform(({ id, displayName }): AzurePerson => ({ id, name: displayName }))
@@ -86,14 +87,14 @@ export const threadsAnswer = v.pipe(
   v.object({
     value: v.array(
       v.object({
-        id: v.pipe(v.number(), v.safeInteger()),
+        id,
         status: v.nullish(v.string()),
         isDeleted: v.nullish(v.boolean(), false),
         threadContext,
         comments: v.nullish(
           v.array(
             v.object({
-              id: v.pipe(v.number(), v.safeInteger()),
+              id,
               parentCommentId: v.nullish(v.number(), 0),
               commentType: v.nullish(v.string()),
               isDeleted: v.nullish(v.boolean(), false),
@@ -146,18 +147,15 @@ export const accountAnswer = v.pipe(
   }))
 )
 
-const id = v.pipe(v.number(), v.safeInteger())
-const word = v.nullish(v.string(), '')
-
 /** `context` nennt der Dienst intern; darum zählt es nur, wenn es passt. */
 export const policiesAnswer = v.array(
   v.pipe(
     v.object({
-      status: word,
+      status: text,
       configuration: v.object({
         isBlocking: v.nullish(v.boolean(), false),
-        type: v.nullish(v.object({ displayName: word })),
-        settings: v.fallback(v.nullish(v.object({ displayName: word })), null)
+        type: v.nullish(v.object({ displayName: text })),
+        settings: v.fallback(v.nullish(v.object({ displayName: text })), null)
       }),
       context: v.fallback(v.nullish(v.object({ buildId: v.nullish(id) })), null)
     }),
@@ -174,8 +172,8 @@ export const runsAnswer = v.array(
   v.pipe(
     v.object({
       id,
-      definition: v.object({ id, name: word }),
-      status: word,
+      definition: v.object({ id, name: text }),
+      status: text,
       result: v.nullish(v.string()),
       sourceVersion: v.nullish(v.string()),
       repository: v.nullish(v.object({ id: v.nullish(v.string()) }))
@@ -196,8 +194,8 @@ export const statusesAnswer = v.pipe(
     value: v.array(
       v.object({
         id,
-        state: word,
-        context: v.nullish(v.object({ name: word, genre: word })),
+        state: text,
+        context: v.nullish(v.object({ name: text, genre: text })),
         iterationId: v.nullish(id)
       })
     )

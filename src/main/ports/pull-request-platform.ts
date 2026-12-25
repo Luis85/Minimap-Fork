@@ -23,11 +23,11 @@ export interface PullRequestPlatform {
   /** Dasselbe für den Titel. */
   readonly titleLimit?: number
   /** Das angemeldete Konto, bei jedem Aufruf neu gelesen; ein Grund ohne belegte Anmeldung. `signal` beendet auch das Programm. */
-  account(repository: string, signal?: AbortSignal): Promise<PrReply<PrAccount>>
-  /** Spitze eines Branches beim Dienst; `undefined`, wenn er dort fehlt oder nicht lesbar ist. */
-  tip(repository: string, branch: string): Promise<string | undefined>
-  /** `signal` beendet auch das Programm der Plattform. */
-  /** `numbers`: gekoppelte PRs, die einzeln nachzulesen sind, wenn die Liste sie nicht enthält. */
+  account(signal?: AbortSignal): Promise<PrReply<PrAccount>>
+  /**
+   * `signal` beendet auch das Programm der Plattform. `numbers`: gekoppelte PRs, die einzeln nachzulesen sind, wenn die
+   * Liste sie nicht enthält.
+   */
   list(
     repository: string,
     signal?: AbortSignal,

@@ -7,7 +7,7 @@
 import * as v from 'valibot'
 import { parse, stringify } from 'yaml'
 import { azureOriginOf, azurePullRequestUrl } from '../../shared/azure-devops/origin'
-import { githubOf, prReference, sameRepository, type PrPlatform } from '../../shared/pr-platform'
+import { githubOf, prReference, samePullRequest, type PrPlatform } from '../../shared/pr-platform'
 import { prStages, type PrCreate, type PullRequest } from '../../shared/pull-requests'
 
 const words = v.array(v.string())
@@ -222,7 +222,7 @@ function azureFields(item: PullRequest, original?: RecordContent): AzureBlock | 
   if (platform?.kind !== 'azure-devops') return
   const { repository, number, draft, head } = platform
   const before = original?.meta.azure_devops
-  const known = before && sameRepository(before, platform) && before.number === number ? before.merged_at : undefined
+  const known = before && samePullRequest(before, platform) ? before.merged_at : undefined
   const merged = item.merged ? (known ?? new Date().toISOString()) : known
   return {
     repository,

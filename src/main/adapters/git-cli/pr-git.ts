@@ -36,7 +36,7 @@ async function push(
   if (!(await ready(policy, env, true))) return { reason: 'forbidden' }
   if ((await run(env, ['remote', 'get-url', '--push', '--all', 'origin']))?.trim() !== url)
     return { reason: 'forbidden' }
-  const me = await platform.account(repository)
+  const me = await platform.account()
   if ('reason' in me) return me
   if (!sameAccount(me.value, action)) return { reason: 'forbidden' }
   const result = await run(env, [
@@ -167,6 +167,6 @@ async function localAccount(
 ): Promise<PrReply<PrInspection>> {
   if (!local) return { reason: 'invalid' }
   if ('reason' in local || !local.value.repository || !platform) return local
-  const me = await platform.account(local.value.repository, signal).catch(() => undefined)
+  const me = await platform.account(signal).catch(() => undefined)
   return !me || 'reason' in me ? local : { value: { ...local.value, ...me.value } }
 }

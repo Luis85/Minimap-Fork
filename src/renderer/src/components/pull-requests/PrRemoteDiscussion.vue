@@ -5,8 +5,13 @@ import type { PrRemote } from '../../../../shared/pr-remote'
 import type { PullRequest, PrInspection } from '../../../../shared/pull-requests'
 const t = usePrMessages()
 const m = computed(() => t.value.pullRequests.remoteActions)
-const platform = computed(() => t.value.pullRequests.platforms[props.pr.platform?.kind ?? 'github'])
-const props = defineProps<{ pr: PullRequest; remote: NonNullable<PrInspection['discussion']>; busy: boolean }>()
+defineProps<{
+  pr: PullRequest
+  /** Der Name der Plattform. */
+  platform: string
+  remote: NonNullable<PrInspection['discussion']>
+  busy: boolean
+}>()
 const draft = defineModel<string>('draft', { required: true })
 const reply = defineModel<number | null>('reply', { required: true })
 const emit = defineEmits<{ prepare: [op: PrRemote['op']] }>()

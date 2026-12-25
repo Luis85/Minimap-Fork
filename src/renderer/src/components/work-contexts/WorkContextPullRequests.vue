@@ -39,7 +39,7 @@ watch(
     if (!pr) return
     changes.value = words.value.loading
     try {
-      const reply = await requestClient(api).inspect({ id: pr.id })
+      const reply = await requestClient(api).inspect({ id: pr.id, local: true })
       if (generation !== before) return
       if ('reason' in reply) changes.value = messages.value.pullRequests.errors[reply.reason]
       else

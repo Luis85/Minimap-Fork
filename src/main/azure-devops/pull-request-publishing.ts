@@ -15,6 +15,7 @@ import {
   branchOf,
   refused,
   sameOrigin,
+  sent,
   shownPullRequest,
   writeProblem,
   type Answer,
@@ -47,15 +48,13 @@ async function tipProblem(
   { branch, head, target, base }: PrPublishing,
   signal: AbortSignal
 ) {
-  for (const [name, expected] of [
-    [branch, head],
-    [target, base]
-  ] as const) {
+  const problem = async (name: string, expected: string) => {
     const tip = await azure.branchTip(origin, origin.repository, name, signal)
     if ('reason' in tip) return refused(tip.reason)
-    if (tip.value !== expected) return { reason: 'stale' as const }
+    return tip.value === expected ? undefined : { reason: 'stale' as const }
   }
-  return
+  const [source, into] = await Promise.all([problem(branch, head), problem(target, base)])
+  return source ?? into
 }
 
 export async function publish(
@@ -86,17 +85,6 @@ export async function publish(
     const same = value.title === title && value.description === description
     return same && between(value, origin, request) && ownDraft(value, request) ? shown(value) : { reason: 'conflict' }
   }
-  async function create() {
-    try {
-      return await writes.create(
-        { connection: origin, repository },
-        { source: branch, target, title, description },
-        signal
-      )
-    } catch {
-      return { reason: 'maybe-written' as const }
-    }
-  }
 
   const reason = refusalOf(origin, request)
   if (reason) return { reason }
@@ -107,7 +95,9 @@ export async function publish(
   const problem = await accountProblem(azure, origin, account, signal)
   if (problem) return problem
   if (before.value.length > 0) return adopted(before.value)
-  const made = await create()
+  const made = await sent(() =>
+    writes.create({ connection: origin, repository }, { source: branch, target, title, description }, signal)
+  )
   if ('value' in made)
     return between(made.value, origin, request) && ownDraft(made.value, request)
       ? shown(made.value)

@@ -299,8 +299,9 @@ describe('Review und Weiterarbeit am Arbeitsstand', () => {
 
   it('aktualisiert den Vergleich beim Wechsel des PRs und zeigt fehlende Prüfdaten als Status', async () => {
     const options = mountOptions()
-    fakeApi().answer(pullRequests.inspect, ({ id: target }) =>
-      target === csv.id ? { value: inspection } : { reason: 'missing' }
+    // Nur der lokale Vergleich: Die Plattform fragt diese Ansicht nicht.
+    fakeApi().answer(pullRequests.inspect, ({ id: target, local }) =>
+      local && target === csv.id ? { value: inspection } : { reason: 'missing' }
     )
     const wrapper = mount(WorkContextPullRequests, { ...options, props: { id, locked: false } })
     await flushPromises()
