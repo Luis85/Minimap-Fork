@@ -229,6 +229,29 @@
   ],
   "questions": [
     {
+      "id": "erwartungen-duerfen-sich-aendern",
+      "short": "Darf ein Test sich ändern, wenn der Plan es verlangt?",
+      "text": "Dein Rahmen-Plan verbietet, dass ein bestehender Test eine Erwartung verliert oder ändert. An zwei Stellen verlangt er aber genau ein anderes Verhalten. Darf eine Erwartung sich ändern, wenn der Plan dieses Verhalten ausdrücklich ändert?",
+      "recommendation": "Ja, aber nur für eine feste Liste, Datei für Datei. Zu jeder entfernten Erwartung nennt das Ticket den neuen Test für dasselbe Verhalten. Alles andere bleibt verboten.",
+      "why": "Beispiel: Heute wirft Minimap einen gemerkten Bereich weg, den es nicht kennt; künftig soll er erhalten bleiben. Ein Test verlangt noch das Wegwerfen.",
+      "blocks": "dein Urteil in Ticket 15 und damit alle 45 offenen Tickets des App-Rahmens"
+    },
+    {
+      "id": "zwei-ausfallgruende",
+      "short": "Zwei weitere Gründe, warum eine Ansicht fehlt",
+      "text": "Fällt eine Ansicht aus, nennt Minimap laut Plan einen von vier Gründen. Sollen „nicht angemeldet“ und „Angaben ungültig“ dazukommen?",
+      "recommendation": "Ja. Beide Fälle kommen vor und passen zu keinem der vier.",
+      "why": "Die Liste der Gründe hast du selbst festgelegt."
+    },
+    {
+      "id": "nachtraege-am-entwurf",
+      "short": "Nachträge an deinem Rahmen-Entwurf",
+      "text": "Die Prüfung nennt 16 Punkte, die sich ohne neue Entscheidung in Plan und Tickets nachtragen lassen. Soll die Rahmen-Sitzung das auf einem eigenen Branch vorbereiten, den du dann ansiehst?",
+      "recommendation": "Ja. Dein Branch bleibt unberührt, bis du den Vorschlag übernimmst.",
+      "why": "Die meisten betreffen die Schnittstelle, über die eine Ansicht mit dem Rahmen spricht.",
+      "blocks": "dein Urteil in Ticket 15"
+    },
+    {
       "id": "stand-m2",
       "asks": "Der zweite Meilenstein soll sich in einem eigenen Branch sammeln, bis der erste freigegeben ist. Soll der Merge-Koordinator diesen Branch (pr-369/stand-m2 im Fork) anlegen und dorthin pushen dürfen?",
       "short": "Sammel-Branch für den zweiten Meilenstein",
