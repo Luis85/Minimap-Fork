@@ -234,28 +234,32 @@
       "short": "Sammel-Branch für den zweiten Meilenstein",
       "text": "Darf der Merge-Koordinator im Fork einen zusätzlichen Branch (pr-369/stand-m2) anlegen und dort den zweiten Meilenstein sammeln, bis der erste freigegeben ist?",
       "recommendation": "Ja. Bitte schreib es ihm direkt in seine Sitzung (7 · Merge-Koordinator); ein Klick hier genügt für Zugriffe nicht.",
-      "why": "Neue Push-Ziele erlaubst nur du. Ohne den Branch bauen die Tickets aufeinander auf und werden erst spät gemeinsam geprüft."
+      "why": "Neue Push-Ziele erlaubst nur du. Ohne den Branch bauen die Tickets aufeinander auf und werden erst spät gemeinsam geprüft.",
+      "answer": "Empfehlung angenommen: Ja. Bitte schreib es ihm direkt in seine Sitzung (7 · Merge-Koordinator); ein Klick hier genügt für Zugriffe nicht."
     },
     {
       "id": "studio-aus",
       "short": "Befehle des Design-Studios ausblenden",
       "text": "Ist das Design-Studio ausgeschaltet, sollen Agenten dann auch seine sechs Befehle (ecs) nicht mehr sehen?",
       "recommendation": "Ja. Alle sechs gehören zum Studio und fehlen, wenn es aus ist.",
-      "why": "Heute stehen sie weiter in der Liste, und einer davon antwortet nur mit „nicht verfügbar“."
+      "why": "Heute stehen sie weiter in der Liste, und einer davon antwortet nur mit „nicht verfügbar“.",
+      "answer": "Empfehlung angenommen: Ja. Alle sechs gehören zum Studio und fehlen, wenn es aus ist."
     },
     {
       "id": "agent-interaktionen",
       "short": "Rechte des mitgelieferten Agenten",
       "text": "Darf der mitgelieferte Agent, während er über eine Antwort nachdenkt, selbst Seiten zum Anklicken für dich erstellen und ändern?",
       "recommendation": "Vorerst nein. Er liest nur, sein Zugang gilt nur im Projektordner und endet mit dem Gedanken.",
-      "why": "So ist es heute im Wesentlichen schon; nur die Bindung an Ordner und Ende fehlt noch."
+      "why": "So ist es heute im Wesentlichen schon; nur die Bindung an Ordner und Ende fehlt noch.",
+      "answer": "Empfehlung angenommen: Vorerst nein. Er liest nur, sein Zugang gilt nur im Projektordner und endet mit dem Gedanken."
     },
     {
       "id": "kriterium-21",
       "short": "Kriterium in Rahmen-Ticket 21 berichtigen",
       "text": "Ein Kriterium in Ticket 21 des App-Rahmens nennt einen Zähler, den es nicht mehr gibt. Darf es stattdessen den neuen nennen?",
       "recommendation": "Ja. Die Bedeutung bleibt gleich: Die erlaubte Zahl sinkt um eins.",
-      "why": "Kriterien ändern wir nicht ohne dich."
+      "why": "Kriterien ändern wir nicht ohne dich.",
+      "answer": "Empfehlung angenommen: Ja. Die Bedeutung bleibt gleich: Die erlaubte Zahl sinkt um eins."
     },
     {
       "id": "arbeit-schuetzen",
@@ -407,32 +411,36 @@
       "short": "Zwei angepasste Prüftexte im App-Rahmen",
       "text": "Zwei bestehende Tests im App-Rahmen erwarten jetzt den neuen Namen eines Prüfschritts. Ist das als einmalige Ausnahme in Ordnung?",
       "recommendation": "Ja. Nur der Name hat sich geändert, weil die Prüfung strenger wurde; die App verhält sich wie vorher.",
-      "why": "Der Plan erlaubt an bestehenden Tests sonst nur geänderte Importpfade."
+      "why": "Der Plan erlaubt an bestehenden Tests sonst nur geänderte Importpfade.",
+      "answer": "Empfehlung angenommen: Ja. Nur der Name hat sich geändert, weil die Prüfung strenger wurde; die App verhält sich wie vorher."
     },
     {
       "id": "vorschlag-im-stapel",
       "short": "Leiser Vorschlag unten rechts",
       "text": "Unten rechts stapeln sich die Freigabe-Anfragen deiner Agenten. Darf dort auch der leise Vorschlag eines Agenten stehen, dir eine Stelle zu zeigen?",
       "recommendation": "Ja. Seit #351 steht er dort schon, und beides kommt aus demselben Bereich.",
-      "why": "Deine frühere Entscheidung zum App-Rahmen nennt für diesen Platz nur die Anfragen."
+      "why": "Deine frühere Entscheidung zum App-Rahmen nennt für diesen Platz nur die Anfragen.",
+      "answer": "Empfehlung angenommen: Ja. Seit #351 steht er dort schon, und beides kommt aus demselben Bereich."
     },
     {
       "id": "arten-statt-zahlen",
       "short": "Feste Zahlen in den Rahmen-Tickets 13 und 62",
       "text": "Die Rahmen-Tickets 13 und 62 nennen feste Zahlen von Ansichtsarten, die durch neue Funktionen im Hauptprojekt schon nicht mehr stimmen. Sollen sie stattdessen „jede vorhandene Art“ sagen?",
       "recommendation": "Ja. Dann bleiben sie richtig, auch wenn wieder etwas dazukommt.",
-      "why": "Ticket 13 gehört zu deinem Entwurf; dort ändert ohne dich niemand etwas."
+      "why": "Ticket 13 gehört zu deinem Entwurf; dort ändert ohne dich niemand etwas.",
+      "answer": "Empfehlung angenommen: Ja. Dann bleiben sie richtig, auch wenn wieder etwas dazukommt."
     },
     {
       "id": "persoenliche-whiteboards",
       "short": "Persönliche Whiteboards und Agenten",
       "text": "Dürfen Agenten und die Befehlszeile deine persönlichen Whiteboards lesen und ins Projekt kopieren, oder siehst nur du sie im Fenster von Minimap?",
       "recommendation": "Nur du im Fenster. Agenten und die Befehlszeile arbeiten mit den Whiteboards des Projekts.",
-      "why": "Persönliche Whiteboards sind in jedem Projekt dieselben. Ein Agent mit Zugang zu einem Projekt könnte sonst Notizen zu deinen anderen lesen. Soll ein Agent eines nutzen, kopierst du es vorher im Fenster ins Projekt."
+      "why": "Persönliche Whiteboards sind in jedem Projekt dieselben. Ein Agent mit Zugang zu einem Projekt könnte sonst Notizen zu deinen anderen lesen. Soll ein Agent eines nutzen, kopierst du es vorher im Fenster ins Projekt.",
+      "answer": "Empfehlung angenommen: Nur du im Fenster. Agenten und die Befehlszeile arbeiten mit den Whiteboards des Projekts."
     }
   ],
   "summary": {
-    "updated": "2026-12-25T14:20:05Z",
+    "updated": "2026-12-25T14:35:40Z",
     "headline": "Der erste von sechs Meilensteinen ist gebaut, aber noch nicht freigegeben.",
     "where": [
       "Beide Pull Requests haben ihren ersten Meilenstein gebaut, der zweite hat begonnen: 29 von 304 Tickets.",
@@ -442,7 +450,7 @@
     "stuck": [
       "Pause und Notstopp des mitgelieferten Agenten greifen noch nicht in jedem Fall. In Arbeit.",
       "Dateien mit sehr vielen Leerzeilen bremsen das Projekt-Kit noch aus. Der größte Teil ist behoben.",
-      "Beim App-Rahmen warten alle 45 offenen Tickets auf den Entwurf. Du arbeitest schon daran; bis dahin ist dort nichts Neues zu bauen."
+      "Beim App-Rahmen warten alle 45 offenen Tickets noch auf dein Urteil in Ticket 15. Dein Entwurf dafür ist fertig."
     ]
   },
   "strands": [
@@ -993,7 +1001,7 @@
       ],
       "metrics": {
         "yours": 6,
-        "next": "du arbeitest am Entwurf (Tickets 12 bis 15)",
+        "next": "warten auf dein Urteil in Ticket 15",
         "ready": 0,
         "criteria": {
           "done": 36,
@@ -1008,11 +1016,11 @@
     "note": "Verbrauch bisher, fünf Sitzungen, zu Listenpreisen"
   },
   "recent": [
+    "App-Rahmen: Dein Entwurf zu den Tickets 12 bis 14 liegt im Fork.",
+    "Neue Idee aufgenommen: Page Widgets, für die Zeit nach dem Umbau.",
     "App-Rahmen: der Abgleich mit #351 ist geprüft, nichts ging verloren.",
     "App-Rahmen: erster Meilenstein von Produkt, UX und Architektur freigegeben.",
     "Der Leitstand ist jetzt ein eigenes Werkzeug: Er zählt selbst aus den Tickets und lädt sich als PDF.",
-    "Minimap lässt sich unter Linux im Terminal ohne Fenster starten; das erste Ticket des zweiten Meilensteins ist geliefert und kommt in die Prüfung.",
-    "Umbau: erster CI-Lauf mit dem neuen Code grün, samt den betroffenen E2E-Tests.",
-    "#351 aus dem Hauptprojekt liegt im Umbau, vom Review freigegeben und in der CI grün."
+    "Minimap lässt sich unter Linux im Terminal ohne Fenster starten; das erste Ticket des zweiten Meilensteins ist geliefert und kommt in die Prüfung."
   ]
 }
