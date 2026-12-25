@@ -16,7 +16,6 @@ import {
   type Query,
   type Tab
 } from '../sessions/native-references'
-import { useDragStore } from '../stores/drag'
 import type { Draft } from '../stores/native-chat'
 
 /** Woher Dateien und Skills kommen, solange es noch keine Session gibt (rechte Seitenleiste). */
@@ -31,6 +30,8 @@ interface Input {
   activePane: boolean
   capabilities: NativeCapabilities | undefined
   catalog?: ReferenceCatalog | undefined
+  /** Die Datei aus dem Baum dieses Fensters (`useDragStore().marks`). */
+  droppedPath: (data: DataTransfer | null) => string | undefined
 }
 export function useNativeReferences(
   props: Input,
@@ -39,7 +40,6 @@ export function useNativeReferences(
   sessions?: (range: Query) => boolean
 ) {
   const environment = useEnvironmentStore()
-  const drag = useDragStore()
   const query = ref<Query>()
   const files = shallowRef<string[]>()
   const skills = shallowRef<string[]>()
@@ -205,7 +205,7 @@ export function useNativeReferences(
       problem.value = 'worktree'
       return
     }
-    const path = drag.marks.droppedPath(data)
+    const path = props.droppedPath(data)
     if (!path || props.capabilities?.features.references !== 'confirmed') problem.value = 'unsupported'
     else if (!file(path)) problem.value ??= 'limit'
   }

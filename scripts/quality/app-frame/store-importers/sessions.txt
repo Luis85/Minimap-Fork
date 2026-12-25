@@ -67,7 +67,6 @@ src/renderer/src/composables/use-native-environment.ts → src/renderer/src/stor
 src/renderer/src/composables/use-native-environment.ts → src/renderer/src/stores/view-tabs.ts
 src/renderer/src/composables/use-native-inventory.ts → src/renderer/src/stores/environment.ts
 src/renderer/src/composables/use-native-options.ts → src/renderer/src/stores/notices.ts
-src/renderer/src/composables/use-native-references.ts → src/renderer/src/stores/drag.ts
 src/renderer/src/composables/use-native-references.ts → src/renderer/src/stores/environment.ts
 src/renderer/src/composables/use-native-start.ts → src/renderer/src/stores/dialogs.ts
 src/renderer/src/composables/use-ollama-start.ts → src/renderer/src/stores/environment.ts
