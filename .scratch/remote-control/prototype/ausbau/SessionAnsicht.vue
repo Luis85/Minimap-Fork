@@ -187,6 +187,7 @@ const keys = [
       v-else-if="request"
       v-model:answer="answer"
       :request="request"
+      :answered="!!answer.trim()"
       :locked="offline"
       @decide="decide(session, $event)"
       @reply="decide(session, 'reply', answer)"

@@ -10,6 +10,7 @@ import type {
   RemoteStarted,
   RemoteView
 } from '../../shared/remote'
+import type { RemoteTarget, RemotePublish, RemotePublished } from '../../shared/remote/publish'
 import type { RemotePullAnswer, RemotePullList, RemotePullSessions } from '../../shared/remote/pulls'
 
 /** Neue Sessions vom Handy (remote-control/10). Das Recht dazu prüft der Server je Gerät, alles andere der Hauptprozess. */
@@ -18,6 +19,11 @@ export interface RemoteStarts {
   /** Ohne offenes Projekt mit dieser Kennung nichts. */
   offer(project: string): Promise<RemoteOffer | undefined>
   start(input: RemoteStart, authorized: () => boolean): Promise<RemoteStarted>
+}
+/** Der Draft-PR einer Idee (remote-control/22); braucht wie ein Start das Recht dazu. */
+export interface RemoteIdeas {
+  place(id: string): Promise<RemoteTarget>
+  publish(input: RemotePublish, authorized: () => boolean): Promise<RemotePublished>
 }
 /** Die Pull Requests der offenen Projekte (remote-control/12). Nur Lesen: Einen Weg zum Ändern gibt es nicht. */
 export interface RemotePulls {
@@ -44,6 +50,7 @@ export interface RemoteChat {
   send(id: string, prompt: string, sequence: number, authorized?: () => boolean): Promise<RemoteReceipt>
   act(input: RemoteAction, authorized: () => boolean): Promise<RemoteReceipt>
   starts: RemoteStarts
+  ideas: RemoteIdeas
   pulls: RemotePulls
   watch(id: string, changed: () => void): { dispose(): void }
 }

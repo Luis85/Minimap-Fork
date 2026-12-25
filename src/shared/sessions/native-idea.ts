@@ -5,8 +5,19 @@
 import * as v from 'valibot'
 import { slugOf } from '../git/new-worktree'
 
+const ideaPull = v.strictObject({
+  number: v.pipe(v.number(), v.safeInteger(), v.minValue(1)),
+  repository: v.string(),
+  isPublic: v.boolean()
+})
+/** Der Draft-PR einer Idee und das Repository, dem der Nutzer zustimmte (remote-control/22). */
+export type IdeaPull = v.InferOutput<typeof ideaPull>
+
 /** `area`: der Ordner unter `.scratch/`, in dem Plan und Tickets entstehen. */
-export const nativeIdea = v.strictObject({ area: v.pipe(v.string(), v.regex(/^[a-z0-9][a-z0-9-]{0,79}$/)) })
+export const nativeIdea = v.strictObject({
+  area: v.pipe(v.string(), v.regex(/^[a-z0-9][a-z0-9-]{0,79}$/)),
+  pull: v.optional(ideaPull)
+})
 export type NativeIdea = v.InferOutput<typeof nativeIdea>
 
 const AREA_CHARS = 40

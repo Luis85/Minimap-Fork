@@ -5,6 +5,7 @@
  */
 import * as v from 'valibot'
 import { remoteDraft } from './draft'
+import { remotePublication } from './publish'
 import { sessionHistorySchema } from '../contract/session-history'
 import { sessionStatuses } from '../session'
 import { handoverParts } from '../sessions/session-handover'
@@ -18,7 +19,8 @@ export const remotePaths = {
   pulls: '/pulls',
   prompt: '/prompt',
   action: '/action',
-  start: '/start'
+  start: '/start',
+  publish: '/publish'
 } as const
 
 /** Adressen, denen eine Kennung folgt; `events` ohne Kennung meldet Änderungen der Liste. */
@@ -27,6 +29,8 @@ export const remoteItems = {
   chat: '/chat/',
   history: '/history/',
   offer: '/offer/',
+  /** Wohin der Draft-PR einer Idee ginge. */
+  place: '/place/',
   pull: '/pull/',
   pullSessions: '/pull-sessions/'
 } as const
@@ -197,6 +201,8 @@ export const remoteView = v.object({
   requests: v.optional(v.array(remoteRequest)),
   /** Der Entwurf, wenn die Session eine Idee ist (remote-control/21). */
   draft: v.optional(remoteDraft),
+  /** Der Draft-PR dieser Idee (remote-control/22). */
+  publication: v.optional(remotePublication),
   /** Der laufende Lauf eines nativen Chats, wenn dieses Gerät ihn unterbrechen darf. */
   runId: v.optional(v.string()),
   /** Das Projekt (`RemoteProject`), in dem ein neuer Chat diese Session fortsetzen kann, wenn dieses Gerät starten darf. */

@@ -1,9 +1,11 @@
 /** Eine Idee vom Handy (remote-control/20): eigener Worktree, was der Agent darf, und wie sie in der Liste steht. */
 import { describe, expect, it, vi } from 'vitest'
+import type { IdeaPublish } from '@src/main/ports/idea-publish'
 import { absolutePath } from '@src/shared/brands'
 import type { RemoteStart } from '@src/shared/remote'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
+import { ticketsIn } from '@src/main/pull-requests/records'
 import { root, shared, startable } from './computer'
 
 const tree = absolutePath('/root-tree')
@@ -151,6 +153,117 @@ describe('Entwurf', () => {
     const { chat, finish } = await drafted('## Ergebnis\nEine Datei.', ['01-a.md'])
     finish()
     expect((await chat.list())[0]?.idea).toEqual({ complete: true })
+  })
+})
+
+describe('Draft-PR', () => {
+  const place = { repository: 'example/buchungen', isPublic: true }
+  async function publishing() {
+    const parts = await share()
+    const port = {
+      place: vi.fn<IdeaPublish['place']>(async () => ({ value: place })),
+      publish: vi.fn<IdeaPublish['publish']>(async () => ({ value: 12 }))
+    }
+    // Vor dem Anmelden der Freigabe steht der Dienst schon: Er liest die Quellen erst beim Auftrag.
+    parts.sources.publish = port
+    parts.sources.files.list = async () => [{ name: '01-export.md', kind: 'file' }]
+    const started = await parts.begin()
+    if ('reason' in started) throw new Error(started.reason)
+    const { id } = started.row
+    const { sessionId } = parts.chats()[0]!
+    const { runId } = parts.start.mock.calls[0]![0]
+    const finish = () => parts.provider.report(sessionId, { kind: 'completed', runId })
+    const asks = () =>
+      parts.provider.report(sessionId, {
+        kind: 'requested',
+        runId,
+        request: { requestId: 'q', actionId: 'a', kind: 'question', subject: 'Welches Format?' }
+      })
+    const answered = () =>
+      parts.provider.report(sessionId, {
+        kind: 'resolved',
+        runId,
+        requestId: 'q',
+        actionId: 'a',
+        decision: 'reply'
+      })
+    const publish = (request: string = crypto.randomUUID(), authorized = () => true) =>
+      parts.chat.ideas.publish({ request, id, ...place }, authorized)
+    const state = async () => (await parts.chat.read(id))?.publication
+    return { ...parts, port, id, finish, asks, answered, publish, state }
+  }
+
+  it('entsteht erst auf Auftrag, mit dem gezeigten Ziel, und bleibt an der Idee gespeichert', async () => {
+    const { finish, port, publish, state, chat, id, create, sessions } = await publishing()
+    finish()
+    expect(await chat.ideas.place(id)).toEqual(place)
+    expect(port.publish).not.toHaveBeenCalled()
+    expect(await state()).toEqual({})
+    expect(await publish()).toEqual({ number: 12 })
+    const { area } = create.mock.calls[0]![1].idea!
+    const [cwd, order] = port.publish.mock.calls[0]!
+    expect([cwd, order]).toMatchObject(['/root-tree', { ...place, area, create: true }])
+    // Daran erkennt die Erweiterung Pull Requests die Tickets und damit den Fortschritt.
+    expect(ticketsIn(order.section)).toEqual([`.scratch/${area}/issues/01-export.md`])
+    expect(await state()).toEqual({ number: 12 })
+    const saved = sessions.relations(root)
+    expect('value' in saved && saved.value[0]?.idea).toEqual({ area, pull: { ...place, number: 12 } })
+  })
+
+  it('läuft bei doppeltem Antippen einmal und kennt das Ergebnis danach noch', async () => {
+    const { finish, port, publish } = await publishing()
+    finish()
+    const request = crypto.randomUUID()
+    expect(await Promise.all([publish(request), publish(request)])).toEqual([{ number: 12 }, { number: 12 }])
+    expect(await publish(request)).toEqual({ number: 12 })
+    expect(port.publish).toHaveBeenCalledOnce()
+  })
+
+  it('arbeitet zwei Aufträge nacheinander ab', async () => {
+    const { finish, port, publish } = await publishing()
+    finish()
+    let atOnce = 0
+    let most = 0
+    port.publish.mockImplementation(async () => {
+      most = Math.max(most, ++atOnce)
+      await new Promise((resolve) => setTimeout(resolve))
+      atOnce--
+      return { value: 12 }
+    })
+    await Promise.all([publish(), publish()])
+    expect([port.publish.mock.calls.length, most]).toEqual([2, 1])
+  })
+
+  it('wartet, solange der Agent schreibt, und braucht das Recht und das offene Projekt', async () => {
+    const { finish, port, publish, windows } = await publishing()
+    expect(await publish()).toEqual({ reason: 'busy' })
+    finish()
+    expect(await publish(undefined, () => false)).toEqual({ reason: 'gone' })
+    windows.splice(0)
+    expect(await publish()).toEqual({ reason: 'gone' })
+    expect(port.publish).not.toHaveBeenCalled()
+  })
+
+  it('nennt den Grund, bis es gelingt', async () => {
+    const { finish, port, publish, state } = await publishing()
+    finish()
+    port.publish.mockResolvedValueOnce({ reason: 'push' })
+    expect(await publish()).toEqual({ reason: 'push' })
+    expect(await state()).toEqual({ problem: 'push' })
+    await publish()
+    expect(await state()).toEqual({ number: 12 })
+  })
+
+  it('führt ihn mit jeder neuen Frage und am Ende nach, auch bei ausgeschalteter Freigabe', async () => {
+    const { asks, answered, finish, port, publish, shares } = await publishing()
+    asks()
+    expect(port.publish).not.toHaveBeenCalled()
+    await publish()
+    await shares.change({ enabled: false })
+    answered()
+    finish()
+    await vi.waitFor(() => expect(port.publish).toHaveBeenCalledTimes(2))
+    expect(port.publish.mock.calls[1]![1]).toMatchObject({ ...place, create: false })
   })
 })
 

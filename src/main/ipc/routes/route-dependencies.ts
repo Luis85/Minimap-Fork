@@ -98,6 +98,7 @@ export interface RouteDependencies
   /** Der Client der API v1 für die Kern-Erweiterungen (erweiterungen/19); ohne ihn scheitert erst ein Zugriff auf `api`. */
   coreApi?: CoreApiClient | undefined
   remote?: import('../../ports/remote-control').RemoteControl | undefined
+  ideaPublish?: import('../../ports/idea-publish').IdeaPublish | undefined
   extensions?: NativeExtensions | undefined
   preview: ChatPreview
   workflowActors?: RunActors | undefined

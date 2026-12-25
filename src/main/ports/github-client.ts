@@ -3,6 +3,7 @@ import type { PrRemote } from '../../shared/pr-remote'
 import type { PrInspection, PullRequest } from '../../shared/pull-requests'
 import type { GitPublishRequest, GitPublishStatus, GitPublishOutcome } from '../../shared/sessions/native-git'
 import type { CommitFile, PrReply, PrWrite, PullRefresh } from './pull-request-git'
+import type { IdeaPulls } from './idea-publish'
 import type { NativeReply } from './native-agent-provider'
 
 /**
@@ -10,6 +11,8 @@ import type { NativeReply } from './native-agent-provider'
  * weder Programmaufrufe noch Rohantworten. Lokale Git-Prüfungen bleiben beim Git-Adapter.
  */
 export interface GitHubClient {
+  /** Der Draft-PR einer Idee (remote-control/22). */
+  ideas?: IdeaPulls
   workflows?(repository: string, input: WorkflowRequest): Promise<PrReply<WorkflowReport>>
   login(): Promise<string | undefined>
   remotePulls(url: string, base: string): Promise<Map<string, string>>

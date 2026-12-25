@@ -145,7 +145,32 @@ export const remote = {
     decisions: 'Entscheidungen',
     open: 'Offene Fragen',
     tickets: 'Tickets',
-    left: (count: number): string => (count === 1 ? 'Letzte Frage' : `Noch ${count} Fragen`)
+    left: (count: number): string => (count === 1 ? 'Letzte Frage' : `Noch ${count} Fragen`),
+    /** Der Draft-PR (remote-control/22). */
+    public: 'öffentlich',
+    private: 'privat',
+    publish: 'Draft-PR anlegen',
+    publishing: 'Wird auf GitHub abgelegt …',
+    /** Die Nachricht des Commits; `name`: wie das Vorhaben heißt. */
+    commit: (name: string): string => `Plan und Tickets: ${name}`,
+    /** Warum kein Draft-PR entstand oder er nicht den letzten Stand hat (`PublishReason`). */
+    problem: {
+      gone: 'Idee gerade nicht erreichbar.',
+      busy: 'Der Agent arbeitet noch.',
+      'no-remote': 'Projekt ohne Repository auf GitHub.',
+      'signed-out': 'GitHub am Rechner nicht angemeldet.',
+      rights: 'Keine Schreibrechte im Repository.',
+      policy: 'Das Projekt verlangt Git-Hooks oder Signaturen. Am Rechner committen.',
+      branch: 'Im Worktree ist ein anderer Branch ausgecheckt.',
+      foreign: 'Der Branch enthält mehr als Plan und Tickets. Am Rechner prüfen.',
+      empty: 'Noch kein Entwurf.',
+      changed: 'Repository oder Sichtbarkeit haben sich geändert.',
+      closed: 'Pull Request geschlossen.',
+      commit: 'Commit fehlgeschlagen.',
+      push: 'Push fehlgeschlagen.',
+      github: 'GitHub antwortet nicht.',
+      unconfirmed: 'Unbestätigt.'
+    }
   },
   // Neue Session (remote-control/10).
   newSession: 'Neue Session',

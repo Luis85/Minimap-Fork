@@ -13,6 +13,7 @@ import {
   type RemoteStarted,
   type RemoteView
 } from '@src/shared/remote'
+import type { RemoteTarget, RemotePublished } from '@src/shared/remote/publish'
 import type { RemotePull, RemotePullAnswer, RemotePullList, RemotePullSessions } from '@src/shared/remote/pulls'
 
 export interface Sent {
@@ -52,6 +53,9 @@ export function fakeComputer() {
   const offers = new Map<string, RemoteOffer>()
   /** Antworten auf den nächsten Start der Reihe nach; `pending`: Der Rechner arbeitet noch daran. */
   const starts: (RemoteStarted | 'pending' | 'lost')[] = []
+  /** Wohin der Draft-PR einer Idee ginge, und die Antworten auf „Draft-PR anlegen“ der Reihe nach. */
+  const places = new Map<string, RemoteTarget>()
+  const published: (RemotePublished | 'pending' | 'lost')[] = []
 
   function events(signal: AbortSignal | null | undefined): Response {
     const body = new ReadableStream<Uint8Array>({
@@ -79,8 +83,9 @@ export function fakeComputer() {
   }
   function receive(path: string, body: unknown): Response {
     sent.push({ path, body })
-    if (path === remotePaths.start) {
-      const answer = state.start ? starts.shift() : undefined
+    if (path === remotePaths.start || path === remotePaths.publish) {
+      const answers = path === remotePaths.start ? starts : published
+      const answer = state.start ? answers.shift() : undefined
       if (answer === 'lost') throw new TypeError('Failed to fetch')
       if (answer === 'pending') return new Response('', { status: 202 })
       return answer ? Response.json(answer) : new Response('', { status: 403 })
@@ -131,6 +136,11 @@ export function fakeComputer() {
       const offer = offers.get(project)
       return offer ? Response.json(offer) : new Response('', { status: 404 })
     }
+    const idea = idIn(remoteItems.place, path)
+    if (idea !== undefined) {
+      const place = state.start && places.get(idea)
+      return place ? Response.json(place) : new Response('', { status: 403 })
+    }
     const chat = idIn(remoteItems.chat, path)
     return chat === undefined ? readPulls(path) : readChat(chat)
   }
@@ -168,6 +178,8 @@ export function fakeComputer() {
     reads,
     offers,
     starts,
+    places,
+    published,
     fetch,
     add(row: Partial<RemoteRow> & { id: string }, view: Partial<RemoteView> = {}): void {
       const full: RemoteRow = {

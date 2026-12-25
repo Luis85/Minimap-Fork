@@ -65,3 +65,23 @@ export async function ready(run: GitCall, cwd: string, push: boolean) {
     )
   )
 }
+
+/** Genau dieser Commit auf genau diesen Branch, ohne Tags, Submodule oder Rückfrage. `undefined`: nicht angenommen. */
+export function pushCommit(run: GitCall, cwd: string, to: { url: string; head: string; branch: string }) {
+  const settings = [
+    'credential.interactive=false',
+    'push.autoSetupRemote=false',
+    'protocol.allow=never',
+    'protocol.https.allow=always',
+    'protocol.ssh.allow=always'
+  ]
+  const flags = ['--porcelain', '--no-follow-tags', '--recurse-submodules=no']
+  return run(cwd, [
+    ...settings.flatMap((setting) => ['-c', setting]),
+    'push',
+    ...flags,
+    '--',
+    to.url,
+    to.head + ':refs/heads/' + to.branch
+  ])
+}

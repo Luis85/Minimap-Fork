@@ -8,6 +8,7 @@ import type { RemoteControl, RemoteShare } from '../ports/remote-control'
 import type { NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
 import { directory } from './directory'
+import { ideaPublisher } from './idea-publisher'
 import type { RemoteSources } from './sources'
 
 export function remoteShares(
@@ -19,6 +20,8 @@ export function remoteShares(
   /** `watching`: Solange die Freigabe läuft, fragt Minimap den Status der Sessions auch ohne Fenster ab. */
   type Slot = { share?: RemoteShare; watching?: Disposable | undefined }
   let slot: Slot | undefined
+  // Unabhängig von der Freigabe: Ein Gespräch geht auch am Rechner weiter.
+  const publisher = sources && ideaPublisher(sessions, sources)
   function stop() {
     const previous = slot
     slot = undefined
@@ -63,11 +66,11 @@ export function remoteShares(
   }
   async function start() {
     if (slot) return inspect()
-    if (!host || !sources) return { reason: 'unavailable' } as const
+    if (!host || !sources || !publisher) return { reason: 'unavailable' } as const
     const owner: Slot = { watching: sources.list.keepWatching() }
     slot = owner
     const current = () => slot === owner
-    const result = await host(directory(sessions, sources, current, gate))
+    const result = await host(directory(sessions, sources, publisher, current, gate))
     if ('reason' in result) {
       if (current()) stop()
       return result
@@ -79,5 +82,11 @@ export function remoteShares(
     owner.share = result
     return inspect()
   }
-  return { change, dispose: stop }
+  return {
+    change,
+    dispose() {
+      stop()
+      publisher?.dispose()
+    }
+  }
 }

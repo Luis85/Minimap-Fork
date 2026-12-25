@@ -9,6 +9,8 @@ import type { RemoteChat } from '../ports/remote-control'
 import type { OpenEnvironment } from '../ports/window-registry'
 import type { NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
+import type { IdeaPublisher } from './idea-publisher'
+import { remoteIdeas } from './ideas'
 import { remoteContinuation } from './continuation'
 import { nativeAccess } from './native-chat'
 import { openProjectIds, sessionIds } from './phone-ids'
@@ -23,6 +25,7 @@ import { remoteSessions, type RemoteTarget } from './visible-sessions'
 export function directory(
   sessions: NativeSessions,
   sources: RemoteSources,
+  publisher: IdeaPublisher,
   current: () => boolean,
   gate?: ContextGate
 ): RemoteChat {
@@ -73,13 +76,19 @@ export function directory(
         const latest = find()
         return 'value' in latest && latest.value === found.value && !over(latest.value)
       },
-      sources,
+      { ...sources, publisher },
       gate
     )
   }
   function readable(id: string) {
     const chosen = select(id)
     return 'reason' in chosen ? undefined : chosen
+  }
+  function ideaOf(id: string): NativeItem | undefined {
+    const target = targetOf(id)
+    if (!target || !writable(target) || target.session.kind !== 'native') return
+    const found = sessions.find(target.environment.path, target.session.id)
+    return 'value' in found && found.value.entry.idea ? found.value : undefined
   }
   const pulls = remotePulls({ source: sources.pulls, remote, current, now })
   const pullSessions = pullSessionAccess({
@@ -129,13 +138,17 @@ export function directory(
       return current() && targetOf(id) ? page : undefined
     },
     starts,
+    ideas: remoteIdeas(publisher, ideaOf),
     pulls: { available: pulls.available, list: pulls.list, read: pulls.read, sessions: pullSessions.list },
     watch(id, changed) {
       const target = targetOf(id)
       if (target) {
         if (target.session.kind === 'native') {
           const found = sessions.find(target.environment.path, target.session.id)
-          if ('value' in found) return found.value.subscribe(changed, changed)
+          if ('value' in found) {
+            const parts = [found.value.subscribe(changed, changed), publisher.onChanged(changed)]
+            return { dispose: () => parts.forEach((part) => part.dispose()) }
+          }
         } else {
           const listener = sources.terminals.observeOutput(target.session.id, changed)
           if (listener) return listener

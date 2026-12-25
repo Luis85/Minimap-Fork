@@ -12,6 +12,7 @@ import {
   type RemoteReceipt,
   type RemoteView
 } from '../../../shared/remote'
+import { remotePublish } from '../../../shared/remote/publish'
 import { checkLocal, firewall } from './diagnostics'
 import { manifest, worker } from './install'
 import { stream } from './stream'
@@ -179,6 +180,15 @@ async function readStarts(scope: RequestScope, project?: string) {
   reply(scope, offer.value)
 }
 
+/** Wohin der Draft-PR einer Idee ginge: nur mit dem Recht zu starten. */
+async function readPlace(id: string, scope: RequestScope) {
+  const { chat, allowed, devices, token, finish } = scope
+  if (!devices.starts(token)) return finish(403)
+  const place = await soon(scope, chat.ideas.place(id))
+  if (!place && allowed()) return finish(202)
+  reply(scope, place?.value)
+}
+
 /** Die Pull Requests der offenen Projekte oder einer davon. Lesen darf sie jedes gekoppelte Gerät, wie die Sessions. */
 async function readPulls(scope: RequestScope, id?: string) {
   const { pulls } = scope.chat
@@ -202,16 +212,22 @@ async function readPullSessions(id: string, scope: RequestScope) {
   reply(scope, shown)
 }
 
-async function start(input: unknown, scope: RequestScope) {
-  const { chat, allowed, devices, token, finish } = scope
-  const order = v.safeParse(remoteStart, input)
+/** Ein Auftrag, der das Recht zu starten braucht und länger dauern kann. */
+async function begin<T>(
+  schema: v.GenericSchema<unknown, T>,
+  input: unknown,
+  scope: RequestScope,
+  work: (order: T, authorized: () => boolean) => Promise<object>
+) {
+  const { allowed, devices, token, finish } = scope
+  const order = v.safeParse(schema, input)
   if (!order.success) return finish(400)
   const authorized = () => allowed() && devices.starts(token)
   if (!authorized()) return finish(403)
-  const started = await soon(scope, chat.starts.start(order.output, authorized))
+  const done = await soon(scope, work(order.output, authorized))
   if (!allowed()) return finish(401)
-  if (!started) return finish(202)
-  finish(200, JSON.stringify(started.value), 'application/json')
+  if (!done) return finish(202)
+  finish(200, JSON.stringify(done.value), 'application/json')
 }
 
 /** `rest`: Session und Eintrag, wie `historyPath` sie schreibt; gelesen wird, was davor steht. */
@@ -222,7 +238,7 @@ async function readEarlier(rest: string, scope: RequestScope) {
 }
 
 async function readItem(url: string, response: ServerResponse, scope: RequestScope) {
-  const { events, chat, history, offer, pull, pullSessions } = remoteItems
+  const { events, chat, history, offer, place: target, pull, pullSessions } = remoteItems
   const topic = idIn(events, url)
   if (topic !== undefined) return changes(response, topic, scope)
   const session = idIn(chat, url)
@@ -231,6 +247,8 @@ async function readItem(url: string, response: ServerResponse, scope: RequestSco
   if (place !== undefined) return readEarlier(place, scope)
   const project = idIn(offer, url)
   if (project !== undefined) return readStarts(scope, project)
+  const idea = idIn(target, url)
+  if (idea !== undefined) return readPlace(idea, scope)
   const ofPull = idIn(pullSessions, url)
   if (ofPull !== undefined) return readPullSessions(ofPull, scope)
   const id = idIn(pull, url)
@@ -266,7 +284,8 @@ async function post(request: IncomingMessage, scope: RequestScope) {
   const input = await body(request)
   if (!allowed()) return finish(401)
   if (request.url === remotePaths.action) return act(input, scope)
-  if (request.url === remotePaths.start) return start(input, scope)
+  if (request.url === remotePaths.start) return begin(remoteStart, input, scope, chat.starts.start)
+  if (request.url === remotePaths.publish) return begin(remotePublish, input, scope, chat.ideas.publish)
   if (request.url !== remotePaths.prompt) return finish(404)
   const parsed = v.safeParse(remoteCommand, input)
   if (!parsed.success) return finish(400)

@@ -102,6 +102,11 @@ function closeForm(): void {
   const { session: continued } = route.value
   go({ ...origin(), ...(continued && { session: continued }) })
 }
+/** Der Draft-PR einer Idee; bis das Backlog ihn kennt, öffnet sich nur die Liste. */
+function openPull(project: string, number: number): void {
+  const row = pulls.list.value?.rows.find((item) => item.number === number && item.project === project)
+  go({ tab: 'pulls', ...(row && { pull: row }) })
+}
 function leave(): void {
   go(origin())
   news.value = t.value.gone
@@ -203,6 +208,7 @@ watch(paired, (now) => {
           @device="go({ tab: 'device' })"
           @continue="go({ ...origin(), session, form: true, from: $event })"
           @gone="leave"
+          @pull="openPull(session.project, $event)"
         />
         <PullView
           v-else-if="pull"

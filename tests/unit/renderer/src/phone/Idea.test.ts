@@ -211,6 +211,100 @@ describe('Gespräch', () => {
   })
 })
 
+describe('Draft-PR', () => {
+  const plan = { outcome: 'Buchungen als Datei', decisions: [], open: ['Welcher Name?'], tickets: [] }
+  const place = { repository: 'example/buchungen', isPublic: true }
+  const orders = () => computer.sent.filter(({ path }) => path === '/publish').map(({ body }) => body)
+  const problem = (page: VueWrapper) => page.get('.publish [role="alert"]').text()
+  async function drafted(view: object = {}, given: Parameters<typeof computer.places.set>[1] | undefined = place) {
+    computer.state.control = true
+    computer.add({ id, title: 'Export', idea: {} }, { writable: true, draft: plan, publication: {}, ...view })
+    if (given) computer.places.set(id, given)
+    const page = await start()
+    await open(page)
+    await click(page, 'Entwurf')
+    return page
+  }
+  const id = '7d6f7d7e-3c0e-4a57-8f59-0f0f7f3f8a11'
+
+  it('nennt Repository und Sichtbarkeit neben dem Knopf', async () => {
+    const page = await drafted()
+    expect(page.get('.publish').text()).toContain('example/buchungen · öffentlich')
+    expect(button(page, 'Draft-PR anlegen').attributes('disabled')).toBeUndefined()
+  })
+
+  it('bleibt gesperrt, solange die Angabe fehlt', async () => {
+    const page = await drafted({}, { reason: 'signed-out' })
+    expect(problem(page)).toBe('GitHub am Rechner nicht angemeldet.')
+    expect(page.findAll('.publish button').map((item) => item.text())).toEqual(['Erneut versuchen'])
+    computer.places.set(id, { ...place, isPublic: false })
+    await click(page, 'Erneut versuchen')
+    expect(page.get('.publish').text()).toContain('example/buchungen · privat')
+    expect(orders()).toEqual([])
+  })
+
+  it.each([
+    ['während der Agent schreibt', { status: 'running' }],
+    ['ohne Entwurf', { draft: { decisions: [], open: [], tickets: [] } }]
+  ])('bleibt gesperrt %s', async (_name, view) => {
+    const page = await drafted(view)
+    expect(button(page, 'Draft-PR anlegen').attributes('disabled')).toBeDefined()
+  })
+
+  it('schickt, was dastand, und fragt nach verlorener Antwort mit derselben Kennung', async () => {
+    const page = await drafted()
+    computer.published.push('lost', { number: 12 })
+    await click(page, 'Draft-PR anlegen')
+    expect(problem(page)).toBe('Unbestätigt.')
+    // Erst wenn der Rechner wieder antwortet, geht es weiter.
+    computer.changed()
+    await settle(1_000)
+    await click(page, 'Erneut versuchen')
+    const [first, second] = orders()
+    expect(first).toEqual({ request: expect.any(String), id, ...place })
+    expect(second).toEqual(first)
+  })
+
+  it('legt bei doppeltem Antippen einen Auftrag an', async () => {
+    const page = await drafted()
+    computer.published.push('pending', { number: 12 })
+    const tap = button(page, 'Draft-PR anlegen')
+    await Promise.all([tap.trigger('click'), tap.trigger('click')])
+    await settle()
+    expect(new Set(orders().map((order) => (order as { request: string }).request)).size).toBe(1)
+  })
+
+  it('zeigt Grund und „Erneut versuchen“, der Entwurf bleibt', async () => {
+    const page = await drafted()
+    computer.published.push({ reason: 'push' })
+    await click(page, 'Draft-PR anlegen')
+    expect(problem(page)).toBe('Push fehlgeschlagen.')
+    expect(button(page, 'Erneut versuchen').attributes('disabled')).toBeUndefined()
+    expect(page.get('.view').text()).toContain('Buchungen als Datei')
+  })
+
+  it('liest nach einer Änderung das neue Ziel, bevor es weitergeht', async () => {
+    const page = await drafted({}, { ...place, isPublic: false })
+    computer.published.push({ reason: 'changed' })
+    computer.places.set(id, place)
+    await click(page, 'Draft-PR anlegen')
+    expect(problem(page)).toBe('Repository oder Sichtbarkeit haben sich geändert.')
+    expect(page.get('.publish').text()).toContain('öffentlich')
+  })
+
+  it('führt über seine Nummer ins Backlog und schweigt, solange alles stimmt', async () => {
+    const page = await drafted({ publication: { number: 12 } })
+    expect(page.find('.publish').exists()).toBe(false)
+    expect(page.get('.pull').attributes('aria-label')).toBe('Pull Request #12')
+  })
+
+  it('sagt auch im Gespräch, wenn spätere Antworten nicht ankamen', async () => {
+    const page = await drafted({ publication: { number: 12, problem: 'push' } })
+    await click(page, 'Gespräch')
+    expect(problem(page)).toBe('Push fehlgeschlagen.')
+  })
+})
+
 it('steht auf breitem Bildschirm neben der Liste; „Neue Idee“ führt vom Gespräch zurück dorthin', async () => {
   vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }))
   computer.add({ id: 'a', title: 'Suche', idea: {} })

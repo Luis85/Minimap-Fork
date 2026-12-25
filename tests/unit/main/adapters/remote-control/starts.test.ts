@@ -170,3 +170,19 @@ it('erlaubt Unterbrechen mit einem der beiden Rechte und nennt den Lauf nur dann
   expect((await phone.call('/action', stop)).status).toBe(204)
   expect(act).toHaveBeenCalledTimes(2)
 })
+
+it('nennt Ziel und Ergebnis eines Draft-PRs nur Geräten mit dem Recht (remote-control/22)', async () => {
+  const id = crypto.randomUUID()
+  const target = { repository: 'example/buchungen', isPublic: true }
+  const publish = vi.fn<RemoteChat['ideas']['publish']>(async () => ({ number: 12 }))
+  const chat = fakeRemoteChat({ ideas: { place: async () => target, publish } })
+  const phone = await pairedDevice(chat, cleanups, { control: true })
+  const input = { request: crypto.randomUUID(), id, ...target }
+  expect((await phone.call('/place/' + id)).status).toBe(403)
+  expect((await phone.call('/publish', input)).status).toBe(403)
+  expect(publish).not.toHaveBeenCalled()
+  await phone.grant({ start: true })
+  expect(JSON.parse((await phone.call('/place/' + id)).data)).toEqual(target)
+  expect((await phone.call('/publish', { ...input, repository: '../x' })).status).toBe(400)
+  expect(JSON.parse((await phone.call('/publish', input)).data)).toEqual({ number: 12 })
+})

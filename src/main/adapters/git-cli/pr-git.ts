@@ -1,7 +1,7 @@
 import type { PrInspection, PullRequest } from '../../../shared/pull-requests'
 import type { HostPlatform } from '../../ports/host-platform'
 import type { PullRequestGit, PrWrite, PrReply } from '../../ports/pull-request-git'
-import { git, ready } from './publish-access'
+import { git, pushCommit, ready } from './publish-access'
 import type { GitHubClient } from '../../ports/github-client'
 import { compare, localMerge, paired, remote } from './pr-local'
 import { interact } from './pr-interact'
@@ -29,25 +29,8 @@ async function push(
   if ((await run(env, ['remote', 'get-url', '--push', '--all', 'origin']))?.trim() !== url)
     return { reason: 'forbidden' }
   if (!action.login || (await gh.login()) !== action.login) return { reason: 'forbidden' }
-  const result = await run(env, [
-    '-c',
-    'credential.interactive=false',
-    '-c',
-    'push.autoSetupRemote=false',
-    '-c',
-    'protocol.allow=never',
-    '-c',
-    'protocol.https.allow=always',
-    '-c',
-    'protocol.ssh.allow=always',
-    'push',
-    '--porcelain',
-    '--no-follow-tags',
-    '--recurse-submodules=no',
-    '--',
-    url,
-    action.head + ':refs/heads/' + pr.branch
-  ])
+  if (!pr.branch) return { reason: 'invalid' }
+  const result = await pushCommit(run, env, { url, head: action.head, branch: pr.branch })
   return result === undefined ? { reason: 'unavailable' } : { value: pr }
 }
 

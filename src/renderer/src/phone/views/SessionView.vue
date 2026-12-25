@@ -14,9 +14,11 @@ import { isAtEnd } from '../../sessions/reading'
 import { sessionStatusWord, statusClass } from '../../sessions/status'
 import { useConnection } from '../composables/use-connection'
 import { useRemoteText } from '../composables/use-remote-text'
+import { usePublish } from '../composables/use-publish'
 import { useSession } from '../composables/use-session'
 import ComposeDock from '../docks/ComposeDock.vue'
 import DecisionDock from '../docks/DecisionDock.vue'
+import PublishBar from '../docks/PublishBar.vue'
 import ReadOnlyDock from '../docks/ReadOnlyDock.vue'
 import TerminalDock from '../docks/TerminalDock.vue'
 import type { Continuation } from '../route'
@@ -34,7 +36,7 @@ const props = defineProps<{
   /** Ein Text kam an. Als Funktion statt als Ereignis: Es gilt auch, wenn diese Ansicht dann schon zu ist. */
   delivered: (id: string, text: string) => void
 }>()
-const emit = defineEmits<{ back: []; gone: []; device: []; continue: [from: Continuation] }>()
+const emit = defineEmits<{ back: []; gone: []; device: []; continue: [from: Continuation]; pull: [number: number] }>()
 /** Der nicht abgeschickte Text; er überlebt den Wechsel zur Liste. */
 const draft = defineModel<string>('draft', { required: true })
 const t = useRemoteText()
@@ -71,6 +73,15 @@ const word = computed(() =>
 const heading = computed(() => {
   const left = view.value?.draft?.open.length
   return left ? t.value.idea.left(left) : undefined
+})
+const publication = usePublish(props.session.id, () => view.value?.publication)
+const { number, problem: publishProblem } = publication
+/** Beim Entwurf immer, sonst nur, wenn etwas schiefging. */
+const publishes = computed(() => !!view.value?.publication && (showsDraft.value || !!publishProblem.value))
+const unpublishable = computed(() => {
+  const plan = view.value?.draft
+  const empty = !plan || (!plan.outcome && !plan.decisions.length && !plan.open.length && !plan.tickets.length)
+  return empty || locked.value || status.value === 'running'
 })
 /** Vorgelesen, sobald sie dasteht, auch wenn der Fokus woanders ist. */
 const question = computed(() =>
@@ -145,6 +156,15 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
         ><span v-if="question" class="visually-hidden">: {{ question }}</span></span
       >
       <span class="word project"><NativeProviderMark :provider="session.provider" />{{ session.project }}</span>
+      <button
+        v-if="number"
+        type="button"
+        class="button quiet pull"
+        :aria-label="`${t.pulls.one} #${number}`"
+        @click="$emit('pull', number)"
+      >
+        #{{ number }}
+      </button>
     </div>
     <DraftSwitch v-if="view?.draft" v-model="showsDraft" />
     <DraftView v-if="view?.draft && showsDraft" :draft="view.draft" />
@@ -177,6 +197,18 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
       </button>
     </div>
     <p v-if="problem" class="notice" role="alert">{{ problem }}</p>
+    <PublishBar
+      v-if="publishes"
+      :allowed="publication.allowed.value"
+      :place="publication.place.value"
+      :exists="!!number"
+      :running="publication.running.value"
+      :problem="publishProblem"
+      :locked="unpublishable"
+      @publish="publication.publish"
+      @load="publication.load"
+      @device="$emit('device')"
+    />
     <DecisionDock
       v-if="dock === 'decision' && request"
       :key="requestKey"
@@ -236,6 +268,10 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
 .project {
   color: var(--muted);
   overflow-wrap: anywhere;
+}
+
+.pull {
+  margin-left: auto;
 }
 
 .body {

@@ -12,6 +12,7 @@ import { isUnattended } from '../../shared/sessions/native-values'
 import { startNative, type NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
 import { ideaDraft } from './idea-draft'
+import type { IdeaPublisher } from './idea-publisher'
 import type { NativeItem, RemoteSources } from './sources'
 
 async function optionsFor(item: NativeItem, sessions: NativeSessions) {
@@ -52,7 +53,7 @@ export function nativeAccess(
   sessions: NativeSessions,
   item: NativeItem,
   current: () => boolean,
-  { promptText, files }: Pick<RemoteSources, 'promptText' | 'files'>,
+  { promptText, files, publisher }: Pick<RemoteSources, 'promptText' | 'files'> & { publisher: IdeaPublisher },
   gate?: ContextGate
 ) {
   /** Beendet, aber nur bis zur nächsten Nachricht: der Chat einer Idee (remote-control/20). */
@@ -74,7 +75,7 @@ export function nativeAccess(
       return {
         sequence: before,
         ...runningState(item.snapshot),
-        ...(draft && { draft }),
+        ...(draft && { draft, publication: publisher.stateOf(item) }),
         status: status(),
         turns: recentTurns(item, promptText),
         writable: !!options && writable() && before === messageVersion(item)

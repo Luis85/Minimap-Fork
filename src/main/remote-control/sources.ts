@@ -10,6 +10,7 @@ import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { NativeIdea } from '../../shared/sessions/native-idea'
 import type { WindowConnection } from '../ports/connection'
 import type { EnvironmentFiles } from '../ports/environment-files'
+import type { IdeaPublish } from '../ports/idea-publish'
 import type { Logger } from '../ports/logger'
 import type { RemoteControl } from '../ports/remote-control'
 import type { WindowRegistry } from '../ports/window-registry'
@@ -69,6 +70,8 @@ export interface RemoteSources {
   promptText: PromptTextOf
   /** Für den Entwurf einer Idee in ihrem Worktree (remote-control/21). */
   files: Pick<EnvironmentFiles, 'list' | 'readText'>
+  /** Legt aus einer Idee den Draft-PR an (remote-control/22); fehlt es, geht das hier nicht. */
+  publish?: IdeaPublish | undefined
   log: Pick<Logger, 'error'>
   list: Pick<
     Sessions,

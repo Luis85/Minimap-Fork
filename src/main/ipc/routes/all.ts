@@ -229,6 +229,7 @@ export function routeAll(
           pullSessions: () => parts.capabilities?.get('pull-request-sessions'),
           promptText,
           files,
+          publish: parts.ideaPublish,
           log,
           host: parts.remote
         },

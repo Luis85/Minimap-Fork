@@ -68,5 +68,8 @@ export function readDraft(spec: string | undefined, tickets: readonly { file: st
   }
 }
 
+/** Wie der Plan das Vorhaben nennt. */
+export const draftTitle = (spec: string | undefined): string | undefined => /^#\s+(.*?)\s*#*$/m.exec(spec ?? '')?.[1]
+
 /** Nichts mehr zu klären, und es gibt etwas zu bauen. */
 export const isComplete = ({ open, tickets }: RemoteDraft): boolean => !open.length && tickets.length > 0
