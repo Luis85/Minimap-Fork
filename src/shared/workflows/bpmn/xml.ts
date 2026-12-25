@@ -23,16 +23,52 @@ export interface BpmnMetadata {
   isExecutable?: string | undefined
 }
 
+// Ein Stück Markup, so abgegrenzt wie im Parser: Kommentar, CDATA oder Verarbeitungsanweisung, sonst ein
+// offenes oder unbekanntes `<!` und `<?` (1), ein Endtag (2) oder der Anfang eines Elements (3).
+const markup =
+  /<(?:!--[^]*?-->|!\[CDATA\[[^]*?]]>|\?(?!>)[^]*?\?>|([!?])|\/([^][^ \t\r\n>]*)|([^\s/>"']*)(?:"[^"]*"|'[^']*'|[^"'>]+)*)/g
+
+// Diese beiden Elemente liest der Parser im HTML-Namensraum auf eigene, quadratische Weise.
+const htmlText = /^(?:script|textarea)$/i
+
+const foreign = (name: string | undefined, names: number, depth: number, top: number) =>
+  names > 256 || depth > 5000 || top > 1000 || htmlText.test(name ?? '')
+
+/**
+ * Lehnt in einem Durchgang ab, woran der Parser quadratisch hängt. `undefined`: kein wohlgeformtes XML.
+ * `null`: vielleicht wohlgeformt, aber sicher kein Workflow, denn der kennt gut 20 Elementnamen, hat eine
+ * Wurzel und kein `script`; tiefer als 5.000 Ebenen reicht dem Leser der Stapel nicht.
+ */
+function screen(text: string) {
+  const open: string[] = []
+  const names = new Set<string>()
+  let top = 0
+  for (const [tag, stray, end, name] of text.matchAll(markup)) {
+    if (stray) return undefined
+    if (end && open.at(-1) === end) open.pop()
+    if (name) names.add(name)
+    if (name && !tag.endsWith('/')) open.push(name)
+    top += Number(!open.length)
+    if (foreign(name, names.size, open.length, top)) return null
+  }
+  return true
+}
+
+/** Liest das XML; `undefined` und `null` wie bei `screen`. Schon die erste Warnung des Parsers bricht ab. */
 export function parseDocument(text: string) {
   if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(text) || text.includes('\0') || text.length > 1_000_000) return undefined
-  let failed = false
+  const screened = screen(text)
+  if (!screened) return screened
   const parser = new DOMParser({
-    errorHandler: () => {
-      failed = true
+    errorHandler: (message: string) => {
+      throw new Error(message)
     }
   })
-  const document = parser.parseFromString(text, 'application/xml')
-  return failed ? undefined : document
+  try {
+    return parser.parseFromString(text, 'application/xml')
+  } catch {
+    return undefined
+  }
 }
 
 function element(n: ChildNode): n is Element {
