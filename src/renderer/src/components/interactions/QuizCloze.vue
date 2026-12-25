@@ -4,7 +4,7 @@
  * Wie das Textfeld aus 28 hält es den Text während des Tippens selbst und folgt dem Lauf nur beim Wechsel der Aufgabe;
  * so bleiben Eingaben beim Zurückgehen und Fortsetzen erhalten.
  */
-import { computed, ref, watch } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
 import type { QuizFrameTask } from '../../../../shared/interactions/quick/quiz'
 import { useMessages } from '../../composables/use-i18n'
 import { entryOf } from '../../interactions/quiz-kinds-view'
@@ -21,7 +21,11 @@ const emit = defineEmits<{ answer: [value: QuizValue | null] }>()
 const t = useMessages()
 const stored = (): Record<string, string> =>
   typeof props.value === 'object' && !Array.isArray(props.value) ? { ...props.value } : {}
-const drafts = ref<Record<string, string>>(stored())
+/**
+ * Die Entwürfe je Lücke, flach gehalten und immer als Ganzes ersetzt: Ein tiefer Proxy von Vue gäbe zu einer Lücke
+ * namens `hasOwnProperty` stets seine eigene Funktion statt ihres Texts (82).
+ */
+const drafts = shallowRef<Record<string, string>>(stored())
 watch(
   () => props.task.id,
   () => (drafts.value = stored())
