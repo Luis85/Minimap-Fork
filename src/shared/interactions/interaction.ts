@@ -26,7 +26,7 @@ import {
 } from './ids'
 import { resolveFraming, type Level, type Purpose, type WaitMode } from './purposes'
 import { breach, closeReasonSchema, inputBreach, refuse, type Refusal } from './reasons'
-import { quickTitleOf, readQuickContent } from './quick/read'
+import { quickNewProblem, quickTitleOf, readQuickContent } from './quick/read'
 import type { StoredRequestKey } from './request-keys'
 import { applySections, sectionsSchema, type SectionReplacement } from './sections'
 
@@ -100,6 +100,12 @@ export function readContent(raw: unknown): { content: Content } | Refusal<'inval
   return readQuickContent(frame.output)
 }
 
+/** Der Inhalt einer neuen Fassung vom Agenten: wie `readContent`, dazu die Regeln nur für neue Fassungen (82). */
+function readNewContent(raw: unknown): ReturnType<typeof readContent> {
+  const read = readContent(raw)
+  return 'content' in read ? (quickNewProblem(read.content) ?? read) : read
+}
+
 /** Die Beschriftung der Hauptaktion höchstens, in Zeichen (Q54). */
 export const MAIN_ACTION_MAX = 40
 const mainActionSchema = filledText(MAIN_ACTION_MAX)
@@ -146,7 +152,7 @@ export function readCreateRequest(raw: unknown): CreateRead {
   const frame = v.safeParse(createFrameSchema, raw)
   if (!frame.success) return inputBreach(frame.issues)
   const input = frame.output
-  const read = readContent(input.content)
+  const read = readNewContent(input.content)
   if (!('content' in read)) return read
   const { content } = read
   const framing = resolveFraming(input, content.type)
@@ -306,7 +312,7 @@ export function readRevisionRequest(
   const { requestKey, interactionId, baseVersion, title, mainAction, sections } = frame.output
   // Genau eines von beiden: ein ganzer Inhalt oder Teilersetzungen.
   if (sections && frame.output.content !== undefined) return breach('/sections', 'unknown_field')
-  const read = sections ? { content: undefined } : readContent(frame.output.content)
+  const read = sections ? { content: undefined } : readNewContent(frame.output.content)
   if (!('content' in read)) return read
   const { content } = read
   const schema = optionalSchema(frame.output.schema)
@@ -343,7 +349,7 @@ export function revisedContent(
   // Ticket 60: Die Definition einer eigenen Komponente kommt vom Host; ein Abschnitt könnte sie sonst umschreiben.
   if (interaction.content.type === 'component') return refuse('unsupported', '/sections')
   const applied = applySections(interaction.content, request.sections ?? [])
-  return 'content' in applied ? readContent(applied.content) : applied
+  return 'content' in applied ? readNewContent(applied.content) : applied
 }
 
 /**

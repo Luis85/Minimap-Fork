@@ -7,6 +7,7 @@
 import { computed, ref, watch } from 'vue'
 import type { QuizFrameTask } from '../../../../shared/interactions/quick/quiz'
 import { useMessages } from '../../composables/use-i18n'
+import { entryOf } from '../../interactions/quiz-kinds-view'
 import type { QuizValue } from '../../interactions/quiz-view'
 
 const props = defineProps<{
@@ -48,7 +49,7 @@ function typed(gap: string, event: Event): void {
         v-else
         type="text"
         class="gap"
-        :value="drafts[segment.gap] ?? ''"
+        :value="entryOf(drafts, segment.gap) ?? ''"
         maxlength="2000"
         :aria-label="t.interactions.quizKinds.gap(numbers.get(segment.gap) ?? 0)"
         :aria-describedby="errorId"
