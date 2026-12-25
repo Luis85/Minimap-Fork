@@ -233,3 +233,13 @@ describe('ein Feature nur im Worktree (BOARD67-7)', () => {
     expect(await setup(files).ask('board.create-ticket', input)).toEqual({ reason: 'board-unavailable' })
   })
 })
+
+it('ein abgelehntes Ticket wechselt die Spalte wie beim Ziehen und bleibt wontfix (BOARD67-8)', async () => {
+  await put(READY, '# 04: Weg\n\n**Status:** wontfix\n')
+  const { move } = setup()
+  expect(await move(READY, { column: 'build' })).toMatchObject({
+    ok: true,
+    value: { status: 'wontfix', column: 'build' }
+  })
+  expect(await move(READY, { status: 'needs-info' })).toEqual({ reason: 'ticket-closed' })
+})

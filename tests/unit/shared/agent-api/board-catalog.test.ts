@@ -59,6 +59,14 @@ it('die Beschreibungen nennen, was ein Aufruf auslösen kann und wo die Grenze l
   expect(descriptionOf('board.show')).toContain('worktree')
 })
 
+it('board.move-ticket nennt wontfix nur beim Status als ticket-closed: Eine Spalte nimmt es an (BOARD67-8)', () => {
+  const said = descriptionOf('board.move-ticket')
+  expect(said).toContain(
+    'ticket-closed: closed or archived; for a new status also wontfix, which can still change its column.'
+  )
+  expect(said).not.toContain('closed, archived or wontfix')
+})
+
 it('das Schema von move-ticket verlangt genau eins von column und status, ohne wontfix', () => {
   const { input } = publishedSchemasOf(operations.find(({ id }) => id === 'board.move-ticket')!)
   expect(input).toMatchObject({
