@@ -1,0 +1,375 @@
+/**
+ * Die Laufzeit der Minimap-Agenten (agents-actors-and-personas/71, M1 bis M11, E41, E152): ein Takt je Ereignis, der
+ * Reihe nach je Agent. Sie prüft vor dem Takt, ob der Agent handeln darf, schreibt Eingabe, Beschluss und Wirkungen ins
+ * Journal, führt erst dann die Wirkungen aus und gibt ihr Ergebnis als neues Ereignis zurück. Ohne Ereignis kein Takt.
+ *
+ * - **Aktivierung (Z5):** Ein Agent aus Projektdateien liest keine Nachricht, taktet nicht und denkt nicht, bis der
+ *   Nutzer genau diesen Stand (`revisionOf`) auf diesem Rechner aktiviert hat; ein geänderter Baum fragt erneut. Der
+ *   mitgelieferte ist ab Werk aktiv. Wo die Aktivierung liegt und wie der Nutzer sie erteilt, baut
+ *   agents-actors-and-personas/77 (`activation`).
+ * - **Neustart:** Das Weltbild entsteht aus dem Journal, ohne eine Wirkung auszuführen. Danach holt die Laufzeit nach,
+ *   was nur beschlossen war (`planned`). Was schon begonnen war (`sent`), wiederholt sie nicht: Ein Gedanke gilt als
+ *   unterbrochen, und eine Antwort geht mit demselben Schlüssel und Text noch einmal an den Chat, der sie kein zweites
+ *   Mal anlegt.
+ * - **Ein Schreiber:** Die Session eines Chats gehört nur diesem Agenten, und ein Chat hat höchstens einen Gedanken
+ *   (`think` in `tick.ts`). Je Chat-Ordner und Agent gibt es eine Instanz, auch wenn zwei Fenster ihn zeigen.
+ * - **Umgebung geschlossen:** Ein laufender Gedanke geht zu Ende; neue Nachrichten liest der Agent erst wieder, wenn
+ *   die Umgebung offen ist. Das Fenster im Tray ist offen (M11).
+ */
+import { readBehavior, type AgentDefinition, type BehaviorNode } from '../../shared/agents/model'
+import { agentStatus, type Hold } from '../../shared/agents/overview'
+import { tick } from '../../shared/agents/tick'
+import {
+  apply,
+  emptyWorld,
+  knowsMessage,
+  type AgentInput,
+  type JournalEntry,
+  type PlannedEffect,
+  type Receipt,
+  type World
+} from '../../shared/agents/world'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
+import type { AgentOverview } from '../../shared/contract/minimap-agents'
+import { messages } from '../../shared/i18n/current'
+import { createSerially } from '../../shared/util/serially'
+import type { AgentChats } from '../ports/agent-chats'
+import type { Disposable } from '../ports/disposable'
+import type { EnvironmentFiles } from '../ports/environment-files'
+import type { Logger } from '../ports/logger'
+import type { MinimapAgents } from '../ports/minimap-agents'
+import { openAgentJournal, type AgentJournal } from './journal'
+import { runThought, type AgentThoughts, type ThoughtEnd } from './thought'
+
+/**
+ * Die schmale Naht zum Tor der Agenten-API: Das Mini-Brain liest nur darüber, nie über einen Handler. Den Aufrufer
+ * `minimap-agent` schließt agenten-zugriff/22 hier an.
+ */
+export interface AgentOperations {
+  read(agentId: string, environment: AbsolutePath, operation: string): Promise<{ text: string } | { reason: string }>
+}
+
+export interface AgentRuntimeParts {
+  /** Die Chats der Inbox; abgeschaltet keine. */
+  chats(): AgentChats | undefined
+  files: Pick<EnvironmentFiles, 'kind' | 'makeFolder' | 'readText' | 'update' | 'createExclusive' | 'hash'>
+  /** Der Name des Journals auf diesem Rechner, für niemanden sonst zu erraten; ohne ihn ruht der Agent. */
+  journalName(root: AbsolutePath, agentId: string): Promise<string | undefined>
+  operations: AgentOperations
+  thoughts: AgentThoughts
+  /** Die Agenten einer Umgebung; bis agents-actors-and-personas/75 nur der mitgelieferte. */
+  definitions(root: AbsolutePath): readonly AgentDefinition[]
+  /** Der auf diesem Rechner aktivierte Stand eines Agenten aus Projektdateien (`revisionOf`), oder keiner. */
+  activation(root: AbsolutePath, agentId: string): string | undefined
+  /** Der Stand eines Agenten hat sich geändert; der Zusammenbau meldet es den Fenstern. */
+  changed(): void
+  now(): number
+  uuid(): string
+  log: Pick<Logger, 'error'>
+}
+
+/** Woran eine Aktivierung hängt: Profil und Baum; ändert sich eines, ruht der Agent bis zur neuen. */
+export const revisionOf = (files: Pick<EnvironmentFiles, 'hash'>, { id, profile, tree }: AgentDefinition): string =>
+  files.hash.sha256OfText(JSON.stringify([id, profile ?? '', tree]))
+
+type Instance = ReturnType<typeof createInstance>
+
+/** Der Text einer Antwort aus dem Katalog, in der Sprache der App beim Versand. */
+function replyText(world: World, chat: string, effect: Extract<PlannedEffect, { kind: 'write-reply' }>): string {
+  const { replies, faults } = messages().agentMessages.shipped
+  const thought = world.chats[chat]?.thoughts.find(({ effectId }) => effectId === effect.thought)
+  switch (effect.template) {
+    case 'view-and-offer':
+      return replies.viewAndOffer(effect.view ?? '')
+    case 'offer':
+      return replies.offer
+    case 'answer':
+      return thought?.answer ?? ''
+    case 'thought-failed':
+      return replies.thoughtFailed(faults[thought?.fault ?? 'unclear'])
+  }
+}
+
+/** So lange gilt der Stand des Big-Brains für die Anzeige; vor jedem neuen Beschluss fragt die Laufzeit neu. */
+const BRAIN_SHOWN_MS = 60_000
+
+function createInstance(parts: AgentRuntimeParts, root: AbsolutePath, initial: AgentDefinition) {
+  const { changed } = parts
+  let agent = initial
+  let behavior: BehaviorNode | undefined
+  /** Der Stand aus dem Projekt gilt sofort; war er aktiviert und hat sich geändert, ruht der Agent. */
+  function adopt(next: AgentDefinition): void {
+    agent = next
+    const parsed = readBehavior(next.tree)
+    behavior = 'reason' in parsed ? undefined : parsed
+  }
+  adopt(initial)
+  const environments = new Set<AbsolutePath>()
+  const stop = new AbortController()
+  const serially = createSerially()
+  let world: World = emptyWorld()
+  let journal: AgentJournal | undefined
+  let broken = false
+  let brain = { connected: false, asked: -BRAIN_SHOWN_MS }
+
+  async function askBrain(at: AbsolutePath): Promise<boolean> {
+    const connected = await parts.thoughts.connected(at).catch(() => false)
+    brain = { connected, asked: parts.now() }
+    return connected
+  }
+
+  const active = () => agent.origin === 'shipped' || parts.activation(root, agent.id) === revisionOf(parts.files, agent)
+
+  function hold(): Hold | undefined {
+    if (!behavior) return 'behavior-invalid'
+    if (!active()) return 'inactive'
+    return broken ? 'journal-unavailable' : undefined
+  }
+
+  /** Schreibt die Zeile, dann erst gilt sie; scheitert das, ruht der Agent, statt ohne Beleg zu handeln. */
+  async function record(entry: JournalEntry): Promise<boolean> {
+    if (!journal || broken || stop.signal.aborted) return false
+    if (!(await journal.append(entry, world))) {
+      broken = true
+      parts.log.error('agents.journal', 'journal-unavailable')
+      changed()
+      return false
+    }
+    world = apply(world, entry)
+    changed()
+    return true
+  }
+
+  /** Ein Takt; `true`, wenn die Eingabe im Journal steht. Wirkungen laufen danach, ihr Ergebnis ist ein neuer Takt. */
+  const take = (input: AgentInput): Promise<boolean> =>
+    serially('tick', async () => {
+      const held = hold()
+      // Ruht der Agent inzwischen, steht das Ende eines Gedankens trotzdem im Journal; ein Beschluss folgt erst wieder,
+      // wenn er aktiv ist.
+      const rests = held === 'inactive' && input.type !== 'message'
+      if (!behavior || (held && !rests)) return false
+      if (input.type === 'message' && knowsMessage(world, input.chat, input.message)) return true
+      const { effects, steps } = rests ? { effects: [], steps: [] } : tick(behavior, world, input)
+      if (!(await record({ kind: 'tick', at: parts.now(), input, effects, steps }))) return false
+      for (const effect of effects) run(input.chat, effect)
+      return true
+    })
+
+  const begun = (
+    chat: string,
+    effectId: string,
+    what: Pick<Extract<JournalEntry, { kind: 'sent' }>, 'text' | 'session'>
+  ) => serially('tick', () => record({ kind: 'sent', at: parts.now(), chat, effectId, ...what }))
+
+  const messageOf = (chat: string, id: string) => world.chats[chat]?.messages.find((message) => message.id === id)
+
+  async function read(chat: string, effect: Extract<PlannedEffect, { kind: 'api-read' }>): Promise<void> {
+    const message = messageOf(chat, effect.message)
+    const answer = message
+      ? await parts.operations
+          .read(agent.id, message.environment as AbsolutePath, effect.operation)
+          .catch(() => ({ reason: 'operation-failed' }))
+      : { reason: 'operation-failed' }
+    const result = 'text' in answer ? { value: answer.text } : { reason: 'failed' as const }
+    await take({ type: 'effect-ended', chat, effectId: effect.effectId, ...result })
+  }
+
+  /** `text`: Die Antwort war schon begonnen und geht mit demselben Text noch einmal hinaus. */
+  async function reply(chat: string, effect: Extract<PlannedEffect, { kind: 'write-reply' }>, text?: string) {
+    const { effectId, message } = effect
+    const body = text ?? replyText(world, chat, effect)
+    if (text === undefined && !(await begun(chat, effectId, { text: body }))) return
+    const written = await parts
+      .chats()
+      ?.reply(root, agent.id, { chat, message, key: `${agent.id}/${effectId}`, text: body })
+      .catch(() => undefined)
+    const reason = !written ? 'answer-unconfirmed' : 'reason' in written ? written.reason : undefined
+    await take({ type: 'effect-ended', chat, effectId, ...(reason && { reason }) })
+  }
+
+  async function think(chat: string, effect: Extract<PlannedEffect, { kind: 'start-thought' }>): Promise<void> {
+    const { effectId, view } = effect
+    const message = messageOf(chat, effect.message)
+    if (!message) return
+    const environment = message.environment as AbsolutePath
+    const known = world.chats[chat]?.session
+    const resumed = known?.environment === environment ? known.id : undefined
+
+    async function attempt(session: { kind: 'new' | 'resume'; id: SessionId }): Promise<ThoughtEnd | undefined> {
+      if (!(await begun(chat, effectId, { session: { id: session.id, environment } }))) return undefined
+      const earlier = world.chats[chat]?.messages.filter(({ id, reply: answered }) => id !== effect.message && answered)
+      const request = {
+        ...{ agentId: agent.id, chat, effectId, environment, session, view },
+        message: message?.text ?? '',
+        history:
+          session.kind === 'new'
+            ? (earlier ?? []).slice(-10).map((entry) => ({ message: entry.text, reply: entry.reply }))
+            : []
+      }
+      return runThought(parts.thoughts, request, { runId: parts.uuid(), now: parts.now() }, stop.signal)
+    }
+
+    let end = await attempt(resumed ? { kind: 'resume', id: resumed } : { kind: 'new', id: parts.uuid() as SessionId })
+    // Die Session gibt es nicht mehr: Der Gedanke begann nie, er beginnt einmal in einer neuen.
+    if (resumed && end?.fault === 'session-not-found')
+      end = await attempt({ kind: 'new', id: parts.uuid() as SessionId })
+    if (!end) return
+    const { session, answer, fault } = end
+    await take({
+      type: 'thought-ended',
+      chat,
+      effectId,
+      ...(answer !== undefined && { answer }),
+      ...(fault && { fault }),
+      ...(session && { session: { id: session, environment } })
+    })
+  }
+
+  /** Führt eine Wirkung aus, neben dem Takt: Er wartet nicht auf sie. */
+  function run(chat: string, effect: PlannedEffect, receipt?: Receipt): void {
+    const work =
+      effect.kind === 'api-read'
+        ? read(chat, effect)
+        : effect.kind === 'write-reply'
+          ? reply(chat, effect, receipt?.text)
+          : think(chat, effect)
+    work.catch((error: unknown) => parts.log.error('agents.effect', error))
+  }
+
+  /** Nach dem Nachspielen: Offenes nachholen, einen begonnenen Gedanken nie wiederholen. */
+  function recover(): void {
+    for (const [chat, { receipts }] of Object.entries(world.chats)) {
+      for (const [effectId, receipt] of Object.entries(receipts)) {
+        const { effect, state } = receipt
+        if (state !== 'planned' && state !== 'sent') continue
+        if (state === 'sent' && effect.kind === 'start-thought')
+          void take({ type: 'thought-ended', chat, effectId, fault: 'interrupted' })
+        else run(chat, effect, receipt)
+      }
+    }
+  }
+
+  /** Liest das Journal einmal; ein ruhender Agent hat keins und liest keins. */
+  const start = (): Promise<void> =>
+    serially('start', async () => {
+      if (journal || broken || hold()) return
+      const name = await parts.journalName(root, agent.id)
+      const opened = name === undefined ? undefined : await openAgentJournal(parts.files, root, agent.id, name)
+      if (!opened || 'reason' in opened) {
+        broken = true
+        changed()
+        return
+      }
+      journal = opened
+      world = opened.world
+      recover()
+      changed()
+    })
+
+  /** Die Umgebung, für die der Agent handelt: der Ordner der Chats, wenn er offen ist, sonst die zuerst geöffnete. */
+  const environment = () => (environments.has(root) ? root : [...environments][0])
+
+  return {
+    root,
+    environments,
+    adopt,
+    /** Liest neue Nachrichten und taktet je eine; mehrfach gerufen schadet nicht. */
+    wake: (): Promise<void> =>
+      serially('wake', async () => {
+        await start()
+        const at = environment()
+        if (!at || hold()) return
+        const open = (await parts.chats()?.open(root, agent.id)) ?? []
+        for (const { chat, id, text } of open) {
+          if (knowsMessage(world, chat, id)) continue
+          await take({ type: 'message', chat, message: id, text, environment: at, brain: await askBrain(at) })
+        }
+      }),
+    async overview(at: AbsolutePath): Promise<AgentOverview> {
+      await start()
+      if (parts.now() - brain.asked >= BRAIN_SHOWN_MS) await askBrain(at)
+      return {
+        id: agent.id,
+        name: agent.name,
+        ...agentStatus(world, hold()),
+        brain: brain.connected,
+        ...(world.why && { why: world.why })
+      }
+    },
+    thinking: () =>
+      Object.values(world.chats).filter(({ thoughts }) => thoughts.some(({ state }) => state === 'running')).length,
+    sessions: () => Object.values(world.chats).flatMap(({ session }) => (session ? [session.id] : [])),
+    /** Die App endet: Laufende Gedanken brechen ab; ihr Ende steht nicht im Journal, beim Start gelten sie als unterbrochen. */
+    dispose: () => stop.abort()
+  }
+}
+
+export interface AgentRuntime extends Pick<MinimapAgents, 'overview'>, Disposable {
+  /** Eine Umgebung ist in einem Fenster offen; was zurückkommt, endet, wenn sie schließt. */
+  environmentOpened(environment: AbsolutePath): Disposable
+  /** In den Chats unter `root` kam eine Nachricht an. */
+  messageReceived(root: AbsolutePath): void
+  /** So viele Gedanken laufen gerade. */
+  running(): number
+  /** Die Sessions der Chats: Die Liste der Sessions zeigt sie nicht, damit niemand sonst in sie schreibt. */
+  ownSessions(): ReadonlySet<SessionId>
+}
+
+export function createAgentRuntime(parts: AgentRuntimeParts): AgentRuntime {
+  const instances = new Map<string, Instance>()
+  const opened: { environment: AbsolutePath }[] = []
+  const failed = (error: unknown) => parts.log.error('agents.runtime', error)
+
+  /** Die Agenten zu einer offenen Umgebung; legt fehlende Instanzen an. */
+  async function instancesFor(environment: AbsolutePath): Promise<Instance[]> {
+    const found: Instance[] = []
+    for (const agent of parts.definitions(environment)) {
+      const root = await parts.chats()?.rootOf(environment, agent.id)
+      if (!root || !opened.some((entry) => entry.environment === environment)) continue
+      const key = JSON.stringify([root, agent.id])
+      const instance = instances.get(key) ?? createInstance(parts, root, agent)
+      instances.set(key, instance)
+      instance.adopt(agent)
+      instance.environments.add(environment)
+      found.push(instance)
+    }
+    return found
+  }
+
+  const wake = async (environment: AbsolutePath) => {
+    for (const instance of await instancesFor(environment)) await instance.wake()
+  }
+
+  return {
+    environmentOpened(environment) {
+      const entry = { environment }
+      opened.push(entry)
+      void wake(environment).catch(failed)
+      return {
+        dispose() {
+          const at = opened.indexOf(entry)
+          if (at < 0) return
+          opened.splice(at, 1)
+          if (opened.some((other) => other.environment === environment)) return
+          for (const instance of instances.values()) instance.environments.delete(environment)
+        }
+      }
+    },
+    messageReceived(root) {
+      const here = [...instances.values()].filter((instance) => instance.root === root)
+      for (const instance of here) void instance.wake().catch(failed)
+      // Ohne Instanz schrieb die Inbox beim Öffnen vielleicht noch nicht selbst: jede offene Umgebung fragt neu.
+      if (here.length) return
+      for (const environment of new Set(opened.map((entry) => entry.environment))) void wake(environment).catch(failed)
+    },
+    async overview(environment) {
+      const found = await instancesFor(environment)
+      return Promise.all(found.map((instance) => instance.overview(environment)))
+    },
+    running: () => [...instances.values()].reduce((sum, instance) => sum + instance.thinking(), 0),
+    ownSessions: () => new Set([...instances.values()].flatMap((instance) => instance.sessions())),
+    dispose() {
+      for (const instance of instances.values()) instance.dispose()
+    }
+  }
+}
