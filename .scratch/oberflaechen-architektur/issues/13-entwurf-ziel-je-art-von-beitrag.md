@@ -29,3 +29,4 @@ Skills: `technical-discovery`, danach `target-architecture` in Ticket 14. Grundl
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
 - 2026-12-24, Person: Der Entwurf braucht Urteile des Nutzers und läuft in einer Sitzung mit ihm (Entscheidung 70).
+- 2026-12-25, seit #79 gehört auch `boardEditor` in die Tabelle (Befund in Ticket 62), dazu `search`, `add.popup` und `overviewLink` eines Ribbon-Bereichs (Ticket 28).

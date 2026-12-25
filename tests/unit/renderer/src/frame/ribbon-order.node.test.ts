@@ -37,6 +37,7 @@ describe('Reihenfolge des Ribbons (app-rahmen/77)', () => {
       'workflows',
       'explorer',
       'workContexts',
+      'whiteboards',
       'pull-requests',
       'projectMap',
       'monitor'
@@ -47,6 +48,13 @@ describe('Reihenfolge des Ribbons (app-rahmen/77)', () => {
       'workContexts',
       ...RIBBON_AREAS.filter((area) => area !== registeredArea('studio').id && area !== 'workContexts')
     ])
+  })
+
+  it('die Vorgabe ohne Whiteboards nimmt den neuen Bereich an seinem Platz auf (whiteboards/08)', () => {
+    const before = RIBBON_AREAS.filter((area) => area !== registeredArea('whiteboards').id)
+    expect(before).toHaveLength(RIBBON_AREAS.length - 1)
+    expect(orderedAreas(before)).toEqual(RIBBON_AREAS)
+    expect(isCustomised(orderedAreas(before), [])).toBe(false)
   })
 
   it('setzt einen Bereich an eine Lücke, auch an den Anfang und ans Ende', () => {

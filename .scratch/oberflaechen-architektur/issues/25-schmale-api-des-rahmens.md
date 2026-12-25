@@ -35,3 +35,4 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 - 2026-12-25, Vorschlag zu Kriterium 3 angenommen (Entscheidung 81), Wortlaut geändert.
 - 2026-12-25, Maß beim Scharfstellen (TICKET-10 aus dem Review): Die Listen führen 499 Importe, `main` hatte vor dem Umbau 492 (`bd8fa8bdc`, Tabelle im Plan). „Nur weniger“ misst sich an 492. Beim Scharfstellen also beide Zahlen nennen: Eine Summe unter 499 allein belegt noch keinen Fortschritt gegenüber `main`.
 - 2026-12-25, nach dem Merge von #351 sind es 15 gemeldete Importe statt sieben (Liste im Kommentar von Ticket 18).
+- 2026-12-25, nach dem Merge von #79 sind es 34 gemeldete Importe statt 15 (Liste im Kommentar von Ticket 18).

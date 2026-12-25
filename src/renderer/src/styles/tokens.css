@@ -109,6 +109,8 @@
   --note-ink: #2a2417;
   --laser: #ff3b47;
   --laser-edge: #ffd9db;
+  /* Der Schatten einer Haftnotiz auf der Zeichenfläche (CanvasNode.vue). */
+  --sticky-shadow: rgb(0 0 0 / 28%);
   /* Suchtreffer und Rückmeldungen im Dokument. */
   --find-match: #ffe291;
   --find-match-text: #1f242d;

@@ -30,3 +30,4 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-25, Befund nach dem Merge von #79: ein weiterer Beitrag nach Maß, `boardEditor` (`src/renderer/src/plugins/define.ts:93`, `src/renderer/src/frame/plugin-slots.ts:129` und `:149`, `src/renderer/src/stores/plugin-slots.ts:153`). Die Canvas bietet ihn an (`src/renderer/src/plugins/canvas/index.ts:15`), nur das Whiteboard liest ihn („Im Editor öffnen“); der Rahmen reicht ihn durch, ohne einen Typ eines Bereichs zu importieren. Nach Entscheidung 20 und A7 wird er eine Fähigkeit. Die Zahl 11 im Kriterium und im Plan zählt ihn nicht mit, ebenso wenig `autopilotTemplates` und `autopilotStack` aus #333.

@@ -26,6 +26,7 @@ import { inboxJournal } from '../adapters/app-data/inbox-journal'
 import { fileEventJournal } from '../adapters/event-journal'
 import { studioCaptures } from '../adapters/app-data/studio-captures'
 import { createAppData } from '../adapters/app-data'
+import { jsonWhiteboards } from '../adapters/app-data/whiteboard-profile'
 import { createSqliteWorkContexts } from '../adapters/sqlite/work-contexts'
 import { workContextMcpHost } from '../adapters/work-context-mcp/host'
 import { claudeAccounts } from '../adapters/claude-account'
@@ -312,6 +313,8 @@ function pluginPortsOn(
         entry: mainEntry,
         template: appFiles.bundled('packages', 'extension-api', 'template')
       }),
+    // Index und Ansichten der Whiteboard-Bibliothek (whiteboards/06), Dateien aus `APP_FILES`.
+    whiteboardProfile: (file: AppFiles['file'], log: Logger) => jsonWhiteboards(createAppData(file, log)),
     // Die Aufnahmen des Design-Studios (design-studio/14, erweiterungen/36).
     captureStore: studioCaptures,
     // Das Studio-Werkzeug `report_result` (design-studio/24): Pipe und Dateien für `--mcp-config`.

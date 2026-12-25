@@ -1,5 +1,6 @@
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
+import { useWhiteboardStore } from '@src/renderer/src/stores/whiteboard'
 import type { WhiteboardSave } from '@src/shared/whiteboard/saved'
 import { board, entry, page, withFiles } from './WhiteboardHost.testutil'
 
@@ -37,6 +38,37 @@ describe('Whiteboard öffnen (app-whiteboards/06)', () => {
     expect(wrapper.get('dialog').text()).toContain('Keine Whiteboards')
   })
 
+  it('gleiche Namen unterscheidet der Ordner; am Speicherort steht keiner', async () => {
+    const at = (folder: string, path: string) => ({ file: entry('Plan', { folder, path }), board: board() })
+    const { wrapper, button } = await withFiles({
+      oben: at('', 'Plan.canvas'),
+      hier: { file: entry('Plan'), board: board() },
+      docs: at('docs/alt', 'docs/alt/Plan.canvas')
+    })
+    await button('Whiteboard öffnen').trigger('click')
+    await flushPromises()
+    const folders = wrapper.findAll('dialog .file').map((row) => row.findAll('.folder').map((one) => one.text()))
+    expect(folders).toEqual([['docs/alt'], ['Nordlicht'], []])
+  })
+
+  it('das einer Seite aus einem anderen Ordner bleibt beim Speichern in seiner Datei', async () => {
+    const path = 'docs/Sessions.canvas'
+    const { pick, drag, press, saves, answers, name, view } = await withFiles({
+      a: { file: entry('Sessions', { page: page('grid'), folder: 'docs', path }), board: board('s1') }
+    })
+    await pick('Sessions')
+    await view.navigate({ type: 'page', kind: 'archive' })
+    await view.navigate({ type: 'grid' })
+    await flushPromises()
+    useWhiteboardStore().tool = 'pen'
+    await drag([0, 0], [50, 50])
+    answers.push(entry('Sessions', { path, version: 'v2' }))
+    await press('s', { ctrlKey: true })
+    await flushPromises()
+    expect(saves.map(({ target }) => target)).toMatchObject([{ kind: 'file', path, version: 'v1' }])
+    expect(name()).toBe('Sessions')
+  })
+
   it('das einer Seite öffnet sich auf ihr, mit dem Laserpointer', async () => {
     const { pick, view, store, strokes } = await withFiles(files())
     await pick('Archiv')
@@ -55,6 +87,26 @@ describe('Whiteboard öffnen (app-whiteboards/06)', () => {
       expect([store.blank, strokes().length, name(), word()]).toEqual([true, count, file, 'Gespeichert'])
       wrapper.unmount()
     }
+  })
+
+  it('nennt, wie viele Karten nur der Editor zeigt, auch nach dem Speichern und auf einer Seite', async () => {
+    const { pick, drag, press, wrapper, answers } = await withFiles({
+      viele: { file: entry('Skizze'), board: board('s1'), cards: 5 },
+      eine: { file: entry('Archiv', { page: page('archive') }), board: board('s2'), cards: 1 },
+      keine: { file: entry('Leer'), board: board('s3') }
+    })
+    const cards = () => wrapper.findAll('.tools .cards').map((one) => one.text())
+    await pick('Skizze')
+    expect(cards()).toEqual(['5 Karten'])
+    await drag([0, 0], [50, 50])
+    answers.push(entry('Skizze', { version: 'v2' }))
+    await press('s', { ctrlKey: true })
+    await flushPromises()
+    expect(cards()).toEqual(['5 Karten'])
+    await pick('Leer')
+    expect(cards()).toEqual([])
+    await pick('Archiv')
+    expect(cards()).toEqual(['1 Karte'])
   })
 
   it('fragt vorher, wenn auf der leeren Fläche Ungespeichertes steht; „Abbrechen“ behält es', async () => {
@@ -115,6 +167,14 @@ describe('Whiteboard öffnen (app-whiteboards/06)', () => {
     const rows = wrapper.findAll('dialog li').map((row) => row.text())
     expect(rows).toHaveLength(4)
     expect(wrapper.get('dialog .unreadable').text()).toContain('Groß')
+  })
+
+  it.each([true, undefined])('steht „Liste gekürzt“ da, wenn die Suche nicht alles fand (%s)', async (truncated) => {
+    const listed = { files: [entry('Plan')], unreadable: [], ...(truncated && { truncated }) }
+    const { wrapper, button } = await withFiles(files(), { listProject: () => Promise.resolve(listed) })
+    await button('Whiteboard öffnen').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('dialog').text().includes('Liste gekürzt')).toBe(truncated === true)
   })
 
   it('zeigt höchstens 1.000 Zeilen; die Suche findet auch die übrigen', async () => {
