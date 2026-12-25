@@ -1,3 +1,4 @@
+Zeilen: 135
 src/renderer/src/components/dialogs/OllamaStartOptions.vue → src/renderer/src/stores/settings.ts
 src/renderer/src/components/frame/RightSidebarComposer.vue → src/renderer/src/stores/environment.ts
 src/renderer/src/components/frame/StartingSessionPane.vue → src/renderer/src/stores/view.ts

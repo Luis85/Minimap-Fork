@@ -1,3 +1,4 @@
+Zeilen: 11
 src/renderer/src/components/dialogs/AskDialog.vue → src/renderer/src/stores/editing.ts
 src/renderer/src/components/frame/LayoutPane.vue → src/renderer/src/components/preview/FilePreview.vue
 src/renderer/src/components/frame/LayoutPane.vue → src/renderer/src/components/preview/TicketCopyPreview.vue

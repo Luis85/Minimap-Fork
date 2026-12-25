@@ -1,3 +1,4 @@
+Zeilen: 132
 src/renderer/src/components/frame/EmptyPane.vue → src/renderer/src/stores/new-session.ts
 src/renderer/src/components/frame/EmptyPaneChoices.vue → src/renderer/src/stores/new-session.ts
 src/renderer/src/components/frame/EnvironmentTerminals.vue → src/renderer/src/stores/terminals.ts

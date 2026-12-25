@@ -1,3 +1,4 @@
+Zeilen: 7
 src/renderer/src/components/browser/BrowserModeBar.vue → src/renderer/src/stores/plugin-slots.ts
 src/renderer/src/components/browser/StudioView.vue → src/renderer/src/stores/environment.ts
 src/renderer/src/composables/use-guest-freeze.ts → src/renderer/src/stores/drawer.ts

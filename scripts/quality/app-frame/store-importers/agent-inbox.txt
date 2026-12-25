@@ -1,3 +1,4 @@
+Zeilen: 14
 src/renderer/src/components/agent-inbox/InboxChatActions.vue → src/renderer/src/stores/dialogs.ts
 src/renderer/src/components/agent-inbox/InboxDeliveryLimits.vue → src/renderer/src/stores/dialogs.ts
 src/renderer/src/components/agent-inbox/InboxNewChat.vue → src/renderer/src/stores/dialogs.ts

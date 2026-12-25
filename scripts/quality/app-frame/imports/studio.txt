@@ -1,3 +1,4 @@
+Zeilen: 8
 src/renderer/src/frame/plugin-slots.ts → src/renderer/src/frame/studio-sidebar-follow.ts
 src/renderer/src/frame/plugin-slots.ts → src/shared/contract/ideation.ts
 src/renderer/src/frame/plugin-slots.ts → src/shared/studio/model.ts

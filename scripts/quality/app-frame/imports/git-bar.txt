@@ -1,3 +1,4 @@
+Zeilen: 17
 src/renderer/src/components/frame/EnvironmentView.vue → src/renderer/src/stores/git-bar.ts
 src/renderer/src/components/frame/SidebarWorkspaceList.vue → src/shared/git/worktrees.ts
 src/renderer/src/components/setup/GitRequirement.vue → src/shared/git/git-requirement.ts

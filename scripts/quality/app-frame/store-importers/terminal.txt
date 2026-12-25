@@ -1,3 +1,4 @@
+Zeilen: 28
 src/renderer/src/components/frame/EnvironmentTerminals.vue → src/renderer/src/stores/drawer.ts
 src/renderer/src/components/frame/EnvironmentTerminals.vue → src/renderer/src/stores/right-sidebar.ts
 src/renderer/src/components/frame/EnvironmentTerminals.vue → src/renderer/src/stores/view.ts

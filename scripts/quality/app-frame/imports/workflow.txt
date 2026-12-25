@@ -1,3 +1,4 @@
+Zeilen: 47
 src/renderer/src/components/frame/EnvironmentRightSidebar.vue → src/renderer/src/components/workflow/ReviewChat.vue
 src/renderer/src/components/frame/EnvironmentRightSidebar.vue → src/renderer/src/stores/review-chat.ts
 src/renderer/src/components/frame/MainPages.vue → src/renderer/src/components/workflow/ReviewPage.vue

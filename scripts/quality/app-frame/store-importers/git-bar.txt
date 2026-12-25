@@ -1,3 +1,4 @@
+Zeilen: 16
 src/renderer/src/components/git-bar/GitActionTerminal.vue → src/renderer/src/stores/overlays.ts
 src/renderer/src/components/git-bar/GitBar.vue → src/renderer/src/stores/view.ts
 src/renderer/src/components/git-bar/GitBarHeader.vue → src/renderer/src/stores/drawer.ts
