@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T14:50:57Z",
+  "updated": "2026-12-25T15:01:39Z",
   "state": "wartet",
-  "doing": "hat den ersten Meilenstein des App-Rahmens samt Haken bereitgelegt; der Umbau wartet auf die letzten Behebungen",
+  "doing": "hat den Sammel-Branch für den zweiten Meilenstein angelegt; für den ersten fehlen noch die letzten Behebungen",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
   "packages": [
     {
@@ -253,7 +253,8 @@
       "text": "Schreibst du dem Merge-Koordinator in seiner eigenen Sitzung, dass er den Branch pr-369/stand-m2 im Fork anlegen und dorthin pushen darf?",
       "recommendation": "Ja. Zusammenführen ist die Aufgabe des Merge-Koordinators, und auch die Bau-Sitzung hat dieses Ziel nicht im Auftrag.",
       "why": "Seine Umgebung hat den Push blockiert; dein Ja an den Art-Director reicht dort nicht.",
-      "blocks": "das Zusammenführen der Tickets des zweiten Meilensteins"
+      "blocks": "das Zusammenführen der Tickets des zweiten Meilensteins",
+      "answer": "Ja, vom Nutzer am 25. Dezember in der Sitzung des Merge-Koordinators."
     }
   ]
 }
