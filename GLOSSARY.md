@@ -786,7 +786,7 @@ _Avoid_: Seite (die ist eine Ansicht im Hauptbereich), Panel, Widget
 _English_: view
 
 **Region**:
-Ein fester Platz des Rahmens, an dem Erweiterungen beitragen: Ribbon, linke Leiste, Hauptbereich, rechte Leiste, Statusleiste, Überlagerungen. Die Titelzeile nimmt nur Beiträge von Kern-Erweiterungen und nur für das, was dort heute steht; das Raster mit seinen Kacheln ist keine Region, sondern eine Ansicht der Sessions. Die Menge ist geschlossen. Geplant im selben Plan, noch nicht gebaut.
+Ein fester Platz des Rahmens, an dem Erweiterungen beitragen: Ribbon, linke Leiste, Hauptbereich, rechte Leiste, Statusleiste, Titelzeile, Überlagerungen, Stapel des Fensters. Titelzeile und Stapel des Fensters nehmen nur Beiträge von Kern-Erweiterungen und nur für das, was dort heute steht (im Stapel die Freigabe-Anfragen); das Raster mit seinen Kacheln ist keine Region, sondern eine Ansicht der Sessions. Die Menge ist geschlossen. Geplant im selben Plan, noch nicht gebaut.
 _Avoid_: Bereich (der ist ein Ordner unter `.scratch/` oder ein Ribbon-Bereich), Slot, Zone
 _English_: region
 
