@@ -64,8 +64,27 @@ function attempt(step) {
   }
 }
 
+/** Fährt einen Schritt an einer Akte. Jeder Fehler darin gilt nur ihr: Er nennt sie, statt den Aufruf abzubrechen. */
+function onRecord(name, step) {
+  try {
+    return step()
+  } catch (error) {
+    if (error instanceof Refused) throw error
+    return fail(`${name}: Der Schritt passt nicht zu dieser Akte (${error.message})`)
+  }
+}
+
+function bytesOf(file) {
+  try {
+    return { bytes: readFileSync(file) }
+  } catch (error) {
+    return { reason: `Die Datei lässt sich nicht lesen (${error.code})` }
+  }
+}
+
 function readFile(file) {
-  const bytes = readFileSync(file)
+  const { bytes, reason } = bytesOf(file)
+  if (!bytes) return { file, text: '', parsed: { reason } }
   const text = bytes.toString('utf8')
   return { file, text, parsed: isUtf8(bytes) ? readRecord(text) : { reason: 'Die Datei ist kein UTF-8' } }
 }
@@ -97,26 +116,30 @@ function readRecords() {
   return { records, locked }
 }
 
+/** Branch und Nummer einer gesperrten Akte; in Fassung 1 heißen und stehen sie anders. */
+const branchOf = (head) => (head?.schema_version === 1 ? head.head : head?.branch)
+const numberOf = (head) => (head?.schema_version === 1 ? head.number : head?.github?.number)
+
 /** Scheitert, wenn --id, die Markierung oder die GitHub-Nummer eine Akte nennt, die das Skript nicht schreibt. */
 function refuseNamed(locked, { id, marker, number }) {
   const ids = [id, marker].filter(Boolean)
   const named = ({ file, head }) =>
     ids.some((name) => name === basename(file, '.md') || name === head?.id) ||
-    (number !== undefined && head?.github?.number === number)
+    (number !== undefined && numberOf(head) === number)
   const hit = locked.find(named)
   if (hit) fail(`${hit.file}: ${hit.reason}`)
 }
 
 /** Scheitert vor dem Anlegen, wenn eine solche Akte schon für denselben Branch steht. */
 function refuseSecond(locked, branch) {
-  const hit = locked.find(({ head }) => branch && !head?.github?.number && head?.branch === branch)
+  const hit = locked.find(({ head }) => branch && !numberOf(head) && branchOf(head) === branch)
   if (hit) fail(`${hit.file}: ${hit.reason}; für den Branch ${branch} entsteht keine zweite Akte`)
 }
 
 /** Dasselbe, wenn eine solche Akte keinen Branch verrät. Ein Text ohne Kopf zählt nur unter dem Namen einer Akte. */
 function refuseUnknown(locked, branch) {
   const silent = ({ file, head, error }) =>
-    head ? head.branch === undefined && !head.github?.number : error || /^(pr|\d+)-/.test(basename(file))
+    head ? branchOf(head) === undefined && !numberOf(head) : error || /^(pr|\d+)-/.test(basename(file))
   const hit = locked.find(silent)
   if (hit) fail(`${hit.file}: ${hit.reason}; sie könnte die Akte für den Branch ${branch} sein, erst reparieren`)
 }
@@ -168,19 +191,25 @@ function update() {
   refuseNamed(locked, { id: args.id })
   const found = findRecord(records, { id: args.id })
   if (!found) fail(`Kein Datensatz mit der ID ${args.id}`)
-  const meta = updateMeta(found.meta, null, options())
-  return write(meta, found.parsed.description, withContributor(found.parsed.sections), '', found)
+  return onRecord(found.file, () => {
+    const meta = updateMeta(found.meta, null, options())
+    return write(meta, found.parsed.description, withContributor(found.parsed.sections), '', found)
+  })
 }
 
 function migrateAll() {
-  for (const record of readRecords().records) {
+  const { records, locked } = readRecords()
+  // Eine ältere Fassung, die sich nicht heben lässt, ist gescheitert; was `--migrate` nicht betrifft, nicht.
+  if (locked.some(({ head }) => [1, 2].includes(head?.schema_version))) process.exitCode = 1
+  for (const record of records) {
     const { file, meta, parsed } = record
-    attempt(() => {
+    const step = () => {
       if (!file.endsWith(`${meta.id}.md`)) write(meta, parsed.description, parsed.sections, mirrorOf([]), record)
       else if (parsed.version !== meta.schema_version) replaceHead(record, meta)
       else return
       process.stdout.write(`${join(folder, `${meta.id}.md`)}\n`)
-    })
+    }
+    attempt(() => onRecord(file, step))
   }
 }
 
@@ -188,25 +217,21 @@ function migrateAll() {
 function triage(input) {
   const { records } = readRecords()
   for (const pr of input.flat()) {
-    const matches = records.filter((r) => r.meta.github?.number === pr.number)
-    const found = matches[0]
-    const meta = matches.length === 1 && triageMeta(found.meta, pr, now)
-    if (!meta) {
-      process.stderr.write(`#${pr.number} separat prüfen\n`)
-      process.exitCode = 1
-      continue
-    }
-    if (meta === found.meta) continue
-    if (readFileSync(found.file, 'utf8') !== found.text) {
-      process.stderr.write(`#${pr.number} lokal geändert, Abgleich ausgesetzt\n`)
-      process.exitCode = 1
-      continue
-    }
+    const [found, ...others] = records.filter((r) => r.meta.github?.number === pr.number)
     attempt(() => {
-      replaceHead(found, meta)
-      process.stdout.write(`${found.file}\n`)
+      if (!found || others.length) fail(`#${pr.number} separat prüfen`)
+      onRecord(found.file, () => triageOne(found, pr))
     })
   }
+}
+
+function triageOne(found, pr) {
+  const meta = triageMeta(found.meta, pr, now)
+  if (!meta) fail(`#${pr.number} separat prüfen`)
+  if (meta === found.meta) return
+  if (readFileSync(found.file, 'utf8') !== found.text) fail(`#${pr.number} lokal geändert, Abgleich ausgesetzt`)
+  replaceHead(found, meta)
+  process.stdout.write(`${found.file}\n`)
 }
 
 function fromGitHub(pr) {
@@ -218,9 +243,11 @@ function fromGitHub(pr) {
     refuseSecond(locked, key.branch)
     refuseUnknown(locked, key.branch)
   }
-  const meta = updateMeta(found?.meta ?? null, pr, options())
-  const description = (pr.body ?? '').trim()
-  return write(meta, description, withContributor(found?.parsed.sections ?? ''), mirrorOf(pr.comments), found)
+  return onRecord(found?.file ?? `#${pr.number}`, () => {
+    const meta = updateMeta(found?.meta ?? null, pr, options())
+    const description = (pr.body ?? '').trim()
+    return write(meta, description, withContributor(found?.parsed.sections ?? ''), mirrorOf(pr.comments), found)
+  })
 }
 
 function main() {
