@@ -1,0 +1,1079 @@
+{
+  "now": "2026-01-06T11:30:00Z",
+  "lead": [
+    {
+      "at": "2026-01-05T06:00:00Z",
+      "content": {
+        "title": "Kasse ohne Netz",
+        "goal": "Jede Filiale verkauft auch ohne Verbindung.",
+        "departments": [
+          {
+            "id": "leitung",
+            "title": "Leitung",
+            "updated": "2026-01-05T06:00:00Z",
+            "state": "arbeitet",
+            "doing": "leitet"
+          },
+          {
+            "id": "bau",
+            "title": "Bau",
+            "branch": "beispiel/bau",
+            "file": ".scratch/kasse/factory/bau.json"
+          },
+          {
+            "id": "merge",
+            "title": "Zusammenführen",
+            "branch": "beispiel/merge",
+            "file": ".scratch/kasse/factory/merge.json"
+          },
+          {
+            "id": "review",
+            "title": "Review",
+            "updated": "2026-01-05T06:00:00Z",
+            "state": "arbeitet",
+            "doing": "prüft"
+          }
+        ],
+        "packages": [
+          {
+            "id": "bon",
+            "title": "Bon drucken ohne Netz",
+            "commit": "626f6e0111",
+            "review": {
+              "verdict": "hält",
+              "commit": "626f6e0111"
+            }
+          },
+          {
+            "id": "karten",
+            "title": "Karten offline annehmen",
+            "started": true
+          },
+          {
+            "id": "lager",
+            "title": "Lager zählt beim Verkauf mit"
+          }
+        ],
+        "findings": [
+          {
+            "id": "BON-1",
+            "package": "bon",
+            "severity": "P1",
+            "state": "offen",
+            "title": "Bon ohne Datum",
+            "owner": "bau"
+          }
+        ],
+        "questions": [
+          {
+            "id": "frist",
+            "short": "Wie lange gilt ein Offline-Verkauf?",
+            "text": "Wie lange darf ein Verkauf ohne Netz offen bleiben?",
+            "recommendation": "Einen Tag.",
+            "blocks": "Karten offline annehmen"
+          }
+        ]
+      }
+    },
+    {
+      "at": "2026-01-05T07:30:00Z",
+      "content": {
+        "title": "Kasse ohne Netz",
+        "goal": "Jede Filiale verkauft auch ohne Verbindung.",
+        "departments": [
+          {
+            "id": "leitung",
+            "title": "Leitung",
+            "updated": "2026-01-05T06:00:00Z",
+            "state": "arbeitet",
+            "doing": "leitet"
+          },
+          {
+            "id": "bau",
+            "title": "Bau",
+            "branch": "beispiel/bau",
+            "file": ".scratch/kasse/factory/bau.json"
+          },
+          {
+            "id": "merge",
+            "title": "Zusammenführen",
+            "branch": "beispiel/merge",
+            "file": ".scratch/kasse/factory/merge.json"
+          },
+          {
+            "id": "review",
+            "title": "Review",
+            "updated": "2026-01-05T06:00:00Z",
+            "state": "arbeitet",
+            "doing": "prüft"
+          }
+        ],
+        "packages": [
+          {
+            "id": "bon",
+            "title": "Bon drucken ohne Netz",
+            "commit": "626f6e0122",
+            "review": {
+              "verdict": "hält",
+              "commit": "626f6e0111"
+            }
+          },
+          {
+            "id": "karten",
+            "title": "Karten offline annehmen",
+            "started": true
+          },
+          {
+            "id": "lager",
+            "title": "Lager zählt beim Verkauf mit",
+            "started": true
+          },
+          {
+            "id": "kunden",
+            "title": "Kundenkonto an der Kasse"
+          }
+        ],
+        "findings": [
+          {
+            "id": "BON-1",
+            "package": "bon",
+            "severity": "P1",
+            "state": "geliefert",
+            "title": "Bon ohne Datum",
+            "owner": "bau"
+          }
+        ],
+        "questions": [
+          {
+            "id": "frist",
+            "short": "Wie lange gilt ein Offline-Verkauf?",
+            "text": "Wie lange darf ein Verkauf ohne Netz offen bleiben?",
+            "recommendation": "Einen Tag.",
+            "blocks": "Karten offline annehmen"
+          },
+          {
+            "id": "bon-farbe",
+            "short": "Bon in Farbe?",
+            "text": "Soll der Bon in Farbe gedruckt werden?",
+            "recommendation": "Nein."
+          }
+        ]
+      }
+    },
+    {
+      "at": "2026-01-05T09:00:00Z",
+      "content": {
+        "title": "Kasse ohne Netz",
+        "goal": "Jede Filiale verkauft auch ohne Verbindung.",
+        "departments": [
+          {
+            "id": "leitung",
+            "title": "Leitung",
+            "updated": "2026-01-05T06:00:00Z",
+            "state": "arbeitet",
+            "doing": "leitet"
+          },
+          {
+            "id": "bau",
+            "title": "Bau",
+            "branch": "beispiel/bau",
+            "file": ".scratch/kasse/factory/bau.json"
+          },
+          {
+            "id": "merge",
+            "title": "Zusammenführen",
+            "branch": "beispiel/merge",
+            "file": ".scratch/kasse/factory/merge.json"
+          },
+          {
+            "id": "review",
+            "title": "Review",
+            "updated": "2026-01-05T06:00:00Z",
+            "state": "arbeitet",
+            "doing": "prüft"
+          }
+        ],
+        "packages": [
+          {
+            "id": "bon",
+            "title": "Bon drucken ohne Netz",
+            "commit": "626f6e0122",
+            "review": {
+              "verdict": "frei",
+              "commit": "626f6e0122"
+            }
+          },
+          {
+            "id": "karten",
+            "title": "Karten offline annehmen",
+            "commit": "6b61727411"
+          },
+          {
+            "id": "lager",
+            "title": "Lager zählt beim Verkauf mit",
+            "started": true
+          },
+          {
+            "id": "kunden",
+            "title": "Kundenkonto an der Kasse",
+            "started": true
+          }
+        ],
+        "findings": [
+          {
+            "id": "BON-1",
+            "package": "bon",
+            "severity": "P1",
+            "state": "erledigt",
+            "title": "Bon ohne Datum",
+            "owner": "bau"
+          }
+        ],
+        "questions": [
+          {
+            "id": "frist",
+            "short": "Wie lange gilt ein Offline-Verkauf?",
+            "text": "Wie lange darf ein Verkauf ohne Netz offen bleiben?",
+            "recommendation": "Einen Tag.",
+            "blocks": "Karten offline annehmen",
+            "answer": "Einen Tag."
+          },
+          {
+            "id": "bon-farbe",
+            "short": "Bon in Farbe?",
+            "text": "Soll der Bon in Farbe gedruckt werden?",
+            "recommendation": "Nein."
+          }
+        ]
+      }
+    },
+    {
+      "at": "2026-01-05T11:00:00Z",
+      "content": {
+        "title": "Kasse ohne Netz",
+        "goal": "Jede Filiale verkauft auch ohne Verbindung.",
+        "departments": [
+          {
+            "id": "leitung",
+            "title": "Leitung",
+            "updated": "2026-01-05T06:00:00Z",
+            "state": "arbeitet",
+            "doing": "leitet"
+          },
+          {
+            "id": "bau",
+            "title": "Bau",
+            "branch": "beispiel/bau",
+            "file": ".scratch/kasse/factory/bau.json"
+          },
+          {
+            "id": "merge",
+            "title": "Zusammenführen",
+            "branch": "beispiel/merge",
+            "file": ".scratch/kasse/factory/merge.json"
+          },
+          {
+            "id": "review",
+            "title": "Review",
+            "updated": "2026-01-05T06:00:00Z",
+            "state": "arbeitet",
+            "doing": "prüft"
+          }
+        ],
+        "packages": [
+          {
+            "id": "bon",
+            "title": "Bon drucken ohne Netz",
+            "commit": "626f6e0122",
+            "review": {
+              "verdict": "frei",
+              "commit": "626f6e0122"
+            },
+            "release": {
+              "commit": "626f6e0122",
+              "product": "frei",
+              "ux": "frei",
+              "architecture": "frei"
+            }
+          },
+          {
+            "id": "karten",
+            "title": "Karten offline annehmen",
+            "commit": "6b61727411",
+            "review": {
+              "verdict": "hält",
+              "commit": "6b61727411"
+            }
+          },
+          {
+            "id": "lager",
+            "title": "Lager zählt beim Verkauf mit",
+            "started": true
+          },
+          {
+            "id": "kunden",
+            "title": "Kundenkonto an der Kasse",
+            "started": true
+          }
+        ],
+        "findings": [
+          {
+            "id": "BON-1",
+            "package": "bon",
+            "severity": "P1",
+            "state": "erledigt",
+            "title": "Bon ohne Datum",
+            "owner": "bau"
+          },
+          {
+            "id": "KARTE-1",
+            "package": "karten",
+            "severity": "P1",
+            "state": "offen",
+            "title": "Beleg fehlt nach dem Neustart",
+            "owner": "bau"
+          }
+        ],
+        "questions": [
+          {
+            "id": "frist",
+            "short": "Wie lange gilt ein Offline-Verkauf?",
+            "text": "Wie lange darf ein Verkauf ohne Netz offen bleiben?",
+            "recommendation": "Einen Tag.",
+            "blocks": "Karten offline annehmen",
+            "answer": "Einen Tag."
+          },
+          {
+            "id": "bon-farbe",
+            "short": "Bon in Farbe?",
+            "text": "Soll der Bon in Farbe gedruckt werden?",
+            "recommendation": "Nein."
+          }
+        ]
+      }
+    },
+    {
+      "at": "2026-01-05T14:00:00Z",
+      "content": {
+        "title": "Kasse ohne Netz",
+        "goal": "Jede Filiale verkauft auch ohne Verbindung.",
+        "departments": [
+          {
+            "id": "leitung",
+            "title": "Leitung",
+            "updated": "2026-01-05T06:00:00Z",
+            "state": "arbeitet",
+            "doing": "leitet"
+          },
+          {
+            "id": "bau",
+            "title": "Bau",
+            "branch": "beispiel/bau",
+            "file": ".scratch/kasse/factory/bau.json"
+          },
+          {
+            "id": "merge",
+            "title": "Zusammenführen",
+            "branch": "beispiel/merge",
+            "file": ".scratch/kasse/factory/merge.json"
+          },
+          {
+            "id": "review",
+            "title": "Review",
+            "updated": "2026-01-05T06:00:00Z",
+            "state": "arbeitet",
+            "doing": "prüft"
+          }
+        ],
+        "packages": [
+          {
+            "id": "bon",
+            "title": "Bon drucken ohne Netz",
+            "commit": "626f6e0122",
+            "review": {
+              "verdict": "frei",
+              "commit": "626f6e0122"
+            },
+            "release": {
+              "commit": "626f6e0122",
+              "product": "frei",
+              "ux": "frei",
+              "architecture": "frei"
+            },
+            "delivered": "626f6e0122"
+          },
+          {
+            "id": "karten",
+            "title": "Karten offline annehmen",
+            "commit": "6b61727422",
+            "review": {
+              "verdict": "hält",
+              "commit": "6b61727411"
+            }
+          },
+          {
+            "id": "lager",
+            "title": "Lager zählt beim Verkauf mit",
+            "commit": "6c61676511"
+          },
+          {
+            "id": "kunden",
+            "title": "Kundenkonto an der Kasse",
+            "started": true
+          },
+          {
+            "id": "bericht",
+            "title": "Tagesbericht je Filiale",
+            "started": true
+          }
+        ],
+        "findings": [
+          {
+            "id": "KARTE-1",
+            "package": "karten",
+            "severity": "P1",
+            "state": "geliefert",
+            "title": "Beleg fehlt nach dem Neustart",
+            "owner": "bau"
+          }
+        ],
+        "questions": [
+          {
+            "id": "frist",
+            "short": "Wie lange gilt ein Offline-Verkauf?",
+            "text": "Wie lange darf ein Verkauf ohne Netz offen bleiben?",
+            "recommendation": "Einen Tag.",
+            "blocks": "Karten offline annehmen",
+            "answer": "Einen Tag."
+          },
+          {
+            "id": "bon-farbe",
+            "short": "Bon in Farbe?",
+            "text": "Soll der Bon in Farbe gedruckt werden?",
+            "recommendation": "Nein."
+          }
+        ]
+      }
+    },
+    {
+      "at": "2026-01-05T17:00:00Z",
+      "content": {
+        "title": "Kasse ohne Netz",
+        "goal": "Jede Filiale verkauft auch ohne Verbindung.",
+        "departments": [
+          {
+            "id": "leitung",
+            "title": "Leitung",
+            "updated": "2026-01-05T06:00:00Z",
+            "state": "arbeitet",
+            "doing": "leitet"
+          },
+          {
+            "id": "bau",
+            "title": "Bau",
+            "branch": "beispiel/bau",
+            "file": ".scratch/kasse/factory/bau.json"
+          },
+          {
+            "id": "merge",
+            "title": "Zusammenführen",
+            "branch": "beispiel/merge",
+            "file": ".scratch/kasse/factory/merge.json"
+          },
+          {
+            "id": "review",
+            "title": "Review",
+            "updated": "2026-01-05T06:00:00Z",
+            "state": "arbeitet",
+            "doing": "prüft"
+          }
+        ],
+        "packages": [
+          {
+            "id": "bon",
+            "title": "Bon drucken ohne Netz",
+            "commit": "626f6e0122",
+            "review": {
+              "verdict": "frei",
+              "commit": "626f6e0122"
+            },
+            "release": {
+              "commit": "626f6e0122",
+              "product": "frei",
+              "ux": "frei",
+              "architecture": "frei"
+            },
+            "delivered": "626f6e0122"
+          },
+          {
+            "id": "karten",
+            "title": "Karten offline annehmen",
+            "commit": "6b61727422",
+            "review": {
+              "verdict": "frei",
+              "commit": "6b61727422"
+            }
+          },
+          {
+            "id": "lager",
+            "title": "Lager zählt beim Verkauf mit",
+            "commit": "6c61676511",
+            "review": {
+              "verdict": "frei",
+              "commit": "6c61676511"
+            }
+          },
+          {
+            "id": "kunden",
+            "title": "Kundenkonto an der Kasse",
+            "commit": "6b756e6411"
+          },
+          {
+            "id": "bericht",
+            "title": "Tagesbericht je Filiale",
+            "started": true
+          }
+        ],
+        "findings": [
+          {
+            "id": "KARTE-1",
+            "package": "karten",
+            "severity": "P1",
+            "state": "erledigt",
+            "title": "Beleg fehlt nach dem Neustart",
+            "owner": "bau"
+          }
+        ],
+        "questions": [
+          {
+            "id": "frist",
+            "short": "Wie lange gilt ein Offline-Verkauf?",
+            "text": "Wie lange darf ein Verkauf ohne Netz offen bleiben?",
+            "recommendation": "Einen Tag.",
+            "blocks": "Karten offline annehmen",
+            "answer": "Einen Tag."
+          },
+          {
+            "id": "bon-farbe",
+            "short": "Bon in Farbe?",
+            "text": "Soll der Bon in Farbe gedruckt werden?",
+            "recommendation": "Nein."
+          }
+        ]
+      }
+    },
+    {
+      "at": "2026-01-06T05:00:00Z",
+      "content": {
+        "title": "Kasse ohne Netz",
+        "goal": "Jede Filiale verkauft auch ohne Verbindung.",
+        "departments": [
+          {
+            "id": "leitung",
+            "title": "Leitung",
+            "updated": "2026-01-05T06:00:00Z",
+            "state": "arbeitet",
+            "doing": "leitet"
+          },
+          {
+            "id": "bau",
+            "title": "Bau",
+            "branch": "beispiel/bau",
+            "file": ".scratch/kasse/factory/bau.json"
+          },
+          {
+            "id": "merge",
+            "title": "Zusammenführen",
+            "branch": "beispiel/merge",
+            "file": ".scratch/kasse/factory/merge.json"
+          },
+          {
+            "id": "review",
+            "title": "Review",
+            "updated": "2026-01-05T06:00:00Z",
+            "state": "arbeitet",
+            "doing": "prüft"
+          }
+        ],
+        "packages": [
+          {
+            "id": "bon",
+            "title": "Bon drucken ohne Netz",
+            "commit": "626f6e0122",
+            "review": {
+              "verdict": "frei",
+              "commit": "626f6e0122"
+            },
+            "release": {
+              "commit": "626f6e0122",
+              "product": "frei",
+              "ux": "frei",
+              "architecture": "frei"
+            },
+            "delivered": "626f6e0122"
+          },
+          {
+            "id": "karten",
+            "title": "Karten offline annehmen",
+            "commit": "6b61727422",
+            "review": {
+              "verdict": "frei",
+              "commit": "6b61727422"
+            },
+            "release": {
+              "commit": "6b61727422",
+              "product": "frei",
+              "ux": "frei",
+              "architecture": "frei"
+            }
+          },
+          {
+            "id": "lager",
+            "title": "Lager zählt beim Verkauf mit",
+            "commit": "6c61676522",
+            "review": {
+              "verdict": "frei",
+              "commit": "6c61676511"
+            }
+          },
+          {
+            "id": "kunden",
+            "title": "Kundenkonto an der Kasse",
+            "commit": "6b756e6411"
+          },
+          {
+            "id": "bericht",
+            "title": "Tagesbericht je Filiale",
+            "commit": "6265726911"
+          },
+          {
+            "id": "rabatt",
+            "title": "Rabatte aus der Zentrale",
+            "started": true
+          },
+          {
+            "id": "storno",
+            "title": "Storno mit zweiter Freigabe"
+          }
+        ],
+        "findings": [
+          {
+            "id": "KARTE-1",
+            "package": "karten",
+            "severity": "P1",
+            "state": "erledigt",
+            "title": "Beleg fehlt nach dem Neustart",
+            "owner": "bau"
+          },
+          {
+            "id": "KUNDE-1",
+            "package": "kunden",
+            "severity": "P2",
+            "state": "offen",
+            "title": "Name wird abgeschnitten",
+            "owner": "bau"
+          }
+        ],
+        "questions": [
+          {
+            "id": "frist",
+            "short": "Wie lange gilt ein Offline-Verkauf?",
+            "text": "Wie lange darf ein Verkauf ohne Netz offen bleiben?",
+            "recommendation": "Einen Tag.",
+            "blocks": "Karten offline annehmen",
+            "answer": "Einen Tag."
+          },
+          {
+            "id": "bon-farbe",
+            "short": "Bon in Farbe?",
+            "text": "Soll der Bon in Farbe gedruckt werden?",
+            "recommendation": "Nein."
+          },
+          {
+            "id": "zweite-kasse",
+            "short": "Darf eine zweite Kasse dieselbe Schublade nutzen?",
+            "text": "Darf eine zweite Kasse dieselbe Schublade nutzen, solange das Netz fehlt?",
+            "recommendation": "Nein, erst wenn beide wieder verbunden sind.",
+            "blocks": "das Paket Storno"
+          }
+        ]
+      }
+    },
+    {
+      "at": "2026-01-06T08:00:00Z",
+      "content": {
+        "title": "Kasse ohne Netz",
+        "goal": "Jede Filiale verkauft auch ohne Verbindung.",
+        "departments": [
+          {
+            "id": "leitung",
+            "title": "Leitung",
+            "updated": "2026-01-05T06:00:00Z",
+            "state": "arbeitet",
+            "doing": "leitet"
+          },
+          {
+            "id": "bau",
+            "title": "Bau",
+            "branch": "beispiel/bau",
+            "file": ".scratch/kasse/factory/bau.json"
+          },
+          {
+            "id": "merge",
+            "title": "Zusammenführen",
+            "branch": "beispiel/merge",
+            "file": ".scratch/kasse/factory/merge.json"
+          },
+          {
+            "id": "review",
+            "title": "Review",
+            "updated": "2026-01-05T06:00:00Z",
+            "state": "arbeitet",
+            "doing": "prüft"
+          }
+        ],
+        "packages": [
+          {
+            "id": "bon",
+            "title": "Bon drucken ohne Netz",
+            "commit": "626f6e0122",
+            "review": {
+              "verdict": "frei",
+              "commit": "626f6e0122"
+            },
+            "release": {
+              "commit": "626f6e0122",
+              "product": "frei",
+              "ux": "frei",
+              "architecture": "frei"
+            },
+            "delivered": "626f6e0122"
+          },
+          {
+            "id": "karten",
+            "title": "Karten offline annehmen",
+            "commit": "6b61727422",
+            "review": {
+              "verdict": "frei",
+              "commit": "6b61727422"
+            },
+            "release": {
+              "commit": "6b61727422",
+              "product": "frei",
+              "ux": "frei",
+              "architecture": "frei"
+            }
+          },
+          {
+            "id": "lager",
+            "title": "Lager zählt beim Verkauf mit",
+            "commit": "6c61676522",
+            "review": {
+              "verdict": "frei",
+              "commit": "6c61676522"
+            }
+          },
+          {
+            "id": "kunden",
+            "title": "Kundenkonto an der Kasse",
+            "commit": "6b756e6411"
+          },
+          {
+            "id": "bericht",
+            "title": "Tagesbericht je Filiale",
+            "commit": "6265726911"
+          },
+          {
+            "id": "rabatt",
+            "title": "Rabatte aus der Zentrale",
+            "commit": "7261626111"
+          },
+          {
+            "id": "export",
+            "title": "Export für die Buchhaltung",
+            "started": true
+          },
+          {
+            "id": "storno",
+            "title": "Storno mit zweiter Freigabe"
+          }
+        ],
+        "findings": [
+          {
+            "id": "KUNDE-1",
+            "package": "kunden",
+            "severity": "P2",
+            "state": "offen",
+            "title": "Name wird abgeschnitten",
+            "owner": "bau"
+          }
+        ],
+        "questions": [
+          {
+            "id": "frist",
+            "short": "Wie lange gilt ein Offline-Verkauf?",
+            "text": "Wie lange darf ein Verkauf ohne Netz offen bleiben?",
+            "recommendation": "Einen Tag.",
+            "blocks": "Karten offline annehmen",
+            "answer": "Einen Tag."
+          },
+          {
+            "id": "bon-farbe",
+            "short": "Bon in Farbe?",
+            "text": "Soll der Bon in Farbe gedruckt werden?",
+            "recommendation": "Nein."
+          },
+          {
+            "id": "zweite-kasse",
+            "short": "Darf eine zweite Kasse dieselbe Schublade nutzen?",
+            "text": "Darf eine zweite Kasse dieselbe Schublade nutzen, solange das Netz fehlt?",
+            "recommendation": "Nein, erst wenn beide wieder verbunden sind.",
+            "blocks": "das Paket Storno"
+          }
+        ]
+      }
+    },
+    {
+      "at": "2026-01-06T10:30:00Z",
+      "content": {
+        "title": "Kasse ohne Netz",
+        "goal": "Jede Filiale verkauft auch ohne Verbindung.",
+        "departments": [
+          {
+            "id": "leitung",
+            "title": "Leitung",
+            "updated": "2026-01-05T06:00:00Z",
+            "state": "arbeitet",
+            "doing": "leitet"
+          },
+          {
+            "id": "bau",
+            "title": "Bau",
+            "branch": "beispiel/bau",
+            "file": ".scratch/kasse/factory/bau.json"
+          },
+          {
+            "id": "merge",
+            "title": "Zusammenführen",
+            "branch": "beispiel/merge",
+            "file": ".scratch/kasse/factory/merge.json"
+          },
+          {
+            "id": "review",
+            "title": "Review",
+            "updated": "2026-01-05T06:00:00Z",
+            "state": "arbeitet",
+            "doing": "prüft"
+          }
+        ],
+        "packages": [
+          {
+            "id": "bon",
+            "title": "Bon drucken ohne Netz",
+            "commit": "626f6e0122",
+            "review": {
+              "verdict": "frei",
+              "commit": "626f6e0122"
+            },
+            "release": {
+              "commit": "626f6e0122",
+              "product": "frei",
+              "ux": "frei",
+              "architecture": "frei"
+            },
+            "delivered": "626f6e0122"
+          },
+          {
+            "id": "karten",
+            "title": "Karten offline annehmen",
+            "commit": "6b61727422",
+            "review": {
+              "verdict": "frei",
+              "commit": "6b61727422"
+            },
+            "release": {
+              "commit": "6b61727422",
+              "product": "frei",
+              "ux": "frei",
+              "architecture": "frei"
+            }
+          },
+          {
+            "id": "lager",
+            "title": "Lager zählt beim Verkauf mit",
+            "commit": "6c61676522",
+            "review": {
+              "verdict": "frei",
+              "commit": "6c61676522"
+            }
+          },
+          {
+            "id": "kunden",
+            "title": "Kundenkonto an der Kasse",
+            "commit": "6b756e6411",
+            "review": {
+              "verdict": "hält",
+              "commit": "6b756e6411"
+            }
+          },
+          {
+            "id": "bericht",
+            "title": "Tagesbericht je Filiale",
+            "commit": "6265726911"
+          },
+          {
+            "id": "rabatt",
+            "title": "Rabatte aus der Zentrale",
+            "commit": "7261626111"
+          },
+          {
+            "id": "export",
+            "title": "Export für die Buchhaltung",
+            "commit": "6578706f11"
+          },
+          {
+            "id": "storno",
+            "title": "Storno mit zweiter Freigabe",
+            "started": true
+          },
+          {
+            "id": "etikett",
+            "title": "Etiketten neu drucken"
+          }
+        ],
+        "findings": [
+          {
+            "id": "KUNDE-1",
+            "package": "kunden",
+            "severity": "P1",
+            "state": "in Arbeit",
+            "title": "Name wird abgeschnitten",
+            "owner": "bau"
+          }
+        ],
+        "questions": [
+          {
+            "id": "frist",
+            "short": "Wie lange gilt ein Offline-Verkauf?",
+            "text": "Wie lange darf ein Verkauf ohne Netz offen bleiben?",
+            "recommendation": "Einen Tag.",
+            "blocks": "Karten offline annehmen",
+            "answer": "Einen Tag."
+          },
+          {
+            "id": "bon-farbe",
+            "short": "Bon in Farbe?",
+            "text": "Soll der Bon in Farbe gedruckt werden?",
+            "recommendation": "Nein."
+          },
+          {
+            "id": "zweite-kasse",
+            "short": "Darf eine zweite Kasse dieselbe Schublade nutzen?",
+            "text": "Darf eine zweite Kasse dieselbe Schublade nutzen, solange das Netz fehlt?",
+            "recommendation": "Nein, erst wenn beide wieder verbunden sind.",
+            "blocks": "das Paket Storno"
+          }
+        ]
+      }
+    }
+  ],
+  "files": {
+    "beispiel/bau:.scratch/kasse/factory/bau.json": [
+      {
+        "at": "2026-01-05T06:20:00Z",
+        "content": {
+          "updated": "2026-01-05T06:20:00Z",
+          "state": "arbeitet",
+          "doing": "baut",
+          "packages": [],
+          "findings": [
+            {
+              "id": "BON-1",
+              "state": "in Arbeit"
+            }
+          ]
+        }
+      },
+      {
+        "at": "2026-01-05T07:25:00Z",
+        "content": {
+          "updated": "2026-01-05T07:25:00Z",
+          "state": "arbeitet",
+          "doing": "baut",
+          "packages": [],
+          "findings": [
+            {
+              "id": "BON-1",
+              "state": "geliefert"
+            }
+          ]
+        }
+      },
+      {
+        "at": "2026-01-05T09:00:00Z",
+        "content": {
+          "updated": "2026-01-05T09:00:00Z",
+          "state": "arbeitet",
+          "doing": "baut",
+          "packages": [],
+          "findings": [
+            {
+              "id": "BON-1",
+              "state": "erledigt"
+            }
+          ]
+        }
+      },
+      {
+        "at": "2026-01-06T10:30:00Z",
+        "content": {
+          "updated": "2026-01-06T10:30:00Z",
+          "state": "arbeitet",
+          "doing": "behebt das Kundenkonto",
+          "packages": [
+            {
+              "id": "etikett",
+              "started": true
+            }
+          ],
+          "findings": [
+            {
+              "id": "KUNDE-1",
+              "state": "in Arbeit"
+            },
+            {
+              "id": "RABATT-1",
+              "package": "rabatt",
+              "severity": "P2",
+              "state": "geliefert",
+              "title": "Rabatt auf Null gerundet",
+              "owner": "bau"
+            }
+          ]
+        }
+      }
+    ],
+    "beispiel/merge:.scratch/kasse/factory/merge.json": [
+      {
+        "at": "2026-01-05T06:10:00Z",
+        "content": {
+          "updated": "2026-01-05T06:10:00Z",
+          "state": "arbeitet",
+          "doing": "führt zusammen",
+          "packages": [],
+          "findings": []
+        }
+      },
+      {
+        "at": "2026-01-06T08:30:00Z",
+        "content": {
+          "updated": "2026-01-06T08:30:00Z",
+          "state": "arbeitet",
+          "doing": "führt Karten zusammen",
+          "packages": [],
+          "findings": []
+        }
+      }
+    ]
+  }
+}
