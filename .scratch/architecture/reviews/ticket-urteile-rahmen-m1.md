@@ -136,3 +136,16 @@ CI-Lauf 51795536321 „Entwurf grün“ auf `68afc9ecd9849fea345002b5f8a559ef90a
 | 74/1 bis 74/4 | noch nicht | in Prüfung |
 
 **17/4, Frage der Release-Sitzung (14:24 UTC):** Der Haken bleibt erlaubt. Ein neuer Import ist rot, ebenso eine neue Zeile ohne neue Zahl; dass eine genaue Zahl je Liste genügt, hat der Nutzer mit Entscheidung 81, Punkt 4, angenommen. Wer Zahl und Zeile zusammen erhöht, fällt nur im Diff auf. Diese Folge stand nicht ausdrücklich in der Frage; sie ist dem Nutzer im Bericht genannt. Widerspricht er, geht der Haken zurück. Achtung für später: 25/3 verlangt, dass ein neuer Import samt neuer Zeile rot ist, und erklärt es mit derselben Zahl.
+
+## Ticket 74 auf `68afc9ecd`, 25. Dezember 2026
+
+Ein Prüfer und ein Gegenprüfer. **74/1 bis 74/4 dürfen einen Haken bekommen.** NACHARBEIT-1 bis 3 und N1 bis N3 sind weg.
+
+| Kriterium | Haken? | Grund |
+| --- | --- | --- |
+| 74/1 | ja | Der Kommentar nennt sechs Dialoge mit Auslöser und Fokus danach. Die Messung in der App haben wir nicht wiederholt; Befund und Code kamen im selben Commit |
+| 74/2 | ja | `ModalDialog.test.ts`; Vorgabe zurückgenommen oder Abwahl unwirksam: rot |
+| 74/3 | ja | Alle Angaben `return-focus` unverändert, keine Erwartung der Dialogtests geändert, Terminal- und Shell-Feld mit Gegenprobe |
+| 74/4 | ja | `docs/howto/dialog.md` stimmt mit dem Code überein |
+
+**TICKET-12 (P2, neu).** Die Nummer terminal/74 gibt es zweimal: seit `main` für den Prozessbaum, neu für den Bug „Fokus springt in die andere Session“. Vorschlag: den Bug auf die nächste freie Nummer umbenennen und die Verweise in oberflaechen-architektur/74 und app-rahmen/144 nachziehen. 82 ist inzwischen vergeben (REL-85).
