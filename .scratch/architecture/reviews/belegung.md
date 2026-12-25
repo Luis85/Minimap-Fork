@@ -60,6 +60,7 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | REL-58, REL-62 | `tests/lint/rahmen-liste.ts`, siehe `release-rahmen-regeln.md` | Rahmen | `pr-357/befunde-messung` | geliefert `6b9e96ab1`, in Nachprüfung |
 | REL-56, 65, 66, 71 | siehe `release-rahmen-*.md` | Rahmen | `pr-357/befunde-doku` | geliefert `9edad43a5`, in Nachprüfung |
 | REL-69, 74 bis 76 | siehe `release-rahmen-*.md` | Rahmen | Folgetickets | als Tickets angelegt auf `9edad43a5`, in Nachprüfung |
+| REL-80 bis 83 | siehe `release-rahmen-module.md`, „Nachprüfung“ | Rahmen | Folgetickets | offen, älter als das Paket, von mir nicht gegengeprüft |
 | REL-63, 77 (P1) | Abgleich mit #351 | Rahmen | nach dem abgeglichenen Umbau | wartet |
 | REL-13, 15, 25, 34, 35, 37, 47 | `docs/architecture.md`, `docs/howto/`, ADR 0054, `specs/baubericht.md`, Ticket sessions/94 | Umbau | nach dem Abgleich mit `main` | offen |
 | REL-1 (E252) | `src/main/agents/journal.ts` | Improvement | `pr-369/befunde-agent-fenster` | geliefert `a8a26082f`, in Nachprüfung |
