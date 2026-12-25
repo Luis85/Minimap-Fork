@@ -3,7 +3,7 @@ import { computed, shallowRef } from 'vue'
 import { renameBlock, type Session } from '../../../shared/session'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
-import { m } from '../composables/use-i18n'
+import { startText } from '../composables/use-start-i18n'
 import { useOverlay } from '../composables/use-overlay'
 import type { DialogPreset } from '../sessions/dialog-preset'
 import { followCommands } from '../menus/window-commands'
@@ -133,7 +133,7 @@ export const useDialogsStore = defineStore('dialogs', () => {
 
   /** Öffnet den Dialog „Umbenennen“, wenn das bei der Session gerade geht. */
   function openRename(session: Session): void {
-    if (!renameBlock(session, m())) show({ kind: 'rename', sessionId: session.id })
+    if (!renameBlock(session, startText())) show({ kind: 'rename', sessionId: session.id })
   }
 
   /**
@@ -206,7 +206,7 @@ export const useDialogsStore = defineStore('dialogs', () => {
       void confirm({
         title: message,
         body: detail,
-        action: m().sessionDialogs.stop.stop,
+        action: startText().sessionDialogs.stop.stop,
         destructive: true,
         name: 'stop-question'
       }).then((confirmed) => api.sessions.answerStop({ requestId, confirmed }))
