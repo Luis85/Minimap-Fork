@@ -1,0 +1,102 @@
+{
+  "updated": "2026-12-25T15:01:16Z",
+  "state": "arbeitet",
+  "doing": "prüft den App-Rahmen mit #351 und die Behebungen für Minimap ohne Fenster",
+  "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
+  "packages": [
+    {
+      "id": "rahmen-1",
+      "review": {
+        "verdict": "frei",
+        "commit": "68afc9ecd"
+      }
+    },
+    {
+      "id": "main",
+      "review": {
+        "verdict": "frei",
+        "commit": "82aed5d8e"
+      }
+    },
+    {
+      "id": "ecs",
+      "review": {
+        "verdict": "frei",
+        "commit": "3b99d1068"
+      }
+    },
+    {
+      "id": "agent",
+      "review": {
+        "verdict": "hält",
+        "commit": "728804936"
+      }
+    },
+    {
+      "id": "kit",
+      "review": {
+        "verdict": "hält",
+        "commit": "1d84e3ee5"
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "AGENT-3",
+      "package": "agent",
+      "severity": "P1",
+      "title": "Pause und Notstopp des Agenten greifen noch nicht in jedem Fall",
+      "owner": "improvement",
+      "state": "in Arbeit"
+    },
+    {
+      "id": "AGENT-24",
+      "package": "agent",
+      "severity": "P1",
+      "title": "Der Notstopp erreicht einen laufenden Gedanken des Agenten zu spät, wenn ein Ordner langsam speichert",
+      "owner": "improvement",
+      "state": "in Arbeit"
+    },
+    {
+      "id": "AGENT-25",
+      "package": "agent",
+      "severity": "P1",
+      "title": "Ist sein Zustellprotokoll nicht lesbar, schweigt der Agent, ohne es zu sagen",
+      "owner": "improvement",
+      "state": "in Arbeit"
+    },
+    {
+      "id": "QUALITAET-2-agent",
+      "package": "agent",
+      "severity": "P1",
+      "title": "Einige Funktionen des Agenten sind zu verschachtelt, der volle Check wäre rot",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "KIT-13",
+      "package": "kit",
+      "severity": "P1",
+      "title": "Tief verschachtelte Listen in fremden Dateien halten Minimap sekundenlang an",
+      "owner": "improvement",
+      "state": "in Arbeit"
+    },
+    {
+      "id": "QUALITAET-2-kit",
+      "package": "kit",
+      "severity": "P1",
+      "title": "Einige Funktionen des Projekt-Kits sind zu verschachtelt, der volle Check wäre rot",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "CALM-1",
+      "package": "main",
+      "severity": "P1",
+      "title": "Ein Agent wechselt die Ansicht, obwohl du gerade getippt hast; steckt auch im Hauptprojekt",
+      "owner": "rahmen",
+      "state": "geliefert"
+    }
+  ],
+  "questions": []
+}

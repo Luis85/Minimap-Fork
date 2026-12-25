@@ -91,7 +91,7 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | REL-16, 18 bis 23 | `scripts/project-kit/`, `docs/breaking-changes.md` | Improvement | nach `befunde-kit-akte` | `pr-369/befunde-kit-ausgabe` `67f1d772b` nachgeprüft, Merge mit kit-akte |
 | KIT-11, 12 (P2) | siehe `projekt-kit-erster-stand-nachpruefung.md` | Improvement | `pr-369/befunde-kit-rest` | nachgeprüft auf `283eea90b`, Merge mit KIT-13 |
 | KIT-16, 17 (P2) | siehe `projekt-kit-erster-stand-nachpruefung.md` | Improvement | nicht gemeldet | offen |
-| REL-49, 52 | `src/main/app/minimap-cli.ts`, `src/shared/agent-api/cli-face.ts`, `operations/ecs.ts`, Ticket studio-ecs/33 | Improvement | `pr-369/befunde-ecs` oder danach | offen, nach #351 |
+| REL-49, 52, ECS-N7 (P1), ECS-N8, KIT-18 (P2) | siehe `ecs-werkzeugname-351.md` | Improvement, ECS-N7 Art-Director | `pr-369/befunde-ecs-351` `4b52f551c` | hält bis zur Antwort des Nutzers zu ECS-N7 |
 | REL-7 | `SidebarInboxList.vue`, `InboxDeliveryDialog.vue`, `InboxJobs.vue` | Umbau | mit REL-4 | erledigt, gemergt `94a3b0b9e`, nachgeprüft |
 | REL-27, 28, 30 bis 33 | wie TUEREN-1, `RemoteDevices.vue`, `McpEndpoint.vue` | Rahmen | `pr-369/paket-rel-tueren` | erledigt, gemergt `4a0d83b60` vor TUEREN-1 |
 | REL-36, 39 bis 43 | siehe `rel-tueren-terminal.md` | Rahmen | `pr-369/paket-rel-terminal` | erledigt, gemergt `870328d8b` |
