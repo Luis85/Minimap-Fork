@@ -12,7 +12,9 @@
  * ```
  *
  * Je Abschnitt ein Objekt nach ID, damit Git zwei Änderungen an verschiedenen
- * Einträgen zusammenführt. Spätere Tickets ergänzen Felder (Gruppen B04,
+ * Einträgen zusammenführt. Nur der persönliche Index kennt dazu an Boards und Vorlagen
+ * `origin`, die Umgebung, aus der ihre relativen Bezüge stammen (`originOf`, whiteboards/07);
+ * in Projekt- und Boarddateien steht sie nie. Spätere Tickets ergänzen Felder (Gruppen B04,
  * Vorlagen V01); Anheftungen und Reihenfolge gehören nie hierher, sie liegen
  * im Profil (`views.ts`). Gelesen mit Valibot: Ungültige Einträge fallen weg,
  * eine kaputte Datei gilt als leer. Beim Schreiben bleibt alles Unbekannte
@@ -77,6 +79,18 @@ export function readIndex(raw: unknown): WhiteboardIndex {
   }
 }
 
+const originSchema = v.object({ path: pathSchema, origin: pathSchema })
+
+/**
+ * Die Umgebung, aus der die relativen Bezüge des persönlichen Boards oder der Vorlage `path` stammen;
+ * `undefined`, wenn sie nicht bekannt ist, etwa bei einem älteren Eintrag.
+ */
+export function originOf(raw: unknown, path: string): string | undefined {
+  const data = isRecord(raw) ? raw : {}
+  const entries = [...entriesOf(data['boards'], originSchema), ...entriesOf(data['templates'], originSchema)]
+  return entries.find(([, entry]) => entry.path === path)?.[1].origin
+}
+
 /** Der Text eines Projektindex als Objekt; kein JSON oder kein Objekt gilt als leer. */
 export function parseIndexText(text: string | undefined): Record<string, unknown> {
   if (text === undefined) return {}
@@ -117,7 +131,7 @@ export const sorted = (record: Record<string, unknown>): Record<string, unknown>
 export function withBoard(
   raw: Record<string, unknown>,
   board: { id: string; path: string },
-  patch: { archived?: boolean; group?: string | null }
+  patch: { archived?: boolean; group?: string | null; origin?: string }
 ): Record<string, unknown> {
   const boards = isRecord(raw['boards']) ? { ...raw['boards'] } : {}
   const byPath = Object.entries(boards).find(([, value]) => isRecord(value) && value['path'] === board.path)?.[0]

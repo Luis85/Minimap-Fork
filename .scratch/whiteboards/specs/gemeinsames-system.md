@@ -44,6 +44,7 @@ Abgeleitet aus den Entscheidungen 1 bis 3 und 6, am Code geprüft. Alles Gemeins
 - Kachel und Seitenleiste nennen den Ordner nur, wenn zwei Boards des Bereichs gleich heißen.
 - Ein neues Board der Bibliothek (leer, aus einer Vorlage, übertragen) beginnt ohne Reste eines gelöschten am selben Pfad: Indexeintrag, Anheftung und Platz fallen weg. Eines des schnellen Zeichnens übernimmt sie, denn der Kern kennt den Index nicht.
 - Schreibt das schnelle Zeichnen ein Board, das die geladene Bibliothek noch nicht kennt, lädt sie neu; der Kern meldet nur die geschriebene Datei (`written` in `stores/whiteboard.ts`).
+- Relative Verweise eines persönlichen Boards gelten beim Übertragen nur in dem Projekt, in dem es entstand oder aus dem es kam; der persönliche Index merkt sich dessen Ordner (`origin`), eine persönliche Vorlage gibt ihn weiter. In jedem anderen Projekt, auch in einem anderen Worktree oder nach dem Verschieben des Projektordners, und bei älteren Boards ohne Herkunft werden sie Platzhalter. Die Herkunft gilt für das ganze Board, nicht je Knoten.
 - Persönliche Boards öffnet nur die Bibliothek, denn das schnelle Zeichnen liest nur in der Umgebung.
 
 ## Schritte

@@ -14,6 +14,10 @@
  *    fallen ihr Indexeintrag und ihre Anheftungen weg. Scheitert das Löschen, bleiben beide Stände
  *    in ihrem Bereich (`remove-failed`).
  *
+ * Relative Bezüge eines persönlichen Boards gelten nur im Projekt, aus dem sie stammen: Der persönliche
+ * Index merkt sich diese Umgebung (`origin`). In einem anderen Projekt oder ohne bekannte Herkunft
+ * würde derselbe Pfad eine fremde Datei meinen; er wird ein Platzhalter.
+ *
  * Das Ziel beginnt in jeder Ansicht ohne Pin. Eine Kopie lässt die Quelle samt Priorisierung, wie
  * sie ist. Referenzierte Dateien werden nie mitkopiert, nur ihre Bezüge umgerechnet.
  */
@@ -49,6 +53,8 @@ interface TransferParts {
   boardFolder(place: Place): Promise<EntryPath | Refused<FileReason>>
   /** Legt eine Datei an, wo noch keine liegt; der Ordner entsteht mit. */
   createIn(place: Place, file: Parameters<typeof createCanvasFile>[2]): ReturnType<typeof createCanvasFile>
+  /** Die Umgebung, aus der die Bezüge eines persönlichen Boards stammen. */
+  personalOrigin(path: string): Promise<string | undefined>
 }
 
 /** Was übertragen wird: Quelle und Ziel; einer der beiden Bereiche ist das Projekt mit der Umgebung des Fensters. */
@@ -74,21 +80,29 @@ const refused = <R extends string>(reason: R): Refused<R> => ({ reason })
 const environmentOf = (place: Place): AbsolutePath | undefined =>
   place.scope === 'project' ? place.environment : undefined
 
-export function whiteboardTransfer({ files, entries, rootOf, boardFolder, createIn }: TransferParts) {
+export function whiteboardTransfer(parts: TransferParts) {
+  const { files, entries, rootOf, boardFolder, createIn, personalOrigin } = parts
+
+  /** Die Umgebung, in der die Dateiknoten der Quelle gelten; ins Projekt nur, wenn sie von dort stammen. */
+  async function sourceEnvironment({ from, to, source }: TransferRequest): Promise<AbsolutePath | undefined> {
+    const environment = environmentOf(from) ?? environmentOf(to)
+    if (from.scope === 'project') return environment
+    return (await personalOrigin(source.path)) === environment ? environment : undefined
+  }
+
   /**
    * Das Board, wie es im Ziel stünde, mit dem gelesenen Stand der Quelle; oder warum nicht. Die
    * Bezüge hängen nur vom Ordner neuer Boards im Ziel ab, nicht vom Namen: Die Vorschau gilt für
    * jeden Namen, der im Dialog noch kommt.
    */
-  async function carried({ from, to, source }: TransferRequest, folder: EntryPath) {
+  async function carried(request: TransferRequest, folder: EntryPath) {
+    const { from, to, source } = request
     if (from.scope === to.scope || !canvasEntry(source.path)) return refused('outside')
     const read = await files.readText(rootOf(from), source.path, { maxBytes: CANVAS_EDIT_BYTES })
     if (!('text' in read)) return refused(read.reason)
     const parsed = parseCanvas(read.text)
     if (!parsed.ok) return refused('not-text')
-    // Dateiknoten zeigen in die Umgebung, auch auf einem persönlichen Board.
-    const environment = environmentOf(from) ?? environmentOf(to)
-    const policy = await transferPolicy(files, parsed.file.doc, environment, {
+    const policy = await transferPolicy(files, parsed.file.doc, await sourceEnvironment(request), {
       source: { scope: from.scope, path: source.path },
       target: { scope: to.scope, path: childEntry(folder, PROBE_FILE) }
     })
@@ -138,7 +152,10 @@ export function whiteboardTransfer({ files, entries, rootOf, boardFolder, create
     if (board.hash !== choice.hash) return refused('changed')
     const written = await writeTarget(request.to, { folder, names: [choice.name.trim()], text: board.text })
     if ('reason' in written) return written
-    const indexed = await entries.begin(request.to, target, choice.group)
+    const indexed = await entries.begin(request.to, target, {
+      group: choice.group,
+      origin: environmentOf(request.from)
+    })
     if (indexed) {
       await files.remove(rootOf(request.to), target, { expect: { version: written.version } })
       return indexed

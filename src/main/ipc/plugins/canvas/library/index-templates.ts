@@ -19,13 +19,20 @@ function nameProblem(raw: Raw, name: string, except?: string): IndexChange | und
   return templateNameTaken(readIndex(raw).templates, name, except) ? { refused: 'taken' } : undefined
 }
 
-/** Trägt die Vorlage `id` mit Name und Pfad ein. */
-export function withNewTemplate(raw: Raw, template: { id: string; name: string; path: string }): IndexChange {
+/** Trägt die Vorlage `id` mit Name und Pfad ein, eine persönliche mit der Herkunft ihrer Bezüge. */
+export function withNewTemplate(
+  raw: Raw,
+  template: { id: string; name: string; path: string; origin?: string | undefined }
+): IndexChange {
   const name = template.name.trim()
   const problem = nameProblem(raw, name)
   if (problem) return problem
   const next = templates(raw)
-  next[template.id] = sorted({ name, path: template.path })
+  next[template.id] = sorted({
+    name,
+    path: template.path,
+    ...(template.origin !== undefined && { origin: template.origin })
+  })
   return { index: { ...raw, templates: sorted(next) } }
 }
 

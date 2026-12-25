@@ -3,6 +3,8 @@
  * Ansichten. Ein neues Board, leer, aus einer Vorlage oder übertragen, beginnt ohne beides: Lag an seinem Pfad früher
  * eines, fallen dessen Reste weg (`begin`). Geht ein Board, geht alles mit (`remove`).
  *
+ * Ein persönliches Board merkt sich dabei die Umgebung, aus der seine Bezüge stammen (`origin`, `index-file.ts`).
+ *
  * Ein Board, das das schnelle Zeichnen anlegt, kommt hier nicht vorbei: Der Kern kennt den Index nicht.
  */
 import type { AbsolutePath, EntryPath } from '../../../../../shared/brands'
@@ -25,6 +27,13 @@ interface EntryParts {
   store: IndexStore
   /** Der Index des Bereichs als Objekt, ohne zu schreiben. */
   rawIndexOf(place: Place): Promise<unknown>
+}
+
+/** Was ein neues Board mitbringt. */
+interface NewEntry {
+  group?: string | undefined
+  /** Die Umgebung, aus der seine relativen Bezüge stammen; gilt nur für ein persönliches. */
+  origin?: string | undefined
 }
 
 /** Wie die Bibliothek ein Board zu seinem Pfad führt; ohne Eintrag ist der Pfad die ID. */
@@ -76,36 +85,43 @@ export function boardEntries({ stored, store, rawIndexOf }: EntryParts) {
   }
 
   /**
-   * Trägt ein eben angelegtes Board ein: Reste unter seinem Pfad fallen weg, die Gruppe kommt dazu. Ohne beides bleibt
-   * der Index, wie er ist. Scheitert es, bleiben auch die Ansichten.
+   * Trägt ein eben angelegtes Board ein: Reste unter seinem Pfad fallen weg, Gruppe und Herkunft kommen dazu. Ohne
+   * all das bleibt der Index, wie er ist. Scheitert es, bleiben auch die Ansichten. Ist nur die Herkunft nicht zu
+   * schreiben, gilt sie als unbekannt, und das Board steht trotzdem da.
    */
   async function begin(
     place: Place,
     path: EntryPath,
-    group?: string
+    { group, origin }: NewEntry = {}
   ): Promise<Refused<FileReason | 'gone'> | undefined> {
     const board = { id: path, path }
     const ids = idsOf(await rawIndexOf(place), board)
-    if (group !== undefined || ids.length > 0) {
+    const patch = {
+      ...(group !== undefined && { group }),
+      ...(place.scope === 'personal' && origin !== undefined && { origin })
+    }
+    const fresh = Object.keys(patch).length > 0
+    if (fresh || ids.length > 0) {
       const written = await store.change(
         place,
         (raw) => {
           if (group !== undefined && !hasGroup(raw, group)) return { refused: 'gone' }
           const clean = withoutBoard(raw, board)
-          return { index: group === undefined ? clean : withBoard(clean, board, { group }) }
+          return { index: fresh ? withBoard(clean, board, patch) : clean }
         },
         path
       )
+      const needed = group !== undefined || ids.length > 0
       if ('refused' in written) return { reason: written.refused === 'gone' ? 'gone' : 'failed' }
-      if ('reason' in written) return { reason: written.reason }
+      if ('reason' in written && needed) return { reason: written.reason }
     }
     forgetEverywhere(place, new Set([...ids, path]))
     return undefined
   }
 
   /** Ein eben angelegtes Board, wie die Bibliothek es führt: Ließ sich der Index nicht ändern, mit den Resten darin. */
-  async function begun(place: Place, path: EntryPath): Promise<LibraryBoard> {
-    await begin(place, path)
+  async function begun(place: Place, path: EntryPath, origin?: string): Promise<LibraryBoard> {
+    await begin(place, path, { origin })
     return boardLister(readIndex(await rawIndexOf(place)))(path)
   }
 

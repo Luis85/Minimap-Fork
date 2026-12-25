@@ -33,7 +33,7 @@ import type { WhiteboardProfile } from '../../../../ports/whiteboard-profile'
 import type { EnvironmentFiles } from '../../../../ports/environment-files'
 import { createCanvasFile, findBoards, whiteboardLocation } from '../../../../whiteboards'
 import { boardEntries, boardLister } from './board-entries'
-import { parseIndexText, PROJECT_INDEX, readIndex, withBoard } from './index-file'
+import { originOf, parseIndexText, PROJECT_INDEX, readIndex, withBoard } from './index-file'
 import { createIndexStore } from './index-store'
 import { whiteboardGroups } from './library-groups'
 import { whiteboardTemplateUse } from './library-template-use'
@@ -76,6 +76,10 @@ export function createWhiteboardLibrary({ files, stored, profile, newId = () => 
     }
     return stored.index.read() ?? {}
   }
+
+  /** Woher die Bezüge eines persönlichen Boards oder einer Vorlage stammen (`originOf`); im Projekt immer aus ihm selbst. */
+  const personalOrigin = async (path: string): Promise<string | undefined> =>
+    originOf(await rawIndex({ scope: 'personal' }), path)
 
   const entries = boardEntries({ stored, store: indexStore, rawIndexOf: rawIndex })
 
@@ -133,7 +137,12 @@ export function createWhiteboardLibrary({ files, stored, profile, newId = () => 
     return createCanvasFile(files, rootOf(place), file)
   }
 
-  async function create(place: WhiteboardPlace, name: string): Promise<WhiteboardCreateResult> {
+  /** Legt ein leeres Board an; ein persönliches merkt sich `environment`, die Umgebung des Fensters, als Herkunft. */
+  async function create(
+    place: WhiteboardPlace,
+    name: string,
+    environment?: AbsolutePath
+  ): Promise<WhiteboardCreateResult> {
     const folder = await boardFolder(place)
     if (typeof folder === 'object') return fileProblem(folder.reason, ENVIRONMENT_FILE)
     // Derselbe Name wie im Dialog (whiteboard-canvas/02); ein unbrauchbarer legt nichts an.
@@ -141,7 +150,7 @@ export function createWhiteboardLibrary({ files, stored, profile, newId = () => 
     if (entry === undefined) return fileProblem('outside', name)
     const made = await createIn(place, { folder, names: [name.trim()], text: EMPTY_BOARD })
     if ('reason' in made) return fileProblem(made.reason, entry)
-    return { board: await entries.begun(place, entry) }
+    return { board: await entries.begun(place, entry, environment) }
   }
 
   async function setArchived(
@@ -179,15 +188,16 @@ export function createWhiteboardLibrary({ files, stored, profile, newId = () => 
     setArchived,
     setView: setBoardView,
     ...groups,
-    ...whiteboardTemplates({ files, store: indexStore, rootOf, createIn, newId }),
+    ...whiteboardTemplates({ files, store: indexStore, rootOf, createIn, newId, personalOrigin }),
     ...whiteboardTemplateUse({
       files,
       rootOf,
       boardFolder,
       createIn,
       begun: entries.begun,
+      personalOrigin,
       templatesOf: async (place) => readIndex(await rawIndex(place)).templates
     }),
-    ...whiteboardTransfer({ files, entries, rootOf, boardFolder, createIn })
+    ...whiteboardTransfer({ files, entries, rootOf, boardFolder, createIn, personalOrigin })
   }
 }

@@ -48,7 +48,8 @@ export function routeWhiteboardLibrary(router: AppRouter, parts: WhiteboardParts
       if (result.kind === 'saved' && place.scope === 'project') saved(place.environment, path)
       return result
     },
-    create: ({ scope, name }, sender) => library.create(placeOf(scope, sender), name),
+    create: ({ scope, name }, sender) =>
+      library.create(placeOf(scope, sender), name, registry.environmentOf(sender)?.path),
     previewFromTemplate: ({ scope, id }, sender) =>
       library.previewFromTemplate(placeOf(scope, sender), { id, environment: registry.environmentOf(sender)?.path }),
     createFromTemplate: ({ scope, name, id }, sender) =>

@@ -47,6 +47,8 @@ interface TemplateUseParts {
   createIn(place: WhiteboardPlace, file: Parameters<typeof createCanvasFile>[2]): ReturnType<typeof createCanvasFile>
   /** Das eben angelegte Board ohne Reste eines gelöschten am selben Pfad (`board-entries.ts`). */
   begun: ReturnType<typeof boardEntries>['begun']
+  /** Die Umgebung, aus der die Bezüge einer persönlichen Vorlage stammen; das neue Board übernimmt sie. */
+  personalOrigin(path: string): Promise<string | undefined>
   /** Die Vorlagen im Index des Bereichs. */
   templatesOf(place: WhiteboardPlace): Promise<WhiteboardTemplate[]>
 }
@@ -65,15 +67,22 @@ const GONE = { refused: 'gone' } as const
  */
 const PREVIEW_FILE = 'preview.canvas'
 
-export function whiteboardTemplateUse({ files, rootOf, boardFolder, createIn, begun, templatesOf }: TemplateUseParts) {
+export function whiteboardTemplateUse(parts: TemplateUseParts) {
+  const { files, rootOf, boardFolder, createIn, begun, personalOrigin, templatesOf } = parts
+
+  /** Die Datei der Vorlage; `undefined`, wenn es sie im Index des Bereichs nicht gibt. */
+  async function sourceOf(place: WhiteboardPlace, id: string): Promise<EntryPath | undefined> {
+    const template = (await templatesOf(place)).find((entry) => entry.id === id)
+    return template && templateFile(place, template.path)
+  }
+
   /** Die Kopie der Vorlage für `target`: Text und die IDs der neutralen Platzhalter, oder warum nicht. */
   async function copyFor(
     place: WhiteboardPlace,
     choice: TemplateChoice,
     target: EntryPath
   ): Promise<WhiteboardTemplatePreview> {
-    const template = (await templatesOf(place)).find((entry) => entry.id === choice.id)
-    const source = template === undefined ? undefined : templateFile(place, template.path)
+    const source = await sourceOf(place, choice.id)
     if (source === undefined) return GONE
     const read = await files.readText(rootOf(place), source, { maxBytes: CANVAS_EDIT_BYTES })
     if (!('text' in read)) return read.reason === 'missing' ? GONE : fileProblem(read.reason, source)
@@ -108,9 +117,11 @@ export function whiteboardTemplateUse({ files, rootOf, boardFolder, createIn, be
     // Alles ist gelesen und geprüft, bevor etwas geschrieben wird.
     const copy = await copyFor(place, choice, entry)
     if (!('text' in copy)) return copy
+    const source = place.scope === 'personal' ? await sourceOf(place, choice.id) : undefined
+    const origin = source && (await personalOrigin(source))
     const made = await createIn(place, { folder, names: [name.trim()], text: copy.text })
     if ('reason' in made) return fileProblem(made.reason, entry)
-    return { board: await begun(place, entry) }
+    return { board: await begun(place, entry, origin) }
   }
 
   return { previewFromTemplate, createFromTemplate }

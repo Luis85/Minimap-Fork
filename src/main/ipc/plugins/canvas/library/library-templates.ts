@@ -39,6 +39,8 @@ interface TemplateParts {
   /** Legt eine Datei an, wo noch keine liegt; der Ordner entsteht mit. */
   createIn(place: WhiteboardPlace, file: Parameters<typeof createCanvasFile>[2]): ReturnType<typeof createCanvasFile>
   newId(): string
+  /** Die Umgebung, aus der die Bezüge eines persönlichen Boards stammen. */
+  personalOrigin(path: string): Promise<string | undefined>
 }
 
 /** Was eine neue Vorlage braucht: das Board, ihr Name und die Umgebung des Fensters für Dateibezüge. */
@@ -64,7 +66,7 @@ const MAX_FILE_TRIES = 20
 const withId = (written: IndexWrite, id: string): WhiteboardGroupResult =>
   'ok' in written ? { ok: true, id } : written
 
-export function whiteboardTemplates({ files, store, rootOf, createIn, newId }: TemplateParts) {
+export function whiteboardTemplates({ files, store, rootOf, createIn, newId, personalOrigin }: TemplateParts) {
   /** Das Layout des Boards für die Vorlage unter `target`, oder warum nicht. */
   async function layoutOf(place: WhiteboardPlace, input: TemplateSource, target: EntryPath) {
     const read = await files.readText(rootOf(place), input.source, { maxBytes: CANVAS_EDIT_BYTES })
@@ -95,7 +97,10 @@ export function whiteboardTemplates({ files, store, rootOf, createIn, newId }: T
     if ('reason' in made) return fileProblem(made.reason, first)
     const target = made.entry
     const id = newId()
-    const indexed = await store.change(place, (raw) => withNewTemplate(raw, { id, name: input.name, path: target }), '')
+    // Die Bezüge einer persönlichen Vorlage stammen, woher die ihres Boards stammen.
+    const origin = place.scope === 'personal' ? await personalOrigin(input.source) : undefined
+    const template = { id, name: input.name, path: target, origin }
+    const indexed = await store.change(place, (raw) => withNewTemplate(raw, template), '')
     // Ohne Eintrag bliebe die Datei verwaist: Sie geht wieder, der Grund des Index zählt.
     if (!('ok' in indexed)) await files.remove(rootOf(place), target)
     return withId(indexed, id)

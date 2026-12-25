@@ -7,7 +7,7 @@
  * Boards (`vaultRootOf`), auf einem persönlichen ab der Umgebung selbst. Ein Bezug bleibt, wenn sein
  * Pfad teilbar ist (relativ, nicht privat), die Datei in der Umgebung liegt und das Ziel sie von
  * seinem Ort aus mit einem relativen Pfad erreicht; der Pfad wird auf das Ziel umgerechnet. Ohne
- * Umgebung erreicht das Ziel keine Datei. Kopiert wird nie eine Datei, nur der Bezug.
+ * Umgebung, auch wenn die Bezüge aus einem anderen Projekt stammen (`library-transfer.ts`), erreicht das Ziel keine Datei. Kopiert wird nie eine Datei, nur der Bezug.
  */
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../../../../shared/brands'
 import type { CanvasDoc } from '../../../../../shared/canvas/model'

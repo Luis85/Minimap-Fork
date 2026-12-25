@@ -264,7 +264,7 @@ describe('Kopieren', () => {
 
 describe('Verschieben', () => {
   async function personalBoard(library: ReturnType<typeof setup>) {
-    mkdirSync(join(profileFolder, 'whiteboards'), { recursive: true })
+    await library.create(personalPlace, 'Idee', project)
     await writeFile(personalFile('Idee'), boardText)
     await library.setView(personalPlace, 'all', { pinned: ['Idee.canvas'], order: ['Idee.canvas', 'Anderes.canvas'] })
     return hashOf(library, 'personal', 'Idee.canvas')
