@@ -25,6 +25,11 @@ vi.mock('@src/shared/plugins/contracts', async (original) => {
   const { operationProbe: probe } = await import('@tests/support/operation-probe')
   return { corePluginsWithContract: [...corePluginsWithContract, probe] }
 })
+vi.mock('@src/shared/plugins/messages', async (original) => {
+  const actual = await original<typeof import('@src/shared/plugins/messages')>()
+  const { operationProbeMessages: probe } = await import('@tests/support/operation-probe')
+  return { ...actual, coreMessages: { ...actual.coreMessages, probe } }
+})
 
 describe('Katalog mit den Operationen der Erweiterungen', () => {
   it('nennt erst den Kern, dann die Erweiterungen, auch als Werkzeug', () => {

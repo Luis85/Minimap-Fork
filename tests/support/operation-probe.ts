@@ -1,11 +1,11 @@
 /**
  * Eine Probe-Erweiterung mit Operationen der Agenten-API (agenten-zugriff/24), nur in Tests: `probe.look` antwortet,
  * oder `probe-gone` (nicht da). Tests des Katalogs setzen sie mit `vi.mock('@src/shared/plugins', …)` hinter die echten
- * Kern-Erweiterungen; so zeigt sich, dass kein Teil des Kerns sie nennen muss.
+ * Kern-Erweiterungen, ihre Texte mit `vi.mock('@src/shared/plugins/messages', …)`; so zeigt sich, dass kein Teil des Kerns sie nennen muss.
  */
 import * as v from 'valibot'
 import { defineOperation } from '@src/shared/agent-api/define-operation'
-import { definePlugin } from '@src/shared/plugins/define'
+import { catalogType, definePlugin, pluginMessages } from '@src/shared/plugins/define'
 
 export const look = defineOperation({
   id: 'probe.look',
@@ -19,9 +19,15 @@ export const look = defineOperation({
   description: 'Looks at the probe.'
 })
 
+/** Ihre Texte, wie beim Kern getrennt von den Daten (performance/10). */
+export const operationProbeMessages = pluginMessages({
+  de: { probeGone: 'Probe fehlt' },
+  en: { probeGone: 'probe is gone' }
+})
+
 export const operationProbe = definePlugin({
   id: 'probe',
-  messages: { de: { probeGone: 'Probe fehlt' }, en: { probeGone: 'probe is gone' } },
+  catalog: catalogType<typeof operationProbeMessages>(),
   settings: {},
   menuCommands: {},
   pages: {},

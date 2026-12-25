@@ -1,12 +1,12 @@
 /** Die Worte zu einer Sandbox, ohne Vue: was sich geändert hat, was darin läuft und was Minimap gerade mit ihr tut. */
-import type { Messages } from '../../../shared/i18n'
+import type { StartMessages } from '../../../shared/i18n/start'
 import type { SandboxChangesReply } from '../../../shared/sandbox/changes'
 import type { SandboxWorkReply } from '../../../shared/sandbox/removal'
 
 /** Was Minimap gerade mit ihr tut: sie löschen oder verschieben. */
 export type SandboxDoing = 'removing' | 'moving'
 
-export const doingText = ({ sandbox }: Messages, doing: SandboxDoing): string =>
+export const doingText = ({ sandbox }: StartMessages, doing: SandboxDoing): string =>
   doing === 'moving' ? sandbox.quit.moving : sandbox.removal.removing
 
 /** So viel braucht der Text von `SandboxChangesReply`. */
@@ -16,7 +16,7 @@ type Loss = { total: number; worktrees: number } | Extract<SandboxChangesReply, 
  * Was mit einer Sandbox verloren ginge: Änderungen und Worktrees einzeln, keiner doppelt gezählt. „Unverändert“ nur,
  * wenn es feststeht.
  */
-export function lossTexts(t: Messages, changes: Loss): string[] {
+export function lossTexts(t: StartMessages, changes: Loss): string[] {
   if ('reason' in changes) return [t.sandbox.changesUnknown]
   if (changes.total === 0) return [t.sandbox.unchanged]
   const { total, worktrees } = changes
@@ -28,7 +28,7 @@ export function lossTexts(t: Messages, changes: Loss): string[] {
 }
 
 /** Was in einer Sandbox läuft und mit ihr endet. */
-export function workTexts(t: Messages, work: SandboxWorkReply | undefined): string[] {
+export function workTexts(t: Pick<StartMessages, 'sandbox'>, work: SandboxWorkReply | undefined): string[] {
   if (!work) return []
   if ('reason' in work) return [t.sandbox.removal.workUnknown]
   const { sessions, terminals } = work

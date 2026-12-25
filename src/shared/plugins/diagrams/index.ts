@@ -7,16 +7,13 @@
  * nutzen. Abgeschaltet zeigt ein Feld die Datei als Text; Kommandos und Skill gehen weiter. Die Daten importieren den
  * Zeichner nicht: Er lädt erst mit der Ansicht (Budget des Einstiegs).
  */
-import { diagramStory as storyDe } from '../../i18n/de/diagram-story'
-import { diagramView as de } from '../../i18n/de/diagram-view'
-import { diagramStory as storyEn } from '../../i18n/en/diagram-story'
-import { diagramView as en } from '../../i18n/en/diagram-view'
-import { definePlugin } from '../define'
+import { catalogType, definePlugin } from '../define'
+import type { diagramsMessages } from './messages'
 
 export const diagramsPlugin = definePlugin({
   id: 'diagrams',
   title: (m) => m.diagramView.title,
-  messages: { de: { diagramView: de, diagramStory: storyDe }, en: { diagramView: en, diagramStory: storyEn } },
+  catalog: catalogType<typeof diagramsMessages>(),
   settings: {},
   menuCommands: {},
   pages: {},
