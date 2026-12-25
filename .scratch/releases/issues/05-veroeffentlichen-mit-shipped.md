@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 05: Veröffentlichen mit offenem Umfang und `shipped`
 
 **What to build:** „Veröffentlichen …“ auf der Seite eines offenen Releases listet die nicht erledigten Tickets im Umfang, lässt jedes in ein anderes offenes Release verschieben oder weglassen und schreibt nach dem Diff Status, `release_date` und die erledigten Tickets als `shipped`; danach ist das Release fest.
@@ -40,3 +44,4 @@ Plan: [Releases](../spec.md), D4, D5, D9, D10, D13, D24, D25; Festlegungen 2, 7,
 - 2026-12-20 · Übergabe an den Autopilot.
 
 - 2026-12-24 · Angepasst an D24 und D25: schreibt nur, startet nichts; die Pipeline ist Ticket 13. Teilt die Seite eines Releases mit 08, 10, 11 und 12.
+- 2026-12-25 · gebaut in Welle 6 (Commits 257b6bdc1, 10033506b, dcd8ad9cb), Prüfung am Ende. `quality:change` und `check:push -- --voll` grün auf dcd8ad9cb; `check:fast -- 98736b4a5` grün auf 10033506b (22976 bestanden); Journey `release-anlegen` 1 von 1 grün, jetzt mit Veröffentlichen. Dialog und Diff in der echten App angesehen (dunkel, deutsch), Bilder noch nicht im Ticket. Abweichungen vom Clickdummy: das Datum ist ein Feld; statt „n erledigte Tickets werden festgehalten“ der Fortschritt als Balken und Wort; Überschrift „n nicht erledigt“, Auswahl „Nach 0.2.0 verschieben“; vor dem Schreiben der Diff mit „Zurück“; danach bleibt man auf der Seite (kein Reiter „Pipeline“, D28). Zu entscheiden: verworfene Tickets (`wontfix`, archiviert, eingestelltes Feature) stehen nicht in der Liste (D12), Kriterium 1 liest sich wörtlich weiter; liegt ein Ticket im Ziel schon über Feature oder Epic, entsteht kein eigener Eintrag (D10); mit ungespeicherten Eingaben auf der Seite ist „Veröffentlichen …“ aus. Lücke: ein ungespeicherter Zug der Planungsfläche aus dem oder in das veröffentlichte Release fällt ohne Hinweis weg. Offen: `--affected` über alles, CI.
