@@ -291,3 +291,20 @@ Weg: AGENT-3, AGENT-24 (400 Zufallsläufe der Laufzeit, 120 über die echte Zust
 Offen, P2: AGENT-31 (nicht aufgenommen: Sperre vor oder während `reply` ergibt `answer-unconfirmed`, die Antwort erscheint nie im Chat), AGENT-33, AGENT-34 (als Nächstes: Hängt die Anmeldefrage, beginnt rund 3 s nach dem Notstopp noch ein Turn eines Projektprofils und wird 1 ms später abgebrochen; Vorschlag: in `emergency()` sofort abbrechen, `hasCapacity` und `launch` an `stopping` binden).
 
 Geänderte Erwartungen: keine; ein Argument `first: true` entfiel mit dem Feld im Port.
+
+## Nachprüfung `pr-369/befunde-komplex-agent` auf `d7232cc71f209a26b8f73d17292a4c29279be1bb`
+
+Umfang: a69807198 und b21d7680a. Ein Prüfer, ein Gegenprüfer.
+
+**Urteil: hält wegen AGENT-36 (P1).** Alles andere ist in Ordnung:
+
+- **QUALITAET-2** für `collect`, `apply` und `InboxAgentWork.vue` ist weg; mit den alten drei Dateien meldet `fallow health` sie wieder.
+- **REL-11** ist weg: Inbox und Gedanke lesen über denselben Leser.
+- Verhalten gleich: zusammen 100.000 Ereignisfolgen alt gegen neu, `apply` mit 240.000 Zeilen. Einzige Abweichung ist die angesagte: Eine fremde Session beim Fortsetzen endet als `unclear`. Kein Anbieter erreicht sie (Claude und Gemini nachgestellt, Codex und Ollama gelesen).
+- Keine `expect`-Zeile, Ausnahmeliste oder Schwelle geändert, 622 Regeltests grün.
+
+| ID | Stufe | Owner | Verletzte Regel | Beleg | Vorschlag |
+| --- | --- | --- | --- | --- | --- |
+| AGENT-36 | P1 | improvement | `docs/architecture.md:314` und der Absatz „Geprüfter Client im Port“: Mehr Laufzeit gehört nicht in einen Port | `src/main/ports/turn-reader.ts:33-71`: `readTurn` ruft den Port auf, führt Zustand, fängt Würfe und entscheidet fachlich über das Ende. Kein Werkzeug prüft das. Ohne Wirkung für den Nutzer | nach `src/shared/` legen und den Strom übergeben statt des Ports; ein Wurf beim Start muss weiter als `unclear` enden. Den Ort in agent-harness/13 nachziehen |
+
+Verworfen: fehlender Test für einen Fehlschlag mit verworfener Session (Lücke stimmt, die behauptete Folge nicht). Nicht geprüft: CRAP mit gemessener Abdeckung.
