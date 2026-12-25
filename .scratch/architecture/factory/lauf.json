@@ -777,10 +777,18 @@
       "why": "Heute speichert Minimap trotzdem und verliert dabei Angaben ohne ein Wort.",
       "blocks": "nichts, gebaut wird nach der Empfehlung",
       "answer": "Empfehlung angenommen („ja, beide Empfehlungen annehmen“ im Chat, 25.12.)."
+    },
+    {
+      "id": "claude-fehlt-haelt",
+      "short": "Claude ist nicht installiert",
+      "text": "Im Projekt gibt es alte Sessions, aber Claude ist auf dem Rechner nicht installiert. Minimap ohne Fenster weiß dann nicht, ob noch eine läuft, und bleibt vorsichtshalber an. Soll es in diesem Fall annehmen, dass keine läuft?",
+      "recommendation": "Ja, aber nur, wenn Claude wirklich nicht gefunden wird. Scheitert die Abfrage aus einem anderen Grund, bleibt Minimap an.",
+      "why": "Sonst beendet es sich ohne installiertes Claude nie von selbst, solange ein Fenster im Infobereich liegt.",
+      "blocks": "nichts, bis dahin bleibt Minimap vorsichtshalber an"
     }
   ],
   "summary": {
-    "updated": "2026-12-25T18:04:28Z",
+    "updated": "2026-12-25T18:08:30Z",
     "headline": "Der erste Stand des Umbaus ist eingefroren und läuft durch die CI, danach folgen die drei Freigaben.",
     "where": [
       "Azure DevOps aus dem Hauptprojekt ist im Umbau enthalten.",
@@ -788,8 +796,7 @@
       "Ins Hauptprojekt überträgt am Ende die lokale Sitzung, erst nach dem grünen Licht."
     ],
     "stuck": [
-      "Schwere Fehler, die schon im Hauptprojekt stecken, sind beschrieben, aber noch nicht behoben. Die Freigabe halten sie nicht auf.",
-      "Minimap ohne Fenster konnte sich beenden, obwohl noch etwas ungespeichert war. Das hält den zweiten Meilenstein auf, die Behebung läuft."
+      "Schwere Fehler, die schon im Hauptprojekt stecken, sind beschrieben, aber noch nicht behoben. Die Freigabe halten sie nicht auf."
     ]
   },
   "strands": [
