@@ -8,6 +8,18 @@ import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-na
 import InboxMessageRow from '@src/renderer/src/components/agent-inbox/InboxMessageRow.vue'
 
 describe('Nachrichtentext und Verweise', () => {
+  it('nennt eine abweichende Priorität als Wort, auch in einer fortgesetzten Folge', () => {
+    const head = (priority: 'urgent' | 'normal' | 'low') => {
+      const props = { message: message(4, { priority }), profiles: [], continued: true }
+      const { wrapper } = mountWithApp(InboxMessageRow, { props })
+      const text = wrapper.get('.message-head').text()
+      wrapper.unmount()
+      return text
+    }
+    expect(head('urgent')).toContain('Dringend')
+    expect(head('low')).toContain('Niedrig')
+    expect(head('normal')).not.toContain('Normal')
+  })
   it('kopiert Klartext, Markdown und nur den relativen Ablageort und meldet eine Ablehnung', async () => {
     const entry = message(4, { body: 'Bitte **prüfen**' })
     const writeText = vi.fn().mockResolvedValue({ ok: true })

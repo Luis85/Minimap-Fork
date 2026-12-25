@@ -1,12 +1,13 @@
 import * as v from 'valibot'
 import { schemaOf } from '../contract/define'
 import { FILE_REASONS, type Refused } from '../file-problem'
-import { inboxIdSchema, messageSchema, threadSchema } from './model'
+import { inboxIdSchema, messageSchema, prioritySchema, threadSchema } from './model'
 
 export const authoredMessageKinds = ['message', 'question', 'assignment', 'handoff'] as const
 const composeFields = {
   idempotencyKey: v.optional(inboxIdSchema),
   continuation: messageSchema.entries.continuation,
+  priority: v.optional(prioritySchema),
   body: messageSchema.entries.body,
   to: messageSchema.entries.to,
   kind: v.picklist(authoredMessageKinds),

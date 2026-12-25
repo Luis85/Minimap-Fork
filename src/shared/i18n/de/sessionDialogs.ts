@@ -85,7 +85,7 @@ export const sessionDialogs = {
         'no-tools': 'Kein Modell mit Werkzeugen',
         ready: 'Bereit'
       },
-      abilities: { tools: 'Werkzeuge', chatOnly: 'Nur Chat' },
+      abilities: { tools: 'Werkzeuge', chatOnly: 'Nur Chat', cloud: 'Cloud' },
       context: (tokens: string) => `Kontext ${tokens}`,
       copy: 'Kopieren',
       copied: 'Kopiert',

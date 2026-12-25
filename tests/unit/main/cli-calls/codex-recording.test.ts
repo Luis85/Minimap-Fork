@@ -14,9 +14,11 @@ import { tmpdir } from 'node:os'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { agentPrograms } from '@src/main/adapters/agent-programs'
 import { codexCalls } from '@tests/fakes/codex-calls'
+import { FAKE_HOME, FOLDER_SERVER } from '@tests/fakes/codex-turn-server'
 import { programsOver } from '@tests/fakes/programs'
 import { localServer } from '@src/main/adapters/codex/process'
 import { probeProtocol } from '@src/main/adapters/codex/protocol'
+import { codexTurns } from '@src/main/adapters/codex/agent-turns'
 import { codexTerminal } from '@src/main/adapters/codex/terminal'
 import { codexQuota } from '@src/main/adapters/quota/codex'
 
@@ -30,7 +32,15 @@ const { access, mkdir, mkdtemp, stat, rm, readFile, execFile, spawn } = vi.hoist
   execFile: vi.fn(),
   spawn: vi.fn()
 }))
-vi.mock('node:fs/promises', () => ({ access, mkdir, mkdtemp, stat, rm, readFile }))
+vi.mock('node:fs/promises', () => ({
+  access,
+  mkdir,
+  mkdtemp,
+  stat,
+  rm,
+  readFile,
+  realpath: async (path: string) => path
+}))
 vi.mock('node:child_process', () => ({ execFile, spawn }))
 
 /** Vor dem Ersatz von `process` gelesen. */
@@ -64,6 +74,7 @@ function placeholders(text: string) {
     [codex, '<codex>'],
     [bin, '<bin>'],
     [root, '<root>'],
+    [FAKE_HOME, '<start>'],
     [tmpdir(), '<tmp>']
   ]
   return known.reduce((result, [value, name]) => result.split(JSON.stringify(value).slice(1, -1)).join(name), text)
@@ -98,12 +109,15 @@ function child() {
 }
 
 beforeEach(() => {
-  vi.stubGlobal('process', Object.create(process, { arch: { value: 'x64' }, env: { value: { ...inherited } } }))
+  // Kein Signal an eine Prozessgruppe erreicht einen echten Prozess: Die Kinder hier sind erfunden.
+  const own = { arch: { value: 'x64' }, env: { value: { ...inherited } }, kill: { value: () => true } }
+  vi.stubGlobal('process', Object.create(process, own))
   access.mockImplementation(async (file: string) => {
     if (file !== codex) throw new Error('fehlt')
   })
   stat.mockResolvedValue({ ino: 1, size: 100, mtimeMs: 1, ctimeMs: 1, isFile: () => true })
   execFile.mockImplementation((_file, _args, _options, done) => done(null, { stdout: 'codex-cli 0.175.0\r\n' }))
+  mkdir.mockResolvedValue(undefined)
   spawn.mockImplementation(() => child())
 })
 
@@ -230,6 +244,38 @@ it.each([
   expect(spawn).toHaveBeenCalledOnce()
   expectRecorded('codex-chat/' + name, recorded(spawn.mock.calls[0]))
 })
+
+it.each(['read-only', 'workspace', 'full'] as const)(
+  'App Server eines Agenten-Turns mit %s wie aufgezeichnet',
+  async (capabilityProfile) => {
+    const programs = programsOver({ find: async () => ({ file: codex }), version: async () => 'codex-cli 0.175.0' })
+    const turns = codexTurns({
+      calls: calls({ programs }),
+      platform: 'win32',
+      home: FAKE_HOME,
+      folderServer: FOLDER_SERVER,
+      inboxProgram: async () => 'C:\\Minimap\\minimap-inbox.exe'
+    })
+    const abort = new AbortController()
+    const id = '00000000-0000-4000-8000-000000000001' as never
+    const events = turns.startTurn(
+      {
+        ...{ cwd: 'C:\\Repo\\Projekt' as never, threadId: 't', agentId: 'a', deliveryId: 'd', runId: 'r' },
+        ...{ session: { kind: 'new', id }, prompt: 'Prüfe', capabilityProfile, deadline: Date.now() + 60_000 },
+        managedMcp: { handle: 'a'.repeat(64) }
+      },
+      abort.signal
+    )
+    const ended = (async () => {
+      for await (const _event of events);
+    })()
+    await vi.waitFor(() => expect(spawn).toHaveBeenCalledOnce())
+    expectRecorded('codex-turn/' + capabilityProfile, recorded(spawn.mock.calls[0]))
+    abort.abort()
+    spawn.mock.results[0]?.value.emit('exit')
+    await ended
+  }
+)
 
 it.each([
   ['ohne-prompt', '', false],

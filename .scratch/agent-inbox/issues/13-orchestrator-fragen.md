@@ -94,3 +94,4 @@ Plan: [spec.md](../spec.md), Q5, Q16, MI-19. Clickdummy: [`prototype/agent-inbox
   An 11 eigenen gestoppten Sessions: 5 mit `done` blieben `done`, 6 wurden `stopped`; bei allen einzeln verfolgten folgte das dem Stand davor. Die Ersatz-CLI der Tests meldet immer `stopped`, darum sind die Tests grün.
 
   Vorschlag: eine lebende Session mit `status: idle` auch bei `blocked` anhalten, aber nie bei `waiting` (offene Erlaubnis); als gestoppt gilt ein Eintrag im Hintergrund ohne `pid` und `status` mit `stopped` oder `done`, an beiden Stellen; die Ersatz-CLI um beide Fälle ergänzen.
+- 2026-12-25 · Fehler B aus der Prüfung mit echtem Claude: [62](62-antwort-erreicht-die-echte-session-nicht.md).

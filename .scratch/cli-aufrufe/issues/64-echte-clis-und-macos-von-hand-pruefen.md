@@ -38,3 +38,5 @@ stage: ready
 **Fehler C:** Auch das Anhalten (`claude stop`) läuft über `claude.background-answer`. Das Flag sperrt schon den Stopp (aus dem Code gelesen; gesehen ist, dass die Session nicht stoppte und ohne das Flag sofort), und `src/main/ipc/plugins/inbox/autopilot.ts:140` macht aus dem Grund ein `false`. Nach drei Versuchen endet der Lauf in `src/main/agent-inbox/autopilot-decisions.ts:156` als `uncertain` ohne `failure`. Der Grund erschiene nur, wenn erst das Fortsetzen scheitert. Vorschlag: `stop` gibt den Grund weiter, und der Koordinator speichert ihn als `failure`.
 
 Davor steht Fehler B (agent-inbox/13): Der Lauf hielt erst an, nachdem ein weiterer Zug die Session auf *frei* brachte.
+
+- 2026-12-25 · Fehler aus der Prüfung mit echtem Claude: B in [agent-inbox/62](../../agent-inbox/issues/62-antwort-erreicht-die-echte-session-nicht.md), C in [65](65-grund-beim-anhalten-geht-verloren.md), A in [native-pull-requests/26](../../native-pull-requests/issues/26-persoenliche-kopie-bei-worktree-konfiguration.md).

@@ -50,6 +50,11 @@ const FAILURE_KINDS = [
   'account-off',
   /** Ein Worktree, dessen Projekt sich nicht feststellen lässt (mehrere-konten/21). */
   'project-unknown',
+  /** Eine wartende Session des Autopiloten lässt sich nicht fortsetzen (`SESSION_REFUSALS`, agent-inbox/62). */
+  'session-options-unreadable',
+  'session-bypass',
+  'session-empty',
+  'session-unreachable',
   /** Ein Start ohne Nutzer in einem abgemeldeten Konto (D14). */
   'signed-out',
   /** Der Turn endete am Limit des Kontos (mehrere-konten/10). */
@@ -90,6 +95,8 @@ const FAILURE_KINDS = [
    * hat den halben Worktree samt Branch entfernt; keine Session.
    */
   'worktree-cancelled',
+  /** Die persönliche Arbeitskopie, das Ziel des Starts, gibt es nicht oder sie ist belegt; die Meldung nennt den Grund. */
+  'checkout-unavailable',
   /**
    * Der Nutzer brach Kopieren oder Vorbereiten ab (worktree-management/19):
    * Der Worktree bleibt, nicht vorbereitet; „Ohne Vorbereitung starten“ oder „Abbrechen“.

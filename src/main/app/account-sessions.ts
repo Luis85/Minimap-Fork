@@ -143,6 +143,10 @@ export function accountSessions(
 
   const turns = first.backgroundTurns
   const backgroundTurns: BackgroundTurnControl | undefined = turns && {
+    resumable: async (sessionId, attachId, cwd) =>
+      holding(attachId)?.backgroundTurns?.resumable(ids.remote(sessionId), ids.remoteAttach(attachId), cwd) ?? {
+        reason: 'unavailable'
+      },
     stop: async (attachId, ...rest) =>
       holding(attachId)?.backgroundTurns?.stop(ids.remoteAttach(attachId), ...rest) ?? { reason: 'unavailable' },
     async resume(sessionId, attachId, ...rest) {

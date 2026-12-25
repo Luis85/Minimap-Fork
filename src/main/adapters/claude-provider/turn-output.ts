@@ -3,7 +3,8 @@ import { turnDecisionSchema, type TurnEvent, type TurnFailureReason } from '../.
 import { sessionIdSchema } from '../../../shared/brands'
 import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
 import { claudeLimit } from '../provider-quota'
-import { TurnOutputBase, type TurnExit, failure, usageSchema } from '../turn-stream'
+import { failure } from '../turn-events'
+import { TurnOutputBase, type TurnExit, usageSchema } from '../turn-stream'
 
 const envelope = v.object({ type: v.string(), subtype: v.optional(v.string()) })
 const init = v.object({ session_id: sessionIdSchema })

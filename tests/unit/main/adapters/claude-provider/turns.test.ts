@@ -10,6 +10,7 @@ import { linuxPlatform } from '@src/main/adapters/platform/linux'
 import { windowsPlatform } from '@src/main/adapters/platform/win32'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 import type { TurnEvent, TurnInput } from '@src/shared/agent-provider'
+import { protectedRules } from '@src/shared/local-agent/protected-entries'
 import { absolutePath } from '@src/shared/brands'
 import { sid } from '@tests/fakes/session-id'
 import { inboxPrintFixture } from '@tests/fakes/claude-inbox-print'
@@ -93,7 +94,8 @@ describe('Claude-Turn mit Ersatz-CLI', () => {
             ? await policy.permissions()
             : {
                 blockReadsOutsideWorkingDirectories: true,
-                blockWritesOutsideWorkingDirectories: true
+                blockWritesOutsideWorkingDirectories: true,
+                ...(capabilityProfile === 'workspace' && { deny: protectedRules() })
               }
       },
       stdin: expect.stringContaining(input.prompt),

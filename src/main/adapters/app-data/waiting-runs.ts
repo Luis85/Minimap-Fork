@@ -7,7 +7,7 @@
 import * as v from 'valibot'
 import { sessionIdSchema, type AbsolutePath } from '../../../shared/brands'
 import { attachIdFrom } from '../../../shared/claude/claude-cli'
-import { CALL_REFUSALS } from '../../../shared/cli-calls/types'
+import { RUN_REFUSALS } from '../../../shared/cli-calls/types'
 import { sameJson } from '../../../shared/interactions/canonical-json'
 import { orUndefined } from '../../../shared/util/lenient'
 import type { folderEntries } from './folder-entries'
@@ -33,7 +33,7 @@ export const waitingRunFields = {
   actor: text(200),
   stoppedId: v.optional(attachSchema),
   resumedAt: orUndefined(v.number()),
-  failure: orUndefined(v.picklist(CALL_REFUSALS))
+  failure: orUndefined(v.picklist(RUN_REFUSALS))
 }
 
 type Registration = 'registered' | 'known' | 'unavailable'

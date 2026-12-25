@@ -55,7 +55,7 @@ function world({ files = {} as Record<string, unknown>, host = fakeLocalToolHost
     return keyOf()
   }
   /** Lange nach dem Start: Ein gemeldetes Ende zählt sofort. */
-  const later = () => void (state.now += 60_000)
+  const later = () => void (state.now += 150_000)
   return { state, memory, tokens, log, host, made, contentOf, tokenIn, keyOf, bound, listed, running, later }
 }
 
@@ -240,7 +240,7 @@ describe('Ende der Session (agenten-zugriff/29)', () => {
       later()
       await made.wake(A)
       const ending = made.end(A)
-      await vi.advanceTimersByTimeAsync(59_000)
+      await vi.advanceTimersByTimeAsync(149_000)
       expect(running).not.toHaveBeenCalled()
       listed.add(A)
       await vi.advanceTimersByTimeAsync(2_000)
@@ -300,7 +300,7 @@ describe('Ende der Session (agenten-zugriff/29)', () => {
       const key = await bound()
       const ending = made.end(A)
       made.moved(A, B)
-      await vi.advanceTimersByTimeAsync(61_000)
+      await vi.advanceTimersByTimeAsync(151_000)
       await ending
       expect(running).not.toHaveBeenCalled()
       expect(tokens.ended(tokenIn(key))).toBe(false)

@@ -6,16 +6,12 @@ import { accountId, threadId, type NativeReason } from '../../../shared/sessions
 import type { NativeConnection, NativeCapabilities } from '../../../shared/sessions/native-provider'
 import type { NativeReply } from '../../ports/native-agent-provider'
 import type { CodexAccess } from './access'
-import type { Pipe, ServerSession } from './process'
+import { settlesWithin, type Pipe, type ServerSession } from './process'
 import { createRpc, type Observer, type Rpc } from './rpc'
+import { policyAnswer } from './thread-answer'
 import { codexCapabilities } from './catalogue'
 import { mailTools } from './mail-tools'
-import {
-  CODEX_THREAD_POLICY,
-  codexThreadAnswer,
-  codexThreadConfig,
-  type CodexThreadPolicy
-} from '../../../shared/cli-calls/codex'
+import { CODEX_THREAD_POLICY, codexThreadConfig, type CodexThreadPolicy } from '../../../shared/cli-calls/codex'
 import type { AbsolutePath } from '../../../shared/brands'
 import { interactionsSupport, offeredBy } from './thread-server'
 
@@ -141,16 +137,13 @@ export async function available(backend: Backend) {
   return { value: runtime.capabilities }
 }
 
-// Der Thread muss die Werte des Profils zurückmelden (`codexThreadAnswer`, Q43); sonst `invalid-result`.
-function threadAnswer(policy: CodexThreadPolicy) {
-  const answer = codexThreadAnswer(policy)
-  return v.object({
+// Der Thread muss die Werte des Profils zurückmelden (`policyAnswer`, Q43); sonst `invalid-result`.
+const threadAnswer = (policy: CodexThreadPolicy) =>
+  v.object({
     cwd: v.string(),
-    approvalPolicy: v.literal(answer.approvalPolicy),
-    sandbox: v.object({ type: v.literal(answer.sandbox.type), networkAccess: v.literal(answer.sandbox.networkAccess) }),
+    ...policyAnswer(policy),
     thread: v.object({ id: threadId, modelProvider: v.literal('openai_chatgpt_plan') })
   })
-}
 // Eine ID allein belegt weder das Ende eines alten Laufs noch einen freien
 // Thread. Nur die bestätigte Antwort auf das Fortsetzen zählt.
 const idle = v.object({
@@ -185,19 +178,7 @@ export async function bind(
 }
 
 /** Ein Zeitlimit beendet das Warten des Aufrufers. Die Sperre gilt weiter. */
-async function exited(pending: Promise<void>) {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  try {
-    return await Promise.race([
-      pending.then(() => true),
-      new Promise<boolean>((resolve) => {
-        timer = setTimeout(() => resolve(false), 2000)
-      })
-    ])
-  } finally {
-    clearTimeout(timer)
-  }
-}
+const EXIT_WAIT_MS = 2000
 
 /** `session`: die Session dieses Gesprächs; ihr App Server bekommt den Server `minimap` (agenten-zugriff/11). */
 export function runtime(backend: Backend, account: string, observe: Observer, mail = false, session?: ServerSession) {
@@ -241,7 +222,7 @@ export function runtime(backend: Backend, account: string, observe: Observer, ma
     if (closed) return { reason: 'connection-lost' } as const
     const reused = fresh ? undefined : reusable(state)
     if (reused) return reused
-    if (!(await exited(retire())) || closed) return { reason: 'connection-lost' }
+    if (!(await settlesWithin(retire(), EXIT_WAIT_MS)) || closed) return { reason: 'connection-lost' }
     return adopt(await launch(state, backend, guarded(state.token), { mail, session }))
   }
   /** Ein neuer Prozess wird der laufende, außer das Gespräch ist inzwischen geschlossen. */

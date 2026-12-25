@@ -95,9 +95,10 @@ function app(
       if (live().status === 'running') return { state: 'busy' }
       return { state: live().status === 'ended' ? 'stopped' : 'free', attachId }
     },
+    resumable: async () => ({ value: true }),
     stop: async () => {
       live().status = 'ended'
-      return true
+      return { value: true }
     },
     resume: async (_root, run) => {
       sent(run.answer?.body)

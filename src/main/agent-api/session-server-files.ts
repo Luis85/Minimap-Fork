@@ -53,8 +53,11 @@ interface Held {
   readonly since: number
 }
 
-/** So lange braucht ein Start oder Wecken höchstens, bis die Session als laufend gilt (`STARTING_HOLD_MS`). */
-const STARTING_MS = 60_000
+/**
+ * So lange braucht ein Start oder Wecken höchstens, bis die Session als laufend gilt: der Aufruf mit seiner Frist und
+ * die Prüfung des Verlaufs danach (`background-turns.ts`, je bis 60 s), dazu Luft.
+ */
+const STARTING_MS = 150_000
 
 interface SessionServerFilesParts {
   /** Wie der Server startet. */

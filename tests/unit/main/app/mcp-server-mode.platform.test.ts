@@ -6,13 +6,14 @@
  */
 import { spawn, type ChildProcess } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdir, mkdtemp, readFile, realpath, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import electron from 'electron'
 import { build } from 'electron-vite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { mcpServerArguments } from '@src/shared/mcp/server-switch'
+import { FOLDER_SERVER_NAME, FOLDER_SERVER_VARIABLE } from '@src/shared/mcp/folder-server'
+import { mcpServerArguments, type McpServerKind } from '@src/shared/mcp/server-switch'
 import { isRecord } from '@src/shared/util/as-object'
 
 let directory: string
@@ -97,6 +98,7 @@ function started(folder: string, kind = 'extensions') {
   const env: Record<string, string | undefined> = {
     ...process.env,
     MINIMAP_EXTENSION_FOLDER: folder,
+    [FOLDER_SERVER_VARIABLE]: folder,
     MINIMAP_EXTENSION_TEMPLATE: resolve('packages/extension-api/template')
   }
   delete env['ELECTRON_RUN_AS_NODE']
@@ -194,5 +196,27 @@ describe('Hauptbündel mit einer Art, die es nicht mehr gibt (agenten-zugriff/28
     const [code] = await once(child, 'close')
     expect(code, errors()).toBe(1)
     expect(errors()).toContain('minimap-mcp-server: unknown-kind')
+  }, 60_000)
+})
+
+describe('Hauptbündel als MCP-Server „folder“ (agent-inbox/17)', () => {
+  it('liest und sucht nur im genannten Ordner und endet mit seiner Eingabe', async () => {
+    const project = await realpath(await mkdtemp(join(tmpdir(), 'minimap-mcp-mode-')))
+    projects.push(project)
+    await writeFile(join(project, 'a.txt'), 'eins\nNadel\n')
+    const { child, request, endInput, errors, strayAfterwards } = started(project, 'folder')
+    const exited = once(child, 'close')
+
+    const hello = await request('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: {} })
+    expect(hello).toMatchObject({ result: { serverInfo: { name: FOLDER_SERVER_NAME } } })
+    const found = await request('tools/call', { name: 'grep', arguments: { pattern: 'Nadel' } })
+    expect(JSON.stringify(found)).toContain('a.txt')
+    const outside = await request('tools/call', { name: 'read_file', arguments: { path: '../fremd.txt' } })
+    expect(outside).toMatchObject({ result: { isError: true, structuredContent: { reason: 'outside' } } })
+
+    endInput()
+    const [code] = await exited
+    expect(code, errors()).toBe(0)
+    expect(strayAfterwards()).toBeUndefined()
   }, 60_000)
 })
