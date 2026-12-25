@@ -134,7 +134,8 @@ describe('Agenten-API gegen den Kern ohne Fenster (agenten-zugriff/34)', () => {
 
   it('ohne die Stufe der Grund des Registers, für jede gleich: ob es ein Fenster gibt, erfährt niemand', async () => {
     const { ask } = await served()
-    for (const words of [['core', 'status'], ['catalog', 'list'], ['view', 'windows'], ...NEEDS_WINDOW])
+    for (const words of [['core', 'status'], ['view', 'windows'], ...NEEDS_WINDOW])
       expect(await ask(...words), words.join(' ')).toEqual(refused('access-pending'))
+    expect(await ask('catalog', 'list')).toEqual(refused('no-access'))
   })
 })

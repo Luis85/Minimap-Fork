@@ -5,6 +5,7 @@
  * `not-found`. Kein Handler fragt das Register der Zugriffe.
  */
 import type { Caller } from '../../../shared/agent-api/caller'
+import { AGENT_OPERATIONS } from '../../../shared/agent-api/catalog'
 import {
   AGENT_API_REASONS,
   findOperation,
@@ -13,7 +14,7 @@ import {
   type AgentOperation,
   type OperationCatalog
 } from '../../../shared/agent-api/define-operation'
-import { publishedSchemasOf } from '../../../shared/agent-api/mcp-face'
+import { operationOfTool, publishedSchemasOf } from '../../../shared/agent-api/mcp-face'
 import type { catalogDescribe, catalogList } from '../../../shared/agent-api/operations/find-out-what-minimap-can-do'
 import { reasonWords } from '../../../shared/agent-api/reason-words'
 import { messages } from '../../../shared/i18n/current'
@@ -26,9 +27,16 @@ export interface CatalogHandlerParts {
   }
 }
 
+/**
+ * Die Beschreibung mit Kennungen statt Namen von MCP-Werkzeugen (`view_show` → `view.show`): Nur eine Kennung nimmt
+ * `catalog.describe` an. Übersetzt wird nach dem ganzen Katalog, denn der Text steht fest und verrät keinen Zustand.
+ */
+const descriptionOf = ({ description }: AgentOperation): string =>
+  description.replace(/[a-z]+_[a-z-]+/g, (name) => operationOfTool(AGENT_OPERATIONS, name)?.id ?? name)
+
 const entryOf = (operation: AgentOperation) => ({
   id: operation.id,
-  description: operation.description,
+  description: descriptionOf(operation),
   kind: operation.kind ?? 'call',
   effect: operation.effect,
   access: operation.access,

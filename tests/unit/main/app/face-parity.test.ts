@@ -17,7 +17,7 @@ import {
 import { createEcsModel } from '@src/main/studio'
 import type { GrantLevel } from '@src/shared/agent-api/access'
 import { SESSION_AGENT_ID } from '@src/shared/agent-api/caller-tokens'
-import { AGENT_API_VERSION, type OperationIdOf } from '@src/shared/agent-api/define-operation'
+import { AGENT_API_VERSION, findOperation, type OperationIdOf } from '@src/shared/agent-api/define-operation'
 import { KERNEL_OPERATIONS, type KernelOperations } from '@src/shared/agent-api/kernel-operations'
 import { absolutePath } from '@src/shared/brands'
 import { recordMarking } from '@src/shared/studio/marking-replay'
@@ -166,7 +166,8 @@ describe('Parität über Tor, CLI, HTTP-MCP und stdio-MCP', () => {
 
   it.each(cases)('%s %j: ohne Zugriff überall sofort derselbe Grund, ohne ein Fenster', async (id, input) => {
     const app = await setup()
-    await allRefuse((await app.client()).faces, id, input, 'access-pending')
+    const reason = findOperation(KERNEL_OPERATIONS, id)?.asksForAccess === false ? 'no-access' : 'access-pending'
+    await allRefuse((await app.client()).faces, id, input, reason)
   })
 
   it('eine Session von Minimap bekommt mit ihrem Token überall dieselben Werte', async () => {

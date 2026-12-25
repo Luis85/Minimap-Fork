@@ -1,7 +1,8 @@
 /**
  * Anwendungsfall „Herausfinden, was Minimap kann“ (agenten-zugriff/39): `catalog.list` nennt jede Operation, die der
  * Aufrufer sieht, mit der verlangten Stufe; `catalog.describe` zu einer Kennung Schemas und Gründe. Beide lesen nur den
- * Katalog und filtern nicht nach der Stufe des Aufrufers (E184), damit er sieht, wofür er eine anfragen kann. Rein.
+ * Katalog und filtern nicht nach der Stufe des Aufrufers (E184), damit er sieht, wofür er eine anfragen kann. Wer die
+ * Stufe dafür nicht hat, bekommt eine Absage ohne Anfrage an den Nutzer. Rein.
  */
 import * as v from 'valibot'
 import { GRANT_LEVELS } from '../access'
@@ -28,6 +29,7 @@ export const catalogList = defineOperation({
   id: 'catalog.list',
   useCase: 'find-out-what-minimap-can-do',
   access: 'view',
+  asksForAccess: false,
   effect: 'read',
   needsApp: true,
   input: v.object({}),
@@ -42,6 +44,7 @@ export const catalogDescribe = defineOperation({
   id: 'catalog.describe',
   useCase: 'find-out-what-minimap-can-do',
   access: 'view',
+  asksForAccess: false,
   effect: 'read',
   needsApp: true,
   input: v.object({ operation: v.pipe(v.string(), v.minLength(1), v.maxLength(128)) }),
