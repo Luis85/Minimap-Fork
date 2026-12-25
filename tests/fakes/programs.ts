@@ -2,7 +2,6 @@
  * Die echte Programmsuche (cli-aufrufe/07, 49) ohne Datei `cli-calls.json`: Tests geben, was der Port findet und
  * antwortet. Ohne Angabe gibt es kein Programm, und jede Datei behält ihren Stand.
  */
-import { vi } from 'vitest'
 import { agentPrograms } from '@src/main/adapters/agent-programs'
 import {
   createCliCallStore,
@@ -18,10 +17,13 @@ import type { StoredOverrides } from '@src/shared/cli-calls/types'
 export const noPrograms: CallPrograms = missingPrograms
 
 export function programsOver(programs: Partial<AgentPrograms>, stored?: StoredOverrides): ProgramLookup {
-  const log = { info: vi.fn(), warn: vi.fn() }
+  const log = { info: () => undefined, warn: () => undefined }
   return createProgramLookup({
-    store: createCliCallStore({ read: () => ({ ok: true, value: undefined }), update: vi.fn() }, log),
-    legacyCodex: { read: () => undefined, clear: vi.fn() },
+    store: createCliCallStore(
+      { read: () => ({ ok: true, value: undefined }), update: () => ({ ok: true }) as const },
+      log
+    ),
+    legacyCodex: { read: () => undefined, clear: () => undefined },
     programs: {
       find: async () => undefined,
       version: async () => undefined,

@@ -47,6 +47,7 @@ const exclude = [...configDefaults.exclude, '.claude/worktrees/**', '**/*.pty.te
 // Dateizugriffe und Prozessstarts; dort (`MINIMAP_SERIAL_IO=1`) laufen sie nach den anderen mit einem Worker.
 // `setup/setup` und `workflow/templates` legen den ganzen Vorlagensatz mit `fsync` an.
 const ioSuites = [
+  'scripts/pr-image',
   'adapters/app-data/interaction-store-recovery',
   'adapters/event-journal/journal',
   'adapters/agent-api-door/door.platform',
@@ -64,6 +65,9 @@ const ioSuites = [
   'adapters/sqlite/work-context-revisions',
   'adapters/sqlite/work-context-access',
   'agent-inbox/claims',
+  'agent-inbox/claims-bundles',
+  'agent-inbox/claims-lifecycle',
+  'agent-inbox/dispatch-bundles',
   'agent-inbox/delivery-control',
   'adapters/app-data/folder-data',
   'agent-inbox/delivery-crash',
@@ -73,11 +77,13 @@ const ioSuites = [
   'app/session-migration',
   'explorer/watch',
   'interaction-frame/document-adoption-io',
+  'ipc/plugins/canvas/library/routes',
   'ipc/plugins/interactions/parts.codex.platform',
   'ipc/plugins/interactions/parts.two-sessions',
   'git/checkout-state.real-git.platform',
   'ipc/plugins/git/events.real-git',
   'ipc/routes/studio',
+  'releases/releases.real-folder',
   'sandbox/changes.real-git.platform',
   'sandbox/create.real-git.platform',
   'sandbox/delete.platform',
@@ -89,8 +95,9 @@ const ioSuites = [
   'workflow/import-existing',
   'workflow/templates',
   'workflows/monitor/wertstrom',
-  'workflows/project-workflows'
-].map((suite) => `tests/unit/main/${suite}.test.ts`)
+  'workflows/project-workflows',
+  'workflows/pull-workspace.real-git'
+].map((suite) => `tests/unit/${suite.startsWith('scripts/') ? '' : 'main/'}${suite}.test.ts`)
 
 // Ohne MINIMAP_TEST_WORKERS lokal höchstens die Hälfte der Kerne (infrastructure/24): Mit der Vorgabe von Vitest (alle Kerne
 // bis auf einen) und mehreren Sessions zugleich scheiterten Worker schon beim Start, und Tests liefen in ihre Fristen.

@@ -13,7 +13,9 @@ import { useDragStore } from '../stores/drag'
 import { useSessionsStore } from '../stores/sessions'
 import { useShellsStore } from '../stores/shells'
 import { isReadOnly, useTerminalsStore } from '../stores/terminals'
-import { useViewStore, type ViewChange } from '../stores/view'
+import { useViewStore, type NavigateHow, type ViewChange } from '../stores/view'
+import { useViewTabsStore } from '../stores/view-tabs'
+import { useViewPanesStore } from '../stores/view-panes'
 import { useViewHistoryStore } from '../stores/view-history'
 import { restorableIn, tabStep } from '../frame/tab-history'
 import { contentsOf, viewKey, type ViewHistoryEntry, type View } from '../frame/view-history'
@@ -27,6 +29,8 @@ export function useViewHistory(): void {
   const sessions = useSessionsStore()
   const shells = useShellsStore()
   const shown = useViewStore()
+  const shownTabs = useViewTabsStore()
+  const shownPanes = useViewPanesStore()
   const history = useViewHistoryStore()
   const pages = usePageExists()
 
@@ -50,7 +54,7 @@ export function useViewHistory(): void {
   }
 
   /** Ein Eintrag zählt nur, wenn es ihn noch gibt und er in den vorderen Tab zurückkommen kann (app-rahmen/96). */
-  const resolves = (view: View): boolean => restorableIn(shown.tabs, view) && exists(view)
+  const resolves = (view: View): boolean => restorableIn(shownTabs.tabs, view) && exists(view)
 
   function exists(view: View): boolean {
     if (view.kind !== 'open') return pages.exists(view)
@@ -94,33 +98,36 @@ export function useViewHistory(): void {
    * dabei sein Feld verlässt, verlässt es wirklich; eine Datei mit Änderungen
    * darunter fragt vorher, und „Abbrechen“ lässt alles, wie es war (`false`).
    * Führt der Schritt aus der Anordnung heraus, bleibt sie behalten wie bei
-   * Zurück zum Raster und fragt nichts.
+   * Zurück zum Raster und fragt nichts. Ein Schritt ohne den Nutzer (`quiet`) geht in kein anderes Fenster und
+   * verdrängt keinen Fensterwunsch, der noch läuft.
    */
-  async function show({ reading, ...view }: ViewHistoryEntry): Promise<boolean> {
+  async function show({ reading, ...view }: ViewHistoryEntry, { quiet }: NavigateHow = {}): Promise<boolean> {
     drag.closePicker()
     if (reading && viewKey(view) === viewKey(shown.view)) return true
     // Beim letzten Schritt gibt der nun deaktivierte Knopf die Tastatur ab.
-    const stillWanted = terminals.newFocusIntent(true, (focused) =>
-      focused.matches('button.history-back:disabled, button.history-forward:disabled')
-    )
+    const stillWanted = quiet
+      ? () => true
+      : terminals.newFocusIntent(true, (focused) =>
+          focused.matches('button.history-back:disabled, button.history-forward:disabled')
+        )
     const origin = shown.view
-    const tabs = shown.tabs
-    const zoom = shown.maximized
+    const tabs = shownTabs.tabs
+    const zoom = shownPanes.maximized
     const valid = (): boolean =>
-      stillWanted() && shown.view === origin && shown.tabs === tabs && shown.maximized === zoom
+      stillWanted() && shown.view === origin && shownTabs.tabs === tabs && shownPanes.maximized === zoom
     const target = await restored(view)
     // Fällt das einzige Leseziel weg, bleibt die aktuelle Ansicht. Andere Felder dürfen weiter aufgehen.
     if (reading && target.kind !== 'open') return false
-    if (!valid() || (await shownElsewhere(target, valid))) return false
+    if (!valid() || (!quiet && (await shownElsewhere(target, valid)))) return false
     if (!valid()) return false
-    return shown.navigate({ type: 'restore', view: target }, { valid })
+    return shown.navigate({ type: 'restore', view: target }, { valid, ...(quiet && { quiet }) })
   }
 
   // Jeder Wechsel kommt in den Verlauf seines Tabs, sobald er steht: Ein Weg über mehrere
   // Schritte (erst zurück zum Raster, dann das Board) ist ein Aufruf von
   // `navigate` und darum ein Eintrag. Ein Wechsel des Tabs ist keiner (app-rahmen/96).
   const settle = (change?: ViewChange): void => {
-    const after = change ? change.tabs.after : shown.tabs
+    const after = change ? change.tabs.after : shownTabs.tabs
     history.keep(after.list.map(({ id }) => id))
     const step = tabStep(change?.tabs.before, after, change?.workspace === true)
     if (step) history.follow(step)

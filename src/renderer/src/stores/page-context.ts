@@ -16,6 +16,7 @@ import { useFileCursorStore } from './file-cursor'
 import { useSessionsStore } from './sessions'
 import { useShellsStore } from './shells'
 import { useViewStore } from './view'
+import { useViewPanesStore } from './view-panes'
 import { useWorkflowNavigationStore } from './workflow-navigation'
 import { useWorkflowStateStore } from './workflow-state'
 
@@ -33,6 +34,7 @@ const unnamed: ViewSubject = { kind: 'page', page: '' }
  */
 export const usePageContextStore = defineStore('pageContext', () => {
   const view = useViewStore()
+  const viewPanes = useViewPanesStore()
   const sessions = useSessionsStore()
   const shells = useShellsStore()
   const environment = useEnvironmentStore()
@@ -114,7 +116,7 @@ export const usePageContextStore = defineStore('pageContext', () => {
 
   /** Die weiteren Felder einer geteilten Ansicht, ohne das aktive; im Vollbild eines Feldes keine. */
   const panes = computed<ViewSubject[]>(() => {
-    if (view.view.kind !== 'open' || view.maximized !== undefined) return []
+    if (view.view.kind !== 'open' || viewPanes.maximized !== undefined) return []
     return view.panes
       .filter((pane) => pane.id !== view.activePane && pane.content)
       .map((pane) => contentSubject(pane.content))

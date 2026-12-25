@@ -24,7 +24,7 @@ const tools = () => byRole('toolbar', 'Whiteboard')
 const strokes = () => findAll('.strokes path', whiteboard())
 const question = () => byRole('dialog', 'Whiteboard speichern?')
 const answer = (label) => byRole('button', label, question())
-const savedStrokes = async () => JSON.parse(await read(file)).metadata.minimap.strokes.length
+const savedStrokes = async (path = file) => JSON.parse(await read(path)).metadata.minimap.strokes.length
 
 async function drawStroke(y) {
   await pointer.moveTo(whiteboard(), { x: -120, y })
@@ -96,6 +96,45 @@ nordlicht(({ openProject }) => {
 
       await test.step('Die Datei hat den Stand vom Speichern', async () => {
         expect(await savedStrokes()).toBe(1)
+      })
+    })
+
+    test('„Im Editor öffnen“ speichert zuerst; danach zeigt der Editor dieselbe Zeichnung', async () => {
+      const editor = () => byRole('region', 'Entwurf')
+      const toEditor = () => byRole('button', 'Im Editor öffnen', tools())
+      const nameDialog = () => byRole('dialog', 'Whiteboard speichern')
+
+      await test.step('Umgebung Nordlicht öffnen, „Neues Whiteboard“', async () => {
+        cleanUp('Whiteboards')
+        await openProject()
+        await byRole('button', 'Neues Whiteboard').click()
+        await expect(toEditor()).toBeDisabled()
+      })
+
+      await test.step('Einen Strich ziehen, „Im Editor öffnen“: der Dialog mit dem Namen', async () => {
+        await drawStroke(-60)
+        await toEditor().click()
+        await expect(nameDialog()).toBeVisible()
+      })
+
+      await test.step('Esc: Die Zeichnung bleibt', async () => {
+        await keys(Key.Escape)
+        await expect(nameDialog()).toHaveCount(0)
+        await expect(strokes()).toHaveCount(1)
+      })
+
+      await test.step('Noch einmal, „Entwurf“: Die Fläche ist zu, der Editor zeigt den Strich', async () => {
+        await toEditor().click()
+        await byRole('textbox', 'Name', nameDialog()).fill('Entwurf')
+        await byRole('button', 'Speichern Enter', nameDialog()).click()
+        await expect(whiteboard()).toHaveCount(0)
+        await expect(editor()).toBeVisible()
+        // ohne Namen: Die Striche sind für Vorleser ausgeblendet.
+        await expect(findAll('.ink-layer path', editor())).toHaveCount(1)
+      })
+
+      await test.step('Die Datei hat den Strich', async () => {
+        expect(await savedStrokes('Whiteboards/Entwurf.canvas')).toBe(1)
       })
     })
   })

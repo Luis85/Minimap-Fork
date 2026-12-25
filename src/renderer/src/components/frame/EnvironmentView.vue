@@ -24,6 +24,7 @@ import { useGitBarStore } from '../../stores/git-bar'
 import { useSessionsStore } from '../../stores/sessions'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useViewStore } from '../../stores/view'
+import { useViewTabsStore } from '../../stores/view-tabs'
 import { useWorkspaceSwitcherStore } from '../../stores/workspace-switcher'
 import EnvironmentDialogs from '../dialogs/EnvironmentDialogs.vue'
 import AppRibbon from './AppRibbon.vue'
@@ -53,6 +54,7 @@ const dialogs = useDialogsStore()
 const drag = useDragStore()
 const drawer = useDrawerStore()
 const mainView = useViewStore()
+const mainViewTabs = useViewTabsStore()
 const workspaceSwitcher = useWorkspaceSwitcherStore()
 const t = useMessages()
 const content = ref<HTMLElement>()
@@ -77,7 +79,7 @@ const { focusWorkspace, focusActiveWorkspace, backToGrid } = workspaceFocus({
   fullscreen: () => fullscreen.value,
   overviewHidden: () => overviewHidden.value,
   overlaid: () => newSessionOpen.value || drawerVisible.value,
-  alone: () => !!mainView.layout && mainView.frontTab?.kind !== 'workspace',
+  alone: () => !!mainView.layout && mainViewTabs.frontTab?.kind !== 'workspace',
   restoreOverview: () => overview.value?.restoreFocus(),
   navigate: (type) => mainView.navigate({ type }),
   closeDrawers: () => sidebarDrawer.closeDrawers(),
@@ -166,7 +168,7 @@ useEnvironmentFollowers({
         ref="content"
         class="content"
         role="tabpanel"
-        :aria-labelledby="mainView.frontTab ? tabElementId(mainView.frontTab.id) : undefined"
+        :aria-labelledby="mainViewTabs.frontTab ? tabElementId(mainViewTabs.frontTab.id) : undefined"
       >
         <SessionOverview
           ref="overview"

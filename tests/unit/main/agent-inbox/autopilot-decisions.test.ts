@@ -2,6 +2,7 @@
 // lokalen Fake der Interaktionsseiten, dem echten Speicher über App-Daten im Speicher und einer Ersatz-Session-Steuerung,
 // ohne echte Hintergrundaufträge.
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { unsentDecisions } from '@src/main/autopilot'
 import { createAutopilotDecisions, type AutopilotQuestionSessions } from '@src/main/agent-inbox'
 import type { AutopilotDecisionRequest, AutopilotDecisionRun } from '@src/main/ports/autopilot-decisions'
 import type { WorkflowDecisions } from '@src/main/ports/workflow-decisions'
@@ -87,9 +88,10 @@ function setup() {
     }),
     isTyping: vi.fn(() => false),
     inspect: vi.fn(async (_root, run) => states.get(run.sessionId) ?? ({ state: 'busy' } as const)),
-    stop: vi.fn(async (run, attachId) => {
+    resumable: vi.fn<AutopilotQuestionSessions['resumable']>(async () => ({ value: true })),
+    stop: vi.fn<AutopilotQuestionSessions['stop']>(async (run, attachId) => {
       states.set(run.sessionId, { state: 'stopped', attachId })
-      return true
+      return { value: true }
     }),
     resume: vi.fn<AutopilotQuestionSessions['resume']>(async (_root, run) => {
       states.set(run.sessionId, { state: 'busy' })
@@ -261,13 +263,110 @@ describe('Autopilot-Lauf wartet auf eine benannte Entscheidung', () => {
   it('versucht nach einem unbestätigten Stoppen nichts weiter und bleibt vorgemerkt', async () => {
     const { store, sessions, book, make, free, phase } = setup()
     store.add(String(root), decisionRun(first, 'release-1'))
-    vi.mocked(sessions.stop).mockResolvedValue(false)
+    vi.mocked(sessions.stop).mockResolvedValue({ reason: 'failed' })
     free(first)
     book('release-1').answer('yes')
     for (let i = 0; i < 3; i++) await make().tick(root)
     expect(phase(first)).toBe('holding')
     expect(sessions.stop).toHaveBeenCalledTimes(1)
     expect(sessions.resume).not.toHaveBeenCalled()
+  })
+
+  it.each([false, true])(
+    'nennt den Grund, wenn schon das Anhalten nicht geht, und endet gleich (cli-aufrufe/65), Terminal: %s',
+    async (withTerminal) => {
+      const { store, sessions, book, make, free, phase, attached } = setup()
+      store.add(String(root), decisionRun(first, 'release-1'))
+      vi.mocked(sessions.stop).mockResolvedValue({ reason: 'flag-unknown' })
+      if (withTerminal) attached.add(first)
+      free(first)
+      book('release-1').answer('yes')
+      const service = make()
+      for (let i = 0; i < 3; i++) await service.tick(root)
+      expect(phase(first)).toBe('uncertain')
+      expect(await unsentDecisions(store, root)).toEqual([
+        { id: 'release-1:' + store.all(String(root))[0]?.startedAt, sessionId: first, failure: 'flag-unknown' }
+      ])
+      expect(sessions.stop).toHaveBeenCalledOnce()
+      expect(sessions.resume).not.toHaveBeenCalled()
+    }
+  )
+
+  it.each([false, true])(
+    'hält eine Session, die sich nicht fortsetzen ließe, gar nicht erst an und nennt den Grund (agent-inbox/62), Terminal: %s',
+    async (withTerminal) => {
+      const { store, sessions, book, make, free, phase, attached } = setup()
+      store.add(String(root), decisionRun(first, 'release-1'))
+      vi.mocked(sessions.resumable).mockResolvedValue({ reason: 'session-bypass' })
+      if (withTerminal) attached.add(first)
+      free(first)
+      book('release-1').answer('yes')
+      const service = make()
+      for (let i = 0; i < 3; i++) await service.tick(root)
+      expect(phase(first)).toBe('uncertain')
+      expect(await unsentDecisions(store, root)).toMatchObject([{ sessionId: first, failure: 'session-bypass' }])
+      expect(sessions.takeOver).not.toHaveBeenCalled()
+      expect(sessions.stop).not.toHaveBeenCalled()
+    }
+  )
+
+  describe('Claude nennt die Session ohne Prozess oder gar nicht (agent-inbox/62)', () => {
+    async function followed(extra: Partial<AutopilotDecisionRun> = {}) {
+      vi.useFakeTimers()
+      const world = setup()
+      world.store.add(String(root), decisionRun(first, 'release-1', extra))
+      const scope = world.make().follow(root)
+      return { ...world, scope, later: (ms: number) => vi.advanceTimersByTimeAsync(ms) }
+    }
+
+    it('endet nach drei Minuten mit dem Grund, statt still zu warten', async () => {
+      const { state, phase, store, scope, later } = await followed()
+      state(first, { state: 'unknown' })
+      await later(170_000)
+      expect(phase(first)).toBe('active')
+      await later(20_000)
+      expect(phase(first)).toBe('uncertain')
+      expect(await unsentDecisions(store, root)).toMatchObject([{ failure: 'session-unreachable' }])
+      scope.dispose()
+    })
+
+    it('nennt die Ursache, wenn sie bekannt ist', async () => {
+      const { state, store, scope, later } = await followed()
+      state(first, { state: 'unknown', cause: 'session-empty' })
+      await later(190_000)
+      expect(await unsentDecisions(store, root)).toMatchObject([{ failure: 'session-empty' }])
+      scope.dispose()
+    })
+
+    it('startet Claude sie nach 80 s neu, geht der Lauf weiter; die Frist beginnt danach von vorn', async () => {
+      const { state, phase, free, scope, later } = await followed()
+      state(first, { state: 'unknown' })
+      await later(80_000)
+      state(first, { state: 'busy' })
+      await later(3_000)
+      state(first, { state: 'unknown' })
+      await later(150_000)
+      expect(phase(first)).toBe('active')
+      free(first)
+      await later(6_000)
+      expect(phase(first)).toBe('waiting')
+      scope.dispose()
+    })
+
+    it('angehalten wartet er auf die offene Entscheidung; erst nach ihr zählt die Frist', async () => {
+      const { state, phase, store, book, scope, later } = await followed({
+        phase: 'waiting',
+        stoppedId: attach('lauf1')
+      })
+      state(first, { state: 'unknown' })
+      await later(600_000)
+      expect(phase(first)).toBe('waiting')
+      book('release-1').answer('yes')
+      await later(190_000)
+      expect(phase(first)).toBe('uncertain')
+      expect(await unsentDecisions(store, root)).toMatchObject([{ failure: 'session-unreachable' }])
+      scope.dispose()
+    })
   })
 
   it('hält eine Session nicht an, solange es die benannte Entscheidung nicht gibt', async () => {

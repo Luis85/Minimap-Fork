@@ -21,13 +21,14 @@ import { runsElsewhere } from '../../../../shared/session'
 import { endingStatus, statusClass, sessionStatusTitle } from '../../sessions/status'
 import { providerOf } from '../../sessions/session-identity'
 import { useAccountsStore } from '../../stores/accounts'
+import { useAgentMarksStore } from '../../stores/agent-marks'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useSessionsStore } from '../../stores/sessions'
 import { useNewSessionStore } from '../../stores/new-session'
 import { useNoticesStore } from '../../stores/notices'
 import { useSessionMenuStore } from '../../stores/session-menu'
 import { useRightSidebarStore } from '../../stores/right-sidebar'
-import { useViewStore } from '../../stores/view'
+import { useViewPanesStore } from '../../stores/view-panes'
 import AppIcon from '../ui/AppIcon.vue'
 import TicketLink from '../workflow/TicketLink.vue'
 import RenameButton from './RenameButton.vue'
@@ -38,6 +39,7 @@ import TileSurface from './TileSurface.vue'
 import SessionReconnect from './SessionReconnect.vue'
 import TileSummary from './TileSummary.vue'
 import TileFacts from './TileFacts.vue'
+import AccountOff from './AccountOff.vue'
 import ProviderBadge from './ProviderBadge.vue'
 
 const props = defineProps<{
@@ -55,18 +57,19 @@ const emit = defineEmits<{
 }>()
 
 const terminals = useTerminalsStore()
+const marks = useAgentMarksStore()
 const inventory = useSessionsStore()
 const accounts = useAccountsStore()
 
 const newSessions = useNewSessionStore()
 
 const sessionMenu = useSessionMenuStore()
-const view = useViewStore()
+const viewPanes = useViewPanesStore()
 const notices = useNoticesStore()
 const t = useMessages()
 const newTabClick = useNewTabClick()
 /** Die Session steht in der Anordnung hinter dem Raster (app-rahmen/43): Ein Klick führt in ihr Feld. */
-const inLayout = computed(() => !!props.session.id && view.sessionsInArrangement.has(props.session.id))
+const inLayout = computed(() => !!props.session.id && viewPanes.sessionsInArrangement.has(props.session.id))
 const sidebar = useRightSidebarStore()
 const sidebarDrag = useSidebarDragSource()
 const dragSource = computed(() => (props.session.id ? { sessionId: props.session.id } : undefined))
@@ -151,6 +154,7 @@ function retry(): void {
   <article
     ref="tile"
     class="tile session"
+    :data-agent-mark="marks.session(session.id || undefined)"
     :class="[
       statusClass(session.status),
       { openable: opens, 'has-live': terminal.hasTerminal, 'starting-tile': provisional, failed: terminal.failed }
@@ -205,6 +209,7 @@ function retry(): void {
     <TileSummary v-else :summary="summary" />
     <footer class="tile-meta">
       <ProviderBadge v-if="!provisional" :provider-id="providerOf(session)" :account="accounts.nameOf(session)" />
+      <AccountOff :session="session" />
       <p v-if="origin" class="location" :title="origin.title">
         <AppIcon v-if="origin.icon" :name="origin.icon" />
         {{ origin.text }}

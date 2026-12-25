@@ -6,14 +6,14 @@
  */
 import { spawn, type ChildProcess } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdir, mkdtemp, readFile, realpath, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import electron from 'electron'
 import { build } from 'electron-vite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { INTERACTIONS_SERVER } from '@src/shared/interactions/mcp'
-import { mcpServerArguments, type McpServerKind } from '@src/shared/mcp/server-switch'
+import { FOLDER_SERVER_NAME, FOLDER_SERVER_VARIABLE } from '@src/shared/mcp/folder-server'
+import { mcpServerArguments } from '@src/shared/mcp/server-switch'
 import { isRecord } from '@src/shared/util/as-object'
 
 let directory: string
@@ -94,19 +94,20 @@ function readMessages(
 }
 
 /** Startet das Bündel wie `claude` den Server aus `--mcp-config`; `request` schickt eine Zeile JSON-RPC. */
-function started(folder: string, kind: McpServerKind = 'extensions') {
+function started(folder: string, kind = 'extensions') {
   const env: Record<string, string | undefined> = {
     ...process.env,
     MINIMAP_EXTENSION_FOLDER: folder,
+    [FOLDER_SERVER_VARIABLE]: folder,
     MINIMAP_EXTENSION_TEMPLATE: resolve('packages/extension-api/template')
   }
   delete env['ELECTRON_RUN_AS_NODE']
   const args = mcpServerArguments({
-    kind,
+    kind: 'extensions',
     entry: join(directory, 'main', 'index.js'),
     profile: join(directory, 'profil'),
     system: process.platform
-  })
+  }).map((arg) => arg.replace('=extensions', `=${kind}`))
   // Die Linux-Runner der CI beschränken Namensräume ohne Rechte (AppArmor); die Sandbox von Chromium startet dort
   // nicht. Der Server-Modus lädt keine Seite, die sie bräuchte; die App selbst läuft weiter mit Sandbox.
   if (process.platform === 'linux') args.push('--no-sandbox')
@@ -187,25 +188,31 @@ describe('Hauptbündel als MCP-Server „extensions“ (Spec-Review P1-9)', () =
   }, 60_000)
 })
 
-describe('Hauptbündel als MCP-Server „interactions“ (agent-driven-interactions/02)', () => {
-  it('antwortet über stdio mit seinen Werkzeugen, ohne Token nur mit Abweisung, und endet mit seiner Eingabe', async () => {
+describe('Hauptbündel mit einer Art, die es nicht mehr gibt (agenten-zugriff/28)', () => {
+  it('ein alter Eintrag „interactions“ endet mit einem Fehler, statt die App zu starten', async () => {
     const project = await realpath(await mkdtemp(join(tmpdir(), 'minimap-mcp-mode-')))
     projects.push(project)
-    const { child, request, endInput, errors, strayAfterwards } = started(project, 'interactions')
+    const { child, errors } = started(project, 'interactions')
+    const [code] = await once(child, 'close')
+    expect(code, errors()).toBe(1)
+    expect(errors()).toContain('minimap-mcp-server: unknown-kind')
+  }, 60_000)
+})
+
+describe('Hauptbündel als MCP-Server „folder“ (agent-inbox/17)', () => {
+  it('liest und sucht nur im genannten Ordner und endet mit seiner Eingabe', async () => {
+    const project = await realpath(await mkdtemp(join(tmpdir(), 'minimap-mcp-mode-')))
+    projects.push(project)
+    await writeFile(join(project, 'a.txt'), 'eins\nNadel\n')
+    const { child, request, endInput, errors, strayAfterwards } = started(project, 'folder')
     const exited = once(child, 'close')
 
-    const hello = await request('initialize', {
-      protocolVersion: '2025-06-18',
-      capabilities: {},
-      clientInfo: { name: 'test', version: '1.0.0' }
-    })
-    expect(hello).toMatchObject({ result: { serverInfo: { name: INTERACTIONS_SERVER } } })
-    const listed = (await request('tools/list')) as { result: { tools: { name: string }[] } }
-    expect(listed.result.tools.map((tool) => tool.name)).toContain('create_interaction')
-    const refused = (await request('tools/call', { name: 'get_capabilities', arguments: {} })) as {
-      result: { isError?: boolean; structuredContent?: unknown }
-    }
-    expect(refused.result).toMatchObject({ isError: true, structuredContent: { reason: 'unauthorized' } })
+    const hello = await request('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: {} })
+    expect(hello).toMatchObject({ result: { serverInfo: { name: FOLDER_SERVER_NAME } } })
+    const found = await request('tools/call', { name: 'grep', arguments: { pattern: 'Nadel' } })
+    expect(JSON.stringify(found)).toContain('a.txt')
+    const outside = await request('tools/call', { name: 'read_file', arguments: { path: '../fremd.txt' } })
+    expect(outside).toMatchObject({ result: { isError: true, structuredContent: { reason: 'outside' } } })
 
     endInput()
     const [code] = await exited

@@ -8,7 +8,8 @@ import { turnDecisionSchema, type TurnEvent, type TurnFailureReason } from '../.
 import { sessionIdSchema } from '../../../shared/brands'
 import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
 import { parsedJson } from '../../../shared/workflow/repo-config'
-import { TurnOutputBase, type TurnExit, failure, usageSchema } from '../turn-stream'
+import { failure } from '../turn-events'
+import { TurnOutputBase, type TurnExit, usageSchema } from '../turn-stream'
 
 const envelope = v.object({ event: v.string() })
 const initEvent = v.object({ event: v.literal('init'), conversation_id: sessionIdSchema })

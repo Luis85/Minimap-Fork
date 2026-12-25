@@ -1,7 +1,7 @@
 /** Die Werkzeuge des Whiteboards mit ihrer Taste, in der Reihenfolge der Leiste (app-whiteboards/02). */
-import type { StrokeTool } from '../../../shared/whiteboard/board'
+import type { QuickTool } from '../../../shared/whiteboard/board'
 
-export type Tool = StrokeTool | 'laser'
+export type Tool = QuickTool | 'laser'
 
 export const TOOLS: readonly { readonly id: Tool; readonly key: string }[] = [
   { id: 'laser', key: 'L' },

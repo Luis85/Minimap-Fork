@@ -15,10 +15,10 @@ import {
   type Layout,
   type LayoutNode
 } from './layout'
-import type { CostScope, SimplePage, WorkflowTarget } from './pages'
+import type { BacklogPlace, CostScope, SimplePage, WorkflowTarget } from './pages'
 
 /** Woher eine Session im Vollbild kam: aus dem Board, das darunter bleibt. */
-type Via = { kind: 'features'; epic?: string } | { kind: 'board'; feature: string; epic?: string }
+type Via = ({ kind: 'features' } & BacklogPlace) | { kind: 'board'; feature: string; epic?: string }
 
 /**
  * Eine Ansicht des Hauptbereichs. `open`: die Anordnung der Felder (`layout.ts`)
@@ -41,7 +41,7 @@ export type View =
   | { kind: 'worktree'; path: string | null }
   /** Ein Arbeitsstand im Editor; ohne `id` die Übersicht des Bereichs (M15, Ticket 53). */
   | { kind: 'workContext'; id?: string }
-  | { kind: 'features'; epic?: string }
+  | ({ kind: 'features' } & BacklogPlace)
   | { kind: 'board'; feature: string; epic?: string }
   /** Mit `overlay` ein Overlay im losen Tab (`Overlay`): Schließen führt dorthin zurück, wo es geöffnet wurde. */
   | { kind: 'open'; layout: Layout; via?: Via; restoreShares?: true; overlay?: Overlay }
@@ -231,7 +231,7 @@ export function go(
  * Die Ansicht, wie der Verlauf sie sich merkt. `undefined`: etwas, das der
  * Verlauf nicht kennt, etwa die neue Session beim Start; dann bleibt der
  * letzte Eintrag, wie er ist. Die Anteile der Teiler merkt er sich nicht: Eine
- * wiederhergestellte Teilung beginnt in der Mitte (`stores/view.ts` behält die
+ * wiederhergestellte Teilung beginnt in der Mitte (der Reducer `tab-view.ts` behält die
  * Anteile, wenn schon dieselbe Teilung offen ist). Ein Workspace-Wechsel legt
  * ausdrücklich Einträge mit exakten Anteilen an.
  */

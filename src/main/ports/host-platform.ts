@@ -64,7 +64,7 @@ export interface HostPlatform extends ClaudeProcess {
   /**
    * Startet `git` aus dem PATH der Benutzerumgebung, ohne Shell und ohne Rückfrage
    * nach Zugangsdaten. Nur die Adapter von `GitCli`, `NativeIndex` und `SandboxGit` rufen das mit den
-   * Befehlen aus ADR 0016, 0017, 0020, 0021 und 0048 auf. Unter macOS zählt `/usr/bin/git` nur mit den Command Line Tools.
+   * Befehlen aus ADR 0016, 0017, 0020, 0021 und 0048 auf, dazu `hooksFoldersOn` lesend für die Hook-Ordner (agent-inbox/61). Unter macOS zählt `/usr/bin/git` nur mit den Command Line Tools.
    */
   runGit(args: readonly string[], options: GitRunOptions): Promise<GitRun>
   /** Ob Claude Code die lokale Einstellungsdatei an der Wurzel des Repositorys sucht. */

@@ -6,6 +6,8 @@ import type { Environment } from '@src/shared/environment'
 import { defaultConfig } from '@src/shared/workflow/config'
 import { feature, snapshot, ticket } from '@tests/unit/builders'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
+import { useViewOpenStore } from '@src/renderer/src/stores/view-open'
 import { useViewHistoryStore } from '@src/renderer/src/stores/view-history'
 import { useWorkflowBoardStore } from '@src/renderer/src/stores/workflow-board'
 import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
@@ -85,7 +87,7 @@ describe('EnvironmentView: Verlauf der Ansichten', () => {
     const { mainView, history } = await view()
     expect(history.hasBack).toBe(false)
 
-    await useViewStore().showFile('notiz.md')
+    await useViewOpenStore().showFile('notiz.md')
     await settle()
     expect(history.hasBack).toBe(true)
 
@@ -127,7 +129,7 @@ describe('EnvironmentView: Verlauf der Ansichten', () => {
     })
     useWorkflowNavigationStore().showEpic('welt')
     await settle()
-    await useViewStore().showFile('notiz.md')
+    await useViewOpenStore().showFile('notiz.md')
     await settle()
     // Das Epic wird gelöscht: kein Eintrag mehr, kein Feature nennt es.
     useWorkflowStateStore().config = { ...useWorkflowStateStore().config!, epics: [] }
@@ -142,12 +144,12 @@ describe('EnvironmentView: Verlauf der Ansichten', () => {
 
   it('ein neuer Wechsel nach Zurück verwirft das Vor', async () => {
     const { history } = await view()
-    await useViewStore().showFile('a.md')
+    await useViewOpenStore().showFile('a.md')
     await settle()
     await history.back()
     await settle()
     expect(history.hasForward).toBe(true)
-    await useViewStore().showFile('b.md')
+    await useViewOpenStore().showFile('b.md')
     await settle()
     expect(history.hasForward).toBe(false)
     expect(history.hasBack).toBe(true)
@@ -155,10 +157,10 @@ describe('EnvironmentView: Verlauf der Ansichten', () => {
 
   it('zwei Tabs: Alt+← geht nur im vorderen zurück, der Wechsel des Tabs ist kein Schritt (app-rahmen/96)', async () => {
     const { mainView, history } = await view()
-    await mainView.showFile('a.md')
+    await useViewOpenStore().showFile('a.md')
     await settle()
-    const loose = mainView.tabs.front
-    await mainView.newWorkspaceTab()
+    const loose = useViewTabsStore().tabs.front
+    await useViewTabsStore().newWorkspaceTab()
     await settle()
     expect(history.hasBack).toBe(false)
     const alt = (): void => {
@@ -168,21 +170,21 @@ describe('EnvironmentView: Verlauf der Ansichten', () => {
     }
     alt()
     await settle()
-    expect(mainView.tabs.list).toHaveLength(2)
-    expect(mainView.tabs.front).not.toBe(loose)
-    await mainView.showTab(loose)
+    expect(useViewTabsStore().tabs.list).toHaveLength(2)
+    expect(useViewTabsStore().tabs.front).not.toBe(loose)
+    await useViewTabsStore().showTab(loose)
     await settle()
     expect(mainView.activeFile).toBe('a.md')
     alt()
     await settle()
-    expect(mainView.tabs.front).toBe(loose)
+    expect(useViewTabsStore().tabs.front).toBe(loose)
     expect(mainView.activeFile).toBeUndefined()
     expect(history.hasForward).toBe(true)
   })
 
   it('Alt+← geht zurück, außer das Terminal hat den Fokus; die Maustaste 3 immer', async () => {
     const { history } = await view()
-    await useViewStore().showFile('a.md')
+    await useViewOpenStore().showFile('a.md')
     await settle()
     const back = vi.spyOn(history, 'back')
 

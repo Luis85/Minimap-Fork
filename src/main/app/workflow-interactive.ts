@@ -1,6 +1,7 @@
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import { targets } from '../../shared/provider-settings'
 import type { DialogHost } from '../ports/host-dialog'
+import type { GitWorkflow } from '../ports/git'
 import type { NativeFolders } from '../ports/native-folders'
 import { pathPlatformFor } from '../../shared/path-containment'
 import type { ScopeOf } from '../page/connection-scope'
@@ -23,6 +24,7 @@ import type { ProviderPolicy } from '../providers'
 import type { UnattendedAccount } from '../ports/unattended-account'
 
 interface Parts {
+  autoHidden: (folder: string) => Promise<boolean>
   claimWriter: NativeFolders['claimWriter']
   agents: WorkflowAgents
   allows: ProviderPolicy['allows']
@@ -36,6 +38,7 @@ interface Parts {
   scopeOf: ScopeOf
   text: PromptTextOf
   registry: Pick<WindowRegistry, 'environmentOf'>
+  git: Pick<GitWorkflow, 'head'>
 }
 
 /** Ein Auftrag startet ohne Klick am Anbieter, darum gilt die Regel für Automatisierung, je Anbieter und Art. */
@@ -44,7 +47,12 @@ function permits(allows: ProviderPolicy['allows'], root: string, cwd: string, us
   const { instanceId, kind } = target
   const native = kind === 'native' && { profile: readOnly ? ('read-only' as const) : ('approval' as const) }
   // Ohne Modell wählt der native Start eines aus dem erlaubten Angebot und prüft es vor dem Senden.
-  return allows(root, { instanceId, kind, autonomous: true, model, preview: !!native && !model, ...native }, cwd)
+  // Das Konto prüfen `workflowAccounts` und der Start selbst: `claude` heißt hier das Standardkonto des Ordners.
+  return allows(
+    root,
+    { instanceId, kind, existing: true, autonomous: true, model, preview: !!native && !model, ...native },
+    cwd
+  )
 }
 
 export function createWorkflowInteractive(parts: Parts) {
@@ -53,6 +61,7 @@ export function createWorkflowInteractive(parts: Parts) {
     claimWriter: parts.claimWriter,
     permitted: (root, cwd, use) => permits(parts.allows, root, cwd, use),
     accepts: (request, target) => parts.agents.accepts(target, request),
+    autoHidden: parts.autoHidden,
     native: nativePrompts(parts.native, platform),
     list: parts.list,
     dialog: parts.dialog,
@@ -81,5 +90,13 @@ export function createWorkflowInteractive(parts: Parts) {
         page
       )
   })
-  return createInteractiveExecutor({ ...port, text: parts.text, agentFor: parts.agents.resolve })
+  return createInteractiveExecutor({
+    ...port,
+    text: parts.text,
+    agentFor: parts.agents.resolve,
+    async head(folder) {
+      const head = await parts.git.head(folder)
+      return 'value' in head ? head.value.trim() : undefined
+    }
+  })
 }

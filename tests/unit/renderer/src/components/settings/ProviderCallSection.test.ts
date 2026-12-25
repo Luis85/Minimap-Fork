@@ -60,7 +60,15 @@ describe('Anbieter › Aufruf (cli-aufrufe/10)', () => {
     ])
     await wrapper.get('button[data-provider=codex]').trigger('click')
     await flushPromises()
-    expect(options()).toEqual(['Chat', 'Proben', 'Terminal', 'Kontingent', 'Stand der Anmeldung', 'An- und Abmelden'])
+    expect(options()).toEqual([
+      'Chat',
+      'Proben',
+      'Terminal',
+      'Kontingent',
+      'Stand der Anmeldung',
+      'An- und Abmelden',
+      'Agenten-Turn'
+    ])
     // Ein anderer Anbieter beginnt mit seinem ersten Weg: der Chat mit Profil und RPC-Werten.
     expect(wrapper.find('[data-setting=call-profile]').exists()).toBe(true)
   })
@@ -88,7 +96,7 @@ describe('Anbieter › Aufruf (cli-aufrufe/10)', () => {
     expect(paths['claude.chat']).toEqual({ entries: { 'setting-sources': 'absent' } })
     expect(row().attributes('data-state')).toBe('removed')
     expect(row().text()).toContain('entfernt')
-    expect(row().get('.settings-row-note').text()).toBe('liest Hooks')
+    expect(row().get('.settings-row-note').text()).toBe('liest Claude-Konfiguration')
     expect(lines(wrapper)[0]).not.toContain('--setting-sources')
     await row().findAll('button').at(-1)!.trigger('click')
     await flushPromises()

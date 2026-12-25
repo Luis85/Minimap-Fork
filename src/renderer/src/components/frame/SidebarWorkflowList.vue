@@ -9,10 +9,12 @@
  * (geworfen oder mit Grund), steht „Laden gescheitert“.
  */
 import { computed, ref, useTemplateRef, watch } from 'vue'
+import { haltOf } from '../../../../shared/workflows/halt'
 import { useMessages } from '../../composables/use-i18n'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { workflowListTarget, workflowRows } from '../../frame/sidebar-activity-rows'
 import { useViewStore } from '../../stores/view'
+import { useViewTabsStore } from '../../stores/view-tabs'
 import { useWorkflowRunsStore } from '../../stores/workflow-runs'
 import { useWorkflowsStore } from '../../stores/workflows'
 import SidebarPlaceList from './SidebarPlaceList.vue'
@@ -23,6 +25,7 @@ const t = useMessages()
 const library = useWorkflowsStore()
 const runs = useWorkflowRunsStore()
 const view = useViewStore()
+const viewTabs = useViewTabsStore()
 const actions = useSidebarActions()
 const list = useTemplateRef('list')
 const failed = ref(false)
@@ -47,9 +50,12 @@ const rows = computed(() => {
   const states = t.value.workflows.canvas.simulation.states
   return workflowRows(
     library.listing.items,
-    runs.active.map(({ run }) => run),
+    runs.active.map(({ run }) => ({ ...run, halted: !!haltOf(run) })),
     view.view.kind === 'workflows' ? view.view : undefined,
-    { state: (status) => states[(status ?? 'unknown') as keyof typeof states] ?? states.unknown }
+    {
+      state: (status) => states[(status ?? 'unknown') as keyof typeof states] ?? states.unknown,
+      halted: t.value.workflows.monitor.halted
+    }
   )
 })
 
@@ -61,7 +67,7 @@ function open(key: string): void {
 /** Mod+Klick und Mittelklick (app-rahmen/92): der Workflow oder Lauf auf der Seite Workflows in einem neuen Tab. */
 function openInNewTab(key: string): void {
   const target = workflowListTarget(key)
-  if (target) void view.openInNewTab({ view: { kind: 'workflows', ...target } })
+  if (target) void viewTabs.openInNewTab({ view: { kind: 'workflows', ...target } })
 }
 
 defineExpose({ focusList: () => list.value?.focusList() })

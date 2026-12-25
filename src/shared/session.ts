@@ -64,7 +64,7 @@ export type HostApp = 'desktop' | 'vscode'
  */
 export function renameBlock(
   { location, status, hostApp }: Pick<Session, 'location' | 'status' | 'hostApp'>,
-  m: Messages
+  m: Pick<Messages, 'failures'>
 ): string | undefined {
   const text = m.failures.renameBlock
   if (location === 'nowhere') return undefined
@@ -151,6 +151,8 @@ export interface Session {
   title?: string | undefined
   model?: string | undefined
   lastMessage?: string | undefined
+  /** Wann zuletzt jemand sprach, Mensch oder Agent, in Millisekunden seit 1970; eigene Vermerke des Anbieters zählen nicht. */
+  lastMessageAt?: number | undefined
   /** Die letzten Nachrichten, die älteste zuerst. Für Kacheln ohne Terminal. */
   recentMessages?: string[] | undefined
   /** Der letzte Zug im heutigen Transkript endete mit einem Abbruch durch den Nutzer (Esc); für den Ausgang eines Auftrags (N11). */
@@ -170,11 +172,27 @@ export interface Subagent {
   status: SubagentStatus
 }
 
+/** Eine Frage des Agents mit ihren Antworten, maskiert und gekürzt, nur zur Anzeige als Text. */
+export interface OpenQuestion {
+  question: string
+  options: { label: string; description?: string | undefined }[]
+}
+
 /** Ein Eintrag im Verlauf der Leseansicht. */
 export type HistoryEntry =
   | { kind: 'message'; role: 'user' | 'assistant'; text: string }
-  /** Ein Werkzeug-Aufruf oder ein Subagent, eingeklappt mit seinem Namen. */
-  | { kind: 'tool'; name: string; subagent: boolean }
+  /**
+   * Ein Werkzeug-Aufruf oder ein Subagent, eingeklappt mit seinem Namen. `target` nennt Datei, Befehl, Suchmuster oder
+   * Adresse, maskiert und gekürzt, nur zur Anzeige; es fehlt, wenn der Anbieter oder der Aufruf keines nennt.
+   * `questions` steht nur an einem Aufruf, der den Nutzer fragt und noch keine Antwort hat (remote-control/06).
+   */
+  | {
+      kind: 'tool'
+      name: string
+      subagent: boolean
+      target?: string | undefined
+      questions?: OpenQuestion[] | undefined
+    }
 
 /** Die Session mit dieser ID. Nach `/bg` kann es ihre frühere sein. */
 export function sessionByAnyId<T extends Pick<Session, 'id' | 'replaces'>>(

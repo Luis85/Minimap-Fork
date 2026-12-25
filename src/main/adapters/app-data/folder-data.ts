@@ -10,6 +10,7 @@ import { asObject, isRecord } from '../../../shared/util/as-object'
 import { APP_FILES, type AppData, type AppFile } from '../../ports/app-data'
 import type { FolderData } from '../../ports/folder-data'
 import type { Logger } from '../../ports/logger'
+import { writeFailure } from '../../ports/stored-content'
 import { sha256OfText } from '../node-hash'
 import { costBookFile } from './cost-book-file'
 import { rewritten, type Carrier, type Carrying } from './folder-carry'
@@ -76,7 +77,7 @@ function filesOf(hash: string): string[][] {
 const inboxFiles = (id: string): string[][] => [...inboxProfileFiles(id).map((name) => [name]), ['inbox-owners', id]]
 
 export function jsonFolderData(
-  data: Pick<AppData, 'readChecked' | 'update'>,
+  data: Pick<AppData, 'read' | 'update'>,
   file: FileFor,
   log: Pick<Logger, 'error'>,
   platform: PathPlatform
@@ -85,18 +86,17 @@ export function jsonFolderData(
 
   /** Ändert die Datei nur, wenn sich etwas ergibt. Eine unlesbare bleibt, wie sie ist, und gilt als gescheitert. */
   function change(name: AppFile, next: (current: unknown) => unknown): void {
-    let read = false
-    data.update(
+    const written = data.update(
       name,
       (current) => {
-        read = true
         const changed = next(current)
         if (changed === current || current === undefined) return undefined
         return JSON.stringify(changed) === JSON.stringify(current) ? undefined : changed
       },
       { onCorrupt: 'preserve' }
     )
-    if (!read) throw new Error(`${name}: nicht lesbar`)
+    const failure = writeFailure(written)
+    if (failure) throw new Error(`${name}: ${failure}`)
   }
 
   /** Alle Dateien mit ihrer Zeile, samt denen der Erweiterungen. */
@@ -111,7 +111,7 @@ export function jsonFolderData(
   /** Was in dieser Datei zählt; `undefined`, wenn sie nicht zu lesen ist. */
   function countIn([name, rule]: Row, matcher: Matcher): number | undefined {
     if (!('count' in rule) || !rule.count) return 0
-    const stored = data.readChecked(name)
+    const stored = data.read(name)
     if (!stored.ok) return undefined
     let total = 0
     for (const place of rule.places) {
@@ -180,7 +180,7 @@ export function jsonFolderData(
       for (const folder of folders) for (const name of await names(folder)) paths.add(join(folder, name))
       for (const [name, rule] of rows) {
         if (rule.fate === 'kept') continue
-        const read = data.readChecked(name)
+        const read = data.read(name)
         if (read.ok) pathsIn(read.value, isPath, paths)
       }
       const hashes = new Set([...paths].flatMap((path) => spellings(path, platform)).map(sha256OfText))

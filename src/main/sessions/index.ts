@@ -2,16 +2,13 @@
 export { sessionActions } from './actions'
 export { archiveSession, type ArchiveDependencies } from './archive'
 export { forgetChoices, rememberChoices, startChoices, toChoices } from './new-session-choices'
-export {
-  provisionChatWorktree,
-  startNewSession,
-  type NewSessionDependencies,
-  type RunInTerminal,
-  type StartInput
-} from './new-session'
+export { startNewSession, type NewSessionDependencies, type RunInTerminal, type StartInput } from './new-session'
 export { sessionToolsWaker, wakeSessionTools, type SessionToolsRegister } from './start-tools'
-export { resumeSession, type ResumeDependencies } from './resume'
+export { resumeSession, resumeWithPrompt, type ResumeDependencies } from './resume'
 export { historyInEnvironment } from './session-history'
+export { sessionHandover } from './session-handover'
+export { startNative } from './start-native'
+export { provisionShown, type ChatWorktreeParts } from './chat-worktree'
 export { createSessions, type Sessions } from './sessions'
 export type { SessionEventSource } from './session-events'
 export { createHandoffs, type LaunchHandoff } from './native-handoff'

@@ -11,6 +11,7 @@ import { jsonWorktrees } from './worktree-profile'
 import { jsonWorkflows } from './workflow-profile'
 import { jsonProviderProfile } from './provider-profile'
 import { jsonBoardConfig } from './board-config'
+import type { ProjectPlaces } from '../../ports/project-places'
 import type { PathPlatform } from '../../../shared/path-containment'
 import { jsonInteractions } from './interaction-profile'
 import { createAutopilotStore } from './autopilot-store'
@@ -30,9 +31,15 @@ import { jsonNativeHistory } from './native-history'
 import { jsonRecents } from './recents'
 import { jsonSettings } from './settings'
 import { jsonCallFiles, storedFile } from './call-files'
+import { succeedingDocument } from './profile-document'
 
 /** Eine Auswahl pro Profil, gemeinsam für alle Fenster. */
-export function jsonProfile(data: AppData, log: Pick<Logger, 'error'>, paths: PathPlatform): Profile {
+export function jsonProfile(
+  data: AppData,
+  log: Pick<Logger, 'error'>,
+  paths: PathPlatform,
+  places?: ProjectPlaces
+): Profile {
   return {
     pullRequests: jsonPullRequests(data),
     extensions: jsonExtensions(data, log),
@@ -45,7 +52,7 @@ export function jsonProfile(data: AppData, log: Pick<Logger, 'error'>, paths: Pa
     editor: jsonEditor(data),
     worktrees: jsonWorktrees(data),
     workflows: jsonWorkflows(data),
-    providers: jsonProviderProfile(data),
+    providers: jsonProviderProfile(data, paths, places),
     boardConfig: jsonBoardConfig(data),
     autopilot: {
       store: createAutopilotStore(data, log, paths),
@@ -62,6 +69,7 @@ export function jsonProfile(data: AppData, log: Pick<Logger, 'error'>, paths: Pa
     history: jsonNativeHistory(data),
     recents: jsonRecents(data),
     calls: jsonCallFiles(data),
-    accounts: storedFile(data, APP_FILES.accounts)
+    accounts: storedFile(data, APP_FILES.accounts),
+    sessionServerFiles: succeedingDocument(data, APP_FILES.sessionServerFiles, APP_FILES.interactionSessions)
   }
 }

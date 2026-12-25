@@ -1,12 +1,12 @@
+import type { RunProvider } from '../../shared/agent-api/caller'
 import type { ProviderAuthStatus, TurnEvent, TurnInput } from '../../shared/agent-provider'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
-import type { CallRefusal } from '../../shared/cli-calls/types'
+import type { CallRefusal, SessionRefusal } from '../../shared/cli-calls/types'
 import type { Failure } from '../../shared/failure'
 import type { Refused } from '../../shared/file-problem'
-import type { HistoryEntry } from '../../shared/session'
 import type { AttachId, ListedAgent, ShellResult, StartInput } from '../../shared/sessions/provider-io'
 import type { PreparedCall, StartCheck } from './agent-cli'
-import type { LocatedSession, SessionMetadata, TranscriptIndex } from './agent-session-data'
+import type { LocatedSession, SessionMetadata, TranscriptIndex, HistoryRead } from './agent-session-data'
 
 export type SessionResult<T> = { ok: true; value: T } | { ok: false; failure: Failure }
 type SessionEnv = Readonly<Record<string, string>>
@@ -22,6 +22,11 @@ export interface TerminalCommand {
    * (`startFilter` in `src/shared/terminal/terminal-output.ts`).
    */
   startMarker: string | null
+  /**
+   * Der Anbieter des Laufs, wenn der Befehl den Server `minimap` mitgibt und das Token je Session aus der Umgebung
+   * liest (Codex, agenten-zugriff/29): Dann bekommt das Terminal eines mit Lauf.
+   */
+  agentRun?: RunProvider
 }
 
 /** Eine im Hintergrund gestartete Session. */
@@ -49,10 +54,15 @@ export interface SessionListingOptions {
  * Ein Grund aus `CallRefusal` heißt, es lief kein Prozess: Die Antwort ist über ihrer Grenze (`too-large`, Q25) oder der
  * Startdienst hält an (cli-aufrufe/53).
  */
-type BackgroundTurnFailure = 'unavailable' | 'failed' | 'unclear' | CallRefusal
+type BackgroundTurnFailure = 'unavailable' | 'failed' | 'unclear' | CallRefusal | SessionRefusal
 export type BackgroundTurnResult<T> = { value: T } | Refused<BackgroundTurnFailure>
 
 export interface BackgroundTurnControl {
+  /**
+   * Ob sich die Session nach einem Halt fortsetzen ließe (agent-inbox/62), aus ihren gespeicherten Startoptionen und
+   * ohne Prozess. Vor jedem `stop` gefragt: Sonst bliebe sie angehalten stehen.
+   */
+  resumable(sessionId: SessionId, attachId: AttachId, cwd: string): Promise<BackgroundTurnResult<true>>
   stop(attachId: AttachId, cwd: string): Promise<BackgroundTurnResult<true>>
   /** Startet nie einen Prozess, bevor `stillStopped` unmittelbar davor zustimmte. */
   resume(
@@ -85,11 +95,15 @@ export interface AgentSessions {
   listAgents(options?: SessionListingOptions): Promise<SessionResult<ListedAgent[]>>
   /** `env` ergänzt die Variablen der Plattform um die des Worktrees. */
   startInBackground(input: StartInput, cwd: string, env?: SessionEnv): Promise<SessionResult<Backgrounded>>
-  /** `copy`: Die Session lief schon und die CLI hat stattdessen eine Kopie gestartet. */
+  /**
+   * `copy`: Die Session lief schon und die CLI hat stattdessen eine Kopie gestartet. Mit `prompt` arbeitet sie ohne
+   * Nutzer weiter (workflows/84): nur mit ihren gespeicherten Optionen; ein eigenes Zusatzargument startet nichts.
+   */
   resumeInBackground(
     sessionId: SessionId,
     cwd: string,
-    env?: SessionEnv
+    env?: SessionEnv,
+    prompt?: string
   ): Promise<SessionResult<Backgrounded & { copy: boolean }>>
   /** Der Befehl der PTY zum Anhängen, aus dem Aufruf, den die Route vorbereitet hat (`CliCalls.prepare`, `attachCall`). */
   attach(prepared: PreparedCall): SessionResult<TerminalCommand>
@@ -119,7 +133,7 @@ export interface AgentSessions {
   historyOf(
     index: Pick<TranscriptIndex, 'historyOf'>,
     ...args: Parameters<TranscriptIndex['historyOf']>
-  ): Promise<SessionResult<HistoryEntry[]>>
+  ): Promise<SessionResult<HistoryRead>>
   /** Die bestehenden Statusproben ohne Modellaufruf. */
   probes: {
     probeList(): Promise<ShellResult>

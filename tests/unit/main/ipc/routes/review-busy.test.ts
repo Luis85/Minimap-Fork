@@ -37,16 +37,10 @@ const definition = {
 /** Ein Prüflauf im Journal, wie ihn eine Hintergrundprüfung vor dem Neustart hinterlässt; die Uhr steht fest. */
 function journalRun(data: AppData, runId: string) {
   const runs = createWorkflowRuns(jsonWorkflows(data), root, { now: () => 1000 })
-  const started = runs.start(
-    definition,
-    runId,
-    undefined,
-    undefined,
-    { ...version, file: 'check.json', permissions: [] },
-    undefined,
-    undefined,
-    { ...version, path, index: 0, head, hash: 'h' }
-  )
+  const started = runs.start(definition, runId, {
+    approved: { ...version, file: 'check.json', permissions: [] },
+    review: { ...version, path, index: 0, head, hash: 'h' }
+  })
   if ('reason' in started) throw Error(started.reason)
   const command = started.commands[0]!
   return {
@@ -131,6 +125,6 @@ it('hält bei parallelen Berichten bis zum letzten Lauf und gibt nach Abbruch un
 
 it('behandelt ein unlesbares Laufjournal wie einen laufenden Lauf', () => {
   const { appData } = memoryAppData()
-  const broken = { ...appData, readChecked: vi.fn(() => ({ ok: false as const, reason: 'unreadable' as const })) }
-  expect(runningInJournal(jsonWorkflows(broken as unknown as AppData), root, path)).toBe(true)
+  const broken = { ...appData, read: vi.fn(() => ({ ok: false as const, reason: 'io' as const })) }
+  expect(runningInJournal(jsonWorkflows(broken), root, path)).toBe(true)
 })

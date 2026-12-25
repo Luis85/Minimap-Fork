@@ -283,7 +283,7 @@ Die Journey setzt Abweichungen und gemerkte Wahl über die App zurück, stellt `
 3. „Freigabemodus“ von „Arbeitsordner freigeben“ auf „Nicht fragen“ → Zustand „geändert · 1“.
 4. „Sessions“, „Mit Optionen“ → der Dialog „Neue Session“ bietet die Profile, nicht die Wörter der CLI.
 5. Profil „Arbeitsordner freigeben“, „Starten“ → Claude Code fragt im Terminal nach dem Vertrauen.
-6. → der Versuch über Pipes und das Terminal starteten `claude --bg --permission-mode=dontAsk` (Q44).
+6. → der Versuch über Pipes und das Terminal starteten `claude --bg --permission-mode=dontAsk` (Q44) mit der Datei für den Server `minimap` (`--mcp-config`).
 7. „j“ → Claude Code hat die Session angelegt (agents.json).
 
 ## 14. Erweiterung messen
@@ -347,3 +347,21 @@ Datei: `konto-umbenennen.e2e.mjs` (mehrere-konten/14)
 3. Zurück zu den Sessions → die Kachel nennt „Claude · E2E Privat“.
 4. „E2E Arbeit“ entfernen → es bleibt ein Konto.
 5. Zurück zu den Sessions → die Kachel nennt nur noch „Claude“.
+
+## 18. Konten für ein Projekt auswählen
+
+Datei: `konten-je-projekt.e2e.mjs` (mehrere-konten/18, 19)
+
+- **Auslöser:** Bei zwei Konten im Abschnitt „Anbieter / Konten“ „Nur ausgewählte Konten“, danach ein Konto abwählen.
+- **Ergebnis:** In diesem Projekt startet das abgewählte Konto nichts mehr. Seine Sessions bleiben auf den Kacheln und nennen „Konto in diesem Projekt aus“. Ohne die Auswahl gelten wieder alle.
+- **Grenzen:** `provider-settings.json` über IPC und Hauptprozess.
+
+`useAccountState` nimmt die Auswahl danach zurück. Was darunter liegt: die Regel mit Unterordnern und Worktrees (`tests/unit/main/providers/policy.accounts.test.ts`), Start und Fortsetzen (`tests/unit/main/sessions/account-off.test.ts`), Chats und die geänderte Anmeldung (`tests/unit/main/sessions/native-account.test.ts`), der Schalter (`SettingsAccounts.test.ts`) und der Dialog (`NewSessionDialog.accounts.test.ts`).
+
+### Journey: Ein abgewähltes Konto startet hier nichts, seine Sessions bleiben sichtbar
+
+1. Zweites Konto „E2E Arbeit“ eingetragen, Umgebung Nordlicht öffnen, „Nur ausgewählte Konten“ → alle Konten sind gewählt.
+2. „Claude“ abwählen → nur „E2E Arbeit“ und Codex gelten.
+3. Sessions → die Kachel bleibt und nennt „Konto in diesem Projekt aus“.
+4. Dialog „Neue Session“ → das Standardkonto steht als aus da, „Starten“ ist gesperrt.
+5. „Nur ausgewählte Konten“ ausschalten → die Kachel nennt den Grund nicht mehr.

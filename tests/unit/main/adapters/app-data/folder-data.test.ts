@@ -20,6 +20,7 @@ import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { folderKey, pathPlatformFor } from '@src/shared/path-containment'
 import { asObject } from '@src/shared/util/as-object'
 import { sid } from '@tests/fakes/session-id'
+import { contentIn } from '@tests/fakes/app-data'
 
 const platform = pathPlatformFor(process.platform)
 const sha = (text: string) => createHash('sha256').update(text).digest('hex')
@@ -87,6 +88,7 @@ function fillShapes({ data }: Stores, root: AbsolutePath, name: string) {
   const key = folderKey(root, platform)
   const tuple = (...rest: string[]) => JSON.stringify([root, ...rest])
   const f = APP_FILES
+  data.setKey(f.pullRequestWatch, root, { a: 1 })
   for (const target of [f.windowState, f.newSession, f.workflow, f.layouts, f.providerPolicy, f.studioHandoffs])
     data.setKey(target, root, { a: 1 })
   for (const target of [f.autopilot, f.autopilotRuns, f.autopilotRunCounts, f.autopilotDecisions, f.autopilotQuestions])
@@ -95,6 +97,7 @@ function fillShapes({ data }: Stores, root: AbsolutePath, name: string) {
   data.setKey(f.providerSettings, `folder:${root}`, { a: 1 })
   data.setKey(f.providerSettings, `last:${root}`, { a: 1 })
   data.setKey(f.providerSettings, `account:${root}`, 'claude')
+  data.setKey(f.providerSettings, `accounts:${root}`, ['claude'])
   data.setKey(f.reviewHistoryOff, sha(root), true)
   for (const target of [f.assignments, f.reviewChatLinks, f.pointEvidence, f.reviewCompletions, f.inboxDrafts])
     data.setKey(target, tuple('t.md'), { a: 1 })
@@ -104,6 +107,7 @@ function fillShapes({ data }: Stores, root: AbsolutePath, name: string) {
   data.setKey(f.extraChoices, tuple('t.md', root, 'x', 'head'), [])
   data.setKey(f.markdownDrafts, tuple('entwurf.md'), { a: 1 })
   list(f.workflowTriggers, 'entries', { id: name, environment: root })
+  list(f.workflowProposals, 'entries', { id: name, environment: root })
   list(f.workflowPolicy, 'projects', { environment: root })
   list(f.workflowRuns, 'runs', { environment: root, run: {} })
   list(f.nativeAutomations, 'jobs', { root, cwd: root })
@@ -113,7 +117,9 @@ function fillShapes({ data }: Stores, root: AbsolutePath, name: string) {
   list(f.researchPool, 'environments', { path: root })
   record(f.interactions, 'environments', root, { a: 1 })
   record(f.interactionTemplates, 'projects', root, [])
+  record(f.whiteboardViews, 'project', root, { all: { pinned: ['a'], order: [] } })
   record(f.interactionComponents, 'environments', root, [])
+  data.setKey(f.sessionServerFiles, `session-${name}`, { key: 'a', cwd: root })
   data.setKey(f.interactionSessions, `session-${name}`, { key: 'a', cwd: root })
   data.update('extension-data/probe/data.json', (current) => ({
     data: { ...asObject(asObject(current)['data']), [root]: 1 }
@@ -257,7 +263,7 @@ describe('Daten zu verschwindenden Ordnern', () => {
     expect(await forget()).toEqual({ failed: ['layouts.json'] })
     expect(all.log.error).toHaveBeenCalledTimes(1)
     expect(await readFile(file('layouts.json'), 'utf8')).toBe('{ kaputt')
-    expect(all.data.read('window-state.json')).toEqual({})
+    expect(contentIn(all.data, 'window-state.json')).toEqual({})
     expect(all.profile.recents.environments.list()).toEqual({ value: [] })
   })
 

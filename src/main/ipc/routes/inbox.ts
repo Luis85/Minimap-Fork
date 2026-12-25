@@ -97,7 +97,8 @@ export function routeInbox(
   ): Promise<InboxTranscriptResult> {
     if (!root || !(await sameEnvironment(sender, root))) return { reason: 'missing' }
     try {
-      return { ok: true, history: await historyOf(id) }
+      const read = await historyOf(id)
+      return { ok: true, history: 'value' in read ? read.value : [] }
     } catch {
       return { reason: 'unavailable' }
     }
@@ -159,7 +160,8 @@ export function routeInbox(
     defer: async (command, sender) => {
       const root = await rootOf(sender)
       const snapshot = root && model.current(root)
-      return root && snapshot ? model.reminders.change(root, snapshot, command) : false
+      if (!root || !snapshot) return false
+      return model.reminders.change(root, snapshot, command, await delivery?.read(root))
     },
     diagnose: async (action, sender) => {
       const context = registry.environmentOf(sender)?.path

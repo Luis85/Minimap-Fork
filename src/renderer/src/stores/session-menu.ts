@@ -19,6 +19,7 @@ import { useRightSidebarStore } from './right-sidebar'
 import { useStartupStore } from './startup'
 import { stopOption, useTerminalsStore } from './terminals'
 import { useViewStore } from './view'
+import { useViewTabsStore } from './view-tabs'
 import { useWorkflowStateStore } from './workflow-state'
 import { canOpen, openable } from '../sessions/session-facts'
 import { canOpenBeside } from '../sessions/session-tree'
@@ -37,6 +38,7 @@ export const useSessionMenuStore = defineStore('sessionMenu', () => {
   const startup = useStartupStore()
   const board = useWorkflowStateStore()
   const view = useViewStore()
+  const viewTabs = useViewTabsStore()
   const sidebar = useRightSidebarStore()
   const { openSession: openAlone, openSessionInNewTab } = useShowAlone()
   let requestId = 0
@@ -60,7 +62,7 @@ export const useSessionMenuStore = defineStore('sessionMenu', () => {
       if (!result.ok || !result.stopped) return
       // Ein gescheitertes Terminal hatte kein `attach` mehr, das enden konnte.
       if (terminals.openIds.includes(id)) terminals.showStopped(id)
-      const pane = view.paneOfSession(id)
+      const pane = viewTabs.paneOfSession(id)
       if (pane !== undefined) {
         closedPanes.add(id)
         void terminals.closePane(pane)
@@ -106,7 +108,7 @@ export const useSessionMenuStore = defineStore('sessionMenu', () => {
       place,
       openable: openable(session, terminals.openIds),
       // Nur, was in keinem Feld steht (app-rahmen/39).
-      canOpenBeside: canOpenBeside({ openable: canOpen(session), inField: view.sessionsInPanes.has(session.id) }),
+      canOpenBeside: canOpenBeside({ openable: canOpen(session), inField: viewTabs.sessionsInPanes.has(session.id) }),
       canMoveToSidebar: sidebar.canMoveSession(session),
       renameBlocked: renameBlock(session, m()),
       ended: session.location === 'nowhere',

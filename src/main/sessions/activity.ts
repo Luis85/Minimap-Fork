@@ -63,6 +63,8 @@ export interface ActivityWatch {
    * Er bleibt auch nach dem Ende der Session.
    */
   firstStartOf(sessionId: SessionId): number | undefined
+  /** Alle gelisteten Sessions des Rechners aus der letzten Abfrage, nach der ID der Session. */
+  listed(): [SessionId, ListedDetails][]
   /** Die gelisteten Sessions im Hintergrund, nach der ID der Session. */
   inBackground(): [SessionId, ListedDetails][]
   /**
@@ -322,8 +324,9 @@ export function watchActivity(
     gaps.refuse(sessionId, gaps.of(snapshot))
     const listed = snapshot.get(sessionId)
     if (!listed) return undefined
-    const { status, location, hostApp, name, attachId, cwd } = listed
-    return { status, location, hostApp, name, attachId, ...(cwd && { cwd }) }
+    const { status, location, hostApp, name, attachId, hasProcess, endedAsking, cwd } = listed
+    const known = { status, location, hostApp, name, attachId, hasProcess }
+    return { ...known, ...(endedAsking && { endedAsking }), ...(cwd && { cwd }) }
   }
 
   function detailsOf(sessionId: SessionId): ListedDetails {
@@ -476,6 +479,7 @@ export function watchActivity(
       starting.set(attachId, { sessionId, until: Date.now() + STARTING_HOLD_MS })
     },
     firstStartOf: (sessionId) => firstStarts.get(sessionId),
+    listed: () => [...(sessions?.keys() ?? [])].map((sessionId) => [sessionId, detailsOf(sessionId)]),
     inBackground: () =>
       [...(sessions ?? [])]
         .filter(([, { location }]) => location === 'background')

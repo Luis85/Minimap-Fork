@@ -8,7 +8,7 @@ import { APP_FILES } from '@src/main/ports/app-data'
 import { createWorkflowRuns } from '@src/main/workflows'
 import { absolutePath } from '@src/shared/brands'
 import type { WorkflowDefinition } from '@src/shared/workflows/model'
-import { fakeAppData } from '@tests/fakes/app-data'
+import { failingAppData } from '@tests/fakes/app-data'
 
 const box = { x: 0, y: 0, width: 20, height: 30 }
 const def: WorkflowDefinition = {
@@ -130,7 +130,7 @@ describe('Lokales Laufjournal', () => {
   })
   it('lehnt sensible Eingaben, verschachtelte Zugangsdaten und Ausgaben ab', () => {
     const api = fresh()
-    expect(api.start(def, 'r', { 'start.password': 'pass' })).toEqual({ reason: 'sensitive' })
+    expect(api.start(def, 'r', { values: { 'start.password': 'pass' } })).toEqual({ reason: 'sensitive' })
     expect(api.start({ ...def, settings: { http: { headers: { Authorization: 'value' } } } }, 'r')).toEqual({
       reason: 'sensitive'
     })
@@ -153,17 +153,9 @@ describe('Lokales Laufjournal', () => {
     expect(readFileSync(file(), 'utf8')).toBe(invalid)
   })
   it('gibt ohne gespeicherten Prüfpunkt keinen Auftrag heraus', () => {
-    const blocked = createWorkflowRuns(jsonWorkflows(fakeAppData()), env)
+    const blocked = createWorkflowRuns(jsonWorkflows(failingAppData({ write: 'unsupported-version' })), env)
     expect(blocked.start(def, 'r')).toEqual({ reason: 'unavailable' })
-    const broken = createWorkflowRuns(
-      jsonWorkflows({
-        ...fakeAppData(),
-        update() {
-          throw new Error('Fehler')
-        }
-      }),
-      env
-    )
+    const broken = createWorkflowRuns(jsonWorkflows(failingAppData({ write: 'io' })), env)
     expect(broken.start(def, 'r')).toEqual({ reason: 'unavailable' })
   })
   it.each(['{', '{"version":99}', '{"runs":[{}]}'])(

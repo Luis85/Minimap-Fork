@@ -7,6 +7,7 @@ import { agentDoor } from './agent-door'
 import { app } from './app'
 import { browser } from './browser'
 import { autopilot } from './autopilot'
+import { autopilotProposals } from './autopilot-proposals'
 import { workflowAssistant } from './workflow-assistant'
 import { clientTokens } from './client-tokens'
 import { clipboard } from './clipboard'
@@ -35,6 +36,7 @@ import { templateVariables } from './template-variables'
 import { providers } from './providers'
 import { outsideImport } from './outside-import'
 import { recent } from './recent'
+import { releases } from './releases'
 import { sandbox } from './sandbox'
 import { search } from './search'
 import { sessions } from './sessions'
@@ -98,8 +100,10 @@ const coreContract = {
   settings,
   projectMap,
   autopilot,
+  autopilotProposals,
   outsideImport,
   recent,
+  releases,
   view,
   whiteboards,
   agentAccess,

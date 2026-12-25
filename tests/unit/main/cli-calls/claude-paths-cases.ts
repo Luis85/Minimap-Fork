@@ -58,7 +58,7 @@ const policy = {
   available: async () => true,
   managedMcpCommand: async () => '/opt/Minimap/bin/minimap-inbox',
   permissions: async () => ({ allow: ['Read'], deny: ['Bash'] }),
-  savedBackgroundOptions: async () => true
+  savedBackgroundOptions: async () => ({ value: { stopped: true } })
 }
 
 export const claudeCase = {

@@ -8,6 +8,7 @@
  * gewechselt wird keine von beiden. Terminal-Standard und erweiterte Optionen bleiben beim Dialog.
  */
 import { defineStore } from 'pinia'
+import { isClaudeInstance } from '../../../shared/accounts/instance'
 import { pathPlatformFor, sameFolder } from '../../../shared/path-containment'
 import { targets } from '../../../shared/provider-settings'
 import type { Session } from '../../../shared/session'
@@ -57,6 +58,18 @@ export const useNativeQuickStartStore = defineStore('native-quick-start', () => 
     const preferred = providers.preferred
     if (preferred?.kind === 'native') return preferred.instanceId
     return settings.values.preferredSessionKind === 'native' ? targets.chat.instanceId : undefined
+  }
+
+  /**
+   * Womit eine Session, die man nur liest, in einem neuen Chat weitergeht (remote-control/07): bei Claude Code derselbe
+   * Anbieter im Standardkonto des Ordners, damit ihr Verlauf nicht ungefragt an einen anderen geht. Gibt es für ihren
+   * Anbieter keinen Chat (Gemini), gilt der native Standard, sonst Claude Code.
+   */
+  async function instanceFor(session: Session): Promise<string | undefined> {
+    const claude = targets.claudeChat.instanceId
+    if (!session.providerId || isClaudeInstance(session.providerId)) return providers.startInstance(claude)
+    await providers.load()
+    return providers.startInstance(nativeInstance() ?? claude)
   }
 
   /**
@@ -157,5 +170,5 @@ export const useNativeQuickStartStore = defineStore('native-quick-start', () => 
     }
   }
 
-  return { nativeInstance, start }
+  return { nativeInstance, instanceFor, start }
 })

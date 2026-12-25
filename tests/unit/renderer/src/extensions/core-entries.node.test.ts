@@ -137,11 +137,36 @@ describe('Einträge der Kern-Erweiterungen für die Liste (erweiterungen/07)', (
         name: { de: 'Pull Requests', en: 'Pull requests' },
         origin: 'core',
         state: { kind: 'on' },
-        parts: 'main'
+        parts: 'main',
+        settings: [
+          {
+            key: 'pullRequestsAtOnce',
+            kind: 'number',
+            label: { de: 'Pull Requests zugleich', en: 'Pull requests at once' },
+            value: 3,
+            min: 1,
+            max: 50
+          },
+          {
+            key: 'pullRequestsInterval',
+            kind: 'number',
+            label: { de: 'Minuten zwischen Abfragen', en: 'Minutes between reads' },
+            value: 5,
+            min: 1,
+            max: 60
+          }
+        ]
       },
       {
         id: 'github-control-center',
         name: { de: 'GitHub-Kontrollzentrum', en: 'GitHub Control Center' },
+        origin: 'core',
+        state: { kind: 'on' },
+        parts: 'main'
+      },
+      {
+        id: 'azure-devops',
+        name: { de: 'Azure DevOps', en: 'Azure DevOps' },
         origin: 'core',
         state: { kind: 'on' },
         parts: 'main'

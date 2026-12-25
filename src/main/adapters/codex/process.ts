@@ -4,10 +4,11 @@ import { mkdir, stat } from 'node:fs/promises'
 import { probeProtocol, qualified, type Evidence } from './protocol'
 import { createInterface } from 'node:readline'
 import { claimThread } from './thread-owner'
+import { killGroup, killWindowsTree } from '../platform/claude-print-process'
 import type { CheckoutOwners } from '../../ports/checkout-owners'
 import type { Disposable } from '../../ports/disposable'
 import type { SessionId } from '../../../shared/brands'
-import type { IssuedSessionServer, SessionServerFor } from '../../../shared/agent-api/session-server'
+import type { CodexAgentApi, IssuedSessionServer } from '../../../shared/agent-api/session-server'
 import { codexServerValues } from '../../../shared/cli-calls/codex'
 import { stopReasonOf } from '../../../shared/cli-calls/types'
 import { pathSupported } from '../../../shared/cli-calls/compose'
@@ -21,6 +22,8 @@ export interface ServerSession {
 
 export interface Pipe {
   readonly exited: Promise<void>
+  /** Der Server `minimap` für den Thread dieses App Servers, mit dem Token, das mit ihm endet. */
+  readonly minimap?: Pick<IssuedSessionServer, 'server' | 'variables' | 'missing'>
   claim(thread: string): Promise<boolean>
   markWriter(cwd: string, thread: string): Promise<Disposable | undefined>
   send(line: string): void
@@ -29,7 +32,7 @@ export interface Pipe {
 }
 
 /** Der Grund der Programmsuche als Grund der Prüfung; `unanswered` heißt, die Probe der Version lief nicht durch. */
-const SEARCH_REASONS = {
+export const SEARCH_REASONS = {
   'program-missing': 'not-installed',
   'program-incompatible': 'program-incompatible',
   unsupported: 'incompatible',
@@ -45,6 +48,15 @@ async function installed({ programs }: Calls) {
 
 const failed = { reason: 'failed' } as const
 
+/** Ob `work` in dieser Zeit fertig wird. Danach läuft es weiter. */
+export async function settlesWithin(work: Promise<unknown>, ms: number): Promise<boolean> {
+  let timer: NodeJS.Timeout | undefined
+  const late = new Promise<boolean>((resolve) => {
+    timer = setTimeout(() => resolve(false), ms)
+  })
+  return Promise.race([work.then(() => true), late]).finally(() => clearTimeout(timer))
+}
+
 /** Was der App Server vom Startdienst braucht (cli-aufrufe/52): den vorbereiteten Aufruf, Programm und Version. */
 type Calls = Pick<CliCalls, 'prepare' | 'programs'>
 
@@ -54,7 +66,7 @@ interface ServerParts {
   /** Die Variablen des MCP-Endpunkts, bei jedem Start des Servers neu gefragt (mcp-server/03, Q9). */
   environment?: (() => Readonly<Record<string, string>>) | undefined
   /** Der Server `minimap` mit Token je Session für den App Server einer Session (agenten-zugriff/11). */
-  agentApi?: SessionServerFor | undefined
+  agentApi?: Pick<CodexAgentApi, 'issue'> | undefined
 }
 
 // Die lokale Installation darf nur bei unveränderter Datei eine erfolgreiche Probe wiederverwenden.
@@ -88,11 +100,12 @@ export function localServer(
         connect: async (account: string, token: string, session?: ServerSession) => {
           const home = join(root, 'threads', account)
           await mkdir(home, { recursive: true })
-          const minimap = session && agentApi?.(session)
+          const minimap = session && agentApi?.issue(session)
+          // Auch in der Umgebung: Aus der Shell von Codex erreicht die CLI `minimap` die App mit demselben Token.
           const env = { ...minimap?.variables, CODEX_HOME: home, ACCESS_TOKEN: token }
           const prepared = async () => {
             const plan = await calls.prepare('codex.chat', {
-              values: codexServerValues(approval, minimap?.server),
+              values: codexServerValues(approval),
               input: { kind: 'rpc-items', value: '' },
               env: { ...environment?.(), ...env }
             })
@@ -107,7 +120,7 @@ export function localServer(
             minimap?.end()
             return plan
           }
-          return connect({ plan, file, home, ...(minimap && { minimap }) }, account, owners)
+          return connect({ plan, file, home, platform, ...(minimap && { minimap }) }, account, owners)
         }
       }
     } catch {
@@ -130,24 +143,28 @@ function started<T>(minimap: IssuedSessionServer | undefined, start: () => T): T
   }
 }
 
-interface ServerStart {
+export interface ServerStart {
   plan: PreparedCall
   file: string
   home: string
+  platform: string
   minimap?: IssuedSessionServer
 }
 
-/** Startet den vorbereiteten Aufruf des App Servers (`codex.chat`) mit stehenden Pipes. */
-function connect(
-  { plan, file, home, minimap }: ServerStart,
+/** Startet den vorbereiteten Aufruf des App Servers (`codex.chat`, `codex.turn`) mit stehenden Pipes. */
+export function connect(
+  { plan, file, home, platform, minimap }: ServerStart,
   account: string,
   owners: CheckoutOwners | undefined
 ): Pipe {
+  const windows = platform === 'win32'
   const child = started(minimap, () =>
     spawn(file, [...plan.args], {
       cwd: home,
       env: plan.environment,
       windowsHide: true,
+      // Unter Unix eine eigene Gruppe, damit `close` auch Befehle und MCP-Server des App Servers trifft.
+      detached: !windows,
       stdio: ['pipe', 'pipe', 'ignore']
     })
   )
@@ -158,18 +175,24 @@ function connect(
       if (child.pid === undefined) resolve()
     })
   })
+  let closed = false
   // Das Token je Session gilt, solange der Prozess lebt (agenten-zugriff/11).
   if (minimap) void exited.then(() => minimap.end())
   return {
     exited,
+    ...(minimap && { minimap }),
     claim: (thread) => claimThread(home, thread, child.pid, exited),
     markWriter: async (cwd, thread) => owners?.mark(cwd, 'codex', account, thread, child.pid, exited),
     send(line) {
       child.stdin.write(line + '\n')
     },
     close() {
+      if (closed) return
+      closed = true
       child.stdin.end()
-      child.kill()
+      // Den ganzen Baum: Endet nur `codex`, laufen seine Befehle unter Windows weiter (gemessen mit 0.175.0).
+      if (windows) void killWindowsTree(child, process.env['SystemRoot']).catch(() => child.kill())
+      else if (child.exitCode === null && child.signalCode === null) killGroup(child)
     },
     listen(line, end) {
       child.once('error', end)

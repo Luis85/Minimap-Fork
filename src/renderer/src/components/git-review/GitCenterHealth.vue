@@ -34,7 +34,7 @@ const reviews = computed(() =>
   health.value.reviews.map((pr) => ({
     id: pr.id,
     title: nameOf(pr),
-    suffix: pr.github?.signals?.ci === 'failed' ? c.value.ciFailed : ''
+    suffix: pr.platform?.signals?.ci === 'failed' ? c.value.ciFailed : ''
   }))
 )
 const stamp = computed(() =>

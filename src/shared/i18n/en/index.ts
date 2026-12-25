@@ -53,12 +53,13 @@ import { mcpServer } from './mcp-server'
 import { agentAccess } from './agent-access'
 import { clientTokens } from './client-tokens'
 import { agentCli } from './agent-cli'
+import { agentReasons } from './agent-reasons'
 import { agentMessages } from './agent-messages'
 import { costs } from './costs'
 import { tabs } from './tabs'
 import { whiteboard } from './whiteboard'
 import { costPrices } from './cost-prices'
-import { corePlugins } from '../../plugins'
+import { coreMessages } from '../../plugins/messages'
 import { messagesOf } from '../../plugins/registry'
 
 export const en: Messages = {
@@ -125,6 +126,7 @@ export const en: Messages = {
   agentAccess,
   clientTokens,
   agentCli,
+  agentReasons,
   costs,
   tabs,
   whiteboard,
@@ -134,5 +136,5 @@ export const en: Messages = {
   sandbox,
   nativeEnvironment,
   // Die Teile der Kern-Erweiterungen (erweiterungen/03); dass sie keinen Namen des Kerns tragen, prüft `de`.
-  ...messagesOf(corePlugins, 'en')
+  ...messagesOf(coreMessages, 'en')
 }
