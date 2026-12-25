@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 4818b2639cae8c42a18ca217a46c375c2ae87ee1dfc7411e336b80ac0e890753
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: a74294702ed6aba6690d13d5f99cdb5283ef12e2d08d09cba97a3014b0a17ee8
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -17961,7 +17961,7 @@ function runKit(argv, files, kit) {
 		err: "",
 		exitCode
 	};
-	const unread = problems.map(({ file, reason }) => `- ${file} ${problemWords[reason]}`);
+	const unread = problems.map(({ file, reason }) => listLine(`${file} ${problemWords[reason]}`));
 	const text = [
 		answer.text.trimEnd(),
 		...unread.length ? ["## Nicht lesbar", unread.join("\n")] : [],

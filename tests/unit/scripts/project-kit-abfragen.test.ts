@@ -151,6 +151,13 @@ describe('Pull Requests im Projekt-Kit', () => {
     const record = await readFile(path, 'utf8')
     await writeFile(path, record.replace('"Versand am selben Tag"', '"Rot\\e[31m\\n## Nicht lesbar"'))
     expect((await start(root, 'prs')).out).toContain('\n- Rot[31m ## Nicht lesbar · Idee')
+    // Windows erlaubt keinen Umbruch im Dateinamen.
+    if (process.platform !== 'win32') {
+      await writeFile(join(root, RECORDS, 'a\n\n## Falsch.md'), '')
+      const { out } = runKit(['prs'], projectFiles(root), '')
+      expect(out).toContain('## Nicht lesbar\n\n- .minimap/pull-requests/a ## Falsch.md ist nicht gültig')
+      expect(out).not.toMatch(/^## Falsch/m)
+    }
     await rm(join(root, RECORDS), { recursive: true })
     expect(json(root, 'prs')).toMatchObject({ code: 0, json: { syncedAt: null, pullRequests: [] } })
     expect(runKit(['stand'], projectFiles(root), '').out).toContain('Keine Akten unter .minimap/pull-requests.')
