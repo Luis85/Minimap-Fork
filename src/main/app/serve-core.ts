@@ -1,24 +1,30 @@
 /**
- * Der Kern ohne Fenster (agenten-zugriff/31, 32): `minimap serve` startet das Programm der App mit `serve`, und
+ * Der Kern ohne Fenster (agenten-zugriff/31 bis 33): `minimap serve` startet das Programm der App mit `serve`, und
  * hier entsteht derselbe Zusammenbau wie mit Fenster, nur ohne Startfenster und Tray. Er nimmt dieselbe
  * Einzelinstanz, öffnet die lokale Tür und meldet der CLI Zeile für Zeile, was geschieht (`core-events.ts`).
  *
  * „Bereit“ ist er erst, wenn die Tür offen und der Start durch ist: Die Tür geht vorher auf, die Dienste hinter manchen
  * Operationen entstehen aber erst mit den Routen. Bleibt die Tür zu, nennt er den Grund und endet.
  *
- * Beenden: die Zeile `stop`, SIGINT oder SIGTERM, immer über den einen Ablauf (`quit-flow.ts`), nie mit `shell.exit`;
- * sonst bliebe die Datei der Tür liegen. Läuft noch etwas, endet er nicht und meldet `busy`, solange die CLI da ist.
- * Endet die Eingabe (die CLI ist samt Terminal fort) oder kommt SIGHUP, endet er, sobald ihn nichts mehr hält (E263).
+ * Beenden, immer über den einen Ablauf (`quit-flow.ts`), nie mit `shell.exit`; sonst bliebe die Datei der Tür liegen.
+ * Was ihn hält, sagt auf jedem Weg dieselbe Stelle (`RunningCore.held`, `quit/held.ts`):
+ * - **Bitte** (`minimap stop` an der Tür, die Zeile `stop` zu Strg+C an der CLI, SIGINT, SIGTERM): Hält etwas, endet
+ *   nichts, und die Antwort nennt den Grund. Ein zweites Strg+C oder Signal binnen `FORCE_WITHIN_MS` beendet ihn
+ *   trotzdem (A25); `minimap stop` setzt nie etwas durch.
+ * - **Niemand mehr da** (die Eingabe endet mit CLI und Terminal, oder SIGHUP): Er endet, sobald ihn nichts mehr hält
+ *   (E263), und sieht dafür regelmäßig nach.
  *
  * Signale meldet er erst an, wenn Electron bereit ist, denn dessen eigene Handler verdrängten sie. Davor beendet ein
  * Signal den Prozess, solange Electron noch keine Handler hat und die Tür noch keine Datei; danach meldet Electron
- * `before-quit`. Dieses fremde Beenden kommt über `quitAsked` herein, auch später noch, etwa beim Abmelden. Öffnet die
- * Tür noch oder läuft etwas, gilt es wie ein Signal, statt durchzugehen oder niemanden zu fragen.
- *
- * Was das zweite Strg+C tut und was den Kern hält, sagt agenten-zugriff/33.
+ * `before-quit`. Eine Lücke bleibt: Kommt dasselbe Signal kurz vor „bereit“ zweimal in wenigen Millisekunden, endet der
+ * Prozess hart und lässt die Datei liegen; es läuft dann noch nichts, die CLI meldet `app-not-running`, und der nächste
+ * Start schreibt sie neu. Das fremde Beenden kommt über `quitAsked` herein, auch später noch, etwa beim Abmelden. Öffnet die
+ * Tür noch oder läuft etwas, gilt es wie eine Bitte, statt durchzugehen oder niemanden zu fragen; durchsetzen kann es
+ * nichts.
  */
 import type { AgentDoorState } from '../../shared/agent-api/door-state'
 import { CORE_STOP_LINE, coreEventLine, type CoreEvent } from '../../shared/agent-api/core-events'
+import type { CoreHeldReason } from '../../shared/agent-api/own-commands'
 import type { AppIpcEvent } from '../ipc/sender'
 import type { AppShell } from '../ports/app-shell'
 import type { CoreChannel } from '../ports/core-channel'
@@ -27,70 +33,140 @@ import type { AppParts } from './app-parts'
 import { compose } from './compose'
 import type { RunningCore } from './serve-run'
 
-/** So oft sieht der Kern ohne CLI nach, ob noch etwas läuft. */
+/** So oft sieht der Kern ohne CLI nach, ob ihn noch etwas hält. */
 const END_AGAIN_MS = 1_000
+/** So kurz nach dem ersten setzt ein zweites Strg+C das Ende durch (A25). */
+export const FORCE_WITHIN_MS = 5_000
+/** So lange wartet das Ende nach `minimap stop` höchstens, bis der Fragende die Antwort hat. */
+const ANSWERED_WITHIN_MS = 1_000
+
+/** Zählt Strg+C und Signale: `true`, wenn dieses kurz genug auf das vorige folgt. */
+function presses(): () => boolean {
+  let last: number | undefined
+  return () => {
+    const now = performance.now()
+    const again = last !== undefined && now - last <= FORCE_WITHIN_MS
+    last = now
+    return again
+  }
+}
 
 export function serveCore(parts: AppParts, shell: AppShell<AppIpcEvent>, channel: CoreChannel): Disposable {
   let door: AgentDoorState = { state: 'opening' }
   let core: RunningCore | undefined
-  /** Jemand bat um das Ende: ein Versuch, sonst `busy`. */
-  let asked = false
-  /** Niemand hält den Kern mehr offen: Er endet, sobald nichts mehr läuft. */
+  /** Was schon vor „bereit“ verlangt wurde: eine Bitte, oder sie wurde durchgesetzt. */
+  let early: 'asked' | 'forced' | undefined
+  /** Niemand hält den Kern mehr offen: Er endet, sobald ihn nichts mehr hält. */
   let leaving = false
   /** Die CLI ist fort und hört nichts mehr. */
   let alone = false
   let announced = false
+  let ending = false
   let again: ReturnType<typeof setTimeout> | undefined
+  /** Die laufende Prüfung; wer dazukommt, bekommt dieselbe Antwort. */
+  let checking: Promise<CoreHeldReason | undefined> | undefined
+  const forces = presses()
 
-  const starting = (): boolean => !core || door.state === 'opening'
+  /** Der Kern, sobald der Start durch und die Tür offen oder zu ist: Vorher bliebe ihre Datei liegen. */
+  const started = (): RunningCore | undefined => (door.state === 'opening' ? undefined : core)
   function say(event: CoreEvent): void {
     if (!alone) channel.say(coreEventLine(event))
   }
-
-  /** Erst nach dem Start: Endete er, während die Tür noch öffnet, bliebe ihre Datei liegen. */
-  function settle(): void {
-    if (!core || door.state === 'opening') return
-    if (!announced) {
-      announced = true
-      if (door.state === 'closed') leaving = true
-      say(
-        door.state === 'closed'
-          ? { event: 'closed', reason: door.reason }
-          : { event: 'ready', server: core.serverOn ? 'on' : 'off' }
-      )
-    }
-    if (!asked && !leaving) return
-    // Ein Versuch ist damit getan; hält Electron das Beenden noch auf, zählt ein weiteres Strg+C neu.
-    const answer = asked
-    asked = false
+  function end(running: RunningCore): void {
+    if (ending) return
+    ending = true
     clearTimeout(again)
-    if (core.stop()) return
-    if (answer) say({ event: 'busy' })
-    if (leaving) again = setTimeout(settle, END_AGAIN_MS)
+    running.end(() => {
+      // Electron brach es ab: Alles gilt wie vorher, auch was ihn hält. Ohne CLI versucht er es weiter.
+      ending = false
+      if (leaving) again = setTimeout(() => void leaveWhenFree(running), END_AGAIN_MS)
+    })
   }
-  function stop(): void {
-    asked = true
-    settle()
+  /** Was den Kern hält; dieselbe Prüfung für jeden Weg. */
+  async function heldBy({ held }: RunningCore): Promise<CoreHeldReason | undefined> {
+    checking ??= held.by().finally(() => (checking = undefined))
+    // Während die Prüfung wartete, kann etwas begonnen haben.
+    return (await checking) ?? held.now()
+  }
+
+  /** Eine Bitte um das Ende: ein Versuch, sonst `busy` mit dem Grund. */
+  async function ask(): Promise<void> {
+    const running = started()
+    if (!running) return void (early ??= 'asked')
+    if (ending) return
+    const reason = await heldBy(running)
+    if (ending) return
+    if (reason) say({ event: 'busy', reason })
+    else end(running)
+  }
+  /** Strg+C an der CLI oder ein Signal an den Kern. */
+  function press(): void {
+    if (!forces()) return void ask()
+    const running = started()
+    if (running) end(running)
+    else early = 'forced'
+  }
+  /** Niemand ist mehr da: Er versucht es, bis ihn nichts mehr hält. */
+  async function leaveWhenFree(running: RunningCore): Promise<void> {
+    clearTimeout(again)
+    // Erst, was ohne Warten feststeht, dann der vorhandene Stand der Sessions. Nur wenn auch der nichts nennt, liest die
+    // Prüfung alles neu: Beendet wird nie auf einem alten Stand.
+    const { held } = running
+    const reason = held.now() ?? (await held.by({ fresh: false })) ?? (await heldBy(running))
+    if (ending) return
+    if (reason) again = setTimeout(() => void leaveWhenFree(running), END_AGAIN_MS)
+    else end(running)
   }
   function leave(): void {
     if (leaving) return
     leaving = true
-    settle()
+    const running = started()
+    if (running) void leaveWhenFree(running)
   }
 
-  channel.onLine((line) => line === CORE_STOP_LINE && stop())
+  /** Der Start ist durch, und die Tür ist offen oder bleibt zu: Das hört die CLI einmal; dann gilt, was vorher kam. */
+  function settle(): void {
+    const running = started()
+    if (!running || announced) return
+    announced = true
+    if (door.state === 'closed') say({ event: 'closed', reason: door.reason })
+    else say({ event: 'ready', server: running.serverOn ? 'on' : 'off' })
+    if (early === 'forced') return end(running)
+    if (early) void ask()
+    if (door.state === 'closed') leaving = true
+    if (leaving) void leaveWhenFree(running)
+  }
+
+  channel.onLine((line) => line === CORE_STOP_LINE && press())
   channel.onEnd(() => {
     alone = true
     leave()
   })
-  void shell.whenReady().then(() => channel.onSignal((signal) => (signal === 'stop' ? stop() : leave())))
+  void shell.whenReady().then(() => channel.onSignal((signal) => (signal === 'stop' ? press() : leave())))
   return compose(parts, shell, {
     quitAsked({ quiet, visible }) {
-      if (!starting() && (quiet || visible)) return false
+      if (started() && (quiet || visible)) return false
       // Erst nach dem Ereignis: Ein `app.quit()` noch darin überginge Electron, sobald es angehalten ist.
-      setTimeout(stop, 0)
+      setTimeout(() => void ask(), 0)
       return true
     },
+    async stopAsked(gone) {
+      const running = started()
+      if (!running) return { reason: 'start-pending' }
+      const reason = ending ? undefined : await heldBy(running)
+      if (reason && !ending) return { reason }
+      // Beginnt in diesem Augenblick noch etwas, läuft er weiter; der Befehl merkt es daran, dass die Tür offen bleibt.
+      const answered = (): void => {
+        clearTimeout(waiting)
+        if (!ending && !running.held.now()) end(running)
+      }
+      const waiting = setTimeout(answered, ANSWERED_WITHIN_MS)
+      // Schon fort, bevor er eine Antwort hat: Dann gilt die Bitte nicht mehr.
+      if (gone?.aborted) clearTimeout(waiting)
+      gone?.addEventListener('abort', answered, { once: true })
+      return { ok: true }
+    },
+    isReady: () => announced,
     doorChanged(state) {
       door = state
       settle()

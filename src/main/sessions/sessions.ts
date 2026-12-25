@@ -356,11 +356,11 @@ export function createSessions({
     )
   }
 
-  /** Die Sessions aller offenen Umgebungs-Fenster. */
-  async function openWindowSessions(): Promise<Session[]> {
+  /** Die Sessions aller offenen Umgebungs-Fenster; ohne `fresh` aus dem vorhandenen Inventar. */
+  async function openWindowSessions({ fresh = true }: { fresh?: boolean } = {}): Promise<Session[]> {
     const windows = registry.environmentPages()
     if (!windows.length) return []
-    const read = await readings(sessionList.fresh)
+    const read = await readings(fresh ? sessionList.fresh : sessionList.read)
     const lists = windows.map(({ environment }) => listedSessions(environment.path, ...read))
     return (await Promise.all(lists)).flat()
   }
@@ -398,9 +398,7 @@ export function createSessions({
   }
 
   /** Kennt die App den Status der Sessions schon? Vor der ersten gelungenen Abfrage gilt keine als lebend. */
-  function statusKnown(): boolean {
-    return activity?.known() ?? false
-  }
+  const statusKnown = (): boolean => activity?.known() ?? false
 
   // Ohne Vergleich: Jeder gelesene Stand geht an alle offenen Fenster (sessions/49).
   // `follow` schiebt bei neuen Änderungen nicht auf, liest nie zweimal zugleich
@@ -563,6 +561,10 @@ export function createSessions({
     pushNow,
     onListed,
     statusKnown,
+    /** Was über den Status nicht bekannt ist; `undefined`: Noch fragte niemand. */
+    statusGaps: () => activity?.gaps(),
+    /** Fragt Minimap überhaupt nach dem Status? Ohne einen freigegebenen Agenten mit Sessions nicht. */
+    asksStatus: enabled,
     watchNative: sessionSource.watchNative
   }
 }

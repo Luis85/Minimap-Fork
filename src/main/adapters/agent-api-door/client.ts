@@ -12,6 +12,7 @@
  * Ein Strom (`subscribe`, agenten-zugriff/38) liest Zeile für Zeile, und die nächste erst, wenn der Aufrufer sie holt: So
  * reicht sein Tempo bis in die App.
  */
+import { readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { connect, type Socket } from 'node:net'
 import { homedir } from 'node:os'
@@ -22,7 +23,11 @@ import { AGENT_DOOR_FILE, AGENT_DOOR_MAX_LINE, doorStreamGoesOn } from '../../..
 import type { AgentDoorClient, AgentDoorStreamed, AgentDoorStreams } from '../../ports/agent-api-door'
 import type { PlatformId } from '../../ports/host-platform'
 
-const doorFileSchema = v.object({ address: v.pipe(v.string(), v.nonEmpty(), v.maxLength(1024)) })
+const doorFileSchema = v.object({
+  address: v.pipe(v.string(), v.nonEmpty(), v.maxLength(1024)),
+  /** Steht nur da, wenn der Kern kein Fenster öffnen kann. */
+  windows: v.optional(v.literal('none'))
+})
 
 /** Der Ordner der Profile, unter dem Electron `userData` anlegt; `undefined`, wenn er nicht bestimmbar ist. */
 function profileFolder(system: PlatformId, env: Readonly<Record<string, string | undefined>>): string | undefined {
@@ -39,13 +44,30 @@ export function defaultDoorFile(system: PlatformId, env: Readonly<Record<string,
   return base === undefined ? undefined : join(base, 'Minimap', ...AGENT_DOOR_FILE)
 }
 
+function doorFileOf(text: string): v.InferOutput<typeof doorFileSchema> | undefined {
+  try {
+    const read = v.safeParse(doorFileSchema, JSON.parse(text))
+    return read.success ? read.output : undefined
+  } catch {
+    return undefined
+  }
+}
+
 /** Die Adresse aus der Datei der Tür, oder `undefined`. */
 export async function doorAddressOf(file: string): Promise<string | undefined> {
   const text = await readFile(file, 'utf8').catch(() => undefined)
-  if (text === undefined) return undefined
+  return text === undefined ? undefined : doorFileOf(text)?.address
+}
+
+/**
+ * Kann der Kern hinter dieser Datei Fenster öffnen? `undefined`: Seine Tür ist noch zu, denn es gibt keine lesbare Datei,
+ * oder sie blieb nach einem Absturz liegen (`lives` sagt, ob an der Adresse jemand lauscht). Synchron, für einen zweiten
+ * Start der App, bevor Electron die Anzeige öffnet (`second-start.ts`).
+ */
+export function coreWindows(file: string, lives: (address: string) => boolean): 'any' | 'none' | undefined {
   try {
-    const read = v.safeParse(doorFileSchema, JSON.parse(text))
-    return read.success ? read.output.address : undefined
+    const read = doorFileOf(readFileSync(file, 'utf8'))
+    return read && lives(read.address) ? (read.windows ?? 'any') : undefined
   } catch {
     return undefined
   }

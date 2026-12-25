@@ -49,6 +49,8 @@ interface ReadyParts {
   quitting: { isQuitting(): boolean }
   /** Der Kern ohne Fenster (`minimap serve`): meldet „bereit“, statt Tray und Startfenster zu öffnen. */
   served?: () => void
+  /** Ebenso: gleich vor dem Fenster zu `activate`; `false` öffnet keins. */
+  activating?: () => boolean
 }
 
 /** Startet nach „bereit“; das App-Menü geht an `menuReady`, sobald es steht. */
@@ -99,7 +101,8 @@ export function startWhenReady(
       // Erst nach „bereit“: Wer die App über das Dock aktiviert (macOS), bekommt die Startseite
       // oder, sind alle Fenster verborgen, das zuletzt benutzte (app-rahmen/79).
       ready.on('activate', () => {
-        if (!quitting.isQuitting()) showOnActivate(windows, registry.pages().length)
+        if (quitting.isQuitting() || ready.activating?.() === false) return
+        showOnActivate(windows, registry.pages().length)
       })
     })
     .catch((error: unknown) => failStart(error, ready.failure, shell))

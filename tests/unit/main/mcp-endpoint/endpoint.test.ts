@@ -212,6 +212,16 @@ describe('Token des Rechners', () => {
     expect(tokenFile.content).toMatch(/^mm_/)
   })
 
+  it('nimmt auch für eine nicht lesbare Datei einen neuen Token', async () => {
+    const tokenFile = memoryTokenFile(VALID)
+    tokenFile.failReads = true
+    const { endpoint } = setup({ tokenFile })
+    await endpoint.prepare()
+    expect(tokenFile.writes).toHaveLength(1)
+    expect(tokenFile.content).toMatch(/^mm_/)
+    expect(tokenFile.content).not.toBe(VALID)
+  })
+
   it('„Token erneuern“ schreibt einen neuen, trennt alle Verbindungen, und der alte bekommt 401', async () => {
     const tokenFile = memoryTokenFile(VALID)
     const { endpoint, http } = setup({ tokenFile })

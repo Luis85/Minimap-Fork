@@ -8,6 +8,10 @@
  *   Umgebung der CLI (`MINIMAP_AGENT_TOKEN`, `MINIMAP_CLIENT_TOKEN`); `folder` ist `--folder` oder der Arbeitsordner.
  *   Er ändert die Umgebung des Aufrufers nicht: Die kommt aus dem Token (Ticket 15).
  * - **Liste:** `{ apiVersion, list, tokens }` fragt, welche Operationen der Aufrufer sieht (`./door-list.ts`).
+ * - **Eigene Rahmen** (ADR 0059) stehen neben dem Katalog, gehen nicht durch das Tor und gibt es nur hier, nie über MCP
+ *   oder HTTP. Ihr Schlüssel entscheidet: Passt der Rest nicht dazu, ist der Rahmen `invalid-input`, nie ein Aufruf.
+ *   `{ apiVersion, stop: {} }` bittet einen Kern aus `minimap serve` um sein Ende (agenten-zugriff/33); die Antwort ist
+ *   `{ stopping: true }` oder ein Grund aus `StopRefusal` (`./own-commands.ts`).
  * - **Antwort:** die Hülle `{ apiVersion, ok, result | reason, detail? }` wie auf der CLI und im MCP-Gesicht, dazu die
  *   Textfassung (`text`) und, ab Ticket 09, Bilder (`images`). `--json` gibt nur die Hülle aus.
  * - **Strom:** Auf eine Anfrage nach einem Strom (agenten-zugriff/38) folgen mehrere solche Hüllen. `result` ist
@@ -16,6 +20,7 @@
  * - **Fassung:** Eine andere Hauptnummer ergibt `api-version-mismatch`, bevor der Rest des Rahmens zählt.
  */
 import * as v from 'valibot'
+import { isRecord } from '../util/as-object'
 import { AGENT_API_VERSION, type AgentApiReason } from './define-operation'
 import { agentApiReply, type AgentApiAnswer } from './mcp-face'
 import { readRefusalDetail, refusalFields, type RefusalDetail } from './refusal-detail'
@@ -56,6 +61,9 @@ const doorListSchema = v.object({
   tokens: v.optional(v.object({ agent: token, client: token }), {})
 })
 
+/** `minimap stop`: streng, ohne `id`, Tokens oder Ordner. */
+const doorStopSchema = v.strictObject({ apiVersion: v.string(), stop: v.strictObject({}) })
+
 /** Nur die Fassung: Sie wird vor dem Rest gelesen. */
 const versionOnly = v.object({ apiVersion: v.string() })
 
@@ -64,10 +72,14 @@ type FrameReason = Extract<AgentApiReason, 'api-version-mismatch' | 'invalid-inp
 /** Die Anfrage, `api-version-mismatch` bei anderer Hauptnummer, sonst `invalid-input`. */
 export function readDoorRequest(
   frame: unknown
-): DoorRequest | v.InferOutput<typeof doorListSchema> | { reason: FrameReason } {
+): DoorRequest | v.InferOutput<typeof doorListSchema> | v.InferOutput<typeof doorStopSchema> | { reason: FrameReason } {
   const version = v.safeParse(versionOnly, frame)
   if (!version.success) return { reason: 'invalid-input' }
   if (!sameMajor(version.output.apiVersion)) return { reason: 'api-version-mismatch' }
+  if (isRecord(frame) && 'stop' in frame) {
+    const stop = v.safeParse(doorStopSchema, frame)
+    return stop.success ? stop.output : { reason: 'invalid-input' }
+  }
   const list = v.safeParse(doorListSchema, frame)
   if (list.success) return list.output
   const request = v.safeParse(doorRequestSchema, frame)
@@ -172,6 +184,12 @@ export function answerOfDoorReply(reply: DoorReply): AgentApiAnswer {
     ...(reply.images && { images: reply.images })
   }
 }
+
+/** Die Bitte von `minimap stop`. */
+export const doorStopRequest = (): object => ({ apiVersion: AGENT_API_VERSION, stop: {} })
+
+/** Die Antwort auf `stop`, wenn der Kern endet. */
+export const doorStopping = (): DoorReply => doorReplyOf({ ok: true, value: { stopping: true } })
 
 /** Die Anfrage der CLI an die Tür. */
 export function doorRequest(parts: {

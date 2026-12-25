@@ -27,12 +27,16 @@ async function askNatively(contents: WindowConnection, dialog: Pick<DialogHost, 
   return response === 0
 }
 
+/** So lange hat eine Seite, um zu sagen, ob sie Ungespeichertes hat; niemand muss dafür etwas lesen. */
+export const UNSAVED_WITHIN_MS = 2_000
+
 /**
  * Die Rückfrage vor dem Schließen mit ihren offenen Fragen: ein Zustand für alle Fenster, im Zusammenbau gebaut
  * (architecture/94). Ein Fenster, das schließt, abstürzt oder neu lädt, hat nichts mehr zu verlieren.
  */
 export function createLeave(discard?: (root: AbsolutePath, draft: DraftReference) => void) {
   const questions = windowQuestions<boolean | DraftReference[]>(true)
+  const unsavedQuestions = windowQuestions<boolean | 'unknown'>(false)
   const pending = new Map<ConnectionId, DraftReference[]>()
   const approvals = new Map<ConnectionId, { requestId: number; transition: symbol; valid: boolean }>()
 
@@ -70,7 +74,30 @@ export function createLeave(discard?: (root: AbsolutePath, draft: DraftReference
       })
   }
 
+  /**
+   * Hat eine der Seiten Ungespeichertes, auch hinter einem Fenster im Tray? Der Nutzer sieht davon nichts. Eine
+   * geschlossene oder abgestürzte Seite hat nichts mehr zu verlieren. `unknown`: Eine antwortet nicht, oder sie lädt
+   * gerade; was sie vorher hatte, ist erst mit der neuen Seite weg.
+   */
+  async function hasUnsaved(pages: readonly WindowConnection[], scopeOf: ScopeOf): Promise<boolean | 'unknown'> {
+    const ask = (page: WindowConnection): Promise<boolean | 'unknown'> | 'unknown' =>
+      page.isLoading()
+        ? 'unknown'
+        : unsavedQuestions.ask(
+            page,
+            scopeOf,
+            (requestId) => publish(page, app.unsavedQuestion, requestId),
+            async () => 'unknown',
+            UNSAVED_WITHIN_MS
+          )
+    const answers = await Promise.all(pages.filter((page) => !page.isClosed() && !page.isCrashed()).map(ask))
+    return answers.includes(true) || (answers.includes('unknown') && 'unknown')
+  }
+
   return {
+    hasUnsaved,
+    /** Nur das Fenster, das gefragt wurde, antwortet. */
+    answerUnsaved: unsavedQuestions.answer,
     /** Erst nach allen Rückfragen (andere Fenster, Shells, Sessions) ist die Entscheidung endgültig. */
     closed(id: ConnectionId, root: AbsolutePath | undefined) {
       approvals.delete(id)

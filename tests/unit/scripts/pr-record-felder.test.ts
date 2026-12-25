@@ -220,7 +220,7 @@ const version = (line: string) => withHead(`${line}\nid: ${own.id}\n${coupled.tr
 const crlf = (text: string) => text.replaceAll('\n', '\r\n')
 const marked = { ...pull, body: `Text.\n\n<!-- minimap-pr: ${own.id} -->` }
 
-/** Jeder Aufruf, der schreiben kann, und ob er wegen der gesperrten Akte scheitert. */
+/** Jeder Aufruf, der schreiben kann, und ob er wegen der gesperrten Akte scheitert; `--migrate` nur an einer beschädigten. */
 const attempts: [string, string[], unknown, boolean][] = [
   ['--set', set('--stage', 'design'), '', true],
   ['--sync mit Markierung', ['--sync'], marked, true],
@@ -288,8 +288,14 @@ describe('Akten, die nur Minimap schreibt oder die niemand lesen kann', () => {
     ['leere Datei', '']
   ])('bleiben Zeichen für Zeichen: %s', (_name, text) => {
     // Nennt der Kopf den Branch nicht lesbar, weiß `--new` von nichts; es legt immer an.
-    const readable = parseSafe(text)?.['branch'] === 'zweig'
-    expect(broken(text, readable ? attempts : attempts.filter(([name]) => !name.startsWith('--new')))).toEqual([])
+    const head = parseSafe(text)
+    const readable = head?.['branch'] === 'zweig'
+    const newer = [4, 7].some((known) => head?.['schema_version'] === known)
+    const calls = attempts.map(([name, args, input, fails]): (typeof attempts)[number] => [
+      ...([name, args, input] as const),
+      name === '--migrate' ? !newer : fails
+    ])
+    expect(broken(text, readable ? calls : calls.filter(([name]) => !name.startsWith('--new')))).toEqual([])
   })
 
   /** Der Kopf, wenn er fehlerfrei ist. */
