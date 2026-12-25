@@ -261,6 +261,13 @@ export const app = {
     })
   }),
   /**
+   * Der Kern aus `minimap serve` will wissen, ob das Fenster Ungespeichertes hat, bevor er endet (E263,
+   * agenten-zugriff/33). Anders als bei `leaveRequested` sieht der Nutzer nichts: Das Fenster fragt nicht, speichert
+   * nicht und antwortet gleich mit `answerUnsaved`. Ohne Antwort gilt es als möglich.
+   */
+  unsavedRequested: event('app.unsaved-requested', v.number(), { role: 'command' }),
+  answerUnsaved: message('app.answer-unsaved', { in: v.object({ requestId, unsaved: v.boolean() }) }),
+  /**
    * Vor dem Abschalten einer Kern-Erweiterung (erweiterungen/07, 08): Jedes Fenster eines Ordners schließt erst
    * ihre Felder, wie beim Schließen einer geänderten Datei, eines nach dem anderen; dann fragt das schaltende Fenster
    * nach ihrer laufenden Arbeit wie beim Beenden (`quitQuestion`). `true`: Sie darf aus. Ändert selbst nichts

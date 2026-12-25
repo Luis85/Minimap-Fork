@@ -67,6 +67,7 @@ export const useWhiteboardStore = defineStore('whiteboard', () => {
   }
 
   const drawingOf = (page: string): Drawing | undefined => drawings.get(page)
+  const anyDrawing = (matches: (drawing: Drawing) => boolean): boolean => [...drawings.values()].some(matches)
   const boardOf = (page: string): Board | undefined => drawings.get(page)?.board
 
   /** Die Zeichnung der Seite; hat sie noch keine, eine leere. */
@@ -121,6 +122,7 @@ export const useWhiteboardStore = defineStore('whiteboard', () => {
     returnFocus,
     drawingOf,
     drawingAt,
+    anyDrawing,
     boardOf,
     draw,
     today,

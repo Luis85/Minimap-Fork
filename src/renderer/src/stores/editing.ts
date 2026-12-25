@@ -56,17 +56,20 @@ export const useEditingStore = defineStore('editing', () => {
   let askCount = 0
   /** Weitere Ansichten, die vor dem Schließen gefragt werden, etwa eine Canvas (`terminals.registerLeaveGuard`). */
   type LeaveCheck = (revoke: () => void, acknowledge: () => void) => Promise<boolean>
-  const leaveChecks = new Set<LeaveCheck>()
+  const leaveChecks = new Map<LeaveCheck, () => boolean>()
 
-  /** Fragt `check` vor dem Schließen des Fensters und dem Beenden, vor den Dateien im Editor. */
-  function addLeaveCheck(check: LeaveCheck): () => void {
-    leaveChecks.add(check)
+  /**
+   * Fragt `check` vor dem Schließen des Fensters und dem Beenden, vor den Dateien im Editor. `unsaved` sagt ohne Frage
+   * und ohne etwas zu sichern, ob jetzt etwas verloren ginge.
+   */
+  function addLeaveCheck(check: LeaveCheck, unsaved: () => boolean): () => void {
+    leaveChecks.set(check, unsaved)
     return () => leaveChecks.delete(check)
   }
 
   /** Fenster schließen, App beenden: erst die weiteren Ansichten, dann die Dateien im Editor. */
   async function confirmWindowLeave(drafts: DraftReference[], revoke: () => void, requestId: number): Promise<boolean> {
-    for (const check of leaveChecks)
+    for (const check of leaveChecks.keys())
       if (!(await check(revoke, () => api.app.checkingLeave({ requestId })))) return false
     return confirmLeave('all', drafts)
   }
@@ -151,6 +154,9 @@ export const useEditingStore = defineStore('editing', () => {
     })
   }
 
+  /** Ob das Fenster irgendwo Ungespeichertes hat, auch in den weiteren Ansichten. */
+  const windowUnsaved = (): boolean => hasUnsaved() || [...leaveChecks.values()].some((unsaved) => unsaved())
+
   /** Die Wächter der Felder mit ungespeicherten Änderungen; was ein abgehängtes Feld nicht mehr hält, nicht. */
   function dirtyIn(panes: PaneScope): { pane: PaneId; guard: EditGuard }[] {
     parked.prune()
@@ -226,6 +232,7 @@ export const useEditingStore = defineStore('editing', () => {
 
   /** Hört auf den Hauptprozess, solange das Fenster offen ist. */
   const follow = followOnce(() => [
+    api.app.onUnsavedRequested((requestId) => api.app.answerUnsaved({ requestId, unsaved: windowUnsaved() })),
     // Fenster schließen und App beenden: Der Hauptprozess wartet auf die Antwort.
     api.app.onLeaveRequested((requestId) => {
       const drafts: DraftReference[] = []
