@@ -7,6 +7,9 @@
  * - **Flags:** je Feld der Eingabe ein Flag in Kebab-Schreibweise (`windowId` → `--window-id`), Art aus dem
  *   JSON-Schema: Text, Zahl, ganze Zahl, Schalter ohne Wert; alles andere als JSON-Text. Dazu die festen Flags
  *   `--json`, `--folder`, `--out` und `--help`; kein Feld darf so heißen.
+ * - **JSON-Argument:** Statt der Flags nimmt jeder Befehl die ganze Eingabe als ein JSON-Objekt nach dem Verb
+ *   (`minimap ecs list '{"version":1}'`): dieselben Felder, dasselbe Schema, danach derselbe Weg. Beides zugleich ist
+ *   `invalid-input`.
  * - **Bild** (agenten-zugriff/09): Eine Operation mit Bild (`image: true`) verlangt `--out <datei>|-`, eine ohne nimmt
  *   es nicht an; beides ist `invalid-input` vor jeder Frage an die App. Geschrieben wird in `minimap-cli.ts`.
  * - **Ausgabe:** `--json` gibt eine Zeile `{ apiVersion, ok, result | reason }` auf stdout; ohne die Textfassung auf
@@ -87,6 +90,8 @@ type CliRequest =
 interface Scanned {
   words: string[]
   options: Map<string, string | true>
+  /** Die ganze Eingabe als JSON-Objekt nach Bereich und Verb. */
+  body?: string
   broken: boolean
 }
 
@@ -110,7 +115,9 @@ function scan(argv: readonly string[], booleans: (name: string) => boolean): Sca
     const argument = argv[at] ?? ''
     if (!argument.startsWith('--')) {
       if (argument === '-h') scanned.options.set('help', true)
-      else scanned.words.push(argument)
+      else if (scanned.words.length === 2 && scanned.body === undefined && argument.startsWith('{')) {
+        scanned.body = argument
+      } else scanned.words.push(argument)
       at += 1
       continue
     }
@@ -156,16 +163,34 @@ function valueOf(flag: CliFlag, raw: string | true): unknown {
   return raw === true ? undefined : TEXT_VALUES[flag.kind](raw)
 }
 
-function inputOf(command: CliCommand, options: Map<string, string | true>): Record<string, unknown> | undefined {
+/** Die Eingabe aus den Flags, oder `undefined`, wenn eines fremd ist oder sein Wert nicht passt. */
+function flagInputOf(
+  command: CliCommand,
+  flags: readonly (readonly [string, string | true])[]
+): Record<string, unknown> | undefined {
   const input: Record<string, unknown> = {}
-  for (const [name, raw] of options) {
-    if ((CLI_FIXED_FLAGS as readonly string[]).includes(name)) continue
+  for (const [name, raw] of flags) {
     const flag = command.flags.find((candidate) => candidate.name === name)
     const value = flag && valueOf(flag, raw)
     if (!flag || value === undefined) return undefined
     input[flag.key] = value
   }
-  return v.safeParse(command.operation.input, input).success ? input : undefined
+  return input
+}
+
+/** Die Eingabe aus dem JSON-Objekt; ein Feld, das es als Flag nicht gibt, passt auch hier nicht. */
+function jsonInputOf(command: CliCommand, body: string): Record<string, unknown> | undefined {
+  const input = jsonOf(body)
+  const known = (key: string) => command.flags.some((flag) => flag.key === key)
+  return isRecord(input) && Object.keys(input).every(known) ? input : undefined
+}
+
+/** Die Eingabe eines Befehls aus den Flags oder dem JSON-Objekt, nie aus beiden, geprüft nach dem Schema. */
+function inputOf(command: CliCommand, { options, body }: Scanned): Record<string, unknown> | undefined {
+  const flags = [...options].filter(([name]) => !(CLI_FIXED_FLAGS as readonly string[]).includes(name))
+  if (body !== undefined && flags.length > 0) return undefined
+  const input = body === undefined ? flagInputOf(command, flags) : jsonInputOf(command, body)
+  return input && v.safeParse(command.operation.input, input).success ? input : undefined
 }
 
 const textOption = (raw: string | true | undefined): string | undefined => (typeof raw === 'string' ? raw : undefined)
@@ -184,12 +209,13 @@ export function parseCli(catalog: OperationCatalog, argv: readonly string[]): Cl
   const guess = bare.map((_word, at) => find(bare.slice(at, at + 2))).find((command) => command !== undefined)
   const booleans = (name: string) =>
     SWITCHES.has(name) || guess?.flags.some((flag) => flag.name === name && flag.kind === 'boolean') === true
-  const { words, options, broken } = scan(argv, booleans)
+  const scanned = scan(argv, booleans)
+  const { words, options, broken } = scanned
   const json = options.get('json') === true
   const command = find(words)
   if (options.get('help') === true || words.length === 0) return command ? { kind: 'help', command } : { kind: 'help' }
   if (!command || words.length > 2) return { kind: 'refused', reason: 'unknown-operation', json }
-  const input = broken || (options.has('json') && !json) ? undefined : inputOf(command, options)
+  const input = broken || (options.has('json') && !json) ? undefined : inputOf(command, scanned)
   const folder = textOption(options.get('folder'))
   const out = textOption(options.get('out'))
   const image = command.operation.image === true

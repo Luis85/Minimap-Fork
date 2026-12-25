@@ -67,7 +67,17 @@ describe('Schalter des Servers minimap am MCP-Endpunkt (agenten-zugriff/14)', ()
     expect(admit()).toMatchObject({ server: 'minimap' })
     expect(endpoint.monitor().servers.minimap).toMatchObject({
       mounted: true,
-      tools: ['view_windows', 'view_show', 'view_capture', 'ecs_list', 'ecs_inspect', 'ecs_edit', 'ecs_simulate']
+      tools: [
+        'view_windows',
+        'view_show',
+        'view_capture',
+        'ecs_list',
+        'ecs_inspect',
+        'ecs_edit',
+        'ecs_simulate',
+        'ecs_explain',
+        'ecs_replay'
+      ]
     })
   })
 

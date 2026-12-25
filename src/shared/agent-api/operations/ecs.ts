@@ -3,7 +3,8 @@
  * und isolierte Simulation. Rein.
  *
  * - **Eine Fachlogik:** `ecs.list`, `ecs.simulate` und der öffentliche Teil von `ecs.inspect` nehmen Schemas und
- *   Auswerter aus `src/shared/studio/ecs-operations.ts`; der Studio-MCP-Server und `minimap ecs` rufen dieselben.
+ *   Auswerter aus `src/shared/studio/ecs-operations.ts`; der Studio-MCP-Server ruft dieselben. `ecs.explain` und
+ *   `ecs.replay` stehen in `./ecs-decision.ts`.
  * - **Fassung:** Eingaben nehmen `version: 1`, jede Ausgabe nennt sie. Eine andere Fassung ist `invalid-input`.
  * - **Rechte:** Das Produktmodell der Umgebung verlangt „Sehen“, seine Änderung „Steuern“. Keine Operation erteilt
  *   einen Zugriff oder aktiviert eine Regel.
