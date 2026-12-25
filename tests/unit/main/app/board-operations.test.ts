@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { workflow } from '@src/shared/contract/workflow'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
+import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import { boardGate } from '@tests/support/board-gate'
 
 const READY = '.scratch/terminal/issues/04-grundlage.md'
@@ -22,7 +23,9 @@ beforeEach(async () => {
 })
 afterEach(() => rm(temp, { recursive: true, force: true }))
 
-const setup = () => boardGate(environment, { files: environmentFiles })
+const setup = (files: EnvironmentFiles = environmentFiles) => boardGate(environment, { files })
+/** Der Stand einer Datei, auch einer, die das Board nicht nennt. */
+const revisionIn = async (path: string) => environmentFiles.hash.sha256OfText(await text(path))
 const text = (path: string) => readFile(join(environment, path), 'utf8')
 async function put(path: string, content: string): Promise<void> {
   await mkdir(dirname(join(environment, path)), { recursive: true })
@@ -53,5 +56,82 @@ describe('fremder Text in einem neuen Ticket (BOARD67-2)', () => {
     expect(await ask('board.create-ticket', input)).toMatchObject({ ok: true, value: { number: '13' } })
     const made = (await show({ feature: 'terminal' })).tickets.find(({ ticket }) => ticket.includes('/13-'))
     expect(made).toMatchObject({ status: 'needs-triage', blockedBy: [], type: 'task', column: 'inbox' })
+  })
+})
+
+describe('nur Tickets des Boards, und wontfix nimmt nur ein Mensch zurück (BOARD67-3)', () => {
+  const DECLINED = '# 04: Weg\n\n**Status:** wontfix\n'
+
+  it.each(['.scratch/ideen/issues/04-weg.md', '.scratch/.weg/issues/04-weg.md'])(
+    '%s steht nicht auf dem Board: not-found, die Datei bleibt',
+    async (path) => {
+      await put(path, DECLINED)
+      const { ask } = setup()
+      const at = { ticket: path, revision: await revisionIn(path) }
+      for (const to of [{ status: 'ready-for-agent' }, { column: 'build' }])
+        expect(await ask('board.move-ticket', { ...at, ...to }), JSON.stringify(to)).toEqual({ reason: 'not-found' })
+      expect(await text(path)).toBe(DECLINED)
+    }
+  )
+
+  it('das 2001. Ticket eines Features ist not-found', async () => {
+    const folder = '.scratch/voll/issues'
+    await mkdir(join(environment, folder), { recursive: true })
+    const names = Array.from({ length: 2_001 }, (_, at) => `${10_000 + at}-t.md`)
+    for (let at = 0; at < names.length; at += 100)
+      await Promise.all(
+        names.slice(at, at + 100).map((name) => writeFile(join(environment, folder, name), '**Status:** wontfix\n'))
+      )
+    const { ask } = setup()
+    const move = async (path: string) =>
+      ask('board.move-ticket', { ticket: path, revision: await revisionIn(path), status: 'ready-for-agent' })
+    expect(await move(`${folder}/12000-t.md`)).toEqual({ reason: 'not-found' })
+    expect(await move(`${folder}/11999-t.md`)).toEqual({ reason: 'ticket-closed' })
+    expect(await text(`${folder}/12000-t.md`)).toBe('**Status:** wontfix\n')
+  })
+
+  it('eine andere Schreibweise ist not-found, auch wo das Dateisystem Groß und klein nicht trennt', async () => {
+    await put(READY, DECLINED)
+    /** Jeder Eintrag unter seinem Namen in Kleinschreibung, wie unter macOS und Windows. */
+    const caseless = new Proxy(environmentFiles, {
+      get(target, name) {
+        const member: unknown = Reflect.get(target, name)
+        if (typeof member !== 'function') return member
+        return (root: unknown, entry: unknown, ...rest: unknown[]) =>
+          Reflect.apply(member, target, [root, typeof entry === 'string' ? entry.toLowerCase() : entry, ...rest])
+      }
+    })
+    const { ask } = setup(caseless)
+    const revision = await revisionIn(READY)
+    for (const ticket of [READY.replace('terminal', 'Terminal'), READY.replace('issues/04-g', 'issues/04-G')])
+      expect(await ask('board.move-ticket', { ticket, revision, status: 'needs-info' }), ticket).toEqual({
+        reason: 'not-found'
+      })
+    expect(await ask('board.move-ticket', { ticket: READY, revision, status: 'needs-info' })).toEqual({
+      reason: 'ticket-closed'
+    })
+    expect(await text(READY)).toBe(DECLINED)
+  })
+
+  /** Der Datei-Port; `between` läuft zwischen dem Lesen des Boards und dem Schreiben. */
+  const racing = (between: () => Promise<void>): EnvironmentFiles => ({
+    ...environmentFiles,
+    update: (async (...args: Parameters<EnvironmentFiles['update']>) => {
+      await between()
+      return environmentFiles.update(...args)
+    }) as EnvironmentFiles['update']
+  })
+
+  it('setzt ein Mensch wontfix zwischen Lesen und Schreiben, bleibt es, auch wenn der Stand wieder passt', async () => {
+    const open = await text(READY)
+    const revision = await revisionIn(READY)
+    const { ask } = setup(racing(() => put(READY, DECLINED)))
+    const to = { ticket: READY, status: 'ready-for-human' }
+    expect(await ask('board.move-ticket', { ...to, revision })).toEqual({ reason: 'revision-changed' })
+    const declined = await revisionIn(READY)
+    // Beim Lesen des Boards offen, beim Schreiben wieder in dem abgelehnten Stand, den der Aufrufer nennt.
+    await put(READY, open)
+    expect(await ask('board.move-ticket', { ...to, revision: declined })).toEqual({ reason: 'ticket-closed' })
+    expect(await text(READY)).toBe(DECLINED)
   })
 })

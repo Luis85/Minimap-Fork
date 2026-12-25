@@ -5,6 +5,7 @@
  */
 import type { AbsolutePath } from '../../shared/brands'
 import { processLanguage } from '../../shared/i18n/current'
+import type { Ticket } from '../../shared/workflow/model'
 import { samePath, type PathPlatform } from '../../shared/path-containment'
 import type { BoardConfig } from '../ports/board-config'
 import type { BoardTickets } from '../ports/board-tickets'
@@ -63,8 +64,10 @@ export function createBoardTickets(parts: BoardTicketsParts): BoardTickets {
       refresh(environment)
       return result
     },
-    async update(environment, path, hash, change) {
-      const result = await updateTicket(await boardWriteOf(parts, known(environment)), path, hash, change)
+    async update(environment, path, hash, change, allowed) {
+      const write = await boardWriteOf(parts, known(environment))
+      const prepare = allowed && (async (ticket: Ticket) => allowed(ticket))
+      const result = await updateTicket(write, path, hash, change, prepare)
       refresh(environment)
       return result
     }

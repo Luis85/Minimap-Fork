@@ -8,6 +8,7 @@ import type { NewTicket } from '../../shared/workflow/apply-change'
 import type {
   BoardTicketChange,
   CreateResult,
+  Ticket,
   TicketWriteResult,
   WorkflowConfig,
   WorkflowSnapshot
@@ -29,11 +30,16 @@ export interface BoardTickets {
   config(environment: AbsolutePath): Promise<WorkflowConfig>
   /** Legt ein Ticket mit der nächsten freien Nummer an und frischt die Fenster der Umgebung auf. */
   create(environment: AbsolutePath, input: NewTicket): Promise<CreateResult>
-  /** Ändert ein Ticket, wenn die Datei noch den Stand `hash` hat, und frischt die Fenster der Umgebung auf. */
+  /**
+   * Ändert ein Ticket, wenn die Datei noch den Stand `hash` hat, und frischt die Fenster der Umgebung auf. Ob `path` auf
+   * dem Board steht, prüft es nicht. `allowed` sieht das Ticket, das gerade geändert wird, kurz vor dem Schreiben; mit
+   * `false` bleibt die Datei, wie sie ist, und das Ergebnis ist `refused` mit `gone`.
+   */
   update(
     environment: AbsolutePath,
     path: EntryPath,
     hash: string,
-    change: BoardTicketChange
+    change: BoardTicketChange,
+    allowed?: (ticket: Ticket) => boolean
   ): Promise<TicketWriteResult>
 }

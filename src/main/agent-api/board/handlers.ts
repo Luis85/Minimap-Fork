@@ -134,22 +134,27 @@ export function boardHandlers({ board }: BoardHandlerParts) {
     }
   }
   /**
-   * Ist es in genau diesem Stand abgelehnt (`wontfix`)? Das nimmt nur der Mensch zurück. Ändert es sich danach noch,
-   * passt `revision` nicht mehr, und der Dienst schreibt nicht.
+   * Steht die Datei auf dem Board, genau so geschrieben? Was `board.show` nicht nennt (ein Ordner, der kein Feature ist,
+   * ein Ticket über der Grenze, eine andere Schreibweise auf einem Dateisystem ohne Groß und klein), gibt es hier nicht.
    */
-  async function declined(environment: AbsolutePath, path: string, revision: string): Promise<boolean> {
-    const { snapshot } = await board.read(environment)
-    return snapshot.tickets.some((one) => one.path === path && one.hash === revision && one.status === 'wontfix')
+  async function onBoard(environment: AbsolutePath, path: string): Promise<boolean> {
+    const { tickets, unreadable } = (await board.read(environment)).snapshot
+    return tickets.some((one) => one.path === path) || unreadable.includes(path)
   }
   const move: OperationHandler<typeof boardMoveTicket> = {
     scope: callerScope,
     async run({ caller: { environment }, input: { ticket: named, revision, column, status } }) {
       const path = relativePath(named)
-      if (path === undefined) return { reason: 'not-found' }
-      if (status !== undefined && (await declined(environment, path, revision))) return { reason: 'ticket-closed' }
+      if (path === undefined || !(await onBoard(environment, path))) return { reason: 'not-found' }
       const change =
         status === undefined ? { kind: 'stage' as const, stage: column ?? '' } : { kind: 'status' as const, status }
-      const result = await board.update(environment, path, revision, change)
+      let declined = false
+      const result = await board.update(environment, path, revision, change, (ticket) => {
+        // Ein abgelehntes Ticket (`wontfix`) nimmt nur der Mensch zurück. Es zählt der Stand, gegen den geschrieben wird.
+        declined = status !== undefined && ticket.status === 'wontfix'
+        return !declined
+      })
+      if (declined) return { reason: 'ticket-closed' }
       const config = await board.config(environment)
       if (result.kind === 'saved') {
         const { ticket } = result
