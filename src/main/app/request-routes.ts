@@ -13,6 +13,8 @@ import { composeMinimapAgents } from './minimap-agents-parts'
 import { nativeTools } from './native-lifecycle'
 import type { hostOf } from './extension-host-parts'
 import { profileRoutes } from './route-resources'
+import { createReleases } from '../releases'
+import { workflowConfigOf } from '../workflow'
 import { workflowTicketClaim } from './ticket-claims'
 import { wireReviews } from './wire-reviews'
 import { workContextParts } from './work-context-parts'
@@ -137,6 +139,17 @@ export function routeRequests(built: Built): void {
       previewTickets: core.previewTickets,
       textSearch: parts.textSearch
     }),
+    // Der Basisordner kommt vom Board: bei jedem Lesen neu, und mit jedem Stand, den es einem Fenster zeigt.
+    releases: own(
+      createReleases({
+        files,
+        watcher: direct.watcher,
+        scopeOf: core.scopeOf,
+        log,
+        rootOf: async (environment) => (await workflowConfigOf({ boardConfig, files }, environment)).root,
+        onBoard: board.watch.onSnapshot
+      })
+    ),
     assistantProvider: agentProvider.turns
       ? { ...agentProvider, turns: accountTurns(direct.unattendedAccount, (id) => direct.providers.agent(id), policy) }
       : agentProvider,

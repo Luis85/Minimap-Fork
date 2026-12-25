@@ -10,7 +10,7 @@
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 6 · Entscheidungen 27, 28, 31, 41, 145, 266
 
-**Anforderungen:** A16, A17, A22, A26
+**Anforderungen:** A2, A16, A17, A22, A26
 
 Ticket 71 baut den Agenten mit eigener Laufzeit (`tick`, Journal, Ausführer) und entstand vor E27; dieses Ticket hängt ihn an Harness und Register.
 
@@ -26,6 +26,10 @@ Ticket 71 baut den Agenten mit eigener Laufzeit (`tick`, Journal, Ausführer) un
   - Prüfung: standard · Test: kein Eintrag eines Laufs · manual
 - [ ] Der Gedanke liest nur (E266). Das Token eines Gedankens hat einen Halt an Ordner und Ende, aber keinen Lauf: Ein Aufruf gilt nur aus der Umgebung des Gedankens, also aus dem Projektordner, sonst `outside-scope`; endet der Gedanke, bricht ein laufender Aufruf mit `access-revoked` ab. `interactions.*` bleibt ihm verschlossen (`no-access`), auch beim Start über `sessions.send`. Die Ausnahme in `docs/architecture.md` entfällt.
   - Prüfung: critical · Test mit dem Token eines Gedankens: Aufruf aus einem fremden Ordner, aus einem Worktree und ohne Ordner, je `outside-scope`; Ende während eines wartenden Aufrufs; Aufruf einer Operation `interactions.*` · manual
+- [ ] Das Fenster ruft `minimap-agents.list` (lesend, ab `see`), `minimap-agents.changed` (Strom) und `minimap-agents.stop` (schreibend, `control`) über Operationen des Katalogs; im Fenstervertrag bleibt dafür kein eigener Eintrag (Einordnung: [Inbox](../../architecture/research/einordnung/a-inbox.md)).
+  - Prüfung: standard · Test: Das Fenster liest, beobachtet und bricht ab über die Operationen; Suche nach `minimap-agents` unter `src/shared/contract/` ohne aufrufbaren Eintrag und ohne Ereignis · manual
+- [ ] In `src/main/agents/` ruft nichts mehr `AgentTurns.startTurn`; die übrigen Aufrufer außerhalb des Harness gehören zu agent-harness/13.
+  - Prüfung: review · Suche unter `src/main/agents/`, Ergebnis im Kommentar dieses Tickets und in agent-harness/13 · manual
 
 ## Comments
 

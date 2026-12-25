@@ -38,6 +38,7 @@ import { providers } from './providers'
 import { operationStreams } from './operation-streams'
 import { outsideImport } from './outside-import'
 import { recent } from './recent'
+import { releases } from './releases'
 import { sandbox } from './sandbox'
 import { search } from './search'
 import { sessions } from './sessions'
@@ -104,6 +105,7 @@ const coreContract = {
   autopilotProposals,
   outsideImport,
   recent,
+  releases,
   view,
   operationStreams,
   whiteboards,

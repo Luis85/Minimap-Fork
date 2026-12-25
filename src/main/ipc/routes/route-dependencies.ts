@@ -13,6 +13,7 @@ import type { ExplorerWatch, FileSearch, PreviewWatch, TextSearches } from '../.
 import type { ClaudeReady, ClaudeStatusKeeper, ProviderStatusKeeper } from '../../claude-check'
 import type { AppLanguage } from '../../i18n'
 import type { EnvironmentFile, EnvironmentOpener } from '../../environment'
+import type { Releases } from '../../releases'
 import type { ProfileRoutes } from '../profile-routes'
 import type { ClaudeCli } from '../../ports/claude-cli'
 import type { ClaudeData } from '../../ports/claude-data'
@@ -153,6 +154,8 @@ export interface RouteDependencies
   explorers: ExplorerWatch
   /** `ENVIRONMENT.md` je Fenster (ADR 0038). */
   environmentFile: EnvironmentFile
+  /** Die Release-Dateien des Boards je Fenster (ADR 0042). */
+  releases: Releases
   previews: PreviewWatch
   images: ImageResources
   searches: FileSearch

@@ -1,6 +1,6 @@
 # Einordnung des Fenstervertrags: Inbox
 
-Stand: `eb2136528` (Worktree `feature-zielarchitektur-umbau-tickets`), 24. Dezember 2026; bis `94bcb55c0` hat sich unter `src/` nichts geändert. Die Einträge sind aus `contract` (`src/shared/contract/index.ts`) in Node geladen und gezählt; die Zahlen stimmen mit der Zeile „Inbox“ im Plan überein (42 Anfragen, keine Nachricht, 5 Ereignisse). Ereignisse stehen nicht in der Tabelle, sondern in der Antwortform des Eintrags, zu dem sie gehören.
+Stand: `eb2136528` (Worktree `feature-zielarchitektur-umbau-tickets`), 24. Dezember 2026; bis `94bcb55c0` hat sich unter `src/` nichts geändert. Die Einträge sind aus `contract` (`src/shared/contract/index.ts`) in Node geladen und gezählt; die Zahlen stimmen mit der Zeile „Inbox“ im Plan überein (42 Anfragen, keine Nachricht, 5 Ereignisse). Am 25. Dezember 2026 kam der Bereich `minimapAgents` dazu (2 Anfragen, 1 Ereignis; Review-Befund AGENT-10); die Zahlen des Plans enthalten ihn nicht. Ereignisse stehen nicht in der Tabelle, sondern in der Antwortform des Eintrags, zu dem sie gehören.
 
 ## Vertragsdateien, Routen und wer sie registriert
 
@@ -11,7 +11,8 @@ Stand: `eb2136528` (Worktree `feature-zielarchitektur-umbau-tickets`), 24. Dezem
 | `inboxArtifacts` | `inbox-artifacts.ts` | `routes/inbox-artifacts.ts` | Kern-Erweiterung `inbox` | 2 | 0 | 0 |
 | `inboxExchange` | `inbox-exchange.ts` | `routes/inbox-exchange.ts` | Kern-Erweiterung `inbox` | 1 | 0 | 0 |
 | `inboxJobs` | `inbox-jobs.ts` | `routes/inbox-jobs.ts` | Kern-Erweiterung `inbox` | 2 | 0 | 0 |
-| **Summe** | | | | **42** | **0** | **5** |
+| `minimapAgents` (nachgetragen) | `minimap-agents.ts` | `routes/minimap-agents.ts` | Kern (`routes/all.ts`) | 2 | 0 | 1 |
+| **Summe** | | | | **44** | **0** | **6** |
 
 ## Zusammenfassung
 
@@ -19,20 +20,20 @@ Stand: `eb2136528` (Worktree `feature-zielarchitektur-umbau-tickets`), 24. Dezem
 
 | Einordnung | Einträge |
 | --- | --- |
-| lesend | 15 |
-| schreibend | 19 |
+| lesend | 16 |
+| schreibend | 20 |
 | nur Mensch | 2 |
 | offen | 6 |
-| **aufrufbar gesamt** | **42** |
+| **aufrufbar gesamt** | **44** |
 
 Die offenen Zeilen sind entschieden; den Ausgang je Zeile nennt der Nachtrag am Ende.
 
-- **Vergleich mit dem Plan** (38 fachlich, 0 fensterprivat, 4 unklar): Hier werden 36 Einträge eine Operation (15 lesend, 19 schreibend, 2 nur Mensch), 6 sind offen. Der Plan zählt nur und nennt seine Einträge nicht einzeln; ein Abgleich je Eintrag ist darum nicht möglich.
+- **Vergleich mit dem Plan** (38 fachlich, 0 fensterprivat, 4 unklar), ohne den nachgetragenen Bereich `minimapAgents`: Hier werden 36 Einträge eine Operation (15 lesend, 19 schreibend, 2 nur Mensch), 6 sind offen. Der Plan zählt nur und nennt seine Einträge nicht einzeln; ein Abgleich je Eintrag ist darum nicht möglich.
 - **Kein Eintrag ist tot.** Jede Kennung hat einen Treffer unter `src/renderer` oder `src/shared/plugins` (Textsuche je Kennung; ein Treffer ist kein Beweis für einen Aufruf, aber kein Eintrag blieb ohne).
-- **Kein Eintrag nimmt die Umgebung als Argument.** Alle 42 lesen sie vom rufenden Fenster und leiten daraus den Stamm der Inbox ab (`coordinator.resolve`); weder Stamm noch Absender kommen aus der Anfrage. Mehrere Einträge melden das Fenster nebenbei für Änderungen an: `list`, `deliveries`, `deferrals`, `questionFailures`, über `followDelivery` auch `transcript` und die vier Einträge der Zustellung, dazu `answerQuestion`.
-- **Alle fünf Bereiche registriert die Kern-Erweiterung `inbox`** (`src/shared/plugins/inbox/contract.ts`); die Handler liegen unter `src/main/ipc/routes/`.
+- **Kein Eintrag nimmt die Umgebung als Argument.** Alle 44 lesen sie vom rufenden Fenster; die 42 der Inbox leiten daraus ihren Stamm ab (`coordinator.resolve`); weder Stamm noch Absender kommen aus der Anfrage. Mehrere Einträge melden das Fenster nebenbei für Änderungen an: `list`, `deliveries`, `deferrals`, `questionFailures`, über `followDelivery` auch `transcript` und die vier Einträge der Zustellung, dazu `answerQuestion`.
+- **Alle fünf Bereiche der Inbox registriert die Kern-Erweiterung `inbox`** (`src/shared/plugins/inbox/contract.ts`); die Handler liegen unter `src/main/ipc/routes/`.
 - **Sessions:** Keine Route startet eine im Handler. Die Zustellung führt Agenten-Turns aus, nach einer neuen Nachricht von selbst oder über `inbox.controlDelivery`; das sind Läufe zum Modell mit eigener Session (A6). Wie die Zustellung startet, ist nicht nachverfolgt.
-- **Wie gelesen:** Der Vertrag der Inbox hat fast keine Kommentare. Die Routen-Handler aller 42 Einträge sind gelesen, die Schemas der Eingaben für die gemischten Einträge, dazu `diagnosis.ts` und Auszüge aus `exchange.ts`, `role-authority.ts`, `background.ts`, `project-setup.ts` und `inbox-ignore.ts`. Bei acht Einträgen reicht der Handler nur an einen Dienst durch, der nicht gelesen ist; sie sind nach Name und Schema eingeordnet: `changeChat`, `archiveInactive`, `defer`, `pauseThread`, `manageChain`, `configureDelivery`, `inboxJobs.change`, `inboxArtifacts.copy`.
+- **Wie gelesen:** Der Vertrag der Inbox hat fast keine Kommentare. Die Routen-Handler aller 44 Einträge sind gelesen, die Schemas der Eingaben für die gemischten Einträge, dazu `diagnosis.ts` und Auszüge aus `exchange.ts`, `role-authority.ts`, `background.ts`, `project-setup.ts` und `inbox-ignore.ts`. Bei acht Einträgen reicht der Handler nur an einen Dienst durch, der nicht gelesen ist; sie sind nach Name und Schema eingeordnet: `changeChat`, `archiveInactive`, `defer`, `pauseThread`, `manageChain`, `configureDelivery`, `inboxJobs.change`, `inboxArtifacts.copy`.
 
 ### Offen: Fragen und Empfehlungen
 
@@ -47,12 +48,12 @@ Die offenen Zeilen sind entschieden; den Ausgang je Zeile nennt der Nachtrag am 
 - **Der Absender steht heute fest.** Jede schreibende Route schreibt als der Mensch dieses Fensters. Im Katalog kommt der Absender vom Aufrufer (A19 lässt Agenten an die Inbox schreiben); Agenten schreiben heute über den MCP-Server der Inbox (`/mcp/inbox`), nicht über diese Einträge. Die Tickets für I2 müssen sagen, wie ein Aufrufer auf eine Adresse der Inbox abgebildet wird und wie sich die Operationen zu den Werkzeugen dieses Servers verhalten.
 - **Gemischte Einträge** sind nach ihrer stärksten Wirkung eingeordnet und sollten beim Umzug in Vorschau (`see`) und Ausführen (`control`) geteilt werden: `inbox.diagnose`, `inbox.migrate`, `inboxAccess.setup`, `inbox.reviewRoles`.
 - **Kandidaten für die Schicht der Einstellungen (A14):** `inbox.configureDelivery`, `inbox.background`, die Hinweise in `inbox.updateView` (`notices`).
-- **Ströme:** `inbox.list` → `changed`, `inbox.deliveries` → `deliveriesChanged`, `inbox.deferrals` → `deferralsChanged`, `inbox.questionFailures` → `questionFailuresChanged`. Jeder antwortet heute schon mit der Momentaufnahme; es fehlt nur die Form als Strom.
-- **Bindung an ein Fenster:** nur die Anmeldungen der vier Ströme (`WindowPart` je Fenster) und die Prüfung „Fenster zeigt noch denselben Ordner“ (`live`) nach jedem Warten. Tiefer geht keine.
+- **Ströme:** `inbox.list` → `changed`, `inbox.deliveries` → `deliveriesChanged`, `inbox.deferrals` → `deferralsChanged`, `inbox.questionFailures` → `questionFailuresChanged`, `minimap-agents.list` → `changed`. Jeder antwortet heute schon mit der Momentaufnahme; es fehlt nur die Form als Strom.
+- **Bindung an ein Fenster:** nur die Anmeldungen der vier Ströme der Inbox (`WindowPart` je Fenster) und die Prüfung „Fenster zeigt noch denselben Ordner“ (`live`) nach jedem Warten. Tiefer geht keine.
 
 ### Vorschlag für den Schnitt in Tickets
 
-Vier Gruppen, keine über 15 Operationen. I1 braucht für vier Einträge Ströme im Katalog, der Rest ist ohne Vorarbeit umziehbar. I2 braucht die Abbildung des Aufrufers auf einen Absender. I3 enthält die Einträge, die beim Umzug in Vorschau und Ausführen zu teilen sind. I4 wartet auf die Antworten zu O1 bis O3.
+Vier Gruppen, keine über 15 Operationen; die beiden Einträge der Agenten löst agents-actors-and-personas/78 auf. I1 braucht für vier Einträge Ströme im Katalog, der Rest ist ohne Vorarbeit umziehbar. I2 braucht die Abbildung des Aufrufers auf einen Absender. I3 enthält die Einträge, die beim Umzug in Vorschau und Ausführen zu teilen sind. I4 wartet auf die Antworten zu O1 bis O3.
 Die Zahlen zählen heutige Einträge; mit den empfohlenen Teilungen (`inboxExchange.run` in fünf, `updateView`, die vier gemischten Einträge) wachsen I3 und I4 auf je etwa zwölf Operationen.
 
 | Gruppe | Operationen | Kennungen |
@@ -61,6 +62,7 @@ Die Zahlen zählen heutige Einträge; mit den empfohlenen Teilungen (`inboxExcha
 | **I2** Chats, Fragen und Aufträge schreiben | 11 | `inbox.askReview`, `inbox.discardReview`, `inbox.defer`, `inbox.createChat`, `inbox.sendMessage`, `inbox.archiveInactive`, `inbox.changeChat`, `inbox.ignoreChats`, `inbox.answerQuestion`, `inboxArtifacts.copy`, `inboxJobs.change` |
 | **I3** Zustellung, Profile und Betrieb | 8 | `inbox.diagnose`, `inbox.migrate`, `inbox.saveProfile`, `inbox.controlDelivery`, `inbox.configureDelivery`, `inbox.manageChain`, `inbox.pauseThread`, `inboxAccess.setup` |
 | **I4** Nur Mensch und Einordnung durch den Nutzer | 8 | `inbox.reviewRoles` (nur Mensch), `inbox.background` (offen), `inbox.viewMemory` (offen), `inbox.updateView` (offen), `inbox.chatDraft` (offen), `inbox.saveChatDraft` (offen), `inboxAccess.decide` (nur Mensch), `inboxExchange.run` (offen) |
+| **agents-actors-and-personas/78** Agenten lesen und einen Gedanken abbrechen | 2 | `minimap-agents.list`, `minimap-agents.stop` |
 | *ohne Ticket für eine Operation* | 0 | – |
 
 ## Tabelle
@@ -134,6 +136,14 @@ Lesart: **Stufe** nach A11 (`see` für Lesen, `control` für Schreiben; „nur `
 | `inboxJobs.list` | Listet die Aufträge der Inbox | lesend | `see` | Ergebnis | vom Fenster |  (Anfrage, mit `reads`) | I1 |
 | `inboxJobs.change` | Erledigt, löst oder lehnt einen Auftrag ab | schreibend | `control` | Ergebnis | vom Fenster | `resolve` verlangt `confirmed: true`. Der Dienst dahinter ist nicht gelesen. (Anfrage, ohne `reads`) | I2 |
 
+### `minimapAgents` (Kern, nachgetragen am 25. Dezember 2026)
+
+Die Kennungen stehen hier, wie der Vertrag sie schreibt. „Gruppe“ nennt das Ticket, das den Eintrag auflöst; es löst auch das Ereignis `minimap-agents.changed` auf.
+
+| Kennung | Zweck | Einordnung | Stufe | Antwortform | Umgebung | Bemerkung | Gruppe |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `minimap-agents.list` | Listet die Agenten mit Status, letztem Beschluss und Stand je Nachricht | lesend | `see` | Strom (heute Ergebnis, Änderungen als `minimap-agents.changed`) | vom Fenster | `minimap-agents.changed` geht heute ohne Anmeldung an jedes Fenster, mit dem Stand seiner Umgebung. Nach E257 ist das Ereignis nicht für Agenten freigegeben, bis jemand es im Ereigniskatalog je Art freigibt. (Anfrage, mit `reads`) | agents-actors-and-personas/78 |
+| `minimap-agents.stop` | Bricht genau einen Gedanken eines Agenten ab | schreibend | `control` | Ergebnis | vom Fenster | Die Nachricht bleibt im Chat; ohne laufenden Gedanken kommt `not-running`. (Anfrage, ohne `reads`) | agents-actors-and-personas/78 |
 
 ## Nachtrag: Ausgang der offenen Zeilen
 

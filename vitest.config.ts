@@ -11,7 +11,10 @@ import type { InlineConfig } from 'vitest/node'
 export const resolveAlias = {
   alias: {
     ...Object.fromEntries(
-      ['src', 'tests', 'fixtures'].map((dir) => [`@${dir}`, fileURLToPath(new URL(`./${dir}`, import.meta.url))])
+      ['src', 'tests', 'fixtures', 'scripts'].map((dir) => [
+        `@${dir}`,
+        fileURLToPath(new URL(`./${dir}`, import.meta.url))
+      ])
     ),
     '@clickdummy': fileURLToPath(new URL('./scripts/clickdummy', import.meta.url))
   }
@@ -84,6 +87,7 @@ const ioSuites = [
   'git/checkout-state.real-git.platform',
   'ipc/plugins/git/events.real-git',
   'ipc/routes/studio',
+  'releases/releases.real-folder',
   'sandbox/changes.real-git.platform',
   'sandbox/create.real-git.platform',
   'sandbox/delete.platform',
