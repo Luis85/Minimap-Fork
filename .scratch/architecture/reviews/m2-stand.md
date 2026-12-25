@@ -19,3 +19,15 @@
 ## `44192f946f7aa557868116bc084e4772cca665b6`, 25. Dezember 2026
 
 **Ohne Befund, kein Schnitt.** Acht Merges seit `e8b05e8e5`, alles vorher frei oder mergebar. Sieben gleichen dem automatischen Ergebnis. Im Nachtrag (`55a91b315`) sind beide Handkonflikte richtig: ADR 0059 trägt die Sätze beider Seiten, workflow-board/72 die Fassung von 67. Keine Laufdatei im Baum. Typen, `quality:static`, `check:push` und Regeltests laut Merge-Koordinator grün, hier nicht wiederholt. Der erste CI-Lauf (51853755300 auf `55a91b315`) lief beim Schreiben noch.
+
+## CI-Lauf 51853755300 auf `55a91b315afe2be3404955a0b229f6fc401afa3b`: rot
+
+137 von 138 Fällen in E2E-Teil 2 grün, Teil 1 abgebrochen, Schnellprüfung, Build und Unit-Tests grün. Der rote Fall ist auf `44192f946` hier dreimal von drei nachgestellt.
+
+### M2-58 (P1, owner improvement): „Beenden mit Sandbox-Projekten“ scheitert an einem Fehler im Protokoll
+
+- **Regel:** Der Schnitt braucht eine grüne CI; ein unerwarteter Fehler im Protokoll macht eine Journey rot (testarchitektur/75).
+- **Ursache:** Der Ersatz für `git` im Testprofil (`tests/fakes/platform.ts`) beantwortet `git worktree list` in einem Sandbox-Projekt mit einem Fehler. Der Koordinator der Inbox bekommt dort nie einen Stamm (`gitCheckout` in `inbox-root.ts`). Früher blieb das still. Seit AGENT-35 (`befunde-agent-stand`, `186f60f1c`) nennt der Agent nach dem zweiten Versuch `delivery-waiting` und schreibt `agents.halted` als Fehler. Gemessen mit Ausgaben im Testbau.
+- **Einordnung:** ein Fehler des Testgerüsts, nicht der App: Ein echtes Sandbox-Projekt ist ein Repository mit einem ersten Commit. Am echten Git ist das hier nicht nachgestellt.
+- **Vorschlag:** den Ersatz `worktree list` für Sandbox-Ordner beantworten lassen, passend zu `.git/HEAD` dort. Den Fehler im Test nicht erlauben und die Meldung nicht abschwächen.
+- **Übersehen:** Bei der Prüfung von `befunde-agent-stand` lief diese Journey nicht.

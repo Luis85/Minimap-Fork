@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T22:15:47Z",
+  "updated": "2026-12-25T22:17:46Z",
   "state": "wartet",
-  "doing": "wartet auf M2-54, M2-57, agenten-zugriff/68 und die CI",
+  "doing": "wartet auf M2-54, M2-57, M2-58 und agenten-zugriff/68",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
   "packages": [
     {
@@ -28,7 +28,7 @@
     {
       "id": "stand-m2",
       "review": {
-        "verdict": "frei",
+        "verdict": "hält",
         "commit": "44192f946f7aa557868116bc084e4772cca665b6"
       }
     },
@@ -1068,6 +1068,18 @@
       ],
       "owner": "rahmen",
       "state": "offen"
+    },
+    {
+      "id": "M2-58",
+      "package": "stand-m2",
+      "severity": "P1",
+      "title": "CI rot: Beenden mit Sandbox-Projekten scheitert an einem Fehler im Protokoll",
+      "rule": "Der Schnitt braucht eine grüne CI (testarchitektur/75)",
+      "files": [
+        "tests/fakes/platform.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
     }
   ],
   "questions": [
@@ -1092,10 +1104,10 @@
     "Übernommen von Sitzung 4: workflow-board/67, agenten-zugriff/33 (18:32 UTC), 35, 36, 41, 43, stand-m2 und die Befunde in dieser Datei.",
     "Offene Belege M2: E2E „Stirbt die CLI“ unter Windows (SERVE-2), SYSTEMD_EXEC_PID nur laut Handbuch.",
     "Für den Schnitt M2 fehlen agenten-zugriff/68 und electron-e2e.yml von Hand auf dem endgültigen stand-m2.",
-    "stand-m2 44192f946f7aa557868116bc084e4772cca665b6 ohne Befund, CI-Ergebnis zu 51853755300 und zum Folgelauf nachtragen.",
     "befunde-notstopp-merken 4813e030e788357d7c2632fa1c7c7243e36465a4 (enthält M2-9) hält nur wegen M2-54; danach nur den Test ansehen und mehrmals fahren.",
     "Mergebar: befunde-akten-gleichzeitig 73df0fcf0075c6d02becfa9114bcfe870856526f. Beim Schnitt M2 quality:health mit Coverage genau dieses Stands fahren.",
-    "agenten-zugriff/43 ca80138532da3985d8a21be3cd461811a9dd3f08 ist inhaltlich frei, muss aber stand-m2 nachziehen (M2-57); danach nur den Merge und den Unterschied prüfen."
+    "agenten-zugriff/43 ca80138532da3985d8a21be3cd461811a9dd3f08 ist inhaltlich frei, muss aber stand-m2 nachziehen (M2-57); danach nur den Merge und den Unterschied prüfen.",
+    "stand-m2 44192f946f7aa557868116bc084e4772cca665b6: Merges ohne Befund, aber die CI ist wegen M2-58 rot (Ersatz für git im Testprofil). Nach der Behebung beide E2E-Teile ansehen, Teil 1 lief nie zu Ende."
   ],
   "checks": [
     {
@@ -1197,6 +1209,10 @@
     {
       "commit": "ca80138532da3985d8a21be3cd461811a9dd3f08",
       "results": "Regeltests 1308, Typprüfungen, 374 Tests zu Tor und Fenster grün; Probe-Merge mit stand-m2 44192f946: Typen und owner-refusals rot"
+    },
+    {
+      "commit": "55a91b315afe2be3404955a0b229f6fc401afa3b",
+      "results": "CI-Lauf 51853755300 rot: E2E Teil 2 137 von 138, Teil 1 abgebrochen, übrige Jobs grün; Ursache M2-58"
     }
   ]
 }
