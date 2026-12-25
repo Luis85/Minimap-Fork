@@ -85,7 +85,8 @@ function decisionWorld() {
     takeOver: async (_id, stop) => stop(),
     isTyping: () => false,
     inspect: vi.fn(async () => ({ state: 'busy' as const })),
-    stop: vi.fn(async () => true),
+    resumable: async () => ({ value: true }),
+    stop: vi.fn<AutopilotQuestionSessions['stop']>(async () => ({ value: true })),
     resume: vi.fn<AutopilotQuestionSessions['resume']>(async () => ({ value: true }))
   }
   const coordinator = createAutopilotDecisions({ runs: store, sessions, decisions: () => undefined, body: () => '' })

@@ -117,6 +117,7 @@ function inboxEntries(t: ReturnType<typeof inboxLabels>): SettingEntry[] {
   const fields = t.inbox.delivery.settings.fields
   return [
     { label: t.inboxAlerts.enabled, section: 'inbox-messages', setting: 'alerts' },
+    { label: t.inboxAlerts.quiet, section: 'inbox-messages', setting: 'quiet' },
     { label: t.settingsPage.density, section: 'inbox-messages', setting: 'density' },
     { label: t.inbox.view.overview, section: 'inbox-messages', setting: 'overview' },
     { label: t.inbox.view.archiveIdle, section: 'inbox-messages', setting: 'archive' },

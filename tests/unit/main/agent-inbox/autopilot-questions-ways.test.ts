@@ -182,10 +182,10 @@ describe('Session der Rückfrage', () => {
   it('beantwortet, aber der Zustand bleibt unklar: Der Lauf endet, statt für immer zu warten', async () => {
     const world = fixture(asked([published, reply], 2), 'active', { ...registered, answer })
     world.state({ state: 'unknown' })
-    await ticks(world, 20)
+    await ticks(world, 80)
     expect(world.read().phase).toBe('active')
     await ticks(world, 45)
-    expect(world.read().phase).toBe('uncertain')
+    expect(world.read()).toMatchObject({ phase: 'uncertain', failure: 'session-unreachable' })
     expect(world.sessions.resume).not.toHaveBeenCalled()
   })
 

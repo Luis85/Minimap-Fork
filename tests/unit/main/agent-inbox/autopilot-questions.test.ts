@@ -75,7 +75,7 @@ describe('Fragen aus einem bekannten Autopilot-Lauf', () => {
 
   it('versucht nach einem unbestätigten Stoppen keinen zweiten Prozessbefehl', async () => {
     const { service, sessions, read, state } = fixture(snapshot())
-    vi.mocked(sessions.stop).mockResolvedValue(false)
+    vi.mocked(sessions.stop).mockResolvedValue({ reason: 'failed' })
     state({ state: 'free', attachId })
     const scope = service.follow(root)
     try {

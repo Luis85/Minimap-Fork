@@ -22,10 +22,11 @@ import {
   CLAUDE_BACKGROUND_START_PROFILES,
   CLAUDE_MODES,
   CLAUDE_TURN_PROFILES,
-  CLAUDE_UNATTENDED
+  CLAUDE_UNATTENDED,
+  workspacePermissions
 } from './profiles'
 import type { CallEntry, CallPath, CallValues, ChosenProfile, PathCall, PerCall } from './types'
-import { placeholder, textValue, variable } from './values'
+import { placeholder, variable } from './values'
 
 type Label = CallEntry['label']
 const joined = (id: Label) => ({ ...call(id), joined: true }) as const
@@ -309,7 +310,9 @@ export function claudeTurnCall(
   input: TurnInput,
   permissions: object,
   schema: string,
-  inbox?: { command: string; args: readonly string[] }
+  inbox?: { command: string; args: readonly string[] },
+  /** Die Ordner aus `core.hooksPath`; nur `workspace` könnte dort schreiben. */
+  hooks: readonly string[] = []
 ) {
   const { capabilityProfile: profile, model, effort, session } = input
   const configs: string[] = []
@@ -331,6 +334,7 @@ export function claudeTurnCall(
     ...(configs.length
       ? { 'mcp-config': { value: configs }, 'allowed-tools': text(allowed.join(',')) }
       : { 'disallowed-tools': text('mcp__*') }),
+    ...(profile === 'workspace' && hooks.length && { permissions: workspacePermissions(hooks) }),
     'json-schema': text(schema),
     [session.kind === 'new' ? 'session-id' : 'resume']: text(session.id),
     ...(model && { model: text(model) }),
@@ -383,42 +387,4 @@ export function backgroundStartCall(
     ...(start.profile && { profile: { id: start.profile } }),
     ...(start.template && { template: start.template })
   }
-}
-
-/**
- * Was eine angehaltene Hintergrund-Session als `respawnFlags` gespeichert haben darf, damit Minimap ihr antwortet:
- * Schalter ohne Wert und Optionen mit einem Wert (`savedBackgroundOptions`). Zusätzliche Flags verzweigten die
- * Unterhaltung; ein fremdes Flag sperrt die Antwort. Den Modus gibt der wirksame Aufruf vor (`respawnModes`, Q28).
- */
-export const CLAUDE_RESPAWN_FLAGS = {
-  switches: ['--strict-mcp-config', '--disable-slash-commands', '--no-chrome', '--restricted', '--safe-mode'],
-  options: [
-    '--setting-sources',
-    '--settings',
-    '--permission-mode',
-    '--permission-prompts',
-    '--model',
-    '--effort',
-    '--name',
-    '--system-prompt',
-    '--append-system-prompt',
-    '--tools',
-    '--disallowedTools',
-    '--disallowed-tools'
-  ]
-} as const
-
-/** Die Profile des Agenten-Turns, deren angehaltene Sessions eine Antwort bekommen: nur lesend und ohne Rückfragen. */
-const RESPAWN_PROFILES: readonly ChosenProfile[] = [{ id: 'read-only' }, { id: 'full', userRules: '{}' }]
-
-/**
- * Die Modi, mit denen eine angehaltene Hintergrund-Session gestartet sein darf, damit Minimap ihr antwortet
- * (cli-aufrufe/29, Q28): der wirksame `--permission-mode` von `claude.turn` in `read-only` und `full`, mit den
- * gespeicherten Abweichungen (`profile` wie `CliCalls.profile`). Ohne Abweichung `plan` und `dontAsk`.
- */
-export function respawnModes(profile: (path: string, chosen: ChosenProfile) => CallValues | undefined): string[] {
-  return RESPAWN_PROFILES.flatMap((chosen) => {
-    const mode = textValue(profile('claude.turn', chosen)?.['permission-mode'])
-    return mode === undefined ? [] : [mode]
-  })
 }
