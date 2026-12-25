@@ -6,7 +6,7 @@ import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { sids } from '@tests/fakes/session-id'
 import { session } from '@tests/unit/builders'
 import { numbered, readFile, releaseFile } from '@tests/unit/release-builders'
-import { answerSaves, boardTickets, openReleases } from './releases.testutil'
+import { answerSaves, boardTickets, openReleases, wordsOf } from './releases.testutil'
 
 const manual: ReleaseCriterion = { title: 'Doku gelesen', done: false }
 const signed: ReleaseCriterion = { title: 'Recht geprüft', done: true }
@@ -14,14 +14,6 @@ const search: ReleaseCriterion = { title: 'Suche fertig', ticket: 'updates/01' }
 const load: ReleaseCriterion = { title: 'Laden fertig', ticket: 'updates/02' }
 const animals: ReleaseCriterion = { title: 'Tiere fertig', ticket: 'farm/02' }
 const gone: ReleaseCriterion = { title: 'Lizenz', ticket: 'farm/99' }
-
-/** Der Text der Blätter mit Leerzeichen dazwischen: Die Abstände der Zeilen setzt erst das CSS. */
-function wordsOf(element: Element): string {
-  const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
-  const found: string[] = []
-  while (texts.nextNode()) found.push(texts.currentNode.textContent?.trim() ?? '')
-  return found.filter(Boolean).join(' ')
-}
 
 /** Öffnet die Seite von 0.2.0 und dort den Reiter „Freigabe“. */
 async function openCriteria(criteria: ReleaseCriterion[], fields: Partial<Release> = {}) {

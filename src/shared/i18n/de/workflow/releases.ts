@@ -1,4 +1,4 @@
-/** Texte der Ansicht „Releases“ im Feature Backlog (releases/04, 05, 07 bis 11). */
+/** Texte der Ansicht „Releases“ im Feature Backlog (releases/04, 05, 07 bis 12). */
 import type { ReleaseFolderProblem, ReleaseWriteReason } from '../../../releases/change'
 import type { ReleaseField, ReleaseInvalidReason, ReleaseStatus, ScopeEntry } from '../../../releases/model'
 
@@ -54,7 +54,7 @@ export const releases = {
       scope: 'Umfang',
       shipped: 'Ausgeliefert',
       criteria: 'Freigabekriterien',
-      follow_ups: 'Nachbeobachtung'
+      follow_ups: 'Meldungen'
     } satisfies Record<ReleaseField, string>
   },
   page: {
@@ -88,6 +88,12 @@ export const releases = {
     regenerate: 'Neu erzeugen …',
     added: 'Neu',
     fixed: 'Behoben'
+  },
+  followUps: {
+    tab: 'Meldungen',
+    sum: (open: number, total: number) => `${open} von ${total} offen`,
+    none: 'Keine Meldungen',
+    assign: 'Meldung zuordnen'
   },
   create: {
     title: 'Neues Release',

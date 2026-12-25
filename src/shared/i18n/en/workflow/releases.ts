@@ -1,4 +1,4 @@
-/** Texte der Ansicht „Releases“ im Feature Backlog (releases/04, 05, 07 bis 11). */
+/** Texte der Ansicht „Releases“ im Feature Backlog (releases/04, 05, 07 bis 12). */
 import type { Messages } from '../../de'
 
 export const releases: Messages['workflow']['releases'] = {
@@ -47,7 +47,7 @@ export const releases: Messages['workflow']['releases'] = {
       scope: 'Scope',
       shipped: 'Shipped',
       criteria: 'Release criteria',
-      follow_ups: 'Follow-up'
+      follow_ups: 'Reports'
     }
   },
   page: {
@@ -81,6 +81,12 @@ export const releases: Messages['workflow']['releases'] = {
     regenerate: 'Create again …',
     added: 'New',
     fixed: 'Fixed'
+  },
+  followUps: {
+    tab: 'Reports',
+    sum: (open, total) => `${open} of ${total} open`,
+    none: 'No reports',
+    assign: 'Assign report'
   },
   create: {
     title: 'New release',

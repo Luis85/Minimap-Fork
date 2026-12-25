@@ -31,6 +31,10 @@ export type BoardDialog =
   | { kind: 'add-criterion'; fileName: string }
   /** „Entwurf erzeugen“ und „Neu erzeugen …“ im Reiter „Release Notes“: der Diff des Abschnitts (releases/11). */
   | { kind: 'release-notes'; fileName: string }
+  /** „Meldung zuordnen …“ im Reiter „Meldungen“ eines veröffentlichten Releases (releases/12). */
+  | { kind: 'assign-follow-up'; fileName: string }
+  /** Eine Meldung entfernen: der Diff ohne `ticket` (`<bereich>/NN`, releases/12). */
+  | { kind: 'remove-follow-up'; fileName: string; ticket: string }
   /** „Neues Feature“, in `epic` (⋯-Menü der Epic-Karte); sonst im geöffneten Epic. */
   | { kind: 'new-feature'; epic?: string | undefined }
   | { kind: 'epic'; epic: EpicDialog }

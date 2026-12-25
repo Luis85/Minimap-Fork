@@ -1,6 +1,6 @@
 /**
  * Die Freigabekriterien auf der Seite eines Releases als Zeilen mit Wort, und die Tickets, die „Kriterium hinzufügen …“
- * findet (releases/10), ohne Vue. Den Stand sagt `shared/releases/criteria.ts`.
+ * und „Meldung zuordnen …“ finden (releases/10 und 12), ohne Vue. Den Stand sagt `shared/releases/criteria.ts`.
  */
 import { criterionStands, metCount, type CriterionStand } from '../../../shared/releases/criteria'
 import type { ReleaseCriterion } from '../../../shared/releases/model'
@@ -36,7 +36,7 @@ function wordOf(stand: CriterionStand, source: ReleaseSource): TicketWord {
 }
 
 /** „alpha #04“ aus `<bereich>/NN`, auch wenn es das Ticket nicht gibt. */
-function referenceOf(id: string, source: ReleaseSource): string {
+export function referenceOf(id: string, source: ReleaseSource): string {
   const at = id.lastIndexOf('/')
   return ticketReference({ feature: id.slice(0, at), number: id.slice(at + 1) }, source)
 }
@@ -69,12 +69,18 @@ const choiceOf = (ticket: Ticket, source: ReleaseSource): TicketChoice => ({
   state: ticketWord(ticket, source)
 })
 
-/** Die ersten `limit` Tickets, deren Kennung oder Titel jedes Wort der Suche enthält; auch erledigte. */
-export function ticketChoices(query: string, source: ReleaseSource, limit: number): TicketChoice[] {
+/** Die ersten `limit` Tickets, deren Kennung oder Titel jedes Wort der Suche enthält; auch erledigte, ohne `except`. */
+export function ticketChoices(
+  query: string,
+  source: ReleaseSource,
+  limit: number,
+  except: readonly string[] = []
+): TicketChoice[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
   const fits = (ticket: Ticket): boolean => {
     const text = `${ticketReference(ticket, source)} ${ticket.title}`.toLowerCase()
-    return isScopeEntry(ticketEntry(ticket)) && words.every((word) => text.includes(word))
+    const entry = ticketEntry(ticket)
+    return isScopeEntry(entry) && !except.includes(entry.id) && words.every((word) => text.includes(word))
   }
   return source.tickets
     .filter(fits)

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * Die Seite eines Releases: Kopf mit Version, Name, Status, Daten und Fortschritt, darunter die Reiter: „Umfang“ mit
- * Risiken und Tickets, „Freigabe“ mit den Kriterien, „Release Notes“ mit ihrem Abschnitt. Ein offenes Release lässt sich hier ändern, ein abgesagtes wieder planen (`ReleaseForm`); „Veröffentlichen …“
+ * Risiken und Tickets, „Freigabe“ mit den Kriterien, „Release Notes“ mit ihrem Abschnitt und nach dem
+ * Veröffentlichen „Meldungen“. Ein offenes Release lässt sich hier ändern, ein abgesagtes wieder planen (`ReleaseForm`); „Veröffentlichen …“
  * hält ein offenes fest (D9), danach zeigt es die ausgelieferten Tickets. Eine ungültige Datei zeigt nur ihren Grund.
  */
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
@@ -13,6 +14,7 @@ import { useReleaseEditsStore } from '../../../stores/release-edits'
 import { useWorkflowDialogsStore } from '../../../stores/workflow-dialogs'
 import { useWorkflowNavigationStore } from '../../../stores/workflow-navigation'
 import { criteriaView } from '../../../workflow/release-criteria'
+import { followUpsView } from '../../../workflow/release-follow-ups'
 import {
   emptyWord,
   scopeCards,
@@ -58,12 +60,21 @@ const criteria = computed(() =>
     : undefined
 )
 
-const tab = ref<'scope' | 'criteria' | 'notes'>('scope')
+const followUps = computed(() =>
+  release.value && props.source ? followUpsView(release.value, props.source) : undefined
+)
+
+const chosenTab = ref<'scope' | 'criteria' | 'notes' | 'followUps'>('scope')
 const tabs = computed(() => [
   { key: 'scope' as const, label: words.value.page.scope },
   { key: 'criteria' as const, label: words.value.criteria.tab, open: criteria.value?.open ?? 0 },
-  { key: 'notes' as const, label: words.value.notes.tab }
+  { key: 'notes' as const, label: words.value.notes.tab },
+  ...(release.value?.status === 'released'
+    ? [{ key: 'followUps' as const, label: words.value.followUps.tab, open: followUps.value?.open ?? 0 }]
+    : [])
 ])
+/** Der gewählte Reiter, solange es ihn gibt: Nur ein veröffentlichtes Release hat „Meldungen“. */
+const tab = computed(() => (tabs.value.some(({ key }) => key === chosenTab.value) ? chosenTab.value : 'scope'))
 const version = computed(() =>
   invalid.value ? props.fileName : (release.value?.version ?? props.fileName.replace(/\.md$/, ''))
 )
@@ -104,7 +115,7 @@ watch(publishable, async (open) => {
       </template>
       <ReleaseProgress v-if="scope" class="progress" :progress="scope.progress" :empty="scope.empty" />
       <ReleaseProblems v-if="shown" :problems="shown.problems" />
-      <ReleaseTabs v-if="scope" v-model="tab" :tabs="tabs" />
+      <ReleaseTabs v-if="scope" :model-value="tab" :tabs="tabs" @update:model-value="(key) => (chosenTab = key)" />
     </header>
     <div class="body">
       <div v-if="invalid" class="invalid">
@@ -112,12 +123,13 @@ watch(publishable, async (open) => {
         <button type="button" class="button" @click="openFile(invalid.path)">{{ words.openFile }}</button>
       </div>
       <ReleasePanel
-        v-else-if="shown && source && scope && criteria"
+        v-else-if="shown && source && scope && criteria && followUps"
         :tab="tab"
         :entry="shown"
         :source="source"
         :cards="scope.cards"
         :criteria="criteria"
+        :follow-ups="followUps"
       />
       <LoadingNotice v-else :label="words.loading" />
     </div>

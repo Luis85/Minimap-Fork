@@ -7,7 +7,7 @@ import { useReleaseSource } from '../../../composables/use-release-source'
 import { useReleaseEditsStore } from '../../../stores/release-edits'
 import { useReleasesStore } from '../../../stores/releases'
 import WorkflowDialog from '../WorkflowDialog.vue'
-import CriterionTicket from './CriterionTicket.vue'
+import ReleaseTicketSearch from './ReleaseTicketSearch.vue'
 
 const props = defineProps<{ fileName: string }>()
 const emit = defineEmits<{ close: [] }>()
@@ -44,7 +44,7 @@ function submit(): void {
     </label>
     <div v-if="source" class="field">
       <span class="caption">{{ words.kind.ticket }} <small>{{ words.create.optional }}</small></span>
-      <CriterionTicket ref="search" v-model="ticket" :source="source" />
+      <ReleaseTicketSearch ref="search" v-model="ticket" :source="source" />
     </div>
     <template #actions="{ keys }">
       <button type="button" class="button quiet" @click="emit('close')">

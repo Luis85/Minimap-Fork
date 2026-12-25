@@ -1,5 +1,8 @@
 <script setup lang="ts">
-/** Das Suchfeld über die Tickets des Ordners in „Kriterium hinzufügen …“, bedient wie „Verknüpfen mit“ (`LinkSearch.vue`). */
+/**
+ * Das Suchfeld über die Tickets des Ordners in „Kriterium hinzufügen …“ und „Meldung zuordnen …“, bedient wie
+ * „Verknüpfen mit“ (`LinkSearch.vue`).
+ */
 import { computed, useTemplateRef } from 'vue'
 import { useCombobox } from '../../../composables/use-combobox'
 import { useMessages } from '../../../composables/use-i18n'
@@ -10,7 +13,12 @@ import AppIcon from '../../ui/AppIcon.vue'
 import ScopeRow from './ScopeRow.vue'
 import ScopeTicketState from './ScopeTicketState.vue'
 
-const props = defineProps<{ source: ReleaseSource }>()
+const props = defineProps<{
+  source: ReleaseSource
+  /** Diese Tickets (`<bereich>/NN`) stehen nicht zur Wahl. */
+  except?: readonly string[] | undefined
+  required?: boolean
+}>()
 /** `<bereich>/NN`; `undefined` ohne Wahl. */
 const ticket = defineModel<string | undefined>({ required: true })
 
@@ -22,7 +30,7 @@ const words = computed(() => t.value.workflow.releases)
 const field = useTemplateRef('field')
 
 const { query, highlighted, listOpen, hits, close, pick, settle, fieldBinding } = useCombobox(
-  (typed) => ticketChoices(typed, props.source, SHOWN),
+  (typed) => ticketChoices(typed, props.source, SHOWN, props.except),
   (hit) => (ticket.value = hit.id),
   field,
   useTemplateRef('options')
@@ -36,8 +44,8 @@ const label = computed(() => chosenLabel(ticket.value, props.source))
 const binding = fieldBinding(() =>
   listOpen.value
     ? {
-        controls: 'criterion-hits',
-        ...(hits.value.length && { activeDescendant: `criterion-hit-${highlighted.value}` })
+        controls: 'release-ticket-hits',
+        ...(hits.value.length && { activeDescendant: `release-ticket-hit-${highlighted.value}` })
       }
     : {}
 )
@@ -53,7 +61,13 @@ defineExpose({ settle })
 
 <template>
   <div class="search">
-    <input ref="field" v-bind="binding" :value="fieldText(query, label)" :aria-label="words.kind.ticket" />
+    <input
+      ref="field"
+      v-bind="binding"
+      :value="fieldText(query, label)"
+      :required="required"
+      :aria-label="words.kind.ticket"
+    />
     <button
       v-if="ticket !== undefined && query === undefined"
       type="button"
@@ -65,10 +79,10 @@ defineExpose({ settle })
     </button>
     <!-- Ohne „prevent“ nähme der Klick dem Feld den Fokus, und die Liste ginge zu. -->
     <div v-if="listOpen" class="combobox-results" @mousedown.prevent>
-      <ul id="criterion-hits" role="listbox" :aria-label="words.kind.ticket">
+      <ul id="release-ticket-hits" role="listbox" :aria-label="words.kind.ticket">
         <li
           v-for="(hit, index) in hits"
-          :id="`criterion-hit-${index}`"
+          :id="`release-ticket-hit-${index}`"
           :key="hit.id"
           ref="options"
           role="option"

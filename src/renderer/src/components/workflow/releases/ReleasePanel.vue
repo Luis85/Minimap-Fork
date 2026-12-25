@@ -1,17 +1,20 @@
 <script setup lang="ts">
 /** Der Bereich unter den Reitern (`ReleaseTabs`) auf der Seite eines Releases: ein Zweig je Reiter. */
 import type { CriteriaView } from '../../../workflow/release-criteria'
+import type { FollowUpsView } from '../../../workflow/release-follow-ups'
 import type { ReleaseSource, ScopeCard, ShownRelease } from '../../../workflow/releases-view'
 import ReleaseCriteria from './ReleaseCriteria.vue'
+import ReleaseFollowUps from './ReleaseFollowUps.vue'
 import ReleaseNotes from './ReleaseNotes.vue'
 import ReleaseScope from './ReleaseScope.vue'
 
 defineProps<{
-  tab: 'scope' | 'criteria' | 'notes'
+  tab: 'scope' | 'criteria' | 'notes' | 'followUps'
   entry: ShownRelease
   source: ReleaseSource
   cards: readonly ScopeCard[]
   criteria: CriteriaView
+  followUps: FollowUpsView
 }>()
 </script>
 
@@ -19,6 +22,7 @@ defineProps<{
   <div id="release-panel" role="tabpanel" :aria-labelledby="`release-tab-${tab}`">
     <ReleaseScope v-if="tab === 'scope'" :release="entry.release" :source="source" :cards="cards" />
     <ReleaseCriteria v-else-if="tab === 'criteria'" :entry="entry" :view="criteria" />
-    <ReleaseNotes v-else :entry="entry" />
+    <ReleaseNotes v-else-if="tab === 'notes'" :entry="entry" />
+    <ReleaseFollowUps v-else :file-name="entry.fileName" :view="followUps" />
   </div>
 </template>

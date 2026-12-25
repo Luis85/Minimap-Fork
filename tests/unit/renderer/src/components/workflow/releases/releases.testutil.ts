@@ -69,6 +69,14 @@ export async function openReleases(
   return { ...mounted, send, showTickets, button, openPage, textOf }
 }
 
+/** Der Text der Blätter mit Leerzeichen dazwischen: Die Abstände der Zeilen setzt erst das CSS. */
+export function wordsOf(element: Element): string {
+  const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+  const found: string[] = []
+  while (texts.nextNode()) found.push(texts.currentNode.textContent?.trim() ?? '')
+  return found.filter(Boolean).join(' ')
+}
+
 const written = (value: unknown): string =>
   typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value)
 
