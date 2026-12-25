@@ -5,7 +5,7 @@
 import { writable, type ReleaseChange, type ReleaseFile } from './change'
 
 /** Was mit dem Ticket `ticket` (`<bereich>/NN`) geschieht. */
-export interface FollowUpStep {
+interface FollowUpStep {
   readonly ticket: string
   readonly action: 'assign' | 'remove'
 }
