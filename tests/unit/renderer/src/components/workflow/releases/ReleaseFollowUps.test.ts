@@ -115,6 +115,15 @@ describe('Zuordnen', () => {
     expect(saved).toEqual([])
   })
 
+  it('der Klick auf den Knopf nimmt dem Feld nicht den Fokus, sonst rückte der Knopf unter ihm weg', async () => {
+    const { search, dialog } = await openFollowUps([])
+    await search('zaun')
+    const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+    dialog().get('button[type="submit"]').element.dispatchEvent(press)
+    expect(press.defaultPrevented).toBe(true)
+    expect(dialog().find('[role="listbox"]').exists()).toBe(true)
+  })
+
   it('geht ohne Wahl nicht weiter; „Zurück“ führt vom Diff zur Suche mit der Wahl', async () => {
     const { search, submit, dialog, button, saved } = await openFollowUps([])
     await search('')

@@ -47,7 +47,8 @@ function showDiff(): void {
       <button type="button" class="button quiet" @click="emit('close')">
         {{ t.workflow.cancel }} <kbd>{{ keys.cancel }}</kbd>
       </button>
-      <button type="submit" class="button primary" :disabled="!source">
+      <!-- Ohne „prevent“ nähme der Klick dem Feld den Fokus: Die Liste ginge zu, der Dialog schrumpfte, und der Klick ginge daneben. -->
+      <button type="submit" class="button primary" :disabled="!source" @mousedown.prevent>
         {{ words.followUps.assign }} … <kbd>{{ keys.submit }}</kbd>
       </button>
     </template>
