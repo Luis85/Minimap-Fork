@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 4 · Entscheidungen 19, 36, 40, 80
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 4 · Entscheidungen 19, 36, 40, 83
 
 **Anforderungen:** A2, A21
 
@@ -32,4 +32,4 @@ Nimmt Punkt 5 der Entscheidung vom 18.12.2026 in diesem Umfang zurück; das ADR 
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
-- 2026-12-25, `windowParts` nach Entscheidung 80 nachgetragen (Ticket 13).
+- 2026-12-25, `windowParts` nach Entscheidung 83 nachgetragen (Ticket 13).

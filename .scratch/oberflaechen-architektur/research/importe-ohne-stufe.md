@@ -1,6 +1,6 @@
 # Importe ohne klare Stufe: Weg und Ticket
 
-Stand 25.12.2026, Ticket 13. Grundlage sind die Gruppen „Keine Stufe“ (25) und „Stufe unklar“ (23) der [Nachzählung](nachzaehlung-rahmen-plan.md), per Skript gegen den Code auf `52da713dd` geprüft: 13 sind weg, 35 stehen noch. E80 bis E84 sind Entscheidungen im [Plan](../specs/app-rahmen-als-huelle.md). Die Wege ohne Nummer sind Vorschläge des Entwurfs und gelten mit dem Urteil zu G5. Die Liste deckt diese 48 Zeilen und die unten genannten ab, nicht jede Zeile der Ausgangslisten.
+Stand 25.12.2026, Ticket 13. Grundlage sind die Gruppen „Keine Stufe“ (25) und „Stufe unklar“ (23) der [Nachzählung](nachzaehlung-rahmen-plan.md), per Skript gegen den Code auf `52da713dd` geprüft: 13 sind weg, 35 stehen noch. E83 bis E87 sind Entscheidungen im [Plan](../specs/app-rahmen-als-huelle.md). Die Wege ohne Nummer sind Vorschläge des Entwurfs und gelten mit dem Urteil zu G5. Die Liste deckt diese 48 Zeilen und die unten genannten ab, nicht jede Zeile der Ausgangslisten.
 
 ## Keine Stufe (25)
 
@@ -19,17 +19,17 @@ Stand 25.12.2026, Ticket 13. Grundlage sind die Gruppen „Keine Stufe“ (25) u
 | 11 | `components/frame/TitleBarShell.vue` | `terminal/alt-alone` | erledigt | 19 |
 | 12 | `components/frame/OperationStack.vue` | `sessions/status` | Der Hinweis „wird beendet“ trägt sein Wort selbst: Wer beendet, meldet Titel und Wort an `notices` | 43 |
 | 13 | `components/frame/OperationStack.vue` | `agent-access/AccessRequests.vue` | Behälter für den Stapel des Fensters (Entscheidung 66) | 72 |
-| 14 | `components/search/FileSearch.vue` | `explorer/FileGlyph.vue` | E83: Baustein in `ui/` | 65 |
+| 14 | `components/search/FileSearch.vue` | `explorer/FileGlyph.vue` | E86: Baustein in `ui/` | 65 |
 | 15 | `components/search/SearchGroupHead.vue` | `explorer/FileGlyph.vue` | wie 14 | 65 |
 | 16 | `components/search/SearchHitRow.vue` | `explorer/FileGlyph.vue` | wie 14 | 65 |
-| 17 | `components/setup/SetupActions.vue` | `sessions/ProviderSegment.vue` | E81: zieht nach `setup/`, seinem einzigen Nutzer | 64 |
-| 18 | `components/setup/SetupActions.vue` | `workflow/StartSessionToggle.vue` | E81: Baustein in `ui/` | 64 |
-| 19 | `components/setup/SetupDialog.vue` | `workflow/WorkflowDialog.vue` | E81: Baustein in `ui/` | 64 |
-| 20 | `components/setup/SetupDialog.vue` | `sessions/new-session-form` | E81: Verfügbarkeit der Anbieter wird ein gemeinsames Modul | 64 |
-| 21 | `components/start/RecentCard.vue` | `sessions/status` | E82: Wort und Farbe eines Status gehören dem Rahmen | 64 |
+| 17 | `components/setup/SetupActions.vue` | `sessions/ProviderSegment.vue` | E84: zieht nach `setup/`, seinem einzigen Nutzer | 64 |
+| 18 | `components/setup/SetupActions.vue` | `workflow/StartSessionToggle.vue` | E84: Baustein in `ui/` | 64 |
+| 19 | `components/setup/SetupDialog.vue` | `workflow/WorkflowDialog.vue` | E84: Baustein in `ui/` | 64 |
+| 20 | `components/setup/SetupDialog.vue` | `sessions/new-session-form` | E84: Verfügbarkeit der Anbieter wird ein gemeinsames Modul | 64 |
+| 21 | `components/start/RecentCard.vue` | `sessions/status` | E85: Wort und Farbe eines Status gehören dem Rahmen | 64 |
 | 22 | `components/start/StartCardDetails.vue` | `sessions/status` | wie 21 | 64 |
-| 23 | `components/ui/DiffBody.vue` | `git-bar/diff-fold` | E84: Modul zieht zum Baustein | 65 |
-| 24 | `components/ui/DiffTable.vue` | `git-bar/review-files` | E84: nur der Typ `ReviewLine`; er zieht nach `shared/git/diff-lines` | 65 |
+| 23 | `components/ui/DiffBody.vue` | `git-bar/diff-fold` | E87: Modul zieht zum Baustein | 65 |
+| 24 | `components/ui/DiffTable.vue` | `git-bar/review-files` | E87: nur der Typ `ReviewLine`; er zieht nach `shared/git/diff-lines` | 65 |
 | 25 | `components/ui/GitDiffNumbers.vue` | `git-bar/review-files` | wie 24 | 65 |
 
 ## Stufe unklar (23)
@@ -53,9 +53,9 @@ Stand 25.12.2026, Ticket 13. Grundlage sind die Gruppen „Keine Stufe“ (25) u
 | 40 | `frame/pane-announcement.ts` | `sessions/status` | `describe` | 37 |
 | 41 | `frame/pane-announcement.ts` | `terminal/shell-facts` | `describe` | 37 |
 | 42 | `components/search/FileSearch.vue` | `explorer/fuzzy` | erledigt, Modul liegt in `util/` | 19 |
-| 43 | `components/search/FileSearch.vue` | `terminal/mention` | E83: `visibleName` zieht nach `util/` | 65 |
+| 43 | `components/search/FileSearch.vue` | `terminal/mention` | E86: `visibleName` zieht nach `util/` | 65 |
 | 44 | `components/search/FolderSearch.vue` | `explorer/fuzzy` | erledigt | 19 |
-| 45 | `App.vue` | `whiteboard/WhiteboardHost.vue` | E80: `windowParts`, Platz „Überlagerung“ | 58 |
+| 45 | `App.vue` | `whiteboard/WhiteboardHost.vue` | E83: `windowParts`, Platz „Überlagerung“ | 58 |
 | 46 | `components/frame/EnvironmentView.vue` | `sessions/SessionOverview.vue` | Ansicht der Sessions, Region `main` | 45 |
 | 47 | `components/frame/EnvironmentView.vue` | `sessions/SessionPicker.vue` | Beitrag zu den Überlagerungen (`dialogs`) der Erweiterung `sessions` | 45 |
 | 48 | `frame/workspace-view.ts` | `sessions/start-steps` | `unfinishedBuild` zieht zu den Sessions; die Startanzeige zeichnet die Ansicht selbst | 35 |
@@ -66,15 +66,15 @@ Ticket 63 verlangt leere Listen. Beim Abgleich fielen Zeilen auf, die kein Ticke
 
 | Zeilen | Weg | Ticket |
 | --- | --- | --- |
-| 35 Importe aus `shared/sandbox/`, `shared/agent-provider`, `shared/claude-check`, `shared/recent-items`, `shared/ribbon-menu-commands` (`ohne-bereich.txt`) | E82: Sie gehören keinem Bereich und kommen in `neutralShared` | 64 |
-| `components/setup/GitRequirement.vue` → `shared/git/git-requirement`, `shared/git/git-version` | E82: neutral wie die Prüfung der Anbieter; Git muss vor jeder Erweiterung da sein | 64 |
+| 35 Importe aus `shared/sandbox/`, `shared/agent-provider`, `shared/claude-check`, `shared/recent-items`, `shared/ribbon-menu-commands` (`ohne-bereich.txt`) | E85: Sie gehören keinem Bereich und kommen in `neutralShared` | 64 |
+| `components/setup/GitRequirement.vue` → `shared/git/git-requirement`, `shared/git/git-version` | E85: neutral wie die Prüfung der Anbieter; Git muss vor jeder Erweiterung da sein | 64 |
 | `setup/setup-state.ts` → `sessions/new-session-form`; `SetupDialog.vue` → `stores/workflow-board` | wie Nr. 20; die Einrichtungs-Session startet ein Befehl der Erweiterung `board` | 64 |
 | `search/file-search-logic.ts`, `search/name-parts.ts`, `search/sources/files.ts`, `search/sources/text.ts` → `terminal/mention` | wie Nr. 43 | 65 |
 | `stores/view.ts` → `frame/worktree-here.ts` | `folder` in `describe`: Die Ansicht nennt den Ordner, in dem neue Arbeit startet | 66 |
 | `stores/sidebar.ts` → `frame/studio-layout.ts` | `sidebars` in den Daten der Seite | 66 |
 | `frame/plugin-slots.ts` → `frame/studio-sidebar-follow.ts` | fällt mit `studioFrame` | erweiterungen/86 |
 | `stores/leave-guards.ts` → `explorer/edit-guard.ts` | wie Nr. 26 | 23 |
-| `App.vue` → `stores/accounts`; `App.vue` und `TitleBarShell.vue` → `stores/whiteboard` | E80: `windowParts` | 41, 58, 59 |
+| `App.vue` → `stores/accounts`; `App.vue` und `TitleBarShell.vue` → `stores/whiteboard` | E83: `windowParts` | 41, 58, 59 |
 | `components/start/FolderSwitcher.vue` → `stores/git-branch` | Der Umschalter steht in der Titelzeile einer Umgebung; den Branch nennt Git über eine Fähigkeit `checkout-branch` | 60 |
 | `components/search/AppSearch.vue` → `composables/use-investigation` | Der Sprung zu „Harness-Details“ geht über `navigate` mit Angaben | 52 |
 

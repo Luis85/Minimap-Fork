@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 6 · Entscheidungen 20, 48, 76, 85
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 6 · Entscheidungen 20, 48, 76, 88
 
 **Anforderungen:** A7
 
@@ -26,7 +26,7 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
   - Prüfung: standard · Tabelle „Ziel je Art von Beitrag“ gegen den Code abgeglichen · manual
 - [ ] `frame/plugin-slots.ts` importiert keinen Typ eines Fachbereichs.
   - Prüfung: standard · Importe der Datei in Bereiche: 0 · manual
-- [ ] Alle in 62 und 79 bis 82 angelegten Fähigkeiten stehen in `OFFERED_BY` auf `core`: Ein Manifest, das eine anbietet, wird abgelehnt; die fünf offenen bleiben offen (Entscheidung 85).
+- [ ] Alle in 62 und 79 bis 82 angelegten Fähigkeiten stehen in `OFFERED_BY` auf `core`: Ein Manifest, das eine anbietet, wird abgelehnt; die fünf offenen bleiben offen (Entscheidung 88).
   - Prüfung: standard · Unit-Test über alle Namen des Katalogs · test
 - [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
   - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual
@@ -34,4 +34,4 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
-- 2026-12-25, nach Ticket 13 auf den Rest beschränkt, `needs-info` aufgehoben; Kriterium 3 nach Entscheidung 85 neu gefasst, weil fünf Fähigkeiten Nutzern schon offenstehen.
+- 2026-12-25, nach Ticket 13 auf den Rest beschränkt, `needs-info` aufgehoben; Kriterium 3 nach Entscheidung 88 neu gefasst, weil fünf Fähigkeiten Nutzern schon offenstehen.

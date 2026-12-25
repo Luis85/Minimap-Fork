@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 1 · Entscheidungen 5, 17, 49, 86
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 1 · Entscheidungen 5, 17, 49, 89
 
 **Anforderungen:** A8, A9, A11, A21
 
@@ -20,7 +20,7 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
   - Prüfung: standard · Komponententest je Punkt · test
 - [ ] Eine Ansicht darf über `ViewHost` eine andere aufnehmen; sie spricht eine andere nie direkt an, sondern löst einen Befehl aus oder gibt dem Rahmen einen Wunsch (`navigate`).
   - Prüfung: standard · Test: Ansicht in Ansicht; Probe-Ansicht ohne Import einer anderen Ansicht · test
-- [ ] Eine geladene Ansicht erscheint in höchstens 100 ms, beim Zeigen und beim Umhängen (Entscheidung 86). Vor dem Umbau ist der heutige Wert gemessen; liegt er darüber, entscheidet der Nutzer, bevor weitergebaut wird.
+- [ ] Eine geladene Ansicht erscheint in höchstens 100 ms, beim Zeigen und beim Umhängen (Entscheidung 89). Vor dem Umbau ist der heutige Wert gemessen; liegt er darüber, entscheidet der Nutzer, bevor weitergebaut wird.
   - Prüfung: standard · Messung in der echten App mit `npm run live`, vorher und nachher auf demselben Rechner, Werte im Kommentar · manual
 - [ ] Das Budget des Einstiegs hält.
   - Prüfung: standard · `npm run budget` · test
@@ -31,4 +31,4 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
 - 2026-12-25, aus dem Review zu 74 (NACHARBEIT-2): Das Terminal nimmt nach einem Dialog dem Knopf ⋯ des Rahmens (`PaneMenu.vue`) über den Klassennamen `.pane-more` den Fokus (`menuToRelease` in `terminal/terminal-focus.ts`, genutzt von Session und Shell). Weil es über das DOM geht, sieht es keine Importliste. Mit dem Ansichts-Vertrag gibt der Rahmen den Fokus selbst an die Ansicht zurück (A8), und die Stelle entfällt.
-- 2026-12-25, Kriterium zur Grenze von 100 ms aus Entscheidung 86 nachgetragen (Ticket 13).
+- 2026-12-25, Kriterium zur Grenze von 100 ms aus Entscheidung 89 nachgetragen (Ticket 13).

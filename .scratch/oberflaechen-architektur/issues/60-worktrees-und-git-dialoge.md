@@ -32,4 +32,4 @@ Größe: 5 der 40 fachlichen Dialoge, Store `git-bar`. Muster: Ticket 31 (Explor
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
-- 2026-12-25, aus Ticket 13: Den Branch in `FolderSwitcher.vue` nennt Git über eine Fähigkeit `checkout-branch` (nur Kern, Entscheidung 85) statt über den Store `git-branch` ([Importe ohne klare Stufe](../research/importe-ohne-stufe.md)).
+- 2026-12-25, aus Ticket 13: Den Branch in `FolderSwitcher.vue` nennt Git über eine Fähigkeit `checkout-branch` (nur Kern, Entscheidung 88) statt über den Store `git-branch` ([Importe ohne klare Stufe](../research/importe-ohne-stufe.md)).

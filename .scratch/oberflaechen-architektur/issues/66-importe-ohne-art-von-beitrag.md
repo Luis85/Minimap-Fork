@@ -8,11 +8,11 @@
 
 **Status:** needs-info
 
-Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · ohne Stufe · Entscheidungen 36, 60, 80
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · ohne Stufe · Entscheidungen 36, 60, 83
 
 **Anforderungen:** A1, A2, A21
 
-**Offen:** Die Wege unten sind der Vorschlag aus Ticket 13; nur der des Whiteboards ist entschieden (Entscheidung 80). Es fehlt das Ja von Luis.
+**Offen:** Die Wege unten sind der Vorschlag aus Ticket 13; nur der des Whiteboards ist entschieden (Entscheidung 83). Es fehlt das Ja von Luis.
 
 **Weg** (Entwurf aus Ticket 13). Dieses Ticket baut die ersten zwei Zeilen und prüft die übrigen:
 
@@ -21,7 +21,7 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · ohne S
 | `stores/view.ts` → `frame/worktree-here.ts` | `folder` in `describe` der Ansicht; die Datei zieht zu den Worktrees | hier |
 | `stores/sidebar.ts` → `frame/studio-layout.ts` | `sidebars` in den Daten der Seite; die Datei zieht zum Design-Studio | hier |
 | `OperationStack.vue` → `sessions/status` | Der Hinweis trägt sein Wort selbst | 43 |
-| `App.vue` → `WhiteboardHost.vue` | `windowParts` (Entscheidung 80) | 58 |
+| `App.vue` → `WhiteboardHost.vue` | `windowParts` (Entscheidung 83) | 58 |
 | `EnvironmentRightSidebar.vue` → `workflow/ReviewChat.vue` | Ansicht in `right`, vorübergehend gezeigt | 36 |
 | `frame/view-transitions.ts` → `explorer/edit-guard` | `leave` im Vertrag | 23 |
 | `frame/workspace-view.ts` → `sessions/start-steps` | zieht zu den Sessions | 35 |

@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 5 · Entscheidungen 1, 9, 27, 56, 57, 58, 62, 67, 80
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 5 · Entscheidungen 1, 9, 27, 56, 57, 58, 62, 67, 83
 
 **Anforderungen:** A4, A6, A11, A17, A21
 
@@ -32,4 +32,4 @@ Größe: 2 Dialoge, `settings/SettingsAccounts.vue`, `stores/accounts`, `use-pro
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
-- 2026-12-25, Folger über `windowParts` nach Entscheidung 80 nachgetragen, darum blockiert von 41 (Ticket 13).
+- 2026-12-25, Folger über `windowParts` nach Entscheidung 83 nachgetragen, darum blockiert von 41 (Ticket 13).

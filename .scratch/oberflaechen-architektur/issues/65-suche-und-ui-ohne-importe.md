@@ -8,11 +8,11 @@
 
 **Status:** ready-for-agent
 
-Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · ohne Stufe · Entscheidungen 28, 60, 83, 84
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · ohne Stufe · Entscheidungen 28, 60, 86, 87
 
 **Anforderungen:** A1, A21
 
-**Weg** (Entscheidungen 83 und 84):
+**Weg** (Entscheidungen 86 und 87):
 
 - `explorer/FileGlyph.vue` und `explorer/file-icon.ts` ziehen nach `ui/` und `util/`; Explorer und Vorschau importieren sie von dort.
 - `visibleName` zieht aus `terminal/mention.ts` nach `util/`; fünf Dateien der Suche nutzen es.
@@ -25,7 +25,7 @@ Nach der Nachzählung: `search` → `explorer/FileGlyph.vue` (3), `terminal/ment
 
 - [x] Für `FileGlyph`, `mention` und die drei Diff-Komponenten steht fest, ob sie gemeinsam werden oder in ihren Bereich ziehen; die Entscheidung ist im Plan nummeriert.
   - Prüfung: review · Verweis auf Ticket 13 · manual
-  - Beleg: manuell · Entscheidungen 83 und 84 im Plan · ba5baa30f
+  - Beleg: manuell · Entscheidungen 86 und 87 im Plan · ba5baa30f
 - [ ] `shared/git/diff-lines` importiert kein Modul eines Bereichs, auch keinen Typ.
   - Prüfung: standard · Importe der Datei · manual
 - [ ] `components/search` und `components/ui` importieren keinen Bereich.
@@ -38,4 +38,4 @@ Nach der Nachzählung: `search` → `explorer/FileGlyph.vue` (3), `terminal/ment
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
-- 2026-12-25, Weg nach den Entscheidungen 83 und 84 nachgetragen, `needs-info` aufgehoben (Ticket 13).
+- 2026-12-25, Weg nach den Entscheidungen 86 und 87 nachgetragen, `needs-info` aufgehoben (Ticket 13).
