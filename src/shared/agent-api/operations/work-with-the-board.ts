@@ -118,7 +118,8 @@ export const boardCreateTicket = defineOperation({
     'the file for more. The ticket starts as needs-triage; give it ' +
     'another status with board.move-ticket. Calling it again creates another ticket.' +
     MAY_START_RUNS +
-    ' not-found: no such feature. board-unavailable: the folder of the tickets is missing or unreadable. ' +
+    ' not-found: no such feature in the main folder; one that exists only in a Git worktree does not count. ' +
+    'board-unavailable: the folder of the tickets is missing or unreadable. ' +
     'feature-sunset: the feature takes no new work. write-failed: the file could not be written.',
   example: { feature: 'checkout', title: 'Pay by invoice', type: 'task', description: 'Offer invoices to companies.' }
 })

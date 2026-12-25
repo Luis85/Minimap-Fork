@@ -12,6 +12,7 @@ import { createBoardTickets } from '@src/main/workflow'
 import type { GrantLevel } from '@src/shared/agent-api/access'
 import { boardCreateTicket, boardMoveTicket, boardShow } from '@src/shared/agent-api/operations/work-with-the-board'
 import type { AbsolutePath } from '@src/shared/brands'
+import type { ViewWithChanges } from '@src/shared/workflow/worktree-tickets'
 import { boardParts } from '../fakes/agent-board'
 import { fakePage } from '../fakes/connection'
 import { recordingEvents } from '../fakes/event-sink'
@@ -21,6 +22,8 @@ import { routeHarness } from './route-harness'
 export interface GateOptions {
   files: EnvironmentFiles
   level?: GrantLevel
+  /** Die Worktrees, die ein Fenster gemeldet hat; ohne hat keines gemeldet. */
+  worktrees?: readonly ViewWithChanges[]
 }
 
 export interface Shown {
@@ -32,9 +35,9 @@ export interface Shown {
 }
 
 /** Tor und Fensterroute über einem Board; `ask` ruft als fremder Client mit `level` in `environment`. */
-export function boardGate(environment: AbsolutePath, { files, level = 'control' }: GateOptions) {
+export function boardGate(environment: AbsolutePath, { files, level = 'control', worktrees }: GateOptions) {
   const page: WindowConnection = fakePage(1)
-  const parts = boardParts(files, [{ page, environment: { path: environment, name: '' } }])
+  const parts = boardParts(files, [{ page, environment: { path: environment, name: '' } }], worktrees)
   const board = createBoardTickets(parts)
   const read = vi.spyOn(board, 'read')
   const access = createAccessRegister({

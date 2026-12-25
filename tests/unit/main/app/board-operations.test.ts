@@ -10,6 +10,7 @@ import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { workflow } from '@src/shared/contract/workflow'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
+import type { ViewWithChanges } from '@src/shared/workflow/worktree-tickets'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { boardGate } from '@tests/support/board-gate'
 
@@ -25,6 +26,15 @@ beforeEach(async () => {
 afterEach(() => rm(temp, { recursive: true, force: true }))
 
 const setup = (files: EnvironmentFiles = environmentFiles) => boardGate(environment, { files })
+/** Ein Worktree des Features `terminal`, wie ihn ein Fenster meldet. */
+const worktreeAt = (path: string): ViewWithChanges => ({
+  path,
+  owner: { kind: 'feature', feature: 'terminal' },
+  branch: null,
+  base: null,
+  state: null,
+  since: 0
+})
 /** Der Stand einer Datei, auch einer, die das Board nicht nennt. */
 const revisionIn = async (path: string) => environmentFiles.hash.sha256OfText(await text(path))
 const text = (path: string) => readFile(join(environment, path), 'utf8')
@@ -192,5 +202,34 @@ describe('board.show sagt, was es weglässt (BOARD67-5)', () => {
     const many = await over(features(501)).show()
     expect(many.features).toHaveLength(500)
     expect(many.truncated).toEqual({ features: true, ticketsOf: [] })
+  })
+})
+
+describe('ein Feature nur im Worktree (BOARD67-7)', () => {
+  const NEW = { title: 'Neu', type: 'task', description: 'Etwas.' }
+
+  it('steht auf dem Board, nimmt aber kein neues Ticket: not-found; ohne Ordner der Tickets board-unavailable', async () => {
+    const worktree = join(temp, 'worktree')
+    await mkdir(join(worktree, '.scratch/nur-dort/issues'), { recursive: true })
+    await writeFile(join(worktree, '.scratch/nur-dort/spec.md'), '# Nur dort\n')
+    const { ask, show } = boardGate(environment, { files: environmentFiles, worktrees: [worktreeAt(worktree)] })
+    expect((await show()).features.map(({ id }) => id)).toContain('nur-dort')
+    expect(await ask('board.create-ticket', { ...NEW, feature: 'nur-dort' })).toEqual({ reason: 'not-found' })
+    await rm(join(environment, '.scratch'), { recursive: true })
+    expect(await ask('board.create-ticket', { ...NEW, feature: 'nur-dort' })).toEqual({ reason: 'board-unavailable' })
+  })
+
+  it('verschwindet der Ordner der Tickets erst beim Anlegen, bleibt es board-unavailable', async () => {
+    const files: EnvironmentFiles = {
+      ...environmentFiles,
+      readText: async (...args) => {
+        const read = await environmentFiles.readText(...args)
+        // Nach dem Lesen des letzten Tickets fehlt der Ordner.
+        if (args[1].endsWith('12-abnahme.md')) await rm(join(environment, '.scratch'), { recursive: true })
+        return read
+      }
+    }
+    const input = { ...NEW, feature: 'terminal' }
+    expect(await setup(files).ask('board.create-ticket', input)).toEqual({ reason: 'board-unavailable' })
   })
 })

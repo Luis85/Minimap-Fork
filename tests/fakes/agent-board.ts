@@ -3,6 +3,7 @@ import type { WindowConnection } from '@src/main/ports/connection'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import { createBoard, createBoardTickets } from '@src/main/workflow'
 import type { AbsolutePath } from '@src/shared/brands'
+import type { ViewWithChanges } from '@src/shared/workflow/worktree-tickets'
 import { fakeFileWatcher } from './file-watcher'
 import { workflowStores } from './workflow-profile'
 
@@ -11,15 +12,23 @@ interface OpenWindow {
   environment: { path: AbsolutePath; name: string }
 }
 
-/** Das echte Board über diesen Dateien (workflow-board/67), ohne Worktrees; `windows`: die offenen Fenster. */
-export function boardParts(files: EnvironmentFiles, windows: readonly OpenWindow[] = []) {
+/**
+ * Das echte Board über diesen Dateien (workflow-board/67). `windows`: die offenen Fenster; `worktrees`: was eines von
+ * ihnen gemeldet hat, ohne hat keines gemeldet.
+ */
+export function boardParts(
+  files: EnvironmentFiles,
+  windows: readonly OpenWindow[] = [],
+  worktrees?: readonly ViewWithChanges[]
+) {
   const board = createBoard({
     files,
     watcher: fakeFileWatcher(),
     scopeOf: () => {
       throw new Error('Dieses Board hat keinen Fensterbereich.')
     },
-    log: { error: () => {} }
+    log: { error: () => {} },
+    worktreesOf: () => worktrees ?? []
   })
   board.watch.refreshWorkflow = () => {}
   const registry = {

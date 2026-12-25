@@ -42,11 +42,18 @@ function blockersIn({ tickets, doneInMain = [] }: WorkflowSnapshot): (ticket: Ti
     })
 }
 
-/** Warum nichts angelegt wurde. Das Feature gab es eben noch: Scheitert der Ordner jetzt, ist das Board nicht lesbar. */
-function creationRefusal(result: Exclude<CreateResult, { kind: 'created' }>) {
+/**
+ * Warum nichts angelegt wurde. `root` heißt beim Board auch, dass der Ordner des Features fehlt. Ob es daran liegt, sagt
+ * der Stand danach: Ist das Board lesbar, gibt es das Feature nur in einem Worktree, angelegt wird im Hauptordner.
+ */
+async function creationRefusal(
+  result: Exclude<CreateResult, { kind: 'created' }>,
+  after: () => Promise<{ snapshot: WorkflowSnapshot }>
+) {
   if (result.kind !== 'invalid') return 'write-failed'
   if (result.reason === 'sunset') return 'feature-sunset'
-  return result.reason === 'root' ? 'board-unavailable' : 'write-failed'
+  if (result.reason !== 'root') return 'write-failed'
+  return (await after()).snapshot.problem ? 'board-unavailable' : 'not-found'
 }
 
 /** Warum die Datei blieb, wie sie ist; `column` heißt beim Board auch „geschlossen“ und wird im Handler getrennt. */
@@ -127,8 +134,9 @@ export function boardHandlers({ board }: BoardHandlerParts) {
       if (snapshot.problem) return { reason: 'board-unavailable' }
       if (!snapshot.features.some(({ id }) => id === input.feature)) return { reason: 'not-found' }
       const made = await board.create(environment, input)
-      if (made.kind !== 'created') return { reason: creationRefusal(made) }
-      const after = await board.read(environment)
+      const read = () => board.read(environment)
+      if (made.kind !== 'created') return { reason: await creationRefusal(made, read) }
+      const after = await read()
       const ticket = after.snapshot.tickets.find(({ path }) => path === made.path)
       const number = ticketLocation(made.path)?.number ?? ''
       return {
