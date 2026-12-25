@@ -13,7 +13,8 @@ import { event, none, request } from './define'
 
 /**
  * Der Status eines Agenten. `brain-failed` und `delivery-failed` tragen einen Grund (E152), bis ein Gedanke bzw. eine
- * Antwort wieder gelingt; `inactive`: aus Projektdateien und auf diesem Rechner nicht für diesen Stand aktiviert (Z5).
+ * Antwort wieder gelingt; `inactive`: aus Projektdateien und auf diesem Rechner nicht für diesen Stand aktiviert (Z5);
+ * `halted`: Die Inbox hält ihn an, warum, sagt `AgentHalt`.
  */
 const AGENT_STATUSES = [
   'waiting',
@@ -22,9 +23,19 @@ const AGENT_STATUSES = [
   'delivery-failed',
   'behavior-invalid',
   'inactive',
+  'halted',
   'journal-unavailable'
 ] as const
 export type AgentStatus = (typeof AGENT_STATUSES)[number]
+
+/**
+ * Warum die Inbox den Agenten anhält, ohne dass der Nutzer pausierte (AGENT-25), eine geschlossene Menge.
+ * `delivery-journal-unavailable`: Das Journal der Zustellung ließ sich nicht öffnen, oder eine Zeile ging nicht hinein;
+ * bis zum Neustart der App startet dann auch die Zustellung nichts. `delivery-waiting`: Der Ordner ist nur gerade
+ * gesperrt, etwa während eines Commits (AGENT-35); die Zustellung versucht es von selbst erneut.
+ */
+const agentHaltSchema = v.picklist(['delivery-journal-unavailable', 'delivery-waiting'])
+export type AgentHalt = v.InferOutput<typeof agentHaltSchema>
 
 /** Warum ein Gedanke oder eine Zustellung scheiterte: die Gründe der Turns und die zwei der Laufzeit. */
 export const agentFaultSchema = v.union([
@@ -78,6 +89,8 @@ const agentOverviewSchema = v.object({
   status: v.picklist(AGENT_STATUSES),
   /** Nur bei `brain-failed` und `delivery-failed`. */
   fault: v.optional(agentFaultSchema),
+  /** Immer bei `halted`, dazu neben `thinking`: Der laufende Gedanke geht zu Ende, alles andere wartet. */
+  halted: v.optional(agentHaltSchema),
   /** Kann der Agent gerade denken (Anbieter angemeldet und in dieser Umgebung erlaubt)? */
   brain: v.boolean(),
   /** Der letzte Beschluss: wann, und welche Schritte des Baums zu ihm führten. */

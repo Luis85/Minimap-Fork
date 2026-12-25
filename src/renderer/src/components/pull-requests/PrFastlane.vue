@@ -2,12 +2,12 @@
 /** Der Schalter „Fastlane“ eines Pull Requests (workflows/87); scheitert er, nennt der Kopf der Seite den Grund. */
 import { computed } from 'vue'
 import { isFastlane } from '../../../../shared/pr-labels'
-import type { PrGithub } from '../../../../shared/pull-requests'
+import type { PrPlatform } from '../../../../shared/pr-platform'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import SwitchButton from '../ui/SwitchButton.vue'
 
-const props = defineProps<{ id: string; github: PrGithub }>()
+const props = defineProps<{ id: string; github: PrPlatform }>()
 const store = usePullRequestsStore()
 const t = usePrMessages()
 const busy = computed(() => store.saving || store.loading)

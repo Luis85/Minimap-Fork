@@ -6,7 +6,7 @@
  */
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import type { InboxMessage } from '../../../../shared/agent-inbox/model'
-import { agentWorkLines, type AgentWorkLine } from '../../agent-inbox/agent-work'
+import { messageWorkLines, type AgentWorkLine } from '../../agent-inbox/agent-work'
 import type { InboxThread } from '../../agent-inbox/threads'
 import { announce } from '../../composables/use-announcer'
 import { useInboxProfileMessages } from '../../composables/use-inbox-profile-messages'
@@ -20,14 +20,13 @@ const list = useTemplateRef('list')
 const stopping = ref(new Set<string>())
 const failed = ref<string>()
 
-function reasonOf({ fault, held }: AgentWorkLine): string | undefined {
+function reasonOf({ fault, held, halted }: AgentWorkLine): string | undefined {
   if (fault) return t.value.agentMessages.shipped.faults[fault]
+  if (halted) return t.value.inboxProfile.minimapAgent.halts[halted]
   return held && t.value.inboxProfile.minimapAgent.status[held]
 }
 const lines = computed(() =>
-  agentWorkLines(props.thread, agents.agents)
-    .filter(({ message }) => message === props.message.id)
-    .map((line) => ({ ...line, reason: reasonOf(line) }))
+  messageWorkLines(props.message, props.thread, agents.agents).map((line) => ({ ...line, reason: reasonOf(line) }))
 )
 const spoken = computed(() =>
   lines.value
@@ -37,6 +36,9 @@ const spoken = computed(() =>
     .join(', ')
 )
 watch(spoken, (text) => announce(text))
+
+const stopLabel = ({ key }: AgentWorkLine) =>
+  stopping.value.has(key) ? t.value.inbox.delivery.stopping : t.value.inbox.delivery.actions.stop
 
 // Endet der Gedanke, während „Stoppen“ den Fokus hat, geht der Knopf mit: Der Fokus bleibt an der Nachricht.
 watch(lines, async () => {
@@ -66,7 +68,7 @@ async function stop({ key, agent, message }: AgentWorkLine): Promise<void> {
       <span v-if="line.reason">{{ line.reason }}</span>
       <template v-if="line.status === 'running'">
         <button type="button" class="button small" :aria-disabled="stopping.has(line.key)" @click="stop(line)">
-          {{ stopping.has(line.key) ? t.inbox.delivery.stopping : t.inbox.delivery.actions.stop }}
+          {{ stopLabel(line) }}
         </button>
         <span v-if="failed === line.key" role="status">{{ t.inbox.delivery.commandFailed }}</span>
       </template>

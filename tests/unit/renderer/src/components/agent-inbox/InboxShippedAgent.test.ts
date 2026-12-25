@@ -121,6 +121,18 @@ describe('Mitgelieferter Agent im Verzeichnis', () => {
     expect(wrapper.emitted('write')).toEqual([[SHIPPED_AGENT_ADDRESS]])
   })
 
+  it('sagt, wenn das Journal der Zustellung ihn anhält, und was dagegen hilft', async () => {
+    const { wrapper, row } = await directory({
+      ...waiting,
+      status: 'halted',
+      halted: 'delivery-journal-unavailable'
+    })
+    const text = 'Angehalten: Das Journal der Zustellung ist nicht verfügbar. Starte Minimap neu.'
+    expect(row().text()).toContain(text)
+    await row().get('button').trigger('click')
+    expect(wrapper.get('[data-agent-status]').text()).toContain(text)
+  })
+
   it('zählt, woran er denkt und was wartet, als offene Aufträge; Gescheitertes nicht', async () => {
     const entry = { chat: 'c1', message: 'm1' }
     const { wrapper, row } = await directory({

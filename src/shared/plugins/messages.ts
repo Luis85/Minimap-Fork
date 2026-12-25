@@ -16,6 +16,7 @@ import { systemMonitorMessages } from './system-monitor/messages'
 import { harnessDetailsMessages } from './harness-details/messages'
 import { pullRequestsMessages } from './pull-requests/messages'
 import { githubControlCenterMessages } from './github-control-center/messages'
+import { azureDevOpsMessages } from './azure-devops/messages'
 import { worktreesMessages } from './worktrees/messages'
 import type { CatalogPart, Plugin, PluginCatalog } from './define'
 import type { CorePlugins } from './index'
@@ -34,6 +35,7 @@ export const coreMessages = {
   interactions: interactionsMessages,
   'pull-requests': pullRequestsMessages,
   'github-control-center': githubControlCenterMessages,
+  'azure-devops': azureDevOpsMessages,
   'extension-development': extensionDevelopmentMessages
 } as const satisfies Readonly<Record<CorePlugins[number]['id'], PluginCatalog<CatalogPart>>>
 

@@ -67,22 +67,39 @@ export const pullRequestsCommand: Command = {
   }
 }
 
-function detailText(one: PullRequestInfo, board: Board): string {
-  const waiting = one.claim?.pending_assignees ?? []
+/** Eine Zeile mit den Namen; keine, wenn es niemanden oder nichts zu nennen gibt. */
+const namesLine = (label: string, list: readonly string[]): string[] =>
+  list.length ? [listLine(`${label}: ${names(list)}`)] : []
+
+/** Was die Akte über den Pull Request selbst sagt, von der Kennung bis zur Datei. */
+function factLines(one: PullRequestInfo): string[] {
   return [
-    heading(1, pullRequestName(one)),
-    '',
     listLine(`Kennung: ${one.id}`),
     listLine(`Stufe: ${stageTitle(one.stage)}`),
     listLine(`Zustand: ${stateText(one)}`),
     listLine(`Stand: ${syncText(one)}; der lebende Stand von GitHub fehlt`),
     listLine(`Zugewiesen: ${names(one.assignees) || 'niemand'}`),
-    ...(waiting.length ? [listLine(`Zuweisung bei GitHub steht aus: ${names(waiting)}`)] : []),
-    ...(one.contributors.length ? [listLine(`Beteiligt: ${names(one.contributors)}`)] : []),
-    ...(one.markers.length ? [listLine(`Marker: ${names(one.markers)}`)] : []),
+    ...namesLine('Zuweisung bei GitHub steht aus', one.claim?.pending_assignees ?? []),
+    ...namesLine('Beteiligt', one.contributors),
+    ...namesLine('Marker', one.markers),
     listLine(`Branch: ${one.branch ?? 'keiner'} → ${one.base ?? 'offen'}`),
     ...(one.url ? [listLine(`Adresse: ${one.url}`)] : []),
-    listLine(`Datei: ${one.path}`),
+    listLine(`Datei: ${one.path}`)
+  ]
+}
+
+/** Ein Ticket aus der Beschreibung mit seinem Status auf dem Board. */
+function ticketLine(board: Board, path: string): string {
+  const { title, status, unreadable } = ticketAt(board, path)
+  const word = unreadable ? 'nicht lesbar' : status === undefined ? 'nicht auf dem Board' : statusWord(status)
+  return listLine(path, title, word)
+}
+
+function detailText(one: PullRequestInfo, board: Board): string {
+  return [
+    heading(1, pullRequestName(one)),
+    '',
+    ...factLines(one),
     '',
     `## Blocker (${one.blockers.length})`,
     '',
@@ -90,13 +107,7 @@ function detailText(one: PullRequestInfo, board: Board): string {
     '',
     `## Tickets (${one.tickets.length})`,
     '',
-    ...(one.tickets.length
-      ? one.tickets.map((path) => {
-          const { title, status, unreadable } = ticketAt(board, path)
-          const word = unreadable ? 'nicht lesbar' : status === undefined ? 'nicht auf dem Board' : statusWord(status)
-          return listLine(path, title, word)
-        })
-      : ['keine genannt']),
+    ...(one.tickets.length ? one.tickets.map((path) => ticketLine(board, path)) : ['keine genannt']),
     ...(one.description ? ['', '## Beschreibung', '', one.description] : [])
   ].join('\n')
 }

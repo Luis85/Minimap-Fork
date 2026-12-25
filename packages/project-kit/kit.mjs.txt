@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 35413c540f5a1019ce349f372ab964a29a1d4fae43ce2aaf188d293012753a4b
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 50fcd58ad62246ce2a8023768b5a1152c089c4de11852ab301f1b7195111bc05
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -9166,23 +9166,40 @@ const MERGE = "tag:yaml.org,2002:merge";
 const MAX_TRIVIA = 1e3;
 const isTrivia = (lexeme) => /^[ \t\r\n#]/.test(lexeme);
 /**
-* Was der Parser liest, in einem Gang. `undefined` bei einer zu langen Folge von Leer- und Kommentarzeilen und bei
-* einer Direktive (`%TAG`, `%YAML`): Ein Kopf braucht keine, und je Tag und Dokument ginge `yaml` alle `%TAG` durch.
-* Leerzeilen und `%` in einem Wert gehören für den Lexer zum Wert.
+* Was der Parser liest, Stück für Stück. Zuletzt `undefined` bei einer zu langen Folge von Leer- und Kommentarzeilen
+* und bei einer Direktive (`%TAG`, `%YAML`): Ein Kopf braucht keine, und je Tag und Dokument ginge `yaml` alle `%TAG`
+* durch. Leerzeilen und `%` in einem Wert gehören für den Lexer zum Wert.
 */
-function tokensOf(yaml) {
+function* tokensOf(yaml) {
 	const parser = new import_dist.Parser();
-	const tokens = [];
 	let trivia = 0;
 	for (const lexeme of new import_dist.Lexer().lex(yaml)) {
 		trivia = isTrivia(lexeme) ? trivia + 1 : 0;
-		if (trivia > MAX_TRIVIA) return void 0;
+		if (trivia > MAX_TRIVIA) return yield void 0;
 		for (const token of parser.next(lexeme)) {
-			if (token.type === "directive") return void 0;
-			tokens.push(token);
+			if (token.type === "directive") return yield void 0;
+			yield token;
 		}
 	}
-	return [...tokens, ...parser.end()];
+	yield* parser.end();
+}
+/**
+* Das erste Dokument, und ob weitere folgen; die baut es nicht. `undefined`, wenn `tokensOf` ablehnt, mit `single` auch
+* schon beim zweiten Dokument: Jedes bis zum Ende zu lesen und zu bauen kostete bei 512.000 Zeichen Sekunden.
+*/
+function firstDocument(yaml, composer, single) {
+	let documents = 0;
+	for (const token of tokensOf(yaml)) {
+		if (!token) return void 0;
+		if (token.type === "document") documents++;
+		if (documents > 1 && single) return void 0;
+		if (documents <= 1) composer.next(token).next();
+	}
+	const [document] = composer.end(true, yaml.length);
+	return {
+		document,
+		more: documents > 1
+	};
 }
 const isBare = (node) => !node.tag && !node.anchor;
 const isSimple = (node) => !node || (0, import_dist.isScalar)(node) && isBare(node);
@@ -9197,28 +9214,33 @@ function hasDuplicates(items) {
 	const keys = items.flatMap((item) => (0, import_dist.isPair)(item) && (0, import_dist.isScalar)(item.key) ? [item.key.value] : []);
 	return new Set(keys).size < keys.length;
 }
+function childrenOf(node) {
+	if ((0, import_dist.isPair)(node)) return [node.key, node.value];
+	return (0, import_dist.isCollection)(node) ? node.items : [];
+}
 /**
-* Ob sich das Dokument ohne Verweise und abgelehnte Schlüssel umwandeln lässt, und ob es doppelte Schlüssel hat.
-* `undefined` beim ersten abgelehnten Fund. Ein eigener Gang statt `visit`, weil das je Ebene den ganzen Weg kopiert.
+* Alle Knoten des Dokuments. `undefined` beim ersten Verweis oder abgelehnten Schlüssel. Ein eigener Gang statt
+* `visit`, weil das je Ebene den ganzen Weg kopiert.
+*/
+function nodesOf(document) {
+	const nodes = [document.contents];
+	for (const node of nodes) {
+		if ((0, import_dist.isAlias)(node) || (0, import_dist.isPair)(node) && isRefused(node.key)) return void 0;
+		for (const child of childrenOf(node)) nodes.push(child);
+	}
+	return nodes;
+}
+const hasAnchor = (node) => ((0, import_dist.isScalar)(node) || (0, import_dist.isCollection)(node)) && Boolean(node.anchor);
+const hasWrittenKey = (node) => (0, import_dist.isPair)(node) && (0, import_dist.isCollection)(node.key);
+/**
+* Ob sich das Dokument ohne Verweise und abgelehnte Schlüssel und in höchstens `MAX_KEY_STEPS` umwandeln lässt, und ob
+* es doppelte Schlüssel hat. Sonst `undefined`.
 */
 function inspect(document) {
-	const nodes = [document.contents];
-	let anchors = 0;
-	let written = 0;
-	let duplicates = false;
-	for (const node of nodes) {
-		if ((0, import_dist.isAlias)(node)) return void 0;
-		if (((0, import_dist.isScalar)(node) || (0, import_dist.isCollection)(node)) && node.anchor) anchors++;
-		if ((0, import_dist.isPair)(node)) {
-			if (isRefused(node.key)) return void 0;
-			if ((0, import_dist.isCollection)(node.key)) written++;
-			nodes.push(node.key, node.value);
-		} else if ((0, import_dist.isCollection)(node)) {
-			duplicates ||= hasDuplicates(node.items);
-			for (const item of node.items) nodes.push(item);
-		}
-	}
-	return anchors * written <= MAX_KEY_STEPS ? { duplicates } : void 0;
+	const nodes = nodesOf(document);
+	if (!nodes) return void 0;
+	if (nodes.filter(hasAnchor).length * nodes.filter(hasWrittenKey).length > MAX_KEY_STEPS) return void 0;
+	return { duplicates: nodes.some((node) => (0, import_dist.isCollection)(node) && hasDuplicates(node.items)) };
 }
 /**
 * Das Dokument und seine Daten. `undefined`, wenn der Kopf zu lang oder fehlerhaft ist oder Direktiven, Verweise,
@@ -9230,18 +9252,17 @@ function inspect(document) {
 function readYamlHead(yaml, { ignore, schema = "core", maxLength = MAX_HEAD } = {}) {
 	if (yaml.length > maxLength) return void 0;
 	try {
-		const tokens = tokensOf(yaml);
-		if (!tokens) return void 0;
-		const [document, ...more] = new import_dist.Composer({
+		const first = firstDocument(yaml, new import_dist.Composer({
 			schema,
 			uniqueKeys: false,
 			resolveKnownTags: false,
 			prettyErrors: false,
 			logLevel: "error"
-		}).compose(tokens, true, yaml.length);
+		}), ignore !== "errors");
+		const document = first?.document;
 		const found = document && inspect(document);
 		if (!found) return void 0;
-		const faulty = more.length > 0 || document.errors.length > 0 || found.duplicates;
+		const faulty = first.more || document.errors.length > 0 || found.duplicates;
 		if (faulty && ignore !== "errors") return void 0;
 		if (!ignore && document.warnings.length) return void 0;
 		return {
@@ -10984,42 +11005,48 @@ function readConfig(files) {
 		}]
 	};
 }
+/** Die Einträge eines Ordners; ein Verweis auf eine Datei an seiner Stelle ist kein Problem, sondern kein Ordner. */
+function entriesOf(files, path, problems) {
+	const read = files.entries(path);
+	if (!("reason" in read)) return read;
+	if (read.reason !== "not-folder") problems.push({
+		file: path,
+		reason: read.reason
+	});
+}
+/** Der Text einer Datei, die in der Auflistung stand. */
+function textOf(files, path, problems) {
+	const read = files.text(path);
+	if ("text" in read) return read.text;
+	problems.push({
+		file: path,
+		reason: read.reason
+	});
+}
+/** Ein Ticket aus `issues/`; `undefined` ohne gültigen Pfad, lesbaren Text oder Ticket darin. */
+function ticketIn(files, issues, name, problems) {
+	const path = childEntry(issues, name);
+	const text = path && textOf(files, path, problems);
+	return path && text !== void 0 ? readTicket(path, text, "") : void 0;
+}
 /** Liest einen Bereich in `board`; ein Ordner ohne `spec.md`, `map.md` und `issues/` ist keiner. */
 function readArea(files, folder, id, board) {
-	/** Die Einträge eines Ordners; ein Verweis auf eine Datei an seiner Stelle ist kein Problem, sondern kein Ordner. */
-	const entriesOf = (path) => {
-		const read = files.entries(path);
-		if (!("reason" in read)) return read;
-		if (read.reason !== "not-folder") board.problems.push({
-			file: path,
-			reason: read.reason
-		});
-	};
-	/** Der Text einer Datei, die in der Auflistung stand. */
-	const textOf = (path) => {
-		const read = files.text(path);
-		if ("text" in read) return read.text;
-		board.problems.push({
-			file: path,
-			reason: read.reason
-		});
-	};
-	const entries = entriesOf(folder);
+	const { problems } = board;
+	const entries = entriesOf(files, folder, problems);
 	if (!entries) return;
 	const issues = childEntry(folder, "issues");
-	const issueEntries = entries.folders.includes("issues") ? entriesOf(issues) : void 0;
+	const issueEntries = entries.folders.includes("issues") ? entriesOf(files, issues, problems) : void 0;
 	const shape = featureShape(entries, issueEntries);
 	if (!shape) return;
-	const { title, sunset } = featureInfo(id, shape.hasSpec ? textOf(childEntry(folder, "spec.md")) : void 0);
+	const spec = shape.hasSpec ? textOf(files, childEntry(folder, "spec.md"), problems) : void 0;
+	const { title, sunset } = featureInfo(id, spec);
 	board.areas.push({
 		id,
 		title,
 		sunset
 	});
 	for (const name of ticketFiles(issueEntries)) {
-		const path = childEntry(issues, name);
-		const text = path && textOf(path);
-		const ticket = path && text !== void 0 && readTicket(path, text, "");
+		const ticket = ticketIn(files, issues, name, problems);
 		if (ticket) board.tickets.push(ticket);
 	}
 }
@@ -11150,6 +11177,107 @@ const cardLine = (card, ...details) => `- ${[
 	...card.blockers.length ? [`wartet auf ${blockerText(card.blockers)}`] : []
 ].join(" · ")}`;
 
+/**
+* Die Verbindung eines Ordners zu einem Projekt in Azure DevOps (azure-devops/02, ADR 0057): der Name der Organisation
+* und das Projekt. Beide kommen vom Nutzer, aus `connection.json` oder aus `origin` und gehen erst nach diesen Schemas
+* an die `az` CLI. Die Adresse steht nie in der Datei; sie entsteht nur hier aus dem geprüften Namen.
+*/
+/** Nur Buchstaben, Ziffern und Bindestrich, mit Buchstabe oder Ziffer an beiden Enden: nie Adresse, Host oder Option. */
+const organizationSchema = pipe(string(), maxLength(50), regex(/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i));
+/**
+* Die Namensregeln von Azure DevOps. `@` ist überall verboten: `az` ersetzt einen Wert, der damit beginnt, durch den
+* Inhalt der genannten Datei.
+*/
+const projectSchema = pipe(string(), minLength(1), maxLength(64), regex(/^[^/:\\~&%;@'"?<>|#$*}{,+=[\]\p{C}\p{Zl}\p{Zp}]+$/u), regex(/^[^_.\s]/u), regex(/[^.\s]$/u));
+const azureConnectionSchema = object({
+	organization: organizationSchema,
+	project: projectSchema
+});
+const fileSchema = object({
+	version: literal(1),
+	...azureConnectionSchema.entries
+});
+/** Die geprüfte Verbindung aus fremden Werten; `undefined`, wenn einer die Regeln verletzt. */
+function checkedConnection(value) {
+	const checked = safeParse(azureConnectionSchema, value);
+	return checked.success ? checked.output : void 0;
+}
+/** Wo alles von Azure DevOps im Ordner liegt: die Datei der Verbindung und daneben das abgerufene Backlog. */
+const AZURE_FOLDER = childEntry("", ".minimap", "azure-devops");
+const CONNECTION_PATH = childEntry(AZURE_FOLDER, "connection.json");
+const BACKLOG_FOLDER = childEntry(AZURE_FOLDER, "backlog");
+/** Der Ordner des Backlogs zum Anzeigen und als Anfang seiner Dateien. */
+const BACKLOG_PATH = `${BACKLOG_FOLDER}/`;
+/** Die einzige Stelle, an der die Adresse einer Organisation entsteht. */
+const organizationUrl = (organization) => `https://dev.azure.com/${organization}`;
+
+/**
+* Organisation, Projekt und Repository aus der Adresse von `origin` (azure-devops/02). Nur die Adressen von Azure Repos
+* zählen, der Host muss genau passen, und Zugangsdaten in der Adresse gehen verloren. Das Ergebnis ist ein Vorschlag;
+* es verbindet nichts.
+*/
+/** Der Name geht als Argument an `az`: kein `@` am Anfang, kein Trenner und nichts Unsichtbares. */
+const repositorySchema = pipe(string(), maxLength(64), regex(/^[^/\\:*?"<>|#{}[\]\p{C}\p{Zl}\p{Zp}]+$/u), regex(/^[^@\s]/), regex(/[^.]/), regex(/\S$/));
+const isRepository = (name) => is(repositorySchema, name);
+function checked(organization, project, repository) {
+	const connection = checkedConnection({
+		organization,
+		project
+	});
+	return connection && isRepository(repository) ? {
+		...connection,
+		repository
+	} : void 0;
+}
+/** Die Umkehrung von `azureRepository`, mit geprüften Namen; `undefined`, wenn einer die Regeln verletzt. */
+function azureOriginOf(name) {
+	const parts = name.split("/");
+	const [organization = "", project = "", repository = ""] = parts;
+	return parts.length === 3 ? checked(organization, project, repository) : void 0;
+}
+/** Die Seite eines Pull Requests, nur aus geprüften Namen. */
+const azurePullRequestUrl = ({ organization, project, repository }, number) => [organizationUrl(organization), ...[
+	project,
+	"_git",
+	repository,
+	"pullrequest",
+	String(number)
+].map(encodeURIComponent)].join("/");
+
+/**
+* Die Plattform eines Pull Requests (ADR 0058): wo er außer in Minimap noch liegt. PR-Dienst und Oberfläche kennen nur
+* dieses Modell; was GitHub und Azure DevOps unterscheidet, bleibt im Adapter der Plattform.
+*/
+const reviewSignals = object({
+	ci: picklist([
+		"failed",
+		"pending",
+		"passed",
+		"unknown"
+	]),
+	requested: boolean(),
+	changesRequested: boolean(),
+	unresolved: pipe(number$1(), safeInteger(), minValue(0)),
+	partial: boolean()
+});
+const prPlatformSchema = object({
+	kind: picklist(["github", "azure-devops"]),
+	signals: exactOptional(reviewSignals),
+	number: number$1(),
+	url: string(),
+	draft: boolean(),
+	head: string(),
+	labels: array(string()),
+	author: string(),
+	/** Ob das angemeldete Konto ihn angelegt hat; ohne Angabe entscheidet der Name in `author`. */
+	own: exactOptional(boolean()),
+	repository: string()
+});
+/** Nur für das, was es allein bei GitHub gibt (Actions, Kontrollzentrum, Datensatz). */
+function githubOf({ platform }) {
+	return platform?.kind === "github" ? platform : void 0;
+}
+
 const reference = pipe(string(), trim(), nonEmpty(), maxLength(512), regex(/^[^\r\n\0]+$/));
 const prDependencySchema = union([object({
 	op: literal("retarget"),
@@ -11176,7 +11304,65 @@ const prCheckSchema = object({
 	]),
 	runId: exactOptional(string())
 });
+/**
+* Ein Check, wie ihn die Plattform meldet (azure-devops/07): bei GitHub ein Check-Run oder Commit-Status, bei Azure DevOps
+* eine Policy, ein Lauf oder ein externer Status. `required` fehlt, wenn die Plattform die Pflicht nicht nennt.
+*/
+const platformCheckSchema = object({
+	name: string(),
+	state: picklist([
+		"passed",
+		"failed",
+		"running",
+		"cancelled",
+		"stale",
+		"skipped",
+		"not-applicable",
+		"unknown"
+	]),
+	required: exactOptional(boolean())
+});
 
+/**
+* Warum eine Plattform aus einer Erweiterung nicht antwortet (ADR 0058, azure-devops/06): die Gründe der Fähigkeit
+* `pull-request-source`. `extension-missing` meint die Erweiterung von `az`; ist die von Minimap aus, gilt `switched-off`.
+*/
+const prSourceReasons = [
+	"program-missing",
+	"extension-missing",
+	"signed-out",
+	"not-found-or-denied",
+	"timeout",
+	"cancelled",
+	"not-connected",
+	"other-project"
+];
+/**
+* Warum Koppeln, Kommentieren oder das Übertragen der Beschreibung nicht ging (azure-devops/10). Bei jedem Grund außer
+* `maybe-written` ist sicher nichts geschrieben; dort blieb eine verwertbare Antwort aus, und erneutes Senden liest nach.
+*/
+const prInteractionReasons = [
+	...prSourceReasons,
+	"stale",
+	"conflict",
+	"missing",
+	"invalid",
+	"forbidden",
+	"too-long",
+	"maybe-written"
+];
+/**
+* Warum Veröffentlichen oder Merge nicht ging (azure-devops/11). Bei `merge-pending` ist der Merge beim Dienst noch nicht
+* abgeschlossen; ein neuer Versuch liest zuerst nach. `title-too-long`: Der Dienst kürzte den Titel sonst still.
+*/
+const prMergeReasons = [
+	...prInteractionReasons,
+	"blocked",
+	"merge-pending",
+	"title-too-long"
+];
+
+/** Was zwischen einem lokalen PR und seiner Plattform hin- und hergeht: koppeln, kommentieren, Beschreibung übertragen. */
 const number = pipe(number$1(), safeInteger(), minValue(1));
 const short$1 = pipe(string(), nonEmpty(), maxLength(512));
 const description = pipe(string(), maxLength(65536));
@@ -11187,6 +11373,8 @@ const target = {
 const version = {
 	...target,
 	login: short$1,
+	/** Die Kennung des Kontos, wo `login` nur ein Anzeigename ist (Azure DevOps); GitHub nennt keine. */
+	account: exactOptional(short$1),
 	head: short$1
 };
 const prDiscussionSchema = object({
@@ -11229,28 +11417,30 @@ const prStages = [
 	"in-development",
 	"in-review"
 ];
-const reviewSignals = object({
-	ci: picklist([
-		"failed",
-		"pending",
-		"passed",
-		"unknown"
-	]),
-	requested: boolean(),
-	changesRequested: boolean(),
-	unresolved: pipe(number$1(), safeInteger(), minValue(0)),
-	partial: boolean()
-});
-const githubSchema = object({
-	signals: exactOptional(reviewSignals),
-	number: number$1(),
-	url: string(),
-	draft: boolean(),
-	head: string(),
-	labels: array(string()),
-	author: string(),
-	repository: string()
-});
+const prReasons = [
+	"unavailable",
+	"conflict",
+	"missing",
+	"invalid",
+	"busy",
+	"offline",
+	"signed-out",
+	"rate-limit",
+	"dirty",
+	"blocked",
+	"unsafe-config",
+	"unapproved",
+	"stale",
+	"forbidden",
+	"unsupported",
+	...prSourceReasons,
+	"switched-off",
+	"too-long",
+	"title-too-long",
+	"maybe-written",
+	"merge-pending",
+	"no-diff"
+];
 const evidence = {
 	base: exactOptional(string()),
 	excerpt: exactOptional(pipe(string(), maxLength(4e3))),
@@ -11284,9 +11474,11 @@ const pullRequestSchema = object({
 	base: optionalText,
 	worktree: optionalText,
 	contextId: optionalText,
-	github: nullable$1(githubSchema),
+	platform: nullable$1(prPlatformSchema),
 	merged: boolean(),
 	closed: boolean(),
+	/** Zeit des Merges laut Plattform (ISO 8601); bisher nennt sie nur Azure DevOps. */
+	mergedAt: exactOptional(string()),
 	blockers: array(string()),
 	tickets: array(string()),
 	scheduledTickets: exactOptional(array(string())),
@@ -11302,7 +11494,7 @@ const pullRequestSchema = object({
 		at: number$1()
 	}))),
 	local: boolean(),
-	/** Letzte bekannte Änderung (ms seit 1970), aus dem Datensatz oder von GitHub. */
+	/** Letzte bekannte Änderung (ms seit 1970), aus dem Datensatz oder von der Plattform. */
 	updatedAt: exactOptional(number$1())
 });
 const personalTargetSchema = object({
@@ -11323,6 +11515,8 @@ const prSnapshotSchema = object({
 	revision: number$1(),
 	syncedAt: nullable$1(number$1()),
 	invalid: number$1(),
+	/** Die Plattform, zu der `origin` gehört; fehlt sie, gibt es keine oder sie ist nicht ermittelt. */
+	platform: exactOptional(prPlatformSchema.entries.kind),
 	login: optionalText
 });
 const count = pipe(number$1(), safeInteger(), minValue(0));
@@ -11332,7 +11526,7 @@ const prFileSchema = object({
 	added: count,
 	removed: count,
 	lines: count,
-	/** Der Patch ist da und passt zu den Zeilenzahlen; sonst ist es ein Bild oder GitHub hat ihn gekürzt. */
+	/** Der Patch ist da und passt zu den Zeilenzahlen; sonst ist es ein Bild oder die Plattform hat ihn gekürzt. */
 	complete: boolean()
 });
 /** `result`: Ergebnis oder Zustand im Wort von GitHub; `ms` nur bei bekanntem Beginn und Ende. */
@@ -11341,45 +11535,58 @@ const prRunSchema = object({
 	result: string(),
 	ms: exactOptional(count)
 });
-/** Ein Kommentar aus GitHub; `place` ist `Datei:Zeile` bei einem Kommentar am Code. */
+/** Ein Kommentar der Plattform; `place` ist `Datei:Zeile` bei einem Kommentar am Code. */
 const prMessageSchema = object({
 	author: string(),
 	body: string(),
 	at: exactOptional(number$1()),
 	place: exactOptional(string())
 });
+const remoteProblems = picklist([
+	"offline",
+	"unavailable",
+	"stale",
+	"differs",
+	"switched-off",
+	...prSourceReasons
+]);
 const prInspectionSchema = object({
 	head: string(),
 	base: string(),
 	diff: string(),
+	/** Commits fehlen lokal, und die Plattform liefert keinen Diff. Ohne Diff gibt es keine Freigabe. */
+	diffMissing: exactOptional(literal(true)),
+	/** Nur der Vergleich aus lokalen Commits; die Angaben der Plattform fehlen noch. */
+	onlyLocal: exactOptional(literal(true)),
+	/** Die volle Beschreibung bei der Plattform, wenn die Liste sie kürzt. */
+	description: exactOptional(string()),
 	dirty: boolean(),
 	integrated: exactOptional(boolean()),
 	login: exactOptional(string()),
+	/** Die Kennung des Kontos, wo `login` nur ein Anzeigename ist; der Schreibvorgang nennt sie mit. */
+	account: exactOptional(string()),
+	/** Fehlt, wenn die Checks nicht oder nicht vollständig zu lesen waren. */
 	checksPassed: exactOptional(boolean()),
 	commits: array(string()),
-	checks: array(string()),
+	checks: array(platformCheckSchema),
 	workflows: exactOptional(array(prCheckSchema)),
 	discussion: exactOptional(prDiscussionSchema),
 	comments: array(string()),
+	/** Was die Liste nicht wusste, etwa offene Threads; gilt danach auch dort. */
+	signals: exactOptional(reviewSignals),
 	repository: exactOptional(string()),
-	/** `diff` zeigt nicht alles. Auf diesem Stand gibt es keine Freigabe. */
+	/** `diff` zeigt nicht alles, was die Plattform nennt. Auf diesem Stand gibt es keine Freigabe. */
 	incomplete: exactOptional(literal(true)),
 	files: exactOptional(array(prFileSchema)),
 	runs: exactOptional(array(prRunSchema)),
 	messages: exactOptional(array(prMessageSchema)),
-	/** Warum nur der lokale Vergleich da ist; `differs`: Auf GitHub steht ein anderer Stand. */
-	remoteProblem: exactOptional(picklist([
-		"offline",
-		"signed-out",
-		"unavailable",
-		"stale",
-		"differs"
-	]))
+	/** Warum nur der lokale Vergleich da ist; `differs`: Auf der Plattform steht ein anderer Stand. */
+	remoteProblem: exactOptional(remoteProblems)
 });
 const short = pipe(string(), nonEmpty(), maxLength(512));
 const text = pipe(string(), maxLength(1e5));
 const tickets = pipe(array(short), maxLength(2e3));
-const fields = {
+const fields$1 = {
 	title: short,
 	description: text,
 	tickets,
@@ -11387,7 +11594,7 @@ const fields = {
 };
 const prCreateSchema = object({
 	contextId: short,
-	...fields,
+	...fields$1,
 	base: short,
 	branch: short,
 	reuse: exactOptional(boolean())
@@ -11466,7 +11673,6 @@ const prActionSchema = union([
 		id: short,
 		stage: picklist(prStages)
 	}),
-	object({ kind: literal("sync") }),
 	object({
 		kind: picklist([
 			"push",
@@ -11478,6 +11684,7 @@ const prActionSchema = union([
 		base: short,
 		repository: exactOptional(short),
 		login: exactOptional(short),
+		account: exactOptional(short),
 		strategy: exactOptional(picklist(["squash", "merge"]))
 	}),
 	object({
@@ -11488,7 +11695,7 @@ const prActionSchema = union([
 	object({
 		kind: literal("edit"),
 		id: short,
-		...fields
+		...fields$1
 	})
 ]);
 
@@ -11496,11 +11703,34 @@ const prActionSchema = union([
 * Die Akte eines Pull Requests (`.minimap/pull-requests/<id>.md`) lesen: Schema und Parser, rein aus dem Text. Das
 * Projekt-Kit bündelt dieses Modul (ADR 0055); darum weder Node-Module noch Texte aus `i18n/`. Geschrieben wird die
 * Akte in `src/main/pull-requests/records.ts` und von den Skills mit `scripts/lib/pr-record.mjs`.
+*
+* Gekoppelt mit GitHub trägt sie den Block `github`, mit Azure DevOps den Block `azure_devops` und Fassung 4 (ADR 0058):
+* Eine ältere Fassung von Minimap, die den Block nicht kennt, meldet sie dann als ungültig, statt sie für ungekoppelt zu
+* halten und lokal zu mergen. Aus demselben Grund macht ein ungültiger Block hier die ganze Akte ungültig.
 */
 const words$1 = array(string());
 const nullable = nullish(string(), null);
-const recordSchema = looseObject({
-	schema_version: picklist([2, 3]),
+/** Die Kennung eines Commits, wie sie im Block `azure_devops` steht. */
+const commitId = /^[0-9a-f]{40,64}$/i;
+const azureBlock = object({
+	/** `organisation/projekt/repository`; die Adresse entsteht nur daraus. */
+	repository: pipe(string(), check((name) => azureOriginOf(name) !== void 0)),
+	number: pipe(number$1(), safeInteger(), minValue(1)),
+	state: picklist([
+		"open",
+		"closed",
+		"merged"
+	]),
+	draft: boolean(),
+	head_sha: nullable$1(pipe(string(), regex(commitId))),
+	merged_at: exactOptional(string())
+});
+const fields = looseObject({
+	schema_version: picklist([
+		2,
+		3,
+		4
+	]),
 	id: pipe(string(), regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,255}$/)),
 	title: string(),
 	stage: nullish(picklist(prStages), null),
@@ -11510,7 +11740,6 @@ const recordSchema = looseObject({
 	branch: nullable,
 	base: nullable,
 	arbeitsstand: nullable,
-	updated_at: fallback(nullable, null),
 	blocked_by: optional(array(looseObject({ ref: string() })), []),
 	github: nullish(looseObject({
 		number: pipe(number$1(), integer(), minValue(1)),
@@ -11524,8 +11753,12 @@ const recordSchema = looseObject({
 		assignees: optional(words$1, []),
 		merged_at: nullable
 	}), null),
-	local_merged_at: nullable
+	azure_devops: exactOptional(azureBlock),
+	local_merged_at: nullable,
+	updated_at: fallback(nullable, null)
 });
+/** Fassung 4 heißt: gekoppelt mit Azure DevOps und nur damit. */
+const recordSchema = pipe(fields, check(({ schema_version, azure_devops, github }) => schema_version === 4 ? azure_devops !== void 0 && github === null : azure_devops === void 0));
 const blockerSchema = object({
 	ref: string(),
 	kind: fallback(optional(picklist([
@@ -11546,9 +11779,29 @@ const claimSchema = object({
 	since: fallback(nullable, null),
 	pending_assignees: fallback(optional(words$1, []), [])
 });
-function githubOf(github) {
+/** Wer den PR anlegte und seine Labels stehen nicht im Datensatz; der Abgleich bringt sie. */
+function azurePlatform({ repository, number, draft, head_sha }) {
+	const origin = azureOriginOf(repository);
+	if (!origin) return null;
+	return {
+		kind: "azure-devops",
+		repository,
+		number,
+		url: azurePullRequestUrl(origin, number),
+		draft,
+		head: head_sha ?? "",
+		labels: [],
+		author: ""
+	};
+}
+function platformOf({ github, azure_devops }) {
+	if (azure_devops) return azurePlatform(azure_devops);
+	return github && githubPlatform(github);
+}
+function githubPlatform(github) {
 	const repo = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/\d+\/?$/i.exec(github.url)?.[1];
 	return {
+		kind: "github",
 		number: github.number,
 		url: repo ? github.url : "",
 		repository: repo ?? github.head_repository ?? "",
@@ -11568,9 +11821,10 @@ function ticketsIn(body) {
 	const paths = (body.match(/^## Tickets\s*$\n([\s\S]*?)(?=^## |(?![\s\S]))/m)?.[1] ?? "").matchAll(/(?:^|[\s(`])([\w.\-/]+\/issues\/[^\s`/]+\.md)(?=[\s)`]|$)/gm);
 	return [...new Set(Array.from(paths, (match) => match[1]))];
 }
+const stateOf$1 = (meta) => (meta.azure_devops ?? meta.github)?.state.toLowerCase();
 /** Nur der lokale Git-Bestand darf einen Pfad liefern. Die Datei enthält ausschließlich den Verweis. */
 function isMerged(meta) {
-	return Boolean(meta.local_merged_at || meta.github?.merged_at || meta.github?.state.toLowerCase() === "merged");
+	return Boolean(meta.local_merged_at || meta.github?.merged_at || stateOf$1(meta) === "merged");
 }
 /** Der Anspruch aus dem Kopf; fehlt er oder ist sein Status unbekannt: `null`. */
 function claimOf(meta) {
@@ -11578,7 +11832,7 @@ function claimOf(meta) {
 	return claim.success ? claim.output : null;
 }
 /**
-* Liest eine Akte der Fassung 2 oder 3. Kein Kopf, einer, den `readYamlHead` ablehnt, oder ein Verstoß gegen das Schema:
+* Liest eine Akte der Fassung 2, 3 oder 4. Kein Kopf, einer, den `readYamlHead` ablehnt, oder ein Verstoß gegen das Schema:
 * `undefined`. Fehler im YAML übergeht der Leser; dann gilt, was sich lesen ließ, und `faultyYaml` sagt es.
 */
 function parseRecord(source) {
@@ -11593,7 +11847,6 @@ function parseRecord(source) {
 	const split = content.search(/^## (?:Kommentare|Übergaben|Mitarbeit)(?: |$)/m);
 	const body = (split < 0 ? content : content.slice(0, split)).trim();
 	const sections = split < 0 ? "" : content.slice(split);
-	const github = meta.github ? githubOf(meta.github) : null;
 	const merged = isMerged(meta);
 	const updatedAt = Date.parse(meta.updated_at ?? "");
 	return {
@@ -11608,9 +11861,9 @@ function parseRecord(source) {
 			branch: meta.branch,
 			base: meta.base,
 			contextId: meta.arbeitsstand,
-			github,
+			platform: platformOf(meta),
 			merged,
-			closed: merged || meta.github?.state.toLowerCase() === "closed",
+			closed: merged || stateOf$1(meta) === "closed",
 			worktree: null,
 			local: true,
 			blockers: meta.blocked_by.map((b) => b.ref),
@@ -11670,18 +11923,37 @@ function moment(value) {
 	const at = typeof value === "string" ? Date.parse(value) : NaN;
 	return Number.isNaN(at) ? null : new Date(at).toISOString();
 }
+const stateOf = ({ merged, closed }) => merged ? "merged" : closed ? "closed" : "open";
+/** Was der Abgleich von GitHub eintrug; ohne Pull Request dort die leeren Werte. */
+function githubInfo(item) {
+	const github = githubOf(item);
+	if (!github) return {
+		number: null,
+		url: null,
+		draft: false,
+		markers: []
+	};
+	const { number, url, draft, labels } = github;
+	return {
+		number,
+		url: url || null,
+		draft,
+		markers: labels.filter((label) => !label.startsWith("stage:"))
+	};
+}
 function infoOf({ item, meta, blockers, claim }, path) {
+	const { number, url, draft, markers } = githubInfo(item);
 	return {
 		id: item.id,
 		title: item.title,
-		number: item.github?.number ?? null,
-		url: item.github?.url || null,
-		state: item.merged ? "merged" : item.closed ? "closed" : "open",
-		draft: item.github?.draft ?? false,
+		number,
+		url,
+		state: stateOf(item),
+		draft,
 		stage: item.stage,
 		assignees: item.assignees,
 		contributors: item.contributors ?? [],
-		markers: item.github?.labels.filter((label) => !label.startsWith("stage:")) ?? [],
+		markers,
 		claim,
 		branch: item.branch,
 		base: item.base,
@@ -11696,7 +11968,8 @@ const stageRank = ({ stage }) => stage ? prStages.indexOf(stage) : prStages.leng
 /**
 * Liest jede Akte, nach Stufe und Kennung sortiert. Eine Akte gilt wie in der App nur unter der Kennung, die ihr
 * Dateiname nennt. Anders als die App nimmt das Kit keine mit Fehlern im YAML: Aus dem lesbaren Rest käme eine falsche
-* Antwort, etwa „nicht bei GitHub“.
+* Antwort, etwa „nicht bei GitHub“. Aus demselben Grund nimmt es keine der Fassung 4: Sie ist mit Azure DevOps gekoppelt
+* (ADR 0058), und das Kit kennt nur GitHub.
 */
 function readPullRequests(files) {
 	const { found, problems } = folderFiles(files, RECORD_FOLDER, ".md");
@@ -11710,6 +11983,10 @@ function readPullRequests(files) {
 		else if (record.faultyYaml) problems.push({
 			file: file.path,
 			reason: "invalid-frontmatter"
+		});
+		else if (record.meta.schema_version === 4) problems.push({
+			file: file.path,
+			reason: "unsupported-version"
 		});
 		else if (`${record.item.id}.md` !== file.name) problems.push({
 			file: file.path,
@@ -11984,22 +12261,35 @@ const pullRequestsCommand = {
 		};
 	}
 };
-function detailText(one, board) {
-	const waiting = one.claim?.pending_assignees ?? [];
+/** Eine Zeile mit den Namen; keine, wenn es niemanden oder nichts zu nennen gibt. */
+const namesLine = (label, list) => list.length ? [listLine(`${label}: ${names(list)}`)] : [];
+/** Was die Akte über den Pull Request selbst sagt, von der Kennung bis zur Datei. */
+function factLines(one) {
 	return [
-		heading(1, pullRequestName(one)),
-		"",
 		listLine(`Kennung: ${one.id}`),
 		listLine(`Stufe: ${stageTitle(one.stage)}`),
 		listLine(`Zustand: ${stateText(one)}`),
 		listLine(`Stand: ${syncText(one)}; der lebende Stand von GitHub fehlt`),
 		listLine(`Zugewiesen: ${names(one.assignees) || "niemand"}`),
-		...waiting.length ? [listLine(`Zuweisung bei GitHub steht aus: ${names(waiting)}`)] : [],
-		...one.contributors.length ? [listLine(`Beteiligt: ${names(one.contributors)}`)] : [],
-		...one.markers.length ? [listLine(`Marker: ${names(one.markers)}`)] : [],
+		...namesLine("Zuweisung bei GitHub steht aus", one.claim?.pending_assignees ?? []),
+		...namesLine("Beteiligt", one.contributors),
+		...namesLine("Marker", one.markers),
 		listLine(`Branch: ${one.branch ?? "keiner"} → ${one.base ?? "offen"}`),
 		...one.url ? [listLine(`Adresse: ${one.url}`)] : [],
-		listLine(`Datei: ${one.path}`),
+		listLine(`Datei: ${one.path}`)
+	];
+}
+/** Ein Ticket aus der Beschreibung mit seinem Status auf dem Board. */
+function ticketLine(board, path) {
+	const { title, status, unreadable } = ticketAt(board, path);
+	const word = unreadable ? "nicht lesbar" : status === void 0 ? "nicht auf dem Board" : statusWord(status);
+	return listLine(path, title, word);
+}
+function detailText(one, board) {
+	return [
+		heading(1, pullRequestName(one)),
+		"",
+		...factLines(one),
 		"",
 		`## Blocker (${one.blockers.length})`,
 		"",
@@ -12007,11 +12297,7 @@ function detailText(one, board) {
 		"",
 		`## Tickets (${one.tickets.length})`,
 		"",
-		...one.tickets.length ? one.tickets.map((path) => {
-			const { title, status, unreadable } = ticketAt(board, path);
-			const word = unreadable ? "nicht lesbar" : status === void 0 ? "nicht auf dem Board" : statusWord(status);
-			return listLine(path, title, word);
-		}) : ["keine genannt"],
+		...one.tickets.length ? one.tickets.map((path) => ticketLine(board, path)) : ["keine genannt"],
 		...one.description ? [
 			"",
 			"## Beschreibung",
@@ -18056,9 +18342,18 @@ const ALWAYS_NEEDS = [
 		why: "sein Zustand liegt nicht im Projektordner"
 	}
 ];
+/** Fehlt der Wert? Hinter `--status --blockiert` ja; mit `--status=-x` ist er gemeint. */
+const lacksValue = ({ value, inlineValue }) => value === void 0 || !inlineValue && /^-./.test(value);
+/** Was an einer Option falsch ist, als Satz; `undefined`, wenn sie so gilt. */
+function optionMisuse(token, command, options) {
+	const { name, rawName, value } = token;
+	if (!Object.hasOwn(options, name)) return `Die Option ${rawName} gibt es bei ${command.name} nicht.`;
+	if (options[name]?.type === "string") return lacksValue(token) ? `Die Option ${rawName} braucht einen Wert.` : void 0;
+	return value === void 0 ? void 0 : `Die Option ${rawName} nimmt keinen Wert.`;
+}
 /**
-* Liest die Angaben hinter dem Befehl nach dessen Optionen. `strict` ist aus: Die Sätze von Node sind englisch, darum prüft
-* die Schleife dasselbe an den Teilen und sagt es auf Deutsch.
+* Liest die Angaben hinter dem Befehl nach dessen Optionen. `strict` ist aus: Die Sätze von Node sind englisch, darum
+* prüft `optionMisuse` dasselbe an den Teilen und sagt es auf Deutsch.
 */
 function readCall(command, args) {
 	const options = {
@@ -18073,12 +18368,8 @@ function readCall(command, args) {
 		tokens: true
 	});
 	for (const token of tokens) {
-		if (token.kind !== "option") continue;
-		const { name, rawName, value, inlineValue } = token;
-		if (!Object.hasOwn(options, name)) return { misuse: `Die Option ${rawName} gibt es bei ${command.name} nicht.` };
-		const takesText = options[name]?.type === "string";
-		if (!takesText && value !== void 0) return { misuse: `Die Option ${rawName} nimmt keinen Wert.` };
-		if (takesText && (value === void 0 || !inlineValue && /^-./.test(value))) return { misuse: `Die Option ${rawName} braucht einen Wert.` };
+		const misuse = token.kind === "option" ? optionMisuse(token, command, options) : void 0;
+		if (misuse !== void 0) return { misuse };
 	}
 	const [min, max] = command.arguments;
 	if (positionals.length < min || positionals.length > max) return { misuse: `Aufruf: ${callOf(command)}` };

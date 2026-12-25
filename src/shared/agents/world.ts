@@ -5,7 +5,8 @@
  *
  * - **Quittungsbuch:** Je Wirkung steht in `receipts` ihr Stand unter ihrem Schlüssel (Knoten und Nachricht).
  *   `planned`: beschlossen, noch nicht begonnen; `sent`: begonnen, Ausgang offen. An diesem Unterschied erkennt die
- *   Laufzeit nach einem Neustart, was sie nachholen darf und was nicht (`src/main/agents/runtime.ts`).
+ *   Laufzeit nach einem Neustart, was sie nachholen darf und was nicht (`src/main/agents/runtime.ts`). Kam eine Pause,
+ *   bevor der Turn eines begonnenen Gedankens startete, nimmt eine Zeile `sent` ohne Session den Beginn zurück.
  * - **`running` gilt je Chat:** Gedanken, Nachrichten und Quittungen liegen je Chat; zwei Chats halten sich nicht auf.
  * - **Nachricht:** `unanswered`, bis ein Gedanke sie bekommt (`in-thought`) oder eine Antwort beschlossen ist
  *   (`reply-planned`); dann `answered`. Scheitert die Zustellung, bleibt sie unbeantwortet (`undelivered`): Der Agent
@@ -147,7 +148,10 @@ export const journalEntrySchema = v.variant('kind', [
     effects: v.array(effectSchema),
     steps: v.array(agentStepSchema)
   }),
-  /** Vor dem Versand einer Antwort oder eines Gedankens. */
+  /**
+   * Vor dem Versand einer Antwort (mit `text`) oder eines Gedankens (mit `session`). Für einen Gedanken ohne `session`:
+   * Er begann doch nicht und ist wieder nur beschlossen.
+   */
   v.object({
     kind: v.literal('sent'),
     at,
@@ -248,28 +252,43 @@ function applyEffect(chat: ChatWorld, effect: PlannedEffect): void {
 const decides = (steps: World['why'] & object) =>
   steps.steps.some((step) => step.kind === 'action' && step.action !== 'wait')
 
-/** Wendet eine Zeile des Journals an und gibt ein neues Weltbild zurück. */
-export function apply(world: World, entry: JournalEntry): World {
-  if (entry.kind === 'world') return entry.world
-  if (entry.kind === 'sent') {
-    const chat = structuredClone(world.chats[entry.chat] ?? emptyChat())
-    const receipt = chat.receipts[entry.effectId]
-    if (receipt) {
-      receipt.state = 'sent'
-      if (entry.text !== undefined) {
-        receipt.text = entry.text
-        const message = chat.messages.find((one) => one.id === receipt.effect.message)
-        if (message) message.reply = entry.text
-      }
+type EntryOf<K extends JournalEntry['kind']> = Extract<JournalEntry, { kind: K }>
+
+/** Der Beginn einer Wirkung; ein Gedanke ohne Session begann doch nicht und ist wieder nur beschlossen. */
+function applySent(world: World, entry: EntryOf<'sent'>): World {
+  const chat = structuredClone(world.chats[entry.chat] ?? emptyChat())
+  const receipt = chat.receipts[entry.effectId]
+  if (receipt) {
+    receipt.state = receipt.effect.kind === 'start-thought' && !entry.session ? 'planned' : 'sent'
+    if (entry.text !== undefined) {
+      receipt.text = entry.text
+      const message = chat.messages.find((one) => one.id === receipt.effect.message)
+      if (message) message.reply = entry.text
     }
-    if (entry.session) chat.session = entry.session
-    return { ...world, chats: withChat(world.chats, entry.chat, chat) }
   }
+  if (entry.session) chat.session = entry.session
+  return { ...world, chats: withChat(world.chats, entry.chat, chat) }
+}
+
+/** Ein ganzer Takt: erst die Eingabe, dann die beschlossenen Wirkungen und das „Warum?“. */
+function applyTick(world: World, entry: EntryOf<'tick'>): World {
   const next = applyInput(world, entry.input)
   const chat = next.chats[entry.input.chat]
   if (chat) for (const effect of entry.effects) applyEffect(chat, effect)
   const why = { at: entry.at, steps: entry.steps }
   return decides(why) ? { ...next, why } : next
+}
+
+/** Wendet eine Zeile des Journals an und gibt ein neues Weltbild zurück. Eine Art ohne Fall ist ein Typfehler. */
+export function apply(world: World, entry: JournalEntry): World {
+  switch (entry.kind) {
+    case 'world':
+      return entry.world
+    case 'sent':
+      return applySent(world, entry)
+    case 'tick':
+      return applyTick(world, entry)
+  }
 }
 
 /** Baut das Weltbild aus den Zeilen eines Journals neu, ohne `tick` und ohne Ausführer. */

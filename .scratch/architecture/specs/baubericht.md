@@ -14,33 +14,34 @@ Auftrag: [Gemeinsamer Bauauftrag](bauauftrag-umbau-und-rahmen.md). Ein Abschnitt
 
 ## M1
 
-Zahl der CI-Läufe mit gebautem Code: 6. Umbau (#2): `f093c737e`, `84c76d0be` und `2432590ad`; Rahmen (#3): `f7e1724df`, `68afc9ecd` und `76be9f239`; alle sechs `Entwurf grün`. Davor je einer auf dem Stand von `main` und Doku:
+Zahl der CI-Läufe mit gebautem Code: 9. Umbau (#2): `f093c737e`, `84c76d0be`, `2432590ad`, `6cc51fc2f` und `d26c234ad`; Rahmen (#3): `f7e1724df`, `68afc9ecd`, `76be9f239` und `7e6ae43cb`; alle neun `Entwurf grün`. Davor je einer auf dem Stand von `main` und Doku:
 
 - #3 (Rahmen): `Entwurf grün`.
 - #2 (Umbau): rot, ein Fall von 34 (`ordner-oeffnen.e2e.mjs`), ohne Code dieses Umbaus. Ursache ist ein Wettlauf im Gerüst der E2E, der auch auf `main` steckt: Die App startet mit „claude fehlt“, das `beforeAll` von Nordlicht nimmt die Marke weg, und eine Abfrage, die davor scheiterte, galt danach als unerwartet. Behoben in `tests/e2e/support/logged-errors.mjs` mit Unit-Test; belegt im Lauf 51788858817, dort ist die ganze E2E-Stufe des Entwurfs grün.
 
 ### Pakete in M1
 
-Stand vom 25. Dezember 2026, 16:00 UTC, geführt vom Merge-Koordinator. Im Umbau ist noch kein Paket freigegeben. Ein Lauf der CI meint `Entwurf grün`: nur Linux, nur Betroffenes.
+Stand vom 25. Dezember 2026, 17:30 UTC, geführt vom Merge-Koordinator. Im Umbau ist noch kein Paket freigegeben. Ein Lauf der CI meint `Entwurf grün`: nur Linux, nur Betroffenes.
 
 | Paket | Tickets | Letzter Merge | Review | Lauf der CI |
 | --- | --- | --- | --- | --- |
 | Projekt ohne Minimap abfragen | geteilte-domaene/15, 10 | `8817b14c4` | kein P0 oder P1 offen | 51796534037 |
-| Projekt-Kit, die Leser | geteilte-domaene/12, 13, 14, 16 | `704b591b3` | kein P0 oder P1 offen (KIT-1, 2, 13, 14 und Kit-Leser 1 bis 3 behoben) | 51806474832, ohne `704b591b3` |
-| Projekt-Kit, die Befehle | geteilte-domaene/17 | `704b591b3` | kein P0 oder P1 offen | 51806474832, ohne `704b591b3` |
+| Projekt-Kit, die Leser | geteilte-domaene/12, 13, 14, 16 | `704b591b3` | kein P0 oder P1 offen (KIT-1, 2, 13, 14 und Kit-Leser 1 bis 3 behoben) | 51810801170 |
+| Projekt-Kit, die Befehle | geteilte-domaene/17 | `704b591b3` | kein P0 oder P1 offen | 51810801170 |
 | Sichere Türen | mcp-server/18, agenten-zugriff/58, kosten/23 | `0f41309c5` | kein P0 oder P1 offen; `::1` ist in der CI belegt (Lauf 51788858817) | 51796534037 |
-| Mitgelieferter Agent im Composer | agents-actors-and-personas/71, agenten-zugriff/22 | `728804936` | P0 (AGENT-1, REL-3) behoben; AGENT-3, 24, 25 und 35 (P1) offen | 51806474832 |
+| Mitgelieferter Agent im Composer | agents-actors-and-personas/71, agenten-zugriff/22 | `052729db9` | kein P0 oder P1 offen (AGENT-1, 3, 24, 25, 35, 36 und REL-3 behoben) | der Lauf zum Schnitt |
 | Auftrag in jedes Terminal, Kern abgesichert | sessions/94, erweiterungen/63, agenten-zugriff/37 | `72fea9733` | kein P0 oder P1 offen; Lauf `kern` in der CI: bereit nach 638 ms, 5,7 s im Ganzen | 51796534037 |
 | ECS über den Katalog | studio-ecs/33, 35 | `6c9baade4` | kein P0 oder P1 offen | 51806474832 |
-| `main` übernommen | #333, #378 (`a3f19d531`), #351 (`84c76d0be`), E259 (`0566cb374`) | `0566cb374` | nachgeprüft, nichts verloren | 51796534037, ohne `0566cb374` |
+| `main` übernommen | #333, #378 (`a3f19d531`), #351 (`84c76d0be`), E259 (`0566cb374`), #79, #284 (`d26c234ad`), #336 (Azure DevOps) | Bezug `b26e44f0d` | #284 mergebar; Urteil zu #336 folgt mit dem Schnitt | 51816822153, ohne #336 |
 | App-Rahmen, alle Pakete | oberflaechen-architektur/03, 04, 07, 16 bis 20, 73 bis 75 | `1e693326d` | **frei** (Zwischenstand M1): voll geprüft auf `68afc9ecd`, danach nur Dateien unter `.scratch`; keine offenen P0 oder P1 | 51795536321, auf `68afc9ecd` |
 
 - **M1 des App-Rahmens ist frei, aber noch kein Übertrag:** Den gibt es erst nach dem Abgleich mit `main` (#333, #378, #351, #79) und nach dem freigegebenen Umbau (Release-Sitzung). Grenzen: nichts auf macOS und Windows; die CI fuhr nur das Betroffene unter Linux; im vollen lokalen Check waren 35 837 Tests grün und 13 rot, die 13 nur auf der Prüfmaschine. Wer in einer Liste des Rahmens Zahl und Zeile zusammen erhöht, fällt nur im Diff auf (17, Kriterium 4).
-- **App-Rahmen mit `main` abgeglichen:** `pr-357/stand` steht auf `76be9f239` (#333, #378, #351), vom Review frei, Lauf 51805946763. #79 fehlt dort noch. Der freigegebene Zwischenstand M1 bleibt `1e693326d`.
-- **Geänderte Erwartungen in bestehenden Tests (Abweichung 11), beide richtig und gleich streng:**
+- **App-Rahmen mit `main` abgeglichen:** `pr-357/stand` enthält #333, #378, #351 und #79 (Lauf 51811967563 auf `7e6ae43cb`), dazu den angenommenen Entwurf G5 mit der ADR „App-Rahmen als reine Hülle“. #284 und #336 fehlen dort noch. Der freigegebene Zwischenstand M1 bleibt `1e693326d`.
+- **Geänderte Erwartungen in bestehenden Tests (Abweichung 11), alle richtig und nicht schwächer:**
   - KIT-16 (`14a9b9429`), `tests/unit/shared/workflows/bpmn/exchange.test.ts`: Kaputtes JSON in `mm:settings` ergibt `{ reason: 'unsupported' }` statt `{ reason: 'xml' }`. Grund: Das XML ist lesbar, nur die Einstellung darin nicht; „unlesbares XML“ schickte auf die falsche Spur.
   - REL-49 (`4b52f551c`), `tool-gateway.test.ts`, `studio-tool.test.ts` und `ecs-operations.test.ts`: Das Werkzeug am Server `studio` heißt `ecs_draft` statt `ecs_edit`. Grund: Unter demselben Namen speichert der Server `minimap` das Produktmodell, das am Studio gibt nur eine Kopie zurück. Der Eintrag für Nutzer steht in `docs/breaking-changes.md`.
-- **Offen für den Schnitt von M1 im Umbau:** AGENT-3, 24, 25 und 35, FACTORY-33 (alle P1) und QUALITAET-2 (P1: drei Stellen sind behoben, am Agenten und am Kit fehlen noch acht; bis dahin ist `npm run check` rot). Die Proben „Entfernen“ für `interactions` und `inbox` sind auf `7b67d62f4` grün und laufen am Schnitt noch einmal. #79 (Whiteboards) ist in `pr-369/stand`; wie es eingeordnet ist, steht im nächsten Punkt. KIT-14 (P1, auch in `main`) ist behoben. CALM-1 (P1, auch in `main`: ein Agent wechselte die Ansicht, obwohl der Nutzer tippt) ist hier behoben (`4a5357722`).
+  - #336 (`3e8265055`), `pr-record-app.test.ts`: Eine Akte der Fassung 7 lehnt jetzt auch das Skript ab; vorher las es sie. Grund: Seit ADR 0058 liest das Skript keine neuere Fassung als 3, damit es eine Akte mit Azure DevOps nie zurückstuft. In `pull-request-record.test.ts` heißt `github` jetzt `platform`, wie in `main`.
+- **Offen für den Schnitt von M1 im Umbau:** nur noch der CI-Lauf auf dem Schnitt und die Freigaben von Review und Release. Die Proben „Entfernen“ für `interactions` und `inbox` sind auf `7b67d62f4` grün; die Ausgabe zum Schnitt bekommt das Review. #79 (Whiteboards) ist in `pr-369/stand`; wie es eingeordnet ist, steht im nächsten Punkt. KIT-14 (P1, auch in `main`) ist behoben. CALM-1 (P1, auch in `main`: ein Agent wechselte die Ansicht, obwohl der Nutzer tippt) ist hier behoben (`4a5357722`).
 - **Aus #79 eingeordnet (ABGLEICH79-1 und 2):** `main` brachte zwei `core`-Glieder für `canvas` mit (`ports.whiteboardProfile`, `appFiles`; 133 statt 131 Freigaben) und 21 aufrufbare Einträge im Fenstervertrag (18 Anfragen und 2 Nachrichten in `src/shared/contract/whiteboard-library.ts`, dazu `whiteboards.list-project`). Beides stand bis zum 25. Dezember in keinem Plan. Jetzt nennt `e-host-dienste.md` je Glied ein Ziel (gebaut in erweiterungen/57), und `c-whiteboards.md` ordnet die Einträge ein (whiteboards/12 und 13, app-whiteboards/08 und 09; E267). Der Umbau hat selbst keine Liste verlängert.
 - **Schon begonnen, nicht Teil von M1:** Der ADR zum Kern ohne Fenster (agenten-zugriff/31) ist in `pr-369/stand`; agenten-zugriff/32, 34, 38, 39 und 40 liegen in `pr-369/stand-m2` und kommen erst nach dem Schnitt.
 
