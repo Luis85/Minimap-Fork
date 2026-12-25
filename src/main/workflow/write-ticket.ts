@@ -78,26 +78,31 @@ async function boardFacts(
   // Ein zweiter Versuch: Der erste kann an einem Augenblick gescheitert sein. Es gilt, was sich lesen ließ (M2-46).
   const main = first === 'unreadable' ? await specSays(write, environmentPath, feature) : first
   const shown = board.problem === undefined ? board.features.find(({ id }) => id === feature) : undefined
-  const featureSunset = knownSunset(main, shown) ?? (await anySunset(write, feature, copy))
+  const featureSunset = knownSunset(main, boardSays(shown)) ?? (await anySunset(write, feature, copy))
   // Blocker zählen nur mit ihrem Stand im Hauptordner (Q58), wie auf den Karten.
   return tickets
     ? { featureSunset, boardTickets: board.tickets, boardDoneInMain: board.doneInMain ?? [] }
     : { featureSunset }
 }
 
+/** Was das Board über die `spec.md` weiß, aus der es das Feature zeigt; ohne `specHash` hat es sie nicht gelesen. */
+function boardSays(shown: Feature | undefined): SpecSays {
+  if (!shown) return 'unreadable'
+  if (shown.sunset) return 'sunset'
+  if (shown.specHash !== '') return 'active'
+  return shown.hasSpec ? 'unreadable' : 'missing'
+}
+
 /**
- * Ist das Feature eingestellt? Ja, wenn die `spec.md` im Hauptordner (`main`) es sagt oder das Board es so zeigt. Aktiv
- * ist es, wenn eine gelesene `spec.md` im Hauptordner es sagt, sonst wenn das Board es aus einer gelesenen `spec.md` so
- * zeigt (M2-47) oder es weder im Hauptordner noch dort, woher das Board es nimmt, eine gibt. `undefined`: offen, weil
- * sich etwas nicht lesen ließ oder das Board das Feature nicht zeigt (über der Grenze, kein Feature, anders
- * geschrieben); das gilt nie als aktiv (workflow-board/67, M2-4).
+ * Ist das Feature eingestellt? Ja, wenn die `spec.md` im Hauptordner (`main`) es sagt oder das Board (`shown`) es so
+ * zeigt. Sonst ist es aktiv, wenn einer von beiden es aus einer gelesenen `spec.md` sagt (M2-47) oder es für beide keine
+ * gibt. `undefined`: offen, weil sich etwas nicht lesen ließ oder das Board das Feature nicht zeigt (über der Grenze,
+ * kein Feature, anders geschrieben); das gilt nie als aktiv (workflow-board/67, M2-4).
  */
-function knownSunset(main: SpecSays, shown: Feature | undefined): boolean | undefined {
-  if (main === 'sunset' || shown?.sunset) return true
-  if (main === 'active') return false
-  // Ohne `specHash` hat das Board keine `spec.md` gelesen; sein `sunset: false` sagt dann nichts.
-  if (shown?.specHash) return false
-  return main === 'missing' && shown?.hasSpec === false ? false : undefined
+function knownSunset(main: SpecSays, shown: SpecSays): boolean | undefined {
+  const told = [main, shown]
+  if (told.includes('sunset')) return true
+  return told.includes('active') || told.every((one) => one === 'missing') ? false : undefined
 }
 
 /** Für ein offenes Feature (`knownSunset`): Stellt eine `spec.md` in einem Worktree oder in `copy` es ein? */
