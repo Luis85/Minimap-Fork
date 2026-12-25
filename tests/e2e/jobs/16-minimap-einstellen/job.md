@@ -149,17 +149,18 @@ Datei: `erweiterungen-vertrauen.e2e.mjs` (erweiterungen/11)
 
 - **Auslöser:** Einen Ordner öffnen, der unter `.minimap/extensions/` Erweiterungen mitbringt, denen nicht vertraut wird; nach einer Änderung an ihren Dateien erneut.
 - **Ergebnis:** Die Vertrauensfrage nennt Ordner und Erweiterungen, der Fokus steht auf „Nicht starten“. „Vertrauen und starten“ speichert den Hash je Erweiterung für den Ordner, die Erweiterung ist „an“. Ändert sich ihr Inhalt, fragt Minimap beim nächsten Öffnen erneut, mit „geändert“; nach Esc steht sie als „nicht vertraut“.
-- **Grenzen:** Dateien im Ordner der Umgebung, der Hash im Hauptprozess, `extension-trust.json` in den Nutzerdaten über einen Neustart.
+- **Grenzen:** Dateien im Ordner der Umgebung, der Hash im Hauptprozess, `extension-trust.json` in den Nutzerdaten über einen Neustart, das Renderer-Bündel über `minimap-extension:` und sein Aufruf `view.show` durch das Tor der Agenten-API (agenten-zugriff/43).
 
 Die Journey legt die Erweiterung vor jedem Fall an und löscht danach `.minimap/extensions/` in Nordlicht und `extension-trust.json`. Was darunter liegt: Dialog, Marken, Zeile zum Risiko, Fokus und Esc (`tests/unit/renderer/src/components/extensions/ExtensionTrustDialog.test.ts`), wann das Fenster fragt und Zurücknehmen (`tests/unit/renderer/src/stores/extension-trust.node.test.ts`, `tests/unit/renderer/src/components/settings/SettingsExtensionsGroup.test.ts`), Hash, Speicher, Adressen je Umgebung und Protokoll (`tests/unit/main/ipc/plugins/extension-trust.platform.test.ts`, `tests/unit/shared/extension-api/trust.test.ts`).
 
 ### Journey: Die Frage kommt beim ersten Öffnen und nach einer Änderung erneut; erst nach dem Vertrauen ist sie an
 
-1. Nordlicht mit einer Erweiterung unter .minimap/extensions/ öffnen → die Vertrauensfrage nennt den Ordner und die Erweiterung, der Fokus steht auf „Nicht starten“.
+1. Nordlicht mit einer Erweiterung unter .minimap/extensions/ öffnen → die Vertrauensfrage nennt den Ordner und die Erweiterung, der Fokus steht auf „Nicht starten“; ihr Befehl fehlt im Menü.
 2. „Vertrauen und starten“ → die Frage ist zu; die Nutzerdaten halten den Hash der Erweiterung für Nordlicht.
-3. „Einstellungen“, „Erweiterungen“ → Team-Notizen steht unter „Aus diesem Ordner“ als „an“.
-4. Das Bündel der Erweiterung ändern, Minimap neu starten, Nordlicht öffnen → die Frage kommt erneut, mit „geändert“.
-5. Esc → die Frage ist zu; in den Einstellungen steht Team-Notizen als „nicht vertraut“.
+3. „Ansicht › Ansicht fragen“ → ihr Bündel lädt, fragt über das Fenster nach der Ansicht, in der Statusleiste steht „Ansicht gesehen“.
+4. „Einstellungen“, „Erweiterungen“ → Team-Notizen steht unter „Aus diesem Ordner“ als „an“.
+5. Das Bündel der Erweiterung ändern, Minimap neu starten, Nordlicht öffnen → die Frage kommt erneut, mit „geändert“.
+6. Esc → die Frage ist zu; in den Einstellungen steht Team-Notizen als „nicht vertraut“, ihr Befehl fehlt im Menü.
 
 ## 7. Eine Erweiterung stürzt ab
 
