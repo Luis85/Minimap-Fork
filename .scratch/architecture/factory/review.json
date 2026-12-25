@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T16:17:00Z",
+  "updated": "2026-12-25T16:19:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -57,7 +57,7 @@
       "id": "stand-m2",
       "review": {
         "verdict": "hält",
-        "commit": "364ea44b07ec18792d52aa43a4df4d2738529897"
+        "commit": "5b5ff594e71e3e2a42a1c543bf7ead02ba1654ae"
       }
     },
     {
@@ -370,7 +370,7 @@
       "severity": "P1",
       "title": "Fassung der Agenten-API nicht erhöht",
       "owner": "merge",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "AGENT-36",
