@@ -72,23 +72,38 @@ function operationsAt(gate: MinimapAgentsSources['gate']): AgentOperations {
   }
 }
 
-/** Der Name eines Journals: ohne das Geheimnis nicht zu erraten, darum nie aus einem geklonten Ordner. */
-export function journalNames(key: McpTokenFile): (root: AbsolutePath, agentId: string) => Promise<string | undefined> {
-  let secret: Promise<string | undefined> | undefined
-  async function load(): Promise<string | undefined> {
+/** Das Geheimnis, wie `journalNames` es anlegt; anderer Inhalt ist beschädigt und wäre vielleicht zu erraten. */
+const journalSecretSchema = v.pipe(v.string(), v.regex(/^[0-9a-f]{64}$/))
+
+/**
+ * Der Name eines Journals: ohne das Geheimnis nicht zu erraten, darum nie aus einem geklonten Ordner. An ihm hängen alle
+ * Journale dieses Rechners; angelegt wird es darum nur, wenn es fehlt. Ist es nicht lesbar oder beschädigt, gibt es
+ * keinen Namen, und der Agent ruht. Der Grund steht einmal im Protokoll, und die nächste Frage liest neu.
+ */
+export function journalNames(
+  key: McpTokenFile,
+  log: Pick<Logger, 'error'>
+): (root: AbsolutePath, agentId: string) => Promise<string | undefined> {
+  type Loaded = { value: string } | { reason: 'unreadable' | 'malformed' | 'write-failed' }
+  let secret: Promise<Loaded> | undefined
+  let told: string | undefined
+  async function load(): Promise<Loaded> {
     const known = await key.read()
-    if (known) return known
-    const made = randomBytes(32).toString('hex')
-    return 'ok' in (await key.write(made)) ? made : undefined
+    if (typeof known === 'object') return known
+    if (known !== undefined) return v.is(journalSecretSchema, known) ? { value: known } : { reason: 'malformed' }
+    const value = randomBytes(32).toString('hex')
+    const written = await key.write(value)
+    return 'ok' in written ? { value } : written
   }
   return async (root, agentId) => {
-    secret ??= load()
-    const value = await secret
-    if (value === undefined) {
+    const loaded = await (secret ??= load())
+    if ('reason' in loaded) {
       secret = undefined
+      if (told !== loaded.reason) log.error('agents.journal-key', loaded.reason)
+      told = loaded.reason
       return undefined
     }
-    return createHmac('sha256', value).update(`${agentId}\0${root}`).digest('hex').slice(0, 32)
+    return createHmac('sha256', loaded.value).update(`${agentId}\0${root}`).digest('hex').slice(0, 32)
   }
 }
 
@@ -109,7 +124,7 @@ export function composeMinimapAgents(sources: MinimapAgentsSources): MinimapAgen
   const runtime = createAgentRuntime({
     chats: () => contributions.agentChats(),
     files: sources.files,
-    journalName: journalNames(sources.key),
+    journalName: journalNames(sources.key, sources.log),
     operations: operationsAt(sources.gate),
     thoughts: {
       connected,

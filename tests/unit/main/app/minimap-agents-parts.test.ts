@@ -365,18 +365,51 @@ describe('Sessions des Agenten', () => {
 })
 
 describe('Namen der Journale', () => {
+  const silent = { error: () => undefined }
+
   it('hängen am Geheimnis des Rechners, am Ordner und am Agenten', async () => {
     const key = memoryTokenFile()
-    const name = await journalNames(key)(root, 'assistant')
+    const name = await journalNames(key, silent)(root, 'assistant')
     expect(name).toMatch(/^[0-9a-f]{32}$/)
-    expect(await journalNames(key)(root, 'assistant')).toBe(name)
-    expect(await journalNames(key)(root, 'helper')).not.toBe(name)
-    expect(await journalNames(memoryTokenFile())(root, 'assistant')).not.toBe(name)
+    expect(await journalNames(key, silent)(root, 'assistant')).toBe(name)
+    expect(await journalNames(key, silent)(root, 'helper')).not.toBe(name)
+    expect(await journalNames(memoryTokenFile(), silent)(root, 'assistant')).not.toBe(name)
   })
 
   it('gibt es nicht, wenn sich das Geheimnis nicht speichern lässt', async () => {
     const key = memoryTokenFile()
     key.failWrites = true
-    expect(await journalNames(key)(root, 'assistant')).toBeUndefined()
+    expect(await journalNames(key, silent)(root, 'assistant')).toBeUndefined()
+  })
+  // AGENT-12: Ein neues Geheimnis gäbe allen Journalen einen neuen Namen, und begonnene Gedanken liefen noch einmal.
+  it('lässt ein nicht lesbares Geheimnis stehen, nennt den Grund und nimmt es, sobald es sich lesen lässt', async () => {
+    const key = memoryTokenFile('a'.repeat(64))
+    const log = { error: vi.fn() }
+    const names = journalNames(key, log)
+    const before = await journalNames(key, silent)(root, 'assistant')
+
+    key.failReads = true
+    expect(await names(root, 'assistant')).toBeUndefined()
+    expect(await names(root, 'assistant')).toBeUndefined()
+    expect(key.writes).toEqual([])
+    // Derselbe Grund steht einmal im Protokoll, nicht mit jedem Versuch.
+    expect(log.error.mock.calls).toEqual([['agents.journal-key', 'unreadable']])
+
+    key.failReads = false
+    expect(await names(root, 'assistant')).toBe(before)
+    expect(key.writes).toEqual([])
+  })
+
+  it.each([
+    ['zu kurz', 'x'],
+    ['leer', ''],
+    ['kein Hex', 'g'.repeat(64)],
+    ['zu lang', 'a'.repeat(65)]
+  ])('nimmt ein beschädigtes Geheimnis nicht und ersetzt es nicht: %s', async (_name, content) => {
+    const key = memoryTokenFile(content)
+    const log = { error: vi.fn() }
+    expect(await journalNames(key, log)(root, 'assistant')).toBeUndefined()
+    expect(key.content).toBe(content)
+    expect(log.error.mock.calls).toEqual([['agents.journal-key', 'malformed']])
   })
 })
