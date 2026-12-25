@@ -71,11 +71,18 @@ export function remoteReading(
     return read
   }
 
-  /** Ein nativer Chat, dessen Projekt kein Fenster hat. */
-  function closedChat({ environment, session }: RemoteTarget): NativeItem | undefined {
+  /** Der native Chat hinter einer Session; nach seinem Ende nur noch der einer Idee, wie beim Schreiben. */
+  function chatOf({ environment, session }: RemoteTarget): NativeItem | undefined {
     const found = sessions.find(environment.path, session.id)
-    if (remote.isOpen(environment.path) || 'reason' in found || found.value.snapshot.phase === 'ended') return
-    return found.value
+    if ('reason' in found) return
+    const { snapshot, entry } = found.value
+    return snapshot.phase === 'ended' && !entry.idea ? undefined : found.value
+  }
+
+  /** Ein nativer Chat, dessen Projekt kein Fenster hat. */
+  function closedChat(target: RemoteTarget): NativeItem | undefined {
+    const item = remote.isOpen(target.environment.path) ? undefined : chatOf(target)
+    return item?.snapshot.phase === 'ended' ? undefined : item
   }
 
   function chatView(target: RemoteTarget): RemoteView | undefined {
@@ -89,7 +96,6 @@ export function remoteReading(
       ...stateOf(latest),
       closed: true,
       writable: false,
-      turns: [],
       history: historyPage(chatHistory(item, promptText))
     }
   }
@@ -109,7 +115,6 @@ export function remoteReading(
       ...stateOf(latest),
       ...(!target.open && { closed: true }),
       writable: false,
-      turns: [],
       ...(history && { history: historyPage(history) })
     }
   }
@@ -117,7 +122,7 @@ export function remoteReading(
   /** Die Seite vor dem Eintrag `before`, auf Antippen. */
   async function earlier(target: RemoteTarget, before: number): Promise<RemoteHistory | undefined> {
     if (target.session.kind === 'native') {
-      const item = closedChat(target)
+      const item = chatOf(target)
       return item && historyPage(chatHistory(item, promptText), before)
     }
     const latest = await remote.latest(target)

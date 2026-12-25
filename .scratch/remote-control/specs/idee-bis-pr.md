@@ -62,6 +62,14 @@ Vom Nutzer am 24.12.2026 entschieden; gilt am Rechner und für Chats, die das Ha
 15. **Warteschlange:** Ein eingereihter Folgeauftrag geht nach einem erfolgreichen Abschluss auch bei „Erst fragen“ von selbst ab, weil dort jede Aktion fragt. Eine Ablehnung, ein gescheitertes Werkzeug und das Schließen pausieren. Aufträge ohne Rückfragen reiht Minimap weiterhin nie ein.
 16. **„Alles erlauben“** (Nutzer am 25.12.2026: „die freigaben waren mir auch zuviel, ich möchte in der lage sein alle befehle zu erlauben, quasi ein auto-mode“): dritte Wahl neben „Einmal erlauben“ und „Für diese Session erlauben“, am Rechner und am Handy, dazu am Handy beim Start und am Eingabefeld. Der Chat fragt dann vor Befehlen, Dateien und Werkzeugen nicht mehr; Fragen an den Nutzer stellt er weiter. Es gilt für den ganzen Chat samt eingereihter Folgeaufträge, bis er schließt oder jemand „Wieder fragen“ bzw. „Erst fragen“ wählt, und wird nie gespeichert. Vorgabe bleibt „Erst fragen“ (13). Vom Handy braucht es das Recht „Freigaben und Terminaleingaben“, auch beim Start. Ergänzt 12 und 14.
 
+## Chat am Handy
+
+Aus dem Review vom 25.12.2026, das der Nutzer mit Verbesserung und Politur beauftragt hat.
+
+17. **Freigabe mit einem Tipper:** „Einmal erlauben“ und „Für diese Session erlauben“ wirken sofort; die Karte darüber zeigt, was geschieht. Nur „Alles erlauben“ fragt nach. Was von selbst unter dem Finger erscheint, nimmt 600 ms lang nichts an: Vorher gab ein Doppeltipp auf „Senden“ einen Befehl frei.
+18. **Ein Verlauf für alle Sessions:** Auch Chats, in die das Handy schreibt, zeigen Werkzeuge mit maskiertem Ziel und lassen Älteres nachladen; Ausgaben der Werkzeuge bleiben am Rechner.
+19. **Höhe zuerst für den Verlauf:** Der Status steht im Kopf neben dem Projekt. Beim Tippen entfallen die Reiter, bis die Tastatur zugeht; an schmalen Reitern steht nur die Zahl, das Wort als Überschrift der Liste.
+
 ## Beim Bau zu klären
 
 - Der unteilbare Anspruch zweier Rechner ist geklärt, siehe Ticket 24.

@@ -3,17 +3,18 @@
  * Eine Session auf dem Handy: oben Name und Status, darunter Chat, Bildschirm des Terminals oder Verlauf. Der untere Rand sagt,
  * was hier geht: schreiben, entscheiden, Tasten senden oder nur lesen.
  */
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import type { RemotePull } from '../../../../shared/remote/pulls'
 import { MESSAGE_LIMIT, type RemoteRow } from '../../../../shared/remote'
+import { shortened } from '../../../../shared/util/cut-text'
 import { questionParts } from '../../../../shared/sessions/native-question'
 import AppIcon from '../../components/ui/AppIcon.vue'
 import NativeProviderMark from '../../components/sessions/NativeProviderMark.vue'
 import { useMessages } from '../../composables/use-i18n'
-import { isAtEnd } from '../../sessions/reading'
 import { sessionStatusWord, statusClass } from '../../sessions/status'
 import { useConnection } from '../composables/use-connection'
 import { useRemoteText } from '../composables/use-remote-text'
+import { useChatScroll } from '../composables/use-chat-scroll'
 import { useIdeaDraft } from '../composables/use-idea-draft'
 import { useSession } from '../composables/use-session'
 import ComposeDock from '../docks/ComposeDock.vue'
@@ -28,9 +29,11 @@ import ChatHistory from './ChatHistory.vue'
 import DraftSwitch from './DraftSwitch.vue'
 import DraftView from './DraftView.vue'
 import RequestCard from './RequestCard.vue'
-import SessionHistory from './SessionHistory.vue'
 import TerminalScreen from './TerminalScreen.vue'
 import ViewHeader from './ViewHeader.vue'
+
+/** So viel von einer Antwort liest der Bildschirmleser von selbst vor. */
+const ANNOUNCED_CHARS = 400
 
 const props = defineProps<{
   session: RemoteRow
@@ -50,19 +53,36 @@ const t = useRemoteText()
 const messages = useMessages()
 const { online } = useConnection()
 const atEnd = ref(true)
-const { view, history, loading, loadEarlier, busy, refused, prompt, decide, reply, allowAll, interrupt, press, type } =
-  useSession(
-    props.session.id,
-    () => emit('gone'),
-    () => atEnd.value
-  )
+const {
+  view,
+  history,
+  loading,
+  loadEarlier,
+  busy,
+  refused,
+  sending,
+  prompt,
+  decide,
+  reply,
+  allowAll,
+  interrupt,
+  press,
+  type
+} = useSession(
+  props.session.id,
+  () => emit('gone'),
+  () => atEnd.value
+)
 
 const status = computed(() => view.value?.status ?? props.session.status)
 const dock = computed(() => view.value && dockOf(props.session.kind, view.value))
 const readOnly = computed(() => readOnlyReason(dock.value))
 const place = computed(() => view.value?.place ?? props.session.place)
-/** Ein Chat, den der Rechner bedient. Alles andere liest das Handy nur, als Verlauf. */
-const writes = computed(() => props.session.kind === 'native' && !view.value?.closed)
+/** Das Eingabefeld steht schon da, während der Chat noch lädt; sonst spränge er danach nach oben. */
+const composes = computed(() => {
+  const { kind, closed } = props.session
+  return dock.value === 'compose' || (!view.value && kind === 'native' && !closed && status.value !== 'needs-you')
+})
 const locked = computed(() => busy.value || !online.value)
 /** Anfragen kommen nacheinander: Nach der Antwort steht die nächste da. */
 const request = computed(() => (view.value?.control ? view.value.requests?.[0] : undefined))
@@ -93,44 +113,30 @@ const problem = computed(() => {
   return { ...t.value.inputRefused, stale: t.value.stale, unconfirmed: t.value.refused }[refused.value]
 })
 
-const scroller = useTemplateRef<HTMLElement>('scroller')
-const card = useTemplateRef<{ $el: HTMLElement }>('card')
-function onScroll(): void {
-  if (scroller.value) atEnd.value = isAtEnd(scroller.value)
-}
-function toEnd(): void {
-  if (scroller.value) scroller.value.scrollTop = scroller.value.scrollHeight
-}
-function toRequest(): void {
-  const box = scroller.value
-  const element = card.value?.$el
-  if (box && element) box.scrollTop += element.getBoundingClientRect().top - box.getBoundingClientRect().top - 12
-}
-// Wer unten liest, folgt dem Ende. Eine neue Anfrage liest man von oben: zuerst, was der Agent tun will.
-watch(view, async (now, before) => {
-  const follows = !before || atEnd.value
-  await nextTick()
-  if (!now?.terminal && follows) toEnd()
+const { unseen, requestBelow, onScroll, toEnd, toRequest } = useChatScroll({
+  atEnd,
+  view,
+  history,
+  requestKey,
+  sending
 })
-// Älteres kommt oben dazu: Was man gerade liest, bleibt an seiner Stelle.
-watch(history, async (now, before) => {
-  const box = scroller.value
-  if (!box || !now || !before || now.from >= before.from) return
-  const below = box.scrollHeight - box.scrollTop
-  await nextTick()
-  box.scrollTop = box.scrollHeight - below
+/** Was unten wartet, wenn man weiter oben liest. */
+const below = computed(() => {
+  if (requestBelow.value) return sessionStatusWord('needs-you')
+  return unseen.value ? t.value.newBelow : messages.value.files.reading.toEnd
 })
-watch(requestKey, async () => {
-  choice.value = ''
-  await nextTick()
-  // Der untere Rand hat gewechselt. Stand der Fokus dort, geht er auf das, was jetzt zu lesen ist.
-  if (document.activeElement === document.body) (card.value?.$el ?? scroller.value)?.focus({ preventScroll: true })
-  toRequest()
+watch(requestKey, () => (choice.value = ''))
+/** Die fertige Antwort, einmal vorgelesen; während sie wächst, stünde sonst jedes Wort einzeln an. */
+const finished = ref('')
+watch(status, (now, before) => {
+  const last = history.value?.entries.at(-1)
+  const ends = before === 'running' && now !== 'running' && last?.kind === 'message' && last.role === 'assistant'
+  finished.value = ends ? shortened(last.text, ANNOUNCED_CHARS) : ''
 })
 watch(showsDraft, async (shown) => {
   if (shown) return
   await nextTick()
-  if (card.value) toRequest()
+  if (request.value) toRequest()
   else toEnd()
 })
 
@@ -150,35 +156,47 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
 
 <template>
   <article>
-    <ViewHeader :title="session.title" @back="$emit('back')" />
-    <div class="line">
+    <ViewHeader :title="session.title" @back="$emit('back')">
       <span class="status-label" :class="statusClass(status)" role="status"
         ><span class="status-dot" /><span class="status-word">{{ word }}</span
         ><span v-if="question" class="visually-hidden">: {{ question }}</span></span
       >
-      <span class="word project"><NativeProviderMark :provider="session.provider" />{{ session.project }}</span>
-      <button
-        v-if="number"
-        type="button"
-        class="button quiet pull"
-        :aria-label="`${t.pulls.one} #${number}`"
-        @click="$emit('pull', number, pull)"
-      >
-        #{{ number }}
-      </button>
-    </div>
+      <span class="project"><NativeProviderMark :provider="session.provider" />{{ session.project }}</span>
+      <template v-if="number" #end>
+        <button
+          type="button"
+          class="button quiet pull"
+          :aria-label="`${t.pulls.one} #${number}`"
+          @click="$emit('pull', number, pull)"
+        >
+          #{{ number }}
+        </button>
+      </template>
+    </ViewHeader>
+    <span class="visually-hidden" role="status">{{ finished }}</span>
     <DraftSwitch v-if="view?.draft" v-model="showsDraft" />
     <DraftView v-if="view?.draft && showsDraft" :draft="view.draft" />
     <div v-else class="body">
-      <div ref="scroller" class="scroll" tabindex="0" :aria-label="session.title" @scroll.passive="onScroll">
-        <TerminalScreen v-if="view?.terminal" :frame="view.terminal" />
-        <ChatHistory v-else-if="view && writes" :turns="view.turns" :provider="session.provider" />
-        <SessionHistory
-          v-else-if="view"
+      <div
+        ref="scroller"
+        class="scroll"
+        :class="{ chat: !view?.terminal }"
+        role="log"
+        aria-live="off"
+        tabindex="0"
+        :aria-label="session.title"
+        @scroll.passive="onScroll"
+      >
+        <p v-if="!view" class="empty loading">{{ t.loading }}</p>
+        <TerminalScreen v-else-if="view.terminal" :frame="view.terminal" />
+        <ChatHistory
+          v-else
           :view="view"
           :history="history"
           :loading="loading"
           :provider="session.provider"
+          :asked="!!request"
+          :sending="sending"
           @earlier="loadEarlier"
         />
         <RequestCard
@@ -193,11 +211,22 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
           {{ t.idea.show }}
         </button>
       </div>
-      <button v-if="!atEnd" type="button" class="button to-end" @click="toEnd">
-        <AppIcon name="down" />{{ messages.files.reading.toEnd }}
+      <button
+        v-if="!atEnd"
+        type="button"
+        class="button to-end"
+        :class="{ waits: requestBelow }"
+        @click="requestBelow ? toRequest() : toEnd()"
+      >
+        <AppIcon name="down" />{{ below }}
       </button>
     </div>
-    <p v-if="problem" class="notice" role="alert">{{ problem }}</p>
+    <div v-if="problem" class="notice problem">
+      <span role="alert">{{ problem }}</span>
+      <button type="button" class="icon-button" :aria-label="t.close" @click="refused = undefined">
+        <AppIcon name="close" />
+      </button>
+    </div>
     <PublishBar
       v-if="publishes"
       :allowed="publication.allowed.value"
@@ -242,15 +271,16 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
       @send="sendDraft(prompt)"
     />
     <ComposeDock
-      v-else-if="dock === 'compose' && view"
-      v-model="draft"
-      :writable="view.writable"
-      :running="view.status === 'running'"
-      :interruptible="!!view.runId"
-      :allows-all="view.allowsAll"
+      v-else-if="composes"
+      :model-value="sending === undefined ? draft : ''"
+      :writable="!!view?.writable"
+      :running="status === 'running'"
+      :interruptible="!!view?.runId"
+      :allows-all="view?.allowsAll"
       :locked="locked"
       @send="sendDraft(prompt)"
-      @interrupt="view.runId && interrupt(view.runId)"
+      @update:model-value="draft = $event"
+      @interrupt="view?.runId && interrupt(view.runId)"
       @allow-all="allowAll"
     />
     <ReadOnlyDock
@@ -266,27 +296,13 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
 </template>
 
 <style scoped>
-.line {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 16px;
-  font-size: var(--text-m);
-  border-bottom: 1px solid var(--line);
-}
-
-.line > :first-child {
-  flex: none;
-}
-
 .project {
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
-
-.pull {
-  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
 }
 
 .body {
@@ -303,6 +319,31 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
 
 .show {
   margin-top: 16px;
+}
+
+/* Meist ist der Verlauf vorher da; das Wort blitzt dann nicht auf. */
+.loading {
+  animation: appear 0s 300ms both;
+}
+
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
+}
+
+.problem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 0;
+  padding-right: 6px;
+}
+
+.to-end.waits {
+  color: var(--amber);
+  background: var(--amber-bg);
+  border-color: var(--amber-line);
 }
 
 .to-end {

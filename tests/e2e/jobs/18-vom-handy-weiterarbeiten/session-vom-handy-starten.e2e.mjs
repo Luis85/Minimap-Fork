@@ -61,7 +61,8 @@ nordlicht(({ restartAndOpenProject }) => {
       await test.step('Auftrag, „Senden“: die Antwort steht auf dem Handy', async () => {
         await byRole('textbox', 'Auftrag', phone.page).fill(order)
         await byRole('button', 'Senden', phone.page).click()
-        await expect(phone.page.getByText(answer)).toBeVisible()
+        // Dieselbe Antwort steht noch einmal in der Ansage für Bildschirmleser.
+        await expect(phone.page.getByText(answer).first()).toBeVisible()
       })
 
       await test.step('Dieselbe Session steht am Rechner ohne Neuladen und zeigt dieselbe Antwort', async () => {

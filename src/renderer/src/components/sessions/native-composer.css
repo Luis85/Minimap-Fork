@@ -71,11 +71,6 @@ form :deep(.mail-recipients .button) {
 form :deep(.mail-recipients .button:last-child) {
   margin-left: auto;
 }
-.actions .send.preview {
-  width: auto;
-  border-radius: var(--radius-m);
-  padding: 0 10px;
-}
 .actions :deep(.button.granted) {
   color: var(--accent);
 }
@@ -106,17 +101,23 @@ form :deep(.mail-recipients .button:last-child) {
   stroke-width: 1.75;
   flex: none;
 }
-.actions .send {
+/* Mit `.button`, damit die Schrift auf der Füllung vor der allgemeinen Farbe der Leiste gilt. */
+.actions .button.send {
   width: var(--composer-target, 26px);
   border-radius: var(--radius-round);
   color: var(--on-primary);
+}
+.actions .button.send.preview {
+  width: auto;
+  border-radius: var(--radius-m);
+  padding: 0 10px;
 }
 .send svg,
 .add svg {
   width: 16px;
   height: 16px;
 }
-.actions .send:disabled {
+.actions .button.send:disabled {
   color: var(--composer-label);
   border-color: transparent;
   background: var(--composer-control);

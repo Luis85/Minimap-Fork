@@ -1,5 +1,6 @@
+import { GUARD_MS } from '@src/renderer/src/phone/composables/use-tap-guard'
 import { mount } from '@vue/test-utils'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import PhoneComposer from '@src/renderer/src/phone/docks/PhoneComposer.vue'
 
 const composer = (props: Partial<InstanceType<typeof PhoneComposer>['$props']> = {}) =>
@@ -21,11 +22,16 @@ it('sendet mit dem Knopf, nicht solange nichts bereit oder etwas unterwegs ist',
   expect(view.get(send).attributes('disabled')).toBeDefined()
 })
 
-it('unterbricht einen Lauf neben „Senden“ wie in der App', async () => {
-  const view = composer({ interruptible: true })
+it('unterbricht einen Lauf neben „Senden“, ohne Text an dessen Stelle', async () => {
+  const now = vi.spyOn(performance, 'now').mockReturnValue(0)
+  const view = composer({ interruptible: true, modelValue: 'Weiter' })
+  now.mockReturnValue(GUARD_MS)
   await view.get('[aria-label="Unterbrechen"]').trigger('click')
   expect(view.emitted('interrupt')).toHaveLength(1)
   expect(view.find(send).exists()).toBe(true)
+  await view.setProps({ modelValue: '' })
+  expect(view.find(send).exists()).toBe(false)
+  now.mockRestore()
 })
 
 it('nennt die Länge erst kurz vor der Grenze des Rechners', async () => {

@@ -23,7 +23,7 @@ function connected(first: SessionStatus = 'free') {
     return true
   })
   const listed = async () => ({ location: 'background' as const, status: state.status })
-  const readOnly = { sequence: 0, status: 'free' as const, writable: false, turns: [] }
+  const readOnly = { sequence: 0, status: 'free' as const, writable: false }
   const { sources } = nativeComputer()
   sources.registry = { environmentPages: () => [{ page: owner, environment }] }
   Object.assign(sources.list, { listedNow: listed, listedAfresh: listed })

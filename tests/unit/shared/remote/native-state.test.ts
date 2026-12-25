@@ -1,6 +1,6 @@
 import { parse } from 'valibot'
 import { expect, it } from 'vitest'
-import { runningState } from '@src/shared/remote/native-state'
+import { endingOf, runningState } from '@src/shared/remote/native-state'
 import { nativeSnapshot } from '@src/shared/sessions/native-session'
 
 const running = (shell: boolean) =>
@@ -26,4 +26,14 @@ it('bietet einen Befehl einmal und für die Session an, wenn der Lauf Befehle da
     { canApprove: false, forSession: false }
   ])
   expect(runningState(running(false)).requests?.[0]).toMatchObject({ canApprove: false, forSession: false })
+})
+
+it('nennt das Ende eines Auftrags, den Grund nur, wo sich daraus etwas tun lässt', () => {
+  const ended = (result: object, phase = 'idle') =>
+    endingOf({ phase, lastRun: { runId: 'run', result } } as unknown as Parameters<typeof endingOf>[0])
+  expect(ended({ kind: 'completed' })).toBeUndefined()
+  expect(ended({ kind: 'interrupted' })).toEqual({ kind: 'interrupted' })
+  expect(ended({ kind: 'failed', reason: 'rate-limited' })).toEqual({ kind: 'failed', reason: 'rate-limited' })
+  expect(ended({ kind: 'failed', reason: 'invalid-result' })).toEqual({ kind: 'failed' })
+  expect(ended({ kind: 'interrupted' }, 'active')).toBeUndefined()
 })

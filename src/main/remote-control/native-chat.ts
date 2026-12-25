@@ -3,8 +3,9 @@
  * Eingabe ist an den Stand gebunden, den das Handy zeigte.
  */
 import type { RemoteAction, RemoteReceipt, RemoteView } from '../../shared/remote'
-import { recentTurns } from '../../shared/remote/chat-history'
-import { messageVersion, runningState } from '../../shared/remote/native-state'
+import { chatHistory } from '../../shared/remote/chat-history'
+import { historyPage } from '../../shared/remote/history-page'
+import { endingOf, messageVersion, runningState } from '../../shared/remote/native-state'
 import type { NativeReason } from '../../shared/sessions/native-reason'
 import { askingProfile } from '../../shared/sessions/native-provider'
 import { allowsAll } from '../../shared/sessions/native-grants'
@@ -42,6 +43,14 @@ async function initialOptions(item: NativeItem, sessions: NativeSessions) {
   return { model: model.id, effort: null, ...askingProfile(permitted) }
 }
 
+/** Wie lange der laufende Auftrag schon dauert; nach einem Neustart der App ist sein Beginn unbekannt. */
+function runningFor({ snapshot, entry }: NativeItem): number | undefined {
+  const turn = snapshot.phase === 'active' ? entry.conversation.history.at(-1) : undefined
+  const started = turn?.events.find(({ kind }) => kind === 'started')
+  const at = started && turn?.observed?.[started.sequence]
+  return at === undefined ? undefined : Math.max(0, Date.now() - at)
+}
+
 /** Warum der Chat etwas nicht annahm, in den Gründen des Handys. */
 function receipt(result: { value: unknown } | { reason: NativeReason }): RemoteReceipt {
   if ('value' in result) return { value: true }
@@ -73,12 +82,16 @@ export function nativeAccess(
       const before = messageVersion(item)
       const options = await optionsFor(item, sessions)
       if (!current()) return
+      const ending = endingOf(item.snapshot)
+      const runMs = runningFor(item)
       return {
         sequence: before,
         ...runningState(item.snapshot),
         ...(draft && { draft, publication: publisher.stateOf(item) }),
         status: status(),
-        turns: recentTurns(item, promptText),
+        history: historyPage(chatHistory(item, promptText)),
+        ...(ending && { ending }),
+        ...(runMs !== undefined && { runMs }),
         ...(options?.profile === 'approval' && options.shell && { allowsAll: allowsAll(item.grants()) }),
         ...(resting() && { restarts: true as const }),
         writable: !!options && writable() && before === messageVersion(item)

@@ -113,7 +113,7 @@ it('steht auf der Liste, wenn die geöffnete Session endet', async () => {
 it('geht vom Eingabefeld auf die Anfrage, die es ersetzt (remote-control/17)', async () => {
   computer.state.control = true
   const page = await pairedPage()
-  const open = { sequence: 1, status: 'free' as const, turns: [], writable: true }
+  const open = { sequence: 1, status: 'free' as const, writable: true }
   computer.views.set('a', open)
   await openRow(page, 'Suchindex')
   const field = page.get<HTMLElement>('.view textarea').element

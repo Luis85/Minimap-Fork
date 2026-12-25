@@ -36,7 +36,7 @@ function computer(part: Partial<RemoteStarts> = {}) {
   const act = vi.fn<RemoteChat['act']>(async (_action, authorized) =>
     authorized() ? { value: true } : { reason: 'gone' }
   )
-  const view = { sequence: 1, status: 'running' as const, writable: true, turns: [], runId: 'r', continueIn: project }
+  const view = { sequence: 1, status: 'running' as const, writable: true, runId: 'r', continueIn: project }
   const chat = fakeRemoteChat({
     id: 'profil',
     read: async () => view,

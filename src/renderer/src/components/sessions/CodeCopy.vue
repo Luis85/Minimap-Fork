@@ -1,15 +1,20 @@
 <script setup lang="ts">
 /**
- * Ein Knopf zum Kopieren an jedem Codeblock einer Antwort im Chat. Er erscheint
- * unter der Maus oder mit dem Fokus oben rechts im Block; kopiert wird der Code
- * ohne Zeilennummern, so wie er dasteht.
+ * Ein Knopf zum Kopieren an jedem Codeblock einer Antwort, im Chat der App und auf der Handyseite. Er steht oben rechts
+ * im Block; kopiert wird der Code ohne Zeilennummern, so wie er dasteht. Ohne `api`: Den Weg in die Zwischenablage gibt
+ * `write` vor.
  */
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { Check, Copy } from '@lucide/vue'
-import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 
-const props = defineProps<{ root: HTMLElement | null; html: string }>()
+const props = defineProps<{
+  /** Die dargestellte Antwort. */
+  root: HTMLElement | null
+  html: string
+  /** Schreibt in die Zwischenablage; `false`, wenn es nicht ging. */
+  write: (text: string) => Promise<boolean>
+}>()
 const messages = useMessages()
 const t = computed(() => messages.value.codeBlocks)
 type Block = { id: number; pre: HTMLPreElement; host: HTMLElement }
@@ -37,7 +42,7 @@ function frame(pre: HTMLPreElement): HTMLElement {
 watch(
   [() => props.root, () => props.html],
   ([root]) => {
-    const found = Array.from(root?.querySelectorAll<HTMLPreElement>('.answer pre') ?? [])
+    const found = Array.from(root?.querySelectorAll<HTMLPreElement>('pre') ?? [])
     const previous = new Map(blocks.value.map((block) => [block.pre, block]))
     blocks.value = found.map((pre) => {
       const host = frame(pre)
@@ -51,8 +56,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 
 async function copy(block: Block) {
   const text = block.pre.querySelector('code')?.textContent ?? block.pre.textContent ?? ''
-  const result = await api.clipboard.writeText(text).catch(() => undefined)
-  feedback.value = { id: block.id, result: result?.ok ? 'copied' : 'failed' }
+  feedback.value = { id: block.id, result: (await props.write(text)) ? 'copied' : 'failed' }
   clearTimeout(timer)
   timer = setTimeout(() => {
     feedback.value = undefined

@@ -188,9 +188,6 @@ const remoteRequest = v.object({
 })
 export type RemoteRequest = v.InferOutput<typeof remoteRequest>
 
-const remoteTurn = v.object({ prompt: v.string(), answer: v.string() })
-export type RemoteTurn = v.InferOutput<typeof remoteTurn>
-
 /** Ein Ausschnitt des Verlaufs. `from` ist die Stelle des ersten Eintrags; davor steht Älteres, wenn sie nicht 0 ist. */
 export const remoteHistory = v.object({
   from: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
@@ -198,18 +195,30 @@ export const remoteHistory = v.object({
 })
 export type RemoteHistory = v.InferOutput<typeof remoteHistory>
 
+export const endingReasons = ['rate-limited', 'signed-out', 'step-limit', 'context-full', 'server-crashed'] as const
+
+/** `reason` nur, wo sich daraus etwas tun lässt. `unknown`: Die Verbindung zum Anbieter riss ab. */
+const remoteEnding = v.object({
+  kind: v.picklist(['failed', 'interrupted', 'unknown']),
+  reason: v.optional(v.picklist(endingReasons))
+})
+export type RemoteEnding = v.InferOutput<typeof remoteEnding>
+
 export const remoteView = v.object({
   sequence: v.number(),
   status,
-  turns: v.array(remoteTurn),
   writable: v.boolean(),
   /** Die nächste Nachricht beginnt einen neuen Lauf; dafür braucht ein Gerät das Recht zu starten. */
   restarts: v.optional(v.literal(true)),
   // Wie in der Zeile; gilt, auch wenn die Liste gerade nicht mitliest.
   ...sessionState,
-  /** Das Ende des Verlaufs, wenn das Handy die Session nur liest; `turns` ist dann leer. */
+  /** Das Ende des Verlaufs; fehlt bei einem Terminal und wo er sich nicht lesen ließ. */
   history: v.optional(remoteHistory),
   terminal: v.optional(remoteFrame),
+  /** So lange läuft der Auftrag eines nativen Chats schon, in Millisekunden. */
+  runMs: v.optional(v.pipe(v.number(), v.minValue(0))),
+  /** Wie der letzte Auftrag eines nativen Chats endete, wenn nicht mit einer Antwort. */
+  ending: v.optional(remoteEnding),
   requests: v.optional(v.array(remoteRequest)),
   /** Ob der Chat ohne Freigaben arbeitet; fehlt, wo es nichts zu erlauben gibt oder dieses Gerät es nicht darf. */
   allowsAll: v.optional(v.boolean()),

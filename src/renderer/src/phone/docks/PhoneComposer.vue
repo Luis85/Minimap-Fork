@@ -8,6 +8,7 @@ import { ArrowUp, Square } from '@lucide/vue'
 import { MESSAGE_LIMIT } from '../../../../shared/remote'
 import { currentLocale } from '../../composables/use-i18n'
 import { useRemoteText } from '../composables/use-remote-text'
+import { useTapGuard } from '../composables/use-tap-guard'
 
 /** Ab hier steht die Länge da. */
 const NEAR_LIMIT = 3600
@@ -21,6 +22,10 @@ const props = defineProps<{
   locked?: boolean
   /** Was der Knopf tut, wenn er nicht „Senden“ heißt. */
   action?: string | undefined
+  /** Der Knopf nennt sein Wort, statt nur den Pfeil zu zeigen. */
+  labelled?: boolean
+  /** Bei wenig Höhe rückt die Auswahl neben den Text, neben der Tastatur entfällt sie (`phone.css`). */
+  folds?: boolean
   /** Ohne Sendeknopf, wo der Text einen anderen Weg nimmt. */
   silent?: boolean
   interruptible?: boolean
@@ -36,8 +41,14 @@ const length = computed(() => {
   if (text.value.length < NEAR_LIMIT) return undefined
   return `${text.value.length.toLocaleString(currentLocale())} / ${MESSAGE_LIMIT.toLocaleString(currentLocale())}`
 })
+/** Ohne Text gibt es im Lauf nur eins zu tun: „Unterbrechen“ steht dann, wo sonst „Senden“ steht. */
+const stopsOnly = computed(() => !!props.interruptible && !text.value.trim())
+const guarded = useTapGuard(() => stopsOnly.value)
 function submit(): void {
-  if (props.ready && !props.locked) emit('send')
+  if (!props.ready || props.locked) return
+  // Der gesperrte Knopf verlöre den Fokus an die Seite.
+  if (document.activeElement?.classList.contains('send')) field.value?.focus()
+  emit('send')
 }
 onMounted(() => {
   if (props.focused) field.value?.focus()
@@ -45,7 +56,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <form class="phone-composer" :class="{ single: !slots.options && !slots.place }" @submit.prevent="submit">
+  <form class="phone-composer" :class="{ single: !slots.options && !slots.place, folds }" @submit.prevent="submit">
     <div v-if="slots.place" class="place"><slot name="place" /></div>
     <div class="editor">
       <textarea
@@ -68,12 +79,22 @@ onMounted(() => {
         :aria-label="t.interruptRun"
         :title="t.interruptRun"
         :disabled="locked"
-        @click="$emit('interrupt')"
+        @mousedown.prevent
+        @click="guarded(() => $emit('interrupt'))"
       >
         <Square aria-hidden="true" />
       </button>
-      <button v-if="!silent" class="button send primary" :aria-label="name" :title="name" :disabled="!ready || locked">
-        <ArrowUp aria-hidden="true" />
+      <button
+        v-if="!silent && !stopsOnly"
+        class="button send primary"
+        :class="{ preview: labelled }"
+        :aria-label="labelled ? undefined : name"
+        :title="labelled ? undefined : name"
+        :disabled="!ready || locked"
+        @mousedown.prevent
+      >
+        <template v-if="labelled">{{ name }}</template>
+        <ArrowUp v-else aria-hidden="true" />
       </button>
     </div>
   </form>
@@ -90,6 +111,11 @@ onMounted(() => {
   padding: 4px 6px;
 }
 
+/* Das Feld selbst hat keinen Fokusring; der Rahmen zeigt ihn für alle. */
+.phone-composer:focus-within:has(textarea:focus) {
+  border-color: var(--accent);
+}
+
 .editor {
   padding: 0 6px;
 }
@@ -104,6 +130,24 @@ onMounted(() => {
 .actions {
   flex-wrap: nowrap;
   justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Ein gefülltes Quadrat im Kreis: anhalten, nicht ankreuzen. */
+.actions .button.interrupt {
+  width: var(--composer-target);
+  background: var(--composer-control);
+  border-radius: var(--radius-round);
+}
+
+.actions .button.interrupt svg {
+  width: 14px;
+  height: 14px;
+  fill: currentcolor;
+}
+
+.actions .button.send.preview {
+  font-size: var(--text-m);
 }
 
 :is(.place, .actions) :deep(svg) {

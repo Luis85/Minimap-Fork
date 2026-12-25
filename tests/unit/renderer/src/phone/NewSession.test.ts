@@ -1,4 +1,5 @@
 // „Neue Session“ auf dem Handy gegen einen nachgestellten Rechner (remote-control/10).
+import { GUARD_MS } from '@src/renderer/src/phone/composables/use-tap-guard'
 import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RemoteOffer, RemoteRow, RemoteStart } from '@src/shared/remote'
@@ -40,7 +41,7 @@ const row: RemoteRow = {
 let computer: ReturnType<typeof fakeComputer>
 enableAutoUnmount(afterEach)
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
   computer = fakeComputer()
   computer.state.start = true
   computer.projects.push({ id: A, name: 'minimap' }, { id: B, name: 'shop' })
@@ -145,7 +146,7 @@ it('verdeckt die Liste, statt sich auf dem Handy daneben zu stellen', async () =
 describe('Start', () => {
   it('wartet mit demselben Aufruf, bis der Rechner fertig ist, und öffnet den neuen Chat', async () => {
     computer.starts.push('pending', 'pending', { row })
-    computer.views.set('neu', { sequence: 1, status: 'running', turns: [], writable: false })
+    computer.views.set('neu', { sequence: 1, status: 'running', writable: false })
     const page = await form()
     await field(page, 'Berechtigungen').setValue('read-only')
     await submit(page)
@@ -206,6 +207,7 @@ it('unterbricht im Chat den gezeigten Lauf, auch wenn schon Text im Feld steht',
   const page = await pairedPage()
   await open(page)
   await page.get('textarea').setValue('Weiter')
+  await settle(GUARD_MS)
   await click(page, 'Unterbrechen')
   expect(computer.actions()).toEqual([{ id: A, sequence: 4, decision: 'interrupt', runId: 'r' }])
 })

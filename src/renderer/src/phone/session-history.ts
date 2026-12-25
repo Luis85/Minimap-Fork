@@ -1,5 +1,5 @@
 /**
- * Der Verlauf einer nur lesbaren Session auf dem Handy (remote-control/09): Der Rechner schickt immer nur das Ende,
+ * Der Verlauf einer Session auf dem Handy (remote-control/09): Der Rechner schickt immer nur das Ende,
  * Älteres kommt seitenweise davor. Hier wächst beides zu einem Ausschnitt zusammen.
  */
 import type { RemoteHistory } from '../../../shared/remote'

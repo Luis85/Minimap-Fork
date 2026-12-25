@@ -5,7 +5,6 @@ import { canType, dockOf } from '@src/renderer/src/phone/session-dock'
 const view = (part: Partial<RemoteView>): RemoteView => ({
   sequence: 1,
   status: 'free',
-  turns: [],
   writable: false,
   ...part
 })

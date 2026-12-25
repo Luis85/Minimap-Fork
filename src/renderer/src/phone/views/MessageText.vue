@@ -3,17 +3,25 @@
  * Markdown einer Nachricht auf dem Handy, ohne den Arbeits-Thread der App. HTML darin ist Text, Verweise und Bilder
  * bleiben inaktiv (`inertHtml`), nichts lädt aus dem Internet nach.
  */
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
+import CodeCopy from '../../components/sessions/CodeCopy.vue'
 import { currentLanguage } from '../../composables/use-i18n'
 import { renderMessageMarkdown } from '../../preview/markdown-message'
 import { inertHtml } from '../../sessions/native-block-view'
+import { copyText } from '../clipboard'
 
-const props = defineProps<{ text: string }>()
+const props = defineProps<{
+  text: string
+  /** Codeblöcke bekommen einen Knopf zum Kopieren; nicht, solange der Text noch wächst. */
+  copyable?: boolean
+}>()
+const root = useTemplateRef('root')
 const html = computed(() => inertHtml(renderMessageMarkdown(props.text, currentLanguage())))
 </script>
 
 <template>
-  <div class="text" v-html="html"></div>
+  <div ref="root" class="text" v-html="html"></div>
+  <CodeCopy v-if="copyable" :root="root" :html="html" :write="copyText" />
 </template>
 
 <style scoped>
@@ -62,6 +70,32 @@ const html = computed(() => inertHtml(renderMessageMarkdown(props.text, currentL
   overflow-wrap: normal;
 }
 
+/* Rahmen und Platz des Knopfs aus `CodeCopy.vue`; er steht fest über dem Code, der darunter rollt. */
+.text :deep(.chat-code) {
+  position: relative;
+}
+
+.text :deep(.chat-code pre) {
+  padding-right: 48px;
+}
+
+.text :deep(.chat-code-copy) {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+}
+
+.text :deep(.chat-code-copy .icon-button) {
+  color: var(--muted);
+  background: var(--inset);
+  border: 0;
+}
+
+.text :deep(.chat-code-copy svg) {
+  width: 16px;
+  height: 16px;
+}
+
 /* Eine breite Tabelle rollt für sich, nicht der ganze Verlauf. */
 .text :deep(table) {
   display: block;
@@ -80,7 +114,7 @@ const html = computed(() => inertHtml(renderMessageMarkdown(props.text, currentL
   margin-left: 0;
   padding-left: 12px;
   color: var(--muted);
-  border-left: 3px solid var(--line-strong);
+  border-left: 1px solid var(--line-strong);
 }
 
 .text :deep(a) {

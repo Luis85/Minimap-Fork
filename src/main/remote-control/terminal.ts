@@ -103,7 +103,6 @@ export function terminalAccess(
         sequence: version,
         status,
         writable,
-        turns: [],
         terminal: {
           lines: screen.rows.map((row) => row.text),
           row: screen.cursorRow,

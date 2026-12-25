@@ -109,7 +109,9 @@ describe('Antworten', () => {
     const { begin, chat } = await computer()
     const started = await begin()
     const view = 'row' in started ? await chat.read(started.row.id) : undefined
-    expect(view?.turns[0]?.prompt).toBe('#12 CSV-Export\n\n> Welches Format?\n> - CSV\n> - JSON\n\nJSON')
+    expect(view?.history?.entries[0]).toMatchObject({
+      text: '#12 CSV-Export\n\n> Welches Format?\n> - CSV\n> - JSON\n\nJSON'
+    })
   })
 
   it.each([

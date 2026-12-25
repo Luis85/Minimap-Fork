@@ -19,6 +19,8 @@ export function useSession(id: string, gone: () => void, following: () => boolea
   const busy = ref(false)
   /** Warum der letzte Auftrag nicht sicher ankam. */
   const refused = ref<Exclude<Delivery, 'done'>>()
+  /** Der Auftrag, der gerade unterwegs ist: Er steht sofort im Verlauf. */
+  const sending = ref<string>()
 
   const { refresh } = useLive(id, async () => {
     const read = await readSession(send, id)
@@ -46,6 +48,14 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     return result === 'done'
   }
 
+  async function prompt(text: string): Promise<boolean> {
+    if (busy.value) return false
+    sending.value = text
+    const sent = await deliver((target) => sendPrompt(send, target, text))
+    sending.value = undefined
+    return sent
+  }
+
   const binding = ({ runId, requestId, actionId }: RemoteRequest) => ({ runId, requestId, actionId })
   return {
     view,
@@ -54,7 +64,8 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     loadEarlier,
     busy,
     refused,
-    prompt: (text: string) => deliver((target) => sendPrompt(send, target, text)),
+    sending,
+    prompt,
     decide: (request: RemoteRequest, decision: 'approve' | 'approve-session' | 'deny') =>
       deliver((target) => sendAction(send, { ...target, ...binding(request), decision })),
     reply: (request: RemoteRequest, text: string) =>

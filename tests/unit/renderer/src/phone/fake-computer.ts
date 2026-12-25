@@ -1,4 +1,5 @@
 /** Der Rechner aus Sicht der Handyseite: beantwortet `fetch` wie `src/main/adapters/remote-control`. */
+import { vi } from 'vitest'
 import {
   idIn,
   remoteHeaders,
@@ -216,7 +217,7 @@ export function fakeComputer() {
         ...row
       }
       rows.push(full)
-      views.set(row.id, { sequence: 1, status: full.status, turns: [], writable: false, ...view })
+      views.set(row.id, { sequence: 1, status: full.status, writable: false, ...view })
     },
     addPull(row: Partial<RemotePull> & { id: string }): RemotePull {
       const full: RemotePull = {
@@ -246,4 +247,15 @@ export function fakeComputer() {
     actions: (): RemoteAction[] =>
       sent.filter(({ path }) => path === remotePaths.action).map(({ body }) => body as RemoteAction)
   }
+}
+
+/** Hält Aufträge an, bis `release` sie zum Rechner lässt. */
+export function holdOrders(computer: ReturnType<typeof fakeComputer>): { release(): void } {
+  let release = () => {}
+  const waiting = new Promise<void>((resolve) => (release = resolve))
+  vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+    if (init?.method === 'POST') await waiting
+    return computer.fetch(path, init)
+  })
+  return { release: () => release() }
 }

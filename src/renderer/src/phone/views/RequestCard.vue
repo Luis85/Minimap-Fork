@@ -23,6 +23,8 @@ const change = computed(() => {
   return (
     proposed && {
       title: messages.value.nativeOptions.change[proposed.operation],
+      folder: props.request.subject.replace(/[^\\/]*$/, ''),
+      name: props.request.subject.replace(/^.*[\\/]/, ''),
       view: changeView(proposed),
       sides: changeSides(proposed)
     }
@@ -32,12 +34,10 @@ const change = computed(() => {
 
 <template>
   <section class="request" tabindex="-1" :aria-label="t[request.kind]">
-    <h2>{{ (question && heading) ?? t[request.kind] }}</h2>
-    <p class="subject" :class="question ? 'asked' : 'code'">{{ question?.question ?? request.subject }}</p>
-    <template v-if="change">
-      <h2 class="change">{{ change.title }}</h2>
-      <div class="patch"><DiffTable :view="change.view" :sides="change.sides" wrap /></div>
-    </template>
+    <h2>{{ (question && heading) ?? t[request.kind] }}<span v-if="change" class="how"> · {{ change.title }}</span></h2>
+    <p v-if="change" class="subject code"><span class="how">{{ change.folder }}</span><b>{{ change.name }}</b></p>
+    <p v-else class="subject" :class="question ? 'asked' : 'code'">{{ question?.question ?? request.subject }}</p>
+    <div v-if="change" class="patch"><DiffTable :view="change.view" :sides="change.sides" wrap /></div>
     <div v-if="question?.choices.length" class="choices" role="radiogroup" :aria-label="question.question">
       <label v-for="choice in question.choices" :key="choice.value"
         ><input v-model="answer" type="radio" name="answer" :value="choice.value" /><span
@@ -62,8 +62,9 @@ const change = computed(() => {
   margin: 0;
 }
 
-.request .change {
-  margin-top: 12px;
+.how {
+  color: var(--muted);
+  font-weight: 400;
 }
 
 .subject {
@@ -99,9 +100,16 @@ const change = computed(() => {
   align-items: center;
   gap: 10px;
   min-height: 48px;
-  padding: 6px 0;
+  margin: 0 -8px;
+  padding: 6px 8px;
   overflow-wrap: anywhere;
   border-top: 1px solid var(--amber-line);
+}
+
+/* Die ganze Zeile zeigt die Wahl, nicht nur der Punkt davor. */
+.choices > label:has(:checked) {
+  background: var(--selected);
+  border-radius: var(--radius-m);
 }
 
 small {

@@ -1,4 +1,5 @@
 // Der Reiter „Idee“ gegen einen nachgestellten Rechner (remote-control/20).
+import { GUARD_MS } from '@src/renderer/src/phone/composables/use-tap-guard'
 import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RemoteOffer, RemoteRow } from '@src/shared/remote'
@@ -27,7 +28,7 @@ const begun: RemoteRow = {
 let computer: ReturnType<typeof fakeComputer>
 enableAutoUnmount(afterEach)
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
   narrow()
   computer = fakeComputer()
   computer.state.start = true
@@ -189,6 +190,7 @@ describe('Gespräch', () => {
     await page.get('input[value="JSON"]').setValue()
     expect(answer(page).attributes('disabled')).toBeUndefined()
     await page.get('.view textarea').setValue(' Eine Zeile je Buchung ')
+    await settle(GUARD_MS)
     await page.get('.view form').trigger('submit')
     await settle()
     expect(computer.actions()).toMatchObject([

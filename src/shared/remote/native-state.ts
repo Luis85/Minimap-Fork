@@ -1,7 +1,7 @@
 /** Der Stand eines nativen Chats, an den das Handy seine Eingaben bindet, und die Anfragen, die es beantworten kann. */
 import { grantFor } from '../sessions/native-grants'
 import type { NativeEvent, NativeSnapshot } from '../sessions/native-session'
-import type { RemoteRequest } from './index'
+import { endingReasons, type RemoteEnding, type RemoteRequest } from './index'
 
 /** Was der Session-Manager von einem Chat führt, soweit es hier zählt. */
 interface Chat {
@@ -29,4 +29,13 @@ export function runningState(state: NativeSnapshot): { runId?: string; requests?
     return { ...request, runId, canApprove, forSession: canApprove && !!grantFor(request) }
   })
   return { runId, requests }
+}
+
+/** Wie der letzte Auftrag endete, wenn nicht wie gewünscht; solange einer läuft, nichts. */
+export function endingOf({ phase, lastRun }: NativeSnapshot): RemoteEnding | undefined {
+  if (phase === 'active' || !lastRun || lastRun.result.kind === 'completed') return undefined
+  const { result } = lastRun
+  if (result.kind !== 'failed') return { kind: result.kind }
+  const reason = endingReasons.find((known) => known === result.reason)
+  return { kind: 'failed', ...(reason && { reason }) }
 }

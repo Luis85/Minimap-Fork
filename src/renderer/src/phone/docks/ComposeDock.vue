@@ -31,6 +31,7 @@ const ready = computed(() => props.writable && !!draft.value.trim())
       :ready="ready"
       :locked="locked"
       :interruptible="interruptible"
+      folds
       @send="$emit('send')"
       @interrupt="$emit('interrupt')"
     >

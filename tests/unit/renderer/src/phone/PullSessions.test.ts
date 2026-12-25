@@ -155,7 +155,7 @@ describe('Neue Session', () => {
 
   it('nennt nur die Kennung, bleibt im Projekt und öffnet danach den Chat; Zurück führt zum Pull Request', async () => {
     computer.starts.push('pending', { row })
-    computer.views.set('neu', { sequence: 1, status: 'running', turns: [], writable: false })
+    computer.views.set('neu', { sequence: 1, status: 'running', writable: false })
     const page = await openPull()
     expect(field(page, 'Projekt').element.value).toBe(PROJECT)
     expect(field(page, 'Arbeitsordner').text()).toBe('Worktree des Pull Requests')
@@ -198,7 +198,7 @@ describe('Neue Session', () => {
 
   it('zeigt die Session auch ohne Verknüpfung und sagt, dass sie fehlt', async () => {
     computer.starts.push({ row, unlinked: true })
-    computer.views.set('neu', { sequence: 1, status: 'running', turns: [], writable: false })
+    computer.views.set('neu', { sequence: 1, status: 'running', writable: false })
     const page = await openPull()
     await submit(page)
     expect(view(page).get('h1').text()).toBe('Bau den Export')

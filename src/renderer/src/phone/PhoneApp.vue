@@ -11,6 +11,7 @@ import { useInstall } from './composables/use-install'
 import { useRemoteText } from './composables/use-remote-text'
 import { useSessions } from './composables/use-sessions'
 import { useViewFocus } from './composables/use-view-focus'
+import { useVisibleArea } from './composables/use-visible-area'
 import { useWays } from './composables/use-ways'
 import { useWide } from './composables/use-wide'
 import { forgetPlace, storedPlace, storePlace } from './place-store'
@@ -30,6 +31,7 @@ import SessionView from './views/SessionView.vue'
 import TabBar from './views/TabBar.vue'
 
 const t = useRemoteText()
+useVisibleArea()
 const { paired, pairing, unsaved, device } = useConnection()
 // Ohne Zugang gibt es nichts, wohin es zurückginge.
 if (!paired.value && !pairing.value) forgetPlace()

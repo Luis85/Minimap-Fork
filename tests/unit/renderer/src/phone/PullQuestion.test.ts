@@ -87,7 +87,7 @@ describe('am Pull Request', () => {
 
   it('geht mit Auswahl und Ergänzung in eine Session; „Zurück“ führt zum Pull Request', async () => {
     computer.starts.push({ row })
-    computer.views.set('neu', { sequence: 1, status: 'running', turns: [], writable: false })
+    computer.views.set('neu', { sequence: 1, status: 'running', writable: false })
     const page = await openPull()
     // Nur lesend könnte der Agent die Antwort nicht festhalten.
     expect(page.get('select[aria-label="Berechtigungen"]').text()).toBe('Erst fragen')

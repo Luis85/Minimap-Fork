@@ -387,6 +387,8 @@ const allowedCalls = {
       "MemberExpression[property.name='clipboard'][object.type='MemberExpression'][object.property.name='navigator']"
     ],
     in: ['src/renderer/**'],
+    // Die Handyseite läuft im Browser des Handys, ohne `api` (remote-control/28).
+    allowed: ['src/renderer/src/phone/clipboard.ts'],
     message: 'Die Zwischenablage geht über api.clipboard.'
   },
   componentApi: {

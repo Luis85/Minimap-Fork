@@ -1,0 +1,98 @@
+/** Ein laufender Chat auf dem Handy: was der Agent tut, wie es endet, und dass Tipper nur gelten, wo sie gemeint sind. */
+import { enableAutoUnmount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { HistoryEntry } from '@src/shared/session'
+import { GUARD_MS } from '@src/renderer/src/phone/composables/use-tap-guard'
+import { button, click, open, pairedPage, settle } from './phone-page'
+import { fakeComputer, holdOrders } from './fake-computer'
+
+const ID = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b11'
+let computer: ReturnType<typeof fakeComputer>
+enableAutoUnmount(afterEach)
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance'] })
+  computer = fakeComputer()
+  vi.stubGlobal('fetch', computer.fetch)
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  localStorage.clear()
+})
+const user = (text: string): HistoryEntry => ({ kind: 'message', role: 'user', text })
+const agent = (text: string): HistoryEntry => ({ kind: 'message', role: 'assistant', text })
+const command: HistoryEntry = { kind: 'tool', name: 'Befehl', target: 'npm test', subagent: false }
+
+describe('Lauf', () => {
+  it('zeigt das letzte Werkzeug mit Ziel und die laufende Zeit, danach die Antwort zum Kopieren', async () => {
+    computer.add({ id: ID, status: 'running' }, { status: 'running', runId: 'r', runMs: 61_000 })
+    computer.histories.set(ID, [user('Los'), command])
+    const page = await pairedPage()
+    await open(page)
+    expect(page.get('.activity').text()).toContain('npm test')
+    expect(page.get('.activity .time').text()).toBe('1:01')
+    await settle(2000)
+    expect(page.get('.activity .time').text()).toBe('1:03')
+    computer.views.set(ID, {
+      sequence: 2,
+      status: 'free',
+      writable: true
+    })
+    computer.histories.set(ID, [user('Los'), command, agent('Fertig')])
+    computer.changed()
+    await settle()
+    expect(page.find('.activity').exists()).toBe(false)
+    expect(page.findAll('[role="status"]').some((item) => item.text() === 'Fertig')).toBe(true)
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+    await click(page, 'Antwort kopieren')
+    expect(writeText).toHaveBeenCalledWith('Fertig')
+    expect(page.get('.copy').text()).toBe('Kopiert')
+  })
+
+  it.each([
+    [{ kind: 'failed', reason: 'rate-limited' }, 'Auftrag fehlgeschlagen · Limit erreicht'],
+    [{ kind: 'interrupted' }, 'Auftrag unterbrochen'],
+    [{ kind: 'unknown' }, 'Ausgang unbekannt']
+  ] as const)('sagt, wie der Auftrag endete: %o', async (ending, words) => {
+    computer.add({ id: ID }, { writable: true, ending })
+    computer.histories.set(ID, [user('Los')])
+    const page = await pairedPage()
+    await open(page)
+    expect(page.get('.ending').text()).toBe(words)
+  })
+
+  it('zeigt den eigenen Text sofort und stellt ihn zurück ins Feld, wenn er nicht ankam', async () => {
+    computer.add({ id: ID }, { writable: true })
+    computer.state.refuse = 'busy'
+    const answers = holdOrders(computer)
+    const page = await pairedPage()
+    await open(page)
+    await page.get('textarea').setValue('Weiter')
+    await click(page, 'Senden')
+    expect(page.get('.pending .text').text()).toBe('Weiter')
+    expect(page.get('textarea').element.value).toBe('')
+    answers.release()
+    await settle()
+    expect(page.find('.pending').exists()).toBe(false)
+    expect(page.get('textarea').element.value).toBe('Weiter')
+    await click(page, 'Schließen')
+    expect(page.find('[role="alert"]').exists()).toBe(false)
+  })
+
+  it('unterbricht nicht mit dem zweiten Tipper auf „Senden“, erst danach', async () => {
+    computer.state.control = true
+    computer.add({ id: ID, status: 'running' }, { status: 'running', writable: true, runId: 'r' })
+    const page = await pairedPage()
+    await open(page)
+    await page.get('textarea').setValue('Noch etwas')
+    expect(button(page, 'Senden').exists()).toBe(true)
+    await page.get('textarea').setValue('')
+    await settle()
+    expect(page.find('.send').exists()).toBe(false)
+    await click(page, 'Unterbrechen')
+    expect(computer.actions()).toEqual([])
+    await settle(GUARD_MS)
+    await click(page, 'Unterbrechen')
+    expect(computer.actions()).toMatchObject([{ decision: 'interrupt', runId: 'r' }])
+  })
+})

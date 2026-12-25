@@ -47,7 +47,7 @@ async function open(history: HistoryEntry[] | undefined, view: Partial<RemoteVie
   await settle()
   return page
 }
-const shown = (page: VueWrapper) => page.findAll('.message-body').map((body) => body.text())
+const shown = (page: VueWrapper) => page.findAll('.message .text').map((body) => body.text())
 /** Der Rechner meldet eine Änderung, das Handy liest neu. */
 async function update(change: () => void): Promise<void> {
   change()
@@ -60,7 +60,7 @@ async function readAbove(page: VueWrapper): Promise<HTMLElement> {
   Object.defineProperty(box, 'clientHeight', { configurable: true, value: 100 })
   Object.defineProperty(box, 'scrollHeight', {
     configurable: true,
-    get: () => page.findAll('.message-body').length * 100
+    get: () => page.findAll('.message .text').length * 100
   })
   box.scrollTop = 50
   await page.get('.scroll').trigger('scroll')
@@ -71,7 +71,7 @@ it('zeigt Nachrichten mit Markdown und klappt Werkzeuge auf', async () => {
   const read: HistoryEntry = { kind: 'tool', name: 'Read', subagent: false, target: 'src/a.ts' }
   const page = await open([say('Lies **alles**', 'user'), read, say('**Fertig** <img src=x>')])
   expect(page.findAll('.author').map((author) => author.text())).toEqual(['Du', 'Claude'])
-  expect(page.get('.message.assistant strong').text()).toBe('Fertig')
+  expect(page.get('.message:not(.own) strong').text()).toBe('Fertig')
   expect(page.find('img').exists()).toBe(false)
   expect(page.text()).not.toContain('src/a.ts')
   const tools = page.get('details')

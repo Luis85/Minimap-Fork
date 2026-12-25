@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 27: Alles erlauben
@@ -18,17 +18,18 @@ Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidung 16
 
 ## Abnahmekriterien
 
-- [ ] „Alles erlauben“ gibt die offene und jede weitere Freigabe für Befehl, Datei und Werkzeug im Chat; eine Frage an den Nutzer bleibt offen.
+- [x] „Alles erlauben“ gibt die offene und jede weitere Freigabe für Befehl, Datei und Werkzeug im Chat; eine Frage an den Nutzer bleibt offen.
   - Prüfung: critical · Unit-Test · studio
-- [ ] Es endet mit dem Chat, steht in keiner Datei und lässt sich am Rechner und am Handy zurücknehmen; danach fragt der Chat wieder.
+- [x] Es endet mit dem Chat, steht in keiner Datei und lässt sich am Rechner und am Handy zurücknehmen; danach fragt der Chat wieder.
   - Prüfung: critical · Unit- und Komponententest · studio
-- [ ] Vom Handy geht es nur mit dem Recht „Freigaben und Terminaleingaben“, auch als Berechtigung beim Start; geprüft am Rechner.
+- [x] Vom Handy geht es nur mit dem Recht „Freigaben und Terminaleingaben“, auch als Berechtigung beim Start; geprüft am Rechner.
   - Prüfung: critical · Unit-Test des Servers · studio
-- [ ] Ohne eigene Wahl beginnt ein Chat weiter mit „Erst fragen“.
+- [x] Ohne eigene Wahl beginnt ein Chat weiter mit „Erst fragen“.
   - Prüfung: standard · Unit-Test · studio
-- [ ] Ob ein Chat alles darf, steht als Wort am Eingabefeld, am Rechner und am Handy.
+- [x] Ob ein Chat alles darf, steht als Wort am Eingabefeld, am Rechner und am Handy.
   - Prüfung: standard · Komponententest · studio
 
 ## Comments
 
 - Gebaut in PR #372. Der Anbieter läuft im fragenden Profil; Minimap antwortet selbst, nach denselben Prüfungen von Konto, Ordner und Ausgangsstand wie bei einem Klick.
+- Belege: CI-Lauf 51752904323 für `7e230a058`, „Entwurf grün“. Der Nutzer meldet am 25.12.2026 aus der laufenden App, dass alles funktioniert.

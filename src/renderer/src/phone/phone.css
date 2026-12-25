@@ -4,10 +4,13 @@
  */
 .remote {
   --composer-target: 44px;
+  --bottom-inset: env(safe-area-inset-bottom);
 
   display: flex;
   flex-direction: column;
-  height: 100dvh;
+  position: relative;
+  top: var(--visible-top, 0);
+  height: var(--visible-height, 100dvh);
   overflow: clip;
   background: var(--base);
 }
@@ -61,14 +64,23 @@
   height: 20px;
 }
 
+.remote :is(button, summary, label, select) {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.remote :is(.button, .icon-button, .row-button, .tabs button):active:not(:disabled) {
+  filter: brightness(1.15);
+}
+
 .remote .top {
   display: flex;
   flex: none;
   align-items: center;
   gap: 8px;
-  min-height: 60px;
+  min-height: 56px;
   box-sizing: border-box;
-  padding: 8px 16px;
+  padding: 6px 16px;
 }
 
 .remote .top h1 {
@@ -97,7 +109,7 @@
 .remote .scroll {
   flex: 1;
   min-height: 0;
-  padding: 0 16px max(24px, env(safe-area-inset-bottom));
+  padding: 0 16px max(24px, var(--bottom-inset));
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -220,10 +232,10 @@
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
-  max-height: 75dvh;
+  max-height: 75%;
   overflow-y: auto;
   box-sizing: border-box;
-  padding: 8px 12px max(8px, env(safe-area-inset-bottom));
+  padding: 8px 12px max(8px, var(--bottom-inset));
   background: var(--sidebar);
   border-top: 1px solid var(--line);
 }
@@ -284,4 +296,62 @@
   font-size: var(--text-m);
   background: var(--amber-bg);
   border-bottom: 1px solid var(--amber-line);
+}
+
+/* Breit bleiben Verlauf und Eingabefeld lesbar schmal und an derselben Kante. */
+@media (min-width: 860px) {
+  .remote .view :is(.dock, .scroll.chat) {
+    padding-inline: max(16px, calc((100% - 760px) / 2));
+  }
+}
+
+/*
+ * Wenig Höhe, quer oder neben der Tastatur (`use-visible-area.ts`): Kopf, Reiter und Eingabefeld geben dem Verlauf Platz.
+ * Beim Tippen fehlen die Reiter ganz; sie kommen mit dem Schließen der Tastatur zurück.
+ */
+:root[data-keyboard='true'] .remote {
+  --bottom-inset: 0px;
+}
+
+:root[data-keyboard='true'] .remote .tabs {
+  display: none;
+}
+
+:root[data-low='true'] .remote .tabs {
+  padding-block: 0;
+}
+
+:root[data-low='true'] .remote .tabs button {
+  flex-direction: row;
+  min-height: 44px;
+}
+
+:root[data-low='true'] .remote .tabs small {
+  position: static;
+  display: inline;
+  margin-left: 6px;
+}
+
+:root[data-low='true'] .remote .top {
+  min-height: 48px;
+  padding-block: 2px;
+}
+
+:root[data-low='true'] .remote .phone-composer.folds {
+  display: flex;
+  align-items: flex-end;
+}
+
+:root[data-low='true'] .remote .phone-composer.folds .editor {
+  flex: 1;
+  min-width: 0;
+}
+
+:root[data-low='true'] .remote .phone-composer.folds .actions {
+  flex: none;
+  margin-top: 0;
+}
+
+:root[data-keyboard='true'] .remote .phone-composer.folds .access {
+  display: none;
 }

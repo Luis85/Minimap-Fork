@@ -29,7 +29,8 @@ const shown = computed(() => tabs.filter((item) => item !== 'pulls' || props.pul
       <span
         >{{ t.tabs[item]
         }}<small v-if="waitingAt(item)" class="status-needs-you status-word"
-          >{{ waitingAt(item) }} {{ statusCountWord('needs-you', waitingAt(item)) }}</small
+          >{{ waitingAt(item)
+          }}<span class="words">{{ ' ' }}{{ statusCountWord('needs-you', waitingAt(item)) }}</span></small
         ></span
       >
     </button>
@@ -62,6 +63,13 @@ button {
   cursor: pointer;
 }
 
+small {
+  display: block;
+  font-size: var(--text-s);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
 button[aria-current] {
   color: var(--text);
   font-weight: 650;
@@ -72,13 +80,41 @@ button:focus-visible {
   outline-offset: -2px;
 }
 
-/* Nebeneinander passen Zeichen und Wort in vier Reitern hier nicht mehr. */
-@media (max-width: 380px) {
+/*
+ * Auf dem Handy steht das Zeichen über dem Wort und daran nur die Zahl: Mit vier Reitern reicht die Breite sonst nicht.
+ * Das Wort dazu ist weiter vorgelesen und steht als Überschrift über der Liste.
+ */
+@media (max-width: 599px) {
   button {
+    position: relative;
+    flex: 1 1 0;
     flex-direction: column;
-    gap: 1px;
+    gap: 2px;
+    min-width: 0;
+    min-height: 48px;
     padding: 0 2px;
+    font-size: var(--text-s);
     text-align: center;
+  }
+
+  small {
+    position: absolute;
+    top: 2px;
+    left: calc(50% + 8px);
+    min-width: 18px;
+    padding: 0 5px;
+    box-sizing: border-box;
+    line-height: 18px;
+    background: var(--amber-bg);
+    border-radius: var(--radius-round);
+  }
+
+  .words {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 
@@ -88,12 +124,5 @@ button:focus-visible {
     flex: none;
     padding: 0 16px;
   }
-}
-
-small {
-  display: block;
-  font-size: var(--text-s);
-  line-height: 1.2;
-  white-space: nowrap;
 }
 </style>

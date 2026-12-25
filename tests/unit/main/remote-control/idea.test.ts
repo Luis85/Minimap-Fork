@@ -69,7 +69,7 @@ describe('Beginn', () => {
     const { prompt, config } = start.mock.calls[0]![0]
     expect(config.cwd).toBe(tree)
     expect(prompt).toContain(`.scratch/${area}/spec.md`)
-    expect((await chat.read(started.row.id))?.turns[0]?.prompt).toBe('Export als CSV')
+    expect((await chat.read(started.row.id))?.history?.entries[0]).toMatchObject({ text: 'Export als CSV' })
   })
 
   it('nimmt nach einem Fehler für denselben Text denselben Bereich', async () => {

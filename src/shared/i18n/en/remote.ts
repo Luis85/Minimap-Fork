@@ -20,7 +20,7 @@ export const remote = {
   question: 'Question',
   file: 'File change',
   command: 'Command',
-  confirm: 'Allow this action on the PC?',
+  confirmAll: 'Allow everything else in this chat?',
   reply: 'Reply',
   ownAnswer: 'Your own answer',
   recommended: 'Recommended',
@@ -84,7 +84,24 @@ export const remote = {
     unsuited: 'The session does not accept this right now.',
     handed: 'Autopilot is working on it.'
   },
-  recent: 'Recent messages · long texts shortened',
+  working: 'Working',
+  sending: 'Sending',
+  /** Unten kam etwas dazu, während man weiter oben liest. */
+  newBelow: 'New message',
+  copyAnswer: 'Copy answer',
+  /** Wie der letzte Auftrag endete, wenn nicht mit einer Antwort. */
+  ending: {
+    failed: 'Task failed',
+    interrupted: 'Task interrupted',
+    unknown: 'Outcome unknown',
+    reason: {
+      'rate-limited': 'Limit reached',
+      'signed-out': 'Signed out',
+      'step-limit': 'Step limit reached',
+      'context-full': 'Context full',
+      'server-crashed': 'Ollama crashed'
+    }
+  },
   you: 'You',
   agent: 'Agent',
   empty: 'Waiting for the first message',

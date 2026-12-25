@@ -1,4 +1,4 @@
-/** Der Verlauf einer nur lesbaren Session: folgt dem Ende, das der Rechner schickt, und lädt Älteres auf Antippen. */
+/** Der Verlauf einer Session: folgt dem Ende, das der Rechner schickt, und lädt Älteres auf Antippen. */
 import { ref, shallowRef } from 'vue'
 import type { RemoteHistory } from '../../../../shared/remote'
 import { readEarlier } from '../api/sessions'

@@ -134,7 +134,7 @@ describe('Formular', () => {
   it('geht nach einem Verbindungsabriss von selbst weiter, mit Auswahl und demselben Aufruf', async () => {
     narrow()
     computer.starts.push('lost', { row })
-    computer.views.set('neu', { sequence: 1, status: 'running', turns: [], writable: false })
+    computer.views.set('neu', { sequence: 1, status: 'running', writable: false })
     const page = await source()
     await click(page, action)
     await page.findAll('[type="checkbox"]')[2]!.trigger('change')
@@ -167,7 +167,7 @@ describe('Formular', () => {
 
   it('schickt nur Kennung und Teile und öffnet danach den neuen Chat', async () => {
     computer.starts.push('pending', { row })
-    computer.views.set('neu', { sequence: 1, status: 'running', turns: [], writable: false })
+    computer.views.set('neu', { sequence: 1, status: 'running', writable: false })
     const page = await source({ status: 'running' })
     await click(page, action)
     await page.findAll('[type="checkbox"]')[2]!.trigger('change')

@@ -20,7 +20,7 @@ export const remote = {
   question: 'Frage',
   file: 'Dateiänderung',
   command: 'Befehl',
-  confirm: 'Diese Aktion am Rechner erlauben?',
+  confirmAll: 'Alles Weitere in diesem Chat erlauben?',
   reply: 'Antworten',
   ownAnswer: 'Eigene Antwort',
   recommended: 'Empfohlen',
@@ -84,7 +84,24 @@ export const remote = {
     unsuited: 'Das nimmt die Session gerade nicht an.',
     handed: 'Der Autopilot arbeitet daran.'
   },
-  recent: 'Letzte Nachrichten · lange Texte gekürzt',
+  working: 'Arbeitet',
+  sending: 'Wird gesendet',
+  /** Unten kam etwas dazu, während man weiter oben liest. */
+  newBelow: 'Neue Nachricht',
+  copyAnswer: 'Antwort kopieren',
+  /** Wie der letzte Auftrag endete, wenn nicht mit einer Antwort. */
+  ending: {
+    failed: 'Auftrag fehlgeschlagen',
+    interrupted: 'Auftrag unterbrochen',
+    unknown: 'Ausgang unbekannt',
+    reason: {
+      'rate-limited': 'Limit erreicht',
+      'signed-out': 'Abgemeldet',
+      'step-limit': 'Schrittgrenze erreicht',
+      'context-full': 'Kontext voll',
+      'server-crashed': 'Ollama abgestürzt'
+    }
+  },
   you: 'Du',
   agent: 'Agent',
   empty: 'Warte auf die erste Nachricht',

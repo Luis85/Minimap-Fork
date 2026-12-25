@@ -58,7 +58,7 @@ it('beginnt mit dem Auftrag und den gewählten Teilen; das Handy bekommt davon n
   expect(prompt).toMatch(/^Bau den Filter\n[^]*> Zeig die Tabelle an\n[^]*> Der Filter fehlt noch\n[^]*tabelle\.ts$/)
   expect(started.row).toMatchObject({ title: 'Bau den Filter', kind: 'native' })
   const view = await chat.read(started.row.id)
-  expect(view?.turns.map((turn) => turn.prompt)).toEqual(['Bau den Filter'])
+  expect(view?.history?.entries[0]).toMatchObject({ role: 'user', text: 'Bau den Filter' })
   expect(JSON.stringify([started, view, await chat.list()])).not.toMatch(/Zeig die Tabelle|Filter fehlt|tabelle\.ts/)
 })
 
