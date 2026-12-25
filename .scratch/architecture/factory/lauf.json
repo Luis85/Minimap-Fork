@@ -11,9 +11,9 @@
       "id": "art-director",
       "title": "Art-Director",
       "session": "https://claude.ai/code/session_012v81oWZc3816m3tsVVBcQk",
-      "updated": "2026-12-25T13:06:55Z",
+      "updated": "2026-12-25T13:43:03Z",
       "state": "arbeitet",
-      "doing": "leitet, spricht mit dir, pflegt diesen Leitstand; bringt noch den Abgleich mit #351 zu Ende"
+      "doing": "leitet, spricht mit dir, baut den Leitstand als Werkzeug mit eigenen Zahlen und PDF"
     },
     {
       "id": "umbau",
@@ -25,33 +25,33 @@
       "id": "rahmen",
       "title": "Bau App-Rahmen (#357)",
       "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
-      "updated": "2026-12-25T13:06:55Z",
+      "updated": "2026-12-25T13:43:03Z",
       "state": "arbeitet",
-      "doing": "behebt Befunde zu Remote Control und Studio; neue Tickets warten auf dein Urteil"
+      "doing": "holt #351 in den App-Rahmen und behebt vier Kleinigkeiten aus der Prüfung"
     },
     {
       "id": "improvement",
       "title": "Improvement",
       "session": "https://claude.ai/code/session_012v81oVssNUTYMA7RQveDfx",
-      "updated": "2026-12-25T13:06:55Z",
+      "updated": "2026-12-25T13:43:03Z",
       "state": "arbeitet",
-      "doing": "baut Pause und Notstopp des Agenten und die letzten Fehler am Projekt-Kit"
+      "doing": "behebt die letzten Fehler am Projekt-Kit; Pause und Notstopp des Agenten sind geliefert"
     },
     {
       "id": "merge",
       "title": "Merge-Koordinator",
       "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
-      "updated": "2026-12-25T13:06:55Z",
+      "updated": "2026-12-25T13:43:03Z",
       "state": "arbeitet",
-      "doing": "führt ab jetzt alle Lieferungen beider Pull Requests zusammen"
+      "doing": "führt #351 mit dem Umbau zusammen, danach die wartenden Behebungen"
     },
     {
       "id": "review",
       "title": "Review",
       "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
-      "updated": "2026-12-25T13:06:55Z",
+      "updated": "2026-12-25T13:43:03Z",
       "state": "arbeitet",
-      "doing": "prüft die Behebung für den Ausfall des Agenten nach"
+      "doing": "prüft die Behebung zum Ausfall des Agenten und den Abgleich mit #351"
     },
     {
       "id": "release",
@@ -348,7 +348,7 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-25T13:22:44Z",
+    "updated": "2026-12-25T13:43:03Z",
     "headline": "Der erste von sechs Meilensteinen ist gebaut, aber noch nicht freigegeben.",
     "where": [
       "Beide Pull Requests haben ihren ersten Meilenstein gebaut, der zweite hat begonnen: 29 von 304 Tickets.",
@@ -356,9 +356,9 @@
       "Im Hauptprojekt ist noch nichts angekommen. Das überträgt am Ende deine lokale Sitzung."
     ],
     "stuck": [
-      "Der mitgelieferte Agent fällt nach vielen Nachrichten aus. Die Behebung ist fertig und wird geprüft.",
-      "Das Projekt-Kit antwortet bei kaputten Dateien falsch. In Arbeit.",
-      "#351 aus dem Hauptprojekt muss noch in den Umbau, der Abgleich läuft. Danach beginnt der zweite Meilenstein."
+      "Der mitgelieferte Agent fiel nach vielen Nachrichten aus. Die Behebung ist fertig und wird geprüft.",
+      "Das Projekt-Kit antwortet bei kaputten Dateien falsch. Ein Teil ist behoben, der Rest wird nachgeprüft.",
+      "Beim App-Rahmen warten alle 45 offenen Tickets auf den Entwurf zu den Tickets 12 bis 15."
     ]
   },
   "strands": [
@@ -576,11 +576,11 @@
     "note": "Verbrauch bisher, fünf Sitzungen, zu Listenpreisen"
   },
   "recent": [
+    "#351 aus dem Hauptprojekt ist im Umbau eingearbeitet und ohne Verluste geprüft; es wird gerade zusammengeführt.",
     "Eigene Bau-Sitzung für den Umbau und ein Merge-Koordinator: Gespräche mit dir halten den Bau nicht mehr auf.",
     "App-Rahmen: erster Meilenstein in der CI grün, 34 504 Unit-Tests und alle 254 E2E-Fälle.",
     "Der mitgelieferte Agent antwortet jetzt auch mit angemeldetem Claude, und der Chat zeigt, woran er denkt.",
     "Alle Befehle für ECS gehen durch dieselbe Tür wie der Rest.",
-    "Die neuen Autopiloten aus dem Hauptprojekt sind im Umbau angekommen.",
-    "Der nächste Meilenstein ist in zwölf Pakete geschnitten."
+    "Die neuen Autopiloten aus dem Hauptprojekt sind im Umbau angekommen."
   ]
 }
