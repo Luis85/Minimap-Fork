@@ -5,7 +5,7 @@ Basis der Prüfung ist der übertragene Schnitt `4576046ce26124dd54c3928e0c73a1d
 ## Was dazugehört
 
 - Bauauftrag: 41 Tickets bis zum Hypothesentest workflow-board/68, darin erweiterungen/96 und 97 sowie agenten-zugriff/65 und 68. Der Leitstand (`lauf.json`) führt 37; diese vier fehlen dort. Vor dem Schnitt angleichen.
-- Merge-Commits gibt es bisher zu agenten-zugriff/32, 33, 34, 35, 36, 38, 39, 40, 41, 43, 50 und workflow-board/67. Kein Kriterium trägt einen Haken.
+- Merge-Commits gibt es bisher zu agenten-zugriff/32, 33, 34, 35, 36, 38, 39, 40, 41, 43, 50 und workflow-board/67, laut Merge-Koordinator dazu erweiterungen/96 und agenten-zugriff/68. Kein Kriterium der 37 trägt einen Haken.
 - `main` bis `b7c74b58d` ist enthalten.
 
 ## Frage zum Zuschnitt
