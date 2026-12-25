@@ -27,7 +27,7 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | REL-3 (P0) | `src/shared/agent-provider.ts`, `src/main/agents/thought.ts` (Eingabe des Turns), `src/main/adapters/studio-tool/host.ts` | Umbau | `pr-369/rel-3` | erledigt, gemergt `56e81c72e`, nachgeprüft |
 | REL-4 | `InboxConversation.vue`, `InboxComposer.vue` | Umbau | `pr-369/rel-4` | erledigt, gemergt `94a3b0b9e`, nachgeprüft |
 | AGENT-6 (P1 wegen E250) | siehe `agent-im-composer.md` | Improvement | `pr-369/befunde-agent-fenster` | nachgeprüft auf `a8a26082f`, darf gemergt werden |
-| REL-9 und REL-53, REL-10 (auch REL-24, 45, 54), REL-48 | Abgleich mit `main`, Typenpaket, Fassung 1.3 | Umbau | Abgleich mit `main` | #333 und #378 erledigt, `a3f19d531` nachgeprüft (`abgleich-main-333.md`); #351 liegt als `pr-369/main-351` vor (`0479da580`), Prüfung erst auf dem endgültigen Commit |
+| REL-9 und REL-53, REL-10 (auch REL-24, 45, 54), REL-48 | Abgleich mit `main`, Typenpaket, Fassung 1.3 | Umbau | Abgleich mit `main` | #333 und #378 erledigt, `a3f19d531` nachgeprüft (`abgleich-main-333.md`); #351 auf `0479da580` nachgeprüft (`abgleich-main-351.md`), darf gemergt werden |
 | REL-26, REL-46 | Belege aus der CI: Lauf mit `::1`, Lauf `kern` samt Dauer | Umbau | Prüfstand #2 | erledigt: Lauf 51788858817 auf `f093c737e`; `loopback.platform.test.ts` 7 von 7, keiner übersprungen (die drei Fälle mit `::1` überspringen sich ohne IPv6 sichtbar); `kern` bereit nach 638 ms, Lauf 5666 ms |
 | REL-14 | `specs/baubericht.md` | Umbau | nicht gemeldet | offen |
 | TUEREN-1 (Rest von REL-29), dazu TUEREN-2 (P2) | `RemoteControl.vue`, `src/main/remote-control/shares.ts`, `identity.ts` | Rahmen | `pr-369/paket-rel-tueren` | nachgeprüft auf `10bc73259`, gemergt `0f41309c5` |
@@ -54,8 +54,9 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | AGENT-N2 bis N7 | siehe `agent-im-composer.md` | Improvement | nicht gemeldet | offen; N6 mit AGENT-7, N7 als Kriterium in Ticket 75 |
 | AGENT-7 bis AGENT-15 | siehe `agent-im-composer.md` | Improvement | `pr-369/befunde-*` | offen; AGENT-10 im Bau |
 | AGENT-16 bis 19 (P2) | siehe `agent-im-composer.md` | Improvement | nicht gemeldet | im Bau |
-| ABGLEICH-1 (P2, E259) | siehe `abgleich-main-333.md` | Bau Umbau | `pr-369/workflows-78` | nachgeprüft auf `79a04c6f1`, Merge nach dem Abgleich mit #351 |
+| ABGLEICH-1 (P2, E259) | siehe `abgleich-main-333.md` | Bau Umbau | `pr-369/workflows-78` | nachgeprüft auf `79a04c6f1`, darf mit dem Abgleich zu #351 gemergt werden |
 | ABGLEICH-2 bis 5 (P2) | siehe `abgleich-main-333.md` | Bau Umbau | nicht gemeldet | offen, nach #351 |
+| ABGLEICH-6 bis 9 (P2) | siehe `abgleich-main-351.md` | Bau Umbau | nicht gemeldet | offen; 9 gehört zu AZ31-10 |
 | Kit-Leser 4 und 5 | `tests/unit/scripts/pr-record-app.test.ts` | Improvement | `pr-369/befunde-kit-akte` | nachgeprüft auf `f3f547150`, Merge mit KIT-13 |
 | KIT-5 bis KIT-7 | `scripts/project-kit/run.ts`, `pull-requests.ts`, `commands/status.ts`, `commands/workflows.ts` | Improvement | `pr-369/befunde-kit-akte` | nachgeprüft auf `f3f547150`, Merge mit KIT-13 |
 | ECS-5 | `src/shared/studio/ecs-objects.ts`, `src/shared/studio/product-definitions.ts` | Improvement | `pr-369/befunde-ecs-laufzeit` | erledigt, gemergt `0237ea555` |
