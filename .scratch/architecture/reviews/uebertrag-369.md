@@ -125,7 +125,11 @@ git worktree remove ../minimap-uebertrag-doku
 - **Nicht dabei:** die Laufdateien der Sitzungen (Branches `factory/zielarchitektur/*` im Fork). Schritt 4 prüft das; das Hauptprojekt ist öffentlich.
 
 - **Idee „Page Widgets“** (`.scratch/page-widgets/`, nur Dokumente, kein Code): gehört zu keinem Ticket. Der Nutzer hat am 25. Dezember 2026 entschieden, dass sie mit #369 kommt; die Beschreibung nennt sie eigens.
-- **In der Historie sichtbar, vor dem Push dem Nutzer zeigen:** Frühere Commits des Stands enthalten weiter die Laufdatei `.scratch/architecture/factory/lauf.json` (Links auf seine Sitzungen und auf den Leitstand) und eine Kostenangabe zum ersten Lauf in `.claude/skills/factory/SKILL.md`. Beides ist aus dem Stand entfernt, bleibt aber in den alten Commits lesbar, sobald sie im öffentlichen Hauptprojekt liegen. Ob die Links nur mit seinem Konto öffnen, hängt an der Freigabe der Sitzungen und der Seite; das ist hier nicht geprüft. Die Geschichte wird nicht umgeschrieben. Für die Laufdatei hat der Nutzer am 25. Dezember 2026 zugestimmt; die Kostenangabe zeigt ihm die Sitzung noch einmal.
+- **In der Historie sichtbar, vor dem Push dem Nutzer zeigen:** Frühere Commits des Stands enthalten weiter
+  - die Laufdatei `.scratch/architecture/factory/lauf.json` mit einer Kostensumme (505 USD), fünf Links auf seine Sitzungen und der Adresse des Leitstands;
+  - eine zweite Kostenangabe (rund 290 USD in den ersten anderthalb Stunden) in `.claude/skills/factory/SKILL.md`.
+
+  Im Stand selbst steht beides nicht mehr. Der Laufdatei in der Geschichte hat der Nutzer am 25. Dezember 2026 zugestimmt, die zweite Angabe zeigt ihm die Sitzung noch einmal. Ob die Links nur mit seinem Konto öffnen, hängt an der Freigabe der Sitzungen und der Seite; das ist hier nicht geprüft. Die Geschichte wird nicht umgeschrieben.
 
 ## Nur im Hauptprojekt möglich
 
