@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T18:19:41Z",
+  "updated": "2026-12-25T18:20:38Z",
   "state": "arbeitet",
   "doing": "prüft die Behebungen zu Tickets auf dem Board nach",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
@@ -51,7 +51,8 @@
         "src/shared/agent-api/operations/work-with-the-board.ts"
       ],
       "owner": "umbau",
-      "state": "offen"
+      "state": "offen",
+      "decision": "Art-Director, 18:19 UTC: cli-face.ts gleicht wieder stand-m2; board.create-ticket verlangt feature als Text, ohne null und nicht weglassbar. Ohne Feature kommt mit workflow-board/72 und agenten-zugriff/54."
     },
     {
       "id": "M2-2",
@@ -274,15 +275,7 @@
       "state": "offen"
     }
   ],
-  "questions": [
-    {
-      "id": "board67-cli-gesicht",
-      "short": "Neues Ticket ohne Feature über die Befehlszeile",
-      "text": "Ein neues Ticket ohne Feature brauchte zuletzt zusätzlichen Code in der Befehlszeile. Dein Plan sagt, dass dann alle Schritte nach dem Board anhalten, bis du entscheidest. Soll das Feature beim Anlegen stattdessen einfach weglassbar sein, damit dieser Code wieder entfällt?",
-      "recommendation": "Ja, weglassbar machen und den zusätzlichen Code zurücknehmen.",
-      "why": "Dann hält die Regel aus deinem Plan ohne Ausnahme, und das Ticket ohne Feature geht auch mit einfachen Angaben."
-    }
-  ],
+  "questions": [],
   "handover": [
     "Übernommen von Sitzung 4 (18:15 UTC): workflow-board/67, agenten-zugriff/35, 36, 41, 43, stand-m2, entscheidungen-289-hinweis und die Befunde in dieser Datei. agenten-zugriff/33 mit KERN33-* bleibt bis zum Urteil bei Sitzung 4.",
     "Nächster Schritt: workflow-board/67 auf e17a6c971d955871fec1349cc9adc14da3867c6f (befunde-board67-2) ganz nachprüfen: BOARD67-1 bis 3, 5 bis 10, danach Regeltests, E2E-Typen, quality:static, Komplexität. M2-1 (cli-face.ts, Kriterium 4 und E97) liegt bei Umbau, die Frage beim Art-Director.",
