@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T14:51:03Z",
+  "updated": "2026-12-25T14:56:45Z",
   "state": "arbeitet",
   "doing": "Ein Kern je Profil, der laufende und ungespeicherte Arbeit schützt; daneben erklärt der Katalog der Operationen sich selbst",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
@@ -280,13 +280,27 @@
     },
     {
       "id": "STATUS-2",
-      "state": "in Arbeit",
-      "branch": "pr-369/agenten-zugriff-34"
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-34",
+      "commit": "8bde9de70"
     },
     {
       "id": "STATUS-3",
-      "state": "in Arbeit",
-      "branch": "pr-369/agenten-zugriff-34"
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-34",
+      "commit": "8bde9de70"
+    },
+    {
+      "id": "MERKMAL-1",
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-40",
+      "commit": "32f5f53b8"
+    },
+    {
+      "id": "MERKMAL-2",
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-40",
+      "commit": "32f5f53b8"
     }
   ],
   "questions": [
@@ -328,7 +342,8 @@
       "id": "AZ39-KATALOG",
       "text": "Darf ein neuer Agent ohne Erlaubnis die Liste der Operationen lesen, ohne dass eine Zugriffsanfrage entsteht (E184)?",
       "recommendation": "Vorerst nein: Die Namen sieht er schon über die Hilfe. Eine Ausnahme ließe sich nachrüsten.",
-      "since": "2026-12-25"
+      "since": "2026-12-25",
+      "answer": "E184 gilt wörtlich: ohne Anfrage. Die Prüfung ohne Anfrage kommt nach agenten-zugriff/43."
     }
   ]
 }
