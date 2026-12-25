@@ -56,12 +56,13 @@ export const inboxProfile = {
     mailbox: 'Mailbox only'
   },
   minimapAgent: {
-    connect: 'Connect a big brain',
+    description: 'Answers questions about what you are looking at.',
+    connect: 'Sign in to Claude Code',
     why: 'Why?',
     status: {
       waiting: 'Waiting',
       thinking: 'Thinking',
-      'brain-failed': 'Big brain failed',
+      'brain-failed': 'Claude Code failed',
       'delivery-failed': 'Reply not delivered',
       'behavior-invalid': 'Behavior invalid',
       inactive: 'Not activated',
@@ -72,7 +73,7 @@ export const inboxProfile = {
     facts: {
       'message-received': 'Message received',
       'message-unanswered': 'Message unanswered',
-      'brain-connected': 'Big brain connected',
+      'brain-connected': 'Claude Code available',
       'thought-ended': 'Thought ended',
       'thought-succeeded': 'Thought with an answer'
     },
@@ -106,6 +107,7 @@ export const inboxProfile = {
   activation: 'Activation',
   capability: 'Permissions',
   targets: 'May write to',
+  you: 'you',
   models: { default: 'Default', fable: 'Fable 5.2', opus: 'Opus 5.5', sonnet: 'Sonnet 5.5', haiku: 'Haiku 5.5' },
   efforts: { default: 'Default', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Very high', max: 'Maximum' },
   capabilities: { 'read-only': 'read only', workspace: 'edit', full: 'own settings' },
