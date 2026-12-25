@@ -16,11 +16,14 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | AGENT-1 (P0) | `src/main/agents/journal.ts`, `src/shared/agents/world.ts` | Improvement | `pr-369/befunde-agent-journal` | nachgeprüft auf `0fea2ea01`, darf mit `a8a26082f` gemergt werden |
 | AGENT-20 bis 23 (P2) | siehe `agent-im-composer.md` | Improvement | nicht gemeldet | offen |
 | AGENT-2 | `src/main/agents/runtime.ts`, `src/main/ipc/plugins/inbox/agent-chats.ts`, `src/main/agent-inbox/delivery-controls.ts` | Improvement | `pr-369/befunde-agent-fenster`, mit AGENT-6, AGENT-N1 und REL-1 | nachgeprüft auf `a8a26082f`, darf gemergt werden |
-| AGENT-3 | `src/main/agents/runtime.ts`, `src/main/ipc/plugins/inbox/agent-chats.ts`, `src/main/agent-inbox/delivery-controls.ts` | Improvement | `pr-369/befunde-agent-pause` | geliefert `9fe5d7126`, in Nachprüfung |
-| Kit-Leser 1, 2, KIT-2 | `src/shared/pull-request-record.ts`, `src/shared/agent-profiles/read.ts`, `src/shared/environment-file/read.ts` | Improvement | `pr-369/befunde-kit-akte` | geliefert `f3f547150`, in Nachprüfung |
+| AGENT-3 | `src/main/agents/runtime.ts`, `src/main/ipc/plugins/inbox/agent-chats.ts`, `src/main/agent-inbox/delivery-controls.ts` | Improvement | `pr-369/befunde-agent-pause` | im Kern weg auf `9fe5d7126`, **Merge erst mit AGENT-24 und 25** |
+| **AGENT-24, 25 (P1)** | `delivery-service.ts`, `agent-chats.ts`, siehe `agent-im-composer.md` | Improvement | `pr-369/befunde-agent-pause` | offen |
+| AGENT-26 bis 30 (P2) | siehe `agent-im-composer.md` | Improvement | nicht gemeldet | offen; AGENT-30 braucht eine Entscheidung |
+| Kit-Leser 1, 2, KIT-2 | `src/shared/pull-request-record.ts`, `src/shared/agent-profiles/read.ts`, `src/shared/environment-file/read.ts` | Improvement | `pr-369/befunde-kit-akte` | **Rest offen: KIT-13 (P1)**, Merge erst damit |
+| KIT-14 (P1, auch auf `main`), KIT-15 (P2) | `src/shared/workflow/import/source.ts`, `src/main/studio/design-system-text.ts` | Improvement | nicht gemeldet | offen |
 | Kit-Leser 3 | `src/shared/workflows/file.ts`, `src/shared/workflows/bpmn/xml.ts` | Improvement | `pr-369/befunde-kit-xml` | **weg**, gemergt `def528295` |
 | KIT-8 bis 10 (P2) | siehe `projekt-kit-erster-stand-nachpruefung.md` | Improvement | nicht gemeldet | offen |
-| KIT-1 | `src/shared/pull-request-record.ts`, `scripts/project-kit/pull-requests.ts` | Improvement | `pr-369/befunde-kit-akte` | geliefert `f3f547150`, in Nachprüfung |
+| KIT-1 | `src/shared/pull-request-record.ts`, `scripts/project-kit/pull-requests.ts` | Improvement | `pr-369/befunde-kit-akte` | nachgeprüft auf `f3f547150`, Merge mit KIT-13 |
 | REL-3 (P0) | `src/shared/agent-provider.ts`, `src/main/agents/thought.ts` (Eingabe des Turns), `src/main/adapters/studio-tool/host.ts` | Umbau | `pr-369/rel-3` | erledigt, gemergt `56e81c72e`, nachgeprüft |
 | REL-4 | `InboxConversation.vue`, `InboxComposer.vue` | Umbau | `pr-369/rel-4` | erledigt, gemergt `94a3b0b9e`, nachgeprüft |
 | AGENT-6 (P1 wegen E250) | siehe `agent-im-composer.md` | Improvement | `pr-369/befunde-agent-fenster` | nachgeprüft auf `a8a26082f`, darf gemergt werden |
@@ -53,8 +56,8 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | AGENT-16 bis 19 (P2) | siehe `agent-im-composer.md` | Improvement | nicht gemeldet | im Bau |
 | ABGLEICH-1 (P2, E259) | siehe `abgleich-main-333.md` | Bau Umbau | `pr-369/workflows-78` | nachgeprüft auf `79a04c6f1`, Merge nach dem Abgleich mit #351 |
 | ABGLEICH-2 bis 5 (P2) | siehe `abgleich-main-333.md` | Bau Umbau | nicht gemeldet | offen, nach #351 |
-| Kit-Leser 4 und 5 | `tests/unit/scripts/pr-record-app.test.ts` | Improvement | `pr-369/befunde-kit-akte` | geliefert `f3f547150`, in Nachprüfung |
-| KIT-5 bis KIT-7 | `scripts/project-kit/run.ts`, `pull-requests.ts`, `commands/status.ts`, `commands/workflows.ts` | Improvement | `pr-369/befunde-kit-akte` | in Arbeit |
+| Kit-Leser 4 und 5 | `tests/unit/scripts/pr-record-app.test.ts` | Improvement | `pr-369/befunde-kit-akte` | nachgeprüft auf `f3f547150`, Merge mit KIT-13 |
+| KIT-5 bis KIT-7 | `scripts/project-kit/run.ts`, `pull-requests.ts`, `commands/status.ts`, `commands/workflows.ts` | Improvement | `pr-369/befunde-kit-akte` | nachgeprüft auf `f3f547150`, Merge mit KIT-13 |
 | ECS-5 | `src/shared/studio/ecs-objects.ts`, `src/shared/studio/product-definitions.ts` | Improvement | `pr-369/befunde-ecs-laufzeit` | erledigt, gemergt `0237ea555` |
 | ECS-N3 | `tests/unit/shared/studio/product-definitions.load.test.ts` | Improvement | `pr-369/befunde-ecs-laufzeit` oder folgend | offen |
 | ECS-N1, ECS-N2 (Rest von ECS-7) | `docs/howto/ecs-cli-mcp.md`, `docs/breaking-changes.md`, Ticket studio-ecs/35 und ein Folgeticket | Improvement | `pr-369/befunde-ecs-hilfe` (mit REL-50, 51) | nachgeprüft auf `9f51945bf` mit REL-50, 51, erledigt, gemergt `35d27a999` |
@@ -79,8 +82,8 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | REL-63, 77 (P1) | Abgleich mit #351 | Rahmen | nach dem abgeglichenen Umbau | wartet |
 | REL-13, 15, 25, 34, 35, 37, 47 | `docs/architecture.md`, `docs/howto/`, ADR 0054, `specs/baubericht.md`, Ticket sessions/94 | Umbau | nach dem Abgleich mit `main` | offen |
 | REL-1 (E252) | `src/main/agents/journal.ts` | Improvement | `pr-369/befunde-agent-fenster` | nachgeprüft auf `a8a26082f`, darf gemergt werden |
-| REL-6 (E253), REL-8 | `src/shared/i18n/*/page-context.ts`, `src/shared/i18n/*/agent-messages.ts` | Improvement | `pr-369/befunde-agent-texte` | geliefert `6457903c8`, in Nachprüfung |
-| REL-17 (E254) | `scripts/project-kit/run.ts` | Improvement | `pr-369/befunde-kit-akte` | geliefert `f3f547150`, in Nachprüfung |
+| REL-6 (E253), REL-8 | `src/shared/i18n/*/page-context.ts`, `src/shared/i18n/*/agent-messages.ts` | Improvement | `pr-369/befunde-agent-texte` | nachgeprüft auf `6457903c8`, darf gemergt werden |
+| REL-17 (E254) | `scripts/project-kit/run.ts` | Improvement | `pr-369/befunde-kit-akte` | nachgeprüft auf `f3f547150`, Merge mit KIT-13 |
 | MAIN333-2 | Tickets 13, 62 und Plan des Rahmens | Rahmen (Entwurfs-Sitzung, Tickets 12 bis 15) | nicht gemeldet | offen |
 
 **Befunde REL-1 bis REL-54** stammen von der Release-Sitzung (`release-*.md` auf `pr-369/release`), Beleg und Vorschlag stehen dort. REL-3 und REL-4 habe ich selbst bestätigt, die übrigen nicht gegengeprüft. REL-44 ist Teil von STATIK-1. REL-38 ist mit E255 entschieden.

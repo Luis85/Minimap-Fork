@@ -39,3 +39,12 @@ Prüfer und Gegenprüfer, Kit als Prozess in Wegwerfprojekten. **Alle sieben weg
 **KIT-11 (P2).** Nennt `ENVIRONMENT.md` einen anderen Ticketordner (`backlog: tickets`) und fehlt `.scratch`, sagt das Kit „Tickets gibt es noch nicht“ mit Exit 0, `problems` ist leer; vorher Exit 1. Stelle: `isFresh` in `scripts/project-kit/board.ts`. Vorschlag: `backlog` mitprüfen und dann bei Exit 1 bleiben, den Satz auf „Keine Tickets gefunden: Der Ordner .scratch fehlt“ beschränken, in `LOCAL_COLUMNS` auch den Basisordner nennen.
 
 **KIT-12 (P2).** `docs/breaking-changes.md:307` sagt, ein fehlendes Feld sei in `fields` nur `null`. Für `docs` ist es `{}`, für `setup` `[]`.
+
+## Nachprüfung kit-akte auf `f3f547150`, 25. Dezember 2026
+
+Prüfer und Gegenprüfer; gilt auch für `5eb078a25` (nur Merge und neu gebautes Kit). **Weg sind KIT-1, KIT-5 bis 7, Kit-Leser 4 und 5 und REL-17. Kit-Leser 1, 2 und KIT-2 sind es bis auf eine Form: KIT-13 (P1), darum noch kein Merge.** 1914 echte Köpfe mit sechs Lesern alt gegen neu verglichen: kein Unterschied.
+
+- **KIT-13 (P1, der Rest von Kit-Leser 1, 2 und KIT-2).** Tief verschachtelte Listen mit vielen Leer- oder Kommentarzeilen halten den Hauptprozess an. Akte mit 64.000 Zeichen: 14,2 s, **vor der Behebung 7,9 s**, weil `parseRecord` einen abgelehnten Kopf zweimal liest. Profil 6 s, Notiz mit 130.000 Zeichen 19 s, `DESIGN.md` mit 200.000 41 s. Der Text kommt aus einem fremden Klon. Stelle: `src/shared/yaml-head.ts:103`, `src/shared/pull-request-record.ts:118`. Vorschlag: vor `parseDocument` mit `Lexer` und `Parser.next` die Tiefe begrenzen (etwa 100; gemessen 1 bis 4 ms bis zur Ablehnung bei 500.000 Zeichen) und in `parseRecord` nur einmal lesen. Zwei Kommentare nennen zu kurze Zeiten (`yaml-head.ts:31`, `review-notes.test.ts:129`).
+- **KIT-14 (P1, steht so auch auf `main`, hält den Merge nicht auf).** `src/shared/workflow/import/source.ts:72`: 1.400 Zeichen verschachtelte Schlüssel beschäftigen den Import-Worker über 20 s; `open` hat keine Zeitgrenze, und alle Fenster teilen ihn (Letzteres nur gelesen). Vorschlag: `readYamlHead` mit `failsafe` und `ignore: 'warnings'`.
+- **KIT-15 (P2, auch auf `main`).** `renameDesignText` (`src/main/studio/design-system-text.ts:73`) braucht bei 500.000 Zeichen mit vielen Schlüsseln 29 s im Hauptprozess und wirft bei tiefer Verschachtelung, statt `invalid-format` zu geben. Vorschlag: das Dokument aus `readYamlHead` nehmen.
+- Weitere direkte Aufrufe von `parseDocument`: Die vier übrigen nutzen auf diesem Branch schon `readYamlHead`.

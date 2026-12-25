@@ -245,3 +245,20 @@ Neu durch die Behebung, alle P2:
 - **AGENT-22.** Nach einem Absturz zwischen Versand und Quittung bei fast vollem Journal gilt eine zugestellte lange Antwort als nicht zugestellt, weil Teil 1 vom Konflikt ausgenommen ist (`agent-chats.ts`, `reply`).
 - **AGENT-23.** Zwei zugesagte Regeln zur Session sind ungetestet: `open.size > 0` zu `false` und 128 zu 8 KiB bleiben grün. Fall 0 in `journal.test.ts` braucht unter Last bis 4,6 s bei 5 s Frist und war einmal rot (Ursache nicht belegt); auch ihm 20 s geben.
 - **Zu AGENT-8:** Ab einigen Hundert Chats vergisst das Journal Sessions; nach dem Neustart nennt `ownSessions` sie nicht mehr. Mit AGENT-8 lösen: alle je benutzten Kennungen merken.
+
+## Nachprüfung AGENT-3 auf `9fe5d7126`, 25. Dezember 2026
+
+Prüfer und Gegenprüfer. **AGENT-3 ist im Kern weg, der Branch wird aber noch nicht gemergt: AGENT-24 und AGENT-25 sind P1.** Pause, Pause eines Chats und Notstopp halten den mitgelieferten Agenten an, auch nach einem Neustart. In 400 Zufallsläufen startete nichts in einer Pause, jede Nachricht bekam genau eine Antwort. Merge ohne Verlust, keine `expect`-Zeile geändert.
+
+- **AGENT-24 (P1, vom Bau als P gemeldet).** Der Notstopp erreicht einen laufenden Gedanken erst, wenn der langsamste Ordner seine Pause gespeichert hat: 4,4 s, wenn ein Schreibvorgang im anderen Ordner 1,5 s dauert; dieselbe Warteschlange wartet bis zu 10 s auf die Anmeldefrage. Stelle: `emergency()` in `src/main/agent-inbox/delivery-service.ts`. Vorschlag: laufende Gedanken sofort abbrechen und neue Starts im Speicher sperren, bis die Pause steht. Test mit langsamem zweitem Ordner.
+- **AGENT-25 (P1, als R gemeldet).** Ist das Journal der Zustellung nicht lesbar, schweigt der Agent, und nichts sagt es: Übersicht „wartet“, keine Zeile, kein Eintrag im Protokoll. Vor der Behebung antwortete er. Schon ein einmaliger Fehler beim Öffnen oder Anhängen genügt bis zum Neustart. Verstößt gegen „Status immer auch als Wort“. Stelle: `paused()` in `src/main/ipc/plugins/inbox/agent-chats.ts`. Vorschlag: angehalten bleiben, aber den Grund getrennt von „pausiert“ melden und unter der Nachricht und im Verzeichnis nennen.
+- **AGENT-26 (P2, vom Gegenprüfer von P1 gesenkt).** Ein pausiertes und dann gelöschtes Projektprofil `assistant` hält den mitgelieferten Agenten still, ohne Knopf zum Fortsetzen (`pausable` in `InboxAgentDetail.vue`). Seltener Weg, der Composer nennt die Pause. Vorschlag: den Knopf auch für ihn zeigen.
+- **AGENT-27 (P2, als Q gemeldet).** Eine gewöhnliche Pause während des Journalschreibens lässt den schon beschlossenen Turn starten (13 von 80 Zeitpunkten). Der Notstopp greift auch hier. Ein Satz im Kopfkommentar genügt.
+- **AGENT-28 (P2).** Wer während der Pause schreibt, sieht unter der Nachricht kein Wort; im Verzeichnis steht „Wartet“ statt „Pausiert“. Mit AGENT-N5 und AGENT-25 lösen.
+- **AGENT-29 (P2).** „Anhalten“ und „Kette beenden“ in einem Gruppenchat gelten für Minimap nicht, nachgestellt. Einbeziehen oder als Grenze in Ticket 71 festhalten.
+
+## Nachprüfung REL-6 und REL-8 auf `6457903c8`, 25. Dezember 2026
+
+**Beide weg, darf gemergt werden.** „Claude Code verfügbar“ passt zu dem, was die App weiß; „angemeldet“ wäre bei einer Regel oder Sperre falsch. Zwei Erwartungen folgen E253, gleich streng.
+
+- **AGENT-30 (P2).** Angebot und Knopf „Claude Code anmelden“ stehen auch da, wenn der Nutzer angemeldet ist und eine Regel oder das Konto sperrt. E253 gibt den Wortlaut vor, es ist also eine Lücke der Entscheidung, kein Verstoß. Vorschlag: bei anderem Grund „Claude Code ist in diesem Projekt nicht verfügbar“; das entscheidet der Nutzer.
