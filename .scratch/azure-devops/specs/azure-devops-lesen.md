@@ -152,6 +152,7 @@ Nennt eine Policy den Build eines Laufs, erscheint beides als ein Check.
 40. Der Abruf liest höchstens 50 Teams, darüber nur „Alle“ mit dem Grund · jedes Team kostet zwei Aufrufe, drei Teams dauerten am Testprojekt 15 s · Nutzer, 25.12.2026 · betrifft A13
 41. Teams und Wahl merkt sich Minimap je Ordner auf diesem Rechner, nicht im Repository. Wer das Backlog nur über Git bekommt, sieht den Umschalter nach dem ersten eigenen Abruf · Nutzer, 25.12.2026 · betrifft A13
 42. Sieht der Abgleich der App zuerst, dass ein gekoppelter PR bei Azure DevOps gemergt ist, trägt er Zustand und Zeit in den Datensatz ein; `sync-prs` lernt Azure DevOps nicht · so braucht es keinen zusätzlichen Schritt · Nutzer, 25.12.2026 · betrifft A8, Ticket 13
+43. Fastlane, Anspruch eines Rechners und regelmäßiges Lesen bei Azure-PRs kommen als eigenes Ticket 15 nach diesem Pull Request · er ist schon sehr groß · Nutzer, 25.12.2026 · betrifft A12
 
 ## Gates
 
