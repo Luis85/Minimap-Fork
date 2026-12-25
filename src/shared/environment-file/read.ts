@@ -37,7 +37,10 @@ type Read =
   | { kind: 'ok'; fields: EnvironmentFields; invalid: FieldKey[]; data: Record<string, unknown> }
   | { kind: 'problem'; problem: EnvironmentProblem }
 
-/** Die Daten der Frontmatter als Objekt, oder warum nicht. Aliase und Sammlungen als Schlüssel gelten als unlesbar. */
+/**
+ * Die Daten der Frontmatter als Objekt, oder warum nicht. Aliase und verschachtelte Sammlungen als Schlüssel gelten als
+ * unlesbar, eine flache wie in `{{path}}` nicht.
+ */
 function headData(source: string): { data: Record<string, unknown> } | { problem: EnvironmentProblem } {
   const head = splitHead(source)
   if (!head) return { problem: 'no-head' }

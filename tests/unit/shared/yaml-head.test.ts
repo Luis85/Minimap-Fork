@@ -46,7 +46,19 @@ describe('readYamlHead', () => {
     ['ein verschachtelter Schlüssel in einem Schlüssel', 'x: {{{a}}}'],
     ['ein Verweis in einem Schlüssel', 'x: &a 1\ny: {{b: *a}}'],
     ['ein Verweis', 'x: &a 1\ny: *a'],
-    ['Zusammenführen mit <<', '!!merge <<: {a: 1}']
+    ['Zusammenführen mit <<', '!!merge <<: {a: 1}'],
+    ['ein Tag in einem Schlüssel', 'x: {[!!str a]}'],
+    ['ein Tag am Wert in einem Schlüssel', 'x: {{a: !b c}}'],
+    ['ein Tag an einem Schlüssel aus einer Sammlung', 'x: {!!seq [a]}'],
+    ['ein Anker in einem Schlüssel', 'x: {[&a b]}'],
+    ['ein Anker an einem Schlüssel aus einer Sammlung', 'x: {&a [b]}'],
+    ['%TAG', '%TAG !i! x\n---\na: 1'],
+    ['%TAG ohne ---', '%TAG !i! x\na: 1'],
+    ['%TAG nach einem BOM', '\uFEFF%TAG !i! x\n---\na: 1'],
+    ['%TAG nach Kommentar und Leerzeile', '# k\n\n%TAG !i! x\n---\na: 1'],
+    ['%TAG nach ...', 'a: 1\n...\n%TAG !i! x\n---\nb: 1'],
+    ['%YAML mit CRLF', '%YAML 1.1\r\n---\r\na: 1'],
+    ['eine unbekannte Direktive', '%X\n---\na: 1']
   ])('lehnt ab, auch wenn der Leser Fehler übergeht: %s', (_, yaml) => {
     expect(readYamlHead(yaml, { ignore: 'errors' })).toBeUndefined()
   })
@@ -73,6 +85,49 @@ describe('readYamlHead', () => {
       expect(readYamlHead(yaml, ignore && { ignore })?.data).toEqual(expected)
     }
     expect(parse(yaml, { maxAliasCount: 0 })).toEqual(expected)
+  })
+
+  it.each([
+    ['ein Blockskalar', 'a: |\n  %TAG !i! x\n  y', { a: '%TAG !i! x\ny\n' }],
+    ['ein Wert in Anführungszeichen', 'a: "%TAG !i! x"', { a: '%TAG !i! x' }],
+    ['ein umbrochener Wert', 'a: x\n  %y', { a: 'x %y' }],
+    ['eine Zeile nach ---', '---\n%y: 1', undefined]
+  ])('hält % außerhalb einer Direktive für Text: %s', (_, yaml, expected) => {
+    expect(readYamlHead(yaml)?.data).toEqual(expected)
+  })
+
+  it('liest eine Zeile mit % im Kopf, die nur ein Fehler ist, wenn der Leser Fehler übergeht', () => {
+    expect(readYamlHead('a: 1\n%y', { ignore: 'errors' })?.data).toMatchObject({ a: 1 })
+  })
+
+  // Der Aufwand lag im Umwandeln: `!!omap` suchte doppelte Schlüssel in allen vorigen, `!!binary` wurde als Schlüssel
+  // wieder zu Text. Geprüft ist, dass beides ausbleibt, nicht die Zeit.
+  it.each([
+    ['!!omap', 'x: !!omap [a: 1, b: 2]', { x: [{ a: 1 }, { b: 2 }] }],
+    ['!!omap mit doppelten Schlüsseln', 'x: !!omap [a: 1, a: 2]', { x: [{ a: 1 }, { a: 2 }] }],
+    ['!!pairs', 'x: !!pairs [a: 1]', { x: [{ a: 1 }] }],
+    ['!!set', 'x: !!set {a, b}', { x: { a: null, b: null } }],
+    ['!!binary', 'x: !!binary YQ==', { x: 'YQ==' }],
+    ['!!binary als Schlüssel', '!!binary YQ==: 1', { 'YQ==': 1 }],
+    ['!!timestamp', 'x: !!timestamp 2026-12-25', { x: '2026-12-25' }]
+  ])('behandelt %s wie einen unbekannten Tag', (_, yaml, expected) => {
+    expect(readYamlHead(yaml)).toBeUndefined()
+    expect(readYamlHead(yaml, { ignore: 'warnings' })?.data).toStrictEqual(expected)
+  })
+
+  it('lehnt viele %TAG und Tags in einem Schlüssel in jedem Leser ab', () => {
+    const tags = Array.from({ length: 500 }, (_, index) => `%TAG !${index}! x`).join('\n')
+    const yaml = `${tags}\n--- #\nschema_version: 3\nid: pr-x\ntitle: Titel\nx: {[${'!!str a,'.repeat(500)}]}`
+    const text = `---\n${yaml}\n---\n# Titel\n`
+    expect(parseRecord(text)).toBeUndefined()
+    expect(readProfile(text)).toEqual({ reason: 'invalid-frontmatter' })
+    expect(readEnvironmentText(text)).toEqual({ kind: 'problem', problem: 'unreadable' })
+  })
+
+  it('lehnt viele flache Schlüssel neben vielen Ankern ab, aber nicht wenige', () => {
+    const head = (count: number): string => `x: [${'&a ,'.repeat(count)}${'{[]},'.repeat(count)}]`
+    expect(readYamlHead(head(100))).toBeDefined()
+    expect(readYamlHead(head(1001))).toBeUndefined()
   })
 
   it.each(['{a}: 1\nb: 1\nb: 2', 'x: {{a: 1, a: 2}}'])(
@@ -105,22 +160,24 @@ describe('readYamlHead', () => {
     within(() => readYamlHead(yaml, { ignore: 'errors' }))
   })
 
-  // 512.000 Zeichen darf eine DESIGN.md haben, die höchste Grenze eines Lesers. Gemessen sind höchstens rund vier Sekunden.
+  // 512.000 Zeichen darf eine DESIGN.md haben, die höchste Grenze eines Lesers. Gemessen sind höchstens rund
+  // fünf Sekunden. Was mit Ankern wuchs, schützt nicht die Zeit, sondern die Ablehnung oder das Lesen als Text.
   it.each([
-    ['verschachtelte Schlüssel', pairs(255_000)],
-    ['viele Schlüssel', keys(47_000)],
-    ['schließende Klammern', `x: ${']'.repeat(511_000)}`],
-    ['viele flache Schlüssel in einer Liste', `x: [${'{{a}},'.repeat(85_000)}]`],
-    ['viele flache Schlüssel in einem Abschnitt', `x: {${flatKeys(38_000)}}`],
-    ['ein flacher Schlüssel mit vielen Werten', `x: {[${'a,'.repeat(255_000)}]}`],
-    ['flache Schlüssel und viele Anker', `x: [${'&a ,'.repeat(64_000)}${'{[]},'.repeat(51_000)}]`],
-    ['Daten als Schlüssel und viele Anker', `x: [${'&a ,'.repeat(64_000)}${'{!!binary a},'.repeat(19_000)}]`]
+    ['verschachtelte Schlüssel', pairs(255_000), false],
+    ['viele Schlüssel', keys(47_000), true],
+    ['schließende Klammern', `x: ${']'.repeat(511_000)}`, false],
+    ['viele flache Schlüssel in einer Liste', `x: [${'{{a}},'.repeat(85_000)}]`, true],
+    ['viele flache Schlüssel in einem Abschnitt', `x: {${flatKeys(38_000)}}`, true],
+    ['ein flacher Schlüssel mit vielen Werten', `x: {[${'a,'.repeat(255_000)}]}`, true],
+    ['flache Schlüssel und viele Anker', `x: [${'&a ,'.repeat(64_000)}${'{[]},'.repeat(51_000)}]`, false],
+    ['Daten als Schlüssel und viele Anker', `x: [${'&a ,'.repeat(64_000)}${'{!!binary a},'.repeat(19_000)}]`, true]
   ])(
     'bleibt auch mit der höchsten Grenze eines Lesers bei wenigen Sekunden: %s',
-    (_, yaml) => {
+    (_, yaml, read) => {
       const start = performance.now()
-      readYamlHead(yaml, { ignore: 'warnings', maxLength: 512_000 })
+      const head = readYamlHead(yaml, { ignore: 'warnings', maxLength: 512_000 })
       expect(performance.now() - start).toBeLessThan(15_000)
+      expect(head !== undefined).toBe(read)
     },
     30_000
   )
