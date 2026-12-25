@@ -209,6 +209,20 @@ export const cardsOf = (tickets: readonly Ticket[], board: Board): Card[] =>
         : openBlockers(ticket, board.tickets, []).map((blocker) => blockerInfo(blocker, board))
   }))
 
+/** Ein Ticket nach seinem Pfad, etwa aus der Akte eines Pull Requests. Ohne `status` steht es nicht auf dem Board. */
+export function ticketAt(
+  board: Board,
+  path: string
+): { path: string; unreadable: boolean; title?: string; status?: string } {
+  const ticket = board.tickets.find((one) => one.path === path)
+  if (ticket) return { path, unreadable: false, title: ticket.title, status: ticket.status }
+  // Ohne lesbare `workflow.json` ist offen, wo das Board liegt.
+  const unreadable = board.problems.some(
+    ({ file }) => file === REPO_CONFIG_PATH || file === path || path.startsWith(`${file}/`)
+  )
+  return { path, unreadable }
+}
+
 /** Der Status als Wort, wie er in der Datei steht. */
 export const statusWord = (status: string): string => status || 'ohne Status'
 

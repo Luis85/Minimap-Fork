@@ -24,3 +24,9 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
   - Prüfung: standard · Vergleich der Ausgabe vor und nach dem Umzug · manual
 
 ## Comments
+
+- Neue Orte: Lückenregeln in `src/shared/workflow/plan-gaps.ts` (rein, ohne Text für Menschen: Art, Ort, Gegenstand), Bezug eines Board-Tickets zum Plan in `plan-trace.ts` (`traceTicket`). Die Wörter je Lücke stehen im Bericht `scripts/lib/wertstrom.mjs` (`withTexts`, `report`), weil deutscher Text unter `src/shared` nur im Katalog stehen darf und das Kit ihn nicht bündelt. 17 nimmt `readBoard`, `traceTicket`, `trace`, `withTexts` und `report`.
+- `npm run wertstrom:spur` bündelt sich jetzt beim Start wie `ueberblick` und `workflows` (gemeinsam in `scripts/lib/bundled-command.mjs`), weil der Parser des Boards Module ohne Endung importiert. Den Basisordner liest er aus `.minimap/workflow.json`; eine unlesbare Datei nennt er und endet mit 1.
+- Alter Leser gegen Board, alle 2337 Tickets (10 686 Kriterien): Status und Zahl der Kriterien überall gleich, Zahl der belegten in fünf Tickets um eins kleiner: agent-driven-interactions/78, mcp-server/07, sandbox-projekt/11, sandbox-projekt/14, workflow-board/62. Jedes Mal ein Beleg `screenshot` ohne ein einzelnes Bild unter `assets/`; das Board zählt ihn nicht, der alte Leser der Spur tat es. Es gilt die Regel des Boards.
+- Ausgabe vorher und nachher: für diesen Plan byte-gleich, als Text und mit `--json`. Von allen 182 Plänen unter `.scratch/*/specs/` weicht einer ab, `agent-driven-interactions/specs/diagramme-ohne-app.md`: 45 statt 46 belegte Kriterien und eine Lücke mehr, wegen des Belegs in Ticket 78.
+- Ein stehen gebliebener Platzhalter im Beleg (`test · <text> · abc1234`) zählt in der Spur weiter nicht, auf dem Board schon; heute steht in keinem Ticket einer.

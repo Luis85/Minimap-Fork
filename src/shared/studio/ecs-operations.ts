@@ -30,12 +30,14 @@ const invalid = { reason: 'invalid' } as const
 function read(input: v.InferOutput<typeof inspect>) {
   const supplied = input.source
   if (input.id === 'studio:candidate') {
-    if (supplied || !candidateDefinition) return invalid
-    return { ok: true, result: { ...base, id: input.id, definition: structuredClone(candidateDefinition) } } as const
+    if (supplied || candidateDefinition?.kind !== 'component') return invalid
+    const definition = { ...structuredClone(candidateDefinition), kind: candidateDefinition.kind }
+    return { ok: true, result: { ...base, id: input.id, definition } } as const
   }
   const draft = readMarkingDraft(supplied?.draft ?? copyMarkingDraft(markingTable.parameters.gap))
-  if (!draft) return invalid
-  return { ok: true, result: { ...base, revision: supplied?.revision ?? 0, table: draft.table } } as const
+  if (draft?.table.id !== base.id) return invalid
+  const table = { ...draft.table, id: base.id }
+  return { ok: true, result: { ...base, revision: supplied?.revision ?? 0, table } } as const
 }
 
 function revise(input: v.InferOutput<typeof edit>) {
@@ -64,8 +66,9 @@ function evaluate(input: v.InferOutput<typeof probe>) {
 function define<
   const Name extends string,
   I extends v.GenericSchema,
+  O extends v.GenericSchema,
   R extends { ok: true; result: unknown } | { reason: 'invalid' | 'mismatch' | 'conflict' }
->(cli: Name, description: string, input: I, output: v.GenericSchema, handler: (value: v.InferOutput<I>) => R) {
+>(cli: Name, description: string, input: I, output: O, handler: (value: v.InferOutput<I>) => R) {
   return {
     id: `ecs.${cli}`,
     cli,
@@ -92,9 +95,14 @@ const ids = v.strictObject({
   version: v.object({ major: v.number(), minor: v.number() })
 })
 const publicList = v.strictObject({ ...meta, definitions: v.array(ids) })
+// `looseObject`: Das Tor der Agenten-API gibt den gelesenen Wert weiter; Tabelle und Definition bleiben ganz.
 const inspection = v.union([
-  v.strictObject({ ...meta, revision, table: v.object({ id: v.literal(markingTable.id) }) }),
-  v.strictObject({ ...meta, id: v.literal('studio:candidate'), definition: v.object({ kind: v.literal('component') }) })
+  v.strictObject({ ...meta, revision, table: v.looseObject({ id: v.literal(markingTable.id) }) }),
+  v.strictObject({
+    ...meta,
+    id: v.literal('studio:candidate'),
+    definition: v.looseObject({ kind: v.literal('component') })
+  })
 ])
 const recorded = v.strictObject({
   ...meta,
@@ -102,24 +110,42 @@ const recorded = v.strictObject({
   gap: markingGapSchema,
   facts: v.strictObject({ top: score, second: v.nullable(score), keyed: v.boolean() })
 })
+
+// Diese drei nimmt der Katalog der Agenten-API auf (`agent-api/operations/ecs.ts`), mit demselben Handler.
+export const ecsList = define(
+  'list',
+  'List the public Studio marking definitions.',
+  list,
+  publicList,
+  () =>
+    ({
+      ok: true,
+      result: {
+        ...base,
+        definitions: [candidateDefinition, markingDefinition].flatMap((item) =>
+          item ? [{ id: item.owner + ':' + item.name, kind: item.kind, version: { ...item.version } }] : []
+        )
+      }
+    }) as const
+)
+export const ecsInspect = define(
+  'inspect',
+  'Inspect a public definition or a supplied draft.',
+  inspect,
+  inspection,
+  read
+)
+export const ecsSimulate = define(
+  'simulate',
+  'Simulate a marking decision on explicit scores.',
+  probe,
+  explained,
+  evaluate
+)
+
 export const ecsOperations = [
-  define(
-    'list',
-    'List the public Studio marking definitions.',
-    list,
-    publicList,
-    () =>
-      ({
-        ok: true,
-        result: {
-          ...base,
-          definitions: [candidateDefinition, markingDefinition].flatMap((item) =>
-            item ? [{ id: item.owner + ':' + item.name, kind: item.kind, version: { ...item.version } }] : []
-          )
-        }
-      }) as const
-  ),
-  define('inspect', 'Inspect a public definition or a supplied draft.', inspect, inspection, read),
+  ecsList,
+  ecsInspect,
   define(
     'edit',
     'Return a revised draft with a new minimum gap. Does not write or activate it.',
@@ -127,7 +153,7 @@ export const ecsOperations = [
     v.strictObject({ ...meta, source: snapshot }),
     revise
   ),
-  define('simulate', 'Simulate a marking decision on explicit scores.', probe, explained, evaluate),
+  ecsSimulate,
   define('explain', 'Explain a marking decision with the matching row and ordered checks.', probe, explained, evaluate),
   define('replay', 'Verify a recorded decision using only its saved inputs.', replay, recorded, (input) => {
     const result = replayMarking(input.record)

@@ -29,6 +29,7 @@ import { absolutePath, eventIdOf } from '@src/shared/brands'
 import { messages } from '@src/shared/i18n/current'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { cliCallsOver } from '@tests/fakes/cli-calls'
+import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { memoryTokenFile } from '@tests/fakes/mcp-endpoint'
@@ -52,7 +53,7 @@ function door() {
   })
   const gate = createAgentApiGate({
     operations: AGENT_OPERATIONS,
-    handlers: agentApiHandlers({ views: windows.views, capture }),
+    handlers: agentApiHandlers({ views: windows.views, capture, ecsModel: noEcsModel }),
     access
   })
   const answer = vi.spyOn(gate, 'answer')

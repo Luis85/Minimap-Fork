@@ -12,7 +12,7 @@ export const helpText = (commands: readonly Command[]): string => {
     '',
     ...calls.map(({ call, purpose }) => `  ${call.padEnd(width)}  ${purpose}`),
     '',
-    'Exit-Code: 0, 1 bei unlesbaren Dateien, 2 bei falschem Aufruf. Das Kit liest nur.'
+    'Exit-Code: 0, 1 bei unlesbaren Dateien oder nach --streng, 2 bei falschem Aufruf. Das Kit liest nur.'
   ].join('\n')
 }
 

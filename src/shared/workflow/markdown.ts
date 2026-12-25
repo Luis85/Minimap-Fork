@@ -5,7 +5,6 @@
  * „Markdown als Arbeitsstand“). Beim Schreiben bleiben Zeilenenden, unbekannte
  * Felder und der übrige Text erhalten.
  */
-import * as v from 'valibot'
 import { splitHead } from '../frontmatter'
 import { markdownShape, stripBom, toLf } from '../text-shape'
 import { sessionIdsIn, type Feature, type Ticket } from './model'
@@ -220,8 +219,11 @@ export function readTicket(path: Ticket['path'], text: string, hash: string): Ti
   }
 }
 
-/** `true` in YAML (Kernschema); alles andere, auch `"true"`, `yes` oder eine Liste, ist aus. */
-const AUTOPILOT_ON = v.picklist(['true', 'True', 'TRUE'])
+/**
+ * `true` in YAML (Kernschema), auch mit einem YAML-Kommentar dahinter (`#` nach Leerraum); alles andere, auch `"true"`,
+ * `yes` oder eine Liste, ist aus. Am Anfang verankert, damit viele Leerzeichen den Ausdruck nicht quadratisch bremsen.
+ */
+const AUTOPILOT_ON = /^(?:true|True|TRUE)(?:[ \t]+#.*)?$/
 
 /**
  * Titel, Beschreibung, ob es eingestellt ist und sein Epic: aus `spec.md`,
@@ -248,10 +250,9 @@ export function featureInfo(
   ]
   // Sessions am Feature selbst (sessions/54), wie `sessions:` im Ticket.
   const sessions = sessionIdsIn(readList(frontmatterField(frontmatter, 'sessions')))
-  // Die Markierung „Autopilot“ (always-on-agents/20): roh gelesen, damit `"true"` als Text aus bleibt;
-  // ein YAML-Kommentar dahinter (`#` nach Leerraum) zählt nicht.
+  // Die Markierung „Autopilot“ (always-on-agents/20): roh gelesen, damit `"true"` als Text aus bleibt.
   const rawAutopilot = frontmatterField(frontmatter, 'autopilot')
-  const autopilot = typeof rawAutopilot === 'string' && v.is(AUTOPILOT_ON, rawAutopilot.replace(/[ \t]+#.*$/, ''))
+  const autopilot = typeof rawAutopilot === 'string' && AUTOPILOT_ON.test(rawAutopilot)
   return {
     title: title || fallback,
     description,
