@@ -9,13 +9,15 @@
  *   steht unverändert in ihr und entscheidet nur, ob Profile des Projekts starten.
  * - **Einmal:** Eine Nachricht, auf die der Agent im Chat schon geantwortet hat, ist nicht mehr offen, auch wenn sein
  *   Journal fehlt. Die Antwort trägt einen festen Schlüssel; der Schreiber der Inbox legt sie kein zweites Mal an.
+ * - **Pause:** Pausen und Notstopp kommen aus der Zustellung der Inbox (`read`, `observe`); der Agent hält sich daran,
+ *   auch an eine Pause unter seiner Kennung, obwohl ihm die Oberfläche keine anbietet.
  * - **Ganz:** Was nicht in eine Datei der Inbox passt, geht in mehreren Nachrichten in den Chat (`partsOf`).
  */
 import type { InboxMessage } from '../../../../shared/agent-inbox/model'
 import { INBOX_OWNER } from '../../../../shared/agent-inbox/questions'
 import type { AbsolutePath } from '../../../../shared/brands'
 import { measure } from '../../../../shared/prompts/clip'
-import type { InboxCoordinator } from '../../../agent-inbox'
+import type { InboxCoordinator, InboxDelivery } from '../../../agent-inbox'
 import { readAgentProfile } from '../../../agent-profiles'
 import type { AgentChatMessage, AgentChats } from '../../../ports/agent-chats'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
@@ -26,6 +28,7 @@ interface ChatSources {
     'writable' | 'resolve' | 'inspectCurrent' | 'publish' | 'acknowledge' | 'environmentsOf'
   >
   files: Pick<EnvironmentFiles, 'kind' | 'makeFolder' | 'readText'>
+  delivery: Pick<InboxDelivery, 'read' | 'observe'>
 }
 
 type Message = Pick<InboxMessage, 'id' | 'from' | 'to' | 'replyTo' | 'correlationId' | 'body'>
@@ -57,7 +60,7 @@ function partsOf(text: string): string[] {
   return parts.filter((part) => part.trim())
 }
 
-export function inboxAgentChats({ coordinator, files }: ChatSources): AgentChats {
+export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): AgentChats {
   async function threadsOf(root: AbsolutePath) {
     const resolved = await coordinator.resolve(root)
     if ('reason' in resolved) return undefined
@@ -129,6 +132,24 @@ export function inboxAgentChats({ coordinator, files }: ChatSources): AgentChats
       const pending = source.to.length === 1 ? state.pending.find(({ id }) => id === message) : undefined
       if (pending) await coordinator.acknowledge(root, pending)
       return { ok: true }
+    },
+    async paused(root, agentId) {
+      const { journalAvailable, settings, pausedThreads, pausedAgents } = await delivery.read(root)
+      const all = !journalAvailable || settings.paused || !!pausedAgents?.includes(agentId)
+      return (chat) => all || pausedThreads.includes(chat)
+    },
+    follow(listener) {
+      const known = new Map<AbsolutePath, string>()
+      return delivery.observe({
+        // Die Zustellung meldet auch jeden Fortschritt ihrer Turns; hier zählt nur, was `paused` liest.
+        changed(root, { journalAvailable, settings, pausedThreads, pausedAgents }) {
+          const state = JSON.stringify([journalAvailable, settings.paused, pausedThreads, pausedAgents])
+          if (known.get(root) === state) return
+          known.set(root, state)
+          listener.changed(root)
+        },
+        emergency: () => listener.emergency()
+      })
     }
   }
 }

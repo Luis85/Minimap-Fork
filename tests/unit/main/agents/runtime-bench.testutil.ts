@@ -5,7 +5,7 @@
  */
 import { vi } from 'vitest'
 import { createAgentRuntime, type AgentOperations, type AgentRuntime } from '@src/main/agents'
-import type { AgentChatMessage, AgentChatReply } from '@src/main/ports/agent-chats'
+import type { AgentChatMessage, AgentChatReply, AgentChats, AgentPauseListener } from '@src/main/ports/agent-chats'
 import type { AgentTurns } from '@src/main/ports/agent-provider'
 import type { TurnEvent, TurnInput } from '@src/shared/agent-provider'
 import type { AgentDefinition } from '@src/shared/agents/model'
@@ -59,8 +59,12 @@ export function agentBench({
     /** Das Projekt hat inzwischen ein eigenes Profil mit der Kennung des Agenten. */
     profile: false,
     /** `open` nennt wie die Inbox nur Nachrichten ohne Antwort; sonst alle, und nur das Journal schützt vor der zweiten. */
-    hidesAnswered: false
+    hidesAnswered: false,
+    /** Die Pause der ganzen Inbox und die einzelner Chats; der Test meldet eine Änderung mit `pause` oder `emergency`. */
+    paused: false,
+    pausedChats: [] as string[]
   }
+  const followers = new Set<AgentPauseListener>()
   const chats = {
     rootOf: vi.fn(async () => (state.profile ? undefined : ROOT)),
     open: vi.fn(async (): Promise<AgentChatMessage[]> =>
@@ -71,7 +75,15 @@ export function agentBench({
       if (first && replies.some(({ message }) => message === reply.message)) return { ok: true as const }
       if (!replies.some(({ key }) => key === reply.key)) replies.push({ ...reply, agentId })
       return { ok: true as const }
-    })
+    }),
+    paused: vi.fn<AgentChats['paused']>(async () => {
+      const { paused, pausedChats } = state
+      return (chat) => paused || pausedChats.includes(chat)
+    }),
+    follow(listener: AgentPauseListener) {
+      followers.add(listener)
+      return { dispose: () => void followers.delete(listener) }
+    }
   }
   const read = vi.fn<AgentOperations['read']>(async () =>
     state.view === undefined ? { reason: 'no-window' } : { text: state.view }
@@ -116,6 +128,18 @@ export function agentBench({
       open.push({ chat, id, text, ...(environment && { environment }) })
       runtime.messageReceived(ROOT)
     },
+    /** Pausieren oder Fortsetzen, ohne eine neue Nachricht: die ganze Inbox oder nur diese Chats. */
+    pause(what: boolean | string[]) {
+      if (typeof what === 'boolean') state.paused = what
+      else state.pausedChats = what
+      for (const { changed: notify } of followers) notify(ROOT)
+    },
+    /** „Notstopp in allen Ordnern“: Wie in der Inbox ist die Pause gespeichert, bevor laufende Arbeit abbricht. */
+    emergency() {
+      this.pause(true)
+      for (const { emergency } of followers) emergency()
+    },
+    followers,
     forget: (id: string) =>
       void open.splice(
         open.findIndex((message) => message.id === id),

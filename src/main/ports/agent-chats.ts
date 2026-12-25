@@ -5,6 +5,7 @@
  * der Agent hat keine Chats.
  */
 import type { AbsolutePath } from '../../shared/brands'
+import type { Disposable } from './disposable'
 
 /** Eine Nachricht des Menschen an den Agenten, die Minimap auf diesem Rechner aus dem Composer veröffentlichte. */
 export interface AgentChatMessage {
@@ -33,6 +34,14 @@ export interface AgentChatReply {
 
 type AgentChatRefusal = 'chat-archived' | 'chat-missing' | 'answer-unconfirmed'
 
+/** Was der Nutzer in der Inbox anhält oder fortsetzt. */
+export interface AgentPauseListener {
+  /** Die Pause unter diesem Ordner ist anders, oder ihr Stand ist erst jetzt lesbar. */
+  changed(root: AbsolutePath): void
+  /** Notstopp in allen Ordnern: Laufendes endet. Die Pause ist dann schon gespeichert. */
+  emergency(): void
+}
+
 export interface AgentChats {
   /**
    * Wo die Chats zu einer Umgebung liegen (ein Worktree teilt sie mit seinem Hauptordner), wenn dieser Rechner dort
@@ -51,4 +60,11 @@ export interface AgentChats {
     agentId: string,
     reply: AgentChatReply
   ): Promise<{ ok: true } | { reason: AgentChatRefusal }>
+  /**
+   * Welche Chats der Nutzer gerade anhält: mit der Pause der Inbox alle, sonst die einzeln pausierten. Ist der Stand
+   * nicht lesbar, gelten alle als pausiert, wie bei der Zustellung der Inbox.
+   */
+  paused(root: AbsolutePath, agentId: string): Promise<(chat: string) => boolean>
+  /** Meldet Pausen und den Notstopp aller Ordner; das Ergebnis meldet ab. */
+  follow(listener: AgentPauseListener): Disposable
 }

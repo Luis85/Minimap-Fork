@@ -6,7 +6,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { inboxHost } from '@src/main/adapters/app-data/inbox-host'
 import { nodeGitFiles as gitFiles } from '@src/main/adapters/node-files/git-files'
 import { environmentFiles as files } from '@src/main/adapters/node-files/text-files'
-import { createInboxCoordinator, createInboxThreadWriter, postFromInbox } from '@src/main/agent-inbox'
+import {
+  createInboxCoordinator,
+  createInboxThreadWriter,
+  emptyDeliverySnapshot,
+  postFromInbox
+} from '@src/main/agent-inbox'
 import { reconcile } from '@src/main/agent-inbox/checkpoint'
 import { candidates } from '@src/main/agent-inbox/dispatch-plan'
 import { inboxAgentChats } from '@src/main/ipc/plugins/inbox/agent-chats'
@@ -74,7 +79,9 @@ describe('Chats des mitgelieferten Agenten', () => {
     if ('reason' in posted) throw new Error(posted.reason)
     return posted.id
   }
-  const chats = () => inboxAgentChats({ coordinator, files })
+  // Pausen prüft `tests/unit/main/app/agent-pause.test.ts` über der echten Zustellung.
+  const delivery = { read: async () => emptyDeliverySnapshot, observe: () => ({ dispose: () => undefined }) }
+  const chats = () => inboxAgentChats({ coordinator, files, delivery })
   const documents = async (chat: string) =>
     (await readdir(join(root, '.minimap', 'chats', chat))).filter((name) => name !== 'thread.md')
 
