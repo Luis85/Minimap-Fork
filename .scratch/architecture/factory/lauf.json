@@ -11,9 +11,9 @@
       "id": "art-director",
       "title": "Art-Director",
       "session": "https://claude.ai/code/session_012v81oWZc3816m3tsVVBcQk",
-      "updated": "2026-12-25T17:00:23Z",
+      "updated": "2026-12-25T17:39:24Z",
       "state": "arbeitet",
-      "doing": "ordnet Azure DevOps in den Plan ein und schreibt den Text des Skills factory neu"
+      "doing": "begleitet die erste Freigabe; Plan und Skill factory liegen beim Review"
     },
     {
       "id": "umbau",
@@ -227,13 +227,10 @@
       "title": "Der Kern läuft ohne Anzeige"
     },
     {
-      "id": "einordnung-284",
-      "title": "Releases und Datenordner im Plan"
-    },
-    {
       "id": "einordnung-336",
-      "title": "Azure DevOps im Plan",
-      "started": true
+      "title": "Azure DevOps, Releases und Datenordner im Plan",
+      "started": true,
+      "commit": "b03b8181c7eb8dce8250aef7953503124050c847"
     },
     {
       "id": "agenten-zugriff-36",
@@ -1313,19 +1310,19 @@
         "ready": 0,
         "criteria": {
           "done": 48,
-          "total": 291
+          "total": 293
         }
       },
       "stand": "fork/pr-357/stand"
     }
   ],
   "recent": [
+    "Der neue Text des Skills factory besteht alle 27 Testfälle, der alte bestand 19.",
+    "Alle Antworten der letzten Stunde stehen als Entscheidungen im Umbauplan, mit zwei neuen kleinen Tickets.",
     "Die Entscheidungen zu Lebensdauer und Rückfragen im App-Rahmen sind da, die nächsten Schritte sind damit klar beschrieben.",
     "Sieben kleine Fragen sind beantwortet, damit ist im Plan nichts mehr offen, was auf eine Entscheidung wartet.",
     "Azure DevOps ist in den Umbauplan eingeordnet, mit drei neuen Tickets und geprüft von zwei unabhängigen Prüfern.",
-    "Der Leitstand zeigt jetzt den Weg der Pakete, den Engpass und ob der Prozess gesund ist, geprüft von zwei unabhängigen Prüfern.",
-    "Fünf Antworten zum Vorhaben sind eingetragen, damit ist auch der übernächste Schritt am App-Rahmen frei.",
-    "Die neuen Releases aus dem Hauptprojekt sind in den Umbauplan eingeordnet."
+    "Der Leitstand zeigt jetzt den Weg der Pakete, den Engpass und ob der Prozess gesund ist, geprüft von zwei unabhängigen Prüfern."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
