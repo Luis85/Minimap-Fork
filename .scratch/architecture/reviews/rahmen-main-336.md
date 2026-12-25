@@ -21,3 +21,7 @@ Ein Commit auf `345d7c771`; geändert sind `WorkflowDialog.vue`, sein Test, drei
 - **RAHMEN336-2, 3, 4 erledigt:** Kommentare in 27 und 28 und die Zahl 30 berichtigt. Entscheidung 126 und ihr Kriterium stehen unverändert; ob das Kriterium gegenstandslos ist, entscheidet der Nutzer. Bis dahin ist es nicht erfüllt.
 - **Selbst grün:** alle 1378 Regeltests, `quality:static`, `quality:change` gegen `b26e44f0d` ohne neuen Befund und ohne geschätzte CRAP-Treffer (357 Importe, 357 erlaubt), Typen der Oberfläche und der E2E.
 - **Nicht belegt:** CI auf diesem Commit. Der Lauf 51829941624 gilt für `43b358e91`, ohne diese Behebung. Nach `pr-357/stand` kommt der Stand erst mit grünem Lauf auf dem Prüfstand.
+
+**Prüfstand und Stand:** `f7c8777407efe8dea5b488f7d3a9218f4d10453a` hat denselben Baum wie `0c931073c`, Lauf 51833186241 „Entwurf grün“ samt E2E. Er ist jetzt `pr-357/stand`.
+
+**Entscheidungen 129 bis 131, `c288b464f23ea03c07e93905acaffbf9f7774897`: mergebar.** Nur Dokumente. Die drei Antworten des Nutzers im Leitstand im Original gelesen (`ausnahme-126-unnoetig`, `stand-der-dateiansicht`, `gleiche-namen-erweiterung`). Die Frage zu Entscheidung 126 ist damit beantwortet, das Kriterium in Ticket 27 entfällt mit Zustimmung. Die sechs Stände aus 130 sind `PaneViewMode` der Erweiterungs-API. 622 Regeltests grün.
