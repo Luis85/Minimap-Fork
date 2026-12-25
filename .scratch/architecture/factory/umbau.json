@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T13:17:36Z",
+  "updated": "2026-12-25T13:18:48Z",
   "state": "arbeitet",
   "doing": "baut minimap serve: Minimap läuft damit im Terminal ohne Fenster; daneben verlangt das Lesen der Autopiloten-Liste künftig die Stufe „Sehen“",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
@@ -56,7 +56,41 @@
       "state": "geliefert",
       "branch": "pr-369/geteilte-domaene-16",
       "commit": "3d7e826e3"
+    },
+    {
+      "id": "AZ31-1",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-31"
+    },
+    {
+      "id": "AZ31-2",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-31"
+    },
+    {
+      "id": "AZ31-3",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-31"
     }
   ],
-  "questions": []
+  "questions": [
+    {
+      "id": "serve-door-off",
+      "text": "Was tut minimap serve, wenn der Server minimap in den Einstellungen aus ist?",
+      "recommendation": "Starten, bereit melden und dazu sagen, dass er aus ist. Die Einstellung bleibt unberührt.",
+      "since": "2026-12-25"
+    },
+    {
+      "id": "tray-window",
+      "text": "Zählt ein in den Tray gelegtes Fenster als offen, wenn du minimap stop aufrufst?",
+      "recommendation": "Nein. Sonst ließe sich der Kern nach dem Schließen des Fensters nie einfach beenden.",
+      "since": "2026-12-25"
+    },
+    {
+      "id": "token-grant-running",
+      "text": "Was tut minimap token grant, wenn schon mehr erlaubt ist, eine Anfrage offen ist oder der Zugriff auf Aus steht?",
+      "recommendation": "Nichts ändern und den Grund nennen: nie senken, Anfragen stehen lassen, Aus nicht aufheben.",
+      "since": "2026-12-25"
+    }
+  ]
 }
