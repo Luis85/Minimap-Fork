@@ -43,6 +43,21 @@ export const parentPortOwners = [extensionHostEntry, 'src/main/adapters/node-pty
 export const envReaders = ['src/main/index.ts', 'src/main/app/host-parts.ts']
 /** Das Einzelprogramm `inbox` nimmt seine Übergaben (`MINIMAP_INBOX_*`) selbst ab und löscht sie vor `git`. */
 export const envHandoffReaders = ['src/main/adapters/inbox-stdio/launch.ts']
+/**
+ * Die Dateien, die `electron` außerhalb von `src/main/adapters/electron/` noch importieren (agenten-zugriff/37, E15). Die
+ * Liste hält den Weg zu einem Kern unter reinem Node offen: Eine Datei fällt weg, sobald ihr Teil hinter einem Port
+ * steht; eine neue kommt nur mit Begründung im Pull Request dazu. Ein Eintrag ohne Import scheitert in
+ * tests/lint/grenzen.test.ts.
+ */
+export const electronExceptions = [
+  'src/main/app/autopilot-cache.ts',
+  'src/main/app/host-parts.ts',
+  'src/main/app/mcp-server-mode.ts',
+  'src/main/app/remote-host.ts',
+  'src/main/app/test-remote-control.ts',
+  // Der PTY-Helfer unter Windows ist ein `utilityProcess` (architecture/93).
+  'src/main/adapters/node-pty/win32/pty.ts'
+]
 /** Tasten am Fenster nur über `useWindowKey` (user-interface/03): Es fragt den Stapel der Overlays, Esc schließt das oberste. */
 export const windowKeyFile = 'src/renderer/src/composables/use-window-key.ts'
 /** Andere Zuhörer an `window` und `document` und `setInterval` nur über `useDomEvent`/`useInterval` (architecture/100). */
@@ -114,15 +129,15 @@ export const allowedModules = {
     tests: true,
     message: 'Das Plattform-Objekt kommt aus dem Zusammenbau (src/main/app/compose.ts), nicht per Import.'
   },
-  // Auch als Typ (architecture/31). Fenster, Menüs und Aufzeichnung sind Ports (architecture/93); die einzige Ausnahme, der
-  // PTY-Helfer unter Windows (`utilityProcess`), steht in eslint-suppressions.json.
+  // Auch als Typ (architecture/31). Fenster, Menüs und Aufzeichnung sind Ports (architecture/93); die Ausnahmen, auch im
+  // Zusammenbau, nennt `electronExceptions`.
   electron: {
     paths: ['electron'],
     patterns: ['electron/*'],
     source: '^electron([^\\w-].*)?$',
-    allowed: ['src/main/app/**', 'src/main/adapters/electron/**', 'src/preload/**'],
+    allowed: ['src/main/adapters/electron/**', 'src/preload/**', ...electronExceptions],
     message:
-      'electron steht im Hauptprozess nur in src/main/app und src/main/adapters/electron. Sonst gilt ein Port aus src/main/ports, etwa Page statt WebContents.',
+      'electron steht im Hauptprozess nur in src/main/adapters/electron und in den Dateien aus electronExceptions (eslint.config.js). Sonst gilt ein Port aus src/main/ports, etwa Page statt WebContents.',
     messageIn: {
       'src/renderer/**': 'Die Oberfläche importiert electron nicht: Zugang über api.* (Vertrag in src/shared/contract).'
     }
