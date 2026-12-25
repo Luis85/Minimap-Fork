@@ -1,0 +1,49 @@
+# STATIK-1 (Rest) und Skill factory
+
+Geprüft und gegengeprüft am 25. Dezember 2026 auf `pr-369/stand`, `6e0c2ec4f`. Commits `e1c750d84`, `f093c737e` und die Commits zu `.claude/skills/factory/` bis `6e0c2ec4f`.
+
+**STATIK-1:** Alle gemeldeten Punkte sind weg. `quality:static` ist grün, ohne gelockerte Regel. Nicht geprüft: `quality:change`. Die Behebung bringt aber einen neuen P0 mit.
+
+**Skill factory:** hält wegen drei P1. Sicherheit ohne Befund: kein Port, keine fremden Befehle, fremder Text wird maskiert. Der abgelöste Skill `implement-large-pr` hinterlässt keinen toten Verweis. `pakete-m2.md` widerspricht dem Bauauftrag nicht. Der Skill gehört laut Baubericht zu keinem Ticket des Umbaus; er entstand auf Wunsch des Nutzers.
+
+## STATIK-N1. P0 · Das Skript für die PR-Akten startet nicht mehr
+
+**Stelle:** `.claude/skills/claim-pr/pr-record.mjs:29` und `:56`; Ursache `scripts/lib/pr-record.mjs:361`, umbenannt in `e1c750d84`
+
+**Befund:** `parseRecord` heißt jetzt `parseRecordFile`, dieses Skript importiert weiter den alten Namen. Jeder Aufruf endet mit Exit 1, „does not provide an export named 'parseRecord'“. Nachgestellt von Prüfer, Gegenprüfer und mir. Es schreibt die Akten für `start-pr`, `claim-pr`, `stage-pr`, `release-pr`, `block-pr`, `sync-prs`, `triage-prs`, `continue-pr`, `contribute-to-pr`, `update-pr` und weitere. Die App ist nicht betroffen, vorhandene Akten bleiben unversehrt. Kein Test startet das Skript, und fallow nimmt `.claude/**` aus.
+
+**Vorschlag:** Import und Aufruf umstellen; damit laufen beide Aufrufe wieder (in einer Kopie geprüft). Dazu ein Test, der das Skript wirklich startet: `--fields` und `--new` in einem Temp-Ordner. Danach nach weiteren Verbrauchern der umbenannten Namen in `.claude/` suchen.
+
+## FACTORY-1. P1 · Der Leitstand verschluckt Befunde aus `lauf.json`
+
+**Stelle:** `.claude/skills/factory/leitstand.mjs:96`
+
+**Befund:** Pakete und Fragen liest er auch aus `lauf.json`, Befunde nur aus den Dateien der Fachbereiche. Die echte `lauf.json` führt AGENT-1 (P0) und mehrere P1; die Ausgabe nennt `findings: []` ohne Warnung und das Paket „tueren“ als „geprüft“, trotz REL-26 (P1).
+
+**Vorschlag:** `merged([run, ...files], 'findings')`, dazu ein Test: Ein P1 in `lauf.json` hält das Paket auf „gebaut“.
+
+## FACTORY-2. P1 · Die Knöpfe des Leitstands haben keinen Leser
+
+**Stelle:** `leitstand-control.mjs`, `leitstand-page.mjs`; `SKILL.md`, Abschnitt 5; `run-files.md`
+
+**Befund:** Die Seite verspricht, der Art-Director lese „Alles anhalten“, Antworten und Nachrichten beim nächsten Abgleich. Keine Anleitung des Skills nennt die Datenbank, ihre Pfade oder das Quittieren. Ein Halt des Nutzers kann damit ohne Wirkung bleiben. Auch die neuen Felder (`summary`, `strands` und weitere) fehlen in `run-files.md`.
+
+**Vorschlag:** Abschnitt 5 und `run-files.md` ergänzen: wer liest was, wann, und was jedes Tempo bedeutet.
+
+## FACTORY-3. P1 · Der Skill hebt `check:push` selbst auf
+
+**Stelle:** `.claude/skills/factory/SKILL.md`, Abschnitt 3 und Abschnitt 4 („Two rules of AGENTS.md read differently here“)
+
+**Befund:** `AGENTS.md` verlangt `check:push` vor jedem Push. Der Vorgänger legte die Ausnahme für den `stand`-Branch dem Nutzer vor und wartete auf ein Ja. Der neue Skill setzt sie selbst und weitet sie auf Laufdateien, Reviews und Behebungen aus; „one writer“ deutet er ebenso um. Vor Prüfstand und Pull Request bleibt `check:push` Pflicht.
+
+**Vorschlag:** Beide Abweichungen in „Agree once“ aufnehmen. Eine Änderung an `AGENTS.md` entscheidet der Nutzer.
+
+## P2
+
+| Nr. | Stelle | Befund | Vorschlag |
+| --- | --- | --- | --- |
+| FACTORY-4 | `leitstand-page.mjs`, `brief()` | Oben „Hakt“, darunter „Gerade nirgends.“, obwohl ein P0 offen ist | offene P0 und P1 einrechnen |
+| FACTORY-5 | `leitstand.mjs`, `questionId()` | Zwei Fragen können dieselbe Kennung haben, dann überschreibt eine Antwort die andere | Fachbereich und Hash in die Kennung |
+| FACTORY-6 | `leitstand.mjs`, `sameCommit()` | `commit: 123` neben einem Urteil bricht die Seite ab; `commit: 'a'` passt auf jeden Hash mit a | mindestens sieben Hex-Zeichen verlangen, sonst als Problem melden |
+| FACTORY-7 | `leitstand.mjs`, `behindMain()` | Fehlt ein Ref, zählt es still als 0 Commits Abstand | Warnung ausgeben |
+| FACTORY-8 | `leitstand-page.d.mts:1`, `leitstand-page.mjs:115` | „ohne fremde Quellen“, lädt aber Google Fonts | Link streichen |
