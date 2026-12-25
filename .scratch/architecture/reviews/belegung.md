@@ -13,7 +13,7 @@ Stand: 25. Dezember 2026, 12:05 UTC, `pr-369/stand` auf `a7224967b` oder neuer, 
 | --- | --- | --- | --- | --- |
 | AGENT-1 (P0) | `src/main/agents/journal.ts`, `src/shared/agents/world.ts` | Improvement | `pr-369/befunde-agent-journal` | gebaut, Nachprüfung bei Improvement |
 | AGENT-2, AGENT-3 | `src/main/agents/runtime.ts`, `src/main/ipc/plugins/inbox/agent-chats.ts`, `src/main/agent-inbox/delivery-controls.ts` | Improvement | nach AGENT-1 | offen |
-| AGENT-4, AGENT-5 (P2) | `src/main/agent-inbox/checkpoint.ts`, `src/main/agent-inbox/scan.ts`, `src/renderer/src/composables/use-inbox-composer.ts` | Improvement | `pr-369/befunde-agent-notiz` | geliefert mit `c154cc275`, Nachprüfung läuft |
+| AGENT-4 | siehe `agent-im-composer.md` | Improvement | `pr-369/befunde-agent-notiz` | nachgeprüft auf `c154cc275`, wartet nur auf den Merge |
 | Kit-Leser 1, 2, KIT-2 | `src/shared/pull-request-record.ts`, `src/shared/agent-profiles/read.ts`, `src/shared/environment-file/read.ts` | Improvement | `pr-369/befunde-kit-yaml` | in Arbeit |
 | Kit-Leser 3 | `src/shared/workflows/file.ts`, `src/shared/workflows/bpmn/xml.ts` | Improvement | `pr-369/befunde-kit-xml` | gebaut, Nachprüfung bei Improvement |
 | KIT-1 | `src/shared/pull-request-record.ts`, `scripts/project-kit/pull-requests.ts` | Improvement | `pr-369/befunde-kit-akte` | offen, nach `befunde-kit-yaml` |
@@ -24,12 +24,12 @@ Stand: 25. Dezember 2026, 12:05 UTC, `pr-369/stand` auf `a7224967b` oder neuer, 
 
 | Befund | Dateien | Sitzung | Branch | Stand |
 | --- | --- | --- | --- | --- |
-| AGENT-6 bis AGENT-15 | siehe `agent-im-composer.md` | Improvement | `pr-369/befunde-*` | offen |
+| AGENT-6 bis AGENT-15, AGENT-N1 | siehe `agent-im-composer.md` | Improvement | `pr-369/befunde-*` | offen; AGENT-N1 mit AGENT-2 |
 | Kit-Leser 4 und 5 | `tests/unit/scripts/pr-record-app.test.ts` | Improvement | `pr-369/befunde-kit-akte` | offen |
 | KIT-5 bis KIT-7 | `scripts/project-kit/run.ts`, `pull-requests.ts`, `commands/status.ts`, `commands/workflows.ts` | Improvement | `pr-369/befunde-kit-akte` | offen |
 | ECS-3 bis ECS-7 | siehe `ecs-ueber-katalog.md` | Improvement | `pr-369/befunde-ecs`, ECS-5 in `pr-369/befunde-ecs-laufzeit` | in Arbeit |
 | SPUR-N1 | `src/shared/workflow/plan-gaps.ts` | Umbau | nicht gemeldet | offen |
-| KOPPLUNG-N1, KOPPLUNG-N2 | `src/main/adapters/remote-control/`, `src/main/diagnostics/logger.ts` | Improvement | `pr-369/befunde-kopplung-protokoll` | geliefert mit `c463ab5cd`, Nachprüfung läuft |
+| KOPPLUNG-N3 | `src/main/adapters/remote-control/pairing-log.ts`, `src/main/diagnostics/logger.ts` | Improvement | nicht gemeldet | offen |
 | TERMINAL-N1 bis TERMINAL-N3 | `docs/markdown-vergleich.md`, `docs/breaking-changes.md`, `src/shared/i18n/*/review-handoff.ts` | Rahmen | nicht gemeldet | offen |
 | KERN-N3 | `eslint.config.js`, `tests/lint/luecken-der-regeln.test.ts` | Rahmen | nicht gemeldet | offen |
 | NACHARBEIT-N1, NACHARBEIT-N2 | `src/renderer/src/terminal/terminal-focus.ts` und Tests | Rahmen | Vorhaben #357 | offen, nächste Runde |
@@ -56,3 +56,5 @@ Stand: 25. Dezember 2026, 12:05 UTC, `pr-369/stand` auf `a7224967b` oder neuer, 
 | KERN-N1, KERN-N2 | `a7224967b` |
 | NACHARBEIT-2, NACHARBEIT-3 | `931bd6965` |
 | SPUR-1 bis SPUR-3, KIT-3, KIT-4 | `de3d09fc5` |
+| AGENT-5 | `c154cc275`, noch nicht gemergt |
+| KOPPLUNG-N1, KOPPLUNG-N2 | `c463ab5cd`, noch nicht gemergt |
