@@ -6,9 +6,9 @@
 
 **Blocked by:** 96
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Entscheidungen 86, 164, 213, 227, 269
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 3 · Entscheidungen 86, 164, 213, 227, 269
 
 Heute fragt Minimap nur bei Erweiterungen aus dem Projektordner; eine aus den Nutzerdaten ist ohne Frage bereit (`withTrust` in `src/main/ipc/plugins/user-extensions.ts` prüft nur `place === 'folder'`). Nach E86 hat der Fenster-Teil einer Erweiterung die Rechte des Besitzers. Darum muss die Frage vor agenten-zugriff/44 kommen. Ticket 74 legte sie bisher auf Erweiterungen mit `services` oder `calls` fest (E164); dieses Ticket zieht sie vor und gilt für alle (E269). 74 ergänzt danach, was die Frage zu Diensten und Operationen zeigt.
 
@@ -30,3 +30,4 @@ Heute fragt Minimap nur bei Erweiterungen aus dem Projektordner; eine aus den Nu
 ## Comments
 
 - 2026-12-25, angelegt nach E269 des Nutzers. Am Code gelesen, nicht ausgeführt. Einmaliges Fragen nach dem Update folgt aus E269, ist aber nicht ausdrücklich entschieden.
+- 2026-12-25: Keine Entscheidung mehr offen (E269, E272), auf `ready-for-agent`; wartet auf 96.
