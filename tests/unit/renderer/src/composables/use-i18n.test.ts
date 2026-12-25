@@ -32,9 +32,9 @@ describe('setLanguage', () => {
 })
 
 it('ein Text außerhalb der Startseite scheitert im Einstieg an der Typprüfung', () => {
-  // @ts-expect-error `studio` gehört nicht zu `StartMessages`; im ganzen Katalog steht es.
-  expect(start.startText().studio).toBeUndefined()
-  expect(m().studio).toBeDefined()
+  // @ts-expect-error `files` gehört nicht zu `StartMessages`; im ganzen Katalog steht es.
+  expect(start.startText().files).toBeUndefined()
+  expect(m().files).toBeDefined()
 })
 
 it('die Texte der Startseite sind dieselben wie im ganzen Katalog, in beiden Sprachen', () => {
