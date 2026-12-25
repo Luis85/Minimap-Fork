@@ -1,8 +1,7 @@
-import { pullRequestsLink as de } from '../../i18n/de/pull-requests-link'
-import { pullRequestsLink as en } from '../../i18n/en/pull-requests-link'
 import * as v from 'valibot'
-import { definePlugin } from '../define'
+import { catalogType, definePlugin } from '../define'
 import { pullRequestEvents } from './events'
+import type { pullRequestsMessages } from './messages'
 
 export const pullRequestsPlugin = definePlugin({
   id: 'pull-requests',
@@ -12,7 +11,7 @@ export const pullRequestsPlugin = definePlugin({
   // Lesen und Sessions dazu für die Fernsteuerung (remote-control/12, 13).
   capabilities: ['pull-request-view', 'pull-request-sessions'],
   // Die Fachtexte lädt usePrMessages erst mit der jeweiligen Ansicht.
-  messages: { de: { pullRequests: de }, en: { pullRequests: en } },
+  catalog: catalogType<typeof pullRequestsMessages>(),
   settings: {
     /** So viele Pull Requests beansprucht dieser Rechner höchstens zugleich, über alle Umgebungen (workflows/86). */
     pullRequestsAtOnce: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(50)), 3),
