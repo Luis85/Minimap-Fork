@@ -158,7 +158,6 @@ function setup() {
     tray,
     routes,
     access,
-    delivery,
     runtime,
     leave() {
       path = null
