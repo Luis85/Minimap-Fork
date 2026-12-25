@@ -10,8 +10,13 @@
 import { expect, test as base } from '@playwright/test'
 import { canLackDisplay, canOpenWindows, coreSignals, serveProfile } from '../support/serve-terminal.mjs'
 
-/** `tray`: Schließen legt ein Fenster in den Tray, wie ab Werk. `display: false`: Der Kern sieht keine Anzeige. */
-const test = base.extend({ tray: [false, { option: true }], display: [canOpenWindows, { option: true }] })
+/**
+ * `tray`: Schließen legt ein Fenster in den Tray, wie ab Werk. `display: false`: Der Kern sieht keine Anzeige.
+ * @type {import('@playwright/test').Fixtures<{ tray: boolean, display: boolean }, {},
+ *   import('@playwright/test').PlaywrightTestArgs, import('@playwright/test').PlaywrightWorkerArgs>}
+ */
+const profileOptions = { tray: [false, { option: true }], display: [canOpenWindows, { option: true }] }
+const test = base.extend(profileOptions)
 
 /** So kurz nach dem ersten beendet ein zweites Strg+C oder Signal den Kern (`serve-core.ts`). */
 const FORCE_WITHIN_MS = 5_000
