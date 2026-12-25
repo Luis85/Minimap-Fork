@@ -17,6 +17,8 @@
 | Proben „Entfernen“ | `inbox` und `interactions` grün, dieselben geduldeten Dateien wie im Umbau |
 | `npm run wertstrom:spur` | 21 von 21 Anforderungen mit Ticket; G1 bis G5 erfüllt, G2, G3 und G5 mit Auflage |
 
+**Bedingung erfüllt:** `check:push -- --voll` auf diesem Commit grün, laut Merge und Release. `pr-357/stand` steht seit dem 25. Dezember 2026, 22:01 UTC, nachgesehen auf `4881e884f`. Aus der Freigabeprüfung acht P2, REL-126 bis 133 (`release-rahmen-m1-schnitt.md` auf `pr-369/release`), owner rahmen; REL-133 gehört zu app-rahmen/144.
+
 **Schon in `main`, offen (E279):** dieselben acht Tickets wie beim Schnitt M1 des Umbaus, siehe `meilenstein-m1-umbau.md`.
 
 **Nicht geprüft:** macOS, Windows, das gebaute Paket, die übrigen Proben „Entfernen“, volles ESLint in einem Lauf auf diesem Commit.
