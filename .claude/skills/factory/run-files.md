@@ -12,7 +12,7 @@ The state of a run lives in small JSON files, not in messages. **One file, one w
   "summary": {
     "updated": "2026-01-05T10:30:00Z",
     "headline": "Die Kasse läuft ohne Netz, es fehlt der Bondruck.",
-    "where": ["Der erste von vier Meilensteinen ist gebaut: 12 von 40 Tickets."],
+    "where": ["Bestellen geht ohne Netz, das Kassenbuch folgt."],
     "stuck": ["Der Drucker meldet Fehler zu spät. In Arbeit."]
   },
   "pace": "weiter",
@@ -51,11 +51,11 @@ The state of a run lives in small JSON files, not in messages. **One file, one w
 }
 ```
 
-- `summary` and `recent` are for someone who has not followed the run: plain sentences, no finding numbers, no commits. `stuck` says what is being done about it; left empty, the page names the open P0 and P1 there.
+- `summary` and `recent` are for someone who has not followed the run: plain sentences, no finding numbers, no commits. `stuck` says what is being done about it; left empty, the page names the open P0 and P1 there. Words only: the tool writes every sentence with a number (progress, what was delivered, quota) before yours, and `pruefen` reports a number you wrote by hand that it computes itself.
 - `strands` holds **every** milestone of the whole undertaking, also those not begun. A milestone or its strand names all its `tickets` (`<area>/<number>`, with the file name `<area>/<number>-<slug>` where a number is taken twice) and `stand`, the branch they are built on; without `stand` the one of the strand, then of the run counts. `zaehlen` computes the numbers: a ticket is built when its merge on `stand` begins with it, a package reports its merge or its `stage` is `build`; `verify` is proven, closed on `main` is delivered. Without `tickets` set `total`, `built`, `proven` and `delivered` yourself.
 - `metrics` of a strand shows how big the pull request is, beside the bar. `zaehlen` writes `ready` (open, `ready-for-agent`, in no package that is `started`, every blocker met, every pull request under `**Wartet auf:**` already in `stand`), `yours` (tickets outside the strand that only the user can solve and that hold some of it), `criteria` (`{ done, total }`) and `areas` (largest first; a `title` you change stays). A blocker is met when it is built in the same strand, or closed or in review on `stand`. A number that cannot be proven is left out. `next` is yours: what frees more, as a short phrase (`strang <id> --metriken '{"next":"…"}'`). Set the others by hand only for a strand without `tickets`.
 - `pace` is what the user chose last: `weiter`, `abschliessen` or `anhalten`. `antworten` enters it; `vorhaben --tempo` when the user says it in the chat. The page and the PDF say at the top when it is not `weiter`.
-- `cost` is the sum of `usage.cost_usd` from `get_session` over all departments.
+- `quota` holds measurements of the subscription and the cost per session, `builtAt` when each ticket was first merged. Only `kontingent` and `zaehlen` write them; never by hand. `cost` is a number kept by hand for a run without `get_session`; `kontingent` replaces it.
 - A question with `blocks` turns the state to „Braucht dich“; without one an open P0 turns it to „Hakt“, else it reads „Läuft“. With `pace` `anhalten` it reads „Angehalten“ unless a question has `blocks`.
 
 A department without `branch` carries the fields of its file right in `lauf.json`; the Art-Director then keeps them with `fachbereich` (`aendern` takes the lists), for sessions started before this scheme.

@@ -1,4 +1,5 @@
 // `zaehlen` an einem kleinen Repository: Tickets auf dem Stand-Branch, geschlossene im Haupt-Branch, Merges aus Paketen.
+import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -399,3 +400,48 @@ it('zÃ¤hlt in einem flachen Klon nichts, sondern nennt den Befehl, der ihn auffÃ
   expect((await call(['zaehlen'])).exitCode).toBe(0)
   expect(JSON.parse(text()).strands[0]).toMatchObject({ total: 1, built: 1 })
 }, 30_000)
+
+describe('Die Merge-Zeiten je Ticket', () => {
+  it('stehen geordnet in der Laufdatei, je Ticket der erste Merge, und fehlen, wo Git keinen kennt', async () => {
+    const { root, call, read } = repository(
+      run({
+        packages: [
+          { id: 'p', tickets: [{ id: 'k/05', merges: ['abc1234'] }] },
+          { id: 'q', tickets: [{ id: 'k/03', merges: [] }] }
+        ]
+      })
+    )
+    const merge = (subject: string, date: string) => {
+      const env = { ...process.env, GIT_COMMITTER_DATE: date, GIT_AUTHOR_DATE: date }
+      const git = (...args: string[]) =>
+        execFileSync('git', ['-C', root, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { env })
+      const number = subject.replace(/\W/gu, '')
+      git('switch', '-q', '-c', number)
+      git('commit', '-q', '--allow-empty', '-m', 'x')
+      git('switch', '-q', 'stand')
+      git('merge', '-q', '--no-ff', '-m', subject, number)
+    }
+    gitIn(root, 'config', 'log.showSignature', 'true')
+    merge('k/02 gemergt', '2026-01-05T10:00:00+05:00')
+    merge('k/01 gemergt', '2026-01-05T09:00:00Z')
+    merge('k/02 nachgebessert', '2026-01-05T11:00:00Z')
+    await call(['zaehlen'])
+    expect(Object.entries(read().builtAt)).toEqual([
+      ['k/01', '2026-01-05T09:00:00Z'],
+      ['k/02', '2026-01-05T05:00:00Z']
+    ])
+    const once = read()
+    await call(['zaehlen'])
+    expect(read()).toEqual(once)
+  })
+
+  it('kommen auch aus den Merges, die ein Paket nennt', async () => {
+    const place = repository(run())
+    const commit = gitIn(place.root, 'rev-parse', 'stand').trim()
+    const seconds = Number(gitIn(place.root, 'show', '-s', '--format=%ct', 'stand'))
+    const packages = [{ id: 'p', tickets: [{ id: 'k/05', merges: [commit, 'abc1234'] }] }]
+    writeFileSync(join(place.root, 'lauf.json'), JSON.stringify(run({ packages })))
+    await place.call(['zaehlen'])
+    expect(place.read().builtAt).toEqual({ 'k/05': new Date(seconds * 1000).toISOString().replace('.000', '') })
+  })
+})

@@ -5,6 +5,7 @@
  */
 import * as v from 'valibot'
 import { isRecord } from '../../src/shared/util/as-object.ts'
+import { quotaSchema } from './kontingent.ts'
 
 const TIME = 'Zeitpunkt wie 2026-01-05T10:30:00Z'
 const COUNT = 'ganze Zahl ab 0'
@@ -13,9 +14,11 @@ const COMMIT = 'Commit mit mindestens sieben Hexzeichen'
 
 const text = v.string('Text')
 const name = v.pipe(v.string('Text'), v.minLength(1, 'Text, nicht leer'))
+/** Ein Tag allein gilt überall ab Mitternacht UTC; eine Uhrzeit ohne Zone hinge am Rechner. */
+const ZONED = /^\d{4}-\d\d-\d\d(?:T.*(?:Z|[+-]\d\d:?\d\d))?$/u
 const time = v.pipe(
   v.string(TIME),
-  v.check((value) => !Number.isNaN(Date.parse(value)), TIME)
+  v.check((value) => ZONED.test(value) && !Number.isNaN(Date.parse(value)), TIME)
 )
 const count = v.pipe(v.number(COUNT), v.integer(COUNT), v.minValue(0, COUNT))
 const object = <const T extends v.ObjectEntries>(entries: T) => v.looseObject(entries, 'Objekt')
@@ -136,6 +139,10 @@ export const runSchema = object({
   ),
   strands: list(strand),
   cost: v.nullish(object({ usd: v.pipe(v.number('Zahl ab 0'), v.minValue(0, 'Zahl ab 0')), note: v.nullish(text) })),
+  /** Messungen und Kosten je Sitzung; schreibt nur `kontingent`. */
+  quota: v.nullish(quotaSchema),
+  /** Wann jedes Ticket zuerst gemergt wurde; schreibt nur `zaehlen`. */
+  builtAt: v.nullish(v.record(v.string(), time, 'Objekt')),
   recent: list(text),
   stand: v.nullish(name),
   main: v.nullish(name),

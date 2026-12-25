@@ -1,32 +1,23 @@
 /**
  * Der Leitstand als eine HTML-Datei, für ein Artefakt oder den Browser. Oben steht immer die Antwort auf drei Fragen: Wo
  * stehen wir, wo hakt es, wo muss der Nutzer eingreifen. Darunter der Fortschritt des ganzen Vorhabens, dann die Fragen
- * mit Knöpfen, zuletzt die Einzelheiten. Alle Werte kommen aus fremden Dateien und werden darum maskiert. Von außen
- * lädt sie nichts nach, auch keine Schrift.
+ * mit Knöpfen, zuletzt die Einzelheiten. Von außen lädt sie nichts nach; die Schrift gibt `bauen.ts` als CSS mit.
  */
 import { type PageText, STAGES, TEXT } from './beschriftung.ts'
+import { bullets, each, esc, paragraph, type Value } from './html.ts'
+import { quotaBlock } from './kontingent-seite.ts'
 import type { MilestoneView, Overview, StrandView, Tally } from './rechnen.ts'
 import { script } from './seite-skript.mjs'
 import { css } from './seite-stil.ts'
+import { dayAndTime, share } from './zahlen.ts'
 
 /** Unter diesem Namen liegt das PDF neben der Seite. */
 export const PDF = 'leitstand.pdf'
 
-const MARKS: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
-type Value = string | number | null | undefined
-const esc = (value: Value): string => String(value ?? '').replace(/[&<>"']/gu, (mark) => MARKS[mark] ?? '')
-const time = (iso: string): string => {
-  const format = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })
-  return `${format.format(new Date(iso))} UTC`
-}
-const each = <T>(items: readonly T[], write: (item: T, index: number) => string): string => items.map(write).join('')
-const share = (part: number, of: number): number => (of > 0 ? (part / of) * 100 : 0)
-const bullets = (items: readonly string[]): string => `<ul>${each(items, (one) => `<li>${esc(one)}</li>`)}</ul>`
 const section = (title: string, body: string): string => (body ? `<h2>${esc(title)}</h2>${body}` : '')
-const paragraph = (text: Value, className = ''): string =>
-  text ? `<p${className && ` class="${className}"`}>${esc(text)}</p>` : ''
 
-function brief({ summary, questions }: Overview, t: PageText): string {
+function brief({ summary, questions }: Overview, print: boolean, t: PageText): string {
+  const stuck = print ? summary.stuckPrinted : summary.stuck
   const block = (title: string, items: string, empty: string, className = ''): string =>
     `<div${className && ` class="${className}"`}><h3>${esc(title)}</h3>${items || `<p>${esc(empty)}</p>`}</div>`
   const you = each(
@@ -35,7 +26,7 @@ function brief({ summary, questions }: Overview, t: PageText): string {
       `<li><a href="#frage-${esc(q.id)}">${esc(q.short ?? q.text)}</a>${q.blocks ? `<br>${esc(t.blocks(q.blocks))}` : ''}</li>`
   )
   return `<section class="brief" aria-label="${esc(t.brief)}">${block(t.where, summary.where.length ? bullets(summary.where) : '', t.whereNone)}
-${block(t.stuck, summary.stuck.length ? bullets(summary.stuck) : '', t.nowhere)}
+${block(t.stuck, stuck.length ? bullets(stuck) : '', t.nowhere)}
 ${block(t.you, you && `<ul>${you}</ul>`, t.nowhere, you ? 'you' : 'none')}</section>`
 }
 
@@ -102,7 +93,15 @@ ${figures(one, t)}${one.total ? `<div class="track${many}" role="img" aria-label
 ${milestones(one, t)}${areas(one, t)}</div>`
 }
 
-function progress({ progress: p, cost }: Overview, t: PageText): string {
+/** Von Hand geführt mit dem Hinweis der Leitung, gemessen mit der Zahl der Sitzungen dahinter. */
+function costFigure({ cost }: Overview['quota'], t: PageText): string {
+  if (!cost) return ''
+  return 'sessions' in cost
+    ? figure(t.usd(cost.usd), t.costNote, t.costMeasured(cost.sessions))
+    : figure(t.usd(cost.usd), cost.note ?? t.costNote)
+}
+
+function progress({ progress: p, quota }: Overview, print: boolean, t: PageText): string {
   const counted = p.total
     ? figure(t.count(p.total), t.total(p.total)) +
       figure(t.count(p.built), t.built(builtShare(p, t))) +
@@ -111,9 +110,9 @@ function progress({ progress: p, cost }: Overview, t: PageText): string {
       figure(t.count(p.total - p.built), t.open) +
       figure(t.count(p.delivered), t.delivered)
     : ''
-  const sum = counted + (cost ? figure(t.usd(cost.usd), cost.note ?? t.costNote) : '')
+  const sum = counted + costFigure(quota, t)
   const key = `<div class="key"><span><i class="p"></i>${esc(t.key.proven)}</span><span><i class="b"></i>${esc(t.key.built)}</span><span><i class="r"></i>${esc(t.key.rest)}</span></div>${paragraph(t.keyMore, 'paper')}`
-  const body = `${sum && `<div class="sum">${sum}</div>`}
+  const body = `${sum && `<div class="sum">${sum}</div>`}${quotaBlock(quota, print, t.quota)}
 ${each(p.strands, (one) => strand(one, t))}${p.total ? key : ''}`
   return section(t.whole, body.trim())
 }
@@ -153,8 +152,9 @@ function department(one: Overview['departments'][number], print: boolean, t: Pag
   const title = url ? `<a href="${esc(url)}">${esc(one.title)}</a>` : esc(one.title)
   const problem = print && one.problem ? TEXT.print.unread : one.problem
   const doing = problem ?? [one.state, one.doing].filter(Boolean).join(': ')
-  const updated = one.updated ? `<small>${esc(t.updated(time(one.updated)))}</small>` : ''
-  return `<div><h3>${title}</h3>${paragraph(doing)}${updated}</div>`
+  const updated = one.updated ? `<small>${esc(t.updated(dayAndTime(one.updated)))}</small>` : ''
+  const cost = one.usd === undefined ? '' : `<small>${esc(t.departmentCost(t.usd(one.usd)))}</small>`
+  return `<div><h3>${title}</h3>${paragraph(doing)}${cost}${updated}</div>`
 }
 
 /** Der Name, unter dem der Browser das PDF ablegt, aus Titel und Tag. */
@@ -198,19 +198,20 @@ ${section(t.warnings, warnings.length ? bullets(warnings) : '')}`
 
 /**
  * Die Seite. `print` ist die Fassung für das PDF: ohne Skript und Steuerung und mit Worten für jemanden,
- * der nur den Bericht liest. `pdf` sagt, ob neben der Seite ein PDF liegt; nur dann gibt es den Knopf dafür.
+ * der nur den Bericht liest. `pdf` sagt, ob neben der Seite ein PDF liegt; nur dann gibt es den Knopf dafür. `fonts` ist
+ * das CSS der eingebetteten Schrift; ohne sie nimmt der Browser eine des Rechners.
  */
-export function toHtml(state: Overview, { print = false, pdf = false } = {}): string {
+export function toHtml(state: Overview, { print = false, pdf = false, fonts = '' } = {}): string {
   const t = print ? TEXT.print : TEXT.page
   const { outdated } = state.summary
-  const updated = t.updated(time(state.updated)) + (outdated && ` · ${t.written(time(outdated))}`)
+  const updated = t.updated(dayAndTime(state.updated)) + (outdated && ` · ${t.written(dayAndTime(outdated))}`)
   return `<!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(t.documentTitle(state.title))}</title>
 <meta name="claude:search" content="${esc(t.search)}">
-<style>${css(state.title, updated)}</style></head><body><main>
+<style>${fonts}${css(state.title, updated)}</style></head><body><main>
 ${header(state, updated, pdf && !print, t)}
-${brief(state, t)}
-${progress(state, t)}
+${brief(state, print, t)}
+${progress(state, print, t)}
 ${decisions(state, t)}
 ${print ? '' : steering(state.pace, t)}
 ${details(state, print, t)}

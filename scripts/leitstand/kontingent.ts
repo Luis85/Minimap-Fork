@@ -70,7 +70,9 @@ const cost = v.looseObject(
     session: v.pipe(v.string('Text'), v.minLength(1, 'Text, nicht leer')),
     at: time,
     /** Zu Listenpreisen, seit Beginn der Sitzung. */
-    usd
+    usd,
+    /** Kennung des Fachbereichs, dem die Sitzung beim Eintragen gehörte. */
+    department: v.nullish(v.string('Text'))
   },
   'Objekt'
 )
@@ -84,6 +86,9 @@ export const quotaSchema = v.looseObject(
   },
   'Objekt'
 )
+
+/** Ob ein Abo so heißen darf. */
+export const isAccount = (name: string): boolean => v.is(label, name)
 
 export type Measurement = v.InferOutput<typeof measurementSchema>
 export type Cost = v.InferOutput<typeof cost>

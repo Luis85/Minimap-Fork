@@ -13,9 +13,14 @@ import { enterCounts } from './eintragen.ts'
 import { misnamedInRun } from './feldnamen.ts'
 import { type Repository, repositoryAt } from './git.ts'
 import { parseJson } from './json.ts'
+import { enterQuota } from './kontingent-eintragen.ts'
+import { readQuota } from './kontingent-lesen.ts'
+import { noticeSentence } from './kontingent-text.ts'
+import { isAccount, momentOf } from './kontingent.ts'
+import { handNumbers } from './kurzfassung.ts'
 import { overview } from './rechnen.ts'
 import { toText } from './text.ts'
-import { countStrands, repeatedTickets, standsOf } from './zaehlen.ts'
+import { builtTimes, countStrands, repeatedTickets, standsOf } from './zaehlen.ts'
 
 interface Result {
   out: string
@@ -28,9 +33,12 @@ export interface Surroundings {
   stdin?: () => string
   now?: () => number
   browser?: () => string | undefined
+  /** Der Ordner dieses Moduls; das Bündel liegt woanders und bekommt ihn gesagt. */
+  source?: string
 }
 
 interface Context {
+  source: string
   root: string
   /** Was hinter dem Befehl steht, ohne Optionen. */
   words: string[]
@@ -45,6 +53,11 @@ interface Command {
   what: string
   options?: Readonly<Record<string, Field>>
   run(context: Context): string | Result | Promise<string | Result>
+}
+
+/** Dieselbe Zeit noch einmal: Mit ihr ergeben gleiche Dateien und Commits dieselbe Ausgabe. */
+const CLOCK: Readonly<Record<string, Field>> = {
+  jetzt: { key: '', label: 'dieser Zeitpunkt statt der Uhr', example: '2026-01-05T12:00:00Z' }
 }
 
 const iso = (now: number): string => `${new Date(now).toISOString().slice(0, 19)}Z`
@@ -149,6 +162,9 @@ function count(context: Context): string {
     const counted = countStrands(run, departments, repository)
     if (!counted.length) return [TEXT.counting.none]
     const repeated = repeatedTickets(run)
+    const times = builtTimes(counted)
+    if (Object.keys(times).length) file.raw['builtAt'] = times
+    else delete file.raw['builtAt']
     return [
       ...counted.flatMap((one) => enterCounts(file, one)),
       ...(repeated.length ? [`${TEXT.counting.repeated}: ${repeated.join(', ')}`] : [])
@@ -163,6 +179,37 @@ function requireBranches(repository: Repository, refs: readonly (string | null |
     if (!repository.knows(ref))
       throw new Refusal(`Den Branch „${ref}“ kennt Git hier nicht. Erst git fetch, dann noch einmal.`)
   }
+}
+
+/** Was in der Kurzfassung von Hand steht und hier gerechnet wird; das sagt nur, wer den Leitstand führt, nicht die Seite. */
+const byHand = ({ file, state }: ReturnType<typeof look>): string[] =>
+  handNumbers(file.run, { tickets: state.progress.total > 0, quota: state.quota.windows.length > 0 })
+
+/** Trägt ein, was die Exporte über Kontingent und Kosten sagen. In der Cloud kennt `get_usage` keines: kein Fehler. */
+function quota(context: Context): Result {
+  const { root, words, values, now } = context
+  if (!words.length) throw new Misuse('Es fehlt die Datei mit der Antwort von list_events, get_session oder get_usage.')
+  const account = typeof values['abo'] === 'string' ? values['abo'] : undefined
+  if (account !== undefined && !isAccount(account))
+    throw new Misuse('--abo: erwartet einen Namen, höchstens 60 Zeichen und keine Adresse.')
+  const files = words.map((name) => ({ name, text: readExportFile(resolve(root, name), name) }))
+  const reading = readQuota(files, { at: now, ...(account && { account }) })
+  // Andere Ereignisse stehen in jedem Export; sie zu nennen, hülfe niemandem.
+  const err = reading.notices
+    .filter(({ reason }) => reason !== 'other-kind')
+    .map(noticeSentence)
+    .join('\n')
+  const found = reading.measurements.length + reading.costs.length > 0
+  const expected = reading.notices.some(({ reason }) => reason === 'not-available')
+  if (!found) return { out: TEXT.quota.none, err, exitCode: expected ? 0 : 1 }
+  const out = edit(context, (file) => {
+    const { departments } = readAll(file)
+    const lines = enterQuota(file, departments, reading, now)
+    const { progress } = overview(file.run, departments, { now })
+    const untimed = progress.built - Object.keys(file.run.builtAt ?? {}).length
+    return [...lines, ...(untimed > 0 ? [TEXT.quota.untimed(untimed)] : [])]
+  })
+  return { out, err, exitCode: 0 }
 }
 
 function readExportFile(file: string, word: string): string {
@@ -240,6 +287,15 @@ const COMMANDS: Readonly<Record<string, Command>> = {
     what: 'rechnet gebaut, belegt, baubar, Kriterien und Bereiche aus den Tickets der Stränge und Meilensteine; vorher git fetch',
     run: count
   },
+  kontingent: {
+    usage: 'kontingent <export> …',
+    what: 'trägt Verbrauch des Abos und Kosten je Sitzung aus den Antworten von list_events, get_session und get_usage ein; mehrfach dieselbe Datei ändert nichts',
+    options: {
+      abo: { key: '', label: 'Name des Abos, nötig bei zwei Abos eines Anbieters' },
+      jetzt: { key: '', label: 'wann get_usage antwortete, wenn nicht eben', example: '2026-01-05T12:00:00Z' }
+    },
+    run: quota
+  },
   antworten: {
     usage: 'antworten <export> …',
     what: 'trägt Antworten und Tempo aus dem Export der Artefakt-Datenbank ein, zeigt Nachrichten und gibt die Quittungen aus',
@@ -248,17 +304,19 @@ const COMMANDS: Readonly<Record<string, Command>> = {
   pruefen: {
     usage: 'pruefen',
     what: 'prüft alle Laufdateien und nennt Auffälliges; Exit 1 bei einer unlesbaren Datei oder kaputten Angabe',
+    options: CLOCK,
     run(context) {
-      const { file, state, departments } = look(context)
+      const seen = look(context)
+      const { file, state, departments } = seen
       const broken =
         misnamedInRun(file.run).length || departments.some((one) => one.problem !== undefined || one.warnings?.length)
-      return done(state.warnings.join('\n') || 'Alles lesbar, nichts auffällig.', broken ? 1 : 0)
+      return done([...state.warnings, ...byHand(seen)].join('\n') || 'Alles lesbar, nichts auffällig.', broken ? 1 : 0)
     }
   },
   zeigen: {
     usage: 'zeigen',
     what: 'der Stand als Text; Exit 1, wenn die Laufdatei eines Fachbereichs fehlt',
-    options: { json: { key: '', label: 'alles als JSON', type: 'flag' } },
+    options: { ...CLOCK, json: { key: '', label: 'alles als JSON', type: 'flag' } },
     run(context) {
       const { state, departments } = look(context)
       const out = context.values['json'] ? JSON.stringify(state, null, 2) : toText(state)
@@ -268,12 +326,18 @@ const COMMANDS: Readonly<Record<string, Command>> = {
   bauen: {
     usage: 'bauen <ordner>',
     what: 'schreibt index.html und leitstand.pdf in den Ordner und sagt, was zu veröffentlichen ist',
+    options: CLOCK,
     async run(context) {
       const folder = context.words[0]
       if (!folder) throw new Misuse('Es fehlt der Ordner.')
-      const { state } = look(context)
-      const built = await build(state, resolve(context.root, folder), context.browser())
-      return [built, ...state.warnings.map((one) => `Auffällig: ${one}`)].join('\n')
+      const seen = look(context)
+      const { state } = seen
+      const built = await build(state, {
+        folder: resolve(context.root, folder),
+        browser: context.browser(),
+        source: context.source
+      })
+      return [built, ...[...state.warnings, ...byHand(seen)].map((one) => `Auffällig: ${one}`)].join('\n')
     }
   }
 }
@@ -299,7 +363,7 @@ const optionLine = ([name, { label, type, oneOf, example }]: [string, Field]): s
 const EXAMPLE = `Beispiel:
   npm run leitstand -- aendern <<'EOF'
   {
-    "kurz": { "schlagzeile": "Die Kasse läuft ohne Netz.", "wo": ["12 von 40 Tickets."], "hakt": [] },
+    "kurz": { "schlagzeile": "Die Kasse läuft ohne Netz.", "wo": ["Bestellen geht ohne Netz."], "hakt": [] },
     "frage": [{ "id": "dauer", "text": "Wie lange bleiben Bestellungen?", "empfehlung": "30 Tage" }],
     "meilenstein": [{ "id": "kasse/1", "gebaut": 12 }],
     "geschafft": ["Bestellen ohne Netz ist fertig."],
@@ -354,13 +418,21 @@ function parse(args: string[], options: Readonly<Record<string, Field>>) {
   }
 }
 
+/** Der Zeitpunkt aus `--jetzt`; ohne Zone hinge er am Rechner. */
+function clock({ jetzt }: Record<string, unknown>): number | undefined {
+  if (jetzt === undefined) return undefined
+  const moment = momentOf(jetzt)
+  if (moment === undefined) throw new Misuse('--jetzt: erwartet einen Zeitpunkt mit Zone wie 2026-01-05T12:00:00Z.')
+  return moment
+}
+
 const readStdin = (): string => readFileSync(0, 'utf8')
 
 async function execute(name: string, command: Command, args: string[], root: string, around: Surroundings) {
   const { values, words } = parse(args, command.options ?? {})
   if (values['hilfe']) return help(name)
-  const { stdin = readStdin, now = Date.now, browser = findBrowser } = around
-  return command.run({ root, words, values, stdin, now: now(), browser: () => browser() })
+  const { stdin = readStdin, now = Date.now, browser = findBrowser, source = import.meta.dirname } = around
+  return command.run({ root, words, values, stdin, now: clock(values) ?? now(), browser: () => browser(), source })
 }
 
 const FILE_PROBLEMS: Record<string, string> = {

@@ -4,8 +4,11 @@ import { findingsOf, findingWarnings, holding, severe } from './befunde.ts'
 import { STAGES, type Stage, type Status, TEXT } from './beschriftung.ts'
 import { misnamedInRun } from './feldnamen.ts'
 import { type QuestionView, questionsOf } from './fragen.ts'
+import { costsByDepartment, quotaView, type QuotaView } from './kontingent-sicht.ts'
+import { computedSentences } from './kurzfassung.ts'
 import type { Department, DepartmentFile, Finding, Pack, Run, Strand } from './schema.ts'
 import { grouped, joined } from './vereinen.ts'
+import { byText } from './zahlen.ts'
 
 const HOUR = 3_600_000
 const STALE_HOURS = 2
@@ -246,7 +249,7 @@ function statusOf({ pace }: Run, questions: readonly QuestionView[], findings: r
 /** Was der Art-Director unter „Wo es hakt“ schreibt. Schweigt er, stehen dort die schweren Befunde, die schwersten zuerst. */
 function stuckOf(run: Run, findings: readonly Finding[]): string[] {
   if (run.summary?.stuck.length) return run.summary.stuck
-  const heavy = findings.filter(severe).toSorted((a, b) => (a.severity ?? '').localeCompare(b.severity ?? ''))
+  const heavy = findings.filter(severe).toSorted((a, b) => byText(a.severity ?? '', b.severity ?? ''))
   const named = heavy.slice(0, MOST_STUCK).map(({ id, title }) => title || id)
   return heavy.length > named.length ? [...named, TEXT.warnings.moreStuck(heavy.length - named.length)] : named
 }
@@ -259,51 +262,72 @@ function safe<T>(value: T): T {
   return Object.fromEntries(Object.entries(value).map(([key, part]) => [key, safe(part)])) as T
 }
 
-/** Die Sätze ganz oben. Schweigt der Art-Director, steht dort, was sich aus dem Übrigen ergibt. */
-function summaryOf(run: Run, questions: readonly QuestionView[], findings: readonly Finding[], now: number) {
+/**
+ * Die Sätze ganz oben: erst die gerechneten, dann die Worte des Art-Directors. Schweigt er, steht dort, was sich aus dem
+ * Übrigen ergibt.
+ */
+function summaryOf(
+  run: Run,
+  {
+    questions,
+    findings,
+    now,
+    quota,
+    progress
+  }: {
+    questions: readonly QuestionView[]
+    findings: readonly Finding[]
+    now: number
+    quota: QuotaView
+    progress: Parameters<typeof computedSentences>[0]
+  }
+) {
   const { headline, where = [], updated } = run.summary ?? {}
   return {
     headline: headline || run.goal || run.title,
-    where,
-    stuck: stuckOf(run, findings),
+    where: [...computedSentences(progress, quota.brief), ...where],
+    stuck: [...stuckOf(run, findings), ...quota.stuck.page],
+    /** Dasselbe für den Bericht, ohne Anrede. */
+    stuckPrinted: [...stuckOf(run, findings), ...quota.stuck.print],
     status: statusOf(run, questions, findings),
     /** Nur wenn sie zu alt ist: von wann die Sätze stammen. */
     outdated: isStale(run, updated, now) ? (updated ?? '') : ''
   }
 }
 
-const departmentView = (one: Department) => ({
+const departmentView = (one: Department, costs: ReturnType<typeof costsByDepartment>) => ({
   title: one.title,
   problem: one.problem,
+  /** Gemessener Verbrauch seiner Sitzungen in US-Dollar. */
+  usd: costs.get(one.id)?.usd,
   ...(readable(one) && { state: one.state, doing: one.doing, updated: one.updated, session: one.session })
 })
 
 interface Around {
-  now?: number
+  /** Jetzt, in Millisekunden; eine andere Uhr gibt es hier nicht. */
+  now: number
   behind?: readonly Distance[]
   shallow?: boolean
 }
 
 /** Der ganze Stand aus der Laufdatei und den gelesenen Fachbereichen. */
-export function overview(
-  run: Run,
-  departments: readonly Department[],
-  { now = Date.now(), behind = [], shallow = false }: Around = {}
-) {
+export function overview(run: Run, departments: readonly Department[], { now, behind = [], shallow = false }: Around) {
   const files = departments.filter(readable)
   const found = findingsOf(run, files)
   const { findings } = found
   const packages = packagesOf(run, files, findings, new Map(departments.map(({ id, title }) => [id, title])))
   const questions = questionsOf(run, files)
   const { progress, lost } = progressOf(run, departments)
+  const quota = quotaView(run, now, progress)
+  const costs = costsByDepartment((run.quota?.costs ?? []).filter(({ at }) => Date.parse(at) <= now))
   const warnings = warningsOf({ run, departments, found, packages, questions, lost, now, behind, shallow })
   return safe({
     title: run.title,
     goal: run.goal ?? '',
     page: run.page ?? '',
-    summary: summaryOf(run, questions.open, findings, now),
+    summary: summaryOf(run, { questions: questions.open, findings, now, quota, progress }),
     progress,
-    cost: run.cost,
+    quota,
     recent: run.recent,
     updated: new Date(now).toISOString(),
     counts: STAGES.map((stage) => ({ stage, count: packages.filter((pack) => pack.stage === stage).length })),
@@ -311,7 +335,7 @@ export function overview(
     questions: questions.open,
     relay: questions.relay,
     pace: run.pace,
-    departments: departments.map(departmentView),
+    departments: departments.map((one) => departmentView(one, costs)),
     findings,
     warnings: warnings.map(({ text }) => text),
     /** Was davon auch jemanden angeht, der nur den Bericht liest. */

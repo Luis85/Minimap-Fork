@@ -11,9 +11,10 @@ Der Skill `factory` nutzt es für seine Läufe. Es geht auch ohne ihn.
 | Inhalt | `lauf.json`, dazu je Fachbereich höchstens eine Datei auf seinem Branch. Felder: [run-files.md](../../.claude/skills/factory/run-files.md), Schemas: `scripts/leitstand/schema.ts` |
 | Beschriftungen | nur `scripts/leitstand/beschriftung.ts` |
 | Lesen und Schreiben | `dateien.ts`, `git.ts`, `json.ts` |
-| Rechnen | `rechnen.ts` (Stufen, Fortschritt, Warnungen), `befunde.ts` (offene Befunde und Widersprüche), `fragen.ts` (Fragen und ihre Kennungen), `vereinen.ts` (Teile aus mehreren Dateien), `feldnamen.ts` (falsch benannte Felder), `zaehlen.ts` (Zahlen aus Tickets), `eintragen.ts` (schreibt sie nach `lauf.json`) |
+| Rechnen | `rechnen.ts` (Stufen, Fortschritt, Warnungen), `befunde.ts` (offene Befunde und Widersprüche), `fragen.ts` (Fragen und ihre Kennungen), `vereinen.ts` (Teile aus mehreren Dateien), `feldnamen.ts` (falsch benannte Felder), `zaehlen.ts` (Zahlen aus Tickets), `eintragen.ts` (schreibt sie nach `lauf.json`), `kurzfassung.ts` (Sätze mit Zahlen), `zahlen.ts` (Schreibweise und Reihenfolge) |
+| Kontingent | `kontingent-lesen.ts` (Exporte), `kontingent.ts` (Schema, Verdichten), `kontingent-eintragen.ts`, `prognose.ts` (Rechnung), `kontingent-text.ts` (Sätze), `kontingent-sicht.ts` und `kontingent-seite.ts` (Anzeige) |
 | Ändern | `aendern.ts` (eine Tabelle der Felder je Befehl), `antworten.ts` (Klicks des Nutzers) |
-| Ausgabe | `seite.ts`, `seite-stil.ts`, `seite-skript.mjs`, `text.ts`, `bauen.ts` (Seite und PDF) |
+| Ausgabe | `seite.ts`, `html.ts`, `schrift.ts` mit `schrift/` (Hanken Grotesk, OFL-1.1, samt Lizenz), `seite-stil.ts`, `seite-skript.mjs`, `text.ts`, `bauen.ts` (Seite und PDF) |
 
 Ein neues Feld steht im Schema, in der Tabelle seines Befehls und dort, wo es erscheint. `lauf.json` wird streng gelesen: Ein Fehler nennt Datei, Feld und was dort stehen soll. Die Datei eines Fachbereichs verliert nur den kaputten Teil; er steht als Warnung auf der Seite. Unbekannte Felder sind erlaubt; heißt eines fast wie eine bekannte Liste (`fragen`, `finding`) oder in einem Befund oder einer Frage wie die Option statt wie das Feld (`schwere` statt `severity`), melden es Seite und `pruefen`.
 
@@ -23,7 +24,7 @@ Ein neues Feld steht im Schema, in der Tabelle seines Befehls und dort, wo es er
 npm run leitstand -- neu .scratch/kasse/factory/lauf.json --titel "Kasse" --ziel "Bestellungen laufen ohne Netz."
 npm run leitstand -- strang kasse --titel "Kasse" --nutzen "Verkaufen geht immer."
 npm run leitstand -- meilenstein kasse/1 --titel "Ohne Netz bestellen" --gesamt 12 --gebaut 3
-npm run leitstand -- kurz --schlagzeile "Drei von zwölf Tickets sind gebaut." --wo "Bestellen geht ohne Netz." --hakt "Der Drucker fehlt."
+npm run leitstand -- kurz --schlagzeile "Bestellen geht, Drucken noch nicht." --wo "Bestellen geht ohne Netz." --hakt "Der Drucker fehlt."
 npm run leitstand -- bauen ../leitstand
 ```
 
@@ -36,7 +37,7 @@ Mehr braucht es nicht: Fragen, Kosten, Pakete und Fachbereiche sind freiwillig, 
 ```sh
 npm run leitstand -- aendern <<'EOF'
 {
-  "kurz": { "schlagzeile": "Die Kasse läuft ohne Netz.", "wo": ["12 von 40 Tickets."], "hakt": [] },
+  "kurz": { "schlagzeile": "Die Kasse läuft ohne Netz.", "wo": ["Bestellen geht ohne Netz."], "hakt": [] },
   "frage": [{ "id": "dauer", "text": "Wie lange bleiben Bestellungen?", "empfehlung": "30 Tage", "haelt-auf": "zwei Tickets" }],
   "geschafft": ["Bestellen ohne Netz ist fertig."]
 }
@@ -65,6 +66,38 @@ npm run leitstand -- zaehlen
 - **Bereiche** heißen wie in ihrer `spec.md`. Ein in `lauf.json` geänderter `title` bleibt beim nächsten Zählen stehen.
 
 `zaehlen` nennt die Tickets hinter den Zahlen. Was sich nicht belegen lässt, fehlt: Gibt es ein Ticket auf dem Stand-Branch nicht, entfällt die Zahl der Kriterien; nennt nur ein Teil der Meilensteine Tickets, rechnet `zaehlen` die Zahlen neben dem Balken nicht. Gezählte Zahlen gehen denen vor, die ein Fachbereich unter `progress` meldet. Was als Nächstes frei wird, schreibst du selbst: `strang kasse --metriken '{"next":"drei, sobald der Drucker da ist"}'`.
+
+`zaehlen` trägt unter `builtAt` auch ein, wann jedes Ticket zuerst gemergt wurde. Die Zeiten stehen in `lauf.json` und nicht erst beim Bauen, damit Seite und Reichweite nur an der Datei hängen: Ein Branch läuft weiter, und in einem flachen Klon fehlen Merges.
+
+## Kontingent und Kosten
+
+`kontingent <export> …` liest, was das Abo verbraucht und was jede Sitzung gekostet hat, und trägt beides ein. Danach stehen auf Seite, im PDF und im Text je Abo und Fenster Verbrauch, Rest, Prognose bis zum Zurücksetzen und Reichweite in Tickets. Reicht es voraussichtlich nicht, steht das von selbst unter „Wo es hakt“. Dieselbe Datei noch einmal ändert nichts.
+
+| Quelle | Aufruf |
+| --- | --- |
+| Verbrauch in der Cloud | `list_events` mit `session_id`, `kinds: ["rate_limit_event"]` und `limit: 100`, für eine oder mehrere Sitzungen; meldet `kontingent` ältere Ereignisse, noch einmal mit `before_id` gleich `first_id` der Antwort |
+| Kosten in der Cloud | `get_session` je Sitzung |
+| Verbrauch auf dem eigenen Rechner | der Befehl unten, danach gleich eintragen; sonst sagt `--jetzt <zeit>`, wann die Antwort kam |
+
+```sh
+echo '{"type":"control_request","request_id":"quota","request":{"subtype":"get_usage","skip_behaviors":true}}' | claude -p --strict-mcp-config --mcp-config '{"mcpServers":{}}' --no-session-persistence --verbose --input-format stream-json --output-format stream-json > usage.jsonl
+npm run leitstand -- kontingent usage.jsonl
+```
+
+Die Antworten speicherst du unverändert als Dateien außerhalb des Repositorys. Selbst fragt das Werkzeug `claude` nicht: Der Startdienst der App, über den jeder Aufruf geht, braucht ihre Konten und Einstellungen. In der Cloud nennt `get_usage` kein Kontingent; der Befehl sagt es und verweist auf `list_events`.
+
+- **Mehrere Abos** eines Anbieters brauchen eigene Namen: `--abo "Zweites Abo"`, je Abo ein Aufruf.
+- **Kosten je Fachbereich** entstehen aus der Adresse seiner Sitzung (`fachbereich <id> --sitzung <adresse>`) und bleiben, wenn er eine neue beginnt. Gemessene Kosten ersetzen die Zahl aus `kosten`. Es sind Listenpreise, keine Rechnung.
+- **Prognose:** aus mindestens zwei Messungen mit 30 Minuten Abstand; eine Reichweite ab fünf gebauten Tickets im gemessenen Zeitraum. Ist die letzte Messung älter als zwei Stunden, rechnet nichts weiter.
+- Das Kontingent gilt für das ganze Konto, auch für Arbeit außerhalb des Vorhabens.
+
+## Sätze mit Zahlen
+
+Fortschritt, Übertragenes und Kontingent schreibt das Werkzeug selbst an den Anfang von „Wo wir stehen“. In `kurz` stehen darum nur Worte: `pruefen` und `bauen` melden Tickets, Meilensteine, Kriterien, Prozente und Dollar, die jemand von Hand nennt.
+
+## Dieselbe Ausgabe noch einmal
+
+`zeigen`, `bauen` und `pruefen` nehmen mit `--jetzt 2026-01-05T12:00:00Z` diesen Zeitpunkt statt der Uhr. Gleiche Laufdateien, gleiche Commits und derselbe Zeitpunkt ergeben byteweise dieselbe `index.html` und denselben Text, auch mit anderer Zeitzone und Sprache. Das PDF gleicht Seite für Seite und in seinen Metadaten, solange es derselbe Browser schreibt. Zeitpunkte in den Laufdateien brauchen darum eine Zone (`Z` oder `+01:00`).
 
 ## Als Artefakt
 

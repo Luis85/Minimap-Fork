@@ -14,6 +14,7 @@ import {
   type Span,
   up
 } from './prognose.ts'
+import { number } from './zahlen.ts'
 
 /** `du` für die Seite, `neutral` für das PDF. */
 export type Voice = 'du' | 'neutral'
@@ -28,13 +29,6 @@ export interface QuotaTexts {
 }
 
 const NB = '\u00A0'
-
-/** `1.500`, `4,8`, `57`: mit `places` Stellen, `fixed` auch dann, wenn dort Nullen stehen. */
-function number(value: number, places = 0, fixed = false): string {
-  const [whole = '', rest = ''] = value.toFixed(places).split('.')
-  const digits = fixed ? rest : rest.replace(/0+$/u, '')
-  return whole.replace(/\B(?=(?:\d{3})+$)/gu, '.') + (digits && `,${digits}`)
-}
 
 const percent = (value: number): string => `${number(value)}${NB}%`
 /** Nach außen gerundet, damit der Satz nicht genauer klingt als die Rechnung. */
@@ -226,14 +220,47 @@ export const accountNote = (voice: Voice): string =>
     ? 'Dein Kontingent gilt für das ganze Konto: Auch was du außerhalb dieses Vorhabens tust, zählt mit.'
     : 'Das Kontingent gilt für das ganze Konto: Auch Arbeit außerhalb dieses Vorhabens zählt mit.'
 
+/** Wie nah ein Fenster am Ende ist: voraussichtlich beim Zurücksetzen, sonst jetzt. */
+const nearness = ({ used, forecast }: QuotaState): number => {
+  if ('atReset' in forecast) return forecast.atReset.to
+  return 'outcome' in forecast ? 100 : used
+}
+
+function briefly(state: QuotaState, now: number): string {
+  const { used, resets, basis, forecast } = state
+  const so = `sind ${percent(used)} verbraucht`
+  if (isOutdated(forecast))
+    return `waren ${moment(basis.to, now)} ${percent(used)} verbraucht, eine neuere Messung fehlt`
+  const reset = resets ? moment(resets, now) : ''
+  if ('reason' in forecast) return `${so}, Stand ${stamp(basis.to, now)}`
+  if (forecast.outcome === 'empty') return `ist nichts mehr übrig${reset && `, zurückgesetzt wird ${reset}`}`
+  if (forecast.outcome === 'runs-out') return `${so}; bis zum Zurücksetzen ${reset} reicht es voraussichtlich nicht`
+  if (forecast.outcome === 'may-run-out') return `${so}; bis zum Zurücksetzen ${reset} kann es knapp werden`
+  return `${so}, beim Zurücksetzen ${reset} voraussichtlich ${spanned(forecast.atReset)}${NB}%`
+}
+
+/** Ein Satz für die Kurzfassung, über das Fenster, das am ehesten leer ist. */
+export function quotaBrief(states: readonly QuotaState[], now: number): string | undefined {
+  const [first, ...others] = states
+  if (!first) return undefined
+  const nearest = others.reduce((held, one) => (nearness(one) > nearness(held) ? one : held), first)
+  return `Vom Kontingent „${titleOf(nearest)}“ ${briefly(nearest, now)}.`
+}
+
 /** Die Summe aller Sitzungen in Cent gerechnet, damit die Reihenfolge nichts ändert; `undefined` ohne Kosten bis `now`. */
-export function costSentence(all: readonly Cost[], now: number): string | undefined {
+export function costsUntil(all: readonly Cost[], now: number): { usd: number; count: number; at: string } | undefined {
   const costs = all.filter(({ at }) => Date.parse(at) <= now)
   if (!costs.length) return undefined
   const cents = costs.reduce((sum, { usd }) => sum + Math.round(usd * 100), 0)
   const latest = isoOf(costs.reduce((last, { at }) => Math.max(last, Date.parse(at)), 0))
-  const sessions = costs.length === 1 ? 'einer Sitzung' : `${number(costs.length)} Sitzungen`
-  return `${number(cents / 100, 2, true)}${NB}$ in ${sessions}, Stand ${stamp(latest, now)}. Das ist der Wert nach Preisliste, keine Rechnung.`
+  return { usd: cents / 100, count: costs.length, at: latest }
+}
+
+export function costSentence(all: readonly Cost[], now: number): string | undefined {
+  const costs = costsUntil(all, now)
+  if (!costs) return undefined
+  const sessions = costs.count === 1 ? 'einer Sitzung' : `${number(costs.count)} Sitzungen`
+  return `${number(costs.usd, 2, true)}${NB}$ in ${sessions}, Stand ${stamp(costs.at, now)}. Das ist der Wert nach Preisliste, keine Rechnung.`
 }
 
 const NOTICES: Record<NoticeReason, string> = {
