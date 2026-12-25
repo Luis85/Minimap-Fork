@@ -39,6 +39,7 @@ function holdOf(pack, blocking) {
   if (blocking.length) return blocking.map((f) => `${f.title ?? f.id} (${f.severity}, ${f.owner ?? 'niemand'})`).join('; ')
   if (pack.review && pack.commit && !sameCommit(pack.review.commit, pack.commit)) return 'neuer Stand, Prüfung steht aus'
   if (pack.review?.verdict === 'hält') return 'die Prüfung hält es auf'
+  if (pack.release && pack.commit && !sameCommit(pack.release.commit, pack.commit)) return 'neuer Stand, Freigabe steht aus'
   const no = Object.entries(RELEASES).filter(([who]) => pack.release?.[who] === 'nicht frei')
   return no.length ? `ohne Freigabe: ${no.map(([, word]) => word).join(', ')}` : ''
 }
@@ -46,7 +47,7 @@ function holdOf(pack, blocking) {
 function warningsOf({ run, departments, findings, packages, now, git }) {
   const known = new Set(departments.map(({ id }) => id))
   const open = findings.filter((f) => f.state !== 'erledigt')
-  const waiting = packages.filter((p) => p.stage === 'gebaut').length
+  const waiting = packages.filter((p) => p.stage === 'gebaut' && !(p.review?.verdict && sameCommit(p.review.commit, p.commit))).length
   return [
     ...departments.filter((d) => d.problem).map((d) => `${d.title}: ${d.problem}`),
     ...departments

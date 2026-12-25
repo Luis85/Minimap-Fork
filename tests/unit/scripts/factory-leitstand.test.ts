@@ -34,6 +34,25 @@ describe('Stufe eines Pakets', () => {
     expect(later.packages[0]).toMatchObject({ stage: 'gebaut', hold: 'neuer Stand, Prüfung steht aus' })
   })
 
+  it('nennt nach der Behebung einer Ablehnung die ausstehende Freigabe, nicht die alte Ablehnung', () => {
+    const fixed = file('bau', pack({ commit: 'def5678' }))
+    const review = file('review', pack({ review: { verdict: 'frei', commit: 'def5678' } }))
+    const refused = file('release', pack({ release: { ...RELEASED, product: 'nicht frei' } }))
+    expect(see(fixed, review, refused).packages[0]).toMatchObject({
+      stage: 'geprüft',
+      hold: 'neuer Stand, Freigabe steht aus'
+    })
+  })
+
+  it('zählt ein geprüftes, aufgehaltenes Paket nicht als wartend auf Prüfung', () => {
+    const held = Array.from({ length: 5 }, (_, i) => ({
+      id: `p${i}`,
+      commit: 'abc1234',
+      review: { verdict: 'hält', commit: 'abc1234' }
+    }))
+    expect(see(file('bau', { packages: held })).warnings).toEqual([])
+  })
+
   it('bleibt gebaut, solange ein P0 oder P1 offen ist; ein P2 hält nichts auf', () => {
     const finding = (severity: string) => ({
       findings: [{ id: 'K1', package: 'offline', severity, title: 'Bon fehlt', owner: 'bau' }]
