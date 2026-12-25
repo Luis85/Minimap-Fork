@@ -1,0 +1,1 @@
+src/renderer/src/components/frame/AppRibbon.vue → src/renderer/src/stores/outside-import.ts
