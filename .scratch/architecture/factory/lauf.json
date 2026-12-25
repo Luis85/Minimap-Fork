@@ -454,6 +454,13 @@
       "recommendation": "Ja. Ihr Code läuft im Fenster und könnte sonst handeln wie du.",
       "why": "Du hast entschieden, dass nur vertraute Erweiterungen deine Rechte bekommen. Für diesen Fall fehlt die Frage noch. Es eilt nicht.",
       "answer": "Empfehlung angenommen: Ja. Ihr Code läuft im Fenster und könnte sonst handeln wie du."
+    },
+    {
+      "id": "zugang-offene-anfrage",
+      "short": "Zugang am Terminal bei offener Anfrage",
+      "text": "Ein Programm wurde abgewiesen, dadurch wartet eine Anfrage auf dich. Darf der Befehl am Terminal sie erfüllen, wenn sie nicht mehr verlangt als „Sehen“?",
+      "recommendation": "Ja. Verlangt die Anfrage „Steuern“, darf das Programm schon mehr oder steht der Zugriff auf „Aus“, ändert der Befehl weiterhin nichts.",
+      "why": "Nach deiner bisherigen Entscheidung sperrt jede offene Anfrage den Befehl. Weil schon der abgewiesene Aufruf eine anlegt, könntest du ohne Fenster nie Zugang geben."
     }
   ],
   "summary": {
