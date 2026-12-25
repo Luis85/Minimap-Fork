@@ -18,6 +18,8 @@ import { readQuota } from './kontingent-lesen.ts'
 import { noticeSentence } from './kontingent-text.ts'
 import { isAccount, momentOf } from './kontingent.ts'
 import { handNumbers } from './kurzfassung.ts'
+import { briefOf } from './kurzfassung-sicht.ts'
+import { readability } from './pflege.ts'
 import { type Process, processOf } from './prozess.ts'
 import { viewOf } from './prozess-saetze.ts'
 import { overview } from './rechnen.ts'
@@ -199,9 +201,11 @@ function requireBranches(repository: Repository, refs: readonly (string | null |
   }
 }
 
-/** Was in der Kurzfassung von Hand steht und hier gerechnet wird; das sagt nur, wer den Leitstand führt, nicht die Seite. */
-const byHand = ({ file, state }: ReturnType<typeof look>): string[] =>
-  handNumbers(file.run, { tickets: state.progress.total > 0, quota: state.quota.windows.length > 0 })
+/** Hinweise zu den Sätzen selbst, für den, der den Leitstand führt; auf der Seite stehen sie nicht. */
+const byHand = ({ file, state }: ReturnType<typeof look>): string[] => [
+  ...handNumbers(file.run, { tickets: state.progress.total > 0, quota: state.quota.windows.length > 0 }),
+  ...readability(file.run, state)
+]
 
 /** Trägt ein, was die Exporte über Kontingent und Kosten sagen. In der Cloud kennt `get_usage` keines: kein Fehler. */
 function quota(context: Context): Result {
@@ -287,8 +291,11 @@ const batches = <T>(items: readonly T[], size = 50): T[][] =>
 
 /** Der Stand als JSON; vom Prozess, was die Seite sagt, ohne ihre festen Beschriftungen. */
 function asJson(state: ReturnType<typeof overview>, process: Process | undefined): string {
-  const { text: _, ...view } = process ? viewOf(process) : { text: undefined }
-  return JSON.stringify({ ...state, ...(process && { process: view }) }, null, 2)
+  const said = process && viewOf(process)
+  const { text: _, ...view } = said ?? { text: undefined }
+  const { status, questions: _questions, ...brief } = briefOf(state, said, TEXT.page)
+  const summary = { ...state.summary, status, brief }
+  return JSON.stringify({ ...state, summary, ...(process && { process: view }) }, null, 2)
 }
 
 const COMMANDS: Readonly<Record<string, Command>> = {

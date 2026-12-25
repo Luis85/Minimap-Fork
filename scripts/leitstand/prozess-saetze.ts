@@ -29,6 +29,8 @@ export interface Station {
   /** Von `count` die, die nach einem Urteil in der Behebung sind; nur bei „gebaut“. */
   fixing: number
   notes: string[]
+  /** Die Zeile zu denen in der Behebung; die Seite setzt das hohle Kästchen davor. */
+  hollow?: string | undefined
   neck: boolean
   /** Fehlt, wo nichts zu beurteilen ist. */
   word?: Word | undefined
@@ -50,6 +52,8 @@ interface StageRow {
   longest: string
   dwell: string
   moved: string
+  /** Leer, wo nichts wartet. */
+  word: string
 }
 
 export interface ProcessView {
@@ -59,12 +63,21 @@ export interface ProcessView {
   title: string
   sentence: string
   /** Der Engpass mit Namen und danach, was dort liegt und was hilft; ohne Engpass nur `text`. */
-  neck: { name: string; text: string }
+  neck: { name: string; text: string; chip: string }
+  /** Für die Kurzfassung: ein Satz zum Ganzen und, wenn es woanders als beim Nutzer hakt, was dort liegt. */
+  brief: { runs: string; jam?: string | undefined }
+  /** Der Zeitraum hinter „dazu“ und „weg“. */
+  period?: string | undefined
   stations: Station[]
   loop: string
   /** Die Wartestelle des Nutzers. */
-  user: MetricLine & { count: number; neck: boolean; /** Kennung der ältesten Frage. */ question?: string | undefined }
-  /** Die offenen Kennzahlen; mit der des Nutzers höchstens sechs. */
+  user: MetricLine & {
+    count: number
+    neck: boolean
+    /** Kennungen der Fragen, die etwas aufhalten, die älteste zuerst. */
+    questions: string[]
+  }
+  /** Die offenen Kennzahlen, was stockt oder steht zuerst; mit der des Nutzers höchstens sechs. */
   metrics: MetricLine[]
   /** Eingeklappt. */
   more: MetricLine[]
@@ -188,8 +201,8 @@ const WAITS_IN: Record<Stage, readonly ('build' | 'review' | 'fix' | 'release' |
 }
 
 /** Was in „gebaut“ liegt, nach dem, worauf es wartet. */
-const splitOf = (process: Process, t: Phrases): string[] =>
-  (['review', 'fix'] as const).flatMap((id) => {
+const splitOf = (process: Process, t: Phrases, ids: readonly ('review' | 'fix')[] = ['review', 'fix']): string[] =>
+  ids.flatMap((id) => {
     const spot = process.waits[id]
     return spot.waiting.length ? [[t.split[id](spot.waiting.length), ...longest(spot, process, t)].join(', ')] : []
   })
@@ -200,10 +213,14 @@ function notesAt(stage: Stage, spot: Spot, process: Process, t: Phrases): string
   return WAITS_IN[stage].length ? [...longest(spot, process, t), ...moved] : moved
 }
 
+/** Das schlechteste Wort unter dem, worauf in einer Stufe gewartet wird. */
+const wordAt = (stage: Stage, { metrics }: Process): Word =>
+  worst(metrics.filter(({ id }) => WAITS_IN[stage].some((one) => one === id)).map(({ word }) => word))
+
 function stationsOf(process: Process, t: Phrases): Station[] {
-  const { stages, waits, metrics, bottleneck } = process
-  const slowed = (ids: readonly MetricId[]): Word | undefined => {
-    const word = worst(metrics.filter(({ id }) => ids.includes(id)).map((one) => one.word))
+  const { stages, waits, bottleneck } = process
+  const slowed = (stage: Stage): Word | undefined => {
+    const word = wordAt(stage, process)
     return word === 'stockt' || word === 'steht' ? word : undefined
   }
   return stages.map(({ stage, spot }) => ({
@@ -211,8 +228,9 @@ function stationsOf(process: Process, t: Phrases): Station[] {
     count: spot.waiting.length,
     fixing: stage === 'gebaut' ? waits.fix.waiting.length : 0,
     notes: notesAt(stage, spot, process, t),
+    hollow: stage === 'gebaut' ? splitOf(process, t, ['fix'])[0] : undefined,
     neck: bottleneck.kind === 'found' && WAITS_IN[stage].some((id) => id === bottleneck.at),
-    word: slowed(WAITS_IN[stage])
+    word: slowed(stage)
   }))
 }
 
@@ -231,29 +249,48 @@ function rowsOf(process: Process, t: Phrases): StageRow[] {
           ? `${nameIn(process.names.packages, oldest.id)}, ${waitedFor(oldest, process.now)}`
           : '–',
       dwell: [...dwell, ...unknown].join('; '),
-      moved: `${spot.entered} / ${spot.left}`
+      moved: `${spot.entered} / ${spot.left}`,
+      word: oldest && WAITS_IN[stage].length ? wordAt(stage, process) : '–'
     }
   })
 }
 
 function neckOf({ bottleneck, names, now }: Process, t: Phrases): ProcessView['neck'] {
-  if (bottleneck.kind === 'none') return { name: '', text: t.neck.none }
-  if (bottleneck.kind === 'few-data') return { name: '', text: t.neck.fewData }
+  if (bottleneck.kind === 'none') return { name: '', text: t.neck.none, chip: '' }
+  if (bottleneck.kind === 'few-data') return { name: '', text: t.neck.fewData, chip: '' }
   const { at, count, oldest } = bottleneck
   const { name, what, solve, who } = t.help[at]
   const title = nameIn(at === 'user' ? names.questions : names.packages, oldest.id)
-  const text = [what(count, title, dative(waitedFor(oldest, now))), solve(title), t.neck.turn(who)].join(' ')
-  return { name: t.neck.found(name), text }
+  const text = [
+    t.neck.longest(what(count), dative(waitedFor(oldest, now)), title),
+    solve(title),
+    t.neck.turn(who)
+  ].join(' ')
+  return { name: t.neck.found(name), text, chip: t.neck.chip(name) }
+}
+
+/** Was beim Nutzer liegt, steht oben in seinem eigenen Feld und darum nicht noch einmal unter „Wo es hakt“. */
+function briefOf({ bottleneck, health, now }: Process, lines: readonly MetricLine[], t: Phrases): ProcessView['brief'] {
+  const { word, because } = health
+  if (bottleneck.kind === 'found') {
+    const { at, count, oldest } = bottleneck
+    const { place, what } = t.help[at]
+    const jam = at === 'user' ? undefined : t.brief.jam(count, what(count), waitedFor(oldest, now))
+    return { runs: t.brief.runs(word, place), jam }
+  }
+  const held = lines.filter(({ id }) => id !== 'user' && because.includes(id)).map(({ label }) => label)
+  return { runs: t.brief.runs(word, ''), jam: held.length ? t.brief.holds(word, held) : undefined }
 }
 
 function healthSentence(process: Process, lines: readonly MetricLine[], t: Phrases): string {
-  const { health, paused, departments, now, last = now } = process
+  const { health, bottleneck, paused, departments, now, last = now } = process
   const { word, because, open, doubt, silent } = health
   const of = (ids: readonly MetricId[]): MetricLine[] => lines.filter(({ id }) => ids.includes(id))
   const holds = of(because).map(({ label }) => label)
   const unread = departments.flatMap((one) => (one.kind === 'unreadable' ? [one.title] : []))
   const isPartly = [open, silent, unread].some(({ length }) => length)
-  const fine = isPartly ? t.health.soFar : t.health.fine
+  const calm = isPartly ? t.health.soFar : t.health.fine
+  const fine = bottleneck.kind === 'found' ? t.health.but(t.help[bottleneck.at].place, isPartly) : calm
   const unknown = { idle: t.health.idle, quiet: t.health.quiet(dative(duration(now - last))) }
   const main = word === 'läuft' ? fine : doubt ? unknown[doubt] : t.health.none
   return [
@@ -284,16 +321,23 @@ function definitionsOf(process: Process, t: Phrases): ProcessView['definitions']
   }))
 }
 
-function notesOf({ gaps, start, moments, ignoredLimits, now }: Process, t: Phrases): string[] {
-  const isShort = start !== undefined && now - start < RULES.windowHours * HOUR
+function periodOf({ start, now }: Process, t: Phrases): string | undefined {
+  if (start === undefined) return undefined
+  return t.window(now - start < RULES.windowHours * HOUR ? moment(start) : undefined)
+}
+
+function notesOf({ gaps, start, moments, ignoredLimits }: Process, t: Phrases): string[] {
   return [
     ...gaps.map(gapText),
-    ...(start === undefined ? [] : [t.window(isShort ? moment(start) : undefined), t.source(moments, moment(start))]),
+    ...(start === undefined ? [] : [t.source(moments, moment(start))]),
     ...(ignoredLimits.length ? [t.ignoredLimits(ignoredLimits)] : [])
   ]
 }
 
 const OPEN: readonly MetricId[] = ['review', 'severe', 'rework', 'lead', 'departments']
+/** Sie stehen schon beim Weg der Pakete und in der Tabelle je Stufe. */
+const IN_STAGES: readonly MetricId[] = ['build', 'fix', 'release', 'transfer']
+const URGENCY: Record<Word, number> = { steht: 0, stockt: 1, läuft: 2, 'noch keine Aussage': 3 }
 
 /** Die Ansicht des Prozesses; mit `print` in den Worten des Berichts. */
 export function viewOf(process: Process, { print = false } = {}): ProcessView {
@@ -308,23 +352,27 @@ export function viewOf(process: Process, { print = false } = {}): ProcessView {
   const [first, ...others] = process.metrics
   const user = lineOf(first)
   const lines = others.map(lineOf)
-  const { health, bottleneck, waits, rework } = process
+  const { health, bottleneck, waits, rework, lead } = process
+  // Eine Kennzahl ohne einen einzigen Wert sagt vorn nichts.
+  const isOpen = ({ id }: MetricLine): boolean => OPEN.includes(id) && (id !== 'lead' || lead.checked.values.length > 0)
   return {
     text: t,
     word: health.word,
     title: WORDS[health.word],
     sentence: healthSentence(process, [user, ...lines], t),
     neck: neckOf(process, t),
+    brief: briefOf(process, [user, ...lines], t),
+    period: periodOf(process, t),
     stations: stationsOf(process, t),
     loop: t.loop(rework.held),
     user: {
       ...user,
       count: waits.user.waiting.length,
       neck: bottleneck.kind === 'found' && bottleneck.at === 'user',
-      question: waits.user.waiting[0]?.id
+      questions: waits.user.waiting.map(({ id }) => id)
     },
-    metrics: lines.filter(({ id }) => OPEN.includes(id)),
-    more: lines.filter(({ id }) => !OPEN.includes(id)),
+    metrics: lines.filter(isOpen).toSorted((a, b) => URGENCY[a.word] - URGENCY[b.word]),
+    more: lines.filter((one) => !isOpen(one) && !IN_STAGES.includes(one.id)),
     rows: rowsOf(process, t),
     notes: notesOf(process, t),
     definitions: definitionsOf(process, t)
@@ -346,6 +394,7 @@ export function processLines(view: ProcessView): string[] {
       [`- ${count} ${stage}`, ...notes, ...(word ? [word] : []), ...(neck ? [t.neck.mark] : [])].join(', ')
     ),
     `- ${view.loop}`,
+    ...(view.period ? [view.period] : []),
     line(user),
     ...view.metrics.map(line),
     ...view.more.map(line),

@@ -11,7 +11,7 @@ Der Skill `factory` nutzt es für seine Läufe. Es geht auch ohne ihn.
 | Inhalt | `lauf.json`, dazu je Fachbereich höchstens eine Datei auf seinem Branch. Felder: [run-files.md](../../.claude/skills/factory/run-files.md), Schemas: `scripts/leitstand/schema.ts` |
 | Beschriftungen | nur `scripts/leitstand/beschriftung.ts` |
 | Lesen und Schreiben | `dateien.ts`, `git.ts`, `json.ts` |
-| Rechnen | `rechnen.ts` (Stufen, Fortschritt, Warnungen), `befunde.ts` (offene Befunde und Widersprüche), `fragen.ts` (Fragen und ihre Kennungen), `vereinen.ts` (Teile aus mehreren Dateien), `feldnamen.ts` (falsch benannte Felder), `zaehlen.ts` (Zahlen aus Tickets), `eintragen.ts` (schreibt sie nach `lauf.json`), `kurzfassung.ts` (Sätze mit Zahlen), `zahlen.ts` (Schreibweise und Reihenfolge) |
+| Rechnen | `rechnen.ts` (Stufen, Fortschritt, Warnungen), `befunde.ts` (offene Befunde und Widersprüche), `fragen.ts` mit `fragen-worte.ts` (Fragen und ihre Kennungen), `vereinen.ts` (Teile aus mehreren Dateien), `feldnamen.ts` (falsch benannte Felder), `zaehlen.ts` (Zahlen aus Tickets), `eintragen.ts` (schreibt sie nach `lauf.json`), `kurzfassung.ts` (Sätze mit Zahlen), `kurzfassung-sicht.ts` (die drei Felder oben), `pflege.ts` (Hinweise zu den Sätzen), `zahlen.ts` (Schreibweise und Reihenfolge) |
 | Kontingent | `kontingent-lesen.ts` (Exporte), `kontingent.ts` (Schema, Verdichten), `kontingent-eintragen.ts`, `prognose.ts` (Rechnung), `kontingent-text.ts` (Sätze), `kontingent-sicht.ts` und `kontingent-seite.ts` (Anzeige) |
 | Prozess | `verlauf-git.ts` und `verlauf.ts` (Schnappschüsse aus Git), `prozess.ts` mit `prozess-spuren.ts` und `prozess-zustaende.ts` (Rechnung), `prozess-schwellen.ts` (die eine Tabelle der Schwellen), `prozess-gesundheit.ts` und `prozess-engpass.ts`, `prozess-worte.ts` und `prozess-saetze.ts` (Sätze), `prozess-seite.ts` und `prozess-stil.ts` (Anzeige) |
 | Ändern | `aendern.ts` (eine Tabelle der Felder je Befehl), `antworten.ts` (Klicks des Nutzers) |
@@ -94,19 +94,20 @@ Die Antworten speicherst du unverändert als Dateien außerhalb des Repositorys.
 
 ## Prozess und Gesundheit
 
-Unter der Kurzfassung zeigt der Block „Prozess“, wie Arbeit fließt: ein Wort für das Ganze, der eine Engpass und wer am Zug ist, der Weg der Pakete durch die sechs Stufen mit der Schleife zurück in die Behebung, dann fünf Kennzahlen; der Rest und alle Definitionen sind eingeklappt, im PDF offen. `zeigen` und `bauen` rechnen ihn, niemand pflegt ihn. Ohne Pakete fehlt er.
+Unter der Kurzfassung zeigt der Block „Prozess“, wie Arbeit fließt: ein Wort für das Ganze, der eine Engpass und wer am Zug ist, der Weg der Pakete durch die sechs Stufen mit der Schleife zurück in die Behebung, dann höchstens fünf Kennzahlen, was stockt oder steht zuerst; der Rest und alle Definitionen sind eingeklappt, im PDF stehen sie am Ende. `zeigen` und `bauen` rechnen ihn, niemand pflegt ihn. Ohne Pakete fehlt er.
 
 Grundlage ist die Git-Geschichte: Jeder Commit von `lauf.json` auf dem Branch, der hier ausgecheckt ist, und jeder Commit der Dateien der Fachbereiche ist ein Schnappschuss. Wer selten eincheckt, bekommt gröbere Zeiten; vorher `git fetch`. Was schon vor dem ersten Schnappschuss so war, heißt „mindestens“. Fehlt ein Branch, ist der Klon flach oder ein Stand nicht zu lesen, steht das als Satz darunter.
 
 | Kennzahl | Was sie misst |
 | --- | --- |
-| Warten auf dich | Fragen, die etwas aufhalten, und wie lange die älteste wartet; gelb nur, solange eine wartet |
+| Warten auf dich | Fragen, die etwas aufhalten, und wie lange die älteste wartet; gelb erst, wenn es stockt oder steht |
 | Warten auf das Review | gelieferte Pakete ohne Urteil zu ihrem Commit, gegen `maxUnreviewed` und nach Zeit |
 | Alter schwerer Befunde | wie lange der älteste offene P0 und P1 offen ist, nicht wie viele es sind |
 | Nacharbeit | Runden je Paket. Das Wort zählt nur Runden wegen eines Befunds oder Urteils; neue Stände nach bestandener Prüfung stehen als Zahl daneben |
 | Im Bau bis geprüft, bis freigegeben | Median und Spanne; unter drei Paketen nur die Werte |
 | Fachbereiche | Alter der letzten Meldung gegen `staleHours`; ohne eigene Datei „meldet nicht selbst“ |
-| Im Bau, In Behebung, Freigabe, Übertragung, Alle Befunde | was dort liegt und am längsten wartet |
+| Im Bau, In Behebung, Freigabe, Übertragung | was dort liegt und am längsten wartet; steht beim Weg der Pakete und in der Tabelle je Stufe |
+| Alle Befunde | wie viele offen, in Arbeit, geliefert und erledigt sind |
 
 - **Worte:** „läuft“, „stockt“, „steht“ nach festen Schwellen, ohne genug Daten „noch keine Aussage“. Das Ganze ist das schlechteste Wort unter dem, was Arbeit aufhält: Antworten, Prüfung, schwere Befunde, Bau, Behebung, Freigabe, Übertragung.
 - **Schwellen** stehen mit Grund in `prozess-schwellen.ts` und auf der Seite. Je Vorhaben ändert sie `vorhaben --schwellen '{"review":{"slow":3,"stop":10}}'` (`processLimits`): ab `slow` stockt es, ab `stop` steht es, in Stunden, bei `rework` in Runden, bei `load` und `departments` als Vielfaches von `maxUnreviewed` und `staleHours`. Namen: `user`, `review`, `load`, `p0`, `p1`, `rework`, `lead`, `released`, `departments`, `build`, `fix`, `release`, `transfer`, `recheck`.
@@ -115,6 +116,16 @@ Grundlage ist die Git-Geschichte: Jeder Commit von `lauf.json` auf dem Branch, d
 ## Stand zur Freigabe und Übergabe
 
 `cut` nennt den Stand, der zur Freigabe ansteht: `{ "milestone": "M1", "commit": "…", "state": "wartet auf die CI" }`, ohne `commit`, solange er nicht feststeht. Die Seite zeigt ihn als „Stand zur Freigabe“, je Meilenstein einmal; nennen ihn mehrere Dateien, gilt je Feld die spätere. `handover` ist die Übergabe an die nächste Sitzung, höchstens zehn Zeilen; sie erscheint nirgends. Beide stehen in der Datei eines Fachbereichs oder in `lauf.json`: `vorhaben` und `fachbereich` nehmen sie als `--freigabestand` und `--uebergabe`.
+
+## Kurzfassung
+
+Die drei Felder oben sind immer vollständig: Was weiter unten auf den Nutzer wartet oder den Prozess aufhält, rechnet das Werkzeug nach oben.
+
+- **Wo du eingreifen musst:** höchstens vier Fragen, zuerst die ältesten, die etwas aufhalten, dann die Tickets für den Nutzer (`yours`) und die belegten, noch nicht übertragenen Tickets, die auf seine Abnahme warten. Beginnt `blocks` mit „nichts“, hält die Frage nichts auf und zählt auch im Prozess nicht. Fehlt `short`, steht dort der gekürzte Fragesatz.
+- **Wo es hakt:** deine Sätze, ein knappes Kontingent und der Engpass, außer er liegt beim Nutzer.
+- **Zustand im Kopf:** „Braucht dich“, wenn eine Frage oder ein Ticket für den Nutzer etwas aufhält, sonst „Angehalten“, sonst „Hakt“, sobald unter „Wo es hakt“ etwas steht, sonst „Läuft“.
+
+`pruefen` und `bauen` nennen, was die Sätze schwer lesbar macht: Anrede in Sätzen, die auch im Bericht stehen, Branchnamen im Stand zur Freigabe, Pakete ohne Titel und lange Fragen ohne `short`. Hinweise, die nur die Pflege der Laufdateien betreffen, stehen auf der Seite eingeklappt in einer Zeile.
 
 ## Sätze mit Zahlen
 
@@ -130,4 +141,4 @@ Fortschritt, Übertragenes und Kontingent schreibt das Werkzeug selbst an den An
 
 ## PDF im Bericht
 
-`leitstand.pdf` ist dieselbe Seite auf A4, ohne Knöpfe, ohne Anrede und ohne Hinweise an den, der den Leitstand pflegt, mit Ziel, Stand und Seitenzahlen. Es hängt sich an eine Mail oder einen Bericht wie jede Datei; aus dem Artefakt lädt der Nutzer es mit „Als PDF laden“. Die Sätze darin stammen aus `lauf.json`. Schreib sie darum so, dass sie auch jemand versteht, der das Vorhaben nicht kennt.
+`leitstand.pdf` ist dieselbe Seite auf A4, ohne Knöpfe, ohne Anrede und ohne Hinweise an den, der den Leitstand pflegt, mit Ziel, Stand und Seitenzahlen; was die Seite einklappt, steht offen da, Zahlen je Stufe und Rechenwege am Ende. Es hängt sich an eine Mail oder einen Bericht wie jede Datei; aus dem Artefakt lädt der Nutzer es mit „Als PDF laden“. Die Sätze darin stammen aus `lauf.json`. Schreib sie darum so, dass sie auch jemand versteht, der das Vorhaben nicht kennt.

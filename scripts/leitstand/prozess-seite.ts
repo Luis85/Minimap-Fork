@@ -3,7 +3,7 @@
  * in die Behebung, dann die Kennzahlen. Zeichen und Kästchen wiederholen nur, was daneben als Text steht; ein
  * Vorleseprogramm überspringt sie. Alle Werte stammen aus fremden Dateien und werden maskiert.
  */
-import { each, esc } from './html.ts'
+import { each, esc, paragraph } from './html.ts'
 import type { MetricLine, ProcessView, Station } from './prozess-saetze.ts'
 import type { Word } from './prozess-schwellen.ts'
 
@@ -32,10 +32,10 @@ function dots({ count, fixing }: Station): string {
 const ARROW = '<svg class="next" viewBox="0 0 22 14" aria-hidden="true"><path d="M3 7h15M12 2l6 5-6 5"/></svg>'
 
 function station(one: Station, isLast: boolean, view: ProcessView): string {
-  const { text: t } = view
   const classes = ['station', one.neck ? 'tight' : '', one.count ? '' : 'void'].filter(Boolean).join(' ')
-  const chip = one.neck ? `<strong class="chip">${shape('neck')}${esc(t.neck.mark)}</strong>` : ''
-  return `<li class="${classes}"><h3>${esc(one.stage)}</h3><b>${one.count}</b>${dots(one)}${chip}${one.word ? word(one.word) : ''}${each(one.notes, (note) => `<span>${esc(note)}</span>`)}${isLast ? '' : ARROW}</li>`
+  const chip = one.neck ? `<strong class="chip">${shape('neck')}${esc(view.neck.chip)}</strong>` : ''
+  const note = (said: string): string => `<span>${said === one.hollow ? '<i class="f"></i>' : ''}${esc(said)}</span>`
+  return `<li class="${classes}"><h3>${esc(one.stage)}</h3><b>${one.count}</b>${dots(one)}${chip}${one.word ? word(one.word) : ''}${each(one.notes, note)}${isLast ? '' : ARROW}</li>`
 }
 
 /** Die Schleife hängt unter „gebaut“ und „geprüft“; im schmalen Fenster steht sie zwischen beiden. */
@@ -48,15 +48,18 @@ function flow(view: ProcessView): string {
   return `<ol class="flow" aria-label="${esc(view.text.flow)}">${each(
     view.stations,
     (one) => station(one, one === last, view) + (one.stage === LOOP_AFTER ? loop(view) : '')
-  )}</ol>`
+  )}</ol>${paragraph(view.period, 'note')}`
 }
 
-function user({ user: one, text: t }: ProcessView): string {
-  const chip = one.neck ? ` <strong class="chip">${shape('neck')}${esc(t.neck.mark)}</strong>` : ''
-  const value = one.question ? `<a href="#frage-${esc(one.question)}">${esc(one.value)}</a>` : esc(one.value)
+function user({ user: one, neck }: ProcessView): string {
+  const chip = one.neck ? ` <strong class="chip">${shape('neck')}${esc(neck.chip)}</strong>` : ''
+  const [oldest] = one.questions
+  // Gelb steht für den Nutzer schon oben; hier erst, wenn er zu lange gebraucht wird.
+  const late = one.word === 'stockt' || one.word === 'steht'
+  const value = oldest ? `<a href="#frage-${esc(oldest)}">${esc(one.value)}</a>` : esc(one.value)
   const label = one.count ? `<strong>${esc(one.label)}:</strong> ` : ''
   const details = one.details.length ? `<small>${esc(one.details.join('; '))}</small>` : ''
-  return `<div class="turn${one.count ? ' you' : ''}"><span>${label}${value}${chip}</span>${word(one.word, one.doubt)}${details}</div>`
+  return `<div class="turn${late ? ' you' : ''}"><span>${label}${value}${chip}</span>${word(one.word, one.doubt)}${details}</div>`
 }
 
 const row = ({ label, value, details, word: which, doubt }: MetricLine): string =>
@@ -64,13 +67,23 @@ const row = ({ label, value, details, word: which, doubt }: MetricLine): string 
 const rows = (lines: readonly MetricLine[]): string => `<dl class="rows">${each(lines, row)}</dl>`
 
 function table({ rows: stages, text: { table: t } }: ProcessView): string {
-  const head = each([t.stage, t.count, t.longest, t.dwell, t.moved], (one) => `<th scope="col">${esc(one)}</th>`)
+  const head = each(
+    [t.stage, t.count, t.longest, t.dwell, t.moved, t.word],
+    (one) => `<th scope="col">${esc(one)}</th>`
+  )
+  const cellsOf = (one: ProcessView['rows'][number]): [label: string, cell: string | number][] => [
+    [t.count, one.count],
+    [t.longest, one.longest],
+    [t.dwell, one.dwell],
+    [t.moved, one.moved],
+    [t.word, one.word]
+  ]
   const body = each(
     stages,
     (one) =>
-      `<tr><th scope="row">${esc(one.stage)}</th>${each([one.count, one.longest, one.dwell, one.moved], (cell) => `<td>${esc(cell)}</td>`)}</tr>`
+      `<tr><th scope="row">${esc(one.stage)}</th>${each(cellsOf(one), ([label, cell]) => `<td data-label="${esc(label)}">${esc(cell)}</td>`)}</tr>`
   )
-  return `<div class="wide" tabindex="0" role="region" aria-label="${esc(t.label)}"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`
+  return `<div class="wide" role="region" aria-label="${esc(t.label)}"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>${paragraph(t.note, 'note')}`
 }
 
 function rest(view: ProcessView): string {
@@ -79,13 +92,17 @@ function rest(view: ProcessView): string {
   return `${table(view)}${rows(view.more)}<h4>${esc(t.definitions)}</h4><p class="note">${esc(t.healthRule)}</p><p class="note">${esc(t.neckRule)}</p><dl class="means">${means}</dl>`
 }
 
-/** Der Block „Prozess“. `print` ist die Fassung für das PDF: Dort ist nichts eingeklappt. */
+/** Was im PDF am Ende steht: Zahlen je Stufe, übrige Kennzahlen und alle Regeln. */
+export const processAppendix = (view: ProcessView): string =>
+  `<div class="appendix"><h2>${esc(view.text.appendix)}</h2><section class="process">${rest(view)}</section></div>`
+
+/** Der Block „Prozess“. `print` ist die Fassung für das PDF: Die Einzelheiten stehen dort am Ende (`processAppendix`). */
 export function processHtml(view: ProcessView, { print = false } = {}): string {
   const { text: t, title, sentence, neck } = view
   const more = print
-    ? `<h4>${esc(t.table.label)}</h4>${rest(view)}`
+    ? paragraph(t.inAppendix, 'note')
     : `<details><summary>${esc(t.more)}</summary>${rest(view)}</details>`
-  return `<h2>${esc(t.title)}</h2><section class="process"><p class="health">${shape(view.word)}<strong>${esc(title)}.</strong> ${esc(sentence)}</p><p class="neck">${neck.name && `<strong>${esc(neck.name)}</strong> `}${esc(neck.text)}</p>
+  return `<h2>${esc(t.title)}</h2><section class="process" id="prozess"><p class="health">${shape(view.word)}<strong>${esc(title)}.</strong> ${esc(sentence)}</p><p class="neck">${neck.name && `<strong>${esc(neck.name)}</strong> `}${esc(neck.text)}</p>
 ${flow(view)}
 ${user(view)}
 ${rows(view.metrics)}${more}

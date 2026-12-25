@@ -37,7 +37,7 @@ describe('Der Block „Prozess“', () => {
     const { root, call } = watched({ strands: [{ title: 'S', total: 2 }] })
     await call(['bauen', 'seite', '--jetzt', '2026-01-05T12:00:00Z'])
     const html = plain(page(root))
-    const places = ['Wo du eingreifen musst</h3>', '<h2>Prozess</h2>', '<h2>Das ganze Vorhaben</h2>'].map((one) =>
+    const places = ['Wo du eingreifen musst</h2>', '<h2>Prozess</h2>', '<h2>Das ganze Vorhaben</h2>'].map((one) =>
       html.indexOf(one)
     )
     expect(places).toEqual(places.toSorted((a, b) => a - b))
@@ -50,7 +50,7 @@ describe('Der Block „Prozess“', () => {
   it('springt von der wartenden Frage zu ihrer Stelle auf derselben Seite', async () => {
     const { root, call } = watched()
     await call(['bauen', 'seite'])
-    const id = /class="turn you">.*?href="#([^"]+)"/u.exec(page(root))?.[1]
+    const id = /class="turn">.*?href="#([^"]+)"/u.exec(page(root))?.[1]
     expect(id).toMatch(/^frage-bon-/u)
     expect(page(root)).toContain(`<article class="ask" id="${id}"`)
   }, 30_000)

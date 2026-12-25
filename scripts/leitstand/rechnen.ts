@@ -3,7 +3,7 @@ import { maskText } from '../../src/shared/util/mask-secrets.ts'
 import { findingsOf, findingWarnings, holding, severe } from './befunde.ts'
 import { STAGES, type Stage, type Status, TEXT } from './beschriftung.ts'
 import { misnamedInRun } from './feldnamen.ts'
-import { type QuestionView, questionsOf } from './fragen.ts'
+import { holdsUp, type QuestionView, questionsOf } from './fragen.ts'
 import { costsByDepartment, quotaView, type QuotaView } from './kontingent-sicht.ts'
 import { computedSentences } from './kurzfassung.ts'
 import type { Cut, Department, DepartmentFile, Finding, Pack, Run, Strand } from './schema.ts'
@@ -93,6 +93,8 @@ function packagesOf(
 interface Warning {
   text: string
   printed?: string
+  /** Der Satz für den Bericht sagt nicht, was zu tun ist: Dann steht `text` auch unter den Hinweisen zur Pflege. */
+  isTask?: boolean
 }
 
 /** Wie weit ein Stand-Branch hinter dem Haupt-Branch liegt. */
@@ -149,7 +151,7 @@ const behindWarnings = (behind: readonly Distance[]): Warning[] =>
 function answerWarnings({ relay, borrowed }: Situation['questions']): Warning[] {
   const { relay: tell, borrowed: hint, borrowedPrinted } = TEXT.warnings
   return [
-    ...borrowed.map(({ id, text, from }) => ({ text: hint(id, from), printed: borrowedPrinted(text) })),
+    ...borrowed.map(({ id, text, from }) => ({ text: hint(id, from), printed: borrowedPrinted(text), isTask: true })),
     ...relay.map(({ id, to }) => ({ text: tell(id, to.join(', ')) }))
   ]
 }
@@ -247,11 +249,17 @@ function progressOf(run: Run, departments: readonly Department[]) {
   return { progress: { strands, ...sums(strands) }, lost: read.flatMap(({ own }) => own.lost) }
 }
 
-/** Ein Wort für den Zustand: Wartet etwas nur auf den Nutzer, geht das vor, dann sein Halt. */
-function statusOf({ pace }: Run, questions: readonly QuestionView[], findings: readonly Finding[]): Status {
-  if (questions.some(({ blocks }) => blocks)) return 'Braucht dich'
+/** Ein Wort für den Zustand: Wartet etwas nur auf den Nutzer, geht das vor, dann sein Halt. „Läuft“ heißt, dass nichts hakt. */
+function statusOf(
+  { pace, strands }: Run,
+  questions: readonly QuestionView[],
+  findings: readonly Finding[],
+  stuck: readonly string[]
+): Status {
+  // Ein Ticket für den Nutzer hält Bautickets auf, wie eine Frage.
+  if (questions.some(holdsUp) || strands.some(({ metrics }) => metrics?.yours)) return 'Braucht dich'
   if (pace === 'anhalten') return 'Angehalten'
-  return findings.some(({ severity }) => severity === 'P0') ? 'Hakt' : 'Läuft'
+  return stuck.length || findings.some(({ severity }) => severity === 'P0') ? 'Hakt' : 'Läuft'
 }
 
 /** Was der Art-Director unter „Wo es hakt“ schreibt. Schweigt er, stehen dort die schweren Befunde, die schwersten zuerst. */
@@ -291,13 +299,14 @@ function summaryOf(
   }
 ) {
   const { headline, where = [], updated } = run.summary ?? {}
+  const stuck = [...stuckOf(run, findings), ...quota.stuck.page]
   return {
     headline: headline || run.goal || run.title,
     where: [...computedSentences(progress, quota.brief), ...where],
-    stuck: [...stuckOf(run, findings), ...quota.stuck.page],
+    stuck,
     /** Dasselbe für den Bericht, ohne Anrede. */
     stuckPrinted: [...stuckOf(run, findings), ...quota.stuck.print],
-    status: statusOf(run, questions, findings),
+    status: statusOf(run, questions, findings, stuck),
     /** Nur wenn sie zu alt ist: von wann die Sätze stammen. */
     outdated: isStale(run, updated, now) ? (updated ?? '') : ''
   }
@@ -348,7 +357,9 @@ export function overview(run: Run, departments: readonly Department[], { now, be
     findings,
     warnings: warnings.map(({ text }) => text),
     /** Was davon auch jemanden angeht, der nur den Bericht liest. */
-    warningsPrinted: warnings.flatMap(({ printed }) => printed ?? [])
+    warningsPrinted: warnings.flatMap(({ printed }) => printed ?? []),
+    /** Was nur angeht, wer die Laufdateien pflegt. */
+    upkeep: warnings.flatMap(({ text, printed, isTask }) => (printed && !isTask ? [] : text))
   })
 }
 export type Overview = ReturnType<typeof overview>

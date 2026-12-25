@@ -98,7 +98,10 @@ export function gapText(gap: Gap): string {
 interface Help {
   /** Wie der Engpass heißt. */
   name: string
-  what: (count: number, title: string, since: string) => string
+  /** Wo es sich staut, hinter „staut es sich“. */
+  place: string
+  /** Was dort liegt; wie lange, steht dahinter. */
+  what: (count: number) => string
   /** Was ihn löst. */
   solve: (title: string) => string
   who: string
@@ -107,42 +110,43 @@ interface Help {
 const HELP: Record<BottleneckId, Help> = {
   build: {
     name: 'im Bau',
-    what: (n, title, since) => `${many(n, 'Paket ist', 'Pakete sind')} im Bau, seit ${since} am längsten „${title}“.`,
+    place: 'im Bau',
+    what: (n) => `${many(n, 'Paket ist', 'Pakete sind')} im Bau`,
     solve: () => 'Nichts Neues beginnen, bis das älteste geliefert ist.',
     who: 'wer es baut'
   },
   review: {
     name: 'Prüfung',
-    what: (n, title, since) =>
-      `${many(n, 'geliefertes Paket wartet', 'gelieferte Pakete warten')} auf die Prüfung, seit ${since} am längsten „${title}“.`,
+    place: 'bei der Prüfung',
+    what: (n) => `${many(n, 'geliefertes Paket wartet', 'gelieferte Pakete warten')} auf die Prüfung`,
     solve: () => 'Erst prüfen, dann weiterbauen.',
     who: 'das Review'
   },
   fix: {
     name: 'Behebung',
-    what: (n, title, since) =>
-      `${many(n, 'geprüftes Paket hängt', 'geprüfte Pakete hängen')} an einem Befund, seit ${since} am längsten „${title}“.`,
+    place: 'bei der Behebung',
+    what: (n) => `${many(n, 'geprüftes Paket hängt', 'geprüfte Pakete hängen')} an einem Befund`,
     solve: () => 'Zuerst den Befund am ältesten Paket beheben und es wieder prüfen lassen.',
     who: 'wer den Befund behebt'
   },
   release: {
     name: 'Freigabe',
-    what: (n, title, since) =>
-      `${many(n, 'geprüftes Paket wartet', 'geprüfte Pakete warten')} auf die Freigabe, seit ${since} am längsten „${title}“.`,
+    place: 'bei der Freigabe',
+    what: (n) => `${many(n, 'geprüftes Paket wartet', 'geprüfte Pakete warten')} auf die Freigabe`,
     solve: () => 'Die Urteile zu Produkt, Bedienung und Architektur einholen, zuerst für das älteste.',
     who: 'wer freigibt'
   },
   transfer: {
     name: 'Übertragung',
-    what: (n, title, since) =>
-      `${many(n, 'freigegebenes Paket wartet', 'freigegebene Pakete warten')} auf die Übertragung, seit ${since} am längsten „${title}“.`,
+    place: 'bei der Übertragung',
+    what: (n) => `${many(n, 'freigegebenes Paket wartet', 'freigegebene Pakete warten')} auf die Übertragung`,
     solve: () => 'In den Pull Request übertragen, das älteste zuerst.',
     who: 'wer zusammenführt'
   },
   user: {
     name: 'deine Antworten',
-    what: (n, title, since) =>
-      `${many(n, 'Frage hält', 'Fragen halten')} etwas auf, seit ${since} am längsten „${title}“.`,
+    place: 'bei deinen Antworten',
+    what: (n) => `${many(n, 'Frage hält', 'Fragen halten')} etwas auf`,
     solve: (title) => `Beantworte zuerst „${title}“.`,
     who: 'du'
   }
@@ -200,6 +204,9 @@ const SCREEN = {
     fine: 'Nichts wartet länger, als es soll.',
     /** Solange etwas noch keine Aussage hat. */
     soFar: 'Soweit zu sehen, wartet nichts länger, als es soll.',
+    /** Statt der beiden, wenn es trotzdem einen Engpass gibt. */
+    but: (place: string, isPartly: boolean) =>
+      `${isPartly ? 'Soweit zu sehen, wartet nichts' : 'Nichts wartet'} länger, als es soll, aber ${place} staut es sich.`,
     severe: (all: number, worst: number, since: string) => {
       const worse = worst ? `, davon ${worst} sehr schwer` : ''
       return all === 1
@@ -216,9 +223,21 @@ const SCREEN = {
     open: (what: readonly string[]) => `Noch keine Aussage zu: ${what.join(', ')}.`
   },
   paused: 'Du hast alles angehalten; die Wartezeiten laufen weiter.',
+  /** Der Prozess in einem Satz, für die Kurzfassung. */
+  brief: {
+    runs: (word: Word, place: string) => {
+      if (word === 'noch keine Aussage') return 'Zum Prozess gibt es noch keine Aussage.'
+      const jam = word === 'läuft' ? `, aber ${place} staut es sich` : `, vor allem ${place}`
+      return `Der Prozess ${word}${place && jam}.`
+    },
+    jam: (n: number, what: string, age: string) => `Engpass: ${what}, ${n === 1 ? '' : 'eines '}schon ${age} lang.`,
+    holds: (word: Word, what: readonly string[]) => `Der Prozess ${word}. Es hält auf: ${what.join(', ')}.`
+  },
   neck: {
     mark: 'Engpass',
+    chip: (name: string) => `Engpass: ${name}`,
     found: (name: string) => `Engpass: ${name}.`,
+    longest: (what: string, since: string, title: string) => `${what}, seit ${since} am längsten „${title}“.`,
     turn: (who: string) => `Am Zug: ${who}.`,
     none: 'Kein Engpass: Nirgends staut es sich gerade.',
     fewData: 'Ob es einen Engpass gibt, zeigt sich erst nach längerer Beobachtung.'
@@ -277,12 +296,16 @@ const SCREEN = {
     label: 'Zahlen je Stufe',
     stage: 'Stufe',
     count: 'jetzt',
-    longest: 'am längsten dort',
+    longest: 'am längsten in dieser Stufe',
     dwell: 'Verweildauer',
-    moved: 'dazu / weg'
+    moved: 'dazu / weg',
+    word: 'Zustand',
+    note: 'Die Tabelle zählt die ganze Zeit in einer Stufe, samt Nacharbeit. Oben beim Weg der Pakete zählen Prüfung und Behebung einzeln, jede ab ihrem Beginn.'
   },
   unknownDwell: (n: number) => `${n} mit unbekanntem Beginn`,
   definitions: 'Was die Kennzahlen bedeuten',
+  appendix: 'Prozess: Zahlen je Stufe und was sie bedeuten',
+  inAppendix: 'Zahlen je Stufe, weitere Kennzahlen und was sie bedeuten, stehen am Ende.',
   neckRule: `Engpass ist die Stelle, an der zusammen am längsten gewartet wird, wenn dort seit der Ankunft des Ältesten mehr kam als ging und dieses schon ${hours(RULES.bottleneckHours)} wartet. Im Bau wird gearbeitet; dort zählt nur die Zeit, ab der es stockt. Bei Gleichstand zählt das Älteste, dann die Antworten des Nutzers, dann die Stelle näher am Ende.`,
   healthRule:
     'Das Wort oben ist das schlechteste unter den Kennzahlen, die Arbeit aufhalten: Antworten, Prüfung, schwere Befunde, Bau, Behebung, Freigabe und Übertragung. „Läuft“ steht dort nur, wenn etwas in Arbeit ist und sich in den Laufdateien noch etwas ändert.',
@@ -300,6 +323,7 @@ const PRINT: Phrases = {
     user: {
       ...HELP.user,
       name: 'offene Entscheidungen',
+      place: 'bei den offenen Entscheidungen',
       solve: (title) => `Zuerst entscheiden: „${title}“.`,
       who: 'der Auftraggeber'
     }

@@ -3,6 +3,7 @@
  * gesagt wird, steht nie hier, sondern in seinen Laufdateien.
  */
 
+import { NOTHING } from './fragen-worte.ts'
 import { number, usd } from './zahlen.ts'
 
 /** Die Stufen eines Pakets in ihrer Reihenfolge. */
@@ -51,6 +52,18 @@ const PAGE = {
   stuck: 'Wo es hakt',
   you: 'Wo du eingreifen musst',
   nowhere: 'Gerade nirgends.',
+  moreQuestions: (n: number) => (n === 1 ? 'und eine weitere Frage' : `und ${count(n)} weitere Fragen`),
+  yourTickets: (n: number) => `${tickets(n)} ${n === 1 ? 'braucht' : 'brauchen'} dich`,
+  yourTicketsNote: '; davon hängen Bautickets ab',
+  acceptance: (n: number) => `${tickets(n)} ${n === 1 ? 'wartet' : 'warten'} auf deine Abnahme`,
+  /** Im schmalen Fenster steht das gelbe Feld weit unten; diese Zeile führt gleich dorthin. */
+  waiting: (questions: number, forUser: number) => {
+    const parts = [
+      ...(questions ? [questions === 1 ? '1 Frage' : `${count(questions)} Fragen`] : []),
+      ...(forUser ? [tickets(forUser)] : [])
+    ]
+    return parts.length ? `Wartet auf dich: ${parts.join(' und ')}` : ''
+  },
   whole: 'Das ganze Vorhaben',
   count,
   percent,
@@ -67,6 +80,8 @@ const PAGE = {
   departmentCost: (sum: string) => `Verbrauch zu Listenpreisen: ${sum}`,
   quota: {
     title: 'Kontingent',
+    how: 'So ist das gerechnet',
+    appendix: 'Kontingent: so ist es gerechnet',
     used: 'verbraucht',
     least: 'kommt bis zum Zurücksetzen voraussichtlich dazu',
     most: 'kann noch dazukommen',
@@ -115,9 +130,10 @@ const PAGE = {
   key: { proven: 'belegt', built: 'gebaut, noch in Prüfung', rest: 'kommt noch' },
   keyMore: 'Belegt heißt: Jedes Abnahmekriterium des Tickets hat einen Nachweis.',
   decisions: 'Deine Entscheidungen',
-  noDecisions: 'Gerade wartet nichts auf dich.',
+  decisionsNote: '',
+  noDecisions: 'Gerade ist keine Frage offen.',
   recommendation: 'Empfehlung:',
-  blocks: (what: string) => `Hält auf: ${what}`,
+  blocks: (what: string) => (NOTHING.test(what) ? what.replace(NOTHING, 'Hält nichts auf') : `Hält auf: ${what}`),
   accept: 'Empfehlung annehmen',
   other: 'Anders antworten',
   answer: 'Deine Antwort',
@@ -138,10 +154,19 @@ const PAGE = {
   cutCommit: (commit: string) => `Commit ${commit.slice(0, 9)}`,
   cutOpen: 'Commit noch offen',
   packages: 'Woran gerade gearbeitet wird',
+  untitled: (id: string) => `Ohne Titel (${id})`,
+  freePackages: (n: number, all: number) => {
+    const more = n < all ? 'weitere ' : ''
+    return n === 1 ? `1 ${more && 'weiteres '}Paket ohne Hindernis` : `${n} ${more}Pakete ohne Hindernis`
+  },
   packagesMore: `Ein Paket durchläuft sechs Stufen: ${STAGES.map((stage) => stage + STAGE_MEANS[stage]).join(', ')}.`,
   hold: (what: string) => `Hält: ${what}`,
   departments: 'Fachbereiche',
-  warnings: 'Auffällig'
+  warnings: 'Auffällig',
+  upkeep: (n: number) =>
+    n === 1
+      ? '1 Hinweis zu den Laufdateien, um den sich der Art-Director kümmert'
+      : `${n} Hinweise zu den Laufdateien, um die sich der Art-Director kümmert`
 }
 export type PageText = typeof PAGE
 
@@ -161,6 +186,9 @@ export const TEXT = {
     ...PAGE,
     status: (status: Status) => PRINT_STATUS[status],
     you: 'Was zu entscheiden ist',
+    yourTickets: (n: number) => `${tickets(n)} ${n === 1 ? 'braucht' : 'brauchen'} den Auftraggeber`,
+    acceptance: (n: number) => `${tickets(n)} ${n === 1 ? 'wartet' : 'warten'} auf die Abnahme`,
+    decisionsNote: 'Die Fragen richten sich an den Auftraggeber.',
     nowhere: 'Gerade nichts.',
     proven: 'belegt, warten auf die Abnahme',
     figures: { ...PAGE.figures, yours: (n: number) => `${noun(n)} für den Auftraggeber` },
@@ -178,7 +206,11 @@ export const TEXT = {
     later:
       'Der Art-Director liest es beim nächsten Abgleich. Soll es sofort gelten, schreib im Chat „Leitstand lesen“.',
     notSaved: 'Hier nicht gespeichert. Schreib das im Chat: „{}“',
-    accepted: 'Empfehlung angenommen'
+    accepted: 'Empfehlung angenommen',
+    /** Im gelben Feld, sobald eine Antwort gespeichert ist. */
+    answered: 'Beantwortet, wird beim nächsten Abgleich gelesen',
+    change: 'Antwort ändern',
+    empty: 'Erst etwas schreiben, dann speichern.'
   },
   text: {
     progress: (total: number, built: number, proven: number, delivered: number) =>
@@ -212,6 +244,16 @@ export const TEXT = {
         : 'Im Hauptprojekt ist noch nichts angekommen.',
     byHand: (field: string, said: string) =>
       `Kurzfassung, ${field}: „${said}“ rechnet das Werkzeug selbst, von Hand veraltet es. Sag es ohne Zahl`
+  },
+  /** Was nur `pruefen` und `bauen` sagen, damit die Sätze für jeden verständlich bleiben. */
+  upkeep: {
+    address: (field: string, said: string) =>
+      `${field}: „${said}“ spricht den Leser an, der Satz steht aber auch im Bericht. Sag es ohne Anrede`,
+    noTitle: (id: string) =>
+      `Paket ${id} hat keinen Titel, die Seite zeigt seine Kennung. Setzen mit: paket ${id} --titel "…"`,
+    noShort: (id: string) => `Frage ${id} ist lang und hat keine Kurzform (short) für die Kurzfassung`,
+    branchName: (milestone: string, said: string) =>
+      `Stand zur Freigabe, ${milestone}: „${said}“ klingt nach einem Branch. Sag, was noch fehlt`
   },
   /** Was `kontingent` meldet. */
   quota: {

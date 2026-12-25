@@ -145,7 +145,7 @@ describe('Erledigt ist ein Befund', () => {
       title: 'K',
       summary: { updated },
       departments,
-      packages: both.packages,
+      packages: both.packages.map((one) => ({ ...one, title: 'Kasse' })),
       findings: [lost]
     })
     expect((await call(['zeigen'])).out).toContain('\nHakt.')

@@ -4,7 +4,7 @@
  */
 import { maskText } from '../../src/shared/util/mask-secrets.ts'
 import { STAGES, type Stage } from './beschriftung.ts'
-import { questionId, sameText } from './fragen.ts'
+import { holdsUp, questionId, sameText } from './fragen.ts'
 import { type Overview, overview } from './rechnen.ts'
 import { type Department, type Finding, FINDING_STATES, type Question } from './schema.ts'
 import type { Moment } from './verlauf.ts'
@@ -97,7 +97,7 @@ export function sightsOf(moments: readonly Moment[]): Sight[] {
       findingStates: findingStatesOf([...run.findings, ...files.flatMap((one) => one.findings)], findings),
       questions,
       questionStates: new Map([
-        ...mapped(questions, ({ blocks }): QuestionState => (blocks ? 'blocking' : 'idle')),
+        ...mapped(questions, (one): QuestionState => (holdsUp(one) ? 'blocking' : 'idle')),
         ...answered.map((id) => [id, 'answered'] as const)
       ])
     }

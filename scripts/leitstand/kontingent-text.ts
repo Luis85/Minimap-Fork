@@ -24,8 +24,12 @@ interface QuotaTexts {
   title: string
   figures: string
   forecast: string
+  /** Ob es reicht, in einem Satz. */
+  verdict: string
   basis?: string
   reach?: string
+  /** Wie viele ganze Kontingente die offenen Tickets brauchen. */
+  need?: string
 }
 
 const NB = '\u00A0'
@@ -163,12 +167,14 @@ const leftText = ({ from, to }: { from: number; to?: number }): string => {
   return `${to === undefined ? `mindestens ${number(from)}` : spanned({ from, to })} ${noun}`
 }
 
-function windowsText(windows: Span | undefined, open: number): string {
-  if (!windows || !open) return ''
+function needSentence(reach: Reach): string | undefined {
+  if ('reason' in reach) return undefined
+  const { windows, open } = reach
+  if (!windows || !open) return undefined
   const whom = open === 1 ? 'das eine offene Ticket' : `die ${number(open)} offenen Tickets`
   const amount = windows.from > 0 ? spanned(windows, 1) : `höchstens ${number(windows.to, 1)}`
-  const noun = !windows.from && windows.to === 1 ? 'volles Fenster' : 'volle Fenster'
-  return ` Für ${whom} braucht es ${amount} ${noun}.`
+  const noun = !windows.from && windows.to === 1 ? 'volles Kontingent' : 'volle Kontingente'
+  return `Für ${whom} braucht es grob ${amount} ${noun}.`
 }
 
 function reachSentence(reach: Reach): string | undefined {
@@ -176,19 +182,31 @@ function reachSentence(reach: Reach): string | undefined {
     if (reach.reason !== 'few-tickets') return undefined
     return `Wie viele Tickets der Rest trägt, lässt sich ab ${FEWEST_TICKETS} gebauten Tickets im gemessenen Zeitraum schätzen, bisher sind es ${reach.built}.`
   }
-  return `Grobe Schätzung aus ${number(reach.built)} gebauten Tickets: ${spanned(reach.perTicket, 1)} Prozentpunkte je Ticket, samt allem, was sonst auf dem Konto lief. Bei gleichem Verbrauch trägt der Rest noch ${leftText(reach.left)}.${windowsText(reach.windows, reach.open ?? 0)}`
+  return `Grobe Schätzung aus ${number(reach.built)} gebauten Tickets: ${spanned(reach.perTicket, 1)} Prozentpunkte je Ticket, samt allem, was sonst auf dem Konto lief. Bei gleichem Verbrauch trägt der Rest noch ${leftText(reach.left)}.`
 }
+
+const VERDICTS = {
+  lasts: 'Reicht voraussichtlich bis zum Zurücksetzen.',
+  'may-run-out': 'Kann vor dem Zurücksetzen knapp werden.',
+  'runs-out': 'Reicht voraussichtlich nicht bis zum Zurücksetzen.',
+  empty: 'Es ist nichts mehr übrig.'
+}
+const verdictOf = (forecast: Forecast): string =>
+  'reason' in forecast ? 'Ob es reicht, ist noch nicht zu sagen.' : VERDICTS[forecast.outcome]
 
 /** Die Sätze eines Fensters, alle ohne Anrede. */
 export function quotaTexts(state: QuotaState, now: number): QuotaTexts {
   const basis = basisSentence(state, now)
   const reach = reachSentence(state.reach)
+  const need = needSentence(state.reach)
   return {
     title: titleOf(state),
     figures: figuresOf(state, now),
     forecast: forecastSentence(state, now),
+    verdict: verdictOf(state.forecast),
     ...(basis && { basis }),
-    ...(reach && { reach })
+    ...(reach && { reach }),
+    ...(need && { need })
   }
 }
 
@@ -236,7 +254,7 @@ function briefly(state: QuotaState, now: number): string {
   if (forecast.outcome === 'empty') return `ist nichts mehr übrig${reset && `, zurückgesetzt wird ${reset}`}`
   if (forecast.outcome === 'runs-out') return `${so}; bis zum Zurücksetzen ${reset} reicht es voraussichtlich nicht`
   if (forecast.outcome === 'may-run-out') return `${so}; bis zum Zurücksetzen ${reset} kann es knapp werden`
-  return `${so}, beim Zurücksetzen ${reset} voraussichtlich ${spanned(forecast.atReset)}${NB}%`
+  return `${so}; bis zum Zurücksetzen ${reset} reicht es voraussichtlich`
 }
 
 /** Ein Satz für die Kurzfassung, über das Fenster, das am ehesten leer ist. */

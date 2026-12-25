@@ -176,7 +176,7 @@ it('nennt unter „Wo es hakt“ die schweren Befunde, wenn der Art-Director dor
     status: 'Hakt',
     stuck: ['Fehler 3', 'Fehler 0', 'Fehler 1', 'und ein weiterer schwerer Befund']
   })
-  expect(toHtml(silent)).toMatch(/Wo es hakt<\/h3><ul><li>Fehler 3/u)
+  expect(toHtml(silent)).toMatch(/Wo es hakt<\/h2><ul><li>Fehler 3/u)
   expect(see(...files).summary.stuck).toEqual(['Der Drucker fehlt.'])
 })
 
@@ -191,9 +191,10 @@ describe('Tempo', () => {
   })
 
   it('nennt den Halt oben, auch im Bericht; nur eine wartende Entscheidung geht vor', () => {
+    const calm = { ...summary, stuck: [] }
     const questions = [{ text: 'Was?', blocks: 'alles' }]
     const heads = (run: object) => {
-      const state = overview({ ...RUN, ...run }, [], { now: NOW })
+      const state = overview({ ...RUN, summary: calm, ...run }, [], { now: NOW })
       const head = (html: string) => /class="state">(.*?) · Stand/u.exec(html)?.[1]?.replace('</span>', '')
       return [head(toHtml(state)), head(toHtml(state, { print: true }))]
     }
@@ -311,7 +312,7 @@ describe('Das ganze Vorhaben', () => {
 
   it.each([
     ['Braucht dich', { questions: [{ text: 'Was?', blocks: 'alles' }] }, []],
-    ['Läuft', { questions: [{ text: 'Was?' }] }, []],
+    ['Läuft', { questions: [{ text: 'Was?' }], summary: { ...summary, stuck: [] } }, []],
     ['Hakt', {}, [file('review', { findings: [{ id: 'K1', severity: 'P0', owner: 'review', package: 'offline' }] })]]
   ])('nennt den Zustand als Wort: %s', (word, run, files) => expect(whole(run, ...files).summary.status).toBe(word))
 

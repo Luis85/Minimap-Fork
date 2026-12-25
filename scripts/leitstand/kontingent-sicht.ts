@@ -50,8 +50,8 @@ export function quotaView(run: Run, now: number, tickets: { total: number; built
   const known = (state: QuotaState): boolean => timed || !('reason' in state.reach)
   return {
     windows: states.map((state) => {
-      const { reach, ...texts } = quotaTexts(state, now)
-      return { ...texts, ...(reach && known(state) && { reach }), bar: barOf(state) }
+      const { reach, need, ...texts } = quotaTexts(state, now)
+      return { ...texts, ...(reach && known(state) && { reach }), ...(need && { need }), bar: barOf(state) }
     }),
     brief: quotaBrief(states, now),
     stuck: { page: stuckSentences(states, now, 'du'), print: stuckSentences(states, now, 'neutral') },

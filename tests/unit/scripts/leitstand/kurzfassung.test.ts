@@ -62,7 +62,7 @@ describe('Der Satz zum Kontingent', () => {
   }
 
   it.each([
-    [20, 40, 'sind 40 % verbraucht, beim Zurücksetzen um 18:00 UTC voraussichtlich 68 bis 72 %.'],
+    [20, 40, 'sind 40 % verbraucht; bis zum Zurücksetzen um 18:00 UTC reicht es voraussichtlich.'],
     [20, 52, 'sind 52 % verbraucht; bis zum Zurücksetzen um 18:00 UTC kann es knapp werden.'],
     [20, 80, 'sind 80 % verbraucht; bis zum Zurücksetzen um 18:00 UTC reicht es voraussichtlich nicht.'],
     [20, 100, 'ist nichts mehr übrig, zurückgesetzt wird um 18:00 UTC.']

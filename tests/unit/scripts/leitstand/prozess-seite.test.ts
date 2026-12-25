@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path'
 import { rolldown } from 'rolldown'
 import { describe, expect, it } from 'vitest'
 import { processLines, viewOf } from '@scripts/leitstand/prozess-saetze.ts'
-import { processHtml } from '@scripts/leitstand/prozess-seite.ts'
+import { processAppendix, processHtml } from '@scripts/leitstand/prozess-seite.ts'
 import { processCss } from '@scripts/leitstand/prozess-stil.ts'
 import { duration, gapText, limitText, moment, spreadText } from '@scripts/leitstand/prozess-worte.ts'
 import { LIMITS } from '@scripts/leitstand/prozess-schwellen.ts'
@@ -25,7 +25,11 @@ import { tempFolder } from './leitstand.testutil.ts'
 
 const plain = (text: string): string => text.replace(/\u00A0/gu, ' ')
 const MIN = 60_000
-const page = (scene: Scene, print = false): string => plain(processHtml(viewOf(processIn(scene), { print }), { print }))
+/** Im Bericht samt dem Anhang, der dort am Ende steht. */
+function page(scene: Scene, print = false): string {
+  const view = viewOf(processIn(scene), { print })
+  return plain(processHtml(view, { print }) + (print ? processAppendix(view) : ''))
+}
 const lines = (scene: Scene, print = false): string => processLines(viewOf(processIn(scene), { print })).join('\n')
 const asking = (part: object = {}): Scene => ({
   now: at(4),
@@ -139,10 +143,13 @@ describe('Die Seite', () => {
     expect(said(finding('F1', 'P1'))).toContain('1 schwerer Befund ist seit 30 Min. offen.')
     expect(said()).not.toMatch(/schwere Befunde sind|schwerer Befund ist/u)
   })
-  it('färbt „Warten auf dich“ nur, wenn eine Frage etwas aufhält', () => {
-    const asked = (part: object) => page({ now: at(2), lead: [shot(1, { questions: [{ text: 'Was?', ...part }] })] })
+  it('färbt „Warten auf dich“ erst, wenn eine Antwort zu lange fehlt: Gelb steht schon oben', () => {
+    const asked = (part: object, now = 4) =>
+      page({ now: at(now), lead: [shot(0, {}), shot(1, { questions: [{ text: 'Was?', ...part }] })] })
     expect(asked({})).toContain('class="turn"')
     expect(asked({ blocks: 'alles' })).toContain('class="turn you"')
+    expect(asked({ blocks: 'alles' }, 2)).toContain('class="turn"')
+    expect(asked({ blocks: 'nichts' })).toContain('Gerade hält keine Frage etwas auf')
   })
   it('schreibt keine Steuerzeichen ins Terminal', () => {
     const packages = [{ ...building('a'), title: 'Rot \u001b[31m' }]
