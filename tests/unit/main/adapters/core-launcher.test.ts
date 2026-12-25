@@ -26,3 +26,14 @@ it.each<PlatformId>(['win32', 'darwin', 'linux'])(
     expect(options).not.toHaveProperty('windowsHide')
   }
 )
+
+it('wirft `spawn` sofort, etwa während eines Updates, ist das ein Kern, der ohne „bereit“ mit dem Fehlertext endet', async () => {
+  spawn.mockImplementation(() => {
+    throw new Error('spawn ETXTBSY')
+  })
+  const core = await launch('linux')
+  if ('reason' in core) throw new Error(core.reason)
+  core.send('stop')
+  core.kill()
+  expect(await core.ended).toEqual({ code: null, errors: 'spawn ETXTBSY' })
+})

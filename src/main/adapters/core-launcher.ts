@@ -92,11 +92,24 @@ function start({ file, args = [] }: AppProgram, { system, env }: CoreLauncherOpt
   } satisfies CoreProcess
 }
 
+/** Ein Kern, der nicht startete: Er ist schon zu Ende, und seine Ausgabe nennt den Fehler. */
+const neverStarted = (errors: string): CoreProcess => ({
+  send() {},
+  kill() {},
+  ended: Promise.resolve({ code: null, errors })
+})
+
 export function coreLauncher(options: CoreLauncherOptions): CoreLauncher {
   return {
     async launch(onLine) {
       const program = await options.program()
-      return program ? start(program, options, onLine) : { reason: 'app-not-found' }
+      if (!program) return { reason: 'app-not-found' }
+      try {
+        return start(program, options, onLine)
+      } catch (error) {
+        // Manche Fehler wirft `spawn` sofort, statt `error` zu melden, etwa ETXTBSY während eines Updates.
+        return neverStarted(error instanceof Error ? error.message : String(error))
+      }
     }
   }
 }
