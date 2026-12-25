@@ -167,4 +167,27 @@ describe('auch der Text unter dem Kopf hält bis zur Grenze der Datei nicht auf'
     const times = [1, 2, 3].map(() => cpuTime(() => readBacklogFile(text, sha256)))
     expect(Math.min(...times)).toBeLessThan(ALLOWED)
   })
+
+  // Verglichen mit dem Teilen desselben Texts an seinen Umbrüchen, damit die Grenze auf jedem Rechner gilt. Gemessen ist
+  // höchstens das 1,3-Fache; mit `replaceAll` in `unixText` war es das 2,7- bis 5,9-Fache (M2-44).
+  const best = (work: () => unknown): number => Math.min(...[1, 2, 3, 4, 5].map(() => cpuTime(work)))
+  const splitting = (text: string): number => best(() => text.split('\r\n').join('\n'))
+
+  it.each([
+    ['Umbrüche', start + filled('\r\n', rest)],
+    ['kurze Zeilen', start + filled('a\r\n', rest)],
+    ['Umbrüche mit einem Wagenrücklauf davor', start + filled('\r\r\n', rest)]
+  ])('Umbrüche von Windows kosten kaum mehr als das Teilen in Zeilen: %s', (_, text) => {
+    expect(best(() => readBacklogFile(text, sha256))).toBeLessThan(2 * splitting(text))
+  })
+
+  // Die teuerste gemessene Form, rund 0,35 s: Jede Linie ist ein eigenes Stück Text. Den Unterschied zu `replaceAll` zeigt
+  // sie nicht, wohl aber jeden weiteren Durchgang.
+  it.each([
+    ['ohne Kopf', filled('---\r\n', FILE_LENGTH)],
+    ['unter dem Kopf', start + filled('---\r\n', rest)]
+  ])('Linien mit Umbrüchen von Windows, %s', (_, text) => {
+    const reading = best(() => readBacklogFile(text, sha256))
+    expect(reading).toBeLessThan(Math.max(ALLOWED, 2 * splitting(text)))
+  })
 })
