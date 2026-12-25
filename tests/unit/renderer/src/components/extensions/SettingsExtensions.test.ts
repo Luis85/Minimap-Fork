@@ -115,6 +115,37 @@ describe('Liste der Erweiterungen (erweiterungen/06, 07)', () => {
   })
 })
 
+describe('Geladener Code einer, die nicht mehr läuft (erweiterungen/96, E273)', () => {
+  const off = (codeStays: boolean): ExtensionEntry[] => [
+    {
+      id: 'zaehler',
+      name: { en: 'Counter' },
+      origin: 'user',
+      state: { kind: 'off' },
+      parts: 'renderer',
+      ...(codeStays && { codeStays: true })
+    }
+  ]
+
+  it('eine Zeile sagt, dass er noch läuft, mit dem Knopf „Fenster neu laden“; der Status bleibt „aus“', async () => {
+    const wrapper = list({ entries: off(true) })
+    const line = wrapper.get('[data-extension="zaehler"] .code-stays')
+    expect(line.attributes('role')).toBe('status')
+    expect(line.text()).toContain('Geladener Code läuft noch, bis das Fenster neu lädt.')
+    expect(wrapper.get('[data-extension="zaehler"] .state').text()).toBe('aus')
+    expect(line.get('button').text()).toBe('Fenster neu laden')
+    await line.get('button').trigger('click')
+    expect(wrapper.emitted('reloadWindow')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('ohne geladenen Code fehlt die Zeile', () => {
+    const wrapper = list({ entries: off(false) })
+    expect(wrapper.find('.code-stays').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})
+
 describe('Eigener Abschnitt in den Einstellungen (erweiterungen/29)', () => {
   const Abschnitt = defineComponent({
     props: { context: { type: Object, default: undefined } },

@@ -33,7 +33,8 @@ export interface RouterIpc<Event extends IpcEventLike> {
 export interface CreatedPage extends Pick<WindowConnection, 'id' | 'kind' | 'pageId' | 'isClosed' | 'send'> {
   on(event: 'destroyed' | 'render-process-gone' | 'did-navigate', listener: () => void): unknown
   on(event: 'will-navigate', listener: (event: PreventableEvent & { url: string }) => void): unknown
-  on(event: 'will-attach-webview', listener: (event: PreventableEvent) => void): unknown
+  /** `will-prevent-unload`: Ein `beforeunload` der Seite will sie halten; `preventDefault` lässt sie trotzdem gehen. */
+  on(event: 'will-attach-webview' | 'will-prevent-unload', listener: (event: PreventableEvent) => void): unknown
   /** Ein Rahmen der Seite will woanders hin, auch der Hauptrahmen. */
   on(event: 'will-frame-navigate', listener: (event: FrameNavigationEvent) => void): unknown
   /** Ein Rahmen hat geladen; mit den Kennungen findet ihn `AppShell.frameOf`. */

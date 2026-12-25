@@ -7,6 +7,7 @@ import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { userExtensions } from '@src/shared/contract/user-extensions'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { routeUserExtensions, type HostRoutes } from '@src/main/ipc/routes/user-extensions'
+import type { PageReload } from '@src/main/windows'
 import { routeHarness } from '@tests/support/route-harness'
 import { fakePage } from '@tests/fakes/connection'
 
@@ -23,6 +24,12 @@ const fakeHost = (over: Partial<HostRoutes> = {}): HostRoutes => ({
   restart: vi.fn(),
   ...over
 })
+/** Das Neuladen als Ersatz: Der Nutzer stimmt sofort zu (`windows/reload-pages.ts`, eigener Test). */
+const fakeReload = (over: Partial<PageReload> = {}): PageReload => ({
+  one: vi.fn(async () => ({ reloaded: true as const })),
+  ofEnvironment: async (_root, commit) => commit(),
+  ...over
+})
 const keyOf = (id: string, environment?: AbsolutePath) => (environment ? `${id}.f1` : id)
 
 it('liest mit dem Ordner des Fensters; auf der Startseite nur die Nutzerdaten', async () => {
@@ -32,7 +39,13 @@ it('liest mit dem Ordner des Fensters; auf der Startseite nur die Nutzerdaten', 
   ])
   const registry = { environmentOf: (page: Page) => (page === inFolder ? { path: root, name: 'minimap' } : null) }
   const harness = routeHarness<Page>((router) =>
-    routeUserExtensions(router, { list, trust: vi.fn(), revokeTrust: vi.fn(), keyOf }, registry, fakeHost())
+    routeUserExtensions(
+      router,
+      { list, trust: vi.fn(), revokeTrust: vi.fn(), keyOf },
+      registry,
+      fakeHost(),
+      fakeReload()
+    )
   )
   expect((await harness.call(userExtensions.list, undefined, inFolder)).map(({ id }) => id)).toEqual([
     'zaehler',
@@ -48,7 +61,7 @@ it('Vertrauen und Zurücknehmen gelten dem Ordner des Fensters; auf der Startsei
   const revokeTrust = vi.fn(() => ({ saved: true as const }))
   const registry = { environmentOf: (page: Page) => (page === inFolder ? { path: root, name: 'minimap' } : null) }
   const harness = routeHarness<Page>((router) =>
-    routeUserExtensions(router, { list: async () => [], trust, revokeTrust, keyOf }, registry, fakeHost())
+    routeUserExtensions(router, { list: async () => [], trust, revokeTrust, keyOf }, registry, fakeHost(), fakeReload())
   )
   const hashes = { team: 'a'.repeat(64) }
   expect(await harness.call(userExtensions.trust, { hashes }, inFolder)).toEqual({ saved: true })
@@ -71,7 +84,8 @@ it('was die Aufsicht abschaltete, steht als fehlgeschlagen mit Grund; nach dem L
       router,
       { list, trust: vi.fn(), revokeTrust: vi.fn(), keyOf },
       { environmentOf: () => null },
-      host
+      host,
+      fakeReload()
     )
   )
   expect((await harness.call(userExtensions.list, undefined, inFolder)).map(({ state }) => state)).toEqual([
@@ -85,7 +99,13 @@ it('ein Aufruf ext.<id>.<name> geht an die Instanz für den Ordner des Fensters 
   const host = fakeHost({ call: vi.fn(async () => ({ output: 3 })) })
   const registry = { environmentOf: (page: Page) => (page === inFolder ? { path: root, name: 'minimap' } : null) }
   const harness = routeHarness<Page>((router) =>
-    routeUserExtensions(router, { list: async () => [], trust: vi.fn(), revokeTrust: vi.fn(), keyOf }, registry, host)
+    routeUserExtensions(
+      router,
+      { list: async () => [], trust: vi.fn(), revokeTrust: vi.fn(), keyOf },
+      registry,
+      host,
+      fakeReload()
+    )
   )
   const call = { channel: 'ext.team.zaehlen', input: { von: 2 } }
   expect(await harness.call(userExtensions.call, call, inFolder)).toEqual({ output: 3 })
@@ -101,7 +121,8 @@ it('abgesicherter Start: das Fenster fragt ihn ab und startet neu, mit oder ohne
       router,
       { list: async () => [], trust: vi.fn(), revokeTrust: vi.fn(), keyOf },
       { environmentOf: () => null },
-      host
+      host,
+      fakeReload()
     )
   )
   expect(await harness.call(userExtensions.mode, undefined, inFolder)).toEqual({ safeMode: true, announce: true })
@@ -109,4 +130,44 @@ it('abgesicherter Start: das Fenster fragt ihn ab und startet neu, mit oder ohne
   expect(await harness.call(userExtensions.mode, undefined, onStartPage)).toEqual({ safeMode: true, announce: false })
   await harness.call(userExtensions.restart, { safeMode: false }, inFolder)
   expect(host.restart).toHaveBeenCalledWith(false)
+})
+
+it('Zurücknehmen läuft über das Neuladen aller Fenster des Ordners; danach enden die Haupt-Teile (erweiterungen/96)', async () => {
+  const order: string[] = []
+  const revokeTrust = vi.fn(() => (order.push('gespeichert'), { saved: true as const }))
+  const host = fakeHost({ refresh: vi.fn(async () => void order.push('Haupt-Teile abgeglichen')) })
+  const ofEnvironment: PageReload['ofEnvironment'] = async (asked, commit) => {
+    order.push(`gefragt: ${asked}`)
+    const result = commit()
+    order.push('neu geladen')
+    return result
+  }
+  const registry = { environmentOf: () => ({ path: root, name: 'minimap' }) }
+  const harness = routeHarness<Page>((router) =>
+    routeUserExtensions(
+      router,
+      { list: async () => [], trust: vi.fn(), revokeTrust, keyOf },
+      registry,
+      host,
+      fakeReload({ ofEnvironment })
+    )
+  )
+  expect(await harness.call(userExtensions.revokeTrust, undefined, inFolder)).toEqual({ saved: true })
+  expect(order).toEqual([`gefragt: ${root}`, 'gespeichert', 'Haupt-Teile abgeglichen', 'neu geladen'])
+})
+
+it('bricht der Nutzer ab, bleibt das Vertrauen; „Fenster neu laden“ gilt nur dem fragenden Fenster (erweiterungen/96)', async () => {
+  const revokeTrust = vi.fn()
+  const host = fakeHost()
+  const canceled = async () => ({ reason: 'canceled' as const })
+  const reload = fakeReload({ ofEnvironment: canceled, one: vi.fn(canceled) })
+  const registry = { environmentOf: () => ({ path: root, name: 'minimap' }) }
+  const harness = routeHarness<Page>((router) =>
+    routeUserExtensions(router, { list: async () => [], trust: vi.fn(), revokeTrust, keyOf }, registry, host, reload)
+  )
+  expect(await harness.call(userExtensions.revokeTrust, undefined, inFolder)).toEqual({ reason: 'canceled' })
+  expect(revokeTrust).not.toHaveBeenCalled()
+  expect(host.refresh).not.toHaveBeenCalled()
+  expect(await harness.call(userExtensions.reloadWindow, undefined, inFolder)).toEqual({ reason: 'canceled' })
+  expect(reload.one).toHaveBeenCalledExactlyOnceWith(inFolder)
 })

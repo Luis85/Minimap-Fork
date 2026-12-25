@@ -7,15 +7,19 @@
  */
 import * as v from 'valibot'
 import { AGENT_DOOR_CLOSED_REASONS } from './door-state'
-import { CORE_HELD_REASONS } from './own-commands'
+import { CORE_HELD_REASONS, NOT_CHECKED_CAUSES } from './own-commands'
 
 const coreEventSchema = v.variant('event', [
   /** Die Tür ist offen und der Start durch. `server`: der Schalter `mcpServerMinimap`; aus antwortet sie `server-disabled`. */
   v.object({ event: v.literal('ready'), server: v.picklist(['on', 'off']) }),
   /** Die Tür ging nicht auf; der Kern endet. */
   v.object({ event: v.literal('closed'), reason: v.picklist(AGENT_DOOR_CLOSED_REASONS) }),
-  /** Auf `stop` hin: `reason` hält den Kern, er läuft weiter. */
-  v.object({ event: v.literal('busy'), reason: v.picklist(CORE_HELD_REASONS) })
+  /** Auf `stop` hin: `reason` hält den Kern, er läuft weiter. `cause`: woran es bei `not-checked` liegt, wenn das feststeht. */
+  v.object({
+    event: v.literal('busy'),
+    reason: v.picklist(CORE_HELD_REASONS),
+    cause: v.fallback(v.optional(v.picklist(NOT_CHECKED_CAUSES)), undefined)
+  })
 ])
 export type CoreEvent = v.InferOutput<typeof coreEventSchema>
 

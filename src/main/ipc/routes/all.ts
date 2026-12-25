@@ -73,6 +73,7 @@ import { routeTemplateVariables } from './template-variables'
 import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import { extensionApiParts } from './extension-api-parts'
 import { routeUserExtensions } from './user-extensions'
+import { createPageReload } from '../../windows'
 import { routeExtensionHost } from './extension-host'
 import type { EventId } from '../../../shared/brands'
 import type { CoreEvent } from '../../../shared/contract/events'
@@ -193,7 +194,13 @@ export function routeAll(
       routeExtensionEvents(router, extensionEvents),
       // Die API v1 der Erweiterungen, für Fenster und Erweiterungs-Host (erweiterungen/09).
       routeExtensionApi(router, extensionApiParts(parts)),
-      routeUserExtensions(router, parts.userExtensions, registry, parts.extensionHost),
+      routeUserExtensions(
+        router,
+        parts.userExtensions,
+        registry,
+        parts.extensionHost,
+        createPageReload({ leave: parts.leave, dialog: system.dialog, scopeOf, registry })
+      ),
       // Die Prompttexte (cli-aufrufe/15); der Dienst entsteht im Zusammenbau, die Wege nehmen ihn von dort (17).
       routePrompts(router, parts.prompts, registry),
       routeCliCalls(router, parts.callOverrides, registry, {

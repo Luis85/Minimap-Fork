@@ -6,7 +6,7 @@ import type { InboxJournal, JournalRefusal, OpenDeliveryJournal, OpenInboxJourna
 import type { GitInbox } from '../ports/git'
 import type { InboxThreadWriter } from './thread-writer'
 import { publishedUnder, type PublicationRequest } from './publication'
-import { sameBranch, resolveInboxRoot, type RootDependencies, type InboxRoot } from './inbox-root'
+import { placeInboxRoot, sameBranch, resolveInboxRoot, type RootDependencies, type InboxRoot } from './inbox-root'
 import { createInboxScanner, hasDeliveryRequests, type InboxScan } from './scan'
 import { messageEnvironments, needsEnvironment } from './message-environments'
 import { appendReceipt, previousCheckpoint, reconcile, saveCheckpoint, type PendingPublication } from './checkpoint'
@@ -140,6 +140,11 @@ export function createInboxCoordinator(parts: Parts) {
   /** Wie `holding`, nur der Ordner. */
   async function owned(context: AbsolutePath): Promise<InboxResult<AbsolutePath>> {
     const found = await holding(context)
+    return 'value' in found ? { value: found.value.root } : found
+  }
+  /** Der Stamm eines Ordners, ohne ihn zu wählen oder zu binden; während eines Commits steht er schon fest. */
+  async function place(context: AbsolutePath): Promise<InboxResult<AbsolutePath>> {
+    const found = await placeInboxRoot(parts, context)
     return 'value' in found ? { value: found.value.root } : found
   }
   async function writable(context: AbsolutePath) {
@@ -366,6 +371,7 @@ export function createInboxCoordinator(parts: Parts) {
     holding,
     owned,
     writable,
+    place,
     journal,
     openDelivery,
     connect,

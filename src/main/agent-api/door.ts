@@ -18,6 +18,7 @@ import { hasCallId } from '../../shared/agent-api/door-connection'
 import {
   doorReplyOf,
   doorStopping,
+  doorStopRefused,
   doorStreamReply,
   doorTokenReply,
   readDoorRequest,
@@ -25,7 +26,7 @@ import {
   type DoorReply
 } from '../../shared/agent-api/door-frames'
 import { idsOf, LIST_WAIT_MS, sameList } from '../../shared/agent-api/door-list'
-import type { StopRefusal } from '../../shared/agent-api/own-commands'
+import type { NotCheckedCause, StopRefusal } from '../../shared/agent-api/own-commands'
 import type { TokenCommand } from '../../shared/agent-api/client-token-frames'
 import { heldBy } from '../../shared/util/async-iterable'
 import type { PresentedTokens } from './callers'
@@ -45,7 +46,9 @@ interface DoorParts {
    * Beendet den Kern auf `minimap stop` (ADR 0059): `ok`, oder was ihn hält. Nur im Kern aus `minimap serve`; ohne
    * antwortet die Tür `not-served`. `signal`: Der Fragende hat die Antwort oder ist fort.
    */
-  stop?: ((signal?: AbortSignal) => Promise<{ ok: true } | { reason: StopRefusal }>) | undefined
+  stop?:
+    | ((signal?: AbortSignal) => Promise<{ ok: true } | { reason: StopRefusal; cause?: NotCheckedCause }>)
+    | undefined
   /** Verwaltet die Client-Tokens für `minimap token` (ADR 0059); ohne antwortet die Tür `not-loaded`. */
   tokens?: TokenDesk | undefined
 }
@@ -55,8 +58,8 @@ async function* streamReplies(elements: AsyncIterable<StreamElement>): AsyncGene
 }
 
 async function stopReply({ stop }: DoorParts, signal?: AbortSignal): Promise<DoorReply> {
-  const answer = (await stop?.(signal)) ?? { reason: 'not-served' }
-  return 'ok' in answer ? doorStopping() : refusedReply(answer.reason)
+  const answer = (await stop?.(signal)) ?? { reason: 'not-served' as const }
+  return 'ok' in answer ? doorStopping() : doorStopRefused(answer)
 }
 
 async function tokenReply({ tokens }: DoorParts, command: TokenCommand, signal?: AbortSignal): Promise<DoorReply> {

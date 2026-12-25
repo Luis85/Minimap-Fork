@@ -1,7 +1,8 @@
 /**
  * Die Nutzer-Erweiterungen für das Fenster (erweiterungen/10, 11, Q16, Q7): die Liste aus Nutzerdaten und dem Ordner
  * des Fensters, jedes Mal neu gelesen, ohne Ordner (Startseite) nur die Nutzerdaten. Vertrauen und Zurücknehmen gelten
- * immer dem Ordner des Fensters, das fragt; ohne Ordner `no-folder`.
+ * immer dem Ordner des Fensters, das fragt; ohne Ordner `no-folder`. Zurücknehmen fragt erst nach Ungespeichertem,
+ * speichert dann und lädt jedes Fenster des Ordners neu (erweiterungen/96, `windows/reload-pages.ts`).
  *
  * Mit dem Erweiterungs-Host-Prozess (erweiterungen/12): Was die Aufsicht abschaltete (Absturz, lädt nicht), steht in
  * der Liste als fehlgeschlagen mit Grund. Nach jedem Lesen, Vertrauen und Zurücknehmen gleicht sie ab, welche
@@ -14,6 +15,7 @@ import type { Disposable } from '../../ports/disposable'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { ExtensionHost } from '../plugins/extension-host'
 import type { UserExtensions } from '../plugins/user-extensions'
+import type { PageReload } from '../../windows'
 import type { AppRouter } from '../sender'
 
 const noFolder = { reason: 'no-folder' } as const
@@ -40,7 +42,8 @@ export function routeUserExtensions(
   router: AppRouter,
   extensions: Pick<UserExtensions, 'list' | 'trust' | 'revokeTrust' | 'keyOf'>,
   registry: Pick<WindowRegistry, 'environmentOf'>,
-  host: HostRoutes
+  host: HostRoutes,
+  reload: PageReload
 ): Disposable {
   const folderOf = (sender: Parameters<WindowRegistry['environmentOf']>[0]) => registry.environmentOf(sender)?.path
   /** Den abgesicherten Start sagt nur das erste Fenster, das fragt, einmal je Lauf (Abnahme 06). */
@@ -69,8 +72,9 @@ export function routeUserExtensions(
     },
     revokeTrust: (_input, sender) => {
       const folder = folderOf(sender)
-      return folder ? refreshed(extensions.revokeTrust(folder)) : noFolder
+      return folder ? reload.ofEnvironment(folder, () => refreshed(extensions.revokeTrust(folder))) : noFolder
     },
+    reloadWindow: (_input, sender) => reload.one(sender),
     call: ({ channel, input }, sender) => {
       const target = channelOf(channel)
       return host.call(target && extensions.keyOf(target.id, folderOf(sender)), target?.name ?? '', input)

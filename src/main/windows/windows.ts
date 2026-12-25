@@ -358,6 +358,10 @@ export function createWindows(
       closeHides.closeForReal(window)
     },
 
+    reloadPage(pageId) {
+      native.ofPage({ pageId })?.page.reload()
+    },
+
     setProgress(pageId, text) {
       const window = native.ofPage({ pageId })
       if (!window) return
