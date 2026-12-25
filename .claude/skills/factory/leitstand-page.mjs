@@ -34,8 +34,9 @@ p{margin:0;max-width:70ch}ul{margin:0;padding-left:18px}li+li{margin-top:6px}
 .track div{position:relative;height:30px;background:var(--rest);min-width:6px}
 .track i{position:absolute;inset:0 auto 0 0}.b{background:var(--built)}.p{background:var(--proven)}
 .key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--dim);margin-top:14px}.key i{display:inline-block;width:12px;height:12px;margin-right:6px}.r{background:var(--rest)}
-.miles{display:grid;gap:0;margin-top:6px}
-.miles div{display:grid;grid-template-columns:minmax(0,1fr) 140px 170px;gap:12px;padding:8px 0;border-top:1px solid var(--rest)}.miles .now{font-weight:600}.miles span:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:3px;margin:14px 0}.nums div{background:var(--plane);padding:12px 14px}.nums b{display:block;font-weight:500;font-size:26px;line-height:1.15;white-space:nowrap}.nums span,.nums small{display:block}.nums span{font-size:15px}
+.wide{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:8px 0 8px 16px;border-top:1px solid var(--rest);text-align:right;font-weight:400;vertical-align:top}th:first-child{text-align:left;padding-left:0;min-width:200px}td,thead th{white-space:nowrap}thead th{border:0;color:var(--dim);font-size:14px}.now>*,tfoot>tr>*{font-weight:600}tfoot>tr>*{border-top:2px solid var(--ink)}
+h4{font-weight:600;font-size:15px;margin:20px 0 6px}.where{list-style:none;padding:0;columns:3 230px;column-gap:28px;font-size:15px}.where li{display:flex;justify-content:space-between;gap:12px;margin:0;padding:4px 0;border-top:1px solid var(--rest);break-inside:avoid}.where span+span{white-space:nowrap;font-variant-numeric:tabular-nums}
 .ask{border-top:2px solid var(--ink);padding:16px 0 20px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:10px 28px}
 .ask p+p{margin-top:8px}.hold{color:var(--dim)}
 .act{display:flex;flex-wrap:wrap;gap:8px;align-content:start}
@@ -48,7 +49,8 @@ textarea{width:100%;min-height:76px;font:16px/1.4 inherit;font-family:inherit;pa
 .pack p{color:var(--dim);font-size:15px}.pack strong{font-weight:600}.pack>span{text-align:right}.steps{display:flex;gap:3px;margin-top:6px}.steps i{flex:1;height:6px;background:var(--rest)}.steps .on{background:var(--proven)}
 .areas{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:3px}.areas div{background:var(--plane);padding:14px 16px}.areas p{font-size:15px}
 small{color:var(--dim);font-size:13px}a{color:inherit}
-@media(max-width:760px){.brief,.ask{grid-template-columns:minmax(0,1fr)}.brief>div+div{border-left:0;border-top:1px solid var(--bg)}.miles div{grid-template-columns:minmax(0,1fr) auto}.miles span:nth-child(2){display:none}.pack{grid-template-columns:minmax(0,1fr) 110px}}`
+@media print{.nums,.track,tr,.ask,.pack,.areas div,.brief,.sum{break-inside:avoid}h2,h3,h4,.strand>p{break-after:avoid}.act,#steuern,h2:has(+#steuern){display:none}.ask{grid-template-columns:minmax(0,1fr)}.nums{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:760px){th,td{padding-left:12px;font-size:15px}thead th{font-size:13px}th:first-child{min-width:130px}tr>:nth-child(n+6){display:none}.brief,.ask{grid-template-columns:minmax(0,1fr)}.brief>div+div{border-left:0;border-top:1px solid var(--bg)}.pack{grid-template-columns:minmax(0,1fr) 110px}}`
 
 const bullets = (items, empty) => (items.length ? `<ul>${each(items, (one) => `<li>${esc(one)}</li>`)}</ul>` : `<p>${esc(empty)}</p>`)
 
@@ -62,25 +64,41 @@ function brief({ summary, questions }) {
 const mileState = (m) =>
   m.delivered >= m.total ? 'im Hauptprojekt' : m.proven >= m.total ? 'belegt' : m.built >= m.total ? 'gebaut, wird geprüft' : m.built ? 'im Bau' : 'kommt noch'
 
+const percent = (part, of) => `${Math.round(share(part, of))} %`
+const cells = (m) => `<td>${m.total}</td><td>${m.built}</td><td>${m.proven}</td><td>${m.total - m.built}</td><td>${percent(m.built, m.total)}</td>`
+
+/** Die Zahlen eines Pull Requests: wie viele Tickets, wie viele davon gebaut, belegt, offen, und was gerade geht. */
+function figures(one) {
+  const { ready, next, yours, criteria } = one.metrics
+  const figure = (n, text, note) => `<div><b>${esc(n)}</b><span>${esc(text)}</span>${note ? `<small>${esc(note)}</small>` : ''}</div>`
+  return `<div class="nums">${figure(one.total, 'Tickets')}${figure(one.built, 'gebaut', percent(one.built, one.total))}${figure(one.proven, 'davon belegt', `${one.built - one.proven} in Prüfung`)}${figure(
+    one.total - one.built, 'offen'
+  )}${Number.isInteger(ready) ? figure(ready, 'davon jetzt baubar', next) : ''}${
+    yours ? figure(yours, 'Tickets für dich', 'zusätzlich, geben Bautickets frei') : ''
+  }${criteria?.total ? figure(`${criteria.done} von ${criteria.total}`, 'Abnahmekriterien abgehakt', 'erst nach grünem CI-Lauf') : ''}</div>`
+}
+
+const areaList = (areas) =>
+  areas.length ? `<h4>Tickets nach Bereich, gebaut von allen</h4><ul class="where">${each(areas, (a) => `<li><span>${esc(a.title)}</span><span>${esc(a.built)} von ${esc(a.total)}</span></li>`)}</ul>` : ''
+
 function strand(one) {
-  const all = one.milestones.reduce((sum, m) => sum + m.total, 0)
   return `<div class="strand"><h3>${esc(one.title)}</h3><p>${esc(one.benefit)}</p>
-<div class="track" role="img" aria-label="${esc(`${one.built} von ${all} Tickets gebaut, ${one.proven} belegt`)}">${each(
+${figures(one)}<div class="track" role="img" aria-label="${esc(`${one.built} von ${one.total} Tickets gebaut, ${one.proven} belegt`)}">${each(
     one.milestones,
     (m) => `<div style="flex:${m.total} 1 0"><i class="b" style="width:${share(m.built, m.total)}%"></i><i class="p" style="width:${share(m.proven, m.total)}%"></i></div>`
   )}</div>
-<div class="miles">${each(
+<div class="wide" tabindex="0" role="region" aria-label="${esc(`Meilensteine: ${one.title}`)}"><table><thead><tr><th scope="col">Meilenstein</th><th scope="col">Tickets</th><th scope="col">gebaut</th><th scope="col">belegt</th><th scope="col">offen</th><th scope="col">Anteil gebaut</th><th scope="col">Zustand</th></tr></thead><tbody>${each(
     one.milestones,
-    (m) => `<div${m.built && m.delivered < m.total ? ' class="now"' : ''}><span>${esc(m.title)}</span><span>${m.built} von ${m.total} Tickets</span><span>${mileState(m)}</span></div>`
-  )}</div></div>`
+    (m) => `<tr${m.built && m.delivered < m.total ? ' class="now"' : ''}><th scope="row">${esc(m.title)}</th>${cells(m)}<td>${mileState(m)}</td></tr>`
+  )}</tbody><tfoot><tr><th scope="row">Zusammen</th>${cells(one)}<td></td></tr></tfoot></table></div>${areaList(one.metrics.areas)}</div>`
 }
 
 function progress({ progress: p, cost }) {
   if (!p.total) return ''
   const figure = (n, text) => `<div><b>${esc(n)}</b><span>${esc(text)}</span></div>`
-  return `<h2>Das ganze Vorhaben</h2><div class="sum">${figure(`${Math.round(share(p.built, p.total))} %`, `gebaut: ${p.built} von ${p.total} Tickets`)}${figure(
-    p.proven, 'Tickets belegt, warten auf deine Abnahme'
-  )}${figure(p.delivered, 'Tickets im Hauptprojekt')}${cost ? figure(`${cost.usd} $`, cost.note ?? 'Verbrauch zu Listenpreisen') : ''}</div>
+  return `<h2>Das ganze Vorhaben</h2><div class="sum">${figure(p.total, 'Tickets insgesamt')}${figure(p.built, `gebaut, das sind ${percent(p.built, p.total)}`)}${figure(
+    p.proven, 'belegt, warten auf deine Abnahme'
+  )}${figure(p.total - p.built, 'noch offen')}${figure(p.delivered, 'im Hauptprojekt')}${cost ? figure(`${cost.usd} $`, cost.note ?? 'Verbrauch zu Listenpreisen') : ''}</div>
 ${each(p.strands, strand)}<div class="key"><span><i class="p"></i>belegt</span><span><i class="b"></i>gebaut, noch in Prüfung</span><span><i class="r"></i>kommt noch</span></div>`
 }
 

@@ -48,6 +48,7 @@ The state of a run lives in small JSON files, not in messages. **One file, one w
 
 - `summary` and `recent` are for someone who has not followed the run: plain sentences, no finding numbers, no commits. `stuck` says what is being done about it.
 - `strands` holds **every** milestone of the whole undertaking in tickets, also those not begun. `built` is merged, `proven` has every criterion ticked, `delivered` is in the real pull request. Take the numbers from the build report.
+- `metrics` of a strand tells the user how big the pull request is, beside the bar: `ready` (tickets whose blockers are all met), `next` (what frees more, as a short phrase), `yours` (tickets only the user can do), `criteria` (`{ done, total }`) and `areas` (`[{ title, total, built }]`, largest first). Count them from the tickets on `stand`, never estimate; a number you cannot prove is left out.
 - `cost` is the sum of `usage.cost_usd` from `get_session` over all departments.
 - A question with `blocks` turns the state to „Braucht dich“; without one an open P0 turns it to „Hakt“, else it reads „Läuft“.
 
@@ -69,7 +70,7 @@ A department's file, on the branch `factory/<undertaking>/<department>`:
 
 `state`: `arbeitet`, `wartet`, `angehalten`, `fertig`. `doing` is one sentence the user understands.
 
-`questions`: `{ id, short, text, recommendation, why, blocks, answer }`, only what the user must decide, in the words the user should read. Change the `id` when the question changes; the same `id` in two files is one question, worded by the Art-Director. The Art-Director passes the answer on; whoever owns the file writes it into `answer` and pushes. Until then the question stays under „Wartet auf dich“.
+`questions`: `{ id, short, text, recommendation, why, blocks, answer }`, only what the user must decide, in the words the user should read. Change the `id` when the question changes; the same `id` in two files is one question, worded by the Art-Director, who then keeps the department's own `text` in `asks`. Without that a different text counts as a second question and is reported. The Art-Director passes the answer on; whoever owns the file writes it into `answer` and pushes. Until then the question stays under „Wartet auf dich“.
 
 Each department writes only its part of a package. The parts are joined by `id`:
 

@@ -121,12 +121,44 @@ it('nennt einen schweren Befund ohne bekanntes Paket, statt ihn zu verschlucken'
   expect(see(file('review', lost)).warnings).toEqual(['Schwerer Befund ohne bekanntes Paket: Datenverlust (P0)'])
 })
 
-it('zeigt eine Frage mit gleicher Kennung einmal, in der Fassung des Art-Directors', () => {
-  const ask = (text: string) => ({ questions: [{ id: 'dauer', text }] })
-  const { questions } = overview({ ...RUN, ...ask('Wie lange?') }, [file('bau', ask('Kriterium 8?'))], { now: NOW })
-  expect(questions.map(({ text }) => text)).toEqual(['Wie lange?'])
-  const answered = { ...RUN, questions: [{ id: 'dauer', text: 'Wie lange?', answer: '30 Tage' }] }
-  expect(overview(answered, [file('bau', ask('Kriterium 8?'))], { now: NOW }).questions).toEqual([])
+describe('Fragen mit gleicher Kennung', () => {
+  const ask = (...questions: object[]) => ({ questions: questions.map((one) => ({ id: 'dauer', ...one })) })
+  const both = (own: object, theirs: object) =>
+    overview({ ...RUN, ...ask(own) }, [file('bau', ask(theirs))], { now: NOW })
+  const reworded = { text: 'Wie lange?', asks: 'Kriterium 8?' }
+
+  it('stehen einmal da, in der Fassung des Art-Directors, mit dem, was sie aufhalten', () => {
+    const { questions, warnings, summary: brief } = both(reworded, { text: 'Kriterium 8?', blocks: '17 Tickets' })
+    expect(questions).toMatchObject([{ id: 'dauer', text: 'Wie lange?', blocks: '17 Tickets' }])
+    expect(warnings).toEqual([])
+    expect(brief.status).toBe('Braucht dich')
+  })
+
+  it('bleiben beantwortet, auch wenn der Fachbereich sie noch führt', () => {
+    expect(both({ ...reworded, answer: '30 Tage' }, { text: 'Kriterium 8?' }).questions).toEqual([])
+  })
+
+  it('verschwinden nicht, wenn der Fachbereich etwas anderes fragt', () => {
+    const { questions, warnings } = both(
+      { text: 'Wie lange?', answer: 'ja' },
+      { text: 'Welcher Drucker?', blocks: '17 Tickets' }
+    )
+    expect(questions).toMatchObject([{ text: 'Welcher Drucker?', blocks: '17 Tickets' }])
+    expect(questions[0]?.id).not.toBe('dauer')
+    expect(warnings).toEqual(['Die Kennung dauer steht für zwei verschiedene Fragen; beide sind zu sehen'])
+  })
+})
+
+it('schließt einen Befund nicht aus lauf.json, solange ein Fachbereich ihn offen führt', () => {
+  const lost = { id: 'K5', package: 'offline', severity: 'P0', title: 'Kasse steht', owner: 'bau' }
+  const run = { ...RUN, findings: [{ id: 'K5', state: 'erledigt' }] }
+  expect(overview(run, [file('bau', { findings: [lost] })], { now: NOW }).summary.status).toBe('Hakt')
+  expect(overview({ ...RUN, findings: [{ ...lost, state: 'erledigt' }] }, [], { now: NOW }).findings).toEqual([])
+})
+
+it('meldet eine Stufe, die es nicht gibt, statt sie zu übergehen', () => {
+  const odd = { findings: [{ id: 'K6', severity: 'p0', owner: 'bau' }] }
+  expect(see(file('bau', odd)).warnings).toEqual(['Befund K6 hat eine unbekannte Stufe: p0'])
 })
 
 it('warnt nicht vor einem Befund, den das Review noch nicht eingestuft hat', () => {
@@ -157,8 +189,34 @@ describe('Das ganze Vorhaben', () => {
     ]
     expect(whole({ strands }).progress).toMatchObject({ total: 45, built: 11, proven: 7, delivered: 1 })
     const html = toHtml(whole({ strands }))
-    expect(html).toContain('24 %')
-    expect(html).toContain('gebaut: 11 von 45 Tickets')
+    expect(html).toContain('<b>45</b><span>Tickets insgesamt')
+    expect(html).toContain('<b>11</b><span>gebaut, das sind 24 %')
+    expect(html).toContain('<b>34</b><span>noch offen')
+  })
+
+  it('nennt je Pull Request Tickets, offene Tickets und gelieferte Metriken; ohne Angabe fehlt die Zahl', () => {
+    const metrics = {
+      ready: 0,
+      next: '2, sobald frei',
+      yours: 3,
+      criteria: { done: 4, total: 90 },
+      areas: [{ title: 'Git', total: 14, built: 1 }]
+    }
+    const html = toHtml(whole({ strands: [{ title: 'Umbau', milestones, metrics }] }))
+    for (const part of [
+      '<b>40</b><span>Tickets<',
+      '<b>34</b><span>offen',
+      '<b>0</b><span>davon jetzt baubar',
+      '2, sobald frei',
+      '<b>3</b><span>Tickets für dich',
+      '4 von 90',
+      '1 von 14'
+    ])
+      expect(html).toContain(part)
+    expect(html).toContain('<td>10</td><td>6</td><td>2</td><td>4</td><td>60 %</td>')
+    const bare = toHtml(whole({ strands: [{ title: 'Umbau', milestones }] }))
+    for (const part of ['jetzt baubar', 'Tickets für dich', 'Abnahmekriterien', 'nach Bereich'])
+      expect(bare).not.toContain(part)
   })
 
   it('stellt Kurzfassung und Eingriffe des Nutzers vor alles andere', () => {
