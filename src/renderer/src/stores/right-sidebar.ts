@@ -21,7 +21,6 @@ import { useNewSessionStore } from './new-session'
 import { useSessionsStore } from './sessions'
 import { useShellsStore } from './shells'
 import { usePluginSlotsStore } from './plugin-slots'
-import { useSessionPanesStore } from './session-panes'
 import { isReadOnly, useTerminalsStore } from './terminals'
 import { useViewStore } from './view'
 import type { DropTarget } from './view-panes'
@@ -41,7 +40,6 @@ export const useRightSidebarStore = defineStore('rightSidebar', () => {
   const viewOpen = useViewOpenStore()
   const viewPanes = useViewPanesStore()
   const terminals = useTerminalsStore()
-  const sessionPanes = useSessionPanesStore()
   const shells = useShellsStore()
   const sessions = useSessionsStore()
   const slots = usePluginSlotsStore()
@@ -115,7 +113,7 @@ export const useRightSidebarStore = defineStore('rightSidebar', () => {
     takeOver()
     const pane = sessionPane(session.id)
     if (pane) void view.navigate({ type: 'move-to-sidebar', pane: pane.id })
-    selection.value = sessionPanes.contentFor(session)
+    selection.value = terminals.contentFor(session)
     showDocked()
   }
 
@@ -216,7 +214,7 @@ export const useRightSidebarStore = defineStore('rightSidebar', () => {
       if (item?.kind !== 'session' || !list) return
       const next = followSessionList(item, list, previous, { inPane: (id) => !!sessionPane(id), readOnly: isReadOnly })
       if (next.kind === 'clear') selection.value = undefined
-      else if (next.kind === 'update') selection.value = sessionPanes.contentFor(next.session)
+      else if (next.kind === 'update') selection.value = terminals.contentFor(next.session)
     }
   )
   watch(
@@ -290,7 +288,7 @@ export const useRightSidebarStore = defineStore('rightSidebar', () => {
 
   async function apply(found: RestoredSidebar | undefined, signal: AbortSignal): Promise<void> {
     if (!found || !(await belongsHere(found)) || signal.aborted || selection.value) return
-    selection.value = found.kind === 'shell' ? found : sessionPanes.contentFor(found.session)
+    selection.value = found.kind === 'shell' ? found : terminals.contentFor(found.session)
   }
 
   /**

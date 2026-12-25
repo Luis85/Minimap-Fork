@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
+import { browserFocus } from '@tests/unit/browser-focus'
 import { mountWithApp } from '@tests/unit/mount'
 import ModalDialog from '@src/renderer/src/components/ui/ModalDialog.vue'
 import { useOverlaysStore } from '@src/renderer/src/stores/overlays'
@@ -98,22 +99,6 @@ describe('ModalDialog, die Basis jedes <dialog> (user-interface/03)', () => {
   })
 
   describe('Fokus nach dem Schließen (oberflaechen-architektur/74)', () => {
-    /** happy-dom merkt sich den Fokus nicht; der Browser tut es bei `showModal` und gibt ihn bei `close` zurück. */
-    function browserFocus(): void {
-      const openers = new WeakMap<HTMLDialogElement, Element | null>()
-      const { showModal, close } = HTMLDialogElement.prototype
-      vi.spyOn(HTMLDialogElement.prototype, 'showModal').mockImplementation(function (this: HTMLDialogElement) {
-        openers.set(this, document.activeElement)
-        showModal.call(this)
-        this.querySelector('button')?.focus()
-      })
-      vi.spyOn(HTMLDialogElement.prototype, 'close').mockImplementation(function (this: HTMLDialogElement) {
-        const opener = this.open ? openers.get(this) : undefined
-        close.call(this)
-        if (opener instanceof HTMLElement) opener.focus()
-      })
-    }
-
     function openFrom(props?: Record<string, unknown>) {
       browserFocus()
       const opener = document.createElement('button')
