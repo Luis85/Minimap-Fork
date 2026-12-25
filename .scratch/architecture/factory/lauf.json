@@ -338,7 +338,8 @@
       "short": "Datei neben den Chat ziehen",
       "text": "Soll man eine Datei auch an den Rand eines aktiven Chats ziehen können, um sie daneben zu öffnen? Bei jedem anderen Feld geht das heute schon.",
       "recommendation": "Ja. Nur das Eingabefeld nimmt die Datei als Bezug auf, der übrige Chat verhält sich wie jedes Feld.",
-      "why": "Das Eingabefeld bekommt vorher eine sichtbare Markierung, damit klar ist, wohin die Datei geht."
+      "why": "Das Eingabefeld bekommt vorher eine sichtbare Markierung, damit klar ist, wohin die Datei geht.",
+      "answer": "Ja, im Chat der Rahmen-Sitzung"
     },
     {
       "id": "soll-es-den-kern-beenden-wenn-das-terminal-zugeht-agenten-zu",
