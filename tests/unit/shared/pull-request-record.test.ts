@@ -85,4 +85,12 @@ describe('Akte eines Pull Requests aus dem Text (fixtures/pull-requests)', () =>
     expect(record?.claim).toBeNull()
     expect(record?.meta).toMatchObject({ blocked_by: [{ kind: 'wunsch' }, {}], claim: { status: 'vielleicht' } })
   })
+
+  it('nennt Fehler im YAML und liest trotzdem, was sich lesen ließ', () => {
+    expect(parseRecord(lokal3)?.faultyYaml).toBe(false)
+    const conflict = '<<<<<<< HEAD\nbase: "main"\n=======\nbase: "next"\n>>>>>>> main\n'
+    const record = parseRecord(lokal3.replace('base: "main"\n', conflict))
+    expect(record).toMatchObject({ faultyYaml: true, item: { title: 'Rückgabe-Station', stage: 'design' } })
+    expect(parseRecord(lokal3.replace('base: "main"\n', 'base: "main"\nbase: "next"\n'))?.faultyYaml).toBe(true)
+  })
 })

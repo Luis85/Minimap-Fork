@@ -113,6 +113,26 @@ describe('Pull Requests im Projekt-Kit', () => {
     expect(json(root, 'pr', 'pr-x').code).toBe(2)
   })
 
+  // Die App liest, was sich lesen ließ; im Kit hieße das „ohne Stufe“, „nicht bei GitHub“ oder „gibt es nicht“.
+  it.each([
+    [
+      'Konfliktmarken',
+      'stage: "in-development"\n',
+      '<<<<<<< HEAD\nstage: "in-development"\n=======\nstage: "in-review"\n>>>>>>> main\n'
+    ],
+    ['einem doppelten Schlüssel', 'stage: "in-development"\n', 'stage: "in-development"\nstage: "in-review"\n']
+  ])('nennt eine Akte mit %s im Kopf als unlesbar, statt aus dem Rest zu antworten', async (what, from, to) => {
+    const root = await project(`akten-${what.split(' ').at(-1)}`)
+    const file = `${RECORDS}/pr-kasse-1a2b3c4.md`
+    const record = await readFile(join(root, file), 'utf8')
+    await writeFile(join(root, file), record.replace(from, to))
+    const problems = [{ file, reason: 'invalid-frontmatter' }]
+    for (const args of [['prs'], ['pr', '12'], ['pr', 'pr-kasse-1a2b3c4'], ['stand'], ['blocker']])
+      expect(json(root, ...args), args.join(' ')).toMatchObject({ code: 1, json: { problems } })
+    expect(ids(json(root, 'prs').json.pullRequests)).toEqual(['pr-versand-9a8b7c6', 'pr-lager-5d6e7f8'])
+    expect(json(root, 'pr', '12').json.error).toContain('ist offen')
+  })
+
   it('kommt ohne Akten aus und schreibt jede Angabe in eine Zeile', async () => {
     const root = await project('akten-fremd')
     const path = join(root, RECORDS, 'pr-versand-9a8b7c6.md')

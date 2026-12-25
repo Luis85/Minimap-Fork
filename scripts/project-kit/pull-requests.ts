@@ -102,13 +102,18 @@ function infoOf({ item, meta, blockers, claim }: RecordContent, path: string): P
 
 const stageRank = ({ stage }: PullRequestInfo): number => (stage ? prStages.indexOf(stage) : prStages.length)
 
-/** Liest jede Akte, nach Stufe und Kennung sortiert. Eine Akte gilt wie in der App nur unter der Kennung, die ihr Dateiname nennt. */
+/**
+ * Liest jede Akte, nach Stufe und Kennung sortiert. Eine Akte gilt wie in der App nur unter der Kennung, die ihr
+ * Dateiname nennt. Anders als die App nimmt das Kit keine mit Fehlern im YAML: Aus dem lesbaren Rest käme eine falsche
+ * Antwort, etwa „nicht bei GitHub“.
+ */
 export function readPullRequests(files: ProjectFiles): { pullRequests: PullRequestInfo[]; problems: Problem[] } {
   const { found, problems } = folderFiles(files, RECORD_FOLDER, '.md')
   const pullRequests: PullRequestInfo[] = []
   for (const file of found) {
     const record = 'reason' in file ? file : (parseRecord(file.text) ?? { reason: 'invalid' as const })
     if ('reason' in record) problems.push({ file: file.path, reason: record.reason })
+    else if (record.faultyYaml) problems.push({ file: file.path, reason: 'invalid-frontmatter' })
     else if (`${record.item.id}.md` !== file.name) problems.push({ file: file.path, reason: 'id-mismatch' })
     else pullRequests.push(infoOf(record, file.path))
   }

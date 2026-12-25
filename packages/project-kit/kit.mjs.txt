@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 9e2ea2ac5ed26812c96376c616c6dc5dadfc698c8d6f2fc28ec5d875393a38f1
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 4818b2639cae8c42a18ca217a46c375c2ae87ee1dfc7411e336b80ac0e890753
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -125,7 +125,7 @@ function parseWindows(path) {
 	const [whole, server, share] = /^\\\\([^\\]+)\\([^\\]+)(?:\\|$)/.exec(text) ?? [];
 	if (whole !== void 0 && server !== void 0 && share !== void 0 && server !== "?" && server !== ".") return windowsPath(`\\\\${server}\\${share}`, text.slice(whole.length));
 }
-function parse$2(path, platform) {
+function parse$1(path, platform) {
 	if (platform === "win32") return parseWindows(path);
 	const text = platform === "darwin" ? path.normalize("NFC") : path;
 	if (!text.startsWith("/")) return void 0;
@@ -149,8 +149,8 @@ function parse$2(path, platform) {
 * auch wenn APFS meist nicht unterscheidet: Das irrt nur in die sichere Richtung.
 */
 function containsPath(root, candidate, platform) {
-	const outer = parse$2(root, platform);
-	const inner = parse$2(candidate, platform);
+	const outer = parse$1(root, platform);
+	const inner = parse$1(candidate, platform);
 	if (!outer || !inner || outer.root !== inner.root) return false;
 	if (inner.segments.length < outer.segments.length) return false;
 	return outer.segments.every((segment, index) => inner.segments[index] === segment);
@@ -1372,7 +1372,7 @@ function void_(message$1) {
 *
 * @returns The parsed input.
 */
-function parse$1(schema, input, config$1) {
+function parse(schema, input, config$1) {
 	const dataset = schema["~run"]({ value: input }, /* @__PURE__ */ getGlobalConfig(config$1));
 	if (dataset.issues) throw new ValiError(dataset.issues);
 	return dataset.value;
@@ -2597,6 +2597,12 @@ const profileOpenResultSchema = schemaOf()(union([object({
 	version: version$1,
 	profile: optional(agentProfileSchema)
 }), profileRefusalSchema]));
+
+/** Ist der Wert ein Objekt (kein `null`, keine Liste)? Der eine Helfer dafür. */
+const isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** Nach Zeichen, ohne Sprache des Systems: überall dieselbe Reihenfolge. */
+const compareText = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 
 var require_identity = /* @__PURE__ */ __commonJSMin(((exports) => {
 	const ALIAS = Symbol.for("yaml.alias");
@@ -9194,44 +9200,90 @@ var require_dist = /* @__PURE__ */ __commonJSMin(((exports) => {
 }));
 
 var import_dist = require_dist();
-/** Ist der Wert ein Objekt (kein `null`, keine Liste)? Der eine Helfer dafür. */
-const isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
-
-/** Nach Zeichen, ohne Sprache des Systems: überall dieselbe Reihenfolge. */
-const compareText = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+/** Länger liest Minimap keinen Kopf, in Zeichen, wenn der Leser nichts anderes angibt. */
+const MAX_HEAD = 65536;
+/** So viele Schritte darf das Umwandeln der Schlüssel zu Text kosten: je Schlüssel geht `toJS` alle Anker durch. */
+const MAX_KEY_STEPS = 1e6;
+const isSimple = (node) => !node || (0, import_dist.isScalar)(node);
+/**
+* Eine Sammlung nur aus einfachen Werten, etwa der Schlüssel in `{{path}}`. Erst Sammlungen darin machen `toJS`
+* teuer, je Ebene ein Vielfaches.
+*/
+const isFlat = (key) => key.items.every((item) => (0, import_dist.isPair)(item) ? isSimple(item.key) && isSimple(item.value) : isSimple(item));
+/** Ein Schlüssel, den `toJS` teuer umwandelt: eine verschachtelte Sammlung oder das Zusammenführen mit `<<`. */
+const isCostly = (key) => (0, import_dist.isCollection)(key) ? !isFlat(key) : (0, import_dist.isScalar)(key) && typeof key.value === "symbol";
+/** Ein Schlüssel, den `toJS` zu Text macht: eine Sammlung oder ein Wert wie `!!binary`. */
+const isWritten = (key) => (0, import_dist.isCollection)(key) || (0, import_dist.isScalar)(key) && typeof key.value === "object" && key.value !== null;
+function hasDuplicates(items) {
+	const keys = items.flatMap((item) => (0, import_dist.isPair)(item) && (0, import_dist.isScalar)(item.key) ? [item.key.value] : []);
+	return new Set(keys).size < keys.length;
+}
+/**
+* Ob sich das Dokument ohne Verweise und teure Schlüssel umwandeln lässt. Bricht beim ersten Fund ab. Ein eigener Gang
+* statt `visit`, weil das je Ebene den ganzen Weg kopiert.
+*/
+function isPlain(document, uniqueKeys) {
+	const nodes = [document.contents];
+	let anchors = 0;
+	let written = 0;
+	for (const node of nodes) {
+		if ((0, import_dist.isAlias)(node)) return false;
+		if (((0, import_dist.isScalar)(node) || (0, import_dist.isCollection)(node)) && node.anchor) anchors++;
+		if ((0, import_dist.isPair)(node)) {
+			if (isCostly(node.key)) return false;
+			if (isWritten(node.key)) written++;
+			nodes.push(node.key, node.value);
+		} else if ((0, import_dist.isCollection)(node)) {
+			if (uniqueKeys && hasDuplicates(node.items)) return false;
+			for (const item of node.items) nodes.push(item);
+		}
+	}
+	return anchors * written <= MAX_KEY_STEPS;
+}
+/**
+* Das Dokument und seine Daten. `undefined`, wenn der Kopf zu lang oder fehlerhaft ist oder Verweise,
+* verschachtelte Sammlungen als Schlüssel oder `<<` enthält.
+*/
+function readYamlHead(yaml, { schema = "core", ignore, maxLength = MAX_HEAD } = {}) {
+	if (yaml.length > maxLength) return void 0;
+	const lenient = ignore === "errors";
+	try {
+		const document = (0, import_dist.parseDocument)(yaml, {
+			schema,
+			uniqueKeys: false,
+			prettyErrors: false,
+			logLevel: lenient ? "silent" : "warn"
+		});
+		if (!lenient && document.errors.length) return void 0;
+		if (!ignore && document.warnings.length) return void 0;
+		if (!isPlain(document, !lenient)) return void 0;
+		return {
+			document,
+			data: document.toJS({ maxAliasCount: 0 })
+		};
+	} catch {
+		return;
+	}
+}
 
 /**
-* Liest Markdown mit YAML-Frontmatter sicher (ohne Aliase, Schlüssel einmalig, höchstens 64 KiB) und daraus ein
-* Agentenprofil (erweiterungen/08: zum Kern). Die Inbox liest ihre Gespräche und Nachrichten mit demselben Kopf.
-* Rein und ohne Node, weil das Projekt-Kit dieselben Funktionen bündelt (geteilte-domaene/13).
+* Liest Markdown mit YAML-Frontmatter sicher (ohne Aliase und Sammlungen als Schlüssel, Schlüssel einmalig, höchstens
+* 64 KiB) und daraus ein Agentenprofil (erweiterungen/08: zum Kern). Die Inbox liest ihre Gespräche und Nachrichten
+* mit demselben Kopf. Rein und ohne Node, weil das Projekt-Kit dieselben Funktionen bündelt (geteilte-domaene/13).
 */
 /** `check` prüft die Felder des Kopfs, etwa Version und Schema; ein Grund lehnt das Dokument ab. */
 function readFrontmatter(source, check) {
 	if (new TextEncoder().encode(source).length > 65536) return { reason: "too-large" };
 	const head = splitHead(source);
 	if (!head) return { reason: "invalid-frontmatter" };
-	try {
-		const document = (0, import_dist.parseDocument)(head.yaml, {
-			schema: "core",
-			uniqueKeys: true
-		});
-		if (document.errors.length || document.warnings.length) return { reason: "invalid-frontmatter" };
-		let alias = false;
-		(0, import_dist.visit)(document, { Alias() {
-			alias = true;
-		} });
-		if (alias) return { reason: "invalid-frontmatter" };
-		const data = document.toJS({ maxAliasCount: 0 });
-		if (!isRecord(data)) return { reason: "invalid-frontmatter" };
-		const problem = check(data);
-		if (problem) return problem;
-		return {
-			data,
-			body: head.body.trimEnd()
-		};
-	} catch {
-		return { reason: "invalid-frontmatter" };
-	}
+	const data = readYamlHead(head.yaml)?.data;
+	if (!isRecord(data)) return { reason: "invalid-frontmatter" };
+	const problem = check(data);
+	if (problem) return problem;
+	return {
+		data,
+		body: head.body.trimEnd()
+	};
 }
 function profileVersion(data) {
 	const version = data["schema_version"];
@@ -11329,22 +11381,16 @@ function claimOf(meta) {
 	return claim.success ? claim.output : null;
 }
 /**
-* Liest eine Akte der Fassung 2 oder 3. Kein Kopf, YAML mit Verweisen oder ein Verstoß gegen das Schema: `undefined`.
-* Fehler im YAML übergeht `logLevel: 'silent'`; dann gilt, was sich lesen ließ.
+* Liest eine Akte der Fassung 2 oder 3. Kein Kopf, einer, den `readYamlHead` ablehnt, oder ein Verstoß gegen das Schema:
+* `undefined`. Fehler im YAML übergeht der Leser; dann gilt, was sich lesen ließ, und `faultyYaml` sagt es.
 */
 function parseRecord(source) {
 	const parts = /^---\n([\s\S]+?)\n---\n([\s\S]*)$/.exec(source.replaceAll("\r\n", "\n"));
 	if (!parts) return;
-	let raw;
-	try {
-		raw = (0, import_dist.parse)(parts[1], {
-			maxAliasCount: 0,
-			logLevel: "silent"
-		});
-	} catch {
-		return;
-	}
-	const parsed = safeParse(recordSchema, raw);
+	const sound = readYamlHead(parts[1], { ignore: "warnings" });
+	const head = sound ?? readYamlHead(parts[1], { ignore: "errors" });
+	if (!head) return;
+	const parsed = safeParse(recordSchema, head.data);
 	if (!parsed.success) return;
 	const meta = parsed.output;
 	const content = parts[2].trim().replace(/^# [^\n]*(?:\n+|$)/, "").replace(/^`[a-zA-Z0-9._-]+` · [^\n]*\n+/, "");
@@ -11380,8 +11426,9 @@ function parseRecord(source) {
 		},
 		sections,
 		body,
-		blockers: meta.blocked_by.map((blocker) => parse$1(blockerSchema, blocker)),
-		claim: claimOf(meta)
+		blockers: meta.blocked_by.map((blocker) => parse(blockerSchema, blocker)),
+		claim: claimOf(meta),
+		faultyYaml: !sound
 	};
 }
 
@@ -11450,7 +11497,11 @@ function infoOf({ item, meta, blockers, claim }, path) {
 	};
 }
 const stageRank = ({ stage }) => stage ? prStages.indexOf(stage) : prStages.length;
-/** Liest jede Akte, nach Stufe und Kennung sortiert. Eine Akte gilt wie in der App nur unter der Kennung, die ihr Dateiname nennt. */
+/**
+* Liest jede Akte, nach Stufe und Kennung sortiert. Eine Akte gilt wie in der App nur unter der Kennung, die ihr
+* Dateiname nennt. Anders als die App nimmt das Kit keine mit Fehlern im YAML: Aus dem lesbaren Rest käme eine falsche
+* Antwort, etwa „nicht bei GitHub“.
+*/
 function readPullRequests(files) {
 	const { found, problems } = folderFiles(files, RECORD_FOLDER, ".md");
 	const pullRequests = [];
@@ -11459,6 +11510,10 @@ function readPullRequests(files) {
 		if ("reason" in record) problems.push({
 			file: file.path,
 			reason: record.reason
+		});
+		else if (record.faultyYaml) problems.push({
+			file: file.path,
+			reason: "invalid-frontmatter"
 		});
 		else if (`${record.item.id}.md` !== file.name) problems.push({
 			file: file.path,
@@ -11620,21 +11675,16 @@ const path = pipe(string(), trim(), minLength(1), maxLength(LIMITS.path), check(
 /** Ein Ordner, in den Minimap schreibt: jeder Name darin so, dass ihn auch Windows kennt. */
 const folder = pipe(path, check((value) => relativePath(value) !== void 0));
 const setup = pipe(array(text), maxLength(LIMITS.setup));
-/** Die Daten der Frontmatter als Objekt, oder warum nicht. Aliase gelten als unlesbar. */
+/** Die Daten der Frontmatter als Objekt, oder warum nicht. Aliase und Sammlungen als Schlüssel gelten als unlesbar. */
 function headData(source) {
 	const head = splitHead(source);
 	if (!head) return { problem: "no-head" };
 	if (head.yaml.length > LIMITS.head) return { problem: "too-large" };
 	if (!head.yaml.trim()) return { data: {} };
-	try {
-		const document = (0, import_dist.parseDocument)(head.yaml, { uniqueKeys: true });
-		if (document.errors.length) return { problem: "unreadable" };
-		const data = document.toJS({ maxAliasCount: 0 });
-		if (data === null || data === void 0) return { data: {} };
-		return isRecord(data) ? { data } : { problem: "unreadable" };
-	} catch {
-		return { problem: "unreadable" };
-	}
+	const read = readYamlHead(head.yaml, { ignore: "warnings" });
+	if (!read) return { problem: "unreadable" };
+	const data = read.data ?? {};
+	return isRecord(data) ? { data } : { problem: "unreadable" };
 }
 function docsOf(value) {
 	if (value === void 0) return {
