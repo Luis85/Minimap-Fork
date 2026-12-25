@@ -38,6 +38,28 @@ describe('patchYamlHead', () => {
     expect(patch('{a: 1, b: 2}', { b: undefined, c: 3 })).toBe('{a: 1, c: 3}')
   })
 
+  // `yaml` übergeht `- weg` und `!weg` ohne Meldung; nur wo die Änderung darüber geht, ginge es verloren (M2-32).
+  it.each([
+    ['a: 1\nb:\n  ? x\n  - weg', { a: 2 }, 'a: 2\nb:\n  ? x\n  - weg'],
+    ['a: 1\nb:\n  ? x\n  - weg', { b: 2 }, undefined],
+    ['a: 1\nb:\n  ? x\n  - weg', { b: undefined }, undefined],
+    ['a: 1\nb: [{? "x" !weg}]', { b: [] }, undefined],
+    ['a: 1\nb: [{? "x" !weg}]', { c: 1 }, 'a: 1\nb: [{? "x" !weg}]\nc: 1']
+  ])('lehnt nur ab, was dabei verloren ginge: %j mit %j', (yaml, change, expected) => {
+    expect(patch(yaml, change)).toBe(expected)
+  })
+
+  it('ändert neben Schlüsseln, die als Daten anders heißen', () => {
+    const yaml = '1.10: a\nnull: b\n007: c\nTrue: d\nn: 12345678901234567890\na: 1'
+    expect(patch(yaml, { a: 2, neu: 'x' })).toBe(`${yaml.slice(0, -1)}2\nneu: x`)
+  })
+
+  it('ändert auch einen Schlüssel mit ? und neben einem Anker am ersten', () => {
+    expect(patch('? a\n: 1\n? b\nc: 1', { a: 2, b: 3, d: 4 })).toBe('? a\n: 2\nb: 3\nc: 1\nd: 4')
+    expect(patch('&x a: 1', { b: 2 })).toBe('&x a: 1\nb: 2')
+    expect(patch('? a\n: 1', { b: 2 })).toBe('? a\n: 1\nb: 2')
+  })
+
   it('schreibt nichts, was sich danach nicht genau so liest', () => {
     // Das Tag bleibt stehen und macht aus der Zahl wieder Text.
     expect(patch('a: !!str x', { a: 3 })).toBeUndefined()

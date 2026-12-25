@@ -98,23 +98,27 @@ function firstDocument(
 }
 
 /**
- * Ob `yaml` nach einem Schlüssel etwas ohne Meldung übergeht: Steht er mit `?` da, aber ohne `:`, fällt weg, was folgt,
+ * Wo `yaml` nach einem Schlüssel etwas ohne Meldung übergeht: Steht er mit `?` da, aber ohne `:`, fällt weg, was folgt,
  * etwa die Liste in `? a` und darunter `- b` oder das Tag in `? "a" !b`. Andere Stellen, die `yaml` auslässt, meldet es.
  */
-const skipsAfterKey = ({ key, sep = [], value }: CST.CollectionItem): boolean =>
-  Boolean(key) &&
-  !sep.some(({ type }) => type === 'map-value-ind') &&
-  (Boolean(value) || sep.some(({ type }) => type === 'tag' || type === 'anchor'))
+function skippedAfterKey({ key, sep = [], value }: CST.CollectionItem): number | undefined {
+  if (!key || sep.some(({ type }) => type === 'map-value-ind')) return undefined
+  return (sep.find(({ type }) => type === 'tag' || type === 'anchor') ?? value)?.offset
+}
 
-/** Ob irgendwo im Dokument etwas so wegfällt. Ein eigener Gang statt `CST.visit`, das je Ebene den Weg kopiert. */
-function skipsContent({ value: root }: CST.Document): boolean {
+/** Alle Stellen im Dokument, an denen etwas so wegfällt. Ein eigener Gang statt `CST.visit`, das je Ebene den Weg kopiert. */
+function skippedIn({ value: root }: CST.Document): number[] {
   const tokens = root ? [root] : []
+  const skipped: number[] = []
   for (const token of tokens) {
     if (!('items' in token)) continue
-    if (token.items.some(skipsAfterKey)) return true
-    for (const { key, value } of token.items) tokens.push(...[key, value].filter((child) => child != null))
+    for (const item of token.items) {
+      const at = skippedAfterKey(item)
+      if (at !== undefined) skipped.push(at)
+      tokens.push(...[item.key, item.value].filter((child) => child != null))
+    }
   }
-  return false
+  return skipped
 }
 
 const isBare = (node: { tag?: string; anchor?: string }): boolean => !node.tag && !node.anchor
@@ -221,6 +225,16 @@ interface YamlFault {
   at: number
 }
 
+/** Was `readYamlHead` aus einem Kopf liest. */
+interface YamlHead {
+  document: Document
+  data: unknown
+  faulty: boolean
+  fault: YamlFault | undefined
+  lossy: boolean
+  skipped: readonly number[]
+}
+
 /** Die erste Stelle, die nicht stimmt. */
 function faultOf({ errors }: Document, duplicate: number | undefined, more: number | undefined): YamlFault | undefined {
   const places = [
@@ -239,12 +253,13 @@ function faultOf({ errors }: Document, duplicate: number | undefined, more: numb
  * Dokumente oder doppelte Schlüssel überging, `fault` die erste Stelle davon; so liest niemand den Kopf dafür ein
  * zweites Mal. Von doppelten Schlüsseln gilt der letzte. `lossy` ist, was `yaml` nicht meldet: In `data` fehlt eine
  * Angabe oder hat einen anderen Wert. Wer den Kopf aus `data` neu schreibt, darf es nur ohne beides; unbekannte Tags
- * stehen in den Warnungen.
+ * stehen in den Warnungen. Wer nur eine Stelle ersetzt (`patchYamlHead`), verliert höchstens, was in `skipped` steht:
+ * wo eine Angabe beginnt, die `data` und `document` fehlt.
  */
 export function readYamlHead(
   yaml: string,
   { ignore, schema = 'core', maxLength = MAX_HEAD }: YamlHeadOptions = {}
-): { document: Document; data: unknown; faulty: boolean; fault: YamlFault | undefined; lossy: boolean } | undefined {
+): YamlHead | undefined {
   if (yaml.length > maxLength) return undefined
   try {
     // Der `Composer` statt `parseDocument`, das den Text noch einmal läse; auch dort gilt das erste Dokument.
@@ -265,8 +280,9 @@ export function readYamlHead(
     const fault = faultOf(document, found.duplicate, first.more)
     if (fault && ignore !== 'errors') return undefined
     if (!ignore && document.warnings.length) return undefined
-    const lossy = found.altered || (first.source !== undefined && skipsContent(first.source))
-    return { document, data: document.toJS({ maxAliasCount: 0 }), faulty: fault !== undefined, fault, lossy }
+    const skipped = first.source ? skippedIn(first.source) : []
+    const lossy = found.altered || skipped.length > 0
+    return { document, data: document.toJS({ maxAliasCount: 0 }), faulty: fault !== undefined, fault, lossy, skipped }
   } catch {
     // Zu tief verschachtelt für den Aufrufstapel.
     return undefined

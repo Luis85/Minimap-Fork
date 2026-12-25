@@ -10,7 +10,7 @@ import { isRecord } from './util/as-object'
 import { MAX_HEAD, readYamlHead } from './yaml-head'
 
 type Data = Record<string, unknown>
-type YamlHead = Pick<NonNullable<ReturnType<typeof readYamlHead>>, 'document' | 'data'>
+type YamlHead = Pick<NonNullable<ReturnType<typeof readYamlHead>>, 'document' | 'data' | 'skipped'>
 
 interface PatchOptions extends Pick<NonNullable<Parameters<typeof readYamlHead>[1]>, 'ignore' | 'maxLength'> {
   /** Ab welcher Breite `yaml` einen gesetzten Text umbricht; ohne Angabe nie. */
@@ -29,6 +29,8 @@ interface Edit {
   from: number
   to: number
   text: string
+  /** Der Eintrag davor, wenn er keinen Wert hat: Was hinter ihm übergangen wurde, stünde sonst vor dem neuen. */
+  behind?: number
 }
 
 /** Wo ein Eintrag steht: sein Schlüssel ab `from`, sein Wert von `start` bis `to`, mit Kommentar dahinter bis `end`. */
@@ -84,9 +86,9 @@ class MapPatch {
     this.map = map
     this.style = style
     this.flow = Boolean(map?.flow)
-    this.places = (map?.items ?? []).map(placeOf)
-    const first = this.places[0]?.from ?? 0
-    this.indent = this.flow ? '' : text.slice(this.lineStart(first), first)
+    this.places = (map?.items ?? []).map((pair) => this.explicit(placeOf(pair)))
+    // Vor dem ersten Schlüssel kann auch ein Anker, ein Tag oder `?` stehen.
+    this.indent = this.flow ? '' : /^ */.exec(text.slice(this.lineStart(this.places[0]?.from ?? 0)))![0]
   }
 
   /** Was sich ändert, damit aus `before` `after` wird. Ein Wert `undefined` entfernt seinen Schlüssel. */
@@ -102,6 +104,12 @@ class MapPatch {
       return []
     })
     return added.length ? [...edits, this.insertion(added, after)] : edits
+  }
+
+  /** Ein Schlüssel hinter `?` beginnt damit; sonst stünde sein neuer Eintrag im Schlüssel. */
+  private explicit(place: Place): Place {
+    const before = /\?\s+$/.exec(this.text.slice(this.lineStart(place.from), place.from))
+    return before && !this.flow ? { ...place, from: place.from - before[0].length } : place
   }
 
   private lineStart(at: number): number {
@@ -157,7 +165,8 @@ class MapPatch {
       return { from: at, to: at, text: (stays ? ', ' : '') + added.join(', ') }
     }
     const at = last ? this.lineAfter(last) : this.text.length
-    return { from: at, to: at, text: added.map((entry) => `${this.indent}${entry}\n`).join('') }
+    const text = added.map((entry) => `${this.indent}${entry}\n`).join('')
+    return { from: at, to: at, text, ...(last && last.start === last.to && { behind: last.from }) }
   }
 }
 
@@ -174,7 +183,9 @@ function applied(text: string, edits: readonly Edit[]): string {
 /**
  * Der Text der Datei, deren Kopf `head` jetzt die Daten `after` trägt: Nur was sich gegen `head.data` unterscheidet,
  * wird ersetzt, ein Wert `undefined` entfernt seinen Schlüssel, neue Schlüssel stehen am Ende ihres Abschnitts.
- * `undefined`, wenn der Kopf kein Abschnitt ist oder sich danach nicht genau so wieder liest (etwa über `maxLength`).
+ * `undefined`, wenn der Kopf kein Abschnitt ist, sich danach nicht genau so wieder liest (etwa über `maxLength`) oder
+ * die Änderung über etwas geht, das der Leser ohne Meldung überging (`skipped`). Schlüssel und Zahlen, die `data` nur
+ * anders nennt (`1.10`), bleiben im Text und halten nicht auf.
  */
 export function patchYamlHead(
   source: string,
@@ -192,6 +203,7 @@ export function patchYamlHead(
   const patch = new MapPatch(text, contents ?? undefined, { lineWidth, restyle })
   const edits = patch.edits(isRecord(head.data) ? head.data : {}, after)
   if (!edits.length) return source
+  if (edits.some(({ from, to, behind = from }) => head.skipped.some((at) => behind <= at && at < to))) return undefined
   const crlf = source[start - 2] === '\r'
   const own = crlf ? edits.map((edit) => ({ ...edit, text: edit.text.replace(/\n/g, '\r\n') })) : edits
   const written = source.slice(0, start) + applied(text, own) + source.slice(start + text.length)

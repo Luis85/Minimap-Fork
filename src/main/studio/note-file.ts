@@ -91,8 +91,7 @@ export const MAX_NOTE_HEAD = 430_000
 /** So viele Bytes darf eine Rückmeldung haben: die Vorgabe von `readText`, mit der sie gelesen wird. */
 const MAX_NOTE_BYTES = 1_000_000
 
-interface Head {
-  document: Document
+interface Head extends Pick<NonNullable<ReturnType<typeof readYamlHead>>, 'document' | 'skipped'> {
   data: Record<string, unknown>
   body: string
 }
@@ -106,7 +105,7 @@ export function headOf(source: string): Head | undefined {
   if (!head) return undefined
   const read = readYamlHead(head.yaml, { maxLength: MAX_NOTE_HEAD })
   if (!read || !isMap(read.document.contents) || !isRecord(read.data)) return undefined
-  return { document: read.document, data: read.data, body: head.body.trim() }
+  return { ...read, data: read.data, body: head.body.trim() }
 }
 
 const isNewer = (raw: Record<string, unknown>): boolean =>

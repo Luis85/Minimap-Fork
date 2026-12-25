@@ -201,6 +201,15 @@ describe('fieldsValid', () => {
     expect(withFields(source, EMPTY_FIELDS)).toBe('---\nversion: 1\n---\n')
   })
 
+  // Das Dokument erhält solche Schlüssel und Zahlen; abgelehnt wird nur, was verloren ginge (M2-32).
+  it('schreibt neben Schlüsseln, die als Daten anders heißen, und lässt sie stehen', () => {
+    for (const key of ['1.10', 'null', '007', 'True', '~', '0x1F']) {
+      const source = `---\nversion: 1\nname: A\n${key}: eigen\nn: 12345678901234567890\ndocs:\n  ${key}: x\n---\n`
+      const written = withFields(source, { ...EMPTY_FIELDS, name: 'B', docs: { product: 'P.md' } })
+      expect(written).toBe(source.replace('name: A', 'name: B').replace(': x\n', ': x\n  product: P.md\n'))
+    }
+  })
+
   // `yaml` übergeht `- weg` hier ohne Fehler; beim Schreiben ginge es verloren (KIT-27).
   it('schreibt nicht, wenn der Leser einen Teil des Kopfs übergeht', () => {
     expect(withFields('---\n? eigen\n- weg\n---\n', { ...EMPTY_FIELDS, name: 'Neu' })).toBeUndefined()

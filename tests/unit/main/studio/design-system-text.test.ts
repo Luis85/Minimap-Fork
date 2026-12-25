@@ -147,6 +147,13 @@ describe('Name im Frontmatter umschreiben (design-systems/06, D8, D29)', () => {
     })
   })
 
+  it('ergänzt den Namen neben Schlüsseln, die als Daten anders heißen (M2-32)', () => {
+    for (const key of ['1.10', 'null', '007', 'True', '~', '0x1F'])
+      expect(renameDesignText(`---\n${key}: eigen\nn: 12345678901234567890\n---\n`, 'X')).toEqual({
+        text: `---\n${key}: eigen\nn: 12345678901234567890\nname: X\n---\n`
+      })
+  })
+
   // `yaml` übergeht `- weg` hier ohne Fehler; aus dem Dokument neu geschrieben ginge es verloren (KIT-27).
   it('schreibt den Kopf nicht neu, wenn der Leser einen Teil davon übergeht', () => {
     expect(renameDesignText('---\n? eigen\n- weg\n---\n', 'X')).toEqual({ reason: 'invalid-format' })
