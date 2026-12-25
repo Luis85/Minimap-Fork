@@ -48,3 +48,13 @@
   - **Vergleich mit `main`:** alle vier Wege, auch die Seitenleiste: Ereignisse, Felder, Lagen und Vorschauen in allen 14 Schritten gleich, keine Fehler in der Konsole der Oberfläche.
   - **Dauerhafter Test:** `SessionTree.link.test.ts`, „eine Session an den Rand eines Feldes ziehen“ (Commit `922aec9ff`): Baum und Randzonen über denselben Stores, losgelassen und abgebrochen. Als Komponententest, weil der Weg keine Grenze überquert, die eine Journey verlangt. Rot gesehen: ohne `startSessionDrag` im Baum scheitert das Loslassen, ohne `fileDragEnded` der Abbruch.
   - **Nicht geprüft:** macOS und Windows; eine Karte für Neues und eine Shell aus dem Popup; der äußere Rand und die rechte Seitenleiste als Ziel; ein Zug durch das Fenstersystem statt über CDP.
+- 2026-12-25, zwei weitere Züge aus dem Explorer, auf den Composer. Geprüft hat ein eigener Prüfer der Release-Sitzung, nicht diese Sitzung; Quelle: `release-rahmen-module.md` auf `origin/pr-369/release` (Commit `ac5a27816`), Abschnitt „Nachprüfung: Zugwege zum Composer“. Haken und Status bleiben für das Review.
+  - **Stand:** geprüfter Commit `cda558bcae357a6b1881dd0e9326dac73be41795`. Hier nachgesehen: `src/` ist zwischen `cda558bca` und `24bb78bbf` gleich (derselbe Baum `ab3b3a3b7`); geändert sind nur Tickets, `docs/`, Prüfskripte und Tests.
+  - **Womit:** E2E-Bau mit nachgebautem Anbieter, echte Mausereignisse unter X11. Nicht die Dev-App, also nicht `npm run live`, das die Prüfzeile von Kriterium 3 nennt.
+  - **Composer eines Chats:** wirkt. Der Verweis ist richtig, steht nur einmal da und geht mit der Nachricht mit.
+  - **Composer der leeren rechten Leiste:** wirkt. Der Verweis ist richtig; nach dem Senden steht der Chat mit den Bezügen in der Leiste.
+  - **Abbruch** mit Esc oder Loslassen daneben: keine Marke bleibt stehen.
+  - **Freie Fläche der leeren rechten Leiste:** keine Wirkung, auch vorher nicht; `RightSidebarDrop.vue` nimmt nur Sessions und Shells.
+  - **Vergleich:** dieselben Züge auf `f7e1724df` mit gleichem Ergebnis, laut Prüfer also kein Rückschritt durch `c1002a6df`. Mit `main` hat er sie nicht verglichen.
+  - **Nicht geprüft:** macOS, Windows, zwei Felder nebeneinander; ein echter Anbieter.
+  - **Folgetickets**, alle schon auf `f7e1724df`: native-agent-sessions/113 (Meldung beim Ordner, REL-80), 114 (keine Zielmarke, REL-81), 115 (verdeckte Randzonen, REL-82) und 116 (Aufwand ragt heraus, REL-83).
