@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 97, 107
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 97, 107, 267
 
 **Anforderungen:** A2, A4, A5
 
@@ -30,5 +30,7 @@ Einträge (3): `whiteboards.list`, `whiteboards.listProject` (seit Pull Request 
   - Prüfung: standard · Test gegen einen Ordner unter `fixtures/` mit einer unlesbaren Datei · manual
 - [ ] `whiteboards.listProject` nennt die Whiteboards des ganzen Projekts ohne Vorlagen, mit `folder` nur für eine Datei außerhalb des Speicherorts, und meldet mit `truncated`, wenn die Suche an ihre Grenze stieß. Was sich nicht lesen lässt, steht mit seinem Grund daneben.
   - Prüfung: standard · Test mit Dateien am Speicherort, in einem anderen Ordner und im Ordner der Vorlagen und mit einer unlesbaren Datei; Test an der Grenze der Suche · manual
+- [ ] Enthält die Umgebung das Profil von Minimap, nennen `whiteboards.list` und `whiteboards.listProject` keine Datei aus dem Profil, und `whiteboards.open` antwortet darauf mit `outside`, auch hinter einem Verweis: Persönliche Whiteboards liest nur der Besitzer über die Bibliothek (E267, whiteboards/12).
+  - Prüfung: critical · Test mit einer Umgebung, die das Profil enthält, und mit einem Verweis ins Profil · manual
 
 ## Comments
