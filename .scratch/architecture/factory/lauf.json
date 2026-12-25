@@ -457,12 +457,12 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-25T14:35:40Z",
+    "updated": "2026-12-25T14:42:59Z",
     "headline": "Der erste von sechs Meilensteinen ist gebaut, aber noch nicht freigegeben.",
     "where": [
-      "Beide Pull Requests haben ihren ersten Meilenstein gebaut, der zweite hat begonnen: 29 von 304 Tickets.",
-      "Beide Pull Requests liefen auf dem Prüfstand grün, der Umbau heute zum ersten Mal mit dem neuen Code.",
-      "Im Hauptprojekt ist noch nichts angekommen. Das überträgt am Ende deine lokale Sitzung."
+      "Beide Pull Requests haben ihren ersten Meilenstein gebaut und liefen auf dem Prüfstand grün; der zweite hat begonnen.",
+      "Im Hauptprojekt ist noch nichts angekommen. Das überträgt am Ende deine lokale Sitzung.",
+      "Dein Claude-Abo: 52 % der Woche verbraucht (14:41 UTC). Beim jetzigen Tempo sind es 70 bis 80 %, wenn es um 18:00 UTC neu beginnt."
     ],
     "stuck": [
       "Pause und Notstopp des mitgelieferten Agenten greifen noch nicht in jedem Fall. In Arbeit.",
@@ -1029,8 +1029,8 @@
     }
   ],
   "cost": {
-    "usd": 505,
-    "note": "Verbrauch bisher, fünf Sitzungen, zu Listenpreisen"
+    "usd": 1017,
+    "note": "Verbrauch bisher, sieben Sitzungen, zu Listenpreisen"
   },
   "recent": [
     "App-Rahmen: Dein Entwurf zu den Tickets 12 bis 14 liegt im Fork.",
