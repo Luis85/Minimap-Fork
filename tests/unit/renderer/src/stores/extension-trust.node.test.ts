@@ -132,7 +132,7 @@ describe('useExtensionTrustStore (erweiterungen/11)', () => {
   })
 
   it('ungespeicherte Zeichnung auf einer Seite: „Abbrechen“ erreicht den Hauptprozess nicht (erweiterungen/96)', async () => {
-    useWhiteboardStore().draw('grid', { strokes: [], notes: [{ x: 1, y: 1, text: 'Hier' }] })
+    useWhiteboardStore().draw('grid', { strokes: [], notes: [{ id: 'n1', x: 1, y: 1, text: 'Hier' }] })
     const revoking = useExtensionTrustStore().revoke()
     await vi.waitFor(() => expect(useEditingStore().asking).toBeDefined())
     useEditingStore().asking?.resolve('cancel')

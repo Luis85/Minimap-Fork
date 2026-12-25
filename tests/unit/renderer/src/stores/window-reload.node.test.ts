@@ -10,7 +10,7 @@ import { BLANK_PAGE, useWhiteboardStore } from '@src/renderer/src/stores/whitebo
 import { useWindowReloadStore } from '@src/renderer/src/stores/window-reload'
 import { fakeApi } from '../../../api-module'
 
-const drawn = { strokes: [], notes: [{ x: 1, y: 1, text: 'Hier klemmt es' }] }
+const drawn = { strokes: [], notes: [{ id: 'n1', x: 1, y: 1, text: 'Hier klemmt es' }] }
 let api: ReturnType<typeof fakeApi>
 beforeEach(() => {
   setActivePinia(createPinia())

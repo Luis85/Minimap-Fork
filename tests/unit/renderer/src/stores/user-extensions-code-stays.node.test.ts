@@ -63,12 +63,12 @@ describe('Geladener Code nach dem Abschalten (erweiterungen/96)', () => {
   it('kommt das Bündel erst nach dem Abschalten an, steht der Hinweis danach da', async () => {
     const store = useUserExtensionsStore()
     await store.load()
-    const { promise, resolve } = Promise.withResolvers<unknown>()
-    loadBundle.mockReturnValue(promise)
+    let arrive = (_bundle: unknown): void => undefined
+    loadBundle.mockReturnValue(new Promise((resolve) => (arrive = resolve)))
     const running = store.run('geladen', 'zaehlen')
     await switchTo('off')
     expect(staying(store)).toEqual([])
-    resolve({ default: {} })
+    arrive({ default: {} })
     await running
     expect(staying(store)).toEqual(['geladen'])
   })
