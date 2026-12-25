@@ -16,14 +16,13 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | Kit-Leser 1, 2, KIT-2 | `src/shared/pull-request-record.ts`, `src/shared/agent-profiles/read.ts`, `src/shared/environment-file/read.ts` | Improvement | `pr-369/befunde-kit-yaml` | in Arbeit |
 | Kit-Leser 3 | `src/shared/workflows/file.ts`, `src/shared/workflows/bpmn/xml.ts` | Improvement | `pr-369/befunde-kit-xml` | gebaut, Nachprüfung bei Improvement |
 | KIT-1 | `src/shared/pull-request-record.ts`, `scripts/project-kit/pull-requests.ts` | Improvement | `pr-369/befunde-kit-akte` | offen, nach `befunde-kit-yaml` |
-| ECS-1, ECS-2 | `src/main/app/minimap-cli.ts`, `src/shared/studio/studio-mcp.ts`, `src/shared/agent-api/operations/ecs.ts`, `docs/breaking-changes.md` | Improvement | `pr-369/befunde-ecs` | gemergt `228ab20cb`, in Nachprüfung |
 | REL-3 (P0) | `src/shared/agent-provider.ts`, `src/main/agents/thought.ts` (Eingabe des Turns), `src/main/adapters/studio-tool/host.ts` | Umbau | `pr-369/rel-3` | in Arbeit; von mir nachgestellt auf `cb70ecfb9` |
 | REL-4 | `InboxConversation.vue`, `InboxComposer.vue` | Umbau | `pr-369/rel-4` | in Arbeit; am Code bestätigt. Den Stand je Chat liefert `runtime.ts`, dort baut Improvement (AGENT-2, 3) |
 | AGENT-6 (P1 wegen E250) | siehe `agent-im-composer.md` | Improvement | mit AGENT-1 bis 3 | offen |
 | REL-9 und REL-53, REL-10 (auch REL-24, 45, 54), REL-48 | Abgleich mit `main`, Typenpaket, Fassung 1.3 | Umbau | Abgleich mit `main` | in Arbeit |
 | REL-26, REL-46 | Belege aus der CI: Lauf mit `::1`, Lauf `kern` samt Dauer | Umbau | Prüfstand #2 | offen, braucht den Lauf |
 | REL-14 | `specs/baubericht.md` | Umbau | nicht gemeldet | offen |
-| STATIK-1, Rest | `src/shared/agents/thought.ts`, `src/shared/agents/world.ts`, Exporte der Agenten-Dateien, `parseRecord` | Improvement | `pr-369/befunde-*` | in Arbeit; Teil des Umbaus gemergt mit `1d625b1fe`, `originOf` mit `e74ea3394`, beide noch nicht nachgeprüft |
+| STATIK-1, Rest | `src/shared/agents/thought.ts`, `src/shared/agents/world.ts`, Exporte der Agenten-Dateien, `parseRecord` | Improvement | `pr-369/befunde-*` | in Arbeit; Teil des Umbaus (`1d625b1fe`, `e74ea3394`, `ca6163cff`) nachgeprüft und erledigt |
 
 ## Offen: halten nichts auf (P2)
 
@@ -32,7 +31,8 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | AGENT-7 bis AGENT-15, AGENT-N1 | siehe `agent-im-composer.md` | Improvement | `pr-369/befunde-*` | offen; AGENT-N1 mit AGENT-2 |
 | Kit-Leser 4 und 5 | `tests/unit/scripts/pr-record-app.test.ts` | Improvement | `pr-369/befunde-kit-akte` | offen |
 | KIT-5 bis KIT-7 | `scripts/project-kit/run.ts`, `pull-requests.ts`, `commands/status.ts`, `commands/workflows.ts` | Improvement | `pr-369/befunde-kit-akte` | offen |
-| ECS-3 bis ECS-7 | siehe `ecs-ueber-katalog.md` | Improvement | `pr-369/befunde-ecs`, ECS-5 in `pr-369/befunde-ecs-laufzeit` | in Arbeit |
+| ECS-5 | `src/shared/studio/ecs-objects.ts`, `src/shared/studio/product-definitions.ts` | Improvement | `pr-369/befunde-ecs-laufzeit` | in Arbeit |
+| ECS-N1, ECS-N2 (Rest von ECS-7) | `docs/howto/ecs-cli-mcp.md`, `docs/breaking-changes.md`, Ticket studio-ecs/35 und ein Folgeticket | Improvement | nicht gemeldet | offen |
 | SPUR-N1 | `src/shared/workflow/plan-gaps.ts` | Umbau | nicht gemeldet | offen |
 | KOPPLUNG-N3 | `src/main/adapters/remote-control/pairing-log.ts`, `src/main/diagnostics/logger.ts` | Improvement | nicht gemeldet | offen |
 | REL-2, 5, 8, 11, 12 | `src/main/app/minimap-agents-parts.ts`, `src/main/agents/`, `src/shared/agents/`, `InboxAgentDetail.vue`, `src/shared/agent-profiles/shipped-agent.ts`, Ticket 71 | Improvement | nach AGENT-1 bis 3 | offen |
@@ -76,3 +76,5 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | AGENT-4, AGENT-5 | `3e109580a` |
 | KOPPLUNG-N1, KOPPLUNG-N2 | `333d473f8` |
 | TERMINAL-N1 bis TERMINAL-N3, KERN-N3 | `f8775a86c` |
+| ECS-1 bis ECS-4, ECS-6 | `228ab20cb` |
+| STATIK-1, Teil des Umbaus | `1d625b1fe`, `e74ea3394`, `ca6163cff`; `quality:static` folgt auf dem gemeinsamen Stand |
