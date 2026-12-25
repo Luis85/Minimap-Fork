@@ -719,6 +719,22 @@
       "recommendation": "Nein. Es lehnt ab wie heute, nennt künftig aber den Grund und sagt, dass man es als gewöhnlicher Nutzer startet.",
       "why": "Als root ginge es nur ohne Schutzschicht: Jede geöffnete Seite liefe mit vollen Rechten auf dem Rechner.",
       "blocks": "nichts, bis dahin bleibt es wie gebaut"
+    },
+    {
+      "id": "azure-backlog-agent",
+      "short": "Azure-Backlog durch Agenten",
+      "text": "Darf ein Agent mit „Steuern“ das Backlog aus Azure DevOps neu abrufen? Der Abruf schreibt die Work Items als Dateien ins Projekt und entfernt erledigte.",
+      "recommendation": "Ja, aber nur über die Verbindung, die du auf diesem Rechner bestätigt hast. Von Hand geänderte Dateien bleiben immer stehen.",
+      "why": "In Azure DevOps selbst ändert der Abruf nichts, im Projekt nur Dateien, die er selbst angelegt hat. Bisher gilt: Abruf nur auf Klick.",
+      "blocks": "nichts, bis dahin darf es nur der Mensch"
+    },
+    {
+      "id": "azure-pull-requests-agent",
+      "short": "Azure-Pull-Requests wie bei GitHub",
+      "text": "Bei GitHub darf ein Agent mit „Steuern“ Pull Requests abgleichen, pushen, veröffentlichen und kommentieren. Soll das bei Azure DevOps genauso gelten?",
+      "recommendation": "Ja, über die von dir bestätigte Verbindung. Genehmigen und Mergen bleiben bei dir.",
+      "why": "Alles liefe mit deiner Anmeldung. Die Regel für GitHub entstand, bevor es Azure DevOps gab; dort verlangt Minimap bisher jedes Mal einen Klick.",
+      "blocks": "nichts, bis dahin darf es nur der Mensch"
     }
   ],
   "summary": {
@@ -1293,12 +1309,12 @@
     }
   ],
   "recent": [
+    "Azure DevOps ist in den Umbauplan eingeordnet, mit drei neuen Tickets und geprüft von zwei unabhängigen Prüfern.",
     "Der Leitstand zeigt jetzt den Weg der Pakete, den Engpass und ob der Prozess gesund ist, geprüft von zwei unabhängigen Prüfern.",
     "Fünf Antworten zum Vorhaben sind eingetragen, damit ist auch der übernächste Schritt am App-Rahmen frei.",
     "Die neuen Releases aus dem Hauptprojekt sind in den Umbauplan eingeordnet.",
     "Der App-Rahmen ist freigegeben, der Bau der ersten Stufe beginnt.",
-    "Der Leitstand zeigt jetzt, wie viel vom Kontingent verbraucht ist und wie weit es reicht.",
-    "Minimaps Datenordner ist im Plan an einer Stelle für Agenten gesperrt, statt in vielen einzelnen Tickets."
+    "Der Leitstand zeigt jetzt, wie viel vom Kontingent verbraucht ist und wie weit es reicht."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
