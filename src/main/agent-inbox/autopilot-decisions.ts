@@ -8,6 +8,7 @@
  *   `delivered`.
  *   Hängt ein Terminal der App an ihr, bleibt sie bis zur Freigabe stehen; dann übernimmt Minimap sie wie bei einer
  *   Rückfrage (`session-hold.ts`). Eine Ablehnung steht gleich fest.
+ *   Nennt Claude die Session drei Minuten ohne Prozess oder gar nicht, endet er als `uncertain` mit dem Grund.
  * - `holding` → `waiting`, wenn der Stopp bestätigt ist. Weckt der Nutzer die Session wieder, geht der Lauf aus beiden
  *   zurück nach `active`.
  * - `waiting`: Erst eine Freigabe (`decisionVerdict`, ohne verbrauchte Ergebnisse) setzt den Lauf fort; sie steht vor
@@ -38,6 +39,7 @@ import {
   type AutopilotQuestionSessions
 } from './session-hold'
 
+type Observed = Awaited<ReturnType<AutopilotQuestionSessions['inspect']>>
 type Released = NonNullable<AutopilotDecisionRun['released']>
 
 interface Dependencies {
@@ -138,7 +140,9 @@ export function createAutopilotDecisions(deps: Dependencies) {
   async function holdWhenFree(root: AbsolutePath, run: AutopilotDecisionRun, live: () => boolean) {
     if (!(await exists(root, run))) return
     const observed = await sessions.inspect(root, asQuestion(run))
-    if (live() && observed.state === 'free') await hold.holdFree(root, run, observed.attachId, live)
+    if (!live()) return
+    hold.seen(run, observed)
+    if (observed.state === 'free') await hold.holdFree(root, run, observed.attachId, live)
   }
 
   /** Ein Terminal der App hängt an der Session: Erst eine Freigabe hält sie an, eine Ablehnung braucht sie nicht. */
@@ -151,10 +155,21 @@ export function createAutopilotDecisions(deps: Dependencies) {
     await hold.takeOver(root, run, live)
   }
 
-  /** Beendet einen Lauf, dessen Session sich nicht anhalten lässt, mit dem Grund, wenn schon der Aufruf nicht ging. */
+  /** Beendet einen Lauf, dessen Session sich nicht anhalten oder ansprechen lässt, mit dem Grund, wenn er bekannt ist. */
   async function giveUp(root: AbsolutePath, run: AutopilotDecisionRun) {
     const end = hold.gaveUp(run)
     if (end && (await runs.update(root, run, end))) hold.forget(run)
+  }
+
+  /**
+   * Vorgemerkt oder angehalten, aber nicht bestätigt: wieder geweckt, oder nicht ansprechbar. Darauf wartet der Lauf ohne
+   * Ende, solange die Entscheidung offen ist; ist sie gefallen, nennt er nach der Frist den Grund.
+   */
+  async function unconfirmed(root: AbsolutePath, run: AutopilotDecisionRun, observed: Observed) {
+    if (await hold.revived(root, run, observed)) return
+    const verdict = await verdictOf(root, run)
+    if (verdict?.kind === 'refused') await refuse(root, run, verdict.cause)
+    else if (verdict?.kind === 'released') hold.seen(run, observed)
   }
 
   async function advance(root: AbsolutePath, run: AutopilotDecisionRun, live: () => boolean) {
@@ -163,7 +178,7 @@ export function createAutopilotDecisions(deps: Dependencies) {
     if (run.phase === 'active') return holdWhenFree(root, run, live)
     const observed = await sessions.inspect(root, asQuestion(run))
     if (!live()) return
-    if (!confirmedStop(run, observed)) return void (await hold.revived(root, run, observed))
+    if (!confirmedStop(run, observed)) return unconfirmed(root, run, observed)
     if (run.phase === 'holding') await runs.update(root, run, { phase: 'waiting' })
     else if (run.phase === 'waiting') await decide(root, run, live)
   }
@@ -202,7 +217,7 @@ export function createAutopilotDecisions(deps: Dependencies) {
         return true
       }
       if (!(await sessions.lease(listed.sessionId, () => step(advance)))) await step(advanceAttached)
-      // Ging schon der Aufruf zum Anhalten nicht, lief nichts, und ein weiterer Versuch ginge ebenso wenig.
+      // Der Grund steht fest: Es lief nichts, und ein weiterer Versuch ginge ebenso wenig.
       if (hold.gaveUp(listed)?.failure) await step(giveUp)
     }
   }

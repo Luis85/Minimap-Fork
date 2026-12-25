@@ -96,6 +96,7 @@ export function fixture(
     takeOver: vi.fn(async (_id, work) => work()),
     isTyping: vi.fn(() => false),
     inspect: vi.fn(async () => state),
+    resumable: vi.fn<AutopilotQuestionSessions['resumable']>(async () => ({ value: true })),
     stop: vi.fn<AutopilotQuestionSessions['stop']>(async () => ({ value: true })),
     resume: vi.fn<AutopilotQuestionSessions['resume']>(async () => ({ value: true }))
   }

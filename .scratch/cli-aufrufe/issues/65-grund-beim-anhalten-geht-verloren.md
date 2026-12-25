@@ -31,3 +31,4 @@ stage: verify
 - 2026-12-25 · Umgesetzt. `claude stop` bleibt auf `claude.background-answer`: Auf einem eigenen Weg ginge der Stopp durch, und Minimap hielte eine Session an, deren Antwort danach am Flag scheitert.
 - 2026-12-25 · Folge davon: Ein Zusatzargument, das `claude --help` kennt, `claude stop` aber nicht, lässt den Stopp scheitern; dann steht nach drei Versuchen „braucht dich“ ohne Grund.
 - 2026-12-25 · Von Hand geprüft: `--gibt-es-nicht` als Zusatzargument an `claude.background-answer`, der Lauf von Hand in die Laufdatei eingetragen, Session `idle`/`blocked`. Der Dialog des Autopiloten zeigt „braucht dich“ und darunter „Flag unbekannt“; `claude stop` lief nicht, die Session blieb, wie sie war.
+- 2026-12-25 · Der Lauf nennt jetzt auch Gründe der Session: Startoptionen nicht lesbar, „Alles erlauben“, ohne Verlauf, nicht erreichbar ([62](../../agent-inbox/issues/62-antwort-erreicht-die-echte-session-nicht.md)).

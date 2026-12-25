@@ -85,6 +85,7 @@ function decisionWorld() {
     takeOver: async (_id, stop) => stop(),
     isTyping: () => false,
     inspect: vi.fn(async () => ({ state: 'busy' as const })),
+    resumable: async () => ({ value: true }),
     stop: vi.fn<AutopilotQuestionSessions['stop']>(async () => ({ value: true })),
     resume: vi.fn<AutopilotQuestionSessions['resume']>(async () => ({ value: true }))
   }

@@ -33,6 +33,7 @@ function setup(
     takeOver: async (_id, stop) => stop(),
     isTyping: () => false,
     inspect: vi.fn(async () => state),
+    resumable: async () => ({ value: true }),
     stop: vi.fn<AutopilotQuestionSessions['stop']>(async () => {
       state = { state: 'stopped', attachId: stoppedId }
       return { value: true }

@@ -13,7 +13,8 @@
  * - Schließt der Nutzer die Frage ohne Antwort, ist ihre Unterhaltung fort oder der Lauf des Autopiloten zu Ende
  *   (`ended`), endet er als `dismissed`; nichts wird gesendet.
  *
- * Kommt der Lauf nach der Antwort eine Minute nicht weiter, endet er als `uncertain`.
+ * Kommt der Lauf nach der Antwort eine Minute nicht weiter, endet er als `uncertain`; nennt Claude die Session ohne
+ * Prozess oder gar nicht, nach drei Minuten und mit dem Grund.
  */
 import type { ChatWriteResult } from '../../shared/agent-inbox/chat-writes'
 import type { InboxMessage, InboxSnapshot } from '../../shared/agent-inbox/model'
@@ -98,6 +99,7 @@ export function createAutopilotQuestions({ runs, sessions, inbox, ended = () => 
   async function advance(root: AbsolutePath, run: AutopilotQuestionRun, live: () => boolean): Promise<boolean> {
     const observed = await sessions.inspect(root, run)
     if (!live()) return true
+    if (run.phase === 'active' || !confirmedStop(run, observed)) hold.seen(run, observed)
     if (run.phase === 'active') {
       if (observed.state === 'free') await hold.holdFree(root, run, observed.attachId, live)
       if (observed.state === 'stopped') await runs.update(root, run, { phase: 'waiting', stoppedId: observed.attachId })
@@ -121,7 +123,9 @@ export function createAutopilotQuestions({ runs, sessions, inbox, ended = () => 
   function stalled(run: AutopilotQuestionRun, moved: boolean) {
     if (moved) hold.moved(run)
     if (run.phase === 'holding') return undefined
-    return hold.gaveUp(run) ?? (!moved && hold.expired(run) ? { phase: 'uncertain' as const } : undefined)
+    const end = hold.gaveUp(run)
+    if (end || hold.isLost(run)) return end
+    return !moved && hold.expired(run) ? { phase: 'uncertain' as const } : undefined
   }
 
   /**

@@ -24,7 +24,7 @@ export function claudeProvider(
     listSessions,
     settingsVariables: _settingsVariables,
     bypassDisclaimerAccepted: _bypassDisclaimerAccepted,
-    claudeDefaults: _claudeDefaults,
+    claudeDefaults,
     ...metadata
   } = data
   const print = calls.pipes
@@ -33,7 +33,7 @@ export function claudeProvider(
     authStatus: () => claudeAuthStatus(calls, turnSettings),
     ...(print && turnSettings ? { turns: claudeTurns(calls, turnSettings, promptText) } : {}),
     sessions: {
-      ...(print && turnSettings ? { backgroundTurns: createBackgroundTurns(calls, turnSettings) } : {}),
+      ...(print && turnSettings ? { backgroundTurns: createBackgroundTurns(calls, turnSettings, claudeDefaults) } : {}),
       listAgents: (options) => fromSession(() => cli.listAgents(options)),
       ...(cli.checkStart && { checkStart: cli.checkStart }),
       startInBackground: (...args) => cli.startInBackground(...args),

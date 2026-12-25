@@ -3,15 +3,17 @@
  * Entscheidungen (`autopilot-decisions.ts`) dieselben Schritte:
  *
  * - `holdFree` merkt den Halt vor (`holding`) und stoppt nur eine noch freie Session, in der kein Entwurf des Nutzers
- *   steht. Scheitert der Stopp, bleibt es bei `holding`: Was wirklich gilt, zeigt die nächste Abfrage. Ging schon der
+ *   steht und die sich danach fortsetzen ließe (`resumable`, vor dem Trennen eines Terminals); sonst bliebe sie stehen. Scheitert der Stopp, bleibt es bei `holding`: Was wirklich gilt, zeigt die nächste Abfrage. Ging schon der
  *   Aufruf nicht, merkt es sich den Grund (`gaveUp`, cli-aufrufe/65).
  * - `takeOver` trennt dafür ein Terminal der App, aber nie, während der Nutzer darin tippt.
  * - `revived` führt eine wieder laufende Session zurück nach `active`.
  *
- * Dazu die Geduld: Kommt ein Lauf eine Minute nicht weiter, gibt der Koordinator auf. Der Schlaf des Rechners zählt nicht.
+ * Dazu die Geduld: Kommt ein Lauf eine Minute nicht weiter, gibt der Koordinator auf; bei einer Session, die Claude ohne
+ * Prozess oder gar nicht nennt, erst nach drei (`seen`), denn Claude startet sie nach 20 bis 80 s oft selbst neu. Der
+ * Schlaf des Rechners zählt nicht.
  */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
-import { isCallRefusal, type CallRefusal } from '../../shared/cli-calls/types'
+import { isRunRefusal, type RunRefusal, type SessionRefusal } from '../../shared/cli-calls/types'
 import type { AttachId } from '../../shared/claude/claude-cli'
 import type { Refused } from '../../shared/file-problem'
 import type { BackgroundTurnResult } from '../ports/agent-provider'
@@ -21,15 +23,21 @@ import type { AutopilotQuestionRun } from '../ports/autopilot-questions'
 export const TICK_MS = 1500
 /** So lange versucht ein Koordinator es bei einer Session, die nicht weiterkommt. */
 const UNCLEAR_MS = 60_000
+/** So lange darf Claude eine Session am Stück ohne Prozess oder gar nicht nennen (agent-inbox/62). */
+const LOST_MS = 180_000
 /** So viele gescheiterte Stopps, bis er bei einer schon beantworteten Frage aufgibt. */
 const MAX_FAILED_STOPS = 3
 
-type BackgroundState = { state: 'free' | 'stopped'; attachId: AttachId } | { state: 'busy' | 'unknown' }
+/** `cause`: warum sie sich nicht ansprechen lässt, wenn es bekannt ist. */
+type BackgroundState =
+  | { state: 'free' | 'stopped'; attachId: AttachId }
+  | { state: 'busy' }
+  | { state: 'unknown'; cause?: SessionRefusal }
 /**
  * Fortgesetzt, oder nicht: `not-sent`, wenn sicher kein Prozess startete, weil es kurz davor nicht mehr galt (ein
- * neuer Versuch darf folgen); ein Grund aus `CallRefusal`, wenn der Aufruf so nicht geht (cli-aufrufe/53).
+ * neuer Versuch darf folgen); ein Grund aus `RunRefusal`, wenn der Aufruf oder die Session so nicht geht (cli-aufrufe/53).
  */
-type Resumed = { value: true } | Refused<CallRefusal | 'unclear' | 'not-sent'>
+type Resumed = { value: true } | Refused<RunRefusal | 'unclear' | 'not-sent'>
 
 export interface AutopilotQuestionSessions {
   /** Nur ohne Terminal der App; `undefined`: nicht frei, `operation` lief nicht. */
@@ -39,6 +47,8 @@ export interface AutopilotQuestionSessions {
   /** Tippt der Nutzer gerade in die Session, oder steht dort ein Entwurf, den er noch nicht gesendet hat? */
   isTyping(id: SessionId): boolean
   inspect(root: AbsolutePath, run: AutopilotQuestionRun): Promise<BackgroundState>
+  /** Ob sich die Session nach dem Halt fortsetzen ließe; startet nichts. */
+  resumable(run: AutopilotQuestionRun, attachId: AttachId): Promise<BackgroundTurnResult<true>>
   stop(run: AutopilotQuestionRun, attachId: AttachId): Promise<BackgroundTurnResult<true>>
   resume(root: AbsolutePath, run: AutopilotQuestionRun, live: () => boolean): Promise<Resumed>
 }
@@ -81,7 +91,7 @@ type HeldRun = Pick<AutopilotQuestionRun, 'sessionId' | 'stoppedId'> & { phase: 
 type HoldChange = { phase: 'holding' | 'active'; stoppedId: AttachId | undefined }
 
 interface Hold<Run> {
-  sessions: Pick<AutopilotQuestionSessions, 'inspect' | 'stop' | 'takeOver' | 'isTyping'>
+  sessions: Pick<AutopilotQuestionSessions, 'inspect' | 'resumable' | 'stop' | 'takeOver' | 'isTyping'>
   update(root: AbsolutePath, run: Run, change: HoldChange): Promise<boolean>
   asQuestion(run: Run): AutopilotQuestionRun
   keyOf(run: Run): string
@@ -93,7 +103,9 @@ export function sessionHold<Run extends HeldRun>({ sessions, update, asQuestion,
   const stalledSince = new Map<string, number>()
   const failedStops = new Map<string, number>()
   /** Warum der letzte Stopp gar nicht erst lief. */
-  const refusals = new Map<string, CallRefusal>()
+  const refusals = new Map<string, RunRefusal>()
+  /** Seit wann Claude die Session eines Laufs am Stück ohne Prozess oder gar nicht nennt. */
+  const lostSince = new Map<string, { since: number; cause: SessionRefusal }>()
 
   /** Kommt der Lauf seit `UNCLEAR_MS` nicht weiter? Der erste Aufruf beginnt die Frist. */
   function expired(run: Run): boolean {
@@ -112,12 +124,26 @@ export function sessionHold<Run extends HeldRun>({ sessions, update, asQuestion,
     refusals.delete(key)
     if ('value' in result) failedStops.delete(key)
     else failedStops.set(key, (failedStops.get(key) ?? 0) + 1)
-    if ('reason' in result && isCallRefusal(result.reason)) refusals.set(key, result.reason)
+    if ('reason' in result && isRunRefusal(result.reason)) refusals.set(key, result.reason)
     return 'value' in result
   }
 
+  /** Merkt sich, ob sich die Session gerade ansprechen lässt; `gaveUp` nennt nach `LOST_MS` den Grund. */
+  function seen(run: Run, observed: BackgroundState): void {
+    const key = keyOf(run)
+    if (observed.state !== 'unknown') return void lostSince.delete(key)
+    const since = lostSince.get(key)?.since ?? clock()
+    lostSince.set(key, { since, cause: observed.cause ?? 'session-unreachable' })
+  }
+
+  /** Ließe sich die Session danach fortsetzen? Ein Nein zählt wie ein gescheiterter Stopp und behält seinen Grund. */
+  async function resumable(run: Run, attachId: AttachId): Promise<boolean> {
+    const result = await sessions.resumable(asQuestion(run), attachId).catch(() => ({ reason: 'unclear' }) as const)
+    return 'value' in result || noteStop(run, result)
+  }
+
   async function holdFree(root: AbsolutePath, run: Run, attachId: AttachId, live: () => boolean): Promise<boolean> {
-    if (sessions.isTyping(run.sessionId)) return false
+    if (sessions.isTyping(run.sessionId) || !(await resumable(run, attachId)) || !live()) return false
     const holding = { ...run, phase: 'holding' as const, stoppedId: attachId }
     // Die Vormerkung bleibt beim Abgleich des Wächters ein offener Lauf.
     if (!(await update(root, run, { phase: 'holding', stoppedId: attachId }))) return false
@@ -147,13 +173,17 @@ export function sessionHold<Run extends HeldRun>({ sessions, update, asQuestion,
     holdFree,
     revived,
     expired,
+    seen,
+    /** Nennt Claude die Session gerade nicht oder ohne Prozess? Dann gilt die längere Frist von `gaveUp`. */
+    isLost: (run: Run) => lostSince.has(keyOf(run)),
     moved: (run: Run) => void stalledSince.delete(keyOf(run)),
     /**
      * Wie der Lauf endet, wenn ein weiterer Stopp nichts verspricht: Der letzte lief gar nicht erst (`failure` nennt
-     * den Grund), oder zu viele scheiterten. Sonst `undefined`.
+     * den Grund), zu viele scheiterten, oder die Session ist seit `LOST_MS` nicht ansprechbar. Sonst `undefined`.
      */
     gaveUp(run: Run) {
-      const failure = refusals.get(keyOf(run))
+      const lost = lostSince.get(keyOf(run))
+      const failure = refusals.get(keyOf(run)) ?? (lost && clock() - lost.since >= LOST_MS ? lost.cause : undefined)
       if (failure) return { phase: 'uncertain' as const, failure }
       return (failedStops.get(keyOf(run)) ?? 0) >= MAX_FAILED_STOPS ? { phase: 'uncertain' as const } : undefined
     },
@@ -162,6 +192,7 @@ export function sessionHold<Run extends HeldRun>({ sessions, update, asQuestion,
       stalledSince.delete(keyOf(run))
       failedStops.delete(keyOf(run))
       refusals.delete(keyOf(run))
+      lostSince.delete(keyOf(run))
     },
     /**
      * Ein Terminal der App hängt an der Session: Nur eine freie wird getrennt und angehalten, und erst, wenn der
@@ -171,8 +202,11 @@ export function sessionHold<Run extends HeldRun>({ sessions, update, asQuestion,
       const observed = await sessions.inspect(root, asQuestion(run))
       if (!live()) return true
       if (run.phase !== 'active') return revived(root, run, observed)
+      seen(run, observed)
       if (observed.state !== 'free') return observed.state === 'busy'
       if (sessions.isTyping(run.sessionId)) return true
+      // Vor dem Trennen: Ein Terminal soll nicht für eine Antwort weg sein, die danach nicht hinausgeht.
+      if (!(await resumable(run, observed.attachId))) return false
       return sessions.takeOver(run.sessionId, () => holdFree(root, run, observed.attachId, live))
     }
   }

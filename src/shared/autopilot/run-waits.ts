@@ -3,7 +3,7 @@
  * eine Entscheidungsseite oder eine Rückfrage aus dem Ticket. Beides gilt nur, solange die Session nicht arbeitet.
  * Rein; der Verlauf (`runs.ts`) fragt es bei jeder Lesung.
  */
-import type { CallRefusal } from '../cli-calls/types'
+import type { RunRefusal } from '../cli-calls/types'
 import type { Session } from '../session'
 import type { AutopilotRun } from './runs'
 
@@ -12,7 +12,7 @@ export interface UnsentDecision {
   /** Die Interaktion oder Nachricht; der Lauf merkt sich daran, was er schon gezeigt hat. */
   id: string
   sessionId: string
-  failure: CallRefusal
+  failure: RunRefusal
 }
 
 /** Eine gestellte Rückfrage aus dem Ticket eines Laufs (agent-inbox/13). */

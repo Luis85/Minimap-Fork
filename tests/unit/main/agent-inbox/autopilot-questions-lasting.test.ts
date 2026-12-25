@@ -163,6 +163,28 @@ describe('Schon das Anhalten geht nicht (cli-aufrufe/65)', () => {
   })
 })
 
+describe('Die Session ließe sich nicht fortsetzen (agent-inbox/62)', () => {
+  it.each([true, false])('hält sie nicht an und nennt den Grund an der Antwort (Terminal: %s)', async (terminal) => {
+    const world = fixture(answered(), 'active', { answer })
+    vi.mocked(world.sessions.resumable).mockResolvedValue({ reason: 'session-options-unreadable' })
+    if (terminal) unattached(world)
+    world.state({ state: 'free', attachId })
+    await ticks(world, 2)
+    expect(world.read()).toMatchObject({ phase: 'uncertain', failure: 'session-options-unreadable' })
+    expect(world.sessions.takeOver).not.toHaveBeenCalled()
+    expect(world.sessions.stop).not.toHaveBeenCalled()
+  })
+
+  it('ohne einen Zug: endet mit „Session ohne Verlauf“', async () => {
+    const world = fixture(answered(), 'active', { answer })
+    world.state({ state: 'unknown', cause: 'session-empty' })
+    await ticks(world, 115)
+    expect(world.read().phase).toBe('active')
+    await ticks(world, 10)
+    expect(world.read()).toMatchObject({ phase: 'uncertain', failure: 'session-empty' })
+  })
+})
+
 describe('Der Nutzer tippt im Terminal der Session', () => {
   it('Minimap trennt es nicht und wartet länger als eine Minute, bis der Entwurf weg ist', async () => {
     const world = fixture(answered(), 'active', { answer })

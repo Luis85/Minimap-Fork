@@ -82,6 +82,7 @@ async function setup({ rests, stopped }: (typeof SHAPES)[number], entryAfterStop
     })
   const session = { listed: seen(rests) }
   const background: BackgroundTurnControl = {
+    resumable: vi.fn(async () => ({ value: true as const })),
     stop: vi.fn(async () => {
       // Nie neben einem `claude attach` anhalten: Es weckte die Session wieder.
       expect(terminals.hasTerminalWork(sessionId)).toBe(false)
@@ -104,6 +105,7 @@ async function setup({ rests, stopped }: (typeof SHAPES)[number], entryAfterStop
     listedAfresh: async () => session.listed,
     whereabouts: async () => ({ running: !!session.listed, stoppedAttachId: attachId }),
     sessionIdOfAttachId: async () => sessionId,
+    sessionHistory: async () => ({ value: [] }),
     pushNow: async () => void order.push('melden'),
     forgetLocation: vi.fn(),
     schedulePush: vi.fn()
@@ -275,14 +277,40 @@ describe('Was nicht als beendeter Zug oder als gestoppt gilt (agent-inbox/62)', 
     expect(await run.phase()).toBe('active')
   })
 
-  it('blocked ohne Prozess: hält nicht an, der beantwortete Lauf endet nach einer Minute, statt still zu warten', async () => {
+  it('blocked ohne Prozess: hält nicht an, der beantwortete Lauf endet nach drei Minuten mit dem Grund', async () => {
     const world = await setup(SHAPES[1])
     const run = await asked(world)
     world.session.listed = seen({ state: 'blocked', pid: undefined })
     await run.answer()
     await later(100_000)
+    expect(await run.phase()).toBe('active')
+    await later(100_000)
     expect(world.order).toEqual([])
-    expect(await run.phase()).toBe('uncertain')
+    expect((await world.questions.list(root))[0]).toMatchObject({ phase: 'uncertain', failure: 'session-unreachable' })
+  })
+
+  it('blocked ohne Prozess: startet Claude sie nach 80 s neu, geht die Antwort hinaus', async () => {
+    const world = await setup(SHAPES[1])
+    const run = await asked(world)
+    world.session.listed = seen({ state: 'blocked', pid: undefined })
+    await run.answer()
+    await later(80_000)
+    world.session.listed = seen(SHAPES[1].rests)
+    await later(10 * TICK)
+    expect(await run.phase()).toBe('resumed')
+  })
+
+  it('ohne einen Zug (kein Transkript): nicht angehalten, der Lauf nennt den Grund', async () => {
+    const world = await setup(SHAPES[1])
+    const run = await asked(world)
+    Object.assign(world.shared.sessions(), {
+      cwdInEnvironment: async () => undefined,
+      sessionHistory: async () => ({ reason: 'missing' })
+    })
+    await run.answer()
+    await later(200_000)
+    expect(world.order).toEqual([])
+    expect((await world.questions.list(root))[0]).toMatchObject({ phase: 'uncertain', failure: 'session-empty' })
   })
 
   it.each([

@@ -29,6 +29,10 @@ Die Ersatz-CLI der Tests meldete immer `stopped`.
   - Beleg: test · stopped-shapes.platform.test.ts, autopilot-attached.test.ts · b5f421c41
 - [x] Der Dialog des Autopiloten zeigt bei einer solchen Session weiter „wartet auf Entscheidung“.
   - Beleg: test · deciding.test.ts · b5f421c41
+- [ ] Die Session geht mit ihren eigenen gespeicherten Optionen weiter, in jeder Form, mit der Minimap startet; Minimap verlangt und ergänzt keine und setzt „Alles erlauben“ nie ohne Nutzer fort.
+- [ ] Lässt sie sich so nicht fortsetzen, hält Minimap sie nicht an, trennt kein Terminal und nennt den Grund am Lauf.
+- [ ] Die Frist beginnt nach der Prüfung. Ein Aufruf darüber läuft weiter, und der Verlauf der Session entscheidet, ob die Nachricht ankam; gesendet wird höchstens einmal.
+- [ ] Nennt Claude die Session drei Minuten ohne Prozess oder gar nicht, endet der Lauf mit dem Grund; ohne einen Zug heißt er „Session ohne Verlauf“.
 - [ ] Ein Lauf mit dem echten Claude setzt die Session mit der Antwort fort, je einmal nach `blocked` und nach `done`.
   - Prüfung: standard · Lauf von Hand · manual
 
@@ -43,3 +47,8 @@ Die Ersatz-CLI der Tests meldete immer `stopped`.
 - 2026-12-25 · Eine Session mit passenden Optionen hat kein `minimap`-MCP (`--strict-mcp-config` ohne `--mcp-config`): Sie fand `get_response` nicht und konnte die Antwort der Entscheidungsseite nicht lesen.
 - 2026-12-25 · `blocked` ohne `pid` und `status` kommt vor, wenn der Prozess einer wartenden Session endet (hier selbst beendet). Claude startete ihn nach etwa 20 Sekunden neu, denn der Hintergrunddienst lief. Der Lauf mit Entscheidungsseite wartete rund 80 Sekunden lang und hielt die Session danach an. Eine fremde Session stand dauerhaft so in der Liste. Das Ende nach einer Minute bei einer beantworteten Rückfrage ist nicht beobachtet.
 - 2026-12-25 · Nicht geprüft: der Weg über `**Frage:**` im Posteingang. Er braucht eine Session mit `--bg` in einem eigenen Repo, und dem muss der Nutzer in Claude vertrauen.
+- 2026-12-25 · Nach der Prüfung mit echtem Claude geändert. Als Herkunft zählt der Lauf im Speicher; er entsteht nur aus einem Ticketlauf des Autopiloten. Die Prüfung der Isolation (Q28) fällt damit weg: Keine Session aus `--bg` hat sie. **Q28 war eine Entscheidung des Nutzers, seine Bestätigung ist offen** (Vermerk in der Spec von cli-aufrufe).
+- 2026-12-25 · Die Tests nehmen die gespeicherten Optionen jetzt aus den Aufzeichnungen echter Starts, dazu eine Prüfung von 16 s. Alte Fassung: 29 der 35 Tests in background-turns.platform.test.ts rot.
+- 2026-12-25 · Die Frist je Aufruf ist 60 s. Danach sieht Minimap bis zu 60 s im Verlauf nach, ob die Nachricht einmal öfter darin steht als vorher. Die Liste genügt nicht: Auch der Nutzer kann die Session geweckt haben.
+- 2026-12-25 · Drei Minuten statt einer, weil Claude eine Session nach 20 bis 80 s oft selbst neu startet.
+- 2026-12-25 · Noch mit echtem Claude zu prüfen: `get_response` nach dem Fortsetzen (die MCP-Datei bekommt kurz davor ein neues Token), und dass der Verlauf die gesendete Nachricht zeigt.

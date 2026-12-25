@@ -50,6 +50,11 @@ const FAILURE_KINDS = [
   'account-off',
   /** Ein Worktree, dessen Projekt sich nicht feststellen lässt (mehrere-konten/21). */
   'project-unknown',
+  /** Eine wartende Session des Autopiloten lässt sich nicht fortsetzen (`SESSION_REFUSALS`, agent-inbox/62). */
+  'session-options-unreadable',
+  'session-bypass',
+  'session-empty',
+  'session-unreachable',
   /** Ein Start ohne Nutzer in einem abgemeldeten Konto (D14). */
   'signed-out',
   /** Der Turn endete am Limit des Kontos (mehrere-konten/10). */

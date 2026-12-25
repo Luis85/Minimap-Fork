@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
+import * as v from 'valibot'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createBackgroundTurns } from '@src/main/adapters/claude-provider/background-turns'
 import { claudeTurnSettings } from '@src/main/adapters/claude-provider'
@@ -8,25 +10,24 @@ import { runClaudePrint } from '@src/main/adapters/platform/claude-print-process
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 import { attachIdFrom } from '@src/shared/claude/claude-cli'
 import { sid } from '@tests/fakes/session-id'
-import type { StoredOverrides } from '@src/shared/cli-calls/types'
 import { cliCallsOn } from '@tests/fakes/cli-calls'
 
 const sessionId = sid('19f86d5c-9505-40a8-b0bd-ad153110bcac')
+const recordings = resolve('fixtures/cli-aufrufe')
 const attachId = attachIdFrom('19f86d5c')!
 const answer = '--etwas\nAntwort mit & und Leerzeichen'
-const savedFlags = [
-  '--setting-sources',
-  '',
-  '--settings',
-  JSON.stringify({ disableAllHooks: true }),
-  '--strict-mcp-config',
-  '--permission-mode',
-  'dontAsk',
-  '--permission-prompts',
-  'none',
-  '--tools',
-  'Read,Glob,Grep'
-]
+const callSchema = v.object({ args: v.array(v.string()) })
+/** Eine Aufzeichnung ist die Liste der Aufrufe oder der eine. */
+const recordingSchema = v.union([v.array(callSchema), callSchema])
+/** Die Argumente eines aufgezeichneten Starts von Minimap, wie der Auftrag sie danach speichert: ohne `--bg` und Prompt. */
+function savedFlags(recording: string): string[] {
+  const stored = v.parse(recordingSchema, JSON.parse(readFileSync(join(recordings, recording + '.json'), 'utf8')))
+  const { args } = Array.isArray(stored) ? stored[0]! : stored
+  const end = args.indexOf('--')
+  // Claude ergänzt das Modell, das die Session bekam (gesehen mit 2.1.355).
+  return [...args.slice(0, end < 0 ? undefined : end).filter((flag) => flag !== '--bg'), '--model', 'haiku']
+}
+const dialogFlags = savedFlags('claude-background/start-entscheidungen')
 const fakeCli = String.raw`
 const args = process.argv.slice(1)
 if (args.includes('auth')) {
@@ -54,10 +55,11 @@ describe('Fortsetzen der Claude-Hintergrundsession mit Ersatz-CLI', () => {
     )
   )
 
-  function adapter(stored?: StoredOverrides) {
+  function adapter(defaults?: Parameters<typeof createBackgroundTurns>[2]) {
     return createBackgroundTurns(
-      cliCallsOn({ printClaude: print }, stored),
-      claudeTurnSettings({ claudeDir: () => directory, managedSettingsDir: () => join(directory, 'managed') })
+      cliCallsOn({ printClaude: print }),
+      claudeTurnSettings({ claudeDir: () => directory, managedSettingsDir: () => join(directory, 'managed') }),
+      defaults
     )
   }
 
@@ -69,7 +71,7 @@ describe('Fortsetzen der Claude-Hintergrundsession mit Ersatz-CLI', () => {
         cwd,
         sessionId,
         state: 'stopped',
-        respawnFlags: savedFlags,
+        respawnFlags: dialogFlags,
         ...patch
       })
     )
@@ -106,13 +108,18 @@ describe('Fortsetzen der Claude-Hintergrundsession mit Ersatz-CLI', () => {
 
   it.each([
     { job: { respawnFlags: undefined }, label: 'fehlenden Startoptionen' },
-    { job: { respawnFlags: [...savedFlags, '--permission-mode', 'acceptEdits'] }, label: 'doppeltem Freigabemodus' },
-    { job: { respawnFlags: [...savedFlags, '--plugin-dir', '/plugins'] }, label: 'Plugin-Verzeichnis' },
-    { job: { respawnFlags: savedFlags.map((f) => f.replace('dontAsk', 'auto')) }, label: 'anderem Freigabemodus' },
-    { job: { respawnFlags: savedFlags.map((f) => f.replace('true', 'false')) }, label: 'aktiven Hooks' },
     { job: { providerEnv: { ANTHROPIC_BASE_URL: 'https://example.invalid' } }, label: 'anderem Anbieter' },
     { job: { sessionId: '00000000-0000-4000-8000-000000000001' }, label: 'fremder Session-ID' },
-    { job: { cwd: tmpdir() }, label: 'anderem Arbeitsordner' },
+    { job: { cwd: tmpdir() }, label: 'anderem Arbeitsordner' }
+  ])('hält bei $label gar nicht erst an und nennt den Grund', async ({ job: patch }) => {
+    await save(patch)
+    const reason = 'session-options-unreadable'
+    expect(await adapter().resumable(sessionId, attachId, cwd)).toEqual({ reason })
+    expect(await adapter().resume(sessionId, attachId, cwd, answer, async () => true)).toEqual({ reason })
+    expect(print.mock.calls.some(([args]) => args.includes('--bg'))).toBe(false)
+  })
+
+  it.each([
     { job: { state: 'working' }, label: 'laufender Session' },
     { job: { state: 'blocked' }, label: 'wartender Session' },
     { job: { state: 'done', pid: 7 }, label: 'fertiger Session mit Prozess' },
@@ -154,56 +161,70 @@ describe('Fortsetzen der Claude-Hintergrundsession mit Ersatz-CLI', () => {
     expect(print).not.toHaveBeenCalled()
   })
 
-  describe('gegen den wirksamen Aufruf von claude.turn (Q28)', () => {
-    // Eine Abweichung des Modus von Turn-full in cli-calls.json, wie sie der Weg erlaubt.
-    const overridden: StoredOverrides = (path) =>
-      path === 'claude.turn' ? { profiles: { full: { 'permission-mode': { value: 'acceptEdits' } } } } : {}
-    const withMode = (mode: string) => savedFlags.map((flag) => (flag === 'dontAsk' ? mode : flag))
-
-    it('antwortet einer Session, die mit dem abweichenden Modus gestartet wurde', async () => {
-      await save({ respawnFlags: withMode('acceptEdits') })
-      const result = await adapter(overridden).resume(sessionId, attachId, cwd, answer, async () => true)
-      expect(result).toEqual({ value: { attachId, copy: false } })
+  describe('Optionen, mit denen Minimap Sessions startet (agent-inbox/62)', () => {
+    it.each([
+      'claude-autopilot/konto',
+      'claude-autopilot/start-entscheidungen',
+      'claude-autopilot/start-werkzeugsaetze',
+      'claude-background/start',
+      'claude-background/start-entscheidungen',
+      'claude-background/start-erweiterung',
+      'claude-background/start-studio',
+      'claude-background/start-werte',
+      'claude-background/modus-acceptEdits',
+      'claude-background/modus-dontAsk',
+      'claude-terminal/start',
+      'claude-terminal/modus-auto'
+    ])('%s: antwortet, ohne eigene Schalter dazu', async (recording) => {
+      await save({ respawnFlags: savedFlags(recording) })
+      expect(await adapter().resumable(sessionId, attachId, cwd)).toEqual({ value: true })
+      expect(await adapter().resume(sessionId, attachId, cwd, answer, async () => true)).toHaveProperty('value')
+      expect(print.mock.calls.at(-1)?.[0]).toEqual(['--bg', '--resume', sessionId, '--', answer])
     })
 
-    it('Lesen bleibt mit plan beantwortbar; read-only ist nicht einstellbar', async () => {
-      await save({ respawnFlags: withMode('plan') })
-      expect(await adapter(overridden).resume(sessionId, attachId, cwd, answer, async () => true)).toHaveProperty(
-        'value'
-      )
-    })
-
-    it.each(['dontAsk', 'auto', 'bypassPermissions'])(
-      'sendet keine Antwort, wenn der Modus %s vom wirksamen Aufruf abweicht',
-      async (mode) => {
-        await save({ respawnFlags: withMode(mode) })
-        expect(await adapter(overridden).resume(sessionId, attachId, cwd, answer, async () => true)).toEqual({
-          reason: 'failed'
-        })
-        expect(print.mock.calls.some(([args]) => args.includes('--bg'))).toBe(false)
+    it('prüft schon vor dem Anhalten, auch solange die Session noch läuft', async () => {
+      for (const state of ['blocked', 'done', 'working']) {
+        await save({ state, pid: 7, status: 'idle' })
+        expect(await adapter().resumable(sessionId, attachId, cwd)).toEqual({ value: true })
       }
-    )
-
-    // Q44: Der Dialogstart folgt dem Terminalprofil; die Antwort prüft weiter nur gegen claude.turn.
-    it('eine Abweichung des Terminalprofils erweitert die Modi der Antwort nicht', async () => {
-      const terminal: StoredOverrides = (path) =>
-        path === 'claude.terminal' ? { profiles: { workspace: { 'permission-mode': { value: 'auto' } } } } : {}
-      await save({ respawnFlags: withMode('auto') })
-      expect(await adapter(terminal).resume(sessionId, attachId, cwd, answer, async () => true)).toEqual({
-        reason: 'failed'
-      })
+      expect(print).not.toHaveBeenCalled()
     })
 
-    it('eine Session aus dem Dialog (ohne Isolation des Turns) bekommt keine Antwort, gleich welcher Modus', async () => {
-      await save({ respawnFlags: ['--permission-mode', 'dontAsk'] })
-      expect(await adapter().resume(sessionId, attachId, cwd, answer, async () => true)).toEqual({ reason: 'failed' })
+    it.each([
+      ['claude-background/modus-bypassPermissions', []],
+      ['claude-terminal/hinweis', []],
+      ['claude-background/start', ['--permission-mode', 'bypassPermissions']],
+      ['claude-background/start', ['--settings', '{"permissions":{"defaultMode":"bypassPermissions"}}']]
+    ])('setzt „Alles erlauben“ nie ohne Nutzer fort: %s %j', async (recording, more) => {
+      await save({ respawnFlags: [...savedFlags(recording), ...more] })
+      expect(await adapter().resumable(sessionId, attachId, cwd)).toEqual({ reason: 'session-bypass' })
+      expect(await adapter().resume(sessionId, attachId, cwd, answer, async () => true)).toEqual({
+        reason: 'session-bypass'
+      })
+      expect(print.mock.calls.some(([args]) => args.includes('--bg'))).toBe(false)
     })
 
-    it('die Abweichung lockert die Prüfung der Isolation nicht', async () => {
-      await save({ respawnFlags: withMode('acceptEdits').map((flag) => flag.replace('true', 'false')) })
-      expect(await adapter(overridden).resume(sessionId, attachId, cwd, answer, async () => true)).toEqual({
-        reason: 'failed'
-      })
+    it('ohne gespeicherten Modus zählt die Vorgabe aus den Einstellungen des Nutzers', async () => {
+      const turns = (mode?: string) => adapter(async () => ({ permissionMode: mode }))
+      await save()
+      expect(await turns('bypassPermissions').resumable(sessionId, attachId, cwd)).toEqual({ reason: 'session-bypass' })
+      expect(await turns('acceptEdits').resumable(sessionId, attachId, cwd)).toEqual({ value: true })
+      await save({ respawnFlags: savedFlags('claude-autopilot/start-entscheidungen') })
+      expect(await turns('bypassPermissions').resumable(sessionId, attachId, cwd)).toEqual({ value: true })
+    })
+  })
+
+  describe('Frist (agent-inbox/62)', () => {
+    afterEach(() => void vi.useRealTimers())
+
+    it('beginnt nach der Prüfung: Auch nach 16 s Prüfung geht die Antwort hinaus', async () => {
+      await save()
+      vi.useFakeTimers({ toFake: ['Date'] })
+      const slow = async () => {
+        vi.setSystemTime(Date.now() + 16_000)
+        return true
+      }
+      expect(await adapter().resume(sessionId, attachId, cwd, answer, slow)).toHaveProperty('value')
     })
   })
 
@@ -220,4 +241,37 @@ it('gibt einen Grund des Startdiensts weiter, statt nur „nicht verfügbar“ (
   )
   const turns = createBackgroundTurns(calls, { available: async () => true, permissions: async () => ({}) })
   expect(await turns.stop(attachId, tmpdir())).toEqual({ reason: 'flag-locked' })
+})
+
+describe('Ein Aufruf über der Frist (agent-inbox/62)', () => {
+  beforeEach(() => void vi.useFakeTimers())
+  afterEach(() => void vi.useRealTimers())
+
+  it('wird nicht beendet, denn die Nachricht kann angekommen sein; das Ergebnis bleibt offen', async () => {
+    const seen: { deadline: number; signal: AbortSignal }[] = []
+    const print = vi.fn<NonNullable<ClaudeProcess['printClaude']>>(async (args, options, stdout) => {
+      if (!args.includes('--bg')) {
+        stdout(JSON.stringify({ loggedIn: true, authMethod: 'claude.ai', apiProvider: 'firstParty' }))
+        return { exitCode: 0, stderr: '' }
+      }
+      seen.push(options)
+      return new Promise(() => undefined)
+    })
+    const policy = {
+      available: async () => true,
+      permissions: async () => ({}),
+      savedBackgroundOptions: async () => ({ value: { stopped: true } })
+    }
+    const turns = createBackgroundTurns(cliCallsOn({ printClaude: print }), policy)
+    const settled = vi.fn()
+    void turns.resume(sessionId, attachId, tmpdir(), answer, async () => true).then(settled)
+    await vi.advanceTimersByTimeAsync(59_000)
+    expect(settled).not.toHaveBeenCalled()
+    const start = Date.now()
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(settled).toHaveBeenCalledExactlyOnceWith({ reason: 'unclear' })
+    expect(seen).toHaveLength(1)
+    expect(seen[0]?.signal.aborted).toBe(false)
+    expect(seen[0]?.deadline).toBeGreaterThan(start + 60 * 60_000)
+  })
 })
