@@ -4,7 +4,9 @@
  * Befehle, Flags und Hilfe kommen aus dem Katalog (`shared/agent-api/cli-face.ts`).
  *
  * Ablauf: Hilfe; unbekannter Befehl und Eingabe nach dem Schema (Exitcode 2) ohne Frage an die App; dann die Tür.
- * Ohne laufende App antwortet eine Operation sofort `app-not-running` (Exitcode 5); das Programm startet die App nie.
+ * Ohne laufende App antwortet eine Operation sofort `app-not-running` (Exitcode 5) und startet nichts. Nur
+ * `minimap serve` startet den Kern (`minimap-serve.ts`, agenten-zugriff/31); es steht nicht im Katalog und zweigt vor
+ * `parseCli` ab.
  * Tokens kommen aus `MINIMAP_AGENT_TOKEN` und `MINIMAP_CLIENT_TOKEN`, der Ordner aus `--folder` oder dem
  * Arbeitsordner, die Sprache aus dem System.
  *
@@ -20,7 +22,16 @@
 import { writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { AGENT_OPERATIONS } from '../../shared/agent-api/catalog'
-import { cliHelp, cliLanguage, cliOutput, cliWordsOf, parseCli, type CliOutput } from '../../shared/agent-api/cli-face'
+import {
+  CLI_OWN_COMMANDS,
+  cliHelp,
+  cliLanguage,
+  cliOutput,
+  cliOwnHelp,
+  cliWordsOf,
+  parseCli,
+  type CliOutput
+} from '../../shared/agent-api/cli-face'
 import type { OperationCatalog } from '../../shared/agent-api/define-operation'
 import {
   doorReplyOf,
@@ -36,6 +47,7 @@ import { agentDoorClient, defaultDoorFile } from '../adapters/agent-api-door/cli
 import { platform } from '../adapters/platform'
 import { tokensFromEnvironment } from '../agent-api'
 import type { AgentDoorClient } from '../ports/agent-api-door'
+import { runServe, type ServeParts } from './minimap-serve'
 
 /** Eine Operation, die das Programm ohne App beantwortet (`needsApp: false`). */
 type LocalOperation = (input: unknown, folder: string) => Promise<AgentApiAnswer>
@@ -51,6 +63,8 @@ export interface MinimapCliRun {
   door?: AgentDoorClient
   operations?: OperationCatalog
   local?: Readonly<Record<string, LocalOperation>>
+  /** Womit `minimap serve` den Kern startet; ohne Angabe kennt das Programm den Befehl nicht (`Minimap ecs`). */
+  serve?: ServeParts
   /** Schreibt das Bild an den Ort aus `--out`; ohne Angabe `fs.writeFile`. */
   writeFile?: (path: string, bytes: Uint8Array) => Promise<void>
 }
@@ -78,17 +92,33 @@ async function offeredOf(
   return offered ? operations.filter(({ id }) => offered.includes(id)) : operations
 }
 
+/** `minimap serve`: nur mit `--help` oder ganz ohne Angaben. */
+async function serveCommand(
+  serve: ServeParts,
+  rest: readonly string[],
+  words: ReturnType<typeof cliWordsOf>
+): Promise<CliOutput> {
+  if (rest.some((argument) => argument === '--help' || argument === '-h'))
+    return { stdout: cliOwnHelp(words, 'serve'), stderr: '', exitCode: 0 }
+  return rest.length > 0 ? cliOutput(refusedReply('invalid-input'), false, words) : runServe(serve, words)
+}
+
 /** Ein Aufruf des Programms: was es ausgibt und mit welchem Exitcode es endet. */
 export async function runMinimapCli(run: MinimapCliRun): Promise<CliOutput> {
   const operations = run.operations ?? AGENT_OPERATIONS
   const words = cliWordsOf(cliLanguage(run.env, run.locale))
+  if (run.serve && run.argv[0] === 'serve') return serveCommand(run.serve, run.argv.slice(1), words)
   const tokens = tokensFromEnvironment(run.env)
   const presented = { agent: tokens.agentToken, client: tokens.clientToken }
   const door = run.door ?? doorOf(run.env)
   const request = parseCli(operations, run.argv)
   if (request.kind === 'help') {
     const listed = request.command ? operations : await offeredOf(door, presented, operations)
-    return { stdout: cliHelp(listed, words, request.command), stderr: '', exitCode: 0 }
+    return {
+      stdout: cliHelp(listed, words, request.command, run.serve ? CLI_OWN_COMMANDS : []),
+      stderr: '',
+      exitCode: 0
+    }
   }
   if (request.kind === 'refused') {
     const fields = 'fields' in request ? request.fields : []

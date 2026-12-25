@@ -11,7 +11,7 @@ import { closeBehavior } from '../window-lifecycle'
 import type { Base, Start } from './base'
 import type { ProviderPhase } from './providers'
 
-export function composeWindowPhase({ parts, shell, headless, late }: Start, base: Base, core: ProviderPhase) {
+export function composeWindowPhase({ parts, shell, headless, serve, late }: Start, base: Base, core: ProviderPhase) {
   const { platform, files } = parts
   const { appFiles, log, own, broadcast, profile, settings, language, prompts, programs, dialog } = base
   const { leave, quit, scopeOf, events, terminals, agentProvider, providers } = core
@@ -69,7 +69,8 @@ export function composeWindowPhase({ parts, shell, headless, late }: Start, base
       capture: parts.windowCapture,
       ecsModel: core.contributions.ecsModel,
       log,
-      door
+      door,
+      ...(serve && { doorChanged: (state) => serve.doorChanged(state) })
     }
   )
   late.bind({ agentApi })

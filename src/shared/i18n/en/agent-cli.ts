@@ -16,5 +16,21 @@ export const agentCli: Messages['agentCli'] = {
     out: 'Image to this file, - for stdout',
     help: 'Help'
   },
-  reasons: { 'out-failed': 'image not written' }
+  serve: {
+    help: 'Start Minimap without a window, end with Ctrl+C',
+    ready: 'Core ready',
+    running: 'Core already running',
+    busy: 'Something is still running, the core keeps running'
+  },
+  reasons: {
+    'out-failed': 'image not written',
+    'app-not-running': 'Minimap is not running, start it with "minimap serve"',
+    'app-not-found': 'app program not found',
+    'start-failed': 'core not started',
+    'start-timeout': 'core not ready in time',
+    'core-ended': 'core ended unexpectedly',
+    'listen-failed': 'local door not opened',
+    'access-list-failed': 'local door not protected',
+    'file-failed': 'local door file not written'
+  }
 }

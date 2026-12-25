@@ -23,6 +23,8 @@ export const dialogs = {
     failed: 'Minimap konnte nicht starten.',
     detail: (reason: string, logFolder: string) => `${reason}\n\nProtokoll: ${logFolder}`
   },
+  /** Titel zu einer nicht abgefangenen Ausnahme, die sonst Electron selbst meldet (`minimap serve`). */
+  uncaught: 'Unerwarteter Fehler im Hauptprozess von Minimap',
   quit: {
     nativeClosing: (count: number) =>
       count === 1 ? '1 Agenten-Auftrag wird unterbrochen.' : count + ' Agenten-Aufträge werden unterbrochen.',
