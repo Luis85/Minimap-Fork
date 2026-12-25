@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T19:55:00Z",
+  "updated": "2026-12-25T20:26:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -85,7 +85,7 @@
       "id": "factory-skill-text",
       "review": {
         "verdict": "hält",
-        "commit": "2ea36852d91b3f8a026e6c270ad8bdb6c9839174"
+        "commit": "120e823798bd2464cb264284485289dec5adc862"
       }
     },
     {
@@ -765,7 +765,7 @@
       "severity": "P2",
       "title": "Geplante Pakete und Pakete ohne Ticket machen „BESTANDEN“ unerreichbar",
       "owner": "art-director",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "FACTORY-50",
@@ -773,7 +773,7 @@
       "severity": "P2",
       "title": "Übliche Schreibweisen im Betreff (04–06) werden nicht gelesen",
       "owner": "art-director",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "FACTORY-51",
@@ -781,7 +781,7 @@
       "severity": "P2",
       "title": "Merge mit Ticket, der nur Markdown ändert, zählt nicht",
       "owner": "art-director",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "FACTORY-52",
@@ -789,7 +789,7 @@
       "severity": "P2",
       "title": "„Vereinbarte Grenze“ auch ohne Vereinbarung",
       "owner": "art-director",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "FACTORY-53",
@@ -797,7 +797,7 @@
       "severity": "P2",
       "title": "Unlesbarer abgebrochener Lauf gilt als bestanden",
       "owner": "art-director",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "FACTORY-54",
@@ -805,7 +805,7 @@
       "severity": "P2",
       "title": "Quadratisches Lesen langer Wörter im Commit",
       "owner": "art-director",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "FACTORY-55",
@@ -813,7 +813,7 @@
       "severity": "P2",
       "title": "Drei Teile der Behebung ohne Test",
       "owner": "art-director",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "RAHMEN26-1",
@@ -846,6 +846,22 @@
       "title": "Baubericht nennt nicht alle geänderten Erwartungen, die PR-Akte „noch keins gebaut“",
       "owner": "art-director",
       "state": "offen"
+    },
+    {
+      "id": "FACTORY-56",
+      "package": "factory-skill-text",
+      "severity": "P1",
+      "title": "„ohne Ticket“ lässt ein ungeprüftes Paket im Schnitt auf BESTANDEN kommen",
+      "owner": "art-director",
+      "state": "offen"
+    },
+    {
+      "id": "FACTORY-57",
+      "package": "factory-skill-text",
+      "severity": "P2",
+      "title": "„außerhalb“ zählt nie, wenn das Paket wie ein Bereich heißt",
+      "owner": "art-director",
+      "state": "offen"
     }
   ],
   "questions": [],
@@ -853,6 +869,6 @@
     "M2 des Umbaus führt seit 25.12., 18:15 UTC die zweite Review-Sitzung (review-m2.json auf pr-369/reviews-m2, übernommen in 31a3a2639). Bei mir: M1, App-Rahmen, Factory-Skill, Leitstand, Gesamt-Review.",
     "agenten-zugriff/33 ist mit Urteil an M2 übergeben (b3de201a5 auf pr-369/reviews-m2).",
     "M1 des Umbaus ist frei: 4576046ce, Lauf 51837270091. Offen aus main (E279, Behebung bei M2): KIT-27, AKTE-1, AKTE-2 (P0), KIT-15, KIT-23, KIT-24, AZURE-1, QUIZ-1 (P1).",
-    "App-Rahmen: pr-357/stand cbddabf52 geprüft. Ticket 26 hält (vier Antworten des Nutzers, RAHMEN26-1 bis 3). Factory-Skill hält wegen QUALITAET-5, neuer Commit mit FACTORY-49 bis 55 kommt."
+    "App-Rahmen: pr-357/stand cbddabf52 geprüft. Ticket 26 hält (RAHMEN26-1 bis 3, Belege). Ticket 21 (9e442ca49) in Prüfung. Factory-Skill 120e82379 hält wegen QUALITAET-5 (Rest) und FACTORY-56."
   ]
 }
