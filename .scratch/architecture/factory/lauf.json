@@ -11,9 +11,9 @@
       "id": "art-director",
       "title": "Art-Director",
       "session": "https://claude.ai/code/session_012v81oWZc3816m3tsVVBcQk",
-      "updated": "2026-12-25T15:02:07Z",
+      "updated": "2026-12-25T16:58:44Z",
       "state": "arbeitet",
-      "doing": "leitet, spricht mit dir, erweitert den Leitstand um Prozess, Kontingent und Prognose"
+      "doing": "ordnet Azure DevOps in den Plan ein, danach wird der Text des Skills factory neu geschrieben"
     },
     {
       "id": "umbau",
@@ -33,9 +33,9 @@
       "id": "improvement",
       "title": "Improvement",
       "session": "https://claude.ai/code/session_012v81oVssNUTYMA7RQveDfx",
-      "updated": "2026-12-25T14:24:46Z",
+      "updated": "2026-12-25T16:58:44Z",
       "state": "arbeitet",
-      "doing": "behebt den Notstopp des Agenten und die Bremse im Projekt-Kit"
+      "doing": "schützt beschädigte Akten vor Datenverlust und vereinfacht den Einstieg der Kommandozeile"
     },
     {
       "id": "merge",
@@ -187,7 +187,7 @@
     {
       "id": "leitstand",
       "title": "Leitstand und Skill factory",
-      "benefit": "Du siehst auf einer Seite Fortschritt, Prozess und Kontingent, für jedes große Vorhaben.",
+      "benefit": "Fortschritt, Prozess und Kontingent stehen auf einer Seite, für jedes große Vorhaben.",
       "started": true
     },
     {
@@ -204,6 +204,35 @@
       "id": "einordnung-79",
       "title": "Whiteboards und Datenordner im Plan",
       "benefit": "Persönliches bleibt für Agenten zu, bevor die Tickets gebaut werden.",
+      "started": true
+    },
+    {
+      "id": "rahmen-stufe-1",
+      "title": "App-Rahmen: Ansichten melden sich selbst an"
+    },
+    {
+      "id": "agenten-zugriff-41",
+      "title": "Kern und App hinter einem MCP-Server"
+    },
+    {
+      "id": "stand-m2",
+      "title": "Sammelstand für den zweiten Meilenstein des Umbaus"
+    },
+    {
+      "id": "workflow-board-67",
+      "title": "Tickets ohne Fenster anlegen und verschieben"
+    },
+    {
+      "id": "agenten-zugriff-33",
+      "title": "Der Kern läuft ohne Anzeige"
+    },
+    {
+      "id": "einordnung-284",
+      "title": "Releases und Datenordner im Plan"
+    },
+    {
+      "id": "einordnung-336",
+      "title": "Azure DevOps im Plan",
       "started": true
     }
   ],
@@ -650,18 +679,35 @@
       "why": "Beim Veröffentlichen hält Minimap fest, welche Tickets im Release waren; zurücknehmen kannst du es in der App nicht. Die Sperre schützt vor Versehen: Wer Dateien im Projekt schreiben darf, könnte die Release-Datei trotzdem direkt ändern.",
       "blocks": "nichts; bis zu deiner Antwort gilt „nur du“",
       "answer": "Empfehlung angenommen: Nur du, im Fenster. Ein Agent darf das Release vorbereiten und die Vorschau lesen."
+    },
+    {
+      "id": "release-absagen",
+      "short": "Release absagen",
+      "text": "Darf ein Agent ein Release absagen, oder an einem veröffentlichten noch Release Notes und Meldungen ändern?",
+      "recommendation": "Nein, beides nur du im Fenster. Vorbereiten darf er weiter.",
+      "why": "Du hast entschieden, dass nur du veröffentlichst. Absagen und nachträgliches Ändern wirken genauso nach außen.",
+      "blocks": "nichts, bis dahin gilt die Empfehlung"
+    },
+    {
+      "id": "erweiterung-als-projekt",
+      "short": "Erweiterung als Projekt öffnen",
+      "text": "Wenn du den Ordner einer installierten Erweiterung aus Minimaps Datenordner selbst als Projekt öffnest: Dürfen Agenten dort arbeiten?",
+      "recommendation": "Nein, er bleibt für Agenten gesperrt. Entwickelt wird eine Erweiterung in einem eigenen Ordner.",
+      "why": "Sonst könnte ein Agent Code ändern, der danach mit deinen Rechten in Minimap läuft.",
+      "blocks": "nichts, bis dahin gilt die Empfehlung"
     }
   ],
   "summary": {
-    "updated": "2026-12-25T16:18:11Z",
-    "headline": "Der App-Rahmen ist frei zum Weiterbauen, beim Umbau fehlen noch letzte Behebungen zur Freigabe.",
+    "updated": "2026-12-25T16:58:44Z",
+    "headline": "Der App-Rahmen baut weiter, der Umbau zieht vor seiner ersten Freigabe noch Azure DevOps aus dem Hauptprojekt nach.",
     "where": [
-      "Beim Umbau folgen auf die letzten Behebungen die CI und die drei Urteile.",
-      "Am zweiten Meilenstein bauen jetzt beide Pull Requests.",
-      "Ins Hauptprojekt überträgt am Ende deine lokale Sitzung, auf dein grünes Licht."
+      "Beim Umbau folgen auf die letzten Behebungen und den Abgleich mit dem Hauptprojekt die CI und die drei Urteile.",
+      "Am zweiten Meilenstein bauen beide Pull Requests.",
+      "Ins Hauptprojekt überträgt am Ende die lokale Sitzung, erst nach dem grünen Licht."
     ],
     "stuck": [
-      "Der mitgelieferte Agent kann in einem seltenen Fall noch verstummen, ohne es zu sagen. Das hält den ersten Meilenstein des Umbaus auf und ist in Arbeit."
+      "Das Hauptprojekt hat sich bewegt: Azure DevOps ändert dieselben Dateien wie der Umbau. Der Abgleich gehört noch in den ersten Meilenstein und ist in Arbeit.",
+      "Speichert die App eine beschädigte Akte eines Pull Requests, können Felder verloren gehen. Der Fehler steckt schon im Hauptprojekt, die Behebung läuft."
     ]
   },
   "strands": [
@@ -965,9 +1011,9 @@
         }
       ],
       "metrics": {
-        "next": "zwei sind im Bau und geben die nächsten vier frei",
+        "next": "sechs sind im Bau und geben die nächsten frei",
         "yours": 0,
-        "ready": 2,
+        "ready": 0,
         "criteria": {
           "done": 0,
           "total": 1470
@@ -1211,24 +1257,24 @@
         }
       ],
       "metrics": {
-        "yours": 6,
-        "next": "warten auf dein Urteil in Ticket 15",
+        "yours": 2,
+        "next": "der Bau der ersten Stufe läuft",
         "ready": 0,
         "criteria": {
-          "done": 45,
-          "total": 263
+          "done": 48,
+          "total": 291
         }
       },
       "stand": "fork/pr-357/stand"
     }
   ],
   "recent": [
-    "Fünf Antworten von dir sind eingetragen, damit ist auch der übernächste Schritt am App-Rahmen frei.",
+    "Der Leitstand zeigt jetzt den Weg der Pakete, den Engpass und ob der Prozess gesund ist, geprüft von zwei unabhängigen Prüfern.",
+    "Fünf Antworten zum Vorhaben sind eingetragen, damit ist auch der übernächste Schritt am App-Rahmen frei.",
     "Die neuen Releases aus dem Hauptprojekt sind in den Umbauplan eingeordnet.",
-    "Du hast den App-Rahmen freigegeben, der Bau der ersten Stufe beginnt.",
-    "Der Leitstand zeigt jetzt, wie viel von deinem Kontingent verbraucht ist und wie weit es reicht.",
-    "Minimaps Datenordner ist im Plan an einer Stelle für Agenten gesperrt, statt in vielen einzelnen Tickets.",
-    "Fünf Lieferungen für den ersten Meilenstein passen im Probelauf zusammen."
+    "Der App-Rahmen ist freigegeben, der Bau der ersten Stufe beginnt.",
+    "Der Leitstand zeigt jetzt, wie viel vom Kontingent verbraucht ist und wie weit es reicht.",
+    "Minimaps Datenordner ist im Plan an einer Stelle für Agenten gesperrt, statt in vielen einzelnen Tickets."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
@@ -1302,6 +1348,41 @@
         "minutes": 10080,
         "at": "2026-12-25T15:56:30Z",
         "used": 60,
+        "resets": "2026-12-25T18:00:00Z"
+      },
+      {
+        "account": "Claude",
+        "minutes": 10080,
+        "at": "2026-12-25T16:51:56Z",
+        "used": 64,
+        "resets": "2026-12-25T18:00:00Z"
+      },
+      {
+        "account": "Claude",
+        "minutes": 10080,
+        "at": "2026-12-25T16:52:29Z",
+        "used": 64,
+        "resets": "2026-12-25T18:00:00Z"
+      },
+      {
+        "account": "Claude",
+        "minutes": 10080,
+        "at": "2026-12-25T16:53:04Z",
+        "used": 64,
+        "resets": "2026-12-25T18:00:00Z"
+      },
+      {
+        "account": "Claude",
+        "minutes": 10080,
+        "at": "2026-12-25T16:55:38Z",
+        "used": 64,
+        "resets": "2026-12-25T18:00:00Z"
+      },
+      {
+        "account": "Claude",
+        "minutes": 10080,
+        "at": "2026-12-25T16:57:20Z",
+        "used": 64,
         "resets": "2026-12-25T18:00:00Z"
       }
     ],
