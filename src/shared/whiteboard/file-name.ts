@@ -1,4 +1,5 @@
 /** Die Namen der Dateien gespeicherter Whiteboards (app-whiteboards/05, 06). Rein, ohne Dateizugriff. */
+import { childEntry, ROOT_ENTRY, type EntryPath } from '../brands'
 import { isReservedName, relativePath } from '../workflow/paths'
 
 export const WHITEBOARD_EXTENSION = '.canvas'
@@ -16,6 +17,25 @@ export function isWhiteboardName(name: string): boolean {
     !/^\.|[\\/]/.test(name) &&
     relativePath(file) === file
   )
+}
+
+/** Ob ein Eintrag nach seinem Namen eine Canvas ist. */
+export const isCanvasName = (path: string): boolean => path.toLowerCase().endsWith(WHITEBOARD_EXTENSION)
+
+/**
+ * Der Eintrag einer vorhandenen Datei, wie die Oberfläche oder ein Index ihn nennt: nur eine `.canvas` unter der Wurzel.
+ * Welche Namen das System kennt, prüft der Port.
+ */
+export function canvasEntry(path: string): EntryPath | undefined {
+  if (/^[a-z]:[\\/]/i.test(path)) return undefined
+  const entry = childEntry(ROOT_ENTRY, ...path.split('/'))
+  return entry && isCanvasName(entry) ? entry : undefined
+}
+
+/** Der Name eines Whiteboards: der Dateiname ohne Endung. */
+export function whiteboardNameOf(path: string): string {
+  const file = path.split('/').at(-1) ?? ''
+  return isCanvasName(file) ? file.slice(0, -WHITEBOARD_EXTENSION.length) : file
 }
 
 /** Der Name einer Datei zum Titel einer Seite: Was Windows verbietet, wird ein Leerzeichen. */

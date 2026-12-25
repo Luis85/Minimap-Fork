@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 137, 161, 162, 183, 192, 228
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 137, 161, 162, 183, 192, 228, 265
 
 **Anforderungen:** A10
 
@@ -34,7 +34,7 @@ Entschieden mit E228 (war Vorschlag V8 der Einordnung, Befund 12 der dritten Pr�
   - Prüfung: standard · betroffene E2E-Journeys · manual
 - [ ] Eine Operation, deren Handler nach E192 im Kern liegt (`pullRequests.*`, `git.fileReview`, `git.saveFileReview`), antwortet am Tor mit `extension-off`, wenn ihre Kern-Erweiterung global oder für die Umgebung des Aufrufs aus ist, für jede Art von Aufrufer (E228). Welcher Erweiterung eine solche Operation gehört, steht am Katalogeintrag. Der Kern nutzt den Fachcode intern weiter: Der Autopilot liest die Pull Requests auch bei abgeschalteter Erweiterung.
   - Prüfung: critical · Test je Operation nach E192, die es beim Bau gibt, mit dem Schalter ihrer Erweiterung: aus, aus für eine Umgebung, an; Test: Der Autopilot wertet Pull Requests bei abgeschalteter Erweiterung weiter aus; Regeltest: Eine Operation des Kerns mit dem Präfix einer Kern-Erweiterung ohne Zuordnung am Katalogeintrag scheitert · manual
-- [ ] **Wartet auf Luis (Frage `studio-aus`, seit 25.12.2026); hält nur dieses Kriterium, nicht das Ticket.** Vor dem Bau dieses Kriteriums ist entschieden, ob die sechs Operationen `ecs.*` dem Design-Studio gehören (siehe `## Comments`); das Ergebnis steht am Katalogeintrag und im Rezept `docs/howto/ecs-cli-mcp.md`. Gehören sie ihm, fehlen sie bei abgeschaltetem Studio in der Liste des Aufrufers, und ein Aufruf bekommt `extension-off`; bleibt eine beim Kern, nennt das Rezept sie als Ausnahme mit Grund.
+- [ ] Die sechs Operationen `ecs.*` gehören dem Design-Studio, auch die nur rechnenden (E265); das steht am Katalogeintrag und im Rezept `docs/howto/ecs-cli-mcp.md`. Ist das Studio aus, fehlen sie in der Liste jedes Aufrufers, und ein Aufruf bekommt `extension-off`.
   - Prüfung: critical · Test je Operation `ecs.*` mit dem Schalter des Studios: Liste und Aufruf, aus und an; Rezept gegen das Verhalten gelesen · manual
 
 ## Comments
@@ -43,4 +43,4 @@ Entschieden mit E228 (war Vorschlag V8 der Einordnung, Befund 12 der dritten Pr�
 
 - Nach dem Wortlaut folgt `extension-off` für sie weder aus ADR 0047 noch aus E228: Die ADR regelt Operationen, die eine Kern-Erweiterung in `definePlugin` beiträgt; E228 gilt über E192 für Operationen mit dem Präfix einer Kern-Erweiterung, und `ecs` ist keiner. Der Regeltest aus Kriterium 7 findet sie darum auch nicht.
 - Für die Zuordnung spricht der Grund hinter E228 in der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) (Fachliches einer abgeschalteten Erweiterung bleibt über den Katalog nicht erreichbar) und dass der Plan `ecs.*` beim Studio führt (Schritt 9). Das trifft das Produktmodell; die rechnenden Operationen lesen nichts aus dem Studio.
-- Vorschlag, nicht entschieden: alle sechs gehören dem Studio, ohne Ausnahme für die rechnenden. Dann verschwindet der Bereich als Ganzes, und das Tor antwortet mit einem Grund statt mit zweien.
+- Entschieden mit E265 (Luis, 25.12.2026): alle sechs gehören dem Studio, ohne Ausnahme für die rechnenden. Dann verschwindet der Bereich als Ganzes, und das Tor antwortet mit einem Grund statt mit zweien.

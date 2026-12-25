@@ -34,7 +34,7 @@ describe('useRibbonAreas: Bereiche wählen (app-rahmen/65)', () => {
     expect(context.focusPanel).not.toHaveBeenCalled()
   })
 
-  it.each(['features', 'inbox', 'workflows', registeredArea('studio').id] as const)(
+  it.each(['features', 'inbox', 'workflows', registeredArea('whiteboards').id, registeredArea('studio').id] as const)(
     'schmal mit offener Schublade: „%s“ zeigt seine Übersicht, ohne die Schublade zu schließen (app-rahmen/68)',
     async (area) => {
       const { context, areas } = setup()
@@ -70,6 +70,7 @@ describe('useRibbonAreas: Bereiche wählen (app-rahmen/65)', () => {
 
   it.each([
     ['workflows', { type: 'workflows' }],
+    [registeredArea('whiteboards').id, { type: 'page', kind: 'whiteboards' }],
     [registeredArea('studio').id, { type: 'page', kind: 'studio' }]
   ] as const)('die Übersicht von „%s“', async (area, steps) => {
     const { navigate, areas } = setup()

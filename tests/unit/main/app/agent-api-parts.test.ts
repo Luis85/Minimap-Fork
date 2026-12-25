@@ -10,6 +10,7 @@ import { createMcpEndpoint } from '@src/main/mcp-endpoint'
 import type { McpHttpRequest } from '@src/main/ports/mcp-endpoint'
 import { AGENT_API_VERSION } from '@src/shared/agent-api/define-operation'
 import type { SettingKey } from '@src/shared/settings'
+import { holds } from '@src/shared/util/async-iterable'
 import { fakeMcpHttpHost, memoryTokenFile } from '@tests/fakes/mcp-endpoint'
 import { noBoard } from '@tests/fakes/agent-board'
 import { windowlessCore } from '@tests/fakes/core-status'
@@ -303,6 +304,34 @@ describe('Schalter und Ströme an der lokalen Tür (agenten-zugriff/38)', () => 
     expect(await bare.next()).toEqual({ done: false, value: { seq: 1, change: { added: 5 } } })
     expect(source.subscribers()).toBe(1)
     await bare.return?.()
+  })
+
+  it('eine abgeholte, noch nicht geschriebene Änderung gilt nach dem Schalter nicht mehr, das Ende schon (STROM-5)', async () => {
+    const { gate, source, call, set } = await followed()
+    const stream = await gate.subscribe(call())
+    if ('reason' in stream) throw new Error(stream.reason)
+    const elements = stream[Symbol.asyncIterator]()
+    await elements.next()
+    source.add(1)
+    await elements.next()
+    expect(holds(stream)).toBe(true)
+    set(false)
+    expect(holds(stream)).toBe(false)
+    expect(await elements.next()).toEqual({ done: false, value: { reason: 'server-disabled' } })
+    expect(holds(stream)).toBe(true)
+  })
+
+  it('geht der Schalter mitten im Abruf aus, geht das eine letzte Element hinaus (STROM-5)', async () => {
+    const { gate, source, call, set } = await followed()
+    const stream = await gate.subscribe(call())
+    if ('reason' in stream) throw new Error(stream.reason)
+    const elements = stream[Symbol.asyncIterator]()
+    await elements.next()
+    source.add(1)
+    const pulled = elements.next()
+    set(false)
+    expect(await pulled).toEqual({ done: false, value: { reason: 'server-disabled' } })
+    expect(holds(stream)).toBe(true)
   })
 
   it('schon aus: kein Abonnement; geht er beim Öffnen aus, ist es derselbe Grund', async () => {

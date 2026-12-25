@@ -360,6 +360,31 @@ Gezählt auf `84c76d0be`, nach #351, #352, #333 und erweiterungen/63. Jeder Eint
 | pull-requests | 13 | 3 | 8 | | 2 | |
 | **Summe** | **131** | **58** | **50** | **7** | **15** | **1** |
 
+Mit Pull Request #79 kommen die zwei Einträge des nächsten Abschnitts dazu: 133 Einträge, `canvas` 7, davon 59 Host-Dienste und 16 eigene Ports.
+
+### Stand nach #79
+
+Pull Request #79 (Whiteboard-Bibliothek) bringt bei `canvas` zwei Einträge dazu, sieben statt fünf; die Liste hat auf `e4078a750` 133 Einträge. Sie zählen in keiner Summe der Tabellen oben. Beide fallen in erweiterungen/57.
+
+| Erweiterung | Glied | Stand | Genutzte Methoden | Ziel | Wohin genau |
+| --- | --- | --- | --- | --- | --- |
+| canvas | `core.ports.whiteboardProfile` | neu | Fabrik `whiteboardProfile(file, log)`; `index` und `views`, je `read` und `change` (`src/main/ports/whiteboard-profile.ts`) | Host-Dienst | `profile`, zwei Dokumente mit `per: 'app'`: `whiteboards-personal.json` und `whiteboard-views.json`. Den Teil des Dienstes baut erweiterungen/57 |
+| canvas | `core.appFiles` | neu | `file()`, `file('whiteboards')` | eigener Port | `ports.whiteboardStore` an `context.ports` (Name ist Vorschlag): ein Datei-Zugang, fest an `whiteboards/` im Profil gebunden. Baut erweiterungen/57 |
+
+**Warum `profile` und kein eigener Port für die zwei Dokumente.** Die Regel oben entscheidet: „Profil als Ablage für Dokumente, die nur die Erweiterung liest“ ist ein **Host-Dienst**. E137 nennt `profile` als Dienst, und E165 begrenzt ihn auf „Dokumente, die allein die Erweiterung liest und schreibt“. Das trifft zu: Im Hauptprozess liest und schreibt sie nur `src/main/ipc/plugins/canvas/library/`. Der Kern kennt ihre Namen nur in den Regeln beim Entfernen eines Ordners (`src/main/adapters/app-data/folder-rules.ts`), wie die Dokumente der Inbox und des Studios auch. Ihre Form ist die des Dienstes, `read` und `change`; der Grund, aus dem `InteractionStore` ein Port bleibt („Das passt nicht hinter `read` und `update`“), gilt hier nicht.
+
+**Warum in 57 und nicht in 68.** 68 hängt an 95, und 95 hängt an 57: 57 → 68 → 95 → 57 wäre ein Zirkel. Der Dienst muss aber nicht in einem Ticket entstehen. So ist es bei `files` („Anlegen, Löschen und Worktrees mit erweiterungen/67, gewählte Ordner und Dateien mit erweiterungen/66“) und bei `windows` („den Rest des Dienstes baut 65“, erweiterungen/95) schon geschnitten. Die übrigen Blocker von 68 (app-rahmen/122, 139, 140) betreffen Rolle, Vertrauen, Hintergrund und die Wahl der Interaktionen, also Werte mit Rechten; die zwei Dokumente tragen keine. Kein vorhandenes Kriterium von 57 oder 68 ändert seinen Sinn: 57 hält danach keinen Eintrag mehr und bekommt drei Kriterien dazu, und 68 prüft den ganzen Dienst.
+
+**Verworfen: ein Port für Dokumente und Ordner zusammen.** Er ginge auch ohne Zirkel, legte aber zwei Dokumente neben den Dienst, den E137 dafür nennt, und müsste das mit einer engen Lesart von E165 begründen.
+
+**Warum der Ordner ein eigener Port ist.** E138: „`files` erreicht nur Wurzeln, die der Host ausstellt: die Umgebung, ihre Worktrees und die Antwort eines Dialogs.“ Abschnitt 3 sagt dazu „Keine vierte Wurzel in den App-Daten“ und nennt für das, was Erweiterungen dort halten, „`appFiles` und ihre eigenen Ports, nicht über `files`“. Der Dienst `appFiles` gibt nur einen Pfad, mit dem `files` nichts anfangen kann, und kommt erst mit erweiterungen/66, das über 95 an 57 hängt. Nach der Regel oben bleibt der eigene Port: Nur `canvas` braucht ihn, und er hält keinen Zustand des Kerns.
+
+Dazu ändert #79:
+
+- `core.files` von `canvas` ruft auch `list`, `makeFolder`, `remove` mit `expect` und `checkReference`, in der Umgebung und (ohne `checkReference`) im Ordner der persönlichen Whiteboards; dieser zweite Teil geht an den Port. Bilder kommen immer aus der Umgebung, auch bei einem persönlichen Board (`library/watch.ts`).
+- `profile.update` muss eine abgewiesene Änderung kennen: Der Index antwortet dann mit einem Grund und schreibt nichts (`library/index-store.ts`). Gibt `change` den Inhalt unverändert zurück, schreibt der Dienst nicht, wie `unchanged` am Port (`stored-content.ts`).
+- Direkte Importe kommen aus `src/main/whiteboards` dazu (erweiterungen/90).
+
 ## 3 · Der kleinste Satz Host-Dienste
 
 Die Signaturen sind aus den Aufrufen abgeleitet, die die Erweiterungen heute machen; was kein Aufrufer nutzt, fehlt. `Refused<…>` und `{ value } | { reason }` folgen dem Muster des Projekts (Ergebnis statt Ausnahme). Die Typen der Ports stehen heute in `src/main/ports/` (`environment-files.ts:227`, `file-watcher.ts:103`, `host-dialog.ts:27`, `host-shell.ts:5`, `pty.ts:168`, `window-registry.ts:40`, `connection.ts:46`, `logger.ts`, `host-platform.ts:43`), `src/main/host/app-files.ts:41`, `src/main/page/connection-scope.ts` und `src/main/settings/settings.ts:87`.
@@ -529,7 +554,7 @@ interface FilesService {
   update(root: Root, entry: EntryPath, text: string, options: { expect: { version: string } | 'absent' }): Promise<{ version: string } | Refused<FileReason>>
   createExclusive(root: Root, entry: EntryPath, data: string | Uint8Array): Promise<{ version: string } | Refused<FileReason>>
   makeFolder(root: Root, entry: EntryPath, options?: { parents?: boolean }): Promise<'created' | 'exists' | Refused<FileReason>>
-  remove(root: Root, entry: EntryPath, options?: { recursive?: boolean }): Promise<void | Refused<FileReason>>
+  remove(root: Root, entry: EntryPath, options?: { recursive?: boolean; expect?: { version: string } }): Promise<void | Refused<FileReason>>
   removeEmptyFolder(root: Root, entry: EntryPath): Promise<void | Refused<FileReason>>
   /** Welche der genannten Kinder eines Ordners es gibt (inbox); im Port heute optional. */
   childNames(root: Root, folder: EntryPath, children: readonly string[]): Promise<Set<string> | Refused<FileReason>>
@@ -602,9 +627,9 @@ Die Sperre aus `src/shared/extension-api/guards.ts` hat sieben Namen (E191): die
 | (c) Weiterruf einer Kern-Erweiterung auf eine schreibende Dateioperation (E237) | Die Sperre der Operation gilt für jeden Aufruf, der aus einer Erweiterung kommt: für die Art `plugin` und für jeden Weiterruf über `context.call`, auch mit dem Aufrufer `owner`. So ist dieselbe Datei nicht über den Dienst gesperrt und über den Weiterruf offen. Das Tor kennt beim Weiterruf die rufende Erweiterung (Regel 2 prüft ihr `calls`). Test: erweiterungen/74, Kriterium 4. | Keine Erweiterung schreibt heute so. |
 | Lesen | Nicht gesperrt, wie heute. | gleich |
 
-Alle Fälle antworten mit `blocked`. Die Funktion und ihren Unit-Test je Zeile baut erweiterungen/57. Die Methoden, die die Zeilen am Dienst treffen, kommen später und bringen je einen Test am Dienst mit: Anlegen, Löschen und Worktrees mit erweiterungen/67, gewählte Ordner und Dateien mit erweiterungen/66. Die Dateioperationen für `plugin` prüft erweiterungen/74. Die Zeilen (a) bis (c) kommen aus Befund 8 der dritten Prüfung. Keine Entscheidung nennt ihre Regel; der Entwurf wählt je Fall die strengere (gesperrt) und führt sie als Vorschlag V19, der beim Nutzer liegt. Kein Ticket hängt an seiner Antwort: Lockert er eine Regel, fällt der Satz aus dem Kriterium.
+Alle Fälle antworten mit `blocked`. Die Funktion und ihren Unit-Test je Zeile baut erweiterungen/57. Die Methoden, die die Zeilen am Dienst treffen, kommen später und bringen je einen Test am Dienst mit: Anlegen, Löschen und Worktrees mit erweiterungen/67, gewählte Ordner und Dateien mit erweiterungen/66. Seit #79 bringt erweiterungen/57 Anlegen und Löschen in der Umgebung schon mit, weil die Whiteboard-Bibliothek beides ruft. Die Dateioperationen für `plugin` prüft erweiterungen/74. Die Zeilen (a) bis (c) kommen aus Befund 8 der dritten Prüfung. Keine Entscheidung nennt ihre Regel; der Entwurf wählt je Fall die strengere (gesperrt) und führt sie als Vorschlag V19, der beim Nutzer liegt. Kein Ticket hängt an seiner Antwort: Lockert er eine Regel, fällt der Satz aus dem Kriterium.
 
-Nutzer: canvas (`readText`, `kind`, `stat`, `readBytes`, `update`, `hash.sha1OfBytes`, `imageUrl`), design-studio (dazu `createExclusive`, `makeFolder`, `remove`, `removeEmptyFolder`, `list`, `watch` an 8 Stellen), studio-assistants (`list`, `readText`, `makeFolder`, `createExclusive`, `update`), extension-development (`readText` mit `maxBytes`), inbox (dazu `childNames`, `checkReference`, `watch`), interactions (`list`, `readText`, `update`, `makeFolder`, `createExclusive`, `remove`), pull-requests (`list`, `readText`, `kind`, `makeFolder`, `createExclusive`, `update`).
+Nutzer: canvas (`readText`, `kind`, `stat`, `readBytes`, `update`, `hash.sha1OfBytes`, `imageUrl`; seit #79 dazu `list`, `makeFolder`, `remove`, `checkReference`), design-studio (dazu `createExclusive`, `makeFolder`, `remove`, `removeEmptyFolder`, `list`, `watch` an 8 Stellen), studio-assistants (`list`, `readText`, `makeFolder`, `createExclusive`, `update`), extension-development (`readText` mit `maxBytes`), inbox (dazu `childNames`, `checkReference`, `watch`), interactions (`list`, `readText`, `update`, `makeFolder`, `createExclusive`, `remove`), pull-requests (`list`, `readText`, `kind`, `makeFolder`, `createExclusive`, `update`).
 
 ### `appFiles` (nur Kern)
 
@@ -644,6 +669,8 @@ Abgeleitet aus `FolderDocument` und `ProfileDocument` in `src/main/ports/interac
 | studio-assistants | `research` | Interviews, Recherche, Entwürfe, Belege (ältere Form mit `.value` und `.save()`, geht im Dienst auf) |
 | inbox | `inboxProfile` | Einrichtung, Vorlagen, Ansicht, Zurückgestelltes, Entwürfe, Sicherungen (12 der 18 Methoden). Nicht: Rolle, Vertrauen, Hintergrund (E214, E125). |
 | interactions | `interactionProfile` | fünf Dokumente: Vorlagen, Komponenten, Sessions, Pins, Verknüpfungen. Nicht: die Wahl je Umgebung (E214). |
+
+Seit #79 kommt `canvas` mit zwei Dokumenten dazu (Index und Ansichten der Whiteboards, `per: 'app'`). Diesen Teil des Dienstes baut erweiterungen/57, den Rest erweiterungen/68; Gründe unter [Stand nach #79](#stand-nach-79).
 
 **Was nicht hinter `profile` liegt (E214).** Rolle und Vertrauen der Inbox und der Schalter der Interaktionen tragen Rechte (E88, E132). app-rahmen/140 (Schritt 7, vor Schritt 10) macht `inbox-roles-<id>.json`, `trust` aus `inbox-access-<id>.json` und `interaction-settings.json` zu Definitionen der Einstellungsschicht und zieht die Dateien in deren Ablage ([Profildateien](d-profildateien.md), Zeilen zu diesen drei Dateien). Der Hintergrund der Inbox (`inbox-background.json`) ist nach E125 dieselbe Art; ihn zieht app-rahmen/139. Für diese vier Werte gilt:
 
@@ -813,11 +840,11 @@ Heute steht ein eigener Port im `Core` der Erweiterung unter `ports`; der Zusamm
 Nach dem Umbau:
 
 - Die Erweiterung nennt ihre Ports in ihren Daten unter `ports`, neben `services` und `calls`. Ihr Haupt-Teil bekommt sie als `context.ports`, nicht unter `core`. Den Weg bringt erweiterungen/57, zusammen mit `services`.
-- Ein Port, der im Umbau neu entsteht (`ports.gitHost`, `ports.interactionStore`, `ports.gitCli`, `ports.gitFiles`, der Zugang des Systemmonitors), hängt von Anfang an an `context.ports`. Er ist nie ein Glied von `core` und nie ein Eintrag der Liste.
+- Ein Port, der im Umbau neu entsteht (`ports.gitHost`, `ports.interactionStore`, `ports.gitCli`, `ports.gitFiles`, `ports.whiteboardStore`, der Zugang des Systemmonitors), hängt von Anfang an an `context.ports`. Er ist nie ein Glied von `core` und nie ein Eintrag der Liste.
 - Der Adapter bleibt im Zusammenbau (`pluginPorts`), bis die Grenzprüfung dem Ordner einer Erweiterung den Import von Electron oder Node erlaubt.
 - `CoreContext.core` wird entfernt, nicht geleert. Die Nachfolge-Regel vergleicht je Erweiterung die Namen unter `ports` mit den Adaptern in `pluginPorts`: Ein genannter Port ohne Adapter scheitert, ein Adapter ohne Nennung auch. Die sieben Einträge der Liste ziehen in erweiterungen/93 von `core.ports` nach `context.ports` um und fallen dort mit der Liste.
 
-Eigene Ports nach dem Umbau: die sieben der Liste, die neun der Interaktionen (auf #351 sieben; Abschnitt 8), dazu `ports.interactionStore`, `ports.gitCli`, `ports.gitFiles`, `ports.gitHost` und der Zugang des Systemmonitors zur Diagnose (erweiterungen/73).
+Eigene Ports nach dem Umbau: die sieben der Liste, die neun der Interaktionen (auf #351 sieben; Abschnitt 8), dazu `ports.interactionStore`, `ports.gitCli`, `ports.gitFiles`, `ports.gitHost`, `ports.whiteboardStore` (seit #79) und der Zugang des Systemmonitors zur Diagnose (erweiterungen/73).
 
 ### Die API v1 im Dienstmodell (E128, E162, E183)
 
@@ -1010,7 +1037,7 @@ Die Lint-Regel liest nur `src/main/ipc/plugins/<id>/index.ts` und löst nur Schn
 | `systemMonitorMain(traces.openMonitor)` | `src/main/ipc/plugins/index.ts` | Ein Zugang zur Diagnose als Closure. |
 | Das Bündel `assistants` | `src/main/ipc/routes/all.ts:133-138` | Zehn Teile des Kerns unter einem Eintrag: Anbieter, `registry`, `files`, `dialog`, `scopeOf`, Leasing, Prompts, `providers`, `policy`, Konten. |
 | Ganze Objekte statt Teile | `core-fields.ts` | Ein Blatt `true` reicht das ganze Objekt durch; `Pick` im Typ gilt zur Laufzeit nicht. Beispiel: `guests.studio` ist das ganze `GuestTabs`. |
-| Direkte Importe von Kern-Modulen in Haupt-Teilen | u. a. `publish` und `broadcaster` (`src/main/page/publish`), `WindowPart`, `environmentPathIn` (`ipc/routes/window`), Vorschau-Funktionen aus `src/main/explorer` (canvas), `src/main/studio` (interactions: `createPrototype`, `prototypeEntry`), `src/main/workflow` (inbox), `windowQuestions`, `startCancels` (git) | Kopplung ohne Glied; die Probe „Entfernen“ sieht sie nicht, weil der Kern bleibt. |
+| Direkte Importe von Kern-Modulen in Haupt-Teilen | u. a. `publish` und `broadcaster` (`src/main/page/publish`), `WindowPart`, `environmentPathIn` (`ipc/routes/window`), Vorschau-Funktionen aus `src/main/explorer` (canvas), seit #79 `createCanvasFile`, `findBoards` und `whiteboardLocation` aus `src/main/whiteboards` (canvas), `src/main/studio` (interactions: `createPrototype`, `prototypeEntry`), `src/main/workflow` (inbox), `windowQuestions`, `startCancels` (git) | Kopplung ohne Glied; die Probe „Entfernen“ sieht sie nicht, weil der Kern bleibt. |
 | Der Behälter `contributions` | `src/main/ipc/plugins/contributions.ts` | Inbox und Interaktionen hängen über ihn in beide Richtungen aneinander. |
 | Zustand des Kerns, den eine Erweiterung ohne Methode ändert | harness-details kürzt Einträge, die `nativeSessions.relations()` liefert | Schreiben am Tor vorbei. |
 | `createPullRequests` an drei Stellen außerhalb der Erweiterung | `ipc/routes/pr-automation.ts:9`, `app/autopilot-parts.ts:65`, `app/pr-removal.ts:71`, dazu `project-map.ts:45` | Der Kern baut Fachliches der Erweiterung selbst; abgeschaltet lebt es weiter. |

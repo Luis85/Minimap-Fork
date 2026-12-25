@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
+import { jsonWhiteboards } from '@src/main/adapters/app-data/whiteboard-profile'
 import { claudeAccounts } from '@src/main/adapters/claude-account'
 import { claudeProvider } from '@src/main/adapters/claude-provider'
 import type { AppParts } from '@src/main/app/app-parts'
@@ -69,6 +70,7 @@ function fakeWindows(windowParts: WindowParts): AppWindows {
     showAppMenu: vi.fn(),
     showStartWindow: step('fenster.start'),
     bringAppToFront: step('fenster.nachVorn'),
+    hasOpenWindow: () => started.visible,
     hasVisibleWindow: () => started.visible,
     hidesOnClose: () => windowParts.hidesOnClose(),
     showEnvironmentWindow: vi.fn(),
@@ -279,7 +281,8 @@ export function parts(id: PlatformId = 'linux', given: Partial<HostPlatform> = {
     processMetrics: fakeProcessMetrics(),
     systemProcesses: { list: async () => undefined },
     inboxJournal: () => async () => ({ reason: 'unavailable' as const }),
-    captureStore: () => fakeCaptureStore()
+    captureStore: () => fakeCaptureStore(),
+    whiteboardProfile: (...parts: Parameters<typeof createAppData>) => jsonWhiteboards(createAppData(...parts))
   }
   return {
     canonicalPath: async (path: string) => path,

@@ -4,7 +4,8 @@
  * in der Reihenfolge der Anfragen oder, mit `ordered: false`, sobald sie da ist. Liefert die Gegenseite mehrere
  * Antworten (`AsyncIterable`, ein Strom der Tür, agenten-zugriff/38), zieht die Pipe die nächste erst, wenn der Socket
  * wieder Platz hat, und schreibt sie erst dann: Wer langsam liest, bremst seinen Strom, statt den Speicher der App zu
- * füllen. Viele Ströme einer Verbindung teilen sich den Platz der Reihe nach.
+ * füllen. Viele Ströme einer Verbindung teilen sich den Platz der Reihe nach. Endet ein Strom, während seine Zeile auf
+ * Platz wartet, fällt sie weg (`holds`).
  *
  * - **Windows:** eine benannte Pipe `\\.\pipe\<name>-<uuid>`, je Öffnen ein neuer zufälliger Name. Es gilt die
  *   Zugriffsliste, die Windows vorgibt (Lesen für Everyone), außer `secure` setzt eine eigene (die lokale Tür,
@@ -19,7 +20,7 @@ import { chmod, mkdir, rm } from 'node:fs/promises'
 import { createServer, type Server, type Socket } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { isAsyncIterable } from '../../shared/util/async-iterable'
+import { holds, isAsyncIterable } from '../../shared/util/async-iterable'
 
 /**
  * Die Gegenseite einer Verbindung: beantwortet jede Nachricht (`undefined`, wenn die Zeile kein JSON war); ergibt sie
@@ -98,7 +99,8 @@ function streamWriter(socket: Socket): (lines: AsyncIterable<unknown>) => Promis
         // der letzten Frage und dem Schreiben darf kein `await` stehen, sonst nehmen alle denselben Platz.
         while (isFull()) await drained()
         if (socket.destroyed) return
-        socket.write(`${JSON.stringify(next.value)}\n`)
+        // Endete der Zugriff in dieser Zeit, geht die gehaltene Zeile nicht mehr hinaus, nur noch das Ende (STROM-5).
+        if (holds(lines)) socket.write(`${JSON.stringify(next.value)}\n`)
       }
     } finally {
       await iterator.return?.()

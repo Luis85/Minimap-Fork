@@ -121,6 +121,13 @@ interface StudioFrame {
 /** Zeigt die Rückfrage eines Autopilot-Laufs; `false`, wenn die Ansicht blieb. */
 export type OpenQuestion = (question: RunQuestion) => Promise<boolean>
 
+/**
+ * Öffnet ein gespeichertes Whiteboard des Projekts (`path` relativ zur Umgebung) im Editor. `shown`: Das Dokument steht
+ * lesbar da. Sonst blieb alles, wie es war: `unreadable`, weil die Datei fehlt oder sich nicht zeigen lässt, `stayed`,
+ * weil die Ansicht davor nicht ging.
+ */
+export type BoardEditor = (board: { path: string; name: string }) => Promise<'shown' | 'unreadable' | 'stayed'>
+
 export interface PluginSlots {
   /** Je Erweiterung die Fabrik ihrer Stores, die dem Hauptprozess folgen. */
   readonly followers: readonly (() => readonly { follow(): void }[])[]
@@ -138,6 +145,8 @@ export interface PluginSlots {
   readonly overviewButtons: readonly object[]
   /** „Zur Frage“ am Lauf des Autopiloten, der auf eine Rückfrage wartet (agent-inbox/13); ohne Beitrag kein Knopf. */
   readonly openQuestion?: OpenQuestion | undefined
+  /** „Im Editor öffnen“ auf der leeren Fläche des Whiteboards; ohne Beitrag kein Knopf. */
+  readonly boardEditor?: BoardEditor | undefined
   /** Je Inhaltsart der Felder (Name im Register) ihre Ansicht. */
   readonly paneKinds: readonly (readonly [kind: string, view: PaneKindView])[]
   /** Rückfragen über dem offenen Dialog der Umgebung. */
@@ -186,6 +195,7 @@ export function mergeSlots(list: readonly PluginSlots[]): PluginSlots {
     sessionOverviewItems: list.flatMap((one) => one.sessionOverviewItems),
     overviewButtons: list.flatMap((one) => one.overviewButtons),
     openQuestion: list.find((one) => one.openQuestion)?.openQuestion,
+    boardEditor: list.find((one) => one.boardEditor)?.boardEditor,
     paneKinds: list.flatMap((one) => one.paneKinds),
     dialogs: list.flatMap((one) => one.dialogs),
     ticketHints: list.flatMap((one) => one.ticketHints),
