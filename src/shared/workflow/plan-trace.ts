@@ -1,11 +1,13 @@
 /**
  * Die Spur eines Plans (docs/wertstrom/artefakte.md): Anforderungen und Gates aus dem Plan, `**Anforderungen:**` und
  * Belege aus den Tickets. Gelesen von der Projektkarte (projektkarte/09) und von `npm run wertstrom:spur`
- * (scripts/lib/wertstrom.mjs). Ohne Importe, weil Node diese Datei für das Skript direkt lädt.
+ * (scripts/dev/wertstrom-command.ts); die Lücken dazu findet `plan-gaps.ts`. Status, Kriterien und Belege kommen vom
+ * Board (`markdown.ts`), hier stehen nur die Angaben, die das Board nicht liest: Plan und Anforderungen eines Tickets.
  */
+import type { Ticket } from './model'
+
 export const PRIORITIES = ['muss', 'soll', 'kann'] as const
 export type Priority = (typeof PRIORITIES)[number]
-const EVIDENCE = ['test', 'befehl', 'screenshot', 'commit', 'manuell']
 const SKIPPED = 'übersprungen'
 /** `offen` und `nicht erfüllt` halten auf; G11 trägt das Urteil über die Wirkung. */
 const DECIDED = ['erfüllt', SKIPPED, 'erreicht', 'teilweise', 'verfehlt', 'unbekannt']
@@ -28,7 +30,7 @@ export interface PlanGate {
   evidence: string
 }
 
-interface Plan {
+export interface Plan {
   title: string
   missing: string[]
   requirements: PlanRequirement[]
@@ -40,10 +42,11 @@ interface Plan {
 interface TraceCriterion {
   text: string
   done: boolean
+  /** Zahl der Belege, ohne die mit einem stehen gebliebenen Platzhalter. */
   evidence: number
 }
 
-interface TraceTicket {
+export interface TraceTicket {
   file: string
   plans: string[]
   requirements: string[]
@@ -125,25 +128,6 @@ export function readPlan(text: string): Plan {
   }
 }
 
-/** Dieselbe Regel wie `readEvidence` in evidence.ts, ohne die Prüfung der Bildpfade. */
-function isEvidence(value: string): boolean {
-  const [kind = '', text = '', commit, ...extra] = value.split('·').map((part) => part.trim())
-  if (!EVIDENCE.includes(kind) || isBlank(text) || extra.length) return false
-  return commit === undefined ? kind === 'manuell' : /^[0-9a-f]{4,64}$/iu.test(commit)
-}
-
-function criteriaOf(body: string): TraceCriterion[] {
-  const found: TraceCriterion[] = []
-  for (const line of body.split('\n')) {
-    const box = /^\s*[-*]\s+\[([ xX])\]\s+(.+)$/u.exec(line)
-    if (box) found.push({ text: (box[2] ?? '').trim(), done: box[1] !== ' ', evidence: 0 })
-    const given = /^\s+[-*]\s+Beleg:(.*)$/u.exec(line)?.[1]
-    const last = found.at(-1)
-    if (last && given !== undefined && isEvidence(given)) last.evidence++
-  }
-  return found
-}
-
 /** Der Link `target` aus der Datei `file`, relativ zur Wurzel und mit `/`. */
 function linkTarget(file: string, target: string): string {
   const path = file.split('/').slice(0, -1)
@@ -167,17 +151,25 @@ function idsOf(text: string): string[] {
   return [...new Set(spread.match(/\bA\d+\b/gu) ?? [])]
 }
 
-/** Nur was vor `## Comments` steht, gehört zum Ticket. */
-export function readTicket(text: string, file: string): TraceTicket {
-  const body = prose(text).split(/^## (?:Comments|Kommentare)\s*$/mu)[0] ?? ''
+/** Ein Ticket des Boards mit seinem Bezug zum Plan; den nennt nur, was vor `## Comments` steht. */
+export function traceTicket({
+  path,
+  status,
+  criteria,
+  markdown
+}: Pick<Ticket, 'path' | 'status' | 'criteria' | 'markdown'>): TraceTicket {
+  const body = prose(markdown).split(/^## (?:Comments|Kommentare)\s*$/mu)[0] ?? ''
   const named = /^\*\*Anforderungen:\*\*\s*(.+)$/mu.exec(body)?.[1] ?? ''
   return {
-    file,
-    plans: linkedPlans(body, file),
+    file: path,
+    plans: linkedPlans(body, path),
     requirements: idsOf(named),
-    // Wie auf dem Board gewinnt der Kopf der Datei.
-    status: (/^---\n[\s\S]*?^status:\s*([\w-]+)/mu.exec(body) ?? /^\**Status:\**\s*([\w-]+)/mu.exec(body))?.[1] ?? '',
-    criteria: criteriaOf(body)
+    status,
+    criteria: criteria.map(({ label, checked, evidence = [] }) => ({
+      text: label,
+      done: checked,
+      evidence: evidence.filter(({ text }) => !isBlank(text)).length
+    }))
   }
 }
 

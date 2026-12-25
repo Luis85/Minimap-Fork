@@ -7,13 +7,13 @@ import {
   linkRequirements,
   OUTCOME_GATE,
   readPlan,
-  readTicket,
   ticketsOfPlan,
+  traceTicket,
   type PlanGate
 } from '../../shared/workflow/plan-trace'
 import type { EnvironmentFiles, Refused } from '../ports/environment-files'
 
-type BoardTicket = Pick<Ticket, 'path' | 'number' | 'title' | 'markdown'>
+type BoardTicket = Pick<Ticket, 'path' | 'number' | 'title' | 'status' | 'criteria' | 'markdown'>
 type Files = Pick<EnvironmentFiles, 'list' | 'readText'>
 
 const gateRow = ({ id, verdict, evidence }: PlanGate) => ({
@@ -26,10 +26,7 @@ const gateRow = ({ id, verdict, evidence }: PlanGate) => ({
 function featurePlan(path: string, text: string, tickets: readonly BoardTicket[]): FeaturePlan | undefined {
   const plan = readPlan(text)
   if (!plan.requirements.length) return undefined
-  const own = ticketsOfPlan(
-    path,
-    tickets.map((ticket) => readTicket(ticket.markdown, ticket.path))
-  )
+  const own = ticketsOfPlan(path, tickets.map(traceTicket))
   const byPath = new Map<string, BoardTicket>(tickets.map((ticket) => [ticket.path, ticket]))
   const rows = plan.gates.map(gateRow)
   return {
