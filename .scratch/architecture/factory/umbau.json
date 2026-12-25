@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T13:21:11Z",
+  "updated": "2026-12-25T13:24:15Z",
   "state": "arbeitet",
   "doing": "baut minimap serve, mit dem Minimap ohne Fenster im Terminal läuft, und daneben laufende Meldungen (Ströme) für Agenten",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
@@ -35,7 +35,8 @@
           "id": "agenten-zugriff/31",
           "file": ".scratch/agenten-zugriff/issues/31-adr-kern-ohne-fenster-mit-lokaler-tuer.md",
           "merges": [
-            "13eda53c6"
+            "13eda53c6",
+            "a8a555d4e"
           ]
         },
         {
@@ -88,6 +89,11 @@
       "state": "geliefert",
       "branch": "pr-369/agenten-zugriff-31",
       "commit": "838b88fab"
+    },
+    {
+      "id": "ABGLEICH-1",
+      "state": "in Arbeit",
+      "branch": "pr-369/workflows-78"
     }
   ],
   "questions": [
@@ -107,6 +113,12 @@
       "id": "token-grant-running",
       "text": "Was tut minimap token grant, wenn schon mehr erlaubt ist, eine Anfrage offen ist oder der Zugriff auf Aus steht?",
       "recommendation": "Nichts ändern und den Grund nennen: nie senken, Anfragen stehen lassen, Aus nicht aufheben.",
+      "since": "2026-12-25"
+    },
+    {
+      "id": "fastlane-pr",
+      "text": "Darf auch das Label fastlane an einem Pull Request nur der Mensch setzen, wie am Feature?",
+      "recommendation": "Ja, überall nur der Mensch.",
       "since": "2026-12-25"
     }
   ]
