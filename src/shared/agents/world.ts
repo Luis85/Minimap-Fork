@@ -86,7 +86,6 @@ const receiptSchema = v.object({
   /** Warum die Wirkung scheiterte; Zeilen vor REL-4 haben keinen Grund. */
   reason: v.optional(agentFaultSchema)
 })
-export type Receipt = v.InferOutput<typeof receiptSchema>
 
 const chatSchema = v.object({
   messages: v.array(messageSchema),
