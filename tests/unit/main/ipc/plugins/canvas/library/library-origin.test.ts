@@ -8,6 +8,7 @@ import { jsonWhiteboards } from '@src/main/adapters/app-data/whiteboard-profile'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { createWhiteboardLibrary } from '@src/main/ipc/plugins/canvas/library'
 import { absolutePath, entryPath, type AbsolutePath } from '@src/shared/brands'
+import { fromTemplate } from './from-template.testutil'
 
 // Die Herkunft persönlicher Boards (whiteboards/07): Ein relativer Bezug gilt nur im Projekt, aus dem er stammt.
 let directory: string
@@ -130,7 +131,7 @@ describe('Herkunft eines persönlichen Boards', () => {
     await copy(library, at(projectA), personal, 'plan.canvas', 'Plan')
     const source = { source: entryPath('Plan.canvas'), name: 'Retro', environment: projectB }
     expect(await library.saveTemplate(personal, source)).toEqual({ ok: true, id: 't1' })
-    await library.createFromTemplate(personal, 'Neu', { id: 't1', environment: projectB })
+    await fromTemplate(library, personal, 'Neu', { id: 't1', environment: projectB })
 
     expect((await copy(library, personal, at(projectB), 'Neu.canvas', 'Neu')).replaced).toEqual(replaced)
     expect((await copy(library, personal, at(projectA), 'Neu.canvas', 'Neu')).replaced).toEqual([])

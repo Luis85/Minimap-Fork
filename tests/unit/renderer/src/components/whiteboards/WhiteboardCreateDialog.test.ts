@@ -180,7 +180,7 @@ function templateLibrary(options: { createGone?: boolean } = {}) {
       templates.splice(1)
       return { refused: 'gone' as const }
     }
-    return { text: JSON.stringify(copy), neutral: ['n2'] }
+    return { text: JSON.stringify(copy), neutral: ['n2'], hash: 'h1' }
   })
   api.answer(contract.whiteboardLibrary.createFromTemplate, ({ name }) => {
     if (options.createGone) {
@@ -242,7 +242,8 @@ describe('Mit einer Vorlage beginnen (whiteboard-vorlagen/02)', () => {
     expect(api.whiteboardLibrary.createFromTemplate).toHaveBeenCalledWith({
       scope: 'project',
       name: 'Sprint',
-      id: 't1'
+      id: 't1',
+      hash: 'h1'
     })
     expect(api.whiteboardLibrary.create).not.toHaveBeenCalled()
     expect(api.whiteboardLibrary.setBoardGroup).toHaveBeenCalledWith({
@@ -288,6 +289,62 @@ describe('Mit einer Vorlage beginnen (whiteboard-vorlagen/02)', () => {
     expect(body.get('[role="alert"]').text()).toBe('Vorlage nicht mehr vorhanden')
     expect(input.element.value).toBe('Sprint')
     expect(group().element.value).toBe('g1')
+  })
+
+  it('wartet mit Knopf und Enter, bis die Vorschau der gewählten Vorlage da ist', async () => {
+    const api = templateLibrary()
+    let arrive = () => {}
+    api.answer(contract.whiteboardLibrary.previewFromTemplate, async () => {
+      await new Promise<void>((done) => (arrive = done))
+      return { text: '{"nodes":[],"edges":[]}', neutral: [], hash: 'h2' }
+    })
+    const { body, input, template } = await templateDialog(api, 't1')
+    await input.setValue('Sprint')
+    expect(submit(body).element.disabled).toBe(true)
+    await body.get('.whiteboard-create form').trigger('submit')
+    await flushPromises()
+    expect(api.whiteboardLibrary.createFromTemplate).not.toHaveBeenCalled()
+    expect(api.whiteboardLibrary.create).not.toHaveBeenCalled()
+
+    await template().setValue('')
+    expect(submit(body).element.disabled).toBe(false)
+    await template().setValue('t1')
+    await flushPromises()
+    expect(submit(body).element.disabled).toBe(true)
+    arrive()
+    await flushPromises()
+    expect(submit(body).element.disabled).toBe(false)
+    await body.get('.whiteboard-create form').trigger('submit')
+    await flushPromises()
+    expect(api.whiteboardLibrary.createFromTemplate).toHaveBeenCalledOnce()
+  })
+
+  it('zeigt eine neue Vorschau und fragt erneut, wenn das Erstellen anderes ergäbe', async () => {
+    const api = templateLibrary()
+    const { wrapper, body, input, template } = await templateDialog(api, 't1')
+    const created = { id: 'x', path: 'Whiteboards/Sprint.canvas', name: 'Sprint', archived: false }
+    api.answer(contract.whiteboardLibrary.createFromTemplate, ({ hash }) =>
+      hash === 'h2' ? { board: created } : { refused: 'changed' as const }
+    )
+    api.answer(contract.whiteboardLibrary.previewFromTemplate, () => ({
+      text: '{"nodes":[],"edges":[]}',
+      neutral: ['n1', 'n2'],
+      hash: 'h2'
+    }))
+    await input.setValue('Sprint')
+    await body.get('.whiteboard-create form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.emitted('close')).toBeUndefined()
+    expect(useWhiteboardLibraryStore().opened).toBeUndefined()
+    expect(template().element.value).toBe('t1')
+    expect(body.get('.whiteboard-create .neutral').text()).toBe('2 Platzhalter')
+    expect(body.get('[role="alert"]').text()).toBe('Vorlage oder Verweise geändert, Vorschau neu geladen')
+
+    await body.get('.whiteboard-create form').trigger('submit')
+    await flushPromises()
+    expect(useWhiteboardLibraryStore().opened?.name).toBe('Sprint')
+    expect(wrapper.emitted('close')).toHaveLength(1)
   })
 
   it('verschwindet die Vorlage vor dem Erstellen, legt es nichts an und bietet neu an', async () => {

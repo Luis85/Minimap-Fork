@@ -5,7 +5,8 @@
  * nicht erreichbar ist, steht als leerer Platzhalter in der Vorschau und als Zahl darunter.
  *
  * Fehlt die Vorlage (beim Wählen oder beim Erstellen), lädt die Bibliothek neu und die Auswahl
- * springt auf die leere Canvas zurück; Name und Gruppe bleiben. Antworten zu einer früheren Auswahl
+ * springt auf die leere Canvas zurück; Name und Gruppe bleiben. Erstellen wartet auf die Vorschau und
+ * nennt ihren Stand; ergäbe die Vorlage inzwischen anderes, lädt sie neu (`reload`). Antworten zu einer früheren Auswahl
  * zählen nicht mehr. Die Gruppe steht zu Beginn auf der Gruppe, die die Übersicht zeigt.
  */
 import { computed, ref, shallowRef, watch } from 'vue'
@@ -20,7 +21,7 @@ import { boardPreview, type BoardPreview, type PreviewProblem } from '../whitebo
 /** Was unter der Auswahl steht: lädt, die Kopie mit der Zahl ihrer Platzhalter, oder ein Grund. */
 type ChoicePreview =
   | { kind: 'loading' }
-  | { kind: 'ready'; preview: BoardPreview; neutral: number }
+  | { kind: 'ready'; preview: BoardPreview; neutral: number; hash: string }
   | { kind: 'problem'; problem: PreviewProblem }
 
 /** Leere Canvas statt einer Vorlage. */
@@ -40,7 +41,8 @@ function previewOf(answer: WhiteboardTemplatePreview): ChoicePreview | 'gone' {
   return {
     kind: 'ready',
     preview: boardPreview({ kind: 'text', text: answer.text, hash: '' }),
-    neutral: answer.neutral.length
+    neutral: answer.neutral.length,
+    hash: answer.hash
   }
 }
 
@@ -58,22 +60,29 @@ export function useWhiteboardCreateChoice(scope: () => WhiteboardScope, initialT
   const group = ref(groups.value.some((choice) => choice.id === overview.view) ? overview.view : '')
   const template = ref(initialTemplate ?? BLANK)
   const preview = shallowRef<ChoicePreview>()
-  /** Die gewählte Vorlage gab es nicht mehr; gilt bis zur nächsten Auswahl. */
-  const gone = ref(false)
+  /** Was mit der gewählten Vorlage war: Es gab sie nicht mehr, oder sie ergab anderes. Gilt bis zur nächsten Auswahl. */
+  const problem = ref<'gone' | 'changed'>()
   let asked = 0
 
   /** Die Gruppe nur, wenn es sie im Bereich gibt; „Alle“ und „Ohne Gruppe“ sind keine. */
   const chosenGroup = computed(() =>
     groups.value.some((choice) => choice.id === group.value) ? group.value : undefined
   )
-  const chosenTemplate = computed(() => (template.value === BLANK ? undefined : template.value))
+  /** Die Vorlage mit dem Stand ihrer Vorschau; ohne Vorlage und solange die Vorschau fehlt, keine. */
+  const chosenTemplate = computed(() =>
+    template.value !== BLANK && preview.value?.kind === 'ready'
+      ? { id: template.value, hash: preview.value.hash }
+      : undefined
+  )
+  /** Eine Vorlage ist gewählt, ihre Vorschau aber nicht da: Erstellen wartet. */
+  const waiting = computed(() => template.value !== BLANK && !chosenTemplate.value)
 
   /** Die Vorlage gibt es nicht mehr: neu laden, zurück zur leeren Canvas. */
   async function forget(): Promise<void> {
     asked++
     template.value = BLANK
     preview.value = undefined
-    gone.value = true
+    problem.value = 'gone'
     await library.load(scope())
   }
 
@@ -92,8 +101,14 @@ export function useWhiteboardCreateChoice(scope: () => WhiteboardScope, initialT
     preview.value = next
   }
 
+  /** Die Vorlage ergäbe anderes als die Vorschau: neu zeigen, die Auswahl bleibt. */
+  async function reload(): Promise<void> {
+    problem.value = 'changed'
+    await show(template.value)
+  }
+
   function choose(id: string): void {
-    gone.value = false
+    problem.value = undefined
     template.value = id
   }
 
@@ -110,7 +125,20 @@ export function useWhiteboardCreateChoice(scope: () => WhiteboardScope, initialT
     { immediate: true }
   )
 
-  return { templates, groups, group, template, preview, gone, chosenGroup, chosenTemplate, choose, forget }
+  return {
+    templates,
+    groups,
+    group,
+    template,
+    preview,
+    problem,
+    waiting,
+    chosenGroup,
+    chosenTemplate,
+    choose,
+    forget,
+    reload
+  }
 }
 
 export type WhiteboardCreateChoice = ReturnType<typeof useWhiteboardCreateChoice>

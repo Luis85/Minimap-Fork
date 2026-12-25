@@ -8,6 +8,7 @@ import { jsonWhiteboards } from '@src/main/adapters/app-data/whiteboard-profile'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { createWhiteboardLibrary } from '@src/main/ipc/plugins/canvas/library'
 import { absolutePath, entryPath, type AbsolutePath } from '@src/shared/brands'
+import { fromTemplate } from './from-template.testutil'
 
 // Ein Board aus einer Vorlage anlegen (whiteboard-vorlagen/02), mit echten Dateizugriffen.
 let directory: string
@@ -112,7 +113,7 @@ describe('Board aus einer Vorlage anlegen', () => {
     const lib = await retro()
     const before = await readFile(templatePath('Retro'), 'utf8')
 
-    const created = await lib.createFromTemplate(projectPlace(), 'Sprint 12', { id: 't1', environment: project })
+    const created = await fromTemplate(lib, projectPlace(), 'Sprint 12', { id: 't1', environment: project })
 
     const path = 'Whiteboards/Sprint 12.canvas'
     expect(created).toEqual({ board: { id: path, path, name: 'Sprint 12', archived: false } })
@@ -144,13 +145,41 @@ describe('Board aus einer Vorlage anlegen', () => {
 
     const preview = await lib.previewFromTemplate(projectPlace(), { id: 't1', environment: project })
     expect(preview).toMatchObject({ neutral: ['n2'] })
-    await lib.createFromTemplate(projectPlace(), 'Neu', { id: 't1', environment: project })
+    await fromTemplate(lib, projectPlace(), 'Neu', { id: 't1', environment: project })
 
     const text = await readFile(join(project, 'Whiteboards/Neu.canvas'), 'utf8')
     const doc = JSON.parse(text) as Doc
     expect(doc.nodes[1]).toMatchObject({ id: 'n2', type: 'text', text: '' })
     expect(text).not.toContain('01.md')
     expect('text' in preview && JSON.parse(preview.text)).toEqual(doc)
+  })
+
+  it('legt nichts an, wenn seit der Vorschau ein Bezug wegfiel oder die Vorlage sich änderte', async () => {
+    const lib = await retro()
+    const choice = { id: 't1', environment: project }
+    const hashOf = async () => {
+      const preview = await lib.previewFromTemplate(projectPlace(), choice)
+      if (!('text' in preview)) throw new Error('Vorschau gescheitert')
+      return preview.hash
+    }
+    const seen = await hashOf()
+    expect(await hashOf()).toBe(seen)
+    await rm(join(project, '.scratch/a/issues/01.md'))
+
+    expect(await lib.createFromTemplate(projectPlace(), 'Neu', { ...choice, hash: seen })).toEqual({
+      refused: 'changed'
+    })
+    const next = await hashOf()
+    await writeFile(templatePath('Retro'), '{"nodes":[],"edges":[]}')
+    expect(await lib.createFromTemplate(projectPlace(), 'Neu', { ...choice, hash: next })).toEqual({
+      refused: 'changed'
+    })
+    expect(await canvasFiles(project)).toEqual(['.minimap/whiteboards/templates/Retro.canvas', 'docs/plan.canvas'])
+
+    const last = await hashOf()
+    expect(await lib.createFromTemplate(projectPlace(), 'Neu', { ...choice, hash: last })).toMatchObject({
+      board: { name: 'Neu' }
+    })
   })
 
   it('die Vorschau schreibt nichts', async () => {
@@ -169,7 +198,7 @@ describe('Board aus einer Vorlage anlegen', () => {
     await mkdir(join(project, 'Whiteboards'))
     await writeFile(join(project, 'Whiteboards/Neu.canvas'), 'eigen')
 
-    expect(await lib.createFromTemplate(projectPlace(), 'Neu', { id: 't1', environment: project })).toMatchObject({
+    expect(await fromTemplate(lib, projectPlace(), 'Neu', { id: 't1', environment: project })).toMatchObject({
       reason: 'exists'
     })
     expect(await readFile(join(project, 'Whiteboards/Neu.canvas'), 'utf8')).toBe('eigen')
@@ -188,7 +217,7 @@ describe('Board aus einer Vorlage anlegen', () => {
     // Projekt und Profil zusammen: Auch ein Ticket, eine Rolle oder eine Session wäre eine neue Datei.
     const before = await allFiles(directory)
 
-    await lib.createFromTemplate(projectPlace(), 'Start', { id: 't1', environment: project })
+    await fromTemplate(lib, projectPlace(), 'Start', { id: 't1', environment: project })
 
     const text = await readFile(join(project, 'Whiteboards/Start.canvas'), 'utf8')
     for (const word of ['sessions', 'jobs', 'assignment', 'rules', 'approvals', 'roles', 'tickets']) {
@@ -212,7 +241,7 @@ describe('Fehlende Vorlage', () => {
     expect(await lib.previewFromTemplate(projectPlace(), { id: 't1', environment: project })).toEqual({
       refused: 'gone'
     })
-    expect(await lib.createFromTemplate(projectPlace(), 'Neu', { id: 't1', environment: project })).toEqual({
+    expect(await fromTemplate(lib, projectPlace(), 'Neu', { id: 't1', environment: project })).toEqual({
       refused: 'gone'
     })
     expect(await canvasFiles(project)).toEqual(['docs/plan.canvas'])
@@ -224,7 +253,7 @@ describe('Fehlende Vorlage', () => {
     raw.templates['fremd'] = { name: 'Fremd', path: 'docs/plan.canvas' }
     await writeFile(indexPath(), JSON.stringify(raw))
 
-    expect(await lib.createFromTemplate(projectPlace(), 'Neu', { id: 'fremd', environment: project })).toEqual({
+    expect(await fromTemplate(lib, projectPlace(), 'Neu', { id: 'fremd', environment: project })).toEqual({
       refused: 'gone'
     })
   })
@@ -240,7 +269,7 @@ describe('Persönliche Vorlage', () => {
       { source: entryPath('Ideen.canvas'), name: 'Skizze', environment: project }
     )
 
-    const created = await lib.createFromTemplate({ scope: 'personal' }, 'Ohne', { id: 't1', environment: undefined })
+    const created = await fromTemplate(lib, { scope: 'personal' }, 'Ohne', { id: 't1', environment: undefined })
 
     expect(created).toMatchObject({ board: { path: 'Ohne.canvas' } })
     const doc = JSON.parse(await readFile(join(folder, 'whiteboards', 'Ohne.canvas'), 'utf8')) as Doc

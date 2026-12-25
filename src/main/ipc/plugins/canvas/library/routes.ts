@@ -52,9 +52,10 @@ export function routeWhiteboardLibrary(router: AppRouter, parts: WhiteboardParts
       library.create(placeOf(scope, sender), name, registry.environmentOf(sender)?.path),
     previewFromTemplate: ({ scope, id }, sender) =>
       library.previewFromTemplate(placeOf(scope, sender), { id, environment: registry.environmentOf(sender)?.path }),
-    createFromTemplate: ({ scope, name, id }, sender) =>
+    createFromTemplate: ({ scope, name, id, hash }, sender) =>
       library.createFromTemplate(placeOf(scope, sender), name, {
         id,
+        hash,
         environment: registry.environmentOf(sender)?.path
       }),
     setArchived: ({ scope, id, path, archived }, sender) =>

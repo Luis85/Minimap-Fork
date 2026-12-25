@@ -5,6 +5,7 @@
  * ein leerer, ungültiger oder im Bereich vergebener Name sperrt „Erstellen“. Abbruch schreibt
  * nichts, eine Kollision im Hauptprozess überschreibt nichts; der Name bleibt dann stehen.
  * Darunter Gruppe und Vorlage mit Vorschau (whiteboard-vorlagen/02, `WhiteboardCreateTemplate`);
+ * „Erstellen“ wartet auf diese Vorschau und zeigt sie neu, wenn die Kopie inzwischen anderes ergäbe;
  * fehlt die Vorlage beim Erstellen, steht die Auswahl wieder auf leer, Name und Gruppe bleiben.
  * Import (whiteboard-vorlagen/07) kommt als weiteres Feld dazu.
  */
@@ -43,6 +44,8 @@ const message = computed(() => {
   return problem.value === 'invalid' || problem.value === 'exists' ? text[problem.value] : ''
 })
 
+const blocked = computed(() => pending.value || !!problem.value || choice.waiting.value)
+
 const field = useTemplateRef('field')
 onMounted(() => field.value?.focus())
 
@@ -52,8 +55,9 @@ function edit(next: string): void {
 }
 
 async function submit(): Promise<void> {
-  if (pending.value || problem.value) return
+  if (blocked.value) return
   pending.value = true
+  choice.problem.value = undefined
   const result = await creator.create({
     scope: props.scope,
     name: name.value.trim(),
@@ -61,9 +65,9 @@ async function submit(): Promise<void> {
     group: choice.chosenGroup.value
   })
   pending.value = false
-  if (result === 'gone') {
+  if (result === 'gone' || result === 'changed') {
     failure.value = undefined
-    return choice.forget()
+    return result === 'gone' ? choice.forget() : choice.reload()
   }
   failure.value = result
   if (!failure.value) emit('close')
@@ -135,7 +139,7 @@ function cancel(): void {
         <button type="button" class="button quiet" :disabled="pending" @click="cancel">
           {{ t.whiteboardCreate.cancel }} <kbd>Esc</kbd>
         </button>
-        <button type="submit" class="button primary confirm" :disabled="pending || !!problem">
+        <button type="submit" class="button primary confirm" :disabled="blocked">
           {{ pending ? t.whiteboardCreate.creating : t.whiteboardCreate.create }}
           <kbd v-if="!pending">Enter</kbd>
         </button>

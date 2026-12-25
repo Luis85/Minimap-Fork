@@ -16,7 +16,8 @@ export const whiteboardCreate = {
   withoutGroup: (name: string, reason: string) => `„${name}“ ohne Gruppe: ${reason}`,
   problem: {
     invalid: 'Kein gültiger Dateiname',
-    exists: 'Name bereits vergeben'
+    exists: 'Name bereits vergeben',
+    changed: 'Vorlage oder Verweise geändert, Vorschau neu geladen'
   }
 }
 

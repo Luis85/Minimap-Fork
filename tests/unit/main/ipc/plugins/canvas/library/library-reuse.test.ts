@@ -4,6 +4,7 @@ import { createWhiteboardLibrary } from '@src/main/ipc/plugins/canvas/library'
 import { absolutePath, entryPath } from '@src/shared/brands'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { memoryFiles } from '@tests/fakes/memory-files'
+import { fromTemplate } from './from-template.testutil'
 
 // Ein neues Board an einem Pfad, unter dem der Index noch ein gelöschtes führt.
 const place = { scope: 'project', environment: absolutePath('/projekt') } as const
@@ -34,7 +35,7 @@ function setUp(stored: object = index) {
 const ways = {
   leer: (library: ReturnType<typeof setUp>['library']) => library.create(place, 'Plan'),
   'aus einer Vorlage': (library: ReturnType<typeof setUp>['library']) =>
-    library.createFromTemplate(place, 'Plan', { id: 't1', environment: place.environment })
+    fromTemplate(library, place, 'Plan', { id: 't1', environment: place.environment })
 }
 
 describe.each(Object.entries(ways))('Ein neues Board (%s) am Pfad eines gelöschten', (_way, create) => {

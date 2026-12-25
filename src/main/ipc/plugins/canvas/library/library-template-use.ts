@@ -4,7 +4,8 @@
  *
  * Die Bezüge prüft die Erstellung am Ziel erneut (`templatePolicy` mit der Vorlage als Quelle und
  * dem neuen Board als Ziel): Was dort nicht erreichbar oder nicht zulässig ist, wird ein neutraler
- * Platzhalter. Die Vorschau rechnet dasselbe, schreibt aber nichts. Den Inhalt rechnet immer der
+ * Platzhalter. Die Vorschau rechnet dasselbe, schreibt aber nichts. Ergibt das Anlegen etwas anderes
+ * als die Vorschau, die die Person sah (`hash`), legt es nichts an (`{ refused: 'changed' }`). Den Inhalt rechnet immer der
  * Hauptprozess; die Oberfläche schickt nur die ID der Vorlage.
  *
  * Die Kopie ist ein reines Layout: Auch an einer Arbeitsvorlage bleibt der Arbeitsablauf aus. Was
@@ -15,6 +16,7 @@
  * Fehlt die Vorlage (kein Eintrag, keine Datei, ein Pfad außerhalb des Ordners der Vorlagen), heißt
  * das Ergebnis `{ refused: 'gone' }`, und nichts ist geschrieben.
  */
+import { createHash } from 'node:crypto'
 import { childEntry, type AbsolutePath, type EntryPath } from '../../../../../shared/brands'
 import { CANVAS_EDIT_BYTES } from '../../../../../shared/canvas/model'
 import { parseCanvas } from '../../../../../shared/canvas/parse'
@@ -61,6 +63,8 @@ interface TemplateChoice {
 
 const GONE = { refused: 'gone' } as const
 
+const hashOf = (text: string): string => createHash('sha256').update(text).digest('hex')
+
 /**
  * Ein Name für die Vorschau, solange der Name fehlt: Welche Dateien das Board erreicht, hängt nur vom
  * Ordner ab (dem Vault, in dem es liegt), nicht vom Namen.
@@ -91,7 +95,8 @@ export function whiteboardTemplateUse(parts: TemplateUseParts) {
     const environment = place.scope === 'project' ? place.environment : choice.environment
     const policy = await templatePolicy(files, parsed.file.doc, { scope: place.scope, environment, source, target })
     const carried = carryReferences(parsed.file.doc, policy)
-    return { text: serializeCanvas({ ...parsed.file, doc: carried.doc }), neutral: carried.neutral }
+    const text = serializeCanvas({ ...parsed.file, doc: carried.doc })
+    return { text, neutral: carried.neutral, hash: hashOf(text) }
   }
 
   /** Was das Board aus der Vorlage enthielte; schreibt nichts. */
@@ -104,11 +109,11 @@ export function whiteboardTemplateUse(parts: TemplateUseParts) {
     return copyFor(place, choice, childEntry(folder, PREVIEW_FILE))
   }
 
-  /** Legt das Board `name` als Kopie der Vorlage an; überschreibt nie ein vorhandenes. */
+  /** Legt das Board `name` als Kopie der Vorlage an, wie die Vorschau `hash` sie zeigte; überschreibt nie ein vorhandenes. */
   async function createFromTemplate(
     place: WhiteboardPlace,
     name: string,
-    choice: TemplateChoice
+    choice: TemplateChoice & { hash: string }
   ): Promise<WhiteboardFromTemplateResult> {
     const folder = await boardFolder(place)
     if (typeof folder === 'object') return fileProblem(folder.reason, ENVIRONMENT_FILE)
@@ -117,6 +122,7 @@ export function whiteboardTemplateUse(parts: TemplateUseParts) {
     // Alles ist gelesen und geprüft, bevor etwas geschrieben wird.
     const copy = await copyFor(place, choice, entry)
     if (!('text' in copy)) return copy
+    if (copy.hash !== choice.hash) return { refused: 'changed' }
     const source = place.scope === 'personal' ? await sourceOf(place, choice.id) : undefined
     const origin = source && (await personalOrigin(source))
     const made = await createIn(place, { folder, names: [name.trim()], text: copy.text })

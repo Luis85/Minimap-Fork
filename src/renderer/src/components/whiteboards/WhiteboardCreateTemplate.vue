@@ -18,6 +18,10 @@ const shown = computed(() => {
   if (preview?.kind === 'ready') return preview.preview
   return preview?.kind === 'problem' ? preview : undefined
 })
+const problem = computed(() => {
+  if (props.choice.problem.value === 'gone') return t.value.whiteboardTemplates.problem.gone
+  return props.choice.problem.value === 'changed' ? t.value.whiteboardCreate.problem.changed : ''
+})
 const neutral = computed(() => {
   const preview = props.choice.preview.value
   return preview?.kind === 'ready' ? preview.neutral : 0
@@ -38,7 +42,7 @@ const neutral = computed(() => {
       </option>
     </select>
   </label>
-  <p v-if="choice.gone.value" class="failure" role="alert">{{ t.whiteboardTemplates.problem.gone }}</p>
+  <p v-if="problem" class="failure" role="alert">{{ problem }}</p>
   <div v-if="choice.preview.value" class="sample" :aria-busy="choice.preview.value.kind === 'loading' || undefined">
     <WhiteboardPreview :preview="shown" />
     <p v-if="neutral > 0" class="neutral">{{ t.whiteboardCreate.placeholders(neutral) }}</p>

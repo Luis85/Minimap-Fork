@@ -7,7 +7,8 @@
  *
  * Einen Indexeintrag schreibt das Anlegen nicht: Wie jedes Board ohne Metadaten trägt das neue
  * seinen Pfad als ID (whiteboards/06). Erst eine Gruppe im Dialog (whiteboards/04) schreibt den
- * Eintrag. Fehlt die gewählte Vorlage, heißt das Ergebnis `gone`, und nichts ist angelegt.
+ * Eintrag. Fehlt die gewählte Vorlage, heißt das Ergebnis `gone`, ergäbe sie
+ * anderes als ihre Vorschau, `changed`; dann ist nichts angelegt.
  */
 import { defineStore } from 'pinia'
 import type { WhiteboardFromTemplateResult, WhiteboardScope } from '../../../shared/contract/whiteboard-library'
@@ -22,14 +23,14 @@ import { useWhiteboardOverviewStore } from './whiteboard-overview'
 interface NewWhiteboard {
   scope: WhiteboardScope
   name: string
-  /** Die Vorlage, aus der das Board als Kopie entsteht (whiteboard-vorlagen/02); ohne leer. */
-  template?: string | undefined
+  /** Die Vorlage, aus der das Board als Kopie entsteht (whiteboard-vorlagen/02), mit dem Stand der gezeigten Vorschau; ohne leer. */
+  template?: { id: string; hash: string } | undefined
   /** Die Gruppe, der das Board nach dem Anlegen angehört; ohne keine. */
   group?: string | undefined
 }
 
-/** Die gewählte Vorlage gibt es nicht mehr; nichts ist angelegt. */
-type TemplateGone = 'gone'
+/** Die gewählte Vorlage gibt es nicht mehr, oder sie ergäbe anderes als die Vorschau; nichts ist angelegt. */
+type TemplateRefusal = 'gone' | 'changed'
 
 export const useWhiteboardCreateStore = defineStore('whiteboard-create', () => {
   const library = useWhiteboardLibraryStore()
@@ -37,18 +38,18 @@ export const useWhiteboardCreateStore = defineStore('whiteboard-create', () => {
   const notices = useNoticesStore()
 
   /** Legt das Board an und öffnet es im Editor; sonst der Grund, und nichts ist geöffnet. */
-  async function create(input: NewWhiteboard): Promise<FileProblem | TemplateGone | undefined> {
+  async function create(input: NewWhiteboard): Promise<FileProblem | TemplateRefusal | undefined> {
     let result: WhiteboardFromTemplateResult
     try {
       const { scope, name, template } = input
       result = template
-        ? await api.whiteboardLibrary.createFromTemplate({ scope, name, id: template })
+        ? await api.whiteboardLibrary.createFromTemplate({ scope, name, ...template })
         : await api.whiteboardLibrary.create({ scope, name })
     } catch {
       // Ohne Umgebung weist der Hauptprozess das Projekt ab.
       result = fileProblem('failed', '')
     }
-    if ('refused' in result) return 'gone'
+    if ('refused' in result) return result.refused
     if ('reason' in result) return result
     const { board } = result
     // Die Gruppe schreibt den ersten Indexeintrag; scheitert sie, steht das Board ohne Gruppe da, und ein Hinweis sagt es.

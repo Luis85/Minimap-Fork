@@ -5,6 +5,7 @@ import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import { absolutePath, entryPath } from '@src/shared/brands'
 import { fakeAppData } from '@tests/fakes/app-data'
 import { memoryFiles } from '@tests/fakes/memory-files'
+import { fromTemplate } from './from-template.testutil'
 
 // Neue Projektboards liegen am Speicherort aus ENVIRONMENT.md (whiteboards, gemeinsames-system.md, Entscheidung 1).
 
@@ -41,7 +42,7 @@ describe('Speicherort neuer Projektboards', () => {
     const { library, paths } = setUp({ 'ENVIRONMENT.md': at('docs/Skizzen/') })
     expect((await library.library(place)).folder).toBe('docs/Skizzen')
     expect(await library.create(place, 'Neu')).toMatchObject({ board: { path: 'docs/Skizzen/Neu.canvas' } })
-    expect(await library.createFromTemplate(place, 'Kopie', { id: 't1', environment })).toMatchObject({
+    expect(await fromTemplate(library, place, 'Kopie', { id: 't1', environment })).toMatchObject({
       board: { path: 'docs/Skizzen/Kopie.canvas' }
     })
     expect(await paths()).toEqual(['docs/Skizzen/Kopie.canvas', 'docs/Skizzen/Neu.canvas', 'docs/plan.canvas'])
@@ -87,7 +88,7 @@ describe('Speicherort neuer Projektboards', () => {
     const refused = { reason: 'failed', entry: 'ENVIRONMENT.md' }
     const template = { id: 't1', environment }
     expect(await library.create(place, 'Neu')).toEqual(refused)
-    expect(await library.createFromTemplate(place, 'Neu', template)).toEqual(refused)
+    expect(await fromTemplate(library, place, 'Neu', template)).toEqual(refused)
     expect(await library.previewFromTemplate(place, template)).toEqual(refused)
     const request = {
       from: { scope: 'personal' },

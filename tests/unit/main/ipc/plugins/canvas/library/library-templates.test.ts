@@ -8,6 +8,7 @@ import { jsonWhiteboards } from '@src/main/adapters/app-data/whiteboard-profile'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { createWhiteboardLibrary } from '@src/main/ipc/plugins/canvas/library'
 import { absolutePath, entryPath, type AbsolutePath } from '@src/shared/brands'
+import { fromTemplate } from './from-template.testutil'
 
 // Zwei Profile, die dasselbe Projekt lesen (wie nach einem Git-Abgleich), mit echten Dateizugriffen.
 let directory: string
@@ -233,7 +234,7 @@ describe('Vorlagen bearbeiten, umbenennen, entfernen', () => {
       name: 'Retro',
       environment: project
     })
-    await library.createFromTemplate(projectPlace(), 'Sprint', { id: 'p1-t1', environment: project })
+    await fromTemplate(library, projectPlace(), 'Sprint', { id: 'p1-t1', environment: project })
     const board = await readFile(join(project, 'Whiteboards/Sprint.canvas'), 'utf8')
     expect(board).toContain('Ziele')
     const template = entryPath('.minimap/whiteboards/templates/Retro.canvas')

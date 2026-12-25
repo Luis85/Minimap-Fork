@@ -18,6 +18,7 @@ export const whiteboardCreate: WhiteboardCreateMessages = {
   withoutGroup: (name: string, reason: string) => `“${name}” without a group: ${reason}`,
   problem: {
     invalid: 'Not a valid file name',
-    exists: 'Name already taken'
+    exists: 'Name already taken',
+    changed: 'Template or references changed, preview reloaded'
   }
 }
