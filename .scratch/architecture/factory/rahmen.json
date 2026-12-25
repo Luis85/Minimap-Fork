@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T23:09:55Z",
+  "updated": "2026-12-25T23:20:18Z",
   "state": "arbeitet",
   "doing": "baut Stufe 1 des App-Rahmens: die 15 festen Erweiterungen und die Regionen, die Ansichten aus dem Verzeichnis zeigen",
   "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
@@ -223,7 +223,7 @@
     "26: eb4069828 gepusht auf pr-357/oberflaechen-architektur-26, beim ersten Review. Lokal grün außer den bekannten 51 Tests. Probe „Entfernen“ für terminal, explorer, accounts nicht gefahren.",
     "22: wf_de157e8c-f40, erst messen, dann bauen; Basis 01a8a0ab3. Über 100 ms im Median hält es an und fragt den Nutzer.",
     "43: 61381c435 gepusht (M2-57 behoben), beim zweiten Review; M2-52 und M2-53 offen im Ticket.",
-    "50: fertig und mit 43 gemischt, c30d328f2 im Worktree wf_cea64881-c5e-1, nicht gepusht; volle Prüfung läuft (Scratchpad p50/). Danach auf pr-369/agenten-zugriff-50, an das zweite Review. Regel nicht weiter ausbauen.",
+    "50: c30d328f2 gepusht auf pr-369/agenten-zugriff-50, enthält 43 (61381c435); beim zweiten Review, Merge nach 43. Regel nicht weiter ausbauen.",
     "REL-126 bis 133: pr-357/befunde-rel-126-133 8aab11b89, nach dem Übertrag mergen. Offen: app-rahmen/146 und 144 an main nachstellen, erst wenn die Messung zu 22 fertig ist.",
     "Für 35 aus 21: Vier Leser kennen nur paneKinds und müssen auch files lesen; steht im Ticketkommentar von 21.",
     "vue-tsc wird unter Last vom System beendet („Exit-Code keiner“): allein wiederholen, kein Typfehler."
