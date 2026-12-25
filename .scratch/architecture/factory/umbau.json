@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T14:21:02Z",
+  "updated": "2026-12-25T14:31:14Z",
   "state": "arbeitet",
   "doing": "behebt drei Lücken beim Kern ohne Fenster; laufende Meldungen für Agenten sind gebaut, der Katalog bekommt Merkmale",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
@@ -207,8 +207,44 @@
     },
     {
       "id": "STATUS-1",
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-34",
+      "commit": "99172a3e2"
+    },
+    {
+      "id": "STROM-1",
       "state": "in Arbeit",
-      "branch": "pr-369/agenten-zugriff-34"
+      "branch": "pr-369/agenten-zugriff-38"
+    },
+    {
+      "id": "STROM-2",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-38"
+    },
+    {
+      "id": "STROM-3",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-38"
+    },
+    {
+      "id": "STROM-4",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-38"
+    },
+    {
+      "id": "DOKU-1",
+      "state": "geliefert",
+      "branch": "pr-369/git-21"
+    },
+    {
+      "id": "DOKU-2",
+      "state": "geliefert",
+      "branch": "pr-369/git-21"
+    },
+    {
+      "id": "DOKU-3",
+      "state": "geliefert",
+      "branch": "pr-369/git-21"
     }
   ],
   "questions": [
