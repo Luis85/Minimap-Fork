@@ -41,6 +41,10 @@ function setup(login: object = {}) {
     id: 'linux',
     runClaude,
     printClaude,
+    runGit: async ([command]: string[]) => ({
+      exitCode: 0,
+      stdout: command === 'config' ? '.githooks' : absolutePath('/repo')
+    }),
     claudeDir: () => '/home/a/.claude',
     managedSettingsDir: () => '/gibt-es-nicht',
     desktopSessionsDirs: () => [],
@@ -86,17 +90,17 @@ it('startet im ersten Konto ohne die Variable (D12)', async () => {
   expect(JSON.stringify(runClaude.mock.calls)).not.toContain('CLAUDE_CONFIG_DIR')
 })
 
-const turnOf = () =>
+const turnOf = (capabilityProfile = 'read-only') =>
   parse(turnInputSchema, {
     cwd: absolutePath('/repo'),
-    ...{ threadId: 't', agentId: 'a', deliveryId: 'd', runId: 'r', prompt: 'Los', capabilityProfile: 'read-only' },
+    ...{ threadId: 't', agentId: 'a', deliveryId: 'd', runId: 'r', prompt: 'Los', capabilityProfile },
     session: { kind: 'new', id: sid('e27bedb3-e7c3-49ad-b11b-a1a8435f1072') },
     deadline: Date.now() + 60_000
   })
 /** Startet einen Turn; nennt seine Fehlergründe und ob außer der Anmeldung ein Prozess lief. */
-async function turn({ agentOf, printClaude }: ReturnType<typeof setup>, place?: never) {
+async function turn({ agentOf, printClaude }: ReturnType<typeof setup>, place?: never, profile?: string) {
   const reasons = []
-  for await (const event of agentOf(place).turns!.startTurn(turnOf(), new AbortController().signal))
+  for await (const event of agentOf(place).turns!.startTurn(turnOf(profile), new AbortController().signal))
     if (event.kind === 'failure') reasons.push(event.reason)
   return { reasons, ran: printClaude.mock.calls.some(([args]) => !args.includes('auth')) }
 }
@@ -110,6 +114,15 @@ it.each(
   const parts = setup({ authMethod: method, email: null, orgId: null })
   expect(await parts.agentOf(place).sessions.startInBackground(input, '/repo')).toMatchObject({ ok: true })
   expect((await turn(parts, place)).ran).toBe(true)
+})
+
+it.each([undefined, account])('sperrt einem schreibenden Turn die Hook-Ordner von Git (Konto %o)', async (place) => {
+  const parts = setup()
+  await turn(parts, place, 'workspace')
+  const args = parts.printClaude.mock.calls.map(([given]) => given).find((given) => !given.includes('auth'))!
+  const { permissions } = JSON.parse(args[args.indexOf('--settings') + 1]!)
+  expect(permissions.deny).toContain('Edit(.githooks/**)')
+  expect(permissions.deny).toContain('Edit(**/.minimap/agents/**)')
 })
 
 it('startet abgemeldet keinen Turn, wohl aber eine Session des Nutzers', async () => {

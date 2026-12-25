@@ -21,8 +21,10 @@ const props = withDefaults(
     model?: string | undefined
     /** Ob das Modell Werkzeuge kann, aus der Laufkonfiguration (G37); vor dem ersten Lauf fehlt es. */
     tools?: boolean | undefined
+    /** Das Modell läuft in der Cloud, aus der Laufkonfiguration; sonst entscheidet, was das Fenster weiß. */
+    cloud?: true | undefined
   }>(),
-  { tools: undefined }
+  { tools: undefined, cloud: undefined }
 )
 const messages = useMessages()
 const ollama = computed(() => props.providerId === targets.ollama.instanceId)
@@ -43,7 +45,7 @@ const words = computed(() => {
     chatOnly.value ? facts.chatOnly : '',
     ...props.grants.map((grant) => grantWord(grant)),
     tokens ?? '',
-    ollama.value ? (props.model && isCloudModel(props.model) ? facts.cloud : facts.local) : ''
+    ollama.value ? (props.cloud || (props.model && isCloudModel(props.model)) ? facts.cloud : facts.local) : ''
   ].filter(Boolean)
 })
 </script>

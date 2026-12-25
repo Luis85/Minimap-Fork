@@ -2,11 +2,13 @@
  * Vom Anbieter im Profil bis zum Modell (agent-inbox/61): der Zusammenbau der App meldet Ollama im Register an, die
  * Inbox findet es dort, und ein Auftrag läuft über echtes HTTP mit den echten Werkzeugen.
  */
-import { mkdtemp, readFile, realpath, rm } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it, onTestFinished } from 'vitest'
 import { ollamaParts } from '@src/main/app/ollama-host-parts'
+import { environmentFiles } from '@src/main/adapters/node-files/text-files'
+import { createInboxThreadWriter } from '@src/main/agent-inbox/thread-writer'
 import { createProviderRegistry } from '@src/main/providers'
 import { inboxProviderId } from '@src/shared/agent-inbox/model'
 import type { TurnEvent } from '@src/shared/agent-provider'
@@ -22,9 +24,10 @@ async function composed(port: number) {
   const foreign = { tools: async () => [], end: async () => {}, dispose: async () => {} } as never
   const runGit = async () => ({ exitCode: 1, stdout: '', stderr: '' }) as never
   const appFiles = { file: (...parts: string[]) => join(base, 'daten', ...parts) }
+  const open = () => ollamaParts({ id: 'linux', runGit }, appFiles, settings, undefined, foreign).instance
   const registry = createProviderRegistry()
-  registry.register(ollamaParts({ id: 'linux', runGit }, appFiles, settings, undefined, foreign).instance)
-  return { cwd: absolutePath(base), agent: registry.agent(inboxProviderId('ollama')!)! }
+  registry.register(open())
+  return { cwd: absolutePath(base), agent: registry.agent(inboxProviderId('ollama')!)!, restart: open }
 }
 
 it('ein Agent mit Ollama schreibt im Ordner und antwortet', async () => {
@@ -59,4 +62,30 @@ it('ein Agent mit Ollama schreibt im Ordner und antwortet', async () => {
 it('läuft Ollama nicht, ist der Anbieter nicht verfügbar', async () => {
   const { agent } = await composed(await closedPort())
   expect(await agent.authStatus()).toBe('unavailable')
+})
+
+it('behält den Verlauf, solange es sein Gespräch gibt, und löscht ihn danach beim Start der App', async () => {
+  const server = await startOllamaServer({ script: () => ({ lines: chatLines({ text: ['{"kind":"no_reply"}'] }) }) })
+  onTestFinished(() => server.close())
+  const { cwd, agent, restart } = await composed(server.port)
+  const writer = createInboxThreadWriter(environmentFiles)
+  const draft = { body: 'Los', to: ['agent:a'], kind: 'question', expectsResponse: true, references: [] } as const
+  const created = await writer.create(cwd, { ...draft, to: [...draft.to], references: [], mode: 'addressed' })
+  if ('reason' in created) throw new Error(created.reason)
+  const input = {
+    ...{ cwd, threadId: created.id, agentId: 'agent', deliveryId: 'delivery', runId: 'run', prompt: 'Los' },
+    session: { kind: 'new' as const, id: sid('22222222-2222-4222-8222-222222222222') },
+    capabilityProfile: 'read-only' as const,
+    model: 'qwen3:1.7b',
+    deadline: Date.now() + 60_000
+  }
+  for await (const _ of agent.turns!.startTurn(input, new AbortController().signal));
+  const kept = () => readdir(join(cwd, 'daten', 'ollama-turns'))
+  expect(await kept()).toHaveLength(1)
+  restart()
+  await new Promise((resolve) => setTimeout(resolve, 200))
+  expect(await kept()).toHaveLength(1)
+  await rm(join(cwd, '.minimap', 'chats', created.id), { recursive: true })
+  restart()
+  await expect.poll(kept).toEqual([])
 })

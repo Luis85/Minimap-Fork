@@ -72,7 +72,9 @@ it('bietet drei Profile, alle mit Sandbox und ohne Netz; full schreibt nur im Or
     thread: { sandbox: 'read-only', approvalPolicy: 'on-request' },
     turn: { approvalPolicy: 'on-request', sandboxPolicy: { type: 'readOnly', networkAccess: false } }
   })
-  const writes = codexInboxPolicy('workspace', '/repo')
+  // „bearbeiten“ schreibt mit Minimaps Ordnerwerkzeugen; Codex' eigene Sandbox bleibt zu.
+  expect(codexInboxPolicy('workspace', '/repo')).toEqual(codexInboxPolicy('read-only', '/repo'))
+  const writes = codexInboxPolicy('full', '/repo')
   // Schreiben darf erst der Turn: Ein schreibender Thread trüge den Ordner als vertraut beim Nutzer ein.
   expect(writes.thread.sandbox).toBe('read-only')
   expect(writes.turn.sandboxPolicy).toMatchObject({
@@ -80,7 +82,6 @@ it('bietet drei Profile, alle mit Sandbox und ohne Netz; full schreibt nur im Or
     writableRoots: ['/repo'],
     networkAccess: false
   })
-  expect(codexInboxPolicy('full', '/repo')).toEqual(writes)
   for (const profile of ['read-only', 'workspace', 'full'] as const)
     expect(JSON.stringify(previewCall('codex.turn', {}, { id: profile }))).not.toContain('danger')
 })

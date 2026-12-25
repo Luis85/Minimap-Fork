@@ -20,6 +20,8 @@ const settings = useSettingsStore()
 
 const state = computed(() => ollamaStartState(props.status))
 const models = computed(() => props.status.models)
+/** Dann ist nichts vorgewählt, und die leere Wahl braucht ihren Eintrag. */
+const cloudOnly = computed(() => models.value.every((item) => item.cloud))
 const chosen = computed(() => models.value.find((item) => item.name === model.value))
 const canThink = computed(() => chosen.value?.thinking ?? false)
 
@@ -61,7 +63,7 @@ function abilities(item: OllamaModel): string {
       <label class="field model">
         <span class="caption">{{ t.model }}</span>
         <select v-model="model" class="ollama-model" :disabled="locked">
-          <option v-if="model === ''" value="" disabled></option>
+          <option v-if="cloudOnly" value="" disabled>{{ messages.nativeOptions.choose }}</option>
           <option v-for="item in models" :key="item.name" :value="item.name">
             {{ item.name }} — {{ abilities(item) }}
           </option>

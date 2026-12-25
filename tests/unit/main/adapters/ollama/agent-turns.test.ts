@@ -241,7 +241,10 @@ describe('Entscheidung', () => {
     [{ text: 'wieder Prosa' }, 'invalid-result'],
     [{ text: 'wieder Prosa', promptTokens: 8000 }, 'too-large']
   ])('nennt den Grund, wenn die Nachfrage an %o scheitert', async (step, reason) => {
-    expect((await run(scripted([{ text: 'Prosa.' }, step]))).at(-1)).toEqual(fails(reason))
+    const fake = scripted([{ text: 'Prosa.' }, step])
+    expect((await run(fake)).at(-1)).toEqual(fails(reason))
+    // Die Session lässt sich fortsetzen; nur ein volles Fenster beendet sie.
+    expect(fake.contexts.size).toBe(reason === 'too-large' ? 0 : 1)
   })
 
   it('zählt die Tokens der Nachfrage mit', async () => {

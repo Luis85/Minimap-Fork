@@ -26,7 +26,7 @@ import NativeGlanceButton from './NativeGlanceButton.vue'
 import { imageFile } from '../../../../shared/sessions/native-context'
 import { composerKey, composerSettings, composing, offersInteractions } from '../../sessions/native-composer'
 import { useNativeComposerTexts } from '../../composables/use-native-composer-texts'
-import { sessionModel, sessionTools } from '../../sessions/native-options'
+import { sessionCloud, sessionModel, sessionTools } from '../../sessions/native-options'
 
 const props = defineProps<{
   mail?: NativeMail
@@ -57,7 +57,8 @@ const sessionWords = computed(() => ({
   tokens: props.tokens,
   providerId: props.snapshot?.providerId ?? props.draftProvider,
   model: sessionModel(props.snapshot) ?? draft.options?.model,
-  tools: sessionTools(props.snapshot)
+  tools: sessionTools(props.snapshot),
+  cloud: sessionCloud(props.snapshot)
 }))
 const controls = computed(() => props.snapshot && props.mail)
 const page = useTemplateRef('page')
