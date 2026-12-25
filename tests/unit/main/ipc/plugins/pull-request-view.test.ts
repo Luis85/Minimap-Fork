@@ -160,6 +160,12 @@ it('gleicht im Hintergrund ab, zählt die Tickets am Commit und lässt den Stand
     // Derselbe Commit wird nicht noch einmal gelesen, und zu früh fragt niemand GitHub.
     await view()!.refresh({ root })
     expect(refresh).toHaveBeenCalledOnce()
+    // Wer es jetzt will, wartet die Pause nicht ab, löst aber auch kein Dauerfeuer aus.
+    await view()!.refresh({ root, now: true })
+    expect(refresh).toHaveBeenCalledOnce()
+    vi.setSystemTime(Date.now() + 4_000)
+    await Promise.all([view()!.refresh({ root, now: true }), view()!.refresh({ root, now: true })])
+    expect(refresh).toHaveBeenCalledTimes(2)
     const synced = Date.now()
     vi.setSystemTime(synced + 26_000)
     refresh.mockResolvedValueOnce({ reason: 'limited' })
@@ -371,7 +377,7 @@ it('findet den Worktree auch für einen Pull Request, den der Rechner nur von Gi
   await view()!.refresh({ root })
   const at = (id: string) => sessions()!.place({ root, id })
   expect(await at('github-7')).toEqual({ value: { worktree: '/shop', branch: 'csv', sessions: [] } })
-  expect(await at('github-8')).toEqual({ value: { worktree: null, branch: 'csv', sessions: [] } })
+  expect(await at('github-8')).toEqual({ value: { worktree: null, branch: 'csv', fork: true, sessions: [] } })
 })
 
 it('verknüpft eine Session einmal, auch bei zwei Aufrufen, und keine mit einem fehlenden Pull Request', async () => {

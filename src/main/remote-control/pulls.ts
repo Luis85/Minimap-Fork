@@ -56,6 +56,8 @@ export function remotePulls({ source, handover, renewed, handToAutopilot, remote
     }, now)
   })
   let memory = readAfresh()
+  /** Der Abgleich, den gerade jemand verlangt; wer auch fragt, wartet auf denselben. */
+  let syncing: Promise<object> | undefined
   /** Übergaben, die gerade laufen: Wer erneut fragt, wartet auf dieselbe. */
   const handing = new Map<string, Promise<RemoteHanded>>()
 
@@ -79,6 +81,16 @@ export function remotePulls({ source, handover, renewed, handToAutopilot, remote
       void source()
         ?.refresh({ root: path })
         .catch(() => unavailable)
+  }
+
+  /** Gleicht jetzt ab und wartet darauf; danach ist die Liste neu gelesen. Was scheiterte, nennt sie selbst. */
+  async function syncNow(): Promise<object> {
+    const offer = source()
+    if (!offer || !current()) return {}
+    const roots = remote.openProjects().map(({ path }) => path)
+    await Promise.all(roots.map((root) => offer.refresh({ root, now: true }).catch(() => unavailable)))
+    memory = readAfresh()
+    return {}
   }
 
   const listAt = (offer: PullViews, root: AbsolutePath): Promise<Listed> =>
@@ -195,6 +207,7 @@ export function remotePulls({ source, handover, renewed, handToAutopilot, remote
     targetOf,
     at,
     available: () => current() && !!source(),
+    sync: () => (syncing ??= syncNow().finally(() => (syncing = undefined))),
     /** Fragt nur, wer die Liste gerade zeigt; daran hängt der Abgleich mit GitHub. */
     list() {
       refresh()

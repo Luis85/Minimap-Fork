@@ -79,6 +79,7 @@ Vom Nutzer am 25.12.2026.
 22. **Arbeitsordner teilen:** Ein Start vom Handy gilt wie einer am Rechner (ADR 0024): Arbeitet dort schon jemand, steht „geteilt“ dabei, und der Start geht trotzdem. Nur die Antwort an den Autopiloten braucht den Ordner für sich.
 23. **Session am Pull Request:** Unter der Übersicht führt ein Knopf in die Session zu diesem Pull Request oder beginnt eine. Fehlt der Worktree, legt Minimap ihn vom Branch auf GitHub an, nie aus einem Fork. Das Eingabefeld bleibt nur für die Antwort an den Autopiloten. Ändert 10.
 24. **Eingabefeld im Seitenfluss:** Es steht ohne eigene Fläche und Trennlinie unter dem Verlauf.
+25. **Abgleich auf Knopfdruck:** Neben dem letzten Abgleich holt „GitHub abgleichen“ den Stand sofort. Der Knopf fehlt, wenn kein gezeigtes Projekt auf GitHub liegt.
 
 ## Beim Bau zu klären
 

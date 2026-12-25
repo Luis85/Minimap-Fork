@@ -17,6 +17,7 @@ export function fakeRemoteChat(part: Partial<RemoteChat> = {}): RemoteChat {
       list: async () => ({ rows: [], projects: [] }),
       read: async () => undefined,
       sessions: async () => undefined,
+      sync: async () => ({}),
       hand: async () => ({ reason: 'missing' })
     },
     watch: () => ({ dispose: () => {} }),

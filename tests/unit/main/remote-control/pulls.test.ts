@@ -105,6 +105,20 @@ describe('im Hauptprozess', () => {
     expect(refresh).toHaveBeenCalledOnce()
   })
 
+  it('gleicht auf Wunsch sofort ab, bei doppeltem Antippen einmal, und liest die Liste danach neu', async () => {
+    const { pulls, list, refresh } = computer()
+    await pulls.list()
+    list.mockClear()
+    refresh.mockClear()
+    refresh.mockRejectedValueOnce(new Error('kaputt'))
+    await Promise.all([pulls.sync(), pulls.sync()])
+    expect(refresh.mock.calls.map(([input]) => input)).toEqual(
+      ['/shop', '/shop-kopie', '/blog'].map((root) => ({ root, now: true }))
+    )
+    await pulls.list()
+    expect(list).toHaveBeenCalled()
+  })
+
   it('nennt ein Projekt, dessen Stand sich nicht lesen ließ, und zeigt die übrigen', async () => {
     const { pulls, list, open, clock } = computer()
     open.splice(1, 1)
@@ -268,6 +282,14 @@ describe('über den Server', () => {
       view: { author: 'kim', comments: { items: [{ body: 'Hallo' }] } }
     })
     expect((await call('/pull/' + crypto.randomUUID())).status).toBe(404)
+  })
+
+  it('gleicht für jedes gekoppelte Gerät ab, aber nicht ohne die Erweiterung', async () => {
+    const { call, refresh, state } = await phone()
+    expect(await call('/sync', {})).toEqual({ status: 200, data: '{}' })
+    expect(refresh).toHaveBeenCalledWith({ root: '/blog', now: true })
+    state.on = false
+    expect((await call('/sync', {})).status).toBe(404)
   })
 
   it('übergibt nur für Geräte mit dem Recht zu starten', async () => {

@@ -36,6 +36,8 @@ export interface RemotePulls {
   /** Ob eine Erweiterung sie anbietet; ohne sie gibt es den Bereich auf dem Handy nicht. */
   available(): boolean
   list(): Promise<RemotePullList>
+  /** Gleicht jetzt mit GitHub ab; die nächste Liste nennt den Stand oder den Grund. */
+  sync(): Promise<object>
   /** Ohne diesen Pull Request in einem offenen Projekt nichts. */
   read(id: string): Promise<RemotePullAnswer | undefined>
   /** Seine laufenden Sessions; `startIn` nimmt der Server Geräten ohne das Recht zu starten. */

@@ -50,6 +50,7 @@ async function runProbe(window: BrowserWindow, title: string, t: ReturnType<type
     pulls: {
       available: () => false,
       list: async () => ({ rows: [], projects: [] }),
+      sync: async () => ({}),
       read: async () => undefined,
       sessions: async () => undefined,
       hand: async () => ({ reason: 'missing' })

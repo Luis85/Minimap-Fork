@@ -166,6 +166,8 @@ watch(paired, (now) => {
             :failed="pulls.failed.value"
             :selected="selected"
             @open="go({ tab: 'pulls', pull: $event })"
+            :syncing="pulls.syncing.value"
+            @sync="pulls.sync"
             @retry="pulls.refresh"
           />
           <DeviceView v-else :installed="installed" :needs-help="needsHelp" @install="install" />

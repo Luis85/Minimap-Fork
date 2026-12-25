@@ -168,6 +168,7 @@ export function directory(
     pulls: {
       available: pulls.available,
       list: pulls.list,
+      sync: pulls.sync,
       read: pulls.read,
       sessions: pullSessions.list,
       hand: pulls.hand

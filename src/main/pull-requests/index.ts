@@ -383,10 +383,10 @@ export function createPullRequests(parts: PrParts) {
         return { value: { ...result.value, workflows } }
       }),
     /** Holt den Stand von GitHub, ohne das Projekt zu sperren oder etwas zu speichern (`live.ts`). */
-    async refresh(root: AbsolutePath): Promise<PrResult<object>> {
+    async refresh(root: AbsolutePath, asked?: boolean): Promise<PrResult<object>> {
       const now = await using(root, false, async ({ project, state }) => ({ value: { project, known: state.remote } }))
       if ('reason' in now) return now
-      await live.refresh(root, now.value.project, now.value.known)
+      await live.refresh(root, now.value.project, now.value.known, asked)
       return { value: {} }
     },
     /** Übergibt ihn dem Autopiloten oder nimmt das zurück; die nächste Liste zeigt es sofort. `may`: gegen den frischen Stand. */

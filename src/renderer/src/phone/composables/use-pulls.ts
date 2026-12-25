@@ -5,7 +5,7 @@
  */
 import { computed, onScopeDispose, reactive, ref, shallowRef, watch } from 'vue'
 import type { RemotePull, RemotePullList } from '../../../../shared/remote/pulls'
-import { listPulls } from '../api/pulls'
+import { listPulls, syncPulls } from '../api/pulls'
 import { useConnection } from './use-connection'
 import { useReturn } from './use-return'
 
@@ -50,6 +50,18 @@ export function usePulls(wanted: () => boolean) {
     return (running ??= load())
   }
 
+  /** Jemand will den Stand von GitHub jetzt. */
+  const syncing = ref(false)
+  async function sync(): Promise<void> {
+    if (syncing.value) return
+    syncing.value = true
+    await syncPulls(send)
+    // Eine Liste, die schon unterwegs war, kennt den neuen Stand vielleicht noch nicht.
+    await running
+    if (active()) await refresh()
+    syncing.value = false
+  }
+
   watch(
     active,
     (on) => {
@@ -74,5 +86,5 @@ export function usePulls(wanted: () => boolean) {
     answer.value = undefined
     checked.clear()
   }
-  return { list, failed, refresh, noteCi, reset }
+  return { list, failed, refresh, syncing, sync, noteCi, reset }
 }

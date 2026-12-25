@@ -1,5 +1,5 @@
 /**
- * Pull Requests lesen und dem Autopiloten übergeben. Sonst ändert das Handy daran nichts, außer dass der Rechner eine
+ * Pull Requests lesen, abgleichen und dem Autopiloten übergeben. Sonst ändert das Handy daran nichts, außer dass der Rechner eine
  * dort gestartete Session mit dem Pull Request verknüpft (`starts.ts`).
  */
 import * as v from 'valibot'
@@ -20,6 +20,11 @@ import { patient } from './starts'
 
 export async function listPulls(send: Send): Promise<RemotePullList | Unread> {
   return read(remotePullList, await patient(() => send(remotePaths.pulls)))
+}
+
+/** Lässt den Rechner jetzt mit GitHub abgleichen und wartet darauf; wie es ausging, nennt die nächste Liste. */
+export async function syncPulls(send: Send): Promise<void> {
+  await patient(() => send(remotePaths.sync, {}))
 }
 
 /** `left`: Wer die Ansicht verlässt, wartet nicht weiter. */

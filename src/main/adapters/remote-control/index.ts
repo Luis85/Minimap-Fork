@@ -217,6 +217,15 @@ async function readPulls(scope: RequestScope, id?: string) {
   reply(scope, pulls.available() ? answer?.value : undefined)
 }
 
+/** Gleicht das Backlog sofort ab. Es ändert auf GitHub nichts, darum genügt wie beim Lesen die Kopplung. */
+async function syncPulls(scope: RequestScope) {
+  const { pulls } = scope.chat
+  if (!pulls.available()) return scope.finish(404)
+  const done = await soon(scope, pulls.sync())
+  if (!done && scope.allowed()) return scope.finish(202)
+  reply(scope, done?.value)
+}
+
 /** Die laufenden Sessions eines Pull Requests; ob dort eine beginnen kann, erfährt nur, wer starten darf. */
 async function readPullSessions(id: string, scope: RequestScope) {
   const { devices, token, chat } = scope
@@ -301,6 +310,7 @@ async function post(request: IncomingMessage, scope: RequestScope) {
   const input = await body(request)
   if (!allowed()) return finish(401)
   if (request.url === remotePaths.action) return act(input, scope)
+  if (request.url === remotePaths.sync) return syncPulls(scope)
   if (request.url === remotePaths.start)
     return begin(remoteStart, input, scope, (order, authorized) => {
       const approves = () => order.profile !== 'allow-all' || scope.devices.controls(scope.token)

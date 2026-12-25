@@ -163,6 +163,26 @@ describe('Liste', () => {
     expect(page.text()).toContain('Keine Pull Requests in den offenen Projekten')
   })
 
+  it('gleicht auf Knopfdruck mit GitHub ab und zeigt danach den neuen Stand', async () => {
+    csv()
+    const page = await pairedPage()
+    await click(page, 'Backlog')
+    expect(page.get('.synced').text()).toContain('vor 5 Min')
+    computer.addPull({ id: 'neu', title: 'Druck' })
+    await click(page, 'GitHub abgleichen')
+    expect(computer.sent.at(-1)).toEqual({ path: '/sync', body: {} })
+    expect(titles(page)).toContain('Druck')
+    expect(page.get('.synced').text()).not.toContain('vor 5 Min')
+    expect(page.get('[aria-label="GitHub abgleichen"]').attributes('disabled')).toBeUndefined()
+  })
+
+  it('bietet ohne Repository auf GitHub keinen Abgleich an', async () => {
+    computer.pulls.projects.push({ name: 'minimap', problem: 'unsupported' })
+    const page = await pairedPage()
+    await click(page, 'Backlog')
+    expect(page.find('[aria-label="GitHub abgleichen"]').exists()).toBe(false)
+  })
+
   it('sieht mehrmals je Minute selbst nach, aber nur solange der Reiter offen ist', async () => {
     const page = await pairedPage()
     const reads = () => computer.reads.filter((path) => path === '/pulls').length

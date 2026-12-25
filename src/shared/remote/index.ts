@@ -17,6 +17,8 @@ export const remotePaths = {
   sessions: '/sessions',
   projects: '/projects',
   pulls: '/pulls',
+  /** Gleicht das Backlog sofort mit GitHub ab. */
+  sync: '/sync',
   prompt: '/prompt',
   action: '/action',
   start: '/start',

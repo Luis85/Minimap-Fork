@@ -30,10 +30,15 @@ export const pullRequestView = defineCapability({
         sync: false
       }),
       /**
-       * Holt die offenen Pull Requests von GitHub, höchstens alle 25 Sekunden je Projekt; `list` nennt danach den neuen
-       * Stand. Ändert auf dem Rechner und auf GitHub nichts.
+       * Holt die offenen Pull Requests von GitHub, höchstens alle 25 Sekunden je Projekt, mit `now` sofort; `list` nennt
+       * danach den neuen Stand. Ändert auf dem Rechner und auf GitHub nichts.
        */
-      refresh: method({ input: v.object({ root }), output: v.object({}), reasons: ['busy'], sync: false }),
+      refresh: method({
+        input: v.object({ root, now: v.exactOptional(v.literal(true)) }),
+        output: v.object({}),
+        reasons: ['busy'],
+        sync: false
+      }),
       /** Die Einzelheiten; fragt GitHub, wenn der PR dort liegt. Was fehlt, begründet `problem`. */
       read: method({
         input: v.object({ root, id: v.string() }),

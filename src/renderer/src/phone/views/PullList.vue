@@ -10,8 +10,14 @@ import PullRow from './PullRow.vue'
 import PullSync from './PullSync.vue'
 
 /** Ohne `list` ist die erste noch unterwegs, mit `failed` ließ sie sich nicht lesen. */
-const props = defineProps<{ list: RemotePullList | undefined; failed: boolean; selected: string | undefined }>()
-defineEmits<{ open: [pull: RemotePull]; retry: [] }>()
+const props = defineProps<{
+  list: RemotePullList | undefined
+  failed: boolean
+  /** Der Abgleich, den jemand hier verlangte, läuft. */
+  syncing: boolean
+  selected: string | undefined
+}>()
+defineEmits<{ open: [pull: RemotePull]; retry: []; sync: [] }>()
 const chosen = defineModel<string>('project', { required: true })
 const t = useRemoteText()
 const names = computed(() => [...new Set(props.list?.projects.map(({ name }) => name))])
@@ -28,7 +34,7 @@ const tone: Partial<Record<Lane, string>> = { question: 'status-needs-you', runn
   <div class="scroll">
     <template v-if="list">
       <ProjectFilter v-model="project" class="project" :projects="names" />
-      <PullSync :projects="states" />
+      <PullSync :projects="states" :syncing="syncing" @sync="$emit('sync')" />
       <p v-if="!groups.length && known" class="empty">{{ list.projects.length ? t.pulls.empty : t.noProject }}</p>
       <section v-for="group in groups" :key="group.lane" :class="tone[group.lane]">
         <h2 class="status-label">

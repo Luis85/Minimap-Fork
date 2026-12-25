@@ -107,6 +107,10 @@ export function fakeComputer() {
   }
   function receive(path: string, body: unknown): Response {
     sent.push({ path, body })
+    if (path === remotePaths.sync) {
+      for (const project of pulls.projects) Object.assign(project, { syncedMs: 0 })
+      return Response.json({})
+    }
     if (path === remotePaths.handover) return hand(body as RemoteHandover)
     if (path === remotePaths.start || path === remotePaths.publish) {
       const answers = path === remotePaths.start ? starts : published

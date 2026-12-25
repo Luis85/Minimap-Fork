@@ -14,6 +14,8 @@ import { MAX_TICKETS } from './view'
 
 /** Kürzer als die Minute, in der eine Änderung ankommen soll. */
 const EVERY_MS = 25_000
+/** Auf Wunsch sofort, aber kein Dauerfeuer auf GitHub. */
+const ASKED_MS = 3_000
 
 /** Ein Ticket am Commit seines Pull Requests; `ticket` fehlt, wenn es dort nicht liegt. */
 interface CommitTicket {
@@ -23,7 +25,7 @@ interface CommitTicket {
 
 interface Live {
   startedAt: number
-  running: boolean
+  running?: Promise<void> | undefined
   problem?: SyncProblem
   fresh?: Pick<ProjectState, 'remote' | 'login'> & { syncedAt: number }
   /** Je Commit: Er ändert sich nie, also wird jeder nur einmal gelesen. */
@@ -63,7 +65,6 @@ export function createLive(remote: Remote) {
   function liveOf(project: string): Live {
     const live = projects.get(project) ?? {
       startedAt: -Infinity,
-      running: false,
       tickets: new Map<string, CommitTicket[]>(),
       written: new Map<string, { pull: PullRequest; at: number }>()
     }
@@ -90,18 +91,18 @@ export function createLive(remote: Remote) {
   }
 
   return {
-    /** Höchstens alle 25 Sekunden je Projekt, auch nach einem Fehlschlag. `known`: der Stand, den es fortschreibt. */
-    async refresh(root: AbsolutePath, project: string, known: readonly PullRequest[]): Promise<void> {
+    /**
+     * Höchstens alle 25 Sekunden je Projekt, auch nach einem Fehlschlag. `known`: der Stand, den es fortschreibt.
+     * `asked`: Jemand will ihn jetzt; läuft schon ein Abgleich, wartet er auf dessen Ende.
+     */
+    async refresh(root: AbsolutePath, project: string, known: readonly PullRequest[], asked = false): Promise<void> {
       const live = liveOf(project)
       const now = Date.now()
-      if (live.running || now - live.startedAt < EVERY_MS) return
+      if (live.running) return asked ? live.running : undefined
+      if (now - live.startedAt < (asked ? ASKED_MS : EVERY_MS)) return
       live.startedAt = now
-      live.running = true
-      try {
-        await run(root, live, known)
-      } finally {
-        live.running = false
-      }
+      live.running = run(root, live, known).finally(() => (live.running = undefined))
+      await live.running
     },
     /** Legt den frischen Stand über den gespeicherten, solange der nicht jünger ist. */
     apply(project: string, state: ProjectState): void {

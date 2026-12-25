@@ -65,8 +65,8 @@ export function pullRequestViews(
       )
       return { value: { project: project.value, items: glances, syncedAt, ...(problem && { problem }) } }
     },
-    async refresh({ root }) {
-      const done = await service.refresh(root)
+    async refresh({ root, now }) {
+      const done = await service.refresh(root, now)
       return 'reason' in done ? refusal(done.reason) : { value: {} }
     },
     async read({ root, id }) {
