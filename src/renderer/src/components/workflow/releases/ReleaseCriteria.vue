@@ -59,7 +59,7 @@ const add = (): void => void dialogs.show({ kind: 'add-criterion', fileName: pro
       </ul>
     </template>
     <p v-else class="none">{{ words.none }}</p>
-    <button v-if="editable" ref="addButton" type="button" class="button" @click="add">{{ words.add }}</button>
+    <button v-if="editable" ref="addButton" type="button" class="button" @click="add">{{ words.add }} …</button>
   </div>
 </template>
 

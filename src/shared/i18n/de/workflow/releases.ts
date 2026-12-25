@@ -79,8 +79,7 @@ export const releases = {
     open: 'offen',
     sum: (met: number, total: number) => `${met} von ${total} erfüllt`,
     none: 'Keine Freigabekriterien',
-    add: 'Kriterium hinzufügen …',
-    confirm: 'Kriterium hinzufügen',
+    add: 'Kriterium hinzufügen',
     remove: (title: string) => `${title} entfernen`
   },
   create: {

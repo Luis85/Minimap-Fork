@@ -72,8 +72,7 @@ export const releases: Messages['workflow']['releases'] = {
     open: 'open',
     sum: (met, total) => `${met} of ${total} met`,
     none: 'No release criteria',
-    add: 'Add criterion …',
-    confirm: 'Add criterion',
+    add: 'Add criterion',
     remove: (title) => `Remove ${title}`
   },
   create: {

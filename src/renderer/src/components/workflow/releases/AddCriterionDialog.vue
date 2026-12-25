@@ -37,7 +37,7 @@ function submit(): void {
 </script>
 
 <template>
-  <WorkflowDialog :title="words.criteria.confirm" @close="emit('close')" @submit="submit">
+  <WorkflowDialog :title="words.criteria.add" @close="emit('close')" @submit="submit">
     <label class="field">
       <span class="caption">{{ t.workflow.newTicket.name }}</span>
       <input v-model="title" type="text" maxlength="200" required autofocus />
@@ -51,7 +51,7 @@ function submit(): void {
         {{ t.workflow.cancel }} <kbd>{{ keys.cancel }}</kbd>
       </button>
       <button type="submit" class="button primary" :disabled="!ready">
-        {{ words.criteria.confirm }} <kbd>{{ keys.submit }}</kbd>
+        {{ words.criteria.add }} <kbd>{{ keys.submit }}</kbd>
       </button>
     </template>
   </WorkflowDialog>
