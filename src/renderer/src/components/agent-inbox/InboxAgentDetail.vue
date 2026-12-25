@@ -42,12 +42,14 @@ const pausable = computed(() => {
   const { agent, mailbox, temporary, own } = props.row
   return own ? agentPaused(agent.id) : !mailbox && !temporary
 })
-// „Fortsetzen“ geht mit der Pause des mitgelieferten Agenten: Hatte es den Fokus, bleibt er am Titel des Dialogs.
+const connectable = computed(() => props.row.own?.brainStop === 'signed-out')
+// „Fortsetzen“ und „Claude Code anmelden“ gehen mit ihrem Anlass: Hatte der Knopf den Fokus, bleibt er am Titel des Dialogs.
 const pauseButton = useTemplateRef('pauseButton')
+const connectButton = useTemplateRef('connectButton')
 const title = useTemplateRef('title')
-watch(pausable, async () => {
-  const button = pauseButton.value
-  if (!button || document.activeElement !== button) return
+watch([pausable, connectable], async () => {
+  const button = [pauseButton.value, connectButton.value].find((one) => one && one === document.activeElement)
+  if (!button) return
   await nextTick()
   if (!button.isConnected) title.value?.focus()
 })
@@ -101,7 +103,7 @@ function connect(): void {
       >
         {{ agentPaused(row.agent.id) ? t.inbox.view.resume : t.inbox.view.pause }}
       </button>
-      <button v-if="row.own?.brainStop === 'signed-out'" class="button" data-connect-brain @click="connect">
+      <button v-if="connectable" ref="connectButton" class="button" data-connect-brain @click="connect">
         {{ words.minimapAgent.connect }}
       </button>
       <button v-if="!row.own" class="button" @click="emit('edit')">

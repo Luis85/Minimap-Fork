@@ -234,6 +234,21 @@ describe('Mitgelieferter Agent im Verzeichnis', () => {
     expect(document.activeElement).toBe(wrapper.get('#agent-title').element)
   })
 
+  it.each([undefined, 'provider-off'] as const)(
+    'behält den Fokus im Dialog, wenn „Claude Code anmelden“ verschwindet (danach: %s)',
+    async (brainStop) => {
+      const { wrapper, row } = await directory(waiting)
+      await row().get('button').trigger('click')
+      const button = wrapper.get('.agent-detail [data-connect-brain]').element as HTMLElement
+      button.focus()
+      expect(document.activeElement).toBe(button)
+      fakeApi().emit('minimapAgents.changed', [{ ...waiting, brain: !brainStop, brainStop }])
+      await flushPromises()
+      expect(wrapper.find('[data-connect-brain]').exists()).toBe(false)
+      expect(document.activeElement).toBe(wrapper.get('#agent-title').element)
+    }
+  )
+
   it('steht hinter einem Profil des Projekts mit derselben Kennung zurück', async () => {
     const { wrapper, pinia } = await directory(waiting)
     const store = useInboxStore(pinia)
