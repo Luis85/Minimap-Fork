@@ -4,7 +4,7 @@ Der Hauptbereich zeigt genau eine `View` (user-interface/02); geändert wird sie
 
 Vorhandene Stelle als Vorbild: die Liste „Archiv“ (`{ kind: 'archive' }`, Komponente `src/renderer/src/components/sessions/ArchiveList.vue`).
 
-Gehört die Seite zu einer Kern-Erweiterung, steht sie in ihren Daten und ihrem Renderer-Teil statt hier: Rezept [Neue Kern-Erweiterung](neue-kern-erweiterung.md) (erweiterungen/03).
+**Eine neue Seite kommt als Kern-Erweiterung:** Sie steht in deren Daten und Renderer-Teil, Rezept [Neue Kern-Erweiterung](neue-kern-erweiterung.md) (erweiterungen/03). Der Weg unten trägt ihre Komponente in `MainPages.vue` ein, und dieser Import des Rahmens in einen Bereich ist seit oberflaechen-architektur/17 gesperrt: `npm run quality:static` und `tests/lint/rahmen-liste.test.ts` werden rot. Die Listen unter `scripts/quality/app-frame/imports/` wachsen nicht; eine Ausnahme entscheidet nur der Nutzer. Das Übrige gilt für die Seiten, die der Rahmen heute schon kennt ([Rahmen, gemeinsam, Bereich](../architecture.md#ordnerregel-der-oberfläche)).
 
 ## Dateien in dieser Reihenfolge
 
