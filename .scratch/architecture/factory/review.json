@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T16:57:00Z",
+  "updated": "2026-12-25T17:00:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -78,7 +78,7 @@
       "id": "agenten-zugriff-33",
       "review": {
         "verdict": "hält",
-        "commit": "adb76fed7e6bfb889e906684898ddf9b6be6876d"
+        "commit": "36fe7b30b52bd72df5a5f98406ae55750407e282"
       }
     },
     {
@@ -264,7 +264,7 @@
       "severity": "P1",
       "title": "Minimap ohne Fenster lässt sich unter Windows und macOS nicht beenden, wenn ein geöffnetes Fenster minimiert ist, und sagt es nicht",
       "owner": "umbau",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "KATALOG-1",
@@ -480,6 +480,86 @@
       "severity": "P2",
       "title": "erweiterungen/96 und 97 in keinem Paket",
       "owner": "art-director",
+      "state": "offen"
+    },
+    {
+      "id": "KERN33-2",
+      "package": "agenten-zugriff-33",
+      "severity": "P0",
+      "title": "Ungespeicherte Änderung geht bei minimap stop verloren, wenn eine Vorschau noch lädt",
+      "owner": "umbau",
+      "state": "offen"
+    },
+    {
+      "id": "KERN33-3",
+      "package": "agenten-zugriff-33",
+      "severity": "P1",
+      "title": "Zweiter Start ohne Anzeige nennt den Grund nur im Test",
+      "owner": "umbau",
+      "state": "offen"
+    },
+    {
+      "id": "KERN33-4",
+      "package": "agenten-zugriff-33",
+      "severity": "P1",
+      "title": "Unbekannter Status der Sessions hält den Kern nicht",
+      "owner": "umbau",
+      "state": "offen"
+    },
+    {
+      "id": "KERN33-5",
+      "package": "agenten-zugriff-33",
+      "severity": "P2",
+      "title": "Nach abgebrochenem Ende gilt der Schutz nicht mehr",
+      "owner": "umbau",
+      "state": "offen"
+    },
+    {
+      "id": "KERN33-6",
+      "package": "agenten-zugriff-33",
+      "severity": "P2",
+      "title": "Beenden im Tray ohne Fenster tut still nichts",
+      "owner": "umbau",
+      "state": "offen"
+    },
+    {
+      "id": "KERN33-7",
+      "package": "agenten-zugriff-33",
+      "severity": "P2",
+      "title": "Nachweise zu Kriterium 6 und 9 unvollständig",
+      "owner": "umbau",
+      "state": "offen"
+    },
+    {
+      "id": "KERN33-8",
+      "package": "agenten-zugriff-33",
+      "severity": "P2",
+      "title": "Geänderte Erwartungen nicht genannt",
+      "owner": "umbau",
+      "state": "offen"
+    },
+    {
+      "id": "KERN33-9",
+      "package": "agenten-zugriff-33",
+      "severity": "P2",
+      "title": "Plan nennt zum geschlossenen Terminal den alten Stand",
+      "owner": "art-director",
+      "state": "offen"
+    },
+    {
+      "id": "KERN33-10",
+      "package": "agenten-zugriff-33",
+      "severity": "P2",
+      "title": "Alte Türdatei meldet falsch „keine Anzeige“",
+      "owner": "umbau",
+      "state": "offen"
+    },
+    {
+      "id": "KERN33-11",
+      "package": "agenten-zugriff-33",
+      "severity": "P2",
+      "title": "Warten ohne Terminal liest jede Sekunde alle Transkripte",
+      "owner": "umbau",
       "state": "offen"
     }
   ],
