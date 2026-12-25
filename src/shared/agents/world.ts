@@ -5,7 +5,8 @@
  *
  * - **Quittungsbuch:** Je Wirkung steht in `receipts` ihr Stand unter ihrem Schlüssel (Knoten und Nachricht).
  *   `planned`: beschlossen, noch nicht begonnen; `sent`: begonnen, Ausgang offen. An diesem Unterschied erkennt die
- *   Laufzeit nach einem Neustart, was sie nachholen darf und was nicht (`src/main/agents/runtime.ts`).
+ *   Laufzeit nach einem Neustart, was sie nachholen darf und was nicht (`src/main/agents/runtime.ts`). Kam eine Pause,
+ *   bevor der Turn eines begonnenen Gedankens startete, nimmt eine Zeile `sent` ohne Session den Beginn zurück.
  * - **`running` gilt je Chat:** Gedanken, Nachrichten und Quittungen liegen je Chat; zwei Chats halten sich nicht auf.
  * - **Nachricht:** `unanswered`, bis ein Gedanke sie bekommt (`in-thought`) oder eine Antwort beschlossen ist
  *   (`reply-planned`); dann `answered`. Scheitert die Zustellung, bleibt sie unbeantwortet (`undelivered`): Der Agent
@@ -147,7 +148,10 @@ export const journalEntrySchema = v.variant('kind', [
     effects: v.array(effectSchema),
     steps: v.array(agentStepSchema)
   }),
-  /** Vor dem Versand einer Antwort oder eines Gedankens. */
+  /**
+   * Vor dem Versand einer Antwort (mit `text`) oder eines Gedankens (mit `session`). Für einen Gedanken ohne `session`:
+   * Er begann doch nicht und ist wieder nur beschlossen.
+   */
   v.object({
     kind: v.literal('sent'),
     at,
@@ -255,7 +259,7 @@ export function apply(world: World, entry: JournalEntry): World {
     const chat = structuredClone(world.chats[entry.chat] ?? emptyChat())
     const receipt = chat.receipts[entry.effectId]
     if (receipt) {
-      receipt.state = 'sent'
+      receipt.state = receipt.effect.kind === 'start-thought' && !entry.session ? 'planned' : 'sent'
       if (entry.text !== undefined) {
         receipt.text = entry.text
         const message = chat.messages.find((one) => one.id === receipt.effect.message)

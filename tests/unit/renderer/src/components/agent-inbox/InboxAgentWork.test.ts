@@ -107,6 +107,24 @@ describe('Stand des mitgelieferten Agenten im Chat', () => {
     expect(under(second).text()).toMatch(/^Minimap\s*angehalten\s*Journal nicht verfügbar$/)
   })
 
+  it.each([
+    ['de', 'angehalten', 'Das Journal der Zustellung ist nicht verfügbar. Starte Minimap neu.'],
+    ['en', 'halted', 'The delivery journal is unavailable. Restart Minimap.']
+  ] as const)('nennt an allem Wartenden, warum die Inbox den Agenten anhält (%s)', async (language, word, reason) => {
+    const halted = 'delivery-journal-unavailable' as const
+    const { under, change } = await chat(agent({ status: 'halted', halted, work: [work(second, 'queued')] }), {
+      language
+    })
+    for (const entry of [first, second]) {
+      expect(under(entry).text()).toContain(word)
+      expect(under(entry).text()).toContain(reason)
+    }
+    // Was schon läuft, geht zu Ende; der Grund gilt nur dem, was wartet.
+    await change(agent({ status: 'thinking', halted, work: [work(first, 'running')] }))
+    expect(under(first).text()).not.toContain(reason)
+    expect(under(second).text()).toContain(reason)
+  })
+
   it('zeigt dieselben Aufträge in den Details des Chats', async () => {
     const { wrapper, pinia } = mountWithApp(InboxThreadDetails, {
       props: { row, profiles: [shippedAgentProfile] } as never
