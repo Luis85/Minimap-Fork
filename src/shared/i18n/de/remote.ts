@@ -197,6 +197,8 @@ export const remote = {
   },
   // Neue Session (remote-control/10).
   newSession: 'Neue Session',
+  /** Überschrift über den Vorgaben dieses Geräts. */
+  newChats: 'Neue Chats',
   prompt: sessionStart.prompt,
   folder: 'Arbeitsordner',
   folders: {

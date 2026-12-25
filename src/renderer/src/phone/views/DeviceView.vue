@@ -5,6 +5,7 @@ import SwitchButton from '../../components/ui/SwitchButton.vue'
 import { useConnection } from '../composables/use-connection'
 import { useNotifications } from '../composables/use-notifications'
 import { useRemoteText } from '../composables/use-remote-text'
+import StartDefaults from './StartDefaults.vue'
 
 defineProps<{ installed: boolean; needsHelp: boolean }>()
 defineEmits<{ install: [] }>()
@@ -34,6 +35,7 @@ const rights = computed(() => ({
         </template>
       </dl>
     </section>
+    <StartDefaults />
     <section>
       <h2>{{ t.rights }}</h2>
       <ul class="rows">

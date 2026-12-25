@@ -7,7 +7,7 @@ import { useMessages } from '../../composables/use-i18n'
 import ComposerChoice from '../docks/ComposerChoice.vue'
 import type { StartChoice } from '../start-choice'
 
-const props = defineProps<{ provider: RemoteProvider; choice: StartChoice }>()
+const props = defineProps<{ provider: RemoteProvider; choice: StartChoice; arrow?: boolean }>()
 defineEmits<{ pick: [effort: string | null] }>()
 const messages = useMessages()
 const words = computed(() => messages.value.nativeOptions)
@@ -30,6 +30,7 @@ function label(id: string): string {
     :label="thinks ? words.thinking.title : words.effort"
     :value="choice.effort ?? ''"
     :shown="thinks ? words.thinking.chip(label(choice.effort ?? '')) : label(choice.effort ?? '')"
+    :arrow="arrow"
     @pick="$emit('pick', $event || null)"
   >
     <option v-for="item in efforts" :key="item.id" :value="item.id">{{ item.label }}</option>

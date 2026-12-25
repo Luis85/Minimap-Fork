@@ -168,6 +168,8 @@ export const remoteRow = v.object({
   pull: v.optional(remotePull),
   /** Der Hauptchat dieses offenen Projekts (`RemoteProject`). */
   main: v.optional(v.string()),
+  /** Das offene Projekt, aus dessen Hauptchat sie abzweigte (remote-control/38). */
+  from: v.optional(v.string()),
   /** So lange liegt ihre letzte Aktivität zurück, in Millisekunden. */
   quietMs: v.optional(v.pipe(v.number(), v.minValue(0)))
 })
@@ -250,7 +252,7 @@ export type RemoteView = v.InferOutput<typeof remoteView>
  * Einzelfreigabe samt Befehlen, `approval` ohne sie. Der Rechner bietet nur eines von beiden an. `allow-all` ist
  * „Erst fragen“, bei dem Minimap jede Freigabe selbst erteilt; dafür braucht das Gerät auch das Recht für Freigaben.
  */
-const remoteProfile = v.picklist(['read-only', 'approval', 'ask-first', 'allow-all'])
+export const remoteProfile = v.picklist(['read-only', 'approval', 'ask-first', 'allow-all'])
 
 const name = v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))
 

@@ -194,6 +194,8 @@ export const remote = {
     }
   },
   newSession: 'New session',
+  /** Überschrift über den Vorgaben dieses Geräts. */
+  newChats: 'New chats',
   prompt: sessionStart.prompt,
   folder: 'Working folder',
   folders: {
