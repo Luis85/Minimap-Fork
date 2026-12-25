@@ -153,6 +153,50 @@ describe('Takt des mitgelieferten Agenten', () => {
       expect(short.chats['chat-0']).toBeUndefined()
     })
 
+    it('rechnet Offenes nicht mit: Session und Kennungen anderer Chats bleiben, wie viel auch offen ist', () => {
+      const session = { id: '00000000-0000-4000-8000-000000000001' as SessionId, environment: '/projects/demo' }
+      const alt = { ...structuredClone(chatOf(cases[0]!.steps, 'alt')['alt']!), session }
+      const nz = structuredClone(chatOf(cases[0]!.steps, 'nz')['nz']!)
+      nz.messages[0]!.state = 'undelivered'
+      const offen = Object.fromEntries(
+        Array.from({ length: 30 }, (_, index) => {
+          const name = `offen-${index}`
+          const chat = structuredClone(chatOf(cases[2]!.steps.slice(0, 2), name)[name]!)
+          chat.messages[0]!.text = 'a'.repeat(150_000)
+          return [name, chat]
+        })
+      )
+      const short = pruned({ ...emptyWorld(), chats: { alt, nz, ...offen } })
+      expect(short.chats['alt']!.session).toEqual(session)
+      expect(knowsMessage(short, 'alt', 'alt-m')).toBe(true)
+      expect(knowsMessage(short, 'nz', 'nz-m')).toBe(true)
+      for (const name of Object.keys(offen)) expect(short.chats[name]).toEqual(offen[name])
+    })
+
+    it('begrenzt das Erledigte auch in Chats mit Offenem und lässt Platz bis zum nächsten Kürzen', () => {
+      const done = chatOf(cases[0]!.steps, 'x')['x']!.messages[0]!
+      const open = chatOf(cases[2]!.steps.slice(0, 2), 'x')['x']!
+      const session = { id: '00000000-0000-4000-8000-000000000001' as SessionId, environment: '/projects/demo' }
+      const ids = (kind: string) => Array.from({ length: 600 }, (_, index) => `${kind}-0000-4000-8000-${index}`)
+      const full = {
+        ...open,
+        messages: [
+          ...Array.from({ length: 20 }, (_, index) => ({ ...done, id: `n${index}`, text: 'a'.repeat(500) })),
+          ...open.messages
+        ],
+        ...{ session, settled: ids('s'), undelivered: ids('u') }
+      }
+      const names = Array.from({ length: 600 }, (_, index) => `chat-${index}`)
+      const short = pruned({ ...emptyWorld(), chats: Object.fromEntries(names.map((name) => [name, full])) })
+      const bare = { ...open, session }
+      expect(Object.keys(short.chats)).toEqual(names)
+      const settled = bytes(short) - names.length * bytes({ ...emptyWorld(), chats: { chat: bare } })
+      expect(settled).toBeLessThan(LIMIT * 0.75)
+      // Jeder Chat, der zuletzt benutzt wurde, behält seine jüngsten Kennungen; kein einzelner nimmt allen Platz.
+      expect(names.slice(-20).every((name) => knowsMessage(short, name, 'n19'))).toBe(true)
+      expect(names.slice(-20).every((name) => knowsMessage(short, name, 'u-0000-4000-8000-599'))).toBe(true)
+    })
+
     it('behält in einem Chat mit weniger als zwanzig Nachrichten jede', () => {
       const chat = structuredClone(chatOf(cases[0]!.steps, 'c1')['c1']!)
       const messages = Array.from({ length: 15 }, (_, index) => ({ ...chat.messages[0]!, id: `n${index}` }))
