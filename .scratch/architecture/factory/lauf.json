@@ -232,14 +232,16 @@
       "text": "Dein Rahmen-Plan verbietet, dass ein bestehender Test eine Erwartung verliert oder ändert. An zwei Stellen verlangt er aber genau ein anderes Verhalten. Darf eine Erwartung sich ändern, wenn der Plan dieses Verhalten ausdrücklich ändert?",
       "recommendation": "Ja, aber nur für eine feste Liste, Datei für Datei. Zu jeder entfernten Erwartung nennt das Ticket den neuen Test für dasselbe Verhalten. Alles andere bleibt verboten.",
       "why": "Beispiel: Heute wirft Minimap einen gemerkten Bereich weg, den es nicht kennt; künftig soll er erhalten bleiben. Ein Test verlangt noch das Wegwerfen.",
-      "blocks": "dein Urteil in Ticket 15 und damit alle 45 offenen Tickets des App-Rahmens"
+      "blocks": "dein Urteil in Ticket 15 und damit alle 45 offenen Tickets des App-Rahmens",
+      "answer": "Empfehlung angenommen: Ja, aber nur für eine feste Liste, Datei für Datei. Zu jeder entfernten Erwartung nennt das Ticket den neuen Test für dasselbe Verhalten. Alles andere bleibt verboten."
     },
     {
       "id": "zwei-ausfallgruende",
       "short": "Zwei weitere Gründe, warum eine Ansicht fehlt",
       "text": "Fällt eine Ansicht aus, nennt Minimap laut Plan einen von vier Gründen. Sollen „nicht angemeldet“ und „Angaben ungültig“ dazukommen?",
       "recommendation": "Ja. Beide Fälle kommen vor und passen zu keinem der vier.",
-      "why": "Die Liste der Gründe hast du selbst festgelegt."
+      "why": "Die Liste der Gründe hast du selbst festgelegt.",
+      "answer": "Empfehlung angenommen: Ja. Beide Fälle kommen vor und passen zu keinem der vier."
     },
     {
       "id": "nachtraege-am-entwurf",
@@ -247,7 +249,8 @@
       "text": "Die Prüfung nennt 15 weitere Themen, die sich ohne neue Entscheidung nachtragen lassen. Soll die Rahmen-Sitzung das auf einem eigenen Branch vorbereiten, den du dann ansiehst?",
       "recommendation": "Ja. Dein Branch bleibt unberührt, bis du den Vorschlag übernimmst.",
       "why": "Die meisten betreffen die Schnittstelle, über die eine Ansicht mit dem Rahmen spricht.",
-      "blocks": "dein Urteil in Ticket 15"
+      "blocks": "dein Urteil in Ticket 15",
+      "answer": "Empfehlung angenommen: Ja. Dein Branch bleibt unberührt, bis du den Vorschlag übernimmst."
     },
     {
       "id": "stand-m2",
@@ -477,18 +480,21 @@
       "answer": "Empfehlung angenommen: Ja. Ihr Code läuft im Fenster und könnte sonst handeln wie du."
     },
     {
-      "id": "zugang-offene-anfrage",
+      "id": "AZ35-GRANT",
       "short": "Zugang am Terminal bei offener Anfrage",
       "text": "Ein Programm wurde abgewiesen, dadurch wartet eine Anfrage auf dich. Darf der Befehl am Terminal sie erfüllen, wenn sie nicht mehr verlangt als „Sehen“?",
       "recommendation": "Ja. Verlangt die Anfrage „Steuern“, darf das Programm schon mehr oder steht der Zugriff auf „Aus“, ändert der Befehl weiterhin nichts.",
-      "why": "Nach deiner bisherigen Entscheidung sperrt jede offene Anfrage den Befehl. Weil schon der abgewiesene Aufruf eine anlegt, könntest du ohne Fenster nie Zugang geben."
+      "why": "Nach deiner bisherigen Entscheidung sperrt jede offene Anfrage den Befehl. Weil schon der abgewiesene Aufruf eine anlegt, könntest du ohne Fenster nie Zugang geben.",
+      "asks": "Soll minimap token grant auch helfen, wenn schon eine Anfrage bis „Sehen“ offen ist?",
+      "answer": "Empfehlung angenommen: Ja. Verlangt die Anfrage „Steuern“, darf das Programm schon mehr oder steht der Zugriff auf „Aus“, ändert der Befehl weiterhin nichts."
     },
     {
       "id": "eigener-vorschlag-weg",
       "short": "Agent nimmt seinen Vorschlag zurück",
       "text": "Ein Agent kann einen Autopiloten vorschlagen und den eigenen Vorschlag wieder zurücknehmen, solange du ihn nicht eingeschaltet hast. Soll das als „löscht Daten endgültig“ gekennzeichnet sein?",
       "recommendation": "Nein. Es ist nur der eigene Entwurf des Agenten, deine Daten sind nicht betroffen.",
-      "why": "Die Kennzeichnung sagt fremden Agentenprogrammen, wann sie dich selbst noch einmal fragen sollen. Ohne sie fragen manche hier wohl nicht nach; deine Freigabe „Steuern“ in Minimap brauchen sie weiterhin."
+      "why": "Die Kennzeichnung sagt fremden Agentenprogrammen, wann sie dich selbst noch einmal fragen sollen. Ohne sie fragen manche hier wohl nicht nach; deine Freigabe „Steuern“ in Minimap brauchen sie weiterhin.",
+      "answer": "Empfehlung angenommen: Nein. Es ist nur der eigene Entwurf des Agenten, deine Daten sind nicht betroffen."
     },
     {
       "id": "vertrauen-entzogen-neu-laden",
@@ -496,34 +502,39 @@
       "text": "Entziehst du einer selbst installierten Erweiterung das Vertrauen, läuft ihr Code im offenen Fenster heute weiter und kann lesen, bis du neu lädst. Soll Minimap das Fenster dann selbst neu laden?",
       "recommendation": "Ja, und vorher fragen, wenn etwas ungespeichert ist. Anders lässt sich geladener Code nicht sicher beenden.",
       "why": "Die Lücke besteht auch im Hauptprojekt. Wir haben sie in der App nachgestellt.",
-      "blocks": "die Behebung dieser Sicherheitslücke, nicht den ersten Meilenstein"
+      "blocks": "die Behebung dieser Sicherheitslücke, nicht den ersten Meilenstein",
+      "answer": "Empfehlung angenommen: Ja, und vorher fragen, wenn etwas ungespeichert ist. Anders lässt sich geladener Code nicht sicher beenden."
     },
     {
       "id": "erweiterung-aus-neu-laden",
       "short": "Erweiterung ausgeschaltet: Fenster neu laden",
       "text": "Soll Minimap das Fenster auch neu laden, wenn du eine Erweiterung nur ausschaltest?",
-      "recommendation": "Nein. Ein Hinweis mit einem Knopf zum Neuladen genügt, denn du vertraust ihr ja weiter."
+      "recommendation": "Nein. Ein Hinweis mit einem Knopf zum Neuladen genügt, denn du vertraust ihr ja weiter.",
+      "answer": "Empfehlung angenommen: Nein. Ein Hinweis mit einem Knopf zum Neuladen genügt, denn du vertraust ihr ja weiter."
     },
     {
       "id": "page-widgets-hauptprojekt",
       "short": "Page Widgets: Idee mit ins Hauptprojekt",
       "text": "Die Idee „Page Widgets“ liegt als Dokument in beiden Arbeitsständen. Soll sie mit dem Umbau (#369) auch ins Hauptprojekt kommen?",
       "recommendation": "Ja, als Idee, ohne Code. Die Beschreibung des Pull Requests nennt sie eigens. Sonst nehmen wir sie vor der Übertragung heraus.",
-      "blocks": "nichts im Bau, nur die Übertragung"
+      "blocks": "nichts im Bau, nur die Übertragung",
+      "answer": "Empfehlung angenommen: Ja, als Idee, ohne Code. Die Beschreibung des Pull Requests nennt sie eigens. Sonst nehmen wir sie vor der Übertragung heraus."
     },
     {
       "id": "mac-abmelden-hinweis",
       "short": "Mac abmelden, während etwas läuft",
       "text": "Minimap läuft ohne Fenster, ein Agent arbeitet noch, und du meldest dich am Mac ab. Minimap hält das Abmelden dann ohne ein Wort auf. Soll ein Hinweis den Grund nennen?",
-      "recommendation": "Ja, als eigenes kleines Ticket nach dem zweiten Meilenstein. Sonst weißt du nicht, warum das Abmelden nicht klappt."
+      "recommendation": "Ja, als eigenes kleines Ticket nach dem zweiten Meilenstein. Sonst weißt du nicht, warum das Abmelden nicht klappt.",
+      "answer": "Empfehlung angenommen: Ja, als eigenes kleines Ticket nach dem zweiten Meilenstein. Sonst weißt du nicht, warum das Abmelden nicht klappt."
     },
     {
-      "id": "agent-setzt-bereit",
+      "id": "WB67-BEREIT",
       "short": "Agent setzt Ticket auf „bereit für Agent“",
       "text": "Darf ein Agent, dem du „Steuern“ erlaubt hast, ein Ticket selbst auf „bereit für Agent“ setzen? Hast du dort einen Autopiloten eingeschaltet, kann der daraufhin mit der Arbeit beginnen.",
       "recommendation": "Ja. „Steuern“ gibst nur du, und einschalten kannst nur du den Autopiloten, mit seinen Grenzen. Der Befehl nennt die Folge.",
       "why": "Ein neues Ticket ist zuerst ungeprüft und lässt sich so nicht verschieben. Ohne dein Ja darf ein Agent es nur auf „braucht Info“ oder „für Menschen“ setzen.",
-      "blocks": "einen kleinen Teil des Tickets, mit dem Agenten Tickets verschieben"
+      "blocks": "einen kleinen Teil des Tickets, mit dem Agenten Tickets verschieben",
+      "asks": "Darf ein Agent mit der Stufe „Steuern“ ein Ticket selbst auf „bereit für Agenten“ setzen?"
     },
     {
       "id": "werkzeug-ecs-draft",
@@ -535,7 +546,7 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-25T15:02:07Z",
+    "updated": "2026-12-25T15:03:51Z",
     "headline": "Der erste von sechs Meilensteinen ist gebaut, aber noch nicht freigegeben.",
     "where": [
       "Beide Pull Requests haben ihren ersten Meilenstein gebaut und liefen auf dem Prüfstand grün; der zweite hat begonnen.",
@@ -545,7 +556,7 @@
     "stuck": [
       "Pause und Notstopp des mitgelieferten Agenten greifen noch nicht in jedem Fall. In Arbeit.",
       "Präparierte Dateien können das Projekt-Kit noch sekundenlang anhalten. In Arbeit.",
-      "Beim App-Rahmen warten alle 45 offenen Tickets auf dein Urteil in Ticket 15. Die Prüfung deines Entwurfs ist fertig und braucht vorher drei Antworten von dir."
+      "Beim App-Rahmen warten alle 45 offenen Tickets auf dein Urteil in Ticket 15. Mit deinen Antworten entstehen jetzt die Nachträge zu deinem Entwurf; danach bist du dran."
     ]
   },
   "strands": [
@@ -1111,11 +1122,11 @@
     "note": "Verbrauch bisher, sieben Sitzungen, zu Listenpreisen"
   },
   "recent": [
+    "Elf Antworten von dir sind im Plan eingetragen und an die Sitzungen gegeben.",
     "Der Sammel-Branch für den zweiten Meilenstein steht, das Zusammenführen kann beginnen.",
     "Der erste Meilenstein des App-Rahmens ist freigegeben.",
     "Die neue Whiteboard-Bibliothek aus dem Hauptprojekt ist in den Umbauplan eingeordnet und gegengeprüft.",
     "App-Rahmen: Der erste Meilenstein ist ganz freigegeben, vom Review und von Produkt, UX und Architektur.",
-    "App-Rahmen: Dein Entwurf zu den Tickets 12 bis 14 liegt im Fork.",
-    "Neue Idee aufgenommen: Page Widgets, für die Zeit nach dem Umbau."
+    "App-Rahmen: Dein Entwurf zu den Tickets 12 bis 14 liegt im Fork."
   ]
 }
