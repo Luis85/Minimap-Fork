@@ -1,11 +1,12 @@
 /**
- * Operationen, die einen Halter brauchen (agenten-zugriff/43): `open.*`, `go.back`, `view.highlight` und von den
- * Autopiloten `list`, `propose` und `withdraw`. Sie nennen dem Nutzer, wer etwas vorschlägt, oder speichern ihn. Das
- * Fenster (`owner`) hat keinen Halter und bekommt darum `no-access`, bevor irgendetwas anderes geprüft wird: vor
- * `no-window`, `outside-scope` und `not-found`, und ohne dass ein erfundener Halter entsteht.
+ * Operationen, die einen Halter brauchen (agenten-zugriff/43, E268): `open.*`, `go.back`, `view.highlight` und von den
+ * Autopiloten `propose` und `withdraw`. Mit ihnen zeigt ein Agent dem Nutzer etwas oder schlägt es vor, und Minimap
+ * nennt oder speichert, wer es war. Das Fenster (`owner`) hat dafür eigene Wege und keinen Halter. Es bekommt darum
+ * `no-access`, ohne dass ein erfundener Halter entsteht: nach der Prüfung der Eingabe am Tor (`invalid-input`), aber
+ * vor Ziel und Zugriff, also vor `no-window`, `outside-scope` und `not-found`.
  *
- * Vorläufig: Ob das Fenster sie rufen darf und was sie ihm dann antworten, entscheidet der Nutzer noch. Die Antwort
- * steht nur hier; welche Operationen sie trifft, sagt `needsHolder` um ihren Handler.
+ * Die Liste gilt; eine neue Operation kommt nur mit einer Entscheidung dazu. Die Antwort steht nur hier; welche
+ * Operationen sie trifft, sagt `needsHolder` um ihren Handler.
  */
 import { hasHolder, type Caller, type HeldCaller } from '../../shared/agent-api/caller'
 import type { AgentCall } from '../../shared/agent-api/define-operation'

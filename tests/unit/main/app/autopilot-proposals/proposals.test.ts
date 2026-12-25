@@ -58,23 +58,43 @@ describe('Lesen', () => {
   })
 })
 
-describe('Das Fenster (owner, vorläufig, agenten-zugriff/43)', () => {
-  it('liest die Ereignisse; list, propose und withdraw sind no-access, ohne Vorschlag, Namen oder Nachricht', async () => {
+describe('Das Fenster (owner, agenten-zugriff/43, E268)', () => {
+  it('liest die Ereignisse und alle Vorschläge seiner Umgebung, keiner davon own, keiner aus einer anderen', async () => {
+    const all = proposalHarness()
+    await all.proposed(own)
+    await all.proposed({ ...own, name: 'Zweite' }, gemini)
+    await all.proposed({ ...own, name: 'Fremd' }, elsewhere)
+    all.nameOf.mockClear()
+    expect(await all.asOwner('autopilots.events')).toHaveProperty('ok', true)
+    const { value } = (await all.asOwner('autopilots.list')) as { value: { proposals: object[]; templates: object[] } }
+    expect(value.templates).toMatchObject([{ id: 'pruefen' }])
+    expect(value.proposals).toHaveLength(2)
+    expect(value.proposals).toMatchObject([
+      { name: 'Abnahme', proposer: 'Codex', own: false },
+      { name: 'Zweite', proposer: 'Gemini', own: false }
+    ])
+    expect(await all.asOwner('autopilots.list', {}, OTHER)).toMatchObject({
+      ok: true,
+      value: { proposals: [{ name: 'Fremd', own: false }] }
+    })
+    expect(all.nameOf).not.toHaveBeenCalled()
+    expect(all.access.overview(HERE).requests).toEqual([])
+  })
+
+  it.each([
+    ['autopilots.propose', (_id: string) => own],
+    ['autopilots.propose', (id: string) => ({ ...own, proposal: id })],
+    ['autopilots.withdraw', (id: string) => ({ proposal: id })]
+  ])('%s ist no-access, ohne Vorschlag, Namen oder Nachricht', async (operation, input) => {
     const all = proposalHarness()
     const id = await all.proposed(own)
     const before = await all.listed()
     all.nameOf.mockClear()
     all.page.send.mockClear()
     const stored = vi.spyOn(all.workflows.proposals, 'change')
-    expect(await all.asOwner('autopilots.events')).toHaveProperty('ok', true)
-    for (const environment of [undefined, OTHER]) {
-      // Aus der anderen Umgebung wäre der Vorschlag sonst outside-scope.
-      expect(await all.asOwner('autopilots.list', {}, environment)).toEqual(refusal('no-access'))
-      expect(await all.asOwner('autopilots.propose', own, environment)).toEqual(refusal('no-access'))
-      const again = { ...own, proposal: id }
-      expect(await all.asOwner('autopilots.propose', again, environment)).toEqual(refusal('no-access'))
-      expect(await all.asOwner('autopilots.withdraw', { proposal: id }, environment)).toEqual(refusal('no-access'))
-    }
+    // Aus der anderen Umgebung wäre der Vorschlag sonst outside-scope.
+    for (const environment of [HERE, OTHER])
+      expect(await all.asOwner(operation, input(id), environment)).toEqual(refusal('no-access'))
     expect(await all.listed()).toEqual(before)
     for (const spy of [stored, all.nameOf, all.page.send, all.foreign.send]) expect(spy).not.toHaveBeenCalled()
   })

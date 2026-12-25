@@ -145,19 +145,25 @@ describe('Dem Menschen etwas zeigen (agenten-zugriff/10)', () => {
     await expect(setup('unanswered').call('go.back')).resolves.toMatchObject({ reason: 'operation-failed' })
   })
 
-  it('das Fenster (owner) bekommt immer no-access, vor jedem anderen Grund und ohne Halter (vorläufig, agenten-zugriff/43)', async () => {
-    const { access, asOwner, nameOf, open, resolve, steer, views } = setup()
-    views.changed(open(2, V), { subject: { kind: 'page', page: 'archive' }, included: true })
-    const session = ['open.session', { session: '11111111-1111-4111-8111-111111111111' }, {}] as const
-    for (const [operation, input] of [...CALLS, session]) {
+  describe('Das Fenster (owner) bekommt no-access, vor Ziel und Zugriff und ohne Halter (agenten-zugriff/43, E268)', () => {
+    it.each([
+      ['open.view', { view: 'archive' }],
+      ['open.file', { file: 'src/a.ts' }],
+      ['open.file', { file: 'src/fehlt.ts' }],
+      ['open.file', { file: '../v/a.ts' }],
+      ['open.session', { session: '11111111-1111-4111-8111-111111111111' }],
+      ['open.ticket', { ticket: 'src/a.ts' }],
+      ['go.back', {}],
+      ['view.highlight', { file: 'src/a.ts', line: 3 }]
+    ])('%s %j', async (operation, input) => {
+      const { access, asOwner, nameOf, open, resolve, steer, views } = setup()
+      views.changed(open(2, V), { subject: { kind: 'page', page: 'archive' }, included: true })
       // Ein Fenster, das es nicht gibt, und eins einer anderen Umgebung verrieten sonst no-window und outside-scope.
       for (const window of [undefined, 'window-9', 'window-2'])
-        await expect(asOwner(operation, { ...input, window }), operation).resolves.toEqual({ reason: 'no-access' })
-    }
-    for (const file of ['src/fehlt.ts', '../v/a.ts'])
-      await expect(asOwner('open.file', { file })).resolves.toEqual({ reason: 'no-access' })
-    for (const spy of [nameOf, resolve, steer]) expect(spy).not.toHaveBeenCalled()
-    expect(access.overview(U).requests).toEqual([])
+        await expect(asOwner(operation, { ...input, window })).resolves.toEqual({ reason: 'no-access' })
+      for (const spy of [nameOf, resolve, steer]) expect(spy).not.toHaveBeenCalled()
+      expect(access.overview(U).requests).toEqual([])
+    })
   })
 
   it('unvollständige Eingaben erreichen das Fenster nicht', async () => {

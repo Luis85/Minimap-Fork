@@ -2,9 +2,10 @@
  * Die Handler von „Einen Autopiloten vorschlagen“ (workflows/78). Die Umgebung ist die des Aufrufers, der Name des
  * Vorschlagenden der, unter dem Minimap ihn kennt (`nameOf`), nie eine Angabe aus der Eingabe. Nennt der Aufruf einen
  * Vorschlag einer anderen Umgebung, weist das Tor ihn über `scope` als `outside-scope` ab. Ein Aufruf aus einem Fenster
- * (`owner`) hat keinen Vorschlagenden; außer `events` weist `needsHolder` ihn ab (`../needs-holder.ts`).
+ * (`owner`) hat keinen Vorschlagenden: Er liest Ereignisse und Liste, `propose` und `withdraw` weist `needsHolder` ab
+ * (E268, `../needs-holder.ts`).
  */
-import { holderOf, type AccessHolder, type Caller, type HeldCaller } from '../../../shared/agent-api/caller'
+import { hasHolder, holderOf, type AccessHolder, type Caller, type HeldCaller } from '../../../shared/agent-api/caller'
 import type {
   autopilotEvents,
   autopilotList,
@@ -39,14 +40,15 @@ export function autopilotHandlers({ proposals, nameOf }: AutopilotHandlerParts) 
       return service ? { ok: true, value: service.events() } : unavailable
     }
   }
-  const list = needsHolder<typeof autopilotList>({
+  const list: OperationHandler<typeof autopilotList> = {
     scope: callerScope,
     async run({ caller }) {
-      const value = await proposals()?.overview(caller.environment, holderOf(caller))
+      const holder = hasHolder(caller) ? holderOf(caller) : undefined
+      const value = await proposals()?.overview(caller.environment, holder)
       if (!value) return unavailable
       return 'reason' in value ? value : { ok: true, value }
     }
-  })
+  }
   const propose = needsHolder<typeof autopilotPropose>({
     scope,
     async run({ caller, input }) {
