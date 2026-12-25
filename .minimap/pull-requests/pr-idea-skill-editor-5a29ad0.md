@@ -81,8 +81,9 @@ github:
 
 ## Offen
 
-1. Schnitt der Umsetzung in Tickets
-2. Welche Zahlen lassen sich für Codex, Gemini und Ollama zeigen? (Recherche)
+1. Wo liegt die Übersicht: eigener Ribbon-Bereich oder im Bereich „Workflows“?
+2. Clickdummy für Übersicht, Editor und Notiz, danach Schnitt in Tickets
+3. Welche Zahlen lassen sich für Codex, Gemini und Ollama zeigen? (Recherche)
 
 ## Änderungen
 
@@ -91,6 +92,7 @@ github:
 
 - Epic `agentic-development`
 - Feature `.scratch/skills`
+- Nutzerweg und Story Map: `.scratch/skills/research/nutzerweg/nutzerweg.md`
 - ADR 0056: Minimap bearbeitet Projekt-Skills auf Klick, zeigt alles, was ohne Rückfrage läuft, und warnt vor dem Löschen ungesicherter Änderungen
 - Idee `.minimap/ideas/pr-idea-skill-editor-5a29ad0.md`
 - **D1 Testen in zwei Stufen:** Echte Sessions zeigen, was hakt. Später wird aus einem solchen Fall eine feste Testaufgabe. Grund: Skills werden aus der laufenden Arbeit heraus verbessert. Folge: Die erste Version enthält nur die Auswertung echter Sessions, keine Testaufgaben.

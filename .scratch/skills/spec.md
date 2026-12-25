@@ -32,8 +32,13 @@ Während der Arbeit legt der Agent Skills an, um Aufgaben zu automatisieren. Ver
 - **D12 Zahlen plus eigenes Urteil:** Je Skill zeigt Minimap Aufrufe, letzte Nutzung und den zuordenbaren Aufwand. Hakt ein Skill, markiert der Nutzer das in der Session mit einer kurzen Notiz; der Editor sammelt die Notizen zum Abarbeiten. Präzisiert D1, weil Session-Daten allein nicht zeigen, ob ein Skill gut war. Später möglich: Ein Agent wertet Sessions aus.
 - **D13 Notizen liegen im Projekt:** Als Markdown unter `.minimap/`, mit Text, Datum, Fassung des Skills und Verweis auf die Session, nie mit Auszügen aus dem Gespräch. In einem öffentlichen Repository sind sie nach dem Push für alle sichtbar. Verworfen: nur lokal; im Ordner des Skills.
 
+## Entwurf
+
+[Nutzerweg, Platz in der App und Story Map](research/nutzerweg/nutzerweg.md): vom Haken in der Session über die Notiz zur Verbesserung im Editor. Der Clickdummy folgt.
+
 ## Offen
 
+- Platz der Übersicht: eigener Ribbon-Bereich oder im Bereich „Workflows“
 - Erkennbare Mängel aus Session-Daten: [03](issues/03-maengel-aus-sessions-erkennen.md), [Zwischenstand](research/maengel/session-daten.md) für Claude Code
 
 Geklärt: Abgleich zwischen den Ordnern (D6 bis D9), [01](issues/01-abgleich-zwischen-agenten.md); Schreibregeln und Freigaben in [ADR 0056](../../docs/adr/0056-projekt-skills-bearbeiten.md), [02](issues/02-schreibregeln-und-freigaben.md).
