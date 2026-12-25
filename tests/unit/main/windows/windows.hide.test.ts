@@ -248,6 +248,32 @@ describe('Offen heißt: nicht geschlossen und nicht im Tray (agenten-zugriff/34,
   })
 })
 
+describe('Ein unsichtbares Fenster, das nicht für den Nutzer aufging (agenten-zugriff/34, STATUS-2)', () => {
+  /** Wie das Fenster eines Exports als PDF oder PNG (`export-renderer.ts`): am Port vorbei gebaut, nie gezeigt. */
+  async function exportWindow(): Promise<FakeWindow> {
+    const { BrowserWindow } = await import('electron')
+    return Object.assign(new BrowserWindow({ show: false }) as unknown as FakeWindow, { visible: false })
+  }
+
+  it('zählt nicht als offen, auch neben einem Fenster im Tray', async () => {
+    await exportWindow()
+    expect(windows.hasOpenWindow()).toBe(false)
+    const window = openWindow(environment)
+    expect(windows.hasOpenWindow()).toBe(true)
+    window.emit('close', closeEvent())
+    expect(windows.hasOpenWindow()).toBe(false)
+    expect(windows.hasVisibleWindow()).toBe(false)
+  })
+
+  it('steht nicht unter den Seiten der App und kommt nicht nach vorn: Es öffnet sich die Startseite', async () => {
+    const hidden = await exportWindow()
+    expect(windows.registry.pages()).toEqual([])
+    windows.bringAppToFront()
+    expect(hidden.show).not.toHaveBeenCalled()
+    expect(windows.registry.startPage()).not.toBeNull()
+  })
+})
+
 describe('Hinweis beim ersten Verbergen (app-rahmen/79)', () => {
   // Ruhig (`calm`): auf der Startseite `role="status"`, kein Alarm (ADR 0025).
   const hint = () => ({

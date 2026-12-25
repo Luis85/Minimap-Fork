@@ -164,6 +164,8 @@ export function electronWindowHost({ headless, host, packaged, log }: WindowHost
       }
     ])
   let serving = Boolean(devServerUrl)
+  /** Was `open` geöffnet hat. Electron kennt mehr: etwa das nie gezeigte Fenster eines Exports (`export-renderer.ts`). */
+  const opened = new WeakSet<BrowserWindow>()
 
   return {
     open({ title, state, minimum, language, icon }) {
@@ -199,6 +201,7 @@ export function electronWindowHost({ headless, host, packaged, log }: WindowHost
           additionalArguments: [`${LANGUAGE_ARGUMENT}${language}`]
         }
       })
+      opened.add(window)
       if (background) window.showInactive()
       // Sonst ersetzt der <title> der Seite den Namen der Umgebung.
       window.on('page-title-updated', (event) => event.preventDefault())
@@ -215,7 +218,7 @@ export function electronWindowHost({ headless, host, packaged, log }: WindowHost
 
     all: () =>
       BrowserWindow.getAllWindows()
-        .filter((window) => !window.isDestroyed())
+        .filter((window) => opened.has(window) && !window.isDestroyed())
         .map(appWindowOf),
 
     focused() {

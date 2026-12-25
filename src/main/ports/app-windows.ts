@@ -101,7 +101,10 @@ interface OpenWindow {
 export interface WindowHost {
   /** Öffnet ein Fenster mit der Seite der App. */
   open(options: OpenWindow): AppWindow
-  /** Alle offenen Fenster, ohne zerstörte. */
+  /**
+   * Alle Fenster aus `open`, ohne zerstörte. Hilfsfenster, die der Nutzer nie sieht (Export als PDF oder PNG),
+   * gehören nicht dazu.
+   */
   all(): AppWindow[]
   /** Das Fenster mit dem Fokus. `null`: Kein Fenster der App hat ihn. */
   focused(): AppWindow | null
