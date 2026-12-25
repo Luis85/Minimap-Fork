@@ -80,10 +80,15 @@ function evidenceGaps({ file, criteria, status }: TraceTicket): PlanGap[] {
     .map((c) => ({ kind: 'beleg', where: file, subject: c.text }))
 }
 
+/** Nennungen mit Kennungen, die der Plan nicht kennt: ein Bereich ist eine Lücke, auch mit vielen unbekannten. */
+const unknownMentions = ({ mentions }: TraceTicket, known: ReadonlySet<string>): string[] => [
+  ...new Set(mentions.filter(({ ids }) => ids.some((id) => !known.has(id))).map(({ subject }) => subject))
+]
+
 function ticketGaps(ticket: TraceTicket, known: ReadonlySet<string>): PlanGap[] {
   const { file: where, requirements, unreadRanges } = ticket
   const gaps: PlanGap[] = [
-    ...requirements.filter((id) => !known.has(id)).map((subject): PlanGap => ({ kind: 'unbekannt', where, subject })),
+    ...unknownMentions(ticket, known).map((subject): PlanGap => ({ kind: 'unbekannt', where, subject })),
     ...unreadRanges.map((subject): PlanGap => ({ kind: 'bereich', where, subject }))
   ]
   if (known.size && !requirements.length && !unreadRanges.length) gaps.push({ kind: 'ohneBezug', where })
