@@ -48,3 +48,25 @@ Prüfer und Gegenprüfer auf `7f81a6ad9a58707f5e2356615ec366b05308089a`, dazu de
 - **ABGLEICH79-3 (P2)** ist halb weg: In `d-profildateien.md` fehlen weiter die Profildateien der Whiteboards und drei ältere.
 
 Der Vermerk in erweiterungen/57, der Halt sei aufgehoben, gilt für die Einordnung. Gebaut wird 57 erst mit PLAN79-4.
+
+## Nachprüfung der Einordnung auf `e15fed4476ca791ebdc6c28ef5e53b0bf54fe111`, 25. Dezember 2026
+
+Zwei Prüfer, zwei Gegenprüfer, nur Dokumente (`pr-369/einordnung-79`; enthält `pr-369/stand` 2647a1036 und `e025a72dd`). **Mergebar**, 622 Regeltests grün: Kein Kriterium ist gelockert, der Stand wird nur besser. **Vier neue P1 sperren aber die genannten Tickets vor ihrem Bau.**
+
+Weg sind PLAN79-1, 3, 4, 5, 6, ABGLEICH79-3, ANTWORT-1, 2 und 3. PLAN79-2 ist für die Dateioperationen weg, der Rest steht unten. Die engere Fassung („führt zu den persönlichen Whiteboards“ statt „liegt im Profil“) trägt E267: Es schützt die Whiteboards, nicht das Profil, und die alte Fassung hätte unter macOS die eigenen Boards einer Sandbox gesperrt. E275 und E277 decken sich mit Frage und Antwort des Nutzers. Tabelle nachgezählt: 276, davon 252 baubereit (249 Aufgaben, 3 Fehler), 23 erledigt, 1 `needs-triage`.
+
+- **PLAN79-7 (P1), sperrt erweiterungen/57, whiteboards/12, 13.** 57 lässt den Host sagen, ob ein Ziel „im Profil liegt“, und stellt 12 und 13 darauf um. Die fragen seit diesem Commit nach den persönlichen Whiteboards. Die Boards einer Sandbox wären wieder gesperrt, gleich in welcher Reihenfolge gebaut wird. Eine Frage, eine Funktion (die aus dateien/96); 12, 13 und 57 verweisen darauf, je ein Test mit einer Sandbox.
+- **PLAN79-8 (P1), sperrt sessions/82, 86, 88.** Mit dem Code des Commits nachgestellt: `native.files` nennt ein persönliches Whiteboard, `native.changes` mit `scope: 'worktree'` liefert seinen Inhalt, beides ab „Sehen“. `native.transfer` nimmt es als Verweis an (gelesen), `native.changeFile` merkt es vor. Dasselbe Kriterium wie in sessions/81 und git/08, 09.
+- **PLAN79-9 (P1), sperrt git/15, 16, 18.** `git.prepareWorktree` kopiert ein ignoriertes Whiteboard über `.worktreeinclude` in den Worktree, ohne Frage (nachgestellt); dort erkennt es keine Prüfung mehr. `switch`, `revision`, `interactive-rebase`, `abort`, `continue` und `pull` überschreiben verfolgte Whiteboards wie die elf Arten in 09 (gelesen).
+- **PLAN79-10 (P1), sperrt whiteboards/12.** Das Kriterium zu `view.capture` regelt nur das Bild. Für eine Datei oder einen Diff nennen `view.show` (schon ab `view`) und der Wert von `view.capture` den Pfad, in `entry`, `panes` und `text`. Der Kommentar „`view.show` ist nicht betroffen“ stimmt nur für die Seite der Whiteboards.
+- **PLAN79-11 (P2).** app-whiteboards/08 und 09, vorletztes Kriterium: noch die breite Regel.
+- **PLAN79-12 (P2).** dateien/96 nennt die Entwürfe `<datei>.<pid>.<n>.tmp` nicht, die nach einem Absturz liegen bleiben.
+- **PLAN79-13 (P2).** app-rahmen/132: Der Blocker agents-actors-and-personas/78 steht nur in der Tabelle, der Ticketkopf gilt. Umgekehrt fehlt erweiterungen/97 in der Zeile von erweiterungen/74.
+- **PLAN79-14 (P2).** Veraltete Zahlen: Bauauftrag Zeile 21 und die Zahl zu M2, Standtabelle `zielarchitektur.md:1050`, Akte von #369 Zeilen 77 und 108. workflows/91 kommt im Plan nicht vor.
+- **PLAN79-15 (P2).** workflow-board/67: E275 steht nur im Kommentar, kein Kriterium prüft Stufe und Hinweis in der Beschreibung.
+- **PLAN79-16 (P2).** ADR 0059 Zeile 22 sagt noch E262 ohne E270.
+- **PLAN79-17 (P2).** workflows/91: Kriterium 3 ändert die Erwartung in `proposals.test.ts:149` (`invalid-pull-options`); bei der Triage nennen.
+
+**Zum Muster:** Dies ist die dritte Runde, die neue Wege findet. Alle setzen voraus, dass die Umgebung das Profil enthält oder darin liegt. Eine Liste je Ticket bleibt lückenhaft. Zwei Wege wären dicht: eine Sperre an einer Stelle, durch die jede Operation eines anderen Aufrufers als `owner` muss, mit einem Regeltest; oder eine Entscheidung des Nutzers für solche Umgebungen (die offene Frage `profil-sperren`).
+
+Widerlegt: „Aus“ mit offener Anfrage „Sehen“ sei nicht entschieden (E270 und das Kriterium sagen es). Nicht geprüft: design-studio/30 bis 34, agent-inbox/64, laufende App.

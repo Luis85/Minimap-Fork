@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T15:19:00Z",
+  "updated": "2026-12-25T15:26:00Z",
   "state": "arbeitet",
   "doing": "prüft den App-Rahmen mit #351 auf dieser Maschine",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -230,6 +230,38 @@
       "severity": "P1",
       "title": "catalog.list löst ohne Stufe eine Anfrage an den Nutzer aus",
       "owner": "umbau",
+      "state": "offen"
+    },
+    {
+      "id": "PLAN79-7",
+      "package": "main",
+      "severity": "P1",
+      "title": "Zwei Tickets prüfen persönliche Whiteboards verschieden, die einer Sandbox wären gesperrt",
+      "owner": "art-director",
+      "state": "offen"
+    },
+    {
+      "id": "PLAN79-8",
+      "package": "main",
+      "severity": "P1",
+      "title": "Agenten könnten persönliche Whiteboards über Sitzungen lesen, sobald sessions/82, 86, 88 gebaut sind",
+      "owner": "art-director",
+      "state": "offen"
+    },
+    {
+      "id": "PLAN79-9",
+      "package": "main",
+      "severity": "P1",
+      "title": "Git-Befehle könnten persönliche Whiteboards kopieren oder überschreiben, sobald git/15, 16, 18 gebaut sind",
+      "owner": "art-director",
+      "state": "offen"
+    },
+    {
+      "id": "PLAN79-10",
+      "package": "main",
+      "severity": "P1",
+      "title": "Agenten sähen Name und Pfad eines offenen persönlichen Whiteboards",
+      "owner": "art-director",
       "state": "offen"
     }
   ],
