@@ -275,7 +275,7 @@ Ein Prüfer und ein Gegenprüfer auf `d1272614b` (`pr-369/befunde-agent-oberflae
 
 **AGENT-10 ist weg, mergebar nach `pr-369/stand-m2`** (`pr-369/befunde-agent-einordnung`, drei Dokumente auf 2647a1036). Die zwei Einträge und das Ereignis von `minimapAgents` sind eingeordnet, agents-actors-and-personas/78 löst sie mit eigenem Kriterium auf, app-rahmen/132 nennt 78 jetzt im Kopf (damit auch der erste Teil von PLAN79-13). Kein Kriterium gelockert. Der Merge ist richtig: Es gilt die Fassung nach E266, die alte mit „samt ihren Worktrees“ ist nicht zurückgekommen, und `whiteboards/13` blieb Blocker. Ohne Konflikt mit `pr-369/einordnung-79`. 622 Regeltests grün.
 
-## Nachprüfung `pr-369/befunde-agent-alles` auf `0a9e345dfaebfc3bfd31c7ae0dfe64ed531103ec`, 25. Dezember 2026, 15:58 UTC
+## Nachprüfung `pr-369/befunde-agent-alles` auf `0a9e345dfaebfc3bfd31c7ae0dfe64ed531103ec`, 25. Dezember 2026, 15:47 UTC
 
 **Hält wegen AGENT-35 (P1).** Zwei Prüfer, alles Folgende nachgestellt.
 

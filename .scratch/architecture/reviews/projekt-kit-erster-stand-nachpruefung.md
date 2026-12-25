@@ -64,7 +64,7 @@ Ein Prüfer und ein Gegenprüfer auf `283eea90bf145a9c21f660b0ef91800106936a75` 
 
 Nicht geprüft: Windows, macOS, die Oberfläche in der App, echte Dateien aus bpmn.io oder Camunda.
 
-## Nachprüfung `pr-369/befunde-kit-alles` auf `ed5a44180d2c7902c6929ceb47e983708fc8f431`, 25. Dezember 2026, 15:58 UTC
+## Nachprüfung `pr-369/befunde-kit-alles` auf `ed5a44180d2c7902c6929ceb47e983708fc8f431`, 25. Dezember 2026, 15:47 UTC
 
 **Mergebar; vor dem Schnitt muss KIT-22 festgehalten sein.** KIT-13, 14, 16, 17 sind weg, KIT-15 teilweise, KIT-1 bis 12 und REL-16 bis 23 sind im Merge enthalten. Alle Leser enden an ihrer Grenze linear: Akte, Profil, ENVIRONMENT.md und Import unter 0,7 s, DESIGN.md mit 510.000 Zeichen höchstens rund 4 s. 3713 echte Markdown-Dateien ergeben alt und neu dasselbe, bis auf eine gewollte Ablehnung beim Umbenennen. 1037 Tests und 622 Regeltests grün, das Bündel passt zum Quelltext.
 

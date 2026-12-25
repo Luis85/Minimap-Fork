@@ -123,7 +123,7 @@ Drei Sichten je mit Gegenprüfer. FACTORY-1 bis 20 sind weg, FACTORY-11 nur halb
 
 Beim Merge gibt es genau einen Konflikt, in `packages/project-kit/kit.mjs.txt`: danach `npm run kit:build`. Nicht geprüft: Typecheck.
 
-## Nachprüfung `pr-369/leitstand` auf `fa59d2a02` und `326faafa779f262b7cfa7c2a14ee56b2ed4e77b1`, 25. Dezember 2026, 15:58 UTC
+## Nachprüfung `pr-369/leitstand` auf `fa59d2a02` und `326faafa779f262b7cfa7c2a14ee56b2ed4e77b1`, 25. Dezember 2026, 15:47 UTC
 
 **Hält wegen FACTORY-33 (P1, Rest von FACTORY-23).** Weg: FACTORY-21, 22, 24 (60.000 Zufallsbelegungen: kein offener P0 oder P1 geht verloren) und 25 bis 32. Echte Laufdateien rechnen alt und neu dasselbe, eingeschleustes HTML bleibt maskiert. `326faafa7` ändert nur `tsconfig.web.json`; alle 14 Testdateien prüft weiter die Node-Konfiguration. 613 Regeltests grün.
 
