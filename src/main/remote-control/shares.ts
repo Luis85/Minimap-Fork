@@ -19,6 +19,8 @@ export function remoteShares(
   /** `watching`: Solange die Freigabe läuft, fragt Minimap den Status der Sessions auch ohne Fenster ab. */
   type Slot = { share?: RemoteShare; watching?: Disposable | undefined }
   let slot: Slot | undefined
+  /** Die beendete Freigabe, deren Geräte entfernt, aber noch nicht aus der Datei sind: Über sie geht der erneute Versuch. */
+  let unforgotten: RemoteShare | undefined
   function stop() {
     const previous = slot
     slot = undefined
@@ -44,19 +46,35 @@ export function remoteShares(
         ...(control !== undefined && { control }),
         ...(starts !== undefined && { start: starts })
       }
-      await share.manage(device, Object.keys(rights).length ? rights : undefined)
+      try {
+        const unsaved = await share.manage(device, Object.keys(rights).length ? rights : undefined)
+        if (unsaved) return unsaved
+      } catch (error) {
+        // Ein Recht gilt erst, wenn es gespeichert ist; ein Entzug scheitert daran nicht.
+        if (!control && !starts) throw error
+        sources?.log.error('remote-control.devices.write', error)
+        return { reason: 'right-not-granted' } as const
+      }
     }
     if (invite) share.invite()
     return inspect()
+  }
+  async function forgetAll() {
+    const old = slot?.share ?? unforgotten
+    // Vor dem Beenden: So endet eine offene Einladung im Protokoll durch das Entfernen.
+    const forgetting = old?.forget()
+    stop()
+    const unsaved = await forgetting
+    unforgotten = unsaved && old
+    return unsaved ?? ({ reason: 'off' } as const)
   }
   async function change(settings: RemoteSettings) {
     const { enabled, forget, inspect: query, invite, device } = settings
     if (query) return inspect()
     if (device || invite) return manage(settings)
     if (!enabled) {
-      const old = slot?.share
+      if (forget) return forgetAll()
       stop()
-      if (forget) await old?.forget()
       return { reason: 'off' } as const
     }
     return start()

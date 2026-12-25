@@ -79,6 +79,8 @@ function isEmpty({ marker, emptyColumn }: PromptPattern, screen: TerminalScreen,
 function promptReader(pattern: PromptPattern) {
   const linesOf = (screen: TerminalScreen, name: string | undefined) =>
     inputLines(pattern, screen, (line) => isLineOf(pattern, line, name))
+  const startsWith = (text: string, starts: readonly string[]): boolean =>
+    starts.some((start) => text.trimStart().startsWith(start))
   return {
     /** Die Eingabe der Session mit diesem Namen ist leer. */
     showsEmptyPrompt: (screen: TerminalScreen, name: string | undefined): boolean =>
@@ -96,8 +98,10 @@ function promptReader(pattern: PromptPattern) {
       return !!lines && matches(lines.join(''), command)
     },
     /** Der Anbieter läse diesen Text als Befehl statt als Auftrag. */
-    readsAsCommand: (text: string): boolean =>
-      pattern.commandStarts.some((start) => text.trimStart().startsWith(start)),
+    readsAsCommand: (text: string): boolean => startsWith(text, pattern.commandStarts),
+    /** Wie `readsAsCommand`, für den Auftrag eines Workflows (`workflowStarts`). */
+    refusesWorkflow: (text: string): boolean =>
+      startsWith(text, pattern.commandStarts) && !startsWith(text, pattern.workflowStarts ?? []),
     /** Die Session hängt im Terminal der App und ist frei. */
     isFree: (listed: ListedNow | undefined): listed is ListedNow =>
       listed?.status === 'free' && listed.location === pattern.listedAs
@@ -106,7 +110,7 @@ function promptReader(pattern: PromptPattern) {
 export type PromptReader = ReturnType<typeof promptReader>
 
 /** Die Eingabe von Claude Code. */
-export const claudeReader = promptReader(claudePrompt)
+const claudeReader = promptReader(claudePrompt)
 export const { showsEmptyPrompt, showsEmptyInput, holdsCommand } = claudeReader
 
 /**

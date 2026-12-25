@@ -1,9 +1,21 @@
-import github2 from '@fixtures/pull-requests/fassung-2-github.md?raw'
-import lokal2 from '@fixtures/pull-requests/fassung-2-lokal.md?raw'
-import github3 from '@fixtures/pull-requests/fassung-3-github.md?raw'
-import lokal3 from '@fixtures/pull-requests/fassung-3-lokal.md?raw'
 import { parseRecord } from '@src/shared/pull-request-record'
 import { describe, expect, it } from 'vitest'
+
+const fixtures = import.meta.glob<string>('@fixtures/pull-requests/fassung-*.md', {
+  query: '?raw',
+  import: 'default',
+  eager: true
+})
+/** Der Text der Akte `name`; fehlt sie, scheitert der Test hier statt an einem leeren Text. */
+function fixture(name: string): string {
+  const text = Object.entries(fixtures).find(([path]) => path.endsWith(`/${name}.md`))?.[1]
+  if (text === undefined) throw new Error(`Fixture fehlt: ${name}`)
+  return text
+}
+const github2 = fixture('fassung-2-github')
+const lokal2 = fixture('fassung-2-lokal')
+const github3 = fixture('fassung-3-github')
+const lokal3 = fixture('fassung-3-lokal')
 
 describe('Akte eines Pull Requests aus dem Text (fixtures/pull-requests)', () => {
   it('liest Fassung 2 ohne GitHub und nimmt den Besitzer als Zuweisung', () => {

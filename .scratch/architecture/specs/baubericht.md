@@ -23,20 +23,73 @@ Zahl der CI-Läufe: 2 (je einer pro Prüfstand, Stand von `main` und Doku).
 
 | Paket | Tickets | Review |
 | --- | --- | --- |
-| Projekt ohne Minimap abfragen, erster nutzbarer Stand | geteilte-domaene/15, 10 | ein P1, sechs P2; behoben, Nachprüfung läuft |
-| Projekt-Kit vollständig, die Leser | geteilte-domaene/12, 13, 14 | drei P1, zwei P2 bestätigt; Behebung in der dritten Sitzung |
-| Sichere Türen | mcp-server/18, agenten-zugriff/58, kosten/23 | zwei P1, vier P2 bestätigt; Behebung in der dritten Sitzung |
+| Projekt ohne Minimap abfragen, erster nutzbarer Stand | geteilte-domaene/15, 10 | ein P1, sechs P2; behoben und nachgeprüft, ein neuer P2 (KIT-N1) |
+| Projekt-Kit vollständig, die Leser | geteilte-domaene/12, 13, 14, 16 | drei P1, zwei P2 bestätigt; Behebung in der dritten Sitzung |
+| Projekt-Kit vollständig, die Befehle | geteilte-domaene/17 | vier P1, drei P2 bestätigt; zwei P1 erledigt die Behebung zu SPUR, eines die gemeinsame der YAML-Leser, KIT-1 ist eigenständig |
+| Sichere Türen | mcp-server/18, agenten-zugriff/58, kosten/23 | zwei P1, vier P2; behoben und gemergt, ein neuer P2 (KOPPLUNG-N1) |
 | Rahmen: Regel und Liste | oberflaechen-architektur/16 | drei P1, vier P2 bestätigt; Behebung in der zweiten Sitzung |
 | Rahmen-Module mit einer Aufgabe | oberflaechen-architektur/04, 03 | sechs P2; Behebung in der zweiten Sitzung |
 | Ansage, Ladezustand und Fokus der Dialoge | oberflaechen-architektur/73, 75, 74 | zwei P2; Behebung in der zweiten Sitzung |
 | Der mitgelieferte Agent antwortet im Composer | agents-actors-and-personas/71, agenten-zugriff/22 | an die vierte Sitzung übergeben |
-| Auftrag in jedes Terminal, Kern abgesichert | sessions/94, erweiterungen/63 (agenten-zugriff/37 in Bau) | an die vierte Sitzung übergeben |
+| Auftrag in jedes Terminal, Kern abgesichert | sessions/94, erweiterungen/63, agenten-zugriff/37 | an die vierte Sitzung übergeben |
 
 - **Zweite Sitzung:** Seit dem 25. Dezember baut ein zweiter Orchestrator den Rahmen (17, 18, 19, 20, 07), auf Wunsch des Nutzers. Diese Sitzung führt zusammen und schreibt den Bericht.
 - **Dritte Sitzung:** Seit dem 25. Dezember behebt ein dritter Orchestrator die bestätigten Befunde der Reviews, mit bis zu drei Schreibern zusätzlich zu den sechs des Bauauftrags (Nutzer). Befunde je Paket: `.scratch/architecture/reviews/`.
 - **Vierte Sitzung:** Seit dem 25. Dezember prüft ein vierter Orchestrator alle Pakete, fährt die lokalen Prüfungen und erbringt die Belege. Diese Sitzung baut und führt zusammen.
 - **Entschieden vom Nutzer während des Baus:** E246 (Sprache des Projekt-Kits); die vier Fragen aus oberflaechen-architektur/16 (Entscheidung 78 im Plan des Rahmens).
-- **Lokale Prüfungen auf `e918549b2`:** Typprüfung „Hauptprozess und Skripte der Tests“ rot (TYPEN-1: drei neue Testdateien, geteilte-domaene/12 und das E2E-Gerüst); Behebung in der dritten Sitzung, hält bis dahin jeden Push des Umbaus. Seitdem prüft jeder Schreiber vor der Abgabe die Typen.
+- **Typprüfung:** TYPEN-1 (drei neue Testdateien) und TYPEN-2 (der Einstieg des Kits zog Browser-Typen in die Prüfung der Skripte, 52 Fehler) sind behoben; `tsconfig.node.json` und `tsconfig.scripts.json` sind grün. Seitdem prüft jeder Schreiber vor der Abgabe die Typen.
 - **Rahmen, Stand der zweiten Sitzung (`ae74ef905`):** Entscheidung 79 des Nutzers (`sandbox`, `app-commands`, `recent-items`, `use-recent-opens` sind Rahmen). Ausgangslisten 357 Importe und 13 Fachdateien. Paket „Rahmen 1“ geprüft: ein P1 (Deckel im Regeltest), sieben P2; Behebung in der dritten Sitzung.
 - **Grenzen dieser VM:** kein IPv6 (echte Fälle mit `::1` zu mcp-server/18 stehen aus); Git 2.43, die App verlangt 2.45: ein Test in `tests/unit/main/pull-requests/service.test.ts` ist darum hier rot, auch ohne die Änderung.
+- **E2E als root, nur diese VM (auf `main` genauso rot):** `eigene-komponente-beantworten:104`, weil Electron als MCP-Server ohne `--no-sandbox` als root abbricht; mit `ELECTRON_DISABLE_SANDBOX=1` in der Umgebung des Laufs grün. `dateien-loeschen:132`, `ticket-anlegen:79` und `ticket-weiterschieben:103` sperren einen Ordner mit `chmod`, was root nicht aufhält; hier zählt die CI.
 - **Fragen und Folgearbeit, nichts davon hält etwas auf:** Soll `scripts/lib/pr-record.mjs` auf den Parser der App umziehen (geteilte-domaene/12)? Aus dem Studio geöffnete Dialoge verlieren den Fokus weiter, und 81 Angaben `return-focus` sind überflüssig (oberflaechen-architektur/74).
+- **sessions/94, Kriterium 2 offen:** Es fehlen je drei Bildschirme von Codex und Gemini (leer, mit Text, laufender Zug), aufgenommen auf einem Rechner mit angemeldeten CLIs (`scripts/fixtures/record-prompt-screen.mjs`). Bis dahin tippt Minimap dort keine Aufträge.
+- **Nebenfragen:** Workflows sperren Aufträge mit `!` und `/`, Remote Control auch `#`; unverändert gelassen, weil sonst jeder Auftrag mit einer Markdown-Überschrift ausfiele. ADR `0033` (Zeile 37) widerspricht der Freigabe je Lauf aus ADR `0040`; ein Verweis fehlt.
+- **Skill `implement-large-pr`:** auf Wunsch des Nutzers angelegt; er macht diese Arbeitsweise wiederholbar und gehört zu keinem Ticket des Umbaus.
+- **Push je Paket:** Auf den Prüfstand geht der letzte Merge-Commit, bis zu dem die Review-Sitzung jedes Paket freigegeben hat, nicht die Spitze.
+- **Fünfte Sitzung, Release Readiness (Nutzer, 25. Dezember):** Ein Paket geht erst ins Hauptprojekt, wenn Produkt, UX und Architektur es für denselben Commit freigeben. Nur diese Sitzung pusht auf #369 und #357 im Hauptprojekt. Bereit setzen und mergen bleiben beim Nutzer.
+- **Entschieden vom Nutzer:** E247 bis E251 (Big-Brain, Ansicht ohne MCP-Server, Ziel von `inboxBundling`, Umgebung des Agenten, Weitergabe von Prüfnotizen).
+- **Tore, 25. Dezember, 11:08 UTC:** #351 und #333 sind offen, beide ohne Konflikt mit `main`. `main` hat seit dem Vorflug nichts Neues.
+- **Rahmen, M1 gebaut (`pr-357/stand` `938fd3e47`):** 03, 04, 07, 16 bis 20, 73 bis 75. Paket 2 (19, 20) ohne P0 und P1; Paket 1 hält ein P1 zum Deckel der Listen, Paket 3 (18, Nacharbeit zu 03 und 74) wartet auf sein Review. Weiter geht es erst mit #351 und den Tickets 12 bis 15.
+- **agenten-zugriff/37:** Review ohne P0 und P1. Kriterium 4 braucht die Dauer aus dem ersten Lauf auf dem Prüfstand. Bekannte Grenze der Regel: Sie meldet den Import von `electron` selbst, nicht den eines Moduls, das `app` weiterexportiert (Wortlaut von E15).
+- **Git-Tests:** Die vier in dieser VM roten Dateien laufen mit Git 2.56 auf `main` und auf `26a9b9a3f` grün (vierte Sitzung).
+- **Alle 17 Tickets des Umbaus in M1 sind gebaut** (Stand vom 25. Dezember). Es fehlen die Behebungen zum mitgelieferten Agenten, zu sessions/94 und zu den Lesern des Kits, danach die Prüfungen je Paket, der Lauf der CI und die Belege.
+- **Entschieden zu KIT-1 (Haupt-Orchestrator, aus Kriterium 1 von geteilte-domaene/17):** Der Parser der Akten meldet Fehler im YAML mit. Das Kit führt eine solche Akte unter `problems` als `invalid-frontmatter`; die App nimmt weiter, was sich lesen ließ.
+- **Folgefrage aus der Kopplung:** Scheitert das Speichern beim Erteilen eines Rechts, sagt der Dialog weiter „Remote Control ist nicht verfügbar.“; agenten-zugriff/59 ändert dieselbe Stelle.
+
+- **SPUR-1 bis 3, KIT-3, KIT-4 gemergt (`de3d09fc5`):** `spur` liest präparierte Tickets in linearer Zeit; Bereiche über 1000 Kennungen je Ticket oder rückwärts sind die Lücke `bereich`. Die Nachprüfung steht aus. Offene Frage: Soll auch das Board einen Beleg mit stehen gebliebenem Platzhalter nicht zählen?
+- **Skill (Nutzer, 25. Dezember):** Er heißt künftig `factory`, die ausführende Sitzung Art-Director, jede Untersitzung ist der Orchestrator eines Fachbereichs. Gedacht nur für größere Vorhaben, nicht für einzelne Tickets.
+
+- **Übertrag ins Hauptprojekt (Nutzer, 25. Dezember):** Aus der Cloud gibt es keinen Zugriff. Die Release-Sitzung legt je freigegebenem Stand ein Übergabepaket im Fork ab: Branch `pr-<n>/freigegeben`, dazu auf `pr-369/release` Anleitung mit Prompt, fertige Beschreibung und die Liste der Prüfungen, die nur lokal gehen. Eine lokale Sitzung pusht danach.
+- **TERMINAL-1 bis 5 (`3f5019993`), KERN-N1 und N2 (`a7224967b`) gemergt:** 3042 von 3043 Tests der berührten Ordner grün, einer rot, weil dieser VM `ssh-keygen` fehlt. Nachprüfung steht aus. Folgeticket: sessions/96 (falsche Session im selben Terminal). `quality:static` meldet noch 9 Befunde, alle bei der Improvement-Sitzung.
+
+- **E2E, voller Lauf `--affected` auf `1780e4b0a`:** 247 von 254 grün. Sechs der sieben roten Fälle kommen vom root-Konto (Gegenprobe ohne `CAP_DAC_OVERRIDE` und mit `ELECTRON_DISABLE_SANDBOX=1`: alle 16 Fälle dieser Dateien grün); `erweiterungen-vertrauen:61` wackelt auch auf `main`. Aufruf hier: `ELECTRON_DISABLE_SANDBOX=1 setpriv --bounding-set -dac_override,-dac_read_search --inh-caps -dac_override,-dac_read_search node tests/e2e/run.mjs …`
+- **#333 und #378 liegen in `main`** (Autopiloten, Ollama): Der Abgleich hat 23 Konflikte und läuft als eigenes Paket. #333 öffnet ein Tor für M3.
+- **Leitstand:** `node .claude/skills/factory/leitstand.mjs .scratch/architecture/factory/lauf.json` rechnet den Stand; die Seite dazu ist ein privates Artefakt.
+
+- **Vorabprüfung der Release-Sitzung (15 Prüfer, Stand `683a70344`):** kein Paket frei. Neu gefunden: REL-3 (P0, mit angemeldetem Claude scheitert jede Nachricht an den mitgelieferten Agenten) und REL-4 (P1, kein Stand im Chat); beide baut die Umbau-Sitzung. AGENT-6 gilt wegen E250 als P1. Übersicht: `release-uebersicht.md` auf `pr-369/release`.
+- **ADR `0033`:** Der oben genannte Widerspruch ist laut Release-Sitzung überholt (REL-37).
+
+- **Entschieden vom Nutzer:** E252 bis E255 (Ordner des Agenten außerhalb von Git, Anbieter statt „Big-Brain“, Hinweis des Kits nur in `hilfe` und `stand`, sessions/94 ohne Aufnahmen übertragen).
+- **Früher Lauf auf dem Prüfstand (Nutzer, 25. Dezember):** wo nötig auch mit offenen Befunden. Das weicht vom Bauauftrag ab („Ein Paket“, Schritt 5). Haken und Übertrag warten weiter auf null P0 und P1.
+- **#351 liegt in `main`** (`50b7e5796`, 12:05 UTC). Damit ist das Tor für M2 im Umbau und die nächste Stufe des Rahmens offen.
+
+- **Rahmen M1 grün:** `Entwurf grün` auf Prüfstand #3 für `f7e1724df`, Lauf [51783498278](https://github.com/Luis85/Minimap-Fork/actions/runs/51783498278), nur Linux: 34 504 Unit-Tests, E2E 254 von 254. Tickets 03, 04, 07, 16 bis 20, 73 und 75 in der Prüfspalte, 74 folgt. Belege: 356 Importe des Rahmens auf den Listen (R-A1, Ratsche), Klassen (R-A13), Listen der Rahmen-Stores (R-A17, Teil von M1), keine geänderte `expect`-Zeile (R-A21). Offen: macOS, Windows, Abdeckung; `frame/studio-layout.ts` hat noch kein Ticket. Das ist noch keine Freigabe der Release-Sitzung.
+
+### Was der Skill unterwegs gelernt hat
+
+| Anlass | Änderung in `implement-large-pr` |
+| --- | --- |
+| Push ins Hauptprojekt gab 403, Lesen ging | Vorflug verlangt einen echten Push |
+| Schreiber konnten nicht in ihren Worktree wechseln | Schreiber arbeiten im eigenen isolierten Worktree, ohne `EnterWorktree` |
+| Prüfung hielt den nächsten Schreiber auf | Bauen und Review sind eigene Läufe |
+| 58 Typfehler und 22 Befunde der statischen Prüfung erst im Review entdeckt | Schreiber fahren `tsc` und `quality:static` vor der Abgabe |
+| Vier Mal Leser fremder Dateien mit überlinearer Laufzeit | eigene Zeile in den Regeln für Schreiber und Prüfer |
+| SPUR fast doppelt gebaut | Vor dem Beginn sagen, wer ein Bündel nimmt |
+| `stand` läuft dem Review immer voraus | Gepusht wird der letzte freigegebene Merge-Commit |
+| SPUR und KERN in zwei Sitzungen begonnen (Rückmeldung Improvement) | Eine Belegungsliste, geschrieben nur von der Review-Sitzung, die jeden Befund gleich zuteilt |
+| Befunde ließen mehrere Wege offen (Rückmeldung Improvement) | Die Entscheidung steht im Befund, bevor er zugeteilt wird |
+| Automatische Folgerunden hätten das Schreiberlimit gesprengt | Funde des zweiten Blicks gehen in den Eingang zurück |
+| `vue-tsc` brach nach dem Zusammenführen am Speicher ab | Reicht der Speicher nicht, belegt es die CI des Prüfstands |
+| Befunde liefen durch drei Sitzungen, bevor ein Besitzer feststand (Rückmeldung Rahmen) | bestätigt die Belegungsliste |
+| Der Bauende prüfte seine Befunde noch einmal, obwohl das Review es schon tat (Rückmeldung Rahmen) | im neuen Skill `factory` entfällt diese Prüfung |
+| Kein Zugriff aufs Hauptprojekt | im neuen Skill endet die Freigabe wahlweise in einem Übergabepaket |

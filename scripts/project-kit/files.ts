@@ -20,7 +20,14 @@ export const problemWords = {
   'too-large': 'ist zu groß',
   'not-text': 'ist kein Text in UTF-8',
   invalid: 'ist nicht gültig',
+  'invalid-frontmatter': 'hat keinen gültigen Kopf',
+  'invalid-fields': 'hat ungültige Felder',
+  'id-mismatch': 'heißt nicht wie die Kennung darin',
+  xml: 'ist kein lesbares XML',
+  unsupported: 'enthält Elemente, die Minimap nicht kennt',
+  integrity: 'passt nicht zur veröffentlichten Fassung im Namen',
   version: 'hat eine unbekannte Fassung',
+  'unsupported-version': 'hat eine unbekannte Fassung',
   unreadable: 'lässt sich nicht öffnen'
 } as const
 

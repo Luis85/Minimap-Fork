@@ -15,6 +15,7 @@
     // Skripte laufen direkt mit node, von Hand oder aus package.json.
     // Nur die Ordner nach Aufgabe, nicht scripts/lib: Dessen Dateien erreichen die Skripte über Importe.
     "scripts/package/*.mjs",
+    "scripts/package/project-kit-entry.ts",
     "scripts/measure/*.mjs",
     "scripts/quality/*.mjs",
     "scripts/install/*.mjs",
@@ -41,6 +42,9 @@
     "tests/e2e/build/main*.ts",
     "tests/e2e/fixtures/*.cjs",
     "tests/fake-claude/claude.cjs",
+    // Der Lauf `kern` (agenten-zugriff/37): start.mjs gibt diese Datei dem Kindprozess mit --import; sie lädt den Ersatz.
+    "tests/node-core/register.mjs",
+    "tests/node-core/electron-stub.mjs",
     // Eigener Electron-Einstieg und das Programm für Prozessbäume mit echtem ConPTY.
     "tests/pty/windows-main.ts",
     "tests/pty/windows-tree.cjs",

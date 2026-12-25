@@ -51,6 +51,7 @@
     "test:shard": "vitest run --passWithNoTests --coverage --reporter=default --reporter=blob --shard",
     "test:merge": "vitest run --passWithNoTests --coverage --merge-reports",
     "test:watch": "vitest --project node --project node-io --project dom --project renderer-node --project ssr --project clickdummy",
+    "test:kern": "node tests/node-core/run.mjs",
     "test:pty": "vitest run -c vitest.pty.config.ts",
     "native:job-object": "node scripts/native/build-job-object.mjs",
     "quality": "node scripts/quality/quality.mjs",

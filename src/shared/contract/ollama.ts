@@ -18,6 +18,7 @@ const model = v.object({
   size: v.number(),
   tools: v.boolean(),
   thinking: v.boolean(),
+  thinksAlways: v.optional(v.literal(true)),
   contextLength: v.nullable(v.number()),
   cloud: v.optional(v.literal(true))
 })

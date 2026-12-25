@@ -152,6 +152,7 @@ export function composeMinimapAgents(sources: MinimapAgentsSources): MinimapAgen
   ]
   return {
     overview: (environment) => runtime.overview(environment),
+    stop: (environment, thought) => runtime.stop(environment, thought),
     onChange: (listener) => changes.on(listener),
     dispose() {
       for (const one of held) one.dispose()

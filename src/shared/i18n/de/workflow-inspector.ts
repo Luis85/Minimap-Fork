@@ -53,6 +53,8 @@ export const workflowInspector = {
   reuseCancel: 'Abbrechen',
   reuseConfirm: 'Einmal senden',
   sessionName: 'Name oder Session-ID',
+  /** Hinter einer gesperrten Session in der Auswahl. */
+  sessionUnsupported: 'Eingabe im Terminal nicht erkannt',
   provider: 'Anbieter',
   model: 'Modell',
   effort: 'Aufwand',
@@ -86,6 +88,35 @@ export const workflowInspector = {
     artifact: 'Artefakt',
     command: 'Befehlsresultat',
     ticket: 'Ticketzustand'
+  },
+  /** Geprüfte Bedingungen am Pull Request (workflows/73); `words` sind die kurzen Worte im Dialog der Autopiloten. */
+  facts: {
+    title: 'Geprüfte Bedingungen',
+    pull: 'Pull Request',
+    choose: 'Wählen',
+    minutes: 'Frist in Minuten',
+    condition: 'Bedingung',
+    add: 'Bedingung hinzufügen',
+    remove: 'Bedingung entfernen',
+    kinds: {
+      'checks-passed': 'CI grün',
+      draft: 'Entwurfsstatus',
+      label: 'Label gesetzt',
+      review: 'Review abgegeben',
+      opened: 'Neuer Pull Request'
+    },
+    label: 'Label',
+    verdict: 'Urteil',
+    state: 'Status',
+    branch: 'Branch',
+    states: { draft: 'Entwurf', ready: 'Kein Entwurf' },
+    verdicts: { approved: 'genehmigt', changes: 'Änderungen verlangt' },
+    words: {
+      checks: 'CI grün',
+      label: (name: string, fresh: boolean) => `Label „${name}“${fresh ? ' neu gesetzt' : ''}`,
+      review: (verdict: string) => `Review: ${verdict}`,
+      opened: (branch: string, draft: boolean) => `Neuer Pull Request${draft ? ' als Entwurf' : ''} von ${branch}`
+    }
   },
   calledWorkflow: 'Workflow-ID',
   version: 'Veröffentlichte Version',

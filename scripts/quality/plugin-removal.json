@@ -670,6 +670,15 @@
       "src/main/ipc/plugins/pull-requests/**",
       "src/renderer/src/plugins/pull-requests/**",
       "tests/unit/main/ipc/plugins/pull-requests.test.ts",
+      "tests/unit/main/ipc/plugins/pull-requests/**",
+      "tests/unit/main/app/pull-request-autopilot/**",
+      "src/shared/i18n/de/pull-request-autopilots.ts",
+      "src/shared/i18n/en/pull-request-autopilots.ts",
+      "tests/unit/renderer/src/components/pull-requests/PrStack.test.ts",
+      "tests/unit/renderer/src/components/workflows/autopilots/AutopilotGithub.test.ts",
+      "tests/unit/renderer/src/components/workflows/autopilots/AutopilotPulls.test.ts",
+      "tests/unit/renderer/src/plugins/pull-requests/**",
+      "tests/unit/shared/plugins/pull-requests/**",
       "tests/unit/main/ipc/plugins/pull-request-view.test.ts",
       "tests/web/plugins/pull-requests.ts"
     ]

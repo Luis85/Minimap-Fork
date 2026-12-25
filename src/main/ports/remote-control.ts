@@ -8,10 +8,18 @@ import type {
   RemoteRow,
   RemoteStart,
   RemoteStarted,
+  RemoteUnsaved,
   RemoteView
 } from '../../shared/remote'
 import type { Logger } from './logger'
 import type { RemotePullAnswer, RemotePullList, RemotePullSessions } from '../../shared/remote/pulls'
+
+/**
+ * Vorgang der Fehlversuche, die keine Einladung beenden und deren Menge offen ist: bei offener Einladung ohne Code oder
+ * bei zu vielen Geräten, und jeder ohne offene Einladung (je Absender gedrosselt, aber für beliebig viele Absender). Das
+ * Protokoll führt sie in einer eigenen Datei: Eine Flut verdrängte sonst alle übrigen Zeilen (agenten-zugriff/58).
+ */
+export const UNLIMITED_ATTEMPT = 'remote-control.pairing.unlimited'
 
 /** Neue Sessions vom Handy (remote-control/10). Das Recht dazu prüft der Server je Gerät, alles andere der Hauptprozess. */
 export interface RemoteStarts {
@@ -54,14 +62,15 @@ export interface RemoteShare {
   remembered(): boolean
   details(): RemoteDetails
   invite(): void
-  /** Ändert die genannten Rechte; ohne `rights` entfernt es das Gerät. */
-  manage(id: string, rights?: Partial<RemoteRights>): Promise<void>
-  forget(): Promise<void>
+  /** Ändert die genannten Rechte; ohne `rights` entfernt es das Gerät. Ein Entzug gilt mit dem Aufruf, auch ungespeichert. */
+  manage(id: string, rights?: Partial<RemoteRights>): Promise<RemoteUnsaved | undefined>
+  /** Entfernt alle Geräte; geht auch nach `dispose` und noch einmal, wenn es sich nicht speichern ließ. */
+  forget(): Promise<RemoteUnsaved | undefined>
   dispose(): void
 }
 
 /**
- * Beginnt die Freigabe. `log` nennt Fehlversuche beim Koppeln mit der Adresse des Absenders, nie mit dem Code.
+ * Beginnt die Freigabe. `log` nennt Fehlversuche beim Koppeln und das Ende jeder Einladung, nie den Code.
  * `unbuilt`: Die Handyseite fehlt in dieser Installation.
  */
 export type RemoteControl = (

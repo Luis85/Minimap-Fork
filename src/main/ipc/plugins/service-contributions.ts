@@ -2,14 +2,25 @@
  * Die Beiträge der Interaktionsseiten und der Inbox an den Kern (agent-driven-interactions), vor und nach dem Start
  * ihrer Erweiterung (erweiterungen/19, Regel in `./core-activation.ts`): Was nur fragt (`switchOffWork`, `isGuest`),
  * liest nur eine gestartete Erweiterung und bleibt sonst neutral; ohne Start gibt es weder Arbeit noch Gäste. Wer einen
- * Dienst braucht (`interactionLaunch`, `interactionSessions`, `workflowDecisions`, `handoverInbox`, `agentChats`) ein Warten
- * meldet (`decisionWaits`: die Inbox merkt es für ihren Autopilot-Lauf) oder fragt (`askAutopilotQuestion`), startet sie; startet sie nicht
+ * Dienst braucht (`interactionLaunch`, `interactionSessions`, `workflowDecisions`, `pullRequestFacts`,
+ * `pullRequestClaims`, `autopilotTemplates`, `handoverInbox`, `agentChats`, `ecsModel`), ein Warten meldet
+ * (`decisionWaits`: die Inbox merkt es für ihren Autopilot-Lauf) oder fragt (`askAutopilotQuestion`), startet sie;
+ * startet sie nicht
  * (abgeschaltet), fehlt der Dienst wie ohne die Erweiterung.
  */
 import type { Contributes } from './core-activation'
 import type { MainContributions } from './contributions'
 
-type ServiceKey = 'handoverInbox' | 'agentChats' | 'workflowDecisions' | 'interactionSessions'
+const SERVICES = [
+  'handoverInbox',
+  'agentChats',
+  'ecsModel',
+  'workflowDecisions',
+  'pullRequestFacts',
+  'pullRequestClaims',
+  'autopilotTemplates',
+  'interactionSessions'
+] as const
 
 export function serviceContributions<O>(
   contributes: Contributes<O>,
@@ -27,12 +38,7 @@ export function serviceContributions<O>(
   if (askAutopilotQuestion)
     facade.askAutopilotQuestion = (root, ask) =>
       withOwn(activate(), (own) => askAutopilotQuestion(own, root, ask), Promise.resolve('unavailable' as const))
-  for (const key of [
-    'handoverInbox',
-    'agentChats',
-    'workflowDecisions',
-    'interactionSessions'
-  ] as const satisfies ServiceKey[]) {
+  for (const key of SERVICES) {
     const service = contributes[key] as ((own: O) => MainContributions[typeof key]) | undefined
     if (!service) continue
     // Gelesen erst, wenn der Kern den Dienst braucht: Der Behälter fragt `one.<key>` und startet so die Erweiterung.

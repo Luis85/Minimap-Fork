@@ -22,7 +22,7 @@ Der Unterschied: Auf #351 gibt es `interactions.opener` und `interactions.worktr
 
 **Regel für das Zählen (E209).** Die Zahlen gelten für die zwei genannten Stände, nicht für den Tag des Baus. Vor dem Bau von Schritt 10 wird die Liste gegen `main` neu gezählt (erweiterungen/63, erstes Kriterium). Jedes Bauticket vergleicht vor dem Bau seine Einträge mit der Liste auf `main`; ein Eintrag, der in den Tabellen von Abschnitt 1 kein Ziel hat, hält sein Ticket an, bis er eines hat. Das Glied `machine` aus Pull Request #333 bekommt sein Ziel, sobald #333 in `main` liegt; bis dahin steht es in keiner Zahl dieser Erhebung.
 
-**Nachgezählt gegen `main` (`bd8fa8bdc`, 25. Dezember 2026, erweiterungen/63).** Die Liste hat dort 123 Einträge, #351 und #333 fehlen noch. Die Zahlen je Ziel und je Erweiterung stimmen, bis auf einen neuen Eintrag aus #352: `inbox` `ports.inboxBundling` (kürzere Ruhefenster für den Testbuild, agent-inbox/55) steht in keiner Tabelle und hat kein Ziel. Er hält erweiterungen/71 an, bis er eines hat (E209). erweiterungen/63 streicht danach `git` `terminals` und `sessions` und trägt die neun Ports der Interaktionen ein (Ziel: eigener Port, Abschnitt 8): 130 Einträge.
+**Nachgezählt gegen `main` (`bd8fa8bdc`, 25. Dezember 2026, erweiterungen/63).** Die Liste hat dort 123 Einträge, #351 und #333 fehlen noch. Die Zahlen je Ziel und je Erweiterung stimmen, bis auf einen neuen Eintrag aus #352: `inbox` `ports.inboxBundling` (kürzere Ruhefenster für den Testbuild, agent-inbox/55) stand in keiner Tabelle und hatte kein Ziel. Der Nutzer hat es am 25. Dezember 2026 entschieden (E249): ein eigener Port wie `ports.inboxHost`; gebaut wird er mit erweiterungen/71 (Zeile unter „Stand nach #352“). erweiterungen/63 streicht danach `git` `terminals` und `sessions` und trägt die neun Ports der Interaktionen ein (Ziel: eigener Port, Abschnitt 8): 130 Einträge.
 
 **Zählweise.** Das Skript liest je Tabellenzeile Erweiterung, Glied, das Wort der Spalte „Ziel“ und aus „Wohin genau“ den ersten genannten Dienst. Es vergleicht die Paare aus Erweiterung und Glied mit den `member`-Einträgen der Liste: für diesen Branch mit der Datei im Worktree, für #351 mit `git show origin/feature/ein-server-minimap:tests/lint/core-glieder-erlaubt.ts`; in beiden Ständen fehlt kein Paar, keines ist zu viel, keines doppelt. Ein Eintrag zählt einmal, auch wenn er auf zwei Dienste oder zum Teil auf eine Operation fällt: Es zählt das Wort der Spalte „Ziel“ und beim Dienst der erstgenannte. Nennt die Zeile nur den Anfragekontext oder den Bereich der Erweiterung, zählt sie als „kein Dienst“.
 
@@ -323,6 +323,14 @@ Was #351 sonst an der Fläche der Erweiterungen ändert:
 - **`contributions` der Inbox** trägt auf #351 nur noch `workflowDecisions` (`inbox/index.ts:107` auf #351).
 - **Kennungen eigener Operationen:** Eine Operation, die eine Kern-Erweiterung beiträgt, beginnt auf #351 mit der Kennung der Erweiterung (`PluginOperation`, `src/shared/plugins/define.ts:255` auf #351); das ändert drei Kennungen in Abschnitt 9.
 - **`placesOf` im Kern:** `src/main/agent-api/environment-of.ts:67-84` auf #351; `src/main/interaction-mcp/launch.ts` und `session-tool.ts` gibt es dort nicht (Abschnitt 10).
+
+### Stand nach #352
+
+Pull Request #352 bringt einen Eintrag dazu. Er zählt in keiner Summe der Tabellen oben.
+
+| Erweiterung | Glied | Stand | Genutzte Methoden | Ziel | Wohin genau |
+| --- | --- | --- | --- | --- | --- |
+| inbox | `core.ports.inboxBundling` | neu | keine; der Wert (`BundlePolicy`) geht an die Zustellung (`inbox/index.ts:205`) und kürzt die Ruhefenster im Testbuild (agent-inbox/55) | eigener Port | eigener Port wie `ports.inboxHost` (E249); baut erweiterungen/71 |
 
 ## 3 · Der kleinste Satz Host-Dienste
 

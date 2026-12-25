@@ -22,6 +22,8 @@ export interface PromptPattern {
   below: RegExp
   /** Anfänge, mit denen der Anbieter die Eingabe als Befehl liest; ein automatischer Auftrag darf sie nicht haben. */
   commandStarts: readonly string[]
+  /** Welche davon ein Auftrag eines Workflows trotzdem haben darf. */
+  workflowStarts?: readonly string[]
   /** Der Ort, unter dem die Liste des Anbieters eine Session nennt, die im Terminal der App hängt. */
   listedAs: SessionLocation
 }
@@ -40,6 +42,8 @@ export const claudePrompt: PromptPattern = {
   session: { named: /^─* (.+) ─+$/, unnamed: /^─{10,}$/ },
   below: /^─{10,}$/,
   commandStarts: ['!', '/', '#'],
+  // Ein Auftrag beginnt oft mit einer Markdown-Überschrift.
+  workflowStarts: ['#'],
   listedAs: 'background'
 }
 

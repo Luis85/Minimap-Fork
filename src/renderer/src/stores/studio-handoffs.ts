@@ -42,6 +42,8 @@ export const useStudioHandoffsStore = defineStore('studio-handoffs', () => {
   const pending = ref(false)
   /** Warum das letzte Senden oder Zurückhalten nicht ging. */
   const problem = ref<HandoffReason>()
+  /** Der Auftrag, zu dem `problem` gehört. */
+  const problemOf = ref<string>()
 
   const prototype = computed(() => {
     const id = tabs.active?.chat ? undefined : tabs.active?.prototypeId
@@ -111,10 +113,15 @@ export const useStudioHandoffsStore = defineStore('studio-handoffs', () => {
   }
 
   /** Läuft schon eine Anfrage, geschieht nichts; gescheitert ist sie ein Grund, keine Ausnahme. */
-  async function run(request: () => Promise<HandoffResult>, what: string): Promise<HandoffResult | undefined> {
+  async function run(
+    id: string,
+    request: () => Promise<HandoffResult>,
+    what: string
+  ): Promise<HandoffResult | undefined> {
     if (pending.value) return undefined
     pending.value = true
     problem.value = undefined
+    problemOf.value = id
     try {
       const result = await request()
       if ('reason' in result) problem.value = result.reason
@@ -135,6 +142,7 @@ export const useStudioHandoffsStore = defineStore('studio-handoffs', () => {
     if (!open || !target || !prototype.value || !instruction || tooMany.value || !items.value.length) return
     const resume = action.value === 'resume'
     const result = await run(
+      open.id,
       () =>
         api.studioHandoffs.send({
           id: open.id,
@@ -157,9 +165,9 @@ export const useStudioHandoffsStore = defineStore('studio-handoffs', () => {
     await deliver(id)
   }
 
-  const deliver = (id: string) => run(() => api.studioHandoffs.deliver({ id }), 'Auftrag senden')
-  const hold = (id: string) => run(() => api.studioHandoffs.hold({ id }), 'Auftrag zurückhalten')
-  const discard = (id: string) => run(() => api.studioHandoffs.discard({ id }), 'Auftrag verwerfen')
+  const deliver = (id: string) => run(id, () => api.studioHandoffs.deliver({ id }), 'Auftrag senden')
+  const hold = (id: string) => run(id, () => api.studioHandoffs.hold({ id }), 'Auftrag zurückhalten')
+  const discard = (id: string) => run(id, () => api.studioHandoffs.discard({ id }), 'Auftrag verwerfen')
 
   const follow = followOnce(() => {
     snapshot.value = emptyHandoffs()
@@ -173,6 +181,7 @@ export const useStudioHandoffsStore = defineStore('studio-handoffs', () => {
     preview,
     pending,
     problem,
+    problemOf,
     prototype,
     session,
     items,

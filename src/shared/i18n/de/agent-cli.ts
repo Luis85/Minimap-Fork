@@ -5,10 +5,10 @@
 import type { AgentCatalogReason } from '../../agent-api/catalog'
 
 /**
- * Die Gründe der CLI: die des Katalogs, `out-failed` (das Bild ließ sich nicht schreiben) und die Gründe der Klassen
- * „nicht da“ und „Konflikt“, die erst Operationen späterer Anwendungsfälle geben (`not-found`, `revision-changed`).
+ * Die Gründe der CLI: die des Katalogs, `out-failed` (das Bild ließ sich nicht schreiben) und der Grund der Klasse
+ * „nicht da“, den erst Operationen späterer Anwendungsfälle geben (`not-found`).
  */
-type AgentCliReason = AgentCatalogReason | 'out-failed' | 'not-found' | 'revision-changed'
+type AgentCliReason = AgentCatalogReason | 'out-failed' | 'not-found'
 
 /**
  * Je Grund ein Wort: die allgemeinen (`AGENT_API_REASONS`) und die der Operationen. Die Schlüssel sind geschlossen,
@@ -34,6 +34,26 @@ const reasons: Readonly<Record<AgentCliReason, string>> = {
   'not-found': 'nicht gefunden',
   'capture-failed': 'Aufnahme fehlgeschlagen',
   'revision-changed': 'Konflikt',
+  unavailable: 'nicht verfügbar',
+  'model-invalid': 'Modell nicht lesbar',
+  'incompatible-version': 'Fassung passt nicht',
+  'model-full': 'Modell voll',
+  'record-mismatch': 'Aufzeichnung weicht ab',
+  'unknown-source': 'Quelle unbekannt',
+  'unknown-event': 'Ereignis unbekannt',
+  'invalid-filter': 'Filter ungültig',
+  'invalid-inputs': 'Zuordnung ungültig',
+  'missing-inputs': 'Eingabe fehlt',
+  'invalid-pull-options': 'Angabe passt nicht zum Ereignis',
+  'invalid-workflow': 'Workflow ungültig',
+  'not-unattended': 'startet nicht unbeaufsichtigt',
+  'could-loop': 'könnte sich selbst auslösen',
+  sensitive: 'enthält ein Geheimnis',
+  'invalid-name': 'Name nicht möglich',
+  'name-taken': 'Name schon vergeben',
+  'too-many-proposals': 'zu viele Vorschläge',
+  'proposal-too-large': 'Vorschlag zu groß',
+  'not-own': 'fremder Vorschlag',
   'out-failed': 'Bild nicht geschrieben'
 }
 

@@ -5,6 +5,8 @@
  *
  * - **Belegt:** Gelesen wird aus dem Abgleich des Koordinators (`inspectCurrent`); nur eine Nachricht mit der Herkunft
  *   `verified` hat eine Quittung dieses Rechners. Eine Datei, die nur `human:owner` als Absender nennt, hat keine.
+ * - **Jede:** Der Agent bekommt auch eine schlichte Nachricht. Ob der Mensch eine Antwort erwartet (`expectsResponse`),
+ *   steht unverändert in ihr und entscheidet nur, ob Profile des Projekts starten.
  * - **Einmal:** Eine Nachricht, auf die der Agent im Chat schon geantwortet hat, ist nicht mehr offen, auch wenn sein
  *   Journal fehlt. Die Antwort trägt einen festen Schlüssel; der Schreiber der Inbox legt sie kein zweites Mal an.
  */

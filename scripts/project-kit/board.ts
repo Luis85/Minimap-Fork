@@ -27,7 +27,7 @@ export const DEFAULT_COLUMNS = {
 }
 
 /** Ein Bereich (im Code der App `Feature`). */
-export interface Area {
+interface Area {
   id: string
   title: string
   /** Eingestellt (`Status: sunset` in `spec.md`). */
@@ -152,14 +152,14 @@ export function notFound(board: Board, what: string, area?: string, hint = ''): 
 }
 
 /** Die Tickets eines Bereichs, ohne `area` alle; zu einem unbekannten Bereich die Antwort aus `notFound`. */
-export function ticketsIn(board: Board, area: string | undefined): Ticket[] | Answer | Misuse {
+function ticketsIn(board: Board, area: string | undefined): Ticket[] | Answer | Misuse {
   if (area === undefined) return board.tickets
   if (!board.areas.some(({ id }) => id === area)) return notFound(board, `den Bereich „${area}“`, area)
   return board.tickets.filter(({ feature }) => feature === area)
 }
 
 /** Ein offener Blocker, wie die Befehle ihn ausgeben. */
-export interface BlockerInfo {
+interface BlockerInfo {
   /** `<bereich>/<nummer>`. */
   id: string
   /** Es gibt kein Ticket mit dieser Nummer. */
@@ -208,6 +208,31 @@ export const cardsOf = (tickets: readonly Ticket[], board: Board): Card[] =>
         ? []
         : openBlockers(ticket, board.tickets, []).map((blocker) => blockerInfo(blocker, board))
   }))
+
+/** Liest das Board und gibt `answer` die Karten eines Bereichs, ohne `area` alle; zu einem unbekannten Bereich `notFound`. */
+export function withCards(
+  files: ProjectFiles,
+  area: string | undefined,
+  answer: (board: Board, cards: Card[]) => Answer | Misuse
+): Answer | Misuse {
+  const board = readBoard(files)
+  const tickets = ticketsIn(board, area)
+  return Array.isArray(tickets) ? answer(board, cardsOf(tickets, board)) : tickets
+}
+
+/** Ein Ticket nach seinem Pfad, etwa aus der Akte eines Pull Requests. Ohne `status` steht es nicht auf dem Board. */
+export function ticketAt(
+  board: Board,
+  path: string
+): { path: string; unreadable: boolean; title?: string; status?: string } {
+  const ticket = board.tickets.find((one) => one.path === path)
+  if (ticket) return { path, unreadable: false, title: ticket.title, status: ticket.status }
+  // Ohne lesbare `workflow.json` ist offen, wo das Board liegt.
+  const unreadable = board.problems.some(
+    ({ file }) => file === REPO_CONFIG_PATH || file === path || path.startsWith(`${file}/`)
+  )
+  return { path, unreadable }
+}
 
 /** Der Status als Wort, wie er in der Datei steht. */
 export const statusWord = (status: string): string => status || 'ohne Status'

@@ -26,6 +26,7 @@ import {
 } from '../agent-api'
 import type { McpEndpoint } from '../mcp-endpoint'
 import type { AgentDoorHost } from '../ports/agent-api-door'
+import type { AutopilotProposals } from '../ports/autopilot-proposals'
 import type { AgentDoorState } from '../../shared/agent-api/door-state'
 import type { ClientTokenFile } from '../ports/client-tokens'
 import type { Logger } from '../ports/logger'
@@ -47,6 +48,7 @@ interface AgentApiSources {
   clientTokenFile: ClientTokenFile
   views: Parameters<typeof composeAgentApi>[0]['views']
   capture: Parameters<typeof composeAgentApi>[0]['capture']
+  ecsModel: Parameters<typeof composeAgentApi>[0]['ecsModel']
   log: Pick<Logger, 'error'>
   /**
    * Die lokale Tür (`AppParts.agentDoorHost`) und der Ordner der Nutzerdaten, in dem ihre Datei liegt. Ohne Fenster
@@ -96,6 +98,8 @@ export function composeAgentApiWiring(
 ): ReturnType<typeof composeAccess> & {
   gate: AgentApiGate
   clientTokens: ClientTokens
+  /** Nimmt den Dienst der Vorschläge an; er entsteht erst mit den Routen (workflows/78). */
+  connectProposals(service: AutopilotProposals): void
   doorVariables(): Record<string, string>
   agentDoor: { state(): AgentDoorState }
 } {
@@ -106,9 +110,11 @@ export function composeAgentApiWiring(
     now: () => Date.now()
   })
   const platform = pathPlatformFor(sources.platform)
+  const nameOf = holderNameOf(() => clients.list(), holderId)
+  let proposals: AutopilotProposals | undefined
   const composed = composeAccess({
     ...sources,
-    nameOf: holderNameOf(() => clients.list(), holderId),
+    nameOf,
     clientsIn: (environment) =>
       clients
         .list()
@@ -126,7 +132,9 @@ export function composeAgentApiWiring(
       access: composed.access,
       callerOf,
       views: api.views,
-      capture: api.capture
+      capture: api.capture,
+      ecsModel: api.ecsModel,
+      autopilots: { proposals: () => proposals, nameOf }
     })
   )
   const doorAt = api.door
@@ -154,6 +162,7 @@ export function composeAgentApiWiring(
     ...composed,
     agentAccess: { ...composed.agentAccess, glance },
     gate,
+    connectProposals: (service) => void (proposals = service),
     clientTokens: announced(clients, composed, sources.registry, platform),
     doorVariables: () => door?.variables() ?? {},
     // Ohne Tür gibt es kein Fenster, das nach ihr fragt.

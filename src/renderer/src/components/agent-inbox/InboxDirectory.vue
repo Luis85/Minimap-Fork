@@ -6,6 +6,7 @@ import { useInboxStore } from '../../stores/inbox'
 import { useInboxDelivery } from '../../stores/inbox-delivery'
 import { useInboxAgents } from '../../stores/inbox-agents'
 import { useInboxAccess } from '../../stores/inbox-access'
+import { isOpenWork } from '../../agent-inbox/agent-work'
 import { agentStatusText } from '../../agent-inbox/agent-why'
 import { displayState, providerName } from '../../agent-inbox/profiles'
 import { isOpenDelivery } from '../../agent-inbox/delivery-state'
@@ -63,7 +64,7 @@ function entry(agent: AgentProfile) {
       ? agentStatusText(own, words.value.minimapAgent, t.value.agentMessages.shipped.faults)
       : words.value.availability[status],
     mailbox,
-    count: pending.length,
+    count: pending.length + (own?.work?.filter(isOpenWork).length ?? 0),
     provider: temporary?.requested.provider ?? providerName(agent.provider, t.value)
   }
 }

@@ -11,6 +11,10 @@ references: ["docs/kasse.md"]
 
 **Type:** task
 
+Plan: [Bestellen](../specs/bestellen.md)
+
+**Anforderungen:** A1
+
 **Blocked by:** 01
 
 ## Abnahmekriterien

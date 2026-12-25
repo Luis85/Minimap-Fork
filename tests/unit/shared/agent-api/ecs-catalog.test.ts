@@ -1,0 +1,64 @@
+/**
+ * Die Erklärung der Operationen `ecs.*` im Katalog (studio-ecs/33, 35): Stufe nach der Wirkung, Fassung in Ein- und
+ * Ausgabe, geschlossene Gründe und keine Umgebung in der Eingabe.
+ */
+import * as v from 'valibot'
+import { describe, expect, it } from 'vitest'
+import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
+import { reasonClass } from '@src/shared/agent-api/define-operation'
+import { agentApiTools } from '@src/shared/agent-api/mcp-face'
+
+const ecs = AGENT_OPERATIONS.filter(({ id }) => id.startsWith('ecs.'))
+const VALID: Readonly<Record<string, object>> = {
+  'ecs.list': {},
+  'ecs.inspect': { id: 'studio:model' },
+  'ecs.edit': { expected: null, gap: 32 },
+  'ecs.simulate': { top: 95, second: 64, keyed: true },
+  'ecs.explain': { top: 95, second: 64, keyed: true },
+  'ecs.replay': { record: '{}' }
+}
+
+describe('ecs.* im Katalog', () => {
+  it('nennt je Operation Stufe, Wirkung und ob sie die App braucht', () => {
+    expect(ecs.map(({ id, access, effect, needsApp }) => [id, access, effect, needsApp])).toEqual([
+      ['ecs.list', 'view', 'read', false],
+      ['ecs.inspect', 'see', 'read', true],
+      ['ecs.edit', 'control', 'write', true],
+      ['ecs.simulate', 'view', 'read', false],
+      ['ecs.explain', 'view', 'read', false],
+      ['ecs.replay', 'view', 'read', false]
+    ])
+  })
+
+  it('jede schreibende Operation des Katalogs verlangt „Steuern“', () => {
+    const writing = AGENT_OPERATIONS.filter(({ effect }) => effect === 'write')
+    expect(writing.map(({ id }) => id)).toContain('ecs.edit')
+    for (const { access, id } of writing) expect(access, id).toBe('control')
+  })
+
+  it.each(ecs)('$id nimmt nur Fassung 1 und keine Umgebung aus der Eingabe', ({ id, input }) => {
+    const valid = VALID[id]
+    expect(v.is(input, valid)).toBe(true)
+    expect(v.is(input, { ...valid, version: 1 })).toBe(true)
+    expect(v.is(input, { ...valid, version: 2 })).toBe(false)
+    expect(v.is(input, { ...valid, environment: '/anders' })).toBe(false)
+  })
+
+  it('ecs.edit verlangt den erwarteten Stand; ein veralteter ist ein Konflikt', () => {
+    const edit = ecs.find(({ id }) => id === 'ecs.edit')
+    expect(v.is(edit!.input, { gap: 32 })).toBe(false)
+    expect(edit!.reasons).toContain('revision-changed')
+    expect(reasonClass('revision-changed')).toBe('conflict')
+  })
+
+  it('ecs.edit nennt die Grenze der Historie und empfiehlt ecs_simulate zum Ausprobieren', () => {
+    const edit = ecs.find(({ id }) => id === 'ecs.edit')
+    expect(edit!.description).toContain('model-full')
+    expect(edit!.description).toContain('ecs_simulate')
+  })
+
+  it('als Werkzeug ist nur ecs_edit schreibend', () => {
+    const tools = agentApiTools(ecs)
+    expect(tools.filter(({ annotations }) => !annotations.readOnlyHint).map(({ name }) => name)).toEqual(['ecs_edit'])
+  })
+})
