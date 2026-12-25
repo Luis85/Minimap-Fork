@@ -165,3 +165,15 @@ Geprüft und gegengeprüft auf `26806d1f6`, gemergt mit `228ab20cb` (dort eine Z
 **Befund:** Mit dem alten Code braucht der Fall unter Vitest nur das 1,1- bis 1,9-Fache der Grenze von 2000 ms, direkt in Node rund 1,5 s. Der Kopfkommentar sagt „ein Vielfaches“. Die anderen drei Fälle schlagen klar an.
 
 **Vorschlag:** Diesen Fall auf 24 000 Einträge verdoppeln: alt mindestens 5,3 s, neu höchstens 0,17 s.
+
+## Nachprüfung der Hilfe, 25. Dezember 2026
+
+Branch `pr-369/befunde-ecs-hilfe`, `9f51945bf`, geprüft und gegengeprüft. **REL-50, REL-51, ECS-N1 und ECS-N2 sind weg, kein P0 oder P1; darf nach `pr-369/stand`.** Für die übrigen Befehle ändern sich weder Grund, Exit-Code noch JSON-Form, nur der Hilfetext und auf stderr die Feldnamen vor `(invalid-input)`. Die Beschreibungen über MCP sind gleich, das Projekt-Kit muss nicht neu gebaut werden. Ticket 67 ist frei nummeriert, kein Kriterium geändert. Nicht geprüft: echte Windows-Shells, das gebaute Programm, Typen, ESLint.
+
+Reste, alle P2:
+
+| Nr. | Stelle | Befund | Vorschlag |
+| --- | --- | --- | --- |
+| ECS-N4 | `src/shared/agent-api/operations/ecs.ts`, `ecs-decision.ts` | „`second` höchstens `top`“ fehlt in Hilfe und MCP, der Fehler nennt kein Feld. Ebenso „höchstens eine Nachkommastelle“, das auch im Howto fehlt: `95.55` wird abgelehnt | ein Satz zu beidem in den Beschreibungen von `simulate` und `explain` |
+| ECS-N5 | `src/shared/agent-api/cli-face.ts`, `shellWord`; `docs/howto/ecs-cli-mcp.md` | Das Beispiel für `ecs edit` passt nur zu POSIX-Shells, nicht zu `cmd.exe` und Windows PowerShell 5.1 (abgeleitet, nicht auf Windows ausgeführt) | Schreibweise für Windows nennen, mindestens das Beispiel kennzeichnen |
+| ECS-N6 | `src/shared/agent-api/cli-face.ts`, `objectForm` | `autopilots propose` zeigt die freien Zuordnungen `where` und `inputs` als leeres `{}` | `additionalProperties` als `{"<key>": …}` zeigen, mit Test |
