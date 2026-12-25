@@ -1,6 +1,6 @@
 # Eingabe eines Anbieters im Terminal erkennen
 
-Minimap tippt einen Auftrag (Workflow, Studio, Remote Control) nur dann in eine laufende Terminal-Session, wenn es ihre leere Eingabe am Bildschirm erkennt, und schickt Enter erst, wenn genau der Auftrag darin steht. Woran es die Eingabe erkennt, steht als Daten je Anbieter in `src/shared/rename/prompt-patterns.ts`. Ohne Eintrag antwortet jeder dieser Wege mit einem geschlossenen Grund und tippt nichts. Heute gibt es nur den Eintrag für Claude Code.
+Minimap tippt einen Auftrag (Workflow, Studio, Remote Control) nur dann in eine laufende Terminal-Session, wenn es ihre leere Eingabe am Bildschirm erkennt, und schickt Enter erst, wenn genau der Auftrag darin steht. Prüfnotizen und Fragen zu einem Dokument fügt es nach derselben Prüfung nur ein; Enter drückt der Mensch. Woran es die Eingabe erkennt, steht als Daten je Anbieter in `src/shared/rename/prompt-patterns.ts`. Ohne Eintrag antwortet jeder dieser Wege mit einem geschlossenen Grund und tippt nichts; für Prüfnotizen ist die Session kein Ziel. Heute gibt es nur den Eintrag für Claude Code.
 
 ## Schritte
 
@@ -11,7 +11,7 @@ Minimap tippt einen Auftrag (Workflow, Studio, Remote Control) nur dann in eine 
 
    Zeigt der Anbieter den Namen der Session an der Eingabe, dazu `--name='<Name>'`. `<anbieter>` ist die Kennung der Instanz (`codex`, `gemini`). Eine Aufnahme nie von Hand schreiben oder erraten.
 2. **Anonymisieren:** Pfade, Namen und Konto in den Aufnahmen durch gleich lange Platzhalter ersetzen.
-3. **Eintrag** in `promptPatterns` ergänzen, mit den Feldern von `PromptPattern`: Zeichen vor der Eingabe, Spalte der Schreibmarke, die Zeilen darüber und darunter, die Anfänge, die der Anbieter als Befehl liest, und der Ort, unter dem die Liste des Anbieters eine Session im Terminal der App nennt.
+3. **Eintrag** in `promptPatterns` ergänzen, mit den Feldern von `PromptPattern`: Zeichen vor der Eingabe, Spalte der Schreibmarke, die Zeilen darüber und darunter, die Anfänge, die der Anbieter als Befehl liest (und welche davon ein Workflow trotzdem schicken darf), und der Ort, unter dem die Liste des Anbieters eine Session im Terminal der App nennt.
 4. **Prüfen:** `npx vitest run tests/unit/renderer/src/terminal/prompt-recordings.test.ts`. Der Test spielt die drei Aufnahmen jedes Eintrags ab und scheitert, wenn eine fehlt.
 
 ## Grenzen

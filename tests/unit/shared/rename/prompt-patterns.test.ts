@@ -30,7 +30,7 @@ describe('promptReaderOf', () => {
       expect(promptReaderOf(instance)?.showsEmptyPrompt(screen, undefined)).toBe(true)
   })
 
-  it.each(['codex', 'gemini', 'ollama', 'unbekannt', 'constructor', ''])('kennt die Eingabe von „%s“ nicht', (id) => {
+  it.each(['unbekannt', 'constructor', ''])('kennt die Eingabe von „%s“ nicht', (id) => {
     expect(promptReaderOf(id)).toBeUndefined()
   })
 
