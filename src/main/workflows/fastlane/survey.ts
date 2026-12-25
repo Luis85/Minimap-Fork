@@ -232,23 +232,31 @@ export function createSurvey(data: Stored, now: () => number) {
     return true
   }
 
+  /** Jede Arbeit, deren Feature zählt, mit ihrer Umgebung. */
+  function featureWorks(): { member: Member; feature?: string | undefined }[] {
+    const of = (member: Member, works: Work[]) => works.map(({ feature }) => ({ member, feature }))
+    return [
+      ...rows.flatMap(({ member, row }) => [
+        { member, feature: featureOf(row.trigger) },
+        ...(row.deferred ?? []).flatMap(({ pull }) => of(member, worksOfItem(member, row, pull)))
+      ]),
+      // An einem beendeten Lauf hängt vielleicht noch die Lücke bis zum nächsten: Er zählt, bis sein Feature keinen Vorrang hat.
+      ...seen.flatMap((one) =>
+        of(
+          one.member,
+          worksOfRun(one).filter(({ marked }) => ongoing(one.run) || marked !== false)
+        )
+      ),
+      ...[...members.values()].flatMap((member) =>
+        [...member.work.runs, ...member.work.ready].flatMap((one) => of(member, worksOfTicket(member, one)))
+      )
+    ]
+  }
+
   async function readFeatures() {
     const asks = new Map<string, () => Promise<boolean | undefined> | undefined>()
-    const add = (member: Member, feature: string | undefined) => {
+    for (const { member, feature } of featureWorks())
       if (feature !== undefined) asks.set(featureKey(member, feature), () => member.place.feature?.(feature))
-    }
-    for (const { member, row } of rows) {
-      add(member, featureOf(row.trigger))
-      for (const { pull } of row.deferred ?? [])
-        for (const { feature } of worksOfItem(member, row, pull)) add(member, feature)
-    }
-    // An einem beendeten Lauf hängt vielleicht noch die Lücke bis zum nächsten: Er zählt, bis sein Feature keinen Vorrang hat.
-    for (const one of seen)
-      for (const { feature, marked } of worksOfRun(one))
-        if (ongoing(one.run) || marked !== false) add(one.member, feature)
-    for (const member of members.values())
-      for (const one of [...member.work.runs, ...member.work.ready])
-        for (const { feature } of worksOfTicket(member, one)) add(member, feature)
     for (const [key, ask] of asks) {
       const marked = await ask()?.catch(() => undefined)
       asked.add(key)

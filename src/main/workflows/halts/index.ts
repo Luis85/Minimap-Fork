@@ -146,28 +146,31 @@ export function createHalts(parts: Parts) {
     return count < END_ATTEMPTS
   }
 
+  /** Beendet eine Session nach der anderen und hört auf, sobald eine scheitert; die übernommenen fehlen im Ergebnis. */
+  async function endEach(list: HaltedSession[]) {
+    const left: HaltedSession[] = []
+    const unknown: HaltedSession[] = []
+    for (const session of list) {
+      const result = (await sessions?.end(session.sessionId).catch(() => undefined)) ?? 'unknown'
+      if (result === 'failed') return { left, stuck: [...unknown, session], failed: true }
+      if (result === 'ended') left.push(session)
+      if (result === 'unknown') unknown.push(session)
+    }
+    return { left, stuck: unknown, failed: false }
+  }
+
   /** Beendet die Sessions eines pausierten Laufs. */
   async function end(runId: string, page?: WindowConnection): Promise<Ended> {
     const current = halted(runId)
     if (current?.halt.phase !== 'ending') return 'halted'
     if (now() < (doubts.get(runId)?.until ?? 0)) return 'unknown'
-    const left: HaltedSession[] = []
-    const unknown: HaltedSession[] = []
-    for (const session of current.halt.sessions) {
-      const result = (await sessions?.end(session.sessionId).catch(() => undefined)) ?? 'unknown'
-      if (result === 'failed') {
-        fail(runId, [...left, ...unknown, session], 'halt-failed', page)
-        return 'failed'
-      }
-      if (result === 'ended') left.push(session)
-      if (result === 'unknown') unknown.push(session)
-    }
-    if (unknown.length) {
-      if (doubted(runId)) return 'unknown'
-      fail(runId, [...left, ...unknown], 'halt-failed', page)
+    const { left, stuck, failed } = await endEach(current.halt.sessions)
+    if (stuck.length && !failed && doubted(runId)) return 'unknown'
+    doubts.delete(runId)
+    if (stuck.length) {
+      fail(runId, [...left, ...stuck], 'halt-failed', page)
       return 'failed'
     }
-    doubts.delete(runId)
     // Der Nutzer war schneller: Sein Terminal bleibt, und ohne eigene Session geht der Lauf weiter.
     if (current.halt.sessions.length && !left.length) {
       release(runId, page)
@@ -301,6 +304,24 @@ export function createHalts(parts: Parts) {
     return { state: 'resumed' }
   }
 
+  /** Weckt Lauf für Lauf; was scheiterte, geht vor dem, was nur wartet. */
+  async function resumeEach(family: WorkflowRun[], page?: WindowConnection): Promise<ResumeResult> {
+    let result: ResumeResult = { state: 'resumed' }
+    for (const { runId } of family) {
+      const own = await resumeRun(runId, page)
+      if ('reason' in own && !('reason' in result && result.reason === 'failed')) result = own
+    }
+    return result
+  }
+
+  /** Merkt sich, ab wann ein neuer Versuch lohnt: nach jedem vergeblichen doppelt so lange, bis `LONGEST`. */
+  function postpone(root: string, result: ResumeResult): void {
+    const count = (patience.get(root)?.count ?? 0) + 1
+    if ('reason' in result && result.reason === 'later')
+      patience.set(root, { count, until: now() + Math.min(PATIENCE * 2 ** (count - 1), LONGEST) })
+    else patience.delete(root)
+  }
+
   async function resumeFamily(root: string, page?: WindowConnection, byHand = false): Promise<ResumeResult> {
     if (requested.has(root)) {
       abandon(root, 'unavailable')
@@ -311,21 +332,13 @@ export function createHalts(parts: Parts) {
     const family = familyOf(root, list)
     if (!family.length) return { reason: 'missing' }
     if (!family.some((run) => haltOf(run))) return { reason: 'not-halted' }
-    const before = patience.get(root)
-    if (!parts.usable(page) || (!byHand && now() < (before?.until ?? 0))) return { reason: 'later' }
+    const waits = !byHand && now() < (patience.get(root)?.until ?? 0)
+    if (waits || !parts.usable(page)) return { reason: 'later' }
     await settleLeftovers(root, page)
     // Ob diese Session endete, ist noch offen: Geweckt wäre sie vielleicht doppelt.
     if (familyOf(root, all() ?? []).some((run) => haltOf(run)?.phase === 'ending')) return { reason: 'later' }
-    let result: ResumeResult = { state: 'resumed' }
-    for (const { runId } of family) {
-      const own = await resumeRun(runId, page)
-      if ('reason' in own && !('reason' in result && result.reason === 'failed')) result = own
-    }
-    patience.delete(root)
-    if ('reason' in result && result.reason === 'later') {
-      const count = (before?.count ?? 0) + 1
-      patience.set(root, { count, until: now() + Math.min(PATIENCE * 2 ** (count - 1), LONGEST) })
-    }
+    const result = await resumeEach(family, page)
+    postpone(root, result)
     return result
   }
 
