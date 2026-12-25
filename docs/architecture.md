@@ -211,7 +211,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | Zusammenbau ohne Fachlogik, ohne Sammeldatei | `compose.ts` in Phasen geteilt; 26 Dateien mit Fachlogik und 10 gemischte liegen noch in `src/main/app/` | im Bau | prozesse-und-zusammenbau/16 bis 27 |
 | Routen reichen nur weiter | `routes/workflow.ts` entscheidet; drei Einmal-Freigaben mit eigener Uhr | im Bau | vertrag-und-ipc/04, 05 |
-| Je Aufgabe ein Store | `stores/view.ts` in vier Stores geteilt, höchstens 29 Glieder je Store; aus `stores/terminals.ts` ist das Platzieren in Feldern heraus (`stores/session-panes.ts`), es gibt noch 40 Glieder zurück | gebaut, Prüfung offen | oberflaechen-architektur/02, 03 |
+| Je Aufgabe ein Store | `stores/view.ts` in vier Stores geteilt, höchstens 30 Glieder je Store; aus `stores/terminals.ts` ist das Platzieren in Feldern heraus (`stores/session-panes.ts`), es gibt noch 40 Glieder zurück | gebaut, Prüfung offen | oberflaechen-architektur/02, 03 |
 | Rahmen als reine Hülle ([Plan](../.scratch/oberflaechen-architektur/specs/app-rahmen-als-huelle.md)) | die Grenze ist gemessen: 356 Importe des Rahmens in Bereiche (25.12.2026, `68c54c1da`), neue sind gesperrt; neue Importe seiner Stores von außen werden nur gemeldet; Ansichtsregister, `ViewHost`, Fensterliste und schmale API fehlen | im Bau | oberflaechen-architektur/21, 22, 25, 41 |
 | Domäne kennt den Vertrag nicht | 58 Dateien importieren in Gegenrichtung, 26 davon außerhalb der Ordner für Erweiterungen | im Bau | geteilte-domaene/04, 06 |
 | Fachliche Ports je Bestand, sicheres Schreiben | Ports gebaut, Review offen; der Port `AppData` meldet Ergebnisse, `json-file.ts` schreibt mit `flush` | im Bau | architecture/166 |
