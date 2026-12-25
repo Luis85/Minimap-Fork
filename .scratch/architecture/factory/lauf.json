@@ -986,7 +986,8 @@
       "text": "Die Akte eines Pull Requests ist beschädigt, ihr Branch ist aber noch lesbar. Soll auch die App für diesen Branch keinen zweiten Pull Request anlegen, bis die Akte repariert ist?",
       "recommendation": "Ja, und die App nennt die beschädigte Datei und den Grund.",
       "why": "Für das Skript gilt es schon so. In der App entstünden sonst zwei Akten, die sich widersprechen.",
-      "blocks": "nur diesen einen Punkt"
+      "blocks": "nur diesen einen Punkt",
+      "answer": "Ja, die Regel gilt auch in der App."
     }
   ],
   "summary": {
