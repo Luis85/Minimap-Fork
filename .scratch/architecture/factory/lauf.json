@@ -199,6 +199,12 @@
       "id": "fenster-tuer",
       "title": "Das Fenster nutzt dieselbe Tür wie die Agenten",
       "benefit": "Eine Regel gilt für alle, statt zwei Wege nebeneinander."
+    },
+    {
+      "id": "einordnung-79",
+      "title": "Whiteboards und Datenordner im Plan",
+      "benefit": "Persönliches bleibt für Agenten zu, bevor die Tickets gebaut werden.",
+      "started": true
     }
   ],
   "findings": [
