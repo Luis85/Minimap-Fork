@@ -41,7 +41,7 @@ Client-Token und Zugriff `see` legt das Skript vorab in ein frisches Profil, wei
 **Was Electron braucht:**
 
 - **`--ozone-platform=headless`**, sonst nichts. Die CLI setzt den Schalter selbst, wenn beide Variablen fehlen (`displaySwitches` in `src/main/adapters/core-launcher.ts`). Ohne ihn endet das Programm mit „Missing X server or $DISPLAY“. Fenster kann dieser Kern nicht öffnen.
-- **Nicht als root.** Dort endet `minimap serve` mit `start-failed` und „Running as root without --no-sandbox is not supported“. Das trifft viele Container; ob Minimap dort ohne Sandbox starten soll, ist nicht entschieden.
+- **Nicht als root.** Dort endet `minimap serve` mit `start-failed` und „Running as root without --no-sandbox is not supported“. Das trifft viele Container. Dabei bleibt es (E286): Der Befehl lehnt als root ab, künftig mit eigenem Grund und dem Satz, ihn als gewöhnlicher Nutzer zu starten; das baut ein eigenes Ticket.
 - **Erlaubte User-Namespaces** für die Sandbox von Chromium. Ubuntu 24.04 sperrt sie; der Paketjob erlaubt sie schon für den Starttest mit Anzeige. Ob der Kern ohne Fenster auch mit der Sperre startet, ist nicht gemessen.
 
 **Wo der Lauf steht:** als Schritt „Starte den Kern ohne Anzeige“ im Job „Paket“ von `electron-e2e-plattform.yml`, nur unter Linux, nach dem Bau und dem Starttest.
@@ -53,3 +53,4 @@ Client-Token und Zugriff `see` legt das Skript vorab in ein frisches Profil, wei
 ## Comments
 
 - 2026-12-24: Von einer Recherche zu einer Aufgabe gemacht (E157), damit ein Orchestrator-Lauf das Ticket baut. Kriterien unverändert.
+- 2026-12-25 (Entscheidung des Nutzers, „alles akzeptiert“, übermittelt vom Art-Director): E286: `minimap serve` als root unter Linux wird abgelehnt, künftig mit eigenem Grund und dem Satz, es als gewöhnlicher Nutzer zu starten. Eigenes Ticket, nicht Teil von 36.
