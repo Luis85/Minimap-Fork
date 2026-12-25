@@ -228,6 +228,8 @@ Den Prompt dafür gab die Leitung dem Nutzer um 12:08; er steht im Chat der Sitz
 
 **Stand 25.12.2026, 20:57 UTC:** M1 des Umbaus ist übertragen. Der Nutzer: „grünes licht wurde erteilt, m1 ist gepushed“. Nachgeprüft: `feature/zielarchitektur-umbau-tickets` im Hauptprojekt steht auf 4576046ce26124dd54c3928e0c73a1d461f89d09, „Entwurf grün“ besteht dort, #369 bleibt Entwurf. Damit endet die Ruhe für `main`, den Branch von #369 und `pr-369/stand`. Für den App-Rahmen und jeden weiteren Schnitt braucht es ein eigenes grünes Licht.
 
+**Stand 25.12.2026, 23:55 UTC:** M1 des App-Rahmens ist übertragen. Der Nutzer: „357 gepushed“. Nachgeprüft: `feature/app-rahmen-als-huelle` im Hauptprojekt steht auf bee4e796d27995f3b5687cf65bb4d0de10d498bd, #357 bleibt Entwurf, die CI dort lief noch. `main` (b7c74b58d) und `pr-357/stand` sind wieder offen.
+
 ## 8. Leitstand und Laufdateien
 
 Adresse: <https://claude.ai/artifact/US3JziPDG9j9X7zVpYBqrA> (privat). Er entsteht mit `npm run leitstand` aus `.scratch/architecture/factory/lauf.json` auf `factory/zielarchitektur/art-director` und liest dazu:

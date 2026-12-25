@@ -11,9 +11,9 @@
       "id": "art-director",
       "title": "Art-Director",
       "session": "https://claude.ai/code/session_012v81oWZc3816m3tsVVBcQk",
-      "updated": "2026-12-25T21:47:33Z",
+      "updated": "2026-12-25T23:56:46Z",
       "state": "arbeitet",
-      "doing": "begleitet die Freigabe des App-Rahmens und pflegt Plan, Tickets und Skill factory"
+      "doing": "bereitet den zweiten Schnitt des Umbaus vor und pflegt Plan, Tickets und Skill factory"
     },
     {
       "id": "umbau",
@@ -990,15 +990,14 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-25T23:32:57Z",
-    "headline": "Der erste Stand des App-Rahmens ist freigegeben und wartet auf das grüne Licht zum Übertragen.",
+    "updated": "2026-12-25T23:56:46Z",
+    "headline": "Umbau und App-Rahmen liegen mit ihrem ersten Stand auf ihren Pull Requests im Hauptprojekt.",
     "where": [
-      "Der erste Stand des Umbaus liegt auf dem Pull Request im Hauptprojekt, noch nicht in main.",
-      "Der App-Rahmen ist mit dem neuesten Hauptprojekt abgeglichen; CI, Review und die drei Freigaben zu Produkt, Bedienung und Architektur sind grün.",
-      "Der zweite Meilenstein des Umbaus nähert sich seinem ersten Schnitt."
+      "Beide ersten Stände sind geprüft, freigegeben und übertragen. Beim App-Rahmen läuft dort noch die CI.",
+      "Der zweite Meilenstein des Umbaus nähert sich seinem Schnitt.",
+      "Der App-Rahmen baut jetzt an den Ansichten, die sich selbst anmelden."
     ],
     "stuck": [
-      "Der App-Rahmen wartet auf das grüne Licht in der lokalen Sitzung; der Satz dafür steht im Chat. Bis dahin ruht main.",
       "Das Kontingent der Woche reicht beim jetzigen Tempo nicht bis zum Zurücksetzen.",
       "Schwere Fehler, die schon im Hauptprojekt stecken, sind beschrieben, aber dort noch nicht behoben."
     ]
@@ -1562,12 +1561,12 @@
     }
   ],
   "recent": [
+    "Der erste Stand des App-Rahmens ist ins Hauptprojekt übertragen.",
     "Der abgeglichene App-Rahmen ist freigegeben.",
     "Der App-Rahmen ist mit dem neuesten Hauptprojekt abgeglichen, CI und Review sind grün.",
     "Der überarbeitete Skill factory gilt jetzt für alle Sitzungen.",
     "Der erste Stand des App-Rahmens ist freigegeben: Produkt, Bedienung und Architektur sagen ja.",
-    "Der erste Stand des App-Rahmens ist eingefroren, CI und Review sind grün.",
-    "Der überarbeitete Skill factory ist vom Review freigegeben."
+    "Der erste Stand des App-Rahmens ist eingefroren, CI und Review sind grün."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
