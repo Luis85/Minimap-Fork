@@ -1,6 +1,6 @@
 # Belegung der Befunde
 
-Stand: 25. Dezember 2026, 12:10 UTC, `pr-369/stand` auf `8738a1710` oder neuer, `pr-357/stand` auf `a32b6cfaa`. Diese Datei schreibt nur die Review-Sitzung.
+Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/stand` auf `a32b6cfaa`. Diese Datei schreibt nur die Review-Sitzung.
 
 - Jeder Befund hat genau eine zuständige Sitzung. Sie steht hier, sobald der Befund verschickt ist; niemand sonst baut daran.
 - Gebündelt wird nach Dateien: Wer eine Datei hat, bekommt auch die weiteren Befunde darin.
@@ -17,19 +17,36 @@ Stand: 25. Dezember 2026, 12:10 UTC, `pr-369/stand` auf `8738a1710` oder neuer, 
 | Kit-Leser 3 | `src/shared/workflows/file.ts`, `src/shared/workflows/bpmn/xml.ts` | Improvement | `pr-369/befunde-kit-xml` | gebaut, Nachprüfung bei Improvement |
 | KIT-1 | `src/shared/pull-request-record.ts`, `scripts/project-kit/pull-requests.ts` | Improvement | `pr-369/befunde-kit-akte` | offen, nach `befunde-kit-yaml` |
 | ECS-1, ECS-2 | `src/main/app/minimap-cli.ts`, `src/shared/studio/studio-mcp.ts`, `src/shared/agent-api/operations/ecs.ts`, `docs/breaking-changes.md` | Improvement | `pr-369/befunde-ecs` | in Arbeit |
+| REL-3 (P0) | `src/shared/agent-provider.ts`, `src/main/agents/thought.ts` (Eingabe des Turns), `src/main/adapters/studio-tool/host.ts` | Umbau | `pr-369/rel-3` | in Arbeit; von mir nachgestellt auf `cb70ecfb9` |
+| REL-4 | `InboxConversation.vue`, `InboxComposer.vue` | Umbau | `pr-369/rel-4` | in Arbeit; am Code bestätigt. Den Stand je Chat liefert `runtime.ts`, dort baut Improvement (AGENT-2, 3) |
+| AGENT-6 (P1 wegen E250) | siehe `agent-im-composer.md` | Improvement | mit AGENT-1 bis 3 | offen |
+| REL-9 und REL-53, REL-10 (auch REL-24, 45, 54), REL-48 | Abgleich mit `main`, Typenpaket, Fassung 1.3 | Umbau | Abgleich mit `main` | in Arbeit |
+| REL-26, REL-46 | Belege aus der CI: Lauf mit `::1`, Lauf `kern` samt Dauer | Umbau | Prüfstand #2 | offen, braucht den Lauf |
+| REL-14 | `specs/baubericht.md` | Umbau | nicht gemeldet | offen |
 | STATIK-1, Rest | `src/shared/agents/thought.ts`, `src/shared/agents/world.ts`, Exporte der Agenten-Dateien, `parseRecord` | Improvement | `pr-369/befunde-*` | in Arbeit; Teil des Umbaus gemergt mit `1d625b1fe`, `originOf` mit `e74ea3394`, beide noch nicht nachgeprüft |
 
 ## Offen: halten nichts auf (P2)
 
 | Befund | Dateien | Sitzung | Branch | Stand |
 | --- | --- | --- | --- | --- |
-| AGENT-6 bis AGENT-15, AGENT-N1 | siehe `agent-im-composer.md` | Improvement | `pr-369/befunde-*` | offen; AGENT-N1 mit AGENT-2 |
+| AGENT-7 bis AGENT-15, AGENT-N1 | siehe `agent-im-composer.md` | Improvement | `pr-369/befunde-*` | offen; AGENT-N1 mit AGENT-2 |
 | Kit-Leser 4 und 5 | `tests/unit/scripts/pr-record-app.test.ts` | Improvement | `pr-369/befunde-kit-akte` | offen |
 | KIT-5 bis KIT-7 | `scripts/project-kit/run.ts`, `pull-requests.ts`, `commands/status.ts`, `commands/workflows.ts` | Improvement | `pr-369/befunde-kit-akte` | offen |
 | ECS-3 bis ECS-7 | siehe `ecs-ueber-katalog.md` | Improvement | `pr-369/befunde-ecs`, ECS-5 in `pr-369/befunde-ecs-laufzeit` | in Arbeit |
 | SPUR-N1 | `src/shared/workflow/plan-gaps.ts` | Umbau | nicht gemeldet | offen |
 | KOPPLUNG-N3 | `src/main/adapters/remote-control/pairing-log.ts`, `src/main/diagnostics/logger.ts` | Improvement | nicht gemeldet | offen |
+| REL-2, 5, 7, 8, 11, 12 | `src/main/app/minimap-agents-parts.ts`, `src/main/agents/`, `src/shared/agents/`, `SidebarInboxList.vue`, `InboxDeliveryDialog.vue`, `InboxJobs.vue`, `InboxAgentDetail.vue`, `src/shared/agent-profiles/shipped-agent.ts`, Ticket 71 | Improvement | nach AGENT-1 bis 3 | offen |
+| REL-16, 18 bis 23 | `scripts/project-kit/`, `docs/breaking-changes.md` | Improvement | nach `befunde-kit-akte` | offen |
+| REL-49 bis 52 | `src/main/app/minimap-cli.ts`, `src/shared/agent-api/cli-face.ts`, `operations/ecs.ts`, Ticket studio-ecs/33 | Improvement | `pr-369/befunde-ecs` oder danach | offen |
+| REL-27 bis REL-33 | `RemoteControl.vue`, `RemoteDevices.vue`, `NativePopover.vue`, `McpEndpoint.vue`, `src/main/adapters/remote-control/identity.ts` | Umbau (freier Schreiber) | nicht gemeldet | offen |
+| REL-36, 39 bis 43 | `src/main/app/workflow-session-delivery.ts`, `src/main/workflows/interactive/index.ts`, `WorkflowSession.vue`, `StudioHandoffStrip.vue`, `StudioHandoffPreview.vue`, `StudioAssignDialog.vue`, `src/main/remote-control/terminal.ts`, `scripts/fixtures/record-prompt-screen.mjs` | Umbau (freier Schreiber, danach) | nicht gemeldet | offen |
+| REL-13, 15, 25, 34, 35, 37, 47 | `docs/architecture.md`, `docs/howto/`, ADR 0054, `specs/baubericht.md`, Ticket sessions/94 | Umbau | nach dem Abgleich mit `main` | offen |
+| REL-1, 6, 17, 38 | warten auf eine Entscheidung des Nutzers | noch niemand | | offen |
 | NACHARBEIT-N1, NACHARBEIT-N2 | `src/renderer/src/terminal/terminal-focus.ts` und Tests | Rahmen | Vorhaben #357 | in Arbeit, nächste Runde |
+
+**Befunde REL-1 bis REL-54** stammen von der Release-Sitzung (`release-*.md` auf `pr-369/release`), Beleg und Vorschlag stehen dort. REL-3 und REL-4 habe ich selbst bestätigt, die übrigen nicht gegengeprüft. REL-44 ist Teil von STATIK-1.
+
+**Vorsicht bei `src/main/agents/thought.ts`:** Dort bauen Umbau (REL-3) und Improvement (REL-11). REL-3 geht vor.
 
 **Gemeinsame Dateien:** Das Bündel `packages/project-kit/kit.mjs.txt` baut jede Sitzung neu, die Leser oder Befehle ändert. Nach dem letzten dieser Merges baut es die Umbau-Sitzung noch einmal. An `docs/breaking-changes.md` hängt jeder nur seinen Eintrag an. STATIK-1 und AGENT-1 bis 3 liegen in denselben Dateien und gehören darum in eine Hand.
 
