@@ -27,7 +27,7 @@ flowchart LR
   M --> O["Projektordner: Dateien, Tickets, Doku"]
   M --> G["Git und GitHub"]
   M --> D["Profil: Einstellungen, Verläufe, Freigaben"]
-  KIT["Projekt-Kit, ohne Minimap (geplant)"] --> O
+  KIT["Projekt-Kit, ohne Minimap (im Bau)"] --> O
 ```
 
 - Anbieter sind austauschbar; keiner gibt das Modell der Sessions vor ([ADR 0020](adr/0020-agent-provider.md); prüft: Vertragstests).
@@ -201,7 +201,7 @@ flowchart LR
 | ACP als Agent-Backend | kein Adapter; Spike gegen `agy acp` steht aus | geplant | native-agent-sessions/14 |
 | Session-Kern | Schreibreservierungen zentral, sonst mindestens sieben Ablagen ohne gemeinsamen Eintrag | geplant | kein Ticket |
 | Sessions, Terminal, Board als feste Kern-Erweiterungen | Routen direkt in `routes/all.ts` | geplant | kein Ticket |
-| Projekt-Kit | Dateien und Skills im Ordner; kein Werkzeug ohne die App | geplant | kein Ticket |
+| Projekt-Kit | Vorlage von `.minimap/kit.mjs` gebaut: Stand, Board, Tickets, Blocker; Minimap schreibt sie noch nicht ins Projekt | im Bau | geteilte-domaene/17, 11 |
 | Einstellungen als Schicht, deklarativ je Erweiterung | Schema, Schreiber und Port für `settings.json` stehen; zwei Formate und zwei Ablagen; Seite und Suchindex von Hand ([Plan](../.scratch/architecture/specs/zielarchitektur.md#einstellungen)) | geplant | kein Ticket; das Sonderrecht `core.settings`: erweiterungen/38 |
 
 ### Offen
@@ -336,6 +336,7 @@ Drei Prozesse: Hauptprozess (Node und Electron), Preload, Oberfläche (Vue 3 und
 | `src/shared/prompts/` | Alles, was an ein Modell geht, rein: Eingabemodell (`input.ts`), Schutzsatz und Kürzen (`guards.ts`, `clip.ts`), Gründe (`reasons.ts`), Katalog der Prompttexte in de und en (`catalogue.ts`, `texts/ids.ts`, `texts/de/`, `texts/en/`), Zusammensetzung (`compose.ts`, `inbox.ts`), Kodierer je Anbieter (`encode/`) und die Abweichungen als Datei (`prompt-file.ts`) | nur shared |
 | `src/shared/template-variables/` | Das Verzeichnis aller Vorlagenvariablen (`registry.ts`, je Kontext eine Datei: `ticket.ts`, `feature.ts`, `epic.ts`, `worktree.ts`, `git.ts`, `environment.ts`, `setup.ts`, `app.ts`, `provider.ts`) und die eine Ersetzung (`substitute.ts` über `replace.ts`, Grammatik der Namen `grammar.ts`, Bausteine des Prompt-Katalogs `bausteine.ts`, der Schritt jedes Starts `start.ts`), rein; Rezept [Eine Vorlagenvariable ergänzen](howto/vorlagenvariable.md) | nur shared |
 | `src/shared/diagrams/` | Diagramme ohne laufende App (agent-driven-interactions/70): Diagrammdatei (`document.ts`), Liste der Typen (`types/index.ts`), häufige Fragen mit fertigem Bild (`questions/`), Bild und Story-Seite. In der App zeigt sie die Kern-Erweiterung `diagrams`; der Baustein `architecture` und sein Export nehmen dieselbe Anordnung (`types/c4/scene.ts`); der Zeichner bleibt hier, weil die Kommandos ihn ohne App nutzen. Die Kommandos liegen in `scripts/diagrams/`, das Bündel beim Skill `explain-system`; der Skill `eli5` nutzt es mit. Rezept: [Einen Diagrammtyp ergänzen](howto/neuer-diagrammtyp.md) | shared |
+| `src/shared/project-kit/` | Kopfzeile des Projekt-Kits `.minimap/kit.mjs` (Marker, Fassung, Prüfsumme; geteilte-domaene/10, [ADR 0055](adr/0055-projekt-kit-als-datei-im-projekt.md)). Das Kit fragt ein geklontes Projekt ohne Minimap ab: Befehle in `scripts/project-kit/` (je Befehl ein Modul unter `commands/`), gebündelt aus den Lesefunktionen in `src/shared/workflow/`, ohne Katalog der Texte. Die Vorlage `packages/project-kit/kit.mjs.txt` erzeugt `npm run kit:build`; sie liegt in der gepackten App, und Minimap führt sie nie aus | shared |
 | `src/shared/` (übrig) | Typen und Entscheidungen als reine Funktionen; Katalog `src/shared/i18n/de/` und `src/shared/i18n/en/`; Befehls-Register mit Kürzeln `src/shared/commands.ts` (`matchesKeys`, `execute`) und `src/shared/app-menu-commands.ts` | nur shared |
 
 **Oberfläche** (`src/renderer/src/`)

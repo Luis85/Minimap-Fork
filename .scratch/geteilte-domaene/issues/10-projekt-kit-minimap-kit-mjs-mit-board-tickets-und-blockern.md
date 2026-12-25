@@ -30,3 +30,9 @@ Befehle und Form: [Erhebung](../../architecture/research/einordnung/g-projekt-ki
   - Prüfung: review · Wert für das Ziel im Plan nachgeführt · manual
 
 ## Comments
+
+- Ort: Befehle in `scripts/project-kit/`, Kopfzeile in `src/shared/project-kit/head.ts`, Vorlage `packages/project-kit/kit.mjs.txt` (`npm run kit:build`), Projekt zum Testen `fixtures/project-kit/`. Die Endung `.txt`, weil die Vorlage hier Daten ist: So braucht kein Prüfer (oxlint, ESLint, oxfmt, fallow) eine Ausnahme. Größe: 123 KB lesbar.
+- Grenzen des Boards: 500 Bereiche und 2000 Tickets je Bereich gelten im Kit nicht, eine stille Kürzung wäre hier eine falsche Antwort. Es gelten dieselbe Grenze je Datei (1 MB, UTF-8) und die Abweisung von Verweisen, die aus dem Projekt führen: Ein fremder Klon könnte sonst etwa einen Schlüssel aus dem Benutzerordner in die Ausgabe holen. Abgewiesenes steht mit Grund unter `problems`, auch ein ganzer Bereich (das Board übergeht ihn still).
+- Das Projekt ist immer der Ordner über `.minimap/`, nicht der Arbeitsordner des Aufrufs.
+- Ein neuer Befehl (17) ist ein Modul unter `scripts/project-kit/commands/` und eine Zeile in dessen `index.ts`; Lizenzen neuer Pakete nimmt der Bau selbst in den Kopf. Pull Requests in `stand` und `blocker` (Erhebung, Teil 6) fehlen noch, weil ihr Parser erst mit 12 da ist.
+- Sprache der Ausgabe: deutsch, wie die Namen der Befehle; keine Entscheidung im Plan nennt sie.

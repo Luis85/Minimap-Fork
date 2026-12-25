@@ -1,0 +1,184 @@
+/**
+ * Das Board des Projekts für die Befehle: Bereiche, Tickets und Spalten nach denselben Regeln wie in der App
+ * (`board-folders.ts`, `markdown.ts`, `board.ts` in `src/shared/workflow/`).
+ *
+ * Anders als die App kürzt das Kit nicht auf 500 Bereiche und 2000 Tickets je Bereich: Die Grenzen halten das Fenster
+ * bedienbar; hier wäre eine stille Kürzung eine falsche Antwort.
+ */
+import { childEntry, ROOT_ENTRY, type EntryPath } from '../../src/shared/brands'
+import { isArchived, isClosed, columnOf, openBlockers } from '../../src/shared/workflow/board'
+import { areaFolders, featureShape, ticketFiles } from '../../src/shared/workflow/board-folders'
+import { defaultConfig } from '../../src/shared/workflow/config'
+import { featureInfo, readTicket } from '../../src/shared/workflow/markdown'
+import { REPO_CONFIG_PATH, type Ticket, type WorkflowConfig } from '../../src/shared/workflow/model'
+import { relativePath } from '../../src/shared/workflow/paths'
+import { parseRepoConfig } from '../../src/shared/workflow/repo-config'
+import type { Misuse, Need } from './command'
+import type { Problem, ProjectFiles } from './files'
+
+/** Die Spalten ab Werk, wie sie die App auf Deutsch nennt (ein Test vergleicht); der Katalog selbst käme ganz ins Bündel. */
+export const DEFAULT_COLUMNS = {
+  inbox: 'Eingang',
+  clarify: 'Klären',
+  ready: 'Bereit',
+  build: 'Bauen',
+  verify: 'Nachprüfen',
+  closed: 'Geschlossen'
+}
+
+/** Ein Bereich (im Code der App `Feature`). */
+export interface Area {
+  id: string
+  title: string
+  /** Eingestellt (`Status: sunset` in `spec.md`). */
+  sunset: boolean
+}
+
+export interface Board {
+  config: WorkflowConfig
+  /** Woher die Spalten kommen: aus `.minimap/workflow.json` oder die Vorgabe. */
+  source: 'project' | 'default'
+  areas: Area[]
+  tickets: Ticket[]
+  problems: Problem[]
+  needsMinimap: Need[]
+}
+
+const LOCAL_COLUMNS: Need = {
+  what: 'board-config',
+  name: 'Eigene Spalten',
+  why: 'ohne lesbare .minimap/workflow.json stehen sie nur in den Einstellungen der App; gezeigt ist die Vorgabe'
+}
+
+function readConfig(files: ProjectFiles): Pick<Board, 'config' | 'source' | 'problems'> {
+  const config = defaultConfig(DEFAULT_COLUMNS, '', '', '')
+  const read = files.text(REPO_CONFIG_PATH)
+  if ('reason' in read) {
+    const problems = read.reason === 'missing' ? [] : [{ file: REPO_CONFIG_PATH, reason: read.reason }]
+    return { config, source: 'default', problems }
+  }
+  const parsed = parseRepoConfig(read.text, config)
+  return parsed.kind === 'ok'
+    ? { config: parsed.config, source: 'project', problems: [] }
+    : { config, source: 'default', problems: [{ file: REPO_CONFIG_PATH, reason: parsed.problem }] }
+}
+
+/** Liest einen Bereich in `board`; ein Ordner ohne `spec.md`, `map.md` und `issues/` ist keiner. */
+function readArea(files: ProjectFiles, folder: EntryPath, id: string, board: Board): void {
+  /** Die Einträge eines Ordners; ein Verweis auf eine Datei an seiner Stelle ist kein Problem, sondern kein Ordner. */
+  const entriesOf = (path: EntryPath) => {
+    const read = files.entries(path)
+    if (!('reason' in read)) return read
+    if (read.reason !== 'not-folder') board.problems.push({ file: path, reason: read.reason })
+    return undefined
+  }
+  /** Der Text einer Datei, die in der Auflistung stand. */
+  const textOf = (path: EntryPath): string | undefined => {
+    const read = files.text(path)
+    if ('text' in read) return read.text
+    board.problems.push({ file: path, reason: read.reason })
+    return undefined
+  }
+
+  const entries = entriesOf(folder)
+  if (!entries) return
+  const issues = childEntry(folder, 'issues')
+  const issueEntries = entries.folders.includes('issues') ? entriesOf(issues) : undefined
+  const shape = featureShape(entries, issueEntries)
+  if (!shape) return
+  const { title, sunset } = featureInfo(id, shape.hasSpec ? textOf(childEntry(folder, 'spec.md')) : undefined)
+  board.areas.push({ id, title, sunset })
+  for (const name of ticketFiles(issueEntries)) {
+    const path = childEntry(issues, name)
+    const text = path && textOf(path)
+    const ticket = path && text !== undefined && readTicket(path, text, '')
+    if (ticket) board.tickets.push(ticket)
+  }
+}
+
+/** Liest das ganze Board; auch für einen Bereich, weil Blocker in anderen stehen können. */
+export function readBoard(files: ProjectFiles): Board {
+  const read = readConfig(files)
+  const board: Board = {
+    ...read,
+    areas: [],
+    tickets: [],
+    needsMinimap: read.source === 'default' ? [LOCAL_COLUMNS] : []
+  }
+  const root = relativePath(read.config.root) ?? ROOT_ENTRY
+  const base = files.entries(root)
+  if ('reason' in base) {
+    board.problems.push({ file: root, reason: base.reason })
+    return board
+  }
+  for (const id of areaFolders(base)) {
+    const folder = childEntry(root, id)
+    if (folder !== undefined) readArea(files, folder, id, board)
+  }
+  return board
+}
+
+/** Die Tickets eines Bereichs, ohne `area` alle; ein unbekannter Bereich ist ein falscher Aufruf. */
+export function ticketsIn(board: Board, area: string | undefined): Ticket[] | Misuse {
+  if (area === undefined) return board.tickets
+  if (!board.areas.some(({ id }) => id === area)) return { misuse: `Den Bereich „${area}“ gibt es nicht.` }
+  return board.tickets.filter(({ feature }) => feature === area)
+}
+
+/** Ein offener Blocker, wie die Befehle ihn ausgeben. */
+export interface BlockerInfo {
+  /** `<bereich>/<nummer>`. */
+  id: string
+  /** Es gibt kein Ticket mit dieser Nummer. */
+  missing: boolean
+  title?: string
+  status?: string
+}
+
+/** Ein Ticket in einer Liste. */
+export interface Card {
+  /** `<bereich>/<nummer>`, die Angabe für `ticket`. */
+  id: string
+  title: string
+  type: string
+  status: string
+  /** Die ID der Spalte; `null` für ein archiviertes Ticket, das auf keiner steht. */
+  column: string | null
+  path: string
+  /** Offene und fehlende Abhängigkeiten; leer für ein geschlossenes oder archiviertes Ticket. */
+  blockers: BlockerInfo[]
+}
+
+/** Macht aus Tickets Karten. Ein Klon kennt keine Worktrees, darum gilt der Stand im Ordner. */
+export const cardsOf = (tickets: readonly Ticket[], board: Board): Card[] =>
+  tickets.map((ticket) => ({
+    id: `${ticket.feature}/${ticket.number}`,
+    title: ticket.title,
+    type: ticket.type,
+    status: ticket.status,
+    column: isArchived(ticket) ? null : columnOf(ticket, board.config),
+    path: ticket.path,
+    blockers:
+      isClosed(ticket) || isArchived(ticket)
+        ? []
+        : openBlockers(ticket, board.tickets, []).map(({ feature, number, ticket: blocker }) => ({
+            id: `${feature}/${number}`,
+            missing: !blocker,
+            ...(blocker && { title: blocker.title, status: blocker.status })
+          }))
+  }))
+
+/** Der Status als Wort, wie er in der Datei steht. */
+export const statusWord = (status: string): string => status || 'ohne Status'
+
+/** Der Name einer Spalte. */
+export const columnTitle = (board: Board, id: string | null): string =>
+  id === null ? 'Archiv' : (board.config.columns.find((column) => column.id === id)?.title ?? id)
+
+/** Die Blocker in einem Satzteil: `a/01 (claimed), b/02 (fehlt)`. */
+export const blockerText = (blockers: readonly BlockerInfo[]): string =>
+  blockers.map(({ id, missing, status }) => `${id} (${missing ? 'fehlt' : statusWord(status ?? '')})`).join(', ')
+
+/** Eine Karte als Listenzeile; `details` stehen hinter dem Titel. */
+export const cardLine = (card: Card, ...details: string[]): string =>
+  `- ${[`${card.id} ${card.title}`, ...details, ...(card.blockers.length ? [`wartet auf ${blockerText(card.blockers)}`] : [])].join(' · ')}`
