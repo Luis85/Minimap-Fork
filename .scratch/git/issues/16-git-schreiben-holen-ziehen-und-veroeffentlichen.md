@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 116, 139, 146, 97, 107
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 116, 139, 146, 97, 107, 267, 278
 
 **Anforderungen:** A2, A4, A11
 
@@ -32,5 +32,9 @@ Einträge (2): `gitActions.run`, `gitActions.cancel`. Einordnung je Eintrag: [Ta
   - Prüfung: critical · Test je Art ohne Bestätigung gegen die Gegenstelle · manual
 - [ ] Fragt Git nach einer Eingabe und führt kein Fenster den Lauf, endet er mit dem Grund aus 10. Eingabe und Größe des Terminals (`gitActions.input`, `gitActions.resize`) und die Antwort auf eine Rückfrage (`gitActions.answer`) bleiben beim Fenster.
   - Prüfung: critical · Test ohne Fenster mit einem Git, das nach Anmeldedaten fragt · manual
+- [ ] Für jeden anderen Aufrufer als `owner` geht `pull` durch die Regel zu Minimaps Datenordner (agenten-zugriff/65; E267, E278): Brächte das Ziehen dort eine Datei hinein oder änderte oder löschte eine, antwortet es mit einem geschlossenen Grund, und der Arbeitsordner bleibt unverändert. Die Ausgabe des Stroms nennt keine Datei daraus. Für `owner` bleibt es wie vorher.
+  - Prüfung: critical · Regeltest aus agenten-zugriff/65: Zeile mit Probe für `pull` und für die Ausgabe jeder Art; Test mit einer Gegenstelle, die ein Whiteboard geändert hat · manual
 
 ## Comments
+
+- 2026-12-25 (Art-Director, E278): Letztes Kriterium neu (PLAN79-9). Was vorher galt und was jetzt gilt, steht in [agenten-zugriff/65](../../agenten-zugriff/issues/65-minimaps-datenordner-bleibt-fuer-alle-ausser-dem-besitzer-zu.md). Es liegt über agenten-zugriff/54 vor diesem Ticket.

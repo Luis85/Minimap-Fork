@@ -8,10 +8,12 @@ import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { createReviewBoard } from '@src/main/app/wire-reviews'
+import { DEFAULT_AUTOPILOT, triggerColumn } from '@src/shared/autopilot/config'
 import { workflow } from '@src/shared/contract/workflow'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import type { ViewWithChanges } from '@src/shared/workflow/worktree-tickets'
+import { boardOver } from '@tests/fakes/agent-board'
 import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { workflowStores } from '@tests/fakes/workflow-profile'
@@ -275,4 +277,27 @@ it('der Zusammenbau fragt Git, ob ein Fenster die Worktrees gemeldet hat (BOARD6
     () => ({ worktrees, workflow: { head: () => expect.fail() } })
   )
   expect(['/offen', '/zu'].map((path) => board.state.worktreesKnown?.(path))).toEqual([true, false])
+})
+
+describe('ready-for-agent und die Auslöserspalte (E275)', () => {
+  /** Beide Wechsel, die von selbst einen Lauf starten können; die Spalte ist die geltende des Boards. */
+  const starting = [{ status: 'ready-for-agent' }, { column: 'ready' }]
+  beforeEach(() => put(READY, '# 04: Grundlage\n\n**Status:** ready-for-human\n'))
+
+  it('die Spalte darin ist wirklich die Auslöserspalte dieses Boards', async () => {
+    const config = await boardOver(environmentFiles).config(environment)
+    expect(triggerColumn(DEFAULT_AUTOPILOT.trigger, config)).toMatchObject({ column: 'ready' })
+  })
+
+  it.each(starting)('mit Steuern geht %j', async (to) => {
+    expect(await setup().move(READY, to)).toMatchObject({ ok: true, value: { column: 'ready' } })
+  })
+
+  it.each(starting)('mit Sehen nicht: %j ändert nichts', async (to) => {
+    const before = await text(READY)
+    const { ask, revisionOf } = boardGate(environment, { files: environmentFiles, level: 'see' })
+    const revision = await revisionOf(READY)
+    expect(await ask('board.move-ticket', { ticket: READY, revision, ...to })).toEqual({ reason: 'access-pending' })
+    expect(await text(READY)).toBe(before)
+  })
 })

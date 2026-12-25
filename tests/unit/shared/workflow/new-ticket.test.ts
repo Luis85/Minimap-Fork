@@ -19,12 +19,11 @@ describe('newTicketFields (workflow-board/67)', () => {
     expect(v.safeParse(workflow.createTicket.input, { ...valid, ...wrong }).success).toBe(false)
   })
 
-  it('nimmt null als Feature, im Vertrag des Fensters ebenso, und fehlen darf es nicht', () => {
+  it('nur der Vertrag des Fensters nimmt null als Feature; fehlen darf es nirgends', () => {
     const { feature: _feature, ...without } = valid
-    for (const one of [schema, workflow.createTicket.input]) {
-      expect(v.safeParse(one, { ...valid, feature: null }).success).toBe(true)
-      expect(v.safeParse(one, without).success).toBe(false)
-    }
+    expect(v.safeParse(workflow.createTicket.input, { ...valid, feature: null }).success).toBe(true)
+    expect(v.safeParse(schema, { ...valid, feature: null }).success).toBe(false)
+    for (const one of [schema, workflow.createTicket.input]) expect(v.safeParse(one, without).success).toBe(false)
   })
 
   it('nimmt die Grenzen selbst an und kürzt den Titel um Leerraum, wie der Vertrag', () => {

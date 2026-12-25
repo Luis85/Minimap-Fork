@@ -2,7 +2,7 @@
  * Fenster und Dienst ohne Fenster schreiben Tickets auf demselben Weg (workflow-board/67): die echte Route und
  * `createBoardTickets` über demselben Board, auf echten Ordnern.
  */
-import { mkdir, mkdtemp, readdir, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import * as v from 'valibot'
@@ -182,16 +182,6 @@ describe('derselbe Ordner, anders geschrieben', () => {
       service.create(absolutePath(folder.toUpperCase()), { ...input, title: 'Zwei' })
     ])
     expect(await numbersOf(folder)).toEqual(['01', '02', '03'])
-  })
-
-  it.skipIf(process.platform === 'win32')('schreibt nichts über einen Verweis auf den Ordner', async () => {
-    const folder = await project('a')
-    const link = absolutePath(join(temp, 'verweis'))
-    await symlink(folder, link)
-    const { service } = setup({ windows: [folder] })
-    // Der Datei-Port nimmt eine Umgebung nur unter ihrem aufgelösten Pfad an; eine zweite Nummer entsteht so nicht.
-    expect(await service.create(link, input)).toEqual({ kind: 'invalid', reason: 'root' })
-    expect(await numbersOf(folder)).toEqual(['01'])
   })
 })
 

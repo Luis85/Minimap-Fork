@@ -34,7 +34,10 @@ Einträge (10): `workflow.reviewHistory`, `workflow.show`, `workflow.config`, `w
   - Prüfung: critical · Test im Zusammenbau ohne Fenster mit einem Worktree: Verschieben ändert dessen Datei, nicht die im Hauptordner; Anlegen nimmt die nächste Nummer über alle Worktrees · manual
 - [ ] `workflow.ticketImage` antwortet mit Bytes und Medientyp aus 74, nicht mit einer Adresse; `workflow.releaseTicketImage` bleibt beim Fenster.
   - Prüfung: standard · Test: gleiche Bytes wie die Datei; Gründe `missing`, `refused`, `tooLarge` · manual
+- [ ] Der Strom des Boards nennt am Feature „Ohne Feature“ die Marke `withoutFeature`. Der Dienst der Releases (`src/main/releases/releases.ts`, heute über `board.watch.onSnapshot`) erfährt einen Wechsel des Basisordners von der Umgebung, auch ohne Fenster.
+  - Prüfung: critical · Test: Marke im Strom; Test: Der Basisordner wechselt ohne Fenster, der Zuhörer erfährt ihn · manual
 
 ## Comments
 
 - 2026-12-25 (Art-Director, WB67-WORKTREES): Das Kriterium zu den Worktrees ohne Fenster kommt aus 67. Heute füllen nur Fenster die Liste der Worktrees (`viewsOf` in `src/main/git/worktree-watch.ts`).
+- 2026-12-25 (Einordnung von #284): Letztes Kriterium neu. Der Dienst der Releases beobachtet `<Basisordner>/releases/plan/` und hört einen Wechsel des Basisordners nur über den Stand eines Fensters. [releases/14](../../releases/issues/14-releases-lesen-im-katalog.md) wartet darum auf dieses Ticket. Die sechs Zeilen der Releases gehören nicht in diese Gruppe.

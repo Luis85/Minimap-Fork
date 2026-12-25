@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 116, 97, 107, 267
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 116, 97, 107, 267, 278
 
 **Anforderungen:** A2, A4, A11
 
@@ -34,11 +34,10 @@ Seit Pull Request #79 nimmt das Ziel `file` auch `base`, die Zeichnung, die der 
   - Prüfung: critical · Test mit eigenem Speicherort und mit einem Pfad nach außen · manual
 - [ ] Mit `base` führt `whiteboards.save` Grundlage, Zeichnung und Datei zusammen, statt einen anderen Stand abzuweisen, und antwortet mit dem gemeinsamen Stand (`merged`). `changed` heißt dann: Konflikt am selben Feld, Datei gelöscht oder unlesbar, oder sie ändert sich ununterbrochen; `newer-version`, `too-large` und ein Lesefehler (`failed`) bleiben eigene Gründe. Mit `version: null` entscheidet es Strittiges für die eigene Zeichnung; gelingt das Zusammenführen nicht (`changed`), schreibt es die ganze Zeichnung wie ohne `base` und legt eine gelöschte Datei samt Ordner wieder an.
   - Prüfung: critical · Test: Eine fremde Änderung an einem anderen Eintrag bleibt erhalten; Test je Grund; Test von `version: null` mit Konflikt und mit gelöschter, unlesbarer und ununterbrochen geänderter Datei · manual
-- [ ] Enthält die Umgebung das Profil von Minimap, antwortet `whiteboards.save` für ein Ziel im Profil mit `outside`, auch über den Speicherort oder einen Verweis, und schreibt nichts (A11, E267).
-  - Prüfung: critical · Test je Ziel (`new`, `page`, `file`) mit einer Umgebung, die das Profil enthält · manual
-- [ ] Liegt die Umgebung selbst im Profil von Minimap, gilt derselbe Schutz: Für ein Ziel im Ordner der persönlichen Whiteboards antwortet `whiteboards.save` mit `outside`, auch über den Speicherort oder einen Verweis, und schreibt nichts (A11, E267). In einer Sandbox, deren Ordner im Profil liegt, speichert es weiter ihre eigenen Whiteboards.
-  - Prüfung: critical · Test je Ziel (`new`, `page`, `file`) mit dem Ordner `whiteboards/` des Profils und einem Ordner darunter als Umgebung; Test mit einer Sandbox im Profil: Speichern gelingt, über einen Verweis zu einem persönlichen Whiteboard nicht · manual
+- [ ] `whiteboards.save` geht durch die Regel zu Minimaps Datenordner (A11, E267, E278; agenten-zugriff/65): Für ein Ziel darin antwortet es mit `outside`, auch über den Speicherort oder einen Verweis, und schreibt nichts. Auch `owner` erreicht hier kein persönliches Whiteboard (`outside`): Das geht über die Bibliothek (whiteboards/12, 13). In einer Sandbox speichert es weiter ihre eigenen Whiteboards.
+  - Prüfung: critical · Regeltest aus agenten-zugriff/65: je Ziel (`new`, `page`, `file`) eine Zeile mit Probe; Test als `owner` mit dem Ordner `whiteboards/` des Datenordners als Umgebung; Test mit einer Sandbox im Datenordner: Speichern gelingt, über einen Verweis zu einem persönlichen Whiteboard nicht · manual
 
 ## Comments
 
 - 2026-12-25 (Prüfung der Einordnung, PLAN79-3): Der Fall „die Umgebung liegt selbst im Profil“ kam als letztes Kriterium dazu. Die Sandbox ist genannt, weil ihr Ordner unter macOS und mit eigenem `--user-data-dir` im Profil liegt (`src/main/sandbox/place.ts`). PLAN79-6: Der Verweis zu `base` nennt jetzt Kriterium 8 statt „das letzte Kriterium“.
+- 2026-12-25 (Art-Director, E278): Die zwei letzten Kriterien sind eins und verweisen auf die eine Regel (PLAN79-11). Was vorher galt und was jetzt gilt, steht in [agenten-zugriff/65](../../agenten-zugriff/issues/65-minimaps-datenordner-bleibt-fuer-alle-ausser-dem-besitzer-zu.md). Es liegt über agenten-zugriff/54 vor diesem Ticket.

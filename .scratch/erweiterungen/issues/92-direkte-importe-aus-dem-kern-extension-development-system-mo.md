@@ -28,3 +28,5 @@ Kein Eintrag der Erlaubnisliste. Für alle vier gilt, was die Erhebung allgemein
   - Prüfung: standard · betroffene E2E-Journeys · manual
 
 ## Comments
+
+- 2026-12-25 (Einordnung von #336): Der Haupt-Teil von `pull-requests` importiert neu `whileOpen` aus `src/main/page/connection-scope.ts`; Ziel ist der Anfragekontext. `azure-devops` gehört nicht hierher, sondern zu azure-devops/19.

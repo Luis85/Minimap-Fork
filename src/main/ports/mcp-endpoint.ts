@@ -88,6 +88,11 @@ export interface McpToolServer {
   /** Meldet, dass `tools` jetzt anders antworten kann; ein Server mit fester Liste hat es nicht. */
   onToolsChanged?(listener: () => void): Disposable
   call(call: McpToolCall): Promise<McpToolReply>
+  /**
+   * Der Name, unter dem die Überwachung einen Aufruf zeigt, wenn der des Werkzeugs zu wenig sagt (agenten-zugriff/41);
+   * ohne ihn der Name des Werkzeugs. Nennt nie Inhalte der Eingabe.
+   */
+  shownTool?(call: McpToolCall): string
   /** Eine MCP-Sitzung dieses Servers endete (der Client ging, getrennt, Stopp); für Zustand je Sitzung (Ticket 05). */
   closed?(client: McpClient): void
 }

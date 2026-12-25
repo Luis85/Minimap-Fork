@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { isDeepStrictEqual } from 'node:util'
 import { parseRecord as readInApp, type RecordContent } from '@src/shared/pull-request-record'
 import { describe, expect, it } from 'vitest'
-import { parseRecordFile as readInScript, type ParsedRecord } from '../../../scripts/lib/pr-record.mjs'
+import { newerVersion, parseRecordFile as readInScript, type ParsedRecord } from '../../../scripts/lib/pr-record.mjs'
 
 const FOLDER = 'fixtures/pull-requests'
 
@@ -46,7 +46,10 @@ function differences(text: string) {
   const app = readInApp(text)
   const script = inScript(text)
   if (script === 'wirft') return app ? 'nur die App liest' : 'beide lehnen ab, das Skript wirft'
-  if (!script) throw new Error('Das Skript findet keinen Kopf; dafür gibt es noch keine Akte.')
+  if (!script) {
+    if (!newerVersion(text)) throw new Error('Das Skript findet keinen Kopf; dafür gibt es noch keine Akte.')
+    return app ? 'nur die App liest' : 'beide lehnen ab'
+  }
   if (!app) return 'nur das Skript liest'
   const [left, right]: Record<string, unknown>[] = [ofApp(app), ofScript(script)]
   // `owner` steckt in `assignees` und `pending_assignees`; sein Rohtext ist je Fassung ein anderer.
@@ -67,13 +70,14 @@ const EXPECTED: Record<string, string | string[]> = {
   'abweichend-anspruch.md': ['claim'],
   // Dasselbe gilt für eine unbekannte Blockerart (App: `other`) und ein Datum, das kein Text ist (App: `null`).
   'abweichend-blocker.md': ['blockers', 'claim'],
-  // Das Skript prüft weder Fassung noch Stufe.
-  'abweichend-fassung-7.md': 'nur das Skript liest',
+  // Eine neuere Fassung als 3 liest das Skript nicht (ADR 0058), die App keine über 4.
+  'abweichend-fassung-7.md': 'beide lehnen ab',
   // Die Zeile mit der Kennung erkennt das Skript nur mit `pr-` am Anfang.
   'abweichend-kennung.md': ['description'],
   // Die App übergeht Fehler im YAML und nimmt, was sich lesen ließ.
   'abweichend-kaputtes-yaml.md': 'nur die App liest',
   // Ebenso jeder andere Verstoß gegen das Schema der App, etwa ein fehlendes Pflichtfeld oder ein falscher Typ.
+  // Die Stufe prüft das Skript nicht.
   'abweichend-ohne-titel.md': 'nur das Skript liest',
   'abweichend-stufe.md': 'nur das Skript liest',
   // Nur das Skript hebt Fassung 1 auf Fassung 3.
@@ -83,7 +87,9 @@ const EXPECTED: Record<string, string | string[]> = {
   'fassung-2-lokal.md': ['schema_version'],
   // Das Skript lässt den Spiegel der GitHub-Kommentare weg, die App behält ihn.
   'fassung-3-github.md': ['sections'],
-  'fassung-3-lokal.md': []
+  'fassung-3-lokal.md': [],
+  // Mit Azure DevOps gekoppelt: Nur Minimap schreibt sie, darum liest das Skript sie nicht.
+  'fassung-4-azure.md': 'nur die App liest'
 }
 
 describe('Akten mit dem Skript und mit der App gelesen (fixtures/pull-requests)', () => {

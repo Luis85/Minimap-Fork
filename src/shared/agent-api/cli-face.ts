@@ -80,19 +80,7 @@ export const kebabOf = (key: string): string => key.replace(/[A-Z]/g, (letter) =
 
 const KINDS: readonly CliFlagKind[] = ['string', 'number', 'integer', 'boolean']
 
-/**
- * Das Schema eines Felds; bei Text, der auch `null` sein darf, das des Texts: Das Flag nennt ihn ohne Anführungszeichen,
- * und `null` geht nur über die Eingabe als JSON. Zahlen und Objekte liest ein solches Flag weiter als JSON.
- */
-function flagSchemaOf(property: unknown): unknown {
-  const options = isRecord(property) ? property['anyOf'] : undefined
-  if (!Array.isArray(options)) return property
-  const [only, ...more] = options.filter((one) => !(isRecord(one) && one['type'] === 'null'))
-  return more.length === 0 && isRecord(only) && only['type'] === 'string' ? only : property
-}
-
-function flagOf(key: string, property: unknown, required: boolean): CliFlag {
-  const schema = flagSchemaOf(property)
+function flagOf(key: string, schema: unknown, required: boolean): CliFlag {
   const type = isRecord(schema) ? schema['type'] : undefined
   const kind = KINDS.find((known) => known === type) ?? 'json'
   const choices = isRecord(schema) && Array.isArray(schema['enum']) ? schema['enum'].map(String) : undefined

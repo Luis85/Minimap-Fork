@@ -37,3 +37,4 @@ Stand nach Pull Request #351: `src/shared/agent-api/caller.ts` kennt `minimap-ag
 
 - 2026-12-25 (Entscheidung des Art-Directors): Zum Umfang gehört auch der Weg eines Stroms über das Fenster (38, „What to build“): Es abonniert über dasselbe Tor (`gate.subscribe`), und mit der Verbindung des Fensters endet das Abonnement.
 - 2026-12-25 (Prüfung der Einordnung von #79, PLAN79-5): E268 stand im Plan, aber nicht hier. Das letzte Kriterium trägt es nach; die übrigen bleiben unverändert.
+- 2026-12-25 (E278): Ist [65](65-minimaps-datenordner-bleibt-fuer-alle-ausser-dem-besitzer-zu.md) schon gebaut, lässt dieses Ticket `owner` durch die Regel zu Minimaps Datenordner; sonst tut es 65.

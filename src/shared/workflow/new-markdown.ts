@@ -4,16 +4,16 @@
  * würde, ohne dass es gemeint ist, wird entschärft.
  */
 import { planLine, type CheckPlan } from './check-plan'
-import { joinLines, lfOnly, oneLine } from '../text-shape'
+import { joinLines, lfOnly, singleLine } from '../text-shape'
 
 /** Eine Überschrift, die Markdown-Zeichen im Namen nicht auswertet. */
 export function headingText(title: string): string {
-  return oneLine(title).replace(/[\\`*_[\]<>!#]/g, '\\$&')
+  return singleLine(title).replace(/[\\`*_[\]<>!#]/g, '\\$&')
 }
 
 /** Der Text einer neuen `spec.md`. */
 export function featureMarkdown(title: string, description: string, ticketsHeading: string): string {
-  title = oneLine(title)
+  title = singleLine(title)
   const header = [
     '---',
     `title: ${JSON.stringify(title)}`,
@@ -48,7 +48,7 @@ export type NewCriterion = string | { label: string; plan?: CheckPlan | undefine
 
 export function criterionMarkdown(input: NewCriterion): string {
   const { label, plan } = typeof input === 'string' ? { label: input, plan: undefined } : input
-  return '- [ ] ' + oneLine(label) + (plan ? '\n  - ' + planLine(plan) : '')
+  return '- [ ] ' + singleLine(label) + (plan ? '\n  - ' + planLine(plan) : '')
 }
 
 /** Der Text eines neuen Tickets im Format des Trackers. */

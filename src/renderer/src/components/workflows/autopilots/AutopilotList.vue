@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { githubOf } from '../../../../../shared/pr-platform'
 import { computed, onMounted, ref, shallowRef } from 'vue'
 import type { AutopilotSubject } from '../../../composables/use-autopilot-form'
 import { useAutopilotTemplates } from '../../../composables/use-autopilot-templates'
@@ -44,7 +45,9 @@ const problem = ref<string>()
 const open = computed(() => templates.value.filter(({ name }) => !store.rows.some((row) => row.entry.name === name)))
 const lines = computed(() =>
   store.rows.map((row) => {
-    const title = requests.items.find(({ github }) => github && github.number === row.run?.pull)?.title
+    const title = requests.items.find(
+      (item) => row.run?.pull !== undefined && githubOf(item)?.number === row.run.pull
+    )?.title
     return {
       row,
       trigger: triggerLine(row.trigger, project.value, t.value.workflows.monitor.triggers),

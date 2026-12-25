@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 4 · Entscheidungen 67, 76, 97, 146
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 4 · Entscheidungen 67, 76, 97, 146, 275
 
 **Anforderungen:** A2, A3, A4
 
@@ -32,6 +32,8 @@ Baut auf Pull Request #351 auf (agenten-zugriff/24). Der Präfix ist `board.` (E
   - Prüfung: critical · Test mit zwei gleichzeitigen Schreibvorgängen · manual
 - [ ] Die drei Operationen heißen `board.<verb>` und stehen im Katalog des Kerns: eine Datei unter `src/shared/agent-api/operations/`, je eine Zeile in `KERNEL_OPERATIONS`, die Handler in `agentApiHandlers`. Kommt später eine Kern-Erweiterung `board`, ziehen die Einträge ohne Umbenennen um (E146).
   - Prüfung: standard · Unit-Test des Katalogs: Kennungen, Stufen und Gründe; `AGENT_API_VERSION` ist um eine Nebennummer erhöht · manual
+- [ ] Ein Aufrufer mit `control` setzt `ready-for-agent` und zieht ein Ticket in die Auslöserspalte, auch wenn das einen eingeschalteten Autopiloten oder Auslöser startet; mit `see` wird er abgewiesen, und nichts ändert sich (E275). Die Beschreibung der Operation nennt die Folge: Der Wechsel kann von selbst einen Lauf starten.
+  - Prüfung: critical · Test je Stufe mit beiden Wechseln; Test: Die Beschreibung im Katalog nennt die Folge, in CLI und MCP gleich · manual
 
 ## Comments
 
@@ -45,4 +47,6 @@ Zweiter Teil (25. Dezember 2026): `board.show`, `board.create-ticket` und `board
 - 2026-12-25 (Art-Director, WB67-WORKTREES): Benannte Grenze: Ohne offenes Fenster der Umgebung kennt das Board die Worktrees nicht. Die Operationen lehnen deswegen nicht ab; die Antwort und die Beschreibungen sagen es. Behoben wird es mit [71](71-board-lesen-board-konfiguration-vorlagen-und-projektkarte.md).
 - 2026-12-25 (Art-Director, WB67-WONTFIX): Ein abgelehntes Ticket (`wontfix`) nimmt nur der Mensch zurück. E159 spricht nur vom Schließen (`resolve`).
 - 2026-12-25 (Entscheidung des Nutzers): E275: Ein Aufrufer mit `control` darf `ready-for-agent` setzen und in die Auslöserspalte ziehen; die Beschreibung nennt die Folge. Die Tagesgrenze baut [workflows/91](../../workflows/issues/91-starts-je-tag-auch-fuer-ausloeser-durch-tickets.md), sie hält dieses Ticket nicht auf.
-- 2026-12-25 (Bau, nach main #284): `board.create-ticket` nimmt wie das Fenster `feature: null` und legt das Ticket im Feature „Ohne Feature“ an, `spec.md` und Ticket Byte für Byte gleich; die Antwort nennt den Ordner. An der CLI nimmt `--feature` immer einen Namen, `null` geht nur über die Eingabe als JSON. `board.show` und `board.move-ticket` behandeln das Feature wie jedes andere.
+- 2026-12-25 (Art-Director, nach main #284, M2-1): `board.create-ticket` verlangt `feature` als Text, ohne `null` und nicht weglassbar; `null` („Ohne Feature“) nimmt nur der Vertrag des Fensters. So bleiben die Gesichter unverändert (Kriterium 4, E97). „Ohne Feature“ für Agenten baut [72](72-board-schreiben-tickets-aendern.md), die Regel für Text oder `null` an der CLI agenten-zugriff/54. Lesen, Verschieben und Anlegen in einem vorhandenen Feature „Ohne Feature“ gehen wie bei jedem anderen.
+- 2026-12-25 (PLAN79-15): E275 stand nur im Kommentar darüber. Das letzte Kriterium prüft jetzt Stufe und Hinweis.
+- 2026-12-25 (Einordnung von #284): `workflow.createTicket` nimmt jetzt `feature: null` für ein Ticket ohne Feature (`src/shared/contract/workflow.ts`); es kommt ins Feature „Ohne Feature“, das bei Bedarf entsteht (`ensureWithoutFeature` in `src/main/workflow/without-feature.ts`). `board.create-ticket` kennt das noch nicht, und `board.show` sagt nicht, welches Feature das ist (`withoutFeature`). Die Kriterien hier bleiben; beides ergänzt [72](72-board-schreiben-tickets-aendern.md). Beim Zusammenführen: Fenster und Operation teilen sich auf dem Branch dieses Tickets `newTicketFields`. `null` gehört vorerst nur an den Fenstervertrag, sonst antwortet `board.create-ticket` darauf mit `not-found` und `board.show` nimmt es als Filter an.

@@ -1,6 +1,8 @@
 /** Der Anwendungsfall „Mit dem Board arbeiten“ im Katalog (workflow-board/67): Kennungen, Stufen, Eingaben, Gründe. */
 import { expect, it } from 'vitest'
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
+import { cliCommands, cliHelp, cliWordsOf } from '@src/shared/agent-api/cli-face'
+import { answerTool } from '@src/shared/agent-api/fixed-tools'
 import { reasonClass, traitsOf } from '@src/shared/agent-api/define-operation'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import { publishedSchemasOf } from '@src/shared/agent-api/mcp-face'
@@ -9,6 +11,7 @@ import { de } from '@src/shared/i18n/de'
 import { en } from '@src/shared/i18n/en'
 
 const operations = KERNEL_OPERATIONS.flatMap((one) => (one.useCase === 'work-with-the-board' ? [one] : []))
+const never = { reason: 'operation-failed' } as const
 const descriptionOf = (id: string) => operations.find((one) => one.id === id)?.description ?? ''
 
 it('hat genau diese Operationen, Stufen, Wirkungen und Eingaben', () => {
@@ -59,6 +62,17 @@ it('die Beschreibungen nennen, was ein Aufruf auslösen kann und wo die Grenze l
   expect(descriptionOf('board.show')).toContain('worktree')
   // Alle drei sagen, was ohne Fenster gilt, und nennen das Feld (BOARD67-10).
   for (const { id, description } of operations) expect(description, id).toContain('"worktreesKnown"')
+})
+
+it('CLI und MCP nennen die Folge mit demselben Text (E275)', async () => {
+  for (const id of ['board.create-ticket', 'board.move-ticket']) {
+    const command = cliCommands(AGENT_OPERATIONS).find(({ operation }) => operation.id === id)!
+    expect(cliHelp(AGENT_OPERATIONS, cliWordsOf('en'), command)).toContain(descriptionOf(id))
+    // Ohne `mcpTool` liest ein Client die Beschreibung mit `search-catalog`.
+    const face = { operations: AGENT_OPERATIONS, available: () => AGENT_OPERATIONS, ask: async () => never }
+    const found = await answerTool('search-catalog', { query: id }, face)
+    expect(JSON.stringify(found.structured)).toContain(JSON.stringify(descriptionOf(id)))
+  }
 })
 
 it('board.move-ticket nennt wontfix nur beim Status als ticket-closed: Eine Spalte nimmt es an (BOARD67-8)', () => {

@@ -22,8 +22,8 @@ export function repositoryHealth(
   const dirty = trees.filter((t) => t.state?.kind === 'dirty')
   const missing = trees.filter((t) => t.state?.kind === 'missing')
   const reviews = prs.filter((pr) => attention(pr, snapshot?.login ?? null).length)
-  const failed = prs.filter((pr) => pr.github?.signals?.ci === 'failed')
-  const unknown = prs.filter((pr) => pr.github && (!pr.github.signals || pr.github.signals.ci === 'unknown'))
+  const failed = prs.filter((pr) => pr.platform?.signals?.ci === 'failed')
+  const unknown = prs.filter((pr) => pr.platform && (!pr.platform.signals || pr.platform.signals.ci === 'unknown'))
   return { conflicts, divergent, ahead, noTracking, dirty, missing, reviews, failed, unknown }
 }
 
@@ -46,7 +46,7 @@ export function provenance(
   const sessions = [...new Set(direct.flatMap((fact) => (fact.session ? [fact.session] : [])))]
   const contexts = new Set(direct.map((fact) => fact.contextId))
   const linked = requests.filter(
-    (pr) => (!!hash && pr.github?.head === hash) || (!!pr.contextId && contexts.has(pr.contextId))
+    (pr) => (!!hash && pr.platform?.head === hash) || (!!pr.contextId && contexts.has(pr.contextId))
   )
   const related = [...new Set(linked.flatMap((pr) => pr.sessions ?? []))].filter((id) => !sessions.includes(id))
   return {

@@ -68,9 +68,9 @@ const withoutNul = (text: string): string => text.replaceAll('\0', '')
 export const lfOnly = (text: string): string => withoutNul(text).replace(LINE_BREAK, '\n')
 
 /** Fremder Text für eine Zeile: Jeder Leerraum darin wird ein Leerzeichen, NUL fällt weg. */
-export const oneLine = (text: string): string => withoutNul(text).replace(SPACES, ' ').trim()
+export const singleLine = (text: string): string => withoutNul(text).replace(SPACES, ' ').trim()
 
-/** Wie `oneLine`, aber Leerraum ohne Zeilentrenner bleibt, wie er ist. */
+/** Wie `singleLine`, aber Leerraum ohne Zeilentrenner bleibt, wie er ist. */
 export const joinLines = (text: string): string =>
   withoutNul(text)
     .replace(SPACES, (space) => (lfOnly(space).includes('\n') ? ' ' : space))
