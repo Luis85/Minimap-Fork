@@ -5,7 +5,8 @@
  * - **Fenster geschlossen:** Eine Nachricht aus einer geschlossenen Umgebung wartet auf ihr Öffnen (E250). Ein
  *   beschlossener Gedanke hält dabei die nächsten Nachrichten seines Chats auf; der Nutzer kann ihn abbrechen (`cancel`).
  * - **Ordner gelöscht:** Dieses Fenster geht nie wieder auf. Die Nachricht wartet dann nicht, sondern endet einmal mit
- *   `folder-missing`, und der Chat geht weiter. Ob der Ordner fehlt, fragt jeder Weckruf neu (`look`).
+ *   `folder-missing`, und der Chat geht weiter. Ob der Ordner fehlt, fragen jeder Weckruf und jede Übersicht neu
+ *   (`look`): Ein Ereignis gibt es dazu nicht.
  */
 import type { PlannedEffect, World } from '../../shared/agents/world'
 import { ROOT_ENTRY, type AbsolutePath } from '../../shared/brands'
@@ -40,9 +41,11 @@ interface WaitingParts {
   files: Pick<EnvironmentFiles, 'kind'>
   /** Der Stand hat sich geändert. */
   changed(): void
+  /** Weckt den Agenten. */
+  wake(): void
 }
 
-export function createWaiting({ world, isOpen, halts, files, changed }: WaitingParts) {
+export function createWaiting({ world, isOpen, halts, files, changed, wake }: WaitingParts) {
   const rested: Due[] = []
   let unread: readonly Unread[] = []
   /** Geschlossene Umgebungen, deren Ordner es nicht mehr gibt. */
@@ -76,6 +79,26 @@ export function createWaiting({ world, isOpen, halts, files, changed }: WaitingP
     (halts()?.chats.includes(chat) ? 'chat-paused' : undefined) ??
     (isClosed(environment as AbsolutePath) ? 'window-closed' : undefined)
 
+  /** Stellt fest, welche geschlossenen Umgebungen es nicht mehr gibt: die von allem, was wartet, und diese. */
+  async function look(environments: readonly (AbsolutePath | undefined)[] = []): Promise<void> {
+    const waiting = [...rested.map(environmentOf), ...unread.map(({ environment }) => environment)]
+    for (const environment of new Set([...environments, ...waiting])) {
+      if (!environment) continue
+      const kind = isOpen(environment) ? 'folder' : await files.kind(environment, ROOT_ENTRY)
+      if (typeof kind === 'object' && kind.reason === 'missing') gone.add(environment)
+      else gone.delete(environment)
+    }
+  }
+
+  /** Wartet noch etwas auf ein Fenster, dessen Ordner es nicht mehr gibt? Dann endet es mit dem nächsten Weckruf. */
+  function isOverdue(): boolean {
+    const over = (chat: string, from: AbsolutePath | undefined) => !!from && isGone(from) && !haltOf(chat, from)
+    return (
+      unread.some(({ chat, environment }) => over(chat, environment)) ||
+      rested.some((due) => due.effect.kind !== 'write-reply' && over(due.chat, environmentOf(due)))
+    )
+  }
+
   /** Der Stand mit dem Grund; eine Antwort, die nur noch hinausgeht, hält nichts davon auf. */
   function explained(work: AgentWork): AgentWork {
     const message = work.state === 'queued' ? messageOf(work.chat, work.message) : undefined
@@ -108,14 +131,11 @@ export function createWaiting({ world, isOpen, halts, files, changed }: WaitingP
       return all.filter((due) => !waits(due, paused))
     },
 
-    /** Stellt fest, welche geschlossenen Umgebungen es nicht mehr gibt: die der ruhenden Wirkungen und diese. */
-    async look(environments: readonly (AbsolutePath | undefined)[] = []): Promise<void> {
-      for (const environment of new Set([...environments, ...rested.map(environmentOf)])) {
-        if (!environment) continue
-        const kind = isOpen(environment) ? 'folder' : await files.kind(environment, ROOT_ENTRY)
-        if (typeof kind === 'object' && kind.reason === 'missing') gone.add(environment)
-        else gone.delete(environment)
-      }
+    look,
+    /** Sieht neu nach, ohne dass jemand darauf wartet, und weckt den Agenten, wenn Wartendes jetzt endet. */
+    async lookAgain(): Promise<void> {
+      await look()
+      if (isOverdue()) wake()
     },
 
     /** Die neuen Nachrichten, die der Agent jetzt liest; die übrigen stehen mit ihrem Grund im Stand. */

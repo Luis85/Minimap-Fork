@@ -324,4 +324,26 @@ describe('Eine Nachricht aus einem geschlossenen Fenster (AGENT-N5)', () => {
     expect(texts(bench).at(-1)).toEqual(['m2', replies.thoughtFailed(faults['folder-missing'])])
     expect(bench.turns.at(-1)!.input.prompt).toContain('Frage m3')
   })
+
+  it('endet mit der nächsten Übersicht, wenn ihr Worktree erst nach dem Fenster verschwindet, auch ohne Ereignis', async () => {
+    const bench = await blocked()
+    bench.write('m4', 'Frage m4', 'c2', WORKTREE)
+    await settle()
+    const known = bench.chats.open.mock.calls.length
+    await bench.overview()
+    await settle()
+    // Ohne neuen Befund weckt eine Übersicht niemanden.
+    expect(bench.chats.open).toHaveBeenCalledTimes(known)
+    bench.deleted.add(WORKTREE)
+    await bench.overview()
+    await settle()
+    const lost = replies.thoughtFailed(faults['folder-missing'])
+    expect(texts(bench).sort()).toEqual([
+      ['m1', 'Eins'],
+      ['m2', lost],
+      ['m4', lost]
+    ])
+    expect(bench.turns.at(-1)!.input).toMatchObject({ cwd: ROOT, prompt: expect.stringContaining('Frage m3') })
+    expect((await work(bench))?.some(({ halted }) => halted)).toBe(false)
+  })
 })

@@ -66,7 +66,7 @@ import { createPauses } from './pauses'
 import { think, type ThoughtSession } from './think'
 import type { AgentThoughts } from './thought'
 import { createWaiting, type Due } from './waiting'
-import { createWindows } from './windows'
+import { createWindows, lockedOverview } from './windows'
 
 /**
  * Die schmale Naht zum Tor der Agenten-API: Das Mini-Brain liest nur darüber, nie über einen Handler. Der Zusammenbau
@@ -151,7 +151,7 @@ function createInstance(
   }
 
   const { pauses, halted, ask: askHalt, known: halts } = createPauses(parts, root, initial.id)
-  const waiting = createWaiting({ world: () => memory.world, isOpen, halts, files: parts.files, changed })
+  const waiting = createWaiting({ world: () => memory.world, isOpen, halts, files: parts.files, changed, wake: wakeUp })
 
   const running = createHalts(stop.signal)
 
@@ -387,6 +387,8 @@ function createInstance(
       const brainStop = await (recent ? brain.recent(at) : brain.ask(at))
       const held = shownHold()
       const halt = held ? undefined : halted()
+      // Dass ein Ordner verschwand, seit sein Fenster zu ist, meldet niemand.
+      void waiting.lookAgain().catch((error: unknown) => parts.log.error('agents.runtime', error))
       const known = agentWork(memory.world, held, waiting.rests)
       const work = held ? known : waiting.explain(known)
       return {
@@ -521,12 +523,8 @@ export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
       const found = await instancesFor(environment)
       if (found.length || !windows.isLocked(environment))
         return Promise.all(found.map((instance) => instance.overview(environment, recent)))
-      // Ohne Ordner der Chats weiß niemand mehr als den Namen und warum er ruht.
       const brainStop = await brain.recent(environment)
-      return parts.definitions(environment).map(({ id, name }) => ({
-        ...{ id, name, status: 'halted' as const, halted: 'delivery-waiting' as const, brain: !brainStop },
-        ...(brainStop && { brainStop })
-      }))
+      return parts.definitions(environment).map((agent) => lockedOverview(agent, brainStop))
     },
     stop(environment: AbsolutePath, { agent, chat, message }: AgentThoughtRef) {
       return instanceIn(environment, agent)?.stopThought(chat, message) ?? false

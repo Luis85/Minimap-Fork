@@ -6,7 +6,9 @@
  * Agenten mit diesem Grund, und das Protokoll hält ihn einmal fest. Eine Sperre von weniger als einer Sekunde, wie sie
  * jeder Commit kurz setzt, zeigt niemand.
  */
+import type { AgentDefinition } from '../../shared/agents/model'
 import type { AbsolutePath } from '../../shared/brands'
+import type { AgentOverview, BrainStop } from '../../shared/contract/minimap-agents'
 import { createRetry, type Retry } from '../../shared/util/retry'
 import type { Disposable } from '../ports/disposable'
 
@@ -24,6 +26,15 @@ interface WindowParts {
   /** Ein Ordner gilt jetzt als gesperrt oder nicht mehr. */
   changed(locked: boolean): void
 }
+
+/** Der Stand in einem gesperrten Ordner: Ohne seine Chats weiß niemand mehr als den Namen und warum er ruht. */
+export const lockedOverview = (
+  { id, name }: Pick<AgentDefinition, 'id' | 'name'>,
+  brainStop: BrainStop | undefined
+): AgentOverview => ({
+  ...{ id, name, status: 'halted', halted: 'delivery-waiting', brain: !brainStop },
+  ...(brainStop && { brainStop })
+})
 
 export function createWindows({ wake, changed }: WindowParts) {
   const opened: Window[] = []
