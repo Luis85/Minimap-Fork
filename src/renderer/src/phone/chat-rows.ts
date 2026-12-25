@@ -3,7 +3,7 @@ import type { HistoryEntry } from '../../../shared/session'
 import { groupHistory, type ReadingRow } from '../sessions/reading'
 
 type Message = Extract<ReadingRow, { kind: 'message' }>
-export type ChatRow =
+type ChatRow =
   | Exclude<ReadingRow, Message>
   | (Message & {
       /** Die erste Antwort auf einen Auftrag; vor den weiteren stünde derselbe Name noch einmal. */
