@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 3 · Entscheidungen 19, 22, 36, 51, 58, 96, 102
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 3 · Entscheidungen 19, 22, 36, 51, 58, 96, 102, 130, 131
 
 **Anforderungen:** A2, A3, A6, A21
 
@@ -24,6 +24,8 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
   - Prüfung: critical · Komponententest: Session zugleich in Kachel, Feld und rechter Leiste ergibt eine Instanz · test
 - [ ] `paneKinds` aus dem Manifest einer Nutzer-Erweiterung stehen als Ansichten mit `files` im Register.
   - Prüfung: standard · `user-pane-kinds.node.test.ts` unverändert grün · test
+- [ ] Eine Ansicht mit `files` meldet der Vorschau einen der sechs Stände `loading`, `edit`, `readOnly`, `invalidAtStart`, `tooLarge` und `unavailable`; Kopf, Hinweis und Umschalter der Vorschau verhalten sich je Stand wie heute (Entscheidung 130).
+  - Prüfung: standard · Komponententest je Stand; die bestehenden Tests der Vorschau unverändert grün · test
 - [ ] Das Raster ist eine Ansicht der Sessions, keine Region.
   - Prüfung: standard · Der Rahmen importiert keine Datei des Rasters · manual
 - [ ] Die App schreibt weiter die heutigen Namen der Feldarten; teilen, verschieben, schließen und ein gemerkter Stand verhalten sich wie vorher.
@@ -40,3 +42,5 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 - 2026-12-25, vor dem Bau von Stufe 1 nachgelesen: Dateien mit eigener Ansicht zeigen weiter Kopf, Hinweise und Umschalter der Vorschau, samt Rückweg; bis zu einer anderen Entscheidung gilt das heutige Verhalten, A6. Test: Quelltext und zurück, die Ansicht hat ihren Stand behalten.
 - 2026-12-25, vor dem Bau von Stufe 1 nachgelesen: Ungespeichertes in Canvas und nativem Chat liegt heute in Composables der gezeigten Komponente. Bis ihr Bereich umzieht, fragen ihre alten Wächter weiter; bis zu einer anderen Entscheidung gilt das heutige Verhalten, A6. Test (critical, ungespeicherte Arbeit): Feld, Tab dahinter und Fenster schließen fragen je einmal.
 - 2026-12-25, vor dem Bau von Stufe 1 nachgelesen: Vorschau, Canvas und Ticketkopie melden dem Hauptprozess weiter ihre Feld-ID; bis zu einer anderen Entscheidung gilt das heutige Verhalten, A6. Test: zwei Felder, zwei verschiedene IDs.
+- 2026-12-25, Entscheidung 130: Kriterium zum Stand einer Dateiansicht ergänzt.
+- 2026-12-25, Entscheidung 131: Heißt die Dateiansicht einer Nutzer-Erweiterung wie ihre Seite, bekommt sie intern einen festen Zusatz; das Kriterium steht in Ticket 27.
