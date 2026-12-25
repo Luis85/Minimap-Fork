@@ -111,6 +111,14 @@ describe('Ticket ohne Feature', () => {
     expect(text('.scratch/Ohne-Feature/spec.md')).toBe('# Etwas anderes\n')
   })
 
+  it('sucht und legt im Basisordner der Prüfung an, nicht im offenen Ordner', async () => {
+    const makeFolder = vi.fn<EnvironmentFiles['makeFolder']>(async () => ({ reason: 'denied' }))
+    const { write } = setup({ '.scratch/alpha/spec.md': '# Alpha\n' }, 'de', { makeFolder })
+    const base = absolutePath('/pruefung')
+    await createTicket(write, loose, { base, origin: {} as never, current: async () => true })
+    expect(makeFolder).toHaveBeenCalledWith(base, '.scratch/ohne-feature')
+  })
+
   it('legt bei zwei Tickets zugleich nur einen Ordner an', async () => {
     const { write, board } = setup({ '.scratch/alpha/spec.md': '# Alpha\n' })
     await Promise.all([createTicket(write, loose), createTicket(write, loose)])

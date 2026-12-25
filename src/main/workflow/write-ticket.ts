@@ -185,7 +185,9 @@ export async function createTicket(write: BoardWrite, input: NewTicket, review?:
   if ('problem' in root) return { kind: 'invalid', reason: 'root' }
   const created: string[] = []
   const home =
-    input.feature === null ? await ensureWithoutFeature(write, root.root, created) : { folder: input.feature }
+    input.feature === null
+      ? await ensureWithoutFeature({ ...write, environmentPath }, root.root, created)
+      : { folder: input.feature }
   if ('reason' in home) return { kind: 'failed', ...home, created }
   const feature = childEntry(root.root, home.folder)
   if (feature === undefined) return { kind: 'invalid', reason: 'name' }
