@@ -41,6 +41,8 @@ export function manualRetry({ look, startsOf, launch, store, platform }: RetryPa
   return async function retry(environmentPath: AbsolutePath, ticket: string): Promise<RetryOutcome> {
     const current = await look(environmentPath)
     if (!current) return { reason: 'unknown' }
+    // Seine Session ruht nur für eine Fastlane und geht von selbst weiter (workflows/89).
+    if (current.halted?.includes(ticket)) return { reason: 'working' }
     const queue = queueFor(current, store.config(environmentPath))
     if (diverged(ticket, queue)) return { reason: 'diverged' }
     if (queue.remote?.some((entry) => entry.ticket === ticket)) return { reason: 'working' }

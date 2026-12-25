@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 1bf30f583ff705ada3bb24f656ebb8cb1aa9e831178119c545f263bc3820839a
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 9e2ea2ac5ed26812c96376c616c6dc5dadfc698c8d6f2fc28ec5d875393a38f1
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -519,6 +519,18 @@ function nonEmpty(message$1) {
 	};
 }
 /* @__NO_SIDE_EFFECTS__ */
+function readonly() {
+	return {
+		kind: "transformation",
+		type: "readonly",
+		reference: readonly,
+		async: false,
+		"~run"(dataset) {
+			return dataset;
+		}
+	};
+}
+/* @__NO_SIDE_EFFECTS__ */
 function regex(requirement, message$1) {
 	return {
 		kind: "validation",
@@ -840,6 +852,21 @@ function looseObject(entries$1, message$1) {
 					for (const key in input) if (/* @__PURE__ */ _isValidObjectKey(input, key) && !Object.prototype.hasOwnProperty.call(this.entries, key)) dataset.value[key] = input[key];
 				}
 			} else _addIssue(this, "type", dataset, config$1);
+			return dataset;
+		}
+	});
+}
+/* @__NO_SIDE_EFFECTS__ */
+function never(message$1) {
+	return _standardSchema({
+		kind: "schema",
+		type: "never",
+		reference: never,
+		expects: "never",
+		async: false,
+		message: message$1,
+		"~run"(dataset, config$1) {
+			_addIssue(this, "type", dataset, config$1);
 			return dataset;
 		}
 	});
@@ -1934,7 +1961,12 @@ function readTicket(path, text, hash) {
 * `true` in YAML (Kernschema), auch mit einem YAML-Kommentar dahinter (`#` nach Leerraum); alles andere, auch `"true"`,
 * `yes` oder eine Liste, ist aus. Am Anfang verankert, damit viele Leerzeichen den Ausdruck nicht quadratisch bremsen.
 */
-const AUTOPILOT_ON = /^(?:true|True|TRUE)(?:[ \t]+#.*)?$/;
+const MARK_ON = /^(?:true|True|TRUE)(?:[ \t]+#.*)?$/;
+/** Roh gelesen, damit `"true"` als Text aus bleibt. */
+function hasMark(frontmatter, mark) {
+	const raw = frontmatterField(frontmatter, mark);
+	return typeof raw === "string" && MARK_ON.test(raw);
+}
 /**
 * Titel, Beschreibung, ob es eingestellt ist und sein Epic: aus `spec.md`,
 * der Titel ersatzweise aus dem Ordnernamen.
@@ -1949,8 +1981,6 @@ function featureInfo(id, spec) {
 	const epic = fieldText(frontmatter, "epic").trim();
 	const ideas = [...new Set(readList(frontmatterField(frontmatter, "ideas")).filter((id) => /^ideen\/\d{2,}$/.test(id)))];
 	const sessions = sessionIdsIn(readList(frontmatterField(frontmatter, "sessions")));
-	const rawAutopilot = frontmatterField(frontmatter, "autopilot");
-	const autopilot = typeof rawAutopilot === "string" && AUTOPILOT_ON.test(rawAutopilot);
 	return {
 		title: title || fallback,
 		description,
@@ -1960,7 +1990,8 @@ function featureInfo(id, spec) {
 		...ideas.length && { ideas },
 		...studioLink(fieldText(frontmatter, "studio")),
 		sessions,
-		autopilot
+		autopilot: hasMark(frontmatter, "autopilot"),
+		fastlane: hasMark(frontmatter, "fastlane")
 	};
 }
 
@@ -2273,6 +2304,24 @@ const SESSION_REFUSALS = [
 const RUN_REFUSALS = [...CALL_REFUSALS, ...SESSION_REFUSALS];
 
 /**
+* Der Befehl des Servers `minimap` als Schema und Typ aus einer Quelle (agenten-zugriff/11): Der Zusammenbau erzeugt
+* ihn, der Eingang eines Turns (`turnInputSchema`) prüft ihn. Eigenes Modul ohne die Tokens, damit `agent-provider.ts`
+* es ohne Importzyklus laden kann.
+*/
+/**
+* Wie der Client den Prozess startet: das Programm der App mit dem Startschalter (`mcpServerArguments`).
+*
+* Bewusst ohne `env`: Der Befehl landet als Argument in der Befehlszeile (`--mcp-config`, `-c`), dort hätte ein Wert
+* aus der Umgebung nichts zu suchen. Variablen der Session gehen getrennt in die Umgebung des Turns. `never` lässt die
+* Typprüfung jeden Befehl mit `env` ablehnen, auch einen aus einer Variable; sonst fiele er erst zur Laufzeit auf.
+*/
+const sessionServerCommandSchema = strictObject({
+	command: pipe(string(), trim(), nonEmpty()),
+	args: pipe(array(string()), readonly()),
+	env: exactOptional(never())
+});
+
+/**
 * Wohin eine Session startet: Instanz eines Anbieters und Art (Terminal oder nativ). Eigenes Modul ohne die Schemas
 * des Angebots (`./provider-offer.ts`): Die Einstellungen lädt die Oberfläche vor dem ersten Bild (`npm run budget`).
 */
@@ -2430,10 +2479,7 @@ const turnInputSchema = strictObject({
 	effort: optional(picklist(efforts)),
 	studioMcpConfig: optional(custom((value) => typeof value === "string" && /^(?:[A-Za-z]:[\\/]|\/)[^\n]*\.json$/.test(value))),
 	agentApi: optional(strictObject({
-		server: strictObject({
-			command: nonEmptyText,
-			args: array(string())
-		}),
+		server: sessionServerCommandSchema,
 		variables: record(string(), string())
 	})),
 	deadline: pipe(number$1(), integer(), minValue(0))
@@ -10058,6 +10104,14 @@ const PROMPT_TEXT_SPECS = {
 		placeholders: [],
 		fixed: true
 	},
+	/**
+	* Die Grenzen eines unbeaufsichtigten Auftrags an einem Pull Request (workflows/77), als Baustein: fremder Text
+	* erweitert ihn nicht, und kein Merge. Gesperrt, damit eine Abweichung sie nicht verliert.
+	*/
+	"block.pull-request": {
+		placeholders: [],
+		fixed: true
+	},
 	/** Entscheidung des Agenten-Turns (`composeTurnPrompt`); das Schema geht als `--json-schema` mit (cli-aufrufe/17). */
 	"turn.decision": {
 		placeholders: [],
@@ -10142,6 +10196,29 @@ const PROMPT_TEXT_SPECS = {
 	"workflow.outputs": {
 		placeholders: ["fields"],
 		locked: [marker("```minimap-values")]
+	},
+	/** Weckt eine angehaltene Session eines Laufs (workflows/84): erst der Stand des Worktrees, dann weiter. */
+	"workflow.resume": { placeholders: [] },
+	"autopilot.implement": { placeholders: [
+		"start.pr",
+		"start.branch",
+		"block.pull-request"
+	] },
+	"autopilot.review": {
+		placeholders: [
+			"start.pr",
+			"start.branch",
+			"block.pull-request"
+		],
+		locked: [marker("done")]
+	},
+	"autopilot.retro": {
+		placeholders: [
+			"start.pr",
+			"start.base",
+			"block.pull-request"
+		],
+		locked: [marker("retro/pr-{{start.pr}}")]
 	},
 	"handover.frame": {
 		placeholders: ["block.untrusted"],
@@ -10789,6 +10866,12 @@ const cardsOf = (tickets, board) => tickets.map((ticket) => ({
 	path: ticket.path,
 	blockers: isClosed(ticket) || isArchived(ticket) ? [] : openBlockers(ticket, board.tickets, []).map((blocker) => blockerInfo(blocker, board))
 }));
+/** Liest das Board und gibt `answer` die Karten eines Bereichs, ohne `area` alle; zu einem unbekannten Bereich `notFound`. */
+function withCards(files, area, answer) {
+	const board = readBoard(files);
+	const tickets = ticketsIn$1(board, area);
+	return Array.isArray(tickets) ? answer(board, cardsOf(tickets, board)) : tickets;
+}
 /** Ein Ticket nach seinem Pfad, etwa aus der Akte eines Pull Requests. Ohne `status` steht es nicht auf dem Board. */
 function ticketAt(board, path) {
 	const ticket = board.tickets.find((one) => one.path === path);
@@ -11125,6 +11208,11 @@ const prActionSchema = union([
 		base: short
 	}),
 	object({
+		kind: literal("fastlane"),
+		id: short,
+		on: boolean()
+	}),
+	object({
 		kind: literal("stage"),
 		id: short,
 		stage: picklist(prStages)
@@ -11420,11 +11508,8 @@ const blockersCommand = {
 	purpose: "Offene und fehlende Abhängigkeiten je Ticket, ohne Bereich auch je Pull Request",
 	arguments: [0, 1],
 	options: {},
-	run(call, { files }) {
-		const board = readBoard(files);
-		const tickets = ticketsIn$1(board, call.args[0]);
-		if (!Array.isArray(tickets)) return tickets;
-		const blocked = cardsOf(tickets, board).filter(({ blockers }) => blockers.length > 0);
+	run: (call, { files }) => withCards(files, call.args[0], (board, all) => {
+		const blocked = all.filter(({ blockers }) => blockers.length > 0);
 		const records = call.args[0] === void 0 ? readPullRequests(files) : void 0;
 		const waiting = records && blockedPullRequests(records.pullRequests);
 		return {
@@ -11450,7 +11535,7 @@ const blockersCommand = {
 			problems: [...board.problems, ...records?.problems ?? []],
 			needsMinimap: [...board.needsMinimap, ...records ? [LIVE_GITHUB] : []]
 		};
-	}
+	})
 };
 
 /** `board`: die Spalten mit ihren Karten; archivierte Tickets stehen auf keiner. */
@@ -11461,37 +11546,35 @@ const boardCommand = {
 	arguments: [0, 1],
 	options: { spalte: { type: "string" } },
 	run(call, { files }) {
-		const board = readBoard(files);
 		const [area] = call.args;
-		const tickets = ticketsIn$1(board, area);
-		if (!Array.isArray(tickets)) return tickets;
-		const wanted = call.text("spalte");
-		const shown = board.config.columns.filter(({ id }) => wanted === void 0 || id === wanted);
-		if (!shown.length) {
-			const known = board.config.columns.map(({ id }) => id).join(", ");
-			return notFound$1(board, `die Spalte „${wanted}“`, void 0, ` Spalten: ${known}.`);
-		}
-		const cards = cardsOf(tickets, board);
-		const columns = shown.map(({ id, title }) => ({
-			id,
-			title,
-			tickets: cards.filter(({ column }) => column === id)
-		}));
-		return {
-			data: {
-				source: board.source,
-				area: area ?? null,
-				columns
-			},
-			text: [`# Board: ${area ?? files.name}`, ...columns.flatMap((column) => [
-				"",
-				`## ${column.title} (${column.tickets.length})`,
-				"",
-				...column.tickets.length ? column.tickets.map((card) => cardLine(card, statusWord(card.status))) : ["leer"]
-			])].join("\n"),
-			problems: board.problems,
-			needsMinimap: board.needsMinimap
-		};
+		return withCards(files, area, (board, cards) => {
+			const wanted = call.text("spalte");
+			const shown = board.config.columns.filter(({ id }) => wanted === void 0 || id === wanted);
+			if (!shown.length) {
+				const known = board.config.columns.map(({ id }) => id).join(", ");
+				return notFound$1(board, `die Spalte „${wanted}“`, void 0, ` Spalten: ${known}.`);
+			}
+			const columns = shown.map(({ id, title }) => ({
+				id,
+				title,
+				tickets: cards.filter(({ column }) => column === id)
+			}));
+			return {
+				data: {
+					source: board.source,
+					area: area ?? null,
+					columns
+				},
+				text: [`# Board: ${area ?? files.name}`, ...columns.flatMap((column) => [
+					"",
+					`## ${column.title} (${column.tickets.length})`,
+					"",
+					...column.tickets.length ? column.tickets.map((card) => cardLine(card, statusWord(card.status))) : ["leer"]
+				])].join("\n"),
+				problems: board.problems,
+				needsMinimap: board.needsMinimap
+			};
+		});
 	}
 };
 
@@ -11971,12 +12054,9 @@ const ticketsCommand = {
 		status: { type: "string" },
 		blockiert: { type: "boolean" }
 	},
-	run(call, { files }) {
-		const board = readBoard(files);
-		const tickets = ticketsIn$1(board, call.args[0]);
-		if (!Array.isArray(tickets)) return tickets;
+	run: (call, { files }) => withCards(files, call.args[0], (board, all) => {
 		const status = call.text("status")?.toLowerCase();
-		const cards = cardsOf(tickets, board).filter((card) => (status === void 0 || card.status === status) && (!call.has("blockiert") || card.blockers.length > 0));
+		const cards = all.filter((card) => (status === void 0 || card.status === status) && (!call.has("blockiert") || card.blockers.length > 0));
 		return {
 			data: { tickets: cards },
 			text: [
@@ -11987,7 +12067,7 @@ const ticketsCommand = {
 			problems: board.problems,
 			needsMinimap: board.needsMinimap
 		};
-	}
+	})
 };
 
 const PRIORITIES = [
@@ -12009,8 +12089,20 @@ const DECIDED = [
 const isBlank = (text) => ["", "unbekannt"].includes(text.replace(/(?<!\()<(?!https?:)[^<>]*>/gu, "").replace(/[\s.·–—-]+/gu, ""));
 const isDecided = (gate) => DECIDED.includes(gate.verdict);
 const isSkipped = (gate) => gate.verdict === SKIPPED;
+/**
+* Teilt hinter dem letzten `end`. Ein Ausdruck, dessen Treffer auf `end` schließen, sucht nur im ersten Teil: Hinter dem
+* letzten `end` liefe er sonst von jeder Öffnung bis ans Ende des Textes, bei vielen Öffnungen quadratisch.
+*/
+function splitAfterLast(text, end) {
+	const last = text.lastIndexOf(end);
+	const at = last < 0 ? 0 : last + end.length;
+	return [text.slice(0, at), text.slice(at)];
+}
 /** Ohne Codeblöcke und Kommentare: Beispiele zählen nicht. */
-const prose = (text) => text.replaceAll("\r\n", "\n").replace(/^(```|~~~)[\s\S]*?^\1/gmu, "").replace(/<!--[\s\S]*?-->/gu, "");
+function prose(text) {
+	const [closed, rest] = splitAfterLast(text.replaceAll("\r\n", "\n").replace(/^(```|~~~)[\s\S]*?^\1/gmu, ""), "-->");
+	return closed.replace(/<!--[\s\S]*?-->/gu, "") + rest;
+}
 /** Der Text unter `## <Name>` bis zur nächsten Überschrift derselben Ebene. */
 function section(text, name) {
 	const lines = prose(text).split("\n");
@@ -12072,12 +12164,29 @@ function linkTarget(file, target) {
 	return path.join("/");
 }
 function linkedPlans(body, file) {
-	return [...(/^(?:[-*]\s+)?\**Plan:\**\s*(.+)$/mu.exec(body)?.[1] ?? "").matchAll(/\]\(<?([^)>#\s]+)[^)]*\)/gu)].map((m) => linkTarget(file, m[1] ?? ""));
+	const [closed] = splitAfterLast(/^(?:[-*]\s+)?\**Plan:\**\s*(.+)$/mu.exec(body)?.[1] ?? "", ")");
+	return [...closed.matchAll(/\]\(<?([^)>#\s]+)[^)]*\)/gu)].map((m) => linkTarget(file, m[1] ?? ""));
 }
-/** „A1, A3“, „A1–A3“ und „A1 bis A3“. */
+/** Höchstens so viele Kennungen ergeben alle Bereiche eines Tickets zusammen; eine kurze Zeile bleibt so eine kurze Liste. */
+const MAX_RANGE_IDS = 1e3;
+/** „A1, A3“, „A1–A3“ und „A1 bis A3“. Ein Bereich über der Grenze oder rückwärts kommt nach `unreadRanges`. */
 function idsOf(text) {
-	const spread = text.replace(/\bA(\d+)\s*(?:–|-|bis)\s*A(\d+)\b/gu, (_, from, to) => Array.from({ length: Math.max(0, Number(to) - Number(from) + 1) }, (_x, i) => "A" + (Number(from) + i)).join(" "));
-	return [...new Set(spread.match(/\bA\d+\b/gu) ?? [])];
+	const unreadRanges = [];
+	let left = MAX_RANGE_IDS;
+	const spread = text.replace(/\bA(\d+)\s*(?:–|-|bis)\s*A(\d+)\b/gu, (range, from, to) => {
+		const first = Number(from);
+		const length = Number(to) - first + 1;
+		if (!Number.isSafeInteger(Number(to)) || length < 1 || length > left) {
+			unreadRanges.push(range);
+			return "";
+		}
+		left -= length;
+		return Array.from({ length }, (_, i) => `A${first + i}`).join(" ");
+	});
+	return {
+		requirements: [...new Set(spread.match(/\bA\d+\b/gu) ?? [])],
+		unreadRanges
+	};
 }
 /** Ein Ticket des Boards mit seinem Bezug zum Plan; den nennt nur, was vor `## Comments` steht. */
 function traceTicket({ path, status, criteria, markdown }) {
@@ -12086,7 +12195,7 @@ function traceTicket({ path, status, criteria, markdown }) {
 	return {
 		file: path,
 		plans: linkedPlans(body, path),
-		requirements: idsOf(named),
+		...idsOf(named),
 		status,
 		criteria: criteria.map(({ label, checked, evidence = [] }) => ({
 			text: label,
@@ -12100,13 +12209,17 @@ const isProven = (c) => c.done && c.evidence > 0;
 const ticketsOfPlan = (planFile, tickets) => tickets.filter((t) => t.plans.includes(planFile) && !["wontfix", "archived"].includes(t.status));
 /** Je Anforderung die Tickets, die sie nennen, mit ihren Kriterien und den belegten davon. */
 function linkRequirements(plan, own) {
+	const linked = own.map(({ file, requirements, criteria }) => ({
+		named: new Set(requirements),
+		ticket: {
+			file,
+			criteria: criteria.length,
+			proven: criteria.filter(isProven).length
+		}
+	}));
 	return plan.requirements.map((r) => ({
 		...r,
-		tickets: own.filter((t) => t.requirements.includes(r.id)).map((t) => ({
-			file: t.file,
-			criteria: t.criteria.length,
-			proven: t.criteria.filter(isProven).length
-		}))
+		tickets: linked.filter(({ named }) => named.has(r.id)).map(({ ticket }) => ({ ...ticket }))
 	}));
 }
 
@@ -12117,7 +12230,9 @@ function linkRequirements(plan, own) {
 */
 /** Fehlende Abschnitte und Kennungen, die mehrfach vorkommen. */
 function planGaps(plan) {
-	const ids = plan.requirements.map(({ id }) => id);
+	const seen = /* @__PURE__ */ new Set();
+	const twice = /* @__PURE__ */ new Set();
+	for (const { id } of plan.requirements) (seen.has(id) ? twice : seen).add(id);
 	const missing = (subject) => ({
 		kind: "abschnitt",
 		where: "Plan",
@@ -12125,11 +12240,11 @@ function planGaps(plan) {
 	});
 	return [
 		...plan.missing.map(missing),
-		...[...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))].map((where) => ({
+		...[...twice].map((where) => ({
 			kind: "doppelt",
 			where
 		})),
-		...ids.length ? [] : [missing("Anforderungen")]
+		...seen.size ? [] : [missing("Anforderungen")]
 	];
 }
 function requirementGaps(row) {
@@ -12162,18 +12277,23 @@ function evidenceGaps({ file, criteria, status }) {
 	}));
 }
 function ticketGaps(ticket, known) {
-	const gaps = ticket.requirements.filter((id) => !known.has(id)).map((subject) => ({
+	const { file: where, requirements, unreadRanges } = ticket;
+	const gaps = [...requirements.filter((id) => !known.has(id)).map((subject) => ({
 		kind: "unbekannt",
-		where: ticket.file,
+		where,
 		subject
-	}));
-	if (known.size && !ticket.requirements.length) gaps.push({
+	})), ...unreadRanges.map((subject) => ({
+		kind: "bereich",
+		where,
+		subject
+	}))];
+	if (known.size && !requirements.length && !unreadRanges.length) gaps.push({
 		kind: "ohneBezug",
-		where: ticket.file
+		where
 	});
 	if (!ticket.criteria.length) gaps.push({
 		kind: "kriterien",
-		where: ticket.file
+		where
 	});
 	return [...gaps, ...evidenceGaps(ticket)];
 }
@@ -12241,6 +12361,7 @@ const words = {
 	rang: () => "hat keinen Rang (muss, soll, kann)",
 	ticket: () => "hat kein Ticket",
 	unbekannt: ({ subject }) => `nennt ${subject}, die der Plan nicht kennt`,
+	bereich: ({ subject }) => `nennt den Bereich ${subject}, der sich nicht aufzählen lässt (zu groß oder rückwärts)`,
 	ohneBezug: () => "nennt keine Anforderung",
 	kriterien: () => "hat keine Abnahmekriterien",
 	beleg: ({ subject }) => `ohne Beleg: ${subject}`,

@@ -4,10 +4,13 @@
  * Handler je Operation verlangt das Register im Hauptprozess (`src/main/agent-api/handlers.ts`) beim Übersetzen.
  *
  * Anwendungsfall 1: `view.windows` und `view.show` (agenten-zugriff/08), `view.capture` (agenten-zugriff/09). Dazu die
- * vier Operationen des ECS (`ecs.*`, studio-ecs/33). Eine neue Operation folgt dem Rezept `docs/howto/neue-operation-der-agenten-api.md`.
+ * sechs Operationen des ECS (`ecs.*`, studio-ecs/33, 35) und „Einen Autopiloten vorschlagen“: `autopilots.*`
+ * (workflows/78). Eine neue Operation folgt dem Rezept `docs/howto/neue-operation-der-agenten-api.md`.
  */
 import type { AgentOperation, ReasonOf } from './define-operation'
-import { ecsEdit, ecsInspect, ecsList, ecsSimulate } from './operations/ecs'
+import { ecsEditOperation, ecsInspectOperation, ecsListOperation, ecsSimulateOperation } from './operations/ecs'
+import { ecsExplainOperation, ecsReplayOperation } from './operations/ecs-decision'
+import { autopilotEvents, autopilotList, autopilotPropose, autopilotWithdraw } from './operations/propose-an-autopilot'
 import { viewCapture, viewShow, viewWindows } from './operations/see-what-the-human-sees'
 
 /** Alle Operationen; die Reihenfolge ist die von `tools/list`. */
@@ -15,10 +18,16 @@ export const AGENT_OPERATIONS = [
   viewWindows,
   viewShow,
   viewCapture,
-  ecsList,
-  ecsInspect,
-  ecsEdit,
-  ecsSimulate
+  ecsListOperation,
+  ecsInspectOperation,
+  ecsEditOperation,
+  ecsSimulateOperation,
+  ecsExplainOperation,
+  ecsReplayOperation,
+  autopilotEvents,
+  autopilotList,
+  autopilotPropose,
+  autopilotWithdraw
 ] as const satisfies readonly AgentOperation[]
 
 export type AgentOperations = typeof AGENT_OPERATIONS

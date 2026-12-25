@@ -80,6 +80,12 @@ export const remoteInfo = v.strictObject({
   details: v.optional(remoteDetails)
 })
 export type RemoteInfo = v.InferOutput<typeof remoteInfo>
+/**
+ * Ein Entzug, der gilt, sich aber nicht speichern ließ: Nach einem Neustart gälte wieder, was in der Datei steht.
+ * `removal-unsaved`: Das Gerät oder alle Geräte sind getrennt. `right-unsaved`: Nur ein Recht ist weg.
+ */
+export const remoteUnsaved = v.strictObject({ reason: v.picklist(['removal-unsaved', 'right-unsaved']) })
+export type RemoteUnsaved = v.InferOutput<typeof remoteUnsaved>
 const target = { id: uuid, sequence: v.pipe(v.number(), v.safeInteger(), v.minValue(0)) }
 const text = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(4000))
 export const remoteCommand = v.strictObject({ ...target, prompt: text })

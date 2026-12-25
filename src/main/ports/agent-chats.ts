@@ -30,8 +30,9 @@ export interface AgentChats {
    */
   rootOf(environment: AbsolutePath, agentId: string): Promise<AbsolutePath | undefined>
   /**
-   * Die Nachrichten an den Agenten, die eine Antwort erwarten und noch keine haben. Nur belegte: Was ein anderer als
-   * Datei ablegt, etwa mit einem geklonten Ordner, ist nie dabei, auch wenn es den Menschen als Absender nennt.
+   * Die Nachrichten des Menschen an den Agenten, die noch keine Antwort haben, auch schlichte. Nur belegte: Was ein
+   * anderer als Datei ablegt, etwa mit einem geklonten Ordner, ist nie dabei, auch wenn es den Menschen als Absender
+   * nennt.
    */
   open(root: AbsolutePath, agentId: string): Promise<readonly AgentChatMessage[]>
   /** Schreibt die Antwort in den Chat, oder sagt, warum er sie nicht annahm. */

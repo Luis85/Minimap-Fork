@@ -4,6 +4,9 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import InboxActivation from '@src/renderer/src/components/agent-inbox/InboxActivation.vue'
 import InboxComposer from '@src/renderer/src/components/agent-inbox/InboxComposer.vue'
 import InboxDirectory from '@src/renderer/src/components/agent-inbox/InboxDirectory.vue'
+import InboxNewChat from '@src/renderer/src/components/agent-inbox/InboxNewChat.vue'
+import { m } from '@src/renderer/src/composables/use-i18n'
+import { useInboxDelivery } from '@src/renderer/src/stores/inbox-delivery'
 import { useInboxStore } from '@src/renderer/src/stores/inbox'
 import { SHIPPED_AGENT_ADDRESS, shippedAgentProfile } from '@src/shared/agent-profiles/shipped-agent'
 import { minimapAgents, type AgentOverview } from '@src/shared/contract/minimap-agents'
@@ -73,6 +76,22 @@ describe('Mitgelieferter Agent im Verzeichnis', () => {
     expect(wrapper.emitted('write')).toEqual([[SHIPPED_AGENT_ADDRESS]])
   })
 
+  it('zählt, woran er denkt und was wartet, als offene Aufträge; Gescheitertes nicht', async () => {
+    const entry = { chat: 'c1', message: 'm1' }
+    const { wrapper, row } = await directory({
+      ...waiting,
+      status: 'thinking',
+      work: [
+        { ...entry, state: 'running' },
+        { ...entry, message: 'm2', state: 'queued' },
+        { ...entry, message: 'm3', state: 'failed', fault: 'timeout' }
+      ]
+    })
+    await row().get('button').trigger('click')
+    const labels = wrapper.findAll('.agent-detail dt').map((label) => label.text())
+    expect(wrapper.findAll('.agent-detail dd')[labels.indexOf('Offene Aufträge')]!.text()).toBe('2')
+  })
+
   it('steht hinter einem Profil des Projekts mit derselben Kennung zurück', async () => {
     const { wrapper, pinia } = await directory(waiting)
     const store = useInboxStore(pinia)
@@ -85,7 +104,7 @@ describe('Mitgelieferter Agent im Verzeichnis', () => {
 })
 
 describe('Schreiben an den mitgelieferten Agenten', () => {
-  it('erwartet auch bei einer schlichten Folgenachricht eine Antwort', async () => {
+  it('sendet eine schlichte Folgenachricht mit der Wahl des Nutzers und kündigt an, dass er startet', async () => {
     const send = vi.fn().mockResolvedValue({ ok: true, id: message(2).id })
     const thread = {
       ...snapshot([message(1, { from: SHIPPED_AGENT_ADDRESS, to: ['human:owner'], kind: 'response' })]).threads[0]!,
@@ -100,10 +119,11 @@ describe('Schreiben an den mitgelieferten Agenten', () => {
     useInboxStore(pinia).follow()
     await flushPromises()
     await wrapper.get('textarea').setValue('Und jetzt?')
+    expect(wrapper.get('.activation').text()).toBe(m().inbox.chatWrites.activation(1))
     await wrapper.get('form').trigger('submit')
     await flushPromises()
     expect(send).toHaveBeenCalledWith(
-      expect.objectContaining({ to: [SHIPPED_AGENT_ADDRESS], kind: 'message', expectsResponse: true })
+      expect.objectContaining({ to: [SHIPPED_AGENT_ADDRESS], kind: 'message', expectsResponse: false })
     )
   })
 
@@ -117,5 +137,64 @@ describe('Schreiben an den mitgelieferten Agenten', () => {
     await flushPromises()
     expect(wrapper.text()).not.toBe('')
     expect(wrapper.text()).toContain('1')
+  })
+
+  it('kündigt ihn auch für eine schlichte erste Nachricht im Dialog „Neuer Chat“ an', async () => {
+    const createChat = vi.fn().mockResolvedValue({ ok: true, id: message(5).id })
+    const { wrapper, pinia } = mountWithApp(InboxNewChat, {
+      props: { recipient: SHIPPED_AGENT_ADDRESS },
+      api: {
+        inbox: {
+          chatDraft: vi.fn().mockResolvedValue(null),
+          saveChatDraft: vi.fn().mockResolvedValue({ ok: true }),
+          createChat,
+          ignoreOffered: vi.fn().mockResolvedValue(false)
+        }
+      }
+    })
+    mounted = wrapper
+    fakeApi().answer(minimapAgents.list, () => [waiting])
+    useInboxStore(pinia).follow()
+    await flushPromises()
+    await wrapper.get('textarea').setValue('Hallo')
+    await wrapper.findAll('select')[0]!.setValue('message')
+    expect(wrapper.get('.activation').text()).toBe(m().inbox.chatWrites.activation(1))
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(createChat).toHaveBeenCalledWith(expect.objectContaining({ kind: 'message', expectsResponse: false }))
+  })
+
+  it.each([
+    ['eine Gruppe', [], ['agent:builder', SHIPPED_AGENT_ADDRESS], () => m().inbox.chatWrites.activation(1)],
+    ['nur einen anderen Agenten', [], ['agent:builder'], () => m().inbox.chatWrites.noStart],
+    ['ein Projektprofil assistant', [shippedAgentProfile], [SHIPPED_AGENT_ADDRESS], () => m().inbox.chatWrites.noStart]
+  ])('zählt bei einer schlichten Notiz an %s nur ihn', async (_name, own, to, label) => {
+    const { wrapper, pinia } = mountWithApp(InboxActivation, { props: { to, expects: false } as never })
+    mounted = wrapper
+    fakeApi().answer(minimapAgents.list, () => (own.length ? [] : [waiting]))
+    const store = useInboxStore(pinia)
+    store.follow()
+    await flushPromises()
+    const builder = { ...shippedAgentProfile, id: 'builder', name: 'Builder' }
+    store.snapshot = { ...snapshot([message(1)]), profiles: [builder, ...own] }
+    await flushPromises()
+    expect(wrapper.text()).toBe(label())
+  })
+
+  it('wartet bei einem Projektprofil assistant auf den Anbieter, beim mitgelieferten nicht', async () => {
+    const { wrapper, pinia } = mountWithApp(InboxActivation, {
+      props: { to: [SHIPPED_AGENT_ADDRESS], expects: true } as never
+    })
+    mounted = wrapper
+    fakeApi().answer(minimapAgents.list, () => [waiting])
+    const store = useInboxStore(pinia)
+    store.follow()
+    const delivery = useInboxDelivery(pinia)
+    delivery.snapshot = { ...delivery.snapshot, authStatus: 'signed-out' }
+    await flushPromises()
+    expect(wrapper.text()).toBe(m().inbox.chatWrites.activation(1))
+    store.snapshot = { ...snapshot([message(1)]), profiles: [shippedAgentProfile] }
+    await flushPromises()
+    expect(wrapper.text()).toBe(m().inbox.chatWrites.waiting)
   })
 })

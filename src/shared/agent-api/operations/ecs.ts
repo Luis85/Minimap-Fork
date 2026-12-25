@@ -3,7 +3,8 @@
  * und isolierte Simulation. Rein.
  *
  * - **Eine Fachlogik:** `ecs.list`, `ecs.simulate` und der öffentliche Teil von `ecs.inspect` nehmen Schemas und
- *   Auswerter aus `src/shared/studio/ecs-operations.ts`; der Studio-MCP-Server und `minimap ecs` rufen dieselben.
+ *   Auswerter aus `src/shared/studio/ecs-operations.ts`; der Studio-MCP-Server ruft dieselben. `ecs.explain` und
+ *   `ecs.replay` stehen in `./ecs-decision.ts`.
  * - **Fassung:** Eingaben nehmen `version: 1`, jede Ausgabe nennt sie. Eine andere Fassung ist `invalid-input`.
  * - **Rechte:** Das Produktmodell der Umgebung verlangt „Sehen“, seine Änderung „Steuern“. Keine Operation erteilt
  *   einen Zugriff oder aktiviert eine Regel.
@@ -24,13 +25,13 @@ import { ECS_READ_REASONS, ECS_REASONS } from './ecs-reasons'
 const useCase = 'understand-and-change-the-product-model'
 
 /** Die Kennung des Produktmodells der Umgebung, neben den öffentlichen Definitionen. */
-export const ECS_MODEL_ID = 'studio:model'
+const ECS_MODEL_ID = 'studio:model'
 
 const version = v.optional(v.literal(1))
 const modelMeta = { version: v.literal(1), id: v.literal(ECS_MODEL_ID) }
 const { expected, active, model } = productViewSchema.entries
 
-export const ecsList = defineOperation({
+export const ecsListOperation = defineOperation({
   id: 'ecs.list',
   useCase,
   access: 'view',
@@ -44,7 +45,7 @@ export const ecsList = defineOperation({
     'Works without a window.'
 })
 
-export const ecsInspect = defineOperation({
+export const ecsInspectOperation = defineOperation({
   id: 'ecs.inspect',
   useCase,
   access: 'see',
@@ -62,7 +63,7 @@ export const ecsInspect = defineOperation({
     'revision for ecs_edit and the active copy. Does not accept source with studio:model. Works without a window.'
 })
 
-export const ecsEdit = defineOperation({
+export const ecsEditOperation = defineOperation({
   id: 'ecs.edit',
   useCase,
   access: 'control',
@@ -76,10 +77,12 @@ export const ecsEdit = defineOperation({
     'Saves a new minimum gap in the copy of the marking rule in the product model of your environment, as a new ' +
     'revision. Pass expected from ecs_inspect with id "studio:model" (null if there is no model yet); if the model ' +
     'changed since, nothing is written and the reason is revision-changed. Does not activate the copy. ' +
+    'Every change keeps the whole model as a revision forever; once the history is full, nobody can save any more, ' +
+    'not even the user (model-full). So try values with ecs_simulate and save only the final one. ' +
     'Works without a window.'
 })
 
-export const ecsSimulate = defineOperation({
+export const ecsSimulateOperation = defineOperation({
   id: 'ecs.simulate',
   useCase,
   access: 'view',

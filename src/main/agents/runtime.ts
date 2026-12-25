@@ -17,7 +17,7 @@
  *   die Umgebung offen ist. Das Fenster im Tray ist offen (M11).
  */
 import { readBehavior, type AgentDefinition, type BehaviorNode } from '../../shared/agents/model'
-import { agentStatus, type Hold } from '../../shared/agents/overview'
+import { agentStatus, agentWork, type Hold } from '../../shared/agents/overview'
 import { tick } from '../../shared/agents/tick'
 import {
   apply,
@@ -30,7 +30,7 @@ import {
   type World
 } from '../../shared/agents/world'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
-import type { AgentOverview } from '../../shared/contract/minimap-agents'
+import type { AgentOverview, AgentThoughtRef } from '../../shared/contract/minimap-agents'
 import { messages } from '../../shared/i18n/current'
 import { createSerially } from '../../shared/util/serially'
 import type { AgentChats } from '../ports/agent-chats'
@@ -118,6 +118,20 @@ function createInstance(parts: AgentRuntimeParts, root: AbsolutePath, initial: A
     const connected = await parts.thoughts.connected(at).catch(() => false)
     brain = { connected, asked: parts.now() }
     return connected
+  }
+
+  /** Die laufenden Gedanken, einzeln abzubrechen: Der Nutzer stoppt genau einen (REL-4). */
+  const halts = new Map<string, AbortController>()
+  const haltKey = (chat: string, message: string) => JSON.stringify([chat, message])
+
+  async function stoppable(chat: string, message: string, work: (signal: AbortSignal) => Promise<void>): Promise<void> {
+    const halt = new AbortController()
+    halts.set(haltKey(chat, message), halt)
+    try {
+      await work(AbortSignal.any([stop.signal, halt.signal]))
+    } finally {
+      halts.delete(haltKey(chat, message))
+    }
   }
 
   const active = () => agent.origin === 'shipped' || parts.activation(root, agent.id) === revisionOf(parts.files, agent)
@@ -211,7 +225,11 @@ function createInstance(parts: AgentRuntimeParts, root: AbsolutePath, initial: A
     await take({ type: 'effect-ended', chat, effectId, ...(reason && { reason }) })
   }
 
-  async function think(chat: string, effect: Extract<PlannedEffect, { kind: 'start-thought' }>): Promise<void> {
+  async function think(
+    chat: string,
+    effect: Extract<PlannedEffect, { kind: 'start-thought' }>,
+    signal: AbortSignal
+  ): Promise<void> {
     const { effectId, view } = effect
     const message = messageOf(chat, effect.message)
     if (!message) return
@@ -230,7 +248,7 @@ function createInstance(parts: AgentRuntimeParts, root: AbsolutePath, initial: A
             ? (earlier ?? []).slice(-10).map((entry) => ({ message: entry.text, reply: entry.reply }))
             : []
       }
-      return runThought(parts.thoughts, request, { runId: parts.uuid(), now: parts.now() }, stop.signal)
+      return runThought(parts.thoughts, request, { runId: parts.uuid(), now: parts.now() }, signal)
     }
 
     let end = await attempt(resumed ? { kind: 'resume', id: resumed } : { kind: 'new', id: parts.uuid() as SessionId })
@@ -256,7 +274,7 @@ function createInstance(parts: AgentRuntimeParts, root: AbsolutePath, initial: A
         ? read(chat, effect)
         : effect.kind === 'write-reply'
           ? reply(chat, effect, receipt?.text)
-          : think(chat, effect)
+          : stoppable(chat, effect.message, (signal) => think(chat, effect, signal))
     work.catch((error: unknown) => parts.log.error('agents.effect', error))
   }
 
@@ -310,18 +328,27 @@ function createInstance(parts: AgentRuntimeParts, root: AbsolutePath, initial: A
 
   return {
     root,
+    id: initial.id,
     environments,
     adopt,
     wake,
+    /** Bricht den Gedanken zu dieser Nachricht ab; er endet mit `canceled`, danach ist die nächste dran. */
+    stopThought(chat: string, message: string): boolean {
+      const halt = halts.get(haltKey(chat, message))
+      halt?.abort()
+      return !!halt
+    },
     async overview(at: AbsolutePath): Promise<AgentOverview> {
       await start()
       if (parts.now() - brain.asked >= BRAIN_SHOWN_MS) await askBrain(at)
+      const work = agentWork(world, hold())
       return {
         id: agent.id,
         name: agent.name,
         ...agentStatus(world, hold()),
         brain: brain.connected,
-        ...(world.why && { why: world.why })
+        ...(world.why && { why: world.why }),
+        ...(work.length > 0 && { work })
       }
     },
     thinking: () =>
@@ -332,7 +359,7 @@ function createInstance(parts: AgentRuntimeParts, root: AbsolutePath, initial: A
   }
 }
 
-export interface AgentRuntime extends Pick<MinimapAgents, 'overview'>, Disposable {
+export interface AgentRuntime extends Pick<MinimapAgents, 'overview' | 'stop'>, Disposable {
   /** Eine Umgebung ist in einem Fenster offen; was zurückkommt, endet, wenn sie schließt. */
   environmentOpened(environment: AbsolutePath): Disposable
   /** In den Chats unter `root` kam eine Nachricht an. */
@@ -393,6 +420,10 @@ export function createAgentRuntime(parts: AgentRuntimeParts): AgentRuntime {
     async overview(environment) {
       const found = await instancesFor(environment)
       return Promise.all(found.map((instance) => instance.overview(environment)))
+    },
+    stop(environment: AbsolutePath, { agent, chat, message }: AgentThoughtRef) {
+      const own = [...instances.values()].find(({ id, environments }) => id === agent && environments.has(environment))
+      return own?.stopThought(chat, message) ?? false
     },
     running: () => [...instances.values()].reduce((sum, instance) => sum + instance.thinking(), 0),
     ownSessions: () => new Set([...instances.values()].flatMap((instance) => instance.sessions())),

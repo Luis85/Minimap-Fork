@@ -33,3 +33,14 @@ Hängt an keinem anderen Ticket und nicht an PR #351. Vorarbeit: Spike [Kern unt
 - **Neu gegenüber der Liste des Spikes:** `app.removeListener`, berührt beim Abbau.
 - **Dauer lokal** (Linux, 4 Kerne): „bereit“ nach rund 0,8 s, der ganze Lauf rund 6 s, davon 5 s Beobachten. Das System-Git war mit 2.43 zu alt für die Vorprüfung (ab 2.45); für die Messung meldete ein Ersatz im PATH des Laufs eine neuere Version.
 - **Dauer in der CI:** offen, erst nach dem ersten Lauf des Jobs „Build und PTY (Linux)“ hier eintragen.
+
+### 2026-12-25: Befunde KERN-1 bis KERN-3 behoben
+
+Aus dem Review „Kern abgesichert“. Jeder Befund ist zuerst mit einem Test nachgestellt, der vor der Änderung rot war.
+
+- **KERN-1:** `sourcesOf` in `eslint.config.js` meldet auch `import()` mit Backticks ohne Ausdruck und das Laden über `createRequire`, für jedes Modul in `allowedModules` mit `source`. In einer Datei, die `createRequire` nennt, zählt jeder Aufruf mit dem Modul als erstem Argument. Damit fallen auch `const require = createRequire(…); require('electron')`, ein anderer Name der Variablen und ein umbenannter Import auf; vorher meldete das keine Regel. Der Quelltext unter `src/main`, `src/shared`, `src/preload` und `src/extension-host` bleibt ohne Meldung. Nicht erkannt: ein Modulname, der erst zur Laufzeit entsteht. Beleg: `tests/lint/luecken-der-regeln.test.ts`.
+- **KERN-2:** Der Ersatz im Lauf `kern` exportiert immer alle Namen von `electron` (aus `electron.d.ts`), je mit Aufzeichner. `import()`, `import()` mit `?.` und `createRequire` neben einem benannten Import machen den Lauf rot. Beleg: `tests/unit/scripts/node-core.platform.test.ts`.
+- **KERN-3:** `run.mjs` löst seinen Ordner mit `realpath` auf. Nachgestellt unter Linux mit einem Verweis als `TMPDIR`: ohne die Änderung endet der Lauf am echten Build mit `trust` und Exit 6, mit ihr ist er grün. Auf einem Mac lief es nicht. Beleg: Test in derselben Datei, dazu der Lauf am Build.
+- **Lauf am echten Build:** lokal unter Linux grün, „bereit“ nach 1,3 s, ganzer Lauf 6,4 s. Das System-Git ist hier 2.43; für diesen Lauf meldete ein Ersatz im PATH die Version 2.47. Der Lauf in der CI und seine Dauer bleiben offen.
+- 2026-12-25, Nachbefunde behoben: KERN-N1 (ein Anker von `createRequire`, der keine lesbare Datei ist, zählt als „electron als ganzes Modul“, statt dass der Hook wirft) und KERN-N2 (die Regel zu `createRequire` sieht Aufrufe von Methoden wie `map.get('electron')` nicht mehr an). Beide Tests waren vorher rot. Die Adressen der zwei Ersatzmodule in `register.mjs` leiten sich jetzt aus dem Ersatz ab, weil fallow dahinter fehlende Dateien meldete.
+- 2026-12-25, KERN-N3 behoben: Die Regel zu `createRequire` meldet auch `(createRequire(…) as …)(…)` und `load!(…)`, je mit Test. Nicht erkannt bleibt ein Lader als Eigenschaft (`m.load(…)`, `this.load(…)`); im Bestand kommt er nicht vor.

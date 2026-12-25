@@ -98,8 +98,9 @@ const nodeSystem = {
  * die Zeile (sonst gilt sie für src/**), `messageIn` ändert die Meldung für einen Glob. Tests sind frei, außer bei
  * `tests: true` (auch Tests) und `tests: 'only'` (nur Tests, mit `patterns` auch Testhilfen, tests/lint und E2E).
  * `paths` und `patterns` gehen an `no-restricted-imports`, die obere Zeile gewinnt bei gleichem Namen.
- * `source` meldet dieselbe Quelle in `import('…')` und `type X = import('…').Y`, die `no-restricted-imports` nicht
- * besucht: ein regulärer Ausdruck ohne Schrägstrich (esquery kennt dort keinen), `[^\w-]` steht für ihn.
+ * `source` meldet dieselbe Quelle in `import('…')`, `type X = import('…').Y` und über `createRequire`, die
+ * `no-restricted-imports` nicht besucht: ein regulärer Ausdruck ohne Schrägstrich (esquery kennt dort keinen),
+ * `[^\w-]` steht für ihn.
  */
 export const allowedModules = {
   sdk: {
@@ -622,8 +623,28 @@ const forbiddenAt = (place, forTests) =>
 const messageAt = (row, place) =>
   Object.entries(row.messageIn).find(([glob]) => covers([glob], place))?.[1] ?? row.message
 const patternOf = ({ patterns }) => (Array.isArray(patterns) ? { group: patterns } : patterns)
+/** Das Attribut `field` ist die Quelle, als Text oder mit Backticks ohne Ausdruck. */
+const sourceIn = (field, source) => [
+  `[${field}.value=/${source}/]`,
+  `[${field}.expressions.length=0][${field}.quasis.0.value.cooked=/${source}/]`
+]
+/**
+ * Was `createRequire` liefert, kann jeden Namen tragen (`require`, `load`): In einer Datei, die es nennt, zählt darum
+ * jeder Aufruf eines Namens oder eines Aufrufs (`createRequire(…)('…')`), auch mit `as` oder `!`, mit der Quelle als
+ * erstem Argument. Methoden wie `map.get('…')` laden nichts; ein Lader als Eigenschaft (`m.load('…')`) bleibt darum
+ * unerkannt. `require` ohne `createRequire` meldet `no-require-imports`.
+ */
 const sourcesOf = ({ source }) =>
-  source ? [`ImportExpression[source.value=/${source}/]`, `TSImportType[source.value=/${source}/]`] : []
+  source
+    ? [
+        ...sourceIn('source', source).map((value) => `ImportExpression${value}`),
+        `TSImportType[source.value=/${source}/]`,
+        ...sourceIn('arguments.0', source).map(
+          (value) =>
+            `Program:has(Identifier[name='createRequire']) CallExpression[callee.type=/^(Identifier|CallExpression|TSAsExpression|TSNonNullExpression)$/]${value}`
+        )
+      ]
+    : []
 function rulesAt(place, forTests) {
   const here = forbiddenAt(place, forTests).map((row) => ({ row, message: messageAt(row, place) }))
   const paths = here

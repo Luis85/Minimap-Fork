@@ -667,6 +667,7 @@ export const test = base.extend(
         if (process.env.MINIMAP_E2E_SEEN) await watchTexts(session.app).catch(() => {})
         await impactTestStarted(testInfo.file)
         await beginCaseTrace(session.app, testInfo)
+        await caseErrors.awaitFirstPoll(session, claudeMissing(), waitUntil)
         caseErrors.beginCaseErrors({ claudeMissing: claudeMissing() })
         try {
           await use()

@@ -39,7 +39,7 @@ export interface Call {
 }
 
 /** Was jeder Befehl bekommt. */
-export interface Context {
+interface Context {
   files: ProjectFiles
   /** Der Text der laufenden Datei, für `version`. */
   kit: string

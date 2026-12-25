@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { createWorkflowReader } from '@src/main/workflow/read'
 import { absolutePath } from '@src/shared/brands'
-import { isProven, traceTicket } from '@src/shared/workflow/plan-trace'
+import { isBlank, isProven, traceTicket } from '@src/shared/workflow/plan-trace'
 import { wertstrom } from '../../../scripts/dev/wertstrom-command.ts'
 import { readBoard } from '../../../scripts/project-kit/board.ts'
 import { projectFiles } from '../../../scripts/project-kit/files.ts'
@@ -46,7 +46,8 @@ it(
       file: path,
       status,
       criteria: criteria.length,
-      proven: criteria.filter(({ checked, evidence }) => checked && evidence?.length).length
+      // Einen Beleg mit stehen gebliebenem Platzhalter zählt nur das Board (Beispiel unten).
+      proven: criteria.filter(({ checked, evidence }) => checked && evidence?.some(({ text }) => !isBlank(text))).length
     }))
     expect(byBoard.length).toBeGreaterThan(0)
     expect(bySpur).toEqual(byBoard)
@@ -60,6 +61,33 @@ describe('npm run wertstrom:spur', () => {
     expect(out).toContain('| A1 | muss | demo/01-suche | 1 von 1 |')
     const json = JSON.parse(wertstrom([join(root, PLAN), '--json'], root).out)
     expect(json).toMatchObject({ coverage: { criteria: { total: 1, proven: 1 } }, gaps: [] })
+  })
+
+  it('zählt dieselben Kriterien und Belege wie das Board, nur keinen mit stehen gebliebenem Platzhalter', async () => {
+    const proven = '- [x] Findet\n  - Beleg: test · grün · abc1234\n- [x] Schnell\n  - Beleg: manuell · angesehen\n'
+    const rest =
+      '- [x] Ohne Beleg\n- [x] Kein Commit\n  - Beleg: test · grün\n- [ ] Offen\n  - Beleg: manuell · angesehen\n'
+    await put(
+      '.scratch/demo/issues/01-suche.md',
+      ticket(`${proven}${rest}- [x] Platzhalter\n  - Beleg: manuell · <was>`)
+    )
+    const board = await createWorkflowReader()(environmentFiles, absolutePath(root), '.scratch')
+    const criteria = board.tickets.flatMap((read) => read.criteria)
+    const onBoard = criteria.filter(({ checked, evidence }) => checked && evidence?.length).length
+    const { coverage, requirements } = JSON.parse(wertstrom([PLAN, '--json'], root).out)
+    expect({ onBoard, total: criteria.length }).toEqual({ onBoard: 3, total: 6 })
+    expect(coverage.criteria).toEqual({ total: criteria.length, proven: onBoard - 1 })
+    expect(requirements).toMatchObject([{ id: 'A1', criteria: criteria.length, proven: onBoard - 1 }])
+  })
+
+  it('nennt ein Ticket mit riesigem Bereich in Worten und liest die übrigen', async () => {
+    await put('.scratch/demo/issues/02-gross.md', ticket('- [ ] K').replace('A1\n', 'A1-A200000000\n'))
+    const { out, err, exitCode } = wertstrom([PLAN, '--streng'], root)
+    expect({ err, exitCode }).toEqual({ err: '', exitCode: 1 })
+    expect(out).toContain('| A1 | muss | demo/01-suche | 1 von 1 |')
+    expect(out).toContain(
+      '- demo/02-gross: nennt den Bereich A1-A200000000, der sich nicht aufzählen lässt (zu groß oder rückwärts)'
+    )
   })
 
   it('endet mit --streng bei einer Lücke und mit --belegt auch bei einem offenen Kriterium mit 1', async () => {

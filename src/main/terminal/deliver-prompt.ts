@@ -1,6 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises'
 import type { TerminalScreen } from '../../shared/terminal'
-import { claudeReader, type PromptReader } from '../../shared/rename/prompt-screen'
+import type { PromptReader } from '../../shared/rename/prompt-screen'
 import type { ListedNow } from '../../shared/sessions/listed-activity'
 import { bracketedPaste } from '../../shared/prompts/encode/terminal'
 
@@ -9,8 +9,8 @@ interface Connection {
   write(data: string): boolean
 }
 interface Access {
-  /** Wie der Anbieter der Session seine Eingabe zeigt (`promptReaderOf`); ohne Angabe Claude Code. */
-  input?: PromptReader
+  /** Wie der Anbieter der Session seine Eingabe zeigt (`promptReaderOf`). */
+  input: PromptReader
   current(): boolean
   stillAllowed(): Promise<boolean>
   verifyTarget?(): Promise<boolean>
@@ -36,7 +36,8 @@ async function waitFor<T>(access: Access, read: () => Promise<T | undefined>) {
   return undefined
 }
 
-async function ready(access: Access, input: PromptReader) {
+async function ready(access: Access) {
+  const { input } = access
   const connection = access.connection()
   if (!connection) return undefined
   const listed = await access.listed()
@@ -53,8 +54,8 @@ async function write(access: Access, connection: Connection, data: string) {
 }
 
 export async function deliverPrompt(access: Access, prompt: string) {
-  const { input = claudeReader } = access
-  const slot = await waitFor(access, () => ready(access, input))
+  const { input } = access
+  const slot = await waitFor(access, () => ready(access))
   if (!slot || !access.current()) return false
   const { connection, name } = slot
   // Das Terminal verarbeitet Zeilenumbrüche nur innerhalb eines eingefügten Blocks als Text.

@@ -128,6 +128,7 @@ export function feature({ path = '.scratch/alpha', sessions = [], ...fields }: F
     epic: '',
     specHash: '',
     autopilot: false,
+    fastlane: false,
     ...fields
   }
 }

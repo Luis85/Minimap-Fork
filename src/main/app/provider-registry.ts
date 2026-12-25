@@ -312,11 +312,14 @@ export function composeStartupStatus(parts: {
   const claudeReady = createClaudeReady()
   let claudeOk = false
   let anyProviderReady = false
-  const updateReady = (): void => claudeReady.set(claudeOk || anyProviderReady)
+  /** Welche der beiden Prüfungen noch läuft. */
+  const open = { claude: true, providers: true }
+  const updateReady = (): void => claudeReady.set(claudeOk || anyProviderReady, open.claude || open.providers)
   const claudeStatus = claudeStatusKeeper(
     () => checkClaude(check, cli, log),
     (status) => {
       claudeOk = status.state === 'ok'
+      open.claude = status.state === 'checking'
       updateReady()
       broadcast(appContract.claudeStatusChanged, status)
     },
@@ -328,6 +331,7 @@ export function composeStartupStatus(parts: {
     checkClaude: () => claudeStatus.recheck(),
     changed: (status) => {
       anyProviderReady = status.anyReady
+      open.providers = status.state === 'checking'
       parts.checked?.(status)
       updateReady()
       broadcast(appContract.providersStatusChanged, status)

@@ -50,6 +50,8 @@ export interface TraceTicket {
   file: string
   plans: string[]
   requirements: string[]
+  /** Bereiche, die sich nicht aufzählen lassen (zu groß oder rückwärts), wie sie dastehen; `requirements` zählt sie nicht. */
+  unreadRanges: string[]
   status: string
   criteria: TraceCriterion[]
 }
@@ -61,12 +63,21 @@ export const isBlank = (text: string): boolean =>
 export const isDecided = (gate: Pick<PlanGate, 'verdict'>): boolean => DECIDED.includes(gate.verdict)
 export const isSkipped = (gate: Pick<PlanGate, 'verdict'>): boolean => gate.verdict === SKIPPED
 
+/**
+ * Teilt hinter dem letzten `end`. Ein Ausdruck, dessen Treffer auf `end` schließen, sucht nur im ersten Teil: Hinter dem
+ * letzten `end` liefe er sonst von jeder Öffnung bis ans Ende des Textes, bei vielen Öffnungen quadratisch.
+ */
+function splitAfterLast(text: string, end: string): [closed: string, rest: string] {
+  const last = text.lastIndexOf(end)
+  const at = last < 0 ? 0 : last + end.length
+  return [text.slice(0, at), text.slice(at)]
+}
+
 /** Ohne Codeblöcke und Kommentare: Beispiele zählen nicht. */
-const prose = (text: string): string =>
-  text
-    .replaceAll('\r\n', '\n')
-    .replace(/^(```|~~~)[\s\S]*?^\1/gmu, '')
-    .replace(/<!--[\s\S]*?-->/gu, '')
+function prose(text: string): string {
+  const [closed, rest] = splitAfterLast(text.replaceAll('\r\n', '\n').replace(/^(```|~~~)[\s\S]*?^\1/gmu, ''), '-->')
+  return closed.replace(/<!--[\s\S]*?-->/gu, '') + rest
+}
 
 /** Der Text unter `## <Name>` bis zur nächsten Überschrift derselben Ebene. */
 function section(text: string, name: string): string {
@@ -140,15 +151,29 @@ function linkTarget(file: string, target: string): string {
 
 function linkedPlans(body: string, file: string): string[] {
   const line = /^(?:[-*]\s+)?\**Plan:\**\s*(.+)$/mu.exec(body)?.[1] ?? ''
-  return [...line.matchAll(/\]\(<?([^)>#\s]+)[^)]*\)/gu)].map((m) => linkTarget(file, m[1] ?? ''))
+  const [closed] = splitAfterLast(line, ')')
+  return [...closed.matchAll(/\]\(<?([^)>#\s]+)[^)]*\)/gu)].map((m) => linkTarget(file, m[1] ?? ''))
 }
 
-/** „A1, A3“, „A1–A3“ und „A1 bis A3“. */
-function idsOf(text: string): string[] {
-  const spread = text.replace(/\bA(\d+)\s*(?:–|-|bis)\s*A(\d+)\b/gu, (_, from: string, to: string) =>
-    Array.from({ length: Math.max(0, Number(to) - Number(from) + 1) }, (_x, i) => 'A' + (Number(from) + i)).join(' ')
-  )
-  return [...new Set(spread.match(/\bA\d+\b/gu) ?? [])]
+/** Höchstens so viele Kennungen ergeben alle Bereiche eines Tickets zusammen; eine kurze Zeile bleibt so eine kurze Liste. */
+const MAX_RANGE_IDS = 1000
+
+/** „A1, A3“, „A1–A3“ und „A1 bis A3“. Ein Bereich über der Grenze oder rückwärts kommt nach `unreadRanges`. */
+function idsOf(text: string): Pick<TraceTicket, 'requirements' | 'unreadRanges'> {
+  const unreadRanges: string[] = []
+  let left = MAX_RANGE_IDS
+  const spread = text.replace(/\bA(\d+)\s*(?:–|-|bis)\s*A(\d+)\b/gu, (range, from: string, to: string) => {
+    const first = Number(from)
+    const length = Number(to) - first + 1
+    // Über den sicheren ganzen Zahlen zählt `Number` nicht mehr genau.
+    if (!Number.isSafeInteger(Number(to)) || length < 1 || length > left) {
+      unreadRanges.push(range)
+      return ''
+    }
+    left -= length
+    return Array.from({ length }, (_, i) => `A${first + i}`).join(' ')
+  })
+  return { requirements: [...new Set(spread.match(/\bA\d+\b/gu) ?? [])], unreadRanges }
 }
 
 /** Ein Ticket des Boards mit seinem Bezug zum Plan; den nennt nur, was vor `## Comments` steht. */
@@ -163,7 +188,7 @@ export function traceTicket({
   return {
     file: path,
     plans: linkedPlans(body, path),
-    requirements: idsOf(named),
+    ...idsOf(named),
     status,
     criteria: criteria.map(({ label, checked, evidence = [] }) => ({
       text: label,
@@ -181,10 +206,12 @@ export const ticketsOfPlan = (planFile: string, tickets: readonly TraceTicket[])
 
 /** Je Anforderung die Tickets, die sie nennen, mit ihren Kriterien und den belegten davon. */
 export function linkRequirements(plan: Pick<Plan, 'requirements'>, own: readonly TraceTicket[]) {
+  const linked = own.map(({ file, requirements, criteria }) => ({
+    named: new Set(requirements),
+    ticket: { file, criteria: criteria.length, proven: criteria.filter(isProven).length }
+  }))
   return plan.requirements.map((r) => ({
     ...r,
-    tickets: own
-      .filter((t) => t.requirements.includes(r.id))
-      .map((t) => ({ file: t.file, criteria: t.criteria.length, proven: t.criteria.filter(isProven).length }))
+    tickets: linked.filter(({ named }) => named.has(r.id)).map(({ ticket }) => ({ ...ticket }))
   }))
 }

@@ -31,6 +31,12 @@ export function hasDeliveryRequests(threads: InboxScan['threads']) {
   return threads.some((thread) => thread.messages.some((m) => m.schemaVersion === 2 && m.expectsResponse))
 }
 
+/** Ob das Projekt ein Profil mit dieser Kennung hat, auch ein unlesbares. */
+export function ownsProfile({ profiles, diagnostics }: Pick<InboxScan, 'profiles' | 'diagnostics'>, id: string) {
+  const entry = childEntry(profileDir, id + '.md')
+  return profiles.some((profile) => profile.id === id) || diagnostics.some((problem) => problem.entry === entry)
+}
+
 type ReadFiles = Pick<EnvironmentFiles, 'kind' | 'list' | 'childNames' | 'readText' | 'checkReference'>
 type ReadProblem = { reason: InboxDiagnostic['reason'] }
 

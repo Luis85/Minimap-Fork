@@ -9,6 +9,7 @@ import type { ImplOf, RendererCapabilityName } from '../../../shared/capabilitie
 import { nameIn, type Plugin } from '../../../shared/plugins/define'
 import {
   mergeSlots,
+  type AutopilotTemplatesLoader,
   type NativeChatParts,
   type OpenQuestion,
   type PaneLoader,
@@ -149,6 +150,13 @@ interface RendererPlugin<P extends Plugin = Plugin> {
    * Er heißt wie die Erweiterung (`id`) und lädt erst beim Zeigen; die Gruppe steht nur, solange sie läuft.
    */
   readonly settingsGroup?: PaneLoader
+  /**
+   * Mitgelieferte Vorlagen für Autopiloten, die auf Ereignisse der Erweiterung hören (workflows/77; Pull Requests:
+   * „Umsetzen“, „Review“, „Retro“). Sie laden erst mit der Ansicht „Autopiloten“.
+   */
+  readonly autopilotTemplates?: AutopilotTemplatesLoader
+  /** Der Stapel in der Ansicht „Autopiloten“, unter den Zeilen (workflows/90; Pull Requests). Er lädt erst mit ihr. */
+  readonly autopilotStack?: PaneLoader
 }
 
 /** Die Renderer-Fähigkeiten, die die Daten nennen. */
@@ -194,6 +202,8 @@ type SlotPart = Pick<
   | 'studioProposals'
   | 'settingsSections'
   | 'settingsGroup'
+  | 'autopilotTemplates'
+  | 'autopilotStack'
 >
 
 /** Je Bereich oder Inhaltsart der Beitrag eines Teils, mit seinem Namen im Register (`nameIn`). */
@@ -232,7 +242,9 @@ const slotsOfOne = (one: SlotPart): PluginSlots => ({
     Object.entries(one.settingsSections ?? {}).filter((entry): entry is [string, object] => entry[1] !== undefined)
   ),
   settingsGroups: one.settingsGroup ? { [one.plugin.id]: one.settingsGroup } : {},
-  pageAsides: perName<PageLoader>(one, byName(one.pageAside))
+  pageAsides: perName<PageLoader>(one, byName(one.pageAside)),
+  autopilotTemplates: listOf(one.autopilotTemplates),
+  autopilotStack: one.autopilotStack
 })
 
 /**

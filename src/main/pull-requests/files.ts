@@ -49,12 +49,32 @@ function addSource(catalog: Catalog, next: Source) {
   if (prior.root !== here && prior.version !== next.version) catalog.conflicts.add(id)
 }
 
-async function readSource(files: Files, root: AbsolutePath, path: EntryPath, name: string) {
+async function readSource(files: Pick<Files, 'readText'>, root: AbsolutePath, path: EntryPath, name: string) {
   const read = await files.readText(root, path, { maxBytes: 1024 * 1024 })
   if ('reason' in read) return
   const content = parseRecord(read.text)
   if (!content || name !== content.item.id + '.md') return
   return { ...content, root, path, version: read.version }
+}
+
+/** Die Datensätze eines Ordners, deren Kennung `wanted` nimmt; `unread`: Mindestens einer ließ sich nicht lesen. */
+export async function recordsIn(
+  files: Pick<Files, 'list' | 'readText'>,
+  root: AbsolutePath,
+  wanted: (id: string) => boolean = () => true
+): Promise<{ items: PullRequest[]; unread: boolean }> {
+  const list = await files.list(root, directory)
+  if ('reason' in list) return { items: [], unread: list.reason !== 'missing' }
+  const items: PullRequest[] = []
+  let unread = false
+  for (const { name, kind } of list) {
+    const path = childEntry(directory, name)
+    if (kind !== 'file' || !name.endsWith('.md') || !path || !wanted(name.slice(0, -3))) continue
+    const source = await readSource(files, root, path, name)
+    if (source) items.push(source.item)
+    else unread = true
+  }
+  return { items, unread }
 }
 
 async function collect(files: Files, root: AbsolutePath, catalog: Catalog) {
@@ -114,7 +134,7 @@ export async function persist(
 }
 
 /** Lokale, konfliktfreie PR-Dateien für die Projektkarte. Keine Projektbindung, kein Netz. */
-export async function projectPullRequests(files: EnvironmentFiles, root: AbsolutePath, git: Git) {
+export async function projectPullRequests(files: Files, root: AbsolutePath, git: Git) {
   const catalog = await scan(files, root, git)
   return [...catalog.records.values()].filter(({ item }) => !catalog.conflicts.has(item.id)).map(({ item }) => item)
 }

@@ -14,7 +14,7 @@ const ALWAYS_NEEDS: readonly Need[] = [
   { what: 'harness', name: 'Harness', why: 'sein Zustand liegt nicht im Projektordner' }
 ]
 
-export interface Output {
+interface Output {
   out: string
   err: string
   exitCode: 0 | 1 | 2

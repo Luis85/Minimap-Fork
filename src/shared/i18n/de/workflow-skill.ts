@@ -140,6 +140,19 @@ export const workflowSkill = {
     command: 'der Befehl ist ohne Fehler beendet (Exit-Code 0)',
     ticket: 'das Ticket ist angelegt'
   },
+  facts: {
+    checks: (pull: string) => `die CI des Pull Requests ${pull} ist auf seinem aktuellen Commit grün`,
+    draft: (pull: string, draft: boolean) => `der Pull Request ${pull} ist ${draft ? 'ein' : 'kein'} Entwurf`,
+    label: (pull: string, label: string, fresh: boolean) =>
+      `der Pull Request ${pull} hat das Label ${label}${fresh ? ', in diesem Schritt für seinen aktuellen Commit gesetzt' : ''}`,
+    review: (pull: string, verdict: 'approved' | 'changes') =>
+      verdict === 'approved'
+        ? `ein Review genehmigt den aktuellen Commit des Pull Requests ${pull}`
+        : `ein Review verlangt Änderungen am aktuellen Commit des Pull Requests ${pull}`,
+    opened: (branch: string, draft: boolean) =>
+      `ein neuer Pull Request vom Branch ${branch} ist ${draft ? 'als Entwurf ' : ''}angelegt`,
+    within: (rules: string, minutes: number) => `${rules} (Frist: ${minutes} Minuten)`
+  },
   artifactAt: (path: string) => `die Datei ${path} liegt vor`,
   failure: 'Wenn es scheitert',
   failureDefault: 'Scheitert ein Schritt ohne eigene Regel, halte an und frag den Nutzer, statt weiterzumachen.',

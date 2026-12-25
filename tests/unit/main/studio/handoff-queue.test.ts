@@ -150,21 +150,24 @@ describe('Auftrag anlegen und zustellen (Q10, N5, S5, S8)', () => {
     expect(world.terminals[kunde]!.written).toEqual([])
   })
 
-  it.each(['codex', 'gemini'])(
-    '%s ohne Muster der Eingabe: geschlossener Grund, nichts getippt',
-    async (providerId) => {
-      const queue = make()
-      world.listed[kunde] = running
-      await queue.send(world.env, await request(), kunde)
-      queue.hold(world.env, handoff)
-      world.listed[kunde] = free
-      world.sessions = [{ id: kunde, cwd: world.env, providerId }]
-      expect(await queue.send(world.env, await request(other), kunde)).toEqual({ reason: 'unsupported-session' })
-      expect(await queue.deliver(world.env, handoff)).toEqual({ reason: 'unsupported-session' })
-      expect(queue.of(world.env)).toMatchObject([{ id: handoff, state: 'held' }])
-      expect(world.terminals[kunde]!.written).toEqual([])
-    }
-  )
+  it.each(['unbekannt'])('%s ohne Muster der Eingabe: geschlossener Grund, nichts getippt', async (providerId) => {
+    const queue = make()
+    world.listed[kunde] = running
+    await queue.send(world.env, await request(), kunde)
+    queue.hold(world.env, handoff)
+    world.listed[kunde] = free
+    world.sessions = [{ id: kunde, cwd: world.env, providerId }]
+    expect(await queue.send(world.env, await request(other), kunde)).toEqual({ reason: 'unsupported-session' })
+    expect(await queue.deliver(world.env, handoff)).toEqual({ reason: 'unsupported-session' })
+    expect(queue.of(world.env)).toMatchObject([{ id: handoff, state: 'held' }])
+    expect(world.terminals[kunde]!.written).toEqual([])
+  })
+
+  it('tippt nichts in eine freie Session, die nicht im Terminal der App hängt', async () => {
+    world.listed[kunde] = { status: 'free', location: 'terminal' }
+    expect(await make().send(world.env, await request(), kunde)).toEqual({ ok: true, state: 'waiting' })
+    expect(world.terminals[kunde]!.written).toEqual([])
+  })
 
   it('tippt auch in die Session eines weiteren Kontos von Claude', async () => {
     world.sessions = [{ id: kunde, cwd: world.env, providerId: 'claude:2f0c7f0e-6c1e-4b59-9d6f-0d9f5b1f2a11' }]
