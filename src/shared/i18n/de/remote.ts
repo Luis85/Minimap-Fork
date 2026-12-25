@@ -83,7 +83,8 @@ export const remote = {
   inputRefused: {
     busy: 'Gerade belegt.',
     closed: 'Projekt nicht geöffnet.',
-    unsuited: 'Das nimmt die Session gerade nicht an.'
+    unsuited: 'Das nimmt die Session gerade nicht an.',
+    command: 'Das erste Zeichen gilt in dieser Session als Befehl. Beginne den Auftrag mit einem Wort.'
   },
   recent: 'Letzte Nachrichten · lange Texte gekürzt',
   you: 'Du',

@@ -82,7 +82,8 @@ export const remote = {
   inputRefused: {
     busy: 'Busy right now.',
     closed: 'Project not open.',
-    unsuited: 'The session does not accept this right now.'
+    unsuited: 'The session does not accept this right now.',
+    command: 'This session reads the first character as a command. Start the prompt with a word.'
   },
   recent: 'Recent messages · long texts shortened',
   you: 'You',
