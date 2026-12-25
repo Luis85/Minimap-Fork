@@ -118,7 +118,10 @@ it('sichert beim erneuten Versuch die jüngste Fassung und widerruft auch danach
 })
 
 it('behält nach verweigerter Dateifreigabe den Kommentar und fragt beim nächsten Beenden erneut', async () => {
-  useEditingStore().addLeaveCheck(async () => false)
+  useEditingStore().addLeaveCheck(
+    async () => false,
+    () => false
+  )
   await ask()
   discard()
   await flushPromises()

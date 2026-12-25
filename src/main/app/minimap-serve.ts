@@ -4,25 +4,20 @@
  *
  * Ablauf: Antwortet die Tür dieses Profils schon, läuft der Kern, und der Befehl endet mit 0. Sonst startet er den Kern
  * als Kind, meldet als Wort, sobald er bereit ist, und endet mit ihm. Strg+C geht als Zeile an den Kern, nie als
- * Signal: Der baut geordnet ab, oder er sagt, dass noch etwas läuft, und läuft weiter. Stirbt die CLI, endet die
- * Eingabe des Kerns, und er beendet sich selbst (`serve-core.ts`).
+ * Signal: Der baut geordnet ab, oder er nennt, was ihn hält, und läuft weiter; ein zweites kurz darauf beendet ihn trotzdem.
+ * Das zählt der Kern (`serve-core.ts`), die CLI beendet ihn nie selbst. Stirbt sie, endet die Eingabe des Kerns, und er
+ * endet, sobald ihn nichts mehr hält.
  *
- * Scheitert der Start, nennt sie einen Grund aus einer geschlossenen Menge (`ServeReason`): `app-not-found` mit
- * Exitcode 4, alles andere mit 1.
+ * Scheitert der Start, nennt sie einen Grund aus einer geschlossenen Menge (`ServeReason` in
+ * `shared/agent-api/own-commands.ts`): `app-not-found` mit Exitcode 4, alles andere mit 1.
  */
 import { CORE_STOP_LINE, readCoreEvent, type CoreEvent } from '../../shared/agent-api/core-events'
-import { cliOutput, type CliOutput, type cliWordsOf } from '../../shared/agent-api/cli-face'
-import { REASON_EXIT_CODES } from '../../shared/agent-api/define-operation'
-import { refusedReply } from '../../shared/agent-api/door-frames'
+import type { CliOutput } from '../../shared/agent-api/cli-face'
 import { doorListRequest } from '../../shared/agent-api/door-list'
 import type { AgentDoorClosedReason } from '../../shared/agent-api/door-state'
 import type { AgentDoorClient } from '../ports/agent-api-door'
 import type { CoreEnd, CoreLauncher, CoreProcess } from '../ports/core-launcher'
-
-type Words = ReturnType<typeof cliWordsOf>
-
-/** Warum `minimap serve` keinen Kern hat; die Wörter stehen in `agentCli.reasons`. */
-type ServeReason = 'app-not-found' | 'start-failed' | 'start-timeout' | 'core-ended' | AgentDoorClosedReason
+import { ownRefusal, type Words } from './own-command'
 
 export interface ServeParts {
   launcher: CoreLauncher
@@ -32,7 +27,7 @@ export interface ServeParts {
   signals: Pick<NodeJS.EventEmitter, 'on' | 'off'>
   /** Schreibt sofort, nicht erst am Ende des Befehls. */
   say: { out(text: string): void; error(text: string): void }
-  /** So lange darf der Kern bis „bereit“ brauchen; das Ziel sind 5 s (A26). Tests kürzen. */
+  /** So lange darf der Kern bis „bereit“ brauchen (`READY_WITHIN_MS`). Tests kürzen. */
   readyWithinMs?: number
   /** So lange darf ein Kern, der nicht bereit wurde, danach noch geordnet enden. */
   endWithinMs?: number
@@ -40,22 +35,16 @@ export interface ServeParts {
 
 /** So lange wartet die Frage, ob schon ein Kern läuft. */
 const ASK_WITHIN_MS = 5_000
+/** Das Ziel sind 5 s (A26). */
+const READY_WITHIN_MS = 30_000
+/** So oft und in diesem Abstand sieht der Befehl nach der Tür eines anderen Kerns, bevor er selbst wieder startet. */
+const LOOKS = 20
+const LOOK_AGAIN_MS = 100
 
 /** Läuft in diesem Profil schon ein Kern? Auch einer, der die Frage annimmt und nicht antwortet, hält die Instanz. */
 async function coreRuns(door: AgentDoorClient): Promise<boolean> {
   const asked = await door.ask(doorListRequest({}), { signal: AbortSignal.timeout(ASK_WITHIN_MS) })
   return 'reply' in asked || asked.reason !== 'app-not-running'
-}
-
-/** Der Grund als Wort. `errors`: was das Programm sagte, bevor es ohne „bereit“ endete, etwa dass eine Anzeige fehlt. */
-function refused(reason: ServeReason, words: Words, errors = ''): CliOutput {
-  const { stderr } = cliOutput(refusedReply(reason), false, words)
-  const detail = errors.trim()
-  return {
-    stdout: '',
-    stderr: detail ? `${stderr}${detail}\n` : stderr,
-    exitCode: REASON_EXIT_CODES[reason === 'app-not-found' ? 'absent' : 'other']
-  }
 }
 
 /** Was die CLI über den Kern weiß, während er läuft. */
@@ -74,13 +63,13 @@ function heard(event: CoreEvent | undefined, watched: Watched, say: ServeParts['
     if (event.server === 'off') say.error(`${words.reasons['server-disabled'] ?? 'server-disabled'}\n`)
   } else if (event?.event === 'busy') {
     watched.stopping = false
-    say.error(`${words.serve.busy}\n`)
+    say.error(`${words.serve.busy(words.reasons[event.reason] ?? event.reason)}\n`)
   } else if (event) watched.failed = event.reason
 }
 
 /** Wartet auf das Ende des Kerns; wird er nicht rechtzeitig bereit, bittet sie ihn darum und setzt es dann durch. */
 async function endOf(core: CoreProcess, watched: Watched, parts: ServeParts): Promise<CoreEnd> {
-  const { signals, readyWithinMs = 30_000, endWithinMs = 5_000 } = parts
+  const { signals, readyWithinMs = READY_WITHIN_MS, endWithinMs = 5_000 } = parts
   let forced: ReturnType<typeof setTimeout> | undefined
   const stop = () => {
     watched.stopping = true
@@ -104,17 +93,41 @@ async function endOf(core: CoreProcess, watched: Watched, parts: ServeParts): Pr
   }
 }
 
-/** Der Befehl von der Frage nach einem laufenden Kern bis zu dessen Ende. */
-export async function runServe(parts: ServeParts, words: Words): Promise<CliOutput> {
-  const already = { stdout: `${words.serve.running}\n`, stderr: '', exitCode: 0 }
-  if (await coreRuns(parts.door)) return already
+/** Antwortet der Kern, der die Instanz hält, bald an seiner Tür? Er startet vielleicht gerade erst. */
+async function coreComes(door: AgentDoorClient): Promise<boolean> {
+  for (let look = 0; look < LOOKS; look++) {
+    if (await coreRuns(door)) return true
+    await new Promise((resolve) => setTimeout(resolve, LOOK_AGAIN_MS))
+  }
+  return false
+}
+
+/** Ein Start des Kerns bis zu dessen Ende; `held`: Ein anderer Kern hält die Instanz, dieser startete darum nicht. */
+async function serveOnce(parts: ServeParts, words: Words): Promise<CliOutput | 'held'> {
   const watched: Watched = { ready: false, stopping: false }
   const core = await parts.launcher.launch((line) => heard(readCoreEvent(line), watched, parts.say, words))
-  if ('reason' in core) return refused(core.reason, words)
+  if ('reason' in core) return ownRefusal(core.reason, words)
   const { code, errors } = await endOf(core, watched, parts)
-  if (watched.failed) return refused(watched.failed, words)
+  if (watched.failed) return ownRefusal(watched.failed, words)
   if (code === 0 && (watched.ready || watched.stopping)) return { stdout: '', stderr: '', exitCode: 0 }
-  if (watched.ready) return refused('core-ended', words)
-  // Ohne „bereit“ zu Ende: Ein anderer Start war schneller und hält die Instanz, oder der Kern startet hier nicht.
-  return (await coreRuns(parts.door)) ? already : refused('start-failed', words, errors)
+  if (watched.ready) return ownRefusal('core-ended', words)
+  // Ohne „bereit“ zu Ende: still, weil ein anderer die Instanz hält, oder der Kern startet hier nicht.
+  if (code === 0 || (await coreRuns(parts.door))) return 'held'
+  return ownRefusal('start-failed', words, errors)
+}
+
+/**
+ * Der Befehl von der Frage nach einem laufenden Kern bis zu dessen Ende. Hält ein anderer die Instanz, startet er gerade
+ * erst (dann läuft der Kern schon, SERVE-3) oder endet gerade (dann beginnt der Befehl noch einmal).
+ */
+export async function runServe(parts: ServeParts, words: Words): Promise<CliOutput> {
+  const until = performance.now() + (parts.readyWithinMs ?? READY_WITHIN_MS)
+  let comes = await coreRuns(parts.door)
+  while (!comes) {
+    const served = await serveOnce(parts, words)
+    if (served !== 'held') return served
+    comes = await coreComes(parts.door)
+    if (!comes && performance.now() > until) return ownRefusal('start-failed', words)
+  }
+  return { stdout: `${words.serve.running}\n`, stderr: '', exitCode: 0 }
 }
