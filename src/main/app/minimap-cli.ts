@@ -72,7 +72,10 @@ export async function runMinimapCli(run: MinimapCliRun): Promise<CliOutput> {
   if (request.kind === 'help') {
     return { stdout: cliHelp(operations, words, request.command), stderr: '', exitCode: 0 }
   }
-  if (request.kind === 'refused') return cliOutput(refusedReply(request.reason), request.json, words)
+  if (request.kind === 'refused') {
+    const fields = 'fields' in request ? request.fields : []
+    return cliOutput(refusedReply(request.reason), request.json, words, fields)
+  }
   const { operation } = request.command
   const folder = resolve(run.cwd, request.folder ?? '.')
   const local = operation.needsApp ? undefined : run.local?.[operation.id]
