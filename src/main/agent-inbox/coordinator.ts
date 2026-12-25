@@ -2,7 +2,7 @@ import { claimProof } from './claim-proof'
 import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../shared/brands'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { InboxConnection, InboxIdentity, InboxLease, InboxPeer, InboxResult } from '../ports/inbox-host'
-import type { InboxJournal, JournalRefusal, OpenInboxJournal } from '../ports/inbox-journal'
+import type { InboxJournal, JournalRefusal, OpenDeliveryJournal, OpenInboxJournal } from '../ports/inbox-journal'
 import type { GitInbox } from '../ports/git'
 import type { InboxThreadWriter } from './thread-writer'
 import { publishedUnder, type PublicationRequest } from './publication'
@@ -131,11 +131,16 @@ export function createInboxCoordinator(parts: Parts) {
     const found = await acquire(context)
     return 'reason' in found ? found : { value: found.value }
   }
-  /** Der Stamm, wenn dieser Prozess dort schreibt; sonst, warum nicht. */
-  async function owned(context: AbsolutePath): Promise<InboxResult<AbsolutePath>> {
+  /** Der Stamm mit seiner Kennung, wenn dieser Prozess dort schreibt; sonst, warum nicht. */
+  async function holding(context: AbsolutePath): Promise<InboxResult<InboxRoot>> {
     const found = await acquire(context)
     if ('reason' in found) return found
-    return found.lease.owner ? { value: found.value.root } : busy
+    return found.lease.owner ? { value: found.value } : busy
+  }
+  /** Wie `holding`, nur der Ordner. */
+  async function owned(context: AbsolutePath): Promise<InboxResult<AbsolutePath>> {
+    const found = await holding(context)
+    return 'value' in found ? { value: found.value.root } : found
   }
   async function writable(context: AbsolutePath) {
     const found = await owned(context)
@@ -164,10 +169,11 @@ export function createInboxCoordinator(parts: Parts) {
     }
   }
 
-  const openDelivery: OpenInboxJournal = async (context) => {
-    const found = await acquire(context)
-    if ('reason' in found || !parts.desktop || !found.lease.owner) return unavailable
-    return deliveries(found.value.root)
+  const openDelivery: OpenDeliveryJournal & Pick<OpenInboxJournal, 'inspect'> = async (context) => {
+    if (!parts.desktop) return unavailable
+    const found = await holding(context)
+    if ('value' in found) return deliveries(found.value.root)
+    return found.reason === 'unavailable' || found.reason === 'busy' ? busy : unavailable
   }
   if (deliveries.inspect) openDelivery.inspect = deliveries.inspect
 
@@ -357,6 +363,7 @@ export function createInboxCoordinator(parts: Parts) {
     resolve,
     // Nur die registrierte Zuordnung. Kein Besitzerwechsel und keine Zustellung für lokale Prüfnotizen.
     reviewRoot: (context: AbsolutePath) => resolveInboxRoot(parts, context),
+    holding,
     owned,
     writable,
     journal,

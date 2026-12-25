@@ -1,6 +1,6 @@
 /**
  * Was die Inbox dem Agenten anhält: die Pausen des Nutzers (AGENT-3) und, getrennt davon, ein Grund, den er nicht
- * gewählt hat (`AgentHalt`, AGENT-25). Beides hält gleich; der Grund steht dazu im Stand des Agenten und einmal im
+ * gewählt hat (`AgentHalt`, AGENT-25, AGENT-35). Beides hält gleich; der Grund steht dazu im Stand des Agenten und einmal im
  * Protokoll.
  */
 import type { PlannedEffect } from '../../shared/agents/world'

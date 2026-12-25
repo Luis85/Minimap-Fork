@@ -14,6 +14,8 @@
  * - **Pause:** Pausen und Notstopp kommen aus der Zustellung der Inbox (`read`, `observe`); der Agent hält sich daran,
  *   auch an eine Pause unter seiner Kennung, obwohl ihm die Oberfläche keine anbietet. Ein Notstopp gilt sofort; bis
  *   seine Pause gespeichert ist, hält die Sperre im Speicher (`stopping`).
+ * - **Gerade gesperrt (AGENT-35):** Kennt die Zustellung den Ordner noch nicht, ruht der Agent, denn eine Pause wäre
+ *   nicht zu sehen. Beim ersten gefundenen Stamm fragt ihr Abo sofort nach (`arrived`); scheitert es, nennt `halt` es.
  * - **Ganz:** Was nicht in eine Datei der Inbox passt, geht in mehreren Nachrichten in den Chat (`partsOf`).
  */
 import type { InboxMessage } from '../../../../shared/agent-inbox/model'
@@ -31,7 +33,7 @@ interface ChatSources {
     'owned' | 'resolve' | 'inspectCurrent' | 'publish' | 'published' | 'acknowledge' | 'environmentsOf'
   >
   files: Pick<EnvironmentFiles, 'kind' | 'makeFolder' | 'readText'>
-  delivery: Pick<InboxDelivery, 'read' | 'observe' | 'stopping' | 'journalFailed'>
+  delivery: Pick<InboxDelivery, 'read' | 'observe' | 'stopping' | 'journalFailed' | 'waits' | 'arrived'>
 }
 
 type Message = Pick<InboxMessage, 'id' | 'from' | 'to' | 'replyTo' | 'correlationId' | 'body'>
@@ -99,6 +101,8 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
       const found = await coordinator.owned(environment)
       if ('reason' in found) return found.reason === 'unavailable' ? unavailable : undefined
       const root = found.value
+      // Das Abo der Zustellung wartet vielleicht noch auf seinen nächsten Versuch; ohne sie ruht der Agent.
+      delivery.arrived(environment, root)
       // Ein Profil mit dieser Kennung, auch ein unlesbares, gehört dem Projekt: Dann ruht der mitgelieferte Agent.
       const own = await readAgentProfile(files, root, agentId)
       return 'reason' in own && own.reason === 'missing' ? root : undefined
@@ -169,7 +173,8 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
       return (chat) => all || pausedThreads.includes(chat)
     },
     async halt(root) {
-      return (await delivery.journalFailed(root)) ? 'delivery-journal-unavailable' : undefined
+      if (await delivery.journalFailed(root)) return 'delivery-journal-unavailable'
+      return delivery.waits(root) ? 'delivery-waiting' : undefined
     },
     follow(listener) {
       const known = new Map<AbsolutePath, string>()
@@ -177,7 +182,8 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
         // Die Zustellung meldet auch jeden Fortschritt ihrer Turns; hier zählt nur, was `paused` liest.
         changed(root, { journalAvailable, settings, pausedThreads, pausedAgents }) {
           const stopping = delivery.stopping(root)
-          const state = JSON.stringify([stopping, journalAvailable, settings.paused, pausedThreads, pausedAgents])
+          const held = [stopping, journalAvailable, delivery.waits(root)]
+          const state = JSON.stringify([...held, settings.paused, pausedThreads, pausedAgents])
           if (known.get(root) === state) return
           known.set(root, state)
           listener.changed(root)

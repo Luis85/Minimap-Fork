@@ -31,9 +31,10 @@ export type AgentStatus = (typeof AGENT_STATUSES)[number]
 /**
  * Warum die Inbox den Agenten anhält, ohne dass der Nutzer pausierte (AGENT-25), eine geschlossene Menge.
  * `delivery-journal-unavailable`: Das Journal der Zustellung ließ sich nicht öffnen, oder eine Zeile ging nicht hinein;
- * bis zum Neustart der App startet dann auch die Zustellung nichts.
+ * bis zum Neustart der App startet dann auch die Zustellung nichts. `delivery-waiting`: Der Ordner ist nur gerade
+ * gesperrt, etwa während eines Commits (AGENT-35); die Zustellung versucht es von selbst erneut.
  */
-const agentHaltSchema = v.picklist(['delivery-journal-unavailable'])
+const agentHaltSchema = v.picklist(['delivery-journal-unavailable', 'delivery-waiting'])
 export type AgentHalt = v.InferOutput<typeof agentHaltSchema>
 
 /** Warum ein Gedanke oder eine Zustellung scheiterte: die Gründe der Turns und die zwei der Laufzeit. */

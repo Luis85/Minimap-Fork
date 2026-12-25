@@ -18,7 +18,7 @@ import {
   type InboxDelivery
 } from '@src/main/agent-inbox'
 import { createAgentRuntime, type AgentRuntime } from '@src/main/agents'
-import type { InboxJournal, OpenInboxJournal } from '@src/main/ports/inbox-journal'
+import type { InboxJournal, JournalRefusal, OpenDeliveryJournal } from '@src/main/ports/inbox-journal'
 import { inboxAgentChats } from '@src/main/ipc/plugins/inbox/agent-chats'
 import type { TurnInput } from '@src/shared/agent-provider'
 import { defaultDeliverySettings } from '@src/shared/agent-inbox/delivery'
@@ -41,10 +41,10 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
   const saving = new Map<AbsolutePath, () => Promise<void>>()
   const releases: (() => void)[] = []
   /** Das Journal der Zustellung lässt sich nicht öffnen. */
-  let refused = false
+  let refused: false | JournalRefusal['reason'] | 'busy' = false
   const changed = vi.fn()
-  const openJournal: OpenInboxJournal = async (root) => {
-    if (refused) return { reason: 'unavailable' }
+  const openJournal: OpenDeliveryJournal = async (root) => {
+    if (refused) return { reason: refused }
     const journal = await coordinator.openDelivery(root)
     if ('reason' in journal) return journal
     const append: InboxJournal['append'] = async (...line) => {
@@ -281,7 +281,7 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
     const logged = () => log.error.mock.calls.filter(([, detail]) => detail === halted.halted)
 
     it('bleibt angehalten und nennt den Grund einmal im Protokoll, wenn sich das Journal nicht öffnen lässt', async () => {
-      refused = true
+      refused = 'unavailable'
       const root = await open('eins')
       await ask(root, 'Hier?')
       await vi.waitFor(async () => expect(await overview(root)).toMatchObject(halted))
@@ -327,6 +327,57 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
       expect(await overview(root)).not.toHaveProperty('halted')
       expect(logged()).toEqual([])
     })
+  })
+
+  describe('Journal der Zustellung nur gerade gesperrt (AGENT-35)', () => {
+    const overview = async (root: AbsolutePath) => (await app.runtime.overview(root))[0]
+    const waits = { status: 'halted', halted: 'delivery-waiting' }
+    const logged = () => log.error.mock.calls.filter(([, detail]) => detail === waits.halted)
+
+    it('nennt die Sperre einmal im Protokoll, öffnet das Journal von selbst und antwortet dann', async () => {
+      refused = 'busy'
+      const root = await open('eins')
+      await ask(root, 'Hier?')
+      await vi.waitFor(async () => expect(await overview(root)).toMatchObject(waits))
+      // Auch der nächste Versuch wird abgewiesen.
+      await new Promise((resolve) => setTimeout(resolve, 1_500))
+      expect(await overview(root)).toMatchObject(waits)
+      expect(app.turns).toEqual([])
+      expect(logged()).toHaveLength(1)
+      refused = false
+      await vi.waitFor(() => expect(app.turns).toHaveLength(1), { timeout: 5_000 })
+      expect(await overview(root)).not.toHaveProperty('halted')
+    }, 15_000)
+
+    it('ein beschädigtes Journal bleibt auch nach einer Sperre endgültig zu', async () => {
+      refused = 'busy'
+      const root = await open('eins')
+      await vi.waitFor(async () => expect(await overview(root)).toMatchObject(waits))
+      refused = 'damaged'
+      const halted = { status: 'halted', halted: 'delivery-journal-unavailable' }
+      await vi.waitFor(async () => expect(await overview(root)).toMatchObject(halted), { timeout: 5_000 })
+      refused = false
+      app.delivery.subscribe(root, () => undefined)
+      await new Promise((resolve) => setTimeout(resolve, 2_500))
+      expect(await overview(root)).toMatchObject(halted)
+    }, 15_000)
+
+    it('ein Notstopp während der Sperre gilt danach als Pause, bis der Nutzer fortsetzt', async () => {
+      refused = 'busy'
+      const root = await open('eins')
+      await ask(root, 'Hier?')
+      await vi.waitFor(async () => expect(await overview(root)).toMatchObject(waits))
+      expect(await app.delivery.emergency()).toEqual({ reason: 'unavailable' })
+      refused = false
+      await vi.waitFor(async () => expect((await app.delivery.read(root)).journalAvailable).toBe(true), {
+        timeout: 5_000
+      })
+      await settled()
+      expect((await app.delivery.read(root)).settings.paused).toBe(true)
+      expect(app.turns).toEqual([])
+      await app.delivery.configure(root, defaultDeliverySettings)
+      await vi.waitFor(() => expect(app.turns).toHaveLength(1))
+    }, 15_000)
   })
 
   it('nennt die Pause eines Chats und eine unter seiner Kennung, und meldet nur Änderungen daran', async () => {
