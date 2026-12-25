@@ -28,6 +28,8 @@ export const APP_FILES = {
   nativeSessions: 'native-sessions.json',
   nativeAutomations: 'native-automations.json',
   automaticSessions: 'automatic-sessions.json',
+  /** Jede Session, in der ein Minimap-Agent je dachte (agents-actors-and-personas/71); die Liste zeigt sie nicht. */
+  agentSessions: 'agent-sessions.json',
   /** Die Sessions je Umgebung und Epic, die „Neue Session in diesem Epic“ startete (kosten/13). */
   epicSessions: 'epic-sessions.json',
   prices: 'prices.json',

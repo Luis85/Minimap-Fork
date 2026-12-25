@@ -3,7 +3,12 @@
  * und die Ereignisse des Katalogs. Der Gedanke bekommt den Server `minimap` und ein Token für genau diesen Agenten.
  * Das Mini-Brain liest über das echte Tor mit Register, Handlern und Ansicht je Fenster (agenten-zugriff/22).
  */
-import { describe, expect, it, vi } from 'vitest'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, describe, expect, it, vi } from 'vitest'
+import { createAppData } from '@src/main/adapters/app-data'
+import { jsonProfile } from '@src/main/adapters/app-data/profile'
 import { claudeTurns } from '@src/main/adapters/claude-provider/turns'
 import {
   agentApiHandlers,
@@ -15,6 +20,7 @@ import {
   sessionVariables
 } from '@src/main/agent-api'
 import { agentApiHostParts } from '@src/main/app/agent-api-host-parts'
+import { rememberedAgentSessions } from '@src/main/app/agent-sessions'
 import { composeMinimapAgents, journalNames } from '@src/main/app/minimap-agents-parts'
 import { createPluginContributions } from '@src/main/ipc/plugins/contributions'
 import type { AppFiles } from '@src/main/host'
@@ -22,6 +28,8 @@ import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 import type { AgentChatReply } from '@src/main/ports/agent-chats'
 import { localEvents } from '@src/main/page/local-events'
 import { createSessionOwnership } from '@src/main/providers'
+import type { Logger } from '@src/main/ports/logger'
+import type { AutomaticSessionsStore } from '@src/main/ports/session-origins'
 import type { AccountHold } from '@src/main/ports/unattended-account'
 import * as v from 'valibot'
 import { agentIdSchema, type Caller } from '@src/shared/agent-api/caller'
@@ -37,6 +45,7 @@ import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { memoryTokenFile } from '@tests/fakes/mcp-endpoint'
+import { sid } from '@tests/fakes/session-id'
 import { fakeViewWindows, noShow } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 
@@ -81,8 +90,17 @@ const fakeServer: SessionServerCommand = { command: '/opt/minimap', args: ['--mi
 function setup({
   server = fakeServer,
   allowed = true,
-  held = Promise.resolve()
-}: { server?: SessionServerCommand | false; allowed?: boolean; held?: Promise<void> } = {}) {
+  held = Promise.resolve(),
+  remembered,
+  inbox = true
+}: {
+  server?: SessionServerCommand | false
+  allowed?: boolean
+  held?: Promise<void>
+  /** Wo die Sessions der Agenten gemerkt sind; ohne merkt sie niemand. */
+  remembered?: AutomaticSessionsStore
+  inbox?: boolean
+} = {}) {
   const tokens = createSessionTokens()
   const { gate, ...api } = door()
   const presented: string[] = []
@@ -109,20 +127,22 @@ function setup({
   const contributions = createPluginContributions({ error: vi.fn() })
   const replies: AgentChatReply[] = []
   const open = [{ chat: 'c1', id: message, text: 'Was sehe ich?' }]
-  contributions.add('inbox', {
-    agentChats: {
-      rootOf: async () => root,
-      open: async () => open,
-      async reply(_root, _agentId, reply) {
-        replies.push(reply)
-        return { ok: true }
-      },
-      halt: async () => undefined,
-      paused: async () => () => false,
-      follow: () => ({ dispose: () => undefined })
-    }
-  })
+  if (inbox)
+    contributions.add('inbox', {
+      agentChats: {
+        rootOf: async () => root,
+        open: async () => open,
+        async reply(_root, _agentId, reply) {
+          replies.push(reply)
+          return { ok: true }
+        },
+        halt: async () => undefined,
+        paused: async () => () => false,
+        follow: () => ({ dispose: () => undefined })
+      }
+    })
   const events = localEvents(vi.fn())
+  const ownership = createSessionOwnership()
   const agents = composeMinimapAgents({
     files: memoryFiles({}),
     log: { error: vi.fn() },
@@ -138,7 +158,9 @@ function setup({
     },
     agentOf: () => ({ turns, authStatus: async () => 'signed-in' }),
     policy: { turns: (given) => given, allows: () => allowed, accountStop: () => undefined },
-    ownership: createSessionOwnership(),
+    ownership: remembered
+      ? rememberedAgentSessions({ store: remembered, ownership, contributions, log: { error: vi.fn() } }).ownership
+      : ownership,
     gate
   })
   return { agents, contributions, events, replies, seen, tokens, open, presented, gate, ...api }
@@ -289,6 +311,56 @@ describe('Das Mini-Brain am Tor der Agenten-API (agenten-zugriff/22)', () => {
 
     release()
     await vi.waitFor(() => expect(replies).toHaveLength(2))
+  })
+})
+
+describe('Sessions des Agenten', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'agent-sessions-'))
+  afterAll(() => rmSync(folder, { recursive: true, force: true }))
+  /** Der Speicher, wie ihn jeder Start der App neu aus derselben Datei liest. */
+  const stored = (): AutomaticSessionsStore => {
+    const log = { error: vi.fn(), info: vi.fn() } as unknown as Logger
+    return jsonProfile(
+      createAppData((file) => join(folder, file)),
+      log,
+      'posix'
+    ).origins.agents
+  }
+
+  it('bleiben verborgen, auch unterbrochen, ohne offene Umgebung und ohne Inbox (AGENT-8)', async () => {
+    let release = (): void => undefined
+    const held = new Promise<void>((resolve) => (release = resolve))
+    const { agents, contributions, open, replies, seen } = setup({ held, remembered: stored() })
+    contributions.environmentOpened(root)
+    await vi.waitFor(() => expect(seen).toHaveLength(1))
+    // Gestoppt und in einem anderen Chat noch laufend, als die App endet: Das Journal nennt die erste nicht mehr.
+    expect(agents.stop(root, { agent: SHIPPED_AGENT_ID, chat: 'c1', message })).toBe(true)
+    await vi.waitFor(() => expect(replies).toHaveLength(1))
+    open.push({ chat: 'c2', id: 'zwei', text: 'Und hier?' })
+    contributions.environmentOpened(root)
+    await vi.waitFor(() => expect(seen).toHaveLength(2))
+    const used = seen.map(({ args }) => args[args.indexOf('--session-id') + 1]!)
+    agents.dispose()
+    release()
+
+    const { contributions: later } = setup({ remembered: stored(), inbox: false })
+    expect([...(await later.ownSessions())].sort()).toEqual([...used].sort())
+  })
+
+  it('merkt keine, die ein anderer Prozess gerade hält, und meldet ein gescheitertes Speichern', () => {
+    const add = vi.fn(() => ({ reason: 'storage' as const }))
+    const log = { error: vi.fn() }
+    const ownership = createSessionOwnership()
+    const session = sid('aaaaaaaa-0000-4000-8000-000000000001')
+    const other = ownership.reserve(session)!
+    const contributions = createPluginContributions({ error: vi.fn() })
+    const own = rememberedAgentSessions({ store: { ids: () => new Set(), add }, ownership, contributions, log })
+    expect(own.ownership.reserve(session)).toBeUndefined()
+    expect(add).not.toHaveBeenCalled()
+    other.release(true)
+    expect(own.ownership.reserve(session)).toBeDefined()
+    expect(add).toHaveBeenCalledWith(session)
+    expect(log.error).toHaveBeenCalledWith('agents.sessions', 'storage')
   })
 })
 

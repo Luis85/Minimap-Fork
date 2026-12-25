@@ -7,6 +7,7 @@ import { createImports } from '../outside-file-sync'
 import { routeAll, type RouteDependencies } from '../ipc/routes/all'
 import { accountTurns } from '../providers'
 import type { AppCommands } from '../ports/menu-host'
+import { rememberedAgentSessions } from './agent-sessions'
 import type { AppParts } from './app-parts'
 import { explorerParts } from './explorer-parts'
 import { composeMinimapAgents } from './minimap-agents-parts'
@@ -60,6 +61,11 @@ function sameNames({ parts, base, core, window, work }: Built) {
 function minimapAgentsOf({ parts, base, core, window }: Built) {
   const { appFiles, log, own, prompts, settings, endpointParts } = base
   const server = parts.agentApiServer?.(appFiles)
+  const { ownership, ...remembered } = rememberedAgentSessions({
+    store: base.profile.origins.agents,
+    ...{ ownership: core.ownership, contributions: core.contributions, log }
+  })
+  own(remembered)
   return own(
     composeMinimapAgents({
       files: parts.files,
@@ -73,7 +79,7 @@ function minimapAgentsOf({ parts, base, core, window }: Built) {
       accounts: core.unattendedAccount,
       agentOf: (id) => core.providers.agent(id),
       policy: core.policy,
-      ownership: core.ownership,
+      ownership,
       gate: window.agentApi.gate
     })
   )

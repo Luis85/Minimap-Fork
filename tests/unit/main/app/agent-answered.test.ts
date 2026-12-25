@@ -197,6 +197,35 @@ describe('Eine Adresse, zwei Schreiber', () => {
     expect((await answers()).map((text) => text[0]).sort()).toEqual(['a', 'b'])
   })
 
+  it.each([
+    { name: 'in einem Teil', length: 50_000, parts: 1 },
+    { name: 'in mehreren Teilen', length: 150_000, parts: 3 }
+  ])('erkennt eine zugestellte Antwort $name wieder, die das volle Journal nur gekürzt kennt', async (given) => {
+    const asked = await ask([SHIPPED_AGENT_ADDRESS])
+    const text = 'Ein Satz der Antwort. '.repeat(Math.ceil(given.length / 22)).slice(0, given.length)
+    const reply = { ...asked, key: 'assistant/answer:m', text }
+    expect(await chats.reply(root, SHIPPED_AGENT_ID, reply)).toEqual({ ok: true })
+    const before = await answers()
+    expect(before).toHaveLength(given.parts)
+    // Absturz vor der Quittung: Bis dahin stand der Text im Journal nur so weit gekürzt, wie noch Platz war.
+    for (const chars of [16_384, 128]) {
+      const short = `${text.slice(0, chars)}\n[…]\n${text.slice(-chars)}`
+      expect(await chats.reply(root, SHIPPED_AGENT_ID, { ...reply, text: short })).toEqual({ ok: true })
+    }
+    expect(await answers()).toEqual(before)
+  })
+
+  it('nennt eine nur vorgemerkte Antwort nicht zugestellt, wenn ihr Text jetzt ein anderer ist', async () => {
+    const asked = await ask([SHIPPED_AGENT_ADDRESS])
+    const reply = { ...asked, key: 'assistant/answer:m', text: 'Die ganze Antwort' }
+    const createExclusive = vi.spyOn(files, 'createExclusive').mockResolvedValue({ reason: 'failed' })
+    await chats.reply(root, SHIPPED_AGENT_ID, reply)
+    createExclusive.mockRestore()
+    const short = { ...reply, text: 'Gekürzt' }
+    expect(await chats.reply(root, SHIPPED_AGENT_ID, short)).toEqual({ reason: 'answer-unconfirmed' })
+    expect(await answers()).toEqual([])
+  })
+
   it('schreibt eine weitere eigene Antwort auf dieselbe Nachricht, wenn die Laufzeit ihre früheren nennt', async () => {
     const asked = await ask([SHIPPED_AGENT_ADDRESS])
     const first = { ...asked, key: 'assistant/offer:m', text: 'Erst die Ansicht' }

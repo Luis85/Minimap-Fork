@@ -17,7 +17,7 @@
  */
 import * as v from 'valibot'
 import { sessionIdSchema } from '../brands'
-import { agentFaultSchema, agentStepSchema } from '../contract/minimap-agents'
+import { agentFaultSchema, agentStepSchema, type AgentFault } from '../contract/minimap-agents'
 import { clip } from '../prompts/clip'
 import { REPLY_TEMPLATES } from './model'
 
@@ -26,11 +26,12 @@ const id = v.pipe(v.string(), v.nonEmpty(), v.maxLength(400))
 const TEXT_BYTES = 200_000
 const encoder = new TextEncoder()
 const bytesOf = (value: string): number => encoder.encode(value).length
-/** Ein UTF-16-Zeichen hat höchstens drei Bytes: Ein kurzer Text braucht keine Messung. */
-const fitsText = (value: string) => value.length * 3 <= TEXT_BYTES || bytesOf(value) <= TEXT_BYTES
+/** `value`, höchstens `limit` Bytes lang. Ein UTF-16-Zeichen hat höchstens drei: Ein kurzer Text braucht keine Messung. */
+const within = (value: string, limit: number): string =>
+  value.length * 3 <= limit || bytesOf(value) <= limit ? value : clip(value, limit, 'bytes')
 const text = v.pipe(
   v.string(),
-  v.transform((value) => (fitsText(value) ? value : clip(value, TEXT_BYTES, 'bytes')))
+  v.transform((value) => within(value, TEXT_BYTES))
 )
 
 /** Die Session eines Chats; alle seine Gedanken laufen in ihr, nie zwei zugleich. */
@@ -95,7 +96,12 @@ const chatSchema = v.object({
   /** Erledigte Nachrichten, die nur noch als Kennung stehen (`pruned`). */
   settled: v.array(id),
   /** Ebenso, aber ohne zugestellte Antwort: Der Chat nennt sie weiter offen, nur das Journal hält sie zurück. */
-  undelivered: v.optional(v.array(id), [])
+  undelivered: v.optional(v.array(id), []),
+  /**
+   * Warum erledigte Nachrichten ohne Ergebnis endeten (gescheitert, abgebrochen, nicht zugestellt), seit ihre Gedanken
+   * und Quittungen weggekürzt sind: Kennung und Grund ohne Texte, für den Stand im Chat (`faultOf`).
+   */
+  faults: v.optional(v.array(v.object({ message: id, fault: agentFaultSchema })), [])
 })
 export type ChatWorld = v.InferOutput<typeof chatSchema>
 
@@ -166,7 +172,14 @@ export const journalEntrySchema = v.variant('kind', [
 export type JournalEntry = v.InferOutput<typeof journalEntrySchema>
 
 export const emptyWorld = (): World => ({ brain: false, chats: {} })
-const emptyChat = (): ChatWorld => ({ messages: [], thoughts: [], receipts: {}, settled: [], undelivered: [] })
+const emptyChat = (): ChatWorld => ({
+  messages: [],
+  thoughts: [],
+  receipts: {},
+  settled: [],
+  undelivered: [],
+  faults: []
+})
 
 /** Kennt der Agent die Nachricht schon? Dann löst sie nichts mehr aus. */
 export function knowsMessage(world: World, chat: string, message: string): boolean {
@@ -280,6 +293,11 @@ export function apply(world: World, entry: JournalEntry): World {
 export const replay = (entries: readonly JournalEntry[]): World => entries.reduce(apply, emptyWorld())
 
 const KEPT_MESSAGES = 20
+/**
+ * So viele Bytes behalten Frage und Antwort einer erledigten Nachricht je. Gebraucht werden sie nur noch als Verlauf für
+ * eine neue Session, und der Prompt nimmt davon ohnehin nur einen Ausschnitt (`thoughtPrompt`).
+ */
+const SETTLED_TEXT_BYTES = 8 * 1024
 /** So viele Kennungen erledigter Nachrichten bleiben je Chat; ältere schützt die Antwort, die im Chat steht. */
 const KEPT_IDS = 500
 const isSettled = (state: ChatWorld['messages'][number]['state']) => state === 'answered' || state === 'undelivered'
@@ -295,13 +313,42 @@ export function openMessages({ messages, receipts, thoughts }: ChatWorld): Set<s
   ])
 }
 
+/** Warum diese erledigte Nachricht ohne Ergebnis endete, auch nachdem ihr Gedanke und ihre Quittung weggekürzt sind. */
+export function faultOf(
+  { thoughts, receipts, faults }: ChatWorld,
+  { id: message, state }: Pick<ChatWorld['messages'][number], 'id' | 'state'>
+): AgentFault | undefined {
+  const known =
+    state === 'undelivered'
+      ? Object.values(receipts).find(({ effect, reason }) => effect.message === message && reason)?.reason
+      : thoughts.findLast((thought) => thought.message === message)?.fault
+  return known ?? faults.find((entry) => entry.message === message)?.fault
+}
+
+/** Die Gründe eines Chats, wenn nur die Quittungen und Gedanken zu `open` bleiben. */
+function shortFaults(chat: ChatWorld, open: ReadonlySet<string>): ChatWorld['faults'] {
+  const ended = chat.messages.flatMap((message) => {
+    const fault = open.has(message.id) ? undefined : faultOf(chat, message)
+    return fault ? [{ message: message.id, fault }] : []
+  })
+  const now = new Set(ended.map(({ message }) => message))
+  return [...chat.faults.filter(({ message }) => !now.has(message)), ...ended]
+}
+
 /**
  * So viele Bytes behält das Erledigte aller Chats zusammen, je Teil für sich: Lange Nachrichten verdrängen keine
- * Session, und viele beantwortete keine nicht zugestellte. Zusammen 384 KiB, also deutlich unter der Größe, ab der das
+ * Session, und viele beantwortete keine nicht zugestellte. Zusammen 416 KiB, also deutlich unter der Größe, ab der das
  * Journal neu beginnt; Session und Kennungen reichen für mehrere Hundert Chats.
  */
-const KEPT_BYTES = { messages: 128 * 1024, session: 128 * 1024, undelivered: 64 * 1024, settled: 64 * 1024 }
+const KEPT_BYTES = {
+  messages: 128 * 1024,
+  session: 128 * 1024,
+  undelivered: 64 * 1024,
+  settled: 64 * 1024,
+  faults: 32 * 1024
+}
 type KeptPart = keyof typeof KEPT_BYTES
+type IdPart = Exclude<KeptPart, 'messages' | 'session'>
 /** So viele Bytes kostet ein Chat über seinen Namen und Inhalt hinaus. */
 const FRAME_BYTES = 128
 /** Erst die jüngsten Kennungen jedes Chats, dann die übrigen: Kein Chat mit vielen nimmt den anderen den Platz. */
@@ -310,10 +357,40 @@ const ID_ROUNDS = [
   [-KEPT_IDS, -20]
 ] as const
 
+type Message = ChatWorld['messages'][number]
+
+/**
+ * Welche erledigten Nachrichten bleiben, je Chat nach Kennung: von der jüngsten an einzeln, reihum über die Chats, bis
+ * `fits` keine mehr annimmt. So behält jeder Chat eher seine letzte Nachricht als ein anderer seine zwanzigste, und der
+ * Verlauf eines Chats hat keine Lücke.
+ */
+function keptMessages(
+  chats: readonly (readonly [name: string, chat: ChatWorld])[],
+  fits: (name: string, message: Message) => boolean
+): Map<string, Message>[] {
+  const settled = chats.map(([name, chat]) => {
+    const open = openMessages(chat)
+    const recent = chat.messages.slice(-KEPT_MESSAGES).filter((message) => !open.has(message.id))
+    return { name, recent, kept: new Map<string, Message>() }
+  })
+  for (let round = 1; round <= KEPT_MESSAGES; round++)
+    for (const { name, recent, kept } of settled) {
+      const message = recent.at(-round)
+      if (!message || kept.size < round - 1) continue
+      const { text: asked, reply } = message
+      const short = {
+        ...{ ...message, text: within(asked, SETTLED_TEXT_BYTES) },
+        ...(reply !== undefined && { reply: within(reply, SETTLED_TEXT_BYTES) })
+      }
+      if (fits(name, short)) kept.set(message.id, short)
+    }
+  return settled.map(({ kept }) => kept)
+}
+
 /**
  * Das Weltbild für den Anfang eines gekürzten Journals. Offenes bleibt immer ganz und zählt nicht mit. Das Erledigte
- * (letzte Nachrichten, Session, Kennungen), auch das eines Chats mit Offenem, ist für jede Zahl von Chats begrenzt
- * (`KEPT_BYTES`); es fällt vom Chat an weg, der am längsten ruht. Nur die Session eines Chats mit Offenem bleibt immer:
+ * (letzte Nachrichten, Session, Kennungen, Gründe), auch das eines Chats mit Offenem, ist für jede Zahl von Chats begrenzt
+ * (`KEPT_BYTES`); es fällt vom Chat an weg, der am längsten ruht, und in jedem von der ältesten Nachricht an. Nur die Session eines Chats mit Offenem bleibt immer:
  * In ihr läuft vielleicht gerade ein Gedanke. Eine vergessene beantwortete Nachricht löst nichts mehr aus, weil ihr Chat
  * sie nicht mehr offen nennt (`AgentChats.open`).
  */
@@ -326,46 +403,48 @@ export function pruned(world: World): World {
     return true
   }
 
-  const chats = Object.entries(world.chats)
-    .toReversed()
-    .map(([name, chat]) => {
-      const open = openMessages(chat)
-      const recent = chat.messages.slice(-KEPT_MESSAGES).filter((message) => !open.has(message.id))
-      const kept = new Set([
-        ...open,
-        ...(recent.length && take('messages', name, recent) ? recent.map((message) => message.id) : [])
-      ])
-      const gone = (state: 'answered' | 'undelivered') =>
-        chat.messages.filter((message) => message.state === state && !kept.has(message.id)).map(({ id: old }) => old)
-      const short: ChatWorld = {
-        messages: chat.messages.filter((message) => kept.has(message.id)),
-        // Zu Erledigtem sagt die Nachricht alles; Gedanke und Quittung hielten denselben Text noch zweimal.
-        thoughts: chat.thoughts.filter((thought) => open.has(thought.message)),
-        receipts: Object.fromEntries(
-          Object.entries(chat.receipts).filter(([, { effect }]) => open.has(effect.message))
-        ),
-        ...(chat.session && take('session', name, chat.session, open.size > 0) && { session: chat.session }),
-        ...{ settled: [], undelivered: [] }
-      }
-      const ids = {
-        settled: [...chat.settled, ...gone('answered')],
-        undelivered: [...chat.undelivered, ...gone('undelivered')]
-      }
-      return { name, short, ids }
-    })
+  const newest = Object.entries(world.chats).toReversed()
+  const settled = keptMessages(newest, (name, message) => take('messages', name, message))
+  const chats = newest.map(([name, chat], index) => {
+    const open = openMessages(chat)
+    const kept = settled[index]!
+    const gone = (state: 'answered' | 'undelivered') =>
+      chat.messages.flatMap(({ id: old, state: ended }) =>
+        ended === state && !open.has(old) && !kept.has(old) ? [old] : []
+      )
+    const short: ChatWorld = {
+      messages: chat.messages.flatMap((message) => (open.has(message.id) ? message : (kept.get(message.id) ?? []))),
+      // Zu Erledigtem genügt die Nachricht; Gedanke und Quittung hielten denselben Text noch zweimal. Ihren Grund
+      // hält `faults`.
+      thoughts: chat.thoughts.filter((thought) => open.has(thought.message)),
+      receipts: Object.fromEntries(Object.entries(chat.receipts).filter(([, { effect }]) => open.has(effect.message))),
+      ...(chat.session && take('session', name, chat.session, open.size > 0) && { session: chat.session }),
+      ...{ settled: [], undelivered: [], faults: [] }
+    }
+    const ids = {
+      settled: [...chat.settled, ...gone('answered')],
+      undelivered: [...chat.undelivered, ...gone('undelivered')],
+      faults: shortFaults(chat, open)
+    }
+    return { name, short, ids }
+  })
 
-  for (const part of ['undelivered', 'settled'] as const)
+  function share<T>(part: IdPart, of: (chat: (typeof chats)[number]) => { all: readonly T[]; kept: T[] }): void {
     for (const [from, to] of ID_ROUNDS)
-      for (const { name, short, ids } of chats) {
-        const more = ids[part].slice(from, to)
+      for (const chat of chats) {
+        const { all, kept } = of(chat)
+        const more = all.slice(from, to)
         // Die älteren nur, wenn die jüngsten schon Platz fanden.
-        if (more.length && (!to || short[part].length) && take(part, name, more))
-          short[part] = [...more, ...short[part]]
+        if (more.length && (!to || kept.length) && take(part, chat.name, more)) kept.unshift(...more)
       }
+  }
+  share('undelivered', ({ ids, short }) => ({ all: ids.undelivered, kept: short.undelivered }))
+  share('settled', ({ ids, short }) => ({ all: ids.settled, kept: short.settled }))
+  share('faults', ({ ids, short }) => ({ all: ids.faults, kept: short.faults }))
 
   // Ein Chat ohne Inhalt sagt nichts mehr.
-  const says = ({ messages, settled, undelivered, session }: ChatWorld) =>
-    messages.length || settled.length || undelivered.length || session
+  const says = ({ messages, settled, undelivered, faults, session }: ChatWorld) =>
+    messages.length || settled.length || undelivered.length || faults.length || session
   const kept = chats.filter(({ short }) => says(short)).map(({ name, short }) => [name, short] as const)
   return { ...world, chats: Object.fromEntries(kept.toReversed()) }
 }
