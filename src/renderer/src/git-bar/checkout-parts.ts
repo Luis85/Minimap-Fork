@@ -8,7 +8,7 @@ import type { Messages } from '../../../shared/i18n'
 
 type CheckoutTexts = Messages['environment']['view']['checkout']
 
-/** `kind` wählt die Farbe (EnvironmentStatusBar.vue); jeder Teil hat seine eigene. */
+/** `kind` wählt die Farbe (GitStatusToggle.vue); jeder Teil hat seine eigene. */
 interface CheckoutPart {
   kind: 'operation' | 'conflicts' | 'changes' | 'clean' | 'ahead' | 'behind'
   text: string

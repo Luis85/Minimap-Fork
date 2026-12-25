@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Was im Raster neben „Neue Session“ steht, solange es keine Kacheln zeigt
- * (EnvironmentView.vue): der Fehler beim Laden, das Laden oder bei leerem Raster
+ * (NewSessionPlace.vue): der Fehler beim Laden, das Laden oder bei leerem Raster
  * der nächste Schritt (L7, U4).
  */
 import { computed } from 'vue'
@@ -9,7 +9,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useSessionsStore } from '../../stores/sessions'
 import ErrorDetails from '../ui/ErrorDetails.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
-import NativeHistoryNotice from '../sessions/NativeHistoryNotice.vue'
+import NativeHistoryNotice from './NativeHistoryNotice.vue'
 
 defineProps<{ empty: boolean }>()
 
