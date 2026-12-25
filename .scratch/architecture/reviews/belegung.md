@@ -29,9 +29,7 @@ Stand: 25. Dezember 2026, 12:10 UTC, `pr-369/stand` auf `8738a1710` oder neuer, 
 | ECS-3 bis ECS-7 | siehe `ecs-ueber-katalog.md` | Improvement | `pr-369/befunde-ecs`, ECS-5 in `pr-369/befunde-ecs-laufzeit` | in Arbeit |
 | SPUR-N1 | `src/shared/workflow/plan-gaps.ts` | Umbau | nicht gemeldet | offen |
 | KOPPLUNG-N3 | `src/main/adapters/remote-control/pairing-log.ts`, `src/main/diagnostics/logger.ts` | Improvement | nicht gemeldet | offen |
-| TERMINAL-N1 bis TERMINAL-N3 | `docs/markdown-vergleich.md`, `docs/breaking-changes.md`, `src/shared/i18n/*/review-handoff.ts` | Rahmen | nicht gemeldet | offen |
-| KERN-N3 | `eslint.config.js`, `tests/lint/luecken-der-regeln.test.ts` | Rahmen | nicht gemeldet | offen |
-| NACHARBEIT-N1, NACHARBEIT-N2 | `src/renderer/src/terminal/terminal-focus.ts` und Tests | Rahmen | Vorhaben #357 | offen, nächste Runde |
+| NACHARBEIT-N1, NACHARBEIT-N2 | `src/renderer/src/terminal/terminal-focus.ts` und Tests | Rahmen | Vorhaben #357 | in Arbeit, nächste Runde |
 
 **Gemeinsame Dateien:** Das Bündel `packages/project-kit/kit.mjs.txt` baut jede Sitzung neu, die Leser oder Befehle ändert. Nach dem letzten dieser Merges baut es die Umbau-Sitzung noch einmal. An `docs/breaking-changes.md` hängt jeder nur seinen Eintrag an. STATIK-1 und AGENT-1 bis 3 liegen in denselben Dateien und gehören darum in eine Hand.
 
@@ -57,3 +55,4 @@ Stand: 25. Dezember 2026, 12:10 UTC, `pr-369/stand` auf `8738a1710` oder neuer, 
 | SPUR-1 bis SPUR-3, KIT-3, KIT-4 | `de3d09fc5` |
 | AGENT-4, AGENT-5 | `3e109580a` |
 | KOPPLUNG-N1, KOPPLUNG-N2 | `333d473f8` |
+| TERMINAL-N1 bis TERMINAL-N3, KERN-N3 | `a7100a40c`, noch nicht gemergt |
