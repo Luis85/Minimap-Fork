@@ -40,5 +40,5 @@ Erster Teil (25. Dezember 2026): Das Board hat einen Dienst ohne Fenster (`creat
 Zweiter Teil (25. Dezember 2026): `board.show`, `board.create-ticket` und `board.move-ticket` stehen im Katalog (`src/shared/agent-api/operations/work-with-the-board.ts`, Handler in `src/main/agent-api/board/handlers.ts`), ohne `mcpTool`.
 
 - `board.move-ticket` nimmt genau eins von `column` und `status`: Ein neues Ticket ist `needs-triage`, und das Ziehen verschiebt es nicht aus der Spalte dieses Status (`in-triage`).
-- Siebtes Kriterium, Fassung: überholt. Der Text rechnet mit `1.3`; `AGENT_API_VERSION` bleibt `1.7`, die Fassung dieses noch nicht ausgelieferten Umbaus.
+- Siebtes Kriterium, Fassung: Überholt ist nur die Zahl `1.3` im Text oben. `AGENT_API_VERSION` steigt mit dieser Welle (agenten-zugriff/39, 41 und dieses Ticket) einmal, von `1.7` auf `1.8`; der Orchestrator hebt sie, nicht jeder Schreiber (Plan, „Geteilte Dateien des Katalogs“).
 - Grenze: Ohne Fenster der Umgebung kennt das Board keine Worktrees und arbeitet nur im Hauptordner; das nennen die Beschreibung von `board.show` und das Rezept.
