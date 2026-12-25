@@ -217,11 +217,11 @@
   ],
   "questions": [
     {
-      "id": "terminal-zu-laufende-arbeit",
-      "short": "Terminal schließen bei laufender Arbeit",
-      "text": "Du hast Minimap im Terminal gestartet. Ein Fenster ist offen oder ein Agent arbeitet noch. Was soll passieren, wenn du das Terminal schließt?",
-      "recommendation": "Minimap läuft weiter, bis das Fenster zu und der Agent fertig ist, und endet dann von selbst. Hält es nichts, endet es sofort, wie entschieden.",
-      "why": "Nach deiner bisherigen Entscheidung endet Minimap in jedem Fall. Ungespeicherte Änderungen und laufende Arbeit gingen verloren. Bei „minimap stop“ und beim ersten Strg+C ist beides schon geschützt."
+      "id": "arbeit-schuetzen",
+      "short": "Laufende Arbeit beim Beenden schützen",
+      "text": "Soll Minimap nie von selbst enden, solange etwas ungespeichert ist oder ein Agent arbeitet, auch wenn du das Terminal schließt oder „minimap stop“ aufrufst?",
+      "recommendation": "Ja. Minimap nennt dann den Grund und läuft weiter. Ist das Terminal zu, endet es von selbst, sobald nichts mehr offen ist. Zweimal Strg+C beendet es trotzdem.",
+      "why": "Bisher ginge Arbeit verloren, wenn du das Terminal schließt, und bei „minimap stop“ auch ungespeicherte Änderungen in einem Fenster, das nur noch im Infobereich liegt."
     },
     {
       "id": "serve-door-off",
