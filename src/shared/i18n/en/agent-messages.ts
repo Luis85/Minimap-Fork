@@ -17,6 +17,7 @@ const brainStops = {
 
 const brainWays: Partial<Record<BrainStop, string>> = {
   'provider-off': 'Settings › Providers › Defaults',
+  'not-permitted': 'Settings › Providers › Defaults › Rules',
   'account-missing': 'Settings › Providers › Accounts',
   'account-off': 'Settings › Providers › Accounts'
 }

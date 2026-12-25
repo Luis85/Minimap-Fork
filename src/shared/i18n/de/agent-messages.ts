@@ -19,6 +19,7 @@ const brainStops = {
 /** Wo der Nutzer den Grund aufhebt; ohne Eintrag hilft keine Einstellung. */
 const brainWays: Partial<Record<BrainStop, string>> = {
   'provider-off': 'Einstellungen › Anbieter › Vorgaben',
+  'not-permitted': 'Einstellungen › Anbieter › Vorgaben › Regeln',
   'account-missing': 'Einstellungen › Anbieter › Konten',
   'account-off': 'Einstellungen › Anbieter › Konten'
 }

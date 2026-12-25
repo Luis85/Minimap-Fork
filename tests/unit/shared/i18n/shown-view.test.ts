@@ -75,7 +75,9 @@ describe('Angebot', () => {
     expect(unavailable('provider-off')).toContain(way('providers'))
     expect(unavailable('account-off')).toContain(way('accounts'))
     expect(unavailable('account-missing')).toContain(way('accounts'))
-    for (const stop of ['project-unknown', 'not-permitted', 'git-unusable', 'unavailable'] as const) {
+    // Die Regeln eines Ordners stehen in den Vorgaben, in ihrem eigenen Abschnitt.
+    expect(unavailable('not-permitted')).toContain(`${way('providers')} › ${settingsPage.rules}.`)
+    for (const stop of ['project-unknown', 'git-unusable', 'unavailable'] as const) {
       expect(unavailable(stop)).toContain('Claude Code')
       expect(unavailable(stop)).not.toContain('›')
     }

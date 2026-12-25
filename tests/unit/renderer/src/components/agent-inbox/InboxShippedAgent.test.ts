@@ -82,7 +82,7 @@ describe('Mitgelieferter Agent im Verzeichnis', () => {
     ['account-off', 'Konto in diesem Projekt aus. Ändern: Einstellungen › Anbieter › Konten.'],
     ['account-missing', 'Konto fehlt. Ändern: Einstellungen › Anbieter › Konten.'],
     ['project-unknown', 'Projekt dieses Worktrees nicht feststellbar.'],
-    ['not-permitted', 'Eine Regel des Ordners erlaubt es nicht.'],
+    ['not-permitted', 'Eine Regel des Ordners erlaubt es nicht. Ändern: Einstellungen › Anbieter › Vorgaben › Regeln.'],
     ['git-unusable', 'Git fehlt oder ist zu alt.'],
     ['unavailable', 'Anbieter antwortet nicht.']
   ] as const)(
