@@ -82,12 +82,6 @@ function readArea(files: ProjectFiles, folder: EntryPath, id: string, board: Boa
     return undefined
   }
 
-  const addTicket = (path: EntryPath): void => {
-    const text = textOf(path)
-    const ticket = text === undefined ? undefined : readTicket(path, text, '')
-    if (ticket) board.tickets.push(ticket)
-  }
-
   const entries = entriesOf(folder)
   if (!entries) return
   const issues = childEntry(folder, 'issues')
@@ -98,7 +92,9 @@ function readArea(files: ProjectFiles, folder: EntryPath, id: string, board: Boa
   board.areas.push({ id, title, sunset })
   for (const name of ticketFiles(issueEntries)) {
     const path = childEntry(issues, name)
-    if (path) addTicket(path)
+    const text = path && textOf(path)
+    const ticket = path && text !== undefined && readTicket(path, text, '')
+    if (ticket) board.tickets.push(ticket)
   }
 }
 

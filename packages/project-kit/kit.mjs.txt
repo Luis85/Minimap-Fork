@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 87fdcb714b6f09c961ad4558061628ca49ed25d4c2e940c29e2725fe1a2e1a9d
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: c46fc951680bd065fb9ee67c946294fddd6899ee2a0039a60fc232ab421d5302
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -10768,11 +10768,6 @@ function readArea(files, folder, id, board) {
 			reason: read.reason
 		});
 	};
-	const addTicket = (path) => {
-		const text = textOf(path);
-		const ticket = text === void 0 ? void 0 : readTicket(path, text, "");
-		if (ticket) board.tickets.push(ticket);
-	};
 	const entries = entriesOf(folder);
 	if (!entries) return;
 	const issues = childEntry(folder, "issues");
@@ -10787,7 +10782,9 @@ function readArea(files, folder, id, board) {
 	});
 	for (const name of ticketFiles(issueEntries)) {
 		const path = childEntry(issues, name);
-		if (path) addTicket(path);
+		const text = path && textOf(path);
+		const ticket = path && text !== void 0 && readTicket(path, text, "");
+		if (ticket) board.tickets.push(ticket);
 	}
 }
 /** Liest das ganze Board; auch für einen Bereich, weil Blocker in anderen stehen können. */
@@ -11430,26 +11427,18 @@ function moment(value) {
 	const at = typeof value === "string" ? Date.parse(value) : NaN;
 	return Number.isNaN(at) ? null : new Date(at).toISOString();
 }
-/** Was nur GitHub weiß; ohne den Pull Request dort die leeren Werte. */
-const onGitHub = ({ github }) => ({
-	number: github?.number ?? null,
-	url: github?.url || null,
-	draft: github?.draft ?? false,
-	markers: github?.labels.filter((label) => !label.startsWith("stage:")) ?? []
-});
 function infoOf({ item, meta, blockers, claim }, path) {
-	const { number, url, draft, markers } = onGitHub(item);
 	return {
 		id: item.id,
 		title: item.title,
-		number,
-		url,
+		number: item.github?.number ?? null,
+		url: item.github?.url || null,
 		state: item.merged ? "merged" : item.closed ? "closed" : "open",
-		draft,
+		draft: item.github?.draft ?? false,
 		stage: item.stage,
 		assignees: item.assignees,
 		contributors: item.contributors ?? [],
-		markers,
+		markers: item.github?.labels.filter((label) => !label.startsWith("stage:")) ?? [],
 		claim,
 		branch: item.branch,
 		base: item.base,
@@ -11842,22 +11831,8 @@ const pullRequestsCommand = {
 		};
 	}
 };
-/** Wer am Pull Request arbeitet, und seine Marker. */
-function peopleLines(one) {
-	const waiting = one.claim?.pending_assignees ?? [];
-	return [
-		listLine(`Zugewiesen: ${names(one.assignees) || "niemand"}`),
-		...waiting.length ? [listLine(`Zuweisung bei GitHub steht aus: ${names(waiting)}`)] : [],
-		...one.contributors.length ? [listLine(`Beteiligt: ${names(one.contributors)}`)] : [],
-		...one.markers.length ? [listLine(`Marker: ${names(one.markers)}`)] : []
-	];
-}
-function ticketLine(board, path) {
-	const { title, status, unreadable } = ticketAt(board, path);
-	const word = unreadable ? "nicht lesbar" : status === void 0 ? "nicht auf dem Board" : statusWord(status);
-	return listLine(path, title, word);
-}
 function detailText(one, board) {
+	const waiting = one.claim?.pending_assignees ?? [];
 	return [
 		heading(1, pullRequestName(one)),
 		"",
@@ -11865,7 +11840,10 @@ function detailText(one, board) {
 		listLine(`Stufe: ${stageTitle(one.stage)}`),
 		listLine(`Zustand: ${stateText(one)}`),
 		listLine(`Stand: ${syncText(one)}; der lebende Stand von GitHub fehlt`),
-		...peopleLines(one),
+		listLine(`Zugewiesen: ${names(one.assignees) || "niemand"}`),
+		...waiting.length ? [listLine(`Zuweisung bei GitHub steht aus: ${names(waiting)}`)] : [],
+		...one.contributors.length ? [listLine(`Beteiligt: ${names(one.contributors)}`)] : [],
+		...one.markers.length ? [listLine(`Marker: ${names(one.markers)}`)] : [],
 		listLine(`Branch: ${one.branch ?? "keiner"} → ${one.base ?? "offen"}`),
 		...one.url ? [listLine(`Adresse: ${one.url}`)] : [],
 		listLine(`Datei: ${one.path}`),
@@ -11876,7 +11854,11 @@ function detailText(one, board) {
 		"",
 		`## Tickets (${one.tickets.length})`,
 		"",
-		...one.tickets.length ? one.tickets.map((path) => ticketLine(board, path)) : ["keine genannt"],
+		...one.tickets.length ? one.tickets.map((path) => {
+			const { title, status, unreadable } = ticketAt(board, path);
+			const word = unreadable ? "nicht lesbar" : status === void 0 ? "nicht auf dem Board" : statusWord(status);
+			return listLine(path, title, word);
+		}) : ["keine genannt"],
 		...one.description ? [
 			"",
 			"## Beschreibung",

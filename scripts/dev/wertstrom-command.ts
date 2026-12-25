@@ -9,13 +9,6 @@ import { problemWords, projectFiles } from '../project-kit/files.ts'
 
 const USAGE = 'Aufruf: npm run wertstrom:spur -- <plan.md> [--json] [--streng] [--belegt]'
 
-/** Ob `--streng` oder `--belegt` das Ergebnis nicht gelten lassen; `--belegt` verlangt mehr und schließt `--streng` ein. */
-function fallsShort(args: readonly string[], { gaps, coverage }: ReturnType<typeof withTexts>): boolean {
-  const { total, proven } = coverage.criteria
-  const belegt = args.includes('--belegt')
-  return ((belegt || args.includes('--streng')) && gaps.length > 0) || (belegt && (!total || proven < total))
-}
-
 /** Führt den Befehl im Ordner `root` aus. Exit-Code 2 bei falschem Aufruf, 1 bei Unlesbarem oder nach `--streng` und `--belegt`. */
 export function wertstrom(args: readonly string[], root: string): { out: string; err: string; exitCode: 0 | 1 | 2 } {
   const wanted = args.find((arg) => !arg.startsWith('--'))
@@ -27,9 +20,15 @@ export function wertstrom(args: readonly string[], root: string): { out: string;
   const { tickets, problems } = readBoard(projectFiles(root))
   const planFile = relative(root, file).split(sep).join('/')
   const result = withTexts(trace(readPlan(readFileSync(file, 'utf8')), planFile, tickets.map(traceTicket)))
+  const { total, proven } = result.coverage.criteria
+  const belegt = args.includes('--belegt')
+  const failed =
+    problems.length > 0 ||
+    ((belegt || args.includes('--streng')) && result.gaps.length > 0) ||
+    (belegt && (!total || proven < total))
   return {
     out: args.includes('--json') ? JSON.stringify(result, null, 2) : report(result),
     err: problems.map((problem) => `${problem.file} ${problemWords[problem.reason]}`).join('\n'),
-    exitCode: problems.length > 0 || fallsShort(args, result) ? 1 : 0
+    exitCode: failed ? 1 : 0
   }
 }
