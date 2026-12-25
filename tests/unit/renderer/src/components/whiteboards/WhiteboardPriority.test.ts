@@ -5,6 +5,7 @@ import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { contract } from '@src/shared/contract'
 import type { WhiteboardLibrary, WhiteboardMetaResult } from '@src/shared/contract/whiteboard-library'
+import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { useWhiteboardOverviewStore } from '@src/renderer/src/stores/whiteboard-overview'
 import WhiteboardsOverview from '@src/renderer/src/components/whiteboards/WhiteboardsOverview.vue'
 import WhiteboardsPanel from '@src/renderer/src/components/whiteboards/WhiteboardsPanel.vue'
@@ -140,7 +141,7 @@ describe('Pin auf der Kachel', () => {
     expect(wrapper.get('li[data-key="pin:b"]').attributes('aria-current')).toBe('true')
   })
 
-  it('nimmt einen abgewiesenen Pin zurück und lädt den gespeicherten Stand', async () => {
+  it('nimmt einen abgewiesenen Pin zurück, lädt den gespeicherten Stand und nennt den Grund', async () => {
     const { wrapper, loads } = mount(() => ({ reason: 'read-only', entry: 'whiteboard-views.json' }))
     await flushPromises()
     const before = loads()
@@ -150,6 +151,28 @@ describe('Pin auf der Kachel', () => {
 
     expect(loads()).toBeGreaterThan(before)
     expect(pin(wrapper, 'a').attributes('aria-pressed')).toBe('false')
+    expect(useNoticesStore().items).toEqual([
+      expect.objectContaining({ tone: 'error', text: expect.stringContaining('whiteboard-views.json') as string })
+    ])
+  })
+
+  it('nennt auch einen Grund, wenn die Anfrage selbst scheitert; ein geschriebener Pin meldet nichts', async () => {
+    const answers: (() => WhiteboardMetaResult)[] = [
+      () => ({ ok: true }),
+      () => {
+        throw new Error('weg')
+      }
+    ]
+    const { wrapper } = mount(() => answers.shift()!())
+    await flushPromises()
+
+    await pin(wrapper, 'a').trigger('click')
+    await flushPromises()
+    expect(useNoticesStore().items).toEqual([])
+
+    await pin(wrapper, 'b').trigger('click')
+    await flushPromises()
+    expect(useNoticesStore().items.map((notice) => notice.tone)).toEqual(['error'])
   })
 })
 
@@ -195,6 +218,17 @@ describe('Umordnen', () => {
     expect((await menuEntry('Loslösen')).getAttribute('aria-disabled')).not.toBe('true')
     expect((await menuEntry('Nach vorne')).getAttribute('aria-disabled')).toBe('true')
     expect((await menuEntry('Nach hinten')).getAttribute('aria-disabled')).toBe('true')
+  })
+
+  it('springt eine abgewiesene Reihenfolge zurück, steht der Grund da', async () => {
+    const { wrapper } = mount(() => ({ reason: 'failed', entry: 'whiteboard-views.json' }))
+    await flushPromises()
+    await drag(wrapper, 'c', 'b')
+
+    expect(tiles(wrapper)).toEqual(['a', 'b', 'c', 'p'])
+    expect(useNoticesStore().items.map((notice) => notice.text)).toEqual([
+      expect.stringContaining('whiteboard-views.json')
+    ])
   })
 
   it('verliert beim Filtern keine Ordnung der ausgeblendeten Boards', async () => {

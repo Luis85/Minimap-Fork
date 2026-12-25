@@ -5,12 +5,20 @@
  * Schreibt das schnelle Zeichnen ein Board, das hier noch fehlt, lädt das Projekt neu, sonst nur die
  * Vorschau. Kacheln, Filter und Gruppen: `whiteboards/overview-filter.ts`. Anheften und Umordnen
  * (whiteboards/05) gelten sofort und gehen danach ins Profil; scheitert das, gilt wieder der
- * gespeicherte Stand.
+ * gespeicherte Stand, und ein Hinweis nennt den Grund.
  */
 import { defineStore } from 'pinia'
 import { shallowRef, watch } from 'vue'
-import type { WhiteboardLibrary, WhiteboardScope, WhiteboardView } from '../../../shared/contract/whiteboard-library'
+import type {
+  WhiteboardLibrary,
+  WhiteboardMetaResult,
+  WhiteboardScope,
+  WhiteboardView
+} from '../../../shared/contract/whiteboard-library'
+import { fileProblem, fileProblemText } from '../../../shared/file-problem'
 import { api } from '../app/api'
+import { m } from '../composables/use-i18n'
+import { NOTICE_TTL, useNoticesStore } from './notices'
 import { useWhiteboardStore } from './whiteboard'
 import { useWhiteboardPreviewsStore } from './whiteboard-previews'
 
@@ -38,6 +46,7 @@ export const useWhiteboardLibraryStore = defineStore('whiteboard-library', () =>
     if (run === loading) library.value = next
   }
 
+  const notices = useNoticesStore()
   const quick = useWhiteboardStore()
   const previews = useWhiteboardPreviewsStore()
   watch(
@@ -58,19 +67,21 @@ export const useWhiteboardLibraryStore = defineStore('whiteboard-library', () =>
     opened.value = undefined
   }
 
-  /** Setzt Anheftungen und Reihenfolge einer Ansicht; `false`, wenn das Profil sie nicht nahm. */
-  async function setView(scope: WhiteboardScope, view: string, next: WhiteboardView): Promise<boolean> {
+  /** Setzt Anheftungen und Reihenfolge einer Ansicht; nimmt das Profil sie nicht, gilt wieder der gespeicherte Stand. */
+  async function setView(scope: WhiteboardScope, view: string, next: WhiteboardView): Promise<void> {
     const current = library.value
-    if (current?.scope !== scope) return false
+    if (current?.scope !== scope) return
     library.value = { ...current, views: { ...current.views, [view]: next } }
-    let written: boolean
+    let written: WhiteboardMetaResult
     try {
-      written = 'ok' in (await api.whiteboardLibrary.setView({ scope, view, pinned: next.pinned, order: next.order }))
+      written = await api.whiteboardLibrary.setView({ scope, view, pinned: next.pinned, order: next.order })
     } catch {
-      written = false
+      written = fileProblem('failed', '')
     }
-    if (!written) await load(scope)
-    return written
+    if ('ok' in written) return
+    const text = fileProblemText(written, m().failures.file)
+    notices.show({ kind: 'window', tone: 'error', text, ttl: NOTICE_TTL.window })
+    await load(scope)
   }
 
   return { library, opened, load, open, close, setView }
