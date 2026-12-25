@@ -29,8 +29,8 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 
 | Befund | Dateien | Sitzung | Branch | Stand |
 | --- | --- | --- | --- | --- |
-| TICKET-1, TICKET-2 | Ticket 07; Session-Baum, `use-session-tree-drag.ts` | Rahmen | Vorhaben #357 | offen; TICKET-2 mit dem nächsten CI-Lauf |
-| TICKET-3, TICKET-4 | `scripts/quality/app-frame/`, `scripts/lib/app-frame.mjs`, `rahmen-liste.test.ts`, `importeure-der-rahmen-stores.test.ts` | Rahmen | Vorhaben #357 | offen |
+| TICKET-1, TICKET-2 | Ticket 07; Session-Baum, `use-session-tree-drag.ts` | Rahmen | Vorhaben #357 | in Arbeit; TICKET-2 mit dem CI-Lauf auf `cda558bca` |
+| TICKET-3, TICKET-4 | `scripts/quality/app-frame/`, `scripts/lib/app-frame.mjs`, `rahmen-liste.test.ts`, `importeure-der-rahmen-stores.test.ts` | Rahmen | Vorhaben #357 | in Arbeit: Zahl je Liste |
 
 ## Offen: halten nichts auf (P2)
 
@@ -47,8 +47,8 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | REL-16, 18 bis 23 | `scripts/project-kit/`, `docs/breaking-changes.md` | Improvement | nach `befunde-kit-akte` | offen |
 | REL-49 bis 52 | `src/main/app/minimap-cli.ts`, `src/shared/agent-api/cli-face.ts`, `operations/ecs.ts`, Ticket studio-ecs/33 | Improvement | `pr-369/befunde-ecs` oder danach | offen |
 | REL-7 | `SidebarInboxList.vue`, `InboxDeliveryDialog.vue`, `InboxJobs.vue` | Umbau | mit REL-4 | in Arbeit |
-| REL-27 bis REL-33 | `RemoteControl.vue`, `RemoteDevices.vue`, `NativePopover.vue`, `McpEndpoint.vue`, `src/main/adapters/remote-control/identity.ts` | Rahmen | `pr-369/paket-rel-tueren` | in Arbeit |
-| REL-36, 39 bis 43 | `src/main/app/workflow-session-delivery.ts`, `src/main/workflows/interactive/index.ts`, `WorkflowSession.vue`, `StudioHandoffStrip.vue`, `StudioHandoffPreview.vue`, `StudioAssignDialog.vue`, `src/main/remote-control/terminal.ts`, `scripts/fixtures/record-prompt-screen.mjs` | Rahmen | `pr-369/paket-rel-terminal` | in Arbeit |
+| REL-27 bis REL-33 | `RemoteControl.vue`, `RemoteDevices.vue`, `NativePopover.vue`, `McpEndpoint.vue`, `src/main/adapters/remote-control/identity.ts` | Rahmen | `pr-369/paket-rel-tueren` | geliefert `719c8f871`, in Nachprüfung |
+| REL-36, 39 bis 43 | `src/main/app/workflow-session-delivery.ts`, `src/main/workflows/interactive/index.ts`, `WorkflowSession.vue`, `StudioHandoffStrip.vue`, `StudioHandoffPreview.vue`, `StudioAssignDialog.vue`, `src/main/remote-control/terminal.ts`, `scripts/fixtures/record-prompt-screen.mjs` | Rahmen | `pr-369/paket-rel-terminal` | geliefert `c7e8429a2`, in Nachprüfung |
 | REL-13, 15, 25, 34, 35, 37, 47 | `docs/architecture.md`, `docs/howto/`, ADR 0054, `specs/baubericht.md`, Ticket sessions/94 | Umbau | nach dem Abgleich mit `main` | offen |
 | REL-1 (E252), REL-6 (E253), REL-17 (E254) | `src/main/agents/journal.ts`, `src/shared/i18n/*/page-context.ts`, `src/shared/i18n/*/agent-messages.ts`, `scripts/project-kit/run.ts` | Improvement | nicht gemeldet | offen; vom Nutzer entschieden |
 | MAIN333-2 | Tickets 13, 62 und Plan des Rahmens | Rahmen (Entwurfs-Sitzung, Tickets 12 bis 15) | nicht gemeldet | offen |
