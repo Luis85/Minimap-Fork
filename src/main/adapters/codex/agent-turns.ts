@@ -34,7 +34,7 @@ import type { CliCalls } from '../../ports/agent-cli'
 import type { AgentTurns } from '../../ports/agent-provider'
 import type { PlatformId } from '../../ports/host-platform'
 import type { HooksFolders } from '../../ports/local-tools'
-import { failure, turnEvents, type TurnEvents } from '../turn-events'
+import { failure, refusal, turnEvents, type TurnEvents } from '../turn-events'
 import { openThread, turnReason } from './agent-thread'
 import { watchTurn } from './agent-watch'
 import { connect, SEARCH_REASONS, settlesWithin, type Pipe, type ServerStart } from './process'
@@ -233,7 +233,7 @@ export function codexTurns(deps: CodexTurnsDeps): AgentTurns {
     async *startTurn(candidate, signal) {
       const prepared = await prepare(candidate)
       if (signal.aborted || 'reason' in prepared) {
-        yield failure('reason' in prepared ? prepared.reason : 'canceled')
+        yield refusal('reason' in prepared ? prepared.reason : 'canceled', signal)
         return
       }
       const events = turnEvents()

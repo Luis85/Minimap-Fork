@@ -1,6 +1,9 @@
 /**
  * Die Ereignisse eines Agenten-Turns als Strom, gleich für jeden Anbieter: zuerst `started`, zuletzt genau ein Ende. Was
  * den Turn ausführt (ein Druckaufruf in `turn-stream.ts`, der App Server von Codex), meldet hier nur.
+ *
+ * Stoppt der Nutzer, heißt das bestätigte Ende bei jedem Anbieter `canceled`, auch wenn der Turn zugleich an etwas anderem
+ * scheiterte: Jeder andere Grund gälte der Inbox als unklar und hielte den Empfänger bis zur Frist belegt.
  */
 import type { TurnEvent, TurnFailureReason } from '../../shared/agent-provider'
 
@@ -10,6 +13,15 @@ export const failure = (reason: TurnFailureReason): Extract<TurnEvent, { kind: '
   kind: 'failure',
   reason
 })
+
+/** Ein Turn, der gar nicht erst beginnt, weil etwas fehlt; hat der Nutzer inzwischen gestoppt, deshalb. */
+export const refusal = (reason: TurnFailureReason, signal: AbortSignal) => failure(signal.aborted ? 'canceled' : reason)
+
+/** Nur `unclear` bleibt: Ob dieser Turn zu Ende ist, weiß niemand. */
+function withStop(event: TurnEvent, { aborted }: AbortSignal): TurnEvent {
+  const ended = event.kind === 'failure' && event.reason !== 'unclear'
+  return aborted && ended ? { ...event, reason: 'canceled' } : event
+}
 
 export function turnEvents() {
   const waiting: TurnEvent[] = []
@@ -46,7 +58,7 @@ export function turnEvents() {
             wake = undefined
             continue
           }
-          yield event
+          yield withStop(event, signal)
           if (event.kind === 'result' || event.kind === 'failure') break
         }
       } finally {
