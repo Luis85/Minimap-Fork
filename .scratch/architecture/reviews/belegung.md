@@ -11,18 +11,19 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 
 | Befund | Dateien | Sitzung | Branch | Stand |
 | --- | --- | --- | --- | --- |
-| AGENT-1 (P0) | `src/main/agents/journal.ts`, `src/shared/agents/world.ts` | Improvement | `pr-369/befunde-agent-journal` | zweite Runde bei Improvement: Die erste Fassung verlor bei viel Offenem Sessions älterer Chats |
-| AGENT-2, AGENT-3 | `src/main/agents/runtime.ts`, `src/main/ipc/plugins/inbox/agent-chats.ts`, `src/main/agent-inbox/delivery-controls.ts` | Improvement | AGENT-2 mit AGENT-6, AGENT-N1 und REL-1 in `pr-369/befunde-agent-fenster`; AGENT-3 nicht gemeldet | AGENT-2 in Arbeit, AGENT-3 offen |
-| Kit-Leser 1, 2, KIT-2 | `src/shared/pull-request-record.ts`, `src/shared/agent-profiles/read.ts`, `src/shared/environment-file/read.ts` | Improvement | `pr-369/befunde-kit-yaml` | in Arbeit |
-| Kit-Leser 3 | `src/shared/workflows/file.ts`, `src/shared/workflows/bpmn/xml.ts` | Improvement | `pr-369/befunde-kit-xml` | gebaut, Nachprüfung bei Improvement |
+| AGENT-1 (P0) | `src/main/agents/journal.ts`, `src/shared/agents/world.ts` | Improvement | `pr-369/befunde-agent-journal` | zweite Runde `4b9703fbc` (nicht gepusht), Nachprüfung bei Improvement. Pflichtprobe: viel Offenes, ältere Chats behalten ihre Session |
+| AGENT-2 | `src/main/agents/runtime.ts`, `src/main/ipc/plugins/inbox/agent-chats.ts`, `src/main/agent-inbox/delivery-controls.ts` | Improvement | `pr-369/befunde-agent-fenster`, mit AGENT-6, AGENT-N1 und REL-1 | in Arbeit |
+| AGENT-3 | `src/main/agents/runtime.ts`, `src/main/ipc/plugins/inbox/agent-chats.ts`, `src/main/agent-inbox/delivery-controls.ts` | Improvement | `pr-369/befunde-agent-pause` | wartet auf `chatStates` und `stop` an `AgentRuntime` (Umbau, REL-4) und auf AGENT-2, 6 |
+| Kit-Leser 1, 2, KIT-2 | `src/shared/pull-request-record.ts`, `src/shared/agent-profiles/read.ts`, `src/shared/environment-file/read.ts` | Improvement | `pr-369/befunde-kit-yaml` | `532e50c58` (nicht gepusht), Nachprüfung bei Improvement |
+| Kit-Leser 3 | `src/shared/workflows/file.ts`, `src/shared/workflows/bpmn/xml.ts` | Improvement | `pr-369/befunde-kit-xml` | dritte Runde in Arbeit: zweimal weitere langsame Formen gefunden |
 | KIT-1 | `src/shared/pull-request-record.ts`, `scripts/project-kit/pull-requests.ts` | Improvement | `pr-369/befunde-kit-akte` | offen, nach `befunde-kit-yaml` |
 | REL-3 (P0) | `src/shared/agent-provider.ts`, `src/main/agents/thought.ts` (Eingabe des Turns), `src/main/adapters/studio-tool/host.ts` | Umbau | `pr-369/rel-3` | in Arbeit; von mir nachgestellt auf `cb70ecfb9` |
 | REL-4 | `InboxConversation.vue`, `InboxComposer.vue` | Umbau | `pr-369/rel-4` | in Arbeit; am Code bestätigt. Den Stand je Chat liefert `runtime.ts`, dort baut Improvement (AGENT-2, 3) |
-| AGENT-6 (P1 wegen E250) | siehe `agent-im-composer.md` | Improvement | mit AGENT-1 bis 3 | offen |
+| AGENT-6 (P1 wegen E250) | siehe `agent-im-composer.md` | Improvement | `pr-369/befunde-agent-fenster` | in Arbeit |
 | REL-9 und REL-53, REL-10 (auch REL-24, 45, 54), REL-48 | Abgleich mit `main`, Typenpaket, Fassung 1.3 | Umbau | Abgleich mit `main` | in Arbeit |
 | REL-26, REL-46 | Belege aus der CI: Lauf mit `::1`, Lauf `kern` samt Dauer | Umbau | Prüfstand #2 | offen, braucht den Lauf |
 | REL-14 | `specs/baubericht.md` | Umbau | nicht gemeldet | offen |
-| STATIK-1, Rest | `src/shared/agents/thought.ts`, `src/shared/agents/world.ts`, Exporte der Agenten-Dateien, `parseRecord` | Improvement | `pr-369/befunde-*` | in Arbeit; Teil des Umbaus (`1d625b1fe`, `e74ea3394`, `ca6163cff`) nachgeprüft und erledigt |
+| STATIK-1, Rest | `src/shared/agents/thought.ts`, `src/shared/agents/world.ts`, Exporte der Agenten-Dateien, `parseRecord` | Improvement | `pr-369/befunde-agent-pause`, eigener Commit; `collect` erst nach REL-3 | in Arbeit; Teil des Umbaus (`1d625b1fe`, `e74ea3394`, `ca6163cff`) nachgeprüft und erledigt |
 
 ## Offen: halten den App-Rahmen (P1)
 
