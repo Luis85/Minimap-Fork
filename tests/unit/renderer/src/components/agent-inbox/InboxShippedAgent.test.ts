@@ -46,6 +46,16 @@ async function directory(agent: AgentOverview, api = {}) {
   return { wrapper, pinia, row }
 }
 
+/** Setzt, welche Agenten pausiert sind und ob es die ganze Inbox ist. */
+const pausing = (pinia: Awaited<ReturnType<typeof directory>>['pinia']) => {
+  const delivery = useInboxDelivery(pinia)
+  return async (pausedAgents: string[], paused = false) => {
+    const settings = { ...delivery.snapshot.settings, paused }
+    delivery.snapshot = { ...delivery.snapshot, settings, pausedAgents }
+    await flushPromises()
+  }
+}
+
 describe('Mitgelieferter Agent im Verzeichnis', () => {
   it('zeigt ohne Big-Brain Status, „Warum?“ und das Angebot, den Anbieter anzumelden, sonst nichts zum Ändern', async () => {
     const { wrapper, row } = await directory(waiting)
@@ -155,12 +165,7 @@ describe('Mitgelieferter Agent im Verzeichnis', () => {
   it('lässt sich fortsetzen, solange eine Pause unter seiner Kennung besteht, und nur per Klick (AGENT-26)', async () => {
     const manageChain = vi.fn().mockResolvedValue({ ok: true })
     const { wrapper, pinia, row } = await directory(waiting, { inbox: { manageChain } })
-    const delivery = useInboxDelivery(pinia)
-    const pause = async (pausedAgents: string[], paused = false) => {
-      const settings = { ...delivery.snapshot.settings, paused }
-      delivery.snapshot = { ...delivery.snapshot, settings, pausedAgents }
-      await flushPromises()
-    }
+    const pause = pausing(pinia)
     await row().get('button').trigger('click')
     const button = () => wrapper.find('.agent-detail [data-agent-pause]')
     // Die Pause der ganzen Inbox oder eines anderen ist nicht seine.
@@ -174,6 +179,28 @@ describe('Mitgelieferter Agent im Verzeichnis', () => {
     expect(manageChain.mock.calls).toEqual([[{ action: 'agent', recipient: 'assistant', paused: false }]])
     await pause([])
     expect(button().exists()).toBe(false)
+  })
+
+  it('behält den Fokus im Dialog, wenn „Fortsetzen“ nach dem Klick verschwindet', async () => {
+    let done = (_result: { ok: true }): void => undefined
+    const manageChain = vi.fn(() => new Promise<{ ok: true }>((resolve) => (done = resolve)))
+    const { wrapper, pinia, row } = await directory(waiting, { inbox: { manageChain } })
+    const pause = pausing(pinia)
+    await pause(['assistant'])
+    await row().get('button').trigger('click')
+    const button = wrapper.get('.agent-detail [data-agent-pause]')
+    ;(button.element as HTMLElement).focus()
+    await button.trigger('click')
+    // Ein gesperrter Knopf verlöre den Fokus schon, während der Befehl läuft.
+    expect(button.attributes('disabled')).toBeUndefined()
+    expect(button.attributes('aria-disabled')).toBe('true')
+    await button.trigger('click')
+    expect(manageChain).toHaveBeenCalledTimes(1)
+    await pause([])
+    done({ ok: true })
+    await flushPromises()
+    expect(wrapper.find('.agent-detail [data-agent-pause]').exists()).toBe(false)
+    expect(document.activeElement).toBe(wrapper.get('#agent-title').element)
   })
 
   it('steht hinter einem Profil des Projekts mit derselben Kennung zurück', async () => {

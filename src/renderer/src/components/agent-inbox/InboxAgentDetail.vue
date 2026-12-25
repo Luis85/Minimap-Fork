@@ -7,7 +7,7 @@
  * Pausieren lässt er sich hier nicht. Besteht unter seiner Kennung aber eine Pause, etwa von einem gelöschten Profil
  * des Projekts, hält sie auch ihn an: Nur dann steht „Fortsetzen“ da (AGENT-26).
  */
-import { computed } from 'vue'
+import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import type { InboxGrant } from '../../../../shared/agent-inbox/access'
 import type { AgentOverview } from '../../../../shared/contract/minimap-agents'
 import type { AgentProfile } from '../../../../shared/agent-profiles/model'
@@ -42,6 +42,15 @@ const pausable = computed(() => {
   const { agent, mailbox, temporary, own } = props.row
   return own ? agentPaused(agent.id) : !mailbox && !temporary
 })
+// „Fortsetzen“ geht mit der Pause des mitgelieferten Agenten: Hatte es den Fokus, bleibt er am Titel des Dialogs.
+const pauseButton = useTemplateRef('pauseButton')
+const title = useTemplateRef('title')
+watch(pausable, async () => {
+  const button = pauseButton.value
+  if (!button || document.activeElement !== button) return
+  await nextTick()
+  if (!button.isConnected) title.value?.focus()
+})
 const targets = computed(() =>
   props.row.agent.allowedTargets.map((target) => (target === INBOX_OWNER ? words.value.you : target)).join(', ')
 )
@@ -54,7 +63,9 @@ function connect(): void {
 <template>
   <ModalDialog class="modal-dialog agent-detail" aria-labelledby="agent-title" return-focus @close="emit('close')">
     <header class="dialog-heading">
-      <h1 id="agent-title"><InboxAgentMark :id="row.agent.id" :mailbox="row.mailbox" />{{ row.agent.name }}</h1>
+      <h1 id="agent-title" ref="title" tabindex="-1">
+        <InboxAgentMark :id="row.agent.id" :mailbox="row.mailbox" />{{ row.agent.name }}
+      </h1>
       <button class="button quiet" :aria-label="words.close" @click="emit('close')"><AppIcon name="close" /></button>
     </header>
     <section>
@@ -80,7 +91,14 @@ function connect(): void {
     </section>
     <footer class="control-row">
       <span v-if="pauseFailed" role="alert">{{ t.inbox.delivery.commandFailed }}</span>
-      <button v-if="pausable" class="button" data-agent-pause :disabled="pausing" @click="toggleAgent(row.agent.id)">
+      <button
+        v-if="pausable"
+        ref="pauseButton"
+        class="button"
+        data-agent-pause
+        :aria-disabled="pausing"
+        @click="toggleAgent(row.agent.id)"
+      >
         {{ agentPaused(row.agent.id) ? t.inbox.view.resume : t.inbox.view.pause }}
       </button>
       <button v-if="row.own && !row.own.brain" class="button" data-connect-brain @click="connect">
