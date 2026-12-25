@@ -833,6 +833,22 @@
       "recommendation": "Ja. Der strengere Weg ist schon gebaut, und das Verhalten ist laut Review gleich.",
       "why": "Sonst müsste die Ausnahme erst eingetragen werden, um später wieder zu verschwinden.",
       "blocks": "nur ein Kriterium in Ticket 27, keinen Bau"
+    },
+    {
+      "id": "stand-der-dateiansicht",
+      "short": "Stand einer Dateiansicht",
+      "text": "Die Dateivorschau zeigt heute, ob eine Datei gerade lädt, bearbeitbar, schreibgeschützt, fehlerhaft, zu groß oder nicht verfügbar ist. Künftig bringen Erweiterungen solche Ansichten selbst mit. Sollen sie der Vorschau einen dieser sechs Stände melden können?",
+      "recommendation": "Ja, als zusätzliche Meldung im Vertrag der Ansichten. Die Vorschau verhält sich dann wie heute.",
+      "why": "Sonst gingen Hinweise wie „schreibgeschützt“ oder „zu groß“ beim Umbau verloren.",
+      "blocks": "Ticket 35 im App-Rahmen, noch nicht begonnen"
+    },
+    {
+      "id": "gleiche-namen-erweiterung",
+      "short": "Gleiche Namen in Erweiterungen",
+      "text": "Eine Erweiterung darf heute ihre Seite, ihren Bereich im Ribbon und ihre Dateiansicht gleich nennen. Künftig stoßen sich diese Namen. Soll Minimap sie selbst unterscheiden?",
+      "recommendation": "Ja. Die Seite behält ihren Namen, die anderen zwei bekommen intern einen festen Zusatz.",
+      "why": "So laufen bestehende Erweiterungen unverändert weiter, und gemerkte Tabs bleiben gültig.",
+      "blocks": "Ticket 27 im App-Rahmen, noch nicht begonnen"
     }
   ],
   "summary": {
