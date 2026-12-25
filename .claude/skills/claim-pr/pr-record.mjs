@@ -13,10 +13,14 @@
 //   … | node pr-record.mjs [--assignee <login> | --event released | --contributor <login> | --sync]
 //                          [--stage <stufe>] [--worktree <pfad>] [--id <id>] [--dir <worktree>]
 // Den Datensatz findet das Skript über --id, die GitHub-Nummer, den Branch eines noch nicht verknüpften Datensatzes
-// oder die Markierung `<!-- minimap-pr: <id> -->` in der Beschreibung; sonst legt es ihn an. Die Abschnitte
-// „## Kommentare“, „## Übergaben“ und „## Mitarbeit“ bleiben; „## Kommentare auf GitHub“ spiegelt die Kommentare neu.
+// oder die Markierung `<!-- minimap-pr: <id> -->` in der Beschreibung; sonst legt es ihn an. Felder, die ein Schritt
+// nicht setzt, bleiben, ebenso die Abschnitte „## Kommentare“, „## Übergaben“ und „## Mitarbeit“; „## Kommentare auf
+// GitHub“ spiegelt die Kommentare neu.
+// Eine Datei, die sich nicht lesen lässt oder deren Fassung das Skript nicht kennt (4 schreibt nur Minimap), bleibt, wie
+// sie ist; stderr nennt sie mit Grund. Meint der Aufruf sie, scheitert er und legt keine zweite Akte daneben an.
+import { isUtf8 } from 'node:buffer'
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import {
   FIELDS,
   STAGES,
@@ -26,8 +30,7 @@ import {
   idFromBody,
   mirrorOf,
   newMeta,
-  newerVersion,
-  parseRecordFile,
+  readRecord,
   renderRecord,
   replaceFrontmatter,
   triageMeta,
@@ -42,37 +45,83 @@ const args = Object.fromEntries(
 const now = new Date().toISOString()
 const folder = join(args.dir ?? '.', '.minimap', 'pull-requests')
 
+/** Ein Aufruf, den das Skript ablehnt; die Meldung ist für den Aufrufer. */
+class Refused extends Error {}
+
 function fail(message) {
-  process.stderr.write(`${message}\n`)
-  process.exit(1)
+  throw new Refused(message)
 }
 
-/** Fassung 4 (mit Azure DevOps gekoppelt) schreibt nur Minimap. */
-const refusal = (file, version) => `${file}: Fassung ${version} ändert nur Minimap (mit Azure DevOps gekoppelt)`
+/** Fährt einen Schritt. Eine Ablehnung nennt stderr, und der Aufruf gilt als gescheitert; weitere Schritte laufen. */
+function attempt(step) {
+  try {
+    step()
+  } catch (error) {
+    if (!(error instanceof Refused)) throw error
+    process.stderr.write(`${error.message}\n`)
+    process.exitCode = 1
+  }
+}
+
+function readFile(file) {
+  const bytes = readFileSync(file)
+  const text = bytes.toString('utf8')
+  return { file, text, parsed: isUtf8(bytes) ? readRecord(text) : { reason: 'Die Datei ist kein UTF-8' } }
+}
+
+/** Die Akten im Ordner: `records` kann das Skript schreiben, `locked` nicht. */
+function readFolder() {
+  const names = existsSync(folder) ? readdirSync(folder).filter((name) => name.endsWith('.md')) : []
+  const files = names.map((name) => readFile(join(folder, name)))
+  return {
+    records: files.filter((f) => f.parsed.meta).map((f) => ({ ...f, meta: f.parsed.meta })),
+    locked: files.filter((f) => f.parsed.reason).map(({ file, parsed }) => ({ file, ...parsed }))
+  }
+}
 
 function readRecords() {
-  if (!existsSync(folder)) return []
-  return readdirSync(folder)
-    .filter((name) => name.endsWith('.md'))
-    .map((name) => {
-      const file = join(folder, name)
-      const text = readFileSync(file, 'utf8')
-      const newer = newerVersion(text)
-      if (newer) process.stderr.write(`${refusal(file, newer)}, übersprungen\n`)
-      return { file, text, parsed: parseRecordFile(text) }
-    })
-    .filter((r) => r.parsed)
-    .map((r) => ({ ...r, meta: r.parsed.meta }))
+  const { records, locked } = readFolder()
+  for (const { file, reason } of locked) process.stderr.write(`${file}: ${reason}, übersprungen\n`)
+  return { records, locked }
 }
 
-/** Schreibt unter <id>.md; eine Datei unter altem Namen (Fassung 1) wird umbenannt, damit Git die Spur behält. */
+/** Scheitert, wenn --id, die Markierung oder die GitHub-Nummer eine Akte nennt, die das Skript nicht schreibt. */
+function refuseNamed(locked, { id, marker, number }) {
+  const ids = [id, marker].filter(Boolean)
+  const named = ({ file, head }) =>
+    ids.some((name) => name === basename(file, '.md') || name === head?.id) ||
+    (number !== undefined && head?.github?.number === number)
+  const hit = locked.find(named)
+  if (hit) fail(`${hit.file}: ${hit.reason}`)
+}
+
+/** Scheitert vor dem Anlegen, wenn eine solche Akte schon für denselben Branch steht. */
+function refuseSecond(locked, branch) {
+  const hit = locked.find(({ head }) => branch && !head?.github?.number && head?.branch === branch)
+  if (hit) fail(`${hit.file}: ${hit.reason}; für den Branch ${branch} entsteht keine zweite Akte`)
+}
+
+/** Dasselbe, wenn eine solche Akte keinen Branch verrät. Ein Text ohne Kopf zählt nur unter dem Namen einer Akte. */
+function refuseUnknown(locked, branch) {
+  const silent = ({ file, head, error }) =>
+    head ? head.branch === undefined && !head.github?.number : error || /^(pr|\d+)-/.test(basename(file))
+  const hit = locked.find(silent)
+  if (hit) fail(`${hit.file}: ${hit.reason}; sie könnte die Akte für den Branch ${branch} sein, erst reparieren`)
+}
+
+/**
+ * Schreibt unter <id>.md; eine Datei unter altem Namen (Fassung 1) wird umbenannt, damit Git die Spur behält. Ersetzt nur
+ * die Datei, aus der die Akte stammt (`previousFile`).
+ */
 function write(meta, description, sections, mirror, previousFile) {
-  mkdirSync(folder, { recursive: true })
   const file = join(folder, `${meta.id}.md`)
-  const newer = existsSync(file) && newerVersion(readFileSync(file, 'utf8'))
-  if (newer) fail(refusal(file, newer))
+  if (!/^[a-z0-9][\w.-]*$/i.test(meta.id ?? '')) fail(`${previousFile ?? file}: „${meta.id}“ ist keine ID einer Akte`)
+  if (file !== previousFile && existsSync(file))
+    fail(`${file}: ${readFile(file).parsed.reason ?? 'Hier steht schon eine andere Akte'}`)
+  const text = renderRecord(meta, description, sections, mirror)
+  mkdirSync(folder, { recursive: true })
   if (previousFile && previousFile !== file) renameSync(previousFile, file)
-  writeFileSync(file, renderRecord(meta, description, sections, mirror))
+  writeFileSync(file, text)
   return file
 }
 
@@ -93,6 +142,7 @@ function options() {
 
 function create() {
   if (!args.title || !args.branch) fail('--new braucht --title und --branch')
+  refuseSecond(readFolder().locked, args.branch)
   const meta = newMeta({ ...options(), title: args.title, branch: args.branch, base: args.base, stage: args.stage ?? 'ideation' })
   const template = join(args.dir ?? '.', 'PULL_REQUEST_TEMPLATE.md')
   const description = existsSync(template) ? emptyDescription(readFileSync(template, 'utf8')) : ''
@@ -100,25 +150,28 @@ function create() {
 }
 
 function update() {
-  const found = findRecord(readRecords(), { id: args.id })
+  const { records, locked } = readRecords()
+  refuseNamed(locked, { id: args.id })
+  const found = findRecord(records, { id: args.id })
   if (!found) fail(`Kein Datensatz mit der ID ${args.id}`)
   const meta = updateMeta(found.meta, null, options())
   return write(meta, found.parsed.description, withContributor(found.parsed.sections), '', found.file)
 }
 
 function migrateAll() {
-  return readRecords().flatMap(({ file, meta, parsed }) => {
-    const text = readFileSync(file, 'utf8')
-    if (!file.endsWith(`${meta.id}.md`)) return [write(meta, parsed.description, parsed.sections, mirrorOf([]), file)]
-    if (/^---\r?\nschema_version: 3\r?$/m.test(text)) return []
-    writeFileSync(file, replaceFrontmatter(text, meta))
-    return [file]
-  })
+  for (const { file, meta, parsed, text } of readRecords().records) {
+    attempt(() => {
+      if (!file.endsWith(`${meta.id}.md`)) write(meta, parsed.description, parsed.sections, mirrorOf([]), file)
+      else if (parsed.version !== meta.schema_version) writeFileSync(file, replaceFrontmatter(text, meta))
+      else return
+      process.stdout.write(`${join(folder, `${meta.id}.md`)}\n`)
+    })
+  }
 }
 
 // --triage liest die REST-Liste der offenen PRs, ohne einzelne Beschreibungen oder Kommentare abzurufen.
 function triage(input) {
-  const records = readRecords()
+  const { records } = readRecords()
   for (const pr of input.flat()) {
     const matches = records.filter((r) => r.meta.github?.number === pr.number)
     const found = matches[0]
@@ -141,21 +194,31 @@ function triage(input) {
 }
 
 function fromGitHub(pr) {
-  const records = readRecords()
-  const found = findRecord(records, { id: args.id, number: pr.number, branch: pr.headRefName, marker: idFromBody(pr.body) })
+  const { records, locked } = readRecords()
+  const key = { id: args.id, number: pr.number, branch: pr.headRefName, marker: idFromBody(pr.body) }
+  refuseNamed(locked, key)
+  const found = findRecord(records, key)
+  if (!found) {
+    refuseSecond(locked, key.branch)
+    refuseUnknown(locked, key.branch)
+  }
   const meta = updateMeta(found?.meta ?? null, pr, options())
   const description = (pr.body ?? '').trim()
   return write(meta, description, withContributor(found?.parsed.sections ?? ''), mirrorOf(pr.comments), found?.file ?? null)
 }
 
-checkStage()
-if (args.fields) process.stdout.write(FIELDS)
-else if (args.new) process.stdout.write(`${create()}\n`)
-else if (args.set) process.stdout.write(`${update()}\n`)
-else if (args.migrate) process.stdout.write(migrateAll().map((f) => `${f}\n`).join(''))
-else {
-  const input = JSON.parse(readFileSync(0, 'utf8'))
-  const list = Array.isArray(input) ? input : [input]
-  if (args.triage) triage(list)
-  else for (const pr of list) process.stdout.write(`${fromGitHub(pr)}\n`)
+function main() {
+  checkStage()
+  if (args.fields) process.stdout.write(FIELDS)
+  else if (args.new) process.stdout.write(`${create()}\n`)
+  else if (args.set) process.stdout.write(`${update()}\n`)
+  else if (args.migrate) migrateAll()
+  else {
+    const input = JSON.parse(readFileSync(0, 'utf8'))
+    const list = Array.isArray(input) ? input : [input]
+    if (args.triage) triage(list)
+    else for (const pr of list) attempt(() => process.stdout.write(`${fromGitHub(pr)}\n`))
+  }
 }
+
+attempt(main)

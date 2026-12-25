@@ -1,4 +1,7 @@
-/** Kein schreibender Aufruf von `claim-pr/pr-record.mjs` verliert ein Feld einer Akte (native-pull-requests/27). */
+/**
+ * Kein schreibender Aufruf von `claim-pr/pr-record.mjs` verliert ein Feld einer Akte (native-pull-requests/27), und eine
+ * Akte, die das Skript nicht lesen kann oder deren Fassung es nicht kennt, bleibt, wie sie ist (native-pull-requests/28).
+ */
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -201,5 +204,168 @@ describe('Felder einer Akte', () => {
         expect((hub.includes(key) ? after['github'] : after) as Fields).toHaveProperty([key], value)
     expect(after).toMatchObject({ branch: head, worktree, claim: claimRest, github: { assignees: [owner] } })
     expect(parseRecord(only())?.item.merged).toBe(true)
+  })
+})
+
+const coupled = `title: Titel
+branch: zweig
+base: main
+github: null
+azure_devops:
+  repository: o/p/r
+  number: 12
+`
+const withHead = (head: string) => `---\n${head}\n---\n\n# Titel\n\nText.\n`
+const version = (line: string) => withHead(`${line}\nid: ${own.id}\n${coupled.trimEnd()}`)
+const crlf = (text: string) => text.replaceAll('\n', '\r\n')
+const marked = { ...pull, body: `Text.\n\n<!-- minimap-pr: ${own.id} -->` }
+
+/** Jeder Aufruf, der schreiben kann, und ob er wegen der gesperrten Akte scheitert. */
+const attempts: [string, string[], unknown, boolean][] = [
+  ['--set', set('--stage', 'design'), '', true],
+  ['--sync mit Markierung', ['--sync'], marked, true],
+  ['--sync mit --id', ['--sync', '--id', own.id], pull, true],
+  ['--sync auf demselben Branch', ['--sync'], pull, true],
+  ['ohne Schalter mit Markierung', ['--assignee', 'kim'], marked, true],
+  ['--new auf demselben Branch', ['--new', '--title', 'T', '--branch', 'zweig'], '', true],
+  ['--migrate', ['--migrate'], '', false],
+  ['--triage', ['--triage'], [row], true]
+]
+
+/** Fährt die Aufrufe gegen je eine frische Akte und nennt jeden, der sie ändert, eine zweite anlegt oder falsch endet. */
+function broken(text: string | Buffer, list = attempts): string[] {
+  const file = join(folder, `${own.id}.md`)
+  return list.flatMap(([name, args, input, fails]) => {
+    writeFileSync(file, text)
+    const ran = run(args, input)
+    const names = readdirSync(folder)
+    const same = names.includes(`${own.id}.md`) && readFileSync(file).equals(Buffer.from(text))
+    rmSync(folder, { recursive: true })
+    mkdirSync(folder)
+    const wrong = [
+      !same && 'geändert',
+      names.length !== 1 && `Ordner: ${names.join(', ')}`,
+      (ran.status !== 0) !== fails && `endet mit ${ran.status}`,
+      // `--new` nennt die Akte, die im Weg steht; alle anderen gehen den Ordner durch.
+      !ran.stderr.includes(`${own.id}.md: `) && 'nennt die Akte nicht',
+      ran.stderr.includes('    at ') && 'stürzt ab'
+    ].filter(Boolean)
+    return wrong.length ? [`${name}: ${wrong.join('; ')}`] : []
+  })
+}
+
+describe('Akten, die nur Minimap schreibt oder die niemand lesen kann', () => {
+  it.each([
+    ['gewöhnlich', version('schema_version: 4')],
+    ['Schlüssel in Anführungszeichen', version('"schema_version": 4')],
+    ['Schlüssel in einfachen', version("'schema_version': 4")],
+    ['Leerraum vor dem Doppelpunkt', version('schema_version : 4')],
+    ['Leerraum danach und dahinter', version('schema_version:    4   ')],
+    ['hexadezimal', version('schema_version: 0x4')],
+    ['oktal', version('schema_version: 0o4')],
+    ['mit Vorzeichen', version('schema_version: +4')],
+    ['als Kommazahl', version('schema_version: 4.0')],
+    ['mit Tag', version('schema_version: !!int 4')],
+    ['mit Kommentar', version('# Azure\nschema_version: 4 # Azure')],
+    ['auf der nächsten Zeile', version('schema_version:\n  4')],
+    ['CRLF', crlf(version('schema_version: 4'))],
+    ['BOM', `\uFEFF${version('schema_version: 4')}`],
+    ['BOM und CRLF', `\uFEFF${crlf(version('"schema_version": 4'))}`],
+    ['als Text', version("schema_version: '4'")],
+    ['spätere Fassung', version('schema_version: 7')],
+    ['keine Zahl', version('schema_version: neu')],
+    ['Fassung 3 als Text', version('schema_version: "3"')],
+    ['ohne Fassung', version('eigen: 1')],
+    ['ohne Wert', version('schema_version:')],
+    ['doppelter Schlüssel', version('schema_version: 3\nstage: design\nstage: ideation')],
+    ['doppelte Fassung', version('schema_version: 4\nschema_version: 3')],
+    ['doppelter Schlüssel in einem Block', version('schema_version: 3\nclaim:\n  status: open\n  status: claimed')],
+    ['Konflikt beim Mergen', version('schema_version: 3\n<<<<<<< HEAD\nstage: a\n=======\nstage: b\n>>>>>>> main')],
+    ['offene Anführungszeichen', version('schema_version: 3\nstage: "offen')],
+    ['Kopf ohne Ende', version('schema_version: 3').replace('\n---\n\n', '\n\n')],
+    ['Kopf als Liste', withHead('- schema_version: 3')],
+    ['kein UTF-8', Buffer.from(version('schema_version: 3\nort: Köln'), 'latin1')],
+    ['leere Datei', '']
+  ])('bleiben Zeichen für Zeichen: %s', (_name, text) => {
+    // Nennt der Kopf den Branch nicht lesbar, weiß `--new` von nichts; es legt immer an.
+    const readable = parseSafe(text)?.['branch'] === 'zweig'
+    expect(broken(text, readable ? attempts : attempts.filter(([name]) => !name.startsWith('--new')))).toEqual([])
+  })
+
+  /** Der Kopf, wenn er fehlerfrei ist. */
+  function parseSafe(text: string | Buffer): Fields | undefined {
+    if (typeof text !== 'string') return
+    try {
+      return headIn(text.replace(/^\uFEFF/, '').replaceAll('\r\n', '\n'))
+    } catch {
+      return
+    }
+  }
+
+  it('halten andere Pull Requests nicht auf, und die Liste läuft nach einem gescheiterten weiter', () => {
+    writeFileSync(join(folder, `${own.id}.md`), version('schema_version: 4'))
+    const other = { ...pull, number: 6, id: 'PR_y', headRefName: 'anders' }
+    const ran = run(['--sync'], [marked, other])
+    expect(ran.status).toBe(1)
+    expect(ran.stdout.trim().split('\n')).toHaveLength(1)
+    expect(readdirSync(folder)).toHaveLength(2)
+    expect(readFileSync(join(folder, `${own.id}.md`), 'utf8')).toBe(version('schema_version: 4'))
+  })
+
+  it('nennt --id oder die Markierung auch über die ID im Kopf', () => {
+    const text = version('schema_version: 4')
+    writeFileSync(join(folder, 'anders-benannt.md'), text)
+    for (const [args, input] of [
+      [set('--stage', 'design'), ''],
+      [['--sync'], { ...marked, headRefName: 'neu' }],
+      [['--sync', '--id', own.id], { ...pull, headRefName: 'neu' }]
+    ] as const) {
+      const ran = run([...args], input)
+      expect(ran.status).toBe(1)
+      expect(ran.stderr).toContain('anders-benannt.md: Fassung 4')
+      expect(readdirSync(folder)).toEqual(['anders-benannt.md'])
+    }
+  })
+
+  it.each([
+    ['kaputtem Kopf', withHead('schema_version: 3\nid: "offen')],
+    ['fremder Fassung ohne Branch', withHead('schema_version: 7')]
+  ])('legt neben einer Akte mit %s keine an, die dieselbe sein könnte, und ändert vorhandene weiter', (_name, text) => {
+    writeFileSync(join(folder, 'pr-kaputt.md'), text)
+    const ran = run(['--sync'], pull)
+    expect(ran.status).toBe(1)
+    expect(ran.stderr).toContain('pr-kaputt.md: ')
+    expect(readdirSync(folder)).toEqual(['pr-kaputt.md'])
+    store(`${own.id}.md`, linked)
+    expect(run(['--sync'], pull).status).toBe(0)
+  })
+
+  it('lässt einen Text ohne Kopf, der keine Akte ist, neuen Akten nicht im Weg stehen', () => {
+    writeFileSync(join(folder, 'README.md'), '# Akten\n')
+    expect(run(['--sync'], pull).status).toBe(0)
+    expect(readFileSync(join(folder, 'README.md'), 'utf8')).toBe('# Akten\n')
+  })
+
+  it('ersetzt beim Umbenennen keine andere Akte', () => {
+    store('anders-benannt.md', { ...own, github: null })
+    store(`${own.id}.md`, { ...own, id: 'pr-y-7654321', branch: 'y', github: null })
+    const before = readdirSync(folder).map((name) => readFileSync(join(folder, name), 'utf8'))
+    const ran = run(set('--stage', 'design'))
+    expect(ran.status).toBe(1)
+    expect(ran.stderr).toContain(`${own.id}.md: `)
+    expect(readdirSync(folder).map((name) => readFileSync(join(folder, name), 'utf8'))).toEqual(before)
+  })
+
+  it.each([
+    ['BOM', '\uFEFF', 'schema_version: 3'],
+    ['Schreibweise', '', '"schema_version" : 0x3']
+  ])('liest Fassung 3 in anderer Schreibweise wie sonst (%s)', (_name, start, line) => {
+    const head = stringify({ ...own, github: null }).replace('schema_version: 3', line)
+    const text = `${start}---\n${head}---\n\n# Titel\n`
+    writeFileSync(join(folder, `${own.id}.md`), text)
+    expect(run(['--migrate']).stdout).toBe('')
+    expect(readFileSync(join(folder, `${own.id}.md`), 'utf8')).toBe(text)
+    expect(run(set('--stage', 'design')).status).toBe(0)
+    expect(headIn(only())).toMatchObject({ schema_version: 3, stage: 'design', local_merged_at: since })
   })
 })

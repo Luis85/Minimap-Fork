@@ -2,8 +2,8 @@
 // Der Datensatz ist der PR (lokal zuerst): eigene ID, Stufe, Zuweisungen, Mitarbeitende, Arbeitsstand, Branch, Basis,
 // Worktree, Kommentare; `github` bleibt null, bis der PR auf GitHub verknüpft ist. Das Kommandozeilenprogramm dazu ist
 // .claude/skills/claim-pr/pr-record.mjs. Fassung 1 (Datei <nummer>-<slug>.md, GitHub-Felder oben) wird beim Lesen
-// zu Fassung 3. Fassung 4 (mit Azure DevOps gekoppelt, ADR 0058) schreibt nur Minimap selbst: Hier gilt sie als nicht
-// lesbar, damit kein Schritt sie zurückstuft.
+// zu Fassung 3. Fassung 4 (mit Azure DevOps gekoppelt, ADR 0058) schreibt nur Minimap selbst: Hier gilt sie wie jede
+// unbekannte Fassung als nicht lesbar, damit kein Schritt sie zurückstuft.
 import { createHash } from 'node:crypto'
 import { parse } from 'yaml'
 
@@ -216,6 +216,7 @@ function migrateAssignments({ owner, ...rest }) {
 export function migrate(meta, body = '') {
   if (meta.schema_version === SCHEMA_VERSION) return meta
   if (meta.schema_version === 2) return migrateAssignments(meta)
+  if (meta.schema_version !== 1) throw new Error(unknownVersion(meta.schema_version))
   const { schema_version: _version, title, head, base, created_at, synced_at, claim, ...others } = meta
   const { owner, worktree = null, ...claimed } = claim ?? {}
   const { github, collaborators, ...unknown } = omit(others, [...GITHUB_HEAD, ...GITHUB_TAIL])
@@ -400,23 +401,60 @@ export function updateMeta(previous, pr, options) {
   return next
 }
 
+/** Kopf und Rest einer Akte, oder null ohne Kopf. Ein BOM und CRLF ändern daran nichts. */
+function partsOf(text) {
+  const normalized = text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n')
+  const match = /^---\n([\s\S]*?)\n---\n/.exec(normalized)
+  return match && { head: match[1], rest: normalized.slice(match[0].length) }
+}
+
+/** Der Kopf als Daten. Wirft bei Fehlern und doppelten Schlüsseln; ein Tag wie `!!set` macht aus dem Wert keine Klasse. */
+const dataOf = (head) => parse(head, { resolveKnownTags: false })
+
+/** Warum das Skript diese Fassung nicht schreibt. */
+function unknownVersion(version) {
+  if (version === 4) return 'Fassung 4 ändert nur Minimap (mit Azure DevOps gekoppelt)'
+  return version === undefined || version === null
+    ? 'Der Kopf nennt keine Fassung'
+    : `Fassung ${JSON.stringify(version)} kennt dieses Skript nicht`
+}
+
 /** Die Fassung, wenn sie neuer ist, als dieses Skript kennt; sonst null. */
 export function newerVersion(text) {
-  const head = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(text)?.[1] ?? ''
-  const version = Number(/^schema_version:\s*["']?(\d+)/m.exec(head)?.[1])
-  return version > SCHEMA_VERSION ? version : null
+  const parts = partsOf(text)
+  try {
+    const version = parts && dataOf(parts.head)?.schema_version
+    return typeof version === 'number' && version > SCHEMA_VERSION ? version : null
+  } catch {
+    return null
+  }
 }
 
 /**
- * Liest einen Datensatz: Frontmatter (als Fassung 3), Beschreibung und die behaltenen Abschnitte; null ohne Frontmatter
- * oder bei einer neueren Fassung.
+ * Liest eine Akte. Kennt das Skript ihre Fassung, trägt das Ergebnis `version`, wie sie in der Datei steht, `meta` in
+ * Fassung 3, die Beschreibung und die behaltenen Abschnitte. Sonst nennt `reason`, warum niemand sie schreiben darf,
+ * und `head`, was der Kopf sagt; ohne `head` ließ er sich nicht lesen, und bei einem Fehler darin steht dieser in `error`.
  */
+export function readRecord(text) {
+  const parts = partsOf(text)
+  if (!parts) return { reason: 'Am Anfang steht kein Kopf zwischen zwei Zeilen „---“' }
+  try {
+    const head = dataOf(parts.head)
+    if (typeof head !== 'object' || head === null || Array.isArray(head)) return { reason: 'Der Kopf hat keine Felder' }
+    const version = head.schema_version
+    if (![1, 2, SCHEMA_VERSION].includes(version)) return { reason: unknownVersion(version), head }
+    const { description, sections } = splitBody(parts.rest)
+    return { version, meta: migrate(head, description), description, sections }
+  } catch (error) {
+    return { reason: `Der Kopf lässt sich nicht lesen (${String(error).split('\n')[0]})`, error }
+  }
+}
+
+/** Wie `readRecord`, für Leser, die nichts schreiben: null ohne lesbare Akte; ein Fehler im Kopf wirft. */
 export function parseRecordFile(text) {
-  const normalized = text.replace(/\r\n/g, '\n')
-  const match = /^---\n([\s\S]*?)\n---\n/.exec(normalized)
-  if (!match || newerVersion(normalized)) return null
-  const { description, sections } = splitBody(normalized.slice(match[0].length))
-  return { meta: migrate(parse(match[1] ?? '') ?? {}, description), description, sections }
+  const record = readRecord(text)
+  if (record.error) throw record.error
+  return record.reason ? null : record
 }
 
 function splitBody(rest) {
@@ -523,5 +561,5 @@ export function findRecord(records, { id, number, branch, marker }) {
 
 /** Nur das Frontmatter ersetzen, auch bei älteren Notizen mit eigenen Abschnitten. */
 export function replaceFrontmatter(text, meta) {
-  return text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, () => ['---', yaml(meta), '---', ''].join('\n'))
+  return text.replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---\r?\n/, () => ['---', yaml(meta), '---', ''].join('\n'))
 }
