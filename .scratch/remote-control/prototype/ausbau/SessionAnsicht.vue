@@ -188,6 +188,7 @@ const keys = [
       v-model:answer="answer"
       :request="request"
       :answered="!!answer.trim()"
+      :allowable="false"
       :locked="offline"
       @decide="decide(session, $event)"
       @reply="decide(session, 'reply', answer)"
@@ -214,6 +215,7 @@ const keys = [
       v-else
       v-model="draft"
       writable
+      :allows-all="undefined"
       :running="running"
       :interruptible="running"
       :locked="offline"
