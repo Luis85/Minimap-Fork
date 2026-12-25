@@ -27,3 +27,11 @@ Nicht erprobt: echtes Abmelden oder Herunterfahren auf einem System, ein Lauf un
 ## Tickets zu den Fehlern aus `main`
 
 **`pr-369/fehler-aus-main` `524ce2bf2eebd836784f3df7588f96e0750dafbc` mergebar.** Acht neue Dokumente, 629 Regeltests grün, keine Nummer doppelt vergeben. Zuordnung: AKTE-1 native-pull-requests/27, AKTE-2 /28, KIT-27 /29, AZURE-1 azure-devops/20, QUIZ-1 agent-driven-interactions/82, KIT-15 reliability/17, KIT-23 design-studio/41, KIT-24 agent-inbox/66.
+
+## E289 und E290, 25. Dezember 2026
+
+**`pr-369/entscheidungen-289` `dab53532f4c6777faf1d0cb45a3f5054d32399fc` mergebar**, ebenso **`pr-369/fehler-aus-main` `e264dca2a98d609b2defa2dbd86dba3344714236`**. 625 und 629 Regeltests grün.
+
+- Quelle im Original gelesen: Fragen `kern-als-dienst` und `beschaedigte-akte` in der Laufdatei des Art-Directors, Antwort des Nutzers „ja, beide Empfehlungen annehmen“, 25.12., 17:57:16 UTC (Event `2c455078-4fbb-88b6-9ec0-dc09f1c1139b`). E289 und E290 sagen nicht mehr als die Empfehlungen.
+- Geänderte Kriterien in agenten-zugriff/67: Die Zählung einer doppelt zugestellten Bitte entfällt, gedeckt durch E289; sie galt nur bis zur Antwort. Neu ist das geordnete Ende beim ersten SIGTERM als Dienst.
+- `SYSTEMD_EXEC_PID` gegengelesen (Handbuch `systemd.exec`, ab Fassung 248): Es nennt den Prozess aus `ExecStart=` und ist genau für den Vergleich mit der eigenen PID gedacht. Ein Terminal, das selbst als Dienst läuft, vererbt eine fremde PID, das Zeichen trägt dort also richtig nicht. Es passt zur CLI, weil sie als eigenes Programm startet. Grenzen: Startet die Unit ein Shell-Skript ohne `exec`, nennt es das Skript; vor Fassung 248 fehlt es. Vergleichen muss die CLI, nicht der Kern, denn der hat eine andere PID. Nicht mit einer Unit erprobt; die Messung verlangt das Ticket.

@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T17:58:00Z",
+  "updated": "2026-12-25T18:01:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -113,7 +113,14 @@
       "id": "fehler-aus-main",
       "review": {
         "verdict": "frei",
-        "commit": "524ce2bf2eebd836784f3df7588f96e0750dafbc"
+        "commit": "e264dca2a98d609b2defa2dbd86dba3344714236"
+      }
+    },
+    {
+      "id": "entscheidungen-289",
+      "review": {
+        "verdict": "frei",
+        "commit": "dab53532f4c6777faf1d0cb45a3f5054d32399fc"
       }
     }
   ],
