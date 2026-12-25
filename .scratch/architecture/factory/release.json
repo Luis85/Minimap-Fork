@@ -1,12 +1,12 @@
 {
-  "updated": "2026-12-25T22:13:40Z",
+  "updated": "2026-12-25T23:12:40Z",
   "state": "wartet",
-  "doing": "App-Rahmen M1: Übertrag angehalten, weil main weitergelaufen ist; wartet auf den Abgleich",
+  "doing": "App-Rahmen M1 freigegeben, wartet auf das grüne Licht des Nutzers für den Übertrag",
   "packages": [
     {
       "id": "rahmen-1",
       "release": {
-        "commit": "4881e884f2cba18294066472a1aea9ae758363b2",
+        "commit": "bee4e796d27995f3b5687cf65bb4d0de10d498bd",
         "product": "frei",
         "ux": "frei",
         "architecture": "frei"
@@ -107,7 +107,7 @@
   "questions": [],
   "handover": [
     "M1 Umbau: übertragen, 4576046ce26124dd54c3928e0c73a1d461f89d09, Entwurf grün auf #369. Basis für den Schnitt M2.",
-    "M1 App-Rahmen: 4881e884f freigegeben und vom Nutzer zugestimmt, aber main b7c74b58d (#381) hat Konflikte in drei Dateien. Neuer Commit, Prüfung am Unterschied, neues Ja für den neuen Commit.",
+    "M1 App-Rahmen: freigegeben, bee4e796d27995f3b5687cf65bb4d0de10d498bd (4881e884f überholt), Branch pr-357/freigegeben. Braucht ein neues Ja des Nutzers; Anleitung uebertrag-357.md. main ruht auf b7c74b58d.",
     "Seit 22:03 UTC gelten shared-rules.md, run-files.md und departments.md auf stand-m2 (44192f946). Nach jedem Verdichten neu lesen.",
     "Nächste UX-Prüfung zusätzlich hell und dunkel mit Bildern; am Schnitt des Rahmens nicht eigens belegt.",
     "Nach dem Übertrag von #357: Commit im Hauptprojekt selbst nachsehen, delivered setzen, Merge und Art-Director Bescheid geben (pr-357/stand und #3 warten darauf).",

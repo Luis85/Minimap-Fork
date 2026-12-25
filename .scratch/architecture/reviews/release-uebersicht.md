@@ -38,9 +38,9 @@ Geprüfter Stand: `68afc9ecd9849fea345002b5f8a559ef90aae82c` (25. Dezember 2026)
 
 **Gesamtbeschau:** Stimmig und der Zielarchitektur näher als `main`: Der Rahmen importiert 356-mal in Bereiche statt 395-mal, keine Liste ist gewachsen, neue Verflechtungen fallen auf. Für den Nutzer ändert sich nichts außer dem Fokus nach Dialogen, der jetzt öfter dort landet, wo er war.
 
-**Freigegeben ist der Schnitt `4881e884f2cba18294066472a1aea9ae758363b2`** (25. Dezember 2026), Branch `pr-357/freigegeben`, Prüfstand #3: `Entwurf grün`, Lauf 51847586278 (Linux). Produkt, UX, Architektur und Review frei, kein P0 oder P1 aus Rahmen oder Umbau; acht kleine Befunde (REL-126 bis REL-133). Belege: [Prüfung am Schnitt](release-rahmen-m1-schnitt.md). Er bringt gegenüber dem Zwischenstand den Umbau `4576046ce`, `main` `b26e44f0d` und den Entwurf G5 mit ADR 0060 (vom Nutzer, nur Dokumente).
+**Freigegeben ist der Schnitt `bee4e796d27995f3b5687cf65bb4d0de10d498bd`** (25. Dezember 2026), Branch `pr-357/freigegeben`, Prüfstand #3: `Entwurf grün`, Lauf 51856718776 (Linux). Produkt, UX, Architektur und Review frei, kein P0 oder P1 aus Rahmen oder Umbau; zwölf kleine Befunde (REL-126 bis REL-137), zwei davon nur aus `main`. Belege: [Prüfung am Schnitt](release-rahmen-m1-schnitt.md). Er bringt gegenüber dem Zwischenstand den Umbau `4576046ce`, `main` bis `b7c74b58d` und den Entwurf G5 mit ADR 0060 (vom Nutzer, nur Dokumente).
 
-**Übertrag:** angehalten. Der Nutzer hat am 25. Dezember 2026 für genau diesen Commit zugestimmt; kurz davor kam #381 nach `main` (`b7c74b58d`), mit Konflikten in `docs/howto/entwicklungsbefehle.md`, `scripts/lib/check-push.mjs` und dessen Test. Es braucht einen neuen Commit, die Prüfung am Unterschied und ein neues Ja. [Anleitung](uebertrag-357.md), [Beschreibung](pr-357-beschreibung.md).
+**Übertrag:** wartet auf das grüne Licht des Nutzers für genau diesen Commit. Sein Ja vom selben Tag galt `4881e884f`, der überholt ist und nie übertragen wurde. [Anleitung](uebertrag-357.md), [Beschreibung](pr-357-beschreibung.md).
 
 **Offen in `main`, hält nach E279 nicht auf:** dieselben acht Tickets wie beim Umbau.
 
