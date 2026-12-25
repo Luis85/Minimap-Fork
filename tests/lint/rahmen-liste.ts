@@ -1,33 +1,20 @@
 /**
- * Die Klassen der Oberfläche (oberflaechen-architektur/16, A13): liest die Liste `scripts/quality/app-frame/classes.json`
- * und die Ausgangslisten unter `scripts/quality/app-frame/imports/`, dazu die Importe unter `src/renderer/src/`, und
- * rechnet die Verstöße aus. Geprüft in `rahmen-liste.test.ts`; die Rechnung nimmt ihre Daten als Argument, damit der
- * Test jeden Verstoß an einer Probe zeigen kann.
+ * Die Klassen der Oberfläche (oberflaechen-architektur/16, 17, A13): liest die Liste
+ * `scripts/quality/app-frame/classes.json` und die Importe unter `src/renderer/src/` und rechnet die Verstöße aus. Zonen
+ * und Ausgangslisten kommen aus `scripts/lib/app-frame.mjs`, wie im Lauf von fallow. Geprüft in `rahmen-liste.test.ts`;
+ * die Rechnung nimmt ihre Daten als Argument, damit der Test jeden Verstoß an einer Probe zeigen kann.
  */
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path/posix'
 import ts from 'typescript'
 import * as v from 'valibot'
+import { areaFilesOf, frameZones, readFrameLists } from '../../scripts/lib/app-frame.mjs'
 import { rendererSources } from './quellen'
 
-const RENDERER = 'src/renderer/src/'
 const LISTS = 'scripts/quality/app-frame'
 
 /** Die drei Orte, für die die Liste gilt; `.css` daneben hat keine Klasse. */
 const LISTED = /^src\/renderer\/src\/(stores\/.+\.ts|composables\/.+\.ts|components\/dialogs\/.+\.vue)$/
-const STORE_OR_COMPOSABLE = /^src\/renderer\/src\/(stores|composables)\//
-
-/** Die Ordner des Rahmens nach der „Einteilung“ des Plans; seine Dialoge, Stores und Composables nennt die Liste. */
-const FRAME =
-  /^src\/renderer\/src\/(App\.vue$|components\/(frame|ui|start|setup|search|extensions)\/|components\/sessions\/BackgroundStatus\.vue$|frame\/)/
-/**
- * Was unter `src/renderer/src/` außer Stores, Composables und Dialogen keinem Bereich gehört: die Ordner des Rahmens und
- * seine reinen Module, der API-Zugang, die Ordner reiner Module für alle, der Host der Erweiterungen und der Einstieg.
- * Ein neuer Ordner gilt damit als Bereich, bis er hier steht.
- */
-const NO_AREA =
-  /^src\/renderer\/src\/([^/]+$|(app|errors|menus|util|assets|styles|frame|start|setup|search|extensions)\/|plugins\/[^/]+$)/
-
 const Classes = v.strictObject({
   frame: v.array(v.string()),
   common: v.array(v.string()),
@@ -45,18 +32,18 @@ export type Imports = ReadonlyMap<string, readonly string[]>
 
 export const readClasses = (): Classes => v.parse(Classes, JSON.parse(readFileSync(`${LISTS}/classes.json`, 'utf8')))
 
-/** Die Ausgangslisten je Zielbereich: Name der Datei ohne Endung → ihre Zeilen `<von> → <nach>`. */
-export const readAllowedImports = (): ReadonlyMap<string, readonly string[]> =>
-  new Map(
-    readdirSync(`${LISTS}/imports`)
-      .filter((name) => name.endsWith('.txt'))
-      .map((name) => [
-        name.slice(0, -'.txt'.length),
-        readFileSync(`${LISTS}/imports/${name}`, 'utf8')
-          .split(/\r?\n/)
-          .filter((line) => line !== '')
-      ])
-  )
+const areaFiles = areaFilesOf(readFrameLists())
+
+/** Der Name der Zone jeder Datei, wie ihn fallow bestimmt: die erste, deren Muster passt. */
+function zonesFor(classes: Classes): (file: string) => string | undefined {
+  const zones = frameZones(classes, areaFiles).map(({ name, patterns }) => ({
+    name,
+    files: new Set(patterns),
+    folders: patterns.filter((pattern) => pattern.endsWith('/**')).map((pattern) => pattern.slice(0, -'**'.length))
+  }))
+  return (file) =>
+    zones.find(({ files, folders }) => files.has(file) || folders.some((folder) => file.startsWith(folder)))?.name
+}
 
 function target(from: string, name: string): string {
   const base = join(dirname(from), name.replace(/\?.*$/, ''))
@@ -80,9 +67,6 @@ export function readImports(): Imports {
   )
 }
 
-/** Ob die Datei zum Rahmen zählt: ihr Ordner nach der „Einteilung“ oder die Klasse Rahmen der Liste. */
-const isFrameFile = (classes: Classes, file: string): boolean => FRAME.test(file) || classes.frame.includes(file)
-
 /** Gelistete Dateien, die es nicht gibt, die nicht unter die Liste fallen oder die zweimal darin stehen. */
 export function brokenEntries(
   { frame, common }: Pick<Classes, 'frame' | 'common'>,
@@ -92,28 +76,28 @@ export function brokenEntries(
   return all.filter((file, index) => !files.has(file) || !LISTED.test(file) || all.indexOf(file) !== index)
 }
 
-/** Ob die Datei einem Bereich gehört. */
-function isArea(classes: Classes, file: string): boolean {
-  if (file.startsWith('src/shared/'))
-    return !classes.neutralShared.some((entry) => (entry.endsWith('/') ? file.startsWith(entry) : file === entry))
-  if (!file.startsWith(RENDERER)) return false
-  if (LISTED.test(file)) return !classes.frame.includes(file) && !classes.common.includes(file)
-  return !NO_AREA.test(file) && !isFrameFile(classes, file)
-}
+const isArea = (zone: string | undefined): boolean => zone === 'area' || zone === 'frame-area-files'
 
 /** Importe einer als gemeinsam gelisteten Datei in einen Bereich, als `<von> → <nach>`. */
 export function commonIntoArea(classes: Classes, imports: Imports): string[] {
+  const zoneOf = zonesFor(classes)
   return classes.common.flatMap((from) =>
-    (imports.get(from) ?? []).filter((to) => isArea(classes, to)).map((to) => `${from} → ${to}`)
+    (imports.get(from) ?? []).filter((to) => isArea(zoneOf(to))).map((to) => `${from} → ${to}`)
   )
 }
 
-/** Importe des Rahmens, auch seiner Stores und Composables, in Stores und Composables ohne Klasse, als `<von> → <nach>`. */
+/**
+ * Importe des Rahmens in einen Bereich, als `<von> → <nach>`: in Komponenten, reine Module, Stores, Composables und
+ * Fachmodule aus `src/shared`, die weder als Rahmen noch als gemeinsam oder neutral gelistet sind. Die Fachdateien im
+ * Ordner des Rahmens zählen auf beiden Seiten: ihre Importe in Bereiche und die Importe des Rahmens in sie.
+ */
 export function frameIntoUnlisted(classes: Classes, imports: Imports): string[] {
-  const listed = new Set([...classes.frame, ...classes.common])
-  return [...imports]
-    .filter(([from]) => isFrameFile(classes, from))
-    .flatMap(([from, targets]) =>
-      targets.filter((to) => STORE_OR_COMPOSABLE.test(to) && !listed.has(to)).map((to) => `${from} → ${to}`)
-    )
+  const zoneOf = zonesFor(classes)
+  return [...imports].flatMap(([from, targets]) => {
+    const zone = zoneOf(from)
+    if (zone !== 'frame' && zone !== 'frame-area-files') return []
+    return targets
+      .filter((to) => zoneOf(to) === 'area' || (zone === 'frame' && zoneOf(to) === 'frame-area-files'))
+      .map((to) => `${from} → ${to}`)
+  })
 }

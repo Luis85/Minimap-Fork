@@ -1,13 +1,21 @@
-// Die Liste für Rahmen und gemeinsam (oberflaechen-architektur/16, A13): Jede gelistete Datei gibt es, eine gemeinsame
-// importiert keinen Bereich, und der Rahmen importiert keinen Store und kein Composable ohne Klasse, außer was heute
-// schon auf den Ausgangslisten je Zielbereich steht.
+// Die Liste für Rahmen und gemeinsam (oberflaechen-architektur/16, 17, A1, A13): Jede gelistete Datei gibt es, eine
+// gemeinsame importiert keinen Bereich, und der Rahmen importiert nichts aus einem Bereich, außer was heute schon auf den
+// Ausgangslisten je Zielbereich steht. Eine Zeile ohne ihren Import ist ebenso ein Fehler wie ein Import ohne Zeile. Der
+// letzte Block prüft die Zonen, mit denen fallow dasselbe im Lauf von scripts/quality/quality.mjs meldet.
 import { existsSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
+import {
+  FRAME_CONFIG,
+  areaFilesOf,
+  frameConfig,
+  judgeFrameImports,
+  readFrameLists
+} from '../../scripts/lib/app-frame.mjs'
+import { boundaryViolations, probe } from './proben'
 import {
   brokenEntries,
   commonIntoArea,
   frameIntoUnlisted,
-  readAllowedImports,
   readClasses,
   readImports,
   type Imports
@@ -15,7 +23,10 @@ import {
 
 const classes = readClasses()
 const imports = readImports()
-const allowed = [...readAllowedImports().values()].flat()
+const lists = readFrameLists()
+const allowed = [...lists.values()].flat()
+/** Zeilen der Ausgangslisten bei der ersten Messung (25.12.2026). Die Zahl wird nur kleiner. */
+const START = 381
 
 const renderer = (path: string) => `src/renderer/src/${path}`
 const view = renderer('stores/view.ts')
@@ -40,6 +51,20 @@ describe('Liste für Rahmen und gemeinsam (oberflaechen-architektur/16)', () => 
 
   it('lässt den Rahmen nur gelistete Stores und Composables importieren oder was auf der Ausgangsliste steht', () => {
     expect(frameIntoUnlisted(classes, imports).filter((entry) => !allowed.includes(entry))).toEqual([])
+  })
+
+  it('führt nur Importe, die es noch gibt, und keinen anderen', () => {
+    const { exit, message } = judgeFrameImports(frameIntoUnlisted(classes, imports), lists)
+    expect(exit, message).toBe(0)
+  })
+
+  it('nennt als Fachdatei im Ordner des Rahmens nur Dateien, die dort noch liegen', () => {
+    const inFrame = /^src\/renderer\/src\/(components\/(frame|extensions|ui|start|setup|search)|frame)\//
+    expect(areaFilesOf(lists).filter((file) => !existsSync(file) || !inFrame.test(file))).toEqual([])
+  })
+
+  it('wird nicht länger als am Tag der ersten Messung', () => {
+    expect(allowed.length).toBeLessThanOrEqual(START)
   })
 
   it('führt jeden Import auf höchstens einer Ausgangsliste', () => {
@@ -97,5 +122,98 @@ describe('Die Prüfung der Liste erkennt', () => {
     const unlisted = renderer('stores/inbox.ts')
     const found = frameIntoUnlisted(classes, withImport(renderer(path), unlisted))
     expect(found.filter((entry) => !allowed.includes(entry))).toEqual([`${renderer(path)} → ${unlisted}`])
+  })
+})
+
+describe('Der Vergleich mit den Ausgangslisten', () => {
+  const terminals = `${renderer('App.vue')} → ${renderer('stores/terminals.ts')}`
+  const costs = `${renderer('App.vue')} → ${renderer('components/costs/CostsPage.vue')}`
+
+  it('ist zufrieden, wenn beide gleich sind; eine Fachdatei ohne Pfeil ist kein Import', () => {
+    const { exit } = judgeFrameImports([terminals], new Map([['terminal', [renderer('frame/x.ts'), terminals]]]))
+    expect(exit).toBe(0)
+  })
+
+  it('meldet einen neuen Import ohne Zeile', () => {
+    const { exit, added, orphaned, message } = judgeFrameImports(
+      [terminals, costs],
+      new Map([['terminal', [terminals]]])
+    )
+    expect({ exit, added, orphaned }).toEqual({ exit: 1, added: [costs], orphaned: [] })
+    expect(message).toContain(`Neuer Import des App-Rahmens in einen Bereich (1)`)
+    expect(message).toContain(costs)
+  })
+
+  it('meldet eine verwaiste Zeile mit der Datei, aus der sie zu streichen ist', () => {
+    const { exit, added, message } = judgeFrameImports(
+      [terminals],
+      new Map([
+        ['terminal', [terminals]],
+        ['costs', [costs]]
+      ])
+    )
+    expect({ exit, added }).toEqual({ exit: 1, added: [] })
+    expect(message).toContain('die Zeile streichen (1)')
+    expect(message).toContain(`scripts/quality/app-frame/imports/costs.txt: ${costs}`)
+  })
+
+  it('meldet an den echten Listen einen gelösten Import und einen neuen', () => {
+    const now = frameIntoUnlisted(classes, imports)
+    const [solved] = now
+    const { added, orphaned } = judgeFrameImports([...now.slice(1), costs], lists)
+    expect({ added, orphaned: orphaned.map(({ line }) => line) }).toEqual({ added: [costs], orphaned: [solved] })
+  })
+})
+
+describe('Die Zone des Rahmens (fallow, .fallowrc.frame.jsonc)', { timeout: 30_000 }, () => {
+  const pages = renderer('components/frame/Probe.vue')
+  // Die erste Fachdatei der Listen, nicht eine mit Namen: Ihr Umzug bricht den Test nicht.
+  const [areaFile = ''] = areaFilesOf(lists)
+  const component = renderer('components/costs/Probe.vue')
+  const sources = [
+    ...['frame', 'ui', 'start', 'setup', 'search', 'extensions'].map((folder) =>
+      renderer(`components/${folder}/Probe.vue`)
+    ),
+    renderer('App.vue'),
+    renderer('frame/probe.ts'),
+    renderer('components/dialogs/AskDialog.vue'),
+    renderer('components/sessions/BackgroundStatus.vue'),
+    view,
+    renderer('composables/use-tab-names.ts'),
+    areaFile
+  ]
+  const forbidden: [string, string][] = [
+    ...sources.map((from): [string, string] => [from, component]),
+    [pages, renderer('sessions/probe.ts')],
+    [pages, probe.store],
+    [pages, probe.composable],
+    [pages, 'src/shared/git/probe.ts'],
+    [pages, renderer('components/dialogs/NewSessionDialog.vue')],
+    [pages, areaFile]
+  ]
+  const free: [string, string][] = [
+    [pages, view],
+    [pages, busy],
+    [pages, renderer('util/probe.ts')],
+    [pages, renderer('plugins/index.ts')],
+    [pages, 'src/shared/plugins/probe.ts'],
+    [areaFile, pages],
+    [component, pages],
+    [component, probe.store]
+  ]
+  let found: string[] = []
+
+  beforeAll(() => {
+    const tree: Record<string, string[]> = {}
+    for (const [from, to] of [...forbidden, ...free]) tree[from] = [...(tree[from] ?? []), to]
+    found = boundaryViolations(tree, FRAME_CONFIG, frameConfig())
+  })
+
+  it.each(forbidden)('meldet %s → %s', (from, to) => {
+    expect(found).toContain(`${from} → ${to}`)
+  })
+
+  it('meldet nichts sonst: Rahmen, Gemeinsames, Neutrales und Importe eines Bereichs gehen durch', () => {
+    expect(found).toEqual(forbidden.map(([from, to]) => `${from} → ${to}`).sort())
   })
 })
