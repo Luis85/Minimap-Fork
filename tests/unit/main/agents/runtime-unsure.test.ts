@@ -152,6 +152,25 @@ describe('Adresse gerade nicht feststellbar', () => {
     expect(bench.changed).toHaveBeenCalled()
     expect(await bench.overview()).not.toHaveProperty('halted')
   })
+
+  it('fragt nach dem Grund auch dann neu, wenn die Übersicht gerade noch auf den alten wartet', async () => {
+    const { bench } = await opened()
+    bench.pause(true)
+    await settle()
+    let release = (): void => undefined
+    const slow = new Promise<void>((resolve) => (release = resolve))
+    bench.chats.halt.mockImplementationOnce(async () => {
+      await slow
+      return { all: 'inbox-paused', chats: [] }
+    })
+    expect(await bench.overview()).toMatchObject({ halted: 'inbox-paused' })
+    bench.state.unsure = true
+    bench.pause(false)
+    await settle()
+    release()
+    await settle()
+    expect(await bench.overview()).not.toHaveProperty('halted')
+  })
 })
 
 describe('Fenster öffnet, während der Ordner schon gesperrt ist (AGENT-35)', () => {

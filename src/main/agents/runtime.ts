@@ -150,7 +150,7 @@ function createInstance(
     return found === root
   }
 
-  const { pauses, halted, known: halts } = createPauses(parts, root, initial.id)
+  const { pauses, halted, ask: askHalt, known: halts } = createPauses(parts, root, initial.id)
   const waiting = createWaiting({ world: () => memory.world, isOpen, halts, files: parts.files, changed })
 
   const running = createHalts(stop.signal)
@@ -329,7 +329,7 @@ function createInstance(
       const at = environment()
       if (!at || hold() || !memory.opened()) return
       // Auch wenn er gerade nichts lesen darf: Was der Nutzer inzwischen fortsetzte, nennt er nicht mehr als Grund.
-      halted()
+      void askHalt()
       if (!(await addressed())) return
       const paused = await pauses()
       await waiting.look()

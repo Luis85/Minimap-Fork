@@ -34,16 +34,17 @@ export function createPauses({ chats, changed, log }: PauseParts, root: Absolute
     known = now
     changed()
   }
+  /** Fragt den Grund neu, ohne dass jemand darauf wartet. */
+  const ask = (): Promise<void> => halt().catch((error: unknown) => log.error('agents.halt', error))
   return {
     /** Was zuletzt bekannt war, ohne zu fragen. */
     known: () => known,
+    ask,
     /** Der zuletzt bekannte Grund, sofort; er fragt daneben neu, und eine Änderung meldet `changed`. */
     halted(): AgentHalt | undefined {
       if (!asking) {
         asking = true
-        halt()
-          .catch((error: unknown) => log.error('agents.halt', error))
-          .finally(() => (asking = false))
+        void ask().finally(() => (asking = false))
       }
       return known?.all
     },
