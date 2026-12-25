@@ -80,7 +80,7 @@ export const inboxProfile = {
     facts: {
       'message-received': 'Nachricht eingegangen',
       'message-unanswered': 'Nachricht unbeantwortet',
-      'brain-connected': 'Claude Code angemeldet',
+      'brain-connected': 'Claude Code verfügbar',
       'thought-ended': 'Gedanke beendet',
       'thought-succeeded': 'Gedanke mit Antwort'
     } satisfies Record<AgentPredicate, string>,

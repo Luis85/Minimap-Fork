@@ -73,7 +73,7 @@ export const inboxProfile = {
     facts: {
       'message-received': 'Message received',
       'message-unanswered': 'Message unanswered',
-      'brain-connected': 'Claude Code signed in',
+      'brain-connected': 'Claude Code available',
       'thought-ended': 'Thought ended',
       'thought-succeeded': 'Thought with an answer'
     },

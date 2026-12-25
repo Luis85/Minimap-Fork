@@ -53,7 +53,7 @@ describe('Mitgelieferter Agent im Verzeichnis', () => {
     expect(detail.get('[data-agent-why] summary').text()).toBe('Warum?')
     expect(detail.findAll('[data-agent-why] li').map((line) => line.text())).toEqual([
       'Nachricht unbeantwortet: ja',
-      'Claude Code angemeldet: nein',
+      'Claude Code verfügbar: nein',
       'Antworten: erledigt'
     ])
     expect(detail.find('[data-agent-pause]').exists()).toBe(false)
