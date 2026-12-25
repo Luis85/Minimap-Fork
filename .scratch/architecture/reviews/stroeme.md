@@ -26,3 +26,9 @@ Widerlegt: ein werfendes `enabled` lasse einen Abonnenten stehen. Nur mit künst
 2. Schaltet der Nutzer „Seite mitsenden“ aus, endet jeder laufende Strom, der Inhalt der Seite trägt, sofort mit einem geschlossenen Grund, wie beim Ende einer Erteilung. Das wird ein Kriterium im Ticket des ersten solchen Stroms, bis dahin ein Kommentar in agenten-zugriff/38. Der Art-Director hat es entschieden und berichtet es dem Nutzer.
 
 Nicht geprüft: Windows, macOS, SEA-Paket, E2E, voller Typecheck, `quality:change`.
+
+## Nachprüfung am 25. Dezember 2026
+
+Prüfer und Gegenprüfer auf `ca59f519cdac3dfb9a558910a85e575d4b3832fe` (`pr-369/agenten-zugriff-38`). **STROM-1 bis 4 sind weg, der Branch darf nach `pr-369/stand-m2`.** Volle Pipe ohne Leser: Exitcode 0 nach rund 0,5 s, geschriebene Zeilen lückenlos. Mit dem alten `access-register.ts` werden die drei Tests zum Widerruf rot. 400 angefragte Ströme ohne Leser: 64 offen, Speicher +18 bis +72 MB statt +409 bis +484 MB. Kein Kriterium eingeschränkt. Nicht geprüft: Windows, macOS, das gebaute Paket.
+
+- **STROM-5 (P2, neu durch die Behebung von STROM-4).** `src/main/adapters/pipe-lines.ts:95-101`: Der Schreiber holt eine Zeile ab und wartet erst dann auf Platz. Endet die Erteilung in dieser Zeit, schreibt er sie danach noch, höchstens eine je Strom (64 Ströme: 63 Zeilen nach dem Widerruf, vorher 0). Der Inhalt stammt von vor dem Widerruf, darum P2; Kriterium 4 sagt aber „kein weiteres Element kommt an“. Vorschlag: nach dem Warten noch einmal prüfen, ob der Strom noch gilt, mit Test.

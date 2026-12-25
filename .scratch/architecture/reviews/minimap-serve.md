@@ -49,3 +49,10 @@ Strg+C an der CLI ist nicht betroffen, es geht als Zeile an den Kern. Der Test �
 Die bekannte Abweichung (Terminal zu, der Kern wartet, bis nichts mehr läuft) ist seit E263 richtig; unter Windows gilt sie erst mit SERVE-2.
 
 **Für agenten-zugriff/33:** E263 fehlt dort noch im Wortlaut der Kriterien. Nicht geprüft: Windows, macOS, das gebaute Paket, AppImage, zwei echte Starts zugleich, der E2E-Fall.
+
+## Nachprüfung am 25. Dezember 2026
+
+Prüfer und Gegenprüfer auf `cdc3d1a896b0fcaf0d5642ee39fdb3f9be022931` (`pr-369/agenten-zugriff-32`). **SERVE-1, 2, 5 und 6 sind weg, der Branch darf nach `pr-369/stand-m2`.** Mit echtem Electron (Zusammenbau und Tür als Ersatz): Einzelne Signale enden immer mit Exitcode 0 und ohne Türdatei, laufende Arbeit läuft zu Ende, kein Dialog. Keine `expect`-Zeile gelockert, der Merge des Standes verliert nichts. SERVE-3 und 4 bleiben bei Ticket 33.
+
+- **SERVE-7 (P2).** Zweimal dasselbe Signal im Abstand weniger Millisekunden kurz vor `whenReady` beendet den Kern hart, die Türdatei bleibt liegen (2x SIGTERM: 6 von 12 Läufen). Folgenlos: Es läuft noch keine Arbeit, die CLI meldet `app-not-running`, der nächste Start schreibt neu. Der Kopfkommentar in `src/main/app/serve-core.ts` sagt es anders; ihn zu berichtigen genügt.
+- **Noch nicht belegt:** SERVE-2 unter Windows. Der E2E-Fall „Stirbt die CLI“ mit laufender Arbeit muss dort laufen, bevor M2 abgenommen wird. Auch macOS, das gebaute Paket und ein Signal mit echter Anzeige sind offen.

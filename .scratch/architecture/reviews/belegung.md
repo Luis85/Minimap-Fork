@@ -64,20 +64,20 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | ABGLEICH-2 bis 5 (P2) | siehe `doku-buendel-und-einordnung-79.md` | Bau Umbau | `pr-369/agenten-zugriff-31` | nachgeprüft auf `654e9eefd`, darf gemergt werden |
 | ABGLEICH-7 bis 9 (P2) | siehe `doku-buendel-und-einordnung-79.md` | Bau Umbau | `pr-369/agenten-zugriff-31` | nachgeprüft auf `654e9eefd`, darf gemergt werden |
 | ABGLEICH-6 (P2) | siehe `stroeme.md` | Bau Umbau | `pr-369/agenten-zugriff-38` | weg auf `e12eb6acc`, Merge mit dem Ticket nach M1 |
-| STROM-1 (P1, M2), STROM-2 bis 4 (P2) | siehe `stroeme.md` | Bau Umbau | `pr-369/agenten-zugriff-38` | offen |
+| STROM-1 bis 4 weg; STROM-5 (P2) | siehe `stroeme.md` | Bau Umbau | `pr-369/agenten-zugriff-38` `ca59f519c` | darf nach `stand-m2`; STROM-5 offen |
 | MERKMAL-1 (P1, M2), 2 (P2) | siehe `katalog-merkmale.md` | Bau Umbau | `pr-369/agenten-zugriff-40` | weg, `32f5f53b8` |
-| TICKETS96-1, 2 (P2) | siehe `tickets-96-97-und-haken-m1.md` | Rahmen, Art-Director | `pr-369/ticket-erweiterungen-96`, `pr-369/entscheidungen-268` | 1 weg auf `293c6d103`, 2 offen beim Art-Director |
+| TICKETS96-1, 2 (P2) | siehe `tickets-96-97-und-haken-m1.md` | Rahmen, Art-Director | im Stand | weg |
 | Planprüfung Rahmen: F1 mit P-5 (P0), P1 in 16 Themen | siehe `planpruefung-app-rahmen/README.md` | Art-Director | Plan auf `cb93f93a1` | offen |
 | DOKU-1 bis 3 (P2) | siehe `doku-buendel-und-einordnung-79.md` | Bau Umbau | `pr-369/git-21` | nachgeprüft auf `8dcc0b6a3`, darf gemergt werden |
 | DOKU-4 (P2) | agenten-zugriff/43 | Bau Umbau | `pr-369/git-21` | nachgeprüft auf `8dcc0b6a3`, darf gemergt werden |
 | TICKET-12 (P2) | siehe `ticket-urteile-rahmen-m1.md` | Rahmen | `pr-357/befunde-rel-78` | nachgeprüft auf `94be3a928`, darf nach M1 mit #351 gemergt werden |
 | ABGLEICH79-1, 2 (P1) | siehe `abgleich-main-79.md`; Vermerke im Baubericht, in erweiterungen/57 und app-rahmen/132 | Merge-Koordinator | `pr-369/main-79` | weg, `609a6ad67` |
-| ABGLEICH79-1, 2, EINORDNUNG79-1 bis 3: die Einordnung selbst | siehe `abgleich-main-79.md` | Art-Director | nicht gemeldet | offen, vor erweiterungen/57 |
-| ABGLEICH79-3 (P2; 4 ist weg, `609a6ad67`) | siehe `abgleich-main-79.md` | Bau Umbau | nicht gemeldet | offen |
+| PLAN79-1 bis 5 (P1), 6 (P2) | siehe `abgleich-main-79.md`, letzter Abschnitt | Art-Director | nicht gemeldet | offen, je vor dem Bau des Tickets |
+| ABGLEICH79-3 (P2) | siehe `abgleich-main-79.md` | Art-Director | nicht gemeldet | halb weg, `d-profildateien.md` fehlt |
 | vier P2 zum Abgleich mit #351 (Probe „Entfernen“, Aufzeichnung, `ecs.*`, Halt ohne Lauf), ABGLEICH-10 | siehe `abgleich-main-351.md` | Rahmen (Schreiber) | `pr-369/befunde-main-351`, `-nachtrag` | nachgeprüft auf `eb7704278` und `4cefb6702`, darf gemergt werden |
 | CALM-1 (P1, steckt in `main`) | `src/renderer/src/composables/use-window-key.ts`, siehe `rahmen-main-351.md` | Rahmen (Art-Director, 14:27 UTC) | `pr-369/paket-calm-1` | offen, hält M1 nicht auf |
-| SERVE-1, SERVE-2 (P1) | `src/main/adapters/core-channel.ts`, `core-launcher.ts`, `src/main/app/serve-core.ts`, siehe `minimap-serve.md` | Bau Umbau | `pr-369/agenten-zugriff-32` | **offen, hält den Merge von 32 und 34** |
-| SERVE-3 bis 6 (P2) | siehe `minimap-serve.md` | Bau Umbau | 32 oder 33 | offen |
+| SERVE-1, 2, 5, 6 weg; SERVE-7 (P2) | siehe `minimap-serve.md` | Bau Umbau | `pr-369/agenten-zugriff-32` `cdc3d1a89` | darf nach `stand-m2`; Windows-Beleg zu SERVE-2 offen |
+| SERVE-3, 4 | siehe `minimap-serve.md` | Bau Umbau | Ticket 33 | offen |
 | Kit-Leser 4 und 5 | `tests/unit/scripts/pr-record-app.test.ts` | Improvement | `pr-369/befunde-kit-akte` | nachgeprüft auf `f3f547150`, Merge mit KIT-13 |
 | KIT-5 bis KIT-7 | `scripts/project-kit/run.ts`, `pull-requests.ts`, `commands/status.ts`, `commands/workflows.ts` | Improvement | `pr-369/befunde-kit-akte` | nachgeprüft auf `f3f547150`, Merge mit KIT-13 |
 | ECS-5 | `src/shared/studio/ecs-objects.ts`, `src/shared/studio/product-definitions.ts` | Improvement | `pr-369/befunde-ecs-laufzeit` | erledigt, gemergt `0237ea555` |

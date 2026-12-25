@@ -34,3 +34,17 @@ Nicht geprüft: Typecheck, Build, E2E, Probe „Entfernen“; das folgt am gemei
 ## Nachprüfung auf `609a6ad67c2ddc69eaa18440f6bc7352531005c3`, 25. Dezember 2026
 
 Am Diff gelesen. **ABGLEICH79-1, 2 und 4 sind weg.** Baubericht, erweiterungen/57 und app-rahmen/132 nennen die zwei `core`-Glieder und die 21 Einträge als geparkt, mit Grund und Zuständigem; die Zahlen 81, 46 und 133 stimmen. Kein Kriterium geändert. Offen bleiben ABGLEICH79-3 (P2) und die Einordnung durch den Art-Director; vorher beginnen 57 und 132 nicht.
+
+## Die Einordnung in den Plan, geprüft am 25. Dezember 2026
+
+Prüfer und Gegenprüfer auf `7f81a6ad9a58707f5e2356615ec366b05308089a`, dazu der Nachtrag `5c4a73bf5`. Weg sind ABGLEICH79-1, 2, EINORDNUNG79 und TICKETS96-2: alle 23 Einträge und beide `core`-Glieder haben ein Ziel, kein Kreis in 273 Tickets, kein Kriterium gelockert. **Fünf neue P1 stehen in den Tickets. Sie halten M1 nicht auf, aber jedes genannte Ticket vor seinem Bau.** E267 („liest nur der Besitzer im Fenster“) gilt ohne Ausnahme; wer eine will, braucht den Nutzer.
+
+- **PLAN79-1 (P1).** `view.capture` (`src/main/agent-api/view/capture.ts:108-125`) nimmt das ganze Fenster auf, auch ein offenes persönliches Whiteboard, und gibt das Bild an jeden Agenten mit der Stufe „Sehen“. Am Code verfolgt, nicht in der App ausgeführt. Ein Agent kann die Seite öffnen, den Bereich „Persönlich“ aber nicht selbst wählen. Kriterium in whiteboards/12: Ablehnen oder die Fläche auslassen und in `partial` nennen; Test mit Übersicht und Editor.
+- **PLAN79-2 (P1).** Enthält die Umgebung das Profil oder liegt sie darin, lesen und schreiben die Dateioperationen (dateien/93, 94, 96, 97, damit auch `files.*` der API v1) persönliche Whiteboards über ihren Pfad. Die Einordnung nennt das selbst „offen“, kein Kriterium verlangt den Schutz. Je ein Kriterium, die Prüfung einmal bauen.
+- **PLAN79-3 (P1).** app-whiteboards/08 und 09 verlangen den Schutz nur, wenn die Umgebung das Profil enthält, whiteboards/12 auch, wenn sie darin liegt. In beide aufnehmen, mit Test.
+- **PLAN79-4 (P1).** erweiterungen/57 verlangt, dass die Tests aus whiteboards/12 und 13 weiterlaufen, hat sie aber nicht als Blocker und kann vor ihnen drankommen. Vorschlag: das Kriterium unabhängig formulieren; ein Blocker auf 13 ergäbe keinen Kreis, hielte aber zehn Tickets auf.
+- **PLAN79-5 (P1).** agenten-zugriff/43 nennt E268 nicht. Nach seinem Wortlaut dürfte das Fenster die Vorschlags-Operationen rufen. Entscheidung und ein Kriterium ergänzen, Test je Operation.
+- **PLAN79-6 (P2).** app-whiteboards/09 verweist für `base` auf „das letzte Kriterium“, das ist jetzt ein anderes.
+- **ABGLEICH79-3 (P2)** ist halb weg: In `d-profildateien.md` fehlen weiter die Profildateien der Whiteboards und drei ältere.
+
+Der Vermerk in erweiterungen/57, der Halt sei aufgehoben, gilt für die Einordnung. Gebaut wird 57 erst mit PLAN79-4.
