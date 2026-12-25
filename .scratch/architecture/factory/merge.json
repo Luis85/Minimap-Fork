@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T15:07:18Z",
+  "updated": "2026-12-25T15:27:13Z",
   "state": "wartet",
-  "doing": "sammelt jetzt die Tickets des zweiten Meilensteins; das erste, der Kern ohne Fenster, ist drin",
+  "doing": "prüft vorab, ob die letzten fünf Lieferungen für das erste Meilenstein-Paket zusammenpassen, und wartet auf das Urteil des Reviews",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
   "packages": [
     {
@@ -25,7 +25,8 @@
             "8817b14c4"
           ]
         }
-      ]
+      ],
+      "branch": "pr-369/stand"
     },
     {
       "id": "tueren",
@@ -59,7 +60,8 @@
             "d88a20d99"
           ]
         }
-      ]
+      ],
+      "branch": "pr-369/stand"
     },
     {
       "id": "kern",
@@ -76,7 +78,8 @@
             "f8775a86c"
           ]
         }
-      ]
+      ],
+      "branch": "pr-369/stand"
     },
     {
       "id": "terminal",
@@ -103,7 +106,8 @@
             "e74ea3394"
           ]
         }
-      ]
+      ],
+      "branch": "pr-369/stand"
     },
     {
       "id": "agent",
@@ -129,7 +133,8 @@
             "4b02f885b"
           ]
         }
-      ]
+      ],
+      "branch": "pr-369/stand"
     },
     {
       "id": "kit",
@@ -178,19 +183,21 @@
             "de3d09fc5"
           ]
         }
-      ]
+      ],
+      "branch": "pr-369/stand"
     },
     {
       "id": "ecs",
       "started": true,
-      "commit": "3b99d1068",
+      "commit": "6c9baade4",
       "tickets": [
         {
           "id": "studio-ecs/33",
           "file": ".scratch/studio-ecs/issues/33-operationskatalog.md",
           "merges": [
             "eda3a14d4",
-            "228ab20cb"
+            "228ab20cb",
+            "6c9baade4"
           ]
         },
         {
@@ -204,7 +211,8 @@
             "3b99d1068"
           ]
         }
-      ]
+      ],
+      "branch": "pr-369/stand"
     },
     {
       "id": "kern-ohne-fenster",
@@ -217,21 +225,32 @@
             "13eda53c6",
             "a8a555d4e",
             "414f47b7c"
-          ]
+          ],
+          "branch": "pr-369/stand"
         },
         {
           "id": "agenten-zugriff/32",
           "file": ".scratch/agenten-zugriff/issues/32-minimap-serve-startet-den-kern-ohne-fenster.md",
           "merges": [
             "c9124b05b"
-          ]
+          ],
+          "branch": "pr-369/stand-m2"
+        },
+        {
+          "id": "agenten-zugriff/34",
+          "file": ".scratch/agenten-zugriff/issues/34-core-status-ohne-fenster.md",
+          "merges": [
+            "5fe91f06b"
+          ],
+          "branch": "pr-369/stand-m2"
         }
       ]
     },
     {
       "id": "rahmen-1",
       "started": true,
-      "commit": "68afc9ecd"
+      "commit": "1e693326d",
+      "branch": "pr-357/stand"
     },
     {
       "id": "main",
@@ -249,7 +268,32 @@
           ]
         }
       ],
-      "commit": "82aed5d8e"
+      "commit": "82aed5d8e",
+      "branch": "pr-369/stand"
+    },
+    {
+      "id": "stroeme",
+      "started": true,
+      "branch": "pr-369/stand-m2",
+      "tickets": [
+        {
+          "id": "agenten-zugriff/38",
+          "file": ".scratch/agenten-zugriff/issues/38-stroeme-als-operationsart-im-katalog.md",
+          "merges": [
+            "90ab1a4ac",
+            "6195ca05c"
+          ],
+          "branch": "pr-369/stand-m2"
+        },
+        {
+          "id": "agenten-zugriff/40",
+          "file": ".scratch/agenten-zugriff/issues/40-merkmale-am-katalogeintrag-nur-der-mensch-mcp-werkzeug-stabi.md",
+          "merges": [
+            "66414a309"
+          ],
+          "branch": "pr-369/stand-m2"
+        }
+      ]
     }
   ],
   "findings": [],
@@ -263,5 +307,34 @@
       "blocks": "das Zusammenführen der Tickets des zweiten Meilensteins",
       "answer": "Ja, vom Nutzer am 25. Dezember in der Sitzung des Merge-Koordinators."
     }
+  ],
+  "cut": {
+    "milestone": "M1",
+    "commit": null,
+    "state": "offen: wartet auf befunde-agent-alles, befunde-kit-alles, befunde-komplex-src samt komplex-agent und komplex-kit, leitstand, einordnung-79"
+  },
+  "benches": {
+    "#2": {
+      "commit": "2432590ad",
+      "run": 51806474832
+    },
+    "#3": {
+      "commit": "76be9f239",
+      "run": 51805946763
+    }
+  },
+  "main": {
+    "fetched": "2026-12-25",
+    "contained": "9f02c1e28",
+    "missing": []
+  },
+  "handover": [
+    "Nächster Schritt: nach dem Ja des Reviews die fünf Lieferungen je mit eigenem Merge in pr-369/stand, Kit neu bauen, einmal prüfen, Prüfstand #2.",
+    "Probe aller fünf auf 2432590ad: Konflikt nur in kit.mjs.txt; Prüfung läuft im Arbeitsbaum probe.",
+    "Rahmen: 76be9f239 liegt nur auf Prüfstand #3; nach pr-357/stand erst nach dem Ja des Reviews.",
+    "Ungepusht: stand-m2 4f9589956 (stand nachgeholt). check:push rot: access-register.test.ts hat 452 statt 450 Zeilen, seit agenten-zugriff/38 (90ab1a4ac); liegt bei der Bau-Sitzung.",
+    "agenten-zugriff/39 hält wegen KATALOG-1. pr-357/main-79 hält wegen eines Fokus-Rückschritts.",
+    "lauf.json verschwindet aus beiden Ständen mit dem Merge von leitstand.",
+    "Am Schnitt: main holen, check:push, Proben „Entfernen“ für interactions und inbox, dann cut eintragen, erst nach grüner CI."
   ]
 }
