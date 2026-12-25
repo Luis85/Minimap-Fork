@@ -19,6 +19,28 @@ describe('Hilfe des Projekt-Kits', () => {
     }
   )
 
+  it('passt in 80 Spalten: je Befehl der Aufruf und darunter eingerückt, was er tut', () => {
+    const { out } = run('hilfe')
+    expect(out.split('\n').filter((line) => line.length > 80)).toEqual([])
+    expect(out).toContain(
+      '\n  spur <plan.md> [--streng]\n      Anforderungen eines Plans mit Tickets, Belegen und Lücken; --streng endet bei\n      Lücken mit 1\n'
+    )
+  })
+
+  it('nennt nach einem falschen Aufruf nur den Aufruf des Befehls und den Weg zur Hilfe', () => {
+    const help = 'Alle Befehle: node .minimap/kit.mjs hilfe'
+    const usage = 'Aufruf: board [<bereich>] [--spalte <id>]'
+    for (const json of [[], ['--json']]) {
+      expect(run('board', '--quatsch', ...json).err).toBe(
+        `Die Option --quatsch gibt es bei board nicht.\n\n${usage}\n${help}`
+      )
+      expect(run('board', 'x', ...json).err).toBe(`Den Bereich „x“ gibt es nicht.\n\n${usage}\n${help}`)
+      expect(run('board', 'a', 'b', ...json).err).toBe(`${usage}\n${help}`)
+      expect(run('quatsch', ...json).err).toBe(`Den Befehl „quatsch“ gibt es nicht.\n\n${help}`)
+    }
+    expect(JSON.parse(run('board', 'a', 'b', '--json').out).error).toBe(usage)
+  })
+
   it('ein Aufruf ohne Befehl bleibt ein falscher', () => {
     expect(run()).toMatchObject({ exitCode: 2, out: '', err: expect.stringContaining('Der Befehl fehlt.') })
   })

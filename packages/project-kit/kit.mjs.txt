@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: a09828a414dc9b35897aed4c039e7700eb305185373fa77f57b86bf23a69f604
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: b16743b9bf23da4183d72dc3f418f75edbf337dfd66ee88211a8460786d48dc8
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -2139,65 +2139,8 @@ function readKitHead(text) {
 	};
 }
 
-/** `version` und `hilfe`: über das Kit selbst, ohne das Projekt zu lesen. */
-/** Die Zeilen der Hilfe, auch für einen falschen Aufruf. */
-const helpText = (commands) => {
-	const calls = commands.map(({ name, usage, purpose }) => ({
-		call: `${name} ${usage}`.trim(),
-		purpose
-	}));
-	const width = Math.max(...calls.map(({ call }) => call.length));
-	return [
-		`Aufruf: node ${KIT_FILE} <befehl> [--json]`,
-		"",
-		...calls.map(({ call, purpose }) => `  ${call.padEnd(width)}  ${purpose}`),
-		"",
-		"Exit-Code: 0, 1 bei unlesbaren Dateien oder nach --streng, 2 bei falschem Aufruf. Das Kit liest nur."
-	].join("\n");
-};
-const helpCommand = {
-	name: "hilfe",
-	usage: "",
-	purpose: "Diese Übersicht",
-	arguments: [0, 0],
-	options: {},
-	run: (_call, { commands }) => ({
-		data: { commands: commands.map(({ name, usage, purpose }) => ({
-			name,
-			usage,
-			purpose
-		})) },
-		text: helpText(commands),
-		showsNeeds: true
-	})
-};
-const versionCommand = {
-	name: "version",
-	usage: "",
-	purpose: "Fassung und Prüfsumme des Kits",
-	arguments: [0, 0],
-	options: {},
-	run(_call, { kit }) {
-		const head = readKitHead(kit);
-		if (!head) return {
-			data: { state: "changed" },
-			text: "Der Kopf der Datei fehlt: Sie ist geändert."
-		};
-		const unchanged = createHash("sha256").update(head.content).digest("hex") === head.checksum;
-		return {
-			data: {
-				version: head.version,
-				checksum: head.checksum,
-				state: unchanged ? "unchanged" : "changed"
-			},
-			text: [
-				`Projekt-Kit, Fassung ${head.version}`,
-				`SHA-256 ab Zeile 2: ${head.checksum}`,
-				`Inhalt: ${unchanged ? "unverändert" : "geändert, passt nicht zur Prüfsumme"}`
-			].join("\n")
-		};
-	}
-};
+/** Wie der Befehl aufgerufen wird, wie in der Hilfe. */
+const callOf = ({ name, usage }) => `${name} ${usage}`.trim();
 
 /**
 * Bausteine des Vertrags zwischen Oberfläche und Hauptprozess. Ein Eintrag
@@ -9392,6 +9335,16 @@ const oneLine = (text) => text.replace(/\s+/gu, " ").trim();
 const heading = (level, text) => `${"#".repeat(level)} ${oneLine(text)}`;
 /** Eine Listenzeile aus Teilen; leere fallen weg. */
 const listLine = (...parts) => `- ${parts.flatMap((part) => part ? oneLine(part) || [] : []).join(" · ")}`;
+/** Bricht einen Satz an Wortgrenzen auf Zeilen von höchstens 80 Zeichen, jede um `indent` eingerückt. */
+function wrapped(text, indent = "") {
+	const lines = [];
+	for (const word of text.split(" ")) {
+		const longer = `${lines.at(-1)} ${word}`;
+		if (lines.length && longer.length <= 80) lines[lines.length - 1] = longer;
+		else lines.push(indent + word);
+	}
+	return lines;
+}
 
 /** `agenten`: die Agentenprofile unter `.minimap/agents/`, nach derselben Regel wie in der Inbox der App. */
 const RIGHTS = {
@@ -9445,6 +9398,59 @@ const agentsCommand = {
 			].join("\n"),
 			problems,
 			needsMinimap: [RIGHTS]
+		};
+	}
+};
+
+/** `version` und `hilfe`: über das Kit selbst, ohne das Projekt zu lesen. */
+/** Die Hilfe für ein Terminal mit 80 Spalten: je Befehl der Aufruf und darunter, was er tut. */
+const helpText = (commands) => [
+	`Aufruf: node ${KIT_FILE} <befehl> [--json]`,
+	"",
+	...commands.flatMap((command) => [`  ${callOf(command)}`, ...wrapped(command.purpose, "      ")]),
+	"",
+	...wrapped("Exit-Code: 0, 1 bei unlesbaren Dateien oder nach --streng, 2 bei falschem Aufruf. Das Kit liest nur.")
+].join("\n");
+const helpCommand = {
+	name: "hilfe",
+	usage: "",
+	purpose: "Diese Übersicht",
+	arguments: [0, 0],
+	options: {},
+	run: (_call, { commands }) => ({
+		data: { commands: commands.map(({ name, usage, purpose }) => ({
+			name,
+			usage,
+			purpose
+		})) },
+		text: helpText(commands),
+		showsNeeds: true
+	})
+};
+const versionCommand = {
+	name: "version",
+	usage: "",
+	purpose: "Fassung und Prüfsumme des Kits",
+	arguments: [0, 0],
+	options: {},
+	run(_call, { kit }) {
+		const head = readKitHead(kit);
+		if (!head) return {
+			data: { state: "changed" },
+			text: "Der Kopf der Datei fehlt: Sie ist geändert."
+		};
+		const unchanged = createHash("sha256").update(head.content).digest("hex") === head.checksum;
+		return {
+			data: {
+				version: head.version,
+				checksum: head.checksum,
+				state: unchanged ? "unchanged" : "changed"
+			},
+			text: [
+				`Projekt-Kit, Fassung ${head.version}`,
+				`SHA-256 ab Zeile 2: ${head.checksum}`,
+				`Inhalt: ${unchanged ? "unverändert" : "geändert, passt nicht zur Prüfsumme"}`
+			].join("\n")
 		};
 	}
 };
@@ -17977,7 +17983,7 @@ function readCall(command, args) {
 		if (takesText && (value === void 0 || !inlineValue && /^-./.test(value))) return { misuse: `Die Option ${rawName} braucht einen Wert.` };
 	}
 	const [min, max] = command.arguments;
-	if (positionals.length < min || positionals.length > max) return { misuse: `Aufruf: ${command.name} ${command.usage}`.trim() };
+	if (positionals.length < min || positionals.length > max) return { misuse: `Aufruf: ${callOf(command)}` };
 	const given = new Map(Object.entries(values));
 	return {
 		args: positionals,
@@ -17999,11 +18005,15 @@ function answerOf(argv, files, kit) {
 		return { misuse: need ? `${need.name}: Minimap nötig, ${need.why}.` : `Den Befehl „${name}“ gibt es nicht.` };
 	}
 	const call = readCall(command, argv.toSpliced(at, 1));
-	return "misuse" in call ? call : command.run(call, {
+	const answer = "misuse" in call ? call : command.run(call, {
 		files,
 		kit,
 		commands
 	});
+	return "misuse" in answer ? {
+		...answer,
+		call: callOf(command)
+	} : answer;
 }
 /** Steuerzeichen und Zeichen für die Schreibrichtung: Text aus einem fremden Projekt darf das Terminal nicht steuern und keinen anderen vortäuschen. */
 const UNSAFE = /[\p{Cc}\p{Bidi_Control}]/gu;
@@ -18020,7 +18030,13 @@ function runKit(argv, files, kit) {
 	});
 	const answer = answerOf(argv, files, kit);
 	if ("misuse" in answer) {
-		const err = printable(`${answer.misuse}\n\n${helpText(commands)}`);
+		const usage = answer.call === void 0 ? [] : [`Aufruf: ${answer.call}`];
+		const said = usage.includes(answer.misuse) ? [] : [answer.misuse, ""];
+		const err = printable([
+			...said,
+			...usage,
+			`Alle Befehle: node ${KIT_FILE} hilfe`
+		].join("\n"));
 		return {
 			out: json ? print({
 				error: answer.misuse,

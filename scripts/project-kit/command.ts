@@ -29,6 +29,8 @@ export interface Answer {
 /** Ein falscher Aufruf, als Satz (Exit 2). */
 export interface Misuse {
   misuse: string
+  /** Der Aufruf des Befehls (`callOf`), wenn es ihn gibt; der Text nennt ihn darunter. */
+  call?: string
 }
 
 export interface Call {
@@ -58,3 +60,6 @@ export interface Command {
   options: NonNullable<ParseArgsConfig['options']>
   run(call: Call, context: Context): Answer | Misuse
 }
+
+/** Wie der Befehl aufgerufen wird, wie in der Hilfe. */
+export const callOf = ({ name, usage }: Pick<Command, 'name' | 'usage'>): string => `${name} ${usage}`.trim()

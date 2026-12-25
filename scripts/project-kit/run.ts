@@ -1,8 +1,7 @@
 /** Ein Aufruf des Projekt-Kits ohne Prozess: Angaben hinein, Ausgabe und Exit-Code heraus. Schreibt nichts. */
 import { parseArgs } from 'node:util'
-import { KIT_VERSION } from '../../src/shared/project-kit/head'
-import type { Answer, Call, Command, Misuse, Need } from './command'
-import { helpText } from './commands/about'
+import { KIT_FILE, KIT_VERSION } from '../../src/shared/project-kit/head'
+import { callOf, type Answer, type Call, type Command, type Misuse, type Need } from './command'
 import { commands } from './commands/index'
 import { problemWords, type ProjectFiles } from './files'
 import { listLine } from './text'
@@ -45,8 +44,7 @@ function readCall(command: Command, args: string[]): Call | Misuse {
       return { misuse: `Die Option ${rawName} braucht einen Wert.` }
   }
   const [min, max] = command.arguments
-  if (positionals.length < min || positionals.length > max)
-    return { misuse: `Aufruf: ${command.name} ${command.usage}`.trim() }
+  if (positionals.length < min || positionals.length > max) return { misuse: `Aufruf: ${callOf(command)}` }
   const given = new Map(Object.entries(values))
   return {
     args: positionals,
@@ -70,7 +68,8 @@ function answerOf(argv: readonly string[], files: ProjectFiles, kit: string): An
     return { misuse: need ? `${need.name}: Minimap nötig, ${need.why}.` : `Den Befehl „${name}“ gibt es nicht.` }
   }
   const call = readCall(command, argv.toSpliced(at, 1))
-  return 'misuse' in call ? call : command.run(call, { files, kit, commands })
+  const answer = 'misuse' in call ? call : command.run(call, { files, kit, commands })
+  return 'misuse' in answer ? { ...answer, call: callOf(command) } : answer
 }
 
 /** Steuerzeichen und Zeichen für die Schreibrichtung: Text aus einem fremden Projekt darf das Terminal nicht steuern und keinen anderen vortäuschen. */
@@ -91,7 +90,10 @@ export function runKit(argv: readonly string[], files: ProjectFiles, kit: string
   const print = (data: Record<string, unknown>): string => printableJson({ kit: KIT_VERSION, ...data })
   const answer = answerOf(argv, files, kit)
   if ('misuse' in answer) {
-    const err = printable(`${answer.misuse}\n\n${helpText(commands)}`)
+    const usage = answer.call === undefined ? [] : [`Aufruf: ${answer.call}`]
+    // Bei falscher Zahl der Angaben ist der Aufruf schon der ganze Satz.
+    const said = usage.includes(answer.misuse) ? [] : [answer.misuse, '']
+    const err = printable([...said, ...usage, `Alle Befehle: node ${KIT_FILE} hilfe`].join('\n'))
     const out = json ? print({ error: answer.misuse, problems: [], needsMinimap: ALWAYS_NEEDS }) : ''
     return { out, err, exitCode: 2 }
   }
