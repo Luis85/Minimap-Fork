@@ -8,12 +8,14 @@
 
 **Status:** needs-triage
 
-Plan: [Spezifikation](../spec.md) · D2, D4, D5, D10, D14
+Plan: [Spezifikation](../spec.md) · D2, D4, D5, D10, D14, D18
 
 ## Abnahmekriterien
 
 - [ ] „Skills“ ist ein eigener Ribbon-Bereich mit Eintrag unter „Gehe zu“ und lässt sich ausblenden und umordnen wie die anderen.
   - Prüfung: standard · öffnen, ausblenden, über „Gehe zu“ öffnen · studio
+- [ ] Die Seitenleiste zeigt „Zu verbessern“ und „Zuletzt bearbeitet“ (höchstens fünf), keinen Skill doppelt; ihre Überschrift führt vom Editor zurück zur Übersicht.
+  - Prüfung: standard · leer, gefüllt, Skill offen · studio
 - [ ] Die Übersicht listet Skills aus `.claude/skills/` und `.agents/skills/` des Projekts und die persönlichen; ein Skill in beiden Ordnern steht einmal da.
   - Prüfung: standard · Fixtures mit einem, beiden und persönlichem Ordner · manual
 - [ ] Suche und Filter nach Herkunft und „Zu verbessern“ grenzen die Liste ein; ohne Treffer lässt sich der Filter zurücksetzen.
@@ -29,4 +31,4 @@ Plan: [Spezifikation](../spec.md) · D2, D4, D5, D10, D14
 
 ## Comments
 
-25.12.2026 · Platz entschieden: eigener Ribbon-Bereich (D14). Offen: Inhalt der Seitenleiste dieses Bereichs. Zeigt eine Notizzahl erst mit 13 und Nutzung erst mit 12.
+25.12.2026 · Platz entschieden: eigener Ribbon-Bereich (D14). Zeigt eine Notizzahl erst mit 13 und Nutzung erst mit 12.

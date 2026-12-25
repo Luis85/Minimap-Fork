@@ -8,7 +8,7 @@ epic: "agentic-development"
 
 Während der Arbeit legt der Agent Skills an, um Aufgaben zu automatisieren. Verbessert werden sie später gezielt vom Menschen. Dafür bekommt Minimap eine eigene Editor-Ansicht und eine Übersicht.
 
-**Stand 25. Dezember 2026.** Ideation abgeschlossen, Clickdummy in der ersten Runde. Ausgangsidee und Situation: [Ideennotiz](../../.minimap/ideas/pr-idea-skill-editor-5a29ad0.md).
+**Stand 25. Dezember 2026.** Ideation abgeschlossen, Clickdummy in der zweiten Runde. Ausgangsidee und Situation: [Ideennotiz](../../.minimap/ideas/pr-idea-skill-editor-5a29ad0.md).
 
 ## Woran ein Skill gemessen wird
 
@@ -35,10 +35,11 @@ Während der Arbeit legt der Agent Skills an, um Aufgaben zu automatisieren. Ver
 - **D15 Vergleich vor und nach der letzten Änderung:** Der Editor zeigt Läufe und Notizen seit der letzten Änderung und davor. Verworfen: nur Gesamtzahlen; ein Verlauf über alle Fassungen.
 - **D16 Alles bis zum nächsten Lauf ist eine Änderung:** Mehrere Speicherungen ohne Lauf dazwischen zählen als eine, sonst begänne der Vergleich aus D15 bei jedem Speichern neu. Auch eine kleine Korrektur zwischen zwei Läufen beginnt ihn neu. Verworfen: von Hand markieren; jedes Speichern zählen.
 - **D17 Bei Abweichung erst entscheiden, dann bearbeiten:** Weichen beide Fassungen ab, ist der Skill im Editor nur lesbar, bis der Nutzer eine übernimmt oder beide zusammenführt. Bewusst verschiedene Fassungen pflegt man als Dateien über den Explorer. Verworfen: jede Fassung einzeln bearbeiten, weil sie dann weiter auseinanderlaufen.
+- **D18 Seitenleiste mit zwei kurzen Gruppen:** „Zu verbessern“ zeigt Skills mit Notizen, abweichenden Fassungen oder fehlenden Verweisen, „Zuletzt bearbeitet“ die letzten fünf übrigen. Alle Skills stehen nur in der Übersicht. Verworfen: die vollständige Liste, weil sie die Übersicht wiederholt.
 
 ## Entwurf
 
-[Nutzerweg, Platz in der App und Story Map](research/nutzerweg/nutzerweg.md): vom Haken in der Session über die Notiz zur Verbesserung im Editor. Dazu der [Clickdummy](prototype/skills/README.md), erste Runde, noch nicht vom Nutzer durchgesehen.
+[Nutzerweg, Platz in der App und Story Map](research/nutzerweg/nutzerweg.md): vom Haken in der Session über die Notiz zur Verbesserung im Editor. Dazu der [Clickdummy](prototype/skills/README.md), zweite Runde mit Ribbon und Seitenleiste, noch nicht vom Nutzer abgenommen.
 
 ## Umsetzung
 

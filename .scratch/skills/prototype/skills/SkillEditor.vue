@@ -34,7 +34,6 @@ function onKey(event: KeyboardEvent) {
 <template>
   <section class="skill-editor" aria-labelledby="skill-title" @keydown="onKey">
     <header>
-      <button class="button quiet back-link" @click="model.back()"><AppIcon name="left" />Skills</button>
       <div class="title-row">
         <div class="title">
           <h1 id="skill-title" class="page-title">{{ skill.name }}{{ dirty ? ' *' : '' }}</h1>
@@ -194,7 +193,13 @@ header {
 .details {
   border-left: 1px solid var(--line);
 }
+/* Notizen bleiben neben dem Text, solange es geht: Sie sind der Anlass der Änderung. */
 @container (max-width: 860px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr) 272px;
+  }
+}
+@container (max-width: 680px) {
   .switch {
     display: flex;
   }

@@ -17,7 +17,7 @@ const named = computed(() => {
 })
 const question = computed(() => {
   const open = dialog.value
-  if (open?.kind === 'leave') return { kind: open.kind, id: '' }
+  if (open?.kind === 'leave') return { kind: open.kind, id: open.to ?? '' }
   return open?.kind === 'delete' || open?.kind === 'detach' ? { kind: open.kind, id: open.id } : undefined
 })
 const kind = computed(() => dialog.value?.kind)

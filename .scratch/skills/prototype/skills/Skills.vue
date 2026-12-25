@@ -5,6 +5,7 @@ import { useClickdummy } from '@clickdummy/kit'
 import { useModel } from './modell'
 import SkillListe from './SkillListe.vue'
 import SkillEditor from './SkillEditor.vue'
+import SkillLeiste from './SkillLeiste.vue'
 import SessionStand from './SessionStand.vue'
 import SkillDialoge from './SkillDialoge.vue'
 
@@ -62,15 +63,23 @@ watch(
 )
 </script>
 <template>
+  <div class="window">
+  <SkillLeiste />
   <main class="stage">
     <SkillEditor v-if="view === 'editor' && model.skill.value" :key="model.skill.value.id" />
     <SessionStand v-else-if="view === 'session'" />
     <SkillListe v-else />
   </main>
+  </div>
   <SkillDialoge />
 </template>
 <style scoped>
+.window {
+  display: flex;
+  height: 100vh;
+}
 .stage {
+  flex: 1;
   display: flex;
   flex-direction: column;
   height: 100vh;

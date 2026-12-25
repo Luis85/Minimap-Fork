@@ -192,4 +192,18 @@ function reset() {
     display: none;
   }
 }
+@container (max-width: 560px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) 7rem;
+  }
+  .usage {
+    display: none;
+  }
+  .facts {
+    grid-column: 1;
+  }
+  .traits:empty {
+    display: none;
+  }
+}
 </style>

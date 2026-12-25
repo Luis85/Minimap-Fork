@@ -18,15 +18,19 @@ function confirm() {
   emit('close')
   if (props.mode === 'delete') model.remove(props.id)
   else if (props.mode === 'detach' && skill.value) skill.value.place = 'project'
-  else if (props.mode === 'leave') model.save()
+  else if (props.mode === 'leave') {
+    // Verlangt das Speichern eine Vorschau, bleibt der Editor offen.
+    model.save()
+    if (!model.dirty.value) model.leave(props.id || undefined)
+  }
 }
 function discard() {
   emit('close')
-  model.view.value = 'list'
+  model.leave(props.id || undefined)
 }
 </script>
 <template>
-  <Rahmen :title="words[mode][0]" :subtitle="skill?.name ?? model.skill.value?.name ?? ''" :confirm="words[mode][1]" :danger="mode === 'delete'" @close="emit('close')" @confirm="confirm">
+  <Rahmen :title="words[mode][0]" :subtitle="(mode === 'leave' ? model.skill.value?.name : skill?.name) ?? ''" :confirm="words[mode][1]" :danger="mode === 'delete'" @close="emit('close')" @confirm="confirm">
     <dl v-if="mode === 'delete' && skill">
       <dt>Ordner</dt>
       <dd v-for="path in paths" :key="path" class="mono">{{ path }}</dd>

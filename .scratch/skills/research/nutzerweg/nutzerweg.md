@@ -47,6 +47,7 @@ flowchart LR
 | Element | Ort | Deutsch | Englisch |
 |---|---|---|---|
 | Übersicht | eigener Ribbon-Bereich (D14) | Skills | Skills |
+| Zu verbessern, Zuletzt bearbeitet | Seitenleiste des Bereichs (D18) | Zu verbessern, Zuletzt bearbeitet | To improve, Recently edited |
 | Editor | Hauptbereich, als Tab | Name des Skills | skill name |
 | Notiz erfassen | Menü der Session | Notiz zum Skill … | Add skill note … |
 | Rechte | Bereich im Editor | Läuft ohne Rückfrage | Runs without asking |

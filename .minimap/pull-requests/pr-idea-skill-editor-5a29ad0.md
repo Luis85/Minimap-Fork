@@ -127,6 +127,7 @@ github:
 - **D15 Vergleich vor und nach der letzten Änderung:** Der Editor zeigt Läufe und Notizen seit der letzten Änderung und davor. Grund: So sieht man, ob seitdem seltener etwas hakt. Folge: Der Vergleich braucht Notizen und genug Läufe, bei wenigen sagt er wenig.
 - **D16 Alles bis zum nächsten Lauf ist eine Änderung:** Mehrere Speicherungen ohne Lauf dazwischen zählen als eine. Grund: Sonst begänne der Vergleich bei jedem Speichern neu. Folge: Kein zusätzlicher Schritt; auch eine kleine Korrektur zwischen zwei Läufen beginnt ihn neu.
 - **D17 Bei Abweichung erst entscheiden, dann bearbeiten:** Weichen beide Fassungen ab, ist der Skill im Editor nur lesbar, bis man eine übernimmt oder beide zusammenführt. Grund: So geht keine Änderung verloren. Folge: Bewusst verschiedene Fassungen pflegt man als Dateien über den Explorer.
+- **D18 Seitenleiste mit zwei kurzen Gruppen:** „Zu verbessern“ und „Zuletzt bearbeitet“. Grund: Man sieht auch im Editor, was als Nächstes dran ist. Folge: Die vollständige Liste gibt es nur in der Übersicht.
 
 </details>
 

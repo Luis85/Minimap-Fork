@@ -8,7 +8,9 @@ import { manySkills, projectFiles, sampleSkills, tools, workflows, type Folder, 
 
 export type Dialog =
   | { kind: 'new' | 'rename' | 'duplicate' | 'delete' | 'compare' | 'detach'; id: string }
-  | { kind: 'reference' | 'grant' | 'preview' | 'note' | 'leave' }
+  | { kind: 'reference' | 'grant' | 'preview' | 'note' }
+  /** `to`: der Skill, der danach öffnet; ohne ihn die Übersicht. */
+  | { kind: 'leave'; to?: string | undefined }
 
 export interface Reference {
   kind: 'file' | 'workflow' | 'tool'
@@ -81,6 +83,7 @@ function createModel() {
   const draft = reactive({ description: '', text: '', grants: [] as string[], line: 0 })
   const dialog = ref<Dialog>()
   const saved = ref<string[]>([])
+  const recent = ref(['commit-text', 'release-notes', 'tests-ergaenzen', 'api-doku', 'uebersetzen'])
   const skill = computed(() => skills.find((entry) => entry.id === openId.value))
   /** Eine Abweichung wird zuerst aufgelöst (D6), sonst ginge beim Übernehmen ein Entwurf verloren. */
   const readOnly = computed(() => skill.value?.place !== 'project' || isDiverging(skill.value))
@@ -105,6 +108,7 @@ function createModel() {
     const folders = foldersOf(entry)
     for (const folder of folders) entry.text[folder] = draft.text
     entry.description = draft.description
+    recent.value = [entry.id, ...recent.value.filter((id) => id !== entry.id)]
     entry.grants = [...draft.grants]
     entry.uncommitted = true
     saved.value = folders.map((folder) => `${folderPaths[folder]}/${entry.name}/SKILL.md`)
@@ -138,6 +142,7 @@ function createModel() {
       uncommitted: true
     })
     skills.sort((a, b) => a.name.localeCompare(b.name))
+    recent.value.unshift(name)
     open(name)
   }
   function remove(id: string) {
@@ -147,11 +152,16 @@ function createModel() {
     )
     view.value = 'list'
   }
-  function back() {
-    if (dirty.value) dialog.value = { kind: 'leave' }
+  function leave(to?: string) {
+    if (to) open(to)
     else view.value = 'list'
   }
-  return { skills, view, onlyWork, skill, draft, dialog, saved, readOnly, grantsChanged, dirty, open, write, save, insert, add, remove, back }
+  /** Zur Übersicht oder zu einem anderen Skill; mit ungespeichertem Text erst nach der Rückfrage. */
+  function go(to?: string) {
+    if (view.value === 'editor' && dirty.value) dialog.value = { kind: 'leave', to }
+    else leave(to)
+  }
+  return { skills, view, onlyWork, skill, draft, dialog, saved, readOnly, grantsChanged, dirty, open, write, save, insert, add, remove, go, leave, recent }
 }
 
 let model: ReturnType<typeof createModel> | undefined
