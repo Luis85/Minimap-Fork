@@ -1,0 +1,42 @@
+# agenten-zugriff/35: `minimap token`
+
+Geprüft: `git diff 643b505f5 db3cc9f2b` auf `db3cc9f2bbcb640d143354aa6feb5a54cc870356` (`pr-369/agenten-zugriff-35`, enthält agenten-zugriff/33), 25. Dezember 2026. Zwei Prüfer, einer davon für Sicherheit und Fehlerfälle; Gegenprüfung durch die leitende Sitzung mit wiederholten Proben.
+
+**Urteil: hält** wegen M2-10 und M2-11, dazu wegen agenten-zugriff/33 (KERN33-12), das der Branch enthält. Kein P0.
+
+**Was standhielt (nachgestellt):** `control` kommt auf keinem geprüften Weg durch, auch nicht als Rahmen direkt an der Tür. Die Verwaltung ist über Katalog, Tor, HTTP und stdio nicht als Operation da. Kein Token im Klartext in Bestand, Türdatei, Protokoll oder Antworten von `list`, `grant` und `revoke`. 20 gleichzeitige `create` ergeben 20 gespeicherte Tokens.
+
+| Kriterium | Stand |
+| --- | --- |
+| 1, 2, 3, 6, 7 | belegt; Prüfungen von Hand stehen aus |
+| 4, 5, 9 | Code stimmt, Test fehlt zum Teil: M2-11 |
+| 8 | E2E laut Bau auf 9b9dd74ff grün, hier nicht gefahren; der CI-Lauf belegt es |
+
+## M2-10 (P1, owner umbau): Unlesbare Tokendatei heißt „keine“ und „nicht gefunden“
+
+- **Regel:** `minimap token revoke` beendet ein Token (Kriterium 2); `not-loaded` ist der Grund für eine unlesbare Datei (`own-commands.ts`, `docs/breaking-changes.md`).
+- **Beleg:** `src/main/agent-api/token-desk.ts` wertet das Ergebnis des Lesens nur bei `create` aus. Ist die Datei nicht lesbar: `list` „keine“ mit Exit 0 und `ok: true`, `revoke` und `grant` `not-found`. Nach einem Neustart mit lesbarer Datei gilt das Token wieder, mit einer vorab erteilten Stufe bis „Steuern“. Von beiden Prüfern nachgestellt, Probe wiederholt. Prüfer A nannte P2.
+- **Folge:** Wer ein bekannt gewordenes Token widerrufen will, hält es für weg.
+- **Vorschlag:** alle vier Befehle antworten `not-loaded`, je ein Test. Die Liste im Fenster hat dieselbe Schwäche schon vorher; nicht Teil dieses Tickets.
+
+## M2-11 (P1, owner umbau): Drei kritische Aussagen ohne vollständigen Test
+
+- **Regel:** Ein teilweise belegtes Kriterium ist nicht frei.
+- **Kriterium 4:** Der neue Fall in `tests/unit/main/app/face-parity.test.ts` baut die Tür ohne Verwaltung und fragt Namen `token.*`. Verlangt ist dieselbe Anfrage, also der Rahmen `{ token: … }`, über HTTP und stdio, bei echter Verwaltung; der Bestand bleibt gleich.
+- **Kriterium 5:** Kein Test schickt einen Rahmen mit `level: "control"` durch Schema und echte Verwaltung.
+- **Kriterium 9:** `serve-core.tokens.test.ts` nutzt `memoryAgentDoor`, eine Türdatei gibt es dort nicht. Einmal mit dem echten `agentDoorHost`.
+
+## P2, owner umbau
+
+- **M2-12:** *Ein Grund sagt, wie es weitergeht.* Nach `revoke-not-saved` antwortet der zweite Versuch `not-found` und schreibt nicht, auch wenn das Schreiben wieder ginge. Vorschlag: nachschreiben, oder die Meldung nennt den Ausweg.
+- **M2-13:** Geht die Ausgabe von `create` verloren (`/dev/full`, geschlossene Pipe), bleibt ein gültiges Token mit „Sehen“ liegen, und auf stderr steht ein roher Node-Stacktrace ohne das Token. Vorschlag: Schreibfehler im Einstieg abfangen und auf `minimap token revoke` verweisen.
+- **M2-14:** `list --json` gibt Bidi-Zeichen aus Namen und Ordnern roh aus; die Textausgabe ersetzt sie.
+- **M2-15:** ADR 0059 und der Kopf von `token-desk.ts` sagen, die CLI schreibe `agentApiAccess` nie; `revoke` nimmt dort Einträge heraus, richtig wie im Fenster. Dazu schreibt der ADR E270 „bis zur erteilten Stufe“ zu, die Entscheidung sagt „nicht mehr als Sehen“.
+
+## Offene Frage
+
+`--level view` nennt der Plan nicht (E13, E85: nur `see`). Bei offener Anfrage „Sehen“ antwortet `grant --level view` mit `request-higher` und ändert nichts. Empfehlung: `--level view` streichen, dann gilt E270 im Wortlaut. Hält das Paket nicht auf.
+
+## Läufe
+
+Regeltests 1292 grün. Typprüfung, `quality:static`, `quality:health`, `quality:change` und die Unit-Tests laufen beim Schreiben dieses Berichts noch; das Ergebnis steht unter `checks` in `review-m2.json`. Keine bestehende `expect`-Zeile geändert, keine Regel gelockert. Nicht geprüft: Windows, macOS, gebautes Paket.
