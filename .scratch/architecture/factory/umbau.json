@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T15:54:29Z",
+  "updated": "2026-12-25T16:18:58Z",
   "state": "arbeitet",
   "doing": "Ein Kern je Profil, der laufende Arbeit schützt; Tickets ohne Fenster und die Werkzeuge für MCP sind gebaut und werden geprüft",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
@@ -298,12 +298,12 @@
     },
     {
       "id": "SERVE-3",
-      "state": "behoben, wird geprüft",
+      "state": "in Arbeit",
       "branch": "pr-369/agenten-zugriff-33"
     },
     {
       "id": "SERVE-4",
-      "state": "behoben, wird geprüft",
+      "state": "in Arbeit",
       "branch": "pr-369/agenten-zugriff-33"
     },
     {
@@ -338,12 +338,12 @@
     },
     {
       "id": "SERVE-7",
-      "state": "behoben, wird geprüft",
+      "state": "in Arbeit",
       "branch": "pr-369/agenten-zugriff-33"
     },
     {
       "id": "STATUS-4",
-      "state": "behoben, wird geprüft",
+      "state": "in Arbeit",
       "branch": "pr-369/agenten-zugriff-33"
     },
     {
@@ -363,6 +363,27 @@
       "state": "geliefert",
       "branch": "pr-369/agenten-zugriff-39",
       "commit": "aa1d7b9ca"
+    },
+    {
+      "id": "BOARD67-1",
+      "state": "in Arbeit",
+      "branch": "pr-369/workflow-board-67"
+    },
+    {
+      "id": "BOARD67-2",
+      "state": "in Arbeit",
+      "branch": "pr-369/workflow-board-67"
+    },
+    {
+      "id": "BOARD67-3",
+      "state": "in Arbeit",
+      "branch": "pr-369/workflow-board-67"
+    },
+    {
+      "id": "BOARD67-4",
+      "state": "geliefert",
+      "branch": "pr-369/workflow-board-67",
+      "commit": "a5c4fbf1e"
     }
   ],
   "questions": [
@@ -428,15 +449,27 @@
       "recommendation": "Ja. Danach fragt die App beim Beenden schon heute; ein zweites Strg+C beendet trotzdem.",
       "since": "2026-12-25",
       "answer": "So lassen: Beides ist laufende Arbeit im Sinn von E263."
+    },
+    {
+      "id": "WB67-WONTFIX",
+      "text": "Bleibt ein abgelehntes Ticket (wontfix) für Agenten dauerhaft gesperrt?",
+      "recommendation": "Ja. Ablehnen ist eine Entscheidung des Menschen über den Umfang.",
+      "since": "2026-12-25"
+    },
+    {
+      "id": "WB67-WORKTREES",
+      "text": "Soll das Verschieben eines Tickets ohne offenes Fenster abgelehnt werden, weil das Board dann die Worktrees nicht kennt?",
+      "recommendation": "Nein, ein Hinweis in der Antwort genügt; sonst ginge ohne Fenster nichts mehr.",
+      "since": "2026-12-25"
     }
   ],
   "handover": [
-    "33 gebaut (lokal 52827561b), Prüfung läuft; danach E2E kern-ohne-fenster einmal selbst, pushen, dem Review melden.",
-    "41 hält wegen MCP41-1; Improvement behebt es. Danach Ticket, Anleitung und Test zu search-catalog ergänzen.",
-    "workflow-board/67 geliefert (26e0fadf6), Urteil steht aus.",
+    "33 gebaut (lokal 642972cae), volle Prüfung läuft; danach stand-m2 5b5ff594e hineinmergen, pushen, dem Review melden.",
+    "Grund für startTurn in 33: Electrons Einzelinstanz bekamen unter Linux 35 von 1057 Paaren doppelt.",
+    "41 hält wegen MCP41-1, 67 wegen BOARD67-1 bis 3; Improvement behebt beides auf eigenen Branches, danach hineinziehen und dem Review melden.",
+    "AGENT_API_VERSION steht auf stand-m2 auf 1.8 und wird je Welle vom Merge-Koordinator gehoben, nicht mehr von mir.",
     "35 beginnt nach 33 von pr-369/stand-m2 aus; E270 gilt für token grant. 45 wartet auf 43 und 67.",
-    "Kein Schreiber läuft.",
-    "Ungepusht: agenten-zugriff-33 52827561b.",
+    "Kein Schreiber läuft. Ungepusht: agenten-zugriff-33 642972cae.",
     "Gesperrt bis die Tickets ergänzt sind: whiteboards/12, 13, app-whiteboards/08, 09, erweiterungen/57, dateien/93, 94, 96, 97.",
     "Nach workflow-board/68 das Ergebnis melden, bevor M3 beginnt."
   ]
