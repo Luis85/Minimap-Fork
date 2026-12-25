@@ -57,11 +57,11 @@ export function readDesignText(text: string): DesignRead | DesignRefused {
 }
 
 /**
- * Der Text mit `name` im Frontmatter (design-systems/06, D8, D29). Steht dort
- * schon ein Name als einfacher Wert, ändert sich nur dieser Wert; sonst setzt
- * `patchYamlHead` den Schlüssel. Zeichen für Zeichen bleibt der Rest. Ohne
- * lesbares Frontmatter, mit Konfliktmarken oder wenn sich der Kopf danach nicht
- * mehr liest: der Grund, nichts geändert. Heißt es schon so, bleibt der Text.
+ * Der Text mit `name` im Frontmatter (design-systems/06, D8, D29), gesetzt mit `patchYamlHead`: Ein einfacher Name
+ * weicht an seiner Stelle und behält Anführungszeichen und Kommentar, eine Liste oder ein Abschnitt weicht ganz, ein
+ * fehlender Name kommt ans Ende. Zeichen für Zeichen bleibt der Rest; heißt es schon so, der ganze Text. Sonst der
+ * Grund, und nichts ist geändert: `conflicted` bei Konfliktmarken, `invalid-format` ohne lesbares Frontmatter oder wenn
+ * es sich danach nicht genau mit dem neuen Namen läse, `too-large` über `MAX_DESIGN_BYTES`.
  */
 export function renameDesignText(
   text: string,
