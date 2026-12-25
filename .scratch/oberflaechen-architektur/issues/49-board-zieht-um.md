@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** 39
+**Blocked by:** 31, 33, 39
 
 **Status:** ready-for-agent
 
@@ -20,7 +20,7 @@ Größe: 233 Dateien im Bereich, 3 davon importieren den Store `view`; 6 Stores 
 
 - [ ] Die Erlaubnisliste aus Ticket 17 hat keine Zeile mehr, die in den Bereich Board zeigt: Komponenten, reine Module, Stores und Composables erreicht der Rahmen nur noch über die Beiträge der Erweiterung `board`.
   - Prüfung: standard · Diff der Erlaubnisliste zeigt nur Streichungen · test
-- [ ] Die Dateien des Bereichs, die einen Rahmen-Store importieren, nutzen die schmale API und sind von der Liste aus Ticket 18 gestrichen; eine Ansicht des Bereichs spricht keine andere direkt an.
+- [ ] Die Dateien des Bereichs, die einen Rahmen-Store außer den vier Diensten (Entscheidung 97) und `plugin-slots` (bis Stufe 6, Entscheidung 118) importieren, nutzen die schmale API und sind von der Liste aus Ticket 18 gestrichen; eine Ansicht des Bereichs spricht keine andere direkt an.
   - Prüfung: standard · Diff der Liste zeigt die Streichungen · test
 - [ ] `EnvironmentRightSidebar.vue` lädt `workflow/ReviewChat.vue` nicht mehr direkt, oder der Import steht mit Grund in Ticket 66.
   - Prüfung: standard · Import entfällt oder Verweis auf Ticket 66 · manual
@@ -28,8 +28,8 @@ Größe: 233 Dateien im Bereich, 3 davon importieren den Store `view`; 6 Stores 
   - Prüfung: standard · Bestehende Tests des Boards grün; E2E `--affected` · test
 - [ ] `scripts/quality/plugin-removal.json` führt die Dateien des Bereichs als eigene der Erweiterung `board`, und `npm run probe:remove -- board` besteht oder scheitert nur an Importen, die noch als Zeile auf der Erlaubnisliste aus Ticket 17 stehen.
   - Prüfung: standard · Ausgabe der Probe im Kommentar; jede gemeldete Datei steht auf der Erlaubnisliste · test
-- [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
-  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual
+- [ ] Gegenüber `main` ist keine `expect(`-Zeile und keine Eingabe eines Falls in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
+  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile oder Eingabe · manual
 
 ## Comments
 

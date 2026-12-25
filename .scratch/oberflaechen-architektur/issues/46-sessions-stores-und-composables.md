@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** 39, 44, 45
+**Blocked by:** 31, 33, 39, 44, 45
 
 **Status:** ready-for-agent
 
@@ -20,14 +20,14 @@ Größe: 6 Stores der Sessions unter den Importen des Rahmens. Muster: Ticket 31
 
 - [ ] Die Erlaubnisliste aus Ticket 17 hat keine Zeile mehr, die in den Bereich Sessions zeigt: Komponenten, reine Module, Stores und Composables erreicht der Rahmen nur noch über die Beiträge der Erweiterung `sessions`.
   - Prüfung: standard · Diff der Erlaubnisliste zeigt nur Streichungen · test
-- [ ] Die Dateien des Bereichs, die einen Rahmen-Store importieren, nutzen die schmale API und sind von der Liste aus Ticket 18 gestrichen; eine Ansicht des Bereichs spricht keine andere direkt an.
+- [ ] Die Dateien des Bereichs, die einen Rahmen-Store außer den vier Diensten (Entscheidung 97) und `plugin-slots` (bis Stufe 6, Entscheidung 118) importieren, nutzen die schmale API und sind von der Liste aus Ticket 18 gestrichen; eine Ansicht des Bereichs spricht keine andere direkt an.
   - Prüfung: standard · Diff der Liste zeigt die Streichungen · test
 - [ ] Keiner der 6 Stores der Sessions aus der Zuordnung steht mehr unter den Importen des Rahmens; `TitleAttention.vue` und `SidebarWorkspaceList.vue` bekommen, was sie zeigen, über Beiträge.
   - Prüfung: standard · Erlaubnisliste ohne Stores der Sessions · test
 - [ ] Die Invarianten aus Ticket 44 halten.
   - Prüfung: critical · Tests aus Ticket 44 · test
-- [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
-  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual
+- [ ] Gegenüber `main` ist keine `expect(`-Zeile und keine Eingabe eines Falls in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
+  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile oder Eingabe · manual
 
 ## Comments
 

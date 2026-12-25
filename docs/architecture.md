@@ -103,11 +103,39 @@ flowchart LR
   EK --> WF["Workflows"]
 ```
 
-- Kern und Nutzer nutzen dieselbe API; `core` bleibt eine benannte, begründete Ausnahme für Kern-Erweiterungen ([ADR 0021](adr/0021-eine-plugin-api-fuer-kern-und-nutzer.md), erweiterungen/38; prüft: `core-glieder.test.ts`).
+- Kern und Nutzer nutzen dieselbe API. Benannte Ausnahmen für Kern-Erweiterungen sind `core` ([ADR 0021](adr/0021-eine-plugin-api-fuer-kern-und-nutzer.md), erweiterungen/38; prüft: `core-glieder.test.ts`) und die vier aus [ADR 0060](adr/0060-app-rahmen-als-reine-huelle.md) (prüft: niemand).
 - Jede Kern-Erweiterung lässt sich entfernen, und keine importiert eine andere (prüft: fallow, Probe „Entfernen“).
-- Sessions, Terminal und Board werden feste Kern-Erweiterungen wie Git (Nutzer, 24.12.2026; löst Q11 der Spec `erweiterungen` ab; prüft: niemand).
+- Alle Fachbereiche werden feste Kern-Erweiterungen wie Git, fünfzehn neue, darunter Sessions, Terminal, Board, Explorer, Vorschau und Einstellungen (ADR 0060; Nutzer, 24.12.2026; schärft Q11 der Spec `erweiterungen`; prüft: niemand).
 - Ereignisse gehören ihrer Erweiterung, sind nur zum Lesen und entstehen an genau einer Stelle ([ADR 0027](adr/0027-ereignisse-als-typisierter-strom-mit-journal.md), [ADR 0033](adr/0033-ereignisse-gehoeren-ihrer-erweiterung.md); prüft: Typen des Katalogs).
 - Reine Anzeigen bekommen nur eine gefilterte Sicht ([ADR 0040](adr/0040-gefilterte-ereignissicht.md); prüft: Host).
+
+**App-Rahmen und Ansichten**
+
+```mermaid
+flowchart LR
+  BE["Bereiche als Kern-Erweiterungen (im Bau)"] -->|"melden an"| RE["Ansichtsregister (geplant)"]
+  RG["Regionen des Rahmens"] --> VH["ViewHost (geplant)"] --> RE
+  VH -->|"lädt und zeigt"| AN["Ansicht"]
+  AN -->|"Vertrag und schmale API (geplant)"| RG
+  WP["Fensterliste windowParts (geplant)"] --> RG
+```
+
+| Region | Nimmt | Von |
+| --- | --- | --- |
+| Ribbon | Bereiche mit Symbol und Zähler | Kern, Nutzer |
+| Linke Leiste, Hauptbereich (Seite, Feld), rechte Leiste | Ansichten | Kern; Nutzer heute Seiten, Listen der linken Leiste und Feldinhalte je Dateiendung, mehr mit einem eigenen Plan |
+| Statusleiste | Komponenten (`statusItems`), ein Statuswort | Komponenten nur Kern; das Wort auch Nutzer |
+| Titelzeile | Remote Control, Schalter des Whiteboards, Aufmerksamkeit | nur Kern, nichts Neues |
+| Überlagerungen | Dialoge, Quellen der Suche; ohne Umgebung das Whiteboard | Kern |
+| Stapel des Fensters | Freigabe-Anfragen, leiser Vorschlag eines Agenten | nur Kern, nichts Neues |
+
+- Diese acht Regionen sind eine geschlossene Menge; das Raster ist eine Ansicht der Sessions ([ADR 0060](adr/0060-app-rahmen-als-reine-huelle.md); prüft: niemand).
+- Jede Datei der Oberfläche ist *Rahmen*, *gemeinsam* oder gehört einem *Bereich*; der Rahmen importiert keinen Bereich (ADR 0060; [Ordnerregel](#ordnerregel-der-oberfläche); prüft: fallow mit `.fallowrc.frame.jsonc`, der Bestand steht auf Listen).
+- Eine Region zeigt eine Ansicht nur über Typ-ID `<erweiterung>.<name>` und Angaben, nie über einen Import (ADR 0060; prüft: niemand, geplant mit oberflaechen-architektur/21, 22).
+- Eine Ansicht steuert Fokus, Esc, Verlauf und Tabs nur über den Vertrag, nie über Stores des Rahmens; Umgebung, Einstellungen, Dialoge und Hinweise bleiben gemeinsame Dienste (ADR 0060; prüft: `importeure-der-rahmen-stores.test.ts`, meldet bisher nur).
+- Eine Ansicht spricht keine andere direkt an, sondern löst einen Befehl aus oder ruft `navigate` (ADR 0060; prüft: niemand).
+- Was montiert bleibt, begrenzt [ADR 0049](adr/0049-tabs-im-hauptbereich.md), nicht die Ansicht (prüft: niemand, geplant mit oberflaechen-architektur/23).
+- Gespeichertes, das niemand mehr anmeldet, bleibt erhalten und steht als „nicht verfügbar“ da (ADR 0060; prüft: niemand, geplant mit oberflaechen-architektur/29, 34).
 
 **Daten**
 
@@ -184,7 +212,7 @@ flowchart LR
 | Zusammenbau ohne Fachlogik, ohne Sammeldatei | `compose.ts` in Phasen geteilt; 26 Dateien mit Fachlogik und 10 gemischte liegen noch in `src/main/app/` | im Bau | prozesse-und-zusammenbau/16 bis 27 |
 | Routen reichen nur weiter | `routes/workflow.ts` entscheidet; drei Einmal-Freigaben mit eigener Uhr | im Bau | vertrag-und-ipc/04, 05 |
 | Je Aufgabe ein Store | `stores/view.ts` in vier Stores geteilt, höchstens 29 Glieder je Store; aus `stores/terminals.ts` ist das Platzieren in Feldern heraus (`stores/session-panes.ts`), es gibt noch 40 Glieder zurück | gebaut, Prüfung offen | oberflaechen-architektur/02, 03 |
-| Rahmen als reine Hülle ([Plan](../.scratch/oberflaechen-architektur/specs/app-rahmen-als-huelle.md)) | die Grenze ist gemessen: 356 Importe des Rahmens in Bereiche (25.12.2026, `68c54c1da`), neue sind gesperrt; neue Importe seiner Stores von außen werden nur gemeldet; Ansichtsregister und schmale API fehlen | im Bau | oberflaechen-architektur/21, 22, 25 |
+| Rahmen als reine Hülle ([Plan](../.scratch/oberflaechen-architektur/specs/app-rahmen-als-huelle.md)) | die Grenze ist gemessen: 356 Importe des Rahmens in Bereiche (25.12.2026, `68c54c1da`), neue sind gesperrt; neue Importe seiner Stores von außen werden nur gemeldet; Ansichtsregister, `ViewHost`, Fensterliste und schmale API fehlen | im Bau | oberflaechen-architektur/21, 22, 25, 41 |
 | Domäne kennt den Vertrag nicht | 58 Dateien importieren in Gegenrichtung, 26 davon außerhalb der Ordner für Erweiterungen | im Bau | geteilte-domaene/04, 06 |
 | Fachliche Ports je Bestand, sicheres Schreiben | Ports gebaut, Review offen; der Port `AppData` meldet Ergebnisse, `json-file.ts` schreibt mit `flush` | im Bau | architecture/166 |
 | Erweiterungs-Host übersteht Wechsel und Neustart | Host läuft; Lebenszyklus und Status im Fenster offen | im Bau | erweiterungen/48, 49 |
@@ -201,7 +229,7 @@ flowchart LR
 | Modell-Backend mit API-Schlüssel | eigene Schleife nur für Ollama | geplant | kein Ticket |
 | ACP als Agent-Backend | kein Adapter; Spike gegen `agy acp` steht aus | geplant | native-agent-sessions/14 |
 | Session-Kern | Schreibreservierungen zentral, sonst mindestens sieben Ablagen ohne gemeinsamen Eintrag | geplant | kein Ticket |
-| Sessions, Terminal, Board als feste Kern-Erweiterungen | Routen direkt in `routes/all.ts` | geplant | kein Ticket |
+| Alle Fachbereiche als feste Kern-Erweiterungen | Git und die schaltbaren Erweiterungen melden sich an, die fünfzehn übrigen Bereiche nicht; ihre Routen stehen direkt in `routes/all.ts` | geplant | Oberfläche: oberflaechen-architektur/26, 44 bis 61; Hauptprozess: kein Ticket |
 | Projekt-Kit | Dateien und Skills im Ordner; kein Werkzeug ohne die App | geplant | kein Ticket |
 | Einstellungen als Schicht, deklarativ je Erweiterung | Schema, Schreiber und Port für `settings.json` stehen; zwei Formate und zwei Ablagen; Seite und Suchindex von Hand ([Plan](../.scratch/architecture/specs/zielarchitektur.md#einstellungen)) | geplant | kein Ticket; das Sonderrecht `core.settings`: erweiterungen/38 |
 
@@ -221,6 +249,7 @@ flowchart LR
 
 ### Verlauf
 
+- 2026-12-25: Der App-Rahmen wird eine Hülle (Nutzer; ADR 0060): acht Regionen, Ansichtsregister, Vertrag zwischen Ansicht und Rahmen, alle Fachbereiche als feste Kern-Erweiterungen, vier Ausnahmen nur für den Kern. Erstes Inkrement sind Register, Vertrag, Felder und rechte Leiste, danach „weiter oder parken“. Grund: Heute ändert jede neue Ansicht den Rahmen. Geprüft ist nur dieses Thema, darum bleibt der Stand oben unverändert.
 - 2026-12-24: Minimap schreibt von selbst auf GitHub, nur die Markierung eines Anspruchs je Rechner (Nutzer, [ADR 0052](adr/0052-ein-rechner-beansprucht-einen-pull-request.md)). Weg dorthin: [workflows/85](../.scratch/workflows/issues/85-anspruch-je-rechner.md).
 - 2026-12-24: Das Handy als Client in Ebene 2 (ADR 0053). Offen bleibt, ob es sein eigenes Protokoll behält.
 - 2026-12-24: Grilling zu Reihenfolge, Grenzen und Werkzeugen der Agent-Runtime (Nutzer, Q39 bis Q54): sechs Teile, Zuweisung am Ticket, Tiefe von Sub-Sessions; Agenten dürfen für Werkzeuge Code schreiben, er wirkt erst nach Aktivierung je Inhalt und läuft in einem eigenen Prozess. Entscheidungen E46 bis E61 im Plan Zielarchitektur.
@@ -230,8 +259,6 @@ flowchart LR
 - 2026-12-24: Bestätigt (Nutzer): ein Operationskatalog für jede Tür, auch für das Fenster; Definitionen der Einstellungen als reine Daten; ACP als weiteres Agent-Backend unter der Harness-Laufzeit. Spike „Kern unter reinem Node“ gelaufen: Der Kern ohne Fenster läuft unter Node, samt lokaler Tür.
 - 2026-12-24: Entwickelt (Nutzer). Der Kern läuft ohne Fenster und ist über seine API für jeden Client bedienbar, API und Agent zuerst; die CLI ist der App gleichwertig; HTTP auf Loopback; Harness-Laufzeit mit Agent- und Modell-Backends; zentrale Session-Verwaltung; Projekt-Kit; Einstellungen als eigene Schicht mit deklarativen Definitionen je Erweiterung; Sessions, Terminal und Board als feste Kern-Erweiterungen. Gründe und Einzelheiten im Plan Zielarchitektur; die ADRs folgen nach dessen Prüfung.
 - 2026-12-24: Aufgefrischt. Neu aus ADR 0045: eine Tabelle der Anbieter und die Angabe „unbeaufsichtigt“ am Weg. Zahl der Gegenrichtungen genauer gefasst.
-- 2026-12-23: Vier Fragen entschieden (Nutzer): Rangfolge der Treiber; Sessions bleiben in JSON, später nur Verläufe in SQLite; `src/main/git/` wird geteilt; lokale Clients bekommen nur die Agenten-API.
-- 2026-12-23: Abschnitt angelegt. Er ersetzt das Zielbild in [spec.md](review/spec.md), Abschnitt 2, soweit spätere ADRs anders entschieden haben: mehrere Anbieter (ADR 0020), Erweiterungen (ADR 0021), weitere Clients (ADR 0024, 0034).
 
 ## Kernteile im laufenden System
 

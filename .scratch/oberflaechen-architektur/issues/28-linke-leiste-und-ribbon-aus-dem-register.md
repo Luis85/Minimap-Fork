@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** 27
+**Blocked by:** 27, 39
 
 **Status:** ready-for-agent
 
@@ -21,11 +21,18 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 - [ ] Was im Kopf der Seitenleiste zu einer Ansicht gehört, bringt die Ansicht mit: `SidebarHeading.vue` importiert `sessions/SessionFilterMenu.vue` nicht mehr.
   - Prüfung: standard · Import entfällt; bestehende Tests des Filters grün · test
 - [ ] Die Ribbon-Bereiche der Kern-Bereiche stehen in den Daten ihrer Erweiterung; `CORE_PLUGIN_RIBBON_AREAS` ist keine feste Liste von vier mehr. Die IDs der Bereiche bleiben.
-  - Prüfung: standard · `tests/unit/shared/plugins/ribbon-areas.test.ts` an die neue Quelle angepasst, IDs unverändert · test
+  - Prüfung: standard · `tests/unit/shared/plugins/ribbon-areas.test.ts` grün, IDs unverändert · test
+- [ ] Listen der linken Leiste aus dem Manifest einer Nutzer-Erweiterung stehen über denselben Weg im Register.
+  - Prüfung: standard · Bestehende Tests der Nutzer-Listen grün · test
 - [ ] Reihenfolge, Zähler und „Gehe zu“ verhalten sich wie vorher.
   - Prüfung: standard · E2E `--affected` und der Kern grün · test
-- [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
-  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual
+- [ ] Gegenüber `main` ist keine `expect(`-Zeile und keine Eingabe eines Falls in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen, dazu die Ausnahmen unten (Entscheidungen 95 und 116).
+  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile oder Eingabe außer den genannten · manual
+
+Ausnahmen von der Testregel (Zeilen nach dem Stand `76be9f239`, beim Bau neu abgleichen):
+
+- `tests/unit/shared/plugins/ribbon-areas.test.ts`, Zeilen 36 bis 41: Der Fall zählt die Bereiche der Kern-Erweiterungen auf, dazu kommen die festen. Erwartet wird die um sie ergänzte Aufzählung; die Reihenfolge von `RIBBON_AREAS` darunter bleibt.
+- Derselbe Test, Zeile 157: `workspace` steht ohne laufende Erweiterung. Das bleibt so: Eine feste Kern-Erweiterung gilt für `areaRuns` immer als laufend. Keine Ausnahme nötig.
 
 ## Comments
 
@@ -36,3 +43,5 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
   - `src/renderer/src/frame/ribbon-order.ts:26` nennt `whiteboards` beim Namen, neben `projectMap` und `pull-requests`: Wer die frühere Vorgabe der Reihenfolge gespeichert hat, bekommt den neuen Platz. Jeder neue Bereich einer Erweiterung braucht so eine Zeile im Rahmen (A2, A14).
   - Die Daten eines Bereichs kennen jetzt `search` und `add.popup: 'dialog'` (`src/shared/plugins/define.ts:151`, `:156`), seine Liste `search` und `overviewLink` (`src/renderer/src/composables/use-plugin-lists.ts:13`, `:14`). Beides steht jeder Erweiterung offen, genutzt wird es nur von den Whiteboards.
   - Die Zeilen der Seitenleiste (`src/renderer/src/frame/sidebar-lists.ts:18`) haben eine feste Liste von Symbolen, um vier gewachsen; `RIBBON_ICONS` (`src/shared/search-icon.ts:39`) um `canvas`. Dazu können Listen Zweige, einen Knopf je Abschnitt und Abschnitte fester Höhe (`:38`, `:52`, `:59`).
+- 2026-12-25, nachgezogen mit den Entscheidungen 95 bis 110 (dritte Prüfung, Ticket 15).
+- 2026-12-25, nachgezogen mit den Entscheidungen 112 bis 118 (Nachprüfung, Ticket 15).

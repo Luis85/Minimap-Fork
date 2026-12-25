@@ -24,9 +24,11 @@ Die Herausgabe von Diensten und Komponenten über `@minimap/extension-api` gehö
   - Prüfung: standard · Bestehende Tests der Hinweise grün · test
 - [ ] Eine Kern-Erweiterung meldet eine neue Art von Hinweis über ihre Daten an, ohne `stores/notices.ts` zu ändern.
   - Prüfung: standard · Unit-Test mit der Probe-Erweiterung · test
-- [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
-  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual
+- [ ] Gegenüber `main` ist keine `expect(`-Zeile und keine Eingabe eines Falls in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
+  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile oder Eingabe · manual
 
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-25, aus Ticket 13: Der Hinweis „wird beendet“ trägt sein Wort selbst; damit fällt `OperationStack.vue` → `sessions/status` ([Importe ohne klare Stufe](../research/importe-ohne-stufe.md)).
+- 2026-12-25, Person: Der Weg aus Ticket 13 ist angenommen (Entscheidung 90).
