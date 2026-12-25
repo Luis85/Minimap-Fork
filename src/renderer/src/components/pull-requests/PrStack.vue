@@ -3,7 +3,7 @@
  * Der Stapel dieses Rechners unter den Autopiloten (workflows/90): was er beansprucht hat, woran er arbeitet und was
  * wartet, in der Reihenfolge der Arbeit, darunter die Ansprüche anderer Rechner. Zeilen anderer Ordner sind nur zu lesen.
  */
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted } from 'vue'
 import { pullRequestClaimTexts } from '../../../../shared/i18n/pull-request-claims'
 import { useFollowers } from '../../composables/use-followers'
 import { currentLanguage } from '../../composables/use-i18n'
@@ -13,15 +13,13 @@ import { useNow } from '../../composables/use-now'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import type { ForeignRow, StackRow } from '../../pull-requests/stack'
 import { stackDetails, titleOf } from '../../pull-requests/stack-lines'
-import { useCostsStore } from '../../stores/costs'
 import { useDialogsStore } from '../../stores/dialogs'
 import { usePullRequestStackStore } from '../../stores/pull-request-stack'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { useWorkflowAutopilotsStore } from '../../stores/workflow-autopilots'
 import { formatWhen } from '../../util/format'
 import { texts } from '../../workflows/autopilots/texts'
-import CostMachineDialog from '../costs/CostMachineDialog.vue'
-import AppIcon from '../ui/AppIcon.vue'
+import PrMachineName from './PrMachineName.vue'
 import PrStackActions from './PrStackActions.vue'
 import PrStackRow from './PrStackRow.vue'
 
@@ -29,20 +27,17 @@ const SERVICE = 'GitHub'
 const store = usePullRequestStackStore()
 const autopilots = useWorkflowAutopilotsStore()
 const requests = usePullRequestsStore()
-const machine = useCostsStore()
 const dialogs = useDialogsStore()
 const messages = usePrMessages()
 const t = computed(() => pullRequestClaimTexts[currentLanguage()])
-const words = computed(texts)
+const words = computed(() => texts().states)
 const now = useNow()
 const until = useLaneUntil()
 const featureName = useFeatureName()
 const featureOff = useFeatureFastlaneOff()
-const renaming = ref(false)
 
 useFollowers([{ follow: () => store.follow() }])
 onMounted(() => {
-  void machine.loadMachineLabel()
   // Die Titel stehen in der Liste der Pull Requests; das regelmäßige Lesen kennt sie nicht.
   if (!requests.snapshot) void requests.load()
 })
@@ -62,7 +57,7 @@ const problem = computed(() => {
 })
 const lineOf = (row: StackRow) => ({
   title: titleOf(row, requests.items, featureName),
-  word: words.value.states[row.state],
+  word: words.value[row.state],
   details: stackDetails(row, until.value, now.value),
   tone: row.state === 'running' || row.state === 'needs-you' ? (`status-${row.state}` as const) : undefined
 })
@@ -109,15 +104,7 @@ async function release(row: StackRow | ForeignRow) {
   <section v-if="shown" class="stack" aria-labelledby="pr-stack-title">
     <div class="head">
       <h2 id="pr-stack-title">{{ t.stack }}</h2>
-      <button
-        v-if="machine.machineLabel"
-        type="button"
-        class="button quiet machine"
-        :aria-label="t.renameNamed(machine.machineLabel)"
-        @click="renaming = true"
-      >
-        <AppIcon name="rename" /><span>{{ machine.machineLabel }}</span>
-      </button>
+      <PrMachineName />
     </div>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <p v-if="!store.stack.rows.length" class="empty" role="status">{{ nothing }}</p>
@@ -134,7 +121,6 @@ async function release(row: StackRow | ForeignRow) {
         </PrStackRow>
       </ul>
     </template>
-    <CostMachineDialog v-if="renaming" :title="t.machineName" :field="words.name" @close="renaming = false" />
   </section>
 </template>
 <style scoped>
@@ -154,14 +140,6 @@ h2 {
 }
 .head h2 {
   margin: 0;
-}
-.machine {
-  min-width: 0;
-}
-.machine span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .empty {
   margin: 0 0 24px;
