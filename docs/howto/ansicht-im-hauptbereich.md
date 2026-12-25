@@ -12,6 +12,7 @@ Gehört die Seite zu einer Kern-Erweiterung, steht sie in ihren Daten und ihrem 
 2. `src/renderer/src/components/frame/MainPages.vue`: die Komponente in der Tabelle `components`. Die Überschrift `h1` bekommt beim Erscheinen den Fokus, das Ereignis `back` führt zurück ins Raster; beides macht `MainPages.vue` für jede Seite ohne Angaben.
 3. Komponente der Seite, etwa `src/renderer/src/components/sessions/ArchiveList.vue`; Überschrift als `h1`, Ereignis `back`.
    Welche Rolle ein Fehlertext der Seite trägt, sagt „The Error Announcement Rule“ in [DESIGN.md](../../DESIGN.md): `alert` als Antwort auf eine Aktion des Nutzers, `status` für das, was im Hintergrund geschieht, nie ohne Rolle.
+   Solange die Seite lädt, zeigt sie `src/renderer/src/components/ui/LoadingNotice.vue` mit dem Text aus dem Katalog als `label`; Kreis und `role="status"` bringt die Komponente mit (Vorbild `src/renderer/src/components/costs/CostPageFrame.vue`).
 4. Auslöser: ein Knopf, der `{ type: 'page', kind }` an `navigate` gibt; im Raster über das Ereignis `list` von `src/renderer/src/components/sessions/OverviewTop.vue`, das `src/renderer/src/components/sessions/SessionOverview.vue` schon ausführt.
 5. Texte: `src/shared/i18n/de/environment.ts` und `src/shared/i18n/en/environment.ts` (Bereich passend wählen).
 
