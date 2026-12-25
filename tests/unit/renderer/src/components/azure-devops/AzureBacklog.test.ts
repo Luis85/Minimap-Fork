@@ -51,7 +51,7 @@ async function page(state: ConnectionState = connected, items = backlog, languag
   const mounted = mountWithApp(Frame, { api, attach: true, language })
   await flushPromises()
   const { wrapper } = mounted
-  const showFile = vi.spyOn(useViewOpenStore(), 'showFile').mockResolvedValue()
+  const showFile = vi.spyOn(useViewOpenStore(), 'showFile').mockResolvedValue(true)
   const openInNewTab = vi.spyOn(useViewTabsStore(), 'openInNewTab').mockResolvedValue(true)
   const rows = () => wrapper.findAll('[role="treeitem"]')
   const ids = () => rows().map((row) => Number(row.attributes('data-key')))
