@@ -1,7 +1,10 @@
 // Die Liste für Rahmen und gemeinsam (oberflaechen-architektur/16, 17, A1, A13): Jede gelistete Datei gibt es, eine
-// gemeinsame importiert keinen Bereich, und der Rahmen importiert nichts aus einem Bereich, außer was heute schon auf den
-// Ausgangslisten je Zielbereich steht. Eine Zeile ohne ihren Import ist ebenso ein Fehler wie ein Import ohne Zeile.
-// Die Zahl in der ersten Zeile jeder Liste prüfen Proben hier für beide Ordner, auch für `store-importers`. Der letzte Block prüft die Zonen, mit denen fallow dasselbe im Lauf von scripts/quality/quality.mjs meldet.
+// gemeinsame oder andere neutrale importiert keinen Bereich, und der Rahmen importiert nichts aus einem Bereich, außer was
+// heute schon auf den Ausgangslisten je Zielbereich steht. Eine Zeile ohne ihren Import ist ebenso ein Fehler wie ein
+// Import ohne Zeile.
+// Die echten Importe prüft nur der erste Block. Die Proben danach rechnen mit eigenen Importen, damit ein neuer Import im
+// Repo nur die zuständigen Tests rot macht. Die Zahl in der ersten Zeile jeder Liste prüfen Proben hier für
+// beide Ordner, auch für `store-importers`. Der letzte Block prüft die Zonen, mit denen fallow dasselbe im Lauf von scripts/quality/quality.mjs meldet.
 import { existsSync } from 'node:fs'
 import { beforeAll, describe, expect, it } from 'vitest'
 import {
@@ -15,9 +18,10 @@ import {
 } from '../../scripts/lib/app-frame.mjs'
 import { boundaryViolations, probe } from './proben'
 import {
+  NEUTRAL_INTO_AREA,
   brokenEntries,
-  commonIntoArea,
   frameIntoUnlisted,
+  neutralIntoArea,
   readClasses,
   readImports,
   type Imports
@@ -34,9 +38,8 @@ const renderer = (path: string) => `src/renderer/src/${path}`
 const view = renderer('stores/view.ts')
 const busy = renderer('composables/use-busy.ts')
 const sessions = renderer('stores/sessions.ts')
-/** Die echten Importe, eine Datei importiert zusätzlich `to`. */
-const withImport = (from: string, to: string): Imports =>
-  new Map([...imports, [from, [...(imports.get(from) ?? []), to]]])
+/** Nur dieser eine Import, unabhängig vom Stand des Repos. */
+const onlyImport = (from: string, to: string): Imports => new Map([[from, [to]]])
 
 describe('Liste für Rahmen und gemeinsam (oberflaechen-architektur/16)', () => {
   it('nennt nur Stores, Composables und Dialoge, die es gibt, jede Datei einmal', () => {
@@ -47,8 +50,13 @@ describe('Liste für Rahmen und gemeinsam (oberflaechen-architektur/16)', () => 
     expect(classes.neutralShared.filter((entry) => !existsSync(entry))).toEqual([])
   })
 
-  it('lässt keine gemeinsame Datei einen Bereich importieren', () => {
-    expect(commonIntoArea(classes, imports)).toEqual([])
+  it('lässt keine gemeinsame oder andere neutrale Datei der Oberfläche einen Bereich importieren', () => {
+    expect(neutralIntoArea(classes, imports)).toEqual([])
+  })
+
+  it('nimmt davon nur Dateien aus, die wirklich einen Bereich importieren', () => {
+    const needed = new Set(neutralIntoArea(classes, imports, new Set()).map((entry) => entry.split(' → ')[0]))
+    expect([...NEUTRAL_INTO_AREA].filter((file) => !needed.has(file))).toEqual([])
   })
 
   it('lässt den Rahmen nur gelistete Stores und Composables importieren oder was auf der Ausgangsliste steht', () => {
@@ -75,7 +83,7 @@ describe('Die Prüfung der Liste erkennt', () => {
     const missing = renderer('stores/gibt-es-nicht.ts')
     const outside = renderer('frame/layout.ts')
     const broken = { frame: [view, missing, outside], common: [view] }
-    expect(brokenEntries(broken, new Set(imports.keys()))).toEqual([missing, outside, view])
+    expect(brokenEntries(broken, new Set([view, outside]))).toEqual([missing, outside, view])
   })
 
   it.each([
@@ -91,10 +99,34 @@ describe('Die Prüfung der Liste erkennt', () => {
     ['ein Fachmodul der Konten aus shared', 'src/shared/accounts/instance.ts'],
     ['den Vertrag eines Bereichs aus shared', 'src/shared/contract/workflow-runs.ts']
   ])('eine gemeinsame Datei, die %s eines Bereichs importiert', (_name, target) => {
-    expect(commonIntoArea(classes, withImport(busy, target))).toEqual([`${busy} → ${target}`])
+    expect(neutralIntoArea(classes, onlyImport(busy, target))).toEqual([`${busy} → ${target}`])
   })
 
-  it('eine gemeinsame Datei darf Rahmen, Gemeinsames und Module für alle importieren', () => {
+  it.each(['util/umweg.ts', 'menus/umweg.ts', 'errors/umweg.ts', 'app/umweg.ts', 'plugins/leaving.ts'])(
+    'einen Umweg über eine neutrale Datei in einen Bereich: %s',
+    (path) => {
+      const status = renderer('sessions/status.ts')
+      const found = neutralIntoArea(classes, onlyImport(renderer(path), status))
+      expect(found).toEqual([`${renderer(path)} → ${status}`])
+    }
+  )
+
+  // Die erste Fachdatei der Listen; ist die letzte umgezogen, entfällt der Fall.
+  it.each(areaFilesOf(lists).slice(0, 1))(
+    'eine neutrale Datei, die eine Fachdatei des Rahmens importiert: %s',
+    (areaFile) => {
+      const from = renderer('util/umweg.ts')
+      expect(neutralIntoArea(classes, onlyImport(from, areaFile))).toEqual([`${from} → ${areaFile}`])
+    }
+  )
+
+  it('nur die benannten Ausnahmen dürfen einen Bereich importieren', () => {
+    for (const file of [renderer('main.ts'), renderer('plugins/index.ts')])
+      expect(neutralIntoArea(classes, onlyImport(file, sessions))).toEqual([])
+    expect(NEUTRAL_INTO_AREA.size).toBe(2)
+  })
+
+  it('eine neutrale Datei darf Rahmen, Gemeinsames und Module für alle importieren', () => {
     const free = [
       view,
       renderer('util/latest.ts'),
@@ -104,7 +136,8 @@ describe('Die Prüfung der Liste erkennt', () => {
       'src/shared/plugins/define.ts',
       'src/shared/contract/index.ts'
     ]
-    for (const target of free) expect(commonIntoArea(classes, withImport(busy, target))).toEqual([])
+    for (const from of [busy, renderer('util/umweg.ts')])
+      for (const target of free) expect(neutralIntoArea(classes, onlyImport(from, target))).toEqual([])
   })
 
   it.each([
@@ -118,8 +151,8 @@ describe('Die Prüfung der Liste erkennt', () => {
     'composables/use-tab-names.ts'
   ])('einen neuen Import aus dem Rahmen in einen Store ohne Klasse: %s', (path) => {
     const unlisted = renderer('stores/inbox.ts')
-    const found = frameIntoUnlisted(classes, withImport(renderer(path), unlisted))
-    expect(found.filter((entry) => !allowed.includes(entry))).toEqual([`${renderer(path)} → ${unlisted}`])
+    const found = frameIntoUnlisted(classes, onlyImport(renderer(path), unlisted))
+    expect(found).toEqual([`${renderer(path)} → ${unlisted}`])
   })
 })
 
@@ -156,10 +189,15 @@ describe('Der Vergleich mit den Ausgangslisten', () => {
   })
 
   it('meldet an den echten Listen einen gelösten Import und einen neuen', () => {
-    const now = frameIntoUnlisted(classes, imports)
-    const [solved] = now
-    const { added, orphaned } = judgeFrameImports([...now.slice(1), costs], lists)
-    expect({ added, orphaned: orphaned.map(({ line }) => line) }).toEqual({ added: [costs], orphaned: [solved] })
+    // Die Listen als Fund, nicht die Importe: Ein neuer Import im Repo macht nur die Tests oben rot.
+    const [solved, ...rest] = allowed.filter((line) => line.includes(' → '))
+    const fresh = `${renderer('components/frame/Probe.vue')} → ${renderer('components/costs/CostsPage.vue')}`
+    const { exit, added, orphaned } = judgeFrameImports([...rest, fresh], lists)
+    expect({ exit, added, orphaned: orphaned.map(({ line }) => line) }).toEqual({
+      exit: 1,
+      added: [fresh],
+      orphaned: [solved]
+    })
   })
 })
 
