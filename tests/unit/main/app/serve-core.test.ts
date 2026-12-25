@@ -10,7 +10,7 @@ import type { AgentDoorListener } from '@src/main/ports/agent-api-door'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
 import { fakeAppTray } from '@tests/fakes/app-tray'
 import { deferred } from '@tests/support/deferred'
-import { fakeShell, parts, run, settle, started, useComposeFolder } from './compose-fakes'
+import { fakeShell, host, parts, run, settle, started, useComposeFolder } from './compose-fakes'
 import { join } from 'node:path'
 import { writeFileSync } from 'node:fs'
 
@@ -18,14 +18,18 @@ useComposeFolder()
 
 function channel() {
   const events: unknown[] = []
-  const on = { line: (_line: string): void => {}, end: (): void => {}, signal: (): void => {} }
+  const on = {
+    line: (_line: string): void => {},
+    end: (): void => {},
+    signal: (_signal: 'stop' | 'hangup'): void => {}
+  }
   return {
     events,
     on,
     port: {
       onLine: (listener: (line: string) => void) => void (on.line = listener),
       onEnd: (listener: () => void) => void (on.end = listener),
-      onSignal: (listener: () => void) => void (on.signal = listener),
+      onSignal: (listener: (signal: 'stop' | 'hangup') => void) => void (on.signal = listener),
       say: (line: string) => void events.push(readCoreEvent(line))
     }
   }
@@ -69,8 +73,8 @@ describe('Kern ohne Fenster', () => {
   it('ist erst bereit, wenn die Tür offen ist, und beendet sich nicht vorher', async () => {
     const opening = deferred<AgentDoorListener>()
     const close = vi.fn()
-    const host = { address: 'spät', open: () => opening.promise }
-    const { events, on, spy } = serve({ agentDoorHost: () => host })
+    const late = { address: 'spät', open: () => opening.promise }
+    const { events, on, spy } = serve({ agentDoorHost: () => late })
     await settle()
     expect(events).toEqual([])
     on.line('stop')
@@ -94,6 +98,116 @@ describe('Kern ohne Fenster', () => {
     expect(spy.exit).not.toHaveBeenCalled()
     expect(door.isOpen()).toBe(false)
     expect(registered().ipc).toBe(0)
+  })
+
+  it('meldet sich für Signale erst an, wenn die Hülle bereit ist', async () => {
+    const opening = deferred<void>()
+    const cli = channel()
+    const onSignal = vi.spyOn(cli.port, 'onSignal')
+    const app = serveCore(parts(), fakeShell({ ready: opening.promise }).shell, cli.port)
+    await settle()
+    expect(onSignal).not.toHaveBeenCalled()
+    opening.resolve()
+    await settle()
+    expect(onSignal).toHaveBeenCalledOnce()
+    app.dispose()
+  })
+
+  it('beendet Electron ihn, während die Tür noch öffnet, wartet er auf sie und räumt sie weg', async () => {
+    const opening = deferred<AgentDoorListener>()
+    const close = vi.fn()
+    const { emit, spy } = serve({ agentDoorHost: () => ({ address: 'spät', open: () => opening.promise }) })
+    const event = { preventDefault: vi.fn() }
+    emit('before-quit', event)
+    expect(event.preventDefault).toHaveBeenCalledOnce()
+    await settle()
+    await settle()
+    expect(spy.quit).not.toHaveBeenCalled()
+    opening.resolve({ address: 'spät', dispose: close })
+    await settle()
+    expect(spy.quit).toHaveBeenCalledOnce()
+    expect(close).toHaveBeenCalledOnce()
+  })
+
+  it('beendet Electron ihn und nichts läuft, lässt er es durch: Sonst bräche unter macOS das Abmelden ab', async () => {
+    const { emit, app } = serve()
+    await settle()
+    const event = { preventDefault: vi.fn() }
+    emit('before-quit', event)
+    expect(event.preventDefault).not.toHaveBeenCalled()
+    app.dispose()
+  })
+
+  describe('mit laufender Arbeit', () => {
+    /** Eine offene Umgebung hält den Kern; ihr Fenster ist zu sehen oder nicht. */
+    async function working(visible: boolean) {
+      const given = parts()
+      const page = { kind: 'window', id: 'seite', pageId: 1, isClosed: () => true, isCrashed: () => false }
+      const environment = { page, environment: { path: run.folder, name: 'Projekt' } }
+      const core = serve({
+        ...given,
+        windows: (windowParts) => {
+          const windows = given.windows(windowParts)
+          const registry = { ...windows.registry, environmentPages: () => [environment] }
+          return { ...windows, registry } as unknown as typeof windows
+        }
+      })
+      started.visible = visible
+      await settle()
+      core.events.length = 0
+      return { ...core, dialog: given.system.dialog }
+    }
+
+    it.each(['before-quit', 'query-session-end'] as const)(
+      'hält er ein fremdes Beenden an, jedes Mal, und öffnet keinen Dialog (%s)',
+      async (name) => {
+        const { app, emit, events, spy, dialog } = await working(false)
+        for (const times of [1, 2]) {
+          const event = { preventDefault: vi.fn() }
+          emit(name, event)
+          expect(event.preventDefault).toHaveBeenCalledOnce()
+          await settle()
+          expect(events).toEqual(Array(times).fill({ event: 'busy' }))
+        }
+        expect(spy.quit).not.toHaveBeenCalled()
+        expect(dialog.message).not.toHaveBeenCalled()
+        app.dispose()
+      }
+    )
+
+    it('meldet er auf jedes Signal busy und läuft weiter', async () => {
+      const { app, on, events, spy } = await working(false)
+      on.signal('stop')
+      on.signal('stop')
+      expect(events).toEqual([{ event: 'busy' }, { event: 'busy' }])
+      expect(spy.quit).not.toHaveBeenCalled()
+      app.dispose()
+    })
+
+    it('bleibt alles beim Alten, wenn ein Fenster zu sehen ist: Der Ablauf fragt', async () => {
+      const { app, emit, events } = await working(true)
+      const event = { preventDefault: vi.fn() }
+      emit('before-quit', event)
+      expect(event.preventDefault).toHaveBeenCalledOnce()
+      await settle()
+      expect(events).toEqual([])
+      app.dispose()
+    })
+  })
+
+  it('gibt allen Teilen Dialoge, die ohne sichtbares Fenster nicht aufgehen', async () => {
+    const given = parts()
+    const { app } = serve(given)
+    await settle()
+    const dialog = host.windowParts[0]?.dialog
+    const question = { kind: 'question' as const, message: '?', buttons: ['Ja', 'Nein'], cancelId: 1 }
+    started.visible = false
+    expect(await dialog?.message(null, question)).toBe(1)
+    expect(given.system.dialog.message).not.toHaveBeenCalled()
+    started.visible = true
+    expect(await dialog?.message(null, question)).toBe(0)
+    expect(given.system.dialog.message).toHaveBeenCalledOnce()
+    app.dispose()
   })
 
   it('bleibt die Tür zu, nennt er den Grund und endet', async () => {

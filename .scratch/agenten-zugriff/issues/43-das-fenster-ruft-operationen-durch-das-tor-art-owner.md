@@ -28,5 +28,9 @@ Stand nach Pull Request #351: `src/shared/agent-api/caller.ts` kennt `minimap-ag
   - Prüfung: review · Messung im Test, Wert im Kommentar des Tickets · manual
 - [ ] Eine Operation mit `callers: 'own-runs'` (nach Pull Request #351 die 13 `interactions.*`) ruft `owner` nicht: Das Tor antwortet `no-access`, und `gate.available` nennt sie ihm nicht (E145).
   - Prüfung: critical · Test: `owner` ruft `interactions.create` und fragt die Liste · manual
+- [ ] Das Fenster abonniert einen Strom des Katalogs über dasselbe Tor (`gate.subscribe`, 38) und bekommt Momentaufnahme und Änderungen in Folge; endet die Verbindung des Fensters, endet das Abonnement, und der Kern hält keinen Abonnenten mehr.
+  - Prüfung: standard · Test mit einem Strom aus `tests/fakes/`: Zahl der Abonnenten ist nach dem Schließen und nach dem Neuladen des Fensters 0 · manual
 
 ## Comments
+
+- 2026-12-25 (Entscheidung des Art-Directors): Zum Umfang gehört auch der Weg eines Stroms über das Fenster (38, „What to build“): Es abonniert über dasselbe Tor (`gate.subscribe`), und mit der Verbindung des Fensters endet das Abonnement.

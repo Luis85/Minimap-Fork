@@ -34,3 +34,6 @@ Einträge (2): `pullRequests.change`, `pullRequests.workflows`. Einordnung je Ei
   - Prüfung: review · Liste der Operationen im Diff · manual
 
 ## Comments
+
+- 2026-12-25 (ABGLEICH-4): Nach E264 setzt und entfernt das Label `fastlane` an einem Pull Request nur der Mensch. `sync`, `push`, `publish` und `remote` ändern es darum nicht im Auftrag eines Agenten: Keine nimmt es als Eingabe. `pull-requests.set-fastlane` und die Art `fastlane` von `pullRequests.change` stehen nicht in diesem Ticket (siehe 19).
+- 2026-12-25 (ABGLEICH-4): Pull Request #333 hat außerdem `pull-requests.release-claim` gebracht (gibt den gezeigten Anspruch eines Rechners auf GitHub frei, auch einen fremden, workflows/85). Der Eintrag schreibt auf GitHub; 14 nennt ihn, trägt aber nur Lesendes. Vor dem Bau einordnen.

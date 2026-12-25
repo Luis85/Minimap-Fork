@@ -32,6 +32,7 @@ Seit studio-ecs/33 und 35 stehen alle sechs Operationen im gemeinsamen Katalog (
 - **`ecs.edit` ist im Katalog eine andere Operation als `ecs_edit` am Server `studio`:** Sie speichert den Mindestabstand der Kopie als neue Revision im Produktmodell, über denselben Schreibweg wie das Studio. `expected` stammt aus `ecs.inspect` (`null`, solange es kein Modell gibt). Ein wiederholter oder veralteter Auftrag endet mit `revision-changed`, ein schon gespeicherter Wert mit `changed: false`. Beide schreiben nichts. Aktiviert wird nie.
 - `ecs.replay` nimmt in `record` die Studio-Prüfspur als JSON-Text. Fällt die Entscheidung heute anders aus, ist der Grund `record-mismatch`.
 - Das Modell liefert das Design-Studio als Beitrag `ecsModel` (Port [`EcsModel`](../../src/main/ports/ecs-model.ts)). Ist es aus, antworten Lesen und Ändern des Modells `unavailable`.
+- **Ist das Design-Studio aus, bleiben alle sechs Operationen in der Liste:** `ecs.list`, `ecs.simulate`, `ecs.explain` und `ecs.replay` rechnen weiter, `ecs.inspect` zeigt weiter die öffentlichen Definitionen. Das weicht von den Operationen ab, die eine Kern-Erweiterung selbst beiträgt: Sie fehlen dann in der Liste, und ein Aufruf bekommt `extension-off` ([ADR 0047](../adr/0047-ein-server-minimap-fuer-agenten-api-und-interaktionen.md)). `ecs.*` steht im Katalog des Kerns, ohne Zuordnung zum Studio. Ob es bei der Abweichung bleibt, ist offen ([erweiterungen/83](../../.scratch/erweiterungen/issues/83-design-studio-report-result-als-operation-werkzeug-im-prozes.md)).
 - Eine weitere Operation des Fachs folgt [Neue Operation der Agenten-API](neue-operation-der-agenten-api.md).
 
 ### Über CLI und MCP
@@ -45,7 +46,19 @@ minimap ecs simulate --top 95 --second null --keyed=true
 minimap ecs explain '{"top":95,"second":64,"keyed":true}'
 ```
 
-Statt der Flags nimmt jeder Befehl die ganze Eingabe als ein JSON-Objekt nach dem Verb. Es ist nur eine andere Schreibweise: dieselben Felder, dieselbe Wirkung, dieselben Rechte und Exitcodes. Flags für Felder und JSON zugleich sind `invalid-input`. Bei nur einem Treffer ist `second` ausdrücklich `null`. Sonst darf `second` höchstens so groß wie `top` sein; die Hilfe nennt diese Grenze nicht. Keine Geheimnisse in Kommandozeilen übergeben.
+Die Anführungszeichen gelten so für POSIX-Shells, ebenso die Beispiele der Hilfe. Unter Windows geben `cmd.exe` und Windows PowerShell 5.1 die `"` im JSON sonst nicht weiter, der Aufruf endet mit `invalid-input` oder, bei der ganzen Eingabe als JSON in `cmd.exe`, mit `unknown-operation`. Dort steht im JSON `\"` statt `"`, in `cmd.exe` außen dazu `"` statt `'`:
+
+```bat
+minimap ecs edit --expected "{\"revision\":3,\"version\":\"VERSION\"}" --gap 32 --json
+```
+
+```powershell
+minimap ecs edit --expected '{\"revision\":3,\"version\":\"VERSION\"}' --gap 32 --json
+```
+
+Ein `\"`, das schon im JSON steht, etwa im Entwurf in `source`, wird zu `\\\"`. PowerShell ab 7.3 nimmt die Schreibweise der POSIX-Shells. Diese Formen folgen aus den Regeln, nach denen Windows Argumente zerlegt; auf Windows ausgeführt sind sie nicht.
+
+Statt der Flags nimmt jeder Befehl die ganze Eingabe als ein JSON-Objekt nach dem Verb. Es ist nur eine andere Schreibweise: dieselben Felder, dieselbe Wirkung, dieselben Rechte und Exitcodes. Flags für Felder und JSON zugleich sind `invalid-input`. Bei nur einem Treffer ist `second` ausdrücklich `null`. Sonst darf `second` höchstens so groß wie `top` sein. Beide Punktzahlen haben höchstens eine Nachkommastelle: `95.5` geht, `95.55` ist `invalid-input`. Beide Regeln stehen in der Beschreibung von `simulate` und `explain`, nicht im Schema. Keine Geheimnisse in Kommandozeilen übergeben.
 
 Mit `--json` steht die Hülle `{ apiVersion, ok, result | reason }` auf stdout, auch bei einem Grund. Der Exitcode folgt der Klasse des Grundes: Eingabe 2, Zugriff 3, App 5, Konflikt 6, sonst 1. Ohne `--json` steht der Wert auf stdout, ein Grund als Wort auf stderr; bei `invalid-input` dahinter Felder, die nicht passen, soweit das Programm sie zuordnen kann. Lässt sich ein Flag nicht lesen, steht nur das erste da; bei fremden oder doppelten Flags, kaputtem JSON und einer Ablehnung durch die App steht keines. Form, Grenzen und ein Beispiel je Befehl zeigt `minimap ecs <verb> --help`. Fehlt der Zugriff, kommt sofort `access-pending`; das Programm wartet auf kein Fenster.
 
@@ -68,6 +81,6 @@ npx vitest run tests/unit/main/agent-api/ecs tests/unit/main/app/face-parity.tes
 
 Die [Tests am Einstieg](../../tests/unit/main/app/entry.test.ts) halten fest, dass auch das Programm der App das Tor fragt. Die [Tests am Tor](../../tests/unit/main/agent-api/ecs/ecs-handlers.test.ts) vergleichen Katalog und Handler (zur Laufzeit und beim Übersetzen), rufen eine unbekannte Operation, laufen ohne offenes Fenster und wiederholen einen Auftrag nacheinander und gleichzeitig.
 
-Die [Parität der Zugänge](../../tests/unit/main/app/face-parity.test.ts) ruft jede Operation des Katalogs über alle vier Zugänge, mit echten Tokens und offenen MCP-Verbindungen: zwei Clients mit verschiedenen Rechten, Widerruf zwischen Abfrage und Aktion (`no-caller`, bei beendeter Session `access-revoked`, nichts geschrieben), Gründe im JSON-Modus.
+Die [Parität der Zugänge](../../tests/unit/main/app/face-parity.test.ts) ruft jede Operation des Kerns über alle vier Zugänge, mit echten Tokens und offenen MCP-Verbindungen: zwei Clients mit verschiedenen Rechten, Widerruf zwischen Abfrage und Aktion (`no-caller`, bei beendeter Session `access-revoked`, nichts geschrieben), Gründe im JSON-Modus. Die Operationen der Interaktionsseiten prüft ihre Erweiterung ebenso unter `tests/unit/main/ipc/plugins/interactions/`.
 
 Grenzen: Die CLI läuft im Test im selben Prozess über eine Tür im Speicher. Das gebaute Programm ist unter Linux nur ohne laufende App probiert (`app-not-running`, `invalid-input`). Der Katalog kennt noch keine Abos; dass ein Widerruf sie beendet, gehört zu agenten-zugriff/38 und 42.

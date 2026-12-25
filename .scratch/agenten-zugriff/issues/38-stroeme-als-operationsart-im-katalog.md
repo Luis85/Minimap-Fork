@@ -30,3 +30,6 @@ Baut auf Pull Request #351 auf: Operationen aus Kern-Erweiterungen (agenten-zugr
   - Prüfung: standard · Test des CLI-Gesichts; `tools/list` am Endpunkt und über stdio enthält keinen Strom, die Hilfe der CLI nennt ihn · manual
 
 ## Comments
+
+- 2026-12-25 (Entscheidung des Art-Directors): Den Weg eines Stroms über das Fenster, den „What to build“ nennt, baut 43; ein Kriterium hier gibt es dafür nicht.
+- 2026-12-25 (Entscheidung des Art-Directors, der Nutzer kann widersprechen): Schaltet der Nutzer „Seite mitsenden“ aus, endet jeder laufende Strom mit Inhalt der Seite sofort mit einem geschlossenen Grund, wie beim Ende einer Erteilung. Heute prüft das Tor die Einstellung nur beim Abonnieren, und kein Strom trägt Inhalt der Seite. Das Ticket, das den ersten solchen Strom baut, bekommt dafür ein Kriterium; ein Ticket gibt es noch nicht, die Spec [Agenten-API](../specs/agenten-api.md) nennt `view.watch` als späteren Fall.
