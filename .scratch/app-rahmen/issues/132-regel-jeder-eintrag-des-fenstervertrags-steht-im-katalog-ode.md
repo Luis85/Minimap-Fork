@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** 127, 131, design-studio/39, design-studio/40, erweiterungen/55, mcp-server/17, systemmonitor/14, app-whiteboards/09, workflow-board/68, workflow-board/87, workflow-board/91, git/21, dateien/94, agent-inbox/65, kosten/25, always-on-agents/34, sessions/91, native-agent-sessions/112
+**Blocked by:** 127, 131, design-studio/39, design-studio/40, erweiterungen/55, mcp-server/17, systemmonitor/14, app-whiteboards/09, whiteboards/13, workflow-board/68, workflow-board/87, workflow-board/91, git/21, dateien/94, agent-inbox/65, kosten/25, always-on-agents/34, sessions/91, native-agent-sessions/112
 
 **Status:** ready-for-agent
 

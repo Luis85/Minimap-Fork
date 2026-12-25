@@ -14,6 +14,8 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Einträge (1): `whiteboards.save`. Einordnung je Eintrag: [Tabelle](../../architecture/research/einordnung/c-whiteboards.md), Gruppe WH-2. Dieselben `.canvas`-Dateien erreicht auch `canvas.save` im Bereich Studio; beide schreiben über den Port `environment-files` gegen den gelesenen Stand.
 
+Seit Pull Request #79 nimmt das Ziel `file` auch `base`, die Zeichnung, die der Aufrufer zuletzt las oder schrieb. Kriterium 5 und 6 beschreiben das Speichern ohne `base`; was mit `base` gilt, sagt das letzte Kriterium. Auch dann schreibt der Kern nur gegen den Stand, den er zum Zusammenführen gelesen hat. Dass `control` für `version: null` genügt, folgt aus A11; E116 regelt wörtlich das Feld `confirmed: true` (W1 der Einordnung).
+
 ## Abnahmekriterien
 
 - [ ] Jeder Eintrag der Gruppe ist eine Operation des Katalogs mit Wirkung, Stufe und Antwortform aus der Tabelle, oder er fällt auf die dort genannte Operation. Die Route des Fensters ruft denselben Handler durch das Tor; die CLI liefert gegen einen Kern ohne Fenster dasselbe Ergebnis.
@@ -30,5 +32,7 @@ Einträge (1): `whiteboards.save`. Einordnung je Eintrag: [Tabelle](../../archit
   - Prüfung: critical · Test mit und ohne `version: null` · manual
 - [ ] Neue Dateien legt der Kern am Speicherort aus `ENVIRONMENT.md` an (Feld `whiteboards`); der Aufrufer nennt dafür nie einen Pfad, und ein Ziel außerhalb der Umgebung antwortet mit `outside`.
   - Prüfung: critical · Test mit eigenem Speicherort und mit einem Pfad nach außen · manual
+- [ ] Mit `base` führt `whiteboards.save` Grundlage, Zeichnung und Datei zusammen, statt einen anderen Stand abzuweisen, und antwortet mit dem gemeinsamen Stand (`merged`). `changed` heißt dann: Konflikt am selben Feld, Datei gelöscht oder unlesbar, oder sie ändert sich ununterbrochen; `newer-version`, `too-large` und ein Lesefehler (`failed`) bleiben eigene Gründe. Mit `version: null` entscheidet es Strittiges für die eigene Zeichnung; gelingt das Zusammenführen nicht (`changed`), schreibt es die ganze Zeichnung wie ohne `base` und legt eine gelöschte Datei samt Ordner wieder an.
+  - Prüfung: critical · Test: Eine fremde Änderung an einem anderen Eintrag bleibt erhalten; Test je Grund; Test von `version: null` mit Konflikt und mit gelöschter, unlesbarer und ununterbrochen geänderter Datei · manual
 
 ## Comments
