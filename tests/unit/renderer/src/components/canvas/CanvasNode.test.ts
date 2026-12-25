@@ -76,6 +76,7 @@ function open({ node = {}, context = {}, selected = false, width = 200, height =
     html: () => undefined,
     file: () => undefined,
     resolved: () => undefined,
+    projectFiles: () => undefined,
     image: () => undefined,
     openFile: vi.fn(),
     editable: () => true,
@@ -211,6 +212,21 @@ describe('CanvasNode', () => {
       expect(missing.wrapper.get('.card strong').text()).toBe('plan.md')
       expect(missing.wrapper.get('.card span').text()).toBe('Diese Datei gibt es nicht (mehr).')
       missing.wrapper.unmount()
+    })
+
+    it('nennt eine verschobene Datei mit ihrem neuen Pfad und öffnet sie dort', async () => {
+      const moved = open({
+        node: file,
+        context: {
+          file: () => ({ kind: 'unavailable', reason: 'missing' }),
+          resolved: (path) => path,
+          projectFiles: () => ['README.md', 'archiv/plan.md']
+        }
+      })
+      expect(moved.wrapper.findAll('.card span').map((one) => one.text())).toEqual(['Verschoben', 'archiv/plan.md'])
+      await moved.wrapper.get('.card').trigger('click')
+      expect(moved.ctx.openFile).toHaveBeenCalledExactlyOnceWith('archiv/plan.md')
+      moved.wrapper.unmount()
     })
 
     it('öffnet die Datei mit dem Ziel aus dem Hauptprozess, und nur wenn es das gibt', async () => {

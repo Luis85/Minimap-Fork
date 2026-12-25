@@ -5,7 +5,7 @@ import { provideCanvasContext, type CanvasContext } from './use-canvas-context'
 import type { createCanvasDocument } from './use-canvas-document'
 import { useCanvasText } from './use-canvas-text'
 
-type Lookup = Pick<CanvasContext, 'html' | 'file' | 'resolved' | 'image'>
+type Lookup = Pick<CanvasContext, 'html' | 'file' | 'resolved' | 'projectFiles' | 'image'>
 
 interface ViewContextDeps {
   canvas: ReturnType<typeof createCanvasDocument>

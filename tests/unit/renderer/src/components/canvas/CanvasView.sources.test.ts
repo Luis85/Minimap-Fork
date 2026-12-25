@@ -4,6 +4,7 @@ import { mountWithApp } from '@tests/unit/mount'
 import { entryPath } from '@src/shared/brands'
 import type { CanvasSaveResult } from '@src/shared/canvas/model'
 import type { Ticket } from '@src/shared/workflow/model'
+import type { CanvasFilePreview } from '@src/shared/contract/canvas'
 import CanvasView from '@src/renderer/src/components/canvas/CanvasView.vue'
 import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 import { HASH, SAVE_DELAY_MS, open, useCanvasView, written } from './CanvasView.testutil'
@@ -112,6 +113,60 @@ describe('Quellen auf einem Board der Bibliothek', () => {
     const text = (api.whiteboardLibrary.save.mock.calls.at(-1) as unknown as [{ text: string }])[0].text
     expect((JSON.parse(text) as { nodes: { id: string }[] }).nodes.map((one) => one.id)).toEqual(['f'])
     expect(api.explorer.delete).not.toHaveBeenCalled()
+  })
+})
+
+describe('Verschobene Dateien', () => {
+  const missing = (path: string): Record<string, CanvasFilePreview> => ({
+    [path]: { path: entryPath(path), preview: { kind: 'unavailable', reason: 'missing' } }
+  })
+  const files = (api: Awaited<ReturnType<typeof openBoard>>['api'], now: Record<string, CanvasFilePreview>) =>
+    api.emit('whiteboardLibrary.files', { scope: 'personal', path: 'plan.canvas', files: now })
+  const shown = (wrapper: Awaited<ReturnType<typeof openBoard>>['wrapper']) =>
+    (wrapper.vm as unknown as { lookup: { projectFiles(): readonly string[] | undefined } }).lookup.projectFiles()
+
+  it('fragt den Dateiindex einmal für alle fehlenden Karten, erst wenn eine fehlt, und schreibt nichts', async () => {
+    vi.useFakeTimers()
+    const { wrapper, api } = await openBoard()
+    api.search.markdownSuggestions.mockResolvedValue({
+      documents: [{ path: 'archiv/a.md', headings: [] }],
+      files: ['neu/b.png'],
+      truncated: false
+    })
+    files(api, {
+      'docs/da.md': { path: entryPath('docs/da.md'), preview: { kind: 'text', text: 'x', truncated: false, hash: 'h' } }
+    })
+    files(api, missing('src/index.ts'))
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(api.search.markdownSuggestions).not.toHaveBeenCalled()
+
+    files(api, missing('docs/a.md'))
+    files(api, missing('bilder/b.png'))
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(api.search.markdownSuggestions).toHaveBeenCalledOnce()
+    expect(shown(wrapper)).toEqual(['archiv/a.md', 'neu/b.png'])
+
+    // Dieselben fehlenden Dateien noch einmal: keine neue Suche.
+    files(api, missing('docs/a.md'))
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(api.search.markdownSuggestions).toHaveBeenCalledOnce()
+    files(api, missing('docs/c.md'))
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(api.search.markdownSuggestions).toHaveBeenCalledTimes(2)
+    expect(api.whiteboardLibrary.save).not.toHaveBeenCalled()
+  })
+
+  it('eine gekürzte Liste oder eine gescheiterte Suche beweist keinen neuen Ort', async () => {
+    vi.useFakeTimers()
+    const { wrapper, api } = await openBoard()
+    api.search.markdownSuggestions.mockResolvedValueOnce({ documents: [], files: ['neu/b.png'], truncated: true })
+    files(api, missing('bilder/b.png'))
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(shown(wrapper)).toBeUndefined()
+    api.search.markdownSuggestions.mockRejectedValueOnce(new Error('weg'))
+    files(api, missing('docs/a.md'))
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(shown(wrapper)).toBeUndefined()
   })
 })
 

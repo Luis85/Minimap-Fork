@@ -8,6 +8,7 @@ import { markdownSources } from '../canvas/sources'
 import { createWatchReporter } from '../canvas/watch-files'
 import type { RenderJob } from '../preview/render-job'
 import { createRenderer } from '../preview/renderer'
+import { useCanvasProjectFiles } from './use-canvas-project-files'
 import { currentLanguage } from './use-i18n'
 
 /** So lange wartet die Meldung der sichtbaren Dateien nach einer Änderung von Ausschnitt oder Dokument. */
@@ -32,6 +33,7 @@ export function useCanvasContent({ watchFiles, doc, nodes, view }: CanvasContent
   // --- Dateiknoten ---
   const files = shallowRef<Record<string, CanvasFilePreview>>({})
   const image = (path: string) => imageOf(files.value, path)
+  const projectFiles = useCanvasProjectFiles(files)
 
   /** Die Pfade der Dateiknoten und Gruppenhintergründe im Ausschnitt samt Rand, wie sie im Knoten stehen. */
   function watchedPaths(): string[] {
@@ -99,6 +101,7 @@ export function useCanvasContent({ watchFiles, doc, nodes, view }: CanvasContent
     html: (key: string) => htmls.value[key],
     file: (path: string) => files.value[path]?.preview,
     resolved: (path: string) => files.value[path]?.path,
+    projectFiles: () => projectFiles.value,
     image
   }
 

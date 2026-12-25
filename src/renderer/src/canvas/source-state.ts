@@ -4,9 +4,10 @@
  * schreiben nie ins Dokument und starten nichts.
  */
 import type { SessionId } from '../../../shared/brands'
-import type { FilePreview } from '../../../shared/explorer'
+import { previewClassOf, type FilePreview } from '../../../shared/explorer'
 import { sessionByAnyId, type Session } from '../../../shared/session'
 import type { Ticket, WorkflowSnapshot } from '../../../shared/workflow/model'
+import { isMarkdownPath } from './node-view'
 
 export type SourceState<T> =
   | { kind: 'loading' }
@@ -34,7 +35,7 @@ function ticketPlace(path: string): { name: string; number?: string; feature?: s
 }
 
 /** Genau ein Treffer, sonst keiner. */
-const only = (tickets: Ticket[]): Ticket | undefined => (tickets.length === 1 ? tickets[0] : undefined)
+const only = <T>(found: T[]): T | undefined => (found.length === 1 ? found[0] : undefined)
 
 /**
  * Ein Ticket an anderem Ort, nur eindeutig: gleiches Feature mit gleicher Nummer (umbenannt, wie
@@ -72,6 +73,29 @@ export function ticketState(
   // Ohne lesbaren Backlog lässt sich nicht sagen, dass es fehlt; ohne Ordner gibt es keine Tickets.
   if (backlog.problem && backlog.problem !== 'missing') return DENIED
   return MISSING
+}
+
+const nameOf = (path: string): string => path.slice(path.lastIndexOf('/') + 1)
+
+/** Ob sich eine fehlende Datei an anderer Stelle suchen lässt: nur Markdown und Bilder. */
+export const isMovablePath = (path: string): boolean => isMarkdownPath(path) || previewClassOf(path).kind === 'image'
+
+/**
+ * Die Datei hinter einem gewöhnlichen Dateiknoten, als Pfad relativ zur Umgebung. Fehlt sie und heißt genau eine
+ * andere Datei des Projekts so, gilt sie als verschoben. `files` sind die Dateien des Projekts; ohne vollständige
+ * Liste (`undefined`) lässt sich das nicht sagen, dann fehlt sie.
+ */
+export function fileState(
+  path: string,
+  preview: FilePreview | undefined,
+  files: readonly string[] | undefined
+): SourceState<string> {
+  if (!preview) return LOADING
+  if (deniedFile(preview)) return DENIED
+  if (preview.kind !== 'unavailable') return { kind: 'found', value: path }
+  if (!files || !isMovablePath(path)) return MISSING
+  const moved = only(files.filter((one) => one !== path && nameOf(one) === nameOf(path)))
+  return moved === undefined ? MISSING : { kind: 'moved', value: moved }
 }
 
 /** Wie die Liste der Sessions eine ID kennt (`stores/sessions.ts`, `availability`). */
