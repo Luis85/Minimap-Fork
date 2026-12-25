@@ -75,6 +75,32 @@ Turn 3  init: … new_tool, slow_wait, swap_tools, view_show (extra_tool fehlt)
 
 **C6, Wiederholung mit `-32601` auf `server/discover`:** `list_changed` → 27 ms später `tools/list`; Turn 2 nennt und ruft `new_tool`.
 
+### Was ohne `--safe-mode` wirkt
+
+25. Dezember 2026, Claude Code 2.1.355, Windows 11. Skript: [`ohne-safe-mode.mjs`](ohne-safe-mode.mjs). Eigenes Zuhause und eigenes `CLAUDE_CONFIG_DIR` voller Marken, Wegwerf-Projekt mit denselben Arten in `.claude/`, als vertraut eingetragen. Die Argumente sind die Aufzeichnungen `lesen-server.json` und `voll-server.json` (`fixtures/cli-aufrufe/claude-chat/`). Ein Ersatz für die Messages-API auf `127.0.0.1` zeichnet jede Anfrage auf: kein Modell, keine Anmeldung, `~/.claude` unberührt. Je Lauf 14 Turns (Text, sieben Lesezugriffe, sechs Slash-Befehle), Ende mit Code 0.
+
+Abweichungen vom echten Start: `ANTHROPIC_BASE_URL` und ein ausgedachter Schlüssel, `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` und `DISABLE_AUTOUPDATER`. Der Messordner darf nicht im Scratchpad einer Session liegen: Von dort lädt Claude Code nie eine `CLAUDE.md`.
+
+| Lauf | Was von den Marken wirkt |
+| --- | --- |
+| S0 Kontrolle: nur `-p` mit stream-json | alles: `CLAUDE.md` (Nutzer, Projekt, lokal, Ober- und Unterordner), `rules/`, Gedächtnis, Befehle, Skills, Agenten, Plugin, Ausgabestil, Modell, Regeln `allow` und `deny`, 16 Hooks (4 Quellen × 4 Ereignisse), 4 fremde MCP-Server |
+| S1 Kontrolle mit `--safe-mode` | aus `settings.json` weiter: Regeln `allow` und `deny`, Modell, Name des Ausgabestils (sein Text nicht). Sonst nichts |
+| S2 Kontrolle mit `--setting-sources ''` | nur das Gedächtnis (`MEMORY.md`) |
+| S3 `lesen` und `voll`, wie heute | **nichts** |
+| S4 `lesen` und `voll` mit `--safe-mode` | nichts. Erste Anfrage ans Modell zeichengleich mit S3 (ohne IDs); im `init` fehlt nur der eingebaute Agent `statusline-setup` |
+| S5 `voll` ohne `--setting-sources ''` | `CLAUDE.md` (alle fünf), `rules/`, Ausgabestil, Modell, Regeln `deny`; Agenten und Plugin im `init`, aber ohne Werkzeug `Agent` und `Skill` nicht beim Modell |
+| S6 `voll` ohne `--setting-sources ''` und ohne `disableAllHooks` | wie S5, dazu alle 16 Hooks |
+| S7 `voll` ohne `--setting-sources ''` und ohne `--disable-slash-commands` | wie S5, dazu ersetzt die CLI `/befehl` und `/skill` durch den Inhalt der Datei |
+| S8 `voll` ohne `--strict-mcp-config`, ohne `disableAllHooks` oder ohne `--disable-slash-commands` (je einzeln) | nichts; ohne den letzten nennt `init` 44 eingebaute Befehle und 16 eingebaute Skills |
+| S9 `voll` ohne `autoMemoryEnabled: false` | das Gedächtnis |
+| S10 `lesen` ohne `--setting-sources ''`, auch ohne `disableAllHooks` | nichts: `--restricted` hält es ebenso fern |
+
+In S5 bis S7 startet kein fremder MCP-Server: `--strict-mcp-config` hält sie allein fern, `--setting-sources ''` ebenso (S2, S8).
+
+`AGENTS.md`: 2.1.355 nennt ein eingebautes Plugin `cc-plugin-agents-md`. Eine `AGENTS.md` kam in keinem Lauf ans Modell, auch nicht in der Kontrolle ohne `CLAUDE.md` im Projekt. Damit ist nicht belegt, welches Argument sie fernhielte, sobald die CLI sie liest.
+
+Verwaltete Richtlinien: nicht gemessen. Die Variable `CLAUDE_CODE_MANAGED_SETTINGS_PATH` steht im Programm, wirkte in zwei Versuchen (Ordner, Datei) aber nicht; Systemordner und Registrierung blieben unberührt. Laut `claude --help` gelten sie mit `--safe-mode` und mit `--restricted` weiter, die Hooks verwalteter Plugins mit `--safe-mode` auch.
+
 ### Datei für `--mcp-config` und `.mcp.json`
 
 `claude -p` ohne `--strict-mcp-config`; `.mcp.json` freigegeben mit `enableAllProjectMcpServers` in `--settings` dieses Aufrufs. Ohne `--strict-mcp-config` standen im `init` auch 21 MCP-Server des Nutzers; das gilt ebenso für den Terminal-Weg.
