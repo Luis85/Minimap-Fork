@@ -51,11 +51,14 @@ Die Probe ist festgelegt (Entscheidungen 10 und 37): das Terminal über Kachel, 
 | Feste Listen für Bereiche, Seiten und Feldinhalte im Rahmen | 3 (`CORE_RIBBON_AREAS`, `simplePages`/`PageKind`, `Content`) | 0 | Code |
 | Importe der reinen Module unter `frame/` in Fachbereiche | 8 in reine Module, 22 in Fachmodule aus `src/shared` (25.12.2026) | 0 | wie oben |
 | Beiträge nach Maß einer Funktion in der Host-API | 11 | 0 | `plugins/define.ts` |
+| Dateien außerhalb des Rahmens, die einen Store des Rahmens importieren (A17) | 299 Dateien mit 500 Importen (25.12.2026). Je Store: `environment` 80, `view` 79, `settings` 50, `dialogs` 47, `notices` 40, `plugin-slots` 32, `drawer` 23, `startup` 22, `view-panes` 21, `view-open` 17, `view-tabs` 16, `right-sidebar` 15, `drag` 12, `overlays` 11, `sidebar` 9, `leave-guards` 6, `document-focus` 5, `plugin-register` 4, `view-history` 4, `reading-positions` 2, `recent-items` 2, `start-report` 1, `user-extensions` 1, `workspace-library` 1. Ohne Importeur: `app-commands`, `extension-trust`, `layout-memory`, `page-filters`, `plugin-failures`, `project-start`, `sandbox`, `setup`, `user-extension-parts`, `user-extension-status`, `view-frame`, `workspace-switcher` | nur weniger; keine neue Datei ab Ende der Stufe 1 | `tests/lint/importeure-der-rahmen-stores.test.ts`; Listen `scripts/quality/app-frame/store-importers/` |
 | Dateien des Rahmens, die eine neue Seite ändert | 2 (`pages.ts`, `MainPages.vue`) | 0 | Rezept `ansicht-im-hauptbereich.md` |
 
 Die erste Zeile ist das Ergebnis, die übrigen sind Hilfsgrößen (Entscheidung 11).
 
 Zeilen mit dem 25.12.2026: gemessen auf `943adc28c` mit Ticket 17. Sie ersetzen die Werte vom 24.12.2026 (46 Komponenten, 21 von 41 Stores, 9 Importe aus `frame/`). Die 46 zählten drei Importe in andere Ordner des Rahmens mit, die 9 einen (`search/app-search`). Den Stand danach nennt die letzte Zeile von `npm run quality:static`.
+
+Die Zeile zu A17 ist gemessen auf `d1e1bb08a` mit Ticket 18 und nachgeführt für die Stores aus Entscheidung 79. `view` hat dort 79 statt der 142 aus der Nachzählung und der 115 aus A17: Die 142 zählten alle Dateien unter `src`, auch die des Rahmens; die 115 ließen nur `components/frame/` weg. Seitdem ist der Store geteilt (Ticket 02: `view`, `view-tabs`, `view-panes`, `view-open`, `view-frame`), und die Klassen aus A13 stehen fest. Heute importieren 115 Dateien `view`, davon 36 des Rahmens. `view` oder einen seiner Teile importieren außerhalb des Rahmens 98 Dateien, mit `view-history` 99.
 
 Ausgangswert der ersten Zeile (Entscheidung 38), nachgezählt am 24.12.2026 auf `d092cd228` durch Lesen der Quellen, ohne Versuch im Code:
 

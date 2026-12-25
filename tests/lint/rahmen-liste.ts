@@ -1,8 +1,9 @@
 /**
- * Die Klassen der Oberfläche (oberflaechen-architektur/16, 17, A13): liest die Liste
+ * Die Klassen der Oberfläche (oberflaechen-architektur/16 bis 18, A13, A17): liest die Liste
  * `scripts/quality/app-frame/classes.json` und die Importe unter `src/renderer/src/` und rechnet die Verstöße aus. Zonen
- * und Ausgangslisten kommen aus `scripts/lib/app-frame.mjs`, wie im Lauf von fallow. Geprüft in `rahmen-liste.test.ts`;
- * die Rechnung nimmt ihre Daten als Argument, damit der Test jeden Verstoß an einer Probe zeigen kann.
+ * und Ausgangslisten kommen aus `scripts/lib/app-frame.mjs`, wie im Lauf von fallow. Geprüft in `rahmen-liste.test.ts`
+ * und `importeure-der-rahmen-stores.test.ts`; die Rechnung nimmt ihre Daten als Argument, damit der Test jeden Verstoß an
+ * einer Probe zeigen kann.
  */
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path/posix'
@@ -100,4 +101,17 @@ export function frameIntoUnlisted(classes: Classes, imports: Imports): string[] 
       .filter((to) => zoneOf(to) === 'area' || (zone === 'frame' && zoneOf(to) === 'frame-area-files'))
       .map((to) => `${from} → ${to}`)
   })
+}
+
+/**
+ * Importe von außerhalb des Rahmens in einen Store der Klasse Rahmen, als `<von> → <store>` (oberflaechen-architektur/18,
+ * A17). Außerhalb ist jede Datei, die nicht zur Zone des Rahmens gehört: Bereiche samt den Renderer-Teilen der
+ * Erweiterungen und den Fachdateien im Ordner des Rahmens, Gemeinsames und der Host der Erweiterungen.
+ */
+export function frameStoreImporters(classes: Classes, imports: Imports): string[] {
+  const zoneOf = zonesFor(classes)
+  const stores = new Set(classes.frame.filter((file) => file.startsWith('src/renderer/src/stores/')))
+  return [...imports].flatMap(([from, targets]) =>
+    zoneOf(from) === 'frame' ? [] : targets.filter((to) => stores.has(to)).map((to) => `${from} → ${to}`)
+  )
 }
