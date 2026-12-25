@@ -8,6 +8,7 @@ import type { InboxThreadWriter } from './thread-writer'
 import type { PublicationRequest } from './publication'
 import { sameBranch, resolveInboxRoot, type RootDependencies, type InboxRoot } from './inbox-root'
 import { createInboxScanner, hasDeliveryRequests, type InboxScan } from './scan'
+import { messageEnvironments, needsEnvironment } from './message-environments'
 import { appendReceipt, previousCheckpoint, reconcile, saveCheckpoint, type PendingPublication } from './checkpoint'
 
 type PendingPublicationBase = Omit<PendingPublication, 'origin'>
@@ -81,6 +82,7 @@ export function createInboxCoordinator(parts: Parts) {
   const deliveries = parts.host.journal('delivery')
   const publications = parts.host.journal('publication')
   const checkpoints = parts.host.journal('checkpoint')
+  const environments = messageEnvironments(parts.host.journal('environment'))
 
   function election(root: InboxRoot) {
     const pending = leases.get(root.id)
@@ -278,6 +280,8 @@ export function createInboxCoordinator(parts: Parts) {
           const result = await parts.writer.publish(root.root, log, command, active, {
             witness,
             before: async ({ messageId: id, threadId, fingerprint }) => {
+              // Zuerst: Steht die Nachricht im Chat, steht auch fest, aus welchem Fenster sie kam.
+              if (needsEnvironment(command) && !(await environments.remember(root.root, id, context))) return false
               const event = await appendReceipt(
                 journal,
                 root,
@@ -340,6 +344,8 @@ export function createInboxCoordinator(parts: Parts) {
     scan,
     inspectCurrent: (root: InboxRoot) => inspect(root.root, undefined, root.checkout, root.id),
     publish,
+    /** Aus welcher Umgebung der Mensch dem mitgelieferten Agenten schrieb, je Nachricht. */
+    environmentsOf: (root: InboxRoot) => run(root.root, () => environments.read(root.root)),
     acknowledge,
     onCommand(receive: Handler) {
       handler = receive
