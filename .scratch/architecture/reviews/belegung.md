@@ -38,8 +38,8 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | Befund | Dateien | Sitzung | Branch | Stand |
 | --- | --- | --- | --- | --- |
 | TICKET-1, TICKET-2 | Ticket 07; Session-Baum, `use-session-tree-drag.ts` | Rahmen | Vorhaben #357 | TICKET-1 weg, nachgeprüft auf `68c54c1da`; TICKET-2 mit dem CI-Lauf auf `cda558bca` |
-| TICKET-3, TICKET-4 | `scripts/quality/app-frame/`, `scripts/lib/app-frame.mjs`, `rahmen-liste.test.ts`, `importeure-der-rahmen-stores.test.ts` | Rahmen | Vorhaben #357 | TICKET-3 weg; **TICKET-4 teilweise offen (P1)**: neuer Import über eine neue Listendatei bleibt grün |
-| TICKET-5 bis 7 (P2) | `scripts/lib/app-frame.mjs`, siehe `ticket-urteile-rahmen-m1.md` | Rahmen | mit TICKET-4 | offen |
+| TICKET-3, TICKET-4 | `scripts/quality/app-frame/`, `scripts/lib/app-frame.mjs`, `rahmen-liste.test.ts`, `importeure-der-rahmen-stores.test.ts` | Rahmen | Vorhaben #357 | TICKET-3 weg; **TICKET-4 teilweise offen (P1)**: Behebung geliefert `771c7c65b` (`pr-357/befunde-listennamen`), in Nachprüfung |
+| TICKET-5 bis 7 (P2) | `scripts/lib/app-frame.mjs`, siehe `ticket-urteile-rahmen-m1.md` | Rahmen | mit TICKET-4 | geliefert `771c7c65b`, in Nachprüfung |
 | QUALITAET-1 | `scripts/quality/quality.mjs`, `scripts/lib/app-frame.mjs` | Rahmen | `pr-357/befunde-messung` | geliefert `6b9e96ab1`, in Nachprüfung |
 
 ## Offen: halten nichts auf (P2)
