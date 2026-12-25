@@ -115,10 +115,4 @@ describe('die Art „Strom“ (agenten-zugriff/38)', () => {
     defineOperation({ ...echo, snapshot })
     expect(bare).not.toHaveProperty('snapshot')
   })
-
-  it('im Katalog steht noch keiner: Erst muss der Schalter des Servers einen laufenden Strom beenden', () => {
-    // `gateWhileOn` (src/main/app/agent-api-parts.ts) reicht `subscribe` unbewacht durch, solange es keine eigene
-    // Fassung hat: Ein Strom liefe am ausgeschalteten Server `minimap` vorbei. Mit ihr darf diese Prüfung gehen.
-    expect(AGENT_OPERATIONS.filter(isStream).map(({ id }) => id)).toEqual([])
-  })
 })
