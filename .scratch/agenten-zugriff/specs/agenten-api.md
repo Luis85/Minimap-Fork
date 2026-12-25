@@ -157,6 +157,8 @@ Ohne `--json` zeigt die CLI die Textfassung, die auch das MCP-Werkzeug neben `st
 
 `autopilots.*` gehört zum Anwendungsfall „Einen Autopiloten vorschlagen“ (workflows/78, [docs/workflows.md](../../../docs/workflows.md#vorschläge-von-agenten)): Ein Vorschlag wirkt nicht, einschalten kann nur ein Mensch.
 
+`ecs.*` (das Produktmodell der Umgebung lesen und ändern, die Markierungsregel auswerten; studio-ecs/33 und 35) steht mit Befehlen, Werkzeugen, Stufen und Gründen in [ecs-cli-mcp.md](../../../docs/howto/ecs-cli-mcp.md#im-katalog-der-agenten-api). `interactions.*` (Interaktionsseiten, nur eigene Läufe) beschreibt [ADR 0047](../../../docs/adr/0047-ein-server-minimap-fuer-agenten-api-und-interaktionen.md). Alle Operationen nennt der Katalog selbst (`src/shared/agent-api/catalog.ts`).
+
 ### Daten
 
 ```ts
