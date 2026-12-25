@@ -1,0 +1,2 @@
+{"type":"system","subtype":"init"}
+{"type": "control_response", "response": {"request_id": "quota", "subtype": "success", "response": {"rate_limits_available": true, "rate_limits": {"five_hour": {"utilization": 25, "resets_at": "2026-01-05T15:00:00Z"}, "seven_day": {"utilization": 55, "resets_at": "2026-01-06T17:00:00Z"}, "seven_day_opus": null}}}}
