@@ -88,3 +88,4 @@ Nachgestellt am 25. Dezember 2026 am Stand 7b67d62f4 in der echten App (E2E-Buil
 ## Comments
 
 - 2026-12-25: Kein älteres Ticket und keine Entscheidung dazu gefunden: gesucht in `.scratch/`, ADR 0021 und der Zielarchitektur. E86 regelt, wer `owner` ist, E164, wann die Vertrauensfrage kommt; beide sagen nichts über schon geladenen Code. Ticket 11 verlangt, dass sich das Vertrauen zurücknehmen lässt, prüft aber keinen Timer ohne `own`. [55](55-erweiterungen-nur-der-mensch-vertrauen-neustart-entwicklungs.md) macht aus dem Zurücknehmen eine Operation und ändert seine Wirkung nicht.
+- 2026-12-25 (Entscheidung des Nutzers): E272: Nach dem Entziehen lädt Minimap das Fenster neu und fragt vorher, wenn etwas ungespeichert ist. E273: Beim Abschalten lädt es nicht von selbst neu; ein Hinweis mit einem Knopf sagt, dass geladener Code noch läuft. Für geänderten Inhalt einer vertrauten Erweiterung ist nichts entschieden; das bleibt eine benannte Grenze.
