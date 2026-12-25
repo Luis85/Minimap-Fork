@@ -1,0 +1,218 @@
+// Schreibt Akten eines Pull Requests (native-pull-requests/30), für jedes Skript, das eine ändert: erst ganz in eine
+// Datei daneben, dann an ihren Platz, unter einer Sperre für den Ordner und nur über den Stand, der gelesen wurde.
+//
+// Die Sperre ist je Prozess eine eigene, leere Datei mit eindeutigem Namen, die ihn und seine Zeit nennt. Wer seine
+// angelegt hat und danach keine andere lebende im Ordner sieht, hält sie; von zweien, die sich sehen, wartet der ältere,
+// und der jüngere zieht zurück. Eine verwaiste zählt nicht mehr und darf jeder löschen: Sie kommt unter ihrem Namen nie
+// wieder, darum trifft das Aufräumen nie die Sperre eines anderen.
+//
+// Hilfsdateien sind versteckt und enden auf `.log`: Akten enden auf `.md`, und Git übergeht `*.log` schon.
+import { createHash, randomUUID } from 'node:crypto'
+import { accessSync, chmodSync, constants, lstatSync, readFileSync, readdirSync, readlinkSync } from 'node:fs'
+import { realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { hostname } from 'node:os'
+import { join } from 'node:path'
+import { processAlive } from './file-lock.mjs'
+
+/** Ein Aufruf, den ein Skript ablehnt; die Meldung ist für den Aufrufer. */
+export class Refused extends Error {}
+
+/** So lange wartet ein Aufruf auf andere, bevor er scheitert. */
+const WAIT_MS = 30_000
+/**
+ * Ab diesem Alter gilt eine Sperre als verwaist, auch wenn ihr Prozess zu leben scheint: Die Nummer kann neu vergeben
+ * sein. Es zählt ab dem Beginn des Wartens und ist darum viel länger als `WAIT_MS`.
+ */
+const STALE_MS = 120_000
+/** So lange wiederholt ein Aufruf, was eine offene Datei unter Windows gerade verhindert. */
+const BUSY_MS = 1000
+const BUSY = new Set(['EPERM', 'EACCES', 'EBUSY'])
+
+const CLAIM = /^\.sperre-(\d+)-(\d+)-([0-9a-f]{8})-[0-9a-f-]{36}\.log$/
+const DRAFT = /^\.akte-[0-9a-f-]{36}\.log$/
+
+const sleep = (/** @type {number} */ ms) => void Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+const codeOf = (/** @type {unknown} */ error) => /** @type {NodeJS.ErrnoException} */ (error).code
+
+/**
+ * Wo eine Prozessnummer gilt: Rechner und, unter Linux, der Namensraum. In einem Container oder einer Sandbox heißt „kein
+ * solcher Prozess“ nichts über die anderen; dort zählt nur das Alter.
+ */
+function placeOfPids() {
+  let space = ''
+  try {
+    space = readlinkSync('/proc/self/ns/pid')
+  } catch {
+    // Kein Linux.
+  }
+  return createHash('sha1').update(`${hostname()} ${space}`).digest('hex').slice(0, 8)
+}
+
+/**
+ * Wiederholt einen Schritt, solange ein anderes Programm die Datei hält.
+ * @template T
+ * @param {() => T} step
+ * @returns {T}
+ */
+function patiently(step) {
+  const end = Date.now() + BUSY_MS
+  for (;;) {
+    try {
+      return step()
+    } catch (error) {
+      if (!BUSY.has(codeOf(error) ?? '') || Date.now() > end) throw error
+      sleep(25)
+    }
+  }
+}
+
+/** Löscht eine Hilfsdatei. Misslingt es, räumt sie der nächste Aufruf weg. @param {string} path */
+function discard(path) {
+  try {
+    patiently(() => rmSync(path, { force: true }))
+  } catch {
+    // Was schon geschrieben ist, gilt; eine liegende Hilfsdatei stört niemanden.
+  }
+}
+
+/** Ob die Sperre keinem laufenden Aufruf mehr gehört. @param {RegExpExecArray} claim @param {string} place */
+function isOrphaned([, at, pid, where], place) {
+  // Auch eine Zeit weit in der Zukunft: Die Uhr ging falsch.
+  if (Math.abs(Date.now() - Number(at)) > STALE_MS) return true
+  // Die eigene Nummer in einer fremden Sperre ist neu vergeben: Ein Prozess hält nur eine.
+  return where === place && (Number(pid) === process.pid || !processAlive(Number(pid)))
+}
+
+/**
+ * Die Namen der lebenden Sperren im Ordner; verwaiste löscht es dabei.
+ * @param {string} folder
+ * @param {string} own
+ * @param {string} place
+ */
+function liveClaims(folder, own, place) {
+  return readdirSync(folder).filter((name) => {
+    const claim = CLAIM.exec(name)
+    if (!claim || name === own || !isOrphaned(claim, place)) return Boolean(claim)
+    discard(join(folder, name))
+    return false
+  })
+}
+
+/** Wartet, bis die Sperre `own` die einzige lebende ist. @param {string} folder @param {string} own @param {string} place */
+function acquire(folder, own, place) {
+  const end = Date.now() + WAIT_MS
+  for (;;) {
+    if (!isThere(join(folder, own))) writeFileSync(join(folder, own), '', { flag: 'wx' })
+    const claims = liveClaims(folder, own, place)
+    const others = claims.filter((name) => name !== own)
+    // Fehlt die eigene, hat sie jemand für verwaist gehalten: von vorn.
+    if (!others.length && claims.length) return
+    if (Date.now() > end)
+      throw new Refused(`${folder}: Ein anderer Aufruf hält die Akten, nach ${WAIT_MS / 1000} s abgebrochen`)
+    if (others.some((name) => name < own)) discard(join(folder, own))
+    sleep(20)
+  }
+}
+
+const isThere = (/** @type {string} */ file) => Boolean(lstatSync(file, { throwIfNoEntry: false }))
+
+/**
+ * Scheitert, wenn die Datei nicht mehr der gelesene Stand ist; `before` fehlt, wenn es sie nicht geben darf.
+ * @param {string} file
+ * @param {Buffer | undefined} before
+ */
+function refuseChanged(file, before) {
+  if (!before) {
+    if (isThere(file)) throw new Refused(`${file}: Inzwischen entstanden, sie bleibt unverändert`)
+    return
+  }
+  if (!isThere(file)) throw new Refused(`${file}: Inzwischen gelöscht, sie entsteht nicht neu`)
+  if (!readFileSync(file).equals(before)) throw new Refused(`${file}: Inzwischen geändert, sie bleibt unverändert`)
+}
+
+/**
+ * Bringt eine Akte unter ihren neuen Namen und ersetzt sie dort. Scheitert das Zweite, kommt der alte zurück; bricht der
+ * Prozess dazwischen ab, liegt der alte Stand unter dem neuen Namen, und der nächste Aufruf macht dort weiter.
+ * @param {string} draft
+ * @param {string} from
+ * @param {string} file
+ * @param {Buffer} before
+ */
+function moveOver(draft, from, file, before) {
+  refuseChanged(file, undefined)
+  renameSync(from, file)
+  try {
+    if (!readFileSync(file).equals(before)) throw new Refused(`${from}: Inzwischen geändert, sie bleibt unverändert`)
+    renameSync(draft, realpathSync(file))
+  } catch (error) {
+    if (!isThere(from)) patiently(() => renameSync(file, from))
+    throw error
+  }
+}
+
+/**
+ * Ersetzt eine Akte, unter der Sperre `claim`. Zwischen dem letzten Vergleich und dem Umbenennen bleibt ein Augenblick,
+ * in dem ein Programm ohne diese Sperre (Minimap, ein Editor) schreiben kann; kein Dateisystem vergleicht und ersetzt in
+ * einem. Für zwei Skripte bleibt er nicht: Wer eine Sperre für verwaist hält, löscht danach auch die Hilfsdatei ihres
+ * Halters, ehe er liest, und dessen Umbenennen scheitert.
+ * @param {string} claim
+ * @param {string} draft
+ * @param {{ file: string, text: string, before?: Buffer, from?: string }} change
+ */
+function replace(claim, draft, { file, text, before, from = file }) {
+  writeFileSync(draft, text, { flag: 'wx', flush: true })
+  patiently(() => {
+    if (!isThere(claim))
+      throw new Refused(`${from}: Ein anderer Aufruf hat die Sperre übernommen, sie bleibt unverändert`)
+    refuseChanged(from, before)
+    if (before) {
+      // Eine schreibgeschützte Akte bleibt geschützt; `rename` fragte danach nicht.
+      accessSync(from, constants.W_OK)
+      chmodSync(draft, statSync(from).mode)
+    }
+    if (before && from !== file) moveOver(draft, from, file, before)
+    else renameSync(draft, before ? realpathSync(file) : file)
+  })
+}
+
+/**
+ * Fährt `step`, während kein anderes Skript Akten in `folder` schreibt; der Ordner ist vorhanden. `step` läuft synchron
+ * und bekommt die eine Funktion, die schreibt: `file` erhält `text`, wenn die Akte noch die gelesenen Bytes `before` hat
+ * (ohne `before`: wenn es sie noch nicht gibt); `from` ist ihr bisheriger Name. Sie wirft `Refused` mit Datei und Grund,
+ * und dann ist alles, wie es war. Nicht verschachteln: Je Prozess gibt es eine Sperre.
+ * @template T
+ * @param {string} folder
+ * @param {(write: (change: { file: string, text: string, before?: Buffer, from?: string }) => void) => T} step
+ * @returns {T}
+ */
+export function withRecordLock(folder, step) {
+  const place = placeOfPids()
+  const own = `.sperre-${Date.now()}-${process.pid}-${place}-${randomUUID()}.log`
+  try {
+    reported(folder, () => {
+      acquire(folder, own, place)
+      // Was hier noch liegt, hat ein abgebrochener Aufruf zurückgelassen.
+      for (const name of readdirSync(folder)) if (DRAFT.test(name)) discard(join(folder, name))
+    })
+    return step((change) => {
+      const draft = join(folder, `.akte-${randomUUID()}.log`)
+      try {
+        reported(change.from ?? change.file, () => replace(join(folder, own), draft, change))
+      } finally {
+        discard(draft)
+      }
+    })
+  } finally {
+    discard(join(folder, own))
+  }
+}
+
+/** Macht aus einem Fehler des Dateisystems eine Ablehnung, die Datei und Grund nennt. @param {string} path @param {() => void} step */
+function reported(path, step) {
+  try {
+    step()
+  } catch (error) {
+    if (error instanceof Refused) throw error
+    throw new Refused(`${path}: Nicht geschrieben (${codeOf(error) ?? String(error)})`)
+  }
+}

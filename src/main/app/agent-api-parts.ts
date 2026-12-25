@@ -48,6 +48,8 @@ interface AgentApiWiring {
   autopilots: AgentApiHandlerParts['autopilots']
   /** Was `core.status` über den Kern nennt (agenten-zugriff/34). */
   core: AgentApiHandlerParts['core']
+  /** Das Board ohne Fenster für `board.*` (workflow-board/67). */
+  board: AgentApiHandlerParts['board']
 }
 
 /** Der Schalter `mcpServerMinimap`: sein Stand und jede Änderung. */
@@ -165,6 +167,7 @@ export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } &
       ecsModel: parts.ecsModel,
       autopilots: parts.autopilots,
       core: parts.core,
+      board: parts.board,
       catalog: { available: (caller) => gate.available(caller) },
       ...parts.show
     }),

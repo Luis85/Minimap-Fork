@@ -80,7 +80,7 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
 
   /**
    * Legt vor dem Start ein Client-Token und den vorab erteilten Zugriff an und lässt den Endpunkt mit der App starten
-   * (agenten-zugriff/34); über die CLI geht das erst mit agenten-zugriff/35. Danach ruft jeder Weg damit.
+   * (agenten-zugriff/34), ohne die CLI: `minimap token` erteilt höchstens „Sehen“. Danach ruft jeder Weg damit.
    * @param {'view' | 'see' | 'control'} level
    */
   async function grant(level) {
@@ -268,6 +268,9 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
     )
   }
 
+  /** Jeder weitere Befehl der CLI ruft mit diesem Client-Token. @param {string} token */
+  const callWith = (token) => void (env.MINIMAP_CLIENT_TOKEN = token)
+
   /** Die Prozesse mit diesem Profil, ohne ihre Hilfsprozesse. */
   async function cores() {
     const found = []
@@ -321,6 +324,8 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
     runInTerminal,
     serve,
     grant,
+    callWith,
+    root,
     openApp,
     openProject,
     closeWindow,

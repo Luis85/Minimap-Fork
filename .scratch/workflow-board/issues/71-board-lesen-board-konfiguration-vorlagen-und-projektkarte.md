@@ -30,6 +30,8 @@ Einträge (10): `workflow.reviewHistory`, `workflow.show`, `workflow.config`, `w
   - Prüfung: standard · Test je Strom: Momentaufnahme, Änderung nach einem Schreiben, Abmelden · manual
 - [ ] Der Wächter des Basisordners, das Beobachten der Vorlagen und die Ansicht der Projektkarte gehören zur Umgebung, nicht zu einem Fenster. `projectMap.hide` wird das Abmelden vom Strom von `projectMap.show` (E126).
   - Prüfung: critical · Test: zwei Abonnenten, einer meldet sich ab, der andere bekommt weiter Änderungen; nach dem Ende der Umgebung bleibt kein Wächter · manual
+- [ ] Ohne Fenster kennt das Board die Worktrees der Umgebung: `board.move-ticket` verschiebt die geltende Fassung eines Tickets, auch wenn sie in einem Worktree liegt, und `board.create-ticket` vergibt keine Nummer, die dort schon vergeben ist (Grenze aus 67).
+  - Prüfung: critical · Test im Zusammenbau ohne Fenster mit einem Worktree: Verschieben ändert dessen Datei, nicht die im Hauptordner; Anlegen nimmt die nächste Nummer über alle Worktrees · manual
 - [ ] `workflow.ticketImage` antwortet mit Bytes und Medientyp aus 74, nicht mit einer Adresse; `workflow.releaseTicketImage` bleibt beim Fenster.
   - Prüfung: standard · Test: gleiche Bytes wie die Datei; Gründe `missing`, `refused`, `tooLarge` · manual
 - [ ] Der Strom des Boards nennt am Feature „Ohne Feature“ die Marke `withoutFeature`. Der Dienst der Releases (`src/main/releases/releases.ts`, heute über `board.watch.onSnapshot`) erfährt einen Wechsel des Basisordners von der Umgebung, auch ohne Fenster.
@@ -37,4 +39,5 @@ Einträge (10): `workflow.reviewHistory`, `workflow.show`, `workflow.config`, `w
 
 ## Comments
 
+- 2026-12-25 (Art-Director, WB67-WORKTREES): Das Kriterium zu den Worktrees ohne Fenster kommt aus 67. Heute füllen nur Fenster die Liste der Worktrees (`viewsOf` in `src/main/git/worktree-watch.ts`).
 - 2026-12-25 (Einordnung von #284): Letztes Kriterium neu. Der Dienst der Releases beobachtet `<Basisordner>/releases/plan/` und hört einen Wechsel des Basisordners nur über den Stand eines Fensters. [releases/14](../../releases/issues/14-releases-lesen-im-katalog.md) wartet darum auf dieses Ticket. Die sechs Zeilen der Releases gehören nicht in diese Gruppe.

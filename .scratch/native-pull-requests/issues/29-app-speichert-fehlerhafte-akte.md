@@ -46,3 +46,5 @@ Was Minimap nicht ganz versteht, überschreibt es nicht. Die Datei bleibt unver�
 25.12.2026 · Nicht Teil dieses Tickets: Im Block `azure_devops` fallen unbekannte Felder auch bei einer fehlerfreien Akte weg (nachgestellt, Befund AKTE-3, P2), denn `azureFields` baut den Block neu. Heute schreibt niemand solche Felder.
 
 25.12.2026 · Vom Nutzer entschieden (`beschaedigte-akte`; „ja, beide Empfehlungen annehmen“ im Chat, im Plan des Umbaus E290): Minimap zeigt den Pull Request weiter an und speichert nichts daran, bis die Datei repariert ist, auch bei doppelten Schlüsseln. Heute gilt dort beim Speichern der letzte Wert, und der erste geht verloren.
+
+25.12.2026 · Vom Nutzer entschieden (`akte-gesperrter-branch` und `akte-unlesbar-abgleich`; „Empfehlung angenommen“ im Leitstand, im Plan des Umbaus E295 und E296): Neben einer beschädigten Akte legt das Skript für denselben Branch keine zweite an, auch nicht auf ausdrücklichen Wunsch. Ist ihr Branch nicht lesbar, legt der Abgleich mit GitHub gar keine neuen Akten an. Ist er lesbar, bleibt nur dieser gesperrt. Vorhandene, unbeschädigte Akten gleicht er weiter ab.
