@@ -79,6 +79,8 @@ export interface FrameItem {
   mainAction?: string
   /** Die Folgeaktion, die der Gast vorschlägt; erst eine Bestätigung im Rahmen sendet sie. */
   proposal?: GuestRequest
+  /** Feldnamen, die der Gast meldete und die nicht erlaubt sind (Ticket 83); ihr Wert kam nicht an. Fehlt ohne. */
+  dropped?: DroppedFields
   /** Ob der Gast dieser Frage gerade in diesem Fenster liegt; fehlt, wenn ihn kein Fenster zeigt. */
   shownHere?: boolean
   /** Ob das Dokument des Gastes fertig geladen ist; fehlt ohne Gast. */
@@ -123,10 +125,17 @@ export interface GuestRequest {
   data: Record<string, string | number | boolean | null>
 }
 
+/** Nicht erlaubte Feldnamen einer eigenen Seite, gekürzt zum Zeigen; `more`, wenn es weitere gab (Ticket 83). */
+export interface DroppedFields {
+  names: string[]
+  more?: true
+}
+
 /** Was nur der Rahmen weiß: Vorschlag des Gastes, ob dieses Fenster den Gast hat, und wann der Stand gespeichert wurde. */
 type LocalParts = Pick<
   FrameItem,
   | 'proposal'
+  | 'dropped'
   | 'shownHere'
   | 'guestReady'
   | 'changedAt'

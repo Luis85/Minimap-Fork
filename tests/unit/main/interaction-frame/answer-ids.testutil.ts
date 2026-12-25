@@ -1,5 +1,6 @@
 // Ein Lauf der App über echten App-Daten für Fragen, deren Kennungen Schlüssel einer Antwort werden (Ticket 83):
 // Controller, Speicher und Rahmen; jede Eingabe des Fensters geht durch das Schema ihres Vertrags.
+import { EventEmitter } from 'node:events'
 import { copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -7,10 +8,11 @@ import * as v from 'valibot'
 import { afterEach, expect, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
 import { createInteractionStore } from '@src/main/adapters/app-data/interaction-store'
+import { installBridge } from '@src/main/adapters/electron/interaction-bridge'
 import { createInteractionFrame, createLiveGrants } from '@src/main/interaction-frame'
 import { createStoredController } from '@src/main/interaction-mcp'
 import { interactions } from '@src/shared/contract/interactions'
-import { readGuestMessage } from '@src/shared/interactions/guest-bridge'
+import { BRIDGE_BINDING } from '@src/shared/interactions/guest-bridge'
 import { eventIdFrom, interactionIdFrom, localIdSchema, type InteractionId } from '@src/shared/interactions/ids'
 import { interactionRequestSchema, type InteractionTool } from '@src/shared/interactions/mcp'
 import { fakeBrowserHost } from '@tests/fakes/browser-host'
@@ -58,6 +60,18 @@ export function mainFolder(): string {
   return folder
 }
 
+/** Meldet Nachrichten auf dem Weg des Gastes: als Text der Bindung durch den Rückweg des Debuggers. */
+async function throughBridge(deliver: Parameters<typeof installBridge>[1], messages: readonly string[]) {
+  const sendCommand = async (method: string) =>
+    method === 'Page.getFrameTree' ? { frameTree: { frame: { id: 'haupt' } } } : {}
+  const cdp = Object.assign(new EventEmitter(), { sendCommand })
+  expect(await installBridge({ debugger: cdp } as never, deliver)).toBe(true)
+  const context = { id: 1, auxData: { isDefault: true, frameId: 'haupt' } }
+  cdp.emit('message', {}, 'Runtime.executionContextCreated', { context })
+  for (const payload of messages)
+    cdp.emit('message', {}, 'Runtime.bindingCalled', { name: BRIDGE_BINDING, payload, executionContextId: 1 })
+}
+
 export function appOver(folder = appFolder()) {
   const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }
   const store = createInteractionStore(
@@ -95,10 +109,7 @@ export function appOver(folder = appFolder()) {
     async guest(id: InteractionId, ...messages: string[]): Promise<string> {
       const opened = await frame.open(page, id)
       if (!('tabId' in opened)) throw new Error('ohne Gast')
-      for (const message of messages) {
-        const proposal = readGuestMessage(message)
-        if (proposal) frame.propose(opened.tabId, proposal)
-      }
+      await throughBridge((proposal) => frame.propose(opened.tabId, proposal), messages)
       return opened.tabId
     },
     select: (input: Json, id = I1) =>
@@ -112,6 +123,17 @@ export function appOver(folder = appFolder()) {
         ...input
       })
       return frame.send(page, id, action)
+    },
+    /** Bestätigt die gezeigte Folgeaktion, mit den Daten, die das Fenster durch den Vertrag bekam. */
+    confirm(id = I1) {
+      const { proposal, version } = shown(id)!
+      const { interactionId: _id, ...confirm } = v.parse(interactions.confirmRequest.input, {
+        interactionId: id,
+        version,
+        eventId: 'klick-1',
+        ...proposal
+      })
+      return frame.confirmRequest(page, id, confirm)
     },
     /** Was der Agent zur Antwort bekommt. */
     async payload(interactionId = 'i1'): Promise<unknown> {
