@@ -7,6 +7,7 @@ import { usePullRequestsStore } from '../../stores/pull-requests'
 import { usePrRanking } from '../../composables/use-pr-ranking'
 import { usePrDraftsStore } from '../../stores/pr-drafts'
 import { isFastlane } from '../../../../shared/pr-labels'
+import { githubOf } from '../../../../shared/pr-platform'
 import type { PullRequest } from '../../../../shared/pull-requests'
 import AppIcon from '../ui/AppIcon.vue'
 import { nameOf } from '../../pull-requests/list'
@@ -81,7 +82,7 @@ async function show(id?: string) {
           {{ nameOf(pr)
           }}<small
             >{{ stateOf(pr)
-            }}<template v-if="isFastlane(pr.github?.labels ?? [])">
+            }}<template v-if="isFastlane(githubOf(pr)?.labels ?? [])">
               · {{ t.workflow.features.fastlane }}</template
             ></small
           >

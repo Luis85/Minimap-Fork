@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { usePluginStates } from '../../composables/use-plugin-states'
 import { usePrMessages } from '../../composables/use-pr-messages'
+import { usePrPlatform } from '../../composables/use-pr-platform'
 import { currentLocale } from '../../composables/use-i18n'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { usePullRequestsStore } from '../../stores/pull-requests'
@@ -16,12 +17,16 @@ const store = usePullRequestsStore()
 const actions = useSidebarActions()
 const messages = usePrMessages()
 const words = computed(() => messages.value.pullRequests)
+const platform = usePrPlatform()
 const enabled = computed(() => running.value.has('pull-requests'))
 const branch = computed(() => requestBranch(props.revision, props.branch))
 const matching = computed(() => store.items.filter((pr) => active(pr) && (!branch.value || pr.branch === branch.value)))
 const busy = computed(() => store.saving || store.loading)
-const syncDisabled = computed(() => busy.value || !store.snapshot)
-const noResults = computed(() => store.snapshot && !matching.value.length)
+const notice = computed(() => {
+  if (store.syncing) return words.value.syncing
+  if (busy.value) return words.value.loading
+  return store.snapshot && !matching.value.length ? words.value.noResults : undefined
+})
 function toggle(event: Event) {
   if (event.target instanceof HTMLDetailsElement && event.target.open && !store.snapshot && !busy.value)
     void store.load()
@@ -38,8 +43,9 @@ async function open(id?: string) {
     <div class="commands">
       <button class="button small" @click="open()">{{ words.allPullRequests }}</button>
       <PluginPageLink page="githubControlCenter" />
-      <button class="button small" :disabled="syncDisabled" @click="store.change({ kind: 'sync' })">
-        {{ words.sync }}
+      <button v-if="store.syncing" class="button small" @click="store.cancelSync()">{{ words.cancel }}</button>
+      <button v-else class="button small" :disabled="!store.snapshot" @click="store.sync()">
+        {{ words.sync(platform) }}
       </button>
     </div>
     <small v-if="store.snapshot?.syncedAt"
@@ -48,8 +54,7 @@ async function open(id?: string) {
     <p role="alert" v-if="store.problem">
       {{ words.errors[store.problem] }} <button class="button small" @click="store.load">{{ words.refresh }}</button>
     </p>
-    <p v-else-if="busy" role="status">{{ words.loading }}</p>
-    <p v-else-if="noResults">{{ words.noResults }}</p>
+    <p v-else-if="notice" role="status">{{ notice }}</p>
     <button v-for="pr in matching" :key="pr.id" class="row" @click="open(pr.id)">
       {{ nameOf(pr) }}
       <small>{{ pr.branch }} → {{ pr.base }} · {{ words[prState(pr)] }}</small>

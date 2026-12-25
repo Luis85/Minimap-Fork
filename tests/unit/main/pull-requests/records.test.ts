@@ -87,7 +87,8 @@ it('ändert Tickets in der Form der Vorlage, ohne Bild, Outcome und eingeklappte
 
 it('erhält lokale Session, entfernte Markierung, Rang und Befunde beim Verknüpfen', () => {
   const state = loadState(jsonPullRequests(memoryAppData().appData), 'p')!
-  const github = {
+  const platform = {
+    kind: 'github' as const,
     number: 1,
     url: 'https://github.com/x/y/pull/1',
     author: 'test',
@@ -96,7 +97,7 @@ it('erhält lokale Session, entfernte Markierung, Rang und Befunde beim Verknüp
     head: 'h',
     labels: []
   }
-  const local = { ...newRecord('local', draft), github, sessions: ['abc'] }
+  const local = { ...newRecord('local', draft), platform, sessions: ['abc'] }
   const remote = {
     ...local,
     id: 'remote',

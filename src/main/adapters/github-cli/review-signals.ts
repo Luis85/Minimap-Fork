@@ -1,5 +1,6 @@
 import * as v from 'valibot'
-import type { PullRequest, PrGithub } from '../../../shared/pull-requests'
+import type { PrPlatform } from '../../../shared/pr-platform'
+import type { PullRequest } from '../../../shared/pull-requests'
 import type { GitHubCall } from './command'
 
 /** Eine gebündelte Leseabfrage je Seite beim ausdrücklichen Abgleich. Nie Grundlage einer Merge-Freigabe. */
@@ -62,7 +63,7 @@ function ci(state: string | undefined) {
       return 'unknown'
   }
 }
-function attach(target: PrGithub | undefined, item: v.InferOutput<typeof row>, login: string) {
+function attach(target: PrPlatform | undefined, item: v.InferOutput<typeof row>, login: string) {
   const commit = item.commits.nodes[0]?.commit
   if (!target || target.head !== item.headRefOid || commit?.oid !== target.head) return
   target.signals = {
@@ -95,9 +96,9 @@ async function read(gh: GitHubCall, repository: string, login: string, cursor: s
   return repo.pullRequests
 }
 export async function enrichReviews(gh: GitHubCall, repository: string, login: string, items: PullRequest[]) {
-  const targets = new Map<number, PrGithub>()
+  const targets = new Map<number, PrPlatform>()
   for (const item of items)
-    if (item.github && !item.closed && !item.merged) targets.set(item.github.number, item.github)
+    if (item.platform && !item.closed && !item.merged) targets.set(item.platform.number, item.platform)
   let cursor = ''
   const seen = new Set<string>()
   while (targets.size && !seen.has(cursor) && seen.size < 100) {

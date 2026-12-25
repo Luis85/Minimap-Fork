@@ -1,3 +1,4 @@
+import { githubOf } from '../../../shared/pr-platform'
 import type { PullRequest } from '../../../shared/pull-requests'
 import { active, matchesFilter, type Filter } from './list'
 
@@ -7,7 +8,7 @@ export type QueueFilter = Filter | InboxFilter | 'github'
 export function attention(pr: PullRequest, login: string | null) {
   const reasons: (Exclude<InboxFilter, 'inbox'> | 'blocked' | 'review')[] = []
   if (!active(pr)) return reasons
-  const signals = pr.github?.signals
+  const signals = pr.platform?.signals
   if (signals?.requested) reasons.push('requested')
   else if (matchesFilter(pr, 'review', login)) reasons.push('review')
   if (signals?.ci === 'failed') reasons.push('failed')
@@ -18,7 +19,7 @@ export function attention(pr: PullRequest, login: string | null) {
   return reasons
 }
 export function matchesQueue(pr: PullRequest, filter: QueueFilter, login: string | null) {
-  if (filter === 'github') return !!pr.github
+  if (filter === 'github') return !!githubOf(pr)
   if (filter === 'inbox') return !!attention(pr, login).length
   if (
     filter === 'requested' ||
