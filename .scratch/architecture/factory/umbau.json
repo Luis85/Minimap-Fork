@@ -43,7 +43,9 @@
         {
           "id": "agenten-zugriff/32",
           "file": ".scratch/agenten-zugriff/issues/32-minimap-serve-startet-den-kern-ohne-fenster.md",
-          "merges": []
+          "merges": [
+            "c9124b05b"
+          ]
         },
         {
           "id": "agenten-zugriff/34",
@@ -321,8 +323,9 @@
     },
     {
       "id": "STROM-5",
-      "state": "in Arbeit",
-      "branch": "pr-369/agenten-zugriff-38"
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-38",
+      "commit": "efdd9631b"
     },
     {
       "id": "SERVE-7",
