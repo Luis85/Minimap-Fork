@@ -51,6 +51,7 @@ async function setup(headless = false) {
       endpoint: { mount: () => ({ dispose: () => {} }) },
       sessionTokens: { recognize: () => undefined, ended: () => false },
       clientTokenFile: memoryClientTokenFile(),
+      canonicalPath: async (path) => path,
       views: noViews,
       steering: noShow.steering,
       capture: fakeWindowCapture().capture,

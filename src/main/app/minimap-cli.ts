@@ -6,7 +6,8 @@
  * Ablauf: Hilfe; unbekannter Befehl und Eingabe nach dem Schema (Exitcode 2) ohne Frage an die App; dann die Tür.
  * Ohne laufende App antwortet eine Operation sofort `app-not-running` (Exitcode 5) und startet nichts. Nur
  * `minimap serve` startet den Kern (`minimap-serve.ts`, agenten-zugriff/31), nur `minimap stop` beendet einen
- * (`minimap-stop.ts`, agenten-zugriff/33); beide stehen nicht im Katalog und zweigen vor `parseCli` ab.
+ * (`minimap-stop.ts`, agenten-zugriff/33), und `minimap token` verwaltet seine Client-Tokens (`minimap-token.ts`,
+ * agenten-zugriff/35); alle drei stehen nicht im Katalog und zweigen vor `parseCli` ab.
  * Tokens kommen aus `MINIMAP_AGENT_TOKEN` und `MINIMAP_CLIENT_TOKEN`, der Ordner aus `--folder` oder dem
  * Arbeitsordner, die Sprache aus dem System.
  *
@@ -46,6 +47,7 @@ import {
 import { doorListRequest, offeredIn } from '../../shared/agent-api/door-list'
 import type { AgentApiAnswer } from '../../shared/agent-api/mcp-face'
 import { AGENT_DOOR_VARIABLE } from '../../shared/agent-api/server-identity'
+import { pathPlatformFor } from '../../shared/path-containment'
 import { agentDoorClient, defaultDoorFile } from '../adapters/agent-api-door/client'
 import { platform } from '../adapters/platform'
 import { tokensFromEnvironment } from '../agent-api'
@@ -53,6 +55,7 @@ import type { AgentDoorClient, AgentDoorStreams } from '../ports/agent-api-door'
 import { followStream, type StreamOutlet } from './minimap-cli-stream'
 import { runServe, type ServeParts } from './minimap-serve'
 import { runStop } from './minimap-stop'
+import { runToken } from './minimap-token'
 import { ownRefusal, terminalRefusal } from './own-command'
 
 /** Eine Operation, die das Programm ohne App beantwortet (`needsApp: false`). */
@@ -69,9 +72,9 @@ export interface MinimapCliRun {
   door?: AgentDoorClient & Partial<AgentDoorStreams>
   operations?: OperationCatalog
   local?: Readonly<Record<string, LocalOperation>>
-  /** Hängt die Eingabe an einem Terminal (`process.stdin.isTTY`)? Ohne beendet `minimap stop` nichts. */
+  /** Hängt die Eingabe an einem Terminal (`process.stdin.isTTY`)? Ohne tun `minimap stop` und `minimap token` nichts. */
   interactive?: boolean
-  /** Für `minimap serve` und `minimap stop`; ohne Angabe kennt das Programm beide nicht (`Minimap ecs`). */
+  /** Für `minimap serve`, `stop` und `token`; ohne Angabe kennt das Programm sie nicht (`Minimap ecs`). */
   serve?: ServeParts
   /** Wohin ein Strom Zeile für Zeile geht; ohne Angabe kann das Programm keinen abonnieren (`operation-failed`). */
   outlet?: StreamOutlet
@@ -102,12 +105,13 @@ async function offeredOf(
   return 'reason' in offered ? operations : operations.filter(({ id }) => offered.includes(id))
 }
 
-/** Ein eigener Befehl (`minimap serve`, `minimap stop`): nur mit `--help` oder ganz ohne Angaben. */
+/** Ein eigener Befehl. `minimap token` liest seine Angaben selbst; `serve` und `stop` nehmen nur `--help`. */
 async function ownCommand(
   name: CliOwnCommand,
   { serve, ...run }: MinimapCliRun & { serve: ServeParts },
   words: ReturnType<typeof cliWordsOf>
 ): Promise<CliOutput> {
+  if (name === 'token') return runToken(serve.door, { ...run, platform: pathPlatformFor(platform.id) }, words)
   const rest = run.argv.slice(1)
   if (rest.some((argument) => argument === '--help' || argument === '-h'))
     return { stdout: cliOwnHelp(words, name), stderr: '', exitCode: 0 }
