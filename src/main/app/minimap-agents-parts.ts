@@ -16,6 +16,7 @@ import { shippedAgent } from '../../shared/agents/shipped'
 import type { SessionServerCommand } from '../../shared/agent-api/session-server'
 import * as v from 'valibot'
 import { absolutePathSchema, type AbsolutePath, type SessionId } from '../../shared/brands'
+import type { BrainStop } from '../../shared/contract/minimap-agents'
 import { messages } from '../../shared/i18n/current'
 import { minimapAgentCaller, type AgentApiGate } from '../agent-api'
 import { createAgentRuntime, type AgentOperations } from '../agents'
@@ -46,8 +47,12 @@ interface MinimapAgentsSources {
   /** Das Token je Session, gebunden an den genannten Agenten; ohne offene Umgebung keins. */
   tokenOfAgent(agentId: AgentId): SessionVariables
   accounts: Pick<UnattendedAccount, 'of' | 'hold'>
+  /** Wartet auf die Prüfung von Git beim Start der App; bis dahin gibt die Freigabe nichts frei. */
+  gitChecked(): Promise<void>
+  /** Meldet, dass sich ein Konto oder seine Anmeldung geändert hat, und dass Git jetzt ein anderes ist. */
+  loginChanged: readonly ((listener: () => void) => Disposable)[]
   agentOf(id: string): Pick<AgentProvider, 'turns' | 'authStatus'> | undefined
-  policy: Pick<ProviderPolicy, 'turns' | 'allows' | 'accountStop'>
+  policy: Pick<ProviderPolicy, 'turns' | 'turnStop' | 'accountStop'>
   ownership: Pick<SessionOwnership, 'reserve'>
   /** Das Tor der Agenten-API für das Mini-Brain, unabhängig vom Schalter `mcpServerMinimap`: Der gilt dem Server. */
   gate: Pick<AgentApiGate, 'answer'>
@@ -72,44 +77,62 @@ function operationsAt(gate: MinimapAgentsSources['gate']): AgentOperations {
   }
 }
 
-/** Der Name eines Journals: ohne das Geheimnis nicht zu erraten, darum nie aus einem geklonten Ordner. */
-export function journalNames(key: McpTokenFile): (root: AbsolutePath, agentId: string) => Promise<string | undefined> {
-  let secret: Promise<string | undefined> | undefined
-  async function load(): Promise<string | undefined> {
+/** Das Geheimnis, wie `journalNames` es anlegt; anderer Inhalt ist beschädigt und wäre vielleicht zu erraten. */
+const journalSecretSchema = v.pipe(v.string(), v.regex(/^[0-9a-f]{64}$/))
+
+/**
+ * Der Name eines Journals: ohne das Geheimnis nicht zu erraten, darum nie aus einem geklonten Ordner. An ihm hängen alle
+ * Journale dieses Rechners; angelegt wird es darum nur, wenn es fehlt. Ist es nicht lesbar oder beschädigt, gibt es
+ * keinen Namen, und der Agent ruht. Der Grund steht einmal im Protokoll, und die nächste Frage liest neu.
+ */
+export function journalNames(
+  key: McpTokenFile,
+  log: Pick<Logger, 'error'>
+): (root: AbsolutePath, agentId: string) => Promise<string | undefined> {
+  type Loaded = { value: string } | { reason: 'unreadable' | 'malformed' | 'write-failed' }
+  let secret: Promise<Loaded> | undefined
+  let told: string | undefined
+  async function load(): Promise<Loaded> {
     const known = await key.read()
-    if (known) return known
-    const made = randomBytes(32).toString('hex')
-    return 'ok' in (await key.write(made)) ? made : undefined
+    if (typeof known === 'object') return known
+    if (known !== undefined) return v.is(journalSecretSchema, known) ? { value: known } : { reason: 'malformed' }
+    const value = randomBytes(32).toString('hex')
+    const written = await key.write(value)
+    return 'ok' in written ? { value } : written
   }
   return async (root, agentId) => {
-    secret ??= load()
-    const value = await secret
-    if (value === undefined) {
+    const loaded = await (secret ??= load())
+    if ('reason' in loaded) {
       secret = undefined
+      if (told !== loaded.reason) log.error('agents.journal-key', loaded.reason)
+      told = loaded.reason
       return undefined
     }
-    return createHmac('sha256', value).update(`${agentId}\0${root}`).digest('hex').slice(0, 32)
+    return createHmac('sha256', loaded.value).update(`${agentId}\0${root}`).digest('hex').slice(0, 32)
   }
 }
 
 export function composeMinimapAgents(sources: MinimapAgentsSources): MinimapAgents & Disposable {
   const { accounts, agentOf, policy, contributions } = sources
 
-  /** Angemeldet, in dieser Umgebung erlaubt und ohne Sperre des Kontos. Eine nicht lesbare Anmeldung prüft der Turn selbst. */
-  async function connected(environment: AbsolutePath): Promise<boolean> {
+  /** Angemeldet und in dieser Umgebung erlaubt, sonst der Grund. Eine nicht lesbare Anmeldung prüft der Turn selbst. */
+  async function connected(environment: AbsolutePath): Promise<true | { reason: BrainStop }> {
     const account = accounts.of(environment)
-    if (!account || !policy.allows(environment, { instanceId: account, kind: 'turn', autonomous: true })) return false
+    if (!account) return { reason: 'account-missing' }
+    await sources.gitChecked()
+    const stop = policy.turnStop(environment, account)
+    if (stop) return { reason: stop }
     const agent = agentOf(account)
-    if (!agent?.turns || policy.accountStop(environment, account)) return false
-    const status = await agent.authStatus()
-    return status === 'signed-in' || status === 'unknown'
+    if (!agent) return { reason: 'account-missing' }
+    const status = agent.turns ? await agent.authStatus() : 'unavailable'
+    return status === 'signed-out' || status === 'unavailable' ? { reason: status } : true
   }
 
   const changes = createStateSource<[]>()
   const runtime = createAgentRuntime({
     chats: () => contributions.agentChats(),
     files: sources.files,
-    journalName: journalNames(sources.key),
+    journalName: journalNames(sources.key, sources.log),
     operations: operationsAt(sources.gate),
     thoughts: {
       connected,
@@ -137,6 +160,7 @@ export function composeMinimapAgents(sources: MinimapAgentsSources): MinimapAgen
   })
 
   const held: Disposable[] = [
+    ...sources.loginChanged.map((follow) => follow(() => runtime.brainChanged())),
     contributions.add('minimap-agents', {
       running: () => runtime.running(),
       closing: (count) => messages().agentMessages.shipped.closing(count),
@@ -151,7 +175,7 @@ export function composeMinimapAgents(sources: MinimapAgentsSources): MinimapAgen
     }
   ]
   return {
-    overview: (environment) => runtime.overview(environment),
+    overview: runtime.overview,
     stop: (environment, thought) => runtime.stop(environment, thought),
     onChange: (listener) => changes.on(listener),
     dispose() {

@@ -7,12 +7,15 @@
  *   lehnt ihn ab.
  * - **Kennung:** Jeder Knoten mit Wirkung hat eine feste `id`. Mit der Nachricht, um die es geht, ergibt sie den
  *   Schlüssel seiner Wirkung (`tick.ts`), unabhängig von seinem Platz im Baum.
+ * - **Grenzen:** höchstens 64 Ebenen und 1000 Knoten (`MAX_DEPTH`, `MAX_NODES`). Geprüft wird auch der Baum eines
+ *   Agenten, den niemand aktiviert hat; er darf den Hauptprozess weder aufhalten noch einen Fehler werfen lassen.
  */
 import * as v from 'valibot'
 import { AGENT_OPERATIONS } from '../agent-api/catalog'
 import { isCall } from '../agent-api/define-operation'
 import { AGENT_PREDICATES, type AgentPredicate } from '../contract/minimap-agents'
 import { profileIdSchema } from '../agent-profiles/model'
+import { isRecord } from '../util/as-object'
 
 /** Je Prädikat, ob es eine Tatsache des Weltbilds ist oder ein Ereignis nur dieses Takts. */
 const PREDICATE_KINDS: Readonly<Record<AgentPredicate, 'fact' | 'event'>> = {
@@ -48,6 +51,10 @@ export type BehaviorNode =
   | { type: 'think'; id: string }
   | { type: 'wait' }
 
+/** So viele Ebenen und Knoten hat ein Baum höchstens. */
+const MAX_DEPTH = 64
+const MAX_NODES = 1_000
+
 const control = (type: 'selector' | 'sequence') =>
   v.strictObject({
     type: v.literal(type),
@@ -75,31 +82,61 @@ const nodeSchema: v.GenericSchema<BehaviorNode> = v.variant('type', [
   v.strictObject({ type: v.literal('wait') })
 ])
 
-function nodesOf(node: BehaviorNode): BehaviorNode[] {
-  return 'children' in node ? [node, ...node.children.flatMap(nodesOf)] : [node]
+const childrenOf = (node: unknown): unknown[] =>
+  isRecord(node) && Array.isArray(node['children']) ? node['children'] : []
+
+/** Sprengt der ungeprüfte Baum die Grenzen? Ebene für Ebene und ohne Rekursion, denn das Schema danach hat eine. */
+function isTooLarge(tree: unknown): boolean {
+  let level = [tree]
+  let nodes = 0
+  for (let depth = 1; level.length > 0; depth++) {
+    nodes += level.length
+    if (depth > MAX_DEPTH || nodes > MAX_NODES) return true
+    level = level.flatMap(childrenOf)
+  }
+  return false
 }
 
-const isEvent = (node: BehaviorNode) => node.type === 'fact' && PREDICATE_KINDS[node.predicate] === 'event'
-
-/** Steht in einer Sequenz ein Ereignis vor einem Ast, der über den Takt hinaus wartet? */
-function waitsAfterEvent(node: BehaviorNode): boolean {
-  if (node.type !== 'sequence') return false
-  const first = node.children.findIndex((child) => nodesOf(child).some(isEvent))
-  return first >= 0 && node.children.slice(first).some((child) => nodesOf(child).some(isLasting))
+/** Was ein Ast enthält: ein Ereignis, einen Knoten, der über den Takt hinaus wartet, einen Fehler. */
+interface Branch {
+  event: boolean
+  lasting: boolean
+  invalid: boolean
 }
-const isLasting = ({ type }: BehaviorNode) => type === 'read' || type === 'think'
 
 /**
- * Prüft den ganzen Baum, auch Äste, die kein Ereignis je erreicht. Ein unbekannter Knoten ist ein sichtbarer Fehler
- * („Verhalten fehlerhaft“), nie stille Untätigkeit.
+ * Liest den Baum in einem Durchlauf. Ein Fehler ist eine doppelte Kennung oder in einer Sequenz ein Ereignis vor einem
+ * Ast, der über den Takt hinaus wartet. `ids` sammelt die Kennungen aller Knoten.
+ */
+function branchOf(node: BehaviorNode, ids: Set<string>): Branch {
+  if ('children' in node) {
+    const children = node.children.map((child) => branchOf(child, ids))
+    const event = children.findIndex((child) => child.event)
+    const waits = node.type === 'sequence' && event >= 0 && children.slice(event).some((child) => child.lasting)
+    return {
+      event: event >= 0,
+      lasting: children.some((child) => child.lasting),
+      invalid: waits || children.some((child) => child.invalid)
+    }
+  }
+  const repeated = 'id' in node && ids.has(node.id)
+  if ('id' in node) ids.add(node.id)
+  return {
+    event: node.type === 'fact' && PREDICATE_KINDS[node.predicate] === 'event',
+    lasting: node.type === 'read' || node.type === 'think',
+    invalid: repeated
+  }
+}
+
+/**
+ * Prüft den ganzen Baum, auch Äste, die kein Ereignis je erreicht. Ein unbekannter Knoten oder ein zu großer Baum ist
+ * ein sichtbarer Fehler („Verhalten fehlerhaft“), nie stille Untätigkeit und nie ein Wurf.
  */
 export function readBehavior(tree: unknown): BehaviorNode | { reason: 'behavior-invalid' } {
+  const invalid = { reason: 'behavior-invalid' } as const
+  if (isTooLarge(tree)) return invalid
   const parsed = v.safeParse(nodeSchema, tree)
-  if (!parsed.success) return { reason: 'behavior-invalid' }
-  const nodes = nodesOf(parsed.output)
-  const ids = nodes.flatMap((node) => ('id' in node ? [node.id] : []))
-  const invalid = new Set(ids).size < ids.length || nodes.some(waitsAfterEvent)
-  return invalid ? { reason: 'behavior-invalid' } : parsed.output
+  return parsed.success && !branchOf(parsed.output, new Set()).invalid ? parsed.output : invalid
 }
 
 /** Ein Agent, wie die Laufzeit ihn bekommt. */

@@ -5,7 +5,7 @@
  */
 import type { SessionServerCommand } from '../../shared/agent-api/session-server'
 import type { TurnDecision, TurnInput } from '../../shared/agent-provider'
-import type { AgentFault } from '../../shared/contract/minimap-agents'
+import type { AgentFault, BrainStop } from '../../shared/contract/minimap-agents'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import { thoughtPrompt, type ThoughtTurn } from '../../shared/prompts/agent-thought'
@@ -25,8 +25,8 @@ interface ThoughtAccess {
 }
 
 export interface AgentThoughts {
-  /** Kann der Agent in dieser Umgebung gerade denken (Anbieter angemeldet und erlaubt)? Ohne Modellaufruf. */
-  connected(environment: AbsolutePath): Promise<boolean>
+  /** Kann der Agent in dieser Umgebung gerade denken (Anbieter angemeldet und erlaubt), sonst warum nicht? Ohne Modellaufruf. */
+  connected(environment: AbsolutePath): Promise<true | { reason: BrainStop }>
   readonly turns: AgentTurns
   /** Hält die Session, solange der Gedanke läuft; `undefined`: Ein anderer Prozess schreibt in sie. */
   reserve(session: SessionId): Disposable | undefined

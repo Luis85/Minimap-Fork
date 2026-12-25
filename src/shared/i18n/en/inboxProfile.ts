@@ -72,7 +72,11 @@ export const inboxProfile = {
     halts: {
       'delivery-journal-unavailable':
         'The delivery journal is unavailable. Restart Minimap. If that does not help, find the state of the journal in the settings under “Connections and diagnosis”.',
-      'delivery-waiting': 'The folder is locked right now, for example during a commit. Minimap tries again by itself.'
+      'delivery-waiting': 'The folder is locked right now, for example during a commit. Minimap tries again by itself.',
+      'inbox-paused': 'The inbox is paused.',
+      'agent-paused': 'The agent is paused.',
+      'chat-paused': 'The chat is paused.',
+      'window-closed': 'The window this message came from is closed.'
     },
     step: (what: string, outcome: string) => `${what}: ${outcome}`,
     holds: { yes: 'yes', no: 'no' },

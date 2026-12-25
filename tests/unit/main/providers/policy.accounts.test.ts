@@ -53,6 +53,29 @@ describe('Auswahl der Konten eines Projekts', () => {
     expect(only.terminal('/kunde')).toBe(true)
     expect(on(only, '/kunde', 'claude')).toBe(false)
   })
+  it('nennt für einen Turn ohne Nutzer den Grund der Freigabe (REL-5)', () => {
+    const rules = { '/fremd': { trusted: false } }
+    const settings = { 'accounts:/kunde': [customer] }
+    const profile = policyOf(settings, rules)
+    expect(profile.turnStop('/alles', 'claude')).toBeUndefined()
+    expect(profile.turnStop('/kunde', 'claude')).toBe('account-off')
+    expect(profile.turnStop('/fremd', 'claude')).toBe('not-permitted')
+    const off = createProviderPolicy(
+      () => [],
+      'posix',
+      'claude',
+      () => false
+    )
+    expect(off.turnStop('/alles', 'claude')).toBe('provider-off')
+    const oldGit = createProviderPolicy(
+      () => [],
+      'posix',
+      'claude',
+      undefined,
+      () => false
+    )
+    expect(oldGit.turnStop('/alles', 'claude')).toBe('git-unusable')
+  })
   it('hängt eine laufende Session eines ausgeschalteten Kontos weiter an', () => {
     expect(policy.attach('/kunde', '/kunde', undefined, 'codex')).toBe(true)
     expect(policy.terminal('/kunde', '/kunde', undefined, 'codex')).toBe(false)
