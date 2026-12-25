@@ -80,7 +80,7 @@ github:
 - `.scratch/skills/issues/01-abgleich-zwischen-agenten.md` · Fragen geklärt (D6 bis D9)
 - `.scratch/skills/issues/02-schreibregeln-und-freigaben.md` · Fragen geklärt (ADR 0056)
 - `.scratch/skills/issues/03-maengel-aus-sessions-erkennen.md` · Claude Code untersucht, andere Anbieter offen
-- `.scratch/skills/issues/04-clickdummy.md` · wartet auf Durchsicht
+- `.scratch/skills/issues/04-clickdummy.md` · abgenommen
 - `.scratch/skills/issues/05-uebersicht.md` · offen
 - `.scratch/skills/issues/06-editor.md` · offen
 - `.scratch/skills/issues/07-verweise.md` · offen
@@ -93,11 +93,11 @@ github:
 
 ## Von Hand prüfen
 
-- [ ] Clickdummy durchklicken: `npm run clickdummy -- skills/skills`, Anleitung in `.scratch/skills/prototype/skills/README.md`
+- [x] Clickdummy durchklicken: `npm run clickdummy -- skills/skills`, Anleitung in `.scratch/skills/prototype/skills/README.md`
 
 ## Offen
 
-1. Passt der Clickdummy? Fragen dazu im Nutzerweg
+1. Was geschieht beim Umbenennen mit Workflows, die auf den Skill verweisen?
 2. Welche Zahlen lassen sich für Codex, Gemini und Ollama zeigen? (Recherche)
 
 ## Änderungen

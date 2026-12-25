@@ -1,6 +1,6 @@
 # Skills bearbeiten und verwalten ausprobieren
 
-Clickdummy zu [04](../../issues/04-clickdummy.md), nach dem [Nutzerweg](../../research/nutzerweg/nutzerweg.md) und D1 bis D13 der [Spezifikation](../../spec.md).
+Clickdummy zu [04](../../issues/04-clickdummy.md), nach dem [Nutzerweg](../../research/nutzerweg/nutzerweg.md) und D1 bis D18 der [Spezifikation](../../spec.md).
 
 - Mit Neuladen: `npm run clickdummy -- skills/skills`, dann die Adresse aus der Ausgabe.
 - Ohne Server: `npm run clickdummy:build -- skills/skills` schreibt `dist/clickdummy.html` (nicht im Repo).

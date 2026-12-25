@@ -8,7 +8,7 @@ epic: "agentic-development"
 
 Während der Arbeit legt der Agent Skills an, um Aufgaben zu automatisieren. Verbessert werden sie später gezielt vom Menschen. Dafür bekommt Minimap eine eigene Editor-Ansicht und eine Übersicht.
 
-**Stand 25. Dezember 2026.** Ideation abgeschlossen, Clickdummy in der zweiten Runde. Ausgangsidee und Situation: [Ideennotiz](../../.minimap/ideas/pr-idea-skill-editor-5a29ad0.md).
+**Stand 25. Dezember 2026.** Ideation abgeschlossen, Clickdummy abgenommen. Ausgangsidee und Situation: [Ideennotiz](../../.minimap/ideas/pr-idea-skill-editor-5a29ad0.md).
 
 ## Woran ein Skill gemessen wird
 
@@ -39,7 +39,7 @@ Während der Arbeit legt der Agent Skills an, um Aufgaben zu automatisieren. Ver
 
 ## Entwurf
 
-[Nutzerweg, Platz in der App und Story Map](research/nutzerweg/nutzerweg.md): vom Haken in der Session über die Notiz zur Verbesserung im Editor. Dazu der [Clickdummy](prototype/skills/README.md), zweite Runde mit Ribbon und Seitenleiste, noch nicht vom Nutzer abgenommen.
+[Nutzerweg, Platz in der App und Story Map](research/nutzerweg/nutzerweg.md): vom Haken in der Session über die Notiz zur Verbesserung im Editor. Dazu der [Clickdummy](prototype/skills/README.md), zweite Runde, vom Nutzer am 25. Dezember 2026 als Vorlage abgenommen.
 
 ## Umsetzung
 
@@ -48,11 +48,11 @@ Während der Arbeit legt der Agent Skills an, um Aufgaben zu automatisieren. Ver
 3. **Abgleichen und aufräumen:** [09 Abgleich](issues/09-abgleich.md), [10 Umbenennen, duplizieren, löschen](issues/10-aufraeumen.md)
 4. **Workflow-Skills:** [11 Vom Workflow lösen](issues/11-vom-workflow-loesen.md)
 
-Vorher: [04 Clickdummy](issues/04-clickdummy.md) abnehmen.
+Vorlage: [04 Clickdummy](issues/04-clickdummy.md).
 
 ## Offen
 
-- Fragen an den Clickdummy aus dem [Nutzerweg](research/nutzerweg/nutzerweg.md)
+- Was Umbenennen bei Workflows tut, die auf den Skill verweisen: [10](issues/10-aufraeumen.md)
 - Erkennbare Mängel aus Session-Daten: [03](issues/03-maengel-aus-sessions-erkennen.md), [Zwischenstand](research/maengel/session-daten.md) für Claude Code
 
 Geklärt: Abgleich zwischen den Ordnern (D6 bis D9), [01](issues/01-abgleich-zwischen-agenten.md); Schreibregeln und Freigaben in [ADR 0056](../../docs/adr/0056-projekt-skills-bearbeiten.md), [02](issues/02-schreibregeln-und-freigaben.md).
