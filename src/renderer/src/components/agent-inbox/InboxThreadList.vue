@@ -6,10 +6,11 @@ import { computed, onMounted, onBeforeUnmount, useTemplateRef, watch } from 'vue
 import type { InboxDiagnostic } from '../../../../shared/agent-inbox/model'
 import type { AgentProfile } from '../../../../shared/agent-profiles/model'
 import { chatDeliveryStatus } from '../../agent-inbox/delivery-state'
+import { useInboxAgents } from '../../stores/inbox-agents'
 import { useInboxDelivery } from '../../stores/inbox-delivery'
 import InboxThreadFacts from './InboxThreadFacts.vue'
 import { useInboxViewStore } from '../../stores/inbox-view'
-import { messagePreview, highlight, type ListRow } from '../../agent-inbox/lists'
+import { agentStatesByThread, messagePreview, highlight, type ListRow } from '../../agent-inbox/lists'
 import InboxFilters from './InboxFilters.vue'
 import { nameOf, shortTime, type InboxFilter, type InboxRow } from '../../agent-inbox/threads'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
@@ -52,6 +53,9 @@ onBeforeUnmount(saveTop)
 watch(() => props.selectedId, reveal, { flush: 'post' })
 const delivery = useInboxDelivery()
 const references = useInboxReferences()
+const agents = useInboxAgents()
+// Für sich, damit Auswahl und Suchwort die Chats nicht neu rechnen.
+const agentStates = computed(() => agentStatesByThread(props.rows, agents.agents))
 
 const time = (timestamp: string): string => shortTime(timestamp, currentLocale())
 
@@ -72,7 +76,9 @@ function snippet(row: InboxRow) {
 function factsFor(row: ListRow) {
   const local = row.action?.id.startsWith('delivery:') ? undefined : state(row)
   const records = delivery.byThread.get(row.thread.id) ?? []
-  const status = records.find((d) => 'delivery:' + d.id === row.action?.id)?.status ?? chatDeliveryStatus(records)
+  const status =
+    records.find((d) => 'delivery:' + d.id === row.action?.id)?.status ??
+    chatDeliveryStatus([...records, ...(agentStates.value.get(row.thread.id) ?? [])])
   const link = row.thread.references[0]
   if (![local, status, row.unread, link].some(Boolean)) return
   return { local, status, stuck: row.action?.stuck, unread: row.unread, reference: link && references.label(link) }
