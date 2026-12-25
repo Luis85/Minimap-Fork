@@ -9,9 +9,9 @@ import type { AgentFault } from '../../shared/contract/minimap-agents'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import { thoughtPrompt, type ThoughtTurn } from '../../shared/prompts/agent-thought'
+import { readTurn } from '../../shared/turn-reader'
 import type { AgentTurns } from '../ports/agent-provider'
 import type { Disposable } from '../ports/disposable'
-import { readTurn } from '../ports/turn-reader'
 
 /** So lange darf ein Gedanke dauern. */
 const THOUGHT_MS = 10 * 60_000
@@ -62,7 +62,7 @@ const answerOf = (decision: TurnDecision): Pick<ThoughtEnd, 'answer' | 'fault'> 
 
 async function collect(turns: AgentTurns, input: TurnInput, signal: AbortSignal): Promise<ThoughtEnd> {
   let bound = input.session.kind === 'resume' ? input.session.id : undefined
-  const read = await readTurn(turns, input, signal, { onSessionBound: (id) => (bound = id) })
+  const read = await readTurn(turns.startTurn(input, signal), input.session, { onSessionBound: (id) => (bound = id) })
   const kept = bound && { session: bound }
   // Nach einem ungültigen Ereignis beginnt der nächste Gedanke eine neue Session; ein unklarer Ausgang behält sie.
   if ('reason' in read) return { fault: read.reason, ...(read.reason === 'unclear' && kept) }
