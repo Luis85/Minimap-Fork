@@ -9,6 +9,7 @@
 //                      [--contributor <login>] [--worktree <pfad>] [--dir <worktree>]   ändert ihn
 //                      [--block <verweis> [--reason <grund>] | --unblock <verweis|all>]  Blocker setzen oder lösen
 //   node pr-record.mjs --migrate [--dir <checkout>]                  hebt Datensätze der Fassungen 1 und 2 auf Fassung 3
+//                      endet mit 1, wenn eine beschädigte Akte übrig bleibt; eine neuere Fassung übergeht es mit 0
 // Mit GitHub (stdin: `gh pr view <pr> --json "$(node pr-record.mjs --fields)"`, mit --sync auch eine Liste):
 //   … | node pr-record.mjs [--assignee <login> | --event released | --contributor <login> | --sync]
 //                          [--stage <stufe>] [--worktree <pfad>] [--id <id>] [--dir <worktree>]
@@ -165,6 +166,9 @@ function maybeRecord({ file, head, error }) {
   return head ? 'schema_version' in head || head.id === basename(file, '.md') : Boolean(error)
 }
 
+/** Ob eine gesperrte Akte beschädigt ist, statt nur neuer, als das Skript kennt: Die ist heil und gehört Minimap. */
+const isDamaged = (one) => maybeRecord(one) && !(Number.isInteger(one.head?.schema_version) && one.head.schema_version > 3)
+
 /** Ob der Kopf nicht sagt, zu welchem Pull Request er gehört. In Fassung 4 heißt kein Branch: Sie hat keinen. */
 const isSilent = (head) => !head || (head.schema_version !== 4 && branchOf(head) === undefined && !numberOf(head))
 
@@ -228,8 +232,7 @@ function update() {
 
 function migrateAll() {
   const { records, locked } = readRecords()
-  // Eine ältere Fassung, die sich nicht heben lässt, ist gescheitert; was `--migrate` nicht betrifft, nicht.
-  if (locked.some(({ head }) => [1, 2].includes(head?.schema_version))) process.exitCode = 1
+  if (locked.some(isDamaged)) process.exitCode = 1
   for (const record of records) {
     const { file, meta, parsed } = record
     const step = () => {
