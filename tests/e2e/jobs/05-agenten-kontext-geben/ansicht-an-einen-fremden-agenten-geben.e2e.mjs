@@ -67,7 +67,7 @@ nordlicht(({ openProject }) => {
       await test.step('view_show: access-pending, im Fenster fragt der Client an', async () => {
         expect(await viewShow(port, token)).toEqual({
           isError: true,
-          structured: { apiVersion: '1.1', ok: false, reason: 'access-pending' }
+          structured: { apiVersion: '1.2', ok: false, reason: 'access-pending' }
         })
         await expect(accessStatus()).toContainText(`${clientName} fragt an`)
       })
@@ -126,7 +126,7 @@ nordlicht(({ openProject }) => {
       await test.step('view_show: access-revoked', async () => {
         expect(await viewShow(port, token)).toEqual({
           isError: true,
-          structured: { apiVersion: '1.1', ok: false, reason: 'access-revoked' }
+          structured: { apiVersion: '1.2', ok: false, reason: 'access-revoked' }
         })
       })
     })
