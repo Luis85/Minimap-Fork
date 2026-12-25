@@ -16,7 +16,7 @@
   overflow: clip;
   background: var(--base);
   /* Unter Uhr und Kamera steht nie etwas, auch wenn beim Tippen die Reiter fehlen. */
-  border-top: env(safe-area-inset-top) solid var(--sidebar);
+  border-top: max(env(safe-area-inset-top), var(--least-top, 0px)) solid var(--sidebar);
 }
 
 /* Es rollen nur Listen und Verlauf, nie die Seite. */

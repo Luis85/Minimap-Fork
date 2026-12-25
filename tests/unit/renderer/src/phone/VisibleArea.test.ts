@@ -68,3 +68,19 @@ it('schiebt die Seite nach dem Tippen an ihren Anfang zurück, aber nicht beim W
     vi.useRealTimers()
   }
 })
+
+it('hält nur vom Home-Bildschirm aus oben Platz frei', () => {
+  const area = Object.assign(new EventTarget(), { width: 402, height: 812, pageTop: 0, scale: 1 })
+  const { style } = document.documentElement
+  const least = () => {
+    const scope = effectScope()
+    scope.run(() => useVisibleArea(area as unknown as VisualViewport))
+    scope.stop()
+    return style.getPropertyValue('--least-top')
+  }
+  expect(least()).toBe('')
+  vi.stubGlobal('navigator', { standalone: true })
+  expect(least()).toMatch(/^(32|62)px$/)
+  vi.unstubAllGlobals()
+  style.removeProperty('--least-top')
+})

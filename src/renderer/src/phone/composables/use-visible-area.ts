@@ -6,6 +6,7 @@
  */
 import { onScopeDispose } from 'vue'
 import { useDomEvent } from '../../composables/use-dom-event'
+import { fromHomeScreen, leastTop } from '../status-bar'
 
 /** So viel niedriger als sonst heißt: Die Tastatur ist offen. Die Leisten des Browsers machen weniger aus. */
 const KEYBOARD = 120
@@ -20,6 +21,7 @@ const isTyping = (): boolean => !!document.activeElement?.matches('textarea, inp
 export function useVisibleArea(area = window.visualViewport): void {
   if (!area) return
   const { style, dataset } = document.documentElement
+  const installed = fromHomeScreen()
   /** Die größte Höhe je Breite: Quer ist eine andere als hoch. */
   const tallest = new Map<number, number>()
 
@@ -33,6 +35,9 @@ export function useVisibleArea(area = window.visualViewport): void {
     const keyboard = isTyping() && full - height > KEYBOARD
     style.setProperty('--visible-height', `${height}px`)
     style.setProperty('--visible-top', `${Math.max(0, pageTop)}px`)
+    // Die Höhe der Seite, nicht des sichtbaren Teils: Die Tastatur ändert an der Statusleiste nichts.
+    const page = { width, height: window.innerHeight, screen: window.screen.height }
+    if (installed) style.setProperty('--least-top', `${leastTop(page)}px`)
     dataset['keyboard'] = String(keyboard)
     dataset['low'] = String(keyboard || height < LOW)
   }
