@@ -25,6 +25,8 @@ src/renderer/src/composables/use-environment-lifecycle.ts → src/renderer/src/s
 src/renderer/src/composables/use-environment-search-sources.ts → src/renderer/src/stores/workflow-navigation.ts
 src/renderer/src/composables/use-environment-search-sources.ts → src/renderer/src/stores/workflow-state.ts
 src/renderer/src/composables/use-page-exists.ts → src/renderer/src/stores/workflow-state.ts
+src/renderer/src/composables/use-recent-opens.ts → src/renderer/src/stores/workflow-navigation.ts
+src/renderer/src/composables/use-recent-opens.ts → src/renderer/src/stores/workflow-state.ts
 src/renderer/src/composables/use-ribbon-counts.ts → src/renderer/src/stores/workflow-navigation.ts
 src/renderer/src/composables/use-ribbon-counts.ts → src/renderer/src/stores/workflow-sessions.ts
 src/renderer/src/composables/use-ribbon-counts.ts → src/renderer/src/stores/workflow-state.ts
@@ -38,4 +40,8 @@ src/renderer/src/composables/use-sidebar-actions.ts → src/renderer/src/stores/
 src/renderer/src/composables/use-text-links.ts → src/renderer/src/stores/workflow-navigation.ts
 src/renderer/src/composables/use-text-links.ts → src/renderer/src/stores/workflow-state.ts
 src/renderer/src/frame/sidebar-lists.ts → src/shared/workflow/model.ts
+src/renderer/src/search/sources/sessions.ts → src/shared/workflow/board.ts
+src/renderer/src/search/sources/sessions.ts → src/shared/workflow/model.ts
+src/renderer/src/search/sources/tickets.ts → src/shared/workflow/board.ts
+src/renderer/src/search/sources/tickets.ts → src/shared/workflow/model.ts
 src/renderer/src/stores/right-sidebar.ts → src/renderer/src/stores/review-chat.ts

@@ -26,6 +26,10 @@ src/renderer/src/composables/use-tab-names.ts → src/renderer/src/stores/shells
 src/renderer/src/composables/use-view-history.ts → src/renderer/src/stores/shells.ts
 src/renderer/src/composables/use-workspace-restore.ts → src/renderer/src/stores/shells.ts
 src/renderer/src/frame/pane-announcement.ts → src/renderer/src/terminal/shell-facts.ts
+src/renderer/src/search/file-search-logic.ts → src/renderer/src/terminal/mention.ts
+src/renderer/src/search/name-parts.ts → src/renderer/src/terminal/mention.ts
+src/renderer/src/search/sources/files.ts → src/renderer/src/terminal/mention.ts
+src/renderer/src/search/sources/text.ts → src/renderer/src/terminal/mention.ts
 src/renderer/src/stores/drag.ts → src/renderer/src/stores/shells.ts
 src/renderer/src/stores/layout-memory.ts → src/renderer/src/stores/shells.ts
 src/renderer/src/stores/right-sidebar.ts → src/renderer/src/stores/shells.ts

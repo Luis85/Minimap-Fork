@@ -39,3 +39,16 @@ Befund 7 der [Prüfung](../../../docs/review/plan-komponenten-bibliothek-2026-12
 
   Gegenprobe vor der Änderung: `NewSessionDialog` mit `return-focus`, geöffnet über „With options“, gab den Fokus zurück. Aus dem Studio („Create prototype …“, „From description …“) geöffnet blieb er auf `body`: Bei „Create prototype …“ verlor der Auslöser den Fokus schon vor `showModal`. Das löst die Vorgabe nicht; der Aufrufer müsste ihn setzen.
   Setzt der Aufrufer den Fokus nach dem Schließen selbst, gilt weiter seine Stelle: Nach dem Anlegen eines Features steht er auf der Überschrift des Boards.
+- 2026-12-25, Befund aus dem Review behoben: Mit der Vorgabe blieb der Fokus nach „Umbenennen …“ oder „Beenden …“ aus ⋯ eines Terminalfelds und dann „Abbrechen“ auf ⋯; Weitertippen kam nicht mehr in der Session an. Vorher fiel er auf `body`, und das Terminal nahm die Tastatur. Nachgestellt im Komponententest (rot mit der Vorgabe, grün mit `returnFocus: false`) und in der laufenden App (`npm run live`, eigenes Profil, Beispielordner, nachgebautes `claude`, Linux unter Xvfb). Danach je ein Zeichen getippt:
+
+  | Auslöser, geschlossen mit „Abbrechen“ oder Esc | Fokus vor der Korrektur | Fokus danach |
+  | --- | --- | --- |
+  | ⋯ „Rename …“ (Maus und nur Tastatur) | ⋯, Zeichen verloren | Terminal, Zeichen kam an |
+  | ⋯ „End …“ | ⋯, Zeichen verloren | Terminal, Zeichen kam an |
+  | Session-Baum „Rename …“ und „End …“, Terminal offen | Terminal | Terminal |
+  | Kachel in der Übersicht, ✎ und ■ | der Knopf | der Knopf |
+
+  `use-session-terminal-focus.ts` gibt nach diesen beiden Dialogen den Fokus von ⋯ des eigenen Feldes ab, dann entscheidet `focusStep` wie vorher. Die Vorgabe in `ModalDialog.vue` bleibt. Festgehalten in `TerminalPane.dialog-focus.test.ts`; der Ersatz für den Fokus des Browsers liegt dafür in `tests/unit/browser-focus.ts`.
+  Offen: Im Feld einer Shell bleibt der Fokus nach „Close terminal“ und Esc ebenso auf ⋯ (`AskDialog.vue`, in der App gesehen). Das ist nicht geändert.
+  `docs/howto/dialog.md` nennt jetzt auch den Auslöser, der schon beim Öffnen weg, gesperrt oder ohne Fokus ist.
+- 2026-12-25, das Feld einer Shell bleibt in diesem Ticket: Das Review hat den Fokusverlust nach „Terminal schließen“ und Abbrechen nachgestellt und als Rückschritt aus diesem Ticket bestätigt (vorher lag der Fokus danach im Terminal). Er wird hier behoben, bevor das Ticket in die Prüfspalte geht. Der Sprung in eine andere Session aus der rechten Leiste ist älter und hat ein eigenes Ticket (terminal/74).

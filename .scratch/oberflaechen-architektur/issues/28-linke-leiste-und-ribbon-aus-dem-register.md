@@ -16,7 +16,7 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 
 ## Abnahmekriterien
 
-- [ ] `SidePanel.vue` zeigt die Liste eines Bereichs über `ViewHost`; `SidebarFeatureList.vue` und `SidebarReviewList.vue` liegen beim Board, `SidebarWorkflowList.vue` bei den Workflows.
+- [ ] `SidePanel.vue` zeigt die Liste eines Bereichs über `ViewHost`; `SidebarFeatureList.vue` und `SidebarReviewList.vue` liegen beim Board, `SidebarWorkflowList.vue` bei den Workflows; `frame/sidebar-activity-rows.ts` zieht mit aus dem Ordner des Rahmens.
   - Prüfung: standard · Importe von `SidePanel.vue` in Bereiche: 0 · manual
 - [ ] Was im Kopf der Seitenleiste zu einer Ansicht gehört, bringt die Ansicht mit: `SidebarHeading.vue` importiert `sessions/SessionFilterMenu.vue` nicht mehr.
   - Prüfung: standard · Import entfällt; bestehende Tests des Filters grün · test
@@ -30,3 +30,4 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-25, nachgetragen: `frame/sidebar-activity-rows.ts` blieb in Ticket 20 liegen, weil `SidebarWorkflowList.vue` es noch im Rahmen nutzt. Es nutzen Workflows und Agenten-Postfach; wohin es zieht, entscheidet sich mit diesem Ticket.
