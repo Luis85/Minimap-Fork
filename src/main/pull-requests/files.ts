@@ -1,4 +1,5 @@
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
+import type { Refused } from '../../shared/file-problem'
 import { parseWorktreeList } from '../../shared/git/worktree-output'
 import { parseRecord, type RecordContent } from '../../shared/pull-request-record'
 import type { PrResult, PullRequest } from '../../shared/pull-requests'
@@ -59,6 +60,7 @@ async function readSource(files: Pick<Files, 'readText'>, root: AbsolutePath, pa
   if ('reason' in read) return
   const content = parseRecord(read.text)
   if (!content || name !== content.item.id + '.md') return
+  if (content.damage) content.item.damage = { ...content.damage, file: path }
   return { ...content, root, path, version: read.version }
 }
 
@@ -111,6 +113,8 @@ export async function scan(files: Files, root: AbsolutePath, git: Git): Promise<
   const others = [...new Set(branches.values())].filter((path) => path !== root)
   for (let i = 0; i < others.length; i += 4)
     await Promise.all(others.slice(i, i + 4).map((other) => collect(files, other, catalog)))
+  for (const { item, root: folder } of catalog.records.values())
+    if (item.damage && folder !== root) item.damage = { ...item.damage, folder }
   catalog.invalid += catalog.conflicts.size
   // Die lesbare Kopie kann älter sein und etwa eine Kopplung nicht kennen: Sie gilt nicht. Gezählt ist die Datei schon.
   for (const id of catalog.unreadable) if (catalog.records.has(id)) catalog.conflicts.add(id)
@@ -120,6 +124,27 @@ export async function scan(files: Files, root: AbsolutePath, git: Git): Promise<
 function failure(reason: string): PrResult<PullRequest> {
   return { reason: reason === 'exists' || reason === 'changed' ? 'stale' : 'unavailable' }
 }
+
+/** So viele Zeichen kommen höchstens in den Kopf, wenn ein Pull Request gekoppelt wird: Repository, Adresse, Labels. */
+export const LINK_ROOM = 4096
+
+/**
+ * Der Text der Akte zu diesem Stand, oder warum niemand sie so schreiben darf. Wer davor bei der Plattform oder an
+ * Tickets etwas ändert, fragt zuerst. `room`: So viele Zeichen müssen im Kopf noch Platz haben.
+ */
+export function recordText(
+  item: PullRequest,
+  original?: RecordContent,
+  room = 0
+): { text: string } | Refused<'damaged' | 'invalid'> {
+  // Was der Leser nicht ganz versteht, überschreibt niemand: Der Rest des Kopfs ginge verloren.
+  if (original?.damage) return { reason: 'damaged' }
+  const text = writeRecord(item, original)
+  // Eine Akte, die sich nicht wieder läse, verschwände aus der Liste, etwa mit einem Kopf über der Grenze.
+  const probe = room ? text.replace('---\n', `---\n#${' '.repeat(room)}\n`) : text
+  return parseRecord(probe) ? { text } : { reason: 'invalid' }
+}
+
 export async function persist(
   files: Files,
   root: AbsolutePath,
@@ -127,14 +152,14 @@ export async function persist(
   original?: Source
 ): Promise<PrResult<PullRequest>> {
   const path = original?.path ?? childEntry(directory, item.id + '.md')
-  const text = writeRecord(item, original)
-  // Eine Akte, die sich nicht wieder läse, verschwände aus der Liste, etwa mit einem Kopf über der Grenze.
-  if (!path || !parseRecord(text)) return { reason: 'invalid' }
+  const next = recordText(item, original)
+  if ('reason' in next) return next
+  if (!path) return { reason: 'invalid' }
   if (!original) {
     const made = await files.makeFolder(root, directory, { parents: true })
     if (typeof made !== 'string') return { reason: 'unavailable' }
   }
-  const result = await files.writeText(root, path, text, original ? { version: original.version } : 'absent')
+  const result = await files.writeText(root, path, next.text, original ? { version: original.version } : 'absent')
   if ('reason' in result) return failure(result.reason)
   return { value: item }
 }

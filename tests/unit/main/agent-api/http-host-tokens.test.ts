@@ -77,7 +77,13 @@ describe('Tokens des Aufrufers über HTTP-MCP', () => {
     const env = { MINIMAP_AGENT_TOKEN: token }
     const call = await callWith({ [AGENT_TOKEN_HEADER]: token })
     if (!call) throw new Error('kein Aufruf')
-    const expected = { kind: 'minimap-agent', agentId: SESSION_AGENT_ID, sessionId: 's1', environment: U }
+    const expected = {
+      kind: 'minimap-agent',
+      agentId: SESSION_AGENT_ID,
+      sessionId: 's1',
+      environment: U,
+      hold: expect.anything()
+    }
     expect(callerOf(call)).toEqual(expected)
     expect(callerOfTokens(parts, tokensFromEnvironment(env), 'mcp-stdio')).toEqual(expected)
     expect(callerOfTokens(parts, tokensFromEnvironment(env), 'cli')).toEqual(expected)

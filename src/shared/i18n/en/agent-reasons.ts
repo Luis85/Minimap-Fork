@@ -15,6 +15,7 @@ export const agentReasons: Messages['agentReasons'] = {
   'extension-off': 'extension off',
   'api-version-mismatch': 'version mismatch',
   'reply-too-large': 'reply too large',
+  'too-many-streams': 'too many open streams',
   'operation-failed': 'failed',
   'no-window': 'no window',
   'window-hidden': 'window hidden',

@@ -54,12 +54,18 @@ interface AgentApiSources {
   ecsModel: Parameters<typeof composeAgentApi>[0]['ecsModel']
   /** Der Weg einer Aktion des Steuerns zu einem Fenster (`AppWindows.steering`, agenten-zugriff/10). */
   steering: ShowParts['steering']
+  /** Fassung der App und ob ein Fenster offen ist, für `core.status` (agenten-zugriff/34). */
+  core: Pick<Parameters<typeof composeAgentApi>[0]['core'], 'appVersion' | 'windowOpen'>
   log: Pick<Logger, 'error'>
   /**
    * Die lokale Tür (`AppParts.agentDoorHost`) und der Ordner der Nutzerdaten, in dem ihre Datei liegt. Ohne Fenster
    * (Autopilot, `minimap autopilot`) keine: Der Lauf teilt das Profil mit der App und überschriebe sonst ihre Datei.
    */
   door: { host: AgentDoorHost; userData: string } | undefined
+  /** Hört jeden Wechsel der Tür neben den Fenstern (`minimap serve`). */
+  doorChanged?: (state: AgentDoorState) => void
+  /** Beendet den Kern auf `minimap stop`; nur bei `minimap serve`. */
+  stop?: Parameters<typeof composeAgentDoor>[0]['stop']
 }
 
 /**
@@ -143,7 +149,8 @@ export function composeAgentApiWiring(
       capture: api.capture,
       ecsModel: api.ecsModel,
       show: { steering: api.steering, files: sources.files, nameOf },
-      autopilots: { proposals: () => proposals, nameOf }
+      autopilots: { proposals: () => proposals, nameOf },
+      core: { ...api.core, platform, records: () => composed.access.current() }
     })
   )
   const doorAt = api.door
@@ -158,10 +165,12 @@ export function composeAgentApiWiring(
         userData: doorAt.userData,
         system: sources.platform,
         host: doorAt.host,
+        stop: api.stop,
         onFailed: (reason) => api.log.error('agent-api.door', reason),
         // Das Wort „Lokale Tür“ in Einstellungen › MCP-Server folgt jedem Wechsel, in jedem Fenster.
         onStateChanged: (state) => {
           for (const page of sources.registry.pages()) publish(page, agentDoorContract.stateChanged, state)
+          api.doorChanged?.(state)
         }
       })
     )

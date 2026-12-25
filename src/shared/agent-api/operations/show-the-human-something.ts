@@ -29,6 +29,7 @@ const showing = {
   access: 'control',
   effect: 'navigate',
   needsApp: true,
+  mcpTool: true,
   output: outcomeSchema,
   longestWaitMs: STEER_WAIT_MS
 } as const

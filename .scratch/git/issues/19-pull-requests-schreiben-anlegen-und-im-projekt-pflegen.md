@@ -32,7 +32,10 @@ Einträge (3): `pullRequests.create`, `pullRequests.personal`, `pullRequests.cha
   - Prüfung: critical · Test mit zwei gleichzeitigen Schreibvorgängen; Test: Der Autopilot wird nach einer Änderung über die CLI geweckt · manual
 - [ ] `pullRequests.personal` legt den persönlichen Pull Request nur an, wenn er fehlt, und antwortet in einer Sandbox mit `unsupported`.
   - Prüfung: standard · Test: zweiter Aufruf legt nichts an; Test in einer Sandbox · manual
+- [ ] Jede Operation, die einen Datensatz schreibt, erhält die Plattform: Ein Datensatz mit dem Block `azure_devops` bleibt Fassung 4, einer mit `github` oder ohne Plattform bleibt bei seiner Fassung. Repository und Nummer im Block bleiben; seine übrigen Angaben, bei Azure DevOps `state`, `draft` und `head_sha`, dürfen nur auf den Stand des letzten Abgleichs nachziehen, wie heute. Keine Operation dieses Tickets koppelt, löst oder ändert die Plattform.
+  - Prüfung: critical · Test je Art mit Datensätzen der Fassungen 2, 3 und 4, je ohne und mit neuerem Stand im Profil, Vergleich vorher und nachher · manual
 
 ## Comments
 
 - 2026-12-25 (ABGLEICH-4): Nach E264 setzt und entfernt das Label `fastlane` an einem Pull Request nur der Mensch; keine Operation für Agenten ändert es. „Die übrigen Arten gehen mit `control`“ (E124) gilt dafür nicht. Für dieses Ticket heißt das: Die Art `fastlane` von `pullRequests.change` (`src/shared/pull-requests.ts`) wird hier keine Operation mit `control`, und weder `edit` noch eine andere Art hier nimmt das Label als Feld. Dasselbe gilt für den zweiten Weg des Fensters, `pull-requests.set-fastlane` (workflows/90, mit #333 dazugekommen). Als Operation tragen beide das Merkmal „nur der Mensch“; gebaut werden sie in 21.
+- 2026-12-25 (Einordnung von #336): Letztes Kriterium neu. `pullRequests.change` hat jetzt 19 Arten: `sync` ist ein eigener Eintrag und bleibt in 20; die Liste der Arten hier ändert sich nicht. Einen Merge, den der Abgleich zuerst sieht, trägt er bei Azure DevOps selbst in den Datensatz ein (20). `integrated` nimmt keinen Pull Request, der auf einer Plattform liegt; das bleibt so.

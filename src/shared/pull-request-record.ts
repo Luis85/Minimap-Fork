@@ -11,13 +11,14 @@ import * as v from 'valibot'
 import { azureOriginOf, azurePullRequestUrl } from './azure-devops/origin'
 import type { PrPlatform } from './pr-platform'
 import { prStages, type PullRequest } from './pull-requests'
-import { readYamlHead } from './yaml-head'
+import { isRecord } from './util/as-object'
+import { MAX_HEAD, readYamlHead } from './yaml-head'
 
 const words = v.array(v.string())
 const nullable = v.nullish(v.string(), null)
 /** Die Kennung eines Commits, wie sie im Block `azure_devops` steht. */
 export const commitId = /^[0-9a-f]{40,64}$/i
-const azureBlock = v.object({
+const azureBlock = v.looseObject({
   /** `organisation/projekt/repository`; die Adresse entsteht nur daraus. */
   repository: v.pipe(
     v.string(),
@@ -29,7 +30,7 @@ const azureBlock = v.object({
   head_sha: v.nullable(v.pipe(v.string(), v.regex(commitId))),
   merged_at: v.exactOptional(v.string())
 })
-/** Der Block `azure_devops` im Kopf; nur, was zum Wiederfinden nötig ist. */
+/** Der Block `azure_devops` im Kopf: was zum Wiederfinden nötig ist, dazu fremde Felder. */
 export type AzureBlock = v.InferOutput<typeof azureBlock>
 
 const fields = v.looseObject({
@@ -101,7 +102,10 @@ export interface RecordContent {
   claim: RecordClaim | null
   /** Das YAML im Kopf hat Fehler oder doppelte Schlüssel, etwa nach einem Konflikt beim Mergen; gelesen ist nur der Rest. */
   faultyYaml: boolean
+  /** Warum niemand die Akte überschreibt, bis die Datei repariert ist (E290); fehlt bei einer Akte ohne Fehler. */
+  damage?: RecordDamage
 }
+type RecordDamage = Omit<NonNullable<PullRequest['damage']>, 'file' | 'folder'>
 
 /** Wer den PR anlegte und seine Labels stehen nicht im Datensatz; der Abgleich bringt sie. */
 function azurePlatform({ repository, number, draft, head_sha }: AzureBlock): PrPlatform | null {
@@ -156,14 +160,51 @@ function claimOf(meta: RecordContent['meta']): RecordClaim | null {
   return claim.success ? claim.output : null
 }
 
+/** Ob in `kept` ein Schlüssel fehlt: Valibot lässt `constructor`, `prototype` und `__proto__` aus. */
+function omits(read: unknown, kept: unknown): boolean {
+  if (read === kept) return false
+  if (Array.isArray(read)) return !Array.isArray(kept) || read.some((item, at) => omits(item, kept[at]))
+  if (!isRecord(read)) return false
+  return !isRecord(kept) || Object.keys(read).some((key) => !Object.hasOwn(kept, key) || omits(read[key], kept[key]))
+}
+
+/** Ob beim Schreiben etwas aus dem Kopf fehlte, das der Leser kennt: Schlüssel, Tags oder Zuweisungen, die nicht gelten. */
+function losesFields(
+  { document, data }: NonNullable<ReturnType<typeof readYamlHead>>,
+  meta: RecordContent['meta']
+): boolean {
+  const assigned = assignments(meta)
+  return (
+    document.warnings.length > 0 || omits(data, meta) || (meta.assignees ?? []).some((name) => !assigned.includes(name))
+  )
+}
+
+/** Der erste Fehler im Kopf mit seiner Zeile in der Datei. Auch ohne Fehler zählt, was beim Schreiben verloren ginge. */
+function damageOf(
+  head: NonNullable<ReturnType<typeof readYamlHead>>,
+  yaml: string,
+  meta: RecordContent['meta']
+): RecordDamage | undefined {
+  const { fault, lossy, document } = head
+  if (!fault && !lossy && !losesFields(head, meta)) return undefined
+  const at = fault?.at ?? document.warnings[0]?.pos[0]
+  // Die erste Zeile der Datei ist `---`.
+  return {
+    kind: fault?.kind ?? 'not-kept',
+    ...(at !== undefined && { line: yaml.slice(0, at).split('\n').length + 1 })
+  }
+}
+
 /**
  * Liest eine Akte der Fassung 2, 3 oder 4. Kein Kopf, einer, den `readYamlHead` ablehnt, oder ein Verstoß gegen das Schema:
- * `undefined`. Fehler im YAML übergeht der Leser; dann gilt, was sich lesen ließ, und `faultyYaml` sagt es.
+ * `undefined`. Fehler im YAML übergeht der Leser; dann gilt, was sich lesen ließ, und `faultyYaml` und `damage`
+ * sagen es.
  */
 export function parseRecord(source: string): RecordContent | undefined {
-  const parts = /^---\n([\s\S]+?)\n---\n([\s\S]*)$/.exec(source.replaceAll('\r\n', '\n'))
+  // Der letzte Umbruch gehört zum Kopf: Ohne ihn fehlte einem Wert mit `|+` am Ende eine Zeile.
+  const parts = /^---\n([\s\S]+?\n)---\n([\s\S]*)$/.exec(source.replaceAll('\r\n', '\n'))
   if (!parts) return
-  const head = readYamlHead(parts[1]!, { ignore: 'errors' })
+  const head = readYamlHead(parts[1]!, { ignore: 'errors', maxLength: MAX_HEAD + 1 })
   if (!head) return
   const parsed = v.safeParse(recordSchema, head.data)
   if (!parsed.success) return
@@ -200,5 +241,9 @@ export function parseRecord(source: string): RecordContent | undefined {
     ...(!Number.isNaN(updatedAt) && { updatedAt })
   }
   const blockers = meta.blocked_by.map((blocker) => v.parse(blockerSchema, blocker))
-  return { meta, item, sections, body, blockers, claim: claimOf(meta), faultyYaml: head.faulty }
+  const damage = damageOf(head, parts[1]!, meta)
+  return {
+    ...{ meta, item, sections, body, blockers, claim: claimOf(meta), faultyYaml: head.faulty },
+    ...(damage && { damage })
+  }
 }

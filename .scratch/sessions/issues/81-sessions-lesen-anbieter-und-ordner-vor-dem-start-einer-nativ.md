@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 114, 146, 97, 107, 200, 267
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 114, 146, 97, 107, 200, 267, 278
 
 **Anforderungen:** A2, A4, A5
 
@@ -30,9 +30,10 @@ Ein gekoppeltes Gerät mit „Sessions starten“ ruft von den Operationen diese
   - Prüfung: critical · Test mit und ohne Erlaubnis der Richtlinie · manual
 - [ ] `native.capabilities` liefert nur die Optionen, die die Richtlinie des Ordners erlaubt (`permittedOptions`); `native.connection` nennt die Kontokennung und nie ein Token.
   - Prüfung: critical · Test mit eingeschränkter Richtlinie; Test sucht Tokens in den Antworten · manual
-- [ ] Enthält die Umgebung das Profil von Minimap oder liegt sie darin, nennt `native.folderFiles` persönliche Whiteboards nur `owner` (E267); jedem anderen Aufrufer fehlen Name und Pfad in der Liste. Die Prüfung ist die Funktion aus dateien/96; wer zuerst drankommt, baut sie.
-  - Prüfung: critical · Test je Art von Aufrufer, die es beim Bau gibt, mit einer Umgebung, die das Profil enthält, und mit dem Ordner `whiteboards/` des Profils als Umgebung · manual
+- [ ] `native.folderFiles` geht für jeden anderen Aufrufer als `owner` durch die Regel zu Minimaps Datenordner (agenten-zugriff/65; E267, E278): Name und Pfad einer Datei daraus fehlen in der Liste.
+  - Prüfung: critical · Regeltest aus agenten-zugriff/65: Zeile mit Probe · manual
 
 ## Comments
 
 - 2026-12-25 (zweite Prüfung der Einordnung von #79): Letztes Kriterium neu. `native.folderFiles` listet jede Datei des Ordners bis auf `.git` und `node_modules` (`workspaceFiles` in `src/main/sessions/native-context.ts`).
+- 2026-12-25 (Art-Director, E278): Letztes Kriterium auf die eine Regel umgestellt (E278). Was vorher galt und was jetzt gilt, steht in [agenten-zugriff/65](../../agenten-zugriff/issues/65-minimaps-datenordner-bleibt-fuer-alle-ausser-dem-besitzer-zu.md). Es liegt über agenten-zugriff/54 vor diesem Ticket.

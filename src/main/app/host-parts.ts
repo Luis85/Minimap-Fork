@@ -12,6 +12,7 @@ import { createImportStore } from '../adapters/sqlite/import-store'
 import { importGit } from '../adapters/git-cli/import-git'
 import { autopilotLocks } from '../adapters/app-data/autopilot-locks'
 import { instanceLock } from '../adapters/app-data/instance-lock'
+import { startTurn } from '../adapters/app-data/start-turn'
 import { join } from 'node:path'
 import { app, MessageChannelMain, safeStorage } from 'electron'
 import { workflowHttp } from '../adapters/node-https/workflow-http'
@@ -102,6 +103,8 @@ import { ripgrepTextSearch } from '../adapters/ripgrep/text-search'
 import type { AppIpcEvent } from '../ipc/sender'
 import { installMenu } from '../menu'
 import type { AppShell } from '../ports/app-shell'
+import type { CoreChannel } from '../ports/core-channel'
+import { processCoreChannel } from '../adapters/core-channel'
 import type { BrowserHost } from '../ports/browser-host'
 import type { GuestCopies } from '../ports/interaction-packages'
 import type { AppTray } from '../ports/app-tray'
@@ -175,6 +178,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       data: (file, log, paths) => jsonFolderData(createAppData(file, log), file, log, paths),
       lock: instanceLock
     },
+    startTurn: (userData, run) => startTurn(join(userData, 'start.lock'), run),
     setupShell: setupShellOn(platform),
     pty: ptyOn(platform.id, processList),
     profile: (file, log, paths) => jsonProfile(createAppData(file, log), log, paths, projectPlaces),
@@ -415,6 +419,16 @@ export function prepareAutopilotProcess() {
   app.disableHardwareAcceleration()
   app.commandLine.appendSwitch('disable-gpu-shader-disk-cache')
   if (systemPlatform.id === 'linux') app.commandLine.appendSwitch('ozone-platform', 'headless')
+}
+
+/**
+ * Vor „bereit“ bei `minimap serve`: kein Symbol im Dock, und die Leitung zur CLI. Anders als beim Autopiloten bleiben
+ * Anzeige und GPU, wie sie sind, damit derselbe Prozess später ein Fenster öffnen kann (agenten-zugriff/31); ohne
+ * Anzeige setzt die CLI den Schalter.
+ */
+export function prepareServeProcess(): CoreChannel {
+  app.dock?.hide()
+  return processCoreChannel()
 }
 
 /** Die Hülle der App von Electron (architecture/64). */

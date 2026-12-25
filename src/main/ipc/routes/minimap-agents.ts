@@ -23,7 +23,7 @@ export function routeMinimapAgents(
   const environmentOf = (page: Parameters<WindowRegistry['environmentOf']>[0]) => registry.environmentOf(page)?.path
   async function send(page: ReturnType<WindowRegistry['pages']>[number]): Promise<void> {
     const environment = environmentOf(page)
-    const overview = environment && (await agents?.overview(environment))
+    const overview = environment && (await agents?.overview(environment, { recent: true }))
     // Das Fenster kann inzwischen eine andere Umgebung zeigen.
     if (overview && environmentOf(page) === environment) publish(page, contract.changed, overview)
   }

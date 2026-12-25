@@ -15,10 +15,46 @@ export const agentCli = {
   fixed: {
     body: 'Ganze Eingabe als ein JSON-Objekt statt der Flags',
     json: 'Antwort als eine Zeile JSON',
+    stream: 'Jedes Element als eine Zeile JSON, Ende mit Strg+C',
     folder: 'Ordner des Aufrufs (Vorgabe: Arbeitsordner)',
     out: 'Bild in diese Datei, - für stdout',
     help: 'Hilfe'
   },
-  /** Das Bild ließ sich nicht in die Datei aus `--out` schreiben. */
-  reasons: { 'out-failed': 'Bild nicht geschrieben' }
+  /** `minimap serve` (agenten-zugriff/32). */
+  serve: {
+    help: 'Minimap ohne Fenster starten, Ende mit Strg+C',
+    ready: 'Kern bereit',
+    running: 'Kern läuft schon',
+    busy: (reason: string) => `Kern läuft weiter: ${reason}. Noch einmal Strg+C beendet ihn trotzdem`
+  },
+  /** `minimap stop` (agenten-zugriff/33). */
+  stop: {
+    help: 'Kern aus „minimap serve“ beenden, wenn ihn nichts hält',
+    done: 'Kern beendet'
+  },
+  /** Das Fenster in der Textfassung von `core.status` (agenten-zugriff/34). */
+  coreWindow: { open: 'Fenster offen', none: 'kein Fenster' },
+  reasons: {
+    /** Das Bild ließ sich nicht in die Datei aus `--out` schreiben. */
+    'out-failed': 'Bild nicht geschrieben',
+    'app-not-running': 'Minimap läuft nicht, Start mit „minimap serve“',
+    'app-not-found': 'Programm der App nicht gefunden',
+    'start-failed': 'Kern nicht gestartet',
+    'start-timeout': 'Kern nicht rechtzeitig bereit',
+    'core-ended': 'Kern unerwartet beendet',
+    'listen-failed': 'lokale Tür nicht geöffnet',
+    'access-list-failed': 'lokale Tür nicht geschützt',
+    'file-failed': 'Datei der lokalen Tür nicht geschrieben',
+    'session-running': 'eine Session läuft',
+    'program-running': 'in einem Terminal läuft ein Programm',
+    'work-running': 'eine Erweiterung arbeitet noch',
+    'unsaved-changes': 'ungespeicherte Änderungen',
+    'not-checked': 'nicht feststellbar, ob noch etwas läuft',
+    'window-open': 'ein Fenster ist offen',
+    'start-pending': 'Kern startet noch',
+    'not-served': 'Kern nicht mit „minimap serve“ gestartet, Ende in der App',
+    'stop-timeout': 'Kern noch nicht beendet',
+    'no-terminal': 'nur an einem Terminal möglich',
+    'session-token': 'in einer Session von Minimap nicht möglich'
+  }
 }

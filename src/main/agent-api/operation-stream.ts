@@ -1,0 +1,217 @@
+/**
+ * Ein laufender Strom der Agenten-API (agenten-zugriff/38, Zielarchitektur Entscheidungen 76, 104 und 107): zuerst die
+ * Momentaufnahme mit ihrer Folgenummer, danach die Änderungen in Folge, bis er endet. Das Tor (`./gate.ts`) prüft den
+ * Aufrufer beim Abonnieren und reicht hierher, woran es merkt, dass der Strom nicht mehr laufen darf. Von Tür und
+ * Fenster weiß dieses Modul nichts: Es gibt Elemente heraus, eines je Abruf.
+ *
+ * - **Folge:** Erst anmelden, dann die Momentaufnahme lesen. Änderungen, die sie schon enthält (`seq` nicht größer),
+ *   fallen weg. Die Folgenummern vergibt die Quelle; sie steigen, müssen aber nicht lückenlos sein.
+ * - **Rückstand:** Ungelesene Änderungen warten bis `bufferBytes`. Darüber fallen alle weg, und das nächste Element ist
+ *   eine neue Momentaufnahme mit `missed`, gelesen erst beim Abruf, damit sie nicht im Puffer veraltet.
+ * - **Ende:** Ab dem Moment, in dem Token, Erteilung, Erweiterung oder der Zuhörer enden, ist die Quelle abgemeldet und
+ *   der Puffer leer; heraus kommt noch genau ein Element, der Grund (`{ reason }`) oder nach dem Abbestellen
+ *   `{ ended: true }`. Vor jedem Element fragt der Strom noch einmal selbst (`verdict`): Ein Zeitgeber kann zu spät
+ *   kommen, etwa nach dem Ruhezustand. Er fragt nie neu um Zugriff an. Hält der Leser ein Element zurück, weil die
+ *   Verbindung voll ist, fragt er vor dem Schreiben `holds`: Nach dem Ende gilt nur noch das letzte Element.
+ */
+import * as v from 'valibot'
+import type { AgentApiReason, AgentStream } from '../../shared/agent-api/define-operation'
+import type { RefusalDetail } from '../../shared/agent-api/refusal-detail'
+import { MCP_REPLY_MAX_BYTES } from '../../shared/mcp/tool-content'
+import type { HeldLines } from '../../shared/util/async-iterable'
+import { untilAborted } from '../../shared/util/until-aborted'
+import type { Disposable } from '../ports/disposable'
+
+/** So viele Byte ungelesener Änderungen hält ein Strom, bevor er sie durch eine neue Momentaufnahme ersetzt. */
+export const STREAM_BUFFER_BYTES = 1024 * 1024
+
+/** Ein Stand oder eine Änderung mit der Folgenummer der Quelle. */
+interface Numbered<T> {
+  readonly seq: number
+  readonly value: T
+}
+
+/** Woraus ein Strom liest; ein Handler gibt je Abonnement eine. */
+export interface StreamSource<Snapshot = unknown, Change = unknown> {
+  /** Der Stand jetzt. Er enthält jede Änderung, die vor diesem Aufruf gemeldet wurde. */
+  snapshot(): Numbered<Snapshot> | Promise<Numbered<Snapshot>>
+  /** Meldet jede Änderung mit steigender Folgenummer, bis zum Abmelden. */
+  subscribe(listener: (change: Numbered<Change>) => void): Disposable
+}
+
+/** Ein Element des Stroms; `ended` und `reason` sind immer das letzte. */
+export type StreamElement =
+  | { readonly seq: number; readonly missed?: true; readonly snapshot: unknown }
+  | { readonly seq: number; readonly change: unknown }
+  | StreamEnd
+type StreamEnd = { readonly ended: true } | { readonly reason: AgentApiReason }
+
+interface StreamParts<Refused> {
+  operation: Pick<AgentStream, 'snapshot' | 'change'>
+  /** Öffnet die Quelle; `signal` bricht ab, sobald der Strom endet. */
+  open(signal: AbortSignal): Promise<StreamSource | Refused>
+  /** Warum der Strom jetzt enden muss; `undefined`, solange er laufen darf. Ohne Wirkung. */
+  verdict(): AgentApiReason | undefined
+  /** Je eine Anmeldung, die sagt, dass `verdict` jetzt anders antworten kann. */
+  watches: readonly ((changed: () => void) => Disposable)[]
+  /** Bricht ab, wenn niemand mehr zuhört. */
+  signal: AbortSignal
+  bufferBytes: number
+}
+
+const cancelled = { ended: true } as const
+const failed = { reason: 'operation-failed' } as const
+
+/** Ein Strom, den der Aufrufer abbestellte, bevor er begann. */
+export async function* endedStream(): AsyncGenerator<StreamElement> {
+  yield cancelled
+}
+
+/** Die Größe eines Elements als JSON; ohne, wenn es sich nicht schreiben lässt. */
+function bytesOf(element: StreamElement): number | undefined {
+  try {
+    return Buffer.byteLength(JSON.stringify(element))
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Öffnet einen Strom und bewacht ihn von da an. Ergibt den Grund, wenn er gar nicht erst beginnt. Wer nicht bis zum
+ * letzten Element liest, bricht `signal` ab oder verlässt die Schleife (`return`); beides meldet die Quelle ab.
+ */
+export async function openStream<Refused extends { reason: string; detail?: RefusalDetail }>(
+  parts: StreamParts<Refused>
+): Promise<HeldLines<StreamElement> | AsyncIterable<StreamElement> | Refused | { reason: AgentApiReason }> {
+  const { operation, signal, bufferBytes } = parts
+  const life = new AbortController()
+  const watched: Disposable[] = []
+  const queue: { element: { seq: number; change: unknown }; bytes: number }[] = []
+  let queued = 0
+  let seen = Number.NEGATIVE_INFINITY
+  /** Vor dem nächsten Element fehlt eine Momentaufnahme: am Anfang, oder weil Änderungen wegfielen. */
+  let behind: 'start' | 'missed' | undefined = 'start'
+  let wake = (): void => undefined
+  /** `told`: Das letzte Element ist abgeholt; nur dieses gilt nach dem Ende noch. */
+  const state: { end?: StreamEnd; told?: true } = {}
+
+  function end(how: StreamEnd): void {
+    if (state.end) return
+    state.end = how
+    discard()
+    signal.removeEventListener('abort', check)
+    life.abort()
+    wake()
+    for (const one of watched.splice(0)) {
+      try {
+        one.dispose()
+      } catch {
+        // Ein Wurf beim Abmelden darf den Rufer nicht treffen: Er beendet vielleicht gerade noch andere Ströme.
+      }
+    }
+  }
+
+  function discard(): void {
+    queue.length = 0
+    queued = 0
+  }
+
+  function check(): void {
+    if (state.end) return
+    const reason = parts.verdict()
+    if (reason) end({ reason })
+    else if (signal.aborted) end(cancelled)
+  }
+
+  /** Nimmt eine Änderung der Quelle an. Fehlt noch eine Momentaufnahme, enthält diese sie schon. */
+  function report({ seq, value }: Numbered<unknown>): void {
+    if (state.end || behind || seq <= seen) return
+    seen = seq
+    const change = v.safeParse(operation.change, value)
+    const element = change.success ? { seq, change: change.output } : undefined
+    const bytes = element && bytesOf(element)
+    if (!element || bytes === undefined) return end(failed)
+    if (queued + bytes > bufferBytes) {
+      discard()
+      behind = 'missed'
+    } else {
+      queue.push({ element, bytes })
+      queued += bytes
+    }
+    wake()
+  }
+
+  function nextChange(): StreamElement | undefined {
+    const first = queue.shift()
+    queued -= first?.bytes ?? 0
+    return first?.element
+  }
+
+  async function nextSnapshot(source: StreamSource): Promise<StreamElement | undefined> {
+    const missed = behind === 'missed'
+    // Ab hier zählt wieder jede Änderung: Läuft der Puffer beim Lesen über, folgt gleich noch eine Momentaufnahme.
+    behind = undefined
+    const read = await untilAborted((async () => source.snapshot())(), life.signal, undefined)
+    if (state.end) return undefined
+    if (!read) return void end(failed)
+    const value = v.safeParse(operation.snapshot, read.value)
+    if (!value.success) return void end(failed)
+    const element = { seq: read.seq, ...(missed && { missed }), snapshot: value.output }
+    const bytes = bytesOf(element)
+    if (bytes === undefined) return void end(failed)
+    if (bytes > MCP_REPLY_MAX_BYTES) return void end({ reason: 'reply-too-large' })
+    seen = Math.max(seen, read.seq)
+    while (queue[0] && queue[0].element.seq <= read.seq) nextChange()
+    return element
+  }
+
+  async function* elements(source: StreamSource): AsyncGenerator<StreamElement> {
+    for (;;) {
+      const element = behind ? await nextSnapshot(source) : nextChange()
+      if (!element && !state.end) await new Promise<void>((resolve) => (wake = resolve))
+      check()
+      if (state.end) {
+        state.told = true
+        return yield state.end
+      }
+      if (element) yield element
+    }
+  }
+
+  // Die Wächter stehen, bevor die Quelle öffnet: Was in der Zwischenzeit endet, geht so nicht verloren.
+  signal.addEventListener('abort', check, { once: true })
+  for (const watch of parts.watches) watched.push(watch(check))
+  check()
+  const source = state.end
+    ? failed
+    : await untilAborted<StreamSource | Refused | typeof failed>(
+        (async () => parts.open(life.signal))(),
+        life.signal,
+        failed
+      )
+  if (state.end) return 'reason' in state.end ? state.end : endedStream()
+  if ('reason' in source) {
+    end(cancelled)
+    return source
+  }
+  try {
+    watched.push(source.subscribe(report))
+  } catch {
+    end(failed)
+    return failed
+  }
+  const lines = elements(source)
+  return {
+    holds() {
+      check()
+      return !state.end || state.told === true
+    },
+    [Symbol.asyncIterator]: () => ({
+      next: () => lines.next(),
+      return() {
+        end(cancelled)
+        return lines.return(undefined)
+      }
+    })
+  }
+}

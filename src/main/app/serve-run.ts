@@ -1,0 +1,40 @@
+/** Was der Zusammenbau dem Kern ohne Fenster (`serve-core.ts`) meldet (agenten-zugriff/32, 33). */
+import type { AgentDoorState } from '../../shared/agent-api/door-state'
+import type { StopRefusal } from '../../shared/agent-api/own-commands'
+import type { CoreHeld } from '../quit'
+
+/** Der laufende Kern, sobald der Start durch ist. */
+export interface RunningCore {
+  /** Was ihn hält (E263). */
+  held: CoreHeld
+  /** Beendet ihn geordnet und ohne zu fragen, gleich was ihn hält; `cancelled`: Electron brach es ab, er läuft weiter. */
+  end(cancelled: () => void): void
+  /** Der Schalter `mcpServerMinimap`; aus antwortet die Tür `server-disabled`. */
+  serverOn: boolean
+}
+
+/** Was `minimap stop` an der Tür bekommt: ein Grund, oder der Kern endet gleich. */
+type StopAnswer = { ok: true } | { reason: StopRefusal }
+
+/**
+ * Der Start mit `minimap serve`. Anders als der Autopilot (`HeadlessRun`) geht er durch alle Phasen: Tür, Routen und
+ * Dienste entstehen wie mit Fenster. Es fehlen nur das Startfenster, bis zum ersten Fenster der Tray
+ * (`serve-windows.ts`) und, solange keins offen ist, jeder Dialog (`unseen-dialog.ts`).
+ */
+export interface ServeRun {
+  /**
+   * Die App soll enden, aber nicht über `RunningCore.end`: Electrons Umgang mit einem Signal, das System, das letzte
+   * Fenster. `true`: Der Kern übernimmt es, nichts endet jetzt und niemand wird gefragt.
+   */
+  quitAsked(at: { quiet: boolean; visible: boolean }): boolean
+  /**
+   * `minimap stop` an der Tür. `gone` bricht ab, sobald der Fragende die Antwort hat: Erst dann endet der Kern, denn mit
+   * ihm geht die Verbindung.
+   */
+  stopAsked(gone?: AbortSignal): Promise<StopAnswer>
+  /** Hat er „bereit“ gemeldet? */
+  isReady(): boolean
+  /** Die Tür ist offen oder zu; kann vor `ready` kommen. */
+  doorChanged(state: AgentDoorState): void
+  ready(core: RunningCore): void
+}

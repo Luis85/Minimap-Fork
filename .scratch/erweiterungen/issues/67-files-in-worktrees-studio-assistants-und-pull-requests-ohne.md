@@ -12,7 +12,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 **Anforderungen:** A10
 
-Einträge, die dieses Ticket entfernt (4 von 122 in `tests/lint/core-glieder-erlaubt.ts`, Stand dieses Branches): `studio-assistants`: `files`, `registry`; `pull-requests`: `files`, `registry`. Ziel je Eintrag: [Tabelle der Einordnung](../../architecture/research/einordnung/e-host-dienste.md). Vor dem Bau wird gegen `main` neu gezählt; ein Eintrag ohne Ziel hält das Ticket an (E209). Berührt kern-und-ports/09: `writeText` fällt dort mit `update` zusammen. Seit Pull Request #79 braucht schon der Pilot `canvas` Auflisten, Anlegen, Löschen und die Prüfung eines Verweises; 57 baut diese Methoden für die Wurzel der Umgebung. Dieses Ticket ergänzt die übrigen und prüft alle auch in einem Worktree (Kriterium 2).
+Einträge, die dieses Ticket entfernt (4 von 122 in `tests/lint/core-glieder-erlaubt.ts`, Stand dieses Branches): `studio-assistants`: `files`, `registry`; `pull-requests`: `files`, `registry`, seit Pull Request #336 auch `scopes`. Ziel je Eintrag: [Tabelle der Einordnung](../../architecture/research/einordnung/e-host-dienste.md). Vor dem Bau wird gegen `main` neu gezählt; ein Eintrag ohne Ziel hält das Ticket an (E209). Berührt kern-und-ports/09: `writeText` fällt dort mit `update` zusammen. Seit Pull Request #79 braucht schon der Pilot `canvas` Auflisten, Anlegen, Löschen und die Prüfung eines Verweises; 57 baut diese Methoden für die Wurzel der Umgebung. Dieses Ticket ergänzt die übrigen und prüft alle auch in einem Worktree (Kriterium 2).
 
 **Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Die dritte Prüfung vom 25. Dezember 2026 hat die dritte Fassung nicht bestanden: kein P0, drei P1 ([Bericht](../../architecture/research/einordnung/o-dritte-pruefung-host-dienste.md)). Die Antworten des Nutzers stehen in E225 bis E233 und sind in der vierten Fassung eingearbeitet. Die schmale Nachprüfung gegen die drei P1 ist bestanden; das Ticket ist freigegeben (E230).
 
@@ -30,3 +30,5 @@ Einträge, die dieses Ticket entfernt (4 von 122 in `tests/lint/core-glieder-erl
   - Prüfung: standard · betroffene E2E-Journeys · manual
 
 ## Comments
+
+- 2026-12-25 (Einordnung von #336): `pull-requests` hat das Glied `scopes` dazubekommen (ein Abruf bei der Plattform endet mit seinem Fenster). Ziel ist der Anfragekontext ([Einordnung](../../architecture/research/einordnung/e-host-dienste.md#stand-nach-336), Vorschlag V24); es fällt hier mit `registry`. Damit entfernt dieses Ticket fünf Einträge. Der Abgleich schreibt bei Azure DevOps Datensätze in Worktrees; auch das geht über die Wurzeln dieses Tickets.

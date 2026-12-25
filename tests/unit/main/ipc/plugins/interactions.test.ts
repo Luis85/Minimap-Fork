@@ -97,7 +97,7 @@ function connectedRun({ tokens, operations }: ReturnType<typeof setUp>, asked: o
   const caller = { kind: 'minimap-agent' as const, ...bound }
   const call = async (id: string, input: object) => {
     const handler = operations.handlerFor(id, at('/projekt'))
-    if (!handler) return { reason: 'extension-off' }
+    if (!handler || !('run' in handler)) return { reason: 'extension-off' }
     const reply = await handler.run({ caller, input, signal: new AbortController().signal } as never)
     return reply as { ok: true; value: Record<string, unknown> } | { reason: string }
   }

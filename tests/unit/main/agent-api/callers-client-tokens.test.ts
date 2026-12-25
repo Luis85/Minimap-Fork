@@ -65,7 +65,7 @@ describe('Client-Tokens', () => {
     expect(clients.recognize(second.token)?.clientId).toBe('client-2')
   })
 
-  it('ein widerrufenes Token wird abgewiesen; erst gespeichert, dann enden die Zugriffe', async () => {
+  it('ein widerrufenes Token wird abgewiesen; erst enden die Zugriffe, dann ist es gespeichert (agenten-zugriff/38)', async () => {
     const { clients, ended, order } = tokens()
     await clients.load()
     const { token, entry } = await created(clients)
@@ -75,7 +75,7 @@ describe('Client-Tokens', () => {
     expect(clients.recognize(token)).toBeUndefined()
     expect(clients.recognize(other.token)).toBeDefined()
     expect(ended).toEqual([{ kind: 'client', clientId: 'client-1' }])
-    expect(order).toEqual(['write', 'endAllOf'])
+    expect(order).toEqual(['endAllOf', 'write'])
     expect(await clients.revoke(entry.clientId)).toEqual({ reason: 'unknown-client' })
   })
 

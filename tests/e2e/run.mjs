@@ -154,7 +154,8 @@ await mkdir(artifacts, { recursive: true })
 process.env.MINIMAP_E2E_ARTIFACTS ??= await mkdtemp(join(artifacts, 'run-'))
 console.log(`E2E-Protokolle: ${process.env.MINIMAP_E2E_ARTIFACTS}`)
 process.env.MINIMAP_E2E_NODE = process.execPath
-delete process.env.ELECTRON_RENDERER_URL
+// Nicht `delete`: electron-vite deklariert die Variable `readonly` (über fixtures/serve-cli-entry.mjs in dieser Prüfung).
+Reflect.deleteProperty(process.env, 'ELECTRON_RENDERER_URL')
 // Die Tests prüfen deutsche Texte: Die Sprache des Rechners darf nicht mitspielen.
 process.env.MINIMAP_LANGUAGE = 'de'
 
@@ -254,6 +255,8 @@ async function playwrightPass(stage, prepare, pass, conclude) {
     MINIMAP_E2E_MISMATCHES: mismatches,
     MINIMAP_E2E_INTERVENTIONS: interventions,
     MINIMAP_E2E_STAGE: stage,
+    // Schon beim Listen: Dieselben Fälle wie danach unter xvfb-run (`canOpenWindows` in support/serve-terminal.mjs).
+    ...(display ? { MINIMAP_E2E_VIRTUAL_DISPLAY: '1' } : {}),
     // Je Stufe und Teil ein eigener Ordner für Playwright (`outputDir` in playwright.config.mjs).
     MINIMAP_E2E_OUTPUT: join(logs, pass.output),
     MINIMAP_E2E_ARTIFACTS: logs,
