@@ -35,7 +35,7 @@ flowchart LR
 - Agenten steuern Minimap nur über den Katalog der Agenten-API, mit Zugriff je Aufrufer ([ADR 0034](adr/0034-agenten-api-nach-anwendungsfaellen.md); prüft: Tor der Agenten-API).
 - Die Oberfläche ist nur ein Client des Kerns; der Kern bietet HTTP, API, CLI und MCP (Nutzer, 24.12.2026; prüft: niemand).
 - Die CLI kann, was die App kann, und kommt mit ihr (Nutzer, 24.12.2026; prüft: niemand).
-- Ein geklontes Projekt lässt sich ohne installiertes Minimap abfragen: Es bringt seine Werkzeuge mit (Nutzer, 24.12.2026; prüft: niemand).
+- Ein geklontes Projekt lässt sich ohne installiertes Minimap abfragen: Es bringt seine Werkzeuge mit ([ADR 0055](adr/0055-projekt-kit-als-datei-im-projekt.md); Nutzer, 24.12.2026; prüft: Tests des Kits; ins Projekt schreibt Minimap es erst mit geteilte-domaene/11).
 
 ### Ebene 2: Prozesse
 
