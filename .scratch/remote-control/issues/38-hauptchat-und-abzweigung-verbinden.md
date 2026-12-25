@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 38: Hauptchat und abgezweigte Session verbinden
 
 **What to build:** Eine aus dem Hauptchat abgezweigte Session nennt ihre Herkunft, und der Hauptchat zeigt, was aus ihm entstand.

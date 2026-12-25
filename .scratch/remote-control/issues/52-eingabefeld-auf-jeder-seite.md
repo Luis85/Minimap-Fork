@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 52: Eingabefeld auf jeder Seite, einzeilig bis zum Antippen
 
 **What to build:** Auf jeder Seite steht unten dasselbe Eingabefeld: in Ruhe eine Zeile, beim Antippen größer, links immer ein Knopf für Fotos und Dateien. Von dort beginnt sofort eine neue Session.
@@ -24,19 +28,19 @@ Stand im Code:
 
 ## Abnahmekriterien
 
-- [ ] Im Chat ist das leere Eingabefeld ohne Fokus eine Zeile. Beim Antippen wird es größer und zeigt die Auswahl, auch bei offener Tastatur; leer und ohne Fokus wird es wieder eine Zeile. Ein begonnener Text und Anhänge bleiben sichtbar.
+- [x] Im Chat ist das leere Eingabefeld ohne Fokus eine Zeile. Beim Antippen wird es größer und zeigt die Auswahl, auch bei offener Tastatur; leer und ohne Fokus wird es wieder eine Zeile. Ein begonnener Text und Anhänge bleiben sichtbar.
   - Prüfung: standard · Komponententest und Bilder bei 390×844, mit und ohne Tastatur · manual
-- [ ] Der Knopf zum Anhängen steht in jedem dieser Eingabefelder ganz links, in Ruhe wie beim Tippen. Geht Anhängen gerade nicht, bleibt er stehen und nennt den Grund.
+- [x] Der Knopf zum Anhängen steht in jedem dieser Eingabefelder ganz links, in Ruhe wie beim Tippen. Geht Anhängen gerade nicht, bleibt er stehen und nennt den Grund.
   - Prüfung: standard · Komponententest je Eingabefeld · manual
-- [ ] Hinter dem Knopf stehen „Einfügen“, „Foto“ und „Datei“. Eine gewählte Datei steht mit Namen am Feld, lässt sich entfernen und kommt beim Agenten an, im Chat wie beim Start einer Session.
+- [x] Hinter dem Knopf stehen „Einfügen“, „Foto“ und „Datei“. Eine gewählte Datei steht mit Namen am Feld, lässt sich entfernen und kommt beim Agenten an, im Chat wie beim Start einer Session.
   - Prüfung: critical · Unit- und Komponententest · manual
-- [ ] Der Rechner prüft Art, Größe und Zahl der Dateien selbst und lehnt andere ab. Bleibt die Nachricht liegen, bleiben Text und Anhänge stehen.
+- [x] Der Rechner prüft Art, Größe und Zahl der Dateien selbst und lehnt andere ab. Bleibt die Nachricht liegen, bleiben Text und Anhänge stehen.
   - Prüfung: critical · Unit-Test · manual
-- [ ] Das Plus oben rechts auf der Chatseite entfällt. Eine Idee beginnt weiter über „Abzweigen“ oder den Arbeitsordner „Idee mit Draft-PR“.
+- [x] Das Plus oben rechts auf der Chatseite entfällt. Eine Idee beginnt weiter über „Abzweigen“ oder den Arbeitsordner „Idee mit Draft-PR“.
   - Prüfung: standard · Komponententest · manual
-- [ ] Chat, Sessions, Backlog, Pull Request und Gerät haben das Eingabefeld unten. Außerhalb eines Gesprächs beginnt die erste Nachricht eine neue Session: im Projekt der Seite, am Pull Request mit ihm verknüpft. In einem Gespräch schreibt es weiter in dieses.
+- [x] Chat, Sessions, Backlog, Pull Request und Gerät haben das Eingabefeld unten. Außerhalb eines Gesprächs beginnt die erste Nachricht eine neue Session: im Projekt der Seite, am Pull Request mit ihm verknüpft. In einem Gespräch schreibt es weiter in dieses.
   - Prüfung: critical · Komponententest je Seite · manual
-- [ ] Ohne das Recht, Sessions zu starten, fehlt das Eingabefeld für neue Sessions, wie heute unter den Sessions.
+- [x] Ohne das Recht, Sessions zu starten, fehlt das Eingabefeld für neue Sessions, wie heute unter den Sessions.
   - Prüfung: standard · Komponententest · manual
 - [ ] Verhalten und Höhe am iPhone geprüft: Eingabefeld, Navigation und Tastatur verdecken einander nicht.
   - Prüfung: review · am Gerät · Nutzer
@@ -49,3 +53,5 @@ Stand im Code:
 - **Plan nachführen:** Dieses Ticket ändert die Entscheidungen 11, 23 und 47. Der Plan ist noch nicht angepasst.
 
 ## Comments
+
+- 26.12.2026: Gebaut, `Entwurf grün` für `b27efff720` ([Lauf 51862974244](https://github.com/MichaelKayos/Minimap/actions/runs/51862974244)). Offen: Höhe und Tastatur am eigenen iPhone.

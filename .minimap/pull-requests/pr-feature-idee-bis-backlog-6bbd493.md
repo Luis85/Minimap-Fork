@@ -10,10 +10,10 @@ collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/idee-bis-backlog"
-base: "feature/zielarchitektur-umbau-tickets"
+base: "feature/app-rahmen-als-huelle"
 worktree: ".claude/worktrees/feature-idee-bis-backlog"
 created_at: "2026-12-24T20:37:01.593Z"
-updated_at: "2026-12-25T17:31:24.494Z"
+updated_at: "2026-12-25T23:30:41.753Z"
 github:
   number: 372
   url: "https://github.com/MichaelKayos/Minimap/pull/372"
@@ -27,34 +27,34 @@ github:
     - "claimed"
     - "stage:in-development"
   milestone: null
-  head_sha: "c179830d496b4c6c1174e8670599b088fb2481bf"
+  head_sha: "b27efff7207c0f9c86e1c6346c567c16ed3c8eee"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
   mergeable: "mergeable"
-  merge_state: "unstable"
+  merge_state: "clean"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 3
+    passing: 10
     failing: 0
-    pending: 8
-    skipped: 14
+    pending: 0
+    skipped: 11
     failing_names: []
-  additions: 16497
-  deletions: 2386
-  changed_files: 404
-  commits: 57
+  additions: 97965
+  deletions: 5273
+  changed_files: 1515
+  commits: 100
   comments: 0
   closing_issues: []
   created_at: "2026-12-24T20:39:29Z"
-  updated_at: "2026-12-25T17:31:23Z"
+  updated_at: "2026-12-25T23:30:41Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-25T17:31:24.494Z"
+  synced_at: "2026-12-25T23:30:41.753Z"
 ---
 
 # Vom Handy von der Idee zum Backlog, mit Bash in nativen Chats
@@ -63,7 +63,7 @@ github:
 
 ## Worum es geht
 
-**Was:** Die Handyseite öffnet mit einem dauerhaften Chat je Projekt. Daraus zweigt man Sessions und Ideen ab, klärt eine Idee mit dem Agenten zu einem Entwurf und verfolgt ihren Fortschritt im Backlog. Das Backlog beruht auf Git: Es liest die Pull Requests aus allen Branches, GitHub ergänzt CI, Reviews und Nummer. Jeder Pull Request hat einen Knopf in seine Session, und jede Session nennt ihren Pull Request. Was auf eine Antwort wartet, steht an den Reitern, von jeder Ansicht aus. Dazu dürfen native Chats, auch vom Handy begonnene, Befehle im Terminal ausführen, mit Rückfrage vor jedem neuen Befehl oder, wenn man es wählt, ganz ohne („Alles erlauben“). Der Chat am Handy zeigt, was der Agent gerade tut, und lässt beim Tippen den Verlauf im Blick.
+**Was:** Die Handyseite öffnet mit einem dauerhaften Chat je Projekt. Daraus zweigt man Sessions und Ideen ab, klärt eine Idee mit dem Agenten zu einem Entwurf und verfolgt ihren Fortschritt im Backlog. Das Backlog beruht auf Git: Es liest die Pull Requests aus allen Branches, GitHub ergänzt CI, Reviews und Nummer. Jeder Pull Request hat einen Knopf in seine Session, und jede Session nennt ihren Pull Request. Was auf eine Antwort wartet, steht an den Reitern, von jeder Ansicht aus. Dazu dürfen native Chats, auch vom Handy begonnene, Befehle im Terminal ausführen, mit Rückfrage vor jedem neuen Befehl oder, wenn man es wählt, ganz ohne („Alles erlauben“). Der Chat am Handy zeigt, was der Agent gerade tut, und lässt beim Tippen den Verlauf im Blick. Er nimmt Bilder und Dateien an, zeigt den belegten Kontext und lässt sich leeren.
 
 **Nutzen:** Heute braucht der Weg von der Idee zum Pull Request den Rechner, und ein neuer Chat kann ohne Umstellen nur lesen. Danach beginnt beides unterwegs mit einem Satz.
 
@@ -102,6 +102,34 @@ flowchart LR
 - `.scratch/remote-control/issues/35-was-dich-braucht-ueberall-sehen.md` · in der Prüfspalte
 - `.scratch/remote-control/issues/36-vom-stand-zur-arbeit-am-pull-request.md` · in der Prüfspalte
 - `.scratch/remote-control/issues/37-ein-projekt-und-ein-weg-zurueck.md` · in der Prüfspalte
+- `.scratch/remote-control/issues/38-hauptchat-und-abzweigung-verbinden.md` · in der Prüfspalte
+- `.scratch/remote-control/issues/39-kopf-am-iphone-ganz-sichtbar.md` · in der Prüfspalte
+- `.scratch/remote-control/issues/40-benachrichtigung-fuehrt-ans-ziel.md` · in der Prüfspalte
+- `.scratch/remote-control/issues/41-session-am-pull-request-mit-vorhandenem-branch.md` · in der Prüfspalte
+- `.scratch/remote-control/issues/42-backlog-nach-dem-was-dich-braucht.md` · in der Prüfspalte
+- `.scratch/remote-control/issues/43-hauptchat-am-rechner.md` · in der Prüfspalte
+- `.scratch/remote-control/issues/44-freigabe-in-einer-zeile.md` · in der Prüfspalte
+- `.scratch/remote-control/issues/45-vorgaben-fuer-neue-chats.md` · in der Prüfspalte
+- `.scratch/remote-control/issues/46-session-nach-abriss-oeffnen.md` · in der Prüfspalte
+- `.scratch/remote-control/issues/47-aufbau-wie-ios-app.md` · in der Prüfspalte
+- `.scratch/remote-control/issues/48-backlog-filtern-und-sortieren.md` · in der Prüfspalte
+- `.scratch/remote-control/issues/49-neue-session-und-neue-idee.md` · in der Prüfspalte
+- `.scratch/remote-control/issues/50-titelleiste-am-rand.md` · in der Prüfspalte
+- `.scratch/remote-control/issues/51-bilder-vom-handy.md` · in der Prüfspalte
+- `.scratch/remote-control/issues/52-eingabefeld-auf-jeder-seite.md` · in der Prüfspalte
+- `.scratch/remote-control/issues/53-speicher-bei-grossen-transkripten.md` · in der Prüfspalte
+- `.scratch/remote-control/issues/54-versand-bei-abriss.md` · in der Prüfspalte
+- `.scratch/remote-control/issues/55-chat-nach-abriss-fortsetzen.md` · in der Prüfspalte
+- `.scratch/remote-control/issues/56-freigaben-ohne-springen.md` · in der Prüfspalte
+- `.scratch/remote-control/issues/57-erlaubnisse-die-halten.md` · wartet auf deine Entscheidung
+- `.scratch/remote-control/issues/58-schnell-und-ohne-flackern.md` · gebaut, drei Kriterien offen
+- `.scratch/remote-control/issues/59-handyseite-politur.md` · teilweise gebaut, deine Auswahl steht aus
+- `.scratch/remote-control/issues/60-hauptchat-leeren-und-kontext.md` · in der Prüfspalte
+- `.scratch/remote-control/issues/61-abmelden-am-rechner.md` · neu, nicht gebaut
+- `.scratch/remote-control/issues/62-unbestaetigt-nach-neuladen.md` · neu, nicht gebaut
+- `.scratch/remote-control/issues/63-rechner-wach-halten.md` · neu, wartet auf deine Entscheidung
+- `.scratch/remote-control/issues/64-nachricht-nach-dem-lauf.md` · neu, wartet auf deine Entscheidung
+- `.scratch/remote-control/issues/65-beendete-gespraeche-lesen.md` · neu, wartet auf deine Entscheidung
 
 ## Von Hand prüfen
 
@@ -110,6 +138,8 @@ flowchart LR
 - Im Backlog „Abgleichen“ wählen; auch in einem Projekt ohne GitHub stehen danach gepushte Pull Requests anderer Rechner da
 - Vom Handy einen Chat beginnen, einen Befehl erlauben und „Für diese Session erlauben“ wählen
 - „Alles erlauben“ wählen, den Agenten arbeiten lassen und am Eingabefeld auf „Erst fragen“ zurückstellen
+- Mehrere Freigaben nacheinander beantworten: Der untere Rand springt nicht; am Pfeil lässt sich der Lauf unterbrechen
+- Ein Bildschirmfoto am iPhone einfügen; oben rechts den Kontext antippen und den Hauptchat leeren
 - Eine Idee beschreiben, klären, als Draft-PR anlegen und übergeben; auf dem zweiten Rechner dieselbe Fassung mit eingeschaltetem Autopiloten
 - Eine Frage des Autopiloten am Handy beantworten und „Weiter mit Autopilot“ wählen
 - Eine wartende Anfrage beantworten und mit „Nächste“ weitergehen, auch zwischen den Chats zweier Projekte
@@ -118,12 +148,12 @@ flowchart LR
 
 ## Offen
 
+- „Alles erlauben“ endet mit dem Chat, auch im Hauptchat (Ticket 57)
+- Die Handyseite hat kein helles Design und folgt der großen iOS-Schrift nicht
+- „Abmelden“ am Handy lässt den Eintrag am Rechner stehen (Ticket 61)
 - Anlegen, Übergabe und Anspruch sind gegen ein nachgestelltes GitHub geprüft, noch nicht gegen das echte
-- Gibt es den Branch eines Pull Requests schon lokal, aber in keinem Worktree, lässt sich vom Handy keine Session dazu beginnen
 - Nach einem Squash-Merge erkennt Git einen Pull Request nicht als erledigt; dann muss es der Datensatz auf main oder GitHub sagen
 - Das Backlog holt nur vom Git-Server `origin`
-- Hauptchat und daraus abgezweigte Sessions verweisen nicht aufeinander (Ticket 38, noch nicht eingeplant)
-- Am Rechner steht der Hauptchat als Session „Minimap“, ohne eigenen Einstieg
 - Draft-PRs aus Projekten mit Git-Hooks oder Signaturpflicht gehen nur am Rechner
 - Der Dialog „Autopilot“ am Rechner zeigt übergebene Pull Requests noch nicht
 - Fällt ein Autopilot-Rechner dauerhaft aus, löst man seinen Anspruch von Hand auf GitHub (Anleitung in `docs/remote-control.md`)
@@ -136,7 +166,7 @@ flowchart LR
 <details>
 <summary>Für Reviewer</summary>
 
-- Entscheidungen 1 bis 36 in `.scratch/remote-control/specs/idee-bis-pr.md`; ADR 0053, 0054 und 0055
+- Entscheidungen 1 bis 69 in `.scratch/remote-control/specs/idee-bis-pr.md`; ADR 0053, 0054 und 0055
 
 </details>
 
@@ -146,7 +176,7 @@ flowchart LR
 <summary>Checks auf dem letzten Commit</summary>
 
 - [ ] `npm run check:fast`
-- [x] `Entwurf grün` für `c12bd2d00` ([Lauf 51796341475](https://github.com/MichaelKayos/Minimap/actions/runs/51796341475)), mit den betroffenen E2E-Tests
+- [x] `Entwurf grün` für `b27efff720` ([Lauf 51862974244](https://github.com/MichaelKayos/Minimap/actions/runs/51862974244)), mit den betroffenen E2E-Tests
 - [ ] `npm run quality:change`
 - [ ] `CI grün` auf dem letzten Commit
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet

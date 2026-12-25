@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 48: Backlog filtern und sortieren
 
 **What to build:** Über dem Backlog stehen Sortierung und Filter nach Projekt, Status, Stufe und CI; die Zeilen sind aufgebaut wie in der GitHub-App.

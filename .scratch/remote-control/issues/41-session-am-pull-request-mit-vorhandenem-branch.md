@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 41: Session am Pull Request auch bei vorhandenem Branch
 
 **What to build:** Liegt der Branch eines Pull Requests auf dem Rechner, aber in keinem Worktree, beginnt die Session trotzdem.

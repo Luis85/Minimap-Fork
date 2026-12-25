@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 56: Freigaben ohne Springen, und jeder Tipper antwortet
 
 **What to build:** Der untere Rand bleibt ruhig, während der Agent mehrere Freigaben nacheinander braucht, und jeder Tipper zeigt sofort eine Wirkung.
@@ -26,13 +30,14 @@ Im Code gelesen, nicht am Gerät nachgestellt:
 
 - [ ] Fünf Freigaben nacheinander: Zwischen ihnen wechselt der untere Rand weder Höhe noch Art, solange der Lauf weitergeht und die nächste Anfrage gleich folgt.
   - Prüfung: critical · Komponententest und Film bei 390×844 · manual
-- [ ] Mit „Alles erlauben“ erscheinen für selbst beantwortete Anfragen weder Karte noch Knöpfe noch „braucht dich“, auch nicht kurz.
+- [x] Mit „Alles erlauben“ erscheinen für selbst beantwortete Anfragen weder Karte noch Knöpfe noch „braucht dich“, auch nicht kurz.
   - Prüfung: critical · Unit-Test, der im offenen Augenblick liest · manual
-- [ ] Der gedrückte Knopf zeigt sofort, dass die Antwort unterwegs ist. Solange der Schutz gilt, sehen die Knöpfe gesperrt aus; kein Tipper verschwindet stumm.
+- [x] Der gedrückte Knopf zeigt sofort, dass die Antwort unterwegs ist. Solange der Schutz gilt, sehen die Knöpfe gesperrt aus; kein Tipper verschwindet stumm.
   - Prüfung: standard · Komponententest · manual
-- [ ] Ein Doppeltipp auf „Senden“ gibt weiterhin nichts frei (Entscheidung 17).
+- [x] Ein Doppeltipp auf „Senden“ gibt weiterhin nichts frei (Entscheidung 17).
   - Prüfung: critical · Komponententest · manual
 
 ## Comments
 - Vom Nutzer am 25.12.2026 bestätigt: „wenn approvals kommen ich aber automatisch erlaube, flashed kurzzeitig ein approvalbanner auf“. Behoben, indem eine Anfrage, die Minimap selbst beantwortet, schon mit diesem Vermerk ankommt und weder Status noch Karte auslöst. Am Gerät noch zu prüfen.
 - 25.12.2026: Aus dem Zuverlässigkeitsreview behoben: Eine Anfrage, die Minimap doch dem Nutzer überlässt, stand in den Listen weiter als „arbeitet“; die erste Freigabe nach einer Nachricht ließ den unteren Rand springen; ein zweites „Alles erlauben“ während der eigenen Prüfung ließ die Karte stehen.
+- 26.12.2026: Gebaut, `Entwurf grün` für `b27efff720` ([Lauf 51862974244](https://github.com/MichaelKayos/Minimap/actions/runs/51862974244)). Offen: ein Film von fünf Freigaben nacheinander.

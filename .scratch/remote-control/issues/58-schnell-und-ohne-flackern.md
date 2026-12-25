@@ -27,13 +27,13 @@ Im Code gelesen, nicht am Gerät gemessen:
 
 ## Abnahmekriterien
 
-- [ ] Vorher und nachher gemessen, am gebauten Stand: Zeit bis zum Titel, bis zum Verlauf und beim Wechsel des Reiters. Die Zahlen stehen im Kommentar.
+- [x] Vorher und nachher gemessen, am gebauten Stand: Zeit bis zum Titel, bis zum Verlauf und beim Wechsel des Reiters. Die Zahlen stehen im Kommentar.
   - Prüfung: standard · Messung im Browser mit gedrosseltem Netz · manual
 - [ ] In jedem Zustand steht die Titelleiste mit Namen da: beim Laden, ohne Verbindung, mit Tastatur, beim Wechsel.
   - Prüfung: critical · Komponententest je Zustand und Bilder · manual
-- [ ] Wer zu einem schon gezeigten Reiter oder Chat zurückkehrt, sieht sofort den letzten Stand; das Neue kommt ohne leeren Zwischenstand und ohne Sprung der Leseposition.
+- [x] Wer zu einem schon gezeigten Reiter oder Chat zurückkehrt, sieht sofort den letzten Stand; das Neue kommt ohne leeren Zwischenstand und ohne Sprung der Leseposition.
   - Prüfung: critical · Komponententest · manual
-- [ ] Nach dem Entzug des Zugangs ist nichts davon mehr zu sehen oder gespeichert.
+- [x] Nach dem Entzug des Zugangs ist nichts davon mehr zu sehen oder gespeichert.
   - Prüfung: critical · Komponententest · manual
 - [ ] Beim ersten Laden steht ein Platzhalter in der Form des Inhalts. Jede Aktion zeigt sofort, dass sie läuft, und danach, ob sie gelang.
   - Prüfung: standard · Komponententest und Bilder · manual
@@ -44,3 +44,4 @@ Im Code gelesen, nicht am Gerät gemessen:
 
 - 25.12.2026, gemessen am gebauten Stand mit 150 ms je Anfrage, Median aus 5, vorher (`2d7dd9731a`) und nachher: Titel 283 und 114 ms, Verlauf 470 und 475 ms, Rückkehr in den Chat 173 und 13 ms.
 - Der Verlauf selbst kommt beim ersten Öffnen nicht schneller. Er wird weiter zweimal gelesen: sofort und nach einer Sekunde, weil sich dazwischen etwas ändern kann, bevor der Strom steht. Der zweite Abruf lädt ohne sichtbaren Wechsel. Das Kriterium „nur einmal“ bleibt darum offen.
+- 26.12.2026: Gebaut, `Entwurf grün` für `b27efff720` ([Lauf 51862974244](https://github.com/MichaelKayos/Minimap/actions/runs/51862974244)). Offen: Titelleiste in jedem Zustand als Bild, Platzhalter in der Form des Inhalts und das einmalige Laden.

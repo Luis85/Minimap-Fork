@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 45: Vorgaben für neue Chats je Gerät
 
 **What to build:** Unter „Gerät“ stehen Modell, Aufwand, Berechtigungen und Arbeitsordner, mit denen neue Chats auf diesem Gerät beginnen.

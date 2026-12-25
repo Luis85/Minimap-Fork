@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 49: Neue Session unter der Liste, neue Idee mit dem Plus
 
 **What to build:** Unter der Liste der Sessions beginnt die erste Nachricht eine neue Session; das Plus oben rechts beginnt eine Idee.

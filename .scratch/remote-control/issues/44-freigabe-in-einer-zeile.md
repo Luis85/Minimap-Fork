@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 44: Freigabe in einer Zeile
 
 **What to build:** Eine Freigabe zeigt „Ablehnen“ und „Einmal erlauben“; was mehr erlaubt, steht am Pfeil daneben. Am Handy und am Rechner gleich.

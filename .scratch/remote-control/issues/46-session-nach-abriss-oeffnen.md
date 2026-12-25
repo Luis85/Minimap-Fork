@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 46: Session nach unklarem Ausgang öffnen
 
 **What to build:** Eine native Session, deren letzter Lauf die Verbindung verlor, lässt sich öffnen und fortsetzen. Bisher blieb sie als Zeile ohne Status stehen, die nicht aufging.

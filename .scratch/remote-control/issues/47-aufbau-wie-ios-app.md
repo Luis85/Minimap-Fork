@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 47: Titelleiste, Eingabefeld und Navigation wie in einer iOS-App
 
 **What to build:** Jede Ansicht der Handyseite hat eine Titelleiste mit Zurück, Name und Aktionen, darunter Inhalt, Eingabefeld und unten die Navigation.

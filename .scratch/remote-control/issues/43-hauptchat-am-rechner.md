@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 43: Hauptchat am Rechner
 
 **What to build:** Der Hauptchat eines Projekts steht am Rechner als eigener Eintrag „Chat“ fest in der Seitenleiste und lässt sich dort auch beginnen.

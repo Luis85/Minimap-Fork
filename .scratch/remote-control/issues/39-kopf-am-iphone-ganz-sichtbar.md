@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 39: Der Kopf bleibt am iPhone ganz sichtbar
 
 **What to build:** Reiter und Kopf stehen am iPhone immer vollständig unter der Statusleiste, auch beim Tippen und nachdem die Tastatur zuging.

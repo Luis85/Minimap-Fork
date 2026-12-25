@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 40: Benachrichtigung führt ans Ziel
 
 **What to build:** Ein Tipp auf eine Benachrichtigung öffnet die Session oder den Pull Request, der sie auslöste.

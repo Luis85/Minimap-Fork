@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 42: Rote CI braucht dich, „In Arbeit“ heißt „Offen“
 
 **What to build:** Ein Pull Request mit roter CI steht unter „Braucht dich“, solange niemand daran arbeitet. Die letzte Gruppe heißt „Offen“.
