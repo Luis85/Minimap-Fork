@@ -5,7 +5,7 @@ import AppIcon from '../../ui/AppIcon.vue'
 defineProps<{
   icon?: 'layers' | 'board' | 'ticket' | 'warning' | undefined
   /** „alpha #04“ eines Tickets. */
-  reference?: string
+  reference?: string | undefined
   title: string
   /** „Epic“ oder „Feature“ hinter dem Titel. */
   kind?: string
