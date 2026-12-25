@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T20:24:31Z",
+  "updated": "2026-12-25T20:32:47Z",
   "state": "arbeitet",
-  "doing": "Ein Rechner ohne Claude hält den Kern nicht auf",
+  "doing": "Der Kern ohne Claude, Minimaps Datenordner für Agenten zu, entzogenes Vertrauen wirkt sofort",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
   "progress": {
     "M1": {
@@ -86,7 +86,9 @@
         {
           "id": "agenten-zugriff/41",
           "file": ".scratch/agenten-zugriff/issues/41-mcp-zeigt-eine-auswahl-und-zwei-feste-werkzeuge.md",
-          "merges": []
+          "merges": [
+            "ba35caaad"
+          ]
         }
       ]
     },
@@ -98,7 +100,9 @@
         {
           "id": "agenten-zugriff/33",
           "file": ".scratch/agenten-zugriff/issues/33-ein-kern-je-profil.md",
-          "merges": []
+          "merges": [
+            "e8b05e8e5"
+          ]
         },
         {
           "id": "agenten-zugriff/35",
@@ -125,6 +129,30 @@
         {
           "id": "workflow-board/67",
           "file": ".scratch/workflow-board/issues/67-drei-operationen-im-katalog-ticket-anlegen-ticket-verschiebe.md",
+          "merges": []
+        }
+      ]
+    },
+    {
+      "id": "dienste-an-der-umgebung",
+      "title": "Dienste des Boards hängen an der Umgebung",
+      "started": true,
+      "tickets": [
+        {
+          "id": "agenten-zugriff/65",
+          "file": ".scratch/agenten-zugriff/issues/65-minimaps-datenordner-bleibt-fuer-alle-ausser-dem-besitzer-zu.md",
+          "merges": []
+        }
+      ]
+    },
+    {
+      "id": "nur-der-mensch",
+      "title": "Nur der Mensch gibt frei: Zugriff und Projekt-Kit",
+      "started": true,
+      "tickets": [
+        {
+          "id": "erweiterungen/96",
+          "file": ".scratch/erweiterungen/issues/96-entzogenes-vertrauen-wirkt-sofort.md",
           "merges": []
         }
       ]
@@ -632,13 +660,13 @@
     }
   ],
   "handover": [
-    "33 ist frei (df2f35648), der Merge-Koordinator nimmt es in stand-m2.",
+    "33 ist in stand-m2 (e8b05e8e5). Neue Schreiber zweigen dort ab.",
     "Grund für startTurn in 33: Electrons Einzelinstanz bekamen unter Linux 35 von 1057 Paaren doppelt. Mit startTurn 250 echte Doppelstarts ohne Fehler.",
     "67 geliefert (4cecbb942), liegt beim zweiten Review.",
     "AGENT_API_VERSION steht auf stand-m2 auf 1.8 und wird je Welle vom Merge-Koordinator gehoben, nicht mehr von mir.",
     "35 (d0e40f1eb), 36 (01f4f238e) und 67 (4cecbb942) liegen beim zweiten Review. 68 (E292, muss vor den Schnitt M2) wird gebaut. 45 wartet auf 43 und 67.",
-    "Laufender Workflow: agenten-zugriff/68, Auftrag auftrag-68.md im Scratchpad. Review für M2 ist Sitzung 8 (session_012v81oZgi1TnNqAFCp8jAYm). Vor jeder Lieferung die ganze Suite --project lint. Ungepusht: nichts.",
-    "Gesperrt bis die Tickets ergänzt sind: whiteboards/12, 13, app-whiteboards/08, 09, erweiterungen/57, dateien/93, 94, 96, 97.",
+    "Laufende Workflows: agenten-zugriff/68, agenten-zugriff/65, erweiterungen/96; Aufträge auftrag-68.md, auftrag-65.md, auftrag-e96.md im Scratchpad. Review für M2 ist Sitzung 8 (session_012v81oZgi1TnNqAFCp8jAYm). Vor jeder Lieferung die ganze Suite --project lint. Ungepusht: nichts.",
+    "whiteboards/12, 13, app-whiteboards/08, 09, erweiterungen/57, dateien/93, 94, 96, 97 sind ergänzt und warten auf agenten-zugriff/54 und workflow-board/68 (M3). 65 braucht nach dem Merge von 67 Zeilen für dessen drei Operationen, nach 43 den Durchlass für owner.",
     "Nach workflow-board/68 das Ergebnis melden, bevor M3 beginnt."
   ]
 }
