@@ -92,3 +92,18 @@ Neu, alle P2:
 | TICKET-7 | ebenda, `parseList` | Eine zweite Zeile `Zeilen: <n>` zählt als Eintrag; der Rahmen-Schritt bleibt grün, nur der Regeltest ist rot, mit irreführender Meldung | als eigenen Fehler melden |
 
 **`pr-357/befunde-composer`, `fbbdf8228`:** nur Tickets, am Diff gelesen. Der Beleg der zwei Züge steht in Ticket 07 und nennt ehrlich, dass es der E2E-Bau war und wer geprüft hat. REL-80 bis 83 haben Folgetickets (native-agent-sessions/113 bis 116, Nummern in allen Refs frei, `needs-triage`). Kein Kriterium geändert, kein Haken gesetzt. Darf nach `pr-357/stand`. 115 enthält eine Frage an den Nutzer (Randzonen über dem aktiven Chat).
+
+## Nachprüfung QUALITAET-1, REL-56, 58, 62, 65, 66, 71 und Folgetickets, 25. Dezember 2026
+
+Je ein Prüfer und ein Gegenprüfer. **Alle weg. `6b9e96ab1` (befunde-messung), danach `52aae4540` (entscheidungen-m1), und `9edad43a5` (befunde-doku) dürfen gemergt werden.**
+
+- **QUALITAET-1 (P1):** `frameBoundary` hat keine Verzweigung mehr (CRAP 2 ohne Abdeckung, vorher 30). `judgeFrameRun` ist getestet und so streng wie zuvor: Absturz, leere Ausgabe und kaputter Bericht enden mit Exit 2. Keine Schwelle und keine Ausnahme geändert. Den vollen Lauf mit echter Coverage bringt der Meilenstein.
+- **REL-62:** Umwege über neutrale Dateien der Oberfläche sind jetzt rot, mit zwei benannten Ausnahmen (`main.ts`, `plugins/index.ts`). **REL-58:** ein Fehler macht 2 statt 11 Tests rot. Von rund 45 Eingriffen war keiner vorher rot und jetzt grün; keine `expect`-Zeile ist schwächer.
+- **REL-71:** Die 499 Importe (`main`: 492, nachgezählt) sind ehrlich genannt; Ziel, Anforderung und Kriterien sind unverändert. **REL-56, 65, 66:** richtig nachgeführt.
+- **REL-69, 74, 75, 76:** richtig als Tickets angelegt (app-rahmen/144, oberflaechen-architektur/77, app-rahmen/145, design-systems/15), Nummern frei, kein Haken gesetzt. Die Fehler selbst bleiben offen.
+
+Neu, alle P2:
+
+- **TICKET-8.** Der Umweg über `src/shared` besteht heute schon und wird nicht gemeldet: Sieben neutrale Module, die der Rahmen direkt nutzt, holen Werte aus Bereichen, etwa `key-overview.ts` und `settings.ts`. Vorschlag: Folgeticket mit dem heutigen Bestand als Ausgangsliste.
+- **TICKET-9.** `docs/architecture.md` nennt die Regel noch in der alten, engeren Fassung (nur „gemeinsame Datei der Liste“).
+- **TICKET-10.** Der Plan misst „nur weniger“ an 492, die Listen führen 499. Ein Satz in Ticket 25 genügt: beim Scharfstellen gegen 492 vergleichen.

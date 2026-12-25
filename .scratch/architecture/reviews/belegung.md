@@ -40,7 +40,7 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | TICKET-1, TICKET-2 | Ticket 07; Session-Baum, `use-session-tree-drag.ts` | Rahmen | Vorhaben #357 | TICKET-1 weg, nachgeprüft auf `68c54c1da`; TICKET-2 mit dem CI-Lauf auf `cda558bca` |
 | TICKET-3, TICKET-4 | `scripts/quality/app-frame/`, `scripts/lib/app-frame.mjs`, `rahmen-liste.test.ts`, `importeure-der-rahmen-stores.test.ts` | Rahmen | Vorhaben #357 | TICKET-3 weg; **TICKET-4 teilweise offen (P1)**: Behebung geliefert `771c7c65b` (`pr-357/befunde-listennamen`), in Nachprüfung |
 | TICKET-5 bis 7 (P2) | `scripts/lib/app-frame.mjs`, siehe `ticket-urteile-rahmen-m1.md` | Rahmen | mit TICKET-4 | geliefert `771c7c65b`, in Nachprüfung |
-| QUALITAET-1 | `scripts/quality/quality.mjs`, `scripts/lib/app-frame.mjs` | Rahmen | `pr-357/befunde-messung` | geliefert `6b9e96ab1`, in Nachprüfung |
+| QUALITAET-1 | `scripts/quality/quality.mjs`, `scripts/lib/app-frame.mjs` | Rahmen | `pr-357/befunde-messung` | nachgeprüft auf `6b9e96ab1`, darf gemergt werden |
 
 ## Offen: halten nichts auf (P2)
 
@@ -68,9 +68,10 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | REL-27, 28, 30 bis 33 | wie TUEREN-1, `RemoteDevices.vue`, `McpEndpoint.vue` | Rahmen | `pr-369/paket-rel-tueren` | erledigt, gemergt `4a0d83b60` vor TUEREN-1 |
 | REL-36, 39 bis 43 | siehe `rel-tueren-terminal.md` | Rahmen | `pr-369/paket-rel-terminal` | erledigt, gemergt `870328d8b` |
 | STUDIO-1 | `StudioHandoffStrip.vue`, `src/renderer/src/stores/studio-handoffs.ts` | Rahmen | nicht gemeldet | nachgeprüft auf `73872cdf8` (`pr-369/paket-studio-1`), darf gemergt werden |
-| REL-58, REL-62 | `tests/lint/rahmen-liste.ts`, siehe `release-rahmen-regeln.md` | Rahmen | `pr-357/befunde-messung` | geliefert `6b9e96ab1`, in Nachprüfung |
-| REL-56, 65, 66, 71 | siehe `release-rahmen-*.md` | Rahmen | `pr-357/befunde-doku` | geliefert `9edad43a5`, in Nachprüfung |
-| REL-69, 74 bis 76 | siehe `release-rahmen-*.md` | Rahmen | Folgetickets | als Tickets angelegt auf `9edad43a5`, in Nachprüfung |
+| REL-58, REL-62 | `tests/lint/rahmen-liste.ts`, siehe `release-rahmen-regeln.md` | Rahmen | `pr-357/befunde-messung` | nachgeprüft auf `6b9e96ab1`, darf gemergt werden |
+| REL-56, 65, 66, 71 | siehe `release-rahmen-*.md` | Rahmen | `pr-357/befunde-doku` | nachgeprüft auf `9edad43a5`, darf gemergt werden |
+| REL-69, 74 bis 76 | siehe `release-rahmen-*.md` | Rahmen | Folgetickets | als Tickets angelegt auf `9edad43a5`, geprüft, darf gemergt werden |
+| TICKET-8 bis 10 (P2) | siehe `ticket-urteile-rahmen-m1.md` | Rahmen | nicht gemeldet | offen |
 | REL-80 bis 83 | siehe `release-rahmen-module.md`, „Nachprüfung“ | Rahmen | Folgetickets | offen, älter als das Paket, von mir nicht gegengeprüft |
 | REL-63, 77 (P1) | Abgleich mit #351 | Rahmen | nach dem abgeglichenen Umbau | wartet |
 | REL-13, 15, 25, 34, 35, 37, 47 | `docs/architecture.md`, `docs/howto/`, ADR 0054, `specs/baubericht.md`, Ticket sessions/94 | Umbau | nach dem Abgleich mit `main` | offen |
