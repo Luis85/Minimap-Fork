@@ -150,3 +150,18 @@ Geprüft und gegengeprüft auf `26806d1f6`, gemergt mit `228ab20cb` (dort eine Z
 **Stelle:** `.scratch/studio-ecs/issues/35-cli-mcp.md`, letzter Kommentar
 
 **Vorschlag:** „Als Grenze dokumentiert“ statt „behoben“ schreiben und ein Folgeticket unter `.scratch/studio-ecs/issues/` für den Konflikt mit dem ungespeicherten Entwurf anlegen, im Howto verlinkt.
+
+## Nachprüfung von ECS-5, 25. Dezember 2026
+
+**ECS-5 ist weg** auf `pr-369/befunde-ecs-laufzeit`, `da2827e46`, gegen `b63e50e00`. Geprüft und gegengeprüft.
+- **Laufzeit:** 4000 Typen lesen 795 → 25 ms, `setGap` 4357 → 104 ms; 4000 Felder 782 → 14 und 3378 → 78 ms. Auch Einträge und Verweise wachsen linear.
+- **Verhalten:** Bei Modellen mit gültigen Kennungen keine inhaltliche Abweichung zum alten Stand, im Vergleich vieler Zufallsmodelle mit mehreren Startwerten.
+- **Studio-Fenster** (Frage der Improvement-Sitzung zu `planType`, `ObjectProperties.vue`, `ObjectEntryForm.vue`): **kein Befund, nichts bauen.** Bei 100 Typen mit je 40 Feldern im Median unter 10 ms je Tastendruck, ohne DOM gemessen. Spürbar wird es nur bei einem einzelnen Typ mit rund 1000 Feldern.
+
+### ECS-N3. P2 · Der Lastfall „viele Verweise“ erkennt einen Rückfall nur knapp
+
+**Stelle:** `tests/unit/shared/studio/product-definitions.load.test.ts:3-4` und `:38-45`
+
+**Befund:** Mit dem alten Code braucht der Fall unter Vitest nur das 1,1- bis 1,9-Fache der Grenze von 2000 ms, direkt in Node rund 1,5 s. Der Kopfkommentar sagt „ein Vielfaches“. Die anderen drei Fälle schlagen klar an.
+
+**Vorschlag:** Diesen Fall auf 24 000 Einträge verdoppeln: alt mindestens 5,3 s, neu höchstens 0,17 s.

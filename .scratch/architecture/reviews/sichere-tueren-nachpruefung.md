@@ -23,3 +23,7 @@ Geprüft und gegengeprüft am 25. Dezember 2026 durch die Review-Sitzung auf `75
 **Befund:** Die Drossel gilt je Absender, ihre Zahl ist offen. Nachgestellt: Bei 254 Adressen ist eine ältere Zeile nach 61 Minuten weg, bei 20 000 privaten Adressen in der ersten Minute. Älter als die Behebung. Ein Zugang entsteht nicht, der Platz bleibt begrenzt, die Freigabe muss laufen.
 
 **Vorschlag:** Auch `no-invitation` nach pairing.log schreiben, die Drossel behalten. Nachziehen: hardening.test.ts:143, den Kommentar am Port, docs/remote-control.md:22, docs/twelve-factor.md:29.
+
+### Nachprüfung von KOPPLUNG-N3, 25. Dezember 2026
+
+**Weg** auf `pr-369/befunde-kopplung-absender`, `58edd7024`. Geprüft und gegengeprüft: Bei bis zu 20 000 Absendern ohne offene Einladung bleibt `main.log` Byte für Byte gleich, `pairing.log` samt Vorgänger bleibt bei höchstens rund 2 MiB. Alle falschen Codes, die Sperre und die Kopplung stehen weiter in `main.log`. Mit dem alten Code werden die neuen Tests rot. Kein neuer Befund.
