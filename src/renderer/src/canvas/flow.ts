@@ -18,7 +18,7 @@ export type CanvasNodeData = {
 
 export function toFlow(
   doc: CanvasDoc,
-  opts: { collapsed: Set<string> }
+  opts: { collapsed: Set<string>; label?: ((node: CanvasNode) => string) | undefined }
 ): { nodes: Node<CanvasNodeData>[]; edges: Edge<CanvasEdgeData>[] } {
   const hidden = new Set<string>()
   for (const id of opts.collapsed) for (const inner of groupContents(doc, id)) hidden.add(inner)
@@ -38,6 +38,7 @@ export function toFlow(
       ...(height === undefined ? {} : { height }),
       zIndex: n.zIndex ?? index,
       hidden: hidden.has(n.id),
+      ...(opts.label && { ariaLabel: opts.label(n) }),
       data: { node: n }
     }
   })
@@ -177,6 +178,11 @@ function outside(n: CanvasNode, view: Rect): boolean {
   )
 }
 
-/** Was die Ansicht zeigt: das Dokument mit seinen eingeklappten Gruppen, ohne geladenes Dokument nichts. */
-export const shownFlow = (doc: CanvasDoc | undefined): ReturnType<typeof toFlow> =>
-  toFlow(doc ?? { nodes: [], edges: [] }, { collapsed: collapsedGroups(doc) })
+/**
+ * Was die Ansicht zeigt: das Dokument mit seinen eingeklappten Gruppen, ohne geladenes Dokument nichts.
+ * `label` nennt eine Karte für Vorleser, wo sie sich mit der Tastatur wählen lässt.
+ */
+export const shownFlow = (
+  doc: CanvasDoc | undefined,
+  label?: (node: CanvasNode) => string
+): ReturnType<typeof toFlow> => toFlow(doc ?? { nodes: [], edges: [] }, { collapsed: collapsedGroups(doc), label })

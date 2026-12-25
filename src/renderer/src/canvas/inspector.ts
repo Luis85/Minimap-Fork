@@ -5,7 +5,9 @@
  */
 import { moveNodes, resizeNode } from '../../../shared/canvas/edit'
 import { groupContents, type Box } from '../../../shared/canvas/geometry'
+import { isSticky } from '../../../shared/canvas/minimap-extension'
 import type { CanvasDoc, CanvasEdge, CanvasNode } from '../../../shared/canvas/model'
+import { nodeName } from './interaction'
 
 export type InspectorSubject =
   | { kind: 'board'; nodes: number; edges: number }
@@ -84,4 +86,15 @@ export function applyGeometry(doc: CanvasDoc, id: string, next: Box): CanvasDoc 
   const inside = node.type === 'group' && (dx !== 0 || dy !== 0) ? groupContents(doc, id) : []
   const moved = inside.length > 0 ? moveNodes(doc, inside, dx, dy) : doc
   return resizeNode(moved, id, next)
+}
+
+interface CardNameTexts {
+  whiteboardEditor: { inspector: { kinds: Record<CanvasNode['type'], string>; untitled: string } }
+  whiteboardInk: { sticky: string }
+}
+
+/** Eine Karte für Vorleser: ihre Art und, was sie zeigt. */
+export function cardName(node: CanvasNode, { whiteboardEditor, whiteboardInk }: CardNameTexts): string {
+  const { kinds, untitled } = whiteboardEditor.inspector
+  return `${isSticky(node) ? whiteboardInk.sticky : kinds[node.type]} · ${nodeName(node) ?? untitled}`
 }

@@ -5,6 +5,7 @@ export const whiteboardEditor: WhiteboardEditorMessages = {
   content: 'Content',
   contentTitle: 'Insert project content',
   tools: 'Drawing tools',
+  surface: 'Drawing area',
   select: 'Select',
   undo: 'Undo',
   redo: 'Redo',

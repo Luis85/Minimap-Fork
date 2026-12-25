@@ -12,6 +12,8 @@ const props = defineProps<{
   edgeTypes: Record<string, Component>
   /** Was außer den Knoten zum ersten Einpassen zählt, samt ihnen: auf einer Canvas die Striche. */
   extent?: () => Box | undefined
+  /** Nimmt die Fläche selbst den Fokus der Tastatur, heißt sie so; ohne bleibt sie außen vor. */
+  focusLabel?: string | undefined
 }>()
 const emit = defineEmits<{
   nodeDoubleClick: [event: { node: Node }]
@@ -23,7 +25,7 @@ const { onConnectStart, onConnect, onConnectEnd, onReconnectStart, onReconnect, 
 const editable = computed(props.controller.editable)
 const firstFit = createFirstFit()
 const bars = ref<HTMLElement>()
-/** Das erste Einpassen hält oben und links frei, was die schwebenden Leisten belegen. */
+/** Das Einpassen hält oben und links frei, was die schwebenden Leisten belegen. */
 function fit(box: Box | undefined): void {
   const area = surface.value?.getBoundingClientRect()
   const strip = bars.value?.getBoundingClientRect()
@@ -42,6 +44,14 @@ function onInit(): void {
   const box = nodes.value.length === 0 ? props.extent?.() : undefined
   if (box) fit(box)
 }
+
+/** Passt alles ein, wie beim ersten Mal; eine leere Fläche bleibt, wo sie ist. */
+function fitAll(): void {
+  const box = props.extent?.()
+  if (box || nodes.value.length > 0) fit(box)
+}
+
+defineExpose({ fitAll })
 </script>
 <template>
   <div ref="surface" class="surface">
@@ -63,6 +73,9 @@ function onInit(): void {
       :only-render-visible-elements="true"
       :min-zoom="0.05"
       :max-zoom="4"
+      :tabindex="focusLabel ? 0 : undefined"
+      :role="focusLabel ? 'group' : undefined"
+      :aria-label="focusLabel"
       @init="onInit"
       @nodes-initialized="onNodesInitialized"
       @connect-start="onConnectStart"

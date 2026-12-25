@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Die Striche als Ziele der Tastatur, solange das Werkzeug „Verschieben“ gilt (whiteboard-canvas/03, Kriterium 1): jeder
- * mit Tab erreichbar, Enter oder Leertaste wählt ihn; bewegt und gelöscht wird er über `use-stroke-choice.ts`. Ein Rahmen
+ * mit Tab erreichbar; gewählt, bewegt und gelöscht wird er mit Tasten über `use-stroke-choice.ts`. Ein Rahmen
  * zeigt Fokus und Wahl. Der Zeiger geht hindurch, er greift Striche wie zuvor.
  */
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
@@ -57,8 +57,6 @@ watch(
         :aria-label="label"
         :aria-pressed="id === chosen"
         @click="emit('toggle', id)"
-        @keydown.enter.prevent="emit('toggle', id)"
-        @keydown.space.prevent="emit('toggle', id)"
       >
         <rect v-bind="box" rx="4" />
       </g>

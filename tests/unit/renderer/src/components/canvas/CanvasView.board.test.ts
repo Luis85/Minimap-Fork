@@ -166,6 +166,35 @@ describe('CanvasView als Board', () => {
   })
 })
 
+describe('Die gewählte Karte neben dem Inspektor', () => {
+  /** Fläche von 600 px; der Inspektor beginnt bei `panel`. */
+  async function openDetails(panel: number) {
+    flow.setViewport.mockClear()
+    const { wrapper } = await openBoard()
+    const surface = wrapper.get('.surface').element
+    vi.spyOn(surface, 'clientHeight', 'get').mockReturnValue(500)
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const inspector = this.classList.contains('inspector')
+      return { left: inspector ? panel : 0, right: inspector ? panel + 292 : 600 } as DOMRect
+    })
+    await select('b')
+    await wrapper.get('[aria-label="Weitere Aktionen zur Auswahl"]').trigger('click')
+    await flushPromises()
+    await choose(wrapper, 'Details öffnen')
+  }
+
+  it('rückt unter dem schmalen Inspektor hervor', async () => {
+    await openDetails(308)
+    // Karte b reicht von 300 bis 400, frei sind 308 px samt 24 px Rand; oben fehlen 24 px.
+    expect(flow.setViewport).toHaveBeenCalledExactlyOnceWith({ x: -116, y: 24, zoom: 1 })
+  })
+
+  it('bleibt waagerecht stehen, wenn der Inspektor daneben liegt', async () => {
+    await openDetails(600)
+    expect(flow.setViewport).toHaveBeenCalledExactlyOnceWith({ x: 0, y: 24, zoom: 1 })
+  })
+})
+
 describe('Erstes Einpassen eines Boards', () => {
   const metadata = { minimap: { version: 1, strokes: [{ id: 's', points: [500, 500, 900, 700], width: 10 }] } }
 

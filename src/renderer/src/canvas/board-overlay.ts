@@ -60,6 +60,14 @@ function shift(start: number, length: number, size: number, margin: number): num
   return end > size - margin ? size - margin - end : 0
 }
 
+/**
+ * Wie breit die Fläche ab ihrer linken Kante frei bleibt. Schmal liegt der Inspektor (`panel`) rechts über ihr
+ * und verdeckt einen Teil; daneben beginnt er erst an ihrer rechten Kante und verdeckt nichts.
+ */
+export function uncoveredWidth(surface: { left: number; right: number }, panel: { left: number } | undefined): number {
+  return Math.max(0, Math.min(surface.right, panel?.left ?? surface.right) - surface.left)
+}
+
 /** Um so viel verschiebt sich der Ausschnitt, damit die gewählte Karte ganz zu sehen ist. */
 export function revealDelta(target: ScreenRect, area: Size, margin: number): { dx: number; dy: number } {
   return {

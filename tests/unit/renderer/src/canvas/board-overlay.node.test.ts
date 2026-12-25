@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { QUICK_BAR_GAP, quickBarPlace, revealDelta, selectionRect } from '@src/renderer/src/canvas/board-overlay'
+import {
+  QUICK_BAR_GAP,
+  quickBarPlace,
+  revealDelta,
+  selectionRect,
+  uncoveredWidth
+} from '@src/renderer/src/canvas/board-overlay'
 
 const area = { width: 1000, height: 600 }
 const reserve = { left: 60, top: 50 }
@@ -56,6 +62,14 @@ describe('Die gewählte Karte bleibt sichtbar', () => {
 
   it('schiebt sie von oben und links herein', () => {
     expect(revealDelta({ left: -50, top: -10, width: 100, height: 50 }, area, 24)).toEqual({ dx: 74, dy: 34 })
+  })
+
+  it('zieht ab, was der Inspektor rechts von der Fläche verdeckt; daneben verdeckt er nichts', () => {
+    const surface = { left: 100, right: 700 }
+    expect(uncoveredWidth(surface, { left: 408 })).toBe(308)
+    expect(uncoveredWidth(surface, { left: 700 })).toBe(600)
+    expect(uncoveredWidth(surface, undefined)).toBe(600)
+    expect(uncoveredWidth(surface, { left: 50 })).toBe(0)
   })
 
   it('eine zu große Karte beginnt am Rand', () => {

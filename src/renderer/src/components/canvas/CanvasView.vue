@@ -11,7 +11,7 @@ import { computed, markRaw, onBeforeUnmount, onMounted, reactive, ref, watch } f
 import { moveNodes } from '../../../../shared/canvas/edit'
 import type { PaneId } from '../../../../shared/pane'
 import { api } from '../../app/api'
-import { useCanvasBoard } from '../../composables/use-canvas-board'
+import { useCanvasBoard, useCardLabel } from '../../composables/use-canvas-board'
 import { useCanvasContent } from '../../composables/use-canvas-content'
 import { useCanvasEditing } from '../../composables/use-canvas-editing'
 import { useCanvasInk } from '../../composables/use-canvas-ink'
@@ -58,7 +58,6 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ mode: [mode: CanvasMode]; close: [] }>()
 
-const t = useMessages()
 /** Die App ist immer dunkel (`nativeTheme.themeSource`). */
 const theme = 'dark'
 /** Ein Board der Bibliothek: randlose Fläche, Werkzeuge links, Schnellaktionen und Inspektor (whiteboard-canvas/07). */
@@ -74,12 +73,13 @@ const editable = canvas.canEdit
 const root = ref<HTMLElement>()
 
 // --- Vue Flow ---
-const nodeTypes = Object.fromEntries(
-  (['text', 'file', 'link', 'group'] as const).map((type) => [type, markRaw(CanvasNode)])
-)
+const card = markRaw(CanvasNode)
+const nodeTypes = { text: card, file: card, link: card, group: card }
 const edgeTypes = { canvas: markRaw(CanvasEdge) }
 
-const graph = computed(() => shownFlow(canvas.doc.value))
+const t = useMessages()
+const cardLabel = useCardLabel(board)
+const graph = computed(() => shownFlow(canvas.doc.value, cardLabel))
 const controller = useCanvasSurface({
   graph,
   editable: () => editable.value,
@@ -116,7 +116,7 @@ const bars = reactive(
     edit
   })
 )
-/** Schnellaktionen, Kontextmenü und Inspektor eines Boards. */
+/** Schnellaktionen, Kontextmenü, Tasten der Fläche und Inspektor eines Boards; liest die Refs `area` und `inspector`. */
 const view = reactive(
   useCanvasBoard({
     doc: canvas.doc,
@@ -130,7 +130,6 @@ const view = reactive(
   })
 )
 
-const boardName = computed(() => props.name ?? '')
 /** Ein Kontextmenü an Karten und Verbindungen hat nur ein Board. */
 const menus = board ? { nodeContextMenu: view.onNodeMenu, edgeContextMenu: view.onEdgeMenu } : {}
 
@@ -144,10 +143,11 @@ useCanvasKeys({
   active: () => props.active,
   editable: () => editable.value,
   hasSelection: () => bars.hasSelection,
-  remove: bars.remove,
+  remove: view.removeByKey,
   clearSelection,
   selectAll: controller.selectAll,
-  first: ink.onKeydown
+  first: ink.onKeydown,
+  surface: board ? { ...view.keys, choosing: () => !ink.drawing } : undefined
 })
 
 // --- Schließen ---
@@ -168,12 +168,18 @@ onBeforeUnmount(sync.stop)
     <LoadingNotice v-if="canvas.mode.value === 'loading'" class="notice" :label="t.canvas.loading" />
     <template v-else-if="usable && canvas.doc.value">
       <CanvasBanners :canvas="canvas" :open-banner="openBanner" @close="emit('close')" />
-      <div class="canvas-stage" :class="{ board, drawing: ink.drawing }">
+      <div
+        class="canvas-stage"
+        :class="{ board, drawing: ink.drawing }"
+        :style="{ '--canvas-zoom': controller.flow.viewport.value.zoom }"
+      >
         <CanvasSurface
+          ref="area"
           :controller="controller"
           :node-types="nodeTypes"
           :edge-types="edgeTypes"
           :extent="ink.extent"
+          :focus-label="board ? t.whiteboardEditor.surface : undefined"
           @dblclick="bars.onDoubleClick"
           @node-double-click="bars.onNodeDoubleClick"
           v-on="menus"
@@ -181,7 +187,7 @@ onBeforeUnmount(sync.stop)
           <template #markers><CanvasMarkers :uid="uid" :colors="colorsOfEdges(canvas.doc.value, theme)" /></template>
           <CanvasBoardHead
             v-if="board"
-            :name="boardName"
+            :name="name ?? ''"
             :heading-id="headingId"
             :disabled="!editable"
             @content="bars.searching = true"
@@ -203,8 +209,9 @@ onBeforeUnmount(sync.stop)
         </CanvasSurface>
         <CanvasInspector
           v-if="board && view.inspectorOpen && view.subject"
+          ref="inspector"
           :subject="view.subject"
-          :board-name="boardName"
+          :board-name="name ?? ''"
           :editable="editable"
           @close="view.closeInspector"
           @geometry="view.setGeometry"
@@ -269,6 +276,16 @@ onBeforeUnmount(sync.stop)
 .canvas-stage.drawing :deep(.vue-flow),
 .canvas-stage.drawing :deep(.vue-flow *) {
   cursor: crosshair;
+}
+
+/* Der Fokus der Tastatur, auf Karten bei jedem Zoom gleich breit und auch an Gruppen, wo Vue Flow ihn wegnimmt. */
+.canvas-stage.board :deep(.vue-flow:focus-visible) {
+  outline-offset: -2px;
+}
+
+.canvas-stage.board :deep(.vue-flow__node:focus-visible) {
+  outline: calc(2px / var(--canvas-zoom, 1)) dashed var(--accent);
+  outline-offset: calc(3px / var(--canvas-zoom, 1));
 }
 
 /* Schmal überdeckt der Inspektor die Fläche, statt sie zu teilen. */

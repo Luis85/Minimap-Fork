@@ -3,6 +3,7 @@ export const whiteboardEditor = {
   content: 'Inhalt',
   contentTitle: 'Projektinhalt einfügen',
   tools: 'Zeichenwerkzeuge',
+  surface: 'Zeichenfläche',
   select: 'Auswahl',
   undo: 'Rückgängig',
   redo: 'Wiederholen',
