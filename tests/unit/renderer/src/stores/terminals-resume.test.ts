@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeApi } from '../../../api-module'
 import type { FakeApi } from '../../../fake-api'
 import type { ResumeSessionResult, Session } from '@src/shared/session'
+import { useSessionPanesStore } from '@src/renderer/src/stores/session-panes'
 import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { session as buildSession } from '../../../builders'
@@ -10,6 +11,7 @@ import { sid } from '@tests/fakes/session-id'
 
 let api: FakeApi
 let store: ReturnType<typeof useTerminalsStore>
+let sessionPanes: ReturnType<typeof useSessionPanesStore>
 let mainView: ReturnType<typeof useViewStore>
 
 const session = (location: Session['location']): Session => buildSession({ id: 'a', location, title: 'Titel a' })
@@ -20,6 +22,7 @@ beforeEach(() => {
   api.terminal.showElsewhere.mockResolvedValue(false)
   setActivePinia(createPinia())
   store = useTerminalsStore()
+  sessionPanes = useSessionPanesStore()
   mainView = useViewStore()
 })
 
@@ -27,7 +30,7 @@ describe('Fortsetzen aus der Leseansicht', () => {
   it('hängt das Terminal erst an, wenn das Fortsetzen entschieden ist, und dann gleich im Feld', async () => {
     let answer: (result: ResumeSessionResult) => void = () => {}
     api.sessions.resume.mockReturnValue(new Promise((resolve) => (answer = resolve)))
-    await store.openSession(session('nowhere'))
+    await sessionPanes.openSession(session('nowhere'))
     expect(mainView.activeReading).toBe('a')
 
     const resumed = store.resume(sid('a'))
@@ -47,7 +50,7 @@ describe('Fortsetzen aus der Leseansicht', () => {
   it('scheitert das Fortsetzen, entsteht auch danach kein Terminal aus der Liste', async () => {
     let answer: (result: ResumeSessionResult) => void = () => {}
     api.sessions.resume.mockReturnValue(new Promise((resolve) => (answer = resolve)))
-    await store.openSession(session('nowhere'))
+    await sessionPanes.openSession(session('nowhere'))
     const resumed = store.resume(sid('a'))
     store.syncWithSessions([session('background')])
     answer({ outcome: 'failed', failure: { kind: 'gone', message: 'weg' } })

@@ -159,7 +159,7 @@ function typeAhead(event: KeyboardEvent): void {
       :active="hasKeys"
       shared-toolbar
       @back="emit('back')"
-      @close="terminals.closePane(pane.id)"
+      @close="mainViewPanes.closePane(pane.id)"
     />
     <NativeChat
       v-else-if="nativeSession"
@@ -174,7 +174,7 @@ function typeAhead(event: KeyboardEvent): void {
       :run-id="pane.content.runId"
       :active="hasKeys"
       embedded
-      @close="terminals.closePane(pane.id)"
+      @close="mainViewPanes.closePane(pane.id)"
     />
     <component
       :is="pluginSlots.panes.worktreeReview"
@@ -196,7 +196,7 @@ function typeAhead(event: KeyboardEvent): void {
       :split="mainView.isSplit"
       :active="hasKeys"
       @back="emit('back')"
-      @close="terminals.closePane(pane.id)"
+      @close="mainViewPanes.closePane(pane.id)"
     />
     <component
       :is="gitPane.component"
