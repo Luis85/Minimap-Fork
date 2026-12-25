@@ -13,7 +13,8 @@
  * - Schließt der Nutzer die Frage ohne Antwort, ist ihre Unterhaltung fort oder der Lauf des Autopiloten zu Ende
  *   (`ended`), endet er als `dismissed`; nichts wird gesendet.
  *
- * Kommt der Lauf nach der Antwort eine Minute nicht weiter, endet er als `uncertain`.
+ * Kommt der Lauf nach der Antwort eine Minute nicht weiter, endet er als `uncertain`; nennt Claude die Session ohne
+ * Prozess oder gar nicht, nach drei Minuten und mit dem Grund.
  */
 import type { ChatWriteResult } from '../../shared/agent-inbox/chat-writes'
 import type { InboxMessage, InboxSnapshot } from '../../shared/agent-inbox/model'
@@ -98,6 +99,7 @@ export function createAutopilotQuestions({ runs, sessions, inbox, ended = () => 
   async function advance(root: AbsolutePath, run: AutopilotQuestionRun, live: () => boolean): Promise<boolean> {
     const observed = await sessions.inspect(root, run)
     if (!live()) return true
+    hold.seen(run, observed)
     if (run.phase === 'active') {
       if (observed.state === 'free') await hold.holdFree(root, run, observed.attachId, live)
       if (observed.state === 'stopped') await runs.update(root, run, { phase: 'waiting', stoppedId: observed.attachId })
@@ -117,11 +119,13 @@ export function createAutopilotQuestions({ runs, sessions, inbox, ended = () => 
     if (scans >= MISSING_SCANS) await finish(root, run, { phase: 'dismissed' })
   }
 
-  /** Kommt der beantwortete Lauf nicht mehr weiter? Dann endet er, statt still zu warten. */
-  function stalled(run: AutopilotQuestionRun, moved: boolean): boolean {
+  /** Wie der beantwortete Lauf endet, wenn er nicht mehr weiterkommt, statt still zu warten; sonst `undefined`. */
+  function stalled(run: AutopilotQuestionRun, moved: boolean) {
     if (moved) hold.moved(run)
-    if (run.phase === 'holding') return false
-    return hold.gaveUp(run) || (!moved && hold.expired(run))
+    if (run.phase === 'holding') return undefined
+    const end = hold.gaveUp(run)
+    if (end || hold.isLost(run)) return end
+    return !moved && hold.expired(run) ? { phase: 'uncertain' as const } : undefined
   }
 
   /**
@@ -168,10 +172,11 @@ export function createAutopilotQuestions({ runs, sessions, inbox, ended = () => 
     if (!state) return
     const moved = await move(root, run, state, newest)
     if (state === 'open') return void (moved && hold.moved(run))
-    if (!stalled(run, moved)) return
+    const end = stalled(run, moved)
+    if (!end) return
     // Der Schritt eben kann den Lauf geändert haben, etwa zurück nach `waiting`.
     const current = await runs.find(root, run.questionId)
-    if (current && !finishedQuestion(current)) await finish(root, current, { phase: 'uncertain' })
+    if (current && !finishedQuestion(current)) await finish(root, current, end)
   }
 
   async function tick(root: AbsolutePath, newest: () => InboxSnapshot | undefined) {

@@ -55,14 +55,14 @@ describe.each(LANGUAGES)('Systemprompt (%s)', (language) => {
   const text = textIn(language)
 
   it('ohne Werkzeuge und ohne AGENTS.md', async () => {
-    const prompt = await systemPrompt(files(), { cwd, tools: [], writes: false }, text)
+    const prompt = await systemPrompt(files(), { cwd, tools: [], writes: 'none' }, text)
     expectGolden(`ollama/system-ohne-werkzeuge.${language}.txt`, prompt)
   })
 
   it('nur lesend, mit AGENTS.md', async () => {
     const prompt = await systemPrompt(
       files('# Regeln\nKurz antworten.\n'),
-      { cwd, tools: tools.slice(0, 3), writes: false },
+      { cwd, tools: tools.slice(0, 3), writes: 'none' },
       text
     )
     expectGolden(`ollama/system-lesend-agents.${language}.txt`, prompt)
@@ -70,7 +70,7 @@ describe.each(LANGUAGES)('Systemprompt (%s)', (language) => {
 
   it('mit Einzelfreigabe und langer AGENTS.md, gekürzt mit Kopf, Marke und Ende', async () => {
     const agents = 'Regel. '.repeat(2300) + 'Letzte Regel.'
-    const prompt = await systemPrompt(files(agents), { cwd, tools, writes: true }, text)
+    const prompt = await systemPrompt(files(agents), { cwd, tools, writes: 'asked' }, text)
     expect(prompt).toContain('\n[…]\n')
     expect(prompt.endsWith('Letzte Regel.')).toBe(true)
     expectGolden(`ollama/system-schreibend-lang.${language}.txt`, prompt)
@@ -79,7 +79,7 @@ describe.each(LANGUAGES)('Systemprompt (%s)', (language) => {
   it('mit AGENTS.md genau an der Grenze von 16 000 Zeichen', async () => {
     const agents = 'Regel. '.repeat(2284) + 'Letzte Regel'
     expect(agents).toHaveLength(16_000)
-    const prompt = await systemPrompt(files(agents), { cwd, tools, writes: true }, text)
+    const prompt = await systemPrompt(files(agents), { cwd, tools, writes: 'asked' }, text)
     expectGolden(`ollama/system-agents-grenze.${language}.txt`, prompt)
   })
 })

@@ -11,6 +11,7 @@ export const delivery = {
     blocked: 'angehalten',
     canceled: 'abgebrochen'
   },
+  stuck: 'hängt',
   reasons: {
     'file-approval': 'Lokale Datei · Bestätigung erforderlich',
     claimed: 'Übernommen',
@@ -24,8 +25,11 @@ export const delivery = {
     offline: 'Offline',
     'rate-limited': 'Limit erreicht',
     'session-not-found': 'Session nicht gefunden',
+    'session-busy': 'Session belegt',
     'permission-required': 'Freigabe nötig',
     'permission-contact-unavailable': 'Freigabe nötig',
+    'model-missing': 'Modell fehlt',
+    'model-without-tools': 'Modell ohne Werkzeuge',
     'invalid-result': 'Ungültiges Ergebnis',
     'invalid-input': 'Ungültige Eingabe',
     timeout: 'Zeitgrenze erreicht',
@@ -80,7 +84,8 @@ export const delivery = {
       activations: 'Aktivierungen je Kette',
       delegations: 'Weitergaben je Kette',
       turnMinutes: 'Minuten je Turn',
-      chainMinutes: 'Minuten je Kette'
+      chainMinutes: 'Minuten je Kette',
+      stuckMinutes: 'Hängt nach Minuten'
     }
   },
   chain: {

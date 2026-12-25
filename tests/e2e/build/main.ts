@@ -52,7 +52,9 @@ const prPersonalGit: PersonalGit = {
   advance: async () => ({ reason: 'unavailable' })
 }
 // Die normalen Journeys simulieren ein Projekt ohne persönliches Git-Ziel (`prPersonalGit`).
-const pluginPorts = { ...parts.pluginPorts, prPersonalGit, ...azurePortsE2E }
+// Das Ruhefenster der Inbox (agent-inbox/55) ist kurz, damit keine Journey 20 Sekunden wartet.
+const inboxBundling = { quietMs: 200, longestMs: 600, count: 20, bytes: 20_000 }
+const pluginPorts = { ...parts.pluginPorts, prPersonalGit, inboxBundling, ...azurePortsE2E }
 // Wie `src/main/index.ts`: Startet ein Agent die App als MCP-Prozess (Datei für `--mcp-config`, der nachgebaute Agent
 // in `tests/fakes/mcp-agent.ts`), läuft nur der stdio-Server, kein zweiter Zusammenbau auf demselben Profil.
 const mcpServer = mcpServerKind(process.argv)

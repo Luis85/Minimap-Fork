@@ -168,6 +168,7 @@ export const pullRequests: PullRequestsMessages = {
     offline: 'Platform unavailable.',
     dirty: 'Uncommitted changes prevent this action.',
     blocked: 'This pull request is blocked.',
+    'unsafe-config': 'The Git configuration of the project runs its own programs.',
     unapproved: 'Approval required.',
     stale: 'Review is outdated. Please reload.',
     forbidden: 'Permission denied.',

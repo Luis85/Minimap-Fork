@@ -12,6 +12,7 @@ export const delivery: typeof German = {
     blocked: 'halted',
     canceled: 'canceled'
   },
+  stuck: 'stuck',
   reasons: {
     'file-approval': 'Local file · Approval required',
     claimed: 'Claimed',
@@ -25,8 +26,11 @@ export const delivery: typeof German = {
     offline: 'Offline',
     'rate-limited': 'Limit reached',
     'session-not-found': 'Session not found',
+    'session-busy': 'Session in use',
     'permission-required': 'Approval needed',
     'permission-contact-unavailable': 'Approval needed',
+    'model-missing': 'Model missing',
+    'model-without-tools': 'Model without tools',
     'invalid-result': 'Invalid result',
     'invalid-input': 'Invalid input',
     timeout: 'Time limit reached',
@@ -80,7 +84,8 @@ export const delivery: typeof German = {
       activations: 'Activations per chain',
       delegations: 'Delegations per chain',
       turnMinutes: 'Minutes per turn',
-      chainMinutes: 'Minutes per chain'
+      chainMinutes: 'Minutes per chain',
+      stuckMinutes: 'Stuck after minutes'
     }
   },
   chain: {

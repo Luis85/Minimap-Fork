@@ -23,9 +23,14 @@ const status = computed<Record<InboxAttentionItem['kind'], string>>(() => {
     'account-off': delivery.reasons['account-off'],
     'project-unknown': delivery.reasons['project-unknown'],
     failed: questions.failed,
-    uncertain: questions.uncertain
+    uncertain: questions.uncertain,
+    stuck: delivery.stuck
   }
 })
+function label({ kind, stuck }: InboxAttentionItem): string {
+  const { delivery } = t.value.inbox
+  return stuck ? `${delivery.stuck} · ${delivery.reasons[stuck]}` : status.value[kind]
+}
 </script>
 
 <template>
@@ -34,7 +39,7 @@ const status = computed<Record<InboxAttentionItem['kind'], string>>(() => {
     <ul>
       <li v-for="item in store.items" :key="item.id">
         <button type="button" class="button" @click="store.visit(item)">
-          <span class="status-needs-you status-word">{{ status[item.kind] }}</span>
+          <span class="status-needs-you status-word">{{ label(item) }}</span>
           <span class="truncate">{{ item.title }}</span>
         </button>
       </li>

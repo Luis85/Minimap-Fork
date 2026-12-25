@@ -71,18 +71,26 @@ async function knownRun(runsFile, cwd) {
   await writeFile(runsFile, JSON.stringify({ [folderKey(cwd)]: [run] }))
 }
 
-/** Der Agent schreibt die Zeile und beendet seinen Zug; so hinterlegt Claude Code danach die Session. */
-async function askInTicket(cwd) {
+/**
+ * Der Agent schreibt die Zeile und beendet seinen Zug; so hinterlegt Claude Code danach die Session. `state`: Claude
+ * stuft den letzten Zug als `done` oder, bei offener Frage, als `blocked` ein (agent-inbox/62).
+ */
+async function askInTicket(cwd, state) {
+  await mkdir(join(jobFile, '..'), { recursive: true })
+  // Claude schreibt den Datensatz schon beim Start; Minimap liest ihn, bevor es die Session anhält.
+  // Wie der Autopilot startet (fixtures/cli-aufrufe/claude-autopilot/start-entscheidungen.json); das Modell ergänzt Claude.
+  const mcpFile = join(e2eRoot, 'interactions-mcp', 'session.json')
+  const respawnFlags = ['--permission-mode=acceptEdits', `--mcp-config=${mcpFile}`, '--model', 'haiku']
+  await writeFile(
+    jobFile,
+    JSON.stringify({ backend: 'daemon', cwd, sessionId, state: state === 'done' ? state : 'stopped', respawnFlags })
+  )
   await writeFile(join(project, ticket), ticketText('\n**Frage:** Darf ich weitermachen?\n\nDer Rest steht im Code.\n'))
-  const done = ({ status: _status, ...entry }) => ({ ...entry, state: 'done' })
+  const done = (entry) => ({ ...entry, status: 'idle', state })
   await writeFile(
     agentsFile,
     JSON.stringify((await agents()).map((entry) => (entry.sessionId === sessionId ? done(entry) : entry)))
   )
-  await mkdir(join(jobFile, '..'), { recursive: true })
-  const respawnFlags = ['--setting-sources', '', '--settings', JSON.stringify({ disableAllHooks: true })]
-  respawnFlags.push('--strict-mcp-config', '--permission-mode', 'dontAsk')
-  await writeFile(jobFile, JSON.stringify({ backend: 'daemon', cwd, sessionId, state: 'stopped', respawnFlags }))
 }
 
 nordlicht(({ restartAndOpenProject }) => {
@@ -117,8 +125,8 @@ nordlicht(({ restartAndOpenProject }) => {
       })
 
       await test.step('Der Orchestrator schreibt seine Frage ins Ticket und endet: Das Ticket wartet', async () => {
-        await askInTicket(cwd)
-        await expect(waitingRow()).toContainText('wartet auf Entscheidung')
+        await askInTicket(cwd, archived ? 'blocked' : 'done')
+        await expect(waitingRow()).toContainText('wartet auf Entscheidung', { timeout: 20_000 })
         // Ein Terminal der App bleibt bis zur Antwort: Der Lauf hält die Session noch nicht an.
         await expect.poll(storedPhase, { timeout: 20_000 }).toBe(archived ? 'waiting' : 'active')
       })

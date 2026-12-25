@@ -240,6 +240,7 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
       member: 'ports.inboxHttpServer',
       reason: 'Server `/mcp/inbox` am MCP-Endpunkt (mcp-server/05); die API v1 kennt keinen HTTP-Server.'
     },
+    { member: 'ports.inboxBundling', reason: 'Kürzere Ruhefenster für den Testbuild (agent-inbox/55).' },
     {
       member: 'mcpEndpoint',
       reason: 'Einhängen unter `/mcp/inbox` am MCP-Endpunkt des Kerns (mcp-server/05); die API v1 kennt ihn nicht.'

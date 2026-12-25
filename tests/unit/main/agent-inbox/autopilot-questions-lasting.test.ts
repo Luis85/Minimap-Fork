@@ -105,7 +105,7 @@ describe('Senden der Antwort', () => {
 describe('Gescheiterter Stopp', () => {
   it('bleibt vorgemerkt; ein doch bestätigter Stopp führt zum Warten', async () => {
     const world = fixture(snapshot())
-    vi.mocked(world.sessions.stop).mockResolvedValue(false)
+    vi.mocked(world.sessions.stop).mockResolvedValue({ reason: 'failed' })
     world.state({ state: 'free', attachId })
     await ticks(world, 4)
     expect(world.read().phase).toBe('holding')
@@ -124,12 +124,71 @@ describe('Gescheiterter Stopp', () => {
 
   it('beantwortet, aber dreimal nicht anzuhalten: Der Lauf endet und sagt es', async () => {
     const world = fixture(answered(), 'active', { answer })
-    vi.mocked(world.sessions.stop).mockResolvedValue(false)
+    vi.mocked(world.sessions.stop).mockResolvedValue({ reason: 'failed' })
     world.state({ state: 'free', attachId })
     await ticks(world, 200)
     expect(world.read().phase).toBe('uncertain')
     expect(world.sessions.stop).toHaveBeenCalledTimes(3)
     expect(world.sessions.resume).not.toHaveBeenCalled()
+  })
+})
+
+describe('Schon das Anhalten geht nicht (cli-aufrufe/65)', () => {
+  it('beantwortet: Der Lauf endet gleich und nennt den Grund', async () => {
+    const world = fixture(answered(), 'active', { answer })
+    vi.mocked(world.sessions.stop).mockResolvedValue({ reason: 'flag-unknown' })
+    world.state({ state: 'free', attachId })
+    await ticks(world, 2)
+    expect(world.read()).toMatchObject({ phase: 'uncertain', failure: 'flag-unknown' })
+    expect(world.sessions.stop).toHaveBeenCalledOnce()
+    expect(world.sessions.resume).not.toHaveBeenCalled()
+  })
+
+  it('noch offen: Der Lauf wartet; ist das Flag bis zur Antwort weg, geht sie hinaus', async () => {
+    const world = fixture(snapshot())
+    vi.mocked(world.sessions.stop).mockResolvedValueOnce({ reason: 'flag-unknown' })
+    world.state({ state: 'free', attachId })
+    const scope = world.service.follow(root)
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(world.read()).toMatchObject({ phase: 'holding' })
+    await world.runs.update(root, world.read(), { answer })
+    world.send(answered())
+    await vi.advanceTimersByTimeAsync(70_000)
+    expect(world.sessions.stop).toHaveBeenCalledTimes(2)
+    expect(world.read().failure).toBeUndefined()
+    world.state({ state: 'stopped', attachId })
+    await vi.advanceTimersByTimeAsync(6_000)
+    expect(world.read().phase).toBe('resumed')
+    scope.dispose()
+  })
+})
+
+describe('Die Session ließe sich nicht fortsetzen (agent-inbox/62)', () => {
+  it.each([true, false])('hält sie nicht an und nennt den Grund an der Antwort (Terminal: %s)', async (terminal) => {
+    const world = fixture(answered(), 'active', { answer })
+    vi.mocked(world.sessions.resumable).mockResolvedValue({ reason: 'session-options-unreadable' })
+    if (terminal) unattached(world)
+    world.state({ state: 'free', attachId })
+    await ticks(world, 2)
+    expect(world.read()).toMatchObject({ phase: 'uncertain', failure: 'session-options-unreadable' })
+    expect(world.sessions.takeOver).not.toHaveBeenCalled()
+    expect(world.sessions.stop).not.toHaveBeenCalled()
+  })
+
+  it('nicht erreichbar, aber ohne Antwort: wartet weiter', async () => {
+    const world = fixture(snapshot([question], 2), 'active')
+    world.state({ state: 'unknown' })
+    await ticks(world, 400)
+    expect(world.read().phase).toBe('active')
+  })
+
+  it('ohne einen Zug: endet mit „Session ohne Verlauf“', async () => {
+    const world = fixture(answered(), 'active', { answer })
+    world.state({ state: 'unknown', cause: 'session-empty' })
+    await ticks(world, 115)
+    expect(world.read().phase).toBe('active')
+    await ticks(world, 10)
+    expect(world.read()).toMatchObject({ phase: 'uncertain', failure: 'session-empty' })
   })
 })
 

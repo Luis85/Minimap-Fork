@@ -11,22 +11,24 @@ const agent = v.object({
   status: v.optional(v.string()),
   state: v.optional(v.string()),
   cwd: v.optional(v.string()),
+  pid: v.optional(v.number()),
   startedAt: v.optional(v.number())
 })
 const actors = v.array(agent)
 export const AUTOPILOT_FIXTURE_ID = '13a70caf'
 
+/** Angehalten wie beim echten Claude: Eine fertige Session bleibt `done`, jede andere wird `stopped` (agent-inbox/62). */
+const isStopped = ({ state, status, pid }: Pick<FakeAgent, 'state' | 'status' | 'pid'>): boolean =>
+  state === 'stopped' || (state === 'done' && status === undefined && pid === undefined)
+
 export function visibleFakeAgents(raw: string, all: boolean): string {
   const values = v.safeParse(actors, parsedJson(raw))
   if (!values.success || all) return raw
   // Die Ersatzliste ohne --all zeigt nur die laufenden Hintergrundprozesse.
-  if (!values.output.some(({ id, state }) => id === AUTOPILOT_FIXTURE_ID && state === 'stopped')) return raw
+  const hidden = values.output.map((entry) => entry.id === AUTOPILOT_FIXTURE_ID && isStopped(entry))
+  if (!hidden.includes(true)) return raw
   const originals: unknown[] = JSON.parse(raw)
-  return JSON.stringify(
-    originals.filter(
-      (_item, index) => values.output[index]?.id !== AUTOPILOT_FIXTURE_ID || values.output[index]?.state !== 'stopped'
-    )
-  )
+  return JSON.stringify(originals.filter((_item, index) => !hidden[index]))
 }
 
 type FakeAgent = v.InferOutput<typeof agent>
@@ -51,7 +53,7 @@ async function fixtureAgent(file: string): Promise<FixtureAgent | undefined> {
 /** Setzt genau den angehaltenen Autopiloten fort: `--bg --resume <Session> -- <Auftrag>`. */
 function resumesStopped(args: readonly string[], found: FakeAgent): boolean {
   const expected = ['--bg', '--resume', found.sessionId, '--']
-  return args.length === 5 && found.state === 'stopped' && expected.every((part, index) => args[index] === part)
+  return args.length === 5 && isStopped(found) && expected.every((part, index) => args[index] === part)
 }
 
 /** Fortsetzen im Hintergrund: merkt die Argumente und meldet die kurze ID wie `claude --bg`. */
@@ -79,7 +81,12 @@ export async function fakeAutopilotPrint(
   const fixture = await fixtureAgent(file)
   if (!fixture) return failed()
   if (stopping) {
-    fixture.originals[fixture.index] = { ...fixture.found, status: undefined, state: 'stopped' }
+    fixture.originals[fixture.index] = {
+      ...fixture.found,
+      pid: undefined,
+      status: undefined,
+      state: fixture.found.state === 'done' ? 'done' : 'stopped'
+    }
   } else if (!(await resumeFixture(directory, args, fixture, stdout))) {
     return failed()
   }
