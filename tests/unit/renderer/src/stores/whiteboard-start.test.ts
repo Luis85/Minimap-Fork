@@ -1,7 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { emptyBoard, withStroke, type Board } from '@src/shared/whiteboard/board'
+import { emptyBoard, QUICK_STYLE, withStroke, type Board } from '@src/shared/whiteboard/board'
 import { usePageKey } from '@src/renderer/src/composables/use-page-key'
 import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
 import { useViewStore } from '@src/renderer/src/stores/view'
@@ -12,7 +12,8 @@ import type { FakeApi } from '../../../fake-api'
 import { sid } from '@tests/fakes/session-id'
 
 const STARTING = '{"kind":"starting"}'
-const drawing = (at: number): Board => withStroke(emptyBoard, { tool: 'pen', points: [at, 0, 9, 9], color: '#fff' })
+const drawing = (at: number): Board =>
+  withStroke(emptyBoard, { tool: 'pen', points: [at, 0, 9, 9], color: '#fff', ...QUICK_STYLE })
 type Answer = Awaited<ReturnType<FakeApi['newSession']['start']>>
 let api: FakeApi
 

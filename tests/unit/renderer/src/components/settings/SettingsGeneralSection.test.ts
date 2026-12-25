@@ -230,6 +230,7 @@ describe('Einstellungen › Allgemein › Ribbon: Arbeitsstände (M15, 74)', () 
       'features',
       'inbox',
       'workflows',
+      'whiteboards',
       'explorer',
       'pull-requests',
       'azure-devops',

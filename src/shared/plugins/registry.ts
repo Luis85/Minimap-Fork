@@ -95,7 +95,9 @@ export interface PluginAreaInfo {
   page?: string | undefined
   focus: boolean
   /** Das „+“ seiner Kopfzeile mit seinem Namen (erweiterungen/30); ohne keines. */
-  add?: { title(m: CatalogPart): string } | undefined
+  add?: { title(m: CatalogPart): string; popup?: 'dialog' } | undefined
+  /** Die Lupe seiner Kopfzeile mit ihrem Namen (whiteboards/08); ohne keine. */
+  search?: { title(m: CatalogPart): string } | undefined
   /** Die `id` der Erweiterung, zu der er gehört: Läuft sie nicht, zeigt das Ribbon ihn nicht (erweiterungen/08). */
   plugin: string
   /**
@@ -297,6 +299,7 @@ function areaInfo(plugin: Plugin, id: string, area: NonNullable<Plugin['ribbonAr
     page: area.page === undefined ? undefined : nameIn(plugin, area.page),
     focus: area.focus === true,
     ...(area.add && { add: area.add }),
+    ...(area.search && { search: area.search }),
     ...(plugin.origin === 'user' &&
       plugin.messages &&
       titleKey !== undefined && { user: { messages: plugin.messages, titleKey } })

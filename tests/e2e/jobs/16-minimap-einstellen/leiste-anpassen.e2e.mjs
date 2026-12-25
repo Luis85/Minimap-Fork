@@ -24,8 +24,8 @@ nordlicht(({ openProject }) => {
       await test.step('Umgebung Nordlicht öffnen', async () => {
         await openProject()
         await expect(buttons().first()).toHaveAccessibleName(/^Workspace/)
-        // Elf Bereiche einschließlich Projektkarte, dazu Import & Sync, Einstellungen und Ausklappen.
-        await expect(buttons()).toHaveCount(14)
+        // Zwölf Bereiche einschließlich Projektkarte, Whiteboards und Azure DevOps, dazu Import & Sync, Einstellungen und Ausklappen.
+        await expect(buttons()).toHaveCount(15)
         await expect(ribbonArea('projectMap')).toHaveAccessibleName('Projektkarte')
         await expect(ribbonArea('pull-requests')).toBeAttached()
         await expect(buttons().nth(11)).toHaveAccessibleName('Import & Sync')

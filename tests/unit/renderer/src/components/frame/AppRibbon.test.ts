@@ -38,7 +38,7 @@ const buttons = (wrapper: Wrapper) => wrapper.findAll('button')
 const names = (wrapper: Wrapper) => buttons(wrapper).map((button) => button.attributes('aria-label'))
 
 describe('AppRibbon: Bereiche, Einstellungen und Ein-/Ausklappen (app-rahmen/65)', () => {
-  it('nav „Bereiche“ mit den neun Bereichen in der Reihenfolge der Spec, darunter Einstellungen und Ausklappen', async () => {
+  it('nav „Bereiche“ mit den Bereichen in der Reihenfolge der Spec, darunter Einstellungen und Ausklappen', async () => {
     const { wrapper } = await ribbon()
     expect(wrapper.get('nav').attributes('aria-label')).toBe('Bereiche')
     expect(names(wrapper)).toEqual([
@@ -46,6 +46,7 @@ describe('AppRibbon: Bereiche, Einstellungen und Ein-/Ausklappen (app-rahmen/65)
       'Feature Backlog',
       'Inbox',
       'Workflows',
+      'Whiteboards',
       'Dateien',
       'Arbeitsstände',
       'Pull Requests',
