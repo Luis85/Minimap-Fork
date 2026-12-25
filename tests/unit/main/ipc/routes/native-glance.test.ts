@@ -3,8 +3,11 @@
  * die Nachricht kommt, und gibt ihn als Bild an den Anbieter; ohne Verweis fragt er die Aufnahme nicht.
  */
 import { describe, expect, it, vi } from 'vitest'
+import { windowGlance } from '@src/main/ipc/routes/agent-operations'
 import { viewCapture } from '@src/shared/agent-api/operations/see-what-the-human-sees'
+import { absolutePath } from '@src/shared/brands'
 import { native, type NativeDraft } from '@src/shared/contract/native'
+import { fakePage } from '@tests/fakes/connection'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { nativeAppData } from '@tests/fakes/native-app-data'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
@@ -100,5 +103,12 @@ describe('Verweis „Bild“ an der Route (agenten-zugriff/11)', () => {
       [{ operation: viewCapture.id, caller: { kind: 'owner', environment: '/root' }, input: { window: a.id } }]
     ])
     expect(start).toHaveBeenCalledWith(expect.objectContaining({ contents: [{ index: 0, text: png }] }))
+  })
+
+  it('eine Antwort des Tors ohne Bild ist capture-failed', async () => {
+    const gate = { answer: async () => ({ ok: true, value: {} }) as const, subscribe: vi.fn() }
+    const environment = absolutePath('/u')
+    const glance = windowGlance({ gate, registry: { environmentOf: () => ({ path: environment, name: environment }) } })
+    await expect(glance(fakePage(1))).resolves.toEqual({ reason: 'capture-failed' })
   })
 })
