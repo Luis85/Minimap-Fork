@@ -65,11 +65,22 @@ describe('Antwort auf eine Frage', () => {
     find('[data-choice=empfehlung]').click()
     await vi.waitFor(() => expect(said()).toContain('Empfehlung angenommen. Der Art-Director liest es'))
     expect(doc).toHaveBeenCalledWith('answers/dauer')
+    // Auch das gelbe Feld oben und die Knöpfe wissen jetzt, dass geantwortet ist.
+    expect(find('.you li').textContent).toBe('Wie lange?Beantwortet, wird beim nächsten Abgleich gelesen')
+    expect(find('[data-choice=anders]').textContent).toBe('Antwort ändern')
+    expect(find('[data-choice=empfehlung]').hidden).toBe(true)
     expect(set.mock.calls[0]?.[0]).toMatchObject({
       question: 'Wie lange?',
       choice: 'empfehlung',
       recommendation: '30 Tage'
     })
+  })
+
+  it('sagt bei leerem Feld, was fehlt, statt zu schweigen', async () => {
+    const { find, said } = open()
+    find('[data-choice=anders]').click()
+    find('[data-choice=senden]').click()
+    await vi.waitFor(() => expect(said()).toBe('Erst etwas schreiben, dann speichern.'))
   })
 
   it('steht ohne Datenbank als Satz zum Kopieren da', async () => {
@@ -105,7 +116,7 @@ describe('Was schon gespeichert ist', () => {
       'answers/dauer': { at, question: 'Wie lange?', text: 'Ein Jahr', gelesen: at, ergebnis: 'Eingetragen.' },
       'steuerung/tempo': { at, value: 'anhalten', text: 'Alles anhalten' }
     })
-    await vi.waitFor(() => expect(said()).toMatch(/^Gespeichert .*: Ein Jahr\. Angekommen: Eingetragen\.$/u))
+    await vi.waitFor(() => expect(said()).toMatch(/^Gespeichert .* 11:00 UTC: Ein Jahr\. Angekommen: Eingetragen\.$/u))
     await vi.waitFor(() => expect(pressed()).toBe('Alles anhalten'))
   })
 

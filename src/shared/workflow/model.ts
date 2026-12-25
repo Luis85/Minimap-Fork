@@ -251,6 +251,13 @@ export type FeatureMark = (typeof FEATURE_MARKS)[number]
 /** Warum der Basisordner nicht gelesen werden kann. */
 export type RootProblem = 'invalid' | 'outside' | 'missing' | 'not-folder' | 'unreadable'
 
+/** Was der Leser weglässt (`main/workflow/read.ts`): Ordner über der Grenze für Features, Tickets in `ticketsOf`. */
+export interface BoardTruncation {
+  features: boolean
+  /** Die Features (Ordnernamen) mit mehr Tickets, als das Board liest. */
+  ticketsOf: string[]
+}
+
 export interface WorkflowSnapshot {
   /** Lokaler Eintritt in die Prüfspalte je Ticketpfad (Millisekunden). */
   reviewSince?: Record<string, number> | undefined
@@ -260,6 +267,8 @@ export interface WorkflowSnapshot {
   tickets: Ticket[]
   /** Dateien, die sich nicht lesen ließen. Die übrigen Karten erscheinen trotzdem. */
   unreadable: string[]
+  /** Fehlt, wenn das Board alles zeigt, was im Basisordner liegt. */
+  truncated?: BoardTruncation | undefined
   /**
    * Mit Worktrees (worktree-management/12): die Tickets, deren Fassung aus einem Worktree stammt und die im
    * Hauptordner erledigt sind (geschlossen, auch archiviert nach dem Schließen). Für jedes `Blocked by`

@@ -36,6 +36,18 @@ describe.skipIf(windows)('Mit einem nachgebauten Browser', () => {
     expect(out).toContain('"downloads":true')
   })
 
+  it('ersetzt die Uhr des Browsers im PDF, ohne eine Stelle zu verschieben', async () => {
+    const dates = "/CreationDate (D:20270707070707+09'00')\\n/ModDate (D:20270707070707Z)\\n/Titel (D:1)"
+    const writes = `
+const out = args.find((one) => one.startsWith('--print-to-pdf=')).slice(15)
+fs.writeFileSync(out, ${JSON.stringify(dates).replaceAll('\\\\n', '\\n')})`
+    const { root, call } = workshop(RUN, { browser: () => fakeBrowser(writes) })
+    await call(['bauen', 'seite', '--jetzt', '2026-01-05T12:00:00Z'])
+    expect(readFileSync(join(root, 'seite/leitstand.pdf'), 'latin1')).toBe(
+      "/CreationDate (D:20260105120000+00'00')\n/ModDate (D:20260105120000Z)\n/Titel (D:1)"
+    )
+  })
+
   it('nimmt ein altes PDF weg, wenn der Browser scheitert, und lässt den Knopf fort', async () => {
     let browser = fakeBrowser(PRINTS)
     const { root, call } = workshop(RUN, { browser: () => browser })
@@ -54,4 +66,16 @@ it.skipIf(!findBrowser())('schreibt mit dem Browser dieses Rechners ein echtes P
   expect(pdf).toMatch(/^%PDF-/u)
   // A4 in Punkten; ohne `@page` nähme der Browser das amerikanische Format.
   expect(pdf).toMatch(/\/MediaBox \[0 0 59[45][.\d]* 84[12][.\d]*\]/u)
+})
+
+it.skipIf(!findBrowser())('schreibt zur selben Zeit zweimal dasselbe PDF', { timeout: 90_000 }, async () => {
+  const { root, call } = workshop(RUN, { browser: () => findBrowser() })
+  const pdf = async (folder: string) => {
+    await call(['bauen', folder, '--jetzt', '2026-01-05T12:00:00Z'])
+    return readFileSync(join(root, folder, 'leitstand.pdf'), 'latin1')
+  }
+  const first = await pdf('eins')
+  expect(first).toContain("/CreationDate (D:20260105120000+00'00')")
+  expect(first).toContain('HankenGrotesk')
+  expect((await pdf('zwei')) === first).toBe(true)
 })

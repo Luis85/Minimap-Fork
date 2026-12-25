@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { findRun, readDepartment } from '@scripts/leitstand/dateien.ts'
+import { misnamedInRun } from '@scripts/leitstand/feldnamen.ts'
 import { repositoryAt, safePath, safeRef } from '@scripts/leitstand/git.ts'
 import { gitIn, runOf, tempFolder, updated, workshop } from './leitstand.testutil.ts'
 
@@ -197,4 +198,99 @@ describe('Git', () => {
     expect(repository.behind('main', 'weg')).toBeUndefined()
     expect(repository.behind('main', 'main')).toBe(0)
   }, 20_000)
+})
+
+describe('Was in lauf.json noch unter einem Fachbereich mit eigener Laufdatei steht', () => {
+  const left = { findings: [{ id: 'K1', severity: 'P0' }], questions: [{ text: 'Was?' }], packages: [] }
+  const says = 'In lauf.json stehen unter diesem Fachbereich noch Befunde, Fragen. Sie zählen nicht'
+
+  it('wird gemeldet, ob seine Datei da ist oder nicht; ohne Reste und ohne Branch steht nichts da', async () => {
+    const entry = { ...ENTRY!, ...left }
+    const file = JSON.stringify({ updated })
+    expect(readDepartment(entry, () => file).warnings).toEqual([expect.stringContaining(says)])
+    expect(readDepartment(ENTRY!, () => file).warnings).toEqual([])
+    const { call } = workshop({
+      title: 'K',
+      summary: { updated },
+      departments: [
+        { id: 'bau', branch: 'weg', file: 'bau.json', ...left },
+        { id: 'review', updated, questions: left.questions }
+      ]
+    })
+    const { out, exitCode } = await call(['pruefen'])
+    expect(out).toContain(`bau: ${says}`)
+    expect(out).not.toContain('review: In lauf.json')
+    expect(exitCode).toBe(1)
+  })
+})
+
+describe('Übergabe, Stand zur Freigabe, Regel und Schwellen', () => {
+  const ten = Array.from({ length: 10 }, (_, at) => `Zeile ${at}`)
+
+  it('sind in lauf.json streng, in der Datei eines Fachbereichs fällt nur der kaputte Teil weg', async () => {
+    const cut = { milestone: 'M1', commit: null, state: 'wartet auf die CI' }
+    for (const handover of [ten, ten.join('\n'), `${ten.join('\n')}\n`, null])
+      expect(read({ handover, cut })).toMatchObject({ handover, cut, warnings: [] })
+    const wrong = { handover: [...ten, 'zu viel'], cut: { commit: 'abc' }, findings: [{ id: 'K1', rule: 7, owner: 7 }] }
+    const told = [
+      'cut.milestone: fehlt, ist aber nötig',
+      'cut.commit: erwartet Commit mit mindestens sieben Hexzeichen, da steht ein anderer Text',
+      'handover: erwartet höchstens zehn Zeilen, als Text oder Liste von Texten, da steht eine Liste'
+    ]
+    expect(read(wrong).warnings).toEqual(expect.arrayContaining(told.map((one) => `bau.json: ${one}`)))
+    expect(read(wrong)).not.toHaveProperty('handover')
+    const { call } = workshop({
+      title: 'K',
+      ...wrong,
+      processLimits: { review: { slow: 9, stop: 1 }, p0: { slow: 1 } }
+    })
+    expect((await call(['zeigen'])).err.split('\n')).toEqual(
+      expect.arrayContaining([
+        ...told.map((one) => `lauf.json: ${one}`),
+        'lauf.json: findings[0].rule: erwartet Text, da steht eine Zahl',
+        'lauf.json: findings[0].owner: erwartet Text, da steht eine Zahl',
+        'lauf.json: processLimits.review: erwartet slow höchstens so groß wie stop, da steht ein Objekt',
+        'lauf.json: processLimits.p0.stop: fehlt, ist aber nötig'
+      ])
+    )
+  })
+
+  it('werden auch unter einem falschen Namen erkannt', () => {
+    const run = {
+      title: 'K',
+      processLimit: { review: { slow: 1, stop: 2 } },
+      schnitt: { milestone: 'M1' },
+      processLimits: { bau: { slow: 1, stop: 2 }, eigenes: 1 },
+      findings: [{ id: 'K1', wer: 'bau', regel: 'E1' }]
+    }
+    const meant = misnamedInRun(runOf(run)).map((one) => one.replace(/: Dieses Feld.*„(.*)“$/u, ' → $1'))
+    expect(meant).toEqual([
+      'lauf.json: processLimit → processLimits',
+      'lauf.json: schnitt → cut',
+      'lauf.json: processLimits.bau → build',
+      'lauf.json: findings[0].wer → owner',
+      'lauf.json: findings[0].regel → rule'
+    ])
+  })
+
+  it('setzen auch die Befehle', async () => {
+    const { call, read: raw } = workshop({ title: 'K' })
+    await call([
+      'vorhaben',
+      '--schwellen',
+      '{"review":{"slow":3,"stop":10}}',
+      '--uebergabe',
+      'Eins',
+      '--uebergabe',
+      'Zwei'
+    ])
+    await call(['vorhaben', '--freigabestand', '{"milestone":"M1","commit":"abc1234"}'])
+    await call(['befund', 'K1', '--regel', 'E1'])
+    expect(raw()).toMatchObject({
+      processLimits: { review: { slow: 3, stop: 10 } },
+      handover: ['Eins', 'Zwei'],
+      cut: { milestone: 'M1', commit: 'abc1234' },
+      findings: [{ id: 'K1', rule: 'E1' }]
+    })
+  })
 })

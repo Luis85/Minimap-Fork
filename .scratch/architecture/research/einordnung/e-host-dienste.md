@@ -1117,7 +1117,7 @@ Spalte „Weg“: **ruft** heißt, der Haupt-Teil ruft die Operation eines ander
 | inbox · `sessionServerFiles` (auf #351) | geht in `sessions.start` mit Kennung auf: Das Fortsetzen stellt das Token der Datei für `--mcp-config` selbst frisch aus | ruft | sessions/85; erweiterungen/77 | erweiterungen/77 |
 | interactions · `agentRuns` (auf #351) | `agentAccess.runs` (Vorschlag V9, Lücke L11): die Läufe mit gültigem Token einer Umgebung, lesend | ruft | erweiterungen/85 | erweiterungen/85 |
 | interactions · `sessionServerFiles` (auf #351) | `core.status`, Feld `sessionServer` (Vorschlag V9, Lücke L11) | ruft | erweiterungen/85; agenten-zugriff/34 | erweiterungen/85 |
-| interactions · `contributions` | `inbox.list` (Empfänger), `inbox.sendMessage` (zustellen); das Warten ist ein Ereignis der Interaktionen | ruft | agent-inbox/62, agent-inbox/63; agenten-zugriff/42 | erweiterungen/84 |
+| interactions · `contributions` | `inbox.list` (Empfänger), `inbox.sendMessage` (zustellen); das Warten ist ein Ereignis der Interaktionen | ruft | agent-inbox/70, agent-inbox/63; agenten-zugriff/42 | erweiterungen/84 |
 | pull-requests · `git` | `git.watchWorktrees`, `git.watchBranch`, `native.folders`, `newSession.packageWorktree`; Arbeitskopie belegen: Lücke L1 | ruft | git/12; sessions/81, sessions/88; sessions/92 (neu) | erweiterungen/58 |
 | pull-requests · `prProfile` | `pullRequests.list`, `pullRequests.inspect`, `pullRequests.change`, `pullRequests.personal` | Handler | git/14, git/19 | erweiterungen/81 |
 | pull-requests · `machine` (seit #333) | `pullRequests.claim`, `pullRequests.releaseClaim`, `pullRequests.claims` (Vorschlag V23) | Handler | git/14 nennt sie unter `## Comments`; für `releaseClaim` noch kein Ticket | erweiterungen/81 |
@@ -1135,7 +1135,7 @@ Die sieben mit dem Ziel „eigene Operation“ (die Erweiterung trägt die Opera
 | extension-development · `extensionToolAnswers` | die Handler dieser Operationen | erweiterungen/82 | erweiterungen/82 |
 | design-studio · `ports.studioTool` | `design-studio.reportResult` (das Werkzeug `report_result`) | erweiterungen/83 | erweiterungen/83 |
 | design-studio · `cli` | entfällt: Das Tor kennt den Aufrufer am Token | erweiterungen/83; agenten-zugriff/41 | erweiterungen/83 |
-| inbox · `ports.inboxHttpServer` | die Werkzeuge der Inbox als Operationen `inbox.*` (agent-inbox/62 bis 64 ordnen sie ein) | agent-inbox/63; erweiterungen/84 | erweiterungen/84 |
+| inbox · `ports.inboxHttpServer` | die Werkzeuge der Inbox als Operationen `inbox.*` (agent-inbox/63, 64 und 70 ordnen sie ein) | agent-inbox/63; erweiterungen/84 | erweiterungen/84 |
 | inbox · `mcpEndpoint` | entfällt mit dem eigenen Server | agenten-zugriff/41 | erweiterungen/84 |
 | inbox · `settings` | entfällt: Den Schalter `mcpServerInbox` liest der Server `minimap` im Kern | app-rahmen/133; agenten-zugriff/41 | erweiterungen/84 |
 
