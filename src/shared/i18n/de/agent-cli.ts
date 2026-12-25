@@ -8,7 +8,10 @@ export const agentCli = {
   commands: 'Befehle',
   options: 'Optionen',
   none: 'keine',
+  input: 'Eingabe',
+  example: 'Beispiel',
   fixed: {
+    body: 'Ganze Eingabe als ein JSON-Objekt statt der Flags',
     json: 'Antwort als eine Zeile JSON',
     folder: 'Ordner des Aufrufs (Vorgabe: Arbeitsordner)',
     out: 'Bild in diese Datei, - für stdout',

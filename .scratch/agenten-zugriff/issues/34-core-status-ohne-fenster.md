@@ -32,3 +32,4 @@ Baut auf PR #351 auf (E12). Rezept: `docs/howto/neue-operation-der-agenten-api.m
 ## Comments
 
 - 2026-12-24 (Zielarchitektur): Nach dem Abgleich mit Pull Request #351 (Stand `55827835a`) berichtigt: Es gibt keinen Grund `unreachable`. `view.windows` bleibt ohne Fenster bei der leeren Liste (E185).
+- 2026-12-25 (Entscheidung des Nutzers): E261: Ein Fenster, das nur noch im Tray liegt, zählt nicht als offen; `core.status` nennt dann „kein Fenster“.

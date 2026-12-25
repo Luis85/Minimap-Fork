@@ -38,3 +38,5 @@ Zur Stufe (E22): Sie hängt nicht am Token, sondern an einer Erteilung im Regist
 ## Comments
 
 24. Dezember 2026: Nach der Prüfung des Rechtemodells (E84, E85) erteilt `token create` höchstens `see`. `control` ohne Fenster gibt nur die Rückfrage im Terminal von `minimap serve`; sie ist nicht Teil dieses Tickets und bekommt ein eigenes, wenn der Plan erneut geprüft ist (E64). Die Stufen sind ein Gurt, keine Sicherheitsgrenze: Ein Prozess im selben Benutzerkonto erreicht die Tür.
+
+- 2026-12-25 (Entscheidung des Nutzers): E262: Der Befehl, der eine Stufe neu erteilt (`minimap token grant`, ADR `0059-kern-ohne-fenster-mit-lokaler-tuer`), ändert nichts und nennt den Grund, wenn schon mehr erlaubt ist, eine Anfrage offen ist oder der Zugriff auf „Aus“ steht.

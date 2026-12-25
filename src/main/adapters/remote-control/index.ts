@@ -397,6 +397,8 @@ export function listen(
             },
             remembered: devices.remembered,
             forget: devices.forget,
+            unsaved: devices.unsaved,
+            save: devices.save,
             dispose
           })
         },

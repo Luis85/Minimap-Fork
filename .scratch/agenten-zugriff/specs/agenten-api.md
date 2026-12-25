@@ -231,7 +231,7 @@ Ob die bestehenden Server `extensions` und `inbox` in den Server `minimap` aufge
 - **D2 Schalter im Composer:** Gilt „Seite mitsenden“ auch für `view.show` des Agenten?
 - **D3 Freigabe für fremde Agenten:** Woran hängt sie, wenn ein CLI-Aufruf keine Sitzung hat?
   - (a) An Umgebung und Frist („Fremde Agenten in diesem Ordner dürfen 15 Min. sehen“).
-  - (b) An einem benannten Client-Token, das der Mensch einmal erteilt (`minimap auth`).
+  - (b) An einem benannten Client-Token, das der Mensch einmal erteilt (`minimap token`, ADR `0059-kern-ohne-fenster-mit-lokaler-tuer`).
   - (c) Nur an der MCP-Sitzung; die CLI bleibt für Fremde bei „Ansicht“.
   - Vorschlag: (b), weil es Fremde unterscheidbar und widerrufbar macht.
 - **D4 Lokale Tür:** eigene versionierte Tür für die Agenten-API (Vorschlag), CLI über HTTP oder CLI als MCP-Client. Beantwortet zugleich architecture/116.
