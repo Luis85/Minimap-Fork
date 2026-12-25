@@ -9,41 +9,55 @@
   "departments": [
     {
       "id": "art-director",
-      "title": "Art-Director und Bau Umbau (#369)",
+      "title": "Art-Director",
       "session": "https://claude.ai/code/session_012v81oWZc3816m3tsVVBcQk",
-      "updated": "2026-12-25T13:02:00Z",
+      "updated": "2026-12-25T13:06:55Z",
       "state": "arbeitet",
-      "doing": "holt #351 in den Umbau und hat ihn gerade auf den Prüfstand gelegt"
+      "doing": "leitet, spricht mit dir, pflegt diesen Leitstand; bringt noch den Abgleich mit #351 zu Ende"
+    },
+    {
+      "id": "umbau",
+      "title": "Bau Umbau (#369)",
+      "branch": "fork/factory/zielarchitektur/umbau",
+      "file": ".scratch/architecture/factory/umbau.json"
     },
     {
       "id": "rahmen",
       "title": "Bau App-Rahmen (#357)",
       "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
-      "updated": "2026-12-25T13:02:00Z",
+      "updated": "2026-12-25T13:06:55Z",
       "state": "arbeitet",
-      "doing": "zieht Kleinigkeiten nach; neue Tickets warten auf dein Urteil"
+      "doing": "behebt Befunde zu Remote Control und Studio; neue Tickets warten auf dein Urteil"
     },
     {
       "id": "improvement",
       "title": "Improvement",
       "session": "https://claude.ai/code/session_012v81oVssNUTYMA7RQveDfx",
-      "updated": "2026-12-25T13:02:00Z",
+      "updated": "2026-12-25T13:06:55Z",
       "state": "arbeitet",
-      "doing": "behebt die letzten schweren Fehler am mitgelieferten Agenten und am Projekt-Kit"
+      "doing": "baut Pause und Notstopp des Agenten und die letzten Fehler am Projekt-Kit"
+    },
+    {
+      "id": "merge",
+      "title": "Merge-Koordinator",
+      "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
+      "updated": "2026-12-25T13:06:55Z",
+      "state": "arbeitet",
+      "doing": "führt ab jetzt alle Lieferungen beider Pull Requests zusammen"
     },
     {
       "id": "review",
       "title": "Review",
       "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
-      "updated": "2026-12-25T13:02:00Z",
+      "updated": "2026-12-25T13:06:55Z",
       "state": "arbeitet",
-      "doing": "prüft den Ausfall des Agenten nach und die zweite Runde des App-Rahmens"
+      "doing": "prüft die Behebung für den Ausfall des Agenten nach"
     },
     {
       "id": "release",
       "title": "Release Readiness",
       "session": "https://claude.ai/code/session_012v81oZqh1QauC4D2eqDhdo",
-      "updated": "2026-12-25T13:02:00Z",
+      "updated": "2026-12-25T13:06:55Z",
       "state": "arbeitet",
       "doing": "prüft den App-Rahmen und bereitet den Übertrag vor"
     }
@@ -246,25 +260,25 @@
       "why": "Vorschlag der Release-Sitzung für den App-Rahmen."
     },
     {
-      "id": "grenze-datei",
-      "short": "Regeldatei des App-Rahmens",
-      "text": "Darf die Regel, die den App-Rahmen klein hält, in einer eigenen Datei stehen statt in der gemeinsamen?",
-      "recommendation": "Ja. Die Regel wirkt gleich, nur der Ort weicht vom Ticket ab.",
-      "why": "Es geht um .fallowrc.frame.jsonc statt .fallowrc.jsonc (Ticket 17)."
+      "id": "rahmen-abweichungen",
+      "short": "Vier kleine Abweichungen im App-Rahmen",
+      "text": "Nimmst du vier kleine Abweichungen vom Wortlaut der Rahmen-Tickets an?",
+      "recommendation": "Ja zu allen vier.",
+      "why": "1. Die Regel steht in einer eigenen Datei statt in der gemeinsamen (Ticket 17). 2. Drei von fünf Dateien sind umgestellt, den Rest holen die Tickets 66 und 28 nach (Ticket 20). 3. Ein Tausch innerhalb derselben Ausnahmeliste fällt nur beim Durchsehen auf, und sechs Dateien stehen in mehreren Listen (Ticket 17). 4. Jede Liste nennt oben ihre genaue Zahl statt einer Obergrenze (Ticket 25)."
     }
   ],
   "summary": {
-    "updated": "2026-12-25T13:02:00Z",
+    "updated": "2026-12-25T13:06:55Z",
     "headline": "Der erste von sechs Meilensteinen ist gebaut, aber noch nicht freigegeben.",
     "where": [
       "Beide Pull Requests haben ihren ersten Meilenstein gebaut: 28 von 304 Tickets.",
-      "Der App-Rahmen lief in der CI schon einmal komplett grün. Der Umbau läuft dort gerade zum ersten Mal mit dem neuen Code.",
+      "Der App-Rahmen lief in der CI schon komplett grün. Der Umbau läuft dort gerade zum ersten Mal mit dem neuen Code.",
       "Im Hauptprojekt ist noch nichts angekommen. Das überträgt am Ende deine lokale Sitzung."
     ],
     "stuck": [
-      "Der mitgelieferte Agent hat noch schwere Fehler, etwa fällt er nach vielen Nachrichten aus. Die Behebung dafür ist gebaut und wird geprüft.",
+      "Der mitgelieferte Agent fällt nach vielen Nachrichten aus. Die Behebung ist fertig und wird geprüft.",
       "Das Projekt-Kit antwortet bei kaputten Dateien falsch. In Arbeit.",
-      "#351 aus dem Hauptprojekt muss noch in den Umbau. Erst danach beginnt der zweite Meilenstein."
+      "#351 aus dem Hauptprojekt muss noch in den Umbau, der Abgleich läuft. Danach beginnt der zweite Meilenstein."
     ]
   },
   "strands": [
@@ -358,6 +372,7 @@
     "note": "Verbrauch bisher, fünf Sitzungen, zu Listenpreisen"
   },
   "recent": [
+    "Eigene Bau-Sitzung für den Umbau und ein Merge-Koordinator: Gespräche mit dir halten den Bau nicht mehr auf.",
     "App-Rahmen: erster Meilenstein in der CI grün, 34 504 Unit-Tests und alle 254 E2E-Fälle.",
     "Der mitgelieferte Agent antwortet jetzt auch mit angemeldetem Claude, und der Chat zeigt, woran er denkt.",
     "Alle Befehle für ECS gehen durch dieselbe Tür wie der Rest.",
