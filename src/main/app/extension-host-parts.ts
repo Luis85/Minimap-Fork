@@ -48,6 +48,7 @@ import type { LocalEvents } from '../page/local-events'
 import type { Broadcast } from '../page/publish'
 import { createUserMenu, type UserMenu } from '../ipc/plugins/user-menu'
 import type { ExtensionToolsHttpParts, McpToolServer } from '../ports/mcp-endpoint'
+import type { DataFolder, KnowsDataFolder } from '../ports/data-folder'
 import type { ExtensionToolCalls } from '../ports/local-tools'
 import type { Logger } from '../ports/logger'
 import type { WindowRegistry } from '../ports/window-registry'
@@ -118,6 +119,8 @@ interface Options {
    * `isQuitting`: ob sie gerade endet (für die Erweiterungs-Entwicklung, erweiterungen/32).
    */
   quit(): { request(cancelled: () => void): void; isQuitting?(): boolean }
+  /** Minimaps Datenordner für die Werkzeuge „extensions“ (agenten-zugriff/65). */
+  dataFolder?: DataFolder | undefined
 }
 
 /**
@@ -128,10 +131,18 @@ export const hostOf = (
   app: {
     readonly extensionHost?: ExtensionHostAppParts | undefined
     readonly coreConnection?: CoreConnectionIpc | undefined
+    readonly files?: KnowsDataFolder | undefined
   },
   quit: Options['quit'],
-  needs: Omit<Options, 'parts' | 'core' | 'quit'>
-) => extensionHostParts({ ...needs, parts: app.extensionHost, core: app.coreConnection, quit })
+  needs: Omit<Options, 'parts' | 'core' | 'quit' | 'dataFolder'>
+) =>
+  extensionHostParts({
+    ...needs,
+    parts: app.extensionHost,
+    core: app.coreConnection,
+    dataFolder: app.files?.dataFolder,
+    quit
+  })
 
 /** Die Aufsicht mit den Routen dazu, der Start nach den Routen und der Neustart als Schritt beim Beenden. */
 export function extensionHostParts(options: Options): Disposable &
@@ -248,7 +259,10 @@ export function extensionHostParts(options: Options): Disposable &
   })
   const template = options.appFiles.bundled('packages', 'extension-api', 'template')
   const platform = pathPlatformFor(options.platform.id)
-  const inProcess = parts?.inProcess?.(extensionToolsServed({ tools, registry: options.registry, platform, template }))
+  const { dataFolder } = options
+  const inProcess = parts?.inProcess?.(
+    extensionToolsServed({ tools, registry: options.registry, platform, template, dataFolder })
+  )
   const httpServer = parts?.httpServer
   const overHttp =
     httpServer &&
@@ -259,7 +273,8 @@ export function extensionHostParts(options: Options): Disposable &
       tools,
       registry: options.registry,
       platform,
-      template
+      template,
+      dataFolder
     })
   let served: Disposable | undefined
   // Über den Katalog statt an den Einstellungen; ein Fehlschlag der Aufsicht gleicht sie selbst ab.

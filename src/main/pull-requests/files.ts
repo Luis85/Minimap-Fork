@@ -3,12 +3,13 @@ import type { Refused } from '../../shared/file-problem'
 import { parseWorktreeList } from '../../shared/git/worktree-output'
 import { parseRecord, type RecordContent } from '../../shared/pull-request-record'
 import type { PrResult, PullRequest } from '../../shared/pull-requests'
+import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Git } from '../ports/git'
 import { writeRecord } from './records'
 
 const directory = childEntry(ROOT_ENTRY, '.minimap', 'pull-requests')
-type Files = Pick<EnvironmentFiles, 'readText' | 'list' | 'makeFolder' | 'writeText' | 'hash'>
+type Files = Pick<EnvironmentFiles, 'readText' | 'list' | 'makeFolder' | 'writeText' | 'hash' | 'dataFolder'>
 interface Source extends RecordContent {
   root: AbsolutePath
   path: EntryPath
@@ -55,8 +56,14 @@ function addSource(catalog: Catalog, next: Source) {
   if (prior.root !== here && prior.version !== next.version) catalog.conflicts.add(id)
 }
 
-async function readSource(files: Pick<Files, 'readText'>, root: AbsolutePath, path: EntryPath, name: string) {
-  const read = await files.readText(root, path, { maxBytes: 1024 * 1024 })
+/** Ein Datensatz geht auch in Prompts: Minimaps Datenordner liegt für ihn außerhalb (agenten-zugriff/65). */
+async function readSource(
+  files: Pick<Files, 'readText' | 'dataFolder'>,
+  root: AbsolutePath,
+  path: EntryPath,
+  name: string
+) {
+  const read = await agentView(files).readText(root, path, { maxBytes: 1024 * 1024 })
   if ('reason' in read) return
   const content = parseRecord(read.text)
   if (!content || name !== content.item.id + '.md') return
@@ -66,11 +73,11 @@ async function readSource(files: Pick<Files, 'readText'>, root: AbsolutePath, pa
 
 /** Die Datensätze eines Ordners, deren Kennung `wanted` nimmt; `unread`: Mindestens einer ließ sich nicht lesen. */
 export async function recordsIn(
-  files: Pick<Files, 'list' | 'readText'>,
+  files: Pick<Files, 'list' | 'readText' | 'dataFolder'>,
   root: AbsolutePath,
   wanted: (id: string) => boolean = () => true
 ): Promise<{ items: PullRequest[]; unread: boolean }> {
-  const list = await files.list(root, directory)
+  const list = await agentView(files).list(root, directory)
   if ('reason' in list) return { items: [], unread: list.reason !== 'missing' }
   const items: PullRequest[] = []
   let unread = false
@@ -85,7 +92,7 @@ export async function recordsIn(
 }
 
 async function collect(files: Files, root: AbsolutePath, catalog: Catalog) {
-  const list = await files.list(root, directory)
+  const list = await agentView(files).list(root, directory)
   if ('reason' in list) {
     if (list.reason !== 'missing') catalog.invalid++
     return

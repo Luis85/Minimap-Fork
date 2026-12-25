@@ -7,12 +7,14 @@ import type { Ticket, WorkflowConfig } from '../../shared/workflow/model'
 import { featureFolderOf, relativePath } from '../../shared/workflow/paths'
 import { ticketTarget } from '../../shared/workflow/board-folders'
 import type { ReviewProfile } from '../ports/review-profile'
+import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { GitWorkflow } from '../ports/git'
 import type { BoardState } from './board'
 import { copyOfTicket } from './worktree-board'
 
 type Source = Assignment['sources'][number]
+/** Eine Quelle geht in Auftrag und Review; in Minimaps Datenordner fehlt sie wie jede unlesbare (agenten-zugriff/65). */
 async function source(files: EnvironmentFiles, base: AbsolutePath, path: string): Promise<Source> {
   const entry = relativePath(path)
   if (entry) {
@@ -46,7 +48,8 @@ function isImplementation(ticket: Ticket, config: WorkflowConfig) {
   return ['task', 'bug'].includes(ticket.type) && sessionPhase(ticket, config) === 'build'
 }
 
-export function createAssignments(files: EnvironmentFiles, data: ReviewProfile, git: Pick<GitWorkflow, 'head'>) {
+export function createAssignments(given: EnvironmentFiles, data: ReviewProfile, git: Pick<GitWorkflow, 'head'>) {
+  const files = agentView(given)
   const read = data.assignment
   async function snapshot(base: AbsolutePath, ticket: Ticket): Promise<Assignment> {
     const startedAt = Date.now()

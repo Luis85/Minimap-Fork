@@ -35,6 +35,7 @@ import type { ReviewProfile } from '../../../ports/review-profile'
 import type { AppTraySection } from '../../../ports/app-tray'
 import type { AutopilotQuestionRuns } from '../../../ports/autopilot-questions'
 import type { AutopilotDecisionRuns } from '../../../ports/autopilot-decisions'
+import { agentView } from '../../../ports/data-folder'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { FileWatcher } from '../../../ports/file-watcher'
 import type { SessionServerFiles } from '../../../ports/session-server-files'
@@ -303,6 +304,12 @@ function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxWithContra
   return { ...services, inboxBackground, contributions, reviewThreads, messageDelivery }
 }
 
+/**
+ * Der Kern, wie dieser Teil ihn nutzt: Was er liest, geht in Aufträge und in die Werkzeuge der Agenten. Minimaps Datenordner liegt darum für
+ * jeden Weg hier außerhalb, auch wenn das Fenster ihn auslöst (agenten-zugriff/65).
+ */
+const forAgents = <C extends Pick<InboxCore, 'files'>>(core: C): C => ({ ...core, files: agentView(core.files) })
+
 export const inboxMain = defineMainPlugin(inboxWithContract, {
   fields: {
     ports: { systemNotice: true, inboxHost: true, inboxJournal: true, inboxHttpServer: true, inboxBundling: true },
@@ -335,8 +342,9 @@ export const inboxMain = defineMainPlugin(inboxWithContract, {
     prompts: { filled: true }
   } satisfies CoreFields<InboxCore>,
   provides: (context: CoreContext<InboxCore, Record<never, never>, typeof inboxWithContract>) =>
-    provideInbox(context.core, context),
-  routes: (router, { core }, { provided }) => {
+    provideInbox(forAgents(context.core), context),
+  routes: (router, context, { provided }) => {
+    const core = forAgents(context.core)
     const services = { ...core, ...provided }
     return {
       inbox: routeInbox(

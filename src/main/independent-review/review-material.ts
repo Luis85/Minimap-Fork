@@ -15,7 +15,11 @@ function excluded(path: string) {
 }
 
 type Read = Awaited<ReturnType<GitReview['read']>>
-type Trees = { reviewRead: (root: AbsolutePath, path: string) => Promise<Read> | Read }
+type Trees = {
+  reviewRead: (root: AbsolutePath, path: string) => Promise<Read> | Read
+  /** Liegt der Pfad des Repositorys in Minimaps Datenordner? Er fehlt dann im Material (agenten-zugriff/65). */
+  closed?: (path: string) => Promise<boolean>
+}
 
 /**
  * Das Material der unabhängigen Review aus einer eigenen Lesung des Worktrees.
@@ -29,7 +33,7 @@ export async function reviewMaterial(root: AbsolutePath, item: Ticket, original:
   if (!details.ok || !details.head || !isFullHash(details.head)) return
   const head = details.head
   const room = independentMaterialBudget - JSON.stringify({ original, head, changes: [] }).length
-  const changes = await changesOf(path, details, diff, room)
+  const changes = await changesOf(path, details, diff, room, trees.closed)
   if (!changes?.length) return
   const brief = JSON.stringify({ original, head, changes })
   if (brief.length > independentMaterialBudget) return
@@ -58,13 +62,15 @@ async function changesOf(
   path: string,
   details: Listing,
   diff: (input: ReviewDiffRequest) => Promise<ReviewDiff>,
-  room: number
+  room: number,
+  closed: Trees['closed']
 ) {
   const { files, uncommitted } = details
   if (!files || !uncommitted || files.length !== details.fileCount) return
   const changes = []
   let remaining = room
   for (const { source, entry } of reviewFiles(files, uncommitted)) {
+    if ((await closed?.(entry.path)) || (entry.from && (await closed?.(entry.from)))) continue
     const patch = await diff({ path, source, file: entry.path })
     const binary = 'reason' in patch ? patch.reason === 'binary' : patch.binary
     if ('reason' in patch && !binary) return

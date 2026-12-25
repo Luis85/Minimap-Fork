@@ -46,6 +46,19 @@ export function createDataFolder({ places, platform, folder, sandboxes }: DataFo
   /** Ein Name, wie ihn das Dateisystem meist vergleicht; nur für Namen, zu denen es keine Kennung gibt. */
   const plain = (name: string): string => (platform === 'posix' ? name : name.normalize('NFC').toLowerCase())
 
+  /** Wo ein Ordner der App liegt; sobald es ihn gibt, bleibt die Antwort für diesen Lauf. */
+  function settled(path: string): () => Promise<RealPlace | undefined> {
+    let known: RealPlace | undefined
+    return async () => {
+      if (known) return known
+      const place = await places.placeOf(path)
+      if (place?.missing === 0) known = place
+      return place
+    }
+  }
+  const dataPlace = settled(folder)
+  const sandboxPlace = settled(sandboxes)
+
   /** Liegt `place` in `outer` oder ist es? Gibt es `outer` noch nicht, zählt der Name ohne Groß und klein. */
   function within(place: RealPlace, outer: RealPlace): boolean {
     const [id] = outer.ids
@@ -64,8 +77,8 @@ export function createDataFolder({ places, platform, folder, sandboxes }: DataFo
     if (caller.kind === 'owner') return false
     const [place, data, sandbox] = await Promise.all([
       places.placeOf(path, { follow: options.follow ?? true }),
-      places.placeOf(folder),
-      places.placeOf(sandboxes)
+      dataPlace(),
+      sandboxPlace()
     ])
     if (!place || !data) return true
     if (options.tree && within(data, place)) return true
@@ -78,7 +91,7 @@ export function createDataFolder({ places, platform, folder, sandboxes }: DataFo
 
   async function closedUnder(root: string, caller: PathCaller): Promise<(entry: string) => boolean> {
     if (caller.kind === 'owner') return () => false
-    const [place, data, sandbox] = await Promise.all([root, folder, sandboxes].map((path) => places.placeOf(path)))
+    const [place, data, sandbox] = await Promise.all([places.placeOf(root), dataPlace(), sandboxPlace()])
     if (!place || !data) return () => true
     if (sandbox && within(place, sandbox)) return () => false
     const inside = within(place, data)
@@ -103,7 +116,7 @@ export function createDataFolder({ places, platform, folder, sandboxes }: DataFo
       return (await closed(full, caller)) || closed(full, caller, { follow: false })
     },
     async personalWhiteboard(path) {
-      const [place, data] = await Promise.all([places.placeOf(path), places.placeOf(folder)])
+      const [place, data] = await Promise.all([places.placeOf(path), dataPlace()])
       if (!place || !data) return true
       if (!within(place, data)) return false
       const [id] = data.ids

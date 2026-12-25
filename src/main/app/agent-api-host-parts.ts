@@ -114,6 +114,6 @@ export function nativeClaudeOn(
     )
     const plain = createCliCalls(claudeAgentCli(printing), stored, branches, programs)
     const calls = boundTo(plain, accounts, account)
-    return nativeClaudeProvider(printing, undefined, files, owners, agentApi, calls, promptText)
+    return nativeClaudeProvider(printing, undefined, turns.files ?? files, owners, agentApi, calls, promptText)
   }
 }

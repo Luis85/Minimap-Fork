@@ -8,6 +8,7 @@ import type { EventSink } from '../ports/event-sink'
 import type { ReviewProfile } from '../ports/review-profile'
 import type { WindowRegistry } from '../ports/window-registry'
 import type { Logger } from '../ports/logger'
+import { RECIPIENT } from '../ports/data-folder'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import { createAutomaticReview, reviewMaterial } from '../independent-review'
 import type { AbsolutePath } from '../../shared/brands'
@@ -108,7 +109,10 @@ export function wireReviews(parts: Parts) {
       if (!original) return
       const path = item.worktree ?? (await worktrees.ticketWorktree(root, item.path))
       if (typeof path !== 'string') return
-      return reviewMaterial(root, { ...item, worktree: path }, original, { reviewRead: git.review.read })
+      return reviewMaterial(root, { ...item, worktree: path }, original, {
+        reviewRead: git.review.read,
+        closed: async (file) => (await parts.files.dataFolder?.closedInRepository(root, file, RECIPIENT)) === true
+      })
     },
     notify(root, path) {
       // Leer heißt: jedes Ticket der Umgebung, etwa nach dem Schalter.

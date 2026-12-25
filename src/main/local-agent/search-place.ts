@@ -6,6 +6,7 @@ import type { EntryPath } from '../../shared/brands'
 import type { Refused } from '../../shared/file-problem'
 import type { ToolReason } from '../../shared/local-agent/tools'
 import type { TextLineMatch } from '../../shared/text-search'
+import { RECIPIENT } from '../ports/data-folder'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import { said } from './own-tool'
 import { entryIn, targetEntry } from './paths'
@@ -17,6 +18,8 @@ interface SearchPlace {
   named: EntryPath
   /** Wo er nach dem Auflösen aller Verweise liegt; leer beim Arbeitsordner selbst. */
   scope: string
+  /** Ob ein Fund in Minimaps Datenordner liegt (agenten-zugriff/65): Er zählt nicht und wird nicht genannt. */
+  closed(entry: string): boolean
 }
 
 /** Der Ort einer Suche; draußen, auch über einen Verweis, `outside` und nie eine Suche dort (G4). */
@@ -28,12 +31,14 @@ export async function searchPlace(
   const { folder } = context
   const named = entryIn(context, path, true)
   if (typeof named !== 'string') return named
-  if (!named) return { named, scope: '' }
+  if (!named && !files.dataFolder) return { named, scope: '', closed: () => false }
   const kind = await files.kind(folder, named)
   if (typeof kind !== 'string') return kind
+  const closed = (await files.dataFolder?.closedUnder(folder, RECIPIENT)) ?? (() => false)
+  if (!named) return { named, scope: '', closed }
   const resolved = await files.resolve(folder, named)
   const scope = resolved.kind === 'entry' ? targetEntry(folder, resolved.target) : undefined
-  return scope === undefined ? { reason: 'outside' } : { named, scope }
+  return scope === undefined ? { reason: 'outside' } : { named, scope, closed }
 }
 
 const within = (scope: string, path: string): boolean => !scope || path === scope || path.startsWith(`${scope}/`)
@@ -58,7 +63,7 @@ export async function collect<T extends { path: string }, E>(
   try {
     const end = await run(stop.signal, (items) => {
       for (const item of items) {
-        if (!within(place.scope, item.path)) continue
+        if (!within(place.scope, item.path) || place.closed(item.path)) continue
         if (kept.length < most) kept.push({ ...item, path: renamed(place, item.path) })
         else more = true
       }

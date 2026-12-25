@@ -6,8 +6,11 @@
  */
 import { app } from 'electron'
 import { serveMcpOnProcess } from '../adapters/mcp-server-process'
+import { realPlaces } from '../adapters/node-files/real-places'
 import { environmentFiles } from '../adapters/node-files/text-files'
+import { pathPlatform } from '../adapters/platform'
 import { ripgrepFolderSearch } from '../adapters/ripgrep/folder-search'
+import { createDataFolder } from '../data-folder'
 import { createToolRegistry, folderTools, folderWriteTools } from '../local-agent'
 import type { McpServerKind } from '../../shared/mcp/server-switch'
 
@@ -26,11 +29,13 @@ export async function runMcpServer(kind: McpServerKind): Promise<number> {
   // Kein Symbol im Dock, keine GPU: Der Prozess zeigt nichts.
   app.dock?.hide()
   app.disableHardwareAcceleration()
-  await serveMcpOnProcess(kind, (hooks) =>
-    createToolRegistry([
-      ...folderTools({ files: environmentFiles, search: ripgrepFolderSearch }),
-      ...(hooks ? folderWriteTools(environmentFiles, hooks) : [])
+  await serveMcpOnProcess(kind, (hooks, places) => {
+    const dataFolder = createDataFolder({ places: realPlaces, platform: pathPlatform, ...places })
+    const files = { ...environmentFiles, dataFolder }
+    return createToolRegistry([
+      ...folderTools({ files, search: ripgrepFolderSearch }),
+      ...(hooks ? folderWriteTools(files, hooks) : [])
     ])
-  )
+  })
   return 0
 }

@@ -6,13 +6,14 @@
  * schreiben und wie Git gelesen wird, baut `extensionApiParts` (`./extension-api-parts.ts`), damit diese Datei nur Ports
  * und Funktionen kennt.
  */
-import { relative, sep } from 'node:path'
+import { join, relative, sep } from 'node:path'
 import type { AbsolutePath, EntryPath } from '../../../shared/brands'
 import { extensionApi } from '../../../shared/contract/extension-api'
 import { allowedCommand, blockedWrite, updateRefusal } from '../../../shared/extension-api/guards'
 import type { BoardTicketChange, Ticket, TicketWriteResult } from '../../../shared/workflow/model'
 import type { SessionTemplate } from '../../../shared/workflow/templates'
 import { publish } from '../../page/publish'
+import { agentView, type PathCaller } from '../../ports/data-folder'
 import type { ExtensionProfile } from '../../ports/extension-profile'
 import type { Connection, WindowConnection } from '../../ports/connection'
 import type { Disposable } from '../../ports/disposable'
@@ -57,6 +58,14 @@ export interface ExtensionApiParts {
 const notOpen = { reason: 'not-open' } as const
 
 /**
+ * Wer fragt (agenten-zugriff/65): das Fenster mit dem Fenster-Teil einer vertrauten Erweiterung und Minimaps eigene
+ * Kern-Erweiterungen sind der Besitzer, der Haupt-Teil einer Nutzer-Erweiterung nicht (E86).
+ */
+const callerOf = (sender: Connection): PathCaller => ({
+  kind: sender.kind === 'window' || sender.core ? 'owner' : 'extension'
+})
+
+/**
  * Zeigt `entry` nach dem Auflösen der Links auf etwas, das die Gurte sperren (Q6)? Etwa `docs/cfg/settings.json`,
  * wenn `docs/cfg` ein Link auf `.claude/` ist. Geprüft wird das Ziel, in das der Port schreiben würde, relativ
  * zur Umgebung: bei einer vorhandenen Datei ihr aufgelöstes Ziel, bei einer neuen der aufgelöste Ordner mit ihrem
@@ -71,7 +80,10 @@ async function blockedTarget(files: EnvironmentFiles, environment: AbsolutePath,
 
 export function routeExtensionApi(router: AppRouter, parts: ExtensionApiParts): Disposable {
   const { registry, files, log } = parts
-  const store = extensionStore(parts)
+  const storeFor = (sender: Connection) => extensionStore({ ...parts, files: agentView(files, callerOf(sender)) })
+  /** Liegt der Eintrag für den Absender in Minimaps Datenordner? Ohne Eintrag die Umgebung selbst. */
+  const isClosed = async (sender: Connection, environment: AbsolutePath, entry = '') =>
+    (await files.dataFolder?.closed(join(environment, entry), callerOf(sender))) === true
   /** Das Fenster der Umgebung, wenn eines sie zeigt. */
   const pageOf = (environment: AbsolutePath): WindowConnection | undefined =>
     registry.environmentPages().find((open) => open.environment.path === environment)?.page
@@ -85,14 +97,16 @@ export function routeExtensionApi(router: AppRouter, parts: ExtensionApiParts): 
       const environment = window && registry.environmentOf(window)
       return environment ? { environment: environment.path } : { reason: 'none' }
     },
-    readFile: async ({ environment, entry }) => (pageOf(environment) ? files.readText(environment, entry) : notOpen),
-    updateFile: async ({ environment, entry, text, expect }) => {
+    readFile: async ({ environment, entry }, sender) =>
+      pageOf(environment) ? agentView(files, callerOf(sender)).readText(environment, entry) : notOpen,
+    updateFile: async ({ environment, entry, text, expect }, sender) => {
       const refused = updateRefusal(entry, expect)
       if (refused) return { reason: refused }
       if (!pageOf(environment)) return notOpen
-      if (await blockedTarget(files, environment, entry)) return { reason: 'blocked' }
+      const seen = agentView(files, callerOf(sender))
+      if (await blockedTarget(seen, environment, entry)) return { reason: 'blocked' }
       const options = expect === 'absent' ? { expect, create: true } : { expect }
-      const result = await files.update(environment, entry, () => text, options)
+      const result = await seen.update(environment, entry, () => text, options)
       return 'reason' in result ? result : { version: result.version }
     },
     sessions: async ({ environment }) =>
@@ -105,12 +119,19 @@ export function routeExtensionApi(router: AppRouter, parts: ExtensionApiParts): 
       publish(page, extensionApi.startAsked, { template })
       return { asked: true }
     },
-    tickets: async ({ environment }) =>
-      pageOf(environment) ? { tickets: [...(await parts.tickets.read(environment))] } : notOpen,
-    writeTicket: async ({ environment, path, hash, change }) =>
-      pageOf(environment) ? parts.tickets.write(environment, path, hash, change) : notOpen,
-    gitState: async ({ environment, checkout }) => {
-      if (!pageOf(environment)) return { reason: 'unknown-environment' }
+    tickets: async ({ environment }, sender) => {
+      if (!pageOf(environment)) return notOpen
+      const tickets = await parts.tickets.read(environment)
+      const hidden = await Promise.all(tickets.map(({ path }) => isClosed(sender, environment, path)))
+      return { tickets: tickets.filter((_ticket, index) => !hidden[index]) }
+    },
+    writeTicket: async ({ environment, path, hash, change }, sender) => {
+      if (!pageOf(environment)) return notOpen
+      if (await isClosed(sender, environment, path)) return { kind: 'refused', reason: 'outside' }
+      return parts.tickets.write(environment, path, hash, change)
+    },
+    gitState: async ({ environment, checkout }, sender) => {
+      if (!pageOf(environment) || (await isClosed(sender, environment))) return { reason: 'unknown-environment' }
       const read = await parts.git.state(environment, checkout)
       return 'reason' in read ? read : read.value
     },
@@ -121,15 +142,16 @@ export function routeExtensionApi(router: AppRouter, parts: ExtensionApiParts): 
       parts.commands.run(window, id)
       return { ran: true }
     },
-    settings: ({ extension, environment }) =>
-      store.settings(extension, environment && pageOf(environment) && environment),
-    setSetting: async (input) => {
+    settings: ({ extension, environment }, sender) =>
+      storeFor(sender).settings(extension, environment && pageOf(environment) && environment),
+    setSetting: async (input, sender) => {
+      const store = storeFor(sender)
       if (input.scope === 'app') return store.setAppSetting(input.extension, input.key, input.value)
       if (!pageOf(input.environment)) return notOpen
       return store.setFolderSetting(input.environment, input.extension, input.key, input.value)
     },
-    loadData: ({ extension }) => store.loadData(extension),
-    saveData: ({ extension, data }) => store.saveData(extension, data),
+    loadData: ({ extension }, sender) => storeFor(sender).loadData(extension),
+    saveData: ({ extension, data }, sender) => storeFor(sender).saveData(extension, data),
     log: ({ extension, level, text }) => {
       const operation = `Erweiterung ${extension}`
       if (level === 'error') log.error(operation, text)

@@ -10,6 +10,7 @@ import { parsedJson } from '../../shared/workflow/repo-config'
 import { latestReviewVerdict, type ReviewVerdict } from '../../shared/workflow/review-verdict'
 import { processLanguage } from '../../shared/i18n/current'
 import { catalogueTexts, type PromptTextOf } from '../../shared/prompts/text-of'
+import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 
@@ -47,7 +48,7 @@ function validate(text: string, sessionId: SessionId, revision: string): NativeR
   return verdict ? { value: { sessionId, revision, verdict, observations, unchecked } } : invalid
 }
 
-type Files = Pick<EnvironmentFiles, 'readText'>
+type Files = Pick<EnvironmentFiles, 'readText' | 'dataFolder'>
 type Access = (root: AbsolutePath, use: ProviderUse, cwd: AbsolutePath) => boolean
 
 /** Ohne Dienst die Vorgaben des Katalogs in der Sprache des Prozesses. */
@@ -69,7 +70,7 @@ async function material(files: Files, root: AbsolutePath, input: ReviewRequest, 
   let remaining = MAX_PROMPT - brief.length
   for (const { entry, version } of reads) {
     if (!allowed() || relativePath(entry) !== entry || remaining <= 0) return
-    const read = await files.readText(root, entry, { maxBytes: remaining })
+    const read = await agentView(files).readText(root, entry, { maxBytes: remaining })
     if (!allowed() || 'reason' in read || read.version !== version) return
     sources.push({ entry, text: read.text })
     remaining -= read.text.length

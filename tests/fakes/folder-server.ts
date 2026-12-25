@@ -1,9 +1,20 @@
 /** Ein Aufruf beim echten MCP-Server der Ordnerwerkzeuge (agent-inbox/17), im selben Prozess statt über einen Start. */
+import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
 import { runFolderToolsServer } from '@src/main/adapters/folder-tools/server-run'
+import { realPlaces } from '@src/main/adapters/node-files/real-places'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { ripgrepFolderSearch } from '@src/main/adapters/ripgrep/folder-search'
+import { pathPlatform } from '@src/main/adapters/platform'
+import { createDataFolder } from '@src/main/data-folder'
 import { createToolRegistry, folderTools, folderWriteTools } from '@src/main/local-agent'
+import { FOLDER_SERVER_DATA, FOLDER_SERVER_SANDBOXES } from '@src/shared/mcp/folder-server'
+
+/** Wo Minimaps Datenordner hier liegt, wenn der Test keinen nennt: neben jedem Projekt des Tests. */
+const ELSEWHERE = {
+  [FOLDER_SERVER_DATA]: import.meta.dirname,
+  [FOLDER_SERVER_SANDBOXES]: join(import.meta.dirname, 'Sandboxes')
+}
 
 /** Die Antwort des Servers auf `tools/call`, wie der Client sie weitergibt. */
 export async function folderCall(env: Record<string, string>, name: string, input: object): Promise<unknown> {
@@ -15,12 +26,14 @@ export async function folderCall(env: Record<string, string>, name: string, inpu
     lines.push(text)
     answered()
   }
-  const done = runFolderToolsServer({ env, stdin, write }, (hooks) =>
-    createToolRegistry([
-      ...folderTools({ files: environmentFiles, search: ripgrepFolderSearch }),
-      ...(hooks ? folderWriteTools(environmentFiles, hooks) : [])
+  const done = runFolderToolsServer({ env: { ...ELSEWHERE, ...env }, stdin, write }, (hooks, places) => {
+    const dataFolder = createDataFolder({ places: realPlaces, platform: pathPlatform, ...places })
+    const files = { ...environmentFiles, dataFolder }
+    return createToolRegistry([
+      ...folderTools({ files, search: ripgrepFolderSearch }),
+      ...(hooks ? folderWriteTools(files, hooks) : [])
     ])
-  )
+  })
   stdin.write(
     JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: input } }) + '\n'
   )

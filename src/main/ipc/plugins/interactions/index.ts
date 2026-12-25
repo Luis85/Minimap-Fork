@@ -29,6 +29,7 @@ import {
   createArchitectureOrder,
   createVersionHistory
 } from '../../../interaction-frame'
+import { agentView } from '../../../ports/data-folder'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { Settings } from '../../../settings'
 import { routeInteractionAccess } from '../../routes/interaction-access'
@@ -75,7 +76,10 @@ interface InteractionParts {
    * Dateien der Kopie ins Studio anlegen und den Stand eines Prototyps lesen (Ticket 20); Teamvorlagen unter
    * `.minimap/templates/` auflisten, lesen und nach der Bereinigungsvorschau anlegen (Ticket 23).
    */
-  files: Pick<EnvironmentFiles, 'readText' | 'update' | 'makeFolder' | 'createExclusive' | 'remove' | 'list'>
+  files: Pick<
+    EnvironmentFiles,
+    'readText' | 'update' | 'makeFolder' | 'createExclusive' | 'remove' | 'list' | 'dataFolder'
+  >
   /** Die Übergabe über die Inbox (Ticket 21): ein Beitrag der Erweiterung Inbox, abgeschaltet keiner. */
   contributions?: Pick<PluginContributions, 'handoverInbox' | 'decisionWaits'> | undefined
   /** Der Speicherdialog des Exports (Ticket 24). */
@@ -200,6 +204,12 @@ function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof 
   }
 }
 
+/**
+ * Der Kern, wie dieser Teil ihn nutzt: Was er liest, geht in Seiten und Dokumente, deren Inhalt ein Agent nennt. Minimaps Datenordner liegt darum für
+ * jeden Weg hier außerhalb, auch wenn das Fenster ihn auslöst (agenten-zugriff/65).
+ */
+const forAgents = <C extends Pick<InteractionParts, 'files'>>(core: C): C => ({ ...core, files: agentView(core.files) })
+
 export const interactionsMain = defineMainPlugin(interactionsWithContract, {
   fields: {
     ports: {
@@ -221,12 +231,20 @@ export const interactionsMain = defineMainPlugin(interactionsWithContract, {
     sessionServerFiles: { start: true },
     scopes: { scopeOf: true },
     settings: { get: true, onSet: true },
-    files: { readText: true, update: true, makeFolder: true, createExclusive: true, remove: true, list: true },
+    files: {
+      readText: true,
+      update: true,
+      makeFolder: true,
+      createExclusive: true,
+      remove: true,
+      list: true,
+      dataFolder: true
+    },
     contributions: { handoverInbox: true, decisionWaits: true },
     system: { dialog: { chooseSaveFile: true } }
   } satisfies CoreFields<InteractionParts>,
   provides: (context: CoreContext<InteractionParts, Record<never, never>, typeof interactionsWithContract>) =>
-    provideInteractions(context.core, context),
+    provideInteractions(forAgents(context.core), context),
   routes: (router, { core }, { provided }) => ({
     interactions: routeInteractions(router, {
       ...core,

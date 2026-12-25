@@ -12,6 +12,7 @@ import { messages } from '../../../../shared/i18n/current'
 import { studioAssistantsWithContract } from '../../../../shared/plugins/studio-assistants/contract'
 import { isRecord } from '../../../../shared/util/as-object'
 import type { Disposable } from '../../../ports/disposable'
+import { agentView } from '../../../ports/data-folder'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { ResearchProfile } from '../../../ports/research-profile'
 import type { WindowRegistry } from '../../../ports/window-registry'
@@ -51,6 +52,12 @@ function guidanceSlot(studio: unknown): GuidanceSlot | undefined {
 
 type Context = CoreContext<AssistantsCore, { readonly 'design-studio': unknown }, typeof studioAssistantsWithContract>
 
+/**
+ * Der Kern, wie dieser Teil ihn nutzt: Was er liest, geht in die Züge der Assistenten. Minimaps Datenordner liegt darum für
+ * jeden Weg hier außerhalb, auch wenn das Fenster ihn auslöst (agenten-zugriff/65).
+ */
+const forAgents = <C extends Pick<AssistantsCore, 'files'>>(core: C): C => ({ ...core, files: agentView(core.files) })
+
 function provide({ own, used }: Context) {
   const guidance = guidanceSlot(used['design-studio'])
   if (guidance) own(guidance.offer(ideaGuidanceHash))
@@ -65,8 +72,9 @@ export const studioAssistantsMain = defineMainPlugin(studioAssistantsWithContrac
     registry: { environmentOf: true }
   } satisfies CoreFields<AssistantsCore>,
   provides: provide,
-  routes: (router, { core }, { provided }) => {
-    const assistants = { ...core.assistants, turns: provided.turns }
+  routes: (router, context, { provided }) => {
+    const core = forAgents(context.core)
+    const assistants = { ...forAgents(core.assistants), turns: provided.turns }
     return {
       interviews: routeInterviews(router, assistants, core.research),
       ideation: routeIdeation(router, assistants),

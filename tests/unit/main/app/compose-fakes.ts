@@ -27,6 +27,7 @@ import type { GitFiles, PreparationFiles, WorktreeFiles } from '@src/main/ports/
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { fakeGitCli } from '@tests/fakes/git-cli'
 import { sandboxFolders } from '@src/main/adapters/node-files/sandbox-folders'
+import { realPlaces } from '@src/main/adapters/node-files/real-places'
 import { fakeSandboxGit } from '@tests/fakes/sandbox-git'
 import { fakeAzureDevOps, fakeAzureWrites } from '@tests/fakes/azure-devops'
 import { fakeSetupShell } from '@tests/fakes/setup-shell'
@@ -299,6 +300,7 @@ export function parts(id: PlatformId = 'linux', given: Partial<HostPlatform> = {
     pty: vi.fn(() => pty),
     platform,
     files: memoryFiles({}),
+    realPlaces,
     watcher: fakeFileWatcher(),
     textSearch: fakeTextSearch(),
     workflowPorts: { markdownSource: memoryMarkdownSource({}), importPlanner: memoryImportPlanner() },

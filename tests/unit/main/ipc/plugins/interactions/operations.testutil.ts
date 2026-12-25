@@ -18,6 +18,7 @@ import { createPluginContributions } from '@src/main/ipc/plugins/contributions'
 import { interactionsMain } from '@src/main/ipc/plugins/interactions'
 import { switchMainPlugins } from '@src/main/ipc/plugins/switch'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
+import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import { APP_FILES } from '@src/main/ports/app-data'
 import { createSettings } from '@src/main/settings'
 import { AGENT_TOKEN_VARIABLE } from '@src/shared/agent-api/caller-tokens'
@@ -53,9 +54,12 @@ export const content = {
 export function app({
   files = {} as Record<string, unknown>,
   choice = { enabled: true } as object | null,
-  ports = {} as object
+  ports = {} as object,
+  /** Der offene Ordner und seine Dateien (agenten-zugriff/65). */
+  root = P,
+  environmentFiles = memoryFiles({}) as EnvironmentFiles
 } = {}) {
-  const memory = memoryAppData({ ...(choice && { [APP_FILES.interactionSettings]: { '/projekt': choice } }), ...files })
+  const memory = memoryAppData({ ...(choice && { [APP_FILES.interactionSettings]: { [root]: choice } }), ...files })
   const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn() }
   const profile = interactionProfileOf(memory.appData, log, 'posix')
   const contributions = createPluginContributions({ error: vi.fn() })
@@ -64,13 +68,13 @@ export function app({
     ports,
     platform: { id: 'linux' },
     interactionProfile: profile,
-    files: memoryFiles({}),
+    files: environmentFiles,
     appFiles: { file: (name: string) => `/profil/${name}` },
     log,
     registry: {
-      environmentPages: () => [{ environment: { path: P } }],
+      environmentPages: () => [{ environment: { path: root } }],
       pages: () => [],
-      environmentOf: () => ({ path: P })
+      environmentOf: () => ({ path: root })
     },
     scopes: createConnectionScopes(() => {}),
     settings,
@@ -92,20 +96,20 @@ export function app({
   const tokens = createSessionTokens(undefined, { canonical: async (path) => path, platform: 'posix' })
   const callerOf = ({ agentToken }: { agentToken?: string | undefined }) =>
     agentToken === 'fremd'
-      ? { ...foreign, environment: P }
+      ? { ...foreign, environment: root }
       : callerOfTokens({ sessions: tokens, clients: { recognize: () => undefined } }, { agentToken }, 'cli')
   /** Ein Lauf mit Token; ohne `provider` eine Session ohne Lauf (Gemini im Terminal), mit `lasting` eine im Terminal. */
   function run(sessionId = A, provider: RunProvider | null = 'claude', lasting = false) {
     const issued = sessionVariables(
       tokens,
-      () => P
+      () => root
     )({
-      ...{ cwd: P, sessionId },
+      ...{ cwd: root, sessionId },
       ...(provider && { provider }),
       lasting
     })!
     const agentToken = issued.variables[AGENT_TOKEN_VARIABLE]!
-    const answer = (operation: Id, input: object = {}, signal?: AbortSignal, folder: string = P) =>
+    const answer = (operation: Id, input: object = {}, signal?: AbortSignal, folder: string = root) =>
       gate.answer({ operation, caller: callerOf({ agentToken }), input, folder, signal })
     /** Eine gelungene Antwort, geprüft gegen das Schema, das `tools/list` nennt, und die Obergrenze. */
     async function value(operation: Id, input: object = {}): Promise<Record<string, unknown>> {

@@ -30,6 +30,7 @@ type Parts = Pick<
   Pick<Parameters<typeof routeStudio>[1], 'scopeOf' | 'studioInventory'> & {
     browser: GuestTabs
     dialog: Parameters<typeof routeStudioDesignSystems>[1]['dialog']
+    readChosen?: Parameters<typeof routeStudioDesignSystems>[1]['readChosen']
     /** Mit Prüftab (design-studio/20) und Dev-Browser (agent-driven-interactions/61). */
     studioTool: StudioTool & { checks: Pick<CheckApprovals, 'state' | 'approve' | 'revoke' | 'adopt'> } & StudioDevParts
     /** Was aussteht, geteilt mit dem Beitrag `running` des Haupt-Teils. */
@@ -57,7 +58,8 @@ export function routeStudioAreas(router: AppRouter, parts: Parts) {
       ...studioParts,
       sessions,
       terminals: parts.terminals,
-      dialog: parts.dialog
+      dialog: parts.dialog,
+      readChosen: parts.readChosen
     }),
     studioHandoffs: routeStudioHandoffs(router, {
       ...studioParts,

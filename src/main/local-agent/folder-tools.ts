@@ -8,6 +8,7 @@ import type { Refused } from '../../shared/file-problem'
 import { FOLDER_TOOL_LIMITS, type ToolReason } from '../../shared/local-agent/tools'
 import type { TextLineMatch } from '../../shared/text-search'
 import { sniffImageType } from '../../shared/workflow/images'
+import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { FolderSearch, FolderSearchEnd } from '../ports/folder-search'
 import { ownTool } from './own-tool'
@@ -85,10 +86,14 @@ const viewImageTool = ({ files }: FolderPorts): LocalTool =>
     return resultStep({ text: entry, images: [{ mimeType, data: Buffer.from(read.data).toString('base64') }] })
   })
 
-export const folderTools = (ports: FolderPorts): LocalTool[] => [
-  readFileTool(ports.files, true),
-  listDirTool(ports.files),
-  findFilesTool(ports),
-  grepTool(ports),
-  viewImageTool(ports)
-]
+export function folderTools({ files, search }: FolderPorts): LocalTool[] {
+  // Minimaps Datenordner liegt für jedes Werkzeug außerhalb (agenten-zugriff/65).
+  const ports = { files: agentView(files), search }
+  return [
+    readFileTool(ports.files, true),
+    listDirTool(ports.files),
+    findFilesTool(ports),
+    grepTool(ports),
+    viewImageTool(ports)
+  ]
+}
