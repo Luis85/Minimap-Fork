@@ -1,6 +1,6 @@
 # Belegung der Befunde
 
-Stand: 25. Dezember 2026, 12:05 UTC, `pr-369/stand` auf `a7224967b` oder neuer, `pr-357/stand` auf `a32b6cfaa`. Diese Datei schreibt nur die Review-Sitzung.
+Stand: 25. Dezember 2026, 12:10 UTC, `pr-369/stand` auf `8738a1710` oder neuer, `pr-357/stand` auf `a32b6cfaa`. Diese Datei schreibt nur die Review-Sitzung.
 
 - Jeder Befund hat genau eine zuständige Sitzung. Sie steht hier, sobald der Befund verschickt ist; niemand sonst baut daran.
 - Gebündelt wird nach Dateien: Wer eine Datei hat, bekommt auch die weiteren Befunde darin.
@@ -13,7 +13,6 @@ Stand: 25. Dezember 2026, 12:05 UTC, `pr-369/stand` auf `a7224967b` oder neuer, 
 | --- | --- | --- | --- | --- |
 | AGENT-1 (P0) | `src/main/agents/journal.ts`, `src/shared/agents/world.ts` | Improvement | `pr-369/befunde-agent-journal` | gebaut, Nachprüfung bei Improvement |
 | AGENT-2, AGENT-3 | `src/main/agents/runtime.ts`, `src/main/ipc/plugins/inbox/agent-chats.ts`, `src/main/agent-inbox/delivery-controls.ts` | Improvement | nach AGENT-1 | offen |
-| AGENT-4 | siehe `agent-im-composer.md` | Improvement | `pr-369/befunde-agent-notiz` | nachgeprüft auf `c154cc275`, wartet nur auf den Merge |
 | Kit-Leser 1, 2, KIT-2 | `src/shared/pull-request-record.ts`, `src/shared/agent-profiles/read.ts`, `src/shared/environment-file/read.ts` | Improvement | `pr-369/befunde-kit-yaml` | in Arbeit |
 | Kit-Leser 3 | `src/shared/workflows/file.ts`, `src/shared/workflows/bpmn/xml.ts` | Improvement | `pr-369/befunde-kit-xml` | gebaut, Nachprüfung bei Improvement |
 | KIT-1 | `src/shared/pull-request-record.ts`, `scripts/project-kit/pull-requests.ts` | Improvement | `pr-369/befunde-kit-akte` | offen, nach `befunde-kit-yaml` |
@@ -56,5 +55,5 @@ Stand: 25. Dezember 2026, 12:05 UTC, `pr-369/stand` auf `a7224967b` oder neuer, 
 | KERN-N1, KERN-N2 | `a7224967b` |
 | NACHARBEIT-2, NACHARBEIT-3 | `931bd6965` |
 | SPUR-1 bis SPUR-3, KIT-3, KIT-4 | `de3d09fc5` |
-| AGENT-5 | `c154cc275`, noch nicht gemergt |
-| KOPPLUNG-N1, KOPPLUNG-N2 | `c463ab5cd`, noch nicht gemergt |
+| AGENT-4, AGENT-5 | `3e109580a` |
+| KOPPLUNG-N1, KOPPLUNG-N2 | `333d473f8` |
