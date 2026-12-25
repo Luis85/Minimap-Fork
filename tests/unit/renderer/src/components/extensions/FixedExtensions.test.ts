@@ -3,9 +3,12 @@ import { describe, expect, it } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { contract } from '@src/shared/contract'
+import FixedExtensions from '@src/renderer/src/components/extensions/FixedExtensions.vue'
+import source from '@src/renderer/src/components/extensions/FixedExtensions.vue?raw'
 import SettingsExtensions from '@src/renderer/src/components/extensions/SettingsExtensions.vue'
 import SettingsExtensionsGroup from '@src/renderer/src/components/settings/SettingsExtensionsGroup.vue'
 import type { ExtensionEntry, ExtensionState } from '@src/renderer/src/extensions/extension-view'
+import { applyScopedStyle } from '../scoped-style.testutil'
 
 // Die Gruppe „Immer an“ gegen den Clickdummy `feste-erweiterungen` (oberflaechen-architektur/26, Entscheidungen 32,
 // 46 und 47).
@@ -136,6 +139,30 @@ describe('Gruppe „Immer an“ (oberflaechen-architektur/26)', () => {
     await toggle.trigger('click')
     expect(group(wrapper).element.open).toBe(true)
     expect(group(wrapper).findAll('button, input, a, [tabindex]')).toHaveLength(0)
+    wrapper.unmount()
+  })
+
+  // Zeichen und Vorgelesenes zeigt erst die App; hier steht, dass die Regeln das `summary` treffen (Entscheidung 136).
+  it('ein Dreieck zeigt vor der Überschrift, ob die Gruppe offen oder zu ist, und wird nicht vorgelesen', async () => {
+    const { wrapper } = mountWithApp(SettingsExtensions, {
+      props: { entries: [fixed('board')] },
+      attach: true
+    })
+    const removeStyle = applyScopedStyle(FixedExtensions, source)
+    const toggle = group(wrapper).get('summary')
+    const signs = () =>
+      [...document.styleSheets]
+        .flatMap((sheet) => [...sheet.cssRules])
+        .map((rule) => rule.cssText)
+        .filter((text) => text.includes('::marker'))
+        .filter((text) => toggle.element.matches(text.slice(0, text.indexOf('::marker'))))
+        .map((text) => /disclosure-(?:closed|open)(?=\).*\/ (?:''|"");)/.exec(text)?.[0])
+    // Als `flex` hätte das `summary` kein Zeichen.
+    expect(getComputedStyle(toggle.element).display).toBe('list-item')
+    expect(signs()).toEqual(['disclosure-closed'])
+    await toggle.trigger('click')
+    expect(signs().at(-1)).toBe('disclosure-open')
+    removeStyle()
     wrapper.unmount()
   })
 })
