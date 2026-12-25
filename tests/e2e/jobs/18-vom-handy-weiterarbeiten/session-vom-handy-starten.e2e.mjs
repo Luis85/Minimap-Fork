@@ -25,7 +25,7 @@ nordlicht(({ restartAndOpenProject }) => {
     useStartState()
 
     // 1. Umgebung öffnen, „Remote Control aktivieren“ → Adresse und Zugangscode im Bedienfeld.
-    // 2. Adresse auf dem Handy öffnen, Code eingeben → die laufenden Sessions; am Rechner steht das Gerät.
+    // 2. Adresse auf dem Handy öffnen, Code eingeben, Reiter „Sessions“ → die laufenden Sessions; am Rechner steht das Gerät.
     // 3. „Neue Session“ auf dem Handy → „Gerät nicht freigeschaltet“, kein „Senden“.
     // 4. „Sessions starten erlauben“ am Rechner → das Eingabefeld auf dem Handy, ohne Neuladen.
     // 5. Auftrag, „Senden“ → die Antwort auf dem Handy.
