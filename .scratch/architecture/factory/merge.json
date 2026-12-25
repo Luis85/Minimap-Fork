@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T16:18:21Z",
+  "updated": "2026-12-25T17:09:45Z",
   "state": "wartet",
-  "doing": "wartet auf die letzten Behebungen für das erste Meilenstein-Paket des Umbaus; Kit und Leitstand sind drin",
+  "doing": "gleicht das neue main (Azure DevOps) mit dem Umbau ab, die letzte große Zutat für das erste Meilenstein-Paket",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
   "packages": [
     {
@@ -255,7 +255,7 @@
     {
       "id": "rahmen-1",
       "started": true,
-      "commit": "76be9f239",
+      "commit": "dc9ed45f5",
       "branch": "pr-357/stand"
     },
     {
@@ -270,11 +270,12 @@
             "84c76d0be",
             "0566cb374",
             "9134751b9",
-            "82aed5d8e"
+            "82aed5d8e",
+            "d26c234ad"
           ]
         }
       ],
-      "commit": "82aed5d8e",
+      "commit": "d26c234ad",
       "branch": "pr-369/stand"
     },
     {
@@ -333,31 +334,33 @@
   "cut": {
     "milestone": "M1",
     "commit": null,
-    "state": "offen: wartet auf befunde-agent-alles mit AGENT-35, komplex-agent und komplex-kit"
+    "state": "offen: wartet auf main-336, komplex-agent (AGENT-35, 36) und den eigenen Lauf; Bezug ist main b26e44f0d"
   },
   "benches": {
     "#2": {
-      "commit": "6cc51fc2f",
-      "run": 51810801170,
+      "commit": "d26c234ad",
+      "run": 51816822153,
       "result": "Entwurf grün"
     },
     "#3": {
       "commit": "7e6ae43cb",
-      "run": 51811967563
+      "run": 51811967563,
+      "result": "Entwurf grün"
     }
   },
   "main": {
-    "fetched": "2026-12-25",
-    "contained": "9f02c1e28",
-    "missing": []
+    "fetched": "2026-12-25T17:05Z",
+    "contained": "2aa834abd",
+    "missing": [
+      "b26e44f0d (#336), liegt auf pr-369/main-336 f928c4b57"
+    ]
   },
   "handover": [
-    "Stände auf origin: pr-369/stand 1db700e7e, pr-369/stand-m2 5b5ff594e, pr-357/stand 76be9f239. Nichts ungepusht.",
-    "Nächster Schritt M1: agent-alles (AGENT-35), komplex-agent, komplex-kit nach dem Ja des Reviews mergen; dann main holen, check:push, Proben „Entfernen“, Prüfstand #2; cut erst nach grüner CI.",
-    "Rahmen: 7e6ae43cb (76be9f239 mit main-79) läuft auf Prüfstand #3; danach und nach dem Ja des Reviews genau diesen Commit nach pr-357/stand.",
-    "stand-m2: M2-TYPEN-1 (3 Fehler in tests/e2e, aus 32 und 34) liegt bei Improvement.",
-    "Agenten-API steht in stand-m2 auf 1.8 (Welle mit 39). Je Welle einmal heben, Literale in Tests und Journey nachziehen.",
-    "Hält: agenten-zugriff/41 (MCP41-1), workflow-board/67 (vier P1). Wartet auf Urteil: plan-e278 f59dcc369 nach stand-m2; Blocker 78 in app-rahmen/132 nur einmal.",
-    "KIT-18 kommt nach stand-m2: geänderte Erwartung in pr-record-app.test.ts in den Baubericht."
+    "Lokal, ungepusht: pr-369/stand 945304cd9 (KIT-26 gemergt); ist in main-336 f928c4b57 enthalten.",
+    "Nächster Schritt: volle Prüfung von main-336 ansehen (scratchpad k16), Ja des Reviews abwarten, dann main-336 und komplex-agent mergen, einmal prüfen, einmal auf Prüfstand #2.",
+    "Danach Baubericht (Fassung 7 in pr-record-app.test.ts, Tabelle), Proben „Entfernen“ für interactions und inbox, main nachsehen, cut nach grüner CI.",
+    "stand-m2 3ea4f1665 bekommt den Stand danach; main-336 mergt dort ohne Konflikt. Bezug für M1 bleibt main b26e44f0d, neues main nur melden.",
+    "Hält: agenten-zugriff/33 (KERN33-2, P0), 36 (enthält 33, braucht einen Lauf von Hand), 41, workflow-board/67, einordnung-284, plan-e278.",
+    "Rahmen: pr-357/stand dc9ed45f5; pr-357/main-284 folgt von der Rahmen-Sitzung."
   ]
 }
