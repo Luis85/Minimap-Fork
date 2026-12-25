@@ -73,3 +73,13 @@ Nicht geprüft: Windows, macOS, die Oberfläche in der App, echte Dateien aus bp
 - **KIT-21 (P2, owner improvement):** Seit KIT-17 rät der Import bei BPMN über 1 Mio. Zeichen und bei DOCTYPE zu `&amp;`. Vorschlag: in `decode` die Länge prüfen und `too-large` geben.
 - **KIT-20 (P2):** hinnehmbar. Die Datei bleibt unverändert, und die Oberfläche nennt die Zahl der nicht lesbaren Datensätze.
 - **KIT-19:** kein Befund mehr; die gemeldeten 7,8 s ließen sich mit 24 Formen nicht erreichen (höchstens 3,3 s, linear).
+
+## Weitere Schreiber mit demselben Mangel wie KIT-15, 25. Dezember 2026 (gemeldet von Improvement)
+
+*Regel: Eine fremde Datei darf den Hauptprozess nicht anhalten, auch nicht beim Schreiben.* Alle stehen so auch auf `origin/main` und halten nach E279 keinen Schnitt auf. Owner improvement, eine gemeinsame Behebung mit KIT-15.
+
+- **KIT-23 (P1):** `src/main/studio/note-file.ts`, `patchNoteText`. Selbst nachgestellt mit einer Fixture und 500 Ebenen, das Lesen nimmt die Datei an: 13.330 Zeichen 2,5 s, 31.330 5,3 s, 61.330 9,6 s, danach `invalid-fields`. Improvement maß bei 422.702 Zeichen 151 s.
+- **KIT-24 (P1):** `src/main/agent-inbox/thread-writer.ts`, `updateThreadMetadata`. `threadSchema` ist ein `v.object` und lässt fremde Schlüssel zu: `readThread` liest ein Gespräch mit 55.213 Zeichen dieser Form, das Schreiben des Titels dauert 8,3 s. `fits` prüft erst danach.
+- **KIT-25 (P2):** `src/main/pull-requests/records.ts`, `writeRecord`, 1,4 s bei 57.601 Zeichen nach Improvement; nicht selbst gemessen. Ob der Wurf bei 1000 Ebenen erreichbar ist, muss die Behebung klären: Der Leser lehnt so tiefe Köpfe vorher ab.
+
+**KIT-18, geänderte Erwartung:** `tests/unit/scripts/pr-record-app.test.ts` und `abweichend-anker.md` gibt es auf `origin/main` nicht, beide kamen mit geteilte-domaene/12 (029b5f15b). Abweichung 11 trifft also nicht die Testzeile, wohl aber das Verhalten: Das Skript auf main liest YAML-Verweise. Kein Kriterium verlangt das; Kriterium 3 von geteilte-domaene/12 verlangt, dass jede Abweichung genannt ist.
