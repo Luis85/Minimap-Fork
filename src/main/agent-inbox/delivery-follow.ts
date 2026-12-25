@@ -7,7 +7,7 @@
  * - **Nichts startet nach einem Notstopp:** Kam er, während das Abo noch wartete, steht er für den Ordner aus `contexts`
  *   in `./delivery-stops.ts`. Die Zustellung beginnt dort dann pausiert; `stopped` kommt, bevor sie beginnt.
  * - **Der Agent weiß es:** Findet er den Stamm vor der Zustellung (`arrived`), fragt das Abo sofort nach. Scheitert
- *   auch das, sagt `waits`, dass dort noch nicht zugestellt wird.
+ *   auch das, sagt `waits`, dass dort noch nicht zugestellt wird; `changed` kommt mit der Absage und mit ihrem Ende.
  */
 import type { AbsolutePath } from '../../shared/brands'
 import { createRetry } from '../../shared/util/retry'
@@ -68,6 +68,10 @@ export function createDeliveryFollows({ stops, stopped, changed, log }: FollowPa
         retry.stop()
       }
     }
+    /** Dieses Abo wartet nicht mehr: Wer die Absage zeigt, muss auch das erfahren (AGENT-40). */
+    const settled = () => {
+      if (entry.root && entry.refused) changed(entry.root)
+    }
 
     async function ask(): Promise<void> {
       if (asking) return
@@ -81,17 +85,20 @@ export function createDeliveryFollows({ stops, stopped, changed, log }: FollowPa
         return retry.later()
       }
       waiting.delete(entry)
-      if ('reason' in found) return
+      if ('reason' in found) return settled()
       if (stops() !== before) stopped(found.value.root)
       started = start(found.value)
+      settled()
     }
 
     waiting.add(entry)
     entry.now()
     return {
       dispose() {
+        const waited = waiting.has(entry)
         entry.stop()
         started?.dispose()
+        if (waited) settled()
       }
     }
   }

@@ -129,9 +129,9 @@ class EnvironmentDelivery {
     return (this.current ?? (await this.engine))?.manage({ action: 'emergency' })
   }
 
-  /** Arbeitet das Journal dieses Ordners schon? */
-  get opened(): boolean {
-    return this.current !== undefined
+  /** Der Stand dieses Ordners, sobald sein Journal arbeitet. */
+  now(): DeliverySnapshot | undefined {
+    return this.current?.snapshot()
   }
 
   runningCount(): number {
@@ -212,7 +212,7 @@ export function createInboxDelivery(parts: DeliveryServiceParts) {
   /** Was davon noch kein Journal trägt, auch nach einem Neustart. */
   const kept = createDeliveryStops(parts, (root) => {
     const environment = environments.get(root)
-    if (!environment?.opened) return false
+    if (!environment?.now()) return false
     void Promise.all(stopAll([[root, environment]]))
     return true
   })
@@ -221,7 +221,8 @@ export function createInboxDelivery(parts: DeliveryServiceParts) {
     stops: () => stops,
     stopped: () => void kept.settle(),
     changed(root) {
-      for (const observer of observers) observer.changed(root, emptyDeliverySnapshot)
+      const now = environments.get(root)?.now() ?? emptyDeliverySnapshot
+      for (const observer of observers) observer.changed(root, now)
     },
     log: parts.log
   })

@@ -429,4 +429,30 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
     expect(await halt()).toBeUndefined()
     waiting.dispose()
   })
+
+  it('nimmt die Anzeige „wartet“ zurück, sobald das wartende Fenster schließt, mit dem echten Stand des Ordners', async () => {
+    const root = absolutePath(join(base, 'eins'))
+    await mkdir(root)
+    const refuses = { holding: async () => ({ reason: 'unavailable' }) as const }
+    const halt = async () => (await app.chats.halt(root, SHIPPED_AGENT_ID))?.all
+    const wait = async () => {
+      const waiting = app.delivery.follow(refuses, root, () => undefined)
+      app.delivery.arrived(root, root)
+      await settled()
+      return waiting
+    }
+    const alone = await wait()
+    expect(await halt()).toBe('delivery-waiting')
+    const seen = vi.fn()
+    app.chats.follow({ changed: seen, emergency: () => undefined })
+    alone.dispose()
+    expect(seen).toHaveBeenCalledWith(root)
+    expect(await halt()).toBeUndefined()
+    app.delivery.subscribe(root, () => undefined)
+    await vi.waitFor(async () => expect((await app.delivery.read(root)).journalAvailable).toBe(true))
+    const states: boolean[] = []
+    app.delivery.observe({ changed: (_root, now) => states.push(now.journalAvailable), emergency: () => undefined })
+    ;(await wait()).dispose()
+    expect(new Set(states)).toEqual(new Set([true]))
+  })
 })
