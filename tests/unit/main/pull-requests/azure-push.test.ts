@@ -106,6 +106,22 @@ it('nennt für einen unveröffentlichten PR Konto und Kennung', async () => {
   source.account.mockResolvedValueOnce({ reason: 'signed-out' })
   expect(await port.inspect(folder, pr)).not.toHaveProperty('value.login')
 })
+it('behält den lokalen Vergleich ohne Konto, wenn dessen Abruf wirft oder abgebrochen wird', async () => {
+  const { source, port } = setup()
+  const compared = await port.local!(folder, pr)
+  expect(compared).toMatchObject({ value: { head, base } })
+  source.account.mockRejectedValueOnce(new Error('weg'))
+  expect(await port.inspect(folder, pr)).toEqual(compared)
+  const cancelled = vi.fn()
+  source.cancel = async () => (cancelled(), { value: undefined })
+  source.account.mockImplementationOnce(async () => {
+    stop.abort()
+    return { reason: 'cancelled' }
+  })
+  const stop = new AbortController()
+  expect(await port.inspect(folder, pr, stop.signal)).toEqual(compared)
+  expect(cancelled).toHaveBeenCalledOnce()
+})
 it('mergt einen gekoppelten PR nie über die Plattform eines anderen origin', async () => {
   const { source, gh, port } = setup()
   const github = { kind: 'github', repository: action.repository, number: 12, url: '', head } as const

@@ -161,13 +161,19 @@ export function createPullRequests(parts: PrParts) {
     }
   }
 
+  /** Der Stand für eine lokale Entscheidung: Vor der Veröffentlichung reicht Git, das Konto der Plattform zählt nicht. */
+  function compared(w: Workspace, p: PullRequest) {
+    const local = !p.platform && p.branch && p.base ? remote.local : undefined
+    return local ? local(w.root, p) : remote.inspect(w.root, p)
+  }
+
   async function approve(
     w: Workspace,
     p: PullRequest,
     action: Extract<PrAction, { kind: 'approve' }>
   ): Promise<PrReason | undefined> {
     if (hasBlockers(p)) return 'blocked'
-    const checked = await remote.inspect(w.root, p)
+    const checked = await compared(w, p)
     if ('reason' in checked) return checked.reason
     if (checked.value.head !== action.head || checked.value.base !== action.base) return 'stale'
     if (checked.value.dirty) return 'dirty'
@@ -207,7 +213,7 @@ export function createPullRequests(parts: PrParts) {
   }
   async function finishMerge(w: Workspace, p: PullRequest, head: string, base: string): Promise<PrReason | undefined> {
     if (!open(p) || p.platform || !p.local) return 'blocked'
-    const current = await remote.inspect(w.root, p)
+    const current = await compared(w, p)
     if ('reason' in current) return current.reason
     if (current.value.dirty) return 'dirty'
     if (current.value.head !== head || current.value.base !== base || head === base) return 'stale'

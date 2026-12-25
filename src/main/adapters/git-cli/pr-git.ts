@@ -66,7 +66,7 @@ export function createPullRequestGit(
   async function inspect(env: string, pr: PullRequest, signal?: AbortSignal): Promise<PrReply<PrInspection>> {
     const local = pr.local && paired(pr) ? await compare(run, env, pr, platforms(env)) : undefined
     const origin = await originOf(env)
-    if (!pr.platform) return localAccount(origin?.platform, local)
+    if (!pr.platform) return localAccount(origin?.platform, local, signal)
     if (origin?.platform.kind !== pr.platform.kind) return local ?? { reason: 'unsupported' }
     const known = local && 'value' in local ? local.value : undefined
     const online = await origin.platform.inspect(origin.repository, pr, known, signal)
@@ -159,12 +159,14 @@ function inspectWrite({ head, base, dirty, commits }: PrInspection, action: PrWr
   return
 }
 
+/** Ergänzt das Konto für die Rückfrage vor dem Veröffentlichen; ohne es bleibt der lokale Vergleich, wie er ist. */
 async function localAccount(
   platform: PullRequestPlatform | undefined,
-  local?: PrReply<PrInspection>
+  local?: PrReply<PrInspection>,
+  signal?: AbortSignal
 ): Promise<PrReply<PrInspection>> {
   if (!local) return { reason: 'invalid' }
   if ('reason' in local || !local.value.repository || !platform) return local
-  const me = await platform.account(local.value.repository)
-  return 'reason' in me ? local : { value: { ...local.value, ...me.value } }
+  const me = await platform.account(local.value.repository, signal).catch(() => undefined)
+  return !me || 'reason' in me ? local : { value: { ...local.value, ...me.value } }
 }

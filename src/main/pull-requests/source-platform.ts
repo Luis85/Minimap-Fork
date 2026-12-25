@@ -103,7 +103,7 @@ export function sourcePlatform(source: () => Source | undefined, environment: Ab
     },
     descriptionLimit: DESCRIPTION_LIMIT,
     titleLimit: TITLE_LIMIT,
-    account: () => called(undefined, (provider, call) => provider.account({ environment, call })),
+    account: (_repository, signal) => called(signal, (provider, call) => provider.account({ environment, call })),
     tip: async () => undefined,
     list: (_repository, signal, numbers = []) =>
       called(signal, (provider, call) => provider.list({ environment, call, numbers: [...numbers] })),

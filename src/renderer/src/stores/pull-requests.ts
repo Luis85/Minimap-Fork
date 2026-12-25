@@ -87,7 +87,8 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
     if (!target) return
     const version = inspectionRead
     inspecting.value = true
-    if (selected.value?.platform) void compareLocally(target, version)
+    // Vor der Veröffentlichung fragt Azure DevOps noch nach dem Konto; das kann dauern oder scheitern.
+    if (selected.value?.platform ?? snapshot.value?.platform === 'azure-devops') void compareLocally(target, version)
     try {
       const reply = await requestClient(api).inspect({ id: target, call: version })
       if (version !== inspectionRead) return

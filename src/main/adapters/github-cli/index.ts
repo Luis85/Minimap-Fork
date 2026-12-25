@@ -15,8 +15,8 @@ export function createGitHubClient(gh: GitHubCall = systemGh): GitHubClient {
   return {
     kind: 'github',
     repositoryOf,
-    async account() {
-      const login = await loginOf(gh)
+    async account(_repository, signal) {
+      const login = await loginOf(until(gh, signal))
       return login ? { value: { login } } : { reason: 'forbidden' }
     },
     tip: (repository, branch) => tipOf(gh, repository, branch),

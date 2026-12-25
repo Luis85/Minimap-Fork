@@ -180,6 +180,15 @@ describe('PR-Aktionen an der Projektgrenze', () => {
     remote.interact = async () => ({ reason: 'offline' })
     expect(await change(pair)).toEqual({ reason: 'offline' })
   })
+  it('fragt für Freigabe und externe Übernahme eines unveröffentlichten PRs die Plattform nicht', async () => {
+    const { remote, perform } = setup()
+    const asked = vi.fn(remote.inspect)
+    remote.inspect = asked
+    remote.local = async () => ({ value: info })
+    expect((await perform(approve)).approval).toBe(head + ':' + base)
+    expect((await perform({ kind: 'integrated', id, head, base })).merged).toBe(true)
+    expect(asked).not.toHaveBeenCalled()
+  })
   it('behandelt eine externe Übernahme nur nach ausdrücklicher Bestätigung und erneuter Prüfung', async () => {
     const { remote, perform, change } = setup()
     const action = { kind: 'integrated', id, head, base } as const

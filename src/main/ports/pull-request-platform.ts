@@ -22,8 +22,8 @@ export interface PullRequestPlatform {
   readonly descriptionLimit?: number
   /** Dasselbe für den Titel. */
   readonly titleLimit?: number
-  /** Das angemeldete Konto, bei jedem Aufruf neu gelesen; ein Grund ohne belegte Anmeldung. */
-  account(repository: string): Promise<PrReply<PrAccount>>
+  /** Das angemeldete Konto, bei jedem Aufruf neu gelesen; ein Grund ohne belegte Anmeldung. `signal` beendet auch das Programm. */
+  account(repository: string, signal?: AbortSignal): Promise<PrReply<PrAccount>>
   /** Spitze eines Branches beim Dienst; `undefined`, wenn er dort fehlt oder nicht lesbar ist. */
   tip(repository: string, branch: string): Promise<string | undefined>
   /** `signal` beendet auch das Programm der Plattform. */
