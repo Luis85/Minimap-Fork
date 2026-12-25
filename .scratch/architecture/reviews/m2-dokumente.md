@@ -60,3 +60,7 @@ Eine Zeile unter `## Comments` in agenten-zugriff/67, kein Kriterium und keine E
 ## `fehler-aus-main` auf `947ccf603c4b408875dfb1eba795ef80ddee2a66`
 
 **Urteil: mergebar.** Neu sind agent-driven-interactions/83 (M2-48) und eine Ergänzung in releases/27. Die Tabelle deckt sich mit der eigenen Probe an Grilling, Compose und `readGuestState`; die Frage einer eigenen Seite kommt dazu, hier nicht nachgestellt. **Stufe bleibt P1**, wie QUIZ-1: Es braucht eine bestimmte Kennung des Agenten, und keine gespeicherte Datei geht verloren.
+
+## `fehler-aus-main` auf `eb8ce6b47603278f128f744eff6c5290b4a4f788`
+
+**Urteil: mergebar**, nur Tickets: workflows/92, infrastructure/41 und 42. **Stufe von workflows/92: P1**, nach demselben Maß wie QUIZ-1 und M2-48, denn ein Lauf kann still mit einem falschen Wert weitergehen. Schon in `main`, selten, hält nach E279 nichts; nicht in M2 bauen. infrastructure/41 und 42 sind P2. Am Text geprüft, nicht nachgestellt.

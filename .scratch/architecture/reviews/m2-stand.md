@@ -42,3 +42,10 @@
 ### M2-58 behoben, `b1a57187a6d03f539476c0a8f871bcd074ba23c8`: mergebar
 
 Der Ersatz für `git` nennt in einer Sandbox ihren Worktree mit Branch und Commit. Nur `tests/fakes/platform.ts`, keine Erwartung und keine Meldung geändert. Hier: die ganzen Ordner „Nichts verlieren“ und „Projekt aufnehmen“ 21 von 21, darunter der rote Fall und alle Sandbox-Journeys; Typprüfungen grün; 1507 Tests grün, 1 rot (ssh-keygen). Konfliktfrei gegen `84ffeda51`.
+
+## `c5b3a993fee248ba75ccb7d3dfd5b2a28a2fa598` und CI-Lauf 51860399655
+
+Merge von M2-58 gleich dem automatischen Ergebnis. Die CI ist rot: E2E-Teil 2 ganz grün, Teil 1 erstmals durchgelaufen, 155 von 156.
+
+- **M2-60 (P1, owner improvement):** `inkrement-planen.e2e.mjs` scheitert wie M2-58 an `agents.halted: delivery-waiting`, hier nachgestellt. Wieder ein nachgebautes Repository (`usePackageRepo`); die genaue Stelle ist nicht nachgemessen. Im Testgerüst beheben, die Meldung nicht abschwächen.
+- **M2-61 (P2, owner improvement):** `erweiterungen-vertrauen.e2e.mjs` fällt hier oft um: 4 von 7 Läufen auf dem Stand ohne 43, 2 von 7 mit 43. Nach dem Neustart ist die Seitenleiste mit „Beendet (“ nicht sichtbar. In der CI war der Fall grün. Ursache offen.

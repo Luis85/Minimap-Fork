@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T23:03:52Z",
+  "updated": "2026-12-25T23:32:20Z",
   "state": "wartet",
-  "doing": "wartet auf M2-57, agenten-zugriff/68 und die CI",
+  "doing": "wartet auf M2-60, agenten-zugriff/68 und die CI",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
   "packages": [
     {
@@ -28,8 +28,8 @@
     {
       "id": "stand-m2",
       "review": {
-        "verdict": "frei",
-        "commit": "84ffeda51711dbf2559484813db65912e0d17e7a"
+        "verdict": "hält",
+        "commit": "c5b3a993fee248ba75ccb7d3dfd5b2a28a2fa598"
       }
     },
     {
@@ -78,7 +78,7 @@
       "id": "fehler-aus-main",
       "review": {
         "verdict": "frei",
-        "commit": "947ccf603c4b408875dfb1eba795ef80ddee2a66"
+        "commit": "eb8ce6b47603278f128f744eff6c5290b4a4f788"
       }
     },
     {
@@ -112,8 +112,8 @@
     {
       "id": "agenten-zugriff-43",
       "review": {
-        "verdict": "hält",
-        "commit": "ca80138532da3985d8a21be3cd461811a9dd3f08"
+        "verdict": "frei",
+        "commit": "61381c435d46e4305411d319bc78cf91e1a54c24"
       }
     },
     {
@@ -135,6 +135,20 @@
       "review": {
         "verdict": "frei",
         "commit": "b1a57187a6d03f539476c0a8f871bcd074ba23c8"
+      }
+    },
+    {
+      "id": "agenten-zugriff-50",
+      "review": {
+        "verdict": "frei",
+        "commit": "c30d328f250625a11dc7556302b47cc7277e8081"
+      }
+    },
+    {
+      "id": "befunde-akten-anzeige",
+      "review": {
+        "verdict": "frei",
+        "commit": "1ab00050a47ef8911bde5f391e998bacb3d13f1d"
       }
     }
   ],
@@ -160,7 +174,8 @@
         "src/shared/pull-request-record.ts"
       ],
       "owner": "improvement",
-      "state": "in Arbeit"
+      "state": "erledigt",
+      "commit": "1ab00050a47ef8911bde5f391e998bacb3d13f1d"
     },
     {
       "id": "M2-33",
@@ -184,7 +199,8 @@
         "src/main/pull-requests/records.ts"
       ],
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "1ab00050a47ef8911bde5f391e998bacb3d13f1d"
     },
     {
       "id": "M2-35",
@@ -1075,7 +1091,8 @@
         "tests/unit/main/app/window-operations.test.ts"
       ],
       "owner": "rahmen",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "61381c435d46e4305411d319bc78cf91e1a54c24"
     },
     {
       "id": "M2-58",
@@ -1099,6 +1116,31 @@
       "files": [
         "scripts/lib/record-file.mjs",
         ".gitignore"
+      ],
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "M2-60",
+      "package": "stand-m2",
+      "severity": "P1",
+      "title": "CI rot: Ein Inkrement planen scheitert an einem Fehler im Protokoll",
+      "rule": "Der Schnitt braucht eine grüne CI (testarchitektur/75)",
+      "files": [
+        "tests/e2e/jobs/07-backlog-steuern/ausgangslage.mjs",
+        "tests/fakes/platform.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "M2-61",
+      "package": "stand-m2",
+      "severity": "P2",
+      "title": "Test zum Vertrauen in Erweiterungen fällt nach dem Neustart oft um",
+      "rule": "Ein Test hängt nicht am Zufall",
+      "files": [
+        "tests/e2e/jobs/16-minimap-einstellen/erweiterungen-vertrauen.e2e.mjs"
       ],
       "owner": "improvement",
       "state": "offen"
@@ -1127,9 +1169,7 @@
     "Offene Belege M2: E2E „Stirbt die CLI“ unter Windows (SERVE-2), SYSTEMD_EXEC_PID nur laut Handbuch.",
     "Für den Schnitt M2 fehlen agenten-zugriff/68 und electron-e2e.yml von Hand auf dem endgültigen stand-m2.",
     "Mergebar: befunde-akten-gleichzeitig 73df0fcf0075c6d02becfa9114bcfe870856526f. Beim Schnitt M2 quality:health mit Coverage genau dieses Stands fahren.",
-    "agenten-zugriff/43 ca80138532da3985d8a21be3cd461811a9dd3f08 ist inhaltlich frei, muss aber stand-m2 nachziehen (M2-57); danach nur den Merge und den Unterschied prüfen.",
-    "stand-m2 84ffeda51711dbf2559484813db65912e0d17e7a samt main #381 mergebar, M2-58 behoben in b1a57187a6d03f539476c0a8f871bcd074ba23c8. Danach CI ansehen, vor allem E2E-Teil 1.",
-    "befunde-notstopp-merken 6ace181e4512871a517b5f46e0c5edc56f15604c mergebar gemeldet, M2-54 weg."
+    "Mergebar: 43 61381c435d46e4305411d319bc78cf91e1a54c24, dann 50 c30d328f250625a11dc7556302b47cc7277e8081, Notstopp 6ace181e4512871a517b5f46e0c5edc56f15604c, befunde-akten-anzeige 1ab00050a47ef8911bde5f391e998bacb3d13f1d, fehler-aus-main eb8ce6b47603278f128f744eff6c5290b4a4f788; zusammen als Probe-Merge grün. Danach fehlen M2-60, agenten-zugriff/68 und die CI."
   ],
   "checks": [
     {
@@ -1247,6 +1287,22 @@
     {
       "commit": "6ace181e4512871a517b5f46e0c5edc56f15604c",
       "results": "Probe-Merge mit stand-m2 84ffeda51: Regeltests 1303, Typprüfungen, quality:static grün; 6386 Tests grün, 3 rot, bekannt; Zufallstest achtmal grün"
+    },
+    {
+      "commit": "61381c435d46e4305411d319bc78cf91e1a54c24",
+      "results": "Probe-Merge mit c5b3a993f: Regeltests 1312, Typprüfungen, quality:static und change grün; 3120 Tests grün, 2 rot, bekannt; E2E 8 von 9 (M2-61)"
+    },
+    {
+      "commit": "c30d328f250625a11dc7556302b47cc7277e8081",
+      "results": "Probe-Merge mit fünf Lieferungen: Regeltests 1400, Typprüfungen, quality:static, check:push grün; zwei eingebaute Verstöße gemeldet"
+    },
+    {
+      "commit": "1ab00050a47ef8911bde5f391e998bacb3d13f1d",
+      "results": "Regeltests 1303, Typprüfungen, quality grün; 13961 Tests grün, 1 rot, bekannt; 20000 Zufallsakten ohne neuen Verlust; E2E 6 von 6"
+    },
+    {
+      "commit": "c5b3a993fee248ba75ccb7d3dfd5b2a28a2fa598",
+      "results": "CI-Lauf 51860399655 rot: E2E Teil 1 155 von 156, Teil 2 grün; Ursache M2-60"
     }
   ]
 }

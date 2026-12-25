@@ -46,3 +46,7 @@ Geprüft: `bc465a0e9420ded2a9be889ce01e5a833fcf4adc` (`pr-369/agenten-zugriff-43
 
 - **Beleg:** Probe-Merge mit `stand-m2` `44192f946`, ohne Textkonflikt. Mit workflow-board/67 verlangt `agentApiHandlers` den Teil `board`: vier Testdateien übersetzen nicht. In `owner-refusals.test.ts` fehlen die drei Operationen `board.*`.
 - **Vorschlag:** den Stand hineinmergen, `tests/fakes/agent-board.ts` nutzen, drei Eingaben ergänzen. Die Liste der acht bleibt.
+
+## Nachprüfung `61381c435d46e4305411d319bc78cf91e1a54c24`
+
+**Urteil: frei.** M2-57 ist weg: Der Stand ist hineingemergt, vier Tests geben den Teil `board` mit, drei Eingaben sind ergänzt, die Liste der acht bleibt. Im Probe-Merge mit `stand-m2` `c5b3a993f`: 1312 Regeltests, alle Typprüfungen, `quality:static`, `quality:change` grün; 3120 Tests grün, 2 rot, beide bekannt. E2E: 8 von 9; der rote Fall ist M2-61 und liegt nicht an 43.

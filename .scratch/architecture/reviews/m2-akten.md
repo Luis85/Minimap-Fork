@@ -53,3 +53,12 @@ Beide trägt der Plan nicht; Ticket 28 führt die erste selbst als offen.
 - **Erwartungen:** `--migrate` endet mit 1, wenn eine beschädigte Akte bleibt; nur dafür ändern sich zwei Zeilen.
 - **Läufe hier:** 1299 Regeltests, alle Typprüfungen, `quality:static` und `quality:change` grün; 2217 Tests grün, 1 rot (`service.test.ts`, vorher bekannt); `idea.test.mjs` grün. CRAP der Skripte mit Coverage gemessen, unter der Schwelle. Nicht geprüft: Windows, macOS.
 - **Bekannte P2** nennt die Lieferung selbst und behebt sie im nächsten Bündel.
+
+## `befunde-akten-anzeige` auf `1ab00050a47ef8911bde5f391e998bacb3d13f1d`
+
+**Urteil: mergebar.** M2-31 und M2-34 sind weg.
+
+- **M2-31 (Ticket 29, E290):** Eine nicht lesbare Akte steht mit Datei und Grund in Liste, Warteschlange und Handy, mit eigener Ansicht. Branch, Plattform und Blocker bleiben offen, damit sie mit keinem fremden Pull Request zusammenfällt. Jeder Schritt daran antwortet `damaged`.
+- **M2-34 (Ticket 31):** Ein Schritt schreibt nur, was er setzt; der gemerkte Stand der Plattform gilt nur für die Anzeige. Die alte Probe: Nach einem Stufenwechsel bleiben `head_sha`, `draft`, Labels und Zuweisungen aus der Datei stehen, vorher kamen alte Werte zurück.
+- **Kein Feld geht verloren:** 20.000 Zufallsakten. Außer dem schon bekannten Schlüssel `-0` nichts. Zweimal Speichern ändert nichts mehr; vorher tat es das in jedem vierten Fall.
+- **Läufe** im Probe-Merge mit `c5b3a993f`: 1303 Regeltests, alle Typprüfungen, `quality:static`, `quality:change` grün; 13961 Tests grün, 1 rot (`service.test.ts`, bekannt); 6 E2E-Fälle mit Pull Requests grün. Keine Erwartung entfernt. Nicht geprüft: Ansicht in der laufenden App, Windows, macOS.
