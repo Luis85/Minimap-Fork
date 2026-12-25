@@ -166,7 +166,7 @@ function createInstance(
     return found === root
   }
 
-  const { pauses, halt } = createPauses(parts, root, initial.id)
+  const { pauses, halted } = createPauses(parts, root, initial.id)
   const rests = (chat: string, effectId: string) =>
     rested.some((one) => one.chat === chat && one.effect.effectId === effectId)
 
@@ -393,13 +393,13 @@ function createInstance(
       await start()
       if (parts.now() - brain.asked >= BRAIN_SHOWN_MS) await askBrain(at)
       const held = shownHold()
-      const halted = held ? undefined : await halt()
+      const halt = held ? undefined : halted()
       const work = agentWork(memory.world, held, rests)
       return {
         id: agent.id,
         name: agent.name,
-        ...agentStatus(memory.world, held, rests, halted),
-        ...(halted && { halted }),
+        ...agentStatus(memory.world, held, rests, halt),
+        ...(halt && { halted: halt }),
         brain: brain.connected,
         ...(memory.world.why && { why: memory.world.why }),
         ...(work.length > 0 && { work })

@@ -297,6 +297,30 @@ describe('Notstopp der Inbox', () => {
   })
 })
 
+describe('Übersicht, solange der Grund der Inbox noch nicht feststeht', () => {
+  it('antwortet sofort mit dem bekannten Stand und meldet den Grund, sobald er da ist', async () => {
+    const bench = agentBench()
+    let ready = (): void => undefined
+    // Das Journal der Zustellung öffnet langsam: Bis dahin weiß die Inbox nicht, was sie anhält.
+    const opening = new Promise<void>((resolve) => (ready = resolve))
+    bench.chats.halt.mockImplementation(async () => {
+      await opening
+      return 'delivery-journal-unavailable'
+    })
+    bench.runtime.environmentOpened(ROOT)
+    let first: Awaited<ReturnType<Bench['overview']>>
+    void bench.overview().then((overview) => (first = overview))
+    await settle()
+    expect(first).toMatchObject({ id: 'assistant', status: 'waiting' })
+    expect(first).not.toHaveProperty('halted')
+    bench.changed.mockClear()
+    ready()
+    await settle()
+    expect(bench.changed).toHaveBeenCalledTimes(1)
+    expect(await bench.overview()).toMatchObject({ status: 'halted', halted: 'delivery-journal-unavailable' })
+  })
+})
+
 describe('Meldungen der Inbox', () => {
   it('hört der Agent je Inbox einmal, auch nach vielen Nachrichten, und nach dem Beenden nicht mehr', async () => {
     const bench = await opened()

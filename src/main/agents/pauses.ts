@@ -1,7 +1,8 @@
 /**
  * Was die Inbox dem Agenten anhält: die Pausen des Nutzers (AGENT-3) und, getrennt davon, ein Grund, den er nicht
  * gewählt hat (`AgentHalt`, AGENT-25). Beides hält gleich; der Grund steht dazu im Stand des Agenten und einmal im
- * Protokoll.
+ * Protokoll. Für die Anzeige gilt, was zuletzt bekannt war: Öffnet das Journal der Zustellung langsam, wartet die
+ * Übersicht nicht darauf (`halted`).
  */
 import type { PlannedEffect } from '../../shared/agents/world'
 import type { AbsolutePath } from '../../shared/brands'
@@ -21,18 +22,27 @@ export const isHalted = (chat: string, { kind }: PlannedEffect, paused: (chat: s
 
 export function createPauses({ chats, changed, log }: PauseParts, root: AbsolutePath, agentId: string) {
   let known: AgentHalt | undefined
+  /** Eine laufende Frage der Anzeige; solange sie offen ist, fragt keine zweite. */
+  let asking = false
   /** Der Grund neben den Pausen; ein neuer oder weggefallener ändert den Stand des Agenten. */
-  async function halt(): Promise<AgentHalt | undefined> {
+  async function halt(): Promise<void> {
     const now = await chats()?.halt(root)
-    if (now !== known) {
-      known = now
-      if (now) log.error('agents.halted', now)
-      changed()
-    }
-    return now
+    if (now === known) return
+    known = now
+    if (now) log.error('agents.halted', now)
+    changed()
   }
   return {
-    halt,
+    /** Der zuletzt bekannte Grund, sofort; er fragt daneben neu, und eine Änderung meldet `changed`. */
+    halted(): AgentHalt | undefined {
+      if (!asking) {
+        asking = true
+        halt()
+          .catch((error: unknown) => log.error('agents.halt', error))
+          .finally(() => (asking = false))
+      }
+      return known
+    },
     /** Welche Chats gerade ruhen; ohne Inbox alle. */
     async pauses(): Promise<(chat: string) => boolean> {
       await halt()

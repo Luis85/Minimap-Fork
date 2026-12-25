@@ -90,7 +90,7 @@ export function agentBench({
       const { paused, pausedChats } = state
       return (chat) => paused || pausedChats.includes(chat)
     }),
-    halt: async () => undefined,
+    halt: vi.fn<AgentChats['halt']>(async () => undefined),
     follow(listener: AgentPauseListener) {
       followers.add(listener)
       return { dispose: () => void followers.delete(listener) }
