@@ -17,16 +17,16 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | AGENT-2 | `src/main/agents/runtime.ts`, `src/main/ipc/plugins/inbox/agent-chats.ts`, `src/main/agent-inbox/delivery-controls.ts` | Improvement | `pr-369/befunde-agent-fenster`, mit AGENT-6, AGENT-N1 und REL-1 | nachgeprüft auf `a8a26082f`, Merge erst mit dem Urteil zu AGENT-1 |
 | AGENT-3 | `src/main/agents/runtime.ts`, `src/main/ipc/plugins/inbox/agent-chats.ts`, `src/main/agent-inbox/delivery-controls.ts` | Improvement | `pr-369/befunde-agent-pause` | in Arbeit |
 | Kit-Leser 1, 2, KIT-2 | `src/shared/pull-request-record.ts`, `src/shared/agent-profiles/read.ts`, `src/shared/environment-file/read.ts` | Improvement | `pr-369/befunde-kit-yaml` | noch einmal in Nachbesserung: langsame Form mit `%TAG`-Zeilen |
-| Kit-Leser 3 | `src/shared/workflows/file.ts`, `src/shared/workflows/bpmn/xml.ts` | Improvement | `pr-369/befunde-kit-xml` | dritte Runde in Arbeit: zweimal weitere langsame Formen gefunden |
+| Kit-Leser 3 | `src/shared/workflows/file.ts`, `src/shared/workflows/bpmn/xml.ts` | Improvement | `pr-369/befunde-kit-xml` | geliefert `7d74bc265`, in Nachprüfung |
 | KIT-1 | `src/shared/pull-request-record.ts`, `scripts/project-kit/pull-requests.ts` | Improvement | `pr-369/befunde-kit-akte` | in Arbeit |
 | REL-3 (P0) | `src/shared/agent-provider.ts`, `src/main/agents/thought.ts` (Eingabe des Turns), `src/main/adapters/studio-tool/host.ts` | Umbau | `pr-369/rel-3` | gemergt `56e81c72e`, in Nachprüfung |
 | REL-4 | `InboxConversation.vue`, `InboxComposer.vue` | Umbau | `pr-369/rel-4` | gemergt `94a3b0b9e`, in Nachprüfung |
 | AGENT-6 (P1 wegen E250) | siehe `agent-im-composer.md` | Improvement | `pr-369/befunde-agent-fenster` | nachgeprüft auf `a8a26082f`, Merge erst mit dem Urteil zu AGENT-1 |
 | REL-9 und REL-53, REL-10 (auch REL-24, 45, 54), REL-48 | Abgleich mit `main`, Typenpaket, Fassung 1.3 | Umbau | Abgleich mit `main` | #333 und #378 gemergt `a3f19d531`, in Nachprüfung; #351 folgt |
-| REL-26, REL-46 | Belege aus der CI: Lauf mit `::1`, Lauf `kern` samt Dauer | Umbau | Prüfstand #2 | offen, braucht den Lauf |
+| REL-26, REL-46 | Belege aus der CI: Lauf mit `::1`, Lauf `kern` samt Dauer | Umbau | Prüfstand #2 | erledigt: Lauf 51788858817 auf `f093c737e`; `loopback.platform.test.ts` 7 von 7, keiner übersprungen (die drei Fälle mit `::1` überspringen sich ohne IPv6 sichtbar); `kern` bereit nach 638 ms, Lauf 5666 ms |
 | REL-14 | `specs/baubericht.md` | Umbau | nicht gemeldet | offen |
 | TUEREN-1 (Rest von REL-29), dazu TUEREN-2 (P2) | `RemoteControl.vue`, `src/main/remote-control/shares.ts`, `identity.ts` | Rahmen | `pr-369/paket-rel-tueren` | offen |
-| STATIK-N1 (P0) | `.claude/skills/claim-pr/pr-record.mjs`, siehe `statik-und-factory.md` | Bau Umbau | `pr-369/geteilte-domaene-12` | in Arbeit |
+| STATIK-N1 (P0) | `.claude/skills/claim-pr/pr-record.mjs`, siehe `statik-und-factory.md` | Bau Umbau | `pr-369/geteilte-domaene-12` | geliefert `153188782`, in Nachprüfung |
 | FACTORY-1 bis 3 (P1), 4 bis 8 (P2) | `.claude/skills/factory/`, siehe `statik-und-factory.md` | Art-Director | `pr-369/factory-skill` | in Arbeit; Nachprüfung, wenn er den Commit des Neubaus nennt |
 | STATIK-1, Rest | `src/shared/agents/thought.ts`, `src/shared/agents/world.ts`, Exporte der Agenten-Dateien, `parseRecord` | Umbau (von Improvement übernommen) | `pr-369/befunde-agent-pause`, eigener Commit; `collect` erst nach REL-3 | erledigt, gemergt `e1c750d84`, `f093c737e`; neu ist STATIK-N1 |
 
@@ -34,8 +34,9 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 
 | Befund | Dateien | Sitzung | Branch | Stand |
 | --- | --- | --- | --- | --- |
-| TICKET-1, TICKET-2 | Ticket 07; Session-Baum, `use-session-tree-drag.ts` | Rahmen | Vorhaben #357 | TICKET-1 geliefert `68c54c1da`, in Nachprüfung; TICKET-2 mit dem CI-Lauf auf `cda558bca` |
-| TICKET-3, TICKET-4 | `scripts/quality/app-frame/`, `scripts/lib/app-frame.mjs`, `rahmen-liste.test.ts`, `importeure-der-rahmen-stores.test.ts` | Rahmen | Vorhaben #357 | geliefert `68c54c1da`, in Nachprüfung |
+| TICKET-1, TICKET-2 | Ticket 07; Session-Baum, `use-session-tree-drag.ts` | Rahmen | Vorhaben #357 | TICKET-1 weg, nachgeprüft auf `68c54c1da`; TICKET-2 mit dem CI-Lauf auf `cda558bca` |
+| TICKET-3, TICKET-4 | `scripts/quality/app-frame/`, `scripts/lib/app-frame.mjs`, `rahmen-liste.test.ts`, `importeure-der-rahmen-stores.test.ts` | Rahmen | Vorhaben #357 | TICKET-3 weg; **TICKET-4 teilweise offen (P1)**: neuer Import über eine neue Listendatei bleibt grün |
+| TICKET-5 bis 7 (P2) | `scripts/lib/app-frame.mjs`, siehe `ticket-urteile-rahmen-m1.md` | Rahmen | mit TICKET-4 | offen |
 | QUALITAET-1 | `scripts/quality/quality.mjs`, `scripts/lib/app-frame.mjs` | Rahmen | `pr-357/befunde-messung` | geliefert `6b9e96ab1`, in Nachprüfung |
 
 ## Offen: halten nichts auf (P2)

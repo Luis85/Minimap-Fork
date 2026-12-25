@@ -68,3 +68,25 @@ Im Original nachgelesen: Der Nutzer hat um 13:10 UTC im Leitstand beide Empfehlu
 
 - **Berichtigung zu TICKET-3:** Nachgezählt auf `68c54c1da` stehen **sieben** Fachdateien auch in Listen anderer Bereiche, nicht sechs. Es sind die sieben, die Ticket 17 nennt. Der Nutzer hat über „sechs“ entschieden; der Plan sagt das offen, die Art der Abweichung ist dieselbe.
 - Für 17/1, 17/3, 17/4, 20/1, 20/3 und 25/3 fehlt keine Entscheidung mehr. Ob der Code den neuen Wortlaut von 17/3 und 25/3 erfüllt, sagt erst die laufende Nachprüfung von TICKET-3 und TICKET-4; bis dahin keine Haken.
+
+## Nachprüfung TICKET-1, 3 und 4 auf `68c54c1da`, 25. Dezember 2026
+
+Je ein Prüfer und ein Gegenprüfer, Proben in Klonen.
+
+- **TICKET-1 (P1): weg.** Der neue Test führt vom echten Session-Baum über den echten Store `drag` bis zum Loslassen an der Randzone; Mutationen, die er übersieht, fangen Nachbartests. Der Live-Beleg nennt alle vier Wege mit eigenem Profil und Vergleich mit `main`; seit `c5a508a61` ist unter `src/` nichts geändert. Kriterium 07/3 ist belegt. Die zwei Züge auf den Composer hat Release auf `cda558bca` in der App gezogen; das gehört noch in den Kommentar (P2, Rahmen, zugesagt). Kriterium 07/4 (TICKET-2) bleibt offen.
+- **TICKET-3 (P1): weg.** Zwei Branches kürzen und löschen Listen verschiedener Bereiche: Merge ohne Konflikt, danach 89 von 89 Tests und der Rahmen-Schritt von fallow grün. Es bleiben die sieben Fachdateien aus Entscheidung 81.
+- **TICKET-4 (P1): teilweise offen.** Ein Tausch zwischen zwei bestehenden Listen ist jetzt rot. Ein neuer Import **über eine neue Listendatei** bleibt grün: `CanvasColorSwatches.vue` in `MainPages.vue`, dazu `imports/canvas.txt` mit `Zeilen: 1` und dem Eintrag ergibt 89 von 89 Tests und Exit 0 (357 von 357). Vor der Behebung war das rot („expected 370 to be 369“), es ist also ein Rückschritt gegen Kriterium 4 von Ticket 17 („scheitert, wenn ein Eintrag dazukommt“). Dasselbe gilt mit scharfer Sperre für `store-importers/` und damit für Ticket 25.
+
+  Entscheidung 81 deckt das nicht: Der Nutzer hat der genauen Zahl je Liste und dem Tausch *innerhalb* einer Liste zugestimmt; dass der Rahmen über eine neue Liste wachsen kann, stand nicht in der Frage. Der Wortlaut von 25/3 ist angenommen, sein Kopf („können nicht wachsen“) gilt weiter.
+
+  **Vorschlag:** die erlaubten Listennamen je Ordner in `scripts/lib/app-frame.mjs` festhalten und jede andere Datei als Fehler melden; ein Name ohne Datei bleibt erlaubt, damit TICKET-3 nicht zurückkommt. Gegenprobe für beide Ordner.
+
+**R-A21:** Zwei Zeilen `toBe(LINES)` sind samt Testfall entfernt, eine Zeile zur Sortierung ist bei gleicher Strenge geändert; 69 Fälle vorher, 89 nachher.
+
+Neu, alle P2:
+
+| Nr. | Stelle | Befund | Vorschlag |
+| --- | --- | --- | --- |
+| TICKET-5 | `scripts/lib/app-frame.mjs`, `judgeStoreImporters` | Eine gelöschte Liste unter `store-importers/` bleibt grün, obwohl ihre Importe noch da sind (bis zur Sperre aus Ticket 25) | mit den festen Namen melden, sonst die Grenze in Ticket 18 nennen |
+| TICKET-6 | ebenda, `readLists` | Ist die letzte Liste gelöscht, fehlt der Ordner in Git und die Prüfung stürzt mit `ENOENT` ab | fehlenden Ordner als leer lesen, mit Test |
+| TICKET-7 | ebenda, `parseList` | Eine zweite Zeile `Zeilen: <n>` zählt als Eintrag; der Rahmen-Schritt bleibt grün, nur der Regeltest ist rot, mit irreführender Meldung | als eigenen Fehler melden |
