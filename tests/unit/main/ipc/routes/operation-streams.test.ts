@@ -362,11 +362,8 @@ describe('Was der Strom des Tors sagt', () => {
   })
 
   it('wirft er, ist das letzte Element operation-failed, und die Kennung ist wieder frei', async () => {
-    // eslint-disable-next-line require-yield
-    async function* broken(): AsyncGenerator<StreamElement> {
-      throw new Error('kaputt')
-    }
-    const window = world({ stream: broken() }).open(1, U)
+    const broken = { next: () => Promise.reject(new Error('kaputt')) }
+    const window = world({ stream: { [Symbol.asyncIterator]: () => broken } }).open(1, U)
     const id = randomUUID()
     expect(await window.subscribe(id)).toEqual({ ok: true })
     await vi.waitFor(() => expect(window.elements()).toEqual([{ reason: 'operation-failed' }]))
