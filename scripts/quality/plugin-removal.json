@@ -270,6 +270,7 @@
       "src/renderer/src/agent-inbox/**",
       "src/renderer/src/components/agent-inbox/**",
       "src/renderer/src/composables/use-inbox-*.ts",
+      "src/renderer/src/composables/use-question-*.ts",
       "src/renderer/src/stores/inbox.ts",
       "src/renderer/src/stores/inbox-*.ts",
       "tests/unit/shared/plugins/inbox.test.ts",
