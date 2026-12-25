@@ -56,16 +56,19 @@ export function agentBench({
     activation: undefined as string | undefined,
     agents,
     busy: false,
+    /** Das Projekt hat inzwischen ein eigenes Profil mit der Kennung des Agenten. */
+    profile: false,
     /** `open` nennt wie die Inbox nur Nachrichten ohne Antwort; sonst alle, und nur das Journal schützt vor der zweiten. */
     hidesAnswered: false
   }
   const chats = {
-    rootOf: vi.fn(async () => ROOT),
+    rootOf: vi.fn(async () => (state.profile ? undefined : ROOT)),
     open: vi.fn(async (): Promise<AgentChatMessage[]> =>
       open.filter(({ id }) => !state.hidesAnswered || !replies.some(({ message }) => message === id))
     ),
-    reply: vi.fn(async (_root: string, agentId: string, reply: AgentChatReply) => {
+    reply: vi.fn(async (_root: string, agentId: string, { first, ...reply }: AgentChatReply) => {
       if (state.refuse) return { reason: state.refuse }
+      if (first && replies.some(({ message }) => message === reply.message)) return { ok: true as const }
       if (!replies.some(({ key }) => key === reply.key)) replies.push({ ...reply, agentId })
       return { ok: true as const }
     })

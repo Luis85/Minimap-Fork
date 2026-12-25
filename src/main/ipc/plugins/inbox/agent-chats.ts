@@ -21,7 +21,7 @@ import type { AgentChats } from '../../../ports/agent-chats'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 
 interface ChatSources {
-  coordinator: Pick<InboxCoordinator, 'writable' | 'resolve' | 'inspectCurrent' | 'publish'>
+  coordinator: Pick<InboxCoordinator, 'writable' | 'resolve' | 'inspectCurrent' | 'publish' | 'acknowledge'>
   files: Pick<EnvironmentFiles, 'kind' | 'makeFolder' | 'readText'>
 }
 
@@ -82,13 +82,14 @@ export function inboxAgentChats({ coordinator, files }: ChatSources): AgentChats
         return messages.filter(waits).map(({ id, body }) => ({ chat, id, text: body }))
       })
     },
-    async reply(root, agentId, { chat, message, key, text }) {
+    async reply(root, agentId, { chat, message, key, text, first }) {
       const state = await threadsOf(root)
-      const source = state?.inventory.threads
-        .find(({ id }) => id === chat)
-        ?.messages.find(({ id }: Message) => id === message)
+      const thread = state?.inventory.threads.find(({ id }) => id === chat)
+      const source = thread?.messages.find(({ id }: Message) => id === message)
       if (!state) return { reason: 'answer-unconfirmed' }
       if (!source) return { reason: 'chat-missing' }
+      const answers = ({ from, replyTo }: Message) => from === address(agentId) && replyTo === message
+      if (first && thread?.messages.some(answers)) return { ok: true }
       for (const [index, body] of partsOf(text).entries()) {
         const receipt = await coordinator.publish(
           root,
@@ -112,6 +113,10 @@ export function inboxAgentChats({ coordinator, files }: ChatSources): AgentChats
         if (!('reason' in receipt) || (index && receipt.reason === 'conflict')) continue
         return { reason: receipt.reason === 'archived' ? 'chat-archived' : 'answer-unconfirmed' }
       }
+      // Beantwortet: Ein Profil mit seiner Kennung, das später entsteht, startet auf diese Nachricht nicht mehr. Ging
+      // sie auch an andere, bleibt sie für deren Zustellung vorgemerkt.
+      const pending = source.to.length === 1 ? state.pending.find(({ id }) => id === message) : undefined
+      if (pending) await coordinator.acknowledge(root, pending)
       return { ok: true }
     }
   }

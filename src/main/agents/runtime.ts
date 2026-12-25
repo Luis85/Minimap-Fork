@@ -15,6 +15,10 @@
  *   (`think` in `tick.ts`). Je Chat-Ordner und Agent gibt es eine Instanz, auch wenn zwei Fenster ihn zeigen.
  * - **Umgebung geschlossen:** Ein laufender Gedanke geht zu Ende; neue Nachrichten liest der Agent erst wieder, wenn
  *   die Umgebung offen ist. Das Fenster im Tray ist offen (M11).
+ * - **Profil des Projekts:** Gehört die Adresse des Agenten inzwischen einem Profil des Projekts, ruht er ohne
+ *   Neustart: Er liest nichts und beginnt keine Wirkung. Ein laufender Gedanke geht zu Ende, seine Antwort bleibt im
+ *   Journal beschlossen. Fehlt das Profil wieder, holt der nächste Weckruf Zurückgehaltenes nach; hat das Profil die
+ *   Nachricht schon beantwortet, schreibt der Chat keine zweite Antwort (`AgentChatReply.first`).
  */
 import { readBehavior, type AgentDefinition, type BehaviorNode } from '../../shared/agents/model'
 import { agentStatus, type Hold } from '../../shared/agents/overview'
@@ -112,6 +116,8 @@ function createInstance(parts: AgentRuntimeParts, root: AbsolutePath, initial: A
   let broken = false
   /** Eine Nachricht fand im Journal keinen Platz und wartet im Chat (`record`, `freed`). */
   let refused = false
+  /** Beschlossene Wirkungen, die auf das Ende eines Projektprofils mit derselben Kennung warten. */
+  const rested: { chat: string; effect: PlannedEffect; receipt: Receipt | undefined }[] = []
   let brain = { connected: false, asked: -BRAIN_SHOWN_MS }
 
   async function askBrain(at: AbsolutePath): Promise<boolean> {
@@ -119,6 +125,9 @@ function createInstance(parts: AgentRuntimeParts, root: AbsolutePath, initial: A
     brain = { connected, asked: parts.now() }
     return connected
   }
+
+  /** Gehört die Adresse in den Chats noch diesem Agenten und keinem Profil des Projekts? */
+  const addressed = async () => (await parts.chats()?.rootOf(root, agent.id)) === root
 
   const active = () => agent.origin === 'shipped' || parts.activation(root, agent.id) === revisionOf(parts.files, agent)
 
@@ -202,10 +211,11 @@ function createInstance(parts: AgentRuntimeParts, root: AbsolutePath, initial: A
   async function reply(chat: string, effect: Extract<PlannedEffect, { kind: 'write-reply' }>, text?: string) {
     const { effectId, message } = effect
     const body = text ?? replyText(world, chat, effect)
+    const first = messageOf(chat, message)?.reply === undefined
     if (text === undefined && !(await begun(chat, effectId, { text: body }))) return
     const written = await parts
       .chats()
-      ?.reply(root, agent.id, { chat, message, key: `${agent.id}/${effectId}`, text: body })
+      ?.reply(root, agent.id, { chat, message, key: `${agent.id}/${effectId}`, text: body, ...(first && { first }) })
       .catch(() => undefined)
     const reason = !written ? 'answer-unconfirmed' : 'reason' in written ? written.reason : undefined
     await take({ type: 'effect-ended', chat, effectId, ...(reason && { reason }) })
@@ -249,15 +259,16 @@ function createInstance(parts: AgentRuntimeParts, root: AbsolutePath, initial: A
     })
   }
 
+  async function perform(chat: string, effect: PlannedEffect, receipt?: Receipt): Promise<void> {
+    if (!(await addressed())) rested.push({ chat, effect, receipt })
+    else if (effect.kind === 'api-read') await read(chat, effect)
+    else if (effect.kind === 'write-reply') await reply(chat, effect, receipt?.text)
+    else await think(chat, effect)
+  }
+
   /** Führt eine Wirkung aus, neben dem Takt: Er wartet nicht auf sie. */
   function run(chat: string, effect: PlannedEffect, receipt?: Receipt): void {
-    const work =
-      effect.kind === 'api-read'
-        ? read(chat, effect)
-        : effect.kind === 'write-reply'
-          ? reply(chat, effect, receipt?.text)
-          : think(chat, effect)
-    work.catch((error: unknown) => parts.log.error('agents.effect', error))
+    perform(chat, effect, receipt).catch((error: unknown) => parts.log.error('agents.effect', error))
   }
 
   /** Nach dem Nachspielen: Offenes nachholen, einen begonnenen Gedanken nie wiederholen. */
@@ -298,7 +309,8 @@ function createInstance(parts: AgentRuntimeParts, root: AbsolutePath, initial: A
     serially('wake', async () => {
       await start()
       const at = environment()
-      if (!at || hold()) return
+      if (!at || hold() || !(await addressed())) return
+      for (const { chat, effect, receipt } of rested.splice(0)) run(chat, effect, receipt)
       const open = (await parts.chats()?.open(root, agent.id)) ?? []
       for (const { chat, id, text } of open) {
         if (knowsMessage(world, chat, id)) continue
@@ -324,8 +336,11 @@ function createInstance(parts: AgentRuntimeParts, root: AbsolutePath, initial: A
         ...(world.why && { why: world.why })
       }
     },
+    /** Nur begonnene Gedanken: Ein zurückgehaltener (`rested`) läuft nicht. */
     thinking: () =>
-      Object.values(world.chats).filter(({ thoughts }) => thoughts.some(({ state }) => state === 'running')).length,
+      Object.values(world.chats).filter(({ thoughts, receipts }) =>
+        thoughts.some(({ state, effectId }) => state === 'running' && receipts[effectId]?.state === 'sent')
+      ).length,
     sessions: () => Object.values(world.chats).flatMap(({ session }) => (session ? [session.id] : [])),
     /** Die App endet: Laufende Gedanken brechen ab; ihr Ende steht nicht im Journal, beim Start gelten sie als unterbrochen. */
     dispose: () => stop.abort()
@@ -384,9 +399,10 @@ export function createAgentRuntime(parts: AgentRuntimeParts): AgentRuntime {
       }
     },
     messageReceived(root) {
-      const here = [...instances.values()].filter((instance) => instance.root === root)
+      const here = [...instances.values()].filter((instance) => instance.root === root && instance.environments.size)
       for (const instance of here) void instance.wake().catch(failed)
-      // Ohne Instanz schrieb die Inbox beim Öffnen vielleicht noch nicht selbst: jede offene Umgebung fragt neu.
+      // Ohne Instanz mit offener Umgebung schrieb die Inbox beim Öffnen vielleicht noch nicht selbst, oder ein Profil
+      // des Projekts hatte die Adresse: jede offene Umgebung fragt neu.
       if (here.length) return
       for (const environment of new Set(opened.map((entry) => entry.environment))) void wake(environment).catch(failed)
     },

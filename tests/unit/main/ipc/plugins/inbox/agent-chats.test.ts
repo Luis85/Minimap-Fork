@@ -130,6 +130,16 @@ describe('Chats des mitgelieferten Agenten', () => {
     expect(await chats().rootOf(root, SHIPPED_AGENT_ID)).toBeUndefined()
   })
 
+  it('schreibt keine zweite Antwort, wenn unter seiner Adresse schon ein Profil des Projekts antwortete', async () => {
+    const chat = await post()
+    const [message] = await chats().open(root, SHIPPED_AGENT_ID)
+    const reply = { chat, message: message!.id, text: 'Vom Profil' }
+    await chats().reply(root, SHIPPED_AGENT_ID, { ...reply, key: 'profil' })
+    const late = { ...reply, key: 'spät', text: 'Vom mitgelieferten' }
+    expect(await chats().reply(root, SHIPPED_AGENT_ID, { ...late, first: true })).toEqual({ ok: true })
+    expect(await documents(chat)).toHaveLength(2)
+  })
+
   const note = { kind: 'message', body: 'Nur zur Kenntnis', expectsResponse: false } as const
   const builder: AgentProfile = { ...shippedAgentProfile, id: 'builder', name: 'Builder' }
   const addProfile = async (id: string) => {
@@ -189,6 +199,16 @@ describe('Chats des mitgelieferten Agenten', () => {
     expect(await started()).toEqual({ profiles: [SHIPPED_AGENT_ID], ids: [] })
     await rm(join(root, '.minimap', 'agents', `${SHIPPED_AGENT_ID}.md`))
     expect(await chats().open(root, SHIPPED_AGENT_ID)).toEqual([])
+  })
+
+  it('überlässt einem später angelegten Profil mit seiner Kennung keine Nachricht, die er schon beantwortet hat', async () => {
+    const chat = await post()
+    const [message] = await chats().open(root, SHIPPED_AGENT_ID)
+    await chats().reply(root, SHIPPED_AGENT_ID, { chat, message: message!.id, key: 'k', text: 'Das Board.' })
+    await addProfile(SHIPPED_AGENT_ID)
+    expect(await started()).toEqual({ profiles: [SHIPPED_AGENT_ID], ids: [] })
+    await post({}, [shippedAgentProfile])
+    expect((await started()).ids).toEqual([SHIPPED_AGENT_ID])
   })
 
   it('holt eine schlichte Notiz nicht nach, die ein früherer Abgleich schon kannte', async () => {

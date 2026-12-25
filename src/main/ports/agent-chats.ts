@@ -19,6 +19,11 @@ export interface AgentChatReply {
   message: string
   key: string
   text: string
+  /**
+   * Der Agent hat auf diese Nachricht noch nichts geschrieben. Steht im Chat trotzdem schon eine Antwort unter seiner
+   * Adresse, ist sie von einem Profil des Projekts, das inzwischen da war: Dann bleibt es bei dieser einen (`ok`).
+   */
+  first?: true
 }
 
 export type AgentChatRefusal = 'chat-archived' | 'chat-missing' | 'answer-unconfirmed'
