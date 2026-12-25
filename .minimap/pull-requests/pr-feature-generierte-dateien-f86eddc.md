@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-feature-generierte-dateien-f86eddc"
 title: "Generierte Dateien: feste Orte, Aufräumen und eine Übersicht"
-stage: "in-development"
+stage: "in-review"
 claim:
   status: "claimed"
   since: "2026-12-25T20:54:47.352Z"
@@ -13,53 +13,53 @@ branch: "feature/generierte-dateien"
 base: "main"
 worktree: ".claude/worktrees/feature-generierte-dateien"
 created_at: "2026-12-25T20:54:47.352Z"
-updated_at: "2026-12-25T21:26:33.161Z"
+updated_at: "2026-12-25T21:30:28.921Z"
 github:
   number: 381
   url: "https://github.com/MichaelKayos/Minimap/pull/381"
   node_id: "PR_kwDOWAAyNc8AAAABaNVsrA"
   state: "open"
-  draft: true
+  draft: false
   author: "Luis85"
   assignees:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:in-development"
+    - "stage:in-review"
   milestone: null
-  head_sha: "af67d435c13186df39c76903cfb47ace178c2c65"
+  head_sha: "04596e5dff2e23b84d366ea061e9a9428b65469a"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
   mergeable: "mergeable"
-  merge_state: "clean"
+  merge_state: "unstable"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 10
+    passing: 2
     failing: 0
-    pending: 0
-    skipped: 38
+    pending: 1
+    skipped: 9
     failing_names: []
-  additions: 414
+  additions: 486
   deletions: 33
   changed_files: 31
-  commits: 2
+  commits: 3
   comments: 0
   closing_issues: []
   created_at: "2026-12-25T21:03:45Z"
-  updated_at: "2026-12-25T21:26:32Z"
+  updated_at: "2026-12-25T21:30:28Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-25T21:26:33.161Z"
+  synced_at: "2026-12-25T21:30:28.921Z"
 ---
 
 # Generierte Dateien: feste Orte, Aufräumen und eine Übersicht
 
-`pr-feature-generierte-dateien-f86eddc` · [#381](https://github.com/MichaelKayos/Minimap/pull/381) · Stufe: in-development
+`pr-feature-generierte-dateien-f86eddc` · [#381](https://github.com/MichaelKayos/Minimap/pull/381) · Stufe: in-review
 
 ## Worum es geht
 
@@ -116,7 +116,7 @@ nichts
 - [x] `node tests/e2e/run.mjs --affected` (betrifft die ganze erste Stufe, in der CI bestanden)
 - [x] `npm run quality:change`
 - [ ] `CI grün` auf dem letzten Commit
-- [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
+- [x] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet (`CI grün` steht noch aus)
 
 </details>
 
