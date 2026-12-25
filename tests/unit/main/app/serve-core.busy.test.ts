@@ -57,14 +57,16 @@ function core({ ready = true } = {}) {
 const flush = () => vi.advanceTimersByTimeAsync(0)
 const busy = (reason: CoreHeldReason) => JSON.stringify({ event: 'busy', reason })
 
-it.each([
+const reasons = [
   'session-running',
   'program-running',
   'work-running',
   'unsaved-changes',
   'not-checked',
   'window-open'
-] as const)('%s: Strg+C, ein Signal und minimap stop nennen den Grund, und er läuft weiter', async (reason) => {
+] as const satisfies CoreHeldReason[]
+
+it.each(reasons)('%s: Strg+C, ein Signal und minimap stop nennen den Grund, und er läuft weiter', async (reason) => {
   const { said, on, state, end, run } = core()
   state.held = undefined
   state.later = reason
@@ -78,6 +80,28 @@ it.each([
   expect(await run.stopAsked()).toEqual({ reason })
   await vi.advanceTimersByTimeAsync(60_000)
   expect(end).not.toHaveBeenCalled()
+})
+
+describe.each([
+  ['das Ende der Eingabe', (on: ReturnType<typeof core>['on']) => on.end()],
+  ['SIGHUP', (on: ReturnType<typeof core>['on']) => on.signal('hangup')]
+])('geschlossenes Terminal: %s', (_way, close) => {
+  it.each(reasons)(
+    '%s: Er sagt nichts, läuft weiter und endet von selbst, sobald ihn nichts mehr hält',
+    async (reason) => {
+      const { said, on, state, end } = core()
+      state.held = undefined
+      state.later = reason
+      await flush()
+      close(on)
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(end).not.toHaveBeenCalled()
+      state.later = undefined
+      await vi.advanceTimersByTimeAsync(1_000)
+      expect(end).toHaveBeenCalledOnce()
+      expect(said).toEqual([])
+    }
+  )
 })
 
 it('ein zweites Strg+C binnen fünf Sekunden beendet ihn trotzdem', async () => {
