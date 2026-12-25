@@ -212,7 +212,7 @@ flowchart LR
 | --- | --- | --- |
 | Wie kommt ein Aufrufer ohne interaktives Terminal (Container, CI) zu einem Token? | Nicht im ersten Inkrement; am Terminal erteilt `minimap token create` Token und Stufe (ADR 0059) | Nutzer |
 | Wann wird der Kern unter reinem Node gebaut? | Später, als zweiter Schritt (Nutzer, 24.12.2026); bis dahin sichern ihn die Regel zu `electron` (Ebene 2) und der Lauf `kern` (`tests/node-core/run.mjs`, agenten-zugriff/37): Der [Spike](../.scratch/architecture/research/spikes/kern-unter-node/README.md) zeigt, dass der Kern ohne Fenster unter Node läuft; zuerst Türen im Programm der App | Nutzer |
-| Läuft das Programm der App unter Linux ohne Anzeige? | Ja, lokal am gebauten Paket gemessen, mit `--ozone-platform=headless` (setzt die CLI) und nicht als root; der Paketjob der CI prüft es mit `scripts/package/serve-linux-package.mjs`, sein erster Lauf steht aus | agenten-zugriff/36 |
+| Läuft das Programm der App unter Linux ohne Anzeige? | Ja, gemessen am gebauten Paket in der CI und lokal, mit `--ozone-platform=headless` (setzt die CLI) und nicht als root; der Paketjob der CI prüft es mit `scripts/package/serve-linux-package.mjs` | agenten-zugriff/36 |
 | Sollen native Läufe, direkte PTYs und Shells das Beenden der App überdauern? | Erst mit dem Session-Kern entscheiden; ein Ja braucht einen Halterprozess | Nutzer |
 | Decken die Bedingungen der Hersteller `claude -p` und `codex app-server` in Minimap? | Vor einer Veröffentlichung klären | Nutzer |
 | Welche ADRs lösen 0024, 0030, 0034, 0019 und 0029 in den geänderten Punkten ab? | Nach der Prüfung des Plans je Entscheidung ein ADR; für den Kern ohne Fenster ergänzt ADR 0059 die ersten drei | Nutzer |

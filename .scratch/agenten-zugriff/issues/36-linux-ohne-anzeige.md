@@ -23,9 +23,18 @@ Der Spike lief nur unter Windows; die E2E-Läufe unter Linux starten sich heute 
 
 ## Answer
 
-**Ja, lokal am gebauten Paket gemessen: Der Kern läuft unter Linux ohne Anzeige und antwortet. Der Lauf in der CI steht noch aus; sein Link und sein Ergebnis fehlen hier noch.**
+**Ja: Der Kern läuft unter Linux ohne Anzeige aus dem gebauten Paket und antwortet, in der CI und lokal.**
 
-**Gemessen** am 2026-12-25 in einem Linux-Container (x64, Kernel 6.18, Electron 45.7.0) ohne `DISPLAY`, `WAYLAND_DISPLAY` und `xvfb-run`, als gewöhnlicher Nutzer, mit dem Paket aus `electron-builder --linux` (`dist/linux-unpacked`). Der Lauf ist derselbe Befehl wie in der CI, `node scripts/package/serve-linux-package.mjs`:
+**Lauf der CI:** [Electron E2E 51830089495](https://github.com/Luis85/Minimap-Fork/actions/runs/51830089495) vom 2026-12-25 auf `a167a07dc40ce7b85dc10a60644cf45852158f61`, Job „Linux / Paket“, Schritt „Starte den Kern ohne Anzeige“, grün in rund 2 s:
+
+```
+minimap serve: Kern bereit nach 1256 ms
+Aufruf des Kerns: …/dist/linux-unpacked/minimap serve --ozone-platform=headless
+minimap core status --json (Exitcode 0):
+{"apiVersion":"1.8","ok":true,"result":{"appVersion":"0.1.0","apiVersion":"1.8","window":"none","access":"see"}}
+```
+
+**Lokal gemessen** am 2026-12-25 in einem Linux-Container (x64, Kernel 6.18, Electron 45.7.0) ohne `DISPLAY`, `WAYLAND_DISPLAY` und `xvfb-run`, als gewöhnlicher Nutzer, mit dem Paket aus `electron-builder --linux` (`dist/linux-unpacked`). Der Lauf ist derselbe Befehl wie in der CI, `node scripts/package/serve-linux-package.mjs`:
 
 ```
 minimap serve: Kern bereit nach 1254 ms
@@ -46,9 +55,7 @@ Client-Token und Zugriff `see` legt das Skript vorab in ein frisches Profil, wei
 
 **Wo der Lauf steht:** als Schritt „Starte den Kern ohne Anzeige“ im Job „Paket“ von `electron-e2e-plattform.yml`, nur unter Linux, nach dem Bau und dem Starttest.
 
-**Vorschlag für den dauerhaften Ort:** dort lassen, also bei jedem Push auf einen bereiten Pull Request und nachts. Der Schritt braucht lokal 1,4 bis 1,7 s (sechs Läufe) und baut nichts selbst. Im Entwurf läuft der Paketjob nicht. Von Hand startet ihn `gh workflow run electron-e2e.yml --ref <Branch>`.
-
-**Noch ausstehend:** Link zum CI-Lauf mit Ergebnis und Laufzeit des Schritts auf dem Runner.
+**Vorschlag für den dauerhaften Ort:** dort lassen, also bei jedem Push auf einen bereiten Pull Request und nachts. Der Schritt braucht in der CI rund 2 s, lokal 1,4 bis 1,7 s (sechs Läufe), und baut nichts selbst. Im Entwurf läuft der Paketjob nicht. Von Hand startet ihn `gh workflow run electron-e2e.yml --ref <Branch>`.
 
 ## Comments
 
