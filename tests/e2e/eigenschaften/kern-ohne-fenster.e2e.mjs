@@ -320,6 +320,23 @@ test.describe('Eigenschaft › Kern ohne Fenster', () => {
         await expect.poll(profile.doorOpen, ready).toBe(false)
       })
 
+      test('Auch neben einem Rahmen, der nie fertig lädt, gehen ungespeicherte Änderungen nicht verloren', async () => {
+        const terminal = profile.serve()
+        await expect.poll(terminal.text, ready).toContain('Kern bereit')
+        await profile.openProject()
+        await profile.openFile()
+        await profile.typeInFile('Notiz!')
+        await profile.hangFrame()
+        await profile.closeWindow()
+        await expect.poll(profile.windowsShown).toBe(0)
+        expect(await profile.runInTerminal('stop')).toEqual({
+          text: expect.stringContaining('ungespeicherte Änderungen (unsaved-changes)'),
+          exitCode: 1
+        })
+        expect(await profile.fileText()).toBe('Notiz!')
+        expect(terminal.exitCode()).toBeUndefined()
+      })
+
       test('Ein Fenster im Tray ohne Arbeit hält nichts: stop beendet den Kern (E261)', async () => {
         const terminal = profile.serve()
         await expect.poll(terminal.text, ready).toContain('Kern bereit')

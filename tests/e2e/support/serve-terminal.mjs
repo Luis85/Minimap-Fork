@@ -181,6 +181,26 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
     await expect.poll(opened, { timeout: 15_000, intervals: [500] }).toBe('Notiz')
   }
 
+  /** Zeigt neben der offenen Datei eine HTML-Vorschau, die nie fertig lädt: Ihr Skript hängt. */
+  async function hangFrame() {
+    await writeFile(join(project, 'haengt.html'), '<p>Hängt</p><script>for (;;);</script>')
+    // Rahmen und Adresse wie in HtmlView.vue; ein eigenes Feld, damit die Datei in ihrem offen bleibt.
+    await inPage(`new Promise((done) => {
+      window.minimap.preview.onUpdate(({ slot, preview }) => {
+        if (slot !== 'p99' || !preview.frameUrl) return
+        const frame = Object.assign(document.createElement('iframe'), { src: preview.frameUrl })
+        frame.sandbox = 'allow-scripts allow-forms'
+        document.body.append(frame)
+        done()
+      })
+      void window.minimap.preview.show({ slot: 'p99', path: 'haengt.html' })
+    })`)
+    const loading = () =>
+      inCore(`const [{ webContents }] = windows()
+        return [webContents.isLoading(), webContents.isLoadingMainFrame()]`)
+    await expect.poll(loading).toEqual([true, false])
+  }
+
   /** Schließt das Fenster wie der Nutzer: Mit Tray (`serveProfile({ tray: true })`) liegt es danach darin. */
   const closeWindow = () => inCore('setTimeout(() => windows()[0].close(), 0)')
   const windowsShown = () => inCore('return windows().filter((window) => window.isVisible()).length')
@@ -298,6 +318,8 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
     windowsShown,
     openFile,
     typeInFile,
+    fileText: () => inPage(`${field}.value`),
+    hangFrame,
     setSession,
     inCore,
     inPage,

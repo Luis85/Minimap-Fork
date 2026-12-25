@@ -55,7 +55,7 @@ it('antwortet eine Seite nicht, bleibt es offen, statt als „nichts“ zu gelte
   expect(await asked).toBe('unknown')
 })
 
-it.each([{ destroyed: true }, { crashed: true }, { loading: true }])(
+it.each([{ destroyed: true }, { crashed: true }, { destroyed: true, loading: true }, { crashed: true, loading: true }])(
   'eine Seite ohne Oberfläche hat nichts zu verlieren: %o',
   async (state) => {
     const { page, ask } = setup()
@@ -65,6 +65,22 @@ it.each([{ destroyed: true }, { crashed: true }, { loading: true }])(
     expect(broken.contents.send).not.toHaveBeenCalled()
   }
 )
+
+it('eine offene Seite, deren Hauptrahmen lädt, kann nicht antworten: Es bleibt offen (KERN33-2)', async () => {
+  const { page, ask } = setup()
+  const loading = page()
+  loading.contents.loading = true
+  expect(await ask(page(false), loading)).toBe('unknown')
+  expect(await ask(page(true), loading)).toBe(true)
+  expect(loading.contents.send).not.toHaveBeenCalled()
+})
+
+it('lädt nur ein Unterrahmen, wird die Seite gefragt (KERN33-2)', async () => {
+  const { page, ask } = setup()
+  const beside = page(true)
+  beside.contents.frameLoading = true
+  expect(await ask(beside)).toBe(true)
+})
 
 it('nur die gefragte Seite antwortet', async () => {
   const { leave, page, ask } = setup()
