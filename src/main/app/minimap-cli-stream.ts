@@ -6,7 +6,9 @@
  * - **Strg+C** (und SIGTERM) bestellt ab: Die Verbindung schließt, der Kern meldet den Abonnenten ab, Exitcode 0. Liest
  *   gerade niemand (etwa ein Pager), hielte die angefangene Zeile den Prozess fest: Nach `LEAVE_WITHIN_MS` endet er
  *   trotzdem (STROM-1). Ein zweites Strg+C beendet das Programm wie jedes andere.
- * - **Liest niemand mehr** (`minimap … | head -1`): ebenso abbestellt, Exitcode 0.
+ * - **Geht der Leser** (`minimap … | head -1`), merkt das Programm es erst an der nächsten Zeile und bestellt dann ab,
+ *   Exitcode 0 (STROM-2). Schweigt der Strom, bleibt der Abonnent bis dahin oder bis Strg+C: Das Ende einer Pipe, in
+ *   die es nur schreibt, zeigt Node nicht von selbst.
  * - **Endet der Strom von selbst**, ist der Grund die letzte Ausgabe, mit seinem Exitcode wie bei einem Aufruf.
  */
 import type { Writable } from 'node:stream'
@@ -18,7 +20,7 @@ import type { AgentDoorStreams } from '../ports/agent-api-door'
 
 /** Wohin ein Strom schreibt, und was ihn abbestellt. */
 export interface StreamOutlet {
-  /** Schreibt sofort nach stdout und wartet, bis es hinaus ist; `false`, wenn niemand mehr liest. */
+  /** Schreibt sofort nach stdout und wartet, bis es hinaus ist; `false`, wenn der Leser gegangen ist. */
   write(text: string): Promise<boolean>
   signals: Pick<NodeJS.EventEmitter, 'on' | 'off'>
   /** Der Nutzer geht: Was noch nicht hinaus ist, hält das Programm nur noch kurz auf. */

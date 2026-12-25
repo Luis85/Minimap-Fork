@@ -1,5 +1,5 @@
 /**
- * Die CLI `minimap` als echter Prozess an einer echten Tür (agenten-zugriff/38, STROM-1): der gebündelte
+ * Die CLI `minimap` als echter Prozess an einer echten Tür (agenten-zugriff/38, STROM-1, STROM-2): der gebündelte
  * Einstieg aus `scripts/package/`, nur mit `demo.follow` und `demo.echo` im Katalog. Strg+C beendet einen Strom auch
  * dann, wenn niemand seine Ausgabe liest; was der Leser noch abholt, kommt ganz an.
  */
@@ -130,6 +130,19 @@ describe('minimap als Prozess mit einem Strom', { timeout: 30_000 }, () => {
     interrupt()
     expect(await exited).toEqual({ code: 0, signal: null })
     expect(parsedLines(read().toString())).toEqual(Array.from({ length: 51 }, (_, seq) => seq))
+  })
+
+  it('geht der Leser, merkt es das Programm an der nächsten Zeile, bestellt ab und endet mit 0 (STROM-2)', async () => {
+    const { door, source } = follower()
+    const { child, exited } = await cli(door, ['demo', 'follow', '--json'])
+    await once(child.stdout, 'data')
+    child.stdout.destroy()
+    // Solange der Strom schweigt, weiß es niemand: Der Abonnent bleibt.
+    await later(200)
+    expect(source.subscribers()).toBe(1)
+    source.add(1)
+    expect(await exited).toEqual({ code: 0, signal: null })
+    await vi.waitFor(() => expect(source.subscribers()).toBe(0))
   })
 })
 

@@ -56,7 +56,7 @@ Ein Strom schickt erst den Stand, dann jede Änderung, bis er endet. Es gibt ihn
 3. **Was das Tor übernimmt**: Es meldet sich an, liest den Stand und lässt Änderungen weg, die er schon enthält. Kommt der Leser nicht nach (1 MiB ungelesen), ersetzt es den Rückstand durch einen neuen Stand mit `missed: true`. Es beendet den Strom mit einem Grund, sobald Token, Erteilung, Erweiterung oder der Schalter `mcpServerMinimap` enden.
 4. **Nur beim Abonnieren geprüft** werden das Ziel, „Seite mitsenden“ und die Eingabe des Nutzers. Hängt der Inhalt davon ab, prüft ihn die Quelle selbst.
 
-An der lokalen Tür läuft er als Aufruf mit `id`, `{ cancel: <id> }` bestellt ihn ab. Die CLI gibt je Element eine Zeile aus; Strg+C beendet sie mit Exitcode 0. MCP bietet Ströme nicht als Werkzeug an, und das Verhalten eines Minimap-Agenten kann sie nicht mit `read` lesen.
+An der lokalen Tür läuft er als Aufruf mit `id`, `{ cancel: <id> }` bestellt ihn ab. Die CLI gibt je Element eine Zeile aus; Strg+C beendet sie mit Exitcode 0, auch wenn niemand die Ausgabe liest. Geht der Leser (`| head -1`), endet sie erst an der nächsten Zeile; bis dahin bleibt der Strom abonniert. MCP bietet Ströme nicht als Werkzeug an, und das Verhalten eines Minimap-Agenten kann sie nicht mit `read` lesen.
 
 ## Ohne Fenster
 
