@@ -550,7 +550,7 @@ _Avoid_: Endpunkt (das ist der MCP-Endpunkt über HTTP), Socket (allein)
 _English_: local door
 
 **Kern ohne Fenster**:
-Minimap, mit `minimap serve` im Terminal gestartet: dasselbe Programm und derselbe Hauptprozess, ohne offenes Fenster, erreichbar über die **lokale Tür**. Je Profil läuft höchstens ein Kern; startet der Nutzer die App dazu, öffnet er das Fenster. Er läuft im Vordergrund bis Strg+C oder `minimap stop`. `minimap autopilot` ist ein eigener Prozess ohne Tür. ADR 0059.
+Minimap, mit `minimap serve` im Terminal gestartet: dasselbe Programm und derselbe Hauptprozess, ohne offenes Fenster, erreichbar über die **lokale Tür**. Je Profil läuft höchstens ein Kern; startet der Nutzer die App dazu, öffnet er das Fenster. Er läuft im Vordergrund, bis `minimap stop` oder Strg+C ihn beendet oder das Terminal zugeht; läuft eine Session oder ist ein Fenster offen, beendet ihn erst ein zweites Strg+C binnen fünf Sekunden. `minimap autopilot` ist ein eigener Prozess ohne Tür. ADR 0059.
 _Avoid_: Daemon, Dienst, Server, Headless-Modus
 _English_: windowless core
 

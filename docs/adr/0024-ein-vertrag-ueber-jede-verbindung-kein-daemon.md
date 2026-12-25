@@ -136,4 +136,4 @@ Der Abschnitt „Auth“ schloss TCP im ausgelieferten Build aus („Kein TCP im
 [`0059-kern-ohne-fenster-mit-lokaler-tuer`](0059-kern-ohne-fenster-mit-lokaler-tuer.md) (agenten-zugriff/31) ergänzt den Nachtrag vom 20. Dezember. „Kein Daemon“ gilt weiter: Der Kern bleibt im Hauptprozess und startet nie von selbst.
 
 - **Wann sie offen ist.** Auch, solange ein Kern ohne Fenster aus `minimap serve` läuft. „Startet die App nie“ gilt für jeden anderen Befehl, der die Tür benutzt.
-- **Was sie spricht.** Neben dem Katalog eigene Rahmen für `minimap stop` und die Befehle unter `minimap token`. Sie gehen nicht durch das Tor.
+- **Was sie spricht.** Neben Aufruf und `list` hat die Tür eigene Rahmen für `minimap stop`, für die Befehle unter `minimap token` und für die Rückfrage zur Stufe im Terminal von `minimap serve` (agenten-zugriff/46). Diese Rahmen gehen nicht durch das Tor.
