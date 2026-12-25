@@ -67,12 +67,13 @@ export interface AgentChats {
    * Schreibt die Antwort in den Chat, oder sagt, warum er sie nicht annahm. Steht dort unter der Adresse des Agenten
    * schon eine, die nicht von ihm ist, bleibt es bei dieser einen (`ok`): Ein Profil des Projekts war inzwischen da.
    * Das zeigt immer der Chat, auch wenn der Agent nach einem Absturz nur weiß, dass er zu schreiben begann.
+   * `unavailable`: Ein Commit kam dazwischen; vielleicht steht sie schon im Chat. Dieselbe Antwort bald erneut schicken.
    */
   reply(
     root: AbsolutePath,
     agentId: string,
     reply: AgentChatReply
-  ): Promise<{ ok: true } | { reason: AgentChatRefusal }>
+  ): Promise<{ ok: true } | { reason: AgentChatRefusal } | AgentChatsUnsure>
   /**
    * Welche Chats der Nutzer gerade anhält: mit der Pause der Inbox alle, sonst die einzeln pausierten. Ist der Stand
    * nicht lesbar, gelten alle als pausiert, wie bei der Zustellung der Inbox.

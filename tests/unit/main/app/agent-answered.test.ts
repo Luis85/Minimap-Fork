@@ -190,7 +190,7 @@ describe('Eine Adresse, zwei Schreiber', () => {
     const { publish: real } = coordinator
     let parts = 0
     coordinator.publish = async (...given) => (++parts > 1 ? { reason: 'unavailable' } : real(...given))
-    expect(await chats.reply(root, SHIPPED_AGENT_ID, reply)).toEqual({ reason: 'answer-unconfirmed' })
+    expect(await chats.reply(root, SHIPPED_AGENT_ID, reply)).toEqual({ reason: 'unavailable' })
     coordinator.publish = real
     expect(await answers()).toHaveLength(1)
     expect(await chats.reply(root, SHIPPED_AGENT_ID, reply)).toEqual({ ok: true })

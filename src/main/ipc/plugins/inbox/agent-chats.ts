@@ -14,6 +14,8 @@
  * - **Pause:** Pausen und Notstopp kommen aus der Zustellung der Inbox (`read`, `observe`); der Agent hält sich daran,
  *   auch an eine Pause unter seiner Kennung, obwohl ihm die Oberfläche keine anbietet. Ein Notstopp gilt sofort; bis
  *   seine Pause gespeichert ist, hält die Sperre im Speicher (`stopping`).
+ * - **Gerade nicht (AGENT-31):** Ein Commit während des Schreibens (`.git/index.lock`, ein neuer HEAD), ein anderer
+ *   Schreiber oder eine gesperrte Datei ist kein Ende: `unavailable` heißt, dieselbe Antwort noch einmal zu schicken.
  * - **Ganz:** Was nicht in eine Datei der Inbox passt, geht in mehreren Nachrichten in den Chat (`partsOf`).
  */
 import type { InboxMessage } from '../../../../shared/agent-inbox/model'
@@ -41,6 +43,11 @@ const always = async () => true
 /** Unter welchem Schlüssel Teil `index` einer Antwort steht; der erste unter dem der Antwort. */
 const partKey = (key: string, index: number) => (index ? `${key}/${index + 1}` : key)
 const unavailable = { reason: 'unavailable' } as const
+const unconfirmed = { reason: 'answer-unconfirmed' } as const
+
+/** Gründe, die von selbst vergehen; `unauthorized` und `changed`: Der Stand von Git wechselte mitten im Schreiben. */
+const PASSING: readonly string[] = ['unavailable', 'busy', 'unauthorized', 'changed', 'locked']
+const refusalOf = (reason: string) => (PASSING.includes(reason) ? unavailable : unconfirmed)
 
 /** So viele Bytes trägt eine Nachricht höchstens; der Rest der 64 KiB einer Datei der Inbox ist für ihren Kopf. */
 const PART_BYTES = 60_000
@@ -69,40 +76,44 @@ function partsOf(text: string): string[] {
 export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): AgentChats {
   async function threadsOf(root: AbsolutePath) {
     const resolved = await coordinator.resolve(root)
-    if ('reason' in resolved) return undefined
+    if ('reason' in resolved) return refusalOf(resolved.reason)
     const current = await coordinator.inspectCurrent(resolved.value)
-    return 'reason' in current ? undefined : { inbox: resolved.value, id: resolved.value.id, ...current.value }
+    // `conflict`: Der Commit endete zwischen den beiden Fragen.
+    if ('reason' in current) return current.reason === 'conflict' ? unavailable : refusalOf(current.reason)
+    return { inbox: resolved.value, id: resolved.value.id, ...current.value }
   }
 
   /**
    * Steht unter der Adresse schon eine Antwort, die nicht vom Agenten ist? Hat er mit dieser Antwort im Chat selbst
-   * schon begonnen, schreibt er sie zu Ende. `undefined`: gerade nicht festzustellen.
+   * schon begonnen, schreibt er sie zu Ende.
    */
   async function answeredByOther(
     inbox: Parameters<typeof coordinator.published>[0],
     agentId: string,
     { key, earlier = [] }: { key: string; earlier: readonly string[] | undefined },
     answers: readonly string[]
-  ): Promise<boolean | undefined> {
+  ): Promise<boolean | ReturnType<typeof refusalOf>> {
     if (!answers.length) return false
     const own = async (keys: readonly string[]) => {
       const all = keys.flatMap((one) => answers.map((_, index) => partKey(one, index)))
       return coordinator.published(inbox, address(agentId), all)
     }
     const [current, before] = [await own([key]), await own(earlier)]
-    if ('reason' in current || 'reason' in before) return undefined
+    if ('reason' in current) return refusalOf(current.reason)
+    if ('reason' in before) return refusalOf(before.reason)
     return !answers.some((id) => current.value.has(id)) && !answers.every((id) => before.value.has(id))
   }
 
-  /** Steht eine der Nachrichten `ids` im Chat unter genau diesem Schlüssel des Agenten? */
+  /** Steht eine der Nachrichten `ids` im Chat unter genau diesem Schlüssel des Agenten? Ein Grund heißt nein. */
   async function isThere(
     inbox: Parameters<typeof coordinator.published>[0],
     agentId: string,
     key: string,
     ids: readonly string[]
-  ): Promise<boolean> {
+  ): Promise<{ reason?: string }> {
     const own = await coordinator.published(inbox, address(agentId), [key])
-    return 'value' in own && ids.some((id) => own.value.has(id))
+    if ('reason' in own) return own
+    return ids.some((id) => own.value.has(id)) ? {} : { reason: 'conflict' }
   }
 
   /** Schreibt die Antwort in Teilen in den Chat, in dem `answers` schon stehen; das Ergebnis sagt, warum es nicht ging. */
@@ -112,7 +123,7 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
     inbox: Parameters<typeof coordinator.published>[0],
     { chat, message, key, text, correlationId }: AgentChatReply & Pick<Message, 'correlationId'>,
     answers: readonly string[]
-  ): Promise<{ reason: 'chat-archived' | 'answer-unconfirmed' } | undefined> {
+  ): Promise<{ reason: 'chat-archived' } | ReturnType<typeof refusalOf> | undefined> {
     for (const [index, body] of partsOf(text).entries()) {
       const receipt = await coordinator.publish(
         root,
@@ -134,8 +145,9 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
       if (!('reason' in receipt)) continue
       // Nach einem Absturz kennt der Agent eine sehr lange Antwort nur gekürzt: Ein Teil, der schon im Chat steht,
       // bleibt, wie er ist. Der erste sagt, ob sie überhaupt hinausging; ihn belegt nur der Chat.
-      if (receipt.reason === 'conflict' && (index || (await isThere(inbox, agentId, key, answers)))) continue
-      return { reason: receipt.reason === 'archived' ? 'chat-archived' : 'answer-unconfirmed' }
+      const { reason } =
+        receipt.reason === 'conflict' ? (index ? {} : await isThere(inbox, agentId, key, answers)) : receipt
+      if (reason) return reason === 'archived' ? { reason: 'chat-archived' } : refusalOf(reason)
     }
     return undefined
   }
@@ -151,7 +163,7 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
     },
     async open(root, agentId) {
       const state = await threadsOf(root)
-      if (!state) return unavailable
+      if ('reason' in state) return unavailable
       const verified = new Set(state.pending.flatMap(({ id, origin }) => (origin === 'verified' ? [id] : [])))
       const actor = address(agentId)
       const open: AgentChatMessage[] = state.inventory.threads.flatMap(({ id: chat, messages }) => {
@@ -172,14 +184,14 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
     async reply(root, agentId, reply) {
       const { chat, message, key, earlier } = reply
       const state = await threadsOf(root)
-      const thread = state?.inventory.threads.find(({ id }) => id === chat)
+      if ('reason' in state) return state
+      const thread = state.inventory.threads.find(({ id }) => id === chat)
       const source = thread?.messages.find(({ id }: Message) => id === message)
-      if (!state) return { reason: 'answer-unconfirmed' }
       if (!source) return { reason: 'chat-missing' }
       const answers = thread?.messages.filter(({ from, replyTo }) => from === address(agentId) && replyTo === message)
       const ids = (answers ?? []).map(({ id }) => id)
       const other = await answeredByOther(state.inbox, agentId, { key, earlier }, ids)
-      if (other === undefined) return { reason: 'answer-unconfirmed' }
+      if (typeof other === 'object') return other
       if (other) return { ok: true }
       const refused = await send(root, agentId, state.inbox, { ...reply, correlationId: source.correlationId }, ids)
       if (refused) return refused

@@ -33,19 +33,16 @@
  * - **Gerade nicht festzustellen (AGENT-N2):** Während eines Commits (`.git/index.lock`) ist nicht zu sagen, wem die
  *   Adresse gehört oder was offen ist. Der Agent wartet wie bei einem Profil, fragt aber von selbst bald erneut
  *   (`retry.ts`). Laufendes bleibt sichtbar und lässt sich stoppen; mit dem letzten Fenster endet auch das Fragen.
+ * - **Antwort gerade nicht zuzustellen (AGENT-31):** Beginnt der Commit erst, während die Antwort in den Chat geht, bleibt
+ *   sie begonnen und wartet; die Laufzeit schickt sie mit demselben Schlüssel und Text bald und nach einem Neustart
+ *   erneut (`deliver.ts`). Eine Pause oder der Notstopp hält sie nicht auf, zu stoppen gibt es dabei nichts.
  * - **Journal gerade nicht zu schreiben (AGENT-11):** Was schon geschah, wartet im Speicher auf den nächsten Versuch
  *   (`memory.ts`), auch ohne offenes Fenster; bis dahin nennt der Status den Ausfall, und nichts Neues beginnt.
  */
 import { readBehavior, type AgentDefinition, type BehaviorNode } from '../../shared/agents/model'
 import { agentStatus, agentWork, type Hold } from '../../shared/agents/overview'
 import { tick } from '../../shared/agents/tick'
-import {
-  knowsMessage,
-  type AgentInput,
-  type JournalEntry,
-  type PlannedEffect,
-  type Receipt
-} from '../../shared/agents/world'
+import { knowsMessage, type AgentInput, type JournalEntry, type PlannedEffect } from '../../shared/agents/world'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { AgentOverview, AgentThoughtRef } from '../../shared/contract/minimap-agents'
 import { createSerially } from '../../shared/util/serially'
@@ -54,11 +51,11 @@ import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Logger } from '../ports/logger'
 import type { MinimapAgents } from '../ports/minimap-agents'
+import { deliver } from './deliver'
 import { createHalts } from './halts'
 import { openAgentJournal } from './journal'
 import { createMemory } from './memory'
 import { createPauses, isHalted } from './pauses'
-import { replyText } from './reply-text'
 import { createRetry, type Retry } from './retry'
 import { think, type ThoughtSession } from './think'
 import type { AgentThoughts } from './thought'
@@ -100,8 +97,10 @@ type Instance = ReturnType<typeof createInstance>
 interface Due {
   chat: string
   effect: PlannedEffect
-  /** Ihr Stand nach einem Neustart: Eine begonnene Antwort hat dort ihren Text. */
-  receipt?: Receipt | undefined
+  /** Der Text einer schon begonnenen Antwort: Sie geht mit demselben noch einmal hinaus. */
+  text?: string | undefined
+  /** Diese Antwort nahm der Chat gerade nicht an; die Laufzeit fragt von selbst erneut. */
+  again?: boolean
   /** Die Session eines Gedankens, dessen Beginn eine Pause zurücknahm. */
   session?: ThoughtSession
 }
@@ -151,9 +150,11 @@ function createInstance(
 
   const wakeUp = (): void => void wake().catch((error: unknown) => parts.log.error('agents.runtime', error))
   const retry = createRetry(wakeUp)
+  /** Zählt für sich: Dass die Chats lesbar sind, sagt noch nicht, dass sie eine Antwort annehmen. */
+  const replies = createRetry(wakeUp)
   /** Fragt bald erneut, solange ein Fenster offen ist. */
-  function unsure(): void {
-    if (environments.size && !stop.signal.aborted) retry.later()
+  function unsure(which = retry): void {
+    if (environments.size && !stop.signal.aborted) which.later()
   }
   /** Gehört die Adresse in den Chats noch diesem Agenten und keinem Profil des Projekts? Auch „unklar“ heißt nein. */
   async function addressed(): Promise<boolean> {
@@ -224,21 +225,25 @@ function createInstance(
     await take({ type: 'effect-ended', chat, effectId: effect.effectId, ...result })
   }
 
-  /** `text`: Die Antwort war schon begonnen und geht mit demselben Text noch einmal hinaus. */
-  async function reply(chat: string, effect: Extract<PlannedEffect, { kind: 'write-reply' }>, text?: string) {
-    const { effectId, message } = effect
-    const body = text ?? replyText(memory.world.chats[chat], effect)
-    const keyOf = (id: string) => `${agent.id}/${id}`
-    const earlier = Object.entries(memory.world.chats[chat]?.receipts ?? {}).flatMap(([id, { effect: one, state }]) =>
-      one.kind === 'write-reply' && one.message === message && id !== effectId && state !== 'planned' ? [keyOf(id)] : []
-    )
-    if (text === undefined && !(await begun(chat, effectId, { text: body }))) return
-    const written = await parts
-      .chats()
-      ?.reply(root, agent.id, { chat, message, key: keyOf(effectId), text: body, earlier })
-      .catch(() => undefined)
-    const reason = !written ? 'answer-unconfirmed' : 'reason' in written ? written.reason : undefined
-    await take({ type: 'effect-ended', chat, effectId, ...(reason && { reason }) })
+  /** Legt eine Wirkung bis zum nächsten Weckruf zurück; eine nicht angenommene Antwort weckt selbst. */
+  function rest(due: Due): void {
+    rested.push(due)
+    changed()
+    if (due.again) unsure(replies)
+  }
+
+  async function reply(due: Due, effect: Extract<PlannedEffect, { kind: 'write-reply' }>): Promise<void> {
+    const { chat } = due
+    const { effectId } = effect
+    const delivering = {
+      ...{ chats: parts.chats(), root, agentId: agent.id, chat, known: memory.world.chats[chat] },
+      begun: (text: string) => begun(chat, effectId, { text })
+    }
+    const end = await deliver(delivering, effect, due.text)
+    if (!end) return
+    if ('waits' in end) return rest({ ...due, text: end.waits, again: true })
+    replies.reset()
+    await take({ type: 'effect-ended', chat, effectId, ...end })
   }
 
   /** Ein Ergebnis gibt es nur, wenn eine Pause dazwischenkam: die Session, mit der es weitergeht. */
@@ -267,18 +272,16 @@ function createInstance(
   }
 
   async function perform(due: Due): Promise<void> {
-    const { chat, effect, receipt } = due
+    const { chat, effect } = due
     let waits: boolean
     let seen: number
     do {
       seen = news
       waits = !(await addressed()) || isHalted(chat, effect, await pauses())
     } while (seen !== news)
-    if (waits) {
-      rested.push(due)
-      changed()
-    } else if (effect.kind === 'api-read') await read(chat, effect)
-    else if (effect.kind === 'write-reply') await reply(chat, effect, receipt?.text)
+    if (waits) rest(due)
+    else if (effect.kind === 'api-read') await read(chat, effect)
+    else if (effect.kind === 'write-reply') await reply(due, effect)
     else {
       const session = await halts.during(chat, effect.message, (signal) => startThought(due, effect, signal))
       if (session) await perform({ ...due, session })
@@ -294,11 +297,11 @@ function createInstance(
   function recover(): void {
     for (const [chat, { receipts }] of Object.entries(memory.world.chats)) {
       for (const [effectId, receipt] of Object.entries(receipts)) {
-        const { effect, state } = receipt
+        const { effect, state, text } = receipt
         if (state !== 'planned' && state !== 'sent') continue
         if (state === 'sent' && effect.kind === 'start-thought')
           void take({ type: 'thought-ended', chat, effectId, fault: 'interrupted' })
-        else run({ chat, effect, receipt })
+        else run({ chat, effect, text })
       }
     }
   }
@@ -322,7 +325,8 @@ function createInstance(
     serially('wake', async () => {
       await start()
       const at = environment()
-      if (!at || hold() || !memory.opened() || !(await addressed())) return
+      if (!at || hold() || !memory.opened()) return
+      if (!(await addressed())) return rested.some(({ again }) => again) ? unsure(replies) : undefined
       const paused = await pauses()
       news++
       for (const one of rested.splice(0)) {
@@ -351,6 +355,7 @@ function createInstance(
     /** Es gibt ein neues Ereignis: Alles, was von selbst erneut fragt, beginnt von vorn. */
     fresh(): void {
       retry.reset()
+      replies.reset()
       memory.nudge()
     },
     /** Ein Fenster schließt; mit dem letzten endet das erneute Fragen. */
@@ -358,6 +363,7 @@ function createInstance(
       environments.delete(environment)
       if (environments.size) return
       retry.stop()
+      replies.stop()
       memory.idle()
     },
     /** Bricht den Gedanken zu dieser Nachricht ab; er endet mit `canceled`, danach ist die nächste dran. */
@@ -393,6 +399,7 @@ function createInstance(
     dispose() {
       stop.abort()
       retry.stop()
+      replies.stop()
     }
   }
 }

@@ -50,7 +50,7 @@ export function agentBench({
   const state = {
     brain: true,
     view: 'Board' as string | undefined,
-    refuse: undefined as 'chat-archived' | undefined,
+    refuse: undefined as 'chat-archived' | 'unavailable' | undefined,
     chats: true,
     journalName: 'j1' as string | undefined,
     activation: undefined as string | undefined,
