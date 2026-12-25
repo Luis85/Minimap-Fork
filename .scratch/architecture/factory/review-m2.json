@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T19:23:07Z",
+  "updated": "2026-12-25T19:24:34Z",
   "state": "arbeitet",
   "doing": "prüft die Behebungen zum mitgelieferten Agenten",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
@@ -561,6 +561,10 @@
     {
       "commit": "a167a07dc40ce7b85dc10a60644cf45852158f61",
       "results": "CI-Lauf 51830089495 (Linux, von Hand) grün, mit E2E und Paketjob; Start ohne Anzeige belegt"
+    },
+    {
+      "commit": "404fecac961d5c8bd41243501a097513dc30ac7d",
+      "results": "Regeltests 1299, Typprüfungen, quality:static, health und change grün; Unit-Tests 2055 grün, 1 rot (ssh-keygen fehlt hier); E2E Kern und Sessions ohne Fenster: 28 grün, 0 rot, ohne weiteren Anbieter (M2-19)"
     }
   ]
 }
