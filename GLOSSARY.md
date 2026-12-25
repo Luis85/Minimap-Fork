@@ -314,7 +314,7 @@ _Avoid_: Platzhalter (das ist die Schreibweise `{{…}}`, nicht die Variable), M
 _English_: template variable
 
 **Autopilot**:
-Startet bei einem Ereignis und arbeitet ohne Rückfrage je Schritt. Ein Projekt hat mehrere nebeneinander: den *Ticket-Autopiloten* und jeden Workflow, dessen neueste veröffentlichte Fassung einen anderen Auslöser als „von Hand“ hat. Name, Schritte und Auslöser stehen im Workflow im Repo; ob er an ist und was er darf, gilt lokal je Rechner in seiner Aktivierung. Eine neue Fassung oder andere Rechte setzen ihn aus, bis ein Mensch zustimmt. Zustände: wartet, läuft, braucht dich, ausgesetzt, aus. Plan in `.scratch/workflows/specs/autopiloten.md`.
+Startet bei einem Ereignis und arbeitet ohne Rückfrage je Schritt. Ein Projekt hat mehrere nebeneinander: den *Ticket-Autopiloten* und jeden Workflow, dessen neueste veröffentlichte Fassung einen anderen Auslöser als „von Hand“ hat. Name, Schritte und Auslöser stehen im Workflow im Repo; ob er an ist und was er darf, gilt lokal je Rechner in seiner Aktivierung. Eine neue Fassung oder andere Rechte setzen ihn aus, bis ein Mensch zustimmt. Zustände: wartet, läuft, braucht dich, angehalten (für eine *Fastlane*), ausgesetzt, aus. Plan in `.scratch/workflows/specs/autopiloten.md`.
 _Avoid_: Automatik, Bot, Trigger (das ist nur sein Auslöser)
 _English_: Autopilot
 
@@ -374,7 +374,7 @@ _Avoid_: Eilig, Express, Priorität (das ist die Reihenfolge im Feature Backlog)
 _English_: Fastlane
 
 **Stapel**:
-Was bei den Autopiloten eines Rechners auf seinen Start wartet, in der Reihenfolge, in der es dran ist: *Fastlane* (die ältere zuerst), Priorität (Label `P0` bis `P3`), Alter. Er steht in den Aktivierungen und übersteht einen Neustart. Wie viele Pull Requests der Rechner daraus zugleich beansprucht, begrenzt „Pull Requests zugleich“.
+Die Pull Requests, die ein Rechner beansprucht, an denen seine Autopiloten arbeiten oder die auf ihren Start warten, dazu Features mit *Fastlane*. Wartendes steht in der Reihenfolge, in der es dran ist: *Fastlane* (die ältere zuerst), Priorität (Label `P0` bis `P3`), Alter. Es steht in den Aktivierungen und übersteht einen Neustart. Wie viele Pull Requests der Rechner daraus zugleich beansprucht, begrenzt „Pull Requests zugleich“.
 _Avoid_: Queue, Backlog
 _English_: Stack
 

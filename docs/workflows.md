@@ -211,8 +211,8 @@ Ab dem ersten Schritt gehört der Ordner zum Lauf: Was seine Session dort liegen
 - **Anspruch:** Wenn sonst alles den Start erlaubt, legt Minimap auf GitHub die Referenz `refs/minimap/claims/pr-<Nummer>` an, mit Kennung und Name des Rechners und dem Zeitpunkt. GitHub legt sie nur einmal an, auch wenn alle Rechner dasselbe Konto nutzen. Von selbst schreibt Minimap sonst nichts auf GitHub; das Label `fastlane` setzt und entfernt es nur auf einen Klick.
 - **Fremder Anspruch:** Das Ereignis wartet, ohne spätere aufzuhalten oder einen Platz unter „Gleichzeitig“ zu belegen; nach dem Merge verfällt es. Eine Markierung, die sich nicht lesen lässt, zählt als fremd. Kein Rechner übernimmt sie von selbst.
 - **Kein Anspruch zu bekommen**, etwa offline, abgemeldet, an der Anfragegrenze oder ohne Schreibrecht: Nichts startet, und die Zeile des Autopiloten nennt den Grund (`claim` der Aktivierung). Der nächste Versuch kommt nach dem nächsten Lesen von GitHub.
-- **Freigeben:** Die Übersicht des Pull Requests nennt den Rechner und seit wann. „Freigeben“ löscht nach einer Rückfrage genau diesen Anspruch, auch einen fremden. Ein laufender Lauf arbeitet weiter.
-- **Name:** derselbe wie in den Kosten. Den eigenen Anspruch erkennt Minimap an der Kennung, darum bleibt er nach einem neuen Namen der eigene.
+- **Freigeben:** Die Übersicht des Pull Requests und der Stapel der Ansicht „Autopiloten“ nennen den Rechner und seit wann. „Freigeben“ löscht nach einer Rückfrage genau diesen Anspruch, auch einen fremden. Ein laufender Lauf arbeitet weiter. Einen eigenen kann auch dieser Rechner wieder nehmen, wenn für den Pull Request noch etwas wartet.
+- **Name:** derselbe wie in den Kosten, zu ändern dort oder am Stapel. Schon gesetzte Ansprüche behalten auf GitHub den alten. Den eigenen Anspruch erkennt Minimap an der Kennung, darum bleibt er nach einem neuen Namen der eigene.
 - **Aufräumen:** Höchstens einmal am Tag, solange ein Autopilot auf Pull Requests hört, löscht Minimap eigene Ansprüche auf Pull Requests, die über 30 Tage geschlossen sind.
 - **Von Hand** gestartete, wiederholte und abgezweigte Läufe brauchen keinen Anspruch.
 
@@ -225,6 +225,16 @@ Ab dem ersten Schritt gehört der Ordner zum Lauf: Was seine Session dort liegen
 - **Mehrere Umgebungen:** Ein Platz ist vergeben, sobald ein Autopilot danach greift, und wieder frei, wenn der Anspruch scheitert. Einen freien Platz bekommt der Vorderste, der in einer der Umgebungen wartet. Bevor jede einmal gelesen ist, nimmt Minimap nichts Neues.
 
 - **Zwei Fastlanes** ordnet nur das Alter, nicht die Priorität.
+
+**Der Stapel in der Ansicht „Autopiloten“** (workflows/90) steht unter den Autopiloten, solange einer auf Pull Requests hört oder es Einträge gibt. Er zeigt alle offenen Ordner des Rechners:
+
+- **Je Pull Request eine Zeile** mit Zustand („braucht dich“, „läuft“, „angehalten“, „wartet“), Autopilot und Schalter „Fastlane“, dazu Features mit Fastlane. Arbeitet mehreres daran, zählt der erste dieser Zustände. Zuerst steht die Fastlane, dann Begonnenes, dann Wartendes in seiner Reihenfolge, zuletzt Beanspruchtes, an dem nichts läuft; es „wartet“ und nennt den letzten Lauf.
+- **Auf anderen Rechnern** stehen fremde Ansprüche mit Rechner und Zeitpunkt.
+- **Zeilen anderer Ordner** nennen ihn und sind nur zu lesen. Freigeben und Fastlane gehen im Fenster ihres Ordners. Titel zeigt nur der eigene Ordner, denn das regelmäßige Lesen holt keine.
+- **Fastlane** setzt oder entfernt das Label auch an einem Pull Request ohne Datensatz im Projekt; danach liest Minimap GitHub sofort neu.
+- **„Angehalten“** heißt ein Lauf, den Minimap für eine Fastlane anhält, hier wie bei den Autopiloten, in Laufliste, Laufmonitor und bei den Tickets, mit „bis PR 352 fertig ist“. Von Hand pausiert heißt weiter „Pausiert“.
+
+Woher es kommt: Die Arbeit liefert der Kern (`workflow-runs.stack`, `src/main/workflows/fastlane/works.ts`), Ansprüche und Label die Erweiterung Pull Requests (`pull-requests.claims`); die Oberfläche fügt beides zusammen (`src/renderer/src/pull-requests/stack.ts`). Ohne die Erweiterung fehlt der Abschnitt.
 
 **Fastlane** (`src/main/workflows/fastlane/`, workflows/88): Arbeitet ein Autopilot an einem Pull Request mit dem Label `fastlane`, ruhen die Läufe aller übrigen Autopiloten des Rechners, in jeder offenen Umgebung, und nur an diesem Pull Request startet noch etwas, auch seine Review. Ein Autopilot, der auf ein Ticket oder die `spec.md` eines als Fastlane markierten Features auslöst, zählt ebenso; eines aus einem Ereignis wie `ticket.moved` erkennt Minimap nicht. Was angehalten wird und was nicht, steht unter [Anhalten durch Minimap](#anhalten-durch-minimap).
 
