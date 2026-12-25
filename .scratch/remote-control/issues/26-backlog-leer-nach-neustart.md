@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 26: Das Backlog auf dem Handy ist leer, obwohl Pull Requests offen sind
@@ -25,14 +25,15 @@ Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 7, 8
 
 ## Abnahmekriterien
 
-- [ ] Ändert sich nur die Gerätenummer, bleiben Projekt und Arbeitskopien dieselben; ein neu angelegter oder umgezogener Ordner bleibt unklar.
+- [x] Ändert sich nur die Gerätenummer, bleiben Projekt und Arbeitskopien dieselben; ein neu angelegter oder umgezogener Ordner bleibt unklar.
   - Prüfung: critical · Unit-Test der Regel und des Bestands · studio
-- [ ] Nach einem Abgleich fehlt in der Liste, was GitHub nicht mehr als offen nennt; ein danach angelegter Pull Request bleibt stehen.
+- [x] Nach einem Abgleich fehlt in der Liste, was GitHub nicht mehr als offen nennt; ein danach angelegter Pull Request bleibt stehen.
   - Prüfung: standard · Unit-Test · studio
-- [ ] „Keine Pull Requests“ steht nur da, wenn jedes gezeigte Projekt schon abgeglichen wurde.
+- [x] „Keine Pull Requests“ steht nur da, wenn jedes gezeigte Projekt schon abgeglichen wurde.
   - Prüfung: standard · Komponententest · studio
 
 ## Comments
 
+- Belegt an `4ac24e609`: `binding.test.ts`, `work-context-relink.test.ts`, `pull-request-view.test.ts`, `Pulls.test.ts`; CI-Lauf 51750131827 grün („Entwurf grün“). Lesend gegen die echten Daten: genau die 25 offenen Pull Requests.
 - Entstand unter der neuen Nummer schon ein zweites Projekt für weitere Worktrees, bleiben beide bestehen; zusammengeführt wird nichts von selbst.
 - Dieselbe Schwäche hat die Bindung der Inbox (`dev:ino` in `inbox-host.ts`): siehe [agent-inbox/49](../../agent-inbox/issues/49-bindung-nach-neuem-git-ordner-gesperrt.md).

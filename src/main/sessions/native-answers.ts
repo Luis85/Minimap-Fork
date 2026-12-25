@@ -9,6 +9,7 @@ type Pending = Extract<NativeSnapshot, { phase: 'active' }>['pending'][number]
 
 interface AnswerContext {
   current(): NativeSnapshot
+  refresh(snapshot: NativeSnapshot): void
   approvalAllowed(state: NativeSnapshot): boolean
   claimFolder(): Promise<NativeReply<Disposable>>
   before(run: string, action: string, proposal: Pending['change']): Promise<void>
@@ -21,7 +22,15 @@ interface AnswerContext {
  * Pro Gespräch nur eine Antwort je Anfrage. Nach jedem Warten zählt der aktuelle Lauf. Hier liegt auch die Erlaubnis
  * „Für diese Session erlauben“ (G15): nur im Speicher, bis die Session schließt, über neue Läufe hinweg.
  */
-export function nativeAnswers({ current, approvalAllowed, claimFolder, before, provider, unasked }: AnswerContext) {
+export function nativeAnswers({
+  current,
+  refresh,
+  approvalAllowed,
+  claimFolder,
+  before,
+  provider,
+  unasked
+}: AnswerContext) {
   const answering = new Set<string>()
   // Anfragen, die Minimap mit „Für diese Session erlauben“ beantwortet hat, und schon einmal selbst beantwortete.
   const forSession = new Set<string>()
@@ -109,22 +118,27 @@ export function nativeAnswers({ current, approvalAllowed, claimFolder, before, p
     }
   }
 
-  /** „Alles erlauben“ gilt sofort, auch für offene Anfragen; „Wieder fragen“ nimmt jede Erlaubnis zurück. */
-  function allowAll(on: boolean) {
-    if (on === allowsAll(grants)) return
+  /**
+   * „Alles erlauben“ gilt sofort, auch für offene Anfragen; „Wieder fragen“ nimmt jede Erlaubnis zurück. Rechte und
+   * Ordner prüft jede Freigabe selbst. Offene Ansichten lesen danach den neuen Stand.
+   */
+  function allowAll(on: boolean): NativeReply<true> {
+    if (current().phase === 'ended') return { reason: 'connection-lost' }
+    if (on === allowsAll(grants)) return { value: true }
     grants = on ? [{ kind: 'all' }] : []
-    if (!on) return
+    refresh(current())
+    if (!on) return { value: true }
     // Auch, was Minimap schon einmal selbst geprüft und dem Nutzer überlassen hat; `answering` verhindert Doppeltes.
     followed.clear()
     follow(current())
+    return { value: true }
   }
 
   return {
-    answer,
-    allowAll,
+    /** Was der Chat nach außen gibt. */
+    actions: { answer, allowAll, grants: () => grants },
     settle,
     follow,
-    grants: () => grants,
     reset() {
       answering.clear()
       followed.clear()
