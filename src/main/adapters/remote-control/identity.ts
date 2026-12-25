@@ -83,15 +83,17 @@ const device = v.strictObject({
 const saved = v.pipe(v.string(), v.parseJson(), v.union([legacy, v.array(device)]))
 type Device = v.InferOutput<typeof device>
 
+type Withdrawal = RemoteUnsaved['reason']
+
 /**
  * Was je Datei im Speicher gilt, für alle Freigaben derselben Datei: Ein Entzug über die alte wirkt so auch in der
- * neuen, die gerade liest. `unsaved` ist der Bestand, dessen Entzug noch nicht gespeichert ist. Er überlebt das Aus-
- * und Einschalten der Freigabe, das die Datei neu liest: Ein entferntes Gerät käme sonst zurück, wenn das Schreiben
- * scheiterte.
+ * neuen, die gerade liest. `unsaved` ist der Bestand, dessen Entzug noch nicht gespeichert ist, mit dem Grund, den die
+ * Freigabe dafür nennt. Er überlebt das Aus- und Einschalten der Freigabe, das die Datei neu liest: Ein entferntes
+ * Gerät käme sonst zurück, wenn das Schreiben scheiterte.
  */
 interface Stock {
   phones: Device[]
-  unsaved?: Device[] | undefined
+  unsaved?: { phones: Device[]; reason: Withdrawal } | undefined
   listeners: Set<() => void>
 }
 const stocks = new Map<string, Stock>()
@@ -135,20 +137,21 @@ export async function pairing(folder: string, id: string, log?: RemoteLog) {
     stock.phones = next
     for (const listener of [...stock.listeners]) listener()
   }
-  function withdraw(next: Device[]) {
-    stock.unsaved = next
-    apply(next)
+  function withdraw(phones: Device[], reason: Withdrawal) {
+    // Ein entferntes Gerät bleibt genannt, auch wenn danach nur noch ein Recht wegfällt.
+    stock.unsaved = { phones, reason: stock.unsaved?.reason === 'removal-unsaved' ? 'removal-unsaved' : reason }
+    apply(phones)
   }
   /**
    * Speichert der Reihe nach. Was dazukommt, gilt erst, wenn es in der Datei steht. `withdraws`: Die Änderung nimmt nur
-   * weg; sie gilt sofort und auch dann, wenn das Schreiben scheitert.
+   * weg, und so heißt sie ungespeichert; sie gilt sofort und auch dann, wenn das Schreiben scheitert.
    */
-  function update(edit: (phones: Device[]) => Device[], withdraws = false) {
-    if (withdraws) withdraw(edit(active()))
+  function update(edit: (phones: Device[]) => Device[], withdraws?: Withdrawal) {
+    if (withdraws) withdraw(edit(active()), withdraws)
     return inOrder(file, async () => {
       const next = edit(active())
       // Noch einmal: Vorher kann ein Gerät dazugekommen sein, das beim Aufruf noch gespeichert wurde.
-      if (withdraws) withdraw(next)
+      if (withdraws) withdraw(next, withdraws)
       const mark = stock.unsaved
       await save(file, next)
       if (stock.unsaved === mark) stock.unsaved = undefined
@@ -157,24 +160,26 @@ export async function pairing(folder: string, id: string, log?: RemoteLog) {
     })
   }
   /** Ein Entzug gilt auch ungespeichert; der Schreibfehler steht im Protokoll, der Aufrufer bekommt den Grund. */
-  async function revoke(edit: (phones: Device[]) => Device[], reason: RemoteUnsaved['reason']) {
+  async function revoke(edit: (phones: Device[]) => Device[], reason: Withdrawal) {
     try {
-      await update(edit, true)
+      await update(edit, reason)
     } catch (error) {
       notes.unsaved(error)
       return { reason }
     }
   }
+  /** Schreibt den Bestand, wie er gilt; scheitert es, steht der Fehler im Protokoll und `stock.unsaved` bleibt. */
+  const rewrite = () => update((items) => items).catch((error: unknown) => notes.unsaved(error))
   // Erst nach allem, was für diese Datei noch schreibt: Vorher stünde ein entferntes Gerät noch darin.
   const behind = await inOrder(file, async () => {
     const read = await load(file)
     // Koppeln setzt nie eine längere Frist: Ein späterer Ablauf steht nur von Hand in der Datei (E169).
     const latest = Date.now() + LIFETIME_MS
     // Erst nach dem Lesen: Währenddessen kann ein Entzug dazugekommen sein.
-    apply(stock.unsaved ?? read.map((phone) => ({ ...phone, until: Math.min(phone.until, latest) })))
+    apply(stock.unsaved?.phones ?? read.map((phone) => ({ ...phone, until: Math.min(phone.until, latest) })))
     return !!stock.unsaved || read.some((phone) => phone.until > latest)
   })
-  if (behind) await update((items) => items).catch((error: unknown) => notes.unsaved(error))
+  if (behind) await rewrite()
   if (!active().length) invitation.open()
   return {
     scope: digest(id),
@@ -232,6 +237,10 @@ export async function pairing(folder: string, id: string, log?: RemoteLog) {
     async forget(): Promise<RemoteUnsaved | undefined> {
       invitation.end('forgotten')
       return revoke(() => [], 'removal-unsaved')
+    },
+    unsaved: () => stock.unsaved?.reason,
+    async save() {
+      if (stock.unsaved) await rewrite()
     }
   }
 }

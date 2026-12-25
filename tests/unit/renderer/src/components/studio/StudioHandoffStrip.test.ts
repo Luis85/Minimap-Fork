@@ -1,7 +1,8 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
-import { studioHandoffs } from '@src/shared/contract/studio-handoffs'
-import { emptyHandoffs, type HandoffRecord } from '@src/shared/studio/handoff'
+import { sessions as sessionsContract } from '@src/shared/contract/sessions'
+import { studioHandoffs, type HandoffResult } from '@src/shared/contract/studio-handoffs'
+import { emptyHandoffs, type HandoffRecord, type HandoffState } from '@src/shared/studio/handoff'
 import { emptyStudio } from '@src/shared/studio/model'
 import StudioHandoffPreview from '@src/renderer/src/components/studio/StudioHandoffPreview.vue'
 import StudioHandoffStrip from '@src/renderer/src/components/studio/StudioHandoffStrip.vue'
@@ -98,5 +99,91 @@ describe('Zeile zum letzten Auftrag (design-studio/17, REL-40)', () => {
     await flushPromises()
     expect(store.strip?.id).toBe('ho-01m9k10000000000bb')
     expect(alert().exists()).toBe(false)
+  })
+})
+
+describe('Der Grund gilt nur für den Zustand, in dem er entstand (sessions/94, STUDIO-1)', () => {
+  const id = 'ho-01m9k10000000000aa'
+
+  /** Der Auftrag in `state`; `now` schickt einen neuen Stand wie der Hauptprozess, `click` antwortet erst auf `answer`. */
+  async function crossing(state: HandoffState) {
+    const view = await strip()
+    view.store.follow()
+    await flushPromises()
+    let revision = 1
+    const now = async (next: HandoffState) => {
+      revision += 1
+      view.api.emit('studioHandoffs.snapshot', {
+        ...emptyHandoffs(revision),
+        handoffs: [{ ...held(id, first), state: next }]
+      })
+      await flushPromises()
+    }
+    await now(state)
+    const click = async (action: 'hold' | 'deliver' | 'discard') => {
+      let resolve: (result: HandoffResult) => void = () => undefined
+      const pending = new Promise<HandoffResult>((done) => (resolve = done))
+      view.api.answer(studioHandoffs[action], () => pending)
+      await view.wrapper.get(`[data-handoff-action="${action}"]`).trigger('click')
+      return async (result: HandoffResult) => {
+        resolve(result)
+        await flushPromises()
+      }
+    }
+    const word = () => view.wrapper.get('[data-handoff-state]').text()
+    return { ...view, now, click, word }
+  }
+
+  it('„Zurückhalten“ fällt ins Senden, der Stand kommt vor der Antwort: „Gesendet“ ohne Grund', async () => {
+    const { now, click, word, alert } = await crossing('waiting')
+    const answer = await click('hold')
+    await now('sent')
+    await answer({ reason: 'gone' })
+    expect(word()).toBe('Gesendet')
+    expect(alert().exists()).toBe(false)
+  })
+
+  it('„Zurückhalten“ fällt ins Senden, die Antwort kommt vor dem Stand: „Gesendet“ ohne Grund', async () => {
+    const { now, click, word, alert } = await crossing('waiting')
+    const answer = await click('hold')
+    await answer({ reason: 'gone' })
+    expect(alert().text()).toBe('Nicht mehr da')
+    await now('sent')
+    expect(word()).toBe('Gesendet')
+    expect(alert().exists()).toBe(false)
+  })
+
+  it('geht der Auftrag schon beim Fortsetzen hinaus, steht an „Gesendet“ kein Grund', async () => {
+    const { api, now, word, alert, wrapper } = await crossing('waiting')
+    useSessionsStore().sessions = [session({ id: 'kunde', location: 'nowhere', status: 'ended' })]
+    await flushPromises()
+    api.answer(sessionsContract.resume, async () => {
+      await now('sent')
+      return { outcome: 'resumed' }
+    })
+    api.answer(studioHandoffs.deliver, () => ({ reason: 'gone' }))
+    await wrapper.get('[data-handoff-action="resume"]').trigger('click')
+    await flushPromises()
+    expect(api.studioHandoffs.deliver).toHaveBeenCalledTimes(1)
+    expect(word()).toBe('Gesendet')
+    expect(alert().exists()).toBe(false)
+  })
+
+  it('ein echter Grund bei „Senden“ bleibt über einen neuen Stand im selben Zustand stehen', async () => {
+    const { now, click, word, alert } = await crossing('held')
+    const answer = await click('deliver')
+    await answer({ reason: 'queued' })
+    await now('held')
+    expect(word()).toBe('Zurückgehalten')
+    expect(alert().text()).toBe('Es wartet schon ein Auftrag')
+  })
+
+  it('„Nicht gespeichert“ bleibt, auch wenn der Auftrag durch das Scheitern zurückgehalten ist', async () => {
+    const { now, click, word, alert } = await crossing('waiting')
+    const answer = await click('hold')
+    await now('held')
+    await answer({ reason: 'failed' })
+    expect(word()).toBe('Zurückgehalten')
+    expect(alert().text()).toBe('Nicht gespeichert')
   })
 })

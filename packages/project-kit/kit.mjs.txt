@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 49ad957de928444658335603a34f338bd10800ae0a953b4f16d4a5d7205f2ecd
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 98ad45a896c9bfa21bd2fcd6ed6451fcb6400c73320215ea25a768573aa0e164
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -12260,11 +12260,7 @@ function planGaps(plan) {
 	];
 }
 function requirementGaps(row) {
-	if (row.dropped) return row.tickets.map((where) => ({
-		kind: "gestrichen",
-		where,
-		subject: row.id
-	}));
+	if (row.dropped) return [];
 	const gaps = [];
 	if (!row.sourced) gaps.push({
 		kind: "quelle",
@@ -12288,19 +12284,27 @@ function evidenceGaps({ file, criteria, status }) {
 		subject: c.text
 	}));
 }
-/** Nennungen mit Kennungen, die der Plan nicht kennt: ein Bereich ist eine Lücke, auch mit vielen unbekannten. */
-const unknownMentions = ({ mentions }, known) => [...new Set(mentions.filter(({ ids }) => ids.some((id) => !known.has(id))).map(({ subject }) => subject))];
-function ticketGaps(ticket, known) {
+/** Nennungen mit einer Kennung, auf die `matches` zutrifft: ein Bereich zählt einmal, auch mit vielen solchen. */
+const mentionsWith = ({ mentions }, matches) => [...new Set(mentions.filter(({ ids }) => ids.some(matches)).map(({ subject }) => subject))];
+function ticketGaps(ticket, known, dropped) {
 	const { file: where, requirements, unreadRanges } = ticket;
-	const gaps = [...unknownMentions(ticket, known).map((subject) => ({
-		kind: "unbekannt",
-		where,
-		subject
-	})), ...unreadRanges.map((subject) => ({
-		kind: "bereich",
-		where,
-		subject
-	}))];
+	const gaps = [
+		...mentionsWith(ticket, (id) => dropped.has(id)).map((subject) => ({
+			kind: "gestrichen",
+			where,
+			subject
+		})),
+		...mentionsWith(ticket, (id) => !known.has(id)).map((subject) => ({
+			kind: "unbekannt",
+			where,
+			subject
+		})),
+		...unreadRanges.map((subject) => ({
+			kind: "bereich",
+			where,
+			subject
+		}))
+	];
 	if (known.size && !requirements.length && !unreadRanges.length) gaps.push({
 		kind: "ohneBezug",
 		where
@@ -12342,6 +12346,7 @@ function trace(plan, planFile, tickets) {
 	const active = rows.filter(({ dropped }) => !dropped);
 	const criteria = own.flatMap((ticket) => ticket.criteria);
 	const known = new Set(rows.map(({ id }) => id));
+	const dropped = new Set(rows.filter((row) => row.dropped).map(({ id }) => id));
 	return {
 		title: plan.title,
 		requirements: rows,
@@ -12360,21 +12365,23 @@ function trace(plan, planFile, tickets) {
 		gaps: [
 			...planGaps(plan),
 			...rows.flatMap(requirementGaps),
-			...own.flatMap((ticket) => ticketGaps(ticket, known)),
+			...own.flatMap((ticket) => ticketGaps(ticket, known, dropped)),
 			...plan.gates.flatMap(gateGaps)
 		]
 	};
 }
 
+/** Eine einzelne Kennung; sonst ist `subject` ein Bereich, wie er im Ticket steht, und trifft vielleicht nur zum Teil zu. */
+const isSingleId = (subject) => /^A\d+$/u.test(subject);
 /** Je Art einer Lücke, was dem Ort fehlt. */
 const words = {
 	abschnitt: ({ subject }) => `${subject} ${subject === "Anforderungen" ? "fehlen" : "fehlt"}`,
 	doppelt: () => "kommt mehrfach vor",
-	gestrichen: ({ subject }) => `nennt die gestrichene ${subject}`,
+	gestrichen: ({ subject }) => isSingleId(subject) ? `nennt die gestrichene ${subject}` : `nennt im Bereich ${subject} gestrichene Kennungen`,
 	quelle: () => "hat keine Quelle",
 	rang: () => "hat keinen Rang (muss, soll, kann)",
 	ticket: () => "hat kein Ticket",
-	unbekannt: ({ subject }) => /^A\d+$/u.test(subject) ? `nennt ${subject}, die der Plan nicht kennt` : `nennt im Bereich ${subject} Kennungen, die der Plan nicht kennt`,
+	unbekannt: ({ subject }) => isSingleId(subject) ? `nennt ${subject}, die der Plan nicht kennt` : `nennt im Bereich ${subject} Kennungen, die der Plan nicht kennt`,
 	bereich: ({ subject }) => `nennt den Bereich ${subject}, der sich nicht aufzählen lässt (zu groß oder rückwärts)`,
 	ohneBezug: () => "nennt keine Anforderung",
 	kriterien: () => "hat keine Abnahmekriterien",
@@ -17412,13 +17419,42 @@ const tasks = /* @__PURE__ */ new Map([
 	["subProcess", "subprocess"],
 	["callActivity", "call"]
 ]);
-function parseDocument(text) {
-	if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(text) || text.includes("\0") || text.length > 1e6) return void 0;
-	let failed = false;
-	const document = new import_lib.DOMParser({ errorHandler: () => {
-		failed = true;
-	} }).parseFromString(text, "application/xml");
-	return failed ? void 0 : document;
+const markup = /<!--[^]*?-->|<!\[CDATA\[[^]*?\]\]>|<\?(?!>)[^]*?\?>|<\/([^\p{Cc} "'<>/=]+)[ \t\n]*>|<(?![!?])([^\p{Cc} "'<>/=]+)(?:[ \t\n]+[^\p{Cc} "'<>/=]+[ \t\n]*=[ \t\n]*(?:"[^"<]*"|'[^'<]*'))*[ \t\n]*(\/?)>|[^<&]+|&#?\w+;|([^])/gu;
+const htmlText = /^(?:script|textarea)$/i;
+const foreign = (name, names, depth, top) => names > 256 || depth > 5e3 || top > 1e3 || htmlText.test(name ?? "");
+/**
+* Lehnt in einem Durchgang ab, woran der Parser quadratisch hängt. `undefined`: kein wohlgeformtes XML.
+* `null`: vielleicht wohlgeformt, aber sicher kein Workflow, denn der kennt gut 20 Elementnamen, hat eine
+* Wurzel und kein `script`; tiefer als 5.000 Ebenen reicht dem Leser der Stapel nicht.
+*/
+function screen(text) {
+	const open = [];
+	const names = /* @__PURE__ */ new Set();
+	let top = 0;
+	for (const [, end, name, closed, stray] of text.matchAll(markup)) {
+		if (stray || end && open.pop() !== end) return void 0;
+		if (name) names.add(name);
+		if (name && !closed) open.push(name);
+		top += Number(!open.length);
+		if (foreign(name, names.size, open.length, top)) return null;
+	}
+	return !open.length || void 0;
+}
+/** Liest das XML; `undefined` und `null` wie bei `screen`. Schon die erste Warnung des Parsers bricht ab. */
+function parseDocument(source) {
+	if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(source) || source.includes("\0") || source.length > 1e6) return void 0;
+	const text = source.replace(/\r[\n\x85]?|[\x85\u2028]/g, "\n");
+	const screened = screen(text);
+	if (!screened) return screened;
+	const parser = new import_lib.DOMParser({ errorHandler: (message) => {
+		throw new Error(message);
+	} });
+	try {
+		const joined = text.replace(markup, (tag) => tag === "<![CDATA[]]>" ? "" : tag);
+		return parser.parseFromString(joined, "application/xml");
+	} catch {
+		return;
+	}
 }
 function element(n) {
 	return n.nodeType === 1;
@@ -17660,7 +17696,7 @@ function collect(reader, root, process) {
 function readBpmn(text) {
 	try {
 		const doc = parseDocument(text);
-		if (!doc) return { reason: "xml" };
+		if (!doc) return { reason: doc === null ? "unsupported" : "xml" };
 		const reader = createReader();
 		const root = reader.one(doc, "definitions");
 		const process = root && reader.one(root, "process");
