@@ -23,6 +23,7 @@ Alle drei Mängel kommen vor und sollen sich verbessern lassen:
 ## Entscheidungen
 
 - **D1 Testen in zwei Stufen (25.12.2026):** Zuerst wertet Minimap echte Sessions aus: wo der Skill lief, wo er hakte, was er gekostet hat. Später wird aus einem solchen Fall eine feste Testaufgabe, mit der sich alte und neue Fassung vergleichen lassen. Nicht in der ersten Version: Testaufgaben.
+- **D2 Projekt-Skills bearbeiten, persönliche nur anzeigen (25.12.2026):** Die Übersicht zeigt beide, auch doppelte Namen. Minimap schreibt nur unter `.claude/skills/` und `.agents/skills/` im Projekt, nie im Benutzerordner. Dafür braucht es eine neue ADR, weil ADR 0035 nur selbst erzeugte Skill-Ordner erlaubt.
 
 ## Was es schon gibt
 

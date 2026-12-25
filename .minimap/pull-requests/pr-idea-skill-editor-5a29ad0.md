@@ -78,11 +78,10 @@ github:
 ## Offen
 
 1. Was heißt „verwalten“ in der ersten Version?
-2. Welche Skills gehören dazu: nur die des Projekts oder auch persönliche und mitgelieferte?
-3. Was bewirkt eine Referenz auf Datei, Tool oder Workflow in der `SKILL.md`?
-4. Darf Minimap fremde Skill-Ordner ändern? ADR 0035 erlaubt bisher nur selbst erzeugte Ordner mit Marker.
-5. Wie grenzt sich der Editor von den Workflow-Skills ab, die aus einer veröffentlichten Fassung entstehen?
-6. Welche der drei Mängel lassen sich aus Session-Daten erkennen, und bei welchen Anbietern? (Recherche)
+2. Was bewirkt eine Referenz auf Datei, Tool oder Workflow in der `SKILL.md`?
+3. Unter welchen Regeln ändert Minimap Projekt-Skills, die es nicht selbst erzeugt hat? ADR 0035 erlaubt das bisher nicht, D2 braucht dafür eine neue ADR.
+4. Wie grenzt sich der Editor von den Workflow-Skills ab, die aus einer veröffentlichten Fassung entstehen?
+5. Welche der drei Mängel lassen sich aus Session-Daten erkennen, und bei welchen Anbietern? (Recherche)
 
 ## Änderungen
 
@@ -91,6 +90,7 @@ github:
 
 - Idee `.minimap/ideas/pr-idea-skill-editor-5a29ad0.md`
 - **D1 Testen in zwei Stufen:** Echte Sessions zeigen, was hakt. Später wird aus einem solchen Fall eine feste Testaufgabe. Grund: Skills werden aus der laufenden Arbeit heraus verbessert. Folge: Die erste Version enthält nur die Auswertung echter Sessions, keine Testaufgaben.
+- **D2 Projekt-Skills bearbeiten, persönliche nur anzeigen:** Die Übersicht zeigt beide. Bearbeiten lassen sich nur Skills unter `.claude/skills/` und `.agents/skills/` im Projekt. Grund: Man sieht alles, was der Agent kennt, und jede Änderung bleibt über Git nachvollziehbar. Folge: Minimap schreibt nichts in den Benutzerordner.
 
 </details>
 
