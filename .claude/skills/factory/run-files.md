@@ -2,7 +2,7 @@
 
 The state of a run lives in small JSON files, not in messages. **One file, one writer, one branch**, so nobody waits and nothing collides. `npm run leitstand -- zeigen` reads them all and computes the overview; `pruefen` names every broken field.
 
-`lauf.json` belongs to the Art-Director, on the branch `factory/<undertaking>/art-director`, committed and pushed after every change. `npm run leitstand -- neu <file>` creates it, the other commands change it (`hilfe`). Beside it lies `absprache.md`: releases, stops, cost limit, push targets and test bench as agreed, and the filled-in prompt of every department.
+`lauf.json` belongs to the Art-Director, on the branch `factory/<undertaking>/art-director`, committed and pushed after every change. Run files name sessions, pages and cost, so they never go into the branch of a pull request, not even once: history keeps them. `npm run leitstand -- neu <file>` creates it, the other commands change it (`hilfe`). Beside it lies `absprache.md`: releases, stops, cost limit, push targets and test bench as agreed, and the filled-in prompt of every department.
 
 ```json
 {
@@ -15,11 +15,14 @@ The state of a run lives in small JSON files, not in messages. **One file, one w
     "where": ["Der erste von vier Meilensteinen ist gebaut: 12 von 40 Tickets."],
     "stuck": ["Der Drucker meldet Fehler zu spät. In Arbeit."]
   },
+  "pace": "weiter",
   "strands": [
     {
       "id": "kasse",
       "title": "Kasse (#12)",
       "benefit": "Verkaufen geht immer.",
+      "stand": "origin/pr-12/stand",
+      "metrics": { "next": "drei, sobald der Drucker da ist" },
       "milestones": [
         { "title": "1 · Ohne Netz bestellen", "tickets": ["kasse/04", "kasse/05"], "total": 2, "built": 2, "proven": 1, "delivered": 0 }
       ]
@@ -48,7 +51,10 @@ The state of a run lives in small JSON files, not in messages. **One file, one w
 }
 ```
 
-- `strands` holds **every** milestone of the whole undertaking, also those not begun. Name all `tickets` of a milestone and `zaehlen` computes its numbers: `stage: build` on `stand` is built, `verify` is proven, closed on `main` is delivered; tickets a package reports as merged are built. Without `tickets` set the numbers yourself.
+- `summary` and `recent` are for someone who has not followed the run: plain sentences, no finding numbers, no commits. `stuck` says what is being done about it; left empty, the page names the open P0 and P1 there.
+- `strands` holds **every** milestone of the whole undertaking, also those not begun. A milestone or its strand names all its `tickets` (`<area>/<number>`, with the file name `<area>/<number>-<slug>` where a number is taken twice) and `stand`, the branch they are built on; without `stand` the one of the strand, then of the run counts. `zaehlen` computes the numbers: a ticket is built when its merge on `stand` begins with it, a package reports its merge or its `stage` is `build`; `verify` is proven, closed on `main` is delivered. Without `tickets` set `total`, `built`, `proven` and `delivered` yourself.
+- `metrics` of a strand shows how big the pull request is, beside the bar. `zaehlen` writes `ready` (open, `ready-for-agent`, every blocker met, every pull request under `**Wartet auf:**` already in `stand`), `yours` (tickets outside the strand that only the user can solve and that hold some of it), `criteria` (`{ done, total }`) and `areas` (largest first; a `title` you change stays). A blocker is met when it is built in the same strand, or closed or in review on `stand`. A number that cannot be proven is left out. Only `next` is yours: what frees more, as a short phrase (`strang <id> --als-naechstes`).
+- `pace` is what the user chose last: `weiter`, `abschliessen` or `anhalten`. `antworten` enters it.
 - `cost` is the sum of `usage.cost_usd` from `get_session` over all departments.
 - A question with `blocks` turns the state to „Braucht dich“; without one an open P0 turns it to „Hakt“, else it reads „Läuft“.
 
@@ -68,18 +74,18 @@ A department's file, on the branch `factory/<undertaking>/<department>`:
 }
 ```
 
-`progress` is optional: `{ "M1": { "built": 17, "proven": 2 } }` for the strand whose `id` is the department's, milestones in order. It wins over the numbers in `lauf.json`. A broken part of the file becomes a warning on the page, the rest still counts.
+`progress` is optional: `{ "M1": { "built": 17, "proven": 2 } }` for the strand whose `id` is the department's, milestones in order. It wins over numbers in `lauf.json` that were set by hand, never over those counted from tickets. A broken part of the file becomes a warning on the page, the rest still counts.
 
-`state`: `arbeitet`, `wartet`, `angehalten`, `fertig`. `doing` is one sentence the user understands.
+`state`: `arbeitet`, `wartet`, `angehalten`, `fertig`. A department that holds because the user stopped the run writes `angehalten`; it is not reported as silent until `pace` is `weiter`. `doing` is one sentence the user understands.
 
-`questions`: `{ id, short, text, recommendation, why, blocks, answer }`, only what the user must decide, in the words the user should read. Change the `id` when the question changes; the same `id` in two files is one question, worded by the Art-Director. The Art-Director passes the answer on; whoever owns the file writes it into `answer` and pushes. Until then the question stays under „Wartet auf dich“.
+`questions`: `{ id, short, text, recommendation, why, blocks, answer }`, only what the user must decide, in the words the user should read. Change the `id` when the question changes; the same `id` in two files is one question, worded by the Art-Director, who then keeps the department's own `text` in `asks`. Without that a different text counts as a second question: both are shown, the department's under its `id` with a short hash, and the clash is reported. The Art-Director passes the answer on; whoever owns the file writes it into `answer` and pushes. Until then the question stays under „Wartet auf dich“.
 
 Each department writes only its part of a package. The parts are joined by `id`:
 
 | Department | Writes |
 | --- | --- |
 | Art-Director | `summary`, `strands`, `cost`, `recent`, `departments`; `title` and `benefit` of a package |
-| Build | `started` |
+| Build | `started`; `tickets` begun, each with empty `merges` |
 | Merge | `tickets` with every merge in order from the first one on (the `tickets` argument of `factory-review`); `commit` only once every ticket of the package is merged: its last merge, fixes included |
 | Review | `review: { "verdict": "frei" or "hält", "commit" }`; findings `{ id, package, severity, title, files, owner, decision }` with `owner` = id of a department and `package` = id of exactly one package; a finding that hits several is written once for each, every time with its own `id` (`K9-offline`, `K9-kasse`), because equal ids overwrite each other. `checks`: result per checked commit of `stand` |
 | Whoever owns a finding | `findings: [{ id, state, branch, commit }]` with `state` `offen`, `in Arbeit` or `geliefert`; only review sets `erledigt` |
@@ -101,4 +107,4 @@ The control room keeps orders in the database of its artifact, readable and writ
 | `steuerung/tempo` | `{ value: "weiter", "abschliessen" or "anhalten", text, at }` |
 | `nachrichten/<time>` | `{ text, at }` |
 
-`npm run leitstand -- antworten` enters the answers that fit the question as it stands and prints the receipts (`gelesen`, `ergebnis`) the page shows. `abschliessen`: no new packages, what is begun ends. `anhalten`: every department pushes its state and ends its turn.
+`npm run leitstand -- antworten` enters the answers that fit the question as it stands and prints the receipts (`gelesen`, `ergebnis`) the page shows. `weiter`: go on, also after a stop. `abschliessen`: no new packages, what is begun ends; nobody holds. `anhalten`: every department pushes its state, answers with its last commit and ends its turn.
