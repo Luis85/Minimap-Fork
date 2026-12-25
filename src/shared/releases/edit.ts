@@ -182,7 +182,7 @@ function editedEntry(
 }
 
 /** Ein geändertes Feld der Frontmatter. */
-export interface HeadChange {
+interface HeadChange {
   readonly key: string
   readonly value: HeadValue
   /** Auch ein leerer Wert soll dastehen, statt dass der Schlüssel fehlt. */
