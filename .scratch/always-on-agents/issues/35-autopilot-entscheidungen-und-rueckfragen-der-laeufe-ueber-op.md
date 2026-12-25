@@ -6,7 +6,7 @@
 
 **Blocked by:** 32, erweiterungen/40, agenten-zugriff/48, erweiterungen/95
 
-**Status:** needs-info — die Antworten des Nutzers (E225 bis E233) sind eingearbeitet; die schmale Nachprüfung steht aus (E230)
+**Status:** ready-for-agent
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 98, 165
 
@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Lücke L4 in Abschnitt 9 der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md). Belege am Code: `src/main/ipc/plugins/inbox/autopilot.ts`, `src/main/ipc/plugins/inbox/autopilot-asks.ts`, Ports `src/main/ports/autopilot-decisions.ts` und `src/main/ports/autopilot-profile.ts`. erweiterungen/40 entscheidet vorher, ob der Port `autopilotQuestions` bleibt. Die Kennungen sind Vorschläge nach E146 (Präfix `autopilots`). Es braucht sie erweiterungen/81.
 
-**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Die dritte Prüfung vom 25. Dezember 2026 hat die dritte Fassung nicht bestanden: kein P0, drei P1 ([Bericht](../../architecture/research/einordnung/o-dritte-pruefung-host-dienste.md)). Die Antworten des Nutzers stehen in E225 bis E233 und sind in der vierten Fassung eingearbeitet. Gebaut wird, wenn die schmale Nachprüfung gegen die drei P1 besteht (E230).
+**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Die dritte Prüfung vom 25. Dezember 2026 hat die dritte Fassung nicht bestanden: kein P0, drei P1 ([Bericht](../../architecture/research/einordnung/o-dritte-pruefung-host-dienste.md)). Die Antworten des Nutzers stehen in E225 bis E233 und sind in der vierten Fassung eingearbeitet. Die schmale Nachprüfung gegen die drei P1 ist bestanden; das Ticket ist freigegeben (E230).
 
 ## Abnahmekriterien
 

@@ -6,7 +6,7 @@
 
 **Blocked by:** agenten-zugriff/48, sessions/72, sessions/73, sessions/71, sessions/80, sessions/83, sessions/88, sessions/92, 95
 
-**Status:** needs-info — die Antworten des Nutzers (E225 bis E233) sind eingearbeitet; die schmale Nachprüfung steht aus (E230)
+**Status:** ready-for-agent
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 116, 137, 161, 162, 183, 215
 
@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Einträge, die dieses Ticket entfernt (5 von 122 in `tests/lint/core-glieder-erlaubt.ts`, Stand dieses Branches): `harness-details`: `nativeSessions`; `git`: `nativeSessions`, `list`; `design-studio`: `list`; `inbox`: `list`. Ziel je Eintrag: [Tabelle der Einordnung](../../architecture/research/einordnung/e-host-dienste.md). Vor dem Bau wird gegen `main` neu gezählt; ein Eintrag ohne Ziel hält das Ticket an (E209). Der Eintrag `worktreeHolds` von `git` fällt in 58. Ablauf und heutiger Stand (`src/main/ipc/plugins/git/routes/git-writer.ts:31-47,60-84`): Abschnitt 3 der Einordnung, „Belegen und Leihen“.
 
-**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Die dritte Prüfung vom 25. Dezember 2026 hat die dritte Fassung nicht bestanden: kein P0, drei P1 ([Bericht](../../architecture/research/einordnung/o-dritte-pruefung-host-dienste.md)). Die Antworten des Nutzers stehen in E225 bis E233 und sind in der vierten Fassung eingearbeitet. Gebaut wird, wenn die schmale Nachprüfung gegen die drei P1 besteht (E230).
+**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Die dritte Prüfung vom 25. Dezember 2026 hat die dritte Fassung nicht bestanden: kein P0, drei P1 ([Bericht](../../architecture/research/einordnung/o-dritte-pruefung-host-dienste.md)). Die Antworten des Nutzers stehen in E225 bis E233 und sind in der vierten Fassung eingearbeitet. Die schmale Nachprüfung gegen die drei P1 ist bestanden; das Ticket ist freigegeben (E230).
 
 ## Abnahmekriterien
 

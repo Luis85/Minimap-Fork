@@ -6,7 +6,7 @@
 
 **Blocked by:** 57, agenten-zugriff/48, agenten-zugriff/54, sessions/95
 
-**Status:** needs-info — die Antworten des Nutzers (E225 bis E233) sind eingearbeitet; die schmale Nachprüfung steht aus (E230)
+**Status:** ready-for-agent
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 80, 86, 137, 161, 183, 209, 210, 217, 218, 225, 231
 

@@ -6,7 +6,7 @@
 
 **Blocked by:** 56, workflow-board/68, 63, agenten-zugriff/54, agenten-zugriff/48
 
-**Status:** needs-info — die Antworten des Nutzers (E225 bis E233) sind eingearbeitet; die schmale Nachprüfung steht aus (E230)
+**Status:** ready-for-agent
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 97, 137, 138, 140, 161, 163, 191, 210, 212, 217, 237
 
@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Einträge, die dieses Ticket entfernt (5 von 122 in `tests/lint/core-glieder-erlaubt.ts`, Stand dieses Branches): `canvas`: `files`, `images`, `registry`, `scopes`, `log`. Ziel je Eintrag: [Tabelle der Einordnung](../../architecture/research/einordnung/e-host-dienste.md). Vor dem Bau wird gegen `main` neu gezählt; ein Eintrag ohne Ziel hält das Ticket an (E209). `images` geht in `files.imageUrl` auf. Signaturen von `call`, `request` und dem Kontext ohne Anfrage: Abschnitt 3 der Einordnung; die Namen dort sind Vorschläge (V18 der Einordnung, der Strom über `call` V15), das Verhalten ist entschieden (E210, E217). Nach Befund 16 der dritten Prüfung ist das frühere Kriterium 2 geteilt: Kriterium 2 trägt den Kontext, Kriterium 3 den Aufruf; Probe „Entfernen“ und Verhalten im Fenster stehen dafür zusammen in Kriterium 7. Die Methoden, die die Sperre für Anlegen, Löschen, Worktrees und gewählte Ordner treffen, kommen mit 67 und 66. Die Seite der Nutzer-Erweiterungen (Manifest, Vertrauensfrage, Typenpaket) baut 74. kern-und-ports/09 (`claimReplace` hinter `update`) kann davor oder danach kommen, weil der Dienst die Typen des Ports durchreicht.
 
-**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Die dritte Prüfung vom 25. Dezember 2026 hat die dritte Fassung nicht bestanden: kein P0, drei P1 ([Bericht](../../architecture/research/einordnung/o-dritte-pruefung-host-dienste.md)). Die Antworten des Nutzers stehen in E225 bis E233 und sind in der vierten Fassung eingearbeitet. Gebaut wird, wenn die schmale Nachprüfung gegen die drei P1 besteht (E230).
+**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Die dritte Prüfung vom 25. Dezember 2026 hat die dritte Fassung nicht bestanden: kein P0, drei P1 ([Bericht](../../architecture/research/einordnung/o-dritte-pruefung-host-dienste.md)). Die Antworten des Nutzers stehen in E225 bis E233 und sind in der vierten Fassung eingearbeitet. Die schmale Nachprüfung gegen die drei P1 ist bestanden; das Ticket ist freigegeben (E230).
 
 ## Abnahmekriterien
 

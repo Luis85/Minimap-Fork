@@ -82,3 +82,52 @@ Geprüft ohne Befund:
   - sessions/69, 78, 79 und 92; agenten-zugriff/47 und 54 (wann eine Umgebung „offen“ ist, kenne ich nur aus Entwurf Z. 389).
   - Die übrigen Tickets von Schritt 10 und die P2 der dritten Prüfung außerhalb der gelesenen Stellen.
 - **Hilfsskript** (nur lesend; Blocker, transitive Hülle, Kriterienzahl, Prüfzeilen): `C:\Users\LuisMendez\AppData\Local\Temp\claude\s\206793810441\scratchpad\nachpruefung-10\blocker.mjs`
+
+## Zweiter Blick auf die zwei neuen P1 (Stand `df74fc47b`)
+
+Derselbe Prüfer hat nach der Überarbeitung nur die zwei neuen P1 und die dafür geänderten Stellen erneut gelesen. Sein Bericht, unverändert:
+
+Empfehlung: bestanden — Beide P1 der schmalen Nachprüfung sind auf `df74fc47b` behoben, und die Änderungen haben an den geprüften Stellen keinen neuen P0 oder P1 erzeugt.
+
+Nur gelesen: keine Datei geändert, kein Commit, kein Test, keine App.
+
+### Befund 1 · `sessions.withdrawPrompt` gegen `studioHandoffs.hold` und `discard` mit `control`
+
+| Urteil | Beleg |
+| --- | --- |
+| behoben | sessions/93, Kriterium 1: „`sessions.withdrawPrompt` steht daneben, schreibend, mit der Stufe `control` und ohne das Merkmal: Sie schreibt in kein Terminal (E92 und ADR `0034` bleiben unberührt)“. |
+| | sessions/93, Kriterium 7: „Sie verlangt `control` in der Umgebung der Session und erreicht damit jeden Aufrufer, der im Studio zurückhalten oder verwerfen darf (E127 …)“; Test je Art: `owner`, `minimap-agent` mit `control` und mit `see`, `external` mit `control`. |
+| | erweiterungen/78, Kriterium 2: „… über `sessions.withdrawPrompt` zurück, mit dem Aufrufer der Anfrage …: Die Operation verlangt `control`, darum gilt das auch, wenn ein Agent mit `control` zurückhält oder verwirft“; Test „aus dem Fenster und als Agent mit `control`, danach wird nichts getippt“. |
+| | Entwurf Abschnitt 10, Z. 1160 („Sie verlangt `control` und trägt das Merkmal ‚nur der Mensch‘ nicht“) und V16, Z. 1220 („mit der Stufe `control`“, „Entwurf“). |
+| | Die Einordnung von `hold` und `discard` (E127, design-studio/31) bleibt. Regel 2 des Weiterrufs prüft nur noch `calls` und die Stufe. `sessions.typePrompt` bleibt „nur der Mensch“ (Kriterien 1 und 2), also kein Widerspruch zu E92, E211 oder A24. |
+
+### Befund 2 · agenten-zugriff/42 verlangte die Art `plugin` vor agenten-zugriff/48
+
+| Urteil | Beleg |
+| --- | --- |
+| behoben | agenten-zugriff/42, Kriterium 1 ist wieder ohne `plugin` und `calls`: „Der Strom liefert nur Ereignisse des Ordners des Aufrufers …; Stufe `see`“, Test nur mit zwei Ordnern. Die Entscheidungszeile nennt wieder 31 und 107. Mit den Blockern 38, 39 und 44 ist das baubar. |
+| | sessions/93, Kriterium 6 trägt den Satz jetzt: „Er abonniert als `plugin` mit seiner Kennung je Umgebung, wenn der Strom in seinen `calls` steht (E161, E183); ohne den Eintrag wird er abgewiesen“, mit dem Test dazu. |
+| | sessions/93, Blocker: „69, 77, agenten-zugriff/44, agenten-zugriff/48, erweiterungen/95, agenten-zugriff/42“; die Zeile im Plan (Z. 1265) nennt dieselben. Art `plugin` (48) und Strom (42) liegen damit vor dem Ticket; kein Zyklus (Skript). Damit ist auch mein P2 3 erledigt. |
+
+### Neue Befunde an diesen Stellen
+
+Kein P0, kein P1.
+
+Geprüft ohne Befund:
+
+- sessions/93 hat 8 Kriterien, jedes mit Prüfzeile ohne Befehl. Die Verweise zwischen den Kriterien 3, 4 und 6 stimmen.
+- Kriterium 5 (derselbe Text erneut, anderer Text abgewiesen) hält zu Kriterium 4 („höchstens einen Auftrag je Session“) und zu erweiterungen/78, Kriterium 1 (`deliver` ruft erneut).
+- sessions/95, Kriterien 1 und 3 nennen die Terminal-Session ohne Fenster; Kriterium 4 und A4 (Plan Z. 72) und Z. 456 nennen die Ausnahme nach E225.
+- erweiterungen/95, Kriterium 2 ist ohne den doppelten Test.
+- agenten-zugriff/48, Kriterium 5 verweist auf sessions/93.
+- Blocker der sechs Tickets sind in Ticket und Plan-Tabelle gleich (für sessions/93 und agenten-zugriff/42 am Plan nachgelesen, sonst per Skript).
+
+P2, nur als Liste:
+
+- Entwurf Z. 1010 (Tabelle in Abschnitt 9, Zeile `design-studio · terminals`) sagt weiter „`sessions.typePrompt` und `sessions.withdrawPrompt` (V16), nur `owner`“. Das widerspricht Z. 1160, V16 und den Kriterien; die Kriterien sind eindeutig.
+- Zwei Verweise sind seit der Teilung von Kriterium 4 alt: erweiterungen/78, Hinweis („prüft sessions/93 (Kriterium 4)“, jetzt Kriterium 6) und Entwurf Z. 1165 („sessions/93 (… Kriterien 1, 3 und 4)“).
+- erweiterungen/78, Kriterium 2 trägt jetzt fünf Regeln und fünf Tests (zustellen, Ereignis ins Journal, Abo endet und holt nach, zurücknehmen, Neustart). Das ist die Form, die in sessions/93 gerade geteilt wurde; das Ticket hat 6 Kriterien, also Platz.
+- Verwerfen eines wartenden Auftrags: Der Kern meldet nach dem Zurücknehmen „Zurückgehalten“ (sessions/93, Kriterium 7), und der Beobachter des Studios schreibt Ereignisse ins Journal (erweiterungen/78, Kriterium 2). Kein Satz sagt, dass ein „Verworfen“ im Journal dabei nicht zu „Zurückgehalten“ wird; der Test prüft nur „danach wird nichts getippt“.
+- Unbelegt, weil nicht gelesen: Dass der Strom einen Abonnenten der Art `plugin` trägt, steht als Kriterium jetzt nur in sessions/93. Ob andere Tickets, die als `plugin` abonnieren und nur an agenten-zugriff/42 und 48 hängen, vor sessions/93 laufen können, habe ich nicht geprüft.
+
+Gelesen: sessions/93, erweiterungen/78, agenten-zugriff/42, sessions/95, erweiterungen/95 und agenten-zugriff/48 ganz. Entwurf Z. 1010, 1158–1160, 1165, 1220 und 1328–1346. Plan Z. 72, 347, 456, 1026 und 1265. Sonst nichts.

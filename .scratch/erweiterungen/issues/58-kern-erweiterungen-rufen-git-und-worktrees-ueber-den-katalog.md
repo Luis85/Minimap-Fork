@@ -6,7 +6,7 @@
 
 **Blocked by:** 56, agenten-zugriff/48, git/08, git/09, sessions/71, git/18, git/12, git/16, git/15, sessions/92, sessions/81, sessions/88, 95
 
-**Status:** needs-info — die Antworten des Nutzers (E225 bis E233) sind eingearbeitet; die schmale Nachprüfung steht aus (E230)
+**Status:** ready-for-agent
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 116, 137, 140, 161, 162, 165, 183, 209, 215, 192, 228
 
@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Einträge, die dieses Ticket entfernt (10 von 122 in `tests/lint/core-glieder-erlaubt.ts`, Stand dieses Branches): `git`: `reviewProfile`, `worktreeHolds`; `worktrees`: `worktrees`, `worktreeHolds`, `git`, `gitFiles`; `inbox`: `gitFiles`, `git`; `interactions`: `worktrees`; `pull-requests`: `git`. Nach Pull Request #351 (dort 123 Einträge) entfällt: `interactions`: `worktrees`. Ziel je Eintrag: [Tabelle der Einordnung](../../architecture/research/einordnung/e-host-dienste.md). Vor dem Bau wird gegen `main` neu gezählt; ein Eintrag ohne Ziel hält das Ticket an (E209). `worktreeHolds` entsteht einmal in `src/main/ipc/routes/all.ts:117` und stand in der ersten Fassung mit zwei Zielen; beide Einträge fallen hier. Die Feldnamen der Tabelle „L9 je Feld“ sind Vorschläge der Einordnung. Entschieden mit E228 (war Vorschlag V8 der Einordnung): Eine Operation, deren Handler nach E192 im Kern liegt (`git.fileReview`, `git.saveFileReview`), antwortet am Tor mit `extension-off`, wenn ihre Erweiterung aus ist; der Kern nutzt den Fachcode intern weiter. Kriterium, Zuordnung am Katalogeintrag und Regeltest trägt 83 (Kriterium 7). Läuft dieses Ticket danach, trägt es die Zuordnung für seine zwei Operationen ein; läuft es davor, trägt jenes sie nach.
 
-**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Die dritte Prüfung vom 25. Dezember 2026 hat die dritte Fassung nicht bestanden: kein P0, drei P1 ([Bericht](../../architecture/research/einordnung/o-dritte-pruefung-host-dienste.md)). Die Antworten des Nutzers stehen in E225 bis E233 und sind in der vierten Fassung eingearbeitet. Gebaut wird, wenn die schmale Nachprüfung gegen die drei P1 besteht (E230).
+**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Die dritte Prüfung vom 25. Dezember 2026 hat die dritte Fassung nicht bestanden: kein P0, drei P1 ([Bericht](../../architecture/research/einordnung/o-dritte-pruefung-host-dienste.md)). Die Antworten des Nutzers stehen in E225 bis E233 und sind in der vierten Fassung eingearbeitet. Die schmale Nachprüfung gegen die drei P1 ist bestanden; das Ticket ist freigegeben (E230).
 
 ## Abnahmekriterien
 

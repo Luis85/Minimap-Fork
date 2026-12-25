@@ -1007,7 +1007,7 @@ Spalte „Weg“: **ruft** heißt, der Haupt-Teil ruft die Operation eines ander
 | extension-development · `extensionHost` | keine eigene: derselbe Wechsel | – | app-rahmen/140; erweiterungen/82 | erweiterungen/82 |
 | design-studio · `studioInventory` | `app.inventory` (Lücke L6) | ruft | erweiterungen/85 | erweiterungen/85 |
 | design-studio · `list` | `sessions.list`, `sessions.get` | ruft | sessions/72 | erweiterungen/76 |
-| design-studio · `terminals` | `sessions.typePrompt` und `sessions.withdrawPrompt` (V16), nur `owner` (E194, E211), mit Halten im Kern ohne Aufrufer (E216, E226; Lücke L3, Abschnitt 10); dazu der Strom der Ereignisse für „Gesendet“ und „Zurückgehalten“ (agenten-zugriff/42) | ruft | sessions/93 (neu); design-studio/39 baut in Schritt 9 noch mit dem heutigen Weg | erweiterungen/78 |
+| design-studio · `terminals` | `sessions.typePrompt`, nur `owner` (E194, E211), und `sessions.withdrawPrompt` mit `control` (V16), mit Halten im Kern ohne Aufrufer (E216, E226; Lücke L3, Abschnitt 10); dazu der Strom der Ereignisse für „Gesendet“ und „Zurückgehalten“ (agenten-zugriff/42) | ruft | sessions/93 (neu); design-studio/39 baut in Schritt 9 noch mit dem heutigen Weg | erweiterungen/78 |
 | studio-assistants · `assistants` | `sessions.runTurn` (Vorschlag V9, Lücke L12); `providers.targets`, `providers.offer`, `providers.preferences`; `prompts.texts`; Leihen: `sessions.lease` (Lücke L2) | ruft | agent-harness/13, design-studio/35 (Läufe); erweiterungen/77 (Operation); kosten/21; app-rahmen/128; sessions/92 (neu) | erweiterungen/79 |
 | inbox · `policy` | `providers.preferences`; die Regeln um einen Turn prüft das Tor | ruft | kosten/21 | erweiterungen/80 |
 | inbox · `reviewProfile` | `workflow.reviewNotes`; `workflow.reviewLinks`, `workflow.linkReview` (Lücke L7) | ruft | workflow-board/79; erweiterungen/81 | erweiterungen/81 |
@@ -1162,7 +1162,7 @@ Die zweite Fassung gab dem Auftrag des Studios ein Feld `queuedBy` und ließ `op
 - **Nach einem Neustart:** Gespeichert ist nur das Journal. Ein „Wartet“ aus einem früheren Lauf gilt als „Zurückgehalten“, bis der Mensch im Fenster zustellt (`studioHandoffs.deliver`), wie heute (E216). `HandoffRecord` bekommt kein Feld für den Aufrufer.
 - **„Auftrag anlegen“ mit `control` (E127):** Ein Agent kann einen Auftrag anlegen, aber nicht zustellen. Der Auftrag steht im Journal, bis der Mensch ihn im Fenster zustellt.
 - **Vorschlag V12 ist ersetzt (E226):** Die dritte Fassung ließ den gehaltenen Auftrag mit dem Fenster enden, das ihn gesendet hat. Der Nutzer hat anders entschieden: Es bleibt, wie es heute ist. Der Lauf der App hält, nicht das Fenster (`handoff-queue.ts:5-9`), und „Verhalten im Fenster unverändert“ (erweiterungen/78, Kriterium 6) gilt ohne Ausnahme.
-- **Baut:** sessions/93 (beide Operationen, Halten, Tippsperre, Ereignis; Kriterien 1, 3 und 4), erweiterungen/78 (das Studio ruft sie, liest das Ereignis, das Glied fällt; Kriterien 1 und 2), agenten-zugriff/48 (kein Aufrufer am gehaltenen Auftrag; Kriterium 5). design-studio/39 (Schritt 9) baut vorher mit dem heutigen Weg `terminals.beginPrompt` und bleibt, wie es ist.
+- **Baut:** sessions/93 (beide Operationen, Halten, Tippsperre, Ereignis; Kriterien 1 und 3 bis 8), erweiterungen/78 (das Studio ruft sie, liest das Ereignis, das Glied fällt; Kriterien 1 und 2), agenten-zugriff/48 (kein Aufrufer am gehaltenen Auftrag; Kriterium 5). design-studio/39 (Schritt 9) baut vorher mit dem heutigen Weg `terminals.beginPrompt` und bleibt, wie es ist.
 
 **Die Umgebung eines Laufs nach #351.**
 

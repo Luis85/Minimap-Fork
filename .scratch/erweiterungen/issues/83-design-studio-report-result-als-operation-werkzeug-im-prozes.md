@@ -6,7 +6,7 @@
 
 **Blocked by:** agenten-zugriff/48, agenten-zugriff/41, design-studio/30, design-studio/31, 95
 
-**Status:** needs-info — die Antworten des Nutzers (E225 bis E233) sind eingearbeitet; die schmale Nachprüfung steht aus (E230)
+**Status:** ready-for-agent
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 137, 161, 162, 183, 192, 228
 
@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Einträge, die dieses Ticket entfernt (4 von 122 in `tests/lint/core-glieder-erlaubt.ts`, Stand dieses Branches): `design-studio`: `ports.studioTool`, `cli`, `localTools`; `interactions`: `studioProfile`. Ziel je Eintrag: [Tabelle der Einordnung](../../architecture/research/einordnung/e-host-dienste.md). Vor dem Bau wird gegen `main` neu gezählt; ein Eintrag ohne Ziel hält das Ticket an (E209). `design-studio.reportResult` und `design-studio.sessionOf` sind Vorschläge der Einordnung nach E146 (Abschnitt 9, Lücke L10); eine beigetragene Operation muss mit der Kennung der Erweiterung beginnen (`src/shared/plugins/define.ts:255` auf #351).
 
-**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Die dritte Prüfung vom 25. Dezember 2026 hat die dritte Fassung nicht bestanden: kein P0, drei P1 ([Bericht](../../architecture/research/einordnung/o-dritte-pruefung-host-dienste.md)). Die Antworten des Nutzers stehen in E225 bis E233 und sind in der vierten Fassung eingearbeitet. Gebaut wird, wenn die schmale Nachprüfung gegen die drei P1 besteht (E230).
+**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Die dritte Prüfung vom 25. Dezember 2026 hat die dritte Fassung nicht bestanden: kein P0, drei P1 ([Bericht](../../architecture/research/einordnung/o-dritte-pruefung-host-dienste.md)). Die Antworten des Nutzers stehen in E225 bis E233 und sind in der vierten Fassung eingearbeitet. Die schmale Nachprüfung gegen die drei P1 ist bestanden; das Ticket ist freigegeben (E230).
 
 Entschieden mit E228 (war Vorschlag V8 der Einordnung, Befund 12 der dritten Prüfung): Kriterium 7 trägt die Antwort `extension-off` für Operationen nach E192 und die Zuordnung am Katalogeintrag. Es steht hier, weil dieses Ticket `extension-off` schon für `design-studio.sessionOf` prüft und Platz hat; die Operationen selbst bauen 58 (`git.fileReview`, `git.saveFileReview`) und 81 (`pullRequests.*`). Läuft eines von ihnen später, verlangt der Regeltest dort die Zuordnung. Die Form der Zuordnung legt dieses Ticket fest. E228 sagt nicht, ob bei abgeschalteter Erweiterung `git` auch die übrigen Operationen `git.*` des Bereichs Git so antworten; das Ticket trägt je Eintrag ein, wem er gehört, und nennt offene Fälle unter `## Comments`.
 
