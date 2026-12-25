@@ -351,10 +351,10 @@
     {
       "id": "main-ruht-rahmen",
       "short": "Merges nach main kurz anhalten",
-      "text": "Der erste Stand des App-Rahmens wird gerade zur Freigabe geprüft. Soll main bis zu seiner Übertragung noch einmal ruhen?",
+      "text": "Der Übertrag des App-Rahmens musste anhalten, weil main sich bewegt hat. Soll main ruhen, bis er übertragen ist?",
       "recommendation": "Ja, bis der App-Rahmen übertragen ist.",
       "why": "Jeder Merge nach main verlangt sonst einen neuen Abgleich, einen neuen CI-Lauf und eine neue Freigabe.",
-      "blocks": "nichts, solange main sich nicht bewegt"
+      "blocks": "den Übertrag des App-Rahmens, sobald main sich wieder bewegt"
     },
     {
       "id": "tempo-woche",
@@ -995,15 +995,15 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-25T22:03:01Z",
-    "headline": "Der erste Stand des App-Rahmens ist freigegeben und wartet auf das grüne Licht zum Übertragen.",
+    "updated": "2026-12-25T22:14:03Z",
+    "headline": "Der App-Rahmen wird noch einmal mit dem Hauptprojekt abgeglichen, dann kann er übertragen werden.",
     "where": [
       "Der Umbau ist mit seinem ersten Stand im Hauptprojekt.",
-      "Beim App-Rahmen sind CI, Review und die drei Freigaben zu Produkt, Bedienung und Architektur grün.",
+      "Der freigegebene Stand des App-Rahmens konnte nicht übertragen werden, weil das Hauptprojekt inzwischen weitergelaufen ist. Neu hinzu kommen nur Werkzeuge und Dokumente.",
       "Am zweiten Meilenstein bauen beide Pull Requests weiter."
     ],
     "stuck": [
-      "Der App-Rahmen wartet auf das grüne Licht in der lokalen Sitzung; der Satz dafür steht im Chat.",
+      "Bewegt sich main vor dem Übertrag noch einmal, beginnt der Abgleich von vorn.",
       "Das Kontingent der Woche reicht beim jetzigen Tempo nicht bis zum Zurücksetzen.",
       "Schwere Fehler, die schon im Hauptprojekt stecken, sind beschrieben, aber dort noch nicht behoben."
     ]
