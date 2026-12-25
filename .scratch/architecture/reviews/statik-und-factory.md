@@ -73,3 +73,21 @@ Branch `pr-369/factory-skill`, `15831455a`; für `c3b836332` gilt dasselbe, der 
 | FACTORY-12 | `departments.md`, gemeinsamer Kopf, Release-Prompt | Die Prompts knüpfen die Ausnahme von `check:push` nicht an das Ja; der Release-Prompt nennt `check:push` nicht | Platzhalter, nur bei Ja zu senden; `check:push` im Release-Prompt nennen |
 | FACTORY-13 | `run-files.md`, `SKILL.md` Abschnitt 4 bis 6 | Wie „Alles anhalten“ die Fachbereiche erreicht, steht nirgends; Abschnitt 6 startet angehaltene neu | Weg, Rückmeldung und Ausnahme beschreiben |
 | FACTORY-14 | `departments.md`, Merge | Begonnene Tickets bekommen kein `stage: build` mehr und sehen auf dem Board frei aus | der Bau meldet Begonnenes, der Merge-Koordinator setzt es gesammelt |
+
+## Zweite Nachprüfung des Skills factory, 25. Dezember 2026
+
+`0f502fccae9c0a314986ab1bb42741ca599c09bd`, geprüft und gegengeprüft. **Hält wegen FACTORY-15 (P1).** FACTORY-9 ist im gemeldeten Fall weg, FACTORY-10 ist weg, 11 für falsche Stufen als Text, 13 im Kern. Sechs echte Fassungen von `lauf.json` ergeben vorher und nachher dieselben Befunde, Pakete und Zustände; keine offene Frage ging verloren. Falsche Werte in `metrics` brechen die Seite nicht, fremder Text ist maskiert. Eine alte Antwort erscheint nie an einer neuen Frage.
+
+### FACTORY-15. P1 · Bei langen Kennungen verschwindet weiter eine Frage
+
+`.claude/skills/factory/leitstand.mjs`, `questionsOf()` und `questionId()`. Der Zusatz für die zweite Fassung wird an die Kennung gehängt und dann mit ihr auf 60 Zeichen gekürzt. Ab 60 Zeichen (bei drei Fassungen ab 59) fällt er weg, und `byId.set` überschreibt die erste Frage. Nachgestellt mit zwei Fragen ohne `id` und gleichem Anfang: vorher „Braucht dich“, jetzt „Läuft“, nur eine Frage, dazu die falsche Meldung „beide sind zu sehen“. Dasselbe geschieht, wenn eine echte Kennung wie die erzeugte heißt (`d-bau-3`). Fragen ohne `id` mit 70 bis 92 Zeichen standen schon in echten Laufdateien, verloren ging bisher keine.
+
+Vorschlag: nach dem Kürzen einen kurzen Hash des Textes anhängen und nie eine belegte Kennung überschreiben. Das löst FACTORY-16 mit. Je ein Test.
+
+### P2
+
+- **FACTORY-16.** Die Kennung der zweiten Frage hängt an ihrer Position. Kommt eine Frage dazu, steht eine beantwortete wieder unbeantwortet da, und eine andere Antwort kann ihr Dokument überschreiben (verwandt mit FACTORY-5). Dieselbe abweichende Frage aus zwei Fachbereichen steht doppelt da.
+- **FACTORY-17.** `SKILL.md:88` lässt die Fachbereiche bei jedem geänderten Tempo anhalten, `run-files.md` nur bei `anhalten`. Das Feld `pace` fehlt in `run-files.md`, `departments.md` sagt nichts zum Halt, und ein angehaltener Fachbereich gilt nach zwei Stunden als „kein neuer Stand“.
+- **FACTORY-18.** Bei 390 px und im PDF mit Rand fehlen „Anteil gebaut“ und „Zustand“ der Meilensteine, im Druck auch die Balken. Vorschlag: nur den Anteil ausblenden, die schmale Regel auf `screen` begrenzen, `print-color-adjust: exact`.
+- **FACTORY-19.** `blocks: ""` in `lauf.json` verdeckt das `blocks` des Fachbereichs; zwei Fragen ohne `text` gelten als dieselbe; `criteria` ohne `met` ergibt „undefined von 5“; ein P0 ohne `id` verschwindet ohne Meldung (letzteres schon vorher).
+- **FACTORY-20.** Sieben von 14 Gegenproben bleiben grün: Übernahme der Antwort, Maskierung in `metrics` und im Titel eines Meilensteins, Spalte „Zustand“.
