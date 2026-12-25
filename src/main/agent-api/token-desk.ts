@@ -10,7 +10,7 @@
 import { isAbsolute } from 'node:path'
 import type { GrantLevel } from '../../shared/agent-api/access'
 import { sameHolder, type AccessHolder, type ClientId } from '../../shared/agent-api/caller'
-import type { TokenCommand, TokenResult, TokenRow } from '../../shared/agent-api/client-token-frames'
+import type { TokenCommand, TokenReply, TokenRow } from '../../shared/agent-api/client-token-frames'
 import type { TokenRefusal } from '../../shared/agent-api/own-commands'
 import type { AbsolutePath } from '../../shared/brands'
 import type { AccessRegister } from './access-register'
@@ -28,7 +28,7 @@ interface TokenDeskParts {
   serverOn: () => boolean
 }
 
-type Answer = { ok: true; value: TokenResult } | { reason: TokenRefusal }
+type Answer = { ok: true; value: TokenReply } | { reason: TokenRefusal }
 
 /** `signal`: Der Fragende ist fort. */
 export type TokenDesk = (command: TokenCommand, signal?: AbortSignal) => Promise<Answer>

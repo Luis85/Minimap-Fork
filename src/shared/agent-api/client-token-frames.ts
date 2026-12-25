@@ -50,4 +50,5 @@ export const tokenEntrySchema = v.object({ ...row, server })
 /** Die Antwort auf `create`: Nur hier steht das ganze Token. */
 export const createdTokenSchema = v.object({ ...row, server, token: v.string() })
 
-export type TokenResult = v.InferOutput<typeof tokenListSchema | typeof tokenEntrySchema | typeof createdTokenSchema>
+/** Was eine gelungene Antwort trägt; eine Ablehnung ist ein `TokenRefusal` (`own-commands.ts`). */
+export type TokenReply = v.InferOutput<typeof tokenListSchema | typeof tokenEntrySchema | typeof createdTokenSchema>

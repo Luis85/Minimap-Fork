@@ -23,7 +23,7 @@
  */
 import * as v from 'valibot'
 import { isRecord } from '../util/as-object'
-import { tokenCommandSchema, type TokenCommand, type TokenResult } from './client-token-frames'
+import { tokenCommandSchema, type TokenCommand, type TokenReply } from './client-token-frames'
 import { AGENT_API_VERSION, type AgentApiReason } from './define-operation'
 import { agentApiReply, type AgentApiAnswer } from './mcp-face'
 import { readRefusalDetail, refusalFields, type RefusalDetail } from './refusal-detail'
@@ -209,7 +209,7 @@ export const doorStopping = (): DoorReply => doorReplyOf({ ok: true, value: { st
 export const doorTokenRequest = (token: TokenCommand): object => ({ apiVersion: AGENT_API_VERSION, token })
 
 /** Die Antwort darauf, ohne Textfassung: In ihr stünde ein neues Token ein zweites Mal. */
-export const doorTokenReply = (result: TokenResult): DoorReply => ({ apiVersion: AGENT_API_VERSION, ok: true, result })
+export const doorTokenReply = (result: TokenReply): DoorReply => ({ apiVersion: AGENT_API_VERSION, ok: true, result })
 
 /** Die Anfrage der CLI an die Tür. */
 export function doorRequest(parts: {
