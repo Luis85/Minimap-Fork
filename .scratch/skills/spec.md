@@ -1,0 +1,37 @@
+---
+title: "Skills bearbeiten und verwalten"
+description: "Skills, die der Agent angelegt hat, in Minimap finden, verfeinern, aufräumen und zwischen mehreren Agenten abgleichen."
+epic: "agentic-development"
+---
+
+# Skills bearbeiten und verwalten
+
+Während der Arbeit legt der Agent Skills an, um Aufgaben zu automatisieren. Verbessert werden sie später gezielt vom Menschen. Dafür bekommt Minimap eine eigene Editor-Ansicht und eine Übersicht.
+
+**Stand 25. Dezember 2026.** Ideation abgeschlossen, Grilling offen. Ausgangsidee und Situation: [Ideennotiz](../../.minimap/ideas/pr-idea-skill-editor-5a29ad0.md).
+
+## Woran ein Skill gemessen wird
+
+- **Auslösen:** Er springt zur richtigen Zeit an.
+- **Ausführen:** Der Agent macht alle Schritte richtig.
+- **Aufwand:** Der Weg zum Ergebnis ist nicht unnötig lang oder teuer.
+
+## Entscheidungen
+
+- **D1 Testen in zwei Stufen:** Zuerst zeigen echte Sessions, wo ein Skill hakt. Feste Testaufgaben folgen später und gehören nicht zur ersten Version.
+- **D2 Projekt-Skills bearbeiten, persönliche nur anzeigen:** Minimap schreibt nur unter `.claude/skills/` und `.agents/skills/` im Projekt, nie im Benutzerordner.
+- **D3 Verweise sind geprüfter Text:** Datei, Werkzeug und Workflow werden als normaler Text eingefügt, sind anklickbar und werden auf ihr Ziel geprüft. Werkzeuge lassen sich zusätzlich in `allowed-tools` freigeben.
+- **D4 Freigaben sind ein eigener Schritt:** Eigener Bereich „Läuft ohne Rückfrage“, eng vorbelegt, breite Freigaben nur mit zusätzlicher Bestätigung. Die Übersicht zeigt je Skill, ob er Freigaben hat.
+- **D5 Verwalten heißt finden, aufräumen und abgleichen:** Suchen, filtern, öffnen, anlegen, umbenennen, duplizieren und löschen, dazu der Abgleich zwischen beiden Ordnern.
+
+## Offen
+
+- Abgleich zwischen den Ordnern: [01](issues/01-abgleich-zwischen-agenten.md)
+- Schreibregeln, Freigaben und Abgrenzung zu Workflow-Skills: [02](issues/02-schreibregeln-und-freigaben.md)
+- Erkennbare Mängel aus Session-Daten: [03](issues/03-maengel-aus-sessions-erkennen.md)
+
+## Berührungspunkte
+
+- [ADR 0035](../../docs/adr/0035-eigene-skill-ordner-fuer-workflows.md) und [Workflows als Skills](../workflows/specs/workflows-als-skills.md): Minimap schreibt bisher nur selbst erzeugte Skill-Ordner mit Marker, ohne `allowed-tools`.
+- [workflows/38](../workflows/issues/38-aufruf-anderer-workflows-und-skills.md) und [workflows/47](../workflows/issues/47-skill-bezug-in-beide-richtungen.md): Verweise von Workflows auf Skills.
+- [workflows/36](../workflows/issues/36-evals-fuer-workflow-skills.md) und [harness-evaluation](../harness-evaluation/spec.md): feste Testaufgaben, die spätere Stufe aus D1.

@@ -39,3 +39,9 @@ Alle drei Mängel kommen vor und sollen sich verbessern lassen:
 - [agentenwerkzeuge](../../.scratch/agentenwerkzeuge/spec.md): Werkzeuge und ihre Rechte.
 
 ## Bezüge
+
+- Epic `agentic-development`
+- Feature `.scratch/skills`
+- `.scratch/skills/issues/01-abgleich-zwischen-agenten.md`
+- `.scratch/skills/issues/02-schreibregeln-und-freigaben.md`
+- `.scratch/skills/issues/03-maengel-aus-sessions-erkennen.md`

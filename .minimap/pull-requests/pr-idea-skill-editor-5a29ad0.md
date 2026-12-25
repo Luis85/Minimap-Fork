@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-idea-skill-editor-5a29ad0"
 title: "Skill-Editor und Skill-Verwaltung"
-stage: "ideation"
+stage: "design"
 claim:
   status: "claimed"
   since: "2026-12-25T09:50:26.958Z"
@@ -13,7 +13,7 @@ branch: "idea/skill-editor"
 base: "main"
 worktree: ".claude/worktrees/idea-skill-editor"
 created_at: "2026-12-25T09:50:26.958Z"
-updated_at: "2026-12-25T10:16:51.008Z"
+updated_at: "2026-12-25T10:48:33.873Z"
 github:
   number: 1
   url: "https://github.com/Luis85/Minimap-Fork/pull/1"
@@ -59,7 +59,7 @@ github:
 
 # Skill-Editor und Skill-Verwaltung
 
-`pr-idea-skill-editor-5a29ad0` · [#1](https://github.com/Luis85/Minimap-Fork/pull/1) · Stufe: ideation
+`pr-idea-skill-editor-5a29ad0` · [#1](https://github.com/Luis85/Minimap-Fork/pull/1) · Stufe: design
 
 ## Worum es geht
 
@@ -72,6 +72,10 @@ github:
 **Vorhaben:** neben der Roadmap
 
 ## Tickets
+
+- `.scratch/skills/issues/01-abgleich-zwischen-agenten.md` · offen
+- `.scratch/skills/issues/02-schreibregeln-und-freigaben.md` · offen
+- `.scratch/skills/issues/03-maengel-aus-sessions-erkennen.md` · offen
 
 ## Von Hand prüfen
 
@@ -87,6 +91,8 @@ github:
 <details>
 <summary>Für Reviewer</summary>
 
+- Epic `agentic-development`
+- Feature `.scratch/skills`
 - Idee `.minimap/ideas/pr-idea-skill-editor-5a29ad0.md`
 - **D1 Testen in zwei Stufen:** Echte Sessions zeigen, was hakt. Später wird aus einem solchen Fall eine feste Testaufgabe. Grund: Skills werden aus der laufenden Arbeit heraus verbessert. Folge: Die erste Version enthält nur die Auswertung echter Sessions, keine Testaufgaben.
 - **D2 Projekt-Skills bearbeiten, persönliche nur anzeigen:** Die Übersicht zeigt beide. Bearbeiten lassen sich nur Skills unter `.claude/skills/` und `.agents/skills/` im Projekt. Grund: Man sieht alles, was der Agent kennt, und jede Änderung bleibt über Git nachvollziehbar. Folge: Minimap schreibt nichts in den Benutzerordner.
