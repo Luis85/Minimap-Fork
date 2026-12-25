@@ -31,6 +31,7 @@ Während der Arbeit legt der Agent Skills an, um Aufgaben zu automatisieren. Ver
 - **D11 Eigene Ansicht mit dem vorhandenen Markdown-Editor:** Name, Beschreibung, Agenten, Freigaben und Begleitdateien bekommen eigene Bereiche, der Anleitungstext nutzt den vorhandenen Editor samt Konflikt- und Entwurfsbehandlung (`DocumentConflict.vue`, `DraftNotice.vue`). Im Datei-Explorer bleibt eine `SKILL.md` eine normale Datei mit „Als Skill bearbeiten“. Verworfen: nur eine Leiste im Datei-Editor; ein neuer Editor aus Bausteinen.
 - **D12 Zahlen plus eigenes Urteil:** Je Skill zeigt Minimap Aufrufe, letzte Nutzung und den zuordenbaren Aufwand. Hakt ein Skill, markiert der Nutzer das in der Session mit einer kurzen Notiz; der Editor sammelt die Notizen zum Abarbeiten. Präzisiert D1, weil Session-Daten allein nicht zeigen, ob ein Skill gut war. Später möglich: Ein Agent wertet Sessions aus.
 - **D13 Notizen liegen im Projekt:** Als Markdown unter `.minimap/`, mit Text, Datum, Fassung des Skills und Verweis auf die Session, nie mit Auszügen aus dem Gespräch. In einem öffentlichen Repository sind sie nach dem Push für alle sichtbar. Verworfen: nur lokal; im Ordner des Skills.
+- **D14 Eigener Ribbon-Bereich „Skills“:** Die Übersicht bekommt einen eigenen Eintrag im Ribbon, ausblendbar wie die anderen. Verworfen: eine zweite Liste im Bereich „Workflows“, weil man Skills dort ohne Workflows kaum findet.
 
 ## Entwurf
 
@@ -48,7 +49,6 @@ Vorher: [04 Clickdummy](issues/04-clickdummy.md) abnehmen.
 ## Offen
 
 - Fragen an den Clickdummy aus dem [Nutzerweg](research/nutzerweg/nutzerweg.md)
-- Platz der Übersicht: eigener Ribbon-Bereich oder im Bereich „Workflows“
 - Erkennbare Mängel aus Session-Daten: [03](issues/03-maengel-aus-sessions-erkennen.md), [Zwischenstand](research/maengel/session-daten.md) für Claude Code
 
 Geklärt: Abgleich zwischen den Ordnern (D6 bis D9), [01](issues/01-abgleich-zwischen-agenten.md); Schreibregeln und Freigaben in [ADR 0056](../../docs/adr/0056-projekt-skills-bearbeiten.md), [02](issues/02-schreibregeln-und-freigaben.md).

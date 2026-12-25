@@ -98,8 +98,7 @@ github:
 ## Offen
 
 1. Passt der Clickdummy? Fragen dazu im Nutzerweg
-2. Wo liegt die Übersicht: eigener Ribbon-Bereich oder im Bereich „Workflows“?
-3. Welche Zahlen lassen sich für Codex, Gemini und Ollama zeigen? (Recherche)
+2. Welche Zahlen lassen sich für Codex, Gemini und Ollama zeigen? (Recherche)
 
 ## Änderungen
 
@@ -124,6 +123,7 @@ github:
 - **D11 Eigene Ansicht mit dem vorhandenen Markdown-Editor:** Name, Beschreibung, Agenten, Freigaben und Begleitdateien bekommen eigene Bereiche. Der Anleitungstext nutzt den vorhandenen Editor, ergänzt um das Einfügen von Verweisen. Grund: Eine eigene Ansicht wie gewünscht, ohne etwas doppelt zu bauen. Folge: Änderungen eines Agenten während des Bearbeitens und nicht gespeicherte Entwürfe behandelt Minimap wie bei jeder anderen Datei.
 - **D12 Zahlen plus eigenes Urteil:** Je Skill zeigt Minimap Aufrufe, letzte Nutzung und den zuordenbaren Aufwand. Hakt ein Skill, markiert der Nutzer das in der Session mit einer kurzen Notiz und arbeitet sie im Editor ab. Grund: Session-Daten zeigen ausgelassene Schritte und ausgebliebene Aufrufe nicht zuverlässig. Folge: Präzisiert D1; aus den Notizen können später Testaufgaben werden.
 - **D13 Notizen liegen im Projekt:** Als Markdown unter `.minimap/`, mit Text, Datum, Fassung des Skills und Verweis auf die Session, nie mit Auszügen aus dem Gespräch. Grund: Skills gehören zum Projekt, also auch das Wissen darüber, was an ihnen hakt. Folge: Team und Agent können sie lesen; in einem öffentlichen Repository sind sie nach dem Push für alle sichtbar.
+- **D14 Eigener Ribbon-Bereich „Skills“:** Die Übersicht bekommt einen eigenen Eintrag in der linken Leiste. Grund: Von überall ein Klick, auch für alle, die keine Workflows nutzen. Folge: Ein weiteres Symbol, das man ausblenden kann.
 
 </details>
 

@@ -46,14 +46,14 @@ flowchart LR
 
 | Element | Ort | Deutsch | Englisch |
 |---|---|---|---|
-| Übersicht | offen, siehe unten | Skills | Skills |
+| Übersicht | eigener Ribbon-Bereich (D14) | Skills | Skills |
 | Editor | Hauptbereich, als Tab | Name des Skills | skill name |
 | Notiz erfassen | Menü der Session | Notiz zum Skill … | Add skill note … |
 | Rechte | Bereich im Editor | Läuft ohne Rückfrage | Runs without asking |
 
-Für die Übersicht gibt es zwei Orte:
+Für die Übersicht standen zwei Orte zur Wahl, entschieden am 25. Dezember 2026 für den ersten:
 
-- **Eigener Ribbon-Bereich „Skills“** (Empfehlung): ein Klick von überall, eigene Liste in der Seitenleiste, im Ribbon ausblendbar. Preis: ein weiteres Symbol.
+- **Eigener Ribbon-Bereich „Skills“** (gewählt, D14): ein Klick von überall, eigene Liste in der Seitenleiste, im Ribbon ausblendbar. Preis: ein weiteres Symbol.
 - **Im Bereich „Workflows“** als zweite Liste: kein neues Symbol, und Workflow-Skills liegen nahe bei ihrem Workflow. Preis: ein Klick mehr, und wer keine Workflows nutzt, findet Skills dort kaum.
 
 ## Story Map
