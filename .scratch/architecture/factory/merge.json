@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T13:20:07Z",
+  "updated": "2026-12-25T13:22:24Z",
   "state": "wartet",
-  "doing": "hat die Hilfe der Studio-Befehle und die Entscheidung zum Kern ohne Fenster zusammengeführt; die Behebungen am Agenten warten auf das Urteil des Reviews",
+  "doing": "wartet auf die Urteile des Reviews zu zwei schweren Fehlern, am mitgelieferten Agenten und am Skript für Pull Requests; der Merge zum Agenten ist vorgeprüft",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
   "packages": [
     {
@@ -204,7 +204,8 @@
           "id": "agenten-zugriff/31",
           "file": ".scratch/agenten-zugriff/issues/31-adr-kern-ohne-fenster-mit-lokaler-tuer.md",
           "merges": [
-            "13eda53c6"
+            "13eda53c6",
+            "a8a555d4e"
           ]
         }
       ]
