@@ -16,13 +16,13 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 
 ## Abnahmekriterien
 
-- [x] Die Zone des Rahmens in `.fallowrc.jsonc` deckt `components/frame`, `ui`, `start`, `setup`, `search`, `extensions`, `frame/*.ts`, `App.vue`, die 10 app-weiten Dialoge und `sessions/BackgroundStatus.vue`; heute deckt sie nur `components/frame/**/*.vue`.
+- [x] Die Zone des Rahmens in `.fallowrc.frame.jsonc` deckt `components/frame`, `ui`, `start`, `setup`, `search`, `extensions`, `frame/*.ts`, `App.vue`, die 10 app-weiten Dialoge und `sessions/BackgroundStatus.vue`; heute deckt sie nur `components/frame/**/*.vue`.
   - Prüfung: standard · Zone gegen die Tabelle „Einteilung“ abgeglichen · manual
   - Beleg: commit · .fallowrc.frame.jsonc, eigener dritter Lauf von fallow statt .fallowrc.jsonc (Grund im Kommentar) · f7e1724df
 - [x] Ein neuer Import aus der Zone in eine Komponente, ein reines Modul, einen Store oder ein Composable eines Bereichs lässt `npm run quality:change` scheitern.
   - Prüfung: standard · Probe-Import in einem Wegwerf-Commit ist rot · manual
   - Beleg: befehl · Probe mit vier Importen: quality:change und quality:static Exit 1 (Kommentar); 356 Importe, 356 auf den Listen im CI-Lauf 51783498278 „Entwurf grün“ · f7e1724df
-- [ ] Die Erlaubnisliste liegt je Zielbereich in einer eigenen Datei, ein Eintrag je Zeile: Umzüge verschiedener Bereiche laufen nebeneinander und ändern so nie dieselbe Datei.
+- [ ] Die Erlaubnisliste liegt je Zielbereich in einer eigenen Datei, ein Eintrag je Zeile: Umzüge verschiedener Bereiche laufen nebeneinander und ändern so nie dieselbe Datei, außer bei Fachdateien, die auch in Listen anderer Bereiche stehen (Entscheidung 81).
   - Prüfung: standard · Ein Bereich, eine Datei; der Test liest alle Dateien des Ordners · test
 - [ ] Die heutigen Importe (Nachzählung: 205 in 72 Dateien, dazu die 16 Fachdateien im Rahmen) stehen als Erlaubnisliste im Repo. Ein Test scheitert, wenn ein Eintrag dazukommt oder ein Eintrag bleibt, dessen Import es nicht mehr gibt.
   - Prüfung: standard · Unit-Test, rot bei neuem und bei verwaistem Eintrag · test
@@ -71,3 +71,4 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
   - **QUALITAET-1:** Das Urteil über den Lauf von fallow steht als `judgeFrameRun` in `scripts/lib/app-frame.mjs`, geprüft in `tests/unit/scripts/app-frame.test.ts` (sauber, neuer und gelöster Import, unlesbarer Bericht, gescheitertes fallow, je mit Exit-Status). `frameBoundary` ruft nur noch auf. Gemessen mit der Coverage der vier beteiligten Testdateien und `fallow health`: vorher CRAP 30 (Komplexität 5, 0 %), nachher kein Befund in `quality.mjs` und `app-frame.mjs`. Der volle Lauf mit `npm test` ist damit nicht ersetzt.
   - **REL-62:** `neutralIntoArea` prüft statt nur `common` jede neutrale Datei unter `src/renderer/src`; benannte Ausnahmen sind `main.ts` und `plugins/index.ts`. Der Bestand ist leer. Der Umweg aus dem Befund (`util/umweg.ts`) ist jetzt in `rahmen-liste.test.ts` rot. Grenze: Neutrale Dateien unter `src/shared` prüft es nicht als Quelle, und `quality:static` meldet den Umweg weiter nicht.
   - **REL-58:** Die Proben rechnen mit eigenen Importen statt mit denen des Repos. Das Beispiel (`App.vue` importiert `CostsPage.vue`) macht 2 statt 11 Tests rot, beide zuständig.
+- 2026-12-25, Wortlaut nach Entscheidung 81 angepasst: Kriterium 1 nennt `.fallowrc.frame.jsonc`, Kriterium 3 die Fachdateien in mehreren Listen. Nachgezählt sind es sieben, nicht sechs: `EnvironmentTerminals.vue`, `ProviderQuota.vue`, `ProviderQuotaDetails.vue`, `RightSidebarComposer.vue`, `SidebarReviewList.vue`, `StartingSessionPane.vue`, `studio-sidebar-follow.ts`. Dass ein Tausch innerhalb derselben Liste nur im Diff auffällt, ist angenommen. Damit sind die offenen Fragen zu Kriterium 1, 3 und 4 beantwortet; die Haken folgen dem Urteil des Reviews.
