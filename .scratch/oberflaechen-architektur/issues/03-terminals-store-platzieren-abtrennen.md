@@ -28,3 +28,8 @@
 
 - 2026-12-24, nachgeprüft auf `abbbc1c12` und auf `ready-for-agent` gesetzt (Luis: nachprüfen und freigeben). `stores/terminals.ts` hat 602 Zeilen; die genannten Wege (`open` ab `:348`, `backToGrid`, `closePane`, `switchSession`) und `resume` (`:458`) stehen weiter dort. Die Zeilennummern im Befund sind um wenige Zeilen verschoben, der Befund gilt. Blockiert oberflaechen-architektur/34.
 - 2026-12-24, für den Autopilot nachgeführt: Prüfweg nach `AGENTS.md` (schnelle Schleife lokal, CI am Pull Request).
+- 2026-12-25, gebaut.
+  - **Store:** `src/renderer/src/stores/session-panes.ts` (`useSessionPanesStore`) mit `open`, `back`, `contentFor`, `openSessionAt`, `openSessionInto`, `openSessionBeside`, `replaceWithSession`, `openSession`, `switchSession`. Er importiert `terminals.ts`, umgekehrt nicht. Klasse Bereich (Sessions), darum nicht in `scripts/quality/app-frame/classes.json`: Er hält keinen Zustand der Hülle und kennt Sessions.
+  - **Abweichung:** `closePane` kennt keine Session und steht jetzt in `stores/view-panes.ts` (Rahmen). `PaneMenu.vue` und `PaneActions.vue` brauchen `terminals.ts` damit nicht mehr; ihre zwei Zeilen in `imports/sessions.txt` sind weg.
+  - **Codezeilen** (ohne Leerzeilen und Kommentare, wie `max-lines`): `stores/terminals.ts` 392 → 282, `session-panes.ts` 86. Das Platzieren allein genügte nicht (unter 300); darum zogen auch das Folgen der Leseansichten (`composables/use-reading-follow.ts`) und die Reihenfolge beim Anhängen (`composables/use-attach-turns.ts`) aus, nach dem Vorbild von `use-terminal-builds.ts`.
+  - Den Fall „als Leseansicht zeigen“ brauchen `openSession` und das Fortsetzen einer nativen Session; er bleibt als `openReading` in `terminals.ts`, damit kein Kreis entsteht.

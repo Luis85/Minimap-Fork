@@ -9,7 +9,7 @@ import { useDialogsStore } from './dialogs'
 import { useNewSessionStore } from './new-session'
 import { useRightSidebarStore } from './right-sidebar'
 import { useShellsStore } from './shells'
-import { useTerminalsStore } from './terminals'
+import { useSessionPanesStore } from './session-panes'
 import { useViewStore } from './view'
 import type { DropTarget } from './view-panes'
 import { useViewTabsStore } from './view-tabs'
@@ -38,7 +38,7 @@ export const useDragStore = defineStore('drag', () => {
   const viewTabs = useViewTabsStore()
   const viewOpen = useViewOpenStore()
   const dialogs = useDialogsStore()
-  const terminals = useTerminalsStore()
+  const sessionPanes = useSessionPanesStore()
   const newSessions = useNewSessionStore()
   const shells = useShellsStore()
   /** Was gerade gezogen wird: eine Datei aus dem Baum, eine Session oder ein Feld an seiner Kopfzeile. */
@@ -215,7 +215,7 @@ export const useDragStore = defineStore('drag', () => {
     if (!centerShown.value || !target || target.content || target.locked) return fileDragEnded()
     if (fromSidebar.value) return dropFromSidebar(dropped, { slot: pane })
     if ('path' in dropped) void viewPanes.fillPane(pane, { kind: 'file', path: dropped.path })
-    if ('sessionId' in dropped) terminals.openSessionInto(pane, dropped.sessionId)
+    if ('sessionId' in dropped) sessionPanes.openSessionInto(pane, dropped.sessionId)
     if ('shellId' in dropped && shells.byId(dropped.shellId))
       void viewPanes.fillPane(pane, { kind: 'shell', shell: dropped.shellId })
     if ('fresh' in dropped) {
@@ -239,7 +239,7 @@ export const useDragStore = defineStore('drag', () => {
     const existing = movingPane(dropped)
     if (existing !== undefined) void view.navigate(moveToEdge(target, existing))
     else if ('path' in dropped) viewOpen.showFileAt(target, dropped.path)
-    else if ('sessionId' in dropped) terminals.openSessionAt(target, dropped.sessionId)
+    else if ('sessionId' in dropped) sessionPanes.openSessionAt(target, dropped.sessionId)
   }
 
   /** „Neue Session“ oder „Neues Terminal“ im neuen Feld an der Randzone (terminal/56). */
@@ -253,7 +253,7 @@ export const useDragStore = defineStore('drag', () => {
     const chosen = pickerTarget('beside')
     if (!chosen) return
     closePicker()
-    terminals.openSessionAt({ pane: chosen.pane, edge }, sessionId)
+    sessionPanes.openSessionAt({ pane: chosen.pane, edge }, sessionId)
   }
 
   /** „Neue Session“ oder „Neues Terminal“ an einer gewählten Seite des Feldes, aus dem das Popup kam (terminal/56). */
@@ -269,7 +269,7 @@ export const useDragStore = defineStore('drag', () => {
     const chosen = pickerTarget('into')
     if (!chosen) return
     closePicker()
-    terminals.openSessionInto(chosen.pane, sessionId)
+    sessionPanes.openSessionInto(chosen.pane, sessionId)
   }
 
   /** Eine Shell bleibt einmalig, auch wenn ihr Tab hinter dem vorderen wartet, montiert oder nicht. */

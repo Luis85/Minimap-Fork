@@ -5,6 +5,7 @@ import TerminalPane from '@src/renderer/src/components/terminal/TerminalPane.vue
 import { startFileDrag } from '@src/renderer/src/explorer/file-drag'
 import { useEntryMenuStore } from '@src/renderer/src/stores/entry-menu'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
+import { useSessionPanesStore } from '@src/renderer/src/stores/session-panes'
 import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import { sid } from '@tests/fakes/session-id'
 import { mountWithApp } from '@tests/unit/mount'
@@ -29,7 +30,8 @@ async function mounted(fullscreen = true) {
     attach: true
   })
   const store = useTerminalsStore()
-  if (fullscreen) await store.open(sessionId)
+  const sessionPanes = useSessionPanesStore()
+  if (fullscreen) await sessionPanes.open(sessionId)
   else store.add(sessionId)
   await flushPromises()
   expect(api.terminal.attach).toHaveBeenCalledOnce()

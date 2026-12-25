@@ -8,9 +8,7 @@ src/renderer/src/components/frame/LayoutPane.vue → src/renderer/src/composable
 src/renderer/src/components/frame/LayoutPane.vue → src/renderer/src/stores/terminals.ts
 src/renderer/src/components/frame/MovePaneDialog.vue → src/renderer/src/stores/sessions.ts
 src/renderer/src/components/frame/OperationStack.vue → src/renderer/src/stores/session-menu.ts
-src/renderer/src/components/frame/PaneActions.vue → src/renderer/src/stores/terminals.ts
 src/renderer/src/components/frame/PaneMenu.vue → src/renderer/src/stores/session-menu.ts
-src/renderer/src/components/frame/PaneMenu.vue → src/renderer/src/stores/terminals.ts
 src/renderer/src/components/frame/RasterNotice.vue → src/renderer/src/stores/sessions.ts
 src/renderer/src/components/frame/RightSidebarComposer.vue → src/renderer/src/composables/use-page-context.ts
 src/renderer/src/components/frame/RightSidebarComposer.vue → src/renderer/src/stores/sidebar-chat.ts
