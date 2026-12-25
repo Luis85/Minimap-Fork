@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 2afdf48041dcef2c8e4e5316b06735f6e7b9125afbd34cf6291030164838ff12
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 5c6ddaf8a4f7c7e50d026185df27645ef7ee97d5fe2d9380d67eb9c60dd754ba
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -9158,11 +9158,6 @@ const MERGE = "tag:yaml.org,2002:merge";
 const MAX_TRIVIA = 1e3;
 const isTrivia = (lexeme) => /^[ \t\r\n#]/.test(lexeme);
 /**
-* Eine Direktive steht am Anfang einer Zeile oder hinter einem BOM. Hat ein Fehler wie eine einzelne `}` das Dokument
-* beendet, hält der Parser auch das `%` in `b: > %5` für eine.
-*/
-const isDirective = (token, yaml) => token.type === "directive" && /^[\n\uFEFF]?$/.test(yaml.charAt(token.offset - 1));
-/**
 * Was der Parser liest, Stück für Stück. Zuletzt `undefined` bei einer zu langen Folge von Leer- und Kommentarzeilen
 * und bei einer Direktive (`%TAG`, `%YAML`): Ein Kopf braucht keine, und je Tag und Dokument ginge `yaml` alle `%TAG`
 * durch. Leerzeilen und `%` in einem Wert gehören für den Lexer zum Wert.
@@ -9174,7 +9169,7 @@ function* tokensOf(yaml) {
 		trivia = isTrivia(lexeme) ? trivia + 1 : 0;
 		if (trivia > MAX_TRIVIA) return yield void 0;
 		for (const token of parser.next(lexeme)) {
-			if (isDirective(token, yaml)) return yield void 0;
+			if (token.type === "directive") return yield void 0;
 			yield token;
 		}
 	}

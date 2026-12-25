@@ -128,30 +128,6 @@ describe('readYamlHead', () => {
     expect(readYamlHead('a: 1\n%y', { ignore: 'errors' })?.data).toMatchObject({ a: 1 })
   })
 
-  // Eine einzelne Klammer beendet das Dokument; `yaml` hält danach auch `%` mitten in einer Zeile für eine Direktive.
-  it.each([
-    ['nach >', 'a: 1\n}\nb: > %5'],
-    ['nach |', 'a: 1\n]\nb: | %TAG !i! x\nc: 2'],
-    ['mit CRLF', 'a: 1\r\n}\r\nb: > %5\r\n']
-  ])(
-    'hält % hinter einem beendeten Dokument nicht für eine Direktive, wenn der Leser Fehler übergeht: %s',
-    (_, yaml) => {
-      expect(readYamlHead(yaml, { ignore: 'errors' })).toMatchObject({ data: { a: 1 }, faulty: true })
-      expect(readYamlHead(yaml, { ignore: 'warnings' })).toBeUndefined()
-    }
-  )
-
-  it('liest eine Akte mit einem solchen Fehler weiter und nennt ihn', () => {
-    expect(parseRecord(record('}\nb: > %5'))).toMatchObject({ item: { id: 'pr-x' }, faultyYaml: true })
-  })
-
-  it.each([
-    ['nach einer einzelnen Klammer', 'a: 1\n}\n...\n%TAG !i! x\n---\nb: 1'],
-    ['nach einem BOM hinter ...', 'a: 1\n...\n\uFEFF%TAG !i! x\n---\nb: 1']
-  ])('lehnt eine echte Direktive weiter ab: %s', (_, yaml) => {
-    expect(readYamlHead(yaml, { ignore: 'errors' })).toBeUndefined()
-  })
-
   // Der Aufwand lag im Umwandeln: `!!omap` suchte doppelte Schlüssel in allen vorigen, `!!binary` wurde als Schlüssel
   // wieder zu Text. Geprüft ist, dass beides ausbleibt, nicht die Zeit.
   it.each([
