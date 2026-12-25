@@ -34,3 +34,12 @@ Nach einem Neustart hat das entfernte Gerät wieder Zugang, und der Nutzer sah z
 **Befund:** Fällt „Zurückhalten“ genau in das Senden, bleibt der Grund stehen, obwohl der Auftrag hinausging. Nachgestellt in beiden Reihenfolgen, sehr selten, ohne Folgen für den Versand.
 
 **Vorschlag:** Den Grund nur zeigen, solange der Auftrag noch in dem Zustand ist, in dem er entstand. Nur in `apply` zu leeren reicht nicht, wenn der Stand vor der Antwort kommt.
+
+## Nachprüfung TUEREN-1, TUEREN-2 und STUDIO-1, 25. Dezember 2026
+
+Je ein Prüfer und ein Gegenprüfer. **Alle drei sind weg, beide Pakete dürfen gemergt werden. Kein neuer Befund.**
+
+- **TUEREN-1 (P1), TUEREN-2 (P2)** auf `10bc73259`: Der Stand kommt jetzt aus dem Hauptprozess, in jeder Antwort, für jedes Fenster und auch bei ausgeschalteter Freigabe. Entzogene Geräte bleiben in allen nachgestellten Wettläufen gesperrt, „Erneut versuchen“ trifft keine neu gekoppelten. Mit dem alten Stand werden 13 Tests rot. Die umgekehrte Erwartung („Erneut versuchen“ nach „Remote Control beenden“) ist gedeckt: Speichern geht jetzt auch ohne laufende Freigabe, und TUEREN-1 verlangt den Stand auch dort. Die Handauflösung in `docs/remote-control.md` verliert keinen Text. Nach einem Neustart gilt wieder die alte Datei; das sagt der Hinweis vorher.
+- **STUDIO-1 (P2)** auf `73872cdf8`: „Gesendet“ und „Nicht mehr da“ stehen nicht mehr zusammen. „Nicht gespeichert“ bleibt stehen: Der Hauptprozess schickt den Stand immer vor der Antwort `failed`, mit echter Route und zwei Fenstern nachgestellt.
+
+Nicht geprüft: laufende App, echter Schreibfehler auf der Platte, Typen, ESLint, E2E.
