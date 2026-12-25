@@ -53,3 +53,4 @@ Einträge, die dieses Ticket entfernt (7 von 133 in `tests/lint/core-glieder-erl
 ## Comments
 
 - 2026-12-25 (Abgleich mit `main`, #79, ABGLEICH79-1): `canvas` hat jetzt sieben Einträge in `tests/lint/core-glieder-erlaubt.ts`, neu sind `ports.whiteboardProfile` und `appFiles`. Für beide fehlt ein Ziel. Das Ticket hält, bis die Einordnung der Whiteboard-Bibliothek steht (Art-Director; E209). Die Kriterien bleiben unverändert.
+- 2026-12-25 (Art-Director, zu ABGLEICH79-1): Die Einordnung steht, das Ticket hält deswegen nicht mehr. `ports.whiteboardProfile` geht an den Dienst `profile`, `appFiles` an den eigenen Port `whiteboardStore`; beides baut dieses Ticket ([Stand nach #79](../../architecture/research/einordnung/e-host-dienste.md#stand-nach-79)). Dafür kamen drei Kriterien am Ende dazu, die übrigen bleiben im Sinn unverändert.
