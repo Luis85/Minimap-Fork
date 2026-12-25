@@ -89,12 +89,14 @@ it('„Terminal schließen“ aus ⋯ und „Abbrechen“: Das Terminal hat die 
 })
 
 it('nur ⋯ gibt den Fokus ab: Von einem anderen Knopf des Feldes geöffnet, liegt er nach „Abbrechen“ wieder dort', async () => {
-  const { wrapper, cancel } = await mounted()
+  const { wrapper, terminal, cancel } = await mounted()
   const opener = wrapper.get<HTMLButtonElement>('.shell-pane .end button:not(.pane-more)').element
   opener.focus()
+  terminal.focused = false
   void useEditingStore().ask({ message: 'Frage', choices: [{ id: 'cancel', label: 'Abbrechen' }], cancelId: 'cancel' })
   await flushPromises()
   await cancel()
   expect(document.activeElement).toBe(opener)
+  expect(terminal.focused).toBe(false)
   wrapper.unmount()
 })
