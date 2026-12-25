@@ -19,7 +19,7 @@ defineProps<{
   hint?: string
   /** Leer und ohne Fokus nur eine Zeile. */
   rests?: boolean
-  images: ImageInput
+  images?: ImageInput | undefined
 }>()
 defineEmits<{ device: []; send: [] }>()
 const prompt = defineModel<string>({ required: true })

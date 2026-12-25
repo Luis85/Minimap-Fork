@@ -15,7 +15,7 @@ const props = defineProps<{
   locked: boolean
   /** Ob der Chat ohne Freigaben arbeitet; ohne Angabe steht es hier nicht zur Wahl. */
   allowsAll: boolean | undefined
-  images: ImageInput
+  images?: ImageInput | undefined
 }>()
 defineEmits<{ send: []; interrupt: []; 'allow-all': [on: boolean] }>()
 const draft = defineModel<string>({ required: true })
