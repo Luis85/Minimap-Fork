@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T17:02:00Z",
+  "updated": "2026-12-25T17:03:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -582,6 +582,14 @@
       "package": "agenten-zugriff-41",
       "severity": "P2",
       "title": "autopilots.propose lässt Bedingungen mit gesperrten Namen still fallen",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "KIT-28",
+      "package": "kit",
+      "severity": "P2",
+      "title": "Release-Datei mit gefaltetem Text schreibt quadratisch langsam",
       "owner": "improvement",
       "state": "offen"
     }
