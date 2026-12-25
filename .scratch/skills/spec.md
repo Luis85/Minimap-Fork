@@ -36,6 +36,7 @@ Während der Arbeit legt der Agent Skills an, um Aufgaben zu automatisieren. Ver
 - **D16 Alles bis zum nächsten Lauf ist eine Änderung:** Mehrere Speicherungen ohne Lauf dazwischen zählen als eine, sonst begänne der Vergleich aus D15 bei jedem Speichern neu. Auch eine kleine Korrektur zwischen zwei Läufen beginnt ihn neu. Verworfen: von Hand markieren; jedes Speichern zählen.
 - **D17 Bei Abweichung erst entscheiden, dann bearbeiten:** Weichen beide Fassungen ab, ist der Skill im Editor nur lesbar, bis der Nutzer eine übernimmt oder beide zusammenführt. Bewusst verschiedene Fassungen pflegt man als Dateien über den Explorer. Verworfen: jede Fassung einzeln bearbeiten, weil sie dann weiter auseinanderlaufen.
 - **D18 Seitenleiste mit zwei kurzen Gruppen:** „Zu verbessern“ zeigt Skills mit Notizen, abweichenden Fassungen oder fehlenden Verweisen, „Zuletzt bearbeitet“ die letzten fünf übrigen. Alle Skills stehen nur in der Übersicht. Verworfen: die vollständige Liste, weil sie die Übersicht wiederholt.
+- **D19 Umbenennen passt Entwürfe an, Veröffentlichtes wird genannt:** Nach der Vorschau ändert Minimap die Verweise in anderen Skills und in Workflow-Entwürfen. Veröffentlichte Fassungen bleiben unverändert; die Vorschau nennt sie mit „braucht neue Fassung“. Bis dahin findet der Schritt dort den Skill nicht. Verworfen: Weiterleitung unter dem alten Namen (zwei Skills zur Wahl) und Sperre (Umweg über Duplizieren).
 
 ## Entwurf
 
@@ -52,7 +53,7 @@ Vorlage: [04 Clickdummy](issues/04-clickdummy.md).
 
 ## Offen
 
-- Was Umbenennen bei Workflows tut, die auf den Skill verweisen: [10](issues/10-aufraeumen.md)
+- Wie ein Verweis auf einen Workflow im Text steht: [07](issues/07-verweise.md)
 - Erkennbare Mängel aus Session-Daten: [03](issues/03-maengel-aus-sessions-erkennen.md), [Zwischenstand](research/maengel/session-daten.md) für Claude Code
 
 Geklärt: Abgleich zwischen den Ordnern (D6 bis D9), [01](issues/01-abgleich-zwischen-agenten.md); Schreibregeln und Freigaben in [ADR 0056](../../docs/adr/0056-projekt-skills-bearbeiten.md), [02](issues/02-schreibregeln-und-freigaben.md).

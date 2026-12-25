@@ -97,7 +97,7 @@ github:
 
 ## Offen
 
-1. Was geschieht beim Umbenennen mit Workflows, die auf den Skill verweisen?
+1. Wie steht ein Verweis auf einen Workflow im Text des Skills?
 2. Welche Zahlen lassen sich für Codex, Gemini und Ollama zeigen? (Recherche)
 
 ## Änderungen
@@ -128,6 +128,7 @@ github:
 - **D16 Alles bis zum nächsten Lauf ist eine Änderung:** Mehrere Speicherungen ohne Lauf dazwischen zählen als eine. Grund: Sonst begänne der Vergleich bei jedem Speichern neu. Folge: Kein zusätzlicher Schritt; auch eine kleine Korrektur zwischen zwei Läufen beginnt ihn neu.
 - **D17 Bei Abweichung erst entscheiden, dann bearbeiten:** Weichen beide Fassungen ab, ist der Skill im Editor nur lesbar, bis man eine übernimmt oder beide zusammenführt. Grund: So geht keine Änderung verloren. Folge: Bewusst verschiedene Fassungen pflegt man als Dateien über den Explorer.
 - **D18 Seitenleiste mit zwei kurzen Gruppen:** „Zu verbessern“ und „Zuletzt bearbeitet“. Grund: Man sieht auch im Editor, was als Nächstes dran ist. Folge: Die vollständige Liste gibt es nur in der Übersicht.
+- **D19 Umbenennen passt Entwürfe an, Veröffentlichtes wird genannt:** Verweise in Skills und Workflow-Entwürfen ändern sich nach der Vorschau mit, veröffentlichte Fassungen nicht. Grund: Veröffentlichte Fassungen sind unveränderlich, und der alte Name soll nicht als zweiter Skill liegen bleiben. Folge: Ein veröffentlichter Workflow findet den Skill erst wieder mit einer neuen Fassung; die Vorschau sagt das vorher.
 
 </details>
 
