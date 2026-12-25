@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T18:16:00Z",
+  "updated": "2026-12-25T18:32:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -57,7 +57,7 @@
       "id": "agenten-zugriff-33",
       "review": {
         "verdict": "hält",
-        "commit": "36fe7b30b52bd72df5a5f98406ae55750407e282"
+        "commit": "643b505f5748a45351893dd2768a1e22806865a5"
       }
     },
     {
@@ -93,6 +93,13 @@
       "review": {
         "verdict": "hält",
         "commit": "04b2d69434768f77c58127d3440e56370da24337"
+      }
+    },
+    {
+      "id": "rahmen-main-336",
+      "review": {
+        "verdict": "hält",
+        "commit": "345d7c771483ad52b3a1e4e6ed9babae851bec3d"
       }
     }
   ],
@@ -463,7 +470,7 @@
       "severity": "P0",
       "title": "Ungespeicherte Änderung geht bei minimap stop verloren, wenn eine Vorschau noch lädt",
       "owner": "umbau",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "KERN33-3",
@@ -471,7 +478,7 @@
       "severity": "P1",
       "title": "Zweiter Start ohne Anzeige nennt den Grund nur im Test",
       "owner": "umbau",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "KERN33-4",
@@ -479,7 +486,7 @@
       "severity": "P1",
       "title": "Unbekannter Status der Sessions hält den Kern nicht",
       "owner": "umbau",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "KERN33-5",
@@ -487,7 +494,7 @@
       "severity": "P2",
       "title": "Nach abgebrochenem Ende gilt der Schutz nicht mehr",
       "owner": "umbau",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "KERN33-6",
@@ -495,7 +502,7 @@
       "severity": "P2",
       "title": "Beenden im Tray ohne Fenster tut still nichts",
       "owner": "umbau",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "KERN33-7",
@@ -503,7 +510,7 @@
       "severity": "P2",
       "title": "Nachweise zu Kriterium 6 und 9 unvollständig",
       "owner": "umbau",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "KERN33-8",
@@ -511,7 +518,7 @@
       "severity": "P2",
       "title": "Geänderte Erwartungen nicht genannt",
       "owner": "umbau",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "KERN33-9",
@@ -527,7 +534,7 @@
       "severity": "P2",
       "title": "Alte Türdatei meldet falsch „keine Anzeige“",
       "owner": "umbau",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "KERN33-11",
@@ -535,7 +542,7 @@
       "severity": "P2",
       "title": "Warten ohne Terminal liest jede Sekunde alle Transkripte",
       "owner": "umbau",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "MCP41-3",
@@ -696,13 +703,53 @@
       "title": "Skill nennt E279 ohne die Einschränkung zu Verschlimmertem",
       "owner": "art-director",
       "state": "offen"
+    },
+    {
+      "id": "KERN33-12",
+      "package": "agenten-zugriff-33",
+      "severity": "P1",
+      "title": "Laufende Session ohne Transkript hält den Kern nicht, wenn die Abfrage ausfällt",
+      "owner": "umbau",
+      "state": "offen"
+    },
+    {
+      "id": "RAHMEN336-1",
+      "package": "rahmen-main-336",
+      "severity": "P1",
+      "title": "Dialoge des Boards geben den Fokus nach dem Schließen nicht mehr zurück",
+      "owner": "rahmen",
+      "state": "offen"
+    },
+    {
+      "id": "RAHMEN336-2",
+      "package": "rahmen-main-336",
+      "severity": "P2",
+      "title": "Kriterium zu Entscheidung 126 gilt als erfüllt, ist aber gegenstandslos",
+      "owner": "rahmen",
+      "state": "offen"
+    },
+    {
+      "id": "RAHMEN336-3",
+      "package": "rahmen-main-336",
+      "severity": "P2",
+      "title": "Architektur nennt 29 Glieder je Store, view hat 30",
+      "owner": "rahmen",
+      "state": "offen"
+    },
+    {
+      "id": "RAHMEN336-4",
+      "package": "rahmen-main-336",
+      "severity": "P2",
+      "title": "Ticket 28 nennt drei statt vier Bereiche im Ribbon",
+      "owner": "rahmen",
+      "state": "offen"
     }
   ],
   "questions": [],
   "handover": [
     "M2 des Umbaus führt seit 25.12., 18:15 UTC die zweite Review-Sitzung (review-m2.json auf pr-369/reviews-m2, übernommen in 31a3a2639). Bei mir: M1, App-Rahmen, Factory-Skill, Leitstand, Gesamt-Review.",
-    "Ich beende noch agenten-zugriff/33 auf 643b505f5748a45351893dd2768a1e22806865a5 und gebe es dann mit Urteil ab.",
+    "agenten-zugriff/33 ist beurteilt (hält auf 643b505f5748a45351893dd2768a1e22806865a5 wegen KERN33-12); der Eintrag geht an M2, sobald die zweite Sitzung ihn bestätigt.",
     "Bei der Freigabe von M1 als offen aus main zu nennen (E279, Behebung bei M2): KIT-27, AKTE-1, AKTE-2 (P0), KIT-15, KIT-23, KIT-24, AZURE-1, QUIZ-1 (P1).",
-    "Schnitt M1: 263e379c2 ist rot (quality:static); der Nachfolger nimmt das Verschieben der drei Tests zurück und trägt sie in inbox.files ein."
+    "Schnitt M1: d8695a76f9fe8188ac6ff147e421ca45c2f9df2f, Lauf 51828361282. Offen: CI, volle Prüfung (Log m1-check.log), E2E. App-Rahmen: pr-357/main-336-entwurf hält wegen RAHMEN336-1."
   ]
 }
