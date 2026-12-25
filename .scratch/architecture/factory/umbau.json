@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T13:26:19Z",
+  "updated": "2026-12-25T13:35:00Z",
   "state": "arbeitet",
   "doing": "baut minimap serve, mit dem Minimap ohne Fenster im Terminal läuft, und daneben laufende Meldungen (Ströme) für Agenten",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
@@ -36,7 +36,8 @@
           "file": ".scratch/agenten-zugriff/issues/31-adr-kern-ohne-fenster-mit-lokaler-tuer.md",
           "merges": [
             "13eda53c6",
-            "a8a555d4e"
+            "a8a555d4e",
+            "414f47b7c"
           ]
         },
         {
@@ -92,8 +93,14 @@
     },
     {
       "id": "ABGLEICH-1",
+      "state": "geliefert",
+      "branch": "pr-369/workflows-78",
+      "commit": "79a04c6f1"
+    },
+    {
+      "id": "SPUR-N2",
       "state": "in Arbeit",
-      "branch": "pr-369/workflows-78"
+      "branch": "pr-369/geteilte-domaene-16"
     }
   ],
   "questions": [
