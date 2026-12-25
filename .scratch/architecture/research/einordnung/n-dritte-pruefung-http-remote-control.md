@@ -111,12 +111,12 @@ Empfehlung: nicht erfüllt — N1, N2 und N5 sind behoben, aber N3 und N4 nur zu
 
 | Was | Womit | Ergebnis |
 | --- | --- | --- |
-| Leerlauf gegen arbeitenden Handler | `C:\Users\LuisMendez\AppData\Local\Temp\claude\s\206793810441\scratchpad\pruefung-11\messung.mjs`, Node v24.20.0, Windows 11 | Leerlauf 15 s unverändert: `ECONNRESET` nach 15 s. Leerlauf für den Aufruf ausgesetzt: Antwort 200 nach 20 s; `requestTimeout` 10 s trennt nicht |
+| Leerlauf gegen arbeitenden Handler | `pruefung-11/messung.mjs` im Scratchpad der Sitzung, Node v24.20.0, Windows 11 | Leerlauf 15 s unverändert: `ECONNRESET` nach 15 s. Leerlauf für den Aufruf ausgesetzt: Antwort 200 nach 20 s; `requestTimeout` 10 s trennt nicht |
 | Beide Loopback-Adressen | dasselbe Skript | `::1` lässt sich auf dem Port binden, den `127.0.0.1` hält. Ein zweiter Bind auf jede der zwei scheitert mit `EADDRINUSE` (selbes Konto) |
 | Kopfzeilen von `fetch` | dasselbe Skript | weder `Origin` noch `Sec-Fetch-Site`, `sec-fetch-mode: cors`; für `GET` und `POST` |
-| Ordner mit Umlaut in `X-Minimap-Folder` | `C:\Users\LuisMendez\AppData\Local\Temp\claude\s\206793810441\scratchpad\pruefung-11\kopfzeile.mjs`, Node-Server, curl 8.12.1 | siehe P2-5 |
+| Ordner mit Umlaut in `X-Minimap-Folder` | `pruefung-11/kopfzeile.mjs` im Scratchpad der Sitzung, Node-Server, curl 8.12.1 | siehe P2-5 |
 | Status, die `curl --retry` wiederholt | `curl --manual` | 408, 429, 500, 502, 503, 504 |
-| Blocker, Zyklen, Zahl der Kriterien | `C:\Users\LuisMendez\AppData\Local\Temp\claude\s\206793810441\scratchpad\pruefung-11\blocker.mjs` | siehe „Tickets“ |
+| Blocker, Zyklen, Zahl der Kriterien | `pruefung-11/blocker.mjs` im Scratchpad der Sitzung | siehe „Tickets“ |
 
 - **Abweichung von der Regel:** Der erste Lauf von `kopfzeile.mjs` hing durch einen Fehler in meinem Skript. Ich habe die zwei Prozesse beendet, die ich gestartet hatte (`node`, `curl`), mit einem PowerShell-Aufruf ohne das vorgeschriebene `cd`. Der Aufruf hat nichts im Repository berührt.
 - **Nicht gemessen:** macOS und Linux; ein fremder Benutzer am selben Port; die Zugriffslisten unter Windows; ob ein Verbindungsabbruch das Signal auslöst (mein Wert dazu war ein Fehler im Skript).
