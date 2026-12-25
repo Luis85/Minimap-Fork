@@ -328,7 +328,10 @@ export function createWindows(
     windowPresence(pageId) {
       const window = native.ofPage({ pageId })
       if (!window) return null
-      return { visible: window.isVisible(), minimized: window.isMinimized(), focused: window.isFocused() }
+      const minimized = window.isMinimized()
+      // Minimiert ist unter Windows und macOS für das System nicht sichtbar, aber nicht im Tray.
+      const visible = window.isVisible() || (minimized && !window.isInTray())
+      return { visible, minimized, focused: window.isFocused() }
     },
 
     pages() {
@@ -395,7 +398,15 @@ export function createWindows(
     bringAppToFront,
     /** Verbirgt Schließen gerade das Fenster? Sonst beendet das letzte die App wie bisher. */
     hidesOnClose,
-    /** Ist ein Fenster der App sichtbar? Ohne verbirgt Schließen nur noch (`activate` unter macOS). */
+    /**
+     * Ist ein Fenster der App offen, also nicht geschlossen und nicht im Tray (E261)? Minimiert und unter macOS mit
+     * Cmd+H ausgeblendet zählt. Für `core.status` und alles, was ohne offenes Fenster enden darf.
+     */
+    hasOpenWindow: () => native.all().some((window) => !window.isInTray()),
+    /**
+     * Meldet das System ein Fenster der App als sichtbar? Nur für `activate` unter macOS: Dort ist ein minimiertes
+     * nicht sichtbar, und das Dock holt es nach vorn. Ob ein Fenster offen ist, sagt `hasOpenWindow`.
+     */
     hasVisibleWindow: () => native.all().some((window) => window.isVisible()),
     showStartWindow,
     showEnvironmentWindow,
