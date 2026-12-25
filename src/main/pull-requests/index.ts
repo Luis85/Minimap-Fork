@@ -1,7 +1,11 @@
-/** Der Dienst der Pull Requests eines Projekts: lesen, ändern, anlegen und mit GitHub abgleichen. */
+/**
+ * Die Pull Requests einer Umgebung (native-pull-requests): Datensätze im Ordner, private Rangfolge und der Abgleich mit GitHub,
+ * dazu das regelmäßige Lesen (`watch.ts`) und die Ansprüche der Rechner (`claims.ts`).
+ */
 import { copyTickets } from './package-tickets'
 import { localChange } from './notes'
 import type { AbsolutePath } from '../../shared/brands'
+import type { FastlaneTarget } from '../../shared/pull-request-claim'
 import type { PrRemote } from '../../shared/pr-remote'
 import { changeDependencies } from './dependencies'
 import { prChecks } from './checks'
@@ -25,6 +29,8 @@ import type { PersonalGit } from '../ports/personal-git'
 import type { PullRequestGit, PrWrite } from '../ports/pull-request-git'
 import type { WorkContexts } from '../work-contexts'
 import { checkouts, persist, scan, type Catalog } from './files'
+import { fastlaneAt, setFastlane } from './fastlane'
+import { markFavorite, sortFavorites, sortOpen } from './order'
 import { placeOf } from './place'
 import { newRecord } from './records'
 import {
@@ -33,7 +39,6 @@ import {
   combine,
   loadState,
   remember,
-  reorder,
   saveState,
   snapshot,
   type ProjectState
@@ -44,6 +49,10 @@ export { ensurePersonal } from './personal'
 export { linkSession } from './place'
 export { glanceOf, MAX_TICKETS, prTickets, viewOf } from './view'
 export { incrementReader, prTarget } from './automatic'
+export { createPullRequestWatch } from './watch'
+export { createPullRequestClaims } from './claims'
+export { createRecordFeatures } from './record-features'
+export type { PullChange } from './watch-compare'
 export interface PrParts {
   packageTickets?: (root: AbsolutePath, target: AbsolutePath, id: string) => Promise<Map<string, string> | undefined>
   git: Git
@@ -80,14 +89,6 @@ function hasBlockers(p: PullRequest) {
 function reviewed(p: PullRequest, action: PrWrite) {
   return p.approval === action.head + ':' + action.base && !p.notes.some((note) => !note.resolved)
 }
-function priority(w: Workspace, ids: string[]): PrReason | undefined {
-  const order = reorder(
-    w.view.items.filter(open).map((p) => p.id),
-    ids
-  )
-  if (!order) return 'invalid'
-  w.state.order = order
-}
 
 function editable(p: PullRequest, action: PrAction) {
   if (action.kind === 'edit') {
@@ -116,6 +117,11 @@ export function createPullRequests(parts: PrParts) {
   const busy = new Set<string>()
   const remote = parts.ports.pullRequestGit
 
+  /** Der gemerkte Stand eines Projekts; eine laufende Änderung behält ihren, sonst ginge sie verloren. */
+  const stateOf = (project: string) => ({
+    read: () => loadState(prProfile, project),
+    save: (state: ProjectState) => busy.has(project) || saveState(prProfile, project, state)
+  })
   async function read(root: AbsolutePath, project: string): Promise<PrResult<Workspace>> {
     const state = loadState(prProfile, project)
     if (!state) return { reason: 'unavailable' }
@@ -236,7 +242,6 @@ export function createPullRequests(parts: PrParts) {
     if (current.value.dirty) return 'dirty'
     if (current.value.head !== head || current.value.base !== base || head === base) return 'stale'
     w.state.integrated.push(p.id)
-    return
   }
   async function copyEditedTickets(w: Workspace, p: PullRequest, action: Extract<PrAction, { kind: 'edit' }>) {
     if (!p.local) return 'unsupported' as const
@@ -262,6 +267,7 @@ export function createPullRequests(parts: PrParts) {
       const problem = await changeDependencies(p, w.view.items, action.request, w.root, git)
       return problem ?? saveRecord(w, p)
     }
+    if (action.kind === 'fastlane') return setFastlane({ files, remote }, w.root, w.state, p, action.on)
     if (action.kind === 'remote') return interaction(w, p, action.request)
     if (action.kind === 'integrated') return finishMerge(w, p, action.head, action.base)
     if (action.kind === 'approve') return approve(w, p, action)
@@ -278,15 +284,6 @@ export function createPullRequests(parts: PrParts) {
     Object.assign(p, result.value)
     return saveRecord(w, p)
   }
-  function sortFavorites(w: Workspace, ids: string[]): PrReason | undefined {
-    const sorted = reorder(w.view.favoriteOrder ?? [], ids)
-    if (!sorted) return 'invalid'
-    w.state.favoriteOrder = sorted
-  }
-  function markFavorite(w: Workspace, p: PullRequest) {
-    const order = w.view.favoriteOrder ?? []
-    w.state.favoriteOrder = p.favorite ? [...order, p.id] : order.filter((id) => id !== p.id)
-  }
   async function syncRemote(w: Workspace) {
     const result = await remote.sync(w.root)
     if ('reason' in result) return result.reason
@@ -297,7 +294,7 @@ export function createPullRequests(parts: PrParts) {
 
   async function update(w: Workspace, action: PrAction): Promise<PrReason | undefined> {
     if (action.kind === 'favorite-order') return sortFavorites(w, action.ids)
-    if (action.kind === 'rank') return priority(w, action.ids)
+    if (action.kind === 'rank') return sortOpen(w, action.ids)
     if (action.kind === 'sync') return syncRemote(w)
     const p = w.view.items.find((item) => item.id === action.id)
     if (!p) return 'missing'
@@ -412,6 +409,17 @@ export function createPullRequests(parts: PrParts) {
     place: (root: AbsolutePath, id: string) => using(root, false, async (w) => placeOf(w.view.items, w.catalog, id)),
     change: (root: AbsolutePath, revision: number, action: PrAction) =>
       using<PrSnapshot>(root, true, (w) => change(w, revision, action)),
+    /**
+     * Fastlane über die Nummer, auch ohne Datensatz (workflows/90). Sie eilt: Es zählt der gemerkte Stand von GitHub, die
+     * Datensätze aller Worktrees liest sie nicht. Einen dort unbekannten Pull Request bringt der nächste Abgleich.
+     */
+    setFastlane: (root: AbsolutePath, target: FastlaneTarget) =>
+      guarded<null>(async () => {
+        const bound = await workContexts.projectId(root)
+        const store = 'value' in bound ? stateOf(bound.value) : undefined
+        const refused = await fastlaneAt({ files, remote }, root, target, store)
+        return refused ? { reason: refused } : { value: null }
+      }),
     create: (root: AbsolutePath, input: PrCreate) => using<PullRequest>(root, true, (w) => create(w, input))
   }
 }

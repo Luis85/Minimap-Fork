@@ -3,7 +3,7 @@
  * eine Entscheidungsseite oder eine Rückfrage aus dem Ticket. Beides gilt nur, solange die Session nicht arbeitet.
  * Rein; der Verlauf (`runs.ts`) fragt es bei jeder Lesung.
  */
-import type { CallRefusal } from '../cli-calls/types'
+import type { RunRefusal } from '../cli-calls/types'
 import type { Session } from '../session'
 import type { AutopilotRun } from './runs'
 
@@ -12,7 +12,7 @@ export interface UnsentDecision {
   /** Die Interaktion oder Nachricht; der Lauf merkt sich daran, was er schon gezeigt hat. */
   id: string
   sessionId: string
-  failure: CallRefusal
+  failure: RunRefusal
 }
 
 /** Eine gestellte Rückfrage aus dem Ticket eines Laufs (agent-inbox/13). */
@@ -55,9 +55,15 @@ export interface RunQuestion {
 
 type WaitChange = Pick<AutopilotRun, 'result' | 'failure' | 'question' | 'waitsSeen'>
 
-/** Arbeitet die Session gerade: Dann gilt ihr Status, auch während einer Entscheidungsanmeldung. */
-const isWorking = (session: Pick<Session, 'status'> | undefined): boolean =>
-  session?.status === 'running' || session?.status === 'needs-you'
+/** Was der Verlauf von der Session eines Laufs braucht, um zu sagen, ob sie arbeitet. */
+type WaitingSession = Pick<Session, 'status'> & Partial<Pick<Session, 'waitingFor'>>
+
+/**
+ * Arbeitet die Session gerade: Dann gilt ihr Status, auch während einer Entscheidungsanmeldung. Eine offene Rückfrage
+ * von Claude Code selbst zählt dazu und nennt, worauf sie wartet; ohne das endete nur ihr Zug mit einer Frage.
+ */
+export const isWorking = (session: WaitingSession | undefined): boolean =>
+  session?.status === 'running' || (session?.status === 'needs-you' && session.waitingFor !== undefined)
 
 /** Die gestellten Rückfragen genau dieses Laufs. */
 const questionsOf = (run: Pick<AutopilotRun, 'sessionId' | 'start'>, asked: RunWaits['asked'] = []) =>
@@ -75,7 +81,7 @@ const linkOf = ({ threadId, messageId }: AskedQuestion): RunQuestion => ({ threa
  */
 export function waitOutcome(
   run: AutopilotRun,
-  session: Pick<Session, 'status'> | undefined,
+  session: WaitingSession | undefined,
   { deciding = [], unsent = [], asked, resumed = [] }: RunWaits
 ): WaitChange | undefined {
   if (run.sessionId === undefined || isWorking(session)) return undefined
@@ -103,7 +109,7 @@ export function waitOutcome(
  */
 export function settledWaits(
   run: AutopilotRun,
-  session: Pick<Session, 'status'> | undefined,
+  session: WaitingSession | undefined,
   { unsent = [], asked }: RunWaits
 ): Pick<AutopilotRun, 'waitsSeen'> | undefined {
   if (!isWorking(session)) return undefined

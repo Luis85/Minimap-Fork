@@ -194,6 +194,12 @@ describe('Vermerk und Spezifikation', () => {
       editedFeatureSpec(undefined, { title: 'T' }, { title: 'Neu', description: '', autopilot: true }, 'de')
     ).toMatch(/^---\ntitle: "Neu"\nautopilot: true\n---\n/)
   })
+
+  it('editedFeatureSpec: ändert beide Markierungen in einem Schreiben (workflows/87)', () => {
+    const current = '---\ntitle: T\nautopilot: true\n---\n'
+    const input = { title: 'T', description: '', autopilot: false, fastlane: true }
+    expect(editedFeatureSpec(current, { title: 'T' }, input, 'de')).toBe('---\ntitle: T\nfastlane: true\n---\n')
+  })
 })
 
 describe('linkedSessionSpec (sessions/54)', () => {

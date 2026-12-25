@@ -22,10 +22,11 @@ import {
   CLAUDE_BACKGROUND_START_PROFILES,
   CLAUDE_MODES,
   CLAUDE_TURN_PROFILES,
-  CLAUDE_UNATTENDED
+  CLAUDE_UNATTENDED,
+  workspacePermissions
 } from './profiles'
 import type { CallEntry, CallPath, CallValues, ChosenProfile, PathCall, PerCall } from './types'
-import { placeholder, textValue, variable } from './values'
+import { placeholder, variable } from './values'
 
 type Label = CallEntry['label']
 const joined = (id: Label) => ({ ...call(id), joined: true }) as const
@@ -186,6 +187,17 @@ const promptArgument: CallEntry = {
   takes: 'input'
 }
 
+/**
+ * Was ein unbeaufsichtigter Workflowschritt nicht darf (`UNATTENDED_DENIED`, workflows/74), nur für diesen Start; der
+ * Start eines Tickets setzt es nicht. Ein Zusatz ohne jede Prüfung gäbe mehr Rechte, als freigegeben sind.
+ */
+const denied: CallEntry = {
+  ...flag('--disallowedTools', call('disallowed-tools')),
+  help: false,
+  shared: true,
+  bars: ['--dangerously-skip-permissions', '--allow-dangerously-skip-permissions']
+}
+
 export const CLAUDE_RUN_PATHS: readonly CallPath[] = [
   path('claude.turn', 'pipe', 'stdin-text', ofSession, turnEntries, {
     profiles: CLAUDE_TURN_PROFILES,
@@ -214,6 +226,7 @@ export const CLAUDE_RUN_PATHS: readonly CallPath[] = [
     ofSession,
     [
       ...startEntries(flag('--bg', protocol('background'))),
+      denied,
       promptArgument,
       platformEnvironment,
       ...endpoint,
@@ -301,6 +314,17 @@ export const CLAUDE_RUN_PATHS: readonly CallPath[] = [
 ]
 
 /**
+ * Die Befehle, die einen Pull Request mergen, als Regeln von Claude Code (workflows/74): die GitHub-CLI in beiden Shells
+ * und das Werkzeug der GitHub-Server über MCP. Kein vollständiger Schutz: `gh api`, ein Push auf die Basis oder ein
+ * anders geschriebener Aufruf treffen keine Regel. `git merge` bleibt frei, weil ein Pull Request seine Basis holt.
+ */
+export const UNATTENDED_DENIED: readonly string[] = [
+  'Bash(gh pr merge *)',
+  'PowerShell(gh pr merge *)',
+  'mcp__*__merge_pull_request'
+]
+
+/**
  * Die Werte je Aufruf des Agenten-Turns: das Profil (seine Abbildung steht in `CLAUDE_TURN_PROFILES`; `full` nimmt
  * die Regeln aus `settings.json` des Nutzers), die MCP-Konfiguration und die Zuordnung des Inbox-Turns.
  * `inbox`: das Programm der verwalteten Inbox-Werkzeuge mit seinem Aufruf aus dem Weg `minimap.inbox` (cli-aufrufe/06).
@@ -309,7 +333,9 @@ export function claudeTurnCall(
   input: TurnInput,
   permissions: object,
   schema: string,
-  inbox?: { command: string; args: readonly string[] }
+  inbox?: { command: string; args: readonly string[] },
+  /** Die Ordner aus `core.hooksPath`; nur `workspace` könnte dort schreiben. */
+  hooks: readonly string[] = []
 ) {
   const { capabilityProfile: profile, model, effort, session } = input
   const configs: string[] = []
@@ -331,6 +357,7 @@ export function claudeTurnCall(
     ...(configs.length
       ? { 'mcp-config': { value: configs }, 'allowed-tools': text(allowed.join(',')) }
       : { 'disallowed-tools': text('mcp__*') }),
+    ...(profile === 'workspace' && hooks.length && { permissions: workspacePermissions(hooks) }),
     'json-schema': text(schema),
     [session.kind === 'new' ? 'session-id' : 'resume']: text(session.id),
     ...(model && { model: text(model) }),
@@ -372,6 +399,7 @@ export function backgroundStartCall(
       'strict-mcp-config': present,
       'allowed-tools': { value: tools.flatMap(({ allowedTools }) => allowedTools) }
     }),
+    ...(start.unattended?.denied && { 'disallowed-tools': { value: start.unattended.denied } }),
     ...option('work-context-config', start.workContextConfig),
     // Rein additiv, nicht neben einem Werkzeugsatz: Terminal-Sessions bleiben ohne Einschränkungen (Q96).
     ...(!tools.length && option('interactions-config', start.interactionsConfig))
@@ -383,42 +411,4 @@ export function backgroundStartCall(
     ...(start.profile && { profile: { id: start.profile } }),
     ...(start.template && { template: start.template })
   }
-}
-
-/**
- * Was eine angehaltene Hintergrund-Session als `respawnFlags` gespeichert haben darf, damit Minimap ihr antwortet:
- * Schalter ohne Wert und Optionen mit einem Wert (`savedBackgroundOptions`). Zusätzliche Flags verzweigten die
- * Unterhaltung; ein fremdes Flag sperrt die Antwort. Den Modus gibt der wirksame Aufruf vor (`respawnModes`, Q28).
- */
-export const CLAUDE_RESPAWN_FLAGS = {
-  switches: ['--strict-mcp-config', '--disable-slash-commands', '--no-chrome', '--restricted', '--safe-mode'],
-  options: [
-    '--setting-sources',
-    '--settings',
-    '--permission-mode',
-    '--permission-prompts',
-    '--model',
-    '--effort',
-    '--name',
-    '--system-prompt',
-    '--append-system-prompt',
-    '--tools',
-    '--disallowedTools',
-    '--disallowed-tools'
-  ]
-} as const
-
-/** Die Profile des Agenten-Turns, deren angehaltene Sessions eine Antwort bekommen: nur lesend und ohne Rückfragen. */
-const RESPAWN_PROFILES: readonly ChosenProfile[] = [{ id: 'read-only' }, { id: 'full', userRules: '{}' }]
-
-/**
- * Die Modi, mit denen eine angehaltene Hintergrund-Session gestartet sein darf, damit Minimap ihr antwortet
- * (cli-aufrufe/29, Q28): der wirksame `--permission-mode` von `claude.turn` in `read-only` und `full`, mit den
- * gespeicherten Abweichungen (`profile` wie `CliCalls.profile`). Ohne Abweichung `plan` und `dontAsk`.
- */
-export function respawnModes(profile: (path: string, chosen: ChosenProfile) => CallValues | undefined): string[] {
-  return RESPAWN_PROFILES.flatMap((chosen) => {
-    const mode = textValue(profile('claude.turn', chosen)?.['permission-mode'])
-    return mode === undefined ? [] : [mode]
-  })
 }

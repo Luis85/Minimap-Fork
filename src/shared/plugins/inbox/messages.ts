@@ -7,7 +7,7 @@ import { inboxBackground as inboxBackgroundDe } from '../../i18n/de/inbox-backgr
 import { inboxDiagnosis as inboxDiagnosisDe } from '../../i18n/de/inbox-diagnosis'
 import { inboxExchange as inboxExchangeDe } from '../../i18n/de/inbox-exchange'
 import { inboxJobs as inboxJobsDe } from '../../i18n/de/inbox-jobs'
-import { inboxProfile as inboxProfileDe } from '../../i18n/de/inboxProfile'
+import { inboxProfileLink as inboxProfileDe } from '../../i18n/de/inbox-profile-link'
 import { inbox as inboxEn } from '../../i18n/en/inbox'
 import { inboxAccess as inboxAccessEn } from '../../i18n/en/inbox-access'
 import { inboxAlerts as inboxAlertsEn } from '../../i18n/en/inbox-alerts'
@@ -16,7 +16,7 @@ import { inboxBackground as inboxBackgroundEn } from '../../i18n/en/inbox-backgr
 import { inboxDiagnosis as inboxDiagnosisEn } from '../../i18n/en/inbox-diagnosis'
 import { inboxExchange as inboxExchangeEn } from '../../i18n/en/inbox-exchange'
 import { inboxJobs as inboxJobsEn } from '../../i18n/en/inbox-jobs'
-import { inboxProfile as inboxProfileEn } from '../../i18n/en/inboxProfile'
+import { inboxProfileLink as inboxProfileEn } from '../../i18n/en/inbox-profile-link'
 import { pluginMessages } from '../define'
 
 export const inboxMessages = pluginMessages({

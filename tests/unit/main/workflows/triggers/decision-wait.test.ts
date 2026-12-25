@@ -17,6 +17,7 @@ import {
 import { absolutePath } from '@src/shared/brands'
 import type { WorkflowDefinition, WorkflowNode } from '@src/shared/workflows/model'
 import { createFakeDecisions, type FakeDecisions } from '@tests/fakes/workflow-decisions'
+import { emptyListing } from '@tests/fakes/workflow-library'
 
 const box = { x: 1, y: 1, width: 20, height: 30 }
 const version = { id: 'def', version: '1' }
@@ -93,7 +94,7 @@ function setup(wait: Record<string, unknown> = gate, withPort = true, prep = fal
       claimTicket: freeTickets,
       data: jsonWorkflows(createAppData((name) => join(directory, name))),
       environment,
-      library: { version: async () => document },
+      library: { list: emptyListing, version: async () => document },
       executors: [actor],
       authority: () => ({ allowed: true, level: 'full', connected: true, fingerprint: 'allowed' }),
       changed: vi.fn(),

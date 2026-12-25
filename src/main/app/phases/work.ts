@@ -2,6 +2,8 @@
  * Phase 4 des Zusammenbaus: die Arbeit in den Umgebungen. Git mit den Worktrees, Kosten, Sessions und Chats, der
  * Autopilot und die Prüfung der Anbieter. Mehr braucht der Autopilot ohne Fenster nicht.
  */
+import { CODEX_ACCOUNT } from '../../../shared/accounts/account'
+import { targets } from '../../../shared/provider-settings'
 import { assembleGit } from '../../ipc/plugins/git-assembly'
 import { autopilotWiring, incrementsOf } from '../autopilot-parts'
 import { nativeOccupancy, nativeRegistry } from '../native-lifecycle'
@@ -44,7 +46,7 @@ export function composeWorkPhase(
       images.rootsChanged()
       late.get('sessions').schedulePush()
     },
-    occupied: nativeOccupancy(platform, () => late.get('sessions'), terminals)
+    occupied: nativeOccupancy(platform, () => late.get('sessions'), terminals, profile.workflows)
   })
   const { git } = own(gitService)
   const { usageFolders } = providers
@@ -57,7 +59,11 @@ export function composeWorkPhase(
     { platform, cli, data: claudeData, gitFiles, terminals, worktrees: git.worktrees },
     {
       headlessRoot: headless?.root,
-      enabled: () => providers.agents().some(({ id }) => preferences.active(id)),
+      // Codex und Ollama haben Agenten-Turns, aber keine Liste von Sessions.
+      enabled: () =>
+        providers
+          .agents()
+          .some(({ id }) => id !== CODEX_ACCOUNT.id && id !== targets.ollama.instanceId && preferences.active(id)),
       origins: profile.origins,
       registry,
       events,

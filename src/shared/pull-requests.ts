@@ -13,8 +13,12 @@ export const prReasons = [
   'invalid',
   'busy',
   'offline',
+  'signed-out',
+  'rate-limit',
   'dirty',
   'blocked',
+  /** Die Git-Konfiguration des Projekts startet beim Auschecken Programme oder verlegt den Ordner. */
+  'unsafe-config',
   'unapproved',
   'stale',
   'forbidden',
@@ -188,6 +192,8 @@ export const prActionSchema = v.union([
   v.object({ kind: v.literal('resolve'), id: short, index: v.pipe(v.number(), v.integer(), v.minValue(0)) }),
   v.object({ kind: v.literal('integrated'), id: short, head: short, base: short }),
   v.object({ kind: v.literal('approve'), id: short, head: short, base: short }),
+  /** Das Label der Fastlane auf GitHub (workflows/87). */
+  v.object({ kind: v.literal('fastlane'), id: short, on: v.boolean() }),
   v.object({ kind: v.literal('stage'), id: short, stage: v.picklist(prStages) }),
   v.object({ kind: v.literal('sync') }),
   v.object({

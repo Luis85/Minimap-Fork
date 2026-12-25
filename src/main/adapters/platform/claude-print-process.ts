@@ -59,7 +59,8 @@ export function printEnvironment(base: Readonly<Record<string, string | undefine
   )
 }
 
-function killGroup(child: ChildProcess): boolean {
+/** Beendet unter Unix die Prozessgruppe von `child`; es muss `detached` gestartet sein. */
+export function killGroup(child: ChildProcess): boolean {
   if (child.pid === undefined) return false
   try {
     return process.kill(-child.pid, 'SIGKILL')
@@ -69,7 +70,8 @@ function killGroup(child: ChildProcess): boolean {
   }
 }
 
-function killWindowsTree(child: ChildProcess, systemRoot: string | undefined): Promise<boolean> {
+/** Beendet unter Windows `child` samt allem, was es startete; nur solange `child` selbst noch läuft. */
+export function killWindowsTree(child: ChildProcess, systemRoot: string | undefined): Promise<boolean> {
   // Nach dem Ende des Kindes kann seine PID einem fremden Prozess gehören.
   if (child.pid === undefined || child.exitCode !== null || child.signalCode !== null) return Promise.resolve(false)
   const pid = child.pid

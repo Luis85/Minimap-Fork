@@ -64,6 +64,7 @@ import type { routeMcpEndpoint } from './mcp-endpoint'
 import type { routeExtensionHost } from './extension-host'
 import type { ClaimTicket } from '../../ports/ticket-claims'
 import type { AgentAccessDependencies } from './agent-access'
+import type { AutopilotProposalDependencies } from './autopilot-proposals'
 import type { ClientTokensDependencies } from './client-tokens'
 import type { AgentDoorDependencies } from './agent-door'
 
@@ -78,6 +79,7 @@ export interface RouteDependencies
     InventoryRoutes,
     AgentAccessDependencies,
     ClientTokensDependencies,
+    AutopilotProposalDependencies,
     AgentDoorDependencies {
   /** Die Abos der Ereignisse des Katalogs je Verbindung (erweiterungen/14). */
   liveEvents: Pick<LiveEvents, 'subscribe' | 'ack'>

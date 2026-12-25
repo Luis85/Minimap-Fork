@@ -61,8 +61,9 @@ export function claudeTurns(
         yield { kind: 'failure', reason: 'permission-required' }
         return
       }
+      const hooks = input.capabilityProfile === 'workspace' ? await policy.hooksFolders?.(cwd) : undefined
       // Autopilot, Inbox und Antwort nur lesend: ein Weg, verschieden nur in den Werten je Aufruf (Q6).
-      const { values, profile, env } = claudeTurnCall(input, permissions, composed.schema, inbox)
+      const { values, profile, env } = claudeTurnCall(input, permissions, composed.schema, inbox, hooks)
       const request = { values, profile, input: { kind: composed.kind, value: composed.value }, ...(env && { env }) }
       yield* new ClaudeTurnOutput(input).streamCliTurn(calls, request, signal)
     }
