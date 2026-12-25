@@ -1,6 +1,6 @@
 # Übertrag von #369 ins Hauptprojekt
 
-**Stand:** M1 ist freigegeben (25. Dezember 2026). Übertragen wird erst, wenn der Nutzer der lokalen Sitzung grünes Licht mit dem vollen Commit gibt.
+**Stand:** M1 ist übertragen (25. Dezember 2026, `4576046ce26124dd54c3928e0c73a1d461f89d09`). Für den nächsten Meilenstein kommt hier ein neuer Commit; bis dahin nichts übertragen. Jeder Übertrag braucht ein eigenes grünes Licht des Nutzers.
 
 Der Umbau der Zielarchitektur entsteht im Fork `Luis85/Minimap-Fork`, weil die Cloud-Sitzungen nicht nach `MichaelKayos/Minimap` pushen dürfen. Eine lokale Sitzung überträgt je Meilenstein einen freigegebenen Commit auf den Branch von Pull Request #369. #369 geht vor #357.
 

@@ -2,7 +2,7 @@
 
 Ein Paket geht erst ins Hauptprojekt, wenn Produkt, UX und Architektur es für denselben Commit freigeben, die Review-Sitzung „frei“ sagt, kein P0 oder P1 offen ist und der Prüfstand für diesen Commit `Entwurf grün` meldet. Eine Freigabe gilt nur für ihren Commit. Ausnahme (Nutzer, 25. Dezember 2026): Ein P0 oder P1, der schon in `main` steckt, hält nicht auf; er bekommt ein eigenes Ticket, und die Freigabe nennt ihn als offen. Dass er in `main` steckt, wird dort nachgewiesen. Was der Umbau verursacht oder verschlimmert, hält weiter. Geführt von der Release-Sitzung; je Paket liegt daneben eine Datei `release-<paket>.md`.
 
-## Umbau (#369), M1: freigegeben
+## Umbau (#369), M1: übertragen
 
 **Commit:** `4576046ce26124dd54c3928e0c73a1d461f89d09`, Branch `pr-369/freigegeben`. Prüfstand #2: `Entwurf grün`, Lauf 51837270091 (Linux). „frei“ der Review-Sitzung: 25. Dezember 2026, 19:55 UTC, `meilenstein-m1-umbau.md` auf `pr-369/reviews`. `main` `b26e44f0d` und der Branch von #369 (`8627f3f87`) sind enthalten. Belege: [Freigabeprüfung und letzte Nachprüfung](release-umbau-m1-schnitt.md).
 
@@ -38,7 +38,13 @@ Geprüfter Stand: `68afc9ecd9849fea345002b5f8a559ef90aae82c` (25. Dezember 2026)
 
 **Gesamtbeschau:** Stimmig und der Zielarchitektur näher als `main`: Der Rahmen importiert 356-mal in Bereiche statt 395-mal, keine Liste ist gewachsen, neue Verflechtungen fallen auf. Für den Nutzer ändert sich nichts außer dem Fokus nach Dialogen, der jetzt öfter dort landet, wo er war.
 
-**Freigegeben, aber dieser Commit wird nicht übertragen** (darum gibt es noch keinen Branch `pr-357/freigegeben`): `main` ab #333 fehlt, und #369 geht zuerst. Nach dem Abgleich mit `main` und dem Umbau gilt die Freigabe nicht mehr; dann wird der Abgleich geprüft, vor allem REL-63 und REL-77.
+**Freigegeben ist der Zwischenstand `1e693326d`, übertragen wird erst ein neuer Schnitt.** Stand `cbddabf52` (25. Dezember 2026): `main` `b26e44f0d` und der Branch von #357 (`da8824a49`) sind enthalten. Es fehlt:
+
+1. der übertragene Umbau `4576046ce` im Rahmen (Konflikte nur in ADR 0021, `docs/architecture.md`, `docs/howto/entwicklungsbefehle.md`);
+2. die Listen des Rahmens danach neu gezählt, neue Importe gelöst oder vom Nutzer entschieden (REL-63, REL-77), A21 gegen den neuen Stand;
+3. ein fester Schnitt, `Entwurf grün`, „frei“ der Review-Sitzung;
+4. Produkt, UX und Architektur für den Unterschied zu `1e693326d`, darin auch der Entwurf G5 mit ADR 0060 (nur Dokumente) und die seit dem Zwischenstand behobenen Fokusfehler;
+5. Beschreibung und Anleitung für #357, Trockenprobe, grünes Licht des Nutzers.
 
 ## Übertrag ins Hauptprojekt
 
@@ -48,4 +54,10 @@ Die Idee „Page Widgets“ (`.scratch/page-widgets/`, nur Dokumente) geht mit #
 
 Zwischenstand des Rahmens: `1e693326ddcdea2cac214b92d387f2ffd2b2636b`, Code gleich `68afc9ecd`.
 
-Übertragen: noch nichts.
+Übertragen:
+
+| Meilenstein | Commit | Wann | Beleg |
+| --- | --- | --- | --- |
+| Umbau (#369), M1 | `4576046ce26124dd54c3928e0c73a1d461f89d09` | 25. Dezember 2026, durch die lokale Sitzung nach dem grünen Licht des Nutzers | Branch, Beschreibung und `Entwurf grün` (Lauf 51844927900) im Hauptprojekt nachgesehen; unter Windows liefen dort die Plattform-Tests und E2E zu Dateien und Backlog, rot nur testing/104 (Angabe der Beschreibung) |
+
+**Nächster Schnitt des Umbaus (M2):** Basis ist dieser Commit; geprüft wird der Unterschied dazu.

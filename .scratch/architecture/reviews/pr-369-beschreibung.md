@@ -39,7 +39,7 @@
 
 - Inbox: Mit angemeldetem Claude Code eine Nachricht an „Minimap“ schreiben; die Antwort kommt, „Stoppen“, „Pausieren“ und „Notstopp“ halten sie an. Bisher nur mit einem nachgebauten Claude geprüft.
 - Remote Control: Ein echtes Handy koppeln, ein Recht geben und entziehen.
-- MCP-Server in den Einstellungen starten, auf einem Rechner mit IPv6 (macOS, Windows).
+- MCP-Server in den Einstellungen starten, auf einem Mac mit IPv6 (unter Windows geprüft).
 - Dokumentvorschau: „Agent fragen“ an eine laufende Claude-Code-Session mit leerer und mit halb getippter Eingabe.
 - `node .minimap/kit.mjs stand` in einem geklonten Projekt ohne Minimap (die Datei vorher aus der Vorlage kopieren, `docs/projekt-kit.md`).
 
@@ -52,7 +52,7 @@
 - **Studio:** Ändert ein Agent das Produktmodell, während ein Entwurf offen ist, lässt sich der Entwurf nur verwerfen (studio-ecs/67).
 - **Projekt-Kit:** Minimap legt es noch nicht selbst ins Projekt (geteilte-domaene/11); Akten aus Azure DevOps liest es noch nicht (geteilte-domaene/18).
 - **Haken der 17 Tickets:** Sie stehen noch auf `ready-for-agent` und bekommen Haken und Prüfspalte mit dem nächsten Paket. Bitte nicht noch einmal bauen. Auch die Akte des Pull Requests sagt noch „kein Code“.
-- **Nicht geprüft:** macOS und Windows; das volle `CI grün` kommt erst am bereiten Pull Request.
+- **Nicht geprüft:** macOS. Unter Windows liefen die Plattform-Tests und die E2E-Fälle zu Dateien und Backlog; rot ist dort nur das Kopieren aus der Dateivorschau, bekannt als testing/104. Das volle `CI grün` kommt erst am bereiten Pull Request.
 - **Gates:** Der Nutzer hat G1 bis G5 mit Grund übersprungen (Plan, Abschnitt „Gates“); die Prüfer hatten „nicht erfüllt“ empfohlen, ihre Befunde sind eingearbeitet.
 - **Prüfung im Entwurf:** Der Lauf der CI am Entwurf fährt nicht alle Regeltests und keine Coverage. Der volle Lauf kommt erst, wenn der Pull Request bereit ist; bis dahin prüft die bauende Sitzung lokal.
 - ADR `0054` steht noch auf „Vorgeschlagen“.
@@ -86,7 +86,7 @@ Commit `4576046ce26124dd54c3928e0c73a1d461f89d09`, geprüft unter Linux im Fork 
 - [x] `npm run check:push -- --voll`: bestanden; `oxlint` wegen des Speichers allein gefahren
 - [x] `npm run check` (volle Suite, auf einem Stand mit gleichem Produktcode): 40.712 Tests grün, 13 rot. Die 13 scheitern an der Cloud-Maschine (root, Git-Variablen)
 - [x] `npm run wertstrom:spur -- .scratch/architecture/specs/zielarchitektur.md`: Exit 0
-- [ ] `Entwurf grün` in diesem Repository: der Lauf nach dem Push
+- [x] `Entwurf grün` in diesem Repository: Lauf 51844927900
 - [ ] `CI grün`: erst am bereiten Pull Request
 - [ ] Regeln aus `DEFINITION_OF_DONE.md`: erst mit dem letzten Meilenstein (M6)
 
@@ -95,4 +95,5 @@ Commit `4576046ce26124dd54c3928e0c73a1d461f89d09`, geprüft unter Linux im Fork 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 <!-- minimap-pr: pr-feature-zielarchitektur-umbau-36991ce -->
+
 

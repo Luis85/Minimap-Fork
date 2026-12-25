@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T19:56:15Z",
+  "updated": "2026-12-25T20:58:05Z",
   "state": "wartet",
-  "doing": "hat den ersten Meilenstein des Umbaus freigegeben; wartet auf den Übertrag durch die lokale Sitzung",
+  "doing": "wartet auf den Schnitt des App-Rahmens nach dem Abgleich mit dem übertragenen Umbau",
   "packages": [
     {
       "id": "rahmen-1",
@@ -21,7 +21,8 @@
         "ux": "frei",
         "architecture": "frei"
       },
-      "cut": "4576046ce"
+      "cut": "4576046ce",
+      "delivered": true
     },
     {
       "id": "kit",
@@ -31,7 +32,8 @@
         "ux": "frei",
         "architecture": "frei"
       },
-      "cut": "4576046ce"
+      "cut": "4576046ce",
+      "delivered": true
     },
     {
       "id": "agent",
@@ -41,7 +43,8 @@
         "ux": "frei",
         "architecture": "frei"
       },
-      "cut": "4576046ce"
+      "cut": "4576046ce",
+      "delivered": true
     },
     {
       "id": "tueren",
@@ -51,7 +54,8 @@
         "ux": "frei",
         "architecture": "frei"
       },
-      "cut": "4576046ce"
+      "cut": "4576046ce",
+      "delivered": true
     },
     {
       "id": "terminal",
@@ -61,7 +65,8 @@
         "ux": "frei",
         "architecture": "frei"
       },
-      "cut": "4576046ce"
+      "cut": "4576046ce",
+      "delivered": true
     },
     {
       "id": "kern",
@@ -71,7 +76,8 @@
         "ux": "frei",
         "architecture": "frei"
       },
-      "cut": "4576046ce"
+      "cut": "4576046ce",
+      "delivered": true
     },
     {
       "id": "ecs",
@@ -81,7 +87,8 @@
         "ux": "frei",
         "architecture": "frei"
       },
-      "cut": "4576046ce"
+      "cut": "4576046ce",
+      "delivered": true
     },
     {
       "id": "main",
@@ -91,7 +98,8 @@
         "ux": "frei",
         "architecture": "frei"
       },
-      "cut": "4576046ce"
+      "cut": "4576046ce",
+      "delivered": true
     },
     {
       "id": "leitstand",
@@ -101,15 +109,16 @@
         "ux": "frei",
         "architecture": "frei"
       },
-      "cut": "4576046ce"
+      "cut": "4576046ce",
+      "delivered": true
     }
   ],
   "findings": [],
   "questions": [],
   "handover": [
-    "M1 Umbau: freigegeben auf 4576046ce26124dd54c3928e0c73a1d461f89d09, Branch pr-369/freigegeben. Übertrag durch die lokale Sitzung nach uebertrag-369.md, erst nach grünem Licht des Nutzers im Chat.",
-    "Bis zum bestätigten Übertrag: main, Branch von #369 und pr-369/stand unverändert lassen.",
-    "Nach dem Übertrag: Lauf auf #369 lesen, delivered setzen, main ist wieder frei.",
-    "M1 App-Rahmen: freigegeben auf 1e693326d; für die Übergabe Abgleich mit main und dem übertragenen Umbau prüfen (REL-63, REL-77)."
+    "M1 Umbau: übertragen, 4576046ce26124dd54c3928e0c73a1d461f89d09, Entwurf grün auf #369. Basis für den Schnitt M2.",
+    "M1 App-Rahmen: freigegeben als Zwischenstand 1e693326d. Für die Übergabe fehlen: Umbau 4576046ce im Stand, Listen neu gezählt (REL-63, REL-77), Schnitt, CI, Review, drei Urteile am Unterschied, Beschreibung und Anleitung für #357.",
+    "Vor jeder Übergabe auf genau dem Commit: check:push -- --voll (oxlint notfalls allein), Tests zu den Dokumenten, main und Branch im Hauptprojekt enthalten, keine Laufdateien, Nummern nicht doppelt.",
+    "Kein Push ins Hauptprojekt; lokale Sitzung, je Übertrag eigenes grünes Licht des Nutzers."
   ]
 }
