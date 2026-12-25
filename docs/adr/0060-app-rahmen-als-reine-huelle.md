@@ -1,8 +1,8 @@
 # Der App-Rahmen ist eine Hülle, Bereiche melden Ansichten an
 
-25. Dezember 2026 · Angenommen mit dem Urteil zu G5. Plan: [App-Rahmen als reine Hülle](../../.scratch/oberflaechen-architektur/specs/app-rahmen-als-huelle.md), dort die Entscheidungen 1, 2, 17 bis 19, 26, 36, 40, 58, 66, 83, 88, 90, 93 und 95 bis 128. Ergänzt [ADR 0021](0021-eine-plugin-api-fuer-kern-und-nutzer.md) und lässt [ADR 0049](0049-tabs-im-hauptbereich.md) unverändert.
+25. Dezember 2026 · Angenommen mit dem Urteil zu G5. Plan: [App-Rahmen als reine Hülle](../../.scratch/oberflaechen-architektur/specs/app-rahmen-als-huelle.md), dort die Entscheidungen 1, 2, 17 bis 19, 26, 36, 40, 58, 66, 83, 88, 90, 93 und 95 bis 131. Ergänzt [ADR 0021](0021-eine-plugin-api-fuer-kern-und-nutzer.md) und lässt [ADR 0049](0049-tabs-im-hauptbereich.md) unverändert.
 
-**Ausgangslage.** Der Rahmen (Titelzeile, Leisten, Felder, Tabs, Statusleiste) importiert die Fachbereiche direkt, am 25. Dezember 2026 an 356 Stellen. Eine neue Ansicht in Feld und rechter Leiste ändert neun Dateien des Rahmens und eine der Host-API. Kern-Erweiterungen wie Git und die Inbox melden sich an, Sessions, Terminal, Board, Explorer und Einstellungen nicht. Der Versuch mit dem Terminal, dem schwersten Fall, ist bestanden: Es zieht zwischen Kachel, Feld und rechter Leiste um, ohne neu aufzubauen und ohne einen Behälter eigens dafür. Belegt ist das Umhängen; Auswahl, Titel, Status und Startanzeige lagen im Versuch noch im Rahmen und werden erst im ersten Inkrement erprobt.
+**Ausgangslage.** Der Rahmen (Titelzeile, Leisten, Felder, Tabs, Statusleiste) importiert die Fachbereiche direkt, am 25. Dezember 2026 an 356 Stellen (Commit `68c54c1da`). Eine neue Ansicht in Feld und rechter Leiste ändert neun Dateien des Rahmens und eine der Host-API. Kern-Erweiterungen wie Git und die Inbox melden sich an, Sessions, Terminal, Board, Explorer und Einstellungen nicht. Der Versuch mit dem Terminal, dem schwersten Fall, ist bestanden: Es zieht zwischen Kachel, Feld und rechter Leiste um, ohne neu aufzubauen und ohne einen Behälter eigens dafür. Belegt ist das Umhängen; Auswahl, Titel, Status und Startanzeige lagen im Versuch noch im Rahmen und werden erst im ersten Inkrement erprobt.
 
 **Entscheidung.**
 
@@ -29,7 +29,7 @@
 
 **Rücknahme.** Punkt 5 der Entscheidung vom 18. Dezember 2026 ([Plan Erweiterungen](../../.scratch/erweiterungen/spec.md), „Keine Behälter `titleBarItems`“) gilt nicht mehr für Kern-Erweiterungen und das, was heute in der Titelzeile steht. Neue Knöpfe bleiben dort ausgeschlossen, für Nutzer-Erweiterungen gilt der Punkt weiter. Die Knöpfe „Interview“ kommen nicht zurück.
 
-**Verhältnis zu ADR 0049.** ADR 0049 gewinnt. „Verdeckt montiert bleiben“ ist ein Wunsch der Ansicht: Gezeichnet werden höchstens der vordere Tab und der zuletzt gezeigte Workspace-Tab. Jeder Inhalt hat ein Zuhause, ein Wechsel des Tabs fragt nie, erst Schließen fragt.
+**Verhältnis zu ADR 0049.** ADR 0049 gewinnt. „Verdeckt montiert bleiben“ ist ein Wunsch der Ansicht: Gezeichnet werden höchstens der vordere Tab und der zuletzt gezeigte Workspace-Tab. Jeder Inhalt hat ein Zuhause, ein Wechsel des Tabs fragt nie, erst Schließen fragt. Für einen Bereich, der noch nicht umgezogen ist, gilt das erst mit seinem Umzug; bis dahin fragt er wie heute (Entscheidung 121).
 
 **Warum.** Ein neuer Bereich soll den Rahmen nicht ändern, und viele Änderungen sollen nebeneinander entstehen, ohne sich in denselben Dateien zu treffen (Treiber 2 und 3 der [Zielarchitektur](../architecture.md#zielarchitektur)).
 

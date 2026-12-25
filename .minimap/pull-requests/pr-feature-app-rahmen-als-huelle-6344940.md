@@ -64,7 +64,7 @@ github:
 
 ## Worum es geht
 
-Der Rahmen der Oberfläche kennt heute seine Fachbereiche: `components/frame/` importiert 46 Komponenten anderer Bereiche, und Sessions, Board, Explorer, Einstellungen und Kosten umgehen die Plugin-API. Ziel ist ein Rahmen, der nur Regionen und Register kennt; die Kernbereiche melden sich als feste Kern-Erweiterungen an, und eine Erweiterung kann eine Ansicht je Typ ersetzen. Dieser PR hält in der Stufe `design` den Plan dazu; Code ändert er noch nicht.
+Der Rahmen der Oberfläche kennt heute seine Fachbereiche: `components/frame/` importiert 46 Komponenten anderer Bereiche, und Sessions, Board, Explorer, Einstellungen und Kosten umgehen die Plugin-API. Ziel ist ein Rahmen, der nur Regionen und Register kennt; die Kernbereiche melden sich als feste Kern-Erweiterungen an, und eine Erweiterung kann eine Ansicht je Typ ersetzen. Dieser PR trägt den Plan dazu und den Bau. Gebaut ist Stufe 0: die Listen und Regeln, die neue Importe des Rahmens in Bereiche sperren, Module am richtigen Ort und die Vorgabe `return-focus` in Dialogen. Das Ansichtsregister und die festen Kern-Erweiterungen kommen mit Stufe 1.
 
 ## Tickets
 

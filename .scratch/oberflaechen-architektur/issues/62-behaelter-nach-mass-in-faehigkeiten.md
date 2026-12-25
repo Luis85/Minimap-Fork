@@ -1,6 +1,6 @@
-# 62: Behälter nach Maß: die letzten drei und der leere Durchreicher
+# 62: Behälter nach Maß: die letzten vier und der leere Durchreicher
 
-**What to build:** Arbeitsstände, Projektkarte und Workflows lesen ihre Beiträge nach Maß als Fähigkeit, und `frame/plugin-slots.ts` reicht keinen mehr durch.
+**What to build:** Arbeitsstände, Projektkarte, Whiteboard und Workflows lesen ihre Beiträge nach Maß als Fähigkeit, und `frame/plugin-slots.ts` reicht keinen mehr durch.
 
 **Type:** task
 
@@ -12,7 +12,7 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 
 **Anforderungen:** A7
 
-**Umfang:** `work-contexts.worktree-group` (einer), `project-map.studio` (einer), `workflows.autopilots` (viele, mit den Teilen `templates` und `stack` aus Pull Request #369). Geteilt am 25.12.2026 nach der Tabelle „Ziel je Art von Beitrag“ im Plan: Einstellungen 79, Sessions 80, Board 81, Design-Studio 82.
+**Umfang:** `work-contexts.worktree-group` (einer), `project-map.studio` (einer), `whiteboard.board-editor` (einer, seit #79; bietet die Canvas an), `workflows.autopilots` (viele, mit den Teilen `templates` und `stack` aus Pull Request #369). Geteilt am 25.12.2026 nach der Tabelle „Ziel je Art von Beitrag“ im Plan: Einstellungen 79, Sessions 80, Board 81, Design-Studio 82.
 
 **Geteilte Dateien:** `src/renderer/src/plugins/define.ts`, `frame/plugin-slots.ts`, Store `plugin-slots` (45 Importeure unter `src`, 21 Testdateien).
 **Hinweis (Entscheidung 76):** erweiterungen/86 aus Pull Request #369 macht `studioFrame` zur Fähigkeit und `openQuestion` zur Operation `inbox.question.show`. Dieses Ticket baut nach dem Abgleich.
@@ -20,8 +20,8 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 
 ## Abnahmekriterien
 
-- [ ] Die drei Fähigkeiten stehen im Katalog, nach dem Muster `design-studio.tabs`, und ihr Bereich liest sie über den Store `capabilities`.
-  - Prüfung: standard · Bestehende Tests der drei Bereiche grün · test
+- [ ] Die vier Fähigkeiten stehen im Katalog, nach dem Muster `design-studio.tabs`, und ihr Bereich liest sie über den Store `capabilities`.
+  - Prüfung: standard · Bestehende Tests der vier Bereiche grün · test
 - [ ] `plugins/define.ts` enthält keinen Beitrag nach Maß mehr: Jede Art mit dem Ziel „Fähigkeit“ oder „entfällt“ ist dort gestrichen.
   - Prüfung: standard · Tabelle „Ziel je Art von Beitrag“ gegen den Code abgeglichen · manual
 - [ ] Kein Bereich importiert mehr den Store `plugin-slots`; seine Zeilen sind aus den Listen von Ticket 18 gestrichen. `rightBars` und `pageAside` sind durch `views` ersetzt.
@@ -38,7 +38,7 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 Ausnahmen von der Testregel (Zeilen nach dem Stand `76be9f239`, beim Bau neu abgleichen):
 
 - `tests/unit/renderer/src/plugins/git.node.test.ts` (26, 48), `slots.node.test.ts` (112, 115), `design-studio.node.test.ts` (27) und `plugin-page-aside.test.ts`: Die Namen `rightBars` und `pageAside` entfallen, derselbe Fall prüft danach die Ansicht mit Region `right`.
-- Weitere Zeilen zu den drei Fähigkeiten trägt dieses Ticket hier ein; der Nutzer bestätigt sie vor der Änderung.
+- Weitere Zeilen zu den vier Fähigkeiten trägt dieses Ticket hier ein; der Nutzer bestätigt sie vor der Änderung.
 
 ## Comments
 
@@ -53,3 +53,4 @@ Ausnahmen von der Testregel (Zeilen nach dem Stand `76be9f239`, beim Bau neu abg
 - 2026-12-25, nachgezogen mit den Entscheidungen 112 bis 118 (Nachprüfung, Ticket 15).
 - 2026-12-25: `boardEditor` (#79) wird die Fähigkeit `whiteboard.board-editor` mit genau einem Anbieter, der Canvas. Das folgt aus dem Plan `app-rahmen-als-huelle.md`, Abschnitt „Ziel je Art von Beitrag“: Behälter nach Maß werden in diesem Ticket Fähigkeiten, `autopilotTemplates` ist derselbe Fall. Der Nutzer wird darüber informiert und kann widersprechen.
 - 2026-12-25, Entscheidung 122: Das Kriterium zu `autopilot-template.ts` kommt aus Ticket 21. Ist die Zeile dort schon gefallen, ist es damit erfüllt.
+- 2026-12-25 (REL-131): `whiteboard.board-editor` steht jetzt auch in Titel, Umfang und Kriterium 1. Vorher stand es nur in den Kommentaren; der Plan führt es seit #79 unter „Ziel je Art von Beitrag“.
