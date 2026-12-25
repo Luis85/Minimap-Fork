@@ -108,42 +108,66 @@ async function serveCommand(
   return rest.length > 0 ? cliOutput(refusedReply('invalid-input'), false, words) : runServe(serve, words)
 }
 
+type CliRequest = ReturnType<typeof parseCli>
+type HelpRequest = Extract<CliRequest, { kind: 'help' }>
+type RunRequest = Extract<CliRequest, { kind: 'run' }>
+
+/** Was jeder Weg eines Aufrufs braucht: die Tür, die Tokens, der Katalog und die Wörter. */
+interface CliSurroundings {
+  door: NonNullable<MinimapCliRun['door']>
+  tokens: Parameters<typeof doorListRequest>[0]
+  operations: OperationCatalog
+  words: ReturnType<typeof cliWordsOf>
+}
+
+/** Die Hilfe: zu einem Befehl aus dem Katalog, sonst die Übersicht dessen, was der Aufrufer sieht. */
+async function helpOutput(
+  { command }: HelpRequest,
+  { door, tokens, operations, words }: CliSurroundings,
+  ownCommands: Parameters<typeof cliHelp>[3]
+): Promise<CliOutput> {
+  const listed = command ? operations : await offeredOf(door, tokens, operations)
+  return { stdout: cliHelp(listed, words, command, ownCommands), stderr: '', exitCode: 0 }
+}
+
+/** Führt eine Operation aus: im Programm selbst oder über die Tür, dort als Strom, Bild oder Antwort. */
+async function operationOutput(
+  run: MinimapCliRun,
+  request: RunRequest,
+  { door, tokens, operations, words }: CliSurroundings
+): Promise<CliOutput> {
+  const { operation } = request.command
+  const { input, json, out } = request
+  const folder = resolve(run.cwd, request.folder ?? '.')
+  const local = operation.needsApp ? undefined : run.local?.[operation.id]
+  if (local) return cliOutput(doorReplyOf(await local(input, folder)), json, words, [], operations)
+  const frame = doorRequest({ operation: operation.id, input, tokens, folder })
+  if (isStream(operation)) return followStream(door, frame, run.outlet, { json, words, operations })
+  const reply = await askDoor(door, frame, operation.longestWaitMs)
+  if (out === undefined) return cliOutput(reply, json, words, [], operations)
+  const write = run.writeFile ?? ((path: string, bytes: Uint8Array) => writeFile(path, bytes))
+  return imageOutput(reply, { out, cwd: run.cwd, json, write }, words)
+}
+
 /** Ein Aufruf des Programms: was es ausgibt und mit welchem Exitcode es endet. */
 export async function runMinimapCli(run: MinimapCliRun): Promise<CliOutput> {
   const operations = run.operations ?? AGENT_OPERATIONS
   const words = cliWordsOf(cliLanguage(run.env, run.locale))
   if (run.serve && run.argv[0] === 'serve') return serveCommand(run.serve, run.argv.slice(1), words)
-  const tokens = tokensFromEnvironment(run.env)
-  const presented = { agent: tokens.agentToken, client: tokens.clientToken }
-  const door = run.door ?? doorOf(run.env)
-  const request = parseCli(operations, run.argv)
-  if (request.kind === 'help') {
-    const listed = request.command ? operations : await offeredOf(door, presented, operations)
-    return {
-      stdout: cliHelp(listed, words, request.command, run.serve ? CLI_OWN_COMMANDS : []),
-      stderr: '',
-      exitCode: 0
-    }
+  const { agentToken, clientToken } = tokensFromEnvironment(run.env)
+  const surroundings: CliSurroundings = {
+    door: run.door ?? doorOf(run.env),
+    tokens: { agent: agentToken, client: clientToken },
+    operations,
+    words
   }
+  const request = parseCli(operations, run.argv)
+  if (request.kind === 'help') return helpOutput(request, surroundings, run.serve ? CLI_OWN_COMMANDS : [])
   if (request.kind === 'refused') {
     const fields = 'fields' in request ? request.fields : []
     return cliOutput(refusedReply(request.reason), request.json, words, fields, operations)
   }
-  const { operation } = request.command
-  const folder = resolve(run.cwd, request.folder ?? '.')
-  const local = operation.needsApp ? undefined : run.local?.[operation.id]
-  if (local) return cliOutput(doorReplyOf(await local(request.input, folder)), request.json, words, [], operations)
-  const frame = doorRequest({
-    operation: operation.id,
-    input: request.input,
-    tokens: presented,
-    folder
-  })
-  if (isStream(operation)) return followStream(door, frame, run.outlet, { json: request.json, words, operations })
-  const reply = await askDoor(door, frame, operation.longestWaitMs)
-  if (request.out === undefined) return cliOutput(reply, request.json, words, [], operations)
-  const write = run.writeFile ?? ((path: string, bytes: Uint8Array) => writeFile(path, bytes))
-  return imageOutput(reply, { out: request.out, cwd: run.cwd, json: request.json, write }, words)
+  return operationOutput(run, request, surroundings)
 }
 
 interface ImageTarget {
