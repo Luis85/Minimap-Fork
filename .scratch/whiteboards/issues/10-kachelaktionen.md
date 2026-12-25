@@ -17,6 +17,7 @@ Plan: [whiteboards/spec.md](../spec.md), Entscheidungen 3, 8, 12, 16.
 - [ ] Aktionen für Öffnen, Bearbeiten, Reihenfolge, Übertragung und Archiv sind gruppiert. Unmögliche Verschiebungen sind deaktiviert.
 - [ ] Vorlagen und archivierte Boards zeigen ihre eigenen Aktionen. Lange Namen und Vorschauen überdecken die Knöpfe nicht.
 - [ ] Das Archiv ist in der Seitenleiste für Projekt und Persönlich erreichbar. Ein archiviertes Board lässt sich dort öffnen und zurückholen.
+- [ ] Das Archiv berücksichtigt den ausgewählten Bereich: Archivieren und Zurückholen im Projekt ändern Persönlich nicht und umgekehrt.
 
 ## Comments
 
@@ -25,3 +26,5 @@ Plan: [whiteboards/spec.md](../spec.md), Entscheidungen 3, 8, 12, 16.
 15.12.2026 · Übergabe an den Autopilot. Kachelaktionen und Menügrenzen.
 
 24.12.2026 · Das Kriterium zum Archiv in der Seitenleiste kommt aus [08](08-seitenleiste.md) (Entscheidung des Nutzers).
+
+25.12.2026 · Das Kriterium zum Archiv je Bereich kommt aus [06](06-speicherbereiche.md) (Entscheidung des Nutzers).

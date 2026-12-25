@@ -17,9 +17,12 @@ Plan: [whiteboard-vorlagen/spec.md](../spec.md), Entscheidungen 2, 4, 9.
 - [ ] Platzhalter für Thema und Boardname sind in Aufgaben und Inhalten nutzbar. Fehlende Werte werden vor dem Anwenden angezeigt.
 - [ ] Projektvorlagen können Ziele für Epic, Feature und Tickets vorbereiten. Persönliche Vorlagen enthalten keine projektgebundenen Schreibziele.
 - [ ] Das Entfernen des Ablaufs erhält das Layout und alle bereits angelegten Boards.
+- [ ] „Als Vorlage sichern“ übernimmt keine ausführbaren Regeln des Boards.
 
 ## Comments
 
 [Vorlagenbibliothek](../../whiteboards/prototype/bibliothek/clickdummy.html#templates)
 
 15.12.2026 · Übergabe an den Autopilot. Optionale Rollen und Abläufe ohne Berechtigungen.
+
+25.12.2026 · Das Kriterium zu ausführbaren Regeln kommt aus [01](01-verwalten.md) (Entscheidung des Nutzers).
