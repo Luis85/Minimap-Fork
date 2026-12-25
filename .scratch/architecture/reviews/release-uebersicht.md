@@ -44,6 +44,6 @@ Entscheidung des Nutzers vom 25. Dezember 2026: Die Cloud-Sitzungen bekommen kei
 
 Offen vor der Übergabe von #369: ob die Idee „Page Widgets“ (`.scratch/page-widgets/`) mitgeht (Nutzer). #357 enthält dieselben Dateien und folgt dieser Antwort.
 
-Zwischenstand des Rahmens: `c51868eb37f631133276ec5955b489971acaa8d5`, Code gleich `68afc9ecd`.
+Zwischenstand des Rahmens: `1e693326ddcdea2cac214b92d387f2ffd2b2636b`, Code gleich `68afc9ecd`.
 
 Übertragen: noch nichts.
