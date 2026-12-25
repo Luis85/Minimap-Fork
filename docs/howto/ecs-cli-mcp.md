@@ -35,16 +35,41 @@ Seit studio-ecs/33 stehen vier Operationen im gemeinsamen Katalog ([Definitionen
 | ecs.simulate | Ansicht | lesend | ja | keine |
 
 - `ecs.list`, `ecs.simulate` und die öffentlichen Definitionen von `ecs.inspect` antworten mit demselben Auswerter wie oben. `ecs.inspect` mit `id: "studio:model"` liest dazu das Produktmodell der Umgebung samt `expected` und aktiver Kopie.
-- **`ecs.edit` ist im Katalog eine andere Operation als `minimap ecs edit`:** Sie speichert den Mindestabstand der Kopie als neue Revision im Produktmodell, über denselben Schreibweg wie das Studio. `expected` stammt aus `ecs.inspect` (`null`, solange es kein Modell gibt). Ein wiederholter oder veralteter Auftrag endet mit `revision-changed`, ein schon gespeicherter Wert mit `changed: false`. Beide schreiben nichts. Aktiviert wird nie.
+- **`ecs.edit` ist im Katalog eine andere Operation als das öffentliche `edit`:** Sie speichert den Mindestabstand der Kopie als neue Revision im Produktmodell, über denselben Schreibweg wie das Studio. `expected` stammt aus `ecs.inspect` (`null`, solange es kein Modell gibt). Ein wiederholter oder veralteter Auftrag endet mit `revision-changed`, ein schon gespeicherter Wert mit `changed: false`. Beide schreiben nichts. Aktiviert wird nie.
 - Das Modell liefert das Design-Studio als Beitrag `ecsModel` (Port [`EcsModel`](../../src/main/ports/ecs-model.ts)). Ist es aus, antworten Lesen und Ändern des Modells `unavailable`.
 - Eine weitere Operation des Fachs folgt [Neue Operation der Agenten-API](neue-operation-der-agenten-api.md).
 
-Bis studio-ecs/35 beantwortet `minimap ecs …` weiter die öffentlichen Operationen dieser Seite, ohne Tor, auch wenn die Hilfe von `minimap` die Befehle des Katalogs nennt. `ecs.explain` und `ecs.replay` stehen nur dort und am Studio-Server.
+### Über CLI und MCP
+
+Seit studio-ecs/35 entstehen Befehl und Werkzeug aus dem Katalog. Für denselben Aufrufer (Token je Session oder Client-Token) antworten Tor, `minimap ecs …`, der Server `minimap` über HTTP und über stdio gleich.
+
+```sh
+minimap ecs inspect --id studio:model --json
+minimap ecs edit --expected '<expected aus inspect>' --gap 32 --json
+minimap ecs simulate --top 95 --second null --keyed
+```
+
+Mit `--json` steht die Hülle `{ apiVersion, ok, result | reason }` auf stdout, auch bei einem Grund. Der Exitcode folgt der Klasse des Grundes: Eingabe 2, Zugriff 3, App 5, Konflikt 6, sonst 1. Fehlt der Zugriff, kommt sofort `access-pending`; das Programm wartet auf kein Fenster.
+
+Welche Form ein Aufruf von `minimap ecs` hat:
+
+| Aufruf | Antwort |
+| --- | --- |
+| mit Flags (auch `--json`, `--help`) | Katalog, durch das Tor |
+| `list`, `inspect`, `edit`, `simulate` ohne Argument, mit Token | Katalog, durch das Tor |
+| dieselben ohne Argument und ohne Token | öffentlich, wie oben auf dieser Seite |
+| mit einem JSON-Argument, dazu `explain` und `replay` | öffentlich, wie oben auf dieser Seite |
+
+In einer Session mit Token ändert sich damit `minimap ecs inspect` ohne Argument: Es verlangt die laufende App und die Stufe Sehen und gibt ohne `--json` nur den Wert aus. `minimap ecs inspect '{}'` antwortet wie bisher. Das Programm der App selbst (`ecs` als erstes Argument) und der Server `studio` kennen nur die öffentliche Form.
 
 ## Prüfweg
 
 ```sh
-npx vitest run tests/unit/main/agent-api/ecs tests/unit/shared/agent-api tests/unit/main/studio/ecs-model.test.ts
+npx vitest run tests/unit/main/agent-api/ecs tests/unit/main/agent-api/face-parity.test.ts tests/unit/shared/agent-api tests/unit/main/studio/ecs-model.test.ts
 ```
 
-Die [Tests am Tor](../../tests/unit/main/agent-api/ecs/ecs-handlers.test.ts) vergleichen Katalog und Handler (zur Laufzeit und beim Übersetzen), rufen eine unbekannte Operation, laufen ohne offenes Fenster und wiederholen einen Auftrag nacheinander und gleichzeitig. Offen bis 35: Aufruf über das Programm `minimap`, Parität aller Zugänge und Widerruf bei laufendem Abo.
+Die [Tests am Tor](../../tests/unit/main/agent-api/ecs/ecs-handlers.test.ts) vergleichen Katalog und Handler (zur Laufzeit und beim Übersetzen), rufen eine unbekannte Operation, laufen ohne offenes Fenster und wiederholen einen Auftrag nacheinander und gleichzeitig.
+
+Die [Parität der Zugänge](../../tests/unit/main/agent-api/face-parity.test.ts) ruft jede Operation des Katalogs über alle vier Zugänge, mit echten Tokens und offenen MCP-Verbindungen: zwei Clients mit verschiedenen Rechten, Widerruf zwischen Abfrage und Aktion (`no-caller`, bei beendeter Session `access-revoked`, nichts geschrieben), Gründe im JSON-Modus.
+
+Grenzen: Die CLI läuft im Test im selben Prozess über eine Tür im Speicher. Das gebaute Programm ist unter Linux nur ohne laufende App probiert (öffentliche Form, `app-not-running`, `invalid-input`). Der Katalog kennt noch keine Abos; dass ein Widerruf sie beendet, gehört zu agenten-zugriff/38 und 42.
