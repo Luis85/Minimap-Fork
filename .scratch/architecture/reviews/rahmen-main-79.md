@@ -2,7 +2,7 @@
 
 Geprüft: `pr-357/main-79` `9f2e3c043d5e64a97d445d4de16bffe62fab6cfa`, eigene Commits 6e200e955, faacf73cf, 7ac240f1d und die Handarbeit in den Merges, 25. Dezember 2026. Zwei Prüfer, ein Gegenprüfer. Der Prüfstand-Commit `7e6ae43cbb9c89f503b57202ea46984d5e89a7b3` hat denselben Baum.
 
-**Kein P0, kein P1.** Das Ja für `pr-357/stand` folgt mit dem CI-Lauf 51811967563.
+**Kein P0, kein P1. Frei: `7e6ae43cbb9c89f503b57202ea46984d5e89a7b3`.** CI-Lauf 51811967563 auf genau diesem Commit grün (Schnellprüfung, betroffene Unit-Tests, Build und PTY, E2E unter Linux).
 
 - Fokus nach „Neues Whiteboard“: richtig auf allen drei Wegen zum Dialog; Abbrechen, Esc und Fehler geben ihn zurück. Gegenproben rot. Dass er nach „Gruppe bearbeiten“ auf der Gruppenzeile bleibt, entspricht Ticket 74.
 - Zahlen nachgemessen: 532 Importe in 320 Dateien, 28 Arten, 14 nach Maß; `main` 9f02c1e28 hat 525 in 317. RAHMEN351-3 und MAIN333-2 sind weg. Keine Ausgangsliste ist gewachsen, kein Kriterium geändert.
