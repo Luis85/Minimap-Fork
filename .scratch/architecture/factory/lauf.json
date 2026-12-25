@@ -314,6 +314,21 @@
       "blocks": "die nächsten 17 Tickets des App-Rahmens"
     },
     {
+      "id": "fastlane-pr",
+      "short": "Vorrang für Pull Requests",
+      "text": "Agenten dürfen ein Feature nicht als vorrangig (Fastlane) markieren, das hast du schon entschieden. Soll das auch für Pull Requests gelten?",
+      "recommendation": "Ja, Vorrang vergibt überall nur der Mensch.",
+      "why": "Sonst könnte ein Agent die Reihenfolge über den Umweg des Pull Requests ändern.",
+      "asks": "Darf auch das Label fastlane an einem Pull Request nur der Mensch setzen, wie am Feature?"
+    },
+    {
+      "id": "datei-an-chat-rand",
+      "short": "Datei neben den Chat ziehen",
+      "text": "Soll man eine Datei auch an den Rand eines aktiven Chats ziehen können, um sie daneben zu öffnen? Bei jedem anderen Feld geht das heute schon.",
+      "recommendation": "Ja. Nur das Eingabefeld nimmt die Datei als Bezug auf, der übrige Chat verhält sich wie jedes Feld.",
+      "why": "Das Eingabefeld bekommt vorher eine sichtbare Markierung, damit klar ist, wohin die Datei geht."
+    },
+    {
       "id": "soll-es-den-kern-beenden-wenn-das-terminal-zugeht-agenten-zu",
       "text": "(beantwortet)",
       "answer": "Empfehlung angenommen, 25.12.2026"
