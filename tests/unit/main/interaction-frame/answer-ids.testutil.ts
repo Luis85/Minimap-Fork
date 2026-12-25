@@ -7,7 +7,7 @@ import * as v from 'valibot'
 import { afterEach, expect, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
 import { createInteractionStore } from '@src/main/adapters/app-data/interaction-store'
-import { createInteractionFrame } from '@src/main/interaction-frame'
+import { createInteractionFrame, createLiveGrants } from '@src/main/interaction-frame'
 import { createStoredController } from '@src/main/interaction-mcp'
 import { interactions } from '@src/shared/contract/interactions'
 import { readGuestMessage } from '@src/shared/interactions/guest-bridge'
@@ -69,7 +69,9 @@ export function appOver(folder = appFolder()) {
     { now: () => T0, newId: () => interactionIdFrom(`i${++count}`)!, newEventId: () => eventIdFrom(`c${++count}`)! },
     store
   )
+  const live = createLiveGrants()
   const frame = createInteractionFrame({
+    live,
     controller,
     host: fakeBrowserHost(),
     packages: fakeInteractionPackages(),
@@ -86,6 +88,7 @@ export function appOver(folder = appFolder()) {
   return {
     controller,
     frame,
+    live,
     call,
     shown,
     /** Öffnet die Seite und meldet jede Nachricht als Text der Bindung, wie der Gast sie schickt. */

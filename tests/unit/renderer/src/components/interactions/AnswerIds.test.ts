@@ -10,8 +10,13 @@ import { useInteractionsStore } from '@src/renderer/src/stores/interactions'
 import { interactions } from '@src/shared/contract/interactions'
 import type { FrameItem } from '@src/shared/interactions/frame'
 import { localIdSchema } from '@src/shared/interactions/ids'
-import { grillingDraftSchema } from '@src/shared/interactions/quick/grilling-round'
-import { applyGrillingOp, EMPTY_ROUND, type GrillingDraft } from '@src/shared/interactions/quick/grilling-round'
+import { composeNodesSchema } from '@src/shared/interactions/quick/compose-tree'
+import {
+  applyGrillingOp,
+  EMPTY_ROUND,
+  grillingDraftSchema,
+  type GrillingDraft
+} from '@src/shared/interactions/quick/grilling-round'
 import { grillingFrameSchema } from '@src/shared/interactions/quick/grilling-steps'
 import { sid } from '@tests/fakes/session-id'
 import { createFakeApi } from '@tests/unit/fake-api'
@@ -114,4 +119,97 @@ describe('Gespeicherte Fragerunde im Rahmen (83)', () => {
     })
     expect(failed).not.toHaveBeenCalled()
   })
+})
+
+/** Je Feldart die Eingabe des Nutzers in `field` und der Wert, der danach unter der Kennung steht. */
+const FIELDS: readonly {
+  kind: string
+  rest: object
+  value: unknown
+  test: string
+  fill: (mounted: Awaited<ReturnType<typeof mountStored>>, field: string) => Promise<unknown>
+}[] = [
+  {
+    kind: 'choice',
+    rest: { options },
+    value: 'b',
+    test: 'leaf-choice',
+    fill: ({ set }, at) => set(`${at} input[value="b"]`, true)
+  },
+  {
+    kind: 'single',
+    rest: { options },
+    value: 'b',
+    test: 'leaf-single',
+    fill: ({ set }, at) => set(`${at} input[value="b"]`, true)
+  },
+  {
+    kind: 'many',
+    rest: { options },
+    value: ['b'],
+    test: 'leaf-many',
+    fill: ({ set }, at) => set(`${at} input[value="b"]`, true)
+  },
+  {
+    kind: 'text',
+    rest: {},
+    value: 'Eigener Text',
+    test: 'leaf-text',
+    fill: ({ set }, at) => set(`${at} textarea`, 'Eigener Text')
+  },
+  {
+    kind: 'slider',
+    rest: { min: 0, max: 10 },
+    value: 7,
+    test: 'leaf-slider',
+    fill: ({ set }, at) => set(`${at} input`, '7')
+  },
+  {
+    kind: 'ranking',
+    rest: { items: options },
+    value: ['b', 'a'],
+    test: 'leaf-ranking',
+    fill: ({ wrapper }, at) => wrapper.get(`${at} [data-entry="b"] [data-move="up"]`).trigger('click')
+  }
+]
+
+describe('Gespeichertes Formular im Rahmen (83)', () => {
+  const contentOf = (id: string, kind: string, rest: object) => [{ kind, id, label: 'Feld', ...rest }]
+
+  it('lässt als Feld nur Namen zu, deren Eingabe eine frühere Fassung verlor', () => {
+    for (const { kind, rest } of FIELDS)
+      expect(
+        INHERITED.filter((id) => v.is(composeNodesSchema, contentOf(id, kind, rest))),
+        kind
+      ).toEqual(['prototype'])
+  })
+
+  it.each(FIELDS)(
+    '$kind: zeigt nichts Geerbtes, behält die Eingabe und sendet sie',
+    async ({ kind, rest, ...field }) => {
+      for (const id of ['prototype', 'gewoehnlich']) {
+        const item: FrameItem = {
+          ...base,
+          block: 'compose',
+          question: { id: 'values', options: [] },
+          compose: v.parse(composeNodesSchema, contentOf(id, kind, rest))
+        }
+        const mounted = await mountStored(item, (input, before) => {
+          const { leafId, value } = input as { leafId: string; value: string }
+          // Der Stand kommt durch den Vertrag zurück, wie aus dem echten Hauptprozess.
+          return v.parse(interactions.items.output, [{ ...before, values: { ...before.values, [leafId]: value } }])[0]!
+        })
+        const { wrapper, api, click, failed } = mounted
+        expect(wrapper.text(), id).not.toContain('function')
+        expect(wrapper.findAll('input:checked')).toHaveLength(0)
+        await field.fill(mounted, `[data-test="${field.test}"]`)
+        await flushPromises()
+        expect(useInteractionsStore().items[0]?.values, id).toEqual({ [id]: field.value })
+        await click('send')
+        expect(api.interactions.send.mock.lastCall?.[0], id).toMatchObject({ values: { [id]: field.value } })
+        expect(failed, id).not.toHaveBeenCalled()
+        wrapper.unmount()
+      }
+    }
+  )
 })
