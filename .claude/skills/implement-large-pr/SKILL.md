@@ -33,7 +33,8 @@ Prove each point, assume none. A point that fails and has no permitted way round
 
 1. Full clone (`git fetch --unshallow`), all branches (a cloud clone follows only its own: `git config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'` first), `origin/main` merged locally.
 2. Install with the Node version from `.nvmrc`; one unit test; `npm run check:push`. Note what the machine lacks (Git older than the app requires, a root account, no IPv6, no `xvfb-run`): tests that fail for that reason fail on `main` too, check it once.
-3. **A real push** to the backup branch `pr-<n>/stand` in the repository of the pull request. If the user has not named that pull request as the place to work on, ask first. Reading a public repository proves nothing about writing. When it is refused, ask the user: grant access, or go through a fork. With a fork, one draft pull request inside the fork per undertaking serves as **test bench** for CI, never ready, never merged; the user approves it by name.
+3. **A real push** to the backup branch `pr-<n>/stand` in the repository of the pull request. If the user has not named that pull request as the place to work on, ask first. Reading a public repository proves nothing about writing. When it is refused, ask the user: grant access, or go through a fork.
+   Either way each undertaking gets a **test bench**: a second draft pull request, only for CI, never ready, never merged, in the fork or in the repository itself. The real pull request then moves only with released states. The user approves the benches by name.
 4. The first CI run on the unchanged state. A red one is explained before any code goes on top.
 5. Cores, memory, free tickets with their blockers, stops and who lifts them.
 
