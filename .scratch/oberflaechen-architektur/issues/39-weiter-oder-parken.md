@@ -16,7 +16,7 @@ Dieses Ticket blockiert jedes Ticket der Stufen 4 bis 7.
 
 ## Abnahmekriterien
 
-- [ ] Der Kommentar nennt die gemessenen Werte gegen die Tabelle „Ziel“ des Plans: Dateien von Rahmen und Host-API im Commit der Probe, Länge der Erlaubnisliste, Länge der Liste der Importeure der Rahmen-Stores, Budget des Einstiegs.
+- [ ] Der Kommentar nennt die gemessenen Werte gegen die Tabelle „Ziel“ des Plans: Dateien von Rahmen und Host-API im Commit der Probe, Länge der Erlaubnisliste, Länge der Liste der Importeure der Rahmen-Stores, Budget des Einstiegs, Zeit bis zum Erscheinen einer geladenen Ansicht (Grenze 100 ms, Entscheidung 86).
   - Prüfung: review · Werte mit Datum und Befehl · manual
 - [ ] Der Kommentar sagt, ob die Hypothese nach ihren eigenen Worten widerlegt ist (Befund aus Ticket 12, Tests aus 33 und 38).
   - Prüfung: review · Urteil mit Beleg · manual
@@ -26,3 +26,4 @@ Dieses Ticket blockiert jedes Ticket der Stufen 4 bis 7.
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-25, Messwert zu Entscheidung 86 nachgetragen (Ticket 13).

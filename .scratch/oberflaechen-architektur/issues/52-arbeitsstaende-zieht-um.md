@@ -32,3 +32,4 @@ Größe: 90 Dateien im Bereich. Muster: Ticket 31 (Explorer) und das Rezept in `
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-25, aus Ticket 13: Der Sprung aus der Suche (`AppSearch.vue` → `use-investigation`) geht über `navigate` mit Angaben ([Importe ohne klare Stufe](../research/importe-ohne-stufe.md)).

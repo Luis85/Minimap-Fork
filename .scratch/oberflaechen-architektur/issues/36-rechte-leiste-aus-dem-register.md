@@ -28,3 +28,4 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-25, aus Ticket 13: Git-Leiste (`rightBars`) und Prüf-Chat (`workflow/ReviewChat.vue`) werden Ansichten in `right`, gezeigt mit `showRight(…, { remember: false })`; der gemerkte Inhalt bleibt darunter montiert. Startanzeige und vorab getippte Tasten verlassen `RightSidebarContent.vue` ([Importe ohne klare Stufe](../research/importe-ohne-stufe.md)).

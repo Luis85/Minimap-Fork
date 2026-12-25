@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 5 · Entscheidungen 1, 9, 27, 28, 35, 58, 62, 67
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 5 · Entscheidungen 1, 9, 27, 28, 35, 58, 62, 67, 80
 
 **Anforderungen:** A4, A6, A11, A17, A21
 
@@ -22,8 +22,8 @@ Größe: 16 Dateien im Bereich; 1 Store unter den Importen des Rahmens. Muster: 
   - Prüfung: standard · Diff der Erlaubnisliste zeigt nur Streichungen · test
 - [ ] Die Dateien des Bereichs, die einen Rahmen-Store importieren, nutzen die schmale API und sind von der Liste aus Ticket 18 gestrichen; eine Ansicht des Bereichs spricht keine andere direkt an.
   - Prüfung: standard · Diff der Liste zeigt die Streichungen · test
-- [ ] Das Whiteboard öffnet auch ohne Umgebung wie vorher. `App.vue` → `WhiteboardHost` bleibt auf der Erlaubnisliste, bis Ticket 66 die Art des Beitrags nennt.
-  - Prüfung: standard · Bestehende Tests des Whiteboards grün · test
+- [ ] Das Whiteboard öffnet auch ohne Umgebung wie vorher, als Überlagerung über `windowParts` (Entscheidung 80); `App.vue` importiert weder `WhiteboardHost.vue` noch `stores/whiteboard`.
+  - Prüfung: standard · Bestehende Tests des Whiteboards grün; Erlaubnisliste ohne diese Zeilen · test
 - [ ] `scripts/quality/plugin-removal.json` führt die Dateien des Bereichs als eigene der Erweiterung `whiteboard`, und `npm run probe:remove -- whiteboard` besteht oder scheitert nur an Importen, die noch als Zeile auf der Erlaubnisliste aus Ticket 17 stehen.
   - Prüfung: standard · Ausgabe der Probe im Kommentar; jede gemeldete Datei steht auf der Erlaubnisliste · test
 - [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
@@ -32,3 +32,4 @@ Größe: 16 Dateien im Bereich; 1 Store unter den Importen des Rahmens. Muster: 
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-25, Weg für `WhiteboardHost` nach Entscheidung 80 nachgetragen (Ticket 13).

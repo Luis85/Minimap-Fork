@@ -30,3 +30,4 @@ Die Herausgabe von Diensten und Komponenten über `@minimap/extension-api` gehö
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-25, aus Ticket 13: Der Hinweis „wird beendet“ trägt sein Wort selbst; damit fällt `OperationStack.vue` → `sessions/status` ([Importe ohne klare Stufe](../research/importe-ohne-stufe.md)).

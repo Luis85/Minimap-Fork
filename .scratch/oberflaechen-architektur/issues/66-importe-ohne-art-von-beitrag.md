@@ -1,24 +1,35 @@
 # 66: Importe des Rahmens ohne passende Art von Beitrag
 
-**What to build:** Einige Importe des Rahmens in Bereiche haben keine Art von Beitrag, die sie ersetzen könnte; für jeden steht danach der Weg fest und ist gebaut.
+**What to build:** Ordner für neue Arbeit und Breiten der Leisten kommen aus den Ansichten; danach steht keiner der unten genannten Importe mehr auf der Erlaubnisliste.
 
 **Type:** task
 
-**Blocked by:** 13, 39
+**Blocked by:** 13, 23, 35, 36, 39, 43, 58, erweiterungen/86
 
-**Status:** needs-info
+**Status:** ready-for-agent
 
-Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · ohne Stufe · Entscheidungen 36, 60
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · ohne Stufe · Entscheidungen 36, 60, 80
 
 **Anforderungen:** A1, A2, A21
 
-**Offen:** Die Art des Beitrags je Import nennt der Entwurf aus Ticket 13.
+**Weg** (Entwurf aus Ticket 13). Dieses Ticket baut die ersten zwei Zeilen und prüft die übrigen:
+
+| Import | Weg | Gebaut in |
+| --- | --- | --- |
+| `stores/view.ts` → `frame/worktree-here.ts` | `folder` in `describe` der Ansicht; die Datei zieht zu den Worktrees | hier |
+| `stores/sidebar.ts` → `frame/studio-layout.ts` | `sidebars` in den Daten der Seite; die Datei zieht zum Design-Studio | hier |
+| `OperationStack.vue` → `sessions/status` | Der Hinweis trägt sein Wort selbst | 43 |
+| `App.vue` → `WhiteboardHost.vue` | `windowParts` (Entscheidung 80) | 58 |
+| `EnvironmentRightSidebar.vue` → `workflow/ReviewChat.vue` | Ansicht in `right`, vorübergehend gezeigt | 36 |
+| `frame/view-transitions.ts` → `explorer/edit-guard` | `leave` im Vertrag | 23 |
+| `frame/workspace-view.ts` → `sessions/start-steps` | zieht zu den Sessions | 35 |
+| `frame/plugin-slots.ts` → `frame/studio-sidebar-follow.ts` | fällt mit `studioFrame` | erweiterungen/86 |
 
 Nach der Nachzählung: `OperationStack.vue` → `sessions/status` (die Freigabe-Anfragen löst Ticket 72); `App.vue` → `WhiteboardHost`; `EnvironmentRightSidebar.vue` → `workflow/ReviewChat.vue`; `frame/view-transitions.ts` → `explorer/edit-guard`; `frame/workspace-view.ts` → `sessions/start-steps`; `stores/view.ts` → `frame/worktree-here.ts` (Worktrees); `frame/plugin-slots.ts` → `frame/studio-sidebar-follow.ts` (Design-Studio); `stores/sidebar.ts` → `frame/studio-layout.ts` (Design-Studio, nachgetragen aus Ticket 20).
 
 ## Abnahmekriterien
 
-- [ ] Je Import steht die Art des Beitrags oder der Umzug fest, nummeriert im Plan.
+- [x] Je Import steht die Art des Beitrags oder der Umzug fest, nummeriert im Plan.
   - Prüfung: review · Verweis auf Ticket 13 · manual
 - [ ] Keiner der genannten Importe steht mehr auf der Erlaubnisliste.
   - Prüfung: standard · Erlaubnisliste ohne diese Zeilen · test
@@ -31,3 +42,4 @@ Nach der Nachzählung: `OperationStack.vue` → `sessions/status` (die Freigabe-
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
 - 2026-12-25, nachgetragen: `stores/sidebar.ts` → `frame/studio-layout.ts` hatte kein Ticket, Ticket 63 verlangt aber eine leere Liste. Mit dem Import zieht auch die Fachdatei `studio-layout.ts` zum Design-Studio.
+- 2026-12-25, Weg je Import nachgetragen, `needs-info` aufgehoben; blockiert von den Tickets, die sechs der acht Importe lösen (Ticket 13).

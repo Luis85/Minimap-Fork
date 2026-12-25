@@ -28,3 +28,4 @@ Betroffen nach der Nachzählung: 12 Importe von `sessions/status`, `sessions/ses
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-25, aus Ticket 13: Titel und Statuswort kommen aus `describe` im Renderer-Teil, nicht aus einem Ereignis der Komponente, damit auch nicht gezeichnete Inhalte sie haben. `RightSidebarEmpty.vue` fragt `candidates('right')` ([Importe ohne klare Stufe](../research/importe-ohne-stufe.md)).
