@@ -53,6 +53,9 @@ function warningsOf({ run, departments, findings, packages, now, git }) {
       .filter((d) => !d.problem && d.state !== 'fertig' && now - Date.parse(d.updated) > (run.staleHours ?? 2) * HOUR)
       .map((d) => `${d.title}: seit ${Math.floor((now - Date.parse(d.updated)) / HOUR)} Stunden kein neuer Stand`),
     ...open.filter((f) => !known.has(f.owner)).map((f) => `Befund ${f.id} hat keinen zuständigen Fachbereich`),
+    ...open
+      .filter((f) => f.severity !== 'P2' && !packages.some((p) => p.id === f.package))
+      .map((f) => `Schwerer Befund ohne bekanntes Paket: ${f.title ?? f.id} (${f.severity})`),
     ...(waiting > (run.maxUnreviewed ?? 4) ? [`${waiting} gebaute Pakete warten auf Prüfung: erst prüfen und beheben, dann neu beginnen`] : []),
     ...(git.behind ? [`${git.behind} neue Commits in main fehlen im Stand`] : [])
   ]

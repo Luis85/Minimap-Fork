@@ -79,6 +79,11 @@ describe('Auffälliges', () => {
   })
 })
 
+it('nennt einen schweren Befund ohne bekanntes Paket, statt ihn zu verschlucken', () => {
+  const lost = { findings: [{ id: 'K2', severity: 'P0', title: 'Datenverlust', owner: 'review', package: 'weg' }] }
+  expect(see(file('review', lost)).warnings).toEqual(['Schwerer Befund ohne bekanntes Paket: Datenverlust (P0)'])
+})
+
 it('zeigt offene Fragen mit Empfehlung zuerst, beantwortete nicht', () => {
   const questions = [
     { text: 'Wie lange?', recommendation: '30 Tage' },

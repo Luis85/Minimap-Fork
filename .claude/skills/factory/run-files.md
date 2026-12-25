@@ -2,7 +2,7 @@
 
 The state of a run lives in small JSON files, not in messages. **One file, one writer, one branch**, so nobody waits and nothing collides. `leitstand.mjs` reads them all and computes the overview; nobody maintains the overview by hand.
 
-`lauf.json` belongs to the Art-Director and lies in the working tree it runs the command in:
+`lauf.json` belongs to the Art-Director, on the branch `factory/<undertaking>/art-director`, committed and pushed after every change like any run file. Beside it lies `absprache.md`: releases, stops, cost limit, push targets and test bench as agreed, and the filled-in prompt of every department.
 
 ```json
 {
@@ -31,7 +31,7 @@ A department's file, on the branch `factory/<undertaking>/<department>`:
   "state": "arbeitet",
   "doing": "baut das Bestellen ohne Netz",
   "session": "https://claude.ai/code/session_…",
-  "packages": [{ "id": "offline", "started": true, "commit": "<merge commit>", "tickets": ["kasse/04"] }],
+  "packages": [{ "id": "offline", "started": true, "commit": "<merge commit>", "tickets": [{ "id": "kasse/04", "file": ".scratch/kasse/issues/04-offline.md", "merges": ["<merge commit>"] }] }],
   "findings": [],
   "questions": []
 }
@@ -39,15 +39,17 @@ A department's file, on the branch `factory/<undertaking>/<department>`:
 
 `state`: `arbeitet`, `wartet`, `angehalten`, `fertig`. `doing` is one sentence the user understands.
 
+`questions`: `{ text, recommendation, since, answer }`, only what the user must decide. The Art-Director passes the answer on; whoever owns the file writes it into `answer` and pushes. Until then the question stays under „Wartet auf dich“.
+
 Each department writes only its part of a package. The parts are joined by `id`:
 
 | Department | Writes |
 | --- | --- |
 | Art-Director | `title`, `benefit` of a package; `departments` |
-| Build | `started`, `commit` (last merge that belongs to the package, fixes included), `tickets` |
-| Review | `review: { "verdict": "frei" or "hält", "commit" }`; findings `{ id, package, severity, title, files, owner, decision }` with `owner` = id of a department |
+| Build | `started`, `commit` (last merge that belongs to the package, fixes included), `tickets` with every merge in order; the list is the `tickets` argument of `factory-review` |
+| Review | `review: { "verdict": "frei" or "hält", "commit" }`; findings `{ id, package, severity, title, files, owner, decision }` with `owner` = id of a department and `package` = id of exactly one package; a finding that hits several is written once for each. `checks`: result per checked commit of `stand` |
 | Whoever owns a finding | `findings: [{ id, state, branch, commit }]` with `state` `offen`, `in Arbeit` or `geliefert`; only review sets `erledigt` |
-| Release readiness | `release: { "commit", "product", "ux", "architecture" }`, each `frei` or `nicht frei`; `delivered` = commit that reached the pull request or that the user confirmed as transferred |
+| Release readiness | `release: { "commit", "product", "ux", "architecture" }`, each `frei` or `nicht frei`; `delivered`. Both commits repeat the package's own `commit`, never the head of `stand`; the cut they were judged on stands in `cut`. Set `delivered` for every package in a cut that reached the pull request or that the user confirmed as transferred |
 
 When two files state the same field, the department later in `departments` wins; put review behind improvement and build, release readiness last.
 
