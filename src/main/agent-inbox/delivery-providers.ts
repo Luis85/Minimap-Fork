@@ -22,9 +22,14 @@ interface TurnPlace {
   account?: InstanceId | undefined
 }
 
+/** Codex hat ein Konto; `account` bleibt am Auftrag leer, damit ein späterer Wechsel zu Claude es nicht übernimmt. */
+const accountOf = ({ kind, account }: TurnPlace) => (kind === 'codex' ? targets.chat.instanceId : account)
+
+/** Diese Anbieter haben kein Konto, das Minimap kennt; eine Sperre des Kontos von Claude hält sie nicht auf. */
+const withoutAccount = (kind: Kind) => kind === 'gemini' || kind === 'ollama'
+
 /** Ein Limit ohne Zeitpunkt hebt der Nutzer auf, indem er den Auftrag selbst noch einmal ausführt. */
-const holds = (hold: AccountHold, { approved }: Pick<DeliveryRecord, 'approved'>) =>
-  hold.reason !== 'rate-limited' || !hold.open || !approved
+const holds = (hold: AccountHold, limitLifted: boolean) => hold.reason !== 'rate-limited' || !hold.open || !limitLifted
 
 export function deliveryProviders(
   runtime: Pick<DeliveryRuntime, 'provider' | 'providerFor' | 'accounts'>,
@@ -67,9 +72,9 @@ export function deliveryProviders(
   }
 
   /** Warum der Auftrag dort nicht beginnt; er wartet dann und nimmt kein anderes Konto. */
-  async function stop(place: TurnPlace, row: Pick<DeliveryRecord, 'approved'>): Promise<DeliveryReason | undefined> {
-    const hold = place.kind === 'claude-code' ? await runtime.accounts?.hold(place.account) : undefined
-    if (hold && holds(hold, row)) return hold.reason
+  async function stop(place: TurnPlace, limitLifted: boolean): Promise<DeliveryReason | undefined> {
+    const hold = withoutAccount(place.kind) ? undefined : await runtime.accounts?.hold(accountOf(place), root)
+    if (hold && holds(hold, limitLifted)) return hold.reason
     const status = await statusOf(place)
     return providerOf(place)?.turns ? providerStop(place.kind, status) : 'provider-unavailable'
   }
@@ -77,11 +82,8 @@ export function deliveryProviders(
   return {
     placeOf,
     /** Die Turns des Orts, wenn nichts dagegen spricht. */
-    async ready(
-      place: TurnPlace,
-      row: Pick<DeliveryRecord, 'approved'>
-    ): Promise<{ turns: AgentTurns } | { reason: DeliveryReason }> {
-      const reason = await stop(place, row)
+    async ready(place: TurnPlace, limitLifted: boolean): Promise<{ turns: AgentTurns } | { reason: DeliveryReason }> {
+      const reason = await stop(place, limitLifted)
       const turns = reason ? undefined : providerOf(place)?.turns
       return turns ? { turns } : { reason: reason ?? 'provider-unavailable' }
     },

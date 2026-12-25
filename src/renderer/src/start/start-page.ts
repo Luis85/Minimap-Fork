@@ -5,7 +5,7 @@
  */
 import { readableError, type ReadableError } from '../errors/readable-error'
 import type { RecentEnvironment } from '../../../shared/environment'
-import type { Messages } from '../../../shared/i18n'
+import type { StartMessages } from '../../../shared/i18n/start'
 import type { SandboxChangesReply } from '../../../shared/sandbox/changes'
 import type { KeepRefusal } from '../../../shared/sandbox/keeping'
 import type { DeletionRefusal } from '../../../shared/sandbox/deletion'
@@ -70,7 +70,7 @@ export async function sandboxRemoved(remove: () => Promise<SandboxRemoveReply>):
 }
 
 /** Der Satz zu einem Hinweis. */
-export function failureText(t: Messages, failure: ActionFailure): string {
+export function failureText(t: StartMessages, failure: ActionFailure): string {
   switch (failure.action) {
     case 'sandboxFailed':
       return t.sandbox.failed[failure.reason]

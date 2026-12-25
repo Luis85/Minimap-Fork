@@ -119,7 +119,10 @@ export type NativeDraft = v.InferOutput<typeof draft>
 export const native = {
   remote: request('native.remote', {
     in: remoteSettings,
-    out: v.union([remoteInfo, v.strictObject({ reason: v.picklist(['certificate', 'network', 'unavailable', 'off']) })])
+    out: v.union([
+      remoteInfo,
+      v.strictObject({ reason: v.picklist(['certificate', 'network', 'unbuilt', 'unavailable', 'off']) })
+    ])
   }),
 
   mail: request('native.mail', { in: sessionId, out: reply(mailState), reads: true }),
@@ -184,6 +187,8 @@ export const native = {
     out: current
   }),
   resume: request('native.resume', { in: sessionId, out: current }),
+  /** Setzt mit der Anmeldung fort, die das Konto jetzt hat; nur auf Klick (mehrere-konten/20, D22). */
+  acceptLogin: request('native.accept-login', { in: sessionId, out: current }),
   start: request('native.start', { in: draft, out: current }),
   steer: request('native.steer', { in: nativeSteer, out: accepted }),
   saveDraft: request('native.save-draft', { in: nativeDraftWrite, out: accepted }),

@@ -47,6 +47,7 @@ const exclude = [...configDefaults.exclude, '.claude/worktrees/**', '**/*.pty.te
 // Dateizugriffe und Prozessstarts; dort (`MINIMAP_SERIAL_IO=1`) laufen sie nach den anderen mit einem Worker.
 // `setup/setup` und `workflow/templates` legen den ganzen Vorlagensatz mit `fsync` an.
 const ioSuites = [
+  'scripts/pr-image',
   'adapters/app-data/interaction-store-recovery',
   'adapters/event-journal/journal',
   'adapters/agent-api-door/door.platform',
@@ -64,6 +65,9 @@ const ioSuites = [
   'adapters/sqlite/work-context-revisions',
   'adapters/sqlite/work-context-access',
   'agent-inbox/claims',
+  'agent-inbox/claims-bundles',
+  'agent-inbox/claims-lifecycle',
+  'agent-inbox/dispatch-bundles',
   'agent-inbox/delivery-control',
   'adapters/app-data/folder-data',
   'agent-inbox/delivery-crash',
@@ -90,7 +94,7 @@ const ioSuites = [
   'workflow/templates',
   'workflows/monitor/wertstrom',
   'workflows/project-workflows'
-].map((suite) => `tests/unit/main/${suite}.test.ts`)
+].map((suite) => `tests/unit/${suite.startsWith('scripts/') ? '' : 'main/'}${suite}.test.ts`)
 
 // Ohne MINIMAP_TEST_WORKERS lokal höchstens die Hälfte der Kerne (infrastructure/24): Mit der Vorgabe von Vitest (alle Kerne
 // bis auf einen) und mehreren Sessions zugleich scheiterten Worker schon beim Start, und Tests liefen in ihre Fristen.

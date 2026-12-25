@@ -17,6 +17,11 @@
 - [ ] Eine Session, die auf etwas anderes wartet, bekommt den Grund nicht, auch wenn ihr Konto am Limit ist.
   - Prüfung: standard · Test · manual
 
+- [ ] An einem echten Limit wechselt Minimap nie das Konto, und der Autopilot wartet.
+  - Prüfung: critical · Beobachtung am nächsten echten Limit · manual
+
 ## Comments
 
 2026-12-24: Aus 10 herausgelöst. `claude agents --json` nennt keinen Limit-Grund, und das Lesen der Transkripte (`src/main/adapters/claude-data/jsonl-reader.ts`) kennt keine Kennzeichnung dafür.
+
+2026-12-24: Die Zeile sammelt der Nutzer mit [limit-zeile.mjs](../research/konten/limit-zeile.mjs) (D30). Findet es nichts, wartet das Ticket auf das nächste echte Limit; das letzte Kriterium kommt aus 13.

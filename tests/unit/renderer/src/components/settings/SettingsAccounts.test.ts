@@ -257,6 +257,19 @@ describe('Standardkonto (mehrere-konten/06, C2)', () => {
     expect(save.mock.lastCall![0]).not.toHaveProperty('folderAccount')
   })
 
+  it('zeigt im Worktree ohne eigene Wahl das Standardkonto des Hauptprojekts (mehrere-konten/21)', async () => {
+    const { wrapper, setPreferences, save } = await setup()
+    setPreferences({ inheritedAccount: work.id })
+    await useProviderSettingsStore().load()
+    await flushPromises()
+    expect(wrapper.get<HTMLSelectElement>(here).element.value).toBe('')
+    expect(wrapper.get(`${here} option`).text()).toBe('Arbeit')
+    await wrapper.get(here).setValue('claude')
+    await flushPromises()
+    expect(save.mock.lastCall![0]).toMatchObject({ folderAccount: 'claude' })
+    expect(save.mock.lastCall![0]).not.toHaveProperty('expected.inheritedAccount')
+  })
+
   it('schreibt nach einer Änderung von anderswo auf den neuen Stand und lässt sie stehen', async () => {
     const { wrapper, save, setPreferences } = await setup()
     save.mockImplementationOnce(() => {
@@ -283,6 +296,63 @@ describe('Standardkonto (mehrere-konten/06, C2)', () => {
     await flushPromises()
     expect(save.mock.lastCall![0]).toMatchObject({ account: 'claude' })
     expect(wrapper.find(everywhere).exists()).toBe(false)
+  })
+
+  describe('Konten in diesem Projekt (mehrere-konten/18)', () => {
+    const only = 'input[name=accounts-folder]'
+    const box = (wrapper: Awaited<ReturnType<typeof setup>>['wrapper'], id: string) =>
+      wrapper.get<HTMLInputElement>(`[data-setting="account-${id}"] input`)
+
+    it('gilt ohne Auswahl für alle; eingeschaltet sind erst alle gewählt, jeder Haken speichert sofort', async () => {
+      const { wrapper, save } = await setup()
+      expect(wrapper.get<HTMLInputElement>(only).element.checked).toBe(false)
+      expect(wrapper.find('[data-setting="account-claude"]').exists()).toBe(false)
+      await wrapper.get(only).setValue(true)
+      await flushPromises()
+      expect(save.mock.lastCall![0]).toMatchObject({ folderAccounts: ['claude', work.id] })
+      await box(wrapper, work.id).setValue(false)
+      await flushPromises()
+      expect(save.mock.lastCall![0]).toMatchObject({ folderAccounts: ['claude'] })
+      await wrapper.get(only).setValue(false)
+      await flushPromises()
+      expect(save.mock.lastCall![0]).not.toHaveProperty('folderAccounts')
+    })
+    it('zeigt ein später eingetragenes Konto aus', async () => {
+      const { wrapper, setPreferences } = await setup()
+      setPreferences({ folderAccounts: [first.id] })
+      await useProviderSettingsStore().load()
+      await flushPromises()
+      expect(box(wrapper, first.id).element.checked).toBe(true)
+      expect(box(wrapper, work.id).element.checked).toBe(false)
+    })
+    it('nennt Konten, die ein übergeordnetes Projekt ausschaltet', async () => {
+      const { wrapper, setPreferences } = await setup()
+      setPreferences({ inheritedAccounts: [first.id] } as never)
+      await useProviderSettingsStore().load()
+      await flushPromises()
+      expect(wrapper.text()).toMatch(/Durch das übergeordnete Projekt aus: .*Arbeit/)
+    })
+    it('sagt, wenn das Projekt eines Worktrees nicht feststellbar ist (mehrere-konten/21)', async () => {
+      const { wrapper, setPreferences } = await setup()
+      setPreferences({ inheritedAccounts: [], projectUnknown: true } as never)
+      await useProviderSettingsStore().load()
+      await flushPromises()
+      expect(wrapper.text()).toContain('Projekt dieses Worktrees nicht feststellbar')
+      expect(wrapper.text()).not.toContain('Durch das übergeordnete Projekt aus')
+    })
+    it('fehlt ohne offenen Ordner und bei einem einzigen Konto', async () => {
+      expect((await setup([first, work], false)).wrapper.find(only).exists()).toBe(false)
+      mounted?.unmount()
+      expect((await setup([first])).wrapper.find(only).exists()).toBe(false)
+    })
+    it('setzt den Haken nach einem Schreibfehler zurück', async () => {
+      const { wrapper, save } = await setup()
+      save.mockReturnValue({ reason: 'unavailable' })
+      await wrapper.get(only).setValue(true)
+      await flushPromises()
+      expect(wrapper.get('[role="alert"]').text()).toBe('Nicht gespeichert')
+      expect(wrapper.get<HTMLInputElement>(only).element.checked).toBe(false)
+    })
   })
 
   it('zeigt nach einem Schreibfehler wieder, was gilt', async () => {

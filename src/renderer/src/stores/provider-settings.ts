@@ -14,9 +14,16 @@ import { defaultAccountOf } from '../../../shared/accounts/instance'
 import { api } from '../app/api'
 import { useSettingsStore } from './settings'
 
-/** Was der gespeicherte Stand ohne `last` und `file` ist: `expected` für die Prüfung auf Änderungen von anderswo. */
+/** Was der gespeicherte Stand ohne `last`, `file` und das vom Hauptprojekt Übernommene ist: `expected` für die Prüfung. */
 export function expectedOf(value: ProviderPreferences): SavePreferences['expected'] {
-  const { file: _file, last: _last, ...input } = value
+  const {
+    file: _file,
+    last: _last,
+    inheritedAccounts: _inherited,
+    inheritedAccount: _above,
+    projectUnknown: _unknown,
+    ...input
+  } = value
   return input
 }
 
@@ -76,16 +83,18 @@ export const useProviderSettingsStore = defineStore('provider-settings', () => {
    * Setzt das Standardkonto für alle Ordner oder diesen (mehrere-konten/06); ohne `id` gilt wieder die Vorgabe. Alles
    * andere bleibt, wie es gespeichert ist, darum schreibt es nach einer Änderung von anderswo auf den neuen Stand.
    */
-  async function saveDefaultAccount(
-    scope: keyof AccountDefaults,
-    id: AccountDefaults['account'] | undefined
-  ): Promise<boolean> {
+  const saveDefaultAccount = (scope: 'account' | 'folderAccount', id: AccountDefaults['account'] | undefined) =>
+    saveAccounts(scope, id ? { [scope]: id } : {})
+  /** Setzt, welche Konten in diesem Projekt gelten (mehrere-konten/18); `undefined`: alle, auch spätere. */
+  const saveFolderAccounts = (ids: AccountDefaults['folderAccounts'] | undefined) =>
+    saveAccounts('folderAccounts', ids ? { folderAccounts: ids } : {})
+  async function saveAccounts(scope: keyof AccountDefaults, next: AccountDefaults): Promise<boolean> {
     for (const value of [current.value, undefined]) {
       const stored = value ?? (await load())
       if (!stored) return false
       const expected = expectedOf(stored)
       const { [scope]: _old, ...rest } = expected
-      const reason = await save({ ...rest, ...(id && { [scope]: id }), expected, confirm: false })
+      const reason = await save({ ...rest, ...next, expected, confirm: false })
       if (reason !== 'stale') return !reason
     }
     return false
@@ -158,6 +167,7 @@ export const useProviderSettingsStore = defineStore('provider-settings', () => {
     remember,
     save,
     saveDefaultAccount,
+    saveFolderAccounts,
     access,
     login,
     connection,

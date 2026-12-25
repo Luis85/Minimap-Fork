@@ -20,7 +20,8 @@ import {
   createAccounts,
   createAccountStates,
   createUnattendedAccount,
-  type ProviderRegistry
+  type ProviderRegistry,
+  type ProviderPolicy
 } from '../providers'
 import type { UnattendedAccount } from '../ports/unattended-account'
 import type { NativeSessions, Sessions } from '../sessions'
@@ -90,10 +91,11 @@ type Needs = Pick<AppParts, 'platform' | 'accountFolders'> &
     /** Der eine Startdienst der App (cli-aufrufe/45), noch ohne Konto. */
     claudeCalls: CliCalls
     preferences: { defaultAccount: UnattendedAccount['of'] }
+    policy: Pick<ProviderPolicy, 'accountStop'>
   }
 
 export function composeAccounts(
-  { platform, accountFolders, claudeCalls: calls, accounts, log, providers, preferences }: Needs,
+  { platform, accountFolders, claudeCalls: calls, accounts, log, providers, preferences, policy }: Needs,
   profile: Pick<Profile, 'accounts'>,
   late: () => SessionParts
 ): { accounts: Accounts; claudeCalls: CliCalls; unattendedAccount: UnattendedAccount } {
@@ -177,8 +179,10 @@ export function composeAccounts(
     // Jeder Start ohne Wahl im Dialog nimmt das Standardkonto des Ordners und weicht nie aus (mehrere-konten/08).
     unattendedAccount: createUnattendedAccount({
       defaultAccount: preferences.defaultAccount,
-      stopOf: register.stopOf,
-      limitOf: providers.quota.limitOf
+      // Das eine Konto von Codex steht nicht im Register; seine Anmeldung prüft der Turn.
+      stopOf: async (id) => (isCodex(id) ? undefined : register.stopOf(id)),
+      limitOf: providers.quota.limitOf,
+      accountStop: policy.accountStop
     })
   }
 }

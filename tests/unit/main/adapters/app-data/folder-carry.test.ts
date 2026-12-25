@@ -11,6 +11,7 @@ import { sha256OfText } from '@src/main/adapters/node-hash'
 import { APP_FILES as f } from '@src/main/ports/app-data'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { folderKey, pathPlatformFor } from '@src/shared/path-containment'
+import { contentIn } from '@tests/fakes/app-data'
 
 const platform = pathPlatformFor(process.platform)
 let temp: string
@@ -73,20 +74,20 @@ describe('Behalten nimmt mit, was der Nutzer schrieb', () => {
     data.setKey(f.layouts, box, { a: 1 })
     data.setKey(f.assignments, tuple(box, 't.md'), { a: 1 })
     expect(await keep()).toEqual({ failed: [] })
-    expect(data.read(f.browserTabs)).toEqual({ [kept]: comment })
-    expect(data.read(f.inboxDrafts)).toEqual({ [tuple(kept, 'neu')]: { body: 'Hallo', to: [] } })
+    expect(contentIn(data, f.browserTabs)).toEqual({ [kept]: comment })
+    expect(contentIn(data, f.inboxDrafts)).toEqual({ [tuple(kept, 'neu')]: { body: 'Hallo', to: [] } })
     expect(profile.inbox.hasDraft(kept, 'neu')).toBe(true)
-    expect(data.read(f.reviewNotes)).toEqual({ [tuple(kept, 't.md')]: { notes: [{ text: 'a' }], journal: [] } })
+    expect(contentIn(data, f.reviewNotes)).toEqual({ [tuple(kept, 't.md')]: { notes: [{ text: 'a' }], journal: [] } })
     // Was der Nutzer schrieb, bleibt Wort für Wort, auch wenn es ein Pfad ist.
-    expect(data.read(f.interviews)).toEqual({
+    expect(contentIn(data, f.interviews)).toEqual({
       folders: [
         { path: kept, state: { interviews: [{ unsent: box }] } },
         { path: temp, state: {} }
       ]
     })
-    expect(data.read(f.interactionTemplates)).toEqual({ projects: { [kept]: [{ id: 'a' }] } })
-    expect(data.read(f.layouts)).toEqual({})
-    expect(data.read(f.assignments)).toEqual({})
+    expect(contentIn(data, f.interactionTemplates)).toEqual({ projects: { [kept]: [{ id: 'a' }] } })
+    expect(contentIn(data, f.layouts)).toEqual({})
+    expect(contentIn(data, f.assignments)).toEqual({})
   })
 
   it('nimmt Daten und Einstellungen jeder Erweiterung mit, auch leere und solche, die nicht zählen', async () => {
@@ -105,8 +106,8 @@ describe('Behalten nimmt mit, was der Nutzer schrieb', () => {
     for (const name of names) data.update(name, () => wrapped(box))
     data.update('extension-data/alt/data.json', () => entries(box))
     expect(await keep()).toEqual({ failed: [] })
-    for (const name of names) expect(data.read(name)).toEqual(wrapped(kept))
-    expect(data.read('extension-data/alt/data.json')).toEqual(entries(kept))
+    for (const name of names) expect(contentIn(data, name)).toEqual(wrapped(kept))
+    expect(contentIn(data, 'extension-data/alt/data.json')).toEqual(entries(kept))
   })
 
   it('schreibt den neuen Ordner auch in die begonnene Antwort', async () => {
@@ -119,7 +120,7 @@ describe('Behalten nimmt mit, was der Nutzer schrieb', () => {
     data.setKey(f.interactions, 'environments', { [box]: question(box, join(worktreesOf(box), 'ast')) })
     expect(await keep()).toEqual({ failed: [] })
     const environments = { [kept]: question(kept, join(worktreesOf(kept), 'ast')) }
-    expect(data.read(f.interactions)).toEqual({ environments })
+    expect(contentIn(data, f.interactions)).toEqual({ environments })
   })
 
   it('ersetzt nichts am neuen Ort: Der alte Eintrag bleibt und steht im Protokoll', async () => {
@@ -128,9 +129,9 @@ describe('Behalten nimmt mit, was der Nutzer schrieb', () => {
     writeMarkdownDraft(data, kept, write('Neu'))
     const draft = (path: string, name: string) => ({ path, draft: { name } })
     data.setKey(f.personaDrafts, 'entries', [draft(box, 'Alt'), draft(kept, 'Neu')])
-    const before = [f.markdownDrafts, f.personaDrafts].map((name) => data.read(name))
+    const before = [f.markdownDrafts, f.personaDrafts].map((name) => contentIn(data, name))
     expect(await keep()).toEqual({ failed: [f.markdownDrafts, f.personaDrafts] })
-    expect([f.markdownDrafts, f.personaDrafts].map((name) => data.read(name))).toEqual(before)
+    expect([f.markdownDrafts, f.personaDrafts].map((name) => contentIn(data, name))).toEqual(before)
     expect(log.error).toHaveBeenCalledTimes(2)
   })
 
@@ -139,7 +140,7 @@ describe('Behalten nimmt mit, was der Nutzer schrieb', () => {
     data.setKey(f.nativeAutomations, 'jobs', [{ root: box, cwd: box }])
     await writeFile(join(temp, f.inboxDrafts), '{ kaputt')
     expect(await keep()).toEqual({ failed: [f.inboxDrafts] })
-    expect(data.read(f.nativeAutomations)).toEqual({ jobs: [{ root: box, cwd: box }] })
+    expect(contentIn(data, f.nativeAutomations)).toEqual({ jobs: [{ root: box, cwd: box }] })
     expect(await readFile(join(temp, f.inboxDrafts), 'utf8')).toBe('{ kaputt')
   })
 
@@ -167,6 +168,6 @@ describe('Behalten nimmt mit, was der Nutzer schrieb', () => {
     const entries = (root: string) => Object.fromEntries(spelled(root).map((key) => [key, { text: 'Gedanke' }]))
     data.update(f.markdownDrafts, () => entries(box))
     expect(await keep()).toEqual({ failed: [] })
-    expect(data.read(f.markdownDrafts)).toEqual(entries(kept))
+    expect(contentIn(data, f.markdownDrafts)).toEqual(entries(kept))
   })
 })

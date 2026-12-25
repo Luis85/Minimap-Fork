@@ -61,7 +61,8 @@ function setup({
   busy = false,
   writes = false,
   accounts = false,
-  hold = undefined as AccountHold | undefined
+  hold = undefined as AccountHold | undefined,
+  off = [] as string[]
 } = {}) {
   const started = vi.fn<(input: NativeStart) => void>()
   const fake = fakeNativeProvider('complete', 'neu', (input, finish) => {
@@ -100,7 +101,9 @@ function setup({
   registry.register({ instanceId: 'claude', terminal, ...(accounts && { native: chats[0]!.native }) })
   if (accounts) registry.register({ instanceId: arbeit, terminal, native: chats[1]!.native })
   registry.register({ instanceId: 'neu', native })
-  const allows = vi.fn(() => true)
+  const allows = vi.fn(
+    (_root: string, use: { instanceId: string; existing?: boolean }) => !!use.existing || !off.includes(use.instanceId)
+  )
   const claim = vi.fn(fakeNativeFolders().claim)
   if (busy)
     claim.mockImplementation(async (path, _key, writer) =>
@@ -124,7 +127,11 @@ function setup({
     nativeSessions,
     providers: registry,
     preferences,
-    unattendedAccount: { of: () => arbeit, hold: async (id?: string) => (id === arbeit ? hold : undefined) },
+    unattendedAccount: {
+      of: () => arbeit,
+      stopIn: (_root: string, id: string) => (off.includes(id) ? ('account-off' as const) : undefined),
+      hold: async (id?: string) => (id === arbeit ? hold : undefined)
+    },
     policy: { allows },
     claudeReady: { ready: () => ready },
     registry: { environmentPages: () => [{ environment: project, page }], environmentOf: () => project },
@@ -195,6 +202,19 @@ describe('Konto eines Auftrags (mehrere-konten/08)', () => {
     expect(startedIn.first).not.toHaveBeenCalled()
     expect(nativeSessions.list(environment)).toEqual({ value: [] })
   })
+  it('startet im Standardkonto, auch wenn das erste Konto im Projekt aus ist (mehrere-konten/18)', async () => {
+    const { execute, startedIn } = setup({ accounts: true, off: ['claude'] })
+    await execute(definitionOf({ provider: chat }))
+    expect(startedIn.arbeit).toHaveBeenCalledOnce()
+    expect(startedIn.first).not.toHaveBeenCalled()
+  })
+  it('wartet ohne Anbieter im Schritt auf den bevorzugten, wenn dessen Konto aus ist, statt zu wechseln', async () => {
+    const { execute, started, startedIn, preferences } = setup({ accounts: true, off: ['neu'] })
+    preferences.get.mockReturnValue({ value: { primary: neu, folder: null } } as never)
+    expect((await execute(definitionOf({}))).value).toEqual({ kind: 'reject', blockedBy: 'account-off' })
+    expect(started).not.toHaveBeenCalled()
+    expect(startedIn.arbeit).not.toHaveBeenCalled()
+  })
   it('nimmt kein Konto aus einer Workflow-Datei an', async () => {
     const { execute, startedIn } = setup({ accounts: true })
     const { value } = await execute(definitionOf({ provider: { instanceId: arbeit, kind: 'native' } }))
@@ -263,7 +283,8 @@ describe('Anbieter eines Auftrags', () => {
     const { sessionId } = await execute(definition)
     const read = { native: nativeSessions, cwdInEnvironment: vi.fn(), historyOf: vi.fn() }
     const history = await historyInEnvironment(read, environment, sessionId!)
-    expect(proposedValues(promptNode(definition), history)).toEqual(new Map([['fazit', 'gut']]))
+    if ('reason' in history) throw Error(history.reason)
+    expect(proposedValues(promptNode(definition), history.value)).toEqual(new Map([['fazit', 'gut']]))
     expect(read.historyOf).not.toHaveBeenCalled()
   })
   it('führt eine native Session nach der Bestätigung mit den Rechten ihres letzten Laufs weiter', async () => {

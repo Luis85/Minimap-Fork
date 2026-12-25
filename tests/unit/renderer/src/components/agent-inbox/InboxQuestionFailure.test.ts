@@ -2,7 +2,7 @@
 // (cli-aufrufe/57), mit den Wörtern aus `failures.refusals`.
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, expect, it, vi } from 'vitest'
-import { CALL_REFUSALS } from '@src/shared/cli-calls/types'
+import { RUN_REFUSALS } from '@src/shared/cli-calls/types'
 import { messages } from '@src/shared/i18n/current'
 import InboxView from '@src/renderer/src/components/agent-inbox/InboxView.vue'
 import { useInboxStore } from '@src/renderer/src/stores/inbox'
@@ -32,7 +32,7 @@ async function show(failures: Record<string, string>) {
   return view
 }
 
-it.each(CALL_REFUSALS)('nennt „%s“ an der Frage', async (reason) => {
+it.each(RUN_REFUSALS)('nennt „%s“ an der Frage', async (reason) => {
   const { wrapper } = await show({ [question.id]: reason })
   const row = wrapper.get(`[data-inbox-message="${question.id}"] .unsent`)
   expect(row.text()).toContain(messages().inbox.delivery.status.failed)

@@ -8,6 +8,8 @@ import type { Layout } from '@src/renderer/src/frame/layout'
 import { useLayoutMemoryStore } from '@src/renderer/src/stores/layout-memory'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
+import { useViewPanesStore } from '@src/renderer/src/stores/view-panes'
 import { shell } from '@src/shared/contract/shell'
 import { MAX_STORED_PANES, type StoredLayout } from '@src/shared/contract/stored-layout'
 import { behindGrid, legacyEntry, openView, session } from '../../../builders'
@@ -41,6 +43,7 @@ describe('Anordnung je Umgebung (app-rahmen/43)', () => {
   it('lädt die gemerkte Anordnung hinter das Raster, erst wenn die Sessions da sind, und schreibt vorher nichts', async () => {
     fakeApi().app.layout.mockResolvedValue(legacyEntry(remembered, []))
     const view = useViewStore()
+    const viewPanes = useViewPanesStore()
     void useLayoutMemoryStore().follow()
     await flushPromises()
     expect(view.arrangement).toBeUndefined()
@@ -50,11 +53,11 @@ describe('Anordnung je Umgebung (app-rahmen/43)', () => {
     await flushPromises()
     // Das Raster bleibt vorn; die beendete Session steht als Leseansicht im Feld.
     expect(view.view.kind).toBe('grid')
-    expect(view.arrangementPanes.map(({ content }) => content)).toEqual([
+    expect(viewPanes.arrangementPanes.map(({ content }) => content)).toEqual([
       { kind: 'file', path: 'notiz.md' },
       { kind: 'session', id: 'a', reading: true }
     ])
-    expect(view.sessionsInArrangement.has(sid('a'))).toBe(true)
+    expect(viewPanes.sessionsInArrangement.has(sid('a'))).toBe(true)
     // Geschrieben wird nur, was sich gegenüber der Datei geändert hat: hier die Leseansicht.
     expect(fakeApi().app.setLayout).toHaveBeenCalledTimes(1)
     expect(fakeApi().app.setLayout.mock.lastCall?.[0]).toMatchObject({
@@ -79,10 +82,9 @@ describe('Anordnung je Umgebung (app-rahmen/43)', () => {
     fakeApi().app.layout.mockResolvedValue(legacyEntry(withShells, []))
     fakeApi().answer(shell.kept, () => [{ shellId: '2', terminalId: tid(2), shell: 'zsh', folder: '/u', ended: false }])
     useSessionsStore().sessions = []
-    const view = useViewStore()
     void useLayoutMemoryStore().follow()
     await flushPromises()
-    expect(view.arrangementPanes.map(({ content }) => content)).toEqual([{ kind: 'shell', shell: '2' }])
+    expect(useViewPanesStore().arrangementPanes.map(({ content }) => content)).toEqual([{ kind: 'shell', shell: '2' }])
     expect(fakeApi().app.setLayout).not.toHaveBeenCalled()
   })
 
@@ -125,8 +127,8 @@ describe('Anordnung je Umgebung (app-rahmen/43)', () => {
       const view = useViewStore()
       void useLayoutMemoryStore().follow()
       await flushPromises()
-      expect(view.arrangementPanes).toHaveLength(1)
-      await view.showWorkspace()
+      expect(useViewPanesStore().arrangementPanes).toHaveLength(1)
+      await useViewTabsStore().showWorkspace()
       await flushPromises()
       expect(fakeApi().app.setLayout).not.toHaveBeenCalled()
 
@@ -146,7 +148,7 @@ describe('Anordnung je Umgebung (app-rahmen/43)', () => {
     void useLayoutMemoryStore().follow()
     await flushPromises()
     // Was wiederhergestellt wird, kommt in den Workspace-Tab vorn (app-rahmen/92).
-    await view.showWorkspace()
+    await useViewTabsStore().showWorkspace()
     await flushPromises()
     fakeApi().app.setLayout.mockClear()
     fakeApi().app.setLayout.mockResolvedValueOnce('failed')
@@ -165,7 +167,7 @@ describe('Anordnung je Umgebung (app-rahmen/43)', () => {
     const view = useViewStore()
     void useLayoutMemoryStore().follow()
     await flushPromises()
-    await view.showWorkspace()
+    await useViewTabsStore().showWorkspace()
     await flushPromises()
     fakeApi().app.setLayout.mockClear()
     let confirmOld!: (result: 'stored') => void
@@ -191,7 +193,7 @@ describe('Anordnung je Umgebung (app-rahmen/43)', () => {
     void useLayoutMemoryStore().follow()
     await flushPromises()
     // Der alte Eintrag wird beim Laden in der neuen Fassung geschrieben, der Workspace-Tab vorn danach auch.
-    await view.showWorkspace()
+    await useViewTabsStore().showWorkspace()
     await flushPromises()
     expect(setLayout).toHaveBeenLastCalledWith(behindGrid(original, 1))
     setLayout.mockClear()
@@ -238,13 +240,14 @@ describe('Anordnung je Umgebung (app-rahmen/43)', () => {
     fakeApi().app.layout.mockResolvedValue(legacyEntry(remembered, []))
     useSessionsStore().sessions = [session({ id: 'a', location: 'background' })]
     const view = useViewStore()
+    const viewTabs = useViewTabsStore()
     void useLayoutMemoryStore().follow()
     await flushPromises()
     const kept = view.arrangement
-    void view.showWorkspace()
+    void viewTabs.showWorkspace()
     expect(view.layout).toBe(kept)
     expect(view.activeTerminal).toBe('a')
-    expect(view.frontTab?.kind).toBe('workspace')
+    expect(viewTabs.frontTab?.kind).toBe('workspace')
   })
 
   it('was der Nutzer vor dem Laden geöffnet hat, bleibt vorn; die gemerkten Tabs kommen dahinter, und es wird gemeldet', async () => {
@@ -253,7 +256,7 @@ describe('Anordnung je Umgebung (app-rahmen/43)', () => {
     useSessionsStore().sessions = []
     const view = useViewStore()
     void useLayoutMemoryStore().follow()
-    void view.showWorkspace()
+    void useViewTabsStore().showWorkspace()
     void view.navigate({ type: 'restore', view: openView({ kind: 'file', path: 'neu.md' }) })
     await flushPromises()
     expect(fakeApi().app.setLayout).not.toHaveBeenCalled()
@@ -284,10 +287,12 @@ describe('Anordnung je Umgebung (app-rahmen/43)', () => {
   it('merkt jede Änderung, auch hinter dem Raster; das Vergrößern nicht; ohne Inhalt bleibt ein leeres Feld', async () => {
     fakeApi().app.layout.mockResolvedValue(null)
     const view = useViewStore()
+    const viewPanes = useViewPanesStore()
+    const viewTabs = useViewTabsStore()
     void useLayoutMemoryStore().follow()
     await flushPromises()
     expect(fakeApi().app.setLayout).not.toHaveBeenCalled()
-    await view.showWorkspace()
+    await viewTabs.showWorkspace()
     void view.navigate({
       type: 'restore',
       view: openView({ kind: 'file', path: 'a.md' }, { side: 'right', content: { kind: 'file', path: 'b.md' } })
@@ -296,15 +301,15 @@ describe('Anordnung je Umgebung (app-rahmen/43)', () => {
     const twoFiles = fakeApi().app.setLayout.mock.lastCall?.[0]
     expect(twoFiles).toMatchObject({ front: 1, tabs: [{}, { layout: { root: { kind: 'split' } } }] })
     const calls = fakeApi().app.setLayout.mock.calls.length
-    view.toggleMaximized()
+    viewPanes.toggleMaximized()
     await flushPromises()
     expect(fakeApi().app.setLayout).toHaveBeenCalledTimes(calls)
     void view.navigate({ type: 'grid' })
     await flushPromises()
-    expect(view.maximized).toBeUndefined()
+    expect(viewPanes.maximized).toBeUndefined()
     // Das Raster vorn ist ein anderer vorderer Tab, mehr nicht.
     expect(fakeApi().app.setLayout).toHaveBeenLastCalledWith({ ...(twoFiles as object), front: 0 })
-    void view.showWorkspace()
+    void viewTabs.showWorkspace()
     void view.navigate({ type: 'close', pane: view.panes[1]!.id })
     void view.navigate({ type: 'close-pane', pane: view.panes[0]!.id })
     await flushPromises()
@@ -357,15 +362,16 @@ describe('Tabs je Ordner (app-rahmen/95)', () => {
     fakeApi().app.layout.mockResolvedValue({ tabs: three, missing: [] })
     useSessionsStore().sessions = [session({ id: 'a', location: 'nowhere', status: 'ended' })]
     const view = useViewStore()
+    const viewTabs = useViewTabsStore()
     await useLayoutMemoryStore().follow()
     await flushPromises()
 
-    expect(view.tabs.list.map(({ kind, number }) => [kind, number])).toEqual([
+    expect(viewTabs.tabs.list.map(({ kind, number }) => [kind, number])).toEqual([
       ['kept', undefined],
       ['workspace', 2],
       ['loose', undefined]
     ])
-    expect(view.frontTab?.kind).toBe('workspace')
+    expect(viewTabs.frontTab?.kind).toBe('workspace')
     expect(view.panes.map(({ content }) => content)).toEqual([
       { kind: 'file', path: 'notiz.md' },
       { kind: 'session', id: 'a', reading: true }
@@ -409,7 +415,7 @@ describe('Tabs je Ordner (app-rahmen/95)', () => {
     })
     await flushPromises()
 
-    expect(view.frontTab).toMatchObject({ kind: 'workspace', workspaceId: saved })
+    expect(useViewTabsStore().frontTab).toMatchObject({ kind: 'workspace', workspaceId: saved })
     expect(view.activeFile).toBe('s.md')
     expect(fakeApi().app.setLayout).not.toHaveBeenCalled()
   })
@@ -430,7 +436,7 @@ describe('Tabs je Ordner (app-rahmen/95)', () => {
     await flushPromises()
 
     expect(view.view.kind).toBe('grid')
-    expect(view.tabs.list.map(({ kind, workspaceId }) => [kind, workspaceId])).toEqual([
+    expect(useViewTabsStore().tabs.list.map(({ kind, workspaceId }) => [kind, workspaceId])).toEqual([
       ['loose', undefined],
       ['workspace', undefined],
       ['workspace', saved]
@@ -475,7 +481,7 @@ it('wartet bei schneller nativer Übersicht mit dem Wiederherstellen auf die Ter
   expect(view.arrangement).toBeUndefined()
   finish()
   await restored
-  expect(view.arrangementPanes.map((pane) => pane.content)).toEqual([
+  expect(useViewPanesStore().arrangementPanes.map((pane) => pane.content)).toEqual([
     { kind: 'session', id: agent.id, reading: true },
     { kind: 'session', id: terminal.id, reading: false }
   ])

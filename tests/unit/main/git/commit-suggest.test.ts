@@ -27,6 +27,14 @@ const createCommitSuggest = ({ print, ...parts }: Parts) =>
 const SAMPLE_DIFF = 'diff --git a/a.ts b/a.ts\n+export const ok = true\n'
 
 describe('createCommitSuggest (git-integration/07)', () => {
+  it('nennt ein im Projekt ausgeschaltetes Standardkonto als Grund und liest keinen Diff (mehrere-konten/18)', async () => {
+    const cli = fakeGitCli({ stagedDiff: gitOutput(SAMPLE_DIFF) })
+    const calls = () => ({ reason: 'account-off' as const })
+    const suggest = createWithCalls({
+      ...{ cli, files: repoFiles, calls, platform: 'posix', promptText: catalogueTexts('de') }
+    })
+    expect(await suggest.suggest(absolutePath('/repo'), 1, 1)).toEqual({ ok: false, reason: 'account-off' })
+  })
   it('liest den vorgemerkten Diff, ruft claude -p auf und liefert die bereinigte Nachricht', async () => {
     const calls: { args: readonly string[]; options: ClaudePrintOptions }[] = []
     const suggest = createCommitSuggest({

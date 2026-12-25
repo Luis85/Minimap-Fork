@@ -206,9 +206,7 @@ describe('Abgesicherter Modus auf allen Wegen (cli-aufrufe/55)', () => {
     const overrides = service()
     const changed = vi.fn()
     overrides.onChanged(changed)
-    vi.spyOn(data, 'update').mockImplementation(() => {
-      throw new Error('voll')
-    })
+    vi.spyOn(data, 'update').mockReturnValue({ ok: false, reason: 'io' })
     expect(overrides.setSafeMode(true)).toEqual({ reason: 'unsaved' })
     expect(changed).not.toHaveBeenCalled()
     expect(paths.map((path) => overrides.of(path))).toEqual([{}, {}, {}, {}])

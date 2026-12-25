@@ -18,10 +18,19 @@ export const ACCOUNT_STOPS = [
   // Dasselbe Konto ist früher schon eingetragen (Q18).
   'account-duplicate',
   // Sein Ordner ist nicht zugänglich (mehrere-konten/08); die CLI legte ihn sonst leer neu an.
-  'account-unreachable'
+  'account-unreachable',
+  // Der Nutzer hat es in diesem Projekt ausgeschaltet (mehrere-konten/18).
+  'account-off',
+  // Der Ordner ist ein Worktree, dessen Projekt sich nicht feststellen lässt, und es gibt Auswahlen (mehrere-konten/21).
+  'project-unknown'
 ] as const
 export type AccountStop = (typeof ACCOUNT_STOPS)[number]
 export const isAccountStop = (reason: unknown): reason is AccountStop => ACCOUNT_STOPS.some((known) => known === reason)
+
+/** Warum ein Konto gerade an diesem Ort nicht gilt: die Auswahl des Projekts (D19) oder ein unbekanntes Projekt (D24). */
+export type ProjectStop = Extract<AccountStop, 'account-off' | 'project-unknown'>
+export const isProjectStop = (reason: unknown): reason is ProjectStop =>
+  reason === 'account-off' || reason === 'project-unknown'
 
 /**
  * Warum ein Lauf ohne Nutzer auf sein Konto wartet (mehrere-konten/08): Er braucht den Nutzer oder das Ende des Limits
@@ -62,6 +71,24 @@ export type CallStop = Exclude<StartRefusal, 'program-missing'>
 export const CALL_REFUSALS = ['not-installed', 'too-large', ...CLI_CALL_STOPS, ...ACCOUNT_STOPS] as const
 export type CallRefusal = (typeof CALL_REFUSALS)[number]
 export const isCallRefusal = (reason: unknown): reason is CallRefusal => CALL_REFUSALS.some((known) => known === reason)
+
+/**
+ * Warum sich eine wartende Hintergrund-Session nicht fortsetzen lässt (agent-inbox/62): Ihr Datensatz mit den
+ * Startoptionen ist nicht lesbar oder gehört nicht zu ihr, sie liefe ohne Nutzer mit „Alles erlauben“, sie hat keinen
+ * Verlauf, oder Claude nennt sie zu lange ohne Prozess oder gar nicht.
+ */
+const SESSION_REFUSALS = [
+  'session-options-unreadable',
+  'session-bypass',
+  'session-empty',
+  'session-unreachable'
+] as const
+export type SessionRefusal = (typeof SESSION_REFUSALS)[number]
+
+/** Warum ein wartender Lauf des Autopiloten seine Antwort sicher nicht bekam: der Aufruf oder die Session. */
+export const RUN_REFUSALS = [...CALL_REFUSALS, ...SESSION_REFUSALS] as const
+export type RunRefusal = (typeof RUN_REFUSALS)[number]
+export const isRunRefusal = (reason: unknown): reason is RunRefusal => RUN_REFUSALS.some((known) => known === reason)
 
 /** Ein Grund als Grund eines Laufs: `program-missing` heißt dort `not-installed`, die übrigen behalten ihr Wort. */
 export const stopReasonOf = (reason: StartRefusal): CallStop | 'not-installed' =>

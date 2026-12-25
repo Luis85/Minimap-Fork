@@ -9,13 +9,7 @@ import { confirmsInTerminal, type Failure } from '../../../shared/failure'
 import { m } from '../composables/use-i18n'
 import { readableFailure } from '../errors/readable-error'
 import * as steps from '../sessions/start-steps'
-import {
-  templatePreset,
-  terminalRequest,
-  type LaunchRequest,
-  type DialogPreset,
-  type SessionLink
-} from '../sessions/dialog-preset'
+import { templatePreset, type LaunchRequest, type DialogPreset, type SessionLink } from '../sessions/dialog-preset'
 import { failedStart, progressUpdate } from './new-session-outcome'
 import { createStartFollowUps } from './new-session-follow-ups'
 import { useWorkflowStateStore } from './workflow-state'
@@ -28,9 +22,13 @@ import { targets } from '../../../shared/provider-settings'
 import { NO_WORKTREE } from '../sessions/worktree-choice'
 import { useProviderSettingsStore } from './provider-settings'
 import { useStartupStore } from './startup'
-import { useTerminalsStore, type NewSessionState } from './terminals'
+import { useTerminalsStore } from './terminals'
+import { startInput, type NewSessionState } from '../sessions/new-session-state'
 import { sameContent, type Pane } from '../frame/layout'
-import { useViewStore, type DropTarget } from './view'
+import { useViewStore } from './view'
+import type { DropTarget } from './view-panes'
+import { useViewTabsStore } from './view-tabs'
+import { useViewPanesStore } from './view-panes'
 import { followCommands } from '../menus/window-commands'
 import type { SessionId } from '../../../shared/brands'
 import { usePersonalTargetStore } from './personal-target'
@@ -38,16 +36,6 @@ import { retryRequest } from '../sessions/new-session-form'
 
 type StartDestination = Pick<NewSessionState, 'onStarted'>
 type StartFailure = Extract<StartSessionResult, { ok: false }>
-
-/** Was der Start bekommt: die Anfrage, im Terminal dazu dessen Größe und Verbindung (terminal/77). */
-function startInput(state: NewSessionState, terminal?: StartScreen): Parameters<typeof api.newSession.start>[0] {
-  return {
-    request: terminalRequest(state.request),
-    requestId: state.requestId,
-    terminal: terminal?.size,
-    ...(terminal?.connection !== undefined && { connection: terminal.connection })
-  }
-}
 
 /** Direkt ins Ziel, solange es noch passt. Nach einer Rückfrage gilt das Ziel des Vollbildstarts. */
 interface BackgroundTarget extends StartDestination {
@@ -63,6 +51,8 @@ interface BackgroundTarget extends StartDestination {
 export const useNewSessionStore = defineStore('newSession', () => {
   const terminals = useTerminalsStore()
   const view = useViewStore()
+  const viewTabs = useViewTabsStore()
+  const viewPanes = useViewPanesStore()
   const dialogs = useDialogsStore()
   /** Ohne Claude Code öffnen Start und Fortsetzen das Fenster zur Fehlerbehebung (app-rahmen/32). */
   const startup = useStartupStore()
@@ -112,7 +102,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
    * die Session danach ein Feld darin (`showStartedSession`).
    */
   function showNewSession(state: NewSessionState): void {
-    if (!view.newSessionShown) startedFromWorkspace = view.frontTab?.kind === 'workspace'
+    if (!view.newSessionShown) startedFromWorkspace = viewTabs.frontTab?.kind === 'workspace'
     terminals.newSession = state
     void view.navigate({ type: 'starting' })
   }
@@ -150,7 +140,8 @@ export const useNewSessionStore = defineStore('newSession', () => {
     // Entscheidung 22). Ein neuer Worktree zeigt seine Vorbereitung im Vollbild, mit Ausgabe und „Trotzdem
     // starten“ (worktree-management/06); die Anordnung ist so lange beiseitegelegt, danach
     // kommt die Session wie beim Schnellstart in ein Feld darin.
-    if (view.frontTab?.kind === 'workspace' && request?.worktree?.kind !== 'new') return startBeside(request, ticket)
+    if (viewTabs.frontTab?.kind === 'workspace' && request?.worktree?.kind !== 'new')
+      return startBeside(request, ticket)
     // Eine Seite oder der lose Tab vorn: Der Start kommt in den losen Tab und ersetzt dessen Inhalt; ein
     // Workspace-Tab dahinter bleibt, wie er ist (Entscheidung 22).
     return startNewSessionNow(request, ticket)
@@ -301,12 +292,12 @@ export const useNewSessionStore = defineStore('newSession', () => {
   /** Schnellstart für die rechte Seitenleiste. Nur bei einer Rückfrage wechselt der Hauptbereich. */
   async function startForSidebar(place: (id: SessionId, confirmed: boolean) => void): Promise<void> {
     if (!startup.requireClaude() || dialogs.busy() || isStarting()) return
-    const workspaceShown = view.frontTab?.kind === 'workspace'
+    const workspaceShown = viewTabs.frontTab?.kind === 'workspace'
     await launch(initialStart(), undefined, {
       wanted: () => true,
       place: (id) => place(id, false),
       onStarted: (id) => {
-        if (view.newSessionShown) void (workspaceShown ? view.showWorkspace() : view.navigate({ type: 'leave' }))
+        if (view.newSessionShown) void (workspaceShown ? viewTabs.showWorkspace() : view.navigate({ type: 'leave' }))
         place(id, true)
       }
     })
@@ -362,7 +353,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
    */
   async function startInPane(pane: PaneId): Promise<void> {
     if (!startup.requireClaude() || dialogs.busy() || isStarting() || startingPanes.has(pane)) return
-    if (!view.arrangementPanes.some(({ id, content, locked }) => id === pane && !content && !locked)) return
+    if (!viewPanes.arrangementPanes.some(({ id, content, locked }) => id === pane && !content && !locked)) return
     await startInto(pane)
   }
 
@@ -379,7 +370,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
     return startPlaced(
       () => {
         if (view.active?.content === undefined) return { pane: active, fresh: false }
-        void view.navigate({ type: 'split', edge: view.side() })
+        void view.navigate({ type: 'split', edge: viewPanes.side() })
         return { pane: view.activePane!, fresh: true }
       },
       request,
@@ -395,7 +386,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
   function startAt(target: DropTarget): Promise<void> {
     if (!startup.requireClaude()) return Promise.resolve()
     return startPlaced(() => {
-      const pane = view.splitAt(target)
+      const pane = viewPanes.splitAt(target)
       return pane === undefined ? undefined : { pane, fresh: true }
     })
   }
@@ -418,14 +409,14 @@ export const useNewSessionStore = defineStore('newSession', () => {
     const { pane, fresh } = placed
     await startInto(pane, request, ticket)
     // Auch hinter dem Raster: Die Anordnung kann inzwischen behalten sein.
-    const left = view.arrangementPanes.find(({ id }) => id === pane)
-    if (fresh && left && left.content === undefined && view.arrangementPanes.length > 1)
+    const left = viewPanes.arrangementPanes.find(({ id }) => id === pane)
+    if (fresh && left && left.content === undefined && viewPanes.arrangementPanes.length > 1)
       void view.navigate({ type: 'close', pane }, { ask: false })
   }
 
   /** Startet im Hintergrund; das Feld zeigt die Session, sobald sie ihre ID hat. */
   async function startInto(pane: PaneId, request?: LaunchRequest, ticket?: SessionLink): Promise<void> {
-    const shownIn = (): Pane | undefined => view.arrangementPanes.find(({ id }) => id === pane)
+    const shownIn = (): Pane | undefined => viewPanes.arrangementPanes.find(({ id }) => id === pane)
     const origin = shownIn()
     const owner = view.restorations
     const wanted = (): boolean =>

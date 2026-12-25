@@ -11,6 +11,7 @@ import { useAccountsStore } from '../../stores/accounts'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useWorktreesStore } from '../../stores/worktrees'
 import TicketLink from '../workflow/TicketLink.vue'
+import AccountOff from './AccountOff.vue'
 import ProviderBadge from './ProviderBadge.vue'
 import SessionWorktree from './SessionWorktree.vue'
 
@@ -61,6 +62,7 @@ const agentList = computed(() => subagentTooltip(session.value?.subagents))
       <span v-if="account" class="item account" :title="`${t.providerSettings.account}: ${account}`"
         ><span class="visually-hidden">{{ t.providerSettings.account }}: </span>{{ account }}</span
       >
+      <AccountOff class="item" :session="session" />
       <SessionWorktree v-if="worktree" class="item" :worktree="worktree" :path="worktreePath" />
       <span v-if="session.model" class="item model" :title="t.environment.sessionFooter.model">{{
         session.model

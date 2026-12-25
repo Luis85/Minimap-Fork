@@ -61,7 +61,7 @@ describe('Zählprotokoll der Läufe im Benutzerdatenordner', () => {
     const full: typeof update = (file, change, options) => {
       if (file !== 'autopilot-runs.json') return update(file, change, options)
       change(undefined)
-      throw new Error('ENOSPC')
+      return { ok: false, reason: 'io' }
     }
     open({ ...appData, update: full }).update('/repo', () => [stuck(1)])
     expect(files.get(FILE)).toEqual({ '/repo': {} })
@@ -71,13 +71,11 @@ describe('Zählprotokoll der Läufe im Benutzerdatenordner', () => {
     const { appData } = memoryAppData()
     const log = { error: vi.fn() }
     const update: typeof appData.update = (file, change, options) =>
-      file === FILE
-        ? failingAppData({ write: new Error('EACCES') }).update(file, change)
-        : appData.update(file, change, options)
+      file === FILE ? failingAppData({ write: 'io' }).update(file, change) : appData.update(file, change, options)
     const store = createRunsStore({ ...appData, update }, log, 'posix')
     expect(store.update('/repo', () => [stuck(1)])).toBeUndefined()
     expect(store.runs('/repo')).toEqual([stuck(1)])
-    expect(log.error).toHaveBeenCalledWith('autopilot.run-counts.write', expect.any(Error))
+    expect(log.error).toHaveBeenCalledWith('autopilot.run-counts.write', 'io')
   })
 
   it('schreibt auf der Platte unter der Sperre des Verlaufs, aus zwei Wächtern nacheinander', () => {

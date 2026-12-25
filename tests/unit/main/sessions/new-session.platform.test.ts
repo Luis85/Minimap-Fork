@@ -16,7 +16,7 @@ import { byArgs } from '@tests/fakes/cli-calls'
 
 it('sperrt Schnellstart und Vorlage vor Worktree, Vorbereitung oder Prozess', async () => {
   const terminalAllowed = createProviderPolicy(
-    jsonProviderRules({ readChecked: () => ({ ok: true, value: { '/a': { trusted: false } } }) }),
+    jsonProviderRules({ read: () => ({ ok: true, value: { '/a': { trusted: false } } }) }),
     'posix',
     'test'
   ).terminal

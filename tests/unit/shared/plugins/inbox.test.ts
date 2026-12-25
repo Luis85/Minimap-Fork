@@ -48,7 +48,9 @@ describe('Agent Inbox als Kern-Erweiterung (erweiterungen/08)', () => {
     for (const language of ['de', 'en'] as const) {
       const m = messagesFor(language)
       expect(m.inbox.title).toBe('Inbox')
-      expect(m.inboxProfile.efforts).toBeDefined()
+      expect(m.inboxProfile.roles).toBeDefined()
+      // Die übrigen Texte der Profile laden erst mit der Inbox (use-inbox-profile-messages.ts).
+      expect(m.inboxProfile).not.toHaveProperty('efforts')
     }
   })
 

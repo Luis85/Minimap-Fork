@@ -70,7 +70,7 @@ describe('Speicher der Rückfragen', () => {
   })
 
   it('meldet bei nicht schreibbaren App-Daten keinen Lauf an', async () => {
-    const data = failingAppData({ write: new Error('voll') })
+    const data = failingAppData({ write: 'io' })
     const store = createAutopilotQuestionStore(data, { error: vi.fn() }, 'posix')
     expect(await store.register(root, request)).toBe('unavailable')
   })

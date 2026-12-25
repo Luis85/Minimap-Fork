@@ -10,6 +10,8 @@ import type { View } from '@src/renderer/src/frame/view-history'
 import { contentsOf, viewKey } from '@src/renderer/src/frame/view-history'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useViewStore, type ViewChange } from '@src/renderer/src/stores/view'
+import { useViewPanesStore } from '@src/renderer/src/stores/view-panes'
+import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
 import * as model from './tabs'
 import type { Tab, Tabs } from './tabs'
 
@@ -55,8 +57,8 @@ export function useTabs() {
     await show(home.id, false)
     if (!content) return
     const pane =
-      content.kind === 'session' ? view.paneOfSession(content.id) : content.kind === 'file' ? view.paneOfFile(content.path) : undefined
-    if (pane) view.activate(pane)
+      content.kind === 'session' ? useViewTabsStore().paneOfSession(content.id) : content.kind === 'file' ? useViewTabsStore().paneOfFile(content.path) : undefined
+    if (pane) useViewPanesStore().activate(pane)
   }
 
   /** Die Anordnung ohne die Felder, deren Inhalt schon in einem anderen Tab steht. */

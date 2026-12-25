@@ -92,12 +92,14 @@ export function appProviders(
   active?: (id: string) => boolean,
   direct?: NonNullable<ProviderInstance['terminal']>,
   backgroundChat?: NativeAgentProvider,
-  sources?: readonly import('../ports/account-quota').AccountQuota[]
+  sources?: readonly import('../ports/account-quota').AccountQuota[],
+  /** Anmeldung und Agenten-Turns der CLI von Codex, unter derselben Instanz wie Chat und Terminal (agent-inbox/17). */
+  codex?: Pick<AgentProvider, 'authStatus' | 'turns'>
 ) {
   if (backgroundChat && backgroundChat.id !== agent.id) throw new Error(messages().failures.providerRegistry.invalid)
   const providers = createProviderRegistry(active, sources)
   const background = providers.register(backgroundInstance(agent, status, backgroundChat))
-  const chat = providers.register({ instanceId: native.id, native, ...(direct ? { terminal: direct } : {}) })
+  const chat = providers.register({ instanceId: native.id, native, ...codex, ...(direct ? { terminal: direct } : {}) })
   // Bei den festen Instanzen bedeutet eine Kollision einen Fehler im Zusammenbau.
   if ('reason' in background || 'reason' in chat) throw new Error(messages().failures.providerRegistry.invalid)
   return providers
@@ -131,6 +133,10 @@ function registerAdditional(providers: ProviderRegistry, configuredProviders: re
     if ('reason' in providers.register(instance)) throw new Error(messages().failures.providerRegistry.invalid)
   }
 }
+
+/** Anmeldung und Agenten-Turns der CLI von Codex, wenn die Plattform sie mitbringt (agent-inbox/17). */
+const codexAgentOf = (parts: AppParts, ...given: Parameters<NonNullable<AppParts['codexAgent']>>) =>
+  parts.codexAgent?.(...given)
 
 export function composeProviders(
   parts: AppParts,
@@ -221,7 +227,8 @@ export function composeProviders(
     preferences.active,
     parts.directTerminal?.(preferences.codexTerminal, calls),
     chatOf && own(chatOf()),
-    claudeCalls && parts.accountQuotas?.(claudeCalls)
+    claudeCalls && parts.accountQuotas?.(claudeCalls),
+    codexAgentOf(parts, calls, promptText, appFiles)
   )
   own(providers.quota)
   const agentProvider = backgroundProvider(providers, background.id)
@@ -246,7 +253,8 @@ export function composeProviders(
     agentProvider.id,
     preferences.enabled,
     parts.platform.gitSupport?.ready,
-    quotaAfterRun(providers.quota, runtime)
+    quotaAfterRun(providers.quota, runtime),
+    profile.accountChoice
   )
   return {
     preferences,

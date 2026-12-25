@@ -25,6 +25,7 @@ describe('Fortsetzen eines freigegebenen Autopilot-Laufs über die Inbox', () =>
     let state: Awaited<ReturnType<AutopilotQuestionSessions['inspect']>> = { state: 'free', attachId: stoppedId }
     const inspect = vi.fn<AutopilotQuestionSessions['inspect']>(async () => state)
     const background: BackgroundTurnControl = {
+      resumable: async () => ({ value: true }),
       stop: vi.fn(async () => {
         state = { state: 'stopped', attachId: stoppedId }
         return { value: true as const }
@@ -42,9 +43,11 @@ describe('Fortsetzen eines freigegebenen Autopilot-Laufs über die Inbox', () =>
         takeOver: async (_id, stop) => stop(),
         isTyping: () => false,
         inspect,
-        stop: async (_run, attachId) => 'value' in (await background.stop(attachId, cwd)),
+        resumable: () => background.resumable(sessionId, stoppedId, cwd),
+        stop: (_run, attachId) => background.stop(attachId, cwd),
         resume: resumeQuestion({
-          sessions: () => ({ sessionIdOfAttachId: async () => sessionId }),
+          accountStop: () => undefined,
+          sessions: () => ({ sessionIdOfAttachId: async () => sessionId, sessionHistory: async () => ({ value: [] }) }),
           background,
           automation: undefined,
           inspect

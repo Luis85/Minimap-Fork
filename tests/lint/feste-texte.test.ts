@@ -20,6 +20,11 @@ import { sources as allSources } from './quellen'
 /** Muster der Datei (nur ihr Name, damit ein Umzug nichts bricht) und ein Stück der Zeile, das die Ausnahme trifft. */
 const allowed: { file: string; text: string; why: string }[] = [
   {
+    file: 'src/main/remote-control/session-start.ts',
+    text: 'Meldung enthält den Auftrag',
+    why: 'Steht nur im Protokoll, anstelle einer Meldung, die aus dem Auftrag zitiert'
+  },
+  {
     file: '**/StudioDevUrlDialog.vue',
     text: 'http://localhost:5173/',
     why: 'Beispieladresse im Feld, kein Satz (design-studio/08)'
@@ -275,10 +280,15 @@ const allowed: { file: string; text: string; why: string }[] = [
     why: 'Start einer Kern-Erweiterung ohne ihre `uses`; `activate` fängt ihn, protokolliert und meldet `load-failed`'
   },
   // Löschen einer Sandbox (sandbox-projekt/04).
-  ...[
-    { file: 'src/main/app/sandbox-deletion-parts.ts', text: 'native Sessions:' },
-    { file: 'src/main/adapters/app-data/folder-data.ts', text: 'nicht lesbar' }
-  ].map((entry) => ({ ...entry, why: 'Log: Der Fehler geht nur ins Protokoll' })),
+  {
+    file: 'src/main/app/phases/late-parts.ts',
+    text: 'compose: not ready:',
+    why: 'Programmierfehler: Ein Teil des Zusammenbaus wird gebraucht, bevor seine Phase ihn eingetragen hat'
+  },
+  ...[{ file: 'src/main/app/sandbox-deletion-parts.ts', text: 'native Sessions:' }].map((entry) => ({
+    ...entry,
+    why: 'Log: Der Fehler geht nur ins Protokoll'
+  })),
   ...[
     'gilt für die ganze App',
     'nur Kennungen von Sessions',

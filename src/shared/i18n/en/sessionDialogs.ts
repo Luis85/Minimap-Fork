@@ -61,6 +61,8 @@ export const sessionDialogs: SessionDialogsMessages = {
       startFailed: 'Could not start the agent session. Check your connection and try again.',
       readOnly: 'Read only',
       busy: 'In use',
+      /** Ein anderer Schreiber hält den Ordner: Der Start wurde abgelehnt. */
+      folderBusy: 'Working folder in use',
       resumeFailed: 'Could not resume the session. Check your account and working folder.'
     },
     ollama: {
@@ -74,7 +76,7 @@ export const sessionDialogs: SessionDialogsMessages = {
         'no-tools': 'No model with tools',
         ready: 'Ready'
       },
-      abilities: { tools: 'Tools', chatOnly: 'Chat only' },
+      abilities: { tools: 'Tools', chatOnly: 'Chat only', cloud: 'Cloud' },
       context: (tokens: string) => `Context ${tokens}`,
       copy: 'Copy',
       copied: 'Copied',

@@ -26,7 +26,7 @@ import {
   type FailedStart,
   type HeldStart
 } from '../../../shared/autopilot/watch'
-import { isCallRefusal } from '../../../shared/cli-calls/types'
+import { isRunRefusal } from '../../../shared/cli-calls/types'
 import type { Session } from '../../../shared/session'
 import { blockerLabel, openBlockers, sessionLookup } from '../../../shared/workflow/board'
 import { ticketLocation } from '../../../shared/workflow/markdown'
@@ -307,7 +307,7 @@ const failedWord = ({ reason, failure }: FailedStart): RunOutcome =>
 /** Warum die freigegebene Entscheidung des letzten Laufs nicht hinausging, als Wort (cli-aufrufe/53). */
 function unsentWord(run: AutopilotRunView | undefined): string | undefined {
   if (run?.result !== 'needs-you' && run?.result !== 'stuck') return undefined
-  return isCallRefusal(run.failure) ? m().failures.refusals[run.failure] : undefined
+  return isRunRefusal(run.failure) ? m().failures.refusals[run.failure] : undefined
 }
 
 /** Die Ursache einer hängengebliebenen Zeile: das Problem mit Git, der Fehlstart, sonst die nicht gesendete Entscheidung. */

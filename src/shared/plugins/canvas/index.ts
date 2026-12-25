@@ -9,14 +9,13 @@
  */
 import { coreEvent, environment } from '../../contract/events/define'
 import { entry } from '../../contract/values'
-import { canvas as de } from '../../i18n/de/canvas'
-import { canvas as en } from '../../i18n/en/canvas'
-import { definePlugin } from '../define'
+import { catalogType, definePlugin } from '../define'
+import type { canvasMessages } from './messages'
 
 export const canvasPlugin = definePlugin({
   id: 'canvas',
   title: (m) => m.canvas.label,
-  messages: { de: { canvas: de }, en: { canvas: en } },
+  catalog: catalogType<typeof canvasMessages>(),
   settings: {},
   menuCommands: {},
   pages: {},

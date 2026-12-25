@@ -9,7 +9,7 @@ import { runningShells, type Quit } from '../quit'
 import { messages } from '../../shared/i18n/current'
 import type { ClosePermission, WindowRegistry } from '../ports/window-registry'
 import { createNativeSessions, type SessionEventSource, type Sessions } from '../sessions'
-import type { SessionOwnership } from '../providers'
+import type { ProviderPolicy, SessionOwnership } from '../providers'
 import type { registeredChat } from './provider-registry'
 import type { WindowProfile } from '../ports/window-profile'
 import type { CheckoutWriter, NativeFolders } from '../ports/native-folders'
@@ -52,7 +52,7 @@ export function nativePreview(
 
 /** Das Register der nativen Sessions; Status und Ende melden sie über die Quelle `session.*` der Sessions. */
 export function nativeRegistry(
-  chat: ReturnType<typeof registeredChat>,
+  chat: ReturnType<typeof registeredChat> & Pick<ProviderPolicy, 'accountStop'>,
   history: NativeHistory,
   folders: NativeFolders,
   { files, native }: Pick<AppParts, 'files' | 'native'>,
@@ -65,6 +65,7 @@ export function nativeRegistry(
     readInventory: native.inventory,
     readFolderFacts: native.folderFacts,
     laterProvider: chat.later,
+    accountStop: chat.accountStop,
     sessions,
     // Der Auftrag der unabhängigen Prüfung in der Sprache der App, mit Abweichungen (cli-aufrufe/16).
     promptText: prompts && ((id) => prompts.filled(id))

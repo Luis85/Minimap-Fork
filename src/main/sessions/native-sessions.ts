@@ -1,4 +1,5 @@
 import { isClaudeInstance } from '../../shared/accounts/instance'
+import type { ProjectStop } from '../../shared/cli-calls/types'
 import { createRunLogs } from './native-run-logs'
 import type { HandoffRequest } from '../../shared/sessions/native-handoff'
 import type { NativeDraftWrite } from '../../shared/sessions/native-draft'
@@ -13,7 +14,7 @@ import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import { nativeSessionId as sessionId } from '../../shared/sessions/native-values'
 import type { ProviderUse } from '../../shared/sessions/provider-policy'
-import type { NativeCapabilities } from '../../shared/sessions/native-provider'
+import { nativeAccess } from './native-access'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { NativeFolders } from '../ports/native-folders'
@@ -44,6 +45,8 @@ interface NativeExtras {
   promptText?: PromptTextOf | undefined
   /** Anbieter, die zur Laufzeit kommen und gehen: die weiteren Konten (mehrere-konten/04). */
   laterProvider?: ((id: string) => NativeAgentProvider | undefined) | undefined
+  /** Warum das Konto im Projekt nicht gilt; nur für den Grund einer Ablehnung (mehrere-konten/19). */
+  accountStop?: ((root: string, instanceId: string, cwd?: string) => ProjectStop | undefined) | undefined
 }
 
 export function createNativeSessions(
@@ -54,23 +57,12 @@ export function createNativeSessions(
   allows?: (root: string, use: ProviderUse, cwd?: string) => boolean,
   ownership = createSessionOwnership(),
   others: NativeAgentProvider[] = [],
-  { index, readInventory, readFolderFacts, sessions, promptText, laterProvider }: NativeExtras = {}
+  { index, readInventory, readFolderFacts, sessions, promptText, laterProvider, accountStop }: NativeExtras = {}
 ) {
   const observers = nativeObservers()
   const providers = new Map([primary, ...others].map((item) => [item.id, item]))
   const providerFor = (id: NativeSnapshot['providerId']) => providers.get(id) ?? laterProvider?.(id)
-  function accessFor(instanceId: NativeSnapshot['providerId']) {
-    return (root: string, cwd: string, options?: Pick<ProviderUse, 'profile' | 'model'>) =>
-      !disposed && (!allows || allows(root, { instanceId, kind: 'native', preview: !options, ...options }, cwd))
-  }
-  function permittedOptions(root: AbsolutePath, id: NativeSnapshot['providerId'], data: NativeCapabilities) {
-    const permitted = accessFor(id)
-    const models = data.models.filter(({ id: model }) => permitted(root, root, { model, profile: 'read-only' }))
-    const profiles = data.profiles.filter((profile) =>
-      models.some(({ id: model }) => permitted(root, root, { model, profile }))
-    )
-    return { ...data, models, profiles }
-  }
+  const { accessFor, refusalFor, accessOf, permittedOptions } = nativeAccess(allows, accountStop, () => disposed)
   let loaded: NativeReply<Registry> | undefined
   let disposed = false
 
@@ -97,7 +89,7 @@ export function createNativeSessions(
       ownership,
       files,
       index,
-      accessFor(entry.conversation.snapshot.providerId),
+      accessOf(entry.conversation.snapshot.providerId),
       observers.notify,
       sessions
     )
@@ -151,7 +143,12 @@ export function createNativeSessions(
     if (disposed || !providerFor(instanceId)) return false
     return (
       !allows ||
-      allows(environment, { instanceId, kind: 'native', git: true, profile: writing ? 'approval' : 'read-only' }, cwd)
+      allows(
+        environment,
+        // Git braucht das Konto nicht: Es geht auch in einem ausgeschalteten (D20).
+        { instanceId, kind: 'native', git: true, profile: writing ? 'approval' : 'read-only', existing: true },
+        cwd
+      )
     )
   }
   async function inventory(item: NativeConversation): Promise<NativeReply<Inventory>> {
@@ -217,7 +214,7 @@ export function createNativeSessions(
   async function open(root: AbsolutePath, key?: string, providerId = primary.id): Promise<NativeReply<Current>> {
     const provider = providerFor(providerId)
     if (!provider) return { reason: 'unsupported' }
-    if (!accessFor(provider.id)(root, root)) return { reason: 'permission-required' }
+    if (!accessFor(provider.id)(root, root)) return refusalFor(provider.id)(root, root)
     const claim = await folders.claim(root, key, false)
     if ('reason' in claim) return claim
     try {
@@ -245,14 +242,14 @@ export function createNativeSessions(
     const check = accessFor(provider.id)
     const allowed = (root: AbsolutePath, cwd: AbsolutePath) =>
       check(root, cwd) && (!seed?.permitted || seed.permitted())
-    if (!allowed(root, cwd)) return { reason: 'permission-required' }
+    if (!allowed(root, cwd)) return refusalFor(provider.id)(root, cwd)
     const all = registry()
     if ('reason' in all) return all
     const access = await provider.connection()
     if (access.state !== 'ready') return { reason: access.reason }
     if (seed && seed.accountId !== access.accountId) return { reason: 'wrong-account' }
     if (disposed) return { reason: 'unavailable' }
-    if ((seed?.recheck && !(await seed.recheck())) || !allowed(root, cwd)) return { reason: 'permission-required' }
+    if ((seed?.recheck && !(await seed.recheck())) || !allowed(root, cwd)) return refusalFor(provider.id)(root, cwd)
     const id = parse(sessionId, randomUUID())
     const reply = await provider.open({ sessionId: id, accountId: access.accountId, cwd }, (event) =>
       all.value.get(id)?.receive(event)
@@ -262,7 +259,7 @@ export function createNativeSessions(
     const refused = checkBinding(snapshot, id, access.accountId, provider.id, allowed(root, cwd))
     if (refused) {
       await abandon(provider, snapshot)
-      return { reason: refused }
+      return refused === 'permission-required' ? refusalFor(provider.id)(root, cwd) : { reason: refused }
     }
     return register(all.value, snapshot, root, cwd, folder, provider, seed)
   }
@@ -300,7 +297,7 @@ export function createNativeSessions(
       ownership,
       files,
       index,
-      accessFor(provider.id),
+      accessOf(provider.id),
       observers.notify,
       // Still bis `announce`: Scheitert das Speichern unten, kam nie ein Ereignis, auch kein `session.ended`.
       sessions && { watchNative: (origin) => sessions.watchNative(origin, 'announce') }
@@ -389,7 +386,9 @@ export function createNativeSessions(
     stop,
     runningCount,
     ...history,
-    canProbe: (root: AbsolutePath, id: NativeSnapshot['providerId']) => !!providerFor(id) && accessFor(id)(root, root),
+    refusal: (root: AbsolutePath, id: NativeSnapshot['providerId'], cwd = root) => refusalFor(id)(root, cwd),
+    canProbe: (root: AbsolutePath, id: NativeSnapshot['providerId'], options?: Pick<ProviderUse, 'existing'>) =>
+      !!providerFor(id) && accessFor(id)(root, root, options),
     ...nativeFolderCatalog(providerFor, () => [...providers.values()], accessFor, files),
     overview,
     providerFor,
@@ -415,6 +414,9 @@ export function createNativeSessions(
     logBusy: logs.busy,
     permits: (root: AbsolutePath, use: ProviderUse, cwd: AbsolutePath) =>
       !disposed && (!allows || allows(root, use, cwd)),
+    /** Warum das Konto im Projekt nicht gilt, sonst nichts (mehrere-konten/23). */
+    accountStop: (root: AbsolutePath, id: NativeSnapshot['providerId'], cwd: AbsolutePath) =>
+      accountStop?.(root, id, cwd),
     saveLinks: () => save(),
     dispose,
     folders: folders.list

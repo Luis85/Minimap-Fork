@@ -5,6 +5,7 @@
 import './impact'
 import './profile'
 import { observableBrowserHost } from './browser-host'
+import { isolatedRemote } from './remote-host'
 import { accountChat } from './account-chat'
 import { mailProvider } from './mail-provider'
 import { ollamaE2E, withFakeOllamaPort } from './ollama'
@@ -27,7 +28,9 @@ const parts = hostParts(platform)
 const mail = process.env['MINIMAP_E2E_MAIL'] === '1'
 // Ein Chat von Claude je Konto (Job 03 Use Case 13, mehrere-konten/08).
 const chats = process.env['MINIMAP_E2E_KONTEN'] === '1'
-const native = mail ? { codex: mailProvider } : chats ? { codex: mailProvider, claude: accountChat } : parts.native
+const providers = mail ? { codex: mailProvider } : chats ? { codex: mailProvider, claude: accountChat } : parts.native
+// Nie die Fernsteuerung des Nutzers: Sie hätte denselben Port und dieselben Kopplungen (`remote-host.ts`).
+const native = { ...providers, remote: isolatedRemote }
 // Eigene Dateien für Sessions und Layouts: Was diese Läufe anlegen, sehen die anderen Journeys nicht.
 const isolated = mail ? 'mail-' : chats ? 'konten-' : ollamaE2E ? 'ollama-' : undefined
 const files = { ...parts.files }
@@ -48,7 +51,9 @@ const prPersonalGit: PersonalGit = {
   advance: async () => ({ reason: 'unavailable' })
 }
 // Die normalen Journeys simulieren ein Projekt ohne persönliches Git-Ziel (`prPersonalGit`).
-const pluginPorts = { ...parts.pluginPorts, prPersonalGit }
+// Das Ruhefenster der Inbox (agent-inbox/55) ist kurz, damit keine Journey 20 Sekunden wartet.
+const inboxBundling = { quietMs: 200, longestMs: 600, count: 20, bytes: 20_000 }
+const pluginPorts = { ...parts.pluginPorts, prPersonalGit, inboxBundling }
 // Wie `src/main/index.ts`: Startet ein Agent die App als MCP-Prozess (Datei für `--mcp-config`, der nachgebaute Agent
 // in `tests/fakes/mcp-agent.ts`), läuft nur der stdio-Server, kein zweiter Zusammenbau auf demselben Profil.
 const mcpServer = mcpServerKind(process.argv)

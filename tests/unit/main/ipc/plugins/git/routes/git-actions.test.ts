@@ -44,7 +44,7 @@ function setup({ platform, ...overrides }: Overrides = {}) {
     pty: ptys.port,
     platform: platform ?? { gitTerminal: async () => ({ file: '/usr/bin/git', args: [], env: {}, name: 'git' }) },
     claudeCalls: platform?.printClaude ? cliCallsOver(platform.printClaude) : cliCallsOn({}),
-    unattendedAccount: { of: () => targets.background.instanceId },
+    unattendedAccount: { of: () => targets.background.instanceId, stopIn: () => undefined },
     pathPlatform: 'posix',
     promptText: catalogueTexts('en'),
     registry: {
@@ -78,16 +78,23 @@ describe('Route git-actions (git-integration/04)', () => {
         return { exitCode: 0, stderr: '' }
       })
     const of = vi.fn<GitActionsRouteParts['unattendedAccount']['of']>(() => arbeit)
+    const stopIn = vi.fn<() => 'account-off' | undefined>(() => undefined)
     const { route, page } = setup({
       gitCli: fakeGitCli({ status, stagedDiff: gitOutput('+neu') }),
       claudeCalls: { ...callsOf('claude'), forAccount: callsOf },
-      unattendedAccount: { of }
+      unattendedAccount: { of, stopIn }
     })
     expect(await route.call(gitActions.suggestCommit, { requestId: 1 }, page)).toEqual({
       ok: true,
       message: 'Nachricht'
     })
     expect(of).toHaveBeenCalledWith('/repo')
+    stopIn.mockReturnValue('account-off')
+    expect(await route.call(gitActions.suggestCommit, { requestId: 3 }, page)).toEqual({
+      ok: false,
+      reason: 'account-off'
+    })
+    expect(stopIn).toHaveBeenLastCalledWith('/repo', arbeit)
     of.mockReturnValue(undefined)
     expect(await route.call(gitActions.suggestCommit, { requestId: 2 }, page)).toMatchObject({ ok: false })
     expect(asked).toEqual([arbeit])

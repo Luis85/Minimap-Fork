@@ -1,44 +1,30 @@
 /**
- * Die Wege der Tabs im View-Store (app-rahmen/92): was die Leiste liest (`tabList`, der vordere Tab, die montierten
- * Tabs) und auslöst (öffnen, behalten, nach vorn, schließen), dazu wo ein Inhalt sein Zuhause hat, über alle Tabs
- * (app-rahmen/94). Aus `view.ts` gelöst, damit der Store unter der Grenze
- * der Zeilen bleibt; der Stand gehört weiter ihm.
+ * Die Tabs des Hauptbereichs (app-rahmen/92, oberflaechen-architektur/02): was die Leiste liest (`tabList`, der vordere
+ * Tab, die montierten Tabs) und auslöst (öffnen, behalten, nach vorn, schließen), dazu wo ein Inhalt sein Zuhause hat,
+ * über alle Tabs (app-rahmen/94).
  */
-import { computed, type ShallowRef } from 'vue'
+import { defineStore } from 'pinia'
+import { computed } from 'vue'
 import type { SessionId } from '../../../shared/brands'
 import type { PaneId } from '../../../shared/pane'
 import { paneById, panes as panesOf, single } from '../frame/layout'
 import { refresh, type Resolve } from '../frame/layout-memory'
 import type { Content, Layout } from '../frame/layout'
-import { terminalOf, type NavigationStep, type TabTarget } from '../frame/main-view'
+import { terminalOf, type TabTarget } from '../frame/main-view'
 import { paneShowing } from '../frame/pane-showing'
 import { canMoveToTab, moveTargetsOf } from '../frame/tab-move'
-import {
-  frontTab,
-  heldLayouts,
-  linkWorkspace,
-  moveTab,
-  retainedTab,
-  tabOfWorkspace,
-  withTabView,
-  type Tab,
-  type Tabs
-} from '../frame/tabs'
-import type { View } from '../frame/view-history'
+import { frontTab, heldLayouts, linkWorkspace, moveTab, retainedTab, tabOfWorkspace, type Tab } from '../frame/tabs'
 import { layoutOf } from '../frame/view-reducer'
+import { useViewStore } from './view'
+import { useViewFrameStore } from './view-frame'
 
-interface TabHost {
-  tabs: ShallowRef<Tabs>
-  navigate(steps: NavigationStep | readonly NavigationStep[], how?: { valid?: () => boolean }): Promise<boolean>
-  /** Eine neue Feld-ID des Fensters. */
-  freshPane(): PaneId
-}
-
-export function useTabWays({ tabs, navigate, freshPane }: TabHost) {
+export const useViewTabsStore = defineStore('viewTabs', () => {
+  const frame = useViewFrameStore()
+  const { navigate } = useViewStore()
   /** Der vordere Tab. */
-  const front = computed<Tab | undefined>(() => frontTab(tabs.value))
+  const front = computed<Tab | undefined>(() => frontTab(frame.tabs))
   /** Der zuletzt benutzte Workspace-Tab, solange ein anderer vorn steht: Er bleibt dahinter montiert (Entscheidung 20). */
-  const retained = computed<Tab | undefined>(() => retainedTab(tabs.value))
+  const retained = computed<Tab | undefined>(() => retainedTab(frame.tabs))
   /** Der Workspace-Tab mit der Anordnung des Workspace: der vordere, sonst der zuletzt benutzte dahinter. */
   const arrangementTab = computed<Tab | undefined>(() =>
     front.value?.kind === 'workspace' ? front.value : retained.value
@@ -54,7 +40,7 @@ export function useTabWays({ tabs, navigate, freshPane }: TabHost) {
     })
   )
   /** Die Anordnungen aller Tabs, montiert oder nicht, auch die unter einem Overlay (`heldLayouts`). */
-  const tabLayouts = computed(() => tabs.value.list.flatMap(({ view }) => heldLayouts(view)))
+  const tabLayouts = computed(() => frame.tabs.list.flatMap(({ view }) => heldLayouts(view)))
   /** Die Felder aller Tabs: Eine Session, Shell oder Datei steht in höchstens einem (ein Zuhause, Entscheidung 3). */
   const tabPanes = computed(() => tabLayouts.value.flatMap(panesOf))
 
@@ -87,7 +73,7 @@ export function useTabWays({ tabs, navigate, freshPane }: TabHost) {
    * der gespeicherte Workspace oder die Zahl des unbenannten (app-rahmen/93).
    */
   const tabList = computed(() =>
-    tabs.value.list.map((tab) => ({
+    frame.tabs.list.map((tab) => ({
       id: tab.id,
       kind: tab.kind,
       view: tab.view,
@@ -98,37 +84,31 @@ export function useTabWays({ tabs, navigate, freshPane }: TabHost) {
     }))
   )
 
-  /** Ändert den Tab `id` ohne Weg und ohne Rückfrage, etwa was es nicht mehr gibt. */
-  function editTab(id: number, change: (shown: View) => View): void {
-    const tab = tabs.value.list.find((one) => one.id === id)
-    if (tab) tabs.value = withTabView(tabs.value, id, change(tab.view))
-  }
-
   /**
    * Die Tabs hinter dem vorderen auf dem Stand von heute (`refresh`): Was es nicht mehr gibt, fällt weg. Bleibt
    * nichts, zeigt ein Workspace-Tab ein leeres Feld, ein anderer Tab das Raster.
    */
   function refreshHidden(resolve: Resolve): void {
-    for (const tab of tabs.value.list) {
+    for (const tab of frame.tabs.list) {
       if (tab === front.value || tab.view.kind !== 'open') continue
-      editTab(tab.id, (shown) => {
+      frame.editTab(tab.id, (shown) => {
         if (shown.kind !== 'open') return shown
         const today = refresh(shown.layout, resolve)
         if (today === shown.layout) return shown
         if (today) return { ...shown, layout: today }
-        return tab.kind === 'workspace' ? { kind: 'open', layout: single(freshPane()) } : { kind: 'grid' }
+        return tab.kind === 'workspace' ? { kind: 'open', layout: single(frame.freshPane()) } : { kind: 'grid' }
       })
     }
   }
 
   /** Verknüpft den Workspace-Tab mit einem gespeicherten Workspace oder löst ihn davon; kein Weg, keine Rückfrage. */
   function linkTab(id: number, workspaceId: string | undefined): void {
-    tabs.value = linkWorkspace(tabs.value, id, workspaceId)
+    frame.setTabs(linkWorkspace(frame.tabs, id, workspaceId))
   }
 
   /** „Andere Tabs schließen“: Der Tab kommt nach vorn, alle anderen schließen in einem Schritt mit einer Rückfrage. */
   function closeOtherTabs(id: number): Promise<boolean> {
-    const others = tabs.value.list.filter((tab) => tab.id !== id)
+    const others = frame.tabs.list.filter((tab) => tab.id !== id)
     if (!others.length) return Promise.resolve(true)
     return navigate([
       { type: 'front-tab', tab: id },
@@ -137,10 +117,12 @@ export function useTabWays({ tabs, navigate, freshPane }: TabHost) {
   }
 
   return {
+    /** Nur zum Lesen: Die Tabs ändern sich über `navigate` und die Wege darunter (app-rahmen/91, 92). */
+    tabs: computed(() => frame.tabs),
     frontTab: front,
     retainedTab: retained,
     arrangementTab,
-    tabOfWorkspace: (workspaceId: string): Tab | undefined => tabOfWorkspace(tabs.value, workspaceId),
+    tabOfWorkspace: (workspaceId: string): Tab | undefined => tabOfWorkspace(frame.tabs, workspaceId),
     linkTab,
     closeOtherTabs,
     /** „+“ (app-rahmen/93): ein leerer, unbenannter Workspace-Tab rechts neben dem vorderen, vorn. */
@@ -166,18 +148,17 @@ export function useTabWays({ tabs, navigate, freshPane }: TabHost) {
     sessionsInPanes,
     filesInPanes,
     tabList,
-    editTab,
     refreshHidden,
     /** „In neuem Tab öffnen“, Mod+Klick, Mittelklick: ein fester Tab; steht das Ziel schon in einem Tab, dieser. */
     openInNewTab: (target: TabTarget): Promise<boolean> => navigate({ type: 'open-tab', ...target }),
     /** „Tab behalten“ und Doppelklick: Der lose Tab wird fest. */
     keepTab: (tab: number): Promise<boolean> => navigate({ type: 'keep-tab', tab }),
     /** Mod+Umschalt+Bild auf/ab (app-rahmen/98, 99): verschiebt den Tab an die Stelle `to`; kein Weg, kein Schritt im Verlauf. */
-    moveTab: (tab: number, to: number): void => void (tabs.value = moveTab(tabs.value, tab, to)),
+    moveTab: (tab: number, to: number): void => frame.setTabs(moveTab(frame.tabs, tab, to)),
     /** Ob das Feld in einen anderen Tab umziehen kann (app-rahmen/100): Es zeigt etwas; gesperrt bleibt es trotzdem. */
-    canMoveToTab: (pane: PaneId | undefined): boolean => pane !== undefined && canMoveToTab(tabs.value, pane),
+    canMoveToTab: (pane: PaneId | undefined): boolean => pane !== undefined && canMoveToTab(frame.tabs, pane),
     /** Die IDs der Workspace-Tabs, in die das Feld umziehen kann, in der Folge der Leiste. */
-    moveTargets: (pane: PaneId): number[] => moveTargetsOf(tabs.value, pane).map(({ id }) => id),
+    moveTargets: (pane: PaneId): number[] => moveTargetsOf(frame.tabs, pane).map(({ id }) => id),
     /**
      * Ziehen auf einen Tab und „In Tab verschieben …“: Das Feld zieht in den Workspace-Tab `tab` um, ohne `tab` in
      * einen neuen; das Ziel kommt nach vorn. Terminal und Entwurf ziehen mit, nichts fragt.
@@ -194,4 +175,4 @@ export function useTabWays({ tabs, navigate, freshPane }: TabHost) {
      */
     showWorkspace: (): Promise<boolean> => navigate({ type: 'workspace' })
   }
-}
+})

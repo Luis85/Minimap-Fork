@@ -98,7 +98,7 @@ describe('Programmsuche je Anbieter (cli-aufrufe/07)', () => {
 
   it('nicht lesbare Datei: automatisch ohne cli-calls.invalid, Wählen meldet unsaved', async () => {
     const search = programs({ '/opt/codex': 'codex-cli 0.175.0' }, { codex: '/auto/codex' })
-    const found = lookup(search, failingAppData({ read: new Error('EIO'), write: new Error('EIO') }))
+    const found = lookup(search, failingAppData({ read: 'io', write: 'io' }))
     expect(await found.locate('codex')).toEqual({ file: '/auto/codex' })
     expect(log.warn).toHaveBeenCalledWith('cli-calls.read', { reason: 'io' })
     expect(await found.choose('codex', '/opt/codex')).toEqual({ reason: 'unsaved' })

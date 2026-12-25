@@ -127,6 +127,7 @@ async function viaAgyProbe(path: CallPath, overrides: PathOverrides): Promise<Co
 
 const ENTRY: Record<string, (path: CallPath, overrides: PathOverrides) => Promise<Composed>> = {
   'codex.chat': viaCodex,
+  'codex.turn': viaCodex,
   'codex.terminal': viaCodex,
   'codex.quota': viaCodex,
   'codex.probe': viaCodex,

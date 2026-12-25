@@ -60,6 +60,10 @@ _Avoid_: Profil (bei Codex heißt `--profile` nur eine Einstellungsdatei)
 **Standardkonto** (_English_: default account):
 Das Konto, das ein Ordner für neue Sessions vorschlägt und das Autopilot, Inbox und Workflows dort immer nehmen. Es liegt nur in den App-Daten, nie im Repository.
 
+**Kontoauswahl** (_English_: account choice):
+Welche Konten in einem Projekt gelten. Ohne Auswahl gelten alle; mit Auswahl nur die gewählten, ein später eingetragenes ist aus. Ein Konto, das nicht gilt, heißt „in diesem Projekt aus“: Es startet dort nichts, seine Sessions bleiben lesbar.
+_Avoid_: deaktiviertes Konto (das Konto selbst bleibt eingetragen und angemeldet)
+
 **Kontozustand** (_English_: account state):
 Wort für die Bereitschaft eines Kontos: angemeldet, abgemeldet, Limit bis {Zeit} (ohne Zeitpunkt „Limit erreicht“), nicht erreichbar und gleiches Konto wie „{Name}“. Ob es ein Abo oder API-Zugang nutzt, spielt keine Rolle. Kein Sessionstatus: Eine Session behält ihre vier Statuswörter und nennt den Kontozustand nur als Grund.
 
@@ -167,14 +171,36 @@ _Avoid_: Aufräumen (das löscht auch den Branch), Löschen
 _English_: Remove worktree
 
 **Übernehmen**:
-Eine noch laufende fremde Session in die App holen. Es bleibt dieselbe Session, sie wird nicht neu gestartet.
-_Avoid_: Fortsetzen, Attach, Mitschreiben
+Eine noch laufende fremde Session in die App holen. Es bleibt dieselbe Session, sie wird nicht neu gestartet. Geht nur am Rechner, nicht auf der *Handyseite*.
+_Avoid_: Fortsetzen, Attach, Mitschreiben; nicht für Teile eines Verlaufs, die ein neuer Chat mitbekommt (siehe *In neuem Chat fortsetzen*)
 _English_: Take over. _Not_: Resume, Attach
 
 **Fortsetzen**:
-Eine beendete Session weiterführen.
+Eine beendete Session weiterführen. Es bleibt dieselbe Session; ein neuer Chat aus ihrem Verlauf ist *In neuem Chat fortsetzen*.
 _Avoid_: Übernehmen, Resume
 _English_: Resume. _Not_: Take over, Continue
+
+**In neuem Chat fortsetzen**:
+Aus einer Session, die man nur liest, eine neue native Session beginnen, mit eigenem Auftrag und ausgewählten Teilen ihres Verlaufs (letzte Nachricht, letzte Antwort, geänderte Dateien). Die Vorlage bleibt unberührt: Sie läuft weiter oder bleibt beendet, an sie geht nichts. Am Rechner in der Leseansicht, auf der *Handyseite* mit dem *Recht* **Sessions starten**. Im Code `src/shared/sessions/session-handover.ts`.
+_Avoid_: Fortsetzen (allein; das führt dieselbe Session weiter), Übernehmen (das holt dieselbe Session in die App)
+_English_: Continue in new chat. _Not_: Resume, Take over
+
+**Remote Control** (Fernsteuerung):
+Die Freigabe dieses Rechners für gekoppelte Handys im selben Netz, ein- und auszuschalten in der Titelleiste. Der Rechner bleibt der einzige, der Sessions führt und jede Anfrage prüft; das Handy liest und schickt Aufträge. In der Oberfläche heißt sie in beiden Sprachen Remote Control, „Fernsteuerung“ steht in Doku und Tickets. Anleitung in `docs/remote-control.md`.
+_Avoid_: Fernzugriff, Remote (allein; das ist in Git die Gegenstelle)
+_English_: Remote Control
+
+**Handyseite** (_English_: phone page):
+Die Webseite, die der Rechner bei laufender *Remote Control* an gekoppelte Geräte ausliefert, mit Sessions, Pull Requests und den Angaben zum Gerät. Sie hat eigene Ansichten, aber die Wörter und Bausteine der App. Im Code `src/renderer/src/phone/`.
+_Avoid_: App (allein), mobile App, Web-App
+
+**Kopplung** (_English_: pairing):
+Die dauerhafte Zulassung eines Geräts für *Remote Control*, begonnen mit einem Code, der einmal gilt. Sie gehört zu einem Browserprofil und zu diesem Minimap-Profil, gilt 90 Tage und endet vorher mit **Entfernen**. Sie allein erlaubt Lesen und Aufträge an Sessions offener Projekte; alles Weitere ist ein *Recht*.
+_Avoid_: Anmeldung, Login, Verbindung (die kann abreißen, die Kopplung bleibt)
+
+**Recht** (je Gerät, _English_: permission):
+Was ein gekoppeltes Gerät über Lesen und Aufträge hinaus darf, am Rechner je Gerät vergeben und anfangs aus: *Freigaben und Terminaleingaben* und *Sessions starten*. Es begrenzt das Gerät, nicht den Agenten; was der darf, sagt das *Berechtigungsprofil*. Auf der *Handyseite* steht es unter **Gerät**, ändern lässt es sich dort nicht.
+_Avoid_: Berechtigung (die gehört zur Session), Freigabe (die beantwortet eine einzelne Anfrage), Rolle
 
 **Beenden**:
 Eine laufende Session aufhören lassen. Ihre Unterhaltung bleibt erhalten und kann fortgesetzt werden.
@@ -336,6 +362,11 @@ _English_: Claim
 Die Reihenfolge der Epics und der Features darin, die der Nutzer im Feature Backlog per Ziehen oder Tastatur festlegt; Features ohne Epic haben eine eigene Liste nach allen Epics. Sie gilt im Feature Backlog und für den *Autopilot*. Gespeichert in der Workflow-Konfiguration (`epics[].features`, `looseFeatures`). Plan in `.scratch/always-on-agents/specs/rechneruebergreifend.md`.
 _Avoid_: Rang, Ranking, Dringlichkeit (das ist die Sortierung nach „braucht dich“)
 _English_: Priority
+
+**Roadmap**:
+Die Vorhaben, an denen das Projekt als Nächstes arbeitet, in `docs/ueberblick/roadmap.md`: *Jetzt*, *Danach*, *Später* und *Nicht*. Ein **Vorhaben** sagt, warum es sich lohnt und woran man sieht, dass es fertig ist; es gilt, sobald dabeisteht, wann und von wem es entschieden wurde, vorher ist es ein Vorschlag. Ein *Pull Request* nennt sein Vorhaben in seiner Beschreibung oder steht „neben der Roadmap“; daraus und aus den Tickets berechnet `npm run ueberblick` den Fortschritt. Die *Priorität* ordnet dagegen Epics und Features im Feature Backlog.
+_Avoid_: Meilenstein, Epic (für ein Vorhaben)
+_English_: Roadmap
 
 **Prüfbremse**:
 Die Grenze, ab der der *Autopilot* nichts Neues holt: so viele seiner Tickets stehen in der Prüfspalte, ohne dass ihr Branch gemergt ist. Lokal je Rechner, ab Werk 5. In der Oberfläche „wartet auf Prüfung (n)“.
@@ -536,6 +567,11 @@ _English_: Message
 Eine *Nachricht* an genau einen Empfänger, mit eigenem Zustand: *wartet*, *wartet auf Freigabe*, *in Arbeit*, *erledigt*, *gescheitert*, *unklar*, *angehalten* oder *abgebrochen*. Die Wörter unterscheiden sich bewusst vom Status einer Session. Gelesen oder ungelesen ist davon unabhängig. *Unklar* wird nie still wiederholt, nur über „Erneut ausführen“.
 _Avoid_: läuft, frei, fertig (für Zustellungen); Lesebestätigung
 _English_: Delivery: *queued*, *awaiting approval*, *in progress*, *done*, *failed*, *unclear*, *halted*, *canceled*
+
+**Bündel** (Agent Inbox):
+Mehrere kurz aufeinander folgende *Nachrichten* eines Chats an denselben *Agenten*, die der *Zusteller* in einem Turn übergibt. In einem Chat mit gemeinsamem Protokoll (V2) enthält es nur Nachrichten desselben Absenders. Es startet nach 20 Sekunden Ruhe, spätestens nach 60 Sekunden, ab 20 Nachrichten oder sobald etwas Dringendes dabei ist. Es zählt je Kette als eine Aktivierung; jede Nachricht behält ihre eigene *Zustellung* mit ihrem Ausgang.
+_Avoid_: Stapel, Batch, Sammelnachricht
+_English_: Bundle
 
 **Zusteller**:
 Der Teil der Inbox im Hauptprozess, der neue *Nachrichten* erkennt, *Zustellungen* im Journal anlegt und je Zustellung einen kurzen Turn (`claude -p --resume`) für den *Agenten* startet. Einer je Umgebung; er lebt, solange ein Fenster der Umgebung offen ist. Anders als der *Wächter* ruft er selbst ein Modell auf. Nur in Code und Doku.
