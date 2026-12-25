@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-feature-ollama-gedanken-8bc768c"
 title: "Ollama: Gedanken stehen nicht mehr in der Antwort"
-stage: "in-development"
+stage: "in-review"
 claim:
   status: "claimed"
   since: "2026-12-25T09:48:27.164Z"
@@ -13,7 +13,7 @@ branch: "feature/ollama-gedanken"
 base: "main"
 worktree: ".claude/worktrees/agenten-zugriff/.claude/worktrees/ollama-gedanken"
 created_at: "2026-12-25T09:48:27.164Z"
-updated_at: "2026-12-25T10:26:35.662Z"
+updated_at: "2026-12-25T11:38:45.136Z"
 github:
   number: 378
   url: "https://github.com/MichaelKayos/Minimap/pull/378"
@@ -25,41 +25,41 @@ github:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:in-development"
+    - "stage:in-review"
   milestone: null
-  head_sha: "b1bf75f7c186dfc266412fee856990d33aa7a3a9"
+  head_sha: "b6ddf4119ead023852b5406abc7cadea231eb2d6"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
   mergeable: "mergeable"
-  merge_state: "unstable"
+  merge_state: "clean"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 1
+    passing: 9
     failing: 0
-    pending: 1
-    skipped: 27
+    pending: 0
+    skipped: 20
     failing_names: []
-  additions: 274
+  additions: 329
   deletions: 18
   changed_files: 25
-  commits: 3
+  commits: 4
   comments: 0
   closing_issues: []
   created_at: "2026-12-25T10:24:20Z"
-  updated_at: "2026-12-25T10:24:22Z"
+  updated_at: "2026-12-25T11:38:44Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-25T10:26:35.662Z"
+  synced_at: "2026-12-25T11:38:45.136Z"
 ---
 
 # Ollama: Gedanken stehen nicht mehr in der Antwort
 
-`pr-feature-ollama-gedanken-8bc768c` · [#378](https://github.com/MichaelKayos/Minimap/pull/378) · Stufe: in-development
+`pr-feature-ollama-gedanken-8bc768c` · [#378](https://github.com/MichaelKayos/Minimap/pull/378) · Stufe: in-review
 
 ## Worum es geht
 
