@@ -126,10 +126,19 @@ function createInstance(parts: AgentRuntimeParts, root: AbsolutePath, initial: A
     return broken ? 'journal-unavailable' : undefined
   }
 
-  /** Schreibt die Zeile, dann erst gilt sie; scheitert das, ruht der Agent, statt ohne Beleg zu handeln. */
+  /**
+   * Schreibt die Zeile, dann erst gilt sie; scheitert das, ruht der Agent, statt ohne Beleg zu handeln. Findet nur eine
+   * neue Nachricht keinen Platz, bleibt sie im Chat offen, bis Begonnenes erledigt ist. Das Weltbild hier hält lange
+   * Texte ganz, das Journal gekürzt: Der Chat bekommt die ganze Antwort.
+   */
   async function record(entry: JournalEntry): Promise<boolean> {
     if (!journal || broken || stop.signal.aborted) return false
-    if (!(await journal.append(entry, world))) {
+    const written = await journal.append(entry, world)
+    if (written === 'full' && entry.kind === 'tick' && entry.input.type === 'message') {
+      parts.log.error('agents.journal', 'journal-full')
+      return false
+    }
+    if (written !== 'written') {
       broken = true
       parts.log.error('agents.journal', 'journal-unavailable')
       changed()

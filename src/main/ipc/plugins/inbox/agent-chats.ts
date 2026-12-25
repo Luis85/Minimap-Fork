@@ -7,10 +7,12 @@
  *   `verified` hat eine Quittung dieses Rechners. Eine Datei, die nur `human:owner` als Absender nennt, hat keine.
  * - **Einmal:** Eine Nachricht, auf die der Agent im Chat schon geantwortet hat, ist nicht mehr offen, auch wenn sein
  *   Journal fehlt. Die Antwort trägt einen festen Schlüssel; der Schreiber der Inbox legt sie kein zweites Mal an.
+ * - **Ganz:** Was nicht in eine Datei der Inbox passt, geht in mehreren Nachrichten in den Chat (`partsOf`).
  */
 import type { InboxMessage } from '../../../../shared/agent-inbox/model'
 import { INBOX_OWNER } from '../../../../shared/agent-inbox/questions'
 import type { AbsolutePath } from '../../../../shared/brands'
+import { measure } from '../../../../shared/prompts/clip'
 import type { InboxCoordinator } from '../../../agent-inbox'
 import { readAgentProfile } from '../../../agent-profiles'
 import type { AgentChats } from '../../../ports/agent-chats'
@@ -25,6 +27,30 @@ type Message = Pick<InboxMessage, 'id' | 'from' | 'to' | 'replyTo' | 'correlatio
 
 const address = (agentId: string) => `agent:${agentId}`
 const always = async () => true
+
+/** So viele Bytes trägt eine Nachricht höchstens; der Rest der 64 KiB einer Datei der Inbox ist für ihren Kopf. */
+const PART_BYTES = 60_000
+
+/** Der Text in Teilen, die je in eine Nachricht passen, möglichst am Ende einer Zeile getrennt. */
+function partsOf(text: string): string[] {
+  if (measure(text, 'bytes') <= PART_BYTES) return [text]
+  const parts: string[] = []
+  let start = 0
+  while (start < text.length) {
+    let end = start
+    for (let used = 0; end < text.length;) {
+      const point = String.fromCodePoint(text.codePointAt(end)!)
+      used += measure(point, 'bytes')
+      if (used > PART_BYTES) break
+      end += point.length
+    }
+    const line = text.lastIndexOf('\n', end - 1) + 1
+    if (end < text.length && line > (start + end) / 2) end = line
+    parts.push(text.slice(start, end))
+    start = end
+  }
+  return parts.filter((part) => part.trim())
+}
 
 export function inboxAgentChats({ coordinator, files }: ChatSources): AgentChats {
   async function threadsOf(root: AbsolutePath) {
@@ -61,25 +87,30 @@ export function inboxAgentChats({ coordinator, files }: ChatSources): AgentChats
         ?.messages.find(({ id }: Message) => id === message)
       if (!state) return { reason: 'answer-unconfirmed' }
       if (!source) return { reason: 'chat-missing' }
-      const receipt = await coordinator.publish(
-        root,
-        {
-          inboxId: state.id,
-          actor: address(agentId),
-          idempotencyKey: key,
-          threadId: chat,
-          to: [INBOX_OWNER],
-          kind: 'response',
-          body: text,
-          expectsResponse: false,
-          replyTo: message,
-          correlationId: source.correlationId,
-          references: []
-        },
-        always
-      )
-      if (!('reason' in receipt)) return { ok: true }
-      return { reason: receipt.reason === 'archived' ? 'chat-archived' : 'answer-unconfirmed' }
+      for (const [index, body] of partsOf(text).entries()) {
+        const receipt = await coordinator.publish(
+          root,
+          {
+            inboxId: state.id,
+            actor: address(agentId),
+            idempotencyKey: index ? `${key}/${index + 1}` : key,
+            threadId: chat,
+            to: [INBOX_OWNER],
+            kind: 'response',
+            body,
+            expectsResponse: false,
+            replyTo: message,
+            correlationId: source.correlationId,
+            references: []
+          },
+          always
+        )
+        // Nach einem Absturz kennt der Agent eine sehr lange Antwort nur gekürzt: Ein späterer Teil, der schon im Chat
+        // steht, bleibt, wie er ist.
+        if (!('reason' in receipt) || (index && receipt.reason === 'conflict')) continue
+        return { reason: receipt.reason === 'archived' ? 'chat-archived' : 'answer-unconfirmed' }
+      }
+      return { ok: true }
     }
   }
 }

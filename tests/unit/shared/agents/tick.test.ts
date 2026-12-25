@@ -5,6 +5,7 @@ import { readBehavior, type BehaviorNode } from '@src/shared/agents/model'
 import { agentStatus } from '@src/shared/agents/overview'
 import { shippedAgent } from '@src/shared/agents/shipped'
 import { tick } from '@src/shared/agents/tick'
+import type { SessionId } from '@src/shared/brands'
 import {
   apply,
   emptyWorld,
@@ -12,7 +13,8 @@ import {
   pruned,
   replay,
   type AgentInput,
-  type JournalEntry
+  type JournalEntry,
+  type World
 } from '@src/shared/agents/world'
 
 interface Step {
@@ -91,5 +93,82 @@ describe('Takt des mitgelieferten Agenten', () => {
     expect(Object.keys(short.chats['c1']!.receipts)).toContain('thought:m1')
     expect(knowsMessage(short, 'c1', 'n0')).toBe(true)
     expect(replay([{ kind: 'world', at: 0, world: short }])).toEqual(short)
+  })
+
+  describe('Gesamtgröße nach dem Kürzen', () => {
+    const LIMIT = 512 * 1024
+    const bytes = (world: World) => new TextEncoder().encode(JSON.stringify(world)).length
+    /** Die Eingaben eines Falls aus `fixtures/agents/` für einen anderen Chat. */
+    const chatOf = (steps: readonly Step[], name: string) => {
+      const { world } = play(
+        steps.map(({ input }) => ({
+          input: JSON.parse(
+            JSON.stringify(input).replaceAll('"c1"', `"${name}"`).replaceAll('m1', `${name}-m`)
+          ) as AgentInput,
+          effects: [],
+          status: ''
+        }))
+      )
+      return world.chats
+    }
+
+    it('bleibt bei einigen Tausend Chats begrenzt und lässt zuerst die ältesten erledigten weg', () => {
+      const chats = Object.assign(
+        {},
+        chatOf(cases[2]!.steps.slice(0, 2), 'offen'),
+        ...Array.from({ length: 4_000 }, (_, index) => chatOf(cases[0]!.steps, `chat-${index}`))
+      ) as World['chats']
+      const world = { ...emptyWorld(), chats }
+      expect(bytes(world)).toBeGreaterThan(LIMIT)
+      const short = pruned(world)
+      expect(bytes(short)).toBeLessThan(LIMIT)
+      expect(short.chats['offen']).toEqual(chats['offen'])
+      expect(short.chats['chat-0']).toBeUndefined()
+      expect(knowsMessage(short, 'chat-3999', 'chat-3999-m')).toBe(true)
+      const kept = Object.keys(short.chats).filter((name) => name !== 'offen')
+      expect(kept).toEqual(Object.keys(chats).slice(-kept.length))
+    })
+
+    it('begrenzt auch die Kennungen eines einzigen Chats und behält seine Session', () => {
+      const session = { id: '00000000-0000-4000-8000-000000000001' as SessionId, environment: '/projects/demo' }
+      const settled = Array.from({ length: 50_000 }, (_, index) => `00000000-0000-4000-8000-${index}`)
+      const short = pruned({
+        ...emptyWorld(),
+        chats: { c1: { messages: [], thoughts: [], receipts: {}, settled, undelivered: [], session } }
+      })
+      expect(bytes(short)).toBeLessThan(LIMIT)
+      expect(short.chats['c1']!.session).toEqual(session)
+      expect(knowsMessage(short, 'c1', settled.at(-1)!)).toBe(true)
+    })
+
+    it('vergisst eine nicht zugestellte Nachricht erst nach allen beantworteten: Im Chat steht zu ihr keine Antwort', () => {
+      const alt = structuredClone(chatOf(cases[0]!.steps, 'alt')['alt']!)
+      alt.messages[0]!.state = 'undelivered'
+      const chats = Object.assign(
+        { alt },
+        ...Array.from({ length: 4_000 }, (_, index) => chatOf(cases[0]!.steps, `chat-${index}`))
+      ) as World['chats']
+      const short = pruned({ ...emptyWorld(), chats })
+      expect(knowsMessage(short, 'alt', 'alt-m')).toBe(true)
+      expect(short.chats['chat-0']).toBeUndefined()
+    })
+
+    it('behält in einem Chat mit weniger als zwanzig Nachrichten jede', () => {
+      const chat = structuredClone(chatOf(cases[0]!.steps, 'c1')['c1']!)
+      const messages = Array.from({ length: 15 }, (_, index) => ({ ...chat.messages[0]!, id: `n${index}` }))
+      const short = pruned({ ...emptyWorld(), chats: { c1: { ...chat, messages } } })
+      expect(short.chats['c1']!.messages).toEqual(messages)
+    })
+
+    it('zählt den zuletzt benutzten Chat als jüngsten', () => {
+      const world = { ...emptyWorld(), chats: { ...chatOf(cases[0]!.steps, 'a'), ...chatOf(cases[0]!.steps, 'b') } }
+      const input: AgentInput = {
+        ...{ type: 'message', chat: 'a', message: 'neu', text: '', environment: '/projects/demo', brain: false }
+      }
+      expect(Object.keys(apply(world, { kind: 'tick', at: 1, input, effects: [], steps: [] }).chats)).toEqual([
+        'b',
+        'a'
+      ])
+    })
   })
 })

@@ -10,6 +10,7 @@ import { createInboxCoordinator, createInboxThreadWriter, postFromInbox } from '
 import { inboxAgentChats } from '@src/main/ipc/plugins/inbox/agent-chats'
 import { SHIPPED_AGENT_ADDRESS, SHIPPED_AGENT_ID } from '@src/shared/agent-profiles/shipped-agent'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
+import { clip } from '@src/shared/prompts/clip'
 import { snapshot } from '@tests/fakes/inbox-snapshot'
 
 describe('Chats des mitgelieferten Agenten', () => {
@@ -71,6 +72,31 @@ describe('Chats des mitgelieferten Agenten', () => {
     expect(await documents(chat)).toHaveLength(2)
     // Beantwortet: Auch ohne Journal löst sie nichts mehr aus.
     expect(await chats().open(root, SHIPPED_AGENT_ID)).toEqual([])
+  })
+
+  it('stellt eine Antwort über der Grenze einer Nachricht ganz zu, in Teilen, und jeden Teil einmal', async () => {
+    const chat = await post()
+    const [message] = await chats().open(root, SHIPPED_AGENT_ID)
+    const text = Array.from({ length: 4_000 }, (_, line) => `Zeile ${line} mit Umlauten äöü und 😀 `.repeat(2)).join(
+      '\n'
+    )
+    const reply = { chat, message: message!.id, key: `assistant/answer:${message!.id}`, text }
+    expect(await chats().reply(root, SHIPPED_AGENT_ID, reply)).toEqual({ ok: true })
+    const count = (await documents(chat)).length
+    expect(await chats().reply(root, SHIPPED_AGENT_ID, reply)).toEqual({ ok: true })
+    // Nach einem Absturz kennt das Journal nur die gekürzte Fassung: Was schon im Chat steht, bleibt.
+    expect(await chats().reply(root, SHIPPED_AGENT_ID, { ...reply, text: clip(text, 200_000, 'bytes') })).toEqual({
+      ok: true
+    })
+    expect(await documents(chat)).toHaveLength(count)
+    const resolved = await coordinator.resolve(root)
+    if ('reason' in resolved) throw new Error(resolved.reason)
+    const state = await coordinator.inspectCurrent(resolved.value)
+    if ('reason' in state) throw new Error(state.reason)
+    const answers = state.value.inventory.threads[0]!.messages.filter(({ from }) => from === SHIPPED_AGENT_ADDRESS)
+    const written = answers.map(({ body }) => body.trim()).join('\n')
+    for (const line of [0, 1_999, 3_999]) expect(written).toContain(`Zeile ${line} mit`)
+    expect(written.length).toBeGreaterThan(text.length - 2 * answers.length)
   })
 
   it('übergeht eine Datei, die nur den Menschen als Absender nennt', async () => {

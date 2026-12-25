@@ -10,6 +10,10 @@
  * Eine Zeile ist geschrieben oder nicht (`EnvironmentFiles.update` ersetzt die Datei als Ganzes). Wird die Datei zu
  * groß, beginnt sie neu mit dem gekürzten Weltbild (`pruned`). Ein unlesbares Journal fasst Minimap nicht an: Der Agent
  * ruht, statt mit leerem Gedächtnis alles noch einmal zu tun.
+ *
+ * **Was hier steht, lässt sich wieder lesen:** Geschrieben wird nur, was das Schema des Lesens annimmt (es kürzt lange
+ * Texte), und nur, was in `maxBytes` passt. Füllt Offenes die Datei, nimmt sie keine neue Nachricht mehr an (`full`);
+ * die Hälfte bleibt frei für das Ende von dem, was begonnen ist.
  */
 import * as v from 'valibot'
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
@@ -20,11 +24,20 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 type JournalFiles = Pick<EnvironmentFiles, 'kind' | 'makeFolder' | 'readText' | 'update' | 'createExclusive'>
 
 const IGNORE = 'journal/\nwork/\n'
-/** Ab dieser Länge beginnt die Datei neu; gelesen wird bis zum Vierfachen. */
+/** Ab so vielen Bytes beginnt die Datei neu. */
 const COMPACT_AT = 512 * 1024
-const maxBytes = 4 * COMPACT_AT
+/** Größer wird die Datei nie, und so weit wird sie gelesen. Über `COMPACT_AT` hinaus wächst sie nur mit Offenem. */
+const maxBytes = 16 * 1024 * 1024
+/** Bis hier nimmt sie neue Nachrichten an. */
+const MESSAGES_UNTIL = maxBytes / 2
 
-const line = (entry: JournalEntry): string => `${JSON.stringify(entry)}\n`
+const bytesOf = (text: string): number => Buffer.byteLength(text, 'utf8')
+
+/** Die Zeile, wie das Lesen sie annimmt; `undefined`, wenn es sie ablehnte. */
+function lineOf(entry: JournalEntry): string | undefined {
+  const parsed = v.safeParse(journalEntrySchema, entry)
+  return parsed.success ? `${JSON.stringify(parsed.output)}\n` : undefined
+}
 
 /** Die Zeilen der Datei; eine, die niemand hier geschrieben hat, macht das Journal unlesbar. */
 function entriesOf(text: string): JournalEntry[] | undefined {
@@ -40,8 +53,11 @@ function entriesOf(text: string): JournalEntry[] | undefined {
 
 export interface AgentJournal {
   readonly world: World
-  /** Hängt eine Zeile an; `before` ist das Weltbild ohne sie, falls die Datei neu beginnt. */
-  append(entry: JournalEntry, before: World): Promise<boolean>
+  /**
+   * Hängt eine Zeile an; `before` ist das Weltbild ohne sie, falls die Datei neu beginnt. `full`: Es ist zu viel offen;
+   * die Datei ist unverändert.
+   */
+  append(entry: JournalEntry, before: World): Promise<'written' | 'full' | 'failed'>
 }
 
 export async function openAgentJournal(
@@ -89,17 +105,23 @@ export async function openAgentJournal(
   return {
     world: replay(entries),
     async append(entry, before) {
-      if (!(await prepared(childEntry(own, '.gitignore')))) return false
+      const added = lineOf(entry)
+      if (!added || !(await prepared(childEntry(own, '.gitignore')))) return 'failed'
+      const limit = entry.kind === 'tick' && entry.input.type === 'message' ? MESSAGES_UNTIL : maxBytes
+      let full = false
       const result = await files.update(
         root,
         file,
-        (text = '') =>
-          text.length < COMPACT_AT
-            ? text + line(entry)
-            : line({ kind: 'world', at: entry.at, world: pruned(before) }) + line(entry),
+        (text = '') => {
+          const start =
+            bytesOf(text) < COMPACT_AT ? text : lineOf({ kind: 'world', at: entry.at, world: pruned(before) })
+          full = start !== undefined && bytesOf(start + added) > limit
+          return start === undefined || full ? undefined : start + added
+        },
         { create: true, maxBytes }
       )
-      return !('reason' in result)
+      if (full) return 'full'
+      return 'reason' in result || !result.written ? 'failed' : 'written'
     }
   }
 }

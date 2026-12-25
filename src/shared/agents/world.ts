@@ -10,14 +10,23 @@
  * - **Nachricht:** `unanswered`, bis ein Gedanke sie bekommt (`in-thought`) oder eine Antwort beschlossen ist
  *   (`reply-planned`); dann `answered`. Scheitert die Zustellung, bleibt sie unbeantwortet (`undelivered`): Der Agent
  *   versucht es nicht erneut, sie hält die nächste Nachricht nicht auf, und der Status nennt den Grund.
+ * - **Größe:** Lesen und Schreiben des Journals gehen durch dasselbe Schema (`journalEntrySchema`); es kürzt einen zu
+ *   langen Text, statt die Zeile abzulehnen. Wie viel vom Erledigten bleibt, bestimmt `pruned`; Offenes bleibt immer.
  */
 import * as v from 'valibot'
 import { sessionIdSchema } from '../brands'
 import { agentFaultSchema, agentStepSchema } from '../contract/minimap-agents'
+import { clip } from '../prompts/clip'
 import { REPLY_TEMPLATES } from './model'
 
 const id = v.pipe(v.string(), v.nonEmpty(), v.maxLength(400))
-const text = v.pipe(v.string(), v.maxLength(200_000))
+/** So viele Bytes behält das Journal je Text; jede Nachricht der Inbox passt ganz hinein. */
+const TEXT_BYTES = 200_000
+/** Ein UTF-16-Zeichen hat höchstens drei Bytes: Ein kurzer Text braucht keine Messung. */
+const text = v.pipe(
+  v.string(),
+  v.transform((value) => (value.length * 3 <= TEXT_BYTES ? value : clip(value, TEXT_BYTES, 'bytes')))
+)
 
 const sessionSchema = v.object({
   id: sessionIdSchema,
@@ -78,7 +87,9 @@ const chatSchema = v.object({
   receipts: v.record(v.string(), receiptSchema),
   session: v.optional(sessionSchema),
   /** Erledigte Nachrichten, die nur noch als Kennung stehen (`pruned`). */
-  settled: v.array(id)
+  settled: v.array(id),
+  /** Ebenso, aber ohne zugestellte Antwort: Der Chat nennt sie weiter offen, nur das Journal hält sie zurück. */
+  undelivered: v.optional(v.array(id), [])
 })
 export type ChatWorld = v.InferOutput<typeof chatSchema>
 
@@ -146,13 +157,24 @@ export const journalEntrySchema = v.variant('kind', [
 export type JournalEntry = v.InferOutput<typeof journalEntrySchema>
 
 export const emptyWorld = (): World => ({ brain: false, chats: {} })
-const emptyChat = (): ChatWorld => ({ messages: [], thoughts: [], receipts: {}, settled: [] })
+const emptyChat = (): ChatWorld => ({ messages: [], thoughts: [], receipts: {}, settled: [], undelivered: [] })
 
 /** Kennt der Agent die Nachricht schon? Dann löst sie nichts mehr aus. */
 export function knowsMessage(world: World, chat: string, message: string): boolean {
   const known = world.chats[chat]
-  return !!known && (known.settled.includes(message) || known.messages.some((entry) => entry.id === message))
+  return (
+    !!known &&
+    (known.settled.includes(message) ||
+      known.undelivered.includes(message) ||
+      known.messages.some((entry) => entry.id === message))
+  )
 }
+
+/** Die Chats mit dem neuen Stand von `name` am Ende: Ihre Reihenfolge sagt, welcher am längsten ruht (`pruned`). */
+const withChat = (chats: World['chats'], name: string, chat: ChatWorld): World['chats'] => ({
+  ...Object.fromEntries(Object.entries(chats).filter(([other]) => other !== name)),
+  [name]: chat
+})
 
 type Fault = World['fault']
 
@@ -185,7 +207,7 @@ function applyThoughtEnd(chat: ChatWorld, input: Extract<AgentInput, { type: 'th
 /** Nur die Eingabe eines Takts, noch ohne seinen Beschluss: Damit wertet `tick` den Baum aus. */
 export function applyInput(world: World, input: AgentInput): World {
   const chat = structuredClone(world.chats[input.chat] ?? emptyChat())
-  const chats = { ...world.chats, [input.chat]: chat }
+  const chats = withChat(world.chats, input.chat, chat)
   if (input.type === 'message') {
     if (!knowsMessage(world, input.chat, input.message))
       chat.messages.push({
@@ -235,7 +257,7 @@ export function apply(world: World, entry: JournalEntry): World {
       }
     }
     if (entry.session) chat.session = entry.session
-    return { ...world, chats: { ...world.chats, [entry.chat]: chat } }
+    return { ...world, chats: withChat(world.chats, entry.chat, chat) }
   }
   const next = applyInput(world, entry.input)
   const chat = next.chats[entry.input.chat]
@@ -248,26 +270,73 @@ export function apply(world: World, entry: JournalEntry): World {
 export const replay = (entries: readonly JournalEntry[]): World => entries.reduce(apply, emptyWorld())
 
 const KEPT_MESSAGES = 20
+/** So viele Kennungen erledigter Nachrichten bleiben je Chat; ältere schützt die Antwort, die im Chat steht. */
+const KEPT_IDS = 500
 const isSettled = (state: ChatWorld['messages'][number]['state']) => state === 'answered' || state === 'undelivered'
 
-function prunedChat(chat: ChatWorld): ChatWorld {
-  const recent = new Set(chat.messages.slice(-KEPT_MESSAGES).map((message) => message.id))
-  const messages = chat.messages.filter((message) => recent.has(message.id) || !isSettled(message.state))
-  const kept = new Set(messages.map((message) => message.id))
+/** Die Nachrichten, zu denen noch etwas aussteht: eine Antwort, eine begonnene Wirkung oder ein Gedanke. */
+function openMessages({ messages, receipts, thoughts }: ChatWorld): Set<string> {
+  return new Set([
+    ...messages.filter(({ state }) => !isSettled(state)).map((message) => message.id),
+    ...Object.values(receipts)
+      .filter(({ state }) => state === 'planned' || state === 'sent')
+      .map(({ effect }) => effect.message),
+    ...thoughts.filter(({ state, delivered }) => state === 'running' || !delivered).map(({ message }) => message)
+  ])
+}
+
+/** Der Chat mit allem Offenen, seinen letzten `recent` Nachrichten und, mit `remember`, Session und Kennungen. */
+function prunedChat(chat: ChatWorld, { recent, remember }: { recent: number; remember: boolean }): ChatWorld {
+  const open = openMessages(chat)
+  const last = recent ? chat.messages.slice(-recent) : []
+  const kept = new Set([...open, ...last.map((message) => message.id)])
+  const gone = (state: 'answered' | 'undelivered') =>
+    chat.messages.filter((message) => message.state === state && !kept.has(message.id)).map((message) => message.id)
   return {
-    ...chat,
-    messages,
-    thoughts: chat.thoughts.filter((thought) => kept.has(thought.message)),
-    receipts: Object.fromEntries(Object.entries(chat.receipts).filter(([, { effect }]) => kept.has(effect.message))),
-    settled: [...chat.settled, ...chat.messages.flatMap((message) => (kept.has(message.id) ? [] : [message.id]))]
+    messages: chat.messages.filter((message) => kept.has(message.id)),
+    // Zu Erledigtem sagt die Nachricht alles; Gedanke und Quittung hielten denselben Text noch zweimal.
+    thoughts: chat.thoughts.filter((thought) => open.has(thought.message)),
+    receipts: Object.fromEntries(Object.entries(chat.receipts).filter(([, { effect }]) => open.has(effect.message))),
+    ...(chat.session && (remember || open.size) && { session: chat.session }),
+    settled: remember ? [...chat.settled, ...gone('answered')].slice(-KEPT_IDS) : [],
+    undelivered: [...chat.undelivered, ...gone('undelivered')].slice(-KEPT_IDS)
   }
 }
 
 /**
- * Das Weltbild für den Anfang eines gekürzten Journals: Erledigtes steht nur noch als Kennung, die letzten Nachrichten
- * und alles Offene bleiben. Was der Agent schon kennt, bleibt bekannt.
+ * Was vom jüngsten Chat an bleibt, solange das Weltbild damit in `bytes` passt: erst mit den letzten Nachrichten, dann
+ * nur mit Session und Kennungen, zuletzt nur mit dem, was der Chat nicht beantwortet zeigt.
  */
-export const pruned = (world: World): World => ({
-  ...world,
-  chats: Object.fromEntries(Object.entries(world.chats).map(([name, chat]) => [name, prunedChat(chat)]))
-})
+const LEVELS = [
+  { recent: KEPT_MESSAGES, remember: true, bytes: 192 * 1024 },
+  { recent: 0, remember: true, bytes: 256 * 1024 },
+  { recent: 0, remember: false, bytes: 320 * 1024 }
+] as const
+
+const encoder = new TextEncoder()
+const bytesOf = (value: string): number => encoder.encode(value).length
+
+/**
+ * Das Weltbild für den Anfang eines gekürzten Journals, begrenzt für jede Zahl von Chats (`LEVELS`): Erledigtes fällt
+ * weg, vom Chat an, der am längsten ruht. Offenes bleibt immer ganz, auch über die Grenze hinaus. Eine vergessene
+ * beantwortete Nachricht löst nichts mehr aus, weil ihr Chat sie nicht mehr offen nennt (`AgentChats.open`).
+ */
+export function pruned(world: World): World {
+  let used = 0
+  const kept: [string, ChatWorld][] = []
+  for (const [name, chat] of Object.entries(world.chats).toReversed()) {
+    for (const level of LEVELS) {
+      const short = prunedChat(chat, level)
+      const size = bytesOf(JSON.stringify([name, short]))
+      const last = level === LEVELS.at(-1)
+      if (used + size > level.bytes && !(last && short.messages.length)) continue
+      // Ein Chat ohne Inhalt sagt nichts mehr.
+      if (short.messages.length || short.settled.length || short.undelivered.length || short.session) {
+        used += size
+        kept.push([name, short])
+      }
+      break
+    }
+  }
+  return { ...world, chats: Object.fromEntries(kept.toReversed()) }
+}
