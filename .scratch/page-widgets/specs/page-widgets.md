@@ -11,7 +11,7 @@ Belege stehen in [Bestand](../research/page-widgets/bestand.md) und [Vergleich](
 3. Zweck: Der Nutzer richtet sich seine Ansichten selbst weiter ein.
 4. Das Feature bleibt in Ideation und kommt erst nach dem gesamten Umbau. Es darf schon genauer beschrieben werden.
 
-Nicht gesagt sind: welche Widgets, in welcher Situation, ob überall oder je Projekt, ob geteilt, woher Widgets kommen. Auch der Leitstand (die Übersichtsseite des Umbaus) enthält dazu keine weitere Aussage.
+Nicht gesagt sind: welche Widgets, in welcher Situation, ob überall oder je Projekt, ob geteilt, woher Widgets kommen.
 
 ## Problem und Hypothese (Annahmen)
 
