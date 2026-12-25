@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T15:01:39Z",
+  "updated": "2026-12-25T15:07:18Z",
   "state": "wartet",
-  "doing": "hat den Sammel-Branch für den zweiten Meilenstein angelegt; für den ersten fehlen noch die letzten Behebungen",
+  "doing": "sammelt jetzt die Tickets des zweiten Meilensteins; das erste, der Kern ohne Fenster, ist drin",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
   "packages": [
     {
@@ -217,6 +217,13 @@
             "13eda53c6",
             "a8a555d4e",
             "414f47b7c"
+          ]
+        },
+        {
+          "id": "agenten-zugriff/32",
+          "file": ".scratch/agenten-zugriff/issues/32-minimap-serve-startet-den-kern-ohne-fenster.md",
+          "merges": [
+            "c9124b05b"
           ]
         }
       ]
