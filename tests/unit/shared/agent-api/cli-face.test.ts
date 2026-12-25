@@ -196,7 +196,7 @@ describe('Ausgabe', () => {
       {
         "exitCode": 0,
         "stderr": "",
-        "stdout": "{"apiVersion":"1.6","ok":true,"result":{"said":"hi"}}
+        "stdout": "{"apiVersion":"1.7","ok":true,"result":{"said":"hi"}}
       ",
       }
     `)
@@ -204,7 +204,7 @@ describe('Ausgabe', () => {
       {
         "exitCode": 4,
         "stderr": "",
-        "stdout": "{"apiVersion":"1.6","ok":false,"reason":"window-hidden"}
+        "stdout": "{"apiVersion":"1.7","ok":false,"reason":"window-hidden"}
       ",
       }
     `)

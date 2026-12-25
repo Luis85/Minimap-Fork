@@ -155,7 +155,7 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
     environment: string & v.Brand<"AbsolutePath">;
     checkout: string & v.Brand<"CheckoutId">;
 }> | CoreEventEntry<"git.upstream-changed", {
-    state: "diverged" | "none" | "in-sync" | "ahead" | "behind";
+    state: "none" | "diverged" | "in-sync" | "ahead" | "behind";
     environment: string & v.Brand<"AbsolutePath">;
     checkout: string & v.Brand<"CheckoutId">;
 }> | CoreEventEntry<"system-monitor.pressure-changed", {

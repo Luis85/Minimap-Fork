@@ -12,6 +12,7 @@ import { absolutePath } from '@src/shared/brands'
 import { de } from '@src/shared/i18n/de'
 import { agentId } from '@tests/support/agent-api-example'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
+import { windowlessCore } from '@tests/fakes/core-status'
 import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
@@ -46,6 +47,7 @@ function setup(answer: SteerAnswer | 'no-window' | 'unanswered' = 'shown') {
   }
   const handlers = agentApiHandlers({
     ecsModel: noEcsModel,
+    core: windowlessCore(),
     autopilots: noProposals,
     views: windows.views,
     capture: fakeWindowCapture().capture,

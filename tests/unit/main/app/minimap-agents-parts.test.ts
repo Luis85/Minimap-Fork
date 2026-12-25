@@ -33,6 +33,7 @@ import { messages } from '@src/shared/i18n/current'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
 import { cliCallsOver } from '@tests/fakes/cli-calls'
+import { windowlessCore } from '@tests/fakes/core-status'
 import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
@@ -59,7 +60,7 @@ function door() {
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
       ...noShow,
-      ...{ views: windows.views, capture, ecsModel: noEcsModel, autopilots: noProposals }
+      ...{ views: windows.views, capture, ecsModel: noEcsModel, autopilots: noProposals, core: windowlessCore() }
     }),
     access
   })

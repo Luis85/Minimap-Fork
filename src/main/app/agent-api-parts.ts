@@ -41,6 +41,8 @@ interface AgentApiWiring {
   show: Pick<AgentApiHandlerParts, 'steering' | 'files' | 'nameOf'>
   /** Vorschläge für Autopiloten und die Namen der Agenten (workflows/78). */
   autopilots: AgentApiHandlerParts['autopilots']
+  /** Was `core.status` über den Kern nennt (agenten-zugriff/34). */
+  core: AgentApiHandlerParts['core']
 }
 
 /** Der Schalter `mcpServerMinimap`: sein Stand und jede Änderung. */
@@ -97,6 +99,7 @@ export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } &
       capture: parts.capture,
       ecsModel: parts.ecsModel,
       autopilots: parts.autopilots,
+      core: parts.core,
       ...parts.show
     }),
     access: parts.access,
