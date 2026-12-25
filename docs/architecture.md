@@ -203,7 +203,7 @@ flowchart LR
 | ACP als Agent-Backend | kein Adapter; Spike gegen `agy acp` steht aus | geplant | native-agent-sessions/14 |
 | Session-Kern | Schreibreservierungen zentral, sonst mindestens sieben Ablagen ohne gemeinsamen Eintrag | geplant | kein Ticket |
 | Sessions, Terminal, Board als feste Kern-Erweiterungen | Routen direkt in `routes/all.ts` | geplant | kein Ticket |
-| Projekt-Kit | Vorlage von `.minimap/kit.mjs` gebaut: Stand, Board, Tickets, Blocker, Pull Requests, Workflows, Agenten, Spur, Umgebung; Minimap schreibt sie noch nicht ins Projekt | im Bau | geteilte-domaene/11 |
+| Projekt-Kit | Vorlage von `.minimap/kit.mjs` gebaut: Stand, Board, Tickets, Blocker, Pull Requests, Workflows, Agenten, Spur, Umgebung; Minimap schreibt sie noch nicht ins Projekt, bis dahin [von Hand kopieren](projekt-kit.md) | im Bau | geteilte-domaene/11 |
 | Einstellungen als Schicht, deklarativ je Erweiterung | Schema, Schreiber und Port für `settings.json` stehen; zwei Formate und zwei Ablagen; Seite und Suchindex von Hand ([Plan](../.scratch/architecture/specs/zielarchitektur.md#einstellungen)) | geplant | kein Ticket; das Sonderrecht `core.settings`: erweiterungen/38 |
 
 ### Offen
