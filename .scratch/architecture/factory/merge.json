@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T22:36:04Z",
+  "updated": "2026-12-25T22:40:14Z",
   "state": "wartet",
-  "doing": "nimmt das neue main in den Schnitt des App-Rahmens auf und wartet auf die CI",
+  "doing": "hat den neuen Schnitt des App-Rahmens eingetragen und wartet auf Release und den Übertrag",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
   "packages": [
     {
@@ -267,7 +267,7 @@
     {
       "id": "rahmen-1",
       "started": true,
-      "commit": "4881e884f2cba18294066472a1aea9ae758363b2",
+      "commit": "bee4e796d27995f3b5687cf65bb4d0de10d498bd",
       "branch": "pr-357/stand"
     },
     {
@@ -411,8 +411,8 @@
   ],
   "cut": {
     "milestone": "M1",
-    "commit": null,
-    "state": "App-Rahmen: main ging weiter (#381). Neuer Kandidat bee4e796d27995f3b5687cf65bb4d0de10d498bd, vom Review mergebar, Lauf 51856718776. M1 des Umbaus (4576046ce) ist übertragen."
+    "commit": "bee4e796d27995f3b5687cf65bb4d0de10d498bd",
+    "state": "App-Rahmen: CI grün (Lauf 51856718776), vom Review mergebar, wartet auf Release und Übertrag. „factory -- schnitt“ besteht noch nicht (Zugriff auf die CI des Hauptprojekts, fehlende Angaben in Laufdateien); eingetragen nach Ansage des Art-Directors. M1 des Umbaus (4576046ce) ist übertragen."
   },
   "benches": {
     "#2": {
@@ -422,7 +422,8 @@
     },
     "#3": {
       "commit": "bee4e796d27995f3b5687cf65bb4d0de10d498bd",
-      "run": 51856718776
+      "run": 51856718776,
+      "result": "Entwurf grün"
     }
   },
   "main": {
@@ -432,7 +433,7 @@
   },
   "handover": [
     "Umbau: M1 ist im Hauptprojekt; pr-369/stand bleibt auf 4576046ce bis zum Schnitt M2. Arbeitsweise: shared-rules.md des Skills factory. Hashes hier immer voll. Lokale Remotes: fork, ziel (nur lesen).",
-    "Nächster Schritt: Lauf 51856718776 grün → pr-357/stand auf bee4e796d vorspulen, cut eintragen, Release Bescheid; main ruht laut Art-Director bis zum Übertrag des Rahmens (b7c74b58d).",
+    "Schnitt des App-Rahmens: bee4e796d27995f3b5687cf65bb4d0de10d498bd in pr-357/stand, eingefroren bis zum bestätigten Übertrag. Im Hauptprojekt um 22:40 UTC: main b7c74b58d, #357 auf da8824a49, beides enthalten.",
     "factory -- schnitt kann hier noch nicht bestehen (schnitt-rahmen-m1.md); der Art-Director behebt es und lässt den cut des Rahmens gelten.",
     "Nach dem Übertrag des Rahmens in pr-357/stand: befunde-rel-126-133 (8aab11b89, mergebar), Ticket 21 (01a8a0ab3, frei), dann 26.",
     "stand-m2 84ffeda51 gepusht, mit main b7c74b58d. #2 erst wieder nach der Behebung von M2-58; E2E-Teil 1 ist auf M2 noch nie durchgelaufen.",
