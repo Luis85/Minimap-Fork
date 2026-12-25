@@ -16,7 +16,7 @@ Die Anforderungen sind die des Plans der Zielarchitektur, nicht die der Spec [Re
 
 Einträge (2): `releases.create`, `releases.save` aus `src/shared/contract/releases.ts`. Einordnung je Eintrag: [Tabelle](../../architecture/research/einordnung/c-releases.md), Gruppe RE-2. Präfix der Operationen: `releases.*` (E146). `releases.save` wird geteilt (E116, Regel 2; R3 der Einordnung): Felder und Umfang ändern bleibt `releases.save`, das Veröffentlichen wird `releases.publish` mit eigener Vorschau.
 
-**Offene Frage an den Nutzer (R1):** Darf ein Agent ein Release veröffentlichen? Empfohlen ist: nur der Mensch. Sie hält den Bau nicht auf; ohne Antwort gilt das Engere. **Zu bestätigen (R2):** Anlegen, Ändern, Umplanen, Absagen und das Abhaken eines Kriteriums gehen mit `control` (A11).
+**Offene Frage an den Nutzer (R1):** Darf ein Agent ein Release veröffentlichen? Empfohlen ist: nur der Mensch. Sie hält den Bau nicht auf; ohne Antwort gilt das Engere. Anlegen, Ändern, Umplanen, Absagen und das Abhaken eines Kriteriums gehen mit `control` (A11; R2 der Einordnung).
 
 agenten-zugriff/44 steht als Blocker, weil es das Merkmal „nur der Mensch“ am Tor durchsetzt. Geteilte Dateien mit 14: `src/main/releases/`, `src/shared/contract/releases.ts`, `src/main/ipc/routes/releases.ts`; dazu `src/shared/releases/`.
 
@@ -34,10 +34,12 @@ agenten-zugriff/44 steht als Blocker, weil es das Merkmal „nur der Mensch“ a
   - Prüfung: critical · Test mit vorhandener Version und mit fehlendem Ordner · manual
 - [ ] `releases.save` veröffentlicht nicht: Status „veröffentlicht“, `release_date` und `shipped` weist es für jeden Aufrufer ab, ebenso `releases.preview`. An einem veröffentlichten Release ändert es nur Meldungen und Release Notes (`released`).
   - Prüfung: critical · Test je Feld und Art von Aufrufer; Test: die Datei bleibt Byte für Byte gleich · manual
-- [ ] Was heute nur die Oberfläche hält, gilt im Handler für jeden Aufrufer: Ein abgesagtes Release wird nur wieder „geplant“ (D13) und nimmt keine Einträge auf (D15).
-  - Prüfung: critical · Test je Regel über die CLI; die Tests von `src/shared/releases/` laufen unverändert · manual
-- [ ] `releases.publish` nimmt das Release, das Datum und je offenem Ticket das Ziel oder „weglassen“. Der Kern rechnet `shipped` selbst aus dem Board (D5, D9); eine Liste vom Aufrufer nimmt er nicht. Nicht genannte offene Tickets weist er mit einem geschlossenen Grund ab, statt sie still wegzulassen. Er schreibt erst die Ziele, zuletzt das veröffentlichte Release.
-  - Prüfung: critical · Test: Ein nicht erledigtes Ticket kommt nie in `shipped`; Test mit einem Ziel, das schon veröffentlicht oder abgesagt ist; Test mit einem nicht genannten Ticket · manual
+- [ ] Was heute nur die Oberfläche hält, gilt für jeden Aufrufer, an einer Stelle (`changedRelease` in `src/shared/releases/write.ts`), durch die Vorschau, Speichern und Veröffentlichen gehen: An einem abgesagten Release ändert sich nur der Status, und nur zurück auf „geplant“ (D13); Name, Zieldatum, Umfang, Kriterien und Release Notes weist es ab (D15). Meldungen nimmt nur ein veröffentlichtes (D27).
+  - Prüfung: critical · Unit-Test je Feld und Status; Test je Regel über die CLI, Vorschau und Speichern mit demselben Grund; die bestehenden Tests von `src/shared/releases/` laufen unverändert · manual
+- [ ] Nur ein offenes Release (geplant oder in Arbeit) lässt sich veröffentlichen; ein abgesagtes oder veröffentlichtes weisen `releases.publish` und seine Vorschau mit einem geschlossenen Grund ab.
+  - Prüfung: critical · Test je Status; die Datei bleibt Byte für Byte gleich · manual
+- [ ] `releases.publish` nimmt das Release, das Datum und je offenem Ticket das Ziel oder „weglassen“. Der Kern rechnet `shipped` selbst aus dem Board (D5, D9); eine Liste vom Aufrufer nimmt er nicht. Nicht genannte offene Tickets weist er mit einem geschlossenen Grund ab, statt sie still wegzulassen. Er schreibt erst die Ziele, zuletzt das veröffentlichte Release. Ruft das Fenster, zählt der Kern dieselben Tickets wie heute der Dialog, auch solche, die nur in einem aktiven Worktree erledigt sind.
+  - Prüfung: critical · Test: Ein nicht erledigtes Ticket kommt nie in `shipped`; Test mit einem Ziel, das schon veröffentlicht oder abgesagt ist; Test mit einem nicht genannten Ticket; Test mit offenem Fenster und einem Ticket, das nur im Worktree erledigt ist · manual
 - [ ] Die Vorschau zum Veröffentlichen schreibt nichts und nennt die Diffs, `shipped` und die nicht erfüllten Freigabekriterien (D29; sie sperren nicht). Hat sich seitdem eine Release-Datei oder der Stand eines betroffenen Tickets geändert, antwortet `releases.publish` mit `changed` und schreibt nichts (D8).
   - Prüfung: critical · Test: Ein Ticket wird nach der Vorschau wieder geöffnet; Test: Eine Ziel-Datei ändert sich nach der Vorschau · manual
 - [ ] `releases.publish` trägt das Merkmal „nur der Mensch“ (A23), solange R1 nicht anders beantwortet ist; ein anderer Aufrufer bekommt auch mit `control` einen geschlossenen Grund und keine Zugriffsanfrage. Die Antwort des Nutzers steht vor dem Bau unter `## Comments`.
