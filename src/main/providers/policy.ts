@@ -13,6 +13,9 @@ import type { AgentTurns } from '../ports/agent-provider'
 import type { RuntimeObserver } from '../ports/runtime-observer'
 import type { ProviderProfile } from '../ports/provider-profile'
 
+/** Warum die Freigabe einen Turn ablehnt. */
+type TurnStop = ProjectStop | 'git-unusable' | 'provider-off' | 'not-permitted'
+
 const denied: EnvironmentPolicy = { trusted: false }
 
 // Nur der Nutzerdatenordner der App darf Vertrauen erteilen. Eine unlesbare
@@ -115,8 +118,19 @@ export function createProviderPolicy(
       return { reason: 'permission-required' }
     return limitOffer(current, input, reply)
   }
+  /**
+   * Warum ein Turn ohne Nutzer in diesem Konto nicht beginnen darf, zuerst, was der Nutzer selbst ändern kann; nichts, wenn
+   * `allows` ihn erlaubt.
+   */
+  function turnStop(root: string, instanceId: string): TurnStop | undefined {
+    const use: ProviderUse = { instanceId, kind: 'turn', autonomous: true }
+    if (!developmentReady()) return 'git-unusable'
+    if (enabled && !enabled(use)) return 'provider-off'
+    return accountStop(root, instanceId) ?? (allows(root, use) ? undefined : 'not-permitted')
+  }
   return {
     accountStop,
+    turnStop,
     allows,
     terminal,
     attach(root: string, cwd?: string, model?: string, instanceId?: string) {

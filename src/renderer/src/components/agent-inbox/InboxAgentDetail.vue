@@ -3,9 +3,11 @@
  * Das Profil eines Agenten aus dem Agentenverzeichnis. Hier steht auch seine Pause (app-rahmen/88): wie früher nur
  * für Profile, die Minimap startet, nicht für ein Postfach oder einen temporären Zugriff. Ein Minimap-Agent
  * (agents-actors-and-personas/71) zeigt den Status aus seiner Laufzeit und „Warum?“ zum letzten Beschluss; ohne
- * Big-Brain führt „Claude Code anmelden“ zu den Konten. Seine Daten kommen mit der App, darum ohne „Bearbeiten“.
+ * Anmeldung führt „Claude Code anmelden“ zu den Konten, jeder andere Grund steht nur im Status (AGENT-30). Seine Daten kommen mit der App, darum ohne „Bearbeiten“.
+ * Pausieren lässt er sich hier nicht. Besteht unter seiner Kennung aber eine Pause, etwa von einem gelöschten Profil
+ * des Projekts, hält sie auch ihn an: Nur dann steht „Fortsetzen“ da (AGENT-26).
  */
-import { computed } from 'vue'
+import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import type { InboxGrant } from '../../../../shared/agent-inbox/access'
 import type { AgentOverview } from '../../../../shared/contract/minimap-agents'
 import type { AgentProfile } from '../../../../shared/agent-profiles/model'
@@ -36,7 +38,21 @@ const emit = defineEmits<{ close: []; edit: []; write: [] }>()
 const t = useInboxProfileMessages()
 const words = computed(() => t.value.inboxProfile)
 const { busy: pausing, failed: pauseFailed, agentPaused, toggleAgent } = useInboxPause()
-const pausable = computed(() => !props.row.mailbox && !props.row.temporary && !props.row.own)
+const pausable = computed(() => {
+  const { agent, mailbox, temporary, own } = props.row
+  return own ? agentPaused(agent.id) : !mailbox && !temporary
+})
+const connectable = computed(() => props.row.own?.brainStop === 'signed-out')
+// „Fortsetzen“ und „Claude Code anmelden“ gehen mit ihrem Anlass: Hatte der Knopf den Fokus, bleibt er am Titel des Dialogs.
+const pauseButton = useTemplateRef('pauseButton')
+const connectButton = useTemplateRef('connectButton')
+const title = useTemplateRef('title')
+watch([pausable, connectable], async () => {
+  const button = [pauseButton.value, connectButton.value].find((one) => one && one === document.activeElement)
+  if (!button) return
+  await nextTick()
+  if (!button.isConnected) title.value?.focus()
+})
 const targets = computed(() =>
   props.row.agent.allowedTargets.map((target) => (target === INBOX_OWNER ? words.value.you : target)).join(', ')
 )
@@ -49,7 +65,9 @@ function connect(): void {
 <template>
   <ModalDialog class="modal-dialog agent-detail" aria-labelledby="agent-title" return-focus @close="emit('close')">
     <header class="dialog-heading">
-      <h1 id="agent-title"><InboxAgentMark :id="row.agent.id" :mailbox="row.mailbox" />{{ row.agent.name }}</h1>
+      <h1 id="agent-title" ref="title" tabindex="-1">
+        <InboxAgentMark :id="row.agent.id" :mailbox="row.mailbox" />{{ row.agent.name }}
+      </h1>
       <button class="button quiet" :aria-label="words.close" @click="emit('close')"><AppIcon name="close" /></button>
     </header>
     <section>
@@ -75,10 +93,17 @@ function connect(): void {
     </section>
     <footer class="control-row">
       <span v-if="pauseFailed" role="alert">{{ t.inbox.delivery.commandFailed }}</span>
-      <button v-if="pausable" class="button" data-agent-pause :disabled="pausing" @click="toggleAgent(row.agent.id)">
+      <button
+        v-if="pausable"
+        ref="pauseButton"
+        class="button"
+        data-agent-pause
+        :aria-disabled="pausing"
+        @click="toggleAgent(row.agent.id)"
+      >
         {{ agentPaused(row.agent.id) ? t.inbox.view.resume : t.inbox.view.pause }}
       </button>
-      <button v-if="row.own && !row.own.brain" class="button" data-connect-brain @click="connect">
+      <button v-if="connectable" ref="connectButton" class="button" data-connect-brain @click="connect">
         {{ words.minimapAgent.connect }}
       </button>
       <button v-if="!row.own" class="button" @click="emit('edit')">

@@ -67,18 +67,20 @@ describe('agentDoorHost', () => {
   })
 
   it('die Datei sagt, ob der Kern Fenster öffnen kann (agenten-zugriff/33)', async () => {
-    expect(await coreWindows(doorFile())).toBeUndefined()
+    expect(coreWindows(doorFile(), () => true)).toBeUndefined()
     const listener = await openDoor(async () => ({}))
-    expect(await coreWindows(doorFile())).toBe('any')
+    expect(coreWindows(doorFile(), () => true)).toBe('any')
     listener.dispose()
     const blind = await agentDoorHost({ file: doorFile(), system: platform.id, windowless: true }).open(
       async () => ({})
     )
     if ('reason' in blind) throw new Error('Tür nicht offen')
-    expect(await coreWindows(doorFile())).toBe('none')
+    expect(coreWindows(doorFile(), () => true)).toBe('none')
     expect(await doorAddressOf(doorFile())).toBe(blind.address)
+    // Nach einem Absturz liegt die Datei noch da, aber an der Adresse lauscht niemand (KERN33-10).
+    expect(coreWindows(doorFile(), (address) => address !== blind.address)).toBeUndefined()
     blind.dispose()
-    expect(await coreWindows(doorFile())).toBeUndefined()
+    expect(coreWindows(doorFile(), () => true)).toBeUndefined()
   })
 
   it('nennt die Adresse schon vor dem Öffnen und lauscht dann genau dort (P2-8)', async () => {

@@ -36,7 +36,7 @@ export function appEntry(build: Build) {
     if (!(parts.startTurn ? parts.startTurn(shell.info().userData, request) : request())) {
       const { runningCore } = parts
       if (serve || !runningCore) shell.exit(0)
-      else void secondStart({ ...parts, runningCore }, shell)
+      else secondStart({ ...parts, runningCore }, shell)
       return { dispose() {} }
     }
     const failure: StartFailure = {}

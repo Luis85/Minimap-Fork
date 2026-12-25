@@ -22,10 +22,13 @@ export interface FakeWebContents extends EventEmitter {
   isDestroyed(): boolean
   isCrashed(): boolean
   isLoading(): boolean
+  isLoadingMainFrame(): boolean
   getURL(): string
   /** Zustand, den ein Test setzt. */
   url: string
   loading: boolean
+  /** Nur ein Unterrahmen lädt, etwa die HTML-Vorschau. */
+  frameLoading: boolean
   crashed: boolean
   destroyed: boolean
   /** Wie Electron: meldet `destroyed` und danach ist der Inhalt weg. */
@@ -86,6 +89,7 @@ export function createFakeWebContents(
     id: nextId++,
     url: '',
     loading: false,
+    frameLoading: false,
     crashed: false,
     destroyed: false,
     ...fields,
@@ -95,7 +99,8 @@ export function createFakeWebContents(
     openDevTools: vi.fn(),
     isDestroyed: () => contents.destroyed,
     isCrashed: () => contents.crashed,
-    isLoading: () => contents.loading,
+    isLoading: () => contents.loading || contents.frameLoading,
+    isLoadingMainFrame: () => contents.loading,
     getURL: () => contents.url,
     destroy: () => {
       if (contents.destroyed) return

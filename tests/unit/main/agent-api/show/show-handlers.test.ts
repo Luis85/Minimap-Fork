@@ -148,12 +148,14 @@ describe('Dem Menschen etwas zeigen (agenten-zugriff/10)', () => {
   describe('Das Fenster (owner) bekommt no-access, vor Ziel und Zugriff und ohne Halter (agenten-zugriff/43, E268)', () => {
     it.each([
       ['open.view', { view: 'archive' }],
+      ['open.view', { view: 'review', ticket: TICKET }],
       ['open.file', { file: 'src/a.ts' }],
       ['open.file', { file: 'src/fehlt.ts' }],
       ['open.file', { file: '../v/a.ts' }],
       ['open.session', { session: '11111111-1111-4111-8111-111111111111' }],
       ['open.ticket', { ticket: 'src/a.ts' }],
       ['go.back', {}],
+      ['view.highlight', { ticket: TICKET }],
       ['view.highlight', { file: 'src/a.ts', line: 3 }]
     ])('%s %j', async (operation, input) => {
       const { access, asOwner, nameOf, open, resolve, steer, views } = setup()
