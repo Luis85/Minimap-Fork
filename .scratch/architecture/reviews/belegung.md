@@ -57,6 +57,8 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | ABGLEICH-1 (P2, E259) | siehe `abgleich-main-333.md` | Bau Umbau | `pr-369/workflows-78` | nachgeprüft auf `79a04c6f1`, gemergt `0566cb374` |
 | ABGLEICH-2 bis 5 (P2) | siehe `abgleich-main-333.md` | Bau Umbau | nicht gemeldet | offen, nach #351 |
 | ABGLEICH-6 bis 9 (P2) | siehe `abgleich-main-351.md` | Bau Umbau | nicht gemeldet | offen; 9 gehört zu AZ31-10 |
+| vier P2 zum Abgleich mit #351 (Probe „Entfernen“, Aufzeichnung, `ecs.*`, Halt ohne Lauf), ABGLEICH-10 | siehe `abgleich-main-351.md` | Rahmen (Schreiber) | `pr-369/befunde-main-351`, `-nachtrag` | nachgeprüft auf `eb7704278` und `4cefb6702`, darf gemergt werden |
+| CALM-1 (P1, steckt in `main`) | `src/renderer/src/composables/use-window-key.ts`, siehe `rahmen-main-351.md` | Improvement | nicht gemeldet | offen, hält M1 nicht auf |
 | SERVE-1, SERVE-2 (P1) | `src/main/adapters/core-channel.ts`, `core-launcher.ts`, `src/main/app/serve-core.ts`, siehe `minimap-serve.md` | Bau Umbau | `pr-369/agenten-zugriff-32` | **offen, hält den Merge von 32 und 34** |
 | SERVE-3 bis 6 (P2) | siehe `minimap-serve.md` | Bau Umbau | 32 oder 33 | offen |
 | STATUS-1 (P1) | `src/main/app/phases/windows.ts:69`, `src/main/adapters/electron/windows.ts:105`, siehe `core-status.md` | Bau Umbau | `pr-369/agenten-zugriff-34` | **offen, hält den Merge von 34** |
@@ -89,7 +91,7 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | REL-1 (E252) | `src/main/agents/journal.ts` | Improvement | `pr-369/befunde-agent-fenster` | nachgeprüft auf `a8a26082f`, gemergt `2d25f322d` |
 | REL-6 (E253), REL-8 | `src/shared/i18n/*/page-context.ts`, `src/shared/i18n/*/agent-messages.ts` | Improvement | `pr-369/befunde-agent-texte` | nachgeprüft auf `6457903c8`, gemergt `728804936` |
 | REL-17 (E254) | `scripts/project-kit/run.ts` | Improvement | `pr-369/befunde-kit-akte` | nachgeprüft auf `f3f547150`, Merge mit KIT-13 |
-| MAIN333-2 | Tickets 13, 62 und Plan des Rahmens | Rahmen (Entwurfs-Sitzung, Tickets 12 bis 15) | nicht gemeldet | offen |
+| MAIN333-2, RAHMEN351-1 bis 3 (P2) | siehe `rahmen-main-351.md` | Rahmen | auf `pr-357/main-351` | offen; RAHMEN351-1 vor dem Merge |
 
 **Befunde REL-1 bis REL-54** stammen von der Release-Sitzung (`release-*.md` auf `pr-369/release`), Beleg und Vorschlag stehen dort. REL-3 und REL-4 habe ich selbst bestätigt, die übrigen nicht gegengeprüft. REL-44 ist Teil von STATIK-1. REL-38 ist mit E255 entschieden.
 

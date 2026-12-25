@@ -22,3 +22,14 @@ Nicht geprüft: Typen, Build, E2E, `quality:change`, ein echter Lauf mit Claude.
 ## Merge in den Stand
 
 `84c76d0be0620399c41a3cc6886cea679286f464`: Die Lösung der sieben Konflikte habe ich am Diff gelesen, sie ist **richtig.** Beide Nachträge in ADR 0034 stehen da, `example` und `reasons: {}` gelten zusammen, `cliOutput` nennt erst die falschen Felder, dann die Einzelheit, und jeder Aufrufer übergibt den Katalog an der neuen Stelle. Keine `expect`-Zeile geändert. Der Prüfstand läuft auf diesem Commit noch ohne E259.
+
+## Nachprüfung der Behebungen, 25. Dezember 2026
+
+`eb7704278f03ee363efa6e567d783c0099b7e8ad` (`pr-369/befunde-main-351`), ein Prüfer und ein Gegenprüfer: **alle vier P2 sind weg, darf gemergt werden**, ebenso der Nachtrag `4cefb670269127e6928b383c0c0cf1dc83243d94` (zwei Tickettexte, von mir gelesen).
+
+- Probe „Entfernen“: Für `interactions` und `inbox` zeigt kein Import mehr auf Gelöschtes. Am Code geprüft; die Probe selbst muss vor dem Schnitt noch laufen.
+- Aufzeichnung für `claudeSessionServerConfig`: Mit falschen Namen der Variablen wird der Test rot. Keine echten Angaben darin.
+- `ecs.*` und der Halt ohne Lauf: Doku und Kriterium stimmen mit dem Code überein.
+- Kein Testfall ging verloren, die neue Zeile in `tsconfig.web.json` lockert nichts.
+
+**ABGLEICH-10 (P2), mit dem Nachtrag weg.** Auf `eb7704278` stand die offene Frage zu `ecs.*` nur in erweiterungen/83, ohne zu sagen, wer entscheidet. `4cefb6702` nennt sie am Kriterium als Frage an den Nutzer (`studio-aus`), ebenso `agent-interaktionen` in agents-actors-and-personas/78.
