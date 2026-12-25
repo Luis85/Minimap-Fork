@@ -98,3 +98,5 @@ Umfang: `git diff 1db700e7e e4893ef47`. Ein Prüfer, ein Gegenprüfer. **Hält w
 | KIT-27 | P0, schon in `main` | improvement, nach E279 kein Halt | dieselbe | Dieselbe Akte ohne `%5` verliert die Felder auch auf `origin/main`: `persist` (`src/main/pull-requests/files.ts:114`) wertet `faultyYaml` nicht aus. Selten: Die Akte muss fehlerhaftes YAML enthalten | eigenes Ticket. Bei `faultyYaml` nicht schreiben; vorher klären, ob Akten mit doppeltem Schlüssel, heute speicherbar, dann gesperrt sein sollen |
 
 **KIT-22 weg:** Der Baubericht (6cc51fc2f) nennt die geänderte Erwartung mit altem Wert, neuem Wert und Grund, ebenso die zu REL-49.
+
+**KIT-26 weg auf `64f70a7b236ce3c388752f2896567542b8195c8a`, mergebar** (enthält `pr-369/stand` d26c234ad). 56b29198e ist genau zurückgenommen, ein neuer Test hält über das echte `scan` und `persist` fest, dass die Datei zeichengleich bleibt. Kit neu gebaut bytegleich, 625 Regeltests, 113 Tests der Bereiche und die Typprüfung der E2E grün; in den geänderten Dateien keine Funktion über der Schwelle. KIT-20 ist wieder offen (P2, hingenommen). KIT-27 kommt als eigener Branch.

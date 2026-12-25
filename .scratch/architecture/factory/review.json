@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T16:49:00Z",
+  "updated": "2026-12-25T16:57:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -35,8 +35,8 @@
     {
       "id": "kit",
       "review": {
-        "verdict": "hält",
-        "commit": "e4893ef474c78fd8b0db5dffa3b86f917ea6ee23"
+        "verdict": "frei",
+        "commit": "64f70a7b236ce3c388752f2896567542b8195c8a"
       }
     },
     {
@@ -79,6 +79,13 @@
       "review": {
         "verdict": "hält",
         "commit": "adb76fed7e6bfb889e906684898ddf9b6be6876d"
+      }
+    },
+    {
+      "id": "einordnung-284",
+      "review": {
+        "verdict": "hält",
+        "commit": "90e50b3f9e697bfa19293b9e71380ed74c29f430"
       }
     }
   ],
@@ -129,7 +136,7 @@
       "severity": "P1",
       "title": "Einige Funktionen des Projekt-Kits sind zu verschachtelt, der volle Check wäre rot",
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "CALM-1",
@@ -409,7 +416,7 @@
       "severity": "P0",
       "title": "Speichern einer fehlerhaften Akte verliert Felder, die vorher geschützt waren",
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "KIT-27",
@@ -434,6 +441,46 @@
       "title": "Entwürfe von Whiteboard-Bibliothek und Design-Studio beim Wechsel des Tabs: kein Kriterium in Ticket 84",
       "owner": "rahmen",
       "state": "erledigt"
+    },
+    {
+      "id": "EIN284-1",
+      "package": "einordnung-284",
+      "severity": "P1",
+      "title": "Autopilot kopiert an der Sperre des Datenordners vorbei",
+      "owner": "art-director",
+      "state": "offen"
+    },
+    {
+      "id": "EIN284-2",
+      "package": "einordnung-284",
+      "severity": "P1",
+      "title": "releases/15: Kriterium und unveränderte Tests widersprechen sich",
+      "owner": "art-director",
+      "state": "offen"
+    },
+    {
+      "id": "EIN284-3",
+      "package": "einordnung-284",
+      "severity": "P2",
+      "title": "releases.publish ohne Stand der Vorschau",
+      "owner": "art-director",
+      "state": "offen"
+    },
+    {
+      "id": "EIN284-4",
+      "package": "einordnung-284",
+      "severity": "P2",
+      "title": "E281 nicht überall nachgetragen",
+      "owner": "art-director",
+      "state": "offen"
+    },
+    {
+      "id": "EIN284-5",
+      "package": "einordnung-284",
+      "severity": "P2",
+      "title": "erweiterungen/96 und 97 in keinem Paket",
+      "owner": "art-director",
+      "state": "offen"
     }
   ],
   "questions": []
