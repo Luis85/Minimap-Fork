@@ -75,6 +75,19 @@ describe('Bezüge behalten oder neutralisieren', () => {
     expect(carried.doc.metadata).toEqual({ version: '1.0-1.0', minimap: { theme: 'grid' } })
   })
 
+  it.each(['permissions', 'inbox', 'roles', 'tickets'])('lässt `%s` an Knoten, Kanten und Board weg', (key) => {
+    const minimap = { [key]: ['geheim'], style: 'x' }
+    const doc: CanvasDoc = {
+      nodes: [node('t', { text: 'A', minimap })],
+      edges: [{ id: 'e', fromNode: 't', toNode: 't', minimap }],
+      metadata: { minimap }
+    }
+    const carried = carryReferences(doc, policy).doc
+    expect(carried.nodes[0]?.['minimap']).toEqual({ style: 'x' })
+    expect(carried.edges[0]?.['minimap']).toEqual({ style: 'x' })
+    expect(carried.metadata).toEqual({ minimap: { style: 'x' } })
+  })
+
   it('lässt die Seite des Originals weg: Die Kopie gehört zu keiner Seite und keiner Session', () => {
     const page = { title: 'Session „Plan“', view: { kind: 'session', id: 'abc-123' } }
     const doc: CanvasDoc = { nodes: [], edges: [], metadata: { minimap: { version: 1, page, strokes: [{ id: 's' }] } } }
@@ -173,5 +186,12 @@ describe('Bezüge behalten oder neutralisieren', () => {
     expect(isSharablePath('docs\\a.md')).toBe(true)
     for (const path of ['', '/etc/x', 'C:\\x', '~/x', 'a/../b', '.git/config', 'a/.env.local', 'settings.local.json'])
       expect(isSharablePath(path), path).toBe(false)
+  })
+
+  it('teilt keine Unterhaltungen der Inbox, die Git ignoriert', () => {
+    for (const path of ['.minimap/chats', '.minimap/chats/t1/m1.md', './.minimap/chats/a.md', '.Minimap\\Chats\\a.md'])
+      expect(isSharablePath(path), path).toBe(false)
+    for (const path of ['.minimap/agents/a.md', '.minimap/chats.md', 'docs/chats/a.md'])
+      expect(isSharablePath(path), path).toBe(true)
   })
 })

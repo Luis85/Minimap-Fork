@@ -18,7 +18,7 @@ import { isRecord } from '../util/as-object'
 
 /**
  * Schlüssel unter `minimap`, die nie mitgehen: persönliche Ausgaben, Freigaben, ausführbare
- * Regeln, laufende Sessions und Aufträge, dazu `page`: Eine Kopie gehört zu keiner Seite. Spätere Tickets, die solche Felder anlegen (etwa
+ * Regeln, laufende Sessions und Aufträge, Rollen und Tickets einer Arbeitsvorlage, dazu `page`: Eine Kopie gehört zu keiner Seite. Spätere Tickets, die solche Felder anlegen (etwa
  * whiteboard-canvas/16, 17, 31), tragen ihren Schlüssel hier ein.
  */
 const NOT_CARRIED: ReadonlySet<string> = new Set([
@@ -31,6 +31,8 @@ const NOT_CARRIED: ReadonlySet<string> = new Set([
   'chat',
   'inbox',
   'assignment',
+  'roles',
+  'tickets',
   'page'
 ])
 
@@ -57,15 +59,24 @@ const privatePart = (part: string): boolean => {
   return name === '.git' || name === '.env' || name.startsWith('.env.') || /\.local(\.|$)/.test(name)
 }
 
+/** Ordner der Umgebung, die Git ignoriert, weil sie nur dieser Person gehören: die Unterhaltungen der Inbox. */
+const PRIVATE_FOLDERS: readonly string[] = ['.minimap/chats']
+
+/** Ob die Teile eines Pfads zu einem privaten Ordner oder unter ihn führen, ohne Unterschied der Groß- und Kleinschreibung. */
+function inPrivateFolder(parts: readonly string[]): boolean {
+  const path = `${parts.join('/')}/`.toLowerCase()
+  return PRIVATE_FOLDERS.some((folder) => path.startsWith(`${folder}/`))
+}
+
 /**
  * Ob ein Pfad im Knoten nur relativ und nicht privat ist: kein absoluter Pfad, kein Profil- oder
- * Laufwerkspfad, kein `..`, keine Datei wie `.env` oder `*.local.json`.
+ * Laufwerkspfad, kein `..`, keine Datei wie `.env` oder `*.local.json`, nichts unter `.minimap/chats/`.
  */
 export function isSharablePath(path: string): boolean {
   const plain = path.trim().replace(/\\/g, '/')
   if (!plain || plain.startsWith('/') || plain.startsWith('~') || /^[a-z][a-z0-9+.-]*:/i.test(plain)) return false
   const parts = plain.split('/').filter((part) => part && part !== '.')
-  return parts.length > 0 && !parts.includes('..') && !parts.some(privatePart)
+  return parts.length > 0 && !parts.includes('..') && !parts.some(privatePart) && !inPrivateFolder(parts)
 }
 
 /** Der Pfad, den ein Knoten auf eine Datei hält: Dateiknoten `file`, Gruppe ihr Hintergrundbild. */

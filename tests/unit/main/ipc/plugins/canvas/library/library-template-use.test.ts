@@ -71,6 +71,19 @@ async function canvasFiles(root: string): Promise<string[]> {
     .sort()
 }
 
+/** Jede Datei unter `root`, relativ, sortiert. */
+async function allFiles(root: string): Promise<string[]> {
+  const entries = await readdir(root, { recursive: true, withFileTypes: true })
+  return entries
+    .filter((item) => item.isFile())
+    .map((item) =>
+      join(item.parentPath, item.name)
+        .slice(root.length + 1)
+        .replaceAll('\\', '/')
+    )
+    .sort()
+}
+
 /** Sichert das Board als Projektvorlage „Retro“ (ID `t1`). */
 async function retro(lib = library()) {
   const saved = await lib.saveTemplate(projectPlace(), {
@@ -167,21 +180,23 @@ describe('Board aus einer Vorlage anlegen', () => {
     const work: Doc = JSON.parse(await readFile(templatePath('Retro'), 'utf8')) as Doc
     work.nodes[0] = {
       ...work.nodes[0],
-      minimap: { sessions: ['s1'], jobs: ['j1'], assignment: 'Alex' }
+      minimap: { sessions: ['s1'], jobs: ['j1'], assignment: 'Alex', roles: ['Prüfer'], tickets: ['T-1'] }
     } as Doc['nodes'][0]
     work.metadata = { minimap: { rules: [{ when: 'done' }], approvals: ['ok'] } }
     await writeFile(templatePath('Retro'), JSON.stringify(work))
     const index = await readFile(indexPath(), 'utf8')
+    // Projekt und Profil zusammen: Auch ein Ticket, eine Rolle oder eine Session wäre eine neue Datei.
+    const before = await allFiles(directory)
 
     await lib.createFromTemplate(projectPlace(), 'Start', { id: 't1', environment: project })
 
     const text = await readFile(join(project, 'Whiteboards/Start.canvas'), 'utf8')
-    for (const word of ['sessions', 'jobs', 'assignment', 'rules', 'approvals']) expect(text).not.toContain(word)
-    expect(await canvasFiles(project)).toEqual([
-      '.minimap/whiteboards/templates/Retro.canvas',
-      'Whiteboards/Start.canvas',
-      'docs/plan.canvas'
-    ])
+    for (const word of ['sessions', 'jobs', 'assignment', 'rules', 'approvals', 'roles', 'tickets']) {
+      expect(text).not.toContain(word)
+    }
+    const after = await allFiles(directory)
+    expect(after.filter((path) => !before.includes(path))).toEqual(['projekt/Whiteboards/Start.canvas'])
+    expect(before.filter((path) => !after.includes(path))).toEqual([])
     expect(await readFile(indexPath(), 'utf8')).toBe(index)
   })
 })
