@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T17:40:00Z",
+  "updated": "2026-12-25T17:49:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -462,7 +462,7 @@
       "severity": "P1",
       "title": "Autopilot kopiert an der Sperre des Datenordners vorbei",
       "owner": "art-director",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "EIN284-2",
@@ -470,7 +470,7 @@
       "severity": "P1",
       "title": "releases/15: Kriterium und unveränderte Tests widersprechen sich",
       "owner": "art-director",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "EIN284-3",
@@ -478,7 +478,7 @@
       "severity": "P2",
       "title": "releases.publish ohne Stand der Vorschau",
       "owner": "art-director",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "EIN284-4",
@@ -486,7 +486,7 @@
       "severity": "P2",
       "title": "E281 nicht überall nachgetragen",
       "owner": "art-director",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "EIN284-5",
@@ -494,7 +494,7 @@
       "severity": "P2",
       "title": "erweiterungen/96 und 97 in keinem Paket",
       "owner": "art-director",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "KERN33-2",
@@ -558,7 +558,7 @@
       "severity": "P2",
       "title": "Plan nennt zum geschlossenen Terminal den alten Stand",
       "owner": "art-director",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "KERN33-10",
@@ -726,6 +726,46 @@
       "severity": "P1",
       "title": "Titel eines Gesprächs mit tiefem Kopf ändern hält den Hauptprozess an (schon in main)",
       "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "EIN336-1",
+      "package": "einordnung-336",
+      "severity": "P2",
+      "title": "Ende beim Herunterfahren unter Linux braucht einen Aufschub, Ticket nennt ihn nicht",
+      "owner": "art-director",
+      "state": "offen"
+    },
+    {
+      "id": "EIN336-2",
+      "package": "einordnung-336",
+      "severity": "P2",
+      "title": "Als Dienst gestarteter Kern endet anders, als das Ticket sagt",
+      "owner": "art-director",
+      "state": "offen"
+    },
+    {
+      "id": "EIN336-3",
+      "package": "einordnung-336",
+      "severity": "P2",
+      "title": "Folgerung zur SSH-Sitzung ist im Plan nicht gekennzeichnet",
+      "owner": "art-director",
+      "state": "offen"
+    },
+    {
+      "id": "EIN336-4",
+      "package": "einordnung-336",
+      "severity": "P2",
+      "title": "Herunterfahren am Mac fehlt in den Kriterien",
+      "owner": "art-director",
+      "state": "offen"
+    },
+    {
+      "id": "EIN336-5",
+      "package": "einordnung-336",
+      "severity": "P2",
+      "title": "Projekt-Kit liest Akten zu Azure DevOps nicht, niemand ist eingeteilt",
+      "owner": "art-director",
       "state": "offen"
     }
   ],
