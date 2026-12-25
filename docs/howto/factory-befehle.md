@@ -51,7 +51,7 @@ Bei Grün steht am Ende der Push-Befehl. Ausführen darf ihn nur, wer dorthin pu
 ## schnitt
 
 ```sh
-npm run factory -- schnitt <commit> --basis origin/main --laufdateien
+npm run factory -- schnitt <commit> --basis origin/main --laufdateien [--ci <besitzer/name>]
 ```
 
 Vorher `git fetch`. Der Commit muss nicht ausgecheckt sein.
@@ -59,13 +59,43 @@ Vorher `git fetch`. Der Commit muss nicht ausgecheckt sein.
 | Prüfung | Besteht, wenn |
 | --- | --- |
 | main enthalten | die Basis zu `main` gehört und im Commit steckt; sonst nennt der Befehl die Merge-Probe. Lief `main` nach dem Schnitt weiter, nimm als `--basis` den Commit von `main`, den der Schnitt aufnahm: Dann hält nur eine Kollision auf |
-| CI-Lauf | der jüngste Lauf der Prüfungen auf genau diesem Commit sein Tor bestanden hat, in einem der GitHub-Remotes. `Entwurf grün` zählt für den Schnitt; der Text nennt, was der Entwurf nicht fuhr, und dass er keinen Merge freigibt. Ein roter voller Lauf auf demselben Commit geht ihm vor; auch ein abgebrochener, dessen Tor schon fertig war oder dessen Jobs sich nicht lesen lassen; lässt sich ein Lauf davor nicht nachsehen oder läuft er noch, heißt es `nicht geprüft`. Fuhr der Lauf nur die Prüfung der Dokumente, der Schnitt bringt aber Code, heißt er `nicht geprüft` |
+| CI-Lauf | der jüngste Lauf der Prüfungen auf genau diesem Commit sein Tor bestanden hat, in einem der GitHub-Remotes. Antwortet eines nicht, heißt es `nicht geprüft`, außer `--ci` nennt den [Prüfstand](#im-fork). `Entwurf grün` zählt für den Schnitt; der Text nennt, was der Entwurf nicht fuhr, und dass er keinen Merge freigibt. Ein roter voller Lauf auf demselben Commit geht ihm vor; auch ein abgebrochener, dessen Tor schon fertig war oder dessen Jobs sich nicht lesen lassen; lässt sich ein Lauf davor nicht nachsehen oder läuft er noch, heißt es `nicht geprüft`. Fuhr der Lauf nur die Prüfung der Dokumente, der Schnitt bringt aber Code, heißt er `nicht geprüft` |
 | Regeltests | sie in diesem CI-Lauf liefen, oder hier, wenn genau dieser Commit sauber ausgecheckt ist. Der Entwurf und der Lauf hier fahren nur die vier aus `check:push`; dann nennt der Hinweis „Übrige Regeltests“, dass die anderen fehlen |
 | Keine Laufdatei | im Baum nichts unter `.scratch/*/factory/` liegt. Steht eine nur in der Geschichte, kommt ein Hinweis; das entscheidet der Nutzer |
-| Pakete | jedes Paket, das im Commit steckt, „frei“ ist, mit vollem Hash seines letzten Merges. Nennt die Laufdatei keinen Commit davon im Schnitt, sucht der Befehl die Tickets des Pakets in den Commits seit der Basis und an ihrer Stufe. Beginnt ein Betreff mit einem davon, zählt er es dort auf (`kasse/04 und 05 gemergt`, `kasse/04–06`, `kasse/04..06`, `kasse/04/05`, `kasse/{04,05}`), heißt der gemergte Branch so (`pr-12/kasse-05-bon`) oder ist das Ticket gebaut oder geschlossen, besteht das Paket nicht. Nennt ein Commit es nur nebenbei (auch `kasse/04 (Bon) und 05`, `kasse 05`) oder ändert er nur Text, heißt das Paket mit offenem P0 oder P1 `nicht geprüft`, sonst steht es im Hinweis. Commits, die nur Markdown unter `.scratch/` ändern, tragen etwas nach und zählen nicht, außer das Ticket bringt selbst nur Text. Ohne Commit und ohne Ticket heißt es `nicht geprüft`; siehe [Pakete ohne Commit](#pakete-ohne-commit). Tragen zwei Tickets dieselbe Nummer, müssen Paket und Betreff den ganzen Namen nennen, sonst heißt es auch `nicht geprüft` |
-| Offene P0 und P1 | keiner davon zu einem Paket im Schnitt offen ist. Pakete, die nicht darin stecken, nennt ein Hinweis mit ihren offenen Befunden: Nachsehen, ob das stimmt. Ist eine Laufdatei nicht ganz zu lesen, heißt „keine“ `nicht geprüft` |
+| Pakete | jedes Paket, das im Commit steckt, „frei“ ist, mit vollem Hash seines letzten Merges; was sonst genügt, steht unter [Wenn „frei“ nicht für den letzten Merge gilt](#wenn-frei-nicht-für-den-letzten-merge-gilt). Nennt die Laufdatei keinen Commit davon im Schnitt, sucht der Befehl die Tickets des Pakets in den Commits seit der Basis und an ihrer Stufe. Beginnt ein Betreff mit einem davon, zählt er es dort auf (`kasse/04 und 05 gemergt`, `kasse/04–06`, `kasse/04..06`, `kasse/04/05`, `kasse/{04,05}`), heißt der gemergte Branch so (`pr-12/kasse-05-bon`) oder ist das Ticket gebaut oder geschlossen, besteht das Paket nicht. Nennt ein Commit es nur nebenbei (auch `kasse/04 (Bon) und 05`, `kasse 05`) oder ändert er nur Text, heißt das Paket mit offenem P0 oder P1 `nicht geprüft`, sonst steht es im Hinweis. Commits, die nur Markdown unter `.scratch/` ändern, tragen etwas nach und zählen nicht, außer das Ticket bringt selbst nur Text. Ohne Commit und ohne Ticket heißt es `nicht geprüft`; siehe [Pakete ohne Commit](#pakete-ohne-commit). Tragen zwei Tickets dieselbe Nummer, müssen Paket und Betreff den ganzen Namen nennen, sonst heißt es auch `nicht geprüft` |
+| Offene P0 und P1 | keiner davon zu einem Paket im Schnitt offen ist. Pakete, die nicht darin stecken, nennt ein Hinweis mit ihren offenen Befunden: Nachsehen, ob das stimmt. Fehler, die [schon in main](#fehler-die-schon-in-main-stecken) stecken, können ausgenommen sein. Ist eine Laufdatei nicht ganz zu lesen, heißt „keine“ `nicht geprüft` |
 
 Die letzten beiden brauchen `--laufdateien`. Ohne das Wort heißt das Ergebnis `unvollständig`, nie `bestanden`. Die CI liest der Befehl über `gh api`; ohne Zugriff steht dort `nicht geprüft`.
+
+### Wenn „frei“ nicht für den letzten Merge gilt
+
+Jeder dieser Wege nennt einen vollen Commit im Schnitt und deckt nur, was bis dahin am Paket kam. Steht danach noch ein Merge in den Laufdateien oder beginnt ein späterer Betreff mit einem Ticket des Pakets oder nennt seinen Branch, besteht es nicht, und der Text nennt die Commits. „hält“ zu einem Commit im Schnitt geht allen vor.
+
+| Lage | Was genügt |
+| --- | --- |
+| Es ist schon übertragen | `release` mit allen drei „frei“ und `delivered`, beide mit demselben vollen Commit. Ein fehlendes oder gekürztes Urteil des Reviews hält dann nicht mehr auf. `delivered` setzt Release Readiness, sobald das Paket den Pull Request erreicht hat; es heißt nicht, dass es in `main` steckt, und der Befehl prüft diese Aussage nicht nach |
+| Sein letzter Merge (`commit`) ist nicht eingetragen | „frei“ des Reviews; jedes seiner Tickets hat einen Merge, oder es hat keine Tickets. Der Text sagt, dass der Merge fehlt |
+| Nur ein Teil steckt darin, der Rest gehört zu einem späteren Meilenstein | ein eigenes Urteil des Reviews über diesen Teil, `cutReview: { "verdict": "frei", "commit": "…" }`. `review` bleibt dem ganzen Paket. Der Text nennt die Commits, die fehlen; offene P0 und P1 des Pakets halten weiter auf |
+
+### Commits, die ein Ticket nur nennen
+
+Ein Entwurf, eine Einordnung oder ein Abgleich beginnt oft mit einem Ticket, das erst später gebaut wird. Der Befehl nennt dann die Commits. Stimmt es, trägt sie der Merge am Paket ein:
+
+```sh
+npm run leitstand -- paket bon --nur-genannt <commit> --nur-genannt <commit>
+```
+
+`namedOnly` gilt nur für dieses Paket und nur für diese Commits; der Hinweis „Nicht in diesem Commit“ nennt sie. Beginnt der Betreff mit einem Ticket des Pakets oder nennt er seinen Branch und ändert der Commit mehr als Markdown und Tests, zählt er trotzdem: Dann steckt ein Teil des Pakets im Schnitt, und der braucht ein Urteil. Gegen die Stufe im Ticket hilft der Eintrag nicht.
+
+### Fehler, die schon in main stecken
+
+Ein P0 oder P1 hält auf, auch wenn der Umbau ihn nicht verursacht hat. Will das Vorhaben solche Fehler getrennt beheben, entscheidet das der Nutzer; dann gilt es für den ganzen Lauf:
+
+```sh
+npm run leitstand -- vorhaben --schon-in-main Hinweis
+```
+
+Das Review setzt dazu am Befund `"inMain": "kasse/09"`, das Ticket, das ihn behebt. Es muss offen sein und im Schnitt oder auf einem Branch stehen, den `lauf.json` als `stand` oder für einen Fachbereich nennt. Nennen mehrere Dateien den Befund offen mit Schwere, müssen alle dasselbe Ticket nennen. Dann steht er namentlich im Hinweis „Schon in main“. Ohne die Einstellung (`inMainFindings`, Vorgabe „hält auf“), ohne das Feld oder ohne das Ticket hält er auf; was nur im Titel steht, zählt nie. Was der Umbau verursacht oder verschlimmert, bekommt das Feld nicht.
 
 ### Pakete ohne Commit
 
@@ -111,5 +141,7 @@ Arbeitet das Vorhaben in einem Fork, ist `origin/main` dessen `main` und läuft 
 ```sh
 git remote add -t main ziel <Adresse des Ziel-Repositorys>
 git fetch --all
-npm run factory -- schnitt <commit> --basis ziel/main --laufdateien
+npm run factory -- schnitt <commit> --basis ziel/main --laufdateien --ci <besitzer/fork>
 ```
+
+Der Befehl fragt sonst jedes GitHub-Repository der Remotes nach Läufen und urteilt nicht, solange eines nicht antwortet: Der jüngste Lauf könnte dort liegen. Laufen die Prüfungen nur im Fork oder darf `gh` das Ziel nicht lesen, sagt `--ci`, wo sie laufen. Dann zählt allein dieses Repository, und der Hinweis „Prüfstand“ nennt die anderen. Es muss eines der Remotes sein.

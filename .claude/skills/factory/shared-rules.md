@@ -14,8 +14,8 @@ For every session. Read at the start, at each milestone and after a compaction, 
 - One writer per branch and file. Only merge writes to `stand`, only release readiness to the pull request's branch.
 - `pr-<n>/stand` carries the milestone that is next to be released, `pr-<n>/stand-m<k>` the one after it while a cut is open.
 - **`$SAMMEL`** in a prompt is the one your work goes to: `pr-<n>/stand`; during a cut `pr-<n>/stand-m<k>` for all but fixes that hold the cut. Base and checks follow it.
-- A verdict holds the **cut**, never the merge of a ticket. Every fix waits for „mergebar“, unless your prompt carries the user's easing for P2 and plain documents.
-- Nothing under `.scratch/*/factory/` ever enters `stand` or a pull request.
+- A verdict holds the **cut**, never the merge of a ticket. Every fix waits for „mergebar“, unless your prompt has the user's easing for P2 and plain documents.
+- Nothing under `.scratch/*/factory/` enters `stand` or a pull request.
 
 ## The cut
 
@@ -24,13 +24,13 @@ For every session. Read at the start, at each milestone and after a compaction, 
 3. All packages „frei“: merge brings in `<main>`.
 4. Review judges what that merge changed: „mergebar“ or a finding.
 5. Meanwhile merge pushes the test bench, after `check:push`.
-6. CI green and step 4 „mergebar“: merge runs `npm run factory -- schnitt <commit> --basis <main> --laufdateien`. Several undertakings: `--lauf` (`docs/howto/factory-befehle.md`). „BESTANDEN“: merge writes `cut` with the full commit into its run file. Only now is it a cut, and the only one. If `<main>` moves on, only a collision reopens it.
+6. CI green and step 4 „mergebar“: merge runs `npm run factory -- schnitt <commit> --basis <main> --laufdateien`. Several undertakings: `--lauf`; bench in the fork: `--ci` (`docs/howto/factory-befehle.md`). „BESTANDEN“: merge writes `cut` with the full commit into its run file. Only now is it a cut, the only one. If `<main>` moves on, only a collision reopens it.
 7. Release readiness gives its three releases for this commit, after a rejection only for the difference.
 8. Release readiness pushes the pull request's branch; merge moves `stand` forward to `stand-m<k>`.
 
 ## Begun work
 
-At most `maxUnreviewed` packages (in `lauf.json`) per build session are begun and not yet „frei“, those that review holds included. At the limit build begins nothing new and finishes the oldest: evidence, conflicts, findings assigned to it. The same holds when more P0 and P1 are open than improvement has places, or more tickets wait for the user's acceptance than agreed.
+At most `maxUnreviewed` packages per build session are begun and not yet „frei“, those that review holds included. At the limit build begins nothing new and finishes the oldest: evidence, conflicts, findings assigned to it. The same holds when more P0 and P1 are open than improvement has places, or more tickets wait for the user's acceptance than agreed.
 
 ## What the board shows
 
