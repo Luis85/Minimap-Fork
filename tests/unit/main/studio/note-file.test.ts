@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { noteText, patchNoteText, readNoteText } from '@src/main/studio/note-file'
 import type { Note } from '@src/shared/studio/note'
+import { costlyValues, expectQuick } from '@tests/unit/shared/costly-yaml.testutil'
 
 const fixtures = join(__dirname, '../../../../fixtures/design-studio')
 const fixture = (path: string): string => readFileSync(join(fixtures, path), 'utf8')
@@ -184,4 +185,22 @@ describe('Text einer Rückmeldung (Spike 07 §1, §2)', () => {
       reason: 'invalid-fields'
     })
   })
+
+  // Das ganze Dokument neu zu schreiben dauerte bei 61.330 Zeichen 9,6 Sekunden.
+  it.each(costlyValues(120_000))(
+    'ändert neben Fremdem, ohne es neu zu schreiben (KIT-23): %s',
+    async (_, value) => {
+      const source = noteText(fresh)!.replace('\nreview: open', () => `\nx: ${value}\nreview: open`)
+      const wanted = source.replace('review: open', 'review: resolved').replace('revision: 1', 'revision: 2')
+      // Nicht den ganzen Text vergleichen: Die Meldung wäre lang.
+      await expectQuick(
+        () => expect(readNoteText(source)).toHaveProperty('kind', 'ok'),
+        () => {
+          const patched = patchNoteText(source, { review: 'resolved' })
+          expect('text' in patched && patched.text === wanted).toBe(true)
+        }
+      )
+    },
+    120_000
+  )
 })
