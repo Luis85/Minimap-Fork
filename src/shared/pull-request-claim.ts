@@ -25,8 +25,11 @@ export const pullClaimSchema = v.object({
 })
 export type PullClaim = v.InferOutput<typeof pullClaimSchema>
 
+/** `owner/name`; GitHub erlaubt 39 und 100 Zeichen. */
+const repositoryName = v.pipe(v.string(), v.maxLength(200), v.regex(/^[\w.-]+\/[\w.-]+$/))
+
 /** Ein Pull Request auf GitHub; das Repository muss das der Umgebung sein. */
-export const claimTarget = v.object({ repository: v.string(), number: pullNumber })
+export const claimTarget = v.object({ repository: repositoryName, number: pullNumber })
 export type ClaimTarget = v.InferOutput<typeof claimTarget>
 
 /** Gibt genau den gezeigten Anspruch frei. */

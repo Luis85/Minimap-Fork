@@ -14,7 +14,7 @@ import { interceptorIdSchema } from '../workflows/intercept'
 import { stackViewSchema } from '../workflows/autopilots/stack-view'
 
 /** Ein Anbieter, der jetzt eine Session starten kann; `unattended`, wenn auch ohne Menschen (workflows/77). */
-const startableAgent = v.strictObject({ ...providerTarget.entries, unattended: v.optional(v.literal(true)) })
+const startableAgent = v.object({ ...providerTarget.entries, unattended: v.optional(v.literal(true)) })
 export type StartableAgent = v.InferOutput<typeof startableAgent>
 
 const key = v.pipe(name, v.nonEmpty())

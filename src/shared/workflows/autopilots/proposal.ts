@@ -15,13 +15,13 @@ const eventTrigger = v.pipe(
 ) as v.GenericSchema<unknown, EventTrigger>
 
 /** Ein Vorschlag im Fenster; `proposer` ist der Name, unter dem Minimap den Agenten kennt. */
-export const proposalSchema = v.strictObject({
+export const proposalSchema = v.object({
   proposer: text,
   id: text,
   /** Steigt mit jeder Änderung des Agenten: Verworfen wird nur, was der Mensch sah. */
   revision: v.pipe(v.number(), v.safeInteger(), v.minValue(1)),
   name: text,
-  source: v.strictObject({ kind: v.picklist(['template', 'workflow']), id: text }),
+  source: v.object({ kind: v.picklist(['template', 'workflow']), id: text }),
   trigger: eventTrigger,
   parallel: parallelRuns,
   startsPerDay: v.optional(dailyStarts),
