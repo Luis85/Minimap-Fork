@@ -177,3 +177,20 @@ it('braucht dich nach einem Turn am Limit, bis du weitermachst oder das Konto an
   expect(shown()?.status).toBe('free')
   expect(changed).toHaveBeenCalledOnce()
 })
+
+// remote-control/46: Ohne Ort ließe sich die Zeile nicht öffnen und bliebe für immer stehen.
+it('nennt nach einem Lauf mit unklarem Ausgang keinen Status, aber den Ort', () => {
+  const row = entry(['Antwort'])
+  const { sessionId } = row.conversation.snapshot
+  const config = { model: 'm', effort: null, profile: 'read-only' as const, cwd: root }
+  const lastRun = { runId: 'eins', config, result: { kind: 'unknown' } }
+  row.conversation = parse(conversation, {
+    ...row.conversation,
+    snapshot: { ...row.conversation.snapshot, phase: 'ended', lastRun }
+  })
+  const overview = nativeOverview(
+    () => ({ value: [row] }),
+    () => ({ value: true })
+  )
+  expect(overview.list(root).sessions[0]).toMatchObject({ id: sessionId, status: undefined, location: 'nowhere' })
+})
