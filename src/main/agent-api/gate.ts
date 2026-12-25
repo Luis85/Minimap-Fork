@@ -210,6 +210,10 @@ function denied(
   return 'reason' in verdict ? verdict.reason : undefined
 }
 
+/** Bricht ab, wenn das Token des Aufrufers endet; ein Fenster und ein dauerhaftes Token haben kein solches Ende. */
+const endOf = (caller: RecognizedCaller | Owner): AbortSignal | undefined =>
+  caller.kind === 'owner' ? undefined : caller.hold?.ended
+
 export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<C>) {
   // Je Kennung der Handler ihrer Operation (`OperationHandlers`); hier zählt nur die Kennung.
   const kernel = parts.handlers as Readonly<Record<string, AnyOperationHandler | undefined>>
@@ -321,7 +325,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     const operation = findOperation(operations, call.operation)
     if (!operation || !ofKind(operation)) return { reason: 'unknown-operation' }
     if ('reason' in call.caller) return { reason: call.caller.reason }
-    const ended = call.caller.kind === 'owner' ? undefined : call.caller.hold?.ended
+    const ended = endOf(call.caller)
     const asked = call.signal ?? new AbortController().signal
     const signal = ended ? AbortSignal.any([asked, ended]) : asked
     try {

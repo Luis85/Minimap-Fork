@@ -1,7 +1,8 @@
 /**
  * Das Fenster ruft Operationen durch das Tor (agenten-zugriff/43): `view.show` als Anfrage aus einem Fenster und über
  * die Gesichter für Agenten, mit einem Handler; wer kein Fenster einer Umgebung ist, bekommt einen Grund. Echt sind
- * Router, Tor, Register der Zugriffe, Handler und die Ansicht je Fenster (`createViews`).
+ * Router, Tor, Register der Zugriffe, Handler und die Ansicht je Fenster (`createViews`). Beim Zusammenbau, weil der
+ * Vergleich die CLI und die MCP-Server braucht; die Ströme prüft `../ipc/routes/operation-streams.test.ts`.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { agentApiHandlers, createAccessRegister, createAgentApiGate, createSessionTokens } from '@src/main/agent-api'
@@ -22,7 +23,7 @@ import { fakeViewWindows, noShow } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 import { agentId, U } from '@tests/support/agent-api-example'
 import { routeHarness } from '@tests/support/route-harness'
-import { FACES, facesOver } from '../../app/faces.testutil'
+import { FACES, facesOver } from './faces.testutil'
 
 const V = absolutePath('/v')
 const ending: (() => unknown)[] = []

@@ -5,7 +5,7 @@ import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { routeHarness } from '@tests/support/route-harness'
 import { fakePage } from '@tests/fakes/connection'
 
-/** Das Tor der Agenten-API; was es antwortet, prüft agent-operations.test.ts. */
+/** Das Tor der Agenten-API; was es antwortet, prüft ../../app/window-operations.test.ts. */
 const operations = {
   gate: { answer: vi.fn(), subscribe: vi.fn() },
   registry: { environmentOf: () => null },
