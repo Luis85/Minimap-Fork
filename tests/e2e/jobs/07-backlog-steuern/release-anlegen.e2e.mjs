@@ -69,11 +69,12 @@ nordlicht(({ openProject }) => {
         await expect(byRole('button', 'Speichern …', backlog())).not.toBeAttached()
       })
 
+      const page = () => byRole('region', '0.1.0 Anfang')
       const publish = () => byRole('dialog', '0.1.0 veröffentlichen')
 
       await test.step('„Veröffentlichen …“ auf der Seite nennt die zwei offenen Tickets und das Datum', async () => {
         await byRole('button', '0.1.0', lane()).click()
-        await byRole('button', 'Veröffentlichen …', backlog()).click()
+        await byRole('button', 'Veröffentlichen …', page()).click()
         await expect(publish()).toContainText('2 nicht erledigt')
         await expect(find('input[type="date"]', publish())).toHaveValue(/^\d{4}-\d{2}-\d{2}$/)
       })
@@ -88,8 +89,8 @@ nordlicht(({ openProject }) => {
         await find('button*=Veröffentlichen', publish()).click()
         await expect(publish()).not.toBeAttached()
         await expect.poll(releaseText).toMatch(/status: "released"[\s\S]*shipped:\s+- "alpha\/01"/)
-        await expect(backlog()).toContainText('1 von 1 Ticket erledigt')
-        await expect(byRole('button', 'Veröffentlichen …', backlog())).not.toBeAttached()
+        await expect(page()).toContainText('1 von 1 Ticket erledigt')
+        await expect(byRole('button', 'Veröffentlichen …', page())).not.toBeAttached()
       })
     })
   })
