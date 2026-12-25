@@ -28,7 +28,8 @@ export function boardParts(
       throw new Error('Dieses Board hat keinen Fensterbereich.')
     },
     log: { error: () => {} },
-    worktreesOf: () => worktrees ?? []
+    worktreesOf: () => worktrees ?? [],
+    worktreesKnown: () => worktrees !== undefined
   })
   board.watch.refreshWorkflow = () => {}
   const registry = {

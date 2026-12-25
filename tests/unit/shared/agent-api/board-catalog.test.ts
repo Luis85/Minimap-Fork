@@ -57,6 +57,8 @@ it('die Beschreibungen nennen, was ein Aufruf auslösen kann und wo die Grenze l
   for (const id of ['board.create-ticket', 'board.move-ticket'])
     expect(descriptionOf(id)).toContain('this can start an agent run')
   expect(descriptionOf('board.show')).toContain('worktree')
+  // Alle drei sagen, was ohne Fenster gilt, und nennen das Feld (BOARD67-10).
+  for (const { id, description } of operations) expect(description, id).toContain('"worktreesKnown"')
 })
 
 it('board.move-ticket nennt wontfix nur beim Status als ticket-closed: Eine Spalte nimmt es an (BOARD67-8)', () => {

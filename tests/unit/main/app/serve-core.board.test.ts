@@ -62,7 +62,7 @@ const NEW = ['--feature', 'terminal', '--title', 'Neu', '--type', 'task', '--des
 it('liest, legt an, setzt den Status, verschiebt und liest das Ergebnis, ohne ein Fenster', async () => {
   const folder = project()
   const ask = await served(folder)
-  expect((await ask(folder, 'board', 'show')).result).toMatchObject({ tickets: { length: 4 } })
+  expect((await ask(folder, 'board', 'show')).result).toMatchObject({ tickets: { length: 4 }, worktreesKnown: false })
   const made = await ask(folder, 'board', 'create-ticket', ...NEW)
   const ticket = '.scratch/terminal/issues/13-neu.md'
   expect(made).toMatchObject({ ok: true, result: { ticket, feature: 'terminal', number: '13' } })

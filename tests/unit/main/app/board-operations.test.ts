@@ -7,11 +7,14 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
+import { createReviewBoard } from '@src/main/app/wire-reviews'
 import { workflow } from '@src/shared/contract/workflow'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import type { ViewWithChanges } from '@src/shared/workflow/worktree-tickets'
+import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { memoryFiles } from '@tests/fakes/memory-files'
+import { workflowStores } from '@tests/fakes/workflow-profile'
 import { boardGate } from '@tests/support/board-gate'
 
 const READY = '.scratch/terminal/issues/04-grundlage.md'
@@ -242,4 +245,34 @@ it('ein abgelehntes Ticket wechselt die Spalte wie beim Ziehen und bleibt wontfi
     value: { status: 'wontfix', column: 'build' }
   })
   expect(await move(READY, { status: 'needs-info' })).toEqual({ reason: 'ticket-closed' })
+})
+
+describe('ohne Fenster kennt das Board keine Worktrees (BOARD67-10)', () => {
+  const NEW = { feature: 'terminal', title: 'Neu', type: 'task', description: 'Etwas.' }
+
+  it.each([
+    ['kein Fenster hat gemeldet', undefined, false],
+    ['ein Fenster hat gemeldet, dass es keine gibt', [], true],
+    ['ein Fenster hat einen gemeldet', ['worktree'], true]
+  ])('%s: Alle drei Antworten sagen es, keine lehnt deswegen ab', async (_name, folders, worktreesKnown) => {
+    const worktrees = folders?.map((name) => worktreeAt(join(temp, name)))
+    const gate = boardGate(environment, { files: environmentFiles, ...(worktrees && { worktrees }) })
+    expect(await gate.ask('board.show')).toMatchObject({ ok: true, value: { worktreesKnown } })
+    expect(await gate.ask('board.create-ticket', NEW)).toMatchObject({ ok: true, value: { worktreesKnown } })
+    expect(await gate.move(READY, { column: 'build' })).toMatchObject({ ok: true, value: { worktreesKnown } })
+  })
+})
+
+it('der Zusammenbau fragt Git, ob ein Fenster die Worktrees gemeldet hat (BOARD67-10)', () => {
+  const worktrees = { viewsOf: () => [], hasViews: (path: string) => path === '/offen' }
+  const board = createReviewBoard(
+    { files: environmentFiles, watcher: fakeFileWatcher() },
+    {
+      ...workflowStores(),
+      scopeOf: () => expect.fail(),
+      log: { error: () => {}, warn: () => {}, info: () => {}, debug: () => {} }
+    },
+    () => ({ worktrees, workflow: { head: () => expect.fail() } })
+  )
+  expect(['/offen', '/zu'].map((path) => board.state.worktreesKnown?.(path))).toEqual([true, false])
 })

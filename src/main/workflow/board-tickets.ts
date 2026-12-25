@@ -56,7 +56,8 @@ export function createBoardTickets(parts: BoardTicketsParts): BoardTickets {
     async read(environment) {
       const folder = known(environment)
       const config = await workflowConfigOf(parts, folder)
-      return { config, snapshot: await board.read(folder, config.root) }
+      const snapshot = await board.read(folder, config.root)
+      return { config, snapshot, worktreesKnown: board.state.worktreesKnown?.(folder) ?? false }
     },
     config: (environment) => workflowConfigOf(parts, known(environment)),
     async create(environment, input) {

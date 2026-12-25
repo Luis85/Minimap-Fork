@@ -85,7 +85,7 @@ export function boardHandlers({ board }: BoardHandlerParts) {
   const show: OperationHandler<typeof boardShow> = {
     scope: callerScope,
     async run({ caller, input: { feature } }) {
-      const { config, snapshot } = await board.read(caller.environment)
+      const { config, snapshot, worktreesKnown } = await board.read(caller.environment)
       if (snapshot.problem) return { reason: 'board-unavailable' }
       const wanted = (id: string) => feature === undefined || id === feature
       const found = snapshot.features.filter(({ id }) => wanted(id))
@@ -118,7 +118,8 @@ export function boardHandlers({ board }: BoardHandlerParts) {
         truncated: {
           features: snapshot.truncated?.features ?? false,
           ticketsOf: (snapshot.truncated?.ticketsOf ?? []).filter(wanted)
-        }
+        },
+        worktreesKnown
       }
       // Die Gesichter wiesen sie genauso ab; hier kommt dazu, womit der Aufrufer weiterkommt.
       if (feature === undefined && agentApiReply({ ok: true, value }).isError)
@@ -130,7 +131,7 @@ export function boardHandlers({ board }: BoardHandlerParts) {
     scope: callerScope,
     async run({ caller: { environment }, input }) {
       // Nur in ein Feature des Boards: In einem anderen Ordner (etwa dem der Ideen) sähe das Ticket niemand.
-      const { snapshot } = await board.read(environment)
+      const { snapshot, worktreesKnown } = await board.read(environment)
       if (snapshot.problem) return { reason: 'board-unavailable' }
       if (!snapshot.features.some(({ id }) => id === input.feature)) return { reason: 'not-found' }
       const made = await board.create(environment, input)
@@ -139,25 +140,26 @@ export function boardHandlers({ board }: BoardHandlerParts) {
       const after = await read()
       const ticket = after.snapshot.tickets.find(({ path }) => path === made.path)
       const number = ticketLocation(made.path)?.number ?? ''
-      return {
-        ok: true,
-        value: { ticket: made.path, feature: input.feature, number, ...(ticket && { revision: ticket.hash }) }
-      }
+      const value = { ticket: made.path, feature: input.feature, number, worktreesKnown }
+      return { ok: true, value: { ...value, ...(ticket && { revision: ticket.hash }) } }
     }
   }
   /**
-   * Steht die Datei auf dem Board, genau so geschrieben? Was `board.show` nicht nennt (ein Ordner, der kein Feature ist,
+   * Der Stand, wenn die Datei auf dem Board steht, genau so geschrieben. Was `board.show` nicht nennt (ein Ordner, der kein Feature ist,
    * ein Ticket über der Grenze, eine andere Schreibweise auf einem Dateisystem ohne Groß und klein), gibt es hier nicht.
    */
-  async function onBoard(environment: AbsolutePath, path: string): Promise<boolean> {
-    const { tickets, unreadable } = (await board.read(environment)).snapshot
-    return tickets.some((one) => one.path === path) || unreadable.includes(path)
+  async function boardWith(environment: AbsolutePath, path: string) {
+    const reading = await board.read(environment)
+    const { tickets, unreadable } = reading.snapshot
+    return tickets.some((one) => one.path === path) || unreadable.includes(path) ? reading : undefined
   }
   const move: OperationHandler<typeof boardMoveTicket> = {
     scope: callerScope,
     async run({ caller: { environment }, input: { ticket: named, revision, column, status } }) {
       const path = relativePath(named)
-      if (path === undefined || !(await onBoard(environment, path))) return { reason: 'not-found' }
+      const before = path === undefined ? undefined : await boardWith(environment, path)
+      if (path === undefined || !before) return { reason: 'not-found' }
+      const { worktreesKnown } = before
       const change =
         status === undefined ? { kind: 'stage' as const, stage: column ?? '' } : { kind: 'status' as const, status }
       let declined = false
@@ -171,7 +173,8 @@ export function boardHandlers({ board }: BoardHandlerParts) {
       if (result.kind === 'saved') {
         const { ticket } = result
         const at = columnOf(ticket, config)
-        return { ok: true, value: { ticket: ticket.path, status: ticket.status, column: at, revision: ticket.hash } }
+        const value = { ticket: ticket.path, status: ticket.status, column: at, revision: ticket.hash, worktreesKnown }
+        return { ok: true, value }
       }
       const reason = moveRefusalOf(result)
       if (reason !== 'column') return { reason }

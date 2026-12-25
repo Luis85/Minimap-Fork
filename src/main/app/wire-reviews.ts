@@ -79,7 +79,7 @@ export function createReviewBoard(
     log
   }: Pick<Parts, 'reviewProfile' | 'boardConfig' | 'log'> & { scopeOf: ScopeOf },
   /** Der Port `Git` entsteht nach dem Board; es fragt Worktrees und HEAD erst beim Lesen (architecture/134). */
-  git: () => { worktrees: Pick<GitWorktrees, 'viewsOf'>; workflow: Pick<GitWorkflow, 'head'> }
+  git: () => { worktrees: Pick<GitWorktrees, 'viewsOf' | 'hasViews'>; workflow: Pick<GitWorkflow, 'head'> }
 ): Board {
   return createBoard({
     reviewProfile,
@@ -89,6 +89,7 @@ export function createReviewBoard(
     scopeOf,
     log,
     worktreesOf: (path) => git().worktrees.viewsOf(path),
+    worktreesKnown: (path) => git().worktrees.hasViews(path),
     assignments: createAssignments(files, reviewProfile, { head: (repo) => git().workflow.head(repo) })
   })
 }

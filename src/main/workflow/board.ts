@@ -34,6 +34,8 @@ export interface BoardState {
    * Worktree gilt, schreibt die App dorthin. Ohne gilt nur der Hauptordner.
    */
   worktreesOf?: ((environmentPath: string) => readonly BoardWorktree[]) | undefined
+  /** Hat ein Fenster die Worktrees der Umgebung gemeldet, auch keine? Sonst zählt nur der Hauptordner. */
+  worktreesKnown?: ((environmentPath: string) => boolean) | undefined
 }
 
 /**
@@ -79,6 +81,8 @@ interface BoardParts {
    * Tickets eines Features (worktree-management/12). Erst beim Lesen gefragt; ohne liest das Board nur den Hauptordner.
    */
   worktreesOf?: ((environmentPath: string) => readonly ViewWithChanges[]) | undefined
+  /** Ob `worktreesOf` für die Umgebung etwas weiß (`BoardState.worktreesKnown`). */
+  worktreesKnown?: BoardState['worktreesKnown']
 }
 
 export function createBoard({
@@ -89,7 +93,8 @@ export function createBoard({
   watcher,
   scopeOf,
   log,
-  worktreesOf
+  worktreesOf,
+  worktreesKnown
 }: BoardParts) {
   const active = (environmentPath: string) => boardWorktrees(worktreesOf?.(environmentPath) ?? [])
   const state: BoardState = {
@@ -97,7 +102,8 @@ export function createBoard({
     assignments,
     readWorkflow: createWorkflowReader(),
     serially: createSerially(),
-    worktreesOf: active
+    worktreesOf: active,
+    worktreesKnown
   }
   return {
     state,

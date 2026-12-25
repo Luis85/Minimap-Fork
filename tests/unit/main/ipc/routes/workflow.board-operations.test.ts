@@ -140,7 +140,13 @@ describe('board.create-ticket', () => {
     expect(byWindow).toEqual({ kind: 'created', path })
     expect(await operation.ask('board.create-ticket', NEW)).toEqual({
       ok: true,
-      value: { ticket: path, feature: 'terminal', number: '13', revision: await window.revisionOf(path) }
+      value: {
+        ticket: path,
+        feature: 'terminal',
+        number: '13',
+        revision: await window.revisionOf(path),
+        worktreesKnown: false
+      }
     })
     expect((await readFile(join(a, path))).equals(await readFile(join(b, path)))).toBe(true)
   })
@@ -190,7 +196,13 @@ describe('board.move-ticket', () => {
       await window.route.call(workflow.update, { path, hash, change }, window.page)
       expect(await operation.move(path, to)).toEqual({
         ok: true,
-        value: { ticket: path, status: at[0], column: at[1], revision: await window.revisionOf(path) }
+        value: {
+          ticket: path,
+          status: at[0],
+          column: at[1],
+          revision: await window.revisionOf(path),
+          worktreesKnown: false
+        }
       })
       expect(await text(a, path)).toBe(await text(b, path))
     }

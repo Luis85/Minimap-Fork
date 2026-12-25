@@ -35,6 +35,9 @@ const revision = v.pipe(v.string(), v.nonEmpty(), v.maxLength(128))
 /** Der Status, den ein Aufrufer setzen darf; `wontfix` entscheidet der Mensch. */
 const status = v.picklist(manualStatuses.filter((one) => one !== 'wontfix'))
 
+/** Ein Feld für alle drei: Ohne Fenster gibt es für das Board nur den Hauptordner. */
+const worktreesKnown = v.boolean()
+
 const MAY_START_RUNS =
   ' If the human has switched on an autopilot or a trigger for the board, this can start an agent run.'
 
@@ -72,7 +75,8 @@ export const boardShow = defineOperation({
     ),
     unreadable: v.array(v.string()),
     /** Was über den Grenzen des Boards liegt und darum fehlt. */
-    truncated: v.strictObject({ features: v.boolean(), ticketsOf: v.array(v.string()) })
+    truncated: v.strictObject({ features: v.boolean(), ticketsOf: v.array(v.string()) }),
+    worktreesKnown
   }),
   reasons: {
     'not-found': BOARD_REASONS['not-found'],
@@ -84,8 +88,8 @@ export const boardShow = defineOperation({
     'and the "revision" that board.move-ticket needs; read the file itself for its text. With "feature" (its id) only ' +
     'that feature. "unreadable" lists files that could not be read. "truncated" says what the board leaves out: ' +
     '"features" is true above 500 features, "ticketsOf" names the features with more than 2000 tickets. ' +
-    'Tickets changed in a Git worktree show that ' +
-    'version only while a Minimap window has your environment open, otherwise the main folder counts. ' +
+    'Tickets changed in a Git worktree show that version only while "worktreesKnown" is true; it is false until a ' +
+    'Minimap window on your environment has reported them, and then only the main folder counts. ' +
     'not-found: no such feature. board-unavailable: the folder of the tickets is missing or unreadable. ' +
     'reply-too-large: the board does not fit in one reply; ask for one feature.',
   example: { feature: 'checkout' }
@@ -104,7 +108,8 @@ export const boardCreateTicket = defineOperation({
     feature: v.string(),
     number: v.string(),
     /** Fehlt, wenn sich das neue Ticket danach nicht lesen ließ. */
-    revision: v.optional(v.string())
+    revision: v.optional(v.string()),
+    worktreesKnown
   }),
   reasons: {
     'not-found': BOARD_REASONS['not-found'],
@@ -118,6 +123,8 @@ export const boardCreateTicket = defineOperation({
     'the file for more. The ticket starts as needs-triage; give it ' +
     'another status with board.move-ticket. Calling it again creates another ticket.' +
     MAY_START_RUNS +
+    ' If "worktreesKnown" in the reply is false, no Minimap window has reported the Git worktrees of your environment: ' +
+    'a number used only in one of them was not seen and may now exist twice.' +
     ' not-found: no such feature in the main folder; one that exists only in a Git worktree does not count. ' +
     'board-unavailable: the folder of the tickets is missing or unreadable. ' +
     'feature-sunset: the feature takes no new work. write-failed: the file could not be written.',
@@ -139,7 +146,13 @@ export const boardMoveTicket = defineOperation({
   ),
   // Dass es genau eins von beiden sein muss, trägt das abgeleitete Schema nicht.
   publishedInput: (derived) => ({ ...derived, oneOf: [{ required: ['column'] }, { required: ['status'] }] }),
-  output: v.strictObject({ ticket: v.string(), status: v.string(), column: v.string(), revision: v.string() }),
+  output: v.strictObject({
+    ticket: v.string(),
+    status: v.string(),
+    column: v.string(),
+    revision: v.string(),
+    worktreesKnown
+  }),
   reasons: {
     ...COMMON_REASONS,
     'column-refused': BOARD_REASONS['column-refused'],
@@ -155,6 +168,8 @@ export const boardMoveTicket = defineOperation({
     'Closing, archiving and wontfix, also undoing them, are up to the human.' +
     MAY_START_RUNS +
     ' ready-for-agent says that an agent may build the ticket. ' +
+    'If "worktreesKnown" in the reply is false, no Minimap window has reported the Git worktrees of your environment: ' +
+    'the change went to the main folder, and a window that shows the version of a worktree will not show it. ' +
     'not-found: no such ticket. revision-changed: someone changed the file; read the board again and decide anew. ' +
     'column-refused: no such column, or the one of closed tickets. ticket-closed: closed or archived; ' +
     'for a new status also wontfix, which can still change its column. ' +

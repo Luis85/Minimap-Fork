@@ -18,6 +18,8 @@ import type {
 interface BoardReading {
   config: WorkflowConfig
   snapshot: WorkflowSnapshot
+  /** Kannte das Board die Worktrees der Umgebung? Ohne Fenster nicht, dann ist `snapshot` der Hauptordner allein. */
+  worktreesKnown: boolean
 }
 
 export interface BoardTickets {
