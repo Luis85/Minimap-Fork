@@ -34,10 +34,9 @@ Während der Arbeit legt der Agent Skills an, um Aufgaben zu automatisieren. Ver
 
 ## Offen
 
-- Schreibregeln und Freigaben als ADR: [02](issues/02-schreibregeln-und-freigaben.md)
 - Erkennbare Mängel aus Session-Daten: [03](issues/03-maengel-aus-sessions-erkennen.md), [Zwischenstand](research/maengel/session-daten.md) für Claude Code
 
-Geklärt: Abgleich zwischen den Ordnern (D6 bis D9), [01](issues/01-abgleich-zwischen-agenten.md).
+Geklärt: Abgleich zwischen den Ordnern (D6 bis D9), [01](issues/01-abgleich-zwischen-agenten.md); Schreibregeln und Freigaben in [ADR 0056](../../docs/adr/0056-projekt-skills-bearbeiten.md), [02](issues/02-schreibregeln-und-freigaben.md).
 
 ## Berührungspunkte
 

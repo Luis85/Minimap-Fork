@@ -74,14 +74,14 @@ github:
 ## Tickets
 
 - `.scratch/skills/issues/01-abgleich-zwischen-agenten.md` · Fragen geklärt (D6 bis D9)
-- `.scratch/skills/issues/02-schreibregeln-und-freigaben.md` · offen
-- `.scratch/skills/issues/03-maengel-aus-sessions-erkennen.md` · offen
+- `.scratch/skills/issues/02-schreibregeln-und-freigaben.md` · Fragen geklärt (ADR 0056)
+- `.scratch/skills/issues/03-maengel-aus-sessions-erkennen.md` · Claude Code untersucht, andere Anbieter offen
 
 ## Von Hand prüfen
 
 ## Offen
 
-1. Unter welchen Regeln ändert Minimap Projekt-Skills, die es nicht selbst erzeugt hat? ADR 0035 erlaubt das bisher nicht, D2 braucht dafür eine neue ADR.
+1. Schnitt der Umsetzung in Tickets
 2. Welche Zahlen lassen sich für Codex, Gemini und Ollama zeigen? (Recherche)
 
 ## Änderungen
@@ -91,6 +91,7 @@ github:
 
 - Epic `agentic-development`
 - Feature `.scratch/skills`
+- ADR 0056: Minimap bearbeitet Projekt-Skills auf Klick, zeigt alles, was ohne Rückfrage läuft, und warnt vor dem Löschen ungesicherter Änderungen
 - Idee `.minimap/ideas/pr-idea-skill-editor-5a29ad0.md`
 - **D1 Testen in zwei Stufen:** Echte Sessions zeigen, was hakt. Später wird aus einem solchen Fall eine feste Testaufgabe. Grund: Skills werden aus der laufenden Arbeit heraus verbessert. Folge: Die erste Version enthält nur die Auswertung echter Sessions, keine Testaufgaben.
 - **D2 Projekt-Skills bearbeiten, persönliche nur anzeigen:** Die Übersicht zeigt beide. Bearbeiten lassen sich nur Skills unter `.claude/skills/` und `.agents/skills/` im Projekt. Grund: Man sieht alles, was der Agent kennt, und jede Änderung bleibt über Git nachvollziehbar. Folge: Minimap schreibt nichts in den Benutzerordner.
