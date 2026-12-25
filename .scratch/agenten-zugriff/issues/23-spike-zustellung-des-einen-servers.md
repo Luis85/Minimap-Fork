@@ -43,17 +43,17 @@ Plan: [ADR 0047](../../../docs/adr/0047-ein-server-minimap-fuer-agenten-api-und-
   - **Widersprüche zur ADR 0047:** Codex übernimmt eine geänderte `tools/list` auch beim nächsten Turn nicht (Entscheidung 4). Codex mischt gleichnamige Einträge Schlüssel für Schlüssel; ein `minimap` mit `url` in `.codex/config.toml` eines vertrauten Ordners, wie Ticket 12 ihn plant, verhindert den Start (Entscheidung 8).
   - **Grenzen:** Codex lief gegen ein Ersatzmodell, ohne Anmeldung; der echte Server von Minimap lief nicht mit; macOS und Linux nicht gemessen.
 - 2026-12-24 (Orchestrator): Kriterium 3 nachgeholt (B2 im Ergebnis): Die Datei kommt an, auch nach dem Wecken; die Umgebung des Aufrufs nicht. Offene Entscheidungen beantwortet, siehe Nachtrag in ADR 0047.
-- 2026-12-25 (Messung, letztes Kriterium; offen: vom Nutzer zu lesen und zu bestätigen): Einzelheiten unter [Was ohne `--safe-mode` wirkt](../research/ein-server/ergebnis.md#was-ohne---safe-mode-wirkt) (S0 bis S10). Echte CLI 2.1.355 mit den aufgezeichneten Argumenten von `lesen` und `voll`, Marken in einem eigenen `CLAUDE_CONFIG_DIR` statt unter `~/.claude`, Ersatz-API statt Modell. Die Kontrolle ohne Schutz zeigte jede Marke außer `AGENTS.md`.
+- 2026-12-25 (Messung, letztes Kriterium; offen: vom Nutzer zu lesen und zu bestätigen): Einzelheiten unter [Was ohne `--safe-mode` wirkt](../research/ein-server/ergebnis.md#was-ohne---safe-mode-wirkt) (S0 bis S11). Echte CLI 2.1.355 mit den aufgezeichneten Argumenten von `lesen` und `voll`, Marken in einem eigenen `CLAUDE_CONFIG_DIR` statt unter `~/.claude`, Ersatz-API statt Modell. Die Kontrolle ohne Schutz zeigte jede Marke außer `AGENTS.md`.
 
   **Ergebnis:** Mit den heutigen Argumenten wirkt keine der Marken, auch ohne `--safe-mode`. Die erste Anfrage ans Modell ist mit und ohne `--safe-mode` gleich; im `init` fehlt mit ihm nur der eingebaute Agent `statusline-setup`.
 
   | Art (Nutzer und Projekt) | ohne jeden Schutz | nur `--safe-mode` | heute, ohne `--safe-mode` | geschlossen durch |
   | --- | --- | --- | --- | --- |
-  | `CLAUDE.md`, `CLAUDE.local.md`, `rules/` | wirkt | nein | nein | `--setting-sources ''`; `--restricted` ebenso (nicht im Profil `full`) |
+  | `CLAUDE.md`, `CLAUDE.local.md`, `rules/` | wirkt | nein | nein | `--setting-sources ''`; `--restricted` allein ebenso (S11; fehlt im Profil `full`) |
   | Slash-Befehle | wirkt | nein | nein | `--setting-sources ''` und `--disable-slash-commands`, jedes allein |
   | Skills | wirkt | nein | nein | wie Slash-Befehle; dazu fehlt in `--tools` das Werkzeug `Skill` |
   | Agenten | wirkt | nein | nein | `--setting-sources ''`; dazu fehlt in `--tools` das Werkzeug `Agent` |
-  | Plugins des Nutzers | wirkt | nein | nein | `--setting-sources ''` |
+  | Plugins des Nutzers | wirkt | nur im `init` genannt | nein | `--setting-sources ''` |
   | Hooks (Nutzer, Projekt, lokal, Plugin) | laufen | nein | nein | `--setting-sources ''` und `disableAllHooks`, jedes allein |
   | MCP-Server (Nutzer, lokal, `.mcp.json`, Plugin) | starten | nein | nein | `--setting-sources ''` und `--strict-mcp-config`, jedes allein; ein fremder Server im `init` beendet den Turn |
   | Regeln `allow`/`deny`, Modell aus `settings.json` | wirkt | **wirkt** | nein | `--setting-sources ''`, `--restricted` |
@@ -71,6 +71,7 @@ Plan: [ADR 0047](../../../docs/adr/0047-ein-server-minimap-fuer-agenten-api-und-
   **Widersprüche, nicht geändert:**
   - Einstellungen: Die Entscheidung vom 21. Dezember will die Vorgabe „aus“ „with a notice about the consequences“. Der Satz zur Folge ist seit 27 weg (er nannte den fehlenden Server `minimap`, das stimmte nicht mehr); die Zeile hat keinen Hinweis.
   - Die Vorschau nennt als Folge eines entfernten `--setting-sources` nur „liest Hooks“ (`cliCalls`, `reads-hooks`). Gemessen laufen Hooks dann noch nicht, dafür wirken `CLAUDE.md`, Regeln, Modell und Ausgabestil (S5).
+  - Der Katalog führt `auto-memory` als Eintrag, dessen Änderung nichts lockert (`loosens: false` in `src/shared/cli-calls/claude.ts`). Gemessen ist er der einzige Schutz vor dem Gedächtnis: Ohne ihn kommt `MEMORY.md` ans Modell (S9).
   - Kein Widerspruch: ADR 0034 und 0047, `docs/architecture.md`, die Kommentare in `access.ts` und `claude.ts`.
 
-  Prüfen: `SPIKE_DIR=<leerer Ordner, nicht im Scratchpad> node .scratch/agenten-zugriff/research/ein-server/ohne-safe-mode.mjs` (etwa 5 Minuten).
+  Prüfen: `SPIKE_DIR=<leerer Ordner, nicht im Scratchpad> node .scratch/agenten-zugriff/research/ein-server/ohne-safe-mode.mjs` (je nach Last 5 bis 15 Minuten).

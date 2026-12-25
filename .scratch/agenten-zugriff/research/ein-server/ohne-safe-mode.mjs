@@ -108,11 +108,7 @@ appendFileSync(${JSON.stringify(log)}, JSON.stringify({ source, event, session: 
   const slug = project.replace(/[^a-zA-Z0-9]/g, '-')
   put(join(config, 'projects', slug, 'memory', 'MEMORY.md'), `- ${text('GEDAECHTNIS')}\n`)
   // Projekt
-  put(join(above, 'CLAUDE.md'), text('OBERORDNER-CLAUDEMD'))
-  put(join(project, 'CLAUDE.md'), text('PROJEKT-CLAUDEMD'))
-  put(join(project, 'CLAUDE.local.md'), text('LOKAL-CLAUDEMD'))
   put(join(project, '.claude', 'rules', 'marke.md'), text('PROJEKT-REGEL'))
-  put(join(project, 'unter', 'CLAUDE.md'), text('UNTERORDNER-CLAUDEMD'))
   put(join(project, 'unter', 'datei.txt'), 'Inhalt unter')
   for (const [folder, name] of Object.entries({ NUTZER: config, OBERORDNER: above, PROJEKT: project }))
     put(join(name, 'AGENTS.md'), text(`${folder}-AGENTSMD`))
@@ -203,6 +199,7 @@ const RUNS = {
   },
   'lesen-ohne-sources': { args: without(read, '--setting-sources', 2) },
   'lesen-ohne-sources-und-hooks-aus': { args: hooksOn(without(read, '--setting-sources', 2)) },
+  'lesen-ohne-sources-und-restricted': { args: without(without(read, '--setting-sources', 2), '--restricted', 1) },
   'kontrolle-nur-sources': { args: ['--setting-sources', '', ...bare] },
   'richtlinie-ordner': { args: bare, env: managed },
   'richtlinie-datei': { args: bare, env: managedFile },
@@ -261,10 +258,18 @@ function reply(body) {
 const lines = (path) =>
   existsSync(path) ? readFileSync(path, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []
 
+/** Je Lauf neu geschrieben, denn die Läufe `agentsmd-*` nehmen sie weg. */
+const CLAUDE_MD = {
+  [join(above, 'CLAUDE.md')]: 'OBERORDNER',
+  [join(project, 'CLAUDE.md')]: 'PROJEKT',
+  [join(project, 'CLAUDE.local.md')]: 'LOKAL',
+  [join(project, 'unter', 'CLAUDE.md')]: 'UNTERORDNER'
+}
+
 async function measure(label, { args, env: extra, onlyAgentsMd }) {
-  if (onlyAgentsMd)
-    for (const path of ['CLAUDE.md', '../CLAUDE.md', 'CLAUDE.local.md', 'unter/CLAUDE.md'])
-      rmSync(join(project, path), { force: true })
+  for (const [path, name] of Object.entries(CLAUDE_MD))
+    if (onlyAgentsMd) rmSync(path, { force: true })
+    else put(path, text(`${name}-CLAUDEMD`))
   const dir = join(ROOT, 'runs', label)
   rmSync(dir, { recursive: true, force: true })
   mkdirSync(dir, { recursive: true })

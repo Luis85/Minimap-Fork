@@ -77,14 +77,14 @@ Turn 3  init: … new_tool, slow_wait, swap_tools, view_show (extra_tool fehlt)
 
 ### Was ohne `--safe-mode` wirkt
 
-25. Dezember 2026, Claude Code 2.1.355, Windows 11. Skript: [`ohne-safe-mode.mjs`](ohne-safe-mode.mjs). Eigenes Zuhause und eigenes `CLAUDE_CONFIG_DIR` voller Marken, Wegwerf-Projekt mit denselben Arten in `.claude/`, als vertraut eingetragen. Die Argumente sind die Aufzeichnungen `lesen-server.json` und `voll-server.json` (`fixtures/cli-aufrufe/claude-chat/`). Ein Ersatz für die Messages-API auf `127.0.0.1` zeichnet jede Anfrage auf: kein Modell, keine Anmeldung, `~/.claude` unberührt. Je Lauf 14 Turns (Text, sieben Lesezugriffe, sechs Slash-Befehle), Ende mit Code 0.
+25. Dezember 2026, Claude Code 2.1.355, Windows 11. Skript: [`ohne-safe-mode.mjs`](ohne-safe-mode.mjs). Eigenes Zuhause und eigenes `CLAUDE_CONFIG_DIR` voller Marken, Wegwerf-Projekt mit denselben Arten in `.claude/`, als vertraut eingetragen. Die Argumente sind die Aufzeichnungen `lesen-server.json` und `voll-server.json` (`fixtures/cli-aufrufe/claude-chat/`). Ein Ersatz für die Messages-API auf `127.0.0.1` zeichnet jede Anfrage auf: kein Modell, keine Anmeldung. Alle Pfade des Nutzerprofils zeigten in den Messordner; unter `~/.claude/projects` entstand kein Ordner für das Wegwerf-Projekt. Je Lauf 14 Turns (Text, sieben Lesezugriffe, sechs Slash-Befehle), Ende mit Code 0.
 
 Abweichungen vom echten Start: `ANTHROPIC_BASE_URL` und ein ausgedachter Schlüssel, `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` und `DISABLE_AUTOUPDATER`. Der Messordner darf nicht im Scratchpad einer Session liegen: Von dort lädt Claude Code nie eine `CLAUDE.md`.
 
 | Lauf | Was von den Marken wirkt |
 | --- | --- |
 | S0 Kontrolle: nur `-p` mit stream-json | alles: `CLAUDE.md` (Nutzer, Projekt, lokal, Ober- und Unterordner), `rules/`, Gedächtnis, Befehle, Skills, Agenten, Plugin, Ausgabestil, Modell, Regeln `allow` und `deny`, 16 Hooks (4 Quellen × 4 Ereignisse), 4 fremde MCP-Server |
-| S1 Kontrolle mit `--safe-mode` | aus `settings.json` weiter: Regeln `allow` und `deny`, Modell, Name des Ausgabestils (sein Text nicht). Sonst nichts |
+| S1 Kontrolle mit `--safe-mode` | aus `settings.json` weiter: Regeln `allow` und `deny`, Modell, Name des Ausgabestils (sein Text nicht). Das Plugin steht noch im `init`, wirkt aber nicht. Sonst nichts |
 | S2 Kontrolle mit `--setting-sources ''` | nur das Gedächtnis (`MEMORY.md`) |
 | S3 `lesen` und `voll`, wie heute | **nichts** |
 | S4 `lesen` und `voll` mit `--safe-mode` | nichts. Erste Anfrage ans Modell zeichengleich mit S3 (ohne IDs); im `init` fehlt nur der eingebaute Agent `statusline-setup` |
@@ -93,7 +93,8 @@ Abweichungen vom echten Start: `ANTHROPIC_BASE_URL` und ein ausgedachter Schlüs
 | S7 `voll` ohne `--setting-sources ''` und ohne `--disable-slash-commands` | wie S5, dazu ersetzt die CLI `/befehl` und `/skill` durch den Inhalt der Datei |
 | S8 `voll` ohne `--strict-mcp-config`, ohne `disableAllHooks` oder ohne `--disable-slash-commands` (je einzeln) | nichts; ohne den letzten nennt `init` 44 eingebaute Befehle und 16 eingebaute Skills |
 | S9 `voll` ohne `autoMemoryEnabled: false` | das Gedächtnis |
-| S10 `lesen` ohne `--setting-sources ''`, auch ohne `disableAllHooks` | nichts: `--restricted` hält es ebenso fern |
+| S10 `lesen` ohne `--setting-sources ''`, auch ohne `disableAllHooks` | nichts |
+| S11 `lesen` ohne `--setting-sources ''` und ohne `--restricted` | wie S5; `--restricted` hält es in S10 also allein fern |
 
 In S5 bis S7 startet kein fremder MCP-Server: `--strict-mcp-config` hält sie allein fern, `--setting-sources ''` ebenso (S2, S8).
 
