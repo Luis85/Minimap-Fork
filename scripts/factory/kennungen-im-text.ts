@@ -54,7 +54,7 @@ const partsOf = (word: string): string[] =>
 type Split = (word: string) => string[]
 
 /** Ob es das Ticket `bereich/13` gibt. */
-export type IsTicket = (name: string) => boolean
+type IsTicket = (name: string) => boolean
 
 /** Was in einem Pfad auf den Bereich eines Tickets folgt: `/13`, `/13-ports` oder `/issues/13-ports.md`. */
 const TICKET = /^(?:issues\/)?#?(\d{1,4})(?:[-/]|$)/u

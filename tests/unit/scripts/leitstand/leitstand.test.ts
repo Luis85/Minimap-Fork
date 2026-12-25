@@ -38,16 +38,13 @@ describe('Stufe eines Pakets', () => {
   it.each([
     ['geplant', []],
     ['im Bau', [file('bau', pack({ started: true }))]],
+    ['im Bau', [file('bau', pack({ started: true })), file('merge', pack({ started: false }))]],
     ['gebaut', [built]],
     ['geprüft', [built, file('review', FREE)]],
     ['geprüft', [built, file('review', FREE), file('release', pack({ release: { ...RELEASED, ux: 'nicht frei' } }))]],
     ['freigegeben', [built, file('review', FREE), file('release', pack({ release: RELEASED }))]],
     ['übertragen', [built, file('review', FREE), file('release', pack({ release: RELEASED, delivered: 'abc1234' }))]]
   ])('ist %s', (expected, files) => expect(stage(...files)).toBe(expected))
-
-  it('bleibt „im Bau“, wenn eine spätere Datei started:false sagt', () => {
-    expect(stage(file('bau', pack({ started: true })), file('merge', pack({ started: false })))).toBe('im Bau')
-  })
 
   it('fällt zurück, wenn nach dem Urteil eine Behebung kam', () => {
     const later = see(file('bau', pack({ commit: 'def5678' })), file('review', FREE))

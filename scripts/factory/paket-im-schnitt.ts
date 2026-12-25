@@ -49,7 +49,7 @@ interface Placed extends Finding {
 const unplaced = (text: string): Placed => ({ place: 'unbekannt', ...unknown(text) })
 
 /** Die Befunde an einem Paket. */
-export interface Findings {
+interface Findings {
   /** Die Kennungen der offenen P0 und P1. */
   held: readonly string[]
   /** Ob es einen gibt oder gab, gleich wie schwer und ob erledigt. */

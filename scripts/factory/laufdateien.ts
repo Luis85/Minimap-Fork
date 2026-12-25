@@ -68,7 +68,9 @@ export function readState(root: string, git: Git, now: number, file?: string): R
   return {
     state: overview(run, departments, { now }),
     examined: new Set(
-      [run, ...departments].flatMap(({ findings = [] }) => findings).flatMap((one) => one.package || [])
+      [run, ...departments]
+        .flatMap((file) => ('findings' in file ? file.findings : []))
+        .flatMap((one) => one.package || [])
     ),
     // Unter einem falschen Feldnamen zählt auch in `lauf.json` nichts, und gelesen ist es dann nicht.
     unread: [
