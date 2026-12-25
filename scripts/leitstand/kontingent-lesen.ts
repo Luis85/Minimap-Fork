@@ -1,0 +1,278 @@
+/**
+ * Liest Messungen und Kosten aus fremden Antworten: `list_events` und `get_session` der Cloud, `get_usage` von Claude,
+ * dazu Codex und Gemini. Übernommen werden nur Fenster, Prozent, Zeiten und Beträge, nie Kennungen oder Zugangsdaten. Was
+ * der Leser nicht versteht, steht in `notices` mit einem Grund aus einer festen Liste.
+ */
+import * as v from 'valibot'
+import { claudeWindows, antigravityWindows } from '../../src/main/adapters/quota/parse.ts'
+import type { QuotaWindow } from '../../src/shared/provider-quota.ts'
+import { asObject, isRecord } from '../../src/shared/util/as-object.ts'
+import { textDigest } from '../../src/shared/util/text-digest.ts'
+import { parseJson } from './json.ts'
+import { type Cost, isoOf, type Measurement, MINUTE, momentOf } from './kontingent.ts'
+
+export type NoticeReason =
+  | 'no-json'
+  | 'unknown-shape'
+  | 'other-kind'
+  | 'no-time'
+  | 'no-windows'
+  | 'unknown-window'
+  | 'bad-value'
+  | 'unknown-status'
+  | 'not-available'
+  | 'no-cost'
+  | 'nothing-found'
+
+/** Was in einer Datei nicht zu lesen war; `detail` ist der Name des Fensters, wenn er unverfänglich ist. */
+export interface Notice {
+  source: string
+  reason: NoticeReason
+  count: number
+  detail?: string
+}
+
+export interface QuotaReading {
+  measurements: Measurement[]
+  costs: Cost[]
+  notices: Notice[]
+  /** Dateien, zu denen es ältere Ereignisse gibt (`has_more`): mit `before_id` holen, wenn der Anfang fehlt. */
+  more: string[]
+}
+
+export interface ReadOptions {
+  /** Wann die Antwort kam, in Millisekunden; `get_usage`, Codex und Gemini nennen selbst keine Zeit. */
+  at: number
+  /** Name des Abos statt dessen des Anbieters, nötig bei zwei Abos eines Anbieters. */
+  account?: string
+}
+
+/** Kürzel einer Sitzung: wiederzuerkennen, ohne dass ihre Kennung in der Laufdatei steht. */
+export const sessionKey = (id: string): string => textDigest(id)
+
+interface Found {
+  measure: (
+    provider: string,
+    part: Pick<Measurement, 'minutes' | 'group' | 'at' | 'used'> & Partial<Measurement>
+  ) => void
+  cost: (cost: Cost) => void
+  notice: (reason: NoticeReason, detail?: string) => void
+  more: () => void
+  at: string
+}
+
+const OPENING = /^\s*<other-session [^>\n]*>[^\n]*\n[^\n]*\n/gmu
+const CLOSING = /^\s*<\/other-session[^>\n]*>\s*$/gmu
+
+/** Alles JSON einer Datei: im Ganzen, sonst Zeile für Zeile; die Hülle um fremde Sitzungen fällt weg. */
+function documents(text: string, found: Found): unknown[] {
+  const bare = text.replaceAll('\r\n', '\n').replace(OPENING, '').replace(CLOSING, '')
+  if (!bare.trim()) return []
+  const whole = parseJson(bare)
+  if (whole.problem === undefined) return [whole.value]
+  return bare.split('\n').flatMap((line) => {
+    if (!line.trim()) return []
+    const read = parseJson(line)
+    if (read.problem === undefined) return [read.value]
+    found.notice('no-json')
+    return []
+  })
+}
+
+/** Packt Listen, Werkzeugantworten und Seiten aus, bis einzelne Datensätze übrig sind. */
+function records(value: unknown, found: Found): unknown[] {
+  if (Array.isArray(value)) return value.flatMap((one) => records(one, found))
+  if (!isRecord(value)) return [value]
+  if (value['type'] === 'text' && typeof value['text'] === 'string')
+    return documents(value['text'], found).flatMap((one) => records(one, found))
+  if (value['ccr'] !== undefined) return records(value['ccr'], found)
+  if (Array.isArray(value['data'])) {
+    if (value['has_more'] === true) found.more()
+    return records(value['data'], found)
+  }
+  return Array.isArray(value['content']) ? records(value['content'], found) : [value]
+}
+
+const WINDOWS = new Map<string, { minutes: number; group?: string }>([
+  ['five_hour', { minutes: 300 }],
+  ['seven_day', { minutes: 10080 }],
+  ['seven_day_opus', { minutes: 10080, group: 'Opus' }],
+  ['seven_day_sonnet', { minutes: 10080, group: 'Sonnet' }]
+])
+/** Nur Namen aus kurzen Wörtern; alles andere könnte eine Kennung sein. */
+const shown = (name: string): string | undefined =>
+  /^[a-z]{1,12}(?:_[a-z]{1,12}){0,4}$/u.test(name) ? name : undefined
+
+/** Ganze Prozent; 100 heißt voll, darum rundet 99,9 nicht dorthin. */
+const whole = (percent: number): number => (percent >= 100 ? 100 : Math.min(99, Math.round(percent)))
+const minuteOf = (moment: number): string => isoOf(Math.round(moment / MINUTE) * MINUTE)
+
+/** Sekunden seit 1970, höchstens bis ins Jahr 9999. */
+const seconds = v.nullish(v.pipe(v.number(), v.minValue(1), v.maxValue(253_402_300_000)))
+const eventWindow = v.object({
+  utilization: v.pipe(v.number(), v.finite(), v.minValue(0)),
+  resetsAt: seconds,
+  status: v.optional(v.unknown())
+})
+const STATUS: readonly unknown[] = [undefined, null, 'allowed', 'allowed_warning', 'rejected']
+
+/** Heutige Form `unifiedWindows`; die ältere nennt nur das Fenster, das gerade zählt. */
+function windowsIn(info: Record<string, unknown>): [string, unknown][] {
+  if (isRecord(info['unifiedWindows'])) return Object.entries(info['unifiedWindows'])
+  return typeof info['rateLimitType'] === 'string' ? [[info['rateLimitType'], info]] : []
+}
+
+function readEvent(info: Record<string, unknown>, time: unknown, found: Found): void {
+  const moment = momentOf(time)
+  if (moment === undefined) return found.notice('no-time')
+  const windows = windowsIn(info)
+  if (!windows.length) return found.notice('no-windows')
+  const overage = info['isUsingOverage'] === true || info['overageInUse'] === true
+  for (const [name, raw] of windows) {
+    const window = WINDOWS.get(name)
+    const read = v.safeParse(eventWindow, raw)
+    if (!window) found.notice('unknown-window', shown(name))
+    else if (!read.success) found.notice('bad-value', name)
+    else {
+      const { utilization, resetsAt, status } = read.output
+      if (!STATUS.includes(status)) found.notice('unknown-status')
+      found.measure('Claude', {
+        ...window,
+        at: isoOf(moment),
+        used: whole(utilization * 100),
+        ...(resetsAt && { resets: minuteOf(resetsAt * 1000) }),
+        ...(status === 'rejected' && { limited: true }),
+        ...(overage && { overage })
+      })
+    }
+  }
+}
+
+/** Fenster aus den Lesern der App; deren `reportedAt` kommt von der Uhr und zählt hier nicht. */
+function take(provider: string, windows: readonly QuotaWindow[], found: Found): void {
+  for (const { minutes, group, used, resetsAt } of windows)
+    found.measure(provider, {
+      minutes,
+      ...(group && { group }),
+      at: found.at,
+      used: whole(used),
+      ...(resetsAt && { resets: minuteOf(resetsAt) })
+    })
+}
+
+function readClaudeUsage(record: Record<string, unknown>, found: Found): void {
+  const response = asObject(asObject(record['response'])['response'])
+  if (response['rate_limits_available'] === false) return found.notice('not-available')
+  if (!isRecord(response['rate_limits'])) return found.notice('unknown-shape')
+  const windows = claudeWindows(record)
+  take('Claude', windows, found)
+  const read = new Set(windows.map(({ minutes }) => minutes))
+  for (const [name, raw] of Object.entries(response['rate_limits'])) {
+    const window = WINDOWS.get(name)
+    if (raw === null) continue
+    if (!window || window.group) found.notice('unknown-window', shown(name))
+    else if (!read.has(window.minutes)) found.notice('bad-value', name)
+  }
+}
+
+const codexWindow = v.object({
+  windowDurationMins: v.pipe(v.number(), v.integer(), v.minValue(1)),
+  usedPercent: v.pipe(v.number(), v.finite(), v.minValue(0)),
+  resetsAt: seconds
+})
+
+/** Eigener Leser statt `codexWindows`: Der verwirft abgelaufene Fenster nach der Uhr des Rechners. */
+function readCodex(result: unknown, found: Found): void {
+  const limits = asObject(result)['rateLimits']
+  if (!isRecord(limits)) return found.notice('unknown-shape')
+  const names = ['primary', 'secondary'].filter((name) => isRecord(limits[name]))
+  if (!names.length) return found.notice('no-windows')
+  for (const name of names) {
+    const read = v.safeParse(codexWindow, limits[name])
+    if (!read.success) {
+      found.notice('bad-value', name)
+      continue
+    }
+    const { windowDurationMins: minutes, usedPercent, resetsAt } = read.output
+    found.measure('Codex', {
+      minutes,
+      at: found.at,
+      used: whole(usedPercent),
+      ...(resetsAt && { resets: minuteOf(resetsAt * 1000) })
+    })
+  }
+}
+
+function readGemini(record: Record<string, unknown>, found: Found): void {
+  const groups = asObject(asObject(record['command'])['data'])['groups']
+  if (!Array.isArray(groups)) return found.notice('unknown-shape')
+  const buckets = groups.flatMap((group) => {
+    const list = asObject(group)['buckets']
+    return Array.isArray(list) ? list : [undefined]
+  })
+  if (!buckets.length) return found.notice('no-windows')
+  const windows = antigravityWindows(record)
+  take('Gemini', windows, found)
+  for (let left = buckets.length - windows.length; left > 0; left -= 1) found.notice('bad-value')
+}
+
+function readSession(record: Record<string, unknown>, found: Found): void {
+  const { id, updated_at: updated, external_metadata: metadata } = record
+  if (typeof id !== 'string' || !id) return found.notice('unknown-shape')
+  const usd = asObject(asObject(metadata)['usage'])['cost_usd']
+  if (typeof usd !== 'number' || !(usd >= 0)) return found.notice('no-cost')
+  const moment = momentOf(updated)
+  if (moment === undefined) return found.notice('no-time')
+  found.cost({ session: sessionKey(id), at: isoOf(moment), usd: Math.round(usd * 100) / 100 })
+}
+
+/** Ereignis oder Nachricht, die nichts mit dem Kontingent zu tun hat. */
+const isOtherKind = (record: Record<string, unknown>): boolean =>
+  ['type', 'created_at', 'method'].some((name) => typeof record[name] === 'string') || typeof record['id'] === 'number'
+
+/** Erkennt die Quelle an der Form des Datensatzes. */
+function readRecord(record: unknown, found: Found): void {
+  if (!isRecord(record)) return found.notice('unknown-shape')
+  const time = record['created_at'] ?? record['timestamp']
+  if (isRecord(record['rate_limit_event'])) {
+    const event = record['rate_limit_event']
+    const body = asObject(event['internal_anthropic_catchall'] ?? event)
+    return readEvent(asObject(body['rate_limit_info']), time, found)
+  }
+  if (record['type'] === 'rate_limit_event') return readEvent(asObject(record['rate_limit_info']), time, found)
+  if (record['type'] === 'control_response') return readClaudeUsage(record, found)
+  if (record['id'] === 2 && 'result' in record) return readCodex(record['result'], found)
+  if (isRecord(record['command'])) return readGemini(record, found)
+  if (isRecord(record['external_metadata'])) return readSession(record, found)
+  found.notice(isOtherKind(record) ? 'other-kind' : 'unknown-shape')
+}
+
+/** Liest jede Datei für sich; die Art der Antwort erkennt der Leser selbst, auch gemischt in einer Datei. */
+export function readQuota(
+  files: readonly { name: string; text: string }[],
+  { at, account }: ReadOptions
+): QuotaReading {
+  const reading: QuotaReading = { measurements: [], costs: [], notices: [], more: [] }
+  const amount = () => reading.measurements.length + reading.costs.length + reading.notices.length
+  for (const { name: source, text } of files) {
+    const found: Found = {
+      at: isoOf(at),
+      measure: (provider, part) => reading.measurements.push({ account: account ?? provider, ...part }),
+      cost: (cost) => reading.costs.push(cost),
+      more: () => {
+        if (!reading.more.includes(source)) reading.more.push(source)
+      },
+      notice: (reason, detail) => {
+        const known = reading.notices.find(
+          (one) => one.source === source && one.reason === reason && one.detail === detail
+        )
+        if (known) known.count += 1
+        else reading.notices.push({ source, reason, count: 1, ...(detail && { detail }) })
+      }
+    }
+    const before = amount()
+    for (const one of documents(text, found)) for (const record of records(one, found)) readRecord(record, found)
+    if (amount() === before) found.notice('nothing-found')
+  }
+  return reading
+}
