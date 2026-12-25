@@ -2,10 +2,10 @@
  * Der Text einer Rückmeldung, `.minimap/studio/notes/an-<id>.md` (design-studio/15,
  * Spike 07 §1 und §2): Frontmatter in Snake-Case, gelesen mit Valibot, dazu der
  * Kommentar als Text. Fehlt `schema_version`, gilt Fassung 1; eine neuere
- * Fassung liest sich nur zur Anzeige und wird nie geschrieben. Ändern bearbeitet
- * das YAML-Dokument (`readYamlHead`): fremde Schlüssel und Kommentare bleiben,
- * die Revision steigt um 1, CRLF bleibt CRLF. Geschrieben wird nur, was sich
- * danach wieder gültig liest.
+ * Fassung liest sich nur zur Anzeige und wird nie geschrieben. Ändern ersetzt nur
+ * die geänderten Werte im Text (`patchYamlHead`): fremde Schlüssel und Kommentare
+ * bleiben, die Revision steigt um 1, CRLF bleibt CRLF. Geschrieben wird nur, was
+ * sich danach wieder gültig liest.
  */
 import * as v from 'valibot'
 import { Document, isMap } from 'yaml'
@@ -13,6 +13,7 @@ import type { Refused } from '../../shared/file-problem'
 import { splitHead } from '../../shared/frontmatter'
 import { isRecord } from '../../shared/util/as-object'
 import { readYamlHead } from '../../shared/yaml-head'
+import { patchYamlHead } from '../../shared/yaml-write'
 import { noteParts } from '../../shared/studio/note-schema'
 import {
   MAX_COMMENT,
@@ -153,7 +154,10 @@ function noteOf(raw: v.InferOutput<typeof fileSchema>): Note {
 export function readNoteText(source: string): NoteRead {
   if (hasConflictMarkers(source)) return { reason: 'conflicted' }
   const head = headOf(source)
-  if (!head) return { reason: 'invalid-format' }
+  return head ? noteOfHead(head) : { reason: 'invalid-format' }
+}
+
+function noteOfHead(head: Head): NoteRead {
   const raw = { schema_version: STUDIO_SCHEMA_VERSION, ...head.data, body: head.body }
   if (isNewer(raw)) {
     const preview = v.parse(previewSchema, raw)
@@ -244,8 +248,19 @@ export interface NotePatch {
   pageKeys?: string[] | undefined
 }
 
+/** Die Felder der Datei, die sich ändern; `undefined` entfernt den Schlüssel. */
+function changedFields({ review, targets, pageKeys }: NotePatch): Record<string, unknown> {
+  return {
+    ...(review !== undefined && { review }),
+    ...(targets !== undefined && {
+      targets: targets.map(targetFields),
+      page_keys: pageKeys?.length ? pageKeys : undefined
+    })
+  }
+}
+
 /**
- * Der geänderte Text: das YAML-Dokument mit den geänderten Feldern, Revision + 1,
+ * Der geänderte Text: der Kopf mit den geänderten Feldern, Revision + 1,
  * fremde Schlüssel und Kommentare bleiben, ebenso das Zeilenende. Eine neuere
  * Fassung oder eine ungültige Datei wird nie geschrieben, ebenso wenig ein
  * Ergebnis, das sich nicht gültig liest.
@@ -254,21 +269,23 @@ export function patchNoteText(
   source: string,
   patch: NotePatch
 ): { text: string; revision: number } | Refused<NotePatchReason> {
-  const read = readNoteText(source)
-  if ('reason' in read) return read
-  if (read.kind === 'newer') return { reason: 'newer-version' }
+  if (hasConflictMarkers(source)) return { reason: 'conflicted' }
   const head = headOf(source)
   if (!head) return { reason: 'invalid-format' }
+  const read = noteOfHead(head)
+  if ('reason' in read) return read
+  if (read.kind === 'newer') return { reason: 'newer-version' }
+  if (patch.targets && !read.note.targets) return { reason: 'invalid-fields' }
   const revision = read.note.revision + 1
-  if (patch.review !== undefined) head.document.set('review', patch.review)
-  if (patch.targets !== undefined) {
-    if (!read.note.targets) return { reason: 'invalid-fields' }
-    head.document.set('targets', patch.targets.map(targetFields))
-    if (patch.pageKeys?.length) head.document.set('page_keys', patch.pageKeys)
-    else head.document.delete('page_keys')
-  }
-  head.document.set('revision', revision)
-  const written = compose(head.document.toString({ lineWidth: 0 }), patch.comment ?? read.note.comment)
+  const patched = patchYamlHead(
+    source,
+    head,
+    { ...head.data, ...changedFields(patch), revision },
+    { maxLength: MAX_NOTE_HEAD }
+  )
+  const yaml = patched === undefined ? undefined : splitHead(patched)?.yaml
+  if (yaml === undefined) return { reason: 'invalid-fields' }
+  const written = compose(`${yaml}\n`, patch.comment ?? read.note.comment)
   const text = source.includes('\r\n') ? written.replace(/\r?\n/g, '\r\n') : written
   return readsValid(text) ? { text, revision } : { reason: 'invalid-fields' }
 }

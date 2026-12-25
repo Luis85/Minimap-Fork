@@ -3,6 +3,7 @@ import type { Refused } from '../../shared/file-problem'
 import { parseWorktreeList } from '../../shared/git/worktree-output'
 import { parseRecord, type RecordContent } from '../../shared/pull-request-record'
 import type { PrResult, PullRequest } from '../../shared/pull-requests'
+import { canRewriteYaml } from '../../shared/yaml-write'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Git } from '../ports/git'
 import { writeRecord } from './records'
@@ -137,6 +138,8 @@ export function recordText(
   original?: RecordContent,
   room = 0
 ): { text: string } | Refused<'damaged' | 'invalid'> {
+  // Fremde Felder schreibt `writeRecord` neu; tief verschachtelt hielte oder würfe das.
+  if (original && !canRewriteYaml(original.meta)) return { reason: 'invalid' }
   // Was der Leser nicht ganz versteht, überschreibt niemand: Der Rest des Kopfs ginge verloren.
   if (original?.damage) return { reason: 'damaged' }
   const text = writeRecord(item, original)

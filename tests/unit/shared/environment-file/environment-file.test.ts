@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { newEnvironmentText, withFields } from '@src/shared/environment-file/edit'
 import { EMPTY_FIELDS } from '@src/shared/environment-file/model'
 import { fieldsValid, readEnvironmentText } from '@src/shared/environment-file/read'
+import { costlyValues, expectQuick } from '@tests/unit/shared/costly-yaml.testutil'
 
 const FILE = `---
 # Wer liest: Minimap
@@ -124,6 +125,28 @@ Text, der bleibt.
     expect(withFields('# Text\n', EMPTY_FIELDS)).toBeUndefined()
     expect(withFields('---\nname: [\n---\n', EMPTY_FIELDS)).toBeUndefined()
     expect(withFields('---\n- a\n---\n', EMPTY_FIELDS)).toBeUndefined()
+  })
+
+  // Das ganze Dokument neu zu schreiben kostete 5 bis 12 Sekunden und wurde danach verworfen.
+  it.each(costlyValues(30_000))(
+    'schreibt neben Fremdem, ohne es neu zu schreiben (KIT-15): %s',
+    async (_, value) => {
+      const source = `---\nversion: 1\nname: A\nx: ${value}\n---\n`
+      const wanted = source.replace('name: A', 'name: B')
+      // Nicht den ganzen Text vergleichen: Die Meldung wäre lang.
+      await expectQuick(
+        () => expect(readEnvironmentText(source)).toMatchObject({ kind: 'ok' }),
+        () => expect(withFields(source, { ...EMPTY_FIELDS, name: 'B' }) === wanted).toBe(true)
+      )
+    },
+    120_000
+  )
+
+  it('schreibt keinen Kopf, der über die Grenze wächst (KIT-15)', () => {
+    const source = (length: number): string => `---\nversion: 1\nx: ${'a'.repeat(length)}\n---\n`
+    const full = 32 * 1024 - 'version: 1\nx: '.length - '\nname: B'.length
+    expect(withFields(source(full), { ...EMPTY_FIELDS, name: 'B' })).toContain('name: B')
+    expect(withFields(source(full + 1), { ...EMPTY_FIELDS, name: 'B' })).toBeUndefined()
   })
 
   it('eine neue Datei liest sich wieder als dieselben Felder', () => {
