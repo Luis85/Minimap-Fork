@@ -17,48 +17,49 @@ const threadAnswer = (params: Record<string, unknown>) => ({
   approvalPolicy: params['approvalPolicy'],
   sandbox: { type: sandboxAnswer[String(params['sandbox'])], networkAccess: false }
 })
-function reply(method: unknown, inputModalities: string[], params: Record<string, unknown> = {}) {
-  if (method === 'initialize') return { userAgent: 'test', platformOs: 'windows', platformFamily: 'windows' }
-  if (method === 'thread/list')
-    return {
-      data: [{ id: 'ext', cwd: open.cwd, name: 'Beispiel', modelProvider: 'openai_chatgpt_plan' }],
-      nextCursor: null
-    }
-  if (method === 'model/list')
-    return {
-      data: [
-        {
-          model: config.model,
-          inputModalities,
-          defaultReasoningEffort: 'low',
-          supportedReasoningEfforts: [{ reasoningEffort: 'low' }]
-        }
-      ]
-    }
-  if (method === 'skills/list')
-    return {
-      data: [
-        {
-          cwd: open.cwd,
-          skills: [
-            { name: 'example', enabled: true, path: 'C:/code/.agents/skills/example/SKILL.md' },
-            { name: 'other', enabled: false, path: 'C:/code/.agents/skills/other/SKILL.md' }
-          ]
-        }
-      ]
-    }
-  if (method === 'thread/start' || method === 'thread/resume')
-    return {
-      cwd: open.cwd,
-      ...threadAnswer(params),
-      thread: { id: 'thread', modelProvider: 'openai_chatgpt_plan', status: { type: 'idle' }, turns: [] }
-    }
-  if (method === 'mcpServerStatus/list')
-    return { data: [{ name: 'minimap', runtimeStatus: 'connected', tools: { view_show: {} } }] }
-  if (method === 'turn/steer') return { turnId: 'turn' }
-  if (method === 'turn/start') return { turn: { id: 'turn' } }
-  return {}
+const threadReply = (params: Record<string, unknown>) => ({
+  cwd: open.cwd,
+  ...threadAnswer(params),
+  thread: { id: 'thread', modelProvider: 'openai_chatgpt_plan', status: { type: 'idle' }, turns: [] }
+})
+/** Die Antwort je Methode; jede andere bekommt `{}`. */
+const REPLIES: Record<string, (inputModalities: string[], params: Record<string, unknown>) => object> = {
+  initialize: () => ({ userAgent: 'test', platformOs: 'windows', platformFamily: 'windows' }),
+  'thread/list': () => ({
+    data: [{ id: 'ext', cwd: open.cwd, name: 'Beispiel', modelProvider: 'openai_chatgpt_plan' }],
+    nextCursor: null
+  }),
+  'model/list': (inputModalities) => ({
+    data: [
+      {
+        model: config.model,
+        inputModalities,
+        defaultReasoningEffort: 'low',
+        supportedReasoningEfforts: [{ reasoningEffort: 'low' }]
+      }
+    ]
+  }),
+  'skills/list': () => ({
+    data: [
+      {
+        cwd: open.cwd,
+        skills: [
+          { name: 'example', enabled: true, path: 'C:/code/.agents/skills/example/SKILL.md' },
+          { name: 'other', enabled: false, path: 'C:/code/.agents/skills/other/SKILL.md' }
+        ]
+      }
+    ]
+  }),
+  'thread/start': (_modalities, params) => threadReply(params),
+  'thread/resume': (_modalities, params) => threadReply(params),
+  'mcpServerStatus/list': () => ({
+    data: [{ name: 'minimap', runtimeStatus: 'connected', tools: { view_show: {} } }]
+  }),
+  'turn/steer': () => ({ turnId: 'turn' }),
+  'turn/start': () => ({ turn: { id: 'turn' } })
 }
+const reply = (method: unknown, inputModalities: string[], params: Record<string, unknown> = {}): object =>
+  REPLIES[String(method)]?.(inputModalities, params) ?? {}
 interface Runtime {
   exited: Promise<void>
   thread: Record<string, unknown>

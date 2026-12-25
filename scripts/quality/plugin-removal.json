@@ -635,6 +635,7 @@
       "src/renderer/src/composables/use-style-rules.ts",
       "src/renderer/src/composables/use-terminal-decisions.ts",
       "src/renderer/src/composables/use-version-history.ts",
+      "src/renderer/src/interactions/origin-name.ts",
       "src/renderer/src/stores/interaction-*.ts",
       "src/renderer/src/stores/interactions.ts",
       "src/renderer/src/stores/studio-exchange.ts",

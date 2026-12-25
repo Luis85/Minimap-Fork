@@ -120,11 +120,15 @@ export const useAgentSteeringStore = defineStore('agent-steering', () => {
     return 'suggested'
   }
 
+  /** Nennt die Stelle ein Ticket oder eine Session, die es nicht gibt? */
+  function gone({ ticket, session }: Omit<Extract<SteerAction, { kind: 'highlight' }>, 'kind'>): boolean {
+    if (ticket !== undefined && !views.exists({ kind: 'ticket', ticket })) return true
+    return session !== undefined && !views.exists({ kind: 'session', session })
+  }
+
   async function highlight(place: Extract<SteerAction, { kind: 'highlight' }>): Promise<SteerAnswer> {
     const { kind: _kind, ...marked } = place
-    const { ticket, session } = marked
-    if (ticket !== undefined && !views.exists({ kind: 'ticket', ticket })) return 'not-found'
-    if (session !== undefined && !views.exists({ kind: 'session', session })) return 'not-found'
+    if (gone(marked)) return 'not-found'
     if (overlays.covered || dialogs.question) return 'not-visible'
     return (await marks.mark(marked)) ? 'shown' : 'not-visible'
   }
