@@ -29,18 +29,26 @@ const AGENT_STATUSES = [
 export type AgentStatus = (typeof AGENT_STATUSES)[number]
 
 /**
- * Warum die Inbox den Agenten anhält, ohne dass der Nutzer pausierte (AGENT-25), eine geschlossene Menge.
- * `delivery-journal-unavailable`: Das Journal der Zustellung ließ sich nicht öffnen, oder eine Zeile ging nicht hinein;
- * bis zum Neustart der App startet dann auch die Zustellung nichts.
+ * Warum eine Nachricht an den Agenten ruht, eine geschlossene Menge. `delivery-journal-unavailable` (AGENT-25): Das
+ * Journal der Zustellung ließ sich nicht öffnen, oder eine Zeile ging nicht hinein; bis zum Neustart der App startet dann
+ * auch die Zustellung nichts. `inbox-paused`: auch nach einem Notstopp. `agent-paused`: eine Pause unter seiner Kennung.
+ * `window-closed` (AGENT-N5): Die Umgebung, in der der Mensch schrieb, ist nicht offen; der Agent nimmt keine andere.
+ * Die ersten drei gelten dem ganzen Agenten, `chat-paused` und `window-closed` nur einzelnen Nachrichten.
  */
-const agentHaltSchema = v.picklist(['delivery-journal-unavailable'])
+const agentHaltSchema = v.picklist([
+  'delivery-journal-unavailable',
+  'inbox-paused',
+  'agent-paused',
+  'chat-paused',
+  'window-closed'
+])
 export type AgentHalt = v.InferOutput<typeof agentHaltSchema>
 
-/** Warum ein Gedanke oder eine Zustellung scheiterte: die Gründe der Turns und die zwei der Laufzeit. */
+/** Warum ein Gedanke oder eine Zustellung scheiterte: die Gründe der Turns und die der Laufzeit. */
 export const agentFaultSchema = v.union([
   turnFailureReasonSchema,
-  // Die App endete, während der Gedanke lief; der Chat nahm die Antwort nicht an.
-  v.picklist(['interrupted', 'chat-archived', 'chat-missing', 'answer-unconfirmed'])
+  // Die App endete, während der Gedanke lief; der Ordner der Nachricht ist gelöscht; der Chat nahm die Antwort nicht an.
+  v.picklist(['interrupted', 'folder-missing', 'chat-archived', 'chat-missing', 'answer-unconfirmed'])
 ])
 export type AgentFault = v.InferOutput<typeof agentFaultSchema>
 
@@ -78,7 +86,11 @@ const agentWorkSchema = v.object({
   message: workId,
   state: v.picklist(['queued', 'running', 'failed', 'canceled']),
   /** Nur bei `failed`, wenn der Grund bekannt ist. */
-  fault: v.optional(agentFaultSchema)
+  fault: v.optional(agentFaultSchema),
+  /** Nur bei `queued`: warum sie ruht. */
+  halted: v.optional(agentHaltSchema),
+  /** Nur bei `queued`: Ihr Gedanke wartet auf ein geschlossenes Fenster, und `stop` bricht ihn ab. */
+  stoppable: v.optional(v.boolean())
 })
 export type AgentWork = v.InferOutput<typeof agentWorkSchema>
 
@@ -88,7 +100,7 @@ const agentOverviewSchema = v.object({
   status: v.picklist(AGENT_STATUSES),
   /** Nur bei `brain-failed` und `delivery-failed`. */
   fault: v.optional(agentFaultSchema),
-  /** Immer bei `halted`, dazu neben `thinking`: Der laufende Gedanke geht zu Ende, alles andere wartet. */
+  /** Immer bei `halted`, dazu neben `thinking`, nie ein Grund einzelner Nachrichten: Der laufende Gedanke geht zu Ende, alles andere wartet. */
   halted: v.optional(agentHaltSchema),
   /** Kann der Agent gerade denken (Anbieter angemeldet und in dieser Umgebung erlaubt)? */
   brain: v.boolean(),
@@ -104,7 +116,7 @@ const agentOverviewsSchema = v.pipe(v.array(agentOverviewSchema), v.maxLength(1_
 export const minimapAgents = {
   /** Die Agenten der Umgebung dieses Fensters; ohne Umgebung oder ohne Inbox keine. */
   list: request('minimap-agents.list', { in: none, out: agentOverviewsSchema, reads: true }),
-  /** Bricht genau diesen Gedanken ab; die Nachricht bleibt im Chat, wartende kommen danach an die Reihe. */
+  /** Bricht genau diesen Gedanken ab, einen laufenden oder einen, der `stoppable` wartet; die Nachricht bleibt im Chat, wartende kommen danach an die Reihe. */
   stop: request('minimap-agents.stop', {
     in: thoughtRefSchema,
     out: v.union([v.object({ ok: v.literal(true) }), v.object({ reason: v.literal('not-running') })])

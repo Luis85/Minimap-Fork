@@ -217,8 +217,14 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
       const all = delivery.stopping(root) || !journalAvailable || settings.paused || !!pausedAgents?.includes(agentId)
       return (chat) => all || pausedThreads.includes(chat)
     },
-    async halt(root) {
-      return (await delivery.journalFailed(root)) ? 'delivery-journal-unavailable' : undefined
+    async halt(root, agentId) {
+      if (await delivery.journalFailed(root)) return { all: 'delivery-journal-unavailable', chats: [] }
+      const { journalAvailable, settings, pausedThreads, pausedAgents } = await delivery.read(root)
+      // Ein Notstopp pausiert die Inbox; bis das gespeichert ist, hält er schon an.
+      if (delivery.stopping(root) || settings.paused) return { all: 'inbox-paused', chats: [] }
+      // Diesen Ordner kennt die Zustellung noch nicht.
+      if (!journalAvailable) return undefined
+      return { ...(pausedAgents?.includes(agentId) && { all: 'agent-paused' }), chats: pausedThreads }
     },
     follow(listener) {
       const known = new Map<AbsolutePath, string>()

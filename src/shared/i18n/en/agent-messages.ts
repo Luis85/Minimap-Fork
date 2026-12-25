@@ -75,6 +75,7 @@ export const agentMessages: typeof German = {
       failed: 'Turn failed',
       unclear: 'Outcome unclear',
       interrupted: 'Interrupted by a restart',
+      'folder-missing': 'Folder of the message is missing',
       'chat-archived': 'Chat archived',
       'chat-missing': 'Chat missing',
       'answer-unconfirmed': 'Not confirmed'

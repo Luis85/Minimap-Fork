@@ -31,8 +31,8 @@ export function agentStatus(
   )
   if (thinks) return { status: 'thinking' }
   if (halted) return { status: 'halted' }
-  // Der Nutzer hat gestoppt; das ist kein Ausfall.
-  if (world.fault?.reason === 'canceled') return { status: 'waiting' }
+  // Der Nutzer hat gestoppt, oder der Ordner der Nachricht ist gelöscht; beides ist kein Ausfall des Anbieters.
+  if (world.fault?.reason === 'canceled' || world.fault?.reason === 'folder-missing') return { status: 'waiting' }
   if (!world.fault) return { status: 'waiting' }
   const { kind, reason } = world.fault
   return { status: kind === 'brain' ? 'brain-failed' : 'delivery-failed', fault: reason }

@@ -39,6 +39,12 @@ type AgentChatsUnsure = Refused<'unavailable'>
 
 type AgentChatRefusal = 'chat-archived' | 'chat-missing' | 'answer-unconfirmed'
 
+/** Was die Inbox anhält: mit `all` den ganzen Agenten, sonst die einzeln pausierten Chats. */
+export interface AgentHalts {
+  all?: AgentHalt
+  chats: readonly string[]
+}
+
 /** Was der Nutzer in der Inbox anhält oder fortsetzt. */
 export interface AgentPauseListener {
   /** Die Pause oder `halt` unter diesem Ordner ist anders, oder ihr Stand ist erst jetzt lesbar. */
@@ -79,8 +85,8 @@ export interface AgentChats {
    * nicht lesbar, gelten alle als pausiert, wie bei der Zustellung der Inbox.
    */
   paused(root: AbsolutePath, agentId: string): Promise<(chat: string) => boolean>
-  /** Warum die Inbox hier anhält, ohne dass der Nutzer pausierte; `paused` hält dann schon alles an. */
-  halt(root: AbsolutePath): Promise<AgentHalt | undefined>
+  /** Warum `paused` hier anhält, für die Anzeige; nichts, solange der Stand noch nicht bekannt ist. */
+  halt(root: AbsolutePath, agentId: string): Promise<AgentHalts | undefined>
   /** Meldet Pausen und Notstopps aller Ordner; das Ergebnis meldet ab. */
   follow(listener: AgentPauseListener): Disposable
 }

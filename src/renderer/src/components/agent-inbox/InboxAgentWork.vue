@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * Der Stand der Minimap-Agenten unter einer Nachricht an sie (agents-actors-and-personas/71, REL-4): dasselbe Wort wie
- * bei der Zustellung an ein Profil des Projekts, beim Fehlschlag mit Grund, und „Stoppen“, solange einer denkt. Jede
+ * bei der Zustellung an ein Profil des Projekts, beim Fehlschlag und beim Ruhen mit Grund, und „Stoppen“, solange einer denkt
+ * oder der Gedanke nur auf ein geschlossenes Fenster wartet. Jede
  * Änderung sagt der Live-Bereich des Fensters an.
  */
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
@@ -63,7 +64,7 @@ async function stop({ key, agent, message }: AgentWorkLine): Promise<void> {
       <span>{{ line.name }}</span>
       <InboxDeliveryStatus :status="line.status" />
       <span v-if="line.reason">{{ line.reason }}</span>
-      <template v-if="line.status === 'running'">
+      <template v-if="line.stoppable">
         <button type="button" class="button small" :aria-disabled="stopping.has(line.key)" @click="stop(line)">
           {{ stopping.has(line.key) ? t.inbox.delivery.stopping : t.inbox.delivery.actions.stop }}
         </button>

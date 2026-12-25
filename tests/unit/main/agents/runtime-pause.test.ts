@@ -7,7 +7,7 @@ type Bench = ReturnType<typeof agentBench>
 
 /** Alles, was gerade ansteht, zu Ende bringen: Hier gibt es keine Zeitgeber, nur Promises. */
 const settle = async () => {
-  for (let turn = 0; turn < 200; turn++) await Promise.resolve()
+  for (let turn = 0; turn < 400; turn++) await Promise.resolve()
 }
 const { replies: texts, faults } = messages().agentMessages.shipped
 const stopped = texts.thoughtFailed(faults.canceled)
@@ -67,7 +67,7 @@ describe('Pausierte Inbox', () => {
     expect(bench.replies.map(({ text }) => text)).toEqual(['Eins'])
     expect(bench.turns).toHaveLength(1)
     expect(await work(bench)).toEqual([['m2', 'queued']])
-    expect(await bench.overview()).toMatchObject({ status: 'waiting' })
+    expect(await bench.overview()).toMatchObject({ status: 'halted', halted: 'inbox-paused' })
     bench.pause(false)
     await settle()
     expect(bench.turns).toHaveLength(2)
@@ -126,6 +126,45 @@ describe('Pausierte Inbox', () => {
     late()
     await settle()
     expect(bench.turns).toHaveLength(2)
+  })
+})
+
+describe('Warum eine Nachricht ruht (AGENT-28)', () => {
+  const halts = async (bench: Bench) => (await bench.overview())?.work?.map(({ message, halted }) => [message, halted])
+
+  it('nennt auch an einer Nachricht, die während der Pause kommt, den Grund, und nach dem Fortsetzen keinen', async () => {
+    const bench = await opened()
+    bench.pause(true)
+    bench.changed.mockClear()
+    bench.write('m1')
+    await settle()
+    expect(bench.changed).toHaveBeenCalled()
+    expect(await halts(bench)).toEqual([['m1', 'inbox-paused']])
+    expect(await bench.overview()).toMatchObject({ status: 'halted', halted: 'inbox-paused' })
+    bench.pause(false)
+    await settle()
+    expect(await halts(bench)).toEqual([['m1', undefined]])
+    expect(await bench.overview()).toMatchObject({ status: 'thinking' })
+    expect(await bench.overview()).not.toHaveProperty('halted')
+  })
+
+  it('nennt mit der Pause eines Chats nur an dessen Nachrichten einen Grund, auch an schon beschlossenen', async () => {
+    const bench = await opened()
+    bench.write('m1', 'Eins?', 'c1')
+    bench.write('m2', 'Zwei?', 'c1')
+    await settle()
+    bench.pause(['c1'])
+    bench.write('m3', 'Drei?', 'c1')
+    bench.write('m4', 'Vier?', 'c2')
+    await settle()
+    expect(await halts(bench)).toEqual([
+      ['m1', undefined],
+      ['m2', 'chat-paused'],
+      ['m4', undefined],
+      ['m3', 'chat-paused']
+    ])
+    expect(await bench.overview()).toMatchObject({ status: 'thinking' })
+    expect(await bench.overview()).not.toHaveProperty('halted')
   })
 })
 
@@ -229,7 +268,7 @@ describe('Notstopp der Inbox', () => {
     ])
     expect(bench.runtime.running()).toBe(0)
     expect(bench.turns).toHaveLength(2)
-    expect(await bench.overview()).toMatchObject({ status: 'waiting' })
+    expect(await bench.overview()).toMatchObject({ status: 'halted', halted: 'inbox-paused' })
     bench.pause(false)
     await settle()
     // Gestopptes läuft nicht von selbst noch einmal, wie ein gestoppter Turn der Inbox.
@@ -305,7 +344,7 @@ describe('Übersicht, solange der Grund der Inbox noch nicht feststeht', () => {
     const opening = new Promise<void>((resolve) => (ready = resolve))
     bench.chats.halt.mockImplementation(async () => {
       await opening
-      return 'delivery-journal-unavailable'
+      return { all: 'delivery-journal-unavailable', chats: [] }
     })
     bench.runtime.environmentOpened(ROOT)
     let first: Awaited<ReturnType<Bench['overview']>>

@@ -60,7 +60,10 @@ describe('Antwort gerade nicht zuzustellen', () => {
     bench.emergency()
     bench.write('m2')
     await settle()
-    expect(await work(bench)).toEqual([['m1', 'queued']])
+    expect(await work(bench)).toEqual([
+      ['m1', 'queued'],
+      ['m2', 'queued']
+    ])
     bench.state.refuse = undefined
     await vi.advanceTimersByTimeAsync(MINUTE)
     expect(texts(bench)).toEqual(['Eins'])

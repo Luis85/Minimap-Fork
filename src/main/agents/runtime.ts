@@ -18,7 +18,8 @@
  *   und beginnt mit dem nächsten Öffnen. Das Fenster im Tray ist offen (M11).
  * - **Hauptordner und Worktree (E250):** Teilen sie sich einen Chat, handelt der Agent in der Umgebung des Fensters, in
  *   dem der Mensch schrieb: Von dort kommt die Ansicht, dort arbeitet der Gedanke. Ist sie geschlossen, wartet die
- *   Nachricht, auch eine schon beschlossene; eine andere Umgebung nimmt der Agent nie an ihrer Stelle.
+ *   Nachricht, auch eine schon beschlossene, und nennt den Grund; der Nutzer kann sie abbrechen, und ist ihr Ordner
+ *   gelöscht, endet sie einmal damit (`waiting.ts`). Eine andere Umgebung nimmt der Agent nie an ihrer Stelle.
  * - **Pause und Notstopp der Inbox (AGENT-3):** Ist die Inbox oder der Chat pausiert, liest der Agent dort keine neue
  *   Nachricht und beginnt weder Lesen noch Gedanken; beides wartet und läuft mit dem Fortsetzen von selbst, einmal.
  *   Kommt sie, während der Beginn eines Gedankens ins Journal geht, nimmt er ihn zurück und wartet ebenso (`think.ts`).
@@ -56,10 +57,11 @@ import { deliver } from './deliver'
 import { createHalts } from './halts'
 import { openAgentJournal } from './journal'
 import { createMemory } from './memory'
-import { createPauses, isHalted } from './pauses'
+import { createPauses } from './pauses'
 import { createRetry, type Retry } from './retry'
 import { think, type ThoughtSession } from './think'
 import type { AgentThoughts } from './thought'
+import { createWaiting, type Due } from './waiting'
 
 /**
  * Die schmale Naht zum Tor der Agenten-API: Das Mini-Brain liest nur darüber, nie über einen Handler. Der Zusammenbau
@@ -94,18 +96,6 @@ export const revisionOf = (files: Pick<EnvironmentFiles, 'hash'>, { id, profile,
 
 type Instance = ReturnType<typeof createInstance>
 
-/** Eine beschlossene Wirkung, die auszuführen ist. */
-interface Due {
-  chat: string
-  effect: PlannedEffect
-  /** Der Text einer schon begonnenen Antwort: Sie geht mit demselben noch einmal hinaus. */
-  text?: string | undefined
-  /** Diese Antwort nahm der Chat gerade nicht an; die Laufzeit fragt von selbst erneut. */
-  again?: boolean
-  /** Die Session eines Gedankens, dessen Beginn eine Pause zurücknahm. */
-  session?: ThoughtSession
-}
-
 /** So lange gilt der Stand des Big-Brains für die Anzeige; vor jedem neuen Beschluss fragt die Laufzeit neu. */
 const BRAIN_SHOWN_MS = 60_000
 
@@ -137,8 +127,6 @@ function createInstance(
       return openAgentJournal(parts.files, root, agent.id, name, agent.origin)
     }
   })
-  /** Beschlossene Wirkungen, die warten: auf das Ende einer Pause oder eines Projektprofils oder auf ihre Umgebung. */
-  const rested: Due[] = []
   /** Zählt Weckrufe und Notstopps: Kommt einer, während `perform` fragt, ob es warten muss, fragt es neu. */
   let news = 0
   let brain = { connected: false, asked: -BRAIN_SHOWN_MS }
@@ -162,15 +150,14 @@ function createInstance(
     const found = await parts.chats()?.rootOf(root, agent.id)
     if (typeof found === 'object') unsure()
     // Schreibt gerade ein anderer Prozess dort, fragt nur eine nicht angenommene Antwort weiter.
-    else if (found !== root && rested.some(({ again }) => again)) unsure(replies)
+    else if (found !== root && waiting.replies()) unsure(replies)
     return found === root
   }
 
-  const { pauses, halted } = createPauses(parts, root, initial.id)
-  const rests = (chat: string, effectId: string) =>
-    rested.some((one) => one.chat === chat && one.effect.effectId === effectId)
+  const { pauses, halted, known: halts } = createPauses(parts, root, initial.id)
+  const waiting = createWaiting({ world: () => memory.world, isOpen, halts, files: parts.files, changed })
 
-  const halts = createHalts(stop.signal)
+  const running = createHalts(stop.signal)
 
   const active = () => agent.origin === 'shipped' || parts.activation(root, agent.id) === revisionOf(parts.files, agent)
 
@@ -230,7 +217,7 @@ function createInstance(
 
   /** Legt eine Wirkung bis zum nächsten Weckruf zurück; eine nicht angenommene Antwort weckt selbst. */
   function rest(due: Due): void {
-    rested.push(due)
+    waiting.rest(due)
     changed()
     if (due.again) unsure(replies)
   }
@@ -249,27 +236,26 @@ function createInstance(
     await take({ type: 'effect-ended', chat, effectId, ...end })
   }
 
-  /**
-   * Muss diese Wirkung warten, weil der Nutzer anhält oder die Umgebung ihrer Nachricht geschlossen ist? Eine Antwort
-   * wartet auf keines von beiden.
-   */
-  function waitsFor(chat: string, effect: PlannedEffect, paused: (chat: string) => boolean): boolean {
-    const from = messageOf(chat, effect.message)?.environment
-    return isHalted(chat, effect, paused) || (effect.kind !== 'write-reply' && !!from && !isOpen(from as AbsolutePath))
+  /** Beendet, was nie beginnt: Der Nutzer brach es ab, oder sein Ordner ist gelöscht. Die Session des Chats bleibt. */
+  async function giveUp({ chat, effect: { effectId, kind } }: Due, fault: 'canceled' | 'folder-missing') {
+    if (kind === 'api-read') return void (await take({ type: 'effect-ended', chat, effectId, reason: fault }))
+    const session = memory.world.chats[chat]?.session
+    await take({ type: 'thought-ended', chat, effectId, fault, ...(session && { session }) })
   }
 
   /** Ein Ergebnis gibt es nur, wenn eine Pause oder das Schließen dazwischenkam: die Session, mit der es weitergeht. */
   async function startThought(
-    { chat, session: given }: Due,
+    due: Due,
     effect: Extract<PlannedEffect, { kind: 'start-thought' }>,
     signal: AbortSignal
   ): Promise<ThoughtSession | undefined> {
+    const { chat, session: given } = due
     const { effectId } = effect
     const thinking = {
       ...{ thoughts: parts.thoughts, agentId: agent.id, chat, now: parts.now, uuid: parts.uuid },
       known: () => memory.world.chats[chat],
       begun: (session: { id: SessionId; environment: AbsolutePath }) => begun(chat, effectId, { session }),
-      halted: async () => waitsFor(chat, effect, await pauses()),
+      halted: async () => waiting.waits(due, await pauses()),
       withdrawn: () => begun(chat, effectId, {})
     }
     const end = await think(thinking, effect, signal, given)
@@ -285,17 +271,20 @@ function createInstance(
 
   async function perform(due: Due): Promise<void> {
     const { chat, effect } = due
+    if (waiting.isCanceled(due)) return giveUp(due, 'canceled')
+    await waiting.look([waiting.environmentOf(due)])
     let waits: boolean
     let seen: number
     do {
       seen = news
-      waits = !(await addressed()) || waitsFor(chat, effect, await pauses())
+      waits = !(await addressed()) || waiting.waits(due, await pauses())
     } while (seen !== news)
     if (waits) rest(due)
+    else if (waiting.isLost(due)) await giveUp(due, 'folder-missing')
     else if (effect.kind === 'api-read') await read(chat, effect)
     else if (effect.kind === 'write-reply') await reply(due, effect)
     else {
-      const session = await halts.during(chat, effect.message, (signal) => startThought(due, effect, signal))
+      const session = await running.during(chat, effect.message, (signal) => startThought(due, effect, signal))
       if (session) await perform({ ...due, session })
     }
   }
@@ -308,10 +297,7 @@ function createInstance(
   /** Beginnt, was nicht mehr warten muss. */
   function resume(paused: (chat: string) => boolean): void {
     news++
-    for (const one of rested.splice(0)) {
-      if (waitsFor(one.chat, one.effect, paused)) rested.push(one)
-      else run(one)
-    }
+    for (const due of waiting.ready(paused)) run(due)
   }
 
   /** Nach dem Nachspielen: Offenes nachholen, einen begonnenen Gedanken nie wiederholen. */
@@ -348,14 +334,17 @@ function createInstance(
       const at = environment()
       if (!at || hold() || !memory.opened() || !(await addressed())) return
       const paused = await pauses()
+      await waiting.look()
       resume(paused)
       const open = (await parts.chats()?.open(root, agent.id)) ?? []
       if ('reason' in open) return unsure()
       retry.reset()
-      for (const { chat, id, text, environment: writtenIn = at } of open) {
-        // Ist das Fenster, in dem der Mensch schrieb, geschlossen, wartet seine Nachricht, bis es wieder offen ist.
-        if (knowsMessage(memory.world, chat, id) || !isOpen(writtenIn) || paused(chat)) continue
-        const brainAt = await askBrain(writtenIn)
+      const fresh = open.flatMap(({ environment = at, ...message }) =>
+        knowsMessage(memory.world, message.chat, message.id) ? [] : [{ ...message, environment }]
+      )
+      await waiting.look(fresh.map(({ environment: writtenIn }) => writtenIn))
+      for (const { chat, id, text, environment: writtenIn } of waiting.readable(fresh, paused)) {
+        const brainAt = await askBrain(waiting.isGone(writtenIn) ? at : writtenIn)
         // Fand sie keinen Platz, finden ihn auch die nächsten nicht; der nächste Weckruf beginnt wieder bei ihr.
         if (!(await take({ type: 'message', chat, message: id, text, environment: writtenIn, brain: brainAt }))) return
       }
@@ -377,28 +366,35 @@ function createInstance(
     /** Ein Fenster schließt; mit dem letzten endet das erneute Fragen. */
     closed(environment: AbsolutePath): void {
       environments.delete(environment)
-      if (environments.size) return
+      // Was dort wartet, nennt jetzt sein geschlossenes Fenster.
+      if (environments.size) return changed()
       retry.stop()
       replies.stop()
       memory.idle()
     },
     /** Bricht den Gedanken zu dieser Nachricht ab; er endet mit `canceled`, danach ist die nächste dran. */
-    stopThought: halts.stop,
+    stopThought(chat: string, message: string): boolean {
+      if (running.stop(chat, message)) return true
+      const due = waiting.cancel(chat, message)
+      if (due) run(due)
+      return !!due
+    },
     /** Bricht jeden laufenden Gedanken ab, wie `stopThought` einen. */
     stopThoughts(): void {
       news++
-      halts.stopAll()
+      running.stopAll()
     },
     async overview(at: AbsolutePath): Promise<AgentOverview> {
       await start()
       if (parts.now() - brain.asked >= BRAIN_SHOWN_MS) await askBrain(at)
       const held = shownHold()
       const halt = held ? undefined : halted()
-      const work = agentWork(memory.world, held, rests)
+      const known = agentWork(memory.world, held, waiting.rests)
+      const work = held ? known : waiting.explain(known)
       return {
         id: agent.id,
         name: agent.name,
-        ...agentStatus(memory.world, held, rests, halt),
+        ...agentStatus(memory.world, held, waiting.rests, halt),
         ...(halt && { halted: halt }),
         brain: brain.connected,
         ...(memory.world.why && { why: memory.world.why }),

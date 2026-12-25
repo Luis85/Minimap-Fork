@@ -8,7 +8,7 @@ import { agentBench, answer, ROOT } from './runtime-bench.testutil'
 
 const PATH = '.minimap/agents/assistant/journal/j1.jsonl'
 const settle = async () => {
-  for (let turn = 0; turn < 200; turn++) await Promise.resolve()
+  for (let turn = 0; turn < 400; turn++) await Promise.resolve()
 }
 type Bench = ReturnType<typeof agentBench>
 /** Bis `done` gilt; viele Chats zugleich brauchen viele Runden. Gilt es nie, sagt das die nächste Erwartung. */

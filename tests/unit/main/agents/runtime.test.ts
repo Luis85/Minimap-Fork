@@ -11,7 +11,7 @@ import { agentBench, answer, ROOT, TOKEN } from './runtime-bench.testutil'
 const words = messages().agentMessages.shipped
 /** Alles, was gerade ansteht, zu Ende bringen: Hier gibt es keine Zeitgeber, nur Promises. */
 const settle = async () => {
-  for (let turn = 0; turn < 200; turn++) await Promise.resolve()
+  for (let turn = 0; turn < 400; turn++) await Promise.resolve()
 }
 
 const cloned: AgentDefinition = {

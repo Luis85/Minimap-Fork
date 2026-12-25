@@ -9,7 +9,7 @@ import type { Disposable } from './disposable'
 export interface MinimapAgents {
   /** Die Agenten der Umgebung mit Status und „Warum?“; ohne Inbox oder ohne offene Umgebung keine. */
   overview(environment: AbsolutePath): Promise<AgentOverview[]>
-  /** Bricht einen laufenden Gedanken dieser Umgebung ab; `false`: Er läuft nicht (mehr). */
+  /** Bricht einen laufenden oder auf sein geschlossenes Fenster wartenden Gedanken ab; `false`: Es gibt ihn nicht (mehr). */
   stop(environment: AbsolutePath, thought: AgentThoughtRef): boolean
   /** Meldet, dass sich der Stand eines Agenten geändert hat; das Ergebnis meldet ab. */
   onChange(listener: () => void): Disposable

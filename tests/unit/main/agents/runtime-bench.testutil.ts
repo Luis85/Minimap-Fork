@@ -90,7 +90,10 @@ export function agentBench({
       const { paused, pausedChats } = state
       return (chat) => paused || pausedChats.includes(chat)
     }),
-    halt: vi.fn<AgentChats['halt']>(async () => undefined),
+    halt: vi.fn<AgentChats['halt']>(async () => {
+      const { paused, pausedChats } = state
+      return { ...(paused && { all: 'inbox-paused' as const }), chats: pausedChats }
+    }),
     follow(listener: AgentPauseListener) {
       followers.add(listener)
       return { dispose: () => void followers.delete(listener) }
@@ -129,6 +132,13 @@ export function agentBench({
     return runtime
   }
   restart()
+  /** Welche Ordner es nicht mehr gibt; die Dateien im Speicher kennen nur einen. */
+  const deleted = new Set<string>()
+  const { kind } = files
+  Object.assign(files, {
+    kind: async (...given: Parameters<typeof kind>) =>
+      deleted.has(given[0]) ? { reason: 'missing' } : Reflect.apply(kind, files, given)
+  })
   return {
     ...{ state, files, changed, chats, read, replies, turns, ended, restart },
     get runtime() {
@@ -151,6 +161,7 @@ export function agentBench({
       for (const { emergency } of followers) emergency(ROOT)
     },
     followers,
+    deleted,
     forget: (id: string) =>
       void open.splice(
         open.findIndex((message) => message.id === id),

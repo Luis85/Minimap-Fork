@@ -88,6 +88,7 @@ export const agentMessages = {
       failed: 'Turn gescheitert',
       unclear: 'Ausgang unklar',
       interrupted: 'Durch Neustart unterbrochen',
+      'folder-missing': 'Ordner der Nachricht fehlt',
       'chat-archived': 'Chat archiviert',
       'chat-missing': 'Chat fehlt',
       'answer-unconfirmed': 'Nicht bestätigt'
