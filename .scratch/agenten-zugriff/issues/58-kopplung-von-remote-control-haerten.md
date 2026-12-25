@@ -1,30 +1,34 @@
 # 58: Kopplung von Remote Control härten
 
-**What to build:** Vier Lücken der Kopplung schließen, ohne das Protokoll zu ändern: Widerruf, Fehlversuche, Vergleich, Obergrenze der Frist.
+**What to build:** Fünf Lücken der Kopplung schließen, ohne das Protokoll zu ändern: Widerruf, Fehlversuche, Vergleich, Obergrenze der Frist, Verbindungen je Absender.
 
 **Type:** task
 
-**Status:** needs-info — der Entwurf hat die zweite Prüfung nicht bestanden
+**Status:** needs-info — die zweite Fassung des Entwurfs wartet auf die erneute Prüfung
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 11 · Entscheidungen 149, 169
 
-**Anforderungen:** A11
+**Anforderungen:** A11, A26
 
-Was #358 schon bringt und was bleibt: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 12. Kriterium 4 kennt die Zeit der Kopplung noch nicht und kürzt deshalb ab dem Lesen; 59 ersetzt es durch die Frist ab der Kopplung und bringt den Abgleich, sobald es das Journal gibt. Stand je Befund der ersten Prüfung: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 18.
+Was #358 schon bringt und was bleibt: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 12. Kriterium 4 kennt die Zeit der Kopplung noch nicht und kürzt deshalb ab dem Lesen; 59 ersetzt es durch die Frist ab der Kopplung und bringt den Abgleich, sobald es das Journal gibt. Zu Kriterium 5: Der Server zählt Verbindungen vor der Anmeldung (`maxConnections = 64` in `src/main/adapters/remote-control/index.ts`); die Zahl 8 ist ein Vorschlag des Entwurfs. Stand je Befund der ersten und der zweiten Prüfung: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 18 und 19.
 
 **Baut auf:** Pull Request #358 (Remote Control), seit dem 24. Dezember in `main`
 
-**Zweite Prüfung nicht bestanden (24. Dezember 2026):** Fünf neue Befunde der Stufe P1, und zwei der ersten Prüfung sind nur zum Teil behoben (erster [Bericht](../../architecture/research/einordnung/j-pruefung-http-remote-control.md)). Die Kriterien können sich noch ändern; gebaut wird erst, wenn die Befunde geklärt und erneut geprüft sind oder der Nutzer das Gate überspringt.
+**Zweite Prüfung nicht bestanden (24. Dezember 2026):** Fünf neue Befunde der Stufe P1, und zwei der ersten Prüfung sind nur zum Teil behoben (erster [Bericht](../../architecture/research/einordnung/j-pruefung-http-remote-control.md)). Der Entwurf ist am 25. Dezember 2026 überarbeitet (E195 bis E208); gebaut wird erst nach der erneuten Prüfung, oder wenn der Nutzer das Gate überspringt.
+
+**Zweite Fassung (25. Dezember 2026):** Die Kriterien sind nach den Befunden N1 bis N16 der [zweiten Prüfung](../../architecture/research/einordnung/l-zweite-pruefung-http-remote-control.md) und nach E195 bis E208 überarbeitet; welcher Befund wo steht, nennt die Erhebung in Teil 19. Die erneute Prüfung steht aus.
 
 ## Abnahmekriterien
 
 - [ ] Ein Widerruf wirkt zuerst im Speicher und dann in der Datei; scheitert das Schreiben, bleibt das Gerät trotzdem widerrufen.
   - Prüfung: critical · Test mit einer Ablage, die beim Schreiben scheitert · manual
-- [ ] Eine Einladung endet nach fünf falschen Codes, wie in #358. Jeder Fehlversuch und das Ende der Einladung stehen im Protokoll der App, mit Zeit und Adresse des Absenders, ohne den Code.
-  - Prüfung: critical · Test mit fünf falschen Codes; Test sucht den Code im Protokoll · manual
+- [ ] Eine Einladung endet nach fünf falschen Codes, wie in #358. Solange eine Einladung offen ist, stehen jeder Fehlversuch und ihr Ende im Protokoll der App, mit Zeit und Adresse des Absenders, ohne den Code. Ohne offene Einladung weist `/pair` ab, ohne einen Code zu vergleichen, und schreibt je Absender höchstens eine Zeile je Minute.
+  - Prüfung: critical · Test mit fünf falschen Codes; Test sucht den Code im Protokoll; Test: 1 000 Versuche ohne offene Einladung ergeben höchstens eine Zeile je Minute · manual
 - [ ] Code und Token werden in fester Zeit verglichen.
   - Prüfung: review · Unit-Test; Suche nach `===` und `!==` auf Geheimnissen im Adapter · manual
 - [ ] Beim Lesen des Bestands wird ein Ablauf, der mehr als 90 Tage in der Zukunft liegt, auf 90 Tage ab dem Lesen gekürzt und so gespeichert (E169).
   - Prüfung: critical · Test mit einem Ablauf knapp unter und knapp über 90 Tagen; Test: Der gekürzte Wert steht danach in der Datei · manual
+- [ ] Von den 64 Verbindungen des Servers hält eine Absenderadresse höchstens 8 (Startwert, A26), vor wie nach der Anmeldung; jede weitere wird geschlossen. Ein Rechner ohne Kopplung kann so nicht alle Verbindungen belegen.
+  - Prüfung: standard · Test: acht offene Verbindungen einer Adresse, die neunte wird geschlossen, eine zweite Adresse wird bedient · manual
 
 ## Comments

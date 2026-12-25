@@ -8,11 +8,13 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 114, 146, 97, 107
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 114, 146, 97, 107, 200
 
 **Anforderungen:** A2, A4, A5
 
 Einträge (7): `native.discover`, `native.connection`, `native.runtime`, `native.capabilities`, `native.folderFiles`, `native.folderSkills`, `native.folders`. Einordnung je Eintrag: [Tabelle](../../architecture/research/einordnung/b-sessions.md), Gruppe SL2. `native.connection`, `native.runtime` und `native.capabilities` gehören fachlich zu den Anbietern (Hinweis H3 der Erhebung); die Kennung im Katalog folgt dem Fach (E146). Nur nach Name, Schema und Route eingeordnet, ohne Blick in den Dienst: `native.runtime`, `native.capabilities`, `native.folderFiles`, `native.folderSkills`, `native.folders`.
+
+Ein gekoppeltes Gerät mit „Sessions starten“ ruft von den Operationen dieses Tickets nur die der Einträge `native.connection` und `native.capabilities` (E200, agenten-zugriff/49). Die übrigen fünf stehen nicht in seiner Liste.
 
 ## Abnahmekriterien
 

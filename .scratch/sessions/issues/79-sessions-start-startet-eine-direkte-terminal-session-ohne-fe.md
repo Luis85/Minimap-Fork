@@ -21,7 +21,7 @@ E117: „Solange die PTY an der Seite des Fensters hängt, antwortet `sessions.s
 - [ ] `sessions.start` öffnet die PTY einer direkten Terminal-Session im Kern (77) für jeden Aufrufer mit `control`, mit und ohne Fenster; der Grund `no-window` aus 76 entfällt für diesen Start.
   - Prüfung: standard · Test im Zusammenbau ohne Fenster, je Art von Aufrufer · manual
 - [ ] Der Start aus dem Fenster (`shell.startAgent`) geht denselben Weg: erst der Start im Kern, dann hängt sich das Fenster an. Für den Nutzer ändert sich nichts.
-  - Prüfung: standard · Bestehende E2E des Starts laufen; `node tests/e2e/run.mjs --affected` · manual
+  - Prüfung: standard · Bestehende E2E des Starts laufen; die betroffenen E2E-Journeys · manual
 - [ ] Terminal-Sessions bleiben uneingeschränkt (A8): Befehlszeile, Umgebungsvariablen und Art des Prozessbaums sind dieselben wie beim Start aus dem Fenster; kein Schalter begrenzt Werkzeuge, Rechte oder MCP der CLI. Ohne Fenster startet die PTY mit 100 mal 30 Zeichen wie heute, bis ein Fenster seine Größe meldet.
   - Prüfung: critical · Test vergleicht den `PtySpawnRequest` mit und ohne Fenster · manual
 - [ ] Nie zwei Schreiber: Der Start reserviert den Schreiber im Register vor dem ersten `await`. Ein Aufrufer, der nicht `owner` ist, teilt den Ordner nie mit einem anderen Schreiber (`attended: false`); ein zweiter Start in denselben Ordner antwortet mit einem geschlossenen Grund.
@@ -31,6 +31,6 @@ E117: „Solange die PTY an der Seite des Fensters hängt, antwortet `sessions.s
 - [ ] Ist der PTY-Helfer unter Windows gesperrt (`restartBlocked`), antwortet `sessions.start` mit einem geschlossenen Grund, und nichts startet. Die Sperre hebt weiter nur „Neu verbinden“ im Fenster auf (`terminal.reconnect`).
   - Prüfung: standard · Test mit gesperrtem Helfer aus `tests/fakes/` · manual
 - [ ] Ohne Fenster: eine direkte Terminal-Session starten, in `sessions.list` sehen, mit `sessions.end` beenden; danach lebt kein Prozess von ihr.
-  - Prüfung: standard · E2E gegen `minimap serve --folder` mit dem Fake-Anbieter; `node tests/e2e/run.mjs --affected` · manual
+  - Prüfung: standard · E2E gegen `minimap serve --folder` mit dem Fake-Anbieter; die betroffenen E2E-Journeys · manual
 
 ## Comments

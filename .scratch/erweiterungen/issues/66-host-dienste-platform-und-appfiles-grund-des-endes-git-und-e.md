@@ -4,17 +4,17 @@
 
 **Type:** task
 
-**Blocked by:** 65
+**Blocked by:** 65, 95
 
-**Status:** needs-info — wartet auf die zweite Prüfung des Entwurfs
+**Status:** needs-info — wartet auf die dritte Prüfung des Entwurfs
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 137, 138, 163
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 137, 138, 163, 191
 
 **Anforderungen:** A10
 
-Einträge, die dieses Ticket entfernt (10 von 122 in `tests/lint/core-glieder-erlaubt.ts`): `git`: `registry`, `system`, `scopes`, `platform`; `extension-development`: `appFiles`, `files`, `platform`, `registry`, `system`, `quitting`. Ziel je Eintrag: [Tabelle der Einordnung](../../architecture/research/einordnung/e-host-dienste.md). Belege für den Port von Git: `src/main/ipc/plugins/git/routes/git-actions.ts:75,106`, `routes/git-bar-routes.ts:22`; Signatur in Abschnitt 3 der Einordnung (`platform`).
+Einträge, die dieses Ticket entfernt (10 von 122 in `tests/lint/core-glieder-erlaubt.ts`, Stand dieses Branches): `git`: `registry`, `system`, `scopes`, `platform`; `extension-development`: `appFiles`, `files`, `platform`, `registry`, `system`, `quitting`. Ziel je Eintrag: [Tabelle der Einordnung](../../architecture/research/einordnung/e-host-dienste.md). Vor dem Bau wird gegen `main` neu gezählt; ein Eintrag ohne Ziel hält das Ticket an (E209). Belege für den Port von Git: `src/main/ipc/plugins/git/routes/git-actions.ts:75,106`, `routes/git-bar-routes.ts:22`; Signatur in Abschnitt 3 der Einordnung (`platform`).
 
-**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/k-pruefung-host-dienste.md), Befunde 1 bis 14. Die Kriterien folgen dem überarbeiteten Entwurf; gebaut wird erst nach der zweiten Prüfung.
+**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Gebaut wird erst nach der dritten Prüfung.
 
 ## Abnahmekriterien
 
@@ -22,15 +22,15 @@ Einträge, die dieses Ticket entfernt (10 von 122 in `tests/lint/core-glieder-er
   - Prüfung: standard · Typtest; Test mit dem Fake des Ports · manual
 - [ ] Der Bereich der Erweiterung nennt beim Ende den Grund `quit` oder `switched-off`, ohne Anforderung. `extension-development` lässt beim Beenden die Grant-Dateien stehen und schreibt nur beim Abschalten `switched-off`.
   - Prüfung: standard · Test je Grund · manual
-- [ ] `files` nimmt die Antwort von `system.chooseFolder` als Wurzel der Art `chosen`; sie endet mit dem Bereich des Aufrufers und wird nicht gespeichert. Ein Pfad, den kein Dialog geliefert hat, wird abgewiesen (E138).
-  - Prüfung: critical · Test mit gewähltem und mit freiem Pfad; Test: Bereich endet, Wurzel wird abgewiesen · manual
+- [ ] `files` nimmt die Antwort von `system.chooseFolder` als Wurzel der Art `chosen`; sie endet mit dem Bereich des Aufrufers und wird nicht gespeichert. Ein Pfad, den kein Dialog geliefert hat, wird abgewiesen (E138). Die Sperre zählt in einem gewählten Ordner den Pfad relativ zu ihm; bei einer gewählten Datei prüft sie den Namen der Datei (E191).
+  - Prüfung: critical · Test mit gewähltem und mit freiem Pfad; Test: Bereich endet, Wurzel wird abgewiesen; Test: Speichern in eine gewählte Datei namens `.mcp.json` und Schreiben nach `.claude/` in einem gewählten Ordner werden abgewiesen · manual
 - [ ] `gitSupport.check`, `gitSupport.onChange` und `gitTerminal` ruft Git über den eigenen Port `gitHost` an `context.ports` (57); `platform` trägt nur `id`. Die Liste bekommt dafür keinen Eintrag.
   - Prüfung: standard · Typecheck; Test der Git-Leiste mit dem Fake des Ports · manual
-- [ ] Die 10 Einträge aus dem Hinweis stehen nicht mehr in `tests/lint/core-glieder-erlaubt.ts`; kein neuer kommt dazu.
-  - Prüfung: standard · Regeltest `tests/lint/core-glieder.test.ts` läuft mit der kürzeren Liste · manual
+- [ ] Die Einträge aus dem Hinweis stehen nicht mehr in `tests/lint/core-glieder-erlaubt.ts`, gezählt gegen `main` beim Start des Tickets; kein neuer kommt dazu. Hält die Erweiterung dann einen Eintrag, für den die Einordnung kein Ziel nennt, hält das Ticket an und nennt ihn unter `## Comments` (E209).
+  - Prüfung: standard · Regeltest `tests/lint/core-glieder.test.ts` läuft mit der kürzeren Liste; Zählung je Erweiterung im Ticket · manual
 - [ ] Die Probe „Entfernen“ läuft für `git`, `extension-development`.
-  - Prüfung: standard · `npm run probe:remove -- <id>` je Erweiterung · manual
+  - Prüfung: standard · Probe „Entfernen“ je genannter Erweiterung · manual
 - [ ] Das Verhalten im Fenster ist unverändert.
-  - Prüfung: standard · `node tests/e2e/run.mjs --affected` · manual
+  - Prüfung: standard · betroffene E2E-Journeys · manual
 
 ## Comments

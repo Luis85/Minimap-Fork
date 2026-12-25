@@ -29,7 +29,7 @@ Einträge (3): `workflowRuns.revoke`, `workflowRuns.saveSecret`, `workflowRuns.a
 - [ ] Eine neue Operation erteilt die Rechte des Wirkungsplans einer Fassung (heute `keys` in `start`, `activate` und `testService`), die Rechte aufgerufener Workflows (`calls`) und die Zustimmung für einen Eingreifer (heute `authorize` in `control`). E123 nennt sie `workflowRuns.grant`; sie führt nichts aus.
   - Prüfung: critical · Test je Art der Erteilung: Register geändert, kein Lauf gestartet; Test je Art von Aufrufer · manual
 - [ ] `workflowRuns.start`, `activate`, `testService` und `control` nehmen kein `keys` und kein `authorize` mehr. Das Fenster erteilt zuerst und ruft dann; Starten, Aktivieren und Probelauf im Fenster arbeiten unverändert.
-  - Prüfung: critical · Schemas im Diff; bestehende Tests der Läufe laufen; `node tests/e2e/run.mjs --affected` · manual
+  - Prüfung: critical · Schemas im Diff; bestehende Tests der Läufe laufen; die betroffenen E2E-Journeys · manual
 - [ ] Das Register der Freigaben liegt nur im Profil, und ist es unlesbar, gilt nichts als erteilt (E136). Der Wert eines Geheimnisses steht in keiner Antwort, keinem Protokoll und keinem Journal.
   - Prüfung: critical · Test mit unlesbarem Register: Start antwortet `denied`; Suche nach dem Wert in Antwort und Protokoll · manual
 

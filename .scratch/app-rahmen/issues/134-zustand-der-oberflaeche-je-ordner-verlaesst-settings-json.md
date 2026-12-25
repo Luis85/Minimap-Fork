@@ -25,6 +25,6 @@ Keine der 67 Zeilen: Das sind Schlüssel, die E131 nicht als Einstellung führt.
 - [ ] Der Umzug ist ein Schritt des Mechanismus aus 120, mit Sicherung der alten Datei; kein Wert geht verloren, und ein zweiter Lauf ändert nichts (A28).
   - Prüfung: critical · Test mit einem Profil alter Form unter `fixtures/`: Werte vor und nach dem Umzug gleich, zweiter Lauf ohne Änderung · manual
 - [ ] Positionen, Faltungen, Ansichtswahlen und eingeklappte Bereiche stehen nach einem Neustart wie vorher.
-  - Prüfung: standard · `node tests/e2e/run.mjs --affected` · manual
+  - Prüfung: standard · die betroffenen E2E-Journeys · manual
 
 ## Comments

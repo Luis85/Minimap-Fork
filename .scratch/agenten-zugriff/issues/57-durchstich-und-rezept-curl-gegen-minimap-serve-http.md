@@ -6,23 +6,27 @@
 
 **Blocked by:** 56, 34, 35
 
-**Status:** needs-info — der Entwurf hat die zweite Prüfung nicht bestanden
+**Status:** needs-info — die zweite Fassung des Entwurfs wartet auf die erneute Prüfung
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 11 · Entscheidungen 150, 170, 171
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 11 · Entscheidungen 13, 150, 170, 171, 196, 198, 208
 
-**Anforderungen:** A3, A4
+**Anforderungen:** A3, A4, A26
 
-Stand je Befund der ersten Prüfung: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 18.
+Wie ein E2E heute ein Client-Token anlegt: `host.clientTokens` in `tests/e2e/support/client-tokens-driver.mjs`, über den Einstieg der E2E im Hauptprozess; ob derselbe Weg gegen `minimap serve` ohne Fenster trägt, klärt das Ticket. `curl` liest Kopfzeilen aus einer Datei (`-H @datei`); hier nicht ausgeführt. Stand je Befund der ersten und der zweiten Prüfung: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 18 und 19.
 
-**Zweite Prüfung nicht bestanden (24. Dezember 2026):** Fünf neue Befunde der Stufe P1, und zwei der ersten Prüfung sind nur zum Teil behoben (erster [Bericht](../../architecture/research/einordnung/j-pruefung-http-remote-control.md)). Die Kriterien können sich noch ändern; gebaut wird erst, wenn die Befunde geklärt und erneut geprüft sind oder der Nutzer das Gate überspringt.
+**Zweite Prüfung nicht bestanden (24. Dezember 2026):** Fünf neue Befunde der Stufe P1, und zwei der ersten Prüfung sind nur zum Teil behoben (erster [Bericht](../../architecture/research/einordnung/j-pruefung-http-remote-control.md)). Der Entwurf ist am 25. Dezember 2026 überarbeitet (E195 bis E208); gebaut wird erst nach der erneuten Prüfung, oder wenn der Nutzer das Gate überspringt.
+
+**Zweite Fassung (25. Dezember 2026):** Die Kriterien sind nach den Befunden N1 bis N16 der [zweiten Prüfung](../../architecture/research/einordnung/l-zweite-pruefung-http-remote-control.md) und nach E195 bis E208 überarbeitet; welcher Befund wo steht, nennt die Erhebung in Teil 19. Die erneute Prüfung steht aus.
 
 ## Abnahmekriterien
 
-- [ ] Die Journey startet `minimap serve --http --folder` gegen ein eigenes Profil, legt ein Client-Token an, ruft `core.status` und liest drei Rahmen eines Stroms. Ein zweites `minimap serve --http` gegen den laufenden Kern ändert nichts.
+- [ ] Die Journey startet `minimap serve --http --folder` gegen ein eigenes Profil, ruft `core.status` über `127.0.0.1` und über `localhost` und liest drei Rahmen eines Stroms. Ihr Client-Token legt die Vorbereitung des Tests an, nicht `minimap token create`: Der Befehl läuft nur an einem interaktiven Terminal (E13). Ein zweites `minimap serve --http` gegen den laufenden Kern ändert nichts und endet mit einem Exitcode ungleich 0 (E208).
   - Prüfung: standard · E2E unter Linux; nach `docs/howto/e2e-journey.md` · manual
-- [ ] Ein Rezept unter `docs/howto/` zeigt Aufruf, Katalog und Strom mit `curl`, mit `127.0.0.1` in jedem Beispiel. Es nennt die Grenze des Rumpfs (32 768 Bytes; größere Eingaben gehen über die CLI), die Wörter des Zustands aus `core.status` und die Regel bei belegtem Port: kein Token senden, bevor `minimap core status` über die lokale Tür `running` nennt.
-  - Prüfung: standard · Dokument im Diff · manual
+- [ ] Ein Rezept unter `docs/howto/` zeigt Aufruf, Katalog und Strom mit `curl`, mit `127.0.0.1` in jedem Beispiel; `localhost` und `[::1]` erreichen denselben Endpunkt (E196). Das Token steht in keinem Beispiel in der Befehlszeile, auch nicht über eine Variable, die die Shell einsetzt: Dort lesen es andere Benutzer in der Prozessliste. Die Beispiele lesen die Kopfzeile aus einer Datei, die nur der Nutzer lesen kann. Das Rezept nennt `X-Minimap-Folder` für ein Token je Session (E198), die Grenze des Rumpfs (32 768 Bytes; größere Eingaben gehen über die CLI), die Frist eines Aufrufs, dass nur lesende Aufrufe ungeprüft wiederholt werden, die Wörter des Zustands aus `core.status` und die Regel bei belegtem Port: kein Token senden, bevor `minimap core status` über die lokale Tür `running` nennt.
+  - Prüfung: standard · Dokument im Diff; Regeltest der Dokumente: Kein Beispiel des Rezepts nennt `Bearer` in einer Befehlszeile · manual
 - [ ] `docs/architecture.md` und der Abschnitt „Ziel“ des Plans führen HTTP danach als Gesicht.
   - Prüfung: review · Zeilen im Diff · manual
+- [ ] Unter Windows und macOS gilt wie unter Linux (A26): `minimap serve --http` startet ohne Fenster, antwortet über `127.0.0.1` und `[::1]`, endet auf `minimap stop` und auf das Beenden durch das System und hält danach weder den Port noch das Profil.
+  - Prüfung: standard · Die Journey läuft nächtlich und mit dem Etikett `alle-systeme` unter Windows und macOS (ADR `0023`); dazu ein `*.platform.test.ts`, der den Prozess beendet und den Port prüft · manual
 
 ## Comments

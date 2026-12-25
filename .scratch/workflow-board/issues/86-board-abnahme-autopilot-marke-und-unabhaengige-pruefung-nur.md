@@ -29,6 +29,6 @@ Einträge (5): `workflow.decide`, `workflow.quickAccept`, `workflow.adoptReview`
 - [ ] `workflow.setIndependentReview` trägt Rechte, weil eingeschaltet Prüfläufe ohne Klick starten (E132): Der Wert liegt nie im Projektordner, und ist er unlesbar, gilt „aus“ (A28).
   - Prüfung: critical · Test mit unlesbarer Datei: kein Prüflauf startet · manual
 - [ ] Abnahme, Rückgabe, Autopilot-Marke und Schalter arbeiten im Fenster unverändert, jetzt durch das Tor als `owner`.
-  - Prüfung: standard · Bestehende Tests der Prüfung laufen; `node tests/e2e/run.mjs --affected` · manual
+  - Prüfung: standard · Bestehende Tests der Prüfung laufen; die betroffenen E2E-Journeys · manual
 
 ## Comments

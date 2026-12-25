@@ -4,9 +4,9 @@
 
 **Type:** task
 
-**Blocked by:** 56, workflow-board/68, agenten-zugriff/43
+**Blocked by:** 56, workflow-board/68, agenten-zugriff/43, 95
 
-**Status:** needs-info — wartet auf die zweite Prüfung des Entwurfs
+**Status:** needs-info — wartet auf die dritte Prüfung des Entwurfs
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 97, 139, 147, 166
 
@@ -16,7 +16,7 @@ Kein Eintrag der Erlaubnisliste. Erklärt in `src/renderer/src/frame/plugin-slot
 
 **Wartet auf:** Pull Request #357, Ticket 13 (E147)
 
-**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/k-pruefung-host-dienste.md), Befunde 1 bis 14. Die Kriterien folgen dem überarbeiteten Entwurf; gebaut wird erst nach der zweiten Prüfung.
+**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Gebaut wird erst nach der dritten Prüfung.
 
 ## Abnahmekriterien
 
@@ -27,7 +27,7 @@ Kein Eintrag der Erlaubnisliste. Erklärt in `src/renderer/src/frame/plugin-slot
 - [ ] `PluginSlots` nennt `studioFrame` und `openQuestion` nicht mehr.
   - Prüfung: standard · Typecheck; Suche ohne Treffer · manual
 - [ ] Das Verhalten im Fenster ist unverändert.
-  - Prüfung: standard · `node tests/e2e/run.mjs --affected` · manual
+  - Prüfung: standard · betroffene E2E-Journeys · manual
 - [ ] Eine Tabelle im Ticket oder in `docs/erweiterungs-api.md` nennt je Behälter der Oberfläche und je Herkunft (Kern, Nutzer), wer dort beitragen darf, über alle Plätze und `CAPABILITY_NAMES` (aus erweiterungen/38, E166).
   - Prüfung: review · Tabelle; Abgleich mit `CAPABILITY_NAMES` · manual
 

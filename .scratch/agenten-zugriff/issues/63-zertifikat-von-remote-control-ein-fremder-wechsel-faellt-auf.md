@@ -6,17 +6,19 @@
 
 **Blocked by:** 59
 
-**Status:** needs-info — der Entwurf hat die zweite Prüfung nicht bestanden
+**Status:** needs-info — die zweite Fassung des Entwurfs wartet auf die erneute Prüfung
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 11 · Entscheidungen 84, 149, 169, 188
 
-**Anforderungen:** A11, A23
+**Anforderungen:** A11, A23, A26, A28
 
-Zertifikat und Schlüssel bleiben unter `~/.minimap-remote/`; wer dort schreiben kann, kann heute den Schlüssel des Servers bestimmen (`src/main/adapters/remote-control/identity.ts`, Funktion `identity`). Entschieden mit E188; Abwägung: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 15.
+Zertifikat und Schlüssel bleiben unter `~/.minimap-remote/`; wer dort schreiben kann, kann heute den Schlüssel des Servers bestimmen (`src/main/adapters/remote-control/identity.ts`, Funktion `identity`). Grenze des Schutzes (ADR `0054`, „Folgen“): Das Ticket erkennt einen Tausch, nicht das Lesen von `local.pem`; wer den Schlüssel liest, braucht keinen Tausch. Fingerabdruck und Zertifikat liegen im selben Konto; ein Prozess dort kann beide ändern (E84). Zu Kriterium 5: Der Ordner hängt am Konto, nicht am Profil (`join(homedir(), '.minimap-remote')` in `src/main/adapters/remote-control/index.ts`). Zu Kriterium 6: Welche Zugriffsliste der Ordner unter Windows trägt, ist nicht gemessen. Entschieden mit E188; Abwägung: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 15.
 
 **Baut auf:** Pull Request #358 (Remote Control), seit dem 24. Dezember in `main`
 
-**Zweite Prüfung nicht bestanden (24. Dezember 2026):** Fünf neue Befunde der Stufe P1, und zwei der ersten Prüfung sind nur zum Teil behoben (erster [Bericht](../../architecture/research/einordnung/j-pruefung-http-remote-control.md)). Die Kriterien können sich noch ändern; gebaut wird erst, wenn die Befunde geklärt und erneut geprüft sind oder der Nutzer das Gate überspringt.
+**Zweite Prüfung nicht bestanden (24. Dezember 2026):** Fünf neue Befunde der Stufe P1, und zwei der ersten Prüfung sind nur zum Teil behoben (erster [Bericht](../../architecture/research/einordnung/j-pruefung-http-remote-control.md)). Der Entwurf ist am 25. Dezember 2026 überarbeitet (E195 bis E208); gebaut wird erst nach der erneuten Prüfung, oder wenn der Nutzer das Gate überspringt.
+
+**Zweite Fassung (25. Dezember 2026):** Die Kriterien sind nach den Befunden N1 bis N16 der [zweiten Prüfung](../../architecture/research/einordnung/l-zweite-pruefung-http-remote-control.md) und nach E195 bis E208 überarbeitet; welcher Befund wo steht, nennt die Erhebung in Teil 19. Die erneute Prüfung steht aus.
 
 ## Abnahmekriterien
 
@@ -26,5 +28,11 @@ Zertifikat und Schlüssel bleiben unter `~/.minimap-remote/`; wer dort schreiben
   - Prüfung: critical · Test mit einem ausgetauschten Zertifikat, mit und ohne Bestätigung · manual
 - [ ] Erzeugt Minimap selbst ein neues Zertifikat (abgelaufen, neue Adresse), braucht es keine Bestätigung; das Journal nennt den Wechsel.
   - Prüfung: standard · Test mit abgelaufenem Zertifikat · manual
+- [ ] Fehlt der gespeicherte Fingerabdruck oder ist er unlesbar, während der Bestand Geräte nennt, gilt der strengste Wert (A28): Der Server startet nicht, bis der Besitzer bestätigt. Nur ohne Fingerabdruck und ohne Geräte ist es ein erster Start.
+  - Prüfung: critical · Test je Fall: kein Fingerabdruck und kein Gerät; kein Fingerabdruck und ein Gerät; unlesbarer Fingerabdruck · manual
+- [ ] Zwei Profile eines Kontos teilen `~/.minimap-remote/local.pem`. Erneuert Minimap das Zertifikat aus einem Profil, sieht das andere beim nächsten Einschalten einen Wechsel, den es nicht selbst erneuert hat, und fragt nach wie in Kriterium 2. Kein Profil übernimmt ein Zertifikat still; `docs/remote-control.md` nennt den Fall.
+  - Prüfung: standard · Test mit zwei Profilen und einem gemeinsamen Ordner: erneuern in einem, einschalten im anderen · manual
+- [ ] Schlüssel und Zertifikat kann nur das Konto des Nutzers lesen (A26): unter macOS und Linux mit `0600` im Ordner `0700`, wie heute; unter Windows, wo diese Rechte nichts bewirken, über die Zugriffsliste von Ordner und Datei, ohne Eintrag für „Jeder“ oder „Benutzer“. Für den Fingerabdruck im Profil gilt Kriterium 8 aus 59.
+  - Prüfung: standard · Test je System (`*.platform.test.ts`); unter Windows liest der Test die Zugriffsliste · manual
 
 ## Comments

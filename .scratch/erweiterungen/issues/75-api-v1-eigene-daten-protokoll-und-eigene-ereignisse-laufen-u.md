@@ -4,17 +4,17 @@
 
 **Type:** task
 
-**Blocked by:** 57, 68
+**Blocked by:** 57, 68, 95
 
-**Status:** needs-info — wartet auf die zweite Prüfung des Entwurfs
+**Status:** needs-info — wartet auf die dritte Prüfung des Entwurfs
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 128, 137, 162, 163, 190
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 128, 137, 162, 163, 212, 190
 
 **Anforderungen:** A10
 
-Kein Eintrag der Erlaubnisliste. Einordnung der vier Einträge: [Tabelle](../../architecture/research/einordnung/c-erweiterungen.md), Frage E3. Die zehn übrigen `extensionApi.*`-Einträge rufen Operationen anderer Bereiche; das ist ein eigenes Ticket des Bereichs.
+Kein Eintrag der Erlaubnisliste. Einordnung der vier Einträge: [Tabelle](../../architecture/research/einordnung/c-erweiterungen.md), Frage E3. Die zehn übrigen `extensionApi.*`-Einträge rufen Operationen anderer Bereiche; das baut erweiterungen/62. Jede Methode der API v1 hat damit genau einen Weg (E212).
 
-**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/k-pruefung-host-dienste.md), Befunde 1 bis 14. Die Kriterien folgen dem überarbeiteten Entwurf; gebaut wird erst nach der zweiten Prüfung.
+**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Gebaut wird erst nach der dritten Prüfung.
 
 ## Abnahmekriterien
 

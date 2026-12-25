@@ -15,7 +15,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 ## Abnahmekriterien
 
 - [ ] Kein Modul unter `src/main` enthält mehr das Schema der Akte; `src/main/pull-requests/` importiert den Parser aus `src/shared`.
-  - Prüfung: standard · `npm run quality:change` ohne neuen Befund · manual
+  - Prüfung: standard · die Qualitätsprüfung der Änderung ohne neuen Befund · manual
 - [ ] Ein Unit-Test unter `tests/unit/shared/` liest Akten der Fassungen 2 und 3 aus `fixtures/` ohne Port und ohne Temp-Ordner; die Tests unter `tests/unit/main/pull-requests/` laufen.
   - Prüfung: standard · Lauf beider Testordner · manual
 - [ ] Ein Test liest dieselben Akten mit `scripts/lib/pr-record.mjs` und mit dem Parser der App und nennt jede Abweichung.

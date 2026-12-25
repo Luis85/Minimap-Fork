@@ -25,6 +25,6 @@ Bindung laut [Tabelle](../../architecture/research/einordnung/a-dateien.md), Abs
 - [ ] Schließt die Umgebung, enden ihre Wächter und Beobachtungen; ohne Fenster bleibt nichts davon zurück.
   - Prüfung: critical · Test im Zusammenbau ohne Fenster: Umgebung öffnen, Ordner und Datei beobachten, Umgebung schließen, kein Wächter bleibt · manual
 - [ ] Im Fenster verhalten sich Explorer und Vorschau wie vorher.
-  - Prüfung: standard · Bestehende Unit-Tests laufen; `node tests/e2e/run.mjs --affected` · manual
+  - Prüfung: standard · Bestehende Unit-Tests laufen; die betroffenen E2E-Journeys · manual
 
 ## Comments

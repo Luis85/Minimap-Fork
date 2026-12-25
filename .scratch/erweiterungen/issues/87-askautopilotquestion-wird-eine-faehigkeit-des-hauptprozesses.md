@@ -4,9 +4,9 @@
 
 **Type:** task
 
-**Blocked by:** 56, workflow-board/68
+**Blocked by:** 56, workflow-board/68, 95
 
-**Status:** needs-info — wartet auf die zweite Prüfung des Entwurfs
+**Status:** needs-info — wartet auf die dritte Prüfung des Entwurfs
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 97, 139, 166
 
@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Kein Eintrag der Erlaubnisliste. Die Einordnung schlägt den Namen `autopilot-questions` vor. Er steht im Namensraum des Kerns: Nur Kern-Erweiterungen erklären Fähigkeiten im eigenen Namensraum (E166).
 
-**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/k-pruefung-host-dienste.md), Befunde 1 bis 14. Die Kriterien folgen dem überarbeiteten Entwurf; gebaut wird erst nach der zweiten Prüfung.
+**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Gebaut wird erst nach der dritten Prüfung.
 
 ## Abnahmekriterien
 
@@ -25,6 +25,6 @@ Kein Eintrag der Erlaubnisliste. Die Einordnung schlägt den Namen `autopilot-qu
 - [ ] `src/main/ipc/plugins/contributions.ts` nennt `askAutopilotQuestion` nicht mehr.
   - Prüfung: standard · Typecheck; Suche ohne Treffer · manual
 - [ ] Das Verhalten im Fenster ist unverändert.
-  - Prüfung: standard · `node tests/e2e/run.mjs --affected` · manual
+  - Prüfung: standard · betroffene E2E-Journeys · manual
 
 ## Comments

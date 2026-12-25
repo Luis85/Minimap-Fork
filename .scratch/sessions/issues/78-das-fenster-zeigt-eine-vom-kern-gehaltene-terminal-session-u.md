@@ -17,7 +17,7 @@ Zweiter Teil von 77: dort die Regeln und der Kern, hier Renderer und Rückfragen
 ## Abnahmekriterien
 
 - [ ] Ein neu geöffnetes Fenster zeigt eine vom Kern gehaltene direkte Terminal-Session (77) in der Liste als laufend, mit dem Zustand als Wort. Öffnen hängt ihr Terminal an: erst die gehaltene Ausgabe, dann die laufende; kein zweiter Prozess startet.
-  - Prüfung: standard · Komponententest des Stores; E2E: Fenster schließen, neu öffnen, Ausgabe da (`node tests/e2e/run.mjs --affected`) · manual
+  - Prüfung: standard · Komponententest des Stores; E2E: Fenster schließen, neu öffnen, Ausgabe da (die betroffenen E2E-Journeys) · manual
 - [ ] Zeigt schon ein anderes Fenster die Session, verhält sich das zweite wie bei jeder Session, die ein anderes Fenster zeigt (`nextAccess`): Es schreibt nicht mit.
   - Prüfung: critical · Test mit zwei Fenstern · manual
 - [ ] Die Rückfrage beim Schließen eines Fensters zählt eine direkte Terminal-Session nicht mehr als Programm, das endet; die Rückfrage beim Beenden der App nennt sie weiter.

@@ -4,17 +4,17 @@
 
 **Type:** task
 
-**Blocked by:** 65, 66, 67
+**Blocked by:** 65, 66, 67, 95
 
-**Status:** needs-info — wartet auf die zweite Prüfung des Entwurfs
+**Status:** needs-info — wartet auf die dritte Prüfung des Entwurfs
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 137, 138, 163
 
 **Anforderungen:** A10
 
-Einträge, die dieses Ticket entfernt (9 von 122 in `tests/lint/core-glieder-erlaubt.ts`): `design-studio`: `appFiles`, `files`, `watcher`, `registry`, `log`, `platform`, `scopes`, `system`, `guests`. Ziel je Eintrag: [Tabelle der Einordnung](../../architecture/research/einordnung/e-host-dienste.md).
+Einträge, die dieses Ticket entfernt (9 von 122 in `tests/lint/core-glieder-erlaubt.ts`, Stand dieses Branches): `design-studio`: `appFiles`, `files`, `watcher`, `registry`, `log`, `platform`, `scopes`, `system`, `guests`. Ziel je Eintrag: [Tabelle der Einordnung](../../architecture/research/einordnung/e-host-dienste.md). Vor dem Bau wird gegen `main` neu gezählt; ein Eintrag ohne Ziel hält das Ticket an (E209).
 
-**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/k-pruefung-host-dienste.md), Befunde 1 bis 14. Die Kriterien folgen dem überarbeiteten Entwurf; gebaut wird erst nach der zweiten Prüfung.
+**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Gebaut wird erst nach der dritten Prüfung.
 
 ## Abnahmekriterien
 
@@ -24,11 +24,11 @@ Einträge, die dieses Ticket entfernt (9 von 122 in `tests/lint/core-glieder-erl
   - Prüfung: standard · Test: Fenster schließen, kein Wächter bleibt · manual
 - [ ] Die Datei aus dem Dateidialog (Import eines Designsystems) liest `files` an beiden Stellen (`studio-design-systems.ts:135,214`) über die Wurzel `chosen`, die der Dialog liefert; der Bereich des Fensters merkt sich die Wurzel statt des Pfads. Ein Lesen mit freiem Pfad (`readTextAt`) gibt es nicht mehr.
   - Prüfung: critical · Test mit gewählter Datei, mit freiem Pfad und nach dem Schließen des Fensters · manual
-- [ ] Die 9 Einträge aus dem Hinweis stehen nicht mehr in `tests/lint/core-glieder-erlaubt.ts`; kein neuer kommt dazu.
-  - Prüfung: standard · Regeltest `tests/lint/core-glieder.test.ts` läuft mit der kürzeren Liste · manual
+- [ ] Die Einträge aus dem Hinweis stehen nicht mehr in `tests/lint/core-glieder-erlaubt.ts`, gezählt gegen `main` beim Start des Tickets; kein neuer kommt dazu. Hält die Erweiterung dann einen Eintrag, für den die Einordnung kein Ziel nennt, hält das Ticket an und nennt ihn unter `## Comments` (E209).
+  - Prüfung: standard · Regeltest `tests/lint/core-glieder.test.ts` läuft mit der kürzeren Liste; Zählung je Erweiterung im Ticket · manual
 - [ ] Die Probe „Entfernen“ läuft für `design-studio`.
-  - Prüfung: standard · `npm run probe:remove -- <id>` je Erweiterung · manual
+  - Prüfung: standard · Probe „Entfernen“ je genannter Erweiterung · manual
 - [ ] Das Verhalten im Fenster ist unverändert.
-  - Prüfung: standard · `node tests/e2e/run.mjs --affected` · manual
+  - Prüfung: standard · betroffene E2E-Journeys · manual
 
 ## Comments

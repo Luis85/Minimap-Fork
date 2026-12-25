@@ -4,29 +4,29 @@
 
 **Type:** task
 
-**Blocked by:** 57
+**Blocked by:** 57, 95
 
-**Status:** needs-info — wartet auf die zweite Prüfung des Entwurfs
+**Status:** needs-info — wartet auf die dritte Prüfung des Entwurfs
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 137, 138, 163
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 137, 138, 163, 191
 
 **Anforderungen:** A10
 
-Einträge, die dieses Ticket entfernt (4 von 122 in `tests/lint/core-glieder-erlaubt.ts`): `studio-assistants`: `files`, `registry`; `pull-requests`: `files`, `registry`. Ziel je Eintrag: [Tabelle der Einordnung](../../architecture/research/einordnung/e-host-dienste.md). Berührt kern-und-ports/09: `writeText` fällt dort mit `update` zusammen.
+Einträge, die dieses Ticket entfernt (4 von 122 in `tests/lint/core-glieder-erlaubt.ts`, Stand dieses Branches): `studio-assistants`: `files`, `registry`; `pull-requests`: `files`, `registry`. Ziel je Eintrag: [Tabelle der Einordnung](../../architecture/research/einordnung/e-host-dienste.md). Vor dem Bau wird gegen `main` neu gezählt; ein Eintrag ohne Ziel hält das Ticket an (E209). Berührt kern-und-ports/09: `writeText` fällt dort mit `update` zusammen.
 
-**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/k-pruefung-host-dienste.md), Befunde 1 bis 14. Die Kriterien folgen dem überarbeiteten Entwurf; gebaut wird erst nach der zweiten Prüfung.
+**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Gebaut wird erst nach der dritten Prüfung.
 
 ## Abnahmekriterien
 
 - [ ] Der Host stellt je Worktree der Umgebung eine Wurzel aus (`files.worktree`) und prüft sie bei jedem Aufruf gegen die Liste der Worktrees; ein Ordner, der kein Worktree der Umgebung ist oder keiner mehr ist, wird abgewiesen (E138). Ein gespeicherter Pfad wird nur über diese Prüfung wieder Wurzel.
   - Prüfung: critical · Test mit zwei Umgebungen, einem fremden Ordner und einem entfernten Worktree · manual
-- [ ] `files` deckt die übrigen Methoden aus Abschnitt 3 der Einordnung, die beide Erweiterungen rufen (anlegen, entfernen, Namen der Kinder, Verweis prüfen, Hash); Schreiben geht weiter über `update` mit `expect`.
-  - Prüfung: standard · Konformitätstest des Dienstes gegen den Fake von `EnvironmentFiles` · manual
-- [ ] Die 4 Einträge aus dem Hinweis stehen nicht mehr in `tests/lint/core-glieder-erlaubt.ts`; kein neuer kommt dazu.
-  - Prüfung: standard · Regeltest `tests/lint/core-glieder.test.ts` läuft mit der kürzeren Liste · manual
+- [ ] `files` deckt die übrigen Methoden aus Abschnitt 3 der Einordnung, die beide Erweiterungen rufen (anlegen, entfernen, Namen der Kinder, Verweis prüfen, Hash); Schreiben geht weiter über `update` mit `expect`. Für Anlegen und Löschen gilt die Sperre nach der Tabelle „Die Sperre für die neuen Methoden“ der Einordnung: Ein gesperrter Ordner selbst wird weder angelegt noch gelöscht, ein rekursives Löschen über einem gesperrten Pfad wird abgewiesen, und in einem Worktree zählt der Pfad relativ zur Wurzel des Worktrees, nicht zur Umgebung (E191).
+  - Prüfung: critical · Konformitätstest des Dienstes gegen den Fake von `EnvironmentFiles`; Test je Zeile: `makeFolder` und `remove` auf `.claude`, rekursives Löschen eines Elternordners, Schreiben in einem Worktree unter `.claude/worktrees/` über die Wurzel des Worktrees (geht) und über die der Umgebung (gesperrt) · manual
+- [ ] Die Einträge aus dem Hinweis stehen nicht mehr in `tests/lint/core-glieder-erlaubt.ts`, gezählt gegen `main` beim Start des Tickets; kein neuer kommt dazu. Hält die Erweiterung dann einen Eintrag, für den die Einordnung kein Ziel nennt, hält das Ticket an und nennt ihn unter `## Comments` (E209).
+  - Prüfung: standard · Regeltest `tests/lint/core-glieder.test.ts` läuft mit der kürzeren Liste; Zählung je Erweiterung im Ticket · manual
 - [ ] Die Probe „Entfernen“ läuft für `studio-assistants`, `pull-requests`.
-  - Prüfung: standard · `npm run probe:remove -- <id>` je Erweiterung · manual
+  - Prüfung: standard · Probe „Entfernen“ je genannter Erweiterung · manual
 - [ ] Das Verhalten im Fenster ist unverändert.
-  - Prüfung: standard · `node tests/e2e/run.mjs --affected` · manual
+  - Prüfung: standard · betroffene E2E-Journeys · manual
 
 ## Comments

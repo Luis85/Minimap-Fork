@@ -8,13 +8,15 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 116, 124, 143, 146, 97, 107
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 116, 124, 143, 146, 97, 107, 200
 
 **Anforderungen:** A2, A4, A5
 
 Einträge (3): `pullRequests.list`, `pullRequests.inspect`, `pullRequests.workflows`. Einordnung je Eintrag: [Tabelle](../../architecture/research/einordnung/a-git.md), Gruppe G5. Präfix der Operationen: `pullRequests.*` (E146). Abweichung von der Erhebung: G5 ist in vier Gruppen geteilt, weil `pullRequests.change` nach E124 je Art eine Operation wird und `approve` und `merge` dem Menschen vorbehalten sind. Nicht in der Tabelle: #333 ergänzt im Vertrag `pull-requests.watch-state`, `read-now`, `claim` und `release-claim`, #358 zwei Fähigkeiten zum Lesen von Pull Requests; das zweite Kriterium ordnet sie vor dem Bau ein.
 
 **Wartet auf:** Pull Request #333 (Autopiloten) in `main` (E143; #358 ist seit dem 24. Dezember in `main`)
+
+Ein gekoppeltes Gerät ruft von den Operationen dieses Tickets nur `pullRequests.list` und `pullRequests.inspect`, mit Namen und Zustand der Checks (E200, agenten-zugriff/49). `pullRequests.workflows` steht in keiner Form in seiner Liste.
 
 ## Abnahmekriterien
 

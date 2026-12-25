@@ -4,9 +4,9 @@
 
 **Type:** task
 
-**Blocked by:** 57, 58, 93, 74, 75, 86, 87, 69
+**Blocked by:** 57, 58, 93, 74, 75, 86, 87, 69, 95
 
-**Status:** needs-info — wartet auf die zweite Prüfung des Entwurfs
+**Status:** needs-info — wartet auf die dritte Prüfung des Entwurfs
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 140, 182
 
@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Kein Eintrag der Erlaubnisliste; die Liste fällt in 93. Entschieden mit E182 (Frage F4 der [Erhebung zu den offenen Pull Requests](../../architecture/research/einordnung/i-ueberschneidung-prs.md)): Der Ordner trägt Daten und Haupt-Teil; der Fenster-Teil bleibt im Renderer, wo Pull Request #357 ihn hinlegt.
 
-**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/k-pruefung-host-dienste.md), Befunde 1 bis 14. Die Kriterien folgen dem überarbeiteten Entwurf; gebaut wird erst nach der zweiten Prüfung.
+**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Gebaut wird erst nach der dritten Prüfung.
 
 ## Abnahmekriterien
 
@@ -23,11 +23,11 @@ Kein Eintrag der Erlaubnisliste; die Liste fällt in 93. Entschieden mit E182 (F
 - [ ] Die Reihenfolge (Rang der Interzeptoren, Reihenfolge im Fenster) steht als Zahl in den Daten der Erweiterung und ist dieselbe wie vorher.
   - Prüfung: standard · Test vergleicht die erzeugte Reihenfolge mit der heutigen · manual
 - [ ] `scripts/quality/plugin-removal.json` entsteht aus dem Ordner; die Probe „Entfernen“ läuft für jede Erweiterung.
-  - Prüfung: standard · `npm run probe:remove -- <id>` je Kennung aus `--list` · manual
+  - Prüfung: standard · Probe „Entfernen“ je Kern-Erweiterung · manual
 - [ ] Ein Beispiel-Plugin, dessen Daten und Haupt-Teil in einem einzigen Ordner liegen, wird ohne weiteren Listeneintrag geladen; sein Fenster-Teil liegt im Renderer (E182).
   - Prüfung: review · Test mit einem Plugin unter `fixtures/` · manual
-- [ ] Kein Haupt-Teil erreicht den Kern außerhalb von Diensten, Ports und Operationen: Die neun Ports der Interaktionen, `bindGit`, `openMonitor` und die direkten Importe sind weg, und die Grenze aus 93 gilt für jeden erzeugten Eintrag (E140).
-  - Prüfung: critical · `npm run check:push -- --voll` ohne Befund an der Grenze; Regeltest mit einer Erweiterung unter `fixtures/`, die den Kern direkt importiert · manual
+- [ ] Kein Haupt-Teil erreicht den Kern außerhalb von Diensten, Ports und Operationen: Die Ports der Interaktionen an `core`, `bindGit`, `openMonitor` und die direkten Importe sind weg, und die Grenze aus 93 gilt für jeden erzeugten Eintrag (E140).
+  - Prüfung: critical · Grenzprüfung der statischen Qualitätsprüfung ohne Befund an der Grenze; Regeltest mit einer Erweiterung unter `fixtures/`, die den Kern direkt importiert · manual
 - [ ] `docs/architecture.md` und `docs/howto/neue-kern-erweiterung.md` sind nachgezogen.
   - Prüfung: standard · Dokumente im Diff · manual
 

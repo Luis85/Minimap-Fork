@@ -29,6 +29,6 @@ Erhebung: [Git, Worktrees und Pull Requests](../../architecture/research/einordn
 - [ ] Der Vorschlag für eine Commit-Nachricht (`gitActions.suggestCommit`, `gitActions.cancelSuggest`) läuft ebenso je Umgebung und Kennung.
   - Prüfung: standard · Test ohne Fenster mit einem Lauf zum Modell aus `tests/fakes/` · manual
 - [ ] Im Fenster ändert sich nichts: Das Terminal eines sichtbaren Laufs, Eingabe (`gitActions.input`), Größe (`gitActions.resize`) und Rückfrage arbeiten wie bisher.
-  - Prüfung: standard · Bestehende Tests der Git-Leiste laufen; `node tests/e2e/run.mjs --affected` · manual
+  - Prüfung: standard · Bestehende Tests der Git-Leiste laufen; die betroffenen E2E-Journeys · manual
 
 ## Comments

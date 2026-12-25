@@ -31,6 +31,6 @@ Erhebung: [Board und Workflows](../../architecture/research/einordnung/a-board-w
 - [ ] `reviewBusy` sperrt die Abnahme über den Monitor der Umgebung, ohne ein Fenster zu suchen.
   - Prüfung: standard · Test nach einem Neustart ohne Fenster · manual
 - [ ] Im Fenster ändert sich nichts.
-  - Prüfung: standard · Bestehende Tests der Läufe laufen; `node tests/e2e/run.mjs --affected` · manual
+  - Prüfung: standard · Bestehende Tests der Läufe laufen; die betroffenen E2E-Journeys · manual
 
 ## Comments

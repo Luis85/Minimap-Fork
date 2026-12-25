@@ -4,17 +4,17 @@
 
 **Type:** task
 
-**Blocked by:** 64, 57, 72, 68, 58, 83, 84, 85
+**Blocked by:** 64, 57, 72, 68, 58, 83, 84, 85, 95
 
-**Status:** needs-info — wartet auf die zweite Prüfung des Entwurfs
+**Status:** needs-info — wartet auf die dritte Prüfung des Entwurfs
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 137, 140
 
 **Anforderungen:** A10
 
-Kein Eintrag der Erlaubnisliste. Die Erhebung nennt für `interactions` `createPrototype` und `prototypeEntry` aus `src/main/studio`, für `canvas` die Vorschau-Funktionen aus `src/main/explorer`. Offene Frage: Den Umfang zeigt erst die Ausnahmeliste; ist er mehr als eine Session, wird das Ticket je Erweiterung geteilt. E137 nennt keinen Dienst für das Senden an Fenster (`page/publish`, `page/connection-scope`, `routes/window`). Empfehlung: Was an Fenster geht, wird ein Ereignis des Katalogs oder ein eigenes Ereignis der Erweiterung, kein zwölfter Dienst.
+Kein Eintrag der Erlaubnisliste. Die Erhebung nennt für `interactions` `createPrototype` und `prototypeEntry` aus `src/main/studio`, für `canvas` die Vorschau-Funktionen aus `src/main/explorer`. Der Ordner `src/main/interaction-mcp` steht heute nicht in `scripts/quality/plugin-removal.json` und gilt als Kern; auf #351 liegen dort 18 Dateien, darunter `stored-controller.ts` und `settings.ts`. Empfehlung der Einordnung: zur Erweiterung, weil der Speicher nur Interaktionsseiten hält. Den Umfang zeigt erst die Ausnahmeliste; ist er mehr als eine Session, wird das Ticket je Erweiterung geteilt. E137 nennt keinen Dienst für das Senden an Fenster (`page/publish`, `page/connection-scope`, `routes/window`). Empfehlung: Was an Fenster geht, wird ein Ereignis des Katalogs oder ein eigenes Ereignis der Erweiterung, kein zwölfter Dienst.
 
-**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/k-pruefung-host-dienste.md), Befunde 1 bis 14. Die Kriterien folgen dem überarbeiteten Entwurf; gebaut wird erst nach der zweiten Prüfung.
+**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Gebaut wird erst nach der dritten Prüfung.
 
 ## Abnahmekriterien
 
@@ -23,8 +23,10 @@ Kein Eintrag der Erlaubnisliste. Die Erhebung nennt für `interactions` `createP
 - [ ] Braucht ein Import einen Dienst, den E137 nicht nennt, wird er nicht gebaut: Er steht mit Grund unter `## Comments`, und das Ticket bleibt dafür offen.
   - Prüfung: review · Kommentar im Ticket · manual
 - [ ] Die Probe „Entfernen“ läuft für `interactions`, `canvas`.
-  - Prüfung: standard · `npm run probe:remove -- <id>` je Erweiterung · manual
+  - Prüfung: standard · Probe „Entfernen“ je genannter Erweiterung · manual
 - [ ] Das Verhalten im Fenster ist unverändert.
-  - Prüfung: standard · `node tests/e2e/run.mjs --affected` · manual
+  - Prüfung: standard · betroffene E2E-Journeys · manual
+- [ ] Der Verbleib von `src/main/interaction-mcp` ist entschieden und umgesetzt: Der Ordner steht in der Liste eigener Dateien von `interactions` (`scripts/quality/plugin-removal.json`), oder er bleibt Kern, und die Erweiterung erreicht den Speicher der Interaktionsseiten dann über Operationen statt über den eigenen Port `interactionStore`. Die Wahl steht mit Grund unter `## Comments`.
+  - Prüfung: review · Probe „Entfernen“ für `interactions`; Kommentar im Ticket · manual
 
 ## Comments

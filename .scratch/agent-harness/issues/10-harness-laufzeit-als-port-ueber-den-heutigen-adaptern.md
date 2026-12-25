@@ -17,7 +17,7 @@ Naht: `NativeAgentProvider` und `src/main/sessions/native-sessions.ts`. agent-ha
 ## Abnahmekriterien
 
 - [ ] Eine native Session aus dem Composer läuft über den Port, für `claude -p`, `codex app-server` und Ollama; das Verhalten im Fenster ist unverändert.
-  - Prüfung: standard · Bestehende E2E der nativen Sessions laufen; `node tests/e2e/run.mjs --affected` · manual
+  - Prüfung: standard · Bestehende E2E der nativen Sessions laufen; die betroffenen E2E-Journeys · manual
 - [ ] Jedes Backend nennt seine Fähigkeiten als Daten (System-Prompt setzbar, Freigaben, Unterbrechen mit neuer Nachricht, Eingriff vor jedem Modellaufruf); der Harness fragt die Fähigkeit ab, statt den Anbieter zu kennen.
   - Prüfung: standard · Unit-Test je Backend gegen die Fakes unter `tests/fakes/` · manual
 - [ ] Für jedes Backend gilt das Minimum aus A17: starten und beenden, der eine MCP-Server mit Token der Session, eine Zeitgrenze, Zustand und Zeitleiste als Ereignisse.

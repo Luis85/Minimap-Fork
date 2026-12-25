@@ -23,7 +23,7 @@ Bindung laut [Tabelle](../../architecture/research/einordnung/a-dateien.md), Abs
 - [ ] Schließt die Umgebung, enden ihre Suchen und ihr Index; ohne Fenster bleibt nichts davon zurück.
   - Prüfung: critical · Test im Zusammenbau ohne Fenster: Umgebung öffnen, suchen, Umgebung schließen, keine Suche und kein Index bleibt · manual
 - [ ] Im Fenster verhalten sich Suche, Linkvorschläge und die Liste der Links eines Dokuments wie vorher.
-  - Prüfung: standard · Bestehende Unit-Tests laufen; `node tests/e2e/run.mjs --affected` · manual
+  - Prüfung: standard · Bestehende Unit-Tests laufen; die betroffenen E2E-Journeys · manual
 - [ ] `search.markdownPaths` ist aus Vertrag und Route entfernt (E126); die Liste steckt in `search.markdownSuggestions`.
   - Prüfung: standard · Textsuche nach `markdownPaths` unter `src` und `tests` ohne Treffer · manual
 

@@ -25,6 +25,6 @@ Erhebung: [Git, Worktrees und Pull Requests](../../architecture/research/einordn
 - [ ] Ein Abbruch trifft die Vorbereitung nach ihrer Kennung, gleich von welchem Aufrufer; `worktrees.cleanUp` wartet weiter auf eine laufende Vorbereitung (`worktreeHolds`).
   - Prüfung: standard · Test: Abbruch durch einen zweiten Aufrufer; Aufräumen während einer Vorbereitung · manual
 - [ ] Im Fenster ändert sich nichts: „Vorbereiten“, „Ausführen“ nach der Zustimmung und „Abbrechen“ arbeiten wie bisher.
-  - Prüfung: standard · Bestehende Tests der Vorbereitung laufen; `node tests/e2e/run.mjs --affected` · manual
+  - Prüfung: standard · Bestehende Tests der Vorbereitung laufen; die betroffenen E2E-Journeys · manual
 
 ## Comments

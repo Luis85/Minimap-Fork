@@ -27,6 +27,6 @@ Heute erteilen und führen drei Einträge in einem aus: `interviews.ask` (Dialog
 - [ ] Eine unlesbare Ablage gespeicherter Erteilungen heißt „nicht erteilt“ (E136).
   - Prüfung: critical · Test mit beschädigter Datei · manual
 - [ ] Texte des Dialogs nur aus dem Katalog `src/shared/i18n/`, in beiden Sprachen, kein Hinweissatz.
-  - Prüfung: review · Live-Prüfung (`npm run live`) in beiden Sprachen · manual
+  - Prüfung: review · Live-Prüfung (die Live-Prüfung in der laufenden App) in beiden Sprachen · manual
 
 ## Comments

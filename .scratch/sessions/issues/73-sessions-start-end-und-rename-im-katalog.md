@@ -23,6 +23,6 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 - [ ] Spricht das Konto gegen einen Start (mehrere-konten/04), antwortet `sessions.start` mit demselben geschlossenen Grund wie das Fenster.
   - Prüfung: review · Test mit einem gesperrten Konto · manual
 - [ ] Ohne Fenster: starten, in der Liste sehen, beenden. Für Anbieter mit direktem Start (`strategy: 'direct'`, heute Codex und Gemini) antwortet `sessions.start` ohne Fenster mit `no-window`, bis 79 gebaut ist (E117).
-  - Prüfung: standard · E2E gegen `minimap serve`; Test: direkter Anbieter ohne Fenster antwortet `no-window`; `node tests/e2e/run.mjs --affected` · manual
+  - Prüfung: standard · E2E gegen `minimap serve`; Test: direkter Anbieter ohne Fenster antwortet `no-window`; die betroffenen E2E-Journeys · manual
 
 ## Comments

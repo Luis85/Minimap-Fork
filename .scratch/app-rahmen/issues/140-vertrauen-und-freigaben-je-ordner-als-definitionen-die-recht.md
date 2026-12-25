@@ -8,11 +8,13 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 7 · Entscheidungen 88, 107, 132, 133, 135
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 7 · Entscheidungen 88, 107, 132, 133, 135, 213, 214
 
 **Anforderungen:** A14, A23, A28
 
 Zeilen der Einordnung (6 von 67): `extension-trust.json`, `extension-development.json`, `worktree-setup.json`, `interaction-settings.json`, `inbox-roles-<id>.json`, `inbox-access-<id>.json · trust`. Tabelle: [Einordnung der Profildateien](../../architecture/research/einordnung/d-profildateien.md).
+
+Die Definition des Entwicklungsordners zieht erweiterungen/82 in Schritt 10 in die Daten von `extension-development`: Die Einstellung kommt von der Erweiterung, gesetzt wird sie nur von der Ordnerwahl, und über `settings.set` ist sie nicht schreibbar (E213). Dieses Ticket zieht den Wert um und legt die Definition bis dahin im Kern an.
 
 ## Abnahmekriterien
 
@@ -26,5 +28,7 @@ Zeilen der Einordnung (6 von 67): `extension-trust.json`, `extension-development
   - Prüfung: standard · Test: Einträge vor und nach dem Umzug gleich · manual
 - [ ] Der Umzug ist ein Schritt des Mechanismus aus 120, mit Sicherung der alten Datei; kein Wert geht verloren, und ein zweiter Lauf ändert nichts (A28).
   - Prüfung: critical · Test mit einem Profil alter Form unter `fixtures/`: Werte vor und nach dem Umzug gleich, zweiter Lauf ohne Änderung · manual
+- [ ] Der Entwicklungsordner ist über `settings.set` für keinen Aufrufer schreibbar, auch nicht für `owner`: Bis erweiterungen/82 setzt ihn nur die bestehende Ordnerwahl mit Dialog (E213).
+  - Prüfung: critical · Test: `settings.set` auf den Schlüssel wird für `owner` abgewiesen; Test: Ordner wählen, der Wert steht in der Schicht · manual
 
 ## Comments

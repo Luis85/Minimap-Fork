@@ -27,7 +27,7 @@ Einträge (1): `git.revokeSetupApproval`. Einordnung je Eintrag: [Tabelle](../..
 - [ ] Eine neue Operation nimmt die Liste der Befehle und merkt die Zustimmung für den Ordner (heute `approved` in `git.prepareWorktree`). E123 nennt sie `git.approveSetup`; sie führt nichts aus.
   - Prüfung: critical · Test: Zustimmung gemerkt, kein Prozess gestartet; Test je Art von Aufrufer · manual
 - [ ] `git.prepareWorktree` nimmt kein `approved` mehr. Das Fenster erteilt nach „Ausführen“ zuerst die Zustimmung und ruft dann die Vorbereitung, die nur noch die Befehle ausführt; der Ablauf im Fenster bleibt.
-  - Prüfung: critical · Schema im Diff; bestehende Tests der Vorbereitung laufen; `node tests/e2e/run.mjs --affected` · manual
+  - Prüfung: critical · Schema im Diff; bestehende Tests der Vorbereitung laufen; die betroffenen E2E-Journeys · manual
 - [ ] Die Zustimmung trägt Rechte (E132): Sie liegt nur im Profil, und ist sie unlesbar, gilt kein Befehl als zugelassen (A28).
   - Prüfung: critical · Test mit unlesbarer Datei: Die Vorbereitung antwortet `approval` und startet keinen Prozess · manual
 

@@ -8,19 +8,19 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 5 · Entscheidungen 74, 168, 204
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 5 · Entscheidungen 74, 168, 204, 201
 
 **Anforderungen:** A24
 
-Ein Gerät kommt erst mit Schritt 11 ans Tor und zählt bei der Reservierung wie der Besitzer (E168). Was bei Fenster und Gerät in derselben Session gilt, legen agenten-zugriff/60 und agenten-zugriff/61 fest; dieses Ticket baut das Register für die Aufrufer, die es heute gibt.
+Ein Gerät kommt erst mit Schritt 11 ans Tor und zählt bei der Reservierung wie der Besitzer (E168). Fenster und Geräte sind in einer Session derselbe Schreiber, zwei Geräte ebenso (E201); die Fälle je Halter, Rufendem und Operation stehen in ADR `0054`, „Fenster und Gerät in derselben Session“, und agenten-zugriff/60 und agenten-zugriff/61 prüfen sie. Dieses Ticket baut das Register so, dass „derselbe Schreiber“ eine Frage an eine Funktion ist und kein Vergleich von Art und Kennung; die Art `device` selbst kommt mit agenten-zugriff/49.
 
 ## Abnahmekriterien
 
 - [ ] Jede Vergabe erhöht einen Zähler am Eintrag (`fence`); ein Aufruf mit altem Zähler wird abgewiesen.
   - Prüfung: critical · Test mit zwei Vergaben und einem Aufruf mit altem Zähler · manual
-- [ ] Derselbe Aufrufer in einer nativen Session wird vorgemerkt und nach dem Turn zugestellt; jeder andere Aufrufer bekommt `session-busy`. Nichts wird still verworfen.
-  - Prüfung: critical · Test je Fall · manual
-- [ ] Ein Aufrufer der Art `owner` unterbricht jeden Lauf und übernimmt damit die Reservierung.
+- [ ] Derselbe Aufrufer in einer nativen Session wird vorgemerkt und nach dem Turn zugestellt; jeder andere Aufrufer bekommt `session-busy`. Nichts wird still verworfen. Fenster und gekoppelte Geräte gelten dabei als derselbe Aufrufer, der Besitzer (E168, E201): Ob Halter und Rufender derselbe Schreiber sind, entscheidet eine Funktion des Registers, nicht der Vergleich von Art und Kennung.
+  - Prüfung: critical · Test je Fall; Test der Funktion mit zwei verschiedenen Aufrufern, die als derselbe Schreiber gelten: Der zweite wird vorgemerkt, nicht abgewiesen · manual
+- [ ] Ein Aufrufer der Art `owner` unterbricht jeden Lauf und übernimmt damit die Reservierung. Ein gekoppeltes Gerät unterbricht wie der Besitzer, wenn es „Zusatzrechte“ oder „Sessions starten“ hat (E168); das Recht prüft das Tor, nicht das Register.
   - Prüfung: standard · Test: Unterbrechen eines Laufs, den ein Agent hält · manual
 - [ ] Es gibt genau eine Instanz der Schreibreservierungen im Prozess; die Vorgabeargumente in `src/main/sessions/native-sessions.ts` und `src/main/terminal/terminal-ownership.ts`, die sonst eine eigene Instanz erzeugen, entfallen.
   - Prüfung: review · Test im Zusammenbau: eine Instanz · manual

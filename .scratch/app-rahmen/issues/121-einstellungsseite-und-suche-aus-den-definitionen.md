@@ -23,7 +23,7 @@ Kein Clickdummy (E63). Gliederung nach `app-rahmen/specs/einstellungen-neu.md`; 
 - [ ] Ein Platz `settingsSection` zeichnet weiter eigene Bedienelemente und speichert über die Schicht.
   - Prüfung: standard · Test mit einer Erweiterung aus `fixtures/` · manual
 - [ ] Bedienbar mit der Tastatur, Status als Wort, schmale Flächen, beide Sprachen; kein Hinweissatz und kein erklärender Tooltip.
-  - Prüfung: review · Live-Prüfung (`npm run live`) in beiden Sprachen und bei schmaler Breite · manual
+  - Prüfung: review · Live-Prüfung (die Live-Prüfung in der laufenden App) in beiden Sprachen und bei schmaler Breite · manual
 - [ ] Ein Schreibfehler zeigt sich an der Zeile als Wort.
   - Prüfung: standard · Komponententest mit `failed` · manual
 

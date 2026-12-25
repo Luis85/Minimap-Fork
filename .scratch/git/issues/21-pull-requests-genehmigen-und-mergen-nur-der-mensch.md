@@ -31,6 +31,6 @@ Einträge (1): `pullRequests.change`. Einordnung je Eintrag: [Tabelle](../../arc
 - [ ] Kein anderer Weg mergt oder genehmigt: Keine Operation aus 19 und 20 führt einen Merge aus oder erteilt eine Genehmigung.
   - Prüfung: critical · Test: `integrated`, `push` und `publish` mergen nicht und erteilen keine Genehmigung · manual
 - [ ] Genehmigen und Mergen arbeiten im Fenster unverändert, jetzt durch das Tor als `owner`.
-  - Prüfung: standard · Bestehende Tests der Pull Requests laufen; `node tests/e2e/run.mjs --affected` · manual
+  - Prüfung: standard · Bestehende Tests der Pull Requests laufen; die betroffenen E2E-Journeys · manual
 
 ## Comments

@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 5 · Entscheidungen 75, 100, 148
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 5 · Entscheidungen 75, 100, 148, 199
 
 **Anforderungen:** A2, A4, A9
 
@@ -16,7 +16,7 @@ Den Bildschirm eines Terminals liefert heute ein Fenster (`src/main/terminal/scr
 
 ## Abnahmekriterien
 
-- [ ] `sessions.list` (mit Cursor und Filtern nach Anbieter, Art und Herkunft) und `sessions.get` antworten ab Stufe `see` und nur mit Sessions aus den Ordnern des Aufrufers: für `owner`, `external` und `minimap-agent` genau einer, ein Gerät liest die Sessions aller Ordner des Profils und ist an keinen Ordner gebunden (E148).
+- [ ] `sessions.list` (mit Cursor und Filtern nach Anbieter, Art und Herkunft) und `sessions.get` antworten ab Stufe `see` und nur mit Sessions aus den Ordnern des Aufrufers: für `owner`, `external` und `minimap-agent` genau einer, ein Gerät liest die Sessions aller Ordner des Profils und ist an keinen Ordner gebunden (E148). Für ein Gerät öffnet der Kern dabei keinen Ordner (E199).
   - Prüfung: critical · Test mit zwei Ordnern und einem Aufrufer mit beiden · manual
 - [ ] `sessions.watch` ist ein Strom: Momentaufnahme, dann Änderungen.
   - Prüfung: standard · Test mit Start und Ende einer Session · manual

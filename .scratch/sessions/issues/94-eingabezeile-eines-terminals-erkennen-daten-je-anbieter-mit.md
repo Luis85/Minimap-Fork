@@ -14,8 +14,8 @@ Heute kennt der Kern nur die Eingabe von Claude Code (`src/shared/rename/prompt-
 
 ## Abnahmekriterien
 
-- [ ] Die Erkennung (`src/shared/rename/prompt-screen.ts`) liest ihre Muster aus Daten je Anbieter; für Claude Code ändert sich nichts.
-  - Prüfung: standard · Die bestehenden Tests laufen unverändert · manual
+- [ ] Die Erkennung (`src/shared/rename/prompt-screen.ts`) liest ihre Muster aus Daten je Anbieter; für Claude Code ändert sich nichts. Zu den Daten je Anbieter gehören die Anfänge, mit denen der Anbieter eine Eingabe als Befehl liest und die ein automatischer Auftrag deshalb nicht haben darf (für Claude Code `!`, `/` und `#`, heute fest in `src/main/remote-control/terminal.ts`; agenten-zugriff/60, Kriterium 3).
+  - Prüfung: standard · Die bestehenden Tests laufen unverändert; Test: Die Anfänge für Claude Code kommen aus den Daten · manual
 - [ ] Für Codex und Gemini gibt es Muster, belegt durch aufgenommene Bildschirme unter `fixtures/`: leere Eingabe, Eingabe mit Text, laufender Zug.
   - Prüfung: review · Test je Aufnahme und Anbieter · manual
 - [ ] Jeder Weg, der einen Auftrag in ein Terminal tippt, nutzt die Muster des Anbieters der Session. Für einen Anbieter ohne Muster antwortet er mit einem geschlossenen Grund und tippt nichts.

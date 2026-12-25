@@ -29,6 +29,6 @@ Erhebung: [Board und Workflows](../../architecture/research/einordnung/a-board-w
 - [ ] Aufträge, die kein Fenster brauchen (Dienstschritte, externe Aufrufe, Git-Schritte), laufen ohne Fenster zu Ende.
   - Prüfung: standard · Test im Zusammenbau ohne Fenster je Art von Executor · manual
 - [ ] Die Routen `workflowRuns.*` rufen den Monitor mit der Umgebung des Fensters und dem Aufrufer `owner`; im Fenster ändert sich nichts.
-  - Prüfung: standard · Bestehende Tests der Läufe laufen; `node tests/e2e/run.mjs --affected` · manual
+  - Prüfung: standard · Bestehende Tests der Läufe laufen; die betroffenen E2E-Journeys · manual
 
 ## Comments

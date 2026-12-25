@@ -21,7 +21,7 @@ Rest der Gruppe SS1 der [Einordnung der Sessions](../../architecture/research/ei
 - [ ] Für einen Anbieter mit direktem Start (`terminal.strategy: 'direct'`) geht `sessions.start` (73) den Weg, den heute `startDirect` in `src/main/ipc/routes/start-direct.ts` geht: Richtlinie des Ordners prüfen, Schreiber reservieren, mit dem ersten Prompt starten. Die Prüfungen stehen danach an einer Stelle, nicht in der Route.
   - Prüfung: standard · Test mit dem Fake-Anbieter: Eintrag im Register, Reservierung gehalten; die bestehenden Tests von `startDirect` laufen gegen den Handler · manual
 - [ ] Die Route `shell.startAgent` ruft diese Operation durch das Tor und hängt die PTY danach als Shell-Tab des Fensters an; der Vertragseintrag bleibt `window` (E117). Der Start über `newSession.start`, der einen `directCommand` liefert, geht denselben Weg. Für den Nutzer ändert sich nichts.
-  - Prüfung: standard · Bestehende Tests von `shell.startAgent` laufen; `node tests/e2e/run.mjs --affected` · manual
+  - Prüfung: standard · Bestehende Tests von `shell.startAgent` laufen; die betroffenen E2E-Journeys · manual
 - [ ] Kommt der Aufruf nicht von einem Fenster, antwortet `sessions.start` für einen solchen Anbieter mit `no-window` (E117): Nichts startet, keine Reservierung und kein Eintrag bleibt. 79 hebt das auf.
   - Prüfung: critical · Test im Zusammenbau ohne Fenster; Test mit `external` neben einem offenen Fenster · manual
 - [ ] Die Gründe sind eine geschlossene Menge: die heutigen (`no-environment`, `unavailable`, `permission-required`, `no-folder`) und `no-window`. Spricht die Richtlinie des Ordners oder das Konto gegen den Start, startet nichts.

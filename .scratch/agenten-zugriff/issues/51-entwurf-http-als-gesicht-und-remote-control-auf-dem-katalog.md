@@ -6,23 +6,23 @@
 
 **Status:** ready-for-human
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 11 · Entscheidungen 71, 91, 95, 148, 149, 150, 167, 168, 169, 170, 171
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 11 · Entscheidungen 71, 91, 95, 148, 149, 150, 167, 168, 169, 170, 171, 187, 188, 195, 196, 197, 198, 199, 200, 201, 202, 203, 205, 206, 207, 208
 
 **Anforderungen:** A3, A11
 
-Ist-Stand: `src/main/adapters/remote-control/` (HTTPS im privaten Netz, Port 47831); kein Aufruf geht heute durch das Tor. `docs/remote-control.md` beschreibt das heutige Verhalten. Erster [Bericht](../../architecture/research/einordnung/j-pruefung-http-remote-control.md): kein P0, sieben P1, sechs P2. Stand je Befund der ersten Prüfung: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 18.
+Ist-Stand: `src/main/adapters/remote-control/` (HTTPS im privaten Netz, Port 47831); kein Aufruf geht heute durch das Tor. `docs/remote-control.md` beschreibt das heutige Verhalten. Erster [Bericht](../../architecture/research/einordnung/j-pruefung-http-remote-control.md): kein P0, sieben P1, sechs P2. Zweiter [Bericht](../../architecture/research/einordnung/l-zweite-pruefung-http-remote-control.md): kein P0, fünf neue P1, elf P2; der Entwurf ist danach am 25. Dezember 2026 überarbeitet. Stand je Befund der ersten und der zweiten Prüfung: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 18 und 19.
 
 ## Abnahmekriterien
 
-- [ ] Der Plan nennt Adresse, Anmeldung und Form der Aufrufe und Ströme über HTTP auf Loopback, das Verhältnis zum bestehenden MCP über HTTP (127.0.0.1:47615), den Schalter mit seinen Zuständen und was `minimap serve --http` tut (E150, E170, E171).
+- [ ] Der Plan nennt Adresse, Anmeldung und Form der Aufrufe und Ströme über HTTP auf Loopback, das Verhältnis zum bestehenden MCP über HTTP (Port 47615 auf `127.0.0.1` und `::1`, E196), den Ordner des Aufrufs (E198), die Dauer eines Aufrufs (E197), den Schalter mit seinen Zuständen und was `minimap serve --http` tut (E150, E170, E171, E202, E208).
   - Prüfung: review · Abschnitt im Plan mit Entscheidungsnummern · manual
-- [ ] Der Plan nennt die feste Liste je Gerät in drei Teilen (mit Kopplung, mit „Zusatzrechte“, mit „Sessions starten“) nach E148 und E168; die Erhebung nennt je Operation das Recht und die heutige Adresse der Handyseite.
-  - Prüfung: review · Zeile `device` im Plan; Tabelle in der [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 13 · manual
+- [ ] Der Plan nennt die feste Liste je Gerät in drei Teilen (mit Kopplung, mit „Zusatzrechte“, mit „Sessions starten“) nach E148, E168 und E200, woher ein Gerät seine Umgebung nimmt (E199) und was für Fenster und Gerät in derselben Session gilt (E201); ADR `0054` nennt je Kennung das Recht, die Erhebung die heutige Adresse der Handyseite.
+  - Prüfung: review · Zeile `device` und A24 im Plan; ADR `0054`, „Geräte im LAN“; Tabelle in der [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 13 · manual
 - [ ] ADR `0054` löst in `0024-ein-vertrag-ueber-jede-verbindung-kein-daemon` die Sätze „kein TCP im ausgelieferten Build“ und „Fernzugriff ist kein Ziel“ ab und nennt die Regeln gegen Browser, `serve --http`, Schalter und Zustände, die Grenzwerte und was für ein Gerät im LAN gilt.
   - Prüfung: review · ADR mit Status „Vorgeschlagen“; Regeltest der ADR-Nummern · manual
-- [ ] Das Bedrohungsmodell nennt mindestens: Prüfung von `Host` und `Origin`, kein Zugriff ohne Kopplung außerhalb von Loopback, Ablauf und Widerruf von Gerätetokens, den Abgleich des Gerätebestands (E169) und die benannte Folge eines Auftrags in eine Terminal-Session (E167).
-  - Prüfung: review · ADR `0054`; [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 7 und 14 · manual
-- [ ] Der Entwurf besteht die zweite unabhängige Prüfung mit `review-quality-attributes plan`: Jeder Befund der ersten ist erledigt oder mit Grund offen, und die Folgetickets tragen danach einen Status ohne offene Frage.
-  - Prüfung: review · Zweiter Bericht unter `.scratch/architecture/research/einordnung/`; Status der Folgetickets · manual
+- [ ] Das Bedrohungsmodell nennt mindestens: Prüfung von `Host` und `Origin`, beide Loopback-Adressen (E196), kein Zugriff ohne Kopplung außerhalb von Loopback, Ablauf und Widerruf von Gerätetokens, den Abgleich des Gerätebestands mit seiner Grenze (E169, E207), die Grenze des Schutzes für das Zertifikat und die benannte Folge eines Auftrags in eine Terminal-Session (E167).
+  - Prüfung: review · ADR `0054`; [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 7, 14 und 15 · manual
+- [ ] Der Entwurf besteht eine unabhängige Prüfung mit `review-quality-attributes plan`: Jeder Befund der ersten und der zweiten ist erledigt oder mit Grund offen, und die Folgetickets tragen danach einen Status ohne offene Frage.
+  - Prüfung: review · Dritter Bericht unter `.scratch/architecture/research/einordnung/`; Status der Folgetickets · manual
 
 ## Comments

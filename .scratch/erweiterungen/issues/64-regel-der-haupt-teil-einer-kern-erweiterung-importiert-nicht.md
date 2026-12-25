@@ -4,9 +4,9 @@
 
 **Type:** task
 
-**Blocked by:** 56, workflow-board/68, 63
+**Blocked by:** 56, workflow-board/68, 63, 95
 
-**Status:** needs-info — wartet auf die zweite Prüfung des Entwurfs
+**Status:** needs-info — wartet auf die dritte Prüfung des Entwurfs
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 97, 140
 
@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Kein Eintrag der Erlaubnisliste. Die Erhebung nennt die Fläche in Abschnitt 8: `publish` und `broadcaster`, `WindowPart`, `environmentPathIn`, Funktionen aus `src/main/explorer`, `src/main/studio` und `src/main/workflow`, `windowQuestions`, `startCancels`. Grob gezählt beim Schnitt: rund 190 Importpfade (git 47, inbox 37, interactions 31, design-studio 23, studio-assistants 13, canvas 11, extension-development 11, system-monitor 8, pull-requests 5, harness-details 4, worktrees 3); die Liste dieses Tickets ist die genaue Zahl. Die Liste leeren 88, 89, 90, 91 und 92.
 
-**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/k-pruefung-host-dienste.md), Befunde 1 bis 14. Die Kriterien folgen dem überarbeiteten Entwurf; gebaut wird erst nach der zweiten Prüfung.
+**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Gebaut wird erst nach der dritten Prüfung.
 
 ## Abnahmekriterien
 

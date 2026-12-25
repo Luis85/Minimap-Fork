@@ -1,34 +1,36 @@
 # 82: extension-development: Werkzeuge als eigene Operationen, Entwicklungsordner als Einstellung
 
-**What to build:** Die Werkzeuge „extensions“ werden Operationen, die die Erweiterung selbst zum Katalog beiträgt. Der Entwicklungsordner wird eine Einstellung, die Rechte trägt; den Wechsel beobachtet der Lader des Kerns selbst.
+**What to build:** Die Werkzeuge „extensions“ werden Operationen, die die Erweiterung selbst zum Katalog beiträgt. Der Entwicklungsordner wird eine Einstellung, die Rechte trägt und die nur die Ordnerwahl setzt (E213); den Wechsel beobachtet der Lader des Kerns selbst.
 
 **Type:** task
 
-**Blocked by:** agenten-zugriff/48, agenten-zugriff/41, 54, 55, app-rahmen/122, app-rahmen/140, 60, 61
+**Blocked by:** agenten-zugriff/48, agenten-zugriff/41, 54, 55, app-rahmen/122, app-rahmen/140, 60, 61, 95
 
-**Status:** needs-info — wartet auf die zweite Prüfung des Entwurfs
+**Status:** needs-info — wartet auf die dritte Prüfung des Entwurfs
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 88, 137, 161, 162, 165, 183, 193
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 88, 137, 161, 162, 165, 183, 213, 193
 
 **Anforderungen:** A10
 
-Einträge, die dieses Ticket entfernt (5 von 122 in `tests/lint/core-glieder-erlaubt.ts`): `extension-development`: `ports.extensionTools`, `extensionToolAnswers`, `userExtensions`, `extensionHost`, `extensionProfile`. Ziel je Eintrag: [Tabelle der Einordnung](../../architecture/research/einordnung/e-host-dienste.md). Der Titel nennt noch die Fähigkeit. Nach Befund 16 der ersten Prüfung hat `trust-exemption` nur zwei Abfragen (`src/shared/capabilities/trust-exemption.ts`); den Wechsel trägt deshalb die Einstellung (Frage 5 der Einordnung). Die Werkzeuge stehen unter `extensionDevelopment.*`.
+Einträge, die dieses Ticket entfernt (5 von 122 in `tests/lint/core-glieder-erlaubt.ts`, Stand dieses Branches): `extension-development`: `ports.extensionTools`, `extensionToolAnswers`, `userExtensions`, `extensionHost`, `extensionProfile`. Ziel je Eintrag: [Tabelle der Einordnung](../../architecture/research/einordnung/e-host-dienste.md). Vor dem Bau wird gegen `main` neu gezählt; ein Eintrag ohne Ziel hält das Ticket an (E209). Nach Befund 16 der ersten Prüfung hat `trust-exemption` nur zwei Abfragen (`src/shared/capabilities/trust-exemption.ts`); den Wechsel trägt deshalb die Einstellung (E193, E213). Heute kommt der Ordner nur aus dem Dialog, „kein Pfad kommt über den Vertrag“ (`src/main/ipc/plugins/extension-development/development.ts:15-16`), und die Ausnahme gilt nur, solange die Erweiterung läuft (`development.ts:14`). Wie der Handler der Ordnerwahl schreibt, ist Vorschlag V6 der Einordnung (`settings.setChosen` mit einer Wurzel der Art `chosen`). Die Kennungen `extension-development.*` sind Vorschläge der Einordnung; eine beigetragene Operation muss mit der Kennung der Erweiterung beginnen (`src/shared/plugins/define.ts:255` auf #351). Den Wert zieht app-rahmen/140 in Schritt 7 aus `extension-development.json` in die Ablage der Schicht und legt die Definition dafür im Kern an; dieses Ticket zieht die Definition in die Daten von `extension-development`, sodass sie mit der abgeschalteten Erweiterung aus `settings.list` fällt und der Wert liegen bleibt (E213; so hält es 94 für die übrigen Kern-Erweiterungen). Die Ordnerwahl als Operation baut 55 in Schritt 9, dort noch unter dem Namen ihres Eintrags im Fenstervertrag; hier bekommt sie die Kennung mit dem Präfix der Erweiterung und schreibt in die Einstellung statt in die Datei.
 
-**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/k-pruefung-host-dienste.md), Befunde 1 bis 14. Die Kriterien folgen dem überarbeiteten Entwurf; gebaut wird erst nach der zweiten Prüfung.
+**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Gebaut wird erst nach der dritten Prüfung.
 
 ## Abnahmekriterien
 
-- [ ] Die Fragen der Werkzeuge beantworten Handler von Operationen der Erweiterung; eine eigene Pipe und eigene Dateien für `--mcp-config` gibt es nicht mehr, die Werkzeuge erscheinen im Server `minimap`.
+- [ ] Die Fragen der Werkzeuge beantworten Handler von Operationen der Erweiterung; eine eigene Pipe und eigene Dateien für `--mcp-config` gibt es nicht mehr, die Werkzeuge erscheinen im Server `minimap`. Ihre Kennungen beginnen mit `extension-development.`, der Kennung der Erweiterung.
   - Prüfung: critical · Test: Aufruf über MCP gegen den Katalog; kein eigener Server im Zusammenbau · manual
-- [ ] Der Entwicklungsordner ist eine Einstellung der Schicht, die Rechte trägt (E88, E165): Der Handler der Wahl setzt sie über `settings.set` mit dem Aufrufer `owner`, und der Lader des Kerns beobachtet sie und gleicht selbst ab. Die Erweiterung ruft weder `exemptionChanged` noch `refresh` und hält `extensionProfile` nicht; die Fähigkeit `trust-exemption` bekommt keinen Meldeweg. Die Einstellung gehört dem Lader des Kerns; die Fähigkeit `trust-exemption` entfällt (E193).
-  - Prüfung: critical · Test: Ordner wählen, Ausnahme gilt ohne Neustart; Test: `settings.set` von einem `minimap-agent` wird abgewiesen · manual
+- [ ] Der Entwicklungsordner ist eine Einstellung der Schicht, die Rechte trägt (E88, E165); ihre Definition trägt `extension-development` bei. Gesetzt wird sie nur von der Ordnerwahl `extension-development.chooseFolder` (nur der Mensch): Dialog, Prüfung der `extension.json` im gewählten Ordner, dann Schreiben. Die Operation nimmt keinen Pfad als Eingabe, und über `settings.set` ist der Schlüssel für keinen Aufrufer schreibbar (E213). Der Lader des Kerns beobachtet den Wert und gleicht selbst ab; die Erweiterung ruft weder `exemptionChanged` noch `refresh` und hält `extensionProfile` nicht. Die Fähigkeit `trust-exemption` entfällt (E193).
+  - Prüfung: critical · Test: Ordner wählen, Ausnahme gilt ohne Neustart; Test: `settings.set` auf den Schlüssel wird für `owner`, `plugin` und `minimap-agent` abgewiesen; Test: Ein Ordner ohne gültige `extension.json` wird nicht gespeichert · manual
 - [ ] Die Grants der Werkzeuge (`grants()`, `grant(key, grant)`) fallen mit dem eigenen Server: Das Tor kennt den Aufrufer am Token.
   - Prüfung: standard · Suche nach `grant(` im Haupt-Teil ohne Treffer · manual
-- [ ] Die 5 Einträge aus dem Hinweis stehen nicht mehr in `tests/lint/core-glieder-erlaubt.ts`; kein neuer kommt dazu.
-  - Prüfung: standard · Regeltest `tests/lint/core-glieder.test.ts` läuft mit der kürzeren Liste · manual
+- [ ] Die Einträge aus dem Hinweis stehen nicht mehr in `tests/lint/core-glieder-erlaubt.ts`, gezählt gegen `main` beim Start des Tickets; kein neuer kommt dazu. Hält die Erweiterung dann einen Eintrag, für den die Einordnung kein Ziel nennt, hält das Ticket an und nennt ihn unter `## Comments` (E209).
+  - Prüfung: standard · Regeltest `tests/lint/core-glieder.test.ts` läuft mit der kürzeren Liste; Zählung je Erweiterung im Ticket · manual
 - [ ] Die Probe „Entfernen“ läuft für `extension-development`.
-  - Prüfung: standard · `npm run probe:remove -- <id>` je Erweiterung · manual
+  - Prüfung: standard · Probe „Entfernen“ je genannter Erweiterung · manual
 - [ ] Das Verhalten im Fenster ist unverändert.
-  - Prüfung: standard · `node tests/e2e/run.mjs --affected` · manual
+  - Prüfung: standard · betroffene E2E-Journeys · manual
+- [ ] Ist `extension-development` aus, gilt keine Ausnahme von der Vertrauensfrage: Die Erweiterung im Entwicklungsordner fragt dann wie jede andere. Der gespeicherte Ordner bleibt liegen und gilt wieder, sobald die Erweiterung an ist (E213).
+  - Prüfung: critical · Test mit dem Schalter der Erweiterung: aus, an, wieder aus · manual
 
 ## Comments

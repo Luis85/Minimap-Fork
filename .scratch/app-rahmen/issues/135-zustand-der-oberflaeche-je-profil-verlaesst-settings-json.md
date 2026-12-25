@@ -23,6 +23,6 @@ Keine der 67 Zeilen. Schlüssel (14): `markdownShare`, `markdownMode`, `sidebarW
 - [ ] Der Umzug ist ein Schritt des Mechanismus aus 120, mit Sicherung der alten Datei; kein Wert geht verloren, und ein zweiter Lauf ändert nichts (A28).
   - Prüfung: critical · Test mit einem Profil alter Form unter `fixtures/`: Werte vor und nach dem Umzug gleich, zweiter Lauf ohne Änderung · manual
 - [ ] Breiten, Anordnungen und die zuletzt gewählten Vorlagen stehen nach einem Neustart wie vorher.
-  - Prüfung: standard · `node tests/e2e/run.mjs --affected` · manual
+  - Prüfung: standard · die betroffenen E2E-Journeys · manual
 
 ## Comments

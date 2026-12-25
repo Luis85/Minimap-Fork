@@ -19,7 +19,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 - [ ] Lebenszyklus, Aktivität und Schreiber sind getrennte Felder. „Nicht feststellbar“ ist `unknown` oder `unreconciled`, nie „beendet“.
   - Prüfung: standard · Test: Abfrage des Anbieters scheitert, der Eintrag bleibt · manual
 - [ ] Die Zeile `Session` der Oberfläche (`src/shared/session.ts`) entsteht aus dem Eintrag; die bestehenden E2E der Session-Liste laufen.
-  - Prüfung: review · `node tests/e2e/run.mjs --affected` · manual
+  - Prüfung: review · die betroffenen E2E-Journeys · manual
 - [ ] Das Register greift nicht in ein Terminal ein: keine Eingabe, keine Änderung der Größe (A8).
   - Prüfung: critical · Test: kein Schreiben in die PTY durch das Register · manual
 

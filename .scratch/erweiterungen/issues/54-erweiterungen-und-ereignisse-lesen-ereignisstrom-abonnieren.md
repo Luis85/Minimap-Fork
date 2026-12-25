@@ -29,7 +29,7 @@ Einträge (3): `events.subscribe`, `events.ack`, `events.since`. Einordnung je E
 - [ ] `events.subscribe` und `events.since` fallen auf den Strom aus agenten-zugriff/42: ein Handler, keine zweite Operation. `events.ack` ist die Quittung im Protokoll des Stroms (`slow-consumer`) und keine Operation.
   - Prüfung: standard · Test: Fenster und Tür bekommen für dasselbe Abo dieselben Ereignisse in derselben Folge · manual
 - [ ] Das Fenster bekommt als `owner` dieselben Ereignisse wie heute, auch die des Profils und `events.extension`.
-  - Prüfung: standard · Bestehende Tests des Ereignisstroms laufen; `node tests/e2e/run.mjs --affected` · manual
+  - Prüfung: standard · Bestehende Tests des Ereignisstroms laufen; die betroffenen E2E-Journeys · manual
 - [ ] Die Verbindung `extension-host` abonniert wie heute; ihr Umzug auf die Art `plugin` gehört zu 62.
   - Prüfung: review · Kein Umbau des Erweiterungs-Hosts im Diff · manual
 

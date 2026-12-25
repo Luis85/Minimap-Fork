@@ -8,13 +8,13 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 6 · Entscheidungen 75, 92, 148, 168
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 6 · Entscheidungen 75, 92, 148, 168, 201
 
 **Anforderungen:** A4, A6, A17, A24
 
 Die erwartete Folgenummer braucht Remote Control ([Erhebung](../../architecture/research/einordnung/f-http.md), Teil 6.5); die Regeln der Art `device` baut agenten-zugriff/61.
 
-Ein Gerät kommt erst mit Schritt 11 ans Tor und zählt bei der Reservierung wie der Besitzer (E168). Was bei Fenster und Gerät in derselben Session gilt, legen agenten-zugriff/60 und agenten-zugriff/61 fest; dieses Ticket baut das Register für die Aufrufer, die es heute gibt.
+Ein Gerät kommt erst mit Schritt 11 ans Tor und zählt bei der Reservierung wie der Besitzer (E168). Fenster und Geräte sind in einer Session derselbe Schreiber, zwei Geräte ebenso (E201); die Fälle je Halter, Rufendem und Operation stehen in ADR `0054`, „Fenster und Gerät in derselben Session“, und agenten-zugriff/60 und agenten-zugriff/61 prüfen sie. Dieses Ticket baut das Register so, dass „derselbe Schreiber“ eine Frage an eine Funktion ist und kein Vergleich von Art und Kennung; die Art `device` selbst kommt mit agenten-zugriff/49.
 
 ## Abnahmekriterien
 
@@ -24,7 +24,7 @@ Ein Gerät kommt erst mit Schritt 11 ans Tor und zählt bei der Reservierung wie
   - Prüfung: standard · Test je Backend · manual
 - [ ] `sessions.timeline` liefert die Zeitleiste als Strom mit Wiedergabe ab einer Folgenummer; Stufe `see`.
   - Prüfung: standard · Test mit Abbruch und Wiederaufnahme · manual
-- [ ] Schreibt schon ein anderer Aufrufer, antwortet `send` mit `session-busy`; derselbe Aufrufer wird vorgemerkt (A24). Für eine Terminal-Session antworten alle vier mit einem geschlossenen Grund.
+- [ ] Schreibt schon ein anderer Aufrufer, antwortet `send` mit `session-busy`; derselbe Aufrufer wird vorgemerkt (A24). Für eine Terminal-Session antworten alle vier mit einem geschlossenen Grund. Fenster und gekoppelte Geräte gelten als derselbe Aufrufer (E168, E201): Zwischen ihnen antwortet `send` nie mit `session-busy`.
   - Prüfung: critical · Test je Fall · manual
 - [ ] `sessions.send` nimmt wahlweise eine erwartete Folgenummer, `sessions.steer` eine erwartete Lauf-Kennung; stimmt sie nicht mehr, antwortet die Operation mit einem geschlossenen Grund und stellt nichts zu.
   - Prüfung: critical · Test: Senden mit veralteter Folgenummer · manual
