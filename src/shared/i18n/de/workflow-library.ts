@@ -86,6 +86,7 @@ export const workflowLibrary = {
   referenced: 'Andere Workflows verweisen auf diese Definition. Archiviere sie stattdessen.',
   binding: 'Eine gebundene Fassung fehlt oder ist nicht eindeutig.',
   invalid: 'Die Datei enthält keine unterstützte BPMN-Definition.',
+  notXml: 'Die Datei ist kein gültiges XML. Ein einzelnes & muss darin als &amp; stehen.',
   exists: 'Dieser Name oder diese Version ist bereits vergeben.',
   loading: 'Workflows werden geladen …',
   moreEntries: 'Weitere anzeigen',
