@@ -1,7 +1,8 @@
 /**
  * Das Journal eines Agenten (agents-actors-and-personas/71, E36, E154): JSON-Zeilen unter
  * `.minimap/agents/<id>/journal/`, von Git ausgenommen durch die `.gitignore` des Ordners. Ordner und Datei entstehen
- * erst mit dem ersten Takt; ein geöffnetes Projekt ändert sich davon nicht.
+ * erst mit dem ersten Takt; ein geöffnetes Projekt ändert sich davon nicht. Der Ordner des mitgelieferten Agenten
+ * enthält nur Daten dieses Rechners und bleibt ganz außerhalb von Git, auch die `.gitignore` selbst (E252).
  *
  * **Vertrauen (Z5):** Der Name der Datei hängt an einem Geheimnis dieses Rechners (`name`). Ein Journal, das jemand mit
  * dem Projekt verteilt, hat einen anderen Namen und wird nie gelesen; sonst könnte es offene Gedanken und fremde
@@ -27,6 +28,7 @@
  * - 1 MiB: das Erledigte (384 KiB, `pruned`) und die neue Zeile.
  */
 import * as v from 'valibot'
+import type { AgentDefinition } from '../../shared/agents/model'
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import {
   journalEntrySchema,
@@ -41,7 +43,8 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 
 type JournalFiles = Pick<EnvironmentFiles, 'kind' | 'makeFolder' | 'readText' | 'update' | 'createExclusive'>
 
-const IGNORE = 'journal/\nwork/\n'
+/** Was Git im Ordner eines Agenten nicht sieht (`.gitignore`). */
+const IGNORE = { project: 'journal/\nwork/\n', shipped: '*\n' } as const
 /** Ab so vielen Bytes beginnt die Datei neu. */
 const COMPACT_AT = 512 * 1024
 /** Größer wird die Datei nie, und so weit wird sie gelesen. Über `COMPACT_AT` hinaus wächst sie nur mit Offenem. */
@@ -150,7 +153,8 @@ export async function openAgentJournal(
   files: JournalFiles,
   root: AbsolutePath,
   agentId: string,
-  name: string
+  name: string,
+  origin: AgentDefinition['origin'] = 'project'
 ): Promise<AgentJournal | { reason: 'journal-unavailable' }> {
   const unavailable = { reason: 'journal-unavailable' } as const
   const metadata = childEntry(ROOT_ENTRY, '.minimap')
@@ -175,10 +179,19 @@ export async function openAgentJournal(
     return true
   }
 
+  let ignoreChecked = false
   async function prepared(ignore: EntryPath): Promise<boolean> {
     if (!(await placed(true))) return false
-    const written = await files.createExclusive(root, ignore, IGNORE)
-    return !('reason' in written) || written.reason === 'exists'
+    const written = await files.createExclusive(root, ignore, IGNORE[origin])
+    if (!('reason' in written)) return true
+    if (written.reason !== 'exists') return false
+    if (origin === 'shipped' && !ignoreChecked) {
+      ignoreChecked = true
+      // Genau so schrieb Minimap sie vor E252; jeder andere Inhalt ist vom Nutzer und bleibt. Gelingt es nicht, bleibt
+      // sie, wie sie ist, und das Journal geht weiter.
+      await files.update(root, ignore, (text) => (text === IGNORE.project ? IGNORE.shipped : undefined))
+    }
+    return true
   }
 
   const there = await placed(false)

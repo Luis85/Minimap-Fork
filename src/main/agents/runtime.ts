@@ -289,7 +289,8 @@ function createInstance(parts: AgentRuntimeParts, root: AbsolutePath, initial: A
     serially('start', async () => {
       if (journal || broken || hold()) return
       const name = await parts.journalName(root, agent.id)
-      const opened = name === undefined ? undefined : await openAgentJournal(parts.files, root, agent.id, name)
+      const opened =
+        name === undefined ? undefined : await openAgentJournal(parts.files, root, agent.id, name, agent.origin)
       if (!opened || 'reason' in opened) {
         broken = true
         changed()
