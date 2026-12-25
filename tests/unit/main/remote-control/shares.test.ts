@@ -134,15 +134,17 @@ it('versucht „Alle Geräte entfernen“ auch nach dem Ende der Freigabe noch e
   server.dispose.mockImplementation(() => void steps.push('dispose'))
   server.forget.mockImplementation(async () => {
     steps.push('forget')
+    server.unsaved.mockReturnValue('removal-unsaved')
     return { reason: 'removal-unsaved' }
   })
   const forget = { enabled: false, forget: true }
-  expect(await shares.change(forget)).toEqual({ reason: 'removal-unsaved' })
-  expect(await shares.change({ enabled: true, inspect: true })).toEqual({ reason: 'off' })
+  const unsaved = 'removal-unsaved'
+  expect(await shares.change(forget)).toEqual({ reason: 'removal-unsaved', unsaved })
+  expect(await shares.change({ enabled: true, inspect: true })).toEqual({ reason: 'off', unsaved })
   // Die Einladung endet durch das Entfernen, nicht erst durch das Ausschalten.
   expect(steps).toEqual(['forget', 'dispose'])
-  expect(await shares.change(forget)).toEqual({ reason: 'removal-unsaved' })
-  server.forget.mockResolvedValue(undefined)
+  expect(await shares.change(forget)).toEqual({ reason: 'removal-unsaved', unsaved })
+  server.forget.mockImplementation(async () => void server.unsaved.mockReturnValue(undefined))
   expect(await shares.change(forget)).toEqual({ reason: 'off' })
   expect(server.forget).toHaveBeenCalledTimes(3)
   await shares.change(forget)
