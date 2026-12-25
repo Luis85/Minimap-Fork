@@ -158,3 +158,7 @@ Geprüft von zwei Prüfern und einem Gegenprüfer auf `777934b7318d839848a756a01
 Nicht bestätigt: abweichender Ort des Bauberichts (der Bauauftrag geht für dieses Vorhaben vor). Nicht geprüft: Windows, macOS, CRAP mit echter Coverage.
 
 **Zusagen des Nutzers:** Zeichengrenzen je Skill-Datei statt 130 Zeilen und die geänderten Lagen der Evals `same-bundle`, `summary` und `ticket-during-cut` angenommen („ja“, 25.12., 18:13:03 UTC, im Original gelesen). Der Merge wartet nur noch auf FACTORY-37 und 38. Bis dahin belegt `schnitt` nicht, dass kein P0 oder P1 offen ist, auch nicht für M1.
+
+## Nachprüfung auf `2ea36852d91b3f8a026e6c270ad8bdb6c9839174` (läuft)
+
+- **QUALITAET-5 (P1, owner art-director):** *Regel: Jede Funktion über der CRAP-Grenze 30 blockiert „Coverage und fallow“ in der CI eines bereiten Pull Requests.* Gleiche Ursache wie QUALITAET-4: `vitest.config.ts` misst unter `scripts/` nur `.mjs`, bei `.ts` bleibt es auch in der CI bei der Schätzung. Acht neue Funktionen (`quality:change -- --base origin/pr-369/stand`): `leitstand/prozess-zustaende.ts:124` nextRound (zyklomatisch 16), `factory/tickets-im-betreff.ts:76` inText (15), `leitstand/zaehlen.ts:409` (14), `leitstand/prozess-saetze.ts:299` healthSentence (12) und `:164` valuesOf (11), `factory/tickets-im-schnitt.ts:69` meansSame (11), `leitstand/kontingent-lesen.ts:89` records (10), `leitstand/seite.ts:168` department (10). Unter die Grenze kommen sie mit höchstens 9. `quality:static` grün.

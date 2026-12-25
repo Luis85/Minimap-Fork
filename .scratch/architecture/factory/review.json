@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T18:38:00Z",
+  "updated": "2026-12-25T18:53:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -742,6 +742,14 @@
       "severity": "P1",
       "title": "Zwei neue Skriptfunktionen über der CRAP-Grenze, die volle CI würde rot",
       "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "QUALITAET-5",
+      "package": "factory-skill-text",
+      "severity": "P1",
+      "title": "Acht Skriptfunktionen über der CRAP-Grenze, die volle CI würde rot",
+      "owner": "art-director",
       "state": "offen"
     }
   ],
