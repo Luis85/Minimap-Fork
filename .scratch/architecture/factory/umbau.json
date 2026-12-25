@@ -454,13 +454,15 @@
       "id": "WB67-WONTFIX",
       "text": "Bleibt ein abgelehntes Ticket (wontfix) für Agenten dauerhaft gesperrt?",
       "recommendation": "Ja. Ablehnen ist eine Entscheidung des Menschen über den Umfang.",
-      "since": "2026-12-25"
+      "since": "2026-12-25",
+      "answer": "Empfehlung angenommen"
     },
     {
       "id": "WB67-WORKTREES",
       "text": "Soll das Verschieben eines Tickets ohne offenes Fenster abgelehnt werden, weil das Board dann die Worktrees nicht kennt?",
       "recommendation": "Nein, ein Hinweis in der Antwort genügt; sonst ginge ohne Fenster nichts mehr.",
-      "since": "2026-12-25"
+      "since": "2026-12-25",
+      "answer": "Empfehlung angenommen; behoben wird es mit workflow-board/71"
     }
   ],
   "handover": [
