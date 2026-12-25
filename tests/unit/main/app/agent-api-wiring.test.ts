@@ -12,6 +12,7 @@ import { settingDefaults, type SettingKey, type SettingValues } from '@src/share
 import { doorRequest } from '@src/shared/agent-api/door-frames'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
+import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { noViews } from '@tests/fakes/views'
@@ -51,6 +52,7 @@ async function setup(headless = false) {
       clientTokenFile: memoryClientTokenFile(),
       views: noViews,
       capture: fakeWindowCapture().capture,
+      ecsModel: noEcsModel,
       log: { error: vi.fn() },
       door: headless ? undefined : { host: door.host, userData: '/daten' }
     }

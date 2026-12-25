@@ -1,3 +1,4 @@
+import type { AgentPredicate, AgentStatus } from '../../contract/minimap-agents'
 /** Die beiden Vorgaben der Rollenwahl liest die Inbox aus dem Kern (`agentDefaults`, erweiterungen/26). */
 import { agentDefaults } from './agentDefaults'
 import { inboxProfileLink } from './inbox-profile-link'
@@ -55,6 +56,31 @@ export const inboxProfile = {
     offline: 'Nicht verfügbar',
     disabled: 'Deaktiviert',
     mailbox: 'Nur Postfach'
+  },
+  /** Ein Minimap-Agent (agents-actors-and-personas/71): sein Status und „Warum?“ zum letzten Beschluss. */
+  minimapAgent: {
+    connect: 'Big-Brain verbinden',
+    why: 'Warum?',
+    status: {
+      waiting: 'Wartet',
+      thinking: 'Denkt',
+      'brain-failed': 'Big-Brain ausgefallen',
+      'delivery-failed': 'Antwort nicht zugestellt',
+      'behavior-invalid': 'Verhalten fehlerhaft',
+      inactive: 'Nicht aktiviert',
+      'journal-unavailable': 'Journal nicht verfügbar'
+    } satisfies Record<AgentStatus, string>,
+    step: (what: string, outcome: string) => `${what}: ${outcome}`,
+    holds: { yes: 'ja', no: 'nein' },
+    facts: {
+      'message-received': 'Nachricht eingegangen',
+      'message-unanswered': 'Nachricht unbeantwortet',
+      'brain-connected': 'Big-Brain verbunden',
+      'thought-ended': 'Gedanke beendet',
+      'thought-succeeded': 'Gedanke mit Antwort'
+    } satisfies Record<AgentPredicate, string>,
+    actions: { read: 'Ansicht lesen', reply: 'Antworten', think: 'Denken', wait: 'Warten' },
+    outcomes: { success: 'erledigt', failure: 'nicht möglich', running: 'läuft' }
   },
   presets: {
     chiefOfStaff: [agentDefaults.chiefOfStaff.title, agentDefaults.chiefOfStaff.instructions],

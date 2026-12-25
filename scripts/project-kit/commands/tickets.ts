@@ -11,7 +11,7 @@ export const ticketsCommand: Command = {
   run(call, { files }) {
     const board = readBoard(files)
     const tickets = ticketsIn(board, call.args[0])
-    if ('misuse' in tickets) return tickets
+    if (!Array.isArray(tickets)) return tickets
     const status = call.text('status')?.toLowerCase()
     const cards = cardsOf(tickets, board).filter(
       (card) => (status === undefined || card.status === status) && (!call.has('blockiert') || card.blockers.length > 0)

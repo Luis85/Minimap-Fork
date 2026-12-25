@@ -1,0 +1,77 @@
+/**
+ * Vertrag der Agenten-Verwaltung (agents-actors-and-personas/71): die Minimap-Agenten der Umgebung des Fensters mit
+ * Status als Wort und dem „Warum?“ zum letzten Beschluss ihres Mini-Brains. Geschrieben wird ihnen über den Composer
+ * der Inbox, nicht hier. Jede Änderung kommt über `changed` mit dem neuen Stand.
+ *
+ * Die Wörter (Status, Prädikate, Schritte) stehen hier, weil Oberfläche und Agenten-Modul sie teilen, die Oberfläche
+ * `src/shared/agents/` aber nicht importiert.
+ */
+import * as v from 'valibot'
+import { turnFailureReasonSchema } from '../agent-provider'
+import { profileIdSchema } from '../agent-profiles/model'
+import { event, none, request } from './define'
+
+/**
+ * Der Status eines Agenten. `brain-failed` und `delivery-failed` tragen einen Grund (E152), bis ein Gedanke bzw. eine
+ * Antwort wieder gelingt; `inactive`: aus Projektdateien und auf diesem Rechner nicht für diesen Stand aktiviert (Z5).
+ */
+export const AGENT_STATUSES = [
+  'waiting',
+  'thinking',
+  'brain-failed',
+  'delivery-failed',
+  'behavior-invalid',
+  'inactive',
+  'journal-unavailable'
+] as const
+export type AgentStatus = (typeof AGENT_STATUSES)[number]
+
+/** Warum ein Gedanke oder eine Zustellung scheiterte: die Gründe der Turns und die zwei der Laufzeit. */
+export const agentFaultSchema = v.union([
+  turnFailureReasonSchema,
+  // Die App endete, während der Gedanke lief; der Chat nahm die Antwort nicht an.
+  v.picklist(['interrupted', 'chat-archived', 'chat-missing', 'answer-unconfirmed'])
+])
+export type AgentFault = v.InferOutput<typeof agentFaultSchema>
+
+/** Die Prädikate des Knotens `fact`: eine geschlossene Liste, keine Ausdrücke. */
+export const AGENT_PREDICATES = [
+  'message-received',
+  'message-unanswered',
+  'brain-connected',
+  'thought-ended',
+  'thought-succeeded'
+] as const
+export type AgentPredicate = (typeof AGENT_PREDICATES)[number]
+
+/** Ein Schritt eines Takts: eine Bedingung mit ihrem Ausgang oder ein Knoten, der etwas tut. */
+export const agentStepSchema = v.variant('kind', [
+  v.object({ kind: v.literal('fact'), predicate: v.picklist(AGENT_PREDICATES), holds: v.boolean() }),
+  v.object({
+    kind: v.literal('action'),
+    action: v.picklist(['read', 'reply', 'think', 'wait']),
+    status: v.picklist(['success', 'failure', 'running'])
+  })
+])
+export type AgentStep = v.InferOutput<typeof agentStepSchema>
+
+const agentOverviewSchema = v.object({
+  id: profileIdSchema,
+  name: v.pipe(v.string(), v.maxLength(1_000)),
+  status: v.picklist(AGENT_STATUSES),
+  /** Nur bei `brain-failed` und `delivery-failed`. */
+  fault: v.optional(agentFaultSchema),
+  /** Kann der Agent gerade denken (Anbieter angemeldet und in dieser Umgebung erlaubt)? */
+  brain: v.boolean(),
+  /** Der letzte Beschluss: wann, und welche Schritte des Baums zu ihm führten. */
+  why: v.optional(v.object({ at: v.number(), steps: v.pipe(v.array(agentStepSchema), v.maxLength(200)) }))
+})
+export type AgentOverview = v.InferOutput<typeof agentOverviewSchema>
+
+const agentOverviewsSchema = v.pipe(v.array(agentOverviewSchema), v.maxLength(1_000))
+
+export const minimapAgents = {
+  /** Die Agenten der Umgebung dieses Fensters; ohne Umgebung oder ohne Inbox keine. */
+  list: request('minimap-agents.list', { in: none, out: agentOverviewsSchema, reads: true }),
+  changed: event('minimap-agents.changed', agentOverviewsSchema, { role: 'state' })
+}

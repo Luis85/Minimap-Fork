@@ -6,7 +6,7 @@ import { terminalAccess } from '@src/main/remote-control/terminal'
 import { nativeComputer, page } from './native-computer'
 
 /** Ein verbundenes Terminal, dessen Eingabe, Lauf und Verbindung der Test ändert. */
-function connected(first: SessionStatus = 'free') {
+function connected(first: SessionStatus = 'free', providerId?: string) {
   const environment = { path: absolutePath('/repo'), name: 'Repo' }
   const owner = page(1)
   const state = { attached: true, value: '', status: first, identity: 'eins' }
@@ -33,7 +33,11 @@ function connected(first: SessionStatus = 'free') {
     beginPrompt: () => true
   })
   const terminal = terminalAccess(sources, async () => readOnly)
-  const access = terminal({ id: sid('a'), cwd: '/repo', archived: false, lastActivity: 1 }, environment, () => true)
+  const access = terminal(
+    { id: sid('a'), providerId, cwd: '/repo', archived: false, lastActivity: 1 },
+    environment,
+    () => true
+  )
   return { access, state, write, readOnly }
 }
 
@@ -57,6 +61,22 @@ it('sendet nur an die noch geöffnete Eingabe und lehnt Befehle und doppelte Ein
   expect(await access.send('Falsch', next!.sequence)).toEqual({ reason: 'changed' })
   expect(await access.read()).toBe(readOnly)
   expect(write.mock.calls).toEqual([['\x1b[200~Weiter\x1b[201~'], ['\r'], ['\x1b']])
+})
+
+it.each(['claude', 'claude:2f0c7f0e-6c1e-4b59-9d6f-0d9f5b1f2a11'])('tippt einen Auftrag an %s', async (providerId) => {
+  const { access, write } = connected('free', providerId)
+  const { sequence } = (await access.read())!
+  expect(await access.send('Weiter', sequence)).toEqual({ value: true })
+  expect(write.mock.calls).toEqual([['\x1b[200~Weiter\x1b[201~'], ['\r']])
+})
+
+it.each(['codex', 'gemini'])('lehnt einen Auftrag an %s ohne Muster ab und tippt nichts; Tasten gehen', async (id) => {
+  const { access, write } = connected('free', id)
+  const { sequence, writable } = (await access.read())!
+  expect(writable).toBe(false)
+  expect(await access.send('Weiter', sequence)).toEqual({ reason: 'unsuited' })
+  expect(write).not.toHaveBeenCalled()
+  expect(await access.act({ id: 'a', decision: 'key', key: 'escape', sequence })).toEqual({ value: true })
 })
 
 describe('Strg+C meint das Laufende, nicht einen Bildschirm', () => {

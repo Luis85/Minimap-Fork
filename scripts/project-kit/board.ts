@@ -9,11 +9,11 @@ import { childEntry, ROOT_ENTRY, type EntryPath } from '../../src/shared/brands'
 import { isArchived, isClosed, columnOf, openBlockers } from '../../src/shared/workflow/board'
 import { areaFolders, featureShape, ticketFiles } from '../../src/shared/workflow/board-folders'
 import { defaultConfig } from '../../src/shared/workflow/config'
-import { featureInfo, readTicket } from '../../src/shared/workflow/markdown'
+import { featureInfo, readTicket, ticketLocation } from '../../src/shared/workflow/markdown'
 import { REPO_CONFIG_PATH, type Ticket, type WorkflowConfig } from '../../src/shared/workflow/model'
 import { relativePath } from '../../src/shared/workflow/paths'
 import { parseRepoConfig } from '../../src/shared/workflow/repo-config'
-import type { Misuse, Need } from './command'
+import type { Answer, Misuse, Need } from './command'
 import type { Problem, ProjectFiles } from './files'
 
 /** Die Spalten ab Werk, wie sie die App auf Deutsch nennt (ein Test vergleicht); der Katalog selbst käme ganz ins Bündel. */
@@ -38,6 +38,8 @@ export interface Board {
   config: WorkflowConfig
   /** Woher die Spalten kommen: aus `.minimap/workflow.json` oder die Vorgabe. */
   source: 'project' | 'default'
+  /** Der Basisordner. */
+  root: EntryPath
   areas: Area[]
   tickets: Ticket[]
   problems: Problem[]
@@ -99,13 +101,14 @@ function readArea(files: ProjectFiles, folder: EntryPath, id: string, board: Boa
 /** Liest das ganze Board; auch für einen Bereich, weil Blocker in anderen stehen können. */
 export function readBoard(files: ProjectFiles): Board {
   const read = readConfig(files)
+  const root = relativePath(read.config.root) ?? ROOT_ENTRY
   const board: Board = {
     ...read,
+    root,
     areas: [],
     tickets: [],
     needsMinimap: read.source === 'default' ? [LOCAL_COLUMNS] : []
   }
-  const root = relativePath(read.config.root) ?? ROOT_ENTRY
   const base = files.entries(root)
   if ('reason' in base) {
     board.problems.push({ file: root, reason: base.reason })
@@ -118,10 +121,40 @@ export function readBoard(files: ProjectFiles): Board {
   return board
 }
 
-/** Die Tickets eines Bereichs, ohne `area` alle; ein unbekannter Bereich ist ein falscher Aufruf. */
-export function ticketsIn(board: Board, area: string | undefined): Ticket[] | Misuse {
+const isUnreadable = (board: Board, path: EntryPath | undefined): boolean =>
+  board.problems.some(({ file }) => file === path)
+
+/** Ließ sich der Ordner des Bereichs oder sein `issues/` nicht lesen? */
+function areaUnreadable(board: Board, area: string): boolean {
+  const folder = childEntry(board.root, area)
+  return folder !== undefined && (isUnreadable(board, folder) || isUnreadable(board, childEntry(folder, 'issues')))
+}
+
+/** Gibt es zu dieser Nummer eine Datei, die sich nicht lesen ließ? */
+export const ticketFileUnreadable = (board: Board, area: string, number: string): boolean =>
+  board.problems.some(({ file }) => {
+    const at = ticketLocation(file)
+    return at?.feature === area && at.number === number
+  })
+
+/**
+ * Die Antwort auf eine Angabe, zu der sich nichts fand. Kann Unlesbares der Grund sein, sagt sie das und nennt es
+ * (Exit 1); sonst ist es ein falscher Aufruf. `what` mit Artikel im Akkusativ, `area` der Bereich, in dem die Angabe
+ * läge (ohne ihn hängt sie nur an den Spalten), `hint` ein Satz zum falschen Aufruf.
+ */
+export function notFound(board: Board, what: string, area?: string, hint = ''): Answer | Misuse {
+  const open =
+    isUnreadable(board, REPO_CONFIG_PATH) ||
+    (area !== undefined && (isUnreadable(board, board.root) || areaUnreadable(board, area)))
+  if (!open) return { misuse: `${what.charAt(0).toUpperCase()}${what.slice(1)} gibt es nicht.${hint}` }
+  const error = `Ob es ${what} gibt, ist offen: Nicht alles ließ sich lesen.`
+  return { data: { error }, text: error, problems: board.problems, needsMinimap: board.needsMinimap }
+}
+
+/** Die Tickets eines Bereichs, ohne `area` alle; zu einem unbekannten Bereich die Antwort aus `notFound`. */
+export function ticketsIn(board: Board, area: string | undefined): Ticket[] | Answer | Misuse {
   if (area === undefined) return board.tickets
-  if (!board.areas.some(({ id }) => id === area)) return { misuse: `Den Bereich „${area}“ gibt es nicht.` }
+  if (!board.areas.some(({ id }) => id === area)) return notFound(board, `den Bereich „${area}“`, area)
   return board.tickets.filter(({ feature }) => feature === area)
 }
 
@@ -131,6 +164,8 @@ export interface BlockerInfo {
   id: string
   /** Es gibt kein Ticket mit dieser Nummer. */
   missing: boolean
+  /** Seine Datei, sein Bereich oder dessen `issues/` ist da, ließ sich aber nicht lesen; der Grund steht unter `problems`. */
+  unreadable: boolean
   title?: string
   status?: string
 }
@@ -145,8 +180,18 @@ export interface Card {
   /** Die ID der Spalte; `null` für ein archiviertes Ticket, das auf keiner steht. */
   column: string | null
   path: string
-  /** Offene und fehlende Abhängigkeiten; leer für ein geschlossenes oder archiviertes Ticket. */
+  /** Offene, fehlende und unlesbare Abhängigkeiten; leer für ein geschlossenes oder archiviertes Ticket. */
   blockers: BlockerInfo[]
+}
+
+function blockerInfo({ feature, number, ticket }: ReturnType<typeof openBlockers>[number], board: Board): BlockerInfo {
+  const unreadable = !ticket && (ticketFileUnreadable(board, feature, number) || areaUnreadable(board, feature))
+  return {
+    id: `${feature}/${number}`,
+    missing: !ticket && !unreadable,
+    unreadable,
+    ...(ticket && { title: ticket.title, status: ticket.status })
+  }
 }
 
 /** Macht aus Tickets Karten. Ein Klon kennt keine Worktrees, darum gilt der Stand im Ordner. */
@@ -161,12 +206,22 @@ export const cardsOf = (tickets: readonly Ticket[], board: Board): Card[] =>
     blockers:
       isClosed(ticket) || isArchived(ticket)
         ? []
-        : openBlockers(ticket, board.tickets, []).map(({ feature, number, ticket: blocker }) => ({
-            id: `${feature}/${number}`,
-            missing: !blocker,
-            ...(blocker && { title: blocker.title, status: blocker.status })
-          }))
+        : openBlockers(ticket, board.tickets, []).map((blocker) => blockerInfo(blocker, board))
   }))
+
+/** Ein Ticket nach seinem Pfad, etwa aus der Akte eines Pull Requests. Ohne `status` steht es nicht auf dem Board. */
+export function ticketAt(
+  board: Board,
+  path: string
+): { path: string; unreadable: boolean; title?: string; status?: string } {
+  const ticket = board.tickets.find((one) => one.path === path)
+  if (ticket) return { path, unreadable: false, title: ticket.title, status: ticket.status }
+  // Ohne lesbare `workflow.json` ist offen, wo das Board liegt.
+  const unreadable = board.problems.some(
+    ({ file }) => file === REPO_CONFIG_PATH || file === path || path.startsWith(`${file}/`)
+  )
+  return { path, unreadable }
+}
 
 /** Der Status als Wort, wie er in der Datei steht. */
 export const statusWord = (status: string): string => status || 'ohne Status'
@@ -177,7 +232,12 @@ export const columnTitle = (board: Board, id: string | null): string =>
 
 /** Die Blocker in einem Satzteil: `a/01 (claimed), b/02 (fehlt)`. */
 export const blockerText = (blockers: readonly BlockerInfo[]): string =>
-  blockers.map(({ id, missing, status }) => `${id} (${missing ? 'fehlt' : statusWord(status ?? '')})`).join(', ')
+  blockers
+    .map(({ id, missing, unreadable, status = '' }) => {
+      const word = missing ? 'fehlt' : unreadable ? 'nicht lesbar' : statusWord(status)
+      return `${id} (${word})`
+    })
+    .join(', ')
 
 /** Eine Karte als Listenzeile; `details` stehen hinter dem Titel. */
 export const cardLine = (card: Card, ...details: string[]): string =>

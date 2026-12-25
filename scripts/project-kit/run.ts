@@ -10,7 +10,8 @@ import { problemWords, type ProjectFiles } from './files'
 const ALWAYS_NEEDS: readonly Need[] = [
   { what: 'sessions', name: 'Sessions', why: 'ihr Zustand liegt nicht im Projektordner' },
   { what: 'terminals', name: 'Terminals', why: 'ihr Zustand liegt nicht im Projektordner' },
-  { what: 'autopilot', name: 'Autopilot', why: 'sein Zustand liegt nicht im Projektordner' }
+  { what: 'autopilot', name: 'Autopilot', why: 'sein Zustand liegt nicht im Projektordner' },
+  { what: 'harness', name: 'Harness', why: 'sein Zustand liegt nicht im Projektordner' }
 ]
 
 export interface Output {
@@ -57,14 +58,22 @@ function answerOf(argv: readonly string[], files: ProjectFiles, kit: string): An
   return 'misuse' in call ? call : command.run(call, { files, kit, commands })
 }
 
-/** Ohne Steuerzeichen außer Zeilenende und Tabulator: Text aus einem fremden Projekt darf das Terminal nicht steuern. */
-const printable = (text: string): string =>
-  text.replace(/\p{Cc}/gu, (char) => (char === '\n' || char === '\t' ? char : ''))
+/** Steuerzeichen und Zeichen für die Schreibrichtung: Text aus einem fremden Projekt darf das Terminal nicht steuern und keinen anderen vortäuschen. */
+const UNSAFE = /[\p{Cc}\p{Bidi_Control}]/gu
+
+/** Der Text ohne diese Zeichen, außer Zeilenende und Tabulator. */
+const printable = (text: string): string => text.replace(UNSAFE, (char) => (char === '\n' || char === '\t' ? char : ''))
+
+/** JSON, in dem diese Zeichen als `\uXXXX` stehen: Die Daten bleiben gleich. `JSON.stringify` lässt DEL, C1 und Bidi roh. */
+const printableJson = (data: Record<string, unknown>): string =>
+  JSON.stringify(data, null, 2).replace(UNSAFE, (char) =>
+    char === '\n' ? char : `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`
+  )
 
 /** Führt einen Aufruf aus; `kit` ist der Text der laufenden Datei. */
 export function runKit(argv: readonly string[], files: ProjectFiles, kit: string): Output {
   const json = argv.includes('--json')
-  const print = (data: Record<string, unknown>): string => JSON.stringify({ kit: KIT_VERSION, ...data }, null, 2)
+  const print = (data: Record<string, unknown>): string => printableJson({ kit: KIT_VERSION, ...data })
   const answer = answerOf(argv, files, kit)
   if ('misuse' in answer) {
     const err = printable(`${answer.misuse}\n\n${helpText(commands)}`)
@@ -73,7 +82,7 @@ export function runKit(argv: readonly string[], files: ProjectFiles, kit: string
   }
   const problems = answer.problems ?? []
   const needsMinimap = [...ALWAYS_NEEDS, ...(answer.needsMinimap ?? [])]
-  const exitCode = problems.length ? 1 : 0
+  const exitCode = problems.length || answer.failed ? 1 : 0
   if (json) return { out: print({ ...answer.data, problems, needsMinimap }), err: '', exitCode }
   const unread = problems.map(({ file, reason }) => `- ${file} ${problemWords[reason]}`)
   const text = [

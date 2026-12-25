@@ -1,0 +1,85 @@
+/**
+ * Die Chats des mitgelieferten Agenten (agents-actors-and-personas/71, Port `AgentChats`), wie die Inbox sie der
+ * Laufzeit der Agenten über den Behälter der Beiträge gibt. Was die Zustellung der Inbox für Profile des Projekts tut,
+ * berührt das nicht: Der Agent hat kein Profil im Projekt, also plant sie für ihn nie einen Turn.
+ *
+ * - **Belegt:** Gelesen wird aus dem Abgleich des Koordinators (`inspectCurrent`); nur eine Nachricht mit der Herkunft
+ *   `verified` hat eine Quittung dieses Rechners. Eine Datei, die nur `human:owner` als Absender nennt, hat keine.
+ * - **Einmal:** Eine Nachricht, auf die der Agent im Chat schon geantwortet hat, ist nicht mehr offen, auch wenn sein
+ *   Journal fehlt. Die Antwort trägt einen festen Schlüssel; der Schreiber der Inbox legt sie kein zweites Mal an.
+ */
+import type { InboxMessage } from '../../../../shared/agent-inbox/model'
+import { INBOX_OWNER } from '../../../../shared/agent-inbox/questions'
+import type { AbsolutePath } from '../../../../shared/brands'
+import type { InboxCoordinator } from '../../../agent-inbox'
+import { readAgentProfile } from '../../../agent-profiles'
+import type { AgentChats } from '../../../ports/agent-chats'
+import type { EnvironmentFiles } from '../../../ports/environment-files'
+
+interface ChatSources {
+  coordinator: Pick<InboxCoordinator, 'writable' | 'resolve' | 'inspectCurrent' | 'publish'>
+  files: Pick<EnvironmentFiles, 'kind' | 'makeFolder' | 'readText'>
+}
+
+type Message = Pick<InboxMessage, 'id' | 'from' | 'to' | 'replyTo' | 'correlationId' | 'body'>
+
+const address = (agentId: string) => `agent:${agentId}`
+const always = async () => true
+
+export function inboxAgentChats({ coordinator, files }: ChatSources): AgentChats {
+  async function threadsOf(root: AbsolutePath) {
+    const resolved = await coordinator.resolve(root)
+    if ('reason' in resolved) return undefined
+    const current = await coordinator.inspectCurrent(resolved.value)
+    return 'reason' in current ? undefined : { id: resolved.value.id, ...current.value }
+  }
+
+  return {
+    async rootOf(environment, agentId) {
+      const root = await coordinator.writable(environment)
+      if (!root) return undefined
+      // Ein Profil mit dieser Kennung, auch ein unlesbares, gehört dem Projekt: Dann ruht der mitgelieferte Agent.
+      const own = await readAgentProfile(files, root, agentId)
+      return 'reason' in own && own.reason === 'missing' ? root : undefined
+    },
+    async open(root, agentId) {
+      const state = await threadsOf(root)
+      if (!state) return []
+      const verified = new Set(state.pending.flatMap(({ id, origin }) => (origin === 'verified' ? [id] : [])))
+      const actor = address(agentId)
+      return state.inventory.threads.flatMap(({ id: chat, messages }) => {
+        const answered = new Set(messages.flatMap(({ from, replyTo }) => (from === actor && replyTo ? [replyTo] : [])))
+        const waits = ({ id, from, to }: Message) =>
+          from === INBOX_OWNER && to.includes(actor) && verified.has(id) && !answered.has(id)
+        return messages.filter(waits).map(({ id, body }) => ({ chat, id, text: body }))
+      })
+    },
+    async reply(root, agentId, { chat, message, key, text }) {
+      const state = await threadsOf(root)
+      const source = state?.inventory.threads
+        .find(({ id }) => id === chat)
+        ?.messages.find(({ id }: Message) => id === message)
+      if (!state) return { reason: 'answer-unconfirmed' }
+      if (!source) return { reason: 'chat-missing' }
+      const receipt = await coordinator.publish(
+        root,
+        {
+          inboxId: state.id,
+          actor: address(agentId),
+          idempotencyKey: key,
+          threadId: chat,
+          to: [INBOX_OWNER],
+          kind: 'response',
+          body: text,
+          expectsResponse: false,
+          replyTo: message,
+          correlationId: source.correlationId,
+          references: []
+        },
+        always
+      )
+      if (!('reason' in receipt)) return { ok: true }
+      return { reason: receipt.reason === 'archived' ? 'chat-archived' : 'answer-unconfirmed' }
+    }
+  }
+}

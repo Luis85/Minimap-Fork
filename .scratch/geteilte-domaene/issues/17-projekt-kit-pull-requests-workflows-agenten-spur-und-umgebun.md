@@ -24,5 +24,10 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
   - Prüfung: standard · Test der Ausgabe · manual
 - [ ] Die lesbare Datei bleibt unter 700 KB.
   - Prüfung: review · Messung im Vergleichstest · manual
+- [ ] `stand` nennt die offenen Pull Requests je Stufe, `blocker` je Pull Request seine Blocker, beides als Text und mit `--json`.
+  - Prüfung: standard · Test gegen das Projekt unter `fixtures/` · manual
 
 ## Comments
+
+- 2026-12-25 (Bau, Review von 10): Das letzte Kriterium ergänzt. Es stand schon in der Erhebung, Teil 6, und fehlte hier; 10 konnte es nicht bauen, weil der Parser der Akten erst mit 12 kam. Sprache der Ausgabe: Deutsch (E246).
+- 2026-12-25 (Bau): Die lesbare Vorlage misst 587 KB (586 906 Byte) mit `yaml` und `@xmldom/xmldom`; `project-kit-abfragen.test.ts` hält sie unter 700 KB. Ein `prs` ohne Datum im Kopf der Akte sagt „Abgleich ohne Datum“, eine Akte ohne GitHub „nur im Projekt“. `blocker <bereich>` nennt nur Tickets, weil ein Pull Request zu keinem Bereich gehört.

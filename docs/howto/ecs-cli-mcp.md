@@ -23,11 +23,53 @@ Die erste Erklärung liefert `attached`. Das Ergebnis von `edit` enthält `sourc
 
 Die CLI nimmt höchstens ein JSON-Argument und liefert ein Objekt mit `ok` und `result` oder einen geschlossenen `reason` mit Exitcode 1. Keine Geheimnisse in Kommandozeilen übergeben. MCP nutzt das normale Textformat des Studio-Servers und markiert Ablehnungen als Fehler. Der fachliche Erfolgswert ist identisch. Die Eingaben sind auf die eingebauten Definitionen und mitgelieferte Daten begrenzt. Es gibt keinen Dateizugriff. Die Revisionsprüfung gilt nur gegen die mitgelieferte Kopie. Sie ist keine Schreibfreigabe für ein Projekt. Der Aufruf ändert weder aktive Regeln noch die MCP-Konfiguration.
 
-## Übergang zu #280
+## Im Katalog der Agenten-API
 
-Stand der Prüfung ist [c25b1897](https://github.com/MichaelKayos/Minimap/tree/c25b1897/src/shared/agent-api). Der Entwurf bleibt separat. Nach seiner Abnahme wie folgt anbinden.
+Seit studio-ecs/33 stehen vier Operationen im gemeinsamen Katalog ([Definitionen](../../src/shared/agent-api/operations/ecs.ts), [Handler](../../src/main/agent-api/ecs/handlers.ts)). Der Server `minimap` bietet sie als Werkzeuge an, jeder Aufruf geht durch das Tor. Die Umgebung kommt aus dem Token, nie aus der Eingabe. Kein Aufruf braucht ein Fenster.
 
-1. In `src/shared/agent-api/catalog.ts` die Deskriptoren aus `ecsOperations` in den gemeinsamen Katalog aufnehmen. `id`, `input`, `output`, `effect`, `needsApp` und `description` übernehmen. Den Anwendungsfall, die zulässige Zugriffsstufe und die Gründe `invalid`, `conflict`, `mismatch` gemäß `define-operation.ts` ergänzen. Die öffentliche API-Version nach ADR 0034 fortschreiben.
-2. In `src/main/agent-api/handlers.ts` den vorhandenen Handler aufrufen. CLI und MCP aus `cli-face.ts` und `mcp-face.ts` erzeugen. Die öffentliche Standalone-CLI beim Umstieg auf dieselben Eingaben abbilden. Für den Studio-Server keine zweite Fachlogik anlegen.
-3. Private Modellabfragen und dauerhafte Änderungen bekommen eigene Rechte am Tor. Identität und Umgebung stammen ausschließlich aus der Session oder dem Client-Token. Vor jeder Wirkung Entzug, lokale Zustimmung, Ausgangsrevision und Auftragskennung prüfen. Ohne Freigabe mit Grund antworten. Bei Entzug Abos lösen. Leserechte gestatten keine Aktivierung.
-4. Die [Paritätsfälle](../../tests/unit/shared/studio/ecs-operations.test.ts) für beide authentifizierten Zugänge wiederholen. Zwei Clients, fremdes Projekt, widerrufenes Token, fehlendes Fenster und wiederholter Schreibauftrag sind eigene Gegenproben. Bis dahin bleiben die entsprechenden Kriterien in 33, 35 und 62 offen.
+| Kennung | Stufe | Wirkung | Ohne App möglich | Eigene Gründe |
+| --- | --- | --- | --- | --- |
+| ecs.list | Ansicht | lesend | ja | keine |
+| ecs.inspect | Sehen | lesend | nein | `unavailable`, `model-invalid` |
+| ecs.edit | Steuern | schreibend | nein | dazu `revision-changed`, `incompatible-version`, `model-full` |
+| ecs.simulate | Ansicht | lesend | ja | keine |
+
+- `ecs.list`, `ecs.simulate` und die öffentlichen Definitionen von `ecs.inspect` antworten mit demselben Auswerter wie oben. `ecs.inspect` mit `id: "studio:model"` liest dazu das Produktmodell der Umgebung samt `expected` und aktiver Kopie.
+- **`ecs.edit` ist im Katalog eine andere Operation als das öffentliche `edit`:** Sie speichert den Mindestabstand der Kopie als neue Revision im Produktmodell, über denselben Schreibweg wie das Studio. `expected` stammt aus `ecs.inspect` (`null`, solange es kein Modell gibt). Ein wiederholter oder veralteter Auftrag endet mit `revision-changed`, ein schon gespeicherter Wert mit `changed: false`. Beide schreiben nichts. Aktiviert wird nie.
+- Das Modell liefert das Design-Studio als Beitrag `ecsModel` (Port [`EcsModel`](../../src/main/ports/ecs-model.ts)). Ist es aus, antworten Lesen und Ändern des Modells `unavailable`.
+- Eine weitere Operation des Fachs folgt [Neue Operation der Agenten-API](neue-operation-der-agenten-api.md).
+
+### Über CLI und MCP
+
+Seit studio-ecs/35 entstehen Befehl und Werkzeug aus dem Katalog. Für denselben Aufrufer (Token je Session oder Client-Token) antworten Tor, `minimap ecs …`, der Server `minimap` über HTTP und über stdio gleich.
+
+```sh
+minimap ecs inspect --id studio:model --json
+minimap ecs edit --expected '<expected aus inspect>' --gap 32 --json
+minimap ecs simulate --top 95 --second null --keyed
+```
+
+Mit `--json` steht die Hülle `{ apiVersion, ok, result | reason }` auf stdout, auch bei einem Grund. Der Exitcode folgt der Klasse des Grundes: Eingabe 2, Zugriff 3, App 5, Konflikt 6, sonst 1. Fehlt der Zugriff, kommt sofort `access-pending`; das Programm wartet auf kein Fenster.
+
+Welche Form ein Aufruf von `minimap ecs` hat:
+
+| Aufruf | Antwort |
+| --- | --- |
+| mit Flags (auch `--json`, `--help`) | Katalog, durch das Tor |
+| `list`, `inspect`, `edit`, `simulate` ohne Argument, mit Token | Katalog, durch das Tor |
+| dieselben ohne Argument und ohne Token | öffentlich, wie oben auf dieser Seite |
+| mit einem JSON-Argument, dazu `explain` und `replay` | öffentlich, wie oben auf dieser Seite |
+
+In einer Session mit Token ändert sich damit `minimap ecs inspect` ohne Argument: Es verlangt die laufende App und die Stufe Sehen und gibt ohne `--json` nur den Wert aus. `minimap ecs inspect '{}'` antwortet wie bisher. Das Programm der App selbst (`ecs` als erstes Argument) und der Server `studio` kennen nur die öffentliche Form.
+
+## Prüfweg
+
+```sh
+npx vitest run tests/unit/main/agent-api/ecs tests/unit/main/agent-api/face-parity.test.ts tests/unit/shared/agent-api tests/unit/main/studio/ecs-model.test.ts
+```
+
+Die [Tests am Tor](../../tests/unit/main/agent-api/ecs/ecs-handlers.test.ts) vergleichen Katalog und Handler (zur Laufzeit und beim Übersetzen), rufen eine unbekannte Operation, laufen ohne offenes Fenster und wiederholen einen Auftrag nacheinander und gleichzeitig.
+
+Die [Parität der Zugänge](../../tests/unit/main/agent-api/face-parity.test.ts) ruft jede Operation des Katalogs über alle vier Zugänge, mit echten Tokens und offenen MCP-Verbindungen: zwei Clients mit verschiedenen Rechten, Widerruf zwischen Abfrage und Aktion (`no-caller`, bei beendeter Session `access-revoked`, nichts geschrieben), Gründe im JSON-Modus.
+
+Grenzen: Die CLI läuft im Test im selben Prozess über eine Tür im Speicher. Das gebaute Programm ist unter Linux nur ohne laufende App probiert (öffentliche Form, `app-not-running`, `invalid-input`). Der Katalog kennt noch keine Abos; dass ein Widerruf sie beendet, gehört zu agenten-zugriff/38 und 42.

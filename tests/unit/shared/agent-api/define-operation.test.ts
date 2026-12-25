@@ -36,8 +36,16 @@ describe('defineOperation (agenten-zugriff/14)', () => {
     defineOperation({ ...peek, id: 'demo.off', access: 'off' })
   })
 
-  it('der Katalog hat Anwendungsfall 1 (agenten-zugriff/08, 09), die Fassung Hauptnummer.Nebennummer', () => {
-    expect(AGENT_OPERATIONS.map(({ id }) => id)).toEqual(['view.windows', 'view.show', 'view.capture'])
+  it('der Katalog hat Anwendungsfall 1 (agenten-zugriff/08, 09) und das ECS (studio-ecs/33), die Fassung Hauptnummer.Nebennummer', () => {
+    expect(AGENT_OPERATIONS.map(({ id }) => id)).toEqual([
+      'view.windows',
+      'view.show',
+      'view.capture',
+      'ecs.list',
+      'ecs.inspect',
+      'ecs.edit',
+      'ecs.simulate'
+    ])
     expect(AGENT_API_VERSION).toMatch(/^\d+\.\d+$/)
   })
 

@@ -55,6 +55,30 @@ export const inboxProfile = {
     disabled: 'Disabled',
     mailbox: 'Mailbox only'
   },
+  minimapAgent: {
+    connect: 'Connect a big brain',
+    why: 'Why?',
+    status: {
+      waiting: 'Waiting',
+      thinking: 'Thinking',
+      'brain-failed': 'Big brain failed',
+      'delivery-failed': 'Reply not delivered',
+      'behavior-invalid': 'Behavior invalid',
+      inactive: 'Not activated',
+      'journal-unavailable': 'Journal unavailable'
+    },
+    step: (what: string, outcome: string) => `${what}: ${outcome}`,
+    holds: { yes: 'yes', no: 'no' },
+    facts: {
+      'message-received': 'Message received',
+      'message-unanswered': 'Message unanswered',
+      'brain-connected': 'Big brain connected',
+      'thought-ended': 'Thought ended',
+      'thought-succeeded': 'Thought with an answer'
+    },
+    actions: { read: 'Read the view', reply: 'Reply', think: 'Think', wait: 'Wait' },
+    outcomes: { success: 'done', failure: 'not possible', running: 'running' }
+  },
   presets: {
     chiefOfStaff: [agentDefaults.chiefOfStaff.title, agentDefaults.chiefOfStaff.instructions],
     orchestrator: [agentDefaults.orchestrator.title, agentDefaults.orchestrator.instructions],

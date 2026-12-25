@@ -1,7 +1,19 @@
 // Die Spur eines Plans (`npm run wertstrom:spur`): Anforderungen, Tickets, Belege und Gates an kleinen Beispielen.
 import { describe, expect, it } from 'vitest'
 import { readEvidence } from '@src/shared/workflow/evidence'
-import { readPlan, readTicket, report, trace } from '../../../scripts/lib/wertstrom.mjs'
+import { entryPath } from '@src/shared/brands'
+import { readTicket as readBoardTicket } from '@src/shared/workflow/markdown'
+import { trace as traceOf } from '@src/shared/workflow/plan-gaps'
+import { readPlan, traceTicket } from '@src/shared/workflow/plan-trace'
+import { report, withTexts } from '../../../scripts/lib/wertstrom.mjs'
+
+/** Ein Ticket, wie das Board es liest, mit seinem Bezug zum Plan; das Board nimmt nur nummerierte Dateien. */
+function readTicket(text: string, file: string) {
+  const ticket = readBoardTicket(entryPath('.scratch/demo/issues/01-x.md'), text, '')
+  if (!ticket) throw new Error('kein Ticket')
+  return traceTicket({ ...ticket, path: entryPath(file) })
+}
+const trace = (...args: Parameters<typeof traceOf>) => withTexts(traceOf(...args))
 
 const PLAN = '.scratch/demo/specs/suche.md'
 const plan = `# Suche
@@ -105,6 +117,17 @@ describe('Spur eines Plans', () => {
       ])
     )
     expect(gaps.filter((g) => g.kind === 'ticket').map((g) => g.where)).toEqual(['A3'])
+  })
+
+  it('nennt einen Plan ohne Anforderungen und Tickets ohne Kriterien', () => {
+    const { gaps } = trace(readPlan('# Alt\n'), PLAN, [readTicket(ticket(''), '.scratch/demo/issues/01-x.md')])
+    expect(gaps.map((g) => `${g.where}: ${g.text}`)).toEqual([
+      'Plan: Problem fehlt',
+      'Plan: Hypothese fehlt',
+      'Plan: Ziel fehlt',
+      'Plan: Anforderungen fehlen',
+      '.scratch/demo/issues/01-x.md: hat keine Abnahmekriterien'
+    ])
   })
 
   it('übergeht Tickets anderer Pläne und verworfene', () => {

@@ -128,6 +128,14 @@ export const turnInputSchema = v.strictObject({
   studioMcpConfig: v.optional(
     v.custom<AbsolutePath>((value) => typeof value === 'string' && /^(?:[A-Za-z]:[\\/]|\/)[^\n]*\.json$/.test(value))
   ),
+  // Der Server `minimap` der Agenten-API mit den Variablen der Session, darunter `MINIMAP_AGENT_TOKEN`
+  // (agents-actors-and-personas/71). Nur der Turn von Claude Code hängt ihn ein.
+  agentApi: v.optional(
+    v.strictObject({
+      server: v.strictObject({ command: nonEmptyText, args: v.array(v.string()) }),
+      variables: v.record(v.string(), v.string())
+    })
+  ),
   // Zeitpunkt in Millisekunden seit 1970.
   deadline: v.pipe(v.number(), v.integer(), v.minValue(0))
 })
