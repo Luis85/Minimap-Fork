@@ -107,9 +107,18 @@ describe('uses auf eine Kennung, die mit reserved-id ausfiel (Q22)', () => {
   })
 
   it('fiel sie in einem Ordner aus, hält das keine der Nutzerdaten auf: Deren uses meint den Kern', async () => {
-    await extension(inFolder(), 'git')
-    await extension(users, 'nutzer', ['git'])
+    await extension(inFolder(), 'board')
+    await extension(users, 'nutzer', ['board'])
     expect(await started()).toEqual({ host: ['nutzer'], menu: ['nutzer.los'] })
+  })
+
+  it.each(['git', 'canvas'])('ein ausgefallener Rest %s hält nichts auf, was heute läuft (RAHMEN26-W1)', async (id) => {
+    await extension(users, id)
+    await extension(users, 'nutzer', [id])
+    await extension(users, 'mittelbar', ['nutzer'])
+    const { host, menu } = await started()
+    expect(host.toSorted()).toEqual(['mittelbar', 'nutzer'])
+    expect(menu.toSorted()).toEqual(['mittelbar.los', 'nutzer.los'])
   })
 
   it('heißt keine Nutzer-Erweiterung so, erfüllt die Kern-Erweiterung uses wie bisher', async () => {

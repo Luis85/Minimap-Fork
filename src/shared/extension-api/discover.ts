@@ -119,8 +119,32 @@ export function resolveExtensions(found: readonly FoundExtension[], rules: Rules
 }
 
 /**
+ * Die 15 Kennungen, die der Kern erst mit oberflaechen-architektur/26 belegt (Entscheidung 134). Nur bei ihnen war mit
+ * `uses` bisher eine Nutzer-Erweiterung gemeint. Früher vergebene wie `git` oder `canvas` meinten immer den Kern, auch
+ * wenn daneben ein ausgefallener Ordner dieses Namens liegt.
+ */
+export const LATE_RESERVED: readonly string[] = [
+  'sessions',
+  'terminal',
+  'board',
+  'workflows',
+  'explorer',
+  'preview',
+  'work-contexts',
+  'settings',
+  'costs',
+  'autopilot',
+  'agent-access',
+  'project-map',
+  'outside-import',
+  'whiteboard',
+  'accounts'
+]
+
+/**
  * Die Kennungen aus `uses`, die `one` fehlen, weil die Nutzer-Erweiterung dieses Namens mit `reserved-id` ausfiel (Q22,
- * oberflaechen-architektur/26): Gemeint war sie, die gleichnamige Kern-Erweiterung erfüllt `uses` dann nicht. Aus den
+ * oberflaechen-architektur/26): Gemeint war sie, die gleichnamige Kern-Erweiterung erfüllt `uses` dann nicht. Das gilt
+ * nur für die spät vergebenen (`LATE_RESERVED`), damit nichts anhält, was vorher lief. Aus den
  * Nutzerdaten gilt das für alle, aus dem Ordner nur für Erweiterungen desselben Ordners: Ein geöffneter Ordner hält
  * keine der Nutzerdaten auf. `all` ist eine Lesung beider Orte. Lader und Fenster rechnen mit dieser Funktion.
  */
@@ -132,5 +156,5 @@ export function lackedBy(
     (one) =>
       one.state.kind === 'failed' && one.state.reason === 'reserved-id' && (one.place === 'user' || place === 'folder')
   )
-  return (manifest?.uses ?? []).filter((used) => reserved.some(({ id }) => id === used))
+  return (manifest?.uses ?? []).filter((used) => LATE_RESERVED.includes(used) && reserved.some(({ id }) => id === used))
 }

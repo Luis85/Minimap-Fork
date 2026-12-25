@@ -1,0 +1,30 @@
+{
+  "id": "ansichten-probe",
+  "name": "Ansichten-Probe",
+  "version": "0.1.0",
+  "minAppVersion": "0.1.0",
+  "contributes": {
+    "views": {
+      "zaehlung": {
+        "regions": ["pane", "right"],
+        "title": "count",
+        "stored": true,
+        "name": "count",
+        "params": {
+          "path": { "type": "string", "maxLength": 200 },
+          "limit": { "type": "number", "default": 5 }
+        }
+      },
+      "liste": { "regions": ["left"], "title": "list", "stored": false },
+      "datei": {
+        "regions": ["pane"],
+        "title": "file",
+        "stored": true,
+        "name": "file",
+        "params": { "path": { "type": "string" } },
+        "files": [".count", ".stand.json"]
+      }
+    }
+  },
+  "messages": { "en": { "count": "Count", "list": "List", "file": "File" } }
+}

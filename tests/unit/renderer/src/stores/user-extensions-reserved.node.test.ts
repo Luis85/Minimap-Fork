@@ -60,9 +60,18 @@ describe('uses auf eine Kennung, die mit reserved-id ausfiel, im Fenster (Q22)',
   })
 
   it('fiel sie im Ordner aus, läuft eine der Nutzerdaten weiter mit der Kern-Erweiterung', async () => {
-    const store = await loaded([ready('dep', 'user', ['git']), reserved('git', 'folder')])
+    const store = await loaded([ready('dep', 'user', ['board']), reserved('board', 'folder')])
     expect([...store.running]).toEqual(['dep'])
     expect(await store.run('dep', 'los')).toEqual({ ran: true })
+  })
+
+  it('ein ausgefallener Rest git oder canvas hält nichts auf, was heute läuft (RAHMEN26-W1)', async () => {
+    const store = await loaded([
+      reserved('git', 'user'),
+      reserved('canvas', 'user'),
+      ready('dep', 'user', ['git', 'canvas'])
+    ])
+    expect([...store.running]).toEqual(['dep'])
   })
 
   it('heißt keine Nutzer-Erweiterung so, erfüllt die Kern-Erweiterung uses wie bisher', async () => {

@@ -2,6 +2,7 @@
 // ohne Schalter. Solange ein Bereich nicht umgezogen ist, ist seine Erweiterung nur Hülle; zieht er um, kommt er aus
 // `HULLS` heraus.
 import { describe, expect, it } from 'vitest'
+import { LATE_RESERVED } from '@src/shared/extension-api/discover'
 import { corePlugins } from '@src/shared/plugins'
 import { corePluginsWithContract } from '@src/shared/plugins/contracts'
 import type { Plugin } from '@src/shared/plugins/define'
@@ -38,6 +39,10 @@ describe('Kernbereiche als feste Kern-Erweiterungen (oberflaechen-architektur/26
     const fixed = list.filter((plugin) => plugin.switch === 'fixed').map(({ id }) => id)
     expect(fixed).toEqual(['git', ...Object.keys(NAMES)])
     expect(list.slice(-HULLS.length).map(({ id }) => id)).toEqual(HULLS)
+  })
+
+  it('ihre Kennungen gelten als spät vergeben (`lackedBy`)', () => {
+    expect(LATE_RESERVED).toEqual(Object.keys(NAMES))
   })
 
   it.each(Object.entries(NAMES))('%s heißt in beiden Sprachen wie im Katalog', (id, [de, en]) => {

@@ -68,7 +68,7 @@ Fenster
 | **Startseite ohne offenen Ordner** | Ordner wählen | Keine Widgets. Dort laufen die Bereiche der App noch nicht. |
 | **Projekt-Dashboard** (Pull Request #60, Entwurf) | Eine Seite mit fester Rangfolge, die Minimap vorgibt | Nächster Verwandter: „Zur Prüfung“ und „Seit deinem Besuch“ sind dort schon geplant. Vorschlag: beides behalten, aber dieselben Bausteine nutzen, nichts doppelt bauen. |
 
-Die Hülle mit den Bereichen zeichnet der Rahmen um die Ansicht. Die Ansicht merkt nur, dass sie kleiner ist. Sonst müsste jede Erweiterung vier Bereiche nachbauen, jede anders. Der Rahmen kennt dabei kein einzelnes Widget: Er zeigt es, wie eine Ansicht, nur über seine Kennung (A1, A3). Das ist mit ADR 0060 („App-Rahmen als reine Hülle“) vereinbar, steht dort aber nicht; die neue Art von Beitrag braucht eine eigene Entscheidung.
+Die Hülle mit den Bereichen zeichnet der Rahmen um die Ansicht. Die Ansicht merkt nur, dass sie kleiner ist. Sonst müsste jede Erweiterung vier Bereiche nachbauen, jede anders. Der Rahmen kennt dabei kein einzelnes Widget: Er zeigt es, wie eine Ansicht, nur über seine Kennung (A1, A3). Das ist mit dem Entwurf der ADR „App-Rahmen als reine Hülle“ (noch auf dem Branch `pr-357/entwurf-g5`) vereinbar, steht dort aber nicht; die neue Art von Beitrag braucht eine eigene Entscheidung.
 
 Die Hülle gehört zum einzelnen Tab, nicht zum ganzen Hauptbereich. Hinter einer Seite bleibt der zuletzt gezeigte Workspace montiert (ADR 0049); nähme ihm ein Widget-Bereich der Seite Platz weg, brächen dort die Terminals um.
 

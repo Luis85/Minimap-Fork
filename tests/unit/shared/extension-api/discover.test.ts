@@ -88,21 +88,31 @@ describe('resolveExtensions (erweiterungen/10, Q16)', () => {
 
 describe('lackedBy (Q22, oberflaechen-architektur/26)', () => {
   const lacks = (list: FoundExtension[]) => {
-    const all = resolveExtensions(list, { reserved: ['inbox', 'canvas'], appVersion: '0.4.0' })
+    const all = resolveExtensions(list, { reserved: ['board', 'costs', 'canvas'], appVersion: '0.4.0' })
     return Object.fromEntries(all.map((one) => [one.id, lackedBy(one, all)]))
   }
 
   it('nennt nur, was mit reserved-id ausfiel; aus den Nutzerdaten für alle, aus dem Ordner nur für den Ordner', () => {
-    const uses = ['inbox', 'canvas', 'fehlt', 'zu-neu']
+    const uses = ['board', 'costs', 'fehlt', 'zu-neu']
     expect(
       lacks([
-        found('user', 'inbox', manifest('inbox')),
-        found('folder', 'canvas', manifest('canvas')),
+        found('user', 'board', manifest('board')),
+        found('folder', 'costs', manifest('costs')),
         found('user', 'zu-neu', manifest('zu-neu', { minAppVersion: '0.5.0' })),
         found('user', 'nutzer', manifest('nutzer', { uses })),
         found('folder', 'team', manifest('team', { uses }))
       ])
-    ).toEqual({ inbox: [], canvas: [], 'zu-neu': [], nutzer: ['inbox'], team: ['inbox', 'canvas'] })
+    ).toEqual({ board: [], costs: [], 'zu-neu': [], nutzer: ['board'], team: ['board', 'costs'] })
+  })
+
+  it('eine früher vergebene Kennung meint weiter den Kern, auch neben einem ausgefallenen Ordner (RAHMEN26-W1)', () => {
+    expect(
+      lacks([
+        found('user', 'canvas', manifest('canvas')),
+        found('user', 'nutzer', manifest('nutzer', { uses: ['canvas'] })),
+        found('folder', 'team', manifest('team', { uses: ['canvas'] }))
+      ])
+    ).toEqual({ canvas: [], nutzer: [], team: [] })
   })
 })
 
