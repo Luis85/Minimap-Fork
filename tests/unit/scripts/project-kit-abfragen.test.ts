@@ -336,6 +336,22 @@ describe('Umgebung im Projekt-Kit', () => {
     expect((await start(root, 'umgebung')).out).toContain('# Umgebung: Ladenkasse\n\n- Backlog: arbeit\n')
   })
 
+  it('nennt jedes Feld ohne gültigen Wert mit seinem leeren Wert, wie in docs/breaking-changes.md', async () => {
+    const root = await project('umgebung-leer')
+    const empty = { name: null, docs: {}, backlog: null, whiteboards: null, setup: [] }
+    await writeFile(join(root, 'ENVIRONMENT.md'), '---\nversion: 1\n---\n')
+    expect(json(root, 'umgebung').json).toMatchObject({ state: 'valid', invalid: [] })
+    expect(json(root, 'umgebung').json.fields).toEqual(empty)
+    await writeFile(
+      join(root, 'ENVIRONMENT.md'),
+      '---\nname: 5\ndocs:\n  product: a.md\n  design: ../x\nsetup: x\n---\n'
+    )
+    expect(json(root, 'umgebung').json.invalid).toEqual(['name', 'docs', 'setup'])
+    expect(json(root, 'umgebung').json.fields).toEqual({ ...empty, docs: { product: 'a.md' } })
+    await rm(join(root, 'ENVIRONMENT.md'))
+    expect(json(root, 'umgebung').json.fields).toEqual(empty)
+  })
+
   it('kommt ohne die Datei aus und nennt eine ungültige mit Grund', async () => {
     const root = await project('umgebung-kaputt')
     const file = 'ENVIRONMENT.md'

@@ -304,7 +304,7 @@ Das Projekt-Kit ([ADR 0055](adr/0055-projekt-kit-als-datei-im-projekt.md), getei
   - `workflows`: `workflows` (je `id`, `name`, `version`, `state`, `path`).
   - `agenten`: `agents` (je `id`, `name`, `description`, `provider`, `model`, `effort`, `activation`, `path`).
   - `spur`: `title`, `requirements`, `gates`, `outcome`, `coverage`, `gaps` (je `kind`, `where`, `text`), dieselben wie bei `npm run wertstrom:spur -- <plan> --json`.
-  - `umgebung`: `file`, `state` (`valid`, `invalid`, `missing`), `fields` und, wenn die Datei gültig ist, `invalid` (Namen der Felder mit ungültigem Wert, die darum nicht gesetzt sind; ein fehlendes Feld ist in `fields` nur `null`).
+  - `umgebung`: `file`, `state` (`valid`, `invalid`, `missing`), `fields` und, wenn die Datei gültig ist, `invalid` (Namen der Felder mit ungültigem Wert). `fields` hat immer alle fünf Felder: Ohne gültigen Wert sind `name`, `backlog` und `whiteboards` `null`, `docs` ist `{}` und `setup` `[]`. In `docs` fehlt nur der einzelne Eintrag, der nicht angegeben oder ungültig ist.
   - `version`: `state` (`unchanged`, `changed`) und, wenn der Kopf lesbar ist, `version` und `checksum`.
   - `hilfe`: `commands` (je `name`, `usage`, `purpose`).
 
