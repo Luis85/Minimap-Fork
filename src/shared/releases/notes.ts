@@ -1,6 +1,6 @@
 /**
- * Der Abschnitt `## Release Notes` im Text einer Release-Datei (Festlegung 11): ersetzen oder am Ende anlegen, ohne den
- * übrigen Text anzufassen. Er reicht bis zur nächsten Überschrift derselben oder einer höheren Ebene; Überschriften in
+ * Der Abschnitt `## Release Notes` im Text einer Release-Datei (Festlegung 11): lesen, ersetzen oder am Ende anlegen,
+ * ohne den übrigen Text anzufassen. Er reicht bis zur nächsten Überschrift derselben oder einer höheren Ebene; Überschriften in
  * Code-Blöcken zählen nicht. Rein.
  */
 
@@ -32,6 +32,20 @@ export function fitsReleaseNotes(notes: string): boolean {
 const LEAD = /^(?:[ \t]*\r?\n)*/
 const coreOf = (text: string): string => text.replace(LEAD, '').trimEnd()
 
+/** Wo der Text des Abschnitts in `body` steht, ohne die Überschrift; `undefined`, wenn es ihn nicht gibt. */
+function sectionOf(body: string): { from: number; to: number } | undefined {
+  const { headings } = headingsOf(body)
+  const at = headings.findIndex(({ notes }) => notes)
+  const heading = headings[at]
+  return heading && { from: heading.to, to: headings[at + 1]?.from ?? body.length }
+}
+
+/** Der Text des Abschnitts mit Zeilenenden `\n`; fehlt er oder steht nichts darin, `undefined`. */
+export function releaseNotesOf(body: string): string | undefined {
+  const section = sectionOf(body)
+  return (section && coreOf(body.slice(section.from, section.to)).replace(/\r\n/g, '\n')) || undefined
+}
+
 /** Der Abschnitt mit neuem Text; die Leerzeilen um den alten bleiben. */
 function replaced(section: string, core: string, eol: string, last: boolean): string {
   const old = coreOf(section)
@@ -53,18 +67,15 @@ const ended = (text: string, eol: string): string => (text === '' || text.endsWi
 export function withReleaseNotes(source: string, bodyAt: number, notes: string, eol: string): string {
   const core = coreOf(notes).replace(/\r?\n/g, eol)
   const body = source.slice(bodyAt)
-  const { headings } = headingsOf(body)
-  const at = headings.findIndex((heading) => heading.notes)
-  const heading = headings[at]
-  if (!heading) {
+  const at = sectionOf(body)
+  if (!at) {
     if (core === '') return source
     const before = ended(source, eol)
     const blank = /\n\r?\n$/.test(before) ? '' : eol
     return `${before}${blank}## Release Notes${eol}${eol}${core}${eol}`
   }
-  const end = headings[at + 1]?.from ?? body.length
-  const section = body.slice(heading.to, end)
-  const next = replaced(section, core, eol, end === body.length)
+  const section = body.slice(at.from, at.to)
+  const next = replaced(section, core, eol, at.to === body.length)
   if (next === section) return source
-  return ended(source.slice(0, bodyAt + heading.to), eol) + next + body.slice(end)
+  return ended(source.slice(0, bodyAt + at.from), eol) + next + body.slice(at.to)
 }

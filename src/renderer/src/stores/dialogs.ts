@@ -29,6 +29,8 @@ export type BoardDialog =
   | { kind: 'new-release-ticket'; fileName: string }
   /** „Kriterium hinzufügen …“ im Reiter „Freigabe“ eines Releases (releases/10). */
   | { kind: 'add-criterion'; fileName: string }
+  /** „Entwurf erzeugen“ und „Neu erzeugen …“ im Reiter „Release Notes“: der Diff des Abschnitts (releases/11). */
+  | { kind: 'release-notes'; fileName: string }
   /** „Neues Feature“, in `epic` (⋯-Menü der Epic-Karte); sonst im geöffneten Epic. */
   | { kind: 'new-feature'; epic?: string | undefined }
   | { kind: 'epic'; epic: EpicDialog }

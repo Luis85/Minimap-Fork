@@ -72,7 +72,7 @@ export async function openReleases(
 const written = (value: unknown): string =>
   typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value)
 
-/** Die Vorschau zeigt die geänderten Felder als neue Zeilen, „Speichern“ gelingt; sammelt, was geschrieben würde. */
+/** Die Vorschau zeigt die geänderten Felder und die Release Notes als neue Zeilen, „Speichern“ gelingt; sammelt, was geschrieben würde. */
 export function answerSaves(api: Awaited<ReturnType<typeof openReleases>>['api']): ReleaseChange[][] {
   const saved: ReleaseChange[][] = []
   api.answer(contract.releases.preview, (changes) => ({
@@ -82,7 +82,7 @@ export function answerSaves(api: Awaited<ReturnType<typeof openReleases>>['api']
         '',
         Object.entries(one.fields)
           .map(([key, value]) => `${key}: ${written(value)}\n`)
-          .join('')
+          .join('') + (one.releaseNotes ?? '')
       )
     }))
   }))

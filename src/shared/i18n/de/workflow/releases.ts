@@ -1,4 +1,4 @@
-/** Texte der Ansicht „Releases“ im Feature Backlog (releases/04, 05, 07 bis 10). */
+/** Texte der Ansicht „Releases“ im Feature Backlog (releases/04, 05, 07 bis 11). */
 import type { ReleaseFolderProblem, ReleaseWriteReason } from '../../../releases/change'
 import type { ReleaseField, ReleaseInvalidReason, ReleaseStatus, ScopeEntry } from '../../../releases/model'
 
@@ -81,6 +81,13 @@ export const releases = {
     none: 'Keine Freigabekriterien',
     add: 'Kriterium hinzufügen',
     remove: (title: string) => `${title} entfernen`
+  },
+  notes: {
+    tab: 'Release Notes',
+    generate: 'Entwurf erzeugen',
+    regenerate: 'Neu erzeugen …',
+    added: 'Neu',
+    fixed: 'Behoben'
   },
   create: {
     title: 'Neues Release',

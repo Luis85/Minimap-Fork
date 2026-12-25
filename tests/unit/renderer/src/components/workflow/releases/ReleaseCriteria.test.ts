@@ -101,7 +101,7 @@ describe('Liste', () => {
     const { tab, panel, wrapper } = await openCriteria([manual])
     expect(tab('criteria').attributes('aria-selected')).toBe('true')
     expect(panel().attributes('aria-labelledby')).toBe(tab('criteria').attributes('id'))
-    await wrapper.get('[role="tablist"]').trigger('keydown', { key: 'ArrowRight' })
+    await wrapper.get('[role="tablist"]').trigger('keydown', { key: 'ArrowLeft' })
     expect(tab('scope').attributes()).toMatchObject({ 'aria-selected': 'true', tabindex: '0' })
     expect(tab('criteria').attributes('tabindex')).toBe('-1')
     expect(document.activeElement).toBe(tab('scope').element)

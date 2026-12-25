@@ -3,7 +3,7 @@
  * Der Diff vor jedem Schreiben an Release-Dateien (D8, D16): je betroffener Datei einer, erst „Speichern“ schreibt genau
  * das Gezeigte, alle Dateien in einem Aufruf. Hat sich eine Datei geändert, ist nichts geschrieben; der Dialog bleibt
  * offen und zeigt den neuen Diff, sobald der Aufrufer die Änderungen auf den neuen Stand bezieht. Benutzt von der
- * Planungsfläche (`SaveReleasesDialog`), der Seite eines Releases (`SaveReleaseDialog`) und von „Veröffentlichen …“.
+ * Planungsfläche (`SaveReleasesDialog`), der Seite eines Releases (`SaveReleaseDialog`), ihren Release Notes (`ReleaseNotesDialog`) und von „Veröffentlichen …“.
  */
 import { computed, ref, shallowRef, watch } from 'vue'
 import type { DiffView } from '../../../../../shared/git/diff-lines'

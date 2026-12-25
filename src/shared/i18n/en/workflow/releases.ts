@@ -1,4 +1,4 @@
-/** Texte der Ansicht „Releases“ im Feature Backlog (releases/04, 05, 07 bis 10). */
+/** Texte der Ansicht „Releases“ im Feature Backlog (releases/04, 05, 07 bis 11). */
 import type { Messages } from '../../de'
 
 export const releases: Messages['workflow']['releases'] = {
@@ -74,6 +74,13 @@ export const releases: Messages['workflow']['releases'] = {
     none: 'No release criteria',
     add: 'Add criterion',
     remove: (title) => `Remove ${title}`
+  },
+  notes: {
+    tab: 'Release notes',
+    generate: 'Create draft',
+    regenerate: 'Create again …',
+    added: 'New',
+    fixed: 'Fixed'
   },
   create: {
     title: 'New release',

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Die Seite eines Releases: Kopf mit Version, Name, Status, Daten und Fortschritt, darunter die Reiter: „Umfang“ mit
- * Risiken und Tickets, „Freigabe“ mit den Kriterien. Ein offenes Release lässt sich hier ändern, ein abgesagtes wieder planen (`ReleaseForm`); „Veröffentlichen …“
+ * Risiken und Tickets, „Freigabe“ mit den Kriterien, „Release Notes“ mit ihrem Abschnitt. Ein offenes Release lässt sich hier ändern, ein abgesagtes wieder planen (`ReleaseForm`); „Veröffentlichen …“
  * hält ein offenes fest (D9), danach zeigt es die ausgelieferten Tickets. Eine ungültige Datei zeigt nur ihren Grund.
  */
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
@@ -25,6 +25,7 @@ import LoadingNotice from '../../ui/LoadingNotice.vue'
 import ReleaseCriteria from './ReleaseCriteria.vue'
 import ReleaseFacts from './ReleaseFacts.vue'
 import ReleaseForm from './ReleaseForm.vue'
+import ReleaseNotes from './ReleaseNotes.vue'
 import ReleaseProblems from './ReleaseProblems.vue'
 import ReleaseProgress from './ReleaseProgress.vue'
 import ReleaseScope from './ReleaseScope.vue'
@@ -59,10 +60,11 @@ const criteria = computed(() =>
     : undefined
 )
 
-const tab = ref<'scope' | 'criteria'>('scope')
+const tab = ref<'scope' | 'criteria' | 'notes'>('scope')
 const tabs = computed(() => [
   { key: 'scope' as const, label: words.value.page.scope },
-  { key: 'criteria' as const, label: words.value.criteria.tab, open: criteria.value?.open ?? 0 }
+  { key: 'criteria' as const, label: words.value.criteria.tab, open: criteria.value?.open ?? 0 },
+  { key: 'notes' as const, label: words.value.notes.tab }
 ])
 const version = computed(() =>
   invalid.value ? props.fileName : (release.value?.version ?? props.fileName.replace(/\.md$/, ''))
@@ -118,7 +120,8 @@ watch(publishable, async (open) => {
         :aria-labelledby="`release-tab-${tab}`"
       >
         <ReleaseScope v-if="tab === 'scope'" :release="shown.release" :source="source" :cards="scope.cards" />
-        <ReleaseCriteria v-else :entry="shown" :view="criteria" />
+        <ReleaseCriteria v-else-if="tab === 'criteria'" :entry="shown" :view="criteria" />
+        <ReleaseNotes v-else :entry="shown" />
       </div>
       <LoadingNotice v-else :label="words.loading" />
     </div>
