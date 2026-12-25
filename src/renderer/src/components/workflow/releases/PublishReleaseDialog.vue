@@ -46,7 +46,7 @@ const rows = computed(() => {
   if (!release.value || !board) return []
   return unfinishedTickets(release.value, board).map((ticket) => {
     const { id } = ticketEntry(ticket)
-    const [reference, state] = [ticketReference(ticket), ticketWord(ticket, board)]
+    const [reference, state] = [ticketReference(ticket, board), ticketWord(ticket, board)]
     return { path: ticket.path, id, reference, title: ticket.title, state, target: targetOf(id) }
   })
 })

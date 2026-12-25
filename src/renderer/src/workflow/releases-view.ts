@@ -111,13 +111,18 @@ export interface ScopeCard extends ScopeEntry {
   readonly members: readonly { readonly id: string; readonly title: string; readonly progress: TicketProgress }[]
 }
 
-/** „alpha #04“. */
-export const ticketReference = ({ feature, number }: Pick<Ticket, 'feature' | 'number'>): string =>
-  `${feature} #${number}`
+/** „alpha #04“; aus dem Feature „Ohne Feature“ „ohne Feature #04“ (D26). */
+export function ticketReference(
+  { feature, number }: Pick<Ticket, 'feature' | 'number'>,
+  { features }: Pick<ReleaseSource, 'features'>
+): string {
+  const loose = features.some(({ id, withoutFeature }) => withoutFeature && id === feature)
+  return `${loose ? m().workflow.releases.withoutFeature : feature} #${number}`
+}
 
 const scopeTicket = (ticket: Ticket, source: ReleaseSource): ScopeTicket => ({
   path: ticket.path,
-  reference: ticketReference(ticket),
+  reference: ticketReference(ticket, source),
   title: ticket.title,
   state: ticketWord(ticket, source)
 })

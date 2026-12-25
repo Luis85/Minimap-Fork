@@ -15,7 +15,7 @@ import {
   withMove,
   type PlanMove
 } from '../../../shared/releases/planning'
-import { openVersions, scopeKey, type ReleaseBoard } from '../../../shared/releases/scope'
+import { openVersions, scopeKey, ticketEntry, type ReleaseBoard } from '../../../shared/releases/scope'
 import { releaseLists } from '../workflow/releases-view'
 import { useEnvironmentStore } from './environment'
 import { useReleasesStore } from './releases'
@@ -29,6 +29,12 @@ interface DraggedEntry {
   readonly from: string | null
 }
 
+/** Ein eben angelegtes Ticket, das das Board noch nicht gelesen hat, und das Release, in das es soll. */
+interface CreatedTicket {
+  readonly path: string
+  readonly fileName: string
+}
+
 const NO_FILES: readonly ReleaseFile[] = []
 
 export const useReleasePlanningStore = defineStore('release-planning', () => {
@@ -37,6 +43,7 @@ export const useReleasePlanningStore = defineStore('release-planning', () => {
   const state = useWorkflowStateStore()
 
   const moves = shallowRef<readonly PlanMove[]>([])
+  const created = shallowRef<readonly CreatedTicket[]>([])
   const dragged = shallowRef<DraggedEntry>()
   /** Suche, Filter und aufgeklappte Zeilen des Backlogs. */
   const query = ref('')
@@ -85,6 +92,26 @@ export const useReleasePlanningStore = defineStore('release-planning', () => {
     moves.value = withMove(moves.value, step)
   }
 
+  /** Plant ein gelesenes Ticket ein, außer sein Feature oder Epic steht schon im Umfang (D5). `false`: noch nicht gelesen. */
+  function planRead({ path, fileName }: CreatedTicket): boolean {
+    const ticket = board.value?.tickets.find((one) => one.path === path)
+    const release = lists.value.open.find((one) => one.fileName === fileName)?.release
+    if (!ticket || !release) return false
+    const entry = ticketEntry(ticket)
+    if (!versionsOf.value(entry).includes(release.version)) move({ entry, from: null, to: fileName })
+    return true
+  }
+
+  function planArrived(): void {
+    if (created.value.length) created.value = created.value.filter((one) => !planRead(one))
+  }
+
+  /** „Neues Ticket …“ auf einer Bahn (D17): Der Zug entsteht, sobald das Board das Ticket gelesen hat; vorher gäbe es kein Ziel. */
+  function planCreated(path: string, fileName: string): void {
+    created.value = [...created.value, { path, fileName }]
+    planArrived()
+  }
+
   /** Ob der Eintrag im geplanten Umfang dieses Releases noch nicht gespeichert ist. */
   const isUnsaved = (fileName: string, entry: ScopeEntry): boolean =>
     moves.value.some(({ entry: moved, to }) => to === fileName && scopeKey(moved) === scopeKey(entry))
@@ -92,6 +119,7 @@ export const useReleasePlanningStore = defineStore('release-planning', () => {
   /** „Verwerfen“: zurück zum gelesenen Stand. */
   function discard(): void {
     moves.value = []
+    created.value = []
   }
 
   function toggle(key: string): void {
@@ -103,6 +131,8 @@ export const useReleasePlanningStore = defineStore('release-planning', () => {
     if (!folder || folder.problem || !shown || !moves.value.length) return
     moves.value = settledMoves(moves.value, folder.files, shown)
   })
+
+  watch([board, lists], planArrived)
 
   watch(
     () => environment.environment?.path,
@@ -127,6 +157,7 @@ export const useReleasePlanningStore = defineStore('release-planning', () => {
     targetsOf,
     accepts,
     move,
+    planCreated,
     isUnsaved,
     discard,
     toggle

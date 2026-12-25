@@ -28,9 +28,9 @@ export interface ReleaseRisk {
   readonly tickets: readonly RiskTicket[]
 }
 
-const riskTicket = (ticket: Ticket, detail: string): RiskTicket => ({
+const riskTicket = (ticket: Ticket, source: ReleaseSource, detail: string): RiskTicket => ({
   path: ticket.path,
-  reference: ticketReference(ticket),
+  reference: ticketReference(ticket, source),
   title: ticket.title,
   detail
 })
@@ -51,7 +51,7 @@ export function blockedRisk(release: Release, source: ReleaseSource): ReleaseRis
     icon: 'lock',
     word: m().workflow.releases.risks.blocked(blocked.length),
     tickets: blocked.map(({ ticket, blockers }) =>
-      riskTicket(ticket, m().workflow.board.blocked(blockers.map(blockerLabel)))
+      riskTicket(ticket, source, m().workflow.board.blocked(blockers.map(blockerLabel)))
     )
   }
 }
@@ -69,7 +69,7 @@ export function releaseRisks(
     key: `shared-${releases}`,
     icon: 'link',
     word: m().workflow.releases.risks.shared(tickets.length, releases),
-    tickets: tickets.map((ticket) => riskTicket(ticket, versions(ticket)))
+    tickets: tickets.map((ticket) => riskTicket(ticket, source, versions(ticket)))
   }))
   const date = dateRisk(release, today)
   return [

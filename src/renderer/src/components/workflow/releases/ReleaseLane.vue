@@ -2,7 +2,7 @@
 /**
  * Die Bahn eines offenen Releases (D14): Version, Name, Status, Zieldatum, Fortschritt und die Risiken an Datum und
  * Blockern als Wort (D18), darunter die Einträge des Umfangs als Karten. Die Version öffnet die Seite des Releases. Eine Karte hier ablegen plant sie ein oder
- * verschiebt sie hierher (D15).
+ * verschiebt sie hierher (D15); „Neues Ticket …“ legt eines an und plant es hier ein (D17).
  */
 import { computed, useTemplateRef } from 'vue'
 import { releaseProgress } from '../../../../../shared/releases/scope'
@@ -12,6 +12,7 @@ import { usePlanMenu } from '../../../composables/use-plan-menu'
 import { useToday } from '../../../composables/use-today'
 import { formatDay } from '../../../costs/format'
 import { useReleasePlanningStore } from '../../../stores/release-planning'
+import { useWorkflowDialogsStore } from '../../../stores/workflow-dialogs'
 import { useWorkflowNavigationStore } from '../../../stores/workflow-navigation'
 import { emptyWord, scopeCards, type ReleaseSource, type ShownRelease } from '../../../workflow/releases-view'
 import { dateRisk, blockedRisk } from '../../../workflow/release-risks'
@@ -26,6 +27,7 @@ const props = defineProps<{ entry: ShownRelease; source: ReleaseSource }>()
 
 const navigation = useWorkflowNavigationStore()
 const planning = useReleasePlanningStore()
+const dialogs = useWorkflowDialogsStore()
 const t = useMessages()
 const release = computed(() => props.entry.release)
 const cards = computed(() => scopeCards(release.value, props.source))
@@ -85,6 +87,15 @@ const { menu, row, items, label, open, close } = usePlanMenu({
       />
       <li v-if="landing" class="landing" aria-hidden="true">{{ landing }}</li>
     </ul>
+    <footer>
+      <button
+        type="button"
+        class="button quiet small"
+        @click="dialogs.show({ kind: 'new-release-ticket', fileName: entry.fileName })"
+      >
+        {{ t.workflow.newTicket.title }} …
+      </button>
+    </footer>
     <ContextMenu
       v-if="menu && row"
       :key="menu.id"
@@ -194,6 +205,12 @@ header p {
   margin: 0;
   padding: 10px;
   overflow-y: auto;
+  border-top: 1px solid var(--line);
+}
+
+footer {
+  margin-top: auto;
+  padding: 6px 10px;
   border-top: 1px solid var(--line);
 }
 

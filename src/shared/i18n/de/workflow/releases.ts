@@ -1,4 +1,4 @@
-/** Texte der Ansicht „Releases“ im Feature Backlog (releases/04, 05, 07, 08). */
+/** Texte der Ansicht „Releases“ im Feature Backlog (releases/04, 05, 07 bis 09). */
 import type { ReleaseFolderProblem, ReleaseWriteReason } from '../../../releases/change'
 import type { ReleaseField, ReleaseInvalidReason, ReleaseStatus, ScopeEntry } from '../../../releases/model'
 
@@ -7,6 +7,8 @@ export const releases = {
   viewLabel: 'Ansicht',
   loading: 'Releases werden gelesen …',
   newRelease: 'Neues Release …',
+  newTicketIn: (version: string) => `Neues Ticket in ${version}`,
+  withoutFeature: 'ohne Feature',
   lists: { open: 'Offen', closed: 'Abgeschlossen' },
   listLabel: 'Releases',
   kind: { epic: 'Epic', feature: 'Feature', ticket: 'Ticket' } satisfies Record<ScopeEntry['kind'], string>,

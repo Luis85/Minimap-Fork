@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Die Dialoge der Releases, höchstens einer ist offen (`dialogs.open`): anlegen, speichern und veröffentlichen. */
+/** Die Dialoge der Releases, höchstens einer ist offen (`dialogs.open`): anlegen, speichern, veröffentlichen, neues Ticket. */
 import { computed, defineAsyncComponent } from 'vue'
 import { useWorkflowDialogsStore } from '../../../stores/workflow-dialogs'
 import NewReleaseDialog from './NewReleaseDialog.vue'
@@ -9,11 +9,15 @@ import SaveReleasesDialog from './SaveReleasesDialog.vue'
 // Erst bei „Veröffentlichen …“ (releases/05).
 const PublishReleaseDialog = defineAsyncComponent(() => import('./PublishReleaseDialog.vue'))
 
+// Erst bei „Neues Ticket …“ (releases/09).
+const NewReleaseTicketDialog = defineAsyncComponent(() => import('./NewReleaseTicketDialog.vue'))
+
 const dialogs = useWorkflowDialogsStore()
 const kind = computed(() => dialogs.current?.kind)
-/** Die Datei des Releases, von dessen Seite „Speichern …“ oder „Veröffentlichen …“ kommt. */
+/** Die Datei des Releases, von dessen Seite oder Bahn der Dialog kommt. */
 const pageDialog = computed(() => {
   const open = dialogs.current
+  if (open?.kind === 'new-release-ticket') return { is: NewReleaseTicketDialog, fileName: open.fileName }
   if (open?.kind === 'save-release') return { is: SaveReleaseDialog, fileName: open.fileName }
   if (open?.kind === 'publish-release') return { is: PublishReleaseDialog, fileName: open.fileName }
   return undefined

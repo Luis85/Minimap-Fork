@@ -25,8 +25,8 @@ export const boardTickets = (): Ticket[] => [
 const boardOf = (tickets: Ticket[]) =>
   snapshot({
     features: [
-      feature({ id: 'updates', title: 'Updates', epic: 'launch' }),
-      feature({ id: 'farm', title: 'Farm', epic: 'launch' })
+      feature({ id: 'updates', path: '.scratch/updates', title: 'Updates', epic: 'launch' }),
+      feature({ id: 'farm', path: '.scratch/farm', title: 'Farm', epic: 'launch' })
     ],
     tickets
   })

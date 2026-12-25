@@ -187,6 +187,7 @@ const snapshot = schemaOf<PublishedWorkflowSnapshot>()(
         epic: v.string(),
         ideas: v.exactOptional(v.array(v.string())),
         studio: v.exactOptional(v.string()),
+        withoutFeature: v.exactOptional(v.literal(true)),
         sessions: v.array(sessionId),
         specHash: v.string(),
         autopilot: v.boolean()
@@ -306,7 +307,8 @@ export const workflow = {
   }),
   createTicket: request('workflow.create-ticket', {
     in: v.object({
-      feature: v.pipe(v.string(), v.nonEmpty(), v.maxLength(200)),
+      /** Der Ordnername des Features; `null`: ohne Feature, dann im Feature „Ohne Feature“ (releases/09). */
+      feature: v.nullable(v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))),
       title: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(200)),
       type: v.pipe(v.string(), v.regex(/^[a-z][a-z-]{0,30}$/)),
       description: text(5_000),

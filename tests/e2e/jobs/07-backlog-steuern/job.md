@@ -338,7 +338,7 @@ Datei: `inkrement-planen.e2e.mjs`
 
 Datei: `release-anlegen.e2e.mjs`
 
-- **Auslöser:** Im Feature Backlog zu „Releases“ wechseln und „Neues Release …“ wählen, danach ein Feature im Backlog daneben einplanen und auf der Seite „Veröffentlichen …“ wählen.
+- **Auslöser:** Im Feature Backlog zu „Releases“ wechseln und „Neues Release …“ wählen, danach ein Feature im Backlog daneben einplanen, auf der Bahn „Neues Ticket …“ und auf der Seite „Veröffentlichen …“ wählen.
 - **Ergebnis:** Das Release steht als Bahn mit dem Feature und seinem Fortschritt da, und `.scratch/releases/plan/<version>.md` liegt im Ordner; veröffentlicht nennt sie die ausgelieferten Tickets.
 - **Grenzen:** IPC, Dateisystem (Ordner und Datei neu) und der Wächter, der die Datei meldet.
 
@@ -350,11 +350,12 @@ Datei: `release-anlegen.e2e.mjs`
 4. „Release anlegen“: Die Bahn erscheint mit Status und Zieldatum.
 5. Die Datei liegt im Ordner.
 6. Alpha im Backlog über das Menü ⋯ einplanen; geschrieben ist noch nichts.
-7. „Speichern …“ zeigt den Diff, „Speichern“ schreibt ihn.
-8. Die Bahn zeigt den Fortschritt als Wort.
-9. „Veröffentlichen …“ auf der Seite nennt die zwei offenen Tickets und das Datum.
-10. Der Diff zeigt das erledigte Ticket als ausgeliefert; geschrieben ist noch nichts.
-11. „Veröffentlichen“: Die Datei hält den Stand fest, die Seite bietet kein Ändern mehr.
+7. „Neues Ticket …“ ohne Feature: Die Datei liegt unter „Ohne Feature“, die Karte ist ungespeichert.
+8. „Speichern …“ zeigt den Diff, „Speichern“ schreibt ihn.
+9. Die Bahn zeigt den Fortschritt als Wort.
+10. „Veröffentlichen …“ auf der Seite nennt die drei offenen Tickets und das Datum.
+11. Der Diff zeigt das erledigte Ticket als ausgeliefert; geschrieben ist noch nichts.
+12. „Veröffentlichen“: Die Datei hält den Stand fest, die Seite bietet kein Ändern mehr.
 
 ## Projektbezug im Studio nachlesen
 

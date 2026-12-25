@@ -1,4 +1,4 @@
-/** Texte der Ansicht „Releases“ im Feature Backlog (releases/04, 05, 07, 08). */
+/** Texte der Ansicht „Releases“ im Feature Backlog (releases/04, 05, 07 bis 09). */
 import type { Messages } from '../../de'
 
 export const releases: Messages['workflow']['releases'] = {
@@ -6,6 +6,8 @@ export const releases: Messages['workflow']['releases'] = {
   viewLabel: 'View',
   loading: 'Reading releases …',
   newRelease: 'New release …',
+  newTicketIn: (version) => `New ticket in ${version}`,
+  withoutFeature: 'no feature',
   lists: { open: 'Open', closed: 'Closed' },
   listLabel: 'Releases',
   kind: { epic: 'Epic', feature: 'Feature', ticket: 'Ticket' },
