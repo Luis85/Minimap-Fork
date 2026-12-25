@@ -1,11 +1,13 @@
 /** Der Stand des mitgelieferten Agenten im Chat (agents-actors-and-personas/71, REL-4) und sein Name daneben (REL-7). */
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import InboxAgentWork from '@src/renderer/src/components/agent-inbox/InboxAgentWork.vue'
 import InboxReadingPane from '@src/renderer/src/components/agent-inbox/InboxReadingPane.vue'
 import InboxThreadDetails from '@src/renderer/src/components/agent-inbox/InboxThreadDetails.vue'
 import SidebarInboxList from '@src/renderer/src/components/agent-inbox/SidebarInboxList.vue'
 import { liveText } from '@src/renderer/src/composables/use-announcer'
 import { useInboxStore } from '@src/renderer/src/stores/inbox'
+import { useInboxAgents } from '@src/renderer/src/stores/inbox-agents'
 import type { Language } from '@src/shared/i18n'
 import { SHIPPED_AGENT_ADDRESS, shippedAgentProfile } from '@src/shared/agent-profiles/shipped-agent'
 import { minimapAgents, type AgentOverview, type AgentWork } from '@src/shared/contract/minimap-agents'
@@ -123,6 +125,48 @@ describe('Stand des mitgelieferten Agenten im Chat', () => {
     await change(agent({ status: 'thinking', halted, work: [work(first, 'running')] }))
     expect(under(first).text()).not.toContain(reason)
     expect(under(second).text()).toContain(reason)
+  })
+
+  it.each([
+    ['folgt dem Ende, wenn darunter ein Stand dazukommt', 700, 1_040],
+    ['bewegt niemanden, der hochgescrollt hat, auch vor dem nächsten Ereignis des Scrollens', 300, 300]
+  ])('%s (AGENT-17)', async (_name, top, after) => {
+    const { wrapper, change } = await chat(agent())
+    const box = wrapper.get('.timeline').element
+    vi.spyOn(box, 'clientHeight', 'get').mockReturnValue(300)
+    // Jede Zeile eines Agenten macht den Verlauf 20 Pixel höher.
+    vi.spyOn(box, 'scrollHeight', 'get').mockImplementation(
+      () => 1_000 + 20 * box.querySelectorAll('[data-agent-work]').length
+    )
+    box.scrollTop = top
+    await change(thinking)
+    expect(box.scrollTop).toBe(after)
+  })
+
+  it('lässt die Stelle stehen, wenn sich der Stand ändert, ohne dass der Verlauf wächst (AGENT-17)', async () => {
+    const { wrapper, change } = await chat(agent())
+    const box = wrapper.get('.timeline').element
+    vi.spyOn(box, 'clientHeight', 'get').mockReturnValue(300)
+    vi.spyOn(box, 'scrollHeight', 'get').mockReturnValue(1_000)
+    box.scrollTop = 680
+    await change(agent({ status: 'brain-failed' }))
+    expect(box.scrollTop).toBe(680)
+  })
+
+  it('rechnet je Zeile nur die eigene Nachricht, nicht den ganzen Chat (AGENT-18)', async () => {
+    let reads = 0
+    const others = Array.from({ length: 300 }, (_, index) => {
+      const { from, ...other } = message(index + 10, asked)
+      return Object.defineProperty(other, 'from', { get: () => ((reads += 1), from) }) as typeof first
+    })
+    const { wrapper, pinia } = mountWithApp(InboxAgentWork, {
+      props: { message: first, thread: { ...thread, messages: [first, ...others] } } as never
+    })
+    reads = 0
+    useInboxAgents(pinia).agents = [thinking]
+    await flushPromises()
+    expect(wrapper.text()).toMatch(/^Minimap\s*in Arbeit\s*Stoppen$/)
+    expect(reads).toBe(0)
   })
 
   it('zeigt dieselben Aufträge in den Details des Chats', async () => {
