@@ -14,6 +14,8 @@ Der Umbau der Zielarchitektur entsteht im Fork `Luis85/Minimap-Fork`, weil die C
 
 ## Prompt für die lokale Sitzung
 
+Für eine Sitzung ohne Vorbereitung. Wartet schon eine vorbereitete Sitzung, braucht sie ihn nicht: Der Nutzer gibt ihr grünes Licht mit dem vollen Commit, sie holt `pr-369/release` neu, vergleicht den Commit mit dem hier und beginnt bei Schritt 1.
+
 Im Hauptordner des Klons von `MichaelKayos/Minimap` starten und einfügen:
 
 ```text
@@ -65,9 +67,18 @@ Erwartet: beide Male `0`.
 ```sh
 git worktree add --detach ../minimap-uebertrag-369 <COMMIT>
 cd ../minimap-uebertrag-369
+git rev-parse HEAD
 npm ci
 npm run check:push
 ```
+
+Gibt es den Arbeitsbaum schon, etwa aus der Vorbereitung, ersetzt diese Zeile die erste; `npm ci` läuft trotzdem noch einmal:
+
+```sh
+git -C ../minimap-uebertrag-369 switch --detach <COMMIT>
+```
+
+`git rev-parse HEAD` nennt genau `<COMMIT>`. Lehnt `switch` wegen geänderter Dateien ab, anhalten und melden, nichts verwerfen.
 
 Erwartet: Exit 0, kein gescheiterter Schritt. Danach die Punkte aus „Hier nicht prüfbar“, die der eigene Rechner kann.
 
