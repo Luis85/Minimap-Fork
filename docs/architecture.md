@@ -115,7 +115,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  BE["Bereiche als Kern-Erweiterungen (im Bau)"] -->|"melden an"| RE["Ansichtsregister (geplant)"]
+  BE["Bereiche als Kern-Erweiterungen (geplant)"] -->|"melden an"| RE["Ansichtsregister (geplant)"]
   RG["Regionen des Rahmens"] --> VH["ViewHost (geplant)"] --> RE
   VH -->|"lädt und zeigt"| AN["Ansicht"]
   AN -->|"Vertrag und schmale API (geplant)"| RG

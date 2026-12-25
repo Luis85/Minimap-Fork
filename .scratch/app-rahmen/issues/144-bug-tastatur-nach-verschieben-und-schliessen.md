@@ -47,3 +47,4 @@ Das aktive Terminal bekommt die Tastatur wie nach dem Teilen. Halten ein Dialog,
 - Verwandt, eigener Fall: terminal/83 (Fokus springt nach „Umbenennen“ in die andere Session).
 - 2026-12-25, dritter Fall und Kriterium ergänzt (REL-86, P2, Nachprüfung der Release-Sitzung): „Neues Terminal“ über „Daneben öffnen“, in der App gesehen auf `68afc9ecd` und ebenso auf `bd8fa8bdc`. Hier weder nachgestellt noch am Code bestätigt.
 - Verwandt: terminal/82 (Tastatur nach „Umbenennen“ einer Shell).
+- 2026-12-25, zu Kriterium 2 (REL-133, P2, Freigabeprüfung am Schnitt `4881e884f`): Nach ✕ am **aktiven** Feld lag der Fokus in der laufenden App (Linux unter Xvfb) auf `body`, und das nächste Zeichen ging verloren. Damit ist die offene Frage vom selben Tag beantwortet: Der Aufruf von `focus()` im Nachbarterminal genügt in der App nicht. Laut Codevergleich der Prüfung schon in `main`; der Weg liegt jetzt in `closePane` in `view-panes.ts`.

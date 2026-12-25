@@ -2,7 +2,7 @@
 
 Stand 24.12.2026 · Profil: komplex · Pull Request: `pr-feature-app-rahmen-als-huelle-6344940` · Prüfungen: [erste](../../../docs/review/plan-app-rahmen-als-huelle-2026-12-24.md), [zweite](../../../docs/review/plan-app-rahmen-als-huelle-2026-12-24-2.md), beide vom 24.12.2026
 
-Der Plan beschreibt ein Zielbild und seine Stufen. Der Abschnitt „Entwurf“ ist ein Vorschlag für G5, kein beschlossener Vertrag.
+Der Plan beschreibt ein Zielbild und seine Stufen. Der Abschnitt „Entwurf“ gilt seit dem Urteil zu G5 vom 25.12.2026 (erfüllt, mit Auflage); eine Abweichung braucht eine Entscheidung.
 
 ## Problem
 
@@ -122,7 +122,7 @@ Nicht enthalten:
 
 ## Entwurf
 
-Vorschlag für G5. Namen und Formen sind offen, bis der Architektur-Review sie bestätigt.
+Mit dem Urteil zu G5 angenommen (25.12.2026, siehe „Gates“), Grundsätze in [ADR 0060](../../../docs/adr/0060-app-rahmen-als-reine-huelle.md).
 
 ### Einteilung: Rahmen oder Erweiterung
 
