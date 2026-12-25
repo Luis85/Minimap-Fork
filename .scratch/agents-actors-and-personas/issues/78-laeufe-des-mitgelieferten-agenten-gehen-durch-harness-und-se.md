@@ -26,6 +26,10 @@ Ticket 71 baut den Agenten mit eigener Laufzeit (`tick`, Journal, Ausführer) un
   - Prüfung: standard · Test: kein Eintrag eines Laufs · manual
 - [ ] **Vorschlag, wartet auf Luis (Frage `agent-interaktionen`, seit 25.12.2026):** Das Token eines Gedankens hat einen Halt an Ordner und Ende, aber keinen Lauf: Ein Aufruf gilt nur aus der Umgebung des Gedankens samt ihren Worktrees, sonst `outside-scope`; endet der Gedanke, bricht ein laufender Aufruf mit `access-revoked` ab. `interactions.*` bleibt ihm verschlossen (`no-access`), auch beim Start über `sessions.send`. Die Ausnahme in `docs/architecture.md` entfällt.
   - Prüfung: critical · Test mit dem Token eines Gedankens: Aufruf aus einem fremden Ordner, aus einem Worktree und ohne Ordner; Ende während eines wartenden Aufrufs; Aufruf einer Operation `interactions.*` · manual
+- [ ] Das Fenster ruft `minimap-agents.list` (lesend, ab `see`), `minimap-agents.changed` (Strom) und `minimap-agents.stop` (schreibend, `control`) über Operationen des Katalogs; im Fenstervertrag bleibt dafür kein eigener Eintrag (Einordnung: [Inbox](../../architecture/research/einordnung/a-inbox.md)).
+  - Prüfung: standard · Test: Das Fenster liest, beobachtet und bricht ab über die Operationen; Suche nach `minimap-agents` unter `src/shared/contract/` ohne aufrufbaren Eintrag und ohne Ereignis · manual
+- [ ] `AgentTurns.startTurn` hat außerhalb des Harness keinen Aufrufer mehr, auch nicht in `src/main/agents/`; agent-harness/13 wird damit belegt.
+  - Prüfung: review · Suche im Code, Ergebnis im Kommentar dieses Tickets und in agent-harness/13 · manual
 
 ## Comments
 
