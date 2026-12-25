@@ -107,3 +107,5 @@ Neu, alle P2:
 - **TICKET-8.** Der Umweg über `src/shared` besteht heute schon und wird nicht gemeldet: Sieben neutrale Module, die der Rahmen direkt nutzt, holen Werte aus Bereichen, etwa `key-overview.ts` und `settings.ts`. Vorschlag: Folgeticket mit dem heutigen Bestand als Ausgangsliste.
 - **TICKET-9.** `docs/architecture.md` nennt die Regel noch in der alten, engeren Fassung (nur „gemeinsame Datei der Liste“).
 - **TICKET-10.** Der Plan misst „nur weniger“ an 492, die Listen führen 499. Ein Satz in Ticket 25 genügt: beim Scharfstellen gegen 492 vergleichen.
+
+**Nachprüfung TICKET-8 bis 10:** `fefe1b8d2` (`pr-357/befunde-umweg`), von mir am Diff gelesen: **weg.** Folgeticket oberflaechen-architektur/78 nennt die sieben Module, `docs/architecture.md` die weitere Regel samt Ausnahmen und Lücke, Ticket 25 das Maß 492. Kein bestehendes Kriterium geändert, kein Haken gesetzt. Der Branch enthält `771c7c65b`; Merge also erst nach dem Urteil zu TICKET-4.
