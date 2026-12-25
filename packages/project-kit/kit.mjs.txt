@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 1bf30f583ff705ada3bb24f656ebb8cb1aa9e831178119c545f263bc3820839a
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: cf113a54b35bc31922174c5abae16c83048c652fedcc37700ed2c4d0b5f67b75
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -10789,6 +10789,12 @@ const cardsOf = (tickets, board) => tickets.map((ticket) => ({
 	path: ticket.path,
 	blockers: isClosed(ticket) || isArchived(ticket) ? [] : openBlockers(ticket, board.tickets, []).map((blocker) => blockerInfo(blocker, board))
 }));
+/** Liest das Board und gibt `answer` die Karten eines Bereichs, ohne `area` alle; zu einem unbekannten Bereich `notFound`. */
+function withCards(files, area, answer) {
+	const board = readBoard(files);
+	const tickets = ticketsIn$1(board, area);
+	return Array.isArray(tickets) ? answer(board, cardsOf(tickets, board)) : tickets;
+}
 /** Ein Ticket nach seinem Pfad, etwa aus der Akte eines Pull Requests. Ohne `status` steht es nicht auf dem Board. */
 function ticketAt(board, path) {
 	const ticket = board.tickets.find((one) => one.path === path);
@@ -11420,11 +11426,8 @@ const blockersCommand = {
 	purpose: "Offene und fehlende Abhängigkeiten je Ticket, ohne Bereich auch je Pull Request",
 	arguments: [0, 1],
 	options: {},
-	run(call, { files }) {
-		const board = readBoard(files);
-		const tickets = ticketsIn$1(board, call.args[0]);
-		if (!Array.isArray(tickets)) return tickets;
-		const blocked = cardsOf(tickets, board).filter(({ blockers }) => blockers.length > 0);
+	run: (call, { files }) => withCards(files, call.args[0], (board, all) => {
+		const blocked = all.filter(({ blockers }) => blockers.length > 0);
 		const records = call.args[0] === void 0 ? readPullRequests(files) : void 0;
 		const waiting = records && blockedPullRequests(records.pullRequests);
 		return {
@@ -11450,7 +11453,7 @@ const blockersCommand = {
 			problems: [...board.problems, ...records?.problems ?? []],
 			needsMinimap: [...board.needsMinimap, ...records ? [LIVE_GITHUB] : []]
 		};
-	}
+	})
 };
 
 /** `board`: die Spalten mit ihren Karten; archivierte Tickets stehen auf keiner. */
@@ -11461,37 +11464,35 @@ const boardCommand = {
 	arguments: [0, 1],
 	options: { spalte: { type: "string" } },
 	run(call, { files }) {
-		const board = readBoard(files);
 		const [area] = call.args;
-		const tickets = ticketsIn$1(board, area);
-		if (!Array.isArray(tickets)) return tickets;
-		const wanted = call.text("spalte");
-		const shown = board.config.columns.filter(({ id }) => wanted === void 0 || id === wanted);
-		if (!shown.length) {
-			const known = board.config.columns.map(({ id }) => id).join(", ");
-			return notFound$1(board, `die Spalte „${wanted}“`, void 0, ` Spalten: ${known}.`);
-		}
-		const cards = cardsOf(tickets, board);
-		const columns = shown.map(({ id, title }) => ({
-			id,
-			title,
-			tickets: cards.filter(({ column }) => column === id)
-		}));
-		return {
-			data: {
-				source: board.source,
-				area: area ?? null,
-				columns
-			},
-			text: [`# Board: ${area ?? files.name}`, ...columns.flatMap((column) => [
-				"",
-				`## ${column.title} (${column.tickets.length})`,
-				"",
-				...column.tickets.length ? column.tickets.map((card) => cardLine(card, statusWord(card.status))) : ["leer"]
-			])].join("\n"),
-			problems: board.problems,
-			needsMinimap: board.needsMinimap
-		};
+		return withCards(files, area, (board, cards) => {
+			const wanted = call.text("spalte");
+			const shown = board.config.columns.filter(({ id }) => wanted === void 0 || id === wanted);
+			if (!shown.length) {
+				const known = board.config.columns.map(({ id }) => id).join(", ");
+				return notFound$1(board, `die Spalte „${wanted}“`, void 0, ` Spalten: ${known}.`);
+			}
+			const columns = shown.map(({ id, title }) => ({
+				id,
+				title,
+				tickets: cards.filter(({ column }) => column === id)
+			}));
+			return {
+				data: {
+					source: board.source,
+					area: area ?? null,
+					columns
+				},
+				text: [`# Board: ${area ?? files.name}`, ...columns.flatMap((column) => [
+					"",
+					`## ${column.title} (${column.tickets.length})`,
+					"",
+					...column.tickets.length ? column.tickets.map((card) => cardLine(card, statusWord(card.status))) : ["leer"]
+				])].join("\n"),
+				problems: board.problems,
+				needsMinimap: board.needsMinimap
+			};
+		});
 	}
 };
 
@@ -11971,12 +11972,9 @@ const ticketsCommand = {
 		status: { type: "string" },
 		blockiert: { type: "boolean" }
 	},
-	run(call, { files }) {
-		const board = readBoard(files);
-		const tickets = ticketsIn$1(board, call.args[0]);
-		if (!Array.isArray(tickets)) return tickets;
+	run: (call, { files }) => withCards(files, call.args[0], (board, all) => {
 		const status = call.text("status")?.toLowerCase();
-		const cards = cardsOf(tickets, board).filter((card) => (status === void 0 || card.status === status) && (!call.has("blockiert") || card.blockers.length > 0));
+		const cards = all.filter((card) => (status === void 0 || card.status === status) && (!call.has("blockiert") || card.blockers.length > 0));
 		return {
 			data: { tickets: cards },
 			text: [
@@ -11987,7 +11985,7 @@ const ticketsCommand = {
 			problems: board.problems,
 			needsMinimap: board.needsMinimap
 		};
-	}
+	})
 };
 
 const PRIORITIES = [
