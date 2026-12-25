@@ -13,7 +13,7 @@ import electron from 'electron'
 import { build } from 'electron-vite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { FOLDER_SERVER_NAME, FOLDER_SERVER_VARIABLE } from '@src/shared/mcp/folder-server'
-import { mcpServerArguments, type McpServerKind } from '@src/shared/mcp/server-switch'
+import { mcpServerArguments } from '@src/shared/mcp/server-switch'
 import { isRecord } from '@src/shared/util/as-object'
 
 let directory: string
