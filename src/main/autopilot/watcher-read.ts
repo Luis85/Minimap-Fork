@@ -1,5 +1,6 @@
 import type { AbsolutePath } from '../../shared/brands'
 import { DEFAULT_REVIEW_LIMIT } from '../../shared/autopilot/config'
+import { ticketsInHalt } from '../../shared/autopilot/run-halt'
 import { sessionPrint } from '../../shared/autopilot/session-print'
 import type { AutopilotDependencies } from './watcher-dependencies'
 import type { Look } from './start-selection'
@@ -90,7 +91,8 @@ export function watcherRead(
       worktrees,
       sessions,
       ...waits,
-      asking
+      asking,
+      halted: ticketsInHalt(deps.runs.runs(environmentPath))
     }
   }
 }

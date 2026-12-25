@@ -25,7 +25,10 @@ const FILE_LIMIT = 1024 * 1024
 const MESSAGE_LIMIT = 1000
 const FRAME_LIMIT = 8
 
-/** In welche Datei der Vorgang schreibt: Was ein fremdes Gerät beliebig oft auslösen kann, verdrängt `main.log` nicht. */
+/**
+ * In welche Datei der Vorgang schreibt: Was ein fremdes Gerät beliebig oft oder unter beliebig vielen Adressen auslösen
+ * kann, verdrängt `main.log` nicht.
+ */
 const fileOf = (operation: string) => (operation === UNLIMITED_ATTEMPT ? 'pairing' : 'main')
 
 /** Die Stufen, die `MINIMAP_LOG_LEVEL` kennt (`shared/env-catalog.ts`). */

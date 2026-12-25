@@ -23,6 +23,8 @@ export type OllamaStep = OllamaAnswer | 'hang' | OllamaReason
 interface FakeTurnOptions {
   model: (request: OllamaChatRequest) => OllamaStep
   capabilities?: OllamaCapability[]
+  /** Das Modell kennt kein Aus für das Denken. */
+  thinksAlways?: true
   /** Warum sich das Modell nicht lesen lässt. */
   unreadable?: OllamaReason
   /** Die Ordner aus `core.hooksPath`. */
@@ -67,7 +69,8 @@ export function fakeOllamaTurns(options: FakeTurnOptions, patch: Partial<OllamaT
   const api: OllamaTurnsDeps['api'] = {
     async show() {
       if (options.unreadable) return { reason: options.unreadable }
-      return { value: { capabilities: options.capabilities ?? ['completion', 'tools', 'thinking', 'vision'] } }
+      const capabilities = options.capabilities ?? ['completion', 'tools', 'thinking', 'vision']
+      return { value: { capabilities, ...(options.thinksAlways && { thinksAlways: true }) } }
     },
     async chat(request, signal, part) {
       requests.push(structuredClone(request))

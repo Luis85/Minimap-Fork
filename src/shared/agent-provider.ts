@@ -1,5 +1,6 @@
 import { ACCOUNT_STOPS, CLI_CALL_STOPS, stopReasonOf, type StartRefusal } from './cli-calls/types'
 import * as v from 'valibot'
+import { sessionServerCommandSchema } from './agent-api/session-server-command'
 import { sessionIdSchema, type AbsolutePath } from './brands'
 import { limitReport } from './provider-quota'
 
@@ -132,7 +133,7 @@ export const turnInputSchema = v.strictObject({
   // (agents-actors-and-personas/71). Nur der Turn von Claude Code hängt ihn ein.
   agentApi: v.optional(
     v.strictObject({
-      server: v.strictObject({ command: nonEmptyText, args: v.array(v.string()) }),
+      server: sessionServerCommandSchema,
       variables: v.record(v.string(), v.string())
     })
   ),

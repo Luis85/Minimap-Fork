@@ -2,7 +2,6 @@
   "title": "Zielarchitektur und App-Rahmen",
   "goal": "Minimap bekommt klare Türen für Agenten, geteilte Regeln und einen App-Rahmen, der nur noch Hülle ist.",
   "page": "https://claude.ai/artifact/US3JziPDG9j9X7zVpYBqrA",
-  "milestone": "M1 von 6",
   "stand": "fork/pr-369/stand",
   "main": "origin/main",
   "staleHours": 2,
@@ -12,41 +11,41 @@
       "id": "art-director",
       "title": "Art-Director und Bau Umbau (#369)",
       "session": "https://claude.ai/code/session_012v81oWZc3816m3tsVVBcQk",
-      "updated": "2026-12-25T12:20:00Z",
+      "updated": "2026-12-25T13:02:00Z",
       "state": "arbeitet",
-      "doing": "gleicht den Umbau mit main ab und behebt, dass der Agent mit angemeldetem Claude nicht antwortet"
+      "doing": "holt #351 in den Umbau und hat ihn gerade auf den Prüfstand gelegt"
     },
     {
       "id": "rahmen",
       "title": "Bau App-Rahmen (#357)",
       "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
-      "updated": "2026-12-25T12:20:00Z",
-      "state": "wartet",
-      "doing": "für den Umbau ist nichts mehr offen; neue Tickets warten auf #351"
+      "updated": "2026-12-25T13:02:00Z",
+      "state": "arbeitet",
+      "doing": "zieht Kleinigkeiten nach; neue Tickets warten auf dein Urteil"
     },
     {
       "id": "improvement",
       "title": "Improvement",
       "session": "https://claude.ai/code/session_012v81oVssNUTYMA7RQveDfx",
-      "updated": "2026-12-25T12:20:00Z",
+      "updated": "2026-12-25T13:02:00Z",
       "state": "arbeitet",
-      "doing": "behebt die schweren Befunde an mitgeliefertem Agenten, Projekt-Kit und ECS-Befehlen"
+      "doing": "behebt die letzten schweren Fehler am mitgelieferten Agenten und am Projekt-Kit"
     },
     {
       "id": "review",
       "title": "Review",
       "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
-      "updated": "2026-12-25T12:20:00Z",
+      "updated": "2026-12-25T13:02:00Z",
       "state": "arbeitet",
-      "doing": "prüft die letzten Behebungen nach"
+      "doing": "prüft den Ausfall des Agenten nach und die zweite Runde des App-Rahmens"
     },
     {
       "id": "release",
       "title": "Release Readiness",
       "session": "https://claude.ai/code/session_012v81oZqh1QauC4D2eqDhdo",
-      "updated": "2026-12-25T12:20:00Z",
+      "updated": "2026-12-25T13:02:00Z",
       "state": "arbeitet",
-      "doing": "Umbau vorab geprüft: noch kein Paket frei. Prüft jetzt den App-Rahmen"
+      "doing": "prüft den App-Rahmen und bereitet den Übertrag vor"
     }
   ],
   "packages": [
@@ -110,7 +109,7 @@
       "id": "agent",
       "title": "Mitgelieferter Agent antwortet im Composer",
       "benefit": "Nachrichten an den Agenten bekommen eine Antwort.",
-      "commit": "3e109580a",
+      "commit": "94a3b0b9e",
       "tickets": [
         "agents-actors-and-personas/71",
         "agenten-zugriff/22"
@@ -141,19 +140,29 @@
       "id": "ecs",
       "title": "ECS über den Katalog",
       "benefit": "Studio-Befehle laufen durch dieselbe Tür wie alles andere.",
-      "commit": "eecbab1fc",
+      "commit": "228ab20cb",
       "tickets": [
         "studio-ecs/33",
         "studio-ecs/35"
       ],
       "review": {
-        "verdict": "hält",
-        "commit": "eecbab1fc"
+        "verdict": "frei",
+        "commit": "228ab20cb"
+      }
+    },
+    {
+      "id": "rahmen-1",
+      "title": "App-Rahmen: Regeln, kleinere Module, Dialoge",
+      "benefit": "Der Rahmen darf nicht mehr dicker werden; in der CI grün.",
+      "commit": "f7e1724df",
+      "review": {
+        "verdict": "frei",
+        "commit": "f7e1724df"
       }
     },
     {
       "id": "main",
-      "title": "Neue Autopiloten aus main übernehmen",
+      "title": "#333 und #351 aus dem Hauptprojekt übernehmen",
       "benefit": "Umbau und Hauptprojekt passen wieder zusammen.",
       "started": true
     }
@@ -184,30 +193,6 @@
       "state": "in Arbeit"
     },
     {
-      "id": "ECS-1/2",
-      "package": "ecs",
-      "severity": "P1",
-      "title": "Einige ECS-Befehle umgehen noch die gemeinsame Tür",
-      "owner": "improvement",
-      "state": "in Arbeit"
-    },
-    {
-      "id": "REL-3",
-      "package": "agent",
-      "severity": "P0",
-      "title": "Mit angemeldetem Claude scheitert jede Nachricht an den Agenten",
-      "owner": "art-director",
-      "state": "in Arbeit"
-    },
-    {
-      "id": "REL-4",
-      "package": "agent",
-      "severity": "P1",
-      "title": "Im Chat ist nicht zu sehen, dass der Agent denkt",
-      "owner": "art-director",
-      "state": "in Arbeit"
-    },
-    {
       "id": "REL-26",
       "package": "tueren",
       "severity": "P1",
@@ -218,39 +203,165 @@
   ],
   "questions": [
     {
-      "text": "Pull Request #351 mergen? Daran hängen die nächsten Tickets im Umbau und im App-Rahmen.",
-      "recommendation": "Ja. Er ist bereit und passt laut GitHub auch nach dem Merge der Autopiloten ohne Konflikt.",
-      "since": "2026-12-25"
+      "id": "rahmen-12-15",
+      "short": "App-Rahmen: Tickets 12 bis 15 mit mir durchgehen",
+      "text": "App-Rahmen: Gehst du die Tickets 12 bis 14 und dein Urteil zu 15 in einer eigenen Sitzung durch?",
+      "recommendation": "Ja, bald. Der Prompt dafür steht im Chat.",
+      "why": "Es geht um den Entwurf, nach dem alle Ansichten umziehen. Den kann nur du freigeben.",
+      "blocks": "die nächsten 17 Tickets des App-Rahmens"
     },
     {
-      "text": "App-Rahmen: Wann gehen wir die Tickets 12 bis 14 und dein Urteil zu 15 durch?",
-      "recommendation": "Sobald #351 gemergt ist, in einer kurzen eigenen Sitzung.",
-      "since": "2026-12-25"
+      "id": "serve-terminal",
+      "short": "Kern ohne Fenster: Terminal zu",
+      "text": "Minimap ohne Fenster: Soll der Kern enden, wenn du das Terminal schließt?",
+      "recommendation": "Ja. Wer ihn dauerhaft will, startet ihn über das System.",
+      "why": "So bleibt nie unbemerkt ein Prozess übrig. Wir bauen es so und lassen das Kriterium offen, bis du zustimmst."
     },
     {
-      "text": "Darf der Stand mit bekannten offenen Befunden schon auf den Prüfstand im Fork?",
-      "recommendation": "Ja. So sieht die CI den gebauten Code früher; Haken und Übertrag warten trotzdem auf null schwere Befunde.",
-      "since": "2026-12-25"
+      "id": "ereignisse",
+      "short": "Welche Ereignisse Agenten mitlesen dürfen",
+      "text": "Welche Ereignisse dürfen Agenten mitlesen?",
+      "recommendation": "Jede Art einzeln freigeben, Vorgabe ist nein. Ein Ereignis ohne Projekt geht nie hinaus.",
+      "why": "Betrifft ein Ticket im zweiten Meilenstein."
     },
     {
-      "text": "Soll der Ordner des mitgelieferten Agenten ganz außerhalb von Git bleiben?",
-      "recommendation": "Ja, er enthält nur Daten dieses Rechners. Ordner eigener Agenten bleiben versioniert.",
-      "since": "2026-12-25"
+      "id": "fastlane",
+      "short": "Fastlane und Autopilot-Marke",
+      "text": "Darf ein Agent ein Feature für die Fastlane markieren?",
+      "recommendation": "Nein, nur der Mensch, wie bei der Autopilot-Marke.",
+      "why": "Sonst könnte ein Agent fremde Autopiloten anhalten."
     },
     {
-      "text": "Soll die Oberfläche „Big-Brain“ sagen oder den Anbieter nennen, etwa „Claude Code anmelden“?",
-      "recommendation": "Den Anbieter nennen; das versteht jeder.",
-      "since": "2026-12-25"
+      "id": "autopilots-list",
+      "short": "Autopiloten auflisten",
+      "text": "Darf jeder eigene Agent ohne Erlaubnis lesen, welche Autopiloten es gibt?",
+      "recommendation": "Nein. Dafür soll er die Stufe „Sehen“ brauchen, wie bei anderen Projektinhalten.",
+      "why": "Heute genügt die niedrigste Stufe, die jeder Agent von selbst hat."
     },
     {
-      "text": "Soll das Projekt-Kit unter jeder Antwort „Minimap nötig für …“ zeigen?",
-      "recommendation": "Nur in der Hilfe und beim Stand.",
-      "since": "2026-12-25"
+      "id": "seiten",
+      "short": "Neue Seiten im App-Rahmen",
+      "text": "Dürfen neue Seiten bis zum Ende der nächsten Stufe nur als Kern-Erweiterung entstehen?",
+      "recommendation": "Ja. Sonst wächst der Rahmen, während wir ihn verkleinern.",
+      "why": "Vorschlag der Release-Sitzung für den App-Rahmen."
     },
     {
-      "text": "Darf „Auftrag in jedes Terminal“ ohne Aufnahmen von Codex und Gemini übertragen werden?",
-      "recommendation": "Ja. Das Ticket bleibt offen, und dort tippt Minimap bis dahin nichts.",
-      "since": "2026-12-25"
+      "id": "grenze-datei",
+      "short": "Regeldatei des App-Rahmens",
+      "text": "Darf die Regel, die den App-Rahmen klein hält, in einer eigenen Datei stehen statt in der gemeinsamen?",
+      "recommendation": "Ja. Die Regel wirkt gleich, nur der Ort weicht vom Ticket ab.",
+      "why": "Es geht um .fallowrc.frame.jsonc statt .fallowrc.jsonc (Ticket 17)."
     }
+  ],
+  "summary": {
+    "updated": "2026-12-25T13:02:00Z",
+    "headline": "Der erste von sechs Meilensteinen ist gebaut, aber noch nicht freigegeben.",
+    "where": [
+      "Beide Pull Requests haben ihren ersten Meilenstein gebaut: 28 von 304 Tickets.",
+      "Der App-Rahmen lief in der CI schon einmal komplett grün. Der Umbau läuft dort gerade zum ersten Mal mit dem neuen Code.",
+      "Im Hauptprojekt ist noch nichts angekommen. Das überträgt am Ende deine lokale Sitzung."
+    ],
+    "stuck": [
+      "Der mitgelieferte Agent hat noch schwere Fehler, etwa fällt er nach vielen Nachrichten aus. Die Behebung dafür ist gebaut und wird geprüft.",
+      "Das Projekt-Kit antwortet bei kaputten Dateien falsch. In Arbeit.",
+      "#351 aus dem Hauptprojekt muss noch in den Umbau. Erst danach beginnt der zweite Meilenstein."
+    ]
+  },
+  "strands": [
+    {
+      "id": "umbau",
+      "title": "Umbau der Zielarchitektur (#369)",
+      "benefit": "Agenten, Skripte und die App benutzen dieselben Regeln und dieselbe geprüfte Tür.",
+      "milestones": [
+        {
+          "title": "1 · Projekt-Kit, sichere Türen, mitgelieferter Agent",
+          "total": 17,
+          "built": 17,
+          "proven": 0,
+          "delivered": 0
+        },
+        {
+          "title": "2 · Minimap läuft ohne Fenster, Board über die Kommandozeile",
+          "total": 37,
+          "built": 0,
+          "proven": 0,
+          "delivered": 0
+        },
+        {
+          "title": "3 · Sessions und Einstellungen neu geordnet",
+          "total": 51,
+          "built": 0,
+          "proven": 0,
+          "delivered": 0
+        },
+        {
+          "title": "4 · Alle übrigen Bereiche über dieselbe Tür",
+          "total": 104,
+          "built": 0,
+          "proven": 0,
+          "delivered": 0
+        },
+        {
+          "title": "5 · Sonderrechte der Erweiterungen abgeschafft",
+          "total": 39,
+          "built": 0,
+          "proven": 0,
+          "delivered": 0
+        }
+      ]
+    },
+    {
+      "id": "rahmen",
+      "title": "App-Rahmen als reine Hülle (#357)",
+      "benefit": "Das Fenster ordnet nur noch an; jede Funktion bringt ihre Oberfläche selbst mit.",
+      "milestones": [
+        {
+          "title": "1 · Regeln, kleinere Module, Dialoge",
+          "total": 11,
+          "built": 11,
+          "proven": 7,
+          "delivered": 0
+        },
+        {
+          "title": "2 · Ansichten melden sich selbst an",
+          "total": 17,
+          "built": 0,
+          "proven": 0,
+          "delivered": 0
+        },
+        {
+          "title": "3 · Weitere Ansichten umgestellt",
+          "total": 6,
+          "built": 0,
+          "proven": 0,
+          "delivered": 0
+        },
+        {
+          "title": "4 · Umzüge der Bereiche",
+          "total": 17,
+          "built": 0,
+          "proven": 0,
+          "delivered": 0
+        },
+        {
+          "title": "5 · Letzte Ausnahmen abgeschafft",
+          "total": 5,
+          "built": 0,
+          "proven": 0,
+          "delivered": 0
+        }
+      ]
+    }
+  ],
+  "cost": {
+    "usd": 505,
+    "note": "Verbrauch bisher, fünf Sitzungen, zu Listenpreisen"
+  },
+  "recent": [
+    "App-Rahmen: erster Meilenstein in der CI grün, 34 504 Unit-Tests und alle 254 E2E-Fälle.",
+    "Der mitgelieferte Agent antwortet jetzt auch mit angemeldetem Claude, und der Chat zeigt, woran er denkt.",
+    "Alle Befehle für ECS gehen durch dieselbe Tür wie der Rest.",
+    "Die neuen Autopiloten aus dem Hauptprojekt sind im Umbau angekommen.",
+    "Der nächste Meilenstein ist in zwölf Pakete geschnitten."
   ]
 }

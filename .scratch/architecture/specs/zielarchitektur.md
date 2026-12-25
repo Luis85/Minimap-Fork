@@ -359,6 +359,14 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E249 | `inbox` `ports.inboxBundling` (kürzere Ruhefenster für den Testbuild, agent-inbox/55) bekommt als Ziel einen eigenen Port, wie `ports.inboxHost`. Damit hat jeder Eintrag der Liste ein Ziel (E209). | Nutzer, 25.12. (im Bau, M1) | – |
 | E250 | Teilen sich Hauptordner und Worktree einen Chat, handelt der mitgelieferte Agent in der Umgebung des Fensters, in dem der Mensch schreibt: Von dort kommt die Ansicht, und dort arbeitet der Gedanke. | Nutzer, 25.12. (im Bau, M1) | ergänzt E35 |
 | E251 | „Notizen an laufende Session weitergeben“ fällt unter die Regel aus sessions/94: Eingefügt wird nur in ein Terminal, dessen Anbieter ein Muster hat und dessen Eingabezeile leer ist, sonst mit geschlossenem Grund. Für Gemini entfällt der Weg, bis Aufnahmen da sind. | Nutzer, 25.12. (im Bau, M1) | – |
+| E252 | Der Ordner des mitgelieferten Agenten bleibt ganz außerhalb von Git: Er enthält nur Daten dieses Rechners. Ordner von Agenten des Projekts bleiben versioniert wie in E154. | Nutzer, 25.12. (im Bau, M1; REL-1) | ergänzt E154 |
+| E253 | Oberfläche und Antworten nennen den Anbieter („Claude Code anmelden“), nicht „Big-Brain“. Der Begriff bleibt in Glossar, Code und Doku. | Nutzer, 25.12. (im Bau, M1; REL-6) | – |
+| E254 | „Minimap nötig für …“ zeigt das Projekt-Kit nur in `hilfe` und `stand`; `--json` nennt es überall vollständig. | Nutzer, 25.12. (im Bau, M1; REL-17) | – |
+| E255 | „Auftrag in jedes Terminal“ geht ohne Aufnahmen von Codex und Gemini ins Hauptprojekt. sessions/94 bleibt mit Kriterium 2 offen, und Minimap tippt dort bis dahin keine Aufträge. | Nutzer, 25.12. (im Bau, M1; REL-38) | – |
+| E256 | `minimap serve` endet, wenn das Terminal zugeht, in dem es läuft. Wer den Kern dauerhaft will, startet ihn über das System. | Nutzer, 25.12. (agenten-zugriff/33, Kriterium 8) | – |
+| E257 | Welche Ereignisse Agenten mitlesen, gibt der Ereigniskatalog je Art einzeln frei; die Vorgabe ist nein. Ein Ereignis ohne Umgebung geht nie hinaus. | Nutzer, 25.12. (agenten-zugriff/42) | ergänzt E31 |
+| E258 | Die Marke `fastlane` setzt nur der Mensch, wie `autopilot`. Keine Operation für Agenten ändert sie. | Nutzer, 25.12. (workflow-board/80, 86) | ergänzt E124 |
+| E259 | `autopilots.list` verlangt die Stufe „Sehen“, wie andere Projektinhalte. `autopilots.events` bleibt bei „Ansicht“, weil es nur den öffentlichen Katalog nennt. | Nutzer, 25.12. (nach dem Merge von #333) | – |
 
 ## Schichten
 

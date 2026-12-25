@@ -34,6 +34,8 @@ interface AgentApiWiring {
   capture: AgentApiHandlerParts['capture']
   /** Das Produktmodell für `ecs.*`, solange das Design-Studio an ist (studio-ecs/33). */
   ecsModel: AgentApiHandlerParts['ecsModel']
+  /** Vorschläge für Autopiloten und die Namen der Agenten (workflows/78). */
+  autopilots: AgentApiHandlerParts['autopilots']
 }
 
 /**
@@ -48,7 +50,12 @@ export function gateWhileOn(gate: AgentApiGate, on: () => boolean): AgentApiGate
 export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } & Disposable {
   const gate = createAgentApiGate({
     operations: AGENT_OPERATIONS,
-    handlers: agentApiHandlers({ views: parts.views, capture: parts.capture, ecsModel: parts.ecsModel }),
+    handlers: agentApiHandlers({
+      views: parts.views,
+      capture: parts.capture,
+      ecsModel: parts.ecsModel,
+      autopilots: parts.autopilots
+    }),
     access: parts.access
   })
   const mounted = mountWhileOn({

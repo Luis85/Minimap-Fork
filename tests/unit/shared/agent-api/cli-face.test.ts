@@ -123,6 +123,22 @@ describe('parseCli', () => {
     }
   })
 
+  it('ein JSON-Objekt als Argument ist die ganze Eingabe, mit denselben Regeln wie die Flags', () => {
+    const run = (...rest: string[]) => parseCli(CATALOG, ['view', 'show-more', ...rest])
+    expect(run('{"windowId":"w1","full":true}', '--json', '--folder', 'sub')).toEqual(
+      run('--window-id', 'w1', '--full', '--json', '--folder', 'sub')
+    )
+    expect(run('--json', '{}')).toMatchObject({ kind: 'run', input: {}, json: true })
+    for (const rest of [['{'], ['{"fremd":1}'], ['{"side":"oben"}'], ['{"full":true}', '--window-id', 'w1']]) {
+      expect(run(...rest), rest.join(' ')).toMatchObject({ kind: 'refused', reason: 'invalid-input' })
+    }
+    // Leerraum davor gehört zum JSON; eine Liste ist JSON, aber keine Eingabe.
+    expect(run(' {}')).toEqual(run('{}'))
+    expect(run('\n\t{"full":true}')).toEqual(run('{"full":true}'))
+    for (const list of ['[]', ' [{}]']) expect(run(list)).toMatchObject({ kind: 'refused', reason: 'invalid-input' })
+    expect(run('{}', '{}')).toMatchObject({ reason: 'unknown-operation' })
+  })
+
   it('ein unbekannter Befehl ist unknown-operation, eine falsche Eingabe invalid-input', () => {
     expect(parseCli(CATALOG, ['demo', 'weg', '--json'])).toEqual({
       kind: 'refused',
@@ -180,7 +196,7 @@ describe('Ausgabe', () => {
       {
         "exitCode": 0,
         "stderr": "",
-        "stdout": "{"apiVersion":"1.2","ok":true,"result":{"said":"hi"}}
+        "stdout": "{"apiVersion":"1.3","ok":true,"result":{"said":"hi"}}
       ",
       }
     `)
@@ -188,7 +204,7 @@ describe('Ausgabe', () => {
       {
         "exitCode": 4,
         "stderr": "",
-        "stdout": "{"apiVersion":"1.2","ok":false,"reason":"window-hidden"}
+        "stdout": "{"apiVersion":"1.3","ok":false,"reason":"window-hidden"}
       ",
       }
     `)

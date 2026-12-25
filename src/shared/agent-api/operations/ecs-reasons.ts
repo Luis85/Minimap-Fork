@@ -14,3 +14,6 @@ export const ECS_READ_REASONS = ['unavailable', 'model-invalid'] as const
  * `incompatible-version` (die Kopie gehört zu einer anderen Hauptversion der Regel), `model-full` (zu groß).
  */
 export const ECS_REASONS = [...ECS_READ_REASONS, 'revision-changed', 'incompatible-version', 'model-full'] as const
+
+/** Warum `ecs.replay` eine Aufzeichnung nicht bestätigt: Mit ihren Eingaben fällt die Entscheidung heute anders aus. */
+export const ECS_REPLAY_REASONS = ['record-mismatch'] as const

@@ -2,8 +2,8 @@
  * Der Status eines Agenten als Wort (agents-actors-and-personas/71, E152): aus seinem Weltbild und dem, was die
  * Laufzeit über ihn weiß. Rein.
  */
-import type { AgentFault, AgentStatus } from '../contract/minimap-agents'
-import type { World } from './world'
+import { MAX_AGENT_WORK, type AgentFault, type AgentStatus, type AgentWork } from '../contract/minimap-agents'
+import type { ChatWorld, World } from './world'
 
 /** Was vor dem Weltbild zählt: warum der Agent gar nicht taktet. */
 export type Hold = 'behavior-invalid' | 'inactive' | 'journal-unavailable'
@@ -12,7 +12,44 @@ export function agentStatus(world: World, hold?: Hold): { status: AgentStatus; f
   if (hold) return { status: hold }
   const thinks = Object.values(world.chats).some((chat) => chat.thoughts.some(({ state }) => state === 'running'))
   if (thinks) return { status: 'thinking' }
+  // Der Nutzer hat gestoppt; das ist kein Ausfall.
+  if (world.fault?.reason === 'canceled') return { status: 'waiting' }
   if (!world.fault) return { status: 'waiting' }
   const { kind, reason } = world.fault
   return { status: kind === 'brain' ? 'brain-failed' : 'delivery-failed', fault: reason }
+}
+
+type Message = ChatWorld['messages'][number]
+
+function workOf(
+  { thoughts, receipts }: ChatWorld,
+  { id, state }: Message
+): Pick<AgentWork, 'state' | 'fault'> | undefined {
+  if (state === 'undelivered') {
+    const reason = Object.values(receipts).find(({ effect, reason }) => effect.message === id && reason)?.reason
+    return { state: 'failed', ...(reason && { fault: reason }) }
+  }
+  const thought = thoughts.findLast(({ message }) => message === id)
+  if (thought?.state === 'running') return { state: 'running' }
+  if (thought?.fault)
+    return thought.fault === 'canceled' ? { state: 'canceled' } : { state: 'failed', fault: thought.fault }
+  return state === 'unanswered' || state === 'in-thought' ? { state: 'queued' } : undefined
+}
+
+/**
+ * Der Stand je Nachricht für den Chat (REL-4): was wartet, woran der Agent denkt und was scheiterte; Beantwortetes
+ * fehlt. Offenes steht vorn, damit die Grenze des Vertrags nur alte Fehlschläge abschneidet. Ohne lesbares Journal
+ * bliebe ein Gedanke für immer laufend: Dann gibt es keinen Stand, und der Status des Agenten nennt den Grund.
+ */
+export function agentWork(world: World, hold?: Hold): AgentWork[] {
+  if (hold === 'journal-unavailable') return []
+  const all = Object.entries(world.chats).flatMap(([chat, known]) =>
+    known.messages.flatMap((message) => {
+      const work = workOf(known, message)
+      return work ? [{ chat, message: message.id, ...work }] : []
+    })
+  )
+  const open = all.filter(({ state }) => state === 'running' || state === 'queued')
+  const ended = all.filter((work) => !open.includes(work)).toReversed()
+  return [...open, ...ended].slice(0, MAX_AGENT_WORK)
 }

@@ -149,7 +149,13 @@ const clamp = (concurrency: number): number =>
   Math.min(MAX_CONCURRENCY, Math.max(1, Number.isInteger(concurrency) ? concurrency : 1))
 
 /** Die Tickets, die der Wächter selbst nicht startet: laufende, gerade gelungene und gescheiterte Starts, von Workflows gehaltene. */
-function excluded({ starting, settling, memory, waiting = [], held = [] }: WatchFacts) {
+export function excluded({
+  starting,
+  settling,
+  memory,
+  waiting = [],
+  held = []
+}: Pick<WatchFacts, 'starting' | 'settling' | 'memory' | 'waiting' | 'held'>) {
   return new Set(
     [
       [...starting],
@@ -162,24 +168,28 @@ function excluded({ starting, settling, memory, waiting = [], held = [] }: Watch
 }
 
 /**
- * Die Tickets, die der Wächter jetzt startet, vorn zuerst: abholbare, die er
- * nicht ausnimmt, bis die Gleichzeitigkeit erreicht ist (Q8). Keine, wenn er
+ * Die Tickets, die der Wächter starten könnte, wären genug Plätze frei, vorn
+ * zuerst: abholbare, die er nicht ausnimmt. Keine, wenn er
  * aus ist (Q20), angehalten hat (Q14), auf das Limit seines Kontos wartet
  * (mehrere-konten/10), das Konto den Nutzer braucht oder keine Auslöserspalte gilt. Was
  * nichts zu holen hat, startet nichts: kein Modellaufruf (Q28).
  */
-export function ticketsToStart(facts: WatchFacts): string[] {
+export function startable(facts: WatchFacts): string[] {
   const { queue, config, memory } = facts
   if (memory.limit || facts.limitReading || facts.account) return []
   if (queue.waitingReview || !config.on || memory.paused || queue.trigger.kind === 'none') return []
-  const free = clamp(config.concurrency) - occupiedSlots(facts)
-  if (free <= 0) return []
   const skip = excluded(facts)
-  return queue.pickable
-    .map(({ ticket }) => ticket.path)
-    .filter((path) => !skip.has(path))
-    .slice(0, free)
+  return queue.pickable.map(({ ticket }) => ticket.path).filter((path) => !skip.has(path))
 }
+
+/** Die freien Plätze nach der eingestellten Gleichzeitigkeit (Q8). */
+export const freeSlots = (
+  { concurrency }: Pick<AutopilotConfig, 'concurrency'>,
+  taken: Parameters<typeof occupiedSlots>[0]
+): number => Math.max(0, clamp(concurrency) - occupiedSlots(taken))
+
+/** Die Tickets, die der Wächter jetzt startet: `startable`, bis die Gleichzeitigkeit erreicht ist (Q8). */
+export const ticketsToStart = (facts: WatchFacts): string[] => startable(facts).slice(0, freeSlots(facts.config, facts))
 
 /** Steht das Ticket in der Liste? Wahlweise nur mit diesem Grund. */
 const has = (

@@ -30,9 +30,10 @@ import { kebabOf } from '@src/shared/agent-api/cli-face'
 import { AGENT_API_VERSION, type OperationIdOf } from '@src/shared/agent-api/define-operation'
 import { agentApiReply, toolNameOf } from '@src/shared/agent-api/mcp-face'
 import { absolutePath } from '@src/shared/brands'
-import { callEcs } from '@src/shared/studio/ecs-operations'
+import { recordMarking } from '@src/shared/studio/marking-replay'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
 import { memoryAppData } from '@tests/fakes/app-data'
+import { oneProposal } from '@tests/fakes/autopilot-proposals'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
@@ -47,6 +48,9 @@ type Tokens = Parameters<typeof callerOfTokens>[1]
 const U = absolutePath('/u')
 const probe = { top: 95, second: null, keyed: true }
 const model = { id: 'studio:model' }
+/** Eine aufgezeichnete Entscheidung, wie das Studio sie ausgibt. */
+const recorded = recordMarking([95, 64, true], 30)
+const record = 'value' in recorded ? recorded.value : ''
 const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'view.windows': [{}],
   'view.show': [{}, { window: 'window-1' }],
@@ -54,7 +58,16 @@ const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'ecs.list': [{}, { version: 1 }],
   'ecs.inspect': [{}, { id: 'studio:candidate' }, model],
   'ecs.edit': [{ expected: null, gap: 32 }],
-  'ecs.simulate': [probe, { ...probe, second: 64, keyed: false }]
+  'ecs.simulate': [probe, { ...probe, second: 64, keyed: false }],
+  'ecs.explain': [{ ...probe, second: 64 }],
+  'ecs.replay': [{ record }],
+  'autopilots.events': [{}],
+  'autopilots.list': [{}],
+  'autopilots.propose': [
+    { name: 'Prüfen', template: 'pruefen' },
+    { name: 'Prüfen', workflow: 'pruefen', trigger: { event: 'ticket.moved', where: { to: 'done' } }, parallel: 2 }
+  ],
+  'autopilots.withdraw': [{ proposal: 'vorschlag-1' }]
 }
 const cases = AGENT_OPERATIONS.flatMap(({ id }) => examples[id].map((input) => [id, input] as const))
 
@@ -93,6 +106,7 @@ async function setup() {
       views: windows.views,
       capture: fakeWindowCapture({ 1: { width: 40, height: 20, scale: 1 } }).capture,
       ecsModel: () => ecsModel,
+      autopilots: oneProposal('vorschlag-1'),
       now: () => new Date('2026-12-25T10:00:00Z')
     }),
     access
@@ -207,6 +221,21 @@ describe('Parität über Tor, CLI, HTTP-MCP und stdio-MCP', () => {
     for (const [at, face] of FACES.entries()) expect(answers[at], face).toEqual(answers[0])
   })
 
+  it.each(cases)('%s %j: als JSON-Argument dieselbe Antwort wie mit Flags', async (id, input) => {
+    const image = AGENT_OPERATIONS.some((operation) => operation.id === id && operation.image)
+    const fixed = [...(image ? ['--out', 'blick.png'] : []), '--json']
+    const answers = await Promise.all(
+      [flagsOf(input), [JSON.stringify(input)]].map(async (said) => {
+        const app = await setup()
+        app.openWindow()
+        const { token } = await app.client('control')
+        return app.cli([...id.split('.'), ...said, ...fixed], { MINIMAP_CLIENT_TOKEN: token })
+      })
+    )
+    expect(answers[0]).toMatchObject({ exitCode: 0 })
+    expect(answers[1]).toEqual(answers[0])
+  })
+
   it.each(cases)('%s %j: ohne Zugriff überall sofort derselbe Grund, ohne ein Fenster', async (id, input) => {
     const app = await setup()
     await allRefuse((await app.client()).faces, id, input, 'access-pending')
@@ -269,8 +298,6 @@ describe('Rechte und Widerruf über alle Zugänge', () => {
 })
 
 describe('minimap ecs auf der Kommandozeile', () => {
-  const publicInspect = callEcs('ecs.inspect', {})
-
   it('mit Token antwortet das Tor, auch ohne --json; Gründe mit Exitcode ihrer Klasse', async () => {
     const app = await setup()
     const { token } = await app.client()
@@ -297,18 +324,37 @@ describe('minimap ecs auf der Kommandozeile', () => {
     expect((await app.cli(['ecs', 'edit', '--help'], {})).stdout).toContain('--expected <json> --gap <integer>')
   })
 
-  it('die öffentliche Form bleibt: JSON als Argument, explain und replay, und ohne Token ein leerer Aufruf', async () => {
+  it('ein JSON-Argument, explain und replay gehen durchs Tor: gleiche Rechte, gleiche Wirkung', async () => {
     const app = await setup()
-    const { token } = await app.client('control')
-    const env = { MINIMAP_CLIENT_TOKEN: token }
-    const said = async (args: string[], variables: Record<string, string>) =>
-      JSON.parse(String((await app.cli(['ecs', ...args], variables)).stdout)) as unknown
-    expect(await said(['inspect', '{}'], env)).toEqual(publicInspect)
-    expect(await said(['inspect'], { MINIMAP_CLIENT_TOKEN: '${MINIMAP_CLIENT_TOKEN}' })).toEqual(publicInspect)
-    expect(await said(['explain', JSON.stringify(probe)], env)).toEqual(callEcs('ecs.explain', probe))
-    expect(await said(['replay'], env)).toEqual({ reason: 'invalid' })
-    // Die öffentliche Änderung gibt eine Kopie zurück und schreibt nie ins Projekt.
-    expect(await said(['edit', '{"expectedRevision":0,"gap":32}'], env)).toMatchObject({ ok: true })
+    const viewer = { MINIMAP_CLIENT_TOKEN: (await app.client('view')).token }
+    const writer = { MINIMAP_CLIENT_TOKEN: (await app.client('control')).token }
+    const edit = ['ecs', 'edit', '{"expected":null,"gap":32}']
+    for (const args of [
+      ['ecs', 'list'],
+      ['ecs', 'inspect', '{}'],
+      ['ecs', 'explain', JSON.stringify(probe)],
+      ['ecs', 'replay', JSON.stringify({ record })]
+    ]) {
+      expect(await app.cli(args, {}), args.join(' ')).toMatchObject({ stdout: '', exitCode: 3 })
+    }
+    expect(await app.cli(['ecs', 'explain', JSON.stringify(probe)], viewer)).toMatchObject({ exitCode: 0 })
+    expect(await app.cli(edit, viewer)).toMatchObject({ stderr: 'Zugriff angefragt (access-pending)\n', exitCode: 3 })
     expect(await app.ecsModel.read(U)).toMatchObject({ expected: null })
+    expect(await app.cli(edit, writer)).toMatchObject({ exitCode: 0 })
+    expect(await app.ecsModel.read(U)).toMatchObject({ model: { copy: { gap: 32 } } })
+    expect(await app.cli(edit, writer)).toMatchObject({ stderr: 'Konflikt (revision-changed)\n', exitCode: 6 })
+  })
+
+  it('eine Aufzeichnung, die nicht mehr stimmt, ist record-mismatch, Exitcode 1', async () => {
+    const app = await setup()
+    const { token } = await app.client('view')
+    const changed = JSON.parse(record) as { expected: object }
+    const other = JSON.stringify({ ...changed, expected: { rule: 'anders', decision: 'missing' } })
+    const args = ['ecs', 'replay', JSON.stringify({ record: other }), '--json']
+    expect(await app.cli(args, { MINIMAP_CLIENT_TOKEN: token })).toEqual({
+      stdout: `${JSON.stringify(refused('record-mismatch'))}\n`,
+      stderr: '',
+      exitCode: 1
+    })
   })
 })

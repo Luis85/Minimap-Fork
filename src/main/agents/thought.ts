@@ -17,7 +17,7 @@ import type { Disposable } from '../ports/disposable'
 const THOUGHT_MS = 10 * 60_000
 
 /** Der Zugang der Session zur Agenten-API: der Server und seine Variablen, darunter `MINIMAP_AGENT_TOKEN`. */
-export interface ThoughtAccess {
+interface ThoughtAccess {
   readonly server: SessionServerCommand
   readonly variables: Readonly<Record<string, string>>
   /** Der Gedanke ist zu Ende: Das Token gilt nicht mehr. */
@@ -35,7 +35,7 @@ export interface AgentThoughts {
   promptText: PromptTextOf
 }
 
-export interface ThoughtRequest {
+interface ThoughtRequest {
   readonly agentId: string
   readonly chat: string
   readonly effectId: string
