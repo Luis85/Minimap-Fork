@@ -6,7 +6,7 @@ import { readEnvironmentText } from '@src/shared/environment-file/read'
 import { parseRecord } from '@src/shared/pull-request-record'
 import { readYamlHead } from '@src/shared/yaml-head'
 
-// Ein Kopf aus einem fremden Klon darf den Leser nicht aufhalten. Gemessen sind höchstens wenige hundert Millisekunden;
+// Ein Kopf aus einem fremden Klon darf den Leser nicht aufhalten. Gemessen ist bei 65.000 Zeichen unter einer Sekunde;
 // die Grenze ist weit, damit ein ausgelasteter Rechner nicht flackert.
 const SOON = 5000
 const within = <T>(read: () => T): T => {
@@ -21,6 +21,10 @@ const profile = (more: string): string => `---\nschema_version: 1\nid: x\nname: 
 const pairs = (count: number): string => `x: ${'{'.repeat(count)}${'}'.repeat(count)}`
 const keys = (count: number): string => Array.from({ length: count }, (_, index) => `s${index}: 1`).join('\n')
 const flatKeys = (count: number): string => Array.from({ length: count }, (_, index) => `{s${index}}: 1`).join(',')
+const blankAfterLists = (size: number): string => `${'- '.repeat(size / 4)}a${'\n'.repeat(size / 2)}`
+const blankAfterMaps = (size: number): string => `${': '.repeat(size / 4)}a${'\n'.repeat(size / 2)}`
+const commentsAfterBlank = (size: number): string =>
+  `a: |\n  x\n${'\n'.repeat(size / 2)}${' #\n'.repeat(Math.floor(size / 6))}`
 
 describe('Sammlungen als Schlüssel', () => {
   it('eine Akte mit 1.000 offenen Klammern ist sofort abgelehnt', () => {
@@ -130,6 +134,33 @@ describe('readYamlHead', () => {
     expect(readYamlHead(head(1001))).toBeUndefined()
   })
 
+  // `yaml` geht Leer- und Kommentarzeilen je schließender Ebene und je Kommentar wieder durch: 65.000 Zeichen hielten
+  // es Sekunden, 200.000 über eine halbe Minute auf. Geprüft ist die Ablehnung, nicht die Zeit.
+  it.each([
+    ['Leerzeilen nach verschachtelten Listen', blankAfterLists],
+    ['Leerzeilen nach verschachtelten Abschnitten', blankAfterMaps],
+    ['Kommentare nach Leerzeilen', commentsAfterBlank]
+  ])('lehnt ab, auch wenn der Leser Fehler übergeht: %s', (_, head) => {
+    expect(readYamlHead(head(8000), { ignore: 'errors' })).toBeUndefined()
+  })
+
+  it('liest bis zu 1.000 Umbrüche, Einrückungen und Kommentare hintereinander, nicht mehr', () => {
+    expect(readYamlHead(`a: 1${'\n'.repeat(1000)}b: 2`)?.data).toEqual({ a: 1, b: 2 })
+    expect(readYamlHead(`a: 1${'\n'.repeat(1001)}b: 2`)).toBeUndefined()
+    expect(readYamlHead(`${'# k\n'.repeat(500)}a: 1`)?.data).toEqual({ a: 1 })
+    expect(readYamlHead(`${'# k\n'.repeat(501)}a: 1`)).toBeUndefined()
+  })
+
+  it.each([
+    ['ein Blockskalar', `a: |\n${'  x\n\n  # y\n'.repeat(5000)}`, `${'x\n\n# y\n'.repeat(5000)}`],
+    ['Leerzeilen in einem Blockskalar', `a: |\n  x${'\n'.repeat(20_000)}  y\n`, `x${'\n'.repeat(20_000)}y\n`],
+    ['behaltene Leerzeilen am Ende', `a: |+\n  x${'\n'.repeat(20_000)}`, `x${'\n'.repeat(20_000)}`],
+    ['ein Wert in Anführungszeichen', `a: "x${'\n'.repeat(20_001)}  y"`, `x${'\n'.repeat(20_000)}y`],
+    ['ein umbrochener Wert', `a: x${'\n'.repeat(20_001)}  y`, `x${'\n'.repeat(20_000)}y`]
+  ])('zählt Leerzeilen in einem Wert nicht mit: %s', (_, yaml, expected) => {
+    expect(readYamlHead(yaml)?.data).toEqual({ a: expected })
+  })
+
   it.each(['{a}: 1\nb: 1\nb: 2', 'x: {{a: 1, a: 2}}'])(
     'erkennt doppelte Schlüssel neben und in Sammlungen: %s',
     (yaml) => {
@@ -154,14 +185,19 @@ describe('readYamlHead', () => {
     ['offene eckige Klammern', `x: ${'['.repeat(65_000)}`],
     ['schließende Klammern', `x: ${']'.repeat(65_000)}`],
     ['Listen in Listen', '- '.repeat(32_000)],
-    ['Schlüssel mit ?', '? '.repeat(32_000)]
-  ])('ist auch knapp unter der Grenze schnell fertig: %s', (_, yaml) => {
+    ['Schlüssel mit ?', '? '.repeat(32_000)],
+    ['Leerzeilen nach verschachtelten Listen', blankAfterLists(65_000)],
+    ['Leerzeilen nach verschachtelten Abschnitten', blankAfterMaps(65_000)],
+    ['Kommentare nach Leerzeilen', commentsAfterBlank(65_000)]
+  ])('hält auch knapp unter der Grenze nicht auf: %s', (_, yaml) => {
     expect(yaml.length).toBeLessThan(65_536)
     within(() => readYamlHead(yaml, { ignore: 'errors' }))
   })
 
-  // 512.000 Zeichen darf eine DESIGN.md haben, die höchste Grenze eines Lesers. Gemessen sind höchstens rund
-  // fünf Sekunden. Was mit Ankern wuchs, schützt nicht die Zeit, sondern die Ablehnung oder das Lesen als Text.
+  // 512.000 Zeichen darf eine DESIGN.md haben, die höchste Grenze eines Lesers. Gemessen sind höchstens drei bis
+  // fünf, neben anderen Testläufen neun Sekunden. Was mit Ankern, Leer- oder Kommentarzeilen wuchs, schützt die
+  // Ablehnung oder das Lesen als Text, nicht die Zeit. Folgen knapp unter ihrer Grenze sind erlaubt und dürfen darum
+  // nicht aufhalten.
   it.each([
     ['verschachtelte Schlüssel', pairs(255_000), false],
     ['viele Schlüssel', keys(47_000), true],
@@ -170,9 +206,14 @@ describe('readYamlHead', () => {
     ['viele flache Schlüssel in einem Abschnitt', `x: {${flatKeys(38_000)}}`, true],
     ['ein flacher Schlüssel mit vielen Werten', `x: {[${'a,'.repeat(255_000)}]}`, true],
     ['flache Schlüssel und viele Anker', `x: [${'&a ,'.repeat(64_000)}${'{[]},'.repeat(51_000)}]`, false],
-    ['Daten als Schlüssel und viele Anker', `x: [${'&a ,'.repeat(64_000)}${'{!!binary a},'.repeat(19_000)}]`, true]
+    ['Daten als Schlüssel und viele Anker', `x: [${'&a ,'.repeat(64_000)}${'{!!binary a},'.repeat(19_000)}]`, true],
+    ['Leerzeilen nach verschachtelten Listen', blankAfterLists(510_000), false],
+    ['Leerzeilen nach verschachtelten Abschnitten', blankAfterMaps(510_000), false],
+    ['Kommentare nach Leerzeilen', commentsAfterBlank(510_000), false],
+    ['erlaubte Leerzeilen nach vielen Ebenen', `${'- '.repeat(300)}a${'\n'.repeat(1000)}`.repeat(318), true],
+    ['erlaubte Kommentare nach Leerzeilen', `- a${'\n'.repeat(500)}${' #\n'.repeat(166)}`.repeat(500), true]
   ])(
-    'bleibt auch mit der höchsten Grenze eines Lesers bei wenigen Sekunden: %s',
+    'hält auch an der höchsten Grenze eines Lesers höchstens Sekunden auf: %s',
     (_, yaml, read) => {
       const start = performance.now()
       const head = readYamlHead(yaml, { ignore: 'warnings', maxLength: 512_000 })

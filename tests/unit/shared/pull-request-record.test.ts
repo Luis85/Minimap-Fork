@@ -1,5 +1,6 @@
 import { parseRecord } from '@src/shared/pull-request-record'
 import { describe, expect, it, vi } from 'vitest'
+import { Lexer } from 'yaml'
 
 const fixtures = import.meta.glob<string>('@fixtures/pull-requests/fassung-*.md', {
   query: '?raw',
@@ -92,6 +93,21 @@ describe('Akte eines Pull Requests aus dem Text (fixtures/pull-requests)', () =>
     const record = parseRecord(lokal3.replace('base: "main"\n', conflict))
     expect(record).toMatchObject({ faultyYaml: true, item: { title: 'Rückgabe-Station', stage: 'design' } })
     expect(parseRecord(lokal3.replace('base: "main"\n', 'base: "main"\nbase: "next"\n'))?.faultyYaml).toBe(true)
+  })
+
+  // Was der Kopf kostet, soll er nicht zweimal kosten, wenn er Fehler hat.
+  it.each([
+    ['ohne Fehler', '', false],
+    ['mit einem Fehler', 'x: [1\n', true],
+    ['mit einem doppelten Schlüssel', 'base: "next"\n', true],
+    ['mit einem zweiten Dokument', '--- \n', true]
+  ])('liest das YAML im Kopf nur einmal: %s', (_, more, faulty) => {
+    const lex = vi.spyOn(Lexer.prototype, 'lex')
+    const record = parseRecord(lokal3.replace('base: "main"\n', `base: "main"\n${more}`))
+    const reads = lex.mock.calls.length
+    lex.mockRestore()
+    expect(record?.faultyYaml).toBe(faulty)
+    expect(reads).toBe(1)
   })
 
   it('schreibt zu einem Platzhalter im Kopf keine Warnung auf die Konsole', () => {
