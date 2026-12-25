@@ -29,6 +29,16 @@ describe('Bösartiges XML hält den Leser nicht auf', () => {
     ['Endtags ohne Anfang vor Kommentaren', 'xml', () => '<a>' + 'x</c>x<!---->'.repeat(20_000) + '</a>'],
     ['leere Endtags zwischen Text', 'xml', () => '<a>' + 'x</>x<d/>'.repeat(20_000) + '</a>'],
     ['Endtags mit führendem Leerzeichen', 'xml', () => '<a>' + 'x</ a>x<d/>'.repeat(20_000) + '</a>'],
+    ['Leerraum zwischen / und >', 'xml', () => '<a>' + '<d/ >x</d>x'.repeat(12_000) + '</a>'],
+    ['Zeilenumbruch zwischen / und >', 'xml', () => '<a>' + '<d/\n>x</d>x'.repeat(12_000) + '</a>'],
+    ['Leerraum zwischen / und > nach Attributen', 'xml', () => '<a>' + '<d b="c"/ >x</d>x'.repeat(12_000) + '</a>'],
+    ['Kommentare neben einer Wurzel mit Leerraum in />', 'xml', () => '<a/ >' + '<!---->'.repeat(40_000) + '</a>'],
+    ['Steuerzeichen im Elementnamen', 'xml', () => '<a>' + '<d\u0001 xmlns:b="c"></d\u0001>'.repeat(20_000) + '</a>'],
+    ['U+0080 im Elementnamen', 'xml', () => '<a>' + '<d\u0080 xmlns:b="c"></d\u0080>'.repeat(20_000) + '</a>'],
+    ['ein sehr langer Elementname ohne Ende', 'xml', () => '<' + 'a'.repeat(999_999)],
+    ['ein sehr langer Attributname ohne Ende', 'xml', () => '<a ' + 'b'.repeat(999_997)],
+    ['Leerraum im Tag ohne Ende', 'xml', () => '<a' + ' '.repeat(999_997) + 'b'],
+    ['ein Tag mit vielen Attributen ohne Ende', 'xml', () => '<a' + ' b=""'.repeat(199_999)],
     ['Kommentare neben der Wurzel', 'unsupported', () => '<a/>' + '<!---->'.repeat(30_000)],
     ['HTML-Textfelder', 'unsupported', () => html + '<textarea>&amp;'.repeat(7_000) + '</textarea ></a>']
   ])(
@@ -50,12 +60,32 @@ describe('Gültiges XML', () => {
     ['eine Verarbeitungsanweisung', '<?xml version="1.0"?><?x <! <b " ?><a/>'],
     ['ein Attribut mit spitzer Klammer', `<a b="> ' />" c='> " '><d /></a >`],
     ['Leerraum im Endtag', '<a><b:c>x</b:c \t\r\n>x<d/></a\n>'],
-    ['Anführungszeichen im Text', '<a>" <b/> \' </a>']
+    ['Anführungszeichen im Text', '<a>" <b/> \' </a>'],
+    ['Leerraum und Zeilenumbruch im Tag', '<a\r\n\tb = "1"\n c\t=\r\'2\'\n><d /><e\n/></a>'],
+    ['Namen mit Umlaut, Punkt, Bindestrich und Präfix', '<a xmlns:ü="u"><ü:größe.x-1 ü:ä.b-c="1"></ü:größe.x-1></a>'],
+    ['BOM und XML-Kopf', '\uFEFF<?xml version="1.0" encoding="UTF-8"?>\r\n<a>&amp;&#228;&#xe4;</a>\n']
   ])('bleibt lesbar: %s', (_, text) => {
     expect(parseDocument(text)?.documentElement.nodeName).toBe('a')
   })
 
-  it('leeres CDATA zwischen Text hält den Leser nicht auf und ändert den Inhalt nicht', () => {
+  it.each([
+    ['einem Wagenrücklauf und einem Zeilenumbruch', '\r<![CDATA[]]>\n', '\n\n'],
+    ['Entitäten', '&amp;<![CDATA[]]>amp;&#13;<![CDATA[]]>\n', '&amp;\r\n'],
+    ['CDATA mit Inhalt', '<![CDATA[a]]><![CDATA[]]>b<![CDATA[]]><![CDATA[c]]>', 'abc'],
+    [
+      'Zeichen, die im Kommentar und im CDATA nur so aussehen',
+      '<!--&a<![CDATA[]]>--><![CDATA[&a<![CDATA[]]>',
+      '&a<![CDATA['
+    ]
+  ])('leeres CDATA zwischen %s ändert den Inhalt nicht', (_, content, expected) => {
+    expect(parseDocument(`<a>${content}</a>`)?.documentElement.textContent).toBe(expected)
+  })
+
+  it('leeres CDATA setzt keine Entität zusammen', () => {
+    expect(parseDocument('<a>&am<![CDATA[]]>p;</a>')).toBeUndefined()
+  })
+
+  it('leeres CDATA zwischen Text hält den Leser nicht auf', () => {
     const start = performance.now()
     const root = parseDocument(
       '<a>' + 'x<![CDATA[]]>y<d/>'.repeat(20_000) + '<![CDATA[<![CDATA[]]></a>'

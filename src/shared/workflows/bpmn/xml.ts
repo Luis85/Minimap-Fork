@@ -23,10 +23,12 @@ export interface BpmnMetadata {
   isExecutable?: string | undefined
 }
 
-// Ein Stück Markup, so abgegrenzt wie im Parser: Kommentar, CDATA oder Verarbeitungsanweisung, sonst ein
-// offenes oder unbekanntes `<!` und `<?` (1), ein Endtag (2) oder der Anfang eines Elements (3).
+// Zerlegt das ganze Dokument: Kommentar, CDATA, Verarbeitungsanweisung, Endtag (Name in 1), Starttag (Name in 2,
+// `/` in 3), Text, Entität. Was in keine Form passt (4), ist kein wohlgeformtes XML. Der Parser beendet einen
+// Namen bei Steuerzeichen, Leerzeichen, `/`, `>` und `=` und nimmt nur ein `/` direkt vor `>` sicher als Ende.
+// Namen ohne diese Zeichen, Werte ohne `<` und `/>` am Stück lassen ihm keine andere Lesart: gleiches offenes Element.
 const markup =
-  /<(?:!--[^]*?-->|!\[CDATA\[[^]*?]]>|\?(?!>)[^]*?\?>|([!?])|\/([^][^ \t\r\n>]*)|([^\s/>"']*)(?:"[^"]*"|'[^']*'|[^"'>]+)*)/g
+  /<!--[^]*?-->|<!\[CDATA\[[^]*?\]\]>|<\?(?!>)[^]*?\?>|<\/([^\p{Cc} "'<>/=]+)[ \t\n]*>|<([^\p{Cc} "'<>/=]+)(?:[ \t\n]+[^\p{Cc} "'<>/=]+[ \t\n]*=[ \t\n]*(?:"[^"<]*"|'[^'<]*'))*[ \t\n]*(\/?)>|[^<&]+|&#?\w+;|([^])/gu
 
 // Diese beiden Elemente liest der Parser im HTML-Namensraum auf eigene, quadratische Weise.
 const htmlText = /^(?:script|textarea)$/i
@@ -43,21 +45,23 @@ function screen(text: string) {
   const open: string[] = []
   const names = new Set<string>()
   let top = 0
-  for (const [tag, stray, end, name] of text.matchAll(markup)) {
+  for (const [, end, name, closed, stray] of text.matchAll(markup)) {
     // Ein Endtag, das nicht zum offenen Element passt, übergeht der Parser still. Der Text davor und danach
     // bleibt dann getrennt, und ihn zusammenzufügen kostet ihn je Stelle die ganze Kinderliste.
     if (stray || (end && open.pop() !== end)) return undefined
     if (name) names.add(name)
-    if (name && !tag.endsWith('/')) open.push(name)
+    if (name && !closed) open.push(name)
     top += Number(!open.length)
     if (foreign(name, names.size, open.length, top)) return null
   }
-  return true
+  return !open.length || undefined
 }
 
 /** Liest das XML; `undefined` und `null` wie bei `screen`. Schon die erste Warnung des Parsers bricht ab. */
-export function parseDocument(text: string) {
-  if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(text) || text.includes('\0') || text.length > 1_000_000) return undefined
+export function parseDocument(source: string) {
+  if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(source) || source.includes('\0') || source.length > 1_000_000) return undefined
+  // Zeilenenden wie im Parser, aber schon hier: Sonst würden `\r`, leeres CDATA und `\n` unten zu einem Umbruch.
+  const text = source.replace(/\r[\n\x85]?|[\x85\u2028]/g, '\n')
   const screened = screen(text)
   if (!screened) return screened
   const parser = new DOMParser({
@@ -66,7 +70,8 @@ export function parseDocument(text: string) {
     }
   })
   try {
-    // Auch leeres CDATA trennt Text, den der Parser dann teuer zusammenfügt. Es trägt nichts bei und entfällt.
+    // Auch leeres CDATA trennt Text, den der Parser dann teuer zusammenfügt. Es trägt nichts bei und entfällt;
+    // Entitäten sind davor und danach vollständig. Kommentare und CDATA mit Inhalt bleiben eigene Knoten.
     const joined = text.replace(markup, (tag) => (tag === '<![CDATA[]]>' ? '' : tag))
     return parser.parseFromString(joined, 'application/xml')
   } catch {
