@@ -11,9 +11,9 @@
       "id": "art-director",
       "title": "Art-Director",
       "session": "https://claude.ai/code/session_012v81oWZc3816m3tsVVBcQk",
-      "updated": "2026-12-25T14:24:46Z",
+      "updated": "2026-12-25T15:02:07Z",
       "state": "arbeitet",
-      "doing": "leitet, spricht mit dir, ordnet die Whiteboards aus #79 in den Plan ein"
+      "doing": "leitet, spricht mit dir, erweitert den Leitstand um Prozess, Kontingent und Prognose"
     },
     {
       "id": "umbau",
@@ -48,8 +48,8 @@
       "title": "Review",
       "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
       "updated": "2026-12-25T14:24:46Z",
-      "state": "arbeitet",
-      "doing": "prüft den neuen Leitstand mit dem Skill factory und #79 (Whiteboards)"
+      "branch": "fork/pr-369/reviews",
+      "file": ".scratch/architecture/factory/review.json"
     },
     {
       "id": "release",
@@ -183,6 +183,12 @@
       "title": "#333 und #351 aus dem Hauptprojekt übernehmen",
       "benefit": "Umbau und Hauptprojekt passen wieder zusammen.",
       "started": true
+    },
+    {
+      "id": "leitstand",
+      "title": "Leitstand und Skill factory",
+      "benefit": "Du siehst auf einer Seite Fortschritt, Prozess und Kontingent, für jedes große Vorhaben.",
+      "started": true
     }
   ],
   "findings": [
@@ -193,14 +199,6 @@
       "title": "Agent fällt nach einigen hundert Nachrichten dauerhaft aus",
       "owner": "improvement",
       "state": "erledigt"
-    },
-    {
-      "id": "AGENT-2/3",
-      "package": "agent",
-      "severity": "P1",
-      "title": "Pause und Notstopp des Agenten greifen noch nicht in jedem Fall",
-      "owner": "improvement",
-      "state": "in Arbeit"
     },
     {
       "id": "KIT-1/2",
@@ -526,10 +524,18 @@
       "recommendation": "Ja. „Steuern“ gibst nur du, und einschalten kannst nur du den Autopiloten, mit seinen Grenzen. Der Befehl nennt die Folge.",
       "why": "Ein neues Ticket ist zuerst ungeprüft und lässt sich so nicht verschieben. Ohne dein Ja darf ein Agent es nur auf „braucht Info“ oder „für Menschen“ setzen.",
       "blocks": "einen kleinen Teil des Tickets, mit dem Agenten Tickets verschieben"
+    },
+    {
+      "id": "werkzeug-ecs-draft",
+      "short": "Studio-Werkzeug umbenennen",
+      "text": "Zwei Werkzeuge für Agenten heißen gleich, tun aber Verschiedenes: Das eine speichert ins Projekt, das im Design-Studio gibt nur einen Entwurf zurück. Soll das im Studio künftig „ecs_draft“ heißen?",
+      "recommendation": "Ja. Hast du für das alte Werkzeug selbst eine Erlaubnis angelegt, fragt Claude einmal neu.",
+      "why": "Der alte Name steckt schon im Hauptprojekt, und zwei bestehende Tests erwarten danach den neuen Namen. Das trägt der Plan nicht.",
+      "blocks": "eine Behebung am Studio, nicht den ersten Meilenstein"
     }
   ],
   "summary": {
-    "updated": "2026-12-25T14:42:59Z",
+    "updated": "2026-12-25T15:02:07Z",
     "headline": "Der erste von sechs Meilensteinen ist gebaut, aber noch nicht freigegeben.",
     "where": [
       "Beide Pull Requests haben ihren ersten Meilenstein gebaut und liefen auf dem Prüfstand grün; der zweite hat begonnen.",
@@ -538,7 +544,7 @@
     ],
     "stuck": [
       "Pause und Notstopp des mitgelieferten Agenten greifen noch nicht in jedem Fall. In Arbeit.",
-      "Dateien mit sehr vielen Leerzeilen bremsen das Projekt-Kit noch aus. Der größte Teil ist behoben.",
+      "Präparierte Dateien können das Projekt-Kit noch sekundenlang anhalten. In Arbeit.",
       "Beim App-Rahmen warten alle 45 offenen Tickets auf dein Urteil in Ticket 15. Die Prüfung deines Entwurfs ist fertig und braucht vorher drei Antworten von dir."
     ]
   },
@@ -1105,11 +1111,11 @@
     "note": "Verbrauch bisher, sieben Sitzungen, zu Listenpreisen"
   },
   "recent": [
+    "Der Sammel-Branch für den zweiten Meilenstein steht, das Zusammenführen kann beginnen.",
+    "Der erste Meilenstein des App-Rahmens ist freigegeben.",
     "Die neue Whiteboard-Bibliothek aus dem Hauptprojekt ist in den Umbauplan eingeordnet und gegengeprüft.",
     "App-Rahmen: Der erste Meilenstein ist ganz freigegeben, vom Review und von Produkt, UX und Architektur.",
     "App-Rahmen: Dein Entwurf zu den Tickets 12 bis 14 liegt im Fork.",
-    "Neue Idee aufgenommen: Page Widgets, für die Zeit nach dem Umbau.",
-    "App-Rahmen: der Abgleich mit #351 ist geprüft, nichts ging verloren.",
-    "App-Rahmen: erster Meilenstein von Produkt, UX und Architektur freigegeben."
+    "Neue Idee aufgenommen: Page Widgets, für die Zeit nach dem Umbau."
   ]
 }
