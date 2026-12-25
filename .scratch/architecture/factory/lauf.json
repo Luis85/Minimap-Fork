@@ -548,15 +548,23 @@
       "why": "Dein Bauauftrag verlangt die lokalen Prüfungen. Sie sind gerade der Engpass des Reviews.",
       "blocks": "nichts ganz, aber Freigaben dauern länger",
       "answer": "Ja (im Chat, 25.12.). Lokal bleibt, was die CI auslässt, und einmal je Meilenstein die volle Prüfung."
+    },
+    {
+      "id": "profil-sperren",
+      "short": "Minimaps eigene Daten sperren",
+      "text": "Öffnest du einen Ordner, in dem auch Minimaps eigene Daten liegen, etwa deinen Benutzerordner, erreichen Agenten sie über Minimaps Dateibefehle, auch Zugangsdaten im Klartext. Soll Minimap seinen Datenordner dort für alle außer dir sperren?",
+      "recommendation": "Ja, für alle Dateibefehle und Lesewerkzeuge, die Minimap Agenten gibt. Projekte, die absichtlich darin liegen, wie Sandboxes, bleiben offen.",
+      "why": "Bisher schützt der Plan nur deine persönlichen Whiteboards. Ein Agent mit eigenem Terminal liest weiter, was dein Benutzerkonto lesen darf; das kann Minimap nicht verhindern.",
+      "blocks": "nichts im Moment, aber vor den Tickets zu Dateien im Umbau"
     }
   ],
   "summary": {
-    "updated": "2026-12-25T15:03:51Z",
+    "updated": "2026-12-25T15:17:47Z",
     "headline": "Der erste von sechs Meilensteinen ist gebaut, aber noch nicht freigegeben.",
     "where": [
       "Beide Pull Requests haben ihren ersten Meilenstein gebaut und liefen auf dem Prüfstand grün; der zweite hat begonnen.",
       "Im Hauptprojekt ist noch nichts angekommen. Das überträgt am Ende deine lokale Sitzung.",
-      "Dein Claude-Abo: 52 % der Woche verbraucht (14:41 UTC). Beim jetzigen Tempo sind es 70 bis 80 %, wenn es um 18:00 UTC neu beginnt."
+      "Dein Claude-Abo: 56 % der Woche verbraucht (15:14 UTC). Beim jetzigen Tempo sind es 70 bis 80 %, wenn es um 18:00 UTC neu beginnt."
     ],
     "stuck": [
       "Pause und Notstopp des mitgelieferten Agenten greifen noch nicht in jedem Fall. In Arbeit.",
@@ -1127,11 +1135,11 @@
     "note": "Verbrauch bisher, sieben Sitzungen, zu Listenpreisen"
   },
   "recent": [
+    "Der Plan schützt persönliche Whiteboards jetzt auf allen gefundenen Wegen, auch bei Bildschirmfoto, Git und Suche.",
     "Das Review nimmt grüne CI-Läufe jetzt als Beleg und prüft nichts mehr doppelt.",
     "Elf Antworten von dir sind im Plan eingetragen und an die Sitzungen gegeben.",
     "Der Sammel-Branch für den zweiten Meilenstein steht, das Zusammenführen kann beginnen.",
     "Der erste Meilenstein des App-Rahmens ist freigegeben.",
-    "Die neue Whiteboard-Bibliothek aus dem Hauptprojekt ist in den Umbauplan eingeordnet und gegengeprüft.",
-    "App-Rahmen: Der erste Meilenstein ist ganz freigegeben, vom Review und von Produkt, UX und Architektur."
+    "Die neue Whiteboard-Bibliothek aus dem Hauptprojekt ist in den Umbauplan eingeordnet und gegengeprüft."
   ]
 }
