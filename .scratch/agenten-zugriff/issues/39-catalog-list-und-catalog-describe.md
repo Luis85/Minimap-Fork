@@ -30,3 +30,6 @@ Baut auf Pull Request #351 auf (agenten-zugriff/24, 30). Was ein Aufrufer sieht,
   - Prüfung: standard · Die bestehenden Tests des Rahmens `list` laufen unverändert · manual
 
 ## Comments
+
+- 2026-12-25 (Umsetzung): `AGENT_API_VERSION` bleibt `1.7`; die Welle hat sie schon einmal erhöht. Beide Operationen tragen das Merkmal `mcpTool` nicht: Über MCP bringt agenten-zugriff/41 das Durchsuchen des Katalogs. Eine Operation mit `callers: 'human'` steht mit `humanOnly: true` in der Liste.
+- 2026-12-25 (offen, Entscheidung des Nutzers): Ein Aufrufer ganz ohne erteilte Stufe bekommt für `catalog.list` und `catalog.describe` am Tor `access-pending`, und das Tor legt dabei wie bei jeder Operation eine Anfrage an (Stufe `view`). Die Handler selbst legen keine an. Ob das Tor für diese beiden eine Ausnahme bekommt, ist nicht entschieden; E184 („Die Liste legt keine Anfrage an“) gilt damit für diesen Fall nicht als erfüllt.

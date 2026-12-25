@@ -42,7 +42,7 @@ describe('defineOperation (agenten-zugriff/14)', () => {
     defineOperation({ ...peek, id: 'demo.off', access: 'off' })
   })
 
-  it('der Kern hat Anwendungsfall 1, 2, das ECS (studio-ecs/33, 35), die Autopiloten (workflows/78) und core.status (agenten-zugriff/34), die Fassung Hauptnummer.Nebennummer', () => {
+  it('der Kern hat Anwendungsfall 1, 2, das ECS (studio-ecs/33, 35), die Autopiloten (workflows/78), core.status (agenten-zugriff/34) und catalog.* (agenten-zugriff/39), die Fassung Hauptnummer.Nebennummer', () => {
     // Bewusst wörtlich: Eine neue Operation fällt hier auf, auch eine, die einschaltet oder Rechte erweitert.
     expect(KERNEL_OPERATIONS.map(({ id }) => id)).toEqual([
       'view.windows',
@@ -64,7 +64,9 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'autopilots.list',
       'autopilots.propose',
       'autopilots.withdraw',
-      'core.status'
+      'core.status',
+      'catalog.list',
+      'catalog.describe'
     ])
     expect(AGENT_API_VERSION).toMatch(/^\d+\.\d+$/)
   })

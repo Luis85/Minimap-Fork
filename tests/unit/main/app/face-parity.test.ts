@@ -11,7 +11,8 @@ import {
   createAccessRegister,
   createAgentApiGate,
   createClientTokens,
-  createSessionTokens
+  createSessionTokens,
+  type AgentApiGate
 } from '@src/main/agent-api'
 import { createEcsModel } from '@src/main/studio'
 import type { GrantLevel } from '@src/shared/agent-api/access'
@@ -29,7 +30,15 @@ import { memoryFiles } from '@tests/fakes/memory-files'
 import { sid } from '@tests/fakes/session-id'
 import { fakeViewWindows } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
-import { allRefuse, FACES, facesOver, flagsOf, refused, type Input } from '@tests/support/agent-api-faces'
+import {
+  allRefuse,
+  FACES,
+  facesOfOperation,
+  facesOver,
+  flagsOf,
+  refused,
+  type Input
+} from '@tests/support/agent-api-faces'
 
 type Id = OperationIdOf<KernelOperations>
 
@@ -63,7 +72,9 @@ const examples: Record<Id, readonly [Input, ...Input[]]> = {
     { name: 'Prüfen', workflow: 'pruefen', trigger: { event: 'ticket.moved', where: { to: 'done' } }, parallel: 2 }
   ],
   'autopilots.withdraw': [{ proposal: 'vorschlag-1' }],
-  'core.status': [{}]
+  'core.status': [{}],
+  'catalog.list': [{}],
+  'catalog.describe': [{ operation: 'view.show' }, { operation: 'catalog.describe' }]
 }
 const cases = KERNEL_OPERATIONS.flatMap(({ id }) => examples[id].map((input) => [id, input] as const))
 
@@ -90,7 +101,7 @@ async function setup() {
   })
   await clients.load()
   const ecsModel = createEcsModel(memoryFiles({}), jsonStudio(memoryAppData().appData))
-  const gate = createAgentApiGate({
+  const gate: AgentApiGate = createAgentApiGate({
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
       views: windows.views,
@@ -98,6 +109,7 @@ async function setup() {
       ecsModel: () => ecsModel,
       autopilots: oneProposal('vorschlag-1'),
       core: windowlessCore(() => access.current()),
+      catalog: { available: (caller) => gate.available(caller) },
       steering: { steer: async () => 'shown' },
       files: memoryFiles({ 'README.md': 'a', [TICKET]: '# A' }),
       nameOf: () => 'Codex',
@@ -126,7 +138,7 @@ async function setup() {
 describe('Parität über Tor, CLI, HTTP-MCP und stdio-MCP', () => {
   it.each(cases)('%s %j: derselbe Wert für denselben Aufrufer', async (id, input) => {
     const answers = await Promise.all(
-      FACES.map(async (face) => {
+      facesOfOperation(id).map(async (face) => {
         // Je Zugang eine frische App: Auch eine schreibende Operation trifft überall denselben Stand.
         const app = await setup()
         app.openWindow()
@@ -134,7 +146,7 @@ describe('Parität über Tor, CLI, HTTP-MCP und stdio-MCP', () => {
       })
     )
     expect(answers[0]).toMatchObject({ apiVersion: AGENT_API_VERSION, ok: true })
-    for (const [at, face] of FACES.entries()) expect(answers[at], face).toEqual(answers[0])
+    for (const [at, face] of facesOfOperation(id).entries()) expect(answers[at], face).toEqual(answers[0])
   })
 
   it.each(cases)('%s %j: als JSON-Argument dieselbe Antwort wie mit Flags', async (id, input) => {
