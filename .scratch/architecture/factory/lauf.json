@@ -243,6 +243,14 @@
     {
       "id": "main-336",
       "title": "Azure DevOps in den Umbau übernommen"
+    },
+    {
+      "id": "fehler-aus-main",
+      "title": "Fehler aus dem Hauptprojekt als Tickets"
+    },
+    {
+      "id": "entscheidungen-289",
+      "title": "Dienst anhalten und beschädigte Akten im Plan"
     }
   ],
   "findings": [
