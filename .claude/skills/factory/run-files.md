@@ -1,6 +1,6 @@
 # Run files
 
-The state of a run lives in small JSON files, not in messages: **one file, one writer, one branch.** Contents: Art-Director · Department · Who writes what · Questions · Clicks.
+The state of a run lives in small JSON files, not in messages: **one file, one writer, one branch.**
 
 `npm run leitstand -- zeigen` computes the overview from them, `pruefen` names broken fields and contradictions and says what to do. Schema: `scripts/leitstand/schema.ts`; numbers, quota and thresholds: `docs/howto/leitstand.md`.
 
@@ -53,7 +53,7 @@ They name sessions, pages and cost, so they never enter `stand` or a pull reques
 - `main`: `main` of the target repository; in a fork `ziel/main`.
 - `processLimits` changes thresholds of the process block for this run. The block is computed from the commits of all run files, so commit yours at every change.
 - Only a command writes `quota` (`kontingent`) and `pace` (`antworten`; `vorhaben --tempo` when the user says it in the chat).
-- `quotaLimit` (percent of the week, default 85), `costLimit` (US dollars): the agreed limits; the page says when nothing new begins.
+- Agreed limits: `quotaLimit` (percent of the week, else 85), `costLimit` (US dollars).
 - `departments`: when two files state the same field, the later one wins. Order: build, merge, improvement, review, release readiness.
 
 ## Department
@@ -86,16 +86,17 @@ Each writes only its part; the parts of a package are joined by `id`.
 
 | Department | Writes |
 | --- | --- |
-| Art-Director | everything in `lauf.json` but computed fields; `title` and `benefit` of a package |
-| Build | `started`; `tickets` begun, with empty `merges`; without any `schnitt` cannot pass |
+| Art-Director | everything in `lauf.json` but computed fields; of a package `title`, `benefit`, planned `tickets` or `cutNote` |
+| Build | `started`; `tickets` begun, with empty `merges` |
 | Merge | `tickets` with every merge in order; `commit` once every ticket of the package is merged: its last merge, fixes included; `cut` |
 | Review | `review: { verdict, commit }` with `frei` or `hält`; `findings` |
 | Owner of a finding | `findings: [{ id, state, branch }]`, `state` `offen`, `in Arbeit` or `geliefert` |
 | Release readiness | `release: { commit, product, ux, architecture }`, each `frei` or `nicht frei`; `delivered` once the package reached the pull request or the user confirmed the transfer |
 
-- **Commits** are full hashes. Those in `review`, `release` and `delivered` repeat the package's own `commit`, never the head of `stand`.
+- **Commits** are full hashes; those in `review`, `release` and `delivered` repeat the package's own `commit`, never the head of `stand`.
+- **`cutNote`** (`paket --schnitt`), by hand: `ohne Ticket` or `außerhalb` (of this cut). Without it, tickets or commit `schnitt` fails. Check it at every cut; it hides no open P0 or P1.
 - **`cut`:** `{ milestone, commit, state }`, `commit` only after `schnitt` passed; `state` in words for the user.
-- **Findings:** `{ id, package, severity, title, owner, rule, state }`, and `decision` where one was taken for it. `severity` is `P0` to `P3`, `owner` the id of a department, `rule` the broken rule in a few words, so that repeats show. One finding, one `package`, one `id`; hits it several, write it once for each. Only review sets `erledigt`; an owner leaves `title` and `severity` out.
+- **Findings:** `{ id, package, severity, title, owner, rule, state }`, and `decision` where one was taken for it. `severity` is `P0` to `P3`, `owner` a department's id, `rule` the broken rule, short. One finding, one `package`, one `id`; hits it several, write it once for each. Only review sets `erledigt`; an owner leaves `title` and `severity` out.
 - **Stages** follow: `geplant` → `im Bau` → `gebaut` (merged) → `geprüft` („frei“ for this commit, no open P0 or P1) → `freigegeben` (three releases for this commit) → `übertragen`. A later fix makes the old verdict stale by itself.
 
 Other papers: findings and check results in full under `.scratch/<area>/reviews/` on `pr-<n>/reviews` (review); the build report `.scratch/<area>/reviews/baubericht.md` on `stand` (Art-Director creates it, then merge).

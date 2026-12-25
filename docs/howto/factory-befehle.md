@@ -59,13 +59,30 @@ Vorher `git fetch`. Der Commit muss nicht ausgecheckt sein.
 | Prüfung | Besteht, wenn |
 | --- | --- |
 | main enthalten | die Basis zu `main` gehört und im Commit steckt; sonst nennt der Befehl die Merge-Probe. Lief `main` nach dem Schnitt weiter, nimm als `--basis` den Commit von `main`, den der Schnitt aufnahm: Dann hält nur eine Kollision auf |
-| CI-Lauf | der jüngste Lauf der Prüfungen auf genau diesem Commit sein Tor bestanden hat, in einem der GitHub-Remotes. `Entwurf grün` zählt für den Schnitt; der Text nennt, was der Entwurf nicht fuhr, und dass er keinen Merge freigibt. Ein roter voller Lauf auf demselben Commit geht ihm vor; auch ein abgebrochener, dessen Tor schon fertig war; lässt sich ein Lauf davor nicht nachsehen oder läuft er noch, heißt es `nicht geprüft`. Fuhr der Lauf nur die Prüfung der Dokumente, der Schnitt bringt aber Code, heißt er `nicht geprüft` |
+| CI-Lauf | der jüngste Lauf der Prüfungen auf genau diesem Commit sein Tor bestanden hat, in einem der GitHub-Remotes. `Entwurf grün` zählt für den Schnitt; der Text nennt, was der Entwurf nicht fuhr, und dass er keinen Merge freigibt. Ein roter voller Lauf auf demselben Commit geht ihm vor; auch ein abgebrochener, dessen Tor schon fertig war oder dessen Jobs sich nicht lesen lassen; lässt sich ein Lauf davor nicht nachsehen oder läuft er noch, heißt es `nicht geprüft`. Fuhr der Lauf nur die Prüfung der Dokumente, der Schnitt bringt aber Code, heißt er `nicht geprüft` |
 | Regeltests | sie in diesem CI-Lauf liefen, oder hier, wenn genau dieser Commit sauber ausgecheckt ist. Der Entwurf und der Lauf hier fahren nur die vier aus `check:push`; dann nennt der Hinweis „Übrige Regeltests“, dass die anderen fehlen |
 | Keine Laufdatei | im Baum nichts unter `.scratch/*/factory/` liegt. Steht eine nur in der Geschichte, kommt ein Hinweis; das entscheidet der Nutzer |
-| Pakete | jedes Paket, das im Commit steckt, „frei“ ist, mit vollem Hash seines letzten Merges. Nennt die Laufdatei keinen Commit davon im Schnitt, sucht der Befehl die Tickets des Pakets in den Commits seit der Basis und an ihrer Stufe. Beginnt ein Betreff mit einem davon, zählt er es dort auf (`kasse/04 und 05 gemergt`), heißt der gemergte Branch so (`pr-12/kasse-05-bon`) oder ist das Ticket gebaut oder geschlossen, besteht das Paket nicht. Nennt ein Commit mit Code es nur nebenbei, heißt das Paket mit offenem P0 oder P1 `nicht geprüft`, sonst steht es im Hinweis. Ohne Commit und ohne Ticket heißt es `nicht geprüft`; trag seine `tickets` ein. Tragen zwei Tickets dieselbe Nummer, müssen Paket und Betreff den ganzen Namen nennen, sonst heißt es auch `nicht geprüft` |
+| Pakete | jedes Paket, das im Commit steckt, „frei“ ist, mit vollem Hash seines letzten Merges. Nennt die Laufdatei keinen Commit davon im Schnitt, sucht der Befehl die Tickets des Pakets in den Commits seit der Basis und an ihrer Stufe. Beginnt ein Betreff mit einem davon, zählt er es dort auf (`kasse/04 und 05 gemergt`, `kasse/04–06`, `kasse/04/05`), heißt der gemergte Branch so (`pr-12/kasse-05-bon`) oder ist das Ticket gebaut oder geschlossen, besteht das Paket nicht. Nennt ein Commit es nur nebenbei oder ändert er nur Text, heißt das Paket mit offenem P0 oder P1 `nicht geprüft`, sonst steht es im Hinweis. Commits, die nur Markdown unter `.scratch/` ändern, tragen etwas nach und zählen nicht, außer das Ticket bringt selbst nur Text. Ohne Commit und ohne Ticket heißt es `nicht geprüft`; siehe [Pakete ohne Commit](#pakete-ohne-commit). Tragen zwei Tickets dieselbe Nummer, müssen Paket und Betreff den ganzen Namen nennen, sonst heißt es auch `nicht geprüft` |
 | Offene P0 und P1 | keiner davon zu einem Paket im Schnitt offen ist. Pakete, die nicht darin stecken, nennt ein Hinweis mit ihren offenen Befunden: Nachsehen, ob das stimmt. Ist eine Laufdatei nicht ganz zu lesen, heißt „keine“ `nicht geprüft` |
 
 Die letzten beiden brauchen `--laufdateien`. Ohne das Wort heißt das Ergebnis `unvollständig`, nie `bestanden`. Die CI liest der Befehl über `gh api`; ohne Zugriff steht dort `nicht geprüft`.
+
+### Pakete ohne Commit
+
+Trag zu jedem Paket beim Anlegen die geplanten Tickets ein. Hat es keine, sagt ein Eintrag von Hand, warum es fehlen darf:
+
+```sh
+npm run leitstand -- paket bon --schnitt "ohne Ticket"
+npm run leitstand -- paket bon --schnitt außerhalb
+```
+
+`außerhalb` heißt: nicht in diesem Schnitt. Prüfe den Eintrag vor jedem Schnitt neu; der Hinweis „Nicht in diesem Commit“ nennt jedes Paket, das sich darauf stützt. `--schnitt ""` löscht ihn. Er ersetzt nur fehlende Tickets und zählt nicht, wenn
+
+- ein Commit oder ein Ticket des Pakets im Schnitt steckt,
+- ein Betreff im Schnitt einen Branch nennt, der wie das Paket heißt: Dann gehört der Commit an das Paket,
+- ein P0 oder P1 dazu offen ist.
+
+Hängt an einem Paket ohne Commit ein offener P0 oder P1, heißt es außerdem `nicht geprüft`, sobald ein Commit im Schnitt diesen Befund nennt (`K2 in den Umbau gemergt`), nur die Nummer eines seiner Tickets (`12 und 13 gemergt`) oder einen Pull Request ohne jedes Ticket bringt (`Bon drucken (#12)`). Findet Git nichts davon, steht das Paket mit seinen Befunden im Hinweis.
 
 ## Laufdateien
 

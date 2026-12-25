@@ -8,7 +8,7 @@ import { Refusal } from './dateien.ts'
 import { safePath, safeRef } from './git.ts'
 import { parseJson } from './json.ts'
 import { questionId } from './fragen.ts'
-import { FINDING_STATES, PACES, SEVERITIES } from './schema.ts'
+import { CUT_NOTES, FINDING_STATES, PACES, SEVERITIES } from './schema.ts'
 
 type Raw = Record<string, unknown>
 export interface Field {
@@ -491,6 +491,7 @@ export const CHANGES: Readonly<Record<string, Change>> = {
     begonnen: { key: 'started', label: 'begonnen', type: 'flag' },
     commit: { key: 'commit', label: 'Commit' },
     tickets: { key: 'tickets', label: 'Tickets', type: 'list', example: 'kasse/04,kasse/05' },
+    schnitt: { key: 'cutNote', label: 'Eintrag für den Schnitt', oneOf: CUT_NOTES },
     pruefung: { key: 'review', label: 'Prüfung', type: 'json', example: '{"verdict":"frei","commit":"…"}' },
     freigabe: {
       key: 'release',

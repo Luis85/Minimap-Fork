@@ -1,6 +1,7 @@
 // Welche Tickets ein Commit nennt, und welche davon er bringt.
 import { expect, it } from 'vitest'
-import { namedTickets } from '@scripts/factory/tickets-im-betreff.ts'
+import { idsIn, sameId } from '@scripts/factory/kennungen-im-text.ts'
+import { ANY_AREA, namedTickets } from '@scripts/factory/tickets-im-betreff.ts'
 
 /** Was der Betreff bringt, und was er nur nennt; Lesarten ohne den Bereich `kasse` oder `bon-druck` passen auf kein Paket. */
 const read = (subject: string, body?: string) => {
@@ -26,7 +27,20 @@ it.each<[string, string[], string[]]>([
   ["Merge branch 'pr-12/kasse-05-bon' into pr-12/bon-druck-06", ['kasse/05 05-bon'], ['bon-druck/06']],
   ["Merge branches 'pr-12/kasse-05' and 'pr-12/bon-druck-06'", ['kasse/05', 'bon-druck/06'], []],
   ['Merge pull request #7 from wer/kasse/05-bon', ['kasse/05 05-bon'], []],
-  ['Kasse 2 mit 05 Bons', [], []]
+  ['Kasse 2 mit 05 Bons', [], []],
+  ['kasse/04–06 gemergt', ['kasse/04', 'kasse/05', 'kasse/06'], []],
+  ['kasse/04-06 gemergt', ['kasse/04', 'kasse/05', 'kasse/06'], []],
+  ['kasse/04 - 06 gemergt', ['kasse/04', 'kasse/05', 'kasse/06'], []],
+  ['kasse/04 bis kasse/06 gemergt', ['kasse/04', 'kasse/05', 'kasse/06'], []],
+  ['kasse/02, 04–06 gemergt', ['kasse/02', 'kasse/04', 'kasse/05', 'kasse/06'], []],
+  ['kasse/04/05 gemergt', ['kasse/04', 'kasse/05'], []],
+  ['kasse/04 / 05 gemergt', ['kasse/04', 'kasse/05'], []],
+  ['kasse/04; 05', ['kasse/04', 'kasse/05'], []],
+  ['kasse/04-bon Und 05-rabatt gemergt', ['kasse/04 04-bon', 'kasse/05 05-rabatt'], []],
+  ['kasse/05 – 07 Tests dazu', ['kasse/05'], ['kasse/06', 'kasse/07']],
+  ['kasse\u201105 gemergt', ['kasse/05'], []],
+  ["Merge branch 'pr-12/kasse-04-06'", ['kasse/04 04-06'], ['kasse/04', 'kasse/05', 'kasse/06']],
+  ['.scratch/kasse/issues/05-bon.md nachgezogen', ['kasse/05 05-bon'], []]
 ])('liest „%s“', (subject, brings, names) => {
   expect(read(subject)).toEqual({ brings, names })
 })
@@ -34,3 +48,37 @@ it.each<[string, string[], string[]]>([
 it('nennt, was nur im Text steht', () => {
   expect(read('Bon', 'kasse/05 und 06.')).toEqual({ brings: [], names: ['kasse/05', 'kasse/06'] })
 })
+
+it.each<[string, string[]]>([
+  ['12, 13 und 14 gemergt', ['12', '13', '14']],
+  ['Bon, Ticket 05 fertig', ['05']],
+  ['Tickets 05 bis 07 fertig', ['05', '06', '07']],
+  ['12 Tests dazu', []],
+  ['3 Befunde behoben, 2 offen', []]
+])('liest Nummern ohne Bereich, aber keine Mengen: „%s“', (subject, numbers) => {
+  expect(namedTickets(subject).map(({ id }) => id)).toEqual(numbers.map((one) => `${ANY_AREA}/${one}`))
+})
+
+it.each<[string, string[], string[]]>([
+  ['K2 in den Umbau gemergt', ['K2'], ['K1', 'K3']],
+  ['AGENT-3, 16 bis 19, N1 und QUALITAET-2 (Agent) gemergt', ['AGENT-17', 'AGENT-N1', 'QUALITAET-2'], ['AGENT-4']],
+  ['ECS-N3 bis N6 gemergt', ['ECS-N05'], ['ECS-5', 'ECS-N7']],
+  ['m2-10: behoben', ['M2-10'], ['M2-1']],
+  ["Merge branch 'pr-12/drucker'", ['drucker'], ['pr-12']],
+  ['Der drucker druckt 5 Bons', [], ['drucker', 'K5']]
+])('findet Kennungen von Befunden und Paketen: „%s“', (text, inside, outside) => {
+  const ids = idsIn(text)
+  expect(inside.filter((id) => !ids.includes(sameId(id)))).toEqual([])
+  expect(outside.filter((id) => ids.includes(sameId(id)))).toEqual([])
+})
+
+it('liest auch ein endloses Wort in einem fremden Commit, ohne dass Zeit oder Speicher davonlaufen', () => {
+  for (const part of ['-1', '.', '-', '1/', 'a/1/']) {
+    const long = `kasse/05${part.repeat(400_000 / part.length)} und kasse/06`
+    const all = namedTickets(long)
+    expect(all.some(({ id }) => id === 'kasse/06')).toBe(true)
+    // Quadratisch gelesen wären es allein bei „-1“ zweihunderttausend Lesarten mit je bis zu 400 KB.
+    if (part === '-1') expect(all.length).toBeLessThan(500)
+    expect(idsIn(long)).toContain('06')
+  }
+}, 20_000)

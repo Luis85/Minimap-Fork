@@ -157,13 +157,29 @@ describe.skipIf(process.platform === 'win32')('npm run factory -- schnitt', { ti
       text: 'Lauf 7 in acme/kasse: seine Jobs lassen sich nicht lesen'
     })
     expect(behind({ status: 'in_progress', conclusion: null }, [job('Umfang')])?.state).toBe('nicht geprüft')
-    expect(behind({ conclusion: 'cancelled' })?.state).toBe('bestanden')
+    // Abgebrochen und unlesbar: Sein Tor könnte rot gewesen sein.
+    expect(behind({ conclusion: 'cancelled' })).toMatchObject({
+      state: 'nicht geprüft',
+      text: 'Lauf 7 in acme/kasse: seine Jobs lassen sich nicht lesen'
+    })
     const macos = job('Plattform (macos)', 'cancelled')
     expect(behind({ conclusion: 'cancelled' }, [job('CI grün', 'failure'), macos])).toMatchObject({
       state: 'nicht bestanden',
       text: 'Lauf 7 in acme/kasse: „CI grün“ endete mit failure'
     })
     expect(behind({ conclusion: 'cancelled' }, [macos])?.state).toBe('bestanden')
+  })
+
+  it('hält einen Lauf für ungelesen, wenn GitHub nicht alle seine Jobs nennt', () => {
+    const { at, commit } = cutWith(GREEN)
+    at.gh({
+      [`${REPOSITORY}/actions/runs?head_sha=${commit}`]: { workflow_runs: [run(commit)] },
+      [`${REPOSITORY}/actions/runs/7/jobs`]: { total_count: 101, jobs: [job('CI grün')] }
+    })
+    expect(look(at, commit).of('CI-Lauf')[0]).toMatchObject({
+      state: 'nicht geprüft',
+      text: expect.stringContaining('nicht alle seine Jobs')
+    })
   })
 
   it('nennt rote und laufende Jobs, die das Tor nicht zählt', () => {
@@ -182,7 +198,13 @@ describe.skipIf(process.platform === 'win32')('npm run factory -- schnitt', { ti
       text: expect.stringContaining('prüfte nur Dokumente')
     })
     const text = cutWith(ci, { 'docs/kasse.md': '# Kasse\n' })
-    expect(look(text.at, text.commit).of('CI-Lauf')[0]?.state).toBe('bestanden')
+    const read = look(text.at, text.commit)
+    expect(read.of('CI-Lauf')[0]?.state).toBe('bestanden')
+    // Auch „CI grün“ fuhr hier nicht alle: Der Hinweis nennt, welche fehlen.
+    expect(read.of('Regeltests')[0]?.text).toMatch(/: nur die, die Dokumente lesen$/)
+    expect(read.of('Übrige Regeltests')).toMatchObject([
+      { state: 'Hinweis', text: expect.stringContaining('die keine Dokumente lesen') }
+    ])
   })
 
   it('nimmt als Basis nur einen Stand von main', () => {

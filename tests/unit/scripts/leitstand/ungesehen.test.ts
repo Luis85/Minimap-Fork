@@ -1,5 +1,7 @@
 // Was der Leitstand nicht sehen kann, nennt er nicht grün: unlesbare Befunde, fehlende Dateien, Uhrzeiten aus der Zukunft, dazu
 // ein Kontingent, das niemand mehr misst, und die vereinbarten Grenzen.
+import { writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { readDepartment } from '@scripts/leitstand/dateien.ts'
 import type { Process } from '@scripts/leitstand/prozess.ts'
@@ -154,12 +156,18 @@ describe('Kontingent und vereinbarte Grenzen', () => {
   })
   const quota = (points: object[], more: object = {}, now = NOW) =>
     overview(runOf({ title: 'Kasse', summary, quota: { version: 1, measurements: points }, ...more }), [], { now })
+  /** Ein Ereignis, wie `list_events` es liefert, mit so viel Prozent der Woche. */
+  const week = (used: number) => ({
+    type: 'rate_limit_event',
+    created_at: '2026-01-05T11:00:00Z',
+    rate_limit_info: { unifiedWindows: { seven_day: { utilization: used / 100, resetsAt: Date.parse(RESETS) / 1000 } } }
+  })
   const plain = (texts: readonly string[]) => texts.map((one) => one.replaceAll('\u00A0', ' '))
 
   it.each([['10:01'], ['09:59']])(
     'bleibt leer, bis es sich zurücksetzt, auch mit der letzten Messung um %s',
     (time) => {
-      const state = quota([point(time, 100)])
+      const state = quota([point(time, 100)], { quotaLimit: 85 })
       expect(state.summary.status).toBe('Hakt')
       expect(plain(state.summary.stuck)[0]).toBe(
         'Dein Kontingent „Claude, 7 Tage“ ist leer, zurückgesetzt wird es erst am 8.1. um 12:00 UTC. Die vereinbarte Grenze von 85 % der Woche ist erreicht: Es beginnt nichts Neues, Begonnenes wird fertig.'
@@ -187,7 +195,7 @@ describe('Kontingent und vereinbarte Grenzen', () => {
   it.each([[NOW], [Date.parse('2026-01-06T12:00:00Z')]])(
     'sagt ab der Grenze überall, dass nichts Neues beginnt, auch bei alter Messung (%i)',
     (now) => {
-      const state = quota([point('12:00', 92)], {}, now)
+      const state = quota([point('12:00', 92)], { quotaLimit: 85 }, now)
       expect(state.summary.status).toBe('Hakt')
       for (const shown of everywhere(state))
         expect(shown.replaceAll('\u00A0', ' ')).toContain(
@@ -195,6 +203,20 @@ describe('Kontingent und vereinbarte Grenzen', () => {
         )
     }
   )
+
+  it('nennt die Vorgabe nicht vereinbart, wenn niemand eine Grenze eingetragen hat', () => {
+    const reached =
+      'Die übliche Grenze von 85 % der Woche (Vorgabe, nicht vereinbart) ist erreicht: Es beginnt nichts Neues, Begonnenes wird fertig.'
+    const ahead = 'Die übliche Grenze von 85 % der Woche (Vorgabe, nicht vereinbart) ist voraussichtlich vor'
+    for (const [points, said] of [
+      [[point('12:00', 92)], reached],
+      [[point('07:00', 10), point('12:00', 16)], ahead]
+    ] as const)
+      for (const shown of plain(everywhere(quota([...points])))) {
+        expect(shown).toContain(said)
+        expect(shown).not.toContain('vereinbarte Grenze')
+      }
+  })
 
   it('nimmt die Grenze aus lauf.json und nur für die Woche', () => {
     expect(quota([point('12:00', 84)]).summary.stuck).toEqual([])
@@ -213,7 +235,7 @@ describe('Kontingent und vereinbarte Grenzen', () => {
       'kann schon vor dem Zurücksetzen erreicht sein, frühestens am 8.1. um 10:30 UTC'
     ]
   ])('warnt, wenn die Prognose sie vor dem Zurücksetzen erreicht: %s', (_, first, last, sentence) => {
-    const state = quota([point('07:00', first), point('12:00', last)], {})
+    const state = quota([point('07:00', first), point('12:00', last)], { quotaLimit: 85 })
     const text = `Kontingent „Claude, 7 Tage“: Die vereinbarte Grenze von 85 % der Woche ${sentence}. Ab dann beginnt nichts Neues.`
     expect(plain(state.warningsPrinted)).toContain(text)
     for (const shown of everywhere(state)) expect(shown.replaceAll('\u00A0', ' ')).toContain(text)
@@ -224,7 +246,7 @@ describe('Kontingent und vereinbarte Grenzen', () => {
     ['12:02', ', die letzte Messung ist von 10:01 UTC']
   ])('warnt weiter, wenn niemand mehr misst, und nennt dann die Messung: %s', (time, measured) => {
     const points = [point('12:00', 10, { at: '2026-01-02T12:00:00Z' }), point('10:01', 51)]
-    const state = quota(points, {}, Date.parse(`2026-01-05T${time}:00Z`))
+    const state = quota(points, { quotaLimit: 85 }, Date.parse(`2026-01-05T${time}:00Z`))
     const text = `Kontingent „Claude, 7 Tage“: Die vereinbarte Grenze von 85 % der Woche ist voraussichtlich vor dem Zurücksetzen erreicht, frühestens am 7.1. um 17:51 UTC${measured}. Ab dann beginnt nichts Neues.`
     expect(plain(state.warningsPrinted)).toEqual([text])
     for (const shown of everywhere(state)) expect(shown.replaceAll('\u00A0', ' ')).toContain(text)
@@ -277,11 +299,21 @@ describe('Kontingent und vereinbarte Grenzen', () => {
   })
 
   it('setzt beide Grenzen mit „vorhaben“, weist Unsinn ab und sagt sie beim Eintragen', async () => {
-    const { call, read } = workshop({ title: 'K', summary })
+    const { call, read, root } = workshop({ title: 'K', summary })
     expect((await call(['vorhaben', '--wochengrenze', '70', '--kostengrenze', '400'])).exitCode).toBe(0)
     expect(read()).toMatchObject({ quotaLimit: 70, costLimit: 400 })
     expect((await call(['vorhaben', '--wochengrenze', '101'])).err).toContain('Prozent von 1 bis 100')
     expect((await call(['vorhaben', '--kostengrenze', '0'])).err).toContain('Zahl über 0')
     expect(read()).toMatchObject({ quotaLimit: 70, costLimit: 400 })
+    await writeFile(join(root, 'e.json'), JSON.stringify(week(75)))
+    const agreed = 'Die vereinbarte Grenze von 70 % der Woche ist erreicht: Es beginnt nichts Neues'
+    expect(plain([(await call(['kontingent', 'e.json'])).out])[0]).toContain(agreed)
+  })
+
+  it('nennt beim Eintragen ohne gesetzte Grenze die Vorgabe', async () => {
+    const { call, root } = workshop({ title: 'K', summary })
+    await writeFile(join(root, 'e.json'), JSON.stringify(week(90)))
+    const usual = 'Die übliche Grenze von 85 % der Woche (Vorgabe, nicht vereinbart) ist erreicht'
+    expect(plain([(await call(['kontingent', 'e.json'])).out])[0]).toContain(usual)
   })
 })

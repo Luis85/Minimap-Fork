@@ -142,4 +142,90 @@ describe.skipIf(process.platform === 'win32')('Pakete ohne eingetragenen Commit'
     const { exit, result, of } = look(at, commit, ['--laufdateien'])
     expect([exit, result, of('Paket drucker')[0]?.state]).toEqual([1, 'unvollständig', 'nicht geprüft'])
   })
+
+  const HELD = { id: 'drucker', started: true, tickets: ['kasse/05'] }
+  const CODE = { 'src/fuenf.ts': 'export {}\n' }
+  /** Der Schnitt nach einem Commit mit diesem Betreff; an `pack` hängt der P0 „K2“, außer `more` sagt es anders. */
+  const after = (message: string, files: Record<string, string>, pack: object, more: object = {}) => {
+    const { at } = cutWith(GREEN)
+    const commit = at.commit(files, message)
+    greenOn(at, commit)
+    lead(at, { ...withFree(commit, { id: 'drucker', ...pack }), ...more })
+    const cut = look(at, commit, ['--laufdateien'])
+    return { ...cut, pack: cut.of('Paket drucker')[0], beyond: cut.of('Nicht in diesem Commit')[0]?.text }
+  }
+
+  it.each(['kasse/04–06 gemergt', 'kasse/04 bis kasse/06 gemergt', 'kasse/04/05 gemergt', 'Kasse/05', 'kasse/04; 05'])(
+    'liest übliche Schreibweisen: %s',
+    (message) => {
+      expect(after(message, CODE, HELD)).toMatchObject({
+        result: 'nicht bestanden',
+        pack: { state: 'nicht bestanden' }
+      })
+    }
+  )
+
+  it.each([
+    ['04, 05 und 06 gemergt', /nennen kasse\/05;/],
+    ['K1 bis 3 in den Umbau gemergt', /nennen K2;/],
+    ["Merge branch 'pr-12/drucker'", /nennt drucker;/],
+    ['Bon drucken (#12)', /bringt einen Pull Request, der kein Ticket nennt/],
+    ['Merge pull request #12 from wer/bon-2', /bringt einen Pull Request, der kein Ticket nennt/]
+  ])('sagt „nicht geprüft“ zu einem offenen P0, wenn offen bleibt, ob das Paket darin ist: %s', (message, text) => {
+    const { exit, pack } = after(message, CODE, HELD)
+    expect([exit, pack]).toEqual([
+      1,
+      expect.objectContaining({ state: 'nicht geprüft', text: expect.stringMatching(text) })
+    ])
+    expect(after(message, CODE, HELD, { findings: [] }).result).toBe('bestanden')
+  })
+
+  it('hält ein Paket mit offenem P0 nicht auf, wenn der Pull Request ein anderes Ticket nennt', () => {
+    expect(after('Bon drucken, kasse/04 (#12)', CODE, HELD).result).toBe('bestanden')
+  })
+
+  it.each([
+    ['kasse/05 gemergt', 'docs/a.md'],
+    ['kasse/05: Skill', '.claude/skills/factory/SKILL.md']
+  ])('übergeht einen Merge nicht, der nur Text außerhalb von .scratch/ ändert: %s, %s', (message, file) => {
+    expect(after(message, { [file]: '# Text\n' }, HELD)).toMatchObject({
+      result: 'nicht bestanden',
+      pack: { state: 'nicht geprüft', text: expect.stringContaining('nennen kasse/05') }
+    })
+    expect(after(message, { [file]: '# Text\n' }, HELD, { findings: [] }).beyond).toContain('nennen kasse/05')
+    expect(after(message, { '.scratch/kasse/plan.md': '# Plan\n' }, HELD).result).toBe('bestanden')
+  })
+
+  describe('mit einem Eintrag von Hand', () => {
+    it.each(['ohne Ticket', 'außerhalb'])('glaubt „%s“ und nennt es im Hinweis', (cutNote) => {
+      const { exit, beyond } = after('Bon', CODE, { cutNote }, { findings: [] })
+      expect([exit, beyond]).toEqual([0, `drucker (laut Eintrag ${cutNote})`])
+    })
+
+    it('verdeckt damit keinen offenen P0', () => {
+      const { exit, pack, of } = after('Bon', CODE, { cutNote: 'außerhalb' })
+      expect([exit, pack]).toEqual([
+        1,
+        expect.objectContaining({ state: 'nicht geprüft', text: expect.stringContaining('zählt nicht') })
+      ])
+      expect(of('Offene P0 und P1')[0]).toMatchObject({ state: 'nicht bestanden', text: 'P0 K2 Bon weg' })
+    })
+
+    it('zählt nicht, wenn Git das Ticket oder den Branch des Pakets im Schnitt findet', () => {
+      const cutNote = 'außerhalb'
+      expect(after('kasse/05 gemergt', CODE, { ...HELD, cutNote }, { findings: [] }).pack?.state).toBe(
+        'nicht bestanden'
+      )
+      const branch = after("Merge branch 'pr-12/drucker'", CODE, { cutNote }, { findings: [] })
+      expect(branch.pack?.state).toBe('nicht geprüft')
+    })
+
+    it('zählt nicht, wenn ein Commit des Pakets im Schnitt steckt', () => {
+      const { at, commit } = cutWith(GREEN)
+      lead(at, withFree(commit, { id: 'drucker', commit, cutNote: 'außerhalb' }))
+      const { of } = look(at, commit, ['--laufdateien'])
+      expect(of('Paket drucker')[0]).toMatchObject({ state: 'nicht bestanden', text: 'ohne Urteil des Reviews' })
+      expect(of('Offene P0 und P1')[0]?.state).toBe('nicht bestanden')
+    })
+  })
 })

@@ -60,6 +60,9 @@ const question = object({
 
 const ticket = v.union([name, object({ id: name, merges: list(text) })], 'Ticket als „bereich/07“ oder Objekt mit id')
 
+/** Warum an einem Paket weder Commit noch Ticket steht; von Hand gesetzt, gelesen von `npm run factory -- schnitt`. */
+export const CUT_NOTES = ['ohne Ticket', 'außerhalb'] as const
+
 const pack = object({
   id: name,
   title: v.nullish(text),
@@ -67,6 +70,7 @@ const pack = object({
   started: v.nullish(v.boolean('true oder false')),
   commit: v.nullish(commit),
   tickets: v.nullish(v.array(ticket, 'Liste')),
+  cutNote: v.nullish(v.picklist(CUT_NOTES, CUT_NOTES.map((one) => `„${one}“`).join(' oder '))),
   review: v.nullish(object({ verdict: v.nullish(v.picklist(['frei', 'hält'], '„frei“ oder „hält“')), commit })),
   release: v.nullish(object({ commit, product: released, ux: released, architecture: released })),
   delivered: v.nullish(commit)

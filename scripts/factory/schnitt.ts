@@ -8,7 +8,8 @@ import { judge, runStep } from './ausfuehren.ts'
 import { ciOf, type CiFinding, type Finding, type Gh, repositoriesOf } from './ci.ts'
 import { type Git, GitProblem, short } from './git.ts'
 import { holdingIn, readState, RUN_FILE, type RunState } from './laufdateien.ts'
-import { ticketsIn, type Trace } from './tickets-im-schnitt.ts'
+import { failed, packCheck, passed, unknown } from './paket-im-schnitt.ts'
+import { evidenceIn } from './tickets-im-schnitt.ts'
 
 interface CutCheck {
   name: string
@@ -39,9 +40,6 @@ interface CutRequest {
 }
 
 const check = (name: string, { state, text }: Pick<CutCheck, 'state' | 'text'>): CutCheck => ({ name, state, text })
-const passed = (text: string): Finding => ({ state: 'bestanden', text })
-const failed = (text: string): Finding => ({ state: 'nicht bestanden', text })
-const unknown = (text: string): Finding => ({ state: 'nicht geprüft', text })
 
 /** Die Merge-Probe ohne Arbeitsbaum: die Dateien mit Konflikt, leer ohne einen. */
 function conflicts(git: Git, commit: string, main: string): string[] {
@@ -167,80 +165,6 @@ function otherRuleTests(ci: CiFinding, ran: Finding): CutCheck[] {
   ]
 }
 
-type Pack = RunState['state']['packages'][number]
-const FULL = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/
-
-/** Jeder Commit, den die Laufdateien zu einem Paket nennen. */
-const commitsOf = ({ commit, review, release, delivered, tickets }: Pack): string[] => [
-  ...[commit, review?.commit, release?.commit, delivered].flatMap((one) => one ?? []),
-  ...(tickets ?? []).flatMap((one) => (typeof one === 'string' ? [] : one.merges))
-]
-
-/**
- * Welche Commits eines Pakets im Schnitt stecken; `undefined`, wenn Git einen davon nicht kennt. Auch Urteil und Freigabe nennen einen:
- * Ist nur der geprüfte Stand darin und der letzte Merge nicht, steckt das Paket in altem Stand im Schnitt.
- */
-function mergesIn(git: Git, commit: string, pack: Pack): { all: boolean; some: boolean } | undefined {
-  const known = commitsOf(pack).map((one) => git.commit(one))
-  if (known.includes(undefined)) return undefined
-  const inside = known.map((one) => one !== undefined && git.contains(commit, one))
-  return { all: !!pack.commit && inside.every(Boolean), some: inside.some(Boolean) }
-}
-
-/** Ob das Urteil des Reviews genau den letzten Merge des Pakets meint. */
-function reviewOf(git: Git, { review, commit }: Pack): Finding {
-  if (!review?.verdict) return failed('ohne Urteil des Reviews')
-  if (review.verdict !== 'frei') return failed('das Review hält es')
-  if (!FULL.test(review.commit)) return failed(`„frei“ ohne vollen Hash (${review.commit})`)
-  const last = git.commit(commit ?? '') ?? ''
-  if (review.commit === last) return passed(`frei für ${short(last)}`)
-  return failed(`„frei“ gilt ${short(review.commit)}, der letzte Merge ist ${short(last)}`)
-}
-
-/** Ob ein Paket im Schnitt steckt, soweit es sich belegen lässt, und was dann dafür oder dagegen spricht. */
-interface Placed extends Finding {
-  place: 'im Schnitt' | 'nicht im Schnitt' | 'unbekannt'
-}
-const unplaced = (text: string): Placed => ({ place: 'unbekannt', ...unknown(text) })
-
-/** Warum sich nicht glauben lässt, dass das Paket außerhalb des Schnitts liegt; ohne Zweifel `undefined`. */
-function doubtOf({ commit, tickets }: Pack, having: (which: Trace) => string, isHeld: boolean): string | undefined {
-  const [unclear, beside, strange] = [having('unklar'), having('genannt'), having('kein Ticket')]
-  if (unclear)
-    return `ob ${unclear} im Schnitt steckt, ist nicht zu sehen: Mehrere Tickets kommen für die Nummer infrage`
-  if (beside && isHeld) return `Commits im Schnitt nennen ${beside}; ob es damit gebaut ist, ist nicht zu sehen`
-  if (commit) return undefined
-  if (!tickets?.length) return 'ohne Commit und ohne Ticket; ob es im Schnitt steckt, ist nicht zu sehen'
-  return strange ? `kein Name eines Tickets: ${strange}` : undefined
-}
-
-/**
- * Die Laufdatei nennt keinen Commit des Pakets, der im Schnitt steckt. Das glaubt der Befehl nur, wenn auch Git nichts findet.
- * Wird ein Ticket nur nebenbei genannt, genügt ein Hinweis, außer an dem Paket hängt ein offener P0 oder P1 (`isHeld`).
- */
-function byTickets(pack: Pack, traceOf: (name: string) => Trace, isHeld: boolean): Placed {
-  const names = (pack.tickets ?? []).map((one) => (typeof one === 'string' ? one : one.id))
-  const traces = names.map((name) => ({ name, trace: traceOf(name) }))
-  const having = (which: Trace): string =>
-    traces.flatMap(({ name, trace }) => (trace === which ? [name] : [])).join(', ')
-  const inside = having('gebaut')
-  if (inside) {
-    const why = pack.commit ? 'sein Commit in der Laufdatei nicht' : 'die Laufdatei nennt keinen Commit des Pakets'
-    return { place: 'im Schnitt', ...failed(`${inside} steckt im Schnitt, ${why}`) }
-  }
-  const doubt = doubtOf(pack, having, isHeld)
-  if (doubt) return unplaced(doubt)
-  const beside = having('genannt')
-  return { place: 'nicht im Schnitt', ...passed(beside && `Commits im Schnitt nennen ${beside}`) }
-}
-
-function packCheck(git: Git, commit: string, pack: Pack, trace: () => Placed): Placed {
-  const merged = mergesIn(git, commit, pack)
-  if (!merged) return unplaced('Git kennt einen seiner Commits nicht. Erst git fetch')
-  if (!merged.some) return trace()
-  return { place: 'im Schnitt', ...(merged.all ? reviewOf(git, pack) : failed('steckt nur zum Teil im Schnitt')) }
-}
-
 function openVerdict(open: readonly string[], hasPackages: boolean, unread: boolean): Finding {
   if (open.length) return failed(open.join('; '))
   if (!hasPackages) return unknown('ohne Paket im Schnitt nicht zuzuordnen')
@@ -252,11 +176,11 @@ function openVerdict(open: readonly string[], hasPackages: boolean, unread: bool
 
 function judged({ root, git }: CutRequest, commit: string, base: string, run: RunState): CutCheck[] {
   const { packages, departments } = run.state
-  const traceOf = ticketsIn(root, git, base, commit)
+  const evidence = evidenceIn(root, git, base, commit)
   const holding = holdingIn(run)
   const packs = packages.map((pack) => {
-    const isHeld = holding.some((one) => one.package === pack.id)
-    return { id: pack.id, verdict: packCheck(git, commit, pack, () => byTickets(pack, traceOf, isHeld)) }
+    const held = holding.filter((one) => one.package === pack.id).map(({ id }) => id)
+    return { id: pack.id, verdict: packCheck(git, commit, pack, evidence, held) }
   })
   const beyond = packs.filter(({ verdict }) => verdict.place === 'nicht im Schnitt')
   const outside = new Set(beyond.map(({ id }) => id))

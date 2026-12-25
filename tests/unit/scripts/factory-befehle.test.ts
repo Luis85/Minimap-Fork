@@ -1,5 +1,5 @@
-// `npm run factory` ohne Prozess: die Hilfe und die CI mit eingesetztem `gh`, damit der Weg auch unter Windows geprüft ist. Den
-// Einstieg selbst fahren factory-liefern.test.ts und factory-schnitt.platform.test.ts.
+// `npm run factory` ohne Prozess: die Hilfe und die CI mit eingesetztem `gh`, damit der Weg auch unter Windows geprüft ist; dazu
+// ein fremder Name im Push-Befehl. Den Einstieg selbst fahren factory-liefern.test.ts und factory-schnitt.platform.test.ts.
 import { expect, it } from 'vitest'
 import { factory } from '@scripts/factory/befehle.ts'
 import { shop } from './factory.testutil.ts'
@@ -36,3 +36,13 @@ it('fragt die CI nur lesend und in jedem GitHub-Repository der Remotes; antworte
     ])
   )
 })
+
+it('setzt im Push-Befehl auch ein Remote mit Leerzeichen und Semikolon in Anführungszeichen', () => {
+  const at = shop()
+  at.git('switch', '-q', '-c', 'pr-12/kasse-04')
+  const commit = at.commit({ 'docs/kasse.md': '# Kasse\n' })
+  at.git('config', 'remote.pushDefault', 'fork; touch schaden')
+  const { json } = at.factory(['liefern', 'pr-12/kasse-04', '--basis', 'main', '--json'])
+  expect(json().push).toBe(`git push 'fork; touch schaden' ${commit}:refs/heads/pr-12/kasse-04`)
+  expect(at.has('schaden')).toBe(false)
+}, 60_000)

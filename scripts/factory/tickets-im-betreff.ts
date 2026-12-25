@@ -4,6 +4,10 @@
  */
 import { splitBlockerId } from '../../src/shared/workflow/markdown.ts'
 import { nameOf } from '../leitstand/zaehlen.ts'
+import { JOINING, nameIn, RANGE, through, wordsOf } from './aufzaehlung.ts'
+
+/** Der Bereich einer Nummer, zu der keiner dasteht: `12 und 13 gemergt`, `Ticket 05`. */
+export const ANY_AREA = '_'
 
 export interface Named {
   /** `kasse/05` */
@@ -16,83 +20,145 @@ export interface Named {
   isBranch: boolean
 }
 
-function named(area: string, rest: string, isBranch: boolean): Omit<Named, 'brings'>[] {
+/** Eine Lesart; `isUnsure`: so zu lesen, aber nicht sicher genug, dass der Commit das Ticket bringt. */
+type Reading = Omit<Named, 'brings'> & { isUnsure?: boolean }
+
+function named(area: string, rest: string, isBranch: boolean): Reading[] {
   const { id, file } = nameOf(`${area}/${rest}`) ?? {}
   return id ? [{ id, ...(file && { title: file.replace(/\.md$/u, '') }), isBranch }] : []
 }
 
-/** Alle Lesarten eines Worts: `kasse/05-bon`, `pr-12/kasse-05-bon`. Von `kasse-05-2` stimmt nur eine, die andere passt auf nichts. */
-function inWord(word: string): Omit<Named, 'brings'>[] {
-  const parts = word.replace(/[.-]+$/u, '').split('/')
-  return parts.flatMap((part, at) => [
-    ...(/^#?\d/u.test(part) && at ? named(parts[at - 1] ?? '', part.replace('#', ''), false) : []),
-    ...[...part.matchAll(/-(?=\d+(?:-|$))/gu)].flatMap(({ index }) =>
-      named(part.slice(0, index), part.slice(index + 1), true)
-    )
-  ])
+/** Die Nummern in `04-06`; leer, wenn dort etwas anderes steht. */
+function spanIn(text: string): number[] {
+  const [, from, to] = /^#?(\d{1,4})-(\d{1,4})$/u.exec(text) ?? []
+  return to ? through(Number(from), Number(to)) : []
 }
 
-const JOINING = /^(?:,|\+|&|und|sowie|and|bis)$/u
-/** Was nach einer bloßen Zahl stehen darf, damit sie ein Ticket ist und keine Menge: `05 und 06 gemergt`, nicht `05, 12 Tests`. */
-const AFTER = /^(?:[,+&:(]|und|sowie|and|bis|in|into|nach|gemergt|gebaut|merged)$/u
-/** Weiter reicht kein `05 bis 09`; mehr wäre ein Versehen. */
-const LONGEST = 100
+/** `05`, `05-bon` oder `04-06` in einem bekannten Bereich. */
+function numbered(area: string, part: string): Reading[] {
+  const span = spanIn(part)
+  return span.length ? span.flatMap((one) => named(area, `${one}`, false)) : named(area, part.replace('#', ''), false)
+}
 
-/** Die Nummern bis `to`; ohne `from` nur sie selbst. */
-const upTo = (to: number, from = to - 1): number[] =>
-  to > from && to - from <= LONGEST ? Array.from({ length: to - from }, (_, step) => from + 1 + step) : [to]
+/** `kasse-05-bon`. Von `kasse-05-2` stimmt nur eine Lesart, die andere passt auf nichts; `kasse-04-06` kann auch alle drei meinen. */
+const inBranch = (part: string): Reading[] =>
+  [...part.matchAll(/-(?=\d+(?:-|$))/gu)].flatMap(({ index }) => {
+    const [area, rest] = [part.slice(0, index), part.slice(index + 1)]
+    const span = spanIn(rest).flatMap((one) => named(area, `${one}`, true))
+    return [...named(area, rest, true), ...span.map((one) => ({ ...one, isUnsure: true }))]
+  })
+
+/** Alle Lesarten eines Worts: `kasse/05-bon`, `kasse/04/05`, `.scratch/kasse/issues/05-bon.md`, `pr-12/kasse-05-bon`. */
+function inWord(word: string): Reading[] {
+  let area = ''
+  return word.split('/').flatMap((whole) => {
+    const part = nameIn(whole)
+    const isNumber = /^#?\d/u.test(part)
+    const own = isNumber && area ? numbered(area, part) : []
+    if (!isNumber && part !== 'issues') area = part
+    return [...own, ...inBranch(part)]
+  })
+}
+
+/** Danach folgen Nummern von Tickets, auch ohne Bereich. */
+const TICKET = /^tickets?$/iu
+/** Was nach einer bloßen Zahl stehen darf, damit sie ein Ticket ist und keine Menge: `05 und 06 gemergt`, nicht `05, 12 Tests`. */
+const AFTER = /^(?:[,;/+&:(–—-]|und|sowie|oder|plus|and|bis|in|into|nach|gemergt|gebaut|merged)$/iu
 
 /** Das letzte Ticket, solange die Aufzählung läuft. */
 interface Last {
   area: string
   number: number
+  /** Vor den Zahlen steht `Ticket`: Dann sind es keine Mengen. */
+  isTicket?: boolean
 }
 interface Step {
-  found: Omit<Named, 'brings'>[]
+  found: Reading[]
   last: Last
+  /** Nur aus Zahlen gelesen; ob es Tickets sind, sagt erst das Wort danach. */
+  isBare?: boolean
+}
+/** Hier könnten Nummern ohne Bereich folgen. */
+const OPEN: Last = { area: ANY_AREA, number: 0 }
+
+/** Was in `05 bis 09` zwischen den Enden liegt. */
+const between = (last: Last | undefined, area: string, to: number, before: string): Reading[] =>
+  last?.area === area && RANGE.test(before)
+    ? through(last.number, to)
+        .slice(1, -1)
+        .flatMap((one) => named(area, `${one}`, false))
+    : []
+
+const placeOf = ({ id }: Reading): Last => {
+  const { feature = '', number } = splitBlockerId(id)
+  return { area: feature, number: Number(number) }
 }
 
-function wholeName(word: string): Step | undefined {
+function wholeName(word: string, before: string, last: Last | undefined): Step | undefined {
   const found = inWord(word)
-  const main = found.find(({ isBranch }) => !isBranch) ?? found.at(-1)
+  // Nach `kasse/04/05` geht es bei 05 weiter.
+  const main = found.findLast(({ isBranch }) => !isBranch) ?? found.at(-1)
   if (!main) return undefined
-  const { feature = '', number } = splitBlockerId(main.id)
-  return { found, last: { area: feature, number: Number(number) } }
+  const here = placeOf(main)
+  return { found: [...between(last, here.area, here.number, before), ...found], last: here }
 }
 
-/** Eine bloße Zahl in der Aufzählung, `06` in `kasse/05 und 06`; nach `bis` alle dazwischen. */
-function bareNumber(word: string, before: string, last: Last | undefined): Step | undefined {
-  const bare = /^\d{1,4}(?=\.?$)/u.exec(word)?.[0]
-  if (!last || !bare) return undefined
-  const { area, number } = last
-  const numbers = upTo(Number(bare), before === 'bis' ? number : undefined)
-  return { found: numbers.flatMap((one) => named(area, `${one}`, false)), last: { area, number: Number(bare) } }
+/** Zahlen ohne Bereich in der Aufzählung: `06`, `06-bon`, `06-08` oder `06/07` in `kasse/05 und …`; nach `bis` alle dazwischen. */
+function bareNumbers(word: string, before: string, last: Last | undefined): Step | undefined {
+  const parts = nameIn(word).split('/')
+  if (!last || !parts.every((part) => /^#?\d{1,4}(?:-.+)?$/u.test(part))) return undefined
+  const found = parts.flatMap((part) => numbered(last.area, part))
+  const [first, end] = [found[0], found.at(-1)]
+  if (!first || !end) return undefined
+  return {
+    found: [...between(last, last.area, placeOf(first).number, before), ...found],
+    last: { ...last, number: placeOf(end).number },
+    isBare: true
+  }
 }
 
-/** Was `word` hinter `before` nennt; `goesOn` sagt, ob eine Aufzählung, die bis hierher lief, mit ihm weiterläuft. */
-function readWord(word: string, before: string, after: string, last: Last | undefined) {
-  const isJoined = JOINING.test(before)
-  const whole = wholeName(word)
-  const step = whole ?? (isJoined ? bareNumber(word, before, last) : undefined)
-  return { found: step?.found ?? [], last: step?.last, goesOn: isJoined && !!step && (!!whole || AFTER.test(after)) }
+function stepAt(word: string, before: string, last: Last | undefined): Step | undefined {
+  const whole = wholeName(word, before, last)
+  return whole ?? (JOINING.test(before) || TICKET.test(before) ? bareNumbers(word, before, last) : undefined)
 }
+
+interface Place {
+  word: string
+  before: string
+  after: string
+}
+
+/** Was ein Wort an seiner Stelle nennt; `goesOn` sagt, ob eine Aufzählung, die bis hierher lief, mit ihm weiterläuft. */
+function readWord({ word, before, after }: Place, held: Last | undefined) {
+  if (TICKET.test(word)) return { found: [], last: { ...OPEN, isTicket: true }, goesOn: false }
+  const step = stepAt(word, before, held)
+  if (!step) return { found: [], last: undefined, goesOn: false }
+  const { found, last, isBare } = step
+  const goesOn = JOINING.test(before) && (!isBare || AFTER.test(after))
+  // Ohne Bereich ist eine Zahl nur dann ein Ticket, wenn der Satz danach so klingt.
+  const isAmount = last.area === ANY_AREA && !goesOn && !last.isTicket
+  return { found: isAmount ? [] : found, last, goesOn }
+}
+
+/** Die Wörter mit ihren Nachbarn, ohne was sie verbindet. Der Anfang zählt wie eine Aufzählung, das Ende wie ein `gemergt`. */
+const placesIn = (text: string): Place[] =>
+  wordsOf(text)
+    .map((word, at, all) => ({ word, before: all[at - 1] ?? ',', after: all[at + 1] ?? 'gemergt' }))
+    .filter(({ word }, at) => !at || !JOINING.test(word))
 
 /**
  * Jedes Ticket in `text`, auch die Zahlen einer Aufzählung (`kasse/05 und 06`). Bringt der Commit, womit der Text beginnt, dann
  * auch alles, was er ohne Unterbrechung daneben aufzählt.
  */
 function inText(text: string, starts: boolean): Named[] {
-  const words = [...text.matchAll(/[\p{L}\p{N}_./#-]+|\S/gu)].map(([word]) => word)
   const all: Named[] = []
   let brings = starts
-  let last: Last | undefined
-  for (const [at, word] of words.entries()) {
-    if (at && JOINING.test(word)) continue
-    // Der Anfang des Textes zählt wie eine Aufzählung, sein Ende wie ein `gemergt`.
-    const { found, goesOn, ...read } = readWord(word, words[at - 1] ?? ',', words[at + 1] ?? 'gemergt', last)
+  let last: Last | undefined = starts ? OPEN : undefined
+  for (const place of placesIn(text)) {
+    const { found, goesOn, ...read } = readWord(place, last)
     brings &&= goesOn
     last = read.last
-    all.push(...found.map((one) => ({ ...one, brings })))
+    for (const one of found) all.push({ ...one, brings: brings && !one.isUnsure })
   }
   return all
 }
@@ -114,7 +180,7 @@ function mergedBranches(subject: string): { branches: string[]; rest: string } |
 export function namedTickets(subject: string, body = ''): Named[] {
   const merge = mergedBranches(subject)
   return [
-    ...(merge?.branches ?? []).flatMap((branch) => inWord(branch).map((one) => ({ ...one, brings: true }))),
+    ...(merge?.branches ?? []).flatMap((branch) => inWord(branch).map((one) => ({ ...one, brings: !one.isUnsure }))),
     ...inText(merge?.rest ?? subject, !merge),
     ...inText(body, false)
   ]

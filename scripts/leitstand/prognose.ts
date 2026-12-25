@@ -57,10 +57,16 @@ export type Reach =
       windows?: Span
     }
 
-/** Wie es um die Grenze steht, ab der nichts Neues beginnt. */
-interface QuotaLimit {
+/** Ab welchem Teil der Woche nichts Neues beginnt. */
+export interface WeekLimit {
   /** In Prozent des Fensters. */
   share: number
+  /** Jemand hat sie eingetragen; sonst ist es nur die Vorgabe. */
+  isAgreed: boolean
+}
+
+/** Wie es um die Grenze steht, ab der nichts Neues beginnt. */
+interface QuotaLimit extends WeekLimit {
   /**
    * `reached`: schon erreicht; `ahead`: auch beim langsameren Tempo vor dem Zurücksetzen; `possible`: nur beim schnelleren;
    * `clear`: bis zum Zurücksetzen nicht; `unknown`: ohne Prognose nicht zu sagen; `unmeasured`: Seit dem Zurücksetzen hat niemand
@@ -97,8 +103,7 @@ interface Work {
   built: readonly string[]
   /** Noch offene Tickets; ohne die Zahl fehlen die vollen Fenster. */
   open?: number
-  /** Ab so viel Prozent der Woche beginnt nichts Neues. */
-  weekLimit?: number
+  weekLimit?: WeekLimit
 }
 
 const WEEK = 10_080
@@ -244,22 +249,24 @@ function fromPace(stretch: Stretch): Forecast {
  * Wie das Fenster zur Grenze steht. Verbrauch fällt nicht: Einmal erreicht, gilt sie bis zum Zurücksetzen, auch ohne neue Messung.
  * Ebenso eine Warnung: Dass niemand mehr misst, entkräftet sie nicht. Nur „bis dahin nicht“ gilt bei alter Messung nicht mehr.
  */
-function limitOf(stretch: Stretch, mixed: boolean, share: number, now: number): QuotaLimit {
+function limitOf(stretch: Stretch, mixed: boolean, week: WeekLimit, now: number): QuotaLimit {
   const { last } = stretch
-  if (isOver(last, now)) return { share, state: 'unmeasured' }
-  if (last.used >= share || isEmpty(last)) return { share, state: 'reached' }
+  const { share } = week
+  if (isOver(last, now)) return { ...week, state: 'unmeasured' }
+  if (last.used >= share || isEmpty(last)) return { ...week, state: 'reached' }
   const forecast = fromPace(stretch)
-  if (mixed || !('atReset' in forecast)) return { share, state: 'unknown' }
-  const limit = aheadOf(last, forecast, share)
-  return limit.state === 'clear' && outdated(last, now) ? { share, state: 'unknown' } : limit
+  if (mixed || !('atReset' in forecast)) return { ...week, state: 'unknown' }
+  const limit = aheadOf(last, forecast, week)
+  return limit.state === 'clear' && outdated(last, now) ? { ...week, state: 'unknown' } : limit
 }
 
 /** Ob und wann die Prognose die Grenze vor dem Zurücksetzen erreicht. */
-function aheadOf(last: Measurement, forecast: ReturnType<typeof projected>, share: number): QuotaLimit {
-  if (!('atReset' in forecast) || forecast.atReset.to < share) return { share, state: 'clear' }
+function aheadOf(last: Measurement, forecast: ReturnType<typeof projected>, week: WeekLimit): QuotaLimit {
+  const { share } = week
+  if (!('atReset' in forecast) || forecast.atReset.to < share) return { ...week, state: 'clear' }
   const { atReset } = forecast
   const first = emptyAt(last, Math.max(0, share - last.used - above(last)), paces(forecast).fast) ?? atOf(last)
-  return { share, state: atReset.from >= share ? 'ahead' : 'possible', from: onMinute(first, down) }
+  return { ...week, state: atReset.from >= share ? 'ahead' : 'possible', from: onMinute(first, down) }
 }
 
 function leftOf(last: Measurement, perTicket: Span): { from: number; to?: number } {
