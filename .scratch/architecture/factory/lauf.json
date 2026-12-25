@@ -772,16 +772,16 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-25T16:58:44Z",
-    "headline": "Der App-Rahmen baut weiter, der Umbau zieht vor seiner ersten Freigabe noch Azure DevOps aus dem Hauptprojekt nach.",
+    "updated": "2026-12-25T18:04:28Z",
+    "headline": "Der erste Stand des Umbaus ist eingefroren und läuft durch die CI, danach folgen die drei Freigaben.",
     "where": [
-      "Beim Umbau folgen auf die letzten Behebungen und den Abgleich mit dem Hauptprojekt die CI und die drei Urteile.",
-      "Am zweiten Meilenstein bauen beide Pull Requests.",
+      "Azure DevOps aus dem Hauptprojekt ist im Umbau enthalten.",
+      "Am zweiten Meilenstein bauen beide Pull Requests weiter.",
       "Ins Hauptprojekt überträgt am Ende die lokale Sitzung, erst nach dem grünen Licht."
     ],
     "stuck": [
-      "Das Hauptprojekt hat sich bewegt: Azure DevOps ändert dieselben Dateien wie der Umbau. Der Abgleich gehört noch in den ersten Meilenstein und ist in Arbeit.",
-      "Speichert die App eine beschädigte Akte eines Pull Requests, können Felder verloren gehen. Der Fehler steckt schon im Hauptprojekt, die Behebung läuft."
+      "Schwere Fehler, die schon im Hauptprojekt stecken, sind beschrieben, aber noch nicht behoben. Die Freigabe halten sie nicht auf.",
+      "Minimap ohne Fenster konnte sich beenden, obwohl noch etwas ungespeichert war. Das hält den zweiten Meilenstein auf, die Behebung läuft."
     ]
   },
   "strands": [
@@ -1343,12 +1343,12 @@
     }
   ],
   "recent": [
+    "Der erste Stand des Umbaus ist zusammengestellt und eingefroren.",
     "Acht schwere Fehler, die schon im Hauptprojekt stecken, sind nachgestellt und als Tickets beschrieben.",
     "Der neue Text des Skills factory besteht alle 27 Testfälle, der alte bestand 19.",
     "Alle Antworten der letzten Stunde stehen als Entscheidungen im Umbauplan, mit zwei neuen kleinen Tickets.",
     "Die Entscheidungen zu Lebensdauer und Rückfragen im App-Rahmen sind da, die nächsten Schritte sind damit klar beschrieben.",
-    "Sieben kleine Fragen sind beantwortet, damit ist im Plan nichts mehr offen, was auf eine Entscheidung wartet.",
-    "Azure DevOps ist in den Umbauplan eingeordnet, mit drei neuen Tickets und geprüft von zwei unabhängigen Prüfern."
+    "Sieben kleine Fragen sind beantwortet, damit ist im Plan nichts mehr offen, was auf eine Entscheidung wartet."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
@@ -1399,65 +1399,23 @@
       {
         "account": "Claude",
         "minutes": 10080,
-        "at": "2026-12-25T14:20:35Z",
-        "used": 49,
-        "resets": "2026-12-25T18:00:00Z"
-      },
-      {
-        "account": "Claude",
-        "minutes": 10080,
-        "at": "2026-12-25T14:41:43Z",
-        "used": 52,
-        "resets": "2026-12-25T18:00:00Z"
-      },
-      {
-        "account": "Claude",
-        "minutes": 10080,
-        "at": "2026-12-25T15:14:30Z",
-        "used": 56,
-        "resets": "2026-12-25T18:00:00Z"
-      },
-      {
-        "account": "Claude",
-        "minutes": 10080,
-        "at": "2026-12-25T15:56:30Z",
-        "used": 60,
-        "resets": "2026-12-25T18:00:00Z"
-      },
-      {
-        "account": "Claude",
-        "minutes": 10080,
-        "at": "2026-12-25T16:51:56Z",
-        "used": 64,
-        "resets": "2026-12-25T18:00:00Z"
-      },
-      {
-        "account": "Claude",
-        "minutes": 10080,
-        "at": "2026-12-25T16:52:29Z",
-        "used": 64,
-        "resets": "2026-12-25T18:00:00Z"
-      },
-      {
-        "account": "Claude",
-        "minutes": 10080,
-        "at": "2026-12-25T16:53:04Z",
-        "used": 64,
-        "resets": "2026-12-25T18:00:00Z"
-      },
-      {
-        "account": "Claude",
-        "minutes": 10080,
-        "at": "2026-12-25T16:55:38Z",
-        "used": 64,
-        "resets": "2026-12-25T18:00:00Z"
-      },
-      {
-        "account": "Claude",
-        "minutes": 10080,
         "at": "2026-12-25T16:57:20Z",
         "used": 64,
         "resets": "2026-12-25T18:00:00Z"
+      },
+      {
+        "account": "Claude",
+        "minutes": 10080,
+        "at": "2026-12-25T18:00:31Z",
+        "used": 0,
+        "resets": "2027-01-01T18:00:00Z"
+      },
+      {
+        "account": "Claude",
+        "minutes": 10080,
+        "at": "2026-12-25T18:01:21Z",
+        "used": 0,
+        "resets": "2027-01-01T18:00:00Z"
       }
     ],
     "costs": [
