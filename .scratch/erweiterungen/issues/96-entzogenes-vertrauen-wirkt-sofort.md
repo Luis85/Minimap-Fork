@@ -60,8 +60,8 @@ Nachgestellt am 25. Dezember 2026 am Stand 7b67d62f4 in der echten App (E2E-Buil
 
 ## Abnahmekriterien
 
-- [ ] „Vertrauen zurücknehmen“ lädt das Fenster neu. Danach läuft darin kein Code einer Erweiterung dieses Ordners mehr: Ein Timer und ein Zuhörer ohne `own` stehen, und kein Aufruf über `window.minimap` oder die API v1 kommt mehr von ihr.
-  - Prüfung: critical · E2E mit einer Probe-Erweiterung: Zähler und Aufrufe bleiben nach dem Entziehen stehen · manual
+- [ ] „Vertrauen zurücknehmen“ lädt das Fenster neu. Danach läuft darin kein Code einer Erweiterung dieses Ordners mehr: Ein Timer und ein Zuhörer ohne `own` stehen, und kein Aufruf über `window.minimap` oder die API v1 kommt mehr von ihr. Eine Erweiterung kann das Neuladen nicht mit einem eigenen `beforeunload` aufhalten.
+  - Prüfung: critical · E2E mit einer Probe-Erweiterung: Zähler und Aufrufe bleiben nach dem Entziehen stehen; dieselbe Probe mit eigenem `beforeunload` · manual
 - [ ] Der Haupt-Teil endet weiter mit dem Entziehen.
   - Prüfung: standard · Dieselbe Probe: Der Prozess des Haupt-Teils endet und startet nicht wieder · manual
 - [ ] Der Nutzer erfährt vorher, dass das Fenster neu lädt, in beiden Sprachen aus dem Katalog. Die Liste zeigt „nicht vertraut“ erst, wenn kein Code mehr läuft.
@@ -93,3 +93,4 @@ Nachgestellt am 25. Dezember 2026 am Stand 7b67d62f4 in der echten App (E2E-Buil
 - 2026-12-25: Kein älteres Ticket und keine Entscheidung dazu gefunden: gesucht in `.scratch/`, ADR 0021 und der Zielarchitektur. E86 regelt, wer `owner` ist, E164, wann die Vertrauensfrage kommt; beide sagen nichts über schon geladenen Code. Ticket 11 verlangt, dass sich das Vertrauen zurücknehmen lässt, prüft aber keinen Timer ohne `own`. [55](55-erweiterungen-nur-der-mensch-vertrauen-neustart-entwicklungs.md) macht aus dem Zurücknehmen eine Operation und ändert seine Wirkung nicht.
 - 2026-12-25 (Entscheidung des Nutzers): E272: Nach dem Entziehen lädt Minimap das Fenster neu und fragt vorher, wenn etwas ungespeichert ist. E273: Beim Abschalten lädt es nicht von selbst neu; ein Hinweis mit einem Knopf sagt, dass geladener Code noch läuft. Für geänderten Inhalt einer vertrauten Erweiterung ist nichts entschieden; das bleibt eine benannte Grenze.
 - 2026-12-25: Kriterien nach E272 und E273 geschärft, auf `ready-for-agent`. Zwei Folgerungen, keine eigenen Entscheidungen: Die Frage bei Ungespeichertem kommt vor dem Entziehen, damit ein Abbruch keinen halben Zustand lässt; der Hinweis beim Abschalten kommt nur, wenn Code geladen ist.
+- 2026-12-25, TICKETS96-3 aus dem Review: Kriterium 1 um `beforeunload` ergänzt. Für das App-Fenster behandelt heute nichts `will-prevent-unload` (gelesen, nicht ausgeführt). Die Frage nach Ungespeichertem kommt darum vor dem Neuladen und nicht über `beforeunload`.

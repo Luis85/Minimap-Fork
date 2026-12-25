@@ -38,6 +38,8 @@ describe('Namen und Ordner', () => {
   })
   it('featureShape: ohne spec, map und issues ist es kein Feature', () => {
     expect(featureShape({ folders: [], files: ['x.md'] }, undefined)).toBeUndefined()
+    // `releases/` mit nur `plan/` darin (releases/03, Festlegung 4).
+    expect(featureShape({ folders: ['plan'], files: [] }, undefined)).toBeUndefined()
     expect(featureShape({ folders: [], files: ['spec.md'] }, undefined)).toEqual({
       hasSpec: true,
       hasMap: false,

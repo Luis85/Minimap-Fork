@@ -50,11 +50,17 @@ function diagram(reader: Reader, root: Element, processId: string) {
   return { boxes, lines }
 }
 
+/** Kaputtes JSON in `mm:settings` ist ein Fehler im Inhalt, nicht im XML: Der Leser weist ihn als `unsupported` ab. */
 function configuration(reader: Reader, e: Element) {
   const text = reader.attr(e, 'mm:settings')
   if (text === undefined) return {}
-  const settings: unknown = JSON.parse(text)
-  return { settings }
+  try {
+    const settings: unknown = JSON.parse(text)
+    return { settings }
+  } catch {
+    reader.reject()
+    return {}
+  }
 }
 
 function readKind(reader: Reader, e: Element, kind: string) {
