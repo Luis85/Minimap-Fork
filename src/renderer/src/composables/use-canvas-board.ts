@@ -17,6 +17,8 @@ import { isTypingTarget } from '../util/typing-target'
 type Selection = { nodes: string[]; edges: string[] }
 
 interface BoardDeps {
+  /** Ein Board der Bibliothek; die Dateivorschau hat weder Menü noch Inspektor noch Tasten der Fläche. */
+  board: boolean
   doc: Readonly<Ref<CanvasDoc | undefined>>
   apply: (change: (doc: CanvasDoc) => CanvasDoc) => void
   editable: () => boolean
@@ -79,6 +81,10 @@ export function useCanvasBoard(deps: BoardDeps) {
   const menu = shallowRef<OpenMenu>()
 
   const subject = computed(() => (deps.doc.value ? inspectorSubject(deps.doc.value, deps.selection.value) : undefined))
+  /** Was der offene Inspektor zeigt; ohne bleibt er zu. */
+  const inspected = computed(() => (deps.board && inspectorOpen.value ? subject.value : undefined))
+  /** Der Name der Fläche als Halt der Tastatur. */
+  const label = computed(() => (deps.board ? t.value.whiteboardEditor.surface : undefined))
   /** Das Rechteck der Auswahl auf der Fläche; folgt Verschieben und Zoom. */
   const target = computed(() =>
     selectionRect(selectedBoxes(deps.doc.value, deps.selection.value), deps.flow.viewport.value)
@@ -197,8 +203,8 @@ export function useCanvasBoard(deps: BoardDeps) {
   return {
     area,
     target,
-    subject,
-    inspectorOpen,
+    inspected,
+    label,
     openInspector,
     closeInspector,
     menu,
@@ -206,7 +212,7 @@ export function useCanvasBoard(deps: BoardDeps) {
     openMenu,
     closeMenu,
     /** Das Kontextmenü an Karten und Verbindungen, als Ereignisse der Fläche. */
-    menus: { nodeContextMenu: onNodeMenu, edgeContextMenu: onEdgeMenu },
+    menus: deps.board ? { nodeContextMenu: onNodeMenu, edgeContextMenu: onEdgeMenu } : {},
     setGeometry,
     jump,
     keys,

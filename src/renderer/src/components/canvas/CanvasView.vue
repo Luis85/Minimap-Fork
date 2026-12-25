@@ -120,6 +120,7 @@ const bars = reactive(
 /** Schnellaktionen, Kontextmenü, Tasten der Fläche und Inspektor eines Boards; liest die Refs `area` und `inspector`. */
 const view = reactive(
   useCanvasBoard({
+    board,
     doc: canvas.doc,
     apply: (change) => canvas.apply(change),
     editable: () => editable.value,
@@ -177,15 +178,15 @@ onBeforeUnmount(sync.stop)
           :node-types="nodeTypes"
           :edge-types="edgeTypes"
           :extent="ink.extent"
-          :focus-label="board ? t.whiteboardEditor.surface : undefined"
+          :focus-label="view.label"
           @dblclick="bars.onDoubleClick"
           @node-double-click="bars.onNodeDoubleClick"
-          v-on="board ? view.menus : {}"
+          v-on="view.menus"
         >
           <template #markers><CanvasMarkers :uid="uid" :colors="colorsOfEdges(canvas.doc.value, theme)" /></template>
           <CanvasBoardHead
             v-if="board"
-            :name="name ?? ''"
+            :name="name"
             :heading-id="headingId"
             :disabled="!editable"
             @content="bars.searching = true"
@@ -206,10 +207,10 @@ onBeforeUnmount(sync.stop)
           </template>
         </CanvasSurface>
         <CanvasInspector
-          v-if="board && view.inspectorOpen && view.subject"
+          v-if="view.inspected"
           ref="inspector"
-          :subject="view.subject"
-          :board-name="name ?? ''"
+          :subject="view.inspected"
+          :board-name="name"
           :editable="editable"
           @close="view.closeInspector"
           @geometry="view.setGeometry"

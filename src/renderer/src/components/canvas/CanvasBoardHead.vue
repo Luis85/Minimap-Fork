@@ -7,7 +7,7 @@
 import { useMessages } from '../../composables/use-i18n'
 import AppIcon from '../ui/AppIcon.vue'
 
-defineProps<{ name: string; headingId?: string | undefined; disabled: boolean }>()
+defineProps<{ name: string | undefined; headingId?: string | undefined; disabled: boolean }>()
 const emit = defineEmits<{ content: []; more: [x: number, y: number] }>()
 
 const t = useMessages()

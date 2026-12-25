@@ -70,7 +70,11 @@ export function keyAction(input: KeyInput, context: KeyContext): KeyAction | und
   if (!context.active || context.typing) return undefined
   if ((input.ctrlKey || input.metaKey) && !input.altKey) return commandAction(input, context)
   if (input.key === 'Escape') return context.hasSelection ? { kind: 'clearSelection' } : undefined
-  if (input.altKey) return undefined
+  return input.altKey ? undefined : plainAction(input, context)
+}
+
+/** Eine Taste ohne Strg, Cmd und Alt: das Element mit Fokus wählen, sonst die Auswahl, sonst den Ausschnitt ändern. */
+function plainAction(input: KeyInput, context: KeyContext): KeyAction | undefined {
   if (context.onItem && (input.key === 'Enter' || input.key === ' ')) return { kind: 'toggle' }
   const change = context.editable && context.hasSelection ? selectionAction(input) : undefined
   return change ?? (context.onSurface ? viewAction(input) : undefined)

@@ -17,7 +17,7 @@ import AppIcon from '../ui/AppIcon.vue'
 import CanvasInspectorGeometry from './CanvasInspectorGeometry.vue'
 import CanvasInspectorLook from './CanvasInspectorLook.vue'
 
-const props = defineProps<{ subject: InspectorSubject; boardName: string; editable: boolean }>()
+const props = defineProps<{ subject: InspectorSubject; boardName: string | undefined; editable: boolean }>()
 const emit = defineEmits<{
   close: []
   geometry: [id: string, box: Box]
