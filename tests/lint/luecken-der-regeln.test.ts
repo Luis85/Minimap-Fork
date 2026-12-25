@@ -84,6 +84,11 @@ describe('Lücken der Import- und Globals-Regeln (quality/29)', { timeout: 30_00
         "import * as nodeModule from 'node:module'\nexport const x = nodeModule.createRequire(import.meta.url)('electron')"
       ],
       ['require aus createRequire', `${loader}const require = createRequire(import.meta.url)\nrequire('electron')`],
+      [
+        'createRequire mit as',
+        `${loader}export const x = (createRequire(import.meta.url) as (name: string) => unknown)('electron')`
+      ],
+      ['ein Lader mit !', `${loader}const load = createRequire(import.meta.url)\nexport const x = load!('electron')`],
       ['ein anderer Name', `${loader}const load = createRequire(import.meta.url)\nexport const x = load('electron')`],
       [
         'createRequire umbenannt',
