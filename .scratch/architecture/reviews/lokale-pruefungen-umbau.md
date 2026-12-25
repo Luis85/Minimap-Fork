@@ -45,3 +45,26 @@ Auf `8e1d56769` 52 Fehler, auf `main` keiner. 50 davon stehen in unveränderten 
 ## E2E auf `1780e4b0a` (Lauf der Umbau-Sitzung)
 
 `--affected`: 247 von 254 grün, 7 rot. Laut Umbau-Sitzung geht keiner auf den Umbau zurück: Sechs kommen vom root-Konto der Maschine, ohne CAP_DAC_OVERRIDE und mit `ELECTRON_DISABLE_SANDBOX=1` sind alle 16 Fälle der sechs Dateien grün. `erweiterungen-vertrauen:61` wackelt auch auf `main` (je 1 von 3 rot). `abnahme-im-worktree`, Zeile 210, war 1 von 15 Mal rot; für `main` ist das nicht belegt. Diese Angaben habe ich nicht selbst nachgefahren.
+
+## QUALITAET-2. P1 · `quality:health` ist auf dem Stand rot, damit auch `npm run check` am Schnitt von M1
+
+Gemessen auf `7b67d62f4a1fb740351e6385447ff826cba43c5d` mit `npx fallow health`, 25. Dezember 2026. Erlaubt sind null Funktionen über der Schwelle (`MAX_HEALTH_FINDINGS`). `main` (`bd8fa8bdc`) hat davon keine. „Entwurf grün“ misst das nicht, `npm run check` und ein bereiter Pull Request schon.
+
+**Sicher, unabhängig von der Coverage (kognitive Komplexität über 15):**
+
+| Stelle | Wert |
+| --- | --- |
+| `src/main/agents/thought.ts` `collect` | 22 |
+| `src/renderer/src/components/sessions/RemoteControl.vue`, Vorlage | 19 |
+| `src/shared/agents/world.ts` `apply` | 18 |
+| `src/renderer/src/components/workflows/inspector/WorkflowSession.vue`, Vorlage | 18 |
+| `src/shared/studio/product-definitions.ts` `blockedIds` | 17 |
+| `src/renderer/src/components/agent-inbox/InboxAgentWork.vue`, Vorlage | 17 |
+
+**CRAP, immer geschätzt, weil die Coverage `scripts/**/*.ts` nicht misst:** `scripts/project-kit/commands/pull-requests.ts` `detailText` (49,5), `scripts/project-kit/pull-requests.ts` `infoOf` (43,1), `scripts/project-kit/board.ts` `readArea` (31,6).
+
+**Auf wartenden Branches kommt dazu:** `pr-369/befunde-kit-rest` (`283eea90b`): `src/shared/yaml-head.ts` `isPlain` (kognitiv 23) und `scripts/project-kit/run.ts` `readCall` (CRAP 49,5); `pr-369/leitstand`: FACTORY-24. Keiner der wartenden Branches behebt eine der neun.
+
+Weitere CRAP-Befunde unter `src/` kann nur ein Lauf mit gemessener Coverage zeigen; der folgt auf dem Endstand. Zwei neue Duplikate in `src/main/workflows` nannte der Vergleich mit `main` ebenfalls.
+
+**Vorschlag:** Funktionen und Vorlagen teilen. Keine Schwelle, keine Ausnahme und keine geänderte Messung ohne den Nutzer.

@@ -34,7 +34,12 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | AZ31-1, 2 (P1), 3 bis 10 (P2) | ADR 0059, `docs/architecture.md`, Glossar, siehe `adr-kern-ohne-fenster.md` | Bau Umbau | `pr-369/agenten-zugriff-31` | 1 bis 9 erledigt: `a8a555d4e` gemergt, AZ31-6 mit `960edace9` nachgeprüft, darf gemergt werden; AZ31-10 nachgeprüft auf `654e9eefd`, darf gemergt werden |
 | STATIK-N1 (P0) | `.claude/skills/claim-pr/pr-record.mjs`, siehe `statik-und-factory.md` | Bau Umbau | `pr-369/geteilte-domaene-12` | **weg**, gemergt `86ed90958` |
 | STATIK-N2, N3 (P2) | `tests/unit/scripts/skill-skripte.test.ts` | Bau Umbau | `pr-369/geteilte-domaene-12` | nachgeprüft auf `6ec3d18d8`, gemergt `1d84e3ee5` |
-| FACTORY-15 (P1), 4 bis 8, 12, 14 und 16 bis 20 (P2) | `.claude/skills/factory/`, siehe `statik-und-factory.md` | Art-Director | `pr-369/leitstand` (Generator ersetzt die alten Dateien; `pr-369/factory-skill` geht nicht einzeln in stand) | offen, hält den Umbau: der Skill kommt mit #369 (Nutzer, 13:15 UTC). FACTORY-1 bis 3, 9 bis 11 und 13 weg auf `0f502fcca` |
+| FACTORY-1 bis 20 | siehe `statik-und-factory.md` | Art-Director | `pr-369/leitstand` | weg auf `f891f12fa`, 11 nur halb |
+| FACTORY-21 bis 24 (P1), 25 bis 32 (P2) | siehe `statik-und-factory.md` | Art-Director | `pr-369/leitstand` | offen, P1 halten den Leitstand und den Umbau |
+| QUALITAET-2 (P1) | siehe `lokale-pruefungen-umbau.md` | Improvement | nicht gemeldet | offen, hält den Schnitt M1 des Umbaus |
+| STATUS-1 (P1) | siehe `core-status.md` | Bau Umbau | `pr-369/agenten-zugriff-34` | weg, nachgeprüft auf `99172a3e2`, Merge nach M1 |
+| STATUS-2, 3 (P2) | siehe `core-status.md` | Bau Umbau | nicht gemeldet | offen |
+| ANTWORT-1 (P1), 2 (P2) | siehe `entscheidungen-nutzer-1435.md` | Rahmen | `pr-369/befunde-tickets-265` | offen |
 | STATIK-1, Rest | `src/shared/agents/thought.ts`, `src/shared/agents/world.ts`, Exporte der Agenten-Dateien, `parseRecord` | Umbau (von Improvement übernommen) | `pr-369/befunde-agent-pause`, eigener Commit; `collect` erst nach REL-3 | erledigt, gemergt `e1c750d84`, `f093c737e`; neu ist STATIK-N1 |
 
 ## Offen: halten den App-Rahmen (P1)
@@ -70,7 +75,6 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | CALM-1 (P1, steckt in `main`) | `src/renderer/src/composables/use-window-key.ts`, siehe `rahmen-main-351.md` | Rahmen (Art-Director, 14:27 UTC) | `pr-369/paket-calm-1` | offen, hält M1 nicht auf |
 | SERVE-1, SERVE-2 (P1) | `src/main/adapters/core-channel.ts`, `core-launcher.ts`, `src/main/app/serve-core.ts`, siehe `minimap-serve.md` | Bau Umbau | `pr-369/agenten-zugriff-32` | **offen, hält den Merge von 32 und 34** |
 | SERVE-3 bis 6 (P2) | siehe `minimap-serve.md` | Bau Umbau | 32 oder 33 | offen |
-| STATUS-1 (P1) | `src/main/app/phases/windows.ts:69`, `src/main/adapters/electron/windows.ts:105`, siehe `core-status.md` | Bau Umbau | `pr-369/agenten-zugriff-34` | **offen, hält den Merge von 34** |
 | Kit-Leser 4 und 5 | `tests/unit/scripts/pr-record-app.test.ts` | Improvement | `pr-369/befunde-kit-akte` | nachgeprüft auf `f3f547150`, Merge mit KIT-13 |
 | KIT-5 bis KIT-7 | `scripts/project-kit/run.ts`, `pull-requests.ts`, `commands/status.ts`, `commands/workflows.ts` | Improvement | `pr-369/befunde-kit-akte` | nachgeprüft auf `f3f547150`, Merge mit KIT-13 |
 | ECS-5 | `src/shared/studio/ecs-objects.ts`, `src/shared/studio/product-definitions.ts` | Improvement | `pr-369/befunde-ecs-laufzeit` | erledigt, gemergt `0237ea555` |

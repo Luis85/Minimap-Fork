@@ -22,3 +22,11 @@ Zugriff und Gründe stimmen: Ohne Token `no-caller`, ohne Stufe der Grund des Re
 ## Frage an den Bau
 
 Blendet der Nutzer unter macOS die ganze App mit Cmd+H aus, meldet Electron ihre Fenster vermutlich ebenso als nicht sichtbar. E261 nennt nur den Tray. Zählt eine so ausgeblendete App als offen? Das betrifft auch `minimap stop` in 33.
+
+## Nachprüfung `99172a3e2569cf231c69323e91adaf11a7b50bbf`, 25. Dezember 2026
+
+Prüfer und Gegenprüfer, Verhalten am Quelltext von Electron 45.7.0 belegt. **STATUS-1 ist weg:** Minimiert, mit Cmd+H ausgeblendet, auf einem anderen Space und im Vollbild gilt das Fenster auf jedem System als offen, im Tray nicht. Kein Weg gefunden, auf dem ein sichtbares Fenster als „im Tray“ hängen bleibt. Die Gegenprobe macht drei Tests rot, keine `expect`-Zeile ist geändert. **agenten-zugriff/34 ist im Review in Ordnung;** gemergt wird es nach dem Schnitt von M1. Am Gerät nicht geprüft.
+
+- **STATUS-2 (P2, neu):** Das unsichtbare Fenster eines PDF- oder PNG-Exports zählt als offenes Fenster (`src/main/windows/windows.ts:405` über `native.all()`). Vorschlag: nur Fenster fragen, die der `WindowHost` selbst geöffnet hat.
+- **STATUS-3 (P2):** Mit Cmd+H sagt `core.status` „open“, `view.windows` aber „tray“ (`windows.ts:331-334`). `unfocused`, wie der Schreiber vorschlägt, ist richtig: `visible: !window.isInTray()`, dazu ein Test und ein Satz in der Beschreibung von `view.capture`.
+- **Für agenten-zugriff/33:** `hasOpenWindow` beantwortet nur „ist ein Fenster offen“. Nach E263 halten auch eine laufende Session und ungespeicherte Änderungen in einem Fenster im Tray den Kern; Ticket 33 nennt E263 noch nicht.

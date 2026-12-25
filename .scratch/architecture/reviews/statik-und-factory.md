@@ -100,3 +100,25 @@ Vorschlag: nach dem Kürzen einen kurzen Hash des Textes anhängen und nie eine 
 - **STATIK-N3 (P2).** Ein eingerücktes `return` auf oberster Ebene eines Ablaufs unter `.claude/workflows/` macht den Test fälschlich rot. Heute trifft es keine Datei.
 
 **Nachprüfung STATIK-N2 und N3:** `6ec3d18d8` (`pr-369/geteilte-domaene-12`), von mir geprüft, nur `skill-skripte.test.ts` geändert: **beide weg, darf gemergt werden.** `vitest related` wählt den Test jetzt für `scripts/lib/worktree-plan.mjs` und `src/main/work-contexts/work-contexts.ts`. Fehlt ein Modul in der Liste, ist er rot (Gegenprobe mit zwei gestrichenen Einträgen: zwei Fälle rot). Ein eingerücktes `return` in einem Ablauf ist erlaubt, außerhalb eines Ablaufs weiter rot. 7 von 7 grün. Die geänderte `expect`-Zeile prüft dieselbe Aussage und zusätzlich die geladenen Module.
+
+## Leitstand als Werkzeug, `f891f12fa7884bd606eb70371cb8f083200e4bd7` (`pr-369/leitstand`), 25. Dezember 2026
+
+Drei Sichten je mit Gegenprüfer. FACTORY-1 bis 20 sind weg, FACTORY-11 nur halb (siehe 25). Die Zahlen stimmen gegen eine unabhängige Nachrechnung, 195 Tests grün, keine Regel gelockert, kein alter Test verloren. **Hält wegen vier P1.** Kein P0.
+
+- **FACTORY-21 (P1): Ein offener P0 verschwindet still bei doppelter Kennung.** `scripts/leitstand/rechnen.ts`, `settled()` (`words.size < 2`), `merged()`. Zwei Einträge K1, beide P0, verschiedene Pakete, einer erledigt: „Läuft“, beide Pakete „geprüft“, `pruefen` meldet nichts. Beide offen: Nur einer bleibt. Dazu schließt ein „erledigt“ ohne Schwere aus der Datei des Bau den P0 des Reviews (für sich P2). Vorschlag: Bei verschiedenen Paketen oder Titeln gilt der offene, und die Kennung wird gemeldet.
+- **FACTORY-22 (P1, neu durch diesen Commit): Ein überall erledigter Befund steht wieder offen da.** `findingsOf` löscht den Zustand des eigenen Eintrags, `settled` hält ihn dann für offen. `lauf.json` K1 P0 erledigt, Review K1 P1 erledigt: „Hakt“, und mit dem Befehl nicht mehr zu schließen. Vorschlag: `settled` mit den ursprünglichen Zuständen rufen. Test dafür fehlt.
+- **FACTORY-23 (P1): Eine nie beantwortete Frage bleibt ohne Hinweis verborgen** (die als bekannt genannte Grenze). `aendern.ts`, `dropOldAnswer()`; `fragen.ts`, `sameQuestion()`. Steht die alte Antwort nur beim Fachbereich, oder leert man sie beim Umformulieren selbst, bleibt `asks` stehen: „Läuft“, „Wartet auf dich: Nichts“, trotz `--haelt-auf`. Zwei Gegenprüfer stuften verschieden ein (P1 und P2, weil die Doku eine neue Kennung verlangt). Es bleibt P1: Die Folge ist die von FACTORY-9, und `run-files.md:81` sagt das Gegenteil zu. Vorschlag: `pruefen` und die Seite melden eine Frage, die nur über `asks` als beantwortet gilt; `asks` fällt bei jedem geänderten Text.
+- **FACTORY-24 (P1): Zehn Funktionen über der CRAP-Schwelle**, `quality:health` scheitert damit am bereiten Pull Request und in `npm run check`. `seite.ts` toHtml (56,3), `antworten.ts` answered und `rechnen.ts` overview (43,1), `aendern.ts` apply und `rechnen.ts` stageOf (37,1), `aendern.ts` move, `dateien.ts` readDepartment, `eintragen.ts` enterCounts (31,6), `scripts/lib/bundled-command.mjs` bundler und `seite-skript.mjs:48` (30, gemessen mit 0 %). Vorschlag: teilen oder im selben Prozess testen. Eine geänderte Messung (`scripts/**/*.ts` in `coverage.include`) gehört vor den Nutzer und hülfe nur acht von zehn.
+
+| P2 | Stelle | Was |
+| --- | --- | --- |
+| FACTORY-25 | `rechnen.ts`, `holding()` | Rest von 11: Ein Befund mit Titel und Paket, aber ohne Schwere hält nichts auf und wird nicht gemeldet |
+| FACTORY-26 | `schema.ts`, `dateien.ts` | Falsch benannte Listen (`fragen`, `finding`) verschwinden ohne Meldung, auch in `lauf.json` |
+| FACTORY-27 | `findingsOf`, `addDepartments` | quadratisch: 2 Mio. Zeichen Befunde 25 bis 37 s statt 1 s (neu), Fragen 20 s und mehr (älter) |
+| FACTORY-28 | `schema.ts`, `compact` | ab 1,2 Mio. Zeichen kaputter Einträge `RangeError`, die Seite entsteht nicht |
+| FACTORY-29 | `zaehlen.ts` | Bei doppelter Nummer geht die Meldung eines Pakets, das nur die Nummer nennt, still verloren; ein Merge mit vollem Namen zählt nicht, wenn die Laufdatei nur eines der Tickets nennt |
+| FACTORY-30 | `dateien.ts`, `writeRun` | Ist `lauf.json` ein Symlink, wird er durch eine Kopie ersetzt |
+| FACTORY-31 | `seite-stil.ts` | Bei 390 px ragt „1.400 von 3.900“ 27 px aus der Kachel |
+| FACTORY-32 | `specs/baubericht.md` | „npm run leitstand -- zeigen“ läuft auf dem Stand nicht, die Laufdatei liegt auf `factory/zielarchitektur/art-director`; Ort dazuschreiben |
+
+Beim Merge gibt es genau einen Konflikt, in `packages/project-kit/kit.mjs.txt`: danach `npm run kit:build`. Nicht geprüft: Typecheck.
