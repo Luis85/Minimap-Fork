@@ -100,8 +100,8 @@ describe('Fastlane in der Übersicht', () => {
   })
 
   it.each([
-    ['offline', 'GitHub nicht erreichbar.'],
-    ['signed-out', 'Nicht bei GitHub angemeldet.'],
+    ['offline', 'Plattform nicht erreichbar.'],
+    ['signed-out', 'Nicht angemeldet.'],
     ['rate-limit', 'Anfragegrenze von GitHub erreicht.']
   ] as const)('nennt den Grund, wenn es nicht geht: %s', async (reason, text) => {
     const { change, toggle, view } = await overview(item([]))
