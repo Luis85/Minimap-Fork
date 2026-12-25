@@ -6,7 +6,7 @@
 // in denselben Protokollordner. Vorher bauen: `npm run build:e2e`.
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { readFile } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
 import { availableParallelism, freemem } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'

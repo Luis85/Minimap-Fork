@@ -17,6 +17,7 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { buildImpact, compareImpact, impactRunArgs, readImpact } from '../lib/e2e-impact.mjs'
 import { e2eFiles, stageSpecs } from '../lib/e2e-plan.mjs'
+import { newRunFolder } from '../lib/generated-files.mjs'
 
 const repo = resolve(import.meta.dirname, '../..')
 const option = (name) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3)
