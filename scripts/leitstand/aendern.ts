@@ -188,24 +188,32 @@ function idOf(item: Raw, command: string): string {
   throw new Refusal(`${command}: Die Kennung (id) fehlt.`)
 }
 
-const packageName = (pack: unknown): string => (empty(pack) ? 'ohne Paket' : String(pack))
+const NO_PACKAGE = 'ohne Paket'
+const packageName = (pack: unknown): string => (empty(pack) ? NO_PACKAGE : String(pack))
+
+/** Die Stelle des Befunds in genau diesem Paket. Nennt der Befehl keins oder hat der einzige noch keins, ist er gemeint. */
+function inPackage(same: readonly { at: number; pack: string }[], wanted: string): number {
+  const [only] = same
+  const loose = same.length === 1 && [wanted, only?.pack].includes(NO_PACKAGE)
+  return (loose ? only : same.find(({ pack }) => pack === wanted))?.at ?? -1
+}
 
 /**
  * Welcher Befund gemeint ist. Dieselbe Kennung in zwei Paketen sind zwei Befunde: Träfe der Befehl dann einfach den ersten,
- * überschriebe er einen anderen offenen.
+ * überschriebe er einen anderen offenen. Ein anderes Paket als das, was dasteht, legt darum einen neuen an.
  */
 function findingAt(list: readonly unknown[], id: string, item: Raw): number {
   const same = list
     .map(asObject)
     .flatMap((one, at) => (one['id'] === id ? [{ at, pack: packageName(one['package']) }] : []))
-  const packages = [...new Set(same.map(({ pack }) => pack))]
-  const wanted = packageName(item['paket'] ?? item['package'])
-  const meant = packages.length > 1 ? same.find(({ pack }) => pack === wanted) : same[0]
-  if (packages.length > 1 && !meant)
+    // Zweimal im selben Paket zählt der erste.
+    .filter(({ pack }, at, all) => all.findIndex((one) => one.pack === pack) === at)
+  const at = inPackage(same, packageName(item['paket'] ?? item['package']))
+  if (at < 0 && same.length > 1)
     throw new Refusal(
-      `befund: „${id}“ steht mehrfach da (${packages.join(', ')}). Nenne mit paket, welcher gemeint ist.`
+      `befund: „${id}“ steht mehrfach da (${same.map(({ pack }) => pack).join(', ')}). Nenne mit paket, welcher gemeint ist.`
     )
-  return meant?.at ?? -1
+  return at
 }
 
 /** Ein Befehl für die Einträge einer Liste, gefunden nach ihrer Kennung. */

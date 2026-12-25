@@ -176,6 +176,28 @@ describe('Eine Antwort, die nur dem früheren Wortlaut galt', () => {
       expect(see([own], ...files)).toMatchObject({ warnings: [], questions: [] })
   })
 
+  it.each([
+    ['ein anderer Fachbereich', [old, asks('lager', { id: 'dauer', text: 'Im Netzwerk?' })]],
+    [
+      'derselbe Fachbereich',
+      [asks('bau', { id: 'dauer', text: 'Kriterium 8?', answer: '30 Tage' }, { text: 'Im Netzwerk?', id: 'dauer' })]
+    ]
+  ])('zählt nicht, sobald %s wörtlich die neue Frage stellt', (_, files) => {
+    for (const order of [files, files.toReversed()]) {
+      const { questions, relay, warnings } = see([own], ...order)
+      expect(questions).toMatchObject([{ id: 'dauer', text: 'Im Netzwerk?' }])
+      expect(questions[0]?.answer).toBeUndefined()
+      expect(relay).toEqual([])
+      expect(warnings).toEqual([])
+    }
+  })
+
+  it('geht an den, der noch den früheren Wortlaut fragt, denn ihm galt sie', () => {
+    const { questions, relay } = see([own], old, asks('lager', { id: 'dauer', text: 'Kriterium 8?' }))
+    expect(questions).toEqual([])
+    expect(relay).toEqual([{ id: 'dauer', to: ['lager'] }])
+  })
+
   it('lässt die Frage offen, wenn der Wortlaut herausgenommen ist', () => {
     const { asks: _, ...reworded } = own
     expect(see([reworded], old)).toMatchObject({ questions: [{ text: 'Im Netzwerk?' }], warnings: [] })
