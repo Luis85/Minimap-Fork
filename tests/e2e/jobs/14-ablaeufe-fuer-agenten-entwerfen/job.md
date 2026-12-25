@@ -141,7 +141,7 @@ Datei: `feature-vorrang-geben.e2e.mjs` (workflows/87, workflows/90)
 
 `useTicketReview()` aus `ausgangslage.mjs` legt das Feature „Wegenetz“ mit einem Ticket und „E2E Ticket-Review“ aus `fixtures/workflows/ticket-review.bpmn` an (Start, sobald dieses Ticket „ready-for-agent“ wird, Aufgabe „Review“ für einen Menschen, Ende); `afterEach` löscht das Feature, `useActivations()` die Aktivierung. Der Lauf bleibt abgeschlossen im Journal.
 
-Kein Fall hier: einen Anspruch freigeben. Ihn trägt ein Pull Request auf GitHub, und im E2E gibt es kein GitHub; Rückfrage, Fokus und Fehler prüfen die Komponententests `tests/unit/renderer/src/components/pull-requests/PrStack.test.ts` und `PrClaim.test.ts`, den Schreibweg `tests/unit/main/pull-requests/`.
+Kein Fall hier: einen Anspruch freigeben. Ihn trägt ein Pull Request auf GitHub, und im E2E gibt es kein GitHub; Rückfrage, Fokus und Fehler prüfen die Komponententests `tests/unit/renderer/src/components/pull-requests/PrStack.test.ts` und `PrClaim.test.ts`, den Schreibweg `tests/unit/main/pull-requests/`. Ebenso fehlt die Fastlane an einem Pull Request. Den Rechner umbenennen ist kein eigener Weg, sondern ein Feld im Stapel (Komponententest `PrStack.test.ts`).
 
 ### Journey: Ein Feature mit Fastlane steht mit seinem Lauf im Stapel, und seine spec.md trägt die Markierung
 
@@ -153,3 +153,20 @@ Kein Fall hier: einen Anspruch freigeben. Ihn trägt ein Pull Request auf GitHub
 6. Workflows, Reiter „Autopiloten“ → im Stapel „Wegenetz“ mit „braucht dich“, Schalter „Fastlane“ an.
 7. Schalter aus → die Zeile ist weg, die `spec.md` ohne `fastlane`.
 8. Den wartenden Lauf aus „Läufe“ bestätigen → „Abgeschlossen“.
+
+## 7. Vorschlag einschalten
+
+Datei: `vorschlag-einschalten.e2e.mjs` (workflows/78)
+
+- **Auslöser:** Ein Agent ruft `autopilots_propose` am MCP-Endpunkt auf; im Reiter „Autopiloten“ „Prüfen“ am Vorschlag, „Einschalten“.
+- **Ergebnis:** Vorher steht nur der Vorschlag in der Liste, danach liegt der Ablauf veröffentlicht im Projekt und ist lokal aktiviert.
+- **Grenzen:** HTTP-Endpunkt und Token, Anfrage im Fenster, IPC, Dateisystem, Aktivierung im Profil.
+
+Der Agent ist ein MCP-Client aus dem Testprozess (`callAsClient()` in `support/mcp-endpoint.mjs`).
+
+### Journey: Der Vorschlag eines Agenten wirkt erst, nachdem ein Mensch ihn eingeschaltet hat
+
+1. Nordlicht öffnen, Endpunkt starten, Client-Token „E2E-Agent“; der Agent schlägt vor → `access-pending`, er fragt im Fenster an.
+2. „Erteilen“, der Agent schlägt „E2E Abnahme“ aus der Vorlage „Umsetzen“ vor → angenommen, im Profil keine Aktivierung.
+3. Workflows, Reiter „Autopiloten“ → „Vorschlag von E2E-Agent“ in der Liste, keine Fassung im Projekt.
+4. „Prüfen“ → Dialog mit dem Namen des Agenten und den Rechten; „Einschalten“ → „wartet“, eine Fassung, eine aktive Aktivierung.
