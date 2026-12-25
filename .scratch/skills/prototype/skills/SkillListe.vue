@@ -4,7 +4,7 @@ import { computed, ref } from 'vue'
 import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
 import ContextMenu from '@src/renderer/src/components/ui/ContextMenu.vue'
 import type { Skill } from './daten'
-import { agentWords, foldersOf, isDiverging, runsAlone, runWords, useModel, workWords } from './modell'
+import { agentWords, foldersOf, isCounted, isDiverging, runsAlone, runWords, useModel, workWords } from './modell'
 import { skillMenu } from './menue'
 
 const model = useModel()
@@ -86,8 +86,8 @@ function reset() {
               }}</span>
             </span>
             <span class="usage">
-              <span>{{ skill.usage.last || 'nie genutzt' }}</span>
-              <span class="traits">{{ runWords(skill.usage.since + skill.usage.before) }}</span>
+              <span>{{ isCounted(skill) ? skill.usage.last || 'nie genutzt' : 'keine Daten' }}</span>
+              <span v-if="isCounted(skill)" class="traits">{{ runWords(skill.usage.since + skill.usage.before) }}</span>
             </span>
           </button>
           <button class="icon-button" :aria-label="'Mehr · ' + skill.name" title="Mehr" @click="openMenu(skill, $event)">

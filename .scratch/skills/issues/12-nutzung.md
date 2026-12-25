@@ -4,11 +4,11 @@
 
 **Type:** task
 
-**Blocked by:** 03, 05, 13
+**Blocked by:** 05, 13
 
 **Status:** needs-triage
 
-Plan: [Spezifikation](../spec.md) · D1, D12, D15, D16 · [Session-Daten](../research/maengel/session-daten.md)
+Plan: [Spezifikation](../spec.md) · D1, D12, D15, D16, D22 · [Session-Daten](../research/maengel/session-daten.md)
 
 ## Abnahmekriterien
 
@@ -16,8 +16,8 @@ Plan: [Spezifikation](../spec.md) · D1, D12, D15, D16 · [Session-Daten](../res
   - Prüfung: review · Fixtures aus echten Sessions ohne private Inhalte, je Art ein Aufruf · manual
 - [ ] Aufwand erscheint nur, soweit er dem Skill zuzuordnen ist, und ist als Teilwert erkennbar.
   - Prüfung: review · Session mit mehreren Skills · manual
-- [ ] Fehlen Daten eines Anbieters, steht das als Wort da und nicht als Null.
-  - Prüfung: standard · Anbieter ohne Skill-Daten · studio
+- [ ] Für einen Skill ohne Fassung für Claude Code steht „keine Daten“, nie eine Null; gilt ein Skill auch für andere Agenten, steht „nur Claude Code“ dabei.
+  - Prüfung: standard · nur Codex und Gemini, alle drei · studio
 - [ ] Das Auswerten schreibt nichts in die Daten der Agenten und bremst das Öffnen der Übersicht nicht.
   - Prüfung: review · viele große Sessions · manual
 - [ ] Der Editor zeigt Läufe und Notizen seit der letzten Änderung und davor; mehrere Speicherungen ohne Lauf dazwischen zählen als eine Änderung.
@@ -26,3 +26,5 @@ Plan: [Spezifikation](../spec.md) · D1, D12, D15, D16 · [Session-Daten](../res
 ## Comments
 
 25.12.2026 · Entschieden: Vergleich vor und nach der letzten Änderung (D15); Speicherungen ohne Lauf dazwischen zählen als eine Änderung (D16).
+
+25.12.2026 · Entschieden: Zahlen nur für Claude Code (D22). 03 blockiert dieses Ticket deshalb nicht mehr.

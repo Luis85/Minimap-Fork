@@ -97,8 +97,7 @@ github:
 
 ## Offen
 
-1. Für welche Anbieter zeigt die erste Version Zahlen? Sicher zählbar sind Skills nur bei Claude Code, bei Codex nur vom Nutzer genannte.
-2. Was protokolliert die Antigravity CLI (Gemini) über Skills? Braucht einen Lauf mit Google-Konto.
+1. Was protokolliert die Antigravity CLI (Gemini) über Skills? Braucht einen Lauf mit Google-Konto; blockiert kein Ticket.
 
 ## Änderungen
 
@@ -131,6 +130,7 @@ github:
 - **D19 Umbenennen passt Entwürfe an, Veröffentlichtes wird genannt:** Verweise in Skills und Workflow-Entwürfen ändern sich nach der Vorschau mit, veröffentlichte Fassungen nicht. Grund: Veröffentlichte Fassungen sind unveränderlich, und der alte Name soll nicht als zweiter Skill liegen bleiben. Folge: Ein veröffentlichter Workflow findet den Skill erst wieder mit einer neuen Fassung; die Vorschau sagt das vorher.
 - **D20 Workflow als Link auf den Entwurf:** `[Name](.minimap/workflows/<name>.bpmn)`. Grund: Normales Markdown, das jeder Agent öffnen kann. Folge: Der Entwurf kann weiter sein als die veröffentlichte Fassung.
 - **D21 Eine Notizdatei je Skill:** `.minimap/skill-notes/<skill>.md` enthält alle Notizen untereinander. Grund: Die Notizen lesen sich auch ohne Minimap gut. Folge: Ergänzen zwei Branches Notizen, ist der Konflikt von Hand zu lösen.
+- **D22 Zahlen zuerst nur für Claude Code:** Bei anderen Agenten steht „keine Daten“. Grund: Nur dort sind alle Aufrufe zählbar, bei Codex fehlten die selbst gewählten Skills. Folge: Bei Skills für mehrere Agenten steht „nur Claude Code“ dabei.
 
 </details>
 

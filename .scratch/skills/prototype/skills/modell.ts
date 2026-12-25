@@ -58,6 +58,8 @@ export function workWords(skill: Skill): string[] {
   ].filter(Boolean)
 }
 
+/** Läufe gibt es in der ersten Version nur aus Claude Code (D22). */
+export const isCounted = (skill: Skill): boolean => skill.text.claude !== undefined
 export const runWords = (runs: number): string => `${runs} ${runs === 1 ? 'Lauf' : 'Läufe'}`
 
 function initialSkills(): Skill[] {

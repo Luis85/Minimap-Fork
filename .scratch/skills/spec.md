@@ -39,6 +39,7 @@ Während der Arbeit legt der Agent Skills an, um Aufgaben zu automatisieren. Ver
 - **D19 Umbenennen passt Entwürfe an, Veröffentlichtes wird genannt:** Nach der Vorschau ändert Minimap die Verweise in anderen Skills und in Workflow-Entwürfen. Veröffentlichte Fassungen bleiben unverändert; die Vorschau nennt sie mit „braucht neue Fassung“. Bis dahin findet der Schritt dort den Skill nicht. Verworfen: Weiterleitung unter dem alten Namen (zwei Skills zur Wahl) und Sperre (Umweg über Duplizieren).
 - **D20 Workflow als Link auf den Entwurf:** Im Text steht `[Name](.minimap/workflows/<name>.bpmn)`, der Pfad ab dem Projektordner wie bei Dateien. Der Entwurf kann weiter sein als die veröffentlichte Fassung; ein Klick öffnet den Workflow in Minimap. Verworfen: `workflow:ID@Version`, weil Agenten die Datei dazu nicht finden und jede neue Fassung den Verweis veralten lässt.
 - **D21 Eine Notizdatei je Skill:** `.minimap/skill-notes/<skill>.md` enthält alle Notizen untereinander, offene wie erledigte, und zieht beim Umbenennen mit um. So liest sie sich auch ohne Minimap gut. Ergänzen zwei Branches Notizen, löst der Nutzer den Konflikt von Hand. Verworfen: eine Datei je Notiz.
+- **D22 Zahlen zuerst nur für Claude Code:** Dort sind getippte und vom Agenten gewählte Skills zählbar, auch in Subagenten. Bei anderen Agenten steht „keine Daten“. Verworfen: Codex mit einer Mindestzahl, weil selbst gewählte Skills darin fehlten und der Vergleich aus D15 nicht stimmte.
 
 ## Entwurf
 
@@ -55,8 +56,7 @@ Vorlage: [04 Clickdummy](issues/04-clickdummy.md).
 
 ## Offen
 
-- Für welche Anbieter die erste Version Zahlen zeigt: [12](issues/12-nutzung.md), [Recherche](research/maengel/session-daten.md)
-- Was die Antigravity CLI über Skills protokolliert: [03](issues/03-maengel-aus-sessions-erkennen.md)
+- Was die Antigravity CLI über Skills protokolliert: [03](issues/03-maengel-aus-sessions-erkennen.md), [Recherche](research/maengel/session-daten.md). Blockiert kein Ticket.
 
 Geklärt: Abgleich zwischen den Ordnern (D6 bis D9), [01](issues/01-abgleich-zwischen-agenten.md); Schreibregeln und Freigaben in [ADR 0056](../../docs/adr/0056-projekt-skills-bearbeiten.md), [02](issues/02-schreibregeln-und-freigaben.md).
 

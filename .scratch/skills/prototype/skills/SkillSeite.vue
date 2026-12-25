@@ -2,7 +2,7 @@
 /** Was zum Skill gehört: Notizen zuerst (sie sind der Anlass), dann Verweise, Rechte, Dateien und Nutzung. */
 import { computed, ref } from 'vue'
 import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
-import { embeddedIn, isBroad, kindWords, openNotes, referencesIn, runWords, useModel } from './modell'
+import { embeddedIn, foldersOf, isBroad, isCounted, kindWords, openNotes, referencesIn, runWords, useModel } from './modell'
 
 const model = useModel()
 const { draft, readOnly } = model
@@ -81,7 +81,12 @@ const revoke = (grant: string) => (draft.grants = draft.grants.filter((entry) =>
     </section>
     <section>
       <h2>Nutzung</h2>
-      <dl>
+      <p v-if="!isCounted(skill)" class="none">Keine Daten</p>
+      <dl v-else>
+        <template v-if="foldersOf(skill).length === 2">
+          <dt>Gezählt</dt>
+          <dd>nur Claude Code</dd>
+        </template>
         <dt>Zuletzt</dt>
         <dd>{{ skill.usage.last || 'nie' }}</dd>
         <dt>Seit {{ skill.usage.changed }}</dt>
