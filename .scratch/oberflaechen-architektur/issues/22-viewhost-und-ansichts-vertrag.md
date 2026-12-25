@@ -37,3 +37,26 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 - 2026-12-25, nachgezogen mit den Entscheidungen 95 bis 110 (dritte Prüfung, Ticket 15).
 - 2026-12-25, vor dem Bau von Stufe 1 nachgelesen: Fokus: Der Rahmen setzt ihn nicht bei leisem Wechsel (`quiet`), bei `activate: false`, wenn die rechte Leiste nur folgt, und nicht, wenn er schon in der Ansicht steht; bis zu einer anderen Entscheidung gilt das heutige Verhalten, A6. Test je Fall.
 - 2026-12-25, vor dem Bau von Stufe 1 nachgelesen: Die Ladeanzeige erscheint wie heute bei den Seiten erst nach 300 ms (`PAGE_LOADING_DELAY_MS` in `MainPages.vue`); bis zu einer anderen Entscheidung gilt das heutige Verhalten, A6. Test: Lädt eine Ansicht schneller, steht keine Anzeige da.
+- 2026-12-25, gebaut: `ViewHost.vue` und der Vertrag (`frame/view-contract.ts`). Keine Region ist umgestellt, die Probe-Ansicht steht nur im Test. Heute sichtbar ändert sich nichts; `useTabNames` fragt für Seiten zuerst das Register, in dem noch keine Ansicht steht.
+  - **Abweichungen vom Bauplan:**
+    - Der Platz einer Ansicht steht in einer eigenen Datei (`ViewShell.vue`), wegen der Grenze von 150 Zeilen.
+    - Esc läuft über `useViewEscape` in `use-overlay-escape.ts`, damit die Liste der Fensterzuhörer nicht wächst.
+    - Nach einem Dialog bekommt eine Ansicht mit `focus()` den Fokus auch vom Auslöser weg; ohne eigene Stelle bekommt ihn die Hülle nur, wenn ihn niemand hat (heutiges Verhalten, A6). Menüs zählen nicht als Dialog.
+    - `place` ist beim ersten Zeichnen `undefined`.
+  - **Rot-Belege:** 28 Fehler in den neuen Code gesetzt, 27 machten mindestens einen Test rot. Grün blieb nur, das Abmelden der inneren Ansicht von Esc beim Entfernen wegzulassen: Ihre Referenz ist dann leer, sie antwortet ohnehin nicht. Einen Test dafür gibt es nicht.
+  - **Vorher** (`01a8a0ab3`, Median aus zehn Läufen in ms, vom Klick bis zum ersten gezeichneten Bild): Workspace → Dateien 12,3, zurück 20,7; Feature Backlog → Einstellungen 15,4, zurück 32,7; Datei im Feld 54,7 und 65,1 (ein Einzelwert 126,2); Terminal Feld → rechte Leiste 30,5, zurück 32,7; Leseansicht Feld → rechte Leiste 41,1, zurück 35,2; loser Tab → Workspace 26,2, zurück 40,8. Alle Mediane unter 100 ms.
+  - **Nachher** mit einer weggeworfenen Umstellung (Einstellungen, Feature Backlog und Leseansicht über `ViewHost`), in einer App abwechselnd ohne und mit, je Seite 4 Blöcke zu 10 Läufen:
+
+    | Fall | ohne `ViewHost`, Median (min bis max) | mit `ViewHost`, Median (min bis max) |
+    | --- | --- | --- |
+    | Feature Backlog → Einstellungen | 13,4 (9,8 bis 60,9) | 12,7 (9,5 bis 30,1) |
+    | Einstellungen → Feature Backlog | 19,5 (14,3 bis 54,4) | 17,9 (13,5 bis 46,8) |
+    | Leseansicht Feld → rechte Leiste | 39,7 (29,1 bis 66,6) | 41,2 (31,2 bis 64,8) |
+    | Leseansicht rechte Leiste → Feld | 38,3 (27,4 bis 70,4) | 38,0 (30,3 bis 78,2) |
+
+    Kein Unterschied außerhalb der Streuung. Grenzen: Entwicklungs-Build unter Xvfb auf einem geteilten Rechner (Last 2 bis 4), schon geladene Ansichten; Dateien, Terminal, linke Leiste und Tab-Wechsel sind mit `ViewHost` nicht gemessen. Jedes Folgeticket misst seine Region selbst.
+  - **Budget:** `npm run budget` hält (366.091 Bytes, Richtwert 375.000). `ViewHost` ist darin noch nicht enthalten, weil ihn nichts einbindet; das zeigt erst die erste umgestellte Region.
+  - **Für 24:** Ein Ausfall kommt als Ereignis `failed` mit Grund, der Platz bleibt leer. „Erneut versuchen“ gibt es noch nicht: Einen neuen Versuch macht `ViewHost` nur bei anderem Typ oder anderen Angaben.
+  - **Für 27:** Seiten brauchen ein `focus()`, das ihre h1 nimmt; ohne steht der Fokus auf der Hülle (in der echten App an den Einstellungen gesehen, heute die h1). `MainPages` setzt ihn heute auch bei `quiet`, `ViewHost` nicht. Zuerst das Register fragen: Eine Typ-ID sieht für `isUserPage` wie eine Nutzer-Seite aus. `navigate` kann nur Seiten ohne Angaben.
+  - **Für 28, 35, 36:** Namen für nicht gezeichnete Inhalte kommen aus `typeOfNamed` und `titleOfNamed`; den Fehler daraus meldet die Region. Beim Aktivieren eines Feldes hält heute die Kopfzeile den Fokus; `ViewHost` sieht nur den eigenen Inhalt, darum schaltet die Region dort `takesFocus` aus, solange die Kopfzeile ihn halten soll. `.pane-more` in `menuToRelease` bleibt bis 35. Eine `eager`-Ansicht steht frühestens nach einem Microtask.
+  - **Offen für den Nutzer:** Gilt nach einem Dialog der Auslöser oder die Ansicht? Und soll eine Seite bei `quiet` den Fokus wie heute auf die h1 bekommen?

@@ -1,0 +1,85 @@
+/**
+ * Was zum Zeigen einer Ansicht gerechnet wird (oberflaechen-architektur/22): ihre geprüften Angaben, ihr Titel und der
+ * Schritt, der ein Ziel zeigt. Rein und ohne Ausnahme: Wirft Code der Erweiterung (`params`, `takes`, `describe`), fällt
+ * nur diese Ansicht aus, nicht die Region.
+ */
+import * as v from 'valibot'
+import type { Messages } from '../../../shared/i18n'
+import type { NavigationStep } from './main-view'
+import { isSimplePage } from './pages'
+import type { ViewTarget } from './view-contract'
+import type { RegisteredView, ViewRegister } from './view-register'
+
+/** Niemand kennt die Ansicht, oder sie nimmt die Angaben nicht; `error`, wenn dabei ihr Code warf. */
+interface NotShown {
+  readonly reason: 'unknown-type' | 'invalid-params'
+  readonly error?: unknown
+}
+
+/** Eine Ansicht mit dem, was ihr Schema aus den Angaben macht; `key` ist gleich, solange Typ und Angaben es sind. */
+interface ReadView {
+  readonly view: RegisteredView
+  readonly params: unknown
+  readonly key: string
+}
+
+/** Die Ansicht zu Typ-ID und Angaben. Angaben sind Daten: Was sich nicht als JSON schreiben lässt, gilt als ungültig. */
+export function readView(register: ViewRegister, type: string, params: unknown = {}): ReadView | NotShown {
+  const view = register.get(type)
+  if (!view) return { reason: 'unknown-type' }
+  try {
+    const read = v.safeParse(view.spec.params ?? v.object({}), params)
+    if (!read.success) return { reason: 'invalid-params' }
+    return { view, params: read.output, key: JSON.stringify([type, read.output]) }
+  } catch (error) {
+    return { reason: 'invalid-params', error }
+  }
+}
+
+/**
+ * Der Typ zu gemerktem Namen und Angaben, für die Regionen: wie `typeOf` des Registers, nur wird ein werfendes `takes`
+ * zu `invalid-params` mit dem Fehler.
+ */
+export function typeOfNamed(
+  register: ViewRegister,
+  name: string,
+  params: unknown
+): { readonly type: string } | NotShown {
+  try {
+    return register.typeOf(name, params)
+  } catch (error) {
+    return { reason: 'invalid-params', error }
+  }
+}
+
+/** Der Titel eines Inhalts: was `describe` sagt, sonst der Name der Art. */
+export function titleOfView(view: RegisteredView, params: unknown, m: Messages): string {
+  try {
+    const title = view.describe?.(params).title
+    if (title) return title
+  } catch {
+    // Ein Titel ist kein Ausfall: Es bleibt beim Namen der Art.
+  }
+  return view.spec.title(m)
+}
+
+/** Der Titel einer Seite, die das Register unter diesem gemerkten Namen kennt; sonst `undefined`. */
+export function titleOfNamed(register: ViewRegister, name: string, m: Messages): string | undefined {
+  const named = typeOfNamed(register, name, {})
+  const view = 'type' in named ? register.get(named.type) : undefined
+  if (!view) return undefined
+  const read = readView(register, view.type)
+  return 'view' in read ? titleOfView(view, read.params, m) : view.spec.title(m)
+}
+
+/**
+ * Der Schritt, der das Ziel zeigt, unter dem gemerkten Namen der Ansicht (Entscheidung 51). `undefined`: Es gibt keinen
+ * Weg dorthin. Bisher nur Seiten ohne Angaben; Angaben fielen sonst still weg.
+ */
+export function stepOf(register: ViewRegister, target: ViewTarget): NavigationStep | undefined {
+  const read = readView(register, target.view, target.params)
+  if (!('view' in read) || !read.view.spec.regions.includes('main') || Object.keys(target.params ?? {}).length > 0)
+    return undefined
+  const kind = read.view.spec.name ?? read.view.type
+  return isSimplePage(kind) ? { type: 'page', kind } : undefined
+}
