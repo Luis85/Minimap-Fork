@@ -61,3 +61,5 @@ Geprüft und gegengeprüft auf `6edd5ed0180e731e486850e56f9e75a5c514784c`: beide
 **Befund:** Eine Testlücke von vor dieser Behebung, kein Fehler im Produktcode. Das nachgebaute xterm nimmt den DOM-Fokus nicht. Mit `paneHolds: () => false` in `use-shell-terminal.ts:132` bleiben alle 78 zugehörigen Tests grün.
 
 **Vorschlag:** Nach `opener.focus()` die Zeile `terminal.focused = false`, am Ende `expect(terminal.focused).toBe(false)`. Nachgestellt: heute grün, mit der Änderung oben rot.
+
+**Behebung:** `cda558bca`, nachgestellt: mit `paneHolds: () => false` ist der Fall jetzt rot.

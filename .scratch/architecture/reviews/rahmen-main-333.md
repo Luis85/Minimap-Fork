@@ -30,3 +30,7 @@ Geprüft und gegengeprüft am 25. Dezember 2026 auf `63015f428` (Merge von `ddae
 **Befund:** Nachgestellt: Gibt `isHalted` immer `false` zurück, bleiben 522 passende Tests grün; in der Seitenleiste stünde „Pausiert“ statt „Angehalten“. Die Lücke bestand auf `main`, der Merge hat die Stelle aber umgebaut.
 
 **Vorschlag:** In `SidePanel.activity.test.ts` einen Lauf mit `halt` („Angehalten“) und einen ohne („Pausiert“) ergänzen.
+
+## Nachprüfung (25. Dezember 2026)
+
+Stand `e4616fe17`. MAIN333-1: Die Streichung ist Kriterium von Ticket 21, der offene Weg steht dort. MAIN333-3: Mit `isHalted` immer `false` wird der neue Fall rot. MAIN333-2 ist offen. Der Merge mit `cda558bca` hatte nur in den Kommentaren der Tickets 17 und 18 Konflikte, beide Seiten stehen drin.
