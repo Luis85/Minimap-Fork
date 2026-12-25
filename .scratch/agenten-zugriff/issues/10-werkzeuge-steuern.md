@@ -26,9 +26,9 @@ stage: verify
 - [x] Jede Aktion landet im Verlauf der Oberfläche wie eine des Nutzers, „Zurück“ führt zur Ansicht davor.
   - Prüfung: standard · E2E-Journey: Agent öffnet Board, Nutzer geht zurück · manual
   - Beleg: E2E-Journey „Der Agent öffnet das Board, der Nutzer geht zurück; beim Tippen kommt nur ein Vorschlag“ (`sich-vom-agenten-etwas-zeigen-lassen.e2e.mjs`).
-- [ ] *(offen: Prüfung mit echtem Programm)* Die Aktionen tragen `destructiveHint: false`, `readOnlyHint` fehlt. Gemessen und festgehalten, ob Codex im Modus `writes` nachfragt.
+- [x] Die Aktionen tragen `destructiveHint: false`, `readOnlyHint` fehlt. Gemessen und festgehalten, ob Codex im Modus `writes` nachfragt.
   - Prüfung: review · Live mit Codex CLI, Ergebnis mit Version im Ticket · manual
-  - Beleg: `mcp-face.test.ts` und `tools/list` der Dev-App: `destructiveHint: false`, kein `readOnlyHint`. Offen ist nur die Messung mit der echten Codex CLI, Schritte unten.
+  - Beleg: `mcp-face.test.ts` und `tools/list` der Dev-App: `destructiveHint: false`, kein `readOnlyHint`. Messung mit Codex 0.175.0 am 2026-12-25: Im Modus `writes` fragt Codex unter `untrusted` nach, unter `never` scheitert der Aufruf; ohne Vorgabe und mit `approve` läuft er ohne Rückfrage (Kommentar unten).
 
 ## Comments
 
@@ -62,3 +62,12 @@ stage: verify
   - **Frist:** `view.steer` nennt `until`; danach lässt das Fenster die Aktion fallen.
   - **Codex:** Zusage nur, wenn die App diesem App Server ihren Server gab und der Thread ihn mit genau den Werkzeugen der Agenten-API meldet. Ein eigener Server `minimap` eines Projekts wird abgelehnt wie jeder andere.
   - **Folge:** Bleibt der Cursor in einem Terminal oder Chatfeld stehen, was in Minimap oft so ist, kommt immer ein Vorschlag, auch in einem Fenster im Hintergrund.
+- 2026-12-25 (Messung, Schritte 1 bis 4 oben): Codex 0.175.0 mit `gpt-6-luna` unter Windows, mit dem Login des Nutzers in der CLI (von ihm freigegeben), flüchtige Threads; `config.toml` und die Zahl der Sessions blieben gleich. Tabelle auch in [ergebnis.md](../research/codex-messung/ergebnis.md).
+
+  | `default_tools_approval_mode` | `never` | `untrusted` |
+  | --- | --- | --- |
+  | nicht gesetzt | läuft, keine Rückfrage | läuft, keine Rückfrage |
+  | `writes` | scheitert: „MCP tool call requires approval, but approval policy is never“ | **fragt** mit `mcpServer/elicitation/request` (`codex_approval_kind: mcp_tool_call`), läuft nach der Zusage |
+  | `approve` (so setzt es Minimap im eigenen Chat) | läuft, keine Rückfrage | läuft, keine Rückfrage |
+
+  Im eigenen Chat (`approve`) ist also keine Rückfrage zu erwarten. Im Terminal setzt Minimap keinen Modus; eine Rückfrage kommt dort nur, wenn der Nutzer selbst `writes` einstellt. **Offen bleiben die Schritte 5 bis 7** in Minimap: Der Codex-Chat braucht die Anmeldung bei ChatGPT in Minimap durch den Nutzer.
