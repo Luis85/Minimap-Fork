@@ -13,18 +13,20 @@ const props = defineProps<{ providers: RemoteProvider[]; choice: StartChoice | u
 const emit = defineEmits<{ pick: [part: Pick<StartChoice, 'provider' | 'model'>] }>()
 const t = useRemoteText()
 const messages = useMessages()
-/** Je Anbieter seine Modelle, sonst sein Zustand als Wort. */
+/** Je Anbieter seine Modelle oder, solange er nicht bereit ist, sein Zustand als Wort. */
 const groups = computed(() =>
   props.providers.map(({ id, state, models }) => {
     const name = providerShortName(id, messages.value.providerSettings)
+    if (state !== 'ready') return { name, missing: `${name} ${t.value.providerState[state]}`, models: [] }
     return {
       name,
-      missing: state === 'ready' ? undefined : `${name} ${t.value.providerState[state]}`,
+      missing: undefined,
       models: models.map((model) => ({ key: `${id} ${model.id}`, provider: id, model: model.id }))
     }
   })
 )
 const chosenModel = computed(() => (props.choice ? `${props.choice.provider} ${props.choice.model}` : ''))
+const shown = computed(() => props.choice?.model ?? t.value.provider)
 
 function pickModel(value: string): void {
   const found = groups.value.flatMap(({ models }) => models).find(({ key }) => key === value)
@@ -37,16 +39,14 @@ function pickModel(value: string): void {
     v-if="groups.length"
     :label="messages.nativeOptions.model"
     :value="chosenModel"
-    :shown="choice?.model ?? t.provider"
+    :shown="shown"
     @pick="pickModel"
   >
     <template v-if="choice" #icon><NativeProviderMark :provider="choice.provider" /></template>
     <option v-if="!choice" value="" disabled>{{ t.provider }}</option>
     <optgroup v-for="group in groups" :key="group.name" :label="group.name">
       <option v-if="group.missing" disabled>{{ group.missing }}</option>
-      <template v-else>
-        <option v-for="item in group.models" :key="item.key" :value="item.key">{{ item.model }}</option>
-      </template>
+      <option v-for="item in group.models" :key="item.key" :value="item.key">{{ item.model }}</option>
     </optgroup>
   </ComposerChoice>
 </template>

@@ -12,6 +12,28 @@ export async function settle(ms = 0): Promise<void> {
   for (let round = 0; round < 6; round++) await flushPromises()
 }
 
+/** Der Platz des Verlaufs ändert sich erst mit `resize`, etwa durch die Tastatur; happy-dom kennt keine Höhen. */
+export function stubResize(): { resize(): void } {
+  const observers = new Set<() => void>()
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      readonly report: () => void
+      constructor(report: () => void) {
+        this.report = report
+      }
+      observe(): void {
+        observers.add(this.report)
+      }
+      unobserve(): void {}
+      disconnect(): void {
+        observers.delete(this.report)
+      }
+    }
+  )
+  return { resize: () => observers.forEach((report) => report()) }
+}
+
 /** Ein schmaler Bildschirm: Das Geöffnete verdeckt die Liste. */
 export function narrow(): void {
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))

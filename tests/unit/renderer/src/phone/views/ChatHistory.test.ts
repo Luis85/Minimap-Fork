@@ -7,6 +7,7 @@ import { createNotifications, notificationsKey } from '@src/renderer/src/phone/c
 import type { RemoteView } from '@src/shared/remote'
 import type { HistoryEntry } from '@src/shared/session'
 import { fakeComputer, PAGE } from '../fake-computer'
+import { stubResize } from '../phone-page'
 
 const ID = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b11'
 const say = (text: string, role: 'user' | 'assistant' = 'assistant'): HistoryEntry => ({ kind: 'message', role, text })
@@ -129,6 +130,20 @@ it('zeigt neue Nachrichten und folgt dem Ende nur, wenn man dort liest', async (
   await update(() => computer.histories.set(ID, steps(4 + PAGE * 2)))
   expect(shown(page).at(-1)).toBe(`Schritt ${3 + PAGE * 2}`)
   expect(box.scrollTop).toBeGreaterThan(50)
+})
+
+it('bleibt am Ende, wenn die Tastatur aufgeht, und weiter oben an seiner Stelle', async () => {
+  const { resize } = stubResize()
+  const page = await open(steps(3))
+  const box = await readAbove(page)
+  resize()
+  expect(box.scrollTop).toBe(50)
+  await page.get('.to-end').trigger('click')
+  box.scrollTop = 200
+  await page.get('.scroll').trigger('scroll')
+  box.scrollTop = 120
+  resize()
+  expect(box.scrollTop).toBe(300)
 })
 
 it('behält den Verlauf, wenn der Rechner ihn einmal nicht lesen konnte', async () => {

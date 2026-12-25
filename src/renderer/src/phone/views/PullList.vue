@@ -4,11 +4,11 @@ import { computed } from 'vue'
 import type { RemotePull, RemotePullList } from '../../../../shared/remote/pulls'
 import { useProjectFilter } from '../composables/use-project-filter'
 import { useRemoteText } from '../composables/use-remote-text'
-import { looseBranches, pullGroups, type Lane } from '../pull-list'
+import { looseBranches, pullGroups } from '../pull-list'
 import BranchList from './BranchList.vue'
 import LoadingState from './LoadingState.vue'
 import ProjectFilter from './ProjectFilter.vue'
-import PullRow from './PullRow.vue'
+import PullGroup from './PullGroup.vue'
 import PullSync from './PullSync.vue'
 import SyncProblems from './SyncProblems.vue'
 
@@ -34,7 +34,6 @@ const known = computed(() =>
     ({ syncedMs, fetchedMs, problem }) => (syncedMs ?? fetchedMs) !== undefined || problem === 'unsupported'
   )
 )
-const tone: Partial<Record<Lane, string>> = { question: 'status-needs-you', running: 'status-running' }
 </script>
 
 <template>
@@ -49,18 +48,14 @@ const tone: Partial<Record<Lane, string>> = { question: 'status-needs-you', runn
     <template v-if="list">
       <SyncProblems :projects="states" :named="names.length > 1" />
       <p v-if="!groups.length && known" class="empty">{{ list.projects.length ? t.pulls.empty : t.noProject }}</p>
-      <section v-for="group in groups" :key="group.lane" :class="tone[group.lane]">
-        <h2 class="status-label">
-          <span v-if="tone[group.lane]" class="status-dot" /><span :class="{ 'status-word': tone[group.lane] }"
-            >{{ t.pulls.lanes[group.lane] }} · {{ group.rows.length }}</span
-          >
-        </h2>
-        <ul class="rows">
-          <li v-for="pull in group.rows" :key="pull.id">
-            <PullRow :pull="pull" :aria-current="selected === pull.id || undefined" @click="$emit('open', pull)" />
-          </li>
-        </ul>
-      </section>
+      <PullGroup
+        v-for="group in groups"
+        :key="group.lane"
+        :lane="group.lane"
+        :rows="group.rows"
+        :selected="selected"
+        @open="$emit('open', $event)"
+      />
       <BranchList v-if="branches.length" :branches="branches" :named="names.length > 1 && !project" />
     </template>
     <div v-else-if="failed" class="empty">
@@ -70,9 +65,3 @@ const tone: Partial<Record<Lane, string>> = { question: 'status-needs-you', runn
     <LoadingState v-else />
   </div>
 </template>
-
-<style scoped>
-h2 {
-  display: flex;
-}
-</style>

@@ -41,7 +41,9 @@ export function useIdeaDraft(session: () => RemoteRow, { view, shows, locked }: 
     const draft = view.value?.draft
     return !draft || isEmpty(draft) || locked.value || view.value?.status === 'running'
   })
+  /** Der Entwurf, solange er statt des Gesprächs dasteht. */
+  const shownDraft = computed(() => (shows.value ? view.value?.draft : undefined))
   /** Übergeben lässt sich nur, was auf GitHub den letzten Stand hat. */
-  const handable = computed(() => shows.value && !!number.value && !problem.value && !running.value)
-  return { publication, number, complete, publishes, pull, linked, readPulls, unpublishable, handable }
+  const handable = computed(() => (number.value && !problem.value && !running.value ? shownDraft.value : undefined))
+  return { publication, number, complete, publishes, pull, linked, readPulls, unpublishable, shownDraft, handable }
 }

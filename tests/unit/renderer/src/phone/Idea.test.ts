@@ -4,7 +4,7 @@ import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RemoteOffer, RemoteRow } from '@src/shared/remote'
 import { fakeComputer } from './fake-computer'
-import { button, click, narrow, open, pairedPage, settle } from './phone-page'
+import { button, click, narrow, open, pairedPage, settle, stubResize } from './phone-page'
 
 const A = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b11'
 const model = { id: 'opus', efforts: ['low', 'high'], defaultEffort: 'high' }
@@ -138,10 +138,12 @@ describe('Gespräch', () => {
   })
 
   it('holt eine neue Frage ins Bild, auch wenn man weiter oben liest', async () => {
+    const { resize } = stubResize()
     const page = await talk({ status: 'running' })
     const box = page.get<HTMLElement>('.view .scroll').element
+    let top = 512
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-      return { top: this.matches('.request') ? 512 : 100 } as DOMRect
+      return { top: this.matches('.request') ? top : 100 } as DOMRect
     })
     box.scrollTop = 0
     Object.assign(computer.views.get('a')!, { status: 'needs-you', requests: [asked], sequence: 9 })
@@ -149,6 +151,10 @@ describe('Gespräch', () => {
     await settle()
     expect(page.find('.request').exists()).toBe(true)
     expect(box.scrollTop).toBe(400)
+    // Geht die Tastatur auf, rückt die Frage; wer sie liest, behält sie im Bild.
+    top = 162
+    resize()
+    expect(box.scrollTop).toBe(450)
   })
 
   it('schickt Auswahl und eigenen Text zusammen und leert das Feld', async () => {

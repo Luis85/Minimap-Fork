@@ -68,6 +68,10 @@ export function fakeComputer() {
   /** Antworten auf die Übergabe eines Pull Requests der Reihe nach; ohne Eintrag gelingt sie. */
   const handed: (RemoteHanded | 'lost')[] = []
 
+  /** Die Antwort als JSON, ohne eine der Status, mit dem der Rechner ablehnt. */
+  const found = (answer: object | false | undefined, refusal: number): Response =>
+    answer ? Response.json(answer) : new Response('', { status: refusal })
+
   function events(signal: AbortSignal | null | undefined): Response {
     const body = new ReadableStream<Uint8Array>({
       start(controller) {
@@ -105,38 +109,43 @@ export function fakeComputer() {
     }
     return Response.json(answer)
   }
+  function sync(): Response {
+    for (const project of pulls.projects) Object.assign(project, { syncedMs: 0, fetchedMs: 0 })
+    return Response.json({})
+  }
+  /** Die nächste vorbereitete Antwort auf einen Start oder einen Draft-PR; beides braucht das Recht dazu. */
+  function begin(answers: (object | 'pending' | 'lost')[]): Response {
+    const answer = state.start ? answers.shift() : undefined
+    if (answer === 'lost') throw new TypeError('Failed to fetch')
+    if (answer === 'pending') return new Response('', { status: 202 })
+    return found(answer, 403)
+  }
   function receive(path: string, body: unknown): Response {
     sent.push({ path, body })
-    if (path === remotePaths.sync) {
-      for (const project of pulls.projects) Object.assign(project, { syncedMs: 0, fetchedMs: 0 })
-      return Response.json({})
-    }
+    if (path === remotePaths.sync) return sync()
     if (path === remotePaths.handover) return hand(body as RemoteHandover)
-    if (path === remotePaths.start || path === remotePaths.publish) {
-      const answers = path === remotePaths.start ? starts : published
-      const answer = state.start ? answers.shift() : undefined
-      if (answer === 'lost') throw new TypeError('Failed to fetch')
-      if (answer === 'pending') return new Response('', { status: 202 })
-      return answer ? Response.json(answer) : new Response('', { status: 403 })
-    }
+    if (path === remotePaths.start) return begin(starts)
+    if (path === remotePaths.publish) return begin(published)
     return state.refuse ? Response.json({ reason: state.refuse }, { status: 409 }) : new Response(null, { status: 204 })
   }
   function readPullSessions(id: string): Response {
     const { startIn, ...rest } = pullSessions.get(id) ?? { sessions: [] }
     return Response.json({ ...rest, ...(state.start && startIn && { startIn }) })
   }
+  function readWaiting(): Response {
+    return Response.json({
+      pulls: pulls.rows.flatMap(({ id, handover }) => (handover === 'question' ? [id] : [])),
+      red: pulls.rows.flatMap(({ id, handover, ci }) => (ci === 'failed' && !handover ? [id] : []))
+    })
+  }
   function readPulls(path: string): Response {
+    if (!state.pulls) return new Response('', { status: 404 })
     const ofPull = idIn(remoteItems.pullSessions, path)
-    if (state.pulls && ofPull !== undefined) return readPullSessions(ofPull)
-    if (state.pulls && path === remotePaths.pulls) return Response.json(pulls)
-    if (state.pulls && path === remotePaths.waiting)
-      return Response.json({
-        pulls: pulls.rows.flatMap(({ id, handover }) => (handover === 'question' ? [id] : [])),
-        red: pulls.rows.flatMap(({ id, handover, ci }) => (ci === 'failed' && !handover ? [id] : []))
-      })
-    const view = state.pulls && pullViews.get(idIn(remoteItems.pull, path) ?? '')
-    if (view === 'pending') return new Response('', { status: 202 })
-    return view ? Response.json(view) : new Response('', { status: 404 })
+    if (ofPull !== undefined) return readPullSessions(ofPull)
+    if (path === remotePaths.pulls) return Response.json(pulls)
+    if (path === remotePaths.waiting) return readWaiting()
+    const view = pullViews.get(idIn(remoteItems.pull, path) ?? '')
+    return view === 'pending' ? new Response('', { status: 202 }) : found(view, 404)
   }
   function page(id: string, before?: number): RemoteHistory | undefined {
     const all = histories.get(id)
@@ -159,22 +168,21 @@ export function fakeComputer() {
     // Was `undefined` ist, fehlt in der Antwort.
     return Response.json({ ...view, history: page(id), control: state.control, ...withRights(view) })
   }
+  /** `range`: Kennung der Session und die Stelle, vor der es weitergeht. */
+  function readEarlier(range: string): Response {
+    const [id = '', before] = range.split('/')
+    return Response.json(page(id, Number(before)))
+  }
   function read(path: string): Response {
     reads.push(path)
     if (path === remotePaths.sessions) return Response.json(rows)
-    if (path === remotePaths.projects) return state.start ? Response.json(projects) : new Response('', { status: 403 })
-    const [id, before] = idIn(remoteItems.history, path)?.split('/') ?? []
-    if (id) return Response.json(page(id, Number(before)))
+    if (path === remotePaths.projects) return found(state.start && projects, 403)
+    const earlier = idIn(remoteItems.history, path)
+    if (earlier !== undefined) return readEarlier(earlier)
     const project = idIn(remoteItems.offer, path)
-    if (project !== undefined) {
-      const offer = offers.get(project)
-      return offer ? Response.json(offer) : new Response('', { status: 404 })
-    }
+    if (project !== undefined) return found(offers.get(project), 404)
     const idea = idIn(remoteItems.place, path)
-    if (idea !== undefined) {
-      const place = state.start && places.get(idea)
-      return place ? Response.json(place) : new Response('', { status: 403 })
-    }
+    if (idea !== undefined) return found(state.start && places.get(idea), 403)
     const chat = idIn(remoteItems.chat, path)
     return chat === undefined ? readPulls(path) : readChat(chat)
   }

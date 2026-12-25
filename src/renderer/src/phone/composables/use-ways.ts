@@ -1,5 +1,5 @@
 /** Die Wege zwischen Session, neuem Chat und Pull Request: was übereinander aufgeht und wohin „Zurück“ führt. */
-import type { Ref } from 'vue'
+import { computed, type Ref } from 'vue'
 import type { RemoteRow } from '../../../../shared/remote'
 import type { RemotePull } from '../../../../shared/remote/pulls'
 import type { Continuation, Route } from '../route'
@@ -36,6 +36,9 @@ export function useWays({ route, trail, move, go, choose, drafts, orders, rows, 
     const { part: _part, draft: _draft, ...rest } = route.value
     move({ ...rest, ...(part && { part }), ...(draft && { draft }) })
   }
+  const showDraft = (on: boolean): void => show(on ? { draft: true } : {})
+  /** Der gewählte Reiter des Pull Requests. */
+  const part = computed(() => route.value.part ?? 'overview')
   /** Zurück zu dem, worüber das Formular liegt. */
   function closeForm(): void {
     const { session, pull } = route.value
@@ -77,5 +80,5 @@ export function useWays({ route, trail, move, go, choose, drafts, orders, rows, 
     openSession: openNext,
     openPull: (pull) => go({ tab: 'pulls', pull })
   })
-  return { origin, show, closeForm, openPull, closePull, openSession, openNext, openForm, withdraw }
+  return { origin, show, showDraft, part, closeForm, openPull, closePull, openSession, openNext, openForm, withdraw }
 }

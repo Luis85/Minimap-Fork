@@ -25,24 +25,28 @@ const { running, problem, hand } = useHandover(() => props.changed())
 const allowed = computed(() => device.value.start)
 const locked = computed(() => running.value || !online.value)
 const open = computed(() => props.draft.open.length)
-const ready = computed(() => !open.value && !!props.pull?.ready)
-const shown = computed(() => !!props.pull?.handover || !!open.value || ready.value || !!problem.value)
+/** Der Pull Request, solange ihn der Autopilot hat. */
+const handed = computed(() => props.pull?.handover && { id: props.pull.id, state: props.pull.handover })
+/** Der Pull Request, wenn er sich übergeben lässt. */
+const ready = computed(() => (!open.value && props.pull?.ready ? props.pull : undefined))
+const offer = computed(() => (allowed.value ? t.value.autopilot.tickets(props.draft.tickets.length) : t.value.noRight))
+const shown = computed(() => !!handed.value || !!open.value || !!ready.value || !!problem.value)
 </script>
 
 <template>
   <div v-if="shown" class="bar">
     <span v-if="problem" class="problem" role="alert">{{ t.autopilot.problem[problem] }}</span>
     <HandoverState
-      v-if="pull?.handover"
-      :state="pull.handover"
+      v-if="handed"
+      :state="handed.state"
       :allowed="allowed"
       :locked="locked"
-      @back="hand(pull.id, 'take-back')"
-      @resume="hand(pull.id, 'resume')"
+      @back="hand(handed.id, 'take-back')"
+      @resume="hand(handed.id, 'resume')"
     />
     <span v-else-if="open">{{ t.autopilot.unanswered(open) }}</span>
-    <template v-else-if="pull && ready">
-      <span>{{ allowed ? t.autopilot.tickets(draft.tickets.length) : t.noRight }}</span>
+    <template v-else-if="ready">
+      <span>{{ offer }}</span>
       <button v-if="!allowed" type="button" class="button" @click="$emit('device')">{{ t.toDevice }}</button>
       <button
         v-else
@@ -50,7 +54,7 @@ const shown = computed(() => !!props.pull?.handover || !!open.value || ready.val
         class="button"
         :class="{ primary: main }"
         :disabled="locked || busy"
-        @click="hand(pull.id, 'give')"
+        @click="hand(ready.id, 'give')"
       >
         {{ t.autopilot.give }}
       </button>

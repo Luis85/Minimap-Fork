@@ -17,11 +17,22 @@ const props = defineProps<{
   /** Der nächste Schritt; steht schon eine Nachricht da, ist es das Senden. */
   main: boolean
 }>()
-defineEmits<{ publish: []; load: []; device: [] }>()
+const emit = defineEmits<{ publish: []; load: []; device: [] }>()
 const t = useRemoteText()
 const target = computed(() => {
   if (!props.place) return t.value.loading
   return `${props.place.repository} · ${props.place.isPublic ? t.value.idea.public : t.value.idea.private}`
+})
+/** Ohne Ziel bleibt nach einem Fehler nur, noch einmal zu lesen, wohin er ginge. */
+const lost = computed(() => !!props.problem && !props.place)
+const action = computed(() => {
+  if (lost.value) return { word: t.value.retry, primary: false, disabled: false, run: () => emit('load') }
+  return {
+    word: props.problem ? t.value.retry : t.value.idea.publish,
+    primary: props.main && !props.problem,
+    disabled: props.locked || !props.place,
+    run: () => emit('publish')
+  }
 })
 const shown = computed(() => props.running || !!props.problem || !props.exists)
 </script>
@@ -36,18 +47,16 @@ const shown = computed(() => props.running || !!props.problem || !props.exists)
     <template v-else>
       <span
         ><b v-if="problem" class="problem" role="alert">{{ t.idea.problem[problem] }}</b
-        ><span v-if="place || !problem">{{ target }}</span></span
+        ><span v-if="!lost">{{ target }}</span></span
       >
-      <button v-if="problem && !place" type="button" class="button" @click="$emit('load')">{{ t.retry }}</button>
       <button
-        v-else
         type="button"
         class="button"
-        :class="{ primary: main && !problem }"
-        :disabled="locked || !place"
-        @click="$emit('publish')"
+        :class="{ primary: action.primary }"
+        :disabled="action.disabled"
+        @click="action.run"
       >
-        {{ problem ? t.retry : t.idea.publish }}
+        {{ action.word }}
       </button>
     </template>
   </div>

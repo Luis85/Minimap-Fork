@@ -7,5 +7,6 @@ export function useDrafts(kept: readonly (readonly [string, string])[]) {
   function clearDraft(id: string, sent: string): void {
     if (drafts.get(id) === sent) drafts.delete(id)
   }
-  return { drafts, clearDraft }
+  const draftOf = (id: string): string => drafts.get(id) ?? ''
+  return { drafts, draftOf, clearDraft }
 }

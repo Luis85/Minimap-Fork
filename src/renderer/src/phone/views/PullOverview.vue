@@ -1,14 +1,14 @@
 <script setup lang="ts">
 /** Die Tickets eines Pull Requests mit ihrem Stand, der Anfang seiner Beschreibung und die Eckdaten. */
-import { computed } from 'vue'
 import type { RemotePull, RemotePullView } from '../../../../shared/remote/pulls'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import { useRemoteText } from '../composables/use-remote-text'
 import ChatMessage from './ChatMessage.vue'
 import ClippedText from './ClippedText.vue'
+import PullFacts from './PullFacts.vue'
 import TicketProgress from './TicketProgress.vue'
 
-const props = defineProps<{
+defineProps<{
   view: RemotePullView['view']
   project: string
   progress?: RemotePull['progress']
@@ -17,13 +17,6 @@ const props = defineProps<{
 }>()
 const t = useRemoteText()
 const messages = usePrMessages()
-const size = computed(() => {
-  const { commits, files } = props.view
-  const words = t.value.pulls
-  return [commits && words.commits(commits.count, commits.more), files && words.files(files.total)]
-    .filter(Boolean)
-    .join(', ')
-})
 </script>
 
 <template>
@@ -47,29 +40,7 @@ const size = computed(() => {
       <p v-if="view.descriptionCut" class="quiet">{{ t.pulls.cut }}</p>
     </ClippedText>
   </section>
-  <section>
-    <h2>{{ t.pulls.details }}</h2>
-    <dl class="facts">
-      <dt>{{ t.project }}</dt>
-      <dd>{{ project }}</dd>
-      <template v-if="view.assignees.length">
-        <dt>{{ messages.pullRequests.assignee }}</dt>
-        <dd>{{ view.assignees.join(', ') }}</dd>
-      </template>
-      <template v-if="view.branch">
-        <dt>{{ t.pulls.branch }}</dt>
-        <dd>{{ view.branch }}<template v-if="view.base"> → {{ view.base }}</template></dd>
-      </template>
-      <template v-if="noWorktree">
-        <dt>{{ t.pulls.worktree }}</dt>
-        <dd>{{ t.pulls.noWorktree }}</dd>
-      </template>
-      <template v-if="size">
-        <dt>{{ messages.pullRequests.changes }}</dt>
-        <dd>{{ size }}</dd>
-      </template>
-    </dl>
-  </section>
+  <PullFacts :view="view" :project="project" :no-worktree="noWorktree" />
 </template>
 
 <style scoped>

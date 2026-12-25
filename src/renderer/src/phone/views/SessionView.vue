@@ -5,12 +5,11 @@
  */
 import { computed, nextTick, ref, watch } from 'vue'
 import type { RemotePull } from '../../../../shared/remote/pulls'
-import { MESSAGE_LIMIT, type RemoteRow } from '../../../../shared/remote'
+import type { RemoteRow } from '../../../../shared/remote'
 import { questionParts } from '../../../../shared/sessions/native-question'
 import AppIcon from '../../components/ui/AppIcon.vue'
-import NativeProviderMark from '../../components/sessions/NativeProviderMark.vue'
 import { useMessages } from '../../composables/use-i18n'
-import { sessionStatusWord, statusClass } from '../../sessions/status'
+import { sessionStatusWord } from '../../sessions/status'
 import { useConnection } from '../composables/use-connection'
 import { useRemoteText } from '../composables/use-remote-text'
 import { useChatScroll } from '../composables/use-chat-scroll'
@@ -18,23 +17,16 @@ import type { HomeProject } from '../composables/use-home'
 import { useIdeaDraft } from '../composables/use-idea-draft'
 import { useSession } from '../composables/use-session'
 import { useSpokenAnswer } from '../composables/use-spoken-answer'
-import ComposeDock from '../docks/ComposeDock.vue'
-import DecisionDock from '../docks/DecisionDock.vue'
 import HandoverBar from '../docks/HandoverBar.vue'
 import PublishBar from '../docks/PublishBar.vue'
-import ReadOnlyDock from '../docks/ReadOnlyDock.vue'
-import TerminalDock from '../docks/TerminalDock.vue'
+import SessionDock from '../docks/SessionDock.vue'
 import type { Continuation } from '../route'
-import { selectValue } from '../select-value'
-import { dockOf, readOnlyReason } from '../session-dock'
-import ChatHistory from './ChatHistory.vue'
 import DraftSwitch from './DraftSwitch.vue'
 import DraftView from './DraftView.vue'
-import LoadingState from './LoadingState.vue'
 import NextSession from './NextSession.vue'
 import RequestCard from './RequestCard.vue'
-import TerminalScreen from './TerminalScreen.vue'
-import ViewHeader from './ViewHeader.vue'
+import SessionContent from './SessionContent.vue'
+import SessionHeader from './SessionHeader.vue'
 
 const props = defineProps<{
   session: RemoteRow
@@ -58,53 +50,28 @@ const emit = defineEmits<{
 const draft = defineModel<string>('draft', { required: true })
 const t = useRemoteText()
 const messages = useMessages()
-const { online, device } = useConnection()
+const { online } = useConnection()
 const atEnd = ref(true)
-const {
-  view,
-  history,
-  loading,
-  loadEarlier,
-  busy,
-  refused,
-  sending,
-  decided,
-  prompt,
-  decide,
-  reply,
-  allowAll,
-  interrupt,
-  press,
-  type
-} = useSession(
+const { view, history, loading, loadEarlier, busy, refused, sending, decided, ...orders } = useSession(
   props.session.id,
   () => emit('gone'),
   () => atEnd.value
 )
 
 const status = computed(() => view.value?.status ?? props.session.status)
-const dock = computed(() => view.value && dockOf(props.session.kind, view.value))
-const readOnly = computed(() => readOnlyReason(dock.value))
-const place = computed(() => view.value?.place ?? props.session.place)
-/** Das Eingabefeld steht schon da, während der Chat noch lädt; sonst spränge er danach nach oben. */
-const composes = computed(() => {
-  const { kind, closed } = props.session
-  return dock.value === 'compose' || (!view.value && kind === 'native' && !closed && status.value !== 'needs-you')
-})
+const blank = computed(() => !view.value?.history?.entries.length)
 const locked = computed(() => busy.value || !online.value)
 /** Anfragen kommen nacheinander: Nach der Antwort steht die nächste da. */
 const request = computed(() => (view.value?.control ? view.value.requests?.[0] : undefined))
 const requestKey = computed(() => (request.value ? request.value.requestId + ' ' + request.value.actionId : ''))
-/** Die gewählte Antwort und der eigene Text gehen zusammen ab. */
+/** Nach der letzten Antwort hier geht es bei der nächsten Session weiter. */
+const upcoming = computed(() => (decided.value && !request.value ? props.next : undefined))
+/** Die gewählte Antwort auf die offene Anfrage. */
 const choice = ref('')
-const answer = computed(() => [choice.value, draft.value.trim()].filter(Boolean).join('\n\n'))
-const answered = computed(() => !!answer.value && answer.value.length <= MESSAGE_LIMIT)
 /** Bei einer Idee: der Entwurf statt des Gesprächs. */
 const showsDraft = defineModel<boolean>('showsDraft', { default: false })
-const { publication, number, complete, publishes, pull, linked, readPulls, unpublishable, handable } = useIdeaDraft(
-  () => props.session,
-  { view, shows: showsDraft, locked }
-)
+const { publication, number, complete, publishes, pull, linked, readPulls, unpublishable, shownDraft, handable } =
+  useIdeaDraft(() => props.session, { view, shows: showsDraft, locked })
 const word = computed(() =>
   complete.value && status.value === 'free' ? t.value.idea.complete : sessionStatusWord(status.value)
 )
@@ -116,6 +83,9 @@ const heading = computed(() => {
 const question = computed(() =>
   request.value?.kind === 'question' ? questionParts(request.value).question : undefined
 )
+/** Steht noch keine Nachricht da, ist der nächste Schritt der Leiste der eigentliche. */
+const unwritten = computed(() => !draft.value.trim())
+const occupied = computed(() => status.value === 'running' || !!request.value)
 const problem = computed(() => {
   if (!refused.value || refused.value === 'offline') return undefined
   return { ...t.value.inputRefused, stale: t.value.stale, unconfirmed: t.value.refused }[refused.value]
@@ -133,6 +103,9 @@ const below = computed(() => {
   if (requestBelow.value) return sessionStatusWord('needs-you')
   return unseen.value ? t.value.newBelow : messages.value.files.reading.toEnd
 })
+/** Liegt die offene Anfrage im Bild, ist sie das Ziel, nicht das Ende darunter. */
+const offersEnd = computed(() => !atEnd.value && (requestBelow.value || !request.value))
+const goDown = (): void => (requestBelow.value ? toRequest() : toEnd())
 watch(requestKey, () => (choice.value = ''))
 const finished = useSpokenAnswer(status, history)
 watch(showsDraft, async (shown) => {
@@ -141,60 +114,26 @@ watch(showsDraft, async (shown) => {
   if (request.value) toRequest()
   else toEnd()
 })
-
-/** Das Projekt, in dem ein neuer Chat weiterführt, was man hier nur liest. */
-const continueIn = computed(() => view.value?.continueIn)
-function continueChat(): void {
-  if (continueIn.value) emit('continue', { projectId: continueIn.value })
-}
-
-async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void> {
-  const text = draft.value
-  if (!(await send(text))) return
-  props.delivered(props.session.id, text)
-  showsDraft.value = false
-}
 </script>
 
 <template>
   <article>
-    <ViewHeader :title="home ? session.project : session.title" :root="!!home" @back="$emit('back')">
-      <span class="status-label" :class="statusClass(status)" role="status"
-        ><span class="status-dot" /><span class="status-word">{{ word }}</span
-        ><span v-if="question" class="visually-hidden">: {{ question }}</span></span
-      >
-      <span v-if="!home" class="project"><NativeProviderMark :provider="session.provider" />{{ session.project }}</span>
-      <template v-if="home && home.projects.length > 1" #pick>
-        <select :aria-label="t.project" :value="home.project" @change="$emit('project', selectValue($event))">
-          <option v-for="item in home.projects" :key="item.id" :value="item.id">
-            {{ item.waits ? `${item.name} · ${sessionStatusWord('needs-you')}` : item.name }}
-          </option>
-        </select>
-      </template>
-      <template v-if="(linked && !home) || (home && device.start)" #end>
-        <button
-          v-if="home"
-          type="button"
-          class="button quiet"
-          :disabled="!online || !view?.history?.entries.length"
-          @click="$emit('continue', { projectId: home.project })"
-        >
-          {{ t.branchOff }}
-        </button>
-        <button
-          v-else-if="linked"
-          type="button"
-          class="button quiet pull"
-          :aria-label="[t.pulls.one, linked.reference].filter(Boolean).join(' ')"
-          @click="$emit('pull', linked.number, linked.known)"
-        >
-          <AppIcon name="branch" /><template v-if="linked.reference">{{ linked.reference }}</template>
-        </button>
-      </template>
-    </ViewHeader>
+    <SessionHeader
+      :session="session"
+      :home="home"
+      :status="status"
+      :word="word"
+      :question="question"
+      :linked="linked"
+      :blank="blank"
+      @back="$emit('back')"
+      @project="$emit('project', $event)"
+      @branch-off="$emit('continue', $event)"
+      @pull="(number, known) => $emit('pull', number, known)"
+    />
     <span class="visually-hidden" role="status">{{ finished }}</span>
     <DraftSwitch v-if="view?.draft" v-model="showsDraft" />
-    <DraftView v-if="view?.draft && showsDraft" :draft="view.draft" />
+    <DraftView v-if="shownDraft" :draft="shownDraft" />
     <div v-else class="body">
       <div
         ref="scroller"
@@ -206,10 +145,7 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
         :aria-label="session.title"
         @scroll.passive="onScroll"
       >
-        <LoadingState v-if="!view" class="loading" />
-        <TerminalScreen v-else-if="view.terminal" :frame="view.terminal" />
-        <ChatHistory
-          v-else
+        <SessionContent
           :view="view"
           :history="history"
           :loading="loading"
@@ -230,13 +166,7 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
           {{ t.idea.show }}
         </button>
       </div>
-      <button
-        v-if="!atEnd && (requestBelow || !request)"
-        type="button"
-        class="button to-end"
-        :class="{ waits: requestBelow }"
-        @click="requestBelow ? toRequest() : toEnd()"
-      >
+      <button v-if="offersEnd" type="button" class="button to-end" :class="{ waits: requestBelow }" @click="goDown">
         <AppIcon name="down" />{{ below }}
       </button>
     </div>
@@ -254,82 +184,41 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
       :running="publication.running.value"
       :problem="publication.problem.value"
       :locked="unpublishable"
-      :main="!draft.trim()"
+      :main="unwritten"
       @publish="publication.publish"
       @load="publication.load"
       @device="$emit('device')"
     />
     <HandoverBar
-      v-if="handable && view?.draft"
-      :draft="view.draft"
+      v-if="handable"
+      :draft="handable"
       :pull="pull"
-      :busy="status === 'running' || !!request"
-      :main="!draft.trim()"
+      :busy="occupied"
+      :main="unwritten"
       :changed="readPulls"
       @device="$emit('device')"
     />
-    <NextSession v-if="decided && !request && next" :row="next" @open="$emit('next', next)" />
-    <div v-if="showsDraft && request" class="dock choice">
-      <button type="button" class="button primary" @click="showsDraft = false">
-        {{ request.kind === 'question' ? t.reply : t.toRequest }}
-      </button>
-    </div>
-    <DecisionDock
-      v-else-if="dock === 'decision' && request"
-      :key="requestKey"
-      :request="request"
-      v-model:answer="draft"
-      :answered="answered"
-      :allowable="view?.allowsAll === false"
-      :locked="locked"
-      @decide="decide(request, $event)"
-      @allow-all="allowAll(true)"
-      @reply="sendDraft(() => reply(request!, answer))"
-    />
-    <TerminalDock
-      v-else-if="dock === 'terminal' && view"
+    <NextSession v-if="upcoming" :row="upcoming" @open="$emit('next', upcoming)" />
+    <SessionDock
       v-model="draft"
+      v-model:shows-draft="showsDraft"
+      :session="session"
       :view="view"
+      :status="status"
+      :request="request"
+      :request-key="requestKey"
+      :choice="choice"
+      :sending="sending !== undefined"
       :locked="locked"
-      @press="press"
-      @type="sendDraft(type)"
-      @send="sendDraft(prompt)"
-    />
-    <ComposeDock
-      v-else-if="composes"
-      :model-value="sending === undefined ? draft : ''"
-      :writable="!!view?.writable"
-      :running="status === 'running'"
-      :interruptible="!!view?.runId"
-      :allows-all="view?.allowsAll"
-      :locked="locked"
-      @send="sendDraft(prompt)"
-      @update:model-value="draft = $event"
-      @interrupt="view?.runId && interrupt(view.runId)"
-      @allow-all="allowAll"
-    />
-    <ReadOnlyDock
-      v-else-if="readOnly"
-      :reason="readOnly"
-      :place="place"
-      :continuable="!!continueIn"
-      :locked="!online"
+      :orders="orders"
+      :delivered="delivered"
       @device="$emit('device')"
-      @continue="continueChat"
+      @continue="$emit('continue', $event)"
     />
   </article>
 </template>
 
 <style scoped>
-.project {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  overflow: hidden;
-  min-width: 0;
-  text-overflow: ellipsis;
-}
-
 .body {
   position: relative;
   display: flex;
@@ -344,17 +233,6 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
 
 .show {
   margin-top: 16px;
-}
-
-/* Meist ist der Verlauf vorher da; das Wort blitzt dann nicht auf. */
-.loading {
-  animation: appear 0s 300ms both;
-}
-
-@keyframes appear {
-  from {
-    visibility: hidden;
-  }
 }
 
 .problem {

@@ -18,6 +18,10 @@ const answer = defineModel<string>({ required: true })
 const t = useRemoteText()
 const messages = useMessages()
 const question = computed(() => (props.request.kind === 'question' ? questionParts(props.request) : undefined))
+const title = computed(() => (question.value && props.heading) ?? t.value[props.request.kind])
+const subject = computed(() =>
+  question.value ? { text: question.value.question, look: 'asked' } : { text: props.request.subject, look: 'code' }
+)
 const change = computed(() => {
   const proposed = props.request.change
   return (
@@ -34,9 +38,9 @@ const change = computed(() => {
 
 <template>
   <section class="request" tabindex="-1" :aria-label="t[request.kind]">
-    <h2>{{ (question && heading) ?? t[request.kind] }}<span v-if="change" class="how"> · {{ change.title }}</span></h2>
+    <h2>{{ title }}<span v-if="change" class="how"> · {{ change.title }}</span></h2>
     <p v-if="change" class="subject code"><span class="how">{{ change.folder }}</span><b>{{ change.name }}</b></p>
-    <p v-else class="subject" :class="question ? 'asked' : 'code'">{{ question?.question ?? request.subject }}</p>
+    <p v-else class="subject" :class="subject.look">{{ subject.text }}</p>
     <div v-if="change" class="patch"><DiffTable :view="change.view" :sides="change.sides" wrap /></div>
     <div v-if="question?.choices.length" class="choices" role="radiogroup" :aria-label="question.question">
       <label v-for="choice in question.choices" :key="choice.value"
