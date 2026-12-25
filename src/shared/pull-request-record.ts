@@ -91,10 +91,12 @@ const claimSchema = v.object({
 /** Der Anspruch auf den Pull Request; `pending_assignees` wartet noch auf die Zuweisung bei GitHub. */
 export type RecordClaim = v.InferOutput<typeof claimSchema>
 
-/** Eine gelesene Akte. `meta` trägt den Kopf samt fremder Felder, damit das Schreiben sie behält. */
+/** Eine gelesene Akte. `meta` und `head` tragen den Kopf samt fremder Felder. */
 export interface RecordContent {
   item: PullRequest
   meta: v.InferOutput<typeof recordSchema>
+  /** Der Kopf, wie er in der Datei steht, ohne die Vorgaben des Schemas: Das Schreiben legt keine davon neu fest. */
+  head: Readonly<Record<string, unknown>>
   sections: string
   body: string
   /** Die Blocker mit Art, Grund und Datum; `item.blockers` nennt nur die Verweise. */
@@ -205,7 +207,7 @@ export function parseRecord(source: string): RecordContent | undefined {
   const parts = /^---\n([\s\S]+?\n)---\n([\s\S]*)$/.exec(source.replaceAll('\r\n', '\n'))
   if (!parts) return
   const head = readYamlHead(parts[1]!, { ignore: 'errors', maxLength: MAX_HEAD + 1 })
-  if (!head) return
+  if (!head || !isRecord(head.data)) return
   const parsed = v.safeParse(recordSchema, head.data)
   if (!parsed.success) return
   const meta = parsed.output
@@ -243,7 +245,7 @@ export function parseRecord(source: string): RecordContent | undefined {
   const blockers = meta.blocked_by.map((blocker) => v.parse(blockerSchema, blocker))
   const damage = damageOf(head, parts[1]!, meta)
   return {
-    ...{ meta, item, sections, body, blockers, claim: claimOf(meta), faultyYaml: head.faulty },
+    ...{ meta, head: head.data, item, sections, body, blockers, claim: claimOf(meta), faultyYaml: head.faulty },
     ...(damage && { damage })
   }
 }

@@ -167,6 +167,14 @@ function personalCopy(state: ProjectState, p: PullRequest): PullRequest {
     : { ...item, ...personal }
 }
 
+/** Was `combine` aus dem gemerkten Stand über den Datensatz legt; es gilt für die Anzeige, nicht für die Datei. */
+export type Mirrored = Pick<PullRequest, 'platform' | 'assignees' | 'merged' | 'closed'>
+
+/** `shown` aus der Liste ohne den gemerkten Stand: Für die Datei gilt, was im Datensatz steht (native-pull-requests/31). */
+export function recordItem(shown: PullRequest, { platform, assignees, merged, closed }: Mirrored): PullRequest {
+  return { ...shown, platform, assignees, merged, closed }
+}
+
 export function combine(state: ProjectState, local: PullRequest[]): PullRequest[] {
   const remote = new Map(state.remote.map((p) => [linkKey(p), p]))
   const items = local.map((row) => {

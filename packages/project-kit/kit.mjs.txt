@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 05392726003442e8b85a40c97fe83044cd5640d2cfcc09f0d57af4baef6dcfb0
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 02cc52a94f23232870619ec15a42f8832f30e6e8d40ca9d94d52a2f505bdb45b
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -11973,7 +11973,7 @@ function parseRecord(source) {
 		ignore: "errors",
 		maxLength: MAX_HEAD + 1
 	});
-	if (!head) return;
+	if (!head || !isRecord(head.data)) return;
 	const parsed = safeParse(recordSchema, head.data);
 	if (!parsed.success) return;
 	const meta = parsed.output;
@@ -12009,6 +12009,7 @@ function parseRecord(source) {
 	const damage = damageOf(head, parts[1], meta);
 	return {
 		meta,
+		head: head.data,
 		item,
 		sections,
 		body,
