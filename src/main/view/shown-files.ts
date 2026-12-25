@@ -15,7 +15,7 @@ import { readyToAsk, windowQuestions } from '../page/window-question'
 const ANSWER_MS = 2_000
 
 /** Beide Fragen einer Aufnahme: `next()` erst davor, dann danach. */
-export interface ShownFilesWatch {
+interface ShownFilesWatch {
   next(last: boolean): Promise<ShownFiles | undefined>
 }
 

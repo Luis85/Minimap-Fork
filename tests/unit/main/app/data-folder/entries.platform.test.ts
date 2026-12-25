@@ -52,7 +52,7 @@ import {
   WORK_CONTEXT_ROWS,
   type ToolRow
 } from '@tests/support/data-folder-tools'
-import { app, content, type Id } from '../ipc/plugins/interactions/operations.testutil'
+import { app, content, type Id } from '../../ipc/plugins/interactions/operations.testutil'
 import { INTERACTION_ROWS, type InteractionRun } from './interaction-rows'
 
 const LIMIT = { timeout: 60_000 }

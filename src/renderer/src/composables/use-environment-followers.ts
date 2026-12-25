@@ -146,10 +146,10 @@ function laterFollowers() {
     useBrowserMarkingStore(),
     // Die Ansicht des Fensters für die Agenten-API (agenten-zugriff/05).
     usePageContextStore(),
-    // Was ein Agent mit der Stufe Steuern hier zeigen will (agenten-zugriff/10).
-    useAgentSteeringStore(),
     // Welche Dateien das Fenster zeigt, für eine Aufnahme eines Agenten (agenten-zugriff/65).
-    useShownFilesStore()
+    useShownFilesStore(),
+    // Was ein Agent mit der Stufe Steuern hier zeigen will (agenten-zugriff/10).
+    useAgentSteeringStore()
     // Die Stores des Studios folgen über seine Erweiterung (`plugins/design-studio/followers.ts`, erweiterungen/36).
   ]
 }

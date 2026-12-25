@@ -12,6 +12,7 @@ import { nodeGitFiles } from '../../src/main/adapters/node-files/git-files'
 import { realPlaces } from '../../src/main/adapters/node-files/real-places'
 import { environmentFiles } from '../../src/main/adapters/node-files/text-files'
 import { pathPlatform } from '../../src/main/adapters/platform'
+import { personalFiles } from '../../src/main/adapters/app-data/personal-files'
 import { createDataFolder } from '../../src/main/data-folder'
 import type { DataFolder, PathCaller } from '../../src/main/ports/data-folder'
 import { absolutePath, entryPath, type AbsolutePath, type EntryPath } from '../../src/shared/brands'
@@ -99,6 +100,7 @@ export async function dataFolderWorld(
   const rule = createDataFolder({
     places: realPlaces,
     platform: pathPlatform,
+    personalFiles,
     folder: open ? elsewhere : data,
     sandboxes: open ? join(elsewhere, 'Sandboxes') : sandboxes
   })

@@ -7,6 +7,7 @@ import { pathPlatformFor } from '../../shared/path-containment'
 import type { AbsolutePath } from '../../shared/brands'
 import { sandboxRoot } from '../../shared/sandbox/root'
 import { createDataFolder } from '../data-folder'
+import { personalFiles } from '../adapters/app-data/personal-files'
 import type { DataFolder } from '../ports/data-folder'
 import type { HostPlatform } from '../ports/host-platform'
 import type { RealPlaces } from '../ports/real-places'
@@ -24,7 +25,12 @@ export const dataFolderPlaces = (appFiles: UserDataFolder, platform: SystemOf) =
 })
 
 export const dataFolderOf = (appFiles: UserDataFolder, platform: SystemOf, places: RealPlaces): DataFolder =>
-  createDataFolder({ places, platform: pathPlatformFor(platform.id), ...dataFolderPlaces(appFiles, platform) })
+  createDataFolder({
+    places,
+    platform: pathPlatformFor(platform.id),
+    ...dataFolderPlaces(appFiles, platform),
+    personalFiles
+  })
 
 /** Die Teile der App, deren Dateien den Datenordner kennen. */
 export function withDataFolder(parts: AppParts, appFiles: UserDataFolder): AppParts {

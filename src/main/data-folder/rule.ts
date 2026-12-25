@@ -9,7 +9,6 @@
  */
 import { join } from 'node:path'
 import { containsPath, entryInside, samePath, type PathPlatform } from '../../shared/path-containment'
-import { APP_FILES } from '../ports/app-data'
 import type { ClosedOptions, DataFolder, PathCaller } from '../ports/data-folder'
 import type { RealPlace, RealPlaces } from '../ports/real-places'
 import { viewOf } from './view'
@@ -17,6 +16,8 @@ import { viewOf } from './view'
 interface DataFolderParts {
   places: RealPlaces
   platform: PathPlatform
+  /** Die Dateien der persönlichen Whiteboards im Datenordner; ihre Sicherungen beginnen mit demselben Namen. */
+  personalFiles: readonly string[]
   /** Der Datenordner der laufenden App (`userData`). */
   folder: string
   /** Der Ordner der Sandboxes (`SandboxPlace.root`), im Datenordner oder daneben. */
@@ -25,7 +26,6 @@ interface DataFolderParts {
 
 /** Die Whiteboards, die nur der Nutzer sieht: Ordner, Index und Ansichten; eine Sicherung hängt ihren Namen an. */
 const PERSONAL_FOLDER = 'whiteboards'
-const PERSONAL_FILES = [APP_FILES.whiteboardsPersonal, APP_FILES.whiteboardViews]
 
 /** Namen, unter denen Windows etwas anderes öffnet: ein Datenstrom, ein Punkt oder Leerzeichen am Ende. */
 const UNCLEAR_NAME = /:|[ .]$/
@@ -42,7 +42,7 @@ const lastNames = (path: string, count: number): string[] =>
 /** Der Ordner darüber, in der Schreibung des Pfads. */
 const parentOf = (path: string): string => path.replace(/[\\/][^\\/]+$/, '')
 
-export function createDataFolder({ places, platform, folder, sandboxes }: DataFolderParts): DataFolder {
+export function createDataFolder({ places, platform, folder, sandboxes, personalFiles }: DataFolderParts): DataFolder {
   /** Ein Name, wie ihn das Dateisystem meist vergleicht; nur für Namen, zu denen es keine Kennung gibt. */
   const plain = (name: string): string => (platform === 'posix' ? name : name.normalize('NFC').toLowerCase())
 
@@ -125,7 +125,7 @@ export function createDataFolder({ places, platform, folder, sandboxes }: DataFo
         above >= 0 ? above + place.missing : (entryInside(data.path, place.path, platform) ?? '').split('/').length
       const [first] = lastNames(place.path, depth).map((name) => plain(name))
       if (first === undefined) return false
-      return first === PERSONAL_FOLDER || PERSONAL_FILES.some((file) => first.startsWith(file))
+      return first === PERSONAL_FOLDER || personalFiles.some((file) => first.startsWith(file))
     },
     view: (files, caller) => (caller.kind === 'owner' ? files : viewOf(files, rule, caller))
   }

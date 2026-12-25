@@ -11,7 +11,8 @@
  * Nicht erkannt wird, was erst zur Laufzeit zusammenkommt: ein Leser, den der Zusammenbau als Dienst hineinreicht. Diese
  * Wege stehen in `INJECTED`; dort fällt nur auf, wenn die Frage verschwindet, kein neuer Weg. Ebenso wenig erkennt er
  * eine Kopie unter anderem Namen, Lesen über `node:fs` in einem Adapter und einen Umweg über zwei Module ohne
- * Auftrag. Ob die Stelle wirklich dicht ist, sagt die gemeinsame Probe (`tests/unit/main/data-folder/`).
+ * Auftrag. Ob die Stelle wirklich dicht ist, sagt die gemeinsame Probe (`tests/unit/main/data-folder/`,
+ * `tests/unit/main/app/data-folder/`).
  */
 import { posix } from 'node:path'
 import { describe, expect, it } from 'vitest'

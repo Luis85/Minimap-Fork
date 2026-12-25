@@ -31,7 +31,7 @@ interface ServerIo extends McpLineIo {
 }
 
 /** Datenordner und Sandbox-Ordner der laufenden App. */
-export interface FolderServerPlaces {
+interface FolderServerPlaces {
   folder: AbsolutePath
   sandboxes: AbsolutePath
 }

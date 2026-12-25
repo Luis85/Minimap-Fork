@@ -27,7 +27,7 @@ export async function folderCall(env: Record<string, string>, name: string, inpu
     answered()
   }
   const done = runFolderToolsServer({ env: { ...ELSEWHERE, ...env }, stdin, write }, (hooks, places) => {
-    const dataFolder = createDataFolder({ places: realPlaces, platform: pathPlatform, ...places })
+    const dataFolder = createDataFolder({ places: realPlaces, platform: pathPlatform, personalFiles: [], ...places })
     const files = { ...environmentFiles, dataFolder }
     return createToolRegistry([
       ...folderTools({ files, search: ripgrepFolderSearch }),

@@ -10,6 +10,7 @@ import { realPlaces } from '../adapters/node-files/real-places'
 import { environmentFiles } from '../adapters/node-files/text-files'
 import { pathPlatform } from '../adapters/platform'
 import { ripgrepFolderSearch } from '../adapters/ripgrep/folder-search'
+import { personalFiles } from '../adapters/app-data/personal-files'
 import { createDataFolder } from '../data-folder'
 import { createToolRegistry, folderTools, folderWriteTools } from '../local-agent'
 import type { McpServerKind } from '../../shared/mcp/server-switch'
@@ -30,7 +31,7 @@ export async function runMcpServer(kind: McpServerKind): Promise<number> {
   app.dock?.hide()
   app.disableHardwareAcceleration()
   await serveMcpOnProcess(kind, (hooks, places) => {
-    const dataFolder = createDataFolder({ places: realPlaces, platform: pathPlatform, ...places })
+    const dataFolder = createDataFolder({ places: realPlaces, platform: pathPlatform, personalFiles, ...places })
     const files = { ...environmentFiles, dataFolder }
     return createToolRegistry([
       ...folderTools({ files, search: ripgrepFolderSearch }),

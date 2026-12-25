@@ -7,8 +7,8 @@ import { TEMPLATE_SCOPES } from '@src/shared/interactions/templates/template'
 import { SECRET_NAME } from '@tests/files/data-folder-world'
 import type { OperationRow } from '@tests/support/data-folder-operations'
 import type { ProbeEntry } from '@tests/support/data-folder-probe'
-import { app, content, type Id } from '../ipc/plugins/interactions/operations.testutil'
-import { opened } from '../../shared/interactions/interactions.testutil'
+import { app, content, type Id } from '../../ipc/plugins/interactions/operations.testutil'
+import { opened } from '../../../shared/interactions/interactions.testutil'
 
 export type InteractionRun = ReturnType<ReturnType<typeof app>['run']>
 /** Eine Eingabe zu einer Frage, die der Lauf eben gestellt hat. */

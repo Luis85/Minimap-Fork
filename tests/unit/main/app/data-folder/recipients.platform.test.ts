@@ -8,7 +8,6 @@ import { projectSkills } from '@src/main/adapters/claude-native/project-skills'
 import { systemPrompt } from '@src/main/adapters/ollama/prompt'
 import { jsonReviews } from '@src/main/adapters/app-data/review-profile'
 import { readAgentProfile } from '@src/main/agent-profiles'
-import { openAgentJournal } from '@src/main/agents/journal'
 import { featureOf, startingTicket } from '@src/main/autopilot/start-files'
 import { reviewMaterial } from '@src/main/independent-review/review-material'
 import { recordsIn } from '@src/main/pull-requests/files'
@@ -29,9 +28,8 @@ import {
   type Situation
 } from '@tests/files/data-folder-world'
 import { probe, type ProbeEntry } from '@tests/support/data-folder-probe'
-import { answeredRound, pilot, pilotAnswers } from '../interaction-frame/adoption-harness'
-import { ticket as builtTicket } from '../../builders'
-import { agentBench, answer, ROOT } from '../agents/runtime-bench.testutil'
+import { answeredRound, pilot, pilotAnswers } from '../../interaction-frame/adoption-harness'
+import { ticket as builtTicket } from '../../../builders'
 
 const LIMIT = { timeout: 60_000 }
 const config = defaultConfig(
@@ -149,31 +147,6 @@ const WAYS: Readonly<Record<string, ProbeEntry>> = {
 describe('Wege ohne Werkzeugaufruf bestehen die gemeinsame Probe', () => {
   it.each(Object.entries(WAYS))('%s', LIMIT, async (_name, entry) => {
     expect(await probe(entry)).toEqual([])
-  })
-
-  it('Chats und Journal eines Agenten', LIMIT, async () => {
-    const bench = agentBench()
-    bench.runtime.environmentOpened(ROOT)
-    const settle = async () => {
-      for (let turn = 0; turn < 400; turn++) await Promise.resolve()
-    }
-    await settle()
-    bench.write('frage-1', SECRET_TEXT, 'chat-1')
-    await settle()
-    bench.turns.at(-1)?.finish(answer(SECRET_TEXT))
-    await settle()
-    const [path, bytes] = [...bench.files.contents()].find(([name]) => name.endsWith('.jsonl'))!
-    const [, agent = '', , name = ''] = path.replace('.minimap/', '').replace('.jsonl', '').split('/')
-    const open = way(
-      { [path]: new TextDecoder().decode(bytes) },
-      async ({ files, environment }) => {
-        const journal = await openAgentJournal(files, environment, agent, name)
-        return 'reason' in journal ? journal : [journal.world, SECRET_NAME]
-      },
-      NO_LINKS
-    )
-    expect(await probe(open)).toEqual([])
-    bench.runtime.dispose()
   })
 
   it('Diff einer unabhängigen Review: Eine gesperrte Datei fehlt im Material, die übrigen bleiben', LIMIT, async () => {

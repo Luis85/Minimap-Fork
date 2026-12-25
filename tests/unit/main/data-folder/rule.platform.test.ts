@@ -3,6 +3,7 @@ import { mkdir, readFile, rename, symlink, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createDataFolder } from '@src/main/data-folder'
+import { APP_FILES } from '@src/main/ports/app-data'
 import type { RealPlace } from '@src/main/ports/real-places'
 import { RECIPIENT } from '@src/main/ports/data-folder'
 import {
@@ -159,9 +160,9 @@ describe('die persönlichen Whiteboards', () => {
     ['whiteboards', true],
     ['whiteboards/plan.json', true],
     ['whiteboards/neu/tief.json', true],
-    ['whiteboards-personal.json', true],
     ['whiteboards-personal.json.corrupt-2026', true],
-    ['whiteboard-views.json', true],
+    [APP_FILES.whiteboardsPersonal, true],
+    [APP_FILES.whiteboardViews, true],
     ['settings.json', false],
     ['ablage/whiteboards', false],
     ['.', false]
@@ -204,7 +205,13 @@ describe('die Schreibung', () => {
     await writeFile(join(composed, 'a.md'), 'a')
     const { realPlaces } = await import('@src/main/adapters/node-files/real-places')
     const { pathPlatform } = await import('@src/main/adapters/platform')
-    const rule = createDataFolder({ places: realPlaces, platform: pathPlatform, folder: composed, sandboxes })
+    const rule = createDataFolder({
+      personalFiles: [],
+      places: realPlaces,
+      platform: pathPlatform,
+      folder: composed,
+      sandboxes
+    })
     const other = join(root, 'Müll'.normalize('NFD'), 'a.md')
     expect(await rule.closed(join(composed, 'a.md'), RECIPIENT)).toBe(true)
     expect(await rule.closed(other, RECIPIENT)).toBe(await sameFile(other))
@@ -222,6 +229,7 @@ describe('die Schreibung', () => {
 describe('ohne Kennungen des Dateisystems', () => {
   const place = (path: string, missing = 0): RealPlace => ({ path, ids: [undefined], missing })
   const rule = createDataFolder({
+    personalFiles: [],
     places: { placeOf: async (path) => (path.includes('unklar') ? undefined : place(path)) },
     platform: 'darwin',
     folder: '/Users/a/Minimap',
