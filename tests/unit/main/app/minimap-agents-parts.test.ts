@@ -14,8 +14,10 @@ import {
   minimapAgentCaller,
   sessionVariables
 } from '@src/main/agent-api'
+import { agentApiHostParts } from '@src/main/app/agent-api-host-parts'
 import { composeMinimapAgents, journalNames } from '@src/main/app/minimap-agents-parts'
 import { createPluginContributions } from '@src/main/ipc/plugins/contributions'
+import type { AppFiles } from '@src/main/host'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 import type { AgentChatReply } from '@src/main/ports/agent-chats'
 import { localEvents } from '@src/main/page/local-events'
@@ -24,6 +26,7 @@ import type { AccountHold } from '@src/main/ports/unattended-account'
 import * as v from 'valibot'
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import { agentIdSchema, type Caller } from '@src/shared/agent-api/caller'
+import type { SessionServerCommand } from '@src/shared/agent-api/session-server'
 import { SHIPPED_AGENT_ID } from '@src/shared/agent-profiles/shipped-agent'
 import { absolutePath, eventIdOf } from '@src/shared/brands'
 import { messages } from '@src/shared/i18n/current'
@@ -65,7 +68,17 @@ function door() {
   return { access, gate, answer, show }
 }
 
-function setup({ server = true, allowed = true, held = Promise.resolve() } = {}) {
+const appFilesOf = (packaged: boolean) =>
+  ({ info: () => ({ packaged }), file: (...path: string[]) => ['/daten', ...path].join('/') }) as unknown as AppFiles
+
+const fakeServer: SessionServerCommand = { command: '/opt/minimap', args: ['--minimap-mcp-server=minimap'] }
+
+/** `server`: der Befehl, den der Zusammenbau dem Gedanken gibt; ohne ist der Schalter der Agenten-API aus. */
+function setup({
+  server = fakeServer,
+  allowed = true,
+  held = Promise.resolve()
+}: { server?: SessionServerCommand | false; allowed?: boolean; held?: Promise<void> } = {}) {
   const tokens = createSessionTokens()
   const { gate, ...api } = door()
   const presented: string[] = []
@@ -107,7 +120,7 @@ function setup({ server = true, allowed = true, held = Promise.resolve() } = {})
     prompts: { filled: catalogueTexts('de') },
     contributions,
     events,
-    server: () => (server ? { command: '/opt/minimap', args: ['--minimap-mcp-server=minimap'] } : undefined),
+    server: () => server || undefined,
     tokenOfAgent: (agentId) => sessionVariables(tokens, () => root, agentId),
     accounts: {
       of: () => 'claude' as never,
@@ -141,6 +154,21 @@ describe('Minimap-Agenten im Zusammenbau', () => {
     opened.dispose()
     tokens.dispose()
   })
+
+  it.each([true, false])(
+    'denkt mit dem Befehl, den die App selbst zusammenbaut (REL-3), ausgeliefert: %s',
+    async (packaged) => {
+      const server = agentApiHostParts('linux', '/app/out/main/index.js').agentApiServer!(appFilesOf(packaged))
+      const { contributions, replies, seen } = setup({ server })
+      contributions.environmentOpened(root)
+      await vi.waitFor(() => expect(replies).toHaveLength(1))
+      expect(replies[0]!.text).toBe('Das Board.')
+      const { args } = seen[0]!
+      expect(JSON.parse(args[args.indexOf('--mcp-config') + 1]!)).toMatchObject({
+        mcpServers: { minimap: { command: process.execPath, args: server.args } }
+      })
+    }
+  )
 
   it('denkt ohne Server und Token, wenn der Schalter der Agenten-API aus ist', async () => {
     const { contributions, replies, seen } = setup({ server: false })

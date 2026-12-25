@@ -45,7 +45,7 @@ export const agentMessages = {
       'session-busy': 'Session belegt',
       'permission-required': 'Freigabe nötig',
       'invalid-result': 'Ungültiges Ergebnis',
-      'invalid-input': 'Ungültige Eingabe',
+      'invalid-input': 'Interner Fehler',
       'model-missing': 'Modell fehlt',
       'model-without-tools': 'Modell ohne Werkzeuge',
       timeout: 'Zeitgrenze erreicht',
