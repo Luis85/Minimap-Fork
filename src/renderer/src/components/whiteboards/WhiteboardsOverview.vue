@@ -6,7 +6,7 @@
  * Whiteboards“, „Ohne Gruppe“) wirken zusammen. Ein Board öffnet sich im Canvas-Editor
  * (whiteboard-canvas/01). Die Übersicht bleibt dabei stehen, nur verborgen: Zurück findet
  * denselben Ausschnitt (Suche und Ansicht im Store), die Kachel des Boards bekommt den Fokus und
- * liest ihre Vorschau neu. Im schmalen Fenster trägt der Kopf den Speicherbereich selbst.
+ * liest ihre Vorschau neu. Ohne Seitenleiste, im schmalen Fenster oder eingeklappt, trägt der Kopf den Speicherbereich selbst.
  * Eine Gruppe als Ansicht trägt ihren vollständigen Pfad als Titel; das Kontextmenü einer
  * Kachel ordnet das Board einer Gruppe zu (whiteboards/04). Die Kacheln selbst, ihre Abschnitte und das Umordnen
  * liegen in `WhiteboardSections.vue`.
@@ -18,6 +18,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useLibraryBoards } from '../../composables/use-library-boards'
 import { useNewWhiteboard } from '../../composables/use-new-whiteboard'
 import { useDrawerStore } from '../../stores/drawer'
+import { useSidebarStore } from '../../stores/sidebar'
 import { useWhiteboardLibraryStore } from '../../stores/whiteboard-library'
 import { useWhiteboardOverviewStore } from '../../stores/whiteboard-overview'
 import { useWhiteboardPreviewsStore } from '../../stores/whiteboard-previews'
@@ -36,6 +37,7 @@ defineEmits<{ back: [] }>()
 
 const t = useMessages()
 const drawer = useDrawerStore()
+const sidebar = useSidebarStore()
 const scope = useWhiteboardScopeStore()
 const library = useWhiteboardLibraryStore()
 const overview = useWhiteboardOverviewStore()
@@ -105,7 +107,7 @@ watch(
       <header>
         <div class="title-row">
           <h1 id="whiteboards-title" class="page-title">{{ title }}</h1>
-          <WhiteboardScopeSwitch v-if="drawer.narrow" />
+          <WhiteboardScopeSwitch v-if="drawer.narrow || sidebar.collapsed" />
           <div class="actions">
             <button type="button" class="button primary new-board" aria-haspopup="dialog" @click="newWhiteboard()">
               {{ t.whiteboardCreate.open }}

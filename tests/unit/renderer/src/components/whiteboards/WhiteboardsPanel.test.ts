@@ -2,6 +2,8 @@ import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { useDrawerStore } from '@src/renderer/src/stores/drawer'
+import { useSidebarStore } from '@src/renderer/src/stores/sidebar'
+import { useWhiteboardTemplatesStore } from '@src/renderer/src/stores/whiteboard-templates'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWhiteboardEditorStore } from '@src/renderer/src/stores/whiteboard-editor'
 import { useWhiteboardLibraryStore } from '@src/renderer/src/stores/whiteboard-library'
@@ -131,5 +133,23 @@ describe('Übersicht Whiteboards', () => {
     expect(pressed(wrapper)[0]).toEqual(['Projekt', 'true'])
     await wrapper.get('[data-scope="personal"]').trigger('click')
     expect(useWhiteboardScopeStore().scope).toBe('personal')
+  })
+
+  it.each([false, true])('ebenso im breiten Fenster mit eingeklappter Seitenleiste (Vorlagen: %s)', async (shown) => {
+    const wrapper = mount(WhiteboardsOverview)
+    if (shown) useWhiteboardTemplatesStore().show()
+    await flushPromises()
+    expect(wrapper.find('.scope-switch').exists()).toBe(false)
+
+    useSidebarStore().setCollapsed(true)
+    await flushPromises()
+    const head = wrapper.get(shown ? '.whiteboard-templates header' : '.whiteboards header')
+    expect(head.findAll('.scope-switch button').map((one) => one.text())).toEqual(['Projekt', 'Persönlich'])
+    await head.get('[data-scope="personal"]').trigger('click')
+    expect(useWhiteboardScopeStore().scope).toBe('personal')
+
+    useSidebarStore().setCollapsed(false)
+    await flushPromises()
+    expect(wrapper.find('.scope-switch').exists()).toBe(false)
   })
 })

@@ -16,6 +16,7 @@ import { useWhiteboardTemplates } from '../../composables/use-whiteboard-templat
 import { toMenuItems } from '../../menus/menu-items'
 import { useWhiteboardCreateDialogStore } from '../../stores/whiteboard-create-dialog'
 import { useDrawerStore } from '../../stores/drawer'
+import { useSidebarStore } from '../../stores/sidebar'
 import { useWhiteboardLibraryStore } from '../../stores/whiteboard-library'
 import { useWhiteboardScopeStore } from '../../stores/whiteboard-scope'
 import ContextMenu from '../ui/ContextMenu.vue'
@@ -25,6 +26,7 @@ import WhiteboardTemplateTile from './WhiteboardTemplateTile.vue'
 
 const t = useMessages()
 const drawer = useDrawerStore()
+const sidebar = useSidebarStore()
 const scope = useWhiteboardScopeStore()
 const library = useWhiteboardLibraryStore()
 const manage = useWhiteboardTemplates()
@@ -76,7 +78,7 @@ const menuItems = computed(() => {
     <header>
       <div class="title-row">
         <h1 id="whiteboard-templates-title" class="page-title">{{ t.whiteboardTemplates.title }}</h1>
-        <WhiteboardScopeSwitch v-if="drawer.narrow" />
+        <WhiteboardScopeSwitch v-if="drawer.narrow || sidebar.collapsed" />
       </div>
     </header>
     <div class="body">

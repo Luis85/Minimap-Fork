@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * Der Umschalter des Speicherbereichs (whiteboards/02, Clickdummy `picker`): „Projekt“ und
- * „Persönlich“ als Segmente, das aktive gedrückt. Steht in der Seitenleiste und, solange sie im
- * schmalen Fenster eine Schublade ist, im Kopf der Übersicht. Ein offenes Board fragt vorher und schließt.
+ * „Persönlich“ als Segmente, das aktive gedrückt. Steht in der Seitenleiste und, solange sie
+ * eingeklappt oder im schmalen Fenster eine Schublade ist, im Kopf der Übersicht. Ein offenes Board fragt vorher und schließt.
  */
 import { useMessages } from '../../composables/use-i18n'
 import { useWhiteboardNavigation } from '../../composables/use-whiteboard-navigation'
