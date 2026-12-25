@@ -1,2 +1,0 @@
-src/renderer/src/components/extensions/ExtensionDevelopmentSection.vue
-src/renderer/src/components/extensions/ExtensionDevelopmentSection.vue → src/renderer/src/stores/extension-development.ts

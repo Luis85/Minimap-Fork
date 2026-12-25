@@ -28,9 +28,6 @@ src/renderer/src/components/frame/PaneMenu.vue → src/renderer/src/stores/sessi
 src/renderer/src/components/frame/PaneMenu.vue → src/shared/session.ts
 src/renderer/src/components/frame/ProviderQuota.vue → src/renderer/src/components/sessions/NativeProviderMark.vue
 src/renderer/src/components/frame/ProviderQuotaDetails.vue → src/renderer/src/components/sessions/NativeProviderMark.vue
-src/renderer/src/components/frame/RasterNotice.vue
-src/renderer/src/components/frame/RasterNotice.vue → src/renderer/src/components/sessions/NativeHistoryNotice.vue
-src/renderer/src/components/frame/RasterNotice.vue → src/renderer/src/stores/sessions.ts
 src/renderer/src/components/frame/RightSidebarComposer.vue
 src/renderer/src/components/frame/RightSidebarComposer.vue → src/renderer/src/components/sessions/NativeComposer.vue
 src/renderer/src/components/frame/RightSidebarComposer.vue → src/renderer/src/composables/use-page-context.ts

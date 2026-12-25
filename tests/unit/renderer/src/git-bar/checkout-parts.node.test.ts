@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkoutParts } from '@src/renderer/src/frame/checkout-parts'
+import { checkoutParts } from '@src/renderer/src/git-bar/checkout-parts'
 import type { CheckoutStatus } from '@src/shared/git/checkout-status'
 import { messagesFor } from '@src/shared/i18n'
 
