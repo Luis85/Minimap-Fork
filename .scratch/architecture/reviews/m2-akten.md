@@ -39,3 +39,7 @@ Beide trägt der Plan nicht; Ticket 28 führt die erste selbst als offen.
 
 1. Gleicher Branch wie eine gesperrte Akte: keine zweite, auch nicht mit `--new`. Empfehlung: so annehmen.
 2. Ist der Kopf einer Akte unlesbar, legt `--sync` gar keine neuen Akten an, bis sie repariert ist; `--new` schon. Empfehlung: annehmen, aber nur, wenn sich der Branch aus der kaputten Akte wirklich nicht lesen lässt; ist er lesbar, nur für diesen Branch sperren, dann auch für `--new`.
+
+## Nachprüfung `b334b0a577ffeb91090a74e82c096d72de635276`
+
+**Mergebar.** Ein Commit auf `efaacb6db`, nur Tests: `PrDamage.ssr.test.ts` ist weg, derselbe Fall steht mit `mountWithApp` in `PrDamage.test.ts`. M2-30 weg, 1296 Regeltests und 137 Tests der Oberfläche grün. M2-31 bleibt offen und kommt getrennt.

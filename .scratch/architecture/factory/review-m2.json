@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T19:58:37Z",
+  "updated": "2026-12-25T20:05:50Z",
   "state": "wartet",
-  "doing": "wartet auf eine kleine Korrektur an den Akten; danach können die schwersten Fehler in den Stand",
+  "doing": "wartet auf die nächsten Lieferungen von Bau und Improvement",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
   "packages": [
     {
@@ -84,8 +84,15 @@
     {
       "id": "befunde-akten",
       "review": {
-        "verdict": "hält",
-        "commit": "efaacb6db89f8bbdcc97775353164357b3e1d174"
+        "verdict": "frei",
+        "commit": "b334b0a577ffeb91090a74e82c096d72de635276"
+      }
+    },
+    {
+      "id": "befunde-azure-lesen",
+      "review": {
+        "verdict": "frei",
+        "commit": "3f5eefffbacc916441d8c47d27278d70cfbaf4d1"
       }
     }
   ],
@@ -99,7 +106,8 @@
         "tests/unit/renderer/src/components/pull-requests/PrDamage.ssr.test.ts"
       ],
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "b334b0a577ffeb91090a74e82c096d72de635276"
     },
     {
       "id": "M2-31",
@@ -110,7 +118,7 @@
         "src/shared/pull-request-record.ts"
       ],
       "owner": "improvement",
-      "state": "offen"
+      "state": "in Arbeit"
     },
     {
       "id": "M2-33",
@@ -733,7 +741,8 @@
       "severity": "P1",
       "title": "Backlog-Datei hält den Hauptprozess an (schon in main, Ticket azure-devops/20)",
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "3f5eefffbacc916441d8c47d27278d70cfbaf4d1"
     },
     {
       "id": "QUIZ-1",
@@ -741,7 +750,7 @@
       "severity": "P1",
       "title": "Quiz verliert Antworten zu Kennungen wie constructor (schon in main, Ticket agent-driven-interactions/82)",
       "owner": "improvement",
-      "state": "offen"
+      "state": "in Arbeit"
     },
     {
       "id": "BOARD67-5",
@@ -807,6 +816,39 @@
       ],
       "owner": "art-director",
       "state": "offen"
+    },
+    {
+      "id": "M2-42",
+      "package": "befunde-azure-lesen",
+      "severity": "P2",
+      "title": "Seltene Release-Datei löst beim Ändern eine Ausnahme aus statt eines Grundes",
+      "files": [
+        "src/shared/releases/write.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "M2-43",
+      "package": "befunde-azure-lesen",
+      "severity": "P2",
+      "title": "Große Release-Dateien speichern langsam (schon vorher, Ticket fehlt noch)",
+      "files": [
+        "src/shared/releases/edit.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "M2-44",
+      "package": "befunde-azure-lesen",
+      "severity": "P2",
+      "title": "Zwei Zeittests belegen die Behebung nicht",
+      "files": [
+        "tests/unit/main/azure-devops/backlog-file.limits.test.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
     }
   ],
   "questions": [
@@ -834,7 +876,7 @@
     "agenten-zugriff/36: Kriterium 1 durch Lauf 51830089495 belegt, Link fehlt noch im Ticket; wartet auf 33. Vor dem Schnitt M2 einmal electron-e2e.yml von Hand auf dem endgültigen stand-m2. 43 (95d1fa043) ist ein Zwischenstand. Bau nennt für 33, 35, 36 und 67 neue Commits, die alten nicht mehr prüfen.",
     "agenten-zugriff/33 404fecac961d5c8bd41243501a097513dc30ac7d hält wegen M2-19 (m2-kern-je-profil.md). befunde-agent-stand 186f60f1ca59c2d0c9ddcbcddc7042f76ae8bf4b ist mergebar (m2-agent-stand.md); M2-20 braucht ein Ticket und ist bei Improvement als Nächstes.",
     "workflow-board/67 4cecbb942fb6f7a0de2fde8fc41ba5598362e0f7 hält nur noch wegen M2-4 (Improvement); danach allein die Behebung in write-ticket.ts prüfen.",
-    "befunde-akten efaacb6db89f8bbdcc97775353164357b3e1d174: P0 weg, hält nur wegen M2-30 (Regeltest). Danach den Unterschied prüfen, Regeltests fahren, sofort mergebar melden. M2-31 darf getrennt folgen. Tickets fehlen für M2-33 bis 35, zwei Fragen beim Art-Director."
+    "befunde-akten b334b0a577ffeb91090a74e82c096d72de635276 (P0) und befunde-azure-lesen 3f5eefffbacc916441d8c47d27278d70cfbaf4d1 sind mergebar gemeldet. Offen: M2-31, Kriterium 4 von azure-devops/20, Tickets für M2-33 bis 35 und M2-43, zwei Fragen zu Akten beim Art-Director."
   ],
   "checks": [
     {
@@ -876,6 +918,10 @@
     {
       "commit": "efaacb6db89f8bbdcc97775353164357b3e1d174",
       "results": "Regeltests 1295 grün, 1 rot (M2-30); Typen, quality:static, health und change grün; Unit-Tests 2682 grün, 1 rot, auf stand-m2 ebenso (service.test.ts); E2E nicht gefahren"
+    },
+    {
+      "commit": "3f5eefffbacc916441d8c47d27278d70cfbaf4d1",
+      "results": "Regeltests 1296, Typen, quality:static und change grün; 850 Tests grün, 28 rot, auf stand-m2 hier ebenso (Git 2.43); E2E nicht gefahren"
     }
   ]
 }
