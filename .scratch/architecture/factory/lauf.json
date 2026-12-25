@@ -11,9 +11,9 @@
       "id": "art-director",
       "title": "Art-Director",
       "session": "https://claude.ai/code/session_012v81oWZc3816m3tsVVBcQk",
-      "updated": "2026-12-25T16:58:44Z",
+      "updated": "2026-12-25T17:00:23Z",
       "state": "arbeitet",
-      "doing": "ordnet Azure DevOps in den Plan ein, danach wird der Text des Skills factory neu geschrieben"
+      "doing": "ordnet Azure DevOps in den Plan ein und schreibt den Text des Skills factory neu"
     },
     {
       "id": "umbau",
@@ -695,6 +695,22 @@
       "recommendation": "Nein, er bleibt für Agenten gesperrt. Entwickelt wird eine Erweiterung in einem eigenen Ordner.",
       "why": "Sonst könnte ein Agent Code ändern, der danach mit deinen Rechten in Minimap läuft.",
       "blocks": "nichts, bis dahin gilt die Empfehlung"
+    },
+    {
+      "id": "abmelden-beendet-kern",
+      "short": "Abmelden beendet Minimap",
+      "text": "Läuft Minimap ohne Fenster und du meldest dich am Rechner ab oder fährst ihn herunter: Darf Minimap dann enden, auch wenn unter Windows gerade noch ein Agent arbeitet oder etwas ungespeichert ist?",
+      "recommendation": "Ja, so wie heute mit Fenster. Die Regel „laufende Arbeit immer schützen“ gilt für alles, was Minimap selbst beendet.",
+      "why": "Beim Herunterfahren entscheidet das Betriebssystem; aufhalten lässt es sich dort nur kurz.",
+      "blocks": "nichts, bis dahin bleibt es wie gebaut"
+    },
+    {
+      "id": "autopilot-haelt-kern",
+      "short": "Autopilot hält Minimap wach",
+      "text": "Minimap läuft ohne Fenster, ein Autopilot ist eingeschaltet, startet aber gerade nichts. Soll Minimap weiterlaufen, wenn du das Terminal schließt?",
+      "recommendation": "Nein. Es endet wie besprochen mit dem Terminal; wer es dauerhaft will, startet es über das System.",
+      "why": "Sonst liefe Minimap unbemerkt weiter, nur weil irgendwo ein Autopilot an ist.",
+      "blocks": "nichts, bis dahin bleibt es wie gebaut"
     }
   ],
   "summary": {
