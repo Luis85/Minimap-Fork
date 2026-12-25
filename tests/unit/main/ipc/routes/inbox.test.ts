@@ -246,10 +246,9 @@ describe('Inbox-Routen am bestätigten Stamm', () => {
     { name: 'das Ende einer Kette', entry: inbox.manageChain, command: { action: 'end' as const, correlationId: id } }
   ])('gibt $name ab dem Klick weiter, ohne auf den Stamm zu warten', async ({ entry, command }) => {
     const { routes, sender, coordinator, delivery } = fx
-    const reached = [vi.spyOn(delivery, 'control'), vi.spyOn(delivery, 'manage')].map((one) =>
-      one.mockResolvedValue({ ok: true })
-    )
-    const calls = () => reached.flatMap(({ mock }) => mock.calls)
+    const control = vi.spyOn(delivery, 'control').mockResolvedValue({ ok: true })
+    const manage = vi.spyOn(delivery, 'manage').mockResolvedValue({ ok: true })
+    const calls = () => [...control.mock.calls, ...manage.mock.calls]
     const send = () => routes.call(entry as typeof inbox.manageChain, command as never, sender)
     // Verfolgt das Fenster den Ordner noch nicht, kommt zuerst der Stamm.
     expect(await send()).toEqual({ ok: true })

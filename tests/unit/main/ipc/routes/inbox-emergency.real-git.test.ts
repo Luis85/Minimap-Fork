@@ -118,8 +118,9 @@ describe('Notstopp aus Fenster und Tray, mit echtem Git', { timeout: 60_000 }, (
     const { inboxDelivery: delivery, inboxWriter: writer } = services
     const coordinator = services.inboxCoordinator!
     const turns: { cwd: AbsolutePath; signal: AbortSignal }[] = []
+    const chats = inboxAgentChats({ coordinator, files, delivery })
     const runtime = createAgentRuntime({
-      chats: () => inboxAgentChats({ coordinator, files, delivery }),
+      chats: () => chats,
       files,
       journalName: async () => 'j1',
       operations: { read: async () => ({ text: 'Board' }) },
