@@ -8,6 +8,10 @@
  * Das zählt der Kern (`serve-core.ts`), die CLI beendet ihn nie selbst. Stirbt sie, endet die Eingabe des Kerns, und er
  * endet, sobald ihn nichts mehr hält.
  *
+ * `--folder` öffnet Umgebungen ohne Fenster (agenten-zugriff/47). Geprüft werden die Ordner hier, bevor etwas startet:
+ * Lässt sich einer nicht öffnen, ist es `folder-not-found`. Einem Kern, der schon läuft, gibt der Befehl keinen Ordner,
+ * denn dort öffnet nur ein Client-Token einen; das steht dann auf stderr.
+ *
  * Scheitert der Start, nennt sie einen Grund aus einer geschlossenen Menge (`ServeReason` in
  * `shared/agent-api/own-commands.ts`): `app-not-found` mit Exitcode 4, alles andere mit 1.
  */
@@ -18,6 +22,7 @@ import type { AgentDoorClosedReason } from '../../shared/agent-api/door-state'
 import type { AgentDoorClient } from '../ports/agent-api-door'
 import type { CoreEnd, CoreLauncher, CoreProcess } from '../ports/core-launcher'
 import { ownRefusal, type Words } from './own-command'
+import { folderArguments, openableFolders } from './serve-folders'
 
 export interface ServeParts {
   launcher: CoreLauncher
@@ -103,9 +108,10 @@ async function coreComes(door: AgentDoorClient): Promise<boolean> {
 }
 
 /** Ein Start des Kerns bis zu dessen Ende; `held`: Ein anderer Kern hält die Instanz, dieser startete darum nicht. */
-async function serveOnce(parts: ServeParts, words: Words): Promise<CliOutput | 'held'> {
+async function serveOnce(parts: ServeParts, words: Words, folders: readonly string[]): Promise<CliOutput | 'held'> {
   const watched: Watched = { ready: false, stopping: false }
-  const core = await parts.launcher.launch((line) => heard(readCoreEvent(line), watched, parts.say, words))
+  const onLine = (line: string) => heard(readCoreEvent(line), watched, parts.say, words)
+  const core = await parts.launcher.launch(onLine, folderArguments(folders))
   if ('reason' in core) return ownRefusal(core.reason, words)
   const { code, errors } = await endOf(core, watched, parts)
   if (watched.failed) return ownRefusal(watched.failed, words)
@@ -120,14 +126,21 @@ async function serveOnce(parts: ServeParts, words: Words): Promise<CliOutput | '
  * Der Befehl von der Frage nach einem laufenden Kern bis zu dessen Ende. Hält ein anderer die Instanz, startet er gerade
  * erst (dann läuft der Kern schon, SERVE-3) oder endet gerade (dann beginnt der Befehl noch einmal).
  */
-export async function runServe(parts: ServeParts, words: Words): Promise<CliOutput> {
+export async function runServe(
+  parts: ServeParts,
+  words: Words,
+  given: { folders: readonly string[]; cwd: string }
+): Promise<CliOutput> {
+  const folders = await openableFolders(given.folders, given.cwd)
+  if (!folders) return ownRefusal('folder-not-found', words)
   const until = performance.now() + (parts.readyWithinMs ?? READY_WITHIN_MS)
   let comes = await coreRuns(parts.door)
   while (!comes) {
-    const served = await serveOnce(parts, words)
+    const served = await serveOnce(parts, words, folders)
     if (served !== 'held') return served
     comes = await coreComes(parts.door)
     if (!comes && performance.now() > until) return ownRefusal('start-failed', words)
   }
-  return { stdout: `${words.serve.running}\n`, stderr: '', exitCode: 0 }
+  const stderr = folders.length > 0 ? `${words.serve.foldersClosed}\n` : ''
+  return { stdout: `${words.serve.running}\n`, stderr, exitCode: 0 }
 }

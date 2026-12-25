@@ -4,8 +4,8 @@
  * niemand wird gefragt: Ohne Fenster sähe die Rückfrage aus `quit.ts` keiner.
  *
  * Gezählt wird, was auch die Rückfrage beim Beenden zählt, mit zwei Unterschieden. Was sich nicht feststellen lässt,
- * hält (`not-checked`), statt als „nichts“ zu gelten. Und Sessions zählen, solange ihr Ordner in einem Fenster offen
- * ist, auch im Tray; `claude --bg` in anderen Ordnern beendet der Kern nicht.
+ * hält (`not-checked`), statt als „nichts“ zu gelten. Und Sessions zählen, solange ihr Ordner offen ist, in einem
+ * Fenster, auch im Tray, oder ohne (`minimap serve --folder`, Client-Token); `claude --bg` in anderen Ordnern beendet der Kern nicht.
  */
 import type { CoreHeldReason } from '../../shared/agent-api/own-commands'
 import type { Logger } from '../ports/logger'
@@ -27,7 +27,7 @@ interface HeldParts {
   nativeSessions: { runningCount(): number; outstanding(): boolean; flushHistory(): boolean }
   /** Die laufende Arbeit der Erweiterungen. */
   contributions: { running(): number }
-  /** Ist eine Umgebung offen, auch hinter einem Fenster im Tray? Nur ihre Sessions zählen. */
+  /** Ist eine Umgebung offen, auch hinter einem Fenster im Tray oder ganz ohne? Nur ihre Sessions zählen. */
   environmentOpen(): boolean
   /** Hat eine Seite Ungespeichertes, auch hinter einem verborgenen Fenster? `unknown`: Eine antwortete nicht. */
   unsaved(): Promise<boolean | 'unknown'>

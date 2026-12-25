@@ -9,6 +9,8 @@
  *    Arbeitsordner, die übrigen aus seiner Umgebung samt Worktrees; ein fremder Ordner ist `outside-scope`. Ein Token
  *    aus `claude --bg` wartet hier auf seine Session,
  *    dann, bei einer Operation nur für eigene Läufe (`callers`), ob er einer ist (`no-access`, ohne Anfrage),
+ *    dann öffnet ein Kern ohne Fenster die Umgebung eines Client-Tokens (`environmentOpen`, agenten-zugriff/47); geht das
+ *    nicht, antworten nur Operationen für das ganze Profil (sonst `environment-not-open`),
  *    dann, bei einer Operation einer Kern-Erweiterung, ob diese für seine Umgebung an ist (`extension-off`,
  *    agenten-zugriff/24); vor dem Handler noch einmal, denn der Schalter wirkt sofort,
  * 3. Eingabe nach dem Schema (`invalid-input`),
@@ -128,6 +130,9 @@ export const callerScope = async ({ caller }: { caller: Caller }): Promise<Acces
   pageIncluded: true
 })
 
+/** Öffnet die Umgebung des erkannten Aufrufers, wenn sie es noch nicht ist; `false`: Es geht nicht. */
+export type OpensEnvironment = (caller: Caller) => Promise<boolean>
+
 interface GateParts<C extends OperationCatalog> {
   operations: C
   handlers: OperationHandlers<C>
@@ -138,6 +143,8 @@ interface GateParts<C extends OperationCatalog> {
   access: Pick<AccessRegister, 'check'> & Partial<Pick<AccessRegister, 'peek' | 'onChange'>>
   /** Die Operationen der Kern-Erweiterungen (`./contributed-operations.ts`); ohne nur die des Kerns. */
   contributed?: Pick<ContributedOperations, 'operations' | 'handlerFor' | 'onChange' | 'instructionsFor'> | undefined
+  /** Nur im Kern aus `minimap serve`; ohne gilt jede Umgebung als offen. */
+  environmentOpen?: OpensEnvironment | undefined
   /** So viel hält ein Strom ungelesen; im Test klein. */
   streamBufferBytes?: number
 }
@@ -162,6 +169,7 @@ const failed = { reason: 'operation-failed' } as const
 const revoked = { reason: 'access-revoked' } as const
 const foreign = { reason: 'outside-scope' } as const
 const off = { reason: 'extension-off' } as const
+const notOpen = { reason: 'environment-not-open' } as const
 const notYours = { reason: 'no-access' } as const
 
 /** Ist die Operation für diesen Aufrufer gedacht, gleich mit welcher Stufe? Ein nicht erkannter ist kein eigener Lauf. */
@@ -322,6 +330,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
       const caller = await admitted(operation, call.caller, call.folder, signal)
       if ('reason' in caller) return caller
       if (!open(operation, caller)) return notYours
+      if ((await parts.environmentOpen?.(caller)) === false && !operation.wholeProfile) return notOpen
       if (!handlerFor(operation.id, caller.environment)) return off
       const input = v.safeParse(operation.input, call.input)
       if (!input.success) {

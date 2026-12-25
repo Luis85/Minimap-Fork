@@ -5,6 +5,7 @@ import type { AccessRecord } from '@src/shared/agent-api/access'
 export const windowlessCore = (records: () => readonly AccessRecord[] = () => []): AgentApiHandlerParts['core'] => ({
   appVersion: () => '1.2.3',
   windowOpen: () => false,
+  openEnvironments: () => [],
   records,
   platform: 'posix',
   now: () => 1_000

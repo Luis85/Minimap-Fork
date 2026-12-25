@@ -51,7 +51,12 @@ function presses(): () => boolean {
   }
 }
 
-export function serveCore(parts: AppParts, shell: AppShell<AppIpcEvent>, channel: CoreChannel): Disposable {
+export function serveCore(
+  parts: AppParts,
+  shell: AppShell<AppIpcEvent>,
+  channel: CoreChannel,
+  folders: readonly string[] = []
+): Disposable {
   let door: AgentDoorState = { state: 'opening' }
   let core: RunningCore | undefined
   /** Was schon vor „bereit“ verlangt wurde: eine Bitte, oder sie wurde durchgesetzt. */
@@ -144,6 +149,7 @@ export function serveCore(parts: AppParts, shell: AppShell<AppIpcEvent>, channel
   })
   void shell.whenReady().then(() => channel.onSignal((signal) => (signal === 'stop' ? press() : leave())))
   return compose(parts, shell, {
+    folders,
     quitAsked({ quiet, visible }) {
       if (started() && (quiet || visible)) return false
       // Erst nach dem Ereignis: Ein `app.quit()` noch darin überginge Electron, sobald es angehalten ist.

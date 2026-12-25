@@ -73,6 +73,8 @@ interface SessionSources {
   isStopping(sessionId: SessionId): boolean
   /** Die Umgebungen der Startseite (`open-environment.ts`). */
   recentEnvironments(): readonly { path: AbsolutePath }[]
+  /** Jede offene Umgebung, auch ohne Fenster (agenten-zugriff/47); ohne Angabe nur die der Fenster. */
+  openEnvironments?(): readonly AbsolutePath[]
   /**
    * Sessions, die Erweiterungen selbst führen (`ownSessions`, Inbox: ihre Turns), auch aus früheren Läufen. Die Liste
    * zeigt sie nicht (erweiterungen/08).
@@ -119,6 +121,7 @@ export function createSessions({
   sessionCleared,
   isStopping,
   recentEnvironments,
+  openEnvironments = () => registry.environmentPages().map(({ environment }) => environment.path),
   pluginSessions,
   enabled = () => true,
   nativeClaudeIds,
@@ -136,9 +139,8 @@ export function createSessions({
   const openFolders = () => registry.environmentPages().map(({ environment }) => foldersOf(environment.path))
   const sessionSource = createSessionEvents({ sink: events, environments: openFolders, cliIgnores: nativeClaudeIds })
 
-  const noHiddenSessions = new Set<SessionId>()
   const hiddenSessionIds = async () => {
-    const own = (await pluginSessions?.()) ?? noHiddenSessions
+    const own = (await pluginSessions?.()) ?? new Set<SessionId>()
     const native = nativeClaudeIds?.()
     return native?.length ? new Set([...own, ...native]) : own
   }
@@ -197,9 +199,11 @@ export function createSessions({
   }
 
   const hasWindows = () => !!headlessRoot || !!registry.startPage() || registry.environmentPages().length > 0
-  const { hasSubscribers, keepWatching } = statusWatchers(hasWindows, () => watchedActivity().wake())
+  const { hasSubscribers, keepWatching } = statusWatchers({ hasWindows, openEnvironments }, () =>
+    watchedActivity().wake()
+  )
 
-  // Ohne Fenster, ohne Freigabe und ohne Autopilot ruht die Abfrage.
+  // Ohne offene Umgebung, ohne Startseite, ohne Freigabe und ohne Autopilot ruht die Abfrage.
   function watchedActivity(): ActivityWatch {
     if (!activity) {
       const created = watchActivity(
@@ -356,13 +360,12 @@ export function createSessions({
     )
   }
 
-  /** Die Sessions aller offenen Umgebungs-Fenster; ohne `fresh` aus dem vorhandenen Inventar. */
+  /** Die Sessions aller offenen Umgebungen, auch ohne Fenster; ohne `fresh` aus dem vorhandenen Inventar. */
   async function openWindowSessions({ fresh = true }: { fresh?: boolean } = {}): Promise<Session[]> {
-    const windows = registry.environmentPages()
-    if (!windows.length) return []
+    const open = openEnvironments()
+    if (!open.length) return []
     const read = await readings(fresh ? sessionList.fresh : sessionList.read)
-    const lists = windows.map(({ environment }) => listedSessions(environment.path, ...read))
-    return (await Promise.all(lists)).flat()
+    return (await Promise.all(open.map((path) => listedSessions(path, ...read)))).flat()
   }
 
   /** Die Pfade sind gespeichert, wie das Öffnen sie aufgelöst hat (`open-environment.ts`), markiert beim Lesen. */

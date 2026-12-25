@@ -298,6 +298,8 @@ interface CliWords {
     readonly ready: string
     readonly running: string
     readonly busy: (reason: string) => string
+    readonly folder: string
+    readonly foldersClosed: string
   }
   readonly stop: { readonly help: string; readonly done: string }
   readonly token: Readonly<Record<'help' | 'note' | 'created' | 'revoked' | 'granted', string>> & {
@@ -447,7 +449,9 @@ function fixedLines(words: CliWords, { body = false, image = false, stream = fal
 
 /** Die Hilfe eines eigenen Befehls (`minimap serve --help`). */
 export const cliOwnHelp = (words: CliWords, name: CliOwnCommand): string =>
-  `${words.usage}: minimap ${name}\n\n${words[name].help}\n`
+  name === 'serve'
+    ? `${words.usage}: minimap serve [--folder <path>]…\n\n${words.serve.help}\n\n${words.options}:\n  --folder <path>  ${words.serve.folder}\n`
+    : `${words.usage}: minimap ${name}\n\n${words[name].help}\n`
 
 /** Die Hilfe: alle Befehle, oder ein Befehl mit seinen Flags. `own`: die eigenen Befehle, die dieses Programm kann. */
 export function cliHelp(

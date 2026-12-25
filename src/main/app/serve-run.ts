@@ -22,6 +22,8 @@ type StopAnswer = { ok: true } | { reason: StopRefusal }
  * (`serve-windows.ts`) und, solange keins offen ist, jeder Dialog (`unseen-dialog.ts`).
  */
 export interface ServeRun {
+  /** Die Ordner aus `--folder` (agenten-zugriff/47); offen, bevor er „bereit“ ist. */
+  folders: readonly string[]
   /**
    * Die App soll enden, aber nicht über `RunningCore.end`: Electrons Umgang mit einem Signal, das System, das letzte
    * Fenster. `true`: Der Kern übernimmt es, nichts endet jetzt und niemand wird gefragt.

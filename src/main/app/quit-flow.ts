@@ -42,7 +42,8 @@ interface QuitApp {
 
 /** Was `nothingToAsk` über den Stand der App fragt. */
 interface QuietParts {
-  registry: { environmentPages(): readonly unknown[] }
+  /** Die offenen Umgebungen, auch ohne Fenster: Eine Session darin läuft vielleicht. */
+  openEnvironments(): readonly unknown[]
   terminals: { anyStopping(): boolean }
   contributions: { running(): number }
   nativeSessions: { outstanding(): boolean; runningCount(): number }
@@ -51,9 +52,9 @@ interface QuietParts {
 
 /** Ohne Umgebung, Stoppen und Sandbox-Projekte gibt es nichts zu fragen; dann hält nichts das Beenden an (`quiet`). */
 export const nothingToAsk =
-  ({ registry, terminals, contributions, nativeSessions, sandboxes }: QuietParts) =>
+  ({ openEnvironments, terminals, contributions, nativeSessions, sandboxes }: QuietParts) =>
   (): boolean =>
-    registry.environmentPages().length === 0 &&
+    openEnvironments().length === 0 &&
     !terminals.anyStopping() &&
     !contributions.running() &&
     !nativeSessions.outstanding() &&

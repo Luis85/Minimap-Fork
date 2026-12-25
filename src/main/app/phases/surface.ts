@@ -71,6 +71,7 @@ export function composeSurface(
     {
       ...{ quit, historyGuard, stop: actions.stop, sessions, terminals, nativeSessions, contributions },
       ...{ sandboxes: sandboxes.atQuit, dialog, registry, log, steps: lifecycle.quitSteps },
+      openEnvironments: opener.openEnvironments,
       ...(serve && { takes: (quiet) => serve.quitAsked({ quiet, visible: windows.hasOpenWindow() }) })
     }
   )
@@ -78,13 +79,21 @@ export function composeSurface(
   // Was den Kern aus `minimap serve` hält, für jeden Weg dieselbe Prüfung (E263).
   const held = coreHeld({
     ...{ sessions, terminals, nativeSessions, contributions, log, hasOpenWindow: windows.hasOpenWindow },
-    environmentOpen: () => registry.environmentPages().length > 0,
+    environmentOpen: () => opener.openEnvironments().length > 0,
     unsaved: () =>
       core.leave.hasUnsaved(
         registry.environmentPages().map(({ page }) => page),
         scopeOf
       )
   })
+  /** Die Ordner aus `minimap serve --folder` (E80). Die CLI hat sie geprüft; verschwindet einer seither, bleibt er zu. */
+  const openServed = (folders: readonly string[]) =>
+    Promise.all(
+      folders.map(async (folder) => {
+        const opened = await opener.openWithoutWindow(folder)
+        if ('reason' in opened) log.error('serve.folder', opened.reason)
+      })
+    )
   const surroundings = serve && windowSurroundings(shell, () => own(tray.start()))
 
   // Ein zweiter Start der App holt das vorhandene Fenster nach vorn (F-2), nicht während des Beendens. Ein `minimap
@@ -105,7 +114,10 @@ export function composeSurface(
       schemes: { files, previewTickets, images, userExtensions },
       workflow: { files, board, boardConfig, appFiles, log },
       ...(serve && {
-        served: () => serve.ready({ held, end: quitting.end, serverOn: settings.get('mcpServerMinimap') }),
+        served: () =>
+          void openServed(serve.folders).then(() =>
+            serve.ready({ held, end: quitting.end, serverOn: settings.get('mcpServerMinimap') })
+          ),
         // macOS meldet `activate` auch beim Start selbst: Vor „bereit“ wollte niemand ein Fenster.
         activating() {
           if (!serve.isReady()) return false

@@ -67,7 +67,6 @@ export function composeBase({ parts, shell, failure, headless, serve, late }: St
     },
     places: () =>
       placesOf({
-        registry: late.get('windows').registry,
         opener: late.get('opener'),
         worktrees: late.get('git').worktrees
       }),

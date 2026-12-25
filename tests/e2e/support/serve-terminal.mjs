@@ -291,15 +291,21 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
 
   /**
    * Startet `minimap serve` im Terminal. `watched: false`: der Kern ohne die Ports, über die der Test in ihn sieht; zwei
-   * Starts zugleich stritten sich sonst um sie, und einer endete daran statt an der Einzelinstanz.
+   * Starts zugleich stritten sich sonst um sie, und einer endete daran statt an der Einzelinstanz. `folders`: je ein
+   * `--folder` (agenten-zugriff/47).
+   * @param {{ watched?: boolean, folders?: string[] }} [options]
    */
-  function serve({ watched = true } = {}) {
+  function serve({ watched = true, folders = [] } = {}) {
     const bare = JSON.stringify({ program: { ...program, args: program.args.slice(0, 1) }, doorFile })
-    const terminal = require('node-pty').spawn(process.execPath, [cli, 'serve'], {
-      env: watched ? env : { ...env, MINIMAP_E2E_SERVE: bare },
-      cols: 200,
-      rows: 30
-    })
+    const terminal = require('node-pty').spawn(
+      process.execPath,
+      [cli, 'serve', ...folders.flatMap((folder) => ['--folder', folder])],
+      {
+        env: watched ? env : { ...env, MINIMAP_E2E_SERVE: bare },
+        cols: 200,
+        rows: 30
+      }
+    )
     terminals.push(terminal)
     let text = ''
     terminal.onData((/** @type {string} */ chunk) => void (text += chunk))

@@ -25,7 +25,9 @@ export const agentCli = {
     help: 'Minimap ohne Fenster starten, Ende mit Strg+C',
     ready: 'Kern bereit',
     running: 'Kern läuft schon',
-    busy: (reason: string) => `Kern läuft weiter: ${reason}. Noch einmal Strg+C beendet ihn trotzdem`
+    busy: (reason: string) => `Kern läuft weiter: ${reason}. Noch einmal Strg+C beendet ihn trotzdem`,
+    folder: 'Umgebung in diesem Ordner öffnen, mehrfach möglich',
+    foldersClosed: 'Ordner nicht geöffnet: „--folder“ gilt nur beim Start des Kerns'
   },
   /** `minimap stop` (agenten-zugriff/33). */
   stop: {

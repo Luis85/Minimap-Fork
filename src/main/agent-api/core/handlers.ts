@@ -8,7 +8,9 @@
 import { accessFor, type AccessQuestion } from '../../../shared/agent-api/access'
 import { AGENT_API_VERSION } from '../../../shared/agent-api/define-operation'
 import type { coreStatus } from '../../../shared/agent-api/operations/see-how-the-core-is'
+import type { AbsolutePath } from '../../../shared/brands'
 import { messages } from '../../../shared/i18n/current'
+import { sameFolder } from '../../../shared/path-containment'
 import { callerScope, type OperationHandler } from '../gate'
 
 export interface CoreHandlerParts {
@@ -16,6 +18,8 @@ export interface CoreHandlerParts {
     appVersion(): string
     /** Ist ein Fenster der App offen (`AppWindows.hasOpenWindow`)? Ein minimiertes zählt, eins im Tray nicht (E261). */
     windowOpen(): boolean
+    /** Jede offene Umgebung, auch ohne Fenster; der Handler nennt nur die des Aufrufers. */
+    openEnvironments(): readonly AbsolutePath[]
     /** Die Einträge des Registers (`AccessRegister.current`). */
     records(): AccessQuestion['records']
     platform: AccessQuestion['platform']
@@ -36,12 +40,13 @@ export function coreHandlers({ core }: CoreHandlerParts) {
       if (held.level === 'off') return { reason: 'no-access' }
       const appVersion = core.appVersion()
       const window = core.windowOpen() ? 'open' : 'none'
+      const environments = core.openEnvironments().filter((path) => sameFolder(path, caller.environment, platform))
       const { agentAccess, agentCli } = messages()
       const words = [agentCli.coreWindow[window], agentAccess.levels[held.level]]
       return {
         ok: true,
-        value: { appVersion, apiVersion: AGENT_API_VERSION, window, access: held.level },
-        text: [`Minimap ${appVersion}`, `API ${AGENT_API_VERSION}`, ...words].join(' · ')
+        value: { appVersion, apiVersion: AGENT_API_VERSION, window, access: held.level, environments },
+        text: [`Minimap ${appVersion}`, `API ${AGENT_API_VERSION}`, ...words, ...environments].join(' · ')
       }
     }
   }
