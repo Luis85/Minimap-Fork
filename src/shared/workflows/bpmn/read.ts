@@ -171,7 +171,7 @@ export function readBpmn(
 ): { definition: WorkflowDefinition; metadata: BpmnMetadata } | WorkflowProblem | { reason: 'xml' | 'unsupported' } {
   try {
     const doc = parseDocument(text)
-    if (!doc) return { reason: 'xml' }
+    if (!doc) return { reason: doc === null ? 'unsupported' : 'xml' }
     const reader = createReader()
     const root = reader.one(doc, 'definitions')
     const process = root && reader.one(root, 'process')

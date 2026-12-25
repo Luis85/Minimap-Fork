@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 49ad957de928444658335603a34f338bd10800ae0a953b4f16d4a5d7205f2ecd
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: eedc4930f31775e145dcdf601631f0c8a17709e8361970693cc868db5fd75a3d
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -17412,13 +17412,42 @@ const tasks = /* @__PURE__ */ new Map([
 	["subProcess", "subprocess"],
 	["callActivity", "call"]
 ]);
-function parseDocument(text) {
-	if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(text) || text.includes("\0") || text.length > 1e6) return void 0;
-	let failed = false;
-	const document = new import_lib.DOMParser({ errorHandler: () => {
-		failed = true;
-	} }).parseFromString(text, "application/xml");
-	return failed ? void 0 : document;
+const markup = /<!--[^]*?-->|<!\[CDATA\[[^]*?\]\]>|<\?(?!>)[^]*?\?>|<\/([^\p{Cc} "'<>/=]+)[ \t\n]*>|<(?![!?])([^\p{Cc} "'<>/=]+)(?:[ \t\n]+[^\p{Cc} "'<>/=]+[ \t\n]*=[ \t\n]*(?:"[^"<]*"|'[^'<]*'))*[ \t\n]*(\/?)>|[^<&]+|&#?\w+;|([^])/gu;
+const htmlText = /^(?:script|textarea)$/i;
+const foreign = (name, names, depth, top) => names > 256 || depth > 5e3 || top > 1e3 || htmlText.test(name ?? "");
+/**
+* Lehnt in einem Durchgang ab, woran der Parser quadratisch hängt. `undefined`: kein wohlgeformtes XML.
+* `null`: vielleicht wohlgeformt, aber sicher kein Workflow, denn der kennt gut 20 Elementnamen, hat eine
+* Wurzel und kein `script`; tiefer als 5.000 Ebenen reicht dem Leser der Stapel nicht.
+*/
+function screen(text) {
+	const open = [];
+	const names = /* @__PURE__ */ new Set();
+	let top = 0;
+	for (const [, end, name, closed, stray] of text.matchAll(markup)) {
+		if (stray || end && open.pop() !== end) return void 0;
+		if (name) names.add(name);
+		if (name && !closed) open.push(name);
+		top += Number(!open.length);
+		if (foreign(name, names.size, open.length, top)) return null;
+	}
+	return !open.length || void 0;
+}
+/** Liest das XML; `undefined` und `null` wie bei `screen`. Schon die erste Warnung des Parsers bricht ab. */
+function parseDocument(source) {
+	if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(source) || source.includes("\0") || source.length > 1e6) return void 0;
+	const text = source.replace(/\r[\n\x85]?|[\x85\u2028]/g, "\n");
+	const screened = screen(text);
+	if (!screened) return screened;
+	const parser = new import_lib.DOMParser({ errorHandler: (message) => {
+		throw new Error(message);
+	} });
+	try {
+		const joined = text.replace(markup, (tag) => tag === "<![CDATA[]]>" ? "" : tag);
+		return parser.parseFromString(joined, "application/xml");
+	} catch {
+		return;
+	}
 }
 function element(n) {
 	return n.nodeType === 1;
@@ -17660,7 +17689,7 @@ function collect(reader, root, process) {
 function readBpmn(text) {
 	try {
 		const doc = parseDocument(text);
-		if (!doc) return { reason: "xml" };
+		if (!doc) return { reason: doc === null ? "unsupported" : "xml" };
 		const reader = createReader();
 		const root = reader.one(doc, "definitions");
 		const process = root && reader.one(root, "process");
