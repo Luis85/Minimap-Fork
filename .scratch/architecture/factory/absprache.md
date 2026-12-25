@@ -112,6 +112,8 @@ Klicks im Leitstand (13:08 bis 15:07) stehen mit Frage und Empfehlung in `lauf.j
 
 **Beantwortet um 15:24 (Klicks, je Empfehlung angenommen):** Ein schwerer Fehler, der schon im Hauptprojekt steckt, hält keinen Meilenstein auf; er bekommt ein Ticket und wird in der Freigabe offen genannt (E279). Kleine Behebungen und reine Dokumente dürfen mit grünen Prüfungen vor dem Urteil in den Stand, nicht während eines Schnitts und nie bei geänderten Kriterien oder Entscheidungen (E280). Die Geschichte mit der alten `lauf.json` darf ins Hauptprojekt, die Datei selbst nicht. Ab der vereinbarten Grenze des Wochenkontingents beginnt nichts Neues ohne sein Wort (Wert in `lauf.json`, Frage `anteil-kontingent`). Minimap sperrt seinen Datenordner für alle außer dem Besitzer (E278).
 
+**Beantwortet um 16:42 bis 16:43 UTC (Klicks, je Empfehlung angenommen):** Beim Wechsel des Tabs fragt Minimap je Bereich so lange wie heute, bis der Bereich umgezogen ist und seine Entwürfe selbst behält (Rahmen 121). Die Ausnahme für die Vorlagen der Autopiloten darf bis Ticket 62 bleiben (122). Der leise Wechsel (`quiet`) gehört in den Vertrag (123). Die Reihenfolge des Ribbons nennt keinen Bereich mehr beim Namen (124). Ein Release veröffentlicht nur der Nutzer im Fenster; ein Agent bereitet vor (E281).
+
 ## 6. Prompts in der geltenden Fassung
 
 Verdichtet aus den ersten Prompts und allen späteren Änderungen. Eine Ersatzsitzung bekommt den **gemeinsamen Teil** und ihren Abschnitt, dazu „Übernimm ab deiner Laufdatei auf Commit …“. Repository `Luis85/Minimap-Fork`, Start auf `pr-369/stand` (Rahmen: `pr-357/stand`).
