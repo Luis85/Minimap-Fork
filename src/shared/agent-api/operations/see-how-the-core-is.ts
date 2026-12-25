@@ -19,6 +19,7 @@ export const coreStatus = defineOperation({
   access: 'see',
   effect: 'read',
   needsApp: true,
+  mcpTool: true,
   input: v.object({}),
   output: v.strictObject({
     appVersion: v.string(),

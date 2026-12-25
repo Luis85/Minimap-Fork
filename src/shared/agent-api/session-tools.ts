@@ -1,13 +1,13 @@
 /**
- * Die Werkzeuge des Servers `minimap`, wie ein eigener Lauf sie bekommen kann (agenten-zugriff/27): alle Aufrufe
- * des Katalogs, keine Ströme. Welche davon gerade offen sind, ändert sich im Lauf (eine Erweiterung geht an, `list_changed`); darum
+ * Die Werkzeuge des Servers `minimap`, wie ein eigener Lauf sie bekommen kann (agenten-zugriff/27): jede
+ * Operation des Katalogs, die ein MCP-Werkzeug ist (`isMcpTool`). Welche davon gerade offen sind, ändert sich im Lauf (eine Erweiterung geht an, `list_changed`); darum
  * zählt für die Prüfung beim Start der ganze Katalog, nicht der Augenblick. Ob ein Aufruf gilt, entscheidet das Tor.
  */
 import { AGENT_OPERATIONS } from './catalog'
-import { isCall, toolNameOf } from './define-operation'
+import { isMcpTool, toolNameOf } from './define-operation'
 import { SESSION_SERVER_PREFIX } from './session-server'
 
-const TOOLS: ReadonlySet<string> = new Set(AGENT_OPERATIONS.filter(isCall).map(({ id }) => toolNameOf(id)))
+const TOOLS: ReadonlySet<string> = new Set(AGENT_OPERATIONS.filter(isMcpTool).map(({ id }) => toolNameOf(id)))
 
 /** Ist das ein Werkzeug des Servers, so wie er selbst es nennt (`view_show`)? */
 export const isOperationTool = (name: string): boolean => TOOLS.has(name)

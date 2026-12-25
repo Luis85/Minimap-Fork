@@ -66,6 +66,7 @@ export const autopilotEvents = defineOperation({
   access: 'view',
   effect: 'read',
   needsApp: true,
+  mcpTool: true,
   input: v.object({}),
   output: v.strictObject({
     events: v.array(
@@ -96,6 +97,7 @@ export const autopilotList = defineOperation({
   access: 'view',
   effect: 'read',
   needsApp: true,
+  mcpTool: true,
   input: v.object({}),
   output: v.strictObject({
     autopilots: v.array(
@@ -140,6 +142,7 @@ export const autopilotPropose = defineOperation({
   access: 'control',
   effect: 'write',
   needsApp: true,
+  mcpTool: true,
   input: v.strictObject({
     name: short,
     template: v.optional(short),
@@ -185,6 +188,7 @@ export const autopilotWithdraw = defineOperation({
   access: 'control',
   effect: 'write',
   needsApp: true,
+  mcpTool: true,
   input: v.strictObject({ proposal: short }),
   output: v.strictObject({ proposal: v.string() }),
   reasons: {
