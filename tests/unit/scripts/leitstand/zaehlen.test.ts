@@ -4,8 +4,9 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { isDocumentTicket, mergedTicket, ticketId } from '@scripts/leitstand/zaehlen.ts'
+import { mergedTicket, ticketId } from '@scripts/leitstand/zaehlen.ts'
 import { gitIn, workshop } from './leitstand.testutil.ts'
+import { ready, strandRepository } from './zaehlen.testutil.ts'
 
 const TICKETS = ['k/1', 'k/2', 'k/3', 'k/04', 'k/5', 'k/9']
 const run = (part: object = {}) => ({
@@ -118,33 +119,6 @@ it('erkennt am Betreff eines Merges das Ticket, das er bringt, und sonst keines'
   for (const [subject, ticket] of Object.entries(found)) expect(mergedTicket(subject), subject).toBe(ticket)
 })
 
-/** Zwei Stand-Branches über einem Haupt-Branch; `put` schreibt ein Ticket, wie der Tracker es kennt. */
-function strandRepository(run: object) {
-  const place = workshop(run)
-  const { root } = place
-  const git = (...args: string[]) => gitIn(root, ...args)
-  const put = (file: string, lines: string, stage = '') => {
-    const folder = join(root, '.scratch', file.split('/')[0] ?? '', 'issues')
-    mkdirSync(folder, { recursive: true })
-    const head = stage && `---\nstage: ${stage}\n---\n\n`
-    const criteria = '## Abnahmekriterien\n\n- [x] Eins\n- [ ] Zwei\n\n## Comments\n\n- [ ] keines\n'
-    writeFileSync(join(folder, `${file.split('/')[1]}.md`), `${head}# Ticket\n\n${lines}\n\n${criteria}`)
-  }
-  const commit = (message: string) => {
-    git('add', '.scratch')
-    git('commit', '-q', '--allow-empty', '-m', message)
-  }
-  const merge = (branch: string, message: string) => {
-    git('switch', '-q', '-c', branch)
-    commit('Arbeit')
-    git('switch', '-q', '-')
-    git('merge', '-q', '--no-ff', '-m', message, branch)
-  }
-  git('init', '-q', '-b', 'main')
-  return { ...place, git, put, commit, merge }
-}
-
-const ready = '**Status:** ready-for-agent'
 const by = (...ids: string[]) => `**Blocked by:** ${ids.join(', ')}\n\n${ready}`
 
 describe('Zahlen eines Strangs', () => {
@@ -400,70 +374,6 @@ it('zählt in einem flachen Klon nichts, sondern nennt den Befehl, der ihn auff�
   expect((await call(['zaehlen'])).exitCode).toBe(0)
   expect(JSON.parse(text()).strands[0]).toMatchObject({ total: 1, built: 1 })
 }, 30_000)
-
-describe('Ein Merge, der nur Markdown ändert', () => {
-  const [code, text, both] = ['k/01', 'k/02', 'k/03']
-  /** Je Ticket ein Merge mit seinem Namen, der `files` ändert. */
-  function merged(run: object, merges: readonly (readonly [string, readonly string[]])[]) {
-    const place = strandRepository(run)
-    const { git, put, commit, root } = place
-    put('k/01-kasse', ready)
-    put('k/02-adr', ready)
-    put('k/03-bon', ready)
-    writeFileSync(join(root, '.scratch/k/issues/02-adr.md'), `# 02: ADR „Kasse ohne Netz“\n\n${ready}\n`)
-    commit('Anfang')
-    git('switch', '-q', '-c', 'stand')
-    const commits = merges.map(([subject, files], at) => {
-      git('switch', '-q', '-c', `zweig-${at}`)
-      for (const file of files) writeFileSync(join(root, '.scratch/k', file), `${subject}\n`)
-      commit('Arbeit')
-      git('switch', '-q', 'stand')
-      git('merge', '-q', '--no-ff', '-m', subject, `zweig-${at}`)
-      return git('rev-parse', 'HEAD').trim()
-    })
-    return { ...place, commits }
-  }
-  const plan = (part: object = {}) => ({
-    title: 'K',
-    main: 'main',
-    stand: 'stand',
-    strands: [{ id: 's', title: 'S', tickets: [code, text, both] }],
-    ...part
-  })
-
-  it('baut nur ein Dokument-Ticket; später gemergter Code zählt ab seinem eigenen Merge', async () => {
-    const { call, read } = merged(plan(), [
-      ['k/01 und 02 in den Umbau gemergt', ['Käufer „neu“.md', 'plan.md']],
-      ['k/02 gemergt', ['adr.md']],
-      ['k/03 wartet auf 01, gemergt', ['plan.md']],
-      ['k/03 gemergt', ['plan.md', 'bon.ts']]
-    ])
-    const { out } = await call(['zaehlen'])
-    expect(out).toContain('  nur Text gemergt, darum nicht gebaut: k/01')
-    expect(out).toContain('  jetzt baubar: k/01')
-    expect(read().strands[0]).toMatchObject({ total: 3, built: 2 })
-    expect(Object.keys(read().builtAt)).toEqual([text, both])
-  }, 30_000)
-
-  it('zählt auch dann nicht, wenn ein Paket ihn nennt, außer es ist als Ganzes gemergt', async () => {
-    const { root, call, read, commits } = merged(plan(), [['Tickets gemergt', ['plan.md']]])
-    const packages = (part: object) => [{ id: 'p', tickets: [{ id: code, merges: commits }], ...part }]
-    const count = async (part: object) => {
-      writeFileSync(join(root, 'lauf.json'), JSON.stringify(plan({ packages: packages(part) })))
-      await call(['zaehlen'])
-      return read().strands[0].built
-    }
-    expect([await count({}), await count({ commit: commits[0] })]).toEqual([0, 1])
-  }, 30_000)
-
-  it('erkennt ein Dokument-Ticket an seiner Art oder am Anfang seines Titels', () => {
-    const is = (type: string, title: string) => isDocumentTicket({ type, title })
-    expect([is('research', 'x'), is('grilling', 'x'), is('review', 'x'), is('task', 'ADR „Kern“')]).not.toContain(false)
-    expect([is('task', 'Kasse'), is('bug', 'x'), is('task', 'Dokumentenmappe'), is('task', 'Neues ADR')]).not.toContain(
-      true
-    )
-  })
-})
 
 describe('Die Merge-Zeiten je Ticket', () => {
   it('stehen geordnet in der Laufdatei, je Ticket der erste Merge, und fehlen, wo Git keinen kennt', async () => {
