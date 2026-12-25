@@ -284,6 +284,7 @@ describe.each([
       expect({ exit, added, orphaned, miscounts }).toEqual({ exit: 1, added: [fresh], orphaned: [], miscounts: [] })
       expect(flaws).toEqual([expect.stringContaining(`${file(name)}: Eine neue Liste darf nicht dazukommen`)])
       expect(message).toContain(flaws[0])
+      expect(message).toContain('gehört der Name in scripts/lib/app-frame.mjs und braucht eine Entscheidung')
     }
   )
 

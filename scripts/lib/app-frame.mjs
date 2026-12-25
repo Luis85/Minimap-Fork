@@ -189,7 +189,7 @@ function listFlaws(lists, foreign, fileOf) {
   return [
     ...foreign.map(
       (area) =>
-        `${fileOf(area)}: Eine neue Liste darf nicht dazukommen; die Datei löschen und ihre Importe lösen. Ihre Einträge zählen nicht.`
+        `${fileOf(area)}: Eine neue Liste darf nicht dazukommen; die Datei löschen und ihre Importe lösen. Zieht nur eine gelistete Datei in einen Ordner ohne Liste um, gehört der Name in scripts/lib/app-frame.mjs und braucht eine Entscheidung. Bis dahin zählen ihre Einträge nicht.`
     ),
     ...[...lists].flatMap(([area, { strays }]) =>
       strays.map((line) => `${fileOf(area)}: Diese Zeile ist kein Eintrag, streichen: „${line}“`)
