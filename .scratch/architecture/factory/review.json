@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T16:01:00Z",
+  "updated": "2026-12-25T16:11:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -65,6 +65,13 @@
       "review": {
         "verdict": "frei",
         "commit": "76be9f23983f82d78d4c7bfca602ac6510b0b18f"
+      }
+    },
+    {
+      "id": "workflow-board-67",
+      "review": {
+        "verdict": "hält",
+        "commit": "26e0fadf6303dd9993472a9c32e6b775da93a50a"
       }
     }
   ],
@@ -331,6 +338,38 @@
       "severity": "P1",
       "title": "Typprüfung der E2E-Hilfen ist im Stand für Meilenstein 2 rot",
       "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "BOARD67-1",
+      "package": "workflow-board-67",
+      "severity": "P1",
+      "title": "Agent kann Tickets eines eingestellten Features verschieben",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "BOARD67-2",
+      "package": "workflow-board-67",
+      "severity": "P1",
+      "title": "Beschreibung eines neuen Tickets kann es als geschlossen anlegen",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "BOARD67-3",
+      "package": "workflow-board-67",
+      "severity": "P1",
+      "title": "Sperre für abgelehnte Tickets lässt sich umgehen",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "BOARD67-4",
+      "package": "workflow-board-67",
+      "severity": "P1",
+      "title": "Fassung der Agenten-API nicht erhöht",
+      "owner": "merge",
       "state": "offen"
     }
   ],
