@@ -27,9 +27,17 @@ const PREDICATE_KINDS: Readonly<Record<AgentPredicate, 'fact' | 'event'>> = {
 export const REPLY_TEMPLATES = ['view-and-offer', 'offer', 'answer', 'thought-failed'] as const
 export type ReplyTemplate = (typeof REPLY_TEMPLATES)[number]
 
-/** Was `read` lesen darf: die lesenden Aufrufe der Agenten-API ohne Bild; ein Strom antwortet nicht einmal. */
+/**
+ * Was `read` lesen darf: die lesenden Aufrufe der Agenten-API ohne Bild; ein Strom antwortet nicht einmal. Der Agent
+ * ruft ohne Lauf und mit der Eingabe `{}`; was nur eigene Läufe dürfen oder ein Feld verlangt, scheiterte immer.
+ */
 const readable: readonly string[] = AGENT_OPERATIONS.filter(
-  (operation) => isCall(operation) && operation.effect === 'read' && !operation.image
+  (operation) =>
+    isCall(operation) &&
+    operation.effect === 'read' &&
+    !operation.image &&
+    !operation.callers &&
+    v.is(operation.input, {})
 ).map(({ id }) => id)
 
 export type BehaviorNode =

@@ -7,7 +7,8 @@ import { readBehavior } from '@src/shared/agents/model'
 
 vi.mock('@src/shared/agent-api/catalog', async () => {
   const { echo, follow } = await import('@tests/support/agent-api-example')
-  return { AGENT_OPERATIONS: [echo, follow] }
+  // Beide ohne Pflichtfeld: Nur die Art unterscheidet sie.
+  return { AGENT_OPERATIONS: [{ ...echo, input: follow.input }, follow] }
 })
 
 it('ein Minimap-Agent kann ihn nicht mit `read` lesen', () => {
