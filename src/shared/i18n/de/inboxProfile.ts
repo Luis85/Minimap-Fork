@@ -1,4 +1,4 @@
-import type { AgentPredicate, AgentStatus } from '../../contract/minimap-agents'
+import type { AgentHalt, AgentPredicate, AgentStatus } from '../../contract/minimap-agents'
 /** Die beiden Vorgaben der Rollenwahl liest die Inbox aus dem Kern (`agentDefaults`, erweiterungen/26). */
 import { agentDefaults } from './agentDefaults'
 import { inboxProfileLink } from './inbox-profile-link'
@@ -73,8 +73,14 @@ export const inboxProfile = {
       'delivery-failed': 'Antwort nicht zugestellt',
       'behavior-invalid': 'Verhalten fehlerhaft',
       inactive: 'Nicht aktiviert',
+      halted: 'Angehalten',
       'journal-unavailable': 'Journal nicht verfügbar'
     } satisfies Record<AgentStatus, string>,
+    /** Warum die Inbox ihn anhält und was dagegen hilft (AGENT-25): nach dem Status und unter der Nachricht. */
+    halts: {
+      'delivery-journal-unavailable':
+        'Das Journal der Zustellung ist nicht verfügbar. Starte Minimap neu. Bleibt es dabei, steht der Zustand des Journals in den Einstellungen unter „Verbindungen und Diagnose“.'
+    } satisfies Record<AgentHalt, string>,
     step: (what: string, outcome: string) => `${what}: ${outcome}`,
     holds: { yes: 'ja', no: 'nein' },
     facts: {

@@ -87,6 +87,26 @@ describe('Ein eigenes Profil des Projekts mit seiner Kennung', () => {
     expect(await bench.overview()).toMatchObject({ status: 'waiting' })
   })
 
+  it('schreibt auch nach einem Absturz im Versand keine zweite neben die des Profils (AGENT-N4)', async () => {
+    const bench = agentBench()
+    bench.runtime.environmentOpened(ROOT)
+    bench.write('m1')
+    await settle()
+    // Der Versand hat begonnen und kommt nie an.
+    bench.chats.reply.mockImplementationOnce(() => new Promise(() => undefined))
+    bench.turns[0]!.finish(answer('Eins'))
+    await settle()
+    expect(bench.chats.reply).toHaveBeenCalledTimes(1)
+    bench.runtime.dispose()
+    bench.replies.push({ agentId: 'assistant', chat: 'c1', message: 'm1', key: 'profil', text: 'Vom Profil' })
+    bench.restart().environmentOpened(ROOT)
+    await settle()
+    expect(bench.chats.reply).toHaveBeenCalledTimes(2)
+    expect(bench.replies.map(({ text }) => text)).toEqual(['Vom Profil'])
+    expect(bench.turns).toHaveLength(1)
+    expect(await bench.overview()).toMatchObject({ status: 'waiting' })
+  })
+
   it('findet die offenen Umgebungen wieder, wenn die erste inzwischen geschlossen ist', async () => {
     const bench = agentBench()
     const other = absolutePath('/projects/demo-worktree')
