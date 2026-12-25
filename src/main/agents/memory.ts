@@ -64,6 +64,15 @@ export function createMemory({ open, changed, again, ending, log }: MemoryParts)
     return was
   }
 
+  /** Die Zeile steht im Journal. */
+  function applied(entry: JournalEntry): void {
+    world = apply(world, entry)
+    const waited = recovered()
+    changed()
+    // Nachrichten, die während des Ausfalls kamen, stehen noch im Chat.
+    if (waited) again()
+  }
+
   return {
     /** Der letzte geschriebene Stand. */
     get world() {
@@ -97,11 +106,7 @@ export function createMemory({ open, changed, again, ending, log }: MemoryParts)
       while (journal && !unreadable && !ending.aborted) {
         const result = await journal.append(entry, world)
         if (result === 'written') {
-          world = apply(world, entry)
-          const waited = recovered()
-          changed()
-          // Nachrichten, die während des Ausfalls kamen, stehen noch im Chat.
-          if (waited) again()
+          applied(entry)
           return true
         }
         if (result === 'full' && isMessage(entry)) {

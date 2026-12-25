@@ -21,7 +21,7 @@ import type { AbsolutePath } from '../../../../shared/brands'
 import { measure } from '../../../../shared/prompts/clip'
 import type { InboxCoordinator, InboxDelivery } from '../../../agent-inbox'
 import { readAgentProfile } from '../../../agent-profiles'
-import type { AgentChatMessage, AgentChats } from '../../../ports/agent-chats'
+import type { AgentChatMessage, AgentChatReply, AgentChats } from '../../../ports/agent-chats'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 
 interface ChatSources {
@@ -104,6 +104,41 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
     return 'value' in own && ids.some((id) => own.value.has(id))
   }
 
+  /** Schreibt die Antwort in Teilen in den Chat, in dem `answers` schon stehen; das Ergebnis sagt, warum es nicht ging. */
+  async function send(
+    root: AbsolutePath,
+    agentId: string,
+    inbox: Parameters<typeof coordinator.published>[0],
+    { chat, message, key, text, correlationId }: AgentChatReply & Pick<Message, 'correlationId'>,
+    answers: readonly string[]
+  ): Promise<{ reason: 'chat-archived' | 'answer-unconfirmed' } | undefined> {
+    for (const [index, body] of partsOf(text).entries()) {
+      const receipt = await coordinator.publish(
+        root,
+        {
+          inboxId: inbox.id,
+          actor: address(agentId),
+          idempotencyKey: partKey(key, index),
+          threadId: chat,
+          to: [INBOX_OWNER],
+          kind: 'response',
+          body,
+          expectsResponse: false,
+          replyTo: message,
+          correlationId,
+          references: []
+        },
+        always
+      )
+      if (!('reason' in receipt)) continue
+      // Nach einem Absturz kennt der Agent eine sehr lange Antwort nur gekürzt: Ein Teil, der schon im Chat steht,
+      // bleibt, wie er ist. Der erste sagt, ob sie überhaupt hinausging; ihn belegt nur der Chat.
+      if (receipt.reason === 'conflict' && (index || (await isThere(inbox, agentId, key, answers)))) continue
+      return { reason: receipt.reason === 'archived' ? 'chat-archived' : 'answer-unconfirmed' }
+    }
+    return undefined
+  }
+
   return {
     async rootOf(environment, agentId) {
       const found = await coordinator.owned(environment)
@@ -133,7 +168,8 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
         return environment ? { ...message, environment } : message
       })
     },
-    async reply(root, agentId, { chat, message, key, text, earlier }) {
+    async reply(root, agentId, reply) {
+      const { chat, message, key, earlier } = reply
       const state = await threadsOf(root)
       const thread = state?.inventory.threads.find(({ id }) => id === chat)
       const source = thread?.messages.find(({ id }: Message) => id === message)
@@ -144,30 +180,8 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
       const other = await answeredByOther(state.inbox, agentId, { key, earlier }, ids)
       if (other === undefined) return { reason: 'answer-unconfirmed' }
       if (other) return { ok: true }
-      for (const [index, body] of partsOf(text).entries()) {
-        const receipt = await coordinator.publish(
-          root,
-          {
-            inboxId: state.id,
-            actor: address(agentId),
-            idempotencyKey: partKey(key, index),
-            threadId: chat,
-            to: [INBOX_OWNER],
-            kind: 'response',
-            body,
-            expectsResponse: false,
-            replyTo: message,
-            correlationId: source.correlationId,
-            references: []
-          },
-          always
-        )
-        if (!('reason' in receipt)) continue
-        // Nach einem Absturz kennt der Agent eine sehr lange Antwort nur gekürzt: Ein Teil, der schon im Chat steht,
-        // bleibt, wie er ist. Der erste sagt, ob sie überhaupt hinausging; ihn belegt nur der Chat.
-        if (receipt.reason === 'conflict' && (index || (await isThere(state.inbox, agentId, key, ids)))) continue
-        return { reason: receipt.reason === 'archived' ? 'chat-archived' : 'answer-unconfirmed' }
-      }
+      const refused = await send(root, agentId, state.inbox, { ...reply, correlationId: source.correlationId }, ids)
+      if (refused) return refused
       // Beantwortet: Ein Profil mit seiner Kennung, das später entsteht, startet auf diese Nachricht nicht mehr. Ging
       // sie auch an andere, bleibt sie für deren Zustellung vorgemerkt.
       const pending = source.to.length === 1 ? state.pending.find(({ id }) => id === message) : undefined
