@@ -189,3 +189,7 @@ Zu Ticket 10 selbst, kein eigenes Ticket: Es braucht ein Projekt unter `fixtures
 - Tickets 01 bis 08 des Bereichs nur im Kopf (Titel, Auftrag, erste Befunde).
 - Nicht geprüft: die Zonen in `.fallowrc.jsonc` für die neuen Orte (dass `src/shared` `yaml` und `@xmldom/xmldom` importieren darf, belegen `environment-file/read.ts:7` und `workflows/bpmn/xml.ts:1`); „Routinen“ unter `.minimap/` (`zielarchitektur.md:734`, im Ordner dieses Repos nicht vorhanden); PR #279 „Agenten nach außen“; ob und wie rolldown die Pfadkommentare im lesbaren Bündel weglässt, und ob es auf Linux und Windows Byte für Byte dasselbe lesbare Bündel erzeugt (für `diagrams.mjs` minifiziert hält der Test das).
 - Keine Tests ausgeführt. Die Größen sind Probebündel aus Einstiegen, die nur die genannten Funktionen exportieren; das fertige Kit weicht um den Code der Befehle ab.
+
+## Nachtrag: Stand nach #336
+
+Seit Pull Request #336 kann eine Akte statt `github` den Block `azure_devops` tragen; sie hat dann Fassung 4. Wo oben „GitHub-Nummer“ und „der lebende Stand von GitHub“ steht, gilt die Plattform des Pull Requests. Der Block nennt Repository, Nummer, Zustand, Entwurf und Commit, keine Zeit des Abgleichs, keine Labels und keine Personen. `scripts/lib/pr-record.mjs` übergeht Fassung 4 mit Absicht. Es ziehen nach: geteilte-domaene/12 (Parser) und 17 (Ausgabe). Die zwölf Befehle bleiben (E141).
