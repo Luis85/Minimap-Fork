@@ -194,7 +194,7 @@ flowchart LR
 | Verläufe der Sessions in SQLite | JSON; SQLite-Speicher gebaut, nicht umgeschaltet | geplant, nach architecture/166 | kein Ticket |
 | `src/main/git/` als drei Funktionen: Worktrees, Git-Leiste, Prüfen | ein Ordner, eine Zone, keine geprüften Richtungen | geplant | kern-und-ports/08 |
 | Der Kern bietet HTTP, API, CLI und MCP; die Oberfläche ist nur ein Client | 32 Operationen im Katalog der Agenten-API, 13 davon für die Interaktionsseiten; das Fenster über den eigenen Vertrag; fünf Türen mit vier Arten der Anmeldung | im Bau | agenten-zugriff/24, 28 |
-| Kern ohne Fenster mit API | ohne Fenster läuft nur `minimap autopilot`, ohne Türen; im Spike läuft dieser Kern samt lokaler Tür auch unter reinem Node | geplant | agenten-zugriff/31 bis 37 |
+| Kern ohne Fenster mit API | `minimap serve` startet den ganzen Kern ohne Fenster, noch in Electron, mit lokaler Tür; `minimap autopilot` bleibt ein eigener Prozess ohne Türen; `minimap stop` und `core.status` fehlen; im Spike läuft der Kern samt lokaler Tür auch unter reinem Node | im Bau | agenten-zugriff/31 bis 37 |
 | CLI kann, was die App kann | Client der Agenten-API mit 32 Operationen, 13 davon nur in eigenen Sessions, dazu `minimap autopilot` | im Bau | kein Ticket |
 | HTTP auf Loopback über die API | MCP über HTTP auf Loopback; Remote Control mit eigenen Pfaden im LAN | geplant | kein Ticket |
 | Harness-Laufzeit für jede native Session | zwei Ports (`NativeAgentProvider`, `AgentTurns`) über einem Startdienst; Inbox, Antworten ohne Schreibrecht und der Autopilot mit einem anderen Anbieter als der Vorgabe gehen über `AgentTurns` | geplant | kein Ticket |

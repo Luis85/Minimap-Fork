@@ -102,6 +102,11 @@ Die Schlüssel in `userData/settings.json` sind die Schlüssel der Liste `SETTIN
   - **Exitcodes:** 0 bei Erfolg, 2 Eingabe oder unbekannter Befehl, 3 Zugriff (`no-caller`, `access-pending`), 5 App (`app-not-running`), 6 Konflikt (`revision-changed`), sonst 1 (etwa `record-mismatch`, `model-full`).
   - **Linux ohne Display:** Das Programm der App mit `ecs` bricht dort mit Exitcode 1 und leerem stdout ab; vorher antwortete es. Ein `edit` kann trotzdem gespeichert haben. Weg: das Programm `minimap` nehmen oder `--ozone-platform=headless` ergänzen.
   - **Weg für Skripte:** Minimap laufen lassen, ein Token mitgeben (in Terminals und Sessions von Minimap ist es gesetzt, sonst `MINIMAP_CLIENT_TOKEN` mit einem Client-Token), die Stufe erteilen, `--json` anhängen und `ok` und den Exitcode auswerten. Formen und Beispiele: [Die Markierungsregel mit CLI und MCP untersuchen](howto/ecs-cli-mcp.md#über-cli-und-mcp).
+- **`minimap serve` startet den Kern ohne Fenster** (agenten-zugriff/32, [ADR 0059](adr/0059-kern-ohne-fenster-mit-lokaler-tuer.md), Stand 25. Dezember 2026), nur hinzugefügt:
+  - **Ausgabe:** „Kern bereit“ auf stdout, sobald die lokale Tür antwortet; der Befehl bleibt im Vordergrund. Läuft schon ein Kern oder die App, steht dort „Kern läuft schon“, und er endet mit 0. Läuft bei Strg+C noch etwas, sagt er das auf stderr und läuft weiter.
+  - **Gründe auf stderr, wenn es keinen Kern gibt:** `app-not-found` (Exitcode 4), dazu `start-failed`, `start-timeout`, `core-ended`, `listen-failed`, `access-list-failed` und `file-failed` (Exitcode 1). Nach `start-failed` folgt der Fehlertext.
+  - **Ende:** geordnet mit Strg+C oder einem Signal an den Kern, Exitcode 0. Laufende Arbeit beendet keines von beiden; ist die CLI fort oder kommt SIGHUP, endet der Kern, sobald nichts mehr läuft.
+  - **Geändert:** Ohne laufende App nennt der Text zu `app-not-running` jetzt „minimap serve“; Grund und Exitcode 5 bleiben. Wer den Text auswertet, nimmt den Grund aus `--json`.
 
 ## Erweiterungs-API
 
