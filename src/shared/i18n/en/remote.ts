@@ -64,6 +64,7 @@ export const remote = {
   network: 'Could not start HTTPS. Check your network address and whether port 47831 is in use.',
   'removal-unsaved': 'Disconnected, but not saved: access stays revoked only until Minimap restarts.',
   'right-unsaved': 'Permission revoked, but not saved: it stays revoked only until Minimap restarts.',
+  'right-not-granted': 'Permission not granted: it could not be saved.',
   unbuilt: 'The phone page is missing from this installation. Please reinstall Minimap.',
   loadingHelp: 'Page keeps loading?',
   firewall:
