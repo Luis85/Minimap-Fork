@@ -1,10 +1,11 @@
 # Einordnung F: HTTP als Gesicht und Remote Control auf dem Katalog
 
-Zuarbeit für agenten-zugriff/51 (Schritt 11 des Plans `.scratch/architecture/specs/zielarchitektur.md`). Teil 1 bis 4 sind Fakten aus dem Code, Teil 5 bis 9 sind ein **Vorschlag**, über den ein Mensch entscheidet. Teil 11 bis 18 führen die Erhebung nach den Entscheidungen E148 bis E150 und E167 bis E171 und nach der ersten Prüfung nach.
+Zuarbeit für agenten-zugriff/51 (Schritt 11 des Plans `.scratch/architecture/specs/zielarchitektur.md`). Teil 1 bis 4 sind Fakten aus dem Code, Teil 5 bis 9 sind ein **Vorschlag**, über den ein Mensch entscheidet. Teil 11 bis 18 führen die Erhebung nach den Entscheidungen E148 bis E150 und E167 bis E171 und nach der ersten Prüfung nach. Teil 19 führt sie nach der zweiten Prüfung und nach E195 bis E208 nach; Teil 13 ist dabei neu gefasst, und die Teile 6.1, 6.2, 11 und 14 bis 17 tragen je einen Nachtrag vom 25. Dezember 2026.
 
 - Stand: Worktree `feature-zielarchitektur-umbau-tickets`, Commit `8b1e8e39f`. Fundstellen als `Datei:Zeile` in diesem Stand.
 - PR #351 (`origin/feature/ein-server-minimap`, `3e7f36104`) ist nur an zwei Dateien angesehen (Teil 3).
 - Was nicht gelesen ist, steht in Teil 10.
+- Nachgeführt am 25. Dezember 2026 auf `ecd6c7411` (dieser Branch enthält `main` mit Pull Request #358). Fundstellen der Nachträge vom 25. Dezember ohne Vorsatz meinen diesen Stand; `PR351:` meint `origin/feature/ein-server-minimap` (`256db9c39`).
 - Nachgeführt am 24. Dezember 2026 auf `f0bb7a073`. Teil 1 bis 10 stehen, wie sie waren; was davon überholt ist, nennt Teil 11. Fundstellen mit `PR:` meinen Pull Request #358 (`origin/feature/remote-control-ausbauen`, `484a08d3a`).
 
 ## Kurzfassung
@@ -230,6 +231,8 @@ Der Listener gibt ihm den erkannten Aufrufer. So trägt **dieselbe** Funktion Lo
 
 ### 6.1 Aufbau
 
+> **Nachtrag vom 25. Dezember 2026: in drei Punkten überholt.** Der Server im LAN trägt kein `/api/v1`, und die Adressen der Handyseite entfallen nicht (E149; Teil 11). Die Wege hinter dem Adapter liegen seit Pull Request #358 unter `src/main/remote-control/`; die Zeilen dieses Abschnitts meinen den Stand davor. Die Verwaltung der Geräte im Fenster (`native.remote`) wird je Befehl eine Operation mit dem Merkmal „nur der Mensch“ (sessions/91, Kriterium 6), ist also nicht „keine Operation“. `/pair`, `/health` und die Seite sind benannte Ausnahmen von A3 (E206); die Liste in agenten-zugriff/50, Kriterium 2, nennt sie.
+
 - Der Server bleibt: HTTPS auf der privaten Adresse, Port 47831, mit `trusted()`, Zertifikat, Seite, `/pair` und `/health`.
 - Neu daran: dieselbe Pfadfamilie `/api/v1/call/…` und `/api/v1/stream/…` über das Gesicht aus 5.2, mit `Bearer <Gerätetoken>` → Aufrufer `device`.
 - Die Pfade `/sessions`, `/chat`, `/prompt`, `/action`, `/events` **entfallen** (Plan, Zeile 311). Eine Übergangsschicht braucht es nicht: Seite und Server kommen aus demselben Build, mit `no-store` und ohne Cache im Service Worker (`install.ts:12-18`).
@@ -239,6 +242,8 @@ Der Listener gibt ihm den erkannten Aufrufer. So trägt **dieselbe** Funktion Lo
 - LAN-Listener nimmt nur Gerätetokens an, nie ein Client-Token; Client-Tokens gelten nur auf Loopback.
 
 ### 6.2 Heutige Route → Operation
+
+> **Nachtrag vom 25. Dezember 2026: überholt.** Die geltende Abbildung je Adresse steht in Teil 13. Überholt sind hier: die Zeile `native.remote` („bleibt fensterprivat“; sie wird je Befehl eine Operation nur für den Menschen, sessions/91), die zwei Zeilen „neu für ein Gerät“ (E148, E168), die Zeile `POST /pair` („Ausnahme mit Eintrag im Journal“; jetzt E206) und der Verweis auf „alle Ordner des Geräts“ (E199).
 
 | Heute | Ruf im Kern | Künftig | Anmerkung |
 | --- | --- | --- | --- |
@@ -447,6 +452,25 @@ Stand: E148 bis E150 (Q138 bis Q140) und E167 bis E171 (Q157 bis Q161) im Plan. 
 | Frage 16: belegter Port | E171 | HTTP bleibt aus, kein Ausweichport, `core.status` nennt den Zustand |
 | Frage 17: Remote Control ohne Fenster | E87, E148 | nicht in diesem Schritt; ohne Fenster bleibt ein Gerät beim Lesen |
 
+**Nachtrag vom 25. Dezember 2026 (E195 bis E208).** Die Tabelle oben nennt den Stand vom 24. Dezember. Dazu gilt:
+
+| Stelle dieser Erhebung | Entscheidung | Stand |
+| --- | --- | --- |
+| 5.1, 5.7 und Frage 16: gebunden wird nur `127.0.0.1`; `Host` ist `127.0.0.1:<Port>` oder `localhost:<Port>` | E196 | **überholt:** Der Endpunkt bindet `127.0.0.1` und `::1` mit denselben Regeln; `[::1]:<Port>` gilt als `Host`; ein fremder Halter einer der zwei Adressen ergibt `port-in-use` |
+| 5.2 und 5.3: das Gesicht liefert `{ operation, input }` | E198 | **überholt:** `{ operation, input, folder }`; der Ordner kommt aus der Kopfzeile `X-Minimap-Folder` |
+| 5.5 und 5.6: Leerlauf 15 s für jede Verbindung von `/api/v1` | E197 | **überholt:** Der Leerlauf gilt nur ohne arbeitenden Handler; jeder Aufruf hat die Frist seiner Operation; das Schließen der Verbindung gibt dem Tor das Abbruchsignal |
+| 5.6: Stoppen und „Token erneuern“ trennen laufende Aufrufe | E202 | **überholt:** Stoppen und Ausschalten nehmen nichts Neues an und lassen Begonnenes mit der echten Antwort enden; „Token erneuern“ berührt `/api/v1` nicht; einen Grund `connection-reset` gibt es nicht |
+| 6.1: `native.remote` ist „keine Operation“; 6.2: „bleibt fensterprivat“ | sessions/91, Kriterium 6 | **überholt:** je Befehl eine Operation mit dem Merkmal „nur der Mensch“ |
+| 6.1, Teil 13: `/pair`, `/health` und die Seite brauchen eine Entscheidung | E206 | entschieden: benannte Ausnahmen von A3 |
+| 6.4 und Teil 13: Liste mit Verweisen auf git/14 und sessions/81 | E200 | **überholt:** Die Liste nennt Kennungen; Teil 13 ist neu gefasst |
+| 6.4: Bindung an eine Menge von Ordnern | E199 | **überholt:** Die Umgebung ergibt sich je Aufruf aus Session oder Projekt |
+| Teil 13: „ein Gerät zählt wie der Besitzer“, ohne Fenster gegen Gerät | E201 | ergänzt: derselbe Schreiber; gelenkt, sonst vorgemerkt; nie `session-busy` |
+| Teil 14: „ein Recht ohne Zeile gilt als aus“ als Ableitung | E208 | entschieden; dazu gewinnen Widerruf und Entzug über eine ältere Zeile (E207) |
+| Teil 16: lesende Aufrufe hinterlassen keine Spur | E203 | ergänzt: „zuletzt gesehen“ je Gerät, nur der Zeitpunkt |
+| Teil 17: keine Grenze für Aufträge und Starts je Gerät | E208 | entschieden: 30 und 6 je Minute als Startwerte |
+| Frage 8 und P2-6: Auftrag ins Terminal nur für Claude Code | E205 | entschieden: Erkennung als Daten je Anbieter (sessions/94); bis dahin ein geschlossener Grund |
+| Frage 17: Remote Control ohne Fenster | E203 | entschieden: läuft, solange der Kern lebt und der Schalter an ist; ohne Fenster liest ein Gerät nur |
+
 Berichtigung zu 5.7: Der Transport des MCP-SDK (Fassung 1.32.2) weist ein `POST` ohne `Content-Type: application/json` mit 415 ab (`node_modules/@modelcontextprotocol/sdk/dist/esm/server/webStandardStreamableHttp.js:475-478`). Für `/mcp/*` gibt es die Prüfung also schon, in Minimaps eigenem Code nicht.
 
 ## 12. Stand in Pull Request #358
@@ -471,38 +495,87 @@ Teil 1 beschreibt den Code dieses Branches. #358 ändert daran:
 
 Was agenten-zugriff/58 nach #358 noch zu tun hat: Widerruf zuerst im Speicher, Vergleich in fester Zeit, Fehlversuche ins Protokoll, Obergrenze der Frist beim Lesen. Die Grenze von fünf Fehlversuchen bringt #358 selbst.
 
-## 13. Feste Liste je Gerät (E148, E168)
+## 13. Feste Liste je Gerät (E148, E168, E200)
 
-Für `device` ersetzt die Liste die Stufenprüfung im Register. Steht eine Operation nicht darin, weist das Tor sie ab, mit jedem Recht. Für diese Art ist das Tor eine Sicherheitsgrenze (E167): Jede Zeile bekommt einen Test, der die Operation ohne ihr Recht direkt ruft (agenten-zugriff/49, Kriterium 3). Dieselbe Regel nennt ADR `0053` aus #358 für jede neue Fähigkeit des Handys.
+Neu gefasst am 25. Dezember 2026 nach E199 bis E201 und dem Befund N3 der zweiten Prüfung: Die Liste nennt Kennungen, keine Verweise auf Gruppen anderer Tickets. Die Fassung vom 24. Dezember nannte „lesende Operationen aus git/14“ und „Lesen vor einem Start (sessions/81)“; beides ließ sich weiter auslegen, als der Nutzer es meint.
+
+Für `device` ersetzt die Liste die Stufenprüfung im Register. Steht eine Kennung nicht darin, weist das Tor sie ab, mit jedem Recht. Für diese Art ist das Tor eine Sicherheitsgrenze (E167): Jede Zeile bekommt einen Test, der die Operation ohne ihr Recht direkt ruft (agenten-zugriff/49, Kriterium 3). Dieselbe Regel nennt ADR `0053` für jede neue Fähigkeit des Handys.
 
 „Zusatzrechte“ heißt im Code `control`, „Sessions starten“ `start`.
 
-| Operation | Adresse der Handyseite in #358 | Kopplung | „Zusatzrechte“ | „Sessions starten“ | Prüfung in #358 |
-| --- | --- | --- | --- | --- | --- |
-| `sessions.list` | `GET /sessions` | genügt | – | – | `PR:index.ts:301` |
-| `sessions.get`, `sessions.read` | `GET /chat/<id>`, `GET /history/<id>/<n>` | genügt | für offene Freigaben in der Antwort | für das Angebot „fortsetzen“ in der Antwort | `PR:index.ts:154-162`; die Kennung des Laufs steht nur mit einem der zwei Rechte darin |
-| `sessions.watch`, `sessions.timeline` (Ströme) | `GET /events/`, `GET /events/<id>` | genügt | – | – | `PR:index.ts:128-141`; der Strom endet, wenn sich ein Recht ändert |
-| Pull Requests lesen (lesende Operationen aus git/14) | `GET /pulls`, `/pull/<id>`, `/pull-sessions/<id>` | genügt | – | für das Angebot „hier starten“ in der Antwort | `PR:index.ts:183-203` |
-| `remote.screen` | `GET /chat/<id>` einer Terminal-Session | genügt | – | – | `PR:src/main/remote-control/terminal.ts:74-89` |
-| `sessions.send` (native Session, frei) | `POST /prompt` | genügt | – | – | `PR:index.ts:270-274` |
-| `sessions.steer` (native Session, läuft) | `POST /prompt` | genügt | – | – | `PR:native-chat.ts:109-110` |
-| `remote.input` mit einem Auftrag (freie Terminal-Session) | `POST /prompt` | genügt (E167) | – | – | `PR:terminal.ts:182-185` |
-| `sessions.interrupt` (native Session) | `POST /action`, `interrupt` | genügt nicht | eines der beiden | eines der beiden | `PR:index.ts:144`, `:258` |
-| `sessions.answer` | `POST /action`, `approve`, `deny`, `reply` | genügt nicht | verlangt | – | `PR:index.ts:258` |
-| `remote.input` mit Taste (auch Strg+C) oder Text | `POST /action`, `key`, `type` | genügt nicht | verlangt | – | `PR:index.ts:258`, `PR:terminal.ts:176-181` |
-| `sessions.start` (nur native Sessions) | `POST /start` | genügt nicht | – | verlangt | `PR:index.ts:205-215` |
-| Lesen vor einem Start: offene Projekte, Angebot je Projekt (sessions/81) | `GET /projects`, `GET /offer/<id>` | genügt nicht | – | verlangt | `PR:index.ts:170-180` |
+### 13.1 Die Liste
 
-Dazu gilt:
+Sie steht als Daten im Ticket agenten-zugriff/49, Kriterium 2, und in ADR `0054`. Der Regeltest des Tickets vergleicht die Daten am Tor mit dem Ticket, nicht mit dieser Erhebung.
 
-- **Wo ein Gerät wirkt.** Lesen: alle Sessions, die der Kern kennt, auch aus Projekten ohne Fenster. Schreiben und Starten: nur in einer Umgebung, die in einem Fenster offen ist; sonst antwortet das Tor `no-window`. Unter `minimap serve` ohne Fenster bleibt es beim Lesen (E148).
-- **Auftrag in eine freie Terminal-Session (E167).** Er geht mit bloßer Kopplung. In einer Session ohne Rückfragen ist das Ausführung von Befehlen im Konto des Nutzers; davor stehen der Einmalcode der Kopplung und das Gerätetoken. Der Auftrag zählt als Eingabe des Nutzers, nicht als autonomer Lauf: Eine Regel „keine autonomen Läufe“ der Richtlinie hält ihn nicht auf.
-- **Schreibreservierung (E168).** Ein Gerät zählt wie der Besitzer: Das Register behandelt seinen Aufruf wie einen des Fensters. Hält ein `minimap-agent` oder ein `external` die Reservierung, bekommt das Gerät `session-busy`; mit einem der zwei Rechte unterbricht es den Lauf und übernimmt sie.
-- **Felder nach Recht.** Was ein Gerät ohne ein Recht nicht sehen soll, fehlt schon in der Antwort des Tors (agenten-zugriff/53, Kriterium 4).
-- **Außerhalb des Tors bleiben** `/pair`, `/health` und die Seite selbst. Die Liste der Ausnahmen in agenten-zugriff/50 (Kriterium 2) nennt sie noch nicht; ein Eintrag dort braucht eine Entscheidung im Plan.
-- **Lücke in E148.** E148 nennt die zwei Adressen `/projects` und `/offer` nicht. Die Tabelle folgt #358: Sie gehören zum Recht „Sessions starten“. Das ist ein Vorschlag, bis der Nutzer ihn bestätigt.
+| Recht | Kennungen |
+| --- | --- |
+| Kopplung | `sessions.list`, `sessions.get`, `sessions.read`, `sessions.watch`, `sessions.timeline`, `sessions.send`, `sessions.steer`, `pullRequests.list`, `pullRequests.inspect`, `remote.screen`, `remote.input` mit einem Auftrag |
+| „Zusatzrechte“ | `sessions.answer`, `remote.input` mit Taste (auch Strg+C) oder Text |
+| „Zusatzrechte“ oder „Sessions starten“ | `sessions.interrupt` |
+| „Sessions starten“ | `sessions.start` für native Sessions, `remote.projects`, die Operationen der Einträge `native.connection` und `native.capabilities` aus sessions/81 |
 
-Nicht in der Liste: `sessions.end`, `sessions.rename`, `catalog.*`, `settings.*`, `core.status`, alles andere.
+Nicht in der Liste, mit dem Grund:
+
+| Kennung | Warum nicht |
+| --- | --- |
+| `pullRequests.workflows` in jeder Form | Läufe und Protokolle der CI (E200). Die Handyseite ruft es heute nicht: Die Ansicht eines Pull Requests trägt je Check nur Namen, Zustand und Dauer (`checks` in `src/shared/pull-request-view.ts:82-84`) |
+| `native.discover` | Titel und Auszüge anderer Threads des Kontos (E200) |
+| `native.folderFiles`, `native.folderSkills` | Dateien und Skills des Ordners (E200) |
+| `native.runtime` | Das Angebot der Handyseite liest es nicht (`src/main/remote-control/offer.ts`) |
+| `native.folders` | Arbeitsordner mit Pfad (`src/shared/contract/native.ts:165`). Heute liest `/pull-sessions/<id>` sie intern und gibt keinen Pfad heraus; siehe 13.3 |
+| `sessions.typePrompt` | nur der Mensch (E194); ein Gerät schreibt einen Auftrag über `remote.input` |
+| `sessions.end`, `sessions.rename`, `catalog.*`, `settings.*`, `core.status`, alles andere | E148 |
+
+### 13.2 Adresse der Handyseite → Kennung
+
+Die Adressen stehen in `src/shared/remote/index.ts:12-31`. Die Zeilen der Prüfung meinen `src/main/adapters/remote-control/index.ts`, wo nichts anderes steht.
+
+| Adresse | Kennung am Tor | Recht | Prüfung heute |
+| --- | --- | --- | --- |
+| `HEAD /health`, `POST /pair`, die Seite selbst | außerhalb des Tors (E206) | – | `respond`, `:284-305` |
+| `GET /sessions` | `sessions.list` | Kopplung | `:301` |
+| `GET /events/` | `sessions.watch` (Strom) | Kopplung | `:128-141`; der Strom endet, wenn sich ein Recht ändert |
+| `GET /chat/<id>`, native Session | `sessions.get`, `sessions.read` | Kopplung; offene Freigaben nur mit „Zusatzrechte“, die Kennung des Laufs nur mit einem der zwei Rechte, „fortsetzen“ nur mit „Sessions starten“ | `shownTo`, `:154-162` |
+| `GET /chat/<id>`, Terminal-Session | `remote.screen`; letzte Nachrichten aus `sessions.read` | Kopplung | `src/main/remote-control/terminal.ts` |
+| `GET /history/<id>/<n>` | `sessions.read` | Kopplung | – |
+| `GET /events/<id>` | `sessions.timeline` (Strom); für ein Terminal die Änderungen aus `remote.screen` | Kopplung | `src/main/adapters/remote-control/stream.ts` |
+| `POST /prompt`, native Session, frei | `sessions.send` | Kopplung | `post`, `:263-275` |
+| `POST /prompt`, native Session, läuft | `sessions.steer`, wenn der Anbieter lenken kann; sonst `sessions.send`, das vormerkt (E201). Die Anfrage trägt nur die Folgenummer; die Kennung des Laufs setzt der Handler ein | Kopplung | `src/main/remote-control/native-chat.ts:58-63`, `:104-110`; heute im zweiten Fall abgewiesen |
+| `POST /prompt`, Terminal-Session | `remote.input` mit einem Auftrag | Kopplung (E167) | `send`, `src/main/remote-control/terminal.ts:182-185` |
+| `POST /action` mit `interrupt`, native Session | `sessions.interrupt` | „Zusatzrechte“ oder „Sessions starten“ | `mayInterrupt`, `:144`; `act`, `:253-261` |
+| `POST /action` mit `approve`, `deny`, `reply` | `sessions.answer` | „Zusatzrechte“ | `:253-261` |
+| `POST /action` mit `key` (auch Strg+C) oder `type` | `remote.input` mit Taste oder Text | „Zusatzrechte“ | `:253-261`; `act`, `src/main/remote-control/terminal.ts:176-181` |
+| `GET /projects` | `remote.projects` (neu, nur für Geräte) | „Sessions starten“ | `readStarts`, `:170-180`; `openProjectIds`, `src/main/remote-control/phone-ids.ts:39-57` |
+| `GET /offer/<id>` | die Operationen der Einträge `native.connection` und `native.capabilities`; dazu „neuer Worktree möglich“, ohne Kennung (13.3) | „Sessions starten“ | `src/main/remote-control/offer.ts:27-36`; `src/main/remote-control/starts.ts:54-57` |
+| `POST /start` | `sessions.start` | „Sessions starten“ | `start`, `:205-215` |
+| `GET /pulls` | `pullRequests.list` | Kopplung | `readPulls`, `:183-191`; nur offene Projekte (`src/main/remote-control/pulls.ts:59`, `:66`) |
+| `GET /pull/<id>` | `pullRequests.inspect`; dazu Name und Spalte der Tickets, ohne Kennung (13.3) | Kopplung | `read` in `src/main/ipc/plugins/pull-requests/view.ts:17-39` |
+| `GET /pull-sessions/<id>` | ohne Kennung (13.3) | Kopplung; „hier starten“ nur mit „Sessions starten“ | `readPullSessions`, `:194-203`; `src/main/remote-control/pull-sessions.ts` |
+
+Die Einträge `native.connection` und `native.capabilities` stehen im Fenstervertrag (`src/shared/contract/native.ts:142`, `:147`). Ihre Kennung im Katalog vergibt sessions/81 nach dem Fach (E146); die Daten am Tor nennen diese Kennung.
+
+### 13.3 Was keine Kennung hat (Vorschlag, nicht entschieden)
+
+Am Code vom 25. Dezember geprüft. E200 nennt keine dieser Angaben; ADR `0054` führt sie unter „Offen“, agenten-zugriff/53 in Kriterium 6.
+
+| Angabe der Handyseite | Was der Rechner dafür heute liest | Was das Gerät bekommt | Vorschlag |
+| --- | --- | --- | --- |
+| Offene Projekte (`/projects`) | `remote.openProjects()` | Kennung und Name, kein Pfad | E200 nennt den Inhalt; die Kennung `remote.projects` ist ein Vorschlag, weil sessions/81 keinen Eintrag dafür hat |
+| Sessions eines Pull Requests (`/pull-sessions/<id>`) | `sessions.folders(root)` (das ist `native.folders`, mit Pfaden) und `place` der Fähigkeit `pull-request-sessions` | Kennungen von Sessions, die es ohnehin über `sessions.list` liest, und zwei Wahrheitswerte | Feld der Antwort von `pullRequests.inspect`; kein Aufruf von `native.folders` für ein Gerät |
+| Name und Spalte der Tickets eines Pull Requests (`/pull/<id>`) | `prTickets` und die Workflow-Konfiguration des Boards | Namen der Tickets und Titel der Spalte | Feld der Antwort von `pullRequests.inspect`; kein weiterer Zugriff aufs Board |
+| „Neuer Worktree möglich“ im Angebot (`/offer/<id>`) | `worktrees.available(root)` | ein Wahrheitswert | Feld von `remote.projects` |
+| Start im neuen Worktree oder im Worktree eines Pull Requests (`POST /start` mit `folder`) | legt einen Worktree an (`src/main/remote-control/worktrees.ts`) und verknüpft die Session mit dem Pull Request (`link` der Fähigkeit `pull-request-sessions`) | – | Eingaben von `sessions.start`, keine eigenen Operationen der Liste |
+
+### 13.4 Dazu gilt
+
+- **Umgebung eines Geräts (E199).** Ein Aufrufer `device` trägt keine eigene Umgebung. Das Tor aus Pull Request #351 wählt Handler und Zugriff nach der Umgebung des Aufrufers (`handlerFor(operation.id, caller.environment)`, `PR351:src/main/agent-api/gate.ts:162-163`, `:209`), und jeder Aufrufer dort trägt genau eine (`PR351:src/shared/agent-api/caller.ts:45-47`). Für `device` nimmt das Tor sie je Aufruf aus der Session oder dem Projekt der Eingabe; die Liste nennt dafür je Kennung das Feld der Eingabe. `sessions.list` und `sessions.watch` antworten ohne Umgebung aus dem Verzeichnis der Sessions des Profils, wie heute (`src/main/remote-control/visible-sessions.ts:62-76`). Tickets: agenten-zugriff/49, Kriterien 1 und 5; agenten-zugriff/54, Kriterium 1; sessions/72, Kriterium 1.
+- **Wo ein Gerät wirkt.** Lesen: alle Sessions des Profils, ohne dass der Kern einen Ordner öffnet (E199, E80). Schreiben und Starten: nur in einer Umgebung, die in einem Fenster offen ist; sonst antwortet das Tor `no-window`. Ohne Fenster bleibt es beim Lesen (E148, E203). Pull Requests und das Angebot vor einem Start gibt es nur für offene Projekte, wie heute.
+- **Auftrag in eine freie Terminal-Session (E167).** Er geht mit bloßer Kopplung. In einer Session ohne Rückfragen ist das Ausführung von Befehlen im Konto des Nutzers; davor stehen der Einmalcode der Kopplung und das Gerätetoken. Der Auftrag zählt als Eingabe des Nutzers, nicht als autonomer Lauf: Eine Regel „keine autonomen Läufe“ der Richtlinie hält ihn nicht auf. Für einen Anbieter, dessen Eingabe der Kern nicht erkennt, antwortet er mit einem geschlossenen Grund (E205).
+- **Schreibreservierung (E168, E201).** Fenster und Geräte sind derselbe Schreiber, zwei Geräte ebenso: gelenkt, wenn der Anbieter das kann, sonst vorgemerkt; zwischen ihnen gibt es kein `session-busy`. Hält ein `minimap-agent` oder ein `external` die Reservierung, bekommt das Gerät `session-busy`; mit einem der zwei Rechte unterbricht es den Lauf und übernimmt sie. Die Tabelle Halter, Rufender, Operation steht in ADR `0054`, „Fenster und Gerät in derselben Session“.
+- **Felder nach Recht.** Was ein Gerät ohne ein Recht nicht sehen soll, fehlt schon in der Antwort des Tors und in jedem Rahmen seiner Ströme (agenten-zugriff/53, Kriterium 4).
+- **Grenze je Gerät (E208).** 30 Aufträge und 6 Starts je Minute (agenten-zugriff/49, Kriterium 7).
+- **Außerhalb des Tors bleiben** `/pair`, `/health` und die Seite selbst, als benannte Ausnahmen von A3 (E206). Die Liste in agenten-zugriff/50, Kriterium 2, nennt sie.
+- **`/projects` und `/offer`** verlangen „Sessions starten“ (E200).
 
 ## 14. Gerätebestand: Abgleich, Frist, Umzug (E169)
 
@@ -519,7 +592,14 @@ Nicht in der Liste: `sessions.end`, `sessions.rename`, `catalog.*`, `settings.*`
 | Abgleich beim Start und beim Einschalten: Ein Eintrag ohne Zeile seiner Kopplung gilt nicht | agenten-zugriff/59, Kriterium 3 | der Hash in der Zeile des Journals, sonst genügte es, an einem echten Eintrag den Hash zu tauschen |
 | Die Frist ist auf 90 Tage ab der Kopplung begrenzt; ein späterer Ablauf wird gekürzt | agenten-zugriff/59, Kriterium 4 | die Zeit der Kopplung; sie kommt aus dem Journal, nicht aus der Datei |
 
-**Abgeleitet, nicht eigens entschieden:** Ein Recht ohne Zeile seiner Erteilung im Journal gilt als aus. E169 nennt nur die Kopplung; ohne diese Regel bliebe der Weg offen, an einem echten Eintrag „Zusatzrechte“ von Hand zu setzen.
+**Am 24. Dezember abgeleitet, seit E208 entschieden:** Ein Recht ohne Zeile seiner Erteilung im Journal gilt als aus. E169 nennt nur die Kopplung; ohne diese Regel bliebe der Weg offen, an einem echten Eintrag „Zusatzrechte“ von Hand zu setzen.
+
+**Nachtrag vom 25. Dezember 2026 (E207, E208; Befunde N6 und N13).**
+
+- **Entschieden:** Ein Recht ohne Zeile im Journal gilt als aus (E208). Der Absatz darüber nennt den Stand davor.
+- **Widerruf und Entzug gewinnen (E207).** „Es gibt eine Zeile“ genügt nicht: Ein widerrufenes Gerät hat eine Zeile seiner Kopplung, ein entzogenes Recht eine Zeile seiner Erteilung. Es gilt der Stand, der sich je Gerät aus der Folge der Zeilen ergibt. Ein von Hand wieder eingetragenes, widerrufenes Gerät gilt nicht, und sein altes Token ergibt keinen Aufrufer. Ticket: agenten-zugriff/59, Kriterium 3, mit je einem Test für Widerruf und Entzug.
+- **Der Abgleich genügt (E207),** obwohl Journal und Bestand im selben Profil liegen. Die Grenze steht in ADR `0054`, „Folgen“, und unten.
+- **Rechte der Dateien.** Der Code schreibt mit `mode: 0o600` in einen Ordner mit `0o700` (`src/main/adapters/remote-control/identity.ts:28-58`). Unter Windows bewirkt das nichts; dort schützt die Zugriffsliste des Ordners. Ticket: agenten-zugriff/59, Kriterium 8, mit einem Test je System. Welche Zugriffsliste ein Profilordner unter Windows trägt, ist nicht gemessen.
 
 **Gedrehtes Journal.** Das Journal hat eine Grenze für seine Größe und wird gedreht; die alte Datei bleibt (agenten-zugriff/45, Kriterium 3). Der Abgleich liest deshalb auch die gedrehten Dateien. Sonst gälte ein ehrlich gekoppeltes Gerät nach dem Drehen nicht mehr.
 
@@ -537,6 +617,12 @@ Nicht in der Liste: `sessions.end`, `sessions.rename`, `catalog.*`, `settings.*`
 - `identity()` nimmt `cert.pem` und `key.pem` aus `~/.minimap-remote/`, wenn es sie gibt, sonst das selbst erzeugte `local.pem` (`src/main/adapters/remote-control/identity.ts:27-57`). Das Fenster bekommt Fingerabdruck und das Merkmal „eigenes Zertifikat“ (`src/main/adapters/remote-control/index.ts:208`).
 - Die drei Dateien bleiben unter `~/.minimap-remote/`. Sie tragen keine Rechte eines Geräts und wandern nicht mit dem Bestand ins Profil.
 - **Offen (P1-3, letzter Satz).** Wer in diesen Ordner schreiben kann, kann den Schlüssel des Servers bestimmen. Mit dem Schlüssel und einer Stellung im Netz liest er ein Gerätetoken mit; das ist derselbe Weg vom Konto ins Netz wie beim Bestand. E169 deckt ihn nicht.
+- **Nachtrag vom 25. Dezember 2026 (E188; Befunde N7 und N13).** Der Nutzer hat entschieden: Ein Wechsel, den Minimap nicht selbst erneuert hat, braucht die Bestätigung des Besitzers. Was das nicht leistet, steht in ADR `0054`, „Folgen“:
+  - Es erkennt einen Tausch, nicht das Lesen von `local.pem`. Wer den Schlüssel liest, braucht keinen Tausch.
+  - Fingerabdruck und Zertifikat liegen im selben Konto; ein Prozess dort kann beide ändern (E84).
+  - Fehlt der gespeicherte Fingerabdruck, während der Bestand Geräte nennt, gilt der strengste Wert: kein Start ohne Bestätigung (A28; agenten-zugriff/63, Kriterium 4).
+  - Der Ordner hängt am Konto, nicht am Profil (`join(homedir(), '.minimap-remote')`, `src/main/adapters/remote-control/index.ts:323`); der Fingerabdruck liegt je Profil. Erneuert ein Profil das Zertifikat, fragt das andere nach (agenten-zugriff/63, Kriterium 5).
+  - Rechte der Dateien unter Windows: agenten-zugriff/63, Kriterium 6; nicht gemessen.
 - **Empfehlung.** Der Fingerabdruck des zuletzt benutzten Zertifikats steht im Profil. Weicht er beim Einschalten ab, startet Remote Control nicht still: Das Fenster nennt den Zustand als Wort, und erst die Bestätigung des Besitzers übernimmt das neue Zertifikat. Ticket: agenten-zugriff/63, `needs-info` bis zur Entscheidung.
 
 ## 16. Protokoll der Handlungen eines Geräts; Entfernen ohne laufenden Server
@@ -546,6 +632,13 @@ Nicht in der Liste: `sessions.end`, `sessions.rename`, `catalog.*`, `settings.*`
 - **Empfehlung:** ein eigenes Protokoll im Profil neben dem Journal, mit denselben Regeln (nur anhängen, Grenze, nur vorwärts). Je Aufruf mit Wirkung eine Zeile: Zeit, Kennung des Geräts, Operation, Session, Ergebnis als Wort. Nie Text, Taste oder Token. Lesende Aufrufe schreiben nichts.
 - **Warum nicht im Journal:** Tasten ins Terminal sind viele Zeilen; sie würden die Erteilungen aus der laufenden Datei drängen.
 - Ticket: agenten-zugriff/62, `needs-info` bis zur Entscheidung.
+
+**Nachtrag vom 25. Dezember 2026 (E188, E203, E208; Befunde N12 und N15).**
+
+- Das Protokoll ist entschieden (E188). Es hängt an agenten-zugriff/60 und 61, weil es deren Operationen prüft.
+- **„Zuletzt gesehen“ (E203).** Lesende Aufrufe schreiben weiter keine Zeile. Jeder Aufruf mit gültigem Gerätetoken setzt aber den Zeitpunkt „zuletzt gesehen“ am Gerät, und das Fenster zeigt ihn je Gerät (agenten-zugriff/62, Kriterium 4). Ein gestohlenes Token, das nur liest, zeigt sich so.
+- **Ohne Fenster.** Die Freigabe gehört keinem Fenster (`src/main/remote-control/shares.ts:2-3`). Remote Control läuft, solange der Kern lebt und sein Schalter an ist; ohne Fenster liest ein Gerät nur (E203; agenten-zugriff/53, Kriterium 5).
+- **Grenze je Gerät (E208).** Ein Aufruf über der Grenze steht im Protokoll, höchstens eine Zeile je Gerät und Minute (agenten-zugriff/62, Kriterium 2).
 
 **Entfernen, während Remote Control aus ist (P2-2).** Heute antwortet die Verwaltung ohne laufende Freigabe `off` (`src/main/ipc/routes/remote-control.ts:309-312`; `PR:src/main/remote-control/shares.ts:39-41`): Ein einzelnes Gerät lässt sich nur entfernen, während der Server läuft. Mit dem Bestand als Teil des Kerns fällt das weg: Auflisten, Entfernen und Rechte ändern gehen ohne Server (agenten-zugriff/59, Kriterium 7). Das ist aus E149 abgeleitet, nicht eigens entschieden.
 
@@ -570,7 +663,22 @@ Der Nutzer hat die Werte des heutigen Codes als Startwerte gesetzt. Alle stammen
 
 - **Folge der Rumpfgrenze.** Eine Eingabe über 32 768 Bytes geht über die CLI, nicht über HTTP. „Dieselbe Operation über beide Wege“ gilt bis zu dieser Größe.
 - **Warum Leerlauf und Zahl der Verbindungen auf Loopback nur für `/api/v1` gelten.** Beide wären sonst Grenzen des ganzen Listeners. Ein MCP-Strom ohne Ereignis hat kein Lebenszeichen und endete nach 15 s.
-- **Ohne Zahl bleiben:** Aufträge und Starts je Gerät und Zeit (der Code hat keine Grenze; davor steht nur die Schreibreservierung je Session) und die Größe des Puffers für `missed` (agenten-zugriff/38).
+- **Ohne Zahl bleiben** (Stand 24. Dezember): Aufträge und Starts je Gerät und Zeit (der Code hat keine Grenze; davor steht nur die Schreibreservierung je Session) und die Größe des Puffers für `missed` (agenten-zugriff/38).
+
+**Nachtrag vom 25. Dezember 2026 (E197, E208; Befunde N1 und N10).** Die Zeile „Leerlauf einer Verbindung“ gilt auf Loopback nur noch, solange kein Handler arbeitet und kein Strom offen ist; das Lebenszeichen hält den Strom nicht mehr unter dem Leerlauf, es lässt den Aufrufer eine tote Verbindung erkennen. Dazu kommen:
+
+| Grenze | Wert | Herkunft | Ticket |
+| --- | --- | --- | --- |
+| Frist eines Aufrufs über `/api/v1` | `longestWaitMs` der Operation mit 30 s Zuschlag, sonst 30 s | E197; die Zahlen sind ein Vorschlag nach `doorAnswerWithin` (`PR351:src/shared/agent-api/door-connection.ts:20-23`). Die längste Wartezeit einer Operation in #351 sind 30 s (`MAX_WAIT_MS`, `PR351:src/shared/interactions/interaction.ts:39`) | agenten-zugriff/55, Kriterium 4 |
+| Offene Aufrufe und Ströme je Aufrufer | 16 von 64 | Vorschlag | agenten-zugriff/55, Kriterium 3; 56, Kriterium 4 |
+| Größe einer Antwort über `/api/v1` | 4 MiB, darüber `reply-too-large` | Vorschlag nach dem MCP-Gesicht (`MCP_REPLY_MAX_BYTES`, `src/shared/mcp/tool-content.ts:26`) | agenten-zugriff/52, Kriterium 7 |
+| Ungesendete Zeilen je Strom | 1 MiB, darüber `missed` und eine neue Momentaufnahme | Vorschlag. Der Strom zum Handy lässt heute eine Zeile aus, wenn der Leser nicht nachkommt (`writableNeedDrain`, `src/main/adapters/remote-control/stream.ts:24`); das geht nur, weil er allein „geändert“ meldet | agenten-zugriff/56, Kriterium 6 |
+| Verbindungen je Absender am Server im LAN | 8 von 64 | Vorschlag. Der Server zählt vor der Anmeldung (`maxConnections = 64`, `src/main/adapters/remote-control/index.ts:351`) | agenten-zugriff/58, Kriterium 5 |
+| Fehlversuche ohne offene Einladung | höchstens eine Zeile im Protokoll je Absender und Minute | Vorschlag | agenten-zugriff/58, Kriterium 2 |
+| Aufträge je Gerät | 30 je Minute | E208 | agenten-zugriff/49, Kriterium 7 |
+| Starts je Gerät | 6 je Minute | E208 | agenten-zugriff/49, Kriterium 7 |
+
+Alle Zahlen sind Startwerte nach A26; gemessen ist keine. Ohne Zahl bleibt der Puffer für `missed` an der lokalen Tür (agenten-zugriff/38). „Privat“ bleibt für den Server im LAN, was RFC 1918 nennt; dazu gibt es keine Entscheidung.
 
 ## 18. Befunde der ersten Prüfung
 
@@ -595,3 +703,84 @@ Bericht: [Prüfung der Qualitätsmerkmale](j-pruefung-http-remote-control.md). �
 **Stand nach Runde 18 (24. Dezember 2026).** Drei der offenen Punkte hat der Nutzer entschieden; die Zeilen oben nennen den Stand davor. P2-4: Jedes Gerät koppelt nach dem Umzug einmal neu (E187). P2-2: Handlungen eines Geräts stehen in einem eigenen Protokoll, nur mit Wirkung, nie mit Inhalt (E188, agenten-zugriff/62). P1-3: Ein fremder Wechsel des Zertifikats braucht die Bestätigung des Besitzers (E188, agenten-zugriff/63). `/projects` und `/offer` verlangen „Sessions starten“, und offene Freigaben sieht ein Gerät nur mit „Zusatzrechte“, wie Pull Request #358 es baut.
 
 Nicht gelesen für diese Nachführung: die Handyseite von #358 (`src/renderer/src/phone/`), `src/main/remote-control/` außer `terminal.ts`, `native-chat.ts`, `shares.ts` und den ersten Zeilen von `session-start.ts` und `starts.ts`, alle Tests, Pull Request #351. Nichts ist ausgeführt.
+
+**Stand nach der zweiten Prüfung (25. Dezember 2026).** Die zweite Prüfung nennt P1-4, P1-7, P2-1, P2-5 und P2-6 als nur zum Teil behoben. Ihr Stand und der der neuen Befunde steht in Teil 19; die Tabelle oben bleibt, wie sie am 24. Dezember war. Ihre Kriteriennummern für agenten-zugriff/55, 56, 58 und 61 meinen die Zählung von damals; in Teil 17 ebenso.
+
+## 19. Befunde der zweiten Prüfung
+
+Bericht: [Zweite Prüfung](l-zweite-pruefung-http-remote-control.md), vollständig im Repository (E195). Der Nutzer hat ihre Fragen am 25. Dezember 2026 entschieden (E195 bis E208). „Vorschlag“ heißt wie in Teil 18: steht im Entwurf, der Nutzer hat es nicht eigens entschieden; die Liste steht in 19.3 und in ADR `0054`, „Offen“.
+
+Kriterien sind gezählt wie im erzeugten Ticket, ab 1. In agenten-zugriff/55 hat sich die Zählung geändert: 1 Tokens und Ordner, 2 Regeln gegen Browser (früher 2 und 3), 3 Grenzen der Anfrage (früher 4), 4 Dauer eines Aufrufs (neu), 5 Schalter, 6 `serve --http`, 7 Stoppen und Zustände, 8 je System.
+
+### 19.1 Neue Befunde
+
+| Befund | Stand | Stelle |
+| --- | --- | --- |
+| N1 Leerlauf trennt arbeitende Handler | erledigt | E197. ADR `0054`, „Dauer eines Aufrufs“ und „Grenzwerte“; Teil 17, Nachtrag. agenten-zugriff/55, Kriterium 4 (`critical`; Test mit einer Operation, die nach 20 s antwortet); 56, Kriterium 2. Vorschlag: 30 s Zuschlag, 30 s Vorgabe, Name und Klasse des Grunds |
+| N2 Kein Ordner für ein Token mit Lauf | erledigt | E198. ADR `0054`, „Ordner des Aufrufs“ und „Entscheidung“ (`{ operation, input, folder }`). agenten-zugriff/52, Kriterien 1 und 6 (`critical`); 55, Kriterium 1; 57, Kriterium 2 |
+| N3 (a) Umgebung eines Geräts | erledigt | E199. ADR `0054`, „Umgebung eines Geräts“; Teil 13.4. agenten-zugriff/49, Kriterien 1 und 5; agenten-zugriff/54, Kriterium 1; sessions/72, Kriterium 1. Vorschlag: der Grund `no-window`; Pull Requests nur für offene Projekte |
+| N3 (b) Liste als Verweis statt Kennungen | erledigt, drei Angaben offen | E200. ADR `0054`, „Feste Liste je Gerät“; Teil 13.1 bis 13.3. agenten-zugriff/49, Kriterien 2 und 4; 53, Kriterium 3; git/14 und sessions/81, Hinweis. Offen mit Vorschlag: die drei Angaben ohne Kennung (13.3; agenten-zugriff/53, Kriterium 6) und der Name `remote.projects` |
+| N4 Fenster gegen Gerät, Gerät gegen Gerät | erledigt | E201. ADR `0054`, „Fenster und Gerät in derselben Session“ (zwei Tabellen). sessions/71, Kriterien 2 und 3; agent-harness/11, Kriterium 4; agenten-zugriff/60, Kriterium 5; 61, Kriterien 4 und 5. Vorschlag: Lenken und Antworten ohne eigene Reservierung; während ein Auftrag in ein Terminal getippt wird, bekommt ein Gerät den Grund für eine veraltete Fassung, nicht `session-busy` |
+| N5 `localhost` und `::1` | erledigt | E196. ADR `0054`, „Beide Loopback-Adressen“, Regel 1, „Verworfen“ und „Folgen“. mcp-server/18 (ausgelieferter Endpunkt); agenten-zugriff/55, Kriterien 2, 7 und 8; 57, Kriterien 1 und 2 |
+| N6 Widerruf im Abgleich | erledigt | E207. Teil 14, Nachtrag; ADR `0054`, „Gerätebestand“ und „Folgen“. agenten-zugriff/59, Kriterium 3, mit zwei Testfällen |
+| N7 Grenze des Schutzes für das Zertifikat | erledigt | Teil 15, Nachtrag; ADR `0054`, „Folgen“ und „Protokoll und Zertifikat“. agenten-zugriff/63, Kriterien 4 (fehlender Fingerabdruck) und 5 (zwei Profile); Hinweis des Tickets |
+| N8 `connection-reset`, begonnene Aufrufe, „Token erneuern“, Ende des Kerns | erledigt; (d) als Vorschlag | E202. ADR `0054`, „Schalter und Zustände“ und „Verworfen“. agenten-zugriff/52, Kriterium 2 (jeder Grund hat eine Klasse); 55, Kriterium 7; 56, Kriterium 3. Vorschlag zu (d): Das Ende des Kerns zählt wie ein Stoppen |
+| N9 `serve --http` und ein späteres Fenster; Name der Einstellung; Blocker | (c) erledigt, (a) und (b) als Vorschlag | E208 (Exitcode). ADR `0054`, „`minimap serve --http`“ und „Offen“. agenten-zugriff/55, Kriterien 5 und 6; Blocker agenten-zugriff/33. Vorschlag: der Schlüssel `agentApiHttp`; „für diesen Lauf an“ neben der Einstellung |
+| N10 Anteil je Aufrufer, Verbindungen vor der Anmeldung, langsamer Leser, Antwortgröße, Fehlversuche | erledigt, Zahlen als Vorschlag | Teil 17, Nachtrag; ADR `0054`, „Grenzwerte“. (a) agenten-zugriff/55, Kriterium 3, und 56, Kriterium 4; (b) 58, Kriterium 5; (c) 56, Kriterium 6; (d) 52, Kriterium 7; (e) 58, Kriterium 2 |
+| N11 Rahmen der Ströme; Gerät bei `mcpServerMinimap` aus | erledigt | (a) agenten-zugriff/53, Kriterium 4; ADR `0054`, „Geräte im LAN“. (b) agenten-zugriff/49, Kriterium 1 (Testfall); ADR `0054`, „Schalter und Zustände“ |
+| N12 Lesen ohne Spur; Remote Control ohne Fenster | erledigt; ein Punkt als Vorschlag | E203. Teil 16, Nachtrag; ADR `0054`, „Sichtbarkeit“. agenten-zugriff/62, Kriterium 4; 53, Kriterium 5; 49, Kriterium 5. Vorschlag: wo der Zeitpunkt liegt; ob `core.status` nennt, dass Remote Control ohne Fenster läuft |
+| N13 Kriterien je System | erledigt, nichts gemessen | agenten-zugriff/55, Kriterium 8 (auch: ein zweiter Bind scheitert); 56, Kriterium 7; 57, Kriterium 4; 59, Kriterium 8; 63, Kriterium 6. Die Zugriffslisten unter Windows sind nicht gemessen |
+| N14 (a) Plan: ein Gerät „wartet“ bei einem Entwurf | offen | Der Plan wird hier nicht geändert. agenten-zugriff/60, Kriterium 4, und der Code weisen ab; ADR `0054`, „Offen“. Frage an den Nutzer |
+| N14 (b) `native.remote` in 6.1 und 6.2 | erledigt | Nachträge in 6.1 und 6.2; Teil 11, Nachtrag |
+| N14 (c) welcher ADR E148 und E149 trägt | erledigt | E208. ADR `0054`, „Geräte im LAN“, erster Absatz; agenten-zugriff/61, Kriterium 7 |
+| N14 (d) Zeile `A28` im Plan | offen im Plan | ADR `0054`, „Folgen“, nennt Schritt 11 für A28; agenten-zugriff/55, 59, 62 und 63 tragen A28. Die Zeile im Plan ändert, wer den Plan führt |
+| N14 (e) `/pair`, `/health`, Seite | erledigt | E206. ADR `0054`, „Geräte im LAN“; Teil 13.2; agenten-zugriff/50, Kriterium 2; 53, Kriterium 2; 61, Kriterium 1 |
+| N14 (f) agenten-zugriff/49 als Schritt 3 | erledigt im Ticket, offen im Plan | Das Ticket steht in Schritt 11. Der Plan nennt es noch bei Schritt 3 |
+| N15 (a) Test gegen die Erhebung | erledigt | agenten-zugriff/49, Kriterium 2: die Liste als Daten im Ticket, der Regeltest vergleicht damit |
+| N15 (b) Vorsilben und Leerraum | erledigt | agenten-zugriff/60, Kriterium 3 (die Operation kürzt selbst; Test mit führendem Leerraum); sessions/94, Kriterium 1 (Anfänge als Daten je Anbieter, Vorschlag) |
+| N15 (c) Blocker von 62 | erledigt | agenten-zugriff/62 hängt an 60 und 61 |
+| N15 (d) Token in der Journey | erledigt | agenten-zugriff/57, Kriterium 1: Das Client-Token legt die Vorbereitung des Tests an, nicht `minimap token create` (E13). Ob der Weg der bestehenden E2E-Tests (`tests/e2e/support/client-tokens-driver.mjs`) gegen `minimap serve` trägt, ist nicht geprüft |
+| N15 (e) Token in der Befehlszeile | erledigt | agenten-zugriff/57, Kriterium 2; ADR `0054`, „Folgen“ |
+| N16 `fetch` von Node | erledigt | ADR `0054`, Regel 3; agenten-zugriff/55, Kriterium 2 (Testfall: Node `fetch` geht durch) |
+
+### 19.2 Befunde der ersten Prüfung, die die zweite als „teils“ führt, und ihre Anmerkungen
+
+| Befund | Stand | Stelle |
+| --- | --- | --- |
+| P1-4 A24 kennt `device` nicht | erledigt in Tickets und ADR; A24 im Plan offen | sessions/71, Kriterien 2 und 3, und agent-harness/11, Kriterium 4, nennen das Gerät (E168, E201). Fenster gegen Gerät, Gerät gegen Gerät, Lenken und Antworten: ADR `0054`, „Fenster und Gerät in derselben Session“. A24 selbst nennt E201 noch nicht |
+| P1-7 Plan, Tickets und ADRs auf altem Stand | Tickets und Erhebung erledigt; Plan offen | sessions/72, Kriterium 1; agenten-zugriff/54, Kriterium 1; sessions/93, Kriterium 2 (`sessions.typePrompt` nur vom Menschen, E194, E200); Nachträge in 6.1, 6.2 und 11. Die Sätze des Plans stehen im Bericht zu dieser Fassung, nicht hier |
+| P2-1 Grenzen ohne Zahl | erledigt, Zahlen zum Teil Vorschlag | E197 und E208; Teil 17, Nachtrag; ADR `0054`, „Grenzwerte“. Offen: die Namen der Gründe; „privat“ bleibt RFC 1918 ohne Entscheidung; der Puffer für `missed` an der lokalen Tür |
+| P2-5 Zwei unbestimmte Fälle | erledigt; LAN als Vorschlag | Abbruch durch den Aufrufer auf Loopback: E197; agenten-zugriff/55, Kriterium 4. Verworfene Tasten am Fenster: E204; sessions/71, Kriterium 6. Abbruch im LAN: agenten-zugriff/61, Kriterium 6, weiter ein Vorschlag |
+| P2-6 Kompatibilität | erledigt | `localhost`: E196 (N5). Andere Anbieter: E205; sessions/94; agenten-zugriff/60, Kriterium 4. Kriterien je System: N13 |
+| P1-2, Anmerkung: A23 endet mit „Gurt“ | offen im Plan | ADR `0054`, „Geräte im LAN“, nennt die Ausnahme für `device` (E167); der Satz in A23 steht im Plan |
+| P1-3, Anmerkung | erledigt | N6 und N7 |
+| P1-5, Anmerkung | Vorschlag | N9 |
+| P1-6, Anmerkung | erledigt | N8 und N11 |
+| P2-2, Anmerkung | erledigt | N12 |
+
+### 19.3 Vorschläge dieser Fassung, vom Nutzer nicht eigens entschieden
+
+Dieselbe Liste führt ADR `0054` unter „Offen“.
+
+1. Name und Klasse der Gründe für die abgelaufene Frist, „Rumpf zu groß“, „zu viele Aufrufe“ und die Grenze je Gerät; `no-window` als Grund des Tors für ein Gerät.
+2. Zahlen: 16 je Aufrufer, 30 s Zuschlag und 30 s Vorgabe, 4 MiB je Antwort, 1 MiB je Strom, 8 Verbindungen je Absender im LAN.
+3. Der Schlüssel `agentApiHttp` und die sechs Wörter des Zustands.
+4. `serve --http`: „für diesen Lauf an“ gilt bis zum Ende des Kerns; das Ausschalten im Fenster beendet es für den Lauf.
+5. Das Ende des Kerns zählt für `/api/v1` wie ein Stoppen.
+6. Abbruch der Verbindung im LAN: Der Auftrag läuft weiter.
+7. Die Kennung `remote.projects`.
+8. Drei Angaben ohne Kennung (13.3) als Felder von `pullRequests.inspect` und `remote.projects`.
+9. Neuer Worktree und Verknüpfung mit einem Pull Request als Eingaben von `sessions.start`.
+10. Pull Requests und das Angebot vor einem Start nur für offene Projekte.
+11. Lenken und Antworten nehmen keine eigene Reservierung; ein Auftrag vom Gerät in einen unbeaufsichtigten Lauf wird vorgemerkt. Während ein Auftrag des Besitzers in ein Terminal getippt wird, bekommt ein Gerät den Grund für eine veraltete Fassung (heute `busy`, `exclusively` in `src/main/remote-control/terminal.ts`); `session-busy` schließt E201 aus, und vorgemerkt wie die Tasten am Fenster (E204) wird nicht.
+12. Bei einem Entwurf in der Eingabe eines Terminals wird der Auftrag vom Gerät abgewiesen (der Plan sagt „wartet“).
+13. Anfänge eines Auftrags (`!`, `/`, `#`) als Daten je Anbieter.
+14. Wo „zuletzt gesehen“ liegt und wie oft es gespeichert wird; ob `core.status` Remote Control ohne Fenster nennt.
+
+### 19.4 Nicht gelesen und nicht gemessen
+
+- Nicht gelesen: die Handyseite (`src/renderer/src/phone/`), alle Tests außer `tests/e2e/support/client-tokens-driver.mjs`, ADR `0053` und `docs/remote-control.md` über die Kopfzeilen hinaus.
+- Nicht gemessen: die Zugriffslisten eines Profilordners und von `~/.minimap-remote/` unter Windows; wie `localhost` unter macOS und Linux auflöst; welche Status `curl --retry` wiederholt; ein Pfad mit Zeichen außerhalb von ASCII in `X-Minimap-Folder`.
+- Übernommen, nicht wiederholt: die Messungen der zweiten Prüfung (Leerlauf von Node, `::1` unter Windows, Kopfzeilen von `fetch` in Node).
+- Nicht geprüft: die Form der Ausgabe von `pullRequests.inspect` und der Eingabe von `sessions.start` im Katalog; beide gibt es erst mit git/14 und den Tickets des Session-Kerns.
+- Nichts ist ausgeführt, keine App gestartet, kein Profil gelesen.
