@@ -20,8 +20,8 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 
 ## Abnahmekriterien
 
-- [ ] Die drei Fähigkeiten stehen im Katalog, nach dem Muster `design-studio.tabs`, und ihr Bereich liest sie über den Store `capabilities`.
-  - Prüfung: standard · Bestehende Tests der drei Bereiche grün · test
+- [ ] Die vier Fähigkeiten stehen im Katalog, nach dem Muster `design-studio.tabs`, und ihr Bereich liest sie über den Store `capabilities`.
+  - Prüfung: standard · Bestehende Tests der vier Bereiche grün · test
 - [ ] `plugins/define.ts` enthält keinen Beitrag nach Maß mehr: Jede Art mit dem Ziel „Fähigkeit“ oder „entfällt“ ist dort gestrichen.
   - Prüfung: standard · Tabelle „Ziel je Art von Beitrag“ gegen den Code abgeglichen · manual
 - [ ] Kein Bereich importiert mehr den Store `plugin-slots`; seine Zeilen sind aus den Listen von Ticket 18 gestrichen. `rightBars` und `pageAside` sind durch `views` ersetzt.
@@ -53,4 +53,4 @@ Ausnahmen von der Testregel (Zeilen nach dem Stand `76be9f239`, beim Bau neu abg
 - 2026-12-25, nachgezogen mit den Entscheidungen 112 bis 118 (Nachprüfung, Ticket 15).
 - 2026-12-25: `boardEditor` (#79) wird die Fähigkeit `whiteboard.board-editor` mit genau einem Anbieter, der Canvas. Das folgt aus dem Plan `app-rahmen-als-huelle.md`, Abschnitt „Ziel je Art von Beitrag“: Behälter nach Maß werden in diesem Ticket Fähigkeiten, `autopilotTemplates` ist derselbe Fall. Der Nutzer wird darüber informiert und kann widersprechen.
 - 2026-12-25, Entscheidung 122: Das Kriterium zu `autopilot-template.ts` kommt aus Ticket 21. Ist die Zeile dort schon gefallen, ist es damit erfüllt.
-- 2026-12-25 (REL-131): `whiteboard.board-editor` steht jetzt auch in Titel und Umfang. Kriterium 1 sagt weiter „drei“; ob es „vier“ heißen soll, entscheidet der Nutzer. Kriterium 2 (kein Beitrag nach Maß mehr in `plugins/define.ts`) schließt `boardEditor` schon ein. Vorher stand es nur in den Kommentaren; der Plan führt es seit #79 unter „Ziel je Art von Beitrag“.
+- 2026-12-25 (REL-131): `whiteboard.board-editor` steht jetzt auch in Titel und Umfang. Kriterium 1 und seine Prüfung sagen „vier“ statt „drei“, vom Nutzer am 25.12.2026 im Chat bestätigt („Ja, Kriterium 1 in Ticket 62 soll ‚vier‘ sagen“). Kriterium 2 (kein Beitrag nach Maß mehr in `plugins/define.ts`) schließt `boardEditor` schon ein. Vorher stand es nur in den Kommentaren; der Plan führt es seit #79 unter „Ziel je Art von Beitrag“.
