@@ -43,3 +43,10 @@ Zur Stufe (E22): Sie hängt nicht am Token, sondern an einer Erteilung im Regist
 
 - 2026-12-25 (Entscheidung des Nutzers): E262: Der Befehl, der eine Stufe neu erteilt (`minimap token grant`, ADR `0059-kern-ohne-fenster-mit-lokaler-tuer`), ändert nichts und nennt den Grund, wenn schon mehr erlaubt ist, eine Anfrage offen ist oder der Zugriff auf „Aus“ steht.
 - 2026-12-25 (Entscheidung des Nutzers): E270 ergänzt E262: Eine offene Anfrage bis „Sehen“ erfüllt `minimap token grant`. Verlangt sie „Steuern“, ändert der Befehl weiter nichts und nennt den Grund.
+- 2026-12-25 (Umsetzung, Writer): Festgelegt beim Bau, wo Plan und ADR 0059 nichts sagen:
+  - `revoke` und `grant` nehmen `--name`, bei gleichen Namen dazu `--folder`, oder `--client=<Kennung>` aus `list` (mit `=`, weil eine Kennung mit `-` beginnen kann). Passen mehrere, ändert der Befehl nichts, antwortet `ambiguous-name` und nennt die Kandidaten auf stderr. Gleiche Namen bei `create` bleiben erlaubt wie im Fenster. Das Token selbst nimmt kein Befehl an.
+  - Ist der Server `minimap` aus, geht die Verwaltung trotzdem, mit einem Hinweis auf stderr (wie E260).
+  - `--level view` ist erlaubt. `grant` nach „Beenden“ oder „Ablehnen“ erteilt; dieselbe Stufe mit Frist wird bis zum Ende des Kerns verlängert.
+  - Die Gründe von `grant`: `access-higher` (schon mehr erlaubt), `access-off` („Aus“ steht in den Einstellungen), `request-higher` (die offene Anfrage verlangt mehr als die erteilte Stufe, also auch „Sehen“ bei `--level view`). Nicht `access-pending`: Das heißt an der CLI „Zugriff angefragt“.
+  - Scheitert beim Widerruf das Schreiben, antwortet er `revoke-not-saved`: Das Token ist bis zum Neustart ungültig und gilt danach wieder.
+  - `AGENT_API_VERSION` bleibt: Rahmen sind keine Operationen. Eine ältere laufende App antwortet auf sie `invalid-input`.

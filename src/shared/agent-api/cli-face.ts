@@ -22,11 +22,12 @@
  *   Werte und fremde Namen aus der Kommandozeile stehen nie im Text; die Hülle bleibt ohne sie. Lehnt erst das Tor der
  *   App die Eingabe nach dem Schema ab, nennt `detail` Feld und Regel (`path`, `rule`), auch in der Hülle.
  * - **Eigene Befehle** (`CLI_OWN_COMMANDS`, agenten-zugriff/32): stehen nicht im Katalog, weil sie den Kern selbst starten
- *   oder beenden (agenten-zugriff/31). `minimap-cli.ts` zweigt für sie vor `parseCli` ab; hier steht nur ihre Hilfe.
+ *   oder beenden oder seine Client-Tokens verwalten (agenten-zugriff/31). `minimap-cli.ts` zweigt für sie vor `parseCli` ab; hier steht nur ihre Hilfe.
  * - **Exitcode:** 0 bei Erfolg, sonst nach der Klasse des Grundes (`REASON_EXIT_CODES`).
  */
 import * as v from 'valibot'
 import { toJsonSchema } from '@valibot/to-json-schema'
+import type { AccessLevel } from './access'
 import { messagesFor, systemLanguage, type Language } from '../i18n'
 import { isRecord } from '../util/as-object'
 import { AGENT_OPERATIONS } from './catalog'
@@ -46,7 +47,7 @@ import type { RefusalDetail } from './refusal-detail'
 export const CLI_FIXED_FLAGS = ['json', 'folder', 'out', 'help'] as const
 
 /** Die Befehle neben dem Katalog, in der Reihenfolge der Hilfe. */
-export const CLI_OWN_COMMANDS = ['serve', 'stop'] as const
+export const CLI_OWN_COMMANDS = ['serve', 'stop', 'token'] as const
 export type CliOwnCommand = (typeof CLI_OWN_COMMANDS)[number]
 
 /** Wie ein Flag seinen Wert liest. */
@@ -141,8 +142,8 @@ function flagAt(
 /** Beginnt wie eine Eingabe als JSON, auch nach Leerraum. Eine Liste lehnt danach `jsonInputOf` ab. */
 const JSON_INPUT = /^\s*[[{]/
 
-/** Trennt Wörter und Flags; `--name wert`, `--name=wert` und Schalter ohne Wert. */
-function scan(argv: readonly string[], booleans: (name: string) => boolean): Scanned {
+/** Trennt Wörter und Flags, auch für `minimap token`; `--name wert`, `--name=wert` und Schalter ohne Wert. */
+export function scan(argv: readonly string[], booleans: (name: string) => boolean): Scanned {
   const scanned: Scanned = { words: [], options: new Map(), broken: false }
   for (let at = 0; at < argv.length;) {
     const argument = argv[at] ?? ''
@@ -162,7 +163,8 @@ function scan(argv: readonly string[], booleans: (name: string) => boolean): Sca
   return scanned
 }
 
-const SWITCHES = new Set(['json', 'help'])
+/** Die festen Flags ohne Wert. */
+export const CLI_SWITCHES: ReadonlySet<string> = new Set(['json', 'help'])
 
 function booleanOf(raw: string | true): boolean | undefined {
   if (raw === true || raw === 'true') return true
@@ -260,7 +262,7 @@ export function parseCli(catalog: OperationCatalog, argv: readonly string[]): Cl
   const bare = argv.filter((argument) => !argument.startsWith('-'))
   const guess = bare.map((_word, at) => find(bare.slice(at, at + 2))).find((command) => command !== undefined)
   const booleans = (name: string) =>
-    SWITCHES.has(name) || guess?.flags.some((flag) => flag.name === name && flag.kind === 'boolean') === true
+    CLI_SWITCHES.has(name) || guess?.flags.some((flag) => flag.name === name && flag.kind === 'boolean') === true
   const scanned = scan(argv, booleans)
   const { words, options } = scanned
   const json = options.get('json') === true
@@ -298,6 +300,9 @@ interface CliWords {
     readonly busy: (reason: string) => string
   }
   readonly stop: { readonly help: string; readonly done: string }
+  readonly token: Readonly<Record<'help' | 'note' | 'created' | 'revoked' | 'granted', string>> & {
+    readonly levels: Readonly<Record<AccessLevel, string>>
+  }
   readonly reasons: Readonly<Partial<Record<string, string>>>
 }
 

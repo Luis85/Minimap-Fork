@@ -204,6 +204,21 @@ describe('Rechte und Widerruf über alle Zugänge', () => {
     }
   })
 
+  it('minimap token gibt es nur als Rahmen der Tür: Über Tor, HTTP und stdio ist er keine Operation (agenten-zugriff/35)', async () => {
+    const app = await setup()
+    const { clientId, faces } = await app.client('control')
+    const inputs = {
+      'token.create': { name: 'Zweites', folder: U },
+      'token.list': {},
+      'token.revoke': { client: clientId },
+      'token.grant': { client: clientId }
+    }
+    for (const [id, input] of Object.entries(inputs))
+      for (const face of ['gate', 'http', 'stdio'] as const)
+        expect(await faces[face](id, input), `${face} ${id}`).toEqual(refused('unknown-operation'))
+    expect(app.clients.list().map((entry) => entry.clientId)).toEqual([clientId])
+  })
+
   it('Widerruf zwischen Abfrage und Aktion: offene Verbindungen bekommen no-caller, geschrieben wird nichts', async () => {
     const app = await setup()
     const { clientId, faces } = await app.client('control')

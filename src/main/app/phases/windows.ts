@@ -66,6 +66,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       endpoint: base.mcpEndpoint,
       sessionTokens: base.sessionTokens,
       clientTokenFile,
+      canonicalPath: (path) => parts.canonicalPath(path),
       views: windows.views,
       steering: windows.steering,
       core: { appVersion: () => appFiles.info().version, windowOpen: () => windows.hasOpenWindow() },

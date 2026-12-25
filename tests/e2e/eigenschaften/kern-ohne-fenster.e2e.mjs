@@ -1,7 +1,8 @@
 // Eigenschaft: `minimap serve` startet den Kern ohne Fenster, die CLI erreicht ihn über die lokale Tür, und mit Strg+C
 // `minimap stop` oder dem Ende der CLI endet er geordnet, solange ihn nichts hält (agenten-zugriff/31 bis 33); App und
 // Kern teilen einen Prozess; `core.status` antwortet über CLI, HTTP und stdio
-// gleich, mit und ohne Fenster (agenten-zugriff/34). Den Auslöser setzt ein Terminal, kein Fenster
+// gleich, mit und ohne Fenster (agenten-zugriff/34); `minimap token` lässt ein fremdes Programm zu, ohne dass je ein
+// Fenster offen war (agenten-zugriff/35). Den Auslöser setzt ein Terminal, kein Fenster
 // der App; darum hier und in keinem Job. Echt sind die CLI als Prozess, ein Terminal, das Programm der App mit seinem
 // ganzen Zusammenbau, die Pipes dazwischen, Pipe oder Socket der Tür und ihre Datei. Die App des Gerüsts läuft nicht
 // mit: Der Kern hat ein eigenes Profil. Reihenfolge, Gründe und Wörter prüfen tests/unit/main/app/serve-core.test.ts
@@ -134,6 +135,46 @@ test.describe('Eigenschaft › Kern ohne Fenster', () => {
     })
   })
 
+  /** serve, token create, core status, ohne Fenster; dann Neustart, grant und revoke. */
+  function tokenJourney() {
+    test('minimap token: Ein fremdes Programm bekommt ok: true, ohne dass je ein Fenster offen war', async () => {
+      const status = async () => JSON.parse((await profile.run('core', 'status', '--json')).stdout)
+      const first = profile.serve()
+      await expect.poll(first.text, ready).toContain('Kern bereit')
+
+      await test.step('Ohne Terminal legt create nichts an', async () => {
+        const said = await profile.run('token', 'create', '--folder', profile.root, '--name', 'Skript')
+        expect(said).toMatchObject({ stdout: '', exitCode: 3, stderr: expect.stringContaining('(no-terminal)') })
+      })
+
+      await test.step('create am Terminal; mit dem Token antwortet core.status ok: true', async () => {
+        const said = await profile.runInTerminal('token', 'create', '--folder', profile.root, '--name', 'Skript')
+        expect(said).toEqual({ text: expect.stringContaining('Client-Token angelegt: Skript'), exitCode: 0 })
+        const [token = ''] = /mmc_[\w-]{43}/.exec(said.text) ?? []
+        profile.callWith(token)
+        expect(await status()).toMatchObject({ ok: true, result: { window: 'none', access: 'see' } })
+        expect((await profile.runInTerminal('token', 'list')).text).not.toContain(token)
+      })
+
+      await test.step('Nach einem Neustart gilt das Token, die Stufe erst nach grant', async () => {
+        first.interrupt()
+        await expect.poll(first.exitCode, ready).toBe(0)
+        const second = profile.serve()
+        await expect.poll(second.text, ready).toContain('Kern bereit')
+        expect(await status()).toMatchObject({ ok: false, reason: 'access-pending' })
+        expect((await profile.runInTerminal('token', 'grant', '--name', 'Skript')).exitCode).toBe(0)
+        expect(await status()).toMatchObject({ ok: true })
+      })
+
+      await test.step('revoke: Der Aufruf mit dem Token wird abgewiesen', async () => {
+        expect((await profile.runInTerminal('token', 'revoke', '--name', 'Skript')).exitCode).toBe(0)
+        expect(await status()).toMatchObject({ ok: false, reason: 'no-caller' })
+        expect(await profile.pages()).toBe(0)
+      })
+    })
+  }
+  tokenJourney()
+
   test('Stirbt die CLI, bleibt kein Kern zurück', async () => {
     const terminal = profile.serve()
     await expect.poll(terminal.text, ready).toContain('Kern bereit')
@@ -180,6 +221,8 @@ test.describe('Eigenschaft › Kern ohne Fenster', () => {
         expect(stderr).toContain('Der laufende Kern hat keine Anzeige')
         expect(exitCode).toBe(1)
       })
+
+      tokenJourney()
     })
 
   // Arbeit beginnt nur in einem Fenster; wo keines aufgehen kann, prüft serve-core.test.ts denselben Weg.

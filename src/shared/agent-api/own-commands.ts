@@ -1,5 +1,5 @@
 /**
- * Die Gründe der eigenen Befehle der CLI, die nicht im Katalog stehen (`CLI_OWN_COMMANDS`, agenten-zugriff/32, 33):
+ * Die Gründe der eigenen Befehle der CLI, die nicht im Katalog stehen (`CLI_OWN_COMMANDS`, agenten-zugriff/32, 33, 35):
  * geschlossene Mengen, und zu jedem Grund der Exitcode aus einer Tabelle. Die Wörter stehen in `agentCli.reasons`. Rein:
  * kein Node, kein Electron.
  *
@@ -33,16 +33,47 @@ export type StopRefusal = CoreHeldReason | 'start-pending' | 'not-served'
 /** Warum ein Befehl gar nicht erst fragt: kein Terminal an der Eingabe, oder ein Token je Session in der Umgebung. */
 export type TerminalRefusal = 'no-terminal' | 'session-token'
 
+/**
+ * Warum die Tür auf `token` nichts tut (agenten-zugriff/35):
+ * - `level-too-high`: Diese Befehle erteilen höchstens `see` (E85).
+ * - `access-higher`, `access-off`, `request-higher`: Schon mehr ist erlaubt, der Zugriff steht in den Einstellungen auf
+ *   „Aus“, oder eine offene Anfrage verlangt mehr (E262, E270).
+ * - `folder-not-found`: Unter dem Pfad liegt kein Ordner. `not-found`: kein solches Client-Token.
+ * - `not-loaded`: Die Datei der Tokens ist nicht lesbar. `write-failed`: Das neue Token ist nicht gespeichert.
+ * - `revoke-not-saved`: widerrufen, aber nicht gespeichert; nach einem Neustart gilt das Token wieder.
+ */
+export type TokenRefusal =
+  | 'level-too-high'
+  | 'access-higher'
+  | 'access-off'
+  | 'request-higher'
+  | 'folder-not-found'
+  | 'not-found'
+  | 'not-loaded'
+  | 'write-failed'
+  | 'revoke-not-saved'
+
 /** Warum `minimap serve` keinen Kern hat. */
 type ServeReason = 'app-not-found' | 'start-failed' | 'start-timeout' | 'core-ended' | AgentDoorClosedReason
 
-export type OwnReason = StopRefusal | TerminalRefusal | ServeReason | 'stop-timeout'
+/** `ambiguous-name`: Mehrere Client-Tokens heißen so. */
+export type OwnReason = StopRefusal | TerminalRefusal | TokenRefusal | ServeReason | 'stop-timeout' | 'ambiguous-name'
 
 /** Was nicht den Zugriff betrifft und nicht fehlt, ist `other`. */
 const CLASSES: Partial<Record<OwnReason, keyof typeof REASON_EXIT_CODES>> = {
   'no-terminal': 'access',
   'session-token': 'access',
-  'app-not-found': 'absent'
+  'app-not-found': 'absent',
+  'level-too-high': 'access',
+  'access-higher': 'access',
+  'access-off': 'access',
+  'request-higher': 'access',
+  'folder-not-found': 'absent',
+  'not-found': 'absent',
+  'ambiguous-name': 'input'
 }
 
 export const ownExitCode = (reason: OwnReason): number => REASON_EXIT_CODES[CLASSES[reason] ?? 'other']
+
+/** Hat der Grund einer Antwort hier eine Klasse? Der Katalog kennt ihn dann nicht. */
+export const hasOwnClass = (reason: string): reason is OwnReason => Object.hasOwn(CLASSES, reason)
