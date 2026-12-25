@@ -1,6 +1,7 @@
 /**
  * Welche Werkzeuge der Server `minimap` mit dem ausgelieferten Katalog je Aufrufer nennt (agenten-zugriff/40), am Endpunkt
- * und über stdio. Bewusst wörtlich: Eine neue Operation wird nur mit dem Merkmal `mcpTool` ein Werkzeug und fällt hier auf.
+ * und über stdio. Bewusst wörtlich: Eine neue Operation wird nur mit dem Merkmal `mcpTool` ein Werkzeug und fällt hier
+ * auf, mit ihm in der Liste der Werkzeuge, ohne es in `WITHOUT_TOOL`.
  */
 import { afterEach, describe, expect, it } from 'vitest'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
@@ -10,6 +11,7 @@ import { callerScope, createAgentApiGate, createContributedOperations, minimapMc
 import type { McpToolAsker } from '@src/main/ports/mcp-endpoint'
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import type { Caller } from '@src/shared/agent-api/caller'
+import { isCall, isMcpTool } from '@src/shared/agent-api/define-operation'
 import { agentId, codex, U } from '@tests/support/agent-api-example'
 
 const KERNEL_TOOLS = [
@@ -49,6 +51,9 @@ const PAGE_TOOLS = [
   'interactions_docs',
   'interactions_define-component'
 ]
+
+/** Aufrufe, die bewusst kein Werkzeug sind, mit ihrer Kennung; Ströme sind nie eines. */
+const WITHOUT_TOOL: string[] = []
 
 const ownRun: Caller = {
   kind: 'minimap-agent',
@@ -105,4 +110,9 @@ describe.each([
   it('über stdio', async () => {
     expect(await overStdio(caller)).toEqual(tools)
   })
+})
+
+it('jeder Aufruf ohne das Merkmal mcpTool ist hier genannt (MERKMAL-2)', () => {
+  const without = AGENT_OPERATIONS.filter((one) => isCall(one) && !isMcpTool(one)).map(({ id }) => id)
+  expect(without, 'vergessen? sonst in WITHOUT_TOOL aufnehmen').toEqual(WITHOUT_TOOL)
 })

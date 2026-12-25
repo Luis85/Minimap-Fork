@@ -53,6 +53,11 @@ describe('eine stabile Operation', () => {
       { ...stable, publishedInput: (derived) => ({ ...derived, title: 'a' }) },
       { ...stable, publishedInput: (derived) => ({ ...derived, title: 'b' }) }
     ],
+    [
+      'geprüfte Eingabe hinter einem gleichen eigenen Schema (MERKMAL-1)',
+      { ...stable, publishedInput: schema },
+      { ...stable, publishedInput: schema, input: v.object({ text: v.string(), loud: v.boolean() }) }
+    ],
     ['Stand eines Stroms', stream, { ...stream, snapshot: v.object({ count: v.string() }) }],
     ['Änderung eines Stroms', stream, { ...stream, change: v.object({ added: v.string() }) }],
     ['nicht mehr stabil', stable, echo]
