@@ -30,6 +30,7 @@ function sessionsOf(name: string, calls: string[], agents: unknown[] = []) {
     stop: async () => done('stop', {}),
     remove: async () => done('remove', {}),
     backgroundTurns: {
+      resumable: async () => done('turn-resumable', true),
       stop: async () => done('turn-stop', true),
       resume: async () => done('turn-resume', { attachId, copy: false })
     },
@@ -81,10 +82,13 @@ describe('Sessions je Konto (mehrere-konten/04)', () => {
     // Das Anhängen bereitet die Route im Ordner des Kontos vor.
     expect(again.attachPlace?.(attachId)).toEqual({ account: work, attachId })
     await again.checkStart?.({ path: 'claude.terminal', cwd }, session)
+    await again.backgroundTurns?.resumable(session, attachId, cwd)
     await again.backgroundTurns?.stop(attachId, cwd)
     await again.metadata.startedSessionId(attachId, cwd, 0)
     expect(calls).toEqual(
-      ['start', 'resume', 'stop', 'remove', 'check', 'turn-stop', 'started'].map((call) => `arbeit.${call}`)
+      ['start', 'resume', 'stop', 'remove', 'check', 'turn-resumable', 'turn-stop', 'started'].map(
+        (call) => `arbeit.${call}`
+      )
     )
   })
 

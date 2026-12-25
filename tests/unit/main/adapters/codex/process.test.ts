@@ -7,7 +7,7 @@ import { CLI_CALL_STOPS } from '@src/shared/cli-calls/types'
 import { noPrograms } from '@tests/fakes/programs'
 import { codexCalls } from '@tests/fakes/codex-calls'
 import { programsOver } from '@tests/fakes/programs'
-import { localServer } from '@src/main/adapters/codex/process'
+import { connect, localServer } from '@src/main/adapters/codex/process'
 
 const { access, mkdir, stat, execFile, spawn, probeProtocol } = vi.hoisted(() => ({
   access: vi.fn(),
@@ -48,8 +48,12 @@ function search() {
 }
 const server = () => localServer('win32', root, search())()
 
+const kill = vi.fn(() => true)
+const real = process
+/** Der Prozess von Minimap; ein Signal an eine Gruppe erreicht nie einen echten Prozess. */
 function host(arch = 'x64', env: NodeJS.ProcessEnv = { PATH: bin }) {
-  vi.stubGlobal('process', Object.create(process, { arch: { value: arch }, env: { value: env } }))
+  const own = { arch: { value: arch }, env: { value: env }, kill: { value: kill } }
+  vi.stubGlobal('process', Object.create(real, own))
 }
 
 beforeEach(() => {
@@ -149,14 +153,34 @@ it('meldet eine fehlgeschlagene Versionsprüfung getrennt von einer fehlenden In
   expect(await server()).toEqual({ reason: 'failed' })
 })
 
+it.each(['win32', 'linux'] as const)('beendet unter %s auch, was der App Server startete', async (platform) => {
+  host('x64', { PATH: bin, SystemRoot: 'C:\\Windows' })
+  const child = Object.assign(new EventEmitter(), {
+    ...{ pid: 123, exitCode: null, signalCode: null, kill: vi.fn(() => true) },
+    stdin: new PassThrough(),
+    stdout: new PassThrough()
+  })
+  spawn.mockReturnValueOnce(child).mockReturnValueOnce(Object.assign(new EventEmitter(), { unref: vi.fn() }))
+  const plan = { args: ['app-server'], environment: {} } as never
+  const pipe = connect({ plan, file: codex, home: root, platform }, 'codex', undefined)
+  pipe.close()
+  pipe.close()
+  expect(spawn.mock.calls[0]![2]).toMatchObject({ detached: platform === 'linux' })
+  if (platform === 'linux') expect(kill).toHaveBeenCalledExactlyOnceWith(-123, 'SIGKILL')
+  else expect(spawn.mock.calls.slice(1).map(([, args]) => args)).toEqual([['/pid', '123', '/T', '/F']])
+})
+
 it('wertet Rohrende, Fehler und Stoppsignal nicht als bestätigtes Prozessende', async () => {
   const child = Object.assign(new EventEmitter(), {
+    exitCode: null,
+    signalCode: null,
     pid: 123,
     stdin: new PassThrough(),
     stdout: new PassThrough(),
     kill: vi.fn(() => false)
   })
-  spawn.mockReturnValueOnce(child)
+  const stopping = Object.assign(new EventEmitter(), { unref: vi.fn() })
+  spawn.mockReturnValueOnce(child).mockReturnValueOnce(stopping)
   const checked = await server()
   if ('reason' in checked) throw Error()
   const pipe = await checked.connect('account', 'test')
@@ -169,6 +193,7 @@ it('wertet Rohrende, Fehler und Stoppsignal nicht als bestätigtes Prozessende',
   expect(lost).toHaveBeenCalledOnce()
   pipe.close()
   child.emit('error', new Error('Abbruch verweigert'))
+  stopping.emit('exit', 1)
   await Promise.resolve()
   expect(child.kill).toHaveBeenCalledOnce()
   expect(exited).not.toHaveBeenCalled()

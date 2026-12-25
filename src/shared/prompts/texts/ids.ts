@@ -36,6 +36,8 @@ export const PROMPT_TEXT_SPECS = {
     placeholders: [],
     locked: ['reply', 'no_reply', 'delegate', 'request_human'].map(schema)
   },
+  /** Codex wollte `apply_patch` nehmen; schreiben kann der Turn nur mit Minimaps Werkzeugen (agent-inbox/17). */
+  'turn.write-tools': { placeholders: ['server'], locked: ['apply_patch', 'edit_file', 'write_file'].map(schema) },
   // Inbox (cli-aufrufe/18, `shared/prompts/inbox.ts`): Rahmen und Abschnittsnamen; Rolle, Vorlage, Auftrag und Verlauf
   // sind Inhalte des Nutzers, die der Code dahinter setzt.
   /** Werkzeugsatz des verwalteten Turns; die Namen der Werkzeuge braucht das Modell wörtlich. */
@@ -174,6 +176,8 @@ export const PROMPT_TEXT_SPECS = {
   /** `{{names}}`: die angebotenen Werkzeuge, mit Komma getrennt. */
   'ollama.tools.offered': { placeholders: ['names'] },
   'ollama.tools.approval': { placeholders: [] },
+  /** Nur im Agenten-Turn der Inbox (agent-inbox/61). */
+  'ollama.tools.workspace': { placeholders: [] },
   'ollama.tools.read-only': { placeholders: [] },
   'ollama.tools.excerpts': { placeholders: [] },
   'ollama.agents': { placeholders: ['agents'] },
@@ -210,6 +214,8 @@ export const PROMPT_TEXT_SPECS = {
   'ollama.result.reason.no-change': { placeholders: [], locked: [schema('old'), schema('new')] },
   'ollama.result.reason.search-unavailable': { placeholders: [] },
   'ollama.result.reason.not-granted': { placeholders: [] },
+  'ollama.result.reason.protected': { placeholders: [] },
+  'ollama.result.reason.not-an-image': { placeholders: [] },
   'ollama.result.reason.server-unavailable': { placeholders: [] },
   'ollama.result.reason.server-exited': { placeholders: [] },
   'ollama.result.reason.aborted': { placeholders: [] },
@@ -223,6 +229,8 @@ export const PROMPT_TEXT_SPECS = {
   'ollama.result.more-entries': { placeholders: ['count'] },
   'ollama.result.empty-folder': { placeholders: [] },
   'ollama.result.no-matches': { placeholders: [] },
+  /** Die Antwort eines Werkzeugs der Inbox war länger, als ins Fenster des Modells passt (agent-inbox/61). */
+  'ollama.result.cut': { placeholders: ['count'] },
   'ollama.result.stopped': { placeholders: ['count'] },
   'ollama.result.edited': { placeholders: ['path'] },
   'ollama.result.created': { placeholders: ['path'] },

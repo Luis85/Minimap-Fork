@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useFullConfirmation } from '../../composables/use-full-confirmation'
-import { useMessages } from '../../composables/use-i18n'
+import { useInboxProfileMessages } from '../../composables/use-inbox-profile-messages'
 import { useInboxStore } from '../../stores/inbox'
 import {
   changed,
@@ -27,7 +27,7 @@ import InboxTeamMember from './InboxTeamMember.vue'
 const props = defineProps<{ mode: 'team' | 'matrix' }>()
 const emit = defineEmits<{ close: [] }>()
 const store = useInboxStore()
-const t = useMessages()
+const t = useInboxProfileMessages()
 const words = computed(() => t.value.inboxProfile)
 const team = ref<TeamName>('review')
 const matrix = props.mode === 'matrix'

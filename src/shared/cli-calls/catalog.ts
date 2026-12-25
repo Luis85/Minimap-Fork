@@ -6,6 +6,7 @@ import { ANTIGRAVITY_PATHS } from './antigravity'
 import { CLAUDE_PATHS } from './claude'
 import { CLAUDE_RUN_PATHS } from './claude-runs'
 import { CODEX_PATHS } from './codex'
+import { CODEX_TURN_PATH } from './codex-turn'
 import { MINIMAP_PATHS } from './minimap'
 import type { CliProviderId } from './providers'
 import type { CallPath } from './types'
@@ -13,7 +14,7 @@ import type { CallPath } from './types'
 /** Die Wege je Anbieter der Tabelle (`providers.ts`); ein Anbieter ohne Wege scheitert beim Übersetzen. */
 const PATHS: Readonly<Record<CliProviderId, readonly CallPath[]>> = {
   claude: [...CLAUDE_PATHS, ...CLAUDE_RUN_PATHS],
-  codex: CODEX_PATHS,
+  codex: [...CODEX_PATHS, CODEX_TURN_PATH],
   antigravity: ANTIGRAVITY_PATHS,
   minimap: MINIMAP_PATHS
 }

@@ -328,6 +328,7 @@ export { createInboxSearch } from './search'
 export { previewInboxProfile, saveInboxProfile } from './profile-writer'
 
 export { createInboxDelivery, type InboxDelivery } from './delivery-service'
+export { inboxBundling, type BundlePolicy } from './delivery-bundles'
 export { inspectSessionIds } from './delivery-journal'
 export { createInboxThreadWriter, type InboxThreadWriter } from './thread-writer'
 export { writeInboxAnswer } from './write-answer'
