@@ -26,15 +26,29 @@ interface StateWord {
   bad?: true
 }
 
-/** Stufe, Entwurf, CI und Blocker. Was der Rechner nicht weiß, fehlt. */
+type Pull = Pick<RemotePull, 'stage' | 'draft' | 'number' | 'ci' | 'blocked' | 'blockers' | 'damage'>
+
+/** Entwurf oder offen. Von einer Akte, die sich nicht lesen ließ, weiß der Rechner es nicht. */
+function publishedWord({ number, draft, damage }: Pull, words: PullRequestsMessages): StateWord[] {
+  if (number !== undefined) return [{ text: draft ? words.draft : words.open }]
+  return damage && damage !== 'unsavable' ? [] : [{ text: words.unpublished }]
+}
+
+function damageWord({ damage }: Pull, { damage: words }: PullRequestsMessages): StateWord[] {
+  if (!damage) return []
+  return [{ text: damage === 'newer-version' ? words.newer.short : words.short, bad: true }]
+}
+
+/** Schaden an der Akte, Stufe, Entwurf, CI und Blocker. Was der Rechner nicht weiß, fehlt. */
 export function stateWords(
-  pull: Pick<RemotePull, 'stage' | 'draft' | 'number' | 'ci' | 'blocked' | 'blockers'>,
+  pull: Pull,
   words: PullRequestsMessages,
   { ci, blocked, blockedBy }: RemoteText['pulls']
 ): StateWord[] {
   return [
+    ...damageWord(pull, words),
     ...(pull.stage ? [{ text: words.stages[pull.stage] }] : []),
-    { text: pull.number === undefined ? words.unpublished : pull.draft ? words.draft : words.open },
+    ...publishedWord(pull, words),
     ...(pull.ci ? [{ text: ci[pull.ci], ...(pull.ci === 'failed' && { bad: true as const }) }] : []),
     ...(pull.blocked ? [{ text: pull.blockers.length ? blockedBy(pull.blockers.join(', ')) : blocked }] : [])
   ]

@@ -28,7 +28,7 @@ import { fastlaneAt, setFastlane } from './fastlane'
 import { LINK_ROOM, persist, recordText, scan } from './files'
 import { recordMerges } from './merged-records'
 import { markFavorite, sortFavorites, sortOpen } from './order'
-import { placeOf } from './place'
+import { lockedBy, placeOf } from './place'
 import { createProjectLock } from './project-lock'
 import { createSync } from './sync'
 import {
@@ -36,9 +36,11 @@ import {
   joinIdentity,
   combine,
   loadState,
+  recordItem,
   remember,
   saveState,
   snapshot,
+  type Mirrored,
   type ProjectState
 } from './state'
 import { open, type PrParts, type Workspace } from './workspace'
@@ -97,7 +99,7 @@ function refusalOf(w: Workspace, p: PullRequest, action: PrAction): PrReason | u
   const writes = ['edit', 'stage', 'assign', 'dependencies', 'publish'].includes(action.kind)
   if (!source || !(remote ? !writesRemote(remote) : writes)) return undefined
   const links = action.kind === 'publish' || remote?.op === 'pair'
-  const text = recordText(p, source, links ? LINK_ROOM : 0)
+  const text = recordText(recordItem(p, source.item), source, links ? LINK_ROOM : 0)
   return 'reason' in text ? text.reason : undefined
 }
 
@@ -124,15 +126,18 @@ export function createPullRequests(parts: PrParts) {
     if (!state) return { reason: 'unavailable' }
     const [catalog, platform] = await Promise.all([scan(files, root, git), remote.platform?.(root)])
     const records = [...catalog.records.values()].sort((a, b) => a.item.id.localeCompare(b.item.id))
+    const unread = [...catalog.unread.values()].map(({ item }) => item).sort((a, b) => a.id.localeCompare(b.id))
     const fingerprint = JSON.stringify([
       project,
       state.revision,
-      records.map((r) => [r.item.id, r.version, r.item.worktree])
+      records.map((r) => [r.item.id, r.version, r.item.worktree]),
+      unread
     ])
     const revision = Number.parseInt(files.hash.sha256OfText(fingerprint).slice(0, 12), 16)
     const items = combine(
       state,
-      records.map((r) => r.item)
+      records.map((r) => r.item),
+      unread
     )
     const view = { ...snapshot(state, items, catalog.invalid, revision), ...(platform && { platform }) }
     for (const item of items) if (catalog.conflicts.has(item.id)) delete item.scheduledTickets
@@ -206,13 +211,14 @@ export function createPullRequests(parts: PrParts) {
     p.approval = action.head + ':' + action.base
   }
 
-  async function saveRecord(w: Workspace, p: PullRequest): Promise<PrReason | undefined> {
+  /** `set`: was die Plattform eben genannt oder angenommen hat; sonst bleibt ihr Stand in der Akte, wie er dort steht. */
+  async function saveRecord(w: Workspace, p: PullRequest, set: Partial<Mirrored> = {}): Promise<PrReason | undefined> {
     const source = w.catalog.records.get(p.id)
     if (!source) {
       w.state.remote = w.state.remote.map((item) => (item.id === p.id ? p : item))
       return
     }
-    const result = await persist(files, source.root, p, source)
+    const result = await persist(files, source.root, { ...recordItem(p, source.item), ...set }, source)
     if ('reason' in result) return result.reason
   }
 
@@ -228,7 +234,7 @@ export function createPullRequests(parts: PrParts) {
     Object.assign(p, result.value)
     if (request.op === 'pair') joinIdentity(w.state, p)
     p.approval = null
-    return saveRecord(w, p)
+    return saveRecord(w, p, request.op === 'pull' ? {} : { platform: p.platform })
   }
   async function finishMerge(w: Workspace, p: PullRequest, head: string, base: string): Promise<PrReason | undefined> {
     if (!open(p) || p.platform || !p.local) return 'blocked'
@@ -278,13 +284,13 @@ export function createPullRequests(parts: PrParts) {
     if (action.kind === 'merge') {
       w.state.integrated.push(p.id)
       // GitHub trägt der Abgleich nach. Scheitert der Eintrag, bleibt der PR trotzdem gemergt: Das steht im Profil.
-      if (p.local && p.platform?.kind === 'azure-devops') await saveRecord(w, { ...p, merged: true, closed: true })
+      if (p.local && p.platform?.kind === 'azure-devops') await saveRecord(w, p, { merged: true, closed: true })
       return
     }
     const { platform } = result.value
     if (platform && alreadyLinked(w, p.id, platform)) return 'conflict'
     Object.assign(p, result.value)
-    const failed = await saveRecord(w, p)
+    const failed = await saveRecord(w, p, { platform: p.platform })
     return failed && checksBeforeResend(action) ? 'maybe-written' : failed
   }
   async function save(w: Workspace): Promise<PrResult<PrSnapshot>> {
@@ -320,7 +326,8 @@ export function createPullRequests(parts: PrParts) {
   function found(w: Workspace, id: string): PrResult<PullRequest> {
     const pr = w.view.items.find((item) => item.id === id)
     if (!pr) return { reason: 'missing' }
-    return w.catalog.conflicts.has(id) ? { reason: 'conflict' } : { value: pr }
+    const reason = lockedBy(w.catalog, pr)
+    return reason ? { reason } : { value: pr }
   }
 
   async function comparedLocally(root: AbsolutePath, pr: PullRequest): Promise<PrResult<PrInspection>> {
@@ -334,7 +341,8 @@ export function createPullRequests(parts: PrParts) {
     if (action.kind === 'rank') return sortOpen(w, action.ids)
     const p = w.view.items.find((item) => item.id === action.id)
     if (!p) return 'missing'
-    if (w.catalog.conflicts.has(p.id)) return 'conflict'
+    const locked = lockedBy(w.catalog, p)
+    if (locked) return locked
     if (action.kind === 'schedule') return setSelection(w.state, p, action.tickets)
     // Vor jeder Wirkung: Danach stünde sie bei der Plattform oder an den Tickets, und die App meldete doch einen Fehler.
     const failure = refusalOf(w, p, action) ?? (await apply(w, p, action))
