@@ -128,7 +128,6 @@
     "src/renderer/src/composables/use-combobox.ts",
     "src/renderer/src/composables/use-dom-event.ts",
     "src/renderer/src/composables/use-external-open.ts",
-    "src/renderer/src/composables/use-follow-language.ts",
     "src/renderer/src/composables/use-followers.ts",
     "src/renderer/src/composables/use-i18n.ts",
     "src/renderer/src/composables/use-menu-focus.ts",

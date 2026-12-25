@@ -14,7 +14,7 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · ohne S
 
 **Offen:** Die Art des Beitrags je Import nennt der Entwurf aus Ticket 13.
 
-Nach der Nachzählung: `OperationStack.vue` → `sessions/status` (die Freigabe-Anfragen löst Ticket 72); `App.vue` → `WhiteboardHost`; `EnvironmentRightSidebar.vue` → `workflow/ReviewChat.vue`; `frame/view-transitions.ts` → `explorer/edit-guard`; `frame/workspace-view.ts` → `sessions/start-steps`; `stores/view.ts` → `frame/worktree-here.ts` (Worktrees); `frame/plugin-slots.ts` → `frame/studio-sidebar-follow.ts` (Design-Studio).
+Nach der Nachzählung: `OperationStack.vue` → `sessions/status` (die Freigabe-Anfragen löst Ticket 72); `App.vue` → `WhiteboardHost`; `EnvironmentRightSidebar.vue` → `workflow/ReviewChat.vue`; `frame/view-transitions.ts` → `explorer/edit-guard`; `frame/workspace-view.ts` → `sessions/start-steps`; `stores/view.ts` → `frame/worktree-here.ts` (Worktrees); `frame/plugin-slots.ts` → `frame/studio-sidebar-follow.ts` (Design-Studio); `stores/sidebar.ts` → `frame/studio-layout.ts` (Design-Studio, nachgetragen aus Ticket 20).
 
 ## Abnahmekriterien
 
@@ -30,3 +30,4 @@ Nach der Nachzählung: `OperationStack.vue` → `sessions/status` (die Freigabe-
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-25, nachgetragen: `stores/sidebar.ts` → `frame/studio-layout.ts` hatte kein Ticket, Ticket 63 verlangt aber eine leere Liste. Mit dem Import zieht auch die Fachdatei `studio-layout.ts` zum Design-Studio.
