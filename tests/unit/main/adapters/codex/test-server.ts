@@ -23,43 +23,47 @@ const openedThread = (params: Record<string, unknown>) => ({
   thread: { id: 'thread', modelProvider: 'openai_chatgpt_plan', status: { type: 'idle' }, turns: [] }
 })
 /** Die Antwort je Methode; jede andere bekommt `{}`. */
-const REPLIES: Record<string, (inputModalities: string[], params: Record<string, unknown>) => object> = {
-  initialize: () => ({ userAgent: 'test', platformOs: 'windows', platformFamily: 'windows' }),
-  'thread/list': () => ({
-    data: [{ id: 'ext', cwd: open.cwd, name: 'Beispiel', modelProvider: 'openai_chatgpt_plan' }],
-    nextCursor: null
-  }),
-  'model/list': (inputModalities) => ({
-    data: [
-      {
-        model: config.model,
-        inputModalities,
-        defaultReasoningEffort: 'low',
-        supportedReasoningEfforts: [{ reasoningEffort: 'low' }]
-      }
-    ]
-  }),
-  'skills/list': () => ({
-    data: [
-      {
-        cwd: open.cwd,
-        skills: [
-          { name: 'example', enabled: true, path: 'C:/code/.agents/skills/example/SKILL.md' },
-          { name: 'other', enabled: false, path: 'C:/code/.agents/skills/other/SKILL.md' }
-        ]
-      }
-    ]
-  }),
-  'thread/start': (_modalities, params) => openedThread(params),
-  'thread/resume': (_modalities, params) => openedThread(params),
-  'mcpServerStatus/list': () => ({
-    data: [{ name: 'minimap', runtimeStatus: 'connected', tools: { view_show: {} } }]
-  }),
-  'turn/steer': () => ({ turnId: 'turn' }),
-  'turn/start': () => ({ turn: { id: 'turn' } })
-}
-const reply = (method: unknown, inputModalities: string[], params: Record<string, unknown> = {}): object =>
-  REPLIES[String(method)]?.(inputModalities, params) ?? {}
+const REPLIES: Record<string, (inputModalities: string[], params: Record<string, unknown>) => Record<string, unknown>> =
+  {
+    initialize: () => ({ userAgent: 'test', platformOs: 'windows', platformFamily: 'windows' }),
+    'thread/list': () => ({
+      data: [{ id: 'ext', cwd: open.cwd, name: 'Beispiel', modelProvider: 'openai_chatgpt_plan' }],
+      nextCursor: null
+    }),
+    'model/list': (inputModalities) => ({
+      data: [
+        {
+          model: config.model,
+          inputModalities,
+          defaultReasoningEffort: 'low',
+          supportedReasoningEfforts: [{ reasoningEffort: 'low' }]
+        }
+      ]
+    }),
+    'skills/list': () => ({
+      data: [
+        {
+          cwd: open.cwd,
+          skills: [
+            { name: 'example', enabled: true, path: 'C:/code/.agents/skills/example/SKILL.md' },
+            { name: 'other', enabled: false, path: 'C:/code/.agents/skills/other/SKILL.md' }
+          ]
+        }
+      ]
+    }),
+    'thread/start': (_modalities, params) => openedThread(params),
+    'thread/resume': (_modalities, params) => openedThread(params),
+    'mcpServerStatus/list': () => ({
+      data: [{ name: 'minimap', runtimeStatus: 'connected', tools: { view_show: {} } }]
+    }),
+    'turn/steer': () => ({ turnId: 'turn' }),
+    'turn/start': () => ({ turn: { id: 'turn' } })
+  }
+const reply = (
+  method: unknown,
+  inputModalities: string[],
+  params: Record<string, unknown> = {}
+): Record<string, unknown> => REPLIES[String(method)]?.(inputModalities, params) ?? {}
 interface Runtime {
   exited: Promise<void>
   thread: Record<string, unknown>
