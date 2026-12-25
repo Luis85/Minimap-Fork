@@ -334,6 +334,7 @@ interface ViewFacts {
 // Was `ViewHost` einer gezeigten Ansicht gibt (Props) …
 interface ViewProps<P> {
   params: P
+  jump?: object // die Stelle, zu der `navigate` springt, etwa eine Zeile; wird nicht gemerkt
   hidden: boolean
   place: ViewPlace | undefined // ohne Platz geparkt
   frame: FrameApi
@@ -351,7 +352,7 @@ interface FrameApi {
   navigate(to: ViewTarget & { at?: 'same' | 'tab' | 'beside' | 'alone' | { beside: PaneId; side: Side }; jump?: object }): Promise<boolean> // ein Eintrag im Verlauf
   close(what: ViewTarget): Promise<boolean> // fragt über `leave`
   showRight(to: ViewTarget, options?: { remember: boolean }): void
-  shown(view?: string): readonly { view: string; params: object; pane?: PaneId; place: ViewPlace; front: boolean }[] // reaktiv, auch Tabs dahinter
+  shown(view?: string): readonly { view: string; params: object; pane?: PaneId; place?: ViewPlace; front: boolean }[] // reaktiv; ohne `place` steht der Inhalt in einem Tab dahinter
   folder(): string | null // der Ordner der aktiven Ansicht, `null`: Hauptordner
   unsaved(what: ViewTarget): boolean
   covered(element?: Element): boolean // liegt ein Dialog, Menü oder Popup darüber?
