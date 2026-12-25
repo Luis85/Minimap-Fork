@@ -577,7 +577,7 @@
   },
   "recent": [
     "Umbau: erster CI-Lauf mit dem neuen Code grün, samt den betroffenen E2E-Tests.",
-    "#351 aus dem Hauptprojekt ist im Umbau eingearbeitet und ohne Verluste geprüft; es wird gerade zusammengeführt.",
+    "#351 aus dem Hauptprojekt ist eingearbeitet, eine erste Gegenprüfung fand keine Verluste. Das Urteil des Reviews steht noch aus.",
     "Eigene Bau-Sitzung für den Umbau und ein Merge-Koordinator: Gespräche mit dir halten den Bau nicht mehr auf.",
     "App-Rahmen: erster Meilenstein in der CI grün, 34 504 Unit-Tests und alle 254 E2E-Fälle.",
     "Der mitgelieferte Agent antwortet jetzt auch mit angemeldetem Claude, und der Chat zeigt, woran er denkt.",
