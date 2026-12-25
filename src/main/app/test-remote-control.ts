@@ -49,7 +49,7 @@ async function runProbe(window: BrowserWindow, title: string, t: ReturnType<type
     starts: { projects: () => [], offer: async () => undefined, start: async () => ({ reason: 'closed' }) },
     pulls: {
       available: () => false,
-      list: async () => ({ rows: [], projects: [] }),
+      list: async () => ({ rows: [], branches: [], projects: [] }),
       sync: async () => ({}),
       read: async () => undefined,
       sessions: async () => undefined,
