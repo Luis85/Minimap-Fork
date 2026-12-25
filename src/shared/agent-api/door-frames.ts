@@ -10,6 +10,9 @@
  * - **Liste:** `{ apiVersion, list, tokens }` fragt, welche Operationen der Aufrufer sieht (`./door-list.ts`).
  * - **Antwort:** die Hülle `{ apiVersion, ok, result | reason, detail? }` wie auf der CLI und im MCP-Gesicht, dazu die
  *   Textfassung (`text`) und, ab Ticket 09, Bilder (`images`). `--json` gibt nur die Hülle aus.
+ * - **Strom:** Auf eine Anfrage nach einem Strom (agenten-zugriff/38) folgen mehrere solche Hüllen. `result` ist
+ *   `{ seq, snapshot }`, `{ seq, change }`, `{ seq, missed: true, snapshot }` oder zuletzt `{ ended: true }`; jedes Ende
+ *   mit Grund ist `ok: false`. Nach der letzten Zeile (`doorStreamGoesOn`) kommt keine mehr.
  * - **Fassung:** Eine andere Hauptnummer ergibt `api-version-mismatch`, bevor der Rest des Rahmens zählt.
  */
 import * as v from 'valibot'
@@ -130,6 +133,20 @@ export function doorReplyOf(answer: AgentApiAnswer): DoorReply {
     ...(images.length > 0 && { images: images.map((image) => ({ ...image })) })
   }
 }
+
+/** Ein Element eines Stroms, wie das Tor es gibt (`StreamElement` in `src/main/agent-api/operation-stream.ts`). */
+type StreamLine = { readonly seq: number } | { readonly ended: true } | { readonly reason: string }
+
+/** Die Zeile zu einem Element eines Stroms; ohne Textfassung, sie wäre dasselbe JSON noch einmal. */
+export function doorStreamReply(element: StreamLine): DoorReply {
+  if ('reason' in element) return refusedReply(element.reason)
+  return { apiVersion: AGENT_API_VERSION, ok: true, result: element }
+}
+
+const goingOn = v.object({ ok: v.literal(true), result: v.object({ seq: v.number() }) })
+
+/** Kommt nach dieser rohen Zeile eines Stroms noch eine? Alles andere als ein Stand oder eine Änderung ist die letzte. */
+export const doorStreamGoesOn = (reply: unknown): boolean => v.is(goingOn, reply)
 
 /** Was der Client der Tür zurückgibt (`AgentDoorClient.ask`): eine rohe Zeile oder, ohne App, den Grund. */
 type DoorAsked = { reply: unknown } | { reason: 'app-not-running' | 'no-answer' }

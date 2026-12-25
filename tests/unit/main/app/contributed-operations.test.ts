@@ -23,6 +23,7 @@ import { runMinimapCli } from '@src/main/app/minimap-cli'
 import type { CoreContext } from '@src/main/ipc/plugins/core-context'
 import { defineMainPlugin } from '@src/main/ipc/plugins/define'
 import { switchMainPlugins } from '@src/main/ipc/plugins/switch'
+import type { AgentDoorClient } from '@src/main/ports/agent-api-door'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { createSettings } from '@src/main/settings'
 import { doorListRequest, LIST_WAIT_MS, offeredIn } from '@src/shared/agent-api/door-list'
@@ -274,7 +275,7 @@ describe('Liste über die lokale Tür', () => {
 
   it('die Hilfe der CLI nennt, was der Aufrufer sieht; ohne App und gegen eine ältere App alles', async () => {
     const running = app()
-    const help = async (door: Awaited<ReturnType<typeof doorOf>>) =>
+    const help = async (door: AgentDoorClient) =>
       String(
         (
           await runMinimapCli({
