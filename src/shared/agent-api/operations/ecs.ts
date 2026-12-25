@@ -57,6 +57,7 @@ export const ecsInspectOperation = defineOperation({
   }),
   output: v.union([...publicInspect.output.options, v.strictObject({ ...modelMeta, ...productViewSchema.entries })]),
   reasons: ECS_READ_REASONS,
+  example: { id: ECS_MODEL_ID },
   description:
     'Inspects one definition: the standard decision table (default), a supplied draft in source, or the component ' +
     'studio:candidate. With id "studio:model" the product model of your environment: its content, the expected ' +
@@ -73,6 +74,7 @@ export const ecsEditOperation = defineOperation({
   input: v.strictObject({ version, expected, gap: markingGapSchema }),
   output: v.strictObject({ ...modelMeta, changed: v.boolean(), expected, copy: model.entries.copy, active }),
   reasons: ECS_REASONS,
+  example: { expected: { revision: 3, version: '<version>' }, gap: 32 },
   description:
     'Saves a new minimum gap in the copy of the marking rule in the product model of your environment, as a new ' +
     'revision. Pass expected from ecs_inspect with id "studio:model" (null if there is no model yet); if the model ' +
@@ -91,6 +93,7 @@ export const ecsSimulateOperation = defineOperation({
   input: publicSimulate.input,
   output: publicSimulate.output,
   reasons: {},
+  example: { top: 95, second: 64, keyed: true },
   description:
     'Simulates the marking decision on the scores you pass, with the standard table or a draft in source, and ' +
     'returns the matching row with the ordered checks. Isolated: reads no project and changes nothing. ' +

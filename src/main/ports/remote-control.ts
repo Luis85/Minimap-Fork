@@ -66,6 +66,10 @@ export interface RemoteShare {
   manage(id: string, rights?: Partial<RemoteRights>): Promise<RemoteUnsaved | undefined>
   /** Entfernt alle Geräte; geht auch nach `dispose` und noch einmal, wenn es sich nicht speichern ließ. */
   forget(): Promise<RemoteUnsaved | undefined>
+  /** Der Entzug, der gilt, aber noch nicht in der Datei steht; stimmt auch nach `dispose`. */
+  unsaved(): RemoteUnsaved['reason'] | undefined
+  /** Schreibt diesen Entzug noch einmal und ändert sonst nichts; geht auch nach `dispose`. */
+  save(): Promise<void>
   dispose(): void
 }
 

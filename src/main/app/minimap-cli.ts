@@ -120,11 +120,14 @@ export async function runMinimapCli(run: MinimapCliRun): Promise<CliOutput> {
       exitCode: 0
     }
   }
-  if (request.kind === 'refused') return cliOutput(refusedReply(request.reason), request.json, words, operations)
+  if (request.kind === 'refused') {
+    const fields = 'fields' in request ? request.fields : []
+    return cliOutput(refusedReply(request.reason), request.json, words, fields, operations)
+  }
   const { operation } = request.command
   const folder = resolve(run.cwd, request.folder ?? '.')
   const local = operation.needsApp ? undefined : run.local?.[operation.id]
-  if (local) return cliOutput(doorReplyOf(await local(request.input, folder)), request.json, words, operations)
+  if (local) return cliOutput(doorReplyOf(await local(request.input, folder)), request.json, words, [], operations)
   const frame = doorRequest({
     operation: operation.id,
     input: request.input,
@@ -132,7 +135,7 @@ export async function runMinimapCli(run: MinimapCliRun): Promise<CliOutput> {
     folder
   })
   const reply = await askDoor(door, frame, operation.longestWaitMs)
-  if (request.out === undefined) return cliOutput(reply, request.json, words, operations)
+  if (request.out === undefined) return cliOutput(reply, request.json, words, [], operations)
   const write = run.writeFile ?? ((path: string, bytes: Uint8Array) => writeFile(path, bytes))
   return imageOutput(reply, { out: request.out, cwd: run.cwd, json: request.json, write }, words)
 }

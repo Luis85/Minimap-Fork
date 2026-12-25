@@ -119,6 +119,8 @@ export interface AgentOperation<
    * verlangt `--out <datei>|-`; eine Operation ohne Bild nimmt `--out` nicht an.
    */
   readonly image?: boolean
+  /** Eine gültige Eingabe, die die Hilfe der CLI als Aufruf zeigt; ohne sie steht dort nur die Form der Felder. */
+  readonly example?: v.InferInput<Input>
   /**
    * So lange darf sie höchstens auf etwas warten, etwa auf die Antwort eines Menschen (agenten-zugriff/30); ohne: sie
    * wartet nicht. Der Client der Tür wartet immer länger (`doorAnswerWithin`).

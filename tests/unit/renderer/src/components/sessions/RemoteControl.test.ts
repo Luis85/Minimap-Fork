@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mountWithApp } from '@tests/unit/mount'
 import type { MinimapApi } from '@src/shared/contract'
-import type { RemoteInfo, RemoteSettings } from '@src/shared/remote'
+import type { RemoteInfo, RemoteSettings, RemoteUnsaved } from '@src/shared/remote'
 import RemoteControl from '@src/renderer/src/components/sessions/RemoteControl.vue'
 
 it('startet erst nach dem Klick und meldet das Handy unabhängig vom Chat ab', async () => {
@@ -36,15 +36,32 @@ describe('Entzug, der sich nicht speichern lässt', () => {
   })
   const device = phone.id
   type Answer = Awaited<ReturnType<MinimapApi['native']['remote']>>
-  /** Ein offener Dialog. `state` ist, was der Rechner meldet, `answers` seine Antworten auf Änderungen. */
-  async function dialog() {
-    const computer = { state: sharing(phone) as Answer, answers: [] as (Answer | Promise<Answer>)[] }
+  /**
+   * Der Rechner: `state` ist, was er meldet, `answers` seine Antworten auf Änderungen. `unsaved` nennt er in jeder Antwort,
+   * wie `remoteShares`; ein ungespeicherter Entzug setzt es, gespeichert hat erst der Test es wieder.
+   */
+  function newComputer() {
+    const computer = {
+      state: sharing(phone) as Answer,
+      answers: [] as (Answer | Promise<Answer>)[],
+      unsaved: undefined as RemoteUnsaved['reason'] | undefined
+    }
     const changes: unknown[] = []
-    const remote = vi.fn(async ({ inspect, ...change }: RemoteSettings): Promise<Answer> => {
+    async function answer({ inspect, ...change }: RemoteSettings): Promise<Answer> {
       if (inspect) return computer.state
       changes.push(change)
       return computer.answers.shift() ?? { reason: 'unavailable' }
+    }
+    const remote = vi.fn(async (settings: RemoteSettings): Promise<Answer> => {
+      const reply = await answer(settings)
+      if ('reason' in reply && (reply.reason === 'removal-unsaved' || reply.reason === 'right-unsaved'))
+        computer.unsaved = reply.reason
+      return computer.unsaved ? { ...reply, unsaved: computer.unsaved } : reply
     })
+    return { computer, changes, remote }
+  }
+  /** Ein offener Dialog eines Fensters an diesem Rechner. */
+  async function dialog({ computer, changes, remote } = newComputer()) {
     const { wrapper } = mountWithApp(RemoteControl, { attach: true, api: { native: { remote } } })
     await flushPromises()
     await wrapper.get('[title="Remote Control"]').trigger('click')
@@ -70,10 +87,11 @@ describe('Entzug, der sich nicht speichern lässt', () => {
       )
       expect(wrapper.text()).not.toContain('iPhone')
       expect(wrapper.text()).toContain('https://example.test')
+      computer.unsaved = undefined
       await press('Erneut versuchen')
       expect(changes).toEqual([
         { enabled: true, device },
-        { enabled: true, device }
+        { enabled: true, save: true }
       ])
       expect(wrapper.find('[role="alert"]').exists()).toBe(false)
       expect(names()).not.toContain('Erneut versuchen')
@@ -101,16 +119,19 @@ describe('Entzug, der sich nicht speichern lässt', () => {
   it('bietet den erneuten Versuch auch nach „Alle Geräte entfernen und beenden“ an, bis wieder eine Freigabe läuft', async () => {
     const { wrapper, computer, changes, press, names } = await dialog()
     try {
-      computer.answers = [{ reason: 'removal-unsaved' }, { reason: 'removal-unsaved' }]
+      computer.answers = [{ reason: 'removal-unsaved' }, { reason: 'off' }]
       computer.state = { reason: 'off' }
       await press('Alle Geräte entfernen und beenden')
       expect(names()).toContain('Remote Control aktivieren')
       await press('Erneut versuchen')
       expect(changes).toEqual([
         { enabled: false, forget: true },
-        { enabled: false, forget: true }
+        // Nicht noch einmal „alle entfernen“: Das träfe Geräte, die inzwischen ein anderes Fenster gekoppelt hat.
+        { enabled: false, save: true }
       ])
-      // Ein anderes Fenster beginnt wieder; der Versuch entfernte sonst dessen neue Geräte.
+      expect(names()).toContain('Erneut versuchen')
+      // Ein anderes Fenster beginnt wieder, und das Einschalten holt den Entzug nach.
+      computer.unsaved = undefined
       computer.state = sharing(phone)
       window.dispatchEvent(new Event('focus'))
       await flushPromises()
@@ -169,13 +190,14 @@ describe('Entzug, der sich nicht speichern lässt', () => {
       computer.answers = [{ reason: 'off' }]
       await press('Remote Control beenden')
       expect(alerts()).toEqual([hint])
-      // Ohne Freigabe nimmt der Rechner für ein einzelnes Gerät nichts an.
-      expect(names()).not.toContain('Erneut versuchen')
+      // Der Rechner speichert den Entzug auch ohne Freigabe.
+      expect(names()).toContain('Erneut versuchen')
       computer.answers = [sharing(other)]
       await press('Remote Control aktivieren')
       expect(alerts()).toEqual([hint])
       expect(names()).toContain('Erneut versuchen')
       // Eine andere Änderung am Bestand speichert den Entzug mit.
+      computer.unsaved = undefined
       computer.answers = [sharing({ ...other, start: true })]
       await wrapper.findAll('.device input')[1]!.trigger('change')
       await flushPromises()
@@ -185,7 +207,40 @@ describe('Entzug, der sich nicht speichern lässt', () => {
     }
   })
 
-  it('stellt „Erneut versuchen“ mit „Remote Control beenden“ in eine Zeile mit Abstand', async () => {
+  it('zeigt ihn auch nach „Remote Control aktivieren“ und in einem Dialog, der erst danach entsteht', async () => {
+    const machine = newComputer()
+    const { computer } = machine
+    const hint = 'Getrennt, aber nicht gespeichert: Der Entzug gilt nur bis zum Neustart von Minimap.'
+    const first = await dialog(machine)
+    const alertsOf = ({ wrapper }: typeof first) => wrapper.findAll('[role="alert"]').map((alert) => alert.text())
+    const opened = [first]
+    try {
+      computer.answers = [{ reason: 'removal-unsaved' }, sharing()]
+      computer.state = { reason: 'off' }
+      await first.press('Alle Geräte entfernen und beenden')
+      // Ein zweites Fenster, während die Freigabe aus ist.
+      const second = await dialog(machine)
+      opened.push(second)
+      expect(alertsOf(second)).toEqual([hint])
+      expect(second.names()).toContain('Erneut versuchen')
+      computer.state = sharing()
+      await first.press('Remote Control aktivieren')
+      expect(alertsOf(first)).toEqual([hint])
+      const third = await dialog(machine)
+      opened.push(third)
+      expect(alertsOf(third)).toEqual([hint])
+      // Eine neue Kopplung speichert ihn mit; kein Dialog behauptet ihn weiter.
+      computer.unsaved = undefined
+      computer.state = sharing(phone)
+      window.dispatchEvent(new Event('focus'))
+      await flushPromises()
+      expect(opened.map(alertsOf)).toEqual([[], [], []])
+    } finally {
+      for (const { wrapper } of opened) wrapper.unmount()
+    }
+  })
+
+  it('stellt „Erneut versuchen“ mit „Remote Control beenden“ in eine Zeile', async () => {
     const { wrapper, computer, press } = await dialog()
     try {
       computer.answers = [{ reason: 'removal-unsaved' }]

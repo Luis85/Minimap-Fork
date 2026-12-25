@@ -1,0 +1,2 @@
+/** Das Skript der Seite samt `<script>`: speichert Antworten, Tempo und Nachrichten oder gibt sie zum Kopieren aus. */
+export const SCRIPT: string

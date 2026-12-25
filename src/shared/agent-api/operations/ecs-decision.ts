@@ -19,6 +19,7 @@ export const ecsExplainOperation = defineOperation({
   input: markingExplain.input,
   output: markingExplain.output,
   reasons: {},
+  example: { top: 95, second: null, keyed: false },
   description:
     'Explains the marking decision on the scores you pass: the matching row and the ordered checks, with the ' +
     'standard table or a draft in source. Isolated: reads no project and changes nothing. Works without a window.'
@@ -33,6 +34,7 @@ export const ecsReplayOperation = defineOperation({
   input: markingReplay.input,
   output: markingReplay.output,
   reasons: ECS_REPLAY_REASONS,
+  example: { record: '<trace>' },
   description:
     'Verifies a recorded marking decision (record, the trace exported by the studio as JSON text) using only its ' +
     'saved inputs. The reason is record-mismatch if the decision differs today. Isolated: reads no project and ' +
