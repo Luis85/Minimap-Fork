@@ -747,3 +747,174 @@ Der letzte Commit 263e379c2 verschiebt drei Testdateien in einen Ordner, aus dem
 - npm run check:push -- --voll und npm run wertstrom:spur
 - Ob die Sitzungslinks in alten Commits ohne das Konto des Nutzers aufgehen
 - Fälle mit ::1 und alles, was Git ab 2.45 braucht: Diese VM hat kein IPv6 und Git 2.43
+
+# Letzte Nachprüfung: `4576046ce26124dd54c3928e0c73a1d461f89d09`
+
+Unterschied zu `d8695a76f`: Dokumente und QUALITAET-4. Drei neue, nur lesende Prüfer.
+
+## Produkt: Kit frei, Stand frei
+
+Produktsicht auf 4576046ce: Die früher aufhaltende Lücke ist geschlossen. Alle acht Tickets zu Fehlern aus main liegen im Stand, stehen mit P0 oder P1 im Baubericht und sind mit E279 richtig eingeordnet. Der Umbau am Projekt-Kit ändert nichts: 14 Aufrufe, je als Text und mit --json, geben mit alter und neuer Datei dasselbe aus, und 67 Tests sind grün. Es bleiben nur P2 in Dokumenten; vor dem Übertrag sollte die Beschreibung von #369 neue Zahlen und die fehlenden Brüche bekommen.
+
+| Punkt | Erfüllt | Beleg |
+| --- | --- | --- |
+| Stand richtig ausgecheckt | ja | git rev-parse HEAD = 4576046ce26124dd54c3928e0c73a1d461f89d09, Arbeitsbaum sauber. Der Baum ist gleich dem von 2e7face128, der letzte Merge ändert also nichts. |
+| a) Acht Tickets zu Fehlern aus main liegen im Stand und sind verständlich | ja | Ganz gelesen: native-pull-requests/27, 28, 29, azure-devops/20, design-studio/41, agent-inbox/66, agent-driven-interactions/82; reliability/17 in Auszügen. Die sieben ganz gelesenen nennen Wirkung, Ursache, Schritte, Soll und Kriterien. native-pull-requests/27 selbst nachgestellt: Nach --set fehlen local_merged_at und das eigene Feld. |
+| a) Baubericht nennt sie mit P0 oder P1 und ordnet „kein P0 oder P1 offen“ ein | ja | baubericht.md, Punkt „Offene Fehler, die schon in main stecken (E279)“: drei P0, fünf P1. Er sagt, dass die Tabelle nur Fehler meint, die der Umbau verursacht oder verschlimmert. |
+| a) E279 steht im Plan | ja | zielarchitektur.md, Zeile E279, Quelle Nutzer; gleichlautend im Bauauftrag unter „Wächter der Zielarchitektur“ und Schritt 5. |
+| b) Nachträge zu #284 und #336 | ja | c-releases.md, c-azure-devops.md und Nachträge in a-board-workflows.md, a-git.md, e-host-dienste.md, g-projekt-kit.md; Bautickets releases/14 und 15, azure-devops/17 bis 19, geteilte-domaene/18. Der Baubericht nennt beide. |
+| c) E278 bis E290: Quelle genannt, ohne Widerspruch | ja | Alle 13 Zeilen nennen den Nutzer, den Namen der Frage und meist den Weg. Gegen E84, E86, E124, E256, E261 bis E274 gelesen, kein Widerspruch. Auslegungen sind als solche benannt (E288 Folgerung, Wiedereinplanen, SSH-Sitzung). E1 bis E290 sind lückenlos und einmalig. |
+| c) Nichts Geplantes als gebaut ausgegeben | ja | Plan, ADR 0059 und Architektur beschreiben Geplantes mit seinem Ticket. Eine Ausnahme in einem Ticketkommentar (workflow-board/72), siehe Befund P2. |
+| d) Haken und Status ehrlich | ja | Im Unterschied kein neuer Haken und keine geänderte Statuszeile. Plan und Dateien stimmen im Status bei allen 285 Zeilen überein (261, 23, 1). Verschobene Kriterien aus geteilte-domaene/12 und 17 stehen in 18. Das neue letzte Kriterium in 17 nachgestellt: prs, stand, blocker und pr nennen eine Akte der Fassung 4 als unlesbar, Exit 1. |
+| Zahlen in Plan und Bauauftrag | ja | Mit Skript gezählt: 285 Tickets, 24 Bereiche, 258 Aufgaben und 3 Fehler baubar. Die Meilensteine 17+40+53+111+40 ergeben 261, Phase 1 57 und Phase 2 204. |
+| e) Nichts Privates in den neuen Zeilen | ja | Suche über alle neuen Zeilen nach Sitzungslinks, Pfaden mit Namen, Beträgen, Mailadressen und Namen: kein Treffer. Die Rechnerpfade in den Prüfberichten sind gekürzt. |
+| f) Beschreibung von #369 stimmt mit dem Stand | nein | Veraltet sind 271, 20, 248 und E288; ein Ticket in Triage und mehrere Brüche fehlen. „Mit M1 da“, „Von Hand prüfen“ und die Fehlerliste unter „Offen“ stimmen, soweit am Stand prüfbar. Hält nicht auf, siehe Befunde. |
+| Umbau am Projekt-Kit ohne Verhaltensänderung | ja | kit.mjs.txt aus 82b638b07 und 4576046ce gegen eine Kopie dieses Projekts: 14 Aufrufe mal zwei Formen, diff leer, gleiche Exit-Codes. project-kit, project-kit-ausgabe und wertstrom-command: 67 Tests grün. |
+
+#### REL-113 · P2 · hält nicht auf · auf main: nein: Beschreibung #369: Zahlen der Tickets und Entscheidungen sind veraltet
+
+- **Stelle:** release-doku/.scratch/architecture/reviews/pr-369-beschreibung.md, Abschnitte „Tickets“ und „Für Reviewer“
+- **Grund:** Die Beschreibung sagt 271 Tickets in 20 Bereichen, 248 baubar und E1 bis E288. Im Stand sind es 285 Tickets in 24 Bereichen: 261 ready-for-agent, 23 resolved, eins needs-triage (agenten-zugriff/64), dazu E1 bis E290. Die Angaben 17 gebaute Tickets, A1 bis A28, zwölf Schritte und die ADRs 0054 bis 0056 und 0059 stimmen.
+- **Vorschlag:** Beide Stellen auf 285, 24, 261, 23, 1 und E290 ändern. In der Zeile „8 und 9“ Releases (#284) und Azure DevOps (#336) nennen.
+
+#### REL-114 · P2 · hält nicht auf · auf main: nein: Beschreibung #369: Brechende Änderungen sind unvollständig genannt
+
+- **Stelle:** pr-369-beschreibung.md, „Für Reviewer“, Zeile „Brechende Änderungen und neue Dateien“
+- **Grund:** Genannt sind nur der mitgelieferte Agent und ::1. docs/breaking-changes.md führt gegenüber main auch: minimap ecs braucht jetzt die laufende App und ein Token und hat neue Exit-Codes, edit speichert jetzt; ecs_edit am Server studio heißt ecs_draft; autopilots.list verlangt „Sehen“; Prüfnotizen gehen nur noch in eine erkannte, leere Eingabe (Gemini fällt weg); der Grund unsupported-session. „Über Kommandozeile und MCP erreichbar“ verschweigt, dass ecs bisher ohne App lief.
+- **Vorschlag:** Die fünf Punkte in der Zeile ergänzen und unter „Mit M1 da“ beim Studio „bei laufender App“ dazuschreiben.
+
+#### REL-115 · P2 · hält nicht auf · auf main: nein: Gebaute Tickets von M1 stehen weiter als baubar da, und die Akte sagt „Gebaut ist noch keins“
+
+- **Stelle:** .minimap/pull-requests/pr-feature-zielarchitektur-umbau-36991ce.md, Abschnitt „Tickets“; die 17 Tickets von M1, etwa geteilte-domaene/10
+- **Grund:** Alle 17 Tickets tragen ready-for-agent ohne einen Haken. Das ist vorsichtig und verspricht nichts zu viel, denn die Haken folgen laut Bauauftrag erst nach dem grünen Lauf. Im Hauptprojekt sehen sie aber wie unbegonnene Arbeit aus, und die in diesem Unterschied geänderte Zeile der Akte widerspricht Baubericht und Beschreibung.
+- **Vorschlag:** Akte beim Übertrag auf „17 gebaut (M1)“ ändern. Unter „Offen“ der Beschreibung sagen, dass Haken und Prüfspalte der 17 Tickets noch folgen und niemand sie neu bauen soll.
+
+#### REL-116 · P2 · hält nicht auf · auf main: nein: workflow-board/72 nennt workflow-board/67 gebaut, im Stand ist es das nicht
+
+- **Stelle:** .scratch/workflow-board/issues/72-board-schreiben-tickets-aendern.md, Kommentar „Einordnung von #284“
+- **Grund:** Dort steht „67 ist gebaut und nimmt nur ein vorhandenes Feature“. Die Operationen board.* gibt es in diesem Commit nicht; 67 selbst spricht vom Branch des Tickets, und der Baubericht zählt es nicht zu M1. Das Ticket steht richtig auf ready-for-agent ohne Haken, darum ist der Schaden gering.
+- **Vorschlag:** „67 ist auf seinem eigenen Branch gebaut, noch nicht hier“ schreiben.
+
+#### REL-117 · P0 · hält nicht auf · auf main: ja, gleich: Akten-Skript und App verlieren Daten (native-pull-requests/27, 28, 29)
+
+- **Stelle:** scripts/lib/pr-record.mjs (updateMeta, newerVersion); parseRecord und persist für Akten
+- **Grund:** 27 hier selbst nachgestellt: --set löscht local_merged_at und unbekannte Felder. 28 und 29 am Ticket und in der früheren Prüfung belegt. Tickets und offene Nennung sind vorhanden, damit greift E279.
+- **Vorschlag:** Wie im Ticket beheben, vor M2 einplanen.
+
+#### REL-118 · P1 · hält nicht auf · auf main: ja, gleich: Präparierte Dateien halten Minimap an, Quiz verliert Antworten (azure-devops/20, reliability/17, design-studio/41, agent-inbox/66, agent-driven-interactions/82)
+
+- **Stelle:** src/main/azure-devops/backlog-file.ts, src/main/studio/note-file.ts, src/main/agent-inbox/thread-writer.ts, src/shared/interactions/quiz-run.ts und quiz-attempt.ts
+- **Grund:** In den Tickets mit Messwerten beschrieben und auf b26e44f0d nachgestellt; hier nur das Lesen tief verschachtelter Schlüssel kurz nachgemessen (100 Ebenen 0,36 s). Tickets und offene Nennung sind vorhanden, damit greift E279.
+- **Vorschlag:** Wie in den Tickets beheben.
+
+#### REL-119 · P2 · hält nicht auf · auf main: nein: Projekt-Kit sagt bei Akten aus Azure DevOps zugleich „Keine Akten“ (KIT-29)
+
+- **Stelle:** node .minimap/kit.mjs prs; docs/projekt-kit.md
+- **Grund:** Mit fixtures/pull-requests/fassung-4-azure.md nachgestellt: „Keine Akten unter .minimap/pull-requests“, darunter dieselbe Datei als „unbekannte Fassung“. Nichts geht still verloren, Exit 1. Die Anleitung nennt die Grenze nicht. Mit geteilte-domaene/18 gibt es jetzt das Ticket.
+- **Vorschlag:** In docs/projekt-kit.md einen Satz zu Azure DevOps ergänzen; in der Beschreibung auf geteilte-domaene/18 (M4) verweisen.
+
+**Nicht geprüft:**
+
+- macOS und Windows, die laufende App, E2E, voller Testlauf, Typprüfung und quality:static auf diesem Commit
+- CI-Lauf auf 4576046ce und die Aussagen der Beschreibung zu GitHub (Label, #344, Erklärseite)
+- Die acht Fehler aus main außer native-pull-requests/27 nicht selbst nachgestellt, auch nicht auf main; dort gelten die Angaben der Tickets und der früheren Prüfung
+- Erreichbarkeit des zweiten Meilensteins und die Blocker auf Zirkel; die Zahl „109 Tickets warten auf keinen Pull Request“ nicht nachgezählt
+- reliability/17 und die Änderungen in dateien, whiteboards, app-whiteboards und einigen sessions-Tickets nur in Auszügen gelesen; Status und Haken dort vollständig verglichen
+- Private Angaben in alten Commits der Historie; geprüft sind nur die neuen Zeilen des Unterschieds
+
+## UX: Kit frei, Stand frei
+
+Der Umbau ändert an den Befehlen nichts Sichtbares: 3.494 Aufrufpaare des Kits und 77 Aufrufpaare von wertstrom:spur sind in Ausgabe, Fehlerausgabe und Exitcode Byte für Byte gleich. Nur `version` nennt eine neue Prüfsumme, und die stimmt mit der Datei überein. Außer Dokumenten ändert der Unterschied genau drei Dateien; die Vorlage ist aus dem Quelltext Byte für Byte nachbaubar. Es bleiben zwei P2 zu Texten, keiner hält auf.
+
+| Punkt | Erfüllt | Beleg |
+| --- | --- | --- |
+| Stand und Umfang: außer Dokumenten nur drei Dateien geändert | ja | HEAD ist 4576046ce, Arbeitsbaum sauber. git diff d8695a76f 4576046ce: 85 Dateien, davon 82 Markdown; dazu run.ts, wertstrom-command.ts und kit.mjs.txt. package.json, src/, Kataloge, Tests und Fixtures sind unverändert. Der letzte Merge hat denselben Baum (052d8d134) wie sein erster Elternteil. |
+| Kit vor und nach dem Umbau gleich | ja | Ausgeführt unter Linux mit Node 24: 3.494 Aufrufpaare, 0 ungleich. Sieben Projekte: Beispiel, leer, kaputte Dateien, Konfliktmarker, Steuerzeichen und Bidi in Titeln, einzelne kaputte Datei, Kopie dieses Repositorys. Alle 13 Befehle je ohne und mit --json, mit --help, -h, unbekannter Option, falscher Zahl der Angaben und fehlendem Optionswert. Exit 0, 1 und 2 kommen vor, jede Ausgabe mit --json ist gültiges JSON. |
+| 40 und 80 Spalten | ja | Ausgeführt im Pseudoterminal mit gesetzter Breite für das Beispielprojekt und das Projekt mit kaputten Dateien: gleiche Bytes und Exitcodes in beiden Fassungen. |
+| Unterschiede nur bei Fassung und Prüfsumme | ja | Nur `version` (Text und JSON) weicht ab, und nur in der Prüfsumme. Die Fassung bleibt 1. Die neue Summe bbc9cb32… habe ich ab Zeile 2 nachgerechnet, sie stimmt; `version` meldet „Inhalt: unverändert“. |
+| Erzeugte Vorlage passt zum Quelltext | ja | bundleProjectKit() in einer Kopie des Standes neu ausgeführt: Byte für Byte gleich packages/project-kit/kit.mjs.txt. |
+| wertstrom:spur in beiden Ständen gleich | ja | scripts/dev/wertstrom.mjs in Kopien beider Stände ausgeführt: 77 Aufrufpaare, 0 ungleich. Ohne Schalter, mit --json, --streng, --belegt und Kombinationen, falsche Aufrufe (kein Plan, fehlender Plan, Ordner, --help), dazu kaputte Dateien, Konfliktmarker und zwei echte Pläne. |
+| Tests der Befehle | ja | Einzeln gefahren in einer Kopie des Standes: wertstrom-command 10, project-kit-ausgabe 33, project-kit 24 Fälle, alle grün. |
+| Früher aufhaltende Dokumentlücke geschlossen (E279) | ja | KIT-27, KIT-15, KIT-23 und KIT-24 haben Tickets: native-pull-requests/29, reliability/17, design-studio/41, agent-inbox/66. baubericht.md nennt alle drei P0 und fünf P1 aus main offen und erklärt, was „kein P0 oder P1 offen“ meint. Die Grenze zu Azure DevOps hat das Ticket geteilte-domaene/18. |
+
+#### REL-120 · P2 · hält nicht auf · auf main: entfällt: Die Akte gibt es auf origin/main nicht. Der Satz stand schon auf d8695a76f; der Unterschied ändert in derselben Zeile nur die Zahlen.: Akte von #369 sagt „Gebaut ist noch keins“, obwohl M1 gebaut ist
+
+- **Stelle:** .minimap/pull-requests/pr-feature-zielarchitektur-umbau-36991ce.md, Zeile 77
+- **Grund:** Wer die Akte liest, hält den Pull Request für einen reinen Plan. Der Baubericht nennt dagegen gebaute Pakete für M1. Das verspricht zu wenig, nicht zu viel, und ändert kein Verhalten.
+- **Vorschlag:** Den Satz beim Aktualisieren der Beschreibung ersetzen, etwa „Gebaut ist Meilenstein M1; welche Tickets, steht im Baubericht“, und die Stufe prüfen (heute `refinement`).
+
+#### REL-121 · P2 · hält nicht auf · auf main: nein: Das Kit gibt es auf main nicht.: docs/projekt-kit.md nennt nicht, dass das Kit Pull Requests aus Azure DevOps nicht liest
+
+- **Stelle:** docs/projekt-kit.md (kein Treffer für „Azure“)
+- **Grund:** Rest von KIT-29. Laut Code und Ticket geteilte-domaene/18 lehnt das Kit eine Akte der Fassung 4 mit „hat eine unbekannte Fassung“ und Exit 1 ab. Es antwortet also nicht falsch, der Nutzer erfährt den Grund aber nur im Ticket. Selbst ausgelöst habe ich den Fall nicht.
+- **Vorschlag:** Einen Satz ergänzen: Mit Azure DevOps gekoppelte Pull Requests nennt das Kit unter „Nicht lesbar“, bis geteilte-domaene/18 gebaut ist.
+
+**Nicht geprüft:**
+
+- Windows und macOS; alles lief unter Linux als root
+- Kit unter Node 20 und 22; der Vergleich lief nur mit Node 24
+- Eine Datei ohne Leserecht: als root nicht auslösbar
+- Eine Akte der Fassung 4 (Azure DevOps) im Vergleich beider Kits
+- Aufruf über npm selbst: Gestartet wurde das Skript, das package.json nennt, nicht `npm run`
+- Fachlicher Inhalt der 82 geänderten Dokumente; gelesen habe ich vor allem Baubericht, Akte, ticketbezogene Stellen und die Änderungen unter docs/
+- Volle Testsuite, ESLint, quality:change und der CI-Lauf auf diesem Commit
+- Der übrige Schnitt: Dafür gilt das Urteil auf d8695a76f; „stand: frei“ bezieht sich auf mein Gebiet
+
+## Architektur: Kit frei, Stand frei
+
+Architektur: frei für Kit und Stand auf 4576046ce. Der Umbau von run.ts und wertstrom-command.ts ist gleichwertig: Zeile für Zeile gelesen, altes und neues Kit und der Befehl wertstrom:spur mit denselben Aufrufen verglichen, kein Unterschied im Verhalten. Die Dokumente, die den Schnitt aufhielten (acht Tickets, Einordnung von #284 und #336, E278 bis E290, offene Nennung der Fehler aus main), sind da, und die Zahlen 144 und 83 stimmen. Es bleiben vier P2 ohne Schaden für den Nutzer; der wichtigste: Die PR-Akte von #369 sagt noch „Noch kein Code“.
+
+| Punkt | Erfüllt | Beleg |
+| --- | --- | --- |
+| Stand richtig ausgecheckt | ja | git rev-parse HEAD = 4576046ce26124dd54c3928e0c73a1d461f89d09, origin/main = b26e44f0d, Arbeitsbaum vor und nach der Prüfung sauber. |
+| a) Umbau von run.ts gleichwertig | ja | Diff 82b638b07..4576046ce Zeile für Zeile gelesen: Reihenfolge, Exit-Codes 0, 1 und 2, `kit` voran in JSON, err und out unverändert. Altes und neues Kit mit 31 Aufrufen auf einer Kopie des Projekts samt kaputter Akte verglichen: Nur `version` nennt eine andere Prüfsumme, und `stand` nannte den verschiedenen Ordnernamen. Im selben Ordner sind stand, blocker und spur mit --streng und --belegt bytegleich. |
+| a) Umbau von wertstrom-command.ts gleichwertig | ja | missesDemand trägt dieselbe Bedingung wie vorher, problems.length bleibt davor. Beide Fassungen gebündelt und mit 40 Aufrufen verglichen (fünf Pläne, alle Kombinationen von --json, --streng, --belegt): kein Unterschied, Exit 0, 1 und 2 kamen vor. Unlesbare Tickets deckte dieser Vergleich nicht ab; dort nur gelesen und wertstrom-command.test.ts grün. |
+| a) Schichten und Regeln eingehalten, Kit passt zur Quelle | ja | Neu sind nur Typimporte aus schon genutzten Modulen. tsc -p tsconfig.scripts.json, ESLint und oxlint auf beiden Dateien ohne Fehler; grenzen.test.ts grün. project-kit.test.ts grün (24 Fälle), auch die Ausgabe- und Abfragetests. SHA-256 ab Zeile 2 nachgerechnet: bbc9cb32…, gleich dem Kopf. |
+| b) Zahl 144 (Freigaben auf core) | ja | ALLOWED aus tests/lint/core-glieder-erlaubt.ts geladen und summiert: 144, darin azure-devops 9 und pull-requests 15. core-glieder.test.ts grün. |
+| b) Zahl 83 (Domäne importiert den Vertrag) | ja | Der Befehl aus docs/architecture.md liefert 83 Dateien, 46 davon außerhalb der vier Ordner für Erweiterungen, wie dort genannt. |
+| b) Architektur, ADR und Plan nennen, was gebaut ist | ja | docs/architecture.md nennt das Projekt-Kit „im Bau“ und die aktuellen Zahlen. ADR 0059 folgt bei `minimap token grant` jetzt E270. Der Plan zählt 285 Zeilen (261 baubar, 23 erledigt, 1 Triage, 24 Bereiche), nachgezählt; je Zeile stimmt der Status mit der Ticketdatei überein. Der Baubericht nennt die 17 gebauten Tickets, #284, #336 und die acht Fehler aus main mit Stufe. Ausnahme ist die PR-Akte, siehe Befund. |
+| c) Merge 8627f3f87 verliert nichts | ja | remerge-diff: Konflikt nur in docs/architecture.md, zwei Stellen. In der Tabelle gilt die Fassung von main (120 Freigaben, minimap-Server erreicht), im Verlauf bleiben beide Seiten. Im Stand steht je Zeile eine neuere Fassung, die Verlaufszeilen sind alle da. Beide Eltern sind Vorfahren von 2e7face12, der Baum von 4576046ce ist bis auf nichts gleich 2e7face12. |
+| d) Neue Tickets ohne doppelte Nummern, auch gegen origin/main | ja | Nummern je Bereich in HEAD, origin/main und der Vereinigung verglichen: Keines der 17 neuen Tickets trifft eine vergebene Nummer. Alte Doppelungen: siehe Befund zu agent-inbox/60 bis 62. Blocker aller 307 Tickets zum Plan geprüft: kein fehlendes Ziel, kein Zirkel. |
+| d) E-Nummern nicht doppelt | ja | 290 Zeilen E1 bis E290, keine doppelt. |
+| e) Kein Regeltest, keine Ausnahmeliste, kein .fallowrc geändert | ja | git diff d8695a76f..HEAD berührt weder tests noch src, .fallowrc*, scripts/quality oder tests/lint. |
+| e) Tests zu den Dokumenten grün | ja | Zwei Läufe mit --maxWorkers=1: 14 Dateien mit 221 Fällen (unter anderem project-kit*, wertstrom*, pr-akten, pr-record*, ueberblick*, nachtlauf-tickets, doc-readers) und 7 Dateien mit 125 Fällen aus tests/lint (adr-nummern, doku-suite, entscheidungen, core-glieder, doc-kommentare, plugin-removal-list, grenzen). Alle grün. |
+| f) Keine Datei unter .scratch/*/factory/ | ja | git ls-tree -r HEAD: kein Treffer. |
+| g) merge-tree gegen origin/main ohne Konflikt und ohne Änderung | ja | git merge-tree --write-tree HEAD origin/main ergibt 052d8d134, gleich HEAD^{tree}; Merge-Basis ist b26e44f0d. |
+| Dokumente vollständig und sauber | ja | Keine toten Links in den geänderten Markdown-Dateien, keine Konfliktmarken. Keine Rechnerpfade und keine Sitzungskennungen in den geänderten Dateien; der Commit entfernt alte Pfade unter C:\Users. |
+| REL-88, REL-109 und die fehlenden acht Tickets (kit und stand) erledigt | ja | E279 steht im Plan. native-pull-requests/27 bis 29, azure-devops/20, reliability/17, design-studio/41, agent-inbox/66 und agent-driven-interactions/82 liegen im Stand und stehen mit Stufe im Baubericht. c-releases.md, c-azure-devops.md und e-host-dienste.md ordnen die neuen Einträge und Glieder ein. |
+| Neues Kriterium in geteilte-domaene/17 (Akte der Fassung 4) ist gebaut | ja | Mit fixtures/pull-requests/fassung-4-azure.md ausgeführt: prs, pr, stand und blocker nennen die Datei als „hat eine unbekannte Fassung“, --json führt unsupported-version. Die ausgelagerten Kriterien stehen in geteilte-domaene/18. |
+
+#### REL-122 · P2 · hält nicht auf · auf main: nein; auf dem Branch von #369 steht derselbe Satz, dort stimmt er noch: PR-Akte von #369 sagt noch „Gebaut ist noch keins“ und „Noch kein Code“
+
+- **Stelle:** .minimap/pull-requests/pr-feature-zielarchitektur-umbau-36991ce.md, Abschnitte „Tickets“, „Änderungen“ und „Prüfung“
+- **Grund:** Der Stand enthält die 17 gebauten Tickets von M1. Die Akte wurde in diesem Unterschied angefasst (285 Tickets, E290), der Satz blieb. Sie nennt auch ADR 0059 nicht. Die offenen P0 und P1 aus main stehen nur im Baubericht. Es hält nicht auf: Der Baubericht im selben Commit ist richtig, und Nutzer der App sind nicht betroffen.
+- **Vorschlag:** Nach dem Übertrag mit update-pr die Beschreibung von #369 und die Akte nachziehen: M1 gebaut, ADR 0059, die drei P0 und fünf P1 aus main mit Ticket.
+
+#### REL-123 · P2 · hält nicht auf · auf main: nein: docs/projekt-kit.md nennt die Grenze zu Azure DevOps nicht
+
+- **Stelle:** docs/projekt-kit.md
+- **Grund:** Akten der Fassung 4 meldet das Kit als nicht lesbar. Das steht jetzt in geteilte-domaene/17 und 18, aber nicht in der Anleitung (Rest von KIT-29). Die Ausgabe selbst nennt Datei und Grund, darum kein Schaden.
+- **Vorschlag:** Einen Satz mit Verweis auf geteilte-domaene/18 ergänzen.
+
+#### REL-124 · P2 · hält nicht auf · auf main: nein; main hat je ein Ticket mit diesen Nummern, das zweite kommt vom Plan. Andere Bereiche haben auch auf main doppelte Nummern: Doppelte Ticketnummern agent-inbox/60, 61 und 62
+
+- **Stelle:** .scratch/agent-inbox/issues/60-*, 61-*, 62-*
+- **Grund:** Nicht neu: Die Doppelung liegt schon auf d8695a76f und auf dem Branch von #369. Verweise wie agent-inbox/60 im Plan sind mehrdeutig, Verweise mit Dateinamen stimmen. Betroffen ist nur, wer die Tickets baut.
+- **Vorschlag:** Vor dem Bau dieser Tickets die drei des Plans neu nummerieren und die Verweise nachziehen.
+
+#### REL-125 · P2 · hält nicht auf · auf main: nein, den ADR gibt es dort nicht: Kopf von ADR 0059 nennt E270 nicht
+
+- **Stelle:** docs/adr/0059-kern-ohne-fenster-mit-lokaler-tuer.md, erster Absatz
+- **Grund:** Der Text zu `minimap token grant` folgt jetzt E270. Die Liste der Entscheidungen im Kopf endet bei E262.
+- **Vorschlag:** E270 in der Aufzählung ergänzen.
+
+**Nicht geprüft:**
+
+- CI-Lauf auf 4576046ce, quality:static und quality:change (Komplexität, CRAP, Duplikate) auf diesem Commit; REL-101, REL-105 und REL-108 (quality:static rot durch zwei verschobene Tests) galten für 263e379c2, nicht für d8695a76f
+- Volle Testläufe, vue-tsc, tsconfig.node.json, Build, E2E, die übrigen Regeltests unter tests/lint
+- run.ts unter der Typprüfung von tsconfig.node.json; tsconfig.scripts.json lief grün
+- macOS und Windows, Fälle mit ::1 und Git ab 2.45
+- Ob die acht Fehler auf origin/main gleich auftreten: aus der vorigen Prüfung übernommen, nicht neu nachgestellt
+- Inhalt der neuen Tickets und Einordnungen im Einzelnen; geprüft sind Form, Nummern, Blocker, Verweise und Zahlen
+- Die Angabe „109 Tickets warten auf keinen Pull Request“ und die Zahlen je Meilenstein im Bauauftrag
+- Die Beschreibung von #369 auf GitHub
