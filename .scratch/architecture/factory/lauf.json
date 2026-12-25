@@ -11,9 +11,9 @@
       "id": "art-director",
       "title": "Art-Director",
       "session": "https://claude.ai/code/session_012v81oWZc3816m3tsVVBcQk",
-      "updated": "2026-12-25T13:43:03Z",
+      "updated": "2026-12-25T14:24:46Z",
       "state": "arbeitet",
-      "doing": "leitet, spricht mit dir, baut den Leitstand als Werkzeug mit eigenen Zahlen und PDF"
+      "doing": "leitet, spricht mit dir, ordnet die Whiteboards aus #79 in den Plan ein"
     },
     {
       "id": "umbau",
@@ -25,17 +25,17 @@
       "id": "rahmen",
       "title": "Bau App-Rahmen (#357)",
       "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
-      "updated": "2026-12-25T13:43:03Z",
+      "updated": "2026-12-25T14:24:46Z",
       "state": "arbeitet",
-      "doing": "holt #351 in den App-Rahmen und behebt vier Kleinigkeiten aus der Prüfung"
+      "doing": "hat #351 nachgezogen, das liegt im Review; hilft jetzt beim zweiten Meilenstein des Umbaus"
     },
     {
       "id": "improvement",
       "title": "Improvement",
       "session": "https://claude.ai/code/session_012v81oVssNUTYMA7RQveDfx",
-      "updated": "2026-12-25T13:43:03Z",
+      "updated": "2026-12-25T14:24:46Z",
       "state": "arbeitet",
-      "doing": "behebt die letzten Fehler am Projekt-Kit; Pause und Notstopp des Agenten sind geliefert"
+      "doing": "behebt den Notstopp des Agenten und die Bremse im Projekt-Kit"
     },
     {
       "id": "merge",
@@ -47,17 +47,17 @@
       "id": "review",
       "title": "Review",
       "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
-      "updated": "2026-12-25T13:43:03Z",
+      "updated": "2026-12-25T14:24:46Z",
       "state": "arbeitet",
-      "doing": "prüft die Behebung zum Ausfall des Agenten und den Abgleich mit #351"
+      "doing": "prüft den neuen Leitstand mit dem Skill factory und #79 (Whiteboards)"
     },
     {
       "id": "release",
       "title": "Release Readiness",
       "session": "https://claude.ai/code/session_012v81oZqh1QauC4D2eqDhdo",
-      "updated": "2026-12-25T13:06:55Z",
+      "updated": "2026-12-25T14:24:46Z",
       "state": "arbeitet",
-      "doing": "prüft den App-Rahmen und bereitet den Übertrag vor"
+      "doing": "hat den ersten Meilenstein des App-Rahmens freigegeben; wartet auf den Schnitt des Umbaus"
     }
   ],
   "packages": [
@@ -170,6 +170,12 @@
       "review": {
         "verdict": "frei",
         "commit": "f7e1724df"
+      },
+      "release": {
+        "commit": "68afc9ecd",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
       }
     },
     {
@@ -713,8 +719,8 @@
       ],
       "metrics": {
         "next": "zwei sind im Bau und geben die nächsten vier frei",
-        "ready": 0,
         "yours": 0,
+        "ready": 0,
         "criteria": {
           "done": 0,
           "total": 1444
@@ -974,11 +980,11 @@
     "note": "Verbrauch bisher, fünf Sitzungen, zu Listenpreisen"
   },
   "recent": [
+    "App-Rahmen: erster Meilenstein von Produkt, UX und Architektur freigegeben.",
     "Der Leitstand ist jetzt ein eigenes Werkzeug: Er zählt selbst aus den Tickets und lädt sich als PDF.",
     "Minimap lässt sich unter Linux im Terminal ohne Fenster starten; das erste Ticket des zweiten Meilensteins ist geliefert und kommt in die Prüfung.",
     "Umbau: erster CI-Lauf mit dem neuen Code grün, samt den betroffenen E2E-Tests.",
     "#351 aus dem Hauptprojekt liegt im Umbau, vom Review freigegeben und in der CI grün.",
-    "Eigene Bau-Sitzung für den Umbau und ein Merge-Koordinator: Gespräche mit dir halten den Bau nicht mehr auf.",
-    "App-Rahmen: erster Meilenstein in der CI grün, 34 504 Unit-Tests und alle 254 E2E-Fälle."
+    "Eigene Bau-Sitzung für den Umbau und ein Merge-Koordinator: Gespräche mit dir halten den Bau nicht mehr auf."
   ]
 }
