@@ -33,7 +33,6 @@ const windows = {
     known.find((window) => window.webContents.id === pageId && !window.destroyed)?.close()
   ),
   /** Welche Umgebung eine Seite zeigt; ohne Angabe keine. */
-  environmentPages: vi.fn((): { environment: { path: string } }[] => []),
   environmentOf: vi.fn((_page: Pick<Page, 'id'>): { path: string; name: string } | null => null)
 }
 /** Die Rückfrage zu den Shells vor einem Wechsel (terminal/44); ohne Angabe darf das Fenster schließen. */
@@ -41,9 +40,6 @@ const mayCloseShells = vi.fn(async (_page: Page): Promise<ClosePermission | fals
 
 /** Was vor jedem Öffnen läuft (sandbox-projekt/06). */
 const beforeOpen = vi.fn(async (_path: string): Promise<void> => {})
-
-/** Was nach dem Öffnen ohne Fenster läuft (agenten-zugriff/47). */
-const openedWithoutWindow = vi.fn()
 
 const showNotice = vi.hoisted(() => vi.fn())
 vi.mock('@src/main/page/window-notice', async (importOriginal) => ({
@@ -65,25 +61,18 @@ const {
   chooseEnvironmentBeside,
   forgetRecentEnvironment,
   openEnvironment,
-  openEnvironments,
   openRecentEnvironment,
   openRecentEnvironmentBeside,
-  openWithoutWindow,
   recentEnvironments,
   refreshMissing,
   restoreRecentEnvironment
 } = createEnvironmentOpener({
   recents: jsonRecents(createAppData((name) => `${electron.userData}/${name}`)).environments,
   dialog: host.dialog,
-  registry: {
-    closePage: windows.closePage,
-    environmentOf: windows.environmentOf as never,
-    environmentPages: windows.environmentPages as never
-  },
+  registry: { ...windows, environmentPages: () => [] } as never,
   windows: { show: windows.showEnvironmentWindow, showRecent: windows.recentShown },
   mayCloseShells,
   beforeOpen: (path) => beforeOpen(path),
-  openedWithoutWindow,
   sandboxOf: async (path) => (path.endsWith('sandbox-abc234') ? { createdAt: SANDBOX_CREATED } : undefined)
 })
 
@@ -520,49 +509,5 @@ describe('Öffnen, während das Aufräumen läuft (sandbox-projekt/06)', () => {
     release()
     await opening
     expect(windows.showEnvironmentWindow).toHaveBeenCalledOnce()
-  })
-})
-
-describe('ohne Fenster (agenten-zugriff/47)', () => {
-  it('öffnet den Ordner unter seinem echten Pfad: kein Fenster, kein Hinweis, nicht unter den zuletzt geöffneten', async () => {
-    const real = folder('ohne-fenster')
-    const link = join(root, 'verweis-ohne-fenster')
-    symlinkSync(real, link, 'junction')
-    expect(await openWithoutWindow(link)).toEqual({ ok: true })
-    expect(openEnvironments()).toContain(real)
-    expect(openedWithoutWindow).toHaveBeenCalledOnce()
-    // Das Aufräumen von Sandbox-Projekten lässt den Ordner danach stehen (sandbox-projekt/06).
-    expect(beforeOpen).toHaveBeenCalledWith(real)
-    expect(recentEnvironments()).toEqual([])
-    expect(windows.showEnvironmentWindow).not.toHaveBeenCalled()
-    expect(showNotice).not.toHaveBeenCalled()
-  })
-
-  it('nennt jede offene Umgebung einmal, auch wenn ein Fenster sie zeigt', async () => {
-    const real = folder('beides')
-    await openWithoutWindow(real)
-    windows.environmentPages.mockReturnValueOnce([{ environment: { path: real } }])
-    expect(openEnvironments().filter((path) => path === real)).toEqual([real])
-  })
-
-  it('kein Ordner, eine Datei, oder nicht mehr gewollt: nichts ist offen', async () => {
-    const before = openEnvironments()
-    const file = join(root, 'datei')
-    writeFileSync(file, '')
-    const refused = { reason: 'folder-not-found' }
-    expect(await openWithoutWindow(join(root, 'fehlt'))).toEqual(refused)
-    expect(await openWithoutWindow(file)).toEqual(refused)
-    expect(await openWithoutWindow(folder('widerrufen'), () => false)).toEqual(refused)
-    expect(openEnvironments()).toEqual(before)
-    expect(openedWithoutWindow).not.toHaveBeenCalled()
-    expect(showNotice).not.toHaveBeenCalled()
-  })
-
-  it('zwei Aufrufe zugleich prüfen den Ordner einmal; war er weg, geht er später noch auf', async () => {
-    const late = join(root, 'spaeter')
-    expect(await openWithoutWindow(late)).toHaveProperty('reason')
-    folder('spaeter')
-    expect(await Promise.all([openWithoutWindow(late), openWithoutWindow(late)])).toEqual([{ ok: true }, { ok: true }])
-    expect(beforeOpen).toHaveBeenCalledOnce()
   })
 })

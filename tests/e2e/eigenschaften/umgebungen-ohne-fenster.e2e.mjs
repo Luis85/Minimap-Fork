@@ -33,7 +33,9 @@ for (const display of displays)
     }
 
     test('serve --folder und Client-Tokens öffnen Umgebungen ohne Fenster', async () => {
-      const [first, second, late] = ['projekt', 'zwei', 'später'].map((name) => join(profile.root, name))
+      const first = join(profile.root, 'projekt')
+      const second = join(profile.root, 'zwei')
+      const late = join(profile.root, 'später')
       for (const folder of [first, second, late]) await mkdir(folder)
       // Schon vor dem Start: Der Kern fragt den Status, sobald der Ordner offen ist, danach nur in seinem Takt.
       await profile.setSession('busy')

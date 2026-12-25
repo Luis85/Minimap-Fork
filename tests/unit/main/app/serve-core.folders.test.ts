@@ -48,8 +48,7 @@ async function served({ clients: named = [] as string[], folders = [] as string[
   )
   onTestFinished(() => app.dispose())
   await settle()
-  for (const name of named) {
-    const [{ clientId }] = clients.list().filter((entry) => entry.name === name) as [{ clientId: never }]
+  for (const { clientId } of clients.list()) {
     await door.client.ask(doorTokenRequest({ grant: { client: clientId } }))
   }
   const ask = async (name: string, ...argv: string[]) => {

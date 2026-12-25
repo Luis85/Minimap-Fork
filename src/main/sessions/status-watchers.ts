@@ -2,13 +2,14 @@
 import type { Disposable } from '../ports/disposable'
 
 export function statusWatchers(
-  /** `openEnvironments` zählt auch die ohne Fenster (agenten-zugriff/47). */
-  open: { hasWindows(): boolean; openEnvironments(): readonly unknown[] },
+  hasWindows: () => boolean,
+  /** Auch die ohne Fenster (agenten-zugriff/47). */
+  openEnvironments: () => readonly unknown[],
   begun: () => void
 ) {
   const watchers = new Set<object>()
   return {
-    hasSubscribers: () => watchers.size > 0 || open.hasWindows() || open.openEnvironments().length > 0,
+    hasSubscribers: () => watchers.size > 0 || hasWindows() || openEnvironments().length > 0,
     /** Fragt den Status auch ohne Fenster ab, bis der Aufrufer `dispose` ruft. */
     keepWatching(): Disposable {
       const watcher = {}

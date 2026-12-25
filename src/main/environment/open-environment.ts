@@ -3,9 +3,10 @@
  * Fenster schließen, von dem man kommt. Ein Kern ohne Fenster öffnet sie ohne
  * all das (`openWithoutWindow`, agenten-zugriff/47).
  */
-import { stat } from 'node:fs/promises'
+import { constants } from 'node:fs'
+import { access, realpath, stat } from 'node:fs/promises'
 import type { RecentEnvironment } from '../../shared/environment'
-import type { AbsolutePath, ConnectionId } from '../../shared/brands'
+import { absolutePath, type AbsolutePath, type ConnectionId } from '../../shared/brands'
 import type { Refused } from '../../shared/file-problem'
 import type { SandboxFacts } from '../../shared/sandbox/model'
 import type { RecentEnvironments, StoredEntry } from '../ports/recents'
@@ -19,7 +20,6 @@ import {
   toEnvironment,
   type RecentEntry
 } from './recent-environments'
-import { openableFolder } from './openable-folder'
 import type { WindowConnection } from '../ports/connection'
 import type { ClosePermission, OpenEnvironment, WindowRegistry } from '../ports/window-registry'
 
@@ -46,6 +46,23 @@ async function isFolderNow(path: string): Promise<boolean> {
   } catch {
     return false
   }
+}
+
+/**
+ * Der Ordner einer Umgebung, wie jedes Öffnen ihn nimmt, auch `minimap serve --folder` in der CLI (agenten-zugriff/47):
+ * Verweise aufgelöst, ein Ordner, und lesbar. Wirft, wenn er sich nicht öffnen lässt; `claim` läuft vor der Prüfung.
+ */
+export async function openableFolder(
+  path: string,
+  claim: (resolved: AbsolutePath) => Promise<void> = async () => {}
+): Promise<AbsolutePath> {
+  // Ein Ordner hat so nur einen Pfad, auch wenn ein Verweis auf ihn zeigt.
+  const resolved = absolutePath(await realpath(path))
+  await claim(resolved)
+  if (!(await stat(resolved)).isDirectory()) throw new Error(messages().dialogs.environment.notAFolder(path))
+  // Ohne diese Rechte bliebe der Explorer leer.
+  await access(resolved, constants.R_OK | constants.X_OK)
+  return resolved
 }
 
 /** Was das Öffnen von außen braucht. Kommt aus dem Zusammenbau (`app/compose.ts`). */

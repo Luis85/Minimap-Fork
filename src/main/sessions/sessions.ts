@@ -199,9 +199,7 @@ export function createSessions({
   }
 
   const hasWindows = () => !!headlessRoot || !!registry.startPage() || registry.environmentPages().length > 0
-  const { hasSubscribers, keepWatching } = statusWatchers({ hasWindows, openEnvironments }, () =>
-    watchedActivity().wake()
-  )
+  const { hasSubscribers, keepWatching } = statusWatchers(hasWindows, openEnvironments, () => watchedActivity().wake())
 
   // Ohne offene Umgebung, ohne Startseite, ohne Freigabe und ohne Autopilot ruht die Abfrage.
   function watchedActivity(): ActivityWatch {

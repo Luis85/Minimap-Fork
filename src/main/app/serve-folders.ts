@@ -5,7 +5,7 @@
  */
 import { resolve } from 'node:path'
 import type { AbsolutePath } from '../../shared/brands'
-import { openableFolder } from '../environment/openable-folder'
+import { openableFolder } from '../environment'
 
 const FLAG = '--folder'
 const GIVEN = `${FLAG}=`
