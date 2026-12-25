@@ -58,3 +58,9 @@ Soll das Board einen Beleg mit stehen gebliebenem Platzhalter künftig auch nich
 **Befund:** Ein Tippfehler wie `A1-A900` in einem Ticket ergibt bei drei Anforderungen im Plan 897 Lücken und einen Bericht von 917 Zeilen. 4000 Tickets mit `A1-A1000` und Link auf den Plan enden mit „Invalid string length“ ohne Ausgabe. Dasselbe erreicht ein Plan mit 100 000 Anforderungen und 200 Tickets (`linkRequirements`, `trace`). Alles nachgestellt, kein Rückschritt, das Wachstum ist linear.
 
 **Vorschlag:** Unbekannte Kennungen aus einem Bereich als eine Lücke melden, die den Bereich nennt. Den zweiten Weg deckt das nicht ab.
+
+## Nachprüfung SPUR-N1, 25. Dezember 2026
+
+`3d7e826e3`, geprüft und gegengeprüft. **SPUR-N1 ist weg, darf gemergt werden.** 4000 Tickets mit `A1-A1000` bei drei Anforderungen: vorher „Invalid string length“, jetzt 4003 Lücken und 1,1 MB; die Laufzeit wächst linear. Alle Dateien unter `.scratch` ergeben alt und neu dieselbe Spur (kein Ticket nennt heute einen Bereich, das neue Verhalten belegen Tests und Proben). 83 Tests grün, keine `expect`-Zeile geändert, `kit.mjs.txt` passt zum Quelltext.
+
+**SPUR-N2 (P2), kein Rückschritt.** `src/shared/workflow/plan-gaps.ts` (`requirementGaps`), `plan-trace.ts` (`linkRequirements`). Zwei Wege wachsen weiter mit Anforderungen mal Tickets. Gestrichene Kennungen aus einem Bereich ergeben noch je Kennung eine Lücke: 1000 gestrichene mal 4000 Tickets sind 4 Millionen Lücken, `--json` bricht ab. Und sehr große Pläne mit sehr vielen Tickets brauchen Gigabytes. Vorschlag: für `gestrichen` dieselbe Regel wie für `unbekannt` (eine Lücke je Nennung); für den Rest eine Obergrenze oder ein bewusst angenommener Rest im Ticket.
