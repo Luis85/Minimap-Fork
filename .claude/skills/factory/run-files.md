@@ -69,7 +69,7 @@ A department's file, on the branch `factory/<undertaking>/<department>`:
 
 `state`: `arbeitet`, `wartet`, `angehalten`, `fertig`. `doing` is one sentence the user understands.
 
-`questions`: `{ id, short, text, recommendation, why, blocks, answer }`, only what the user must decide, in the words the user should read. Change the `id` when the question changes. The Art-Director passes the answer on; whoever owns the file writes it into `answer` and pushes. Until then the question stays under „Wartet auf dich“.
+`questions`: `{ id, short, text, recommendation, why, blocks, answer }`, only what the user must decide, in the words the user should read. Change the `id` when the question changes; the same `id` in two files is one question, worded by the Art-Director. The Art-Director passes the answer on; whoever owns the file writes it into `answer` and pushes. Until then the question stays under „Wartet auf dich“.
 
 Each department writes only its part of a package. The parts are joined by `id`:
 

@@ -12,6 +12,8 @@ const HOUR = 3_600_000
 
 const list = (value) => (Array.isArray(value) ? value.filter((one) => one && typeof one === 'object') : [])
 const texts = (value) => (Array.isArray(value) ? value.filter((one) => typeof one === 'string') : [])
+/** Ohne Stufe hat das Review den Befund noch nicht eingetragen; bis dahin kennt ihn nur, wer ihn behebt. */
+const severe = ({ severity }) => severity === 'P0' || severity === 'P1'
 const sameCommit = (a, b) => !!a && !!b && (a.startsWith(b) || b.startsWith(a))
 
 /** Alle Angaben zu einer Kennung aus allen Dateien; jede Datei liefert nur ihren Teil. */
@@ -55,9 +57,9 @@ function warningsOf({ run, departments, findings, packages, now, git }) {
       .filter((d) => !d.problem && d.state !== 'fertig' && now - Date.parse(d.updated) > (run.staleHours ?? 2) * HOUR)
       .map((d) => `${d.title}: seit ${Math.floor((now - Date.parse(d.updated)) / HOUR)} Stunden kein neuer Stand`),
     ...(Date.parse(run.summary?.updated) >= now - (run.staleHours ?? 2) * HOUR ? [] : ['Die Kurzfassung ist älter als erlaubt oder fehlt']),
-    ...open.filter((f) => !known.has(f.owner)).map((f) => `Befund ${f.id} hat keinen zuständigen Fachbereich`),
+    ...open.filter((f) => f.severity && !known.has(f.owner)).map((f) => `Befund ${f.id} hat keinen zuständigen Fachbereich`),
     ...open
-      .filter((f) => f.severity !== 'P2' && !packages.some((p) => p.id === f.package))
+      .filter((f) => severe(f) && !packages.some((p) => p.id === f.package))
       .map((f) => `Schwerer Befund ohne bekanntes Paket: ${f.title ?? f.id} (${f.severity})`),
     ...(waiting > (run.maxUnreviewed ?? 4) ? [`${waiting} gebaute Pakete warten auf Prüfung: erst prüfen und beheben, dann neu beginnen`] : []),
     ...(git.behind ? [`${git.behind} neue Commits in main fehlen im Stand`] : [])
@@ -95,12 +97,14 @@ export function overview(run, departments, { now = Date.now(), git = {} } = {}) 
   const files = departments.filter((d) => !d.problem)
   const findings = merged(files, 'findings')
   const packages = merged([run, ...files], 'packages').map((pack) => {
-    const blocking = findings.filter((f) => f.package === pack.id && f.state !== 'erledigt' && f.severity !== 'P2')
+    const blocking = findings.filter((f) => f.package === pack.id && f.state !== 'erledigt' && severe(f))
     return { ...pack, stage: stageOf(pack, blocking.length > 0), hold: holdOf(pack, blocking) }
   })
+  // Dieselbe Frage aus zwei Dateien steht einmal da, in der Fassung des Art-Directors.
+  const once = new Set()
   const questions = [run, ...files].flatMap((file) =>
     list(file.questions).filter((q) => !q.answer).map((q) => ({ ...q, id: questionId(q), from: file.title ?? 'Art-Director' }))
-  )
+  ).filter(({ id }) => !once.has(id) && once.add(id))
   const counts = Object.fromEntries(STAGES.map((stage) => [stage, packages.filter((p) => p.stage === stage).length]))
   return {
     title: run.title,
