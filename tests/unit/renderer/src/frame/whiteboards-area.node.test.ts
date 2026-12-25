@@ -47,7 +47,7 @@ describe('Whiteboards im Ribbon (whiteboards/02)', () => {
   it('die Übersicht gehört zum Bereich Whiteboards; der gewählte Bereich folgt ihr', () => {
     expect(areaOfPage({ ...grid, kind: 'whiteboards', page: 'whiteboards' })).toBe('whiteboards')
     expect(followedArea('workspace', 'whiteboards')).toBe('whiteboards')
-    expect(followedArea('whiteboards', 'inbox')).toBe('inbox')
+    expect(followedArea('whiteboards', 'workspace')).toBe('workspace')
   })
 
   it('ein Klick im Ribbon zeigt Bereich und Übersicht; der gewählte klappt die Seitenleiste', () => {
