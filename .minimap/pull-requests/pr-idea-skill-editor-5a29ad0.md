@@ -25,19 +25,26 @@ github: null
 
 ## Worum es geht
 
-**Was:** Skill-Editor und Skill-Verwaltung
+**Was:** Skills in Minimap in einer eigenen Editor-Ansicht anlegen und bearbeiten und dabei Dateien, Tools und Workflows referenzieren. Eine Übersicht dient zum Verwalten der eigenen Skills.
 
-**Nutzen:**
+**Nutzen:** Noch offen: für wen und welches Problem heute besteht.
 
-**Outcome:**
+**Outcome:** Noch offen: woran man die Verbesserung erkennt.
 
-**Vorhaben:**
+**Vorhaben:** neben der Roadmap
 
 ## Tickets
 
 ## Von Hand prüfen
 
 ## Offen
+
+1. Wer will gerade was mit einem Skill erreichen, und woran hakt es heute?
+2. Was heißt „verwalten“ in der ersten Version?
+3. Welche Skills gehören dazu: nur die des Projekts oder auch persönliche und mitgelieferte?
+4. Was bewirkt eine Referenz auf Datei, Tool oder Workflow in der `SKILL.md`?
+5. Darf Minimap fremde Skill-Ordner ändern? ADR 0035 erlaubt bisher nur selbst erzeugte Ordner mit Marker.
+6. Wie grenzt sich der Editor von den Workflow-Skills ab, die aus einer veröffentlichten Fassung entstehen?
 
 ## Änderungen
 
