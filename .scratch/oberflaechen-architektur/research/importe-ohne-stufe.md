@@ -1,6 +1,6 @@
 # Importe ohne klare Stufe: Weg und Ticket
 
-Stand 25.12.2026, Ticket 13. Grundlage sind die Gruppen „Keine Stufe“ (25) und „Stufe unklar“ (23) der [Nachzählung](nachzaehlung-rahmen-plan.md), per Skript gegen den Code auf `52da713dd` geprüft: 13 sind weg, 35 stehen noch. E80 bis E84 sind Entscheidungen im [Plan](../specs/app-rahmen-als-huelle.md).
+Stand 25.12.2026, Ticket 13. Grundlage sind die Gruppen „Keine Stufe“ (25) und „Stufe unklar“ (23) der [Nachzählung](nachzaehlung-rahmen-plan.md), per Skript gegen den Code auf `52da713dd` geprüft: 13 sind weg, 35 stehen noch. E80 bis E84 sind Entscheidungen im [Plan](../specs/app-rahmen-als-huelle.md). Die Wege ohne Nummer sind Vorschläge des Entwurfs und gelten mit dem Urteil zu G5. Die Liste deckt diese 48 Zeilen und die unten genannten ab, nicht jede Zeile der Ausgangslisten.
 
 ## Keine Stufe (25)
 
@@ -80,4 +80,4 @@ Ticket 63 verlangt leere Listen. Beim Abgleich fielen Zeilen auf, die kein Ticke
 
 ## Was die Einordnung als neutral nicht prüft
 
-Der Prüflauf (`.fallowrc.frame.jsonc`) hat für die Zone „neutral“ keine Regel: Ein neutrales Modul darf Bereiche importieren, ohne dass es auffällt. Zwei der neuen täten das heute, `shared/agent-provider` (`cli-calls/types`, `provider-quota`) und `shared/git/diff-lines` (Typ `GitPatch` aus `git-bar`). Die Tickets 64 und 65 lösen diese Importe, bevor sie die Module eintragen.
+Der Prüflauf (`.fallowrc.frame.jsonc`) hat für die Zone „neutral“ keine Regel: Ein neutrales Modul darf Bereiche importieren, ohne dass es auffällt. Das Werkzeug dafür ist Ticket 78 (Branch `pr-357/befunde-umweg`, `needs-triage`). Zwei der neuen täten das heute, `shared/agent-provider` (`cli-calls/types`, `provider-quota`) und `shared/git/diff-lines` (Typ `GitPatch` aus `git-bar`). Die Tickets 64 und 65 lösen diese Importe, bevor sie die Module eintragen.

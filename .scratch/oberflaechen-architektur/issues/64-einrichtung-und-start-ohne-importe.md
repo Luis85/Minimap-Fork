@@ -26,8 +26,9 @@ Nach der Nachzählung: `setup` → `sessions/ProviderSegment.vue`, `workflow/Sta
 
 - [x] Der Weg je Import steht fest (Beitrag, gemeinsames Modul oder Umzug) und ist als Entscheidung im Plan nummeriert.
   - Prüfung: review · Verweis auf Ticket 13 · manual
-- [ ] Kein Modul, das dieses Ticket in `neutralShared` einträgt, importiert ein Modul eines Bereichs; `agent-provider` verliert dafür `cli-calls/types` und `provider-quota`.
-  - Prüfung: standard · Importe der eingetragenen Module gegen `classes.json` · test
+  - Beleg: manuell · Entscheidungen 81 und 82 im Plan · ba5baa30f
+- [ ] Kein Modul, das dieses Ticket in `neutralShared` einträgt, holt Werte aus einem Bereich (reine Typimporte ausgenommen); `agent-provider` verliert dafür `cli-calls/types` und `provider-quota`, `text-shape` (genutzt von `sandbox/marker`) wird mit eingetragen.
+  - Prüfung: standard · Importe der eingetragenen Module gegen `classes.json` · manual
 - [ ] `components/setup` und `components/start` importieren keinen Bereich.
   - Prüfung: standard · Erlaubnisliste ohne diese Zeilen · test
 - [ ] Einrichtung und Startseite verhalten sich wie vorher, auch ohne geöffnete Umgebung.

@@ -251,7 +251,7 @@ Stand 25.12.2026, gelesen auf `52da713dd` (Ticket 13). „Leser“ ist, wer den 
 | 24 | `settingsSections` | Rahmen (Liste der Erweiterungen) | Beitrag zur Liste der Erweiterungen, wie heute | – |
 | 25 | `settingsGroup` | Einstellungen | Fähigkeit `settings.groups`, viele | 79 |
 
-`panes` ist kein einzelner Beitrag, sondern zehn feste Namen (`PluginPaneKind`):
+`panes` ist kein einzelner Beitrag, sondern zehn feste Namen (`PluginPaneKind`, `src/renderer/src/frame/plugin-slots.ts:88`):
 
 | Name | Leser | Ziel |
 | --- | --- | --- |
@@ -267,7 +267,7 @@ Stand 25.12.2026, gelesen auf `52da713dd` (Ticket 13). „Leser“ ist, wer den 
 
 Was nur Daten sind (`ribbonAreas`, `menuCommands`, `uiCommands`, `settings`, `events`, `intercepts`, `uses`, `contract` in `src/shared/plugins/define.ts`), bleibt. Neu kommen dort `views` und `replaces` dazu.
 
-Warum Fähigkeiten reichen: Die Regel „viele“ gibt es schon (`capabilities.all`), und Komponenten als Teile auch (`design-studio.tabs`). Kein neuer Mechanismus ist nötig. Nutzer-Erweiterungen verlieren nichts: Sie tragen heute nur zu 7, 8, 12 und 24 bei (`extensions/user-slots.ts`), und keine davon wird Fähigkeit.
+Warum Fähigkeiten reichen: Die Regel „viele“ gibt es schon (`capabilities.all`, `src/renderer/src/stores/capabilities.ts:31`), und Komponenten als Teile auch (`design-studio.tabs`, `src/shared/capabilities/design-studio-tabs.ts:45`). Kein neuer Mechanismus ist nötig. Nutzer-Erweiterungen verlieren nichts: Sie tragen heute nur zu 7, 8, 12 und 24 bei (`src/renderer/src/extensions/user-slots.ts:113` bis `:141`), und keine davon wird Fähigkeit.
 
 ### Ansichts-Vertrag
 
@@ -336,8 +336,8 @@ type ViewFailure = 'load-failed' | 'render-failed' | 'extension-off' | 'safe-sta
 - **Titel und Status kommen aus `describe`, nicht aus einem Ereignis der Komponente.** ADR 0049 zeichnet höchstens zwei Tabs; Workspace-Liste, „Feld verschieben“ und Ansage brauchen Titel und Wort aber auch für die übrigen. Das ändert die erste Skizze (Ereignisse `title` und `attention`).
 - **Die leere rechte Leiste** fragt `candidates('right')` und beschriftet mit `describe`. Damit verliert `RightSidebarEmpty.vue` seine zwei Importe.
 - **Ein Inhalt, mehrere Plätze:** rechte Leiste vor Feld vor eingebettetem Platz; ein verdeckter Tab meldet seinen Platz ab. Einmalig ist die Angabe aus `identity`.
-- **Startanzeige und vorab getippte Tasten** gehören in die Ansicht des Terminals: Sie bleibt über den Platz hinweg montiert, kennt `place.active` und zeichnet `StartOverlay` selbst. `LayoutPane.vue` und `RightSidebarContent.vue` verlieren beides (Tickets 35 und 36).
-- **Fokus:** Die Ansicht nimmt `place.shell`, statt nach `.fullscreen` und `.shell-pane` zu suchen (Ticket 48).
+- **Startanzeige und vorab getippte Tasten** gehören in die Ansicht des Terminals: Sie bleibt über den Platz hinweg montiert, kennt `place.active` und zeichnet `StartOverlay` selbst. Heute steht sie in `src/renderer/src/components/terminal/PaneTerminal.vue:67` und `src/renderer/src/components/frame/RightSidebarContent.vue:164`. `LayoutPane.vue` und `RightSidebarContent.vue` verlieren beides (Tickets 35 und 36).
+- **Fokus:** Die Ansicht nimmt `place.shell`, statt nach `.fullscreen` und `.shell-pane` zu suchen (`src/renderer/src/composables/use-session-terminal-focus.ts:52`, `use-shell-terminal.ts:106`; Ticket 48).
 - **Mitlaufender Teil:** Es bleibt bei `followers`; der Abgleich der Terminals mit den Sessions ist ein Folger der Erweiterung `terminal`.
 - **Ort der Typen:** `src/renderer/src/frame/view-contract.ts` als reines Modul. Komponenten stehen dort als `object`, wie heute in `plugins/define.ts`; `watch` steht nur in Stores. So braucht die ESLint-Regel für reine Module keine Ausnahme.
 - **Gleich geladen** (`eager`) sind nur `terminal.session` und `terminal.shell`: Ihr Code kommt heute mit `EnvironmentView.vue`, nicht mit dem Einstieg, und das bleibt so.
@@ -346,7 +346,7 @@ Deckung: A3 `regions`, `stored`, Typ-ID · A5 `replaceable`, `replaces` · A8 `f
 
 ### Rechte Leiste
 
-Der gewählte Inhalt wird gemerkt. Git-Leiste und Prüf-Chat (`workflow/ReviewChat.vue`) verdrängen ihn heute nur vorübergehend; der Inhalt darunter bleibt montiert. Beide werden Ansichten in `right`, gezeigt mit `showRight(…, { remember: false })`: Der Rahmen blendet den gemerkten Inhalt aus und nach dem Schließen wieder ein. Der Prüf-Chat braucht damit keinen eigenen Weg.
+Der gewählte Inhalt wird gemerkt. Git-Leiste und Prüf-Chat (`workflow/ReviewChat.vue`) verdrängen ihn heute nur vorübergehend; der Inhalt darunter bleibt montiert (`src/renderer/src/components/frame/EnvironmentRightSidebar.vue:14` und `:17`). Beide werden Ansichten in `right`, gezeigt mit `showRight(…, { remember: false })`: Der Rahmen blendet den gemerkten Inhalt aus und nach dem Schließen wieder ein. Der Prüf-Chat braucht damit keinen eigenen Weg.
 
 ### Behälter nur für Kern-Erweiterungen
 
@@ -355,7 +355,21 @@ Der gewählte Inhalt wird gemerkt. Git-Leiste und Prüf-Chat (`workflow/ReviewCh
 | Titelzeile (Entscheidung 40) | Remote Control, Schalter des Whiteboards, Aufmerksamkeit | nur der Schalter, über `windowParts` |
 | Stapel des Fensters (Entscheidung 66) | Freigabe-Anfragen | nein |
 
-**Befund:** Die Beiträge gelten heute erst mit einer Umgebung: `providePluginSlots()` läuft im Setup von `EnvironmentView.vue`. Startseite, Titelzeile der Startseite und Whiteboard haben keine. Betroffen sind `App.vue` → `WhiteboardHost.vue` und `stores/whiteboard`, `TitleBarShell.vue` → `stores/whiteboard` und `App.vue` → `stores/accounts` (Tickets 41, 58 und 59).
+In einer Umgebung stehen beide im Renderer-Teil der Kern-Erweiterung:
+
+```ts
+// src/renderer/src/plugins/define.ts: nur Kern-Erweiterungen, geschlossene Plätze
+interface CoreOnlyParts {
+  titleBar?: { place: 'attention' | 'remote-control'; load: () => Promise<{ default: object }> } // Entscheidung 40
+  windowStack?: { load: () => Promise<{ default: object }> } // Entscheidung 66, heute `agent-access`
+}
+```
+
+Beide und `windowParts` haben keine Form im Manifest. Das folgt aus „nur für Kern-Erweiterungen“ (Entscheidungen 40, 66 und 80) und ist die benannte Ausnahme von A20; ein Manifest, das sie nennt, wird abgelehnt.
+
+**Welche Tabelle gilt:** „Ziel je Art von Beitrag“ ist die Quelle dafür, was aus einer Art wird. Wer in einen Behälter beitragen darf (Kern, Nutzer), sagt die Tabelle in `docs/erweiterungs-api.md`, die erweiterungen/86 anlegt.
+
+**Befund:** Die Beiträge gelten heute erst mit einer Umgebung: `providePluginSlots()` läuft im Setup von `EnvironmentView.vue` (`src/renderer/src/components/frame/EnvironmentView.vue:108`), `App.vue` lädt das Whiteboard selbst (`src/renderer/src/App.vue:59` und `:146`) und lässt die Konten folgen (`:90`). Startseite, Titelzeile der Startseite und Whiteboard haben keine. Betroffen sind `App.vue` → `WhiteboardHost.vue` und `stores/whiteboard`, `TitleBarShell.vue` → `stores/whiteboard` und `App.vue` → `stores/accounts` (Tickets 41, 58 und 59).
 
 ### Teile für das ganze Fenster
 

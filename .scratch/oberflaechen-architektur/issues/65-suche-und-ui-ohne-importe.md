@@ -25,6 +25,9 @@ Nach der Nachzählung: `search` → `explorer/FileGlyph.vue` (3), `terminal/ment
 
 - [x] Für `FileGlyph`, `mention` und die drei Diff-Komponenten steht fest, ob sie gemeinsam werden oder in ihren Bereich ziehen; die Entscheidung ist im Plan nummeriert.
   - Prüfung: review · Verweis auf Ticket 13 · manual
+  - Beleg: manuell · Entscheidungen 83 und 84 im Plan · ba5baa30f
+- [ ] `shared/git/diff-lines` importiert kein Modul eines Bereichs, auch keinen Typ.
+  - Prüfung: standard · Importe der Datei · manual
 - [ ] `components/search` und `components/ui` importieren keinen Bereich.
   - Prüfung: standard · Erlaubnisliste ohne diese Zeilen · test
 - [ ] Dateisuche und Diff-Ansichten sehen aus und verhalten sich wie vorher.

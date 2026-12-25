@@ -6,11 +6,13 @@
 
 **Blocked by:** 13, 23, 35, 36, 39, 43, 58, erweiterungen/86
 
-**Status:** ready-for-agent
+**Status:** needs-info
 
 Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · ohne Stufe · Entscheidungen 36, 60, 80
 
 **Anforderungen:** A1, A2, A21
+
+**Offen:** Die Wege unten sind der Vorschlag aus Ticket 13; nur der des Whiteboards ist entschieden (Entscheidung 80). Es fehlt das Ja von Luis.
 
 **Weg** (Entwurf aus Ticket 13). Dieses Ticket baut die ersten zwei Zeilen und prüft die übrigen:
 
@@ -29,7 +31,7 @@ Nach der Nachzählung: `OperationStack.vue` → `sessions/status` (die Freigabe-
 
 ## Abnahmekriterien
 
-- [x] Je Import steht die Art des Beitrags oder der Umzug fest, nummeriert im Plan.
+- [ ] Je Import steht die Art des Beitrags oder der Umzug fest, nummeriert im Plan.
   - Prüfung: review · Verweis auf Ticket 13 · manual
 - [ ] Keiner der genannten Importe steht mehr auf der Erlaubnisliste.
   - Prüfung: standard · Erlaubnisliste ohne diese Zeilen · test
@@ -42,4 +44,4 @@ Nach der Nachzählung: `OperationStack.vue` → `sessions/status` (die Freigabe-
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
 - 2026-12-25, nachgetragen: `stores/sidebar.ts` → `frame/studio-layout.ts` hatte kein Ticket, Ticket 63 verlangt aber eine leere Liste. Mit dem Import zieht auch die Fachdatei `studio-layout.ts` zum Design-Studio.
-- 2026-12-25, Weg je Import nachgetragen, `needs-info` aufgehoben; blockiert von den Tickets, die sechs der acht Importe lösen (Ticket 13).
+- 2026-12-25, Weg je Import als Vorschlag nachgetragen, `needs-info` bleibt bis zur Antwort von Luis; blockiert von den Tickets, die sechs der acht Importe lösen (Ticket 13).
