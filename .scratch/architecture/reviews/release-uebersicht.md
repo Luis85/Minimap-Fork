@@ -8,15 +8,24 @@ Geprüfter Stand: `683a70344` (25. Dezember 2026).
 
 | Paket | Produkt | UX | Architektur | Review | CI | Commit | Urteil |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `agent`: Der mitgelieferte Agent antwortet im Composer | läuft | läuft | läuft | ein P0, drei P1 offen | kein Lauf | `683a70344` | nicht frei |
-| `kit`: Projekt ohne Minimap abfragen | läuft | läuft | läuft | P1 offen (KIT-1 bis 4, SPUR-1) | kein Lauf | `683a70344` | nicht frei |
-| `tueren`: Sichere Türen | läuft | läuft | läuft | kein P1 offen | kein Lauf | `683a70344` | in Prüfung |
-| `terminal`: Auftrag in jedes Terminal, Kern abgesichert | läuft | läuft | läuft | ein P1 offen (TERMINAL-1) | kein Lauf | `683a70344` | nicht frei |
-| `ecs`: ECS über Katalog, CLI und MCP | läuft | läuft | läuft | zwei P1 offen (ECS-1, ECS-2) | kein Lauf | `683a70344` | nicht frei |
+| [`agent`](release-agent.md): Der mitgelieferte Agent antwortet im Composer | nicht frei | nicht frei | nicht frei | P0 und P1 offen | kein Lauf | `683a70344` | **nicht frei** |
+| [`kit`](release-kit.md): Projekt ohne Minimap abfragen | nicht frei | nicht frei | nicht frei | P1 offen | kein Lauf | `683a70344` | **nicht frei** |
+| [`tueren`](release-tueren.md): Sichere Türen | nicht frei (nur der Lauf mit `::1` fehlt) | frei | frei | kein P1 offen | kein Lauf | `683a70344` | **nicht frei** |
+| [`terminal`](release-terminal.md): Auftrag in jedes Terminal, Kern abgesichert | nicht frei | nicht frei | nicht frei | P1 offen | kein Lauf | `683a70344` | **nicht frei** |
+| [`ecs`](release-ecs.md): ECS über Katalog, CLI und MCP | nicht frei | nicht frei | nicht frei | P1 offen | kein Lauf | `683a70344` | **nicht frei** |
+
+Was bis zur Freigabe fehlt, über alle Pakete:
+
+- **P0:** AGENT-1 (Ausfall nach 150 bis 700 Nachrichten) und REL-3 (mit angemeldetem Claude scheitert jede Nachricht an den Agenten; auf `f7767b3a0` am Code nachgelesen, noch offen).
+- **P1:** AGENT-2, AGENT-3, REL-4; KIT-1, KIT-2 und die Befunde 1 bis 3 der Leser; ECS-1, ECS-2; STATIK-1. AGENT-6 widerspricht E250. TERMINAL-1, KIT-3, KIT-4, SPUR-1, AGENT-4, AGENT-5 und REL-44 sind seither in `pr-369/stand` gemergt; hier nicht nachgeprüft.
+- **Gemeinsamer Stand:** `main` mit #333 und #378 mergen (REL-10, 23 Dateien im Konflikt), die Fassung der Agenten-API auf 1.3 setzen (REL-48, Git meldet dort keinen Konflikt), das Typenpaket neu schreiben (REL-9).
+- **Prüfstand:** `Entwurf grün` für den gemeinsamen Commit, darin die drei Fälle mit `::1` nicht übersprungen (REL-26) und der Lauf `kern` mit seiner Dauer (REL-46).
+
+Danach prüfen frische Prüfer den Unterschied zu `683a70344` und jedes betroffene Paket neu.
 
 ## Rahmen (#357), M1
 
-Folgt nach dem Umbau.
+In Prüfung auf `f7e1724df`: Regeln und Listen (16 bis 20), Module (03, 04, 07), Dialoge (73 bis 75).
 
 ## Übertrag ins Hauptprojekt
 
