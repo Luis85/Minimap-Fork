@@ -238,6 +238,18 @@ Ab dem ersten Schritt gehört der Ordner zum Lauf: Was seine Session dort liegen
 - **Zwei Fastlanes** kommen nacheinander, die ältere zuerst. Die zweite startet erst, wenn die erste abgenommen ist oder auf einen Menschen wartet, und vor der übrigen Arbeit. Lässt sich ihr angehaltener Lauf 30 Minuten lang nicht wecken, geht die übrige Arbeit vor.
 - **Setzt du einen angehaltenen Lauf selbst fort,** arbeitet er bis zum Ende dieses Halts weiter.
 
+**Fastlane und Ticket-Autopilot** (workflows/89): Beide Seiten halten füreinander an. Ein Ticket ist Arbeit an seinem Feature und, wenn es an einen Pull Request gebunden ist, auch an dem.
+
+- **Für eine Fastlane ruhen** die Sessions, die der Ticket-Autopilot für andere Tickets von selbst gestartet hat, in jeder offenen Umgebung, und er startet nichts Neues an anderem. Danach arbeiten sie in derselben Session weiter (`src/main/autopilot/ticket-halt.ts`, über dieselben Aufrufe wie bei den Läufen). Nicht angehalten wird, was wartet, was du übernommen hast und was „Erneut starten“ begann.
+- **Der Halt steht am Lauf** in `autopilot-runs.json` (`halt`: `ending`, `halted`, `waking`, `woken`), immer vor dem Schritt. Das Ticket gilt solange als in Arbeit: nicht hängengeblieben, kein Fehlstart, kein zweiter Start, die Zeitgrenze zählt nicht, der Worktree bleibt.
+- **Tickets eines Features mit Fastlane kommen zuerst.** Was für sie anhält, nimmt ihnen keinen Platz. Solange eines arbeitet, ruht die übrige Arbeit des Rechners.
+- **Es geht weiter**, wenn alle Tickets des Features in der Prüfspalte stehen, die Marke fällt oder keines ohne einen Menschen weiterkommt. Kann noch eines starten, bleibt der Halt bis zu 30 Minuten, sonst zwei Minuten nach dem letzten.
+- **Scheitert das Wecken**, steht das Ticket unter „Hängengeblieben“ mit dem Grund und startet nur mit „Erneut starten“. Ist das Limit des Kontos erreicht oder braucht das Konto dich, bleibt es bis danach angehalten. Ein ungewisses Wecken wiederholt Minimap nie.
+- **Schaltest du den Ticket-Autopiloten aus**, setzt Minimap Angehaltenes trotzdem fort: Ausschalten beendet auch sonst keine Arbeit. Ist die Umgebung zu, ruht es, bis du sie wieder öffnest.
+- **Öffnest du eine angehaltene Session selbst**, gehört sie dir; Minimap hält sie nicht mehr an und weckt sie nicht.
+- **Einen Pull Request mit Fastlane** erkennt der Ticket-Autopilot an seinen Tickets nur, wenn Minimap GitHub für diese Umgebung liest, also ein Autopilot auf Pull Requests hört.
+- **`minimap autopilot`** kennt keine Fastlane: Es hält nichts an und weckt nichts.
+
 **Ein Repository in zwei Umgebungen:** Beide sehen den Anspruch des Rechners als eigenen. Darum bearbeitet einen Pull Request nur die Umgebung, in der zuerst ein Lauf begann. In der anderen wartet er, und was derselbe Autopilot dort schon übernommen hat, verfällt. Schließt die erste, ist die andere frei.
 
 **Wann ein Ereignis startet** (`triggers/admission.ts`):

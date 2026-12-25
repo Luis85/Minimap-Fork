@@ -339,7 +339,7 @@ _Avoid_: Trigger-Spalte, Eingangsspalte
 _English_: Trigger column
 
 **Hängengeblieben**:
-Ein Ticket mit Worktree des *Autopilots*, an dem keine Session lebt und das weder in der Auslöserspalte noch in einer Prüfspalte steht, etwa nach einem Absturz oder einem gescheiterten Start. Ebenso ein Ticket, dessen letzten Lauf der Wächter an der Zeitgrenze beendet hat (*an Grenze gestoppt*). Der Wächter startet es nie von selbst neu; der Dialog „Autopilot“ bietet „Erneut starten“.
+Ein Ticket mit Worktree des *Autopilots*, an dem keine Session lebt und das weder in der Auslöserspalte noch in einer Prüfspalte steht, etwa nach einem Absturz oder einem gescheiterten Start. Ebenso ein Ticket, dessen letzten Lauf der Wächter an der Zeitgrenze beendet hat (*an Grenze gestoppt*). Der Wächter startet es nie von selbst neu; der Dialog „Autopilot“ bietet „Erneut starten“. Ruht die Session nur für eine *Fastlane*, ist das Ticket nicht hängengeblieben: Es geht danach von selbst weiter.
 _Avoid_: verwaist, kaputt
 _English_: Stuck
 
@@ -369,7 +369,7 @@ _Avoid_: Sperre, Reservierung, Zuweisung (die gehört dem Konto)
 _English_: Claim
 
 **Fastlane**:
-Der Vorrang eines Features oder Pull Requests vor den übrigen, von einem Menschen oder auf seinen Wunsch von einem Agenten gesetzt: am Feature `fastlane: true` in der `spec.md`, am Pull Request das Label `fastlane` auf GitHub. Kein Rang: Etwas trägt sie oder nicht. Epics tragen sie nicht. Arbeitet ein *Autopilot* daran, ruhen die Läufe der übrigen auf diesem Rechner, bis sie abgenommen ist oder auf einen Menschen wartet; Sessions des Nutzers ruhen nie.
+Der Vorrang eines Features oder Pull Requests vor den übrigen, von einem Menschen oder auf seinen Wunsch von einem Agenten gesetzt: am Feature `fastlane: true` in der `spec.md`, am Pull Request das Label `fastlane` auf GitHub. Kein Rang: Etwas trägt sie oder nicht. Epics tragen sie nicht. Arbeitet ein *Autopilot* daran, ruhen die Läufe der übrigen auf diesem Rechner, auch die des *Ticket-Autopiloten*, bis sie abgenommen ist oder auf einen Menschen wartet; Sessions des Nutzers ruhen nie.
 _Avoid_: Eilig, Express, Priorität (das ist die Reihenfolge im Feature Backlog)
 _English_: Fastlane
 

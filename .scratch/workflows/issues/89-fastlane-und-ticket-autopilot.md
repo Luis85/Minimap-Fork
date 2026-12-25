@@ -22,3 +22,16 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 ## Comments
 
 24.12.2026 · Aus dem Wunsch nach Fastlane, Stapel und mehreren Rechnern.
+
+25.12.2026 · Umgesetzt in `src/main/autopilot/` (`ticket-halt.ts`, `ticket-lanes.ts`, `lane-starts.ts`) und `src/main/workflows/fastlane/tickets.ts`, geprüft nur mit Attrappen; der echte Durchlauf steht aus. Entscheidungen:
+
+- **Jede Seite hält ihre eigenen Sessions an.** Die Fastlane beantwortet nur, was dran ist und was ruht (`src/main/ports/ticket-lane.ts`). Beenden und Wecken teilen sich beide (`src/main/ports/halt-sessions.ts`); ein Ticket wird kein Lauf eines Workflows.
+- **Der Halt steht am Lauf des Verlaufs**, vor jedem Schritt geschrieben. Endet die App beim Beenden, holt die nächste Lesung es nach; endet sie beim Wecken, weckt Minimap nie ein zweites Mal.
+- **Autopilot ausgeschaltet:** Angehaltenes geht danach trotzdem weiter, denn Ausschalten beendet auch sonst keine Arbeit.
+- **Umgebung zu:** Angehaltenes ruht, bis sie wieder offen ist.
+- **Selbst geöffnet:** Die Session gehört dem Nutzer, Minimap hält sie nie wieder an und weckt sie nicht.
+- **„Erneut starten“** ist ein Klick des Nutzers: Diese Läufe hält nichts an, für ihre eigene Fastlane zählen sie.
+- **Limit oder Konto:** Solange der Ticket-Autopilot darauf wartet, bleibt Angehaltenes liegen.
+- **Ende:** Kann an der Fastlane noch ein Ticket starten, gilt die Lücke von 30 Minuten, auch wenn ein anderes auf einen Menschen wartet; sonst die zwei Minuten aus 88.
+- **Plätze:** Für ein Ticket der Fastlane zählt nur Arbeit an ihr. Kurz darüber hinaus arbeiten Sessions, bis die übrigen beendet sind.
+- **Lücken:** `minimap autopilot` kennt keine Fastlane. Einen Pull Request mit Fastlane erkennt der Ticket-Autopilot nur, wenn Minimap GitHub für die Umgebung liest. Das Wort am Lauf bleibt während des Halts „läuft“, bis [90](90-ansicht-stapel-und-fastlane.md) ihn zeigt.
