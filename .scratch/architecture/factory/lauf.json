@@ -246,7 +246,7 @@
     {
       "id": "nachtraege-am-entwurf",
       "short": "Nachträge an deinem Rahmen-Entwurf",
-      "text": "Die Prüfung nennt 16 Punkte, die sich ohne neue Entscheidung in Plan und Tickets nachtragen lassen. Soll die Rahmen-Sitzung das auf einem eigenen Branch vorbereiten, den du dann ansiehst?",
+      "text": "Die Prüfung nennt 15 weitere Themen, die sich ohne neue Entscheidung nachtragen lassen. Soll die Rahmen-Sitzung das auf einem eigenen Branch vorbereiten, den du dann ansiehst?",
       "recommendation": "Ja. Dein Branch bleibt unberührt, bis du den Vorschlag übernimmst.",
       "why": "Die meisten betreffen die Schnittstelle, über die eine Ansicht mit dem Rahmen spricht.",
       "blocks": "dein Urteil in Ticket 15"
@@ -504,7 +504,7 @@
     "stuck": [
       "Pause und Notstopp des mitgelieferten Agenten greifen noch nicht in jedem Fall. In Arbeit.",
       "Dateien mit sehr vielen Leerzeilen bremsen das Projekt-Kit noch aus. Der größte Teil ist behoben.",
-      "Beim App-Rahmen warten alle 45 offenen Tickets noch auf dein Urteil in Ticket 15. Dein Entwurf dafür ist fertig."
+      "Beim App-Rahmen warten alle 45 offenen Tickets auf dein Urteil in Ticket 15. Die Prüfung deines Entwurfs ist fertig und braucht vorher drei Antworten von dir."
     ]
   },
   "strands": [
