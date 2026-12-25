@@ -14,24 +14,29 @@ Auftrag: [Gemeinsamer Bauauftrag](bauauftrag-umbau-und-rahmen.md). Ein Abschnitt
 
 ## M1
 
-Zahl der CI-Läufe: 2 (je einer pro Prüfstand, Stand von `main` und Doku).
+Zahl der CI-Läufe mit gebautem Code: 4. Umbau (#2): `f093c737e` und `84c76d0be`; Rahmen (#3): `f7e1724df` und `68afc9ecd`; alle vier `Entwurf grün`. Davor je einer auf dem Stand von `main` und Doku:
 
 - #3 (Rahmen): `Entwurf grün`.
-- #2 (Umbau): rot, ein Fall von 34 (`ordner-oeffnen.e2e.mjs`), ohne Code dieses Umbaus. Ursache ist ein Wettlauf im Gerüst der E2E, der auch auf `main` steckt: Die App startet mit „claude fehlt“, das `beforeAll` von Nordlicht nimmt die Marke weg, und eine Abfrage, die davor scheiterte, galt danach als unerwartet. Behoben in `tests/e2e/support/logged-errors.mjs` mit Unit-Test; der Beleg im Lauf steht aus.
+- #2 (Umbau): rot, ein Fall von 34 (`ordner-oeffnen.e2e.mjs`), ohne Code dieses Umbaus. Ursache ist ein Wettlauf im Gerüst der E2E, der auch auf `main` steckt: Die App startet mit „claude fehlt“, das `beforeAll` von Nordlicht nimmt die Marke weg, und eine Abfrage, die davor scheiterte, galt danach als unerwartet. Behoben in `tests/e2e/support/logged-errors.mjs` mit Unit-Test; belegt im Lauf 51788858817, dort ist die ganze E2E-Stufe des Entwurfs grün.
 
-### Gebaut und gemergt, lokal geprüft, noch ohne Lauf der CI
+### Pakete in M1
 
-| Paket | Tickets | Review |
-| --- | --- | --- |
-| Projekt ohne Minimap abfragen, erster nutzbarer Stand | geteilte-domaene/15, 10 | ein P1, sechs P2; behoben und nachgeprüft, ein neuer P2 (KIT-N1) |
-| Projekt-Kit vollständig, die Leser | geteilte-domaene/12, 13, 14, 16 | drei P1, zwei P2 bestätigt; Behebung in der dritten Sitzung |
-| Projekt-Kit vollständig, die Befehle | geteilte-domaene/17 | vier P1, drei P2 bestätigt; zwei P1 erledigt die Behebung zu SPUR, eines die gemeinsame der YAML-Leser, KIT-1 ist eigenständig |
-| Sichere Türen | mcp-server/18, agenten-zugriff/58, kosten/23 | zwei P1, vier P2; behoben und gemergt, ein neuer P2 (KOPPLUNG-N1) |
-| Rahmen: Regel und Liste | oberflaechen-architektur/16 | drei P1, vier P2 bestätigt; Behebung in der zweiten Sitzung |
-| Rahmen-Module mit einer Aufgabe | oberflaechen-architektur/04, 03 | sechs P2; Behebung in der zweiten Sitzung |
-| Ansage, Ladezustand und Fokus der Dialoge | oberflaechen-architektur/73, 75, 74 | zwei P2; Behebung in der zweiten Sitzung |
-| Der mitgelieferte Agent antwortet im Composer | agents-actors-and-personas/71, agenten-zugriff/22 | an die vierte Sitzung übergeben |
-| Auftrag in jedes Terminal, Kern abgesichert | sessions/94, erweiterungen/63, agenten-zugriff/37 | an die vierte Sitzung übergeben |
+Stand vom 25. Dezember 2026, 14:20 UTC, geführt vom Merge-Koordinator: `pr-369/stand` auf `88c9c4f28`, `pr-357/stand` auf `68afc9ecd`. Noch ist kein Paket freigegeben. Ein Lauf der CI meint `Entwurf grün`: nur Linux, nur Betroffenes.
+
+| Paket | Tickets | Letzter Merge | Review | Lauf der CI |
+| --- | --- | --- | --- | --- |
+| Projekt ohne Minimap abfragen | geteilte-domaene/15, 10 | `8817b14c4` | kein P0 oder P1 offen | 51796534037 |
+| Projekt-Kit, die Leser | geteilte-domaene/12, 13, 14, 16 | `1d84e3ee5` | Kit-Leser 3 behoben; Kit-Leser 1 und 2, KIT-2 und KIT-13 (P1) offen | 51796534037, ohne `1d84e3ee5` |
+| Projekt-Kit, die Befehle | geteilte-domaene/17 | `de3d09fc5` | KIT-3 und KIT-4 behoben; KIT-1 (P1) ist behoben, aber noch nicht gemergt, er wartet auf KIT-13 | 51796534037 |
+| Sichere Türen | mcp-server/18, agenten-zugriff/58, kosten/23 | `0f41309c5` | kein P0 oder P1 offen; `::1` ist in der CI belegt (Lauf 51788858817) | 51796534037 |
+| Mitgelieferter Agent im Composer | agents-actors-and-personas/71, agenten-zugriff/22 | `728804936` | P0 (AGENT-1, REL-3) behoben; AGENT-3, 24 und 25 (P1) offen | der letzte Lauf enthält `2d25f322d` und `728804936` noch nicht |
+| Auftrag in jedes Terminal, Kern abgesichert | sessions/94, erweiterungen/63, agenten-zugriff/37 | `72fea9733` | kein P0 oder P1 offen; Lauf `kern` in der CI: bereit nach 638 ms, 5,7 s im Ganzen | 51796534037 |
+| ECS über den Katalog | studio-ecs/33, 35 | `35d27a999` | kein P0 oder P1 offen | 51796534037 |
+| `main` übernommen | #333, #378 (`a3f19d531`), #351 (`84c76d0be`), E259 (`0566cb374`) | `0566cb374` | nachgeprüft, nichts verloren | 51796534037, ohne `0566cb374` |
+| App-Rahmen, alle Pakete | oberflaechen-architektur/03, 04, 07, 16 bis 20, 73 bis 75 | `68afc9ecd` | TICKET-1 bis 4 und QUALITAET-1 (P1) behoben; der volle lokale Check läuft | 51795536321 |
+
+- **Offen für den Schnitt von M1 im Umbau:** AGENT-3, 24 und 25, Kit-Leser 1 und 2, KIT-1, 2, 13 und 14 (14 auch auf `main`), FACTORY-15 (alle P1), #79 aus `main`, dazu die zwei Proben „Entfernen“ für `interactions` und `inbox`. #79 (Whiteboards) ist zusammengeführt (`pr-369/main-79`) und liegt beim Review.
+- **Schon begonnen, nicht Teil von M1:** Der ADR zum Kern ohne Fenster (agenten-zugriff/31) ist in `pr-369/stand`; agenten-zugriff/32 und 34 warten auf ihren Branches bis nach dem Schnitt.
 
 - **Zweite Sitzung:** Seit dem 25. Dezember baut ein zweiter Orchestrator den Rahmen (17, 18, 19, 20, 07), auf Wunsch des Nutzers. Diese Sitzung führt zusammen und schreibt den Bericht.
 - **Dritte Sitzung:** Seit dem 25. Dezember behebt ein dritter Orchestrator die bestätigten Befunde der Reviews, mit bis zu drei Schreibern zusätzlich zu den sechs des Bauauftrags (Nutzer). Befunde je Paket: `.scratch/architecture/reviews/`.
@@ -52,7 +57,7 @@ Zahl der CI-Läufe: 2 (je einer pro Prüfstand, Stand von `main` und Doku).
 - **Rahmen, M1 gebaut (`pr-357/stand` `938fd3e47`):** 03, 04, 07, 16 bis 20, 73 bis 75. Paket 2 (19, 20) ohne P0 und P1; Paket 1 hält ein P1 zum Deckel der Listen, Paket 3 (18, Nacharbeit zu 03 und 74) wartet auf sein Review. Weiter geht es erst mit #351 und den Tickets 12 bis 15.
 - **agenten-zugriff/37:** Review ohne P0 und P1. Kriterium 4 braucht die Dauer aus dem ersten Lauf auf dem Prüfstand. Bekannte Grenze der Regel: Sie meldet den Import von `electron` selbst, nicht den eines Moduls, das `app` weiterexportiert (Wortlaut von E15).
 - **Git-Tests:** Die vier in dieser VM roten Dateien laufen mit Git 2.56 auf `main` und auf `26a9b9a3f` grün (vierte Sitzung).
-- **Alle 17 Tickets des Umbaus in M1 sind gebaut** (Stand vom 25. Dezember). Es fehlen die Behebungen zum mitgelieferten Agenten, zu sessions/94 und zu den Lesern des Kits, danach die Prüfungen je Paket, der Lauf der CI und die Belege.
+- **Alle 17 Tickets des Umbaus in M1 sind gebaut** (Stand vom 25. Dezember). Was noch fehlt, steht oben unter „Pakete in M1“.
 - **Entschieden zu KIT-1 (Haupt-Orchestrator, aus Kriterium 1 von geteilte-domaene/17):** Der Parser der Akten meldet Fehler im YAML mit. Das Kit führt eine solche Akte unter `problems` als `invalid-frontmatter`; die App nimmt weiter, was sich lesen ließ.
 - **Folgefrage aus der Kopplung:** Scheitert das Speichern beim Erteilen eines Rechts, sagt der Dialog weiter „Remote Control ist nicht verfügbar.“; agenten-zugriff/59 ändert dieselbe Stelle.
 
