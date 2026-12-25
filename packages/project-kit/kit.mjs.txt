@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 1bf30f583ff705ada3bb24f656ebb8cb1aa9e831178119c545f263bc3820839a
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 9e3c259f708afda8608ee64a42b593012fd740ce3541bea681cf9f597d9d0c50
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -12009,8 +12009,20 @@ const DECIDED = [
 const isBlank = (text) => ["", "unbekannt"].includes(text.replace(/(?<!\()<(?!https?:)[^<>]*>/gu, "").replace(/[\s.·–—-]+/gu, ""));
 const isDecided = (gate) => DECIDED.includes(gate.verdict);
 const isSkipped = (gate) => gate.verdict === SKIPPED;
+/**
+* Teilt hinter dem letzten `end`. Ein Ausdruck, dessen Treffer auf `end` schließen, sucht nur im ersten Teil: Hinter dem
+* letzten `end` liefe er sonst von jeder Öffnung bis ans Ende des Textes, bei vielen Öffnungen quadratisch.
+*/
+function splitAfterLast(text, end) {
+	const last = text.lastIndexOf(end);
+	const at = last < 0 ? 0 : last + end.length;
+	return [text.slice(0, at), text.slice(at)];
+}
 /** Ohne Codeblöcke und Kommentare: Beispiele zählen nicht. */
-const prose = (text) => text.replaceAll("\r\n", "\n").replace(/^(```|~~~)[\s\S]*?^\1/gmu, "").replace(/<!--[\s\S]*?-->/gu, "");
+function prose(text) {
+	const [closed, rest] = splitAfterLast(text.replaceAll("\r\n", "\n").replace(/^(```|~~~)[\s\S]*?^\1/gmu, ""), "-->");
+	return closed.replace(/<!--[\s\S]*?-->/gu, "") + rest;
+}
 /** Der Text unter `## <Name>` bis zur nächsten Überschrift derselben Ebene. */
 function section(text, name) {
 	const lines = prose(text).split("\n");
@@ -12072,12 +12084,29 @@ function linkTarget(file, target) {
 	return path.join("/");
 }
 function linkedPlans(body, file) {
-	return [...(/^(?:[-*]\s+)?\**Plan:\**\s*(.+)$/mu.exec(body)?.[1] ?? "").matchAll(/\]\(<?([^)>#\s]+)[^)]*\)/gu)].map((m) => linkTarget(file, m[1] ?? ""));
+	const [closed] = splitAfterLast(/^(?:[-*]\s+)?\**Plan:\**\s*(.+)$/mu.exec(body)?.[1] ?? "", ")");
+	return [...closed.matchAll(/\]\(<?([^)>#\s]+)[^)]*\)/gu)].map((m) => linkTarget(file, m[1] ?? ""));
 }
-/** „A1, A3“, „A1–A3“ und „A1 bis A3“. */
+/** Höchstens so viele Kennungen ergeben alle Bereiche eines Tickets zusammen; eine kurze Zeile bleibt so eine kurze Liste. */
+const MAX_RANGE_IDS = 1e3;
+/** „A1, A3“, „A1–A3“ und „A1 bis A3“. Ein Bereich über der Grenze oder rückwärts kommt nach `unreadRanges`. */
 function idsOf(text) {
-	const spread = text.replace(/\bA(\d+)\s*(?:–|-|bis)\s*A(\d+)\b/gu, (_, from, to) => Array.from({ length: Math.max(0, Number(to) - Number(from) + 1) }, (_x, i) => "A" + (Number(from) + i)).join(" "));
-	return [...new Set(spread.match(/\bA\d+\b/gu) ?? [])];
+	const unreadRanges = [];
+	let left = MAX_RANGE_IDS;
+	const spread = text.replace(/\bA(\d+)\s*(?:–|-|bis)\s*A(\d+)\b/gu, (range, from, to) => {
+		const first = Number(from);
+		const length = Number(to) - first + 1;
+		if (!Number.isSafeInteger(Number(to)) || length < 1 || length > left) {
+			unreadRanges.push(range);
+			return "";
+		}
+		left -= length;
+		return Array.from({ length }, (_, i) => `A${first + i}`).join(" ");
+	});
+	return {
+		requirements: [...new Set(spread.match(/\bA\d+\b/gu) ?? [])],
+		unreadRanges
+	};
 }
 /** Ein Ticket des Boards mit seinem Bezug zum Plan; den nennt nur, was vor `## Comments` steht. */
 function traceTicket({ path, status, criteria, markdown }) {
@@ -12086,7 +12115,7 @@ function traceTicket({ path, status, criteria, markdown }) {
 	return {
 		file: path,
 		plans: linkedPlans(body, path),
-		requirements: idsOf(named),
+		...idsOf(named),
 		status,
 		criteria: criteria.map(({ label, checked, evidence = [] }) => ({
 			text: label,
@@ -12100,13 +12129,17 @@ const isProven = (c) => c.done && c.evidence > 0;
 const ticketsOfPlan = (planFile, tickets) => tickets.filter((t) => t.plans.includes(planFile) && !["wontfix", "archived"].includes(t.status));
 /** Je Anforderung die Tickets, die sie nennen, mit ihren Kriterien und den belegten davon. */
 function linkRequirements(plan, own) {
+	const linked = own.map(({ file, requirements, criteria }) => ({
+		named: new Set(requirements),
+		ticket: {
+			file,
+			criteria: criteria.length,
+			proven: criteria.filter(isProven).length
+		}
+	}));
 	return plan.requirements.map((r) => ({
 		...r,
-		tickets: own.filter((t) => t.requirements.includes(r.id)).map((t) => ({
-			file: t.file,
-			criteria: t.criteria.length,
-			proven: t.criteria.filter(isProven).length
-		}))
+		tickets: linked.filter(({ named }) => named.has(r.id)).map(({ ticket }) => ({ ...ticket }))
 	}));
 }
 
@@ -12117,7 +12150,9 @@ function linkRequirements(plan, own) {
 */
 /** Fehlende Abschnitte und Kennungen, die mehrfach vorkommen. */
 function planGaps(plan) {
-	const ids = plan.requirements.map(({ id }) => id);
+	const seen = /* @__PURE__ */ new Set();
+	const twice = /* @__PURE__ */ new Set();
+	for (const { id } of plan.requirements) (seen.has(id) ? twice : seen).add(id);
 	const missing = (subject) => ({
 		kind: "abschnitt",
 		where: "Plan",
@@ -12125,11 +12160,11 @@ function planGaps(plan) {
 	});
 	return [
 		...plan.missing.map(missing),
-		...[...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))].map((where) => ({
+		...[...twice].map((where) => ({
 			kind: "doppelt",
 			where
 		})),
-		...ids.length ? [] : [missing("Anforderungen")]
+		...seen.size ? [] : [missing("Anforderungen")]
 	];
 }
 function requirementGaps(row) {
@@ -12162,18 +12197,23 @@ function evidenceGaps({ file, criteria, status }) {
 	}));
 }
 function ticketGaps(ticket, known) {
-	const gaps = ticket.requirements.filter((id) => !known.has(id)).map((subject) => ({
+	const { file: where, requirements, unreadRanges } = ticket;
+	const gaps = [...requirements.filter((id) => !known.has(id)).map((subject) => ({
 		kind: "unbekannt",
-		where: ticket.file,
+		where,
 		subject
-	}));
-	if (known.size && !ticket.requirements.length) gaps.push({
+	})), ...unreadRanges.map((subject) => ({
+		kind: "bereich",
+		where,
+		subject
+	}))];
+	if (known.size && !requirements.length && !unreadRanges.length) gaps.push({
 		kind: "ohneBezug",
-		where: ticket.file
+		where
 	});
 	if (!ticket.criteria.length) gaps.push({
 		kind: "kriterien",
-		where: ticket.file
+		where
 	});
 	return [...gaps, ...evidenceGaps(ticket)];
 }
@@ -12241,6 +12281,7 @@ const words = {
 	rang: () => "hat keinen Rang (muss, soll, kann)",
 	ticket: () => "hat kein Ticket",
 	unbekannt: ({ subject }) => `nennt ${subject}, die der Plan nicht kennt`,
+	bereich: ({ subject }) => `nennt den Bereich ${subject}, der sich nicht aufzählen lässt (zu groß oder rückwärts)`,
 	ohneBezug: () => "nennt keine Anforderung",
 	kriterien: () => "hat keine Abnahmekriterien",
 	beleg: ({ subject }) => `ohne Beleg: ${subject}`,

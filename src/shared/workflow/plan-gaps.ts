@@ -19,8 +19,8 @@ import {
 /** Die Art steht so in `npm run wertstrom:spur -- <plan> --json`. `where`: Datei des Tickets, Kennung oder der Plan. */
 export type PlanGap =
   | { kind: 'doppelt' | 'quelle' | 'rang' | 'ticket' | 'ohneBezug' | 'kriterien'; where: string }
-  /** `subject`: Name des Abschnitts, Kennung der Anforderung oder Text des Kriteriums. */
-  | { kind: 'abschnitt' | 'gestrichen' | 'unbekannt' | 'beleg'; where: string; subject: string }
+  /** `subject`: Name des Abschnitts, Kennung der Anforderung, Bereich von Kennungen oder Text des Kriteriums. */
+  | { kind: 'abschnitt' | 'gestrichen' | 'unbekannt' | 'bereich' | 'beleg'; where: string; subject: string }
   | { kind: 'gate'; where: string; problem: 'no-verdict' | 'no-evidence' | 'no-reason' }
   /** Das Gate hält auf: `verdict` ist weder leer noch eine Entscheidung. */
   | { kind: 'gate'; where: string; problem: 'undecided'; verdict: string }
@@ -52,12 +52,14 @@ export interface PlanTrace<Gap = PlanGap> {
 
 /** Fehlende Abschnitte und Kennungen, die mehrfach vorkommen. */
 function planGaps(plan: Plan): PlanGap[] {
-  const ids = plan.requirements.map(({ id }) => id)
+  const seen = new Set<string>()
+  const twice = new Set<string>()
+  for (const { id } of plan.requirements) (seen.has(id) ? twice : seen).add(id)
   const missing = (subject: string): PlanGap => ({ kind: 'abschnitt', where: 'Plan', subject })
   return [
     ...plan.missing.map(missing),
-    ...[...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))].map((where): PlanGap => ({ kind: 'doppelt', where })),
-    ...(ids.length ? [] : [missing('Anforderungen')])
+    ...[...twice].map((where): PlanGap => ({ kind: 'doppelt', where })),
+    ...(seen.size ? [] : [missing('Anforderungen')])
   ]
 }
 
@@ -79,11 +81,13 @@ function evidenceGaps({ file, criteria, status }: TraceTicket): PlanGap[] {
 }
 
 function ticketGaps(ticket: TraceTicket, known: ReadonlySet<string>): PlanGap[] {
-  const gaps: PlanGap[] = ticket.requirements
-    .filter((id) => !known.has(id))
-    .map((subject) => ({ kind: 'unbekannt', where: ticket.file, subject }))
-  if (known.size && !ticket.requirements.length) gaps.push({ kind: 'ohneBezug', where: ticket.file })
-  if (!ticket.criteria.length) gaps.push({ kind: 'kriterien', where: ticket.file })
+  const { file: where, requirements, unreadRanges } = ticket
+  const gaps: PlanGap[] = [
+    ...requirements.filter((id) => !known.has(id)).map((subject): PlanGap => ({ kind: 'unbekannt', where, subject })),
+    ...unreadRanges.map((subject): PlanGap => ({ kind: 'bereich', where, subject }))
+  ]
+  if (known.size && !requirements.length && !unreadRanges.length) gaps.push({ kind: 'ohneBezug', where })
+  if (!ticket.criteria.length) gaps.push({ kind: 'kriterien', where })
   return [...gaps, ...evidenceGaps(ticket)]
 }
 
