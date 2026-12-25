@@ -13,3 +13,5 @@ Warum gegen die Empfehlung der Research: Die Feature-Discovery-Research (lokal u
 Ausgeschlossen: Node im Renderer; Code aus einem Repository ohne Vertrauensfrage; Erweiterungen, die außerhalb der Behälter des Hosts ins DOM schreiben; eine Benachrichtigungs- oder Ton-API; ein Store oder Verzeichnis vor einer Neubewertung nach der ersten öffentlichen Veröffentlichung; ein Umzug der Dateien in `features/`-Ordner (architecture/76 gilt weiter).
 
 *Nachtrag 17. Dezember 2026:* Ereignisse zum Lesen und ein Journal mit Cursor ergänzen die API, siehe [ADR 0027](0027-ereignisse-als-typisierter-strom-mit-journal.md). Agenten bekommen einen MCP-Werkzeugsatz „extensions“ für den Autoren-Weg (erweiterungen/17).
+
+*Nachtrag 25. Dezember 2026:* Auch die Kernbereiche melden sich über diese API an. Titelzeile, Stapel des Fensters, Fensterliste und die dabei neu angelegten Fähigkeiten gibt es nur für Kern-Erweiterungen, als benannte Ausnahmen, siehe [ADR 0060](0060-app-rahmen-als-reine-huelle.md).

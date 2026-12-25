@@ -4,17 +4,17 @@
 
 **Type:** task
 
-**Blocked by:** 04, 22, 24, 26
+**Blocked by:** 04, 22, 24, 26, 34, 39
 
 **Status:** ready-for-agent
 
-Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 1 · Entscheidungen 1, 22, 51, 58
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 1, nach „weiter“ (Ticket 39) · Entscheidungen 1, 22, 51, 58, 95, 96, 104
 
 **Anforderungen:** A3, A4, A6, A21
 
 Heute 10 Importe von Seiten aus 8 Bereichen. Kosten (`scope`) und Arbeitsstand (`id`) sind Seiten mit Angaben; dafür hat der Behälter `pages` keine Form, das Schema der Ansicht trägt sie.
 
-**Geteilte Dateien:** `components/frame/MainPages.vue`, `frame/pages.ts`.
+**Geteilte Dateien:** `components/frame/MainPages.vue`, `frame/pages.ts`, `src/shared/contract/stored-tabs.ts`, `frame/tab-memory.ts`.
 
 ## Abnahmekriterien
 
@@ -24,11 +24,19 @@ Heute 10 Importe von Seiten aus 8 Bereichen. Kosten (`scope`) und Arbeitsstand (
   - Prüfung: standard · Bestehende Tests der Navigation bleiben grün; ein neuer Test je Seite mit Angaben · test
 - [ ] Die App schreibt weiter die heutigen Namen der Seiten; ein gemerkter Tab von vor der Änderung öffnet dieselbe Seite.
   - Prüfung: critical · Unit-Test liest einen gespeicherten Stand von vor der Änderung · test
-- [ ] Fehlt die Erweiterung einer Seite, steht dort „nicht verfügbar“ (Ticket 24); der gemerkte Tab bleibt erhalten.
-  - Prüfung: standard · Komponententest · test
-- [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
-  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual
+- [ ] Fehlt die Erweiterung einer Seite, steht dort „nicht verfügbar“ (Ticket 24); der gemerkte Tab bleibt mit allen Angaben der Seite erhalten und zeigt nach dem Einschalten wieder die Seite.
+  - Prüfung: critical · Unit-Test: Lesen und Schreiben eines Tabs mit unbekannter Seite und fremden Angaben verliert nichts · test
+- [ ] Seiten aus dem Manifest einer Nutzer-Erweiterung stehen über denselben Weg im Register wie die des Kerns.
+  - Prüfung: standard · Bestehende Tests der Nutzer-Seiten grün · test
+- [ ] Gegenüber `main` ist keine `expect(`-Zeile und keine Eingabe eines Falls in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen, dazu die Ausnahmen unten (Entscheidung 95).
+  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile außer den genannten · manual
+
+Ausnahmen von der Testregel:
+
+- `tests/unit/renderer/src/frame/tab-memory.node.test.ts`, Zeilen 225 bis 230 und 274: Sie prüfen, dass ein Tab mit unbekannter Seite wegfällt; A10 verlangt, dass er bleibt. Fehlende Dateien und Sessions in denselben Fällen fallen weiter weg. Zeilen nach dem Stand `76be9f239`, beim Bau neu abgleichen.
 
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-25, nachgezogen mit den Entscheidungen 95 bis 110 (dritte Prüfung, Ticket 15).
+- 2026-12-25, nachgezogen mit den Entscheidungen 112 bis 118 (Nachprüfung, Ticket 15).

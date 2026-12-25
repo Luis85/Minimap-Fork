@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 1 · Entscheidungen 2, 3, 5, 22, 51, 54, 71
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 1 · Entscheidungen 2, 3, 5, 22, 51, 54, 71, 101, 105, 108
 
 **Anforderungen:** A3, A9, A20, A21
 
@@ -18,20 +18,22 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 
 ## Abnahmekriterien
 
-- [ ] `definePlugin` und `defineRendererPlugin` nehmen `views`: Typ-ID, Lader, Schema der Angaben, den Namen, unter dem die App die Ansicht heute speichert. Das Register gibt zu einer Typ-ID die Ansicht.
-  - Prüfung: standard · Unit-Tests für Anmelden und Nachschlagen · test
+- [ ] `definePlugin` und `defineRendererPlugin` nehmen `views`: Typ-ID, Lader, Schema der Angaben und `stored`: ob die App die Ansicht merkt, dazu `name`, wenn sie heute anders heißt als ihre Typ-ID. Das Register gibt zu einer Typ-ID die Ansicht und zu gemerktem Namen und Angaben den Typ.
+  - Prüfung: standard · Unit-Tests für Anmelden und Nachschlagen; ohne `stored` übersetzt die Datei nicht · test
+- [ ] Tragen mehrere Ansichten denselben gemerkten Namen, brauchen alle `takes`; fehlt es einer, scheitert der Start der zweiten Erweiterung mit Grund.
+  - Prüfung: standard · Unit-Test mit zwei Ansichten eines Namens, mit und ohne `takes` · test
 - [ ] Zwei gleiche Typ-IDs lassen den Start der zweiten Erweiterung scheitern, mit einem Grund aus der geschlossenen Menge; die erste läuft weiter.
   - Prüfung: standard · Unit-Test mit zwei Erweiterungen derselben ID · test
-- [ ] Eine Ansicht erklärt in ihren Daten, ob sie gleich geladen wird; das darf nur eine Kern-Erweiterung. Ein Test hält die Liste der gleich geladenen Ansichten: Eine neue braucht dort eine Zeile.
+- [ ] Eine Ansicht erklärt in ihren Daten, ob sie gleich geladen wird; das darf nur eine Kern-Erweiterung. Ein Test hält die Liste der gleich geladenen Ansichten: Eine neue braucht dort eine Zeile. Zulässig ist der heutige Stand (Entwurf, „Gleich geladen“); jedes Ticket trägt seine Ansichten beim Anmelden ein.
   - Prüfung: standard · Unit-Test: Ein Manifest mit dieser Angabe wird abgelehnt; die Liste im Test ist nach diesem Ticket leer · test
-- [ ] Ein Manifest-Beispiel mit `views` übersetzt `manifestToPlugin` in dieselben Daten wie die Kern-Form.
-  - Prüfung: standard · Unit-Test vergleicht beide Formen · test
+- [ ] Ein Manifest-Beispiel mit `views` übersetzt `manifestToPlugin` in dieselben Daten wie die Kern-Form. Ein echtes Manifest mit `views` lehnt `readManifest` mit `invalid-manifest` ab, statt den Schlüssel still zu streichen (Entscheidung 108).
+  - Prüfung: standard · Unit-Test vergleicht beide Formen; ein zweiter prüft die Ablehnung · test
 - [ ] Die Beiträge sind in `@minimap/extension-api` als `unstable` markiert; die erzeugten Typen des Pakets stimmen.
   - Prüfung: standard · Lint-Test der erzeugten Typen · test
 - [ ] Die Zeile `src/renderer/src/frame/plugin-slots.ts` → `src/shared/workflows/autopilot-template.ts` ist aus `scripts/quality/app-frame/imports/workflows.txt` gestrichen, die Zahl in der ersten Zeile von `imports/workflows.txt` ist um eins gesenkt (Entscheidungen 80 und 91).
   - Prüfung: standard · Diff der Ausgangsliste, `rahmen-liste.test.ts` grün · test
-- [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
-  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual
+- [ ] Gegenüber `main` ist keine `expect(`-Zeile und keine Eingabe eines Falls in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
+  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile oder Eingabe · manual
 
 ## Comments
 
@@ -39,3 +41,5 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 - 2026-12-25, Entscheidung 80: Mit dem Register fällt die Zeile `src/renderer/src/frame/plugin-slots.ts` → `src/shared/workflows/autopilot-template.ts` auf der Ausgangsliste `imports/workflows.txt` weg; `LINES` in `tests/lint/rahmen-liste.test.ts` mit senken.
 - 2026-12-25, Befund MAIN333-1 aus dem Review: Die Streichung steht jetzt als Kriterium. Offen: Das Ansichtsregister allein löst den Import nicht. Er hängt am Behälter `autopilotTemplates`, einem Beitrag nach Maß, und die löst erst Ticket 62. Den Weg legt der Entwurf fest (Ticket 13). Soll die Streichung nach Ticket 62, entscheidet das Luis, denn Entscheidung 80 nennt Stufe 1.
 - 2026-12-25, nachgeführt: `LINES` gibt es seit TICKET-3 nicht mehr. Wer die Zeile aus Entscheidung 80 streicht, senkt stattdessen die Zahl in der ersten Zeile von `imports/workflows.txt` (heute `Zeilen: 11`). Das Kriterium nennt sie seit Entscheidung 91.
+- 2026-12-25, nachgezogen mit den Entscheidungen 95 bis 110 (dritte Prüfung, Ticket 15).
+- 2026-12-25, nachgezogen mit den Entscheidungen 112 bis 118 (Nachprüfung, Ticket 15).

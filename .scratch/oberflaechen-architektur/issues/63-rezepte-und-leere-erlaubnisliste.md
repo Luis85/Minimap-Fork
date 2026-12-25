@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** 07, 62, 64, 65, 66, 72
+**Blocked by:** 07, 62, 64, 65, 66, 72, 84
 
 **Status:** ready-for-agent
 
@@ -16,6 +16,8 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 
 - [ ] Die Erlaubnisliste aus Ticket 17 ist leer und entfällt; ein Import aus dem Rahmen in einen Bereich lässt `npm run check` scheitern.
   - Prüfung: standard · Probe-Import in einem Wegwerf-Commit ist rot · manual
+- [ ] Die Listen aus Ticket 18 sind leer und entfallen (Endwert von A17): Kein Bereich importiert einen Rahmen-Store außer den vier Diensten und dem Store `frame-api`.
+  - Prüfung: standard · Probe-Import in einem Wegwerf-Commit ist rot · test
 - [ ] `docs/howto/ansicht-im-hauptbereich.md` und `docs/howto/neue-kern-erweiterung.md` beschreiben für Seite, Feld, Ribbon-Bereich und Statuswort nur noch den Weg über die Erweiterung.
   - Prüfung: standard · Kein Schritt nennt mehr `MainPages.vue` oder `frame/pages.ts` als Ort zum Eintragen · manual
 - [ ] `docs/architecture.md` beschreibt Regionen, Ansichtsregister, die drei Klassen und das Werkzeug je Regel als Ist-Stand; der Abschnitt „Zielarchitektur“ nennt, was davon erreicht ist.
@@ -28,3 +30,4 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-25, nachgezogen mit den Entscheidungen 112 bis 118 (Nachprüfung, Ticket 15).

@@ -24,8 +24,8 @@ Größe: 14 Dateien im Bereich, 2 davon importieren den Store `view`. Der Umzug 
   - Prüfung: standard · Ausgabe der Probe im Kommentar; jede gemeldete Datei steht auf der Erlaubnisliste · test
 - [ ] `docs/howto/neue-kern-erweiterung.md` beschreibt den Umzug eines bestehenden Bereichs an diesem Beispiel, mit der Probe als letztem Schritt.
   - Prüfung: standard · Rezept gegen den Diff abgeglichen · manual
-- [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
-  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual
+- [ ] Gegenüber `main` ist keine `expect(`-Zeile und keine Eingabe eines Falls in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
+  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile oder Eingabe · manual
 
 ## Comments
 

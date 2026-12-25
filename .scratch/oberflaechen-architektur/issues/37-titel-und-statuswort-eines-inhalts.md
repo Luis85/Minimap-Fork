@@ -22,9 +22,10 @@ Betroffen nach der Nachzählung: 12 Importe von `sessions/status`, `sessions/ses
   - Prüfung: standard · Erlaubnisliste aus Ticket 17 um 12 Zeilen kürzer · test
 - [ ] Ansagen, Titel der Tabs und die Liste der Workspaces lauten wie vorher.
   - Prüfung: standard · Bestehende Tests der Ansagen grün · test
-- [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
-  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual
+- [ ] Gegenüber `main` ist keine `expect(`-Zeile und keine Eingabe eines Falls in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
+  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile oder Eingabe · manual
 
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-25, aus Ticket 13: Titel und Statuswort kommen aus `describe` im Renderer-Teil, nicht aus einem Ereignis der Komponente, damit auch nicht gezeichnete Inhalte sie haben. `RightSidebarEmpty.vue` fragt `candidates('right')` ([Importe ohne klare Stufe](../research/importe-ohne-stufe.md)).
