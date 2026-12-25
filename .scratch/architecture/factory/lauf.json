@@ -323,7 +323,8 @@
       "text": "Die Entwurfs-Sitzung zum App-Rahmen läuft noch nicht. Soll ich sie für dich anlegen, damit du nur noch einsteigen musst?",
       "recommendation": "Ja. Sie bereitet die Tickets 12 bis 15 vor und wartet dann auf dich.",
       "why": "Den Entwurf gibst weiter nur du frei. Bis dahin steht beim App-Rahmen nichts Neues zum Bauen bereit.",
-      "blocks": "alle 45 offenen Tickets des App-Rahmens"
+      "blocks": "alle 45 offenen Tickets des App-Rahmens",
+      "answer": "Nicht nötig, der Nutzer arbeitet schon an den Entwürfen"
     },
     {
       "id": "fastlane-pr",
@@ -358,7 +359,7 @@
     "stuck": [
       "Der mitgelieferte Agent fiel nach vielen Nachrichten aus. Die Behebung ist fertig und wird geprüft.",
       "Das Projekt-Kit antwortet bei kaputten Dateien falsch. Ein Teil ist behoben, der Rest wird nachgeprüft.",
-      "Beim App-Rahmen warten alle 45 offenen Tickets auf den Entwurf zu den Tickets 12 bis 15."
+      "Beim App-Rahmen warten alle 45 offenen Tickets auf den Entwurf. Du arbeitest schon daran; bis dahin ist dort nichts Neues zu bauen."
     ]
   },
   "strands": [
@@ -567,7 +568,7 @@
           "total": 262
         },
         "yours": 6,
-        "next": "wartet auf deinen Entwurf (Tickets 12 bis 15)"
+        "next": "du arbeitest am Entwurf (Tickets 12 bis 15)"
       }
     }
   ],
