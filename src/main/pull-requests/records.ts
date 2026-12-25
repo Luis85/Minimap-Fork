@@ -223,7 +223,7 @@ function azureFields(item: PullRequest, original?: RecordContent): AzureBlock | 
   const { repository, number, draft, head } = platform
   const before = original?.meta.azure_devops
   const known = before && samePullRequest(before, platform) ? before.merged_at : undefined
-  const merged = item.merged ? (known ?? new Date().toISOString()) : known
+  const merged = item.merged ? (known ?? item.mergedAt ?? new Date().toISOString()) : known
   return {
     repository,
     number,

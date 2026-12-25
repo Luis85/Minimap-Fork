@@ -80,6 +80,12 @@ function signalsOf(row: AzurePullRequest, me: AzurePerson | undefined, threads: 
   }
 }
 
+/** Bei einem abgeschlossenen PR ist das Ende der Merge; eine unlesbare Zeit fehlt. */
+function mergeTime({ status, closedAt }: AzurePullRequest) {
+  const at = status === 'completed' ? Date.parse(closedAt ?? '') : NaN
+  return Number.isNaN(at) ? {} : { mergedAt: new Date(at).toISOString() }
+}
+
 export function shownPullRequest(
   row: AzurePullRequest,
   origin: AzureOrigin,
@@ -111,7 +117,8 @@ export function shownPullRequest(
       ...(row.status === 'active' && { signals: signalsOf(row, me, threads) })
     },
     merged: row.status === 'completed',
-    closed: row.status !== 'active'
+    closed: row.status !== 'active',
+    ...mergeTime(row)
   }
 }
 

@@ -6,13 +6,13 @@
 
 **Blocked by:** 11
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · [ADR 0058](../../../docs/adr/0058-pull-requests-ueber-eine-plattform.md)
 
 Der Abgleich der App schreibt für keine Plattform Datensätze, nur das Profil. Bei GitHub trägt der Skill `sync-prs` sie nach; Azure DevOps kennt er nicht. Nach „Merge beim Dienst noch nicht abgeschlossen“ und einem Abgleich zeigt Minimap den PR als gemergt, im Datensatz fehlt aber `merged_at`, und kein weiterer Klick trägt es nach.
 
-Zu entscheiden: Schreibt der Abgleich der App den Datensatz, oder lernt `sync-prs` Azure DevOps?
+Entschieden (Nutzer, 25.12.2026, Entscheidung 42): Der Abgleich der App schreibt den Datensatz.
 
 ## Abnahmekriterien
 

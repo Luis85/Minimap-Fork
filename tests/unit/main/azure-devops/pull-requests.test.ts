@@ -116,6 +116,18 @@ describe('Pull Requests aus Azure DevOps', () => {
     expect(items.map((pr) => pr.platform?.number)).toContain(3)
     expect(azure.pullRequest).toHaveBeenCalledOnce()
   })
+  it('nennt die Zeit nur bei einem Merge, und nur eine lesbare', async () => {
+    const closedAt = '2026-12-24T10:00:00.1234567Z'
+    const { list } = setup([
+      row(1, { status: 'completed', closedAt }),
+      row(2, { status: 'abandoned', closedAt }),
+      row(3, { status: 'completed', closedAt: 'gestern' }),
+      row(4, { status: 'completed' })
+    ])
+    const { items } = await list()
+    const times = Object.fromEntries(items.map((pr) => [pr.platform?.number, pr.mergedAt]))
+    expect(times).toEqual({ 1: '2026-12-24T10:00:00.123Z', 2: undefined, 3: undefined, 4: undefined })
+  })
   it('meldet den Grund, wenn das Nachlesen scheitert; ein gelöschter PR fehlt nur', async () => {
     const { azure, source, list } = setup([row(1)])
     expect((await list([7])).items).toHaveLength(1)

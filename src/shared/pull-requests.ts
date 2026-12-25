@@ -64,6 +64,8 @@ export const pullRequestSchema = v.object({
   platform: v.nullable(prPlatformSchema),
   merged: v.boolean(),
   closed: v.boolean(),
+  /** Zeit des Merges laut Plattform (ISO 8601); bisher nennt sie nur Azure DevOps. */
+  mergedAt: v.exactOptional(v.string()),
   blockers: v.array(v.string()),
   tickets: v.array(v.string()),
   scheduledTickets: v.exactOptional(v.array(v.string())),

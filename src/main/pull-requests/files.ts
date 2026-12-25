@@ -16,6 +16,8 @@ export interface Catalog {
   records: Map<string, Source>
   branches: Map<string, AbsolutePath>
   conflicts: Set<string>
+  /** IDs mit einer Kopie in mehr als einer Arbeitskopie. */
+  copied: Set<string>
   /** IDs aus den Dateinamen, deren Datensatz sich in einer Arbeitskopie nicht lesen ließ. */
   unreadable: Set<string>
   invalid: number
@@ -36,6 +38,7 @@ export async function checkouts(root: AbsolutePath, git: Git) {
 function addSource(catalog: Catalog, next: Source) {
   const { id, branch } = next.item
   const prior = catalog.records.get(id)
+  if (prior) catalog.copied.add(id)
   const here = branch ? catalog.branches.get(branch) : undefined
   next.item.worktree = here ?? null
   if (prior && prior.item.branch !== branch) {
@@ -98,7 +101,10 @@ async function collect(files: Files, root: AbsolutePath, catalog: Catalog) {
 
 export async function scan(files: Files, root: AbsolutePath, git: Git): Promise<Catalog> {
   const branches = await checkouts(root, git)
-  const catalog: Catalog = { records: new Map(), branches, invalid: 0, conflicts: new Set(), unreadable: new Set() }
+  const catalog: Catalog = {
+    ...{ records: new Map(), branches, invalid: 0 },
+    ...{ conflicts: new Set(), copied: new Set(), unreadable: new Set() }
+  }
   // Erst die geöffnete Arbeitskopie, dann weitere bestätigte Quellen. Keine Pfade aus den Metadaten.
   await collect(files, root, catalog)
   const others = [...new Set(branches.values())].filter((path) => path !== root)

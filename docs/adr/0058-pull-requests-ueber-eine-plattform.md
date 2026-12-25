@@ -28,3 +28,5 @@
 - Bis zur Prüfung an einem echten Projekt ist kein Schreibvorgang am Dienst belegt. Der Pull Request wird vorher nicht gemergt.
 
 Nachtrag vom 25. Dezember 2026: Regelmäßiges Lesen ([ADR 0050](0050-github-regelmaessig-lesen-nur-fuer-autopiloten.md)), Anspruch eines Rechners ([ADR 0052](0052-ein-rechner-beansprucht-einen-pull-request.md)) und Fastlane stehen nicht in `PullRequestPlatform`, sondern nur in `GitHubClient`. An einem Pull Request bei Azure DevOps fehlen Schalter und Anzeige dafür.
+
+Nachtrag vom 25. Dezember 2026, Entscheidung des Nutzers: Der Abgleich schreibt bei Azure DevOps den Datensatz, wenn er einen Merge zuerst sieht: Zustand und Zeit laut Dienst, sonst nichts. Bei GitHub bleibt das bei `sync-prs`. Geschrieben wird in den Worktree des PR-Branchs. Gibt es keinen, nur in die einzige Kopie: Liegt der Datensatz gleich in mehreren Worktrees, machte eine allein geänderte daraus einen Konflikt. Dann steht der Merge nur im Profil, und der nächste Abgleich versucht es wieder.

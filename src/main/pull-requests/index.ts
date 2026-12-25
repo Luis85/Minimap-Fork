@@ -26,6 +26,7 @@ import type { PrWrite } from '../ports/pull-request-git'
 import { createCreation } from './create'
 import { fastlaneAt, setFastlane } from './fastlane'
 import { persist, scan } from './files'
+import { recordMerges } from './merged-records'
 import { markFavorite, sortFavorites, sortOpen } from './order'
 import { placeOf } from './place'
 import { createProjectLock } from './project-lock'
@@ -293,6 +294,7 @@ export function createPullRequests(parts: PrParts) {
     async store(root, project, list) {
       const w = await read(root, project)
       if ('reason' in w) return w
+      await recordMerges(files, w.value.catalog, list.items)
       Object.assign(w.value.state, { remote: list.items, login: list.login, syncedAt: Date.now() })
       return save(w.value)
     }
