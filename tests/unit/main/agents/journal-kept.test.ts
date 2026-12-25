@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { agentWork } from '@src/shared/agents/overview'
 import { emptyWorld, pruned, replay, type ChatWorld, type World } from '@src/shared/agents/world'
-import { absolutePath } from '@src/shared/brands'
+import { absolutePath, type SessionId } from '@src/shared/brands'
 import { openAgentJournal } from '@src/main/agents/journal'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { agentBench, answer, ROOT } from './runtime-bench.testutil'
@@ -32,12 +32,12 @@ async function restarted(bench: Bench) {
 /** Der Anfang des Journals: das gekürzte Weltbild. */
 const start = (bench: Bench) => JSON.parse(bench.journal()[0]!.lines[0]!) as { kind: string; world: World }
 
-describe('Stand von Erledigtem', () => {
-  const chatOf = (change: Partial<ChatWorld>): ChatWorld => ({
-    ...{ messages: [], thoughts: [], receipts: {}, settled: [], undelivered: [], faults: [] },
-    ...change
-  })
+const chatOf = (change: Partial<ChatWorld>): ChatWorld => ({
+  ...{ messages: [], thoughts: [], receipts: {}, settled: [], undelivered: [], faults: [] },
+  ...change
+})
 
+describe('Stand von Erledigtem', () => {
   it.each([
     { name: 'die Nachrichten stehen noch im Journal', later: 0 },
     { name: 'nur ihre Kennungen stehen noch darin', later: 25 }
@@ -135,5 +135,30 @@ describe('Verlauf für eine neue Session', () => {
     expect(session.kind).toBe('new')
     // Der Prompt kürzt einen langen Verlauf in der Mitte; das Ende der letzten Antwort steht immer darin.
     expect(prompt).toContain(`Ende der Antwort ${last}.`)
+  })
+})
+
+describe('Session eines Chats nach dem Kürzen', () => {
+  const sessionOf = (index: number) => ({
+    id: `00000000-0000-4000-8000-${String(index).padStart(12, '0')}` as SessionId,
+    environment: ROOT as string
+  })
+  /** So viele ruhende Chats mit Session, der letzte zuletzt benutzt. */
+  const resting = (count: number) =>
+    Object.fromEntries(
+      Array.from({ length: count }, (_, index) => [`c${index}`, chatOf({ session: sessionOf(index) })])
+    )
+
+  it('bleibt für mehrere Hundert ruhende Chats', () => {
+    const chats = resting(300)
+    expect(pruned({ ...emptyWorld(), chats }).chats).toEqual(chats)
+  })
+
+  it('bleibt dem am längsten ruhenden Chat mit Offenem immer, auch wenn die der anderen keinen Platz mehr haben', () => {
+    const waits = { id: 'm1', text: 'Frage', environment: ROOT, state: 'in-thought' as const }
+    const open = chatOf({ messages: [waits], session: sessionOf(9_999) })
+    const { chats } = pruned({ ...emptyWorld(), chats: { offen: open, ...resting(2_000) } })
+    expect(chats['c0']).toBeUndefined()
+    expect(chats['offen']!.session).toEqual(open.session)
   })
 })
