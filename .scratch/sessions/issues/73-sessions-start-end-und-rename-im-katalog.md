@@ -28,9 +28,10 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
   - Prüfung: review · Test mit einem gesperrten Konto · manual
 - [ ] Ohne Fenster: starten, in der Liste sehen, beenden. Für Anbieter mit direktem Start (`strategy: 'direct'`, heute Codex und Gemini) antwortet `sessions.start` ohne Fenster mit `no-window`, bis 79 gebaut ist (E117).
   - Prüfung: standard · E2E gegen `minimap serve`; Test: direkter Anbieter ohne Fenster antwortet `no-window`; die betroffenen E2E-Journeys · manual
-- [ ] Für jeden anderen Aufrufer als `owner` geht `sessions.start` durch die Regel zu Minimaps Datenordner (agenten-zugriff/65; E267, E278): Der neue Worktree bekommt über `.worktreeinclude` keine Datei daraus; die übrigen kopiert es.
+- [ ] Für jeden anderen Aufrufer als `owner` geht `sessions.start` durch die Regel zu Minimaps Datenordner (agenten-zugriff/65; E267, E278): Der neue Worktree bekommt über `.worktreeinclude` keine Datei daraus, auch nicht bei einem Start aus dem Fenster (die Regel steht in `copyIncluded` und kommt mit agenten-zugriff/65); die übrigen kopiert es.
   - Prüfung: critical · Regeltest aus agenten-zugriff/65: Zeile mit Probe; Test: `.worktreeinclude` nennt ein ignoriertes Whiteboard, im Worktree entsteht keine Kopie · manual
 
 ## Comments
 
 - 2026-12-25 (E278): Letztes Kriterium neu. Der Start bereitet einen Worktree mit derselben Kopie vor wie `git.prepareWorktree` (`prepare` in `src/main/sessions/new-session.ts`; PLAN79-9). agenten-zugriff/65 ist eigener Blocker, weil dieses Ticket nicht an agenten-zugriff/54 hängt.
+- 2026-12-25 (EIN284-1): Letztes Kriterium geschärft: Die Regel sitzt an der Kopie selbst, nicht an der Operation, weil auch der Autopilot die Vorbereitung ohne Operation ruft. Ein Worktree gehört dem Agenten, der darin startet; darum gilt sie auch für das Fenster. Der Rest bleibt.
