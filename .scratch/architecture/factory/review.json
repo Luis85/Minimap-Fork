@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T17:36:00Z",
+  "updated": "2026-12-25T17:39:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -93,6 +93,13 @@
       "review": {
         "verdict": "hält",
         "commit": "00dca249b1740cc2e9f71de75f22d0c295f4d012"
+      }
+    },
+    {
+      "id": "main-336",
+      "review": {
+        "verdict": "frei",
+        "commit": "3e826505508aed15f809695420b976fb9e027765"
       }
     }
   ],
@@ -654,6 +661,46 @@
       "package": "agenten-zugriff-41",
       "severity": "P2",
       "title": "Ereignisfilter verliert Bedingungen wie constructor (schon in main)",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "AKTE-1",
+      "package": "main-336",
+      "severity": "P0",
+      "title": "Skript für PR-Akten verliert Felder und den Vermerk zum lokalen Merge (schon in main)",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "AKTE-2",
+      "package": "main-336",
+      "severity": "P0",
+      "title": "Skript stuft umgeschriebene Akten der Fassung 4 zurück (schon in main)",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "AZURE-1",
+      "package": "main-336",
+      "severity": "P1",
+      "title": "Backlog-Datei hält den Hauptprozess an (schon in main)",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "AKTE-3",
+      "package": "main-336",
+      "severity": "P2",
+      "title": "Unbekannte Felder im Block azure_devops fallen weg (schon in main)",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "KIT-29",
+      "package": "main-336",
+      "severity": "P2",
+      "title": "Kit nennt bei Azure-Akten nicht den wahren Grund",
       "owner": "improvement",
       "state": "offen"
     }
