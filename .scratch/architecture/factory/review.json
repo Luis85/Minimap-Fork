@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T15:01:16Z",
+  "updated": "2026-12-25T15:03:54Z",
   "state": "arbeitet",
-  "doing": "prüft den App-Rahmen mit #351 und die Behebungen für Minimap ohne Fenster",
+  "doing": "prüft den App-Rahmen mit #351 auf dieser Maschine",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
   "packages": [
     {
@@ -37,6 +37,13 @@
       "review": {
         "verdict": "hält",
         "commit": "1d84e3ee5"
+      }
+    },
+    {
+      "id": "leitstand",
+      "review": {
+        "verdict": "hält",
+        "commit": "f891f12fa7884bd606eb70371cb8f083200e4bd7"
       }
     }
   ],
@@ -96,6 +103,118 @@
       "title": "Ein Agent wechselt die Ansicht, obwohl du gerade getippt hast; steckt auch im Hauptprojekt",
       "owner": "rahmen",
       "state": "geliefert"
+    },
+    {
+      "id": "KIT-1",
+      "package": "kit",
+      "severity": "P1",
+      "title": "Eine Akte mit kaputtem Kopf gilt als richtig gelesen; behoben, wird mit KIT-13 gemergt",
+      "owner": "improvement",
+      "state": "geliefert"
+    },
+    {
+      "id": "KIT-14",
+      "package": "kit",
+      "severity": "P1",
+      "title": "Präparierte Workflow-Dateien halten den Import auf, auch heute schon im Hauptprojekt; hält den Schnitt M1 nicht auf",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "FACTORY-21",
+      "package": "leitstand",
+      "severity": "P1",
+      "title": "Ein offener schwerer Befund kann still aus der Übersicht verschwinden",
+      "owner": "art-director",
+      "state": "in Arbeit"
+    },
+    {
+      "id": "FACTORY-22",
+      "package": "leitstand",
+      "severity": "P1",
+      "title": "Ein erledigter Befund kann wieder als offen erscheinen",
+      "owner": "art-director",
+      "state": "in Arbeit"
+    },
+    {
+      "id": "FACTORY-23",
+      "package": "leitstand",
+      "severity": "P1",
+      "title": "Eine nie beantwortete Frage kann ohne Hinweis verborgen bleiben",
+      "owner": "art-director",
+      "state": "in Arbeit"
+    },
+    {
+      "id": "FACTORY-24",
+      "package": "leitstand",
+      "severity": "P1",
+      "title": "Zehn Funktionen des Leitstands sind zu verschachtelt, der volle Check wäre rot",
+      "owner": "art-director",
+      "state": "in Arbeit"
+    },
+    {
+      "id": "FACTORY-25",
+      "package": "leitstand",
+      "severity": "P2",
+      "title": "Ein Befund ohne Schwere hält nichts auf und wird nicht gemeldet",
+      "owner": "art-director",
+      "state": "in Arbeit"
+    },
+    {
+      "id": "FACTORY-26",
+      "package": "leitstand",
+      "severity": "P2",
+      "title": "Falsch benannte Listen verschwinden ohne Meldung",
+      "owner": "art-director",
+      "state": "in Arbeit"
+    },
+    {
+      "id": "FACTORY-27",
+      "package": "leitstand",
+      "severity": "P2",
+      "title": "Sehr viele Befunde machen die Übersicht langsam",
+      "owner": "art-director",
+      "state": "in Arbeit"
+    },
+    {
+      "id": "FACTORY-28",
+      "package": "leitstand",
+      "severity": "P2",
+      "title": "Sehr viele kaputte Einträge verhindern die Seite ganz",
+      "owner": "art-director",
+      "state": "in Arbeit"
+    },
+    {
+      "id": "FACTORY-29",
+      "package": "leitstand",
+      "severity": "P2",
+      "title": "Bei doppelter Ticketnummer geht eine Meldung verloren",
+      "owner": "art-director",
+      "state": "in Arbeit"
+    },
+    {
+      "id": "FACTORY-30",
+      "package": "leitstand",
+      "severity": "P2",
+      "title": "Eine verlinkte Laufdatei wird durch eine Kopie ersetzt",
+      "owner": "art-director",
+      "state": "in Arbeit"
+    },
+    {
+      "id": "FACTORY-31",
+      "package": "leitstand",
+      "severity": "P2",
+      "title": "Auf schmalen Bildschirmen ragt eine Zahl aus ihrer Kachel",
+      "owner": "art-director",
+      "state": "in Arbeit"
+    },
+    {
+      "id": "FACTORY-32",
+      "package": "leitstand",
+      "severity": "P2",
+      "title": "Der Baubericht nennt nicht, wo die Laufdatei liegt",
+      "owner": "art-director",
+      "state": "in Arbeit"
     }
   ],
   "questions": []

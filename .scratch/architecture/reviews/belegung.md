@@ -38,7 +38,7 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | FACTORY-21 bis 24 (P1), 25 bis 32 (P2) | siehe `statik-und-factory.md` | Art-Director | `pr-369/leitstand` | offen, P1 halten den Leitstand und den Umbau |
 | QUALITAET-2 (P1) | siehe `lokale-pruefungen-umbau.md` | Improvement | nicht gemeldet | offen, hält den Schnitt M1 des Umbaus |
 | STATUS-1 (P1) | siehe `core-status.md` | Bau Umbau | `pr-369/agenten-zugriff-34` | weg, nachgeprüft auf `99172a3e2`, Merge nach M1 |
-| STATUS-2, 3 (P2) | siehe `core-status.md` | Bau Umbau | nicht gemeldet | offen |
+| STATUS-2, 3 weg; STATUS-4 (P1, hält Schnitt M2) | siehe `core-status.md` | Bau Umbau | `pr-369/agenten-zugriff-34` `8bde9de70`, STATUS-4 in 33 | 34 darf nach `stand-m2`; STATUS-4 offen |
 | ANTWORT-1 (P1), 2 (P2) | siehe `entscheidungen-nutzer-1435.md` | Rahmen | `pr-369/befunde-tickets-265` | ANTWORT-1 weg auf `ed515c50c`, darf gemergt werden; ANTWORT-2 offen |
 | STATIK-1, Rest | `src/shared/agents/thought.ts`, `src/shared/agents/world.ts`, Exporte der Agenten-Dateien, `parseRecord` | Umbau (von Improvement übernommen) | `pr-369/befunde-agent-pause`, eigener Commit; `collect` erst nach REL-3 | erledigt, gemergt `e1c750d84`, `f093c737e`; neu ist STATIK-N1 |
 
@@ -75,7 +75,7 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | PLAN79-1 bis 5 (P1), 6 (P2) | siehe `abgleich-main-79.md`, letzter Abschnitt | Art-Director | nicht gemeldet | offen, je vor dem Bau des Tickets |
 | ABGLEICH79-3 (P2) | siehe `abgleich-main-79.md` | Art-Director | nicht gemeldet | halb weg, `d-profildateien.md` fehlt |
 | vier P2 zum Abgleich mit #351 (Probe „Entfernen“, Aufzeichnung, `ecs.*`, Halt ohne Lauf), ABGLEICH-10 | siehe `abgleich-main-351.md` | Rahmen (Schreiber) | `pr-369/befunde-main-351`, `-nachtrag` | nachgeprüft auf `eb7704278` und `4cefb6702`, darf gemergt werden |
-| CALM-1 (P1, steckt in `main`) | `src/renderer/src/composables/use-window-key.ts`, siehe `rahmen-main-351.md` | Rahmen (Art-Director, 14:27 UTC) | `pr-369/paket-calm-1` | offen, hält M1 nicht auf |
+| CALM-1 (P1, steckt in `main`) | siehe `rahmen-main-351.md` | Rahmen | `pr-369/paket-calm-1` `3cb62b8ef` | weg, darf gemergt werden |
 | SERVE-1, 2, 5, 6 weg; SERVE-7 (P2) | siehe `minimap-serve.md` | Bau Umbau | `pr-369/agenten-zugriff-32` `cdc3d1a89` | darf nach `stand-m2`; Windows-Beleg zu SERVE-2 offen |
 | SERVE-3, 4 | siehe `minimap-serve.md` | Bau Umbau | Ticket 33 | offen |
 | Kit-Leser 4 und 5 | `tests/unit/scripts/pr-record-app.test.ts` | Improvement | `pr-369/befunde-kit-akte` | nachgeprüft auf `f3f547150`, Merge mit KIT-13 |

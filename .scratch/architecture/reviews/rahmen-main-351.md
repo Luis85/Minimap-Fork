@@ -23,3 +23,7 @@ Geprüft: `8ca2230b5e3224dfee2ebaa01138a193d2d5428e` (`pr-357/main-351`), zwei P
 - **Beleg:** `.scratch/agenten-zugriff/spec.md:172` und Ticket agenten-zugriff/10 verlangen einen Vorschlag statt eines Wechsels, wenn in den letzten 2 s eine Taste kam. In der App hört `use-calm-window` keine Tasten: `useWindowKey` hängt ein `onMounted` an eine schon montierte Instanz. 100 ms nach einer Pfeiltaste außerhalb eines Feldes antwortet `view.steer` mit `shown`. Zweimal nachgestellt, auf `50b7e5796` und `8ca2230b5` gleich. Mit dem Rad kommt richtig `suggested`; Felder und Terminal sind anders geschützt.
 - **Vorschlag:** Dieselbe Bedingung wie in `use-dom-event.ts` (`!instance.isMounted`); in der Probe behebt sie es. Dazu ein Fall in `AccessStatus.test.ts`: Taste auf `body`, dann `view.steer`, Antwort `suggested`.
 - Hält weder Abgleich noch M1 auf, weil `main` den Fehler genauso hat (wie KIT-14).
+
+## Nachprüfung CALM-1, 25. Dezember 2026
+
+Prüfer und Gegenprüfer auf `3cb62b8ef445318851bd765583b15fc076ed7f98` (`pr-369/paket-calm-1`). **CALM-1 ist weg, darf gemergt werden.** Probe über die echte `EnvironmentView`: 13 von 13 grün, ohne die Behebung 8 rot. Keine Lecks, keine doppelten Zuhörer, Kürzel und Esc unverändert, keine `expect`-Zeile geändert, kein neuer Befund. In der laufenden App nicht geprüft.
