@@ -65,6 +65,7 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | ABGLEICH-7 bis 9 (P2) | siehe `doku-buendel-und-einordnung-79.md` | Bau Umbau | `pr-369/agenten-zugriff-31` | nachgeprüft auf `654e9eefd`, darf gemergt werden |
 | ABGLEICH-6 (P2) | siehe `stroeme.md` | Bau Umbau | `pr-369/agenten-zugriff-38` | weg auf `e12eb6acc`, Merge mit dem Ticket nach M1 |
 | STROM-1 (P1, M2), STROM-2 bis 4 (P2) | siehe `stroeme.md` | Bau Umbau | `pr-369/agenten-zugriff-38` | offen |
+| MERKMAL-1 (P1, M2), 2 (P2) | siehe `katalog-merkmale.md` | Bau Umbau | `pr-369/agenten-zugriff-40` | offen |
 | DOKU-1 bis 3 (P2) | siehe `doku-buendel-und-einordnung-79.md` | Bau Umbau | `pr-369/git-21` | nachgeprüft auf `8dcc0b6a3`, darf gemergt werden |
 | DOKU-4 (P2) | agenten-zugriff/43 | Bau Umbau | `pr-369/git-21` | nachgeprüft auf `8dcc0b6a3`, darf gemergt werden |
 | TICKET-12 (P2) | siehe `ticket-urteile-rahmen-m1.md` | Rahmen | `pr-357/befunde-rel-78` | nachgeprüft auf `94be3a928`, darf nach M1 mit #351 gemergt werden |
