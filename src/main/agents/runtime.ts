@@ -20,6 +20,7 @@
  *   Nachricht; eine andere Umgebung nimmt der Agent nie an ihrer Stelle.
  * - **Pause und Notstopp der Inbox (AGENT-3):** Ist die Inbox oder der Chat pausiert, liest der Agent dort keine neue
  *   Nachricht und beginnt weder Lesen noch Gedanken; beides wartet und läuft mit dem Fortsetzen von selbst, einmal.
+ *   Kommt sie, während der Beginn eines Gedankens ins Journal geht, nimmt er ihn zurück und wartet ebenso (`think.ts`).
  *   Was schon läuft, geht zu Ende, und seine Antwort geht hinaus. Der Notstopp bricht laufende Gedanken aller Ordner
  *   ab, je Ordner sobald dessen Pause steht; ihre Nachricht gilt wie nach „Stoppen“ als abgebrochen beantwortet, so wie
  *   ein Turn der Inbox dabei abgebrochen endet und nicht von selbst wiederkehrt.
@@ -52,10 +53,11 @@ import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Logger } from '../ports/logger'
 import type { MinimapAgents } from '../ports/minimap-agents'
+import { createHalts } from './halts'
 import { openAgentJournal, type AgentJournal } from './journal'
 import { replyText } from './reply-text'
 import { createRetry, type Retry } from './retry'
-import { think } from './think'
+import { think, type ThoughtSession } from './think'
 import type { AgentThoughts } from './thought'
 
 /**
@@ -91,6 +93,16 @@ export const revisionOf = (files: Pick<EnvironmentFiles, 'hash'>, { id, profile,
 
 type Instance = ReturnType<typeof createInstance>
 
+/** Eine beschlossene Wirkung, die auszuführen ist. */
+interface Due {
+  chat: string
+  effect: PlannedEffect
+  /** Ihr Stand nach einem Neustart: Eine begonnene Antwort hat dort ihren Text. */
+  receipt?: Receipt | undefined
+  /** Die Session eines Gedankens, dessen Beginn eine Pause zurücknahm. */
+  session?: ThoughtSession
+}
+
 /** So lange gilt der Stand des Big-Brains für die Anzeige; vor jedem neuen Beschluss fragt die Laufzeit neu. */
 const BRAIN_SHOWN_MS = 60_000
 
@@ -119,7 +131,7 @@ function createInstance(
   /** Eine Nachricht fand im Journal keinen Platz und wartet im Chat (`record`, `freed`). */
   let refused = false
   /** Beschlossene Wirkungen, die auf das Ende einer Pause oder eines Projektprofils mit derselben Kennung warten. */
-  const rested: { chat: string; effect: PlannedEffect; receipt: Receipt | undefined }[] = []
+  const rested: Due[] = []
   /** Zählt Weckrufe und Notstopps: Kommt einer, während `perform` fragt, ob es warten muss, fragt es neu. */
   let news = 0
   let brain = { connected: false, asked: -BRAIN_SHOWN_MS }
@@ -152,19 +164,7 @@ function createInstance(
   const rests = (chat: string, effectId: string) =>
     rested.some((one) => one.chat === chat && one.effect.effectId === effectId)
 
-  /** Die laufenden Gedanken, einzeln abzubrechen: Der Nutzer stoppt genau einen (REL-4). */
-  const halts = new Map<string, AbortController>()
-  const haltKey = (chat: string, message: string) => JSON.stringify([chat, message])
-
-  async function stoppable(chat: string, message: string, work: (signal: AbortSignal) => Promise<void>): Promise<void> {
-    const halt = new AbortController()
-    halts.set(haltKey(chat, message), halt)
-    try {
-      await work(AbortSignal.any([stop.signal, halt.signal]))
-    } finally {
-      halts.delete(haltKey(chat, message))
-    }
-  }
+  const halts = createHalts(stop.signal)
 
   const active = () => agent.origin === 'shipped' || parts.activation(root, agent.id) === revisionOf(parts.files, agent)
 
@@ -220,7 +220,7 @@ function createInstance(
       if (input.type === 'message' && knowsMessage(world, input.chat, input.message)) return true
       const { effects, steps } = rests ? { effects: [], steps: [] } : tick(behavior, world, input)
       if (!(await record({ kind: 'tick', at: parts.now(), input, effects, steps }))) return false
-      for (const effect of effects) run(input.chat, effect)
+      for (const effect of effects) run({ chat: input.chat, effect })
       if (input.type !== 'message') freed(input)
       return true
     })
@@ -258,27 +258,33 @@ function createInstance(
     await take({ type: 'effect-ended', chat, effectId, ...(reason && { reason }) })
   }
 
+  /** Ein Ergebnis gibt es nur, wenn eine Pause dazwischenkam: die Session, mit der es weitergeht. */
   async function startThought(
-    chat: string,
+    { chat, session: given }: Due,
     effect: Extract<PlannedEffect, { kind: 'start-thought' }>,
     signal: AbortSignal
-  ): Promise<void> {
+  ): Promise<ThoughtSession | undefined> {
     const { effectId } = effect
     const thinking = {
       ...{ thoughts: parts.thoughts, agentId: agent.id, chat, now: parts.now, uuid: parts.uuid },
       known: () => world.chats[chat],
-      begun: (session: { id: SessionId; environment: AbsolutePath }) => begun(chat, effectId, { session })
+      begun: (session: { id: SessionId; environment: AbsolutePath }) => begun(chat, effectId, { session }),
+      halted: async () => halted(chat, effect, await pauses()),
+      withdrawn: () => begun(chat, effectId, {})
     }
-    const end = await think(thinking, effect, signal)
-    if (!end) return
+    const end = await think(thinking, effect, signal, given)
+    if (!end) return undefined
+    if ('waits' in end) return end.waits
     const { session, environment, ...rest } = end
     await take({
       ...{ type: 'thought-ended', chat, effectId, ...rest },
       ...(session && { session: { id: session, environment } })
     })
+    return undefined
   }
 
-  async function perform(chat: string, effect: PlannedEffect, receipt?: Receipt): Promise<void> {
+  async function perform(due: Due): Promise<void> {
+    const { chat, effect, receipt } = due
     let waits: boolean
     let seen: number
     do {
@@ -286,16 +292,19 @@ function createInstance(
       waits = !(await addressed()) || halted(chat, effect, await pauses())
     } while (seen !== news)
     if (waits) {
-      rested.push({ chat, effect, receipt })
+      rested.push(due)
       changed()
     } else if (effect.kind === 'api-read') await read(chat, effect)
     else if (effect.kind === 'write-reply') await reply(chat, effect, receipt?.text)
-    else await stoppable(chat, effect.message, (signal) => startThought(chat, effect, signal))
+    else {
+      const session = await halts.during(chat, effect.message, (signal) => startThought(due, effect, signal))
+      if (session) await perform({ ...due, session })
+    }
   }
 
   /** Führt eine Wirkung aus, neben dem Takt: Er wartet nicht auf sie. */
-  function run(chat: string, effect: PlannedEffect, receipt?: Receipt): void {
-    perform(chat, effect, receipt).catch((error: unknown) => parts.log.error('agents.effect', error))
+  function run(due: Due): void {
+    perform(due).catch((error: unknown) => parts.log.error('agents.effect', error))
   }
 
   /** Nach dem Nachspielen: Offenes nachholen, einen begonnenen Gedanken nie wiederholen. */
@@ -306,7 +315,7 @@ function createInstance(
         if (state !== 'planned' && state !== 'sent') continue
         if (state === 'sent' && effect.kind === 'start-thought')
           void take({ type: 'thought-ended', chat, effectId, fault: 'interrupted' })
-        else run(chat, effect, receipt)
+        else run({ chat, effect, receipt })
       }
     }
   }
@@ -345,7 +354,7 @@ function createInstance(
       news++
       for (const one of rested.splice(0)) {
         if (halted(one.chat, one.effect, paused)) rested.push(one)
-        else run(one.chat, one.effect, one.receipt)
+        else run(one)
       }
       const open = (await parts.chats()?.open(root, agent.id)) ?? []
       if ('reason' in open) return unsure()
@@ -372,15 +381,11 @@ function createInstance(
       if (!environments.size) retry.stop()
     },
     /** Bricht den Gedanken zu dieser Nachricht ab; er endet mit `canceled`, danach ist die nächste dran. */
-    stopThought(chat: string, message: string): boolean {
-      const halt = halts.get(haltKey(chat, message))
-      halt?.abort()
-      return !!halt
-    },
+    stopThought: halts.stop,
     /** Bricht jeden laufenden Gedanken ab, wie `stopThought` einen. */
     stopThoughts(): void {
       news++
-      for (const halt of halts.values()) halt.abort()
+      halts.stopAll()
     },
     async overview(at: AbsolutePath): Promise<AgentOverview> {
       await start()

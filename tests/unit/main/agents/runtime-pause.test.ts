@@ -129,6 +129,87 @@ describe('Pausierte Inbox', () => {
   })
 })
 
+describe('Pause, während der Beginn eines Gedankens ins Journal geht', () => {
+  /** Ruft `then`, sobald der nächste Beginn geschrieben ist, bevor die Laufzeit davon weiß. */
+  function onBegun(bench: Bench, then: () => void): void {
+    const { update } = bench.files
+    bench.files.update = async (...given) => {
+      const result = await update(...given)
+      if (bench.journal()[0]?.lines.at(-1)?.includes('"kind":"sent"')) {
+        bench.files.update = update
+        then()
+      }
+      return result
+    }
+  }
+
+  it('startet ihn nicht und lässt ihn nach dem Fortsetzen genau einmal laufen', async () => {
+    const bench = await opened()
+    onBegun(bench, () => bench.pause(true))
+    bench.write('m1')
+    await settle()
+    expect(bench.turns).toEqual([])
+    expect(bench.replies).toEqual([])
+    expect(bench.runtime.running()).toBe(0)
+    expect(await work(bench)).toEqual([['m1', 'queued']])
+    bench.pause(false)
+    bench.pause(false)
+    await settle()
+    expect(bench.turns.map(({ input }) => input.session.kind)).toEqual(['new'])
+    bench.turns[0]!.finish(answer('Eins'))
+    await settle()
+    expect(bench.replies.map(({ text }) => text)).toEqual(['Eins'])
+  })
+
+  it('beantwortet ihn nach einem Neustart nicht als abgebrochen, sondern holt ihn nach dem Fortsetzen nach', async () => {
+    const bench = await opened()
+    onBegun(bench, () => bench.pause(true))
+    bench.write('m1')
+    await settle()
+    bench.runtime.dispose()
+    bench.restart().environmentOpened(ROOT)
+    await settle()
+    expect(bench.turns).toEqual([])
+    expect(bench.replies).toEqual([])
+    expect(await work(bench)).toEqual([['m1', 'queued']])
+    bench.pause(false)
+    await settle()
+    expect(bench.turns).toHaveLength(1)
+    // Die Session des zurückgenommenen Beginns gab es nie: Dann beginnt er in einer neuen, wie sonst auch.
+    bench.turns[0]!.finish({ kind: 'failure', reason: 'session-not-found' })
+    await settle()
+    bench.turns[1]!.finish(answer('Eins'))
+    await settle()
+    expect(bench.replies.map(({ text }) => text)).toEqual(['Eins'])
+  })
+
+  it('verpasst ein Fortsetzen nicht, das gleich danach kommt', async () => {
+    const bench = await opened()
+    onBegun(bench, () => {
+      bench.pause(true)
+      onBegun(bench, () => bench.pause(false))
+    })
+    bench.write('m1')
+    await settle()
+    expect(bench.turns).toHaveLength(1)
+  })
+
+  it('gilt beim Notstopp und beim Stoppen weiter als abgebrochen', async () => {
+    for (const how of ['emergency', 'stop'] as const) {
+      const bench = await opened()
+      onBegun(bench, () => {
+        if (how === 'emergency') return bench.emergency()
+        bench.pause(true)
+        expect(bench.runtime.stop(ROOT, { agent: 'assistant', chat: 'c1', message: 'm1' })).toBe(true)
+      })
+      bench.write('m1')
+      await settle()
+      expect(bench.turns).toEqual([])
+      expect(bench.replies.map(({ text }) => text)).toEqual([stopped])
+    }
+  })
+})
+
 describe('Notstopp der Inbox', () => {
   it('beendet jeden laufenden Gedanken, nennt es im Chat und beginnt den wartenden erst nach dem Fortsetzen', async () => {
     const bench = await opened()
