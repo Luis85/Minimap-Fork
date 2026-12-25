@@ -1,7 +1,8 @@
 /**
- * Liest Markdown mit YAML-Frontmatter sicher (ohne Aliase und Sammlungen als Schlüssel, Schlüssel einmalig, höchstens
- * 64 KiB) und daraus ein Agentenprofil (erweiterungen/08: zum Kern). Die Inbox liest ihre Gespräche und Nachrichten
- * mit demselben Kopf. Rein und ohne Node, weil das Projekt-Kit dieselben Funktionen bündelt (geteilte-domaene/13).
+ * Liest Markdown mit YAML-Frontmatter sicher (ohne Aliase, als Schlüssel höchstens flache Sammlungen, Schlüssel
+ * einmalig, höchstens 64 KiB; `readYamlHead`) und daraus ein Agentenprofil (erweiterungen/08: zum Kern). Die Inbox liest
+ * ihre Gespräche und Nachrichten mit demselben Kopf. Rein und ohne Node, weil das Projekt-Kit dieselben Funktionen
+ * bündelt (geteilte-domaene/13).
  */
 import * as v from 'valibot'
 import { renamedCapability } from '../agent-provider'

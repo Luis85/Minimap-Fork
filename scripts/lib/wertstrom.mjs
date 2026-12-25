@@ -9,7 +9,11 @@ const words = {
   quelle: () => 'hat keine Quelle',
   rang: () => 'hat keinen Rang (muss, soll, kann)',
   ticket: () => 'hat kein Ticket',
-  unbekannt: ({ subject }) => `nennt ${subject}, die der Plan nicht kennt`,
+  // Ein Bereich steht da wie im Ticket; der Plan kennt vielleicht einen Teil davon.
+  unbekannt: ({ subject }) =>
+    /^A\d+$/u.test(subject)
+      ? `nennt ${subject}, die der Plan nicht kennt`
+      : `nennt im Bereich ${subject} Kennungen, die der Plan nicht kennt`,
   bereich: ({ subject }) => `nennt den Bereich ${subject}, der sich nicht aufzählen lässt (zu groß oder rückwärts)`,
   ohneBezug: () => 'nennt keine Anforderung',
   kriterien: () => 'hat keine Abnahmekriterien',

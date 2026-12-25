@@ -95,8 +95,8 @@ interface Head {
 }
 
 /**
- * Frontmatter wie die Inbox: YAML-Core, eindeutige Schlüssel, keine Aliase oder Sammlungen als Schlüssel. Auch für
- * Aufträge (`handoff-file.ts`).
+ * Frontmatter wie die Inbox: YAML-Core, eindeutige Schlüssel, keine Aliase und als Schlüssel höchstens flache
+ * Sammlungen (`readYamlHead`). Auch für Aufträge (`handoff-file.ts`).
  */
 export function headOf(source: string): Head | undefined {
   const head = splitHead(source)

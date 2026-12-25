@@ -162,7 +162,8 @@ export function syncSpan(pullRequests: readonly PullRequestInfo[]): {
   const times = syncTimes(pullRequests.filter(({ state }) => state === 'open'))
   const [from, to] = [times[0], times.at(-1)]
   if (from === undefined || to === undefined) return { ...last, oldestSyncedAt: null }
-  const when = from === to ? `am ${minute(from)}` : `zwischen ${minute(from)} und ${minute(to)}`
+  const [first, latest] = [minute(from), minute(to)]
+  const when = first === latest ? `am ${first}` : `zwischen ${first} und ${latest}`
   return {
     syncedAt: last.syncedAt,
     oldestSyncedAt: from,

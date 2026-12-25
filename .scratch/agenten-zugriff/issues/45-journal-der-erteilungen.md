@@ -26,3 +26,5 @@ Das Journal macht eine erschlichene Stufe sichtbar; es verhindert sie nicht (E84
   - Prüfung: standard · Unit-Test am Eintrag; die Abweisung am Tor prüft 44, das nach diesem Ticket läuft · manual
 
 ## Comments
+
+- 2026-12-25 (agenten-zugriff/31): `minimap token grant` ist ein weiterer Weg, der eine Stufe erteilt (ADR `0059-kern-ohne-fenster-mit-lokaler-tuer`). Kriterium 1 zählt ihn nicht auf; auch er schreibt einen Eintrag ins Journal.

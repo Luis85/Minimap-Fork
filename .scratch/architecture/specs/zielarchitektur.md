@@ -363,6 +363,13 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E253 | Oberfläche und Antworten nennen den Anbieter („Claude Code anmelden“), nicht „Big-Brain“. Der Begriff bleibt in Glossar, Code und Doku. | Nutzer, 25.12. (im Bau, M1; REL-6) | – |
 | E254 | „Minimap nötig für …“ zeigt das Projekt-Kit nur in `hilfe` und `stand`; `--json` nennt es überall vollständig. | Nutzer, 25.12. (im Bau, M1; REL-17) | – |
 | E255 | „Auftrag in jedes Terminal“ geht ohne Aufnahmen von Codex und Gemini ins Hauptprojekt. sessions/94 bleibt mit Kriterium 2 offen, und Minimap tippt dort bis dahin keine Aufträge. | Nutzer, 25.12. (im Bau, M1; REL-38) | – |
+| E256 | `minimap serve` endet, wenn das Terminal zugeht, in dem es läuft. Wer den Kern dauerhaft will, startet ihn über das System. | Nutzer, 25.12. (agenten-zugriff/33, Kriterium 8) | – |
+| E257 | Welche Ereignisse Agenten mitlesen, gibt der Ereigniskatalog je Art einzeln frei; die Vorgabe ist nein. Ein Ereignis ohne Umgebung geht nie hinaus. | Nutzer, 25.12. (agenten-zugriff/42) | ergänzt E31 |
+| E258 | Die Marke `fastlane` setzt nur der Mensch, wie `autopilot`. Keine Operation für Agenten ändert sie. | Nutzer, 25.12. (workflow-board/80, 86) | ergänzt E124 |
+| E259 | `autopilots.list` verlangt die Stufe „Sehen“, wie andere Projektinhalte. `autopilots.events` bleibt bei „Ansicht“, weil es nur den öffentlichen Katalog nennt. | Nutzer, 25.12. (nach dem Merge von #333) | – |
+| E260 | Ist der Server `minimap` in den Einstellungen aus, startet `minimap serve` trotzdem, meldet sich bereit und sagt dazu deutlich, dass der Zugang aus ist. Die Einstellung bleibt unberührt. | Nutzer, 25.12. (agenten-zugriff/32) | – |
+| E261 | Ein Fenster, das nur noch als Symbol im Infobereich (Tray) liegt, zählt nicht als offen: `minimap stop` darf den Kern dann beenden. | Nutzer, 25.12. (agenten-zugriff/33, 34) | – |
+| E262 | `minimap token grant` ändert nichts und nennt den Grund, wenn schon mehr erlaubt ist, eine Anfrage offen ist oder der Zugriff auf „Aus“ steht. | Nutzer, 25.12. (agenten-zugriff/35) | – |
 
 ## Schichten
 

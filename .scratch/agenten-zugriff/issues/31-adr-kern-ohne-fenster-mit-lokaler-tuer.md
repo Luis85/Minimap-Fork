@@ -30,3 +30,10 @@ Erstes Ticket des Inkrements „Kern ohne Fenster mit lokaler Tür“ (E21). War
 ## Comments
 
 - 2026-12-24 (Zielarchitektur): Nach dem Abgleich mit Pull Request #351 (Stand `55827835a`) wartet das Ticket auf dessen Merge; die Kriterien nennen, was #351 an denselben Dateien schon ändert.
+- 2026-12-25 (Umsetzung): Der ADR trägt die Nummer `0059`, weil `0057` und `0058` auf einem offenen Branch liegen. Eine Stufe erteilt `minimap token grant` neu (für 35). Abweichungen: „startet die App nie“ steht im Nachtrag vom 20. Dezember zu `0024-ein-vertrag-ueber-jede-verbindung-kein-daemon`, nicht in `0034`; beide haben einen Nachtrag. `minimap auth` stand auch in `spec.md` (Q3) und ist dort mit berichtigt. E13, E17, E19 und E22 stehen im ADR in der Fassung nach E70, E85, E98 und E185.
+- 2026-12-25 (Befunde aus dem Review, AZ31-1 bis AZ31-10): ADR, Nachtrag in `0024-ein-vertrag-ueber-jede-verbindung-kein-daemon`, Glossar und Zielarchitektur sind nachgezogen. Drei Fragen lagen beim Nutzer und sind mit E260 bis E262 entschieden; ADR und Tickets 32 bis 35 nennen sie. Dass `minimap stop` ein interaktives Terminal verlangt, steht im Plan und im ADR, aber noch in keinem Kriterium von 33.
+- 2026-12-25 (nach dem Abgleich mit #351 nachzuziehen): Der Text entstand vor dem Merge von Pull Request #351; bis dahin sind die Kriterien 2 bis 4 nicht abschließend prüfbar.
+  - Kriterium 2: In `0024-ein-vertrag-ueber-jede-verbindung-kein-daemon` und `0034-agenten-api-nach-anwendungsfaellen` stehen die Nachträge aus 31 hinter denen aus #351. Den Rahmen `list`, den ADR, Nachtrag und Zielarchitektur nennen, bringt erst #351 (`src/shared/agent-api/door-frames.ts`).
+  - Kriterium 3: `src/main/agent-api/session-server-files.ts` gibt es erst mit #351; Pfad und Aussage (Token und Tür als Klartext) dann am Code prüfen.
+  - Kriterium 4: In `GLOSSARY.md` bleibt der Eintrag Agenten-API in der Fassung aus #351; die neuen Einträge daneben gegen die aus #351 halten (Steuern, Vorschlag), damit kein zweites Wort für dieselbe Sache entsteht.
+  - `docs/architecture.md`: Den Abschnitt „Zielarchitektur“ ändern beide; danach die Verweise des Abschnitts erneut prüfen.

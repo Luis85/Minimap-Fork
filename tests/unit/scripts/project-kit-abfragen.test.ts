@@ -99,6 +99,16 @@ describe('Pull Requests im Projekt-Kit', () => {
     expect(runKit(['stand'], projectFiles(root), '').out).toContain(
       'Offene Akten mit GitHub abgeglichen zwischen 2026-12-20 07:15 UTC und 2026-12-22 09:30 UTC. Der lebende Stand von GitHub fehlt.'
     )
+    // In derselben Minute ist es für den Leser ein Zeitpunkt, keine Spanne.
+    await writeFile(
+      join(root, RECORDS, 'pr-alt.md'),
+      older.replace(/synced_at: .+/, 'synced_at: "2026-12-22T09:30:41Z"')
+    )
+    expect(runKit(['stand'], projectFiles(root), '').out).toContain('abgeglichen am 2026-12-22 09:30 UTC. Der lebende')
+    await writeFile(
+      join(root, RECORDS, 'pr-alt.md'),
+      older.replace(/synced_at: .+/, 'synced_at: "2026-12-20T07:15:00Z"')
+    )
     // Der gemergte Pull Request vom 19.12. zählt nicht: Die Stufen zählen nur offene.
     expect(json(root, 'stand').json.pullRequests).toMatchObject({
       syncedAt: '2026-12-22T09:30:00.000Z',

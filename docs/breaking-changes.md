@@ -75,6 +75,7 @@ Die Schlüssel in `userData/settings.json` sind die Schlüssel der Liste `SETTIN
   - **`list`, `simulate`, `explain`, `replay`** nehmen dieselben Eingaben und geben denselben Wert. Der Grund `mismatch` von `replay` heißt `record-mismatch`, `invalid` überall `invalid-input`, `conflict` bei `edit` `revision-changed`.
   - **Ausgabe:** ohne `--json` nur der Wert auf stdout, ein Grund als Wort auf stderr und stdout leer; mit `--json` die Hülle `{ apiVersion, ok, result | reason }` auf stdout.
   - **Exitcodes:** 0 bei Erfolg, 2 Eingabe oder unbekannter Befehl, 3 Zugriff (`no-caller`, `access-pending`), 5 App (`app-not-running`), 6 Konflikt (`revision-changed`), sonst 1 (etwa `record-mismatch`, `model-full`).
+  - **Linux ohne Display:** Das Programm der App mit `ecs` bricht dort mit Exitcode 1 und leerem stdout ab; vorher antwortete es. Ein `edit` kann trotzdem gespeichert haben. Weg: das Programm `minimap` nehmen oder `--ozone-platform=headless` ergänzen.
   - **Weg für Skripte:** Minimap laufen lassen, ein Token mitgeben (in Terminals und Sessions von Minimap ist es gesetzt, sonst `MINIMAP_CLIENT_TOKEN` mit einem Client-Token), die Stufe erteilen, `--json` anhängen und `ok` und den Exitcode auswerten. Formen und Beispiele: [Die Markierungsregel mit CLI und MCP untersuchen](howto/ecs-cli-mcp.md#über-cli-und-mcp).
 
 ## Erweiterungs-API
