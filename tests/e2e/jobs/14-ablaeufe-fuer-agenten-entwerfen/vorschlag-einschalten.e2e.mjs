@@ -46,8 +46,9 @@ nordlicht(({ openProject }) => {
       const propose = async () =>
         callAsClient(port, token, 'autopilots_propose', { name: autopilot, template: await templateId() })
       const templateId = async () => {
-        const { structured } = await callAsClient(port, token, 'autopilots_list')
-        return structured.result?.templates.find(({ name }) => name === 'Umsetzen')?.id ?? 'unbekannt'
+        const answer = await callAsClient(port, token, 'autopilots_list')
+        const { result } = /** @type {{ result?: { templates: { id: string, name: string }[] } }} */ (answer.structured)
+        return result?.templates.find(({ name }) => name === 'Umsetzen')?.id ?? 'unbekannt'
       }
 
       await test.step('Der Agent fragt an', async () => {
