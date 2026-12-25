@@ -9,7 +9,8 @@
  * Sessions unterschieben.
  *
  * Eine Zeile ist geschrieben oder nicht (`EnvironmentFiles.update` ersetzt die Datei als Ganzes). Wird die Datei zu
- * groß, beginnt sie neu mit dem gekürzten Weltbild (`pruned`). Ein unlesbares Journal fasst Minimap nicht an: Der Agent
+ * groß, beginnt sie neu mit dem gekürzten Weltbild (`pruned`). Was einen Moment lang nicht geht, versucht das
+ * Gedächtnis erneut (`memory.ts`). Ein unlesbares Journal fasst Minimap nicht an: Der Agent
  * ruht, statt mit leerem Gedächtnis alles noch einmal zu tun.
  *
  * **Was hier steht, lässt sich wieder lesen:** Geschrieben wird nur, was das Schema des Lesens annimmt (es kürzt lange
@@ -25,7 +26,7 @@
  *   offen sind, stehen darin, und danach kommen nur noch Enden hinzu.
  * - 7 MiB (`RESERVED`): Was die Enden aller offenen Nachrichten höchstens brauchen (`endBytes`), auf 128 Zeichen
  *   gekürzt. Mehr offene Nachrichten nimmt das Journal nicht an.
- * - 1 MiB: das Erledigte (384 KiB, `pruned`) und die neue Zeile.
+ * - 1 MiB: das Erledigte (416 KiB, `pruned`) und die neue Zeile.
  */
 import * as v from 'valibot'
 import type { AgentDefinition } from '../../shared/agents/model'
@@ -38,8 +39,9 @@ import {
   type JournalEntry,
   type World
 } from '../../shared/agents/world'
+import { CLIP_MARK } from '../../shared/prompts/clip'
 import { parsedJson } from '../../shared/workflow/repo-config'
-import type { EnvironmentFiles } from '../ports/environment-files'
+import type { EnvironmentFiles, FileReason, Refused } from '../ports/environment-files'
 
 type JournalFiles = Pick<EnvironmentFiles, 'kind' | 'makeFolder' | 'readText' | 'update' | 'createExclusive'>
 
@@ -83,7 +85,7 @@ function shortened(text: string, chars: number): string {
   const end = Math.floor(chars / 4)
   // Ein zerschnittenes Ersatzpaar fällt ganz weg.
   const head = text.slice(0, chars - end - 5).replace(/[\uD800-\uDBFF]$/u, '')
-  return `${head}\n[…]\n${text.slice(-end).replace(/^[\uDC00-\uDFFF]/u, '')}`
+  return `${head}${CLIP_MARK}${text.slice(-end).replace(/^[\uDC00-\uDFFF]/u, '')}`
 }
 
 /**
@@ -144,10 +146,17 @@ export interface AgentJournal {
   readonly world: World
   /**
    * Hängt eine Zeile an; `before` ist das Weltbild ohne sie, falls die Datei neu beginnt. `full`: Es ist zu viel offen;
-   * die Datei ist unverändert.
+   * die Datei ist unverändert. `failed`: Es ging gerade nicht, etwa weil ein anderes Programm die Datei hält.
+   * `unreadable`: Es geht auch später nicht, die Datei oder die Zeile ließe sich nicht mehr lesen.
    */
-  append(entry: JournalEntry, before: World): Promise<'written' | 'full' | 'failed'>
+  append(entry: JournalEntry, before: World): Promise<'written' | 'full' | 'failed' | 'unreadable'>
 }
+
+/** `journal-unavailable`: gerade nicht, ein neuer Versuch kann gelingen. `journal-unreadable`: endgültig. */
+export type JournalRefusal = Refused<'journal-unavailable' | 'journal-unreadable'>
+
+/** Diese Gründe sagen etwas über die Datei selbst, nicht über den Moment. */
+const LASTING: readonly FileReason[] = ['not-a-file', 'outside', 'too-large', 'not-text']
 
 export async function openAgentJournal(
   files: JournalFiles,
@@ -155,33 +164,36 @@ export async function openAgentJournal(
   agentId: string,
   name: string,
   origin: AgentDefinition['origin'] = 'project'
-): Promise<AgentJournal | { reason: 'journal-unavailable' }> {
-  const unavailable = { reason: 'journal-unavailable' } as const
+): Promise<AgentJournal | JournalRefusal> {
+  const unreadable = { reason: 'journal-unreadable' } as const
+  const refusal = (reason: FileReason): JournalRefusal =>
+    LASTING.includes(reason) ? unreadable : { reason: 'journal-unavailable' }
   const metadata = childEntry(ROOT_ENTRY, '.minimap')
   const agents = childEntry(metadata, 'agents')
   const own = childEntry(agents, agentId)
   const folder = own && childEntry(own, 'journal')
   const file = folder && childEntry(folder, `${name}.jsonl`)
-  if (!own || !folder || !file) return unavailable
+  if (!own || !folder || !file) return unreadable
   const folders: readonly EntryPath[] = [metadata, agents, own, folder]
 
-  /** Kein Ordner auf dem Weg ist ein Verweis: Das Journal bleibt im Projekt. `undefined`: Es gibt ihn noch nicht. */
-  async function placed(create: boolean): Promise<boolean | undefined> {
+  /** Kein Ordner auf dem Weg ist ein Verweis: Das Journal bleibt im Projekt. `missing`: Es gibt ihn noch nicht. */
+  async function placed(create: boolean): Promise<'placed' | Refused> {
     for (const entry of folders) {
       const kind = await files.kind(root, entry, { follow: false })
       if (kind === 'folder') continue
-      if (typeof kind === 'string' || kind.reason !== 'missing') return false
-      if (!create) return undefined
+      if (typeof kind === 'string') return { reason: 'not-a-file' }
+      if (kind.reason !== 'missing' || !create) return kind
       const made = await files.makeFolder(root, entry)
-      if (typeof made !== 'string') return false
-      if (made === 'exists' && (await files.kind(root, entry, { follow: false })) !== 'folder') return false
+      if (typeof made !== 'string') return made
+      if (made === 'exists' && (await files.kind(root, entry, { follow: false })) !== 'folder')
+        return { reason: 'not-a-file' }
     }
-    return true
+    return 'placed'
   }
 
   let ignoreChecked = false
   async function prepared(ignore: EntryPath): Promise<boolean> {
-    if (!(await placed(true))) return false
+    if ((await placed(true)) !== 'placed') return false
     const written = await files.createExclusive(root, ignore, IGNORE[origin])
     if (!('reason' in written)) return true
     if (written.reason !== 'exists') return false
@@ -195,17 +207,17 @@ export async function openAgentJournal(
   }
 
   const there = await placed(false)
-  if (there === false) return unavailable
-  const read = there ? await files.readText(root, file, { maxBytes }) : ({ reason: 'missing' } as const)
-  if ('reason' in read && read.reason !== 'missing') return unavailable
+  const read = there === 'placed' ? await files.readText(root, file, { maxBytes }) : there
+  if ('reason' in read && read.reason !== 'missing') return refusal(read.reason)
   const entries = 'text' in read ? entriesOf(read.text) : []
-  if (!entries) return unavailable
+  if (!entries) return unreadable
 
   return {
     world: replay(entries),
     async append(given, before) {
       const entry = checked(given)
-      if (!entry || !(await prepared(childEntry(own, '.gitignore')))) return 'failed'
+      if (!entry) return 'unreadable'
+      if (!(await prepared(childEntry(own, '.gitignore')))) return 'failed'
       const message = entry.kind === 'tick' && entry.input.type === 'message' ? entry.input : undefined
       if (message && !endsFit(before, message)) return 'full'
       let full = false
@@ -223,7 +235,8 @@ export async function openAgentJournal(
         { create: true, maxBytes }
       )
       if (full) return 'full'
-      return 'reason' in result || !result.written ? 'failed' : 'written'
+      if ('reason' in result) return LASTING.includes(result.reason) ? 'unreadable' : 'failed'
+      return result.written ? 'written' : 'unreadable'
     }
   }
 }

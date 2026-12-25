@@ -47,6 +47,15 @@ type ThreadWork = Pick<Delivery, 'threadId' | 'status'>
 const agentStates = (rows: InboxRow[], agents: readonly AgentOverview[]): ThreadWork[] =>
   rows.flatMap(({ thread }) => agentWorkLines(thread, agents).map(({ status }) => ({ threadId: thread.id, status })))
 
+/** Derselbe Stand je Chat, jeder Chat einmal gerechnet: Die Suche zeigt einen langen Chat in vielen Zeilen. */
+export function agentStatesByThread(
+  rows: InboxRow[],
+  agents: readonly AgentOverview[]
+): ReadonlyMap<string, ThreadWork[]> {
+  const threads = new Map(rows.map((row) => [row.thread.id, row]))
+  return new Map(Array.from(threads, ([id, row]) => [id, agentStates([row], agents)]))
+}
+
 function classify(deliveries: ThreadWork[], paused: string[]) {
   const active = new Set<string>()
   const failed = new Set<string>()
