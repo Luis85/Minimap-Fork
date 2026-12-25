@@ -58,6 +58,7 @@ function windows() {
     pageShown: () => true,
     windowPresence: () => ({ visible: true, minimized: false, focused: true }),
     reportView: vi.fn(),
+    answerSteering: vi.fn(),
     closePage: vi.fn(),
     setProgress: vi.fn(),
     showAttention: vi.fn()

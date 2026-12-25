@@ -29,7 +29,7 @@ function mountSearch({ tab = 'files' as SearchTab, target = undefined as SearchT
   const mainView = useViewStore()
   const mainViewOpen = useViewOpenStore()
   const mainViewPanes = useViewPanesStore()
-  const showFile = vi.spyOn(mainViewOpen, 'showFile').mockResolvedValue()
+  const showFile = vi.spyOn(mainViewOpen, 'showFile').mockResolvedValue(true)
   const showFileBeside = vi.spyOn(mainViewOpen, 'showFileBeside').mockReturnValue()
   const fillPane = vi.spyOn(mainViewPanes, 'fillPane').mockResolvedValue(true)
   const reveal = vi.spyOn(useExplorerStore(), 'reveal').mockReturnValue()

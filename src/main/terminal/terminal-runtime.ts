@@ -23,7 +23,7 @@ import type { AttachId, TerminalCommand } from '../ports/claude-cli'
 import type { ShellCommand } from '../ports/host-platform'
 import type { Disposable } from '../ports/disposable'
 import type { Logger } from '../ports/logger'
-import type { PtyHandle, PtyPort } from '../ports/pty'
+import type { PtyHandle, PtyPort, TerminalRun } from '../ports/pty'
 import { namedTimers, ptyEnvironment } from './terminal-pty'
 import { terminalTimings, type TerminalTimings } from './terminal-timings'
 import { terminalReplay, type TerminalReplay } from './terminal-replay'
@@ -423,6 +423,8 @@ export interface ShellOpening {
   cwd: string
   connection?: string
   takeFolderUse?: () => Disposable | undefined
+  /** Der Lauf des Agenten in diesem Terminal (Codex); sein Token je Session endet mit der PTY. */
+  agentRun?: TerminalRun | undefined
 }
 
 export function shellOpeningEvent(
@@ -458,7 +460,8 @@ export function openShellPty(
     env: ptyEnvironment(command.env),
     cols: size.cols,
     rows: size.rows,
-    tree: 'session'
+    tree: 'session',
+    ...(opening.agentRun && { agentRun: opening.agentRun })
   })
   const replay = terminalReplay(size.rows)
   const send = (data: string): void => {

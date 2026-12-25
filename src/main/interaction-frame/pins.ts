@@ -6,7 +6,7 @@
 import { MAX_PINS, readPin, type PinKind } from '../../shared/interactions/pins'
 import { refuse, type Refusal } from '../../shared/interactions/reasons'
 import { isRecord } from '../../shared/util/as-object'
-import type { ProfileDocument } from '../ports/interaction-profile'
+import type { ProfileDocument } from '../ports/profile-document'
 import { contentOf, writeFailure } from '../ports/stored-content'
 
 export function createInteractionPins(saved: ProfileDocument) {

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * Zeile „Claude Code im abgesicherten Modus starten“ in Anbieter › Vorgaben (agenten-zugriff/11, Entscheidung vom
- * 2026-12-21): setzt `--safe-mode` sofort, für alle Ordner, ohne den Entwurf des Abschnitts. Die Folge steht als ein
- * Satz darunter, weil sie nicht offensichtlich ist: Mit `--safe-mode` bekommen die Turns keinen MCP-Server.
+ * 2026-12-21): setzt `--safe-mode` sofort, für alle Ordner, ohne den Entwurf des Abschnitts. Den Server
+ * `minimap` bekommen die Turns auch damit (agenten-zugriff/27).
  * Seit cli-aufrufe/08 steht der Wert als Eintrag `safe-mode` von Chat, Prüfung, Proben und Kontingent in
  * `cli-calls.json` (`CLAUDE_SAFE_MODE_PATHS`, Q29); ein Schalter für alle vier, aus setzt alle auf die Vorgabe zurück.
  * Der Hauptprozess schreibt alle oder keinen (cli-aufrufe/55); scheitert es, steht „Nicht gespeichert“ daneben. Gilt er
@@ -51,7 +51,7 @@ onUnmounted(() => unfollow?.())
 </script>
 
 <template>
-  <SettingsRow :label="p.claudeSafeMode" :note="p.claudeSafeModeNote" setting="claude-safe-mode" scope="all">
+  <SettingsRow :label="p.claudeSafeMode" setting="claude-safe-mode" scope="all">
     <span v-if="unsaved" class="state error" role="status">{{ words.reasons.unsaved }}</span>
     <span v-else-if="state === 'mixed'" class="state" role="status">{{ words.states.mixed }}</span>
     <input

@@ -1,10 +1,11 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { nextTick } from 'vue'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultConfig } from '@src/shared/workflow/config'
+import { useLeaveGuardsStore } from '@src/renderer/src/stores/leave-guards'
 import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
-import { feature, snapshot } from '../../../builders'
+import { feature, snapshot, ticket } from '../../../builders'
 import { gameEpics, gameFeatures } from '../../../game-repo.testutil'
 
 const titles = {
@@ -132,5 +133,57 @@ describe('Epic öffnen (workflow-board/49)', () => {
     useWorkflowNavigationStore().showBoard('solo')
     useWorkflowNavigationStore().showParent()
     expect(workflow.view).toBe('features')
+  })
+})
+
+describe('kommt der Wechsel nicht zustande', () => {
+  const PATH = '.scratch/a/issues/01-a.md'
+  function setup() {
+    workflow.snapshot = snapshot({
+      features: [feature({ id: 'a' }), feature({ id: 'b' })],
+      tickets: [ticket({ feature: 'a', path: PATH }), ticket({ feature: 'b', path: PATH.replace('/a/', '/b/') })]
+    })
+    const navigation = useWorkflowNavigationStore()
+    navigation.openTicket(PATH)
+    navigation.query = 'suche'
+    const stays = () => {
+      expect(workflow).toMatchObject({ view: 'board', featureId: 'a', ticketPath: PATH })
+      expect(navigation.query).toBe('suche')
+    }
+    stays()
+    return { navigation, stays }
+  }
+
+  it.each([
+    { kind: 'board', feature: 'b' },
+    { kind: 'features' },
+    { kind: 'ticket', path: PATH.replace('/a/', '/b/') }
+  ] as const)('„Abbrechen“ lässt Feature, Ticket und Suche, wie sie waren: $kind', async (target) => {
+    const { navigation, stays } = setup()
+    useLeaveGuardsStore().guardPage(
+      async () => false,
+      () => true
+    )
+    expect(await navigation.open(target)).toBe(false)
+    stays()
+  })
+
+  it('ein Wechsel ohne den Nutzer, der fragen müsste, fragt nicht und sagt es', async () => {
+    const { navigation, stays } = setup()
+    const guard = vi.fn(async () => true)
+    useLeaveGuardsStore().guardPage(guard, () => true)
+    const refused = vi.fn()
+    expect(await navigation.open({ kind: 'board', feature: 'b' }, { quiet: { mayShow: () => true, refused } })).toBe(
+      false
+    )
+    expect(refused).toHaveBeenCalledOnce()
+    expect(guard).not.toHaveBeenCalled()
+    stays()
+  })
+
+  it('ein Ticket, das es nicht gibt, ist kein Wechsel', async () => {
+    const { navigation, stays } = setup()
+    expect(await navigation.open({ kind: 'ticket', path: 'fehlt.md' })).toBe(false)
+    stays()
   })
 })
