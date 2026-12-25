@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T13:53:05Z",
+  "updated": "2026-12-25T14:00:51Z",
   "state": "arbeitet",
   "doing": "minimap serve ist gebaut: Minimap läuft im Terminal ohne Fenster; jetzt folgt die Abfrage, wie es dem Kern geht",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
@@ -147,7 +147,8 @@
       "id": "fastlane-pr",
       "text": "Darf auch das Label fastlane an einem Pull Request nur der Mensch setzen, wie am Feature?",
       "recommendation": "Ja, überall nur der Mensch.",
-      "since": "2026-12-25"
+      "since": "2026-12-25",
+      "answer": "Ja, Vorrang bei Pull Requests vergibt nur der Mensch (E264)"
     }
   ]
 }
