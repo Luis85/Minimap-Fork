@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T15:52:00Z",
+  "updated": "2026-12-25T16:00:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -42,8 +42,8 @@
     {
       "id": "leitstand",
       "review": {
-        "verdict": "hält",
-        "commit": "326faafa779f262b7cfa7c2a14ee56b2ed4e77b1"
+        "verdict": "frei",
+        "commit": "5be3dfe83e969b12d5c0125a065a84a4251b2553"
       }
     },
     {
@@ -51,6 +51,13 @@
       "review": {
         "verdict": "hält",
         "commit": "4f770aacc5c865b5102116da5635ac18e9ccaf44"
+      }
+    },
+    {
+      "id": "stand-m2",
+      "review": {
+        "verdict": "hält",
+        "commit": "364ea44b07ec18792d52aa43a4df4d2738529897"
       }
     }
   ],
@@ -293,7 +300,7 @@
       "severity": "P1",
       "title": "Leitstand lässt eine alte Antwort auf eine neue Frage übertragen",
       "owner": "art-director",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "FACTORY-34",
@@ -301,13 +308,21 @@
       "severity": "P2",
       "title": "Gleiche Kennung in anderem Paket überschreibt einen offenen P0",
       "owner": "art-director",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "MCP41-1",
       "package": "agenten-zugriff-41",
       "severity": "P1",
       "title": "Katalogsuche meldet Erfolg, obwohl der Server aus ist oder die App nicht antwortet",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "M2-TYPEN-1",
+      "package": "stand-m2",
+      "severity": "P1",
+      "title": "Typprüfung der E2E-Hilfen ist im Stand für Meilenstein 2 rot",
       "owner": "improvement",
       "state": "offen"
     }

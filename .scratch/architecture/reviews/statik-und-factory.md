@@ -131,3 +131,7 @@ Beim Merge gibt es genau einen Konflikt, in `packages/project-kit/kit.mjs.txt`: 
 - **FACTORY-34 (P2, bald):** `befund K1 --paket b …` überschreibt oder schließt einen offenen P0 K1 in Paket a (`aendern.ts`, `findingAt()`). Bei abweichendem Paket neu anlegen oder nachfragen.
 - **FACTORY-35 (P2):** Bekommt ein Fachbereich einen Branch, zählen seine Befunde in lauf.json wortlos nicht mehr (`dateien.ts`, `readDepartment()`). Warnen.
 - **FACTORY-36 (P2):** Trägt der Bau einen eigenen Titel, bleibt ein vom Review geschlossener Befund offen, und die Meldung nennt den Grund nicht (`befunde.ts`, `conflictOf()`).
+
+## Nachprüfung `pr-369/leitstand` auf `5be3dfe83e969b12d5c0125a065a84a4251b2553`, 25. Dezember 2026
+
+**Mergebar für den Schnitt M1.** FACTORY-33 ist weg: 60.000 Zufallsbelegungen, der alte Stand lässt 3208-mal eine unbeantwortete Frage als beantwortet stehen, der neue nie; die Reihenfolge der Dateien ändert nichts. FACTORY-34 ist weg: Ein anderes Paket legt einen neuen Befund an, der P0 im ersten bleibt offen, ein Aufruf ohne Paket wird bei zwei Treffern abgelehnt. 243 Tests des Leitstands und 617 Regeltests grün, kein Komplexitätsbefund, keine bestehende Erwartung geändert. Die Behebung habe ich allein geprüft (fünf Dateien, zwei Funktionen), ohne zweiten Prüfer. Offen, P2: FACTORY-35, 36.
