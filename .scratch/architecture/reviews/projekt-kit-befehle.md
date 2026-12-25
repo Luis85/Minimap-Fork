@@ -16,6 +16,8 @@ KIT-3 und KIT-4 haben dieselbe Ursache wie SPUR-1 in `projekt-kit-spur.md` und s
 
 **Vorschlag:** Der Parser gibt zurück, dass das YAML Fehler hatte (parseDocument statt parse, `errors` mitgeben). Das Kit nimmt eine solche Akte nicht als gelesen, sondern meldet sie als `invalid-frontmatter`. Die App darf weiter nehmen, was sich lesen ließ. Test mit Konfliktmarkern für prs, pr, stand und blocker.
 
+**Entscheidung der Umbau-Sitzung (25. Dezember 2026):** Der Parser gibt YAML-Fehler mit, das Kit meldet `invalid-frontmatter`, die App bleibt nachsichtig.
+
 ## KIT-2. P1 · Die bekannte YAML-Falle bekommt durch das Kit neue Wege: umgebung hängt an rund 1,4 KB, stand und blocker hängen an einer Akte
 
 **Stelle:** src/shared/environment-file/read.ts:49 über scripts/project-kit/commands/environment.ts:72; scripts/project-kit/commands/status.ts:31 und blockers.ts:29
