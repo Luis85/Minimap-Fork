@@ -98,7 +98,7 @@ async function discard(): Promise<void> {
   align-items: flex-end;
   gap: 8px 16px;
   width: 100%;
-  margin: 4px 0;
+  margin: 4px 0 8px;
 }
 
 label {

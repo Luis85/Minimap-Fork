@@ -23,6 +23,7 @@ const dialogs = useWorkflowDialogsStore()
 const t = useMessages()
 const words = computed(() => t.value.workflow.releases.criteria)
 const editable = computed(() => isOpenRelease(props.entry.release))
+const aligned = computed(() => props.view.rows.some(({ reference }) => reference !== undefined))
 
 const list = useTemplateRef('list')
 const addButton = useTemplateRef('addButton')
@@ -51,6 +52,7 @@ const add = (): void => void dialogs.show({ kind: 'add-criterion', fileName: pro
           <CriterionRow
             :row="row"
             :editable="editable"
+            :aligned="aligned"
             @tick="(done) => change((criteria) => withDone(criteria, at, done))"
             @remove="remove(at)"
           />

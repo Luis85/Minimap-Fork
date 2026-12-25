@@ -64,6 +64,12 @@ defineExpose({ read })
   font-weight: 600;
 }
 
+/* Der Rand des Browsers um Tag, Monat und Jahr machte das Feld 2 px höher als Text und Auswahl daneben. */
+input::-webkit-datetime-edit,
+input::-webkit-datetime-edit-fields-wrapper {
+  padding-block: 0;
+}
+
 .release-date-problem {
   margin: 0;
   color: var(--red);

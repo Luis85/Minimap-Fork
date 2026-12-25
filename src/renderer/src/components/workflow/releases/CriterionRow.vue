@@ -8,6 +8,8 @@ defineProps<{
   row: CriteriaView['rows'][number]
   /** Sonst ist die Zeile nur zu lesen (D9). */
   editable: boolean
+  /** Andere Kriterien nennen ein Ticket: Ohne eines bleibt die Spalte frei, die Titel stehen untereinander. */
+  aligned: boolean
 }>()
 const emit = defineEmits<{ tick: [done: boolean]; remove: [] }>()
 </script>
@@ -15,7 +17,7 @@ const emit = defineEmits<{ tick: [done: boolean]; remove: [] }>()
 <template>
   <ScopeRow
     :missing="row.missing"
-    :reference="row.reference"
+    :reference="row.reference ?? (aligned ? '' : undefined)"
     :title="row.title"
     :removable="editable ? row.title : undefined"
     @remove="emit('remove')"

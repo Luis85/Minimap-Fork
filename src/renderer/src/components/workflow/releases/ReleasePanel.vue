@@ -29,6 +29,15 @@ defineProps<{
 
 <style scoped>
 .release-panel {
+  --reference-width: 148px;
+
   max-width: 860px;
+  padding-top: 6px;
+}
+
+@container workflow (max-width: 560px) {
+  .release-panel {
+    --reference-width: auto;
+  }
 }
 </style>

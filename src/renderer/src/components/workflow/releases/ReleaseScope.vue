@@ -14,7 +14,11 @@ const t = useMessages()
 <template>
   <ReleaseRisks :release="release" :source="source" />
   <section v-if="cards.length" class="scope" aria-labelledby="release-scope">
-    <h2 id="release-scope">{{ t.workflow.releases.fields.scope }}</h2>
+    <h2>
+      <span id="release-scope">{{ t.workflow.releases.fields.scope }}</span> <span class="count">{{
+        cards.length
+      }}</span>
+    </h2>
     <ScopeRows :cards="cards" />
   </section>
 </template>
@@ -24,5 +28,12 @@ const t = useMessages()
   margin: 0 0 8px;
   font-size: var(--text-base);
   font-weight: 700;
+}
+
+.scope .count {
+  margin-left: 4px;
+  color: var(--muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
 </style>

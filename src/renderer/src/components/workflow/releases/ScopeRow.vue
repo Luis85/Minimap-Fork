@@ -8,7 +8,7 @@ import AppIcon from '../../ui/AppIcon.vue'
 
 defineProps<{
   icon?: 'layers' | 'board' | 'ticket' | undefined
-  /** „alpha #04“ eines Tickets. */
+  /** „alpha #04“ eines Tickets; `''` hält die Spalte frei, wo andere Zeilen eines nennen. */
   reference?: string | undefined
   title: string
   /** „Epic“ oder „Feature“ hinter dem Titel. */
@@ -31,7 +31,7 @@ const t = useMessages()
   <div class="row">
     <AppIcon v-if="missing || icon" :name="missing ? 'warning' : icon!" class="kind-icon" />
     <span class="title">
-      <span v-if="reference" class="reference">{{ reference }}</span>
+      <span v-if="reference !== undefined" class="reference">{{ reference }}</span>
       <slot name="title">
         <strong v-if="kind" :class="{ id: missing }">{{ title }}</strong>
         <span v-else>{{ title }}</span>
@@ -59,8 +59,8 @@ const t = useMessages()
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
-  min-height: 32px;
-  padding: 4px 12px;
+  min-height: 38px;
+  padding: 6px 12px;
   font-size: var(--text-m);
 }
 
@@ -102,7 +102,14 @@ const t = useMessages()
   font-size: var(--text-s);
 }
 
+/* Auf der Seite eines Releases eine Spalte (`--reference-width`, `ReleasePanel.vue`), im Dialog so breit wie der Text. */
 .reference {
+  flex: 0 0 var(--reference-width, auto);
   font-family: var(--mono);
+}
+
+/* Das Symbol davor (15 px und 12 px Abstand) geht von der Spalte ab: Die Titel stehen untereinander. */
+.kind-icon + .title .reference {
+  flex-basis: calc(var(--reference-width) - 27px);
 }
 </style>

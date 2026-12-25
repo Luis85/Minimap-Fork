@@ -62,6 +62,12 @@ const words = computed(() => t.value.workflow.releases)
   padding: 0 0 6px 27px;
 }
 
+/* Die Tickets eines Epics oder Features stehen dichter als die Einträge. */
+.nested :deep(.row) {
+  min-height: 32px;
+  padding-block: 4px;
+}
+
 .stand {
   flex: 0 1 280px;
 }

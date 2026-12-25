@@ -130,5 +130,7 @@ async function save(): Promise<void> {
 
 .release-diff {
   max-height: min(320px, 40vh);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
 }
 </style>
