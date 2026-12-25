@@ -60,6 +60,27 @@ describe.each(inboxProviders)('Zustellung über $provider', (provider) => {
     expect(kinds).toEqual(['new', 'new'])
   })
 
+  it('beginnt neu, wenn der Anbieter die Session nach dem Turn verworfen hat, ohne einen Start zu verlieren', async () => {
+    const kinds: string[] = []
+    const real: { turns?: AgentTurns } = {}
+    const turns: AgentTurns = {
+      async *startTurn(input, signal) {
+        kinds.push(input.session.kind)
+        for await (const event of real.turns!.startTurn(input, signal))
+          yield event.kind === 'result' ? { ...event, sessionEnded: true } : event
+      }
+    }
+    const agent = { authStatus: async () => 'signed-in' as const, turns }
+    const { cli, engine, observe, reaches } = await build([], { provider: agent, providerFor: () => agent })
+    real.turns = cli.turns
+    await observe([1])
+    await reaches({ status: 'completed' })
+    await observe([1, 2])
+    await reaches({ status: 'completed', attempt: 1 }, 1)
+    expect(kinds).toEqual(['new', 'new'])
+    expect(engine.snapshot().deliveries.map(({ sessionId }) => sessionId)).toEqual([undefined, undefined])
+  })
+
   it('bündelt wartende Nachrichten in einen Turn', async () => {
     const bundling = { quietMs: 0, longestMs: 0, count: 2, bytes: 20_000 }
     const { cli, answers, observe, reaches } = await build([reply('Beides')], { bundling })

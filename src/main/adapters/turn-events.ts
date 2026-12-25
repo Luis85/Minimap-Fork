@@ -6,7 +6,10 @@ import type { TurnEvent, TurnFailureReason } from '../../shared/agent-provider'
 
 const MAX_TEXT_CHARS = 64 * 1024
 
-export const failure = (reason: TurnFailureReason): TurnEvent => ({ kind: 'failure', reason })
+export const failure = (reason: TurnFailureReason): Extract<TurnEvent, { kind: 'failure' }> => ({
+  kind: 'failure',
+  reason
+})
 
 export function turnEvents() {
   const waiting: TurnEvent[] = []

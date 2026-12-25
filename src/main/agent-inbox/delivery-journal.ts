@@ -50,6 +50,11 @@ const recordSchema = v.object({
     })
   ),
   runId: v.optional(inboxIdSchema),
+  /**
+   * Was mit `sessionId` nicht geht (agent-inbox/61): `pending`, der Anbieter hat sie noch nicht bestätigt; `ended`, er hat
+   * sie nach dem Turn verworfen. Ohne Angabe lässt sie sich fortsetzen, auch bei Zeilen von früher.
+   */
+  sessionState: v.optional(v.picklist(['pending', 'ended'])),
   /** Das Konto von Claude, in dem die Session läuft (mehrere-konten/08); ohne Angabe das erste. */
   account: v.optional(instanceId)
 })
@@ -238,7 +243,7 @@ export async function loadDeliveryJournal(
   return { reason: 'damaged' }
 }
 export function deliveryView(row: DeliveryRecord, text?: string): Delivery {
-  const { id, threadId, messageId, recipient, status, reason, attempt, updatedAt, sessionId } = row
+  const { id, threadId, messageId, recipient, status, reason, attempt, updatedAt } = row
   return {
     correlationId: row.correlationId,
     sender: row.sender,
@@ -253,7 +258,7 @@ export function deliveryView(row: DeliveryRecord, text?: string): Delivery {
     reason,
     attempt,
     updatedAt,
-    sessionId,
+    sessionId: row.sessionState === 'ended' ? undefined : row.sessionId,
     text,
     bundle: row.bundle,
     blockedBy: reason === 'recipient-busy' ? row.blockedBy : undefined,
@@ -261,20 +266,27 @@ export function deliveryView(row: DeliveryRecord, text?: string): Delivery {
   }
 }
 
-/** Der jüngste Auftrag desselben Gesprächs mit seiner Session und ihrem Konto. */
+/** Wann der Auftrag zuletzt lief; `updatedAt` ändert sich auch ohne Lauf, etwa beim Abbrechen. */
+const lastStart = ({ starts, firstStartedAt, updatedAt }: DeliveryRecord) =>
+  Math.max(starts?.at(-1) ?? 0, firstStartedAt ?? 0) || updatedAt
+
+/**
+ * Die Session, die ein Auftrag fortsetzt, mit ihrem Konto. Allein der zuletzt gestartete Auftrag desselben Gesprächs
+ * entscheidet: Endete er ohne bestätigte Session, ist auch eine ältere verloren, und der nächste beginnt neu.
+ */
 export function previousSession(row: DeliveryRecord, deliveries: Iterable<DeliveryRecord>) {
-  let latest: (DeliveryRecord & { sessionId: SessionId }) | undefined
+  let latest: DeliveryRecord | undefined
   for (const entry of deliveries) {
     if (
       Boolean(entry.managed) !== Boolean(row.managed) ||
       entry.threadId !== row.threadId ||
       entry.recipient !== row.recipient ||
       entry.checkout !== row.checkout ||
-      !entry.sessionId
+      entry.attempt === 0
     )
       continue
-    const { sessionId } = entry
-    if (!latest || latest.updatedAt <= entry.updatedAt) latest = { ...entry, sessionId }
+    if (!latest || lastStart(latest) <= lastStart(entry)) latest = entry
   }
-  return latest
+  if (!latest?.sessionId || latest.sessionState) return undefined
+  return { sessionId: latest.sessionId, account: latest.account }
 }
