@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { agentApiHandlers, createAccessRegister, createAgentApiGate } from '@src/main/agent-api'
 import { pngSize } from '@src/main/adapters/electron/guest-cdp'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
-import { clientIdSchema, type Caller } from '@src/shared/agent-api/caller'
+import { clientIdSchema, type HeldCaller } from '@src/shared/agent-api/caller'
 import { glanceSchema } from '@src/shared/agent-api/glance'
 import { agentApiReply, agentApiTools } from '@src/shared/agent-api/mcp-face'
 import type { ViewReport } from '@src/shared/agent-api/view'
@@ -26,8 +26,8 @@ import { fakeWindowCapture, solidBitmap, type FakeWindow } from '@tests/fakes/wi
 const U = absolutePath('/u')
 const V = absolutePath('/v')
 const clientId = v.parse(clientIdSchema, 'codex-1')
-const ownAgent: Caller = { kind: 'minimap-agent', agentId, environment: U }
-const codex: Caller = { kind: 'external', client: clientId, connection: 'mcp', environment: U }
+const ownAgent: HeldCaller = { kind: 'minimap-agent', agentId, environment: U }
+const codex: HeldCaller = { kind: 'external', client: clientId, connection: 'mcp', environment: U }
 const words = { page: de.sidebar.pageContext, status: de.status }
 const file: ViewReport = { subject: { kind: 'file', entry: 'src/a.ts', line: 3 }, included: true }
 const hiDpi: FakeWindow = { width: 3262, height: 1958, scale: 2 }
@@ -53,7 +53,7 @@ function setup(windows: Record<number, FakeWindow> = { 1: hiDpi }) {
     now: () => new Date('2026-12-20T10:12:04Z')
   })
   const gate = createAgentApiGate({ operations: KERNEL_OPERATIONS, handlers, access })
-  const glance = (caller: Caller = codex, input: unknown = {}) =>
+  const glance = (caller: HeldCaller = codex, input: unknown = {}) =>
     gate.answer({ operation: 'view.capture', caller, input })
   const see = () => access.grant({ kind: 'client', clientId }, U, 'see')
   return { ...view, ...shots, access, glance, see }

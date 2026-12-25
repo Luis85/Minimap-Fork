@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createAccessRegister, type AccessRegister, type PreGrantedAccess } from '@src/main/agent-api'
-import { agentIdSchema, clientIdSchema, type AccessHolder, type Caller } from '@src/shared/agent-api/caller'
+import { agentIdSchema, clientIdSchema, type AccessHolder, type HeldCaller } from '@src/shared/agent-api/caller'
 import { absolutePath, sessionIdSchema } from '@src/shared/brands'
 import { recordingEvents, type RecordingEvents } from '@tests/fakes/event-sink'
 
@@ -11,8 +11,8 @@ const agentId = v.parse(agentIdSchema, 'minimap')
 const clientId = v.parse(clientIdSchema, 'codex-1')
 const agent: AccessHolder = { kind: 'agent', agentId }
 const client: AccessHolder = { kind: 'client', clientId }
-const ownAgent = (environment = U): Caller => ({ kind: 'minimap-agent', agentId, environment })
-const codex = (environment = U): Caller => ({ kind: 'external', client: clientId, connection: 'cli', environment })
+const ownAgent = (environment = U): HeldCaller => ({ kind: 'minimap-agent', agentId, environment })
+const codex = (environment = U): HeldCaller => ({ kind: 'external', client: clientId, connection: 'cli', environment })
 const MINUTE = 60_000
 
 let now = 1_000
@@ -47,7 +47,7 @@ function register(): AccessRegister {
   })
 }
 
-const ask = (access: AccessRegister, caller: Caller, required: 'view' | 'see' | 'control' = 'see') =>
+const ask = (access: AccessRegister, caller: HeldCaller, required: 'view' | 'see' | 'control' = 'see') =>
   access.check({ caller, required, environment: U, pageIncluded: true })
 
 beforeEach(() => {
@@ -189,7 +189,7 @@ describe('Register der Zugriffe (agenten-zugriff/07)', () => {
   it('ein Zugriff des Agenten gilt in jeder seiner Sessions und endet mit dem Widerruf in allen', () => {
     const access = register()
     access.grant(agent, U, 'see')
-    const sessions = ['s-1', 's-2'].map((id): Caller => ({
+    const sessions = ['s-1', 's-2'].map((id): HeldCaller => ({
       kind: 'minimap-agent',
       agentId,
       environment: U,

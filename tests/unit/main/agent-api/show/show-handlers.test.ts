@@ -6,7 +6,7 @@ import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import { agentApiHandlers, createAccessRegister, createAgentApiGate } from '@src/main/agent-api'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
-import { clientIdSchema, type Caller } from '@src/shared/agent-api/caller'
+import { clientIdSchema, type HeldCaller } from '@src/shared/agent-api/caller'
 import type { SteerAction, SteerAnswer } from '@src/shared/agent-api/steering'
 import { absolutePath } from '@src/shared/brands'
 import { de } from '@src/shared/i18n/de'
@@ -22,9 +22,9 @@ import { fakeWindowCapture } from '@tests/fakes/window-capture'
 const U = absolutePath('/u')
 const V = absolutePath('/v')
 const TICKET = '.scratch/alpha/issues/01-a.md'
-const agent: Caller = { kind: 'minimap-agent', agentId, environment: U }
+const agent: HeldCaller = { kind: 'minimap-agent', agentId, environment: U }
 const clientId = v.parse(clientIdSchema, 'codex-1')
-const codex: Caller = { kind: 'external', client: clientId, connection: 'mcp', environment: U }
+const codex: HeldCaller = { kind: 'external', client: clientId, connection: 'mcp', environment: U }
 const words = { page: de.sidebar.pageContext, status: de.status }
 
 function setup(answer: SteerAnswer | 'no-window' | 'unanswered' = 'shown') {

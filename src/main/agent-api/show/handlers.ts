@@ -5,7 +5,7 @@
  * sind `outside-scope`. Danach geht eine Nachricht an genau dieses Fenster (`Steering`), und seine Antwort wird die
  * der Operation. Kein Weg hier tippt, sendet, hängt an, setzt fort oder beantwortet etwas.
  */
-import { holderOf, type AccessHolder, type Caller } from '../../../shared/agent-api/caller'
+import { hasHolder, holderOf, type AccessHolder, type Caller } from '../../../shared/agent-api/caller'
 import { MAX_CALLER_NAME, type SteerAction, type SteerRefusal } from '../../../shared/agent-api/steering'
 import type {
   goBack,
@@ -65,6 +65,7 @@ export function showHandlers({ views, steering, files, nameOf }: ShowHandlerPart
     action: SteerAction,
     reasons: readonly R[]
   ) {
+    if (!hasHolder(caller)) return { reason: 'no-access' as const }
     const state = stateFor(caller.environment, windowId)
     if ('reason' in state) return state
     const { window, visibility } = state

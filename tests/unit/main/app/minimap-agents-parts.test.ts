@@ -24,7 +24,7 @@ import { localEvents } from '@src/main/page/local-events'
 import { createSessionOwnership } from '@src/main/providers'
 import type { AccountHold } from '@src/main/ports/unattended-account'
 import * as v from 'valibot'
-import { agentIdSchema, type Caller } from '@src/shared/agent-api/caller'
+import { agentIdSchema, type HeldCaller } from '@src/shared/agent-api/caller'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import type { SessionServerCommand } from '@src/shared/agent-api/session-server'
 import { SHIPPED_AGENT_ID } from '@src/shared/agent-profiles/shipped-agent'
@@ -276,7 +276,7 @@ describe('Das Mini-Brain am Tor der Agenten-API (agenten-zugriff/22)', () => {
     )
     expect(new Set(sessions.map((caller) => 'sessionId' in caller && caller.sessionId)).size).toBe(2)
     const callers = [minimapAgentCaller(agentId, root), ...sessions]
-    const look = (caller: (typeof sessions)[number] | Caller) =>
+    const look = (caller: (typeof sessions)[number] | HeldCaller) =>
       gate.answer({ operation: 'view.capture', caller, input: {} })
     const holder = { kind: 'agent', agentId } as const
 

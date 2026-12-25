@@ -4,7 +4,7 @@
  * `demo.follow` ist ein Strom (agenten-zugriff/38): Stand und Änderungen eines Zählers; er steht nicht im Beispielkatalog.
  */
 import * as v from 'valibot'
-import { agentIdSchema, clientIdSchema, type Caller } from '@src/shared/agent-api/caller'
+import { agentIdSchema, clientIdSchema, type HeldCaller, type Owner } from '@src/shared/agent-api/caller'
 import { defineOperation } from '@src/shared/agent-api/define-operation'
 import { absolutePath } from '@src/shared/brands'
 
@@ -51,5 +51,7 @@ export const EXAMPLE_OPERATIONS = [echo, peek] as const
 export const U = absolutePath('/u')
 export const agentId = v.parse(agentIdSchema, 'minimap')
 export const clientId = v.parse(clientIdSchema, 'codex-1')
-export const ownAgent: Caller = { kind: 'minimap-agent', agentId, environment: U }
-export const codex: Caller = { kind: 'external', client: clientId, connection: 'mcp', environment: U }
+export const ownAgent: HeldCaller = { kind: 'minimap-agent', agentId, environment: U }
+export const codex: HeldCaller = { kind: 'external', client: clientId, connection: 'mcp', environment: U }
+/** Der Nutzer an einem Fenster der Umgebung (agenten-zugriff/43). */
+export const owner: Owner = { kind: 'owner', environment: U }

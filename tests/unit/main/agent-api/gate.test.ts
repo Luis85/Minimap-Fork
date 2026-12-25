@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { callerScope, createAgentApiGate, type AccessRegister, type OperationHandlers } from '@src/main/agent-api'
 import type { AccessVerdict } from '@src/shared/agent-api/access'
-import { codex, EXAMPLE_OPERATIONS, ownAgent, U } from '@tests/support/agent-api-example'
+import { absolutePath } from '@src/shared/brands'
+import { codex, EXAMPLE_OPERATIONS, owner, ownAgent, U } from '@tests/support/agent-api-example'
 
 type Example = typeof EXAMPLE_OPERATIONS
 
@@ -141,6 +142,41 @@ describe('Tor der Agenten-API (agenten-zugriff/14)', () => {
     leaving.abort()
     await expect(gate.answer(call)).resolves.toEqual({ reason: 'operation-failed' })
     expect(run).toHaveBeenCalledOnce()
+  })
+
+  describe('das Fenster (owner, agenten-zugriff/43)', () => {
+    const V = absolutePath('/v')
+
+    it('bekommt die Antwort, ohne dass das Tor das Register fragt; „Seite mitsenden“ und Eingabe zählen nicht', async () => {
+      // `demo.peek` nennt `pageIncluded: false` und `userActive: true`; das Register sagte hier zu allem Nein.
+      const { gate, check, ran } = setup({ reason: 'no-access', askable: true })
+      const ask = (operation: string, input: object) => gate.forWindow.answer({ operation, caller: owner, input })
+      await expect(ask('demo.echo', { text: 'hi' })).resolves.toEqual({ ok: true, value: { said: 'hi' } })
+      await expect(ask('demo.peek', {})).resolves.toEqual({ ok: true, value: { width: 2 } })
+      expect(ran).toEqual(['demo.echo', 'demo.peek'])
+      expect(check).not.toHaveBeenCalled()
+    })
+
+    it('ein Ziel ohne Fenster oder in einer anderen Umgebung nennt den Grund sofort, auch ohne Frage', async () => {
+      const { gate, check, ran } = setup({ reason: 'access-pending', askable: false })
+      const peek = { operation: 'demo.peek', input: {} }
+      await expect(gate.forWindow.answer({ ...peek, caller: owner, input: { window: 'weg' } })).resolves.toEqual({
+        reason: 'no-window'
+      })
+      const elsewhere = { ...owner, environment: V }
+      await expect(gate.forWindow.answer({ ...peek, caller: elsewhere })).resolves.toEqual({ reason: 'outside-scope' })
+      expect(ran).toEqual([])
+      expect(check).not.toHaveBeenCalled()
+    })
+
+    it('Typ: `answer` und `subscribe` für Tür, MCP und Mini-Brain nehmen keinen `owner`', () => {
+      const { gate } = setup()
+      // @ts-expect-error nur `forWindow` nimmt das Fenster an
+      const wrong: Parameters<typeof gate.answer>[0] = { operation: 'demo.echo', caller: owner, input: {} }
+      // @ts-expect-error ebenso beim Abonnieren
+      const wrongStream: Parameters<typeof gate.subscribe>[0] = { operation: 'demo.echo', caller: owner, input: {} }
+      expect([wrong, wrongStream]).toHaveLength(2)
+    })
   })
 
   it('Typ: fehlt ein Handler des Katalogs, scheitert das Übersetzen', () => {

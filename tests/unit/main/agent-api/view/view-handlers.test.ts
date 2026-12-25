@@ -7,7 +7,7 @@ import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { agentApiHandlers, createAccessRegister, createAgentApiGate } from '@src/main/agent-api'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
-import { clientIdSchema, type Caller } from '@src/shared/agent-api/caller'
+import { clientIdSchema, type HeldCaller } from '@src/shared/agent-api/caller'
 import { viewSnapshotSchema, type ViewReport, type ViewSubject } from '@src/shared/agent-api/view'
 import { absolutePath, sessionIdSchema } from '@src/shared/brands'
 import { de } from '@src/shared/i18n/de'
@@ -23,8 +23,8 @@ import { fakeWindowCapture } from '@tests/fakes/window-capture'
 const U = absolutePath('/u')
 const V = absolutePath('/v')
 const clientId = v.parse(clientIdSchema, 'codex-1')
-const ownAgent: Caller = { kind: 'minimap-agent', agentId, environment: U }
-const codex: Caller = { kind: 'external', client: clientId, connection: 'mcp', environment: U }
+const ownAgent: HeldCaller = { kind: 'minimap-agent', agentId, environment: U }
+const codex: HeldCaller = { kind: 'external', client: clientId, connection: 'mcp', environment: U }
 const words = { page: de.sidebar.pageContext, status: de.status }
 const file: ViewReport = { subject: { kind: 'file', entry: 'src/a.ts', line: 3 }, included: true }
 
@@ -47,7 +47,7 @@ function setup() {
     words: () => words
   })
   const gate = createAgentApiGate({ operations: KERNEL_OPERATIONS, handlers, access })
-  const show = (caller: Caller, input: unknown = {}) => gate.answer({ operation: 'view.show', caller, input })
+  const show = (caller: HeldCaller, input: unknown = {}) => gate.answer({ operation: 'view.show', caller, input })
   return { ...windows, access, gate, show }
 }
 
@@ -195,12 +195,15 @@ describe('view.windows (agenten-zugriff/08)', () => {
     })
   })
 
-  it('„Seite mitsenden“ aus: der eigene Agent sieht das Fenster nicht in der Liste, ein fremder Client mit Zugriff schon', async () => {
+  it('„Seite mitsenden“ aus: der eigene Agent sieht das Fenster nicht in der Liste, ein fremder Client mit Zugriff und das Fenster (owner) schon', async () => {
     const { views, open, gate, access } = setup()
     views.changed(open(1, U), file)
     views.changed(open(2, U), { ...file, included: false })
-    const ids = async (caller: Caller) => {
-      const answer = await gate.answer({ operation: 'view.windows', caller, input: {} })
+    const listed = { operation: 'view.windows', input: {} }
+    const ids = async (caller: HeldCaller | 'owner') => {
+      const answer = await (caller === 'owner'
+        ? gate.forWindow.answer({ ...listed, caller: { kind: 'owner', environment: U } })
+        : gate.answer({ ...listed, caller }))
       return 'ok' in answer
         ? (answer.value as { windows: { window: { windowId: string } }[] }).windows
             .map((one) => one.window.windowId)
@@ -210,5 +213,6 @@ describe('view.windows (agenten-zugriff/08)', () => {
     expect(await ids(ownAgent)).toEqual(['window-1'])
     access.grant({ kind: 'client', clientId }, U, 'view')
     expect(await ids(codex)).toEqual(['window-1', 'window-2'])
+    expect(await ids('owner')).toEqual(['window-1', 'window-2'])
   })
 })

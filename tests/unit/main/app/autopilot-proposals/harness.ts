@@ -9,7 +9,13 @@ import { routeAutopilotProposals } from '@src/main/ipc/routes/autopilot-proposal
 import type { AutopilotProposals } from '@src/main/ports/autopilot-proposals'
 import type { Connection } from '@src/main/ports/connection'
 import { createRunMonitor, createWorkflowLibrary } from '@src/main/workflows'
-import { agentIdSchema, clientIdSchema, holderKey, type AccessHolder, type Caller } from '@src/shared/agent-api/caller'
+import {
+  agentIdSchema,
+  clientIdSchema,
+  holderKey,
+  type AccessHolder,
+  type HeldCaller
+} from '@src/shared/agent-api/caller'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import { absolutePath } from '@src/shared/brands'
 import { autopilotProposals as contract } from '@src/shared/contract/autopilot-proposals'
@@ -34,10 +40,10 @@ import * as v from 'valibot'
 export const HERE = absolutePath('/projekt')
 export const OTHER = absolutePath('/anderes')
 const client = (id: string) => v.parse(clientIdSchema, id)
-export const codex: Caller = { kind: 'external', client: client('codex'), connection: 'a', environment: HERE }
-export const gemini: Caller = { ...codex, client: client('gemini') }
-export const elsewhere: Caller = { ...codex, environment: OTHER }
-export const ours: Caller = { kind: 'minimap-agent', agentId: v.parse(agentIdSchema, 'minimap'), environment: HERE }
+export const codex: HeldCaller = { kind: 'external', client: client('codex'), connection: 'a', environment: HERE }
+export const gemini: HeldCaller = { ...codex, client: client('gemini') }
+export const elsewhere: HeldCaller = { ...codex, environment: OTHER }
+export const ours: HeldCaller = { kind: 'minimap-agent', agentId: v.parse(agentIdSchema, 'minimap'), environment: HERE }
 
 export const onMoved = { trigger: { kind: 'event', event: 'ticket.moved', where: { to: 'done' } } }
 export const template: AutopilotTemplate = { id: 'pruefen', name: 'Prüfen', definition: workflow('Prüfen', onMoved) }
@@ -104,11 +110,11 @@ export function proposalHarness({
     }),
     access
   })
-  const answer = (operation: string, input: unknown = {}, caller: Caller = codex) =>
+  const answer = (operation: string, input: unknown = {}, caller: HeldCaller = codex) =>
     gate.answer({ operation, caller, input })
-  const propose = (input: object, caller?: Caller) => answer('autopilots.propose', input, caller)
+  const propose = (input: object, caller?: HeldCaller) => answer('autopilots.propose', input, caller)
   /** Schlägt vor und gibt die Kennung; ein Grund lässt den Test scheitern. */
-  async function proposed(input: object, caller?: Caller): Promise<string> {
+  async function proposed(input: object, caller?: HeldCaller): Promise<string> {
     const made = (await propose(input, caller)) as { value?: { proposal: string }; reason?: string }
     if (!made.value) throw new Error(made.reason)
     return made.value.proposal

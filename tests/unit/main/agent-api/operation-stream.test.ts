@@ -27,7 +27,7 @@ import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { sid } from '@tests/fakes/session-id'
 import { deferred } from '@tests/support/deferred'
-import { clientId, codex, echo, follow, ownAgent, U } from '@tests/support/agent-api-example'
+import { clientId, codex, echo, follow, owner, ownAgent, U } from '@tests/support/agent-api-example'
 
 const client: AccessHolder = { kind: 'client', clientId }
 const OPERATIONS = [echo, follow] as const
@@ -368,6 +368,22 @@ describe('Der Aufrufer geht', () => {
     await read.leave()
     await unread.leave()
     expect(source.subscribers()).toBe(0)
+  })
+})
+
+describe('Das Fenster (owner, agenten-zugriff/43)', () => {
+  it('abonniert, ohne dass das Tor das Register fragt; Fristen und Widerrufe anderer beenden seinen Strom nicht', async () => {
+    const { access, advance, gate, source } = granted()
+    const check = vi.spyOn(access, 'check')
+    const peek = vi.spyOn(access, 'peek')
+    const { next } = await reading(gate.forWindow.subscribe({ operation: 'demo.follow', caller: owner, input: {} }))
+    expect(await next()).toEqual({ seq: 0, snapshot: { count: 0 } })
+    advance(15 * MINUTE + 1)
+    access.revoke(client, U)
+    source.add(1)
+    expect(await next()).toEqual({ seq: 1, change: { added: 1 } })
+    expect([check, peek].map((spy) => spy.mock.calls.length)).toEqual([0, 0])
+    expect(access.overview(U).requests).toEqual([])
   })
 })
 

@@ -197,6 +197,40 @@ describe('Client-Token und Vorrang', () => {
   })
 })
 
+describe('Kein Token ergibt das Fenster (agenten-zugriff/43)', () => {
+  it('gültig, beendet, fremd, leer, unerweitert und jedes Paar davon: nie `owner`', async () => {
+    const { clients, sessions, callerOf } = parts()
+    const live = sessions.issue({ agentId: SESSION_AGENT_ID, environment: U, sessionId: sid('s1') })
+    const gone = sessions.issue({ agentId: SESSION_AGENT_ID, environment: U, sessionId: sid('s2') })
+    gone.end()
+    await clients.load()
+    const created = await clients.create('Codex', U)
+    if (!('token' in created)) throw new Error(created.reason)
+    const words = ['owner', 'window', 'window-1', '{"kind":"owner"}']
+    const texts = [undefined, '', '${MINIMAP_AGENT_TOKEN}', MACHINE, live.token, gone.token, created.token, ...words]
+    const kinds = texts.flatMap((agentToken) =>
+      texts.map((clientToken) => {
+        const presented = {
+          ...(agentToken !== undefined && { agentToken }),
+          ...(clientToken !== undefined && { clientToken })
+        }
+        const caller = callerOf(call(presented))
+        expect(callerOfTokens({ sessions, clients }, presented, 'owner')).toEqual(
+          'reason' in caller || caller.kind !== 'external' ? caller : { ...caller, connection: 'owner' }
+        )
+        return 'reason' in caller ? caller.reason : caller.kind
+      })
+    )
+    expect(new Set(kinds)).toEqual(new Set(['minimap-agent', 'external', 'no-caller', 'access-revoked']))
+  })
+
+  it('Typ: wer Tokens erkennt, kann das Fenster nicht nennen', () => {
+    // @ts-expect-error `owner` hat kein Token
+    const forged: ReturnType<typeof createCallerOf> = () => ({ kind: 'owner' as const, environment: U })
+    expect(forged).toBeTypeOf('function')
+  })
+})
+
 describe('Kein Token in den Ausgaben', () => {
   it('weder Token noch Hash in Aufrufer, Liste, Ereignissen, Überwachung und Gründen', async () => {
     const { clients, callerOf, variables, events, file } = parts()
