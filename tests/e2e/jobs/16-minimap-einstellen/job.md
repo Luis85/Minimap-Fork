@@ -155,12 +155,12 @@ Die Journey legt die Erweiterung vor jedem Fall an und löscht danach `.minimap/
 
 ### Journey: Die Frage kommt beim ersten Öffnen und nach einer Änderung erneut; erst nach dem Vertrauen ist sie an
 
-1. Nordlicht mit einer Erweiterung unter .minimap/extensions/ öffnen → die Vertrauensfrage nennt den Ordner und die Erweiterung, der Fokus steht auf „Nicht starten“; ihr Befehl fehlt im Menü.
+1. Nordlicht mit einer Erweiterung unter .minimap/extensions/ öffnen → die Vertrauensfrage nennt den Ordner und die Erweiterung, der Fokus steht auf „Nicht starten“; ihr Befehl fehlt im Menü, ihr Bündel lädt auch auf Nachfrage nicht.
 2. „Vertrauen und starten“ → die Frage ist zu; die Nutzerdaten halten den Hash der Erweiterung für Nordlicht.
-3. „Ansicht › Ansicht fragen“ → ihr Bündel lädt, fragt über das Fenster nach der Ansicht, in der Statusleiste steht „Ansicht gesehen“.
+3. „Ansicht › Ansicht fragen“ → ihr Bündel lädt, fragt schon dabei und dann im Befehl über das Fenster nach der Ansicht, in der Statusleiste steht „Ansicht gesehen“.
 4. „Einstellungen“, „Erweiterungen“ → Team-Notizen steht unter „Aus diesem Ordner“ als „an“.
 5. Das Bündel der Erweiterung ändern, Minimap neu starten, Nordlicht öffnen → die Frage kommt erneut, mit „geändert“.
-6. Esc → die Frage ist zu; in den Einstellungen steht Team-Notizen als „nicht vertraut“, ihr Befehl fehlt im Menü.
+6. Esc → die Frage ist zu; in den Einstellungen steht Team-Notizen als „nicht vertraut“, ihr Befehl fehlt im Menü, und ihr Bündel lädt auch auf Nachfrage nicht.
 
 ## 7. Eine Erweiterung stürzt ab
 

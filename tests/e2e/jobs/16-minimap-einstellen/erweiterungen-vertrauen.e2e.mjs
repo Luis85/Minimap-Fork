@@ -6,7 +6,7 @@
 // tests/unit/renderer/src/stores/extension-trust.node.test.ts und tests/unit/main/ipc/plugins/extension-trust.platform.test.ts.
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { byRole, e2eRoot, expect, restartApp, test } from '../../support/harness.mjs'
+import { byRole, e2eRoot, expect, inPage, restartApp, test } from '../../support/harness.mjs'
 import { projectName } from '../../fixtures/fixtures.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { host } from '../../support/driver.mjs'
@@ -32,8 +32,14 @@ const manifest = {
   }
 }
 
-/** Ein Bündel mit einem Befehl, der über den Vertrag des Fensters die Operation `view.show` ruft; `mark` ändert nur den Hash. */
+/**
+ * Ein Bündel, das schon beim Laden über den Vertrag des Fensters die Operation `view.show` ruft und am Dokument ein
+ * Zeichen hinterlässt (`data-team-notizen`), und mit einem Befehl, der es wieder tut. `mark` ändert nur den Hash.
+ */
 const bundle = (mark) => `export const mark = ${JSON.stringify(mark)}
+void window.minimap.view.show({}).then((answer) => {
+  document.documentElement.dataset.teamNotizen = answer.ok ? 'gesehen' : 'verweigert'
+})
 export default {
   commands: {
     ansicht: async (context) => {
@@ -47,6 +53,29 @@ export default {
 
 /** Der Befehl der Erweiterung im Menü „Ansicht“; `undefined` heißt: Es gibt ihn nicht. */
 const menuEntry = () => host.menu.checked('team-notizen.ansicht')
+
+/** Das Zeichen, das der Code des Bündels beim Laden hinterlässt; `undefined` heißt: Er lief nicht. */
+const loadMark = () => inPage(() => document.documentElement.dataset.teamNotizen)
+
+/**
+ * Lädt das Bündel wie die App, unter jeder Adresse, die der Ordner haben kann (`<id>` oder `<id>.f<n>`), und sagt, ob
+ * eine es hergab. Von selbst lädt Minimap es erst beim ersten Befehl; so ist auch belegt, dass es keinen Weg dahin gibt.
+ */
+const bundleLoads = () =>
+  inPage(async () => {
+    const scopes = ['', ...Array.from({ length: 9 }, (_, index) => `.f${index + 1}`)]
+    const loads = scopes.map(
+      (scope) => import(`minimap-extension://team-notizen${scope}/dist/renderer.js?probe=${Date.now()}`)
+    )
+    return (await Promise.allSettled(loads)).some(({ status }) => status === 'fulfilled')
+  })
+
+/** Ohne Vertrauen: kein Befehl, kein Bündel, kein Aufruf. */
+async function expectNoCode() {
+  expect(await menuEntry()).toBeUndefined()
+  expect(await bundleLoads()).toBe(false)
+  expect(await loadMark()).toBeUndefined()
+}
 
 /** Legt die Erweiterung in den Ordner, mit `code` als Renderer-Bündel. */
 async function placeExtension(code) {
@@ -79,19 +108,19 @@ nordlicht(({ openProject }) => {
       await rm(trustFile, { force: true })
     })
 
-    // 1. Nordlicht mit einer Erweiterung unter .minimap/extensions/ öffnen → die Vertrauensfrage nennt den Ordner und die Erweiterung, der Fokus steht auf „Nicht starten“; ihr Befehl fehlt im Menü.
+    // 1. Nordlicht mit einer Erweiterung unter .minimap/extensions/ öffnen → die Vertrauensfrage nennt den Ordner und die Erweiterung, der Fokus steht auf „Nicht starten“; ihr Befehl fehlt im Menü, ihr Bündel lädt auch auf Nachfrage nicht.
     // 2. „Vertrauen und starten“ → die Frage ist zu; die Nutzerdaten halten den Hash der Erweiterung für Nordlicht.
-    // 3. „Ansicht › Ansicht fragen“ → ihr Bündel lädt, fragt über das Fenster nach der Ansicht, in der Statusleiste steht „Ansicht gesehen“.
+    // 3. „Ansicht › Ansicht fragen“ → ihr Bündel lädt, fragt schon dabei und dann im Befehl über das Fenster nach der Ansicht, in der Statusleiste steht „Ansicht gesehen“.
     // 4. „Einstellungen“, „Erweiterungen“ → Team-Notizen steht unter „Aus diesem Ordner“ als „an“.
     // 5. Das Bündel der Erweiterung ändern, Minimap neu starten, Nordlicht öffnen → die Frage kommt erneut, mit „geändert“.
-    // 6. Esc → die Frage ist zu; in den Einstellungen steht Team-Notizen als „nicht vertraut“, ihr Befehl fehlt im Menü.
+    // 6. Esc → die Frage ist zu; in den Einstellungen steht Team-Notizen als „nicht vertraut“, ihr Befehl fehlt im Menü, und ihr Bündel lädt auch auf Nachfrage nicht.
     test('Die Frage kommt beim ersten Öffnen und nach einer Änderung erneut; erst nach dem Vertrauen ist sie an', async () => {
       await test.step('Nordlicht öffnen: die Vertrauensfrage', async () => {
         await openProject()
         await expect(question(firstTitle)).toBeVisible()
         await expect(question(firstTitle)).toContainText('Team-Notizen')
         await expect(byRole('button', /^Nicht starten/, question(firstTitle))).toBeFocused()
-        expect(await menuEntry()).toBeUndefined()
+        await expectNoCode()
       })
 
       await test.step('„Vertrauen und starten“', async () => {
@@ -106,6 +135,9 @@ nordlicht(({ openProject }) => {
         await expect.poll(menuEntry).toBe(false)
         await host.menu.clickId('team-notizen.ansicht', { window: projectName })
         await expect(byRole('button', 'Ansicht gesehen')).toBeVisible()
+        await expect.poll(loadMark).toBe('gesehen')
+        // Gegenprobe: Unter einer der Adressen aus `bundleLoads` gibt es das vertraute Bündel.
+        expect(await bundleLoads()).toBe(true)
       })
 
       await test.step('In den Einstellungen an', async () => {
@@ -129,7 +161,7 @@ nordlicht(({ openProject }) => {
         await settingsButton().click()
         await outlineEntry('Erweiterungen').click()
         await expect(row()).toContainText('nicht vertraut')
-        expect(await menuEntry()).toBeUndefined()
+        await expectNoCode()
       })
     })
   })
