@@ -104,6 +104,12 @@ function refusalOf(w: Workspace, p: PullRequest, action: PrAction): PrReason | u
   return 'reason' in text ? text.reason : undefined
 }
 
+/** Was Koppeln, Lösen und Holen der Beschreibung am Stand der Plattform in der Akte ändern; `p`: der Stand davor. */
+function setBy(state: ProjectState, p: PullRequest, { op }: PrRemote, { platform }: PullRequest): Partial<Mirrored> {
+  if (op === 'unpair') return unpaired(state, p)
+  return op === 'pull' ? {} : { platform }
+}
+
 async function guarded<T>(work: () => Promise<PrResult<T>>): Promise<PrResult<T>> {
   try {
     return await work()
@@ -231,12 +237,12 @@ export function createPullRequests(parts: PrParts) {
     if (request.op === 'pair' && alreadyLinked(w, p.id, request)) return 'conflict'
     const result = await remote.interact(w.root, p, request)
     if ('reason' in result) return result.reason
-    const parted = request.op === 'unpair' ? unpaired(w.state, p) : undefined
     if (request.op === 'comment' || request.op === 'push') return
+    const set = setBy(w.state, p, request, result.value)
     Object.assign(p, result.value)
     if (request.op === 'pair') joinIdentity(w.state, p)
     p.approval = null
-    return saveRecord(w, p, parted ?? (request.op === 'pull' ? {} : { platform: p.platform }))
+    return saveRecord(w, p, set)
   }
   async function finishMerge(w: Workspace, p: PullRequest, head: string, base: string): Promise<PrReason | undefined> {
     if (!open(p) || p.platform || !p.local) return 'blocked'
