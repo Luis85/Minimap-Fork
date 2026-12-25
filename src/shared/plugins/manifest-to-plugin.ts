@@ -8,8 +8,9 @@
  * (als Schemas, `settingSchemaOf`), `uses`, die angebotenen Fähigkeiten (`capabilities`, erweiterungen/26) und der
  * Katalog, dazu die Ribbon-Bereiche (`contributes.ribbonAreas`, erweiterungen/29). Den Vertrag `ext.<id>.*` bringt das
  * Bündel (`ExtensionModule.contract`), darum hier keiner. Die Inhaltsarten (`contributes.paneKinds`, erweiterungen/24)
- * tragen ihre Endungen; die Ansicht bringt das Bündel. Nicht abgebildet: eigene Ereignisse (bleiben beim Manifest,
- * Q32), die Einstiege und die Versionen (Sache des Laders).
+ * tragen ihre Endungen; die Ansicht bringt das Bündel. Ansichten (`contributes.views`, oberflaechen-architektur/21)
+ * kann er schon übersetzen, `readManifest` lehnt sie bis zum Plan der Nutzer-Erweiterungen ab. Nicht abgebildet:
+ * eigene Ereignisse (bleiben beim Manifest, Q32), die Einstiege und die Versionen (Sache des Laders).
  *
  * Der Katalog: Jeder Text trägt seine Sprache (`LocalText`). `de` fällt Text für Text auf `en` zurück (Q19);
  * Schlüssel kommen nur aus `en`. Kataloge von Nutzer-Erweiterungen gehen nie in `messagesOf`.
@@ -17,11 +18,20 @@
  * Ohne Node und Vue.
  */
 import * as v from 'valibot'
-import { settingSchemaOf, type ExtensionManifest } from '../extension-api/manifest'
+import type { ExtensionView } from '../extension-api/api'
+import { settingSchemaOf, viewParamsSchemaOf, type ExtensionManifest } from '../extension-api/manifest'
 import type { Language } from '../i18n'
-import type { CatalogPart, Plugin, PluginCatalog, PluginPage, SettingLabel } from './define'
+import type { CatalogPart, Plugin, PluginCatalog, PluginPage, PluginView, SettingLabel } from './define'
 
 type CommandSpec = ExtensionManifest['contributes']['commands'][string]
+
+/**
+ * Ein Manifest, das auch Ansichten nennen darf (A20). Ein echtes tut es nie: `readManifest` lehnt es ab
+ * (Entscheidung 108), darum stehen sie nicht im Schema. Den Weg prüft ein Unit-Test an einem Beispiel.
+ */
+interface ManifestWithViews extends ExtensionManifest {
+  readonly contributes: ExtensionManifest['contributes'] & { readonly views?: Readonly<Record<string, ExtensionView>> }
+}
 
 /** Ein Text des Katalogs einer Nutzer-Erweiterung, mit der Sprache, in der er steht (für `lang`). */
 interface LocalText {
@@ -54,7 +64,7 @@ function catalogOf({ messages }: ExtensionManifest): PluginCatalog<CatalogPart> 
   }
 }
 
-/** Eine Endung, wie das Schema sie prüft (`^\.[a-z0-9]{1,16}$`): klein, mit Punkt. */
+/** Eine Endung beginnt mit einem Punkt; das Schema von `paneKinds` hat sie schon geprüft (`^\.[a-z0-9]{1,16}$`). */
 const isEnding = (file: string): file is `.${string}` => file.startsWith('.')
 
 /** Die Inhaltsarten mit ihren Endungen (erweiterungen/24). */
@@ -145,7 +155,18 @@ function ribbonAreasOf({ contributes }: ExtensionManifest): NonNullable<Plugin['
   )
 }
 
-export function manifestToPlugin(manifest: ExtensionManifest): UserPlugin {
+/**
+ * Eine Ansicht: Titel aus dem eigenen Katalog, die Feldliste der Angaben als Schema. Die Endungen gehen ungeprüft
+ * weiter; eine unbrauchbare lehnt `pluginProblem` ab, statt dass sie hier still herausfällt.
+ */
+const viewOf = (name: string, { title, params, files, ...view }: ExtensionView): PluginView => ({
+  ...view,
+  title: titled(title, name),
+  ...(params && { params: viewParamsSchemaOf(params) }),
+  ...(files && { files: files as NonNullable<PluginView['files']> })
+})
+
+export function manifestToPlugin(manifest: ManifestWithViews): UserPlugin {
   const { contributes } = manifest
   return {
     id: manifest.id,
@@ -158,6 +179,9 @@ export function manifestToPlugin(manifest: ExtensionManifest): UserPlugin {
     ...commandsOf(manifest),
     pages: Object.fromEntries(Object.entries(contributes.pages).map(([name, page]) => [name, pageOf(page)])),
     paneKinds: paneKindsOf(manifest),
+    ...(contributes.views && {
+      views: Object.fromEntries(Object.entries(contributes.views).map(([name, view]) => [name, viewOf(name, view)]))
+    }),
     uses: manifest.uses,
     ribbonAreas: ribbonAreasOf(manifest),
     capabilities: manifest.capabilities,

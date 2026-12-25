@@ -14,6 +14,7 @@ import type { SessionId } from '../../../shared/brands'
 import type { Language } from '../../../shared/i18n'
 import type { SearchSource } from '../search/app-search'
 import type { PluginAreaCount } from './ribbon-counts'
+import type { RegisteredView } from './view-register'
 
 /**
  * Die eigene Ansicht einer Inhaltsart der Felder (erweiterungen/08, `contributes.paneKinds`): erst beim Öffnen
@@ -39,6 +40,8 @@ export interface PluginPart {
   readonly id: string
   readonly slots: PluginSlots
   readonly capabilities: Readonly<Record<string, object | undefined>>
+  /** Ihre Ansichten für das Ansichtsregister (`registerViews`); bei Nutzer-Erweiterungen noch keine. */
+  readonly views?: readonly RegisteredView[]
 }
 
 /**
