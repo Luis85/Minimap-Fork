@@ -29,9 +29,11 @@ Was Minimap nicht ganz versteht, überschreibt es nicht. Die Datei bleibt unver�
 - [ ] Ein Test stellt den Fehler nach (vor dem Fix rot) und ist nach dem Fix grün; die Schritte oben zeigen ihn nicht mehr.
   - Prüfung: standard · Test über `scan` und `persist` mit echter Datei · manual
 - [ ] Meldet der YAML-Leser für den Kopf einen Fehler, schreibt kein Weg der App die Datei (Stufe, Text, Kopplung, Merge, Abgleich nach `recordMerges`). Sie bleibt bytegleich.
-  - Prüfung: review · Test je Art von Fehler (einzelne Klammer, falsche Einrückung, offenes Anführungszeichen, Tabulator, Konfliktmarken, doppelter Schlüssel nach Entscheidung) und je Aufrufer von `persist` · manual
+  - Prüfung: review · Test je Art von Fehler (einzelne Klammer, falsche Einrückung, offenes Anführungszeichen, Tabulator, Konfliktmarken, doppelter Schlüssel) und je Aufrufer von `persist` · manual
 - [ ] Wer speichern will, sieht einen Grund als Text, in Deutsch und Englisch, statt einer Erfolgsmeldung.
   - Prüfung: standard · Interaktion in der Oberfläche · manual
+- [ ] Ein Pull Request mit fehlerhafter Akte steht weiter in Liste und Einzelansicht, mit dem, was lesbar ist; dort steht, dass sich nichts speichern lässt, bis die Datei repariert ist. Nach der Reparatur geht das Speichern ohne Neustart.
+  - Prüfung: standard · Interaktion in der Oberfläche, je Art von Fehler aus dem Kriterium darüber · manual
 - [ ] Bei einer fehlerfreien Akte bleibt jedes unbekannte Feld außerhalb des Blocks `azure_devops` beim Speichern erhalten, wie heute.
   - Prüfung: standard · Vorhandene Tests in `tests/unit/main/pull-requests/` unverändert grün · manual
 
@@ -43,4 +45,4 @@ Was Minimap nicht ganz versteht, überschreibt es nicht. Die Datei bleibt unver�
 
 25.12.2026 · Nicht Teil dieses Tickets: Im Block `azure_devops` fallen unbekannte Felder auch bei einer fehlerfreien Akte weg (nachgestellt, Befund AKTE-3, P2), denn `azureFields` baut den Block neu. Heute schreibt niemand solche Felder.
 
-25.12.2026 · Offen für die Triage: Ein doppelter Schlüssel ist für den YAML-Leser auch ein Fehler. Solche Akten lassen sich heute speichern, der letzte Wert gilt und der erste geht verloren. Sollen sie künftig gesperrt sein? Und soll Minimap eine fehlerhafte Akte weiter anzeigen, nur ohne Speichern, oder als nicht lesbar zählen?
+25.12.2026 · Vom Nutzer entschieden (`beschaedigte-akte`; „ja, beide Empfehlungen annehmen“ im Chat, im Plan des Umbaus E290): Minimap zeigt den Pull Request weiter an und speichert nichts daran, bis die Datei repariert ist, auch bei doppelten Schlüsseln. Heute gilt dort beim Speichern der letzte Wert, und der erste geht verloren.
