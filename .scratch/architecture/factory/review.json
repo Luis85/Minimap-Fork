@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T18:11:00Z",
+  "updated": "2026-12-25T18:14:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -79,13 +79,6 @@
       "review": {
         "verdict": "hält",
         "commit": "36fe7b30b52bd72df5a5f98406ae55750407e282"
-      }
-    },
-    {
-      "id": "einordnung-284",
-      "review": {
-        "verdict": "hält",
-        "commit": "90e50b3f9e697bfa19293b9e71380ed74c29f430"
       }
     },
     {
@@ -893,5 +886,17 @@
       "state": "offen"
     }
   ],
-  "questions": []
+  "questions": [],
+  "handover": [
+    "Seit 25.12., 18:13 UTC („ja“ des Nutzers) prüft eine zweite Sitzung M2 des Umbaus (stand-m2). Ich behalte M1, App-Rahmen, Factory-Skill, Leitstand und das Gesamt-Review.",
+    "Ich beende noch: agenten-zugriff/33 auf 643b505f5748a45351893dd2768a1e22806865a5 (Workflow läuft, KERN33-2 bis 8, 10, 11). Danach geht es mit Urteil an M2.",
+    "Mergebar, erst nach main-336 in stand-m2: entscheidungen-289 dab53532f (enthält einordnung-284 und -336), fehler-aus-main e264dca2a, befunde-komplex-cli ebc5e41aa, agenten-zugriff/41 frei auf ba007e74e.",
+    "stand-m2 hält: letztes Urteil auf 5b5ff594e, jetzt 3ea4f1665. Rot, bis 64f70a7b2 (Kit) und 1fbc82dbc (Agent) darin sind; danach neu prüfen.",
+    "workflow-board/67 hält: Urteil auf 26e0fadf6, BOARD67-1 bis 3 (P1) und 5 bis 10 (P2), siehe board-operationen.md. Jetzt 4ff1d3559, noch nicht zur Nachprüfung gemeldet.",
+    "agenten-zugriff/36 00dca249b wartet auf 33 und einen CI-Lauf. agenten-zugriff/43 95d1fa043 ist ein Zwischenstand. entscheidungen-289-hinweis 6f6858329 ist ungeprüft.",
+    "Befunde an M2, Bau bei Improvement: AGENT-37 bis 41, KIT-28, KIT-29, AKTE-3, MCP41-6 (P2); dazu ältere P2 in agent-im-composer.md und den Kit-Dateien.",
+    "Aus main, je mit Ticket (E279): KIT-27, AKTE-1, AKTE-2 (P0), KIT-15, KIT-23, KIT-24, AZURE-1, QUIZ-1 (P1). Die Behebungen prüft M2; ich nenne sie bei der Freigabe von M1 offen.",
+    "Offene Belege M2: E2E „Stirbt die CLI“ unter Windows (SERVE-2), SYSTEMD_EXEC_PID nur laut Handbuch.",
+    "Einträge bleiben hier, bis die neue Sitzung die Übernahme bestätigt; dann lösche ich sie, damit jeder nur an einer Stelle steht."
+  ]
 }
