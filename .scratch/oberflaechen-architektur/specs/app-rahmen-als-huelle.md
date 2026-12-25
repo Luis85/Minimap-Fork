@@ -209,7 +209,7 @@ definePlugin({
 })
 ```
 
-Im Renderer-Teil nur der Lader je Ansicht:
+Im Renderer-Teil steht je Ansicht der Lader; alle Felder nennt „Ansichts-Vertrag“:
 
 ```ts
 defineRendererPlugin(explorerPlugin, {
@@ -217,19 +217,168 @@ defineRendererPlugin(explorerPlugin, {
 })
 ```
 
-Der Ansichts-Vertrag, den `ViewHost` jeder Ansicht gibt und von ihr liest:
-
-- Typ-ID: `<erweiterung>.<name>`, in der Skizze oben also `explorer.files` und `explorer.file` (Entscheidung 22). In den Daten steht auch, ob die Ansicht ersetzbar ist und welchen alten gespeicherten Namen sie trägt.
-- Props: `params` (nach dem Schema geprüft), `active`, `hidden`.
-- Ereignisse: `title` (Name im Tab), `close`, `attention` („braucht dich“, A16).
-- `expose`: `focus()`, wahlweise `canLeave()` für die Rückfrage beim Verlassen.
-- Lebensdauer in den Daten der Ansicht: `keep: 'shown' | 'mounted'` (abbauen, wenn verdeckt, oder montiert bleiben) und `moves: true` für Ansichten, die der Rahmen umhängt statt neu aufbaut (Terminal). Ob der Rahmen das Umhängen selbst leistet oder der Bereich eine Bühne dafür anmeldet, zeigt der Versuch in Stufe 1 (Entscheidung 37). Eine Bühne widerlegt die Hypothese nur, wenn der Rahmen sie kennt (Entscheidung 12).
-
 Die Skizze ändert `definePlugin` und `defineRendererPlugin`. Beide gehören dem Bereich Erweiterungen; jede Änderung braucht einen Eintrag in `docs/breaking-changes.md` und den Abgleich mit erweiterungen/38 (Tabelle Behälter × Herkunft) und #289.
+
+### Ziel je Art von Beitrag
+
+Stand 25.12.2026, gelesen auf `52da713dd` (Ticket 13). „Leser“ ist, wer den Beitrag heute über den Store `plugin-slots` liest. Vier Ziele: **Ansicht** (steht im Register, `ViewHost` zeigt sie), **Beitrag** (der Rahmen liest ihn, je Region oder ohne Region), **Fähigkeit** (ein Bereich liest ihn, der Rahmen kennt ihn nicht) und **entfällt**. Ein Name trägt den Namensraum eines Bereichs nur, wenn allein dieser ihn liest (Regel in `src/shared/capabilities/names.ts`).
+
+| Nr. | Art | Leser heute | Ziel | Ticket |
+| --- | --- | --- | --- | --- |
+| 1 | `pages` | Rahmen (`MainPages.vue`) | Ansicht, Region `main` | 21, 27 |
+| 2 | `pageAside` | Rahmen (`RightSidebarContent.vue`) | Ansicht, Region `right`; die Seite nennt sie in `aside` | 36 |
+| 3 | `followers` | Rahmen (`use-environment-followers`) | Beitrag ohne Region: läuft mit, solange die Umgebung steht | 61 |
+| 4 | `searchSources` | Rahmen (`use-environment-search-sources`) | Beitrag zur Suche (Überlagerungen) | 42 |
+| 5 | `statusItems` | Rahmen (`EnvironmentStatusBar.vue`) | Beitrag zur Statusleiste | 40 |
+| 6 | `stdioSettings` | Einstellungen | Fähigkeit `settings.stdio`, viele | 62 |
+| 7 | `sidebarLists` | Rahmen (`SidePanel.vue`) | Ansicht, Region `left` | 28 |
+| 8 | `ribbonCount` | Rahmen (Ribbon, Titelzeile) | Beitrag zum Ribbon, wie heute | 28 |
+| 9 | `sessionOverviewItems` | Sessions | Fähigkeit `sessions.overview`, viele, Teil `hints` | 62 |
+| 10 | `overviewButtons` | Sessions | dieselbe Fähigkeit, Teil `buttons` | 62 |
+| 11 | `openQuestion` | Autopilot | entfällt: Operation `inbox.question.show` (Entscheidung 76) | erweiterungen/86 |
+| 12 | `paneKinds` | Rahmen (`use-pane-kind-view`) | Ansicht, Region `pane`, mit Endungen in `files`; stellt sie die Datei nicht dar, zeigt das Feld `preview.file` mit ihrem Hinweis | 35 |
+| 13 | `dialogs` | Rahmen (`EnvironmentQuestions.vue`) | Beitrag zu den Überlagerungen | 43 |
+| 14 | `ticketHints` | Board und Vorschau (`TicketCopyPreview.vue`) | Fähigkeit `ticket-hints`, viele; ohne Namensraum, weil zwei Bereiche lesen | 62 |
+| 15 | `featureHints` | Board | Fähigkeit `board.feature-hints`, viele | 62 |
+| 16 | `capabilities` | Store `capabilities` | bleibt: der Weg der Fähigkeiten selbst | – |
+| 17 | `nativeChat` | Sessions | Fähigkeit `sessions.native-chat`, einer | 62 |
+| 18 | `terminalSession` | Sessions (Kopf) und Terminal (Verweis öffnen) | Fähigkeit `terminal-session`, einer; ohne Namensraum | 62 |
+| 19 | `studioOffer` | Design-Studio | Fähigkeit `design-studio.offer`, einer | 62 |
+| 20 | `rightBars` | Rahmen (`RightSidebarContent.vue`) | Ansicht, Region `right`, vorübergehend gezeigt (siehe „Rechte Leiste“) | 36 |
+| 21 | `panes` | gemischt | aufgeteilt, siehe unten | 35, 62 |
+| 22 | `studioFrame` | Rahmen (`stores/right-sidebar.ts`), Interaktionen, Studio | Fähigkeit, einer (Entscheidung 76). Der Rahmen soll sie nicht lesen: Was die Leiste im Studio zeigt, meldet das Studio als Wunsch (`showRight`) | erweiterungen/86, 36 |
+| 23 | `studioProposals` | Design-Studio | Fähigkeit `design-studio.proposals`, einer | 62 |
+| 24 | `settingsSections` | Rahmen (Liste der Erweiterungen) | Beitrag zur Liste der Erweiterungen, wie heute | – |
+| 25 | `settingsGroup` | Einstellungen | Fähigkeit `settings.groups`, viele | 62 |
+
+`panes` ist kein einzelner Beitrag, sondern zehn feste Namen (`PluginPaneKind`):
+
+| Name | Leser | Ziel |
+| --- | --- | --- |
+| `gitDiff`, `gitRemote`, `worktreeReview` | Rahmen (`LayoutPane.vue`) | Ansichten der Erweiterung `git`, Region `pane` |
+| `ticketChanges` | Board | Fähigkeit `board.ticket-changes`, einer |
+| `productStudio` | Projektkarte | Fähigkeit `project-map.studio`, einer |
+| `devBrowserEntry` | Interaktionen und Sessions | Fähigkeit `dev-browser-entry`, einer; ohne Namensraum |
+| `devVersionOffer` | Design-Studio, das ihn auch anbietet | entfällt: eigener Import |
+| `worktreeGroup` | Arbeitsstände | Fähigkeit `work-contexts.worktree-group`, einer |
+| `inboxSettings`, `inboxExchange` | Einstellungen | Teile der Fähigkeit `settings.groups` |
+
+#369 bringt zwei weitere Arten nach Maß mit, beide liest nur `workflows` (`AutopilotList.vue`): `autopilotTemplates` und `autopilotStack` werden die Fähigkeit `workflows.autopilots`, viele, mit den Teilen `templates` und `stack` (Ticket 62).
+
+Was nur Daten sind (`ribbonAreas`, `menuCommands`, `uiCommands`, `settings`, `events`, `intercepts`, `uses`, `contract` in `src/shared/plugins/define.ts`), bleibt. Neu kommen dort `views` und `replaces` dazu.
+
+Warum Fähigkeiten reichen: Die Regel „viele“ gibt es schon (`capabilities.all`), und Komponenten als Teile auch (`design-studio.tabs`). Kein neuer Mechanismus ist nötig. Nutzer-Erweiterungen verlieren nichts: Sie tragen heute nur zu 7, 8, 12 und 24 bei (`extensions/user-slots.ts`), und keine davon wird Fähigkeit.
+
+### Ansichts-Vertrag
+
+Drei Teile: Daten ohne Vue, der Renderer-Teil und das, was eine gezeigte Ansicht bekommt und meldet. Er folgt dem Befund aus Ticket 12.
+
+```ts
+// src/shared/plugins/define.ts: Daten, ohne Vue. Typ-ID ist `<erweiterung>.<name>` (A3).
+interface ViewSpec {
+  regions: readonly ('left' | 'main' | 'pane' | 'right')[]
+  title: (m: Messages) => string // Name der Art, etwa im Menü
+  stored?: string // der Name, den die App heute speichert (A3, A6)
+  params?: v.GenericSchema // im Manifest eine Feldliste wie `settings` (A20)
+  identity?: string // die Angabe, die den Inhalt einmalig macht, etwa `session` (A15)
+  keep?: 'shown' | 'mounted' // Wunsch innerhalb von ADR 0049; Vorgabe 'shown'
+  moves?: true // zieht ohne Neuaufbau um; braucht `keep: 'mounted'` und `kept`
+  files?: readonly `.${string}`[] // Endungen, deren Datei sie zeigt (früher `paneKinds`)
+  aside?: string // Typ-ID ihrer rechten Leiste (früher `pageAside`)
+  sidebars?: { foldLeftBelow?: number; rightWidth?: number } // nur `main` (früher `studio-layout`)
+  replaceable?: true // Vorgabe: nicht ersetzbar (A5)
+  eager?: true // nur Kern-Erweiterungen, ein Test hält die Liste (A9)
+}
+interface PluginData {
+  views?: Record<string, ViewSpec>
+  replaces?: Record<string, string> // fremde Typ-ID → eigene Ansicht (A5)
+}
+
+// src/renderer/src/plugins/define.ts: je Ansicht. Liest Stores, keine Composables.
+interface ViewPart<P> {
+  load: () => Promise<{ default: object }>
+  describe?: (params: P) => ViewFacts // gilt auch für Inhalte, die niemand zeichnet
+  kept?: () => readonly { params: P; build?: number }[] // was lebt; ein anderes `build` baut neu
+  candidates?: (region: Region) => readonly P[] // was sich hier zeigen ließe
+  head?: () => Promise<{ default: object }> // ihr Teil im Kopf von Feld oder Seitenleiste
+}
+interface ViewFacts {
+  title: string
+  status?: { word: string; kind: StatusKind } // der Rahmen zeichnet Farbe und Wort (Entscheidung 65)
+  attention?: string // „braucht dich“, als Wort am Tab (A16)
+  folder?: string | null // der Ordner, in dem neue Arbeit startet; `null`: Hauptordner
+}
+
+// Was `ViewHost` einer gezeigten Ansicht gibt (Props) …
+interface ViewProps<P> {
+  params: P
+  hidden: boolean
+  place: { region: Region | 'nested'; shell: HTMLElement; active: boolean } | undefined // ohne Platz geparkt
+  frame: FrameApi
+}
+interface FrameApi {
+  navigate(to: { view: string; params?: object; tab?: 'same' | 'new' }): Promise<boolean> // ein Eintrag im Verlauf
+  showRight(to: { view: string; params?: object }, options?: { remember: boolean }): void
+  shown(view: string): readonly object[] // Angaben der gezeigten Inhalte dieses Typs (A17)
+  announce(text: string): void
+}
+// … und was der Rahmen an ihr ruft (`expose`), alles wahlweise.
+interface ViewExposed {
+  focus(): boolean // nach dem Zeigen und nach einem Dialog; sonst nimmt der Rahmen die Hülle
+  escape(): boolean // `true`: Die Ansicht hat Esc verbraucht; sonst entscheidet der Rahmen
+  leave(): Promise<LeaveDecision | 'stay'> // nur beim Schließen, nie beim Wechsel des Tabs (A16)
+}
+// Ereignisse: `close`, dazu `unsupported` mit einem Hinweis (nur mit `files`).
+
+type ViewFailure = 'load-failed' | 'render-failed' | 'extension-off' | 'safe-start' // A18
+```
+
+- **Titel und Status kommen aus `describe`, nicht aus einem Ereignis der Komponente.** ADR 0049 zeichnet höchstens zwei Tabs; Workspace-Liste, „Feld verschieben“ und Ansage brauchen Titel und Wort aber auch für die übrigen. Das ändert die erste Skizze (Ereignisse `title` und `attention`).
+- **Die leere rechte Leiste** fragt `candidates('right')` und beschriftet mit `describe`. Damit verliert `RightSidebarEmpty.vue` seine zwei Importe.
+- **Ein Inhalt, mehrere Plätze:** rechte Leiste vor Feld vor eingebettetem Platz; ein verdeckter Tab meldet seinen Platz ab. Einmalig ist die Angabe aus `identity`.
+- **Startanzeige und vorab getippte Tasten** gehören in die Ansicht des Terminals: Sie bleibt über den Platz hinweg montiert, kennt `place.active` und zeichnet `StartOverlay` selbst. `LayoutPane.vue` und `RightSidebarContent.vue` verlieren beides (Tickets 35 und 36).
+- **Fokus:** Die Ansicht nimmt `place.shell`, statt nach `.fullscreen` und `.shell-pane` zu suchen (Ticket 48).
+- **Mitlaufender Teil:** Es bleibt bei `followers`; der Abgleich der Terminals mit den Sessions ist ein Folger der Erweiterung `terminal`.
+- **Ort der Typen:** `src/renderer/src/frame/view-contract.ts` als reines Modul. Komponenten stehen dort als `object`, wie heute in `plugins/define.ts`; `watch` steht nur in Stores. So braucht die ESLint-Regel für reine Module keine Ausnahme.
+- **Gleich geladen** (`eager`) sind nur `terminal.session` und `terminal.shell`: Ihr Code kommt heute mit `EnvironmentView.vue`, nicht mit dem Einstieg, und das bleibt so.
+
+Deckung: A3 `regions`, `stored`, Typ-ID · A5 `replaceable`, `replaces` · A8 `focus`, `escape`, `navigate`, `describe`, `announce` · A15 `keep`, `moves`, `identity`, `kept` · A16 `leave`, `attention` · A17 `FrameApi` · A18 `ViewFailure`.
+
+### Rechte Leiste
+
+Der gewählte Inhalt wird gemerkt. Git-Leiste und Prüf-Chat (`workflow/ReviewChat.vue`) verdrängen ihn heute nur vorübergehend; der Inhalt darunter bleibt montiert. Beide werden Ansichten in `right`, gezeigt mit `showRight(…, { remember: false })`: Der Rahmen blendet den gemerkten Inhalt aus und nach dem Schließen wieder ein. Der Prüf-Chat braucht damit keinen eigenen Weg.
+
+### Behälter nur für Kern-Erweiterungen
+
+| Behälter | Nur für | Gilt auch ohne Umgebung |
+| --- | --- | --- |
+| Titelzeile (Entscheidung 40) | Remote Control, Schalter des Whiteboards, Aufmerksamkeit | ja, wegen des Whiteboards |
+| Stapel des Fensters (Entscheidung 66) | Freigabe-Anfragen | nein |
+
+**Befund:** Die Beiträge gelten heute erst mit einer Umgebung: `providePluginSlots()` läuft im Setup von `EnvironmentView.vue`. Startseite, Titelzeile der Startseite und Whiteboard haben keine. Betroffen sind `App.vue` → `WhiteboardHost.vue` und `stores/whiteboard`, `TitleBarShell.vue` → `stores/whiteboard` und `App.vue` → `stores/accounts` (die Tickets 41, 58, 59 und 66).
+
+### Offen für den Nutzer (Ticket 13)
+
+Die Antworten werden Entscheidungen ab 80.
+
+1. **Whiteboard ohne Umgebung.** Vorschlag: eine zweite, kleine Liste `windowParts` für das ganze Fenster, nur für Kern-Erweiterungen, mit drei Plätzen (Überlagerung, Titelzeile, Folger) und heute zwei Nutzern (`whiteboard`, `accounts`).
+2. **Einrichtung.** Vorschlag: `WorkflowDialog.vue` (19 Nutzer) und `StartSessionToggle.vue` werden allgemeine Bausteine in `ui/`; `ProviderSegment.vue` zieht nach `setup/`, seinem einzigen Nutzer; die Verfügbarkeit eines Anbieters wird ein gemeinsames Modul. Die Einrichtungs-Session startet ein Befehl der Erweiterung `board`.
+3. **Startseite.** Vorschlag: Wort und Farbe eines Status gehören dem Rahmen, weil er sie nach Entscheidung 65 zeichnet; `shared/sandbox/` und die Prüfung der Anbieter gelten als neutral.
+4. **Suche.** Vorschlag: `FileGlyph.vue` wird Baustein in `ui/`, `visibleName` zieht aus `terminal/mention` nach `util/`.
+5. **Diff in `ui/`.** Vorschlag: Die drei Komponenten bleiben in `ui/`, `diff-fold` und der Typ der Zeile ziehen dorthin.
+6. **Neue Fähigkeiten und Nutzer-Erweiterungen.** A20 und Entscheidung 54 sagen „verschlossen“, der Code öffnet fünf bestehende (`OFFERED_BY: 'any'`). Vorschlag: Verschlossen sind nur die neuen.
+7. **Grenze für Zeigen und Umhängen.** Vorschlag: Umhängen baut nie neu auf; Zeigen darf im Median höchstens 10 % langsamer sein als vor der Stufe.
 
 ### Ersetzen
 
 Eine Erweiterung nennt in `replaces` die Typ-ID. Das Register wählt je Typ einen Anbieter mit derselben Rechnung wie `chooseProviders` bei den Fähigkeiten. Eine Wahl des Nutzers gibt es in diesem Plan nicht (Entscheidung 33). Die eingebaute Ansicht bleibt immer als Rückfall angemeldet. Ersetzen lässt sich nur eine Ansicht, die sich ersetzbar erklärt (A5); den Ausfall regelt A18.
+
+### Verworfen in Ticket 13
+
+- **Titel und Status als Ereignisse der Komponente** (die erste Skizze): Ein Inhalt, den niemand zeichnet, meldet nichts; Workspace-Liste und Ansage brauchen ihn aber.
+- **Der Platz bestimmt die Lebensdauer:** Der Versuch aus Ticket 12 zeigt, dass nur der Bereich weiß, welche Inhalte leben.
+- **Einrichtung und Startseite über Beiträge:** Auf der Startseite gibt es noch keine Beiträge, und sie dort zu laden, kostet Einstieg für Bausteine, die keinen Bereich brauchen.
+- **Nichts ändern, die Behälter nach Maß behalten:** Jeder neue Einhängepunkt ändert dann weiter die Host-API; allein #369 bringt zwei.
 
 ### Verworfen: nur die bestehenden Behälter nutzen
 
