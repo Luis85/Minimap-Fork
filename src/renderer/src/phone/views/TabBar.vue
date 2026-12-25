@@ -72,6 +72,16 @@ button:focus-visible {
   outline-offset: -2px;
 }
 
+/* Nebeneinander passen Zeichen und Wort in vier Reitern hier nicht mehr. */
+@media (max-width: 380px) {
+  button {
+    flex-direction: column;
+    gap: 1px;
+    padding: 0 2px;
+    text-align: center;
+  }
+}
+
 /* Breit genug für Liste und Ansicht: Die Reiter stehen links, statt sich über alles zu ziehen. */
 @media (min-width: 860px) {
   button {

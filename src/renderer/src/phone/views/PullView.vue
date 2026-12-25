@@ -177,6 +177,12 @@ const unread = computed(() => {
   overflow-wrap: anywhere;
 }
 
+@media (max-height: 420px) {
+  .state {
+    display: none;
+  }
+}
+
 .autopilot {
   display: flex;
   align-items: center;

@@ -33,3 +33,4 @@ Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 10, 
 
 - Gebaut am 24.12.2026 in PR #372, `Entwurf grün` für `a9446fee3` ([CI-Lauf 51668726405](https://github.com/MichaelKayos/Minimap/actions/runs/51668726405)). Kriterien 1 und 3: `PhoneComposer.test.ts`, `NewSession.test.ts`, `PhoneApp.test.ts`.
 - Offen: Maße nur am Clickdummy mit denselben Bausteinen gemessen, nicht an der gebauten Seite; für den Fokus fehlt ein Test; die geringe Höhe ist nicht angesehen.
+- Am 25.12.2026 die gebaute Seite mit nachgestelltem Rechner gemessen, acht Ansichten bei 320×640, 360×640, 390×844 und 320×300: kein Knopf und kein Feld unter 44 px, nichts rollt seitlich. Bei 320×300 fielen am Pull Request Feld und Sendeknopf aus dem Bild; der untere Rand wird jetzt kleiner und rollt. Bei 320 px war der Reiter „Gerät“ angeschnitten; Zeichen und Wort stehen dort jetzt untereinander.

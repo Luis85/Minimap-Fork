@@ -213,9 +213,10 @@
 }
 
 /* Die Aktion am unteren Rand, in Reichweite des Daumens. Neben der Tastatur im Querformat rollt sie. */
+/* Reicht die Höhe nicht (Querformat, Tastatur), wird er kleiner und rollt; sonst fiele der Sendeknopf hinaus. */
 .remote .dock {
   display: flex;
-  flex: none;
+  flex: 0 1 auto;
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
