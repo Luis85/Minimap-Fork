@@ -76,3 +76,5 @@ Am Dienst gesehen: Eine Pflicht-Policy steht bei einem neuen PR in der Liste, so
 Bekannte Grenze: Der Dienst lehnt nur einen bewegten Head ab. Bewegt sich das Ziel zwischen dem letzten Abruf und dem Merge, geht er durch (ADR 0052).
 
 Nicht geprüft: `git push` zu Azure DevOps mit echter Anmeldung und ein neuer Merge, nachdem der Dienst einen angenommenen nachträglich abgelehnt hat.
+
+2026-12-25 · Nach allen PR-Tickets aufgeräumt (`448f646b1`, `c92a2e390`): Regeln beider Plattformen stehen einmal, unabhängige Abrufe laufen nebeneinander. Entwurf grün auf c92a2e390 (Lauf 51751696294), E2E 255 Fälle. Die Prüfung am Testprojekt mit echtem az lief danach noch einmal mit gleichem Ergebnis; ein Zeitgewinn ist nicht belegt, weil az dabei insgesamt langsamer antwortete.
