@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T18:14:00Z",
+  "updated": "2026-12-25T18:16:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -47,20 +47,6 @@
       }
     },
     {
-      "id": "agenten-zugriff-41",
-      "review": {
-        "verdict": "frei",
-        "commit": "ba007e74e18b55771843444d87f5ca6e04b4f1ca"
-      }
-    },
-    {
-      "id": "stand-m2",
-      "review": {
-        "verdict": "hält",
-        "commit": "5b5ff594e71e3e2a42a1c543bf7ead02ba1654ae"
-      }
-    },
-    {
       "id": "rahmen-main",
       "review": {
         "verdict": "frei",
@@ -68,24 +54,10 @@
       }
     },
     {
-      "id": "workflow-board-67",
-      "review": {
-        "verdict": "hält",
-        "commit": "26e0fadf6303dd9993472a9c32e6b775da93a50a"
-      }
-    },
-    {
       "id": "agenten-zugriff-33",
       "review": {
         "verdict": "hält",
         "commit": "36fe7b30b52bd72df5a5f98406ae55750407e282"
-      }
-    },
-    {
-      "id": "agenten-zugriff-36",
-      "review": {
-        "verdict": "hält",
-        "commit": "00dca249b1740cc2e9f71de75f22d0c295f4d012"
       }
     },
     {
@@ -390,30 +362,6 @@
       "state": "erledigt"
     },
     {
-      "id": "BOARD67-1",
-      "package": "workflow-board-67",
-      "severity": "P1",
-      "title": "Agent kann Tickets eines eingestellten Features verschieben",
-      "owner": "improvement",
-      "state": "offen"
-    },
-    {
-      "id": "BOARD67-2",
-      "package": "workflow-board-67",
-      "severity": "P1",
-      "title": "Beschreibung eines neuen Tickets kann es als geschlossen anlegen",
-      "owner": "improvement",
-      "state": "offen"
-    },
-    {
-      "id": "BOARD67-3",
-      "package": "workflow-board-67",
-      "severity": "P1",
-      "title": "Sperre für abgelehnte Tickets lässt sich umgehen",
-      "owner": "improvement",
-      "state": "offen"
-    },
-    {
       "id": "BOARD67-4",
       "package": "workflow-board-67",
       "severity": "P1",
@@ -452,14 +400,6 @@
       "title": "Speichern einer fehlerhaften Akte verliert Felder, die vorher geschützt waren",
       "owner": "improvement",
       "state": "erledigt"
-    },
-    {
-      "id": "KIT-27",
-      "package": "kit",
-      "severity": "P0",
-      "title": "Speichern einer fehlerhaften Akte verliert Felder (schon in main, Ticket native-pull-requests/29)",
-      "owner": "improvement",
-      "state": "offen"
     },
     {
       "id": "KERN33-1",
@@ -598,60 +538,12 @@
       "state": "offen"
     },
     {
-      "id": "AGENT-37",
-      "package": "agent",
-      "severity": "P2",
-      "title": "Logik in weiteren Ports",
-      "owner": "improvement",
-      "state": "offen"
-    },
-    {
       "id": "MCP41-3",
       "package": "agenten-zugriff-41",
       "severity": "P2",
       "title": "autopilots.propose lässt Bedingungen mit gesperrten Namen still fallen",
       "owner": "improvement",
       "state": "erledigt"
-    },
-    {
-      "id": "KIT-28",
-      "package": "kit",
-      "severity": "P2",
-      "title": "Release-Datei mit gefaltetem Text schreibt quadratisch langsam",
-      "owner": "improvement",
-      "state": "offen"
-    },
-    {
-      "id": "AGENT-38",
-      "package": "agent",
-      "severity": "P2",
-      "title": "Notstopp während des Wartens geht verloren",
-      "owner": "improvement",
-      "state": "offen"
-    },
-    {
-      "id": "AGENT-39",
-      "package": "agent",
-      "severity": "P2",
-      "title": "Gesperrter Ordner nennt keinen Grund",
-      "owner": "improvement",
-      "state": "offen"
-    },
-    {
-      "id": "AGENT-40",
-      "package": "agent",
-      "severity": "P2",
-      "title": "„Angehalten“ bleibt nach der Sperre kurz stehen",
-      "owner": "improvement",
-      "state": "offen"
-    },
-    {
-      "id": "AGENT-41",
-      "package": "agent",
-      "severity": "P2",
-      "title": "Wächter in delivery-follow ohne Test",
-      "owner": "improvement",
-      "state": "offen"
     },
     {
       "id": "MCP41-4",
@@ -668,86 +560,6 @@
       "title": "Rezept zu __proto__ zu weit gefasst",
       "owner": "bau",
       "state": "erledigt"
-    },
-    {
-      "id": "QUIZ-1",
-      "package": "agenten-zugriff-41",
-      "severity": "P1",
-      "title": "Quiz verliert Antworten zu Kennungen wie constructor (schon in main, Ticket agent-driven-interactions/82)",
-      "owner": "improvement",
-      "state": "offen"
-    },
-    {
-      "id": "MCP41-6",
-      "package": "agenten-zugriff-41",
-      "severity": "P2",
-      "title": "Ereignisfilter verliert Bedingungen wie constructor (schon in main)",
-      "owner": "improvement",
-      "state": "offen"
-    },
-    {
-      "id": "AKTE-1",
-      "package": "main-336",
-      "severity": "P0",
-      "title": "Skript für PR-Akten verliert Felder und den Vermerk zum lokalen Merge (schon in main, Ticket native-pull-requests/27)",
-      "owner": "improvement",
-      "state": "offen"
-    },
-    {
-      "id": "AKTE-2",
-      "package": "main-336",
-      "severity": "P0",
-      "title": "Skript stuft umgeschriebene Akten der Fassung 4 zurück (schon in main, Ticket native-pull-requests/28)",
-      "owner": "improvement",
-      "state": "offen"
-    },
-    {
-      "id": "AZURE-1",
-      "package": "main-336",
-      "severity": "P1",
-      "title": "Backlog-Datei hält den Hauptprozess an (schon in main, Ticket azure-devops/20)",
-      "owner": "improvement",
-      "state": "offen"
-    },
-    {
-      "id": "AKTE-3",
-      "package": "main-336",
-      "severity": "P2",
-      "title": "Unbekannte Felder im Block azure_devops fallen weg (schon in main)",
-      "owner": "improvement",
-      "state": "offen"
-    },
-    {
-      "id": "KIT-29",
-      "package": "main-336",
-      "severity": "P2",
-      "title": "Kit nennt bei Azure-Akten nicht den wahren Grund",
-      "owner": "improvement",
-      "state": "offen"
-    },
-    {
-      "id": "KIT-15",
-      "package": "kit",
-      "severity": "P1",
-      "title": "DESIGN.md und ENVIRONMENT.md schreiben hält den Hauptprozess an (schon in main, Ticket reliability/17)",
-      "owner": "improvement",
-      "state": "offen"
-    },
-    {
-      "id": "KIT-23",
-      "package": "kit",
-      "severity": "P1",
-      "title": "Notiz mit tiefem Kopf speichern hält den Hauptprozess an (schon in main, Ticket design-studio/41)",
-      "owner": "improvement",
-      "state": "offen"
-    },
-    {
-      "id": "KIT-24",
-      "package": "kit",
-      "severity": "P1",
-      "title": "Titel eines Gesprächs mit tiefem Kopf ändern hält den Hauptprozess an (schon in main, Ticket agent-inbox/66)",
-      "owner": "improvement",
-      "state": "offen"
     },
     {
       "id": "EIN336-1",
@@ -888,15 +700,9 @@
   ],
   "questions": [],
   "handover": [
-    "Seit 25.12., 18:13 UTC („ja“ des Nutzers) prüft eine zweite Sitzung M2 des Umbaus (stand-m2). Ich behalte M1, App-Rahmen, Factory-Skill, Leitstand und das Gesamt-Review.",
-    "Ich beende noch: agenten-zugriff/33 auf 643b505f5748a45351893dd2768a1e22806865a5 (Workflow läuft, KERN33-2 bis 8, 10, 11). Danach geht es mit Urteil an M2.",
-    "Mergebar, erst nach main-336 in stand-m2: entscheidungen-289 dab53532f (enthält einordnung-284 und -336), fehler-aus-main e264dca2a, befunde-komplex-cli ebc5e41aa, agenten-zugriff/41 frei auf ba007e74e.",
-    "stand-m2 hält: letztes Urteil auf 5b5ff594e, jetzt 3ea4f1665. Rot, bis 64f70a7b2 (Kit) und 1fbc82dbc (Agent) darin sind; danach neu prüfen.",
-    "workflow-board/67 hält: Urteil auf 26e0fadf6, BOARD67-1 bis 3 (P1) und 5 bis 10 (P2), siehe board-operationen.md. Jetzt 4ff1d3559, noch nicht zur Nachprüfung gemeldet.",
-    "agenten-zugriff/36 00dca249b wartet auf 33 und einen CI-Lauf. agenten-zugriff/43 95d1fa043 ist ein Zwischenstand. entscheidungen-289-hinweis 6f6858329 ist ungeprüft.",
-    "Befunde an M2, Bau bei Improvement: AGENT-37 bis 41, KIT-28, KIT-29, AKTE-3, MCP41-6 (P2); dazu ältere P2 in agent-im-composer.md und den Kit-Dateien.",
-    "Aus main, je mit Ticket (E279): KIT-27, AKTE-1, AKTE-2 (P0), KIT-15, KIT-23, KIT-24, AZURE-1, QUIZ-1 (P1). Die Behebungen prüft M2; ich nenne sie bei der Freigabe von M1 offen.",
-    "Offene Belege M2: E2E „Stirbt die CLI“ unter Windows (SERVE-2), SYSTEMD_EXEC_PID nur laut Handbuch.",
-    "Einträge bleiben hier, bis die neue Sitzung die Übernahme bestätigt; dann lösche ich sie, damit jeder nur an einer Stelle steht."
+    "M2 des Umbaus führt seit 25.12., 18:15 UTC die zweite Review-Sitzung (review-m2.json auf pr-369/reviews-m2, übernommen in 31a3a2639). Bei mir: M1, App-Rahmen, Factory-Skill, Leitstand, Gesamt-Review.",
+    "Ich beende noch agenten-zugriff/33 auf 643b505f5748a45351893dd2768a1e22806865a5 und gebe es dann mit Urteil ab.",
+    "Bei der Freigabe von M1 als offen aus main zu nennen (E279, Behebung bei M2): KIT-27, AKTE-1, AKTE-2 (P0), KIT-15, KIT-23, KIT-24, AZURE-1, QUIZ-1 (P1).",
+    "Schnitt M1: 263e379c2 ist rot (quality:static); der Nachfolger nimmt das Verschieben der drei Tests zurück und trägt sie in inbox.files ein."
   ]
 }
