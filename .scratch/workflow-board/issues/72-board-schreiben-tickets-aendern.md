@@ -32,3 +32,5 @@ Einträge (1): `workflow.update`. Einordnung je Eintrag: [Tabelle](../../archite
   - Prüfung: standard · Test: Bug mit zwei Bildern über Fenster und CLI, gleiche Dateien · manual
 
 ## Comments
+
+25. Dezember 2026 (workflow-board/67): `board.move-ticket` deckt neben `stage` (`column`) auch die Art `status` ab, ohne `wontfix`. Dieses Ticket ruft dafür denselben Handler (`src/main/agent-api/board/handlers.ts`) und baut keine zweite Operation.
