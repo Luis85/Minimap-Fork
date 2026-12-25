@@ -12,8 +12,9 @@ import { createInteractionFrame } from '@src/main/interaction-frame'
 import { createStoredController } from '@src/main/interaction-mcp'
 import { interactions } from '@src/shared/contract/interactions'
 import { eventIdFrom, interactionIdFrom, type InteractionEventId } from '@src/shared/interactions/ids'
-import { openInteraction, readCreateRequest } from '@src/shared/interactions/interaction'
+import { openInteraction, readCreateRequest, readRevisionRequest } from '@src/shared/interactions/interaction'
 import { interactionRequestSchema, type InteractionTool } from '@src/shared/interactions/mcp'
+import { requestFingerprint } from '@src/shared/interactions/request-keys'
 import { fakeBrowserHost } from '@tests/fakes/browser-host'
 import { fakePage } from '@tests/fakes/connection'
 import { fakeInteractionPackages } from '@tests/fakes/interaction-packages'
@@ -307,5 +308,65 @@ describe('Gespeichertes Quiz mit Kennungen wie constructor (82)', () => {
     expect(later.result()).toMatchObject({ score: 200, possible: 200 })
     later.act({ type: 'restart' })
     expect(later.frame.items(ENV)[0]?.quizRun).toMatchObject({ stage: 'start', history: [{ score: 200 }] })
+  })
+})
+
+describe('Wiederholter Aufruf zu einem gespeicherten Quiz mit Kennungen wie constructor (82)', () => {
+  const base = { interactionId: 'i1', baseVersion: 1 }
+  const refusedAt = (path: string) => ({ reason: 'invalid_input', path, rule: 'invalid_value' })
+
+  /**
+   * Ein Quiz, das eine frühere Fassung mit `id` angelegt und einmal geändert hat, samt gemerkter Schlüssel: hier mit
+   * einer gewöhnlichen Kennung angelegt und in der Datei umbenannt, der Fingerabdruck zu den alten Nutzdaten.
+   */
+  async function repeatable(make: (id: string) => { item: Json }, id: string) {
+    const folder = appFolder()
+    const args = (name: string) => {
+      const content = contentOf(make(name).item)
+      return {
+        create: { requestKey: 'q-1', content },
+        update: { requestKey: 'q-2', ...base, content: { ...content, title: 'Neu' } }
+      }
+    }
+    const before = args('platzhalter')
+    const app = appOver(folder)
+    expect(await app.call('create_interaction', before.create)).not.toHaveProperty('reason')
+    expect(await app.call('update_interaction', before.update)).not.toHaveProperty('reason')
+    app.frame.dispose()
+
+    const renamed = (value: unknown): Json => JSON.parse(JSON.stringify(value).replaceAll('platzhalter', id)) as Json
+    const prints = [ok(readCreateRequest(before.create)), ok(readRevisionRequest(before.update))]
+    const [name = ''] = readdirSync(folder)
+    const file = join(folder, name)
+    let text = JSON.stringify(renamed(JSON.parse(readFileSync(file, 'utf8'))))
+    for (const print of prints) {
+      const old = requestFingerprint({ ...print })
+      expect(text).toContain(old)
+      text = text.replaceAll(old, requestFingerprint(renamed(print)))
+    }
+    writeFileSync(file, text)
+    return { ...appOver(folder), ...args(id) }
+  }
+
+  it.each(PLACES)('%s: Anlage und neue Fassung geben den gespeicherten Stand', async (_name, make) => {
+    for (const id of ['constructor', 'prototype', 'hasOwnProperty', 'gewoehnlich']) {
+      const { call, create, update } = await repeatable(make, id)
+      const state = { value: { interactionId: 'i1', version: 2, state: 'published' } }
+      expect(await call('create_interaction', { ...create, waitMs: 0 }), id).toMatchObject(state)
+      expect(await call('update_interaction', update), id).toMatchObject(state)
+    }
+  })
+
+  it('weist dieselbe Kennung unter neuem Schlüssel, mit anderen Nutzdaten und bei fremdem Besitz weiter ab', async () => {
+    const { controller, call, create, update } = await repeatable(PARTS['gap']!, 'constructor')
+    const refused = refusedAt('/content/items/0/gaps/0/id')
+    const other = { ...create.content, title: 'Anders' }
+    expect(await call('create_interaction', { ...create, requestKey: 'q-3' })).toMatchObject(refused)
+    expect(await call('create_interaction', { ...create, content: other })).toMatchObject(refused)
+    expect(await call('update_interaction', { ...update, requestKey: 'q-3', baseVersion: 2 })).toMatchObject(refused)
+    expect(await call('update_interaction', { ...update, content: other })).toMatchObject(refused)
+    const stranger = { ...caller, principal: 'codex' }
+    const request = v.parse(interactionRequestSchema, { tool: 'create_interaction', input: create })
+    expect(await controller.call(stranger, request, new AbortController().signal)).toMatchObject(refused)
   })
 })

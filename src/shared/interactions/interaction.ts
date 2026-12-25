@@ -147,12 +147,15 @@ const optionalSchema = (raw: unknown) => (raw === undefined ? undefined : readAn
  * desselben Auftrags bleibt auch nach dem Ablaufdatum dieselbe Eingabe. Ob das
  * Ablaufdatum für eine neue Anlage noch in der Zukunft liegt, prüft
  * `staleExpiry`. Eine abgewiesene Eingabe reserviert nichts.
+ *
+ * `readBody` prüft den Inhalt, ohne Angabe als neue Fassung. Wer auch Wiederholungen zu einem schon gespeicherten Inhalt
+ * kennt (`book.ts`), liest mit `readContent` und prüft die Regeln nur für neue Fassungen selbst (82).
  */
-export function readCreateRequest(raw: unknown): CreateRead {
+export function readCreateRequest(raw: unknown, readBody: typeof readContent = readNewContent): CreateRead {
   const frame = v.safeParse(createFrameSchema, raw)
   if (!frame.success) return inputBreach(frame.issues)
   const input = frame.output
-  const read = readNewContent(input.content)
+  const read = readBody(input.content)
   if (!('content' in read)) return read
   const { content } = read
   const framing = resolveFraming(input, content.type)
@@ -303,16 +306,17 @@ interface RevisionRequest {
   schema?: AnswerSchema
 }
 
-/** Liest die Argumente von update_interaction. */
+/** Liest die Argumente von update_interaction; `readBody` wie bei `readCreateRequest`. */
 export function readRevisionRequest(
-  raw: unknown
+  raw: unknown,
+  readBody: typeof readContent = readNewContent
 ): RevisionRequest | Refusal<'invalid_input' | 'unsupported' | 'limit_exceeded'> {
   const frame = v.safeParse(reviseInputSchema, raw)
   if (!frame.success) return inputBreach(frame.issues)
   const { requestKey, interactionId, baseVersion, title, mainAction, sections } = frame.output
   // Genau eines von beiden: ein ganzer Inhalt oder Teilersetzungen.
   if (sections && frame.output.content !== undefined) return breach('/sections', 'unknown_field')
-  const read = sections ? { content: undefined } : readNewContent(frame.output.content)
+  const read = sections ? { content: undefined } : readBody(frame.output.content)
   if (!('content' in read)) return read
   const { content } = read
   const schema = optionalSchema(frame.output.schema)
