@@ -19,6 +19,12 @@ import {
 import { hasConflictMarkers } from '../../shared/studio/prototype-file'
 import { readYamlHead } from '../../shared/yaml-head'
 
+/**
+ * So groß darf eine `DESIGN.md` werden. Der Kopf hat keine eigene Grenze: Importieren und Duplizieren schreiben jede
+ * Datei bis hierhin.
+ */
+export const MAX_DESIGN_BYTES = 512_000
+
 interface DesignRead {
   tokens: DesignTokens
   /** Was der `guidance_hash` abdeckt (`guidanceSource`). */
@@ -33,7 +39,7 @@ export function readDesignText(text: string): DesignRead | DesignRefused {
   if (hasConflictMarkers(text)) return { reason: 'conflicted' }
   const head = splitHead(text)
   if (!head) return { reason: 'invalid-format' }
-  const yaml = readYamlHead(head.yaml, { ignore: 'warnings' })
+  const yaml = readYamlHead(head.yaml, { ignore: 'warnings', maxLength: MAX_DESIGN_BYTES })
   if (!yaml) return { reason: 'invalid-format' }
   const { data } = yaml
   const read = designTokensOf(data)

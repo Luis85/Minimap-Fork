@@ -5,7 +5,7 @@
  */
 import { isAlias, isCollection, isPair, isScalar, parseDocument, type Document } from 'yaml'
 
-/** Länger liest Minimap keinen Kopf, in Zeichen. */
+/** Länger liest Minimap keinen Kopf, in Zeichen, wenn der Leser nichts anderes angibt. */
 const MAX_HEAD = 65_536
 
 interface YamlHeadOptions {
@@ -16,6 +16,11 @@ interface YamlHeadOptions {
    * und doppelte Schlüssel; dann gilt, was sich lesen ließ.
    */
   ignore?: 'warnings' | 'errors'
+  /**
+   * Die Grenze in Zeichen, wenn Minimap selbst längere Köpfe schreibt. Der Aufwand wächst mit der Länge: bei 400.000
+   * Zeichen höchstens rund fünf Sekunden.
+   */
+  maxLength?: number
 }
 
 /** Ein Schlüssel, den `toJS` teuer umwandelt: eine Sammlung oder das Zusammenführen mit `<<`. */
@@ -51,9 +56,9 @@ function isPlain(document: Document, uniqueKeys: boolean): boolean {
  */
 export function readYamlHead(
   yaml: string,
-  { schema = 'core', ignore }: YamlHeadOptions = {}
+  { schema = 'core', ignore, maxLength = MAX_HEAD }: YamlHeadOptions = {}
 ): { document: Document; data: unknown } | undefined {
-  if (yaml.length > MAX_HEAD) return undefined
+  if (yaml.length > maxLength) return undefined
   const lenient = ignore === 'errors'
   try {
     // `yaml` sucht doppelte Schlüssel je Schlüssel in allen vorigen; das prüft `isPlain` in einem Gang.

@@ -22,6 +22,7 @@ import { hasConflictMarkers, readPrototypeText, type Prototype } from '../../sha
 import type { StudioEntry, StudioProblem, StudioSnapshot } from '../../shared/studio/model'
 import { readYamlHead } from '../../shared/yaml-head'
 import type { EnvironmentFiles } from '../ports/environment-files'
+import { MAX_NOTE_HEAD } from './note-file'
 
 /** Die Ordner der Ablage, relativ zur Umgebung. */
 export const PROTOTYPES_FOLDER = childEntry(STUDIO_FOLDER, 'prototypes')
@@ -63,7 +64,7 @@ async function openNoteCounts(files: EnvironmentFiles, environment: AbsolutePath
     const read = await files.readText(environment, childEntry(NOTES_FOLDER, name)!)
     if ('reason' in read || hasConflictMarkers(read.text)) continue
     const head = splitHead(read.text)
-    const data = head && readYamlHead(head.yaml, { ignore: 'warnings' })?.data
+    const data = head && readYamlHead(head.yaml, { ignore: 'warnings', maxLength: MAX_NOTE_HEAD })?.data
     if (!isRecord(data) || typeof data['prototype'] !== 'string' || data['review'] === 'resolved') continue
     counts.set(data['prototype'], (counts.get(data['prototype']) ?? 0) + 1)
   }

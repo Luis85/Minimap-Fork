@@ -79,6 +79,21 @@ describe('readYamlHead', () => {
     within(() => readYamlHead(yaml, { ignore: 'errors' }))
   })
 
+  // 512.000 Zeichen darf eine DESIGN.md haben, die höchste Grenze eines Lesers. Gemessen sind höchstens rund vier Sekunden.
+  it.each([
+    ['verschachtelte Schlüssel', pairs(255_000)],
+    ['viele Schlüssel', keys(47_000)],
+    ['schließende Klammern', `x: ${']'.repeat(511_000)}`]
+  ])(
+    'bleibt auch mit der höchsten Grenze eines Lesers bei wenigen Sekunden: %s',
+    (_, yaml) => {
+      const start = performance.now()
+      readYamlHead(yaml, { ignore: 'warnings', maxLength: 512_000 })
+      expect(performance.now() - start).toBeLessThan(15_000)
+    },
+    30_000
+  )
+
   it('lehnt 20.000 und 40.000 Schlüssel an der Größe ab', () => {
     expect(within(() => [20_000, 40_000].map((count) => parseRecord(record(keys(count)))))).toEqual([
       undefined,

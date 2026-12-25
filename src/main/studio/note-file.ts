@@ -81,6 +81,13 @@ const previewSchema = v.object({
   body: loose(text(MAX_COMMENT))
 })
 
+/**
+ * So lang kann der Kopf werden, den Minimap schreibt, in Zeichen: Route, acht Ziele und die Schlüssel der Seite dürfen
+ * zusammen 207.520 Zeichen haben, in Anführungszeichen bis zum Doppelten. Was darüber liegt, etwa aus lauter
+ * Steuerzeichen, schreibt `noteText` nicht.
+ */
+export const MAX_NOTE_HEAD = 430_000
+
 interface Head {
   document: Document
   data: Record<string, unknown>
@@ -94,7 +101,7 @@ interface Head {
 export function headOf(source: string): Head | undefined {
   const head = splitHead(source)
   if (!head) return undefined
-  const read = readYamlHead(head.yaml)
+  const read = readYamlHead(head.yaml, { maxLength: MAX_NOTE_HEAD })
   if (!read || !isMap(read.document.contents) || !isRecord(read.data)) return undefined
   return { document: read.document, data: read.data, body: head.body.trim() }
 }
