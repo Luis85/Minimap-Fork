@@ -20,8 +20,9 @@
 - [x] Die Marken der letzten Züge liegen an einer Stelle mit Besitzer (Store `drag` oder eine Fabrik, die ein Store hält); kein `let` mehr auf Modulebene in diesem Modul.
   - Prüfung: standard · Modul ohne Zustand auf Modulebene, Tests ohne Rücksetzen über Fälle hinweg · manual
   - Beleg: test · drag.marks.node.test.ts; kein let auf Modulebene in frame/drag-data.ts · f7e1724df
-- [ ] Ziehen aus Explorer, Raster-Popup, Seitenleiste und Kopfzeile eines Feldes wirkt wie vorher.
+- [x] Ziehen aus Explorer, Raster-Popup, Seitenleiste und Kopfzeile eines Feldes wirkt wie vorher.
   - Prüfung: standard · vier Wege in der echten App gezogen (`npm run live`, eigenes Profil) · manual
+  - Beleg: manual · vier Wege in der App gezogen, eigenes Profil, Vergleich mit main (Kommentar); src/ seit cda558bca unverändert; Session-Baum bis Randzone als Test im CI-Lauf 51795536321 „Entwurf grün“ · 68afc9ecd
 - [ ] `npm run check:fast`, die betroffenen E2E (`node tests/e2e/run.mjs --affected`) und `npm run quality:change` sind grün, ohne neuen Befund; der CI-Lauf am Pull Request ist grün (`Entwurf grün`).
   - Prüfung: standard · Ergebnis der Läufe im Kommentar · manual
 
@@ -58,3 +59,4 @@
   - **Vergleich:** dieselben Züge auf `f7e1724df` mit gleichem Ergebnis, laut Prüfer also kein Rückschritt durch `c1002a6df`. Mit `main` hat er sie nicht verglichen.
   - **Nicht geprüft:** macOS, Windows, zwei Felder nebeneinander; ein echter Anbieter.
   - **Folgetickets**, alle schon auf `f7e1724df`: native-agent-sessions/113 (Meldung beim Ordner, REL-80), 114 (keine Zielmarke, REL-81), 115 (verdeckte Randzonen, REL-82) und 116 (Aufwand ragt heraus, REL-83).
+- 2026-12-25, Kriterium 3 belegt auf `68afc9ecd`, vom Review bestätigt. Kriterium 4 wartet auf den vollen `npm run check` auf diesem Commit; das Ticket bleibt bis dahin aus der Prüfspalte.
