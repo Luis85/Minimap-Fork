@@ -67,3 +67,47 @@ it('„Beenden“ in der App, etwa im Tray, fragt wie immer; danach übernimmt d
   expect(takes).toHaveBeenCalledOnce()
   expect(options.ask).toHaveBeenCalledOnce()
 })
+
+it('bricht Electron das eigene Ende ab, erfährt es der Kern einmal und kann es noch einmal versuchen (KERN33-5)', () => {
+  vi.useFakeTimers()
+  try {
+    const { flow, options, quitted, abort } = setup(step)
+    const cancelled = vi.fn()
+    abort(true)
+    flow.end(cancelled)
+    vi.advanceTimersByTime(options.allowedLimitMs)
+    expect(cancelled).toHaveBeenCalledOnce()
+    expect(quitted()).toBe(false)
+    abort(false)
+    flow.end(cancelled)
+    expect(quitted()).toBe(true)
+    expect(cancelled).toHaveBeenCalledOnce()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('auch, wenn schon ein anderes Beenden beschlossen war, als der Kern enden wollte', () => {
+  vi.useFakeTimers()
+  try {
+    const { flow, options, requestQuit, abort } = setup(step, undefined, () => true)
+    const cancelled = vi.fn()
+    abort(true)
+    requestQuit()
+    flow.end(cancelled)
+    vi.advanceTimersByTime(options.allowedLimitMs)
+    expect(cancelled).toHaveBeenCalledOnce()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('sagt, solange die Rückfrage offen ist', async () => {
+  let answer: (allowed: boolean) => void = () => {}
+  const { flow } = setup(step, () => new Promise((resolve) => (answer = resolve)))
+  expect(flow.isAsking()).toBe(false)
+  flow.request()
+  expect(flow.isAsking()).toBe(true)
+  answer(false)
+  await vi.waitFor(() => expect(flow.isAsking()).toBe(false))
+})

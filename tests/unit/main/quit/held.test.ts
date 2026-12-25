@@ -1,7 +1,11 @@
 /** Was einen Kern aus `minimap serve` hält (E261, E263, agenten-zugriff/33): je Fall ein Grund, der wichtigste zuerst. */
 import { describe, expect, it, vi } from 'vitest'
 import { coreHeld } from '@src/main/quit'
+import { absolutePath } from '@src/shared/brands'
 import type { Session } from '@src/shared/session'
+import { fakePage } from '@tests/fakes/connection'
+import { sid } from '@tests/fakes/session-id'
+import { sessionsWithFakes, type EnvironmentPage } from '@tests/fakes/sessions'
 
 type Parts = Parameters<typeof coreHeld>[0]
 
@@ -10,15 +14,24 @@ const session = (over: Partial<Session> = {}) =>
 const program = (running: boolean) => ({ program: { running } })
 
 interface Over extends Partial<Omit<Parts, 'sessions'>> {
-  sessions?: () => Promise<Session[]>
+  sessions?: (options?: { fresh?: boolean }) => Promise<Session[]>
+  /** Weiß Minimap, was die Sessions tun, und fragt es überhaupt danach? */
+  known?: () => boolean
+  asks?: boolean
   shells?: () => Promise<unknown[]>
 }
 /** Ohne Angabe hält nichts; ein Fenster liegt im Tray. */
 function setup(over: Over = {}) {
-  const { sessions = async () => [], shells = async () => [program(false)], ...rest } = over
+  const {
+    sessions = async () => [],
+    shells = async () => [program(false)],
+    known = () => true,
+    asks = true,
+    ...rest
+  } = over
   const log = { error: vi.fn() }
   const parts = {
-    sessions: { openWindowSessions: sessions },
+    sessions: { openWindowSessions: sessions, statusKnown: known, asksStatus: () => asks },
     terminals: { anyStopping: () => false, isDirectTerminal: () => false, shellPrograms: shells },
     nativeSessions: { runningCount: () => 0, outstanding: () => false, flushHistory: () => false },
     contributions: { running: () => 0 },
@@ -73,6 +86,85 @@ describe('was den Kern hält', () => {
   it('eine beendete, archivierte oder ruhende Session hält nicht', async () => {
     const quiet = [session({ status: 'ended' }), session({ archived: true }), session({ status: 'waiting' as never })]
     expect(await setup({ sessions: async () => quiet }).by()).toBeUndefined()
+  })
+
+  describe('wenn sich der Status der Sessions nicht feststellen lässt (KERN33-4)', () => {
+    const unknown = session({ status: undefined, location: undefined })
+
+    it('hält der Kern, solange eine Umgebung Sessions hat', async () => {
+      expect(await setup({ sessions: async () => [unknown], known: () => false }).by()).toBe('not-checked')
+      // Nur ein Konto antwortete nicht: Der Status der übrigen steht fest.
+      const oneAccount = async () => [session({ status: 'ended' }), unknown]
+      expect(await setup({ sessions: oneAccount }).by()).toBe('not-checked')
+    })
+
+    it('hält ein Kern ohne Umgebung nicht, der Claude nie fragte oder nicht findet', async () => {
+      expect(await setup({ sessions: async () => [], known: () => false }).by()).toBeUndefined()
+    })
+
+    it('halten weder archivierte Sessions noch welche, nach denen Minimap nicht fragt', async () => {
+      const archived = async () => [{ ...unknown, archived: true }]
+      expect(await setup({ sessions: archived, known: () => false }).by()).toBeUndefined()
+      expect(await setup({ sessions: async () => [unknown], known: () => false, asks: false }).by()).toBeUndefined()
+    })
+
+    it('gilt die Antwort nach dem Lesen: Geht der Status währenddessen verloren, hält der Kern', async () => {
+      let known = true
+      const reading = async () => {
+        known = false
+        return [session({ status: 'ended' })]
+      }
+      expect(await setup({ sessions: reading, known: () => known }).by()).toBe('not-checked')
+    })
+
+    it('hält eine gelistete ohne Status nicht: Sie ist gestoppt oder gescheitert', async () => {
+      expect(await setup({ sessions: async () => [session({ status: undefined })] }).by()).toBeUndefined()
+    })
+
+    it('eine laufende daneben bleibt der Grund', async () => {
+      expect(await setup({ sessions: async () => [unknown, session()] }).by()).toBe('session-running')
+    })
+
+    it('hält er auch mit den echten Sessions, wenn die Liste von Claude fünfmal scheitert', async () => {
+      vi.useFakeTimers()
+      const path = absolutePath('/projekte/nordlicht')
+      const page = { ...fakePage(1), isClosed: () => false }
+      const pages: EnvironmentPage[] = []
+      const listed = [{ sessionId: sid('s1'), cwd: path, summary: 'Läuft', lastModified: 1 }]
+      const { sessions, listAgents } = sessionsWithFakes(
+        () => pages,
+        async () => listed
+      )
+      const { by } = setup({
+        sessions: sessions.openWindowSessions,
+        known: sessions.statusKnown,
+        asks: sessions.asksStatus()
+      })
+      listAgents.mockRejectedValue(new Error('claude fehlt'))
+      try {
+        expect(await by()).toBeUndefined()
+        pages.push({ environment: { path, name: 'nordlicht' }, page } as unknown as EnvironmentPage)
+        sessions.watchStatus()
+        await vi.advanceTimersByTimeAsync(60_000)
+        expect(listAgents.mock.calls.length).toBeGreaterThanOrEqual(5)
+        expect(await by()).toBe('not-checked')
+        listAgents.mockResolvedValue([])
+        await vi.advanceTimersByTimeAsync(120_000)
+        expect(await by()).toBeUndefined()
+      } finally {
+        sessions.dispose()
+        vi.useRealTimers()
+      }
+    })
+  })
+
+  it('liest die Sessions frisch, beim Warten den vorhandenen Stand (KERN33-11)', async () => {
+    const sessions = vi.fn(async () => [])
+    const { by } = setup({ sessions })
+    await by()
+    expect(sessions).toHaveBeenLastCalledWith({ fresh: true })
+    await by({ fresh: false })
+    expect(sessions).toHaveBeenLastCalledWith({ fresh: false })
   })
 
   it('ein Verlauf, der sich gerade noch sichern lässt, hält nicht', async () => {

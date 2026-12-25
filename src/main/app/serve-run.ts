@@ -7,8 +7,8 @@ import type { CoreHeld } from '../quit'
 export interface RunningCore {
   /** Was ihn hält (E263). */
   held: CoreHeld
-  /** Beendet ihn geordnet und ohne zu fragen, gleich was ihn hält. */
-  end(): void
+  /** Beendet ihn geordnet und ohne zu fragen, gleich was ihn hält; `cancelled`: Electron brach es ab, er läuft weiter. */
+  end(cancelled: () => void): void
   /** Der Schalter `mcpServerMinimap`; aus antwortet die Tür `server-disabled`. */
   serverOn: boolean
 }

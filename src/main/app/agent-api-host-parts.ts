@@ -16,6 +16,7 @@ import { accountPlatform } from '../adapters/claude-account'
 import { nativeClaudeProvider } from '../adapters/claude-native'
 import { nodeClientTokenFile } from '../adapters/app-data/client-token-file'
 import { serverStart, toolConfigFiles } from '../adapters/studio-tool/host'
+import { seesDisplay, socketListens } from '../adapters/platform/unix-sockets'
 import { coreWindows } from '../adapters/agent-api-door/client'
 import { agentDoorHost, agentDoorOptions } from '../adapters/agent-api-door/host'
 import { electronDialog } from '../adapters/electron/dialog'
@@ -64,7 +65,8 @@ export function agentApiHostParts(
       agentDoorHost({ ...agentDoorOptions(appFiles.file(...AGENT_DOOR_FILE), id), windowless }),
     ...(system === 'linux' && {
       runningCore: {
-        windows: (userData) => coreWindows(join(userData, ...AGENT_DOOR_FILE)),
+        windows: (userData) => coreWindows(join(userData, ...AGENT_DOOR_FILE), socketListens),
+        seesDisplay: () => seesDisplay(),
         tell: electronDialog(windowOfPage).fatal
       }
     }),

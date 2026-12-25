@@ -103,9 +103,12 @@ interface QuitFlow {
   readonly request: (cancelled?: () => void) => void
   /**
    * Beendet die App ohne Rückfrage, auch über eine offene hinweg, mit allen Schritten. Nur für den Kern ohne Fenster
-   * (`serve-core.ts`): Er hat vorher selbst geprüft, was ihn hält, oder der Nutzer beendet ihn trotzdem.
+   * (`serve-core.ts`): Er hat vorher selbst geprüft, was ihn hält, oder der Nutzer beendet ihn trotzdem. Bricht Electron
+   * das Ende ab, ruft der Ablauf `cancelled` einmal, wie bei `request`.
    */
-  readonly end: () => void
+  readonly end: (cancelled?: () => void) => void
+  /** Die Rückfrage ist offen: Jemand verlangte das Beenden in der App und wartet auf sie. */
+  readonly isAsking: () => boolean
   /** Die Rückfrage ist durch: Ein Fenster, das jetzt zugeht, fragt nicht mehr selbst. */
   readonly isQuitting: () => boolean
 }
@@ -290,7 +293,8 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
         requested = false
       }
     },
-    end() {
+    end(cancelled) {
+      if (cancelled) requesters.push(cancelled)
       if (phase !== 'idle' && phase !== 'asking') return
       // Was die offene Rückfrage schon angefangen hat (eine Sandbox zieht um), bricht ab; ihre Antwort gilt nicht mehr.
       if (phase === 'asking') options.sessionEnds?.()
@@ -298,6 +302,7 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
       allow()
       quit()
     },
+    isAsking: () => phase === 'asking',
     isQuitting: () => phase !== 'idle' && phase !== 'asking'
   }
 }
