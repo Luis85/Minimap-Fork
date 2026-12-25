@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 76d9b5d2ea30af26c3f9b0b056a8b4ebe43ff060c3e4b53db5973c5b24b0d70a
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: dea215a435a96e1bdc33b0aecfc0eb5c5438a8a9f7a8b86337ede3152b289bc7
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -9219,12 +9219,13 @@ function inspect(document) {
 * Wert bleibt Liste, Abschnitt oder Text. `faulty` nennt mit `ignore: 'errors'`, dass der Leser Fehler oder doppelte
 * Schlüssel überging; so liest niemand den Kopf dafür ein zweites Mal.
 */
-function readYamlHead(yaml, { ignore, maxLength = MAX_HEAD } = {}) {
+function readYamlHead(yaml, { ignore, schema = "core", maxLength = MAX_HEAD } = {}) {
 	if (yaml.length > maxLength) return void 0;
 	try {
 		const tokens = tokensOf(yaml);
 		if (!tokens) return void 0;
 		const [document, ...more] = new import_dist.Composer({
+			schema,
 			uniqueKeys: false,
 			resolveKnownTags: false,
 			prettyErrors: false,

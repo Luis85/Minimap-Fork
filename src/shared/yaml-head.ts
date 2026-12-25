@@ -26,6 +26,8 @@ interface YamlHeadOptions {
    * und doppelte Schlüssel; dann gilt, was sich lesen ließ.
    */
   ignore?: 'warnings' | 'errors'
+  /** `failsafe` lässt jeden Wert Text (`007`, `true`), sonst gelten die Typen des Kerns von YAML 1.2. */
+  schema?: 'core' | 'failsafe'
   /**
    * Die Grenze in Zeichen, wenn Minimap selbst längere Köpfe schreibt. Die gemessenen Formen wachsen gleichmäßig mit
    * der Länge: Die teuerste brauchte bei 512.000 Zeichen, der höchsten Grenze eines Lesers, drei bis fünf Sekunden,
@@ -119,7 +121,7 @@ function inspect(document: Document): { duplicates: boolean } | undefined {
  */
 export function readYamlHead(
   yaml: string,
-  { ignore, maxLength = MAX_HEAD }: YamlHeadOptions = {}
+  { ignore, schema = 'core', maxLength = MAX_HEAD }: YamlHeadOptions = {}
 ): { document: Document; data: unknown; faulty: boolean } | undefined {
   if (yaml.length > maxLength) return undefined
   try {
@@ -127,6 +129,7 @@ export function readYamlHead(
     if (!tokens) return undefined
     // Der `Composer` statt `parseDocument`, das den Text noch einmal läse; auch dort gilt das erste Dokument.
     const composer = new Composer({
+      schema,
       // `yaml` sucht doppelte Schlüssel je Schlüssel in allen vorigen; das prüft `inspect` in einem Gang.
       uniqueKeys: false,
       // `!!omap` sucht doppelte Schlüssel schon beim Parsen je Schlüssel in allen vorigen.
