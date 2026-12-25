@@ -13,12 +13,13 @@ Gelesen auf `pr-357/entwurf-g5` (`8ad8ca47ee`), `pr-369/stand` (`7b67d62f4a`) un
 | Ribbon | 44 px, ausgeklappt 176 px | `src/renderer/src/frame/sidebar-width.ts` |
 | Rest neben beiden Leisten | mindestens 320 px | `src/renderer/src/stores/sidebar.ts`, `rightMax` |
 | Linke Leiste als Schublade | bis 760 px Fensterbreite | `src/renderer/src/frame/sidebar-drawer.ts` |
-| Sessions-Raster | Spalten ab 428 px, Zeilen ab 240 px, Abstand 14 px | `src/renderer/src/components/sessions/SessionOverview.vue` |
+| Titelzeile, Leiste der Tabs | 40 px und 32 px hoch | `src/renderer/src/styles/tokens.css`, `src/renderer/src/components/frame/TabBar.vue` |
+| Sessions-Raster | Spalten ab 428 px, Zeilen ab 240 px, Abstand 14 px; zwei Spalten erst ab 1244 px Fensterbreite | `src/renderer/src/components/sessions/SessionOverview.vue` |
 | Feld | mindestens 240 x 160 px | `src/renderer/src/frame/layout.ts` |
 | Board | Details neben dem Board ab 820 px, darunter darüber | `src/renderer/src/components/workflow/WorkflowView.vue` |
 | Studio | Seite 560 px, Rückmeldungen 300 px, Chat 380 px; linke Leiste zu unter 1440 px Fensterbreite | `src/renderer/src/frame/studio-layout.ts` |
 
-Rechnung für das Fenster der Vorgabe: 1200 − 44 (Ribbon) − 252 (linke Leiste) = 904 px. Mit rechter Leiste (252 px) 652 px. Mit zwei Bereichen zu je 200 px noch 252 px. Die 200 px sind angenommen, das Mindestmaß der Leisten.
+Rechnung für das Fenster der Vorgabe: 1200 − 44 (Ribbon) − 252 (linke Leiste) = 904 px. Mit rechter Leiste (252 px) 652 px. Mit zwei Bereichen zu je 200 px noch 252 px. Die 200 px sind angenommen, das Mindestmaß der Leisten. Höhe: 800 − 40 − 32 = 728 px, abzüglich der Statusleiste rund 700 px.
 
 ## Rahmen und Vertrag
 
@@ -47,21 +48,23 @@ Rechnung für das Fenster der Vorgabe: 1200 − 44 (Ribbon) − 252 (linke Leist
 
 ## Datenquellen
 
-- Das Ribbon zählt Tickets in der Prüfspalte und aktive Workflows laufend (`src/renderer/src/composables/use-ribbon-counts.ts`: `board.reviewTickets`, `runs.active`). Beide Widgets brauchen keine neue Abfrage.
+- Das Ribbon zählt Tickets in der Prüfspalte und aktive Workflows laufend (`src/renderer/src/composables/use-ribbon-counts.ts`: `board.reviewTickets`, `runs.active`). Beide Widgets brauchen keine neue Abfrage. Die Titel der wartenden Tickets zeigt schon die Seite Feature Backlog (`components/workflow/ReviewList.vue`).
+- In der Prüfspalte dieses Projekts lagen beim Clickdummy des Dashboards rund 390 Tickets. Dessen README warnt vor einem „dauerhaft vollen Block, der kaum noch etwas sagt“ und lässt Auswahl und Sortierung offen (`prototype/dashboard/README.md` auf dem Branch des Dashboards).
 - Pull Requests lädt erst, wer sie braucht: Seiten rufen `load()` selbst (etwa `components/work-contexts/WorkContextPullRequests.vue`). Ein Widget dafür würde eine Abfrage auslösen oder einen alten Stand zeigen.
 - Der Systemmonitor misst nur, solange seine Seite zu sehen ist ([Spec](../../../systemmonitor/spec.md)). Beträge stehen nur in den Kostenansichten ([Spec](../../../kosten/spec.md)).
 
 ## Verwandte Vorhaben
 
 - **Projekt-Dashboard**, Pull Request #60, Entwurf, auf dem Branch `worktree-projekt-dashboard` unter `.scratch/projekt-dashboard/`. Wunsch des Nutzers vom 14. Dezember 2026. Entschieden sind dort: erste Ansicht des Ordners, Block „Zur Prüfung“ ohne Amber, „Seit deinem Besuch“. Die Recherche dort empfiehlt umzuformen, mit niedriger Zuversicht: Nutzer anderer Werkzeuge wollen „kleine Zustände an der Liste, kein eigenes Dashboard“.
-- **Gespeicherte Ansichten** sind benannte Belegungen der Felder ([Spec](../../../app-rahmen/specs/gespeicherte-anordnungen.md)). Eine Widget-Einrichtung braucht darum ein anderes Wort.
+- **Gespeicherte Ansichten** sind benannte Belegungen der Felder ([Spec](../../../app-rahmen/specs/gespeicherte-anordnungen.md)). Auch „Anordnung“ (Felder) und „Einrichtung“ („Projekt einrichten …“) sind im Glossar vergeben. Der Plan sagt darum „Zusammenstellung“.
 - **Arbeitsstand:** Seine Startseite hat eine bewusst feste Folge ([Spec](../../../native-pull-requests/spec.md)).
 
 ## Leitstand
 
-Gelesen am 25. Dezember 2026, Stand 14:38 UTC, mit den gespeicherten Antworten und Nachrichten.
+Der Leitstand ist die Übersichtsseite des laufenden Umbaus. Gelesen am 25. Dezember 2026, Stand 14:42 UTC, mit den gespeicherten Antworten und Nachrichten.
 
 - Zu Page Widgets steht dort nur: „Neue Idee aufgenommen: Page Widgets, für die Zeit nach dem Umbau.“ Keine Antwort betrifft sie, Nachrichten gibt es keine.
 - Umbau: 29 von 304 Tickets gebaut. Beim App-Rahmen sind es 11 von 56, die übrigen 45 warten auf das Urteil in Ticket 15.
-- Neu und für spätere Widgets aus Erweiterungen wichtig: Der Nutzer hat angenommen, dass auch eine selbst installierte Erweiterung ohne genannte Rechte eine Vertrauensfrage auslöst (dort als Entscheidung E269). Auf den gelesenen Branches stand sie noch nicht.
+- Neu und für spätere Widgets aus Erweiterungen wichtig: Der Nutzer hat angenommen, dass auch eine selbst installierte Erweiterung ohne genannte Rechte eine Vertrauensfrage auslöst (E269). In der Zielarchitektur steht sie auf dem Branch `pr-369/entscheidungen-268`, auf `pr-369/stand` noch nicht.
+- Zum App-Rahmen nennen die Antworten vier weitere Entscheidungen, 91 bis 94, die auf dem gelesenen Branch fehlen. Keine berührt Page Widgets.
 - Der Leitstand ist eine private Seite außerhalb der App. Ein Widget dafür hätte in Minimap keine Datenquelle.
