@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 11: Release Notes
 
 **What to build:** Der Reiter „Release Notes“ der Seite eines Releases zeigt den Abschnitt `## Release Notes` der Release-Datei; „Entwurf erzeugen“ schreibt ihn aus den erledigten Tickets des Umfangs, nach dem Diff.
@@ -34,3 +38,4 @@ Wartet auf 10 nur wegen der gemeinsamen Seite eines Releases.
 ## Comments
 
 - 2026-12-24 · Geschnitten nach Runde 1 des Clickdummys (D14 bis D28); vom Nutzer zum Bau freigegeben („Alles Baubare“).
+- 2026-12-25 · gebaut in Welle 9 (Commits f6ea48d15, 691655649, 6ccebbb70), Prüfung am Ende. Auf 6ccebbb70 grün: `check:fast -- 5ed53d00c` (23068 bestanden), `quality:change`, `check:push -- --voll` (Einstieg unverändert 362.246 Bytes). Live geprüft auf 691655649 bei 1280 und 1030 px an einem offenen und einem veröffentlichten Release (`git diff` im Beispielordner zeigt nur den Abschnitt), Bilder noch nicht im Ticket. Dialogart `release-notes`; der Bereich der Reiter liegt jetzt in `ReleasePanel.vue`. Nebenbei: `ReleaseDiffDialog` faltet lange Dateien auf die Änderung (gilt auch für Speichern, Planungsfläche, Veröffentlichen). Abweichungen vom Clickdummy: kein „Entwurf“, kein „aus n erledigten Tickets“, kein „Noch keine Release Notes“ (ohne Abschnitt nur der Knopf); „Neu erzeugen …“ auch am veröffentlichten Release. Entscheidungen: nach dem Veröffentlichen zählt jedes auffindbare Ticket aus `shipped`, auch ein wieder offenes; leerer oder gleicher Entwurf zeigt „Keine Änderung“ und schreibt nichts; ein Abschnitt ohne Text gilt als fehlend; auch am abgesagten Release möglich; Tickettitel unverändert (Markdown darin wirkt). Offen: 6ccebbb70 nicht noch einmal live angesehen, Bilder ins Ticket, CI.
