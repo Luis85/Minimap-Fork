@@ -37,6 +37,9 @@ const spoken = computed(() =>
 )
 watch(spoken, (text) => announce(text))
 
+const stopLabel = ({ key }: AgentWorkLine) =>
+  stopping.value.has(key) ? t.value.inbox.delivery.stopping : t.value.inbox.delivery.actions.stop
+
 // Endet der Gedanke, während „Stoppen“ den Fokus hat, geht der Knopf mit: Der Fokus bleibt an der Nachricht.
 watch(lines, async () => {
   const focused = document.activeElement
@@ -65,7 +68,7 @@ async function stop({ key, agent, message }: AgentWorkLine): Promise<void> {
       <span v-if="line.reason">{{ line.reason }}</span>
       <template v-if="line.status === 'running'">
         <button type="button" class="button small" :aria-disabled="stopping.has(line.key)" @click="stop(line)">
-          {{ stopping.has(line.key) ? t.inbox.delivery.stopping : t.inbox.delivery.actions.stop }}
+          {{ stopLabel(line) }}
         </button>
         <span v-if="failed === line.key" role="status">{{ t.inbox.delivery.commandFailed }}</span>
       </template>

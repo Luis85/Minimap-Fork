@@ -252,28 +252,43 @@ function applyEffect(chat: ChatWorld, effect: PlannedEffect): void {
 const decides = (steps: World['why'] & object) =>
   steps.steps.some((step) => step.kind === 'action' && step.action !== 'wait')
 
-/** Wendet eine Zeile des Journals an und gibt ein neues Weltbild zurück. */
-export function apply(world: World, entry: JournalEntry): World {
-  if (entry.kind === 'world') return entry.world
-  if (entry.kind === 'sent') {
-    const chat = structuredClone(world.chats[entry.chat] ?? emptyChat())
-    const receipt = chat.receipts[entry.effectId]
-    if (receipt) {
-      receipt.state = receipt.effect.kind === 'start-thought' && !entry.session ? 'planned' : 'sent'
-      if (entry.text !== undefined) {
-        receipt.text = entry.text
-        const message = chat.messages.find((one) => one.id === receipt.effect.message)
-        if (message) message.reply = entry.text
-      }
+type EntryOf<K extends JournalEntry['kind']> = Extract<JournalEntry, { kind: K }>
+
+/** Der Beginn einer Wirkung; ein Gedanke ohne Session begann doch nicht und ist wieder nur beschlossen. */
+function applySent(world: World, entry: EntryOf<'sent'>): World {
+  const chat = structuredClone(world.chats[entry.chat] ?? emptyChat())
+  const receipt = chat.receipts[entry.effectId]
+  if (receipt) {
+    receipt.state = receipt.effect.kind === 'start-thought' && !entry.session ? 'planned' : 'sent'
+    if (entry.text !== undefined) {
+      receipt.text = entry.text
+      const message = chat.messages.find((one) => one.id === receipt.effect.message)
+      if (message) message.reply = entry.text
     }
-    if (entry.session) chat.session = entry.session
-    return { ...world, chats: withChat(world.chats, entry.chat, chat) }
   }
+  if (entry.session) chat.session = entry.session
+  return { ...world, chats: withChat(world.chats, entry.chat, chat) }
+}
+
+/** Ein ganzer Takt: erst die Eingabe, dann die beschlossenen Wirkungen und das „Warum?“. */
+function applyTick(world: World, entry: EntryOf<'tick'>): World {
   const next = applyInput(world, entry.input)
   const chat = next.chats[entry.input.chat]
   if (chat) for (const effect of entry.effects) applyEffect(chat, effect)
   const why = { at: entry.at, steps: entry.steps }
   return decides(why) ? { ...next, why } : next
+}
+
+/** Wendet eine Zeile des Journals an und gibt ein neues Weltbild zurück. Eine Art ohne Fall ist ein Typfehler. */
+export function apply(world: World, entry: JournalEntry): World {
+  switch (entry.kind) {
+    case 'world':
+      return entry.world
+    case 'sent':
+      return applySent(world, entry)
+    case 'tick':
+      return applyTick(world, entry)
+  }
 }
 
 /** Baut das Weltbild aus den Zeilen eines Journals neu, ohne `tick` und ohne Ausführer. */
