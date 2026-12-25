@@ -3,7 +3,7 @@
  * Das Profil eines Agenten aus dem Agentenverzeichnis. Hier steht auch seine Pause (app-rahmen/88): wie früher nur
  * für Profile, die Minimap startet, nicht für ein Postfach oder einen temporären Zugriff. Ein Minimap-Agent
  * (agents-actors-and-personas/71) zeigt den Status aus seiner Laufzeit und „Warum?“ zum letzten Beschluss; ohne
- * Big-Brain führt „Big-Brain verbinden“ zu den Konten. Seine Daten kommen mit der App, darum ohne „Bearbeiten“.
+ * Big-Brain führt „Claude Code anmelden“ zu den Konten. Seine Daten kommen mit der App, darum ohne „Bearbeiten“.
  */
 import { computed } from 'vue'
 import type { InboxGrant } from '../../../../shared/agent-inbox/access'

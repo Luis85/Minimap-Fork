@@ -57,14 +57,17 @@ export const inboxProfile = {
     disabled: 'Deaktiviert',
     mailbox: 'Nur Postfach'
   },
-  /** Ein Minimap-Agent (agents-actors-and-personas/71): sein Status und „Warum?“ zum letzten Beschluss. */
+  /**
+   * Ein Minimap-Agent (agents-actors-and-personas/71): sein Status und „Warum?“ zum letzten Beschluss.
+   * Die Oberfläche nennt den Anbieter, nie das Big-Brain (E253).
+   */
   minimapAgent: {
-    connect: 'Big-Brain verbinden',
+    connect: 'Claude Code anmelden',
     why: 'Warum?',
     status: {
       waiting: 'Wartet',
       thinking: 'Denkt',
-      'brain-failed': 'Big-Brain ausgefallen',
+      'brain-failed': 'Claude Code ausgefallen',
       'delivery-failed': 'Antwort nicht zugestellt',
       'behavior-invalid': 'Verhalten fehlerhaft',
       inactive: 'Nicht aktiviert',
@@ -75,7 +78,7 @@ export const inboxProfile = {
     facts: {
       'message-received': 'Nachricht eingegangen',
       'message-unanswered': 'Nachricht unbeantwortet',
-      'brain-connected': 'Big-Brain verbunden',
+      'brain-connected': 'Claude Code angemeldet',
       'thought-ended': 'Gedanke beendet',
       'thought-succeeded': 'Gedanke mit Antwort'
     } satisfies Record<AgentPredicate, string>,

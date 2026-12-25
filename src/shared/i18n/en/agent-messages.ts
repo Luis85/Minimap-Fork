@@ -1,5 +1,34 @@
 import type { agentMessages as German } from '../de/agent-messages'
+import { shownView } from '../shown-view'
 import { callRefusals } from './call-refusals'
+import { sessionDialogs } from './sessionDialogs'
+import { sidebar } from './sidebar'
+
+const offer = 'Sign in to Claude Code for answers: Settings › Providers › Accounts.'
+
+const shownWords = {
+  page: sidebar.pageContext,
+  heading: 'You are looking at:',
+  titles: {
+    archive: sessionDialogs.lists.archive,
+    ended: sessionDialogs.lists.ended,
+    settings: sidebar.ribbon.settings,
+    imports: sidebar.ribbon.imports,
+    projectMap: sidebar.ribbon.areas.projectMap,
+    workContext: sidebar.ribbon.areas.workContexts,
+    costs: 'Costs',
+    starting: sidebar.newSession,
+    gitRemoteBranches: 'Remote branches',
+    decisions: 'Decisions',
+    gitControlCenter: 'Git Control Center',
+    githubControlCenter: 'GitHub Control Center',
+    harnessDetails: 'Harness details',
+    inbox: 'Inbox',
+    monitor: 'System monitor',
+    pullRequests: 'Pull requests',
+    studio: 'Studio'
+  }
+}
 
 export const agentMessages: typeof German = {
   permissionQuestion: 'Approval needed. Allow the required access in Claude Code and try again.',
@@ -22,8 +51,8 @@ export const agentMessages: typeof German = {
   },
   shipped: {
     replies: {
-      viewAndOffer: (view: string) => `${view}\n\nConnect a big brain: Settings › Providers.`,
-      offer: 'Connect a big brain: Settings › Providers.',
+      viewAndOffer: (view: string) => `${shownView(view, shownWords)}\n\n${offer}`,
+      offer,
       thoughtFailed: (reason: string) => `No result: ${reason}.`
     },
     closing: (count: number) =>
