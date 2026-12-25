@@ -676,6 +676,7 @@
       "src/shared/i18n/en/pull-request-autopilots.ts",
       "tests/unit/renderer/src/components/pull-requests/PrStack.test.ts",
       "tests/unit/renderer/src/components/workflows/autopilots/AutopilotGithub.test.ts",
+      "tests/unit/renderer/src/components/workflows/autopilots/AutopilotPulls.test.ts",
       "tests/unit/renderer/src/plugins/pull-requests/**",
       "tests/unit/shared/plugins/pull-requests/**",
       "tests/unit/main/ipc/plugins/pull-request-view.test.ts",

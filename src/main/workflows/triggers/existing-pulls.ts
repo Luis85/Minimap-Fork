@@ -32,6 +32,10 @@ function signalOf(row: Activation, pull: WatchedPull, source: TriggerSources, al
     .find((event) => matchesEvent(source, environment, trigger, undefined, event, all))
 }
 
+/** Die Läufe, die der Autopilot seit dem Einschalten schon durch ein Ereignis begann. */
+const begun = ({ id, since = 0 }: Activation, all: WorkflowRun[]) =>
+  all.filter((run) => run.occurrence && run.definition.id === id && (run.checkpoints[0]?.at ?? 0) >= since)
+
 /** `undefined`: nichts zu tun, oder der Stand auf GitHub ist noch nicht gelesen. */
 export function existingPulls(
   row: Activation,
@@ -42,11 +46,9 @@ export function existingPulls(
 ): Update | undefined {
   const reading = row.existing && currentReading(facts, environment, source.now())
   if (!reading) return undefined
-  const ran = all.filter(
-    ({ occurrence, definition, checkpoints }) =>
-      occurrence && definition.id === row.id && (checkpoints[0]?.at ?? 0) >= (row.since ?? 0)
+  const known = new Set<string | undefined>(
+    [...(row.deferred ?? []), ...begun(row, all)].map(({ pull }) => pull?.number)
   )
-  const known = new Set<string | undefined>([...(row.deferred ?? []), ...ran].map(({ pull }) => pull?.number))
   const signals = reading.pulls
     .filter(({ open, number }) => open && !known.has(String(number)))
     .sort((a, b) => a.number - b.number)

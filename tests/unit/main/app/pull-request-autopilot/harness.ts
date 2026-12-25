@@ -108,17 +108,23 @@ const workflow = ({ step, on }: Setup): WorkflowDefinition => ({
   ]
 })
 
+/** Was ein Test nicht nennt. */
+const given = (options: Setup) => ({
+  ...{ definitions: [workflow(options)], machine: machine(), root: demo, pulls: [pull(2), pull(3)] },
+  ...{ github: fakeGitHubClaims(), files: {} },
+  ...options,
+  settings: { pullRequestsAtOnce: 3, ...options.settings }
+})
+
 export async function setUp(options: Setup = {}) {
-  const definitions = options.definitions ?? [workflow(options)]
-  const known = options.machine ?? machine()
-  const root = options.root ?? demo
+  const { definitions, machine: known, root, pulls, github, files, settings: chosen } = given(options)
   const { appData, journal } = known
   const log = { error: vi.fn(), info: vi.fn() }
   const events = recordingEvents('boot' + ++known.boots)
   const local = localEvents(vi.fn())
   const workflows = jsonWorkflows(appData)
   const world = {
-    pulls: options.pulls ?? [pull(2), pull(3)],
+    pulls,
     login: 'kim' as string | null,
     loading: false,
     /** Das Fenster ist zu; dem Monitor gehört die Umgebung dann nicht. */
@@ -155,14 +161,13 @@ export async function setUp(options: Setup = {}) {
     const highest = Math.max(known?.highest ?? 0, ...world.pulls.map(({ number }) => number))
     return pullsRead(world.pulls.filter(named), highest, world.login)
   })
-  const github = options.github ?? fakeGitHubClaims()
   const remote = github.remote()
   const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
-  settings.set('pullRequestsAtOnce', options.settings?.pullRequestsAtOnce ?? 3)
+  settings.set('pullRequestsAtOnce', chosen.pullRequestsAtOnce)
   const parts = {
     settings,
     git: fakeGit(),
-    files: memoryFiles(options.files ?? {}),
+    files: memoryFiles(files),
     prProfile: jsonPullRequests(appData),
     workflows,
     workContexts: { projectId: async () => ({ value: 'project' }) },
@@ -274,13 +279,18 @@ export async function setUp(options: Setup = {}) {
     const { plan } = live
     return { plan, keys: plan.permissions.map(({ key }) => key), values: {} }
   }
-  const active = app.monitor.triggers.status()
-  const on = 'reason' in active ? [] : active.entries.map(({ id }) => id)
-  const activated = []
-  const { parallel, startsPerDay, existing } = options
-  for (const { id } of definitions)
-    if (!on.includes(id))
-      activated.push(await app.monitor.triggers.activate({ ...(await inputOf(id)), parallel, startsPerDay, existing }))
+  /** Schaltet ein, was nach einem Neustart nicht schon eingeschaltet ist. */
+  async function activateAll() {
+    const active = app.monitor.triggers.status()
+    const on = 'reason' in active ? [] : active.entries.map(({ id }) => id)
+    const answers = []
+    const { parallel, startsPerDay, existing } = options
+    for (const { id } of definitions)
+      if (!on.includes(id))
+        answers.push(await app.monitor.triggers.activate({ ...(await inputOf(id)), parallel, startsPerDay, existing }))
+    return answers
+  }
+  const activated = await activateAll()
   await settled()
   /** Der nächste Durchgang liest diese Pull Requests; danach ist jedes Ereignis verarbeitet. */
   async function read(...pulls: WatchedPull[]) {

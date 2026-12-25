@@ -181,7 +181,7 @@ export function ticketHalts(
     })
   }
 
-  async function follow(context: Context, due: readonly HeldRun[], found: Look): Promise<void> {
+  async function takeSteps(context: Context, due: readonly HeldRun[], found: Look): Promise<void> {
     for (const one of due) {
       // Der Schritt davor dauerte: Der Lauf kann inzwischen zu Ende sein.
       const run = open(context.root, found).find((other) => sameRun(other, one))
@@ -190,30 +190,32 @@ export function ticketHalts(
     }
   }
 
+  /** Macht die fälligen Schritte und liest danach die Sessions frisch; `undefined`: Es geschah nichts. */
+  async function reconcile(context: Context, found: Look): Promise<Look['sessions'] | undefined> {
+    const { root, lane, live } = context
+    const due = open(root, found).filter((run) => now() >= retryAt(root, run) && stepOf(context, run, found))
+    if (!due.length || !live()) return undefined
+    if (!lane.usable()) {
+      for (const run of due) wait(root, run)
+      return undefined
+    }
+    if (!store.take(root)) return undefined
+    await store
+      .writing(root, () => takeSteps(context, due, found))
+      .finally(() => {
+        if (!store.config(root).on) store.releaseUnused(root)
+      })
+    return deps.sessionsOf(root, true).catch(() => undefined)
+  }
+
   return {
     /** Gleicht die Läufe mit der Fastlane ab und gibt die Lesung zurück, nach einem Schritt mit frischen Sessions. */
     async follow(root: AbsolutePath, found: Look | undefined, live: () => boolean): Promise<Look | undefined> {
       if (!found || store.busy(root)) return found
       settle(root, found)
-      const known = () => ({ ...found, halted: ticketsInHalt(runs.runs(root)) })
       const lane = lanes.of(root)
-      const context = lane && { root, lane, live }
-      const due = context
-        ? open(root, found).filter((run) => now() >= retryAt(root, run) && stepOf(context, run, found))
-        : []
-      if (!context || !due.length || !live()) return known()
-      if (!lane.usable()) {
-        for (const run of due) wait(root, run)
-        return known()
-      }
-      if (!store.take(root)) return known()
-      await store
-        .writing(root, () => follow(context, due, found))
-        .finally(() => {
-          if (!store.config(root).on) store.releaseUnused(root)
-        })
-      const sessions = await deps.sessionsOf(root, true).catch(() => undefined)
-      return { ...known(), sessions: sessions ?? found.sessions }
+      const sessions = lane && (await reconcile({ root, lane, live }, found))
+      return { ...found, halted: ticketsInHalt(runs.runs(root)), sessions: sessions ?? found.sessions }
     },
     /** Wann der Wächter wieder lesen muss, auch wenn sonst nichts meldet; dazu, wer eben fortgesetzt oder gleich gefragt ist. */
     deadlines: (root: AbsolutePath, found: Look): { until: number }[] => [
