@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T18:26:14Z",
+  "updated": "2026-12-25T18:35:49Z",
   "state": "wartet",
-  "doing": "wartet auf die Behebungen zu Tickets auf dem Board; danach das Urteil",
+  "doing": "wartet auf Behebungen zum Board und zum Notstopp",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
   "packages": [
     {
@@ -37,6 +37,13 @@
       "review": {
         "verdict": "frei",
         "commit": "6f6858329b94c134ea7f63d1f96a1e8fbdad9f9c"
+      }
+    },
+    {
+      "id": "befunde-notstopp",
+      "review": {
+        "verdict": "hält",
+        "commit": "e16a0bda72b9e55c7757958f74d327e07c3cebe1"
       }
     }
   ],
@@ -98,6 +105,26 @@
       ],
       "owner": "improvement",
       "state": "offen"
+    },
+    {
+      "id": "M2-9",
+      "package": "befunde-notstopp",
+      "severity": "P1",
+      "title": "Nach einem Stopp des Nutzers wird eine späte Antwort noch veröffentlicht",
+      "files": [
+        "src/main/agent-inbox/delivery-turn.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "AGENT-34",
+      "package": "befunde-notstopp",
+      "severity": "P2",
+      "title": "Notstopp bricht laufende Turns erst nach Sekunden ab",
+      "owner": "improvement",
+      "state": "geliefert",
+      "commit": "e16a0bda72b9e55c7757958f74d327e07c3cebe1"
     },
     {
       "id": "M2-6",
@@ -352,7 +379,15 @@
       "commit": "e17a6c971d955871fec1349cc9adc14da3867c6f"
     }
   ],
-  "questions": [],
+  "questions": [
+    {
+      "id": "stopp-spaete-antwort",
+      "short": "Späte Antwort nach „Stoppen“",
+      "text": "Du stoppst einen Agenten, und seine Antwort kommt einen Moment später trotzdem noch an. Soll Minimap sie verwerfen oder veröffentlichen?",
+      "recommendation": "Verwerfen und den Auftrag als abgebrochen zeigen. Lag die Antwort beim Stoppen schon vor, bleibt sie.",
+      "why": "Sonst erscheint nach dem Stoppen noch etwas, und eine Weitergabe könnte den nächsten Agenten starten."
+    }
+  ],
   "handover": [
     "Übernommen von Sitzung 4 (18:15 UTC): workflow-board/67, agenten-zugriff/35, 36, 41, 43, stand-m2, entscheidungen-289-hinweis und die Befunde in dieser Datei. agenten-zugriff/33 mit KERN33-* bleibt bis zum Urteil bei Sitzung 4.",
     "workflow-board/67 hält auf e17a6c971d955871fec1349cc9adc14da3867c6f: M2-1 und M2-3 (Bau), M2-4 (Improvement). BOARD67-1 bis 10 sind dort weg. Nächster Schritt: nur den Unterschied dazu prüfen, samt Regeltests; Proben liegen im Scratchpad und sind nach dem Ende der Maschine weg, der Bericht nennt den Aufbau.",
@@ -360,12 +395,17 @@
     "stand-m2 3ea4f1665b5f8adc3d14a07e5656945dcb7c4df4 hält, bis 64f70a7b236ce3c388752f2896567542b8195c8a (Kit) und 1fbc82dbc72908753cc51f36dc00811f52947cc9 (Agent) darin sind.",
     "agenten-zugriff/36 wartet auf 33 und einen CI-Lauf des Paketjobs; 43 (95d1fa043) ist ein Zwischenstand; 35 ist nicht geliefert.",
     "Offene Belege M2: E2E „Stirbt die CLI“ unter Windows (SERVE-2), SYSTEMD_EXEC_PID nur laut Handbuch.",
-    "KIT-27, AKTE-1 und AKTE-2 (P0) kommen von Improvement in einem Branch; die gehen vor."
+    "KIT-27, AKTE-1 und AKTE-2 (P0) kommen von Improvement in einem Branch; die gehen vor.",
+    "befunde-notstopp e16a0bda72b9e55c7757958f74d327e07c3cebe1 hält wegen M2-9 (m2-notstopp.md); Frage stopp-spaete-antwort beim Art-Director. Bei der Behebung die Probe wiederholen: Anbieter antwortet erst nach dem Abbruch, je für Stoppen, Kette beenden und Notstopp."
   ],
   "checks": [
     {
       "commit": "e17a6c971d955871fec1349cc9adc14da3867c6f",
       "results": "Regeltests 1288 grün, 1 rot (M2-3); Typprüfung alle Teile, quality:static und quality:change grün; Unit-Tests der betroffenen Ordner 5083 grün, 2 rot ohne Bezug zum Paket; E2E nicht gefahren"
+    },
+    {
+      "commit": "e16a0bda72b9e55c7757958f74d327e07c3cebe1",
+      "results": "Regeltests 1296 grün; Unit-Tests zu Inbox, Agenten und Zusammenbau 2136 grün, 1 rot (ssh-keygen fehlt hier); Typen Hauptprozess und E2E, quality:static und quality:change grün; vue-tsc und E2E nicht gefahren"
     }
   ]
 }
