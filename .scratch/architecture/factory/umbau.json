@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T13:12:01Z",
+  "updated": "2026-12-25T13:12:18Z",
   "state": "arbeitet",
   "doing": "repariert die Skripte für Pull Requests; die Entscheidung zum Kern ohne Fenster ist geschrieben, minimap serve beginnt nach dem Abgleich mit #351",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
@@ -52,12 +52,5 @@
       "commit": "3d7e826e3"
     }
   ],
-  "questions": [
-    {
-      "id": "serve-terminal",
-      "text": "Soll es den Kern beenden, wenn das Terminal zugeht (agenten-zugriff/33, Kriterium 8)?",
-      "recommendation": "Ja, bauen wie vorgeschlagen; das Kriterium bleibt offen, bis du es bestätigst.",
-      "since": "2026-12-25"
-    }
-  ]
+  "questions": []
 }
