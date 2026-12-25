@@ -1,4 +1,4 @@
-/** Was von einem Anbieter fürs Handy zur Wahl steht (remote-control/10): Modelle, Aufwand und höchstens zwei Berechtigungen, die engste zuerst. */
+/** Was von einem Anbieter fürs Handy zur Wahl steht (remote-control/10): Modelle, Aufwand und die Berechtigungen, die engste zuerst. */
 import { askingProfile, permittedNativeProfiles, type NativeCapabilities } from '../sessions/native-provider'
 import type { RemoteProvider } from './index'
 
@@ -21,7 +21,8 @@ export function offerOf(id: string, permitted: NativeCapabilities): RemoteProvid
   const possible = permittedNativeProfiles(permitted)
   const profiles: RemoteProvider['profiles'] = []
   if (possible.includes('read-only')) profiles.push('read-only')
-  if (possible.includes('approval')) profiles.push(askingProfile(permitted).shell ? 'ask-first' : 'approval')
+  if (possible.includes('approval'))
+    profiles.push(...(askingProfile(permitted).shell ? (['ask-first', 'allow-all'] as const) : (['approval'] as const)))
   if (!profiles.length || !permitted.models.length) return notOffered(id, 'unavailable')
   const models = permitted.models.map(({ id: model, efforts, defaultEffort }) => ({
     id: model,
@@ -33,7 +34,8 @@ export function offerOf(id: string, permitted: NativeCapabilities): RemoteProvid
 
 /** Das Recht des Laufs hinter der Wahl des Handys. */
 export function runProfile(profile: RemoteChoice['profile']) {
-  return profile === 'ask-first' ? ({ profile: 'approval', shell: true } as const) : { profile }
+  if (profile === 'ask-first' || profile === 'allow-all') return { profile: 'approval', shell: true } as const
+  return { profile }
 }
 
 /** Ob die Wahl im Angebot steht. Ohne Aufwand gilt der des Anbieters. */

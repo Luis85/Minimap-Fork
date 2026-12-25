@@ -9,8 +9,11 @@ import { identifier, subject } from './native-values'
  * Eintrag seines Servers (`serverEntry`, G35): Ändern sich Befehl, Argumente, Umgebung oder Adresse, erlischt sie.
  * `command` gilt für genau denselben Befehl, Zeichen für Zeichen (remote-control, Entscheidung 12). Fragen bleiben
  * einmalig (G3).
+ * `all` erteilt der Nutzer mit „Alles erlauben“ (remote-control/27) und nimmt es mit „Wieder fragen“ zurück: Der Lauf
+ * fragt dann vor Befehlen, Dateien und Werkzeugen nicht mehr, stellt aber weiter seine Fragen. Allein gehalten.
  */
 export const nativeGrant = v.variant('kind', [
+  v.strictObject({ kind: v.literal('all') }),
   v.strictObject({ kind: v.literal('file') }),
   v.strictObject({ kind: v.literal('command'), command: subject }),
   v.strictObject({ kind: v.literal('tool'), name: identifier, serverEntry: v.optional(identifier) })
@@ -31,6 +34,8 @@ export function grantFor(request: Request): NativeGrant | undefined {
   return { kind: 'tool', name, ...(serverEntry !== undefined && { serverEntry }) }
 }
 
+export const allowsAll = (grants: readonly NativeGrant[]): boolean => grants.some(({ kind }) => kind === 'all')
+
 function sameGrant(one: NativeGrant, other: NativeGrant) {
   if (one.kind === 'tool')
     return other.kind === 'tool' && one.name === other.name && one.serverEntry === other.serverEntry
@@ -39,13 +44,14 @@ function sameGrant(one: NativeGrant, other: NativeGrant) {
 }
 
 export function granted(grants: readonly NativeGrant[], request: Request): boolean {
+  if (allowsAll(grants)) return request.kind !== 'question'
   const grant = grantFor(request)
   return !!grant && grants.some((item) => sameGrant(item, grant))
 }
 
 /**
  * Der Stand der Erlaubnisse nach einem bestätigten Ereignis: Erst das bestätigte Ende einer Anfrage mit der neuen
- * Entscheidung erteilt sie, nur das Schließen der Session nimmt sie zurück. `state` ist der Stand vor dem Ereignis.
+ * Entscheidung erteilt sie, nur das Schließen der Session nimmt sie zurück; „Alles erlauben“ schaltet der Nutzer selbst. `state` ist der Stand vor dem Ereignis.
  */
 export function nextGrants(
   grants: readonly NativeGrant[],
@@ -54,6 +60,7 @@ export function nextGrants(
 ): readonly NativeGrant[] {
   if (event.kind === 'closed') return grants.length ? [] : grants
   if (event.kind !== 'resolved' || event.decision !== 'approve-session' || state.phase !== 'active') return grants
+  if (allowsAll(grants)) return grants
   const request = state.pending.find((item) => item.requestId === event.requestId && item.actionId === event.actionId)
   const grant = request && grantFor(request)
   if (!grant || grants.some((item) => sameGrant(item, grant))) return grants

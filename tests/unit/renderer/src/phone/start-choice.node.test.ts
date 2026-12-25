@@ -30,6 +30,12 @@ describe('Auswahl für eine neue Session', () => {
     expect(chosen(asking, { profile: 'read-only' })).toMatchObject({ profile: 'read-only' })
   })
 
+  it('wählt „Alles erlauben“ nie von selbst', () => {
+    const all = offer(ready({ profiles: ['read-only', 'ask-first', 'allow-all'] }))
+    expect(chosen(all)).toMatchObject({ profile: 'ask-first' })
+    expect(chosen(all, { profile: 'allow-all' })).toMatchObject({ profile: 'allow-all' })
+  })
+
   it('weicht bei einer Fortsetzung auf keinen anderen Anbieter aus', () => {
     const out = ready({ id: 'codex', state: 'signed-out', models: [], profiles: [] })
     expect(chosen(offer(ready(), out), { provider: 'codex' }, true)).toBeUndefined()

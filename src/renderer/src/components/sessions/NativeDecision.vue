@@ -108,6 +108,18 @@ async function decide(decision: 'reply' | 'approve' | 'approve-session' | 'deny'
   if (key !== binding.value || !('reason' in result)) return
   rejected(decision, result.reason)
 }
+async function allowAll() {
+  const state = active.value
+  if (!state || locked.value) return
+  sent.value = true
+  failure.value = undefined
+  const key = binding.value
+  const result = await store.allowAll(state.sessionId, true)
+  if (key !== binding.value) return
+  // Die Freigabe selbst erteilt der Hauptprozess; scheitert sie, bleibt die Karte bedienbar.
+  if ('reason' in result) rejected('approve', result.reason)
+  else sent.value = false
+}
 function rejected(decision: string, reason: NativeReason) {
   failure.value = reason
   // Nur eine vor dem Versand verweigerte Freigabe lässt eine weitere Entscheidung zu.
@@ -160,6 +172,9 @@ function rejected(decision: string, reason: NativeReason) {
         @click="decide('approve-session')"
       >
         {{ t.nativeDecision.session }}
+      </button>
+      <button v-if="primary?.decision === 'approve'" type="button" class="button" :disabled="locked" @click="allowAll">
+        {{ t.nativeDecision.all }}
       </button>
     </div>
   </section>

@@ -322,6 +322,7 @@ export function routeNative(
     compactionDone: (id, page) => write(page, id, (item) => item.compactionDone()),
     compactions: (id, page) => run(page, id, (item) => item.compactions()),
     answer: (input, page) => write(page, input.sessionId, (item) => item.answer(input)),
+    allowAll: ({ sessionId, on }, page) => write(page, sessionId, async (item) => item.allowAll(on)),
     close: (id, page) => write(page, id, (item) => item.close()),
     deleteHistory: (id, page) => within(page, (root) => sessions.deleteHistory(root, id)),
     archive: (id, page) => shelve(page, (root) => sessions.archive(root, id)),

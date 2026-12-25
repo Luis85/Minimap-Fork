@@ -136,6 +136,29 @@ it('erlaubt einen Befehl vom Handy für die ganze Session, genau diesen und nur 
   expect(answer.mock.calls[1]![0]).toMatchObject({ requestId: 'gleich', decision: 'approve' })
 })
 
+it('erlaubt mit „Alles erlauben“ vom Handy auch, was auf den Nutzer wartete, und fragt danach wieder', async () => {
+  const { asked, answer, chat } = await share()
+  const { id } = await asked({ kind: 'file', subject: '/root/a.md', files: ['../root/a.md'] })
+  const { sequence, allowsAll } = (await chat.read(id))!
+  expect(allowsAll).toBe(false)
+  const all = { id, sequence, decision: 'allow-all' as const }
+  expect(await chat.act({ ...all, on: true }, () => false)).toEqual({ reason: 'gone' })
+  expect(answer).not.toHaveBeenCalled()
+  expect(await chat.act({ ...all, on: true }, () => true)).toEqual({ value: true })
+  await vi.waitFor(() => expect(answer).toHaveBeenCalledOnce())
+  expect((await chat.read(id))?.allowsAll).toBe(true)
+  await chat.act({ ...all, on: false }, () => true)
+  expect((await chat.read(id))?.allowsAll).toBe(false)
+})
+
+it('beginnt mit „Alles erlauben“ schon vor dem ersten Auftrag, sonst wie „Erst fragen“', async () => {
+  const { begin, start, chat } = await share()
+  const started = await begin({ profile: 'allow-all' })
+  if ('reason' in started) throw new Error(started.reason)
+  expect(start.mock.calls[0]![0].config).toMatchObject({ profile: 'approval', shell: true })
+  expect((await chat.read(started.row.id))?.allowsAll).toBe(true)
+})
+
 describe('Entwurf', () => {
   /** Plan und Tickets im Worktree der Idee; andere Ordner liest niemand. */
   async function drafted(spec: string, issues: string[] = []) {

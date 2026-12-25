@@ -60,6 +60,7 @@ Vom Nutzer am 24.12.2026 entschieden; gilt am Rechner und für Chats, die das Ha
 14. **Am Handy** stehen „Nur lesen“ und „Erst fragen“ zur Wahl. Ergänzt Entscheidung 4 im [Ausbau](ausbau.md); „Arbeitsordner freigeben“ und „Ohne Rückfragen“ bleiben am Rechner. Freigeben kann das Handy nur mit dem Recht „Freigaben und Terminaleingaben“.
 
 15. **Warteschlange:** Ein eingereihter Folgeauftrag geht nach einem erfolgreichen Abschluss auch bei „Erst fragen“ von selbst ab, weil dort jede Aktion fragt. Eine Ablehnung, ein gescheitertes Werkzeug und das Schließen pausieren. Aufträge ohne Rückfragen reiht Minimap weiterhin nie ein.
+16. **„Alles erlauben“** (Nutzer am 25.12.2026: „die freigaben waren mir auch zuviel, ich möchte in der lage sein alle befehle zu erlauben, quasi ein auto-mode“): dritte Wahl neben „Einmal erlauben“ und „Für diese Session erlauben“, am Rechner und am Handy, dazu am Handy beim Start und am Eingabefeld. Der Chat fragt dann vor Befehlen, Dateien und Werkzeugen nicht mehr; Fragen an den Nutzer stellt er weiter. Es gilt für den ganzen Chat samt eingereihter Folgeaufträge, bis er schließt oder jemand „Wieder fragen“ bzw. „Erst fragen“ wählt, und wird nie gespeichert. Vorgabe bleibt „Erst fragen“ (13). Vom Handy braucht es das Recht „Freigaben und Terminaleingaben“, auch beim Start. Ergänzt 12 und 14.
 
 ## Beim Bau zu klären
 

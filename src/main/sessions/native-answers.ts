@@ -1,6 +1,6 @@
 import { providerDecision, type NativeAnswer } from '../../shared/sessions/native-provider'
 import type { NativeEvent, NativeSnapshot } from '../../shared/sessions/native-session'
-import { granted, nextGrants, type NativeGrant } from '../../shared/sessions/native-grants'
+import { allowsAll, grantFor, granted, nextGrants, type NativeGrant } from '../../shared/sessions/native-grants'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { Disposable } from '../ports/disposable'
 import { checkedAnswer, claimReason } from './native-recovery'
@@ -102,14 +102,26 @@ export function nativeAnswers({ current, approvalAllowed, claimFolder, before, p
       followed.add(requestId)
       const input = { sessionId, runId, requestId, actionId, subject }
       void (async () => {
-        if (forAll) await answer({ ...input, decision: 'approve-session' })
+        // Ein Werkzeug ohne Namen kennt keine eigene Erlaubnis; „Alles erlauben“ gilt auch dafür.
+        if (forAll) await answer({ ...input, decision: grantFor(request) ? 'approve-session' : 'approve' })
         else if (await unasked.allowed(request)) await answer({ ...input, decision: 'approve' })
       })().catch(() => undefined)
     }
   }
 
+  /** „Alles erlauben“ gilt sofort, auch für offene Anfragen; „Wieder fragen“ nimmt jede Erlaubnis zurück. */
+  function allowAll(on: boolean) {
+    if (on === allowsAll(grants)) return
+    grants = on ? [{ kind: 'all' }] : []
+    if (!on) return
+    // Auch, was Minimap schon einmal selbst geprüft und dem Nutzer überlassen hat; `answering` verhindert Doppeltes.
+    followed.clear()
+    follow(current())
+  }
+
   return {
     answer,
+    allowAll,
     settle,
     follow,
     grants: () => grants,

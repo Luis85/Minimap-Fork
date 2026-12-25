@@ -288,6 +288,28 @@ describe('Freigaben und Rückfragen', () => {
     expect(computer.actions()).toEqual([{ id: ID, sequence: 1, ...request, decision: 'approve-session' }])
   })
 
+  it('erlaubt alles aus der Anfrage, erst nach „Einmal erlauben“', async () => {
+    computer.state.control = true
+    const command = { ...request, kind: 'command', subject: 'npm test', canApprove: true, forSession: true } as const
+    computer.add({ id: ID, status: 'needs-you' }, { requests: [command], allowsAll: false })
+    const page = await pairedPage()
+    await open(page)
+    await click(page, 'Einmal erlauben')
+    await click(page, 'Alles erlauben')
+    expect(computer.actions()).toEqual([{ id: ID, sequence: 1, decision: 'allow-all', on: true }])
+  })
+
+  it('zeigt „Alles erlauben“ am Eingabefeld und nimmt es dort zurück', async () => {
+    computer.state.control = true
+    computer.add({ id: ID, status: 'free' }, { writable: true, allowsAll: true })
+    const page = await pairedPage()
+    await open(page)
+    const access = page.get<HTMLSelectElement>('select[aria-label="Berechtigungen"]')
+    expect(access.element.value).toBe('all')
+    await access.setValue('ask')
+    expect(computer.actions().at(-1)).toMatchObject({ decision: 'allow-all', on: false })
+  })
+
   it('lehnt ab und bietet nicht an, was der Rechner nicht erlaubt', async () => {
     computer.state.control = true
     computer.add({ id: ID, status: 'needs-you' }, { requests: [{ ...file, canApprove: false }] })

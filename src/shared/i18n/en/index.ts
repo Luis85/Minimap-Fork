@@ -92,7 +92,10 @@ export const en: Messages = {
     tool: 'Run tool?',
     approve: 'Allow once',
     session: 'Allow for this session',
+    all: 'Allow everything',
+    askAgain: 'Ask again',
     granted: {
+      all: 'Everything allowed',
       file: 'Edits allowed',
       tool: (name: string) => `${name} allowed`,
       command: (command: string) => `“${command}” allowed`,

@@ -47,11 +47,11 @@ async function share(allows?: Allows, provider = fakeNativeProvider('wait'), fol
 }
 
 describe('Angebot', () => {
-  it('nennt offene Projekte ohne Pfade, je Projekt Anbieter, Modelle, Aufwand und nur die zwei Berechtigungen', async () => {
+  it('nennt offene Projekte ohne Pfade, je Projekt Anbieter, Modelle, Aufwand und Berechtigungen', async () => {
     const { starts, project } = await share()
     expect(starts.projects().map(({ name }) => name)).toEqual(['A', 'A'])
     expect(JSON.stringify(starts.projects())).not.toContain('/root')
-    const profiles = ['read-only', 'ask-first']
+    const profiles = ['read-only', 'ask-first', 'allow-all']
     const ready = { state: 'ready', models: capabilities.models, profiles }
     expect(await starts.offer(project)).toEqual({
       worktree: true,

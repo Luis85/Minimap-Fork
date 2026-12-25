@@ -6,6 +6,7 @@ import type { SessionId } from '../../../../shared/brands'
 import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import { useNativeChatStore } from '../../stores/native-chat'
+import { useNativeDecisions } from '../../stores/native-decisions'
 import { usePluginSlotsStore } from '../../stores/plugin-slots'
 import { useNativeReferences, type ReferenceCatalog } from '../../composables/use-native-references'
 import NativeComposerContext from './NativeComposerContext.vue'
@@ -44,6 +45,7 @@ const props = defineProps<{
 }>()
 const draft = useNativeChatStore().draftFor(props.sessionId)
 const slots = usePluginSlotsStore()
+const decisions = useNativeDecisions()
 const emit = defineEmits<{ submit: []; interrupt: []; context: [button: HTMLElement] }>()
 const allowed = computed(() => !!props.mail && !!props.snapshot && !props.busy && !props.mail.blocked.value)
 const sendable = computed(() => (draft.mail ? allowed.value && props.mail?.valid.value : props.canSend))
@@ -294,7 +296,7 @@ function leave(event: FocusEvent) {
         <template v-if="draft.mail">{{ labels.preview }}</template><ArrowUp v-else aria-hidden="true" />
       </button>
     </div>
-    <NativeSessionWords v-bind="sessionWords" />
+    <NativeSessionWords v-bind="sessionWords" @ask-again="decisions.allowAll(sessionId, false)" />
   </form>
 </template>
 <style scoped src="./native-composer.css"></style>

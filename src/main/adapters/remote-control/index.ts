@@ -9,6 +9,7 @@ import {
   remoteItems,
   remotePaths,
   remoteStart,
+  type RemoteOffer,
   type RemoteReceipt,
   type RemoteView
 } from '../../../shared/remote'
@@ -157,7 +158,10 @@ function shownTo(scope: RequestScope, view: RemoteView): RemoteView {
   const { devices, token } = scope
   const control = devices.controls(token)
   const shown: RemoteView = { ...view, control }
-  if (!control) delete shown.requests
+  if (!control) {
+    delete shown.requests
+    delete shown.allowsAll
+  }
   if (!mayInterrupt(scope)) delete shown.runId
   if (!devices.starts(token)) {
     delete shown.continueIn
@@ -171,6 +175,15 @@ async function readSession(id: string, scope: RequestScope) {
   reply(scope, view && shownTo(scope, view))
 }
 
+/** Das Angebot für ein Gerät ohne das Recht für Freigaben: Es kann sie auch nicht im Voraus erteilen. */
+const asking = (offer: RemoteOffer): RemoteOffer => ({
+  ...offer,
+  providers: offer.providers.map((provider) => ({
+    ...provider,
+    profiles: provider.profiles.filter((profile) => profile !== 'allow-all')
+  }))
+})
+
 /** Die offenen Projekte oder das Angebot von `project` für eine neue Session: nur mit dem Recht dazu. */
 async function readStarts(scope: RequestScope, project?: string) {
   const { chat, allowed, devices, token, finish } = scope
@@ -181,7 +194,7 @@ async function readStarts(scope: RequestScope, project?: string) {
   if (!allowed()) return finish(401)
   if (!devices.starts(token)) return finish(403)
   if (!offer) return finish(202)
-  reply(scope, offer.value)
+  reply(scope, offer.value && (devices.controls(token) ? offer.value : asking(offer.value)))
 }
 
 /** Wohin der Draft-PR einer Idee ginge: nur mit dem Recht zu starten. */
@@ -288,7 +301,11 @@ async function post(request: IncomingMessage, scope: RequestScope) {
   const input = await body(request)
   if (!allowed()) return finish(401)
   if (request.url === remotePaths.action) return act(input, scope)
-  if (request.url === remotePaths.start) return begin(remoteStart, input, scope, chat.starts.start)
+  if (request.url === remotePaths.start)
+    return begin(remoteStart, input, scope, (order, authorized) => {
+      const approves = () => order.profile !== 'allow-all' || scope.devices.controls(scope.token)
+      return chat.starts.start(order, () => authorized() && approves())
+    })
   if (request.url === remotePaths.publish) return begin(remotePublish, input, scope, chat.ideas.publish)
   if (request.url === remotePaths.handover) return begin(remoteHandover, input, scope, chat.pulls.hand)
   if (request.url !== remotePaths.prompt) return finish(404)

@@ -134,6 +134,7 @@ export function sessionStarter({ sessions, providers, worktrees, platform, pageO
     const item = found.value
     // Vor dem ersten Auftrag: Er speichert den Chat, und ab da gilt die Regel der Idee.
     if (place.kind === 'new-worktree' && place.idea) item.entry.idea = place.idea
+    if (profile === 'allow-all') item.allowAll(true)
     const draft = {
       sessionId,
       commandId: request,

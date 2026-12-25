@@ -91,7 +91,10 @@ const coreDe = {
     tool: 'Werkzeug ausführen?',
     approve: 'Einmal erlauben',
     session: 'Für diese Session erlauben',
+    all: 'Alles erlauben',
+    askAgain: 'Wieder fragen',
     granted: {
+      all: 'Alles erlaubt',
       file: 'Bearbeiten erlaubt',
       tool: (name: string) => `${name} erlaubt`,
       command: (command: string) => `„${command}“ erlaubt`,

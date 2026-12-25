@@ -5,7 +5,7 @@
 // Kosten (G21).
 import { computed, toRef } from 'vue'
 import { targets } from '../../../../shared/provider-settings'
-import type { NativeGrant } from '../../../../shared/sessions/native-grants'
+import { allowsAll, type NativeGrant } from '../../../../shared/sessions/native-grants'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 import { useOllamaTools } from '../../composables/use-ollama-tools'
 import type { RunTokens } from '../../sessions/native-run-tokens'
@@ -23,6 +23,7 @@ const props = withDefaults(
   }>(),
   { tools: undefined }
 )
+defineEmits<{ 'ask-again': [] }>()
 const messages = useMessages()
 const ollama = computed(() => props.providerId === targets.ollama.instanceId)
 // Das Wissen des Fensters nur, solange die Session keinen Lauf mit Angabe hat (G37).
@@ -38,6 +39,7 @@ function shortCommand(command: string): string {
 // Ein erlaubtes Werkzeug mit seinem Namen (ollama-integration/11), ein Befehl mit seinem Anfang.
 function grantWord(grant: NativeGrant): string {
   const granted = messages.value.nativeDecision.granted
+  if (grant.kind === 'all') return granted.all
   if (grant.kind === 'tool') return granted.tool(grant.name)
   return grant.kind === 'command' ? granted.command(shortCommand(grant.command)) : granted.file
 }
@@ -64,6 +66,9 @@ const words = computed(() => {
 <template>
   <p v-if="words.length" class="session-words">
     <span v-for="word in words" :key="word">{{ word }}</span>
+    <button v-if="allowsAll(grants)" type="button" class="button quiet" @click="$emit('ask-again')">
+      {{ messages.nativeDecision.askAgain }}
+    </button>
   </p>
 </template>
 

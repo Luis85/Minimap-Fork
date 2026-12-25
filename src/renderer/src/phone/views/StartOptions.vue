@@ -16,7 +16,8 @@ const words = computed(() => messages.value.nativeOptions)
 const profileWords = computed(() => ({
   'read-only': words.value.profiles['read-only'],
   approval: words.value.fileApproval,
-  'ask-first': words.value.askFirst
+  'ask-first': words.value.askFirst,
+  'allow-all': messages.value.nativeDecision.all
 }))
 const provider = computed(() => props.offer.providers.find(({ id }) => id === props.choice?.provider))
 

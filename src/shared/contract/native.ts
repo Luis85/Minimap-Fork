@@ -201,6 +201,8 @@ export const native = {
   compactionDone: request('native.compaction-done', { in: sessionId, out: reply(compactionLog) }),
   compactions: request('native.compactions', { in: sessionId, out: reply(compactionLog), reads: true }),
   answer: request('native.answer', { in: nativeAnswer, out: accepted }),
+  /** „Alles erlauben“ (`on`) oder „Wieder fragen“, bis die Session schließt; nie gespeichert. */
+  allowAll: request('native.allow-all', { in: v.strictObject({ sessionId, on: v.boolean() }), out: accepted }),
   close: request('native.close', { in: sessionId, out: accepted }),
   deleteHistory: request('native.delete-history', { in: sessionId, out: accepted }),
   /** Nur eine beendete Session; `busy` sonst, `gone`, wenn es sie in dieser Umgebung nicht gibt. */

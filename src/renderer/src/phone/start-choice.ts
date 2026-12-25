@@ -32,8 +32,10 @@ function providerFor(
 export function chosen(offer: RemoteOffer, wanted: Partial<StartChoice> = {}, bound = false): StartChoice | undefined {
   const provider = providerFor(offer, wanted.provider, bound)
   const model = provider?.models.find(({ id }) => id === wanted.model) ?? provider?.models[0]
-  // Das Angebot nennt die Rechte aufsteigend; ohne Wahl gilt das letzte, „Erst fragen“, wo es das gibt.
-  const profile = provider?.profiles.find((item) => item === wanted.profile) ?? provider?.profiles.at(-1)
+  // Das Angebot nennt die Rechte aufsteigend; ohne Wahl gilt das letzte, das noch fragt. „Alles erlauben“ nie von selbst.
+  const profile =
+    provider?.profiles.find((item) => item === wanted.profile) ??
+    provider?.profiles.findLast((item) => item !== 'allow-all')
   if (!provider || !model || !profile) return undefined
   // Ein Aufwand gehört zu seinem Modell: Nur beim selben Modell bleibt auch „Anbieterstandard“ gewählt.
   const same = provider.id === wanted.provider && model.id === wanted.model

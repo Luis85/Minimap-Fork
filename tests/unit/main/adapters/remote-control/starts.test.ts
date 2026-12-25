@@ -93,6 +93,31 @@ it('lehnt ohne das Recht Projekte, Angebot und Start ab, auch mit allen anderen 
   expect(starts.start).toHaveBeenCalledOnce()
 })
 
+it('erlaubt „Alles erlauben“ beim Start und im Chat nur mit dem Recht für Freigaben', async () => {
+  const profiles = ['read-only', 'ask-first', 'allow-all'] as const
+  const offer = {
+    worktree: true,
+    providers: [{ id: 'claude', state: 'ready' as const, models: [], profiles: [...profiles] }]
+  }
+  // Wie der echte Start: Er fragt unmittelbar vor dem Auftrag nach dem Recht.
+  const start = vi.fn<RemoteStarts['start']>(async (_input, authorized) => ({
+    reason: authorized() ? 'busy' : 'right'
+  }))
+  const { chat, act } = computer({ offer: async () => offer, start })
+  const phone = await pairedDevice(chat, cleanups, { start: true })
+  const offered = async () => JSON.parse((await phone.call('/offer/' + project)).data).providers[0].profiles
+  const begin = async () => (await phone.call('/start', { ...order(), profile: 'allow-all' })).data
+  const allow = { id: crypto.randomUUID(), sequence: 1, decision: 'allow-all', on: true }
+  expect(await offered()).toEqual(['read-only', 'ask-first'])
+  expect(await begin()).toBe('{"reason":"right"}')
+  expect((await phone.call('/action', allow)).status).toBe(403)
+  expect(act).not.toHaveBeenCalled()
+  await phone.grant({ control: true })
+  expect(await offered()).toEqual(profiles)
+  expect(await begin()).toBe('{"reason":"busy"}')
+  expect((await phone.call('/action', allow)).status).toBe(204)
+})
+
 it.each([
   ['eine andere Berechtigung', { profile: 'workspace' }],
   ['Ohne Rückfragen', { profile: 'full' }],

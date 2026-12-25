@@ -398,6 +398,15 @@ export function createNativeConversation(
     acceptLogin: () => acceptChangedLogin(login),
     answer: answers.answer,
     grants: answers.grants,
+    /** „Alles erlauben“ bis zum Schließen oder „Wieder fragen“; jede offene Ansicht liest danach den neuen Stand. */
+    allowAll(on: boolean): NativeReply<true> {
+      if (current().phase === 'ended') return { reason: 'connection-lost' }
+      if (on && !allowed({ existing: true })) return denied()
+      answers.allowAll(on)
+      refresh(current())
+      changed(entry.environment)
+      return { value: true }
+    },
     steer: async (input: NativeSteer): Promise<NativeReply<true>> =>
       allowed() ? steerTurn(provider, current(), input, attached && !closing && approvalAllowed(current())) : denied(),
     interrupt,

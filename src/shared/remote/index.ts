@@ -98,6 +98,8 @@ export const remoteAction = v.variant('decision', [
   /** `approve-session`: dieselbe Aktion ohne weitere Rückfrage, bis der Chat schließt. */
   v.strictObject({ ...request, decision: v.picklist(['approve', 'approve-session', 'deny']) }),
   v.strictObject({ ...request, decision: v.literal('reply'), text }),
+  /** Ob ein nativer Chat ab jetzt alles ohne Freigabe tut, bis er schließt oder jemand es zurücknimmt. */
+  v.strictObject({ ...target, decision: v.literal('allow-all'), on: v.boolean() }),
   v.strictObject({
     ...target,
     decision: v.literal('key'),
@@ -209,6 +211,8 @@ export const remoteView = v.object({
   history: v.optional(remoteHistory),
   terminal: v.optional(remoteFrame),
   requests: v.optional(v.array(remoteRequest)),
+  /** Ob der Chat ohne Freigaben arbeitet; fehlt, wo es nichts zu erlauben gibt oder dieses Gerät es nicht darf. */
+  allowsAll: v.optional(v.boolean()),
   /** Der Entwurf, wenn die Session eine Idee ist (remote-control/21). */
   draft: v.optional(remoteDraft),
   /** Der Draft-PR dieser Idee (remote-control/22). */
@@ -224,9 +228,10 @@ export type RemoteView = v.InferOutput<typeof remoteView>
 
 /**
  * Mit welchen Berechtigungen eine Session vom Handy beginnt; die weiteren vergibt nur der Rechner. `ask-first` ist die
- * Einzelfreigabe samt Befehlen, `approval` ohne sie. Der Rechner bietet nur eines von beiden an.
+ * Einzelfreigabe samt Befehlen, `approval` ohne sie. Der Rechner bietet nur eines von beiden an. `allow-all` ist
+ * „Erst fragen“, bei dem Minimap jede Freigabe selbst erteilt; dafür braucht das Gerät auch das Recht für Freigaben.
  */
-const remoteProfile = v.picklist(['read-only', 'approval', 'ask-first'])
+const remoteProfile = v.picklist(['read-only', 'approval', 'ask-first', 'allow-all'])
 
 const name = v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))
 

@@ -235,3 +235,62 @@ it('verweigert „Für diese Session erlauben“ für ein Werkzeug ohne Namen', 
   })
   expect(answer).not.toHaveBeenCalled()
 })
+
+it('gibt mit „Alles erlauben“ auch Offenes frei, fragt weiter nach und speichert es nie', async () => {
+  const { item, data, answer, request, emit, next, settled } = await approvalRun()
+  const waiting = request('a', 'command', undefined, undefined, 'npm test')
+  expect(item.allowAll(true)).toEqual({ value: true })
+  await settled()
+  expect(answer).toHaveBeenLastCalledWith({ ...waiting, decision: 'approve' })
+  for (const [id, kind] of [
+    ['b', 'command'],
+    ['c', 'file'],
+    ['d', 'tool']
+  ] as const) {
+    request(id, kind)
+    await settled()
+  }
+  expect(answer).toHaveBeenCalledTimes(4)
+  expect(item.grants()).toEqual([{ kind: 'all' }])
+  expect(JSON.stringify(data)).not.toContain('"all"')
+  emit({
+    ...next(),
+    kind: 'requested',
+    request: { requestId: parse(requestId, 'q'), actionId: parse(actionId, 'q'), kind: 'question', subject: 'Wie?' }
+  })
+  await settled()
+  expect(answer).toHaveBeenCalledTimes(4)
+  expect(item.snapshot).toMatchObject({ pending: [{ kind: 'question' }] })
+})
+
+it('fragt nach „Wieder fragen“ und nach dem Schließen erneut', async () => {
+  const { item, answer, request, emit, next, settled } = await approvalRun()
+  item.allowAll(true)
+  item.allowAll(false)
+  expect(item.grants()).toEqual([])
+  const open = request('a', 'command')
+  await settled()
+  expect(answer).not.toHaveBeenCalled()
+  item.allowAll(true)
+  await settled()
+  expect(answer).toHaveBeenCalledWith({ ...open, decision: 'approve' })
+  emit({ ...next(), kind: 'completed' })
+  await item.close()
+  expect(item.grants()).toEqual([])
+  expect(item.allowAll(true)).toEqual({ reason: 'connection-lost' })
+})
+
+it('gibt mit „Alles erlauben“ keinen Befehl frei, wenn der Lauf keine Shell hat oder das Recht fehlt', async () => {
+  const without = await approvalRun(undefined, false)
+  without.item.allowAll(true)
+  without.request('a', 'command')
+  await without.settled()
+  expect(without.answer).not.toHaveBeenCalled()
+  let allowed = true
+  const barred = await approvalRun(() => allowed)
+  barred.item.allowAll(true)
+  allowed = false
+  barred.request('b', 'command')
+  await barred.settled()
+  expect(barred.answer).not.toHaveBeenCalled()
+})

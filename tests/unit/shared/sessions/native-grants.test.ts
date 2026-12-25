@@ -70,6 +70,14 @@ describe('Erlaubnis für die Session', () => {
     }
   )
 
+  it('erlaubt mit „Alles erlauben“ jede Aktion, auch ein Werkzeug ohne Namen, aber beantwortet keine Frage', () => {
+    const all = [{ kind: 'all' as const }]
+    for (const kind of ['file', 'command', 'tool'] as const) expect(granted(all, { kind, subject })).toBe(true)
+    expect(granted(all, { kind: 'question', subject })).toBe(false)
+    const target = { ...run, kind: 'resolved', decision: 'approve-session', requestId: 'b', actionId: 'shell' }
+    expect(nextGrants(all, waiting, event(waiting, target))).toBe(all)
+  })
+
   it('merkt mehrere Befehle nebeneinander', () => {
     const resolved = event(waiting, {
       ...run,

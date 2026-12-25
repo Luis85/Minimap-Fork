@@ -50,7 +50,7 @@ const t = useRemoteText()
 const messages = useMessages()
 const { online } = useConnection()
 const atEnd = ref(true)
-const { view, history, loading, loadEarlier, busy, refused, prompt, decide, reply, interrupt, press, type } =
+const { view, history, loading, loadEarlier, busy, refused, prompt, decide, reply, allowAll, interrupt, press, type } =
   useSession(
     props.session.id,
     () => emit('gone'),
@@ -226,8 +226,10 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
       :request="request"
       v-model:answer="draft"
       :answered="answered"
+      :allowable="view?.allowsAll === false"
       :locked="locked"
       @decide="decide(request, $event)"
+      @allow-all="allowAll(true)"
       @reply="sendDraft(() => reply(request!, answer))"
     />
     <TerminalDock
@@ -245,9 +247,11 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
       :writable="view.writable"
       :running="view.status === 'running'"
       :interruptible="!!view.runId"
+      :allows-all="view.allowsAll"
       :locked="locked"
       @send="sendDraft(prompt)"
       @interrupt="view.runId && interrupt(view.runId)"
+      @allow-all="allowAll"
     />
     <ReadOnlyDock
       v-else-if="readOnly"

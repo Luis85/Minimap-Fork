@@ -7,6 +7,7 @@ import { recentTurns } from '../../shared/remote/chat-history'
 import { messageVersion, runningState } from '../../shared/remote/native-state'
 import type { NativeReason } from '../../shared/sessions/native-reason'
 import { askingProfile } from '../../shared/sessions/native-provider'
+import { allowsAll } from '../../shared/sessions/native-grants'
 import { nativeStatus } from '../../shared/sessions/native-session'
 import { isUnattended } from '../../shared/sessions/native-values'
 import { startNative, type NativeSessions } from '../sessions'
@@ -78,6 +79,7 @@ export function nativeAccess(
         ...(draft && { draft, publication: publisher.stateOf(item) }),
         status: status(),
         turns: recentTurns(item, promptText),
+        ...(options?.profile === 'approval' && options.shell && { allowsAll: allowsAll(item.grants()) }),
         ...(resting() && { restarts: true as const }),
         writable: !!options && writable() && before === messageVersion(item)
       }
@@ -86,6 +88,8 @@ export function nativeAccess(
       const state = item.snapshot
       if (input.decision === 'key' || input.decision === 'type') return { reason: 'unsuited' }
       if (!current()) return { reason: 'gone' }
+      // Eine Einstellung des Chats, keine Antwort: Sie hängt nicht am gezeigten Stand.
+      if (input.decision === 'allow-all') return receipt(item.allowAll(input.on))
       if (state.phase !== 'active' || state.runId !== input.runId) return { reason: 'changed' }
       // Der Lauf genügt als Bindung: Was er inzwischen schrieb, ändert nichts daran, dass er anhalten soll.
       if (input.decision === 'interrupt')

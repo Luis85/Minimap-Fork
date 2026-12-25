@@ -154,7 +154,12 @@ it('bietet bei Dateiänderungen „Für diese Session erlauben“ nach „Einmal
   await fileRequest(view)
   const { wrapper, api } = view
   const buttons = wrapper.findAll('.actions button')
-  expect(buttons.map((button) => button.text())).toEqual(['Ablehnen', 'Einmal erlauben', 'Für diese Session erlauben'])
+  expect(buttons.map((button) => button.text())).toEqual([
+    'Ablehnen',
+    'Einmal erlauben',
+    'Für diese Session erlauben',
+    'Alles erlauben'
+  ])
   expect(wrapper.findAll('button.primary')).toHaveLength(1)
   expect(wrapper.text()).toContain('„Für diese Session erlauben“ für alle Dateiänderungen')
   expect(wrapper.text()).not.toContain('gilt nur für die angezeigte Aktion.')
@@ -228,7 +233,12 @@ it('bietet „Für diese Session erlauben“ je Werkzeug an und nennt seinen Nam
   await toolRequest(view, 'docs__search')
   const { wrapper, api } = view
   const buttons = wrapper.findAll('.actions button')
-  expect(buttons.map((button) => button.text())).toEqual(['Ablehnen', 'Einmal erlauben', 'Für diese Session erlauben'])
+  expect(buttons.map((button) => button.text())).toEqual([
+    'Ablehnen',
+    'Einmal erlauben',
+    'Für diese Session erlauben',
+    'Alles erlauben'
+  ])
   expect(wrapper.text()).toContain('„Für diese Session erlauben“ für alle Aufrufe von docs__search')
   await buttons[2]!.trigger('click')
   expect(api.native.answer).toHaveBeenCalledWith(
@@ -240,7 +250,8 @@ it('bietet ohne Werkzeugnamen und im Profil „nur lesen“ keine Erlaubnis für
   await toolRequest(unnamed)
   expect(unnamed.wrapper.findAll('.actions button').map((button) => button.text())).toEqual([
     'Ablehnen',
-    'Einmal erlauben'
+    'Einmal erlauben',
+    'Alles erlauben'
   ])
   const reading = setup('read-only')
   await reading.wrapper.setProps({
@@ -250,4 +261,5 @@ it('bietet ohne Werkzeugnamen und im Profil „nur lesen“ keine Erlaubnis für
     })
   })
   expect(reading.wrapper.text()).not.toContain('Für diese Session erlauben')
+  expect(reading.wrapper.text()).not.toContain('Alles erlauben')
 })

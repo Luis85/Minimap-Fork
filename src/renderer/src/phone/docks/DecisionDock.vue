@@ -12,8 +12,10 @@ defineProps<{
   locked: boolean
   /** Ob eine Antwort dasteht, gewählt, geschrieben oder beides. */
   answered: boolean
+  /** Ob sich hier alles Weitere erlauben lässt. */
+  allowable: boolean
 }>()
-defineEmits<{ decide: [decision: 'approve' | 'approve-session' | 'deny']; reply: [] }>()
+defineEmits<{ decide: [decision: 'approve' | 'approve-session' | 'deny']; 'allow-all': []; reply: [] }>()
 /** Die eigene Antwort auf eine Frage oder was zur gewählten noch zu sagen ist. */
 const answer = defineModel<string>('answer', { required: true })
 const t = useRemoteText()
@@ -38,6 +40,9 @@ const confirming = ref(false)
       @click="$emit('decide', 'approve-session')"
     >
       {{ messages.nativeDecision.session }}
+    </button>
+    <button v-if="allowable" type="button" class="button" :disabled="locked" @click="$emit('allow-all')">
+      {{ messages.nativeDecision.all }}
     </button>
   </ConfirmDock>
   <div v-else-if="request.kind === 'question'" class="dock">
