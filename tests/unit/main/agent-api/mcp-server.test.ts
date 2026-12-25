@@ -156,7 +156,7 @@ describe('Server minimap über stdio (agenten-zugriff/14)', () => {
     const server = agentApiStdioServer({
       operations: EXAMPLE_OPERATIONS,
       // Ohne Antwort der App gilt der ganze Katalog.
-      list: { ask: async () => undefined, ended: AbortSignal.abort() },
+      list: { ask: async () => ({ reason: 'app-not-running' }), ended: AbortSignal.abort() },
       answer: async (operation, input) => {
         asked.push(operation)
         return gate.answer({ operation, caller: codex, input })

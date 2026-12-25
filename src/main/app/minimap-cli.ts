@@ -94,7 +94,7 @@ async function offeredOf(
 ): Promise<OperationCatalog> {
   const asked = await door.ask(doorListRequest(tokens), { signal: AbortSignal.timeout(HELP_WITHIN_MS) })
   const offered = offeredIn(doorReplyOfAsked(asked))
-  return offered ? operations.filter(({ id }) => offered.includes(id)) : operations
+  return 'reason' in offered ? operations : operations.filter(({ id }) => offered.includes(id))
 }
 
 /** `minimap serve`: nur mit `--help` oder ganz ohne Angaben. */

@@ -70,7 +70,7 @@ An der lokalen Tür läuft er als Aufruf mit `id`, `{ cancel: <id> }` bestellt i
 
 Der Server `minimap` nennt nach den Operationen mit `mcpTool` immer `search-catalog` und `call-operation` (`src/shared/agent-api/fixed-tools.ts`, für Endpunkt und stdio). Für eine neue Operation ist dort nichts zu tun:
 
-- `search-catalog` sucht mit einem oder mehreren Wörtern in Kennung und Beschreibung dessen, was der Aufrufer sieht. Bis zu zehn Treffer kommen mit Schemas wie bei `catalog.describe`, die übrigen stehen mit Kennung in `more`. Es fragt nie nach dem Zugriff. Damit ein Agent die Operation findet, gehören die Wörter, nach denen er sucht, in `description`.
+- `search-catalog` sucht mit einem oder mehreren Wörtern in Kennung und Beschreibung dessen, was der Aufrufer sieht. Bis zu zehn Treffer kommen mit Schemas wie bei `catalog.describe`, die übrigen stehen mit Kennung in `more`. Es fragt nie nach dem Zugriff. Kann Minimap nicht sagen, was der Aufrufer sieht, kommt derselbe Grund wie bei jedem anderen Aufruf (`server-disabled`, `app-not-running`), nie eine leere Liste. Damit ein Agent die Operation findet, gehören die Wörter, nach denen er sucht, in `description`.
 - `call-operation` ruft mit `operation` und `input` durch dasselbe Tor: Gründe, Einzelheit, Bilder, `longestWaitMs` und Abbruch sind wie beim eigenen Werkzeug. Einen Strom weist es mit `unknown-operation` ab. Weil es jede Operation rufen kann, trägt es `destructiveHint`, nie `readOnlyHint`.
 
 In den Aktivitäten von Claude, im Verlauf und in Einstellungen › MCP-Server steht statt `call-operation` die gerufene Operation (`shownTool`).

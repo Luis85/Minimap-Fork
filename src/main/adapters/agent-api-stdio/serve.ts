@@ -45,6 +45,18 @@ interface AgentApiStdioParts {
 /** So lange wartet der Start des Servers auf die Anweisung der App. */
 const INSTRUCTIONS_WITHIN_MS = 3_000
 
+/**
+ * Was die Suche durchsucht, oder warum sie es nicht kann. Bei ausgeschaltetem Schalter ist die Liste der Tür leer, ohne
+ * Grund, damit `tools/list` keine Operation nennt; den Grund nennt sie erst einem Aufruf. Einer ohne Kennung läuft nie
+ * und fragt nie nach dem Zugriff: Ist der Schalter an, ist er `unknown-operation`.
+ */
+async function searchable({ operations, list, answer }: AgentApiStdioParts, signal: AbortSignal) {
+  const seen = await seenNow(operations, list)
+  if ('reason' in seen || seen.length > 0) return seen
+  const asked = await answer('', {}, { signal })
+  return 'reason' in asked && asked.reason !== 'unknown-operation' ? asked : seen
+}
+
 /** Ein SDK-Server mit den Werkzeugen des Katalogs; ohne Transport, damit Tests ihn im Speicher verbinden. */
 export function agentApiStdioServer(parts: AgentApiStdioParts): Server {
   const server = new Server(AGENT_API_SERVER, {
@@ -62,7 +74,7 @@ export function agentApiStdioServer(parts: AgentApiStdioParts): Server {
   server.setRequestHandler(CallToolRequestSchema, async ({ params }, { signal }) => {
     const reply = await answerTool(params.name, params.arguments ?? {}, {
       operations: parts.operations,
-      available: () => seenNow(parts.operations, parts.list),
+      available: () => searchable(parts, signal),
       ask: (operation, input) =>
         parts.answer(operation?.id ?? '', input, { signal, longestWaitMs: operation?.longestWaitMs })
     })

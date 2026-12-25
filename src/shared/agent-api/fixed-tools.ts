@@ -5,7 +5,7 @@
  * und `answerTool`. Rein: kein Node, kein Electron.
  *
  * - **`search-catalog`** liest nur, was der Aufrufer sieht (`gate.available`). Es ruft keine Operation und fragt nie
- *   nach dem Zugriff.
+ *   nach dem Zugriff. Sagt Minimap nicht, was er sieht, antwortet es mit dem Grund, nie mit einer leeren Liste.
  * - **`call-operation`** geht mit Kennung und Eingabe durch dasselbe Tor wie das eigene Werkzeug der Operation; hier
  *   zählt nur die Form seiner zwei Felder. Einen Strom gibt es auf diesem Weg nicht (`unknown-operation`).
  *
@@ -138,12 +138,14 @@ function search(available: OperationCatalog, query: string) {
   return { operations, more }
 }
 
+type Seen = OperationCatalog | Extract<AgentApiAnswer, { reason: string }>
+
 /** Was ein Zugang zu einem Aufruf beiträgt. */
 interface ToolFace {
   /** Der ganze Katalog, auch mit dem, was der Aufrufer nicht sieht: Den Grund nennt das Tor. */
   operations: OperationCatalog
-  /** Was dieser Aufrufer jetzt sieht. */
-  available(): OperationCatalog | Promise<OperationCatalog>
+  /** Was dieser Aufrufer jetzt sieht, oder warum Minimap es nicht sagen kann (`app-not-running`, `server-disabled`). */
+  available(): Seen | Promise<Seen>
   /** Der Aufruf am Tor; ohne Operation einer, die es nicht gibt. */
   ask(operation: AgentCall | undefined, input: unknown): Promise<AgentApiAnswer>
 }
@@ -156,7 +158,9 @@ const invalid = (issues: readonly v.BaseIssue<unknown>[]): AgentApiAnswer => {
 async function answerOf(tool: string, input: unknown, face: ToolFace): Promise<AgentApiAnswer> {
   if (tool === SEARCH) {
     const read = v.safeParse(searchInput, input)
-    return read.success ? { ok: true, value: search(await face.available(), read.output.query) } : invalid(read.issues)
+    if (!read.success) return invalid(read.issues)
+    const seen = await face.available()
+    return 'reason' in seen ? seen : { ok: true, value: search(seen, read.output.query) }
   }
   if (tool === CALL) {
     const read = v.safeParse(callInput, input)
