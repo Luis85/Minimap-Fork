@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T16:29:25Z",
+  "updated": "2026-12-25T17:28:39Z",
   "state": "arbeitet",
   "doing": "baut Stufe 1 deines App-Rahmens: das Verzeichnis der Ansichten und die 15 festen Erweiterungen mit der Gruppe „Immer an“",
   "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
@@ -111,11 +111,11 @@
   "questions": [],
   "handover": [
     "Nächster Schritt: 21 und 26 abwarten, dann 22, danach 23, 24, 25, dann 34 bis 38, 27, 28 nach Blockern. Halt vor Ticket 39 (Urteil des Nutzers).",
-    "wf_25029ee6-173: Ticket 21. wf_6a1176b1-0bb: Ticket 26. Basis pr-357/main-284 (523b014f8, ungepusht, Prüfungen laufen).",
-    "pr-357/main-79-entwurf 93adfcce9 gepusht, wartet auf Review; darauf pr-357/main-284 (#284, Abhängigkeit zu releases umgekehrt).",
-    "wf_78f0487f-983: agenten-zugriff/43 mit 38, 39, 40 (ungepusht). Schritt 6 erst auf dem Commit von 33, danach 50.",
+    "wf_25029ee6-173: Ticket 21. wf_6a1176b1-0bb: Ticket 26. Basis pr-357/main-284; danach auf den Abgleich mit #336 heben.",
+    "pr-357/main-336-entwurf 4dcb5c730 (ungepusht): main b26e44f0d, stand dc9ed45f5 und Entwurf aceba676f vom Nutzer (Entscheidungen 121 bis 128). Prüfungen am Code laufen auf e3cbd1402, danach nur Dokumente.",
+    "wf_78f0487f-983: agenten-zugriff/43 mit 38, 39, 40 (ungepusht). Schritt 6 auf dem Commit von 33 (36fe7b30b), danach 50. 36 baut die Bau-Sitzung.",
     "Übergangsregeln für 22 bis 36 (altes Verhalten gilt, A6): Fokus, alte Wächter neben leave, Kopf der Vorschau, Merken beim Start, Vorrang rechts. Quelle: wf_368fdba0-c5d.",
-    "Fragen beim Nutzer: Zeile autopilot-template in 21, quiet in navigate, ribbon-order in 28, Entwurf der Workflows beim Tabwechsel (50).",
+    "Beim Nutzer ist nichts offen. 23 darf nach 22 beginnen.",
     "pr-357/nachtraege-g5 ist überholt und wird nicht gepusht; der Plan des Nutzers gilt."
   ]
 }
