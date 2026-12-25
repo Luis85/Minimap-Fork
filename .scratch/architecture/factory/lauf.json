@@ -970,7 +970,15 @@
       "text": "Nimmst du einem Ordner das Vertrauen, lädt das Fenster neu und fragt sofort wieder, ob du ihm vertraust. Soll diese Frage direkt nach dem Entziehen ausbleiben?",
       "recommendation": "Ja. Du hast gerade Nein gesagt; „Vertrauen…“ in den Einstellungen bleibt.",
       "why": "Die Frage käme sonst direkt nach deiner Antwort noch einmal.",
-      "blocks": "nichts"
+      "blocks": "nichts",
+      "answer": "Ja, die Frage bleibt direkt nach dem Entziehen aus."
+    },
+    {
+      "id": "immer-an-vorlesen",
+      "short": "Vorlesetext in den Einstellungen",
+      "text": "Vorleseprogramme lesen „Immer an16“ und erfahren dort nicht, wenn eine Erweiterung fehlgeschlagen ist. Sollen wir den Vorlesetext berichtigen und dafür eine Erwartung im Test anpassen?",
+      "recommendation": "Ja, beides berichtigen.",
+      "answer": "Ja, beides berichtigen."
     }
   ],
   "summary": {
