@@ -1,8 +1,8 @@
 /**
- * Der eine Leser für den Ereignisstrom eines Turns (`AgentTurns.startTurn`): von den Ereignissen des Anbieters zu dem
- * Ende, das sie ihm geben. Die Zustellung der Inbox (`src/main/agent-inbox/turn-outcome.ts`) und die Gedanken der
- * Minimap-Agenten (`src/main/agents/thought.ts`) nutzen ihn; jeder macht aus dem Ende seinen eigenen Ausgang. Er steht
- * neben dem Port, weil die zwei Funktionen einander nicht kennen. Er liest nur, was der Port liefert, und startet nichts neu.
+ * Der eine Leser für den Ereignisstrom eines Turns: von den Ereignissen des Anbieters (`turnEventSchema`) zu dem Ende,
+ * das sie ihm geben. Die Zustellung der Inbox (`src/main/agent-inbox/turn-outcome.ts`) und die Gedanken der
+ * Minimap-Agenten (`src/main/agents/thought.ts`) nutzen ihn; jeder macht aus dem Ende seinen eigenen Ausgang. Er kennt
+ * nur den Strom, den ihm `start` liefert: Womit der Turn beginnt, seine Frist und sein Abbruch sind Sache des Aufrufers.
  */
 import * as v from 'valibot'
 import {
@@ -11,9 +11,8 @@ import {
   type TurnEvent,
   type TurnFailureReason,
   type TurnInput
-} from '../../shared/agent-provider'
-import type { SessionId } from '../../shared/brands'
-import type { AgentTurns } from './agent-provider'
+} from './agent-provider'
+import type { SessionId } from './brands'
 
 /**
  * `end`: Der Anbieter hat den Turn beendet; `sessionEnded`, wenn er die Session danach verwarf (agent-inbox/61). Nur mit
@@ -25,7 +24,7 @@ type TurnReading =
   | { reason: 'invalid-result' | 'unclear' }
 
 interface TurnListener {
-  /** Text der Antwort, solange niemand den Turn abgebrochen hat. */
+  /** Text der Antwort, Stück für Stück. */
   onText?: ((chunk: string) => void) | undefined
   /** Die Session eines neuen Turns; manche Anbieter vergeben die Kennung selbst. */
   onSessionBound?: ((sessionId: SessionId) => void) | undefined
@@ -44,21 +43,22 @@ function endOf(event: TurnEvent, session: TurnInput['session'], permissionRequir
   return { end: permissionRequired ? { reason: 'permission-required' } : { decision }, sessionEnded }
 }
 
-/** Liest einen Turn bis zu seinem Ende. Wirft nie. */
+/**
+ * Liest einen Turn bis zu seinem Ende; `session`: womit er begann. Wirft nie: `start` läuft im geschützten Teil, damit
+ * auch ein Wurf beim Start `unclear` ist.
+ */
 export async function readTurn(
-  turns: AgentTurns,
-  input: TurnInput,
-  signal: AbortSignal,
-  { onText, onSessionBound }: TurnListener
+  start: () => AsyncIterable<unknown>,
+  session: TurnInput['session'],
+  { onText, onSessionBound }: TurnListener = {}
 ): Promise<TurnReading> {
-  const { session } = input
   let permissionRequired = false
   try {
-    for await (const candidate of turns.startTurn(input, signal)) {
+    for await (const candidate of start()) {
       const decoded = v.safeParse(turnEventSchema, candidate)
       if (!decoded.success) return { reason: 'invalid-result' }
       const event = decoded.output
-      if (event.kind === 'text-delta' && !signal.aborted) onText?.(event.text)
+      if (event.kind === 'text-delta') onText?.(event.text)
       if (event.kind === 'permission-required') permissionRequired = true
       if (event.kind === 'session-bound' && session.kind === 'new') onSessionBound?.(event.sessionId)
       const ended = endOf(event, session, permissionRequired)
