@@ -56,6 +56,9 @@ Zahl der CI-Läufe: 2 (je einer pro Prüfstand, Stand von `main` und Doku).
 - **Entschieden zu KIT-1 (Haupt-Orchestrator, aus Kriterium 1 von geteilte-domaene/17):** Der Parser der Akten meldet Fehler im YAML mit. Das Kit führt eine solche Akte unter `problems` als `invalid-frontmatter`; die App nimmt weiter, was sich lesen ließ.
 - **Folgefrage aus der Kopplung:** Scheitert das Speichern beim Erteilen eines Rechts, sagt der Dialog weiter „Remote Control ist nicht verfügbar.“; agenten-zugriff/59 ändert dieselbe Stelle.
 
+- **SPUR-1 bis 3, KIT-3, KIT-4 gemergt (`de3d09fc5`):** `spur` liest präparierte Tickets in linearer Zeit; Bereiche über 1000 Kennungen je Ticket oder rückwärts sind die Lücke `bereich`. Die Nachprüfung steht aus. Offene Frage: Soll auch das Board einen Beleg mit stehen gebliebenem Platzhalter nicht zählen?
+- **Skill (Nutzer, 25. Dezember):** Er heißt künftig `factory`, die ausführende Sitzung Art-Director, jede Untersitzung ist der Orchestrator eines Fachbereichs. Gedacht nur für größere Vorhaben, nicht für einzelne Tickets.
+
 ### Was der Skill unterwegs gelernt hat
 
 | Anlass | Änderung in `implement-large-pr` |
