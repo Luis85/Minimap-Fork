@@ -29,6 +29,8 @@
 - Minimap tippt einen Auftrag nur in ein Terminal, dessen leere Eingabe es erkennt (sessions/94); Regeln sichern den Kern ohne Fenster (erweiterungen/63, agenten-zugriff/37).
 - Das Produktmodell des Studios ist über Kommandozeile und MCP erreichbar (studio-ecs/33, 35).
 
+**Dazu, ohne Ticket des Umbaus:** der Skill `factory`. Mit ihm führt eine Sitzung ein sehr großes Vorhaben mit mehreren Sitzungen nebeneinander und zeigt den Stand auf einer Seite (Leitstand). Er ist beim Bau dieses Pull Requests entstanden und kommt auf Entscheidung des Nutzers hier mit. An der App ändert er nichts.
+
 **Gebaut wird zusammen mit #357** (App-Rahmen als Hülle) in einer Sitzung, in Paketen und nach sechs Meilensteinen: `.scratch/architecture/specs/bauauftrag-umbau-und-rahmen.md`. Dieser Pull Request geht zuerst nach `main`, #357 danach.
 
 ## Von Hand prüfen
@@ -56,6 +58,7 @@
 - Einordnungen, Entwürfe und Prüfberichte unter `.scratch/architecture/research/`, darunter die Belege je Meilenstein und die Kosten eines Pushes in der CI.
 - ADR `0054` bis `0056` und der Abschnitt „Zielarchitektur“ in `docs/architecture.md`.
 - Brechende Änderungen und neue Dateien: `docs/breaking-changes.md` (der mitgelieferte Agent, MCP-Endpunkt auf `::1`).
+- Skill `factory` samt Leitstand: `.claude/skills/factory/`; gehört zu keinem Ticket des Umbaus.
 - Befunde und Behebungen je Paket: `.scratch/architecture/reviews/`; Verlauf: `.scratch/architecture/specs/baubericht.md`.
 
 </details>

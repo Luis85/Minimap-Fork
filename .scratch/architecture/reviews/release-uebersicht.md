@@ -13,6 +13,7 @@ Geprüfter Stand: `683a70344` (25. Dezember 2026).
 | [`tueren`](release-tueren.md): Sichere Türen | nicht frei (nur der Lauf mit `::1` fehlt) | frei | frei | kein P1 offen | kein Lauf | `683a70344` | **nicht frei** |
 | [`terminal`](release-terminal.md): Auftrag in jedes Terminal, Kern abgesichert | nicht frei | nicht frei | nicht frei | P1 offen | kein Lauf | `683a70344` | **nicht frei** |
 | [`ecs`](release-ecs.md): ECS über Katalog, CLI und MCP | nicht frei | nicht frei | nicht frei | P1 offen | kein Lauf | `683a70344` | **nicht frei** |
+| `factory`: Skill und Leitstand, ohne Ticket des Umbaus | offen | offen | offen | P1 offen (FACTORY-1 bis 3) | grün auf `f093c737e` | keiner | **nicht frei** |
 
 Was bis zur Freigabe fehlt, über alle Pakete:
 

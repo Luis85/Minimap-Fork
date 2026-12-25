@@ -68,9 +68,12 @@ Erwartet: beide Male `0`.
 git worktree add --detach ../minimap-uebertrag-369 <COMMIT>
 cd ../minimap-uebertrag-369
 git rev-parse HEAD
+git ls-files .scratch/architecture/factory
 npm ci
 npm run check:push
 ```
+
+`git ls-files` gibt nichts aus, sonst anhalten: Laufdateien der Sitzungen gehören nicht ins Hauptprojekt.
 
 Gibt es den Arbeitsbaum schon, etwa aus der Vorbereitung, ersetzt diese Zeile die erste; `npm ci` läuft trotzdem noch einmal:
 
@@ -114,6 +117,11 @@ cd <Hauptordner des Klons>
 git worktree remove ../minimap-uebertrag-369
 git worktree remove ../minimap-uebertrag-doku
 ```
+
+## Was der Stand außer den Tickets enthält
+
+- **Skill `factory` samt Leitstand** (`.claude/skills/factory/`): gehört zu keinem Ticket des Umbaus. Der Nutzer hat am 25. Dezember 2026 entschieden, dass er mit #369 kommt und nicht als eigener Pull Request. Die Beschreibung nennt ihn eigens.
+- **Nicht dabei:** die Laufdateien der Sitzungen (Branches `factory/zielarchitektur/*` im Fork). Schritt 4 prüft das; das Hauptprojekt ist öffentlich.
 
 ## Nur im Hauptprojekt möglich
 
