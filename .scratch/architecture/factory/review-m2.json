@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T19:24:34Z",
+  "updated": "2026-12-25T19:27:40Z",
   "state": "arbeitet",
   "doing": "prüft die Behebungen zum mitgelieferten Agenten",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
@@ -64,7 +64,7 @@
       "id": "entscheidungen-291",
       "review": {
         "verdict": "frei",
-        "commit": "d02cccae51119ae1e0d583f3226fb7ed3f7d5e3f"
+        "commit": "663bd6a5a9eb786df99eeda921cdd3815f533e08"
       }
     }
   ],

@@ -14,3 +14,11 @@ Eine Zeile unter `## Comments` in agenten-zugriff/67, kein Kriterium und keine E
 - `check:fast` gegen `82b638b07`: Tests grün; oxlint brach wegen Speichermangel auf dieser Maschine ab, der Commit ändert nur Markdown.
 - Gegen `stand-m2` `a676482a2` gibt es einen Konflikt, nur in `baubericht.md`.
 - **Folge für M2:** E292 ist noch nicht gebaut (M2-18), E293 kommt mit der Behebung zu M2-9.
+
+### Neuer Stand `663bd6a5a9eb786df99eeda921cdd3815f533e08`
+
+**Mergebar** für `pr-369/stand-m2`, ersetzt `d02cccae5`. Nur der Unterschied gelesen: agenten-zugriff/68 und die nachgezogenen Zahlen, Pakete und Zeilen im Plan.
+
+- Die Aussagen zum Code (`aggregateSessionProviders`, `claudeMissing` mit `claudeChosen` in `sandbox-deletion-parts.ts`, `held.ts`) stimmen. M2-19 ist richtig 33 zugeordnet. Die Messungen mit bash habe ich nicht wiederholt.
+- Läufe: 627 Tests, die Dokumente, Tickets und Akten lesen, und 64 Regeltests grün. Kein volles `check:fast`.
+- **Offen für den Nutzer:** Die Ausnahme „keine bekannte Session und nie eine Antwort von `claude agents`: nichts hält“ schränkt den Wortlaut von E292 ein („Scheitert die Abfrage aus einem anderen Grund, hält er weiter“) und berührt E263. Das ist eine Entscheidung des Nutzers, keine Auslegung. Empfehlung: annehmen, so ist es in 33 schon gebaut. Bis dahin baut 68 diesen Teil nicht um. Der Merge wartet nicht darauf, weil Plan und Ticket die Festlegung als nicht gefragt kennzeichnen.
