@@ -64,7 +64,7 @@ function planGaps(plan: Plan): PlanGap[] {
 }
 
 function requirementGaps(row: RequirementRow): PlanGap[] {
-  if (row.dropped) return row.tickets.map((where) => ({ kind: 'gestrichen', where, subject: row.id }))
+  if (row.dropped) return []
   const gaps: PlanGap[] = []
   if (!row.sourced) gaps.push({ kind: 'quelle', where: row.id })
   if (!row.priority) gaps.push({ kind: 'rang', where: row.id })
@@ -80,15 +80,20 @@ function evidenceGaps({ file, criteria, status }: TraceTicket): PlanGap[] {
     .map((c) => ({ kind: 'beleg', where: file, subject: c.text }))
 }
 
-/** Nennungen mit Kennungen, die der Plan nicht kennt: ein Bereich ist eine Lücke, auch mit vielen unbekannten. */
-const unknownMentions = ({ mentions }: TraceTicket, known: ReadonlySet<string>): string[] => [
-  ...new Set(mentions.filter(({ ids }) => ids.some((id) => !known.has(id))).map(({ subject }) => subject))
+/** Nennungen mit einer Kennung, auf die `matches` zutrifft: ein Bereich zählt einmal, auch mit vielen solchen. */
+const mentionsWith = ({ mentions }: TraceTicket, matches: (id: string) => boolean): string[] => [
+  ...new Set(mentions.filter(({ ids }) => ids.some(matches)).map(({ subject }) => subject))
 ]
 
-function ticketGaps(ticket: TraceTicket, known: ReadonlySet<string>): PlanGap[] {
+function ticketGaps(ticket: TraceTicket, known: ReadonlySet<string>, dropped: ReadonlySet<string>): PlanGap[] {
   const { file: where, requirements, unreadRanges } = ticket
   const gaps: PlanGap[] = [
-    ...unknownMentions(ticket, known).map((subject): PlanGap => ({ kind: 'unbekannt', where, subject })),
+    ...mentionsWith(ticket, (id) => dropped.has(id)).map((subject): PlanGap => ({
+      kind: 'gestrichen',
+      where,
+      subject
+    })),
+    ...mentionsWith(ticket, (id) => !known.has(id)).map((subject): PlanGap => ({ kind: 'unbekannt', where, subject })),
     ...unreadRanges.map((subject): PlanGap => ({ kind: 'bereich', where, subject }))
   ]
   if (known.size && !requirements.length && !unreadRanges.length) gaps.push({ kind: 'ohneBezug', where })
@@ -118,6 +123,7 @@ export function trace(plan: Plan, planFile: string, tickets: readonly TraceTicke
   const active = rows.filter(({ dropped }) => !dropped)
   const criteria = own.flatMap((ticket) => ticket.criteria)
   const known = new Set(rows.map(({ id }) => id))
+  const dropped = new Set(rows.filter((row) => row.dropped).map(({ id }) => id))
   return {
     title: plan.title,
     requirements: rows,
@@ -130,7 +136,7 @@ export function trace(plan: Plan, planFile: string, tickets: readonly TraceTicke
     gaps: [
       ...planGaps(plan),
       ...rows.flatMap(requirementGaps),
-      ...own.flatMap((ticket) => ticketGaps(ticket, known)),
+      ...own.flatMap((ticket) => ticketGaps(ticket, known, dropped)),
       ...plan.gates.flatMap(gateGaps)
     ]
   }

@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 49ad957de928444658335603a34f338bd10800ae0a953b4f16d4a5d7205f2ecd
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: d20249a059e0628afd740187185d1488702f5ac4061ebe97bc8cc57346b1c61e
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -12260,11 +12260,7 @@ function planGaps(plan) {
 	];
 }
 function requirementGaps(row) {
-	if (row.dropped) return row.tickets.map((where) => ({
-		kind: "gestrichen",
-		where,
-		subject: row.id
-	}));
+	if (row.dropped) return [];
 	const gaps = [];
 	if (!row.sourced) gaps.push({
 		kind: "quelle",
@@ -12288,19 +12284,27 @@ function evidenceGaps({ file, criteria, status }) {
 		subject: c.text
 	}));
 }
-/** Nennungen mit Kennungen, die der Plan nicht kennt: ein Bereich ist eine Lücke, auch mit vielen unbekannten. */
-const unknownMentions = ({ mentions }, known) => [...new Set(mentions.filter(({ ids }) => ids.some((id) => !known.has(id))).map(({ subject }) => subject))];
-function ticketGaps(ticket, known) {
+/** Nennungen mit einer Kennung, auf die `matches` zutrifft: ein Bereich zählt einmal, auch mit vielen solchen. */
+const mentionsWith = ({ mentions }, matches) => [...new Set(mentions.filter(({ ids }) => ids.some(matches)).map(({ subject }) => subject))];
+function ticketGaps(ticket, known, dropped) {
 	const { file: where, requirements, unreadRanges } = ticket;
-	const gaps = [...unknownMentions(ticket, known).map((subject) => ({
-		kind: "unbekannt",
-		where,
-		subject
-	})), ...unreadRanges.map((subject) => ({
-		kind: "bereich",
-		where,
-		subject
-	}))];
+	const gaps = [
+		...mentionsWith(ticket, (id) => dropped.has(id)).map((subject) => ({
+			kind: "gestrichen",
+			where,
+			subject
+		})),
+		...mentionsWith(ticket, (id) => !known.has(id)).map((subject) => ({
+			kind: "unbekannt",
+			where,
+			subject
+		})),
+		...unreadRanges.map((subject) => ({
+			kind: "bereich",
+			where,
+			subject
+		}))
+	];
 	if (known.size && !requirements.length && !unreadRanges.length) gaps.push({
 		kind: "ohneBezug",
 		where
@@ -12342,6 +12346,7 @@ function trace(plan, planFile, tickets) {
 	const active = rows.filter(({ dropped }) => !dropped);
 	const criteria = own.flatMap((ticket) => ticket.criteria);
 	const known = new Set(rows.map(({ id }) => id));
+	const dropped = new Set(rows.filter((row) => row.dropped).map(({ id }) => id));
 	return {
 		title: plan.title,
 		requirements: rows,
@@ -12360,21 +12365,23 @@ function trace(plan, planFile, tickets) {
 		gaps: [
 			...planGaps(plan),
 			...rows.flatMap(requirementGaps),
-			...own.flatMap((ticket) => ticketGaps(ticket, known)),
+			...own.flatMap((ticket) => ticketGaps(ticket, known, dropped)),
 			...plan.gates.flatMap(gateGaps)
 		]
 	};
 }
 
+/** Eine einzelne Kennung; sonst ist `subject` ein Bereich, wie er im Ticket steht, und trifft vielleicht nur zum Teil zu. */
+const isSingleId = (subject) => /^A\d+$/u.test(subject);
 /** Je Art einer Lücke, was dem Ort fehlt. */
 const words = {
 	abschnitt: ({ subject }) => `${subject} ${subject === "Anforderungen" ? "fehlen" : "fehlt"}`,
 	doppelt: () => "kommt mehrfach vor",
-	gestrichen: ({ subject }) => `nennt die gestrichene ${subject}`,
+	gestrichen: ({ subject }) => isSingleId(subject) ? `nennt die gestrichene ${subject}` : `nennt im Bereich ${subject} gestrichene Kennungen`,
 	quelle: () => "hat keine Quelle",
 	rang: () => "hat keinen Rang (muss, soll, kann)",
 	ticket: () => "hat kein Ticket",
-	unbekannt: ({ subject }) => /^A\d+$/u.test(subject) ? `nennt ${subject}, die der Plan nicht kennt` : `nennt im Bereich ${subject} Kennungen, die der Plan nicht kennt`,
+	unbekannt: ({ subject }) => isSingleId(subject) ? `nennt ${subject}, die der Plan nicht kennt` : `nennt im Bereich ${subject} Kennungen, die der Plan nicht kennt`,
 	bereich: ({ subject }) => `nennt den Bereich ${subject}, der sich nicht aufzählen lässt (zu groß oder rückwärts)`,
 	ohneBezug: () => "nennt keine Anforderung",
 	kriterien: () => "hat keine Abnahmekriterien",
