@@ -15,10 +15,10 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | --- | --- | --- | --- | --- |
 | AGENT-1 (P0) | `src/main/agents/journal.ts`, `src/shared/agents/world.ts` | Improvement | `pr-369/befunde-agent-journal` | geliefert `0fea2ea01`, in Nachprüfung |
 | AGENT-2 | `src/main/agents/runtime.ts`, `src/main/ipc/plugins/inbox/agent-chats.ts`, `src/main/agent-inbox/delivery-controls.ts` | Improvement | `pr-369/befunde-agent-fenster`, mit AGENT-6, AGENT-N1 und REL-1 | nachgeprüft auf `a8a26082f`, Merge erst mit dem Urteil zu AGENT-1 |
-| AGENT-3 | `src/main/agents/runtime.ts`, `src/main/ipc/plugins/inbox/agent-chats.ts`, `src/main/agent-inbox/delivery-controls.ts` | Improvement | `pr-369/befunde-agent-pause` | in Arbeit |
-| Kit-Leser 1, 2, KIT-2 | `src/shared/pull-request-record.ts`, `src/shared/agent-profiles/read.ts`, `src/shared/environment-file/read.ts` | Improvement | `pr-369/befunde-kit-yaml` | noch einmal in Nachbesserung: langsame Form mit `%TAG`-Zeilen |
+| AGENT-3 | `src/main/agents/runtime.ts`, `src/main/ipc/plugins/inbox/agent-chats.ts`, `src/main/agent-inbox/delivery-controls.ts` | Improvement | `pr-369/befunde-agent-pause` | geliefert `9fe5d7126`, in Nachprüfung |
+| Kit-Leser 1, 2, KIT-2 | `src/shared/pull-request-record.ts`, `src/shared/agent-profiles/read.ts`, `src/shared/environment-file/read.ts` | Improvement | `pr-369/befunde-kit-akte` | geliefert `f3f547150`, in Nachprüfung |
 | Kit-Leser 3 | `src/shared/workflows/file.ts`, `src/shared/workflows/bpmn/xml.ts` | Improvement | `pr-369/befunde-kit-xml` | geliefert `7d74bc265`, in Nachprüfung |
-| KIT-1 | `src/shared/pull-request-record.ts`, `scripts/project-kit/pull-requests.ts` | Improvement | `pr-369/befunde-kit-akte` | in Arbeit |
+| KIT-1 | `src/shared/pull-request-record.ts`, `scripts/project-kit/pull-requests.ts` | Improvement | `pr-369/befunde-kit-akte` | geliefert `f3f547150`, in Nachprüfung |
 | REL-3 (P0) | `src/shared/agent-provider.ts`, `src/main/agents/thought.ts` (Eingabe des Turns), `src/main/adapters/studio-tool/host.ts` | Umbau | `pr-369/rel-3` | erledigt, gemergt `56e81c72e`, nachgeprüft |
 | REL-4 | `InboxConversation.vue`, `InboxComposer.vue` | Umbau | `pr-369/rel-4` | erledigt, gemergt `94a3b0b9e`, nachgeprüft |
 | AGENT-6 (P1 wegen E250) | siehe `agent-im-composer.md` | Improvement | `pr-369/befunde-agent-fenster` | nachgeprüft auf `a8a26082f`, Merge erst mit dem Urteil zu AGENT-1 |
@@ -49,7 +49,7 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | AGENT-7 bis AGENT-15 | siehe `agent-im-composer.md` | Improvement | `pr-369/befunde-*` | offen |
 | AGENT-16 bis 19 (P2) | siehe `agent-im-composer.md` | Improvement | nicht gemeldet | offen |
 | ABGLEICH-1 bis 5 (P2) | siehe `abgleich-main-333.md` | Bau Umbau | nicht gemeldet | offen; 1 (E259) vor der Veröffentlichung |
-| Kit-Leser 4 und 5 | `tests/unit/scripts/pr-record-app.test.ts` | Improvement | `pr-369/befunde-kit-akte` | offen |
+| Kit-Leser 4 und 5 | `tests/unit/scripts/pr-record-app.test.ts` | Improvement | `pr-369/befunde-kit-akte` | geliefert `f3f547150`, in Nachprüfung |
 | KIT-5 bis KIT-7 | `scripts/project-kit/run.ts`, `pull-requests.ts`, `commands/status.ts`, `commands/workflows.ts` | Improvement | `pr-369/befunde-kit-akte` | in Arbeit |
 | ECS-5 | `src/shared/studio/ecs-objects.ts`, `src/shared/studio/product-definitions.ts` | Improvement | `pr-369/befunde-ecs-laufzeit` | erledigt, gemergt `0237ea555` |
 | ECS-N3 | `tests/unit/shared/studio/product-definitions.load.test.ts` | Improvement | `pr-369/befunde-ecs-laufzeit` oder folgend | offen |
@@ -72,8 +72,8 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | REL-63, 77 (P1) | Abgleich mit #351 | Rahmen | nach dem abgeglichenen Umbau | wartet |
 | REL-13, 15, 25, 34, 35, 37, 47 | `docs/architecture.md`, `docs/howto/`, ADR 0054, `specs/baubericht.md`, Ticket sessions/94 | Umbau | nach dem Abgleich mit `main` | offen |
 | REL-1 (E252) | `src/main/agents/journal.ts` | Improvement | `pr-369/befunde-agent-fenster` | nachgeprüft auf `a8a26082f`, Merge erst mit dem Urteil zu AGENT-1 |
-| REL-6 (E253), REL-8 | `src/shared/i18n/*/page-context.ts`, `src/shared/i18n/*/agent-messages.ts` | Improvement | `pr-369/befunde-agent-texte` | in Arbeit; vom Nutzer entschieden (REL-6) |
-| REL-17 (E254) | `scripts/project-kit/run.ts` | Improvement | `pr-369/befunde-kit-akte` | in Arbeit; vom Nutzer entschieden |
+| REL-6 (E253), REL-8 | `src/shared/i18n/*/page-context.ts`, `src/shared/i18n/*/agent-messages.ts` | Improvement | `pr-369/befunde-agent-texte` | geliefert `6457903c8`, in Nachprüfung |
+| REL-17 (E254) | `scripts/project-kit/run.ts` | Improvement | `pr-369/befunde-kit-akte` | geliefert `f3f547150`, in Nachprüfung |
 | MAIN333-2 | Tickets 13, 62 und Plan des Rahmens | Rahmen (Entwurfs-Sitzung, Tickets 12 bis 15) | nicht gemeldet | offen |
 
 **Befunde REL-1 bis REL-54** stammen von der Release-Sitzung (`release-*.md` auf `pr-369/release`), Beleg und Vorschlag stehen dort. REL-3 und REL-4 habe ich selbst bestätigt, die übrigen nicht gegengeprüft. REL-44 ist Teil von STATIK-1. REL-38 ist mit E255 entschieden.
