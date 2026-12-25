@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T22:15:30Z",
+  "updated": "2026-12-25T22:40:34Z",
   "state": "arbeitet",
   "doing": "baut Stufe 1 des App-Rahmens: die 15 festen Erweiterungen und die Regionen, die Ansichten aus dem Verzeichnis zeigen",
   "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
@@ -180,9 +180,7 @@
       "text": "Ticket 62 löst die letzten Sonderwege auf, über die einzelne Bereiche der App Beiträge von Erweiterungen bekommen. Sein erstes Kriterium spricht von drei. Mit dem Whiteboard-Editor aus #79 kam ein vierter dazu; der Plan führt ihn schon auf. Soll das Kriterium „vier“ sagen?",
       "recommendation": "Ja, im Kriterium und in der Prüfung darunter „vier“ statt „drei“.",
       "why": "Sonst könnte das Ticket als fertig gelten, obwohl das erste Kriterium den vierten Fall nicht prüft.",
-      "blocks": [
-        "oberflaechen-architektur/62"
-      ],
+      "blocks": "Ticket 62 des App-Rahmens",
       "answer": "Ja, Kriterium 1 in Ticket 62 soll „vier“ sagen (im Chat, 25.12.2026)"
     }
   ],
@@ -192,7 +190,7 @@
     "21: frei, gehoben als 01a8a0ab3 auf pr-357/oberflaechen-architektur-21, beim Merge vorgemerkt.",
     "26: gehoben und RAHMEN26-W1 behoben, eb4069828 im Worktree e132 (Branch pr-357/entscheidungen-132-136, nicht gepusht); volle Prüfung läuft (Scratchpad p26/). Danach auf pr-357/oberflaechen-architektur-26 pushen, an das Review; kleiner offener Punkt: Vorlesename „Immer an16“.",
     "22: wf_de157e8c-f40, erst messen, dann bauen; Basis 01a8a0ab3. Über 100 ms im Median hält es an und fragt den Nutzer.",
-    "43: pr-369/agenten-zugriff-43 ca80138532, beim zweiten Review (M2-50, M2-51 behoben; M2-52, M2-53 offen im Ticket).",
+    "43: M2-57 behoben (stand-m2 44192f946 gemischt), 61381c435 im Worktree e43, nicht gepusht; volle Prüfung läuft (Scratchpad p43/), danach pushen und an das zweite Review.",
     "50: wf_cea64881-c5e, letzte Runde an der Regel; danach 43 ca80138532 mischen, pushen, an das zweite Review.",
     "REL-126 bis 133: pr-357/befunde-rel-126-133 8aab11b89, nach dem Übertrag mergen. Offen: app-rahmen/146 und 144 an main nachstellen, erst wenn die Messung zu 22 fertig ist.",
     "Für 35 aus 21: Vier Leser kennen nur paneKinds und müssen auch files lesen; steht im Ticketkommentar von 21.",
