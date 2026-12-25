@@ -6,6 +6,7 @@ import { useOverlaysStore } from '@src/renderer/src/stores/overlays'
 
 const views: { unmount(): void }[] = []
 afterEach(() => {
+  vi.restoreAllMocks()
   for (const view of views.splice(0)) view.unmount()
 })
 
@@ -94,5 +95,50 @@ describe('ModalDialog, die Basis jedes <dialog> (user-interface/03)', () => {
     expect(close).toHaveBeenCalled()
     dialog.dispatchEvent(new Event('close'))
     expect(closes()).toBe(0)
+  })
+
+  describe('Fokus nach dem Schließen (oberflaechen-architektur/74)', () => {
+    /** happy-dom merkt sich den Fokus nicht; der Browser tut es bei `showModal` und gibt ihn bei `close` zurück. */
+    function browserFocus(): void {
+      const openers = new WeakMap<HTMLDialogElement, Element | null>()
+      const { showModal, close } = HTMLDialogElement.prototype
+      vi.spyOn(HTMLDialogElement.prototype, 'showModal').mockImplementation(function (this: HTMLDialogElement) {
+        openers.set(this, document.activeElement)
+        showModal.call(this)
+        this.querySelector('button')?.focus()
+      })
+      vi.spyOn(HTMLDialogElement.prototype, 'close').mockImplementation(function (this: HTMLDialogElement) {
+        const opener = this.open ? openers.get(this) : undefined
+        close.call(this)
+        if (opener instanceof HTMLElement) opener.focus()
+      })
+    }
+
+    function openFrom(props?: Record<string, unknown>) {
+      browserFocus()
+      const opener = document.createElement('button')
+      document.body.append(opener)
+      views.push({ unmount: () => opener.remove() })
+      opener.focus()
+      const { wrapper, dialog } = open(props)
+      expect(dialog.contains(document.activeElement)).toBe(true)
+      wrapper.unmount()
+      return opener
+    }
+
+    it('geht ohne Angabe an den Auslöser zurück', () => {
+      const opener = openFrom()
+      expect(document.activeElement).toBe(opener)
+    })
+
+    it('geht mit `returnFocus` an den Auslöser zurück', () => {
+      const opener = openFrom({ returnFocus: true })
+      expect(document.activeElement).toBe(opener)
+    })
+
+    it('bleibt mit `returnFocus: false` dem Aufrufer überlassen', () => {
+      const opener = openFrom({ returnFocus: false })
+      expect(document.activeElement).not.toBe(opener)
+    })
   })
 })
