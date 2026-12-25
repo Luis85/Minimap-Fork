@@ -457,8 +457,9 @@ export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
   const parts: AgentRuntimeParts = { ...given, chats }
   const brain = createBrain(given.thoughts, given)
 
-  const instanceIn = (environment: AbsolutePath, agentId: string) =>
-    [...instances.values()].find(({ id, environments }) => id === agentId && environments.has(environment))
+  /** Wer eine Umgebung zuletzt bediente, auch nach dem Schließen: Dort kann noch ein Gedanke laufen (G1). */
+  const served = new Map<string, Instance>()
+  const placeOf = (environment: AbsolutePath, agentId: string) => JSON.stringify([environment, agentId])
 
   /**
    * Die Agenten zu einer offenen Umgebung; legt fehlende Instanzen an. Ist gerade nicht festzustellen, wem die Adresse
@@ -467,7 +468,7 @@ export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
   async function instancesFor(environment: AbsolutePath, unsure?: typeof windows.unsure): Promise<Instance[]> {
     const found: Instance[] = []
     for (const agent of parts.definitions(environment)) {
-      const known = instanceIn(environment, agent.id)
+      const known = served.get(placeOf(environment, agent.id))
       const answer = await parts.chats()?.rootOf(environment, agent.id)
       if (typeof answer !== 'object') windows.settled(environment)
       else if (!known) unsure?.(environment)
@@ -478,6 +479,7 @@ export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
       instances.set(key, instance)
       instance.adopt(agent)
       instance.environments.add(environment)
+      served.set(placeOf(environment, agent.id), instance)
       found.push(instance)
     }
     return found
@@ -522,7 +524,7 @@ export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
       return parts.definitions(environment).map((agent) => lockedOverview(agent, brainStop))
     },
     stop(environment: AbsolutePath, { agent, chat, message }: AgentThoughtRef) {
-      return instanceIn(environment, agent)?.stopThought(chat, message) ?? false
+      return served.get(placeOf(environment, agent))?.stopThought(chat, message) ?? false
     },
     running: () => [...instances.values()].reduce((sum, instance) => sum + instance.thinking(), 0),
     ownSessions: () => new Set([...instances.values()].flatMap((instance) => instance.sessions())),

@@ -66,6 +66,27 @@ describe('Adresse gerade nicht feststellbar', () => {
     expect(await work(bench)).toEqual([['m1', 'canceled']])
   })
 
+  it('zeigt einen laufenden Gedanken auch nach dem Schließen und Öffnen des Ordners und stoppt ihn (G1)', async () => {
+    const { bench, window } = await opened()
+    bench.write('m1')
+    await settle()
+    window.dispose()
+    bench.state.unsure = true
+    bench.runtime.environmentOpened(ROOT)
+    await vi.advanceTimersByTimeAsync(5 * MINUTE)
+    expect(await work(bench)).toEqual([['m1', 'running']])
+    expect((await bench.overview())!.work![0]).not.toHaveProperty('halted')
+    expect(bench.runtime.stop(ROOT, { agent: 'assistant', chat: 'c1', message: 'm1' })).toBe(true)
+    await settle()
+    expect(bench.turns[0]!.signal.aborted).toBe(true)
+    expect(await work(bench)).toEqual([['m1', 'canceled']])
+    bench.state.unsure = false
+    await vi.advanceTimersByTimeAsync(MINUTE)
+    expect(await bench.overview()).toMatchObject({ status: 'waiting' })
+    expect(bench.turns).toHaveLength(1)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
   it('findet seine Chats, wenn die Umgebung genau dann öffnet', async () => {
     const bench = agentBench()
     bench.state.unsure = true
