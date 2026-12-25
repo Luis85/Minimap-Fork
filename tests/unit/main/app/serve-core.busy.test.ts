@@ -37,7 +37,8 @@ function core({ ready = true } = {}) {
     held: 'session-running' as CoreHeldReason | undefined,
     later: undefined as CoreHeldReason | undefined
   }
-  const end = vi.fn()
+  /** Wie `quitFlow.end`; `cancelled` ruft der Ablauf, wenn Electron dieses Ende abbricht. */
+  const end = vi.fn((_cancelled: () => void) => {})
   const now = vi.fn(() => state.held)
   /** `old`: was ein vorhandener Stand der Sessions sagt, falls er vom frischen abweicht. */
   const old: { reason?: CoreHeldReason | undefined } = {}
@@ -275,5 +276,51 @@ describe('minimap stop an der Tür', () => {
     await run.stopAsked()
     await vi.advanceTimersByTimeAsync(60_000)
     expect(end).not.toHaveBeenCalled()
+  })
+})
+
+describe('bricht Electron das Ende ab, gilt danach alles wie vorher (KERN33-5)', () => {
+  /** Ein Kern, dessen Ende Electron eben abbrach; seitdem läuft eine Session. */
+  async function aborted(begin: (on: ReturnType<typeof core>['on']) => void) {
+    const running = core()
+    running.state.held = undefined
+    begin(running.on)
+    await flush()
+    expect(running.end).toHaveBeenCalledOnce()
+    const cancelled = running.end.mock.lastCall?.[0]
+    // So lange wartet der Ablauf auf Electron (`allowedLimitMs`).
+    await vi.advanceTimersByTimeAsync(10_000)
+    running.end.mockClear()
+    running.state.held = 'session-running'
+    cancelled?.()
+    return running
+  }
+
+  it('Strg+C und minimap stop nennen den Grund, erst ein zweites Strg+C beendet ihn', async () => {
+    const { on, end, said, run } = await aborted((on) => on.line('stop'))
+    expect(await run.stopAsked()).toEqual({ reason: 'session-running' })
+    on.line('stop')
+    await flush()
+    expect(end).not.toHaveBeenCalled()
+    expect(said).toEqual([busy('session-running')])
+    on.line('stop')
+    expect(end).toHaveBeenCalledOnce()
+  })
+
+  it('minimap stop wirkt wieder, sobald ihn nichts mehr hält', async () => {
+    const { end, run, state } = await aborted((on) => on.line('stop'))
+    state.held = undefined
+    expect(await run.stopAsked()).toEqual({ ok: true })
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(end).toHaveBeenCalledOnce()
+  })
+
+  it('ohne Terminal versucht er es weiter, sobald ihn nichts mehr hält', async () => {
+    const { end, state } = await aborted((on) => on.end())
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(end).not.toHaveBeenCalled()
+    state.held = undefined
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(end).toHaveBeenCalledOnce()
   })
 })

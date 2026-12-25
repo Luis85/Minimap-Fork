@@ -73,9 +73,14 @@ export function serveCore(parts: AppParts, shell: AppShell<AppIpcEvent>, channel
     if (!alone) channel.say(coreEventLine(event))
   }
   function end(running: RunningCore): void {
+    if (ending) return
     ending = true
     clearTimeout(again)
-    running.end()
+    running.end(() => {
+      // Electron brach es ab: Alles gilt wie vorher, auch was ihn hält. Ohne CLI versucht er es weiter.
+      ending = false
+      if (leaving) again = setTimeout(() => void leaveWhenFree(running), END_AGAIN_MS)
+    })
   }
   /** Was den Kern hält; dieselbe Prüfung für jeden Weg. */
   async function heldBy({ held }: RunningCore): Promise<CoreHeldReason | undefined> {
@@ -88,8 +93,7 @@ export function serveCore(parts: AppParts, shell: AppShell<AppIpcEvent>, channel
   async function ask(): Promise<void> {
     const running = started()
     if (!running) return void (early ??= 'asked')
-    // Er endet schon; brach Electron das ab, gilt diese Bitte neu.
-    if (ending) return running.end()
+    if (ending) return
     const reason = await heldBy(running)
     if (ending) return
     if (reason) say({ event: 'busy', reason })
