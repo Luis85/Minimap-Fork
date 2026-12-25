@@ -1,11 +1,13 @@
 /** Der Stand des mitgelieferten Agenten im Chat (agents-actors-and-personas/71, REL-4) und sein Name daneben (REL-7). */
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import InboxAgentWork from '@src/renderer/src/components/agent-inbox/InboxAgentWork.vue'
 import InboxReadingPane from '@src/renderer/src/components/agent-inbox/InboxReadingPane.vue'
 import InboxThreadDetails from '@src/renderer/src/components/agent-inbox/InboxThreadDetails.vue'
 import SidebarInboxList from '@src/renderer/src/components/agent-inbox/SidebarInboxList.vue'
 import { liveText } from '@src/renderer/src/composables/use-announcer'
 import { useInboxStore } from '@src/renderer/src/stores/inbox'
+import { useInboxAgents } from '@src/renderer/src/stores/inbox-agents'
 import type { Language } from '@src/shared/i18n'
 import { SHIPPED_AGENT_ADDRESS, shippedAgentProfile } from '@src/shared/agent-profiles/shipped-agent'
 import { minimapAgents, type AgentOverview, type AgentWork } from '@src/shared/contract/minimap-agents'
@@ -105,6 +107,22 @@ describe('Stand des mitgelieferten Agenten im Chat', () => {
   it('lässt eine Nachricht nicht ohne Wort liegen, wenn der Agent ruht', async () => {
     const { under } = await chat(agent({ status: 'journal-unavailable' }))
     expect(under(second).text()).toMatch(/^Minimap\s*angehalten\s*Journal nicht verfügbar$/)
+  })
+
+  it('rechnet je Zeile nur die eigene Nachricht, nicht den ganzen Chat (AGENT-18)', async () => {
+    let reads = 0
+    const others = Array.from({ length: 300 }, (_, index) => {
+      const { from, ...other } = message(index + 10, asked)
+      return Object.defineProperty(other, 'from', { get: () => ((reads += 1), from) }) as typeof first
+    })
+    const { wrapper, pinia } = mountWithApp(InboxAgentWork, {
+      props: { message: first, thread: { ...thread, messages: [first, ...others] } } as never
+    })
+    reads = 0
+    useInboxAgents(pinia).agents = [thinking]
+    await flushPromises()
+    expect(wrapper.text()).toMatch(/^Minimap\s*in Arbeit\s*Stoppen$/)
+    expect(reads).toBe(0)
   })
 
   it('zeigt dieselben Aufträge in den Details des Chats', async () => {
