@@ -70,7 +70,7 @@ export const useShownFilesStore = defineStore('shownFiles', () => {
   const boardShown = computed(() => ['board', 'features', 'review'].includes(view.view.kind))
 
   const shown = computed<ShownFiles>(() => {
-    const tabs = frame.tabs.tabs.flatMap((tab) => contentsOf(tab.view).flatMap(filesOf))
+    const tabs = frame.tabs.list.flatMap((tab) => contentsOf(tab.view).flatMap(filesOf))
     const rows = explorerShown.value ? explorer.rows.map(({ path }) => path) : []
     const tickets = boardShown.value ? board.tickets.map(({ path }) => path) : []
     const covered = overlays.has('dialog', 'search', 'picker')
