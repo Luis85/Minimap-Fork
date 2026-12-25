@@ -61,3 +61,10 @@ Im Code steckt dahinter kein falsches Verhalten. Es geht um verfehlte oder nicht
 | Funktion in `util/`, die eine Funktion aus `sessions/` aufruft | **grün** | grün |
 
 Die Lücke ist also enger als gemeldet: Reines Durchreichen fällt auf, ein Wrapper nicht. Kriterium 2 von Ticket 17 verlangt, dass ein Import **aus der Zone in einen Bereich** scheitert, das tut er. A1 („importiert keine …“) ist wörtlich erfüllt, seine Absicht nicht abgesichert. Der Vorschlag der Release-Sitzung ist richtig: alle neutralen Dateien wie `common` prüfen, mit `main.ts` und `plugins/index.ts` als benannten Ausnahmen.
+
+## Entscheidungen 81 und 82, 25. Dezember 2026, 13:20 UTC
+
+Im Original nachgelesen: Der Nutzer hat um 13:10 UTC im Leitstand beide Empfehlungen angenommen („Nimmst du vier kleine Abweichungen vom Wortlaut der Rahmen-Tickets an?“ und neue Seiten nur als Kern-Erweiterung). Die vier Punkte der ausführlichen Frage (`lauf.json`, Commit `08c003a08`) stimmen mit Entscheidung 81 überein. Eingetragen auf `pr-357/entscheidungen-m1`, `52aae4540`; der eigene Anteil ändert nur Plan und Tickets.
+
+- **Berichtigung zu TICKET-3:** Nachgezählt auf `68c54c1da` stehen **sieben** Fachdateien auch in Listen anderer Bereiche, nicht sechs. Es sind die sieben, die Ticket 17 nennt. Der Nutzer hat über „sechs“ entschieden; der Plan sagt das offen, die Art der Abweichung ist dieselbe.
+- Für 17/1, 17/3, 17/4, 20/1, 20/3 und 25/3 fehlt keine Entscheidung mehr. Ob der Code den neuen Wortlaut von 17/3 und 25/3 erfüllt, sagt erst die laufende Nachprüfung von TICKET-3 und TICKET-4; bis dahin keine Haken.
