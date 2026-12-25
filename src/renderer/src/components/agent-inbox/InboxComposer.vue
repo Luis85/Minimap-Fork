@@ -56,6 +56,8 @@ const {
     send: (input) => writes.send(input)
   }
 )
+/** Warum es nicht hinausging. */
+const unsent = computed(() => (locked.value ? words.value.locked : words.value.failed))
 const quote = computed(() => props.thread.messages.find((m) => m.id === draft.value.replyTo))
 
 const name = (id: string) => nameOf(id, inbox.recipients, t.value.inbox.owner)
@@ -221,7 +223,7 @@ const sendLabel = computed(() =>
         {{ sendLabel }} <kbd>{{ shortcut }}</kbd>
       </button>
     </div>
-    <p v-if="failed" role="status">{{ locked ? words.locked : words.failed }}</p>
+    <p v-if="failed" role="status">{{ unsent }}</p>
   </form>
 </template>
 

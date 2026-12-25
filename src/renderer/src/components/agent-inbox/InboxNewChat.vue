@@ -62,6 +62,8 @@ const { busy, failed, locked, canSend, send } = useInboxNewChat(
     ignore: () => writes.ignore()
   }
 )
+/** Warum es nicht hinausging. */
+const unsent = computed(() => (locked.value ? words.value.locked : words.value.failed))
 
 onMounted(async () => {
   const existing = await store.load(slot)
@@ -198,7 +200,7 @@ function shortcut(event: KeyboardEvent) {
             </div>
           </div>
         </details>
-        <p v-if="failed" role="status">{{ locked ? words.locked : words.failed }}</p>
+        <p v-if="failed" role="status">{{ unsent }}</p>
       </div>
       <footer class="actions control-row">
         <InboxActivation :to="draft.to" :expects="draft.expectsResponse" />
