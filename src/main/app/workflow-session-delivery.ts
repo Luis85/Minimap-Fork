@@ -14,6 +14,7 @@ import type { NativeFolders } from '../ports/native-folders'
 import { instanceId, providerTarget, type ProviderTarget } from '../../shared/sessions/provider-target'
 import type { NativePrompts } from './workflow-native-delivery'
 import type { WorkflowAccounts } from './workflow-account'
+import { promptReaderOf } from '../../shared/rename/prompt-screen'
 import { deliverPrompt } from './workflow-prompt'
 import { confirmSession, resolveSession, stillSelected, type ConsentParts } from './workflow-session-consent'
 
@@ -85,6 +86,9 @@ async function sendExisting(parts: Parts, request: PromptRequest, session: Resol
   const { id } = session
   const { page } = request
   const { terminals } = parts
+  // Ohne Muster des Anbieters ließe sich nichts tippen: dann auch weder nachfragen noch die Session wecken.
+  const input = promptReaderOf(session.account)
+  if (!input) return failed
   const original = session.location === 'app' ? terminals.terminalForInput(id) : undefined
   if (session.location === 'app' && !original) return failed
   const instance = instanceOf(session.account)
@@ -105,6 +109,7 @@ async function sendExisting(parts: Parts, request: PromptRequest, session: Resol
   publish(page, terminal.show, id)
   const delivered = await deliverPrompt(
     {
+      input,
       current,
       stillAllowed: async () => !off() && (await request.stillAllowed()) && !off(),
       verifyTarget: () => stillSelected(parts, request, session, true),

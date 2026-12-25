@@ -4,7 +4,7 @@
 // in shared und ein Alias für `app`. Jeder Fall prüft den Text, als stünde er in
 // der genannten echten Datei, auch in einer .vue-Datei.
 import { describe, expect, it } from 'vitest'
-import { allowedModules, nodeGlobalNames } from '../../eslint.config.js'
+import { allowedModules, electronExceptions, nodeGlobalNames } from '../../eslint.config.js'
 import { findings, probe, source } from './proben'
 
 const main = probe.environment
@@ -61,7 +61,7 @@ describe('Lücken der Import- und Globals-Regeln (quality/29)', { timeout: 30_00
     })
 
     it('lässt import() dort zu, wo der statische Import erlaubt ist, und für andere Pakete', async () => {
-      expect(await findings(probe.app, "export const x = import('electron')\n")).toEqual([])
+      expect(await findings(electronExceptions[0]!, "export const x = import('electron')\n")).toEqual([])
       expect(await findings(probe.electronAdapter, "export const x = import('electron')\n")).toEqual([])
       expect(await findings(probe.ptyAdapter, "export const x = import('node-pty')\n")).toEqual([])
       expect(await findings(probe.preload, "export const x = import('electron')\n")).toEqual([])
@@ -171,7 +171,8 @@ describe('Lücken der Import- und Globals-Regeln (quality/29)', { timeout: 30_00
     it('lässt sie im Zusammenbau zu', async () => {
       const code = "import { app } from 'electron'\nexport const x = app.getAppPath()\n"
 
-      expect(await findings(probe.app, code)).toEqual([])
+      // Nur der Import von electron bleibt gemeldet, seit der Zusammenbau dafür eine Ausnahmeliste hat (agenten-zugriff/37).
+      expect(await findings(probe.app, code)).toEqual([expect.stringMatching(/electron steht im Hauptprozess/)])
     })
   })
 })

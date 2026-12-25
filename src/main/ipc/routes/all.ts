@@ -43,6 +43,7 @@ import { routeSearch } from './search'
 import { routeSessions } from './sessions'
 import { routeAgentDoor } from './agent-door'
 import { routeAgentAccess } from './agent-access'
+import { routeMinimapAgents } from './minimap-agents'
 import { routeClientTokens } from './client-tokens'
 import { routeSettings } from './settings'
 import { routeMcpEndpoint } from './mcp-endpoint'
@@ -318,6 +319,7 @@ export function routeAll(
       routeAgentAccess(router, parts.agentAccess, registry),
       routeClientTokens(router, parts.clientTokens, registry, parts.platform.id),
       routeAgentDoor(router, parts.agentDoor),
+      routeMinimapAgents(router, parts.minimapAgents, registry),
       routeMcpProject(router, { files, registry, port: () => parts.settings.get('mcpEndpointPort') }),
       routeEnvironmentFile(router, { environmentFile: parts.environmentFile, registry }),
       routeWhiteboards(router, { whiteboards: createWhiteboardFiles({ files }), registry }),

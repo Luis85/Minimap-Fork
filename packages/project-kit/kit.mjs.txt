@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: d9ec1b7cbb419b1b84dafc6fa6d5ba881b2fb4465bf791b10580cae3f4a53fc7
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 22a96e7708185bb62c1b2b4d06d96400dd71a6027aff8e1f0988c3196cb3da52
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -124,6 +124,26 @@ function containsPath(root, candidate, platform) {
 	if (inner.segments.length < outer.segments.length) return false;
 	return outer.segments.every((segment, index) => inner.segments[index] === segment);
 }
+
+/**
+* Der Kopf einer Markdown-Datei (Frontmatter: YAML zwischen zwei `---`), an
+* einer Stelle: Tickets und Vorlagen (`workflow/markdown`) und die Vorschau
+* (`renderer/preview/frontmatter`) trennen ihn hier ab.
+*/
+const HEAD$1 = /^\uFEFF?---[ \t]*\r?\n(?:([\s\S]*?)\r?\n)?---[ \t]*(?:\r?\n|$)/;
+/** Der YAML-Text zwischen den Linien und der Rest der Datei. Ohne geschlossenen Kopf: `undefined`. */
+function splitHead(source) {
+	const match = HEAD$1.exec(source);
+	if (!match) return void 0;
+	return {
+		yaml: match[1] ?? "",
+		body: source.slice(match[0].length)
+	};
+}
+
+const stripBom = (text) => text.replace(/^\uFEFF/, "");
+/** CRLF und einzelnes CR werden LF. */
+const toLf = (text) => text.replace(/\r\n?/g, "\n");
 
 let store$4;
 const DEFAULT_CONFIG = {
@@ -922,26 +942,6 @@ function safeParse(schema, input, config$1) {
 }
 
 /**
-* Der Kopf einer Markdown-Datei (Frontmatter: YAML zwischen zwei `---`), an
-* einer Stelle: Tickets und Vorlagen (`workflow/markdown`) und die Vorschau
-* (`renderer/preview/frontmatter`) trennen ihn hier ab.
-*/
-const HEAD$1 = /^\uFEFF?---[ \t]*\r?\n(?:([\s\S]*?)\r?\n)?---[ \t]*(?:\r?\n|$)/;
-/** Der YAML-Text zwischen den Linien und der Rest der Datei. Ohne geschlossenen Kopf: `undefined`. */
-function splitHead(source) {
-	const match = HEAD$1.exec(source);
-	if (!match) return void 0;
-	return {
-		yaml: match[1] ?? "",
-		body: source.slice(match[0].length)
-	};
-}
-
-const stripBom = (text) => text.replace(/^\uFEFF/, "");
-/** CRLF und einzelnes CR werden LF. */
-const toLf = (text) => text.replace(/\r\n?/g, "\n");
-
-/**
 * Marken für Pfade (architecture/101, architecture/103): Ein `string`, das der Übersetzer nicht mit
 * einem anderen verwechselt. Eine Marke aus einem `string` entsteht nur an den
 * Rändern: in den Schemas für gespeicherte oder fremde Daten (`v.brand` mit
@@ -1157,9 +1157,15 @@ const COMMENTS_HEADING = /^##[ \t]+(?:Comments|Kommentare)[ \t]*$/i;
 * Kommentar oder Beispiel sind Text.
 */
 function ticketPart(body) {
-	let masked = body;
-	for (const [from, to] of skippedRanges(body)) masked = masked.slice(0, from) + masked.slice(from, to).replace(/[^\n]/g, " ") + masked.slice(to);
-	return masked;
+	let masked = "";
+	let at = 0;
+	for (const [from, to] of skippedRanges(body).sort(([a], [b]) => a - b)) {
+		if (to <= at) continue;
+		const start = Math.max(from, at);
+		masked += body.slice(at, start) + body.slice(start, to).replace(/[^\n]/g, " ");
+		at = to;
+	}
+	return masked + body.slice(at);
 }
 /** Eine Zaun-Zeile öffnet einen Code-Block oder schließt den offenen samt dieser Zeile. */
 function onFence(scan, offset, end) {
@@ -1236,6 +1242,22 @@ function criteriaOf(body) {
 		};
 	});
 }
+/**
+* Ebene und Text einer Überschrift, ohne Rauten und Leerraum am Ende; mindestens ein Zeichen hinter dem Leerraum
+* zählt als Text (`## #`). In Schritten statt mit einem Ausdruck, der bei vielen Rauten quadratisch läuft.
+*/
+function headingLine(line) {
+	const [open, marks, space] = /^(#{1,6})([ \t]+)/.exec(line) ?? [];
+	if (!open || !marks || !space || /[\r\u2028\u2029]/.test(line)) return void 0;
+	const rest = line.slice(open.length);
+	if (!rest && space.length < 2) return void 0;
+	let end = rest.length;
+	while (end > 1 && " 	#".includes(rest.charAt(end - 1))) end--;
+	return {
+		level: marks.length,
+		text: rest.slice(0, end).trim()
+	};
+}
 function headingsOf(body) {
 	const found = [];
 	let fence = false;
@@ -1243,10 +1265,9 @@ function headingsOf(body) {
 	for (const line of body.split("\n")) {
 		if (/^[ \t]*(?:```|~~~)/.test(line)) fence = !fence;
 		else if (!fence) {
-			const match = /^(#{1,6})[ \t]+(.+?)[ \t#]*$/.exec(line);
-			if (match) found.push({
-				level: match[1].length,
-				text: match[2].trim(),
+			const heading = headingLine(line);
+			if (heading) found.push({
+				...heading,
 				start: offset,
 				end: offset + line.length
 			});
@@ -1269,7 +1290,7 @@ function sectionsOf(body) {
 	let criteriaReached = false;
 	headings.forEach((heading, index) => {
 		const next = headings[index + 1]?.start ?? body.length;
-		const text = body.slice(heading.end, next).replace(/^\n+|\s+$/g, "");
+		const text = body.slice(heading.end, next).replace(/^\n+/, "").trimEnd();
 		if (COMMENTS_HEADING.test(body.slice(heading.start, heading.end))) {
 			if (!comments) comments = text;
 			criteriaReached = true;
@@ -1378,6 +1399,15 @@ function splitBlockerId(id) {
 		number: id.slice(slash + 1)
 	};
 }
+const BLOCKER_LINK = new RegExp(String.raw`\[(#?(?:${FEATURE_PREFIX}\/#?)?\d+)\]\([^)]*\)`, "gi");
+/**
+* Ersetzt `pattern`, dessen Treffer alle mit `)` enden. Hinter der letzten `)` kann keiner liegen; dort sucht der
+* Ausdruck nicht erst, sonst liefe er von jeder offenen Klammer bis ans Ende.
+*/
+function replaceClosed(text, pattern, replacement) {
+	const end = text.lastIndexOf(")") + 1;
+	return text.slice(0, end).replace(pattern, replacement) + text.slice(end);
+}
 /**
 * Die Abhängigkeiten aus `**Blocked by:** 02, 03` und ähnlichem: auch Links wie
 * `[02](…)`, Kommentare in Klammern oder hinter `;`, Bereiche wie `05 bis 09`
@@ -1385,7 +1415,7 @@ function splitBlockerId(id) {
 */
 function legacyBlockers(line = "") {
 	const ids = /* @__PURE__ */ new Set();
-	const plain = line.replace(new RegExp(String.raw`\[(#?(?:${FEATURE_PREFIX}\/#?)?\d+)\]\([^)]*\)`, "gi"), "$1").replace(/\([^)]*\)/g, "").split(";")[0] ?? "";
+	const plain = replaceClosed(replaceClosed(line, BLOCKER_LINK, "$1"), /\([^)]*\)/g, "").split(";")[0] ?? "";
 	const range = /^\s*#?(\d+)\s*(?:bis|to|-|–)\s*#?(\d+)\s*$/i.exec(plain);
 	if (range) {
 		const first = Number(range[1]);
@@ -1454,12 +1484,11 @@ function readTicket(path, text, hash) {
 		hash
 	};
 }
-/** `true` in YAML (Kernschema); alles andere, auch `"true"`, `yes` oder eine Liste, ist aus. */
-const AUTOPILOT_ON = picklist([
-	"true",
-	"True",
-	"TRUE"
-]);
+/**
+* `true` in YAML (Kernschema), auch mit einem YAML-Kommentar dahinter (`#` nach Leerraum); alles andere, auch `"true"`,
+* `yes` oder eine Liste, ist aus. Am Anfang verankert, damit viele Leerzeichen den Ausdruck nicht quadratisch bremsen.
+*/
+const AUTOPILOT_ON = /^(?:true|True|TRUE)(?:[ \t]+#.*)?$/;
 /**
 * Titel, Beschreibung, ob es eingestellt ist und sein Epic: aus `spec.md`,
 * der Titel ersatzweise aus dem Ordnernamen.
@@ -1475,7 +1504,7 @@ function featureInfo(id, spec) {
 	const ideas = [...new Set(readList(frontmatterField(frontmatter, "ideas")).filter((id) => /^ideen\/\d{2,}$/.test(id)))];
 	const sessions = sessionIdsIn(readList(frontmatterField(frontmatter, "sessions")));
 	const rawAutopilot = frontmatterField(frontmatter, "autopilot");
-	const autopilot = typeof rawAutopilot === "string" && is(AUTOPILOT_ON, rawAutopilot.replace(/[ \t]+#.*$/, ""));
+	const autopilot = typeof rawAutopilot === "string" && AUTOPILOT_ON.test(rawAutopilot);
 	return {
 		title: title || fallback,
 		description,
@@ -2438,6 +2467,14 @@ const PROMPT_TEXT_SPECS = {
 	"inbox.section.requirements": { placeholders: [] },
 	"inbox.section.parent": { placeholders: ["id"] },
 	"inbox.section.recent-history": { placeholders: [] },
+	/** Der Gedanke des mitgelieferten Agenten (agents-actors-and-personas/71); Ansicht, Verlauf und Nachricht setzt der Code dahinter. */
+	"agent.frame": {
+		placeholders: [],
+		locked: [schema("view_show")]
+	},
+	"agent.section.view": { placeholders: [] },
+	"agent.section.history": { placeholders: [] },
+	"agent.section.message": { placeholders: [] },
 	/** Die Aufträge der Prüfung eines Pull Requests (PrReview): Prüfen, Befunde bearbeiten, Beschreibung entwerfen. */
 	"review.pull-request": { placeholders: [] },
 	"review.pull-request-fix": { placeholders: [] },
@@ -3043,13 +3080,14 @@ function readArea(files, folder, id, board) {
 /** Liest das ganze Board; auch für einen Bereich, weil Blocker in anderen stehen können. */
 function readBoard(files) {
 	const read = readConfig(files);
+	const root = relativePath(read.config.root) ?? "";
 	const board = {
 		...read,
+		root,
 		areas: [],
 		tickets: [],
 		needsMinimap: read.source === "default" ? [LOCAL_COLUMNS] : []
 	};
-	const root = relativePath(read.config.root) ?? "";
 	const base = files.entries(root);
 	if ("reason" in base) {
 		board.problems.push({
@@ -3064,11 +3102,49 @@ function readBoard(files) {
 	}
 	return board;
 }
-/** Die Tickets eines Bereichs, ohne `area` alle; ein unbekannter Bereich ist ein falscher Aufruf. */
+const isUnreadable = (board, path) => board.problems.some(({ file }) => file === path);
+/** Ließ sich der Ordner des Bereichs oder sein `issues/` nicht lesen? */
+function areaUnreadable(board, area) {
+	const folder = childEntry(board.root, area);
+	return folder !== void 0 && (isUnreadable(board, folder) || isUnreadable(board, childEntry(folder, "issues")));
+}
+/** Gibt es zu dieser Nummer eine Datei, die sich nicht lesen ließ? */
+const ticketFileUnreadable = (board, area, number) => board.problems.some(({ file }) => {
+	const at = ticketLocation(file);
+	return at?.feature === area && at.number === number;
+});
+/**
+* Die Antwort auf eine Angabe, zu der sich nichts fand. Kann Unlesbares der Grund sein, sagt sie das und nennt es
+* (Exit 1); sonst ist es ein falscher Aufruf. `what` mit Artikel im Akkusativ, `area` der Bereich, in dem die Angabe
+* läge (ohne ihn hängt sie nur an den Spalten), `hint` ein Satz zum falschen Aufruf.
+*/
+function notFound(board, what, area, hint = "") {
+	if (!(isUnreadable(board, REPO_CONFIG_PATH) || area !== void 0 && (isUnreadable(board, board.root) || areaUnreadable(board, area)))) return { misuse: `${what.charAt(0).toUpperCase()}${what.slice(1)} gibt es nicht.${hint}` };
+	const error = `Ob es ${what} gibt, ist offen: Nicht alles ließ sich lesen.`;
+	return {
+		data: { error },
+		text: error,
+		problems: board.problems,
+		needsMinimap: board.needsMinimap
+	};
+}
+/** Die Tickets eines Bereichs, ohne `area` alle; zu einem unbekannten Bereich die Antwort aus `notFound`. */
 function ticketsIn(board, area) {
 	if (area === void 0) return board.tickets;
-	if (!board.areas.some(({ id }) => id === area)) return { misuse: `Den Bereich „${area}“ gibt es nicht.` };
+	if (!board.areas.some(({ id }) => id === area)) return notFound(board, `den Bereich „${area}“`, area);
 	return board.tickets.filter(({ feature }) => feature === area);
+}
+function blockerInfo({ feature, number, ticket }, board) {
+	const unreadable = !ticket && (ticketFileUnreadable(board, feature, number) || areaUnreadable(board, feature));
+	return {
+		id: `${feature}/${number}`,
+		missing: !ticket && !unreadable,
+		unreadable,
+		...ticket && {
+			title: ticket.title,
+			status: ticket.status
+		}
+	};
 }
 /** Macht aus Tickets Karten. Ein Klon kennt keine Worktrees, darum gilt der Stand im Ordner. */
 const cardsOf = (tickets, board) => tickets.map((ticket) => ({
@@ -3078,21 +3154,16 @@ const cardsOf = (tickets, board) => tickets.map((ticket) => ({
 	status: ticket.status,
 	column: isArchived(ticket) ? null : columnOf(ticket, board.config),
 	path: ticket.path,
-	blockers: isClosed(ticket) || isArchived(ticket) ? [] : openBlockers(ticket, board.tickets, []).map(({ feature, number, ticket: blocker }) => ({
-		id: `${feature}/${number}`,
-		missing: !blocker,
-		...blocker && {
-			title: blocker.title,
-			status: blocker.status
-		}
-	}))
+	blockers: isClosed(ticket) || isArchived(ticket) ? [] : openBlockers(ticket, board.tickets, []).map((blocker) => blockerInfo(blocker, board))
 }));
 /** Der Status als Wort, wie er in der Datei steht. */
 const statusWord = (status) => status || "ohne Status";
 /** Der Name einer Spalte. */
 const columnTitle = (board, id) => id === null ? "Archiv" : board.config.columns.find((column) => column.id === id)?.title ?? id;
 /** Die Blocker in einem Satzteil: `a/01 (claimed), b/02 (fehlt)`. */
-const blockerText = (blockers) => blockers.map(({ id, missing, status }) => `${id} (${missing ? "fehlt" : statusWord(status ?? "")})`).join(", ");
+const blockerText = (blockers) => blockers.map(({ id, missing, unreadable, status = "" }) => {
+	return `${id} (${missing ? "fehlt" : unreadable ? "nicht lesbar" : statusWord(status)})`;
+}).join(", ");
 /** Eine Karte als Listenzeile; `details` stehen hinter dem Titel. */
 const cardLine = (card, ...details) => `- ${[
 	`${card.id} ${card.title}`,
@@ -3110,7 +3181,7 @@ const blockersCommand = {
 	run(call, { files }) {
 		const board = readBoard(files);
 		const tickets = ticketsIn(board, call.args[0]);
-		if ("misuse" in tickets) return tickets;
+		if (!Array.isArray(tickets)) return tickets;
 		const blocked = cardsOf(tickets, board).filter(({ blockers }) => blockers.length > 0);
 		return {
 			data: { tickets: blocked },
@@ -3136,10 +3207,13 @@ const boardCommand = {
 		const board = readBoard(files);
 		const [area] = call.args;
 		const tickets = ticketsIn(board, area);
-		if ("misuse" in tickets) return tickets;
+		if (!Array.isArray(tickets)) return tickets;
 		const wanted = call.text("spalte");
 		const shown = board.config.columns.filter(({ id }) => wanted === void 0 || id === wanted);
-		if (!shown.length) return { misuse: `Die Spalte „${wanted}“ gibt es nicht. Spalten: ${board.config.columns.map(({ id }) => id).join(", ")}.` };
+		if (!shown.length) {
+			const known = board.config.columns.map(({ id }) => id).join(", ");
+			return notFound(board, `die Spalte „${wanted}“`, void 0, ` Spalten: ${known}.`);
+		}
 		const cards = cardsOf(tickets, board);
 		const columns = shown.map(({ id, title }) => ({
 			id,
@@ -3255,11 +3329,7 @@ const ticketCommand = {
 		const number = digits.padStart(2, "0");
 		const board = readBoard(files);
 		const tickets = board.tickets.filter((ticket) => ticket.feature === area && ticket.number === number);
-		const unreadable = board.problems.some(({ file }) => {
-			const at = ticketLocation(file);
-			return at?.feature === area && at.number === number;
-		});
-		if (!tickets.length && !unreadable) return { misuse: `Das Ticket ${area}/${number} gibt es nicht.` };
+		if (!tickets.length && !ticketFileUnreadable(board, area, number)) return notFound(board, `das Ticket ${area}/${number}`, area);
 		const cards = cardsOf(tickets, board);
 		const found = tickets.flatMap((ticket, index) => {
 			const card = cards[index];
@@ -3293,7 +3363,7 @@ const ticketsCommand = {
 	run(call, { files }) {
 		const board = readBoard(files);
 		const tickets = ticketsIn(board, call.args[0]);
-		if ("misuse" in tickets) return tickets;
+		if (!Array.isArray(tickets)) return tickets;
 		const status = call.text("status")?.toLowerCase();
 		const cards = cardsOf(tickets, board).filter((card) => (status === void 0 || card.status === status) && (!call.has("blockiert") || card.blockers.length > 0));
 		return {
@@ -3335,6 +3405,11 @@ const ALWAYS_NEEDS = [
 	{
 		what: "autopilot",
 		name: "Autopilot",
+		why: "sein Zustand liegt nicht im Projektordner"
+	},
+	{
+		what: "harness",
+		name: "Harness",
 		why: "sein Zustand liegt nicht im Projektordner"
 	}
 ];
@@ -3380,15 +3455,19 @@ function answerOf(argv, files, kit) {
 		commands
 	});
 }
-/** Ohne Steuerzeichen außer Zeilenende und Tabulator: Text aus einem fremden Projekt darf das Terminal nicht steuern. */
-const printable = (text) => text.replace(/\p{Cc}/gu, (char) => char === "\n" || char === "	" ? char : "");
+/** Steuerzeichen und Zeichen für die Schreibrichtung: Text aus einem fremden Projekt darf das Terminal nicht steuern und keinen anderen vortäuschen. */
+const UNSAFE = /[\p{Cc}\p{Bidi_Control}]/gu;
+/** Der Text ohne diese Zeichen, außer Zeilenende und Tabulator. */
+const printable = (text) => text.replace(UNSAFE, (char) => char === "\n" || char === "	" ? char : "");
+/** JSON, in dem diese Zeichen als `\uXXXX` stehen: Die Daten bleiben gleich. `JSON.stringify` lässt DEL, C1 und Bidi roh. */
+const printableJson = (data) => JSON.stringify(data, null, 2).replace(UNSAFE, (char) => char === "\n" ? char : `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`);
 /** Führt einen Aufruf aus; `kit` ist der Text der laufenden Datei. */
 function runKit(argv, files, kit) {
 	const json = argv.includes("--json");
-	const print = (data) => JSON.stringify({
+	const print = (data) => printableJson({
 		kit: 1,
 		...data
-	}, null, 2);
+	});
 	const answer = answerOf(argv, files, kit);
 	if ("misuse" in answer) {
 		const err = printable(`${answer.misuse}\n\n${helpText(commands)}`);

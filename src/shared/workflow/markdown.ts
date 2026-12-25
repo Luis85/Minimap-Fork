@@ -5,7 +5,6 @@
  * „Markdown als Arbeitsstand“). Beim Schreiben bleiben Zeilenenden, unbekannte
  * Felder und der übrige Text erhalten.
  */
-import * as v from 'valibot'
 import { splitHead } from '../frontmatter'
 import { markdownShape, stripBom, toLf } from '../text-shape'
 import { sessionIdsIn, type Feature, type Ticket } from './model'
@@ -127,6 +126,17 @@ export function splitBlockerId(id: string): { feature?: string | undefined; numb
   return slash < 0 ? { number: id } : { feature: id.slice(0, slash), number: id.slice(slash + 1) }
 }
 
+const BLOCKER_LINK = new RegExp(String.raw`\[(#?(?:${FEATURE_PREFIX}\/#?)?\d+)\]\([^)]*\)`, 'gi')
+
+/**
+ * Ersetzt `pattern`, dessen Treffer alle mit `)` enden. Hinter der letzten `)` kann keiner liegen; dort sucht der
+ * Ausdruck nicht erst, sonst liefe er von jeder offenen Klammer bis ans Ende.
+ */
+function replaceClosed(text: string, pattern: RegExp, replacement: string): string {
+  const end = text.lastIndexOf(')') + 1
+  return text.slice(0, end).replace(pattern, replacement) + text.slice(end)
+}
+
 /**
  * Die Abhängigkeiten aus `**Blocked by:** 02, 03` und ähnlichem: auch Links wie
  * `[02](…)`, Kommentare in Klammern oder hinter `;`, Bereiche wie `05 bis 09`
@@ -134,11 +144,7 @@ export function splitBlockerId(id: string): { feature?: string | undefined; numb
  */
 export function legacyBlockers(line = ''): string[] {
   const ids = new Set<string>()
-  const plain =
-    line
-      .replace(new RegExp(String.raw`\[(#?(?:${FEATURE_PREFIX}\/#?)?\d+)\]\([^)]*\)`, 'gi'), '$1')
-      .replace(/\([^)]*\)/g, '')
-      .split(';')[0] ?? ''
+  const plain = replaceClosed(replaceClosed(line, BLOCKER_LINK, '$1'), /\([^)]*\)/g, '').split(';')[0] ?? ''
   const range = /^\s*#?(\d+)\s*(?:bis|to|-|–)\s*#?(\d+)\s*$/i.exec(plain)
   if (range) {
     const first = Number(range[1])
@@ -213,8 +219,11 @@ export function readTicket(path: Ticket['path'], text: string, hash: string): Ti
   }
 }
 
-/** `true` in YAML (Kernschema); alles andere, auch `"true"`, `yes` oder eine Liste, ist aus. */
-const AUTOPILOT_ON = v.picklist(['true', 'True', 'TRUE'])
+/**
+ * `true` in YAML (Kernschema), auch mit einem YAML-Kommentar dahinter (`#` nach Leerraum); alles andere, auch `"true"`,
+ * `yes` oder eine Liste, ist aus. Am Anfang verankert, damit viele Leerzeichen den Ausdruck nicht quadratisch bremsen.
+ */
+const AUTOPILOT_ON = /^(?:true|True|TRUE)(?:[ \t]+#.*)?$/
 
 /**
  * Titel, Beschreibung, ob es eingestellt ist und sein Epic: aus `spec.md`,
@@ -241,10 +250,9 @@ export function featureInfo(
   ]
   // Sessions am Feature selbst (sessions/54), wie `sessions:` im Ticket.
   const sessions = sessionIdsIn(readList(frontmatterField(frontmatter, 'sessions')))
-  // Die Markierung „Autopilot“ (always-on-agents/20): roh gelesen, damit `"true"` als Text aus bleibt;
-  // ein YAML-Kommentar dahinter (`#` nach Leerraum) zählt nicht.
+  // Die Markierung „Autopilot“ (always-on-agents/20): roh gelesen, damit `"true"` als Text aus bleibt.
   const rawAutopilot = frontmatterField(frontmatter, 'autopilot')
-  const autopilot = typeof rawAutopilot === 'string' && v.is(AUTOPILOT_ON, rawAutopilot.replace(/[ \t]+#.*$/, ''))
+  const autopilot = typeof rawAutopilot === 'string' && AUTOPILOT_ON.test(rawAutopilot)
   return {
     title: title || fallback,
     description,

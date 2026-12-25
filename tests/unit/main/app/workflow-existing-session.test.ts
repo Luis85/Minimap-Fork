@@ -159,4 +159,26 @@ describe('Einmalige native Freigabe zur Session-Wiederverwendung', () => {
       expect(terminals.endPrompt).toHaveBeenCalledOnce()
     }
   )
+  it.each(['claude', 'claude:2f0c7f0e-6c1e-4b59-9d6f-0d9f5b1f2a11'])('tippt in eine Session von %s', async (id) => {
+    const { session, send, write } = setup()
+    session.providerId = id
+    expect(await send()).toEqual({ sessionId })
+    expect(write).toHaveBeenCalledTimes(2)
+  })
+  it.each(['codex', 'gemini'])(
+    'scheitert bei einer Session von %s ohne Muster sofort: keine Nachfrage, kein Wecken, nichts getippt',
+    async (id) => {
+      const { session, send, write, dialog, resume, terminals } = setup()
+      session.providerId = id
+      expect(await send()).toEqual({ reason: 'fail' })
+      session.location = 'nowhere'
+      session.status = 'ended'
+      terminals.terminalOwner = (() => undefined) as never
+      expect(await send()).toEqual({ reason: 'fail' })
+      expect(dialog.message).not.toHaveBeenCalled()
+      expect(resume).not.toHaveBeenCalled()
+      expect(write).not.toHaveBeenCalled()
+      expect(terminals.endPrompt).toHaveBeenCalledTimes(2)
+    }
+  )
 })

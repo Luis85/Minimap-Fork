@@ -21,6 +21,7 @@ import {
   type InboxTraySlot
 } from '../../../agent-inbox'
 import { createAppInbox } from './parts'
+import { inboxAgentChats } from './agent-chats'
 import { inboxHandover } from './handover'
 import { serveInboxOverHttp } from './http'
 import type { McpEndpoint } from '../../../mcp-endpoint'
@@ -262,6 +263,8 @@ function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxWithContra
       ...(inboxCoordinator && { writable: (context: AbsolutePath) => inboxCoordinator.writable(context) }),
       writer: services.inboxWriter
     }),
+    // Der mitgelieferte Agent antwortet in den Chats der Inbox (agents-actors-and-personas/71).
+    ...(inboxCoordinator && { agentChats: inboxAgentChats({ coordinator: inboxCoordinator, files: core.files }) }),
     // Die blockierende Frage eines Autopilot-Laufs meldet den Lauf an (agent-driven-interactions/22, Q94).
     ...(services.autopilotDecisions && {
       decisionWaits: autopilotDecisionWaits({
@@ -359,6 +362,7 @@ export const inboxMain = defineMainPlugin(inboxWithContract, {
     tray: ({ provided }) => provided.contributions.tray(),
     trayArrived: ({ provided }) => provided.contributions.trayArrived(),
     handoverInbox: ({ provided }) => provided.contributions.handoverInbox,
+    agentChats: ({ provided }) => provided.contributions.agentChats,
     decisionWaits: ({ provided }, wait) => provided.contributions.decisionWaits?.(wait),
     askAutopilotQuestion: async ({ provided }, root, ask) =>
       (await provided.contributions.askAutopilotQuestion?.(root, ask)) ?? 'unavailable'

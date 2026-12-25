@@ -1,6 +1,6 @@
 # Befunde: Projekt ohne Minimap abfragen (geteilte-domaene/15, 10)
 
-Gegengeprüft am 25. Dezember 2026. Geprüfter Stand: `cc94c9a15`. **Behebung:** in Arbeit in der Umbau-Sitzung, Branch `pr-369/geteilte-domaene-10-befunde`
+Gegengeprüft am 25. Dezember 2026. Geprüfter Stand: `cc94c9a15`. **Behebung:** behoben und gemergt in `c831562c4`; Nachprüfung in der Review-Sitzung. Pull Requests in `stand` und `blocker` baut geteilte-domaene/17.
 
 ## 1. P1 · geteilte-domaene/10
 

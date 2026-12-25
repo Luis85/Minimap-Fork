@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { SHIPPED_AGENT_ADDRESS } from '../../../../shared/agent-profiles/shipped-agent'
 import { useInboxDelivery } from '../../stores/inbox-delivery'
 import { useInboxStore } from '../../stores/inbox'
 import { useMessages } from '../../composables/use-i18n'
@@ -30,7 +31,8 @@ const label = computed(() => {
     (a) => a && a.provider !== 'mailbox' && a.activation === 'addressed' && a.capabilityProfile === 'read-only'
   ).length
   const manual = profiles.length - automatic - mailbox
-  if (automatic && waiting.value) return words.waiting
+  // Der mitgelieferte Agent antwortet auch ohne angemeldeten Anbieter.
+  if (automatic && waiting.value && !props.to.every((id) => id === SHIPPED_AGENT_ADDRESS)) return words.waiting
   if (mailbox === profiles.length) return t.value.inbox.view.mailbox
   return automatic < profiles.length ? words.starts(automatic, manual, mailbox) : words.activation(automatic)
 })

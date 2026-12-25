@@ -1,0 +1,123 @@
+/**
+ * Die Laufzeit der Agenten mit Ersatz für alles Äußere: Chats im Speicher (sie legen eine Antwort je Schlüssel einmal
+ * an, wie die Inbox), Dateien im Speicher und ein Anbieter, dessen Turns der Test beendet. `restart` baut eine neue
+ * Laufzeit über denselben Dateien und Chats, wie nach einem Absturz.
+ */
+import { vi } from 'vitest'
+import { createAgentRuntime, type AgentOperations, type AgentRuntime } from '@src/main/agents'
+import type { AgentChatMessage, AgentChatReply } from '@src/main/ports/agent-chats'
+import type { AgentTurns } from '@src/main/ports/agent-provider'
+import type { TurnEvent, TurnInput } from '@src/shared/agent-provider'
+import type { AgentDefinition } from '@src/shared/agents/model'
+import { shippedAgent } from '@src/shared/agents/shipped'
+import { absolutePath } from '@src/shared/brands'
+import { catalogueTexts } from '@src/shared/prompts/text-of'
+import { memoryFiles } from '@tests/fakes/memory-files'
+
+export const ROOT = absolutePath('/projects/demo')
+export const TOKEN = 'mma_token'
+
+interface Turn {
+  input: TurnInput
+  signal: AbortSignal
+  /** Beendet den Turn mit diesen Ereignissen. */
+  finish(...events: TurnEvent[]): void
+}
+
+export const answer = (body: string): TurnEvent => ({ kind: 'result', decision: { kind: 'reply', body } })
+
+function heldTurns(turns: Turn[]): AgentTurns {
+  return {
+    async *startTurn(input, signal) {
+      const events = await new Promise<TurnEvent[]>((resolve) => {
+        turns.push({ input, signal, finish: (...given) => resolve(given) })
+        signal.addEventListener('abort', () => resolve([{ kind: 'failure', reason: 'canceled' }]), { once: true })
+      })
+      yield { kind: 'session-bound', sessionId: input.session.id }
+      yield* events
+    }
+  }
+}
+
+export function agentBench({
+  agents = [shippedAgent],
+  files = memoryFiles({ 'README.md': '# Demo' })
+}: { agents?: readonly AgentDefinition[]; files?: ReturnType<typeof memoryFiles> } = {}) {
+  const open: AgentChatMessage[] = []
+  const replies: (AgentChatReply & { agentId: string })[] = []
+  const turns: Turn[] = []
+  const ended: string[] = []
+  const state = {
+    brain: true,
+    view: 'Board' as string | undefined,
+    refuse: undefined as 'chat-archived' | undefined,
+    chats: true,
+    journalName: 'j1',
+    activation: undefined as string | undefined,
+    agents,
+    busy: false
+  }
+  const chats = {
+    rootOf: vi.fn(async () => ROOT),
+    open: vi.fn(async (): Promise<AgentChatMessage[]> => [...open]),
+    reply: vi.fn(async (_root: string, agentId: string, reply: AgentChatReply) => {
+      if (state.refuse) return { reason: state.refuse }
+      if (!replies.some(({ key }) => key === reply.key)) replies.push({ ...reply, agentId })
+      return { ok: true as const }
+    })
+  }
+  const read = vi.fn<AgentOperations['read']>(async () =>
+    state.view === undefined ? { reason: 'no-window' } : { text: state.view }
+  )
+  const changed = vi.fn()
+  let ids = 0
+  let runtime!: AgentRuntime
+  function restart(): AgentRuntime {
+    runtime = createAgentRuntime({
+      chats: () => (state.chats ? chats : undefined),
+      files,
+      journalName: async () => state.journalName,
+      operations: { read },
+      thoughts: {
+        connected: async () => state.brain,
+        turns: heldTurns(turns),
+        reserve: () => (state.busy ? undefined : { dispose: () => undefined }),
+        access: ({ sessionId, agentId }) => ({
+          server: { command: 'minimap', args: ['--minimap-mcp-server=minimap'] },
+          variables: { MINIMAP_AGENT_TOKEN: `${TOKEN}_${agentId}` },
+          end: () => void ended.push(sessionId)
+        }),
+        promptText: catalogueTexts('de')
+      },
+      definitions: () => state.agents,
+      activation: () => state.activation,
+      changed,
+      now: () => 1_000,
+      uuid: () => `00000000-0000-4000-8000-${String(++ids).padStart(12, '0')}`,
+      log: { error: vi.fn() }
+    })
+    return runtime
+  }
+  restart()
+  return {
+    ...{ state, files, changed, chats, read, replies, turns, ended, restart },
+    get runtime() {
+      return runtime
+    },
+    /** Der Mensch schreibt; die Inbox meldet es. */
+    write(id: string, text = `Frage ${id}`, chat = 'c1') {
+      open.push({ chat, id, text })
+      runtime.messageReceived(ROOT)
+    },
+    forget: (id: string) =>
+      void open.splice(
+        open.findIndex((message) => message.id === id),
+        1
+      ),
+    journal: () =>
+      [...files.contents()].flatMap(([path, data]) =>
+        path.endsWith('.jsonl') ? [{ path, lines: new TextDecoder().decode(data).trimEnd().split('\n') }] : []
+      ),
+    overview: async () => (await runtime.overview(ROOT))[0]
+  }
+}

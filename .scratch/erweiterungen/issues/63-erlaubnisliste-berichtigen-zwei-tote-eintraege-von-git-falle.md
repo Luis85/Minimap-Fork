@@ -26,3 +26,22 @@ Einträge, die dieses Ticket entfernt (2 von 122 in `tests/lint/core-glieder-erl
   - Prüfung: review · Zählung je Erweiterung und je Ziel im Ticket; Abgleich mit `tests/lint/core-glieder-erlaubt.ts` auf `main` · manual
 
 ## Comments
+
+25.12.2026 · **Neu gezählt gegen `main`** (`bd8fa8bdc`; #351 und #333 liegen nicht darin). Die Liste hat dort 123 Einträge, nicht 122.
+
+| Erweiterung | `main` | Host-Dienst | Operation | eigene Operation | eigener Port | Fähigkeit | entfällt | ohne Ziel | nach 63 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| harness-details | 3 | 2 | 1 | | | | | | 3 |
+| git | 16 | 5 | 9 | | | | 2 | | 14 |
+| system-monitor | 6 | 3 | 1 | | 2 | | | | 6 |
+| canvas | 5 | 5 | | | | | | | 5 |
+| worktrees | 6 | 2 | 4 | | | | | | 6 |
+| extension-development | 11 | 6 | 3 | 2 | | | | | 11 |
+| design-studio | 17 | 10 | 3 | 2 | 1 | 1 | | | 17 |
+| studio-assistants | 4 | 3 | 1 | | | | | | 4 |
+| inbox | 31 | 10 | 15 | 3 | 2 | | | 1 | 31 |
+| interactions | 13 | 9 | 4 | | | | | | 22 |
+| pull-requests | 11 | 2 | 7 | | 2 | | | | 11 |
+| **Summe** | **123** | **57** | **48** | **7** | **7** | **1** | **2** | **1** | **130** |
+
+**Ein Eintrag ohne Ziel:** `inbox` `ports.inboxBundling` (kürzere Ruhefenster für den Testbuild, agent-inbox/55, mit #352 in `main`). Er hält erweiterungen/71 an, das `inbox` umstellt (E209). Alle anderen Einträge stehen in der Tabelle der Einordnung genau einmal; keine Zeile dort ist zu viel. Die neun Ports der Interaktionen kommen mit diesem Ticket dazu (Ziel: eigener Port, erweiterungen/72).
