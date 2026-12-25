@@ -12,7 +12,7 @@ import type {
 } from '../../../shared/agent-api/operations/work-with-the-board'
 import { columnOf, moveRefusal, openBlockers } from '../../../shared/workflow/board'
 import { splitBlockerId, ticketLocation } from '../../../shared/workflow/markdown'
-import type { CreateResult, Ticket, TicketWriteResult, WorkflowSnapshot } from '../../../shared/workflow/model'
+import type { CreateResult, Feature, Ticket, TicketWriteResult, WorkflowSnapshot } from '../../../shared/workflow/model'
 import { relativePath } from '../../../shared/workflow/paths'
 import type { BoardTickets } from '../../ports/board-tickets'
 import { callerScope, type OperationHandler } from '../gate'
@@ -81,6 +81,17 @@ function moveRefusalOf(result: Exclude<TicketWriteResult, { kind: 'saved' }>) {
   }
 }
 
+/** Was nicht auf dem Board steht: Unlesbares und Weggelassenes, mit `only` nur das dieser Features. */
+function missingIn({ unreadable, truncated }: WorkflowSnapshot, only: readonly Feature[] | undefined) {
+  return {
+    unreadable: only ? unreadable.filter((file) => only.some(({ path }) => file.startsWith(`${path}/`))) : unreadable,
+    truncated: {
+      features: truncated?.features ?? false,
+      ticketsOf: (truncated?.ticketsOf ?? []).filter((id) => !only || only.some((one) => one.id === id))
+    }
+  }
+}
+
 export function boardHandlers({ board }: BoardHandlerParts) {
   const show: OperationHandler<typeof boardShow> = {
     scope: callerScope,
@@ -91,7 +102,6 @@ export function boardHandlers({ board }: BoardHandlerParts) {
       const found = snapshot.features.filter(({ id }) => wanted(id))
       if (feature !== undefined && found.length === 0) return { reason: 'not-found' }
       const blockersOf = blockersIn(snapshot)
-      const folders = found.map(({ path }) => `${path}/`)
       const value = {
         columns: config.columns.map(({ id, title }) => ({ id, title })),
         features: found.map(({ id, title, sunset, autopilot, fastlane }) => {
@@ -111,14 +121,7 @@ export function boardHandlers({ board }: BoardHandlerParts) {
             openBlockers: blockersOf(ticket),
             revision: ticket.hash
           })),
-        unreadable:
-          feature === undefined
-            ? snapshot.unreadable
-            : snapshot.unreadable.filter((path) => folders.some((folder) => path.startsWith(folder))),
-        truncated: {
-          features: snapshot.truncated?.features ?? false,
-          ticketsOf: (snapshot.truncated?.ticketsOf ?? []).filter(wanted)
-        },
+        ...missingIn(snapshot, feature === undefined ? undefined : found),
         worktreesKnown
       }
       // Die Gesichter wiesen sie genauso ab; hier kommt dazu, womit der Aufrufer weiterkommt.
@@ -145,21 +148,23 @@ export function boardHandlers({ board }: BoardHandlerParts) {
     }
   }
   /**
-   * Der Stand, wenn die Datei auf dem Board steht, genau so geschrieben. Was `board.show` nicht nennt (ein Ordner, der kein Feature ist,
-   * ein Ticket über der Grenze, eine andere Schreibweise auf einem Dateisystem ohne Groß und klein), gibt es hier nicht.
+   * Der Pfad der Datei, wenn sie auf dem Board steht, genau so geschrieben. Was `board.show` nicht nennt (ein Ordner, der
+   * kein Feature ist, ein Ticket über der Grenze, eine andere Schreibweise auf einem Dateisystem ohne Groß und klein),
+   * gibt es hier nicht.
    */
-  async function boardWith(environment: AbsolutePath, path: string) {
-    const reading = await board.read(environment)
-    const { tickets, unreadable } = reading.snapshot
-    return tickets.some((one) => one.path === path) || unreadable.includes(path) ? reading : undefined
+  async function onBoard(environment: AbsolutePath, named: string) {
+    const path = relativePath(named)
+    if (path === undefined) return undefined
+    const { snapshot, worktreesKnown } = await board.read(environment)
+    const shown = snapshot.tickets.some((one) => one.path === path) || snapshot.unreadable.includes(path)
+    return shown ? { path, worktreesKnown } : undefined
   }
   const move: OperationHandler<typeof boardMoveTicket> = {
     scope: callerScope,
     async run({ caller: { environment }, input: { ticket: named, revision, column, status } }) {
-      const path = relativePath(named)
-      const before = path === undefined ? undefined : await boardWith(environment, path)
-      if (path === undefined || !before) return { reason: 'not-found' }
-      const { worktreesKnown } = before
+      const found = await onBoard(environment, named)
+      if (!found) return { reason: 'not-found' }
+      const { path, worktreesKnown } = found
       const change =
         status === undefined ? { kind: 'stage' as const, stage: column ?? '' } : { kind: 'status' as const, status }
       let declined = false
