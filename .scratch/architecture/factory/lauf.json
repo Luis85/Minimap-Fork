@@ -903,11 +903,19 @@
       "recommendation": "Ja, so ist es schon gebaut.",
       "why": "Sonst bliebe Minimap auf einem Rechner, auf dem Claude nie antwortet, immer an. Der Preis: Startet dort gerade eine Session, die Minimap noch nicht kennt, endet Minimap trotzdem; die Session läuft in Claude Code weiter.",
       "blocks": "nichts"
+    },
+    {
+      "id": "immer-an-dreieck",
+      "short": "Dreieck an „Immer an“",
+      "text": "Der zugeklappten Gruppe „Immer an“ in der Liste der Erweiterungen sieht man nicht an, dass sie sich öffnen lässt. Dort steht nur „Immer an 16“, so auch in deinem abgenommenen Clickdummy. Soll die Überschrift ein kleines Dreieck bekommen, das offen oder zu zeigt?",
+      "recommendation": "Ja.",
+      "why": "Review und Bau sind unabhängig voneinander darauf gestoßen. Ohne Zeichen findet kaum jemand die 16 Zeilen.",
+      "blocks": "nichts"
     }
   ],
   "summary": {
-    "updated": "2026-12-25T18:40:43Z",
-    "headline": "Der erste Stand des Umbaus ist geprüft, es fehlen nur noch Dokumente und ein letzter CI-Lauf.",
+    "updated": "2026-12-25T19:47:06Z",
+    "headline": "Der erste Stand des Umbaus bekommt einen letzten CI-Lauf, danach folgen die drei Freigaben.",
     "where": [
       "Azure DevOps aus dem Hauptprojekt ist im Umbau enthalten.",
       "Am zweiten Meilenstein bauen beide Pull Requests weiter.",
