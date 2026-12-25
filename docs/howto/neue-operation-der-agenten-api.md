@@ -75,6 +75,8 @@ Der Server `minimap` nennt nach den Operationen mit `mcpTool` immer `search-cata
 
 In den Aktivitäten von Claude, im Verlauf und in Einstellungen › MCP-Server steht statt `call-operation` die gerufene Operation (`shownTool`).
 
+**Regeln in fremden Clients:** Sperrt oder erlaubt jemand dort ein einzelnes Werkzeug, etwa `ecs_edit`, gilt das nicht für dieselbe Operation über `call-operation`. Wer `call-operation` dauerhaft erlaubt, wird im Client für keine Operation mehr gefragt. Was ein Client darf, begrenzt man darum in Minimap mit seiner Stufe; sie gilt auf beiden Wegen.
+
 ## Ohne Fenster
 
 Der Kern läuft auch ohne Fenster (`minimap serve`), und dieselben Operationen sind dann im Katalog. Was sie einem Aufrufer mit der Stufe antworten (agenten-zugriff/34):

@@ -32,3 +32,6 @@ Pull Request #351 ist seit dem 25. Dezember 2026 in `main` (E109, E143).
 ## Comments
 
 - 2026-12-25 (ABGLEICH-8): Die Zahl im vierten Kriterium („16 Operationen“) ist überholt: Seit dem Schreiben kamen `open.*`, `go.back`, `view.highlight`, `autopilots.*` und `ecs.*` dazu, `core.status` folgt mit 34. Es gilt, was der Test am ausgelieferten Katalog (`src/shared/agent-api/catalog.ts`) zählt, und die Grenze von 40 mit dem Merkmal bleibt.
+- 2026-12-25 (Art-Director, MCP41-SUCHE): `search-catalog` weicht von `catalog.list` ab: Es antwortet auch einem Aufrufer ohne Stufe oder mit widerrufenem Token, ohne beim Nutzer anzufragen; `catalog.list` sagt ihm `no-access`. Kriterium 3 trägt das. Sichtbar werden nur feste Texte der App; ein Test hält fest, dass weder Zustand noch Nutzerdaten in der Antwort stehen (`tests/unit/main/agent-api/search-catalog.test.ts`).
+- 2026-12-25 (Art-Director, MCP41-CODEX): Eine Codex-Session im Terminal bekommt für `call-operation` keine Freigabe von Minimap; es bleibt bei der Rückfrage von Codex. Der Nutzer kann das ändern. Grenze, vermutet und nicht gemessen: Ist Codex so eingestellt, dass es nie fragt, lehnt es den Aufruf ab.
+- 2026-12-25 (Art-Director, MCP41-GRENZE): Die Grenze von 40 zählt nur Operationen mit dem Merkmal, nicht die zwei festen Werkzeuge.
