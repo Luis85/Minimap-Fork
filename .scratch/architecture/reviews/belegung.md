@@ -31,7 +31,7 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | REL-26, REL-46 | Belege aus der CI: Lauf mit `::1`, Lauf `kern` samt Dauer | Umbau | Prüfstand #2 | erledigt: Lauf 51788858817 auf `f093c737e`; `loopback.platform.test.ts` 7 von 7, keiner übersprungen (die drei Fälle mit `::1` überspringen sich ohne IPv6 sichtbar); `kern` bereit nach 638 ms, Lauf 5666 ms |
 | REL-14 | `specs/baubericht.md` | Merge-Koordinator | `pr-369/stand` | **weg**, nachgesehen auf `16ecd6b19` |
 | TUEREN-1 (Rest von REL-29), dazu TUEREN-2 (P2) | `RemoteControl.vue`, `src/main/remote-control/shares.ts`, `identity.ts` | Rahmen | `pr-369/paket-rel-tueren` | nachgeprüft auf `10bc73259`, gemergt `0f41309c5` |
-| AZ31-1, 2 (P1), 3 bis 10 (P2) | ADR 0059, `docs/architecture.md`, Glossar, siehe `adr-kern-ohne-fenster.md` | Bau Umbau | `pr-369/agenten-zugriff-31` | 1 bis 9 erledigt: `a8a555d4e` gemergt, AZ31-6 mit `960edace9` nachgeprüft, darf gemergt werden; AZ31-10 wartet auf #351 |
+| AZ31-1, 2 (P1), 3 bis 10 (P2) | ADR 0059, `docs/architecture.md`, Glossar, siehe `adr-kern-ohne-fenster.md` | Bau Umbau | `pr-369/agenten-zugriff-31` | 1 bis 9 erledigt: `a8a555d4e` gemergt, AZ31-6 mit `960edace9` nachgeprüft, darf gemergt werden; AZ31-10 nachgeprüft auf `654e9eefd`, darf gemergt werden |
 | STATIK-N1 (P0) | `.claude/skills/claim-pr/pr-record.mjs`, siehe `statik-und-factory.md` | Bau Umbau | `pr-369/geteilte-domaene-12` | **weg**, gemergt `86ed90958` |
 | STATIK-N2, N3 (P2) | `tests/unit/scripts/skill-skripte.test.ts` | Bau Umbau | `pr-369/geteilte-domaene-12` | nachgeprüft auf `6ec3d18d8`, gemergt `1d84e3ee5` |
 | FACTORY-15 (P1), 4 bis 8, 12, 14 und 16 bis 20 (P2) | `.claude/skills/factory/`, siehe `statik-und-factory.md` | Art-Director | `pr-369/leitstand` (Generator ersetzt die alten Dateien; `pr-369/factory-skill` geht nicht einzeln in stand) | offen, hält den Umbau: der Skill kommt mit #369 (Nutzer, 13:15 UTC). FACTORY-1 bis 3, 9 bis 11 und 13 weg auf `0f502fcca` |
@@ -56,8 +56,11 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | AGENT-16 bis 19 (P2) | siehe `agent-im-composer.md` | Improvement | `pr-369/befunde-agent-oberflaeche` | weg auf `d1272614b`, Merge erst mit AGENT-24 und 25 |
 | AGENT-31 (mit AGENT-N2), AGENT-32 (P2) | siehe `agent-im-composer.md` | Improvement | nicht gemeldet | offen |
 | ABGLEICH-1 (P2, E259) | siehe `abgleich-main-333.md` | Bau Umbau | `pr-369/workflows-78` | nachgeprüft auf `79a04c6f1`, gemergt `0566cb374` |
-| ABGLEICH-2 bis 5 (P2) | siehe `abgleich-main-333.md` | Bau Umbau | nicht gemeldet | offen, nach #351 |
-| ABGLEICH-6 bis 9 (P2) | siehe `abgleich-main-351.md` | Bau Umbau | nicht gemeldet | offen; 9 gehört zu AZ31-10 |
+| ABGLEICH-2 bis 5 (P2) | siehe `doku-buendel-und-einordnung-79.md` | Bau Umbau | `pr-369/agenten-zugriff-31` | nachgeprüft auf `654e9eefd`, darf gemergt werden |
+| ABGLEICH-7 bis 9 (P2) | siehe `doku-buendel-und-einordnung-79.md` | Bau Umbau | `pr-369/agenten-zugriff-31` | nachgeprüft auf `654e9eefd`, darf gemergt werden |
+| ABGLEICH-6 (P2) | siehe `abgleich-main-351.md` | Bau Umbau | `pr-369/agenten-zugriff-38` | in Prüfung auf `e12eb6acc` |
+| DOKU-1 bis 3 (P2) | siehe `doku-buendel-und-einordnung-79.md` | Bau Umbau; Frage zu DOKU-1 beim Art-Director | nicht gemeldet | offen |
+| EINORDNUNG79-1 bis 3 | siehe `doku-buendel-und-einordnung-79.md` | Art-Director | nicht gemeldet | offen, vor erweiterungen/57 |
 | vier P2 zum Abgleich mit #351 (Probe „Entfernen“, Aufzeichnung, `ecs.*`, Halt ohne Lauf), ABGLEICH-10 | siehe `abgleich-main-351.md` | Rahmen (Schreiber) | `pr-369/befunde-main-351`, `-nachtrag` | nachgeprüft auf `eb7704278` und `4cefb6702`, darf gemergt werden |
 | CALM-1 (P1, steckt in `main`) | `src/renderer/src/composables/use-window-key.ts`, siehe `rahmen-main-351.md` | Rahmen (Art-Director, 14:27 UTC) | `pr-369/paket-calm-1` | offen, hält M1 nicht auf |
 | SERVE-1, SERVE-2 (P1) | `src/main/adapters/core-channel.ts`, `core-launcher.ts`, `src/main/app/serve-core.ts`, siehe `minimap-serve.md` | Bau Umbau | `pr-369/agenten-zugriff-32` | **offen, hält den Merge von 32 und 34** |
@@ -89,7 +92,8 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | REL-80 bis 83 | siehe `release-rahmen-module.md`, „Nachprüfung“ | Rahmen | Folgetickets | offen, älter als das Paket, von mir nicht gegengeprüft |
 | REL-78, 85, 86 | Ticket 17; terminal/82; app-rahmen/144 | Rahmen | `pr-357/befunde-rel-78` `dc384e555` | gelesen, darf mit `8ca2230b5` gemergt werden. REL-78 ist eine Frage an den Nutzer (A21, zwei erwartete Texte in `check-push.test.ts`), hält M1 nicht auf: keine `expect(`-Zeile ist geändert |
 | REL-63, 77 (P1) | Abgleich mit #351 | Rahmen | nach dem abgeglichenen Umbau | wartet |
-| REL-13, 15, 25, 34, 35, 37, 47 | `docs/architecture.md`, `docs/howto/`, ADR 0054, `specs/baubericht.md`, Ticket sessions/94 | Umbau | nach dem Abgleich mit `main` | offen |
+| REL-13, 15, 25, 34, 47 | siehe `doku-buendel-und-einordnung-79.md` | Bau Umbau | `pr-369/agenten-zugriff-31` | nachgeprüft auf `654e9eefd`, darf gemergt werden |
+| REL-35, 37 | `specs/baubericht.md`, ADR 0033 | Umbau | nicht gemeldet | offen |
 | REL-1 (E252) | `src/main/agents/journal.ts` | Improvement | `pr-369/befunde-agent-fenster` | nachgeprüft auf `a8a26082f`, gemergt `2d25f322d` |
 | REL-6 (E253), REL-8 | `src/shared/i18n/*/page-context.ts`, `src/shared/i18n/*/agent-messages.ts` | Improvement | `pr-369/befunde-agent-texte` | nachgeprüft auf `6457903c8`, gemergt `728804936` |
 | REL-17 (E254) | `scripts/project-kit/run.ts` | Improvement | `pr-369/befunde-kit-akte` | nachgeprüft auf `f3f547150`, Merge mit KIT-13 |
