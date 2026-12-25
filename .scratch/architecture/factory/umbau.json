@@ -426,7 +426,8 @@
       "id": "AZ33-HAELT",
       "text": "Sollen auch ein Programm in einer Shell und die Arbeit einer Erweiterung den Kern offen halten?",
       "recommendation": "Ja. Danach fragt die App beim Beenden schon heute; ein zweites Strg+C beendet trotzdem.",
-      "since": "2026-12-25"
+      "since": "2026-12-25",
+      "answer": "So lassen: Beides ist laufende Arbeit im Sinn von E263."
     }
   ],
   "handover": [
