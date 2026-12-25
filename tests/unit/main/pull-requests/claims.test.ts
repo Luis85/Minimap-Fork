@@ -1,6 +1,6 @@
 /** Der Anspruch dieses Rechners (workflows/85, ADR 0052): nehmen, erkennen, freigeben, aufräumen. */
 import { describe, expect, it } from 'vitest'
-import { CLAIM_KEPT, createPullRequestClaims } from '@src/main/pull-requests/claims'
+import { CLAIM_KEPT, createPullRequestClaims, UNREAD_WAIT } from '@src/main/pull-requests/claims'
 import { absolutePath } from '@src/shared/brands'
 import type { MachineLabel } from '@src/shared/costs/team-snapshot'
 import type { PullClaim } from '@src/shared/pull-request-claim'
@@ -163,25 +163,35 @@ describe('Die Grenze des Rechners', () => {
   const other = absolutePath('/projects/zweites')
   const rank = stackRank([], 0)
 
+  /** Zwei Umgebungen an zwei Repositorys, ein Platz; an der zweiten scheitert das Lesen, solange `reason` steht. */
   function zwei(reason?: 'offline' | 'no-repository') {
-    const github = fakeGitHubClaims()
-    const remote = github.remote()
-    const world = { second: reason }
+    const [first, second] = [fakeGitHubClaims(), fakeGitHubClaims()]
+    const remotes = { [root]: first.remote(), [other]: { ...second.remote(), repository: 'org/andere' } }
+    const world = {
+      second: reason,
+      now,
+      since: now,
+      pulls: [pull(1), pull(2)] as ReturnType<typeof pull>[] | undefined
+    }
     const claims = createPullRequestClaims({
-      remote: async (path) => (path === other && world.second ? { reason: world.second } : { value: remote }),
+      remote: async (path) => (path === other && world.second ? { reason: world.second } : { value: remotes[path]! }),
       machine: () => ({ machineId: 'id-1', label: 'Büro' }),
-      readings: () => [root, other].map((path) => [path, [pull(1)]] as const),
-      limit: () => 5,
-      now: () => now
+      readings: () => [
+        [root, [pull(1), pull(2)], now],
+        [other, world.pulls, world.since]
+      ],
+      limit: () => 1,
+      now: () => world.now
     })
-    return { ...claims, world }
+    return { ...claims, world, second }
   }
 
-  it('nimmt nichts Neues, solange eine Umgebung ihre Ansprüche noch nie lesen konnte', async () => {
+  it('nimmt nichts Neues, solange eine Umgebung ihre Ansprüche noch nicht lesen konnte', async () => {
     const { port, refresh, world } = zwei('offline')
     await refresh(root)
     expect(port.place(root, 1, rank)).toBe('unread')
     await refresh(other)
+    world.now = now + UNREAD_WAIT - 1
     expect(port.place(root, 1, rank)).toBe('unread')
     world.second = undefined
     await refresh(other)
@@ -192,27 +202,47 @@ describe('Die Grenze des Rechners', () => {
     expect(port.place(root, 1, rank)).toBe('free')
   })
 
-  it('zählt einen eigenen nach `done` wieder, sobald `fastlane` neu gesetzt ist', async () => {
-    const github = fakeGitHubClaims()
-    const remote = github.remote()
-    const world = { fastlane: 1 }
-    const { port, stands } = createPullRequestClaims({
-      remote: async () => ({ value: remote }),
-      machine: () => ({ machineId: 'id-1', label: 'Büro' }),
-      readings: () => {
-        const labeledAt = new Map([
-          ['done', 2],
-          ['fastlane', world.fastlane]
-        ])
-        return [[root, [pull(1, { labels: labels('done', 'fastlane'), labeledAt })]] as const]
-      },
-      limit: () => 5,
-      now: () => now
-    })
-    await port.take(root, 1, rank)
-    expect(stands()).toMatchObject([{ claims: [], fastlane: [] }])
-    world.fastlane = 3
-    expect(stands()).toMatchObject([{ claims: [{ number: 1 }], fastlane: [repository + '#1'] }])
+  it.each([
+    ['ihre Pull Requests', undefined],
+    ['nur ihre Ansprüche', [pull(1), pull(2)]]
+  ])(
+    'wartet auf eine Umgebung, die %s nie las, nur eine Weile; in ihr selbst startet weiter nichts',
+    async (_, pulls) => {
+      const { port, refresh, world, second } = zwei('offline')
+      world.pulls = pulls
+      await refresh(root)
+      world.now = now + UNREAD_WAIT
+      expect(port.place(other, 1, rank)).toBe('unread')
+      expect(await port.take(other, 1, rank)).toBe(false)
+      expect(second.writes()).toEqual([])
+      expect(await port.take(root, 1, rank)).toBe(true)
+    }
+  )
+
+  it('zählt nach der Frist, was ein spätes Lesen findet, und behält es über einen Fehler', async () => {
+    const { port, refresh, world, second } = zwei('offline')
+    second.claim(1, { machineId: 'id-1', machine: 'Büro' })
+    await refresh(root)
+    await refresh(other)
+    world.now = now + UNREAD_WAIT
+    expect(port.place(root, 1, rank)).toBe('free')
+    for (const reason of [undefined, 'offline'] as const) {
+      world.second = reason
+      await refresh(other)
+      expect(port.place(root, 1, rank)).toBe('full')
+    }
+  })
+
+  it('wartet von vorn, wenn in der Umgebung neu etwas zuhört', async () => {
+    const { port, refresh, world } = zwei('offline')
+    world.pulls = undefined
+    await refresh(root)
+    world.now = now + UNREAD_WAIT
+    expect(port.place(root, 1, rank)).toBe('free')
+    world.since = world.now
+    expect(port.place(root, 2, rank)).toBe('unread')
+    world.now += UNREAD_WAIT
+    expect(port.place(root, 1, rank)).toBe('free')
   })
 
   it('wartet nicht auf eine Umgebung ohne Repository: Sie hat keine Ansprüche', async () => {

@@ -51,7 +51,8 @@ export interface ClaimsReading {
 
 /**
  * Ob dieser Rechner einen Pull Request noch nehmen darf (workflows/86): `full`, er beansprucht schon so viele wie erlaubt, oder
- * ein wichtigerer wartet auf den Platz; `unread`, eine offene Umgebung hat ihre Ansprüche noch nicht gelesen.
+ * ein wichtigerer wartet auf den Platz; `unread`, diese Umgebung hat ihre Ansprüche noch nie gelesen, oder eine andere, und die
+ * Frist dafür läuft noch.
  */
 type ClaimPlace = 'free' | 'full' | 'unread'
 

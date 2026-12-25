@@ -39,6 +39,8 @@ interface Watched {
   root: AbsolutePath
   users: number
   on: boolean
+  /** Seit wann ohne Unterbrechung etwas zuhört. */
+  heard: number
   /** Wechselt, wenn nichts mehr zuhört: Ein Lesen von davor zählt nicht mehr. */
   generation: number
   /** Der gespeicherte Stand gilt nicht, auch wenn er sich nicht löschen ließ. */
@@ -66,6 +68,7 @@ const unread = (root: AbsolutePath): Watched => ({
   root,
   users: 0,
   on: false,
+  heard: 0,
   generation: 0,
   fresh: false,
   failures: 0,
@@ -107,6 +110,7 @@ export function createPullRequestWatch(parts: PullRequestWatchParts) {
       entry.reason = undefined
       entry.failures = 0
     }
+    if (needed && !entry.on) entry.heard = now()
     entry.on = needed
     return needed
   }
@@ -253,11 +257,14 @@ export function createPullRequestWatch(parts: PullRequestWatchParts) {
     retime() {
       for (const entry of watched.values()) if (entry.cancel) schedule(entry)
     },
-    /** Jede Umgebung mit einem Takt und ihren zuletzt gelesenen Pull Requests; ohne sie, solange noch keines gelang. */
+    /**
+     * Jede Umgebung mit einem Takt, ihre zuletzt gelesenen Pull Requests, ohne sie, solange noch keines gelang, und seit
+     * wann dort etwas zuhört.
+     */
     readings: () =>
-      [...watched.values()].flatMap(({ root, on, latest: last, pulls }) => {
+      [...watched.values()].flatMap(({ root, on, heard, latest: last, pulls }) => {
         const none = last && 'reason' in last && last.reason === 'no-repository' ? [] : undefined
-        return on ? [[root, pulls ?? none] as const] : []
+        return on ? [[root, pulls ?? none, heard] as const] : []
       }),
     /** Liest jetzt, auch in der Pause nach einem Fehler; hört nichts zu, liest es nicht. */
     async readNow(root: AbsolutePath): Promise<PrWatchState> {

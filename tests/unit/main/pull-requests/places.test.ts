@@ -27,7 +27,7 @@ async function rechner({ limit = 1, shared = false } = {}) {
   const { port, refresh } = createPullRequestClaims({
     remote: async (root) => ({ value: remotes[root]! }),
     machine: () => ({ machineId: 'id-1', label: 'Büro' }),
-    readings: () => [...world.pulls],
+    readings: () => [...world.pulls].map(([root, pulls]) => [root, pulls, 0] as const),
     limit: () => world.limit,
     now: () => world.now
   })

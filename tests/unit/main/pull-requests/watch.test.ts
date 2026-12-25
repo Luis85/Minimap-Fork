@@ -209,13 +209,38 @@ describe('Regelmäßiges Lesen der Pull Requests', () => {
   it('nennt jede Umgebung mit Takt und behält die Pull Requests über ein gescheitertes Lesen', async () => {
     const { watch, world, tick, settled } = setUp()
     const opened = watch.open(root)
-    expect(watch.readings()).toEqual([[root, undefined]])
+    expect(watch.readings()).toEqual([[root, undefined, 100]])
     await settled()
     world.reply = { reason: 'offline' }
     await tick()
-    expect(watch.readings()).toEqual([[root, [pull(1)]]])
+    expect(watch.readings()).toEqual([[root, [pull(1)], 100]])
     opened.dispose()
     expect(watch.readings()).toEqual([])
+  })
+
+  it('nennt, seit wann ohne Unterbrechung etwas zuhört, und nach einer Pause von vorn', async () => {
+    const { watch, world, tick, settled } = setUp()
+    const since = () => watch.readings().map(([, , at]) => at)
+    world.reply = { reason: 'offline' }
+    const opened = watch.open(root)
+    await settled()
+    world.time = 200
+    await tick()
+    watch.wake(root)
+    await settled()
+    expect(since()).toEqual([100])
+    world.needed = false
+    watch.wake(root)
+    expect(since()).toEqual([])
+    world.needed = true
+    watch.wake(root)
+    await settled()
+    expect(since()).toEqual([200])
+    opened.dispose()
+    world.time = 300
+    watch.open(root)
+    expect(since()).toEqual([300])
+    await settled()
   })
 
   it.each([
@@ -226,7 +251,7 @@ describe('Regelmäßiges Lesen der Pull Requests', () => {
     world.reply = { reason }
     watch.open(root)
     await settled()
-    expect(watch.readings()).toEqual([[root, expected]])
+    expect(watch.readings()).toEqual([[root, expected, 100]])
   })
 
   it('sagt jeden neuen Stand einmal: an, gelesen, gescheitert, aus (workflows/76)', async () => {

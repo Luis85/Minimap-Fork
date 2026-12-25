@@ -28,15 +28,21 @@ import { createPlaces } from './places'
 const DAY = 24 * 60 * 60_000
 /** So lange bleibt der Anspruch auf einen geschlossenen Pull Request, damit niemand dieselbe Retro noch einmal startet. */
 export const CLAIM_KEPT = 30 * DAY
+/**
+ * So lange hält eine nie gelesene Umgebung die übrigen auf: Kurz ein Anspruch zu viel schadet weniger, als wenn ein Ordner
+ * ohne Zugang den ganzen Rechner stilllegt.
+ */
+export const UNREAD_WAIT = 10 * 60_000
 
 interface Parts {
   remote(root: AbsolutePath): Promise<ClaimReply<ClaimRemote>>
   /** Dieser Rechner; `undefined`, solange seine Kennung nicht gespeichert ist: Nach einem Neustart wäre er ein anderer. */
   machine(): MachineLabel | undefined
   /**
-   * Jede Umgebung, in der etwas auf Pull Requests hört, mit den zuletzt gelesenen; ohne sie, solange keines gelang.
+   * Jede Umgebung, in der etwas auf Pull Requests hört, mit den zuletzt gelesenen, ohne sie, solange keines gelang, und
+   * seit wann dort ohne Unterbrechung etwas zuhört.
    */
-  readings(): readonly (readonly [AbsolutePath, readonly WatchedPull[] | undefined])[]
+  readings(): readonly (readonly [root: AbsolutePath, pulls: readonly WatchedPull[] | undefined, since: number])[]
   /** „Pull Requests zugleich“. */
   limit(): number
   /** Ein Anspruch ist neu gelesen, genommen oder freigegeben (workflows/90). */
@@ -94,12 +100,17 @@ export function createPullRequestClaims({ remote, machine, readings, limit, chan
   /** Nur woran noch zu arbeiten ist, belegt einen Platz: weder nach dem Merge noch nach der Abnahme. */
   const counts = (pull: WatchedPull) => pull.open && !isAccepted(pull)
 
+  /** Was dieser Rechner dort hält, ist noch unbekannt: Pull Requests oder Ansprüche waren noch nie zu lesen. */
+  const unread = (root: AbsolutePath, pulls: readonly WatchedPull[] | undefined) =>
+    !pulls || (pulls.length > 0 && !stateOf(root).read)
+
+  /** `undefined`, solange eine nie gelesene Umgebung alle aufhält; danach zählt sie nichts, bis sie gelesen ist. */
   function held(): Set<string> | undefined {
     const keys = new Set<string>()
-    for (const [root, pulls] of readings()) {
-      if (!pulls || (pulls.length && !stateOf(root).read)) return undefined
+    for (const [root, pulls, since] of readings()) {
+      if (unread(root, pulls) && now() - since < UNREAD_WAIT) return undefined
       const own = new Set(stateOf(root).claims.flatMap((claim) => (claim.own ? [claim.number] : [])))
-      for (const pull of pulls) if (counts(pull) && own.has(pull.number)) keys.add(keyOf(root, pull.number))
+      for (const pull of pulls ?? []) if (counts(pull) && own.has(pull.number)) keys.add(keyOf(root, pull.number))
     }
     return keys
   }
@@ -107,8 +118,9 @@ export function createPullRequestClaims({ remote, machine, readings, limit, chan
 
   function place(root: AbsolutePath, number: number, rank: StackRank) {
     if (stateOf(root).claims.some((claim) => claim.own && claim.number === number)) return 'free'
-    const pulls = readings().find(([path]) => path === root)?.[1]
-    const pull = pulls?.find((one) => one.number === number)
+    const found = readings().find(([path]) => path === root)
+    if (found && unread(root, found[1])) return 'unread'
+    const pull = found?.[1]?.find((one) => one.number === number)
     return pull && !counts(pull) ? 'free' : places.ask(keyOf(root, number), rank)
   }
 
