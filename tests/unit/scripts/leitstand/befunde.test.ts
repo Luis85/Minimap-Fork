@@ -1,4 +1,4 @@
-// Derselbe Befund in mehreren Laufdateien: Keine Angabe geht verloren, und ein schwerer verschwindet nie still.
+// Derselbe Befund oder dasselbe Paket in mehreren Laufdateien: Keine Angabe geht verloren, und ein schwerer verschwindet nie still.
 import { describe, expect, it } from 'vitest'
 import { overview } from '@scripts/leitstand/rechnen.ts'
 import { file, NOW, runOf, updated, workshop } from './leitstand.testutil.ts'
@@ -145,7 +145,7 @@ describe('Erledigt ist ein Befund', () => {
       title: 'K',
       summary: { updated },
       departments,
-      packages: both.packages,
+      packages: both.packages.map((one) => ({ ...one, title: 'Kasse' })),
       findings: [lost]
     })
     expect((await call(['zeigen'])).out).toContain('\nHakt.')
@@ -160,6 +160,20 @@ it('meldet zwei Titel unter einer Kennung im selben Paket, denn nur einer ist zu
   expect(see([], { review: [one!, two!] }).warnings).toEqual([
     expect.stringContaining('Befund K1 heißt in den Laufdateien verschieden: „Datenverlust“, „Bon fehlt“')
   ])
+})
+
+it('sagt, unter welchem Titel ein Befund offen bleibt, den das Review schon geschlossen hat', () => {
+  const done = { ...P0, package: 'offline', title: 'Datenverlust', state: 'erledigt' }
+  const own = { id: 'K1', title: 'Bon fehlt', state: 'geliefert' }
+  const reason = 'Offen bleibt er trotz „erledigt“, weil ihn eine Laufdatei als „Bon fehlt“ noch nicht erledigt nennt'
+  expect(see([], { review: [done], bau: [own] }).warnings).toEqual([expect.stringContaining(reason)])
+  const lighter = { ...own, severity: 'P1', package: 'offline', owner: 'bau' }
+  expect(see([], { review: [done], bau: [lighter] }).warnings[0]).toContain(reason)
+  expect(see([], { review: [done], bau: [{ ...own, state: 'erledigt' }] })).toMatchObject({
+    findings: [],
+    warnings: []
+  })
+  expect(see([], { review: [{ ...done, state: 'offen' }], bau: [own] }).warnings[0]).not.toContain('Offen bleibt er')
 })
 
 it('meldet zwei Titel im selben Paket auch, wenn die Kennung noch in einem anderen steht oder die Schweren verschieden sind', () => {
@@ -242,4 +256,11 @@ it('hält ein Paket mit einem beschriebenen Befund ohne Schwere auf und meldet i
   expect(packages[0]).toMatchObject({ stage: 'gebaut', hold: 'Bon fehlt (ohne Stufe, bau)' })
   expect(packages[0]?.holdPrinted).toBe('Bon fehlt (Schwere noch unklar, zuständig: bau)')
   expect(warnings).toEqual(['Befund K8 hat keine Stufe und hält sein Paket auf, bis er eine hat'])
+})
+
+describe('Ein Paket in mehreren Dateien', () => {
+  it('bleibt begonnen, wenn eine spätere Datei started:false sagt', () => {
+    const files = [file('bau', pack({ started: true })), file('merge', pack({ started: false }))]
+    expect(overview(RUN, files, { now: NOW }).packages[0]?.stage).toBe('im Bau')
+  })
 })

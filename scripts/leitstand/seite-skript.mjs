@@ -12,7 +12,9 @@ export function control(texts) {
   const store = use('db')
   const soon = (promise) => Promise.race([promise, new Promise((done) => setTimeout(done, 10_000, null))])
   const say = (box, text) => (box.querySelector('.said').textContent = text)
-  const when = (at) => new Date(at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })
+  // In UTC wie jede andere Zeit auf der Seite, sonst stünden zwei Uhren nebeneinander.
+  const when = (at) =>
+    new Date(at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC'
 
   function arrived({ gelesen, ergebnis }) {
     if (!gelesen) return texts.later
@@ -73,14 +75,40 @@ export function control(texts) {
     }
   }
 
+  /** Der Text im Feld; ist keiner da, sagt die Seite, was fehlt. */
+  function written(box, field) {
+    const text = field.value.trim()
+    if (!text) {
+      say(box, texts.empty)
+      field.focus()
+    }
+    return text
+  }
+
   function steerQuestion(box) {
     const { question: id, text: question, recommendation } = box.dataset
-    const [field, send] = [box.querySelector('textarea'), box.querySelector('[data-choice=senden]')]
+    const part = (choice) => box.querySelector(`[data-choice=${choice}]`)
+    const [field, send, accept, other] = [
+      box.querySelector('textarea'),
+      ...['senden', 'empfehlung', 'anders'].map(part)
+    ]
     const open = () => (field.hidden = send.hidden = false)
+    /** Beantwortet: Auch das gelbe Feld oben sagt es, und die Knöpfe bieten nur noch an, die Antwort zu ändern. */
+    const settled = ({ choice }) => {
+      const note = [...document.querySelectorAll('[data-note]')].find((one) => one.dataset.note === id)
+      note?.replaceChildren(note.querySelector('a'), document.createElement('br'), texts.answered)
+      other.textContent = texts.change
+      accept?.classList.remove('main')
+      if (accept) accept.hidden = choice === 'empfehlung'
+    }
     keepDraft(field)
     if (field.value) open()
-    show(box, `answers/${id}`, (saved) => saved.question === question)
-    const answer = (entry) => save(box, `answers/${id}`, { question, ...entry })
+    show(box, `answers/${id}`, (saved) => saved.question === question, settled)
+    const answer = async (entry) => {
+      const isSaved = await save(box, `answers/${id}`, { question, ...entry })
+      if (isSaved) settled(entry)
+      return isSaved
+    }
     const actions = {
       anders: () => {
         open()
@@ -88,7 +116,7 @@ export function control(texts) {
       },
       empfehlung: () => answer({ choice: 'empfehlung', recommendation, text: texts.accepted }),
       senden: async () => {
-        const text = field.value.trim()
+        const text = written(box, field)
         if (text && (await answer({ choice: 'eigene', text }))) forget(field)
       }
     }
@@ -108,7 +136,7 @@ export function control(texts) {
       (saved) => press(saved.value)
     )
     const send = async () => {
-      const text = wish.value.trim()
+      const text = written(steer, wish)
       if (text && (await save(steer, `nachrichten/${Date.now()}`, { text }))) forget(wish)
     }
     steer.addEventListener('click', async ({ target }) => {
@@ -136,6 +164,15 @@ export function control(texts) {
       }
     })
   }
+
+  /** Nur was wirklich seitlich rollt, ist ein Halt für die Tabulatortaste. */
+  function reachTables() {
+    for (const box of document.querySelectorAll('.wide'))
+      if (box.scrollWidth > box.clientWidth) box.tabIndex = 0
+      else box.removeAttribute('tabindex')
+  }
+  reachTables()
+  document.defaultView?.addEventListener('resize', reachTables)
 
   for (const box of document.querySelectorAll('[data-question]')) steerQuestion(box)
   steerPace(document.getElementById('steuern'), document.getElementById('text-wunsch'))
