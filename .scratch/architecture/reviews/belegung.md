@@ -58,8 +58,8 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | ECS-N3 | `tests/unit/shared/studio/product-definitions.load.test.ts` | Improvement | `pr-369/befunde-ecs-laufzeit` oder folgend | offen |
 | ECS-N1, ECS-N2 (Rest von ECS-7) | `docs/howto/ecs-cli-mcp.md`, `docs/breaking-changes.md`, Ticket studio-ecs/35 und ein Folgeticket | Improvement | `pr-369/befunde-ecs-hilfe` (mit REL-50, 51) | nachgeprüft auf `9f51945bf` mit REL-50, 51, erledigt, gemergt `35d27a999` |
 | ECS-N4 bis N6 | siehe `ecs-ueber-katalog.md` | Improvement | nicht gemeldet | offen |
-| SPUR-N1 | `src/shared/workflow/plan-gaps.ts` | Umbau | nicht gemeldet | nachgeprüft auf `3d7e826e3`, darf gemergt werden |
-| SPUR-N2 (P2) | `src/shared/workflow/plan-gaps.ts`, siehe `projekt-kit-spur.md` | Bau Umbau | nicht gemeldet | offen |
+| SPUR-N1 | `src/shared/workflow/plan-gaps.ts` | Umbau | nicht gemeldet | erledigt, gemergt `e1c82e0bf` |
+| SPUR-N2 (P2) | `src/shared/workflow/plan-gaps.ts`, siehe `projekt-kit-spur.md` | Bau Umbau | `pr-369/geteilte-domaene-16` | nachgeprüft auf `9f703a751`, darf gemergt werden |
 | KOPPLUNG-N3 | `src/main/adapters/remote-control/pairing-log.ts`, `src/main/diagnostics/logger.ts` | Improvement | `pr-369/befunde-kopplung-absender` | erledigt, gemergt `c2d738441` |
 | REL-2, 5, 8, 11, 12 | `src/main/app/minimap-agents-parts.ts`, `src/main/agents/`, `src/shared/agents/`, `InboxAgentDetail.vue`, `src/shared/agent-profiles/shipped-agent.ts`, Ticket 71 | Improvement | nach AGENT-1 bis 3 | offen |
 | REL-16, 18 bis 23 | `scripts/project-kit/`, `docs/breaking-changes.md` | Improvement | nach `befunde-kit-akte` | offen |
