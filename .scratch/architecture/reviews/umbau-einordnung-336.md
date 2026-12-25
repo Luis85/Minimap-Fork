@@ -2,7 +2,7 @@
 
 Geprüft und gegengeprüft am 25. Dezember 2026. Branch `pr-369/einordnung-336`, Commit `b03b8181c7eb8dce8250aef7953503124050c847`, ersetzt `pr-369/einordnung-284`. Nur Dokumente. **Kein P0, kein P1.** EIN284-1 bis 5 und KERN33-9 sind weg. 625 Regeltests grün; Spur 28 von 28 Anforderungen mit Ticket.
 
-**Offen vor dem Merge:** E287 und E288 nennen Antworten des Nutzers (`azure-backlog-agent`, `azure-pull-requests-agent`), die im Leitstand unter `answers` nicht stehen. Die Quelle im Chat ist beim Art-Director erfragt.
+**Mergebar.** E287 und E288 im Original nachgelesen: Beide Fragen mit Empfehlung stehen in der Laufdatei des Art-Directors (`239be03c28`) und in seiner Nachricht von 17:14:56 UTC; der Nutzer antwortete im Chat am 25.12. um 17:17:17 UTC „alles akzeptiert“ (Event `3e7fc27a-7346-8935-bd28-bf8d1681cf5f`). Der Text deckt sich mit den Empfehlungen, die Folgerungen in E288 sind gekennzeichnet.
 
 Alle Befunde: owner art-director.
 

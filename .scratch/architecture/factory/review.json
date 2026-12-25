@@ -101,6 +101,13 @@
         "verdict": "frei",
         "commit": "3e826505508aed15f809695420b976fb9e027765"
       }
+    },
+    {
+      "id": "einordnung-336",
+      "review": {
+        "verdict": "frei",
+        "commit": "b03b8181c7eb8dce8250aef7953503124050c847"
+      }
     }
   ],
   "findings": [
