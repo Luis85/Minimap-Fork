@@ -1,5 +1,6 @@
 // Eigenschaft: `minimap serve` startet den Kern ohne Fenster, die CLI erreicht ihn über die lokale Tür, und mit Strg+C
-// oder dem Ende der CLI endet er geordnet (agenten-zugriff/31, 32). Den Auslöser setzt ein Terminal, kein Fenster
+// oder dem Ende der CLI endet er geordnet (agenten-zugriff/31, 32); `core.status` antwortet über CLI, HTTP und stdio
+// gleich, mit und ohne Fenster (agenten-zugriff/34). Den Auslöser setzt ein Terminal, kein Fenster
 // der App; darum hier und in keinem Job. Echt sind die CLI als Prozess, ein Terminal, das Programm der App mit seinem
 // ganzen Zusammenbau, die Pipes dazwischen, Pipe oder Socket der Tür und ihre Datei. Die App des Gerüsts läuft nicht
 // mit: Der Kern hat ein eigenes Profil. Reihenfolge, Gründe und Wörter prüfen tests/unit/main/app/serve-core.test.ts
@@ -55,6 +56,43 @@ test.describe('Eigenschaft › Kern ohne Fenster', () => {
         stdout: expect.stringContaining('"reason":"app-not-running"'),
         exitCode: 5
       })
+    })
+  })
+
+  test('core.status nennt einem fremden Programm auf allen drei Wegen dasselbe, erst kein Fenster, dann eins', async () => {
+    const client = await profile.grant('see')
+    const terminal = profile.serve()
+    await expect.poll(terminal.text, ready).toContain('Kern bereit')
+    const status = async () => {
+      const said = await profile.run('core', 'status', '--json')
+      return { exitCode: said.exitCode, reply: JSON.parse(said.stdout) }
+    }
+
+    await test.step('Ohne Fenster: dieselbe Hülle über CLI, HTTP-MCP und stdio-MCP', async () => {
+      const { exitCode, reply } = await status()
+      expect(exitCode).toBe(0)
+      expect(reply).toEqual({
+        apiVersion: expect.any(String),
+        ok: true,
+        result: { appVersion: expect.any(String), apiVersion: reply.apiVersion, window: 'none', access: 'see' }
+      })
+      expect(await client.http('core_status')).toEqual(reply)
+      expect(await client.stdio('core_status')).toEqual(reply)
+      expect(await profile.run('core', 'status')).toMatchObject({ stdout: expect.stringContaining('kein Fenster') })
+      expect(await profile.pages()).toBe(0)
+    })
+
+    await test.step('Der Blick antwortet no-window', async () => {
+      const said = await profile.run('view', 'capture', '--out', '-', '--json')
+      // Mit `--out -` gehört stdout dem Bild, die Hülle steht auf stderr.
+      expect(said).toMatchObject({ exitCode: 4, stdout: '' })
+      expect(JSON.parse(said.stderr)).toMatchObject({ ok: false, reason: 'no-window' })
+    })
+
+    await test.step('Ein zweiter Start der App öffnet das Fenster; dieselbe Abfrage nennt es', async () => {
+      profile.openApp()
+      await expect.poll(async () => (await status()).reply.result.window, ready).toBe('open')
+      expect(await client.http('core_status')).toEqual((await status()).reply)
     })
   })
 
