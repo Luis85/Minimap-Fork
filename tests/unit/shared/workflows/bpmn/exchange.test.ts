@@ -137,7 +137,7 @@ describe('BPMN-Austausch', () => {
   })
   it('verwirft fremde Einstellungen und unbekannte Aufgabentypen', () => {
     const text = write(graph)
-    expect(readBpmn(text.replace('mm:settings="', 'mm:settings="!'))).toEqual({ reason: 'xml' })
+    expect(readBpmn(text.replace('mm:settings="', 'mm:settings="!'))).toEqual({ reason: 'unsupported' })
     expect(readBpmn(text.replace('mm:kind="agent"', 'mm:kind="other"'))).toEqual({ reason: 'unsupported' })
     expect(readBpmn(text.replace('>Human</bpmn:flowNodeRef>', '>Missing</bpmn:flowNodeRef>'))).toEqual({
       reason: 'unsupported'
@@ -147,6 +147,11 @@ describe('BPMN-Austausch', () => {
         text.replace('>Human</bpmn:flowNodeRef>', '>Human</bpmn:flowNodeRef><bpmn:flowNodeRef>Human</bpmn:flowNodeRef>')
       )
     ).toEqual({ reason: 'unsupported' })
+  })
+  it.each(['process', 'serviceTask'])('nennt kaputtes JSON in den Einstellungen nicht unlesbares XML (%s)', (tag) => {
+    const [before = '', after = ''] = write(graph).split(new RegExp(`(?<=<bpmn:${tag} [^>]*mm:settings=")`))
+    expect(after).not.toBe('')
+    expect(readBpmn(before + '!' + after)).toEqual({ reason: 'unsupported' })
   })
   it('verhindert das Schreiben von ungültigen XML-Zeichen und nicht serialisierbaren Einstellungen', () => {
     expect(writeBpmn({ ...graph, name: 'a\0b' })).toEqual({ reason: 'xml' })

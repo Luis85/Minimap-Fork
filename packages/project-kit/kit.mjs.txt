@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: d5a018ee8f22f606742b678ca8bb768272faf14495a55553202e331a47f9147d
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 60f8465e87e4320d6c7f33d046aed10ed54c11f661f2ca0421fbaa7411e5502b
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -17690,10 +17690,16 @@ function diagram(reader, root, processId) {
 		lines
 	};
 }
+/** Kaputtes JSON in `mm:settings` ist ein Fehler im Inhalt, nicht im XML: Der Leser weist ihn als `unsupported` ab. */
 function configuration(reader, e) {
 	const text = reader.attr(e, "mm:settings");
 	if (text === void 0) return {};
-	return { settings: JSON.parse(text) };
+	try {
+		return { settings: JSON.parse(text) };
+	} catch {
+		reader.reject();
+		return {};
+	}
 }
 function readKind(reader, e, kind) {
 	if (kind === "call") return {
