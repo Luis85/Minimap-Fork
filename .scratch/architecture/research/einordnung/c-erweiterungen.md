@@ -23,7 +23,7 @@ Aufrufbare Einträge: **35** (27 Anfragen, 8 Nachrichten); dazu 7 Ereignisse, di
 | offen | 7 |
 | **Summe** | **35** |
 
-Die offenen Zeilen sind entschieden; den Ausgang je Zeile nennt der Nachtrag am Ende. Offen ist dort nur, über welches Feld oder welchen Dienst `extensionEvents.publish` läuft; das klärt der Entwurf der Host-Dienste.
+Die offenen Zeilen sind entschieden; den Ausgang je Zeile nennt der Nachtrag am Ende. Auch `extensionEvents.publish` ist entschieden: kein eigener Dienst, der Eintrag hängt am Feld `events` des Manifests (E190).
 
 Lesarten: „Stufe“ nennt bei `nur Mensch` „Besitzer“ (das Tor nimmt den Aufruf nur vom Fenster an, gleich mit welcher Stufe, A23); bei `fensterprivat`, `Protokoll` und `entfällt` steht ein Strich, weil keine Operation entsteht. In der Bemerkung steht zuerst, woher die Umgebung kommt: „Umgebung vom Fenster“ (die Route nimmt sie vom rufenden Fenster, als Operation wird sie ein Argument), „Umgebung als Argument, gegen das Fenster geprüft“, „Umgebung als Argument, ein Fenster muss sie zeigen (`not-open`)“, „ohne Umgebung (Profil)“, „ohne Umgebung (Erweiterungs-Host)“, „hängt am rufenden Fenster“ (braucht `needsApp`) oder „Pfad als Argument“ (ein Ordner oder eine Sandbox, kein Fenster nötig). Die Marke `reads` des Vertrags heißt nicht „lesend“: Sie gilt auch für Einträge, die nur das Fenster bedienen.
 
@@ -112,10 +112,10 @@ Lesart: „Ticket“ nennt das Bauticket. Bei „fensterprivat“ und „Transpo
 | `extensionApi.loadData` | E3 | Host-Dienst `profile`. Keine Operation des Katalogs. | E128, E137 | erweiterungen/75 |
 | `extensionApi.saveData` | E3 | Host-Dienst `profile`. Keine Operation des Katalogs. | E128, E137 | erweiterungen/75 |
 | `extensionApi.log` | E3 | Host-Dienst `log`. Keine Operation des Katalogs. | E128, E137 | erweiterungen/75 |
-| `extensionEvents.publish` | E3 | Host-Dienst ohne entschiedenen Namen (siehe „Nicht entschieden“). Keine Operation des Katalogs; ein Ereignis `ext.<id>.*` sendet nur die Erweiterung selbst über den Host. | E128 | erweiterungen/75 |
+| `extensionEvents.publish` | E3 | Kein eigener Host-Dienst und keine Operation des Katalogs: `publish` hängt am Feld `events` des Manifests; ein Ereignis `ext.<id>.*` sendet nur die Erweiterung selbst über den Host. | E128, E190 | erweiterungen/75 |
 | `userExtensions.call` | E4 | Transport: keine Operation und nicht fensterprivat, in A2 die dritte Gruppe. | E128 | – |
 | `extensionDevelopment.chooseFolder` | E5 | Operation, nur der Mensch. Sie öffnet den Ordnerdialog im rufenden Fenster, nimmt keinen Pfad als Argument und antwortet ohne Fenster mit `no-window`. | E128 | erweiterungen/55 |
 
-### Nicht entschieden
+### Nachträglich entschieden
 
-- `extensionEvents.publish`: Dass der Eintrag ein Host-Dienst wird, steht in E128. Welcher Dienst ihn trägt, ist offen: E137 zählt elf Dienste und nennt keinen für eigene Ereignisse. Der Entwurf der Host-Dienste (`e-host-dienste.md`, offene Frage 2) empfiehlt keinen zwölften Dienst, sondern das Feld `events` des Manifests. Eine nummerierte Entscheidung dazu gibt es nicht.
+- `extensionEvents.publish`: E190 vom 25. Dezember 2026 legt fest, dass es keinen zwölften Dienst gibt; der Eintrag hängt am Feld `events` des Manifests.
