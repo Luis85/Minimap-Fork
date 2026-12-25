@@ -406,4 +406,27 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
     expect(await why()).toEqual({ all: 'agent-paused', chats: [chat] })
     expect(changed).toHaveBeenLastCalledWith(root)
   })
+
+  it('gilt nicht als wartend, solange der Hauptordner zustellt und nur das Abo eines Worktrees wartet', async () => {
+    const root = absolutePath(join(base, 'eins'))
+    await mkdir(root)
+    const window = app.delivery.subscribe(root, () => undefined)
+    await vi.waitFor(async () => expect((await app.delivery.read(root)).journalAvailable).toBe(true))
+    const worktree = absolutePath(join(base, 'zwei'))
+    const refuses = { holding: async () => ({ reason: 'unavailable' }) as const }
+    const waiting = app.delivery.follow(refuses, worktree, () => undefined)
+    app.delivery.arrived(worktree, root)
+    await settled()
+    const halt = async () => (await app.chats.halt(root, SHIPPED_AGENT_ID))?.all
+    expect(await halt()).toBeUndefined()
+    // Schließt der Hauptordner, bedient das Repo niemand mehr.
+    const seen = vi.fn()
+    app.chats.follow({ changed: seen, emergency: () => undefined })
+    window.dispose()
+    await vi.waitFor(() => expect(seen).toHaveBeenCalledWith(root))
+    expect(await halt()).toBe('delivery-waiting')
+    app.delivery.subscribe(root, () => undefined)
+    expect(await halt()).toBeUndefined()
+    waiting.dispose()
+  })
 })
