@@ -362,8 +362,9 @@ export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
   }
 }
 
+const SHOW_REASONS = ['model-missing', 'signed-out', 'rate-limited', 'canceled'] as const
+
 /** Warum das Modell nicht zu lesen war; ohne Antwort des Servers begann nichts. */
 function showReason(reason: Extract<Awaited<ReturnType<OllamaApi['show']>>, Refused<string>>['reason']) {
-  if (reason === 'model-missing' || reason === 'signed-out' || reason === 'rate-limited') return reason
-  return reason === 'canceled' ? reason : 'offline'
+  return SHOW_REASONS.find((known) => known === reason) ?? 'offline'
 }

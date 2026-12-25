@@ -37,6 +37,22 @@ export interface ProviderBench {
   alive(): number
 }
 
+/** Was `claude -p` am Ende meldet, wenn der Turn keine Entscheidung bringt. */
+const CLAUDE_ENDS = {
+  'rate-limited': { is_error: true, errors: ['API Error: 429 Too Many Requests'] },
+  'signed-out': { is_error: true, errors: ['Not logged in'] },
+  permission: { permission_denials: [{}], structured_output: { kind: 'no_reply' } }
+}
+const claudeEnd = (step: Exclude<ModelStep, 'hang' | 'crash'>): object =>
+  typeof step === 'string' ? CLAUDE_ENDS[step as keyof typeof CLAUDE_ENDS] : { structured_output: step }
+
+/** Fertig, sobald jemand abbricht. */
+const aborted = (signal: AbortSignal) =>
+  new Promise<void>((resolve) => {
+    if (signal.aborted) resolve()
+    signal.addEventListener('abort', () => resolve(), { once: true })
+  })
+
 function claudeBench(model: Model): ProviderBench {
   const seen: SeenTurn[] = []
   const sessions = new Set<string>()
@@ -58,21 +74,14 @@ function claudeBench(model: Model): ProviderBench {
     const step = model(turn)
     if (step === 'hang') {
       alive++
-      await new Promise<void>((resolve) => {
-        if (options.signal.aborted) resolve()
-        options.signal.addEventListener('abort', () => resolve(), { once: true })
-      })
+      await aborted(options.signal)
       alive--
       return { reason: 'canceled' }
     }
     if (step === 'crash') return ended(1)
-    const result = { type: 'result', is_error: false, session_id: sessionId }
-    if (step === 'rate-limited') write({ ...result, is_error: true, errors: ['API Error: 429 Too Many Requests'] })
-    else if (step === 'signed-out') write({ ...result, is_error: true, errors: ['Not logged in'] })
-    else if (step === 'permission')
-      write({ ...result, permission_denials: [{}], structured_output: { kind: 'no_reply' } })
-    else write({ ...result, structured_output: step })
-    return ended(step === 'rate-limited' || step === 'signed-out' ? 1 : 0)
+    const end = claudeEnd(step)
+    write({ type: 'result', is_error: false, session_id: sessionId, ...end })
+    return ended('is_error' in end ? 1 : 0)
   }
   const policy = { available: async () => true, permissions: async () => ({}), managedMcpCommand: async () => PROGRAM }
   const turns = claudeTurns(cliCallsOver(run), policy)

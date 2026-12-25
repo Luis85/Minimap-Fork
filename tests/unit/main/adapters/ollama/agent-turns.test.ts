@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { TurnEvent, TurnFailureReason, TurnInput } from '@src/shared/agent-provider'
 import { absolutePath, sessionIdFrom, type AbsolutePath } from '@src/shared/brands'
-import type { OllamaChatRequest } from '@src/main/ports/ollama-api'
+import type { OllamaChatRequest, OllamaReason } from '@src/main/ports/ollama-api'
 import { fakeOllamaTurns, type OllamaStep } from '@tests/fakes/ollama-turns'
 
 const id = sessionIdFrom('00000000-0000-4000-8000-000000000001')!
@@ -181,6 +181,19 @@ describe('Gründe', () => {
     ['rate-limited', 'rate-limited']
   ])('%s endet als %s', async (step, reason) => {
     expect((await run(scripted([step]))).at(-1)).toEqual(fails(reason))
+  })
+
+  it.each<[OllamaReason, TurnFailureReason]>([
+    ['server-unreachable', 'offline'],
+    ['server-gone', 'offline'],
+    ['model-missing', 'model-missing'],
+    ['signed-out', 'signed-out'],
+    ['rate-limited', 'rate-limited'],
+    ['canceled', 'canceled']
+  ])('ist das Modell nicht zu lesen (%s), beginnt kein Turn: %s', async (unreadable, reason) => {
+    const fake = scripted([], { unreadable })
+    expect(await run(fake)).toEqual([fails(reason)])
+    expect(fake.requests).toEqual([])
   })
 
   it('endet an der Frist als timeout, nicht als Abbruch', async () => {

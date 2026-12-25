@@ -33,6 +33,20 @@ function turnsOf(provider: CrashProvider, folder: string, act: (agentId: string)
   }
 }
 
+interface Row {
+  status?: string
+  approvalId?: string
+}
+const firstRow = (line: string): Row => (JSON.parse(line) as { deliveries?: Row[] }).deliveries?.[0] ?? {}
+const startsTurn = ({ status, approvalId }: Row): boolean => status === 'running' && !approvalId
+
+/** Wo der Auftrag mit dieser Zeile steht. Die zweite „running“ hält die Session fest, die der Anbieter bestätigt hat (`noteSession`). */
+function phaseOf({ status, approvalId }: Row, running: number): string | undefined {
+  if (status !== 'running') return status
+  if (approvalId) return 'approval'
+  return running > 1 ? 'session' : status
+}
+
 export async function crashFixture(directory: string, boundary?: string, provider: CrashProvider = 'claude-code') {
   const cut = boundary?.split(':').at(-1)
   const permission = boundary?.startsWith('permission:')
@@ -47,12 +61,9 @@ export async function crashFixture(directory: string, boundary?: string, provide
     return {
       ...file,
       async append(line: string) {
-        const { deliveries } = JSON.parse(line) as { deliveries?: { status: string; approvalId?: string }[] }
-        const row = deliveries?.[0]
-        if (row?.status === 'running' && !row.approvalId) running++
-        // Die zweite Zeile „running“ hält die Session fest, die der Anbieter bestätigt hat (`noteSession`).
-        const noted = row?.status === 'running' && running > 1 ? 'session' : row?.status
-        const phase = row?.status === 'running' && row.approvalId ? 'approval' : noted
+        const row = firstRow(line)
+        if (startsTurn(row)) running++
+        const phase = phaseOf(row, running)
         if (cut === 'torn-' + phase) {
           const name = createHash('sha256').update(root).digest('hex') + '.jsonl'
           await appendFile(join(directory, 'agent-inbox', name), line.slice(0, -1), { flush: true })
