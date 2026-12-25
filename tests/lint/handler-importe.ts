@@ -10,29 +10,48 @@
 // - Jede andere Datei unter `src/main/`, die einen Handler anlegt: ein Objekt mit `scope` und dazu `run` oder `open`.
 // - Außerhalb von `src/main/agent-api/` auch jede, die einen Typ der Handler nennt (`HANDLER_TYPES`).
 // Nicht dazu zählen die Haupt-Teile `src/main/ipc/plugins/<id>/index.ts` und das Gerüst direkt in
-// `src/main/ipc/plugins/`. Ein Haupt-Teil mit `operations` trägt seine Handler aber in sich, und `mainPlugins` alle.
+// `src/main/ipc/plugins/`. Ein Haupt-Teil, der `operations` nennt oder selbst einen Handler zeigt, trägt ihn
+// aber in sich, und `src/main/ipc/plugins/index.ts` alle: Aus diesen Dateien gilt jeder Wert als Handler, gleich unter
+// welchem Namen.
 //
 // Einen Wert daraus holen dürfen:
 // - die Handler-Dateien des Kerns untereinander,
-// - `src/main/agent-api/index.ts`, nur als `export { … } from`; ein Import von dort zählt nach seiner Herkunft,
+// - `src/main/agent-api/index.ts` die des Kerns, nur als `export { … } from`; ein Import von dort zählt nach seiner
+//   Herkunft,
 // - `src/main/app/agent-api-parts.ts`, nur `agentApiHandlers` und nur unter `handlers` von `createAgentApiGate`,
 // - der Haupt-Teil einer Kern-Erweiterung aus ihrem eigenen Ordner, nur unter `operations` und `operationsOn` von
-//   `defineMainPlugin`. Eine Route derselben Datei, die den Handler ruft, ist ein Fund, eine Zwischenvariable oder
-//   Zuweisung auf dem Weg dorthin auch,
+//   `defineMainPlugin`. Eine Route derselben Datei, die den Handler ruft, ist ein Fund,
 // - `src/main/ipc/plugins/index.ts` die Haupt-Teile, nur in `mainPlugins`,
 // - `src/main/ipc/routes/all.ts` diese Liste, nur `mainPlugins(…)` als Argument von `switchMainPlugins`.
+// Auf dem Weg an die erlaubte Stelle darf der Wert nur gerufen, in ein Objekt gelegt und zurückgegeben werden
+// (`passesOn`). Alles andere ist ein Fund: Variable, Zuweisung, Vorgabe, Schleife, Eigenschaft des Werts, Argument
+// einer anderen Funktion. Nur `mainPlugins` darf eine eigene Variable und `inPluginOrder` nehmen. Die genannten
+// Funktionen zählen nur, wenn die Datei sie aus ihrem Modul holt und nirgends denselben Namen vergibt.
+// Den eigenen Haupt-Teil und `mainPlugins` darf ihre Datei nur exportieren.
+//
 // `handlerFor` gibt den Handler einer Kern-Erweiterung heraus; diesen Namen nennt nur das Tor (`gate.ts`) und die
-// Stelle, die ihn anbietet (`contributed-operations.ts`).
+// Stelle, die ihn anbietet (`contributed-operations.ts`). Dort ist ein Fund, wenn ein Export neben der Fabrik
+// (`FACTORIES`) ihn nennt, auch über andere Namen der Datei, wenn eine Zuweisung ihn bekommt und wenn das Tor ihn in
+// seinem Rückgabeobjekt nennt.
 //
-// Typen zählen nicht. `* as`, `export *`, `import()`, `require('…')` und `import x = require('…')` gelten als alle
-// Namen des Moduls.
+// Typen zählen nicht. `* as`, `export *`, `import()`, `require('…')`, `module.require('…')` und
+// `import x = require('…')` gelten als alle Namen des Moduls.
 //
-// Grenzen: Die Regel sieht Importe und `handlerFor`, keine hereingereichten Funktionen. Eine Route, die denselben
-// Dienst wie ein Handler direkt ruft, ist kein Fund. Unerkannt bleiben
-// - ein Handler im Haupt-Teil oder im Gerüst selbst und einer, dessen Datei weder die Form noch einen der Typen zeigt,
-// - was eine Funktion unter dem erlaubten Feld mit dem Handler tut, der ihr als Argument übergeben wird,
-// - ein Modul, dessen Pfad nicht als Text im Aufruf steht (Variable, Klammer, `as`, zusammengesetzt), `import.meta.glob`,
-//   ein anders benanntes `createRequire(…)` und `<script src>`.
+// Grenzen: Die Regel liest `.ts`, `.mts`, `.cts`, `.tsx` und die Skripte der `.vue` unter `src/`. Sie sieht Importe
+// und `handlerFor`, keine hereingereichten Funktionen und keine Typen. Eine Route, die denselben Dienst wie ein Handler
+// direkt ruft, ist kein Fund. Unerkannt bleiben
+// - ein Handler, den die Datei selbst ruft, die ihn anlegt, auch ein Haupt-Teil,
+// - ein Handler im Gerüst und einer ohne die Form, dessen Datei keinen der Typen nennt oder direkt in
+//   `src/main/agent-api/` liegt (dort nennen auch andere die Typen),
+// - was das Gerüst mit den Haupt-Teilen tut, die es bekommt (`define.ts`, `switch.ts`, `inPluginOrder`),
+// - ein Haupt-Teil, den seine eigene Datei anders als über seinen Namen erreicht (`this`, eine Hülle um
+//   `defineMainPlugin(…)`),
+// - in `gate.ts` und `contributed-operations.ts` ein Handler, den die Fabrik über einen Zwischenschritt herausgibt, den
+//   eine Funktion als Argument bekommt oder den jemand ohne den Namen `handlerFor` holt (`handlers`, `kernel`),
+// - `handlerFor` unter einem zur Laufzeit gebauten Namen und jede Schreibweise mit Escape (`\u0068`) in Name oder Pfad,
+// - ein Modul, dessen Pfad nicht als Text im Aufruf steht (Variable, zusammengesetzt) oder als Adresse
+//   (`file:`, `new URL(…)`), `import.meta.glob`, ein anders benanntes `require` (auch `createRequire(…)`), das Template
+//   einer Komponente, `<script src>` und `.html`.
 import { posix } from 'node:path'
 import ts from 'typescript'
 
@@ -45,6 +64,19 @@ export const CONTRIBUTED = `${API}contributed-operations.ts`
 export const PLUGIN_LIST = 'src/main/ipc/plugins/index.ts'
 export const ALL_ROUTES = 'src/main/ipc/routes/all.ts'
 const EXTENSION_FILE = /^src\/main\/ipc\/plugins\/[^/]+\//
+const PLUGIN_FRAME = posix.dirname(PLUGIN_LIST)
+/** Die Funktionen, bei denen ein Handler ankommen darf, und woher eine Datei sie holt. */
+const RECEIVERS: Readonly<Record<string, readonly string[]>> = {
+  createAgentApiGate: [API_INDEX, GATE],
+  defineMainPlugin: [`${PLUGIN_FRAME}/define.ts`],
+  switchMainPlugins: [`${PLUGIN_FRAME}/switch.ts`],
+  inPluginOrder: ['src/shared/plugins/parts-by-id.ts']
+}
+/** Die Fabriken, in denen `handlerFor` stehen darf. */
+const FACTORIES: Readonly<Record<string, string>> = {
+  [GATE]: 'createAgentApiGate',
+  [CONTRIBUTED]: 'createContributedOperations'
+}
 const HANDLER_TYPES = /\b(?:AnyOperationHandler|OperationHandlers?|StreamHandler)\b/
 
 interface Exception {
@@ -110,16 +142,26 @@ function nodesIn<T extends ts.Node>(root: ts.Node, wanted: (node: ts.Node) => no
   return found
 }
 
+/** Der Name einer Eigenschaft, auch in Anführungszeichen (`'run'`, `['run']`). */
+function keyOf(name: ts.PropertyName | undefined): string | undefined {
+  const plain = name && ts.isComputedPropertyName(name) ? name.expression : name
+  return plain && (ts.isIdentifier(plain) || ts.isStringLiteralLike(plain)) ? plain.text : undefined
+}
+
 /** Ob ein Objekt die Form eines Handlers hat: `scope` und dazu `run` oder `open`. */
 function hasHandlerForm({ properties }: ts.ObjectLiteralExpression): boolean {
-  const names = properties.flatMap(({ name }) => (name && 'text' in name ? [name.text] : []))
+  const names = properties.map(({ name }) => keyOf(name))
   return names.includes('scope') && (names.includes('run') || names.includes('open'))
 }
 
 export function isHandlerFile(file: string, text: string): boolean {
   if (isKernelHandler(file)) return true
-  const isFrame = posix.dirname(file) === posix.dirname(PLUGIN_LIST)
-  if (!file.startsWith('src/main/') || isMainPart(file) || isFrame) return false
+  const isFrame = posix.dirname(file) === PLUGIN_FRAME
+  return file.startsWith('src/main/') && !isMainPart(file) && !isFrame && showsHandler(file, text)
+}
+
+/** Ob der Text einen Handler anlegt oder, außerhalb von `src/main/agent-api/`, einen Typ der Handler nennt. */
+function showsHandler(file: string, text: string): boolean {
   const namesType = !file.startsWith(API) && HANDLER_TYPES.test(text)
   if (!namesType && !(/\bscope\b/.test(text) && /\b(?:run|open)\b/.test(text))) return false
   const source = parse(file, text)
@@ -129,19 +171,51 @@ export function isHandlerFile(file: string, text: string): boolean {
   )
 }
 
-/** Die Namen, unter denen ein Haupt-Teil sich mit `operations` anbietet; ohne sie leer. */
-export function operationParts(file: string, text: string): string[] {
-  if (!isMainPart(file) || !/\boperations\b/.test(text)) return []
-  const offers = (object: ts.ObjectLiteralExpression) =>
-    isArgumentOf(object, 'defineMainPlugin') &&
-    object.properties.some(({ name }) => name && ts.isIdentifier(name) && name.text === 'operations')
-  return nodesIn(parse(file, text), isDeclaration)
-    .filter((declaration) => nodesIn(declaration, ts.isObjectLiteralExpression).some(offers))
-    .flatMap(({ name }) => name?.getText() ?? [])
+const isText = (node: ts.Node): node is ts.Identifier | ts.StringLiteralLike =>
+  ts.isIdentifier(node) || ts.isStringLiteralLike(node)
+
+/** Ob jeder Wert einer Datei als Handler gilt: die Liste der Haupt-Teile und jeder, der `operations` oder Handler nennt. */
+function isCarrier(file: string, text: string): boolean {
+  if (file === PLUGIN_LIST) return true
+  if (!isMainPart(file)) return false
+  const namesOperations = /\boperations\b/.test(text) && nodesIn(parse(file, text), isText).some(isOperations)
+  return namesOperations || showsHandler(file, text)
 }
+
+const isOperations = ({ text }: ts.Identifier | ts.StringLiteralLike) => text === 'operations'
 
 const isDeclaration = (node: ts.Node): node is ts.VariableDeclaration | ts.FunctionDeclaration =>
   ts.isVariableDeclaration(node) || ts.isFunctionDeclaration(node)
+
+/** Was in einem Haupt-Teil die `operations` trägt, in der Liste `mainPlugins`. */
+function partsIn(source: ts.SourceFile): ts.Node[] {
+  if (source.fileName === PLUGIN_LIST) return source.statements.filter(isMainPlugins)
+  const offers = (object: ts.ObjectLiteralExpression) =>
+    isArgumentOf(object, 'defineMainPlugin') && object.properties.some(({ name }) => keyOf(name) === 'operations')
+  return nodesIn(source, isDeclaration).filter((declaration) =>
+    nodesIn(declaration, ts.isObjectLiteralExpression).some(offers)
+  )
+}
+
+/** Die Namen, die `node` selbst vergibt, auch beim Zerlegen (`const { a, b } = …`). */
+const namesOf = (node: ts.Node): ts.Identifier[] =>
+  'name' in node && node.name ? nodesIn(node.name as ts.Node, ts.isIdentifier) : []
+
+/** Die Namen, unter denen ein Haupt-Teil sich mit `operations` anbietet; ohne sie leer. */
+export function operationParts(file: string, text: string): string[] {
+  if (!isMainPart(file) || !/\boperations\b/.test(text)) return []
+  return partsIn(parse(file, text)).flatMap((part) => namesOf(part).map((name) => name.text))
+}
+
+/** Wo eine Datei ihren eigenen Haupt-Teil (oder `mainPlugins`) anders verwendet, als ihn zu exportieren. */
+function ownUses(file: string, text: string): string[] {
+  const source = parse(file, text)
+  return partsIn(source)
+    .flatMap(namesOf)
+    .flatMap((name) => usesOf(name))
+    .filter(({ parent }) => !ts.isExportSpecifier(parent) && !ts.isExportAssignment(parent))
+    .map((use) => `${file} → ${use.getText()}, ${lineOf(source, use)}: hier nur als Export erlaubt`)
+}
 
 /** Eine Eigenschaft gleichen Namens (`x.name`, `{ name: … }`) oder `typeof name` in einem Typ, nicht der Wert selbst. */
 function isOnlyAName(node: ts.Identifier): boolean {
@@ -150,13 +224,15 @@ function isOnlyAName(node: ts.Identifier): boolean {
   return ts.isTypeQueryNode(parent)
 }
 
+/** Wo die Datei den Namen verwendet, den `local` vergibt. */
+const usesOf = (local: ts.Identifier) =>
+  nodesIn(local.getSourceFile(), ts.isIdentifier).filter(
+    (node) => node.text === local.text && node !== local && !isOnlyAName(node)
+  )
+
 function importedNames(statement: ts.ImportDeclaration, specifier: string): Import[] {
   const clause = statement.importClause
   if (!clause || clause.isTypeOnly) return []
-  const usesOf = (local: ts.Identifier) =>
-    nodesIn(statement.parent, ts.isIdentifier).filter(
-      (node) => node.text === local.text && node !== local && !isOnlyAName(node)
-    )
   const bindings = clause.namedBindings
   const names: [string, ts.Identifier][] = clause.name ? [['default', clause.name]] : []
   if (bindings && ts.isNamespaceImport(bindings)) names.push(['*', bindings.name])
@@ -181,11 +257,17 @@ function forwardedNames(statement: ts.ExportDeclaration, specifier: string): Imp
     }))
 }
 
-const isLoad = (node: ts.Node): node is ts.CallExpression | ts.ExternalModuleReference =>
-  ts.isExternalModuleReference(node) ||
-  (ts.isCallExpression(node) &&
-    (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
-      (ts.isIdentifier(node.expression) && node.expression.text === 'require')))
+/** Lädt der Aufruf ein Modul: `import(…)`, `require(…)`, `module.require(…)` oder `import x = require(…)`? */
+function isLoad(node: ts.Node): node is ts.CallExpression | ts.ExternalModuleReference {
+  if (!ts.isCallExpression(node)) return ts.isExternalModuleReference(node)
+  const callee = unwrapped(node.expression)
+  if (callee.kind === ts.SyntaxKind.ImportKeyword) return true
+  if (ts.isElementAccessExpression(callee)) {
+    const key = unwrapped(callee.argumentExpression)
+    return ts.isStringLiteralLike(key) && key.text === 'require'
+  }
+  return (ts.isPropertyAccessExpression(callee) ? callee.name : callee).getText() === 'require'
+}
 
 /** Alle Werte, die `source` aus anderen Modulen holt: `import`, `export … from`, `import()` und `require`. */
 function importsOf(source: ts.SourceFile): Import[] {
@@ -198,20 +280,28 @@ function importsOf(source: ts.SourceFile): Import[] {
       : forwardedNames(statement, from.text)
   })
   const dynamic = nodesIn(source, isLoad).flatMap((call) => {
-    const from = ts.isCallExpression(call) ? call.arguments[0] : call.expression
+    const given = ts.isCallExpression(call) ? call.arguments[0] : call.expression
+    const from = given && unwrapped(given)
     return from && ts.isStringLiteralLike(from) ? [{ name: '*', specifier: from.text, uses: () => [call] }] : []
   })
   return [...stated, ...dynamic]
 }
 
-/** Die Datei hinter einem relativen Import oder einem ab `src/`, ohne `?…`; ein Paket ergibt `undefined`. */
-function targetOf(files: Files, file: string, specifier: string): string | undefined {
+/** Der Pfad hinter einem relativen Import oder einem ab `src/`, ohne `?…` und Endung. */
+function pathOf(file: string, specifier: string): string {
   const plain = specifier.replace(/\?.*$/, '')
   const path = plain.startsWith('.')
     ? posix.join(posix.dirname(file), plain)
     : posix.normalize(plain.replace(/^(?:@|\/)src\//, 'src/'))
-  const base = path.replace(/\/$/, '').replace(/\.[jt]s$/, '')
-  return [`${base}.ts`, `${base}/index.ts`].find((candidate) => files.has(candidate))
+  return path.replace(/\/$/, '').replace(/\.[cm]?[jt]sx?$/, '')
+}
+
+/** Die Datei hinter einem Import; ein Paket ergibt `undefined`. */
+function targetOf(files: Files, file: string, specifier: string): string | undefined {
+  const path = pathOf(file, specifier)
+  return ['.ts', '.tsx', '.mts', '.cts']
+    .flatMap((end) => [`${path}${end}`, `${path}/index${end}`])
+    .find((candidate) => files.has(candidate))
 }
 
 /** Wo `file` Handler aus `origin` verwenden darf; ohne Eintrag nirgends. */
@@ -219,68 +309,171 @@ function placeFor(file: string, name: string, origin: string): Place | undefined
   if (file === GATE_ASSEMBLY && name === 'agentApiHandlers') return fieldsOf('createAgentApiGate', ['handlers'])
   if (isMainPart(file) && !isMainPart(origin) && extensionOf(file) === extensionOf(origin))
     return fieldsOf('defineMainPlugin', ['operations', 'operationsOn'])
-  if (file === PLUGIN_LIST && isMainPart(origin)) return { only: 'in mainPlugins', holds: isInPluginList }
+  if (file === PLUGIN_LIST && isMainPart(origin))
+    return { only: 'in mainPlugins', holds: (use) => staysInMainPlugins(use) }
   if (file === ALL_ROUTES && name === 'mainPlugins')
     return {
       only: 'als Argument von switchMainPlugins',
-      holds: ({ parent }) => ts.isCallExpression(parent) && isArgumentOf(parent, 'switchMainPlugins')
+      holds: (use) => reaches(use, (node) => isArgumentOf(node, 'switchMainPlugins'))
     }
   return undefined
 }
 
 const fieldsOf = (call: string, fields: readonly string[]): Place => ({
   only: `unter ${fields.join(', ')} von ${call}`,
-  holds: (use) => isUnder(use, call, fields)
+  holds: (use) =>
+    reaches(
+      use,
+      (node) =>
+        ts.isObjectLiteralElement(node) && fields.includes(keyOf(node.name) ?? '') && isArgumentOf(node.parent, call)
+    )
 })
 
-/** Ob `node` unter einem der Felder des Arguments von `call` steht, ohne dass auf dem Weg eine Variable es bekommt. */
-function isUnder(node: ts.Node, call: string, fields: readonly string[]): boolean {
-  if (ts.isSourceFile(node) || ts.isVariableDeclaration(node) || isAssignment(node)) return false
-  const named = (ts.isPropertyAssignment(node) || ts.isMethodDeclaration(node)) && ts.isIdentifier(node.name)
-  if (named && fields.includes(node.name.getText()) && isArgumentOf(node.parent, call)) return true
-  return isUnder(node.parent, call, fields)
+/** Klammern und Typangaben um einen Wert (`(x)`, `x as T`, `x satisfies T`, `x!`). */
+const isWrapper = (node: ts.Node) =>
+  ts.isParenthesizedExpression(node) ||
+  ts.isAsExpression(node) ||
+  ts.isSatisfiesExpression(node) ||
+  ts.isNonNullExpression(node) ||
+  ts.isTypeAssertionExpression(node)
+
+const unwrapped = (node: ts.Expression): ts.Expression => (isWrapper(node) ? unwrapped(node.expression) : node)
+
+const PASSING: ReadonlySet<ts.SyntaxKind> = new Set([
+  ts.SyntaxKind.ObjectLiteralExpression,
+  ts.SyntaxKind.PropertyAssignment,
+  ts.SyntaxKind.ShorthandPropertyAssignment,
+  ts.SyntaxKind.SpreadAssignment,
+  ts.SyntaxKind.ReturnStatement,
+  ts.SyntaxKind.Block,
+  ts.SyntaxKind.ArrowFunction,
+  ts.SyntaxKind.MethodDeclaration
+])
+const CHOICES: ReadonlySet<ts.SyntaxKind> = new Set([
+  ts.SyntaxKind.QuestionQuestionToken,
+  ts.SyntaxKind.BarBarToken,
+  ts.SyntaxKind.AmpersandAmpersandToken
+])
+
+/** Ob der Wert von `node` in seinem Elternknoten nur gerufen, gewählt, in ein Objekt gelegt oder zurückgegeben wird. */
+function passesOn(node: ts.Node): boolean {
+  const { parent } = node
+  if (ts.isCallExpression(parent)) return parent.expression === node
+  if (ts.isBinaryExpression(parent)) return CHOICES.has(parent.operatorToken.kind)
+  if (ts.isConditionalExpression(parent)) return parent.condition !== node
+  if (ts.isIfStatement(parent)) return parent.expression !== node
+  return PASSING.has(parent.kind) || isWrapper(parent)
 }
 
-const isAssignment = (node: ts.Node) =>
-  ts.isBinaryExpression(node) &&
-  node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
-  node.operatorToken.kind <= ts.SyntaxKind.LastAssignment
+/** Ob der Wert von `use` an ein Ziel gelangt, ohne dass auf dem Weg etwas anderes ihn bekommt. */
+const reaches = (use: ts.Node, isGoal: (node: ts.Node) => boolean): boolean =>
+  isGoal(use) || (passesOn(use) && reaches(use.parent, isGoal))
 
-const isInPluginList = (node: ts.Node): boolean =>
-  !ts.isSourceFile(node) &&
-  ((ts.isFunctionDeclaration(node) && node.name?.text === 'mainPlugins') || isInPluginList(node.parent))
+const isMainPlugins = (node: ts.Node) =>
+  ts.isFunctionDeclaration(node) && node.name?.text === 'mainPlugins' && ts.isSourceFile(node.parent)
 
-const isArgumentOf = (node: ts.Node, call: string) => {
+/** Wie `reaches` für den Rumpf von `mainPlugins`: Eine Variable darin ist erlaubt, wenn auch sie dort bleibt. */
+function staysInMainPlugins(use: ts.Node, seen: ReadonlySet<ts.Node> = new Set()): boolean {
+  if (passesOn(use) || isArgumentOf(use, 'inPluginOrder')) return staysInMainPlugins(use.parent, seen)
+  const { parent } = use
+  if (!ts.isVariableDeclaration(parent) || !ts.isIdentifier(parent.name)) return isMainPlugins(parent)
+  if (!ts.findAncestor(parent, isMainPlugins)) return false
+  return seen.has(parent) || usesOf(parent.name).every((each) => staysInMainPlugins(each, new Set([...seen, parent])))
+}
+
+/** Ob `node` ein Argument der echten Funktion `call` ist, auch in Klammern oder mit Typangabe. */
+function isArgumentOf(node: ts.Node, call: string): boolean {
   const { parent } = node
-  return (
-    ts.isCallExpression(parent) &&
-    parent.expression !== node &&
-    ts.isIdentifier(parent.expression) &&
-    parent.expression.text === call
+  if (isWrapper(parent)) return isArgumentOf(parent, call)
+  if (!ts.isCallExpression(parent) || parent.expression === node) return false
+  const callee = unwrapped(parent.expression)
+  return ts.isIdentifier(callee) && callee.text === call && !isRenamed(callee)
+}
+
+/** Ob die Datei den Namen einer Funktion aus `RECEIVERS` selbst vergibt oder aus einem anderen Modul holt. */
+function isRenamed(callee: ts.Identifier): boolean {
+  const source = callee.getSourceFile()
+  const gives = (node: ts.Node): node is ts.NamedDeclaration =>
+    'name' in node &&
+    !ts.isObjectLiteralElement(node) &&
+    !ts.isTypeElement(node) &&
+    !ts.isPropertyAccessExpression(node) &&
+    node.name !== undefined
+  const isReal = (node: ts.Node) => {
+    if (!ts.isImportSpecifier(node) || (node.propertyName ?? node.name).text !== callee.text) return false
+    const from = node.parent.parent.parent.moduleSpecifier
+    const path = ts.isStringLiteral(from) ? pathOf(source.fileName, from.text) : ''
+    return RECEIVERS[callee.text]?.some((file) => file === `${path}.ts` || file === `${path}/index.ts`) ?? false
+  }
+  return nodesIn(source, gives).some(
+    (node) => node.name && ts.isIdentifier(node.name) && node.name.text === callee.text && !isReal(node)
   )
 }
 
 /**
- * Ob ein Text ein Modul aus `targets` nennen kann: Er enthält den letzten Teil eines Imports dorthin vor einem
- * Anführungszeichen. Nur solche Dateien zu zerlegen spart über ganz `src/` viele Sekunden.
+ * Ob ein Text ein Modul aus `targets` nennen kann: Er enthält den letzten Teil eines Imports dorthin (oder
+ * `/.`, `/..`) vor einem Anführungszeichen. Nur solche Dateien zu zerlegen spart über ganz `src/` viele Sekunden.
  */
 function mayImport(targets: ReadonlySet<string>): (text: string) => boolean {
   const ends = [...targets].map((file) => {
     const folder = posix.basename(posix.dirname(file))
-    return file.endsWith('/index.ts') ? `${folder}|(?:${folder}|\\.)/index` : posix.basename(file, '.ts')
+    const name = posix.basename(file).replace(/\.[cm]?tsx?$/, '')
+    return name === 'index' ? `${folder}|(?:${folder}|\\.)/index` : name
   })
-  const end = new RegExp(`(?:['"\`][./]+|(?:${[...new Set(ends)].join('|')})(?:\\.[jt]s)?/?(?:\\?[^'"\`]*)?)['"\`]`)
+  const end = new RegExp(
+    `(?:['"\`][./]+|/\\.\\.?/?|(?:${[...new Set(ends)].join('|')})(?:\\.[cm]?[jt]sx?)?/?(?:\\?[^'"\`]*)?)['"\`]`
+  )
   return (text) => end.test(text)
 }
 
 /** Wer `handlerFor` außerhalb des Tors nennt, bekäme den Handler einer Kern-Erweiterung an ihm vorbei. */
 function handlerRequests(file: string, text: string): string[] {
-  if (file === GATE || file === CONTRIBUTED || !text.includes('handlerFor')) return []
+  if (!text.includes('handlerFor')) return []
   const source = parse(file, text)
-  const named = (node: ts.Node): node is ts.Identifier | ts.StringLiteralLike =>
-    (ts.isIdentifier(node) || ts.isStringLiteralLike(node)) && node.text === 'handlerFor'
-  return nodesIn(source, named).map((node) => `${file} → handlerFor, ${lineOf(source, node)}: nur das Tor fragt danach`)
+  const factory = FACTORIES[file]
+  if (factory)
+    return handedOut(source, factory).map(
+      (node) => `${file} → handlerFor, ${lineOf(source, node)}: verlässt ${factory} nicht`
+    )
+  return nodesIn(source, isText)
+    .filter((node) => node.text === 'handlerFor')
+    .map((node) => `${file} → handlerFor, ${lineOf(source, node)}: nur das Tor fragt danach`)
 }
+
+/** Wo eine Datei mit einer Fabrik `handlerFor` herausgibt: ein Export daneben, eine Zuweisung, das Objekt des Tors. */
+function handedOut(source: ts.SourceFile, factory: string): ts.Node[] {
+  const names = new Set<string>()
+  const isMention = (node: ts.Node): node is ts.Identifier | ts.StringLiteralLike => {
+    if (!isText(node) || ts.isLiteralTypeNode(node.parent)) return false
+    return node.text === 'handlerFor' || (ts.isIdentifier(node) && names.has(node.text) && !isOnlyAName(node))
+  }
+  const mentions = (node: ts.Node) => nodesIn(node, isMention).length > 0
+  const isFactory = (node: ts.Node) => ts.isFunctionDeclaration(node) && node.name?.text === factory
+  const others = source.statements.filter(
+    (node) => !isFactory(node) && !ts.isInterfaceDeclaration(node) && !ts.isTypeAliasDeclaration(node)
+  )
+  // Jede Runde nimmt die Namen dazu, die einen der bisherigen nennen, bis keiner mehr dazukommt.
+  for (let before = -1; before !== names.size;) {
+    before = names.size
+    for (const node of others.filter(mentions))
+      for (const each of ts.isVariableStatement(node) ? node.declarationList.declarations : [node])
+        for (const name of namesOf(each)) names.add(name.text)
+  }
+  const isExport = (node: ts.Statement) =>
+    ts.isExportDeclaration(node) ||
+    ts.isExportAssignment(node) ||
+    (ts.canHaveModifiers(node) && !!node.modifiers?.some(({ kind }) => kind === ts.SyntaxKind.ExportKeyword))
+  const returned = source.statements
+    .filter((node) => source.fileName === GATE && isFactory(node))
+    .flatMap((node) => (ts.isFunctionDeclaration(node) ? (node.body?.statements ?? []) : []))
+    .filter(ts.isReturnStatement)
+  return [...others.filter(isExport), ...nodesIn(source, isAssignment), ...returned].filter(mentions)
+}
+
+const isAssignment = (node: ts.Node): node is ts.BinaryExpression =>
+  ts.isBinaryExpression(node) &&
+  node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
+  node.operatorToken.kind <= ts.SyntaxKind.LastAssignment
 
 const lineOf = (source: ts.SourceFile, node: ts.Node) =>
   `Zeile ${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}`
@@ -288,10 +481,8 @@ const lineOf = (source: ts.SourceFile, node: ts.Node) =>
 /** Je Verstoß `<Datei> → <Name> aus '<Import>' (Handler: <Herkunft>)`, bei falscher Verwendung dazu die Zeile. */
 export function handlerImports(files: Files, exceptions = EXCEPTIONS): string[] {
   const handlers = new Set([...files].filter(([file, text]) => isHandlerFile(file, text)).map(([file]) => file))
-  const carriers = new Map([...files].map(([file, text]) => [file, operationParts(file, text)] as const))
-  carriers.set(PLUGIN_LIST, ['mainPlugins'])
-  const carrying = [...carriers].filter(([, names]) => names.length > 0).map(([file]) => file)
-  const mayReach = mayImport(new Set([...handlers, ...carrying, API_INDEX]))
+  const carriers = new Set([...files].filter(([file, text]) => isCarrier(file, text)).map(([file]) => file))
+  const mayReach = mayImport(new Set([...handlers, ...carriers, API_INDEX]))
   const forwarded = importsOf(parse(API_INDEX, files.get(API_INDEX) ?? '')).flatMap(({ exportedAs, specifier }) => {
     const origin = targetOf(files, API_INDEX, specifier)
     return exportedAs && origin && handlers.has(origin) ? [{ exportedAs, origin }] : []
@@ -301,19 +492,19 @@ export function handlerImports(files: Files, exceptions = EXCEPTIONS): string[] 
   const originOf = (file: string, { name, specifier }: Import) => {
     const target = targetOf(files, file, specifier)
     if (!target) return undefined
-    if (carriers.get(target)?.some((carrier) => name === '*' || name === carrier)) return target
+    if (carriers.has(target)) return target
     if (target !== API_INDEX) return handlers.has(target) ? target : undefined
     return forwarded.find(({ exportedAs }) => name === '*' || name === exportedAs)?.origin
   }
 
   return [...files].flatMap(([file, text]) => {
-    const requests = handlerRequests(file, text)
+    const requests = [...handlerRequests(file, text), ...(carriers.has(file) ? ownUses(file, text) : [])]
     if (isKernelHandler(file) || !mayReach(text)) return requests
     const source = parse(file, text)
     const imports = importsOf(source).flatMap((each) => {
       const origin = originOf(file, each)
       if (!origin || excepted.has(`${file} → ${each.name}`)) return []
-      if (file === API_INDEX && each.exportedAs) return []
+      if (file === API_INDEX && each.exportedAs && isKernelHandler(origin)) return []
       const found = `${file} → ${each.name} aus '${each.specifier}' (Handler: ${origin})`
       const place = placeFor(file, each.name, origin)
       if (!place) return [found]
