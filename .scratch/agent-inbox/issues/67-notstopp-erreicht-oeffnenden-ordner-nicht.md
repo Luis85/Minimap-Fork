@@ -8,15 +8,19 @@
 
 ## Was passiert
 
+Kommt der Notstopp, bevor Minimap einen Ordner fertig geöffnet hat, meldet er Erfolg, hält diesen Ordner aber nicht an: Dort beginnt danach ein Agent, auch nach einem Neustart.
+
 „Notstopp in allen Ordnern“ meldet Erfolg, obwohl ein Ordner fehlt, der gerade erst öffnet. Sobald er offen ist, beginnt dort ein Agent mit der nächsten Nachricht, im selben Lauf und nach einem Neustart. Nichts zeigt, dass der Notstopp hier nicht gilt.
 
-Meist ist das Zeitfenster kurz. Läuft in dem Ordner beim Öffnen ein Commit, dauert es so lange wie dessen Sperre (`.git/index.lock`), bei `git commit -a` mit einem langsamen Hook also Sekunden bis Minuten. Ein Ordner, der vor dem Commit schon offen war, ist nicht betroffen: Seine Pause wird gespeichert und hält.
+Meist ist das Zeitfenster kurz. Läuft in dem Ordner beim Öffnen ein Commit, dauert es so lange wie dessen Sperre (`.git/index.lock`), bei `git commit -a` mit einem langsamen Hook also Sekunden bis Minuten. War der Ordner vor dem Commit schon offen, hält ein Notstopp aus einem anderen Fenster oder aus dem Tray ihn an, auch nach einem Neustart.
 
-Ursache: `emergency()` in `src/main/agent-inbox/delivery-service.ts` geht nur über die Ordner, die die Zustellung schon kennt (`environments`). Dorthin kommt ein Ordner erst, wenn der Koordinator seinen Stamm geprüft hat (`writable` in `coordinator.ts`); bei einer Sperre lehnt `gitCheckout` in `inbox-root.ts` ab. Ein fehlender Ordner zählt nicht als Fehler, und ohne jeden Ordner ist die Antwort ebenfalls `ok`. Gemerkt wird der Notstopp für ihn nirgends.
+Kommt der Notstopp aus dem Fenster des Ordners, in dem gerade der Commit läuft, meldet Minimap einen Fehler und hält gar keinen Ordner an, auch nicht die anderen: `manageChain` in `src/main/ipc/routes/inbox.ts` prüft zuerst den eigenen Ordner und bricht bei der Sperre ab.
+
+Ursache: `emergency()` in `src/main/agent-inbox/delivery-service.ts` geht nur über die Ordner, die die Zustellung schon kennt (`environments`). Dorthin kommt ein Ordner erst, wenn der Koordinator seinen Stamm geprüft hat (`writable` in `coordinator.ts`); bei einer Sperre lehnt `gitCheckout` in `inbox-root.ts` ab. Ein fehlender Ordner zählt nicht als Fehler. Gemerkt wird der Notstopp für ihn nirgends.
 
 ## Was passieren sollte
 
-Meldet Minimap den Notstopp als erfolgt, beginnt in keinem geöffneten oder gerade öffnenden Ordner ein Agent, bis der Nutzer dort fortsetzt, auch nicht nach einem Neustart. Lässt sich das nicht speichern, sagt Minimap es.
+Meldet Minimap den Notstopp als erfolgt, beginnt in keinem geöffneten oder gerade öffnenden Ordner ein Agent, bis der Nutzer dort fortsetzt, auch nicht nach einem Neustart. Lässt sich das nicht speichern, sagt Minimap es. Ein Ordner, der sich nicht anhalten lässt, hindert den Notstopp nicht daran, alle anderen anzuhalten.
 
 ## Schritte zum Nachstellen
 
@@ -33,11 +37,11 @@ Meldet Minimap den Notstopp als erfolgt, beginnt in keinem geöffneten oder gera
 - [ ] Meldet Minimap den Notstopp als erfolgt, beginnt danach in keinem Ordner, der offen ist oder gerade öffnet, ein Agent, bis der Nutzer dort fortsetzt: im selben Lauf und nach einem Neustart, auch wenn Minimap endet, bevor der Ordner offen ist.
   - Prüfung: review · Test je Zeitpunkt (vor, während und nach dem Öffnen, während einer Sperre von Git), je mit und ohne Neustart · manual
 - [ ] Lässt sich der Notstopp für einen Ordner nicht speichern, meldet Minimap ihn nicht als erfolgt, sondern sagt es dort, wo er ausgelöst wurde: im Fenster und im Tray.
-  - Prüfung: standard · Test mit scheiterndem Schreiben und ohne bekannten Ordner, für Fenster und Tray · manual
+  - Prüfung: standard · Test mit scheiterndem Schreiben, je für Fenster und Tray: ein Ordner bekannt, ein anderer öffnet noch oder ist gesperrt; am Dienst auch ohne jeden bekannten Ordner · manual
 - [ ] Setzt der Nutzer einen Ordner fort, gilt das auch nach einem Neustart; ein alter Notstopp hält ihn nicht erneut an.
   - Prüfung: standard · Test: Notstopp, öffnen, fortsetzen, neu starten · manual
-- [ ] Ein Ordner, der beim Notstopp schon offen war, hält wie heute an, auch während eines Commits.
-  - Prüfung: standard · `tests/unit/main/agent-inbox/background.test.ts` und `delivery-chain.test.ts` unverändert grün · manual
+- [ ] Der Notstopp hält aus jedem Fenster und aus dem Tray alle erreichbaren Ordner an, auch wenn im Ordner des Fensters gerade ein Commit läuft, und nennt den Rest als Fehler.
+  - Prüfung: standard · Test an der Route mit zwei vorher offenen Ordnern und einer Sperre in einem: ausgelöst im gesperrten Ordner, im anderen und aus dem Tray, je mit und ohne Neustart · manual
 
 ## Comments
 
@@ -46,3 +50,5 @@ Meldet Minimap den Notstopp als erfolgt, beginnt in keinem geöffneten oder gera
 25.12.2026 · Selbst nachgestellt auf `b26e44f0d` mit zwei echten Git-Ordnern, echtem Koordinator und echtem Journal; Anbieter und Nachricht waren nachgebaut, die laufende App nicht geprüft. Notstopp in A, während B öffnet, und ebenso, während B gesperrt ist: jeweils `ok`, B nicht pausiert, ein Turn beginnt, mit und ohne Neustart. War B vorher offen, hält der Notstopp in allen vier Fällen (mit und ohne Sperre, mit und ohne Neustart). Scheitert das Schreiben ins Journal, kommt schon heute `unavailable`.
 
 25.12.2026 · Unterschied zum Befund: Im Umbau merkt sich Minimap den Notstopp für einen solchen Ordner im Speicher, er geht dort erst beim Neustart verloren. In `main` fehlt auch diese Vormerkung, darum beginnt der Agent schon im selben Lauf. Vorschlag aus dem Review: den Notstopp in den Daten der App ablegen, bis jeder betroffene Ordner ihn übernommen hat; mindestens `unavailable` melden, solange ein Ordner noch öffnet.
+
+25.12.2026 · Gegenprobe an der echten Route: Aus dem Fenster des Ordners mit laufendem Commit kommt `unavailable`, und auch der andere Ordner ist nicht angehalten; aus dem Tray sind beide angehalten.
