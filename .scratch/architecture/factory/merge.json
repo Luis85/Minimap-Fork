@@ -437,7 +437,7 @@
   "handover": [
     "Umbau: M1 ist im Hauptprojekt; pr-369/stand bleibt auf 4576046ce bis zum Schnitt M2. Arbeitsweise: shared-rules.md des Skills factory. Vor jedem cut: npm run factory -- schnitt <commit> --basis <main> --laufdateien, erst nach BESTANDEN eintragen. Hashes in dieser Datei immer voll. Lokale Remotes: fork, ziel (nur lesen).",
     "Schnitt des App-Rahmens 4881e884f wartet auf den Übertrag; pr-357/stand eingefroren. Danach Ticket 21: 01a8a0ab3 (frei, auf dem Schnitt), auf #3, dann 26.",
-    "Proben „Entfernen“ für interactions und inbox auf d8695a76f grün.",
+    "factory -- schnitt für den App-Rahmen besteht nicht; Gründe und Ausgabe in schnitt-rahmen-m1.md daneben (Art-Director und Reviews am Zug). Proben „Entfernen“ für interactions und inbox auf 55a91b315 grün.",
     "stand-m2 44192f946 ist gepusht (35, 36, workflow-board/67, QUIZ-1, Nachtrag nach M1, E295, Tickets, Skill factory). Erster CI-Lauf für M2 auf #2: 55a91b315, 51853755300; danach 44192f946. Alte Dateien agent-inbox/60-adressen, 61-inbox-eintraege, 62-inbox-lesen dürfen nicht zurückkommen.",
     "Der Test agent-lock.real-git (AGENT-35) wackelt hier unter Last, allein immer grün.",
     "Testlauf 51830089495 belegt 36, Kriterium 1 (zweites Review). Vor dem Schnitt M2 noch einmal electron-e2e.yml von Hand auf dem endgültigen stand-m2, nur Linux, nie zwei zugleich (Erlaubnis des Nutzers, Frage testlauf-36).",
