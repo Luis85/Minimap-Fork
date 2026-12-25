@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 05108a1cee29c98bba0b6889c85ed37829bc2e54eac190611f579804493cc1c8
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 76d9b5d2ea30af26c3f9b0b056a8b4ebe43ff060c3e4b53db5973c5b24b0d70a
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -9190,36 +9190,37 @@ function hasDuplicates(items) {
 	return new Set(keys).size < keys.length;
 }
 /**
-* Ob sich das Dokument ohne Verweise und abgelehnte Schlüssel umwandeln lässt. Bricht beim ersten Fund ab. Ein
-* eigener Gang statt `visit`, weil das je Ebene den ganzen Weg kopiert.
+* Ob sich das Dokument ohne Verweise und abgelehnte Schlüssel umwandeln lässt, und ob es doppelte Schlüssel hat.
+* `undefined` beim ersten abgelehnten Fund. Ein eigener Gang statt `visit`, weil das je Ebene den ganzen Weg kopiert.
 */
-function isPlain(document, uniqueKeys) {
+function inspect(document) {
 	const nodes = [document.contents];
 	let anchors = 0;
 	let written = 0;
+	let duplicates = false;
 	for (const node of nodes) {
-		if ((0, import_dist.isAlias)(node)) return false;
+		if ((0, import_dist.isAlias)(node)) return void 0;
 		if (((0, import_dist.isScalar)(node) || (0, import_dist.isCollection)(node)) && node.anchor) anchors++;
 		if ((0, import_dist.isPair)(node)) {
-			if (isRefused(node.key)) return false;
+			if (isRefused(node.key)) return void 0;
 			if ((0, import_dist.isCollection)(node.key)) written++;
 			nodes.push(node.key, node.value);
 		} else if ((0, import_dist.isCollection)(node)) {
-			if (uniqueKeys && hasDuplicates(node.items)) return false;
+			duplicates ||= hasDuplicates(node.items);
 			for (const item of node.items) nodes.push(item);
 		}
 	}
-	return anchors * written <= MAX_KEY_STEPS;
+	return anchors * written <= MAX_KEY_STEPS ? { duplicates } : void 0;
 }
 /**
 * Das Dokument und seine Daten. `undefined`, wenn der Kopf zu lang oder fehlerhaft ist oder Direktiven, Verweise,
 * `!!merge`, eine zu lange Folge von Leer- und Kommentarzeilen (`MAX_TRIVIA`) oder als Schlüssel eine Sammlung
 * enthält, die nicht flach ist. Tags wie `!!omap`, `!!set` oder `!!binary` gelten als unbekannt: eine Warnung, ihr
-* Wert bleibt Liste, Abschnitt oder Text.
+* Wert bleibt Liste, Abschnitt oder Text. `faulty` nennt mit `ignore: 'errors'`, dass der Leser Fehler oder doppelte
+* Schlüssel überging; so liest niemand den Kopf dafür ein zweites Mal.
 */
 function readYamlHead(yaml, { ignore, maxLength = MAX_HEAD } = {}) {
 	if (yaml.length > maxLength) return void 0;
-	const lenient = ignore === "errors";
 	try {
 		const tokens = tokensOf(yaml);
 		if (!tokens) return void 0;
@@ -9227,15 +9228,17 @@ function readYamlHead(yaml, { ignore, maxLength = MAX_HEAD } = {}) {
 			uniqueKeys: false,
 			resolveKnownTags: false,
 			prettyErrors: false,
-			logLevel: lenient ? "silent" : "error"
+			logLevel: "error"
 		}).compose(tokens, true, yaml.length);
-		if (!document || !lenient && more.length) return void 0;
-		if (!lenient && document.errors.length) return void 0;
+		const found = document && inspect(document);
+		if (!found) return void 0;
+		const faulty = more.length > 0 || document.errors.length > 0 || found.duplicates;
+		if (faulty && ignore !== "errors") return void 0;
 		if (!ignore && document.warnings.length) return void 0;
-		if (!isPlain(document, !lenient)) return void 0;
 		return {
 			document,
-			data: document.toJS({ maxAliasCount: 0 })
+			data: document.toJS({ maxAliasCount: 0 }),
+			faulty
 		};
 	} catch {
 		return;
@@ -11433,8 +11436,7 @@ function claimOf(meta) {
 function parseRecord(source) {
 	const parts = /^---\n([\s\S]+?)\n---\n([\s\S]*)$/.exec(source.replaceAll("\r\n", "\n"));
 	if (!parts) return;
-	const sound = readYamlHead(parts[1], { ignore: "warnings" });
-	const head = sound ?? readYamlHead(parts[1], { ignore: "errors" });
+	const head = readYamlHead(parts[1], { ignore: "errors" });
 	if (!head) return;
 	const parsed = safeParse(recordSchema, head.data);
 	if (!parsed.success) return;
@@ -11474,7 +11476,7 @@ function parseRecord(source) {
 		body,
 		blockers: meta.blocked_by.map((blocker) => parse(blockerSchema, blocker)),
 		claim: claimOf(meta),
-		faultyYaml: !sound
+		faultyYaml: head.faulty
 	};
 }
 
