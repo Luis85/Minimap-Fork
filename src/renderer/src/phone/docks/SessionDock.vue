@@ -60,7 +60,7 @@ const composer = computed(() => ({
 }))
 const images = useImages(
   () => props.session.id,
-  () => !!props.view?.images
+  () => props.view?.images
 )
 const toRequest = computed(() => (props.request?.kind === 'question' ? t.value.reply : t.value.toRequest))
 /** Die gewählte Antwort und der eigene Text gehen zusammen ab. */

@@ -11,6 +11,8 @@ const props = defineProps<{
   title: string
   /** Der Reiter selbst: nichts, wohin es zurückginge. Mit `pick` wechselt der Name auf Tippen. */
   root?: boolean
+  /** Der Name darf auch über seinem Stand zwei Zeilen haben. */
+  long?: boolean
 }>()
 defineEmits<{ back: [] }>()
 const slots = defineSlots<{ default?(): unknown; pick?(): unknown; end?(): unknown }>()
@@ -21,7 +23,7 @@ onMounted(() => props.root || heading.value?.focus())
 </script>
 
 <template>
-  <header class="top" :class="{ root }">
+  <header class="top" :class="{ root, long }">
     <div v-if="!root" class="capsule">
       <button type="button" class="icon-button back" :aria-label="t.back" @click="$emit('back')">
         <AppIcon name="left" />
@@ -114,7 +116,8 @@ h1 {
 }
 
 /* Mit einem Stand darunter bleibt dem Namen eine Zeile. */
-.name:has(.line) h1 {
+.top:not(.long) .name:has(.line) h1,
+:global(:root[data-low='true'] .remote .top.long h1) {
   -webkit-line-clamp: 1;
 }
 

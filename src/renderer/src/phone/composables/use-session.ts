@@ -1,7 +1,7 @@
 /** Eine geöffnete Session: ihr Stand, und was dieses Handy an sie schickt. Lebt so lange wie ihre Ansicht. */
 import { ref, shallowRef } from 'vue'
 import type { RemoteAction, RemoteRequest, RemoteView } from '../../../../shared/remote'
-import { readSession, sendAction, sendPrompt, type Delivery } from '../api/sessions'
+import { readSession, sendAction, sendPrompt, type Delivery, type Message } from '../api/sessions'
 import { useConnection } from './use-connection'
 import { useHistory } from './use-history'
 import { useLive } from './use-live'
@@ -52,12 +52,22 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     return result === 'done'
   }
 
+  /** Eine Nachricht, von der offen ist, ob sie ankam: Unverändert noch einmal geschickt, kommt sie nicht doppelt an. */
+  let open: Message | undefined
+  function messageOf(text: string, images: readonly string[]): Message {
+    const same = open?.text === text && open.images.length === images.length
+    if (open && same && open.images.every((url, index) => url === images[index])) return open
+    return { request: crypto.randomUUID(), text, images: [...images] }
+  }
+
   async function prompt(text: string, images: readonly string[] = []): Promise<boolean> {
     if (busy.value) return false
     decided.value = false
     sending.value = text
     carried.value = images.length
-    const sent = await deliver((target) => sendPrompt(send, target, text, images))
+    const message = messageOf(text, images)
+    const sent = await deliver((target) => sendPrompt(send, target, message))
+    open = !sent && refused.value === 'unconfirmed' ? message : undefined
     sending.value = undefined
     return sent
   }

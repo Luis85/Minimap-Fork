@@ -13,6 +13,8 @@ interface Store {
   images: Map<string, readonly string[]>
   /** Vergisst die eines Feldes, ohne Angabe alle. */
   forget(place?: string): void
+  /** Zählt, wie oft alles vergessen wurde. */
+  era(): number
 }
 export const imagesKey: InjectionKey<Store> = Symbol('images')
 
@@ -21,8 +23,13 @@ export const startPlace = (form: string): string => `start ${form}`
 
 export function createImages(): Store {
   const images = shallowReactive(new Map<string, readonly string[]>())
-  const forget = (place?: string) => void (place === undefined ? images.clear() : images.delete(place))
-  return { images, forget }
+  let era = 0
+  function forget(place?: string): void {
+    if (place !== undefined) return void images.delete(place)
+    era += 1
+    images.clear()
+  }
+  return { images, forget, era: () => era }
 }
 
 /** Einmal je Seite (`use-page.ts`). */
@@ -32,11 +39,11 @@ export function provideImages(): Store {
   return store
 }
 
-/** `allowed`: ob das gewählte Modell Bilder liest. */
-export function useImages(place: () => string, allowed: () => boolean) {
+/** `allowed`: ob das gewählte Modell Bilder liest; ohne Antwort ist es noch offen, und nur das Senden wartet. */
+export function useImages(place: () => string, allowed: () => boolean | undefined) {
   const store = inject(imagesKey)
   if (!store) throw new Error('Keine Bilder: PhoneApp.vue stellt sie bereit.')
-  const { images, forget } = store
+  const { images, forget, era } = store
   const list = computed(() => images.get(place()) ?? [])
   const reading = ref(false)
   const problem = ref<Problem>()
@@ -45,8 +52,9 @@ export function useImages(place: () => string, allowed: () => boolean) {
     if (reading.value) return
     problem.value = undefined
     const at = place()
+    const began = era()
     const found = files.filter(isImage)
-    if (!allowed()) problem.value = 'model'
+    if (allowed() === false) problem.value = 'model'
     else if (!found.length) problem.value = 'none'
     if (problem.value) return
     reading.value = true
@@ -57,8 +65,10 @@ export function useImages(place: () => string, allowed: () => boolean) {
           return
         }
         const url = await shrinkImage(file)
+        // Inzwischen entkoppelt: Nichts davon bleibt.
+        if (era() !== began) return
         if (url === undefined) problem.value = 'unreadable'
-        else images.set(at, [...(images.get(at) ?? []), url])
+        else if (!images.get(at)?.includes(url)) images.set(at, [...(images.get(at) ?? []), url])
       }
     } finally {
       reading.value = false
@@ -88,6 +98,8 @@ export function useImages(place: () => string, allowed: () => boolean) {
     /** Hängen Bilder an einem Modell, das sie nicht liest, geht die Nachricht nicht hinaus. */
     blocked: computed(() => reading.value || (list.value.length > 0 && !allowed())),
     allowed: computed(allowed),
+    /** Mehr nimmt eine Nachricht nicht. */
+    full: computed(() => list.value.length >= MAX_IMAGES),
     pastes: pastesImages(),
     add,
     paste,

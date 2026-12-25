@@ -2,6 +2,9 @@
 import { expect, it, vi } from 'vitest'
 import type { RemoteStart } from '@src/shared/remote'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
+import { imageModels } from '@src/main/remote-control/image-models'
+import * as v from 'valibot'
+import { sessionIdSchema } from '@src/shared/brands'
 import { shared, startable } from './computer'
 
 const png = 'data:image/png;base64,iVBORw0KGgo='
@@ -80,4 +83,20 @@ it('lehnt Bilder ab, die der Chat nicht nimmt: beschädigt, bei falschem Modell 
   const at = (await busy.chat.read(running.row.id))!.sequence
   expect(await busy.chat.send(running.row.id, 'Was?', at, undefined, undefined, [png])).toEqual({ reason: 'unsuited' })
   expect(steer).not.toHaveBeenCalled()
+})
+
+it('fragt den Anbieter selten und lässt das Lesen eines Chats danach nie darauf warten', async () => {
+  let now = 0
+  const session = v.parse(sessionIdSchema, crypto.randomUUID())
+  const provider = fakeNativeProvider()
+  const answer = { value: { ...startable, models: startable.models.map((model) => ({ ...model, images: false })) } }
+  const capabilities = vi.fn<typeof provider.capabilities>(async () => answer)
+  provider.capabilities = capabilities
+  const reads = imageModels({ now: () => now })
+  for (let count = 0; count < 5; count += 1) expect(await reads(provider, 'm', session)).toBe(false)
+  expect(capabilities).toHaveBeenCalledExactlyOnceWith(session)
+  now += 5 * 60_000
+  capabilities.mockReturnValue(new Promise(() => {}))
+  expect(await reads(provider, 'm', session)).toBe(false)
+  expect(capabilities).toHaveBeenCalledTimes(2)
 })

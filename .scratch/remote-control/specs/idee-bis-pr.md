@@ -121,6 +121,15 @@ Vom Nutzer am 25.12.2026: „We will have a title bar with a back button top lef
 48. **Neue Session ohne Umweg:** Unter der Liste der Sessions steht ein Eingabefeld; die erste Nachricht beginnt sie. Den Knopf „Neue Session“ gibt es nicht mehr. Das Projekt der Liste wechselt man am Titel, wie im Chat.
 49. **Eine Farbe bis zum Rand:** Statusleiste, Startbild und Seite tragen den Grund der App (`--base`).
 
+50. **Platz unter der Statusleiste nach Gerät:** Vom Home-Bildschirm aus hält die Seite so viel frei, wie die Statusleiste dieses iPhones verdeckt; ein unbekanntes Modell bekommt den größten Wert.
+51. **Bilder in der Nachricht:** höchstens fünf, eingefügt oder aus den Fotos. Das Handy verkleinert sie vorher und lässt dabei Ort und Kameradaten weg. Sie brauchen einen Text, wie am Rechner.
+52. **„Einfügen“ als Knopf:** iOS bietet es im Textfeld bei einem Bild nicht an. Hinter dem Plus stehen darum „Einfügen“ und „Foto“.
+53. **Nie ohne die Bilder:** Liest das Modell keine oder läuft ein Auftrag, wartet die Nachricht. Antworten auf Rückfragen und Terminals nehmen nur Text.
+
+54. **Eine Kennung je Nachricht:** Nach einem Abriss fragt das Handy mit ihr nach, wie die Nachricht ausging. Kommt sie zweimal an, gilt die erste. Der Rechner merkt sich den Ausgang zehn Minuten.
+55. **Auskunft über Modelle im Hintergrund:** Ob ein Modell Bilder liest, gilt fünf Minuten; das Lesen eines Chats wartet darauf höchstens beim ersten Mal, eine Sekunde lang. Solange es offen ist, nimmt das Feld Bilder an und sendet nicht.
+56. **Ein Zeichen, eine Bedeutung:** Pull Request und Backlog tragen das Zeichen des Pull Requests, die Abzweigungen das des Gesprächs; der Branch steht nur für Ordner und Worktree.
+
 ## Beim Bau zu klären
 
 - Der unteilbare Anspruch zweier Rechner ist geklärt, siehe Ticket 24.

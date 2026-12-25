@@ -1,5 +1,5 @@
 import { remoteText } from '../../../shared/i18n/remote'
-import { X509Certificate } from 'node:crypto'
+import { randomUUID, X509Certificate } from 'node:crypto'
 import { processLanguage } from '../../../shared/i18n/current'
 import {
   idIn,
@@ -7,6 +7,7 @@ import {
   remoteCommand,
   remoteHeaders,
   remoteItems,
+  remoteOutcome,
   remotePaths,
   remoteStart,
   type RemoteReceipt,
@@ -18,6 +19,7 @@ import { remoteHandover } from '../../../shared/remote/pulls'
 import { checkLocal, firewall } from './diagnostics'
 import { asking, withoutRequest } from './device-rights'
 import { manifest, worker } from './install'
+import { outcomes, type Outcome, type Outcomes } from './outcomes'
 import { stream } from './stream'
 import { addresses, identity, pairing, privateAddress } from './identity'
 import { createServer } from 'node:https'
@@ -100,6 +102,7 @@ interface RequestScope {
   devices: Devices
   finish: Finish
   patienceMs: number
+  outcomes: Outcomes
   allowed(): boolean
 }
 
@@ -253,8 +256,25 @@ async function readPullSessions(id: string, scope: RequestScope) {
   reply(scope, shown)
 }
 
+/** Wie ein Auftrag ausging; 202, solange er noch läuft. */
+async function settle(scope: RequestScope, work: Promise<Outcome>) {
+  const done = await soon(scope, work)
+  if (!scope.allowed()) return scope.finish(401)
+  if (!done) return scope.finish(202)
+  const { status, data } = done.value
+  scope.finish(status, data, data === undefined ? undefined : 'application/json')
+}
+
+/** Dieselbe Kennung, derselbe Auftrag: Was schon läuft oder fertig ist, beginnt nicht noch einmal. */
+async function askOutcome(input: unknown, scope: RequestScope) {
+  const asked = v.safeParse(remoteOutcome, input)
+  if (!asked.success) return scope.finish(400)
+  const work = scope.outcomes.find(scope.token, asked.output.request)
+  return work ? settle(scope, work) : scope.finish(404)
+}
+
 /** Ein Auftrag, der das Recht zu starten braucht und länger dauern kann. */
-async function begin<T>(
+async function begin<T extends object>(
   schema: v.GenericSchema<unknown, T>,
   input: unknown,
   scope: RequestScope,
@@ -265,10 +285,9 @@ async function begin<T>(
   if (!order.success) return finish(400)
   const authorized = () => allowed() && devices.starts(token)
   if (!authorized()) return finish(403)
-  const done = await soon(scope, work(order.output, authorized))
-  if (!allowed()) return finish(401)
-  if (!done) return finish(202)
-  finish(200, JSON.stringify(done.value), 'application/json')
+  const done = work(order.output, authorized).then((value) => ({ status: 200, data: JSON.stringify(value) }))
+  const request = 'request' in order.output ? order.output.request : undefined
+  await settle(scope, typeof request !== 'string' ? done : scope.outcomes.keep(token, request, done))
 }
 
 /** `rest`: Session und Eintrag, wie `historyPath` sie schreibt; gelesen wird, was davor steht. */
@@ -323,9 +342,12 @@ async function act(input: unknown, scope: RequestScope) {
 async function post(request: IncomingMessage, scope: RequestScope) {
   const { chat, allowed, finish } = scope
   if (request.headers['content-type'] !== 'application/json') return finish(403)
+  // Vor dem Lesen: Ohne das Recht nimmt der Rechner auch keine Bilder entgegen.
+  if (request.url === remotePaths.start && !scope.devices.starts(scope.token)) return finish(403)
   const input = await body(request)
   if (!allowed()) return finish(401)
   if (request.url === remotePaths.action) return act(input, scope)
+  if (request.url === remotePaths.outcome) return askOutcome(input, scope)
   if (request.url === remotePaths.sync) return syncPulls(scope)
   if (request.url === remotePaths.start)
     return begin(remoteStart, input, scope, async (order, authorized) => {
@@ -337,12 +359,21 @@ async function post(request: IncomingMessage, scope: RequestScope) {
     })
   if (request.url === remotePaths.publish) return begin(remotePublish, input, scope, chat.ideas.publish)
   if (request.url === remotePaths.handover) return begin(remoteHandover, input, scope, chat.pulls.hand)
-  if (request.url !== remotePaths.prompt) return finish(404)
+  return request.url === remotePaths.prompt ? sendPrompt(input, scope) : finish(404)
+}
+
+/** Eine Nachricht an eine Session. */
+async function sendPrompt(input: unknown, scope: RequestScope) {
+  const { chat, allowed, finish, token, outcomes: kept } = scope
   const parsed = v.safeParse(remoteCommand, input)
   if (!parsed.success) return finish(400)
-  const { id, prompt, sequence, images } = parsed.output
+  const { id, prompt, sequence, images, request = randomUUID() } = parsed.output
   const mayStart = () => scope.devices.starts(scope.token)
-  received(scope, await chat.send(id, prompt, sequence, allowed, mayStart, images))
+  const deliver = async (): Promise<Outcome> => {
+    const receipt = await chat.send(id, prompt, sequence, allowed, mayStart, images)
+    return 'value' in receipt ? { status: 204 } : { status: 409, data: JSON.stringify(receipt) }
+  }
+  await settle(scope, kept.find(token, request) ?? kept.keep(token, request, deliver()))
 }
 
 function trusted(request: IncomingMessage, host: string) {
@@ -357,7 +388,7 @@ async function respond(
   response: ServerResponse,
   chat: RemoteChat,
   devices: Devices,
-  serving: Serving
+  serving: Serving & { outcomes: Outcomes }
 ) {
   const finish = finishResponse(response)
   const { headers, socket, method, url = '' } = request
@@ -366,8 +397,16 @@ async function respond(
   if (method === 'HEAD' && url === remotePaths.health) return finish(204)
   if (method === 'GET' && assets(url, devices, finish, serving) !== false) return
   const token = headers.authorization?.match(/^Bearer (\d{6}|[0-9a-f]{64})$/)?.[1] ?? ''
-  const { patienceMs = PATIENCE_MS } = serving
-  const scope = { token, chat, devices, finish, patienceMs, allowed: () => chat.current() && devices.allows(token) }
+  const { patienceMs = PATIENCE_MS, outcomes: kept } = serving
+  const scope = {
+    token,
+    chat,
+    devices,
+    finish,
+    patienceMs,
+    outcomes: kept,
+    allowed: () => chat.current() && devices.allows(token)
+  }
   if (method === 'POST' && url === remotePaths.pair) return pair(request, scope)
   if (!scope.allowed()) return finish(401)
   if (method === 'GET') return read(url, response, scope)
@@ -413,10 +452,11 @@ export function listen(
   port = PORT,
   platform?: PlatformId
 ): ReturnType<RemoteControl> {
+  const serves = { ...serving, outcomes: outcomes() }
   const server = createServer(
     { key, cert, minVersion: 'TLSv1.2', requestTimeout: REQUEST_MS, headersTimeout: 5000, handshakeTimeout: 5000 },
     (req, res) => {
-      void respond(req, res, chat, devices, serving).catch(() => res.destroy())
+      void respond(req, res, chat, devices, serves).catch(() => res.destroy())
     }
   )
   server.maxConnections = 64

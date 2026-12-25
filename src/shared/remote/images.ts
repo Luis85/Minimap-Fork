@@ -7,7 +7,7 @@ import * as v from 'valibot'
 /** So viele Bilder trägt eine Nachricht; der Rechner nimmt acht Anhänge an, der Grundkontext braucht davon selbst welche. */
 export const MAX_IMAGES = 5
 /** So lang ist ein Bild höchstens, als `data:`-Adresse (etwa 1,5 MB). */
-export const IMAGE_CHARS = 2_000_000
+export const IMAGE_CHARS = 1_200_000
 /** So groß ist eine Nachricht mit Bildern höchstens; der Text zählt bis zu vier Bytes je Zeichen und wird maskiert. */
 export const IMAGE_BODY_BYTES = MAX_IMAGES * IMAGE_CHARS + 65_536
 

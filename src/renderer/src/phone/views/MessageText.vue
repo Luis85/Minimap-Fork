@@ -87,13 +87,17 @@ const html = computed(() => inertHtml(renderMessageMarkdown(props.text, currentL
 
 .text :deep(.chat-code-copy .icon-button) {
   color: var(--muted);
-  background: var(--inset);
+  background: none;
   border: 0;
 }
 
+/* Nur das Zeichen verdeckt Code, nicht die ganze fingerbreite Fläche. */
 .text :deep(.chat-code-copy svg) {
-  width: 16px;
-  height: 16px;
+  width: 26px;
+  height: 24px;
+  padding: 4px 5px;
+  box-sizing: border-box;
+  background: var(--inset);
 }
 
 /* Eine breite Tabelle rollt für sich, nicht der ganze Verlauf. */

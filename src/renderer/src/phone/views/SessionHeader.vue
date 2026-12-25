@@ -3,7 +3,7 @@
  * Der Kopf einer Session: ihr Name, Status und Projekt, rechts der Weg zu ihrem Pull Request. Beim Hauptchat steht statt
  * des Namens sein Projekt zur Wahl, rechts, was aus ihm abzweigte, der Weg in einen abgezweigten Chat und in eine neue Idee.
  */
-import { GitBranchPlus } from '@lucide/vue'
+import { GitBranchPlus, GitPullRequest, MessagesSquare } from '@lucide/vue'
 import { computed } from 'vue'
 import type { RemoteRow } from '../../../../shared/remote'
 import type { RemotePull } from '../../../../shared/remote/pulls'
@@ -87,7 +87,7 @@ const reference = computed(() => (props.home ? undefined : props.linked))
         :aria-expanded="listed"
         @click="$emit('list')"
       >
-        <AppIcon name="branch" />{{ branches }}
+        <MessagesSquare :size="18" aria-hidden="true" />{{ branches }}
       </button>
       <button
         v-if="branchIn !== undefined"
@@ -116,7 +116,7 @@ const reference = computed(() => (props.home ? undefined : props.linked))
         :aria-label="[t.pulls.one, reference.reference].filter(Boolean).join(' ')"
         @click="$emit('pull', reference.number, reference.known)"
       >
-        <AppIcon name="branch" />{{ reference.reference }}
+        <GitPullRequest :size="18" aria-hidden="true" />{{ reference.reference }}
       </button>
     </template>
   </ViewHeader>

@@ -9,6 +9,7 @@ import { MESSAGE_LIMIT } from '../../../../shared/remote'
 import { currentLocale } from '../../composables/use-i18n'
 import { isImage } from '../clipboard'
 import { useRemoteText } from '../composables/use-remote-text'
+import { useImageNote } from '../composables/use-image-note'
 import type { ImageInput } from '../composables/use-images'
 import { useTapGuard } from '../composables/use-tap-guard'
 import ComposerImages from './ComposerImages.vue'
@@ -49,10 +50,16 @@ const field = useTemplateRef('field')
 const adding = ref(false)
 /** Ein Bild kam in ein Feld, das nur Text nimmt. */
 const refused = ref(false)
+const { problem, note, spoken } = useImageNote(
+  () => props.images,
+  () => !!props.imagesWait,
+  () => refused.value
+)
 const attached = computed(() => !!props.images?.list.length)
 const ready = computed(
   () => props.ready && !props.locked && !props.images?.blocked && !(props.imagesWait && attached.value)
 )
+const showsWays = computed(() => adding.value && !!props.images?.allowed && !props.images.full)
 const hint = computed(() => (attached.value ? t.value.images.ask : props.placeholder))
 const name = computed(() => props.action ?? t.value.send)
 const length = computed(() => {
@@ -91,20 +98,25 @@ onMounted(() => {
 <template>
   <form
     class="phone-composer"
-    :class="{ single: !slots.options && !slots.place, folds, rests: rests && !attached && !adding }"
+    :class="{ single: !slots.options && !slots.place, folds, rests: rests && !attached && !showsWays }"
     @submit.prevent="submit"
     @paste="receive"
+    @dragover.prevent
     @drop="receive"
   >
     <ComposerImages
       v-if="images"
       :images="images"
-      :adding="adding"
+      :adding="showsWays"
       :locked="!!locked"
-      :waits="!!imagesWait"
+      :note="note"
+      :problem="!!problem"
       @added="added"
+      @emptied="field?.focus()"
     />
-    <p v-else-if="refused" class="refused" role="status">{{ t.images.problem.here }}</p>
+    <p v-else-if="note" class="refused">{{ note }}</p>
+    <!-- Immer da: Was erst mit seinem Text entsteht, lesen Screenreader oft nicht vor. -->
+    <span class="visually-hidden" role="status">{{ spoken }}</span>
     <div v-if="slots.place" class="place"><slot name="place" /></div>
     <div class="editor">
       <textarea
@@ -119,12 +131,12 @@ onMounted(() => {
     </div>
     <div class="actions">
       <button
-        v-if="images?.allowed"
+        v-if="images && (images.allowed || attached)"
         type="button"
         class="icon-button add"
         :aria-label="t.images.add"
-        :aria-expanded="adding"
-        :disabled="locked"
+        :aria-expanded="showsWays"
+        :disabled="locked || !images.allowed || images.full"
         @mousedown.prevent
         @click="adding = !adding"
       >
@@ -207,7 +219,10 @@ onMounted(() => {
   fill: currentcolor;
 }
 
+/* Rund wie jeder Knopf hier, auch mit seinem Wort. */
 .actions .button.send.preview {
+  padding: 0 16px;
+  border-radius: var(--radius-round);
   font-size: var(--text-m);
 }
 
@@ -284,8 +299,9 @@ onMounted(() => {
   flex: 1 0 100%;
   margin: 0;
   padding: 6px 8px 0;
-  color: var(--muted);
+  color: var(--amber);
   font-size: var(--text-m);
+  font-weight: 600;
 }
 
 .length {

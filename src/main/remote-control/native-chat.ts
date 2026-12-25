@@ -90,7 +90,7 @@ export function nativeAccess(
       const before = messageVersion(item)
       const options = await optionsFor(item, sessions)
       const provider = sessions.providerFor(item.snapshot.providerId)
-      const images = !!options && (await readsImages(provider, options.model))
+      const images = options && (await readsImages(provider, options.model, item.snapshot.sessionId))
       if (!current()) return
       const ending = endingOf(item.snapshot)
       const runMs = runningFor(item)
@@ -103,7 +103,7 @@ export function nativeAccess(
         ...(ending && { ending }),
         ...(runMs !== undefined && { runMs }),
         ...(options?.profile === 'approval' && options.shell && { allowsAll: allowsAll(item.grants()) }),
-        ...(images && { images }),
+        ...(images !== undefined && { images }),
         ...(resting() && { restarts: true as const }),
         writable: !!options && writable() && before === messageVersion(item)
       }

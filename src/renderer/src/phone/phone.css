@@ -360,8 +360,8 @@
 }
 
 :root[data-low='true'] .remote .phone-composer .images li {
-  width: 48px;
-  height: 48px;
+  width: 56px;
+  height: 56px;
 }
 
 :root[data-low='true'] .remote .phone-composer.folds .editor {

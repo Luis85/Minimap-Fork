@@ -1,0 +1,24 @@
+# 53: Speicher bei sehr großen Transkripten
+
+**What to build:** Der Hauptprozess liest ein wachsendes Transkript nicht jedes Mal ganz, sodass sein Speicher auch bei Sessions über 100 MB ruhig bleibt.
+
+**Type:** bug
+
+**Blocked by:** None
+
+**Status:** needs-triage
+
+Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen keine
+
+**Anforderungen:** A1
+
+## Abnahmekriterien
+
+- [ ] Wächst ein Transkript von 150 MB, liest Minimap nur, was dazukam.
+  - Prüfung: critical · Unit-Test
+- [ ] Der Speicher des Hauptprozesses schwankt dabei um höchstens 200 MB.
+  - Prüfung: standard · Messung in der App
+
+## Comments
+
+- Beobachtet am 25.12.2026 auf Linux mit 8 GB: Bei einer laufenden Session mit 151 MB Transkript schwankte der Hauptprozess zwischen 0,9 und 2,1 GB und las rund 77 MB in 10 s. Welcher Leser es ist, ist noch nicht bestimmt.

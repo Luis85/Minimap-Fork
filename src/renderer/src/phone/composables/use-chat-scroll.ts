@@ -38,15 +38,22 @@ export function useChatScroll({ atEnd, view, history, requestKey, sending }: Sho
   const requestBelow = ref(false)
   /** Wohin zuletzt zur Anfrage gerollt wurde; rollt der Leser selbst weiter, gilt es nicht mehr. */
   let pinned: number | undefined
+  /** Die Höhe des Verlaufs, zu der `atEnd` gehört. */
+  let height = 0
 
   function look(): void {
     const box = scroller.value
     if (!box) return
+    height = box.clientHeight
     atEnd.value = isAtEnd(box)
     if (atEnd.value) unseen.value = false
     const element = card.value?.$el
     requestBelow.value =
       !!element && element.getBoundingClientRect().top > box.getBoundingClientRect().bottom - 4 * MARGIN
+  }
+  /** Wird der Verlauf niedriger, rollt der Browser von selbst; ob jemand am Ende liest, ändert das nicht. */
+  function scrolled(): void {
+    if (!height || height === scroller.value?.clientHeight) look()
   }
   function toEnd(): void {
     pinned = undefined
@@ -112,5 +119,5 @@ export function useChatScroll({ atEnd, view, history, requestKey, sending }: Sho
     else toEnd()
   })
 
-  return { unseen, requestBelow, onScroll: look, toEnd, toRequest }
+  return { unseen, requestBelow, onScroll: scrolled, toEnd, toRequest }
 }

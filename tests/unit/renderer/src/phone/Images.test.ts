@@ -64,7 +64,13 @@ it('schickt eingefügte Bilder mit und leert das Feld erst, wenn sie ankamen', a
   computer.state.refuse = undefined
   await page.get('form').trigger('submit')
   await settle()
-  expect(computer.sent.at(-1)?.body).toEqual({ id: ID, sequence: 1, prompt: 'Was ist das?', images: [url('ZWEI')] })
+  expect(computer.sent.at(-1)?.body).toEqual({
+    id: ID,
+    request: expect.any(String),
+    sequence: 1,
+    prompt: 'Was ist das?',
+    images: [url('ZWEI')]
+  })
   expect(shown(page)).toEqual([])
 })
 
@@ -103,10 +109,10 @@ it('liest auf Knopfdruck die Zwischenablage, weil iOS dort kein „Einfügen“ 
   read.mockResolvedValueOnce([{ types: ['text/plain'], getType: async () => image('') }])
   await click(page, 'Bild hinzufügen')
   await click(page, 'Einfügen')
-  expect(page.get('.images [role="status"]').text()).toBe('Kein Bild in der Zwischenablage.')
+  expect(page.get('.phone-composer > [role="status"]').text()).toBe('Kein Bild in der Zwischenablage.')
   read.mockRejectedValueOnce(new Error('verweigert'))
   await click(page, 'Einfügen')
-  expect(page.get('.images [role="status"]').text()).toBe('Kein Zugriff auf die Zwischenablage.')
+  expect(page.get('.phone-composer > [role="status"]').text()).toBe('Kein Zugriff auf die Zwischenablage.')
 })
 
 it('nimmt Fotos aus der Auswahl, höchstens fünf, und nennt ein unlesbares', async () => {
@@ -120,6 +126,7 @@ it('nimmt Fotos aus der Auswahl, höchstens fünf, und nennt ein unlesbares', as
   await settle()
   expect(shown(page)).toHaveLength(5)
   expect(page.text()).toContain('Höchstens 5 Bilder.')
+  expect(button(page, 'Bild hinzufügen').attributes('disabled')).toBeDefined()
   await click(page, 'Bild 1 entfernen')
   await paste(page, [image('kaputt')])
   expect(shown(page)).toHaveLength(4)
@@ -127,7 +134,7 @@ it('nimmt Fotos aus der Auswahl, höchstens fünf, und nennt ein unlesbares', as
 })
 
 it('lässt Text vorgehen und sagt, wo keine Bilder gehen', async () => {
-  const page = await chat({ images: undefined })
+  const page = await chat({ images: false })
   expect((await paste(page, [image('EINS')], 'Tabelle')).defaultPrevented).toBe(false)
   expect(page.find('[aria-label="Bild hinzufügen"]').exists()).toBe(false)
   await paste(page, [image('EINS')])
@@ -139,7 +146,7 @@ it('hält Bilder zurück, solange ein Auftrag läuft', async () => {
   const page = await chat({ status: 'running' })
   await paste(page, [image('EINS')])
   await page.get('textarea').setValue('Dazu')
-  expect(page.text()).toContain('Geht nach dem laufenden Auftrag')
+  expect(page.text()).toContain('Senden geht erst nach dem laufenden Auftrag.')
   expect(button(page, 'Senden').attributes('disabled')).toBeDefined()
 })
 
@@ -175,4 +182,25 @@ it('nennt an deiner Nachricht im Verlauf, wie viele Bilder sie trug', async () =
   computer.histories.set(ID, [{ kind: 'message', role: 'user', text: 'Sieh an', images: 2 }])
   const page = await chat()
   expect(page.get('.message.own').text()).toContain('2 Bilder')
+})
+
+it('nimmt Bilder schon an, während offen ist, ob das Modell sie liest, und schickt sie noch nicht', async () => {
+  const page = await chat({ images: undefined })
+  await paste(page, [image('EINS'), image('EINS')])
+  await page.get('textarea').setValue('Was ist das?')
+  expect(shown(page)).toEqual([url('EINS')])
+  expect(page.text()).not.toContain('Dieses Modell liest keine Bilder.')
+  expect(button(page, 'Senden').attributes('disabled')).toBeDefined()
+})
+
+it('setzt den Fokus nach dem Entfernen auf das nächste Bild, nach dem letzten ins Textfeld', async () => {
+  const page = await chat()
+  await paste(page, [image('EINS'), image('ZWEI')])
+  for (const left of ['Bild 1 entfernen', undefined]) {
+    button(page, 'Bild 1 entfernen').element.focus()
+    await click(page, 'Bild 1 entfernen')
+    const { activeElement } = document
+    if (left) expect(activeElement?.getAttribute('aria-label')).toBe(left)
+    else expect(activeElement?.tagName).toBe('TEXTAREA')
+  }
 })

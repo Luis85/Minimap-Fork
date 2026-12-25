@@ -56,9 +56,6 @@ function clear(): void {
 
 <template>
   <div class="chips" role="group" :aria-label="t.pulls.filter.name">
-    <button v-if="narrowed" type="button" class="clear" :aria-label="t.pulls.filter.clear" @click="clear">
-      <AppIcon name="close" />
-    </button>
     <FilterChip
       :label="t.pulls.filter.sort"
       :value="filter.sort"
@@ -90,10 +87,26 @@ function clear(): void {
       :options="checks"
       @pick="change({ ci: $event })"
     />
+    <span v-if="narrowed" class="clears">
+      <button type="button" class="clear" :aria-label="t.pulls.filter.clear" @click="clear">
+        <AppIcon name="close" />
+      </button>
+    </span>
   </div>
 </template>
 
 <style scoped>
+/* Am Ende, damit die Filter stehen bleiben, und immer im Bild: Was darunter durchrollt, endet vor dem Knopf. */
+.clears {
+  position: sticky;
+  right: -16px;
+  display: flex;
+  flex: none;
+  margin: 0 -16px 0 -8px;
+  padding: 0 16px 0 8px;
+  background: var(--base);
+}
+
 .clear {
   position: relative;
   display: grid;

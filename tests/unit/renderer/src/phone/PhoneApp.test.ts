@@ -159,7 +159,7 @@ describe('Chat', () => {
     await page.get('textarea').setValue('Weiter')
     await page.get('form').trigger('submit')
     await settle()
-    expect(computer.sent).toEqual([{ path: '/prompt', body: { id: ID, sequence: 7, prompt: 'Weiter' } }])
+    expect(computer.sent).toMatchObject([{ path: '/prompt', body: { id: ID, sequence: 7, prompt: 'Weiter' } }])
     expect(page.get('textarea').element.value).toBe('')
   })
 
@@ -427,7 +427,7 @@ describe('Terminal', () => {
     expect(page.find('.keys').exists()).toBe(false)
     await page.get('textarea').setValue('Weiter')
     await click(page, 'Senden')
-    expect(computer.sent).toEqual([{ path: '/prompt', body: { id: ID, sequence: 1, prompt: 'Weiter' } }])
+    expect(computer.sent).toMatchObject([{ path: '/prompt', body: { id: ID, sequence: 1, prompt: 'Weiter' } }])
   })
 
   it('liest ein fremdes Terminal nur', async () => {

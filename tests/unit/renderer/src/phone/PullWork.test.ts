@@ -57,7 +57,7 @@ it('führt von der Übersicht zu den fehlgeschlagenen Prüfungen und schlägt vo
   await failed.trigger('click')
   await settle()
   expect(document.activeElement).toBe(page.get('[role=tabpanel]').element)
-  expect(page.findAll('.view .name').map((item) => item.text())).toEqual(['CSV-Export', 'Unit', 'E2E', 'Build', 'Lint'])
+  expect(page.findAll('[role=tabpanel] .name').map((item) => item.text())).toEqual(['Unit', 'E2E', 'Build', 'Lint'])
   await click(page, 'Session starten')
   const field = page.get('textarea')
   expect(field.element.value).toBe('Behebe die fehlgeschlagenen Prüfungen: Unit, E2E')

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Die Navigation am unteren Rand, eine Kapsel über die Breite, immer sichtbar, Pull Requests nur mit der Erweiterung; an jedem steht, wie viele darin dich brauchen. */
 import { computed } from 'vue'
-import { MessageCircle, Smartphone } from '@lucide/vue'
+import { GitPullRequest, MessageCircle, Smartphone } from '@lucide/vue'
 import AppIcon from '../../components/ui/AppIcon.vue'
 import { statusCountWord } from '../../sessions/status'
 import { useRemoteText } from '../composables/use-remote-text'
@@ -26,7 +26,8 @@ const shown = computed(() => tabs.filter((item) => item !== 'pulls' || props.pul
       >
         <Smartphone v-if="item === 'device'" :size="20" :stroke-width="1.5" aria-hidden="true" />
         <MessageCircle v-else-if="item === 'chat'" :size="20" :stroke-width="1.5" aria-hidden="true" />
-        <AppIcon v-else :name="item === 'pulls' ? 'branch' : 'cards'" />
+        <GitPullRequest v-else-if="item === 'pulls'" :size="20" :stroke-width="1.5" aria-hidden="true" />
+        <AppIcon v-else name="cards" />
         <span
           >{{ t.tabs[item]
           }}<small v-if="waitingAt(item)" class="status-needs-you status-word"

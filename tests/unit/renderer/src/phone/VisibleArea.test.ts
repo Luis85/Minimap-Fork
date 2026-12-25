@@ -80,7 +80,7 @@ it('hält nur vom Home-Bildschirm aus oben Platz frei', () => {
   }
   expect(least()).toBe('')
   vi.stubGlobal('navigator', { standalone: true })
-  expect(least()).toMatch(/^(16|62)px$/)
+  expect(least()).toMatch(/^(20|62)px$/)
   vi.unstubAllGlobals()
   style.removeProperty('--least-top')
 })

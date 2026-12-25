@@ -1,13 +1,11 @@
 <script setup lang="ts">
 /** Eine Nachricht wie im Chat der App: Antworten als Markdown, deine Aufträge (ohne `author`) rechts im Wortlaut. */
-import { onBeforeUnmount, ref } from 'vue'
-import { Check, Copy, Image } from '@lucide/vue'
-import { useMessages } from '../../composables/use-i18n'
-import { copyText } from '../clipboard'
+import { Image } from '@lucide/vue'
 import { useRemoteText } from '../composables/use-remote-text'
+import CopyAnswer from './CopyAnswer.vue'
 import MessageText from './MessageText.vue'
 
-const props = defineProps<{
+defineProps<{
   text: string
   author?: string | undefined
   /** Eine weitere Antwort desselben Agenten: Der Name ist nur noch vorgelesen. */
@@ -20,15 +18,6 @@ const props = defineProps<{
   images?: number | undefined
 }>()
 const t = useRemoteText()
-const messages = useMessages()
-const result = ref<'copied' | 'failed'>()
-let timer: ReturnType<typeof setTimeout> | undefined
-onBeforeUnmount(() => clearTimeout(timer))
-async function copy(): Promise<void> {
-  result.value = (await copyText(props.text)) ? 'copied' : 'failed'
-  clearTimeout(timer)
-  timer = setTimeout(() => (result.value = undefined), 2000)
-}
 </script>
 
 <template>
@@ -40,13 +29,7 @@ async function copy(): Promise<void> {
       ><Image :size="14" aria-hidden="true" />{{ t.images.attached(images) }}</span
     >
     <span v-if="pending" class="quiet sending">{{ t.sending }}</span>
-    <button v-if="author && copyable" type="button" class="button quiet copy" @click="copy">
-      <Check v-if="result === 'copied'" :size="16" aria-hidden="true" /><Copy v-else :size="16" aria-hidden="true" />
-      {{ result ? messages.codeBlocks[result] : t.copyAnswer }}
-    </button>
-    <span v-if="author && copyable" class="visually-hidden" role="status">{{
-      result && messages.codeBlocks[result]
-    }}</span>
+    <CopyAnswer v-if="author && copyable" :text="text" />
   </div>
 </template>
 
@@ -95,17 +78,6 @@ async function copy(): Promise<void> {
 
 .sending {
   justify-self: end;
-  font-size: var(--text-s);
-}
-
-/* Fingerbreit, aber ohne die Lücke zur nächsten Nachricht zu vergrößern. */
-.copy {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  justify-self: start;
-  margin: -4px 0 -14px -8px;
-  padding: 0 8px;
   font-size: var(--text-s);
 }
 </style>

@@ -95,7 +95,8 @@ export const remote = {
     attached: (count: number): string => (count === 1 ? '1 Bild' : `${count} Bilder`),
     ask: 'Was soll damit geschehen?',
     reading: 'Bild wird vorbereitet',
-    waits: 'Geht nach dem laufenden Auftrag',
+    waits: 'Senden geht erst nach dem laufenden Auftrag.',
+    full: '5 von 5 Bildern',
     problem: {
       limit: 'Höchstens 5 Bilder.',
       model: 'Dieses Modell liest keine Bilder.',

@@ -5,6 +5,8 @@
 
 /** Beginnt die Seite schon unter der Statusleiste, dunkelt iOS nur ihren ersten Streifen ab. */
 const FADE = 16
+/** Mit Home-Taste ist die Statusleiste so hoch. */
+const HOME_BUTTON = 20
 /** Um so viel niedriger als der Bildschirm ist die Seite mindestens, wenn sie erst unter der Statusleiste beginnt. */
 const BELOW = 32
 /** Die Statusleiste je Bildschirmhöhe: Neben der Kamera ist sie niedriger als neben der Dynamic Island. */
@@ -27,7 +29,8 @@ interface Page {
 export function leastTop({ width, height, screen }: Page): number {
   if (width > height && height < PHONE) return 0
   const covered = width < PHONE && screen >= TALL && height > screen - BELOW
-  return covered ? (BARS[screen] ?? BAR) : FADE
+  if (covered) return BARS[screen] ?? BAR
+  return width < PHONE && screen < TALL ? HOME_BUTTON : FADE
 }
 
 /** Ob die Seite vom Home-Bildschirm eines iPhones oder iPads läuft; nur dort gibt es diese Angabe. */

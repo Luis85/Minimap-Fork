@@ -121,7 +121,9 @@ export function fakeComputer() {
     return found(answer, 403)
   }
   function receive(path: string, body: unknown): Response {
-    sent.push({ path, body })
+    if (path !== remotePaths.outcome) sent.push({ path, body })
+    // Er kennt keine Kennung: Das Handy schickt den ganzen Auftrag noch einmal.
+    if (path === remotePaths.outcome) return new Response('', { status: 404 })
     if (path === remotePaths.sync) return sync()
     if (path === remotePaths.handover) return hand(body as RemoteHandover)
     if (path === remotePaths.start) return begin(starts)

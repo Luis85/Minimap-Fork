@@ -13,6 +13,7 @@ export function useStartImages(
   const images = useImages(
     () => startPlace(form),
     () => {
+      if (!offer.value) return undefined
       const provider = offer.value?.providers.find(({ id }) => id === choice.value?.provider)
       return !!provider?.models.find(({ id }) => id === choice.value?.model)?.images
     }

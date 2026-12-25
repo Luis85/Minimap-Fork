@@ -26,6 +26,8 @@ export const remotePaths = {
   prompt: '/prompt',
   action: '/action',
   start: '/start',
+  /** Wie ein Auftrag mit dieser Kennung ausging. */
+  outcome: '/outcome',
   publish: '/publish',
   handover: '/handover'
 } as const
@@ -96,7 +98,14 @@ const target = { id: uuid, sequence: v.pipe(v.number(), v.safeInteger(), v.minVa
 /** So viele Zeichen nimmt der Rechner in einer Nachricht oder Antwort an. */
 export const MESSAGE_LIMIT = 4000
 const text = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(MESSAGE_LIMIT))
-export const remoteCommand = v.strictObject({ ...target, prompt: text, images: remoteImages })
+/** `request`: dieselbe Kennung, dieselbe Nachricht; ein zweites Mal kommt sie nicht an. */
+export const remoteCommand = v.strictObject({
+  ...target,
+  request: v.optional(v.pipe(v.string(), v.uuid())),
+  prompt: text,
+  images: remoteImages
+})
+export const remoteOutcome = v.strictObject({ request: v.pipe(v.string(), v.uuid()) })
 const request = { ...target, requestId: v.string(), actionId: v.string(), runId: v.string() }
 export const remoteAction = v.variant('decision', [
   /** Hält genau diesen Lauf eines nativen Chats an. */
@@ -229,7 +238,7 @@ export const remoteView = v.object({
   history: v.optional(remoteHistory),
   terminal: v.optional(remoteFrame),
   /** Ob die nächste Nachricht Bilder tragen kann. */
-  images: v.optional(v.literal(true)),
+  images: v.optional(v.boolean()),
   /** So lange läuft der Auftrag eines nativen Chats schon, in Millisekunden. */
   runMs: v.optional(v.pipe(v.number(), v.minValue(0))),
   /** Wie der letzte Auftrag eines nativen Chats endete, wenn nicht mit einer Antwort. */

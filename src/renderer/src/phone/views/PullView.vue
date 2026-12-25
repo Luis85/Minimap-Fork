@@ -124,11 +124,12 @@ const unread = computed(() => {
 
 <template>
   <article>
-    <ViewHeader :title="row.title" @back="$emit('back')" />
-    <p class="state">
-      <span v-if="row.number !== undefined">{{ pullNumber(row) }}</span>
-      <span v-for="word in states" :key="word.text" :class="{ bad: word.bad }">{{ word.text }}</span>
-    </p>
+    <ViewHeader :title="row.title" long @back="$emit('back')">
+      <p class="state">
+        <span v-if="row.number !== undefined">{{ pullNumber(row) }}</span>
+        <span v-for="word in states" :key="word.text" :class="{ bad: word.bad }">{{ word.text }}</span>
+      </p>
+    </ViewHeader>
     <PullTabs v-model="tab" :panel="panel" />
     <div v-if="unread" class="notice problem" role="status">
       <span>{{ unread }}</span>
@@ -191,20 +192,10 @@ const unread = computed(() => {
 <style scoped>
 .state {
   display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  gap: 2px 14px;
+  gap: 12px;
+  min-width: 0;
   margin: 0;
-  padding: 10px 16px 6px;
-  color: var(--muted);
-  font-size: var(--text-m);
-  overflow-wrap: anywhere;
-}
-
-@media (max-height: 420px) {
-  .state {
-    display: none;
-  }
+  overflow: hidden;
 }
 
 .problem {

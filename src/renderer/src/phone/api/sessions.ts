@@ -14,6 +14,7 @@ import {
   type RemoteView
 } from '../../../../shared/remote'
 import type { Answer } from './client'
+import { settled } from './outcome'
 
 export type Send = (path: string, body?: unknown, left?: AbortSignal) => Promise<Answer>
 export type Unread = { reason: 'offline' | 'gone' | 'failed' }
@@ -58,14 +59,25 @@ function delivered(answer: Answer): Delivery {
   return answer.status === 403 ? 'stale' : 'unconfirmed'
 }
 
+/** Eine Nachricht; `request` bleibt, bis klar ist, dass sie ankam. */
+export interface Message {
+  request: string
+  text: string
+  images: readonly string[]
+}
+
+/** So oft fragt das Handy nach einem Abriss nach, ob eine Nachricht ankam. */
+const LOST_TRIES = 4
+
 /** `sequence` bindet an den gezeigten Stand: Hat sich die Session seither geändert, nimmt der Rechner nichts an. */
 export async function sendPrompt(
   send: Send,
   target: { id: string; sequence: number },
-  prompt: string,
-  images: readonly string[] = []
-) {
-  return delivered(await send(remotePaths.prompt, { ...target, prompt, ...(images.length && { images }) }))
+  { request, text, images }: Message
+): Promise<Delivery> {
+  const order = { ...target, request, prompt: text, ...(images.length && { images }) }
+  const result = delivered(await settled(send, remotePaths.prompt, order, LOST_TRIES))
+  return result === 'offline' ? 'unconfirmed' : result
 }
 
 export async function sendAction(send: Send, action: RemoteAction): Promise<Delivery> {
