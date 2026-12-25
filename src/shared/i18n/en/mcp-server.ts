@@ -155,7 +155,8 @@ export const mcpServer: McpServerMessages = {
       'revision-changed': 'conflict',
       'model-invalid': 'model unreadable',
       'incompatible-version': 'version mismatch',
-      'model-full': 'model full'
+      'model-full': 'model full',
+      'record-mismatch': 'record differs'
     }
   }
 }

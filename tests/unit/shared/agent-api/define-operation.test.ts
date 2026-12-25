@@ -44,7 +44,9 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'ecs.list',
       'ecs.inspect',
       'ecs.edit',
-      'ecs.simulate'
+      'ecs.simulate',
+      'ecs.explain',
+      'ecs.replay'
     ])
     expect(AGENT_API_VERSION).toMatch(/^\d+\.\d+$/)
   })

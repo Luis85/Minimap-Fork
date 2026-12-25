@@ -111,7 +111,8 @@ const recorded = v.strictObject({
   facts: v.strictObject({ top: score, second: v.nullable(score), keyed: v.boolean() })
 })
 
-// Diese drei nimmt der Katalog der Agenten-API auf (`agent-api/operations/ecs.ts`), mit demselben Handler.
+// Diese fünf nimmt der Katalog der Agenten-API auf (`agent-api/operations/ecs.ts`, `ecs-decision.ts`), mit demselben
+// Handler; `edit` ist dort eine andere Operation.
 export const ecsList = define(
   'list',
   'List the public Studio marking definitions.',
@@ -143,6 +144,25 @@ export const ecsSimulate = define(
   evaluate
 )
 
+export const markingExplain = define(
+  'explain',
+  'Explain a marking decision with the matching row and ordered checks.',
+  probe,
+  explained,
+  evaluate
+)
+export const markingReplay = define(
+  'replay',
+  'Verify a recorded decision using only its saved inputs.',
+  replay,
+  recorded,
+  (input) => {
+    const result = replayMarking(input.record)
+    if (result.reason !== undefined) return { reason: result.reason } as const
+    return { ok: true, result: { ...base, ...result.value } } as const
+  }
+)
+
 export const ecsOperations = [
   ecsList,
   ecsInspect,
@@ -154,24 +174,11 @@ export const ecsOperations = [
     revise
   ),
   ecsSimulate,
-  define('explain', 'Explain a marking decision with the matching row and ordered checks.', probe, explained, evaluate),
-  define('replay', 'Verify a recorded decision using only its saved inputs.', replay, recorded, (input) => {
-    const result = replayMarking(input.record)
-    if (result.reason !== undefined) return { reason: result.reason } as const
-    return { ok: true, result: { ...base, ...result.value } } as const
-  })
+  markingExplain,
+  markingReplay
 ] as const
 
 export function callEcs(id: string, input: unknown) {
   const entry = ecsOperations.find((item) => item.id === id)
   return entry ? entry.call(input) : ({ reason: 'unknown-operation' } as const)
-}
-
-/** Die CLI wählt ausschließlich das Verb. Es gibt keinen Dateizugriff über Argumente. */
-export function ecsCli(args: readonly string[]) {
-  const entry = ecsOperations.find((item) => item.cli === args[0])
-  if (!entry) return { reason: 'unknown-operation' } as const
-  if (args.length > 2) return invalid
-  const input = v.safeParse(v.pipe(v.string(), v.maxLength(160000), v.parseJson()), args[1] ?? '{}')
-  return input.success ? callEcs(entry.id, input.output) : invalid
 }

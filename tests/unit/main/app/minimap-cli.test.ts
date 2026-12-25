@@ -293,13 +293,40 @@ describe('minimap mit Bild (agenten-zugriff/09)', () => {
   })
 })
 
-it('erhält den öffentlichen ECS-Befehl ohne Verbindung zur App und lehnt Projektpfade ab', async () => {
-  const { door, asked } = await withApp()
-  const cli = (argv: string[]) => runMinimapCli({ argv, cwd: resolve('/arbeit'), env: {}, locale: 'de', door })
-  const result = await cli(['ecs', 'inspect'])
-  expect(result.exitCode).toBe(0)
-  if (typeof result.stdout !== 'string') throw new Error('Textausgabe erwartet')
-  expect(JSON.parse(result.stdout)).toMatchObject({ ok: true, result: { id: 'studio:assignTarget' } })
-  expect((await cli(['ecs', 'inspect', '{"environment":"/a"}'])).exitCode).toBe(1)
-  expect(asked).toEqual([])
+describe('minimap ecs (studio-ecs/35)', () => {
+  const cli = (door: AgentDoorClient, argv: string[]) =>
+    runMinimapCli({ argv, cwd: resolve('/arbeit'), env: { MINIMAP_AGENT_TOKEN: 'mma_gut' }, locale: 'de', door })
+
+  it('antwortet ohne laufende App in jeder Schreibweise app-not-running, Exitcode 5', async () => {
+    const door = memoryAgentDoor().client
+    for (const argv of [
+      ['list'],
+      ['inspect'],
+      ['inspect', '{"id":"studio:model"}'],
+      ['edit', '{"expected":null,"gap":32}'],
+      ['simulate', '{"top":95,"second":null,"keyed":true}'],
+      ['explain', '{"top":95,"second":null,"keyed":true}'],
+      ['replay', '{"record":"{}"}']
+    ]) {
+      expect(await cli(door, ['ecs', ...argv]), argv.join(' ')).toEqual({
+        stdout: '',
+        stderr: 'Minimap läuft nicht (app-not-running)\n',
+        exitCode: 5
+      })
+    }
+  })
+
+  it('eine Eingabe, die nicht zum Schema passt, ist invalid-input, ohne die App zu fragen', async () => {
+    const { door, asked } = await withApp()
+    for (const argv of [
+      ['inspect', '{"environment":"/a"}'],
+      ['edit', '{"expectedRevision":0,"gap":32}'],
+      ['edit', '{'],
+      ['explain'],
+      ['replay']
+    ]) {
+      expect(await cli(door, ['ecs', ...argv]), argv.join(' ')).toMatchObject({ stdout: '', exitCode: 2 })
+    }
+    expect(asked).toEqual([])
+  })
 })
