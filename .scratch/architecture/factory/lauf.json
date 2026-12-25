@@ -711,6 +711,14 @@
       "recommendation": "Nein. Es endet wie besprochen mit dem Terminal; wer es dauerhaft will, startet es über das System.",
       "why": "Sonst liefe Minimap unbemerkt weiter, nur weil irgendwo ein Autopilot an ist.",
       "blocks": "nichts, bis dahin bleibt es wie gebaut"
+    },
+    {
+      "id": "serve-als-root",
+      "short": "Start als root unter Linux",
+      "text": "Soll Minimap ohne Fenster unter Linux auch als root starten, wie es in vielen Containern üblich wäre?",
+      "recommendation": "Nein. Es lehnt ab wie heute, nennt künftig aber den Grund und sagt, dass man es als gewöhnlicher Nutzer startet.",
+      "why": "Als root ginge es nur ohne Schutzschicht: Jede geöffnete Seite liefe mit vollen Rechten auf dem Rechner.",
+      "blocks": "nichts, bis dahin bleibt es wie gebaut"
     }
   ],
   "summary": {
