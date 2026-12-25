@@ -336,6 +336,10 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
       reason: 'GitHub-Abgleich, Push und Merge über `gh` und Git; außerhalb der Gurte von Q6.'
     },
     {
+      member: 'machine',
+      reason: 'Kennung und Name dieses Rechners für seinen Anspruch auf einen Pull Request (workflows/85, ADR 0052).'
+    },
+    {
       member: 'ports.prPersonalGit',
       reason: 'Der persönliche Stand je Arbeitsbereich über Git und `gh` (native-pull-requests/20); außerhalb von Q6.'
     },
@@ -351,6 +355,10 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
     {
       member: 'autopilot',
       reason: 'Weckt den Autopiloten nach einer Änderung am PR (`touch`); Innenleben des Workflows.'
+    },
+    {
+      member: 'settings',
+      reason: 'Abstand der Abfragen mit `onSet` (workflows/86); `api.settings` meldet keine Änderung.'
     },
     { member: 'registry', reason: 'Ordner einer Verbindung (`environmentOf`); die API v1 kennt keine Fenster.' }
   ]

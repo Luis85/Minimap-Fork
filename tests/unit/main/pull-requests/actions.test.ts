@@ -59,6 +59,9 @@ function setup(overrides: Partial<PullRequest> = {}) {
   const remote: PullRequestGit = {
     inspect: async () => ({ value: { ...info } }),
     sync: async () => ({ value: { login: 'ann', items: [{ ...pr, github, id: 'foreign', local: false }] } }),
+    watched: async () => ({ reason: 'unavailable' }),
+    claims: async () => ({ reason: 'unavailable' }),
+    fastlane: async () => ({ value: true }),
     interact: async (_root, item, req) => ({ value: { ...item, github: req.op === 'unpair' ? null : github } }),
     run: async (_root, item, action) => ({ value: action.kind === 'publish' ? { ...item, github } : item })
   }
@@ -143,6 +146,49 @@ describe('PR-Aktionen an der Projektgrenze', () => {
     expect(dispose).toHaveBeenCalledTimes(2)
     git.nativeFolders.claimWriter = async () => ({ reason: 'busy' })
     expect(await change({ ...merge, kind: 'push' })).toEqual({ reason: 'busy' })
+  })
+  it('zeigt Fastlane sofort nach dem Setzen, auch nach einem Neustart, und nimmt danach den Stand von GitHub (workflows/87)', async () => {
+    const { pr, perform, change, remote, parts } = setup({ github })
+    expect((await perform({ kind: 'fastlane', id, on: true })).github?.labels).toEqual(['fastlane'])
+    expect(value(await createPullRequests(parts).list(root)).items[0]?.github?.labels).toEqual(['fastlane'])
+    expect((await perform({ kind: 'sync' })).github?.labels).toEqual([])
+    // Der gelesene Stand ist neuer als der Datensatz und bleibt, bis auf das Label.
+    const read = { ...github, labels: ['ui'], draft: true }
+    remote.sync = async () => ({
+      value: { login: 'ann', items: [{ ...pr, github: read, id: 'foreign', local: false }] }
+    })
+    await perform({ kind: 'sync' })
+    expect((await perform({ kind: 'fastlane', id, on: true })).github).toEqual({ ...read, labels: ['ui', 'fastlane'] })
+    remote.fastlane = async () => ({ reason: 'signed-out' })
+    expect(await change({ kind: 'fastlane', id, on: true })).toEqual({ reason: 'signed-out' })
+  })
+  it.each(['closed', 'merged'] as const)(
+    'lehnt Fastlane über Eintrag und Nummer ab: %s (workflows/90)',
+    async (field) => {
+      const { pr, service, change, remote } = setup({ github })
+      const item = { ...pr, github, id: 'foreign', local: false, [field]: true }
+      remote.sync = async () => ({ value: { login: 'ann', items: [item] } })
+      remote.fastlane = vi.fn<PullRequestGit['fastlane']>(async () => ({ value: true }))
+      await change({ kind: 'sync' })
+      const target = { repository: 'User/repo', number: 42, on: true }
+      expect(await change({ kind: 'fastlane', id, on: true })).toEqual({ reason: 'blocked' })
+      expect(await service.setFastlane(root, target)).toEqual({ reason: 'blocked' })
+      expect(remote.fastlane).not.toHaveBeenCalled()
+      expect(await service.setFastlane(root, { ...target, number: 7 })).toEqual({ value: null })
+    }
+  )
+  it('setzt Fastlane über die Nummer, ohne die Datensätze aller Worktrees zu lesen (workflows/90)', async () => {
+    const { pr, service, change, remote, git } = setup({ github })
+    const read = { ...github, labels: ['ui'] }
+    remote.sync = async () => ({
+      value: { login: 'ann', items: [{ ...pr, github: read, id: 'foreign', local: false }] }
+    })
+    await change({ kind: 'sync' })
+    const listed = vi.spyOn(git.workflow, 'listWorktrees')
+    const target = { repository: 'User/repo', number: 42, on: true }
+    expect(await service.setFastlane(root, target)).toEqual({ value: null })
+    expect(listed).not.toHaveBeenCalled()
+    expect(value(await service.list(root)).items[0]?.github?.labels).toEqual(['ui', 'fastlane'])
   })
   it('verbindet und trennt GitHub unter Beibehaltung der lokalen ID und der Favoriten', async () => {
     const { perform, change, remote } = setup()

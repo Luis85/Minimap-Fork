@@ -13,6 +13,19 @@ export function caller(run: WorkflowRun) {
   return called ? source.runId : undefined
 }
 
+/** Der erste Aufrufer des Laufs, sonst er selbst: Die Familie heißt nach ihm, etwa im Halt und in der Fastlane. */
+export function rootOf(runId: string, all: readonly WorkflowRun[]): string {
+  const seen = new Set<string>()
+  let current = runId
+  for (;;) {
+    const run = all.find((item) => item.runId === current)
+    const parent = run && caller(run)
+    if (!parent || seen.has(parent)) return current
+    seen.add(current)
+    current = parent
+  }
+}
+
 /** Der Lauf, der den Auftrag `invocationId` von `parent` ausführt. Ältere Läufe ohne diese Angabe zählen nicht. */
 function called(parent: string, invocationId: number, all: WorkflowRun[]) {
   return all.find((run) => caller(run) === parent && run.source?.invocationId === invocationId)

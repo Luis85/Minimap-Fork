@@ -4,6 +4,7 @@ import { columnOf, isReviewColumn } from '../../shared/workflow/board'
 import { ticketWorktreeAmong } from '../../shared/git/worktree-preselect'
 import { DEFAULT_REVIEW_LIMIT, startSettingsOf, type AutopilotConfig } from '../../shared/autopilot/config'
 import { autopilotQueue, type RemoteClaim, type AutopilotQueue } from '../../shared/autopilot/queue'
+import { withHalts } from '../../shared/autopilot/run-halt'
 import type { AskedQuestion, HeldSession, UnsentDecision } from '../../shared/autopilot/run-waits'
 import { needsTicketCopy, type FailedStart } from '../../shared/autopilot/watch'
 import type { WorktreeView } from '../../shared/git/worktrees'
@@ -33,6 +34,8 @@ export interface Look {
   asked?: readonly AskedQuestion[] | undefined
   resumed?: readonly HeldSession[] | undefined
   asking?: readonly HeldSession[] | undefined
+  /** Tickets, deren Session für eine Fastlane ruht (`run-halt.ts`). */
+  halted?: readonly string[] | undefined
 }
 
 /** Eben fortgesetzt oder gleich gefragt: Auch sie halten ihr Ticket, ohne dass die Session gerade arbeitet. */
@@ -69,7 +72,7 @@ export function queueFor(
     }).length
     if (count >= limit) queue.waitingReview = count
   }
-  return increments ? rankQueue(queue, increments, startingPath) : queue
+  return withHalts(increments ? rankQueue(queue, increments, startingPath) : queue, held.halted ?? [])
 }
 
 export function selectedSettings(

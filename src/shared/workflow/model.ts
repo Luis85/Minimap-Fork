@@ -238,7 +238,13 @@ export interface Feature {
    * anderen Wert aus. Der Wächter holt nur Tickets markierter Features.
    */
   autopilot: boolean
+  /** Als Fastlane markiert (workflows/87): `fastlane: true`, gelesen wie `autopilot`. */
+  fastlane: boolean
 }
+
+/** Die Markierungen eines Features: je ein Schlüssel im Frontmatter seiner `spec.md`, an nur mit bloßem `true`. */
+export const FEATURE_MARKS = ['autopilot', 'fastlane'] as const
+export type FeatureMark = (typeof FEATURE_MARKS)[number]
 
 /** Warum der Basisordner nicht gelesen werden kann. */
 export type RootProblem = 'invalid' | 'outside' | 'missing' | 'not-folder' | 'unreadable'
@@ -347,8 +353,8 @@ export interface EpicAssignment {
   result: FeatureEditResult
 }
 
-/** Ergebnis von „Autopilot“ an Features und Epics (always-on-agents/20): je Feature, was mit seiner `spec.md` geschah. */
-export interface FeatureAutopilotWrite {
+/** Ergebnis beim Schalten einer Markierung (`FeatureMark`): je Feature, was mit seiner `spec.md` geschah. */
+export interface FeatureMarkWrite {
   feature: string
   result: FeatureEditResult
 }
