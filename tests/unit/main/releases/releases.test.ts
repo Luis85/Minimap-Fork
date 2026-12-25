@@ -190,7 +190,8 @@ describe('Nach eigenem Schreiben', () => {
       for (const one of [page, second, other]) expect(one.send).toHaveBeenCalledTimes(1)
     }, settle)
     await parts.releases.create(ROOT, release)
-    const names = (one: FakePage) => (one.send.mock.lastCall?.[1] as State).files.map(({ fileName }) => fileName)
+    const names = (one: FakePage) =>
+      (one.send.mock.lastCall?.[1] as State | undefined)?.files.map(({ fileName }) => fileName)
     await vi.waitFor(() => expect([names(page), names(second)]).toEqual([['0.1.0.md'], ['0.1.0.md']]), settle)
 
     await parts.releases.save(ROOT, [await parts.change('0.1.0', { name: 'Zweites' })])
