@@ -594,17 +594,16 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-25T15:26:06Z",
-    "headline": "Der erste von sechs Meilensteinen ist gebaut, aber noch nicht freigegeben.",
+    "updated": "2026-12-25T16:01:37Z",
+    "headline": "Der erste Meilenstein ist bei beiden Pull Requests gebaut, beim App-Rahmen auch schon freigegeben.",
     "where": [
-      "Beide Pull Requests haben ihren ersten Meilenstein gebaut und liefen auf dem Prüfstand grün; der zweite hat begonnen.",
-      "Im Hauptprojekt ist noch nichts angekommen. Das überträgt am Ende deine lokale Sitzung.",
-      "Dein Claude-Abo: 56 % der Woche verbraucht (15:14 UTC). Beim jetzigen Tempo sind es 70 bis 80 %, wenn es um 18:00 UTC neu beginnt."
+      "Beim Umbau fehlen zur Freigabe noch letzte Behebungen, danach die CI und die drei Urteile.",
+      "Am zweiten Meilenstein des Umbaus wird schon gebaut: Minimap läuft dann auch ohne Fenster.",
+      "Ins Hauptprojekt überträgt am Ende deine lokale Sitzung, auf dein grünes Licht."
     ],
     "stuck": [
-      "Pause und Notstopp des mitgelieferten Agenten greifen noch nicht in jedem Fall. Behoben, das Review prüft nach.",
-      "Präparierte Dateien können das Projekt-Kit noch sekundenlang anhalten. Behoben, das Review prüft nach.",
-      "Beim App-Rahmen warten alle 45 offenen Tickets auf dein Urteil in Ticket 15. Die Nachträge zu deinem Entwurf entstehen gerade; danach bist du dran."
+      "Der mitgelieferte Agent kann in einem seltenen Fall noch verstummen, ohne es zu sagen. Das hält den ersten Meilenstein auf und ist in Arbeit.",
+      "Beim App-Rahmen wartet alles Weitere auf dein Urteil in Ticket 15. Die Nachträge zu deinem Entwurf entstehen gerade; danach bist du dran."
     ]
   },
   "strands": [
@@ -1165,16 +1164,132 @@
       "stand": "fork/pr-357/stand"
     }
   ],
-  "cost": {
-    "usd": 1017,
-    "note": "Verbrauch bisher, sieben Sitzungen, zu Listenpreisen"
-  },
   "recent": [
+    "Der Leitstand zeigt jetzt, wie viel von deinem Kontingent verbraucht ist und wie weit es reicht.",
     "Minimaps Datenordner ist im Plan an einer Stelle für Agenten gesperrt, statt in vielen einzelnen Tickets.",
     "Fünf Lieferungen für den ersten Meilenstein passen im Probelauf zusammen.",
     "Alle sechs Sitzungen arbeiten nach den verbesserten Regeln aus der Recherche.",
     "Fünf weitere Antworten von dir sind eingetragen.",
-    "Der Plan schützt persönliche Whiteboards jetzt auf allen gefundenen Wegen, auch bei Bildschirmfoto, Git und Suche.",
-    "Das Review nimmt grüne CI-Läufe jetzt als Beleg und prüft nichts mehr doppelt."
-  ]
+    "Der Plan schützt persönliche Whiteboards jetzt auf allen gefundenen Wegen, auch bei Bildschirmfoto, Git und Suche."
+  ],
+  "builtAt": {
+    "agenten-zugriff/22": "2026-12-25T11:05:38Z",
+    "agenten-zugriff/31": "2026-12-25T13:14:57Z",
+    "agenten-zugriff/32": "2026-12-25T15:03:36Z",
+    "agenten-zugriff/34": "2026-12-25T15:07:31Z",
+    "agenten-zugriff/37": "2026-12-25T11:09:56Z",
+    "agenten-zugriff/38": "2026-12-25T15:07:32Z",
+    "agenten-zugriff/39": "2026-12-25T15:36:30Z",
+    "agenten-zugriff/40": "2026-12-25T15:07:38Z",
+    "agenten-zugriff/58": "2026-12-25T10:46:03Z",
+    "agents-actors-and-personas/71": "2026-12-25T11:05:06Z",
+    "erweiterungen/63": "2026-12-25T11:05:11Z",
+    "geteilte-domaene/10": "2026-12-25T10:37:10Z",
+    "geteilte-domaene/12": "2026-12-25T10:46:42Z",
+    "geteilte-domaene/13": "2026-12-25T10:46:54Z",
+    "geteilte-domaene/14": "2026-12-25T10:49:35Z",
+    "geteilte-domaene/15": "2026-12-25T10:25:43Z",
+    "geteilte-domaene/16": "2026-12-25T11:12:58Z",
+    "geteilte-domaene/17": "2026-12-25T11:23:18Z",
+    "kosten/23": "2026-12-25T10:46:03Z",
+    "mcp-server/18": "2026-12-25T10:35:00Z",
+    "oberflaechen-architektur/03": "2026-12-25T10:42:05Z",
+    "oberflaechen-architektur/04": "2026-12-25T10:35:05Z",
+    "oberflaechen-architektur/07": "2026-12-25T10:47:17Z",
+    "oberflaechen-architektur/16": "2026-12-25T10:29:18Z",
+    "oberflaechen-architektur/17": "2026-12-25T10:51:00Z",
+    "oberflaechen-architektur/18": "2026-12-25T11:13:07Z",
+    "oberflaechen-architektur/19": "2026-12-25T10:58:21Z",
+    "oberflaechen-architektur/20": "2026-12-25T10:58:22Z",
+    "oberflaechen-architektur/73": "2026-12-25T10:29:18Z",
+    "oberflaechen-architektur/74": "2026-12-25T10:46:04Z",
+    "oberflaechen-architektur/75": "2026-12-25T10:32:46Z",
+    "sessions/94": "2026-12-25T11:05:10Z",
+    "studio-ecs/33": "2026-12-25T11:24:59Z",
+    "studio-ecs/35": "2026-12-25T11:24:59Z"
+  },
+  "quota": {
+    "version": 1,
+    "measurements": [
+      {
+        "account": "Claude",
+        "minutes": 10080,
+        "at": "2026-12-25T10:20:30Z",
+        "used": 29,
+        "resets": "2026-12-25T18:00:00Z"
+      },
+      {
+        "account": "Claude",
+        "minutes": 10080,
+        "at": "2026-12-25T14:20:35Z",
+        "used": 49,
+        "resets": "2026-12-25T18:00:00Z"
+      },
+      {
+        "account": "Claude",
+        "minutes": 10080,
+        "at": "2026-12-25T14:41:43Z",
+        "used": 52,
+        "resets": "2026-12-25T18:00:00Z"
+      },
+      {
+        "account": "Claude",
+        "minutes": 10080,
+        "at": "2026-12-25T15:14:30Z",
+        "used": 56,
+        "resets": "2026-12-25T18:00:00Z"
+      },
+      {
+        "account": "Claude",
+        "minutes": 10080,
+        "at": "2026-12-25T15:56:30Z",
+        "used": 60,
+        "resets": "2026-12-25T18:00:00Z"
+      }
+    ],
+    "costs": [
+      {
+        "session": "029e0db6c3cae7b8",
+        "at": "2026-12-25T15:26:28Z",
+        "usd": 86.46,
+        "department": "release"
+      },
+      {
+        "session": "3f2714e9ce65a843",
+        "at": "2026-12-25T15:59:44Z",
+        "usd": 366.98,
+        "department": "review"
+      },
+      {
+        "session": "4b5d2482912ef1ec",
+        "at": "2026-12-25T15:59:49Z",
+        "usd": 212.72,
+        "department": "improvement"
+      },
+      {
+        "session": "7c05bf231e909b7d",
+        "at": "2026-12-25T15:56:15Z",
+        "usd": 376.69,
+        "department": "art-director"
+      },
+      {
+        "session": "89cf691338ac71b5",
+        "at": "2026-12-25T15:56:05Z",
+        "usd": 36.55,
+        "department": "merge"
+      },
+      {
+        "session": "e30af16ac405c464",
+        "at": "2026-12-25T15:58:14Z",
+        "usd": 128.36,
+        "department": "umbau"
+      },
+      {
+        "session": "e39db355c73c8ffb",
+        "at": "2026-12-25T15:56:04Z",
+        "usd": 189.58,
+        "department": "rahmen"
+      }
+    ]
+  }
 }
