@@ -18,7 +18,7 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | AGENT-2 | `src/main/agents/runtime.ts`, `src/main/ipc/plugins/inbox/agent-chats.ts`, `src/main/agent-inbox/delivery-controls.ts` | Improvement | `pr-369/befunde-agent-fenster`, mit AGENT-6, AGENT-N1 und REL-1 | nachgeprüft auf `a8a26082f`, darf gemergt werden |
 | AGENT-3 | `src/main/agents/runtime.ts`, `src/main/ipc/plugins/inbox/agent-chats.ts`, `src/main/agent-inbox/delivery-controls.ts` | Improvement | `pr-369/befunde-agent-pause` | im Kern weg auf `9fe5d7126`, **Merge erst mit AGENT-24 und 25** |
 | **AGENT-24, 25 (P1)** | `delivery-service.ts`, `agent-chats.ts`, siehe `agent-im-composer.md` | Improvement | `pr-369/befunde-agent-pause` | offen |
-| AGENT-26 bis 30 (P2) | siehe `agent-im-composer.md` | Improvement | nicht gemeldet | offen; AGENT-30 braucht eine Entscheidung |
+| AGENT-26 bis 30 (P2) | siehe `agent-im-composer.md` | Improvement | nicht gemeldet | offen; AGENT-30: Art-Director hat aus Ticket 71 abgeleitet, den Grund zu nennen, im Bau |
 | Kit-Leser 1, 2, KIT-2 | `src/shared/pull-request-record.ts`, `src/shared/agent-profiles/read.ts`, `src/shared/environment-file/read.ts` | Improvement | `pr-369/befunde-kit-akte` | **Rest offen: KIT-13 (P1)**, Merge erst damit |
 | KIT-14 (P1, auch auf `main`), KIT-15 (P2) | `src/shared/workflow/import/source.ts`, `src/main/studio/design-system-text.ts` | Improvement | nicht gemeldet | offen |
 | Kit-Leser 3 | `src/shared/workflows/file.ts`, `src/shared/workflows/bpmn/xml.ts` | Improvement | `pr-369/befunde-kit-xml` | **weg**, gemergt `def528295` |
