@@ -1,9 +1,201 @@
 {
-  "updated": "2026-12-25T13:10:49Z",
+  "updated": "2026-12-25T13:11:54Z",
   "state": "wartet",
-  "doing": "hat die Behebung für den Ausfall des Agenten probeweise zusammengeführt und geprüft; sie kommt hinein, sobald das Review sie frei nennt",
+  "doing": "hält die Behebung für den Ausfall des Agenten geprüft bereit und führt jetzt auch den App-Rahmen zusammen; beides wartet auf Urteile des Reviews",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
-  "packages": [],
+  "packages": [
+    {
+      "id": "abfragen",
+      "started": true,
+      "commit": "8817b14c4",
+      "tickets": [
+        {
+          "id": "geteilte-domaene/15",
+          "file": ".scratch/geteilte-domaene/issues/15-ein-ordnergang-fuer-board-und-ueberblick-ohne-den-katalog-de.md",
+          "merges": [
+            "0d2b0438e"
+          ]
+        },
+        {
+          "id": "geteilte-domaene/10",
+          "file": ".scratch/geteilte-domaene/issues/10-projekt-kit-minimap-kit-mjs-mit-board-tickets-und-blockern.md",
+          "merges": [
+            "cc94c9a15",
+            "c831562c4",
+            "8817b14c4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tueren",
+      "started": true,
+      "commit": "4a0d83b60",
+      "tickets": [
+        {
+          "id": "mcp-server/18",
+          "file": ".scratch/mcp-server/issues/18-der-loopback-endpunkt-bindet-127-0-0-1-und-1.md",
+          "merges": [
+            "001901ddd",
+            "b928615ac"
+          ]
+        },
+        {
+          "id": "agenten-zugriff/58",
+          "file": ".scratch/agenten-zugriff/issues/58-kopplung-von-remote-control-haerten.md",
+          "merges": [
+            "0a79d25c8",
+            "0ad887390",
+            "333d473f8",
+            "c2d738441",
+            "4a0d83b60"
+          ]
+        },
+        {
+          "id": "kosten/23",
+          "file": ".scratch/kosten/issues/23-ollama-prompt-liefert-den-systemprompt-auch-fuer-sessions-fr.md",
+          "merges": [
+            "d88a20d99"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kern",
+      "started": true,
+      "commit": "f8775a86c",
+      "tickets": [
+        {
+          "id": "agenten-zugriff/37",
+          "file": ".scratch/agenten-zugriff/issues/37-sicherungen-fuer-den-node-kern.md",
+          "merges": [
+            "26a9b9a3f",
+            "b64833644",
+            "a7224967b",
+            "f8775a86c"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "terminal",
+      "started": true,
+      "commit": "870328d8b",
+      "tickets": [
+        {
+          "id": "sessions/94",
+          "file": ".scratch/sessions/issues/94-eingabezeile-eines-terminals-erkennen-daten-je-anbieter-mit.md",
+          "merges": [
+            "83dc0f4d7",
+            "3f5019993",
+            "f8775a86c",
+            "870328d8b"
+          ]
+        },
+        {
+          "id": "erweiterungen/63",
+          "file": ".scratch/erweiterungen/issues/63-erlaubnisliste-berichtigen-zwei-tote-eintraege-von-git-falle.md",
+          "merges": [
+            "a730e4c74",
+            "300bab218",
+            "e74ea3394"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "agent",
+      "started": true,
+      "commit": "94a3b0b9e",
+      "tickets": [
+        {
+          "id": "agents-actors-and-personas/71",
+          "file": ".scratch/agents-actors-and-personas/issues/71-mitgelieferter-agent.md",
+          "merges": [
+            "2fa2cd20c",
+            "3e109580a",
+            "56e81c72e",
+            "94a3b0b9e"
+          ]
+        },
+        {
+          "id": "agenten-zugriff/22",
+          "file": ".scratch/agenten-zugriff/issues/22-mini-brain-ruft-das-tor-als-minimap-agent.md",
+          "merges": [
+            "4b02f885b"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kit",
+      "started": true,
+      "commit": "de3d09fc5",
+      "tickets": [
+        {
+          "id": "geteilte-domaene/12",
+          "file": ".scratch/geteilte-domaene/issues/12-akten-der-pull-requests-rein-lesen-parser-nach-src-shared.md",
+          "merges": [
+            "118e194cd"
+          ]
+        },
+        {
+          "id": "geteilte-domaene/13",
+          "file": ".scratch/geteilte-domaene/issues/13-agentenprofile-rein-lesen-und-auflisten.md",
+          "merges": [
+            "3c6b97e67"
+          ]
+        },
+        {
+          "id": "geteilte-domaene/14",
+          "file": ".scratch/geteilte-domaene/issues/14-workflows-auflisten-ohne-port.md",
+          "merges": [
+            "2eb8fb58e"
+          ]
+        },
+        {
+          "id": "geteilte-domaene/16",
+          "file": ".scratch/geteilte-domaene/issues/16-spur-von-anforderung-zu-ticket-regeln-nach-src-shared-ein-ti.md",
+          "merges": [
+            "b6d6a0824",
+            "de3d09fc5"
+          ]
+        },
+        {
+          "id": "geteilte-domaene/17",
+          "file": ".scratch/geteilte-domaene/issues/17-projekt-kit-pull-requests-workflows-agenten-spur-und-umgebun.md",
+          "merges": [
+            "58267f116",
+            "de3d09fc5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ecs",
+      "started": true,
+      "commit": "0237ea555",
+      "tickets": [
+        {
+          "id": "studio-ecs/33",
+          "file": ".scratch/studio-ecs/issues/33-operationskatalog.md",
+          "merges": [
+            "eda3a14d4",
+            "228ab20cb"
+          ]
+        },
+        {
+          "id": "studio-ecs/35",
+          "file": ".scratch/studio-ecs/issues/35-cli-mcp.md",
+          "merges": [
+            "eecbab1fc",
+            "228ab20cb",
+            "0237ea555"
+          ]
+        }
+      ]
+    }
+  ],
   "findings": [],
   "questions": []
 }
