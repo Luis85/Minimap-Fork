@@ -1,116 +1,12 @@
 /** Koppeln mit Azure DevOps durch alle Schichten (azure-devops/10): Dienst, echtes Git, Datensatz; `az` ist gefälscht. */
-import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { createAzurePullRequests } from '@src/main/azure-devops'
-import { createPullRequests, sourcePlatform } from '@src/main/pull-requests'
-import { absolutePath, type AbsolutePath } from '@src/shared/brands'
-import type { PrRemote } from '@src/shared/pr-remote'
-import type { PrAction } from '@src/shared/pull-requests'
-import { fakeAzureDevOps, fakeAzureWrites } from '@tests/fakes/azure-devops'
-import { exec, ok, repo } from '../pull-requests/repo'
+import { writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { expect, it, vi } from 'vitest'
+import { absolutePath } from '@src/shared/brands'
+import { ok } from '../pull-requests/repo'
+import { AZURE, REPOSITORY, setup, testFolder } from './pull-request-layers.testutil'
 
 vi.setConfig({ testTimeout: 120_000, hookTimeout: 60_000 })
-const AZURE = 'https://dev.azure.com/nordlicht/App/_git/app'
-const REPOSITORY = 'nordlicht/App/app'
-
-let folder: string
-beforeEach(async () => {
-  folder = await realpath(await mkdtemp(join(tmpdir(), 'minimap-az-pair-')))
-  // Eigene Einstellungen (etwa `filter.lfs`) verböten jeden lokalen Merge und verdeckten, was hier zu prüfen ist.
-  const config = join(folder, 'gitconfig')
-  await writeFile(config, '')
-  vi.stubEnv('GIT_CONFIG_GLOBAL', config)
-  vi.stubEnv('GIT_CONFIG_NOSYSTEM', '1')
-})
-afterEach(() => vi.unstubAllEnvs())
-afterEach(() => rm(folder, { recursive: true, force: true, maxRetries: 5 }))
-
-async function setup() {
-  const { root, parts, contextId } = await repo(folder)
-  const git = async (...args: string[]) => (await exec('git', args, { cwd: root, windowsHide: true })).stdout.trim()
-  await git('remote', 'add', 'origin', AZURE)
-  const azure = fakeAzureDevOps()
-  const writes = fakeAzureWrites()
-  // Die Verbindung schreibt den Namen anders als `origin`: Der Dienst unterscheidet Groß- und Kleinschreibung nicht.
-  const place: { connection: { organization: string; project: string } | undefined } = {
-    connection: { organization: 'Nordlicht', project: 'app' }
-  }
-  const source = createAzurePullRequests({
-    azure,
-    writes,
-    readOrigin: () => git('remote', 'get-url', 'origin'),
-    confirmed: async () => place.connection && { connection: place.connection }
-  })
-  const port = parts.ports.pullRequestGit.withPlatform!((env) => sourcePlatform(() => source, env as AbsolutePath))
-  parts.git.nativeFolders.claimWriter = async () => ({ value: { dispose: () => undefined } })
-  const service = createPullRequests({ ...parts, ports: { pullRequestGit: port } })
-  const input = { title: 'CSV', description: 'Lokal', branch: 'feature/csv', base: 'main', tickets: [], contextId }
-  const { id, worktree } = ok(await service.create(root, input))
-  const file = join(worktree!, '.minimap', 'pull-requests', id + '.md')
-  await writeFile(file, (await readFile(file, 'utf8')).replace('assignees: []', 'assignees: [Kim, Rae]'))
-  const at = ['-C', worktree!, '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid']
-  const commit = async () => {
-    await git(...at, 'add', '-A')
-    await git(...at, 'commit', '-q', '-m', 'CSV')
-    return git('rev-parse', 'feature/csv')
-  }
-  const head = await commit()
-  const base = await git('rev-parse', 'main')
-  azure.account.mockResolvedValue({ value: { id: 'ich', name: 'Kim' } })
-  azure.branchTip.mockResolvedValue({ value: base })
-  azure.pullRequestThreads.mockResolvedValue({ value: [] })
-  azure.pullRequest.mockResolvedValue({
-    value: {
-      number: 12,
-      title: 'CSV',
-      description: 'Fern',
-      status: 'active',
-      draft: false,
-      source: 'refs/heads/feature/csv',
-      target: 'refs/heads/main',
-      head,
-      author: { id: 'andere', name: 'Alex Süd' },
-      reviewers: [],
-      labels: [],
-      repository: 'app',
-      project: 'App',
-      fork: false
-    }
-  })
-  const change = async (action: PrAction) => service.change(root, ok(await service.list(root)).revision, action)
-  const remote = (request: PrRemote) => change({ kind: 'remote', id, request })
-  const record = () => readFile(file, 'utf8')
-  const item = async () => ok(await service.list(root)).items.find((pr) => pr.id === id)
-  const calls = () =>
-    [...Object.values(azure), ...Object.values(writes)].reduce((sum, { mock }) => sum + mock.calls.length, 0)
-  const pair = { op: 'pair', repository: REPOSITORY, number: 12, head, base } as const
-  const version = { repository: REPOSITORY, number: 12, head, login: 'Kim', account: 'ich' }
-  const merge = { kind: 'merge', id, head, base } as const
-  return {
-    parts,
-    commit,
-    port,
-    root,
-    git,
-    service,
-    azure,
-    writes,
-    place,
-    file,
-    change,
-    remote,
-    record,
-    item,
-    calls,
-    pair,
-    version,
-    merge,
-    id,
-    worktree: dirname(dirname(dirname(file)))
-  }
-}
 
 it('koppelt und löst wieder; lokale Zuweisungen bleiben, und im Datensatz steht kein Name vom Dienst', async () => {
   const { remote, record, item, pair } = await setup()
@@ -218,7 +114,7 @@ it.each(['älteren', 'unlesbaren'] as const)(
   'hält eine ältere Kopie neben einem unlesbaren Datensatz für einen Konflikt, geöffnet mit dem %s',
   async (opened) => {
     const { parts, git, service, remote, record, commit, pair, file, worktree, id } = await setup()
-    const old = absolutePath(join(folder, 'alt'))
+    const old = absolutePath(join(testFolder(), 'alt'))
     await git('worktree', 'add', '-q', '-b', 'alt', old, 'feature/csv')
     const list = parts.git.nativeFolders.list
     parts.git.nativeFolders.list = async (env) => {
@@ -237,22 +133,3 @@ it.each(['älteren', 'unlesbaren'] as const)(
     expect(await git('rev-parse', 'main')).toBe(main)
   }
 )
-it('mergt einen gekoppelten PR auch nach der Freigabe nicht lokal', async () => {
-  const { git, change, remote, item, pair, id, azure, commit } = await setup()
-  ok(await remote(pair))
-  const head = await commit()
-  const answer = await azure.pullRequest({} as never, 12, new AbortController().signal)
-  if ('reason' in answer) throw Error(answer.reason)
-  azure.pullRequest.mockResolvedValue({ value: { ...answer.value, head } })
-  const merge = { kind: 'merge', id, head, base: pair.base } as const
-  azure.pullRequestPolicies.mockResolvedValue({ value: [{ name: 'Build', status: 'approved', required: true }] })
-  azure.pullRequestRuns.mockResolvedValue({ value: [] })
-  azure.pullRequestStatuses.mockResolvedValue({ value: [] })
-  azure.pullRequestIteration.mockResolvedValue({ value: 1 })
-  ok(await change({ ...merge, kind: 'approve' }))
-  const main = await git('rev-parse', 'main')
-  const action = { ...merge, repository: REPOSITORY, login: 'Kim', strategy: 'merge' } as const
-  expect(await change(action)).toEqual({ reason: 'unsupported' })
-  expect(await git('rev-parse', 'main')).toBe(main)
-  expect((await item())?.id).toBe(id)
-})

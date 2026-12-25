@@ -327,6 +327,36 @@ describe.each(['github', 'azure-devops'] as const)('PRs auf %s', (kind) => {
     expect(wrapper.text()).toContain('Hallo')
     expect(button(`Auf ${names[kind]} senden`)).toBeDefined()
   })
+  it('bestätigen Veröffentlichen und Merge mit Konto, Repository und Commits; bei Azure DevOps mit Kennung', async () => {
+    const { repository } = platforms[kind]
+    const who = { login: 'Kim', repository, ...(kind === 'azure-devops' && { account: 'konto-1' }) }
+    const confirmed = { id: 'eins', head, base, ...who, strategy: 'squash' }
+    const fresh = await page(kind, {}, { local: true, platform: null })
+    await fresh.press('CSV')
+    await fresh.answer({ value: { ...inspected, ...who } })
+    await fresh.press('Als Draft veröffentlichen')
+    expect(fresh.wrapper.text()).toContain('Konto · Kim')
+    expect(fresh.changes).toEqual([])
+    await fresh.press('Bestätigen · Als Draft veröffentlichen')
+    expect(fresh.changes).toEqual([{ kind: 'publish', ...confirmed }])
+    const linked = await page(kind, {}, { approval: `${head}:${base}` })
+    await linked.open()
+    await linked.answer({ value: { ...inspected, ...who } })
+    await linked.press('Zusammenführen')
+    await linked.press('Bestätigen · Zusammenführen')
+    expect(linked.changes).toEqual([{ kind: 'merge', ...confirmed }])
+  })
+  it('nennen einen Merge, der noch läuft, und lassen ihn noch einmal bestätigen', async () => {
+    const { wrapper, api, press, open, answer, button, store } = await page(kind, {}, { approval: `${head}:${base}` })
+    await open()
+    await answer({ value: { ...inspected, login: 'Kim', repository: platforms[kind].repository } })
+    await press('Zusammenführen')
+    api.answer(pullRequests.change, () => ({ reason: 'merge-pending' }))
+    await press('Bestätigen · Zusammenführen')
+    expect(wrapper.text()).toContain('Merge beim Dienst noch nicht abgeschlossen.')
+    expect(button('Bestätigen · Zusammenführen')?.attributes('disabled')).toBeUndefined()
+    expect(store.selected?.merged).toBe(false)
+  })
   it('zeigen fremde Texte nur als Text', async () => {
     const { wrapper, open, answer } = await page(kind, {}, { title: 'CSV', blockers: [HTML] })
     await open()
