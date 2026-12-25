@@ -139,7 +139,7 @@ Nennt eine Policy den Build eines Laufs, erscheint beides als ein Check.
 27. Azure DevOps kann an Pull Requests dasselbe schreiben wie GitHub: veröffentlichen, kommentieren, Beschreibung übertragen, mergen. Work Items bleiben nur lesend (1) · Nutzer, 24.12.2026 · betrifft A7, A12
 28. Ein lokaler PR wird wie bei GitHub ausdrücklich gekoppelt; „ungeklärt“ und die Sperre des lokalen Merges entfallen · Nutzer, 24.12.2026 · betrifft A5, A8
 29. Gezeigt werden nur PRs des Repositorys aus `origin`, wie bei GitHub · Nutzer, 24.12.2026 · betrifft A5
-30. Der Pull Request wird erst gemergt, wenn das Schreiben an einem echten Testprojekt geprüft ist · Nutzer, 24.12.2026 · betrifft A7, Ticket 08
+30. Der Pull Request wird erst gemergt, wenn das Schreiben an einem echten Testprojekt geprüft ist · Nutzer, 24.12.2026 · betrifft A7, Ticket 08 · **was dafür genügt, steht in 44**
 31. Ein mit Azure DevOps gekoppelter Datensatz bekommt `schema_version: 4` · ältere Fassungen würden ihn sonst für ungekoppelt halten und lokal mergen · hingenommene Grenze: Liegt in einem anderen Worktree noch eine ungekoppelte Kopie, nimmt eine ältere Fassung diese und kann lokal mergen (Nutzer, 25.12.2026, ADR 0058) · Nutzer, 24.12.2026 · betrifft A7, A8
 32. Fehlen Commits lokal, holt Minimap sie auf Klick mit Git; ohne Diff keine Freigabe · sonst ließen sich PRs von anderen nicht prüfen · Nutzer, 24.12.2026 · betrifft A5, A12
 33. Eine Beschreibung über 4000 Zeichen lehnt Minimap vor dem Senden ab, statt sie zu kürzen · Nutzer, 24.12.2026 · betrifft A7, A12
@@ -153,6 +153,7 @@ Nennt eine Policy den Build eines Laufs, erscheint beides als ein Check.
 41. Teams und Wahl merkt sich Minimap je Ordner auf diesem Rechner, nicht im Repository. Wer das Backlog nur über Git bekommt, sieht den Umschalter nach dem ersten eigenen Abruf · Nutzer, 25.12.2026 · betrifft A13
 42. Sieht der Abgleich der App zuerst, dass ein gekoppelter PR bei Azure DevOps gemergt ist, trägt er Zustand und Zeit in den Datensatz ein; `sync-prs` lernt Azure DevOps nicht · so braucht es keinen zusätzlichen Schritt · Nutzer, 25.12.2026 · betrifft A8, Ticket 13
 43. Fastlane, Anspruch eines Rechners und regelmäßiges Lesen bei Azure-PRs kommen als eigenes Ticket 15 nach diesem Pull Request · er ist schon sehr groß · Nutzer, 25.12.2026 · betrifft A12
+44. Vor dem Merge genügt, dass die schreibenden Vorgänge am Testprojekt unter Windows gelingen und Minimap danach über az dasselbe liest. Der echte `git push` bleibt eine bekannte Grenze. az auf macOS, ein Konto ohne Leserecht und die Sitzung mit einem Nutzer kommen nach dem Merge in Ticket 16 · es gibt dafür keine Logins und keinen Mac · Nutzer, 25.12.2026 · betrifft A7, A9, Ticket 08
 
 ## Gates
 
