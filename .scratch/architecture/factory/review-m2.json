@@ -1,14 +1,14 @@
 {
-  "updated": "2026-12-25T18:24:11Z",
-  "state": "arbeitet",
-  "doing": "prüft die Behebungen zu Tickets auf dem Board nach",
+  "updated": "2026-12-25T18:26:14Z",
+  "state": "wartet",
+  "doing": "wartet auf die Behebungen zu Tickets auf dem Board; danach das Urteil",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
   "packages": [
     {
       "id": "workflow-board-67",
       "review": {
         "verdict": "hält",
-        "commit": "26e0fadf6303dd9993472a9c32e6b775da93a50a"
+        "commit": "e17a6c971d955871fec1349cc9adc14da3867c6f"
       }
     },
     {
@@ -78,12 +78,70 @@
       "state": "offen"
     },
     {
+      "id": "M2-4",
+      "package": "workflow-board-67",
+      "severity": "P1",
+      "title": "Ticket in einem eingestellten Feature lässt sich ändern, wenn das Board das Feature nicht lesen kann",
+      "files": [
+        "src/main/workflow/write-ticket.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "M2-5",
+      "package": "workflow-board-67",
+      "severity": "P2",
+      "title": "Neues Ticket über den Grenzen des Boards meldet Erfolg, steht aber nicht auf dem Board",
+      "files": [
+        "src/main/agent-api/board/handlers.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "M2-6",
+      "package": "workflow-board-67",
+      "severity": "P2",
+      "title": "Drei seltene Trennzeichen bleiben in Beschreibungen neuer Tickets stehen",
+      "files": [
+        "src/shared/text-shape.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "M2-7",
+      "package": "workflow-board-67",
+      "severity": "P2",
+      "title": "Seltener Zeilentrenner kann beim Import und bei neuen Features den Status setzen (schon in stand-m2)",
+      "files": [
+        "src/shared/workflow/import/render.ts",
+        "src/shared/workflow/new-markdown.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "M2-8",
+      "package": "workflow-board-67",
+      "severity": "P2",
+      "title": "Kleine Lücken zwischen dem Lesen des Boards und dem Schreiben",
+      "files": [
+        "src/main/agent-api/board/handlers.ts",
+        "src/main/workflow/board.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
       "id": "BOARD67-1",
       "package": "workflow-board-67",
       "severity": "P1",
       "title": "Agent kann Tickets eines eingestellten Features verschieben",
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "e17a6c971d955871fec1349cc9adc14da3867c6f"
     },
     {
       "id": "BOARD67-2",
@@ -91,7 +149,8 @@
       "severity": "P1",
       "title": "Beschreibung eines neuen Tickets kann es als geschlossen anlegen",
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "e17a6c971d955871fec1349cc9adc14da3867c6f"
     },
     {
       "id": "BOARD67-3",
@@ -99,7 +158,8 @@
       "severity": "P1",
       "title": "Sperre für abgelehnte Tickets lässt sich umgehen",
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "e17a6c971d955871fec1349cc9adc14da3867c6f"
     },
     {
       "id": "MCP41-6",
@@ -243,7 +303,8 @@
       "severity": "P2",
       "title": "board.show kürzt still ab 2000 Tickets je Feature und 500 Features",
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "e17a6c971d955871fec1349cc9adc14da3867c6f"
     },
     {
       "id": "BOARD67-6",
@@ -251,7 +312,8 @@
       "severity": "P2",
       "title": "Die eigene Spalte schreibt trotzdem stage",
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "e17a6c971d955871fec1349cc9adc14da3867c6f"
     },
     {
       "id": "BOARD67-7",
@@ -259,7 +321,8 @@
       "severity": "P2",
       "title": "Feature nur im Worktree ergibt board-unavailable statt not-found",
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "e17a6c971d955871fec1349cc9adc14da3867c6f"
     },
     {
       "id": "BOARD67-8",
@@ -267,7 +330,8 @@
       "severity": "P2",
       "title": "Beschreibung nennt ticket-closed ohne Einschränkung auf den Status",
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "e17a6c971d955871fec1349cc9adc14da3867c6f"
     },
     {
       "id": "BOARD67-9",
@@ -275,7 +339,8 @@
       "severity": "P2",
       "title": "NUL-Zeichen legt ein unlesbares Ticket an",
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "e17a6c971d955871fec1349cc9adc14da3867c6f"
     },
     {
       "id": "BOARD67-10",
@@ -283,17 +348,24 @@
       "severity": "P2",
       "title": "Ohne Fenster fehlt der Hinweis auf unbekannte Worktrees beim Schreiben",
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "e17a6c971d955871fec1349cc9adc14da3867c6f"
     }
   ],
   "questions": [],
   "handover": [
     "Übernommen von Sitzung 4 (18:15 UTC): workflow-board/67, agenten-zugriff/35, 36, 41, 43, stand-m2, entscheidungen-289-hinweis und die Befunde in dieser Datei. agenten-zugriff/33 mit KERN33-* bleibt bis zum Urteil bei Sitzung 4.",
-    "Nächster Schritt: workflow-board/67 auf e17a6c971d955871fec1349cc9adc14da3867c6f (befunde-board67-2) ganz nachprüfen: BOARD67-1 bis 3, 5 bis 10, danach Regeltests, E2E-Typen, quality:static, Komplexität. M2-1 (cli-face.ts, Kriterium 4 und E97) liegt bei Umbau, die Frage beim Art-Director.",
+    "workflow-board/67 hält auf e17a6c971d955871fec1349cc9adc14da3867c6f: M2-1 und M2-3 (Bau), M2-4 (Improvement). BOARD67-1 bis 10 sind dort weg. Nächster Schritt: nur den Unterschied dazu prüfen, samt Regeltests; Proben liegen im Scratchpad und sind nach dem Ende der Maschine weg, der Bericht nennt den Aufbau.",
     "Mergebar laut Sitzung 4, erst nach main-336 in stand-m2: entscheidungen-289 dab53532f4c6777faf1d0cb45a3f5054d32399fc, fehler-aus-main e264dca2a98d609b2defa2dbd86dba3344714236, befunde-komplex-cli ebc5e41aa1f08d73d0cecf993a850651f340abe7.",
     "stand-m2 3ea4f1665b5f8adc3d14a07e5656945dcb7c4df4 hält, bis 64f70a7b236ce3c388752f2896567542b8195c8a (Kit) und 1fbc82dbc72908753cc51f36dc00811f52947cc9 (Agent) darin sind.",
     "agenten-zugriff/36 wartet auf 33 und einen CI-Lauf des Paketjobs; 43 (95d1fa043) ist ein Zwischenstand; 35 ist nicht geliefert.",
     "Offene Belege M2: E2E „Stirbt die CLI“ unter Windows (SERVE-2), SYSTEMD_EXEC_PID nur laut Handbuch.",
-    "Prüfer A (Plan) und B (Fehlersuche) und die lokalen Prüfungen zu e17a6c971 laufen; danach ein Gegenprüfer, dann Urteil. KIT-27, AKTE-1 und AKTE-2 kommen von Improvement in einem Branch, dann P0 zuerst."
+    "KIT-27, AKTE-1 und AKTE-2 (P0) kommen von Improvement in einem Branch; die gehen vor."
+  ],
+  "checks": [
+    {
+      "commit": "e17a6c971d955871fec1349cc9adc14da3867c6f",
+      "results": "Regeltests 1288 grün, 1 rot (M2-3); Typprüfung alle Teile, quality:static und quality:change grün; Unit-Tests der betroffenen Ordner 5083 grün, 2 rot ohne Bezug zum Paket; E2E nicht gefahren"
+    }
   ]
 }

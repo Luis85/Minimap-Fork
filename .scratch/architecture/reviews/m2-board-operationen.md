@@ -1,6 +1,15 @@
 # workflow-board/67, Nachprüfung durch das zweite Review
 
-Vorher: [board-operationen.md](board-operationen.md), Urteil auf `26e0fadf6303dd9993472a9c32e6b775da93a50a`. Die Nachprüfung läuft auf `e17a6c971d955871fec1349cc9adc14da3867c6f` (`pr-369/befunde-board67-2`, enthält `4ff1d3559824c701df35ff423d6d8dc55e6967ec` und `stand-m2` 3ea4f1665). Ein Urteil gibt es noch nicht.
+Vorher: [board-operationen.md](board-operationen.md), Urteil auf `26e0fadf6303dd9993472a9c32e6b775da93a50a`. Nachgeprüft auf `e17a6c971d955871fec1349cc9adc14da3867c6f` (`pr-369/befunde-board67-2`, enthält `4ff1d3559824c701df35ff423d6d8dc55e6967ec` und `stand-m2` 3ea4f1665). Zwei Prüfer, danach eine Gegenprüfung durch die leitende Sitzung mit wiederholten Proben.
+
+**Urteil: hält** wegen M2-1, M2-3 und M2-4. BOARD67-1 bis 3 und 5 bis 10 sind auf den gemeldeten Wegen weg; BOARD67-4 war es schon.
+
+| Kriterium | Stand |
+| --- | --- |
+| 1, 2, 3, 5, 6, 7 | belegt |
+| 4 | nicht belegt, M2-1 |
+
+Lokal: Regeltests 1288 grün und 1 rot (M2-3), Typprüfung aller Teile, `quality:static` und `quality:change` grün, Unit-Tests der betroffenen Ordner 5083 grün und 2 rot ohne Bezug zum Paket (`ssh-keygen` fehlt hier; `package-sources`, laut erstem Review vorher rot). Nicht geprüft: E2E, echtes Windows und macOS, Absturz mitten im Schreiben. Geänderte bestehende Erwartungen: nur Listen, die um die drei Operationen wachsen, und Felder wegen `worktreesKnown`; keine abgeschwächt.
 
 ## M2-1 (P1, owner umbau): `board.create-ticket` ändert das CLI-Gesicht
 
@@ -13,7 +22,7 @@ Vorher: [board-operationen.md](board-operationen.md), Urteil auf `26e0fadf6303dd
 ## M2-2 (P2, owner improvement): Neues Ticket in ein nur im Worktree eingestelltes Feature
 
 - **Regel:** Ein eingestelltes Feature nimmt keine neue Arbeit an, so wie das Board es zeigt (BOARD67-1).
-- **Beleg:** gemeldet von Improvement, am Code bestätigt, nicht nachgestellt: `src/main/workflow/write-ticket.ts:200` liest nur die `spec.md` des Ordners, in den geschrieben wird. Liegt das Feature im Hauptordner ohne `spec.md`, `map.md` und `issues/`, zeigt das Board es aus einem Worktree als eingestellt, und das Ticket entsteht trotzdem.
+- **Beleg:** gemeldet von Improvement, von beiden Prüfern durch das Tor nachgestellt, Probe wiederholt: `src/main/workflow/write-ticket.ts:200` liest nur die `spec.md` des Ordners, in den geschrieben wird. Liegt das Feature im Hauptordner ohne `spec.md`, `map.md` und `issues/`, zeigt das Board es aus einem Worktree als eingestellt, und das Ticket entsteht trotzdem.
 - **Entscheidung:** ablehnen mit `feature-sunset`. Hält das Paket nicht auf.
 
 ## M2-3 (P1, owner umbau): Regeltest zur Plattform-Suite ist rot
@@ -21,3 +30,18 @@ Vorher: [board-operationen.md](board-operationen.md), Urteil auf `26e0fadf6303dd
 - **Regel:** Ein Test, der nach dem echten Betriebssystem überspringt, steht in `*.platform.test.ts` (`AGENTS.md`, `tests/lint/plattform-suite.test.ts`).
 - **Beleg:** Projekt `lint` auf `e17a6c971d955871fec1349cc9adc14da3867c6f`: 1288 Tests grün, 1 rot. Genannt ist `tests/unit/main/ipc/routes/workflow.board-tickets.test.ts:187`, eine neue Datei dieses Pakets.
 - **Vorschlag:** diesen Fall in eine Datei `*.platform.test.ts` daneben legen. Keine Ausnahme im Regeltest.
+- **Folge:** Danach zeigt `board.show` das Feature nicht mehr als eingestellt, und das vorher gesperrte Ticket lässt sich verschieben. Prüfer B nannte P1; ich bleibe bei P2, weil die Lage selten ist und das Fenster sich auf `stand-m2` genauso verhält.
+
+## M2-4 (P1, owner improvement): Findet das Board das Feature nicht, gilt es als nicht eingestellt
+
+- **Regel:** In einem eingestellten Feature behält ein Ticket Spalte und Status (BOARD67-1).
+- **Beleg:** `boardFacts` in `src/main/workflow/write-ticket.ts` (10b83d549) macht aus einem Lesefehler und aus einem fehlenden Feature `featureSunset: false`. Nachgestellt an `updateTicket`, `spec.md` jeweils eingestellt, Wechsel des Status: Auflisten von `.scratch` oder `.scratch/f` scheitert, Feature hinter der Grenze von 500, Ordner `ideen` und `.weg`, andere Schreibweise auf einem Dateisystem ohne Groß und klein. `stand-m2` lehnt alle ab, der geprüfte Commit schreibt. Durch das Tor nur, wenn das Lesen zwischen der Prüfung auf dem Board und dem Schreiben scheitert.
+- **Stufe:** Beide Prüfer nannten P2. Ich stufe es als P1 ein, weil das Paket einen vorhandenen Schutz schwächt.
+- **Vorschlag:** Bei `board.problem`, oder wenn das Feature im Ergebnis fehlt, die `spec.md` im Ordner des Tickets fragen wie vorher (`isFeatureSunset`). Test je Lesefehler, für das 501. Feature und die andere Schreibweise. Zusammen mit M2-2, dieselbe Datei.
+
+## P2, owner improvement
+
+- **M2-5:** *`ok` heißt brauchbares Ergebnis.* Hat ein Feature schon 2000 Tickets, meldet `board.create-ticket` Erfolg ohne `revision`; `board.show` nennt das Ticket nicht, `board.move-ticket` antwortet `not-found`. Ebenso „Ohne Feature“ bei 500 anderen Features. Nachgestellt. Vorschlag: in der Antwort sagen, dass es über der Grenze liegt.
+- **M2-6:** *Der Kommentar verspricht Python `splitlines`.* `LINE_BREAK` in `src/shared/text-shape.ts` lässt U+001C bis U+001E stehen. Minimap selbst liest daran keine Zeile. Vorschlag: aufnehmen, Test ergänzen.
+- **M2-7:** *Fremder Text setzt keinen Status.* U+2028 in `sourcePath` beim Import und in der Beschreibung eines neuen Features setzt über das Frontmatter `resolved` oder `sunset`. Nachgestellt, besteht schon auf `stand-m2`, über `board.*` nicht erreichbar. Vorschlag: `jsonLine` nutzen.
+- **M2-8:** Namen, die Windows nicht kennt (`05-was?.md`), stehen in `board.show`, sind aber beim Verschieben `not-found`. Ist ein Feature-Ordner ein Link auf einen anderen, vergeben gleichzeitige Anlagen Nummern doppelt. Bei einem einzelnen zu großen Feature rät `reply-too-large` weiter zu „ask for one feature“.
