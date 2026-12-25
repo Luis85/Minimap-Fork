@@ -21,7 +21,7 @@ interface Parts {
 }
 
 /** Nur das Label auf GitHub, auch für einen Pull Request ohne Datensatz (workflows/90). */
-export async function labelFastlane(
+async function labelFastlane(
   { files, remote }: Parts,
   root: AbsolutePath,
   github: ClaimTarget,
@@ -44,7 +44,7 @@ function linked(items: readonly PullRequest[], { repository, number }: FastlaneT
 }
 
 /** Dieselbe Regel für eine Nummer; den Rest nennt der Stapel, und der zeigt nur offene. */
-export function refusalAt(items: readonly PullRequest[], target: FastlaneTarget): PrReason | undefined {
+function refusalAt(items: readonly PullRequest[], target: FastlaneTarget): PrReason | undefined {
   const pr = linked(items, target)
   return pr && refusal(pr)
 }
@@ -65,9 +65,31 @@ export async function setFastlane(
 }
 
 /** Derselbe Stand in den Daten der App; falsch, wenn sie den Pull Request nicht kennt. */
-export function relabelled(state: ProjectState, target: FastlaneTarget): boolean {
+function relabelled(state: ProjectState, target: FastlaneTarget): boolean {
   const pr = linked(state.remote, target)
   if (!pr?.github) return false
   relabel(state, { ...pr, github: pr.github }, (labels) => withFastlane(labels, target.on))
   return true
+}
+
+/** Der gemerkte Stand des Projekts, frisch gelesen und gesichert. */
+interface StateStore {
+  read(): ProjectState | undefined
+  save(state: ProjectState): unknown
+}
+
+/** Setzen über die Nummer: Was GitHub angenommen hat, gilt; der gemerkte Stand folgt, wenn er den Pull Request kennt. */
+export async function fastlaneAt(
+  parts: Parts,
+  root: AbsolutePath,
+  target: FastlaneTarget,
+  store: StateStore | undefined
+): Promise<PrReason | undefined> {
+  const known = store?.read()
+  const refused = (known && refusalAt(known.remote, target)) ?? (await labelFastlane(parts, root, target, target.on))
+  if (refused) return refused
+  // Neu gelesen: Während GitHub antwortete, kann sich der Stand geändert haben.
+  const state = store?.read()
+  if (state && relabelled(state, target)) store?.save(state)
+  return undefined
 }

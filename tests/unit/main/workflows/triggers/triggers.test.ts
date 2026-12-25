@@ -119,6 +119,16 @@ it('pausiert nach geänderter Fassung und behält die Wahl der zugewiesenen Pers
   ok(await context.monitor.triggers.deactivate('file'))
   expect(ok(context.monitor.triggers.status()).entries).toEqual([])
 })
+it('nennt den Kreis als Grund, wenn sich ein eingeschalteter Workflow selbst auslösen würde', async () => {
+  const context = setup({ kind: 'git' })
+  ok(await context.activate())
+  const start = context.document.definition.nodes[0]
+  if (!start) throw new Error('Start fehlt')
+  start.settings = { trigger: { kind: 'completion', workflowId: 'def' } }
+  context.source.stamp = 'new'
+  await context.deliver('git.head-moved', head)
+  expect(ok(context.monitor.triggers.status()).entries[0]).toMatchObject({ status: 'paused', reason: 'cycle' })
+})
 it('weist einen rekursiven Abschluss als Auslöser zurück', async () => {
   const { activate } = setup({ kind: 'completion', workflowId: 'def' })
   expect(await activate()).toEqual({ reason: 'loop' })

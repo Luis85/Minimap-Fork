@@ -158,7 +158,7 @@ export function createVerifier(checks: Checks, storage: Pick<ReturnType<typeof c
     if (old) return { paused: 'version' }
     const state = storage.read()
     if (!state) return WAIT
-    if (!(await acyclic(definition, state.entries))) return { paused: 'loop' }
+    if (!(await acyclic(definition, state.entries))) return { paused: 'cycle' }
     const early = checks.checking?.()
     const allowed = await permitted(row, definition)
     if (!('plan' in allowed)) return early || checks.checking?.() || checks.owns?.(page) === false ? WAIT : allowed

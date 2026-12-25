@@ -29,7 +29,7 @@ import type { PersonalGit } from '../ports/personal-git'
 import type { PullRequestGit, PrWrite } from '../ports/pull-request-git'
 import type { WorkContexts } from '../work-contexts'
 import { checkouts, persist, scan, type Catalog } from './files'
-import { labelFastlane, refusalAt, relabelled, setFastlane } from './fastlane'
+import { fastlaneAt, setFastlane } from './fastlane'
 import { markFavorite, sortFavorites, sortOpen } from './order'
 import { placeOf } from './place'
 import { newRecord } from './records'
@@ -117,6 +117,11 @@ export function createPullRequests(parts: PrParts) {
   const busy = new Set<string>()
   const remote = parts.ports.pullRequestGit
 
+  /** Der gemerkte Stand eines Projekts; eine laufende Änderung behält ihren, sonst ginge sie verloren. */
+  const stateOf = (project: string) => ({
+    read: () => loadState(prProfile, project),
+    save: (state: ProjectState) => busy.has(project) || saveState(prProfile, project, state)
+  })
   async function read(root: AbsolutePath, project: string): Promise<PrResult<Workspace>> {
     const state = loadState(prProfile, project)
     if (!state) return { reason: 'unavailable' }
@@ -411,16 +416,9 @@ export function createPullRequests(parts: PrParts) {
     setFastlane: (root: AbsolutePath, target: FastlaneTarget) =>
       guarded<null>(async () => {
         const bound = await workContexts.projectId(root)
-        const project = 'value' in bound ? bound.value : undefined
-        const known = project && loadState(prProfile, project)
-        const refused =
-          (known && refusalAt(known.remote, target)) ||
-          (await labelFastlane({ files, remote }, root, target, target.on))
-        if (refused) return { reason: refused }
-        // Eine laufende Änderung behält ihren Stand, sonst ginge sie verloren.
-        const state = project && !busy.has(project) && loadState(prProfile, project)
-        if (state && relabelled(state, target)) saveState(prProfile, project, state)
-        return { value: null }
+        const store = 'value' in bound ? stateOf(bound.value) : undefined
+        const refused = await fastlaneAt({ files, remote }, root, target, store)
+        return refused ? { reason: refused } : { value: null }
       }),
     create: (root: AbsolutePath, input: PrCreate) => using<PullRequest>(root, true, (w) => create(w, input))
   }

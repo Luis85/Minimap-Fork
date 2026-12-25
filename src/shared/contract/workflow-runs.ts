@@ -95,7 +95,7 @@ export type ServiceTest = v.InferOutput<typeof serviceTest>
  * Wächters der Umgebung und bekäme nie ein Ereignis; `event-inputs`, dem Ereignis fehlte eine zugeordnete Eingabe, oder ihr Wert
  * passte nicht (workflows/72); `version`, es gibt eine neuere veröffentlichte Fassung; `rights`, der Lauf braucht Rechte,
  * denen niemand zugestimmt hat (workflows/76); `sensitive`, ein Wert des Ereignisses sieht aus wie ein Geheimnis; `loop`, er
- * lief in kurzer Zeit zu oft; `backlog`, zu viele Ereignisse warten; `unattended`, der Anbieter eines Agentenschritts kann nicht
+ * lief in kurzer Zeit zu oft; `cycle`, seine Workflows lösten sich gegenseitig aus; `backlog`, zu viele Ereignisse warten; `unattended`, der Anbieter eines Agentenschritts kann nicht
  * unbeaufsichtigt starten; `unassigned`, der Workflow ist jemand anderem zugewiesen; `missing`, die Fassung oder eine, die sie
  * aufruft, gibt es nicht mehr; `provider`, der Anbieter eines Agentenschritts ist nicht bereit (workflows/74). Jede
  * neue Pause nennt ihren Grund; ohne einen sind nur Aktivierungen aus älteren Versionen der App gespeichert.
@@ -107,6 +107,7 @@ export const PAUSE_REASONS = [
   'rights',
   'sensitive',
   'loop',
+  'cycle',
   'backlog',
   'unattended',
   'unassigned',

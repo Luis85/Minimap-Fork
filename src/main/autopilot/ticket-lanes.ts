@@ -8,6 +8,7 @@ import { clockOf } from '../../shared/autopilot/run-clock'
 import { isHalted } from '../../shared/autopilot/run-halt'
 import type { AutopilotRun } from '../../shared/autopilot/runs'
 import type { AbsolutePath } from '../../shared/brands'
+import { featureFolderOf } from '../../shared/workflow/paths'
 import type { HaltSessions } from '../ports/halt-sessions'
 import type { LaneForTickets, LaneTicket, ReadyTicket, TicketLane, TicketRun, TicketWork } from '../ports/ticket-lane'
 import type { AutopilotDependencies } from './watcher-dependencies'
@@ -36,8 +37,6 @@ interface Parts extends Pick<AutopilotDependencies, 'runs' | 'now'> {
   touch(root: string): void
 }
 
-const featureOf = (ticket: string) => ticket.split('/').slice(0, -2).join('/')
-
 export const laneTicketOf = ({ ticket, pullRequest }: Pick<AutopilotRun, 'ticket' | 'pullRequest'>): LaneTicket => ({
   ticket,
   branch: pullRequest?.branch
@@ -65,7 +64,10 @@ export function ticketLanes({ runs, now, keyOf, startsOf, touch }: Parts) {
     const all = runs.runs(root)
     /** Der erste Lauf am Feature: Eine Fastlane verliert ihr Alter nicht, wenn ihre Läufe enden. */
     const sinceOf = (ticket: string, own: number) =>
-      Math.min(own, ...all.filter((run) => featureOf(run.ticket) === featureOf(ticket)).map(({ start }) => start))
+      Math.min(
+        own,
+        ...all.filter((run) => featureFolderOf(run.ticket) === featureFolderOf(ticket)).map(({ start }) => start)
+      )
     const seen = all.filter(({ end }) => end === undefined || now() - end < RECENT)
     const starting = [...startsOf(root).starting].map((ticket) => entries.get(ticket) ?? { ticket, since: now() })
     return {

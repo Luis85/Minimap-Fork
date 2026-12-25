@@ -5,6 +5,7 @@
  */
 import type { AbsolutePath } from '../../shared/brands'
 import type { PullRequest } from '../../shared/pull-requests'
+import { featureFolderOf } from '../../shared/workflow/paths'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Git } from '../ports/git'
 import type { PullsRead, WatchedPull } from '../ports/pull-request-watch'
@@ -16,9 +17,7 @@ interface Parts {
 }
 type Reading = Pick<PullsRead, 'repository' | 'pulls'>
 
-const foldersOf = ({ tickets }: PullRequest) => [
-  ...new Set(tickets.map((ticket) => ticket.split('/').slice(0, -2).join('/')))
-]
+const foldersOf = ({ tickets }: PullRequest) => [...new Set(tickets.map(featureFolderOf))]
 
 function isFor({ github, branch }: PullRequest, pull: WatchedPull, repository: string) {
   if (!github) return branch === pull.branch

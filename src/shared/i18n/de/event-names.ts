@@ -190,7 +190,7 @@ export const eventNames: EventNameTexts = {
     outcome: {
       completed: 'Fertig',
       failed: 'Fehlgeschlagen',
-      stopped: 'Angehalten',
+      stopped: 'Gestoppt',
       cancelled: 'Abgebrochen',
       skipped: 'Übersprungen',
       rejected: 'Abgelehnt',
@@ -229,6 +229,6 @@ export const eventNames: EventNameTexts = {
     },
     status: { 'needs-you': 'Braucht dich', free: 'Frei', running: 'Läuft' },
     trigger: { manual: 'Manuell', event: 'Ereignis', schedule: 'Zeitplan', completion: 'Workflow abgeschlossen' },
-    verdict: { approved: 'Freigegeben', changes: 'Änderungen verlangt' }
+    verdict: { approved: 'Genehmigt', changes: 'Änderungen verlangt' }
   }
 }

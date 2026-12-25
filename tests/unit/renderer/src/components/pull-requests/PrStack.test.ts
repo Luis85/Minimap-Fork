@@ -3,6 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import PrStack from '@src/renderer/src/components/pull-requests/PrStack.vue'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
+import { usePullRequestsStore } from '@src/renderer/src/stores/pull-requests'
 import { useWorkflowAutopilotsStore } from '@src/renderer/src/stores/workflow-autopilots'
 import { useWorkflowRunsStore } from '@src/renderer/src/stores/workflow-runs'
 import { costs } from '@src/shared/contract/costs'
@@ -216,6 +217,18 @@ describe('Fastlane', () => {
     await flushPromises()
     expect(control.attributes('aria-checked')).toBe('false')
     expect(wrapper.find('[role=alert]').exists()).toBe(false)
+  })
+
+  it.each([true, false])('liest danach den gemerkten Stand der Seite nach, wenn es einen gibt: %s', async (loaded) => {
+    const { api, wrapper } = await show({ works: [work(352, 'running')], stands: [stand({})] })
+    const list = vi.fn(() => ({ reason: 'unavailable' as const }))
+    api.answer(pullRequests.list, list)
+    api.answer(pullRequests.setFastlane, () => ({ value: null }))
+    const snapshot = { items: [], favoriteOrder: [], revision: 1, invalid: 0, syncedAt: null, login: null }
+    usePullRequestsStore().snapshot = loaded ? snapshot : undefined
+    await wrapper.get('[role=switch]').trigger('click')
+    await flushPromises()
+    expect(list).toHaveBeenCalledTimes(loaded ? 1 : 0)
   })
 
   it('eines Features hebt der Schalter in seiner Datei auf', async () => {

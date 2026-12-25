@@ -8,6 +8,7 @@ import { haltOf } from '../../../shared/workflows/halt'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
 import type { PullOrigin } from '../../../shared/workflows/pull-origin'
 import { triggerOf } from '../../../shared/workflows/triggers'
+import { featureFolderOf } from '../../../shared/workflow/paths'
 import type { WindowConnection } from '../../ports/connection'
 import type { LaneTicket, TicketLane, TicketWork } from '../../ports/ticket-lane'
 import type { WatchedPull } from '../../ports/pull-request-watch'
@@ -74,10 +75,9 @@ export const firstAt = ({ checkpoints }: WorkflowRun) => checkpoints[0]?.at ?? 0
 
 /** Der Ordner des Features, an dessen Ticket oder `spec.md` der Auslöser hängt. */
 function featureOf(trigger: ReturnType<typeof triggerOf>): string | undefined {
-  if (trigger?.kind === 'ticket') return trigger.path.split('/').slice(0, -2).join('/')
+  if (trigger?.kind === 'ticket') return featureFolderOf(trigger.path)
   return trigger?.kind === 'feature' ? trigger.path.split('/').slice(0, -1).join('/') : undefined
 }
-const featureOfTicket = (path: string) => featureOf({ kind: 'ticket', path }) ?? ''
 const featureOfRun = (run: WorkflowRun) => featureOf(triggerOf(run.definition))
 const featureKey = ({ place }: Member, folder: string) => `${place.environment}:${folder}`
 
@@ -157,7 +157,7 @@ export function createSurvey(data: Stored, now: () => number) {
   /** Woran ein Ticket arbeitet: an seinem Feature und, wenn es an einen Pull Request gebunden ist, auch an dem. */
   function worksOfTicket(member: Member, { ticket, branch }: LaneTicket): Work[] {
     const own = pullsOf(member).pulls?.find((pull) => pull.branch === branch && pull.open && !pull.fork)
-    const feature = featureWork(member, featureOfTicket(ticket))
+    const feature = featureWork(member, featureFolderOf(ticket))
     const bound = own ? pullWorks(member, { number: String(own.number) }) : []
     return [bound.find(({ key }) => key === feature.key) ?? feature, ...bound.filter(({ key }) => key !== feature.key)]
   }
@@ -305,7 +305,7 @@ export function createSurvey(data: Stored, now: () => number) {
     members: (): readonly Member[] => [...members.values()],
     /** Ob feststeht, woran das Ticket arbeitet und ob das Vorrang hat. */
     knows: (member: Member, { ticket }: LaneTicket) =>
-      member.looked && asked.has(featureKey(member, featureOfTicket(ticket))),
+      member.looked && asked.has(featureKey(member, featureFolderOf(ticket))),
     worksOfTicket,
     rows: () => rows,
     /** Der Lauf arbeitet nicht, sondern wartet auf einen Menschen; gefragt wird nur an einer Fastlane. */

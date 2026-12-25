@@ -49,6 +49,7 @@ export const autopilots: AutopilotTexts = {
     'unwatched-path': 'path not watched',
     sensitive: 'confidential value in the event',
     loop: 'started too often',
+    cycle: 'triggers itself',
     backlog: 'too many events',
     unattended: 'agent cannot start unattended',
     unassigned: 'no longer assigned to you',

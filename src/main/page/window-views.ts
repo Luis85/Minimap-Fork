@@ -29,10 +29,12 @@ export function createWindowViews<E extends EventEntry<unknown>>(
       return view
     },
     tell(): void {
+      const asked = registry.environmentPages().filter(({ page }) => told.has(page))
+      // Den Stand liest nur, wer ihn auch zeigt.
+      if (!asked.length) return
       const viewOf = current()
-      for (const { environment, page } of registry.environmentPages()) {
+      for (const { environment, page } of asked) {
         const last = told.get(page)
-        if (last === undefined) continue
         const view = viewOf(naming(environment.path))
         const text = JSON.stringify(view)
         if (last === text) continue

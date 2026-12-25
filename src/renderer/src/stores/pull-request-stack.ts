@@ -11,6 +11,7 @@ import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { requestClient } from '../pull-requests/client'
 import { stackOf, type ForeignRow, type StackRow } from '../pull-requests/stack'
+import { usePullRequestsStore } from './pull-requests'
 import { useWorkflowRunsStore } from './workflow-runs'
 
 /** Warum eine Änderung nicht ging: am Anspruch oder am Label. */
@@ -20,6 +21,7 @@ type StackProblem =
 
 export const usePullRequestStackStore = defineStore('pull-request-stack', () => {
   const runs = useWorkflowRunsStore()
+  const pages = usePullRequestsStore()
   const stands = shallowRef<readonly ClaimStand[]>([])
   const problem = ref<StackProblem>()
   /** Die Zeilen, an denen gerade etwas geschrieben wird. */
@@ -75,7 +77,10 @@ export const usePullRequestStackStore = defineStore('pull-request-stack', () => 
       const reply = await requestClient(api)
         .setFastlane({ repository, number: pull, on })
         .catch(() => ({ reason: 'unavailable' as const }))
-      return 'reason' in reply ? { kind: 'fastlane', pull, reason: reply.reason } : undefined
+      if ('reason' in reply) return { kind: 'fastlane', pull, reason: reply.reason }
+      // Der gemerkte Stand ist neuer: Sonst scheiterte dort die nächste Änderung. Der Schalter wartet nicht darauf.
+      if (pages.snapshot) void pages.load()
+      return undefined
     })
 
   return { stack, read, problem, pending, follow, release, releaseClaim, setFastlane }
