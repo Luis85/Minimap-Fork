@@ -629,6 +629,14 @@
       "recommendation": "Ja. Sonst muss für jeden neuen Bereich mit eigenem Platz weiter der Rahmen geändert werden.",
       "why": "Dafür braucht es einen allgemeinen Weg, deine gemerkte Reihenfolge zu übernehmen.",
       "blocks": "ein Kriterium in Ticket 28"
+    },
+    {
+      "id": "workflow-entwurf-beim-tabwechsel",
+      "short": "Workflow-Entwurf beim Tabwechsel",
+      "text": "Du hast entschieden, dass ein Wechsel des Tabs nie nachfragt. Heute gibt es aber nur einen Workflow-Entwurf zur Zeit: Öffnest du einen anderen Workflow, ginge der ungespeicherte ohne Nachfrage verloren. Soll Minimap künftig für jeden Workflow einen eigenen Entwurf behalten?",
+      "recommendation": "Ja. Dann geht nichts verloren, und der Tabwechsel fragt wirklich nie.",
+      "why": "Bis die Workflows umziehen, fragt Minimap an dieser Stelle weiter wie heute.",
+      "blocks": "später Ticket 50, jetzt nichts"
     }
   ],
   "summary": {
