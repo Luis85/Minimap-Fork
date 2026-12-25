@@ -71,9 +71,9 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | DOKU-1 bis 3 (P2) | siehe `doku-buendel-und-einordnung-79.md` | Bau Umbau | `pr-369/git-21` | nachgeprüft auf `8dcc0b6a3`, darf gemergt werden |
 | DOKU-4 (P2) | agenten-zugriff/43 | Bau Umbau | `pr-369/git-21` | nachgeprüft auf `8dcc0b6a3`, darf gemergt werden |
 | TICKET-12 (P2) | siehe `ticket-urteile-rahmen-m1.md` | Rahmen | `pr-357/befunde-rel-78` | nachgeprüft auf `94be3a928`, darf nach M1 mit #351 gemergt werden |
-| ABGLEICH79-1, 2 (P1) | siehe `abgleich-main-79.md`; Vermerke im Baubericht, in erweiterungen/57 und app-rahmen/132 | Merge-Koordinator | `pr-369/main-79` | offen, vor dem Push |
+| ABGLEICH79-1, 2 (P1) | siehe `abgleich-main-79.md`; Vermerke im Baubericht, in erweiterungen/57 und app-rahmen/132 | Merge-Koordinator | `pr-369/main-79` | weg, `609a6ad67` |
 | ABGLEICH79-1, 2, EINORDNUNG79-1 bis 3: die Einordnung selbst | siehe `abgleich-main-79.md` | Art-Director | nicht gemeldet | offen, vor erweiterungen/57 |
-| ABGLEICH79-3, 4 (P2) | siehe `abgleich-main-79.md` | Bau Umbau | nicht gemeldet | offen |
+| ABGLEICH79-3 (P2; 4 ist weg, `609a6ad67`) | siehe `abgleich-main-79.md` | Bau Umbau | nicht gemeldet | offen |
 | vier P2 zum Abgleich mit #351 (Probe „Entfernen“, Aufzeichnung, `ecs.*`, Halt ohne Lauf), ABGLEICH-10 | siehe `abgleich-main-351.md` | Rahmen (Schreiber) | `pr-369/befunde-main-351`, `-nachtrag` | nachgeprüft auf `eb7704278` und `4cefb6702`, darf gemergt werden |
 | CALM-1 (P1, steckt in `main`) | `src/renderer/src/composables/use-window-key.ts`, siehe `rahmen-main-351.md` | Rahmen (Art-Director, 14:27 UTC) | `pr-369/paket-calm-1` | offen, hält M1 nicht auf |
 | SERVE-1, SERVE-2 (P1) | `src/main/adapters/core-channel.ts`, `core-launcher.ts`, `src/main/app/serve-core.ts`, siehe `minimap-serve.md` | Bau Umbau | `pr-369/agenten-zugriff-32` | **offen, hält den Merge von 32 und 34** |

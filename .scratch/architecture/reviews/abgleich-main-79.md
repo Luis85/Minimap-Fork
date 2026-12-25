@@ -30,3 +30,7 @@ EINORDNUNG79-1 bis 3 beschreiben dieselbe Lücke am Entwurf und gehen darin auf.
 - Nichts kam aus dem Rahmen in den Umbau.
 
 Nicht geprüft: Typecheck, Build, E2E, Probe „Entfernen“; das folgt am gemeinsamen Endstand.
+
+## Nachprüfung auf `609a6ad67c2ddc69eaa18440f6bc7352531005c3`, 25. Dezember 2026
+
+Am Diff gelesen. **ABGLEICH79-1, 2 und 4 sind weg.** Baubericht, erweiterungen/57 und app-rahmen/132 nennen die zwei `core`-Glieder und die 21 Einträge als geparkt, mit Grund und Zuständigem; die Zahlen 81, 46 und 133 stimmen. Kein Kriterium geändert. Offen bleiben ABGLEICH79-3 (P2) und die Einordnung durch den Art-Director; vorher beginnen 57 und 132 nicht.
