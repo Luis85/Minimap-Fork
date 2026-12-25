@@ -83,6 +83,8 @@ interface Setup {
   readonly fastlane?: ReturnType<typeof createFastlane>
   /** Ob das Feature in diesem Ordner Vorrang hat. */
   readonly feature?: (folder: string) => Promise<boolean | undefined>
+  /** Dateien der Umgebung, etwa Datensätze der Pull Requests. */
+  readonly files?: Record<string, string>
 }
 const workflow = ({ step, on }: Setup): WorkflowDefinition => ({
   id: 'umsetzen',
@@ -160,7 +162,7 @@ export async function setUp(options: Setup = {}) {
   const parts = {
     settings,
     git: fakeGit(),
-    files: memoryFiles({}),
+    files: memoryFiles(options.files ?? {}),
     prProfile: jsonPullRequests(appData),
     workflows,
     workContexts: { projectId: async () => ({ value: 'project' }) },

@@ -13,7 +13,13 @@ import type { Settings } from '../../../settings'
 import type { Autopilot } from '../../../autopilot'
 import { createWindowViews } from '../../../page/window-views'
 import type { MachineLabels } from '../../../costs'
-import { createPullRequestClaims, createPullRequests, ensurePersonal, type PrParts } from '../../../pull-requests'
+import {
+  createPullRequestClaims,
+  createPullRequests,
+  createRecordFeatures,
+  ensurePersonal,
+  type PrParts
+} from '../../../pull-requests'
 import { packageTickets, type PackageSources } from '../../routes/package-sources'
 import type { CoreContext } from '../core-context'
 import { defineMainPlugin } from '../define'
@@ -74,13 +80,14 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
       const all = claims.stands()
       return (named) => all.map(({ environment, ...stand }) => ({ ...stand, ...named(environment) }))
     })
-    const watch = createPullRequestEvents(core, context, { ...claims, told: () => stands.tell() })
+    const features = createRecordFeatures(core)
+    const watch = createPullRequestEvents(core, context, { ...claims, told: () => stands.tell() }, features)
     const unlisten = core.settings.onSet((key) => {
       if (key === 'pullRequestsInterval') watch.retime()
     })
     context.own({ dispose: unlisten })
     return {
-      service: { ...service, claims, stands, watch },
+      service: { ...service, claims, stands, watch, features },
       view: pullRequestViews(core, service),
       sessions: pullRequestSessions(service)
     }
@@ -163,7 +170,7 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
   contributes: {
     environmentOpened: ({ provided }, root) => provided.service.watch.open(root),
     // Die Bedingungen eines Workflowschritts am Pull Request (workflows/73).
-    pullRequestFacts: ({ provided }) => provided.service.watch.facts,
+    pullRequestFacts: ({ provided: { service } }) => ({ ...service.watch.facts, featuresOf: service.features.of }),
     // Der Anspruch vor dem Start eines Autopiloten (workflows/85).
     pullRequestClaims: ({ provided }) => provided.service.claims.port,
     // Dieselben Vorlagen wie in der Ansicht (Slot `autopilotTemplates`), für Vorschläge der Agenten (workflows/78).

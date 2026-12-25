@@ -16,8 +16,8 @@ export interface LaneSource {
         turnOf(row: Activation, item: Deferred): Turn
         /** Die Läufe an etwas anderem: Sie halten für die Fastlane an und belegen ihr keinen Platz. */
         beside(row: Activation, item: Deferred): string[]
-        /** Ob das Feature dieses Auslösers Vorrang hat; an einem Pull Request sagt es sein Label. */
-        leads(row: Pick<Activation, 'trigger'>): boolean
+        /** Ob es an einer Fastlane arbeiten will: am Pull Request oder an einem Feature, zu dem er oder der Auslöser gehört. */
+        leads(row: Pick<Activation, 'trigger'>, item: Deferred): boolean
         /** Ob gerade nur an der Fastlane etwas startet. */
         holds(): boolean
         /** Ein Lauf steht im Journal: Ab jetzt zählt er, und die übrigen halten an, ohne auf den Takt zu warten. */

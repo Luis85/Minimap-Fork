@@ -2,7 +2,8 @@
  * `pull-requests.*` (workflows/71, ADR 0050): Die Erweiterung liest GitHub regelmäßig, solange in der Umgebung ein
  * Autopilot oder ein wartender Lauf auf sie hört oder ein Schritt seine Bedingungen prüft (`createPullRequestWatch`), und
  * meldet, was der Vergleich findet. Ob etwas zuhört, prüft sie nach jeder Änderung an Aktivierungen und Läufen. Im selben
- * Durchgang liest sie die Ansprüche der Rechner (workflows/85), bevor ein Ereignis einen Autopiloten weckt.
+ * Durchgang liest sie die Ansprüche der Rechner (workflows/85) und die Features der Pull Requests (workflows/88), bevor ein
+ * Ereignis einen Autopiloten weckt.
  */
 import type { AbsolutePath } from '../../../../shared/brands'
 import { pullRequests } from '../../../../shared/contract/pull-requests'
@@ -13,7 +14,12 @@ import type { PullRequestGit } from '../../../ports/pull-request-git'
 import type { PullRequestProfile } from '../../../ports/pull-request-profile'
 import type { WorkflowProfile } from '../../../ports/workflow-profile'
 import { publish as publishTo } from '../../../page/publish'
-import { createPullRequestWatch, type createPullRequestClaims, type PullChange } from '../../../pull-requests'
+import {
+  createPullRequestWatch,
+  type createPullRequestClaims,
+  type createRecordFeatures,
+  type PullChange
+} from '../../../pull-requests'
 import { autopilotListens, awaitedPulls, awaitsEvent } from '../../../workflows'
 import type { PluginScope } from '../define'
 
@@ -41,7 +47,8 @@ interface Claims extends Pick<ReturnType<typeof createPullRequestClaims>, 'refre
 export function createPullRequestEvents(
   core: EventParts,
   scope: PluginScope<typeof pullRequestsPlugin>,
-  claims: Claims
+  claims: Claims,
+  features: Pick<ReturnType<typeof createRecordFeatures>, 'refresh'>
 ) {
   function publish(environment: AbsolutePath, change: PullChange) {
     const pull = { environment, ...change.pull }
@@ -65,7 +72,7 @@ export function createPullRequestEvents(
     read: async (root, known) => {
       const open = known && [...new Set([...known.open, ...awaitedPulls(core.workflows, root)])]
       const reply = await core.ports.pullRequestGit.watched(root, known && open && { ...known, open })
-      if ('value' in reply) await claims.refresh(root)
+      if ('value' in reply) await Promise.all([claims.refresh(root), features.refresh(root, reply.value)])
       return reply
     },
     tidy: (root, wanted) =>

@@ -51,8 +51,9 @@ export interface Member {
 /** Woran ein Lauf arbeitet oder ein Wartendes arbeiten will: ein offener Pull Request oder ein Feature. */
 export interface Work {
   readonly key: string
-  /** Die Nummer des Pull Requests; ohne sie ist es ein Feature. */
+  /** Die Nummer des Pull Requests oder der Ordner des Features; eines von beiden steht da. */
   readonly pull?: number | undefined
+  readonly feature?: string | undefined
   /** Ob es Vorrang hat und noch nicht abgenommen ist; ohne Wert ist es nicht lesbar. */
   readonly marked: boolean | undefined
   readonly github?: Lane['github']
@@ -82,6 +83,14 @@ const featureKey = ({ place }: Member, folder: string) => `${place.environment}:
 
 const NO_WORK: TicketWork = { runs: [], ready: [] }
 
+/** Für dieselbe Arbeit gilt das jüngere Lesen von GitHub; aus demselben Lesen zählt eine laufende CI. */
+function latestOf(one: Work, other: Work): Work {
+  if (!one.github || !other.github) return one.github ? one : other
+  const [before, after] = [one.github.reading, other.github.reading]
+  if ((after?.at ?? -1) !== (before?.at ?? -1)) return (after?.at ?? -1) > (before?.at ?? -1) ? other : one
+  return after?.checking ? other : one
+}
+
 export function createSurvey(data: Stored, now: () => number) {
   const members = new Map<AbsolutePath, Member>()
   /** Der zuletzt gelesene Stand je Umgebung: Ein gescheitertes Lesen nimmt niemandem den Vorrang. */
@@ -109,7 +118,8 @@ export function createSurvey(data: Stored, now: () => number) {
     return { current, pulls: known.get(environment) }
   }
 
-  function pullWork(member: Member, pull: { number: string }): Work {
+  /** Ein Pull Request und, solange er offen und nicht abgenommen ist, die Features, deren Tickets sein Datensatz nennt. */
+  function pullWorks(member: Member, pull: { number: string }): Work[] {
     const { current, pulls } = pullsOf(member)
     const found = pulls?.find(({ number }) => String(number) === pull.number)
     // Ein geschlossener fehlt im nächsten Lesen ganz.
@@ -119,26 +129,37 @@ export function createSurvey(data: Stored, now: () => number) {
       until: current.until,
       checking: found?.checks === 'running'
     }
-    return { key: keyOf(member, pull), pull: Number(pull.number), marked, github: { reading } }
+    const number = Number(pull.number)
+    const { environment, facts } = member.place
+    const named = found?.open && !isDone(found.labels) ? facts?.()?.featuresOf?.(environment, number) : undefined
+    const github = { reading }
+    return [
+      { key: keyOf(member, pull), pull: number, marked, github },
+      ...(named ?? []).map((feature) => ({ ...featureWork(member, feature), github }))
+    ]
+  }
+
+  function featureWork(member: Member, feature: string): Work {
+    const key = featureKey(member, feature)
+    return { key, feature, marked: features.get(key) }
   }
 
   /** Nach dem Merge ist die Arbeit an der Fastlane getan: Ein Lauf danach gehört nicht mehr zu ihr. */
-  function workOf(member: Member, pull: PullOrigin | undefined, feature: string | undefined): Work | undefined {
-    if (pull) return pull.mergedInto ? undefined : pullWork(member, pull)
-    if (feature === undefined) return undefined
-    const key = featureKey(member, feature)
-    return { key, marked: features.get(key) }
+  function worksOf(member: Member, pull: PullOrigin | undefined, feature: string | undefined): Work[] {
+    if (pull) return pull.mergedInto ? [] : pullWorks(member, pull)
+    return feature === undefined ? [] : [featureWork(member, feature)]
   }
 
-  const workOfRun = ({ member, run }: Pick<Seen, 'member' | 'run'>) => workOf(member, run.pull, featureOfRun(run))
-  const workOfItem = (member: Member, { trigger }: Row, pull: PullOrigin | undefined) =>
-    workOf(member, pull, featureOf(trigger))
+  const worksOfRun = ({ member, run }: Pick<Seen, 'member' | 'run'>) => worksOf(member, run.pull, featureOfRun(run))
+  const worksOfItem = (member: Member, { trigger }: Row, pull: PullOrigin | undefined) =>
+    worksOf(member, pull, featureOf(trigger))
 
   /** Woran ein Ticket arbeitet: an seinem Feature und, wenn es an einen Pull Request gebunden ist, auch an dem. */
   function worksOfTicket(member: Member, { ticket, branch }: LaneTicket): Work[] {
     const own = pullsOf(member).pulls?.find((pull) => pull.branch === branch && pull.open && !pull.fork)
-    const bound = own && pullWork(member, { number: String(own.number) })
-    return [workOf(member, undefined, featureOfTicket(ticket)), bound].filter((work) => work !== undefined)
+    const feature = featureWork(member, featureOfTicket(ticket))
+    const bound = own ? pullWorks(member, { number: String(own.number) }) : []
+    return [bound.find(({ key }) => key === feature.key) ?? feature, ...bound.filter(({ key }) => key !== feature.key)]
   }
 
   function laneRun({ run, halted }: Seen): LaneRun {
@@ -150,15 +171,18 @@ export function createSurvey(data: Stored, now: () => number) {
   }
 
   /** Was an Fastlanes arbeitet und wartet, je Stück mit dem, woran es ist. */
-  function parts(): { work: Work | undefined; run?: LaneRun; waiting?: number; ready?: number }[] {
+  function parts(): { work: Work; run?: LaneRun; waiting?: number; ready?: number }[] {
     const deferred = rows.flatMap(({ member, row }) =>
-      (row.deferred ?? []).map(({ pull, at = 0 }) => ({ work: workOfItem(member, row, pull), waiting: at }))
+      (row.deferred ?? []).flatMap(({ pull, at = 0 }) =>
+        worksOfItem(member, row, pull).map((work) => ({ work, waiting: at }))
+      )
     )
     const tickets = [...members.values()].flatMap((member) => [
       ...member.work.runs.flatMap((run) => worksOfTicket(member, run).map((work) => ({ work, run }))),
       ...member.work.ready.flatMap((one) => worksOfTicket(member, one).map((work) => ({ work, ready: one.since })))
     ])
-    return [...seen.map((one) => ({ work: workOfRun(one), run: laneRun(one) })), ...deferred, ...tickets]
+    const runs = seen.flatMap((one) => worksOfRun(one).map((work) => ({ work, run: laneRun(one) })))
+    return [...runs, ...deferred, ...tickets]
   }
 
   /** Woran gearbeitet wird oder etwas wartet, außer dem, was sicher keinen Vorrang hat. */
@@ -166,13 +190,12 @@ export function createSurvey(data: Stored, now: () => number) {
     const found = new Map<string, { work: Work; runs: LaneRun[]; waiting: number[]; ready: number[] }>()
     function at(work: Work) {
       const lane = found.get(work.key) ?? { work, runs: [], waiting: [], ready: [] }
-      // Zeigen zwei Umgebungen dasselbe Repository, zählt das jüngere Lesen.
-      if ((work.github?.reading?.at ?? -1) > (lane.work.github?.reading?.at ?? -1)) lane.work = work
+      // Zwei Umgebungen zeigen vielleicht dasselbe Repository, und an einem Feature arbeiten mehrere Pull Requests.
+      lane.work = latestOf(lane.work, work)
       found.set(work.key, lane)
       return lane
     }
     for (const { work, run, waiting, ready } of parts()) {
-      if (!work) continue
       const lane = at(work)
       if (run) lane.runs.push(run)
       if (waiting !== undefined) lane.waiting.push(waiting)
@@ -214,10 +237,18 @@ export function createSurvey(data: Stored, now: () => number) {
     const add = (member: Member, feature: string | undefined) => {
       if (feature !== undefined) asks.set(featureKey(member, feature), () => member.place.feature?.(feature))
     }
-    for (const { member, row } of rows) add(member, featureOf(row.trigger))
-    for (const { member, run } of seen) if (ongoing(run)) add(member, featureOfRun(run))
+    for (const { member, row } of rows) {
+      add(member, featureOf(row.trigger))
+      for (const { pull } of row.deferred ?? [])
+        for (const { feature } of worksOfItem(member, row, pull)) add(member, feature)
+    }
+    // An einem beendeten Lauf hängt vielleicht noch die Lücke bis zum nächsten: Er zählt, bis sein Feature keinen Vorrang hat.
+    for (const one of seen)
+      for (const { feature, marked } of worksOfRun(one))
+        if (ongoing(one.run) || marked !== false) add(one.member, feature)
     for (const member of members.values())
-      for (const { ticket } of [...member.work.runs, ...member.work.ready]) add(member, featureOfTicket(ticket))
+      for (const one of [...member.work.runs, ...member.work.ready])
+        for (const { feature } of worksOfTicket(member, one)) add(member, feature)
     for (const [key, ask] of asks) {
       const marked = await ask()?.catch(() => undefined)
       asked.add(key)
@@ -229,7 +260,8 @@ export function createSurvey(data: Stored, now: () => number) {
     const found = new Set<string>()
     for (const one of seen) {
       const { member, run, halted } = one
-      if (halted || !ongoing(run) || (workOfRun(one)?.marked ?? true) === false) continue
+      const works = worksOfRun(one)
+      if (halted || !ongoing(run) || (works.length && works.every(({ marked }) => marked === false))) continue
       if (await member.controls?.halts.resting(run.runId).catch(() => false)) found.add(stampOf(run))
     }
     resting = found
@@ -268,12 +300,11 @@ export function createSurvey(data: Stored, now: () => number) {
       member.looked && asked.has(featureKey(member, featureOfTicket(ticket))),
     worksOfTicket,
     rows: () => rows,
-    featureOfRow: (row: Row) => featureOf(row.trigger),
     /** Der Lauf arbeitet nicht, sondern wartet auf einen Menschen; gefragt wird nur an einer Fastlane. */
     awaitsHuman: (run: WorkflowRun) => resting.has(stampOf(run)),
     lanes,
     keyOf,
-    workOfRun,
-    workOfItem
+    worksOfRun,
+    worksOfItem
   }
 }

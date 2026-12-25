@@ -20,7 +20,16 @@ import type { Activation } from '../triggers/storage'
 import { byEntry, holding, type Lane } from './lanes'
 import { ticketTurns } from './tickets'
 import { laneSubject, stackWorks } from './works'
-import { createSurvey, featureOfRun, firstAt, type Controls, type Member, type Place, type Seen } from './survey'
+import {
+  createSurvey,
+  featureOfRun,
+  firstAt,
+  type Controls,
+  type Member,
+  type Place,
+  type Seen,
+  type Work
+} from './survey'
 
 /** So lange nach dem Start der App bleibt Angehaltenes, bis sich zeigt, ob seine Fastlane noch arbeitet. */
 const STARTING = 60_000
@@ -30,6 +39,9 @@ const PATIENCE = 30_000
 const STUCK = 30 * 60_000
 /** Gründe, die sich erst ändern, wenn sich der Lauf bewegt. */
 const FINAL: readonly string[] = ['failed', 'unsupported', 'not-autopilot', 'ended', 'paused', 'missing']
+
+const isOf = (works: readonly Work[], key: string | undefined) =>
+  key !== undefined && works.some((work) => work.key === key)
 
 /** Der Platz einer Umgebung an dieser Stelle. */
 export type Seat = ReturnType<ReturnType<typeof createFastlane>['seat']>
@@ -106,7 +118,7 @@ export function createFastlane(data: Pick<WorkflowProfile, 'runs' | 'triggers'>,
       .some(
         (one) =>
           one.member === member &&
-          one.row.deferred?.some(({ pull }) => survey.workOfItem(member, one.row, pull)?.key === key)
+          one.row.deferred?.some(({ pull }) => isOf(survey.worksOfItem(member, one.row, pull), key))
       )
 
   /** Hält an oder setzt fort; ein Lauf tut immer nur eines, und was offen bleibt, holt der nächste Takt nach. */
@@ -137,7 +149,7 @@ export function createFastlane(data: Pick<WorkflowProfile, 'runs' | 'triggers'>,
     const key = holder()
     for (const one of survey.seen()) {
       const { runId } = one.run
-      if (key === undefined || survey.workOfRun(one)?.key === key) {
+      if (key === undefined || isOf(survey.worksOfRun(one), key)) {
         if (one.halted || asked.delete(runId)) apply(one, 'resume')
       } else if (one.halted) asked.delete(runId)
       else if (mayHalt(one)) apply(one, 'halt')
@@ -207,24 +219,26 @@ export function createFastlane(data: Pick<WorkflowProfile, 'runs' | 'triggers'>,
     const other = pull && elsewhere(member, row, pull)
     if (other) return other
     const key = holder()
-    const work = survey.workOfItem(member, row, pull)
-    if (key !== undefined) return work?.key === key ? 'first' : 'later'
-    if (work?.marked) return 'first'
+    const works = survey.worksOfItem(member, row, pull)
+    if (key !== undefined) return isOf(works, key) ? 'first' : 'later'
+    if (works.some(({ marked }) => marked)) return 'first'
     return starting() ? 'later' : 'free'
   }
 
   const laneOf = (member: Member): NonNullable<LaneSource['lane']> => ({
     turnOf: (row, item) => turnOf(member, row, item),
     beside(row, item) {
-      const key = survey.workOfItem(member, row, item.pull)?.key
-      return survey.seen().flatMap((one) => (survey.workOfRun(one)?.key === key ? [] : [one.run.runId]))
+      const works = survey.worksOfItem(member, row, item.pull)
+      // Nur die Fastlane zählt: An einem ruhigen Feature, das sie auch nennt, arbeitet vielleicht noch anderes.
+      const key = (works.find((work) => work.key === holder()) ?? works.find(({ marked }) => marked) ?? works[0])?.key
+      return survey.seen().flatMap((one) => (isOf(survey.worksOfRun(one), key) ? [] : [one.run.runId]))
     },
-    leads: (row) => survey.workOfItem(member, row, undefined)?.marked === true,
+    leads: (row, item) => survey.worksOfItem(member, row, item.pull).some(({ marked }) => marked),
     holds: () => holder() !== undefined || starting(),
     started(run) {
       survey.add(member, run)
       const lane = first()
-      if (!lane?.marked || survey.workOfRun({ member, run })?.key !== lane.key) return
+      if (!lane?.marked || !isOf(survey.worksOfRun({ member, run }), lane.key)) return
       give(lane.key)
       void settle().catch(() => undefined)
     }
@@ -272,7 +286,7 @@ export function createFastlane(data: Pick<WorkflowProfile, 'runs' | 'triggers'>,
       })
       const ordered = waiting.toSorted((a, b) => byRank(a.rank, b.rank))
       const works = stackWorks(survey, ordered)
-      const lead = survey.seen().find((one) => key !== undefined && survey.workOfRun(one)?.key === key)
+      const lead = survey.seen().find((one) => isOf(survey.worksOfRun(one), key))
       return {
         fastlane: lead && { ...entry(lead.member, lead.run.runId, lead.run.pull), feature: featureOfRun(lead.run) },
         halted: survey

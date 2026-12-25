@@ -51,6 +51,7 @@ export { glanceOf, MAX_TICKETS, prTickets, viewOf } from './view'
 export { incrementReader, prTarget } from './automatic'
 export { createPullRequestWatch } from './watch'
 export { createPullRequestClaims } from './claims'
+export { createRecordFeatures } from './record-features'
 export type { PullChange } from './watch-compare'
 export interface PrParts {
   packageTickets?: (root: AbsolutePath, target: AbsolutePath, id: string) => Promise<Map<string, string> | undefined>
@@ -236,7 +237,6 @@ export function createPullRequests(parts: PrParts) {
     if (current.value.dirty) return 'dirty'
     if (current.value.head !== head || current.value.base !== base || head === base) return 'stale'
     w.state.integrated.push(p.id)
-    return
   }
   async function copyEditedTickets(w: Workspace, p: PullRequest, action: Extract<PrAction, { kind: 'edit' }>) {
     if (!p.local) return 'unsupported' as const

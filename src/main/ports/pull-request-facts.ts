@@ -20,4 +20,6 @@ export interface PullRequestFacts {
   latest(environment: AbsolutePath): FactsReading | undefined
   /** Liest jetzt und danach steht es in `latest`; falsch, wenn die Umgebung gerade nicht offen ist. */
   read(environment: AbsolutePath): Promise<boolean>
+  /** Die Ordner der Features, deren Tickets der Datensatz dieses Pull Requests nennt (workflows/88); ohne Datensatz keine. */
+  featuresOf?(environment: AbsolutePath, number: number): readonly string[]
 }

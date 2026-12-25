@@ -66,6 +66,8 @@ export function rechner() {
       features: new Map<string, boolean | undefined>(),
       /** Woran der Ticket-Autopilot der Umgebung arbeitet (workflows/89). */
       tickets: { runs: [], ready: [] } as TicketWork,
+      /** Je Pull Request die Ordner der Features, deren Tickets sein Datensatz nennt. */
+      records: new Map<number, string[]>(),
       resting: new Set<string>()
     }
     const controls = {
@@ -93,7 +95,11 @@ export function rechner() {
       const seat = fastlane.seat({
         environment,
         page: () => (state.open ? page : undefined),
-        facts: () => ({ latest: reading, read: async () => true }),
+        facts: () => ({
+          latest: reading,
+          read: async () => true,
+          featuresOf: (_, number) => state.records.get(number) ?? []
+        }),
         claims: () => ({ keyOf: (_: string, number: number) => `${repository}#${number}` }) as never,
         feature: async (folder) => (state.features.has(folder) ? state.features.get(folder) : state.feature),
         tickets: lane ?? { join: (lane) => void (asked = lane), read: () => state.tickets, touch }

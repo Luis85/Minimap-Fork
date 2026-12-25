@@ -10,7 +10,7 @@ import type { TicketRun } from '../../ports/ticket-lane'
 import { ongoing } from '../triggers/admission'
 import type { Deferred } from '../triggers/deferred'
 import type { Activation } from '../triggers/storage'
-import { featureOfRun, featureOfTicket, firstAt, type createSurvey, type Member, type Seen, type Work } from './survey'
+import { firstAt, type createSurvey, type Member, type Seen, type Work } from './survey'
 
 /** So viele beendete Läufe nennt der Stapel höchstens. */
 const ENDED = 50
@@ -37,6 +37,13 @@ function stepOf({ definition, checkpoints }: WorkflowRun): string | undefined {
   return waits && definition.nodes.find(({ id }) => id === waits.nodeId)?.name
 }
 
+const subjectOf = ({ place: { environment } }: Member, { key, pull, feature, marked }: Work) => ({
+  key,
+  environment,
+  ...(pull === undefined ? { feature } : { pull }),
+  fastlane: marked === true
+})
+
 export function stackWorks(survey: ReturnType<typeof createSurvey>, waiting: readonly Waiting[]): Placed<StackWork>[] {
   function stateOf({ run, halted }: Seen): StackWork['state'] {
     if (halted) return 'halted'
@@ -44,31 +51,29 @@ export function stackWorks(survey: ReturnType<typeof createSurvey>, waiting: rea
     return phase === 'running' && survey.awaitsHuman(run) ? 'needs-you' : phase
   }
 
+  /** Was in der Ansicht steht: der Pull Request und jedes Feature, an dem die Arbeit hängt. */
+  function subjects(member: Member, works: readonly Work[], pull: Deferred['pull']) {
+    // Nach dem Merge gehört ein Lauf nicht mehr zur Fastlane, aber weiter zu seinem Pull Request.
+    const merged = pull ? [{ key: survey.keyOf(member, pull), pull: Number(pull.number), marked: false }] : []
+    return (works.length ? works : merged).map((work: Work) => subjectOf(member, work))
+  }
+
   function runWorks(one: Seen): Placed<StackWork>[] {
     const { member, run } = one
-    const work = survey.workOfRun(one)
-    // Nach dem Merge gehört ein Lauf nicht mehr zur Fastlane, aber weiter zu seinem Pull Request.
-    const key = work?.key ?? (run.pull && survey.keyOf(member, run.pull))
-    if (key === undefined) return []
     const at = ongoing(run) ? firstAt(run) : (run.checkpoints.at(-1)?.at ?? 0)
-    const about = run.pull ? { pull: Number(run.pull.number) } : { feature: featureOfRun(run) }
-    const { environment } = member.place
     const state = stateOf(one)
     const step = state === 'needs-you' ? stepOf(run) : undefined
     const names = { autopilot: run.definition.name, ...(step && { step }) }
-    return [{ key, environment, ...about, ...names, state, fastlane: work?.marked === true, at }]
+    return subjects(member, survey.worksOfRun(one), run.pull).map((subject) => ({ ...subject, ...names, state, at }))
   }
 
   /** Ein Ticket ist Arbeit an seinem Feature und an dem Pull Request, an den es gebunden ist. */
   const ticketWork =
     (member: Member, ticket: string, state: StackWork['state'], at: number) =>
     (work: Work): Placed<StackWork> => ({
-      key: work.key,
-      environment: member.place.environment,
-      ...(work.pull === undefined ? { feature: featureOfTicket(ticket) } : { pull: work.pull }),
+      ...subjectOf(member, work),
       state,
       ticket,
-      fastlane: work.marked === true,
       at
     })
 
@@ -85,12 +90,8 @@ export function stackWorks(survey: ReturnType<typeof createSurvey>, waiting: rea
     )
   ].toSorted((a, b) => a.at - b.at)
   const deferred = waiting.flatMap(({ member, row, item }): Placed<StackWork>[] => {
-    const work = survey.workOfItem(member, row, item.pull)
-    const key = work?.key ?? (item.pull && survey.keyOf(member, item.pull))
-    if (key === undefined) return []
-    const about = item.pull ? { pull: Number(item.pull.number) } : { feature: survey.featureOfRow(row) }
-    const { environment } = member.place
-    return [{ key, environment, ...about, state: 'waiting', fastlane: work?.marked === true, at: item.at ?? 0 }]
+    const found = subjects(member, survey.worksOfItem(member, row, item.pull), item.pull)
+    return found.map((subject) => ({ ...subject, state: 'waiting', at: item.at ?? 0 }))
   })
   const ready = members.flatMap((member) =>
     member.work.ready.flatMap((one) =>

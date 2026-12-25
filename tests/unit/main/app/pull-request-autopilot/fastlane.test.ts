@@ -65,6 +65,22 @@ describe('Anhalten', () => {
   })
 })
 
+it('hält für einen Pull Request ohne Label an, dessen Datensatz ein Ticket eines Features mit Fastlane nennt', async () => {
+  const { open, stands } = office()
+  const text = [
+    ...['---', 'schema_version: 3', 'id: pr-3', 'title: Demo', 'branch: feature/3', '---', '# Demo', ''],
+    ...['## Tickets', '', '- `.scratch/eilig/issues/01-a.md`', '']
+  ].join('\n')
+  const app = await open({
+    files: { '.minimap/pull-requests/pr-3.md': text },
+    feature: async (folder) => folder === '.scratch/eilig'
+  })
+  await app.read(ready(2), pull(3))
+  await stands(app, { 2: WORKS })
+  await app.read(ready(2), ready(3))
+  await stands(app, { 2: HALTED, 3: WORKS })
+})
+
 describe('Der Stapel während der Fastlane', () => {
   it('behält alles andere und startet es danach', async () => {
     const { app, settles, stands } = await halted()

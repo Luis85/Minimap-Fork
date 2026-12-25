@@ -19,19 +19,21 @@ export function createStack({ facts, environment, lane }: Parts) {
     if (!reading || 'reason' in reading) return []
     return reading.pulls.find(({ number }) => String(number) === pull.number)?.labels ?? []
   }
-  /** Ohne Zeitpunkt wartet es seit einer Fassung, die ihn noch nicht schrieb, also am längsten. */
-  const rankOf = (item: Deferred): StackRank => stackRank(labelsOf(item), item.at ?? 0)
+  /**
+   * Vorrang hat es auch durch ein Feature, das selbst kein Label trägt: Das weiß die Fastlane. Ohne Zeitpunkt wartet es seit
+   * einer Fassung, die ihn noch nicht schrieb, also am längsten.
+   */
+  const rankOf = (row: Pick<Activation, 'trigger'>, item: Deferred): StackRank => ({
+    ...stackRank(labelsOf(item), item.at ?? 0),
+    ...(lane?.leads(row, item) && { fastlane: true })
+  })
 
   return {
     rankOf,
     /** Alles Wartende dieser Aktivierungen, das Nächste zuerst. */
     ordered: (rows: readonly Activation[]) =>
       rows
-        .flatMap((row) => {
-          // Ein Ticket trägt kein Label: Dort sagt es sein Feature.
-          const leads = lane?.leads(row) ? { fastlane: true } : {}
-          return (row.deferred ?? []).map((item) => ({ id: row.id, item, rank: { ...rankOf(item), ...leads } }))
-        })
+        .flatMap((row) => (row.deferred ?? []).map((item) => ({ id: row.id, item, rank: rankOf(row, item) })))
         .sort((a, b) => byRank(a.rank, b.rank))
   }
 }

@@ -107,7 +107,7 @@ export function createStarts(parts: StartParts, { storage, verifier, signals, ti
 
   /** Zuletzt gefragt, denn wer fragt, steht damit an: Ohne Platz auf diesem Rechner bleibt der Pull Request für andere frei. */
   const crowded = (row: Activation, item: Deferred): Next | undefined =>
-    claims.room(item.pull, stack.rankOf(item)) ? undefined : { row }
+    claims.room(item.pull, stack.rankOf(row, item)) ? undefined : { row }
 
   /** Ob die Erweiterung des Ereignisses inzwischen aus ist. Nach einem Neustart fehlt es; dann zählt nur der Anspruch. */
   function revoked({ id }: Activation, { key }: Deferred) {
@@ -175,7 +175,7 @@ export function createStarts(parts: StartParts, { storage, verifier, signals, ti
     if (item.pull) {
       const early = halted()
       if (early) return early
-      const claim = await claims.take(item.pull, stack.rankOf(item))
+      const claim = await claims.take(item.pull, stack.rankOf(row, item))
       if (claim) return refused(row, item, claim) ?? { row }
     }
     // Ab hier ohne Unterbrechung, so startet nichts doppelt.
