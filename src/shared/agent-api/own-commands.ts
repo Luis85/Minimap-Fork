@@ -27,6 +27,22 @@ export const CORE_HELD_REASONS = [
 ] as const
 export type CoreHeldReason = (typeof CORE_HELD_REASONS)[number]
 
+/**
+ * Woran es bei `not-checked` liegt, wenn der Status der Sessions offen ist (agenten-zugriff/68); genannt wird die erste,
+ * die zutrifft. Sind nur Programme oder Ungespeichertes ungeklärt, gibt es keine.
+ * - `claude-not-started`: `claude` startet nicht.
+ * - `claude-no-answer`: `claude agents` antwortet nicht bis zu seiner Zeitgrenze.
+ * - `claude-unreadable`: Die Antwort oder ein Eintrag darin ist nicht lesbar.
+ * - `sessions-unknown`: alles Übrige, etwa lässt sich die Liste der Sessions nicht lesen.
+ */
+export const NOT_CHECKED_CAUSES = [
+  'claude-not-started',
+  'claude-no-answer',
+  'claude-unreadable',
+  'sessions-unknown'
+] as const
+export type NotCheckedCause = (typeof NOT_CHECKED_CAUSES)[number]
+
 /** Warum die Tür auf `stop` nichts beendet; `not-served`: die App startete normal, nicht mit `minimap serve`. */
 export type StopRefusal = CoreHeldReason | 'start-pending' | 'not-served'
 

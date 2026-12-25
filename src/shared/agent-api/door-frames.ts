@@ -11,7 +11,8 @@
  * - **Eigene Rahmen** (ADR 0059) stehen neben dem Katalog, gehen nicht durch das Tor und gibt es nur hier, nie über MCP
  *   oder HTTP. Ihr Schlüssel entscheidet: Passt der Rest nicht dazu, ist der Rahmen `invalid-input`, nie ein Aufruf.
  *   `{ apiVersion, stop: {} }` bittet einen Kern aus `minimap serve` um sein Ende (agenten-zugriff/33); die Antwort ist
- *   `{ stopping: true }` oder ein Grund aus `StopRefusal` (`./own-commands.ts`).
+ *   `{ stopping: true }` oder ein Grund aus `StopRefusal` (`./own-commands.ts`), bei `not-checked` dazu, wenn sie
+ *   feststeht, die Ursache als `cause`; wer das Feld nicht kennt, übergeht es.
  * - **Antwort:** die Hülle `{ apiVersion, ok, result | reason, detail? }` wie auf der CLI und im MCP-Gesicht, dazu die
  *   Textfassung (`text`) und, ab Ticket 09, Bilder (`images`). `--json` gibt nur die Hülle aus.
  * - **Strom:** Auf eine Anfrage nach einem Strom (agenten-zugriff/38) folgen mehrere solche Hüllen. `result` ist
@@ -23,6 +24,7 @@ import * as v from 'valibot'
 import { isRecord } from '../util/as-object'
 import { AGENT_API_VERSION, type AgentApiReason } from './define-operation'
 import { agentApiReply, type AgentApiAnswer } from './mcp-face'
+import { NOT_CHECKED_CAUSES, type NotCheckedCause, type StopRefusal } from './own-commands'
 import { readRefusalDetail, refusalFields, type RefusalDetail } from './refusal-detail'
 
 /** Die Datei mit der Adresse der Tür, relativ zu den Nutzerdaten der App; Ordner 0700, Datei 0600. */
@@ -190,6 +192,20 @@ export const doorStopRequest = (): object => ({ apiVersion: AGENT_API_VERSION, s
 
 /** Die Antwort auf `stop`, wenn der Kern endet. */
 export const doorStopping = (): DoorReply => doorReplyOf({ ok: true, value: { stopping: true } })
+
+/** Die Antwort auf `stop`, wenn ihn etwas hält. */
+export const doorStopRefused = ({ reason, cause }: { reason: StopRefusal; cause?: NotCheckedCause }): DoorReply => ({
+  ...refusedReply(reason),
+  ...(cause && { cause })
+})
+
+const stopCause = v.object({ cause: v.picklist(NOT_CHECKED_CAUSES) })
+
+/** Die Ursache neben dem Grund einer Antwort auf `stop`; eine, die diese Fassung nicht kennt, fehlt. */
+export function stopCauseOf(asked: DoorAsked): NotCheckedCause | undefined {
+  const reply = v.safeParse(stopCause, 'reply' in asked ? asked.reply : undefined)
+  return reply.success ? reply.output.cause : undefined
+}
 
 /** Die Anfrage der CLI an die Tür. */
 export function doorRequest(parts: {

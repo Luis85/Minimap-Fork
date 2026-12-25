@@ -28,13 +28,18 @@ function setup(over: Over = {}) {
     sessions = async () => [],
     shells = async () => [program(false)],
     known = () => true,
-    gaps = () => ({ lost: false, unanswered: new Set() }),
+    gaps = () => ({ unanswered: new Set(), open: new Set(), causes: new Map() }),
     asks = true,
     ...rest
   } = over
   const log = { error: vi.fn() }
   const parts = {
-    sessions: { openWindowSessions: sessions, statusKnown: known, statusGaps: gaps, asksStatus: () => asks },
+    sessions: {
+      ...{ openWindowSessions: sessions, statusKnown: known, statusGaps: gaps, asksStatus: () => asks },
+      unlistedAccounts: () => []
+    },
+    claude: { chosen: () => false, missing: async () => false },
+    claudeOn: () => true,
     terminals: { anyStopping: () => false, isDirectTerminal: () => false, shellPrograms: shells },
     nativeSessions: { runningCount: () => 0, outstanding: () => false, flushHistory: () => false },
     contributions: { running: () => 0 },

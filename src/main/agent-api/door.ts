@@ -18,13 +18,14 @@ import { hasCallId } from '../../shared/agent-api/door-connection'
 import {
   doorReplyOf,
   doorStopping,
+  doorStopRefused,
   doorStreamReply,
   readDoorRequest,
   refusedReply,
   type DoorReply
 } from '../../shared/agent-api/door-frames'
 import { idsOf, LIST_WAIT_MS, sameList } from '../../shared/agent-api/door-list'
-import type { StopRefusal } from '../../shared/agent-api/own-commands'
+import type { NotCheckedCause, StopRefusal } from '../../shared/agent-api/own-commands'
 import { heldBy } from '../../shared/util/async-iterable'
 import type { PresentedTokens } from './callers'
 import type { AgentApiGate, NoCaller, RecognizedCaller } from './gate'
@@ -42,7 +43,9 @@ interface DoorParts {
    * Beendet den Kern auf `minimap stop` (ADR 0059): `ok`, oder was ihn hält. Nur im Kern aus `minimap serve`; ohne
    * antwortet die Tür `not-served`. `signal`: Der Fragende hat die Antwort oder ist fort.
    */
-  stop?: ((signal?: AbortSignal) => Promise<{ ok: true } | { reason: StopRefusal }>) | undefined
+  stop?:
+    | ((signal?: AbortSignal) => Promise<{ ok: true } | { reason: StopRefusal; cause?: NotCheckedCause }>)
+    | undefined
 }
 
 async function* streamReplies(elements: AsyncIterable<StreamElement>): AsyncGenerator<DoorReply> {
@@ -82,8 +85,8 @@ export function createAgentDoor(parts: DoorParts): DoorAnswer {
     try {
       // Vor dem Aufrufer und am Schalter `mcpServerMinimap` vorbei: `stop` ist keine Operation und braucht kein Token.
       if ('stop' in request) {
-        const answer = (await parts.stop?.(signal)) ?? { reason: 'not-served' }
-        return 'ok' in answer ? doorStopping() : refusedReply(answer.reason)
+        const answer = (await parts.stop?.(signal)) ?? { reason: 'not-served' as const }
+        return 'ok' in answer ? doorStopping() : doorStopRefused(answer)
       }
       const caller = parts.callerOf({ agentToken: request.tokens.agent, clientToken: request.tokens.client })
       if ('list' in request) return await offered(caller, request.list.known, signal)

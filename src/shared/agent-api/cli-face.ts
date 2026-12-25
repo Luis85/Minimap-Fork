@@ -39,6 +39,7 @@ import {
 } from './define-operation'
 import { envelopeOfReply, type DoorReply } from './door-frames'
 import { operationOfTool } from './mcp-face'
+import type { NotCheckedCause } from './own-commands'
 import { reasonWords } from './reason-words'
 import type { RefusalDetail } from './refusal-detail'
 
@@ -298,6 +299,7 @@ interface CliWords {
     readonly busy: (reason: string) => string
   }
   readonly stop: { readonly help: string; readonly done: string }
+  readonly causes: Readonly<Record<NotCheckedCause, string>>
   readonly reasons: Readonly<Partial<Record<string, string>>>
 }
 
