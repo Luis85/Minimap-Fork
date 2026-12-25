@@ -20,7 +20,7 @@ Jeder neue Skill trägt oben eine Tabelle „Contract“: Auslöser, Voraussetzu
 | `review-plan` | Unabhängig gegenlesen | Plan, Modus | Befunde | Gate |
 | `review-quality-attributes` | ISO 25010, Sicherheit, Leistung | Plan oder Commits | Urteil je Merkmal | Gate |
 | `trace-value` | Lücken in der Spur | Plan | Abdeckung, Lücken | Gate |
-| `implement-large-pr` | Sehr großer Pull Request mit mehreren Orchestratoren: Bauen, Review, Nachbessern und Freigabe in eigenen Sitzungen nebeneinander | Pull Request oder Plan | Commits, Belege, Gesamt-Review | `final-check` |
+| `factory` | Großes Vorhaben mit mehreren Cloud-Sitzungen: Der Art-Director verteilt und berichtet, je Fachbereich arbeitet ein Orchestrator, ohne dass einer auf den anderen wartet. Nicht für einzelne Tickets | Plan, Pull Request oder Vorhaben | Commits, Belege, Leitstand, Gesamt-Review | `prepare-pr-review`, `pr-retro` |
 | `release-readiness` | Freigabe vorbereiten, Entwurf prüfen | Commit | Empfehlung, Notes | Mensch |
 | `monitor-release` | Signale nach dem Release | Version | Störung ja oder nein | `analyze-incident`, `evaluate-outcome` |
 | `analyze-incident` | Störung, Ursache, Nachbereitung | Meldung | Bug-Ticket | `implement-ticket` |

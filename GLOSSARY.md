@@ -328,6 +328,18 @@ Die Session, die der *Wächter* an einem Ticket startet und die es mit Subagents
 _Avoid_: Agent (allein), Worker
 _English_: Orchestrator (Code)
 
+**Factory**:
+Eine Arbeitsweise der Entwicklung für große Vorhaben (Skill `factory`): Der *Art-Director* startet je *Fachbereich* eine Cloud-Sitzung, alle arbeiten nebeneinander. Kein Teil der App; Minimap zeigt nur, was sie in Tickets, Plänen und Akten schreibt.
+_Avoid_: Fabrik, Schwarm
+
+**Art-Director**:
+Die Sitzung, die den Skill `factory` ausführt. Sie schneidet das Vorhaben, verteilt es, entscheidet, was der Plan hergibt, und berichtet dem Nutzer; sie baut und mergt nicht. Nur in Skills und Doku.
+_Avoid_: Haupt-Orchestrator
+
+**Fachbereich**:
+Eine Cloud-Sitzung der *Factory* mit einer Aufgabe, etwa Bau, Review, Improvement oder Release Readiness. Sie leitet ihre Unteragenten selbst; hier heißt sie auch Orchestrator, anders als der *Orchestrator* des Autopilots.
+_Avoid_: Rolle, *Bereich* (der ordnet Tickets)
+
 **Auslöserspalte**:
 Die Spalte, aus der der *Autopilot* Tickets abholt, ab Werk „Bereit“ (`ready`); nie die Zielspalte und keine Spalte der Triage. Beim Abholen rückt das Ticket in die Zielspalte; mit Worktree und außerhalb der Auslöserspalte gilt es als beansprucht.
 _Avoid_: Trigger-Spalte, Eingangsspalte
