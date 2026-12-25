@@ -4,7 +4,7 @@
  * fehlgeschlagen mit Grund, der Rest läuft. Aus einem Ordner startet bis zur Vertrauensfrage (11) nichts.
  */
 import { describe, expect, it } from 'vitest'
-import { newerThan, resolveExtensions, type FoundExtension } from '@src/shared/extension-api/discover'
+import { lackedBy, newerThan, resolveExtensions, type FoundExtension } from '@src/shared/extension-api/discover'
 
 const manifest = (id: string, more: Record<string, unknown> = {}) => ({
   id,
@@ -83,6 +83,26 @@ describe('resolveExtensions (erweiterungen/10, Q16)', () => {
       appVersion: '0.4.0'
     })
     expect(ready?.manifest).toMatchObject({ id: 'zaehler', contributes: { commands: {}, pages: {} }, settings: {} })
+  })
+})
+
+describe('lackedBy (Q22, oberflaechen-architektur/26)', () => {
+  const lacks = (list: FoundExtension[]) => {
+    const all = resolveExtensions(list, { reserved: ['inbox', 'canvas'], appVersion: '0.4.0' })
+    return Object.fromEntries(all.map((one) => [one.id, lackedBy(one, all)]))
+  }
+
+  it('nennt nur, was mit reserved-id ausfiel; aus den Nutzerdaten für alle, aus dem Ordner nur für den Ordner', () => {
+    const uses = ['inbox', 'canvas', 'fehlt', 'zu-neu']
+    expect(
+      lacks([
+        found('user', 'inbox', manifest('inbox')),
+        found('folder', 'canvas', manifest('canvas')),
+        found('user', 'zu-neu', manifest('zu-neu', { minAppVersion: '0.5.0' })),
+        found('user', 'nutzer', manifest('nutzer', { uses })),
+        found('folder', 'team', manifest('team', { uses }))
+      ])
+    ).toEqual({ inbox: [], canvas: [], 'zu-neu': [], nutzer: ['inbox'], team: ['inbox', 'canvas'] })
   })
 })
 

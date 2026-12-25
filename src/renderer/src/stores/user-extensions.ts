@@ -140,7 +140,7 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
 
   /** Jede mit gültigem Manifest, als `Plugin`. */
   const described = computed<readonly Described[]>(() =>
-    list.value.flatMap((one) => (one.manifest ? [{ one, plugin: manifestToPlugin(one.manifest) }] : []))
+    list.value.flatMap((one) => (one.manifest ? [{ one, plugin: manifestToPlugin(one.manifest, one.lacks) }] : []))
   )
   /** Die bereiten: Nur sie stehen im Register; nicht vertraute, im abgesicherten Start und fehlgeschlagene nicht. */
   const ready = computed(() =>

@@ -145,7 +145,7 @@ function ribbonAreasOf({ contributes }: ExtensionManifest): NonNullable<Plugin['
   )
 }
 
-export function manifestToPlugin(manifest: ExtensionManifest): UserPlugin {
+export function manifestToPlugin(manifest: ExtensionManifest, lacks: readonly string[] = []): UserPlugin {
   const { contributes } = manifest
   return {
     id: manifest.id,
@@ -159,6 +159,7 @@ export function manifestToPlugin(manifest: ExtensionManifest): UserPlugin {
     pages: Object.fromEntries(Object.entries(contributes.pages).map(([name, page]) => [name, pageOf(page)])),
     paneKinds: paneKindsOf(manifest),
     uses: manifest.uses,
+    ...(lacks.length > 0 && { lacks }),
     ribbonAreas: ribbonAreasOf(manifest),
     capabilities: manifest.capabilities,
     // Eingriffe in Workflows (architecture/136), wie bei Kern-Erweiterungen in den Daten.

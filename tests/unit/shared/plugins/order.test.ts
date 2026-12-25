@@ -129,3 +129,17 @@ describe('Feste Erweiterungen (architecture/130)', () => {
     expect(effectiveDisabled([plugin('a', []), fixed('git')], ['a', 'git', 'weg'])).toEqual(['a', 'weg'])
   })
 })
+
+describe('Fehlt trotz gleichnamiger Kern-Erweiterung (`lacks`, oberflaechen-architektur/26)', () => {
+  it('was in `lacks` steht, fehlt, auch wenn es in der Liste läuft; wer nichts vermisst, startet mit ihr', () => {
+    const order = startOrder([
+      plugin('board', []),
+      { ...plugin('dep', ['board']), lacks: ['board'] },
+      plugin('mittelbar', ['dep']),
+      plugin('nutzer', ['board'])
+    ])
+    expect(order.start).toEqual(['board', 'nutzer'])
+    expect(order.states.get('dep')).toEqual({ state: 'needs', missing: ['board'] })
+    expect(order.states.get('mittelbar')).toEqual({ state: 'needs', missing: ['dep'] })
+  })
+})
