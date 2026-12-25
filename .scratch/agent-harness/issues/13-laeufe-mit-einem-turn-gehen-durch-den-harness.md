@@ -1,6 +1,6 @@
 # 13: Läufe mit einem Turn gehen durch den Harness
 
-**What to build:** Die Wege über `AgentTurns` (Inbox, Autopilot mit einem anderen Anbieter als der Vorgabe, Antworten ohne Schreibrecht) und die unabhängige Prüfung (`NativeAgentProvider.review`) laufen als Session mit einem Turn über den Harness.
+**What to build:** Die Wege über `AgentTurns` (Inbox, Autopilot mit einem anderen Anbieter als der Vorgabe, Antworten ohne Schreibrecht, Gedanken der Minimap-Agenten) und die unabhängige Prüfung (`NativeAgentProvider.review`) laufen als Session mit einem Turn über den Harness.
 
 **Type:** task
 
@@ -26,3 +26,5 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
   - Prüfung: review · Test oder Kommentar · manual
 
 ## Comments
+
+**2026-12-25, neuer Aufrufer (REL-11):** Seit agents-actors-and-personas/71 rufen auch die Gedanken des mitgelieferten Agenten `AgentTurns.startTurn` (`src/main/agents/thought.ts`). Sie und die Zustellung der Inbox lesen den Ereignisstrom über einen gemeinsamen Leser neben dem Port, `readTurn` in `src/main/ports/turn-reader.ts`. Eigene Leser haben weiter die Antworten ohne Schreibrecht (`src/main/providers/read-only-reply.ts`) und der Autopilot (`src/main/autopilot/ticket-turn.ts`). Den Agenten hängt agents-actors-and-personas/78 an den Harness; das dritte Kriterium hier ist erst erfüllt, wenn auch das gebaut ist. Welches der zwei Tickets zuerst kommt, ist offen.
