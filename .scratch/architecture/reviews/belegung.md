@@ -62,7 +62,8 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | SPUR-N2 (P2) | `src/shared/workflow/plan-gaps.ts`, siehe `projekt-kit-spur.md` | Bau Umbau | `pr-369/geteilte-domaene-16` | nachgeprüft auf `9f703a751`, darf gemergt werden |
 | KOPPLUNG-N3 | `src/main/adapters/remote-control/pairing-log.ts`, `src/main/diagnostics/logger.ts` | Improvement | `pr-369/befunde-kopplung-absender` | erledigt, gemergt `c2d738441` |
 | REL-2, 5, 8, 11, 12 | `src/main/app/minimap-agents-parts.ts`, `src/main/agents/`, `src/shared/agents/`, `InboxAgentDetail.vue`, `src/shared/agent-profiles/shipped-agent.ts`, Ticket 71 | Improvement | nach AGENT-1 bis 3 | offen |
-| REL-16, 18 bis 23 | `scripts/project-kit/`, `docs/breaking-changes.md` | Improvement | nach `befunde-kit-akte` | `pr-369/befunde-kit-ausgabe` `67f1d772b`, in Nachprüfung |
+| REL-16, 18 bis 23 | `scripts/project-kit/`, `docs/breaking-changes.md` | Improvement | nach `befunde-kit-akte` | `pr-369/befunde-kit-ausgabe` `67f1d772b` nachgeprüft, Merge mit kit-akte |
+| KIT-11, 12 (P2) | siehe `projekt-kit-erster-stand-nachpruefung.md` | Improvement | nicht gemeldet | offen |
 | REL-49, 52 | `src/main/app/minimap-cli.ts`, `src/shared/agent-api/cli-face.ts`, `operations/ecs.ts`, Ticket studio-ecs/33 | Improvement | `pr-369/befunde-ecs` oder danach | offen, nach #351 |
 | REL-7 | `SidebarInboxList.vue`, `InboxDeliveryDialog.vue`, `InboxJobs.vue` | Umbau | mit REL-4 | erledigt, gemergt `94a3b0b9e`, nachgeprüft |
 | REL-27, 28, 30 bis 33 | wie TUEREN-1, `RemoteDevices.vue`, `McpEndpoint.vue` | Rahmen | `pr-369/paket-rel-tueren` | erledigt, gemergt `4a0d83b60` vor TUEREN-1 |

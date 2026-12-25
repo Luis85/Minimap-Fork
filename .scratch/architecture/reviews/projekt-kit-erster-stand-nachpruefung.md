@@ -27,3 +27,15 @@ Nachgeprüft am 25. Dezember 2026 durch die Review-Sitzung auf `6de7ca68a` (Behe
 - **KIT-8 (P2, älter).** Tiefe Ketten von Namensräumen kosten bei 1 Million Zeichen rund 4 s. Mit 499 statt 5000 erlaubten Ebenen sind es 0,55 s (`src/shared/workflows/bpmn/xml.ts`, `foreign`).
 - **KIT-9 (P2).** Ein loses `&` im Text einer Bedingung (`a && b`) macht eine bisher gelesene Datei zu Recht unlesbar. Die App sagt aber nur „keine unterstützte BPMN-Definition“, das Kit „kein lesbares XML“. Vorschlag: eigener Text für `xml` in de und en (`src/renderer/src/workflows/library.ts:143`).
 - **KIT-10 (P2, älter).** U+2028 und U+0085 in Namen und Einstellungen werden beim Speichern still zu Leerzeichen (`write.ts`, `escapeXml`).
+
+## Nachprüfung REL-16, REL-18 bis 23 auf `67f1d772b`, 25. Dezember 2026
+
+Prüfer und Gegenprüfer, Kit als Prozess in Wegwerfprojekten. **Alle sieben weg, kein P0 oder P1.** Der Branch enthält `5eb078a25` (kit-akte, noch in Prüfung); Merge erst mit jenem Urteil. Konflikt nur in der Kopfzeile von `kit.mjs.txt`: Kit neu bauen, Vergleichstest laufen lassen.
+
+- **Neue Exit-Codes** decken die Tickets 10 und 17. Weiter Exit 1: `.scratch` ohne Leserecht, als Datei oder als Verweis ins Leere, kaputte `workflow.json`, `spur --streng` ohne Tickets. In CI, Hooks und Einstellungen wertet niemand die Codes aus.
+- Eine bestehende `expect`-Zeile geändert (Zeitpunkt in lesbarer Form), gleich streng. Der letzte Commit `67f1d772b` stimmt bis auf KIT-12.
+- Nicht geprüft: Windows, macOS, Node 20.
+
+**KIT-11 (P2).** Nennt `ENVIRONMENT.md` einen anderen Ticketordner (`backlog: tickets`) und fehlt `.scratch`, sagt das Kit „Tickets gibt es noch nicht“ mit Exit 0, `problems` ist leer; vorher Exit 1. Stelle: `isFresh` in `scripts/project-kit/board.ts`. Vorschlag: `backlog` mitprüfen und dann bei Exit 1 bleiben, den Satz auf „Keine Tickets gefunden: Der Ordner .scratch fehlt“ beschränken, in `LOCAL_COLUMNS` auch den Basisordner nennen.
+
+**KIT-12 (P2).** `docs/breaking-changes.md:307` sagt, ein fehlendes Feld sei in `fields` nur `null`. Für `docs` ist es `{}`, für `setup` `[]`.
