@@ -38,3 +38,5 @@ Einträge, die dieses Ticket entfernt (10 von 122 in `tests/lint/core-glieder-er
   - Prüfung: standard · Test der Operation mit dem Aufrufer der Anfrage · manual
 
 ## Comments
+
+- 2026-12-25 (ABGLEICH-2): `machine` und `settings`, die Pull Request #333 `pull-requests` gegeben hat, haben jetzt ein Ziel in der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md#stand-nach-333) (Vorschlag V23): `machine` geht mit `pullRequests.claim`, `releaseClaim` und `claims` in den Handlern im Kern auf (E192), `settings` wird der Host-Dienst `settings` aus erweiterungen/65. Dieses Ticket entfernt damit 12 Einträge statt 10 und braucht zusätzlich erweiterungen/65; die Zeile `**Blocked by:**` ist noch nicht geändert. Gezählt auf `84c76d0be` hat die Liste 131 Einträge, `pull-requests` 13. Die drei Beiträge an den Kern (`pullRequestFacts`, `pullRequestClaims`, `autopilotTemplates`) sind keine Glieder von `core` und stehen weiter ohne Ziel.

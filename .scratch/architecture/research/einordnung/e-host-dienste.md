@@ -20,7 +20,7 @@ Die Liste `ALLOWED` in `tests/lint/core-glieder-erlaubt.ts` hat auf diesem Branc
 
 Der Unterschied: Auf #351 gibt es `interactions.opener` und `interactions.worktrees` nicht mehr (beide Ziel „Operation“); neu sind `inbox.sessionServerFiles`, `interactions.agentRuns` und `interactions.sessionServerFiles`. Alle drei werden Operationen des Katalogs, weil Tokens und Läufe der Agenten-API dem Kern gehören (E209). Damit hat `inbox` dort 31 Einträge (16 statt 15 mit Ziel „Operation“), `interactions` weiter 13 (9 Host-Dienst, 4 Operation).
 
-**Regel für das Zählen (E209).** Die Zahlen gelten für die zwei genannten Stände, nicht für den Tag des Baus. Vor dem Bau von Schritt 10 wird die Liste gegen `main` neu gezählt (erweiterungen/63, erstes Kriterium). Jedes Bauticket vergleicht vor dem Bau seine Einträge mit der Liste auf `main`; ein Eintrag, der in den Tabellen von Abschnitt 1 kein Ziel hat, hält sein Ticket an, bis er eines hat. Das Glied `machine` aus Pull Request #333 bekommt sein Ziel, sobald #333 in `main` liegt; bis dahin steht es in keiner Zahl dieser Erhebung.
+**Regel für das Zählen (E209).** Die Zahlen gelten für die zwei genannten Stände, nicht für den Tag des Baus. Vor dem Bau von Schritt 10 wird die Liste gegen `main` neu gezählt (erweiterungen/63, erstes Kriterium). Jedes Bauticket vergleicht vor dem Bau seine Einträge mit der Liste auf `main`; ein Eintrag, der in den Tabellen von Abschnitt 1 kein Ziel hat, hält sein Ticket an, bis er eines hat. Die Glieder `machine` und `settings` aus Pull Request #333 haben ihr Ziel unter [Stand nach #333](#stand-nach-333); den heutigen Stand der Liste zählt [Nachgezählt auf dem Umbau](#nachgezählt-auf-dem-umbau-25-dezember-2026).
 
 **Nachgezählt gegen `main` (`bd8fa8bdc`, 25. Dezember 2026, erweiterungen/63).** Die Liste hat dort 123 Einträge, #351 und #333 fehlen noch. Die Zahlen je Ziel und je Erweiterung stimmen, bis auf einen neuen Eintrag aus #352: `inbox` `ports.inboxBundling` (kürzere Ruhefenster für den Testbuild, agent-inbox/55) stand in keiner Tabelle und hatte kein Ziel. Der Nutzer hat es am 25. Dezember 2026 entschieden (E249): ein eigener Port wie `ports.inboxHost`; gebaut wird er mit erweiterungen/71 (Zeile unter „Stand nach #352“). erweiterungen/63 streicht danach `git` `terminals` und `sessions` und trägt die neun Ports der Interaktionen ein (Ziel: eigener Port, Abschnitt 8): 130 Einträge.
 
@@ -331,6 +331,34 @@ Pull Request #352 bringt einen Eintrag dazu. Er zählt in keiner Summe der Tabel
 | Erweiterung | Glied | Stand | Genutzte Methoden | Ziel | Wohin genau |
 | --- | --- | --- | --- | --- | --- |
 | inbox | `core.ports.inboxBundling` | neu | keine; der Wert (`BundlePolicy`) geht an die Zustellung (`inbox/index.ts:205`) und kürzt die Ruhefenster im Testbuild (agent-inbox/55) | eigener Port | eigener Port wie `ports.inboxHost` (E249); baut erweiterungen/71 |
+
+### Stand nach #333
+
+Pull Request #333 (Autopiloten) bringt `pull-requests` zwei Einträge. Beide Ziele sind Vorschlag V23; sie zählen in keiner Summe der Tabellen oben, nur in der Nachzählung unten.
+
+| Erweiterung | Glied | Stand | Genutzte Methoden | Ziel | Wohin genau |
+| --- | --- | --- | --- | --- | --- |
+| pull-requests | `core.machine` | neu | `identity()` (`pull-requests/index.ts:73`): Kennung und Bezeichnung dieses Rechners, die `createPullRequestClaims` für seinen Anspruch braucht (workflows/85, ADR `0052`) | Operation | Git (Pull Requests) · die Handler von `pullRequests.claim`, `releaseClaim` und `claims` liegen beim Fachcode im Kern (E192) und lesen den Rechner dort, wie `prProfile`; die Erweiterung ruft dafür nichts. Entfernt erweiterungen/81 |
+| pull-requests | `core.settings` | neu | `get('pullRequestsAtOnce')` und `onSet` (`pull-requests/index.ts:75,85`), `get('pullRequestsInterval')` (`pull-requests/events.ts:71`); beide Schlüssel erklärt die Erweiterung selbst (`src/shared/plugins/pull-requests/index.ts:17,19`) | Host-Dienst | `settings`, `get` und `watch` für eigene Schlüssel, wie bei harness-details. Den Dienst baut erweiterungen/65; entfernt erweiterungen/81 |
+
+### Nachgezählt auf dem Umbau (25. Dezember 2026)
+
+Gezählt auf `84c76d0be`, nach #351, #352, #333 und erweiterungen/63. Jeder Eintrag der Liste steht in genau einer Tabelle dieses Abschnitts oder unter den sieben Ports der Interaktionen (Abschnitt 8); Zeilen ohne Eintrag sind nur die entfallenen (`git` `terminals` und `sessions`, `interactions` `opener` und `worktrees`).
+
+| Erweiterung | Einträge | Host-Dienst | Operation | eigene Operation | eigener Port | Fähigkeit |
+| --- | --- | --- | --- | --- | --- | --- |
+| harness-details | 3 | 2 | 1 | | | |
+| git | 14 | 5 | 9 | | | |
+| system-monitor | 6 | 3 | 1 | | 2 | |
+| canvas | 5 | 5 | | | | |
+| worktrees | 6 | 2 | 4 | | | |
+| extension-development | 11 | 6 | 3 | 2 | | |
+| design-studio | 17 | 10 | 3 | 2 | 1 | 1 |
+| studio-assistants | 4 | 3 | 1 | | | |
+| inbox | 32 | 10 | 16 | 3 | 3 | |
+| interactions | 20 | 9 | 4 | | 7 | |
+| pull-requests | 13 | 3 | 8 | | 2 | |
+| **Summe** | **131** | **58** | **50** | **7** | **15** | **1** |
 
 ## 3 · Der kleinste Satz Host-Dienste
 
@@ -1043,6 +1071,7 @@ Spalte „Weg“: **ruft** heißt, der Haupt-Teil ruft die Operation eines ander
 | interactions · `contributions` | `inbox.list` (Empfänger), `inbox.sendMessage` (zustellen); das Warten ist ein Ereignis der Interaktionen | ruft | agent-inbox/62, agent-inbox/63; agenten-zugriff/42 | erweiterungen/84 |
 | pull-requests · `git` | `git.watchWorktrees`, `git.watchBranch`, `native.folders`, `newSession.packageWorktree`; Arbeitskopie belegen: Lücke L1 | ruft | git/12; sessions/81, sessions/88; sessions/92 (neu) | erweiterungen/58 |
 | pull-requests · `prProfile` | `pullRequests.list`, `pullRequests.inspect`, `pullRequests.change`, `pullRequests.personal` | Handler | git/14, git/19 | erweiterungen/81 |
+| pull-requests · `machine` (seit #333) | `pullRequests.claim`, `pullRequests.releaseClaim`, `pullRequests.claims` (Vorschlag V23) | Handler | git/14 nennt sie unter `## Comments`; für `releaseClaim` noch kein Ticket | erweiterungen/81 |
 | pull-requests · `workflows` | `workflowRuns.list` | ruft | workflow-board/88 | erweiterungen/81 |
 | pull-requests · `workContexts` | `workContexts.read`, `workContexts.create`, `workContexts.assign`, `workContexts.assignments`, `workContexts.links` | ruft | native-agent-sessions/104, 105, 108 | erweiterungen/81 |
 | pull-requests · `board` | `workflow.show` | ruft | workflow-board/71 | erweiterungen/81 |
@@ -1234,6 +1263,7 @@ Was der Entwurf über die Entscheidungen hinaus festlegen musste. V8, V10, V12, 
 | V20 | `profile`: `read` und `update` antworten bei unlesbarem oder neuerem Inhalt mit den Gründen des Ports (`corrupt`, `io`, `unsupported-version`) statt mit der Vorgabe; `storage` geht in `io` auf | `StoredFailure` (`src/main/ports/stored-content.ts:9`); das Register der Erteilungen antwortet heute mit `unavailable` (`src/main/agent-inbox/access.ts:42-46`) | Abschnitt 3, `profile`; erweiterungen/68, Kriterium 1 | Entwurf (die Namen; dass nicht still neu begonnen wird, ist Befund 4) |
 | V21 | `events.on` und `events.since` der API v1 lesen aus dem Strom der Ereignisse des Katalogs, als `plugin`, ohne Eintrag in `calls` | `ExtensionEventsApi` (`src/shared/extension-api/api.ts:288-298`); erweiterungen/54 nennt den Umzug der Verbindung `extension-host`. Nicht geprüft: ob der Strom jede Art trägt, die `on` heute liefert; das Kriterium hält das Ticket sonst an | Abschnitt 3, „Die API v1 im Dienstmodell“; erweiterungen/62, Kriterium 8 | Entwurf |
 | V22 | Was „belegt“ in E226 heißt und wann der Kern von selbst „Zurückgehalten“ meldet: wie heute. Der Auftrag wartet, solange die Session nicht frei ist, ein anderer tippt oder die Eingabe nicht leer ist; getippt, aber Enter ging nicht hinaus, heißt zurückgehalten | `handoff-queue.ts:169-178,194,205`; E226 nennt die Fälle nicht | Abschnitt 10; sessions/93, Kriterien 3 und 4 | Entwurf (Auslegung von E226 am heutigen Verhalten) |
+| V23 | Ziele der zwei Glieder, die Pull Request #333 `pull-requests` gibt: `machine` geht in den Handlern im Kern auf, `settings` wird der Dienst `settings` | `pull-requests/index.ts:73,75,85`, `events.ts:71`; nur `createPullRequestClaims` liest den Rechner. E209 verlangt ein Ziel, nennt aber keines | Abschnitt 1, „Stand nach #333“; erweiterungen/81 | Entwurf |
 
 ## Befunde der zweiten Prüfung
 
@@ -1296,7 +1326,7 @@ Was der Entwurf über die Entscheidungen hinaus festlegen musste. V8, V10, V12, 
 - **Nicht verfolgt:** die Interna der Adapter; welche Methoden von `internals.cli` und `internals.files` unter `src/main/git/*` genutzt werden; die Aufrufer der Fähigkeiten `message-delivery` und `review-threads`; `policy.turns` im Einzelnen; die einzelnen Operationen von `InteractionStore`; wie der eigene Port `inboxHost` Stämme in `inbox-roots` bindet.
 - **Sperre am Dienst `files`:** gesucht mit `grep` nach den Namen, nicht jeder Schreibweg verfolgt; ein Pfad, der zur Laufzeit zusammengesetzt wird, fiele dabei nicht auf.
 - **Pull Request #351:** Gelesen sind auf `origin/feature/ein-server-minimap` (`256db9c39`): `gate.ts`, `caller.ts`, `token-hold.ts`, `define-operation.ts`, `contributed-operations.ts`, `environment-of.ts`, der Kopf von `session-server-files.ts`, `ports/session-server-files.ts`, `plugins/define.ts` (Feld `operations`), `core-operations.ts`, die Erlaubnisliste und die Haupt-Teile von `inbox` und `interactions` an den genannten Zeilen. Nicht gelesen: die übrigen Haupt-Teile auf #351. Die Spalte „Genutzte Methoden“ der 120 unveränderten Einträge gilt für diesen Branch; welche Dokumente `interactionProfile` auf #351 noch trägt, habe ich nicht je Dokument nachgezählt.
-- **Pull Requests #333 und #357:** nicht gelesen. Das Glied `machine` aus #333 hat kein Ziel (E209).
+- **Pull Requests #333 und #357:** nicht gelesen. Aus #333 sind nur die zwei neuen Glieder von `pull-requests` nachgetragen (`machine`, `settings`; Abschnitt 1, „Stand nach #333“).
 - **L9 je Feld:** stammt aus dem Bericht eines lesenden Unteragenten, der die Verträge unter `src/shared/contract/` statisch gelesen hat. „Kein Eintrag trägt es“ ruht auf einer Suche nach Namen. Selbst nachgeschlagen habe ich `git.ts:25-33,42-67,238,245,258`, `explorer.ts:50-54`, `providers.ts:15-19`, `git-cli.ts:225` und `worktrees/events.ts:84`.
 - **Nicht geprüft in dieser Fassung:** wer `sessionServerFiles.start` auf #351 ruft (gesucht nur unter `src/main/ipc/plugins` und `src/main/ipc/routes`); ob der Strom der Ereignisse (agenten-zugriff/42) jede Auswahl trägt, die `events.on` und `events.since` der API v1 heute kennen (V21); ob bei abgeschalteter Erweiterung `git` neben `git.fileReview` und `git.saveFileReview` weitere Operationen `git.*` unter E228 fallen. Drei Punkte der dritten Fassung sind geklärt: Die Schreibstellen von Rolle, Vertrauen und Hintergrund hat die dritte Prüfung verfolgt (Abschnitt 3, `profile`); die Prozessliste trägt unter macOS und Linux die ganze Befehlszeile (`src/main/adapters/node-pty/process-list.ts:31`), und der Kern kürzt sie künftig (E225); einen gehaltenen Auftrag meldet der Kern als Ereignis (E226). Die vierte Fassung hat #351 nicht neu gelesen; die dritte Prüfung fand den Zweig fünf Commits weiter auf `ea9aeed8d`, die genannten Dateien unverändert. Kein Test, keine Typprüfung und keine App sind für diese Fassung gelaufen.
 - **Nur in Auszügen gelesen:** `src/shared/extension-api/manifest.ts`, `api.ts`; ADR `0047` (Kopf und Entscheidung); der Plan `zielarchitektur.md` (Abschnitte „Ein Tor, ein Rechtemodell“ und „Plugin-Modell“, die Zeilen der genannten Entscheidungen, die Tabelle der Tickets), nicht der ganze Text. Von E172 bis E188 habe ich die Zeilen der Tabelle gelesen.
