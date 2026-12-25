@@ -78,6 +78,7 @@ export function nativeComputer({
     },
     pulls: () => undefined,
     pullSessions: () => undefined,
+    pullHandover: () => undefined,
     list: {
       onListed: () => ({ dispose: () => {} }),
       keepWatching: () => ({ dispose: () => {} }),

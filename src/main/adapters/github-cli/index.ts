@@ -1,5 +1,6 @@
 import { workflows } from './actions'
 import type { GitHubClient } from '../../ports/github-client'
+import { handOver } from './handover'
 import { ideaPulls } from './idea-pulls'
 import { systemGh, type GitHubCall } from './command'
 import { authenticatedInteraction, pairRemote } from './pr-interact'
@@ -18,6 +19,7 @@ export function createGitHubClient(gh: GitHubCall = systemGh): GitHubClient {
     list: (repository) => list(gh, repository),
     refresh: (repository, known) => refreshPulls(gh, repository, known),
     texts: (repository, files) => commitTexts(gh, repository, files),
+    handOver: (repository, order) => handOver(gh, repository, order),
     inspect: (repository, pr, local) => online(gh, repository, pr, local),
     publish: (repository, pr, action) => publish(gh, repository, pr, action),
     merge: (repository, pr, action) => mergeRemote(gh, repository, pr, action),

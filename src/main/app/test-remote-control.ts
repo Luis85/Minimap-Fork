@@ -43,7 +43,7 @@ async function runProbe(window: BrowserWindow, title: string, t: ReturnType<type
       turns.splice(0, 1, { prompt, answer: t.received })
       return { value: true }
     },
-    // Die Probe hat weder Verlauf noch Projekte oder Pull Requests; hier nimmt sie nichts an und liefert nichts.
+    // Die Probe hat weder Verlauf noch Projekte, Ideen oder Pull Requests; hier nimmt sie nichts an und liefert nichts.
     earlier: async () => undefined,
     act: async () => ({ reason: 'unsuited' }),
     starts: { projects: () => [], offer: async () => undefined, start: async () => ({ reason: 'closed' }) },
@@ -51,8 +51,10 @@ async function runProbe(window: BrowserWindow, title: string, t: ReturnType<type
       available: () => false,
       list: async () => ({ rows: [], projects: [] }),
       read: async () => undefined,
-      sessions: async () => undefined
+      sessions: async () => undefined,
+      hand: async () => ({ reason: 'missing' })
     },
+    ideas: { place: async () => ({ reason: 'gone' }), publish: async () => ({ reason: 'gone' }) },
     watch: () => ({ dispose: () => {} })
   })
   const stop = () => {

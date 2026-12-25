@@ -22,6 +22,7 @@ export type NativeItem = Extract<ReturnType<NativeSessions['find']>, { value: un
 
 export type PullViews = ImplOf<'pull-request-view', 'main'>
 export type PullSessions = ImplOf<'pull-request-sessions', 'main'>
+export type PullHandover = ImplOf<'pull-request-handover', 'main'>
 
 /** `setup`: Die Befehle der Vorbereitung brauchen eine Zustimmung. `branch`: der Worktree, der dabei entstand und bleibt. */
 export type NewChatWorktree = { path: string; branch: string } | { reason: 'setup' | 'worktree'; branch?: string }
@@ -66,6 +67,8 @@ export interface RemoteSources {
   pulls: () => PullViews | undefined
   /** Wer ihre Worktrees und Sessions kennt (remote-control/13), ebenso. */
   pullSessions: () => PullSessions | undefined
+  /** Wer sie dem Autopiloten übergibt (remote-control/23), ebenso. */
+  pullHandover: () => PullHandover | undefined
   /** Die Prompttexte aus dem einen Dienst, für die Übergabe an einen neuen Chat (remote-control/11). */
   promptText: PromptTextOf
   /** Für den Entwurf einer Idee in ihrem Worktree (remote-control/21). */

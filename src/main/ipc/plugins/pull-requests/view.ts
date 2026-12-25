@@ -1,27 +1,45 @@
 /**
- * Die Fähigkeit `pull-request-view` (remote-control/12): offene Pull Requests zum Lesen. Die Liste kommt aus dem Stand
- * auf dem Rechner; GitHub fragen nur `read` und `refresh`.
+ * Die Fähigkeiten `pull-request-view` (remote-control/12), offene Pull Requests zum Lesen, und `pull-request-handover`
+ * (remote-control/23). Die Liste kommt aus dem Stand auf dem Rechner; GitHub fragen nur `read`, `refresh` und `hand`.
  */
 import type { ImplOf } from '../../../../shared/capabilities'
 import type { AbsolutePath } from '../../../../shared/brands'
+import { mayHandOver } from '../../../../shared/pull-request-handover'
 import type { PrReason, PullRequest } from '../../../../shared/pull-requests'
 import { glanceOf, MAX_TICKETS, prTickets, viewOf, type createPullRequests, type PrParts } from '../../../pull-requests'
 import { workflowConfigOf } from '../../../workflow'
 import type { PackageSources } from '../../routes/package-sources'
 
-type Service = Pick<ReturnType<typeof createPullRequests>, 'list' | 'inspect' | 'refresh' | 'syncProblem' | 'ticketsAt'>
+type Service = Pick<
+  ReturnType<typeof createPullRequests>,
+  'list' | 'inspect' | 'refresh' | 'syncProblem' | 'ticketsAt' | 'handOver'
+>
 type Parts = Pick<PrParts, 'git' | 'files'> &
   Pick<PackageSources, 'boardConfig'> & { workContexts: Pick<PrParts['workContexts'], 'projectId'> }
 
 const refusal = (reason: PrReason) => ({ reason: reason === 'busy' ? 'busy' : 'unavailable' }) as const
 
-export function pullRequestViews(parts: Parts, service: Service): ImplOf<'pull-request-view', 'main'> {
+export function pullRequestViews(
+  parts: Parts,
+  service: Service
+): { view: ImplOf<'pull-request-view', 'main'>; handover: ImplOf<'pull-request-handover', 'main'> } {
   /** Vom Commit auf GitHub, sonst aus der Arbeitskopie: Gebaut wird vielleicht auf einem anderen Rechner. */
   async function ticketsOf(root: AbsolutePath, project: string, pr: PullRequest) {
     const published = service.ticketsAt(project, pr)
     return published?.length ? published : prTickets(parts, root, pr, pr.tickets.slice(0, MAX_TICKETS))
   }
-  return {
+  /** Der Pull Request `id` im Stand auf dem Rechner. */
+  async function pick(
+    root: AbsolutePath,
+    id: string
+  ): Promise<{ project: string; pr: PullRequest } | { reason: 'busy' | 'unavailable' | 'missing' }> {
+    const [project, listed] = await Promise.all([parts.workContexts.projectId(root), service.list(root)])
+    if (!('value' in project)) return refusal('unavailable')
+    if ('reason' in listed) return refusal(listed.reason)
+    const pr = listed.value.items.find((item) => item.id === id)
+    return pr ? { project: project.value, pr } : { reason: 'missing' }
+  }
+  const view: ImplOf<'pull-request-view', 'main'> = {
     async list({ root }) {
       const [project, listed, config] = await Promise.all([
         parts.workContexts.projectId(root),
@@ -43,17 +61,26 @@ export function pullRequestViews(parts: Parts, service: Service): ImplOf<'pull-r
       return 'reason' in done ? refusal(done.reason) : { value: {} }
     },
     async read({ root, id }) {
-      const [project, listed] = await Promise.all([parts.workContexts.projectId(root), service.list(root)])
-      if (!('value' in project)) return refusal('unavailable')
-      if ('reason' in listed) return refusal(listed.reason)
-      const pr = listed.value.items.find((item) => item.id === id)
-      if (!pr) return { reason: 'missing' }
+      const found = await pick(root, id)
+      if ('reason' in found) return found
+      const { project, pr } = found
       const [tickets, config, inspection] = await Promise.all([
-        ticketsOf(root, project.value, pr),
+        ticketsOf(root, project, pr),
         workflowConfigOf(parts, root),
         service.inspect(root, id)
       ])
       return { value: { glance: glanceOf(pr, tickets, config), view: viewOf(pr, tickets, config, inspection) } }
     }
   }
+  const handover: ImplOf<'pull-request-handover', 'main'> = {
+    async hand({ root, id, give }) {
+      const found = await pick(root, id)
+      if ('reason' in found) return found
+      const { project, pr } = found
+      const { length } = await ticketsOf(root, project, pr)
+      const done = await service.handOver(root, project, pr, { give, may: (fresh) => mayHandOver(fresh, length) })
+      return 'reason' in done ? done : { value: true }
+    }
+  }
+  return { view, handover }
 }

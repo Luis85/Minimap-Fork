@@ -69,6 +69,7 @@ function setup() {
     git,
     view: () => capabilities.get('pull-request-view'),
     sessions: () => capabilities.get('pull-request-sessions'),
+    handover: () => capabilities.get('pull-request-handover'),
     off: () => running.get('pull-requests')!.dispose()
   }
 }
@@ -173,11 +174,59 @@ it('gleicht im Hintergrund ab, zählt die Tickets am Commit und lässt den Stand
   }
 })
 
+it('übergibt an den Autopiloten, prüft den frischen Stand und zeigt es in der nächsten Liste', async () => {
+  const { view, handover, remote } = setup()
+  const github = { number: 7, url: '', draft: true, head: 'c'.repeat(40), author: 'kim', repository: 'org/shop' }
+  const signals = { ci: 'passed', requested: false, changesRequested: false, unresolved: 0, partial: false } as const
+  const base = newRecord('github-7', {
+    title: 'Suche',
+    description: '',
+    branch: 's',
+    base: 'main',
+    tickets: [],
+    contextId: ''
+  })
+  const pull = (labels: string[], description = `## Tickets\n\n- \`${ticket}\``) => ({
+    ...base,
+    description,
+    local: false,
+    github: { ...github, labels }
+  })
+  const known = { ...pull([]), github: { ...github, labels: [], signals } }
+  const hand = vi.fn<NonNullable<PullRequestGit['handOver']>>(async (_env, { give, may }) => {
+    if (give && !may(pull([]))) return { reason: 'open' }
+    return { value: pull(give ? ['autopilot'] : []) }
+  })
+  Object.assign(remote, {
+    refresh: async () => ({ value: { items: [known], login: 'kim' } }),
+    texts: async () => ['# 04: A'],
+    handOver: hand
+  })
+  await view()!.refresh({ root })
+  const row = async () => {
+    const listed = await view()!.list({ root })
+    return 'value' in listed ? listed.value.items.find(({ id }) => id === 'github-7') : undefined
+  }
+  expect(await row()).toMatchObject({ ready: true, ci: 'passed' })
+  expect(await handover()!.hand({ root, id: 'github-7', give: true })).toEqual({ value: true })
+  expect(hand.mock.calls[0]![1].number).toBe(7)
+  expect(await row()).toMatchObject({ handover: 'queued', ci: 'passed' })
+  expect(await row()).not.toHaveProperty('ready')
+  await handover()!.hand({ root, id: 'github-7', give: false })
+  expect(await row()).toMatchObject({ ready: true })
+  // Inzwischen steht auf GitHub wieder eine Frage.
+  hand.mockImplementationOnce(async (_env, { may }) =>
+    may(pull([], '## Offene Fragen\n\n- Name?')) ? { value: pull(['autopilot']) } : { reason: 'open' }
+  )
+  expect(await handover()!.hand({ root, id: 'github-7', give: true })).toEqual({ reason: 'open' })
+  expect(await handover()!.hand({ root, id: 'fremd', give: true })).toEqual({ reason: 'missing' })
+})
+
 it('bietet nach dem Abschalten nichts mehr an', () => {
-  const { view, sessions, off } = setup()
-  expect([view(), sessions()]).not.toContain(undefined)
+  const { view, sessions, handover, off } = setup()
+  expect([view(), sessions(), handover()]).not.toContain(undefined)
   off()
-  expect([view(), sessions()]).toEqual([undefined, undefined])
+  expect([view(), sessions(), handover()]).toEqual([undefined, undefined, undefined])
 })
 
 it('nennt den Worktree, in dem der Branch jetzt liegt, und die verknüpften Sessions, ohne GitHub zu fragen', async () => {

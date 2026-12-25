@@ -1,6 +1,7 @@
 /** Eine Idee vom Handy (remote-control/20): eigener Worktree, was der Agent darf, und wie sie in der Liste steht. */
 import { describe, expect, it, vi } from 'vitest'
 import type { IdeaPublish } from '@src/main/ports/idea-publish'
+import type { PrGlance } from '@src/shared/pull-request-view'
 import { absolutePath } from '@src/shared/brands'
 import type { RemoteStart } from '@src/shared/remote'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
@@ -242,6 +243,23 @@ describe('Draft-PR', () => {
     windows.splice(0)
     expect(await publish()).toEqual({ reason: 'gone' })
     expect(port.publish).not.toHaveBeenCalled()
+  })
+
+  it('gilt in der Liste als übergeben, sobald ein Autopilot ihn hat', async () => {
+    const { finish, publish, chat, sources, clock } = await publishing()
+    finish()
+    await publish()
+    const glance = { id: 'g', title: '', stage: null, draft: true, review: false, blocked: false, blockers: [] }
+    const items: PrGlance[] = [{ ...glance, number: 12 }]
+    sources.pulls = () => ({
+      list: async () => ({ value: { project: 'p', items: [...items], syncedAt: 1 } }),
+      refresh: async () => ({ value: {} }),
+      read: async () => ({ reason: 'missing' })
+    })
+    expect((await chat.list())[0]?.idea).not.toHaveProperty('handed')
+    items[0]!.handover = 'queued'
+    clock.advance(6_000)
+    expect((await chat.list())[0]?.idea).toMatchObject({ handed: true })
   })
 
   it('nennt den Grund, bis es gelingt', async () => {

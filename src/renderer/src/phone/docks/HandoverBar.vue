@@ -1,0 +1,49 @@
+<script setup lang="ts">
+/** Unter dem Entwurf einer Idee mit Draft-PR: was noch fehlt, die Übergabe an den Autopiloten und ihr Stand. */
+import { computed } from 'vue'
+import type { RemoteDraft } from '../../../../shared/remote/draft'
+import type { RemotePull } from '../../../../shared/remote/pulls'
+import { useConnection } from '../composables/use-connection'
+import { useHandover } from '../composables/use-handover'
+import { useRemoteText } from '../composables/use-remote-text'
+import HandoverState from '../views/HandoverState.vue'
+
+const props = defineProps<{
+  draft: RemoteDraft
+  /** Sein Pull Request; fehlt, bis das Backlog ihn kennt. */
+  pull: RemotePull | undefined
+  /** Der Agent arbeitet oder fragt gerade. */
+  busy: boolean
+  changed: () => Promise<void>
+}>()
+defineEmits<{ device: [] }>()
+const t = useRemoteText()
+const { online, device } = useConnection()
+const { running, problem, hand } = useHandover(() => props.changed())
+const allowed = computed(() => device.value.start)
+const locked = computed(() => running.value || !online.value)
+const open = computed(() => props.draft.open.length)
+const ready = computed(() => !open.value && !!props.pull?.ready)
+const shown = computed(() => !!props.pull?.handover || !!open.value || ready.value || !!problem.value)
+</script>
+
+<template>
+  <div v-if="shown" class="bar">
+    <span v-if="problem" class="problem" role="alert">{{ t.autopilot.problem[problem] }}</span>
+    <HandoverState
+      v-if="pull?.handover"
+      :state="pull.handover"
+      :allowed="allowed"
+      :locked="locked"
+      @back="hand(pull.id, false)"
+    />
+    <span v-else-if="open">{{ t.autopilot.unanswered(open) }}</span>
+    <template v-else-if="pull && ready">
+      <span>{{ allowed ? t.autopilot.tickets(draft.tickets.length) : t.noRight }}</span>
+      <button v-if="!allowed" type="button" class="button" @click="$emit('device')">{{ t.toDevice }}</button>
+      <button v-else type="button" class="button primary" :disabled="locked || busy" @click="hand(pull.id, true)">
+        {{ t.autopilot.give }}
+      </button>
+    </template>
+  </div>
+</template>

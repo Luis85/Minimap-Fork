@@ -206,6 +206,26 @@ export const remote = {
   },
   worktreeKept: (branch: string): string => `Angelegt und noch da: ${branch}`,
   /** Pull Requests auf dem Handy (remote-control/12); Stufen, Filter und Reiter stehen im Katalog der Pull Requests. */
+  /** Die Übergabe eines Draft-PRs an den Autopiloten (remote-control/23). */
+  autopilot: {
+    give: 'An Autopilot geben',
+    takeBack: 'Zurücknehmen',
+    state: { queued: 'Wartet auf Autopilot', running: 'Autopilot arbeitet', question: 'Autopilot braucht dich' },
+    tickets: (count: number): string => (count === 1 ? '1 Ticket' : `${count} Tickets`),
+    unanswered: (count: number): string => (count === 1 ? '1 offene Frage' : `${count} offene Fragen`),
+    /** Warum Übergabe oder Zurücknehmen nicht ging (`HandoverRefusal`). */
+    problem: {
+      busy: 'Der Agent arbeitet noch.',
+      missing: 'Dieser Pull Request ist nicht mehr verfügbar.',
+      open: 'Fragen offen oder keine Tickets.',
+      started: 'Ein Rechner hat schon angefangen.',
+      fork: 'Der Branch liegt in einem Fork.',
+      'signed-out': 'GitHub am Rechner nicht angemeldet.',
+      rights: 'Keine Schreibrechte im Repository.',
+      github: 'GitHub antwortet nicht.',
+      uncertain: 'Unbestätigt.'
+    }
+  },
   pulls: {
     /** Wie ein PR im Backlog steht (`pull-list.ts`). */
     lanes: {

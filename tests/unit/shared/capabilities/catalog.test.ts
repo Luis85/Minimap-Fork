@@ -37,7 +37,8 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
       'visual-check': 'one',
       'design-studio.tabs': 'many',
       'pull-request-view': 'one',
-      'pull-request-sessions': 'one'
+      'pull-request-sessions': 'one',
+      'pull-request-handover': 'one'
     })
   })
 
@@ -66,7 +67,7 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
     const spec = capabilities['pull-request-view'] as CapabilitySpec
     expect(spec).toMatchObject({ rule: 'one', main: expect.any(Object) })
     expect(OFFERED_BY['pull-request-view']).toBe('core')
-    expect(Object.keys(spec.main!.methods)).toEqual(['list', 'read'])
+    expect(Object.keys(spec.main!.methods)).toEqual(['list', 'refresh', 'read'])
     for (const { sync, writes } of Object.values(spec.main!.methods)) expect([sync, writes]).toEqual([false, undefined])
   })
 
@@ -75,6 +76,12 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
     expect(spec).toMatchObject({ rule: 'one', main: expect.any(Object) })
     expect(OFFERED_BY['pull-request-sessions']).toBe('core')
     expect(Object.values(spec.main!.methods).map(({ sync }) => sync)).toEqual([false, false])
+  })
+
+  it('pull-request-handover: nur Kern, ein Anbieter, asynchron (remote-control/23)', () => {
+    expect(capabilities['pull-request-handover']).toMatchObject({ rule: 'one', main: expect.any(Object) })
+    expect(OFFERED_BY['pull-request-handover']).toBe('core')
+    expect(capabilities['pull-request-handover'].main.methods.hand.sync).toBe(false)
   })
 
   it('jede Methode hat Valibot-Schemas für Ein- und Ausgabe', () => {
@@ -122,7 +129,7 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
     expect(Object.values(methods).map((one) => one.sync)).toEqual([false, false, false, false])
   })
 
-  it('nur deliver und link schreiben; ihr Grund für „vielleicht“ ist uncertain (erweiterungen/35, remote-control/13)', () => {
+  it('nur deliver, link und hand schreiben; ihr Grund für „vielleicht“ ist uncertain (erweiterungen/35, remote-control/13)', () => {
     const writing = specs.flatMap((spec) =>
       [...Object.entries(spec.main?.methods ?? {}), ...Object.entries(spec.renderer?.methods ?? {})]
         .filter(([, method]) => method.writes)
@@ -130,7 +137,8 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
     )
     expect(writing).toEqual([
       ['message-delivery.deliver', 'uncertain'],
-      ['pull-request-sessions.link', 'uncertain']
+      ['pull-request-sessions.link', 'uncertain'],
+      ['pull-request-handover.hand', 'uncertain']
     ])
   })
 

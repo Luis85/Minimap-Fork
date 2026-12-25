@@ -202,6 +202,26 @@ export const remote = {
     unconfirmed: 'Start unconfirmed.'
   },
   worktreeKept: (branch: string): string => `Created and still there: ${branch}`,
+  /** Die Übergabe eines Draft-PRs an den Autopiloten (remote-control/23). */
+  autopilot: {
+    give: 'Hand to Autopilot',
+    takeBack: 'Take back',
+    state: { queued: 'Waiting for Autopilot', running: 'Autopilot is working', question: 'Autopilot needs you' },
+    tickets: (count: number): string => (count === 1 ? '1 ticket' : `${count} tickets`),
+    unanswered: (count: number): string => (count === 1 ? '1 open question' : `${count} open questions`),
+    /** Warum Übergabe oder Zurücknehmen nicht ging (`HandoverRefusal`). */
+    problem: {
+      busy: 'The agent is still working.',
+      missing: 'This pull request is no longer available.',
+      open: 'Questions open or no tickets.',
+      started: 'A computer has already started.',
+      fork: 'The branch is in a fork.',
+      'signed-out': 'Not signed in to GitHub on the computer.',
+      rights: 'No write access to the repository.',
+      github: 'GitHub is not responding.',
+      uncertain: 'Unconfirmed.'
+    }
+  },
   pulls: {
     lanes: {
       question: 'Needs you',

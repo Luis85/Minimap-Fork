@@ -15,9 +15,11 @@ import { sessionStatusWord, statusClass } from '../../sessions/status'
 import { useConnection } from '../composables/use-connection'
 import { useRemoteText } from '../composables/use-remote-text'
 import { usePublish } from '../composables/use-publish'
+import { usePulls } from '../composables/use-pulls'
 import { useSession } from '../composables/use-session'
 import ComposeDock from '../docks/ComposeDock.vue'
 import DecisionDock from '../docks/DecisionDock.vue'
+import HandoverBar from '../docks/HandoverBar.vue'
 import PublishBar from '../docks/PublishBar.vue'
 import ReadOnlyDock from '../docks/ReadOnlyDock.vue'
 import TerminalDock from '../docks/TerminalDock.vue'
@@ -41,7 +43,7 @@ const emit = defineEmits<{ back: []; gone: []; device: []; continue: [from: Cont
 const draft = defineModel<string>('draft', { required: true })
 const t = useRemoteText()
 const messages = useMessages()
-const { online } = useConnection()
+const { online, device } = useConnection()
 const atEnd = ref(true)
 const { view, history, loading, loadEarlier, busy, refused, prompt, decide, reply, interrupt, press, type } =
   useSession(
@@ -78,6 +80,11 @@ const publication = usePublish(props.session.id, () => view.value?.publication)
 const { number, problem: publishProblem } = publication
 /** Beim Entwurf immer, sonst nur, wenn etwas schiefging. */
 const publishes = computed(() => !!view.value?.publication && (showsDraft.value || !!publishProblem.value))
+// Solange der Entwurf offen ist, gleicht der Rechner dafür mit GitHub ab.
+const { list: pulls, refresh: readPulls } = usePulls(() => !!number.value && showsDraft.value && device.value.pulls)
+const pull = computed(() =>
+  pulls.value?.rows.find((row) => row.number === number.value && row.project === props.session.project)
+)
 const unpublishable = computed(() => {
   const plan = view.value?.draft
   const empty = !plan || (!plan.outcome && !plan.decisions.length && !plan.open.length && !plan.tickets.length)
@@ -207,6 +214,14 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
       :locked="unpublishable"
       @publish="publication.publish"
       @load="publication.load"
+      @device="$emit('device')"
+    />
+    <HandoverBar
+      v-if="showsDraft && number && view?.draft && !publishProblem && !publication.running.value"
+      :draft="view.draft"
+      :pull="pull"
+      :busy="status === 'running' || !!request"
+      :changed="readPulls"
       @device="$emit('device')"
     />
     <DecisionDock

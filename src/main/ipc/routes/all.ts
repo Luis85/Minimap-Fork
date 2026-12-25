@@ -227,6 +227,7 @@ export function routeAll(
           },
           pulls: () => parts.capabilities?.get('pull-request-view'),
           pullSessions: () => parts.capabilities?.get('pull-request-sessions'),
+          pullHandover: () => parts.capabilities?.get('pull-request-handover'),
           promptText,
           files,
           publish: parts.ideaPublish,

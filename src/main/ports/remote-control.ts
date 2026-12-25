@@ -11,7 +11,13 @@ import type {
   RemoteView
 } from '../../shared/remote'
 import type { RemoteTarget, RemotePublish, RemotePublished } from '../../shared/remote/publish'
-import type { RemotePullAnswer, RemotePullList, RemotePullSessions } from '../../shared/remote/pulls'
+import type {
+  RemoteHanded,
+  RemoteHandover,
+  RemotePullAnswer,
+  RemotePullList,
+  RemotePullSessions
+} from '../../shared/remote/pulls'
 
 /** Neue Sessions vom Handy (remote-control/10). Das Recht dazu prüft der Server je Gerät, alles andere der Hauptprozess. */
 export interface RemoteStarts {
@@ -25,7 +31,7 @@ export interface RemoteIdeas {
   place(id: string): Promise<RemoteTarget>
   publish(input: RemotePublish, authorized: () => boolean): Promise<RemotePublished>
 }
-/** Die Pull Requests der offenen Projekte (remote-control/12). Nur Lesen: Einen Weg zum Ändern gibt es nicht. */
+/** Die Pull Requests der offenen Projekte (remote-control/12). Ändern lässt sich nur die Übergabe an den Autopiloten. */
 export interface RemotePulls {
   /** Ob eine Erweiterung sie anbietet; ohne sie gibt es den Bereich auf dem Handy nicht. */
   available(): boolean
@@ -34,6 +40,8 @@ export interface RemotePulls {
   read(id: string): Promise<RemotePullAnswer | undefined>
   /** Seine laufenden Sessions; `startIn` nimmt der Server Geräten ohne das Recht zu starten. */
   sessions(id: string): Promise<RemotePullSessions | undefined>
+  /** Übergabe an den Autopiloten und zurück (remote-control/23); braucht wie ein Start das Recht dazu. */
+  hand(input: RemoteHandover, authorized: () => boolean): Promise<RemoteHanded>
 }
 /** Die Rechte, die ein Gerät einzeln bekommt; anfangs hat es keines. */
 export interface RemoteRights {

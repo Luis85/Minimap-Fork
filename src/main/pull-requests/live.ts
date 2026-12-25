@@ -28,6 +28,8 @@ interface Live {
   fresh?: Pick<ProjectState, 'remote' | 'login'> & { syncedAt: number }
   /** Je Commit: Er ändert sich nie, also wird jeder nur einmal gelesen. */
   tickets: Map<string, CommitTicket[]>
+  /** Was Minimap selbst eben auf GitHub änderte, bis ein später begonnener Abgleich es auch nennt. */
+  written: Map<string, { pull: PullRequest; at: number }>
 }
 
 type Remote = Pick<PullRequestGit, 'refresh' | 'texts'>
@@ -64,6 +66,16 @@ async function readCommits(pulls: { commit: string; pull: PullRequest }[], texts
 
 export function createLive(remote: Remote) {
   const projects = new Map<string, Live>()
+  function liveOf(project: string): Live {
+    const live = projects.get(project) ?? {
+      startedAt: -Infinity,
+      running: false,
+      tickets: new Map<string, CommitTicket[]>(),
+      written: new Map<string, { pull: PullRequest; at: number }>()
+    }
+    projects.set(project, live)
+    return live
+  }
 
   async function run(root: AbsolutePath, live: Live, known: readonly PullRequest[]): Promise<void> {
     const answer = await remote.refresh?.(root, known)
@@ -86,14 +98,9 @@ export function createLive(remote: Remote) {
   return {
     /** Höchstens alle 25 Sekunden je Projekt, auch nach einem Fehlschlag. `known`: der Stand, den es fortschreibt. */
     async refresh(root: AbsolutePath, project: string, known: readonly PullRequest[]): Promise<void> {
-      const live = projects.get(project) ?? {
-        startedAt: -Infinity,
-        running: false,
-        tickets: new Map<string, CommitTicket[]>()
-      }
+      const live = liveOf(project)
       const now = Date.now()
       if (live.running || now - live.startedAt < EVERY_MS) return
-      projects.set(project, live)
       live.startedAt = now
       live.running = true
       try {
@@ -104,8 +111,18 @@ export function createLive(remote: Remote) {
     },
     /** Legt den frischen Stand über den gespeicherten, solange der nicht jünger ist. */
     apply(project: string, state: ProjectState): void {
-      const fresh = projects.get(project)?.fresh
+      const live = projects.get(project)
+      if (!live) return
+      const { fresh, written } = live
       if (fresh && fresh.syncedAt > (state.syncedAt ?? 0)) Object.assign(state, fresh)
+      for (const [id, { at }] of written) if (at < (state.syncedAt ?? 0)) written.delete(id)
+      if (written.size) state.remote = state.remote.map((pull) => written.get(pull.id)?.pull ?? pull)
+    },
+    /** Merkt sich den Stand, den GitHub nach einer eigenen Änderung nannte; `before`: der bisher bekannte. */
+    wrote(project: string, pull: PullRequest, before: PullRequest): void {
+      const signals = before.github?.head === pull.github?.head ? before.github?.signals : undefined
+      if (pull.github && signals) pull.github.signals = signals
+      liveOf(project).written.set(pull.id, { pull, at: Date.now() })
     },
     problem: (project: string): SyncProblem | undefined => projects.get(project)?.problem,
     tickets(project: string, { github }: PullRequest): CommitTicket[] | undefined {

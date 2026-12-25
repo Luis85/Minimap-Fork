@@ -45,12 +45,20 @@ export function directory(
   function writable({ open, environment }: RemoteTarget) {
     return open && current() && remote.isOpen(environment.path)
   }
+  /** Eine Idee ist im Gespräch, bis ihr Draft-PR übergeben ist. */
+  async function rowNow(target: RemoteTarget): Promise<RemoteRow> {
+    const row = rowOf(idOf(target), target, now())
+    const pull = target.open && target.idea && ideaAt(target)?.entry.idea?.pull
+    if (!row.idea || !pull || !(await pulls.isHanded(target.environment.path, pull.number))) return row
+    return { ...row, idea: { ...row.idea, handed: true } }
+  }
   async function list() {
     const forgetMissing = keepOnly()
     const found = await remote.collect()
     if (!current()) return []
     forgetMissing(found)
-    return inOrder([...found.values()]).map((target) => rowOf(idOf(target), target, now()))
+    const rows = await Promise.all(inOrder([...found.values()]).map(rowNow))
+    return current() ? rows : []
   }
   /** Die Session, an die eine Eingabe geht, oder warum es sie dafür nicht gibt. */
   function select(id: string, authorized = () => true) {
@@ -84,13 +92,27 @@ export function directory(
     const chosen = select(id)
     return 'reason' in chosen ? undefined : chosen
   }
-  function ideaOf(id: string): NativeItem | undefined {
-    const target = targetOf(id)
-    if (!target || !writable(target) || target.session.kind !== 'native') return
-    const found = sessions.find(target.environment.path, target.session.id)
+  function ideaAt({ session, environment }: Pick<RemoteTarget, 'session' | 'environment'>): NativeItem | undefined {
+    if (session.kind !== 'native') return
+    const found = sessions.find(environment.path, session.id)
     return 'value' in found && found.value.entry.idea ? found.value : undefined
   }
-  const pulls = remotePulls({ source: sources.pulls, remote, current, now })
+  function ideaOf(id: string): NativeItem | undefined {
+    const target = targetOf(id)
+    return target && writable(target) ? ideaAt(target) : undefined
+  }
+  const pulls = remotePulls({
+    source: sources.pulls,
+    handover: sources.pullHandover,
+    preparing: ({ root, number }) =>
+      sessions.overview.list(root).sessions.some((session) => {
+        const item = ideaAt({ session, environment: { path: root, name: '' } })
+        return !!item && item.entry.idea?.pull?.number === number && publisher.isPreparing(item)
+      }),
+    remote,
+    current,
+    now
+  })
   const pullSessions = pullSessionAccess({
     sources,
     sessions,
@@ -139,7 +161,13 @@ export function directory(
     },
     starts,
     ideas: remoteIdeas(publisher, ideaOf),
-    pulls: { available: pulls.available, list: pulls.list, read: pulls.read, sessions: pullSessions.list },
+    pulls: {
+      available: pulls.available,
+      list: pulls.list,
+      read: pulls.read,
+      sessions: pullSessions.list,
+      hand: pulls.hand
+    },
     watch(id, changed) {
       const target = targetOf(id)
       if (target) {

@@ -14,7 +14,14 @@ import {
   type RemoteView
 } from '@src/shared/remote'
 import type { RemoteTarget, RemotePublished } from '@src/shared/remote/publish'
-import type { RemotePull, RemotePullAnswer, RemotePullList, RemotePullSessions } from '@src/shared/remote/pulls'
+import type {
+  RemoteHanded,
+  RemoteHandover,
+  RemotePull,
+  RemotePullAnswer,
+  RemotePullList,
+  RemotePullSessions
+} from '@src/shared/remote/pulls'
 
 export interface Sent {
   path: string
@@ -57,6 +64,9 @@ export function fakeComputer() {
   const places = new Map<string, RemoteTarget>()
   const published: (RemotePublished | 'pending' | 'lost')[] = []
 
+  /** Antworten auf die Übergabe eines Pull Requests der Reihe nach; ohne Eintrag gelingt sie. */
+  const handed: (RemoteHanded | 'lost')[] = []
+
   function events(signal: AbortSignal | null | undefined): Response {
     const body = new ReadableStream<Uint8Array>({
       start(controller) {
@@ -81,8 +91,21 @@ export function fakeComputer() {
     state.invitation = ''
     return new Response(state.token)
   }
+  function hand({ pull, give }: RemoteHandover): Response {
+    if (!state.start) return new Response('', { status: 403 })
+    const answer = handed.shift() ?? {}
+    if (answer === 'lost') throw new TypeError('Failed to fetch')
+    const row = pulls.rows.find(({ id }) => id === pull)
+    if (row && !answer.reason) {
+      delete row.ready
+      delete row.handover
+      Object.assign(row, give ? { handover: 'queued' } : { ready: true })
+    }
+    return Response.json(answer)
+  }
   function receive(path: string, body: unknown): Response {
     sent.push({ path, body })
+    if (path === remotePaths.handover) return hand(body as RemoteHandover)
     if (path === remotePaths.start || path === remotePaths.publish) {
       const answers = path === remotePaths.start ? starts : published
       const answer = state.start ? answers.shift() : undefined
@@ -180,6 +203,7 @@ export function fakeComputer() {
     starts,
     places,
     published,
+    handed,
     fetch,
     add(row: Partial<RemoteRow> & { id: string }, view: Partial<RemoteView> = {}): void {
       const full: RemoteRow = {

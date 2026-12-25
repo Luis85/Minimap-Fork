@@ -6,6 +6,8 @@ import { useConnection } from './use-connection'
 import { useLive } from './use-live'
 import { useNotifications } from './use-notifications'
 
+const isTalking = ({ idea }: RemoteRow): boolean => !!idea && !idea.handed
+
 export function useSessions(wanted: () => boolean) {
   const { send } = useConnection()
   const { report } = useNotifications()
@@ -13,11 +15,11 @@ export function useSessions(wanted: () => boolean) {
   const rows = shallowRef<RemoteRow[]>()
   const waiting = computed(() => rows.value?.filter((row) => row.status === 'needs-you') ?? [])
   /** Ideen stehen im eigenen Reiter, bis sie übergeben sind, alles andere bei den Sessions. */
-  const ideas = computed(() => rows.value?.filter((row) => row.idea) ?? [])
-  const others = computed(() => rows.value?.filter((row) => !row.idea))
+  const ideas = computed(() => rows.value?.filter(isTalking) ?? [])
+  const others = computed(() => rows.value?.filter((row) => !isTalking(row)))
   /** Wie viele dich brauchen, je Reiter. */
   const counts = computed(() => {
-    const idea = waiting.value.filter((row) => row.idea).length
+    const idea = waiting.value.filter(isTalking).length
     return { idea, sessions: waiting.value.length - idea }
   })
 

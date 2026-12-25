@@ -2,7 +2,7 @@ import type { WorkflowRequest, WorkflowReport } from '../../shared/pr-actions'
 import type { PrRemote } from '../../shared/pr-remote'
 import type { PrInspection, PullRequest } from '../../shared/pull-requests'
 import type { GitPublishRequest, GitPublishStatus, GitPublishOutcome } from '../../shared/sessions/native-git'
-import type { CommitFile, PrReply, PrWrite, PullRefresh } from './pull-request-git'
+import type { CommitFile, HandoverOrder, HandoverReply, PrReply, PrWrite, PullRefresh } from './pull-request-git'
 import type { IdeaPulls } from './idea-publish'
 import type { NativeReply } from './native-agent-provider'
 
@@ -27,6 +27,8 @@ export interface GitHubClient {
   refresh?(repository: string, known: readonly PullRequest[]): Promise<PullRefresh>
   /** Der Text je Datei an ihrem Commit; ohne diese Datei `undefined`, ohne Antwort gar nichts. */
   texts?(repository: string, files: readonly CommitFile[]): Promise<(string | undefined)[] | undefined>
+  /** Übergibt einen Draft-PR dem Autopiloten oder nimmt das zurück (remote-control/23). */
+  handOver?(repository: string, order: HandoverOrder): Promise<HandoverReply>
   inspect(repository: string, pr: PullRequest, local?: PrInspection): Promise<PrReply<PrInspection>>
   publish(repository: string, pr: PullRequest, action: PrWrite): Promise<PrReply<PullRequest>>
   merge(repository: string, pr: PullRequest, action: PrWrite): Promise<PrReply<PullRequest>>

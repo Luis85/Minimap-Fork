@@ -13,6 +13,7 @@ import {
   type RemoteView
 } from '../../../shared/remote'
 import { remotePublish } from '../../../shared/remote/publish'
+import { remoteHandover } from '../../../shared/remote/pulls'
 import { checkLocal, firewall } from './diagnostics'
 import { manifest, worker } from './install'
 import { stream } from './stream'
@@ -286,6 +287,7 @@ async function post(request: IncomingMessage, scope: RequestScope) {
   if (request.url === remotePaths.action) return act(input, scope)
   if (request.url === remotePaths.start) return begin(remoteStart, input, scope, chat.starts.start)
   if (request.url === remotePaths.publish) return begin(remotePublish, input, scope, chat.ideas.publish)
+  if (request.url === remotePaths.handover) return begin(remoteHandover, input, scope, chat.pulls.hand)
   if (request.url !== remotePaths.prompt) return finish(404)
   const parsed = v.safeParse(remoteCommand, input)
   if (!parsed.success) return finish(400)

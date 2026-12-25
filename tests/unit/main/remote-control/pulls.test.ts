@@ -43,7 +43,7 @@ const view: PrView = {
 /** `/shop` und seine Arbeitskopie `/shop-kopie` gehören zum selben Projekt, `/blog` steht für sich. */
 function computer() {
   const open = ['/shop', '/shop-kopie', '/blog'].map((path) => ({ name: path.slice(1), path: absolutePath(path) }))
-  const state = { on: true, current: true }
+  const state = { on: true, current: true, preparing: false }
   const clock = fakeClock(1_000_000)
   const list = vi.fn<Views['list']>(async ({ root }) => {
     const project = root === '/blog' ? 'blog' : 'shop'
@@ -51,13 +51,16 @@ function computer() {
   })
   const read = vi.fn<Views['read']>(async ({ id }) => ({ value: { glance: glance(id), view } }))
   const refresh = vi.fn<Views['refresh']>(async () => ({ value: {} }))
+  const hand = vi.fn<ImplOf<'pull-request-handover', 'main'>['hand']>(async () => ({ value: true }))
   const pulls = remotePulls({
     source: () => (state.on ? { list, read, refresh } : undefined),
+    handover: () => (state.on ? { hand } : undefined),
+    preparing: () => state.preparing,
     current: () => state.current,
     now: clock.now,
     remote: { openProjects: () => [...open], isOpen: (path) => open.some((project) => project.path === path) }
   })
-  return { pulls, open, state, clock, list, read, refresh }
+  return { pulls, open, state, clock, list, read, refresh, hand }
 }
 
 describe('im Hauptprozess', () => {
@@ -171,6 +174,54 @@ describe('im Hauptprozess', () => {
   })
 })
 
+describe('Übergabe an den Autopiloten', () => {
+  async function ready() {
+    const parts = computer()
+    const pull = (await parts.pulls.list()).rows[0]!.id
+    const hand = (give = true, authorized = () => true) => parts.pulls.hand({ pull, give }, authorized)
+    return { ...parts, pull, ask: hand }
+  }
+
+  it('läuft bei doppeltem Antippen einmal, und die nächste Liste ist neu gelesen', async () => {
+    const { ask, hand, pulls, list } = await ready()
+    expect(await Promise.all([ask(), ask()])).toEqual([{}, {}])
+    expect(hand).toHaveBeenCalledExactlyOnceWith({ root: '/shop', id: 'github-org-shop', give: true })
+    list.mockClear()
+    await pulls.list()
+    expect(list).toHaveBeenCalled()
+  })
+
+  it('geht nicht ohne Recht, in einem geschlossenen Projekt oder während der Agent noch vorbereitet', async () => {
+    const { ask, hand, state, open } = await ready()
+    expect(await ask(true, () => false)).toEqual({ reason: 'missing' })
+    state.preparing = true
+    expect(await ask()).toEqual({ reason: 'busy' })
+    state.preparing = false
+    open.splice(0)
+    expect(await ask()).toEqual({ reason: 'missing' })
+    expect(hand).not.toHaveBeenCalled()
+  })
+
+  it('nennt den Grund; bricht der Aufruf ab, bleibt offen, ob es ankam', async () => {
+    const { ask, hand, state } = await ready()
+    hand.mockResolvedValueOnce({ reason: 'started' }).mockRejectedValueOnce(new Error('weg'))
+    expect(await ask(false)).toEqual({ reason: 'started' })
+    expect(await ask(false)).toEqual({ reason: 'uncertain' })
+    state.on = false
+    expect(await ask(false)).toEqual({ reason: 'github' })
+  })
+
+  it('kennt übergebene an ihrer Nummer', async () => {
+    const { pulls, list, clock } = await ready()
+    const root = absolutePath('/shop')
+    expect(await pulls.isHanded(root, 12)).toBe(false)
+    clock.advance(6_000)
+    const items = [glance('x', { number: 12, handover: 'running' }), glance('y', { number: 13 })]
+    list.mockResolvedValue({ value: { project: 'shop', items, syncedAt: 1 } })
+    expect([await pulls.isHanded(root, 12), await pulls.isHanded(root, 13)]).toEqual([true, false])
+  })
+})
+
 describe('über den Server', () => {
   async function phone() {
     const parts = computer()
@@ -200,7 +251,18 @@ describe('über den Server', () => {
     expect((await call('/pull/' + crypto.randomUUID())).status).toBe(404)
   })
 
-  it('nimmt an keiner Adresse etwas an, auch nicht mit allen Rechten', async () => {
+  it('übergibt nur für Geräte mit dem Recht zu starten', async () => {
+    const { call, grant, hand } = await phone()
+    const [{ id }] = JSON.parse((await call('/pulls')).data).rows
+    await grant({ control: true })
+    expect((await call('/handover', { pull: id, give: true })).status).toBe(403)
+    expect(hand).not.toHaveBeenCalled()
+    await grant({ start: true })
+    expect((await call('/handover', { pull: id, give: true, label: 'x' })).status).toBe(400)
+    expect(await call('/handover', { pull: id, give: true })).toEqual({ status: 200, data: '{}' })
+  })
+
+  it('nimmt an keiner anderen Adresse etwas an, auch nicht mit allen Rechten', async () => {
     const { call, grant, list, read } = await phone()
     await grant({ control: true, start: true })
     const [{ id }] = JSON.parse((await call('/pulls')).data).rows

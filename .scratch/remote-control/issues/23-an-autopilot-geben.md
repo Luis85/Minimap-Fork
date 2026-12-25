@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 23: An den Autopiloten geben und zurücknehmen
 
 **What to build:** „An Autopilot geben“ setzt das Label `autopilot` am Draft-PR; solange kein Rechner angefangen hat, nimmt „Zurücknehmen“ es wieder weg.
@@ -6,7 +10,7 @@
 
 **Blocked by:** 19, 22
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 1
 
@@ -24,3 +28,6 @@ Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 1
 ## Comments
 
 - Entwurf: [Clickdummy](../prototype/ausbau/README.md)
+- Gebaut. Die Regel steht einmal in `src/shared/pull-request-handover.ts`. Der Rechner prüft sie vor dem Setzen am frischen Stand auf GitHub; Pull Requests aus einem Fork gehen nie.
+- Ob ein Rechner angefangen hat, sagt neben den Labels sein Anspruch `refs/minimap/claims/<Nummer>` (Ticket 24). „Zurücknehmen“ entfernt erst das Label und sieht dann nach dem Anspruch. Kam der gerade dazu, setzt es das Label wieder und sagt es.
+- Übergeben steht die Idee bei den Sessions statt unter „Im Gespräch“.

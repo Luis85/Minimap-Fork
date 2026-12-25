@@ -103,6 +103,14 @@ export function createPullRequestGit(platform: Pick<HostPlatform, 'runGit'>, gh:
       const origin = await remote(run, env)
       return origin && gh.texts?.(origin.repository, files)
     },
+    async handOver(env, order) {
+      try {
+        const origin = await remote(run, env)
+        return origin && gh.handOver ? await gh.handOver(origin.repository, order) : { reason: 'github' }
+      } catch {
+        return { reason: 'uncertain' }
+      }
+    },
     run: (env, pr, action) => guard(() => write(env, pr, action))
   }
 }

@@ -4,14 +4,11 @@
  * reicht es ans Handy.
  */
 import * as v from 'valibot'
+import { handovers } from './pull-request-handover'
 import { prStages } from './pull-requests'
 import type { PullRequest } from './pull-requests'
 
 const count = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
-
-/** `queued`: Noch kein Rechner arbeitet daran. `question`: Der Autopilot braucht eine Antwort. */
-const handovers = ['queued', 'running', 'question'] as const
-type Handover = (typeof handovers)[number]
 
 /** Warum sich der Stand nicht mit GitHub abgleichen ließ. `limited`: Das Kontingent der Abfragen ist verbraucht. */
 export const syncProblems = ['offline', 'signed-out', 'limited', 'unsupported', 'unavailable'] as const
@@ -33,6 +30,8 @@ export const prGlance = v.object({
   progress: v.exactOptional(v.object({ built: count, total: count })),
   /** Wie weit der Autopilot mit ihm ist, wenn er ihm übergeben wurde. */
   handover: v.exactOptional(v.picklist(handovers)),
+  /** Er lässt sich dem Autopiloten übergeben (`mayHandOver`). */
+  ready: v.exactOptional(v.literal(true)),
   updatedAt: v.exactOptional(v.number())
 })
 export type PrGlance = v.InferOutput<typeof prGlance>
@@ -105,11 +104,3 @@ export const isMine = (pr: Ownable, login: string | null): boolean =>
 export const isInReview = (pr: Ownable): boolean =>
   pr.stage === 'in-review' || !!pr.github?.labels.includes('ready-for-feedback')
 export const isBlocked = (pr: Ownable): boolean => pr.blockers.length > 0 || !!pr.github?.labels.includes('blocked')
-
-/** Die Übergabe steht in den Labels, damit jeder Rechner sie auf GitHub liest (Entscheidung 1 in `idee-bis-pr.md`). */
-export function handoverOf({ github }: Pick<PullRequest, 'github'>): Handover | undefined {
-  const has = (label: string): boolean => !!github?.labels.includes(label)
-  if (has('autopilot:question')) return 'question'
-  if (has('autopilot:running')) return 'running'
-  return has('autopilot') ? 'queued' : undefined
-}

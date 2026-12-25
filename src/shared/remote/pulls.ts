@@ -3,6 +3,7 @@
  * Zeiten sind Dauern statt Zeitpunkte, denn die Uhr des Handys kann anders gehen.
  */
 import * as v from 'valibot'
+import { handoverRefusals } from '../pull-request-handover'
 import { prGlance, prView, syncProblems } from '../pull-request-view'
 
 const ago = v.optional(v.pipe(v.number(), v.minValue(0)))
@@ -52,6 +53,13 @@ export const remotePullSessions = v.object({
   startIn: v.optional(v.string())
 })
 export type RemotePullSessions = v.InferOutput<typeof remotePullSessions>
+
+/** Dem Autopiloten übergeben (`give`) oder zurücknehmen (remote-control/23). Doppelt schadet nicht. */
+export const remoteHandover = v.strictObject({ pull: v.pipe(v.string(), v.uuid()), give: v.boolean() })
+export type RemoteHandover = v.InferOutput<typeof remoteHandover>
+/** Ohne `reason` steht es auf GitHub. */
+export const remoteHanded = v.object({ reason: v.optional(v.picklist(handoverRefusals)) })
+export type RemoteHanded = v.InferOutput<typeof remoteHanded>
 
 /** Mit `reason` ließ sich der Pull Request gerade nicht lesen; seine Zeile aus der Liste gilt weiter. */
 export const remotePullAnswer = v.union([remotePullView, v.object({ reason: v.picklist(['busy', 'unavailable']) })])

@@ -6,13 +6,13 @@ import { cappedPatch } from '../../shared/git/diff-lines'
 import {
   isBlocked,
   isInReview,
-  handoverOf,
   type PrCheckState,
   type PrFileView,
   type PrGlance,
   type PrView,
   type PrViewProblem
 } from '../../shared/pull-request-view'
+import { handoverOf, mayHandOver } from '../../shared/pull-request-handover'
 import type { PrInspection, PrMessage, PrReason, PrResult, PullRequest } from '../../shared/pull-requests'
 import type { Ticket, WorkflowConfig } from '../../shared/workflow/model'
 import { columnOf, isReviewColumn } from '../../shared/workflow/board'
@@ -72,6 +72,7 @@ export function glanceOf(pr: PullRequest, tickets: readonly PrTicket[], config: 
     ...(ci && ci !== 'unknown' && { ci }),
     ...progressOf(tickets, config),
     ...(handover && { handover }),
+    ...(mayHandOver(pr, tickets.length) && { ready: true }),
     ...(updatedAt !== undefined && { updatedAt })
   }
 }

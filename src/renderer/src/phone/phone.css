@@ -234,6 +234,42 @@
   overflow-wrap: anywhere;
 }
 
+/* Eine Zeile über dem Eingabefeld: wo etwas steht und der nächste Schritt. */
+.remote .bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 8px 16px;
+  color: var(--muted);
+  font-size: var(--text-m);
+  background: var(--sidebar);
+  border-top: 1px solid var(--line);
+}
+
+.remote .bar > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.remote .bar > .button {
+  flex: none;
+}
+
+.remote .bar .problem {
+  color: var(--amber);
+  font-weight: 600;
+}
+
+.remote .bar > .problem {
+  flex: 1 1 100%;
+}
+
 /* Zwei gleich breite Wege nebeneinander. */
 .remote .dock.choice > .button {
   flex: 1;

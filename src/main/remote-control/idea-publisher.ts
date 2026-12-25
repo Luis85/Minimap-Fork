@@ -7,6 +7,7 @@ import { processLanguage } from '../../shared/i18n/current'
 import { remoteText } from '../../shared/i18n/remote'
 import type { IdeaPlace, PublishReason, RemotePublication } from '../../shared/remote/publish'
 import { draftSection } from '../../shared/remote/pull-body'
+import { nativeStatus } from '../../shared/sessions/native-session'
 import { nativeName } from '../../shared/sessions/native-name'
 import { startOf } from '../../shared/util/cut-text'
 import type { PublishReply } from '../ports/idea-publish'
@@ -117,6 +118,11 @@ export function ideaPublisher(
       const problem = problems.get(sessionId)
       if (running.has(sessionId)) return { ...(number && { number }), running: true }
       return { ...(number && { number }), ...(problem && { problem }) }
+    },
+    /** Der Agent arbeitet, fragt gerade, oder der Pull Request hat noch nicht den letzten Stand. */
+    isPreparing({ snapshot }: NativeItem): boolean {
+      const status = nativeStatus(snapshot)
+      return status === 'running' || status === 'needs-you' || running.has(snapshot.sessionId)
     },
     onChanged(listener: () => void) {
       listeners.add(listener)

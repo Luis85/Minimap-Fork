@@ -219,6 +219,7 @@ watch(paired, (now) => {
           @open="go({ tab: 'pulls', pull, session: $event })"
           @start="go({ tab: 'pulls', pull, form: true, into: $event })"
           @ci="pulls.noteCi(pull.id, $event)"
+          @handed="wide && pulls.refresh()"
           @back="go({ tab: 'pulls' }, pull.id)"
           @gone="leavePull"
         />

@@ -25,7 +25,7 @@ const shown = computed(() => props.running || !!props.problem || !props.exists)
 </script>
 
 <template>
-  <div v-if="shown" class="publish">
+  <div v-if="shown" class="bar publish">
     <template v-if="!allowed">
       <span>{{ t.noRight }}</span>
       <button type="button" class="button" @click="$emit('device')">{{ t.toDevice }}</button>
@@ -52,32 +52,7 @@ const shown = computed(() => props.running || !!props.problem || !props.exists)
 </template>
 
 <style scoped>
-.publish {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 44px;
-  padding: 8px 16px;
-  color: var(--muted);
-  font-size: var(--text-m);
-  background: var(--sidebar);
-  border-top: 1px solid var(--line);
-}
-
-.publish span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
 .problem {
   display: block;
-  color: var(--amber);
-  font-weight: 600;
-}
-
-.button {
-  flex: none;
 }
 </style>

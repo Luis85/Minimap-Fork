@@ -22,9 +22,10 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Git } from '../ports/git'
 import type { CheckoutLease } from '../ports/native-folders'
 import type { PersonalGit } from '../ports/personal-git'
-import type { PullRequestGit, PrWrite } from '../ports/pull-request-git'
+import type { HandoverOrder, PullRequestGit, PrWrite } from '../ports/pull-request-git'
 import type { WorkContexts } from '../work-contexts'
 import { checkouts, persist, scan, type Catalog } from './files'
+import { handOver } from './hand-over'
 import { createLive } from './live'
 import { placeOf } from './place'
 import { editable, hasBlockers, open, reviewed, setSelection } from './rules'
@@ -387,6 +388,9 @@ export function createPullRequests(parts: PrParts) {
       await live.refresh(root, now.value.project, now.value.known)
       return { value: {} }
     },
+    /** Übergibt ihn dem Autopiloten oder nimmt das zurück; die nächste Liste zeigt es sofort. `may`: gegen den frischen Stand. */
+    handOver: (root: AbsolutePath, project: string, pr: PullRequest, order: Omit<HandoverOrder, 'number'>) =>
+      handOver({ remote, live }, root, project, pr, order),
     /** Warum der jüngste Abgleich im Hintergrund scheiterte. */
     syncProblem: live.problem,
     /** Seine Tickets am Commit auf GitHub, sobald sie gelesen sind. */

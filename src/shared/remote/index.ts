@@ -20,7 +20,8 @@ export const remotePaths = {
   prompt: '/prompt',
   action: '/action',
   start: '/start',
-  publish: '/publish'
+  publish: '/publish',
+  handover: '/handover'
 } as const
 
 /** Adressen, denen eine Kennung folgt; `events` ohne Kennung meldet Änderungen der Liste. */
@@ -147,7 +148,14 @@ export const remoteRow = v.object({
   kind: v.picklist(['native', 'terminal']),
   ...sessionState,
   /** Aus ihr entsteht ein Draft-PR (remote-control/20); `question`: was als Nächstes zu klären ist, `complete`: nichts mehr. */
-  idea: v.optional(v.object({ question: v.optional(v.string()), complete: v.optional(v.literal(true)) })),
+  idea: v.optional(
+    v.object({
+      question: v.optional(v.string()),
+      complete: v.optional(v.literal(true)),
+      /** Ihr Draft-PR ist dem Autopiloten übergeben. */
+      handed: v.optional(v.literal(true))
+    })
+  ),
   /** So lange liegt ihre letzte Aktivität zurück, in Millisekunden. */
   quietMs: v.optional(v.pipe(v.number(), v.minValue(0)))
 })

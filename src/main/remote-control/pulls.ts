@@ -5,10 +5,10 @@
  */
 import type { AbsolutePath } from '../../shared/brands'
 import { pullDetails, pullRow } from '../../shared/remote/pull-rows'
-import type { RemotePull } from '../../shared/remote/pulls'
+import type { RemoteHanded, RemotePull } from '../../shared/remote/pulls'
 import { shortMemory } from '../../shared/util/short-memory'
 import type { RemotePulls } from '../ports/remote-control'
-import type { PullViews } from './sources'
+import type { PullHandover, PullViews } from './sources'
 import type { remoteSessions } from './visible-sessions'
 
 type Listed = Awaited<ReturnType<PullViews['list']>>
@@ -16,6 +16,9 @@ type Read = Awaited<ReturnType<PullViews['read']>>
 
 interface PullsParts {
   source: () => PullViews | undefined
+  handover: () => PullHandover | undefined
+  /** Ob der Agent, der ihn vorbereitet, gerade noch daran arbeitet. */
+  preparing: (target: PullTarget) => boolean
   remote: Pick<ReturnType<typeof remoteSessions>, 'openProjects' | 'isOpen'>
   /** Ob die Freigabe noch läuft. */
   current: () => boolean
@@ -27,6 +30,7 @@ export interface PullTarget {
   project: string
   /** Die Kennung des Pull Requests auf dem Rechner. */
   pull: string
+  number?: number | undefined
 }
 
 const unavailable = { reason: 'unavailable' } as const
@@ -37,14 +41,19 @@ const VIEW_FRESH_MS = 30_000
 /** Kurz, damit ein neuer Versuch wirklich neu fragt, und lang genug, dass ein wartendes Handy die Antwort noch abholt. */
 const PROBLEM_FRESH_MS = 3_000
 
-export function remotePulls({ source, remote, current, now }: PullsParts) {
+export function remotePulls({ source, handover, preparing, remote, current, now }: PullsParts) {
   const ids = new Map<string, string>()
   const targets = new Map<string, PullTarget>()
-  const lists = shortMemory<Listed>(() => LIST_FRESH_MS, now)
-  const views = shortMemory<Read>((read) => {
-    const problem = 'value' in read ? read.value.view.problem : read.reason
-    return !problem || problem === 'differs' ? VIEW_FRESH_MS : PROBLEM_FRESH_MS
-  }, now)
+  const readAfresh = () => ({
+    lists: shortMemory<Listed>(() => LIST_FRESH_MS, now),
+    views: shortMemory<Read>((read) => {
+      const problem = 'value' in read ? read.value.view.problem : read.reason
+      return !problem || problem === 'differs' ? VIEW_FRESH_MS : PROBLEM_FRESH_MS
+    }, now)
+  })
+  let memory = readAfresh()
+  /** Übergaben, die gerade laufen: Wer erneut fragt, wartet auf dieselbe. */
+  const handing = new Map<string, Promise<RemoteHanded>>()
 
   function idOf(identity: string, target: PullTarget): string {
     const id = ids.get(identity) ?? crypto.randomUUID()
@@ -68,12 +77,22 @@ export function remotePulls({ source, remote, current, now }: PullsParts) {
         .catch(() => unavailable)
   }
 
+  const listAt = (offer: PullViews, root: AbsolutePath): Promise<Listed> =>
+    memory.lists(root, () => offer.list({ root }).catch(() => unavailable))
+
+  /** Ob der Pull Request `number` im offenen Projekt `root` übergeben ist, nach dem Stand auf dem Rechner. */
+  async function isHanded(root: AbsolutePath, number: number): Promise<boolean> {
+    const offer = source()
+    const listed = offer && (await listAt(offer, root))
+    return !!listed && 'value' in listed && listed.value.items.some((pr) => pr.number === number && !!pr.handover)
+  }
+
   async function list(): ReturnType<RemotePulls['list']> {
     const offer = source()
     if (!offer || !current()) return { rows: [], projects: [] }
     const read = await Promise.all(
       remote.openProjects().map(async ({ path, name }) => {
-        const listed = await lists(path, () => offer.list({ root: path }).catch(() => unavailable))
+        const listed = await listAt(offer, path)
         return { path, name, listed }
       })
     )
@@ -93,7 +112,12 @@ export function remotePulls({ source, remote, current, now }: PullsParts) {
         ...(problem && { problem })
       })
       for (const glance of items) {
-        const id = idOf(JSON.stringify([project, glance.id]), { root: path, project: name, pull: glance.id })
+        const id = idOf(JSON.stringify([project, glance.id]), {
+          root: path,
+          project: name,
+          pull: glance.id,
+          number: glance.number
+        })
         rows.set(id, pullRow(id, name, glance, now()))
       }
     }
@@ -117,7 +141,7 @@ export function remotePulls({ source, remote, current, now }: PullsParts) {
     const offer = source()
     if (!offer) return
     const { root, pull } = target
-    const answer = await views(JSON.stringify([root, pull]), () =>
+    const answer = await memory.views(JSON.stringify([root, pull]), () =>
       offer.read({ root, id: pull }).catch(() => unavailable)
     )
     if (!targetOf(id)) return
@@ -129,7 +153,29 @@ export function remotePulls({ source, remote, current, now }: PullsParts) {
     return reason === 'missing' ? undefined : { reason }
   }
 
+  async function handAt(id: string, give: boolean, authorized: () => boolean): Promise<RemoteHanded> {
+    const target = targetOf(id)
+    if (!target || !authorized()) return { reason: 'missing' }
+    if (preparing(target)) return { reason: 'busy' }
+    const { root, pull } = target
+    const done = await handover()
+      ?.hand({ root, id: pull, give })
+      .catch(() => ({ reason: 'uncertain' }) as const)
+    memory = readAfresh()
+    if (done && 'value' in done) return {}
+    return { reason: !done || done.reason === 'unavailable' ? 'github' : done.reason }
+  }
+
   return {
+    isHanded,
+    hand({ pull, give }: Parameters<RemotePulls['hand']>[0], authorized: () => boolean): Promise<RemoteHanded> {
+      const key = pull + give
+      const running = handing.get(key)
+      if (running) return running
+      const work = handAt(pull, give, authorized).finally(() => handing.delete(key))
+      handing.set(key, work)
+      return work
+    },
     targetOf,
     at,
     available: () => current() && !!source(),
