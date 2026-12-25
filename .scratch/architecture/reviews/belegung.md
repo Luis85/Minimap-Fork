@@ -42,10 +42,12 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | REL-27 bis REL-33 | `RemoteControl.vue`, `RemoteDevices.vue`, `NativePopover.vue`, `McpEndpoint.vue`, `src/main/adapters/remote-control/identity.ts` | Rahmen | `pr-369/paket-rel-tueren` | in Arbeit |
 | REL-36, 39 bis 43 | `src/main/app/workflow-session-delivery.ts`, `src/main/workflows/interactive/index.ts`, `WorkflowSession.vue`, `StudioHandoffStrip.vue`, `StudioHandoffPreview.vue`, `StudioAssignDialog.vue`, `src/main/remote-control/terminal.ts`, `scripts/fixtures/record-prompt-screen.mjs` | Rahmen | `pr-369/paket-rel-terminal` | in Arbeit |
 | REL-13, 15, 25, 34, 35, 37, 47 | `docs/architecture.md`, `docs/howto/`, ADR 0054, `specs/baubericht.md`, Ticket sessions/94 | Umbau | nach dem Abgleich mit `main` | offen |
-| REL-1, 6, 17, 38 | warten auf eine Entscheidung des Nutzers | noch niemand | | offen |
+| REL-1 (E252), REL-6 (E253), REL-17 (E254) | `src/main/agents/journal.ts`, `src/shared/i18n/*/page-context.ts`, `src/shared/i18n/*/agent-messages.ts`, `scripts/project-kit/run.ts` | Improvement | nicht gemeldet | offen; vom Nutzer entschieden |
 | NACHARBEIT-N1, NACHARBEIT-N2 | `src/renderer/src/terminal/terminal-focus.ts` und Tests | Rahmen | Vorhaben #357 | gemergt `6edd5ed01`, in Nachprüfung |
 
-**Befunde REL-1 bis REL-54** stammen von der Release-Sitzung (`release-*.md` auf `pr-369/release`), Beleg und Vorschlag stehen dort. REL-3 und REL-4 habe ich selbst bestätigt, die übrigen nicht gegengeprüft. REL-44 ist Teil von STATIK-1.
+**Befunde REL-1 bis REL-54** stammen von der Release-Sitzung (`release-*.md` auf `pr-369/release`), Beleg und Vorschlag stehen dort. REL-3 und REL-4 habe ich selbst bestätigt, die übrigen nicht gegengeprüft. REL-44 ist Teil von STATIK-1. REL-38 ist mit E255 entschieden.
+
+**Frühe Läufe auf dem Prüfstand** hat der Nutzer am 25. Dezember 2026 erlaubt, wo sie nötig sind. Ein solcher Lauf ist kein Urteil „frei“; Haken und Übertrag warten weiter auf null offene P0 und P1.
 
 **Vorsicht bei `src/main/agents/thought.ts`:** Dort bauen Umbau (REL-3) und Improvement (REL-11). REL-3 geht vor.
 
