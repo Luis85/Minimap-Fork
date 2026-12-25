@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** 127, 131, design-studio/39, design-studio/40, erweiterungen/55, mcp-server/17, systemmonitor/14, app-whiteboards/09, workflow-board/68, workflow-board/87, workflow-board/91, git/21, dateien/94, agent-inbox/65, kosten/25, always-on-agents/34, sessions/91, native-agent-sessions/112
+**Blocked by:** 127, 131, design-studio/39, design-studio/40, erweiterungen/55, mcp-server/17, systemmonitor/14, app-whiteboards/09, whiteboards/13, workflow-board/68, workflow-board/87, workflow-board/91, git/21, dateien/94, agent-inbox/65, kosten/25, always-on-agents/34, sessions/91, native-agent-sessions/112
 
 **Status:** ready-for-agent
 
@@ -32,3 +32,4 @@ Das Kriterium stand im ersten Schnitt am Ticket „App, Fenster, Layout und Brow
 ## Comments
 
 - 2026-12-25 (Abgleich mit `main`, #79, ABGLEICH79-2): 21 neue aufrufbare Einträge im Fenstervertrag haben noch keine Einordnung und kein Ticket: aus `src/shared/contract/whiteboard-library.ts` die Anfragen `library`, `read`, `save`, `create`, `preview-from-template`, `create-from-template`, `create-group`, `update-group`, `dissolve-group`, `set-board-group`, `set-view`, `set-archived`, `transfer-preview`, `transfer`, `preview-template`, `save-template`, `rename-template` und `remove-template` und die Nachrichten `show` und `watch-files`, dazu `whiteboards.list-project`. Vor dem Bau dieses Tickets braucht jeder eine Einordnung (Art-Director).
+- 2026-12-25 (Art-Director, zu ABGLEICH79-2): Die Einordnung der Whiteboard-Bibliothek steht ([c-whiteboards.md](../../architecture/research/einordnung/c-whiteboards.md)); die Einträge bauen [whiteboards/12](../../whiteboards/issues/12-bibliothek-lesen-und-beobachten.md) und [whiteboards/13](../../whiteboards/issues/13-bibliothek-schreiben.md).
