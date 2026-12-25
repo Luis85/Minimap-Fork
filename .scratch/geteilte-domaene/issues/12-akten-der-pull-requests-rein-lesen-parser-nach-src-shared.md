@@ -22,3 +22,14 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
   - Prüfung: review · Test; Abweichungen als Kommentar im Ticket · manual
 
 ## Comments
+
+- Ort: Schema und Parser in `src/shared/pull-request-record.ts`; `newRecord` und `writeRecord` bleiben in `src/main/pull-requests/records.ts`. Das Leseergebnis trägt zusätzlich `blockers` (Art, Grund, Datum) und `claim`, für Ticket 17. Die App nutzt beides noch nicht.
+- Abweichungen zwischen dem Parser der App und `scripts/lib/pr-record.mjs`, festgehalten in `tests/unit/scripts/pr-record-app.test.ts` mit den Akten aus `fixtures/pull-requests/`:
+  - Fassung 1: Das Skript hebt sie auf 3, die App lehnt sie ab.
+  - Fassung 2: Das Skript hebt sie auf 3 und führt einen auf GitHub nicht zugewiesenen `owner` als ausstehende Übernahme (`pending_assignees`); die App liest sie als 2 und lässt ihn weg.
+  - Unbekannte Fassung, unbekannte Stufe, YAML mit Verweisen (`&`, `*`): Das Skript liest sie, die App lehnt ab.
+  - Fehler im YAML: Das Skript wirft, die App nimmt, was sich lesen ließ.
+  - Spiegel `## Kommentare auf GitHub`: Das Skript lässt ihn weg, die App behält ihn in den Abschnitten.
+  - Eigene Überschrift wie `## Kommentare der Leser`: Für die App beginnen damit die Abschnitte, für das Skript gehört sie zur Beschreibung.
+  - Zeile mit der Kennung unter dem Titel: Das Skript erkennt sie nur mit `pr-` am Anfang, die App mit jeder Kennung.
+- Offen: ob das Skript auf den Parser der App umzieht (Erhebung, F1). Der Plan entscheidet es nicht; beide Parser verhalten sich hier wie vorher.
