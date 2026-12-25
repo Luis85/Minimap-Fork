@@ -10,8 +10,13 @@ epic: "cross-cutting-concerns"
 
 ## Die Idee im Wortlaut
 
-> „Page Widgets“. Jede Ansicht soll links, rechts, unterhalb und überhalb des Main Contents einen Widget Bereich haben in dem der User Widgets in einem Grid ablegen kann und sich so seine Ansichten weiter personalisieren kann. Das Feature bleibt in Ideation und würde erst nach dem Gesamt Umbau kommen.
+> „Page Widgets“. Jede Ansicht soll links, rechts, unterhalb und überhalb des Main Contents einen Widget Bereich haben in dem der User Widgets in einem Grid ablegen kann und sich so seine Ansichten weiter personalisieren kann. Das Feature bleibt in Ideation und würde erst nach dem Gesamt Umbau kommen. Kann aber schon etwas besser ausspezifiziert werden.
 
 ## Pläne
 
-- [Page Widgets](specs/page-widgets.md): was die Idee umfasst, wie sie zum App-Rahmen steht, was offen ist.
+- [Page Widgets](specs/page-widgets.md): Modell, Ablauf, Platz, erste Widgets, kleinster Umfang und offene Fragen. Außer dem Wunsch selbst ist darin alles Vorschlag.
+
+## Recherche
+
+- [Bestand](research/page-widgets/bestand.md): Maße, Speicher, Vertrag des App-Rahmens und verwandte Vorhaben, mit Fundstellen.
+- [Vergleich](research/page-widgets/vergleich.md): wie andere Werkzeuge es lösen, mit Quellen.
