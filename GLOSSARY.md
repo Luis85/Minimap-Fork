@@ -508,7 +508,7 @@ Die öffentliche, versionierte Schnittstelle, über die Agenten mit Minimap arbe
 _English_: agent API
 
 **Aufrufer** (Agenten-API):
-Wer eine Operation der **Agenten-API** ruft, so wie Minimap ihn erkennt: ein **Minimap-Agent** (mit oder ohne Session) oder ein fremder Client mit benanntem Client-Token. Der Token des Rechners öffnet nur die Tür.
+Wer eine Operation der **Agenten-API** ruft, so wie Minimap ihn erkennt: ein **Minimap-Agent** (mit oder ohne Session) oder ein fremder Client mit benanntem Client-Token. Der Token des Rechners öffnet nur den **MCP-Endpunkt**; wer ruft, sagt er nicht.
 _English_: caller
 
 **Ansicht** (Agenten-API):
@@ -520,11 +520,11 @@ Ein Bild des Fensters, so wie der Nutzer es sieht (`view.capture`). Minimap spei
 _English_: glance
 
 **Steuern** (Agenten-API):
-Einem Nutzer etwas zeigen, mit der gleichnamigen Stufe des **Zugriffs**: eine Ansicht, Datei, Session oder ein Ticket öffnen, zurückgehen, eine Stelle markieren. Nie tippen, senden, anhängen, fortsetzen oder freigeben.
+Dem Nutzer etwas zeigen oder in seiner Umgebung etwas ändern, mit der gleichnamigen, höchsten Stufe des **Zugriffs**. Zeigen: eine Ansicht, Datei, Session oder ein Ticket öffnen, zurückgehen, eine Stelle markieren. Ändern: einen Autopiloten vorschlagen (`autopilots.propose`) oder das Produktmodell des Studios speichern (`ecs.edit`). Keine Operation tippt, sendet, hängt an, setzt fort oder gibt frei. Die Interaktionsseiten brauchen die Stufe nicht, sie sind je Ordner eingeschaltet (ADR 0047).
 _English_: control
 
 **Vorschlag** (Agenten-API):
-Was statt eines Wechsels der Ansicht erscheint, wenn ein **Aufrufer** steuert, während der Nutzer arbeitet: eine leise Zeile mit „Öffnen“, höchstens eine je Fenster.
+Was ein **Aufrufer** möchte und erst mit einem Klick des Nutzers geschieht. Beim Zeigen, während der Nutzer arbeitet: statt eines Wechsels der Ansicht eine leise Zeile mit „Öffnen“, höchstens eine je Fenster. Beim *Autopiloten*: ein Eintrag „Vorschlag von …“ oben in der Liste, der erst mit „Einschalten“ wirkt (`autopilots.propose`).
 _English_: suggestion
 
 **Zugriff** (Agenten-API):
