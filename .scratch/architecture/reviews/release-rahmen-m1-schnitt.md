@@ -10,7 +10,7 @@
 | UX | **frei** | am Diff: Oberfläche unverändert. Der Rahmen-Teil ändert keine Farben oder Stile, hell und dunkel bleiben gleich; darin nicht eigens gestartet |
 | Architektur | **frei** | Merge ohne Verlust (alle sieben Regeltests beider Seiten), Ausnahmelisten unverändert, 169 Tests grün |
 
-**Technische Prüfung:** frischer Klon, `npm ci`; `check:push -- --voll` grün bis auf `oxlint` (Speicher), allein grün. `check:fast -- 4881e884f` fuhr fast die ganze Suite, weil #381 `package.json` ändert: 57 von 39.587 rot; ohne Git-Variablen und einzeln bleiben 50 in 14 Dateien. Sie hängen an dieser Maschine; nachgewiesen sind Git 2.43, Root-Konto und fehlendes `ssh-keygen`, nicht jeder Fall wurde einzeln verfolgt. Die CI fuhr auf demselben Commit dieselben 39.587 Fälle: keiner rot. `kit:build` ohne Änderung, `wertstrom:spur` Exit 0, keine Laufdateien, Push vorwärts `da8824a49..bee4e796d`.
+**Technische Prüfung:** frischer Klon, `npm ci`; `check:push -- --voll` grün bis auf `oxlint` (Speicher), allein grün. `check:fast -- 4881e884f` fuhr fast die ganze Suite, weil #381 `package.json` ändert: 57 von 39.587 rot; ohne Git-Variablen und einzeln bleiben 50 in 14 Dateien. Sie hängen an dieser Maschine; nachgewiesen sind Git 2.43, Root-Konto und fehlendes `ssh-keygen`, nicht jeder Fall wurde einzeln verfolgt. Die CI fuhr auf demselben Commit dieselben 39.587 Fälle: keiner rot. Alle 17 lokal roten Dateien stehen im Protokoll dieses Laufs und sind dort grün, einzeln abgeglichen: eine Grenze der Prüfmaschine. `kit:build` ohne Änderung, `wertstrom:spur` Exit 0, keine Laufdateien, Push vorwärts `da8824a49..bee4e796d`.
 
 **Neue Befunde, alle P2:**
 
