@@ -1,0 +1,58 @@
+<script setup lang="ts">
+/**
+ * Das Eingabefeld unter der Liste der Sessions (remote-control/49): Die erste Nachricht beginnt eine neue. Ort, Rechte
+ * und Modell stehen erst da, wenn man schreibt. Ohne das Recht zu starten fehlt es.
+ */
+import type { RemoteStart } from '../../../../shared/remote'
+import type { StartProblem } from '../api/starts'
+import { useRemoteText } from '../composables/use-remote-text'
+import { useStartForm } from '../composables/use-start-form'
+import { startProblemText } from '../start-choice'
+import OfferState from '../views/OfferState.vue'
+import StartOptions from '../views/StartOptions.vue'
+import StartPlace from '../views/StartPlace.vue'
+import StartDock from './StartDock.vue'
+
+const props = defineProps<{
+  starting: boolean
+  problem: StartProblem | undefined
+  /** Der Name des Projekts, das anfangs dasteht. */
+  named: string | undefined
+}>()
+const emit = defineEmits<{ start: [order: Omit<RemoteStart, 'request'>] }>()
+const prompt = defineModel<string>({ required: true })
+const t = useRemoteText()
+const { allowed, offer, failed, hint, load, choose, choice, pick, shown, place, ready, order } = useStartForm({
+  named: props.named,
+  starting: () => props.starting,
+  prompt
+})
+function submit(): void {
+  const wanted = order()
+  if (wanted) emit('start', wanted)
+}
+</script>
+
+<template>
+  <template v-if="allowed">
+    <div v-if="prompt || failed || (offer && !choice)" class="stand">
+      <OfferState :hint="hint" :offer="offer" :chosen="!!choice" :failed="failed" @retry="load" />
+    </div>
+    <p v-if="problem" class="notice" role="alert">{{ startProblemText(problem, t) }}</p>
+    <p v-if="starting" class="stand" role="status">{{ t.starting }}</p>
+    <StartDock v-model="prompt" allowed rests :ready="ready" :starting="starting" :hint="t.newSession" @send="submit">
+      <template #place><StartPlace v-bind="place" @choose="choose" @pick="pick" /></template>
+      <template v-if="shown" #options><StartOptions :offer="shown" :choice="choice" @pick="pick" /></template>
+    </StartDock>
+  </template>
+</template>
+
+<style scoped>
+.stand {
+  flex: none;
+  margin: 0;
+  padding: 0 16px 4px;
+  color: var(--muted);
+  font-size: var(--text-m);
+}
+</style>

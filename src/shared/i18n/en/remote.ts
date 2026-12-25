@@ -122,6 +122,7 @@ export const remote = {
     desktop: 'In the Claude desktop app'
   },
   project: 'Project',
+  all: 'All',
   allProjects: 'All projects',
   asks: (kind: string, subject: string): string => `${kind}: ${subject}`,
   toRequest: 'View request',
@@ -153,6 +154,7 @@ export const remote = {
   /** Aus einer Idee wird ein Draft-PR (remote-control/20). */
   idea: {
     one: 'Idea',
+    welcome: 'What should we build?',
     noWriting: 'No provider may write here',
     /** Gespräch und Entwurf (remote-control/21). */
     view: 'View',
@@ -194,6 +196,7 @@ export const remote = {
     }
   },
   newSession: 'New session',
+  newIdea: 'New idea',
   /** Überschrift über den Vorgaben dieses Geräts. */
   newChats: 'New chats',
   prompt: sessionStart.prompt,
@@ -268,6 +271,9 @@ export const remote = {
       review: 'For review',
       open: 'Open'
     },
+    /** Über dem Backlog (`PullFilters.vue`). */
+    filter: { name: 'Filter and sort', lane: 'Status', stage: 'Stage', ci: 'CI', sort: 'Sort', clear: 'Clear filters' },
+    sorts: { status: 'By status', newest: 'Recently updated', oldest: 'Least recently updated' },
     built: ({ built, total }: { built: number; total: number }): string => `${built} of ${total} tickets built`,
     one: 'Pull request',
     sessions: 'Sessions',

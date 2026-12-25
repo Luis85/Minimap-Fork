@@ -7,15 +7,14 @@ import { computed, ref } from 'vue'
 import type { RemoteProject, RemoteRow, RemoteStart } from '../../../../shared/remote'
 import type { RemotePull } from '../../../../shared/remote/pulls'
 import type { HandoverParts } from '../../../../shared/sessions/session-handover'
+import AppIcon from '../../components/ui/AppIcon.vue'
 import { useMessages } from '../../composables/use-i18n'
 import type { StartProblem } from '../api/starts'
-import { useConnection } from '../composables/use-connection'
-import { useOffer } from '../composables/use-offer'
 import { useRemoteText } from '../composables/use-remote-text'
-import { useStartChoice } from '../composables/use-start-choice'
+import { useStartForm } from '../composables/use-start-form'
 import StartDock from '../docks/StartDock.vue'
 import type { Continuation } from '../route'
-import { draftingWith, startingWith, startProblemText } from '../start-choice'
+import { startProblemText } from '../start-choice'
 import ChatMessage from './ChatMessage.vue'
 import HandoverFields from './HandoverFields.vue'
 import OfferState from './OfferState.vue'
@@ -32,6 +31,8 @@ const props = defineProps<{
   pull?: (RemotePull & Continuation) | undefined
   /** Der Name des Projekts, das die Liste gerade zeigt; leer: alle. */
   named?: string | undefined
+  /** Er beginnt als Idee, wo eine entstehen kann. */
+  idea?: boolean | undefined
   /** Der Hauptchat: sein Projekt und die zur Wahl. */
   home?: { project: string; projects: RemoteProject[] } | undefined
 }>()
@@ -40,48 +41,63 @@ const emit = defineEmits<{
   back: []
   device: []
   project: [id: string]
+  idea: []
 }>()
 const prompt = defineModel<string>({ required: true })
 const t = useRemoteText()
 const messages = useMessages()
-const { online } = useConnection()
-const { allowed, projects, project, closed, offer, failed, hint, load, choose } = useOffer({
+const { online, allowed, offer, failed, hint, load, choose, choice, pick, shown, place, ready, order } = useStartForm({
   fixed: props.source?.projectId ?? props.pull?.projectId ?? props.home?.project,
-  named: props.named
+  named: props.named,
+  source: props.source,
+  idea: props.idea,
+  starting: () => props.starting,
+  prompt
 })
-
-const { choice, pick } = useStartChoice(offer, startingWith(props.source), !!props.source)
 const parts = ref<HandoverParts>({ ask: true, latest: true, files: false })
+const ideal = computed(() => !props.home && !props.pull && !props.source && choice.value?.folder === 'idea')
+/** Der Name des Projekts, dessen Hauptchat hier beginnt. */
+const chatOf = computed(
+  () => props.home && (props.home.projects.find(({ id }) => id === props.home?.project)?.name ?? t.value.tabs.chat)
+)
+const greeting = computed(() => {
+  if (props.starting) return undefined
+  return props.home ? t.value.welcome : ideal.value ? t.value.idea.welcome : undefined
+})
 const title = computed(() => {
   if (props.pull) return props.pull.title
-  if (!props.source) return t.value.newSession
+  if (chatOf.value) return chatOf.value
+  if (!props.source) return ideal.value ? t.value.newIdea : t.value.newSession
   // Aus dem Hauptchat zweigt etwas Neues ab; er selbst geht weiter.
   return props.source.main === undefined ? messages.value.nativeContinuation.title : t.value.branchOff
 })
-const drafting = computed(() => offer.value && draftingWith(offer.value, props.source?.provider))
-const shown = computed(() => (choice.value?.folder === 'idea' ? drafting.value : offer.value))
-/** Die Projekte zur Wahl; ist das der fortgesetzten Session geschlossen, keines. */
-const choices = computed(() => {
-  if (closed.value) return []
-  return props.home?.projects ?? projects.value ?? []
-})
-/** Der Ordner steht beim Hauptchat und in einem Pull Request fest. */
-const folder = computed(() => (props.home || props.pull ? undefined : choice.value?.folder))
-const ready = computed(() => online.value && !props.starting && !!choice.value && !!prompt.value.trim())
+/** Beim Hauptchat stehen seine Projekte zur Wahl; der Ordner steht dort und in einem Pull Request fest. */
+const where = computed(() => ({
+  ...place.value,
+  ...(props.home && { projects: props.home.projects }),
+  ...((props.home || props.pull) && { folder: undefined })
+}))
 
 function submit(): void {
-  if (!ready.value || !choice.value) return
+  const wanted = order()
+  if (!wanted) return
   const source = props.source && { source: { session: props.source.id, parts: parts.value } }
-  const place = props.pull ? { pull: props.pull.id } : props.home ? ('chat' as const) : choice.value.folder
-  emit('start', { ...choice.value, folder: place, project: project.value, prompt: prompt.value.trim(), ...source })
+  const folder = props.pull ? { pull: props.pull.id } : props.home ? ('chat' as const) : wanted.folder
+  emit('start', { ...wanted, folder, ...source })
 }
 </script>
 
 <template>
   <article>
-    <ViewHeader v-if="!home" :title="title" @back="$emit('back')" />
-    <div class="scroll" :class="{ chat: home }">
-      <h1 v-if="home && !starting" class="welcome" tabindex="-1">{{ t.welcome }}</h1>
+    <ViewHeader :title="title" :root="!!home" @back="$emit('back')">
+      <template v-if="home" #end>
+        <button type="button" class="icon-button" :aria-label="t.newIdea" :disabled="!online" @click="$emit('idea')">
+          <AppIcon name="plus" />
+        </button>
+      </template>
+    </ViewHeader>
+    <div class="scroll" :class="{ chat: greeting }">
+      <p v-if="greeting" class="welcome">{{ greeting }}</p>
       <template v-if="allowed">
         <HandoverFields
           v-if="source"
@@ -109,14 +125,9 @@ function submit(): void {
     >
       <template #place>
         <StartPlace
-          :projects="choices"
-          :project="project"
+          v-bind="where"
           :fixed="!!source || !!pull"
           :in-pull="!!pull"
-          :worktree="!!offer?.worktree"
-          :drafts="!!drafting"
-          :shared="!!offer?.shared"
-          :folder="folder"
           @choose="home ? $emit('project', $event) : choose($event)"
           @pick="pick"
         />
@@ -135,6 +146,7 @@ function submit(): void {
 .welcome {
   margin: auto 0;
   font-size: var(--text-page);
+  font-weight: 650;
   text-align: center;
 }
 

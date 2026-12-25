@@ -14,6 +14,7 @@ const place = v.object({
       tab: v.picklist(tabs),
       session: v.exactOptional(remoteRow),
       form: v.exactOptional(v.literal(true)),
+      idea: v.exactOptional(v.literal(true)),
       from: v.exactOptional(v.object({ projectId: v.string() })),
       draft: v.exactOptional(v.literal(true)),
       pull: v.exactOptional(remotePull),

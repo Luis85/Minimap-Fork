@@ -43,10 +43,6 @@ function pickWider(event: Event): void {
   flex: 1;
 }
 
-.main:last-child {
-  border-radius: var(--radius-m);
-}
-
 .split-button > .split-arrow {
   position: relative;
   flex: none;

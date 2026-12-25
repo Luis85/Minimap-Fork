@@ -1,12 +1,15 @@
 <script setup lang="ts">
-/** Der Kopf einer geöffneten Ansicht: zurück, ihr Name, darunter ihr Stand und rechts, was dazugehört. Beim Öffnen geht der Fokus auf den Namen. */
+/**
+ * Die Titelleiste jeder Ansicht: links zurück, daneben der Name mit seinem Stand, rechts die Aktionen in einer Kapsel.
+ * Beim Öffnen geht der Fokus auf den Namen.
+ */
 import { onMounted, useTemplateRef } from 'vue'
 import AppIcon from '../../components/ui/AppIcon.vue'
 import { useRemoteText } from '../composables/use-remote-text'
 
 const props = defineProps<{
   title: string
-  /** Der Reiter selbst: nichts, wohin es zurückginge, und alles in einer Zeile. Mit `pick` wechselt der Name auf Tippen. */
+  /** Der Reiter selbst: nichts, wohin es zurückginge. Mit `pick` wechselt der Name auf Tippen. */
   root?: boolean
 }>()
 defineEmits<{ back: [] }>()
@@ -18,51 +21,101 @@ onMounted(() => props.root || heading.value?.focus())
 </script>
 
 <template>
-  <header class="top sub" :class="{ root }">
-    <button v-if="!root" type="button" class="icon-button back" :aria-label="t.back" @click="$emit('back')">
-      <AppIcon name="back" />
-    </button>
+  <header class="top" :class="{ root }">
+    <div v-if="!root" class="capsule">
+      <button type="button" class="icon-button back" :aria-label="t.back" @click="$emit('back')">
+        <AppIcon name="left" />
+      </button>
+    </div>
     <div class="name">
-      <h1 ref="heading" tabindex="-1">{{ title }}</h1>
-      <AppIcon v-if="slots.pick" class="picks" name="down" />
+      <div class="title">
+        <h1 ref="heading" tabindex="-1">{{ title }}</h1>
+        <AppIcon v-if="slots.pick" class="picks" name="down" />
+      </div>
       <div v-if="slots.default" class="line"><slot /></div>
       <!-- Ein Auswahlfeld, unsichtbar über Name und Stand: Es öffnet die Liste des Handys. -->
       <slot name="pick" />
     </div>
-    <slot name="end" />
+    <div v-if="slots.end" class="capsule"><slot name="end" /></div>
   </header>
 </template>
 
 <style scoped>
+.top {
+  display: flex;
+  flex: none;
+  gap: 10px;
+  align-items: center;
+  min-height: 60px;
+  box-sizing: border-box;
+  padding: 6px 12px;
+}
+
+.root {
+  padding-left: 16px;
+}
+
+.capsule {
+  display: flex;
+  flex: none;
+  overflow: clip;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-round);
+}
+
+/* Fehlt jede Aktion, bliebe ein leerer Rahmen. */
+.capsule:not(:has(button)) {
+  display: none;
+}
+
+.capsule :deep(button) {
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-round);
+}
+
+.capsule :deep(button):focus-visible {
+  outline-offset: -3px;
+}
+
+.capsule :deep(button:disabled) {
+  color: var(--hidden);
+}
+
 .name {
+  position: relative;
   flex: 1;
   min-width: 0;
 }
 
-/* Mit einem Stand darunter bleibt dem Namen eine Zeile. */
-.top .name:has(.line) h1 {
-  -webkit-line-clamp: 1;
-}
-
-.top.sub.root {
-  padding-left: 16px;
-}
-
-.root .name {
-  position: relative;
+.title {
   display: flex;
   gap: 4px;
   align-items: center;
-  min-height: 44px;
 }
 
-.top.root .name h1 {
-  flex: 0 1 auto;
+h1 {
+  display: -webkit-box;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--text-l);
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
-.root .line {
-  flex: none;
-  margin-left: 8px;
+.root h1 {
+  font-size: var(--text-page);
+}
+
+/* Mit einem Stand darunter bleibt dem Namen eine Zeile. */
+.name:has(.line) h1 {
+  -webkit-line-clamp: 1;
 }
 
 .picks {
@@ -79,17 +132,23 @@ onMounted(() => props.root || heading.value?.focus())
 
 .name:has(select:focus-visible) {
   outline: 2px solid var(--accent);
-  outline-offset: -2px;
+  outline-offset: 2px;
   border-radius: var(--radius-m);
 }
 
 .line {
   display: flex;
-  align-items: center;
   gap: 10px;
+  align-items: center;
   min-width: 0;
   color: var(--muted);
   font-size: var(--text-m);
   white-space: nowrap;
+}
+
+/* Wenig Höhe, quer oder neben der Tastatur: Der Verlauf braucht den Platz. */
+:global(:root[data-low='true'] .remote .top) {
+  min-height: 48px;
+  padding-block: 1px;
 }
 </style>

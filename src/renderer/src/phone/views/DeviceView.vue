@@ -6,6 +6,7 @@ import { useConnection } from '../composables/use-connection'
 import { useNotifications } from '../composables/use-notifications'
 import { useRemoteText } from '../composables/use-remote-text'
 import StartDefaults from './StartDefaults.vue'
+import ViewHeader from './ViewHeader.vue'
 
 defineProps<{ installed: boolean; needsHelp: boolean }>()
 defineEmits<{ install: [] }>()
@@ -22,7 +23,7 @@ const rights = computed(() => ({
 </script>
 
 <template>
-  <h1 class="visually-hidden" tabindex="-1">{{ t.tabs.device }}</h1>
+  <ViewHeader :title="t.tabs.device" root />
   <div class="scroll">
     <section>
       <h2>{{ t.connection }}</h2>

@@ -25,7 +25,7 @@ export function useOpened({ route, rows, pulls, home }: Listed) {
   })
   /** Was in der Liste markiert ist. */
   const selected = computed(() => (route.value.tab === 'pulls' ? pull.value : session.value)?.id)
-  /** Das offene Formular: leer für „Neue Session“, sonst die Session, die es fortsetzt, oder sein Pull Request. */
+  /** Das offene Formular: leer für eine neue Session oder Idee, sonst die Session, die es fortsetzt, oder sein Pull Request. */
   const form = computed(() => {
     const { form: open, from } = route.value
     return open && ((from && session.value?.id) ?? pull.value?.id ?? '')
@@ -34,10 +34,11 @@ export function useOpened({ route, rows, pulls, home }: Listed) {
   const detail = computed(
     () => route.value.tab === 'chat' || form.value !== undefined || !!(session.value ?? pull.value)
   )
-  /** Das Formular, das gerade zu sehen ist: das des Hauptchats, solange er nicht begann, und das am Fuß eines Pull Requests. */
+  /** Das Formular, das gerade zu sehen ist: das des Hauptchats, solange er nicht begann, das unter den Sessions und das am Fuß eines Pull Requests. */
   const writing = computed(() => {
     if (form.value !== undefined || session.value) return form.value
-    return pull.value?.id ?? (route.value.tab === 'chat' ? mainForm : undefined)
+    const { tab } = route.value
+    return pull.value?.id ?? (tab === 'chat' ? mainForm : tab === 'sessions' ? '' : undefined)
   })
   /** Die Session, die der neue Chat fortsetzt. */
   const source = computed(() => {

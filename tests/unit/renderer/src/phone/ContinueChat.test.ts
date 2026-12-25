@@ -206,7 +206,7 @@ describe('Formular', () => {
     expect(field(page, 'Berechtigungen').element.value).toBe('read-only')
   })
 
-  it('führt zurück zur Session und hält Auftrag und Grund von „Neue Session“ getrennt', async () => {
+  it('führt zurück zur Session und hält Auftrag und Grund einer neuen Session getrennt', async () => {
     computer.starts.push({ reason: 'busy' })
     const page = await source()
     await click(page, action)
@@ -215,8 +215,7 @@ describe('Formular', () => {
     await settle()
     expect(page.get('article h1').text()).toBe('Tabelle bauen')
     await page.get('.back').trigger('click')
-    await click(page, 'Neue Session')
-    expect(page.get('.view h1').text()).toBe('Neue Session')
+    await settle()
     expect(page.get('textarea').element.value).toBe('')
     expect(page.find('[role="alert"]').exists()).toBe(false)
   })

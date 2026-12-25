@@ -54,11 +54,8 @@ afterEach(() => {
   localStorage.clear()
 })
 
-async function form(): Promise<VueWrapper> {
-  const page = await pairedPage()
-  await click(page, 'Neue Session')
-  return page
-}
+/** Das Eingabefeld steht unter der Liste der Sessions. */
+const form = pairedPage
 const field = (page: VueWrapper, name: string) => page.get<HTMLSelectElement>(`select[aria-label="${name}"]`)
 async function submit(page: VueWrapper, prompt = ' Baue den Export '): Promise<void> {
   await page.get('textarea').setValue(prompt)
@@ -129,6 +126,8 @@ describe('Auswahl', () => {
   it('zeigt ohne das Recht nur den Weg zu den Rechten', async () => {
     computer.state.start = false
     const page = await form()
+    expect(page.find('textarea').exists()).toBe(false)
+    await click(page, 'Neue Idee')
     expect(page.find('textarea, select').exists()).toBe(false)
     expect(page.text()).toContain('Gerät nicht freigeschaltet')
     await click(page, 'Rechte ansehen')
@@ -139,7 +138,7 @@ describe('Auswahl', () => {
 it('verdeckt die Liste, statt sich auf dem Handy daneben zu stellen', async () => {
   const page = await pairedPage()
   expect(page.get('.panes').classes()).not.toContain('detail')
-  await click(page, 'Neue Session')
+  await click(page, 'Neue Idee')
   expect(page.get('.panes').classes()).toContain('detail')
 })
 
@@ -155,7 +154,7 @@ describe('Start', () => {
     expect(orders()[0]).toMatchObject({ provider: 'claude', model: 'opus', effort: 'high', profile: 'read-only' })
     expect(page.get('article h1').text()).toBe('Baue den Export')
     await page.get('.back').trigger('click')
-    await click(page, 'Neue Session')
+    await settle()
     expect(page.get('textarea').element.value).toBe('')
   })
 
@@ -163,7 +162,7 @@ describe('Start', () => {
     computer.starts.push('lost', { reason: 'busy' }, { reason: 'busy' })
     const page = await form()
     await submit(page)
-    expect(page.get('.view .notice').text()).toBe('Start unbestätigt.')
+    expect(page.get('.notice').text()).toBe('Start unbestätigt.')
     // Bis der Rechner wieder antwortet, ist der Start gesperrt.
     await settle(15_000)
     await submit(page)
@@ -184,6 +183,7 @@ describe('Start', () => {
     })
     computer.starts.push({ reason: 'setup', worktree: 'minimap/session-a' })
     const page = await form()
+    await click(page, 'Neue Idee')
     await field(page, 'Arbeitsordner').setValue('worktree')
     await submit(page)
     expect(page.text()).toContain('Startet …')
@@ -194,10 +194,9 @@ describe('Start', () => {
     await settle()
     const text = 'Einrichtungsbefehle brauchen eine Zustimmung am Rechner. Angelegt und noch da: minimap/session-a'
     expect(page.get('.notice').text()).toBe(text)
-    await click(page, 'Neue Session')
-    expect(page.get('[role="alert"]').text()).toBe(text)
+    expect(page.get('textarea').element.value).toBe(' Baue den Export ')
     expect(page.findAll('button').map((item) => item.text())).not.toContain('Zustimmen')
-    await page.get('.back').trigger('click')
+    await click(page, 'Gerät')
     expect(page.find('.notice').exists()).toBe(false)
   })
 })

@@ -26,8 +26,8 @@ nordlicht(({ restartAndOpenProject }) => {
 
     // 1. Umgebung öffnen, „Remote Control aktivieren“ → Adresse und Zugangscode im Bedienfeld.
     // 2. Adresse auf dem Handy öffnen, Code eingeben, Reiter „Sessions“ → die laufenden Sessions; am Rechner steht das Gerät.
-    // 3. „Neue Session“ auf dem Handy → „Gerät nicht freigeschaltet“, kein „Senden“.
-    // 4. „Sessions starten erlauben“ am Rechner → das Eingabefeld auf dem Handy, ohne Neuladen.
+    // 3. Plus („Neue Idee“) auf dem Handy → „Gerät nicht freigeschaltet“, kein „Senden“; zurück, auch unter den Sessions keines.
+    // 4. „Sessions starten erlauben“ am Rechner → das Eingabefeld unter den Sessions, ohne Neuladen.
     // 5. Auftrag, „Senden“ → die Antwort auf dem Handy.
     // 6. Session am Rechner öffnen → derselbe Auftrag und dieselbe Antwort; die Handyseite meldete keinen Fehler.
     // 7. „Entfernen“ am Rechner → das Handy fragt nach dem Code, die Antwort ist fort, keine Kopplung auf der Platte.
@@ -47,9 +47,12 @@ nordlicht(({ restartAndOpenProject }) => {
         return paired
       })
 
-      await test.step('„Neue Session“ ohne Recht: „Gerät nicht freigeschaltet“', async () => {
-        await byRole('button', 'Neue Session', phone.page).click()
+      await test.step('„Neue Idee“ ohne Recht: „Gerät nicht freigeschaltet“', async () => {
+        await byRole('button', 'Neue Idee', phone.page).click()
         await expect(phone.page.getByText('Gerät nicht freigeschaltet')).toBeVisible()
+        await expect(byRole('button', 'Senden', phone.page)).not.toBeAttached()
+        await byRole('button', 'Zurück', phone.page).click()
+        await expect(byRole('heading', 'Sessions', phone.page)).toBeVisible()
         await expect(byRole('button', 'Senden', phone.page)).not.toBeAttached()
       })
 

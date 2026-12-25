@@ -75,7 +75,7 @@ it('findet vom Pull Request aus auch die Zeile, die erst nach dem Wechsel ersche
   await back(page)
   expect(focused()).toMatch(/^BUTTON Export schreiben/)
   await back(page)
-  expect(focused()).toMatch(/^BUTTON CSV-Export/)
+  expect(focused()).toMatch(/^BUTTON minimap #12CSV-Export/)
 })
 
 it('nimmt den Fokus nicht weg, wenn man inzwischen woanders ist', async () => {
@@ -91,12 +91,12 @@ it('nimmt den Fokus nicht weg, wenn man inzwischen woanders ist', async () => {
   expect(document.activeElement).toBe(tab)
 })
 
-it('steht nach „Neue Session“ im Eingabefeld und zurück auf seinem Knopf', async () => {
+it('steht nach „Neue Idee“ im Eingabefeld und zurück auf seinem Knopf', async () => {
   const page = await pairedPage()
-  await click(page, 'Neue Session')
+  await click(page, 'Neue Idee')
   expect(document.activeElement?.tagName).toBe('TEXTAREA')
   await back(page)
-  expect(focused()).toBe('BUTTON Neue Session')
+  expect(document.activeElement?.getAttribute('aria-label')).toBe('Neue Idee')
 })
 
 it('steht auf der Liste, wenn die geöffnete Session endet', async () => {

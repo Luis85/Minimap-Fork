@@ -15,8 +15,13 @@
   padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   overflow: clip;
   background: var(--base);
-  /* Unter Uhr und Kamera steht nie etwas, auch wenn beim Tippen die Reiter fehlen. */
-  border-top: max(env(safe-area-inset-top), var(--least-top, 0px)) solid var(--sidebar);
+  /* Unter Uhr und Kamera steht nie etwas, mit Rand 0 auch auf dem Home-Bildschirm nicht. */
+  border-top: max(env(safe-area-inset-top), var(--least-top, 0px)) solid var(--base);
+}
+
+/* Darunter steht die Navigation und hält den Rand frei; ohne Zugang gibt es sie nicht. */
+.remote:has(.tabs) {
+  --bottom-inset: 0px;
 }
 
 /* Es rollen nur Listen und Verlauf, nie die Seite. */
@@ -57,6 +62,20 @@
   min-height: 44px;
 }
 
+.remote .button {
+  border-radius: var(--radius-round);
+}
+
+.remote .split-button > .main:not(:last-child) {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.remote .split-button > .split-arrow {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
 .remote .icon-button {
   width: 44px;
   height: 44px;
@@ -82,39 +101,6 @@
   filter: brightness(1.15);
 }
 
-.remote .top {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-  min-height: 56px;
-  box-sizing: border-box;
-  padding: 6px 16px;
-}
-
-.remote .top h1 {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  font-size: var(--text-page);
-  font-weight: 700;
-  line-height: 1.25;
-}
-
-.remote .top.sub {
-  padding-left: 6px;
-  border-bottom: 1px solid var(--line);
-}
-
-.remote .top.sub h1 {
-  display: -webkit-box;
-  overflow: hidden;
-  font-size: var(--text-l);
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
 .remote .scroll {
   flex: 1;
   min-height: 0;
@@ -123,9 +109,29 @@
   overscroll-behavior: contain;
 }
 
-/* Ohne sichtbaren Kopf beginnt der Inhalt nicht direkt unter den Reitern. */
-.remote h1.visually-hidden + .scroll {
-  padding-top: 12px;
+/* Unter der Titelleiste blendet der Inhalt aus, statt an einer Linie zu enden. */
+.remote .scroll::before {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: block;
+  flex: none;
+  height: 12px;
+  margin: 0 -16px;
+  background: linear-gradient(var(--base), transparent);
+  content: '';
+  pointer-events: none;
+}
+
+/* Filter in einer Zeile, die seitlich rollt; der angeschnittene Knopf zeigt, dass es weitergeht. */
+.remote .chips {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  padding: 6px 16px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
 }
 
 .remote .rows {
@@ -210,6 +216,11 @@
   font-weight: 650;
 }
 
+/* Die erste Überschrift hat ihren Abstand schon vom Kopf. */
+.remote .scroll > :first-child > h2 {
+  margin-top: 4px;
+}
+
 .remote .empty {
   margin: 48px 0;
   color: var(--muted);
@@ -244,7 +255,7 @@
   max-height: calc(var(--visible-height, 100dvh) * 0.75);
   overflow-y: auto;
   box-sizing: border-box;
-  padding: 8px 12px max(8px, var(--bottom-inset));
+  padding: 4px 12px max(4px, var(--bottom-inset));
 }
 
 .remote .dock p {
@@ -267,7 +278,6 @@
   padding: 8px 16px;
   color: var(--muted);
   font-size: var(--text-m);
-  background: var(--sidebar);
   border-top: 1px solid var(--line);
 }
 
@@ -330,18 +340,13 @@
 
 :root[data-low='true'] .remote .tabs button {
   flex-direction: row;
+  gap: 6px;
   min-height: 44px;
 }
 
 :root[data-low='true'] .remote .tabs small {
   position: static;
-  display: inline;
   margin-left: 6px;
-}
-
-:root[data-low='true'] .remote .top {
-  min-height: 48px;
-  padding-block: 2px;
 }
 
 :root[data-low='true'] .remote .phone-composer.folds {

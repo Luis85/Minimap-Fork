@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Remote Control auf dem Handy: oben die Reiter, darunter links bzw. zuerst der gewählte, daneben oder darüber das Geöffnete. */
+/** Remote Control auf dem Handy: der gewählte Reiter, daneben oder darüber das Geöffnete, unten die Navigation. */
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useConnection } from './composables/use-connection'
 import { useDrafts } from './composables/use-drafts'
@@ -22,6 +22,7 @@ import { useWide } from './composables/use-wide'
 import { forgetPlace, storedPlace, storePlace } from './place-store'
 import type { Route } from './route'
 import { startProblemText } from './start-choice'
+import SessionStart from './docks/SessionStart.vue'
 import DisconnectedBanner from './views/DisconnectedBanner.vue'
 import LoadingState from './views/LoadingState.vue'
 import NewSession from './views/NewSession.vue'
@@ -59,7 +60,7 @@ const pulls = usePulls(() => route.value.tab === 'pulls' && (wide.value || !rout
 const waitingPulls = useWaitingPulls(pulls.read)
 const waiting = computed(() => ({ ...counts.value, pulls: waitingPulls.value }))
 const opened = useOpened({ home: chat, route, rows, pulls: () => pulls.list.value?.rows })
-const { session, pull, selected, form, detail, writing, source, inPull } = opened
+const { session, pull, selected, detail, writing, source, inPull } = opened
 const locked = computed(() => !paired.value || pairing.value)
 /** Was gerade geschah, bis man weitergeht: Das Geöffnete verschwand, oder eine neue Session blieb ohne Verknüpfung. */
 const news = ref<string>()
@@ -113,9 +114,7 @@ function settle(from?: string): void {
   void settleFocus(from)
 }
 /** Breit steht das Backlog daneben und zeigt den neuen Stand. */
-function handed(): void {
-  if (wide.value) void pulls.refresh()
-}
+const handed = (): void => void (wide.value && pulls.refresh())
 function leave(): void {
   go(origin())
   news.value = t.value.gone
@@ -157,7 +156,6 @@ watch(paired, (now) => {
   <div class="remote">
     <PairingView v-if="locked" />
     <template v-else>
-      <TabBar :tab="route.tab" :waiting="waiting" :pulls="device.pulls" @select="go({ tab: $event })" />
       <DisconnectedBanner />
       <NoticeLine :text="banner" />
       <main ref="panes" class="panes" :class="{ detail, home: route.tab === 'chat' }">
@@ -169,12 +167,22 @@ watch(paired, (now) => {
           :sessions="others"
           :pulls="pulls"
           :selected="selected"
-          :creating="form === ''"
           :installed="installed"
           :needs-help="needsHelp"
           @go="go"
           @install="install"
-        />
+        >
+          <SessionStart
+            v-if="rows && route.tab === 'sessions' && !detail"
+            :key="filter"
+            :model-value="written('')"
+            :named="named"
+            :starting="startingHere"
+            :problem="problemHere"
+            @update:model-value="start.drafts.set('', $event)"
+            @start="start.start"
+          />
+        </PhoneLists>
         <NewSession
           v-if="sheet !== undefined"
           :key="sheetKey"
@@ -183,12 +191,14 @@ watch(paired, (now) => {
           :source="source"
           :pull="inPull"
           :named="named"
+          :idea="!!route.idea"
           :home="home"
           :starting="start.starting.value"
           :problem="problemHere"
           @update:model-value="start.drafts.set(sheet, $event)"
           @start="start.start"
           @back="closeForm"
+          @idea="go({ tab: 'chat', form: true, idea: true })"
           @project="choose"
           @device="go({ tab: 'device' })"
         />
@@ -200,6 +210,7 @@ watch(paired, (now) => {
           :home="home"
           :rows="rows"
           :next="nextAfter(session.id)"
+          @idea="go({ tab: 'chat', form: true, idea: true })"
           @open="openSession"
           @next="openNext"
           @project="choose"
@@ -237,6 +248,7 @@ watch(paired, (now) => {
         />
         <LoadingState v-else-if="route.tab === 'chat'" class="view" />
       </main>
+      <TabBar :tab="route.tab" :waiting="waiting" :pulls="device.pulls" @select="go({ tab: $event })" />
     </template>
   </div>
 </template>

@@ -26,6 +26,8 @@ const props = defineProps<{
   labelled?: boolean
   /** Bei wenig Höhe rückt die Auswahl neben den Text, neben der Tastatur entfällt sie (`phone.css`). */
   folds?: boolean
+  /** Leer und ohne Fokus steht nur eine Zeile da; Ort und Auswahl kommen mit dem Tippen. */
+  rests?: boolean
   /** Ohne Sendeknopf, wo der Text einen anderen Weg nimmt. */
   silent?: boolean
   interruptible?: boolean
@@ -56,7 +58,11 @@ onMounted(() => {
 </script>
 
 <template>
-  <form class="phone-composer" :class="{ single: !slots.options && !slots.place, folds }" @submit.prevent="submit">
+  <form
+    class="phone-composer"
+    :class="{ single: !slots.options && !slots.place, folds, rests }"
+    @submit.prevent="submit"
+  >
     <div v-if="slots.place" class="place"><slot name="place" /></div>
     <div class="editor">
       <textarea
@@ -104,11 +110,12 @@ onMounted(() => {
 <style scoped>
 .phone-composer {
   --composer-edge: var(--line-strong);
+  --composer-radius: var(--radius-xl);
   --input-gap: 4px;
 
   flex: 1 1 100%;
   min-width: 0;
-  padding: 4px 6px;
+  padding: 5px 7px;
 }
 
 /* Das Feld selbst hat keinen Fokusring; der Rahmen zeigt ihn für alle. */
@@ -175,7 +182,25 @@ onMounted(() => {
   display: flex;
   gap: 4px;
   min-width: 0;
-  border-bottom: 1px solid var(--line);
+}
+
+.rests:not(:focus-within):has(textarea:placeholder-shown) {
+  display: flex;
+  align-items: flex-end;
+}
+
+.rests:not(:focus-within):has(textarea:placeholder-shown) .editor {
+  flex: 1;
+  min-width: 0;
+}
+
+.rests:not(:focus-within):has(textarea:placeholder-shown) .actions {
+  flex: none;
+  margin-top: 0;
+}
+
+.rests:not(:focus-within):has(textarea:placeholder-shown) :is(.place, .actions :deep(.choice)) {
+  display: none;
 }
 
 .length {

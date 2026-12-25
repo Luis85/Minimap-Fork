@@ -10,11 +10,11 @@ import { useRemoteText } from '../composables/use-remote-text'
 import { createRow, useRowFocus } from '../composables/use-view-focus'
 import { leading, projectsOf, sessionGroups } from '../session-groups'
 import LoadingState from './LoadingState.vue'
-import ProjectFilter from './ProjectFilter.vue'
 import SessionRow from './SessionRow.vue'
+import ViewHeader from './ViewHeader.vue'
 
 /** Ohne `rows` ist die erste Liste noch unterwegs. */
-const props = defineProps<{ rows: RemoteRow[] | undefined; selected: string | undefined; creating: boolean }>()
+const props = defineProps<{ rows: RemoteRow[] | undefined; selected: string | undefined }>()
 defineEmits<{ open: [row: RemoteRow]; create: [] }>()
 const chosen = defineModel<string>('project', { required: true })
 const t = useRemoteText()
@@ -28,20 +28,27 @@ const groups = computed(() =>
 </script>
 
 <template>
-  <header class="top">
-    <h1 class="visually-hidden" tabindex="-1">{{ t.tabs.sessions }}</h1>
-    <ProjectFilter v-model="project" :projects="projects" />
-    <button
-      ref="create"
-      type="button"
-      class="button create"
-      :class="{ primary: !selected && !creating }"
-      :disabled="!online"
-      @click="$emit('create')"
-    >
-      <AppIcon name="plus" />{{ t.newSession }}
-    </button>
-  </header>
+  <ViewHeader :title="t.tabs.sessions" root>
+    <span v-if="projects.length > 1" class="truncate">{{ project || t.allProjects }}</span>
+    <template v-if="projects.length > 1" #pick>
+      <select v-model="project" :aria-label="t.project">
+        <option value="">{{ t.allProjects }}</option>
+        <option v-for="name in projects" :key="name">{{ name }}</option>
+      </select>
+    </template>
+    <template #end>
+      <button
+        ref="create"
+        type="button"
+        class="icon-button"
+        :aria-label="t.newIdea"
+        :disabled="!online"
+        @click="$emit('create')"
+      >
+        <AppIcon name="plus" />
+      </button>
+    </template>
+  </ViewHeader>
   <div class="scroll">
     <LoadingState v-if="!rows" />
     <p v-else-if="!groups.length" class="empty">{{ t.noSessions }}</p>
@@ -61,11 +68,6 @@ const groups = computed(() =>
 </template>
 
 <style scoped>
-.create {
-  flex: none;
-  margin-left: auto;
-}
-
 h2 {
   display: flex;
 }

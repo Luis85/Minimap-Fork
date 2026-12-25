@@ -60,7 +60,7 @@ async function send(page: VueWrapper, text: string): Promise<void> {
 it('beginnt mit dem Eingabefeld; die erste Nachricht eröffnet den Hauptchat an derselben Stelle', async () => {
   computer.starts.push({ row: main })
   const page = await openPage()
-  expect(page.get('h1').text()).toBe('Was steht an?')
+  expect(page.get('.welcome').text()).toBe('Was steht an?')
   expect(page.find('select[aria-label="Arbeitsordner"]').exists()).toBe(false)
   computer.views.set('haupt', { sequence: 1, status: 'running', writable: false })
   const push = vi.spyOn(history, 'pushState')
@@ -87,7 +87,7 @@ it('wechselt zwischen den Projekten und bleibt, wo man ist', async () => {
   const page = await openPage()
   await field(page, 'Projekt').setValue(B)
   await settle()
-  expect(page.get('h1').text()).toBe('Was steht an?')
+  expect(page.get('.welcome').text()).toBe('Was steht an?')
   computer.changed()
   await settle(2_000)
   expect(field(page, 'Projekt').element.value).toBe(B)

@@ -14,6 +14,10 @@ defineProps<{
   /** Was hier hineingehört, wenn es kein Auftrag ist, und was der Knopf dann tut. */
   label?: string
   action?: string | undefined
+  /** Was im leeren Feld steht, wenn es nicht `label` ist. */
+  hint?: string
+  /** Leer und ohne Fokus nur eine Zeile. */
+  rests?: boolean
 }>()
 defineEmits<{ device: []; send: [] }>()
 const prompt = defineModel<string>({ required: true })
@@ -29,7 +33,8 @@ const t = useRemoteText()
     <PhoneComposer
       v-model="prompt"
       :label="label ?? t.prompt"
-      :placeholder="label ?? t.placeholder"
+      :placeholder="hint ?? label ?? t.placeholder"
+      :rests="rests"
       :action="action"
       :ready="ready"
       :focused="focused"

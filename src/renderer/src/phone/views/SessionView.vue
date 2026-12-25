@@ -49,6 +49,7 @@ const emit = defineEmits<{
   pull: [number: number | undefined, known: RemotePull | undefined]
   next: [row: RemoteRow]
   open: [row: RemoteRow]
+  idea: []
 }>()
 /** Der nicht abgeschickte Text; er überlebt den Wechsel zur Liste. */
 const draft = defineModel<string>('draft', { required: true })
@@ -149,6 +150,7 @@ watch([showsDraft, listed], async ([shown, open]) => {
       :branched="!!origin"
       @back="$emit('back')"
       @project="$emit('project', $event)"
+      @idea="$emit('idea')"
       @list="listing = !listing"
       @origin="origin && $emit('next', origin)"
       @branch-off="$emit('continue', $event)"

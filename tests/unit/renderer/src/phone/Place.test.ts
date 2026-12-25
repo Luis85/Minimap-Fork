@@ -82,9 +82,8 @@ it('steht nach dem Neuladen in derselben Session mit dem angefangenen Text', asy
   expect(again.find('.view').exists()).toBe(false)
 })
 
-it('steht nach dem Neuladen im neuen Chat mit dem angefangenen Auftrag', async () => {
+it('steht nach dem Neuladen bei den Sessions mit dem angefangenen Auftrag', async () => {
   const page = await pairedPage()
-  await click(page, 'Neue Session')
   await page.get('textarea').setValue('Prüfe die Tests')
   page.unmount()
   expect((await openPage()).get('textarea').element.value).toBe('Prüfe die Tests')

@@ -110,6 +110,17 @@ Aus dem zweiten Review vom 25.12.2026, das der Nutzer mit Blick auf Bedienung un
 42. **Freigabe in einer Zeile:** „Ablehnen“ und „Einmal erlauben“; was mehr erlaubt, steht am Pfeil daneben, am Handy wie am Rechner.
 43. **Vorgaben je Gerät:** Unter „Gerät“ stehen Modell, Aufwand, Berechtigungen und Arbeitsordner für neue Chats. Sie liegen im Browser des Geräts, neben seinem Zugang.
 
+## Aufbau wie eine iOS-App
+
+Vom Nutzer am 25.12.2026: „We will have a title bar with a back button top left, page title, action buttons. Main Content, Composer, bottom navigation bar.“ Vorbilder: die Apps von Claude und GitHub für iOS.
+
+44. **Vier Teile je Ansicht:** Titelleiste, Inhalt, Eingabefeld, Navigation. In der Titelleiste stehen links „Zurück“, daneben Name und Stand, rechts die Aktionen in einer Kapsel. Ein Reiter selbst hat kein „Zurück“.
+45. **Navigation unten:** Chat, Sessions, Backlog, Gerät in einer Kapsel am unteren Rand. Beim Tippen weicht sie der Tastatur. Ersetzt die Reiter am oberen Rand.
+46. **Filter und Sortierung im Backlog:** in einer Zeile unter dem Titel, die seitlich rollt: Sortierung, Projekt, Status, Stufe, CI. Vorgabe bleibt die Gruppierung nach Status (19); jede andere Sortierung ist eine Liste, in der die Zeile den Status selbst nennt.
+47. **Plus heißt neue Idee:** oben rechts in Chat, Sessions und Backlog. „Idee mit Draft-PR“ ist vorgewählt und bleibt änderbar.
+48. **Neue Session ohne Umweg:** Unter der Liste der Sessions steht ein Eingabefeld; die erste Nachricht beginnt sie. Den Knopf „Neue Session“ gibt es nicht mehr. Das Projekt der Liste wechselt man am Titel, wie im Chat.
+49. **Eine Farbe bis zum Rand:** Statusleiste, Startbild und Seite tragen den Grund der App (`--base`).
+
 ## Beim Bau zu klären
 
 - Der unteilbare Anspruch zweier Rechner ist geklärt, siehe Ticket 24.

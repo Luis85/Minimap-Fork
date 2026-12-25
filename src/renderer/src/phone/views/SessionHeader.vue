@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
  * Der Kopf einer Session: ihr Name, Status und Projekt, rechts der Weg zu ihrem Pull Request. Beim Hauptchat steht statt
- * des Namens sein Projekt zur Wahl, rechts, was aus ihm abzweigte, und der Weg zu einem neuen Chat.
+ * des Namens sein Projekt zur Wahl, rechts, was aus ihm abzweigte, der Weg in einen abgezweigten Chat und in eine neue Idee.
  */
+import { GitBranchPlus } from '@lucide/vue'
 import { computed } from 'vue'
 import type { RemoteRow } from '../../../../shared/remote'
 import type { RemotePull } from '../../../../shared/remote/pulls'
@@ -43,6 +44,7 @@ defineEmits<{
   branchOff: [from: Continuation]
   list: []
   origin: []
+  idea: []
   pull: [number: number | undefined, known: RemotePull | undefined]
 }>()
 const t = useRemoteText()
@@ -80,7 +82,7 @@ const reference = computed(() => (props.home ? undefined : props.linked))
       <button
         v-if="home && branches"
         type="button"
-        class="button quiet"
+        class="button"
         :aria-label="messages.sidebar.mainChat.branches(branches)"
         :aria-expanded="listed"
         @click="$emit('list')"
@@ -90,16 +92,27 @@ const reference = computed(() => (props.home ? undefined : props.linked))
       <button
         v-if="branchIn !== undefined"
         type="button"
-        class="button quiet"
+        class="icon-button"
+        :aria-label="t.branchOff"
         :disabled="!online || blank"
         @click="$emit('branchOff', { projectId: branchIn })"
       >
-        {{ t.branchOff }}
+        <GitBranchPlus :size="18" aria-hidden="true" />
+      </button>
+      <button
+        v-if="home"
+        type="button"
+        class="icon-button"
+        :aria-label="t.newIdea"
+        :disabled="!online"
+        @click="$emit('idea')"
+      >
+        <AppIcon name="plus" />
       </button>
       <button
         v-else-if="reference"
         type="button"
-        class="button quiet pull"
+        class="button pull"
         :aria-label="[t.pulls.one, reference.reference].filter(Boolean).join(' ')"
         @click="$emit('pull', reference.number, reference.known)"
       >

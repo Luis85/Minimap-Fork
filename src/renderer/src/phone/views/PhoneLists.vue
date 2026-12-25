@@ -14,15 +14,15 @@ defineProps<{
   notice: string | undefined
   /** Die Sessions ohne die Hauptchats; fehlt, bis die erste Liste da ist. */
   sessions: RemoteRow[] | undefined
-  pulls: Pick<ReturnType<typeof usePulls>, 'list' | 'failed' | 'syncing' | 'sync' | 'refresh'>
+  pulls: Pick<ReturnType<typeof usePulls>, 'list' | 'filter' | 'choose' | 'failed' | 'syncing' | 'sync' | 'refresh'>
   /** Die Kennung des Geöffneten. */
   selected: string | undefined
-  /** „Neue Session“ ist offen. */
-  creating: boolean
   installed: boolean
   needsHelp: boolean
 }>()
 defineEmits<{ go: [next: Route]; install: [] }>()
+/** Das Eingabefeld unter der Liste. */
+defineSlots<{ default(): unknown }>()
 /** Das gewählte Projekt, dasselbe für Sessions und Backlog. */
 const project = defineModel<string>('project', { required: true })
 </script>
@@ -35,21 +35,24 @@ const project = defineModel<string>('project', { required: true })
       v-model:project="project"
       :rows="sessions"
       :selected="selected"
-      :creating="creating"
       @open="$emit('go', { tab: 'sessions', session: $event })"
-      @create="$emit('go', { tab: 'sessions', form: true })"
+      @create="$emit('go', { tab: 'sessions', form: true, idea: true })"
     />
     <PullList
       v-else-if="tab === 'pulls'"
       v-model:project="project"
+      :filter="pulls.filter.value"
       :list="pulls.list.value"
       :failed="pulls.failed.value"
       :selected="selected"
       :syncing="pulls.syncing.value"
       @open="$emit('go', { tab: 'pulls', pull: $event })"
+      @create="$emit('go', { tab: 'pulls', form: true, idea: true })"
+      @update:filter="pulls.choose"
       @sync="pulls.sync"
       @retry="pulls.refresh"
     />
     <DeviceView v-else :installed="installed" :needs-help="needsHelp" @install="$emit('install')" />
+    <slot />
   </div>
 </template>

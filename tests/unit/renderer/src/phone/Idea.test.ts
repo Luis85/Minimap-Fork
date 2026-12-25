@@ -54,14 +54,15 @@ describe('Neue Idee', () => {
   const folder = (page: VueWrapper) => page.get<HTMLSelectElement>('select[aria-label="Arbeitsordner"]')
   async function form(): Promise<VueWrapper> {
     const page = await start()
-    await click(page, 'Neue Session')
+    await click(page, 'Neue Idee')
     return page
   }
 
-  it('ist ein Ort in „Neue Session“ und öffnet danach das Gespräch', async () => {
+  it('beginnt mit dem Plus im Kopf und öffnet danach das Gespräch', async () => {
     computer.starts.push({ row: begun })
     const page = await form()
-    await folder(page).setValue('idea')
+    expect(page.get('.view h1').text()).toBe('Neue Idee')
+    expect(folder(page).element.value).toBe('idea')
     // Codex darf hier nur lesen und steht deshalb nicht zur Wahl.
     expect(page.text()).not.toContain('gpt')
     computer.add(begun)
@@ -80,7 +81,6 @@ describe('Neue Idee', () => {
   it('behält den Text, wenn das Anlegen scheitert, und nennt den Grund', async () => {
     computer.starts.push({ reason: 'worktree' })
     const page = await form()
-    await folder(page).setValue('idea')
     await describeIdea(page, 'Export als CSV')
     expect(page.get('[role="alert"]').text()).toBe('Worktree konnte nicht vorbereitet werden.')
     expect(page.get('textarea').element.value).toBe('Export als CSV')
@@ -88,7 +88,9 @@ describe('Neue Idee', () => {
 
   it('steht nicht zur Wahl, wenn hier kein Anbieter schreiben darf', async () => {
     computer.offers.set(A, { ...offer, providers: [offer.providers[0]!] })
-    const options = folder(await form()).findAll('option')
+    const page = await form()
+    expect(page.get('.view h1').text()).toBe('Neue Session')
+    const options = folder(page).findAll('option')
     expect(options.map((item) => item.text())).toEqual(['Hauptordner', 'Neuer Worktree'])
   })
 })

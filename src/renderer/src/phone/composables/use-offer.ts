@@ -1,4 +1,4 @@
-/** Projekte und Angebot des Rechners für das Formular „Neue Session“; lädt, sobald das Gerät das Recht dazu hat. */
+/** Projekte und Angebot des Rechners für ein Eingabefeld für eine neue Session; lädt, sobald das Gerät das Recht dazu hat. */
 import { computed, ref, shallowRef, watch } from 'vue'
 import type { RemoteOffer, RemoteProject } from '../../../../shared/remote'
 import { listProjects, readOffer } from '../api/starts'

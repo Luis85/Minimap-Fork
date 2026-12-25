@@ -1,7 +1,7 @@
 import type { RemoteRow } from '../../../shared/remote'
 import type { RemotePull } from '../../../shared/remote/pulls'
 
-/** Die Reiter am oberen Rand, in ihrer Reihenfolge. */
+/** Die Reiter am unteren Rand, in ihrer Reihenfolge. */
 export const tabs = ['chat', 'sessions', 'pulls', 'device'] as const
 export type Tab = (typeof tabs)[number]
 /** Womit die Seite beginnt. */
@@ -17,6 +17,8 @@ export interface Route {
   session?: RemoteRow
   /** Ein neuer Chat steht offen, noch ohne Session. */
   form?: true
+  /** Er beginnt als Idee; der Ort bleibt zu ändern. */
+  idea?: true
   /** Der neue Chat setzt `session` fort. */
   from?: Continuation
   /** Bei `session` steht der Entwurf der Idee da statt des Gesprächs. */

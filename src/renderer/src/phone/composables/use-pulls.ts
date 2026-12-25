@@ -6,6 +6,7 @@
 import { computed, onScopeDispose, reactive, ref, shallowRef, watch } from 'vue'
 import type { RemotePull, RemotePullList } from '../../../../shared/remote/pulls'
 import { listPulls, syncPulls } from '../api/pulls'
+import { noFilter, type PullFilter } from '../pull-list'
 import { useConnection } from './use-connection'
 import { useReturn } from './use-return'
 
@@ -16,6 +17,8 @@ type Ci = NonNullable<RemotePull['ci']>
 
 export function usePulls(wanted: () => boolean) {
   const { send, paired } = useConnection()
+  /** Filter und Sortierung; sie überleben den Weg in einen anderen Reiter. */
+  const filter = shallowRef<PullFilter>(noFilter())
   const answer = shallowRef<{ list: RemotePullList; at: number }>()
   /** CI aus geladenen Einzelheiten, je Pull Request, mit dem Zeitpunkt. */
   const checked = reactive(new Map<string, { ci: Ci; at: number }>())
@@ -86,7 +89,9 @@ export function usePulls(wanted: () => boolean) {
   /** Vergisst alles Gelesene. */
   function reset(): void {
     answer.value = undefined
+    filter.value = noFilter()
     checked.clear()
   }
-  return { list, read, failed, refresh, syncing, sync, noteCi, reset }
+  const choose = (next: PullFilter): void => void (filter.value = next)
+  return { list, filter, choose, read, failed, refresh, syncing, sync, noteCi, reset }
 }
