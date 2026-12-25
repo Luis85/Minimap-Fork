@@ -60,7 +60,8 @@ export { createSerially }
 /**
  * Der Schlüssel für `serially`: ein Eintrag einer Umgebung. Groß und klein sowie die Unicode-Form zählen nicht
  * (workflow-board/67): Manche Dateisysteme halten beide Schreibweisen für denselben Ordner, und zwei Warteschlangen
- * vergäben dort dieselbe Nummer. Sind es doch zwei Ordner, wartet nur einer auf den anderen.
+ * vergäben dort dieselbe Nummer. Sind es doch zwei Ordner, wartet nur einer auf den anderen. Für die Nummern in einem
+ * `issues/` gilt der wirkliche Ordner (`numbersKey` in `write-ticket.ts`).
  */
 export const queueKey = (environmentPath: AbsolutePath, entry: string): string =>
   join(environmentPath, ...entry.split('/'))

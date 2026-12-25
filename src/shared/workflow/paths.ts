@@ -46,6 +46,15 @@ export function relativePath(value: string, allowEmpty = false): EntryPath | und
 }
 
 /**
+ * Wie `relativePath`, nimmt aber auch einen Pfad mit Namen, die Windows nicht kennt (`05-was?.md`), dann genau so
+ * geschrieben: für einen Eintrag, den das Board aufgelistet hat (workflow-board/67, M2-8). Anlegen darf ihn niemand so.
+ * Ob das System die Namen kennt (`entryNamesAllowed`) und wohin der Pfad führt, prüft der Datei-Port bei jedem Aufruf.
+ */
+export function listedPath(value: string): EntryPath | undefined {
+  return relativePath(value) ?? (value.includes('\0') ? undefined : childEntry(ROOT_ENTRY, ...value.split('/')))
+}
+
+/**
  * Warum `relativePath` einen Pfad abweist: `outside` für absolute Pfade und
  * `..`, `unsupported` für Namen, die Windows nicht kennt. Sonst `undefined`.
  */

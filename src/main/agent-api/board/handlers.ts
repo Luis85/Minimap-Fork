@@ -13,7 +13,7 @@ import type {
 import { columnOf, moveRefusal, openBlockers } from '../../../shared/workflow/board'
 import { splitBlockerId, ticketLocation } from '../../../shared/workflow/markdown'
 import type { CreateResult, Feature, Ticket, TicketWriteResult, WorkflowSnapshot } from '../../../shared/workflow/model'
-import { relativePath } from '../../../shared/workflow/paths'
+import { listedPath } from '../../../shared/workflow/paths'
 import type { BoardTickets } from '../../ports/board-tickets'
 import { callerScope, type OperationHandler } from '../gate'
 
@@ -161,7 +161,7 @@ export function boardHandlers({ board }: BoardHandlerParts) {
    * gibt es hier nicht.
    */
   async function onBoard(environment: AbsolutePath, named: string) {
-    const path = relativePath(named)
+    const path = listedPath(named)
     if (path === undefined) return undefined
     const { snapshot, worktreesKnown } = await board.read(environment)
     const shown = snapshot.tickets.some((one) => one.path === path) || snapshot.unreadable.includes(path)

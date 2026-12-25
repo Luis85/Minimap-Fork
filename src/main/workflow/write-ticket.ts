@@ -17,7 +17,7 @@ import { bugMarkdown, type BugOrigin } from '../../shared/workflow/review-bug'
 import { folderSlug } from '../../shared/workflow/new-markdown'
 import type { CreateResult, Feature, Ticket, TicketImage, TicketWriteResult } from '../../shared/workflow/model'
 import { relativePath } from '../../shared/workflow/paths'
-import { isFolderName, ticketTarget } from '../../shared/workflow/board-folders'
+import { isFolderName, listedTicket } from '../../shared/workflow/board-folders'
 import { assetsFolder, imagesValid, newTicketFiles } from '../../shared/workflow/write-plan'
 import type { EnvironmentFiles, Refused } from '../ports/environment-files'
 import { gitFolder } from '../../shared/git/worktrees'
@@ -121,7 +121,7 @@ export async function updateTicket(
   change: Change,
   prepare?: (ticket: Ticket, next: string, previous: string) => Promise<boolean>
 ): Promise<TicketWriteResult> {
-  const entry = ticketTarget(write.config.root, path)
+  const entry = listedTicket(write.config.root, path)
   if (!entry) return { kind: 'refused', reason: 'outside' }
   const { state, files, environmentPath } = write
   const copy = await ticketCopy(files, environmentPath, entry, state.worktreesOf?.(environmentPath) ?? [])
@@ -197,6 +197,15 @@ export async function writeTicket(
 const takesNoWork = async (write: BoardWrite, base: AbsolutePath, feature: string): Promise<boolean> =>
   (await specSays(write, base, feature)) === 'sunset' || !!(await boardFacts(write, feature, false)).featureSunset
 
+/**
+ * Die Warteschlange der Nummern in `issues`: am wirklichen Ordner, denn über einen Verweis meinen zwei Features denselben
+ * (M2-8). Gefragt wird der Hauptordner, auch wenn das Ticket in einem Worktree entsteht: Beide teilen sich die Nummern.
+ */
+async function numbersKey({ files, environmentPath }: BoardWrite, issues: EntryPath): Promise<string> {
+  const found = await files.resolve(environmentPath, issues)
+  return found.kind === 'entry' ? queueKey(found.target, '') : queueKey(environmentPath, issues)
+}
+
 /** Warum sich die Eingabe nicht anlegen lässt; `undefined`, wenn sie passt. */
 function inputProblem(input: NewTicket): 'name' | 'image' | undefined {
   if ((input.feature !== null && !isFolderName(input.feature)) || !input.title.trim()) return 'name'
@@ -238,7 +247,7 @@ export async function createTicket(write: BoardWrite, input: NewTicket, review?:
   if (made === 'created') created.push(issues)
   const roots = (state.worktreesOf?.(write.environmentPath) ?? []).map(({ path }) => gitFolder(path))
   const worktrees = [write.environmentPath, ...roots].filter((path) => path !== environmentPath)
-  return state.serially(queueKey(write.environmentPath, issues), () =>
+  return state.serially(await numbersKey(write, issues), () =>
     writeNewTicket(files, { environmentPath, worktrees, review }, input, issues, created, language)
   )
 }

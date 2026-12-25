@@ -91,7 +91,9 @@ export const boardShow = defineOperation({
     'Tickets changed in a Git worktree show that version only while "worktreesKnown" is true; it is false until a ' +
     'Minimap window on your environment has reported them, and then only the main folder counts. ' +
     'not-found: no such feature. board-unavailable: the folder of the tickets is missing or unreadable. ' +
-    'reply-too-large: the board does not fit in one reply; ask for one feature.',
+    'reply-too-large: the board does not fit in one reply; ask for one feature. If one feature alone is too large, ' +
+    'read its files under "issues" in the folder of the feature instead; without a "revision" from here, only the human ' +
+    'can move its tickets, in the window.',
   example: { feature: 'checkout' }
 })
 
