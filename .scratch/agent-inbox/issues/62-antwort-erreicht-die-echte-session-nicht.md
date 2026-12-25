@@ -29,10 +29,10 @@ Die Ersatz-CLI der Tests meldete immer `stopped`.
   - Beleg: test · stopped-shapes.platform.test.ts, autopilot-attached.test.ts · b5f421c41
 - [x] Der Dialog des Autopiloten zeigt bei einer solchen Session weiter „wartet auf Entscheidung“.
   - Beleg: test · deciding.test.ts · b5f421c41
-- [ ] Die Session geht mit ihren eigenen gespeicherten Optionen weiter, in jeder Form, mit der Minimap startet; Minimap verlangt und ergänzt keine und setzt „Alles erlauben“ nie ohne Nutzer fort.
-- [ ] Lässt sie sich so nicht fortsetzen, hält Minimap sie nicht an, trennt kein Terminal und nennt den Grund am Lauf.
-- [ ] Die Frist beginnt nach der Prüfung. Ein Aufruf darüber läuft weiter, und der Verlauf der Session entscheidet, ob die Nachricht ankam; gesendet wird höchstens einmal.
-- [ ] Nennt Claude die Session drei Minuten ohne Prozess oder gar nicht, endet der Lauf mit dem Grund; ohne einen Zug heißt er „Session ohne Verlauf“.
+- [x] Die Session geht mit ihren eigenen gespeicherten Optionen weiter, in jeder Form, mit der Minimap startet; Minimap verlangt und ergänzt keine und setzt „Alles erlauben“ nie ohne Nutzer fort.
+- [x] Lässt sie sich so nicht fortsetzen, hält Minimap sie nicht an, trennt kein Terminal und nennt den Grund am Lauf.
+- [x] Die Frist beginnt nach der Prüfung. Ein Aufruf darüber läuft weiter, und der Verlauf der Session entscheidet, ob die Nachricht ankam; gesendet wird höchstens einmal.
+- [x] Nennt Claude die Session drei Minuten ohne Prozess oder gar nicht, endet der Lauf mit dem Grund; ohne einen Zug heißt er „Session ohne Verlauf“.
 - [ ] Ein Lauf mit dem echten Claude setzt die Session mit der Antwort fort, je einmal nach `blocked` und nach `done`.
   - Prüfung: standard · Lauf von Hand · manual
 
@@ -52,3 +52,4 @@ Die Ersatz-CLI der Tests meldete immer `stopped`.
 - 2026-12-25 · Die Frist je Aufruf ist 60 s. Danach sieht Minimap bis zu 60 s im Verlauf nach, ob die Nachricht einmal öfter darin steht als vorher. Die Liste genügt nicht: Auch der Nutzer kann die Session geweckt haben.
 - 2026-12-25 · Drei Minuten statt einer, weil Claude eine Session nach 20 bis 80 s oft selbst neu startet.
 - 2026-12-25 · Noch mit echtem Claude zu prüfen: `get_response` nach dem Fortsetzen (die MCP-Datei bekommt kurz davor ein neues Token), und dass der Verlauf die gesendete Nachricht zeigt.
+- 2026-12-25 · CI des Entwurfs grün auf 749bbf945 (Lauf 51712684700).
