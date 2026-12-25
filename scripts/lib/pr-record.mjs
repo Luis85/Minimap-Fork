@@ -433,7 +433,7 @@ export function updateMeta(previous, pr, options) {
 function partsOf(text) {
   const normalized = text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n')
   const match = /^---\n([\s\S]*?\n)---\n/.exec(normalized)
-  return match && { head: match[1], rest: normalized.slice(match[0].length) }
+  return match && { head: match[1] ?? '', rest: normalized.slice(match[0].length) }
 }
 
 /** Der Kopf als Daten. Wirft bei Fehlern und doppelten Schlüsseln; ein Tag wie `!!set` macht aus dem Wert keine Klasse. */
