@@ -8,7 +8,7 @@ import { type Bottleneck, bottleneckOf } from './prozess-engpass.ts'
 import { type Health, healthOf, type Metrics, metricsOf } from './prozess-gesundheit.ts'
 import { type Limits, limitsFrom, RULES } from './prozess-schwellen.ts'
 import { type Point, type Spot, spotOf, type Spread, spreadOf, type Track, tracksOf } from './prozess-spuren.ts'
-import { roundsOf, type Sight, sightsOf } from './prozess-zustaende.ts'
+import { type QuestionState, roundsOf, type Sight, sightsOf } from './prozess-zustaende.ts'
 import type { Department, Run } from './schema.ts'
 import type { Course, Gap, Moment } from './verlauf.ts'
 import { HOUR } from './zahlen.ts'
@@ -135,6 +135,16 @@ function findingsOf(sights: readonly Sight[], since: number): Process['findings'
   }
 }
 
+/** Wie lange Antworten brauchten. Hält eine Frage inzwischen nur nichts mehr auf, hat sie niemand beantwortet. */
+const answerTimes = (questions: readonly Track<QuestionState>[]): Spread =>
+  spreadOf(
+    questions.flatMap(({ stays }) =>
+      stays.flatMap(({ state, from, to, early }, at) =>
+        state === 'blocking' && to !== undefined && !early && stays[at + 1]?.state === 'answered' ? [to - from] : []
+      )
+    )
+  )
+
 function waitsOf(sights: readonly Sight[], since: number): Process['waits'] {
   const packs = tracked(sights, ({ waits }) => waits)
   const questions = tracked(sights, ({ questionStates }) => questionStates)
@@ -144,7 +154,7 @@ function waitsOf(sights: readonly Sight[], since: number): Process['waits'] {
     fix: spotOf(packs, 'fix', since),
     release: spotOf(packs, 'release', since),
     transfer: spotOf(packs, 'transfer', since),
-    user: spotOf(questions, 'blocking', since)
+    user: { ...spotOf(questions, 'blocking', since), dwell: answerTimes(questions) }
   }
 }
 

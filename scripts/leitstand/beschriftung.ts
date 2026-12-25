@@ -242,6 +242,12 @@ export const TEXT = {
       delivered
         ? `Im Hauptprojekt ${delivered === 1 ? 'ist' : 'sind'} ${tickets(delivered)} angekommen.`
         : 'Im Hauptprojekt ist noch nichts angekommen.',
+    severe: (all: number, worst: number) =>
+      all === 1
+        ? `1 ${worst ? 'sehr ' : ''}schwerer Befund ist offen.`
+        : `${count(all)} schwere Befunde sind offen${worst ? `, davon ${count(worst)} sehr schwer` : ''}.`,
+    unread: (titles: readonly string[]) =>
+      `${titles.length === 1 ? 'Von einem Fachbereich' : `Von ${count(titles.length)} Fachbereichen`} fehlt der aktuelle Stand: ${titles.join(', ')}. Was dort hakt, ist hier nicht zu sehen.`,
     byHand: (field: string, said: string) =>
       `Kurzfassung, ${field}: „${said}“ rechnet das Werkzeug selbst, von Hand veraltet es. Sag es ohne Zahl`
   },

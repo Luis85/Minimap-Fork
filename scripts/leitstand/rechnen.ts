@@ -262,12 +262,24 @@ function statusOf(
   return stuck.length || findings.some(({ severity }) => severity === 'P0') ? 'Hakt' : 'Läuft'
 }
 
-/** Was der Art-Director unter „Wo es hakt“ schreibt. Schweigt er, stehen dort die schweren Befunde, die schwersten zuerst. */
-function stuckOf(run: Run, findings: readonly Finding[]): string[] {
-  if (run.summary?.stuck.length) return run.summary.stuck
+/**
+ * Was der Art-Director unter „Wo es hakt“ schreibt, dazu die Zahl der schweren Befunde, falls er welche auslässt. Schweigt
+ * er, stehen dort die Befunde selbst, die schwersten zuerst.
+ */
+function heavyOf(run: Run, findings: readonly Finding[]): string[] {
   const heavy = findings.filter(severe).toSorted((a, b) => byText(a.severity ?? '', b.severity ?? ''))
+  if (run.summary?.stuck.length) {
+    const worst = heavy.filter(({ severity }) => severity === 'P0').length
+    return [...run.summary.stuck, ...(heavy.length ? [TEXT.computed.severe(heavy.length, worst)] : [])]
+  }
   const named = heavy.slice(0, MOST_STUCK).map(({ id, title }) => title || id)
   return heavy.length > named.length ? [...named, TEXT.warnings.moreStuck(heavy.length - named.length)] : named
+}
+
+/** Ohne die Datei eines Fachbereichs fehlen auch seine Befunde; „hakt nirgends“ wäre dann nur ungesehen. */
+function stuckOf(run: Run, findings: readonly Finding[], departments: readonly Department[]): string[] {
+  const unread = departments.flatMap((one) => (readable(one) ? [] : [one.title]))
+  return [...heavyOf(run, findings), ...(unread.length ? [TEXT.computed.unread(unread)] : [])]
 }
 
 /** Zugangsdaten verlassen die Laufdateien nicht, egal wer sie hineingeschrieben hat. */
@@ -287,25 +299,28 @@ function summaryOf(
   {
     questions,
     findings,
+    departments,
     now,
     quota,
     progress
   }: {
     questions: readonly QuestionView[]
     findings: readonly Finding[]
+    departments: readonly Department[]
     now: number
     quota: QuotaView
     progress: Parameters<typeof computedSentences>[0]
   }
 ) {
   const { headline, where = [], updated } = run.summary ?? {}
-  const stuck = [...stuckOf(run, findings), ...quota.stuck.page]
+  const said = stuckOf(run, findings, departments)
+  const stuck = [...said, ...quota.stuck.page]
   return {
     headline: headline || run.goal || run.title,
     where: [...computedSentences(progress, quota.brief), ...where],
     stuck,
     /** Dasselbe für den Bericht, ohne Anrede. */
-    stuckPrinted: [...stuckOf(run, findings), ...quota.stuck.print],
+    stuckPrinted: [...said, ...quota.stuck.print],
     status: statusOf(run, questions, findings, stuck),
     /** Nur wenn sie zu alt ist: von wann die Sätze stammen. */
     outdated: isStale(run, updated, now) ? (updated ?? '') : ''
@@ -342,7 +357,7 @@ export function overview(run: Run, departments: readonly Department[], { now, be
     title: run.title,
     goal: run.goal ?? '',
     page: run.page ?? '',
-    summary: summaryOf(run, { questions: questions.open, findings, now, quota, progress }),
+    summary: summaryOf(run, { questions: questions.open, findings, departments, now, quota, progress }),
     progress,
     quota,
     recent: run.recent,

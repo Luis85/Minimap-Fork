@@ -1,7 +1,8 @@
 /**
  * Der Leitstand als eine HTML-Datei, für ein Artefakt oder den Browser. Oben steht immer die Antwort auf drei Fragen: Wo
  * stehen wir, wo hakt es, wo muss der Nutzer eingreifen. Darunter der Prozess, die Fragen mit Knöpfen und der Fortschritt
- * des ganzen Vorhabens, zuletzt die Einzelheiten; im PDF folgen am Ende Zahlen und Regeln, die am Bildschirm eingeklappt sind. Von außen lädt sie nichts nach; die Schrift gibt `bauen.ts` als CSS mit.
+ * des ganzen Vorhabens, zuletzt die Einzelheiten; im PDF folgen am Ende Zahlen und Regeln, die am Bildschirm eingeklappt
+ * sind. Von außen lädt sie nichts nach; die Schrift gibt `bauen.ts` als CSS mit.
  */
 import { type PageText, STAGES, TEXT } from './beschriftung.ts'
 import { bullets, each, esc, folded, paragraph, type Value } from './html.ts'

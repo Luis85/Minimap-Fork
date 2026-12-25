@@ -177,7 +177,9 @@ it('nennt unter „Wo es hakt“ die schweren Befunde, wenn der Art-Director dor
     stuck: ['Fehler 3', 'Fehler 0', 'Fehler 1', 'und ein weiterer schwerer Befund']
   })
   expect(toHtml(silent)).toMatch(/Wo es hakt<\/h2><ul><li>Fehler 3/u)
-  expect(see(...files).summary.stuck).toEqual(['Der Drucker fehlt.'])
+  // Seine Worte bleiben vorn; die Zahl zeigt, wenn er welche auslässt.
+  const all = '4 schwere Befunde sind offen, davon 1 sehr schwer.'
+  expect(see(...files).summary.stuck).toEqual(['Der Drucker fehlt.', all])
 })
 
 describe('Tempo', () => {

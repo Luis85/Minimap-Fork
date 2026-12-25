@@ -196,6 +196,24 @@ it('Das Terminal setzt keinen Punkt vor ein Semikolon, wenn alle Fragen beantwor
   expect(lines({ now: at(3), lead })).toContain('Gerade hält keine Frage etwas auf; bis zur Antwort')
 })
 
+it('Eine Frage, die nichts mehr aufhält, gilt nicht als beantwortet', () => {
+  const asked = { id: 'q', text: 'Darf das?', blocks: 'x' }
+  const lead = [
+    shot(0, {}),
+    shot(1, { questions: [asked] }),
+    shot(2, { questions: [{ ...asked, blocks: 'nichts, das geht auch so' }] })
+  ]
+  expect(processIn({ now: at(3), lead }).waits.user.dwell.values).toEqual([])
+  expect(lines({ now: at(3), lead })).not.toContain('bis zur Antwort')
+})
+
+it('Ein einziger Gang zurück in die Behebung macht noch kein „am häufigsten“', () => {
+  const held = [1, 2, 3].map((n) => shot(n, { packages: [reviewed('a', n, 'hält')] }))
+  expect(lines({ now: at(3), lead: held.slice(0, 2) })).toContain('1 wegen eines Befunds')
+  expect(lines({ now: at(3), lead: held.slice(0, 2) })).not.toContain('am häufigsten')
+  expect(plain(lines({ now: at(4), lead: held }))).toContain('am häufigsten zurück in die Behebung: „a“, 2 Mal')
+})
+
 it('Das Aussehen nimmt nur Farben, die die Seite schon hat', () => {
   expect(processCss.replace(/var\(--(?:bg|ink|dim|plane|rest|built|proven|you|on)\)/gu, '')).not.toMatch(
     /#[0-9a-f]{3}|var\(|rgb/u

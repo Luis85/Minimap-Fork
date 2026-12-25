@@ -124,6 +124,28 @@ describe('Der Prozess in der Kurzfassung', () => {
   })
 })
 
+describe('Fehlt der Stand eines Fachbereichs,', () => {
+  const read = (problems: readonly string[]) =>
+    overview(
+      runOf({ title: 'Kasse', summary: { updated }, findings: [] }),
+      problems.map((title) => ({ id: title, title, problem: 'keine Laufdatei auf bon/stand' })),
+      { now: NOW }
+    )
+  it('steht das unter „Wo es hakt“, statt dass dort „nirgends“ steht', () => {
+    const state = read(['Review'])
+    const said = 'Von einem Fachbereich fehlt der aktuelle Stand: Review. Was dort hakt, ist hier nicht zu sehen.'
+    expect(state.summary).toMatchObject({ status: 'Hakt', stuck: [said], stuckPrinted: [said] })
+    for (const print of [false, true]) expect(toHtml(state, { print })).toContain(said)
+    expect(toText(state)).toContain(`- ${said}`)
+  })
+  it('nennt der Satz jeden, und ohne Lücke fehlt er', () => {
+    expect(read(['Bau', 'Review']).summary.stuck[0]).toContain(
+      'Von 2 Fachbereichen fehlt der aktuelle Stand: Bau, Review.'
+    )
+    expect(read([]).summary).toMatchObject({ status: 'Läuft', stuck: [] })
+  })
+})
+
 describe('Hinweise an den, der den Leitstand führt', () => {
   it('nennen Anrede, Branchnamen, fehlende Titel und Kurzformen, nur in pruefen und bauen', async () => {
     const { call } = workshop({

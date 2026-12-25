@@ -49,6 +49,23 @@ Ist eine Angabe falsch, bleibt `lauf.json` ganz, wie sie war. Zwei Befehle zugle
 
 `befund` führt einen Befund, den kein Fachbereich führt. Eine Kennung gilt zusammen mit ihrem Paket, und geschlossen ist ein Befund erst, wenn ihn jede Datei erledigt nennt, die seine Schwere kennt oder unter der Kennung etwas anderes beschreibt; Widersprüche nennt `pruefen`, auch unter welchem Titel ein schon geschlossener Befund offen bleibt. Hat ein Fachbereich einen eigenen Branch, zählen seine Befunde, Fragen, Pakete und sein Fortschritt in `lauf.json` nicht mehr; stehen dort noch welche, warnen Seite und `pruefen`. Führt `lauf.json` eine Kennung in mehreren Paketen, sagt `--paket`, welcher Befund gemeint ist. `vorhaben --veraltet-nach 24` ändert, ab wann ein Stand als alt gilt. Ohne Tickets setzt `strang kasse --metriken '{"ready":3,"criteria":{"done":4,"total":90}}'` die Zahlenfelder eines Strangs von Hand.
 
+## Ein ganzer Durchgang
+
+So entsteht der Leitstand jedes Mal neu, in dieser Reihenfolge, auf dem Branch mit `lauf.json`:
+
+```sh
+git fetch                                              # einmal mit --unshallow, wenn der Klon flach ist
+npm run leitstand -- antworten <exporte>               # nur mit Artefakt: was der Nutzer geklickt hat
+npm run leitstand -- aendern < änderungen.json         # deine Worte: kurz, frage, geschafft
+npm run leitstand -- zaehlen                           # Zahlen aus den Tickets
+npm run leitstand -- kontingent <exporte>              # freiwillig: Verbrauch und Kosten
+npm run leitstand -- pruefen                           # nennt, was kaputt oder schwer zu lesen ist
+git add <lauf.json> && git commit -m "Laufdatei: …"    # der Verlauf ist die Quelle des Prozesses
+npm run leitstand -- bauen <ordner außerhalb des Repositorys>
+```
+
+`git fetch` holt nur, was der Klon kennt: Liegen Laufdateien oder Stand-Branches in einem Fork, braucht er dessen Remote unter demselben Namen wie in `lauf.json`. Fehlt ein Branch, nennt die Seite den Fachbereich unter „Wo es hakt“. Erst einchecken, dann bauen: Sonst nennt ein späterer Bau zum selben Zeitpunkt eine Änderung mehr.
+
 ## Zahlen aus Tickets
 
 Wie groß ein Pull Request ist, sagt der Balken allein nicht. Darum steht je Strang daneben: Tickets, gebaut, belegt, offen, jetzt baubar, abgehakte Kriterien und eine Tabelle je Meilenstein. `zaehlen` rechnet das aus den Tickets, vorher `git fetch`. In einem flachen Klon, wie ihn Cloud-Sitzungen haben, fehlen die Merges: Dort bricht `zaehlen` ab, bis `git fetch --unshallow` gelaufen ist, und `bauen` und `pruefen` warnen.
@@ -122,7 +139,7 @@ Grundlage ist die Git-Geschichte: Jeder Commit von `lauf.json` auf dem Branch, d
 Die drei Felder oben sind immer vollständig: Was weiter unten auf den Nutzer wartet oder den Prozess aufhält, rechnet das Werkzeug nach oben.
 
 - **Wo du eingreifen musst:** höchstens vier Fragen, zuerst die ältesten, die etwas aufhalten, dann die Tickets für den Nutzer (`yours`) und die belegten, noch nicht übertragenen Tickets, die auf seine Abnahme warten. Beginnt `blocks` mit „nichts“, hält die Frage nichts auf und zählt auch im Prozess nicht. Fehlt `short`, steht dort der gekürzte Fragesatz.
-- **Wo es hakt:** deine Sätze, ein knappes Kontingent und der Engpass, außer er liegt beim Nutzer.
+- **Wo es hakt:** deine Sätze, die Zahl der offenen schweren Befunde, Fachbereiche, deren Stand hier fehlt, ein knappes Kontingent und der Engpass, außer er liegt beim Nutzer. Ohne deine Sätze stehen dort die schweren Befunde selbst.
 - **Zustand im Kopf:** „Braucht dich“, wenn eine Frage oder ein Ticket für den Nutzer etwas aufhält, sonst „Angehalten“, sonst „Hakt“, sobald unter „Wo es hakt“ etwas steht, sonst „Läuft“.
 
 `pruefen` und `bauen` nennen, was die Sätze schwer lesbar macht: Anrede in Sätzen, die auch im Bericht stehen, Branchnamen im Stand zur Freigabe, Pakete ohne Titel und lange Fragen ohne `short`. Hinweise, die nur die Pflege der Laufdateien betreffen, stehen auf der Seite eingeklappt in einer Zeile.

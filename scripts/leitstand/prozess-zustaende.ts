@@ -13,7 +13,7 @@ import type { Moment } from './verlauf.ts'
 type Wait = 'none' | 'build' | 'review' | 'fix' | 'release' | 'transfer'
 type FindingState = (typeof FINDING_STATES)[number]
 /** Eine Frage, die nichts aufhält, ist `idle`. */
-type QuestionState = 'blocking' | 'idle' | 'answered'
+export type QuestionState = 'blocking' | 'idle' | 'answered'
 
 type PackView = Overview['packages'][number]
 

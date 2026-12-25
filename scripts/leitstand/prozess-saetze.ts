@@ -117,7 +117,8 @@ function reworkOf({ rework, names }: Process, t: Phrases): Values {
   const { rounds, held, perPackage, most } = rework
   if (!rounds) return { value: t.values.none, details: [] }
   const middle = !perPackage.median ? [] : [t.values.perPackage(perPackage.median)]
-  const top = most ? [t.values.most(nameIn(names.packages, most.id), most.held)] : []
+  // Einmal zurück ist normal, und oft gleich bei mehreren Paketen.
+  const top = most && most.held > 1 ? [t.values.most(nameIn(names.packages, most.id), most.held)] : []
   return { value: t.values.rounds(rounds), details: [t.values.because(held, rounds - held), ...middle, ...top] }
 }
 
