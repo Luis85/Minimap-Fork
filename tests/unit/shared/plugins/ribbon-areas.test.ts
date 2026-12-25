@@ -37,15 +37,22 @@ describe('Ribbon-Bereiche aus der Liste (erweiterungen/18)', () => {
       { id: 'studio', before: 'projectMap' },
       { id: 'monitor', before: undefined },
       { id: 'inbox', before: 'workflows' },
+      { id: 'whiteboards', before: 'explorer' },
       { id: 'pull-requests', before: 'studio' }
     ])
-    expect(RIBBON_AREAS).toEqual([...core, 'pull-requests', 'studio', 'projectMap', 'monitor'])
+    expect(RIBBON_AREAS).toEqual([
+      ...core.toSpliced(core.indexOf('explorer'), 0, 'whiteboards'),
+      'pull-requests',
+      'studio',
+      'projectMap',
+      'monitor'
+    ])
   })
 
   it('ohne Studio bleibt der PR-Bereich vor der Projektkarte', () => {
     const withoutStudio = pluginRibbonAreas.filter((area) => area.id !== 'studio')
     expect(inRibbonOrder([...core.filter((id) => id !== 'inbox'), 'projectMap'], withoutStudio)).toEqual([
-      ...core,
+      ...core.toSpliced(core.indexOf('explorer'), 0, 'whiteboards'),
       'pull-requests',
       'projectMap',
       'monitor'
@@ -128,6 +135,7 @@ describe('Ribbon-Bereiche von Nutzer-Erweiterungen (erweiterungen/29)', () => {
       'inbox',
       'notiz-stapel.liste',
       'workflows',
+      'whiteboards',
       'explorer',
       'workContexts',
       'pull-requests',
