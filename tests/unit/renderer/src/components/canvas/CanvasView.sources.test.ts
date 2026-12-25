@@ -7,7 +7,7 @@ import type { Ticket } from '@src/shared/workflow/model'
 import type { CanvasFilePreview } from '@src/shared/contract/canvas'
 import CanvasView from '@src/renderer/src/components/canvas/CanvasView.vue'
 import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
-import { HASH, SAVE_DELAY_MS, open, useCanvasView, written } from './CanvasView.testutil'
+import { HASH, SAVE_DELAY_MS, open, openBoard as openProjectBoard, useCanvasView, written } from './CanvasView.testutil'
 
 // Verknüpfte Quellen auf Boards und in der Vorschau (whiteboard-canvas/04).
 
@@ -120,14 +120,14 @@ describe('Verschobene Dateien', () => {
   const missing = (path: string): Record<string, CanvasFilePreview> => ({
     [path]: { path: entryPath(path), preview: { kind: 'unavailable', reason: 'missing' } }
   })
-  const files = (api: Awaited<ReturnType<typeof openBoard>>['api'], now: Record<string, CanvasFilePreview>) =>
-    api.emit('whiteboardLibrary.files', { scope: 'personal', path: 'plan.canvas', files: now })
-  const shown = (wrapper: Awaited<ReturnType<typeof openBoard>>['wrapper']) =>
+  const files = (api: Awaited<ReturnType<typeof openProjectBoard>>['api'], now: Record<string, CanvasFilePreview>) =>
+    api.emit('whiteboardLibrary.files', { scope: 'project', path: 'plan.canvas', files: now })
+  const shown = (wrapper: Awaited<ReturnType<typeof openProjectBoard>>['wrapper']) =>
     (wrapper.vm as unknown as { lookup: { projectFiles(): readonly string[] | undefined } }).lookup.projectFiles()
 
   it('fragt den Dateiindex einmal für alle fehlenden Karten, erst wenn eine fehlt, und schreibt nichts', async () => {
     vi.useFakeTimers()
-    const { wrapper, api } = await openBoard()
+    const { wrapper, api } = await openProjectBoard()
     api.search.markdownSuggestions.mockResolvedValue({
       documents: [{ path: 'archiv/a.md', headings: [] }],
       files: ['neu/b.png'],
@@ -153,12 +153,12 @@ describe('Verschobene Dateien', () => {
     files(api, missing('docs/c.md'))
     await vi.advanceTimersByTimeAsync(1000)
     expect(api.search.markdownSuggestions).toHaveBeenCalledTimes(2)
-    expect(api.whiteboardLibrary.save).not.toHaveBeenCalled()
+    expect(api.canvas.save).not.toHaveBeenCalled()
   })
 
   it('eine gekürzte Liste oder eine gescheiterte Suche beweist keinen neuen Ort', async () => {
     vi.useFakeTimers()
-    const { wrapper, api } = await openBoard()
+    const { wrapper, api } = await openProjectBoard()
     api.search.markdownSuggestions.mockResolvedValueOnce({ documents: [], files: ['neu/b.png'], truncated: true })
     files(api, missing('bilder/b.png'))
     await vi.advanceTimersByTimeAsync(1000)
@@ -167,6 +167,14 @@ describe('Verschobene Dateien', () => {
     files(api, missing('docs/a.md'))
     await vi.advanceTimersByTimeAsync(1000)
     expect(shown(wrapper)).toBeUndefined()
+  })
+
+  it('auf einem persönlichen Board sucht sie nicht: Seine Bezüge können aus einem anderen Projekt stammen', async () => {
+    vi.useFakeTimers()
+    const { api } = await openBoard()
+    api.emit('whiteboardLibrary.files', { scope: 'personal', path: 'plan.canvas', files: missing('docs/a.md') })
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(api.search.markdownSuggestions).not.toHaveBeenCalled()
   })
 })
 

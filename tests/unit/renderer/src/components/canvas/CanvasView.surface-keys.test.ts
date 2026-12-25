@@ -71,6 +71,16 @@ describe('Der Ausschnitt mit der Tastatur', () => {
     expect(save).not.toHaveBeenCalled()
   })
 
+  it('0 passt auch nach dem ersten Einpassen wieder ein', async () => {
+    const { pane, vueFlow } = await openCards()
+    vueFlow().vm.$emit('init')
+    vueFlow().vm.$emit('nodesInitialized')
+    expect(flow.fitView).toHaveBeenCalledOnce()
+    await pressAt(pane, '0')
+    await pressAt(pane, '0')
+    expect(flow.fitView).toHaveBeenCalledTimes(3)
+  })
+
   it('Einpassen zählt Striche mit und lässt ein leeres Board stehen', async () => {
     const metadata = { minimap: { version: 1, strokes: [{ id: 's', points: [500, 500, 900, 700], width: 10 }] } }
     const drawn = await openCards(JSON.stringify({ nodes: [], edges: [], metadata }))

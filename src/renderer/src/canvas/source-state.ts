@@ -77,8 +77,9 @@ export function ticketState(
 
 const nameOf = (path: string): string => path.slice(path.lastIndexOf('/') + 1)
 
-/** Ob sich eine fehlende Datei an anderer Stelle suchen lässt: nur Markdown und Bilder. */
-export const isMovablePath = (path: string): boolean => isMarkdownPath(path) || previewClassOf(path).kind === 'image'
+/** Ob sich eine fehlende Datei an anderer Stelle suchen lässt: nur Markdown und Bilder, und kein Pfad aus dem Projekt hinaus. */
+export const isMovablePath = (path: string): boolean =>
+  !path.split(/[\\/]/).includes('..') && (isMarkdownPath(path) || previewClassOf(path).kind === 'image')
 
 /**
  * Die Datei hinter einem gewöhnlichen Dateiknoten, als Pfad relativ zur Umgebung. Fehlt sie und heißt genau eine

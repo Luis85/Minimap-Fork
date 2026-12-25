@@ -1,6 +1,6 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { openBoard, SAVE_DELAY_MS } from './CanvasView.testutil'
+import { openBoard, SAVE_DELAY_MS, TEXT } from './CanvasView.testutil'
 
 // Ein Board mit dem echten Vue Flow: was erst die Bibliothek selbst tut (whiteboard-canvas/03 und 07).
 
@@ -20,11 +20,14 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-async function openReal() {
-  const app = await openBoard()
+/** Auf ausgelasteten Rechnern braucht das echte Vue Flow länger als die Vorgabe von einer Sekunde. */
+const eventually = (check: () => void) => vi.waitFor(check, { timeout: 5000 })
+
+async function openReal(text?: string) {
+  const app = await openBoard(text)
   const { wrapper } = app
   boards.push(wrapper)
-  await vi.waitFor(() => expect(wrapper.findAll('.vue-flow__node')).toHaveLength(2))
+  await eventually(() => expect(wrapper.findAll('.vue-flow__node')).toHaveLength(2))
   const card = (id: string) => wrapper.get<HTMLElement>(`.vue-flow__node[data-id="${id}"]`)
   const press = async (element: HTMLElement, key: string) => {
     element.focus()
@@ -58,14 +61,28 @@ describe('Board mit echtem Vue Flow', () => {
     const view = () => wrapper.get('.vue-flow__viewport').attributes('style')
     const before = view()
     await press(wrapper.get<HTMLElement>('.vue-flow').element, 'ArrowRight')
-    await vi.waitFor(() => expect(view()).not.toBe(before))
+    await eventually(() => expect(view()).not.toBe(before))
     const panned = view()
     await press(wrapper.get<HTMLElement>('.vue-flow').element, '+')
-    await vi.waitFor(() => expect(view()).not.toBe(panned))
+    await eventually(() => expect(view()).not.toBe(panned))
     const zoomed = view()
     await press(wrapper.get<HTMLElement>('.vue-flow').element, '-')
-    await vi.waitFor(() => expect(view()).not.toBe(zoomed))
+    await eventually(() => expect(view()).not.toBe(zoomed))
     await new Promise((done) => setTimeout(done, SAVE_DELAY_MS * 2))
     expect(api.canvas.save).not.toHaveBeenCalled()
+  })
+
+  it('0 passt Karten und Striche ein', async () => {
+    const metadata = { minimap: { version: 1, strokes: [{ id: 's', points: [500, 500, 3000, 2000], width: 10 }] } }
+    const { wrapper, press } = await openReal(JSON.stringify({ ...JSON.parse(TEXT), metadata }))
+    const view = () => wrapper.get('.vue-flow__viewport').attributes('style')
+    const pane = wrapper.get<HTMLElement>('.vue-flow').element
+    await press(pane, '0')
+    await eventually(() => expect(view()).toMatch(/scale\(0\.[1-3]/))
+    const fitted = view()
+    await press(pane, 'ArrowDown')
+    await eventually(() => expect(view()).not.toBe(fitted))
+    await press(pane, '0')
+    await eventually(() => expect(view()).toBe(fitted))
   })
 })

@@ -96,6 +96,7 @@ const { files, lookup, sendWatched } = useCanvasContent({
     props.pane === undefined
       ? api.whiteboardLibrary.watchFiles({ scope: props.scope ?? 'project', path: props.path, files: watched })
       : api.canvas.watchFiles({ slot: props.pane, canvasPath: props.path, files: watched }),
+  personal: props.scope === 'personal',
   doc: canvas.doc,
   nodes: computed(() => graph.value.nodes),
   view: () => [controller.flow.viewport.value, store.dimensions]
@@ -129,9 +130,6 @@ const view = reactive(
     remove: bars.remove
   })
 )
-
-/** Ein Kontextmenü an Karten und Verbindungen hat nur ein Board. */
-const menus = board ? { nodeContextMenu: view.onNodeMenu, edgeContextMenu: view.onEdgeMenu } : {}
 
 const ink = reactive(useCanvasInk({ canvas, controller, bars, root, active: () => props.active, tools: board }))
 useCanvasKeys({
@@ -182,7 +180,7 @@ onBeforeUnmount(sync.stop)
           :focus-label="board ? t.whiteboardEditor.surface : undefined"
           @dblclick="bars.onDoubleClick"
           @node-double-click="bars.onNodeDoubleClick"
-          v-on="menus"
+          v-on="board ? view.menus : {}"
         >
           <template #markers><CanvasMarkers :uid="uid" :colors="colorsOfEdges(canvas.doc.value, theme)" /></template>
           <CanvasBoardHead

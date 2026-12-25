@@ -205,8 +205,8 @@ export function useCanvasBoard(deps: BoardDeps) {
     menuItems,
     openMenu,
     closeMenu,
-    onNodeMenu,
-    onEdgeMenu,
+    /** Das Kontextmenü an Karten und Verbindungen, als Ereignisse der Fläche. */
+    menus: { nodeContextMenu: onNodeMenu, edgeContextMenu: onEdgeMenu },
     setGeometry,
     jump,
     keys,

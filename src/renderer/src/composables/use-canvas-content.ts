@@ -15,6 +15,8 @@ import { currentLanguage } from './use-i18n'
 const WATCH_THROTTLE_MS = 200
 
 interface CanvasContentDeps {
+  /** Ein persönliches Board: Seine Bezüge können aus einem anderen Projekt stammen. */
+  personal: boolean
   /** Meldet dem Hauptprozess die Dateiknoten im Ausschnitt: für ein Feld `canvas.watchFiles`, für ein Board `whiteboards.watchFiles`. */
   watchFiles: (files: string[]) => void
   doc: ShallowRef<CanvasDoc | undefined>
@@ -29,11 +31,11 @@ interface CanvasContentDeps {
  * Bilder der Dateiknoten (der Hauptprozess beobachtet nur die im Ausschnitt)
  * und das dargestellte Markdown von Textknoten und Markdown-Dateien.
  */
-export function useCanvasContent({ watchFiles, doc, nodes, view }: CanvasContentDeps) {
+export function useCanvasContent({ watchFiles, personal, doc, nodes, view }: CanvasContentDeps) {
   // --- Dateiknoten ---
   const files = shallowRef<Record<string, CanvasFilePreview>>({})
   const image = (path: string) => imageOf(files.value, path)
-  const projectFiles = useCanvasProjectFiles(files)
+  const projectFiles = useCanvasProjectFiles(files, personal)
 
   /** Die Pfade der Dateiknoten und Gruppenhintergründe im Ausschnitt samt Rand, wie sie im Knoten stehen. */
   function watchedPaths(): string[] {

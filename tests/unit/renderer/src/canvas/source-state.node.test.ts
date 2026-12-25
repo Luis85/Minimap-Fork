@@ -125,6 +125,8 @@ describe('fileState', () => {
     expect(fileState(path, gone, files('a/notiz.md', 'b/notiz.md')).kind).toBe('missing')
     expect(fileState(path, gone, undefined).kind).toBe('missing')
     expect(fileState(path, gone, files('a/meine-notiz.md', 'a/notiz.markdown')).kind).toBe('missing')
+    // Ein Pfad aus dem Projekt hinaus fehlt hier nur, umgezogen ist nichts.
+    expect(fileState('../anderswo/notiz.md', gone, files('a/notiz.md')).kind).toBe('missing')
     // Der alte Pfad aus einer Liste von vorhin ist kein neuer Ort.
     expect(fileState(path, gone, files(path)).kind).toBe('missing')
   })
