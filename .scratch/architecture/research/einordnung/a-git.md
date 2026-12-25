@@ -167,10 +167,10 @@ Stand: 25. Dezember 2026, gelesen auf `origin/main` `b26e44f0d`. Pull Request #3
 | `pullRequests.workflows` | wirkt weiter nur auf GitHub; bei Azure DevOps ein Grund | bleibt | git/14, git/20 |
 | `pullRequests.personal`, `pullRequests.create` | nichts; ein neuer Datensatz hat keine Plattform und Fassung 3 | bleibt | git/19 |
 | `pullRequests.list` | nennt je Pull Request die Plattform und die zu `origin` | bleibt | git/14 |
-| `pullRequests.inspect` | nimmt `local` und `call`; fragt GitHub oder über die Fähigkeit `pull-request-source` Azure DevOps | bleibt; an Azure DevOps für andere als `owner` und Gerät nur mit `local`, bis AD12 beantwortet ist | git/14 |
-| `pullRequests.change` | 19 Arten statt 20, ohne `sync`; Schreiben nennt die Kennung des Kontos; `fastlane` nur bei GitHub | bleibt je Art (E124); an Azure DevOps Schreiben nur der Mensch, bis AD2 beantwortet ist, `pair` und `pull` bis AD12 | git/19, 20, 21 |
-| `pullRequests.sync` | neu, vorher Art von `change`; schreibt bei Azure DevOps auch Datensätze | schreibend, `control`; an Azure DevOps nur `owner` bis AD12 | git/20 |
-| `pullRequests.fetchCommits` | neu; holt Commits mit Git, ohne einen Branch zu ändern | schreibend, `control`; an Azure DevOps nur `owner` bis AD12 | git/20 |
+| `pullRequests.inspect` | nimmt `local` und `call`; fragt GitHub oder über die Fähigkeit `pull-request-source` Azure DevOps | bleibt, `see` auf beiden Plattformen; an Azure DevOps nur über die bestätigte Verbindung (E288, Folgerung) | git/14 |
+| `pullRequests.change` | 19 Arten statt 20, ohne `sync`; Schreiben nennt die Kennung des Kontos; `fastlane` nur bei GitHub | bleibt je Art (E124), auch an Azure DevOps, dort nur über die bestätigte Verbindung (E288); `approve` und `merge` nur der Mensch | git/19, 20, 21 |
+| `pullRequests.sync` | neu, vorher Art von `change`; schreibt bei Azure DevOps auch Datensätze | schreibend, `control`; an Azure DevOps nur über die bestätigte Verbindung (E288) | git/20 |
+| `pullRequests.fetchCommits` | neu; holt Commits mit Git, ohne einen Branch zu ändern | schreibend, `control`; an Azure DevOps für andere als `owner` nur mit bestätigter Verbindung (E288) | git/20 |
 | `pullRequests.cancel` | neu; bricht nur eigene Abrufe ab | keine Operation, Abbrechen des Aufrufs | git/14 |
 
-„Tiefe Bindung an ein Fenster“ gilt damit auch hier: `sync` und `inspect` enden mit dem Fenster, das sie begann. Begründungen und die offenen Fragen AD2 und AD12: [Einordnung von Azure DevOps](c-azure-devops.md).
+„Tiefe Bindung an ein Fenster“ gilt damit auch hier: `sync` und `inspect` enden mit dem Fenster, das sie begann. Begründungen und die Antworten zu AD2 und AD12 (E288): [Einordnung von Azure DevOps](c-azure-devops.md).

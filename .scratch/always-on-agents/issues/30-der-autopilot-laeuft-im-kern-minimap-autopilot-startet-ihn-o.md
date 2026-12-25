@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 5 · Entscheidungen 73, 98, 105, 143
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 5 · Entscheidungen 73, 98, 105, 143, 285
 
 **Anforderungen:** A1, A9, A25
 
@@ -26,5 +26,9 @@ Im ersten Inkrement bleibt `minimap autopilot`, wie er ist (E14, agenten-zugriff
   - Prüfung: critical · Test: offener Eintrag `unclear`, kein neuer Start · manual
 - [ ] Ausgabe und Exitcodes des Befehls bleiben, wie ADR `0030-minimap-ohne-fenster` sie nennt; jede Abweichung steht in einem Nachtrag zum ADR.
   - Prüfung: review · Vergleich mit dem ADR · manual
+- [ ] Ein eingeschalteter Autopilot, der gerade nichts startet, hält den Kern nicht: `minimap stop`, das erste Strg+C und das geschlossene Terminal beenden ihn dann, auch nach `minimap autopilot <Ordner>` (E285). Eine Session, die er gestartet hat und die läuft, hält ihn wie jede andere (E263). ADR `0059-kern-ohne-fenster-mit-lokaler-tuer` nennt beides.
+  - Prüfung: critical · Test je Weg mit eingeschaltetem Autopiloten, ohne und mit laufender Session; Nachtrag im Diff · manual
 
 ## Comments
+
+- 2026-12-25 (Entscheidung des Nutzers, `autopilot-haelt-kern`): E285. Letztes Kriterium neu, die übrigen unverändert: Sonst liefe Minimap unbemerkt weiter, nur weil irgendwo ein Autopilot an ist.

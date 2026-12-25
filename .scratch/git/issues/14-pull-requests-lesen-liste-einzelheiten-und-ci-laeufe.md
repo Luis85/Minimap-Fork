@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 116, 124, 143, 146, 97, 107, 200
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 116, 124, 143, 146, 97, 107, 200, 288
 
 **Anforderungen:** A2, A4, A5
 
@@ -18,7 +18,7 @@ Einträge (4): `pullRequests.list`, `pullRequests.inspect`, `pullRequests.workfl
 
 Ein gekoppeltes Gerät ruft von den Operationen dieses Tickets nur `pullRequests.list` und `pullRequests.inspect`, mit Namen und Zustand der Checks (E200, agenten-zugriff/49). `pullRequests.workflows` steht in keiner Form in seiner Liste.
 
-**Offene Frage an den Nutzer (AD12):** Darf ein Agent mit `see` die Einzelheiten eines Pull Requests bei Azure DevOps abrufen, ohne dass ein Mensch klickt? ADR `0057-azure-devops-lesen-ueber-die-az-cli` und A10 des Plans „Azure DevOps lesen“ sagen „auf Klick“; nach A11 genügte `see`. Empfohlen ist: ja, wie bei GitHub. Sie hält den Bau nicht auf; ohne Antwort gilt das Engere (letztes Kriterium).
+**Entschieden (AD12, E288):** Ein Agent liest mit `see` auch die Einzelheiten eines Pull Requests bei Azure DevOps, ohne dass ein Mensch klickt, nur über die bestätigte Verbindung. Das ist eine Folgerung: Der Nutzer hat bejaht, dass dort dasselbe gilt wie bei GitHub, gefragt nach Abgleichen und Schreiben.
 
 ## Abnahmekriterien
 
@@ -40,12 +40,15 @@ Ein gekoppeltes Gerät ruft von den Operationen dieses Tickets nur `pullRequests
   - Prüfung: critical · Test je Grund; Test zählt die Aufrufe der Fähigkeit `pull-request-source` · manual
 - [ ] `pullRequests.inspect` nimmt `local` und vergleicht dann nur lokale Commits, ohne die Plattform zu fragen. `call` und `pullRequests.cancel` gibt es im Katalog nicht: Bricht der Aufrufer ab oder endet seine Verbindung, endet der Abruf samt dem Programm der Plattform, und kein anderer Aufruf.
   - Prüfung: standard · Test: zwei gleichzeitige Abrufe, einer bricht ab; Test: `local` ohne Netz · manual
-- [ ] Gehört `origin` oder der Pull Request zu Azure DevOps, fragt `pullRequests.inspect` den Dienst nur für `owner` und für ein gekoppeltes Gerät (E200), solange AD12 nicht anders beantwortet ist: Jeder andere Aufrufer bekommt mit `local` den lokalen Vergleich und ohne `local` einen geschlossenen Grund, und `az` startet nicht. Der Handler prüft das, nicht die Fähigkeit `pull-request-source`. Für GitHub genügt `see`. Die Antwort des Nutzers steht unter `## Comments`.
-  - Prüfung: critical · Test je Plattform, mit gekoppeltem und ungekoppeltem Pull Request, und je Art von Aufrufer; Test zählt die Aufrufe der Fähigkeit · manual
+- [ ] `pullRequests.inspect` verlangt auf beiden Plattformen `see` und fragt sie für jeden Aufrufer (E288, Folgerung), Azure DevOps nur über die bestätigte Verbindung. Ein Aufruf liest einmal; einen Takt gibt es nicht (azure-devops/15). Ein gekoppeltes Gerät bekommt weiter nur, was E200 nennt.
+  - Prüfung: critical · Test je Plattform, mit gekoppeltem und ungekoppeltem Pull Request, und je Art von Aufrufer; Test zählt die Aufrufe der Fähigkeit, ohne bestätigte Verbindung null · manual
+- [ ] ADR `0057-azure-devops-lesen-ueber-die-az-cli` bekommt einen Nachtrag: „Sie laufen auf Klick“ gilt für den Menschen; ein Agent liest die Einzelheiten eines Pull Requests mit `see` auch ohne Klick (E288). A10 im Plan „Azure DevOps lesen“ verweist darauf.
+  - Prüfung: review · Nachtrag und Verweis im Diff · manual
 
 ## Comments
 
 - 2026-12-25 (ABGLEICH-4): Pull Request #333 hat dem Fenstervertrag weitere lesende Einträge gegeben, die dieses Ticket noch nicht nennt: `pull-requests.claims` (die bekannten Ansprüche aller offenen Ordner für den Stapel, ohne GitHub neu zu lesen, workflows/90) mit dem Ereignis `pull-requests.claims-changed`. Es gehört zu den Einträgen, die das zweite Kriterium vor dem Bau einordnet, neben `watch-state`, `read-now` und `claim`. Zu klären ist dabei: Die Antwort geht heute über den Ordner des Aufrufers hinaus, das dritte Kriterium verlangt Daten nur dieses Ordners.
 - 2026-12-25 (ABGLEICH-4): Das Label `fastlane` liest dieses Ticket nur, etwa in `pullRequests.list`. Setzen und Entfernen ist dem Menschen vorbehalten (E264, ergänzt E124 und E258); keine Operation dieses Tickets ändert es.
 - 2026-12-25 (Entscheidung des Art-Directors): `pull-requests.claims` geklärt. Für Agenten filtert die Operation auf den Ordner des Aufrufers, wie das dritte Kriterium es verlangt; das Fenster behält die ganze Sicht. Dazu ein Test: Ein Agent mit Freigabe für Ordner A sieht nichts aus Ordner B.
-- 2026-12-25 (Einordnung von #336): Die letzten vier Kriterien neu, eines angepasst: „Ohne Netz `offline`“ gilt nur noch für GitHub, weil `az` diesen Grund nie nennt; bei Azure DevOps steht der Grund der Plattform (`unavailable`, `timeout`). `pullRequests.list` braucht kein Netz und zeigt auf beiden Plattformen den letzten Stand. Ohne Netz sagt `workflows` bei GitHub heute noch `forbidden`, weil das Konto nicht zu lesen ist (`src/main/adapters/github-cli/actions.ts`); die Forderung nach `offline` gab es schon vor #336 und bleibt. `PullRequest.github` heißt jetzt `platform`; `inspect` nimmt `call` und `local`, und `cancel` ist ein neuer Eintrag. `watch-state`, `read-now`, `claim`, `release-claim`, `claims` und `set-fastlane` kennen nur GitHub (Nachtrag in ADR `0058-pull-requests-ueber-eine-plattform`); ob Azure DevOps folgt, ist azure-devops/15.
+- 2026-12-25 (Entscheidung des Nutzers, `azure-pull-requests-agent`): AD12 ist beantwortet (E288). Das Kriterium zu `pullRequests.inspect` an Azure DevOps ließ bis dahin nur `owner` und ein Gerät an den Dienst; jetzt genügt `see` wie bei GitHub. Gefragt war nach Abgleichen, Pushen, Veröffentlichen und Kommentieren; das Lesen der Einzelheiten folgt daraus. Neu ist das Kriterium zum Nachtrag in ADR `0057`, der erst mit dem Merge von #336 in diesem Branch liegt.
+- 2026-12-25 (Einordnung von #336): Vier Kriterien neu, eines angepasst: „Ohne Netz `offline`“ gilt nur noch für GitHub, weil `az` diesen Grund nie nennt; bei Azure DevOps steht der Grund der Plattform (`unavailable`, `timeout`). `pullRequests.list` braucht kein Netz und zeigt auf beiden Plattformen den letzten Stand. Ohne Netz sagt `workflows` bei GitHub heute noch `forbidden`, weil das Konto nicht zu lesen ist (`src/main/adapters/github-cli/actions.ts`); die Forderung nach `offline` gab es schon vor #336 und bleibt. `PullRequest.github` heißt jetzt `platform`; `inspect` nimmt `call` und `local`, und `cancel` ist ein neuer Eintrag. `watch-state`, `read-now`, `claim`, `release-claim`, `claims` und `set-fastlane` kennen nur GitHub (Nachtrag in ADR `0058-pull-requests-ueber-eine-plattform`); ob Azure DevOps folgt, ist azure-devops/15.

@@ -43,3 +43,4 @@ Einträge (1): `pullRequests.change`. Einordnung je Eintrag: [Tabelle](../../arc
 
 - 2026-12-25 (Entscheidung des Art-Directors nach E264): `fastlane` am Pull Request baut dieses Ticket; das letzte Kriterium ist dazugekommen, die übrigen sind unverändert.
 - 2026-12-25 (Einordnung von #336): Die letzten zwei Kriterien neu, keines geändert. Das Label `fastlane` gibt es nur bei GitHub; an einem Pull Request bei Azure DevOps antwortet die Operation mit `unsupported`. Ob es dort kommt, ist azure-devops/15.
+- 2026-12-25 (Entscheidung des Nutzers, `azure-pull-requests-agent`): E288 bestätigt für Azure DevOps, dass Genehmigen und Mergen beim Menschen bleiben. Kein Kriterium ändert sich.

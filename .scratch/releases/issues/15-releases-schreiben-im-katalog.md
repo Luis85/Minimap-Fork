@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 97, 107, 116, 146, 278, 281
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 97, 107, 116, 146, 278, 281, 282
 
 **Anforderungen:** A2, A4, A11, A23
 
@@ -18,7 +18,7 @@ Einträge (2): `releases.create`, `releases.save` aus `src/shared/contract/relea
 
 **Entschieden (R1, E281):** Ein Release veröffentlicht nur der Mensch im Fenster; ein Agent bereitet es vor und liest die Vorschau. Anlegen, Ändern, Umplanen und das Abhaken eines Kriteriums gehen mit `control` (A11; R2 der Einordnung).
 
-**Offen, bis zur Antwort des Nutzers eng (R7 der Einordnung):** Ein Release absagen, ein abgesagtes wieder einplanen und ein veröffentlichtes noch ändern (Release Notes, Meldungen) darf nur der Mensch. Der Bau wartet nicht auf die Antwort.
+**Entschieden (R7, E282):** Ein Release absagen und ein veröffentlichtes noch ändern (Release Notes, Meldungen) darf nur der Mensch im Fenster. Ein abgesagtes wieder einplanen auch, weil es seine Absage aufhöbe (Auslegung, nicht eigens gefragt).
 
 agenten-zugriff/44 steht als Blocker, weil es das Merkmal „nur der Mensch“ am Tor durchsetzt. Geteilte Dateien mit 14: `src/main/releases/`, `src/shared/contract/releases.ts`, `src/main/ipc/routes/releases.ts`; dazu `src/shared/releases/`.
 
@@ -36,7 +36,7 @@ agenten-zugriff/44 steht als Blocker, weil es das Merkmal „nur der Mensch“ a
   - Prüfung: critical · Test mit vorhandener Version und mit fehlendem Ordner · manual
 - [ ] `releases.save` veröffentlicht nicht: Status „veröffentlicht“, `release_date` und `shipped` weist es für jeden Aufrufer mit `invalid-fields` ab, ebenso `releases.preview`. Die Prüfung steht vor `changedRelease`, nicht darin, weil `releases.publish` diese Felder selbst durch `changedRelease` schreibt. An einem veröffentlichten Release ändert es nur Meldungen und Release Notes (`released`).
   - Prüfung: critical · Test je Feld und Art von Aufrufer; Test: die Datei bleibt Byte für Byte gleich · manual
-- [ ] Bis zur Antwort des Nutzers (R7) weist `releases.save` für jeden Aufrufer außer `owner`, auch mit `control`, ab: den Status auf „abgesagt“ setzen, ein abgesagtes Release ändern (auch zurück auf „geplant“) und jede Änderung an einem veröffentlichten. Es antwortet mit demselben Grund, mit dem das Tor „nur der Mensch“ abweist (agenten-zugriff/44), und ohne Zugriffsanfrage. Die Prüfung steht im Handler, weil sie an Feld und Stand der Datei hängt und nicht an der Operation; enthält ein Aufruf mehrere Änderungen und ist eine davon gesperrt, schreibt er keine. `releases.preview` bleibt davon frei: Es schreibt nichts und zeigt den Diff jedem Aufrufer mit seiner Stufe (E281).
+- [ ] Nur der Mensch sagt ab und ändert Veröffentlichtes (E282): `releases.save` weist für jeden Aufrufer außer `owner`, auch mit `control`, ab: den Status auf „abgesagt“ setzen, ein abgesagtes Release ändern (auch zurück auf „geplant“) und jede Änderung an einem veröffentlichten. Es antwortet mit demselben Grund, mit dem das Tor „nur der Mensch“ abweist (agenten-zugriff/44), und ohne Zugriffsanfrage. Die Prüfung steht im Handler, weil sie an Feld und Stand der Datei hängt und nicht an der Operation; enthält ein Aufruf mehrere Änderungen und ist eine davon gesperrt, schreibt er keine. `releases.preview` bleibt davon frei: Es schreibt nichts und zeigt den Diff jedem Aufrufer mit seiner Stufe (E281).
   - Prüfung: critical · Test je Fall und Art von Aufrufer: Grund, keine offene Anfrage im Register, Dateien Byte für Byte gleich; Test: `owner` darf alle Fälle, die das nächste Kriterium erlaubt; Test: `releases.preview` zeigt einem Aufrufer mit `see` den Diff derselben Änderungen · manual
 - [ ] Was heute nur die Oberfläche hält, gilt für jeden Aufrufer, an einer Stelle (`changedRelease` in `src/shared/releases/write.ts`), durch die Vorschau, Speichern und Veröffentlichen gehen: An einem abgesagten Release ändert sich nur der Status, und nur zurück auf „geplant“ (D13); Name, Zieldatum, Umfang, Kriterien und Release Notes weist es ab (D15). Meldungen nimmt nur ein veröffentlichtes (D27). Es zählt nur, was den Wert ändert: Dieselben Werte noch einmal weisen die neuen Regeln nicht ab. Eine ungültige Kennung in den Meldungen bleibt an einem offenen Release `invalid-fields`.
   - Prüfung: critical · Unit-Test je Feld und Status; Test je Regel über die CLI, Vorschau und Speichern mit demselben Grund; die bestehenden Tests von `src/shared/releases/` laufen unverändert, bis auf den Fall aus `write.test.ts` unter „Tests, die sich ändern dürfen“ · manual
@@ -89,6 +89,7 @@ Zwei weitere Fälle hängen nur am Helfer und bleiben im Wortlaut gleich: „ist
 
 ## Comments
 
+- 2026-12-25 (Entscheidung des Nutzers, `release-absagen`): R7 ist beantwortet (E282): Absagen und Ändern eines veröffentlichten Releases nur der Mensch im Fenster. Das Kriterium dazu galt „bis zur Antwort“ und gilt jetzt fest; was es verlangt, ist gleich. Das Wiedereinplanen eines abgesagten bleibt darin als Auslegung.
 - 2026-12-25 (Nachprüfung EIN284-2): Die Ausnahme galt nur für `write.test.ts`; fünf Fälle in `PublishReleaseDialog.test.ts` und einer in `ipc/routes/releases.test.ts` konnten nicht grün bleiben. Mit einer Probe ausgeführt und wieder entfernt: Weist der Store des Fensters das Veröffentlichen über `releases.preview` und `releases.save` ab, werden sieben von 451 Tests mit „releases“ im Pfad rot, alle im Dialog; zwei davon hängen nur am Helfer. Der Fall der Route ist am Code gelesen. Beim Zuordnen fielen zwei Lücken auf: Der Grund für `release_date` und `shipped` fehlte (jetzt `invalid-fields`, wie ein bestehender Test erwartet), und `changed` aus `releases.publish` nannte die Datei nicht, die der Dialog heute zeigt.
 - 2026-12-25 (Nachprüfung R7): `releases.preview` ist aus dem Kriterium zu R7 heraus. Es schreibt nichts, die Tabelle sagt „jeder mit Stufe“, und E281 lässt einen Agenten die Vorschau lesen; die offene Frage gilt nur dem Schreiben.
 - 2026-12-25 (EIN284-2): Kriterium zu `changedRelease` war so nicht erfüllbar: D27 dort und zugleich unveränderte Tests. Mit einer Probe ausgeführt und wieder entfernt: Fragt die Regel nur, ob `follow_ups` genannt ist, werden drei der 49 Fälle in `write.test.ts` rot; fragt sie nach dem geänderten Wert und nach der Prüfung der Werte, nur einer. Die Regeln zum abgesagten Release (D13, D15) machten in derselben Probe keinen Fall rot (453 Tests in 29 Dateien mit „releases“ im Pfad). Darum steht die Fassung mit einer Ausnahme im Kriterium.
